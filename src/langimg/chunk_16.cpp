@@ -64,6 +64,10 @@ static inline void LinkCopy(RacePos *d, RacePos *s) {
     d->m_placed = s->m_placed;
 }
 
+// A byte field read signed (lb), as the original's
+#define S8(f) (*(s8 *)&(f))
+#define CLAMP16(x, lo, hi) ((x) < (lo) ? (lo) : ((x) > (hi) ? (hi) : (x)))
+
 #ifdef NON_MATCHING
 /* Written from the asm and parked: 1078 of 1349 instructions differ, but
  * nearly all of it is registers (the bike in $s3, the original's $s4): the
@@ -77,9 +81,6 @@ static inline void LinkCopy(RacePos *d, RacePos *s) {
  * again, so it is loaded again (lh) as in the original (252 to 244
  * aligned), and VecPerpY called through a void alias (241). Group D8:
  * the motor read through b->m_motor at every use, no local (205). */
-// A byte field read signed (lb), as the original's
-#define S8(f) (*(s8 *)&(f))
-#define CLAMP16(x, lo, hi) ((x) < (lo) ? (lo) : ((x) > (hi) ? (hi) : (x)))
 
 /* The bike's velocity blended toward its heading and slowed, then the
  * values at 0x39C, m_yawStep, m_yaw and 0xCC set from the speed, the slide
@@ -496,9 +497,7 @@ void MotoTurn(CobjetMotoHumain *b) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_16", MotoTurn);
 #endif
 
-#ifdef NON_MATCHING
-/* 3 aligned off, 539 instructions as the original's (22 before group D8).
- * The clamps are nested ?:s (the power into its own variable, the low end
+/* The clamps are nested ?:s (the power into its own variable, the low end
  * of hi through hi, the motor's bound compared as hi > bound), the three
  * flag bytes read through S8() and the targets stored in each arm (one
  * store after cross-jumping). Every arm reads the motor through b->m_motor
@@ -506,16 +505,14 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_16", MotoTurn);
  * makes in the m_16C tests' delay slots, and in arm 1 the copy reads 0x13C
  * and the load 0x120, as the original. The ratio is copied back into s
  * (s = r;) for the arm 1 term, which gives the original's registers at the
- * top. Left: the low gear's targets, whose == 0 case the original lays out
- * first (bnez, the m_04 store in its delay slot, then j with 0x266 in its
- * slot); written == 0 first, in any order of the other tests, GCC branches
- * to the join with 0x266 in the beqz's slot instead: jump2's "x = a; goto l"
- * rewrite moves the 0x266 above the test, as the next test's 2 is also $v0
- * (docs/matching/issue-17-langimg-chunk16.md, Group D5e). */
+ * top. b is a const pointer: its stack home is then unchanging, so
+ * local-alloc gives the low gear's 0x266 a second REG_EQUIV (the m_08 it is
+ * stored to), and that keeps jump2's "x = a; goto l" rewrite off it
+ * (docs/matching_techniques.md, "A const pointer parameter"). */
 /* The engine sound channel's range from the speed and the motor, its
  * target set by the bike's state; the wheelie and slide flags at 0x4D8 and
  * 0x4D9, the flag 0x4DA when one ends. */
-int func_80032A14(CobjetMotoHumain *b) {
+int func_80032A14(CobjetMotoHumain *const b) {
     int s = b->m_speed / (b->m_topSpeed / 4096);
     int r = s < 0 ? 0 : (s > 0x1000 ? 0x1000 : s);
     int lo, hi, f;
@@ -622,8 +619,8 @@ int func_80032A14(CobjetMotoHumain *b) {
                 b->m_4D9 = 0;
             }
         }
-    } else if (b->m_topSpeed / 2 < b->m_speed && b->m_braking) {
-        if (abs(b->m_lean) >= 0xCCD && !b->m_lastBraking) {
+    } else if (b->m_topSpeed / 2 < b->m_speed && b->m_braking && abs(b->m_lean) >= 0xCCD) {
+        if (!b->m_lastBraking) {
             b->m_4D9 = 1;
         }
     } else if (!b->m_braking) {
@@ -633,8 +630,8 @@ int func_80032A14(CobjetMotoHumain *b) {
         b->m_4D9 = 0;
     }
     if (b->m_58 == 0) {
-        if (b->m_topSpeed / 3 < b->m_speed && b->m_boost) {
-            if (abs(b->m_lean) >= 0x99A && !b->m_lastBoost) {
+        if (b->m_topSpeed / 3 < b->m_speed && b->m_boost && abs(b->m_lean) >= 0x99A) {
+            if (!b->m_lastBoost) {
                 b->m_4D8 = 1;
                 b->m_4D4 = 0;
             }
@@ -703,16 +700,14 @@ int func_80032A14(CobjetMotoHumain *b) {
         }
     } else {
         b->m_4B8.m_04 = lo;
-        if (b->m_58 != 0) {
-            if (b->m_58 == 2) {
-                b->m_4B8.m_08 = 0x51E;
-            } else if (b->m_58 == 1) {
-                b->m_4B8.m_08 = 0x2E1;
-            } else {
-                b->m_4B8.m_08 = 0x400;
-            }
-        } else {
+        if (b->m_58 == 0) {
             b->m_4B8.m_08 = 0x266;
+        } else if (b->m_58 == 2) {
+            b->m_4B8.m_08 = 0x51E;
+        } else if (b->m_58 == 1) {
+            b->m_4B8.m_08 = 0x2E1;
+        } else {
+            b->m_4B8.m_08 = 0x400;
         }
     }
     if (b->m_4B8.m_04 < lo) {
@@ -725,9 +720,6 @@ int func_80032A14(CobjetMotoHumain *b) {
     func_8006BBC4(&b->m_4B8, b->m_frameMs);
     return b->m_4B8.m_00;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_16", func_80032A14);
-#endif
 
 /* The tyres' grip by the time ridden (above 3 m/s, with the motor's m_16C,
  * the first motor kind): tyres 0 from 1 down to -1 between 60 and 120
