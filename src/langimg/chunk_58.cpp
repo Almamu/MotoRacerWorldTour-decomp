@@ -749,7 +749,8 @@ static inline void Ident58(MATRIX *m) {
 #ifdef NON_MATCHING
 /* A model drawn flat, scaled to its box on the screen: its points turned
  * into the scratchpad, its faces into flat triangles and quads, then its
- * two lines of text. Parked, 106 off (93 aligned), registers (each arm's
+ * two lines of text. Parked, 76 off (60 aligned) since group D19 (three register pins and the
+ * text's x and y sums written screen first; 103 off, 84 aligned before). Earlier: 106 off (93 aligned), registers (each arm's
  * depth its own variable, as the original's $v0 and $v1): in the faces' loop the
  * ordering table should take $s0 and its length $t7 (GCC gives the length
  * $s0 and the table $t2, and the scratchpad's base $t6 for $t0), and
@@ -782,8 +783,10 @@ extern "C" void func_800865B4(Mr3Pic *o) {
     GTE_SET_TRANS(tx, ty, 0);
     {
         SVECTOR *v = s->m_18;
-        u32 *d = (u32 *)0x1F800000;
-        int n = s->m_04;
+        // Workarounds (group D19): the scratchpad pointer and the count pinned to $t0 and $t4,
+        // the original's (with the faces' base below, 84 to 62 aligned; the base alone 65).
+        register u32 *d asm("$8") = (u32 *)0x1F800000;
+        register int n asm("$12") = s->m_04;
 
         do {
             int mx, my;
@@ -798,7 +801,8 @@ extern "C" void func_800865B4(Mr3Pic *o) {
         } while (--n);
     }
     {
-        u32 *sp = (u32 *)0x1F800000;
+        // A workaround (group D19): the scratchpad's base pinned to $t0, the original's.
+        register u32 *sp asm("$8") = (u32 *)0x1F800000;
         u_long *ot = gOt;
         u_long *p = (u_long *)gPacketNext;
         Face58 *f = s->m_1C;
@@ -845,8 +849,8 @@ extern "C" void func_800865B4(Mr3Pic *o) {
         p += 2;
         gPacketNext = (u8 *)p;
     }
-    x = o->m_14.vx + gScreen->m_left;
-    y = o->m_14.vy + gScreen->m_top;
+    x = gScreen->m_left + o->m_14.vx;
+    y = gScreen->m_top + o->m_14.vy;
     if (gFontMode != 8 || gFontGrey != 0) {
         gFontMode = 8;
         gFontGrey = 0;

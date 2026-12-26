@@ -634,3 +634,15 @@ differences are in the loop (the second sprite's `q`/`q0` and the spilled
 `q0`). 45 minutes at `-j4` on the permuter from the `h` form (55k
 iterations, base 3205, best 2680: the first ramp's width through `k`,
 104 by try_func).
+
+## Group D19
+
+`ParticlesDraw` 104 to 98 aligned (153 to 147 off): the Z scale factors
+written as `ParticlesDrawStreaks` has them (`int h = m_14 << 11;` first),
+which gives the original's `sll 11`, `sll 12`, `addu` order, and the
+lens's `m_14` pinned to `$a0` for the original's registers there (the
+shape alone moves nothing in the count: the two registers swap). The
+camera's matrix address pinned to `$v0` (the original's) is 105; the
+four reads in the `len` block in other orders 98 to 148. Left as
+before: `q0` spilled, `i`'s `$s3`.
+

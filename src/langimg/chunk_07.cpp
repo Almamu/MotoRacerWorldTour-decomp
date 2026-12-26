@@ -44,7 +44,8 @@ int func_800B6318(void);                       // rand
     GTE_CTC2(0, 7)
 
 #ifdef NON_MATCHING
-/* Registers (104 aligned, 153 by position; 105 and 269, one instruction
+/* Registers (98 aligned, 147 by position since group D19, the Z scale factors in
+ * ParticlesDrawStreaks' shape and a pin; 104 and 153 before; 105 and 269, one instruction
  * long, before group 1z; 172 aligned before group 1x's greedy sweep). The
  * len's do-while holds the reads of cx, the OT and the prims with it (alone
  * it held back len's load, a nop more). The particles have the original's $fp, cz is spilled and len
@@ -101,7 +102,14 @@ void ParticlesDraw(Particles *ps) {
         lens = cam->m_lens;
     } while (0);
     k = lens->m_1C << 16;
-    GTE_SET_ZSF(k / ((lens->m_14 << 12) + (lens->m_14 << 11)), k / (lens->m_14 << 13));
+    {
+        // The Z scale factors in ParticlesDrawStreaks' shape (the `<< 11` first), with a
+        // workaround: the lens's m_14 pinned to $a0, the original's (104 to 98 aligned, group D19).
+        register int w asm("$4") = lens->m_14;
+        int h = w << 11;
+
+        GTE_SET_ZSF(k / ((w << 12) + h), k / (w << 13));
+    }
     do {
         len = gOtBuffer->m_len;
         cx = cam->m_pos.vx;
