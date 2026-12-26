@@ -17,7 +17,7 @@ The race of chunk_37 (`Own38`) and its run's five bikes (0x568 bytes):
 
 One file, `src/langimg/chunk_38.cpp`, 0x8005D15C-0x8005F464.
 
-17 functions: 13 match, 3 are parked, 1 is still asm.
+17 functions: all match (the last, `Mr3Start`, in Group D5e).
 
 ## The settings
 
@@ -75,11 +75,11 @@ global (`D_800CB3C8`).
 
 | Function | State | Notes |
 |---|---|---|
-| `Mr3Start` | parked | the race set up: registers |
+| `Mr3Start` | matched (D5e) | the race set up |
 | `func_8005DAF4` | matches | the counter down, a call at 0 |
 | `func_8005DB30` | matches | the counter up, a call at 1 |
 | `Mr3ResetBike` | matches | a bike set up |
-| `Mr3SetupBike` | parked | the calls for a bike's kind: registers |
+| `Mr3SetupBike` | matched | the calls for a bike's kind |
 | `Mr3PlaceBike` | matches | a bike's calls by kind |
 | `RaceEntryControls` | matched (wave 4) | a bike's controls into flags |
 | `Mr3RecordControls` | matches | the bikes passed to `ReplayInputSetControls` |
@@ -320,3 +320,18 @@ counter declared after the pointer, in the for, a do-while or while loop,
 the steps swapped, an index into the entries (`e[k]`, `r->m_entries[k]`),
 and `b->m_flags = b->m_flags & ~0x40`.
 
+## Group D5e
+
+`Mr3Start`: 1 aligned to 0; it matches, the last of the chunk. The
+`bnez`'s slot after TrackHasGates is filled by `fill_eager_delay_slots`
+from the fall-through, which takes the first insn that sets nothing live
+at the target. Under gdb, reorg's `mark_target_live_regs` for the
+target (`lw $a0, 0x378($s2)`) had `$a1` live: the forward scan drops it
+at func_80050A4C's call, then adds it back at a `(use)` marker in the
+name loop, left where `m = 0;` (`$a1`) was when the `beqz $a0` took it
+into its delay slot from before the branch (`fill_simple_delay_slots`,
+which runs first). With `m = 0;` as the first statement of `if (x)`, the
+`beqz`'s slot is filled later from its fall-through with the same insn,
+no marker is there when the `bnez` is filled, and the `bnez` takes `k =
+0` as the original does. The technique is in docs/matching_techniques.md
+("A delay slot taken by the second insn ...").
