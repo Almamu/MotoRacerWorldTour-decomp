@@ -537,3 +537,5 @@ ported).
 A script applied each of the day's transformations (a macro's or a sweep's `do { } while (0)` as a plain block or dropped, struct-order stores, chained assignments split or joined, a global read as a one-element table or through a one-field struct alias, each local's type) one at a time to every parked function, then greedily combined the ones that helped. Here:
 
 `AnimDrawKind1Lit`: 95 to 87 aligned with the `do` around the model's shift dropped.
+
+`AnimDrawKind1Lit`, then 87 to 86 aligned (850 built for 849, 195 off by position from 764) with the model's local dropped and each use written `a->m_model->...`.

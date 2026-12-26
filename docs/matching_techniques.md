@@ -2837,6 +2837,12 @@ the `addiu` stays.
   clamp and block-local forms in docs/matching/issue-16-langimg-chunk15.md).
   Chunk_16's `func_80032A14` and `MotoTurn` (Open problems) look like
   the same case.
+  Group X1 swept it (each pointer local set once from a member access,
+  written out at every use) over the parked functions: chunk_13's
+  `MotoGroundContacts` 67 to 56 aligned (`b->m_nextState`), chunk_35's
+  `func_80057814` 28 to 25 (`o->m_race`), chunk_63's `AnimDrawKind1Lit` 87
+  to 86 (`a->m_model`), chunk_32's `func_8005215C` 12 to 11 (`o->m_C4`); 59
+  others no closer.
 - **A global's address in a pointer local of its own, then the index
   added.** When the original's `lui`/`addiu` of a table comes earlier than
   ours (before stores that come before it in the source), take the
