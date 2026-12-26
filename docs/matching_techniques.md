@@ -4772,6 +4772,25 @@ while (0)` (refs 3) or a constant that takes two insns (`lui`/`ori`: set
 twice, no REG_EQUIV) keeps it global and live from the top: chunk_56's
 `RacePanelSetLapTime` gets the original's `$a3` for its dashes' word that
 way, though not the original's placement (group D7b).
+The other way round: a divisor the original sets before a call (`jal`
+to rand with `addiu $s0, $zero, 500` in its slot, `div $zero, $v0, $s0`
+after) is an inline's parameter (`Rand46(500)`, `return func_800B6318()
+% n;`), which integrate.c copies into a pseudo at the inline's start.
+Plain, that pseudo is set once and used once, and its set moves to the
+division, after the call. With the body in a `do { } while (0)` (`do { r
+= func_800B6318() % n; } while (0); return r;`) the use weighs 2 and the
+set stays, in a saved register: chunk_46's `BikeSoundBUpdate` (17 aligned
+to 6, then a match, group D13).
+
+**A `?:` whose result is shifted: the shift goes into each arm.** fold
+rewrites `(c ? a : b) >> 12` as `c ? a >> 12 : b >> 12`, so each arm
+shifts into the `?:`'s temporary, which is copied into the variable after
+the join (`sra $v0, $v0, 12; addu $a1, $v0`), even once jump2 has merged
+the two shifts. Where the original shifts straight into the variable
+(`mflo $v0; sra $a1, $v0, 12` at the join), write an `if`/`else` that
+assigns the variable in each arm: chunk_46's `BikeSoundBUpdate`, its
+engine-speed curves (66 aligned to 57; with the game's mode then read
+into a local before the second curve, 49).
 
 **A flag computed into itself has more references: its subexpression in a
 variable of its own.** `quad = (fl & 0xC) == 0xC;` expands with the mask

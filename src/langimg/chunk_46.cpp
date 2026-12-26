@@ -584,25 +584,28 @@ void BikeSoundBStop(BikeSoundB *s) {
 }
 
 extern "C" {
-extern short D_800C8368[]; // the gears' sounds
+// The gears' sounds, declared small (a table of shorts): its address is one unsplit la, which
+// can't go in a delay slot, as the original's lui/addiu after the m_189 test
+extern short D_800C8368;
 void BikeSoundBUpdate(BikeSoundB *s, Bike46 *b);
 }
 
-// An engine speed's curve: linear, then squared from 0xB33
-static inline int Curve46(int x, int k) {
-    return (x < k ? x * k : x * x) >> 12;
-}
-
-// A random number below n
+// A random number below n. The do { } while (0) keeps n's constant set before the call (in a
+// saved register, as the original's): plain, local alloc's update_equiv_regs moves a constant
+// set once and used once to its use, after the call.
 static inline int Rand46(int n) {
-    return func_800B6318() % n;
+    int r;
+
+    do {
+        r = func_800B6318() % n;
+    } while (0);
+    return r;
 }
 
-#ifdef NON_MATCHING
-// Every call and test in order, registers differ (66 aligned): the original reads the game's
-// mode before the second curve (a mode local there puts it and lin in each other's registers,
-// 75 aligned), puts the curve's result straight in rpm's register, and takes other saved
-// registers for the slip and the mode.
+// The curves as if/else (each arm's shift straight into the variable, as the original's; as a ?:
+// the shift is distributed into a temporary, then copied), the game's mode read into a local
+// before the second curve, the shifted slip a variable of its own, and the gear's table indexed
+// with the index first.
 /* The second kind's sound: the engine's (from the base's), its pitch and volume from the
  * engine's speed against the gear's, a rumble toggled at random, and the skid's by the
  * wheel's slip. */
@@ -616,6 +619,8 @@ void BikeSoundBUpdate(BikeSoundB *s, Bike46 *b) {
     int gear;
     int slip, mode, t0, base, vol, lo, hi, pitch, k;
     int lin;
+    int sk;
+    int kind;
     int e; // the curved engine speed again, for the comparisons (the original's copy in $a2)
 
     BikeSoundUpdate(s, b);
@@ -638,7 +643,11 @@ void BikeSoundBUpdate(BikeSoundB *s, Bike46 *b) {
         slip = 0;
     }
     lin = 0xB33;
-    rpm = Curve46(rpm, lin);
+    if (rpm < lin) {
+        rpm = rpm * lin >> 12;
+    } else {
+        rpm = rpm * rpm >> 12;
+    }
     t0 = 0;
     if (sp < 0x28 && c14A) {
         t0 = c148 != 0;
@@ -650,7 +659,13 @@ void BikeSoundBUpdate(BikeSoundB *s, Bike46 *b) {
         rpm = 0;
         slip = 0;
     }
-    base = Curve46(r->m_12E + 0x98, lin);
+    kind = gSfxRaceKind;
+    base = r->m_12E + 0x98;
+    if (base < lin) {
+        base = base * lin >> 12;
+    } else {
+        base = base * base >> 12;
+    }
     e = rpm;
     if (base < e) {
         if (e < base + 0x51) {
@@ -662,7 +677,7 @@ void BikeSoundBUpdate(BikeSoundB *s, Bike46 *b) {
         vol = 0x3F;
     }
     lo = 0x666;
-    if (gSfxRaceKind == 6) {
+    if (kind == 6) {
         hi = 0x2999;
     } else {
         lo = 0x599;
@@ -725,20 +740,20 @@ void BikeSoundBUpdate(BikeSoundB *s, Bike46 *b) {
         func_800143E0(&gSndWorld, s->m_10[2], s->m_2C << 12);
         func_800142E0(&gSndWorld, s->m_10[1], vol, pitch + s->m_24);
     }
-    slip >>= 4;
+    sk = slip >> 4;
     s->m_20 = mode;
-    if (slip > 0) {
-        if (slip < 0xCCC) {
-            vol = slip * 127 / 0xCCC;
+    if (sk > 0) {
+        if (sk < 0xCCC) {
+            vol = sk * 127 / 0xCCC;
         } else {
             vol = 0x7F;
         }
     } else {
         vol = 0;
     }
-    if (slip > 0) {
-        if (slip < 0x800) {
-            pitch = -(slip * 0x266) / 2048 + 0x1599;
+    if (sk > 0) {
+        if (sk < 0x800) {
+            pitch = (0x1333 - 0x1599) * sk / 0x800 + 0x1599;
         } else {
             pitch = 0x1333;
         }
@@ -746,7 +761,7 @@ void BikeSoundBUpdate(BikeSoundB *s, Bike46 *b) {
         pitch = 0x1599;
     }
     if (vol && !b->m_189) {
-        int id = D_800C8368[gear];
+        int id = *(short *)((gear << 1) + (int)&D_800C8368);
 
         if ((s8)s->m_09 != gear) {
             StopVoice46(&s->m_10[3]);
@@ -768,9 +783,6 @@ void BikeSoundBUpdate(BikeSoundB *s, Bike46 *b) {
         StopVoice46(&s->m_10[3]);
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_46", BikeSoundBUpdate);
-#endif
 
 void BikeSoundASetup(BikeSoundA *s) {
     BikeSoundSetup(s);
