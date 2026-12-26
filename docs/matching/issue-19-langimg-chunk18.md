@@ -555,3 +555,30 @@ Still parked, 610 built for 609.
   copy of `sp` (D34b/D39), the aim's `hit = 0` and the registers around
   it.
 
+
+## Group D63: `func_80036964` (104 to 99 aligned)
+
+Still parked, 612 built for 609 (the landing's region now has the
+original's length; the other differences are in the fall and the aim).
+
+- **The landing's test.** `if (c == 2 && hit == 1) { } else if ((u8)(o->m_16C
+  - 4) < 2 && hit == 1) { } else { ... }` instead of `if (!(...) &&
+  !(...))`: the `2` is kept in `$a1` (set in the `m_189` test's delay
+  slot) for `c == 2` and `hit == 2`, and the `c == 2` arm comes first,
+  as the original's. That region now matches. `(c != 2 || hit != 1) &&
+  (...)` and `!(A || B)`: 104, no change.
+- Tried, no change (99): `hit = 0` in four other places, `sp2` set in
+  the `else` branch, `sp2 = &o->m_D4` at the top or in the `else`, the
+  `else` on `&o->m_D4`. D39's second `sp = &o->m_D4;` at the top of the
+  turn branch: 106. The branches swapped (`>= 2` first), with or without
+  that set there: 114. Aim18 given `&e` instead of `pe`: 217.
+- **sp+0x20.** The original's `$s3` is the fall's `b` and also the aim's
+  `e` (both at 0x20): `addiu $s3, $sp, 0x20` at the fall, used again at
+  the aim's `VecCopyL18(e, pf)`, and set again for the hit block's `e`.
+  So one pseudo for `sp+0x20` lives from the fall to the aim. Ours builds
+  it at each of the fall's calls, and the aim's `pe` is a pseudo of its
+  own (`$s1`). A `Vector3 *pb = &b` in `Fall18`: 99; with `KEEP_LIVE(pb)`
+  or `OPAQUE(pb)`: 101-103. Lead: a single function-level `Vector3 *`
+  for 0x20, set at the fall and passed to both the fall and the aim
+  (D34's "Fall18 taking b from the caller" kept `$s3` but moved the
+  frame).

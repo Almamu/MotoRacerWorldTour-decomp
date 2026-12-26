@@ -1884,6 +1884,14 @@ at the cost of a second test.
 
 ### Branches
 
+- **`!(A && x) && !(B && x)` as empty arms.** When the original tests
+  `A` first and keeps a constant of `A`'s compare in a register for a
+  later test inside the body (`c == 2`, then `hit == 2`), and ours tests
+  `B` first and loads the constant twice, write the test as `if (A && x)
+  { } else if (B && x) { } else { body }`. chunk_18's `func_80036964`
+  (group D63, 104 to 99 aligned): that region then matches. De Morgan's
+  form (`(!A || !x) && ...`) and `!(... || ...)` compile like the
+  original source.
 - **Leaves that jump to one store: read the tails against the
   fall-through.** When an `if` tree's leaves each end with `j L` and the
   last instruction (a `+ 1`, a shift) in the slot, with one shared store
