@@ -9,7 +9,7 @@ its strings emptied, the riders' count, the laps, each row's number,
 times and markers. One file, `src/langimg/chunk_56.cpp`,
 0x80081270-0x800831BC.
 
-34 functions: 29 match, 5 are parked.
+34 functions: 32 match, 2 are parked.
 
 ## The settings
 
@@ -63,7 +63,7 @@ small globals.
 | `func_80081A78` | parked | a camera with four textured quads: a temporary's stack slot (108 off) |
 | `func_80081EC8` | matches | two arrays freed |
 | `func_80081F28` | matches | the camera at a position, unturned |
-| `func_80081FE0` | parked | the camera turned to a heading, its grid sized to a box through it (60 off, registers) |
+| `func_80081FE0` | matches | the camera turned to a heading, its grid sized to a box through it (four register pins) |
 | `func_80082468` | matches | the vertices moved by the camera, each set on the ground |
 | `func_8008259C` | matches | two virtual calls on `gOtBuffer` around a draw call |
 | `func_8008264C` | matches | four values from a table |
@@ -509,4 +509,26 @@ where the original has `$s0`/`$s2`/`$s1`, and the mask's `lui`.
   source and with the left pinned too (48 variants). Through
   `SetRect56` the pins are lost (the inline copies its parameters into
   pseudos). Not committed.
+
+## Group D19
+
+- `func_80081FE0` matches (51 aligned before). Four register pins, each
+  added where the first wrong register appeared and measured before the
+  next: `&r` in `$s0` (`pr`, through `MatTranspose`, `Mul56` and the
+  rotation's load), which also gave the box's two vectors `$s2`/`$s1`
+  (33 aligned); the GTE's first `lwc2` address `&pos.vx` in `$v0` (31);
+  the z difference `mz - sz` in `$a3` (11). The two `do { } while (0)`s
+  of group 4z (around `m[0][0] = cs` and the third `lwc2`) then only
+  kept the mask's `lui` from being scheduled up: dropped, 8. The first
+  vertex pointer's load (`c->m_58` for `[2].x = sx`) in `$a0` matched
+  it. Dropping any one pin is 6 to 47 off.
+- `func_80081A78` (51 aligned, unchanged): locals are temp slots in this
+  g++ (`expand_decl` allocates a fixed-size local with
+  `assign_stack_temp(..., keep 1)`), and an inline's frame is one too
+  (integrate.c, keep 1, freed with the statement). Probes with an empty
+  `asm("" : : "m"(q))` on a `Quad56`-sized local inside an inline,
+  called before the colour's declaration, alone or with a second 8-byte
+  probe in the same statement (comma) or block, and the colour as a
+  4-field struct: the colour stays at 0x20 every time (the call's
+  temporary at 0x28 or 0x40, 56 to 69 aligned). Not explained yet.
 

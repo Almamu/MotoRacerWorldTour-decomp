@@ -714,14 +714,6 @@ static inline void Mul56(MATRIX *r, MATRIX *m) {
 // The rotation times IR (mvmva 1, 0, 3, 3, 0)
 #define GTE_RTIR56() __asm__ volatile("nop\n\tnop\n\t.word 0x4A49E012")
 
-#ifdef NON_MATCHING
-// 55 off, 51 aligned, 290 instructions as the original since group 4aa (99 off, 42 aligned, 293
-// built): the `do`s around the first subtraction's call and around sz dropped. The first kept
-// the call's argument loads behind the struct copy `*r = q` (the original has them scheduled
-// above it), the second split the z sums from their stores (three nops). Left: the vectors'
-// addresses take $s2/$s1/$s0 where the original has $s0/$s2/$s1, the mask's lui scheduled late.
-// 60 off, registers only: the matrix's address in $s2 where the original has $s0 (set late, after
-// the camera's stores), and the box's two vectors' in $s1 and $s0 (the original's $s2 and $s1).
 /* The camera turned to m's heading and placed at its point, when a racer
  * stands on it: its grid set to the box lo..hi seen through it. */
 void func_80081FE0(Cam56 *c, MATRIX *m, Vector3 *lo, Vector3 *hi) {
@@ -769,15 +761,19 @@ void func_80081FE0(Cam56 *c, MATRIX *m, Vector3 *lo, Vector3 *hi) {
         c->m_00.m[2][0] = -sn;
         c->m_00.m[0][2] = sn;
         cs = (cs * l) >> 12;
-        do {
-            c->m_00.m[0][0] = cs;
-        } while (0);
+        c->m_00.m[0][0] = cs;
         c->m_00.m[2][2] = cs;
         c->m_00.t[0] = m->t[0];
         c->m_00.t[1] = m->t[1] & 0xFFFF0000;
         c->m_00.t[2] = m->t[2];
-        MatTranspose(&r, &c->m_00);
-        Mul56(&r, m);
+        // Workarounds, four register pins (group D19): &r in $s0, the original's (set after the
+        // camera's stores; as a pseudo it takes $s2 and the box's vectors rotate with it), the
+        // GTE's first input in $v0, the z difference in $a3 and the first vertex pointer's load
+        // in $a0. Each is needed: dropping any one is 6 to 47 off.
+        register MATRIX *pr asm("$16") = &r;
+
+        MatTranspose(pr, &c->m_00);
+        Mul56(pr, m);
         {
             Vector3 a, b;
 
@@ -785,12 +781,14 @@ void func_80081FE0(Cam56 *c, MATRIX *m, Vector3 *lo, Vector3 *hi) {
             VecShrTo(&pos, &a, 5);
             VecSubTo(&b, hi, lo);
             VecShrTo(&a, &b, 5);
-            GTE_SET_ROT_V(&r);
-            GTE_LWC2(9, 0, &pos.vx);
+            GTE_SET_ROT_V(pr);
+            {
+                register long *pp asm("$2") = &pos.vx;
+
+                GTE_LWC2(9, 0, pp);
+            }
             GTE_LWC2(10, 0, &pos.vy);
-            do {
-                GTE_LWC2(11, 0, &pos.vz);
-            } while (0);
+            GTE_LWC2(11, 0, &pos.vz);
             GTE_RTIR56();
             GTE_GET_MAC13(mx, mz);
             GTE_LWC2(9, 0, &a.vx);
@@ -836,11 +834,15 @@ void func_80081FE0(Cam56 *c, MATRIX *m, Vector3 *lo, Vector3 *hi) {
         c->m_58[4].x = mx;
         c->m_58[7].x = mx;
         sx += mx;
-        c->m_58[2].x = sx;
+        {
+            register SVec56 *q asm("$4") = c->m_58;
+
+            q[2].x = sx;
+        }
         c->m_58[5].x = sx;
         c->m_58[8].x = sx;
         sz = z0 + z1 + z2;
-        v = mz - sz;
+        register int vz asm("$7") = mz - sz;
         sz += mz;
         c->m_58[0].z = sz;
         c->m_58[1].z = sz;
@@ -848,18 +850,15 @@ void func_80081FE0(Cam56 *c, MATRIX *m, Vector3 *lo, Vector3 *hi) {
         c->m_58[3].z = mz;
         c->m_58[4].z = mz;
         c->m_58[5].z = mz;
-        c->m_58[6].z = v;
-        c->m_58[7].z = v;
-        c->m_58[8].z = v;
+        c->m_58[6].z = vz;
+        c->m_58[7].z = vz;
+        c->m_58[8].z = vz;
         if (!seen) {
             c->m_20.m_00 = 0;
         }
         func_80082468(c);
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_56", func_80081FE0);
-#endif
 
 /* The vertices moved by the camera, each set on the ground beneath it. */
 void func_80082468(Cam56 *c) {
