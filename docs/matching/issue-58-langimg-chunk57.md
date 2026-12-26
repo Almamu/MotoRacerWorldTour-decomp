@@ -933,3 +933,25 @@ original has `$a3` for the parameter and `$v0` for the shift. Tried:
   rest move one register up (55 aligned, 111 built); the value computed
   next to `q`, before the first store or after the 0x04 store: 47 to
   56.
+
+## Group D28c
+
+`func_8008388C` (12 aligned), not changed.
+- Every nesting of up to four `do { } while (0)`s over the c arm's five
+  stores (2375 forms, the else arm as it is): none better than 12
+  (five forms tie with the current one).
+- A pointer local `q` for the 0x10 store, set once (`h + 2i + 0x10`) or
+  twice (`q = h + 2i; q += 8;`), before or after the 0x08 store in the
+  first `do`, plain or pinned to `$a3`: 42 to 55 aligned (109 to 111
+  built). Pinned to `$a3` it's the same as plain: the copy's place, not
+  its register, is what goes wrong.
+- What the original's order says: its copies (`addu $a3, $a0, $zero`
+  right after the first load, `$a1` after the second, `$a2` after the
+  last) each fill a load's delay slot in sched2. So in sched2 the 0x10
+  copy is in the same scheduling region as the first load, and it ranks
+  below the 0x04 copy by luid (later in sched1's output), so sched2 puts
+  the 0x04 copy in the second load's slot. In sched1, an unraised sum
+  (each parameter set twice) with a low luid floats to the earliest
+  place its dependences allow, so that order needs the 0x10 sum ahead of
+  the 0x04 one's in sched1's output but behind it in the source. No `do`
+  nesting does that.

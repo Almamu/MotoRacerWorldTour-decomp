@@ -625,3 +625,7 @@ still go above the call in sched1 (stored to their slots before the
 `jal`, as the original), but with the highest luids they are placed
 after the copy, and sched2 then puts `r`'s 1 after the `addu`. Declared
 in the other order (`ends` first) the two stores swap (6 aligned).
+
+`func_80071ED8` (26 aligned) not tried this pass: its differences are
+the block-local saved registers' priorities (group D23d), which the
+luid finding above doesn't reach.
