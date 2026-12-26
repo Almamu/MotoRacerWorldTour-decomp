@@ -1139,32 +1139,46 @@ int MotorWheelForce(Motor *m, int x, int i) {
     return MULSHIFT(x, MULSHIFT(m->m_ratio[i], 0xE66000 / m->m_wheelRadius, 12), 24);
 }
 
-#ifdef NON_MATCHING
-/* Registers: the original holds the shift 12 in one register for the last
- * three multiplies, the first with its own; all four through one local is
- * 45 off (two instructions more), the last three only 56 (from 48). The
- * 0x1AC in a local set before y's multiply: 43 off, 34 aligned (from 45
- * and 37; group 1am, from the permuter's find) */
+/* A motor's torque at x rpm (clamped to the idle): the rpm scaled by the redline, the power
+ * curve's low or high segment at it, then divided by the scaled rpm. The first multiply's 12 is a
+ * literal; the other three share s, set in both arms of the segment's test: reorg then puts one
+ * copy in the test's delay slot, where the original loads its second 12 (group D29). The sum is
+ * a variable of its own (z, not y += ...: the original's sum is in the product's register) and
+ * the divisor is computed before the last multiply's z << 12. */
 u32 MotorTorque(Motor *m, int x) {
-    int a, b, k, y, c;
-    int s = 12;
+    int a, k, y, z;
+    register int b asm("$6"); // the copy of a in the original's $a2: a then takes $a3
+    int s;
 
     if (x < m->m_idle) {
         x = m->m_idle;
     }
-    a = MULSHIFT(x, m->m_redline, s);
-    b = a;
-    if (b < m->m_peakRpm) {
-        k = m->m_powerLoSlope;
-        y = m->m_powerLo;
-    } else {
-        k = m->m_powerHiSlope;
-        y = m->m_powerHi;
+    {
+        // A register of its own: else combine folds the load into the asm as a (mem) operand,
+        // and reload loads it into a register the original doesn't use.
+        register int rl asm("$8") = m->m_redline;
+
+        a = MULSHIFT(x, rl, 12);
     }
-    c = 0x1AC;
-    y += MULSHIFT(b, k, s);
-    return (u32)MULSHIFT(y << 12, 0x80000000u / MULSHIFT(a << 12, c, s), s) >> 7;
+    b = a;
+    {
+        register int pk asm("$2") = m->m_peakRpm; // the original's $v0 (the slt's output)
+
+        if (b < pk) {
+            s = 12;
+            k = m->m_powerLoSlope;
+            y = m->m_powerLo;
+        } else {
+            s = 12;
+            k = m->m_powerHiSlope;
+            y = m->m_powerHi;
+        }
+    }
+    z = y + MULSHIFT(b, k, s);
+    {
+        register u32 q asm("$6") = MULSHIFT(a << 12, 0x1AC, s); // the original's $a2
+        u32 d = 0x80000000u / q;
+
+        return (u32)MULSHIFT(z << 12, d, s) >> 7;
+    }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_08", MotorTorque);
-#endif

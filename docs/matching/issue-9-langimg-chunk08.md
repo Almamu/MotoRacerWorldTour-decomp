@@ -54,7 +54,7 @@ into locals inside the macro made others worse. The macro is `volatile`
 | `VecScaleToLength` | matches | a vector scaled to a length |
 | `MotorInit` | matches | the motor's derived constants (group 1) |
 | `MotorWheelForce` | matches | a motor's curve: nested `MULSHIFT`s, and two `nop`s after the division (chunk_09) |
-| `MotorTorque` | parked | a motor's curve: the original holds the shift in one register for three multiplies |
+| `MotorTorque` | matches (group D29) | a motor's curve: four `MULSHIFT`s, four register pins |
 
 - **A sum into one variable.** `PlaneY` matched only with the sum
   built in the result: `y = a + MULSHIFT(...); y = -((y << 12) / n.vy);`.
@@ -512,3 +512,39 @@ and has 6 runs out of place, so it isn't a case for pins. Tried:
 - that local with the 0x1AC set after `y`'s sum or used directly, and
   the quotient or `a << 12` in a local of its own: 39-43;
 - `*const` on `m`: no change.
+
+## Group D29: `MotorTorque` matches (34 aligned before)
+
+Each step measured with `tools/try_func.py --aligned`:
+
+- **The sum in a variable of its own.** `z = y + MULSHIFT(b, k, s);` for
+  `y += ...`: the original's sum is in the second product's register
+  (`addu $a0, $a1, $a0`), and with `y` one variable the product went
+  through a copy. With the first multiply's 12 a literal and `s = 12`
+  set after it, 62 instructions built for the first time (33 aligned).
+- **The divisor before the last multiply.** `u32 d = 0x80000000u /
+  MULSHIFT(a << 12, 0x1AC, s);` in a block, then `MULSHIFT(z << 12, d,
+  s)`: `z << 12` then comes after the `lui`, as the original's. With `b`
+  pinned to `$a2` (below), 0 runs out of place (25 aligned).
+- **`b` pinned to `$a2`** (`register int b asm("$6")`). Without it `b`
+  takes `$v1` and `a` `$a2`, and the copy is scheduled above the
+  `peakRpm` load, which then needs a `nop` (35 aligned, 63 built).
+- **The redline in a pinned local** (`register int rl asm("$8") =
+  m->m_redline;`): combine folds the load into the asm as a `(mem)`
+  operand, and reload loads it into `$t1` and the 12 into `$t2` (the
+  original: `$t0` and `$t1`). 22 aligned.
+- **The third product pinned to `$a2`** (`register u32 q asm("$6") =
+  MULSHIFT(a << 12, 0x1AC, s);`): its result and scratch were swapped
+  (9 aligned, but the copy of `a` back above the load: 63 built).
+- **`s = 12;` in both arms of the segment's test, `peakRpm` pinned to
+  `$v0`.** With `s = 12` before the test, sched2 (backwards) takes it
+  first among the insns ready after the `slt`, as the independent one,
+  and the copy then lands above the load; reorg moves the 12 into the
+  branch's delay slot and leaves the load next to the `slt`. Set in both
+  arms, the 12 isn't in that block: reorg fills the slot from the
+  fall-through arm (the other arm's copy makes it safe), the load and the
+  copy are scheduled as the original's. With the pin on the load, a
+  match.
+
+All four pins are needed: without `rl` 5 aligned, without `q` 14,
+without `b` 15, without `pk` 21.
