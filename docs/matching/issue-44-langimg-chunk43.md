@@ -697,3 +697,26 @@ substituted by loop.c's `reg_single_usage` case, or no pseudo at all);
   allocation of `x` and `w`: `w` in a register and `x` spilled, without
   `0x1000` losing `$fp`.
 
+
+## Group D63: `func_80068B60` (notes, nothing kept, 90 aligned)
+
+On D61's 102 base (the three rotations through `TRot43`, the first
+wheel's `cell = 0` at the `x, w` block's top):
+
+- **What the hoisted 0x58 pseudo serves.** In ours, `x`'s address pseudo
+  (hoisted to the preheader, `$s4`) has 12 weighted references against
+  `w`'s 5, which are spilled. It serves `x`'s four uses and also the second
+  `MulR43`'s `&q`: the rotation block's `q` shares the slot at 0x58. The
+  first `MulR43`'s `&q` stays fresh. The original passes `&q` fresh to
+  both, `&x` fresh to `VecRotate` and `VecAdd`, and the spilled copy
+  (0xFC) to `VecSubTo` and `VecAddTo`. `&w` is in `$s4`, and the
+  original even stores `w.vz` through it (`sw $t1, 0x8($s4)`; `vx` and
+  `vy` go to `0x68($sp)` and `0x6C($sp)`). For that, `x`'s hoisted
+  pseudo must rank under `w`'s, so `q`'s and `x`'s first uses must not
+  be merged into it.
+- Tried, worse: `x`, `w` or both declared in the enclosing block (the
+  rotation block's slots move, 154-181); `Vector3 w, x;` (158); `pw`
+  for all of `w`'s calls, with `w.vz` through it or not (151-152).
+  `KEEP_LIVE_G(x)` (a struct) does not compile ("cannot reload integer
+  constant operand"). `-fno-rerun-cse-after-loop`, `-fno-rerun-loop-opt`
+  and `-fno-strength-reduce` leave `$s4` on `x` (102-107).
