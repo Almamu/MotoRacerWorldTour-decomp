@@ -40,7 +40,7 @@ globals.
 | `SceneSoundVoiceUpdate` | matches | a voice's update: distance, tremolo, its envelope's states |
 | `SceneSoundResolve` to `SceneSoundStop` | match | the manager's wrappers |
 | `BikeSoundInit` to `BikeSoundStop` | match | the sound's constructor, resets and voice stop |
-| `BikeSoundUpdate` | parked | the engine's sound from the bike's gear and speed: registers (7 aligned) |
+| `BikeSoundUpdate` | matches | the engine's sound from the bike's gear and speed (group D11) |
 | `BikeSoundBSetup` to `BikeSoundBStop` | match | the second kind's constructor, reset and destructor |
 | `BikeSoundBUpdate` | parked | the second kind's update: engine pitch and volume, rumble, skid (237 off, registers) |
 | `BikeSoundASetup` to `BikeSoundAStop` | match | the first kind's constructor, reset and destructor |
@@ -288,3 +288,15 @@ top or in the arm: 36 variants, all 13.
   `$a0`; the original has the mode in `$a0`). Both live across blocks,
   so this is global alloc. Writing the abs into a new variable, or as
   `sp < 0 ? -sp : sp` or `if (sp < 0) sp = -sp;`, all stay at 7.
+
+## Group D11
+
+`BikeSoundUpdate` matches, from D10's 7 aligned: the mode read from the
+global in both tests (no local), the third table through a small alias
+too (`t = &D_800C8330s;`), and the entry read once after the three arms
+(`k = t[g];`) rather than in each, with the speed's absolute value in a
+variable of its own (`a`). Read in each arm, the mode and the speed were
+in each other's registers (`$a1`/`$a0`); read after the arms, the load
+sits in the join block with the abs, where its address keeps `$v0` busy
+and the abs's temporaries take the original's `$a0`/`$v1`. Dropping
+`none` (the `-1` local) is 3 aligned, so it stays.

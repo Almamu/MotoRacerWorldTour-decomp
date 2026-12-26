@@ -1091,8 +1091,9 @@ hazard`). Group 3u's readings:
   one `la` (`extern int D_800CBD58_s asm("D_800CBD58");`, used for every
   read of the table in the function, since the loops reuse the first
   read's address) the load went first. A split `lui` that ties with a
-  load and loses is the sign. chunk_46's `BikeSoundUpdate` (13 to 7 aligned)
-  has the same fix for two tables picked in an `if`. As one `la` each,
+  load and loses is the sign. chunk_46's `BikeSoundUpdate` (13 to 7 aligned,
+  then a match in group D11 with its entry read once after the arms)
+  has the same fix for the tables picked in an `if`. As one `la` each,
   their `lui`/`addiu` stay in one register and keep their place around
   the tests' branches.
 - chunk_27's `CModuleMenuFrame` (group D6b): a `do { } while (0)`'s
