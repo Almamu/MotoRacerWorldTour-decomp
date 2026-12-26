@@ -696,3 +696,17 @@ the `ctc2`s.
 - `CollFaceInsideLocal` (35 aligned): `GTE_SET_BK` first is needed for the
   original's order (the asm is a barrier, and the table address comes
   after it there), but it's 40 aligned. A greedy sweep from it reaches 37.
+
+## Group D11 (notes, nothing kept)
+
+`CollPosMove` (7 aligned, the prologue). In the original even `li $a2,
+8`, which depends on nothing, comes after every save: that is a
+scheduling barrier between the prologue and the body, not a dependence.
+In both schedulers (haifa-sched.c's `sched_analyze_insn`) the barriers
+are loop notes, EH region notes, setjmp notes and volatile asms; mips.c
+adds a `blockage` after the prologue only when profiling. The parameter
+copies are emitted before the body, so no `do { } while (0)` or asm in
+the body can come between them and the saves; a source with the copies
+after a barrier would need `t` and `v` reaching the body in `$a0`/`$a1`
+(group 1w's renamed parameters, where global alloc gave both names one
+register and the copy stayed before the barrier).

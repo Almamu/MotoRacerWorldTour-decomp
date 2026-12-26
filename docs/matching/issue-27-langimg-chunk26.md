@@ -285,3 +285,16 @@ need a third use in the block. The self pointer in a local of its own
 (`char *self = (char *)q + vt[2].m_delta;`, the function pointer read
 before or after it, `self +=` the delta, the entry through a pointer):
 combine folds the local back into the argument, 4 aligned each.
+
+## Group D11 (tries, nothing kept)
+
+`ModuleRunnerRunMessages` (3 aligned). `tools/localalloc_trace.py` on the
+call's block: the delta (pseudo 302, refs 8, life [6,10)) is taken first
+and gets `$a0`; the object (299, refs 12, life [2,10)) is tried for its
+suggested `$a0` next, finds it taken, and gets `$a1` on its widened range
+[0,13). By local alloc's `floor_log2(refs) * refs / life` the object
+(4.5) needs more than the delta's 6: four references at this loop depth,
+or the delta live three insns longer. Making the delta a global pseudo
+(set twice: `int d = q->m_vtable[2].m_delta; d += (int)q;`, `d = (int)q
++ d;`, through the entry pointer) doesn't work either: combine folds the
+sum into the `$a0` move and the delta stays one block's (3 or 4 aligned).
