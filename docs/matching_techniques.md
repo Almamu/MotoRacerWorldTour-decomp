@@ -2632,19 +2632,49 @@ arm, after the `m_B0` and `sel` givs' last uses, it went before theirs too
 
 **Stores through copies of one pointer: `do { } while (0)`s around
 them.** A run of stores where the original copies a pointer (`addu $a1,
-$a0, $zero`) and stores through each copy, with no loop in sight, is
-loop.c's: each `do { } while (0)` is a loop, its stores' addresses are
-givs, and the reduced giv is a fresh register set from the base before
-the loop (an inner loop's from the outer's reduced one, so a copy of a
-copy). CSE doesn't merge them again: they're made after it. chunk_57's
-`func_8008388C` stores five fields of one row with the row in `$a0` and
-three copies; its two arms with the stores grouped
+$a0, $zero`) and stores through each copy, with no loop in sight.
+chunk_57's `func_8008388C` stores five fields of one row with the row in
+`$a0` and three copies; its two arms with the stores grouped
 `do { 08; 04; } do { 10; do { 18; 1C; } }` and
 `do { 08; do { 04; do { 18; 1C; } } }` went from 23 to 12 aligned (a
 script tried every nesting of up to three or four loops per arm; inline
-helpers taking the row, plain or nested, lose the copies). Which copy
-each store uses comes from the nesting; the original's isn't found yet
-(group D28).
+helpers taking the row, plain or nested, lose the copies). It isn't
+loop.c, as first thought (group D28): `-dL` calls every one of those
+loops "phony" and leaves them alone. The copies come from three things
+(group D28b):
+- each inline call's pointer parameter is set twice (`d = h + 2i; d +=
+  off`), so CSE doesn't merge the parameters, and every store keeps its
+  own `h + 2i` (combine moves the offset into the address);
+- after reload, `reload_cse_regs` turns each of those sums into a copy
+  of a hard register that still holds the same value (the lowest
+  numbered: the 0x04 parameter's `$a1` from the 0x08's `$a0`). Once that
+  register has been loaded with something else, the next copy is taken
+  from a copy (`func_8008388C`'s 0x10 parameter, `$v1` from `$a1`,
+  because the 0x10 value's load into `$a0` came first);
+- the loop notes are scheduling barriers: in sched1's dependences every
+  insn after a `do`'s `NOTE_INSN_LOOP_BEG` depends on the first insn
+  after it, and the last insn before an inner `do` is depended on by
+  everything after. The nesting decides which sums can move ahead of
+  which loads, so it decides which register still holds the row when
+  `reload_cse_regs` gets there, and which registers local alloc gives the
+  parameters.
+So to have a store use a copy made earlier, its pointer has to be a
+twice-set variable set earlier, in the same block. A local `q = h + 2i;
+q += 8;` set after the first store in the first `do` and used by the
+0x10 store gives the original's shape (`addu $t0, $v1` right after the
+first load, the 0x08 store through the row and the 0x10 one through the
+copy), but local alloc gives `q` `$t0` (`$a0` to `$a3` are taken over
+its longer life), which moves every global after it (55 aligned).
+
+**Dead loads before a loop: `KEEP_LIVE` on the value.** chunk_48's
+`func_800716A0` has `lw $t2, 0x138($sp)` (the stack parameter `x`) and
+`addiu $v1, $zero, -1` after its first call that nothing reads. `KEEP_LIVE(x);`
+just before the init loop gives the first (reload loads the parameter for
+the asm's operand into `$t2`, as the original's); `KEEP_LIVE(-1)` gives
+the second in `$t1`, and pinned (`register int m asm("$3") = -1;
+KEEP_LIVE(m);`) in `$v1`: 17 to 1 aligned, with the walk by an index
+(group D28b). Probably not the original's source: where these dead
+loads come from is still unknown.
 
 **A sum's last steps in a variable set twice.** For a depth index built
 as `z + a + b + c - d` then masked, where the original keeps the first
