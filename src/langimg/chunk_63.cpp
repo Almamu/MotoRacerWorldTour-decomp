@@ -537,7 +537,6 @@ void AnimDrawKind1(Anim *a, MATRIX *m) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_63", AnimDrawKind1);
 #endif
 
-#ifdef NON_MATCHING
 #define GTE_LCIR_W() __asm__ volatile("nop\n\tnop\n\t.word 0x4A4DE012") // mvmva 1, 2, 3, 3, 0
 #define GTE_LCIR_N() __asm__ volatile(".word 0x4A4DE012")
 #define GTE_RTPS_N() __asm__ volatile(".word 0x4A180001")
@@ -549,42 +548,9 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_63", AnimDrawKind1);
  * it: once with the environment map's UVs and the lit colours, then with its
  * own texture over it.
  *
- * NON_MATCHING: the frame is the original's, 850 instructions where the
- * original has 849, 86 differ aligned (95 before group X1
- * dropped the `do` around the model's shift, 87 to 86 with the model read
- * as a->m_model at each use, no local). Group D21, 86 to 59: m pinned to
- * the original's $s4 (60; the face loop's 0x07000000 then takes $s5), the
- * depth sum's z pinned to $a3 with the flags read before its mfc2 and the
- * two table adds as statements of their own (59). Left: the scratchpad's
- * stores at the top come out in another order (the original keeps them in
- * source order, the globals' loads moved up; without the `do` around the
- * 0x3E8 store everything floats up, 849 built but 81 aligned), the camera's
- * matrix built in $s4 (lui $s4, where the original loads through $v0), the
- * depth sum's last adds in $a3 where the original moves to $v1/$v0, and
- * AnimDrawKind1's s/bias order. Group D39, 59 to 57 and 849 built (the
- * original's count): D_800CBCCC read into a local before the colour stores,
- * and the depth's last terms summed in the link's index ((z + b - m_10) &
- * 0x1FF, b one shift statement). The sum still stays in $a3 where the
- * original's goes to $v1/$v0 (KEEP_LIVE(z) after the link gives the new
- * registers, but 67). At the top the original's sched2 floats each
- * global's load up to its register's last use: its registers, more than
- * its order, are what differ there. The
- * lens product, its quotients and the packet table are AnimDrawKind1's
- * C (the two originals are the same there). Group D45, 57 to 44: the top's
- * stores without the do and the local, D_800CBCA4->m_02 read right after
- * the 0x3EE store (both through the pointer, they keep their place after the
- * colour stores) and stored before the mtc2, and the 0x3EA store moved up:
- * the top block is the original's but for that read's register ($t0 for the
- * original's $a3, which the depth bias takes from it: local alloc's widened
- * range overlaps the bias's load) and the camera's matrix in $s4. Group D47, 44 to 34: the
- * camera read into a pseudo pinned to $v0, the negated bias in a variable set once (both it and
- * e2 take $a3; the top block is the original's), the quads' tags stored after the fourth lwc2.
- * Group D60, 34 to 32: the point loop's scratchpad pointer as offset + spad then - 8 after the
- * loads, and the triangle's tag in a local at the face loop's top. Group D62, 32 to 7: s set
- * before the quotients and kept live past the ctc2s (KEEP_LIVE_G), the triangle's copy of p a
- * block-local, the depth sum's last steps in a variable set twice. Left: the order of the depth
- * sum's first block (the original computes tab5's index and loads it before tab's; ours tab's
- * index first, whatever order the source gives the two reads). */
+ * Matched in group D64 (docs/matching/issue-64-langimg-chunk63.md has each
+ * step since group D21): the last of it was the depth sum's mfc2 without the
+ * do { } while (0) it had been in. */
 /* The scratchpad's words in the loops, read and written through a pointer
  * argument. As *(int *)0x1F8003DC the address is forced into a register when
  * the RTL is made, and -fmove-all-movables hoists it; through a variable
@@ -899,7 +865,7 @@ void AnimDrawKind1Lit(Anim *a, MATRIX *m0) {
                 u_long *q2;
                 int fl;
                 int semi;
-                register int z asm("$7"); // the depth's mfc2 into $a3 (pin)
+                int z;
                 int b;
 
                 GTE_LWC2(12, 0, va);
@@ -1040,16 +1006,16 @@ void AnimDrawKind1Lit(Anim *a, MATRIX *m0) {
                     }
                 }
                 fl = f->m_flags;
-                do {
-                    GTE_MFC2(z, 7);
-                } while (0);
+                // No do around the mfc2: its loop note made the next insn (tab's index) a barrier
+                // that stayed first after reload, where the original computes tab5's first
+                GTE_MFC2(z, 7);
                 z += tab[(fl >> 14) & 7];
                 z += tab5[(fl >> 22) & 7];
                 b = ((int)((fl << 19) & 0xC0000000)) >> 27;
                 {
                     // The sum's last steps in a variable set twice (group D62, AnimDrawKind1's
                     // form): the original's $v1/$v0 for them, where in one expression they
-                    // stayed in z's pinned $a3
+                    // stayed in z's $a3
                     int y = z + b;
                     y = (y - sub.m_10) & 0x1FF;
                     u_long *o = ot + y;
@@ -1071,9 +1037,6 @@ void AnimDrawKind1Lit(Anim *a, MATRIX *m0) {
     GTE_CTC2(zsf3, 29);
     GTE_CTC2(zsf4, 30);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_63", AnimDrawKind1Lit);
-#endif
 
 AnimSavedMatrices *AnimUseScratchMatrices(Anim *a) {
     AnimSavedMatrices *s = new AnimSavedMatrices;

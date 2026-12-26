@@ -1344,6 +1344,16 @@ hazard`). Group 3u's readings:
   load's delay slot, and the copy came out with all three loads first.
   Dropped, it matched (8 aligned before). When the diff starts right
   after a `do`, try the function without it before anything else.
+  chunk_63's `AnimDrawKind1Lit` (group D64, 7 aligned to a match) is the
+  same: its depth sum's `mfc2` had sat in a `do` since group D21, and the
+  first insn after it, `tab`'s index `sra`, stayed first in sched2 (every
+  later insn of the block depended on it, `ref_count` 20 in
+  `-fsched-verbose=5`), where the original computes `tab5`'s first. Some
+  30 orders and temporaries of the block's statements (group D62) didn't
+  move it; without the `do` the block and the function match, and the
+  pin on `z` that went with it isn't needed any more. A `do` kept while
+  the function was far off can be the last thing in the way once the
+  rest matches: try dropping each again near the end.
   Group X4 removed every workaround from the 50 parked functions one at a
   time (147: 104 `do`s, 34 pins, 9 `OPAQUE`s and barriers). Most still earn
   their place: 90 of the `do`s, 31 of the pins and all of the barriers made
