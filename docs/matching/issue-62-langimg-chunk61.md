@@ -343,3 +343,15 @@ parked.
   0x20.
 - Tried: `px` with `x * w2` too (108), `(y - 1) * h2` (151), `nx` an
   `int` (no change).
+
+## Group D45 (tries, nothing kept)
+
+`func_8008C884` (86 aligned, unchanged). Read against the original's
+saved registers: the two cases' allocations are one swap apart. The
+original's `$fp` holds the fixed kind's hoisted `0x01000000` and the
+fading kind's `nx`, its `$s7` the fading kind's `oy` giv (with its
+per-row copy spilled to 0x18); ours gives the `0x01000000` `$s7`, the giv
+`$fp`, and spills both `nx` (0x18) and the copy (0x1C): one saved
+register short in the fading kind, the one `gOtArr61`'s hoisted address
+takes. `nx` computed after `ny`, declared first, after `ny` or at
+function scope: 88-106.

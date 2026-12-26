@@ -917,6 +917,17 @@ The same goes for a two-word packet: chunk_55's `FontDraw` and
 `FontDrawKerned` build their closing packet's colour word
 (`0xE1000200 | ...`) before the tag's `0x01000000`, and written `p[1] =
 ...; p[0] = 0x01000000;` they gain 5 and 4 aligned (group X1).
+Stores to constant addresses (the scratchpad's `*(int *)0x1F8003DC`) are
+independent of each other and of the plain globals' loads, but a load
+through a pointer may alias every one of them: it stays after the stores
+before it in the source. Where the original has such a load among the
+stores, read it into a local at that point. chunk_63's
+`AnimDrawKind1Lit` (group D45, 57 to 44 aligned): `D_800CBCA4->m_02`,
+stored last, is loaded right after the `0x3EE` store in the original;
+read into a local there (and the `do` that had kept the stores in order
+dropped), with the four global stores then tried in every order (one of
+them, `0x3EA` first, comes out as the original's), every instruction of
+the top block took the original's place.
 
 - **One store, not one per branch.** `if (c) x |= 4; else x |= 2;` gives
   two identical stores that GCC merges into one only after scheduling,

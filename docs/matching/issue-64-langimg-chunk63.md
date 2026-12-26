@@ -688,3 +688,28 @@ copy into `sh` stays (644 built). Over every combination of the pins
 (either or both), the two `do { } while (0)`s kept or dropped, the
 `0x3F0` store first or after `sc`, and `last` as `ng` then `-= 1` or
 `ng - 1`: 15-28 aligned, the shift's pin alone with both `do`s best.
+
+## Group D45
+
+`AnimDrawKind1Lit` 57 to 44 aligned, 849 built, still parked. The top
+block, read again: the stores' values that come through `D_800CBCA4`
+(`m_06` and `m_02`) are loads that may alias the scratchpad stores, so
+each one stays after the stores before it in the source; the plain
+globals' loads float freely. The original's `lhu $a3, 0x2($a1)` right
+after the `0x3EE` store says `m_02` was read there.
+- `u16 e2 = D_800CBCA4->m_02;` right after the `0x3EE` store, stored
+  (`*(short *)0x1F8003EC = e2;`) before `GTE_MTC2(-1, 6)`, and the `do`
+  around the `0x3E8` store dropped: 49. The `D_800CBCCC` local is no
+  longer needed (44 with or without it, dropped).
+- The four global stores in every order (23 tried): `0x3EA` first
+  (`0x3EA`, `0x3DC`, `0x3E0`, `0x3E4`) comes out in the original's order
+  (`0x3DC`, `0x3E0`, `0x3EA`, `0x3E4`): 44, every instruction of the top
+  block in the original's place.
+- Left there: `e2` takes `$t0` where the original's is `$a3`. Local alloc
+  gives the depth bias (`reg 101`, born just after `e2` dies) `$a3`
+  first, and `e2`'s widened range (`tools/localalloc_trace.py`: life
+  [66,86), tried [63,89)) overlaps the bias's [87,177). The original's
+  bias load is later (after the shift's). The bias moved after `sc`, after
+  `nrms`, or folded into one statement with the `- 12`: 44, its load
+  stays in place; `e2` pinned to `$a3`: 48. And the camera's matrix still
+  built in `$s4`.
