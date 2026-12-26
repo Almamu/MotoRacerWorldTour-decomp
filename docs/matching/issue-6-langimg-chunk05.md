@@ -20,7 +20,7 @@ ring's first), a racer and its slot, a camera's state.
 | `TrackUpdate` | matches | the race state's frame |
 | `TrackPlaceBike` | matched | an entry's place on the track stepped between two points' planes; the track declared `Track *const t` (group D11b) |
 | `TrackSeek` | matches (group D24b) | a position along the track |
-| `TrackLinePos` | parked | a position on the track, between two points, across a lane: a first draft (the track's sections, points and lanes are in `race.h`); 2 aligned (group D16) |
+| `TrackLinePos` | matches (group D51) | a position on the track, between two points, across a lane (the track's sections, points and lanes are in `race.h`) |
 | `TrackGroupBehind` | matches | the highest kind index along a chain |
 | `TrackLinkRing` | matched | the ring by distance and its biggest gap (wave 4, group 1b) |
 | `TrackRankGroups` | matches | places by distance |
@@ -635,3 +635,19 @@ load's delay, not from its luid.
 
 `TrackLinePos` (2 off, unchanged): the permuter on the parked C (base
 score 10), 30 minutes at `-j4`, 58,000 iterations, found nothing better.
+
+## Group D51: `TrackLinePos` matches (2 aligned before)
+
+The width set twice, its two statements moved up among the first
+heading's: `w = w1 << 9;` right after the second byte's read (before
+`r1.vx`), `w -= w0 << 9;` after `r1.vy = 0;`, then `w *= frac;` and the
+rest where they were. Set twice, the shift writes `w`'s pseudo, so local
+alloc no longer ties it to the byte (the byte keeps `$a1`, the shift is
+`w`'s `$s1`); group D16's `w = w1 << 9; w -= ...` at the old place left
+the unraised shift in the `lh`'s delay (11 aligned, group D30), but from
+its new source places sched1 leaves both insns where the original has
+them. Found by a scripted search over the block's statement orders (1,500
+orders near the source's, each of four forms of the width: set once, set
+twice, the shift in a block-local, both shifts in block-locals); this was
+the only one at 0, the next best 2. No workaround.
+
