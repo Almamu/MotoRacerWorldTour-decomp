@@ -566,11 +566,21 @@ done:
 }
 
 #ifdef NON_MATCHING
-/* Registers and scheduling (48 off, 35 aligned; 43 aligned before group 1x's greedy sweep): the original's same instructions, but its table loads interleaved with the address arithmetic and other registers throughout (one variable for both plane words, s and the fourth plane's word in $t2/$t0 as there). The fourth plane's three moves are one asm statement, which saves a nop in the branch's delay slot */
+/* Registers and scheduling (29 aligned, group D16; 35 before): the background colour set
+ * first, as the original (the asm is a barrier), the table read through a const alias, the
+ * light matrix's words in a block of their own (the greedy sweep's order). Left: the table's
+ * loads one or two places from the original's and other registers throughout (s and the
+ * fourth plane's word in $t0/$t2 there). The fourth plane's three moves are one asm
+ * statement, which saves a nop in the branch's delay slot */
 /* Whether a cell position is inside a grid: its distances from the four
  * sides' planes (each an angle in the low 12 bits, a distance in the high
  * 16; the fourth only when its bit 15 is clear, else the third again),
  * through the GTE, stored in d when given; whether none is negative. */
+// The sin/cos table read as a const array (unchanging reads, which the schedulers move
+// more freely), here only: CollFaceInsideLocal's table reads interleave with the address
+// arithmetic as the original's (group D16).
+extern const int gSinCos04[] asm("gSinCosTable");
+
 int CollFaceInsideLocal(CollFace *g, SVECTOR *c, int *d) {
     int p = g->m_edges[0];
     int p1 = g->m_edges[1];
@@ -584,16 +594,22 @@ int CollFaceInsideLocal(CollFace *g, SVECTOR *c, int *d) {
     int w;
     int r;
 
-    s = *(int *)gSinCosTable[p & 0xFFF];
     GTE_SET_BK(p >> 16, p1 >> 16, p2 >> 16);
-    s1 = *(int *)gSinCosTable[p1 & 0xFFF];
-    s2 = *(int *)gSinCosTable[p2 & 0xFFF];
-    GTE_SET_LIGHT((u32)s >> 16, (s & 0xFFFF) | (s1 & 0xFFFF0000), s1 << 16, (u32)s2 >> 16, s2);
+    s = gSinCos04[p & 0xFFF];
+    s1 = gSinCos04[p1 & 0xFFF];
+    {
+        int l1 = (s & 0xFFFF) | (s1 & 0xFFFF0000);
+        u32 l0 = (u32)s >> 16;
+        int l2 = s1 << 16;
+
+        s2 = gSinCos04[p2 & 0xFFF];
+        GTE_SET_LIGHT(l0, l1, l2, (u32)s2 >> 16, s2);
+    }
     GTE_LWC2(0, 0, c);
     GTE_LWC2(1, 4, c);
     GTE_MVMVA_LV0TR();
     p = g->m_edge3;
-    s = *(int *)gSinCosTable[p & 0xFFF];
+    s = gSinCos04[p & 0xFFF];
     GTE_GET_MAC(x, y, z);
     if (!(p & 0x8000)) {
         __asm__ volatile("ctc2 %0, $8\n\tctc2 %1, $9\n\tctc2 %2, $13"
@@ -616,6 +632,7 @@ int CollFaceInsideLocal(CollFace *g, SVECTOR *c, int *d) {
     }
     return (u32)~r >> 31;
 }
+
 #else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_04", CollFaceInsideLocal);
 #endif

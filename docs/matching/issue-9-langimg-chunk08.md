@@ -470,3 +470,14 @@ mask. The shift's registers: the first `MULSHIFT` with a literal 12 or
 its own local and the other three through `s` set before, after or
 around `b = a`, with or without `c` as an initialised local: 34 to 39,
 none better.
+
+## Group D16 (tries, nothing kept)
+
+`MotorTorque` (34 aligned). The second shift as its own variable (`t =
+12`) before the first multiply, between it and `b = a`, after `b = a`
+(the original's delay-slot load) or at the top, each with the 0x1AC as a
+literal, as `c` where it is now, after `y`'s product, or put in `s`
+(the first shift's variable, whose `$t1` the original reuses for it):
+34 to 40, never better. After `b = a` the first product is copied twice
+(`addu $a2, $t1; addu $v1, $a2`) where the original's goes straight into
+`a`. The multiplies through an inline (`Ms08(a, b, s)`) compile the same.

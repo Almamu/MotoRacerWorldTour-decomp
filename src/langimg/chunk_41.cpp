@@ -383,9 +383,10 @@ int func_80063A5C(Obj41 *o) {
 }
 
 #ifdef NON_MATCHING
-// Registers only (23 off): the original keeps o in $s2 and t in $s1, GCC the other way round
-// (o's priority is higher), and &o->m_1B4 two tests early (the original's is in the delay slot
-// of the jump into the first loop). Each
+// 2 aligned off (group D16): &o->m_1B4 two tests early (the original's is in the delay slot
+// of the jump into the first loop); set after b, it goes there but the copies of t into $a0
+// leave the branches' delay slots (2 aligned, 127 instructions). o and t take the original's
+// $s2 and $s1 with t's set four do-whiles deep. Each
 // inner loop is a while whose condition makes the next bike's distance (laid out after the
 // body, as the original's), and func_80063C60's register arguments are read before its stack
 // ones are stored (locals).
@@ -412,8 +413,22 @@ void func_80063A68(Obj41 *o, CModuleMr3 *g) {
     }
     do {
         if (!o->m_14D) {
-            Track *t = g->m_3EC;
-            RaceEntry **at = &o->m_1B4;
+            Track *t;
+            RaceEntry **at;
+
+            // Four loop levels weigh t's set (refs 16 -> 20 over its
+            // life), so t outranks o for the saved registers as in the
+            // original ($s1 for t, $s2 for o).
+            do {
+                do {
+                    do {
+                        do {
+                            t = g->m_3EC;
+                        } while (0);
+                    } while (0);
+                } while (0);
+            } while (0);
+            at = &o->m_1B4;
 
             if (t->m_enabled && o->m_1B4) {
                 RaceEntry *b = o->m_1B8;
@@ -460,6 +475,7 @@ void func_80063A68(Obj41 *o, CModuleMr3 *g) {
         o = BIKE41(o->m_1B4);
     } while (((o->m_54->m_flags << 26) >> 27) == 2 && self != o->m_54);
 }
+
 #else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_41", func_80063A68);
 #endif

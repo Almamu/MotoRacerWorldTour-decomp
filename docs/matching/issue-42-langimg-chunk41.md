@@ -54,7 +54,7 @@ small globals.
 | `func_800634BC` | matches (wave 16) | the cells under the object and to either side |
 | `func_80063848` | matches | the states copied |
 | `func_80063A04`, `func_80063A30`, `func_80063A5C` | match | a state's kind, a value |
-| `func_80063A68` | parked | the bikes ahead and behind passed to `func_80063C60`: registers (23 off) |
+| `func_80063A68` | parked | the bikes ahead and behind passed to `func_80063C60`: one placement (2 aligned, group D16) |
 | `func_80063C60` | matches (group 3z) | another bike's push and the speed limit behind it |
 | `func_800642D0` | matches | a counter up to 16, two bits shifted in |
 | `MatRotationSV_41` | matches | a vector's three shorts passed on |
@@ -308,3 +308,22 @@ through `at` (`*at` for the test, the second loop's start and the next
 object, `at` set at the `do`'s top) changes nothing: CSE folds each
 `*at` back to `o->m_1B4`. `o` would need 24 refs or fewer to drop below
 `t`.
+
+## Group D16: `func_80063A68` 24 to 2 aligned
+
+`o` (30 refs over 84, 14286) outranked `t` (16 over 55, 11636) for the
+saved registers; the original has `t` in `$s1` and `o` in `$s2`. With
+`t = g->m_3EC;` four `do { } while (0)`s deep, `t`'s set weighs four
+loop levels more (20 refs, 14545) and the two take the original's
+registers: 2 aligned. Two or three `do`s aren't enough (24), five give
+the same 2. Left: `at = &o->m_1B4` set two tests early (in the first
+test's delay slot; the original's is in the delay slot of the jump into
+the first loop). Set after `b`, inside the `if` (as its first
+statement), or in a `do` there, it goes to the jump's slot, but then the
+copies of `t` into `$a0` leave the branches' delay slots (127
+instructions, 2 or 23 aligned); without `at` 23; `at` in a `do` at its
+place 24.
+
+Not it (this pass): `g` or `t` declared `const`, the parameter copied
+into a loop variable, `o->m_54` read into a local for the breaks (32,
+the original reads it each time), no `t` at all (58).

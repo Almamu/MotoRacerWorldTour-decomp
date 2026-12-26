@@ -45,7 +45,7 @@ found through `CName::Get`; `SeqSet` holds them along `Seq::m_next`).
 | `CollFaceContains`, `CollSurfaceFindFace` | match | a position in a grid, in a set of grids |
 | `CollFacesFind` | matched | the first of n grids |
 | `CollFindNearFace` | match | the grids' search (a grid, its neighbours, theirs) |
-| `CollFaceInsideLocal` | parked | whether a cell is inside a grid's four sides (GTE): registers and scheduling (48 off) |
+| `CollFaceInsideLocal` | parked | whether a cell is inside a grid's four sides (GTE): registers and scheduling (29 aligned, group D16) |
 | `CollEdgeDistances` | parked | a plane test through the GTE: scheduling, registers |
 | `CollEdgeRatio`, `CollLerp`, `CollEdgeClamp` | match | a ratio, an interpolation, a plane crossing |
 | `CollFaceToLocal`, `CollFaceFromLocal` | match | positions to cells and back |
@@ -731,3 +731,18 @@ either. What keeps a non-volatile load out of combine here (a use of the
 value elsewhere, `b` set between, another block) is still open; as
 statements in a block, in every order, the load is folded as before.
 `const` on each parameter (the TrackPlaceBike fix) changes nothing.
+
+## Group D16: `CollFaceInsideLocal` 35 to 29 aligned
+
+From the background colour set first (`GTE_SET_BK` before the first
+table read, 40 aligned: the asm is a barrier and the original's table
+address comes after it): the table read through a `const` alias
+(`extern const int gSinCos04[] asm("gSinCosTable");`, 40 to 31 with the
+next change) and the light matrix's first three words computed in a block
+of their own before the third table read (`int l1 = ...; u32 l0 = s >>
+16; int l2 = s1 << 16; s2 = gSinCos04[p2 & 0xFFF]; GTE_SET_LIGHT(l0, l1,
+l2, ...)`, the greedy sweep's order of the first two, 29). Either alone is
+no better (35, 40); the alias declared one element long (small, one
+`la`) 41. Left: the first table load comes one or two places after the
+original's, the table's `lui` before the first `andi` where the
+original's follows it, and other registers throughout.
