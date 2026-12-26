@@ -103,7 +103,7 @@ global (`D_800CB3C0`).
 | `MatRotationSV_37` | matches | a vector's shorts passed on |
 | `RaceLoadSounds` | matches | two calls |
 | `Mr3RaceInit` | asm | 238 instructions |
-| `Mr3PlacesLayout` | parked | the display's layout: 28 aligned (wave 16) |
+| `Mr3PlacesLayout` | matched | the display's layout (group D10) |
 | `func_8005CD9C` | matches | empty |
 | `Mr3SetupRace` | matches (group 3k) | the race set up: every arm stores the tables |
 | `Mr3Setup` | matches | a call and a global copied |
@@ -351,3 +351,20 @@ So the original's block most likely had one more insn or dependence:
 something that reads or sets `$s0` or `$v1` between the call and the
 `lui`, which emits no code (a USE or CLOBBER, or a move deleted after
 sched2). No source form has given one yet.
+
+## Group D10
+
+`Mr3PlacesLayout` matches (1 aligned before). The last difference was the
+font table's `lui $s0` above the `m_3DC` reload, the sched2 tie described
+above (both priority 1, the load wins). The missing dependence wasn't
+needed: with the table declared small to cc1 through an asm label
+(`extern int D_800CBD58_s asm("D_800CBD58");`, every font read in the
+function as `(&D_800CBD58_s)[k]`), cc1 keeps the address as one `la`
+(`mips_check_split` refuses `SYMBOL_REF_FLAG` symbols, chunk_35's
+`func_800583BC`, group D6b). That one insn isn't tied with the `lh`, which
+then goes first as in the original; the assembler expands the `la` to the
+same `lui`/`addiu` (the chunk's `--small-externs` names only
+`D_800CB3C0`, so it isn't reached through `$gp`). The alias only for the
+first font read (`int *f = ...`) and the loops' reads through the table
+gave 15 aligned: the loops reuse that first address, so both have to be
+the same symbol. `D_800CC088` stays the split table of group D3b.

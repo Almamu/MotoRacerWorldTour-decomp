@@ -93,9 +93,10 @@ extern int D_800CBD50;
 void func_80048CF4(CModuleMr3 *o, void *a, void *b, int c);
 Pic37 *func_8008280C(int l, int a, int b, int c);
 void func_8008422C(Pic37 *p);
-extern int D_800C6AB0[]; // "n_motoX"
-extern int D_800CB400;   // a table of ints, declared small
-extern int D_800CBD58[]; // the fonts
+extern int D_800C6AB0[];                   // "n_motoX"
+extern int D_800CB400;                     // a table of ints, declared small
+extern int D_800CBD58[];                   // the fonts
+extern int D_800CBD58_s asm("D_800CBD58"); // the same, small to cc1: one la
 extern u8 *D_800CC088[];
 extern int D_800D49A4;
 extern int gGameMode;
@@ -681,21 +682,17 @@ int Mr3RaceInit(CModuleMr3 *o) {
     return r0;
 }
 
-#ifdef NON_MATCHING
-// The race display's layout, written in full: 2 off, 1 aligned, 231 instructions as the
-// original (group D3b, from 5 aligned). The two non-split arms' z and x stores (vz = 0, vx =
-// innerW / 2) after their if/else, once, so the 0x54 arm keeps its m_3B0 store last and jumps to
-// the shared z, and the 0x64 arm and the plain one end in the same y store, which jump2
-// cross-jumps; the plain arm stores its text height before its y and pad. The first font's
-// entry through a pointer to it (int *f = &D_800CBD58[k]), so the table's address is the one the
-// loops reuse. D_800CC088 read as a table's first entry: its address is computed, split into
-// %hi and %lo, and the %hi gets a register of its own as in the original (read as a plain
-// pointer, the load is one lw macro, both halves in $t0). Left: the m_3DC reload scheduled after the table's lui (the original reads it
-// first, into $v1): sched2 picks the load for its potential hazard, a tie the two have in any
-// spelling tried. Each title id's arm makes its own call (cross-jumped into one jal, as the
-// original's arms each set $a0 and $a1). One counter for both loops, set to 2 for the second just
-// after the m_3CC.vx call (the original's in its delay slot): set at the loop, the counter's
-// priority (20 refs over 64) beat o's and they swapped $s1/$s2.
+// The race display's layout (groups D3b, D10). The two non-split arms' z and x stores (vz = 0,
+// vx = innerW / 2) after their if/else, once, so the 0x54 arm keeps its m_3B0 store last and jumps
+// to the shared z, and the 0x64 arm and the plain one end in the same y store, which jump2
+// cross-jumps; the plain arm stores its text height before its y and pad. D_800CC088 read as a
+// table's first entry: its address is computed, split into %hi and %lo, and the %hi gets a
+// register of its own as in the original. The fonts through their small alias: cc1 doesn't split
+// a small symbol's address, so it stays one la, which sched2 places after the m_3DC reload (split,
+// the %hi and the load tied and the load went later). The first font's entry through a pointer to
+// it (int *f = ...), so the table's address is the one the loops reuse. Each title id's arm makes
+// its own call (cross-jumped into one jal). One counter for both loops, set to 2 for the second
+// just after the m_3CC.vx call (the original's in its delay slot).
 void Mr3PlacesLayout(CModuleMr3 *o) {
     int i, s;
     Screen *t =
@@ -755,17 +752,17 @@ void Mr3PlacesLayout(CModuleMr3 *o) {
     o->m_3DE = 2;
     s = Mr3Text(o, 0x37);
     {
-        int *f = &D_800CBD58[o->m_3DC];
+        int *f = &(&D_800CBD58_s)[o->m_3DC];
 
         o->m_3CC.vx = -FontTextWidth((Font *)*f, (char *)s);
     }
     i = 2;
     o->m_3CC.vy = o->m_3D4.vy = o->m_3C4.vy + o->m_3C4.pad + 2;
     o->m_3D4.pad = o->m_3C4.vy;
-    o->m_3CC.pad = -(*(u8 *)D_800CBD58[o->m_3DE] * 2);
+    o->m_3CC.pad = -(*(u8 *)(&D_800CBD58_s)[o->m_3DE] * 2);
     for (; i >= 0; i--) {
-        o->m_3B8[i].m_38 = (void *)D_800CBD58[o->m_3DC];
-        o->m_3B8[i].m_3C = (void *)D_800CBD58[o->m_3DE];
+        o->m_3B8[i].m_38 = (void *)(&D_800CBD58_s)[o->m_3DC];
+        o->m_3B8[i].m_3C = (void *)(&D_800CBD58_s)[o->m_3DE];
         o->m_3B8[i].m_30 = (char *)s;
         o->m_3B8[i].m_2C = 0;
         if (i >= 3) {
@@ -779,9 +776,6 @@ void Mr3PlacesLayout(CModuleMr3 *o) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_37", Mr3PlacesLayout);
-#endif
 
 void func_8005CD9C(CModuleMr3 *o) {
 }

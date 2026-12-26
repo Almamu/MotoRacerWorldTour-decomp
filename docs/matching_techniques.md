@@ -585,7 +585,8 @@ original has the `%hi` in a register of its own (`lui $v1`, `lw $t0,
 %lo($v1)`), declare the global as an array and read its element 0
 (`extern u8 *D_800CC088[];` ... `D_800CC088[0]`): GCC then computes the
 address, splits it into a `%hi` pseudo, and the `%lo` folds into the
-load. chunk_37's `Mr3PlacesLayout`, 5 to 1 aligned. A pointer to the
+load. chunk_37's `Mr3PlacesLayout`, 5 to 1 aligned (and matched with the
+font table as one `la`, group D10, "Reading the scheduler's decisions"). A pointer to the
 global (`u8 **pg = &D_800CC088; g = *pg;`) folds back into the macro.
 The same declaration fixes a scalar that the original loads with
 `lui`/`lw` though it's small enough for `$gp` (declared `extern int x;`,
@@ -1085,6 +1086,12 @@ hazard`). Group 3u's readings:
   so the assembler expands the `la` to the same `lui`/`addiu`. ("Small
   globals (`$gp`)" has the same alias for delay slots; a cc1-only `-G`
   would do it for every array of the chunk up to that size.)
+  chunk_37's `Mr3PlacesLayout` matched the same way (group D10): the
+  font table's `lui` was tied with an `lh` reload after a call, and as
+  one `la` (`extern int D_800CBD58_s asm("D_800CBD58");`, used for every
+  read of the table in the function, since the loops reuse the first
+  read's address) the load went first. A split `lui` that ties with a
+  load and loses is the sign.
 - chunk_27's `CModuleMenuFrame` (group D6b): a `do { } while (0)`'s
   `NOTE_INSN_LOOP_END` makes the insn after it a barrier in both
   schedulers (in `-dR`, later insns have a true dependence on it).
