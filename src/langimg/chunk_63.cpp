@@ -563,7 +563,13 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_63", AnimDrawKind1);
  * global's load up to its register's last use: its registers, more than
  * its order, are what differ there. The
  * lens product, its quotients and the packet table are AnimDrawKind1's
- * C (the two originals are the same there). */
+ * C (the two originals are the same there). Group D45, 57 to 44: the top's
+ * stores without the do and the local, D_800CBCA4->m_02 read right after
+ * the 0x3EE store (both through the pointer, they keep their place after the
+ * colour stores) and stored before the mtc2, and the 0x3EA store moved up:
+ * the top block is the original's but for that read's register ($t0 for the
+ * original's $a3, which the depth bias takes from it: local alloc's widened
+ * range overlaps the bias's load) and the camera's matrix in $s4. */
 /* The scratchpad's words in the loops, read and written through a pointer
  * argument. As *(int *)0x1F8003DC the address is forced into a register when
  * the RTL is made, and -fmove-all-movables hoists it; through a variable
@@ -619,21 +625,22 @@ void AnimDrawKind1Lit(Anim *a, MATRIX *m0) {
     GTE_CTC2(m->t[0], 13);
     GTE_CTC2(m->t[1], 14);
     GTE_CTC2(m->t[2], 15);
-    u16 ccc = D_800CBCCC;
     *(int *)0x1F8003F0 = a->m_color | 0x24000000;
     *(int *)0x1F8003F4 = a->m_color | 0x2C000000;
     *(int *)0x1F8003F8 = ((a->m_color & 0xFEFEFE) >> 1) | 0x26000000;
     *(int *)0x1F8003FC = ((a->m_color & 0xFEFEFE) >> 1) | 0x2E000000;
     *(short *)0x1F8003EE = D_800CBCA4->m_06 + 0x20;
-    do {
-        *(short *)0x1F8003E8 = ccc;
-    } while (0);
+    // Read here, after the 0x3EE store (the pointer may alias it) and before the others, as the
+    // original's (group D45)
+    u16 e2 = D_800CBCA4->m_02;
+    *(short *)0x1F8003E8 = D_800CBCCC;
+    // Before the 0x3DC and 0x3E0 stores: the four then come out in the original's order
+    *(short *)0x1F8003EA = D_800CBCD0;
     *(int *)0x1F8003DC = D_800CBCB8;
     *(int *)0x1F8003E0 = D_800CBCBC;
-    *(short *)0x1F8003EA = D_800CBCD0;
     *(int *)0x1F8003E4 = D_800CBCC0;
+    *(short *)0x1F8003EC = e2;
     GTE_MTC2(-1, 6);
-    *(short *)0x1F8003EC = D_800CBCA4->m_02;
     order = a->m_model->m_order;
     ng = a->m_model->m_groupCount;
     g = a->m_model->m_groups;
