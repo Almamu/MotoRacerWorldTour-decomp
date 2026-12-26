@@ -776,3 +776,29 @@ after the barrier, each through `OPAQUE`, the prologue is the original's
 instruction for instruction, but the extra pseudos rotate the saved
 registers (`v` in `$s2`, 45); pinned to `$s6`/`$s5` (with or without
 `OPAQUE`) 95-106. `-fno-schedule-insns2` breaks the rest (54).
+
+## Group D23b
+
+`CollPosMove` matches (4 aligned to 0). From group D23's barrier at the
+body's top:
+
+- The parameters copied into locals after the barrier: `CollPos *t =
+  t0; OPAQUE(t);` (without the `OPAQUE`, CSE folds the copy back into the
+  parameter, whose copy moves up among the saves) and `register Vector3
+  *v asm("$21") = v0;` with no `OPAQUE`. As a pseudo behind `OPAQUE`, `v`
+  took `$s2` and the others rotated (`k`, `&t->m_pos`, `best` one
+  register up, 41 aligned); pinned, every saved register is the
+  original's. With an `OPAQUE` after the pin, the copies' order was `v`,
+  `t`, `memset`'s `a0` (the original's: `t`, `a0`, `v`); without it, the
+  original's.
+- `t->m_face` read once into a local for the two stores: through the
+  copy, CSE no longer forwards the first read to the second (an extra
+  `lw`).
+- `VecCopyL04` as macros: passed to the inline, the pinned `v` is copied
+  into a pseudo (`addu $v0, $s5, $zero`) and the loop's `m = 0` moves to
+  the loop's entry. The copy out of `v` takes its source through a
+  pointer local, as the inline's parameter did, so `&t->m_pos`'s `vy`
+  and `vz` are read off the loop's hoisted `$s3` (`VECCOPYP04`); the
+  copies into `v` take it directly (`VECCOPY04`).
+- Pinning `t` too (`$22`) loses the hoisted `&t->m_pos` (70-95);
+  pinning `best` or `k` instead of `v`, 37-57.
