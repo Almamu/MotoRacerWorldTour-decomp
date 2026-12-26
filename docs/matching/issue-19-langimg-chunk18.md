@@ -435,3 +435,33 @@ all. `PivotU18`'s parameters in all 120 orders: 115 each. Written out
 translation's zeroing or `MatMul`: 114-123. Kick18's `SAdd18` (the
 original loads the spin's `vx`, `vy` above the angles' copy): its
 operands swapped or loaded first, or written out in `Kick18`: 115-146.
+
+## Group D50 (notes, nothing kept)
+
+`func_80035904` (115 aligned), case 0's pivot. The whole case written as
+an inline taking `o` (`Case0_18(o)`: `r`, `d`, `rc` and `n` its locals,
+`c = &o->m_44` and `t = (Vector3 *)r.t` pointer locals, the pivot written
+out: `VecRotate(&r, c, &rc); VecAdd(&rc, t); VecSubTo(&d, c, &rc);`) gives
+the case's addresses as the original's: `&r`, `&rc` and `n`'s built again
+at each call, `c` kept from after `MatRotationSV_18` and `t` from after
+`VecRotate`, each in a saved register. As the case's own block, CSE gives
+`&r`'s three uses one pseudo (the inline `PivotU18`'s `r` too), which takes
+`$s0`. Two things are still off. `&d` isn't kept: through a pointer local
+or a parameter it is folded into `VecSubTo`'s argument (the original keeps
+it in `$s0`, set before `VecRotate`, with that one use). And the frame is
+8 bytes smaller (0x178), which moves every stack slot after it: 183
+aligned. With `d` passed in from the case's block (`Case0_18(o, &d)`), the
+frame is the original's, but the inline's locals take other slots (`r` at
+0xE0): 173-197. A lead for `&d`: a pseudo set once to a stack address and used
+once is what `update_equiv_regs` moves down to its use (it has a
+`REG_EQUIV`). The original's `$s0` is set to six stack addresses across the
+cases (`sp+0x60`, `sp+0xC0`, `sp+0xF0`, ...), so `&d` may be one pointer
+variable of the function's, set in several cases, which gets no `REG_EQUIV`
+and stays where it is set. Not tried. Declared `T *const`, `PivotU18`'s parameters change
+nothing (115). Pointer locals for `d` and `r.t` with `PivotU18` as it is:
+119-122; the pivot written out in the case with them: 248.
+
+`func_80036964` (134 aligned): the plain-read sweep found nothing. Tried:
+the bike read at each use instead of `bk`, the `else`'s `sp2` as `sp` or
+`&o->m_D4` (all 134), the turn's first `VecSub` on `&o->m_D4` (134), and the
+landing table's `c` read at each use (150).

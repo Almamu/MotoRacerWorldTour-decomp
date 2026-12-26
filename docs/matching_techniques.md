@@ -8044,7 +8044,14 @@ two (or two merged into one).
   taking an `int` angle (the `lh` the original has) and the vector by
   pointer, and one translation through an accessor. No compiler or
   option changes this (2.7.2 to 2.95.2, GCSE, CSE options, `-O1`,
-  `-fno-omit-frame-pointer`).
+  `-fno-omit-frame-pointer`). In a loop the merged pseudo is also an
+  invariant, which loop hoists into a saved register for the whole loop:
+  chunk_06's `ParticlesEmit` (group D50) had its two sums' `&q` in `$s7`,
+  where the original has the constant 16 there and the distance in `$fp`.
+  The first sum through an inline with its own `q` gave the original's
+  three (96 to 75 aligned with the ramps' fixes). chunk_18's
+  `func_80035904` case 0 (group D50, notes) is the same with `&r` and
+  `&rc`, though the inline there moves the frame.
 - **A bare stack address passed into an inline function is recomputed.**
   The inliner substitutes a constant-address argument (`&v`, `sp+0xA0`)
   into the body instead of making it a pseudo, so it is computed anew at
