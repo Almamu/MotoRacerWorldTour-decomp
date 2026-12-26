@@ -349,3 +349,29 @@ inline in `PIVOT18` (the other three pivots): 244. Left in case 0:
 and `r.t` in `$s2` (for both `VecAdd`s) and builds `&r` again; a comma
 expression in `VecSubTo`'s argument instead (`(VecRotate(&r, c, &rc),
 VecAdd(&rc, t), &rc)`) is 123.
+
+## Group D34
+
+`func_80036964` 143 to 134 aligned (460 off by position, 611 built for
+609), still parked.
+
+- The rotation matrix's translation cleared as one chained assignment
+  (`m.t[0] = m.t[1] = m.t[2] = 0;`): the original stores `t[2]` first
+  (140).
+- `Fall18(o, sp)` taking `o` and adding into `&o->m_E8` itself: the
+  address is then made after `VecShrTo`, where the original makes and
+  spills it, and the `m_D4.vy` store goes into `VecMulTo`'s delay slot
+  (134).
+
+Tried: `Fall18` taking its `b` from the caller (`&e`, `e` moved to the
+function's scope) keeps `sp+0x20` in `$s3` from the first call as the
+original's, but `e` then takes 0x10 and the frame shrinks by 8 (214);
+the same through a nested inline taking `&b` or `&a, &b`, or `b` through
+a pointer local (`pb`), is folded back (134-138). `&o->m_114` through a
+`MATRIX *mt` for the copy and `MatMul`, or for the aim's last two
+statements: no change. The abs tests as an inline (`s = x >> 31; (x ^
+s) - s`, or `x ^= s; x -= s`): no change; the original keeps the field
+in `$v1`, the sign in `$v0` and tests into `$a0`. Left: the copy of
+`sp` the original spills at 0xDC for the `else` branch (ours is copy
+propagated away), `&o->m_114` in `$s4` and `sp+0x30` spilled (ours the
+other way), and the abs tests' registers.

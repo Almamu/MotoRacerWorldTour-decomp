@@ -218,3 +218,44 @@ original reads its first two words off `rec` and the race, the shorts
 off the two pointers), `D_800CB190`'s store scheduled earlier than the
 original's, and the scheduling ties at the inline counts' starts (the
 `1` before `n = 0`, `j = 0` before the entry pointer).
+
+## Group D34
+
+`func_800557C4` 74 to 15 aligned (665 to 662 off by position, 925
+built for 926), still parked.
+
+- The record's position copy: the second word through pointers of its
+  own (`int *dn = &d->m_04; int *sn = &s->m_04; *dn = *sn;` in
+  `PosCopy34`), so CSE folds both words' addresses into the record's and
+  the race's (`0x44(rec)`, `0x1DFC(race)`) as the original's (74 to 69).
+  As an 8-byte struct copy the addresses are right but both words are
+  loaded before either is stored (77).
+- The menu's finds for keys 4, 1, 3 and 5 through one variable `f`: the
+  count loop between them (`CountIn34`, `$a0`/`$a1`) leaves it the
+  original's `$a2` (61, then 53). One local per find gave each `$a0`.
+- The first key's `m_04 = 3000` between the cleared bits and `m_d`: the
+  original stores the bitfield word twice, which flow keeps only with a
+  store between (49).
+- The 0xA8 arm's own `func_80051AB0(..., 2, 8, 1000, 0, 0)` with `i = 3`,
+  and the other arm's `(i++, 0, 1000)`: the original's arm jumps into the
+  other's call (cross-jumped) where one shared call after the `if` took a
+  `k` (46; the instruction count one closer).
+- The `w` loop's own counter `j` (it shared the function's `i`, in
+  `$s0`; the original's `$a1`: 37). `D_800D5F84` and `D_800CB194` read
+  through small aliases (one `la`, 35 and 34), and `D_800CB190`'s store
+  without its `do` (26).
+- `RecordTableInsert`'s last three arguments read into locals in the
+  original's order (`m_43`, `m_4C`, `m_08`): `b` then dies at the third
+  load and takes `$a0` (18). Pinning `b` to `$a0` read `m_4C` off the
+  table pointer loaded into `$a0` first (a miscompile), so not that.
+- `j = 0` set before the entry pointer in the players' check and the
+  champion loop (`int j = 0; RaceEntry *e = ...; for (; j < 5; ...)`):
+  the original's order in the block (15).
+
+Left (15): the hoisted `1` of both player counts after `n = 0` (the
+original has it first; `n` declared last, set apart, `1 == x`, `one` in a
+local: no change), the champion test's `-1` after the table's load
+(`-1 == x`, the plain read (138: the race pointer moves to `$a0`), the
+read in a local: no better), the `m_F4` loop's `-1` after its entry test,
+the record copy's source pointer in `$a0` where the original has `$a2`,
+and `gGameFlagPtrs`'s `la` ahead of the index's `sll`.

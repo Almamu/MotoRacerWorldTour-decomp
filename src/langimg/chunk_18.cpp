@@ -717,12 +717,13 @@ static inline void ZeroT18(MATRIX *m) {
     m->t[2] = 0;
 }
 
-static inline void Fall18(Vector3 *pe, Vector3 *sp) {
+// The fall's step; &o->m_E8 taken at the add, where the original computes it (and spills it)
+static inline void Fall18(Shape18 *o, Vector3 *sp) {
     Vector3 a, b;
 
     VecMulTo(&b, sp, 0xCC);
     VecShrTo(&a, &b, 12);
-    VecAdd(pe, &a);
+    VecAdd(&o->m_E8, &a);
 }
 
 static inline void Aim18(Shape18 *o, Vector3 *pos, Vector3 *e, Vector3 *a, SVECTOR *u, Vector3 *b,
@@ -774,6 +775,11 @@ void VecDivToV(Vector3 *d, Vector3 *s, int k) __asm__("VecDivTo");
 // and spills &a (sp+0x30, set after the matrix copy) and sp's copy; ours keeps &a in $s4 from the
 // rotation's call and spills &o->m_114. The original's $s3 is sp+0x20 from the fall's first call
 // on (Fall18's b, the same slot as e); as an inline that address is built at each call.
+// Group D34 (143 -> 134 aligned): the rotation matrix's translation zeroed as one chained
+// assignment (the original stores t[2], t[1], t[0]), and Fall18 taking o, so &o->m_E8 is made at
+// the add, after VecShrTo, and the m_D4.vy store goes in VecMulTo's delay slot. Fall18 taking b
+// from the caller keeps sp+0x20 in $s3 from the first call, as the original's, but needs the
+// caller's e at function scope, which moves the frame (214).
 void func_80036964(Shape18 *o) {
     Vector3 *sp = &o->m_D4;
     Vector3 *sp2 = sp;
@@ -788,12 +794,12 @@ void func_80036964(Shape18 *o) {
         o->m_D4.vz = 0;
     }
     o->m_D4.vy -= 0x7F8;
-    Fall18(&o->m_E8, sp);
+    Fall18(o, sp);
     {
         MATRIX n, m;
 
         MatRotationSV_18(&m, &o->m_10);
-        ZeroT18(&m);
+        m.t[0] = m.t[1] = m.t[2] = 0;
         o->m_114 = m;
         MatMul(&o->m_80, &o->m_114, &n);
         VecRotateGte((Vector3 *)o->m_114.t, (Vector3 *)n.t);
