@@ -490,3 +490,35 @@ of the `m_4DA` arm are in the other order in the original (`&p70` from
 `&p80` first, then `&p90` from `m_51C`), but swapped the frame is 8 bytes
 smaller (`snd` no longer spilled) and every register moves (248): that
 order wants the rest of the allocation first.
+
+## Group D41b: `MotoTurn` (25 to 2 aligned)
+
+- The three missing `addiu $s5, $s4, 0x45C` were GCSE's PRE: with `u`
+  set before the last arm's test (`else if (u = &b->m_turnDir, ...)`)
+  and the spin arm's before its `m_spin` test, every path into the join
+  but the `m_4DA` arm's slow one had `u`, so PRE found the join's `u =
+  &b->m_turnDir` partially redundant, inserted it on that path (our
+  `addiu $s5` in the speed test's delay slot) and deleted it at the join
+  (`-dG`: `PRE: redundant insn ... reaching reg`). Set in each arm's body
+  (after its test) the join keeps its own, as the original. In the spin
+  arm `u = ...; n = u;` makes CSE use `u` throughout and jump2 then
+  cross-jumps its tail with the last arm's (8 instructions short); `n =
+  &b->m_turnDir` alone, the later uses written `&b->m_turnDir`, has the
+  original's registers (25 to 21).
+- The `VecDivTo`s in the original's order shrank the frame because
+  `&p50` and `&p70` then had no saved registers of their own (the
+  original's `$s3`, `$s2`, set before `VecMulToK`), which freed one for
+  `snd`; pointers `q = &p50; s = &p70;` set before the calls and used in
+  the `VecDivTo`/`VecAddTo` give both (the copy into `m_turnDir` still
+  from `&p50`): 21 to 10.
+- `ok = b->m_motor->m_20 & 8; ok = !ok;`: the motor's pointer had `$v0`
+  where the original loads `m_20` into it; the test's value in a block
+  local (`int fl = b->m_motor->m_20 & 8; ok = !fl;`) gets `$v0` first in
+  local alloc (10 to 2). `ok = b->m_motor->m_20; ok = !(ok & 8);` also
+  gives the registers, but combine makes the test `srl`/`xori`/`andi`.
+
+Left: the spin arm's pointer is computed into `$s5` and copied into `$s1`
+(`addu $s1, $s5`) in the original, where ours computes it into `$s1`.
+That pair is the shape of a PRE copy (`R = expr; n = R`, as with `u`
+before the arm's test, where it came with the join's deletion); no form
+tried gives it without that.
