@@ -349,7 +349,7 @@ start-up and loading screens) and `dashboard.h` (chunk_04's dashboard: the rev c
 the race's places on it, `RacePos`; its entries, `RaceEntry`, whose drawn model and the
 player of its tracks are anim.h's) and `gamestate.h` (chunks 71-72's game state,
 `gGameState`: the settings and progress the menus edit, the player's bike setups, the
-tracks' records, the race's seats, mode, points and ranks) and `vrm.h` (chunk_66's texture bank, the .Vrm loaded: `VrmLoad`, its chunks, `VrmFindChunk`) and `plane.h` (chunk_66's planes, `Plane`, and a point's distance from them) and `frustum.h` (chunks 05-06's view frustum: its
+tracks' records, the race's seats, mode, points and ranks) and `vrm.h` (chunk_66's texture bank, the .Vrm loaded: `VrmLoad`, its chunks, `VrmFindChunk`) and `plane.h` (chunk_66's planes, `Plane`, and a point's distance from them) and `world.h` (the level's ground, SDF root 6: `World`, the race module's `m_world`, its grid's cells, sectors, blocks and mesh) and `frustum.h` (chunks 05-06's view frustum: its
 planes on a camera's lens, culling and ground cells, and `gFrustum`) and `hud.h` (chunks
 44-45's HUD: its items, texts and sprites, placed on a screen and moved, the
 list of those shown, `gHud`, and the players' feeds of texts) and `sfx.h` (chunks

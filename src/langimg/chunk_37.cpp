@@ -162,11 +162,6 @@ struct C37 {
     int m_150;
     u8 m_154[0x40];
 };
-// What the race's 0xC70 points to
-struct Buf37 {
-    u8 m_00[0x28];
-    u8 *m_28, *m_2C, *m_30;
-};
 struct Pool37 {
     u8 m_00[4];
     int m_04, m_08;
@@ -871,9 +866,9 @@ int func_8005CDA4(CModuleMr3 *o, Cfg37 *c) {
         o->m_3F8[i] = -p->m_150;
     }
     func_8005CD9C(o);
-    ((Buf37 *)o->m_C70)->m_30 = new u8[0x12C];
-    ((Buf37 *)o->m_C70)->m_2C = new u8[0xAF0];
-    ((Buf37 *)o->m_C70)->m_28 = new u8[0x14];
+    o->m_world->m_visA = (WorldCell **)new u8[0x12C];
+    o->m_world->m_visB = (WorldCell **)new u8[0xAF0];
+    o->m_world->m_visC = (WorldCell **)new u8[0x14];
     if (!(o->m_race->m_00 & 0xA8)) {
         SkidMarksAlloc(gSkidMarks, (void *)o->m_47C, D_800C5F28->m_04 << 3);
     }
