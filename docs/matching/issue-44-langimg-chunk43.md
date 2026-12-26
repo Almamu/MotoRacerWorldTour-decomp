@@ -569,3 +569,31 @@ copy the cell into `$s2` (the third doesn't); one `c` for those two
 blocks gives the copy but a longer build (467, 156). `m_64.vy >
 m_324` in the ground test loads `vy` first, as the original (148), but
 adds an instruction; the height map's `if (p)` first, 161.
+
+## Group D34b
+
+`func_80068B60` still 158 aligned (337 off by position, 466 built), still
+parked. What loop.c does with the stack addresses (`-dL`, `-dumpbase`): it
+hoists every one passed to a call in the turn block (frame offsets 120,
+160, 88, 108, 200, 40, 60, 104 relative to the frame pointer, insns
+1474-1483 in the preheader), the turn's `&q` matched with `x`'s (both 88)
+and `&r` with the first wheel's `n` (120). The original's preheader has
+`q.t` (0x6C, spilled to 0xF4), `f.t` (0x3C, 0xF8), `x` (0x58, 0xFC), `w`
+(0x68, `$s4`), both wheels' `n` (0x78 at 0x100, 0x98 at 0x104), `v`
+(0x18, `$s5`), `0x1000` (`$fp`) and `1` (`$s7`). Its turn passes `&r`,
+`&t`, `&q`, `&s`, `&f`, `r.t`, `t.t`, `s.t` and, to `VecRotateGte`, `q.t`
+and `f.t` fresh; only the `VecAdd`s take the hoisted `q.t`/`f.t`. So in the
+original, the same address 0x58 (0x78) is a hoisted pseudo for `x` (`n`)
+and a fresh `addiu` in the turn: the turn's were never movables there (a
+moved one would have matched them). Two ways for that: an address pseudo
+used once with no label in between is substituted into its use by loop.c
+(the `reg_single_usage` case in `scan_loop`), so it is never hoisted; or it
+is computed off another pointer (`m->t` through an inline's parameter) that
+CSE doesn't fold into the frame-pointer form, so it doesn't match.
+
+Tried: the first product through chunk_43's `MulT43(&r, &t, &q)` makes its
+`VecRotateGte`'s and `VecAdd`'s addresses fresh, as the original's (158 to
+146 aligned), but `&r`, `&t` and `&s` are still hoisted and the build is
+464 instructions (416 off by position), so it isn't in; the second product
+through it as well, 173 (457 built); either `VecRotateGte` through
+block-local `MATRIX *` pointers: no change.
