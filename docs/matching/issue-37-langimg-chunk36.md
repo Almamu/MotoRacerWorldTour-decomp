@@ -323,3 +323,18 @@ registers of the bike count loop.
 argument order (the original sets `$a1` before `gModuleRunner`'s `la`):
 through an inline taking the two constants or all three, the runner's
 address in a local, the kind in a local: all 41, the same code.
+
+## Group D20d
+
+`func_8005A59C` from 41 to 40 aligned. The `ModuleRunnerFind` call's
+argument order: GCC loads constant arguments into their registers in
+argument order at the call, so the runner's `la` comes before the
+kind. The kind pinned to `$a1` and set before the call behind an `OPAQUE`
+(`register int kind asm("$5") = 0x12; OPAQUE(kind);`) puts the kind's
+`li` first, and reorg then takes it into the `bnez`'s delay slot, as in
+the original. A plain local, a pin without the `OPAQUE`, or the runner's
+address behind an `OPAQUE`: no change (41). Left: the block from 0x9D0
+on (the `SeqResetLinks` loop's delay slots: ours fills the `beqz`'s
+with the next block's `lui`, one instruction more), and registers in
+a few blocks (0x44C, 0x668, 0x8DC).
+
