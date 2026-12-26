@@ -567,3 +567,38 @@ temporaries are a register lower (`$a1`/`$a0` for `$a2`/`$a1`), and the
 FT4's first insns are in another order. `z * 4` in a local set after
 `p[1]` gets the right place but reuses `z`'s `$t1`; pinned to `$a0` it
 moves elsewhere (26). A pinned entry address alone changed nothing.
+
+## Group D23d
+
+`RndDrawQuad` stays at 17 aligned. What was found, for the next try:
+
+- **A function-scope `int zz;`.** It is set to `z * 4` after each
+  branch's `p[1]` store, and the entry is
+  `(u_long *)((u8 *)g_rnd65->m_ot + zz)`. The `sll` is then in the
+  original's place in both branches (17 aligned, 20 by position). `zz`
+  is one global pseudo across the two branches and takes `$t0` (the
+  dying `code`'s), not `$a0`. With `OPAQUE(zz)` after the set, or after
+  the link, nothing changes.
+- **A block-local `zz` in each branch.** Local alloc gives it `$a2`.
+  Global alloc's copy preference then moves `z` into the same register,
+  because `z` dies at the `sll`, and the colours shift (31).
+  `OPAQUE(z)` after the `sll` doesn't stop this: it is not volatile and
+  its output is unused, so it is deleted.
+- **`zz` pinned to `$a0` with `z` pinned to `$t1`** (`zp_pin`, 22
+  aligned). The link's two asm temporaries are then the original's
+  `$a2`/`$a1`, and the GT4's `sll $a0, $t1, 2` is in place. But a pinned
+  hard register is closed to every local of its block, so the GT4's
+  `ca` leaves `$a0` (`$a1`), and `code` (global) takes `$a0`. Pinning
+  `code` to `$t0` as well loses the scheduling of its `sltu`/`sll` (46).
+- **`CLOBBER_REG("$4")` before the link** keeps the temporaries out of
+  `$a0`, but the entry then moves to `$a2` (19, or 18 in one branch
+  only).
+- **`z` folded into the linking inline** (`AddPrim65z(ot, z, p)` with
+  `ot += z`, `o = ot + z`, `ADD_PRIM(ot + z, p)` or `ADD_PRIM_E`) gives
+  the same code as now (17), or 29 for `ADD_PRIM(ot + z, p)`.
+- **The macro's two temporaries declared at function scope** (a local
+  copy of `ADD_PRIM` taking them as operands) builds 137 instructions
+  for 135.
+
+So the original has `$a0` busy at the link's asm but free for `ca` and
+the GT4's `z * 4`. No C shape tried so far gives both.

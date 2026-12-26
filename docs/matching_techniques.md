@@ -6643,6 +6643,20 @@ two (or two merged into one).
   it, and the function matched (group D24). So when pins leave only an
   order wrong, fence the insn that sank with a barrier rather than give
   up the pins.
+- **A pin closes its register to the whole block's locals.** In
+  chunk_65's `RndDrawQuad`, `z * 4` pinned to `$a0` is set and used
+  only near the GT4 block's end. Even so, local alloc gave no local of
+  that block `$a0`, including the colour that dies before the pin is
+  set (`ca`: `$a1`, not the original's `$a0`). The link's asm
+  temporaries did move to the original's registers. `CLOBBER_REG` acts
+  the same way. A pin is not a narrow fix when a local of the same
+  block wants the register earlier in it (group D23d).
+- **A block-local temp set from a dying global: copy preference.**
+  `int zz = z * 4;` in one block, where `z` (global) dies at the shift,
+  makes global alloc give `z` the register local alloc gave `zz`. `z`
+  and everything that conflicts with it then move. `OPAQUE(z)` after
+  the shift does not stop this: the asm is not volatile and its output
+  is unused, so flow deletes it (chunk_65, group D23d).
 - **PRE across a wrap: `OPAQUE` the index where only one path leaves
   it alone.** chunk_05's `TrackSeek` reads `t->m_lists[ns]` for a count
   test, sets `ns = 0` on one path, and reads `tab[ns]` again after the

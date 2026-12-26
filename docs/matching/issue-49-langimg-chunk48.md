@@ -533,3 +533,35 @@ second inline taking the rotation's and the sum's vectors as arguments,
 `mt` passed in: 181. Each holds `mt` in a saved register of its own on
 top of the others (the frame grows), so the swap needs `r.t`'s register
 given up in the same change, which no shape so far does.
+
+## Group D23d
+
+`func_80071ED8` stays at 26 aligned. `tools/regprio.py --local` shows
+the rotations' pointers are locals of one block that cross calls (block
+102, not global alloc). Ours, highest priority first:
+
+| Value | Register |
+|---|---|
+| `pr` | `$s1` |
+| the table | `$s0` |
+| `&o->m_14.t` | `$s2` |
+| `r.t` | `$s3` |
+| `0x1000` | `$s4` |
+| the table + 2 | `$s5` |
+
+The original's order is table `$s0`, table + 2 `$s1`, `m.t` `$s2`, `r`
+`$s3`, `&o->m_14.t` `$s4`, `0x1000` `$s5`. Its second rotation's cosine
+address also ties to the dying table + 2 (`addu $s1, $v0, $s1`), where
+ours ties the sine's to the table.
+
+Tried:
+- Swapping the sine and cosine reads in either rotation: 27-38.
+- A `MulRot48b(o, r, m, rt)` taking `r.t` from the frame as its own
+  argument, with or without an `mt` set before or after the first
+  `VecRotateGte`, with `pr` or `&r`: 649 built, 181 aligned. The object
+  moves to `$s7`.
+- The pair written out with the frame's `r.t` and an `mt` set after
+  the first call: 651 built, 204-212 aligned.
+
+Any change to `MulRot48`'s parameters or body moves the global
+allocation.
