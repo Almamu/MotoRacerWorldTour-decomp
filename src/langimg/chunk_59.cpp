@@ -252,15 +252,11 @@ void func_8008788C(Snd59 *s, int f) {
 }
 
 /* The voices' two rates from their pitch and one of two scales. */
-#ifdef NON_MATCHING
-// 2 off (from 10), the second quotient's register: $a1 where the original
-// has $a0. Local alloc gives the division's unused remainder (4 weighted
-// references over 1 insn) $a0 before the quotient (8 over 6). The two
-// do { } while (0) around the divisions weigh the constant 0x8000000 above
-// the index and its x4 ($t0, $t2, $t1); the pitch p apart from the product
-// k gives the pitch $v1, and k = p; k *= b; in the then-arm keeps GCC's
-// jump pass from turning the if/else into k = p * a; if (...) k = p * b;
-// (it does when both arms are k = p * x;).
+// The two do { } while (0) around the divisions weigh the constant 0x8000000
+// above the index and its x4 ($t0, $t2, $t1); the pitch p apart from the product
+// k gives the pitch $v1, and k = p; k *= b; in the then-arm keeps GCC's jump pass
+// from turning the if/else into k = p * a; if (...) k = p * b; (it does when both
+// arms are k = p * x;).
 void func_80087900(Set59 *s, int a, int b) {
     int i;
 
@@ -283,16 +279,19 @@ void func_80087900(Set59 *s, int a, int b) {
                     do {
                         v->m_0C = 0x8000000 / (k * 3);
                         k *= 4;
-                        s->m_00[i]->m_0E = 0x8000000 / k;
+                        // A workaround: the quotient pinned to $a0. At this loop
+                        // weight local alloc gives the division's unused remainder
+                        // (4 weighted references over 1 insn) $a0 first, and the
+                        // quotient $a1; the weight is what the constant needs.
+                        register int q asm("$4") = 0x8000000 / k;
+
+                        s->m_00[i]->m_0E = q;
                     } while (0);
                 } while (0);
             }
         } while (++i < s->m_04);
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_59", func_80087900);
-#endif
 
 ScreenList *func_800879D4(ScreenList *g) {
     g->m_w = 0;
