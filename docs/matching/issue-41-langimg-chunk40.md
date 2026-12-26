@@ -384,3 +384,16 @@ original's position copy stores `x` at `0x278($s4)` and `y`, `z` through
 between. `VecNegTo`'s `$a1` is set before the `jal` (the slot holds the
 next block's `addiu`). The `do { } while (0)` around that call keeps
 the slot to its own block.
+
+## Group D6b
+
+`func_80062098` (9 aligned, unchanged). `VecNegTo`'s `$a1` move is
+before the `jal` in the original, and the slot takes the next block's
+`addiu`. reorg.c's backward scan (`fill_simple_delay_slots`) would move
+that move into the slot: it ignores the call's argument `USE`s
+(`mark_referenced_resources` with `include_delayed_effects` 0), and
+`stop_search_p` stops only at a label, a jump, a filled `SEQUENCE` or
+an asm. So in the original something of that kind stood between the
+move and the call, or the move wasn't a one-insn `move`. Dropping the
+`do` around the call, an address local for `&u`, or an empty `do`
+after it: 26 or 9.

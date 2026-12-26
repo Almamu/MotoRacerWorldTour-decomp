@@ -1084,6 +1084,13 @@ hazard`). Group 3u's readings:
   so the assembler expands the `la` to the same `lui`/`addiu`. ("Small
   globals (`$gp`)" has the same alias for delay slots; a cc1-only `-G`
   would do it for every array of the chunk up to that size.)
+- chunk_27's `CModuleMenuFrame` (group D6b): a `do { } while (0)`'s
+  `NOTE_INSN_LOOP_END` makes the insn after it a barrier in both
+  schedulers (in `-dR`, later insns have a true dependence on it).
+  The first insn expanded after the `do` stays first, here a table's
+  `%hi`, which expand always emits before the index's `sll`. When a
+  `do` workaround leaves one insn too early right after it, that's the
+  note, not the priorities.
 - chunk_28's `func_80049C14` (group D5b): within a priority, stores (the
   memory unit) go before register moves (no unit) every time, so a call's
   argument moves among equal-priority stores end up at the block's top. A
