@@ -639,3 +639,18 @@ Read against GCC 2.95.2's own sources (local-alloc.c, cse.c, sched.c) and the
   them at 0x18, 0x1C and 0x14. The `$s4`/`$s5` pair (the hold `h`, then
   `t->m_F4`, against the `m_B0` pointer) is swapped. Not tried further this
   pass.
+
+## Group D13
+
+`func_8009AA2C` (2 aligned, unchanged).
+
+- The CLOBBER idea from group D5b: the copy as a one-field struct
+  initialised by a constructor (`struct PK68 { u32 *p; }; PK68 d = {p};`,
+  then `p = d.p + 2;` or `p += 2;`, the tag through `d.p + 2`, `d.p[2]`
+  or a copy `r = d.p`). cc1plus gives the struct a pseudo but emits no
+  `CLOBBER`: its `.rtl` has `(set d 0)` then `(set d p)`, and flow deletes
+  the dead zero, so local alloc still ties `d` to the dying `p` and the
+  copy goes. Each form is 2 (the `d.p[2]` tag 8).
+- Each of the six `ADD_PRIM68`s as a plain block (the `_E` statement
+  expression, no `do { } while (0)`), every subset (63 variants): 2 each.
+  The links' temporaries already take the original's registers here.

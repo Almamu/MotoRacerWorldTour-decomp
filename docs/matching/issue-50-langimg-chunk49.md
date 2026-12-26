@@ -495,3 +495,19 @@ the animated part nested in `if (a || b)`: 53-60 aligned.
 `CanimMoveUpdate` (18 aligned, unchanged). An early exit when both keys
 are null was tried: `if (!a && !b) goto out;` (with `out:` at the
 `return r`) gives 60 aligned. `return r;` or `return 0;` there gives 120.
+
+## Group D13
+
+`CanimMoveUpdate` (18 aligned, unchanged). The two things left read as
+CSE's choices. The `a || b` test jumping straight to the exit means the
+`r && gCobjetAnimated` test was threaded with `r` known to be 0 on that
+path, and the copy into `$s1` for `now` means `now`'s pointer was the
+class head after the calls, which takes a pointer whose last use comes
+after `q`'s (cse.c's `make_regs_eqv`). Tried, all 18 or worse: every
+subset of the five pointer uses (the jump arm's copy, `was`, `now`, the
+matrix's translation, `pos`) through `q` or `&o->m_pos` (32 variants, and
+no `q` at all); a block-local `w = q` or `w = &o->m_pos` before the curve
+test with `now` read through it, crossed with `q` or `&o->m_pos` at the
+other four uses (32); the last test as `if (r) { if (gCobjetAnimated)`,
+`r != 0 && ...`, `gCobjetAnimated && r` (20), `r = 0` set after the
+declaration or in the `if`'s condition.

@@ -335,3 +335,12 @@ without `n`, as an `if` chain, or on `c` itself: 58-59 aligned. The
 sum and halving after `func_80063428` (the original computes it all in
 `$s0` and halves in the next call's delay slot) written in four other
 ways: 57-68 aligned.
+
+## Group D13
+
+`func_800692EC` (30 aligned, unchanged). The turn's clamp as the same
+variable negated and clamped in place (`v = -v; v = v < ... : v;`, 34),
+through an inline clamp given `-v` or `-(a / 4)` (64 to 65), or an `if`
+chain on `v` or after `a /= 4` (no better), crossed with the getter's
+sum and halving as one statement or through a local for the getter's
+value (31): nothing at or under 30.
