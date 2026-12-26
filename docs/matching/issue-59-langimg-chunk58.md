@@ -401,3 +401,23 @@ and `free` declarations went (`psyq.h` has them).
   `func_800865B4`'s points loop (`rtv0tr` into the scratchpad) and flat
   faces have no matched counterpart (chunk_66's `GTE_RTV0TR66` user and
   chunk_50's face-flag readers do other work).
+
+## Group D4
+
+- `func_80085C28` (101 aligned): the original reloads `gPacketNext` for
+  every link after a packet's stores (`lw $t3` before each `lwl`), ours
+  keeps the last stored value, since GCC takes a scalar global for one no
+  store through a pointer with an offset can reach. Reading and writing
+  it in this function through a one-field struct alias (`struct PN58 { u8
+  *m_next; }; extern PN58 gPN58 asm("gPacketNext");`) gives the reloads
+  and the original's length (458), 95 aligned; with the lamps' images
+  read as an array field of a cast (`((Img58x *)o)->m_img[o->m_18[3]]`,
+  `struct Img58x { u8 pad[0xC]; int m_img[3]; }`, for the original's
+  base-first `addu $v0, $s1, $v0`) 88, now the parked C. Left: the first and last draw
+  areas link and step through two copies of the packet pointer (`addu
+  $t3, $a2`; `addu $v1, $a2`, then `+ 0xC`), and the three area codes
+  are set in saved registers right after `ScreenGetRect` with `r.h` and
+  `r.w` both loaded before either store. Not it: an inline for the area
+  returning `p + 3` (120), an inline for the link (91 to 130), the
+  decrements in either order or in `do`s, the codes in locals set first
+  (103).

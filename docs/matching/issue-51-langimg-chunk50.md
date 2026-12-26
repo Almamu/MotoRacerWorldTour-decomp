@@ -366,3 +366,19 @@ sweep's order stays.
   sibling `CanimMoveCurve` (parked, not tried here) adds its angles the same
   way and may take the same helpers.
 
+
+## Group D4
+
+`CanimMoveCurve` from 290 to 162 aligned, with group D2's lead from the
+matched `CanimMoveLine`: the turn's three sums through `SVecAddTo50`
+(the products stored straight into the four `SVECTOR`s; each product in a
+`short` local first, as `CanimMoveLine` has them, is 335 to 346), the
+position's and the turn's products in natural order (each vector's x, y,
+z, then the next: the original stores `a` at 0x50-0x58 in a row), and the
+blend's `tt` and `ttt` read `o->m_progress` themselves (`MULSHIFT
+(o->m_progress, o->m_progress, 2)`): the original loads it twice, once
+for `u`. Left: the original keeps `a0` in `$fp` and loads `a1` from its
+stack slot at its use; ours spills `a0` to its home slot and gives `a1`
+`$fp`, which moves every register after it. Not it: the turn's products
+in any of the 24 vector orders, either pointer through a block-local
+copy, `r` dropped or set after the position's copy.

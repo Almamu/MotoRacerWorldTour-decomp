@@ -383,3 +383,11 @@ row) each inline, in a fresh local or (the ints) in `d` or `done`, two
 orders of the sets, and the mask in `bits`, `d` or `done`: 66 and then
 972 variants (`-j1`), none better. The matched reads of the same table
 (chunk_42's at line 834, this chunk's at 1223) are written as ours.
+
+## Group D4
+
+`func_800678C8` (31 aligned): a 75-minute `-j4` permuter run with the
+natural weights (base 1320, best 975: the parts' pointer in a temporary
+before the angle's stores, 40 aligned written plainly). The last block's
+declarations in all 24 orders, with the lane in a local of its own used
+by both rows or by the first: none better.

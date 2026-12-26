@@ -501,32 +501,43 @@ void func_80085C28(Set58 *o);
     } while (0)
 
 #ifdef NON_MATCHING
-// The start lights' packets and sprites in the original's order and shape, the constants in its saved registers; left: the original reloads the packet pointer before each link (GCC keeps it in a register, not treating the packets' stores as aliasing it), and the images' base and 5 in swapped saved registers (161 off, 101 aligned; the draw areas' words with their y part before x, as chunk_52's DisplayDrawArea writes them, from 119).
+// The start lights' packets and sprites in the original's order and shape, the constants in its
+// saved registers (88 aligned, group D4). gPacketNext through a one-field struct alias: GCC takes a
+// plain scalar global for one the packets' stores can't reach and keeps it in a register, the
+// original reloads it before each link; the images read as an array field for the base-first
+// address. Left: the two draw areas link and step through copies of the packet pointer, and the
+// area codes are set right after ScreenGetRect.
+struct Img58x {
+    u8 pad[0xC];
+    int m_img[3]; // m_0C, m_10, m_14
+};
+struct PN58 {
+    u8 *m_next;
+};
+extern PN58 gPN58 asm("gPacketNext");
 void func_80085C28(Set58 *o) {
     if (o->m_24 != 11) {
         RECT r;
         u_long *p;
-        int *img;
 
         ScreenGetRect(gScreen, &r);
         do {
             r.w--;
         } while (0);
         r.h--;
-        p = (u_long *)gPacketNext;
+        p = (u_long *)gPN58.m_next;
         SET_AREA58(p, r.x, r.y, r.w, r.h);
         ADD_PRIM(gOt + 1, p);
         D_800C885C = 5;
-        gPacketNext = (u8 *)(p + 3);
-        img = &o->m_0C;
+        gPN58.m_next = (u8 *)(p + 3);
         D_800C885D = o->m_1E[3];
-        func_80077BE4(img[o->m_18[3]], 0x10, o->m_00 - 0x20, o->m_02 - 1);
+        func_80077BE4(((Img58x *)o)->m_img[o->m_18[3]], 0x10, o->m_00 - 0x20, o->m_02 - 1);
         D_800C885C = 5;
         D_800C885D = o->m_1E[4];
-        func_80077BE4(img[o->m_18[4]], 0x10, o->m_00, o->m_02 - 1);
+        func_80077BE4(((Img58x *)o)->m_img[o->m_18[4]], 0x10, o->m_00, o->m_02 - 1);
         D_800C885C = 5;
         D_800C885D = o->m_1E[5];
-        func_80077BE4(img[o->m_18[5]], 0x10, o->m_00 + 0x20, o->m_02 - 1);
+        func_80077BE4(((Img58x *)o)->m_img[o->m_18[5]], 0x10, o->m_00 + 0x20, o->m_02 - 1);
         D_800C885C = 0;
         D_800C885D = 0xFF - o->m_1E[3];
         func_80077BE4(o->m_0C, 0x10, o->m_00 - 0x20, o->m_02 - 1);
@@ -538,13 +549,13 @@ void func_80085C28(Set58 *o) {
         func_80077BE4(o->m_0C, 0x10, o->m_00 + 0x20, o->m_02 - 1);
         D_800C885C = 5;
         D_800C885D = o->m_1E[0];
-        func_80077BE4(img[o->m_18[0]], 0x210, o->m_00 - 0x20, o->m_02 + 1);
+        func_80077BE4(((Img58x *)o)->m_img[o->m_18[0]], 0x210, o->m_00 - 0x20, o->m_02 + 1);
         D_800C885C = 5;
         D_800C885D = o->m_1E[1];
-        func_80077BE4(img[o->m_18[1]], 0x210, o->m_00, o->m_02 + 1);
+        func_80077BE4(((Img58x *)o)->m_img[o->m_18[1]], 0x210, o->m_00, o->m_02 + 1);
         D_800C885C = 5;
         D_800C885D = o->m_1E[2];
-        func_80077BE4(img[o->m_18[2]], 0x210, o->m_00 + 0x20, o->m_02 + 1);
+        func_80077BE4(((Img58x *)o)->m_img[o->m_18[2]], 0x210, o->m_00 + 0x20, o->m_02 + 1);
         D_800C885C = 0;
         D_800C885D = 0xFF - o->m_1E[0];
         func_80077BE4(o->m_0C, 0x210, o->m_00 - 0x20, o->m_02 + 1);
@@ -566,7 +577,7 @@ void func_80085C28(Set58 *o) {
             b = ((x + w - 1) & 0xFFFF) | ((y - 20) << 16);
             c = ((x + 1) & 0xFFFF) | ((y - 16) << 16);
             d = ((x + w - 1) & 0xFFFF) | ((y - 16) << 16);
-            p = (u_long *)gPacketNext;
+            p = (u_long *)gPN58.m_next;
             p[0] = 0x05000000;
             p[1] = 0x28404040;
             p[2] = a;
@@ -576,17 +587,17 @@ void func_80085C28(Set58 *o) {
                 p[5] = d;
             } while (0);
         }
-        ADD_PRIM(gOt + 1, gPacketNext);
+        ADD_PRIM(gOt + 1, gPN58.m_next);
 
         // The box's outline: three sides as a polyline, then the fourth
         {
             u_long *q;
 
-            p = (u_long *)gPacketNext;
+            p = (u_long *)gPN58.m_next;
             do {
                 q = p + 6;
             } while (0);
-            gPacketNext = (u8 *)q;
+            gPN58.m_next = (u8 *)q;
             p[6] = 0x06000000;
             q[6] = 0x55555555;
             q[1] = 0x4CFFFFFF;
@@ -595,44 +606,44 @@ void func_80085C28(Set58 *o) {
             q[4] = ((o->m_04 + o->m_08) & 0xFFFF) | ((o->m_06 + o->m_0A) << 16);
             q[5] = (u16)o->m_04 | ((o->m_06 + o->m_0A) << 16);
         }
-        ADD_PRIM(gOt + 1, gPacketNext);
+        ADD_PRIM(gOt + 1, gPN58.m_next);
         {
             u_long *q;
 
-            p = (u_long *)gPacketNext;
+            p = (u_long *)gPN58.m_next;
             q = p + 7;
-            gPacketNext = (u8 *)q;
+            gPN58.m_next = (u8 *)q;
             p[7] = 0x03000000;
             q[1] = 0x40FFFFFF;
             q[2] = (u16)o->m_04 | ((o->m_06 + o->m_0A) << 16);
             q[3] = (u16)o->m_04 | (o->m_06 << 16);
         }
-        ADD_PRIM(gOt + 1, gPacketNext);
+        ADD_PRIM(gOt + 1, gPN58.m_next);
 
         // The box, in the player's colour
-        p = (u_long *)gPacketNext;
+        p = (u_long *)gPN58.m_next;
         p[4] = 0x05000000;
         p += 4;
-        gPacketNext = (u8 *)p;
+        gPN58.m_next = (u8 *)p;
         p[1] = D_800C8BC4[gGameStatePtr->m_16A0] | 0x28000000;
         p[2] = (u16)o->m_04 | (o->m_06 << 16);
         p[3] = ((o->m_04 + o->m_08) & 0xFFFF) | (o->m_06 << 16);
         p[4] = (u16)o->m_04 | ((o->m_06 + o->m_0A) << 16);
         p[5] = ((o->m_04 + o->m_08) & 0xFFFF) | ((o->m_06 + o->m_0A) << 16);
-        ADD_PRIM(gOt + 1, gPacketNext);
+        ADD_PRIM(gOt + 1, gPN58.m_next);
 
         // Drawing kept to the box
         {
             u_long *q;
 
-            p = (u_long *)gPacketNext;
+            p = (u_long *)gPN58.m_next;
             q = p + 6;
             p[6] = 0x02000000;
-            gPacketNext = (u8 *)q;
+            gPN58.m_next = (u8 *)q;
             SET_AREA58(q, o->m_04, o->m_06, o->m_08, o->m_0A);
             ADD_PRIM(gOt + 1, q);
             do {
-                gPacketNext = (u8 *)(q + 3);
+                gPN58.m_next = (u8 *)(q + 3);
             } while (0);
         }
     }
