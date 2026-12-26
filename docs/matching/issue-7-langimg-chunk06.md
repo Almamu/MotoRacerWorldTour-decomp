@@ -393,3 +393,19 @@ table's pointer loaded in a statement of its own (alone: 21 aligned,
   shared `t` for the two half-slope clamps, `ha != 0 && xa - ha < xa`
   forms, `z` read once into a local: the same code. 30 minutes of
   permuter: only junk (`n = x1; n -= x0`, `xb` reused for the row).
+
+## Group D3c
+
+`FrustumScanSpan` (21 aligned, unchanged). In the original the row
+index (`s->m_z / 4096`, from the `m_z` loaded for the loop's first test,
+kept in `$v1`) comes before the two `x / 4096`. Ours divides `x0` and
+`x1` first. With `rp = ...[s->m_z / 4096];` between `x0 /= 4096;` and
+`x1 /= 4096;` the function is the original's length (359; ours was 360)
+and 39 off by position instead of 284. But it is 35 aligned: the load of
+`m_z`, `x0` and `t` take `$a2`, `$a1` and `$v1`, where the original has
+`$v1`, `$a2` and `$a1`. Not kept. A greedy sweep from there (one round,
+a `do` around `x1 /= 4096`, 32 aligned and 287 by position), `m_z` read
+into a local for the test and the index, the index divided first in a
+local, and the other orders of the three statements: 24 to 35 aligned.
+`tools/regprio.py` fails on this chunk (an IndexError in
+`names_from_g`), so the priorities weren't read.
