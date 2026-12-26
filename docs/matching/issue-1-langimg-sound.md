@@ -59,7 +59,7 @@ Found in this order; each is a build setting, not source:
 | `func_80012120` | matches | an `int` parameter; the key loaded before the loop |
 | `func_80012FEC` | matches | an unsigned division; the `mflo` delay |
 | `func_800133A0` | parked | store order |
-| `func_80011FCC` | parked | (group D1d) the bottom's test cross-jumped into the copy's |
+| `func_80011FCC` | parked | (group D1e) a `goto` loop; the tests' values copied to the body's variables |
 | `func_80013108` | matches | (group D1c) the slot a pointer stepped before the index |
 | `func_80012E58` | matches | (fourth pass) `u8 end = 0xFF` in the loop |
 | `func_80013450` | matches | (fourth pass) `CopyVector`; `x` divided first |
@@ -487,6 +487,47 @@ The other three, still parked:
   shared constant is rematerialized and `note`, not `r`, gets `$fp` (64).
   Left as well: the left volume's multiply comes after the right's. The
   permuter (on the `prev` form) only found non-equivalent rewrites.
+
+## Group D1e: the loop not rolled, the slot's base
+
+| Function | Aligned before | After | What |
+|---|---|---|---|
+| `func_80011FCC` | 19 | 14 | the loop as a label and `goto`s (`if ((ca = *a) == 0 \|\| *b == 0) goto done; loop: cb = ...; if (LOWER(ca) == LOWER(cb)) { a++; b++; if ((ca = *a) != 0 && *(const u8 *)b != 0) goto loop; } done:`) and the final test on `ca`, not `*a` (the original tests `$t0`, the loaded byte, there): both tests at the bottom and before the loop, the original's 45 instructions |
+| `func_800133A0` | 9 | 9 | the cause found, no natural source for it |
+| `func_80012504` | 52 | 52 | not reached |
+
+`func_80011FCC`: a `while`'s condition is expanded as "if (!X) goto drop;
+if (Y) goto body; drop: goto end", and `expand_end_loop` rolls the head
+only up to its last conditional jump to the end or the drop label, so
+`while (X && Y)` moves `X` alone to the bottom; `X && Y && Z` moves `X`
+and `Y`, but the copy before the loop is then the same code as the
+bottom's and the last jump pass cross-jumps them (16 aligned, the loop
+entered at its bottom). An `if (...) break;` or `else break;` near a
+`do`'s top is an exit too and takes the body with it
+(matching_techniques.md, "Which of a while's tests go to the bottom").
+The `goto` loop isn't rolled. Left: the original loads each byte into a
+register of its own and copies it to the body's variable (`lbu $t0;
+addu $a3, $t0` for `ca`, `lbu $v0; addu $a2, $v0` at the bottom for
+`cb`, with `cb`'s `lbu` before the top's test of the signed byte), and
+tests `$t0` after the loop; here the bytes are loaded into `ca` and `cb`
+directly. Neither an inline for `LOWER` (its parameters are copies:
+23 to 30), `cb`'s load before the second test or at the bottom (16, 17),
+`u32` variables (14) nor a final `*a == 0` (20) gives the copies, and
+GCSE's PRE inserts nothing (the top's exit isn't anticipated on the
+`done` path).
+
+`func_800133A0`: the original's two loads before the slot's stores need
+the slot pointer's alias base unknown in sched1. alias.c's
+`find_base_value` takes `D_800CA0F8` from the address's `plus`; the base
+is lost only when the pointer's first set has none, a later set isn't
+relative to itself, or it comes from a call (`$v0` resolves to no base).
+An inline returning `0` for `-1` and the slot otherwise (`r` set twice)
+puts the serial number's load first, as in the original (22 aligned, a
+second test of the pointer remains); `OPAQUE(slot)` 16 to 23; the slot
+`volatile` 21; the slot initialised to `D_800CA0F8` (two sets) 27, its
+other code moving. With `-fno-schedule-insns` the source order is kept
+and only sched2 runs (where the slot's register has no base): 2 aligned
+(the prologue's `-1` and the `ori`), so the original did run sched1.
 
 ## What went wrong on the way
 
