@@ -3652,6 +3652,18 @@ the `addiu` stays.
 
 ### Pointers and locals
 
+- **A global's address in a saved register for some uses and built again
+  for others: a pointer variable for the first.** chunk_25's
+  `GameMenuFillResultPages` (group D48, 113 to 108 aligned): the
+  original passes `$s2` (`&D_800D4798`, there for a later call's stack
+  argument) to `IntToStr` and clears the buffer through it, but builds
+  the address again (`lui $a3`) for the next call's register argument.
+  Written `&D_800D4798` everywhere, a constant loaded straight into an
+  argument register or folded into a store's address is never looked up
+  in `$s2`. `char *buf = &D_800D4798;` for the two that use `$s2` puts the
+  address in a pseudo, which then shares the register. Read the asm for
+  which uses come from the register and which are built in place.
+
 - **A pointer copied right after its load: read the member at every
   use, no local.** When the original loads a member pointer (`lw $a2,
   0x5A0($s0)`), copies it at once (`addu $a1, $a2`) and reads one field

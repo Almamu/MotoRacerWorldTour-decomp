@@ -495,6 +495,12 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Run25 *r) {
             e->m_04f.m_flags &= ~2;
         } else {
             s8 *t;
+            // The buffer's address in a variable for the number and the
+            // empty string (the call after them takes it as a constant):
+            // set into a pseudo, it is the one already in $s2 for a later
+            // call's stack argument, as the original's (113 to 108
+            // aligned, the original's 1551 instructions)
+            char *buf = &D_800D4798;
 
             if ((u32)r->m_04 < 2) {
                 t = Mr3Text(o->m_138, 0x4B);
@@ -503,12 +509,12 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Run25 *r) {
             }
 
             if (t && *t) {
-                char *p = IntToStr(&D_800D4798, r->m_04);
+                char *p = IntToStr(buf, r->m_04);
 
                 *p = ' ';
                 strcpy(p + 1, (char *)t);
             } else {
-                D_800D4798 = 0;
+                *buf = 0;
             }
             func_800401FC(o, d, e, &D_800D4798);
         }

@@ -388,3 +388,18 @@ the assembler's `sw sym` and `div` macros, `$k0`/`$k1`, a `jr` other than
 close to an `mfhi`/`mflo` or a branch into another function. The marked
 parked functions are compiled code and stay parked; none was added to
 `config/langimg/handwritten.txt`.
+
+## Group D48 (tries, nothing kept)
+
+`MotoSuspensionPitch` (107 aligned, 433 built). By opcodes (registers
+ignored) it is 11 off. One is the extra `lhu $s0, 0x14E` at the top:
+`-fno-gcse` removes it, so it is PRE keeping the first spring's
+`(int)m->m_14E` from `w`'s read (the original reads it again with `lh`
+after the inner `MULSHIFT`). Group D8's form (no `m`, every read
+`b->m_motor->...`) has no such load and is 10 off by opcodes (430
+built, 156 aligned): what is left there is the prologue saving `$s1`
+too, the `f += x` after the spring's `mult`, the inner `MULSHIFT`s'
+results copied out of `$s0` (`addu $v0, $s0`) before the outer's shift
+takes `$s0`, and the second half's motor reload. The inner product in
+a block-local, a `do`-set local, or in `x` or `kd` (each spring, or
+both): 156 to 181 in D8's form, 107 to 116 in the parked one.

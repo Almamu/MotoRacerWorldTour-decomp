@@ -165,3 +165,25 @@ each load off the indexed base, as the original does (`--fields`: `lb
 worse (132 aligned). What's left is spread over 82 hunks. One `sb 0x0`
 is missing, and the frame's slots for the spilled pointers are in
 another order.
+
+## Group D48
+
+`GameMenuFillResultPages` 113 to 108 aligned, 1551 built (the
+original's count, from 1554), still parked. Read by opcodes first (the
+aligned diff with registers ignored: 21 hunks), the one structural
+difference left in the lap count's arm was `IntToStr(&D_800D4798, ...)`
+and `D_800D4798 = 0`: the original passes `$s2` (already holding the
+buffer's address for a later call's stack argument) and stores through
+it, where GCC built the address again for each (`lui`/`addiu` into
+`$a0`, `lui $at` for the store). The address is a constant loaded
+straight into the argument register, so nothing finds it in `$s2`.
+`char *buf = &D_800D4798;` at the arm's top, used by those two, puts
+it in a pseudo, which is then the one in `$s2`; the call after them
+keeps `&D_800D4798` as written (the original's `lui $a3` there).
+
+Left, by opcodes: the lap card's `e4` in the `TimeSplit` arm builds
+`-0x800` again (`addiu $t6`) where GCC reuses the `e1` store's `$s5`
+(a `do` around that store, or `dt` set in an `else`: 113 aligned;
+the `do` around the `TimeSplit` block, 232); the stack arguments'
+`sw` before the `lui $a3` of the format in four calls; the
+`gGameState` base in `$s1` for `$s0` after the duel's arm.

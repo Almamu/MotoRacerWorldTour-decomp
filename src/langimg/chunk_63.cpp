@@ -177,9 +177,9 @@ static inline void Tr63(Vector3 *v) {
  * the model's depth.
  *
  * NON_MATCHING: the size and the frame are the original's, 10 of 643
- * instructions differ aligned, all in the top block: a->m_count in $v1 for
- * $a0, sh in $v0 for $a2 and the block's loads and stores in another
- * order, and s's address set after the
+ * instructions differ aligned, all in the top block: its loads and stores
+ * in another order (the registers are the original's), and s's address
+ * set after the
  * ctc2s (bias -= 12 is then between them, as the original's; with both
  * before, the lens product and bias move one register). */
 void AnimDrawKind1(Anim *a, MATRIX *m) {
@@ -195,8 +195,9 @@ void AnimDrawKind1(Anim *a, MATRIX *m) {
     AnimFaceGroup *g;
     u8 *spad;
     int i;
-    // sh: the model's shift, then the clamped quotient (set twice, so a
-    // global pseudo: the scratchpad's base then takes $a1, as the original's)
+    // sh: the clamped quotient; k: the model's shift, then the quotient's
+    // copy (set in two blocks, so global pseudos: the scratchpad's base then
+    // takes $a1, as the original's)
     int sh, sc, scale, size, w, d, bias, sz, otz, z0, r, k, near, ln;
     CameraLens *l;
     AnimOt sub;
@@ -236,14 +237,19 @@ void AnimDrawKind1(Anim *a, MATRIX *m) {
     do {
         last = ng;
     } while (0);
-    sh = model->m_shift;
+    // The shift read into k and the count into c (each variable's later
+    // value is the clamped quotient's copy and the division's constant):
+    // they then take the original's $a2 and $a0, which sh and a plain
+    // a->m_count don't. Only the block's order is left.
+    k = model->m_shift;
     last -= 1;
-    i = a->m_count + last;
+    c = a->m_count;
+    i = c + last;
     // The scale computed here and copied into its own variable where it's
     // first used (the original's addu $t2/$t1 there): CSE keeps the copy as
     // scale lives past the depth clamp's branches.
     do {
-        sc = 0x1000 << sh;
+        sc = 0x1000 << k;
     } while (0);
     *(int *)(spad + 0x3F4) = a->m_color | 0x2C000000;
     bias = -a->m_depthBias;
