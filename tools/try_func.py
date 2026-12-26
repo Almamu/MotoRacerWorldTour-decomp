@@ -265,9 +265,10 @@ def main():
         src = Path(args.source).resolve()
     else:
         src = paths.chunk_source(target, chunk)
-        # A function of a module the chunk includes: that module's source
+        # A function of a module the chunk includes (defined there, or named
+        # by a #define of a shared module's): that module's source
         for _, mod in paths.module_includes(src):
-            if re.search(rf"^\w[^;(]*\b{re.escape(args.name)}\s*\(", mod.read_text(), re.M):
+            if re.search(rf"\b{re.escape(args.name)}\b", paths.source_text(mod)):
                 src = mod
     want = target_words(asm)
     # The INCLUDE_ASM assembles the original's own instructions: comparing

@@ -58,7 +58,9 @@ INCLUDE_ASM("asm/sces/nonmatchings/lib_10", SysDeqIntRP);
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_10", ChangeClearRCnt);
 
-#include "libapi/counter.c"
+INCLUDE_ASM("asm/sces/nonmatchings/lib_10", SetRCnt);
+
+INCLUDE_ASM("asm/sces/nonmatchings/lib_10", func_8014ACF8);
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_10", bzero);
 

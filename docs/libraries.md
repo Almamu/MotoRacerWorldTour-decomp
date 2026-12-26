@@ -298,28 +298,35 @@ does.
 
 ### Modules in C
 
-A module no release has is written in C from an existing decompilation
-of PsyQ, adapted to the executables' build of it, in
-`lib/psyq/<target>/<library>/<module>.c` (`libapi/counter.c`), which the
+Library code `make sdk` can't link is written in C from an existing
+decompilation of PsyQ, adapted to the executables' build of it, in
+`lib/psyq/<target>/<library>/<module>.c` (`libcd/cdread.c`), which the
 chunk includes where its functions' `INCLUDE_ASM`s were:
 
 ```c
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", ChangeClearRCnt);
+INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", CdSearchFile);
 
-#include "libapi/counter.c"
+#include "libcd/cdread.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", bzero);
+INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", func_800AA09C);
 ```
+
+Only code `make sdk` doesn't link: C for code an SDK object is found for
+stops `tools/psyq_link.py`. A module both executables have is written
+once, in `lib/psyq/src/<library>/<file>.c`, with the data and functions it
+uses under names that each executable's module `#define`s before it
+includes it (`lib/psyq/langimg/libcd/cdread.c`).
 
 **The toolchain** is the one psy-q-decomp found the 4.x libraries were
 built with, not the executables': cygnus-2.7.2-970404's `cpp` and `cc1`
 (`-O2 -G0 -fsigned-char`) and binutils 2.8's `as`, without maspsx. That
 `as` filled the delay slots itself, so the code differs from what
-ASPSX-style assembly (maspsx) gives: `_putchar`'s `sw $zero` goes into a
-`j`'s delay slot, its epilogue's `addiu $sp` into the `jr $ra`'s but not
-in `_putchar_flash`, where the `lw $ra` before would then be right before
-the `jr`. With decompals' GCC 2.7.2 and maspsx, `SetRCnt` matches but
-`_putchar` doesn't. Builds from the GNU sources by
+ASPSX-style assembly (maspsx) gives: libc2's `_putchar` (which `make sdk`
+links now; it was the test) has its `sw $zero` in a `j`'s delay slot, its
+epilogue's `addiu $sp` in the `jr $ra`'s but `_putchar_flash` not, where
+the `lw $ra` before would then be right before the `jr`. With decompals'
+GCC 2.7.2 and maspsx, libapi's `SetRCnt` matches but `_putchar` doesn't;
+with this toolchain both do, and everything below matched as written. Builds from the GNU sources by
 [sozud/psy-q-compilers](https://github.com/sozud/psy-q-compilers)
 (`make setup`: `tools/get_compiler.sh psyq-gnu tools/gcc-psyq-gnu`,
 checked against `tools/compilers.sha256`). A module needing other flags
@@ -332,21 +339,20 @@ asm between them (compiled as any chunk) and the modules' objects, joined
 in order with `ld -r`: the chunk is still one object, as the linker script
 has it. A module is all C (a function that doesn't match stays an
 `INCLUDE_ASM` in the chunk, between two modules' files). Its data stays in
-the data disassembly (`extern`s to its labels), and a module whose last
-function had a nop after it, the padding of Sony's object to 8 bytes,
-ends with `PSYQ_MODULE_PAD()`. `make sdk` links the module's object where
-the chunk has it (`tools/psyq_link.py`); C for code an SDK object is found
-for stops it.
+the data disassembly (`extern`s to its labels); its read-only data (strings,
+jump tables) is its own, where the functions' `.s` files had theirs. `make
+sdk` links the module's object where the chunk has it (`tools/psyq_link.py`).
 
 `tools/try_func.py NAME` compiles the module a function is in, with its
-own command, while its `.s` file is still there.
+own command, while its `.s` file is still there (with a name both
+executables have, the one whose chunk has C for it).
 
 **Sources**, and their licences (only code whose licence allows it is
 used, with its copyright and licence, `lib/psyq/LICENSES/`):
 
 | Source | Licence | Has | Used for |
 |---|---|---|---|
-| [sozud/psy-q-decomp](https://github.com/sozud/psy-q-decomp) | MIT | matching C for PsyQ 3.3-4.3: libapi, libc, libcard, libcd (`bios.c`, `sys.c`, `cdrom.c`, `c_0xx.c`, ...), libetc (`intr.c`, ...), libgpu (`sys.c`, `font.c`, `ext.c`, `prim.c`), libgs, libgte, libpress, libsnd (most modules), libspu (most modules); and the toolchain above (`config/gnu.txt`) | boot: libapi `COUNTER` |
+| [sozud/psy-q-decomp](https://github.com/sozud/psy-q-decomp) | MIT | matching C for PsyQ 3.3-4.3: libapi, libc, libcard, libcd (`bios.c`, `sys.c`, `cdrom.c`, `c_0xx.c`, ...), libetc (`intr.c`, ...), libgpu (`sys.c`, `font.c`, `ext.c`, `prim.c`), libgs, libgte, libpress, libsnd (most modules), libspu (most modules); and the toolchain above (`config/gnu.txt`) | libcd (below) |
 | [ReGame-Labs/dcb_decomp](https://github.com/ReGame-Labs/dcb_decomp) (was juandav/dcb_decomp) | MIT | matching C for the PsyQ 4.7 of Digimon Digital Card Battle: libapi, libc2 (`putchar`, `printf`, ...), libcard, libcd, libetc, libgpu, libgs, libgte, libmcrd, libpad (`PDENT2`, `PDDIRINI`, ...), libsnd, libspu; built with GCC 2.7.2 (a patched cc1) and maspsx | |
 | [Fancy2209/psyz](https://github.com/Fancy2209/psyz) | MIT for `nugget/`, `psyq2elf/`, `samples/`; AGPLv3 for `psyz/src/platform/`, `psyz/src/psyz/`; **no licence** for `psyz/include` and `psyz/src/psyq` (its PsyQ C, from sotn-decomp and psy-q-decomp) | | not used: its PsyQ code has no licence (the same code is in psy-q-decomp) |
 | [Xeeynamo/sotn-decomp](https://github.com/Xeeynamo/sotn-decomp) | AGPLv3 | `src/main/psxsdk/`: C for the PsyQ of Symphony of the Night (libapi, libc, libcard, libcd, libetc, libgpu, libgs, libgte, libsnd, libspu) | not used so far: the MIT sources cover the same modules, and AGPL code here would need the project's say |
@@ -354,7 +360,20 @@ used, with its copyright and licence, `lib/psyq/LICENSES/`):
 
 | Module | Boot | Game | From |
 |---|---|---|---|
-| libapi `COUNTER` | `SetRCnt`, `func_8014ACF8` (`ResetRCnt`) | (4.3's, `make sdk`) | psy-q-decomp `src/api/counter.c`; this build has only these two |
+| libcd `BIOS`'s `getintr` | `func_80137494` | `func_800A7CA0` | psy-q-decomp `src/cd/bios.c` (VERSION 43) as it is; `lib/psyq/src/libcd/getintr.c` |
+| libcd `CDREAD`'s statics | `func_80139490`, `func_801394C4`, `func_80139738` | `func_800A9D24`, `func_800A9D58`, `func_800A9FCC` | psy-q-decomp `src/cd/cdread.c` (VERSION 40): this build keeps the read mode apart and a busy flag, and has a sync callback (`cb_sync`, the first) that puts the caller's back; `lib/psyq/src/libcd/cdread.c` |
+| libcd's `CdStatus`, `CdMode`, `CdLastPos`, `CdSetDebug` | `func_80136E28`, `func_80136E38`, `func_80136E48`, `func_80136E74` | `func_800A7614`, `func_800A7624`, `func_800A7660` (its `CdLastPos` `make sdk` links) | psy-q-decomp `src/cd/sys.c`; `CdStatus` reads its byte. Found in several places in the SDK objects, so `make sdk` can't place them |
+
+Not done: `cd_read_retry` (`func_800AA09C`, `func_80139808`), CDREAD's
+last static. psy-q-decomp's VERSION 43 form gets its flow, but the original
+keeps `&ReadAttr.mode` in `$s1` across `CdMode()` (three saved registers,
+two here) and loads `CdControl(CdlPause, 0, 0)`'s two zeros apart.
+No open-source decompilation with a licence has the rest of what `make
+sdk` doesn't link: the heap functions around `malloc`/`free` (a free list
+with flag bits in each block's size word; khasinski/crash-bandicoot-decomp's
+MIT `malloc.c` is another allocator, LuizORAS/fft-decomp's MIT libapi has
+`InitHeap` but not these), libgte's and libcard's unnamed functions,
+SNMAIN's `__main`.
 
 Splat finds the library functions' boundaries itself; `symbol_addrs.txt`
 gives sizes only for one-function objects (the BIOS call stubs, which

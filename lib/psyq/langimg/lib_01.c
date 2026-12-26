@@ -10,11 +10,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", func_800A92DC);
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", CdSearchFile);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", func_800A9D24);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", func_800A9D58);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", func_800A9FCC);
+#include "libcd/cdread.c"
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", func_800AA09C);
 

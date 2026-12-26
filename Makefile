@@ -526,7 +526,7 @@ define module_rules
 $(filter $(BUILD)/$(1)/%,$(LIB_MODULES)): $(BUILD)/$(1)/%.o: %.c $(PSYQ_CC1) $(FLAGS_STAMP)
 	@mkdir -p $$(dir $$@)
 	$(PSYQ_CPP) $(CPPFLAGS) -D__GNUC_MINOR__=7 -MD $$(@:.o=.d) $$< | $(PSYQ_CC1) -quiet $(PSYQ_CFLAGS) $$(MODULE_CFLAGS) | $(PSYQ_AS) -EL -G 0 -I include -o $$@
-	$(OBJCOPY) -R .mdebug $$@
+	$(OBJCOPY) -R .mdebug --set-section-alignment .rdata=4 $$@
 	$(ALIGN4) $$@
 	@sed -i 's|^[^:]*:|$$@:|' $$(@:.o=.d)
 

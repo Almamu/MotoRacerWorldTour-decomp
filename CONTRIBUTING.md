@@ -15,8 +15,8 @@ version; [docs/decomp.md](docs/decomp.md) has the detail.
 - `library` marks the PsyQ library code at the end of each executable.
   Don't decompile it by hand: where Sony's own object is what's linked,
   `make sdk` links it (`tools/fetch_psyq.sh` first; docs/decomp.md,
-  "Libraries"), and those functions count as done. The modules no SDK
-  release has are adapted from open-source decompilations of PsyQ
+  "Libraries"), and those functions count as done. What it can't link is
+  adapted from open-source decompilations of PsyQ
   (docs/libraries.md, "Modules in C"). #97 tracks the rest.
 - `cleanup` issues are for code that's already decompiled. Each game
   chunk has a follow-up (labelled `blocked` until its chunk issue
