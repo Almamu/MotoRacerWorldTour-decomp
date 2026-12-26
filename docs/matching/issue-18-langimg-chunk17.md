@@ -423,3 +423,29 @@ it (38). It also scaled `m[1][2]` after `m[2][0]` (36). With a plain
 block instead of that `do`, or nothing, it's 37. What's left is still
 the scaling's schedule, the pointer-to-member call's `$a1`/`$a2`, and
 where 0x9E is stored.
+
+## Group D9b
+
+`CockpitDraw` (36 to 27 aligned, 48 off, 316 built: the original's
+length). The pointer-to-member call's argument is now passed through a
+pointer local in a block of its own (`{ MATRIX *pq = &out;
+(an->*an->m_draw)(pq); }`). With `&out` written in the call, `$a1` was
+set before the index's `blez` and filled its delay slot, which pushed the
+index into `$a2` and the function into `$a3`. Now it is set in the
+`jalr`'s delay slot as in the original, and the whole call matches.
+`po` declared for the whole function and used for the call (also for
+`VecMulFix`) was worse (83). `(a->*a->m_draw)` and `(an->*v->m_model.m_draw)`
+were no better.
+
+Left:
+
+- The scaling's schedule (the original loads two or three elements ahead
+  of the stores, and the first one after `VecMulFix`'s `$a1`).
+- The kind's table: the original keeps the model pointer in `$v1`, sets
+  the sprite's address after it, and stores 0x9E after `D_800CC2A8`'s
+  load. Ours stores 0x9E before the table's loads. Moving the statement
+  (before or after any of its neighbours), the sprite through the small
+  `D_800CBCA0_0` alias (which keeps its `la` whole) and the kind in a
+  local don't change that order. Stored before the table's copy, the
+  registers come out as the original's but the order is further off (31).
+- `tools/sweep.py greedy` finds nothing.
