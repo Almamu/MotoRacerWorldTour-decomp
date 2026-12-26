@@ -10,7 +10,7 @@ at 0x80014CB8 (docs/libraries.md):
 | `lib/sound/langimg/chunk_01.cpp` | 3D sounds: a world of 64 emitters and 2 listeners, a note map, the emitters' frame | 0x80013764-0x80014CB8 | `lib/sound`'s, with `-G0` (`langimg.chunk_01_G`) |
 | `lib/cdaudio/langimg/chunk_01b.cpp` | CD audio: music tracks played from the disc, fades, the drive's callback | 0x80014CB8-0x80015798 | GCC 2.91.66, `-G0`, split addresses, checked divisions (`LIB_cdaudio_*`) |
 
-36 + 17 functions: 48 match, 5 are parked.
+36 + 17 functions: 51 match, 2 are parked.
 
 ## How the settings were found
 
@@ -47,11 +47,11 @@ number (18).
 | `func_80013BA0`, `func_80013BD4`, `func_80013CFC` | match | |
 | `func_80013DB8`, `func_80013DE0` | match | |
 | `func_80013E64` | matches | one counter for both loops, the first compared unsigned |
-| `func_80013F38` | parked | the world's frame; registers (44 off) |
+| `func_80013F38` | matches | (group D1) one call for both passes, the emitter in a local, `n = 0` after the clearing loop |
 | `func_800140CC` | matches | `(&w->emitters[i])->flags` |
 | `func_80014130` | matches | an inline taking the emitter (`ClearEmitterFlags`) |
-| `func_80014188` | parked | registers only (18 off) |
-| `func_8001427C` | parked | the id's mask and a load delay (20 off) |
+| `func_80014188` | matches | (group D1) `serial++; serial &= 0x3FFFF;` |
+| `func_8001427C` | matches | (group D1) the serial number `handle >> 14` in a local (decomp-permuter) |
 | `func_800142E0` ... `func_800144B8` | match | `Changed()`: the flags read into a local first |
 | `func_80014530` ... `func_80014B74` | match | |
 | `func_800147C8` | matches | no return statement |
@@ -79,6 +79,19 @@ number (18).
   them into one mask otherwise), the flags `u32` (`srl`), the pan read once,
   the note's flags read into a local before `D_800C4724 = -1`, and the
   values of the 0x8000 case read before storing.
+
+- **Group D1.** `func_8001427C` (an emitter by its handle) matched with
+  `handle >> 14` in a local before the test (`u32 serial = handle >>
+  14;`), found by decomp-permuter in a minute: the shift is then done
+  into the handle's register in the branch's delay slot, and the id's
+  mask stays next to its shift. `func_80014188` (takes an emitter) with
+  the serial number stepped and masked in its own variable (`serial++;
+  serial &= 0x3FFFF;`). `func_80013F38` (the world's frame): `n = 0`
+  set after the clearing loop (12 off from 44), then the loop shortened
+  until loop.c hoists `done`'s address (matching_techniques.md, "A
+  stack array's address hoisted"): one call to `func_80013764` under
+  `!pass ? flags & 0x10000 : !(flags & 0x10000)`, and the emitter's
+  address taken once.
 
 ## lib/cdaudio: chunk_01b
 

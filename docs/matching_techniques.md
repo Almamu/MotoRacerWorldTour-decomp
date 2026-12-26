@@ -2117,6 +2117,32 @@ own and the mask back in the first one: `z += a; z += b; y = z + c; y =
 as its own statement each tie a different pair (chunk_63's
 `AnimDrawKind1`, 120 combinations swept, Group 4ah).
 
+**A stack array's address hoisted: the loop has to be short.** When the
+original keeps a local array's address in a saved register through a
+loop (`addiu $s5, $sp, 0x10` before it, `addu $v0, $s5, $s4; sb ...,
+0($v0)` in it) and GCC folds it into the store (`addu $v0, $sp, $s4; sb
+..., 0x10($v0)`), loop.c judged the move "not desirable" (`-dL`): an
+invariant used once is only moved when `threshold * savings * lifetime`
+reaches the loop's count of real insns, `threshold` being about 28 for
+a loop with a call. So the loop's RTL was shorter in the original:
+`lib/sound` chunk_01's `func_80013F38` has two passes over the emitters,
+the first calling `func_80013764` for those with flag 0x10000, the
+second for the others; written as two calls in an `if`/`else`, with
+`&w->emitters[i]` at each use, the inner loop was 39 insns and the
+address stayed in the store. One call under a ternary condition (`if
+(!pass ? flags & 0x10000 : !(flags & 0x10000))`) and the emitter taken
+once into a local (`SndEmitter *e = &w->emitters[i];`) shortened it,
+and the address went into a register (12 off to matching; either change
+alone doesn't do it). Count the insns of the loop in the dump (`Loop
+from A to B: N real insns`) before reshaping.
+
+**A variable stepped and masked in place.** `serial++; serial &=
+0x3FFFF; w->unk1CC8 = serial;` keeps the serial number in one register
+for its handle's shift and the stored value (chunk_01's
+`func_80014188`, 18 off to matching); `w->unk1CC8 = (serial + 1) &
+0x3FFFF` or `serial = (serial + 1) & 0x3FFFF` give the masked value a
+register of its own and the registers around it change.
+
 ### Temporaries and folding
 
 - **A loaded value scaled in place.** When the original's `lb` and
