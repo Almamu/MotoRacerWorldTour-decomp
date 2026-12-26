@@ -610,3 +610,23 @@ index (insns 251-255, 8 for 7) and places `&r2`'s `addiu $s0` late
 declared at the top, before the sections, after the vectors or at its
 first set: all 11, the same code. The shift's place comes from the
 load's delay, not from its luid.
+
+## Group D40 (tries, nothing kept)
+
+`TrackLinePos` (2 aligned, unchanged), with group D35c's sched1 rules
+(a pinned set isn't raised; the insn after a loop note is a barrier):
+
+- The `w = w1 << 9; w -= w0 << 9;` form (11) with a `do { } while (0)`
+  before the shift's statement, placed at its source place, after
+  `r1.vx`, after the byte's read or before it: 17-57. The barrier keeps
+  the shift out of the `lh`'s delay, but also every later insn below it.
+- The byte pinned to `$a1` (its load not raised, so free to float) after
+  a `do { } while (0)`, the heading's `lhu` read into a local before the
+  barrier so the original's insns above the byte's load stay above it,
+  and the shift pinned to `$s1` (raised: `$s1` is set once): 61-73,
+  every insn after the barrier moved.
+- The shift pinned to `$s1` with `KEEP_LIVE(w1)` later (so the byte
+  doesn't die in the shift and isn't given `$s1` by local alloc's
+  suggestion): right after the subtraction 24, after `VecSub`,
+  `VecNormalize` or before `if (dir)` 74, at the end 47. The volatile
+  asm holds the block's insns.
