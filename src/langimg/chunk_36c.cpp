@@ -149,7 +149,7 @@ int func_80059ECC(CModuleMr3 *o) {
     for (i = 0; i < 5; b++, i++) {
         if ((((u32)b->m_flags >> 6) & 1) && b->m_flagBytes[1] == 1 &&
             (int)(b->m_flags << 26) >> 27 == 1 && gRace->m_race->m_10->m_state != 6 &&
-            gRace->m_race->m_10->m_state != 5 && o->m_race->m_1DF4 < -4000 && !b->m_360) {
+            gRace->m_race->m_10->m_state != 5 && o->m_race->m_1DF4 < -4000 && !b->m_player.m_on) {
             b->m_327 = 25;
         }
     }

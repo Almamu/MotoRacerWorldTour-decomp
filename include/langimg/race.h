@@ -5,6 +5,7 @@
 #include "psyq.h"
 #include "langimg/vector.h"
 #include "langimg/timer.h"
+#include "langimg/anim.h"
 
 extern "C" {
 
@@ -105,14 +106,12 @@ struct RaceEntry {
     u8 m_321[5];
     s8 m_326;
     s8 m_327;
-    // 0x328-0x360: its drawn model, an Anim (anim.h): chunk_40's BikeDraw draws it, and
-    // chunk_43 writes its channels' angles (m_330, Anim::m_chans). Bytes here, as race.h
-    // can't include anim.h (chunks 07 and 08 declare its names their own way)
-    u8 m_328[8];
-    void *m_330;
-    u8 m_334[0x2C];
-    int m_360;
-    u8 m_364[0x6E];
+    // 0x328: its drawn model (chunk_40's BikeDraw draws it; chunk_43 writes its channels' angles)
+    Anim m_anim;
+    AnimTrackPlayer m_player; // 0x360: plays the rider's tracks (chunk_39)
+    Pose m_pose;              // 0x3A8: the rider's pose (chunk_08's)
+    Pose *m_curPose;          // 0x3C4: the pose m_anim is set to (m_pose, or the track's)
+    u8 m_3C8[0xA];
     short m_3D2;
     u8 m_3D4[8];
     s8 m_3DC; // chunk_40 solves its chains when it's set
