@@ -2804,6 +2804,22 @@ the `addiu` stays.
 
 ### Pointers and locals
 
+- **A pointer copied right after its load: read the member at every
+  use, no local.** When the original loads a member pointer (`lw $a2,
+  0x5A0($s0)`), copies it at once (`addu $a1, $a2`) and reads one field
+  through the copy after a branch's join, the source most likely read
+  `b->m_motor->...` each time. CSE folds the reads before the join into
+  the first load. The read after the join is one CSE doesn't reach, and
+  GCSE finds it fully redundant: it copies the first load into a register
+  of its own and reads through that. Reads after stores on one path
+  (a draw block) are partially redundant instead, and PRE reloads them
+  at the end of that path, in the order the expressions appear. A local
+  (`mo = b->m_motor;`, reloaded in the draw block) gives none of this:
+  CSE reads through `mo`, and a copy written in the source is folded
+  back. chunk_15's `MotoPoseParts` (15 aligned to a match, with the
+  clamp and block-local forms in docs/matching/issue-16-langimg-chunk15.md).
+  Chunk_16's `func_80032A14` and `MotoTurn` (Open problems) look like
+  the same case.
 - **A global's address in a pointer local of its own, then the index
   added.** When the original's `lui`/`addiu` of a table comes earlier than
   ours (before stores that come before it in the source), take the
@@ -7130,7 +7146,8 @@ the words at 8 and 12 in one asm.
   that already has a quantity at the copy. Details in
   docs/matching/issue-69-langimg-chunk68.md.
 - **A pointer copied right after its load** (chunk_16's `func_80032A14`
-  and `MotoTurn`): the original loads the motor (`lw $a0,
+  and `MotoTurn`; chunk_15's `MotoPoseParts` matched with no local for
+  the motor at all, see "Pointers and locals"): the original loads the motor (`lw $a0,
   0x5A0($s0)`), copies it (`addu $a2, $a0`) and reads one field through
   the copy past an `if`, the rest through the first register. Reading
   `b->m_motor` again there makes GCSE's PRE insert exactly that copy

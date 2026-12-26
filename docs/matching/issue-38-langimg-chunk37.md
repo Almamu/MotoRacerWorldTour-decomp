@@ -313,3 +313,41 @@ pointer to the font written as `D_800CBD58 + k`, `k + D_800CBD58`, `(u8
 pointer declared before `Mr3Text`, the width in a local, the counter set
 earlier: the same code or worse. 30 minutes of permuter (-j3) found
 nothing.
+
+## Group D3c
+
+`Mr3PlacesLayout` (1 aligned, unchanged). The last difference read
+against egcs 1.1.2's `sched.c` (the chunk's compiler) and the sched2
+trace (`-dR -fsched-verbose=5`). After `Mr3Text`, the block's insns
+are `s3 = v0` (M0), `a1 = s3` (M1), the `m_3DC` load (A, `lh`), the
+table's `lui` (B) and `addiu` (C), the `sll` (D), `addu` (E), `lw` (F)
+and the call. Backwards, F, E, D and C go at T-22 to T-25 in both. At
+T-26 the `lui` and the `lh` are both ready with priority 1 (the `lh`
+waits two cycles after the `sll`, its only consumer), and
+`schedule_select` takes the insn with the largest potential hazard in
+the top priority group, the load, so it ends up below the `lui`. The
+original needs the `lh` to be not ready at T-26 and the `lui`
+to win. Then at T-27 the `lh` beats M1 (the hazard again), which gives
+the original's M1, A, B order. The `lui` has no inputs and touches only
+`$s0`, which nothing else in the block uses, so its only dependence
+is the anti-dependence on the call. Its priority can't rise above 1,
+and it can't hold the `lh` back. What would do it, with the cost of each:
+- an anti or output dependence of the `lui` on the `lh` (cost 1): the
+  original's order exactly, but the two share no register or memory.
+- a loop note (`do { } while (0)`) before the `lh`: the `lh` then
+  depends on everything before it and everything after it on the `lh`.
+  But the note has to come after M1, and expand emits the argument
+  moves at the call, after the arguments. Tried (`do { k = o->m_3DC; }
+  while (0);`): the `sll` and M1 then follow the `lh`, 3 aligned.
+- a note before the `lui`: M1 then follows the `lui` (it reads a
+  register, and the barrier insn is the last set of every register).
+  With M1 before the note, the `lh` waits for the `lui`'s true
+  dependence (two cycles), and M1 gets placed below it.
+- `-mcpu`: a load latency of 3 (every cpu but r3000, r3900 and the
+  r4x00 ones) would make the `lh` ready only at T-27. But `-mcpu=r4000`,
+  `r6000` and `r8000` change the whole function (32 to 37 aligned), and
+  `r2000` is the same as now.
+So the original's block most likely had one more insn or dependence:
+something that reads or sets `$s0` or `$v1` between the call and the
+`lui`, which emits no code (a USE or CLOBBER, or a move deleted after
+sched2). No source form has given one yet.

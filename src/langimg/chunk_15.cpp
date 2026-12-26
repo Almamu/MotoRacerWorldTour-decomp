@@ -518,20 +518,13 @@ void MotoSurfaceGrip(CobjetMotoHumain *b) {
     }
 }
 
-#ifdef NON_MATCHING
-// Far off (231 of 283, mostly shifted): the clamps keep the bounds and results in other registers, the original copies the motor pointer between two of them, and the vector copy into 0xB28 reloads its x from the stack. The rider's model (0x330) gets the body's offset at 0xB28 and four parts' angles (0x94, 0xA94, 0xB94, 0xC14).
-// Group 2i: the 0xA94 store after the motor's read and the shift split off (tools/sweep.py,
-// greedy): 231 to 68 off; group 2k: the do { } while (0) that sweep also kept dropped, the first
-// and last clamps written lower bound first (the original negates the bound straight into the
-// result's register) and the half bound read again: 63 off (20 aligned). Left: the motor's copy
-// for the 0xD8 read, the second clamp's form, the 0xA94 store's place.
-// Group 2l: the second clamp written lower bound first like the others, the 0xA94 store back
-// before the motor's read, and the roll's -m_3FC negated after its load (so it's loaded
-// before m_100): 20 to 15 aligned (246 by position: the motor's copy, the one instruction
-// missing, shifts the rest).
+/* The rider's model (0x330) posed from the bike: the body's offset at 0xB28 from the front
+ * travel, and four parts' angles (0xA94 from the rear travel, 0x94 from the roll, 0xB94 and
+ * 0xC14 the wheels' turns). The motor is read as b->m_motor at each use, never
+ * kept in a local: GCSE then makes the reads after the draw block's stores the original's
+ * reloads, and the 0xD8 read the original's copy of the first one. */
 void MotoPoseParts(CobjetMotoHumain *b, Rider15 *r, int draw) {
     MotoState *m = b->m_nextState;
-    Motor *mo;
     int f = m->m_frontTravel;
     int a, e, g;
 
@@ -545,16 +538,16 @@ void MotoPoseParts(CobjetMotoHumain *b, Rider15 *r, int draw) {
             f = 0xA3D;
         }
     }
-    mo = b->m_motor;
-    f -= mo->m_B4;
-    a = -mo->m_B4;
+    f -= b->m_motor->m_B4;
+    a = -b->m_motor->m_B4;
     if (f >= a) {
-        a = mo->m_B4;
-        if (f <= a) {
+        if (f <= b->m_motor->m_B4) {
             a = f;
+        } else {
+            a = b->m_motor->m_B4;
         }
     }
-    e = (a - mo->m_D8);
+    e = (a - b->m_motor->m_D8);
     e >>= 9;
     if (draw) {
         Vector3 v;
@@ -567,15 +560,13 @@ void MotoPoseParts(CobjetMotoHumain *b, Rider15 *r, int draw) {
             d->vy = 0;
             d->vz = e;
         }
-        m = b->m_nextState;
-        mo = b->m_motor;
     }
-    g = m->m_backTravel - mo->m_B8;
+    g = b->m_nextState->m_backTravel - b->m_motor->m_B8;
     {
-        int c = -mo->m_B8;
+        int c = -b->m_motor->m_B8;
 
         if (g >= c) {
-            c = mo->m_B8;
+            c = b->m_motor->m_B8;
             if (g <= c) {
                 c = g;
             }
@@ -589,33 +580,37 @@ void MotoPoseParts(CobjetMotoHumain *b, Rider15 *r, int draw) {
             g = h;
         }
     }
-    a = (mo->m_D4 - g) * mo->m_DC / 4096 >> 5;
-    a = ANG15(a);
-    if (draw) {
-        SVECTOR s;
+    {
+        int p = (b->m_motor->m_D4 - g) * b->m_motor->m_DC / 4096 >> 5;
 
-        SetSV15(&s, a, 0, 0);
-        r->m_330->m_A94 = s;
-        mo = b->m_motor;
+        p = ANG15(p);
+        if (draw) {
+            SVECTOR s;
+
+            SetSV15(&s, p, 0, 0);
+            r->m_330->m_A94 = s;
+        }
     }
     {
         int t = b->m_3FC;
+        int ro;
 
         t = -t;
-        a = -mo->m_100;
-        if (t >= a) {
-            a = mo->m_100;
-            if (t <= a) {
-                a = t;
+        ro = -b->m_motor->m_100;
+        if (t >= ro) {
+            if (t <= b->m_motor->m_100) {
+                ro = t;
+            } else {
+                ro = b->m_motor->m_100;
             }
         }
-    }
-    a = ANG15(a);
-    if (draw) {
-        SVECTOR s;
+        ro = ANG15(ro);
+        if (draw) {
+            SVECTOR s;
 
-        SetSV15(&s, 0, 0, a);
-        r->m_330->m_94 = s;
+            SetSV15(&s, 0, 0, ro);
+            r->m_330->m_94 = s;
+        }
     }
     if (b->m_nextState->m_backDown) {
         b->m_rearWheelRate = (b->m_E4 << 8) / (b->m_motor->m_68 >> 4);
@@ -650,9 +645,6 @@ void MotoPoseParts(CobjetMotoHumain *b, Rider15 *r, int draw) {
         r->m_330->m_C14 = s;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_15", MotoPoseParts);
-#endif
 
 // The bike's speed (0x29C)
 static inline int Speed15(CobjetMotoHumain *b) {
