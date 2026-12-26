@@ -3,10 +3,10 @@ nonmatching func_80049C14, 0xB60
 glabel func_80049C14
     /* 38424 80049C14 70FCBD27 */  addiu      $sp, $sp, -0x390
     /* 38428 80049C18 9003A4AF */  sw         $a0, 0x390($sp)
-    /* 3842C 80049C1C 0D80043C */  lui        $a0, %hi(D_800D5F38)
-    /* 38430 80049C20 385F848C */  lw         $a0, %lo(D_800D5F38)($a0)
-    /* 38434 80049C24 0D80053C */  lui        $a1, %hi(D_800D5F40)
-    /* 38438 80049C28 405FA58C */  lw         $a1, %lo(D_800D5F40)($a1)
+    /* 3842C 80049C1C 0D80043C */  lui        $a0, %hi(gGameTrack)
+    /* 38430 80049C20 385F848C */  lw         $a0, %lo(gGameTrack)($a0)
+    /* 38434 80049C24 0D80053C */  lui        $a1, %hi(gGameMode)
+    /* 38438 80049C28 405FA58C */  lw         $a1, %lo(gGameMode)($a1)
     /* 3843C 80049C2C 9003A88F */  lw         $t0, 0x390($sp)
     /* 38440 80049C30 8C03BFAF */  sw         $ra, 0x38C($sp)
     /* 38444 80049C34 8803BEAF */  sw         $fp, 0x388($sp)
@@ -25,43 +25,43 @@ glabel func_80049C14
     /* 38478 80049C68 0400638C */  lw         $v1, 0x4($v1)
     /* 3847C 80049C6C 7726010C */  jal        func_800499DC
     /* 38480 80049C70 4403A3AF */   sw        $v1, 0x344($sp)
-    /* 38484 80049C74 A458020C */  jal        func_80096290
+    /* 38484 80049C74 A458020C */  jal        VrmLoad
     /* 38488 80049C78 21204000 */   addu      $a0, $v0, $zero
     /* 3848C 80049C7C 3980000C */  jal        func_800200E4
     /* 38490 80049C80 00000000 */   nop
-    /* 38494 80049C84 8271010C */  jal        func_8005C608
+    /* 38494 80049C84 8271010C */  jal        RaceLoadSounds
     /* 38498 80049C88 00000000 */   nop
-    /* 3849C 80049C8C 0D80043C */  lui        $a0, %hi(D_800D5F38)
-    /* 384A0 80049C90 385F848C */  lw         $a0, %lo(D_800D5F38)($a0)
-    /* 384A4 80049C94 0D80053C */  lui        $a1, %hi(D_800D5F40)
-    /* 384A8 80049C98 405FA58C */  lw         $a1, %lo(D_800D5F40)($a1)
+    /* 3849C 80049C8C 0D80043C */  lui        $a0, %hi(gGameTrack)
+    /* 384A0 80049C90 385F848C */  lw         $a0, %lo(gGameTrack)($a0)
+    /* 384A4 80049C94 0D80053C */  lui        $a1, %hi(gGameMode)
+    /* 384A8 80049C98 405FA58C */  lw         $a1, %lo(gGameMode)($a1)
     /* 384AC 80049C9C 0D80063C */  lui        $a2, %hi(D_800D5F3C)
     /* 384B0 80049CA0 3C5FC68C */  lw         $a2, %lo(D_800D5F3C)($a2)
     /* 384B4 80049CA4 E726010C */  jal        func_80049B9C
     /* 384B8 80049CA8 4003A0AF */   sw        $zero, 0x340($sp)
     /* 384BC 80049CAC 709C020C */  jal        __builtin_new
     /* 384C0 80049CB0 4C000424 */   addiu     $a0, $zero, 0x4C
-    /* 384C4 80049CB4 39DD010C */  jal        func_800774E4
+    /* 384C4 80049CB4 39DD010C */  jal        __11CanimVertex
     /* 384C8 80049CB8 21204000 */   addu      $a0, $v0, $zero
     /* 384CC 80049CBC 9C000424 */  addiu      $a0, $zero, 0x9C
     /* 384D0 80049CC0 709C020C */  jal        __builtin_new
     /* 384D4 80049CC4 21F04000 */   addu      $fp, $v0, $zero
     /* 384D8 80049CC8 21A04000 */  addu       $s4, $v0, $zero
-    /* 384DC 80049CCC 4DD1010C */  jal        func_80074534
+    /* 384DC 80049CCC 4DD1010C */  jal        CanimBaseInit
     /* 384E0 80049CD0 21208002 */   addu      $a0, $s4, $zero
     /* 384E4 80049CD4 48000424 */  addiu      $a0, $zero, 0x48
-    /* 384E8 80049CD8 0D80023C */  lui        $v0, %hi(D_800C87B4)
-    /* 384EC 80049CDC B4874224 */  addiu      $v0, $v0, %lo(D_800C87B4)
+    /* 384E8 80049CD8 0D80023C */  lui        $v0, %hi(_vt.9CanimMove)
+    /* 384EC 80049CDC B4874224 */  addiu      $v0, $v0, %lo(_vt.9CanimMove)
     /* 384F0 80049CE0 4803B4AF */  sw         $s4, 0x348($sp)
     /* 384F4 80049CE4 340082AE */  sw         $v0, 0x34($s4)
     /* 384F8 80049CE8 709C020C */  jal        __builtin_new
     /* 384FC 80049CEC 940080A2 */   sb        $zero, 0x94($s4)
-    /* 38500 80049CF0 6DD9010C */  jal        func_800765B4
+    /* 38500 80049CF0 6DD9010C */  jal        __9CanimSide
     /* 38504 80049CF4 21204000 */   addu      $a0, $v0, $zero
     /* 38508 80049CF8 A0000424 */  addiu      $a0, $zero, 0xA0
     /* 3850C 80049CFC 709C020C */  jal        __builtin_new
     /* 38510 80049D00 21B04000 */   addu      $s6, $v0, $zero
-    /* 38514 80049D04 1AD9010C */  jal        func_80076468
+    /* 38514 80049D04 1AD9010C */  jal        __15CanimMoveCamera
     /* 38518 80049D08 21204000 */   addu      $a0, $v0, $zero
     /* 3851C 80049D0C 54000424 */  addiu      $a0, $zero, 0x54
     /* 38520 80049D10 709C020C */  jal        __builtin_new
@@ -75,17 +75,17 @@ glabel func_80049C14
     /* 38540 80049D30 0058000C */  jal        __6Cobjet
     /* 38544 80049D34 2120A002 */   addu      $a0, $s5, $zero
     /* 38548 80049D38 60000424 */  addiu      $a0, $zero, 0x60
-    /* 3854C 80049D3C 0C80033C */  lui        $v1, %hi(D_800C64E8)
-    /* 38550 80049D40 E8646324 */  addiu      $v1, $v1, %lo(D_800C64E8)
+    /* 3854C 80049D3C 0C80033C */  lui        $v1, %hi(_vt.9CobjetHud)
+    /* 38550 80049D40 E8646324 */  addiu      $v1, $v1, %lo(_vt.9CobjetHud)
     /* 38554 80049D44 5403B5AF */  sw         $s5, 0x354($sp)
     /* 38558 80049D48 709C020C */  jal        __builtin_new
     /* 3855C 80049D4C 5000A3AE */   sw        $v1, 0x50($s5)
-    /* 38560 80049D50 3D60000C */  jal        func_800180F4
+    /* 38560 80049D50 3D60000C */  jal        __18CobjetCameraMotion
     /* 38564 80049D54 21204000 */   addu      $a0, $v0, $zero
     /* 38568 80049D58 D4050424 */  addiu      $a0, $zero, 0x5D4
     /* 3856C 80049D5C 709C020C */  jal        __builtin_new
     /* 38570 80049D60 5803A2AF */   sw        $v0, 0x358($sp)
-    /* 38574 80049D64 1990000C */  jal        func_80024064
+    /* 38574 80049D64 1990000C */  jal        __16CobjetMotoHumain
     /* 38578 80049D68 21204000 */   addu      $a0, $v0, $zero
     /* 3857C 80049D6C 5C000424 */  addiu      $a0, $zero, 0x5C
     /* 38580 80049D70 709C020C */  jal        __builtin_new
@@ -94,8 +94,8 @@ glabel func_80049C14
     /* 3858C 80049D7C 0058000C */  jal        __6Cobjet
     /* 38590 80049D80 21206002 */   addu      $a0, $s3, $zero
     /* 38594 80049D84 14000424 */  addiu      $a0, $zero, 0x14
-    /* 38598 80049D88 0C80023C */  lui        $v0, %hi(D_800C64D8)
-    /* 3859C 80049D8C D8644224 */  addiu      $v0, $v0, %lo(D_800C64D8)
+    /* 38598 80049D88 0C80023C */  lui        $v0, %hi(_vt.12CobjetVFonts)
+    /* 3859C 80049D8C D8644224 */  addiu      $v0, $v0, %lo(_vt.12CobjetVFonts)
     /* 385A0 80049D90 6003B3AF */  sw         $s3, 0x360($sp)
     /* 385A4 80049D94 500062AE */  sw         $v0, 0x50($s3)
     /* 385A8 80049D98 540060AE */  sw         $zero, 0x54($s3)
@@ -105,14 +105,14 @@ glabel func_80049C14
     /* 385B8 80049DA8 AB57000C */  jal        __5CName
     /* 385BC 80049DAC 21204002 */   addu      $a0, $s2, $zero
     /* 385C0 80049DB0 58000424 */  addiu      $a0, $zero, 0x58
-    /* 385C4 80049DB4 0C80023C */  lui        $v0, %hi(D_800C64F8)
-    /* 385C8 80049DB8 F8644224 */  addiu      $v0, $v0, %lo(D_800C64F8)
+    /* 385C4 80049DB4 0C80023C */  lui        $v0, %hi(_vt.14Cobjet2dVFonts)
+    /* 385C8 80049DB8 F8644224 */  addiu      $v0, $v0, %lo(_vt.14Cobjet2dVFonts)
     /* 385CC 80049DBC 6403B2AF */  sw         $s2, 0x364($sp)
     /* 385D0 80049DC0 080042AE */  sw         $v0, 0x8($s2)
     /* 385D4 80049DC4 0C0040AE */  sw         $zero, 0xC($s2)
     /* 385D8 80049DC8 709C020C */  jal        __builtin_new
     /* 385DC 80049DCC 100040AE */   sw        $zero, 0x10($s2)
-    /* 385E0 80049DD0 4C60000C */  jal        func_80018130
+    /* 385E0 80049DD0 4C60000C */  jal        __17CobjetLightMotion
     /* 385E4 80049DD4 21204000 */   addu      $a0, $v0, $zero
     /* 385E8 80049DD8 B001B027 */  addiu      $s0, $sp, 0x1B0
     /* 385EC 80049DDC 21200002 */  addu       $a0, $s0, $zero
@@ -594,11 +594,11 @@ glabel func_80049C14
     /* 38D2C 8004A51C 0C80033C */  lui        $v1, %hi(D_800C5E0C)
     /* 38D30 8004A520 0C5E6324 */  addiu      $v1, $v1, %lo(D_800C5E0C)
     /* 38D34 8004A524 D801A2AF */  sw         $v0, 0x1D8($sp)
-    /* 38D38 8004A528 0C80023C */  lui        $v0, %hi(D_800C5E10)
-    /* 38D3C 8004A52C 105E4224 */  addiu      $v0, $v0, %lo(D_800C5E10)
+    /* 38D38 8004A528 0C80023C */  lui        $v0, %hi(gSkidMarks)
+    /* 38D3C 8004A52C 105E4224 */  addiu      $v0, $v0, %lo(gSkidMarks)
     /* 38D40 8004A530 DC01A3AF */  sw         $v1, 0x1DC($sp)
-    /* 38D44 8004A534 0C80033C */  lui        $v1, %hi(D_800C7F28)
-    /* 38D48 8004A538 287F6324 */  addiu      $v1, $v1, %lo(D_800C7F28)
+    /* 38D44 8004A534 0C80033C */  lui        $v1, %hi(gSceneSounds)
+    /* 38D48 8004A538 287F6324 */  addiu      $v1, $v1, %lo(gSceneSounds)
     /* 38D4C 8004A53C E001A2AF */  sw         $v0, 0x1E0($sp)
     /* 38D50 8004A540 0D80023C */  lui        $v0, %hi(D_800C9F30)
     /* 38D54 8004A544 309F4224 */  addiu      $v0, $v0, %lo(D_800C9F30)
@@ -611,8 +611,8 @@ glabel func_80049C14
     /* 38D70 8004A560 F001A2AF */  sw         $v0, 0x1F0($sp)
     /* 38D74 8004A564 84002226 */  addiu      $v0, $s1, 0x84
     /* 38D78 8004A568 F401A3AF */  sw         $v1, 0x1F4($sp)
-    /* 38D7C 8004A56C 0D80033C */  lui        $v1, %hi(D_800C89F4)
-    /* 38D80 8004A570 F4896324 */  addiu      $v1, $v1, %lo(D_800C89F4)
+    /* 38D7C 8004A56C 0D80033C */  lui        $v1, %hi(gRacePanel)
+    /* 38D80 8004A570 F4896324 */  addiu      $v1, $v1, %lo(gRacePanel)
     /* 38D84 8004A574 F801A2AF */  sw         $v0, 0x1F8($sp)
     /* 38D88 8004A578 0D80023C */  lui        $v0, %hi(D_800C89F8)
     /* 38D8C 8004A57C F8894224 */  addiu      $v0, $v0, %lo(D_800C89F8)
@@ -682,8 +682,8 @@ glabel func_80049C14
     /* 38E8C 8004A67C 0C80033C */  lui        $v1, %hi(D_800C5F28)
     /* 38E90 8004A680 285F6324 */  addiu      $v1, $v1, %lo(D_800C5F28)
     /* 38E94 8004A684 6802A2AF */  sw         $v0, 0x268($sp)
-    /* 38E98 8004A688 0D80023C */  lui        $v0, %hi(D_800CAB68)
-    /* 38E9C 8004A68C 68AB4224 */  addiu      $v0, $v0, %lo(D_800CAB68)
+    /* 38E98 8004A688 0D80023C */  lui        $v0, %hi(gTrackVis)
+    /* 38E9C 8004A68C 68AB4224 */  addiu      $v0, $v0, %lo(gTrackVis)
     /* 38EA0 8004A690 6C02A3AF */  sw         $v1, 0x26C($sp)
     /* 38EA4 8004A694 B8032326 */  addiu      $v1, $s1, 0x3B8
     /* 38EA8 8004A698 7002A2AF */  sw         $v0, 0x270($sp)

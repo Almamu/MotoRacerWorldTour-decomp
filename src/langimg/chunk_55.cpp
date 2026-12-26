@@ -1,58 +1,8 @@
 #include "common.h"
 #include "match.h"
+#include "langimg/font.h"
 #include "langimg/frame.h"
 
-// A map: keys, values, how many
-struct Map55 {
-    int *m_00;
-    int *m_04;
-    int m_08;
-};
-
-// An entry: two bytes and a value
-struct Pair55 {
-    s8 m_00;
-    s8 m_01;
-    short m_02;
-};
-
-struct Tab55 {
-    u8 m_00[8];
-    u16 m_08; // how many
-    u8 m_0A[0xE];
-    Pair55 m_18[1];
-};
-
-struct Spr55 {
-    u8 m_00[7];
-    u8 m_07;
-    u8 m_08[2];
-    u16 m_0A;
-};
-
-// A font: its glyphs' first and count, spacing, a space's width
-struct Glyph55 {
-    u8 m_00;
-    u8 m_01;
-    u8 m_02; // its width
-    u8 m_03;
-};
-struct Font55 {
-    u8 m_00;
-    u8 m_01; // how many
-    u8 m_02; // the first
-    u8 m_03;
-    s8 m_04; // the spacing
-    u8 m_05;
-    u8 m_06; // a space's width
-    u8 m_07; // the kerning: a table after the glyphs, or chunk_56's pairs
-    u16 m_08;
-    u16 m_0A;
-    u8 m_0C[8];
-    u16 m_14; // its palette
-    u16 m_16; // its texture page
-    Glyph55 m_18[1];
-};
 // An icon's image: its corners in its page, and the page
 struct Img55 {
     u8 m_00, m_01;
@@ -73,17 +23,7 @@ struct Icon55 {
 };
 
 extern Icon55 *D_800CC030[];
-extern int D_800C89E0; // the spacing, or -1 for the font's
-extern void ***D_800C8D8C;
-extern u8 D_800C89D4;
-extern u8 D_800C89D5;
-extern int D_800C89D8;
-extern int D_800C89DC;
-extern int D_800C89D0;
-extern int D_800C89EC;
-extern int D_800C89F0;
 extern int D_800CBC98;
-extern short D_800C89E4; // the palette, or -1 for the font's
 
 // ui.h's ADD_PRIM: links packet p in at ordering table entry ot (lwl/swl on the links' 3 bytes)
 #define ADD_PRIM55(ot, p) \
@@ -93,56 +33,30 @@ extern short D_800C89E4; // the palette, or -1 for the font's
                          : "=&r"(_l), "=&r"(_p) \
                          : "r"(ot), "r"(p)); \
     } while (0)
-extern short D_800CBCD8;
-extern short D_800CBCDA;
-extern short D_800CBCDC;
-extern short D_800CBCDE;
 
 extern "C" {
-int func_8007F948(void *font, void *t, int x, int y);
-int func_80081270(Map55 *m, int k);
-int func_800812C4(Map55 *m);
 void func_8007F294(void);
-void func_8007F2AC(Spr55 *p, u16 a, u16 b);
-int func_8007F2C8(Tab55 *t, u8 a, u8 b);
-int func_8007F33C(Font55 *f, u8 *s);
-void func_80080040(Font55 *f, u8 *s, int x, int y, short *r);
-int func_8007F5E8(Font55 *f, u8 *s, u32 *size, short *first);
-int func_80081330(void *t, int a, int b);
-void func_80080678(void);
-int func_80080F30(void *font, void *t, int x, int y);
-int func_800806D4(Font55 *f, u8 *t, int x, int y, int n, s8 *a, int *b);
-int func_800803C4(Font55 *f, u8 *s);
-int func_800804B8(s8 c);
-int func_80080598(s8 c);
-void func_80080F8C(void);
-Map55 *func_8008106C(Map55 *m);
-void func_8008107C(Map55 *m, int f);
-void func_800810C0(Map55 *m);
-void func_80081154(Map55 *m, int n);
-int func_800811C4(Map55 *m, int k, int v);
-void func_8008123C(Map55 *m, int i);
 }
 
 void func_8007F294(void) {
     D_800CBC98++;
 }
 
-void func_8007F2AC(Spr55 *p, u16 a, u16 b) {
+void FontSetKerning(Font *p, u16 a, u16 b) {
     if (p) {
-        p->m_07 = a;
-        p->m_0A = b;
+        p->m_kern = a;
+        p->m_kernScale = b;
     }
 }
 
 /* The value of the pair (a, b), or 0. */
-int func_8007F2C8(Tab55 *t, u8 a, u8 b) {
+int FontKernPair(Font *f, u8 a, u8 b) {
     int i;
-    Pair55 *e = t->m_18;
+    FontPair *e = f->m_pairList;
 
-    for (i = 0; i < t->m_08; i++) {
-        if (e[i].m_00 == a && e[i].m_01 == b) {
-            return e[i].m_02;
+    for (i = 0; i < f->m_pairs; i++) {
+        if (e[i].m_first == a && e[i].m_second == b) {
+            return e[i].m_kern;
         }
     }
     return 0;
@@ -151,62 +65,62 @@ int func_8007F2C8(Tab55 *t, u8 a, u8 b) {
 /* A string's width with its kerning, up to the end of its line. */
 // Walked through a copy of the string, so the string isn't kept in $a1 and the previous
 // character takes $a3, as the original; the space's glyph width read from the font as a byte,
-// and the glyph's spacing as in func_8007F5E8 (see there).
-int func_8007F33C(Font55 *f, u8 *s) {
+// and the glyph's spacing as in FontTextSizeKerned (see there).
+int FontLineWidthKerned(Font *f, char *s) {
     u8 prev = 0;
     int w = 0;
     int c;
-    u8 *p = s;
+    u8 *p = (u8 *)s;
 
     while ((c = *p++) != 0) {
         switch (c) {
         case '\n':
             return w;
         case '\t':
-            w += f->m_06 * 2;
+            w += f->m_space * 2;
             break;
         case ' ':
-            if (f->m_02 <= ' ') {
-                u8 g = ((u8 *)f)[(c - f->m_02) * 4 + 0x1A];
+            if (f->m_first <= ' ') {
+                u8 g = ((u8 *)f)[(c - f->m_first) * 4 + 0x1A];
 
-                w += g + (D_800C89E0 == -1 ? f->m_04 : D_800C89E0);
+                w += g + (gFontSpacing == -1 ? f->m_spacing : gFontSpacing);
             } else {
-                w += f->m_06;
+                w += f->m_space;
             }
             break;
         default: {
-            u8 i = c - f->m_02;
+            u8 i = c - f->m_first;
 
-            if (i < f->m_01) {
-                Glyph55 *g;
+            if (i < f->m_count) {
+                FontGlyph *g;
 
-                if (f->m_08) {
-                    if (f->m_07) {
-                        int base = ((f->m_01 * f->m_01) & ~3) + 4;
+                if (f->m_pairs) {
+                    if (f->m_kern) {
+                        int base = ((f->m_count * f->m_count) & ~3) + 4;
 
                         if (prev) {
-                            s8 *kt = (s8 *)f->m_18;
+                            s8 *kt = (s8 *)f->m_glyphs;
 
-                            w += kt[prev - f->m_02 + f->m_01 * i];
+                            w += kt[prev - f->m_first + f->m_count * i];
                         }
-                        g = (Glyph55 *)((u8 *)&f->m_18[i] + base);
+                        g = (FontGlyph *)((u8 *)&f->m_glyphs[i] + base);
                     } else {
                         if (prev) {
-                            w += func_8007F2C8((Tab55 *)f, prev, c);
+                            w += FontKernPair(f, prev, c);
                         }
-                        g = &f->m_18[i] + f->m_08;
+                        g = &f->m_glyphs[i] + f->m_pairs;
                     }
                 } else {
-                    if (f->m_0A != 0xFFFF && prev) {
-                        int k = func_80081330((*D_800C8D8C)[f->m_07], prev, c);
+                    if (f->m_kernScale != 0xFFFF && prev) {
+                        int k = KernTableGet(gKernTables->m_tables[f->m_kern], prev, c);
 
                         if (k) {
-                            w += (short)(k * f->m_00) / f->m_0A;
+                            w += (short)(k * f->m_height) / f->m_kernScale;
                         }
                     }
-                    g = &f->m_18[i];
+                    g = &f->m_glyphs[i];
                 }
-                w += g->m_02 + (!(D_800C89E0 != -1) ? f->m_04 : D_800C89E0);
+                w += g->m_width + (!(gFontSpacing != -1) ? f->m_spacing : gFontSpacing);
             }
             prev = c;
         }
@@ -218,16 +132,16 @@ int func_8007F33C(Font55 *f, u8 *s) {
 /* A text's size, every line: its widest line's width in the top half and its
  * height in the bottom, and the first line's width. */
 // Walked through a copy of the string (it isn't kept in $a1 then, so the previous character goes
-// to $t0, not $a1), and the glyph's spacing as `!(D_800C89E0 != -1) ? f->m_04 : D_800C89E0`: with `!=`
+// to $t0, not $a1), and the glyph's spacing as `!(gFontSpacing != -1) ? f->m_04 : gFontSpacing`: with `!=`
 // and the arms the other way round (or `==`), the branch's slot stays empty and the arm after
 // it ends in a jump; this way reorg fills the slot from the other arm, as the original does.
-int func_8007F5E8(Font55 *f, u8 *s, u32 *size, short *first) {
+int FontTextSizeKerned(Font *f, char *s, u32 *size, short *first) {
     u8 prev = 0;
     u16 w = 0;
     u16 h = 0;
     u16 max = 0;
     int c;
-    u8 *p = s;
+    u8 *p = (u8 *)s;
 
     if (first) {
         *first = 0;
@@ -235,7 +149,7 @@ int func_8007F5E8(Font55 *f, u8 *s, u32 *size, short *first) {
     while ((c = *p++) != 0) {
         switch (c) {
         case '\n':
-            h += f->m_00 + (s8)f->m_05;
+            h += f->m_height + (s8)f->m_lineGap;
             if (first && !*first) {
                 *first = w;
             }
@@ -245,56 +159,56 @@ int func_8007F5E8(Font55 *f, u8 *s, u32 *size, short *first) {
             w = 0;
             break;
         case '\t':
-            w += f->m_06 * 2;
+            w += f->m_space * 2;
             break;
         case ' ':
-            if (f->m_02 <= ' ') {
-                int g = ((u8 *)f)[(c - f->m_02) * 4 + 0x1A];
+            if (f->m_first <= ' ') {
+                int g = ((u8 *)f)[(c - f->m_first) * 4 + 0x1A];
 
-                w += g + (D_800C89E0 == -1 ? f->m_04 : D_800C89E0);
+                w += g + (gFontSpacing == -1 ? f->m_spacing : gFontSpacing);
             } else {
-                w += f->m_06;
+                w += f->m_space;
             }
             break;
         default: {
-            u8 i = c - f->m_02;
+            u8 i = c - f->m_first;
 
-            if (i < f->m_01) {
-                Glyph55 *g;
+            if (i < f->m_count) {
+                FontGlyph *g;
 
-                if (f->m_08) {
-                    if (f->m_07) {
-                        int base = ((f->m_01 * f->m_01) & ~3) + 4;
+                if (f->m_pairs) {
+                    if (f->m_kern) {
+                        int base = ((f->m_count * f->m_count) & ~3) + 4;
 
                         if (prev) {
-                            s8 *kt = (s8 *)f->m_18;
+                            s8 *kt = (s8 *)f->m_glyphs;
 
-                            w += kt[prev - f->m_02 + f->m_01 * i];
+                            w += kt[prev - f->m_first + f->m_count * i];
                         }
-                        g = (Glyph55 *)((u8 *)&f->m_18[i] + base);
+                        g = (FontGlyph *)((u8 *)&f->m_glyphs[i] + base);
                     } else {
                         if (prev) {
-                            w += func_8007F2C8((Tab55 *)f, prev, c);
+                            w += FontKernPair(f, prev, c);
                         }
-                        g = &f->m_18[i] + f->m_08;
+                        g = &f->m_glyphs[i] + f->m_pairs;
                     }
                 } else {
-                    if (f->m_0A != 0xFFFF && prev) {
-                        int k = func_80081330((*D_800C8D8C)[f->m_07], prev, c);
+                    if (f->m_kernScale != 0xFFFF && prev) {
+                        int k = KernTableGet(gKernTables->m_tables[f->m_kern], prev, c);
 
                         if (k) {
-                            w += (short)(k * f->m_00) / f->m_0A;
+                            w += (short)(k * f->m_height) / f->m_kernScale;
                         }
                     }
-                    g = &f->m_18[i];
+                    g = &f->m_glyphs[i];
                 }
-                w += g->m_02 + (!(D_800C89E0 != -1) ? f->m_04 : D_800C89E0);
+                w += g->m_width + (!(gFontSpacing != -1) ? f->m_spacing : gFontSpacing);
             }
             prev = c;
         }
         }
     }
-    h += f->m_00;
+    h += f->m_height;
     if (first && !*first) {
         *first = w;
     }
@@ -312,11 +226,11 @@ int func_8007F5E8(Font55 *f, u8 *s, u32 *size, short *first) {
 // switches on an unsigned value for their tests of 1, 0 and 2). Left: the saved registers (the
 // original's `ot + 1` goes to the stack and the line's width gets $fp; here the reverse, and
 // the position, the string and the colour take other ones), 351 off.
-/* A text drawn at x, y with kerning, line by line: aligned by D_800C89D0's flags (measured
- * first), a sprite each glyph; its place and size to D_800CBCD8..D_800CBCDE, its size returned
+/* A text drawn at x, y with kerning, line by line: aligned by gFontFlags's flags (measured
+ * first), a sprite each glyph; its place and size to gFontBoxX..gFontBoxH, its size returned
  * (width in the low half). */
-int func_8007F948(void *font, void *t, int x, int y) {
-    Font55 *f = (Font55 *)font;
+int FontDrawKerned(Font *font, char *t, int x, int y) {
+    Font *f = font;
     u8 *s;
     int cy, w, h, x0, y0, maxw, maxh, lh, pal, flags, mode, spc;
     int sp, col, cx;
@@ -333,17 +247,17 @@ int func_8007F948(void *font, void *t, int x, int y) {
     maxw = 0;
     maxh = 0;
     first = 0;
-    pal = (D_800C89E4 != -1 ? D_800C89E4 : f->m_14) << 16;
-    col = D_800C89DC;
-    flags = D_800C89D0;
-    mode = D_800C89D4;
-    sp = D_800C89E0;
+    pal = (gFontPalette != -1 ? gFontPalette : f->m_palette) << 16;
+    col = gFontPrimColour;
+    flags = gFontFlags;
+    mode = gFontMode;
+    sp = gFontSpacing;
     s = (u8 *)t;
     if (!flags) {
         cx = x;
         cy = y;
     } else {
-        func_8007F5E8(f, s, &size, &first);
+        FontTextSizeKerned(f, (char *)s, &size, &first);
         cy = y;
         w = size >> 16;
         h = size & 0xFFFF;
@@ -379,7 +293,7 @@ int func_8007F948(void *font, void *t, int x, int y) {
         p = (u32 *)gPacketNext;
     } while (0);
     x0 = cx;
-    lh = f->m_00 + (s8)f->m_05;
+    lh = f->m_height + (s8)f->m_lineGap;
     y0 = cy;
     ot = gOt;
     if (sp != -1) {
@@ -387,7 +301,7 @@ int func_8007F948(void *font, void *t, int x, int y) {
             spc = sp;
         } while (0);
     } else {
-        spc = f->m_04;
+        spc = f->m_spacing;
     }
     while ((c = *s++) != 0) {
         int adv;
@@ -400,11 +314,11 @@ int func_8007F948(void *font, void *t, int x, int y) {
                 cx = x;
                 break;
             case 1:
-                cx = x + ((w >> 1) - (func_8007F33C(f, s) >> 1));
+                cx = x + ((w >> 1) - (FontLineWidthKerned(f, (char *)s) >> 1));
                 break;
             case 2:
                 cx = x;
-                cx += (w - func_8007F33C(f, s));
+                cx += (w - FontLineWidthKerned(f, (char *)s));
                 break;
             }
             switch (flags & 0xF0) {
@@ -421,69 +335,69 @@ int func_8007F948(void *font, void *t, int x, int y) {
             lw = 0;
             goto next;
         case '\t':
-            adv = f->m_06 * 2;
+            adv = f->m_space * 2;
             break;
         case ' ':
-            if (f->m_02 <= ' ') {
-                Glyph55 *g = &f->m_18[c - f->m_02];
+            if (f->m_first <= ' ') {
+                FontGlyph *g = &f->m_glyphs[c - f->m_first];
 
                 p[0] = 0x04000000;
                 p[1] = col | 0x64000000;
                 p[3] = *(u16 *)g | pal;
                 p[2] = (cx & 0xFFFF) | cy << 16;
-                p[4] = g->m_02 | f->m_00 << 16;
+                p[4] = g->m_width | f->m_height << 16;
                 ADD_PRIM55(ot + 1, p);
                 p += 5;
-                adv = g->m_02;
+                adv = g->m_width;
             } else {
-                adv = f->m_06;
+                adv = f->m_space;
             }
             adv += spc;
             break;
         default: {
-            u8 i = c - f->m_02;
-            Glyph55 *g;
+            u8 i = c - f->m_first;
+            FontGlyph *g;
 
-            if (i >= f->m_01) {
+            if (i >= f->m_count) {
                 goto next;
             }
-            if (f->m_08) {
-                if (f->m_07) {
-                    int base = ((f->m_01 * f->m_01) & ~3) + 4;
+            if (f->m_pairs) {
+                if (f->m_kern) {
+                    int base = ((f->m_count * f->m_count) & ~3) + 4;
 
                     if (prev) {
-                        s8 *kt = (s8 *)f->m_18;
+                        s8 *kt = (s8 *)f->m_glyphs;
 
                         do {
-                            cx += kt[prev - f->m_02 + f->m_01 * i];
+                            cx += kt[prev - f->m_first + f->m_count * i];
                         } while (0);
                     }
-                    g = (Glyph55 *)((u8 *)&f->m_18[i] + base);
+                    g = (FontGlyph *)((u8 *)&f->m_glyphs[i] + base);
                 } else {
                     if (prev) {
-                        cx += func_8007F2C8((Tab55 *)f, prev, c);
+                        cx += FontKernPair(f, prev, c);
                     }
-                    g = &f->m_18[i] + f->m_08;
+                    g = &f->m_glyphs[i] + f->m_pairs;
                 }
             } else {
-                if (f->m_0A != 0xFFFF && prev) {
-                    int k = func_80081330((*D_800C8D8C)[f->m_07], prev, c);
+                if (f->m_kernScale != 0xFFFF && prev) {
+                    int k = KernTableGet(gKernTables->m_tables[f->m_kern], prev, c);
 
                     if (k) {
-                        cx += k * f->m_00 / f->m_0A;
+                        cx += k * f->m_height / f->m_kernScale;
                     }
                 }
-                g = &f->m_18[i];
+                g = &f->m_glyphs[i];
             }
             p[0] = 0x04000000;
             p[1] = col | 0x64000000;
             p[3] = *(u16 *)g | pal;
-            p[4] = g->m_02 | f->m_00 << 16;
+            p[4] = g->m_width | f->m_height << 16;
             do {
                 p[2] = (cx & 0xFFFF) | cy << 16;
             } while (0);
             ADD_PRIM55(ot + 1, p);
-            adv = g->m_02 + spc;
+            adv = g->m_width + spc;
             p += 5;
             break;
         }
@@ -494,7 +408,7 @@ int func_8007F948(void *font, void *t, int x, int y) {
         prev = c;
     }
     p[0] = 0x01000000;
-    p[1] = (f->m_16 & 0x19F) | (mode & 3) << 5 | 0xE1000200;
+    p[1] = (f->m_tpage & 0x19F) | (mode & 3) << 5 | 0xE1000200;
     ADD_PRIM55(ot + 1, p);
     p += 2;
     if (!flags) {
@@ -511,18 +425,18 @@ int func_8007F948(void *font, void *t, int x, int y) {
     p[1] = (mode & 3) << 5 | 0xE1000200;
     ADD_PRIM55(gOt + 1, p);
     gPacketNext = (u8 *)p;
-    D_800CBCD8 = x0;
-    D_800CBCDA = y0;
+    gFontBoxX = x0;
+    gFontBoxY = y0;
     gPacketNext = (u8 *)(p + 2);
-    D_800CBCDC = w;
-    D_800CBCDE = h;
+    gFontBoxW = w;
+    gFontBoxH = h;
     return w | h << 16;
 }
 #else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_55", func_8007F948);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_55", FontDrawKerned);
 #endif
 
-/* A text drawn at x, y (aligned by D_800C89D0's flags): a sprite each glyph,
+/* A text drawn at x, y (aligned by gFontFlags's flags): a sprite each glyph,
  * code 1 and three bytes its colour, code 2 and a byte an icon; the box it
  * took to r. */
 #ifdef NON_MATCHING
@@ -537,17 +451,18 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_55", func_8007F948);
 // at the bottom). The string copied to a local past the font's test (the parameter then stays in
 // $a1 and the copy is the original's `addu $s1, $a1`); the icon's four corner bytes read into
 // locals first (the original's four loads before the sums, which takes $t0 from the packet) and
-// `x += w + 1`; the spacing set from the font first and overridden after (its D_800C89E0 test
+// `x += w + 1`; the spacing set from the font first and overridden after (its gFontSpacing test
 // last); the glyph's word an int (`sra`); the table's pointer set after the height's word: with
 // these the last glyph and the height's word are spilled through $s7 as in the original (0x48
 // frame). The last glyph set first and the height's word last: the height's word then takes $s7
 // in global alloc (spilled by reload, so its slot comes second, 0x18) and the last glyph is left
 // on the stack (0x10), as in the original. The spacing as the original's two loads: the font's
-// and D_800C89E0 each in a local, then `sp = fs; if (e != -1) sp = e;`. Left (74 off, 70
+// and gFontSpacing each in a local, then `sp = fs; if (e != -1) sp = e;`. Left (74 off, 70
 // aligned): x0 and the space's width swap $t9 and $s0 (y << 16 takes $t9 for $t7), the loop's
 // local registers, code 1's colour built in $t4 with `s += 3` in the jump's delay slot, and the
 // 0xE1000200 constants loaded before the halfwords.
-void func_80080040(Font55 *f, u8 *str, int x, int y, short *r) {
+void FontDraw(Font *f, char *text, int x, int y, short *r) {
+    u8 *str = (u8 *)text;
     int h;
     int x0;
     u8 *s;
@@ -555,11 +470,11 @@ void func_80080040(Font55 *f, u8 *str, int x, int y, short *r) {
     if (!f) {
         return;
     }
-    h = f->m_00;
+    h = f->m_height;
     s = str;
     if (s) {
-        int flags = D_800C89D0;
-        Glyph55 *gl;
+        int flags = gFontFlags;
+        FontGlyph *gl;
         int hy, col, first, last, sp, pal, ys, space;
         u_long *ot;
         u32 *p;
@@ -568,7 +483,7 @@ void func_80080040(Font55 *f, u8 *str, int x, int y, short *r) {
         int fs;
 
         if (flags & 0x30) {
-            int w = func_800803C4(f, s);
+            int w = FontTextWidth(f, (char *)s);
 
             if (flags & 0x10) {
                 w >>= 1;
@@ -581,16 +496,16 @@ void func_80080040(Font55 *f, u8 *str, int x, int y, short *r) {
             y -= d;
         }
         x0 = x;
-        first = f->m_02;
-        last = first + f->m_01 - 1;
-        gl = f->m_18;
-        col = D_800C89DC;
-        hy = f->m_00 << 16;
-        space = f->m_06;
-        e = D_800C89E0;
-        fs = f->m_04;
+        first = f->m_first;
+        last = first + f->m_count - 1;
+        gl = f->m_glyphs;
+        col = gFontPrimColour;
+        hy = f->m_height << 16;
+        space = f->m_space;
+        e = gFontSpacing;
+        fs = f->m_spacing;
         ys = y << 16;
-        pal = (D_800C89E4 != -1 ? D_800C89E4 : f->m_14) << 16;
+        pal = (gFontPalette != -1 ? gFontPalette : f->m_palette) << 16;
         col |= 0x64000000;
         sp = fs;
         if (e != -1) {
@@ -642,7 +557,7 @@ void func_80080040(Font55 *f, u8 *str, int x, int y, short *r) {
                 } while (0);
                 mh = b0 - t0 + 1;
                 p[4] = (w & 0xFFFF) | mh << 16;
-                p[2] = (x & 0xFFFF) | (ys + ((f->m_00 - mh) >> 1 << 16));
+                p[2] = (x & 0xFFFF) | (ys + ((f->m_height - mh) >> 1 << 16));
                 ADD_PRIM55(ot, p);
                 p += 5;
                 x += w + 1;
@@ -661,7 +576,7 @@ void func_80080040(Font55 *f, u8 *str, int x, int y, short *r) {
         }
         p[0] = 0x01000000;
         do {
-            p[1] = ((D_800C89D4 & 3) << 5 | (f->m_16 & 0x19F)) | 0xE1000200;
+            p[1] = ((gFontMode & 3) << 5 | (f->m_tpage & 0x19F)) | 0xE1000200;
         } while (0);
         ADD_PRIM55(ot, p);
         p += 2;
@@ -677,7 +592,7 @@ void func_80080040(Font55 *f, u8 *str, int x, int y, short *r) {
     }
 }
 #else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_55", func_80080040);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_55", FontDraw);
 #endif
 
 /* A string's width: glyphs, spaces, a skipped code, icons. The string goes through OPAQUE first:
@@ -685,15 +600,15 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_55", func_80080040);
  * A plain copy is coalesced with the parameter (or CSE has the tests read the parameter), and the
  * width then skips $a1, which the parameter prefers. The loop isn't one to GCC in the original
  * (no constant hoisted, the test at the bottom): a goto gives that shape. */
-int func_800803C4(Font55 *f, u8 *str) {
-    u8 *s = str;
+int FontTextWidth(Font *f, char *str) {
+    u8 *s = (u8 *)str;
     int w;
     int c;
     int first;
     int last;
     int sp;
     int space;
-    Glyph55 *gl;
+    FontGlyph *gl;
 
     OPAQUE(s);
     if (!s) {
@@ -703,13 +618,13 @@ int func_800803C4(Font55 *f, u8 *str) {
         return 0;
     }
     w = 0;
-    space = f->m_06;
-    first = f->m_02;
-    last = first + f->m_01 - 1;
-    gl = f->m_18;
-    sp = f->m_04;
-    if (D_800C89E0 != -1) {
-        sp = D_800C89E0;
+    space = f->m_space;
+    first = f->m_first;
+    last = first + f->m_count - 1;
+    gl = f->m_glyphs;
+    sp = f->m_spacing;
+    if (gFontSpacing != -1) {
+        sp = gFontSpacing;
     }
     space += sp;
     goto next;
@@ -721,7 +636,7 @@ loop:
         do {
             int o = (c - first) * 4;
 
-            w += ((Glyph55 *)((u8 *)gl + o))->m_02;
+            w += ((FontGlyph *)((u8 *)gl + o))->m_width;
         } while (0);
     } else if (c == ' ') {
         w += space;
@@ -741,7 +656,7 @@ next:
 }
 
 /* A character's place in the font's symbols. */
-int func_800804B8(s8 c) {
+int FontToSymbol(s8 c) {
     if (c == '-') {
         c = 0x5B;
     } else if (c == '+') {
@@ -773,7 +688,7 @@ int func_800804B8(s8 c) {
 }
 
 /* Back from the font's symbols. */
-int func_80080598(s8 c) {
+int FontFromSymbol(s8 c) {
     if (c == 0x5B) {
         c = '-';
     } else if (c == 0x5C) {
@@ -805,22 +720,20 @@ int func_80080598(s8 c) {
 }
 
 /* Up by 32 to past 128, then down by 32 to below 0. */
-void func_80080678(void) {
-    if (!D_800C89F0) {
-        D_800C89EC += 32;
-        if (D_800C89EC > 128) {
-            D_800C89F0 = 1;
+void FontBlinkUpdate(void) {
+    if (!gFontBlinkFalling) {
+        gFontBlink += 32;
+        if (gFontBlink > 128) {
+            gFontBlinkFalling = 1;
         }
     } else {
-        D_800C89EC -= 32;
-        if (D_800C89EC < 0) {
-            D_800C89F0 = 0;
+        gFontBlink -= 32;
+        if (gFontBlink < 0) {
+            gFontBlinkFalling = 0;
         }
     }
 }
 
-extern u8 D_800C89D9;
-extern u8 D_800C89DA;
 // The ordering table entry z, or the last one (compared as len > z, z in a register)
 static inline int OT_Z55(int z) {
     return gOtBuffer->m_len > z ? z : gOtBuffer->m_len - 1;
@@ -832,32 +745,34 @@ static inline u32 K55(u32 k) {
     return k;
 }
 
-// A sprite's colour and code from the mode's flags: D_800C89D8's three bytes, or D_800C89D5's
+// A sprite's colour and code from the mode's flags: gFontColour's three bytes, or gFontGrey's
 // grey (by the flags' low bits, one or two of its channels); 0x66 the semi-transparent code
 static inline void SetCol55(u32 *p) {
-    u8 m = D_800C89D4;
+    u8 m = gFontMode;
 
     if (m & 8) {
         if (m & 4) {
-            p[1] = (D_800C89DA << 16) | ((D_800C89D9 << 8) | K55(0x66000000)) | *(u8 *)&D_800C89D8;
+            p[1] = (gFontColourB << 16) | ((gFontColourG << 8) | K55(0x66000000)) |
+                   *(u8 *)&gFontColour;
         } else {
-            p[1] = (D_800C89DA << 16) | ((D_800C89D9 << 8) | K55(0x64000000)) | *(u8 *)&D_800C89D8;
+            p[1] = (gFontColourB << 16) | ((gFontColourG << 8) | K55(0x64000000)) |
+                   *(u8 *)&gFontColour;
         }
     } else if (m & 4) {
-        p[1] = (D_800C89D5 << 16) | ((D_800C89D5 << 8) | K55(0x66000000)) | D_800C89D5;
+        p[1] = (gFontGrey << 16) | ((gFontGrey << 8) | K55(0x66000000)) | gFontGrey;
     } else {
         switch (m & 3) {
         case 0:
-            p[1] = (D_800C89D5 << 16) | ((D_800C89D5 << 8) | K55(0x64000000)) | D_800C89D5;
+            p[1] = (gFontGrey << 16) | ((gFontGrey << 8) | K55(0x64000000)) | gFontGrey;
             break;
         case 1:
-            p[1] = (D_800C89D5 << 8) | (D_800C89D5 | K55(0x64000000));
+            p[1] = (gFontGrey << 8) | (gFontGrey | K55(0x64000000));
             break;
         case 2:
-            p[1] = (D_800C89D5 << 8) | K55(0x64000000);
+            p[1] = (gFontGrey << 8) | K55(0x64000000);
             break;
         case 3:
-            p[1] = (D_800C89D5 << 16) | K55(0x64000000);
+            p[1] = (gFontGrey << 16) | K55(0x64000000);
             break;
         }
     }
@@ -870,14 +785,14 @@ static inline void SetCol55(u32 *p) {
 // 13 off: the colour through an inline with the codes as K55's (each a register, 0x64000000
 // hoisted out of the loop), the ordering table's entry through an inline (`len > z`: with
 // `z < len`, or a macro, GCC compared with slti; the last one through a local). The flags read
-// again for the 0x300 test (`(flags = D_800C89D0) & 0x300`) give the original's copy of them
+// again for the 0x300 test (`(flags = gFontFlags) & 0x300`) give the original's copy of them
 // into $a3, the half width through d and h declared before flags its registers (27 off before).
 // The cell width read through the glyph pointer the loop uses (one `g` for the function) gives
 // its load's $a2 (16 to 13). Left: the last entry's 1 and link in other registers.
 /* A text in the font's fixed width ('W''s), each glyph centred in its cell, aligned by
- * D_800C89D0's flags; the n-th character is the one being edited: *a's choice put in the text
+ * gFontFlags's flags; the n-th character is the one being edited: *a's choice put in the text
  * (*a set from it first unless *b is -1 or n), blinking when flag 0x8000 is set. *b = n. */
-int func_800806D4(Font55 *f, u8 *t, int x, int y, int n, s8 *a, int *b) {
+int FontDrawEditing(Font *f, char *t, int x, int y, int n, s8 *a, int *b) {
     int grey;
     short cy;
     int wd;
@@ -887,14 +802,14 @@ int func_800806D4(Font55 *f, u8 *t, int x, int y, int n, s8 *a, int *b) {
     short cx;
     short i;
     int c;
-    Glyph55 *g;
+    FontGlyph *g;
 
-    pal = (D_800C89E4 != -1 ? D_800C89E4 : f->m_14) << 16;
-    g = &f->m_18['W' - f->m_02];
-    wd = g->m_02;
-    s = t;
+    pal = (gFontPalette != -1 ? gFontPalette : f->m_palette) << 16;
+    g = &f->m_glyphs['W' - f->m_first];
+    wd = g->m_width;
+    s = (u8 *)t;
 
-    if (!D_800C89D0) {
+    if (!gFontFlags) {
         cx = x;
         cy = y;
     } else {
@@ -904,8 +819,8 @@ int func_800806D4(Font55 *f, u8 *t, int x, int y, int n, s8 *a, int *b) {
 
         cx = x;
         cy = y;
-        flags = D_800C89D0;
-        h = f->m_00;
+        flags = gFontFlags;
+        h = f->m_height;
         if (flags & 0x30) {
             int d = w;
 
@@ -914,7 +829,7 @@ int func_800806D4(Font55 *f, u8 *t, int x, int y, int n, s8 *a, int *b) {
             }
             cx -= d;
         }
-        if ((flags = D_800C89D0) & 0x300) {
+        if ((flags = gFontFlags) & 0x300) {
             int d = h;
 
             if (flags & 0x100) {
@@ -924,16 +839,16 @@ int func_800806D4(Font55 *f, u8 *t, int x, int y, int n, s8 *a, int *b) {
         }
     }
     i = 0;
-    grey = D_800C89D5;
+    grey = gFontGrey;
     while ((c = *s++) != 0) {
         if (i == n) {
             if (*b != -1 && *b != n) {
-                *a = func_800804B8(c);
+                *a = FontToSymbol(c);
             }
-            c = (u8)func_80080598(*a);
+            c = (u8)FontFromSymbol(*a);
             s[-1] = c;
-            if (D_800C89D0 & 0x8000) {
-                D_800C89D5 = D_800C89EC + 0x40;
+            if (gFontFlags & 0x8000) {
+                gFontGrey = gFontBlink + 0x40;
             }
         }
         switch (c) {
@@ -941,75 +856,75 @@ int func_800806D4(Font55 *f, u8 *t, int x, int y, int n, s8 *a, int *b) {
         case '\n':
             break;
         case ' ':
-            if (f->m_02 <= ' ') {
+            if (f->m_first <= ' ') {
                 u32 *p = (u32 *)gPacketNext;
 
-                g = &f->m_18[c - f->m_02];
+                g = &f->m_glyphs[c - f->m_first];
 
                 p[0] = 0x04000000;
                 SetCol55(p);
                 p[3] = *(u16 *)g | pal;
-                p[4] = g->m_02 | f->m_00 << 16;
-                p[2] = ((cx - (g->m_02 >> 1)) & 0xFFFF) | cy << 16;
+                p[4] = g->m_width | f->m_height << 16;
+                p[2] = ((cx - (g->m_width >> 1)) & 0xFFFF) | cy << 16;
                 ADD_PRIM55(gOt + OT_Z55(1), gPacketNext);
                 i++;
                 gPacketNext += 5 * 4;
-                cx += f->m_04 + wd;
+                cx += f->m_spacing + wd;
             } else {
                 i++;
-                cx += f->m_06;
+                cx += f->m_space;
             }
             break;
         default: {
-            u8 k = c - f->m_02;
+            u8 k = c - f->m_first;
 
-            if (k < f->m_01) {
+            if (k < f->m_count) {
                 u32 *p;
 
-                if (f->m_08) {
-                    if (f->m_07) {
-                        int base = ((f->m_01 * f->m_01) & ~3) + 4;
+                if (f->m_pairs) {
+                    if (f->m_kern) {
+                        int base = ((f->m_count * f->m_count) & ~3) + 4;
 
                         if (prev) {
-                            u8 *kt = (u8 *)f->m_18;
+                            u8 *kt = (u8 *)f->m_glyphs;
 
-                            cx += (s8)kt[prev - f->m_02 + f->m_01 * k];
+                            cx += (s8)kt[prev - f->m_first + f->m_count * k];
                         }
-                        g = (Glyph55 *)((u8 *)&f->m_18[k] + base);
+                        g = (FontGlyph *)((u8 *)&f->m_glyphs[k] + base);
                     } else {
                         if (prev) {
-                            cx += func_8007F2C8((Tab55 *)f, prev, c);
+                            cx += FontKernPair(f, prev, c);
                         }
-                        g = &f->m_18[k] + f->m_08;
+                        g = &f->m_glyphs[k] + f->m_pairs;
                     }
                 } else {
-                    g = &f->m_18[k];
+                    g = &f->m_glyphs[k];
                 }
                 p = (u32 *)gPacketNext;
                 p[0] = 0x04000000;
                 SetCol55(p);
                 p[3] = *(u16 *)g | pal;
-                p[4] = g->m_02 | f->m_00 << 16;
-                p[2] = ((cx - (g->m_02 >> 1)) & 0xFFFF) | cy << 16;
+                p[4] = g->m_width | f->m_height << 16;
+                p[2] = ((cx - (g->m_width >> 1)) & 0xFFFF) | cy << 16;
                 ADD_PRIM55(gOt + OT_Z55(1), gPacketNext);
                 i++;
                 gPacketNext += 5 * 4;
-                cx += f->m_04 + wd;
+                cx += f->m_spacing + wd;
             }
             prev = c;
         }
         }
-        D_800C89D5 = grey;
+        gFontGrey = grey;
     }
-    f->m_16 &= ~0x60;
-    f->m_16 |= (D_800C89D4 & 3) << 5;
+    f->m_tpage &= ~0x60;
+    f->m_tpage |= (gFontMode & 3) << 5;
     {
         u32 *p = (u32 *)gPacketNext;
         int len;
         int z;
 
         p[0] = 0x01000000;
-        p[1] = (f->m_16 & 0x1FF) | 0xE1000200;
+        p[1] = (f->m_tpage & 0x1FF) | 0xE1000200;
         len = gOtBuffer->m_len;
         z = 1;
         if (!(len > z)) {
@@ -1027,21 +942,21 @@ int func_800806D4(Font55 *f, u8 *t, int x, int y, int n, s8 *a, int *b) {
     return 1;
 }
 #else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_55", func_800806D4);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_55", FontDrawEditing);
 #endif
 
-// The compare tree (0x1000 first, then below 0x1001, then 0) comes with the switch on an unsigned value and a third empty case, which keeps GCC from dropping the empty case 0x1000; the four arguments are passed through to func_8007F948
-int func_80080F30(void *font, void *t, int x, int y) {
+// The compare tree (0x1000 first, then below 0x1001, then 0) comes with the switch on an unsigned value and a third empty case, which keeps GCC from dropping the empty case 0x1000; the four arguments are passed through to FontDrawKerned
+int FontDrawText(Font *font, char *t, int x, int y) {
     int r;
 
-    D_800CBCDC = 0;
-    D_800CBCDE = 0;
-    D_800CBCD8 = 0;
-    D_800CBCDA = 0;
+    gFontBoxW = 0;
+    gFontBoxH = 0;
+    gFontBoxX = 0;
+    gFontBoxY = 0;
     r = 0;
-    switch ((u32)(D_800C89D0 & 0xF000)) {
+    switch ((u32)(gFontFlags & 0xF000)) {
     case 0:
-        r = func_8007F948(font, t, x, y);
+        r = FontDrawKerned(font, t, x, y);
         break;
     case 0x1000:
         break;
@@ -1052,9 +967,9 @@ int func_80080F30(void *font, void *t, int x, int y) {
 }
 
 /* The colour from the mode's flags. */
-void func_80080F8C(void) {
-    u8 f = D_800C89D4;
-    int c = D_800C89D8;
+void FontSetColour(void) {
+    u8 f = gFontMode;
+    int c = gFontColour;
 
     if (f & 8) {
         c &= (f & 4) ? 0x2FFFFFF : 0xFFFFFF;
@@ -1064,7 +979,7 @@ void func_80080F8C(void) {
         // with f global and k plain, the block has three quantities and local alloc's
         // hand sort can't put k between f << 8 and f << 16; g makes it four (qsort), and
         // the loop depth weighs k's set three times, so k ranks second and takes $v1.
-        u8 g = D_800C89D5;
+        u8 g = gFontGrey;
         int k;
         do {
             do {
@@ -1076,77 +991,77 @@ void func_80080F8C(void) {
         f &= 3;
         switch (f) {
         case 0:
-            c = (D_800C89D5 << 16) | (D_800C89D5 << 8) | D_800C89D5;
+            c = (gFontGrey << 16) | (gFontGrey << 8) | gFontGrey;
             break;
         case 1:
-            c = D_800C89D5;
+            c = gFontGrey;
             break;
         case 2:
-            c = D_800C89D5 << 8;
+            c = gFontGrey << 8;
             break;
         case 3:
-            c = D_800C89D5 << 16;
+            c = gFontGrey << 16;
             break;
         }
     }
-    D_800C89DC = c;
+    gFontPrimColour = c;
 }
 
-Map55 *func_8008106C(Map55 *m) {
-    m->m_00 = 0;
-    m->m_08 = 0;
+KeyTable *KeyTableInit(KeyTable *m) {
+    m->m_keys = 0;
+    m->m_count = 0;
     return m;
 }
 
-void func_8008107C(Map55 *m, int f) {
-    func_800810C0(m);
+void KeyTableDelete(KeyTable *m, int f) {
+    KeyTableFree(m);
     if (f & 1) {
         operator delete(m);
     }
 }
 
-void func_800810C0(Map55 *m) {
+void KeyTableFree(KeyTable *m) {
     int i;
 
-    for (i = 0; i < m->m_08; i++) {
-        func_8008123C(m, i);
+    for (i = 0; i < m->m_count; i++) {
+        KeyTableRemoveAt(m, i);
     }
-    if (m->m_00) {
-        delete[] m->m_00;
-        m->m_00 = 0;
+    if (m->m_keys) {
+        delete[] m->m_keys;
+        m->m_keys = 0;
     }
-    if (m->m_04) {
-        delete[] m->m_04;
-        m->m_04 = 0;
+    if (m->m_values) {
+        delete[] m->m_values;
+        m->m_values = 0;
     }
-    m->m_08 = 0;
+    m->m_count = 0;
 }
 
-void func_80081154(Map55 *m, int n) {
+void KeyTableAlloc(KeyTable *m, int n) {
     if (n > 0) {
-        m->m_00 = new int[n];
-        m->m_04 = new int[n];
-        if (m->m_00) {
-            memset(m->m_00, 0, n * 4);
-            m->m_08 = n;
+        m->m_keys = new int[n];
+        m->m_values = new int[n];
+        if (m->m_keys) {
+            memset(m->m_keys, 0, n * 4);
+            m->m_count = n;
         }
     }
 }
 
-int func_800811C4(Map55 *m, int k, int v) {
+int KeyTableAdd(KeyTable *m, int k, int v) {
     int i;
 
-    func_80081270(m, k);
-    i = func_800812C4(m);
+    KeyTableFind(m, k);
+    i = KeyTableFirstFree(m);
     if (i != -1) {
-        m->m_00[i] = k;
-        m->m_04[i] = v;
+        m->m_keys[i] = k;
+        m->m_values[i] = v;
     }
     return i;
 }
 
-void func_8008123C(Map55 *m, int i) {
-    if (i >= 0 && i < m->m_08) {
-        m->m_00[i] = 0;
+void KeyTableRemoveAt(KeyTable *m, int i) {
+    if (i >= 0 && i < m->m_count) {
+        m->m_keys[i] = 0;
     }
 }

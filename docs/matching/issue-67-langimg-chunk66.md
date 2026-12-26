@@ -11,18 +11,18 @@ object of settings with a "placed" flag; planes stored as a normal and a
 
 ## The settings
 
-GCC 2.91.66 (`func_800968B0`'s registers came out right only with it),
+GCC 2.91.66 (`BitStreamAtEnd`'s registers came out right only with it),
 `-G8`, split addresses (`func_80096E28` builds the sine table's address
 with `lui`/`addiu`), divisions without checks, five small globals
 (`langimg.chunk_66_*`).
 
 ## The types
 
-- `Bits66`: the stream. The words (`m_words`) or the blocks (`m_blks`),
+- `Bits66` (now bitstream.h's `BitStream`): the stream. The words (`m_words`) or the blocks (`m_blks`),
   the position in each, how many words and halves are left, the size, a
   mode (2 when written), whether the words are its own to free, and the
   bit in the current word.
-- `Plane66`: a pointer to the normal and one word holding a 31-bit
+- `Plane66` (now plane.h's `Plane`): a pointer to the normal and one word holding a 31-bit
   distance and, in its top bit, the side of the normal (`m_d : 31`,
   `m_flip : 1`).
 - `Obj66`: an object with a rectangle, a size, values set by setters that
@@ -34,38 +34,38 @@ with `lui`/`addiu`), divisions without checks, five small globals
 | Function | State | Notes |
 |---|---|---|
 | `RndFaceIsFront`, `WorldDraw` | match | a face's light test; the models drawn through chunk_65 (group 5, wave 2) |
-| `func_8009593C` | parked | the layout against the neighbours: branch tails (334 off) |
+| `ScreenPlace` | matches | the layout against the neighbours (group D4) |
 | `WorldSetAnchor` | matches | a track point into the camera's frame (Group 5, wave 6) |
-| `func_800955C4` to `func_800958E0` | match | a lookup by name, the constructor, setters, the placement |
-| `func_80095F84` | matches | a view's projection set (third pass) |
-| `func_800960D0` | matches | the sub-object made and called (group 5, wave 3) |
-| `func_800961A0` to `func_80096240` | match | a virtual call, a rate, a lookup by id |
-| `func_80096290` | parked | a pack loaded: the scheduler's order at the top (3 aligned) |
-| `func_800963BC` | matches | the pack freed |
-| `func_800963E8` | matches | the disc's sector 16 kept, the path reset (third pass) |
-| `func_80096508` to `func_8009662C` | match | the CD's shell, sectors read, retried |
-| `func_800966DC`, `func_80096724` | match | the stream emptied, back to its start |
-| `func_8009674C` | matches | the stream over a buffer (Group 5, wave 4i) |
-| `func_8009682C` to `func_80096C14` | match | the stream freed, its words and bits, its copy |
-| `func_80096CA8` | matches | a value written with the first width it fits (group 5, wave 3) |
-| `func_80096D84` to `func_8009707C` | match | a varargs read, planes |
+| `func_800955C4` to `ScreenPlaceDepth` | match | a lookup by name, the constructor, setters, the placement |
+| `ScreenUpdateLens` | matches | a view's projection set (third pass) |
+| `ScreenAllocOt` | matches | the sub-object made and called (group 5, wave 3) |
+| `ScreenFreeOt` to `VrmFindChunk` | match | a virtual call, a rate, a lookup by id |
+| `VrmLoad` | parked | a pack loaded: the scheduler's order at the top (3 aligned) |
+| `VrmFree` | matches | the pack freed |
+| `CdReadVolume` | matches | the disc's sector 16 kept, the path reset (third pass) |
+| `CdShellOpen` to `CdReadRawRetry` | match | the CD's shell, sectors read, retried |
+| `BitStreamClear`, `BitStreamRewind` | match | the stream emptied, back to its start |
+| `BitStreamAlloc` | matches | the stream over a buffer (Group 5, wave 4i) |
+| `BitStreamFree` to `BitStreamCopy` | match | the stream freed, its words and bits, its copy |
+| `BitStreamWriteVar` | matches | a value written with the first width it fits (group 5, wave 3) |
+| `BitStreamReadVar` to `PlaneDist` | match | a varargs read, planes |
 
 - **A varargs list read with PsyQ's `va_arg`, the named argument
-  copied.** `func_80096D84` keeps the width in a register and the named
+  copied.** `BitStreamReadVar` keeps the width in a register and the named
   argument in its stack slot: `int w = n;` and `w = va_arg(ap, int);`.
   Reassigning `n` itself kept it in memory; a pointer walked by hand
   loaded before adding.
-- **`n = 32 - n` in place.** `func_80096B74` and `func_80096ACC` compute
+- **`n = 32 - n` in place.** `BitStreamRead` and `BitStreamWrite` compute
   the shift into the parameter's own register: `n = 32 - n; return (int)(v
   << n) >> n;`.
-- **A product in each local.** `func_80096EC8`'s three `MULSHIFT`s matched
-  as three locals summed; `func_80096F8C`'s two as `d = ...; d += ...;`;
-  `func_8009707C` with the shift a literal, not a variable.
+- **A product in each local.** `PlaneSetPoint`'s three `MULSHIFT`s matched
+  as three locals summed; `PlaneDistXZ`'s two as `d = ...; d += ...;`;
+  `PlaneDist` with the shift a literal, not a variable.
 - **Bitfields for a flag in a word's top bit.** `if (p->m_flip)` tests
   the word's sign, `p->m_d` reads it with `sll`/`sra` by 1, and storing
-  both makes one masked store (`func_80096EC8`).
+  both makes one masked store (`PlaneSetPoint`).
 - **An `int` stored into a `short` is loaded as a halfword.**
-  `func_8009574C` reads the rectangle's `int`s with `lhu`; the fields are
+  `ScreenGetRect` reads the rectangle's `int`s with `lhu`; the fields are
   `int`s (the constructor stores whole words to them), GCC narrows the
   load.
 - **A callee's return.** `func_800955C4`'s registers after
@@ -76,33 +76,33 @@ with `lui`/`addiu`), divisions without checks, five small globals
 
 ## Third pass
 
-- `func_80095F84` matches: the view's projection (at 0xA0) given the
+- `ScreenUpdateLens` matches: the view's projection (at 0xA0) given the
   view's two sizes, then chunk_65's projection maths through an inline
   function (`Proj66Set`, the body of `LensUpdate`), the result passed
   to the owner at 0x9C. The two sizes are read into locals before either
   is stored (`int x = o->m_08; int y = o->m_0C;`), as the original's
   loads; stored as read, the first store came before the second load.
-- `func_800963E8` matches: sector 16 read into `D_800D36D0` and copied to
-  `D_800D2ED0` as a 0x800-byte struct of bytes (GCC's copy loop with its
-  alignment test), the path at `D_800D4705` reset to `"\\"` and the
+- `CdReadVolume` matches: sector 16 read into `gCdVolumeSectors` and copied to
+  `gCdVolume` as a 0x800-byte struct of bytes (GCC's copy loop with its
+  alignment test), the path at `gCdPath` reset to `"\\"` and the
   volume's name copied 0x35 bytes before it. The `"\\"` is an inlined
-  `strcpy`: its 2 bytes come from a 4-byte `.rodata` word, `D_800B7940`.
+  `strcpy`: its 2 bytes come from a 4-byte `.rodata` word, `gCdRootPath`.
   A literal goes to `.sdata` here (`-G8`); a `const char[4]` with
   `__attribute__((section(".rodata")))` gave the place, but read where
   its initializer is visible, GCC folded it into a fresh literal, again
   in `.sdata`. Declared `extern` before the function and defined after
-  it, the copy reads `D_800B7940` (`*(Root66 *)D_800D4705 = *(Root66
-  *)D_800B7940`).
+  it, the copy reads `gCdRootPath` (`*(Root66 *)gCdPath = *(Root66
+  *)gCdRootPath`).
 
 ## Group C large functions
 
-- `func_8009593C` (an object laid out against its neighbours at 0x54 to
+- `ScreenPlace` (an object laid out against its neighbours at 0x54 to
   0x60, or by its sizes, then its edges and centre) is written and parked,
   334 off. Its branches are the original's: a size above 1.0 (16.16) is
   absolute, else a fraction of the whole read inside that branch (an
   inline function taking the whole by pointer, so the `lw` stays in the
   branch, and returning an `int`, so the shift stays `sra`); the result is
-  set before the clamp's call (`r = 1; func_800958A0(&rc);`), which keeps
+  set before the clamp's call (`r = 1; ScreenRectMin(&rc);`), which keeps
   it in `$s1` as the original. What differs is the tails: GCC merges the
   branches' final `+ 1` into one block where the original repeats it in
   each branch's delay slot, which shifts the rest. Obj66's 0x18 to 0x34
@@ -139,7 +139,7 @@ Both GTE functions are C around single GTE instructions.
 
 ## Group 5, wave 3
 
-- `func_800960D0` (the scale set, then the object at 0x98 made if needed and
+- `ScreenAllocOt` (the scale set, then the object at 0x98 made if needed and
   given n and x) matches, from 42 off. The scale is stored in both branches
   of the `if` (`s->m_44 = 0x1555;` / `= 0x1000;`): cross-jumping merges the
   two stores into one, and the constant is set in `$v0` on each path, with
@@ -148,7 +148,7 @@ Both GTE functions are C around single GTE instructions.
   made inside the test of one `if` (`if (o->m_98 || (o->m_98 =
   OtBufferInit(...))) { r = ...; }`), so the failure shares the one return
   of `r` (kept in `$s3`, as in the original) instead of returning 0 early.
-- `func_80096CA8` (a value written with the first width of a list it fits)
+- `BitStreamWriteVar` (a value written with the first width of a list it fits)
   matches, from 38 off. The range's two ends are locals (`lo = -lim; hi =
   lim - 1;`), which put `lim` and `-lim` in the original's registers, and the
   next width is read in the loop's test (`while ((w = va_arg(ap, int)) !=
@@ -158,26 +158,26 @@ Both GTE functions are C around single GTE instructions.
   three words read into locals and moved with three `GTE_CTC2`s, the vector
   stored y, z, x, get the stores' order; the camera and course loads are
   still in the other order.
-- `func_80096290` stays parked: the original computes `size - (size - x)`
+- `VrmLoad` stays parked: the original computes `size - (size - x)`
   from two copies of the size; every way of writing it (a temporary, a copy
   of the size) folds to `x`.
 
 ## Group 5, wave 4
 
-- Tried and failed: wave 3 went back to `func_8009674C` (the stream over a
+- Tried and failed: wave 3 went back to `BitStreamAlloc` (the stream over a
   buffer, 13 off, registers) and got it no closer. It is left for a fresh
   idea rather than another round of the same shapes.
 
 ## Group 5, wave 5
 
-- `func_8009674C` (13 off): the original loads the sixth argument into
+- `BitStreamAlloc` (13 off): the original loads the sixth argument into
   `$v0` and the fifth into `$v1`, GCC the other way round. A local for the
   rounded size, the rounding in the test, the minimum as an `if` either way
   round, the roundings' order: 13 or worse (40 with the local).
 
 ## Wave 4g: register priorities from the dumps
 
-- `func_8009674C` (13 off): `tools/regprio.py --local` shows why the byte
+- `BitStreamAlloc` (13 off): `tools/regprio.py --local` shows why the byte
   count gets `$v1`: its stack load comes first in sched1's order, so it's
   live across block 0's local `size >> 2` (in `$v0`, allocated before any
   global) and can't take `$v0`; in the original the load comes after that
@@ -188,7 +188,7 @@ Both GTE functions are C around single GTE instructions.
 
 ## Wave 4h
 
-- `func_8009674C` (13 off): the `.greg` dump says why the first block's
+- `BitStreamAlloc` (13 off): the `.greg` dump says why the first block's
   `n` takes `$a0` where the original has `$v1`: `$v1` is free, but `h` and
   `bytes` (both conflicting with `n`) prefer it, and global alloc's first
   pass skips registers another conflicting pseudo prefers (and never takes
@@ -199,7 +199,7 @@ Both GTE functions are C around single GTE instructions.
 
 ## Group 5, wave 4i
 
-- `func_8009674C` matches: the rounded byte count in a variable of its
+- `BitStreamAlloc` matches: the rounded byte count in a variable of its
   own (`u32 by = (bytes >> 4) << 4;`, where the parameter was reassigned)
   together with a block-local `m` for the first block's minimum (where the
   two blocks shared `n`). Both are the preferences wave 4h's `.greg` read
@@ -217,7 +217,7 @@ Both GTE functions are C around single GTE instructions.
   loads all three into `$t1`-`$t3` in operand order); and
   `ApplyRotMatrixLV` declared returning its `Vector3 *` (0, found by
   `tools/sweep.py ret`).
-- `func_80096290` (65 off) still folds `size - (size - x)`: the inner
+- `VrmLoad` (65 off) still folds `size - (size - x)`: the inner
   `size` as `*&size`, `((int *)&size)[0]`, through a pointer, a copy in a
   local, or both subtractions in inline helpers all give the folded code.
   The original's `lw $a3` / `addu $v1, $a3, $zero` is two pseudos for the
@@ -225,7 +225,7 @@ Both GTE functions are C around single GTE instructions.
 
 ## Group 5o, wave 4
 
-- `func_80096290` from 27 off aligned to 15: the `size - (size - x)`
+- `VrmLoad` from 27 off aligned to 15: the `size - (size - x)`
   no longer folds. The inner size is updated in place and the outer one
   is a copy made before it: `int t = size; int r = t; ... t -= k; r -= t;
   size = r;`. Combine can't substitute `r`'s copy into the last
@@ -234,30 +234,30 @@ Both GTE functions are C around single GTE instructions.
   through one offset variable (`y = x + 8; a = h + y; y = x + 16; b = h +
   y;`, the original's `$t0` twice; 23 to 17), `h[1]` in a local added to
   `m += 16` (the original's `addiu $v0, $v0, 0x10`), and the PLAL fix-up
-  as `p[2] = (int)D_800CBE84 + p[2]` (the `addu` operands' order). Left:
+  as `p[2] = (int)gVrmData + p[2]` (the `addu` operands' order). Left:
   the stores of the count and the entries' pointer in the other order,
   `size`'s load first, and so the count, the entries' pointer, `h[1]` and
   the copy in other registers. Tried: the entries' pointer not in a local
-  or through `D_800CBE80`, `h[1]` or `size` read earlier, the copy made
+  or through `gVrmChunks`, `h[1]` or `size` read earlier, the copy made
   later, a dead store after the last use of each (#558), `(char *)(e +
   n)` for the data's start, `-fno-schedule-insns` (19).
 
 ## Group 5p, wave 4
 
-- `func_80096290` (15 aligned), looked at again. `h[1]` is `*(h + 1)`,
+- `VrmLoad` (15 aligned), looked at again. `h[1]` is `*(h + 1)`,
   which GCC 2 marks as in a struct, so it can't alias the scalar globals
   and the scheduler is free to move it; `h[0]` is not, and stays after
   the stores before it. The entries' pointer computed before the count's
-  read (`e = (Ent66 *)(h + 2); D_800CBE80 = e;` first): 14 aligned, not
+  read (`e = (Ent66 *)(h + 2); gVrmChunks = e;` first): 14 aligned, not
   kept for one. One pointer for the entries and the data (`p = h + 2;
-  D_800CBE80 = p; p += m; D_800CBE84 = p;`, the original's `$v1` for
+  gVrmChunks = p; p += m; gVrmData = p;`, the original's `$v1` for
   both) gives the count `$a1` as the original but 18 to 21 aligned, with
   `h[1]` read between the stores (as the original's order suggests) no
   better.
 
 ## Group 2t, wave 4
 
-- `func_8009593C` (86 off aligned), looked at again: what the original's
+- `ScreenPlace` (86 off aligned), looked at again: what the original's
   tails show. Every leaf of the width's tree ends with a `j` to one shared
   `sh $v0, 0x14($sp)` (`rc.w`), its last instruction in the delay slot:
   the `+ 1` of the branches that have one, the `sra` of each arm of the
@@ -278,14 +278,14 @@ Both GTE functions are C around single GTE instructions.
 
 ## Group 2x, wave 4
 
-- `func_8009593C` from 86 to 80 aligned: a greedy `tools/sweep.py` pass,
+- `ScreenPlace` from 86 to 80 aligned: a greedy `tools/sweep.py` pass,
   `o->m_20`'s and `o->m_FA`'s stores in `do { } while (0)`.
-- `func_80096290` from 15 to 13 aligned (18 to 21 by position): greedy,
-  `D_800C8D94 = h` in `do { } while (0)`.
+- `VrmLoad` from 15 to 13 aligned (18 to 21 by position): greedy,
+  `gVrm = h` in `do { } while (0)`.
 
 ## Group 2ab, wave 4
 
-- `func_8009593C` (80): `Size66` as a `?:` or an if/else into a local is
+- `ScreenPlace` (80): `Size66` as a `?:` or an if/else into a local is
   still 80, and as a macro it is 95.
 
 ## Group 2ac, wave 4
@@ -302,15 +302,15 @@ Workarounds in matched functions:
 
 ## Group 2ad, wave 4
 
-- `func_80096290` (13 aligned): a 24-minute `-j1` permuter run. Its best
+- `VrmLoad` (13 aligned): a 24-minute `-j1` permuter run. Its best
   (450 from 600) reads the count before the buffer's store (`n = h[0];`
-  before `D_800C8D94 = h;`, the original's `lw $a1, 0($s0)` after the
+  before `gVrm = h;`, the original's `lw $a1, 0($s0)` after the
   `sw`, but scheduled): 19 by position (from 21), still 13 aligned, with
   or without the store's `do { } while (0)`. Not kept.
 
 ## Group 2af, wave 4
 
-- `func_80096290` from 13 to 2 aligned (21 to 6 by position): an
+- `VrmLoad` from 13 to 2 aligned (21 to 6 by position): an
   exhaustive sweep of which variable each value of the top lives in
   (`tools/sweep.py edits` with a generated spec: the count, the entries'
   pointer, the count times 12, the data's pointer, the size and its copy,
@@ -330,7 +330,7 @@ Workarounds in matched functions:
 
 ## Group 2ag, wave 4
 
-- `func_80096290` (2 aligned, unchanged). Flags, each added to the
+- `VrmLoad` (2 aligned, unchanged). Flags, each added to the
   chunk's (none) by `tools/try_func.py --cflags`: `-fno-schedule-insns`
   17, `-fno-schedule-insns2` 33, `-fno-gcse` 6, `-O1` 43, the
   strength-reduction, expensive-optimizations, rerun-cse and
@@ -352,7 +352,7 @@ Workarounds in matched functions:
 
 ## Group 2ah, wave 4
 
-- `func_80096290` from 2 aligned (with the impossible `do { } while (0)`)
+- `VrmLoad` from 2 aligned (with the impossible `do { } while (0)`)
   to 3 aligned plain (10 by position): a pruned search instead of the
   79,117-assignment sweep. Best-first: from the committed form and group
   2af's two keeps, all without the `do` (18 aligned each), expand the best
@@ -372,16 +372,16 @@ Workarounds in matched functions:
   store). Committed for the honest base, although it counts one more.
 - Sibling ranking (C-side Jaccard and opcode ratio, against every matched
   function of both executables and every parked one): the best whole
-  scores are `func_8009593C` 0.51 C-side against `func_80095684` (same
+  scores are `ScreenPlace` 0.51 C-side against `ScreenInit` (same
   chunk, but 0.26 by opcodes), `QuatMatrix` 0.41 by opcodes against
   chunk_67's `QuatRotate` (a quaternion rotating a vector, written as
-  whole expressions), `func_8009B9B4` 0.43 against parked
-  `func_80084720`, `func_8009E3C0` 0.40, `func_8009A0B0` 0.40,
+  whole expressions), `MenuBdVitesseDraw` 0.43 against parked
+  `func_80084720`, `CardDrawGauge` 0.40, `func_8009A0B0` 0.40,
   `CardDirRead` 0.37. No mirror (a real one is ~0.95); nothing ported.
 
 ## Group 2ai, wave 4
 
-- `func_80096290` (3 aligned, unchanged). Group 2ah's best-first search
+- `VrmLoad` (3 aligned, unchanged). Group 2ah's best-first search
   again, its compiles four at a time, with a budget of 20,000 and one
   aligned of slack, seeded from the committed form and group 2af's two
   keeps (all without the `do { } while (0)`), the moves as before (one
@@ -393,3 +393,32 @@ Workarounds in matched functions:
   that the 203 states expanded were all 3s and the slack never reached a
   4. The best-first search can't leave that plateau; group 2ah's
   committed form stays.
+
+## Group D4
+
+**`ScreenPlace` matches** (80 aligned before). Read against jump2's
+cross-jumping, which merges the insns before a jump with those falling
+into its label, the original's tails are each leaf storing `rc.w` (or
+`rc.h`) itself: the shared `sh` they jump to is the last leaf's. What it
+took, in the x half and the same in the y half:
+- the fail block (`o->m_placed = 0`) as the `else` of the right (below)
+  neighbour's `placed` test, labelled for the other branches' `goto`s:
+  that is where the original lays it out, between that neighbour's
+  leaves and the no-neighbour leaf;
+- the no-neighbour leaf's position as an `int x` (`lw` of `m_gapLeft`),
+  the size first (`if (o->m_posX != 0x7FFFFFFF) x = Size66(...); else x
+  = o->m_gapLeft;`), then `rc.x = x` and the width from `x`; its last
+  arm then matches the left-only leaf's for long enough to be its shared
+  tail;
+- the right (below) neighbour in a local of that branch (`Screen *c`):
+  `$v1` there, as the original's;
+- in that neighbour's leaves, the size stored through an inline taking
+  the field's address (`SizeTo66(&rc.w, ...)`, a store in each arm), so
+  the later `e - rc.w + 1` reads `rc.w` back (`lhu`) as the original
+  does after the join;
+- the done block: the edges written `rc.x + rc.w - 1 - o->m_marginRight`
+  (GCC folds that into the original's `m + 1` and subtraction; the
+  `- (m + 1)` form folded the other way), the centres' chained stores
+  as `o->m_FC = o->m_F8 = ...`, and the stores in the order x, w, y, h,
+  left, right, top, bottom (found by a sweep moving each statement to
+  each place); the two `do { } while (0)`s of the earlier sweep are gone.

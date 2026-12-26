@@ -1,7 +1,7 @@
 # The game's chunk_23: a named object and its stage (#24)
 
 A C++ class of named objects with a small state machine, its vtable at
-0x68 (`_vt.7CModule`), and a subclass (`D_800C53E8`) that sets up a race
+0x68 (`_vt.7CModule`), and a subclass (`_vt.15CModuleGameMenu`) that sets up a race
 stage: its tables, its sounds, its numbers from the race's settings.
 One file, `src/langimg/chunk_23.cpp`, 0x8003F6B8-0x8004184C.
 
@@ -13,7 +13,7 @@ chunk_45, #46).
 Not GCC 2.95.2, the default for the code past chunk_12: the first
 functions matched only with GCC 2.91.66, `-G8` and split addresses, as
 chunk_03 to chunk_05 (an array's address is built with `lui`/`addiu`
-before the index is added, in `func_8003FD5C`). One small global,
+before the index is added, in `CModuleSetDisplay`). One small global,
 `D_800CABB7`, the last byte of a text buffer (`langimg.chunk_23_*`).
 So 2.91.66 code goes on past chunk_12, with its settings changing from
 file to file.
@@ -31,18 +31,18 @@ return 0 or 1, or nothing.
 | Function | State | Notes |
 |---|---|---|
 | `func_8003F6B8` | matches | a scene's items' object lists |
-| `func_8003F740` | matches | eight script handlers set by name |
-| `func_80040E98` | matches | the menu's frame by mode: the scene's pointer read before a store, the void method calls (Group 2d, wave 4) |
-| `func_8003FC28` | matches | a sound from one of two tables |
+| `SceneBindScript` | matches | eight script handlers set by name |
+| `CModuleGameMenuFrame` | matches | the menu's frame by mode: the scene's pointer read before a store, the void method calls (Group 2d, wave 4) |
+| `ScenePlaySound` | matches | a sound from one of two tables |
 | `__7CModule` | matches | the constructor: its zeros as one chained assignment (found with the permuter, during #46) |
 | `_._7CModule` to `func_8003FF68` | match | the destructor, the states, the name, flags, the default virtuals |
 | `func_8003FF70` | matches | a scene event: a name compared, two lists started |
-| `func_80040034`, `func_80040178` to `func_8004047C`, `func_80040578` | match | entries by name, their text and flags, varargs wrappers, a subclass's destructor |
+| `func_80040034`, `func_80040178` to `func_8004047C`, `_._15CModuleGameMenu` | match | entries by name, their text and flags, varargs wrappers, a subclass's destructor |
 | `func_8004009C` | matches | an entry's text from a format, cut to its room |
-| `func_800404D0` | matches | the subclass's constructor (wave 3) |
-| `func_800405A0`, `func_800406A4` | match | the stage's numbers from the settings; a sound bank |
-| `func_800406E0` | matches | the stage's setup, its two tables (wave 3) |
-| `func_80040A24` to `func_80040E50` | match | the stage's start, its sounds, virtual calls, the destructor's cleanup |
+| `__15CModuleGameMenu` | matches | the subclass's constructor (wave 3) |
+| `func_800405A0`, `CModuleGameMenuCreate` | match | the stage's numbers from the settings; a sound bank |
+| `CModuleGameMenuStart` | matches | the stage's setup, its two tables (wave 3) |
+| `CModuleGameMenuInitScene` to `CModuleGameMenuDraw` | match | the stage's start, its sounds, virtual calls, the destructor's cleanup |
 
 - **Old-style varargs.** `func_800401FC` and `func_80040178` store their
   last named argument to its home slot twice (as varargs, and because its
@@ -57,29 +57,29 @@ return 0 or 1, or nothing.
   `func_800955C4`'s result with `andi 0xFFFF`: declared to return a `u16`
   GCC trusts it's already masked, so the function returns an `int` and the
   caller casts.
-- **A result set after a call.** `func_80040CC8` keeps its result in a
+- **A result set after a call.** `CModuleGameMenuDisplayOff` keeps its result in a
   temporary, so it can't be live across the first call: `int v =
   VCALL(...); int r = 0; if (v) r = ...;`.
 
 ## Near-misses and large functions pass
 
-- `func_8003F740` (314 instructions) matches, newly written: eight of the
+- `SceneBindScript` (314 instructions) matches, newly written: eight of the
   script's handlers (0x2C-byte entries at the scene's 0x74, now `Handlers23`)
   found by name and given their function and the scene, then four calls.
   The lookup is an inline function with its own result set to 0 and a
   `break` when found, and it is called with `&s->m_74` at each call: with
   the table's address in a local passed to the eight calls, GCC kept one
   copy where the original has two (311 instructions built, against 314).
-- `func_800406E0` goes from 20 to 13 off with `D_800D497C` declared small
+- `CModuleGameMenuStart` goes from 20 to 13 off with `gGameSound` declared small
   (`extern int`, copied through a cast) so its address is one `la`, as the
-  original's, and to 5 with `func_80044D0C` declared with its second
+  original's, and to 5 with `CModuleKeepStart` declared with its second
   argument (chunk_25 defines it with two; the original passes `a` on in
   `$a1` and saves it after the call); left: the vtable's and the stage's
   loads in other temporaries.
 
 ## Group 2, wave 2
 
-- `func_8003FC28` matches: -1 in a local set before the first test (`int
+- `ScenePlaySound` matches: -1 in a local set before the first test (`int
   none = -1;`, compared in both tests), and a `do { } while (0)` around
   the last test and its call, which gives the two values (-1 and the
   first table) the original's `$v1` and `$a3`. A workaround, from the
@@ -92,12 +92,12 @@ return 0 or 1, or nothing.
   and copies it to `$a2` in the `j`'s delay slot. One `strncpy` with the
   source and length in locals was worse (27 off); the length as `u8`,
   `u32` or `short`, the same; a 10-minute permuter run found nothing.
-- `func_800404D0`'s -1: `func_800449A8` and `CModuleKeepInit` declared
+- `__15CModuleGameMenu`'s -1: `GameMenuKeysInit` and `CModuleKeepInit` declared
   returning a value didn't help.
 
 ## Group 2, wave 3
 
-`func_800404D0` matches with two changes, both needed:
+`__15CModuleGameMenu` matches with two changes, both needed:
 
 - `o->m_168 = -1;` written after the zeroed fields, not with the other
   three -1s. The stores are independent, and the scheduler puts it back
@@ -115,7 +115,7 @@ length in locals (`src`, `len`, with `src = buf` before the test or
 not) was 27 to 40 off. A 10-minute permuter run on the shared-call form
 went from 535 to 320 and found nothing exact.
 
-`func_800406E0` matches with `func_80044D0C` declared returning `int`
+`CModuleGameMenuStart` matches with `CModuleKeepStart` declared returning `int`
 (chunk_25 defines it `void`): with `void`, the stage's and the vtable's
 first loads took `$v0` and `$v1` where the original has `$v1` and `$a2`
 (5 off). Found by the tooling group's `tools/sweep.py ret`; a stage
@@ -136,7 +136,7 @@ the source and length in locals (27); a 15-minute permuter run (the
 length read as `d->m_len` in the test and the call, 23 off but a lower
 score).
 
-`func_80040E98` (621 instructions, untouched before) is written and
+`CModuleGameMenuFrame` (621 instructions, untouched before) is written and
 parked: the menu's frame by the scene's mode (mode 0: a key's record
 started, the cue's time run down, the handlers of kind 12 set; mode 4:
 the menu entered; mode 6: the keys read, back or a choice, then all
@@ -160,7 +160,7 @@ signed (`lb`), `NamedOwner` its vtable and fields to 0x494, `Scene` its
 
 ### Group 2d, wave 4
 
-`func_80040E98` matches, from 576 off. The instruction out of place at
+`CModuleGameMenuFrame` matches, from 576 off. The instruction out of place at
 the start wasn't the scheduler's: global CSE's PRE kept the scene's
 pointer, loaded for the mode's tests after the store to `m_15C`, in a
 register from the start to the flag 0x40 at the end (the switch's
@@ -201,7 +201,7 @@ call's `lw`/`jal`/`addiu` with the other branch, as in the original.
 
 ## Group 3ae (workarounds reviewed, none removed)
 
-- `func_8003FC28`'s `do { } while (0)` around the last test: without it the table and the -1
+- `ScenePlaySound`'s `do { } while (0)` around the last test: without it the table and the -1
   swap `$v1`/`$a3` (6 off); a literal -1, `const int`, `none` declared first, swapped compares,
   one `if (a && b)` block, `if (s == -1) return;`, a pointer to the chosen entry: 6 to 20 off.
   Kept.

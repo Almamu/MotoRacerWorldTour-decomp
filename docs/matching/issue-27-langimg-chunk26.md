@@ -12,7 +12,7 @@ list of others (`Node26`, at 0x2B4):
 
 Also a named object's constructor and destructor, the stage given the
 race's settings, a flag set from several globals, a counter whose first
-holder calls `func_80044FE8` and whose last calls `func_8004506C`, and a
+holder calls `ModuleRunnerInit` and whose last calls `ModuleRunnerDelete`, and a
 7-word struct's constructor and destructor.
 
 One file, `src/langimg/chunk_26.cpp`, 0x800452BC-0x80046F2C.
@@ -22,23 +22,23 @@ One file, `src/langimg/chunk_26.cpp`, 0x800452BC-0x80046F2C.
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, small
-globals `D_800CAE60`, `D_800CAE74`, `D_800CAE80`, `D_800CAE84` and
-`D_800CAE88`.
+globals `D_800CAE60`, `D_800CAE74`, `gModuleAdding`, `D_800CAE84` and
+`gModuleRunnerUsers`.
 
 ## Notes
 
-- **Which test of a loop stays at the top.** `func_80046194` and
-  `func_80045F78` search the list until found: the original tests the
+- **Which test of a loop stays at the top.** `ModuleRunnerRemove` and
+  `ModuleRunnerAdd` search the list until found: the original tests the
   node at the top of the loop and the flag at the bottom, jumping back
   to the node's test. `while (n && !found)` put both tests at the
   bottom; `while (!found && n)` matched.
-- **`new T[n]` for a zeroing loop.** `func_80046564` zeroes an array
+- **`new T[n]` for a zeroing loop.** `ModuleRunnerSetSlotsV` zeroes an array
   after `__builtin_vec_new` with a loop counting down to -1 (and then
   `memset`s it). Written by hand, the loop's registers differed; as `new
   Zero26[n]`, a struct whose inline constructor sets its one word to 0,
   it matched (chunk_44's and chunk_60's form).
-- **Two addresses, two calls.** `func_80046870` passes one of two names
-  to `func_80096290`, each built in `$a0` in its own branch with the
+- **Two addresses, two calls.** `CModuleMenuLoad` passes one of two names
+  to `VrmLoad`, each built in `$a0` in its own branch with the
   `lui` in a delay slot. `c ? a : b` loaded the first before the test;
   `if (c) f(a); else f(b);` matched, with the names declared as arrays
   (split addresses).
@@ -51,28 +51,28 @@ globals `D_800CAE60`, `D_800CAE74`, `D_800CAE80`, `D_800CAE84` and
 - **`void` virtual calls.** The calls at 0x30 and 0x38 and the deleting
   destructor's (0x08) matched declared `void`; the one at 0x30 declared
   `int` swapped `$v0` and `$v1` (chunk_45's technique).
-- **The constructor's stores.** `func_800467B8` matched in one of the
+- **The constructor's stores.** `__11CModuleMenu` matched in one of the
   orders of its first five stores (a script tried 60 of them).
 
 ## The functions
 
 | Function | State | Notes |
 |---|---|---|
-| `func_800452BC` | parked | the message scheduler: one call's argument registers swapped (4 off) |
-| `func_80045A7C` | matches | a frame of the named objects |
-| `func_80045F78` | matches | an object added to the list |
-| `func_800460E4` | matches | the first of a kind and sub-kind |
-| `func_80046158` | matches | the last in the list |
-| `func_80046194` | matches | an object taken out and deleted |
-| `func_800462A4` | matches | the objects of a kind taken out and deleted |
-| `func_8004636C` | matches | an object's calls at 0x18 and 0x30 |
-| `func_80046408`, `func_8004642C` | match | a 7-word struct's constructor and destructor |
-| `func_800464F4` | matches | arguments up to a 0 passed on as an array |
-| `func_80046564` | matches | the values' arrays freed or made |
-| `func_8004673C`, `func_80046778` | match | a counter decremented and incremented |
-| `func_800467B8`, `func_80046848` | match | the constructor and destructor |
-| `func_80046870` | matches | a name passed on, the stage set up from the race's settings |
-| `func_80046A74` | matches | the stage given the race's settings |
+| `ModuleRunnerRunMessages` | parked | the message scheduler: one call's argument registers swapped (4 off) |
+| `ModuleRunnerFrame` | matches | a frame of the named objects |
+| `ModuleRunnerAdd` | matches | an object added to the list |
+| `ModuleRunnerFind` | matches | the first of a kind and sub-kind |
+| `ModuleRunnerLast` | matches | the last in the list |
+| `ModuleRunnerRemove` | matches | an object taken out and deleted |
+| `ModuleRunnerRemoveKind` | matches | the objects of a kind taken out and deleted |
+| `ModuleRunnerStart` | matches | an object's calls at 0x18 and 0x30 |
+| `ModuleSlotsInit`, `ModuleSlotsDelete` | match | a 7-word struct's constructor and destructor |
+| `ModuleRunnerSetSlots` | matches | arguments up to a 0 passed on as an array |
+| `ModuleRunnerSetSlotsV` | matches | the values' arrays freed or made |
+| `ModuleRunnerRelease`, `ModuleRunnerAcquire` | match | a counter decremented and incremented |
+| `__11CModuleMenu`, `_._11CModuleMenu` | match | the constructor and destructor |
+| `CModuleMenuLoad` | matches | a name passed on, the stage set up from the race's settings |
+| `CModuleMenuSetupScene` | matches | the stage given the race's settings |
 | `func_80046B78` | matches | a flag set from several globals |
 | `func_80046C40` | matches | the race's display set from the settings, a name shown |
 
@@ -91,16 +91,16 @@ shown. Two things it needed:
   A one-field struct view of the same address (`D_800D5F0C_s`, an
   `asm` name) gives that; a `volatile` read gave it too, but isn't what the
   original meant.
-- `func_8003CBA0` declared returning `int`: the `1` stored after it goes
+- `SceneOpenPage` declared returning `int`: the `1` stored after it goes
   in `$v1`, as `$v0` holds the (unused) result.
 - The test of the mode written as the original lays it out, `if (m != -1
-  && m != 1 && m != 4) x = 1; else x = 0;`, and `D_800D5EC0` shifted as
+  && m != 1 && m != 4) x = 1; else x = 0;`, and `gGameRaceFlags` shifted as
   unsigned (`srl`).
 
 ## Group 2, wave 2
 
-`func_80045A7C` (319 instructions, called each frame from chunk_68 with
-`&D_800CABC0`) matches. It takes the owner's timed-out objects out of its
+`ModuleRunnerFrame` (319 instructions, called each frame from chunk_68 with
+`&gModuleRunner`) matches. It takes the owner's timed-out objects out of its
 list, then walks every named object (`D_800CAE74`, a list of nodes like
 the owner's) four times: a value from `func_800AFD38` while bit 2 is
 set; bit 3 moved to the highest-numbered object with bit 4; each object
@@ -128,7 +128,7 @@ What made it match:
   `if (!more) break;` at the end of the body gives.
 - **The last node in a variable taken before the first virtual call**
   (`Node26 *k = last;`): the original copies the call's result twice.
-  `func_80046158` returns the last node; it was declared returning a
+  `ModuleRunnerLast` returns the last node; it was declared returning a
   `Named26 *`, so an `__asm__` alias returns `Node26 *`.
 - **`func_800A54F0(0)` inside the `if` of the screen's object**: the
   branch that skips it goes past the call.
@@ -136,14 +136,14 @@ What made it match:
   vtable then goes through `$v1` and the function through `$v0`, as the
   original.
 - **`i` reused as the screen's index** (`i = 0;` before
-  `func_8006C7A0`, `gDisplayTable[i]`, `x->m_18 == i`): the original
+  `SfxUpdate`, `gDisplayTable[i]`, `x->m_18 == i`): the original
   compares the field with a saved register holding 0.
 - The object pointer from a node, `n ? n->m_obj : 0`, written in place:
   through an inline function it went through another register.
 
 ## Group 2b, wave 4
 
-`func_800452BC` (the message scheduler: eight 0x50-byte messages at the
+`ModuleRunnerRunMessages` (the message scheduler: eight 0x50-byte messages at the
 object's start, `Msg26`, run pass by pass until a pass has none left,
 then the values' lists at 0x280 told how many were made or let go)
 written and parked at 13 off, registers only: the pass counter and the
@@ -175,7 +175,7 @@ temporary in a search.
 
 ## Group 2f, wave 4
 
-`func_800452BC` from 13 to 4 off with `tools/regprio.py`: the pass counter
+`ModuleRunnerRunMessages` from 13 to 4 off with `tools/regprio.py`: the pass counter
 (35 weighted references over 378 insns, priority 4630) took `$s5` ahead of
 the made count (31, 3360). Three of the made count's uses wrapped in `do {
 } while (0)` (its `made++` in the messages' switch, `made = 0` after the
@@ -189,7 +189,7 @@ other way round); `VCALLV` or a local for the object didn't change it, and
 
 ## Group 2g, wave 4
 
-`func_800452BC` stays at 4 off. The vtable call after the pass loop
+`ModuleRunnerRunMessages` stays at 4 off. The vtable call after the pass loop
 (`VCALL(o->m_280, 2)`) has the object in `$a1` and the delta in `$a0`;
 the original the other way round. Both are local to the call's block, so
 local alloc places them: `tools/regprio.py --local` gives the delta
@@ -206,7 +206,7 @@ vtable (108 off). A permuter run (2200 iterations, base 25) found nothing.
 
 ## Group 2l, wave 4
 
-`func_800452BC` (4 off): `VCALL(o->m_280, 2)` adds the delta to the object
+`ModuleRunnerRunMessages` (4 off): `VCALL(o->m_280, 2)` adds the delta to the object
 with the object in `$a1`, where the original has it in `$a0`, the call's
 argument. None of these change it:
 
@@ -221,7 +221,7 @@ found nothing.
 
 ## Group 2m, wave 4
 
-`func_800452BC` stays at 4 off. Also tried: the pass loops' counters as
+`ModuleRunnerRunMessages` stays at 4 off. Also tried: the pass loops' counters as
 variables of their own (47 and 60 aligned: the first loop's `i` is what
 keeps the outer registers right), the call as `VCALLV` (6), an inline
 returning the call's value or taking the owner (4), and `-fno-gcse` (12
@@ -232,13 +232,13 @@ the delta's, to take `$a0` first.
 
 ## Group 2q, wave 4
 
-`func_800452BC` (4 off): the call `VCALL(o->m_280, 2)` written through a
+`ModuleRunnerRunMessages` (4 off): the call `VCALL(o->m_280, 2)` written through a
 pointer local, through the vtable entry's address in a local, with the
 delta in an `int` local first, or with the delta added before the pointer
 all compile the same (the pointer in `$a1`, the delta in `$a0`).
 
 
-Group 2r (`func_800452BC`, still 4 off): `VCALL(o->m_280, 2)` puts the
+Group 2r (`ModuleRunnerRunMessages`, still 4 off): `VCALL(o->m_280, 2)` puts the
 object in `$a1` and the delta in `$a0`, the other way round from the
 original. The later `VCALL(o->m_280, 4)` has the same register order in
 both builds, so the original's source differs at this one call. Tried
@@ -247,7 +247,7 @@ local, and the call in a `do { } while (0)`. `VCALLV` was 6 off.
 
 ## Group 2s, wave 4
 
-`func_800452BC`: 4 to 3 off. The call as
+`ModuleRunnerRunMessages`: 4 to 3 off. The call as
 `q->m_vtable[2].m_func((char *)(q->m_vtable[2].m_delta + (int)q))`, the
 delta first, gives the original's `addu $a0, $a0, $a1` (the object
 added first was `addu $a0, $a1, $a0`). Left: the object in `$a1`, the
@@ -261,3 +261,15 @@ a real C++ class with two virtual functions (`struct LV26 { int
 m_00[4]; virtual int f1(); virtual int f2(); }`: its vptr at 0x10 and
 `f2` at entry 2 compile to the same code as `VCALL`), the sum in a local
 (`self`), the vtable in a local with `self +=` the delta.
+
+## Group D4 (tries, nothing kept)
+
+`ModuleRunnerRunMessages` (3 aligned). The local-alloc dump for the
+call's block (`tools/regprio.py --local --keep`): the object (pseudo 299,
+12 weighted refs over 10) ranks below the delta (8 over 3), the vtable
+and the function pointer, so the delta takes `$a0`. For the original's
+order the object needs a quantity at least as heavy as the delta's.
+Tried: the call as the function pointer and delta read first, `q`
+advanced in place (`q = (char *)q + e->m_delta`), through a vtable entry
+pointer, the entry copied as a struct (31), `l` reassigned for the call,
+inlines returning the owner, the delta or `this`: all 3 or 4.

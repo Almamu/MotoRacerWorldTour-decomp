@@ -24,58 +24,58 @@ global (`D_800C5868`).
 
 ## Notes
 
-- **A comparison as a value.** `func_80048CFC` tests `D_800D5F40 == 8`
-  with `xori` and `bnez`, where `if (D_800D5F40 == 8)` gives `li` and
+- **A comparison as a value.** `func_80048CFC` tests `gGameMode == 8`
+  with `xori` and `bnez`, where `if (gGameMode == 8)` gives `li` and
   `bne`. With the comparison returned by an inline function, or kept in
   a local, it matched.
 - **`void`, not `return 1`.** The same function ends by storing 1 at
   0x348 with `$v0`; returning 1 as well gave a second register. It's
   `void`.
-- **A global that keeps its place.** `func_800481E0` stores 1 to
+- **A global that keeps its place.** `CModuleMenuDestroy` stores 1 to
   `D_800D5FCC` after five stores through the object. Declared `int`, GCC
   moved that store above them; declared as an array of two with its
   neighbour (`D_800D5FCC[2]`, the second being `D_800D5FD0`), it stayed
   after them. GCC 2 assumes a scalar global and a field reached through a
   pointer don't overlap; an array element may.
-- **A value computed before a call.** `func_80048824` subtracts 0x8000
+- **A value computed before a call.** `CModuleMenuAttach` subtracts 0x8000
   in the delay slot of the call printing the value; with the difference
   in a local set before the call, it matched (the permuter).
-- **Member arrays destroyed.** `func_80048DD0` destroys two arrays of
+- **Member arrays destroyed.** `_._10CModuleMr3` destroys two arrays of
   racers from their ends, each after testing its address. Written as
   `if (o->m_7A4) { e = o->m_7A4 + 3; while (o->m_7A4 != e) ...` it
   matched; with `e != o->m_7A4`, the comparison's registers swap.
-- **Parked.** `func_80048EC4` keeps the players' count on the stack and
+- **Parked.** `CModuleMr3DisplayOn` keeps the players' count on the stack and
   its second loop's pointers in other registers.
 
 ## The functions
 
 | Function | State | Notes |
 |---|---|---|
-| `func_80046F2C` | parked | the menus set up: a module's symbols, its load, the sounds' and the stage's tables |
-| `func_800480EC` | matches | another object's tile given data |
-| `func_8004818C`, `func_800490C8` | match | a check through the vtable |
-| `func_800481E0` | matches | the race's cleanup |
-| `func_8004845C` | matches | the stage told the state |
-| `func_80048494` | parked | the game's step: the tables' addresses' order |
-| `func_800487D0` | matches | an event sent, the stage told |
-| `func_80048824` | matches | another object set up, a value from `func_800B5A1C` passed to it |
-| `func_80048980` | matches | another object's fields set |
+| `CModuleMenuStart` | parked | the menus set up: a module's symbols, its load, the sounds' and the stage's tables |
+| `CModuleMenuDisplayOn` | matches | another object's tile given data |
+| `CModuleMenuDisplayOff`, `CModuleMr3DisplayOff` | match | a check through the vtable |
+| `CModuleMenuDestroy` | matches | the race's cleanup |
+| `CModuleMenuDraw` | matches | the stage told the state |
+| `CModuleMenuFrame` | parked | the game's step: the tables' addresses' order |
+| `CModuleMenuQuit` | matches | an event sent, the stage told |
+| `CModuleMenuAttach` | matches | another object set up, a value from `func_800B5A1C` passed to it |
+| `CModuleMenuDetach` | matches | another object's fields set |
 | `func_800489E4`, `func_80048A04` | match | destructors of classes on `Cobjet` |
-| `func_80048A2C` | matches | the constructor |
+| `__10CModuleMr3` | matches | the constructor |
 | `func_80048CF4` | matches | a word stored |
 | `func_80048CFC` | matches | the race's mode checked |
-| `func_80048DD0` | matches | the destructor |
-| `func_80048EC4` | matches | the racers given their tiles' slots |
-| `func_8004911C` | matches (chunk_27b) | the race set up on its stage |
+| `_._10CModuleMr3` | matches | the destructor |
+| `CModuleMr3DisplayOn` | matches | the racers given their tiles' slots |
+| `CModuleMr3Attach` | matches (chunk_27b) | the race set up on its stage |
 
 ## Second pass
 
-- Built with `-fmove-all-movables` (the Makefile's CFLAGS for the chunk, group A's finding in the techniques): every matched function still matches, and the parked ones it touches come closer. `func_80048EC4` went from 107 to 75 off.
+- Built with `-fmove-all-movables` (the Makefile's CFLAGS for the chunk, group A's finding in the techniques): every matched function still matches, and the parked ones it touches come closer. `CModuleMr3DisplayOn` went from 107 to 75 off.
 
 ## Group B follow-up
 
-- `func_80048494` written and parked (27 off): the game's step by the
-  stage's state at 0xA90 (4: `func_800AFC0C` and chunk_22's `func_8003E3AC`,
+- `CModuleMenuFrame` written and parked (27 off): the game's step by the
+  stage's state at 0xA90 (4: `func_800AFC0C` and chunk_22's `SceneKeysInit`,
   then 3; 7: the next entry of two tables by `D_800D5F64`, clamped to 0-2;
   6: by the flags at 0xB4 and 0xBC). The stage is read through a local (no reload after the
   store at 4); the clamp is `if (v >= 0) { r = 2; if (v < 3) r = v; }
@@ -84,7 +84,7 @@ global (`D_800C5868`).
 
 ## Group B follow-up, continued
 
-- `func_80048494` from 27 to 20 off: the clamped index stored to
+- `CModuleMenuFrame` from 27 to 20 off: the clamped index stored to
   `D_800D5F64` first and the two tables then read into locals
   (`int b = D_800C57F8[r]; int c = D_800C57EC[r];`) before the store and
   the call, as the original. Left: the two tables' addresses built in the
@@ -93,17 +93,17 @@ global (`D_800C5868`).
 
 ## Return types and a large function
 
-- `func_80048494` from 20 to 14 off: chunk_28's `func_8004AC78` returns an
+- `CModuleMenuFrame` from 20 to 14 off: chunk_28's `func_8004AC78` returns an
   `int` (its definition does); declared `void` here, the global load after
   the call used another register. Left: the two tables' addresses built in
   the other order (pointer locals or the reads swapped made it worse) and
   one load after a call.
-- `func_8004911C` (380 instructions, the race set up on its stage: the
+- `CModuleMr3Attach` (380 instructions, the race set up on its stage: the
   tiles' ids from the stage's grid, two voice banks, the racers' lights by
   the stage's index, the cameras' fog) is written in full and parked, 354
   off. The calls and their arguments are the original's; the grid is
   `Grid27` (`Peer27`'s 0x30, its index at 0x28 = the peer's 0x58), the
-  race's settings `Hold27`. `func_80044F9C` (chunk_25's, variadic,
+  race's settings `Hold27`. `CModuleKeepSetLayout` (chunk_25's, variadic,
   returning what its callee returns) is declared `int (Obj27 *, int, int,
   ...)`. Left: the original spills the peer and the stage's index to the
   stack (a frame of 0x68 against 0x60), and adds the ids' constant to the
@@ -112,13 +112,13 @@ global (`D_800C5868`).
 
 ## Group 2, wave 2
 
-`func_80048A2C`, the object's constructor (178 instructions), matches,
+`__10CModuleMr3`, the object's constructor (178 instructions), matches,
 written as a plain function like the destructor: chunk_23's constructor,
 the vtable, the member at 0x9C, then the member arrays' constructors as
 GCC's own loops (`n = count - 1; do { ctor(p); p++; } while (--n !=
 -1);`, a pair of bytes set to -1 for the 12-byte entries at 0x360,
-`func_8001D108` for the racers, `func_8006A7D8` for the two 0x4C-byte
-parts at 0xC74), then the fields, a `new` built by `func_8006BDDC` and a
+`FrustumInit` for the racers, `HudSpriteInit` for the two 0x4C-byte
+parts at 0xC74), then the fields, a `new` built by `ReplayInputInit` and a
 `new` of two 0x330-byte entries built one by one. `Obj27` got the
 fields it stores (the two words at 0x310 became an array).
 
@@ -131,7 +131,7 @@ fields it stores (the two words at 0x310 became an array).
 
 ## Group 2, wave 4
 
-`func_80048494` from 14 to 9 off: the clamped index's store to
+`CModuleMenuFrame` from 14 to 9 off: the clamped index's store to
 `D_800D5F64` in a `do { } while (0)` (`tools/sweep.py dowhile`) and
 `func_8004B480` declared `int` as chunk_29 declares it (its definition in
 chunk_28 is `void`; `tools/sweep.py ret`) put the global's load after the
@@ -146,7 +146,7 @@ worse.
 
 ## Group 2c, wave 4
 
-`func_80048494`: the first table's address in a pointer local
+`CModuleMenuFrame`: the first table's address in a pointer local
 (`int *pc = &D_800C57EC[r];`, read in the call) gives the two addresses
 in the original's order with only registers off (15, 0 runs; 9 with
 runs as committed). The clamp's value is in `$a0`, the index in `$v1`
@@ -158,7 +158,7 @@ found nothing.
 
 ## Group 2e, wave 4
 
-`func_80048EC4` matches (from 75 off). Two changes: the first loop indexes
+`CModuleMr3DisplayOn` matches (from 75 off). Two changes: the first loop indexes
 the arrays (`o->m_BC[i]`, `&o->m_49C[i]`, `o->m_43C[i]`, `i--` in a
 do-while) instead of walking three pointers, so the loop pass builds the
 pointers itself, as the original's `(o + 0x43C) + i * 4` (written as
@@ -170,7 +170,7 @@ the object in `$s7` and the peer in `$s4` as in the original.
 
 ## Group 2f, wave 4
 
-`func_80046F2C` written and parked (46 of 1136 off, every instruction in
+`CModuleMenuStart` written and parked (46 of 1136 off, every instruction in
 place but 6 short runs). It builds ten objects (four with their vtable at
 0x34, six on `Cobjet`, two of whose constructors are inlined) only to put
 their vtables in a table of `{ char name[0x20]; int value; }` for the
@@ -213,8 +213,8 @@ the language's number, and fills the sounds' and the stage's tables.
   the names' destinations and the final copy's destination are built with
   one `la` each (`lui $t3; addiu $t3, $t3`, one register), which GCC
   emits for a global it thinks small: `extern int D_800C5A80;` used as
-  `(&D_800C5A80)[i]`, `extern int D_800D49F4;` as `((Name27
-  *)&D_800D49F4)[i]` (116 to 77 off). The strings and `D_800CC030` stay
+  `(&D_800C5A80)[i]`, `extern int gGameSetups;` as `((Name27
+  *)&gGameSetups)[i]` (116 to 77 off). The strings and `D_800CC030` stay
   arrays: their `%hi` goes through another register.
 - **One `memset` returning nothing.** With both `memset`s declared
   returning `void *`, the string's `%hi` took `$v1`; with both `void`, the
@@ -241,7 +241,7 @@ the language's number, and fills the sounds' and the stage's tables.
 
 ## Group 2g, wave 4
 
-`func_80046F2C` from 46 off to 38:
+`CModuleMenuStart` from 46 off to 38:
 
 - **The first object's priority raised.** `tools/regprio.py` put the
   third object (5 references, live 194) just ahead of the first (5, live
@@ -262,7 +262,7 @@ the language's number, and fills the sounds' and the stage's tables.
 
 ## Group 2h, wave 4
 
-`func_80048494` from 9 to 8 off, every instruction in place: both
+`CModuleMenuFrame` from 9 to 8 off, every instruction in place: both
 tables declared 8 bytes long (`extern int D_800C57ECs[2]
 __asm__("D_800C57EC");` and the same for `D_800C57F8`, -G8 small data)
 build their addresses in the original's order. Left: the scaled index is
@@ -282,16 +282,16 @@ it is closer. Counts are position / aligned, before -> after.
 Swaps that moved a store or a read across a call it feeds were dropped
 (checked against the original's order).
 
-- `func_8004911C`: 354/146 -> 354/130: the table's stores in another
+- `CModuleMr3Attach`: 354/146 -> 354/130: the table's stores in another
   order (`m_D4` before `m_CC`, `m_DC` after `m_BC`), two in `do { }
   while (0)`s, and `r = 1` after the `DisplaySetVSyncHook` call.
-- `func_80046F2C`: the one better variant moved the `D_800C8C0C` store
+- `CModuleMenuStart`: the one better variant moved the `D_800C8C0C` store
   after `func_800A1B54()`; the original stores it before: dropped.
-- `func_80048494`: no variant better (8/9).
+- `CModuleMenuFrame`: no variant better (8/9).
 
 ## Group 2l, wave 4
 
-- `func_80046F2C` (25 aligned): `Lang27`'s pointer is in `$a2` with the
+- `CModuleMenuStart` (25 aligned): `Lang27`'s pointer is in `$a2` with the
   result, where the original has it in `$a1` (the format's register,
   free until the `sprintf`). Two `sprintf`s per arm give the original's
   registers but not its shared tail (14 aligned, one instruction longer).
@@ -304,14 +304,14 @@ Swaps that moved a store or a read across a call it feeds were dropped
 
   `tools/sweep.py greedy`'s only find moves `D_800C8C0C`'s store across
   `func_800A1B54()`, so it is not kept.
-- `func_80048494` (6 aligned): the tables read through pointers, through a
+- `CModuleMenuFrame` (6 aligned): the tables read through pointers, through a
   byte offset or through the global again change nothing. A permuter run's
   best (`v = D_800C57ECs[r];` reused for the argument) is worse by
   `try_func.py` (10 aligned).
 
 ## Group 2m, wave 4
 
-`func_80046F2C` (25 aligned): `Lang27()` written out at both `sprintf`s
+`CModuleMenuStart` (25 aligned): `Lang27()` written out at both `sprintf`s
 (the signature's pointer in a local, an `if`/`else` into a local) gives
 the same code; as a `?:` the blocks are laid out differently (37 to 41).
 `Move27` written out after the first constructor, with or without the
@@ -319,7 +319,7 @@ the same code; as a `?:` the blocks are laid out differently (37 to 41).
 
 ## Group 2n, wave 4
 
-`func_80048494` (6 aligned). Two ideas, neither kept:
+`CModuleMenuFrame` (6 aligned). Two ideas, neither kept:
 - The scaled index shifted in place (`r <<= 2;`, then the tables read at
   a byte offset) does shift in `r`'s own register, as the original. But
   `r` then has more references than `v` and global alloc gives it `$a0`
@@ -332,14 +332,14 @@ the same code; as a `?:` the blocks are laid out differently (37 to 41).
 
 ### Second batch
 
-- `func_8004911C` (116 aligned): a closer look at the frame. The original
+- `CModuleMr3Attach` (116 aligned): a closer look at the frame. The original
   spills three values, `r` (0x30), the peer `p` (0x34) and `s` (0x38),
   where GCC spills two (`r`, `s`) and keeps `p` in `$fp`. In the original
   `$fp` holds `&o->m_BC` from the ids' loop on: the ids' loop steps a
   copy of it (`$t2`), and the tiles' loop steps another copy (`$s0`) with
   its own counter in `$s1`. The four constants of the two divisions
   (0x30000, 36, 0xC000, 12) are in saved registers in both builds, and
-  `s * 4` is kept in `$s4` across the three `func_8001D760` blocks. None
+  `s * 4` is kept in `$s4` across the three `FrustumSetup` blocks. None
   of these change it:
   - `int *bc = o->m_BC;` before the ids' loop, read as `bc[i]` in both
     loops (116);
@@ -349,7 +349,7 @@ the same code; as a `?:` the blocks are laid out differently (37 to 41).
 
 ## Group 2o, wave 4
 
-`func_8004911C`: 116 -> 56 aligned (354 -> 317 by position).
+`CModuleMr3Attach`: 116 -> 56 aligned (354 -> 317 by position).
 - `int *bc = o->m_BC;` read in both loops *and* the tiles' loop counted
   by a variable of its own (`n`): the ids' loop's `i` then lives on
   across the later loops' calls, `bc` gets `$fp` and `p`, `r` and `s`
@@ -369,13 +369,13 @@ the same code; as a `?:` the blocks are laid out differently (37 to 41).
   = g;` is propagated; the loop as an inline taking `&p->m_30` makes the
   copy but gives the loop its own counter (112); `p->m_30.m_04` in the
   loop folds to `p + 0x34` (113).
-- `func_80048494` (6): the tables' reads in other orders (`c` first,
+- `CModuleMenuFrame` (6): the tables' reads in other orders (`c` first,
   `D_800D5F68 = D_800C57F8s[r]` direct, pointer locals) are 14 to 18;
   `r <<= 2` gives `r` `$a0` and `v` `$v1` (15).
 
 ### Second batch
 
-`func_8004911C`: 56 -> 19 aligned (317 -> 183 by position). The ids'
+`CModuleMr3Attach`: 56 -> 19 aligned (317 -> 183 by position). The ids'
 loop declares the grid in its body, `Grid27 *h = &p->m_30;`, and reads
 it through `h`. `p + 0x30` is then an invariant of the loop; loop.c
 hoists it into a new register in the preheader, and CSE's second pass,
@@ -383,7 +383,7 @@ which finds `g` holding the same value there, turns it into a copy
 (`addu $a1, $s7, $zero`), the original's. `g`, with the loop's
 references gone, is allocated after the division constants (`$s7`) and
 every register through the tiles' loop is the original's. Left: the
-first light's `func_8001D760` block, where `run` and `c` are in each
+first light's `FrustumSetup` block, where `run` and `c` are in each
 other's registers (`$a3`/`$t0`). `tools/regprio.py --local` gives them
 the same priority (5 references over 20 against 7 over 28); declaring
 `c` first, reading either through `o` again, the call as an inline
@@ -392,7 +392,7 @@ taking both, or `c`'s fields in locals change nothing (or are worse, 51).
 
 ## Group 2p
 
-`func_8004911C` (19 aligned): the first `func_8001D760` block's `run`
+`CModuleMr3Attach` (19 aligned): the first `FrustumSetup` block's `run`
 and `c` are tied (5 references over 20 against 7 over 28, both 5000 in
 `tools/regprio.py --local`), and local alloc takes the lower quantity,
 `run`, first. One more reference to `c` does swap them, as predicted:
@@ -409,7 +409,7 @@ nothing either.
 
 ## Group 2q, wave 4
 
-- `func_80048494`: the original shifts the clamped index in place
+- `CModuleMenuFrame`: the original shifts the clamped index in place
   (`sll $v1, $v1, 2`) and adds the second table to it in place too. `r *=
   4;` (or `r <<= 2;`) before reading both tables at byte offsets gives
   exactly that shape, but global alloc then puts `r` in `$a0` and the
@@ -418,7 +418,7 @@ nothing either.
   higher priority, so it is allocated first and takes `$a0` over `$v1`;
   the clamp's value written before or after `r`'s declaration, or the
   offsets added either way round, don't change that.
-- `func_8004911C`: `tools/regprio.py --local` shows the tie exactly: `run`
+- `CModuleMr3Attach`: `tools/regprio.py --local` shows the tie exactly: `run`
   5 references over 20 insns and `c` 7 over 28, both 5000, so local alloc
   takes them by quantity number (birth order after sched1) and `run`,
   born first, gets `$a3`. Either a reference more for `c` (24/28) or one
@@ -426,7 +426,7 @@ nothing either.
   multiply's operands don't move the births.
 
 
-Group 2r (`func_8004911C`, still 19 aligned): more ways to add a
+Group 2r (`CModuleMr3Attach`, still 19 aligned): more ways to add a
 reference to `c` or change a life, none of which moved the tie. Declaring
 `c` before `run`, the last argument (or all three) read through
 `o->m_C70`, the last read through a copy of `c` (`Cam27 *c2 = c;`, which
@@ -436,7 +436,7 @@ different (24).
 
 ## Group 2s, wave 4
 
-`func_80046F2C` (25 aligned), the `Lang27()` arms. In the original each
+`CModuleMenuStart` (25 aligned), the `Lang27()` arms. In the original each
 inner arm sets the name's address (`addiu $a0, $sp, 0x1C8`) before the
 value (the else arm: `$a0`, then `D_800C9D40` into `$a2`, then the
 format); here the value is loaded first and `$a0` after. With `$a0` set
@@ -449,7 +449,7 @@ the two-`sprintf`s-per-arm form (14 aligned) leaves the first arm's two
 paths jumping to the call each with its own `la $a1`, where the original
 merges their tails (cross-jumping) as the second arm does.
 
-`func_80048494` (8 off, 6 aligned): the original builds the first table's
+`CModuleMenuFrame` (8 off, 6 aligned): the original builds the first table's
 address (`D_800C57EC`, the call's argument) first and the second's
 (`D_800C57F8`, stored to `D_800D5F68`) last, so the second's `addu`
 takes the scaled index's register (`$v1`, shifted in place); here the
@@ -459,7 +459,7 @@ through a pointer and the second read directly 18.
 
 ## Group 2u, wave 4
 
-- `func_80048494` (6 aligned). The scaled index in a block-local `int k
+- `CModuleMenuFrame` (6 aligned). The scaled index in a block-local `int k
   = r * 4;`, the first table's address made from it first and the second
   added to it (`pc = (int *)((u8 *)D_800C57ECs + k); b = *(int *)((u8
   *)D_800C57F8s + k);`) gives the original's instructions and order (0
@@ -473,7 +473,7 @@ through a pointer and the second read directly 18.
 
 ## Group 2v, wave 4
 
-- `func_80048494` (6 aligned). The clamp's `v` reused for the scaled
+- `CModuleMenuFrame` (6 aligned). The clamp's `v` reused for the scaled
   index (`v = r << 2;`, the tables read at that byte offset) is 7: the
   shift then goes from `$v1` into `$a0` (`v`'s register) and the addresses
   move up one register. `r <<= 2` with `r`'s clamp else-arm as `v & 0`, or
@@ -482,31 +482,31 @@ through a pointer and the second read directly 18.
 
 ## Group 3ag (permuter)
 
-`func_80048494` (6 aligned): 30 min (`-j1`), 16.6k iterations, base score
+`CModuleMenuFrame` (6 aligned): 30 min (`-j1`), 16.6k iterations, base score
 90, best 70: in case 7, `D_800C57ECs[r]` loaded into the outer `v`
 before the block, then passed as `c`. By our count that is worse (10
 aligned), and so is the same thing written without the block (10). `c`
 declared before `b` is 14.
 
-## Group 3ai: the cut at func_8004911C
+## Group 3ai: the cut at CModuleMr3Attach
 
 A flag re-sweep of the parked functions (each with `-mno-split-addresses`,
 the gcse and CSE flags and `-fmove-all-movables` toggled) found
-`func_8004911C` (19 aligned) matching as it was with unsplit addresses: the
-original loads `&D_800CA7D8` as one `la`, where split addresses schedule
+`CModuleMr3Attach` (19 aligned) matching as it was with unsplit addresses: the
+original loads `&gFrustum` as one `la`, where split addresses schedule
 the `lui` apart from its `addiu`. On the whole chunk the flag changes one
-matched function, `func_800481E0`, whose `%lo(D_800C5BB8)` sits in a
+matched function, `CModuleMenuDestroy`, whose `%lo(D_800C5BB8)` sits in a
 `jal`'s delay slot (split addresses). So the two come from code built
-differently, and chunk_27 is cut at `func_8004911C` into chunk_27b
+differently, and chunk_27 is cut at `CModuleMr3Attach` into chunk_27b
 (`-mno-split-addresses -fmove-all-movables`), as chunk_54 was for
-`func_8007F000`. The functions between `func_800481E0` and `func_8004911C`
+`func_8007F000`. The functions between `CModuleMenuDestroy` and `CModuleMr3Attach`
 build the same either way, so the cut could lie anywhere in that range; it
 sits at the function that needs it. The chunk's types moved to
 `include/langimg/chunk27.h`, shared by both files.
 
 ## Group 1al
 
-`func_80046F2C` (25 aligned) and chunk_28's `func_80049C14` (7) are
+`CModuleMenuStart` (25 aligned) and chunk_28's `func_80049C14` (7) are
 partial twins by opcodes (0.48, runs of 60, 57, 49 and 47): the class
 table, each entry a `memset`, the name's byte copy and the vtable. Both
 builds get every shared run right; the remaining differences of each are

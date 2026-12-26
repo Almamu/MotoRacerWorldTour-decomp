@@ -1,8 +1,8 @@
 # The game's chunk_35: the race's restart, collisions and camera (#36)
 
 More of the race (`Own35`, chunk_34's `Own34`), its run and bikes:
-- a call passed through to `func_8006F7A0` (`func_80057CF4`);
-- two bikes' models passed to chunk_12's `func_800297B4` when they're
+- a call passed through to `SfxRestartRace` (`func_80057CF4`);
+- two bikes' models passed to chunk_12's `MotoSlipstream` when they're
   within 0x31000, the one whose model has its value at 0x59 set first
   (`func_80058364`);
 - the camera's bike (`Cam35` at the race's 0x3EC, its bike at 0x74) of
@@ -159,9 +159,9 @@ much worse, 42 off).
 `func_800583BC` (381 instructions, never written before) written and
 parked. For each bike in the race: a crash's sound (5, or 6 for the
 bike of kind 1), then, unless it has crashed, the point ahead and the
-point behind and below (a 30-degree turn, `func_8005C5D8`), the skid
+point behind and below (a 30-degree turn, `MatRotationSV_37`), the skid
 when braking hard (by the race's kind: sound 4 above some revs, or
-`D_800C68BC` for the kind-0 bike), the smoke (`D_800C5E10`'s particles,
+`D_800C68BC` for the kind-0 bike), the smoke (`gSkidMarks`'s particles,
 the handle in the bike's 0x538), and the engine by its revs (sounds 4
 and 9, or `D_800C68DC` by the bike's kind at a random pitch). It
 needed `Body35` and `Bike35` split into the fields it uses (offsets
@@ -316,7 +316,7 @@ now the original's.
   workaround, commented).
 - The smoke: `b->m_53C` and `m->m_34` in locals before the tests (the
   original loads both before `m_14B`'s), the `m_14B && m_538 != -1` case
-  first so `func_80020868` is laid out last, and `|x|` as `(x ^ s) - s`
+  first so `SkidMarksStart` is laid out last, and `|x|` as `(x ^ s) - s`
   (`sra`, `xor`, `subu`; `__builtin_abs` branches) (to 54).
 - The engine: `g = m->m_E4;` read before `s`'s test, `g -= s;` after (to
   48); the first turn's translation zeroed as `t[0] = t[1] = t[2] = 0`
@@ -328,7 +328,7 @@ engine's `s` and `g` are in `$s3`/`$s4` where the original has `$s1`/`$s3`
 (declaration order changes nothing), the spill slots of `&mat->t` and
 `&m->m_138` (0xBC, 0xC0) are swapped, the first turn's zeros are stored
 two insns late, and the second block keeps `&d` in `$s0` where the
-original rebuilds it. A `Pool35 *` local for `D_800C5E10` changes nothing
+original rebuilds it. A `Pool35 *` local for `gSkidMarks` changes nothing
 yet (kept: the original loads it once into `$t0`).
 
 ## Wave 15 (group 3r)
@@ -492,3 +492,17 @@ write-up).
   `--keep-prob 0.85`: 36k iterations, best 10 with the same invalid idea
   (`g = kind;` under `case 3:`, before the other labels, the lookup
   through `g`).
+
+## Group D5
+
+- `func_80057814` (28 aligned, unchanged). The lap compared as
+  `q->m_04 == e->m_04` (or `e->m_04` stored straight from `b->m_lap` with
+  no `lap`): CSE folds it to the same code. `lap`, `who` and `other`
+  each `int`, `s8`, `short`, `u8` or `unsigned` (124 variants): none
+  better. The `-1` tests written against `other` (`w != other`, `t !=
+  (u32)other`, `who != other`) and `who` set before or after `other`: 28
+  or 29. `other` as the parameter `g` (its hard register preference is
+  `$a3`, the original's `other`; the row index through a copy): 34. A
+  60-minute `-j4` permuter run (base score 1280, best 710): its finds
+  drop the `D_800C89FC` test or compute `p + '1'` in a function-scope
+  variable before it (25 aligned but 194 instructions).

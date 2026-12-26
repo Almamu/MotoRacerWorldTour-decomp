@@ -1,6 +1,10 @@
 #include "common.h"
 #include "psyq.h"
 #include "langimg/vecmath.h"
+#include "langimg/timer.h"
+#include "langimg/race.h"
+#include "langimg/plane.h"
+#include "langimg/mr3.h"
 
 // Codegen: these match only declared void (their results unused;
 // vecmath.h returns the vector)
@@ -10,27 +14,6 @@ void VecShlToV(Vector3 *d, Vector3 *s, int k) __asm__("VecShlTo");
  * (docs/matching/issue-49-langimg-chunk48.md). */
 
 extern "C" {
-// A track's section, 0x68 bytes: its points
-struct Ent48 {
-    s8 m_00;
-    s8 m_01;
-    s8 m_02; // -1: the end of the track
-    u8 m_03;
-    int m_04;
-    int m_08; // how many points
-    void *m_0C;
-    u8 m_10[0x40];
-    struct Ent48 *m_50; // the next section
-    struct Ent48 *m_54; // the previous one
-    struct Link48 {
-        struct Link48 *m_00; // the next
-        short *m_04;         // a section's id
-    } m_58, m_60;            // the sections ahead, behind
-};
-// A list: its entries
-struct List48 {
-    Ent48 *m_00;
-};
 // An entry's flags
 struct Flag48 {
     int m_00;
@@ -77,35 +60,8 @@ struct Obj48 {
     Vector3 m_B4;
     u8 m_C0[0xC];
 };
-// A track: its length at 0x2C
-struct Trk48 {
-    u8 m_00[0x2C];
-    int m_2C;
-};
 // A bike, 0x568 bytes (chunk_38's Bike38)
 struct Def48;
-struct Bike48 {
-    union {
-        u32 m_00; // flags: bit 6, in the race
-        u8 m_00b[4];
-    };
-    u8 m_04[0x2C];
-    struct Def48 *m_30;
-    u8 m_34[0x534];
-};
-// The run (chunk_38's Run38)
-struct Run48 {
-    u8 m_00[0x2E8];
-    Bike48 m_2E8[5];
-    u8 m_1DF0[0x18];
-    int m_1E08; // the race's state
-};
-struct Game48 {
-    u8 m_00[0x378];
-    Run48 *m_378;
-};
-extern Game48 *gRace;
-extern int gTimerFrameMs; // the frame's time
 // What an object is set up from
 struct Src48 {
     u8 m_00[0x3C];
@@ -129,7 +85,7 @@ struct Group48 {
     int m_08;
     int m_0C; // how many bikes
     int m_10;
-    Bike48 *m_14[5];
+    RaceEntry *m_14[5];
     int m_28;
     int m_2C;
     int m_30; // how many objects
@@ -143,13 +99,12 @@ struct Group48 {
     int m_50;
 };
 
-extern int gTimerGameTime;
 // The time read as a struct's field: func_80072A3C's load then may alias the object's stores and
 // stays above them, as the original's (read as a plain int, GCC schedules it after them).
-struct Time48 {
+struct Box48 {
     int m_00;
 };
-extern Time48 D_800D60FC_s __asm__("gTimerGameTime");
+extern Box48 gTimerGameTimeBox __asm__("gTimerGameTime");
 extern int D_800C872C; // tables, declared small (chunk_37's case)
 extern int D_800C84EC;
 extern int D_800C860C;
@@ -159,20 +114,20 @@ extern int D_800C849C;
 extern int D_800C8714;
 extern int D_800C8484;
 extern int D_800C8504; // each point's next, 11 per kind
-void func_8001C4A0(Trk48 *t, int a, int b, Vector3 *v, MATRIX *m, int *z, Obj48 *o, int id);
-void *func_80070D98(Ent48 *e, int i);
+void *func_80070D98(TrackSection *e, int i);
 int func_80070CCC(void *a, Vector3 *p);
 
 void *memset(void *d, int c, unsigned int n);
 int abs(int x);
 
-Ent48 *func_8007142C(List48 *l, int i);
-int func_80070DB0(Ent48 *e);
-int func_80070DD0(Ent48 *e);
-int func_80071464(List48 *l, short *sec, short *pt, int a, int *dist, s8 step, int x, int f,
+TrackSection *func_8007142C(TrackSections *l, int i);
+int func_80070DB0(TrackSection *e);
+int func_80070DD0(TrackSection *e);
+int func_80071464(TrackSections *l, short *sec, short *pt, int a, int *dist, s8 step, int x, int f,
                   int end);
-int func_80070E40(Ent48 *e, int pt, int a, int *dist, int step, int f, int end, int hi, int lo);
-int func_800716A0(List48 *l, short *sec, short *pt, int a, int *dist, int dir, int x);
+int func_80070E40(TrackSection *e, int pt, int a, int *dist, int step, int f, int end, int hi,
+                  int lo);
+int func_800716A0(TrackSections *l, short *sec, short *pt, int a, int *dist, int dir, int x);
 void func_80071E1C(Obj48 *o);
 void func_800728E0(Obj48 *o, Src48 *q, int unused, int k, Def48 *t, int a, int n, Obj48 **prev,
                    int id, int b, int c);
@@ -182,18 +137,18 @@ void func_80073AA0(Group48 *g, int k, int *x, int *y);
 int func_80073C2C(Group48 *g, int x, int y, int c, int a, int b, int d, int e, int f);
 Obj48 *func_8007345C(Group48 *g, Group48 *h);
 int func_800731EC(Group48 *g, int k, Def48 *t, int c, int side);
-int func_80071994(void *o, int deep, Ent48 **pe, int *pi, Vector3 *x, int *pr, int *pflag);
+int func_80071994(void *o, int deep, TrackSection **pe, int *pi, Vector3 *x, int *pr, int *pflag);
 void func_80072D00(Obj48 *o);
 void func_80071ED8(Obj48 *o, Group48 *g, int c);
-int func_80074270(Group48 *g, Bike48 *b, int c);
+int func_80074270(Group48 *g, RaceEntry *b, int c);
 void func_80072ED4(Group48 *g, int c);
 void func_80072D80(Obj48 *o);
-void func_80072DA0(Group48 *g, Run48 *r);
+void func_80072DA0(Group48 *g, Race *r);
 }
 
-Ent48 *func_8007142C(List48 *l, int i) {
-    Ent48 *p = l->m_00;
-    Ent48 *r = 0;
+TrackSection *func_8007142C(TrackSections *l, int i) {
+    TrackSection *p = l->m_sections;
+    TrackSection *r = 0;
 
     if (p && i != -1) {
         r = &p[i];
@@ -204,7 +159,7 @@ Ent48 *func_8007142C(List48 *l, int i) {
 /* A walk of step points from point *pt of section *sec, through func_80070E40, into the next
  * or previous sections when it runs off one end (func_800716A0); *sec and *pt updated. 0 (and
  * *dist the largest) when it ends nowhere. */
-int func_80071464(List48 *l, short *sec, short *pt, int a, int *dist, s8 step, int x, int f,
+int func_80071464(TrackSections *l, short *sec, short *pt, int a, int *dist, s8 step, int x, int f,
                   int end) {
     int r = 0;
     int lo = -1;
@@ -215,7 +170,7 @@ int func_80071464(List48 *l, short *sec, short *pt, int a, int *dist, s8 step, i
         hi = (u32)x >> 16;
     }
     if (*pt != -1) {
-        Ent48 *e = func_8007142C(l, *sec);
+        TrackSection *e = func_8007142C(l, *sec);
         int k = *pt;
 
         if (e) {
@@ -289,13 +244,13 @@ static inline void Clear48(Cand48 *c) {
 // parameter) where the original computes it again, so the walkers' registers differ; the
 // original also loads x and a -1 before the init loop that nothing uses (24 aligned, the stack
 // slots, the calls and the length are the original's).
-int func_800716A0(List48 *l, short *sec, short *pt, int a, int *dist, int dir, int x) {
+int func_800716A0(TrackSections *l, short *sec, short *pt, int a, int *dist, int dir, int x) {
     int r = 1;
     int ends = 0;
     Cand48 c[16];
     short cs, cp;
-    Ent48 *e = func_8007142C(l, *sec);
-    Ent48::Link48 *k;
+    TrackSection *e = func_8007142C(l, *sec);
+    TrackSection::TrackSectionLink *k;
     int i, best, min;
     int *pd, *ps, *pp;
     int end;
@@ -315,7 +270,7 @@ int func_800716A0(List48 *l, short *sec, short *pt, int a, int *dist, int dir, i
     pd = &c[0].dist;
     for (; k; k = k->m_00) {
         if (k->m_04) {
-            Ent48 *n;
+            TrackSection *n;
 
             cs = *k->m_04;
             n = func_8007142C(l, cs);
@@ -364,10 +319,10 @@ int func_800716A0(List48 *l, short *sec, short *pt, int a, int *dist, int dir, i
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_48", func_800716A0);
 #endif
 
-int func_80071994(void *o, int deep, Ent48 **pe, int *pi, Vector3 *x, int *pr, int *pflag) {
+int func_80071994(void *o, int deep, TrackSection **pe, int *pi, Vector3 *x, int *pr, int *pflag) {
     int found = 0;
     int last = 0;
-    Ent48 *e = *pe;
+    TrackSection *e = *pe;
     int t;
 
     do {
@@ -389,7 +344,7 @@ int func_80071994(void *o, int deep, Ent48 **pe, int *pi, Vector3 *x, int *pr, i
                 *pi = 0;
                 *pr = 0;
             } else if (deep) {
-                Ent48 *p = e->m_54;
+                TrackSection *p = e->m_54;
                 int n = p->m_08 - 1;
 
                 if (func_80071994(o, 0, &p, &n, x, pr, pflag)) {
@@ -412,7 +367,7 @@ int func_80071994(void *o, int deep, Ent48 **pe, int *pi, Vector3 *x, int *pr, i
             *pi = e->m_08 - 1;
             *pr = func_80070CCC(func_80070D98(e, *pi), x);
         } else if (deep) {
-            Ent48 *p = e->m_50;
+            TrackSection *p = e->m_50;
             int n = 0;
             int save = *pr;
 
@@ -428,16 +383,8 @@ int func_80071994(void *o, int deep, Ent48 **pe, int *pi, Vector3 *x, int *pr, i
     return found;
 }
 
-// A plane: its normal and its distance (chunk_66's Plane66)
-struct Plane48 {
-    Vector3 *m_n;
-    int m_d;
-};
 extern "C" {
 void func_80070C10(void *a, Vector3 *f, Vector3 *b);
-Plane48 *func_80096E7C(Plane48 *p);
-void func_80096E8C(Plane48 *p, Vector3 *n, Vector3 *v);
-int func_80096F8C(Plane48 *p, Vector3 *v);
 // Two local statics' guards and the statics, the planes' normals (their constructors empty,
 // so only the guards are set). The normals are declared small, so their addresses are one la
 // each (with split addresses the second guard's delay slot takes the lui)
@@ -493,11 +440,11 @@ int func_80071BCC(Vector3 p, void *a, void *b) {
             CopyVec48(&n2, &t);
         }
         {
-            Plane48 p1;
-            Plane48 p2;
+            Plane p1;
+            Plane p2;
 
-            func_80096E7C(&p1);
-            func_80096E7C(&p2);
+            PlaneInit(&p1);
+            PlaneInit(&p2);
             if (!D_800C8454) {
                 D_800C8454 = 1;
             }
@@ -505,11 +452,11 @@ int func_80071BCC(Vector3 p, void *a, void *b) {
                 D_800C8458 = 1;
             }
             p1.m_n = (Vector3 *)&D_800CB850;
-            func_80096E8C(&p1, &n1, &f1);
-            if (func_80096F8C(&p1, &p) <= 0) {
+            PlaneSet(&p1, &n1, &f1);
+            if (PlaneDistXZ(&p1, &p) <= 0) {
                 p2.m_n = (Vector3 *)&D_800CB860;
-                func_80096E8C(&p2, &n2, &b1);
-                r = func_80096F8C(&p2, &p) >= 0;
+                PlaneSet(&p2, &n2, &b1);
+                r = PlaneDistXZ(&p2, &p) >= 0;
             }
         }
     }
@@ -562,7 +509,7 @@ static inline void VecCopyL48(Vector3 *d, Vector3 *s) {
 
 extern "C" {
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
-int func_8001B350(Pt48 **p, Vector3 *v);
+int CollPosMove(Pt48 **p, Vector3 *v);
 }
 
 static inline int Enter48(Obj48 *o) {
@@ -635,7 +582,7 @@ static inline int WrapLo48(int d, int len, int half) {
 // follow. &r through a local passed to both products (&m computed at each call, as the
 // original) took it from 77; the next point read in a variable of its own, from 90.
 void func_80071ED8(Obj48 *o, Group48 *g, int c) {
-    Trk48 *tr = (Trk48 *)c;
+    Track *tr = (Track *)c;
 
     if (!(o->m_80 & 1)) {
         return;
@@ -673,14 +620,14 @@ void func_80071ED8(Obj48 *o, Group48 *g, int c) {
         }
         o->m_84->m_04 |= 2;
         for (i = 0; i < g->m_0C; i++) {
-            int half = tr->m_2C >> 1;
-            int dd = o->m_38 - g->m_14[i]->m_30->m_208;
+            int half = tr->m_lapLength >> 1;
+            int dd = o->m_38 - ((Def48 *)g->m_14[i]->m_bike)->m_208;
 
             while (half < dd) {
-                dd -= tr->m_2C;
+                dd -= tr->m_lapLength;
             }
             while (dd < -half) {
-                dd += tr->m_2C;
+                dd += tr->m_lapLength;
             }
 
             if (dd < g->m_44 && g->m_48 < dd) {
@@ -773,13 +720,13 @@ void func_80071ED8(Obj48 *o, Group48 *g, int c) {
         pos = o->m_38;
         pos += (o->m_34 * g->m_00) >> 12;
         if (pos < 0) {
-            pos += tr->m_2C;
+            pos += tr->m_lapLength;
         }
-        if (tr->m_2C < pos) {
-            pos -= tr->m_2C;
+        if (tr->m_lapLength < pos) {
+            pos -= tr->m_lapLength;
         }
         z = 0;
-        func_8001C4A0(tr, o->m_38, pos, (Vector3 *)&p, (MATRIX *)&d, &z, o, o->m_04);
+        TrackSeek(tr, o->m_38, pos, (Vector3 *)&p, (Vector3 *)&d, &z, (int *)o, o->m_04);
         o->m_38 = pos;
         switch (o->m_78) {
         case 3:
@@ -793,7 +740,7 @@ void func_80071ED8(Obj48 *o, Group48 *g, int c) {
             o->m_3C = 0;
             break;
         }
-        func_8001B350(&o->m_AC, (Vector3 *)&p);
+        CollPosMove(&o->m_AC, (Vector3 *)&p);
         switch ((u32)o->m_AC->m_04 & 7) {
         case 7:
             col = 0x6A797E;
@@ -832,7 +779,7 @@ void func_80071ED8(Obj48 *o, Group48 *g, int c) {
             } else if (o->m_3C < 0) {
                 o->m_3C = 0;
             }
-            func_8001C4A0(tr, o->m_38, pos, (Vector3 *)&q, (MATRIX *)&s, &z, o, o->m_04 + 1);
+            TrackSeek(tr, o->m_38, pos, (Vector3 *)&q, (Vector3 *)&s, &z, (int *)o, o->m_04 + 1);
             VecSub((Vector3 *)&q, (Vector3 *)&p);
             VecMul((Vector3 *)&q, o->m_3C);
             VecShr((Vector3 *)&q, 12);
@@ -910,7 +857,7 @@ void func_800728E0(Obj48 *o, Src48 *q, int unused, int k, Def48 *t, int a, int n
  * the distances and the span, its first one from now; placed on the track
  * with prev, given a random colour. */
 void func_80072A3C(Obj48 *o, int k, int a, int n, Obj48 **prev, Src48 *q, int c) {
-    int now = D_800D60FC_s.m_00;
+    int now = gTimerGameTimeBox.m_00;
     int span;
     int i, j;
     int *t;
@@ -946,7 +893,7 @@ void func_80072A3C(Obj48 *o, int k, int a, int n, Obj48 **prev, Src48 *q, int c)
     o->m_44 = now;
     o->m_48 = now + *(int *)((u8 *)t + (o->m_78 << 2));
     if (prev) {
-        Trk48 *tr = (Trk48 *)c;
+        Track *tr = (Track *)c;
         Group48 *g = (Group48 *)q;
         int pos = o->m_38;
         int z = 0;
@@ -955,12 +902,12 @@ void func_80072A3C(Obj48 *o, int k, int a, int n, Obj48 **prev, Src48 *q, int c)
         int col;
 
         if (pos < 0) {
-            pos += tr->m_2C;
+            pos += tr->m_lapLength;
         }
-        if (tr->m_2C < pos) {
-            pos -= tr->m_2C;
+        if (tr->m_lapLength < pos) {
+            pos -= tr->m_lapLength;
         }
-        func_8001C4A0(tr, pos, pos, &v, &m, &z, o, o->m_04);
+        TrackSeek(tr, pos, pos, &v, (Vector3 *)&m, &z, (int *)o, o->m_04);
         o->m_B0 = o->m_AC;
         o->m_AC = 0;
         VecCopyL48(&o->m_B4, &v);
@@ -999,29 +946,30 @@ void func_80072D80(Obj48 *o) {
     o->m_48 = gTimerGameTime;
 }
 
-static inline Bike48 *func_80072DA0_bike(Run48 *r, int k) {
-    Bike48 *b = 0;
+static inline RaceEntry *func_80072DA0_bike(Race *r, int k) {
+    RaceEntry *b = 0;
 
     if (k >= 0) {
-        b = &r->m_2E8[k];
+        b = &r->m_entries[k];
     }
     return b;
 }
 
-void func_80072DA0(Group48 *g, Run48 *r) {
+void func_80072DA0(Group48 *g, Race *r) {
     if (g->m_2C) {
         int n, i, k;
-        Bike48 *b, *first;
+        RaceEntry *b, *first;
 
         g->m_04 = 0x12345678;
         n = 0;
         g->m_00 = 0;
         g->m_08 = 1;
-        first = r->m_2E8;
+        first = r->m_entries;
         g->m_10 = 6;
-        b = &r->m_2E8[4];
+        b = &r->m_entries[4];
         do {
-            if ((b->m_00 >> 6) & 1) {
+            // The flags' bit 6 read unsigned (srl): this chunk's original has them as a u32
+            if (((u32)b->m_flags >> 6) & 1) {
                 n++;
             }
         } while (b-- != first);
@@ -1030,11 +978,11 @@ void func_80072DA0(Group48 *g, Run48 *r) {
         g->m_0C = n;
         g->m_28 = 1;
         if (n) {
-            Bike48 **p = g->m_14;
+            RaceEntry **p = g->m_14;
 
             do {
                 b = func_80072DA0_bike(r, k++);
-                if ((b->m_00 >> 6) & 1) {
+                if (((u32)b->m_flags >> 6) & 1) {
                     *p++ = b;
                     i++;
                 }
@@ -1049,7 +997,7 @@ void func_80072DA0(Group48 *g, Run48 *r) {
 /* A group each frame: its objects marked, one of its bikes picked at random
  * and objects spawned for it, the objects moved, those done reset. */
 void func_80072ED4(Group48 *g, int c) {
-    if (g->m_2C && gRace->m_378->m_1E08 != 2) {
+    if (g->m_2C && gRace->m_race->m_1E08 != 2) {
         int i, k, keep;
         Def48 *d;
 
@@ -1059,9 +1007,9 @@ void func_80072ED4(Group48 *g, int c) {
         }
         g->m_04 = g->m_04 * 214013 + 2531011;
         k = ((g->m_04 >> 16) & 0x7FFF) % g->m_0C;
-        d = g->m_14[k]->m_30;
+        d = (Def48 *)g->m_14[k]->m_bike;
         keep = 0;
-        if (d->m_10C <= D_800C872C || (g->m_14[k]->m_00b[0] >> 7)) {
+        if (d->m_10C <= D_800C872C || (g->m_14[k]->m_flagBytes[0] >> 7)) {
             keep = 1;
         }
         for (i = 0; i < g->m_0C; i++) {

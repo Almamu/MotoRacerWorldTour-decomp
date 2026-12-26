@@ -9,22 +9,22 @@
  * (docs/matching/issue-17-langimg-chunk16.md). */
 
 extern "C" {
-void func_8002E548(Bike *b);
-void func_800630D8(Bike *b);
-void func_80063848(Bike *b, Bike *s);
+void MotoUpdateSpeed(CobjetMotoHumain *b);
+void func_800630D8(CobjetMotoHumain *b);
+void func_80063848(CobjetMotoHumain *b, CobjetMotoHumain *s);
 
 int func_8006BBC4(AnimChan *c, int dt);
 int abs(int x);
-int func_80032A14(Bike *b);
-int func_80030D70(Bike *b);
-void func_80031500(Bike *b);
-Vector3 *func_80022D20(Vector3 *out, Vector3 *in);
-void func_80022D44(Vector3 *v, int shift, int a, int b);
-void func_80023140(Vector3 *v, int len, int shift);
-void func_80033280(Bike *b);
-void func_800333F8(Bike *b, Vector3 *p, SVECTOR *r);
-int func_800334B0(Bike *b);
-void func_800334E8(Bike *b, Bike *s);
+int func_80032A14(CobjetMotoHumain *b);
+int MotoWobble(CobjetMotoHumain *b);
+void MotoTurn(CobjetMotoHumain *b);
+Vector3 *VecPerpY(Vector3 *out, Vector3 *in);
+void VecTurnSide(Vector3 *v, int shift, int a, int b);
+void VecScaleToLength(Vector3 *v, int len, int shift);
+void MotoTyreWear(CobjetMotoHumain *b);
+void MotoPlaceAt(CobjetMotoHumain *b, Vector3 *p, SVECTOR *r);
+int MotoShouldShiftUp(CobjetMotoHumain *b);
+void MotoPlaceFrom(CobjetMotoHumain *b, CobjetMotoHumain *s);
 }
 
 static inline void VecCopyL(Vector3 *d, Vector3 *s) {
@@ -38,30 +38,30 @@ static inline void VecCopyL(Vector3 *d, Vector3 *s) {
 }
 
 // The link copied member by member
-static inline void LinkCopy(BikeLink *d, BikeLink *s) {
-    d->m_00 = s->m_00;
-    d->m_04 = s->m_04;
-    d->m_08 = s->m_08;
-    d->m_0C = s->m_0C;
-    d->m_10 = s->m_10;
-    VecCopyL(&d->m_14, &s->m_14);
-    d->m_20 = s->m_20;
-    d->m_24 = s->m_24;
-    d->m_28 = s->m_28;
-    VecCopyL(&d->m_2C, &s->m_2C);
-    d->m_38 = s->m_38;
-    d->m_3C = s->m_3C;
-    d->m_40 = s->m_40;
-    d->m_44 = s->m_44;
-    d->m_48 = s->m_48;
-    d->m_4C = s->m_4C;
-    d->m_50 = s->m_50;
-    d->m_54 = s->m_54;
+static inline void LinkCopy(RacePos *d, RacePos *s) {
+    d->m_next = s->m_next;
+    d->m_prev = s->m_prev;
+    d->m_lastPrev = s->m_lastPrev;
+    d->m_ahead = s->m_ahead;
+    d->m_behind = s->m_behind;
+    VecCopyL(&d->m_n1, &s->m_n1);
+    d->m_d1 = s->m_d1;
+    d->m_s1 = s->m_s1;
+    d->m_frac = s->m_frac;
+    VecCopyL(&d->m_n2, &s->m_n2);
+    d->m_d2 = s->m_d2;
+    d->m_s2 = s->m_s2;
+    d->m_sec1 = s->m_sec1;
+    d->m_pt1 = s->m_pt1;
+    d->m_sec2 = s->m_sec2;
+    d->m_pt2 = s->m_pt2;
+    d->m_lastDist = s->m_lastDist;
+    d->m_dist = s->m_dist;
     d->m_58 = s->m_58;
-    d->m_5C = s->m_5C;
-    d->m_60 = s->m_60;
-    d->m_64 = s->m_64;
-    d->m_68 = s->m_68;
+    d->m_lane = s->m_lane;
+    d->m_place = s->m_place;
+    d->m_groupRank = s->m_groupRank;
+    d->m_placed = s->m_placed;
 }
 
 #ifdef NON_MATCHING
@@ -75,18 +75,24 @@ static inline void LinkCopy(BikeLink *d, BikeLink *s) {
  * blend, the clamp of the doubled speed ratio (the bound loaded into the
  * result first). Group 2o: the clamp's m_110 read through b->m_motor
  * again, so it is loaded again (lh) as in the original (252 to 244
- * aligned), and func_80022D20 called through a void alias (241). */
+ * aligned), and VecPerpY called through a void alias (241). */
 // A byte field read signed (lb), as the original's
 #define S8(f) (*(s8 *)&(f))
 #define CLAMP16(x, lo, hi) ((x) < (lo) ? (lo) : ((x) > (hi) ? (hi) : (x)))
 
 /* The bike's velocity blended toward its heading and slowed, then the
- * values at 0x39C, 0x3AC, 0x394 and 0xCC set from the speed, the slide
+ * values at 0x39C, m_yawStep, m_yaw and 0xCC set from the speed, the slide
  * and the motor's tables. */
 void VecNegToV(Vector3 *d, Vector3 *s) __asm__("VecNegTo");
-void func_80022D20_void(Vector3 *out, Vector3 *in) __asm__("func_80022D20");
-void func_80031500(Bike *b) {
-    int t = b->m_29C / (b->m_118 / 4096);
+void func_80022D20_void(Vector3 *out, Vector3 *in) __asm__("VecPerpY");
+/* The turn (MotoSteer): m_turnDir turned by the steering's force (the
+ * motor's m_124/m_126 by the speed, less in the air or on one wheel, and
+ * the wobble's), the velocity's direction moved towards it by the grip
+ * (less with worn tyres, m_tyreGrip), and from that m_yawStep, the lean,
+ * the slide across the heading (a crash when it's too big at speed),
+ * m_yaw and m_CC. An impact's spin (m_spin) keeps the turn its way. */
+void MotoTurn(CobjetMotoHumain *b) {
+    int t = b->m_speed / (b->m_topSpeed / 4096);
     int r = t < 0 ? 0 : (t > 0x1000 ? 0x1000 : t);
     int snd;
     Vector3 h, d, w, v, p50, p60, p70, p80, p90;
@@ -99,8 +105,8 @@ void func_80031500(Bike *b) {
     h = b->m_330;
     d = h;
     VecShr(&d, 14);
-    dot = VecDotShift(&b->m_2A0, &d, 17);
-    w = b->m_2A0;
+    dot = VecDotShift(&b->m_velocity, &d, 17);
+    w = b->m_velocity;
     b->m_488 = 0;
     if (dot < 0x20000) {
         do {
@@ -112,7 +118,7 @@ void func_80031500(Bike *b) {
         int k = 0x1000;
 
         if (b->m_58 != 1) {
-            if (b->m_149) {
+            if (b->m_throttleHeld) {
                 if (b->m_58 != 0 && S8(b->m_4D8)) {
                     k = dot / 2;
                 } else {
@@ -144,15 +150,15 @@ void func_80031500(Bike *b) {
     if ((m->m_20 & 1) && b->m_48C != 0 && b->m_48C != 3) {
         q = q * 0x4CC / 4096;
     } else {
-        if (b->m_5CC->m_10 == 0) {
-            b->m_484 += b->m_298;
+        if (b->m_state->m_onGround == 0) {
+            b->m_484 += b->m_frameMs;
             if (b->m_58 == 3) {
                 q = q * 0x1666 / 4096;
             } else {
                 q = q * 0x385 / 4096;
             }
-        } else if (b->m_5CC->m_14 != b->m_5CC->m_18) {
-            b->m_484 += b->m_298;
+        } else if (b->m_state->m_frontDown != b->m_state->m_backDown) {
+            b->m_484 += b->m_frameMs;
             if (b->m_484 > 300) {
                 q = q * 0x4CC / 4096;
             }
@@ -161,15 +167,15 @@ void func_80031500(Bike *b) {
         }
     }
     sc = 0x1000;
-    if (b->m_29C < 0x4000) {
-        sc = b->m_29C / 4;
+    if (b->m_speed < 0x4000) {
+        sc = b->m_speed / 4;
     }
-    f = q * b->m_298 / 1000;
-    e = func_80030D70(b);
+    f = q * b->m_frameMs / 1000;
+    e = MotoWobble(b);
     a = 0;
     if (S8(b->m_2E3)) {
         a = 0x1000 - (b->m_2EC << 12) / 1000;
-        if (b->m_5CC->m_00 & 4) {
+        if (b->m_state->m_00 & 4) {
             a = -a;
         }
         a = MULSHIFT(a, b->m_motor->m_120, 12);
@@ -179,18 +185,18 @@ void func_80031500(Bike *b) {
         c = b->m_424 * 0xB33 / 4096;
         c = MULSHIFT(c, b->m_motor->m_120, 12);
     }
-    force = (b->m_46C + e + a + c) * f;
+    force = (b->m_steer + e + a + c) * f;
     if (sc != 0x1000) {
         force = MULSHIFT(force, sc, 12);
     }
 
     if (S8(b->m_4DA)) {
-        if (b->m_29C >= 0x1000) {
-            v = b->m_2A0;
-            func_80023140(&v, 0x4000000, 17);
+        if (b->m_speed >= 0x1000) {
+            v = b->m_velocity;
+            VecScaleToLength(&v, 0x4000000, 17);
             if (b->m_518 == 0) {
-                b->m_46C = -b->m_46C;
-                func_80022D20_void(&p50, &b->m_2A0);
+                b->m_steer = -b->m_steer;
+                func_80022D20_void(&p50, &b->m_velocity);
                 if (VecDotShift(&p50, &h, 26) > 0) {
                     VecNegToV(&p60, &p50);
                     VecCopyL(&p50, &p60);
@@ -198,7 +204,7 @@ void func_80031500(Bike *b) {
                 VecSetLength64(&p50, 26);
                 VecCopyL(&b->m_51C, &p50);
             }
-            u = &b->m_45C;
+            u = &b->m_turnDir;
             VecMulToK(&p80, 10 - b->m_518, u);
             VecDivTo(&p90, &b->m_51C, 11 - b->m_518);
             VecDivTo(&p70, &p80, 11 - b->m_518);
@@ -216,7 +222,7 @@ void func_80031500(Bike *b) {
             b->m_518 = 0;
         }
     } else {
-        if (b->m_F0 > 0 && (u = &b->m_45C, b->m_F2)) {
+        if (b->m_spinTime > 0 && (u = &b->m_turnDir, b->m_spin)) {
             Vector3 *n = u;
             int k;
 
@@ -225,32 +231,32 @@ void func_80031500(Bike *b) {
             p50.vy = 0;
             p50.vz = -v.vx;
             k = VecDotShift(n, &p50, 26);
-            if ((b->m_F2 < 0 && k > 0) || (b->m_F2 > 0 && k < 0)) {
+            if ((b->m_spin < 0 && k > 0) || (b->m_spin > 0 && k < 0)) {
                 VecCopyL(n, &v);
-                b->m_45C.vy = 0;
+                b->m_turnDir.vy = 0;
                 VecSetLength64(n, 26);
             }
-            if ((b->m_F2 < 0 && b->m_46C > 0) || (b->m_F2 > 0 && b->m_46C < 0)) {
-                b->m_46C = 0;
+            if ((b->m_spin < 0 && b->m_steer > 0) || (b->m_spin > 0 && b->m_steer < 0)) {
+                b->m_steer = 0;
             } else if (abs(force) >= 0x418A) {
-                func_80022D44(n, 26, force * 4, 26);
-                b->m_45C.vy = 0;
+                VecTurnSide(n, 26, force * 4, 26);
+                b->m_turnDir.vy = 0;
                 VecSetLength64(n, 26);
             }
-        } else if (u = &b->m_45C, abs(force) >= 0x418A) {
-            func_80022D44(u, 26, force * 4, 26);
-            b->m_45C.vy = 0;
+        } else if (u = &b->m_turnDir, abs(force) >= 0x418A) {
+            VecTurnSide(u, 26, force * 4, 26);
+            b->m_turnDir.vy = 0;
             VecSetLength64(u, 26);
         }
     }
 
-    u = &b->m_45C;
+    u = &b->m_turnDir;
     ok = b->m_motor->m_20 & 8;
     ok = !ok;
     if (b->m_58 == 1) {
         ok = 0;
     }
-    if (ok && b->m_5CC->m_10) {
+    if (ok && b->m_state->m_onGround) {
         int k = VecDotShift(&w, u, 26) >> 14;
         int g;
 
@@ -258,7 +264,7 @@ void func_80031500(Bike *b) {
         g = (0x1000 - k) / 2;
         m = b->m_motor;
         if (m->m_16C && b->m_58 == 2) {
-            int n = m->m_185[m->m_170].m_00;
+            int n = m->m_config.m_setups[m->m_setup].m_tyres;
 
             if (n == 1) {
                 g = g * 0x1333 / 4096;
@@ -272,8 +278,8 @@ void func_80031500(Bike *b) {
             g = CLAMP16(g, 0, 0x266);
         }
         lim = g * 2;
-        if (b->m_58 == 0 && b->m_29C < 0xA000) {
-            lim = g * b->m_29C / 40960 * 2;
+        if (b->m_58 == 0 && b->m_speed < 0xA000) {
+            lim = g * b->m_speed / 40960 * 2;
         }
         lim = ((0x1000 - lim) >> 1) + 0x800;
         if (b->m_58 == 0) {
@@ -318,7 +324,7 @@ void func_80031500(Bike *b) {
         int o = b->m_470;
 
         if (o != 0x1000) {
-            if (b->m_5CC->m_10 == 0 && b->m_58 == 1) {
+            if (b->m_state->m_onGround == 0 && b->m_58 == 1) {
                 int dd = (0x1000 - o) / 16;
 
                 if (dd < 64) {
@@ -327,12 +333,12 @@ void func_80031500(Bike *b) {
                 if (o + dd > 0x1000) {
                     dd = 0x1000 - o;
                 }
-                VecMulFix(&b->m_2A0, 0x1000 - dd);
-                func_8002E548(b);
+                VecMulFix(&b->m_velocity, 0x1000 - dd);
+                MotoUpdateSpeed(b);
                 b->m_470 += dd;
             } else {
-                VecMulFix(&b->m_2A0, b->m_470);
-                func_8002E548(b);
+                VecMulFix(&b->m_velocity, b->m_470);
+                MotoUpdateSpeed(b);
                 b->m_470 = 0x1000;
             }
         }
@@ -346,8 +352,8 @@ void func_80031500(Bike *b) {
         if (z <= 0) {
             sc = r * 2;
             sc = CLAMP16(sc, m->m_128, m->m_12C);
-            if (b->m_500) {
-                sc += -b->m_500 * 61 / 4096;
+            if (b->m_tyreGrip) {
+                sc += -b->m_tyreGrip * 61 / 4096;
                 sc = CLAMP16(sc, 0, 0xFD7);
             }
         } else {
@@ -355,8 +361,8 @@ void func_80031500(Bike *b) {
             int k = m->m_132;
             int lo = m->m_128;
 
-            if (b->m_500) {
-                hi += -b->m_500 * 61 / 4096;
+            if (b->m_tyreGrip) {
+                hi += -b->m_tyreGrip * 61 / 4096;
                 hi = CLAMP16(hi, 0, 0xFD7);
             }
             if (r < z) {
@@ -372,10 +378,10 @@ void func_80031500(Bike *b) {
         sc = m->m_134;
     }
     VecMulFix(&w, sc);
-    p50 = b->m_45C;
+    p50 = b->m_turnDir;
     VecMulFix(&p50, 0x1000 - sc);
     VecAdd(&w, &p50);
-    if (b->m_5CC->m_10) {
+    if (b->m_state->m_onGround) {
         int k;
 
         p60.vx = v.vz;
@@ -387,9 +393,9 @@ void func_80031500(Bike *b) {
         if (m->m_138) {
             k = MULSHIFT(k, 0x1000 - m->m_138, 12);
         }
-        b->m_3AC += k;
+        b->m_yawStep += k;
         if (b->m_58 == 1 && !b->m_4D9) {
-            int x = MULSHIFT(k, b->m_29C, 16) * 1000 / b->m_298;
+            int x = MULSHIFT(k, b->m_speed, 16) * 1000 / b->m_frameMs;
 
             if (abs(x) > m->m_4C) {
                 b->m_4D9 = 1;
@@ -399,9 +405,9 @@ void func_80031500(Bike *b) {
     {
         int k, rr, z, y;
 
-        p60.vx = b->m_45C.vz;
+        p60.vx = b->m_turnDir.vz;
         p60.vy = 0;
-        p60.vz = -b->m_45C.vx;
+        p60.vz = -b->m_turnDir.vx;
         k = VecDotShift(&w, &p60, 26) >> 14;
         m = b->m_motor;
         rr = CLAMP16(r, 0x333, 0xF33);
@@ -411,31 +417,31 @@ void func_80031500(Bike *b) {
         if (b->m_58 == 0 && snd) {
             k = MULSHIFT(k, 0x1000 - snd / 2, 12);
         }
-        if (b->m_F0) {
-            k = k * (0x1000 - (b->m_F0 << 12) / 1000) / 4096;
+        if (b->m_spinTime) {
+            k = k * (0x1000 - (b->m_spinTime << 12) / 1000) / 4096;
         }
         y = -k * m->m_110 / 4096;
-        if (b->m_F0) {
-            y = (b->m_39C + y) / 2;
+        if (b->m_spinTime) {
+            y = (b->m_lean + y) / 2;
         }
-        if (b->m_58 == 1 && b->m_29C < 0x10000) {
-            y = (b->m_39C + y) / 2;
+        if (b->m_58 == 1 && b->m_speed < 0x10000) {
+            y = (b->m_lean + y) / 2;
         }
         if (S8(b->m_4DA)) {
-            y = b->m_39C - b->m_39C / (11 - b->m_518);
+            y = b->m_lean - b->m_lean / (11 - b->m_518);
         }
-        if (b->m_58 == 0 && b->m_29C < 0xA000) {
-            y = y * b->m_29C / 40960;
+        if (b->m_58 == 0 && b->m_speed < 0xA000) {
+            y = y * b->m_speed / 40960;
         }
         y = CLAMP16(y, -b->m_motor->m_110, b->m_motor->m_110);
         if (m->m_20 & 1) {
-            func_8006BBC4(&b->m_49C, b->m_298);
-            b->m_39C = y;
+            func_8006BBC4(&b->m_49C, b->m_frameMs);
+            b->m_lean = y;
             if (b->m_49C.m_00) {
-                b->m_39C = y + b->m_49C.m_00 * b->m_498 / 4096;
+                b->m_lean = y + b->m_49C.m_00 * b->m_498 / 4096;
             }
         } else {
-            b->m_39C = y;
+            b->m_lean = y;
         }
     }
     {
@@ -446,8 +452,8 @@ void func_80031500(Bike *b) {
         p70.vz = -h.vx;
         VecShr(&p70, 14);
         dl = VecDotShift(&w, &p70, 26);
-        b->m_440 = dl;
-        if (b->m_58 == 0 && !S8(b->m_4DA) && b->m_29C > 0xA000 && abs(dl) >= 0x99A) {
+        b->m_slide = dl;
+        if (b->m_58 == 0 && !S8(b->m_4DA) && b->m_speed > 0xA000 && abs(dl) >= 0x99A) {
             b->m_54->m_187 = -4;
         }
         if (b->m_motor->m_20 & 1) {
@@ -457,26 +463,26 @@ void func_80031500(Bike *b) {
         }
         d2 = VecDotShift(u, &p70, 26);
         x = MULSHIFT(0x1000 - snd, dl, 12) + MULSHIFT(snd, d2, 12);
-        if (b->m_F0) {
-            x = x * (0x1000 - (b->m_F0 << 12) / 1000) / 4096;
+        if (b->m_spinTime) {
+            x = x * (0x1000 - (b->m_spinTime << 12) / 1000) / 4096;
         }
         if ((b->m_motor->m_20 & 1) && b->m_48C != 0 && b->m_48C != 3) {
             x = CLAMP16(x, -0x80, 0x80);
         }
-        b->m_394 += x * 16;
+        b->m_yaw += x * 16;
         m = b->m_motor;
-        o = (b->m_46C << 12) / m->m_120;
+        o = (b->m_steer << 12) / m->m_120;
         o = CLAMP16(o, -0x1000, 0x1000);
         {
-            int z = 0x1000 - b->m_29C / 30;
+            int z = 0x1000 - b->m_speed / 30;
 
             if (z < 0) {
                 z = 0;
             }
             o = o * z / 4096;
         }
-        if (abs(b->m_440) > 16) {
-            int n = b->m_440 * 3 / 4;
+        if (abs(b->m_slide) > 16) {
+            int n = b->m_slide * 3 / 4;
 
             if (b->m_58 == 0) {
                 n *= 2;
@@ -493,23 +499,25 @@ void func_80031500(Bike *b) {
     }
 }
 #else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_16", func_80031500);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_16", MotoTurn);
 #endif
 
 #ifdef NON_MATCHING
-/* 39 off, 539 instructions as the original's. The clamps are nested ?:s
- * (the power into its own variable, the low end of hi through hi), the
+/* 22 off aligned, 539 instructions as the original's. The clamps are nested
+ * ?:s (the power into its own variable, the low end of hi through hi), the
  * three flag bytes read through S8() and the targets stored in each arm
- * (one store after cross-jumping). Left: the original copies the motor
- * after its load (addu $a2, $a0 in the m_16C test's delay slot) and reads
- * its 0x13C through the copy, in the m_58 == 2 and == 1 arms; GCSE's PRE
- * makes that copy for a second b->m_motor load, but its copy propagation
- * then takes it away. And the ratio's registers at the start. */
+ * (one store after cross-jumping). The m_58 == 1 arm reads the motor through
+ * b->m_motor each time, with no local: GCSE's PRE then keeps the copy the
+ * original makes in the m_16C test's delay slot. Left: in that arm the
+ * original reads 0x13C through the copy ($t1) and 0x120 through the load
+ * ($a0), here the other way round ($a2, $a0); the ratio's copy t in $t1 for
+ * the original's $a2; the m_58 == 2 arm's copy; and the low gear's targets,
+ * whose == 0 case the original lays out first. */
 /* The engine sound channel's range from the speed and the motor, its
  * target set by the bike's state; the wheelie and slide flags at 0x4D8 and
  * 0x4D9, the flag 0x4DA when one ends. */
-int func_80032A14(Bike *b) {
-    int s = b->m_29C / (b->m_118 / 4096);
+int func_80032A14(CobjetMotoHumain *b) {
+    int s = b->m_speed / (b->m_topSpeed / 4096);
     int r = s < 0 ? 0 : (s > 0x1000 ? 0x1000 : s);
     int t = r;
     int lo, hi, f;
@@ -523,7 +531,7 @@ int func_80032A14(Bike *b) {
 
         lo = m->m_13A;
         if (m->m_16C) {
-            int k = m->m_185[m->m_170].m_00;
+            int k = m->m_config.m_setups[m->m_setup].m_tyres;
 
             if (k == 1) {
                 lo += 0x199;
@@ -533,11 +541,9 @@ int func_80032A14(Bike *b) {
         }
         hi = m->m_13C;
     } else if (b->m_58 == 1) {
-        Motor *m = b->m_motor;
-
-        lo = m->m_13A;
-        if (m->m_16C) {
-            int k = m->m_185[m->m_170].m_00;
+        lo = b->m_motor->m_13A;
+        if (b->m_motor->m_16C) {
+            int k = b->m_motor->m_config.m_setups[b->m_motor->m_setup].m_tyres;
 
             if (k == 1) {
                 lo += 0xA3;
@@ -546,15 +552,15 @@ int func_80032A14(Bike *b) {
             }
         }
         if (!b->m_4D9) {
-            int d = (m->m_13C - lo) * t / 4096;
-            int q = (b->m_46C << 12) / m->m_120;
+            int d = (b->m_motor->m_13C - lo) * t / 4096;
+            int q = (b->m_steer << 12) / b->m_motor->m_120;
 
             int c = q < -0x1000 ? -0x1000 : (q > 0x1000 ? 0x1000 : q);
 
             d = d * abs(c) / 4096;
             lo += d;
         }
-        hi = m->m_13C;
+        hi = b->m_motor->m_13C;
     } else if (b->m_58 == 0) {
         Motor *m = b->m_motor;
 
@@ -582,10 +588,10 @@ int func_80032A14(Bike *b) {
             hi = b->m_494;
             lo = hi;
         } else {
-            if ((b->m_14F & 2) || (b->m_14F & 1)) {
+            if ((b->m_offRoad & 2) || (b->m_offRoad & 1)) {
                 hi = r;
                 hi = hi < 0x800 ? 0x800 : (m->m_13C < hi ? m->m_13C : hi);
-            } else if (gRace->m_378->m_10->m_state == 7 && b->m_F0 > 0 && b->m_F2) {
+            } else if (gRace->m_race->m_10->m_state == 7 && b->m_spinTime > 0 && b->m_spin) {
                 hi = r;
                 hi = hi < 0x800 ? 0x800 : (m->m_13C < hi ? m->m_13C : hi);
             }
@@ -593,7 +599,7 @@ int func_80032A14(Bike *b) {
         }
     }
     if ((b->m_motor->m_20 & 4) && r > 0x1000) {
-        b->m_47C -= b->m_298;
+        b->m_47C -= b->m_frameMs;
         if (b->m_47C <= 0) {
             b->m_47C = (b->m_pos.vx + b->m_pos.vz) % 1000;
             if (!b->m_478 && (b->m_pos.vy & 1)) {
@@ -606,55 +612,55 @@ int func_80032A14(Bike *b) {
         b->m_478 = 0;
     }
     if (b->m_58 == 1) {
-        if (b->m_14A) {
+        if (b->m_braking) {
             b->m_4D9 = 1;
         } else if (b->m_4D9) {
             Vector3 w;
 
             w.vy = 0;
-            w.vx = b->m_2A0.vz;
-            w.vz = -b->m_2A0.vx;
+            w.vx = b->m_velocity.vz;
+            w.vz = -b->m_velocity.vx;
             VecSetLength64(&w, 17);
             if (abs(VecDotShift(&b->m_330, &w, 17) >> 14) < 0x100) {
                 b->m_4D9 = 0;
             }
         }
-    } else if (b->m_118 / 2 < b->m_29C && b->m_14A) {
-        if (abs(b->m_39C) >= 0xCCD && !b->m_2DD) {
+    } else if (b->m_topSpeed / 2 < b->m_speed && b->m_braking) {
+        if (abs(b->m_lean) >= 0xCCD && !b->m_lastBraking) {
             b->m_4D9 = 1;
         }
-    } else if (!b->m_14A) {
-        if (b->m_4D9 && b->m_118 / 3 < b->m_29C) {
+    } else if (!b->m_braking) {
+        if (b->m_4D9 && b->m_topSpeed / 3 < b->m_speed) {
             b->m_4DA = 1;
         }
         b->m_4D9 = 0;
     }
     if (b->m_58 == 0) {
-        if (b->m_118 / 3 < b->m_29C && b->m_2DF) {
-            if (abs(b->m_39C) >= 0x99A && !b->m_2E1) {
+        if (b->m_topSpeed / 3 < b->m_speed && b->m_boost) {
+            if (abs(b->m_lean) >= 0x99A && !b->m_lastBoost) {
                 b->m_4D8 = 1;
                 b->m_4D4 = 0;
             }
-        } else if (!b->m_2DF) {
+        } else if (!b->m_boost) {
             if (S8(b->m_4D8)) {
                 b->m_4DA = 1;
             }
             b->m_4D8 = 0;
         }
         if (S8(b->m_4D8)) {
-            b->m_4D4 += b->m_298;
+            b->m_4D4 += b->m_frameMs;
             if (b->m_4D4 >= 0x1C3) {
                 b->m_4D8 = 0;
                 b->m_4DA = 1;
             }
         }
     } else if (b->m_58 != 1) {
-        Motion *mo = b->m_5CC;
+        MotoState *mo = b->m_state;
 
-        if (mo->m_10) {
-            if (b->m_29C > 0x400 && b->m_2DF && abs(b->m_39C) >= 0x334) {
+        if (mo->m_onGround) {
+            if (b->m_speed > 0x400 && b->m_boost && abs(b->m_lean) >= 0x334) {
                 b->m_4D8 = 1;
-            } else if (!(mo->m_00 & 0x80) || !b->m_149) {
+            } else if (!(mo->m_00 & 0x80) || !b->m_throttleHeld) {
                 if (S8(b->m_4D8)) {
                     b->m_4D8 = 0;
                 }
@@ -664,15 +670,15 @@ int func_80032A14(Bike *b) {
         }
     }
     f = 0;
-    if ((b->m_14F & 2) || (b->m_14F & 1)) {
+    if ((b->m_offRoad & 2) || (b->m_offRoad & 1)) {
         if (b->m_480 >= 0x97) {
             f = 1;
         }
-        b->m_480 += b->m_298;
+        b->m_480 += b->m_frameMs;
     } else {
         b->m_480 = 0;
     }
-    if (gRace->m_378->m_10->m_state == 7 && b->m_F0 > 0 && b->m_F2) {
+    if (gRace->m_race->m_10->m_state == 7 && b->m_spinTime > 0 && b->m_spin) {
         f = 1;
     }
     if (b->m_478 || (*(u32 *)&b->m_4D8 & 0xFFFFFF) || S8(b->m_2E3)) {
@@ -720,67 +726,73 @@ int func_80032A14(Bike *b) {
         b->m_4B8.m_04 = hi;
     }
     b->m_4B8.m_0C = 0x800;
-    func_8006BBC4(&b->m_4B8, b->m_298);
+    func_8006BBC4(&b->m_4B8, b->m_frameMs);
     return b->m_4B8.m_00;
 }
 #else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_16", func_80032A14);
 #endif
 
-void func_80033280(Bike *b) {
-    if (!b->m_58 && b->m_motor->m_16C && b->m_29C > 0x3000) {
-        int t = b->m_504 += b->m_298;
-        int k = b->m_motor->m_185[b->m_motor->m_170].m_00;
+/* The tyres' grip by the time ridden (above 3 m/s, with the motor's m_16C,
+ * the first motor kind): tyres 0 from 1 down to -1 between 60 and 120
+ * s, tyres 2 from -1 up to 1 over 120 s, tyres 1 nothing. */
+void MotoTyreWear(CobjetMotoHumain *b) {
+    if (!b->m_58 && b->m_motor->m_16C && b->m_speed > 0x3000) {
+        int t = b->m_tyreTime += b->m_frameMs;
+        int k = b->m_motor->m_config.m_setups[b->m_motor->m_setup].m_tyres;
 
         if (k == 0) {
             if (t <= 59999) {
-                b->m_500 = 0x1000;
+                b->m_tyreGrip = 0x1000;
             } else if (t <= 119999) {
-                b->m_500 = 0x1000 - ((t / 60 - 1000) << 13) / 1000;
+                b->m_tyreGrip = 0x1000 - ((t / 60 - 1000) << 13) / 1000;
             } else {
-                b->m_500 = -0x1000;
+                b->m_tyreGrip = -0x1000;
             }
         } else if (k == 2) {
             if (t > 119999) {
-                b->m_500 = 0x1000;
+                b->m_tyreGrip = 0x1000;
             } else {
-                b->m_500 = ((t / 60) << 12) / 1000 - 0x1000;
+                b->m_tyreGrip = ((t / 60) << 12) / 1000 - 0x1000;
             }
         } else {
-            b->m_500 = 0;
+            b->m_tyreGrip = 0;
         }
     }
 }
 
-void func_800333F8(Bike *b, Vector3 *p, SVECTOR *r) {
+void MotoPlaceAt(CobjetMotoHumain *b, Vector3 *p, SVECTOR *r) {
     u16 e;
 
     VecCopyL(&b->m_pos, p);
     *(SVECTOR *)&b->m_rx = *r;
-    func_80024584(b);
-    func_8002E548(b);
-    e = b->m_motor->m_26;
+    MotoPlace(b);
+    MotoUpdateSpeed(b);
+    e = b->m_motor->m_idle;
     b->m_gear = 0;
     b->m_clutch = 2;
     b->m_3F4 = 1;
     b->m_61 = 1;
     b->m_110 = 0;
-    b->m_F4 = 0;
+    b->m_accel = 0;
     b->m_2BC = e;
     func_800630D8(b);
     b->m_40C = 1;
-    b->m_2C0 = 0;
-    b->m_2F0 = 0x1000;
+    b->m_drive = 0;
+    b->m_torqueBoost = 0x1000;
 }
 
-int func_800334B0(Bike *b) {
+// Past this gear's upshift speed: the dashboard's shift light (chunk_57)
+int MotoShouldShiftUp(CobjetMotoHumain *b) {
     if (b->m_58 == 3) {
         return 0;
     }
-    return b->m_29C > b->m_motor->m_upshift[b->m_gear];
+    return b->m_speed > b->m_motor->m_upshift[b->m_gear];
 }
 
-void func_800334E8(Bike *b, Bike *s) {
+// The bike put where s is (its position, angles and place on the track), for
+// a bike replacing another (chunk_32)
+void MotoPlaceFrom(CobjetMotoHumain *b, CobjetMotoHumain *s) {
     SVECTOR r, a;
 
     VecCopyL(&b->m_pos, &s->m_pos);
@@ -788,10 +800,10 @@ void func_800334E8(Bike *b, Bike *s) {
     r = a;
     *(SVECTOR *)&b->m_rx = r;
     LinkCopy(&b->m_1B4, &s->m_1B4);
-    func_80024584(b);
-    VecCopyL(&b->m_78, &s->m_78);
-    VecShl(&b->m_78, 5);
-    VecCopyL(&b->m_5C8->m_04, &b->m_78);
+    MotoPlace(b);
+    VecCopyL(&b->m_lastPos, &s->m_lastPos);
+    VecShl(&b->m_lastPos, 5);
+    VecCopyL(&b->m_lastState->m_pos, &b->m_lastPos);
     func_80063848(b, s);
     b->m_61 = 1;
 }

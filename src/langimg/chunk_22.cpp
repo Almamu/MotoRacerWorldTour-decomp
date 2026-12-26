@@ -1,173 +1,22 @@
 #include "common.h"
+#include "langimg/font.h"
 #include "langimg/frame.h"
-
-// A view: how many pairs (bits 28-29), a callback
-struct View22 {
-    u8 m_00[0x2C];
-    struct {
-        unsigned m_lo : 28;
-        int m_n : 2;
-        unsigned m_hi : 2;
-    } m_2C;
-    u32 m_30; // bit 9, a text id at bits 10-25
-    u8 m_34[0x3C];
-    void (*m_70)(struct Game22 *g);
-};
-
-// A view's entry: its kind, and a word with a number and a mask
-struct Obj22 {
-    int m_00; // -1 for none
-    u8 m_04[4];
-    short m_08; // how many elements
-    short m_0A; // the current one
-    struct Elem22 **m_0C;
-    u8 m_10[0x10];
-    struct {
-        unsigned m_n : 10;
-        unsigned m_b : 2;
-        int m_mask : 16;
-        unsigned m_c : 4;
-    } m_20;
-};
-
-// An element's state: its flags and two words
-struct State22 {
-    u8 m_00[4];
-    int m_04;
-    u8 m_08[8];
-    int *m_10;
-    u8 m_14[0x44];
-    int *m_58;
-};
-
-// A view entry's element: its kind, flags
-struct Elem22 {
-    short m_00;
-    u16 m_02;
-    u8 m_04[0x24];
-    State22 *m_28;
-    u8 m_2C[0x24];
-    int m_50;
-};
-
-// A script call's context: its key and the game object
-struct Arg22 {
-    int m_00;
-    struct Game22 *m_04;
-};
-
-// What a view's lookup returns: an array
-struct Item22 {
-    u8 m_00[0x28];
-    int *m_28;
-};
-
-// A 32-byte entry
-struct Ent22 {
-    u8 m_00[0x20];
-};
-
-struct Item22b {
-    u8 m_00[0x28];
-    Ent22 *m_28;
-};
-
-// A 0x98-byte slot
-struct Slot22 {
-    int m_00;
-    int m_04;
-    // the handlers by kind, then a second copy from 0x44
-    int m_08, m_0C, m_10, m_14, m_18, m_1C, m_20, m_24, m_28, m_2C, m_30, m_34, m_38, m_3C, m_40,
-        m_44, m_48, m_4C, m_50, m_54, m_58, m_5C, m_60, m_64, m_68, m_6C, m_70, m_74, m_78, m_7C,
-        m_80, m_84, m_88, m_8C, m_90, m_94;
-};
-
-// The game object (chunk_69's Game69)
-struct Game22 {
-    u8 m_00[0x10];
-    int m_10; // timers
-    int m_14;
-    int m_18, m_1C, m_20; // text ids
-    u8 m_24[0x18];
-    Arg22 m_3C; // the scripts' contexts, by set
-    Arg22 m_44;
-    u8 m_4C[0x44];
-    void *m_90[8]; // images, by m_178
-    void *m_B0, *m_B4;
-    void *m_B8; // the font
-    u8 m_BC[8];
-    int m_C4;
-    int m_C8, m_CC, m_D0; // x's
-    int m_D4;             // y
-    u8 m_D8[0x84];
-    int *m_15C;
-    u8 m_160[0x18];
-    int m_178;
-    u8 m_17C[0x904];
-    View22 *m_A80;
-    View22 *m_A84;
-    u8 m_A88[4];
-    int m_A8C;
-    int m_A90; // the mode
-    int m_A94; // flags
-    u8 m_A98[0x24];
-    Slot22 *m_ABC;
-};
+#include "langimg/timer.h"
+#include "langimg/menu.h"
 
 extern char D_800C4E14[];
-extern char D_800C4E20[];
-extern int D_800C4D98[];
+extern char gPageListName[];
+extern int gSceneKeyTaken[]; // by player: its press or back key handled this frame
 // The same table declared 8 bytes long: as -G8 small data, GCC adds the index
 // before loading its address, as the original
-extern int D_800C4D98s[2] __asm__("D_800C4D98");
+extern int gSceneKeyTakenArr[2] __asm__("gSceneKeyTaken");
 
 extern "C" {
 int sprintf(char *buf, const char *fmt, ...);
-void *func_8003AA90(View22 *v, char *name);
-void func_8003CBA0(Game22 *g, Ent22 *e, int a);
-void func_8003CC9C(Game22 *g, int a);
-void func_8003FC28(Game22 *g, int a, int b);
-int func_8003D60C(Game22 *g);
-int func_8003D674(Game22 *g, int *sp);
-int func_8003D714(Game22 *g, int *sp);
-int func_8003D73C(Game22 *g, int *sp);
-int func_8003D7F0(Game22 *g, int *sp);
-int func_8003D8B4(Game22 *g, int *sp);
-int func_8003D8FC(Game22 *g, int *sp);
-int func_8003D924(Game22 *g, int *sp);
-int func_8003D970(Game22 *g, int *sp);
-void func_8003D9CC(Game22 *g, int *sp, int *p);
-void func_8003EC6C(Game22 *g, int i, int v);
-Obj22 *func_8003B038(View22 *v, int a, int b);
-int func_8003899C(Obj22 *o, int a);
-void func_800394D8(Obj22 *o, Game22 *g);
-void func_8003907C(Obj22 *o, Game22 *g);
-void func_8003DD8C(int *p, int x, Arg22 *c);
-void func_8003DE84(int *p, int x, Arg22 *c);
-void func_8003E5B0(Game22 *g);
-void func_80038BBC(Obj22 *o, Game22 *g);
-void func_8003CDEC(Game22 *g, Obj22 *o);
-void func_8003D9EC(int *p, int x, Arg22 *c);
-void func_80038CE4(Obj22 *o, Game22 *g);
-void func_8003D334(Game22 *g, Obj22 *o);
-void func_8003DB9C(int *p, int x, Arg22 *c);
-void func_8003DF7C(int *p, int x, Arg22 *c);
-void func_8003E194(int *p, int x, Arg22 *c);
-void func_8003EC90(Game22 *g, int i, int set, void (*f)(int *p, int x, Arg22 *c));
-void func_8003E3AC(Game22 *g);
-int func_8003F0F8(Game22 *g, int kind, int set);
-void func_80038E0C(Obj22 *o, Game22 *g);
-void func_80038F44(Obj22 *o, Game22 *g);
-extern int gTimerElapsed; // the frame's time
-extern int D_800C89D0;
-extern u8 D_800C89D4, D_800C89D5;
 extern u8 D_800C885C, D_800C885D;
 extern void *D_800C8C0C;
 void func_80077BE4(void *img, int a, int x, int y);
 void *func_80086A38(void *b, int id);
-void func_80080F30(void *font, void *t, int x, int y);
-void func_80080F8C(void);
-void func_8003E6FC(Game22 *g);
 }
 
 // ui.h's ADD_PRIM: links packet p in at ordering table entry ot (lwl/swl on the links' 3 bytes)
@@ -188,406 +37,406 @@ void func_8003E6FC(Game22 *g);
     })
 #define XY22(x, y) (((x) & 0xFFFF) | ((y) << 16))
 
-int func_8003D60C(Game22 *g) {
+int SceneDisp(Scene *g) {
     if (g) {
-        View22 *v;
+        ScenePage *v;
 
-        if (g->m_A90 == 1 || g->m_A90 == 4) {
-            v = g->m_A84;
+        if (g->m_state == 1 || g->m_state == 4) {
+            v = g->m_prev;
         } else {
-            v = g->m_A80;
+            v = g->m_page;
         }
-        if (v && v->m_70) {
-            v->m_70(g);
+        if (v && v->m_onDisp) {
+            v->m_onDisp(g);
         }
     }
     return 1;
 }
 
 /* An entry of a named list, by number. */
-int func_8003D674(Game22 *g, int *sp) {
+int ScriptPageDLInt(Scene *g, int *sp) {
     int r = 0;
-    View22 *v;
+    ScenePage *v;
     int i;
     char buf[24];
-    Item22 *it;
+    SceneList *it;
 
-    if (g->m_A90 == 1 || g->m_A90 == 4) {
-        v = g->m_A84;
+    if (g->m_state == 1 || g->m_state == 4) {
+        v = g->m_prev;
     } else {
-        v = g->m_A80;
+        v = g->m_page;
     }
     i = sp[-1];
     sprintf(buf, D_800C4E14, sp[-2]);
-    it = (Item22 *)func_8003AA90(v, buf);
+    it = PageFindList(v, buf);
     if (it) {
-        r = it->m_28[i];
+        r = ((int *)it->m_data)[i];
     }
     return r;
 }
 
-int func_8003D714(Game22 *g, int *sp) {
+int ScriptIf(Scene *g, int *sp) {
     return sp[-3] ? sp[-2] : sp[-1];
 }
 
-int func_8003D73C(Game22 *g, int *sp) {
-    View22 *v;
+int ScriptChangePage(Scene *g, int *sp) {
+    ScenePage *v;
     int f;
     int a;
     int i;
 
-    if (g->m_A90 == 1 || g->m_A90 == 4) {
-        v = g->m_A84;
+    if (g->m_state == 1 || g->m_state == 4) {
+        v = g->m_prev;
     } else {
-        v = g->m_A80;
+        v = g->m_page;
     }
-    f = g->m_A94;
+    f = g->m_flags;
     a = sp[-2];
     i = sp[-1];
     if (!(f & 0x100) && a) {
-        g->m_A94 = f | 0x100;
+        g->m_flags = f | 0x100;
         if (i == -1) {
-            g->m_A94 = f | 0x104;
+            g->m_flags = f | 0x104;
         } else {
-            Item22b *it = (Item22b *)func_8003AA90(v, D_800C4E20);
+            SceneList *it = PageFindList(v, gPageListName);
 
             if (it) {
-                func_8003CBA0(g, &it->m_28[i], 0);
+                SceneOpenPage(g, (char *)it->m_data + i * 32, 0);
             }
         }
     }
     return 0;
 }
 
-int func_8003D7F0(Game22 *g, int *sp) {
-    View22 *v;
+int ScriptCondChangePage(Scene *g, int *sp) {
+    ScenePage *v;
     int f;
     int c;
     int i;
 
-    if (g->m_A90 == 1 || g->m_A90 == 4) {
-        v = g->m_A84;
+    if (g->m_state == 1 || g->m_state == 4) {
+        v = g->m_prev;
     } else {
-        v = g->m_A80;
+        v = g->m_page;
     }
-    f = g->m_A94;
+    f = g->m_flags;
     c = sp[-3];
     if (!(f & 0x100)) {
-        g->m_A94 = f | 0x100;
+        g->m_flags = f | 0x100;
         if (c) {
             i = sp[-2];
         } else {
             i = sp[-1];
         }
         if (i == -1) {
-            g->m_A94 |= 4;
+            g->m_flags |= 4;
         } else {
-            Item22b *it = (Item22b *)func_8003AA90(v, D_800C4E20);
+            SceneList *it = PageFindList(v, gPageListName);
 
             if (it) {
-                func_8003CBA0(g, &it->m_28[i], 0);
+                SceneOpenPage(g, (char *)it->m_data + i * 32, 0);
             }
         }
     }
     return 0;
 }
 
-int func_8003D8B4(Game22 *g, int *sp) {
-    int f = g->m_A94;
+int ScriptGoBackPage(Scene *g, int *sp) {
+    int f = g->m_flags;
     int r = sp[-1];
 
     if (!(f & 0x100) && r) {
-        g->m_A94 = f | 0x100;
-        func_8003CC9C(g, 1);
+        g->m_flags = f | 0x100;
+        SceneBack(g, 1);
     }
     return r;
 }
 
-int func_8003D8FC(Game22 *g, int *sp) {
+int ScriptEndMenu(Scene *g, int *sp) {
     int r = sp[-1];
-    int f = g->m_A94;
+    int f = g->m_flags;
 
     if (!(f & 0x100) && r) {
-        g->m_A94 = f | 0x104;
+        g->m_flags = f | 0x104;
     }
     return r;
 }
 
-int func_8003D924(Game22 *g, int *sp) {
+int ScriptPlaySnd(Scene *g, int *sp) {
     int r = sp[-2];
 
     if (r) {
-        func_8003FC28(g, -1, g->m_15C[sp[-1]]);
+        ScenePlaySound(g, -1, g->m_sounds[sp[-1]]);
     }
     return r;
 }
 
-int func_8003D970(Game22 *g, int *sp) {
+int ScriptCondPlaySnd(Scene *g, int *sp) {
     int r = sp[-3];
 
     if (r) {
-        func_8003FC28(g, -1, g->m_15C[sp[-2]]);
+        ScenePlaySound(g, -1, g->m_sounds[sp[-2]]);
     } else {
-        func_8003FC28(g, -1, g->m_15C[sp[-1]]);
+        ScenePlaySound(g, -1, g->m_sounds[sp[-1]]);
     }
     return r;
 }
 
-void func_8003D9CC(Game22 *g, int *sp, int *p) {
+void SceneKeyClear(Scene *g, int *sp, int *p) {
     int i = *p;
 
     // A permuter workaround: the load before the table's address
     do {
     } while (0);
-    D_800C4D98[i - 1] = 0;
+    gSceneKeyTaken[i - 1] = 0;
 }
 
-/* Once per player (D_800C4D98): with the key 0xFF in mode 5, the view's
+/* Once per player (gSceneKeyTaken): with the key 0xFF in mode 5, the view's
  * three entries' letters stepped up; in mode 0, the entries whose number
  * is the key started. */
-void func_8003D9EC(int *p, int x, Arg22 *c) {
-    Arg22 *cc = c;
-    Game22 *g = cc->m_04;
-    View22 *v;
+void SceneKeyPress(int *p, int x, ScenePlayer *c) {
+    ScenePlayer *cc = c;
+    Scene *g = cc->m_scene;
+    ScenePage *v;
     int i;
     int f;
     int k;
 
-    if (g->m_A90 == 1 || g->m_A90 == 4) {
-        v = g->m_A84;
+    if (g->m_state == 1 || g->m_state == 4) {
+        v = g->m_prev;
     } else {
-        v = g->m_A80;
+        v = g->m_page;
     }
     i = 0;
-    if (D_800C4D98s[cc->m_00 - 1]) {
+    if (gSceneKeyTakenArr[cc->m_bit - 1]) {
         return;
     }
-    f = g->m_A94;
+    f = g->m_flags;
     k = *p;
     if (f & 0x80) {
         if (k) {
             return;
         }
-        g->m_A94 = f & ~0x80;
+        g->m_flags = f & ~0x80;
     }
-    if (g->m_A90 == 5 && k == 0xFF) {
+    if (g->m_state == 5 && k == 0xFF) {
         for (; i < 3; i++) {
-            Obj22 *o = func_8003B038(v, i, cc->m_00);
+            WidgetList *o = PageGroupList(v, i, cc->m_bit);
 
             if (o) {
-                if (!(o->m_20.m_mask & cc->m_00)) {
+                if (!(o->m_key.m_players & cc->m_bit)) {
                     return;
                 }
-                func_80038BBC(o, g);
+                WidgetListTextNext(o, g);
             }
         }
     } else {
-        if (g->m_A90) {
+        if (g->m_state) {
             return;
         }
         for (i = 0; i < 3; i++) {
-            Obj22 *o = func_8003B038(v, i, cc->m_00);
+            WidgetList *o = PageGroupList(v, i, cc->m_bit);
 
             if (o) {
-                if (!(o->m_20.m_mask & cc->m_00)) {
+                if (!(o->m_key.m_players & cc->m_bit)) {
                     return;
                 }
-                if (k == o->m_20.m_n) {
-                    func_8003CDEC(g, o);
+                if (k == o->m_key.m_key) {
+                    ScenePress(g, o);
                 }
             }
         }
     }
-    func_8003E5B0(g);
-    D_800C4D98s[cc->m_00 - 1] = 1;
+    SceneSetButtonImage(g);
+    gSceneKeyTakenArr[cc->m_bit - 1] = 1;
 }
 
-/* As func_8003D9EC, unless the flag 0x200 is set: the letters stepped
- * down, or func_8003D334 for each entry and again for those whose number
+/* As SceneKeyPress, unless the flag 0x200 is set: the letters stepped
+ * down, or SceneBackKey for each entry and again for those whose number
  * (0xFE for 0xFF) is the key. */
-void func_8003DB9C(int *p, int x, Arg22 *c) {
-    Game22 *g = c->m_04;
-    View22 *v;
+void SceneKeyBack(int *p, int x, ScenePlayer *c) {
+    Scene *g = c->m_scene;
+    ScenePage *v;
     int i;
     int f;
     int k;
 
-    if (g->m_A90 == 1 || g->m_A90 == 4) {
-        v = g->m_A84;
+    if (g->m_state == 1 || g->m_state == 4) {
+        v = g->m_prev;
     } else {
-        v = g->m_A80;
+        v = g->m_page;
     }
     i = 0;
-    f = g->m_A94;
+    f = g->m_flags;
     k = *p;
     if (f & 0x200) {
         return;
     }
-    if (D_800C4D98s[c->m_00 - 1]) {
+    if (gSceneKeyTakenArr[c->m_bit - 1]) {
         return;
     }
     if (f & 0x80) {
         if (k) {
             return;
         }
-        g->m_A94 = f & ~0x80;
+        g->m_flags = f & ~0x80;
     }
-    if (g->m_A90 == 5 && k == 0xFF) {
+    if (g->m_state == 5 && k == 0xFF) {
         for (; i < 3; i++) {
-            Obj22 *o = func_8003B038(v, i, c->m_00);
+            WidgetList *o = PageGroupList(v, i, c->m_bit);
 
             if (o) {
-                if (!(o->m_20.m_mask & c->m_00)) {
+                if (!(o->m_key.m_players & c->m_bit)) {
                     return;
                 }
-                func_80038CE4(o, g);
+                WidgetListTextPrev(o, g);
             }
         }
     } else {
-        if (g->m_A90) {
+        if (g->m_state) {
             return;
         }
         for (i = 0; i < 3; i++) {
-            Obj22 *o = func_8003B038(v, i, c->m_00);
+            WidgetList *o = PageGroupList(v, i, c->m_bit);
 
             if (o) {
                 int n;
 
-                if (!(o->m_20.m_mask & c->m_00)) {
+                if (!(o->m_key.m_players & c->m_bit)) {
                     return;
                 }
-                func_8003D334(g, o);
-                n = o->m_20.m_n;
+                SceneBackKey(g, o);
+                n = o->m_key.m_key;
                 if (n == 0xFE) {
                     n = 0xFF;
                 }
                 if (k == n) {
-                    func_8003D334(g, o);
+                    SceneBackKey(g, o);
                 }
             }
         }
     }
-    func_8003E5B0(g);
-    D_800C4D98s[c->m_00 - 1] = 1;
+    SceneSetButtonImage(g);
+    gSceneKeyTakenArr[c->m_bit - 1] = 1;
 }
 
-void func_8003DD8C(int *p, int x, Arg22 *c) {
-    Game22 *g = c->m_04;
-    View22 *v;
+void SceneKeyLeft(int *p, int x, ScenePlayer *c) {
+    Scene *g = c->m_scene;
+    ScenePage *v;
     int f;
     int k;
-    Obj22 *o;
+    WidgetList *o;
 
-    if (g->m_A90 == 1 || g->m_A90 == 4) {
-        v = g->m_A84;
+    if (g->m_state == 1 || g->m_state == 4) {
+        v = g->m_prev;
     } else {
-        v = g->m_A80;
+        v = g->m_page;
     }
-    f = g->m_A94;
+    f = g->m_flags;
     k = *p;
     if (f & 0x80) {
         if (k) {
             return;
         }
-        g->m_A94 = f & ~0x80;
+        g->m_flags = f & ~0x80;
     }
-    if (g->m_A90 == 8) {
+    if (g->m_state == 8) {
         return;
     }
-    if (g->m_A90 != 0) {
+    if (g->m_state != 0) {
         return;
     }
-    o = func_8003B038(v, 0, c->m_00);
+    o = PageGroupList(v, 0, c->m_bit);
     if (o) {
         int n;
 
-        if (!(o->m_20.m_mask & c->m_00)) {
+        if (!(o->m_key.m_players & c->m_bit)) {
             return;
         }
-        n = o->m_20.m_n;
+        n = o->m_key.m_key;
         if (!n) {
             n = 0xFF;
         }
         if (k == n) {
-            func_800394D8(o, g);
+            WidgetListFocusPrev(o, g);
         }
     }
-    func_8003E5B0(g);
+    SceneSetButtonImage(g);
 }
 
-void func_8003DE84(int *p, int x, Arg22 *c) {
-    Game22 *g = c->m_04;
-    View22 *v;
+void SceneKeyRight(int *p, int x, ScenePlayer *c) {
+    Scene *g = c->m_scene;
+    ScenePage *v;
     int f;
     int k;
-    Obj22 *o;
+    WidgetList *o;
 
-    if (g->m_A90 == 1 || g->m_A90 == 4) {
-        v = g->m_A84;
+    if (g->m_state == 1 || g->m_state == 4) {
+        v = g->m_prev;
     } else {
-        v = g->m_A80;
+        v = g->m_page;
     }
-    f = g->m_A94;
+    f = g->m_flags;
     k = *p;
     if (f & 0x80) {
         if (k) {
             return;
         }
-        g->m_A94 = f & ~0x80;
+        g->m_flags = f & ~0x80;
     }
-    if (g->m_A90 == 8) {
+    if (g->m_state == 8) {
         return;
     }
-    if (g->m_A90 != 0) {
+    if (g->m_state != 0) {
         return;
     }
-    o = func_8003B038(v, 0, c->m_00);
+    o = PageGroupList(v, 0, c->m_bit);
     if (o) {
         int n;
 
-        if (!(o->m_20.m_mask & c->m_00)) {
+        if (!(o->m_key.m_players & c->m_bit)) {
             return;
         }
-        n = o->m_20.m_n;
+        n = o->m_key.m_key;
         if (!n) {
             n = 0xFF;
         }
         if (k == n) {
-            func_8003907C(o, g);
+            WidgetListFocusNext(o, g);
         }
     }
-    func_8003E5B0(g);
+    SceneSetButtonImage(g);
 }
 
-void func_8003DF7C(int *p, int x, Arg22 *c) {
-    Arg22 *cc = c;
-    Game22 *g = cc->m_04;
-    View22 *v;
+void SceneKeyUp(int *p, int x, ScenePlayer *c) {
+    ScenePlayer *cc = c;
+    Scene *g = cc->m_scene;
+    ScenePage *v;
     int f;
     int k;
     int mode;
-    Obj22 *o;
+    WidgetList *o;
 
-    if (g->m_A90 == 1 || g->m_A90 == 4) {
-        v = g->m_A84;
+    if (g->m_state == 1 || g->m_state == 4) {
+        v = g->m_prev;
     } else {
-        v = g->m_A80;
+        v = g->m_page;
     }
-    f = g->m_A94;
+    f = g->m_flags;
     k = *p;
     if (f & 0x80) {
         if (k) {
             return;
         }
-        g->m_A94 = f & ~0x80;
+        g->m_flags = f & ~0x80;
     }
-    mode = g->m_A90;
+    mode = g->m_state;
     if (mode == 5) {
-        o = func_8003B038(v, 1, cc->m_00);
+        o = PageGroupList(v, 1, cc->m_bit);
         if (o) {
             int go;
 
-            if (!(o->m_20.m_mask & cc->m_00)) {
+            if (!(o->m_key.m_players & cc->m_bit)) {
                 return;
             }
             go = 0;
@@ -620,8 +469,8 @@ void func_8003DF7C(int *p, int x, Arg22 *c) {
                 break;
             }
             if (go) {
-                func_80038E0C(o, g);
-                func_8003E5B0(g);
+                WidgetListLetterUp(o, g);
+                SceneSetButtonImage(g);
             }
         }
     }
@@ -631,53 +480,53 @@ void func_8003DF7C(int *p, int x, Arg22 *c) {
     if (mode != 0) {
         return;
     }
-    o = func_8003B038(v, 1, cc->m_00);
+    o = PageGroupList(v, 1, cc->m_bit);
     if (o) {
         int n;
 
-        if (!(o->m_20.m_mask & cc->m_00)) {
+        if (!(o->m_key.m_players & cc->m_bit)) {
             return;
         }
-        n = o->m_20.m_n;
+        n = o->m_key.m_key;
         if (!n) {
             n = 0xFF;
         }
         if (k == n) {
-            func_800394D8(o, g);
+            WidgetListFocusPrev(o, g);
         }
     }
-    func_8003E5B0(g);
+    SceneSetButtonImage(g);
 }
 
-void func_8003E194(int *p, int x, Arg22 *c) {
-    Arg22 *cc = c;
-    Game22 *g = cc->m_04;
-    View22 *v;
+void SceneKeyDown(int *p, int x, ScenePlayer *c) {
+    ScenePlayer *cc = c;
+    Scene *g = cc->m_scene;
+    ScenePage *v;
     int f;
     int k;
     int mode;
-    Obj22 *o;
+    WidgetList *o;
 
-    if (g->m_A90 == 1 || g->m_A90 == 4) {
-        v = g->m_A84;
+    if (g->m_state == 1 || g->m_state == 4) {
+        v = g->m_prev;
     } else {
-        v = g->m_A80;
+        v = g->m_page;
     }
-    f = g->m_A94;
+    f = g->m_flags;
     k = *p;
     if (f & 0x80) {
         if (k) {
             return;
         }
-        g->m_A94 = f & ~0x80;
+        g->m_flags = f & ~0x80;
     }
-    mode = g->m_A90;
+    mode = g->m_state;
     if (mode == 5) {
-        o = func_8003B038(v, 1, cc->m_00);
+        o = PageGroupList(v, 1, cc->m_bit);
         if (o) {
             int go;
 
-            if (!(o->m_20.m_mask & cc->m_00)) {
+            if (!(o->m_key.m_players & cc->m_bit)) {
                 return;
             }
             go = 0;
@@ -710,8 +559,8 @@ void func_8003E194(int *p, int x, Arg22 *c) {
                 break;
             }
             if (go) {
-                func_80038F44(o, g);
-                func_8003E5B0(g);
+                WidgetListLetterDown(o, g);
+                SceneSetButtonImage(g);
             }
         }
     }
@@ -721,71 +570,71 @@ void func_8003E194(int *p, int x, Arg22 *c) {
     if (mode != 0) {
         return;
     }
-    o = func_8003B038(v, 1, cc->m_00);
+    o = PageGroupList(v, 1, cc->m_bit);
     if (o) {
         int n;
 
-        if (!(o->m_20.m_mask & cc->m_00)) {
+        if (!(o->m_key.m_players & cc->m_bit)) {
             return;
         }
-        n = o->m_20.m_n;
+        n = o->m_key.m_key;
         if (!n) {
             n = 0xFF;
         }
         if (k == n) {
-            func_8003907C(o, g);
+            WidgetListFocusNext(o, g);
         }
     }
-    func_8003E5B0(g);
+    SceneSetButtonImage(g);
 }
 
-void func_8003E3AC(Game22 *g) {
-    func_8003EC90(g, 0, 0, 0);
-    g->m_3C.m_00 = 1;
-    g->m_3C.m_04 = g;
-    g->m_ABC[0].m_00 = (int)&g->m_3C;
-    func_8003EC90(g, 1, 0, func_8003DF7C);
-    func_8003EC90(g, 2, 0, func_8003E194);
-    func_8003EC90(g, 4, 0, func_8003DD8C);
-    func_8003EC90(g, 3, 0, func_8003DE84);
-    func_8003EC90(g, 5, 0, func_8003D9EC);
-    func_8003EC90(g, 6, 0, func_8003DB9C);
-    func_8003EC90(g, 21, 0, (void (*)(int *, int, Arg22 *))func_8003D9CC);
-    func_8003EC90(g, 0, 1, 0);
-    g->m_44.m_00 = 2;
-    g->m_44.m_04 = g;
-    g->m_ABC[1].m_00 = (int)&g->m_44;
-    func_8003EC90(g, 1, 1, func_8003DF7C);
-    func_8003EC90(g, 2, 1, func_8003E194);
-    func_8003EC90(g, 4, 1, func_8003DD8C);
-    func_8003EC90(g, 3, 1, func_8003DE84);
-    func_8003EC90(g, 5, 1, func_8003D9EC);
-    func_8003EC90(g, 6, 1, func_8003DB9C);
-    func_8003EC90(g, 21, 1, (void (*)(int *, int, Arg22 *))func_8003D9CC);
-    func_8003E5B0(g);
+void SceneKeysInit(Scene *g) {
+    SceneSetKey(g, 0, 0, 0);
+    g->m_players[0].m_bit = 1;
+    g->m_players[0].m_scene = g;
+    g->m_keys[0].m_00 = (int)&g->m_players[0];
+    SceneSetKey(g, 1, 0, SceneKeyUp);
+    SceneSetKey(g, 2, 0, SceneKeyDown);
+    SceneSetKey(g, 4, 0, SceneKeyLeft);
+    SceneSetKey(g, 3, 0, SceneKeyRight);
+    SceneSetKey(g, 5, 0, SceneKeyPress);
+    SceneSetKey(g, 6, 0, SceneKeyBack);
+    SceneSetKey(g, 21, 0, (SceneKeyFn)SceneKeyClear);
+    SceneSetKey(g, 0, 1, 0);
+    g->m_players[1].m_bit = 2;
+    g->m_players[1].m_scene = g;
+    g->m_keys[1].m_00 = (int)&g->m_players[1];
+    SceneSetKey(g, 1, 1, SceneKeyUp);
+    SceneSetKey(g, 2, 1, SceneKeyDown);
+    SceneSetKey(g, 4, 1, SceneKeyLeft);
+    SceneSetKey(g, 3, 1, SceneKeyRight);
+    SceneSetKey(g, 5, 1, SceneKeyPress);
+    SceneSetKey(g, 6, 1, SceneKeyBack);
+    SceneSetKey(g, 21, 1, (SceneKeyFn)SceneKeyClear);
+    SceneSetButtonImage(g);
 }
 
 /* The state from the view's pairs of entries. */
-void func_8003E5B0(Game22 *g) {
-    View22 *v = g->m_A80;
+void SceneSetButtonImage(Scene *g) {
+    ScenePage *v = g->m_page;
     int i;
-    Obj22 *o;
+    WidgetList *o;
 
     if (!v) {
         return;
     }
-    g->m_178 = 0;
-    for (i = 0; i < v->m_2C.m_n + 1; i++) {
-        o = func_8003B038(v, 1, i + 1);
-        if (o && o->m_00 != -1 && func_8003899C(o, 1)) {
-            g->m_178 = 3;
+    g->m_image = 0;
+    for (i = 0; i < v->m_views + 1; i++) {
+        o = PageGroupList(v, 1, i + 1);
+        if (o && o->m_wrap != -1 && WidgetListActive(o, 1)) {
+            g->m_image = 3;
         }
-        o = func_8003B038(v, 0, i + 1);
-        if (o && o->m_00 != -1 && func_8003899C(o, 0)) {
-            if (g->m_178 == 3) {
-                g->m_178 = 1;
+        o = PageGroupList(v, 0, i + 1);
+        if (o && o->m_wrap != -1 && WidgetListActive(o, 0)) {
+            if (g->m_image == 3) {
+                g->m_image = 1;
             } else {
-                g->m_178 = 2;
+                g->m_image = 2;
             }
         }
     }
@@ -798,56 +647,56 @@ void func_8003E5B0(Game22 *g) {
 // written out (p[6] = tag, p += 6, p[1] = mode),
 // the pointer kept in one register as the original: 17 off, no opcode out of place. Left:
 // the links' registers and the draw mode packet's pointer ($a1 where the original has $v0).
-// Group 3ai: matched with the mode packet written as chunk_44's func_8006B134 (matched) writes it.
-void func_8003E6FC(Game22 *g) {
-    int mode = g->m_A90;
+// Group 3ai: matched with the mode packet written as chunk_44's HudFeedDraw (matched) writes it.
+void SceneDrawButtons(Scene *g) {
+    int mode = g->m_state;
 
-    if ((mode == 0 || mode == 5) && (g->m_A94 & 0x40)) {
+    if ((mode == 0 || mode == 5) && (g->m_flags & 0x40)) {
         void *img = 0;
         void *font;
 
-        switch (g->m_178) {
+        switch (g->m_image) {
         case 0:
-            img = g->m_90[0];
+            img = g->m_images[0];
             break;
         case 1:
-            img = g->m_90[1];
+            img = g->m_images[1];
             break;
         case 2:
-            img = g->m_90[2];
+            img = g->m_images[2];
             break;
         case 3:
-            img = g->m_90[3];
+            img = g->m_images[3];
             break;
         case 4:
-            img = g->m_90[4];
+            img = g->m_images[4];
             break;
         case 5:
-            img = g->m_90[5];
+            img = g->m_images[5];
             break;
         case 6:
-            img = g->m_90[6];
+            img = g->m_images[6];
             break;
         case 7:
-            img = g->m_90[7];
+            img = g->m_images[7];
             break;
         }
-        font = g->m_B8;
+        font = g->m_font;
         if (font) {
-            View22 *v;
+            ScenePage *v;
             void *t;
             int found, i, found2;
 
             if (mode == 1 || mode == 4) {
-                v = g->m_A84;
+                v = g->m_prev;
             } else {
-                v = g->m_A80;
+                v = g->m_page;
             }
-            D_800C89D0 = 0x100;
-            if (D_800C89D4 || D_800C89D5 != 0x80) {
-                D_800C89D4 = 0;
-                D_800C89D5 = 0x80;
-                func_80080F8C();
+            gFontFlags = 0x100;
+            if (gFontMode || gFontGrey != 0x80) {
+                gFontMode = 0;
+                gFontGrey = 0x80;
+                FontSetColour();
             }
             D_800C885C = 0;
             D_800C885D = 0x80;
@@ -855,43 +704,46 @@ void func_8003E6FC(Game22 *g) {
                 func_80077BE4(img, 0x120, g->m_C8, g->m_D4);
                 t = func_80086A38(D_800C8C0C, g->m_18);
                 if (t) {
-                    func_80080F30(font, t, g->m_C8 + 5, g->m_D4);
+                    FontDrawText(font, t, g->m_C8 + 5, g->m_D4);
                 }
             }
             found = 0;
-            for (i = 0; i < (v->m_2C.m_n + 1) * 3; i++) {
-                Obj22 *o = func_8003B038(v, i, 0);
+            for (i = 0; i < (v->m_views + 1) * 3; i++) {
+                WidgetList *o = PageGroupList(v, i, 0);
 
-                if (o && o->m_08 && (o->m_0C[o->m_0A]->m_02 & 0xF) == 1) {
+                if (o && o->m_count && (o->m_widgets[o->m_focus]->m_flags & 0xF) == 1) {
                     found = 1;
                 }
             }
             if (found) {
-                if (g->m_B0) {
-                    func_80077BE4(g->m_B0, 0x120, g->m_D0, g->m_D4);
+                if (g->m_images[8]) {
+                    func_80077BE4(g->m_images[8], 0x120, g->m_D0, g->m_D4);
                 }
                 t = func_80086A38(D_800C8C0C, g->m_1C);
                 if (t) {
-                    func_80080F30(font, t, g->m_D0 + 5, g->m_D4);
+                    FontDrawText(font, t, g->m_D0 + 5, g->m_D4);
                 }
             }
             found2 = 0;
-            if (g->m_A90 == 5) {
+            if (g->m_state == 5) {
                 for (i = 0; i < 3; i++) {
-                    Obj22 *o = func_8003B038(v, i, 0);
+                    WidgetList *o = PageGroupList(v, i, 0);
 
                     if (o) {
                         int j;
 
-                        for (j = 0; j < o->m_08; j++) {
-                            Elem22 *e = o->m_0C[j];
+                        for (j = 0; j < o->m_count; j++) {
+                            Widget *e = o->m_widgets[j];
 
-                            if ((e->m_02 & 0xF) && e->m_00 == 5) {
-                                State22 *st = e->m_28;
-                                int *w;
+                            if ((e->m_flags & 0xF) && e->m_action == 5) {
+                                Cobjet *st = e->m_object;
+                                CobjetText *w;
 
-                                w = (e->m_28->m_04 & 1) ? e->m_28->m_10 : e->m_28->m_58;
-                                if ((e->m_28->m_04 & 2) && (*w & 0x400000) && e->m_50 > 0) {
+                                w = (e->m_object->m_flags & 1)
+                                        ? ((Cobjet2dVFonts *)e->m_object)->m_text
+                                        : ((CobjetVFonts *)e->m_object)->m_text;
+                                if ((e->m_object->m_flags & 2) && (w->m_flags & 0x400000) &&
+                                    ((WidgetText *)e)->m_which > 0) {
                                     found2 = 1;
                                 }
                             }
@@ -899,17 +751,17 @@ void func_8003E6FC(Game22 *g) {
                     }
                 }
             }
-            if ((g->m_A8C != 1 || found2) && !(g->m_A94 & 0x200)) {
-                if (g->m_B4) {
-                    func_80077BE4(g->m_B4, 0x120, g->m_CC, g->m_D4);
+            if ((g->m_depth != 1 || found2) && !(g->m_flags & 0x200)) {
+                if (g->m_images[9]) {
+                    func_80077BE4(g->m_images[9], 0x120, g->m_CC, g->m_D4);
                 }
-                if (!(v->m_30 & 0x200)) {
-                    t = func_80086A38(D_800C8C0C, (v->m_30 >> 10) & 0xFFFF);
+                if (!v->m_30_9) {
+                    t = func_80086A38(D_800C8C0C, v->m_title);
                 } else {
                     t = func_80086A38(D_800C8C0C, g->m_20);
                 }
                 if (t) {
-                    func_80080F30(font, t, g->m_CC + 5, g->m_D4);
+                    FontDrawText(font, t, g->m_CC + 5, g->m_D4);
                 }
             }
             if (g->m_C4) {
@@ -925,7 +777,7 @@ void func_8003E6FC(Game22 *g) {
                     q[5] = XY22(0x200, g->m_D4 + 7);
                 } while (0);
                 ADD_PRIM22E(gOt + 1, gPacketNext);
-                // The mode packet as chunk_44's func_8006B134 writes it: the pointer copied from the
+                // The mode packet as chunk_44's HudFeedDraw writes it: the pointer copied from the
                 // reloaded global, the add through it, its step in a do { } while (0)
                 p = (u32 *)gPacketNext;
                 p[6] = 0x01000000;
@@ -942,134 +794,134 @@ void func_8003E6FC(Game22 *g) {
     }
 }
 
-void func_8003EC6C(Game22 *g, int i, int v) {
-    g->m_ABC[i].m_04 = v;
+void func_8003EC6C(Scene *g, int i, int v) {
+    g->m_keys[i].m_04 = v;
 }
 
-void func_8003EC90(Game22 *g, int i, int set, void (*f)(int *p, int x, Arg22 *c)) {
+void SceneSetKey(Scene *g, int i, int set, SceneKeyFn f) {
     switch (i) {
     case 0:
-        g->m_ABC[set].m_08 = (int)f;
-        g->m_ABC[set].m_44 = (int)f;
-        g->m_ABC[set].m_0C = (int)f;
-        g->m_ABC[set].m_48 = (int)f;
-        g->m_ABC[set].m_10 = (int)f;
-        g->m_ABC[set].m_4C = (int)f;
-        g->m_ABC[set].m_14 = (int)f;
-        g->m_ABC[set].m_50 = (int)f;
-        g->m_ABC[set].m_1C = (int)f;
-        g->m_ABC[set].m_58 = (int)f;
-        g->m_ABC[set].m_18 = (int)f;
-        g->m_ABC[set].m_54 = (int)f;
-        g->m_ABC[set].m_20 = (int)f;
-        g->m_ABC[set].m_5C = (int)f;
-        g->m_ABC[set].m_24 = (int)f;
-        g->m_ABC[set].m_60 = (int)f;
-        g->m_ABC[set].m_3C = (int)f;
-        g->m_ABC[set].m_78 = (int)f;
-        g->m_ABC[set].m_28 = (int)f;
-        g->m_ABC[set].m_64 = (int)f;
-        g->m_ABC[set].m_38 = (int)f;
-        g->m_ABC[set].m_74 = (int)f;
-        g->m_ABC[set].m_40 = (int)f;
-        g->m_ABC[set].m_94 = (int)f;
+        g->m_keys[set].m_08 = (int)f;
+        g->m_keys[set].m_44 = (int)f;
+        g->m_keys[set].m_0C = (int)f;
+        g->m_keys[set].m_48 = (int)f;
+        g->m_keys[set].m_10 = (int)f;
+        g->m_keys[set].m_4C = (int)f;
+        g->m_keys[set].m_14 = (int)f;
+        g->m_keys[set].m_50 = (int)f;
+        g->m_keys[set].m_1C = (int)f;
+        g->m_keys[set].m_58 = (int)f;
+        g->m_keys[set].m_18 = (int)f;
+        g->m_keys[set].m_54 = (int)f;
+        g->m_keys[set].m_20 = (int)f;
+        g->m_keys[set].m_5C = (int)f;
+        g->m_keys[set].m_24 = (int)f;
+        g->m_keys[set].m_60 = (int)f;
+        g->m_keys[set].m_3C = (int)f;
+        g->m_keys[set].m_78 = (int)f;
+        g->m_keys[set].m_28 = (int)f;
+        g->m_keys[set].m_64 = (int)f;
+        g->m_keys[set].m_38 = (int)f;
+        g->m_keys[set].m_74 = (int)f;
+        g->m_keys[set].m_40 = (int)f;
+        g->m_keys[set].m_94 = (int)f;
         break;
     case 21:
-        g->m_ABC[set].m_40 = (int)f;
-        g->m_ABC[set].m_94 = (int)f;
+        g->m_keys[set].m_40 = (int)f;
+        g->m_keys[set].m_94 = (int)f;
         break;
     case 1:
-        g->m_ABC[set].m_08 = (int)f;
-        g->m_ABC[set].m_44 = (int)f;
+        g->m_keys[set].m_08 = (int)f;
+        g->m_keys[set].m_44 = (int)f;
         break;
     case 2:
-        g->m_ABC[set].m_0C = (int)f;
-        g->m_ABC[set].m_48 = (int)f;
+        g->m_keys[set].m_0C = (int)f;
+        g->m_keys[set].m_48 = (int)f;
         break;
     case 3:
-        g->m_ABC[set].m_14 = (int)f;
-        g->m_ABC[set].m_50 = (int)f;
+        g->m_keys[set].m_14 = (int)f;
+        g->m_keys[set].m_50 = (int)f;
         break;
     case 4:
-        g->m_ABC[set].m_10 = (int)f;
-        g->m_ABC[set].m_4C = (int)f;
+        g->m_keys[set].m_10 = (int)f;
+        g->m_keys[set].m_4C = (int)f;
         break;
     case 5:
-        g->m_ABC[set].m_1C = (int)f;
-        g->m_ABC[set].m_58 = (int)f;
+        g->m_keys[set].m_1C = (int)f;
+        g->m_keys[set].m_58 = (int)f;
         break;
     case 6:
-        g->m_ABC[set].m_18 = (int)f;
-        g->m_ABC[set].m_54 = (int)f;
+        g->m_keys[set].m_18 = (int)f;
+        g->m_keys[set].m_54 = (int)f;
         break;
     case 7:
-        g->m_ABC[set].m_20 = (int)f;
-        g->m_ABC[set].m_5C = (int)f;
+        g->m_keys[set].m_20 = (int)f;
+        g->m_keys[set].m_5C = (int)f;
         break;
     case 8:
-        g->m_ABC[set].m_24 = (int)f;
-        g->m_ABC[set].m_60 = (int)f;
+        g->m_keys[set].m_24 = (int)f;
+        g->m_keys[set].m_60 = (int)f;
         break;
     case 10:
-        g->m_ABC[set].m_28 = (int)f;
-        g->m_ABC[set].m_64 = (int)f;
+        g->m_keys[set].m_28 = (int)f;
+        g->m_keys[set].m_64 = (int)f;
         break;
     case 11:
-        g->m_ABC[set].m_30 = (int)f;
-        g->m_ABC[set].m_6C = (int)f;
+        g->m_keys[set].m_30 = (int)f;
+        g->m_keys[set].m_6C = (int)f;
         break;
     case 12:
-        g->m_ABC[set].m_38 = (int)f;
-        g->m_ABC[set].m_74 = (int)f;
+        g->m_keys[set].m_38 = (int)f;
+        g->m_keys[set].m_74 = (int)f;
         break;
     case 9:
     case 13:
-        g->m_ABC[set].m_3C = (int)f;
-        g->m_ABC[set].m_78 = (int)f;
+        g->m_keys[set].m_3C = (int)f;
+        g->m_keys[set].m_78 = (int)f;
         break;
     }
 }
 
-int func_8003F0F8(Game22 *g, int kind, int set) {
+int SceneGetKey(Scene *g, int kind, int set) {
     int r = 0;
 
     switch (kind) {
     case 1:
-        r = g->m_ABC[set].m_08;
+        r = g->m_keys[set].m_08;
         break;
     case 2:
-        r = g->m_ABC[set].m_0C;
+        r = g->m_keys[set].m_0C;
         break;
     case 3:
-        r = g->m_ABC[set].m_14;
+        r = g->m_keys[set].m_14;
         break;
     case 4:
-        r = g->m_ABC[set].m_10;
+        r = g->m_keys[set].m_10;
         break;
     case 5:
-        r = g->m_ABC[set].m_1C;
+        r = g->m_keys[set].m_1C;
         break;
     case 6:
-        r = g->m_ABC[set].m_18;
+        r = g->m_keys[set].m_18;
         break;
     case 7:
-        r = g->m_ABC[set].m_20;
+        r = g->m_keys[set].m_20;
         break;
     case 8:
-        r = g->m_ABC[set].m_24;
+        r = g->m_keys[set].m_24;
         break;
     case 10:
-        r = g->m_ABC[set].m_28;
+        r = g->m_keys[set].m_28;
         break;
     case 11:
-        r = g->m_ABC[set].m_30;
+        r = g->m_keys[set].m_30;
         break;
     case 12:
-        r = g->m_ABC[set].m_38;
+        r = g->m_keys[set].m_38;
         break;
     case 9:
     case 13:
-        r = g->m_ABC[set].m_3C;
+        r = g->m_keys[set].m_3C;
         break;
     }
     return r;

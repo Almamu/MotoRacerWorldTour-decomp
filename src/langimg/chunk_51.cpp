@@ -1,6 +1,7 @@
 #include "common.h"
 #include "psyq.h"
 #include "langimg/cobjet.h"
+#include "langimg/canim.h"
 #include "langimg/ui.h"
 #include "langimg/screen.h"
 #include "langimg/display.h"
@@ -20,25 +21,9 @@ void SVecSubToV(SVECTOR *d, SVECTOR *a, SVECTOR *b) __asm__("SVecSubTo");
 /* (docs/matching/issue-52-langimg-chunk51.md) */
 
 extern "C" {
-// A GCC 2 vtable entry
-struct VtEntry {
-    short m_delta;
-    short m_index;
-    int (*m_func)(void *self);
-};
-
-// An object with a vtable at 0x34
-struct B51 {
-    int m_00;
-    u8 m_04[0x1C];
-    int m_20;
-    u8 m_24[0x10];
-    void *m_vt; // 0x34
-    int m_38, m_3C;
-    void *m_40;
-    u8 m_44[4];
-    int m_48;
-};
+// This chunk's copy of anim.h's PosFromVec, an SVECTOR set from a Vector3 (docs/decomp.md,
+// "Renaming")
+void PosFromVec_51(SVECTOR *d, Vector3 *s);
 
 // An object with an animation channel at 0x160
 struct C51 {
@@ -60,32 +45,12 @@ struct C51 {
 
 // Something with two matrices at 0xA0
 
-// An updated object
-struct U51 {
-    u8 m_00[0x14];
-    int m_14;
-    u8 m_18[0x14];
-    int m_2C, m_30;
-    u8 m_34[4];
-    int m_38;
-};
-
-struct D51 {
-    u8 m_00[0x14];
-    int m_14;
-};
-
-extern char D_800C8824[];
 void *__builtin_new(unsigned int n);
 void __builtin_delete(void *p);
 void func_80088FD4(void *p);
 void func_80088A08(void *p, int a, int b);
-void *func_80076588(void *p);
-void *func_800774B8(void *p);
-void func_80074510(void *p);
-void *func_80074534(void *p);
 void func_8006BB70(void *p);
-// A model point (8 bytes)
+// A model point (8 bytes): CanimVertex moves them
 struct Pt51 {
     short m_00[4];
 };
@@ -97,57 +62,18 @@ struct Mdl51 {
     u8 m_00[4];
     Shape51 *m_04;
 };
-// A mesh: its model, its points' indices, the points placed and their offsets
-struct Src51 {
-    u8 m_00[0x14];
-    SVECTOR *m_14; // its points
-};
-// The mesh's vtable: the entry at 0x20 (its delta, then its function)
-struct Vt51 {
-    u8 m_00[0x20];
-    short m_20;
-    short m_22;
-    void (*m_24)(void *o);
-};
-struct Mesh51 {
-    u8 m_00[0x10];
-    int m_10;
-    int m_14;
-    u8 m_18[0x10];
-    Src51 *m_28; // its source, if any
-    Src51 *m_2C;
-    Src51 *m_30;
-    Vt51 *m_34;
-    int m_38;
-    int m_3C;
-    int *m_40;
-    SVECTOR *m_44;
-    Pt51 *m_48;
-};
-void func_80077844(Mesh51 *o);
-void func_8007759C(Mesh51 *o, int a, int b, int c, int d);
-void func_800746B0(Mesh51 *o, int a, int b, int c, int d);
-int func_8007792C(Mesh51 *o);
-// SVecAddTo returns its destination, but func_800776F0 and func_8007792C were built against a
-// void declaration (with the pointer return, func_8007792C's first copy loads x and y into $v0 and
+// A model's points
+#define POINTS51(m) (((Mdl51 *)(m))->m_04->m_18)
+// SVecAddTo returns its destination, but CanimVertexApplyKey and CanimVertexUpdate were built against a
+// void declaration (with the pointer return, CanimVertexUpdate's first copy loads x and y into $v0 and
 // $v1 the other way round)
 void SVecAddToV(SVECTOR *d, SVECTOR *a, SVECTOR *b) __asm__("SVecAddTo");
 void func_80078280(C51 *o);
 void func_80078458(C51 *o, Vector3 *at);
 void func_8006BB9C(void *c, int a);
-int func_80074AC8(U51 *o);
-int func_80076E20(U51 *o, int a, int *t);
-int func_8007702C(U51 *o, int a, int *t);
-
-int func_800773E8(U51 *o);
 void func_800783A8(C51 *o, int *src, int *t1, int *t2, int i);
 void func_800788D8(Camera *o);
 
-void *func_80077490(void);
-B51 *func_800774E4(B51 *o);
-void func_80077520(B51 *o);
-void *func_80077BA0(void);
-void func_80077BC8(SVECTOR *d, Vector3 *s);
 C51 *func_80078244(C51 *o);
 int func_80078B78(void);
 int func_80078B90(void);
@@ -159,96 +85,90 @@ void *malloc(unsigned int n);
 
 int func_80088F34(void *p);
 void func_80087A58(void *p, int a, int b, int c, int e, int f, int g, int h, int i, va_list ap);
-void func_800745AC(B51 *o, int flags);
 void func_80087A14(void *p, int a);
 void func_800879D4(void *p);
 
 void func_80078C78(Display *o, int a, int b, int c, int e, int f, int g, int h, int i, ...);
-void func_80077544(B51 *o, int flags);
 Display *DisplayInit(void *p);
-void func_80095F84(Screen *s);
-void func_800776F0(Mesh51 *o);
 }
 
-int func_800773E8(U51 *o) {
+int CanimSideUpdate(CanimSide *o) {
     int r = 0;
 
-    if (func_80074AC8(o)) {
-        int a = o->m_2C;
-        int b = o->m_30;
+    if (CanimBaseUpdate(o)) {
+        CanimSideKey *a = (CanimSideKey *)o->m_nextKey;
+        CanimSideKey *b = (CanimSideKey *)o->m_endKey;
 
         if (a || b) {
-            int *t = gModels->m_items[o->m_38];
+            int *t = gModels->m_items[o->m_model];
 
             if (!a) {
                 a = b;
             }
-            if (o->m_14 <= 0) {
-                r = func_80076E20(o, a, t);
+            if (o->m_duration <= 0) {
+                r = CanimSideSetPrims(o, a, t);
             } else {
-                r = func_8007702C(o, a, t);
+                r = CanimSideBlendPrims(o, a, t);
             }
         }
     }
     return r;
 }
 
-void *func_80077490(void) {
-    return func_80076588(__builtin_new(0x18));
+CanimSideKey *CanimSideNewKey(void) {
+    return CanimSideKeyInit((CanimSideKey *)__builtin_new(0x18));
 }
 
-void *func_800774B8(void *p) {
-    D51 *o = (D51 *)p;
+CanimVertexKey *CanimVertexKeyInit(CanimVertexKey *k) {
+    CanimKeyInit(k);
+    k->m_points = 0;
+    return k;
+}
 
-    func_80074510(o);
-    o->m_14 = 0;
+CanimVertex *CanimVertexInit(CanimVertex *o) {
+    CanimBaseInit(o);
+    CANIM_VTABLE(o) = &gCanimVertexVtable;
+    CanimVertexClear(o);
     return o;
 }
 
-B51 *func_800774E4(B51 *o) {
-    func_80074534(o);
-    o->m_vt = D_800C8824;
-    func_80077520(o);
-    return o;
+void CanimVertexClear(CanimVertex *o) {
+    o->m_id = 2;
+    o->m_model = -1;
+    o->m_keys = 0;
+    o->m_points = 0;
+    o->m_count = 0;
+    o->m_offset = 0;
 }
 
-void func_80077520(B51 *o) {
-    o->m_00 = 2;
-    o->m_38 = -1;
-    o->m_20 = 0;
-    o->m_40 = 0;
-    o->m_3C = 0;
-    o->m_48 = 0;
-}
-
-void func_80077544(B51 *o, int flags) {
-    o->m_vt = D_800C8824;
-    if (o->m_40) {
-        __builtin_vec_delete(o->m_40);
-        o->m_40 = 0;
+void CanimVertexDelete(CanimVertex *o, int flags) {
+    CANIM_VTABLE(o) = &gCanimVertexVtable;
+    if (o->m_points) {
+        __builtin_vec_delete(o->m_points);
+        o->m_points = 0;
     }
-    func_800745AC(o, flags);
+    CanimBaseDelete(o, flags);
 }
 
-/* The mesh updated: with a source, its points placed (as func_80077844), or its vtable's
- * entry 4 called when c is set; then the base's update. */
-void func_8007759C(Mesh51 *o, int a, int b, int c, int d) {
-    if (o->m_28) {
+/* The step started: with a key, snapped to it, or its points kept (as CanimVertexKeepState);
+ * then the base's start. */
+void CanimVertexStart(CanimVertex *o, int a, int b, int c, int d) {
+    if (o->m_key) {
         if (c) {
-            o->m_34->m_24((char *)o + o->m_34->m_20);
+            o->ApplyKey();
         } else {
             SVECTOR r;
             SVECTOR *pr = &r;
-            int i = o->m_3C - 1;
-            int *idx = &o->m_40[i];
-            SVECTOR *out = &o->m_44[i];
-            Pt51 *pts = ((Mdl51 *)gModels->m_items[o->m_38])->m_04->m_18;
+            int i = o->m_count - 1;
+            int *idx = &o->m_points[i];
+            SVECTOR *out = &o->m_start[i];
+            Pt51 *pts = POINTS51(gModels->m_items[o->m_model]);
 
             do {
                 int k = *idx--;
 
                 out--;
-                SVecSubToV(&r, (SVECTOR *)&pts[k], (SVECTOR *)&o->m_48[k]);
+                SVecSubToV(&r, (SVECTOR *)&pts[k], &o->m_offset[k]);
                 {
                     short x = r.vx;
                     short y = pr->vy;
@@ -261,25 +181,25 @@ void func_8007759C(Mesh51 *o, int a, int b, int c, int d) {
             } while (--i >= 0);
         }
     }
-    func_800746B0(o, a, b, c, d);
+    CanimBaseStart(o, a, b, c, d);
 }
 
-/* A mesh with a source: each point, from the last, its source point moved by its offset
- * (SVecAddTo) into the model's points, and the source point kept in the mesh's. */
-void func_800776F0(Mesh51 *o) {
-    if (o->m_28) {
+/* At its key at once: each point, from the last, the key's point moved by its offset
+ * (SVecAddTo) into the model's points, and the key's point kept as the step's start. */
+void CanimVertexApplyKey(CanimVertex *o) {
+    if (o->m_key) {
         SVECTOR a;
         SVECTOR *pa = &a;
-        int i = o->m_3C - 1;
-        SVECTOR *from = &o->m_28->m_14[i];
-        SVECTOR *out = &o->m_44[i];
-        int *idx = &o->m_40[i];
-        SVECTOR *pts = (SVECTOR *)((Mdl51 *)gModels->m_items[o->m_38])->m_04->m_18;
+        int i = o->m_count - 1;
+        SVECTOR *from = &((CanimVertexKey *)o->m_key)->m_points[i];
+        SVECTOR *out = &o->m_start[i];
+        int *idx = &o->m_points[i];
+        SVECTOR *pts = (SVECTOR *)POINTS51(gModels->m_items[o->m_model]);
 
         do {
             int k = *idx--;
 
-            SVecAddToV(&a, (SVECTOR *)&o->m_48[k], from--);
+            SVecAddToV(&a, &o->m_offset[k], from--);
             out--;
             {
                 short x = a.vx;
@@ -303,21 +223,21 @@ void func_800776F0(Mesh51 *o) {
     }
 }
 
-/* A mesh's points placed: each, from the last, its model point (by its index) moved by its
- * offset through SVecSubTo into the mesh's short vectors. */
-void func_80077844(Mesh51 *o) {
+/* Its points kept as the step's start: each, from the last, its model point (by its index) less
+ * its offset (SVecSubTo). */
+void CanimVertexKeepState(CanimVertex *o) {
     SVECTOR r;
     SVECTOR *pr = &r;
-    int i = o->m_3C - 1;
-    int *idx = &o->m_40[i];
-    SVECTOR *out = &o->m_44[i];
-    Pt51 *pts = ((Mdl51 *)gModels->m_items[o->m_38])->m_04->m_18;
+    int i = o->m_count - 1;
+    int *idx = &o->m_points[i];
+    SVECTOR *out = &o->m_start[i];
+    Pt51 *pts = POINTS51(gModels->m_items[o->m_model]);
 
     do {
         int k = *idx--;
 
         out--;
-        SVecSubToV(&r, (SVECTOR *)&pts[k], (SVECTOR *)&o->m_48[k]);
+        SVecSubToV(&r, (SVECTOR *)&pts[k], &o->m_offset[k]);
         {
             short x = r.vx;
             short y = pr->vy;
@@ -330,30 +250,30 @@ void func_80077844(Mesh51 *o) {
     } while (--i >= 0);
 }
 
-/* The mesh's points set from its source (rotated and normalised when it has an angle at 0x14);
- * 1 if they were set. */
-int func_8007792C(Mesh51 *o) {
+/* The model's points set from the key's (with a duration, m_progress of the way from the
+ * step's start); 1 if they were set. */
+int CanimVertexUpdate(CanimVertex *o) {
     int r = 0;
 
-    if (func_80074AC8((U51 *)o)) {
-        Src51 *sa = o->m_2C;
-        Src51 *sb = o->m_30;
+    if (CanimBaseUpdate(o)) {
+        CanimVertexKey *sa = (CanimVertexKey *)o->m_nextKey;
+        CanimVertexKey *sb = (CanimVertexKey *)o->m_endKey;
 
         if (sa || sb) {
-            Src51 *src = sa ? sa : sb;
+            CanimVertexKey *src = sa ? sa : sb;
 
-            if (o->m_14 <= 0) {
+            if (o->m_duration <= 0) {
                 SVECTOR a;
                 SVECTOR *pa = &a;
-                int i = o->m_3C - 1;
-                SVECTOR *from = &src->m_14[i];
-                SVECTOR *pts = (SVECTOR *)((Mdl51 *)gModels->m_items[o->m_38])->m_04->m_18;
-                int *idx = &o->m_40[i];
+                int i = o->m_count - 1;
+                SVECTOR *from = &src->m_points[i];
+                SVECTOR *pts = (SVECTOR *)POINTS51(gModels->m_items[o->m_model]);
+                int *idx = &o->m_points[i];
 
                 do {
                     int k = *idx--;
 
-                    SVecAddToV(&a, (SVECTOR *)&o->m_48[k], from--);
+                    SVecAddToV(&a, &o->m_offset[k], from--);
                     {
                         short x = a.vx;
                         short y = pa->vy;
@@ -370,11 +290,11 @@ int func_8007792C(Mesh51 *o) {
                 Vector3 w, v;
                 SVECTOR *pa = &a;
                 Vector3 *pw = &w;
-                int i = o->m_3C - 1;
-                SVECTOR *from = &src->m_14[i];
-                SVECTOR *off = &o->m_44[i];
-                SVECTOR *pts = (SVECTOR *)((Mdl51 *)gModels->m_items[o->m_38])->m_04->m_18;
-                int *idx = &o->m_40[i];
+                int i = o->m_count - 1;
+                SVECTOR *from = &src->m_points[i];
+                SVECTOR *off = &o->m_start[i];
+                SVECTOR *pts = (SVECTOR *)POINTS51(gModels->m_items[o->m_model]);
+                int *idx = &o->m_points[i];
 
                 do {
                     int k = *idx--;
@@ -394,7 +314,7 @@ int func_8007792C(Mesh51 *o) {
                         v.vz = z;
                         w.vz = z;
                     }
-                    VecMulToV(&v, pw, o->m_10);
+                    VecMulToV(&v, pw, o->m_progress);
                     from--;
                     {
                         int x = v.vx;
@@ -407,7 +327,7 @@ int func_8007792C(Mesh51 *o) {
                     }
                     VecShr(pw, 16);
                     d = &pts[k];
-                    SVecAddToV(pa, (SVECTOR *)&o->m_48[k], off);
+                    SVecAddToV(pa, &o->m_offset[k], off);
                     off--;
                     {
                         short x = a.vx;
@@ -418,7 +338,7 @@ int func_8007792C(Mesh51 *o) {
                         d->vy = y;
                         d->vz = z;
                     }
-                    func_80077BC8(pa, (Vector3 *)pw);
+                    PosFromVec_51(pa, (Vector3 *)pw);
                     SVecAdd(d, pa);
                 } while (--i >= 0);
                 r = 1;
@@ -428,11 +348,11 @@ int func_8007792C(Mesh51 *o) {
     return r;
 }
 
-void *func_80077BA0(void) {
-    return func_800774B8(__builtin_new(0x18));
+CanimVertexKey *CanimVertexNewKey(void) {
+    return CanimVertexKeyInit((CanimVertexKey *)__builtin_new(0x18));
 }
 
-void func_80077BC8(SVECTOR *d, Vector3 *s) {
+void PosFromVec_51(SVECTOR *d, Vector3 *s) {
     short x = s->vx;
     short y = s->vy;
     short z = s->vz;
@@ -992,7 +912,7 @@ Screen *DisplayBaseSelectScreen(Display *o, int i) {
         y = (s->y << 16) + (s->h << 15) + 0x8000;
         GTE_CTC2(x, 24);
         GTE_CTC2(y, 25);
-        func_80095F84(s);
+        ScreenUpdateLens(s);
         GTE_CTC2(s->m_lens.m_3C, 26);
     }
     return s;

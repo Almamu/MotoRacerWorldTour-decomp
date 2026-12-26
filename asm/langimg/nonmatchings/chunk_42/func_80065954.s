@@ -40,7 +40,7 @@ glabel func_80065954
     /* 541EC 800659DC BC00AA8F */  lw         $t2, 0xBC($sp)
     /* 541F0 800659E0 00000000 */  nop
     /* 541F4 800659E4 EC03548D */  lw         $s4, 0x3EC($t2)
-    /* 541F8 800659E8 DB6D000C */  jal        func_8001B76C
+    /* 541F8 800659E8 DB6D000C */  jal        TrackHasGates
     /* 541FC 800659EC 21208002 */   addu      $a0, $s4, $zero
     /* 54200 800659F0 56024010 */  beqz       $v0, .L8006634C
     /* 54204 800659F4 E4022226 */   addiu     $v0, $s1, 0x2E4

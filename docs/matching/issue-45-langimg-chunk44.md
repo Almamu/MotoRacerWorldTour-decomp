@@ -1,17 +1,21 @@
 # The game's chunk_44: sound objects and their lists (#45)
 
-A sound object class (its vtable at 0x0C, `D_800C7724`) and two
-subclasses (`D_800C76DC`, `D_800C769C`), lists of up to 16 of them with
+A sound object class (its vtable at 0x0C, `gHudItemVtable`) and two
+subclasses (`gHudTextVtable`, `gHudSpriteVtable`), lists of up to 16 of them with
 the first free place kept, arrays of them made with `new`, the
 position of a sound on the screen, and the channels' resets. One file,
 `src/langimg/chunk_44.cpp`, 0x800692EC-0x8006B3B0.
 
 50 functions: 48 match, 2 are parked.
 
+The "sound objects" turned out to be the HUD's items (texts and sprites drawn
+on a screen; include/langimg/hud.h): `HudItem`, `HudText`, `HudSprite`, their
+list `HudList` and the feeds' places. The text below keeps its first reading.
+
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, one
-small global (`D_800CB484`). `D_800CB480` is built with one `la` here, as
+small global (`gHudTextItems`). `gHudTexts` is built with one `la` here, as
 in chunk_45: declared an `int`, not an array.
 
 ## Notes
@@ -20,41 +24,41 @@ in chunk_45: declared an `int`, not an array.
   the constructor on each element through a guarded loop that counts
   down to -1 while the pointer goes up:
   `i = n - 1; if (i >= 0) do { ctor(q++); } while (--i != -1);`
-  (`func_8006A534`, `func_8006B098`). A plain `for (i = n - 1; i >= 0;
+  (`HudTextPoolAlloc`, `HudFeedAlloc`). A plain `for (i = n - 1; i >= 0;
   i--)` tested `>= 0` at the bottom instead.
-- **An `int` argument stored in a `short`.** `func_8006A534` stores its
+- **An `int` argument stored in a `short`.** `HudTextPoolAlloc` stores its
   count unextended and uses the extended value: `int n` stored, `short k
   = n` used.
 - **The virtual call's type.** Calls through vtable slot 8 matched with a
   function returning `int` (`VCALL2`), others with `void` (`VCALLV`):
   the result's type changes the registers even when it's ignored.
-- **A loop guarded with `i > 0`.** `func_8006ACB0` tests `i > 0` before a
+- **A loop guarded with `i > 0`.** `HudListClear` tests `i > 0` before a
   loop that runs down to 0, so a list of one is left alone (`i =
   n - 1; if (i > 0) do ... while (--i >= 0);`); the searches
-  `func_8006AC5C` and `func_8006ABD4` have the same shape.
+  `HudListHasId` and `HudListRemoveId` have the same shape.
 
-Parked: `func_80069FB8` (the position scaled: registers, 19 off),
-`func_8006A1B4` (a key-off: one register, 8 off), `func_8006A848` (a
-sound played: two loads swapped, 4 off), `func_8006AD00` (the first free
+Parked: `HudItemPlace` (the position scaled: registers, 19 off),
+`HudItemDraw` (a key-off: one register, 8 off), `HudSpriteDraw` (a
+sound played: two loads swapped, 4 off), `HudListFirstFree` (the first free
 place: the original tests the first item before its loop, 21 off).
 Still asm: 13 functions of 43 to 276 instructions, among them
-`func_8006A028` (the GTE's leading-zero count).
+`HudItemMoveTo` (the GTE's leading-zero count).
 
 ## Second pass
 
-- `func_8006A1B4` and `func_8006A848` match: both are virtual functions that pass their second argument on untouched (`func_8006A1B4(o, a)` calls the vtable's entry 7 with it), and the entry's function returns nothing.
-- `func_8006AD00` matches: the list's first item tested before a `do` loop counting down (`if (!*p++) { r = 0; goto done; } do {...} while (*p++);`).
-- New: `func_80069B24` (the channels' pattern steps each frame), `func_8006A2D4` (a text sound drawn), `func_8006A5D0` (a text kept in the buffer: the sound's address as `(r * 5 << 4) + base`), `func_8006A6B0` (a text taken out), `func_8006AA30` (a text sound added: its five stores in the order x, y, colour, -1, index, found by trying all 120), `func_8006AD60` (expired sounds removed, a `do` loop) and `func_8006AE54` (a player's sounds drawn) match.
-- `func_8006B134` (a group drawn with a box over its view) is written and parked, 36 off: the packets' constants and `ADD_PRIM`'s registers.
+- `HudItemDraw` and `HudSpriteDraw` match: both are virtual functions that pass their second argument on untouched (`HudItemDraw(o, a)` calls the vtable's entry 7 with it), and the entry's function returns nothing.
+- `HudListFirstFree` matches: the list's first item tested before a `do` loop counting down (`if (!*p++) { r = 0; goto done; } do {...} while (*p++);`).
+- New: `RumbleVSync` (the channels' pattern steps each frame), `HudTextDrawAt` (a text sound drawn), `HudTextPoolAdd` (a text kept in the buffer: the sound's address as `(r * 5 << 4) + base`), `HudTextPoolRemove` (a text taken out), `HudListAddText` (a text sound added: its five stores in the order x, y, colour, -1, index, found by trying all 120), `HudListUpdate` (expired sounds removed, a `do` loop) and `HudListDraw` (a player's sounds drawn) match.
+- `HudFeedDraw` (a group drawn with a box over its view) is written and parked, 36 off: the packets' constants and `ADD_PRIM`'s registers.
 
 ## Group 3
 
-- `func_8006A0D8` (a sound's move at frame `now`: between its two ends set
-  by `func_8006A028`, the position from `MULSHIFT` of the distance by the
+- `HudItemUpdate` (a sound's move at frame `now`: between its two ends set
+  by `HudItemMoveTo`, the position from `MULSHIFT` of the distance by the
   fraction done, `((now - first) << 16) / (last - first)`, with a shift of
   `s + 16`; past the end, the end, and the move cleared) matches as
   written. `Snd44`'s 0x18-0x30 are now the move's fields.
-- `func_8006A028` (the move set up: from now plus a delay to plus a
+- `HudItemMoveTo` (the move set up: from now plus a delay to plus a
   length, both ends shifted left by the larger of `30 - lzc(distance)`
   per axis, with the existing `GTE_LZC`) is parked, 6 off, registers
   only: the original takes the leading-zero count in `$v1` and 30 in
@@ -63,7 +67,7 @@ Still asm: 13 functions of 43 to 276 instructions, among them
   an early-clobber output, a `u32` or `short` count, the subtraction
   written other ways and a permuter run (7000 iterations, nothing better) didn't
   help.
-- **`func_8006976C`** (a bike's motor set up from its chosen parts: each
+- **`MotorApplySetup`** (a bike's motor set up from its chosen parts: each
   gear's ratio from the gearbox's, final drive's and wheel's factors, the
   gear count, and four values scaled by the engine's) matches. The parts'
   table is `Parts44`, and `Motor` (`include/langimg/motor.h`) now has ints
@@ -74,7 +78,7 @@ Still asm: 13 functions of 43 to 276 instructions, among them
   (`m->m_40 = v; m->m_40 = MULSHIFT(m->m_40, sc, 12);`), and the last
   value an `int` stored to the short `m_26` and read back for the
   division (`m->m_26 = k; m->m_26 = (m->m_26 << 12) / m->m_34;`).
-- **`func_80069C28`** (a player's pad vibration picked each frame: the
+- **`RumbleUpdate`** (a player's pad vibration picked each frame: the
   pattern from the bike's speed, a landing, a crash's shake, with two
   counters per player) is written and parked, 145 off, a first draft with
   the original's tests and stores. The original keeps the player's index
@@ -85,11 +89,11 @@ Still asm: 13 functions of 43 to 276 instructions, among them
 
 ## Second wave, group 3
 
-- `func_8006A028`: the leading-zero count through an inline function or a
+- `HudItemMoveTo`: the leading-zero count through an inline function or a
   statement expression, into the difference's own variable, as a tied
   `"0"` operand, a non-`volatile` `asm`, and `30 - lz` spelled `-lz + 30`
   or through a local 30 gave nothing better than the 6 off.
-- **`func_80069FB8`** (the sound's position on the screen, scaled when
+- **`HudItemPlace`** (the sound's position on the screen, scaled when
   it's far; parked at 19 off) matches. The second coordinate's result is
   a variable of its own, set in both arms (`if (far) c = scaled; else c =
   b;`: scaled in place, the original's copy of `b` in the other arm was
@@ -120,12 +124,12 @@ Still asm: 13 functions of 43 to 276 instructions, among them
 
 ## Wave 4 (group 3)
 
-- `func_8006A028`: 6 to 5 off with y's distance taken into a local
+- `HudItemMoveTo`: 6 to 5 off with y's distance taken into a local
   before its test (the permuter's). The leading-zero count is still in
   `$v0` where the original has `$v1`. Not it: the count written into
   `sx`, 30 in a local, `-lz + 30`, the asm split in two, a register
   variable in `$v1` (37 off).
-- `func_8006B134` (36 off): the original builds the mode packet from
+- `HudFeedDraw` (36 off): the original builds the mode packet from
   the pointer it already has in a register (`addu $v0, $t1, $zero`,
   stores at 0x24 and 0x28, then the global stored back and the second
   `ADD_PRIM` through that register), so the C is
@@ -138,7 +142,7 @@ Still asm: 13 functions of 43 to 276 instructions, among them
 
 ## Wave 6 (group 3h)
 
-- `func_8006A028`: 5 to 2 off with the first count's subtraction in
+- `HudItemMoveTo`: 5 to 2 off with the first count's subtraction in
   `do { } while (0)` (`sx = 30 - lz;` alone: the `GTE_LZC` in it, or
   the whole branch, stays at 5). `tools/regprio.py` showed why it
   helps: the count (one pseudo for both branches) had 4 references over
@@ -156,7 +160,7 @@ Still asm: 13 functions of 43 to 276 instructions, among them
 
 ## Wave 8 (group 3l)
 
-`func_8006B134` matches (36 off). The mode packet through a pointer of
+`HudFeedDraw` matches (36 off). The mode packet through a pointer of
 its own, copied from the reloaded `gPacketNext`: `q = (u32 *)gPacketNext;
 q[9] = 0x01000000; q += 9; q[1] = 0xE1000240; gPacketNext = (u8 *)q;`,
 then the link on `q` (34 off; one pointer for both packets gave the box
@@ -168,12 +172,12 @@ in a local (`grey = 0x808080`) so it's loaded before the code word
 off without any one).
 
 The greedy pass kept, parked: `func_800692EC` (82 to 58: `v = a; v /=
-4;` and a `do` around the bike's store), `func_80069C28` (145 to 123: a
+4;` and a `do` around the bike's store), `RumbleUpdate` (145 to 123: a
 `do` around `st[i]++`, two independent stores swapped).
 
 ### Wave 8 (group 3l), second batch
 
-The aligned sweep kept: `func_80069C28` (a `do` around `D_800D11C0[i] =
+The aligned sweep kept: `RumbleUpdate` (a `do` around `gRumblePattern[i] =
 5`, 83 to 80 aligned).
 
 ### Wave 8 (group 3l), third batch
@@ -182,7 +186,7 @@ The safe sweep kept: `func_800692EC` (33 to 32 aligned, a split).
 
 ## Wave 9 (group 3m)
 
-`func_80069C28` (73 aligned to 69): the original reads the two shake flags
+`RumbleUpdate` (73 aligned to 69): the original reads the two shake flags
 through `&p->m_190` (`addiu $a2, $s6, 0x190`, then `lb $v0, 0xC3($a2)`).
 That inner struct is now named `Shk44`, and the C reads it through a
 pointer, `Shk44 *q = &p->m_190;`. `--fields` reported these as 0xC2/0xC3
@@ -198,9 +202,9 @@ halving done in place in `$s0`.
 
 ## Wave 10 (group 3n)
 
-The greedy sweep (aligned): `func_80069C28` 69 to 66 aligned with a `do`
-around `st[2 + i]++`. Its swap of the `D_800D11C0[i] = 0` and
-`D_800D11A8[i] = 0` stores (64) was dropped: the original stores them
+The greedy sweep (aligned): `RumbleUpdate` 69 to 66 aligned with a `do`
+around `st[2 + i]++`. Its swap of the `gRumblePattern[i] = 0` and
+`gRumbleStrength[i] = 0` stores (64) was dropped: the original stores them
 in the C's order.
 
 `func_800692EC` (30 aligned): the clamp of `-v` through a temporary
@@ -220,7 +224,7 @@ clamp through a temporary 32-34, `v = a / 4` 52.
 
 ## Wave 12 (group 3p)
 
-`func_80069C28` matches (125 off, 66 aligned, to 0):
+`RumbleUpdate` matches (125 off, 66 aligned, to 0):
 - The two counters per player as a struct of two arrays (`Rumble44`,
   `st->m_00[i]` and `st->m_08[i]`) in place of `int *st` with `st[i]` and
   `st[2 + i]`: the original adds the index to the base (`addu $v0, $s4,
@@ -229,14 +233,14 @@ clamp through a temporary 32-34, `v = a / 4` 52.
 - The strength's ternary as an `if`/`else` with a store in each arm
   (the original builds the address in both arms and stores once after
   the join), the landing's pulse in the original's order
-  (`D_800D11C0[i] = 5` first, then the strength from `st->m_08[i]`,
+  (`gRumblePattern[i] = 5` first, then the strength from `st->m_08[i]`,
   reloaded after that store), and the earlier sweeps' `do`s dropped: 49
   to 1.
-- `any = 1` after the jump's `D_800D11C0[i] = 3`: 0.
+- `any = 1` after the jump's `gRumblePattern[i] = 3`: 0.
 
 ## Wave 17 (group 3u)
 
-- `func_8006A028` matches (2 off before), and the `do` is gone. Two
+- `HudItemMoveTo` matches (2 off before), and the `do` is gone. Two
   changes together: one variable for both distances (`dd = x - ox;` in
   the first branch, `dd = y - oy;` before the second test) and a count
   declared in each branch (`int lz;` in each block). The `.greg` showed
@@ -298,6 +302,17 @@ differences are the temporaries of the distance's scaling.
 
 ## Group 3ae (workarounds reviewed, none removed)
 
-- `func_8006B134`'s `do { q += 2; } while (0)`: `q += 2` plain, `gPacketNext = (u8 *)(q + 2)`
+- `HudFeedDraw`'s `do { q += 2; } while (0)`: `q += 2` plain, `gPacketNext = (u8 *)(q + 2)`
   or `&q[2]`, `gPacketNext += 8`: 19 off; the ADD_PRIM and the step in one `do` (a macro's
   shape): 36. Kept.
+
+## Group D3
+
+`func_800692EC` (30 aligned, unchanged). The clamp through `c` (`int c
+= n < -0x1000 ? ... ; v = c;`) gives the original's copy into `$s0`, and
+`v = a / 4` the original's division into a fresh register (`addu $v0,
+$a0` then `sra $s0`), but the speed (`m_278`, read once) then takes `$a2`
+over the state (`tools/regprio.py`: 13043 to `st`'s 10588) and every
+register after shifts one up (57 aligned). `c` declared before `n`, the
+call's sum written `v * 0xB33 / 4096 + func_80063428(b)` or through a
+local, the speed in a local: no better.

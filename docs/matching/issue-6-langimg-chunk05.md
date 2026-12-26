@@ -16,32 +16,32 @@ ring's first), a racer and its slot, a camera's state.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8001B778` | matches | the entries sorted by kind (as chunk_04's `func_8001B6B4`, counts on the stack) |
-| `func_8001B84C` | matches | the race state's frame |
-| `func_8001B974` | parked | an entry's place on the track stepped between two points' planes: 10 opcode runs out of place, 717 instructions for 715, 19 off aligned (wave 8, group 1k) |
-| `func_8001C4A0` | parked | a position along the track: registers (84 aligned, group 1s) |
-| `func_8001C8C0` | parked | a position on the track, between two points, across a lane: a first draft (the track's sections, points and lanes are in `race.h`; 36 off, 20 aligned, group 1ah) |
-| `func_8001CBA0` | matches | the highest kind index along a chain |
-| `func_8001CC14` | matched | the ring by distance and its biggest gap (wave 4, group 1b) |
-| `func_8001CF34` | matches | places by distance |
-| `func_8001D018` | matches | the difference along the track, within half a lap |
-| `func_8001D07C`, `func_8001D108`, `func_8001D180`, `func_8001D1C4` | match | a camera's and a racer's setup, a destructor, a racer's slot |
-| `func_8001D23C` | matches | a racer's view set up: its distance eased by the screen's size and clamped by the game's mode, its frame and planes' values (wave 2) |
+| `TrackReset` | matches | the entries sorted by kind (as chunk_04's `TrackGroupAi`, counts on the stack) |
+| `TrackUpdate` | matches | the race state's frame |
+| `TrackPlaceBike` | parked | an entry's place on the track stepped between two points' planes: 10 opcode runs out of place, 717 instructions for 715, 19 off aligned (wave 8, group 1k) |
+| `TrackSeek` | parked | a position along the track: registers (84 aligned, group 1s) |
+| `TrackLinePos` | parked | a position on the track, between two points, across a lane: a first draft (the track's sections, points and lanes are in `race.h`; 36 off, 20 aligned, group 1ah) |
+| `TrackGroupBehind` | matches | the highest kind index along a chain |
+| `TrackLinkRing` | matched | the ring by distance and its biggest gap (wave 4, group 1b) |
+| `TrackRankGroups` | matches | places by distance |
+| `TrackGap` | matches | the difference along the track, within half a lap |
+| `RacePosInit`, `FrustumInit`, `FrustumDelete`, `FrustumSetLens` | match | a camera's and a racer's setup, a destructor, a racer's slot |
+| `FrustumSetView` | matches | a racer's view set up: its distance eased by the screen's size and clamped by the game's mode, its frame and planes' values (wave 2) |
 
 - **An inline defined after its first use isn't inlined.** `VecZero` was
   called as a function until its definition moved above
-  `func_8001B84C`, its first user.
-- **Two of five vectors through an inline.** `func_8001D07C` sets five
+  `TrackUpdate`, its first user.
+- **Two of five vectors through an inline.** `RacePosInit` sets five
   vectors to `0xCDCDCDCD`; two of them through a pointer (the original's
   `addiu $v1, $a0, 0x14` and stores off `$v1`), which an inline taking
   the vector gives; the other three field by field.
 - **Chained assignments store the innermost first.** `r->m_24 = r->m_20 =
-  -1` stores `m_20` first (`func_8001D108`).
+  -1` stores `m_20` first (`FrustumInit`).
 - **One statement per stored value.** `r->m_180->m_00 = v > 0x1000 ? v >>
   12 : v` loads the target pointer before the compare, as the original
   does; with an `if` on a local the pointer was loaded after
-  (`func_8001D1C4`).
-- **A carried pointer in a bubble sort.** `func_8001CC14`'s sort keeps the
+  (`FrustumSetLens`).
+- **A carried pointer in a bubble sort.** `TrackLinkRing`'s sort keeps the
   current entry's position in a register: `q = p; p = next; if (p < q) {
   swap; p = q; }`, moved forward and back on a swap.
 - **The struct's size is in the stride.** The entries' records are 0x568
@@ -50,15 +50,15 @@ ring's first), a racer and its slot, a camera's state.
 
 ## Second pass
 
-- `func_8001CF34`: chunk_05 built with `-fmove-all-movables`, and the places' loop counting with `j`.
+- `TrackRankGroups`: chunk_05 built with `-fmove-all-movables`, and the places' loop counting with `j`.
 
 ## Third pass
 
-- `func_8001C4A0` (new, parked): a lane's position and direction at a
+- `TrackSeek` (new, parked): a lane's position and direction at a
   distance along the track: the section and point walked forward or
   back until the distance falls between a point and the next (the next
   point found inline, wrapping into the section's successor), the
-  fraction between them, then three positions through `func_8001C8C0`
+  fraction between them, then three positions through `TrackLinePos`
   (the previous point, this one, the one after next) and the direction
   between them normalised. Written on locals: a helper taking pointers
   to the section and point forced them onto the stack (275 off). The
@@ -67,7 +67,7 @@ ring's first), a racer and its slot, a camera's state.
   temporaries too (220 off); a permuter run got its score from 3335 to
   2630 without a match.
 
-## Wave 2, group 1: `func_8001D23C`
+## Wave 2, group 1: `FrustumSetView`
 
 Matches. A racer's (a view's) setup from a distance, an angle and two
 values passed on: the distance eased through `func_800A6FA0` by the
@@ -76,8 +76,8 @@ screen's larger side (`D_800CB088`, `D_800CB014`: 0x80 for 0x119, else
 asked for and clamped (by the racer's range, then by the game's mode:
 `m_304`, the race holder's kind 0x80 and `D_800D49A4`); then, when the
 angle or distance changed, the models' level of detail
-(`func_80017574`), the racer's 0x138 to 0x170 (`MULSHIFT`s by the
-tangent table `gTanTable`), its frame as in `func_8001D760`, and its
+(`CobjetListScaleModels`), the racer's 0x138 to 0x170 (`MULSHIFT`s by the
+tangent table `gTanTable`), its frame as in `FrustumSetup`, and its
 slot's 0x44 (0x1555 or 0x1000). `Racer` has words at 0x148, 0x14C and
 0x170 now, `RacerSlot` one at 0x44, `Game` one at 0x34C and
 `RaceHolder` its kind at 0.
@@ -104,7 +104,7 @@ slot's 0x44 (0x1555 or 0x1000). `Racer` has words at 0x148, 0x14C and
   before the call's first argument is set only as `if (...) s->m_44 =
   0x1000; else s->m_44 = 0x1555;`, not through a ternary.
 
-## Wave 4, group 1: `func_8001CC14`
+## Wave 4, group 1: `TrackLinkRing`
 
 From 111 to 3 off:
 - **`abs()` for both distances** (111 to 60): with `if (d < 0) d = -d;`
@@ -118,11 +118,11 @@ From 111 to 3 off:
 - **The sort's test written `q->m_dist > p->m_dist`** (7 to 3).
 Left: the gap search's previous index in `$a1` where the original has `$a2`.
 
-`func_8001C8C0` went from 95 to 48 off with greedy `tools/sweep.py` runs:
+`TrackLinePos` went from 95 to 48 off with greedy `tools/sweep.py` runs:
 the second section's pointer is taken after the first lane's width is read,
 and the first rotation call is in a `do { } while (0)`.
 
-## Wave 4, group 1b: `func_8001CC14` matches
+## Wave 4, group 1b: `TrackLinkRing` matches
 
 The last three were the gap search's previous index, in `$a1` where the
 original has `$a2`. Sweeps, the permuter (3,000 iterations) and moving or
@@ -130,7 +130,7 @@ retyping `prev` changed nothing; reusing the sort loop's `i` for it (`i =
 last; ... &list[i] ...; i = j;`) matched. Reusing `k` (the first loop's
 counter) matches too; `last` or `n` don't, since they're still live.
 
-## Wave 6, group 1d: `func_8001B974` written (parked)
+## Wave 6, group 1d: `TrackPlaceBike` written (parked)
 
 The entry's place on the track (715 instructions, untouched before). Each
 entry keeps the planes across two track points, the one behind it and the
@@ -162,7 +162,7 @@ planes' pointers into other saved registers (`addu $s2, $s6`, `addu $s0,
 $s5`), as an inline function's parameters would be; the registers of the
 walks and of the search over the track differ from there.
 
-## Wave 7, group 1e: `func_8001B974` (37 runs to 30)
+## Wave 7, group 1e: `TrackPlaceBike` (37 runs to 30)
 
 - **The walks name the planes by the entry's fields.** The original's
   copies of the planes' pointers before each walk (`addu $s2, $s6`,
@@ -186,7 +186,7 @@ GCC computes `p + 0x2C` again (past the first walk's exit CSE no longer
 knows them equal; `n2` itself or `&x->m_pos.m_n2` in the body were worse),
 and the scheduling of the section/point index loads in both walks.
 
-## Wave 8, group 1j: `func_8001B974` (30 runs to 11)
+## Wave 8, group 1j: `TrackPlaceBike` (30 runs to 11)
 
 Counted by aligning the opcodes (the build is 2 or 3 instructions longer,
 so `try_func`'s count, 262 now, is mostly the shift): 162 instructions
@@ -213,7 +213,7 @@ and after the search; and the rival test's call passing `t` from memory
 through pointers (48) and the locals of the search outside its loops
 (no change) didn't help.
 
-## Wave 8, group 1k: `func_8001B974` (35 off aligned to 19)
+## Wave 8, group 1k: `TrackPlaceBike` (35 off aligned to 19)
 
 Counted aligned (difflib over the instructions, registers included), it
 was 22 off, most of it in three places.
@@ -236,7 +236,7 @@ was 22 off, most of it in three places.
   is a pseudo of its own there. A copy `RaceSort *tt = t;` for that block
   is folded back into `t` by CSE (no change).
 
-## Group 1n: `func_8001C8C0` (48 to 43 off, 30 aligned)
+## Group 1n: `TrackLinePos` (48 to 43 off, 30 aligned)
 
 - A greedy sweep found a second `do { } while (0)` around the first
   `VecMul(&r1, w)` (48 to 43, 35 to 30 aligned); nothing after it.
@@ -249,7 +249,7 @@ was 22 off, most of it in three places.
   and the section through a pointer taken before the test all left it
   at 43.
 
-## Group 1r: `func_8001C4A0` (131 to 114 aligned, 18 to 11 runs)
+## Group 1r: `TrackSeek` (131 to 114 aligned, 18 to 11 runs)
 
 Untouched since the third pass. Both searches jump into their loops at
 the point test (`j .L8001C554`, the step back to the previous or next
@@ -272,23 +272,23 @@ $a3`) are folded, and the saved registers: `ns`, the track and `np` are
 priority 1613 to the track's 2233: it would need about twice its
 references).
 
-## Group 1r: `func_8001C8C0` and `func_8001B974` (unchanged)
+## Group 1r: `TrackLinePos` and `TrackPlaceBike` (unchanged)
 
-- `func_8001C8C0` (30 aligned): the original indexes the sections with
+- `TrackLinePos` (30 aligned): the original indexes the sections with
   the index first (`addu $t3, $s7, $a0`), and the section count through
   the copy of `sec`. The int sum with the index first for `a`, for `b`,
   for the count and its `m_next` too, and a `tab` local for all of them
   all compile the same as the parked C, so GCC canonicalises them. The
   copy of `sec * 4` kept for `b` (with `$t1 = 0` on the wrap) is still
   there.
-- `func_8001B974` (13 aligned, 717 instructions for 715): what is left
+- `TrackPlaceBike` (13 aligned, 717 instructions for 715): what is left
   is the track's pointer, spilled to 0x70. The original keeps it in
   `$t2` from the rival's `t->m_74 = e` store through the call's argument
   and the `t->m_84 = -1` after the label, so there it is a pseudo of its
   own, not a reload. A copy is folded back into `t` by CSE (wave 8), as
   long as `t` lives longer than the copy.
 
-## Group 1s: `func_8001C4A0` (still 114 aligned)
+## Group 1s: `TrackSeek` (still 114 aligned)
 
 On the entry's `s = *sec` that is cross-jumped into the forward wrap's
 (both are `lw $a2, 0($s5); j .L8001C554` in the original): the wrap's
@@ -296,7 +296,7 @@ read as `sec[0]`, the entry's as `sec[0]`, a `continue` after the wrap's
 read, and the loop as a `for` with the read in its init: all 114, the
 same code. Both reads are the same RTL by the time jump2 cross-jumps
 (same hard registers), so a difference has to survive reload: a value of
-another type or a second pointer (`func_80017E64`), not a spelling.
+another type or a second pointer (`CobjetListFindIndex`), not a spelling.
 
 Then 114 to 84 aligned: the wrap into the next section after the search
 (`np = t->m_sections[ns].m_next; ns = 0;`) in a `do { } while (0)`. The
@@ -316,7 +316,7 @@ goes (135 aligned, other code worse), so it is probably gcse's
 redundancy elimination; `-fno-cse-follow-jumps` gives the original's
 264 instructions (87 aligned).
 
-## Group 1w: `func_8001C8C0` (still 43 off, 30 aligned)
+## Group 1w: `TrackLinePos` (still 43 off, 30 aligned)
 
 Against the kept `sec << 2` (`$t1`, zeroed on the wrap): `ns = 0` in a
 `do { } while (0)`, as `ns -= sec`, `ns` unsigned, the count's test or
@@ -326,19 +326,19 @@ before the `m_next` read 55, `b` taken before `a` 47. Flags:
 `-fno-gcse` 80, `-fno-expensive-optimizations` 41,
 `-fno-cse-follow-jumps` and `-fno-strength-reduce` unchanged.
 
-## Group 1ae: `func_8001C8C0` and `func_8001B974` (unchanged)
+## Group 1ae: `TrackLinePos` and `TrackPlaceBike` (unchanged)
 
-- `func_8001C8C0` (30 aligned): the width as one variable set twice
+- `TrackLinePos` (30 aligned): the width as one variable set twice
   (#722's form, `w = w1 << 9; w = ((w - (w0 << 9)) * frac >> 12) + (w0 <<
   9);`) 42; the widths shifted in place 80; shifted at their loads 31; the
   sum moved up to the loads 30 (the same code).
-- `func_8001B974` (13 aligned): the track's pointer as a local copy
+- `TrackPlaceBike` (13 aligned): the track's pointer as a local copy
   (`RaceSort *tt = t;`) for the rival's block, its call argument alone, or
   the call and `m_84 = -1`: the same code, CSE folds the copy back as
   before. No division with its quotient in the divisor's register here
-  or in `func_8001C4A0`, so #722 doesn't apply.
+  or in `TrackSeek`, so #722 doesn't apply.
 
-## Group 1af: `func_8001C8C0` (30 to 24 aligned, the permuter)
+## Group 1af: `TrackLinePos` (30 to 24 aligned, the permuter)
 
 Two runs at `-j1` (10 and 22 minutes, score 795 to 565, then 555):
 
@@ -351,13 +351,13 @@ Two runs at `-j1` (10 and 22 minutes, score 795 to 565, then 555):
   `w` first and subtracted from it, is 39 aligned by try_func though the
   permuter scored it better.
 
-## Group 1af: `func_8001B974` on the permuter (unchanged, 13 aligned)
+## Group 1af: `TrackPlaceBike` on the permuter (unchanged, 13 aligned)
 
 30 minutes at `-j1` (base 915, best 900): `&p->m_n1` through a pointer
 for the first loop's `PlaneOf` (as the second loop's `m1`), set after the
 `VecCopyL` or at the body's top: 14 and 24 aligned by try_func.
 
-## Group 1ah: `func_8001C8C0` (24 to 20 aligned, the permuter)
+## Group 1ah: `TrackLinePos` (24 to 20 aligned, the permuter)
 
 Two runs at `-j1` (7 and 25 minutes). The first (555 to 535) split the
 width's shift off its product: `w = ((w1 << 9) - (w0 << 9)) * frac; w
@@ -367,28 +367,55 @@ junk). From there (535 to 385): the next point cast `(char)` (185 built)
 and the first lane's index masked `& 0xFFFF` (seven times; once is 185
 built, 14 aligned): neither kept.
 
-## Group 1aj: assignment sweeps and flags (`func_8001C8C0`, `func_8001B974`, unchanged)
+## Group 1aj: assignment sweeps and flags (`TrackLinePos`, `TrackPlaceBike`, unchanged)
 
 Exhaustive variable-assignment sweeps (`tools/sweep.py edits -j1`, specs
 generated by a script, #734's technique), nothing below the base:
 
-- `func_8001C8C0` (20 aligned), 201 variants: `w` in its own variable or
+- `TrackLinePos` (20 aligned), 201 variants: `w` in its own variable or
   `w1`'s; the far lane's width read directly, through a pointer of its
   own or through `l` again; the end point's copy in `q` or `r2` (dead by
   then); the positions through `a` and `b` or `t`; the widths shifted at
   their loads or in the sum (192, best 20, the current form). `a` set
   before the wrap test (and the test through it) 45; the sections' base
   in a variable, for `a` and `b`, the same code.
-- `func_8001B974` (13 aligned), 300 variants: `n2` into `n1`, `m1` into
+- `TrackPlaceBike` (13 aligned), 300 variants: `n2` into `n1`, `m1` into
   `n1` or `n2`, `j` into `d`, `r` into `r0`, the rival's `ox` into `x`,
   `kk` and the distance (inline, or in its own variable, `d` or `j`) in
   every valid combination: 13 at best (the current one), 17-83 otherwise.
   The spilled track pointer doesn't move with any of them.
 
 Flags (the chunk has `-fmove-all-movables`, picked on older C): without
-it `func_8001B974` is 66 aligned and `func_8001C8C0` unchanged (20), and
-`func_8001CF34` (matched) changes. `-fno-gcse`, `-fno-strength-reduce`,
+it `TrackPlaceBike` is 66 aligned and `TrackLinePos` unchanged (20), and
+`TrackRankGroups` (matched) changes. `-fno-gcse`, `-fno-strength-reduce`,
 `-fno-expensive-optimizations`, `-fno-cse-follow-jumps`,
 `-fno-rerun-loop-opt`, `-fno-rerun-cse-after-loop` and
-`-msplit-addresses` are no better for either (or `func_8001C4A0`, 84).
+`-msplit-addresses` are no better for either (or `TrackSeek`, 84).
 The flag stays.
+
+## Group 1am: `func_8001C8C0` and `func_8001B974` on long permuter runs (unchanged)
+
+`func_8001C8C0`: 75 minutes at `-j4`, 79k iterations (base 535, best
+370). Every find below 500 casts an index (`[(short)pt]`,
+`[(unsigned char)np]`): 13 aligned for `(short)pt`, but one instruction
+more (the sign extension) and not what the code means. They point at the
+same spot: GCC keeps `sec << 2` from the count's test and sets it to 0
+on the `ns = 0` path (`addu $a3, $zero, $zero`), where the original
+computes `ns * 20` again. No form of the wrap (an `else`, `else if`, the
+section through a pointer, `ns` tested in place of `sec`, the stores
+swapped) changes that: 20-48 aligned. The width's product in two steps
+(`w = (w1 << 9) - (w0 << 9); w = w * frac;`) 23.
+
+`func_8001B974`: 60 minutes at `-j4`, 67k iterations (base 915, best 805:
+`t` copied into a second pointer used for the reads after it, unnatural).
+
+## Group D5b: `TrackPlaceBike` (still 13 aligned)
+
+- The original's `$t2` across the rival block (the call's `addu $a0, $t2`
+  and `t->m_84 = -1` after the label with no reload) is what a value
+  CSE holds would give if `t` were read from memory there (a load CSE keeps
+  across the branch, the call then invalidating it, as the `lw $t1,
+  0x70($sp)` after the call is). Taking `t`'s address for the whole function
+  (an `asm` input `&t`) turns every use into a load: 722 instructions,
+  140 aligned, so `t` is a spilled pseudo everywhere else and the original
+  has a pseudo of its own in that block only.

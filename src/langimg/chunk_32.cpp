@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/font.h"
 #include "langimg/spadstack.h"
 #include "langimg/anim.h"
 #include "langimg/frame.h"
@@ -6,6 +7,10 @@
 #include "langimg/display.h"
 #include "mulshift.h"
 #include "langimg/vecmath.h"
+#include "langimg/timer.h"
+#include "langimg/frustum.h"
+#include "langimg/mr3.h"
+#include "langimg/racepanel.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-33-langimg-chunk32.md). */
@@ -105,30 +110,6 @@ struct Seq32 {
     int m_08; // the count
 };
 // The run (chunk_38's Run38)
-struct Run32 {
-    u32 m_00;
-    u8 m_04[4];
-    int m_08;
-    u8 m_0C[4];
-    Body32 *m_10;
-    u8 m_14[0x40];
-    struct {
-        int m_00;
-        u8 m_04[0x1C];
-    } m_54[8];
-    u8 m_154[0x194];
-    Bike32 m_2E8[5];
-    int m_1DF0;
-    int m_1DF4;
-    u8 m_1DF8[0x10];
-    int m_1E08;
-    u8 m_1E0C[8];
-    int m_1E14[2];
-    int m_1E1C[2];
-    s8 m_1E24;
-    u8 m_1E25[0x133];
-    Body32 *m_1F58;
-};
 struct Ent32 {
     u8 m_00[0x15C];
     int m_15C;
@@ -143,14 +124,6 @@ struct Node32 {
 struct List32 {
     u8 m_00[4];
     Node32 *m_04;
-};
-struct Two32 {
-    u8 m_00[0x24];
-    Node32 *m_24;
-};
-struct Sub32 {
-    u8 m_00[0xAC];
-    int m_AC;
 };
 // A sprite (what func_80053198 returns)
 struct Spr32 {
@@ -180,50 +153,10 @@ struct Part32 {
         u32 c : 5;
     } m_1C;
 };
-// One of the race's three cameras, 0x5C bytes
-struct Cam32 {
-    u8 m_00[0x10];
-    short m_10;
-    short m_12;
-    u8 m_14[0x46];
-    short m_5A;
-};
-struct Hud32 {
-    u8 m_00[0x98];
-    struct {
-        s8 m_00;
-        u8 m_01[0xF];
-    } m_98[3];
-    s8 m_C8;
-};
-struct Time32 {
-    int m_t : 30;
-    u32 m_f : 2;
-};
-struct Flags32 {
-    u32 b0 : 1;
-    u32 b1 : 1;
-    u32 b2 : 1;
-    u32 b3 : 1;
-    u32 b4 : 1;
-    u32 b5 : 1;
-    u32 b6 : 1;
-    u32 b7 : 1;
-    u32 b8 : 1;
-    u32 b9 : 1;
-    u32 rest : 22;
-};
 // A player's view (the race's 0x43C)
 struct Pl32 {
     u8 m_00[0xF8];
     Vector3 m_F8;
-};
-struct Trk32 {
-    u8 m_00[0x184];
-};
-struct Cfg32 {
-    u8 m_00[0x38];
-    int m_38;
 };
 // What the vtable's call returns (func_80052868)
 struct Ob32 {
@@ -231,78 +164,17 @@ struct Ob32 {
     void *m_9C;
 };
 // The race (chunk_38's Own38)
-struct Own32 {
-    union {
-        u32 m_00;
-        struct {
-            int b0 : 1;
-        } m_00f;
-    };
-    int m_04;
-    u8 m_08[0x64];
-    List32 *m_6C;
-    u8 m_70[4];
-    void *m_74;
-    u8 m_78[0xC];
-    int *m_84;
-    u8 m_88[0x30];
-    Sub32 *m_B8;
-    int m_BC[2];
-    int m_C4[4];
-    int m_D4[4];
-    u8 m_E4[0x220];
-    int m_304;
-    u8 m_308[8];
-    void *m_310[2];
-    u8 m_318[0x44];
-    int m_35C;
-    u8 m_360[0x18];
-    Run32 *m_378;
-    u8 m_37C[6];
-    short m_382;
-    u8 m_384[0x10];
-    int m_394;
-    u8 m_398[0x20];
-    Cam32 *m_3B8;
-    u8 m_3BC[0x24];
-    void *m_3E0;
-    u8 m_3E4[0x4C];
-    int m_430[2];
-    u8 m_438[4];
-    union {
-        Ent32 *m_43C;
-        int m_43Ca[2];
-        Pl32 *m_43Cp[2];
-    };
-    u8 m_444[0x2C];
-    s8 m_470[0x14];
-    void *m_484;
-    Flags32 m_488[2];
-    int m_490;
-    Seq32 *m_494;
-    Two32 *m_498;
-    Trk32 m_49C[2];
-    u8 m_7A4[0x4CC];
-    Cfg32 *m_C70;
-};
 
-extern Own32 *gRace;
 extern int D_800C676C;
 extern u8 D_800C885C;
 extern u8 D_800C885D;
 extern int D_800C8860;
-extern int D_800C89D0;
-extern u8 D_800C89D4;
-extern u8 D_800C89D5;
-extern int D_800C89D8;
-extern int D_800C89DC;
-extern Hud32 *D_800C89F4;
 extern int D_800C89FC;
 extern int D_800CB368;
 extern int D_800CB374;
 extern int D_800CB3BC;
 extern int D_800CB410;
-extern void *D_800CB478;
+extern void *gHud;
 extern int D_800CBD50;
 extern int D_800CBD64;
 extern int D_800CC07C;
@@ -313,92 +185,79 @@ extern char D_800D4798;
 extern int D_800D49A4;
 extern u32 D_800D49F0;
 extern int D_800D5F30;
-extern int D_800D5F38;
-extern int D_800D5F40;
-extern int D_800D5FD4;
+extern int gGameTrack;
+extern int gGameMode;
+extern int gGameCheats;
 extern int D_800D5FD8;
-extern Time32 gTimerNow;
-extern int gTimerElapsed;
 
-extern Own32 *D_800CAE80;
 extern void *D_800C8A00;
-extern void *D_800C5E10;
-extern int D_800CC698[];
-void func_80044DB8(Own32 *o);
+extern void *gSkidMarks;
+extern int gParticles[];
 void func_800831BC(int t, int i, int k, void *w, int flags);
 void func_8008388C(void *h, int i, int k, void *w, int flags, int c);
-void func_80052868(Own32 *o, Display *s);
+void func_80052868(CModuleMr3 *o, Display *s);
 extern int D_800CA948;
-int func_8001DF10(Trk32 *t, Vector3 *v, int lo, int hi, int *depth);
-void func_8003442C(int a, Bike32 *b, void *m);
-void BikeDraw(Own32 *o, int i, Bike32 *b, void *m, void *prev, int l, int z);
+void CockpitDraw(int a, Bike32 *b, void *m);
+void BikeDraw(CModuleMr3 *o, int i, Bike32 *b, void *m, void *prev, int l, int z);
 void func_800A7034(void *f, ...);
-void func_800544A8(Own32 *o);
+void func_800544A8(CModuleMr3 *o);
 void func_8004F828(int a, int b);
-void func_8001F7E4(int *p);
-void func_80020AB0(void *p);
-void func_80053F54(Own32 *o, int i);
-void func_80053D4C(Own32 *o);
-void func_800177E8(void *l, int start, int n);
+void ParticlesDraw(int *p);
+void SkidMarksDraw(void *p);
+void func_80053F54(CModuleMr3 *o, int i);
+void func_80053D4C(CModuleMr3 *o);
+void CobjetListDraw(void *l, int start, int n);
 void func_80085258(void);
-void func_80084E1C(Run32 *r, int a, Bike32 *b, int s);
-void func_800547FC(Own32 *o, Display *s, int i, int a);
-void func_800539DC(Own32 *o, int i);
-void func_8006AE54(void *c, int id);
+void func_80084E1C(Race *r, int a, Bike32 *b, int s);
+void func_800547FC(CModuleMr3 *o, Display *s, int i, int a);
+void func_800539DC(CModuleMr3 *o, int i);
+void HudListDraw(void *c, int id);
 void func_80086A78(void *m);
-void func_8006B134(void *g);
+void HudFeedDraw(void *g);
 void func_80084D58(void);
-void func_80052720_o(Own32 *o) __asm__("func_80052720");
+void func_80052720_o(CModuleMr3 *o) __asm__("func_80052720");
 int SeqSetStart(List32 *l, Node32 *n, int a, int b, int c);
-void func_800333F8(Body32 *a, Vector3 *b, Tag32 *c);
-void func_800334E8(Body32 *a, Body32 *b, Own32 *o);
-void func_800536F4(Own32 *o, int i, Spr32 *s);
-void func_80053738(Own32 *o, int i);
-void func_800537FC(Own32 *o, int i, Bike32 *b);
-void func_8005C0E4(Own32 *o);
-void func_80067650(Body32 *a, Body32 *b, Own32 *o);
-int func_8006AC5C(void *c, int id);
-void func_8006CA84(int a, int b);
-void func_8006F7D4(void);
+void MotoPlaceAt(Body32 *a, Vector3 *b, Tag32 *c);
+void MotoPlaceFrom(Body32 *a, Body32 *b, CModuleMr3 *o);
+void func_800536F4(CModuleMr3 *o, int i, Spr32 *s);
+void func_80053738(CModuleMr3 *o, int i);
+void func_800537FC(CModuleMr3 *o, int i, Bike32 *b);
+void func_80067650(Body32 *a, Body32 *b, CModuleMr3 *o);
+int HudListHasId(void *c, int id);
+void SfxPlay(int a, int b);
+void SfxStopRace(void);
 void func_80077BE4(int img, int a, int x, int y);
-void func_80080040(int font, char *s, int x, int y, short *h);
-void func_80080F8C(void);
 int func_8008280C(int a, int b, int c, int d);
-int func_80082B64(Hud32 *h, Bike32 *b);
-void func_80082F1C(Hud32 *a, int b, int c, int d);
-void func_80082FA8(Hud32 *h, Run32 *r);
-void func_80083078(Hud32 *h, int i, Own32 *o);
 void func_80083618(int a, int i);
 Part32 *func_800841BC(Spr32 *s, int b, int c);
 void func_800842E8(Spr32 *s, int a, int b, int c);
-int func_800846AC(Run32 *r, Bike32 *b, int k, Screen *s, int i, int f);
+int func_800846AC(Race *r, Bike32 *b, int k, Screen *s, int i, int f);
 void func_800846FC(void);
-void func_80084720(Own32 *o, Display *s);
+void func_80084720(CModuleMr3 *o, Display *s);
 void func_80085C28(int *a);
-void func_800865B4(Cam32 *c);
 void func_800A6788(int a, int b);
 
-int func_800514F4(Bike32 *b, Own32 *o);
+int func_800514F4(Bike32 *b, CModuleMr3 *o);
 int func_80051578(Bike32 *b);
-void func_800515A8(Bike32 *b, int n, Own32 *o);
-int func_80051618(Bike32 *b, Own32 *o);
+void func_800515A8(Bike32 *b, int n, CModuleMr3 *o);
+int func_80051618(Bike32 *b, CModuleMr3 *o);
 void func_80051884(Bike32 *b);
 void func_80051940(Bike32 *b, int x);
-void func_80051A84(Seq32 *s, Own32 *o);
+void func_80051A84(Seq32 *s, CModuleMr3 *o);
 void func_80051AB0(Seq32 *s, int i, int kind, int a, Bike32 *b, Body32 *c);
-int func_80051AE0(Seq32 *s, Own32 *o, int i);
-int func_80051DC4(Seq32 *s, Own32 *o);
-int func_80051EA4(Seq32 *s, Own32 *o);
+int func_80051AE0(Seq32 *s, CModuleMr3 *o, int i);
+int func_80051DC4(Seq32 *s, CModuleMr3 *o);
+int func_80051EA4(Seq32 *s, CModuleMr3 *o);
 Step32 *func_80052120(Seq32 *s);
-int func_8005215C(Own32 *o);
+int func_8005215C(CModuleMr3 *o);
 void func_80052720(void);
-void func_80052EB0(Own32 *o);
-void func_80053048(Own32 *o);
-Spr32 *func_80053198(Own32 *o, int i);
-void func_80053250(Own32 *o, int i);
+void func_80052EB0(CModuleMr3 *o);
+void func_80053048(CModuleMr3 *o);
+Spr32 *func_80053198(CModuleMr3 *o, int i);
+void func_80053250(CModuleMr3 *o, int i);
 }
 
-int func_800514F4(Bike32 *b, Own32 *o) {
+int func_800514F4(Bike32 *b, CModuleMr3 *o) {
     int n = func_80051618(b, o);
     int r = 0;
 
@@ -423,12 +282,12 @@ int func_80051578(Bike32 *b) {
     return b->m_540 >= b->m_55C->m_00 - 1;
 }
 
-void func_800515A8(Bike32 *b, int n, Own32 *o) {
-    Run32 *r = o->m_378;
+void func_800515A8(Bike32 *b, int n, CModuleMr3 *o) {
+    Race *r = o->m_race;
 
     if (!(r->m_00 & 0xA8) && b->m_55C) {
         r->m_1DF0 = b->m_55C->m_04[n].m_14[D_800D5F30];
-        func_8006CA84(0x45, 0x7F);
+        SfxPlay(0x45, 0x7F);
     }
 }
 
@@ -438,7 +297,7 @@ static inline void func_80051618_set(Vector3 *d, Vector3 *s) {
     d->vz = s->vz;
 }
 
-int func_80051618(Bike32 *b, Own32 *o) {
+int func_80051618(Bike32 *b, CModuleMr3 *o) {
     int r;
     Path32 *p = b->m_55C;
     Vector3 pos;
@@ -474,8 +333,8 @@ int func_80051618(Bike32 *b, Own32 *o) {
                     if (b->m_540 < b->m_55C->m_00 - 1) {
                         b->m_554 = pt[1].m_0C;
                     }
-                    if (D_800D5F38 == 11 && b->m_540 == 3 && b->m_44 == 1 && gRace &&
-                        (gRace->m_378->m_00 & 0xA8)) {
+                    if (gGameTrack == 11 && b->m_540 == 3 && b->m_44 == 1 && gRace &&
+                        (gRace->m_race->m_00 & 0xA8)) {
                         b->m_554s[1] = 0;
                     }
                 }
@@ -490,7 +349,7 @@ void func_80051884(Bike32 *b) {
 
     if (s && s->m_529 && s->m_52A && !func_80051578(b)) {
         if (s->m_530 >= 0x899 || (s->m_530 >= 0x1F5 && !s->m_10C)) {
-            func_800333F8(s, &b->m_548, &b->m_554);
+            MotoPlaceAt(s, &b->m_548, &b->m_554);
             if (!b->m_540) {
                 s->m_52A = 0;
             }
@@ -500,7 +359,7 @@ void func_80051884(Bike32 *b) {
 }
 
 void func_80051940(Bike32 *b, int x) {
-    if (gRace->m_378->m_10->m_52C == 5) {
+    if (gRace->m_race->m_10->m_state == 5) {
         int on = b->m_564;
         int was = on;
 
@@ -511,11 +370,11 @@ void func_80051940(Bike32 *b, int x) {
         }
         if (on && !was) {
             b->m_560++;
-            gRace->m_378->m_54[b->m_44].m_00 += 5000;
+            gRace->m_race->m_lapTimes[b->m_44][0] += 5000;
             if (b->m_43 != -1) {
                 Spr32 *p;
 
-                func_80082F1C(D_800C89F4, b->m_43, b->m_560, 0);
+                RacePanelSetLap(gRacePanel, b->m_43, b->m_560, 0);
                 p = func_80053198(gRace, b->m_43);
                 if (p) {
                     Part32 *q = func_800841BC(p, 2, 1);
@@ -532,7 +391,7 @@ void func_80051940(Bike32 *b, int x) {
     }
 }
 
-void func_80051A84(Seq32 *s, Own32 *o) {
+void func_80051A84(Seq32 *s, CModuleMr3 *o) {
     func_80051DC4(s, o);
     s->m_04 = -1;
 }
@@ -546,7 +405,7 @@ void func_80051AB0(Seq32 *s, int i, int kind, int a, Bike32 *b, Body32 *c) {
     p->m_10 = c;
 }
 
-int func_80051AE0(Seq32 *s, Own32 *o, int i) {
+int func_80051AE0(Seq32 *s, CModuleMr3 *o, int i) {
     int r = 0;
     int n = s->m_08;
 
@@ -574,12 +433,12 @@ int func_80051AE0(Seq32 *s, Own32 *o, int i) {
                 break;
             case 2:
             case 4:
-                if (!o->m_304 && !(o->m_378->m_00 & 0x102)) {
-                    Run32 *rr = o->m_378;
+                if (!o->m_304 && !(o->m_race->m_00 & 0x102)) {
+                    Race *rr = o->m_race;
                     Bike32 *b = 0;
 
-                    if (rr->m_1E24 >= 0) {
-                        b = &rr->m_2E8[rr->m_1E24];
+                    if (rr->m_1E24[0] >= 0) {
+                        b = &((Bike32 *)rr->m_entries)[rr->m_1E24[0]];
                     }
                     if (b->m_00b[1] == 3 && (!b->m_41 || kind == 4) && rr->m_1F58) {
                         Body32 *nb, *old;
@@ -588,7 +447,7 @@ int func_80051AE0(Seq32 *s, Own32 *o, int i) {
                             func_800A6788(14, 0);
                         }
                         old = b->m_30;
-                        nb = o->m_378->m_1F58;
+                        nb = (Body32 *)o->m_race->m_1F58;
                         p->m_0C = b;
                         p->m_10 = b->m_30;
                         b->m_30 = nb;
@@ -612,25 +471,25 @@ int func_80051AE0(Seq32 *s, Own32 *o, int i) {
                 break;
             }
             case 5: {
-                Run32 *rr = o->m_378;
+                Race *rr = o->m_race;
 
                 if (!(rr->m_00 & 0xA8)) {
                     Bike32 *b = 0;
 
-                    if (rr->m_1E24 >= 0) {
-                        b = &rr->m_2E8[rr->m_1E24];
+                    if (rr->m_1E24[0] >= 0) {
+                        b = &((Bike32 *)rr->m_entries)[rr->m_1E24[0]];
                     }
                     if (b->m_00b[1] == 3) {
                         r = 1;
-                        o->m_43C->m_15C = 6;
+                        ((Ent32 *)o->m_43C[0])->m_15C = 6;
                         o->m_382 = 0;
-                        func_8006F7D4();
+                        SfxStopRace();
                     }
                 }
                 break;
             }
             case 7:
-                r = SeqSetStart(o->m_6C, o->m_498->m_24, 1, 0, -1) != 0;
+                r = SeqSetStart((List32 *)o->m_6C, (Node32 *)o->m_498->m_seqs[8], 1, 0, -1) != 0;
                 break;
             case 6:
                 break;
@@ -644,7 +503,7 @@ int func_80051AE0(Seq32 *s, Own32 *o, int i) {
     return r;
 }
 
-int func_80051DC4(Seq32 *s, Own32 *o) {
+int func_80051DC4(Seq32 *s, CModuleMr3 *o) {
     int r = 0;
 
     if (s->m_04 >= 0 && s->m_04 < s->m_08) {
@@ -671,7 +530,7 @@ int func_80051DC4(Seq32 *s, Own32 *o) {
             old = b->m_30;
             b->m_30 = n;
             n->m_54 = b;
-            func_800334E8(n, old, o);
+            MotoPlaceFrom(n, old, o);
             break;
         }
         case 5:
@@ -686,7 +545,7 @@ int func_80051DC4(Seq32 *s, Own32 *o) {
 }
 
 // The search is a goto loop: written as a for or a while, GCC copies its first test before it.
-int func_80051EA4(Seq32 *s, Own32 *o) {
+int func_80051EA4(Seq32 *s, CModuleMr3 *o) {
     int r = 0;
 
     if (s->m_04 >= 0 && s->m_04 < s->m_08) {
@@ -697,13 +556,13 @@ int func_80051EA4(Seq32 *s, Own32 *o) {
         switch (p->m_00) {
         case 8:
             p->m_04 -= gTimerElapsed;
-            done = p->m_04 < 0 && (u32)(o->m_378->m_1E08 - 5) < 4;
+            done = p->m_04 < 0 && (u32)(o->m_race->m_1E08 - 5) < 4;
             break;
         case 10:
-            done = !func_8006AC5C(D_800CB478, 3) && !func_8006AC5C(D_800CB478, 4);
+            done = !HudListHasId(gHud, 3) && !HudListHasId(gHud, 4);
             break;
         case 9: {
-            Node32 *n = o->m_6C->m_04;
+            Node32 *n = ((List32 *)o->m_6C)->m_04;
             int found = 0;
 
             goto test;
@@ -724,7 +583,7 @@ int func_80051EA4(Seq32 *s, Own32 *o) {
             break;
         }
         case 1:
-            func_8005C0E4(o);
+            Mr3HidePlaces(o);
             done = 1;
             break;
         case 3:
@@ -733,7 +592,7 @@ int func_80051EA4(Seq32 *s, Own32 *o) {
             if (p->m_04 < 0) {
                 done = 1;
                 o->m_382 = -1;
-                func_8006F7D4();
+                SfxStopRace();
             }
             break;
         case 0:
@@ -744,12 +603,12 @@ int func_80051EA4(Seq32 *s, Own32 *o) {
             }
             break;
         case 5:
-            if (!o->m_43C->m_15C) {
+            if (!((Ent32 *)o->m_43C[0])->m_15C) {
                 done = 1;
             }
             break;
         case 7:
-            if (!o->m_498->m_24 || !(o->m_498->m_24->m_18 << 30)) {
+            if (!o->m_498->m_seqs[8] || !(((Node32 *)o->m_498->m_seqs[8])->m_18 << 30)) {
                 done = 1;
             }
             break;
@@ -761,7 +620,7 @@ int func_80051EA4(Seq32 *s, Own32 *o) {
             r = func_80051AE0(s, o, s->m_04 + 1);
         }
         if (!r) {
-            o->m_B8->m_AC = -1;
+            o->m_B8->m_keys.m_04 = -1;
         }
     }
     return r;
@@ -778,25 +637,24 @@ Step32 *func_80052120(Seq32 *s) {
 
 #ifdef NON_MATCHING
 /* The race's draw: the HUD's two sets of lines, then each view's scene (func_80053F54), its
- * sprites, the map, the bikes' names, then the text. 14 off (17 with func_80044DB8 called as void): the flag passed to
+ * sprites, the map, the bikes' names, then the text. 14 off (17 with CModuleKeepDraw called as void): the flag passed to
  * func_8008388C (set only in two-player with D_800D49A4 == 1) is a store-flag (xori, sltiu)
  * where the original branches, and it and the hoisted 0x200 swap $s3 and $s4; the original's
  * jump pass didn't find the flag's 0 (setting it from a register CSE later finds is 0 gives
  * the branch). The index is the original's store-flag (sltu in the delay slot) when written
  * i = m != 0 (20 to 17); with the flag in an if under it, or as m && ..., the jump pass makes
- * both store-flags (295 off). $v1/$v0 for D_800CAE80, $a1/$v1 for the first block's &m_C4. Needs
+ * both store-flags (295 off). $v1/$v0 for gModuleAdding, $a1/$v1 for the first block's &m_C4. Needs
  * -fmove-all-movables (the loop's constants hoisted and spilled into $t0) and the loop's
  * index apart from the blocks' (int j). */
-int func_80044DB8__ret(Own32 *o) __asm__("func_80044DB8");
-int func_8005215C(Own32 *o) {
+int func_8005215C(CModuleMr3 *o) {
     int i;
 
-    gRace = D_800CAE80;
-    func_80044DB8__ret(o);
+    gRace = (CModuleMr3 *)gModuleAdding;
+    CModuleKeepDraw(o);
     if (D_800C89FC && !((s8 *)D_800C89FC)[2]) {
         int f;
 
-        if (o->m_378->m_00 & 0xA8) {
+        if (o->m_race->m_00 & 0xA8) {
             f = -1;
             i = 1;
         } else {
@@ -812,7 +670,7 @@ int func_8005215C(Own32 *o) {
         int *ids = o->m_C4;
 
         {
-            int m = o->m_378->m_00 & 0xA8;
+            int m = o->m_race->m_00 & 0xA8;
 
             i = m != 0;
             c = m ? D_800D49A4 == 1 : 0;
@@ -824,7 +682,7 @@ int func_8005215C(Own32 *o) {
     }
     func_80052868(o, gDisplay);
     func_800A7034((void *)func_800544A8, o);
-    func_80083078(D_800C89F4, -1, o);
+    RacePanelUpdateRow(gRacePanel, -1, o);
     {
         int j;
         s8 *sel = o->m_470;
@@ -832,7 +690,7 @@ int func_8005215C(Own32 *o) {
         int *d4 = o->m_D4;
 
         for (j = 0; j < 2; j++, grp++, d4++) {
-            Flags32 fl = o->m_488[j];
+            Mr3Flags fl = o->m_488[j];
 
             if (fl.b0) {
                 DisplayVtEntry *e = &gDisplay->m_vt[14];
@@ -843,42 +701,42 @@ int func_8005215C(Own32 *o) {
                 if (s) {
                     func_8004F828((int)o, (int)s);
                     if (fl.b7) {
-                        func_8001F7E4(D_800CC698);
+                        ParticlesDraw(gParticles);
                         SPAD_STACK(0x1F800400);
-                        func_80020AB0(D_800C5E10);
+                        SkidMarksDraw(gSkidMarks);
                         SPAD_STACK_END();
                     }
                     func_80053F54(o, j);
                     func_80053D4C(o);
                     if (fl.b4 && *o->m_84 > 0) {
-                        func_800177E8(o->m_74, 0, *o->m_84);
+                        CobjetListDraw((void *)o->m_74, 0, *o->m_84);
                     }
-                    if (fl.b9 && o->m_378->m_1E08 == 3) {
+                    if (fl.b9 && o->m_race->m_1E08 == 3) {
                         int a;
                         Display *sys;
 
                         if (D_800D49F0 & 7) {
-                            Run32 *r;
+                            Race *r;
                             Bike32 *b;
                             int n;
 
                             func_80085258();
                             b = 0;
                             n = sel[j];
-                            r = o->m_378;
+                            r = o->m_race;
                             if (n >= 0) {
-                                b = &r->m_2E8[n];
+                                b = &((Bike32 *)r->m_entries)[n];
                             }
-                            func_80084E1C(r, o->m_43Ca[j], b, r->m_08);
+                            func_80084E1C(r, (int)o->m_43C[j], b, r->m_08);
                         }
                         sys = gDisplay;
                         a = 0;
-                        if (D_800D49A4 == 1 && (o->m_378->m_00 == 0x20 || o->m_378->m_00 == 8)) {
+                        if (D_800D49A4 == 1 && (o->m_race->m_00 == 0x20 || o->m_race->m_00 == 8)) {
                             a = 1;
                         }
                         func_800547FC(o, sys, j, a);
                         {
-                            int kind = o->m_378->m_10->m_52C;
+                            int kind = o->m_race->m_10->m_state;
 
                             if (kind != 1 && kind != 2 && kind != 4 && kind != 5 && kind != 6) {
                                 func_800539DC(o, j);
@@ -889,18 +747,18 @@ int func_8005215C(Own32 *o) {
                         AnimListDraw((AnimList *)o->m_3E0, (Camera *)s);
                     }
                     if (fl.b8) {
-                        func_8006AE54(D_800CB478, o->m_BC[j]);
+                        HudListDraw(gHud, o->m_BC[j]);
                     }
                     if (!o->m_304 && fl.b9) {
                         func_80053250(o, j);
-                        if (o->m_378->m_1E08 < 4 && !(o->m_378->m_00 & 0xA8) && o->m_484) {
+                        if (o->m_race->m_1E08 < 4 && !(o->m_race->m_00 & 0xA8) && o->m_484) {
                             func_80086A78(o->m_484);
                         }
                     }
                     if (fl.b8) {
-                        func_8006AE54(D_800CB478, o->m_C4[j]);
-                        func_8006AE54(D_800CB478, *d4);
-                        func_8006B134(*grp);
+                        HudListDraw(gHud, o->m_C4[j]);
+                        HudListDraw(gHud, *d4);
+                        HudFeedDraw(*grp);
                     }
                 }
             }
@@ -908,7 +766,7 @@ int func_8005215C(Own32 *o) {
     }
     i = *(int *)((char *)gDisplay + 0x34) - 1;
     do {
-        func_8006AE54(D_800CB478, i);
+        HudListDraw(gHud, i);
     } while (--i >= 0);
     func_80052EB0(o);
     if (o->m_35C) {
@@ -929,7 +787,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_32", func_8005215C);
  * the next byte's index is a variable of its own; the call's coordinates are read into locals
  * first. */
 void func_80052720(void) {
-    if (D_800D5FD4 & 0x400) {
+    if (gGameCheats & 0x400) {
         int c = ++D_800C676C;
         int m;
         int i;
@@ -964,15 +822,15 @@ void func_80052720(void) {
         }
         e = &gDisplay->m_vt[14];
         ((int (*)(void *, int))e->m_func)((char *)gDisplay + e->m_delta, 0);
-        if (D_800C89D8 != 0xFFFF) {
-            D_800C89D8 = 0xFFFF;
-            func_80080F8C();
+        if (gFontColour != 0xFFFF) {
+            gFontColour = 0xFFFF;
+            FontSetColour();
         }
         {
-            int x = gScreen->m_18 + 0x1E;
-            int y = gScreen->m_24;
+            int x = gScreen->m_left + 0x1E;
+            int y = gScreen->m_bottom;
 
-            func_80080040(D_800CC07C_a[0], &D_800D4798, x, y, 0);
+            FontDraw((Font *)D_800CC07C_a[0], &D_800D4798, x, y, 0);
         }
     }
 }
@@ -987,7 +845,7 @@ void func_80052720(void) {
  * $t1, as the original's; but the count j still gets $s4 where the original spills it
  * (0x7C), so i, the 1 and the two hoisted constants (0x55555556, 0x1DFFF) are a
  * register off, and the view's pointer has its own slot. */
-void func_80052868(Own32 *o, Display *s) {
+void func_80052868(CModuleMr3 *o, Display *s) {
     int lv[2][5];
     Vector3 w;
     Vector3 t;
@@ -996,21 +854,21 @@ void func_80052868(Own32 *o, Display *s) {
     int j;
     int n = o->m_488[0].b0 + o->m_488[1].b0;
 
-    Pl32 **pv = o->m_43Cp;
+    Pl32 **pv = (Pl32 **)o->m_43C;
 
     for (j = 0; j < 2; j++, pv++) {
         if (o->m_488[j].b0 && *pv) {
             int i;
-            Bike32 *b = o->m_378->m_2E8;
+            Bike32 *b = (Bike32 *)o->m_race->m_entries;
 
             for (i = 0; i < 5; i++, b++) {
                 if ((b->m_00 >> 6) & 1) {
                     int l = 4;
                     int old;
 
-                    if (i != 1 || o->m_378->m_00 != 2 || b->m_00b[1] != 3) {
-                        int hit = func_8001DF10(&o->m_49C[j], &b->m_30->m_64, 0x3000,
-                                                o->m_C70->m_38, &depth);
+                    if (i != 1 || o->m_race->m_00 != 2 || b->m_00b[1] != 3) {
+                        int hit = FrustumContains(&o->m_49C[j], &b->m_30->m_64, 0x3000,
+                                                  o->m_world->m_38, &depth);
 
                         if (hit || b->m_189) {
                             int ax, ay, az, mx, m2, dist;
@@ -1055,8 +913,8 @@ void func_80052868(Own32 *o, Display *s) {
                             } else {
                                 l = dist < 0x1E000;
                             }
-                            if ((o->m_378->m_1E08 == 4 && b->m_f.m_kind == 1) || b->m_189 ||
-                                (n == 1 && !D_800D5F40)) {
+                            if ((o->m_race->m_1E08 == 4 && b->m_f.m_kind == 1) || b->m_189 ||
+                                (n == 1 && !gGameMode)) {
                                 l = 3;
                             }
                         }
@@ -1082,7 +940,7 @@ void func_80052868(Own32 *o, Display *s) {
         do {
             o->m_394 = 0;
         } while (0);
-        b = o->m_378->m_2E8;
+        b = (Bike32 *)o->m_race->m_entries;
         for (i = 0; i < 5; i++, b++) {
             if ((b->m_00 >> 6) & 1) {
                 void *prev = 0;
@@ -1106,7 +964,7 @@ void func_80052868(Own32 *o, Display *s) {
                             int z;
 
                             do {
-                                func_8004F828((int)o, o->m_43Ca[j]);
+                                func_8004F828((int)o, (int)o->m_43C[j]);
                             } while (0);
                             if (j != 0 && (u32)(lv[j - 1][i] - 2) >= 2) {
                                 prev = 0;
@@ -1117,7 +975,7 @@ void func_80052868(Own32 *o, Display *s) {
                                     goto next;
                                 }
                                 if (b->m_320) {
-                                    func_8003442C(b->m_31C, b, mdl);
+                                    CockpitDraw(b->m_31C, b, mdl);
                                     BikeDraw(o, i, b, mdl, prev, 3, 0);
                                     goto next;
                                 }
@@ -1141,17 +999,17 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_32", func_80052868);
 
 // The text's mode and colours. The font is read into a local between the colour's
 // stores, through an unsized alias: GCC then loads it after the second store, as the original.
-void func_80052EB0(Own32 *o) {
+void func_80052EB0(CModuleMr3 *o) {
     int t;
     DisplayVtEntry *e = &gDisplay->m_vt[14];
     Screen *g = ((Screen * (*)(void *, int)) e->m_func)((char *)gDisplay + e->m_delta, 10);
 
-    if (D_800C89D4 != 8 || D_800C89D5 != 0) {
-        D_800C89D4 = 8;
-        D_800C89D5 = 0;
-        func_80080F8C();
+    if (gFontMode != 8 || gFontGrey != 0) {
+        gFontMode = 8;
+        gFontGrey = 0;
+        FontSetColour();
     }
-    if (D_800D5F40 == 4 || D_800D5F40 == 0 || o->m_378->m_00 == 4) {
+    if (gGameMode == 4 || gGameMode == 0 || o->m_race->m_00 == 4) {
         func_80053048(o);
     }
     if (o->m_304) {
@@ -1161,10 +1019,10 @@ void func_80052EB0(Own32 *o) {
         D_800C8860 = 0xFFFFFF;
         f = D_800CC084_a[0];
         D_800C885D = 0x80;
-        func_80077BE4(f, 0x20, g->m_1C, g->m_20);
+        func_80077BE4(f, 0x20, g->m_right, g->m_top);
     }
     t = -(o->m_00 & 1);
-    if (t && (u32)(o->m_378->m_1DF4 + 5499) < 7000 && D_800CB374) {
+    if (t && (u32)(o->m_race->m_1DF4 + 5499) < 7000 && D_800CB374) {
         func_80085C28(&D_800CB368);
     }
     if ((D_800D49F0 >> 4) & 1) {
@@ -1172,8 +1030,8 @@ void func_80052EB0(Own32 *o) {
     }
 }
 
-void func_80053048(Own32 *o) {
-    Run32 *r = o->m_378;
+void func_80053048(CModuleMr3 *o) {
+    Race *r = o->m_race;
 
     if (r->m_1E08 == 3) {
         int f = -1;
@@ -1188,41 +1046,41 @@ void func_80053048(Own32 *o) {
         if (o->m_04 & f) {
             int x, y, w;
 
-            if (D_800C89D4 != 8 || D_800C89D5 != 0x80) {
-                D_800C89D4 = 8;
-                D_800C89D5 = 0x80;
-                func_80080F8C();
-                r = o->m_378;
+            if (gFontMode != 8 || gFontGrey != 0x80) {
+                gFontMode = 8;
+                gFontGrey = 0x80;
+                FontSetColour();
+                r = o->m_race;
             }
             y = 0x10;
-            x = gScreen->m_20;
-            if (D_800D5F40 == 4) {
+            x = gScreen->m_top;
+            if (gGameMode == 4) {
                 x += 0x1C;
             }
             if ((r->m_00 & 0xA8) && !D_800D49A4) {
-                x = gScreen->m_2C;
+                x = gScreen->m_cy;
                 y = 0x110;
             }
-            D_800C89D0 = y;
-            w = gScreen->m_28;
+            gFontFlags = y;
+            w = gScreen->m_cx;
             {
                 // The font read through a pointer: as the plain global GCC loads it before
-                // D_800C89F4, the original after (the permuter's find).
+                // gRacePanel, the original after (the permuter's find).
                 int *font = &D_800CBD64;
 
-                func_80080040(*font, (char *)D_800C89F4 + 0xB8, w, x, 0);
+                FontDraw((Font *)*font, gRacePanel->m_lapTime, w, x, 0);
             }
         }
     }
 }
 
-Spr32 *func_80053198(Own32 *o, int i) {
-    Run32 *r = o->m_378;
+Spr32 *func_80053198(CModuleMr3 *o, int i) {
+    Race *r = o->m_race;
     int k = o->m_470[i];
     Bike32 *b = 0;
 
     if (k >= 0) {
-        b = &r->m_2E8[k];
+        b = &((Bike32 *)r->m_entries)[k];
     }
     if (r->m_00 & 0xA8) {
         int v;
@@ -1239,31 +1097,31 @@ Spr32 *func_80053198(Own32 *o, int i) {
     return (Spr32 *)func_8008280C(D_800CBD50, r->m_00, r->m_1E08, i);
 }
 
-void func_80053250(Own32 *o, int i) {
+void func_80053250(CModuleMr3 *o, int i) {
     DisplayVtEntry *e;
-    Run32 *r;
+    Race *r;
     int n, m;
     Bike32 *b;
     Spr32 *sp;
     int k;
 
-    if (D_800C89D4 != 8 || D_800C89D5 != 0) {
-        D_800C89D4 = 8;
-        D_800C89D5 = 0;
-        func_80080F8C();
+    if (gFontMode != 8 || gFontGrey != 0) {
+        gFontMode = 8;
+        gFontGrey = 0;
+        FontSetColour();
     }
     e = &gDisplay->m_vt[14];
     ((int (*)(void *, int))e->m_func)((char *)gDisplay + e->m_delta, o->m_C4[i]);
     for (k = 2; k >= 0; k--) {
-        if (o->m_3B8[k].m_5A == o->m_C4[i] && o->m_3B8[k].m_10 > 0 && o->m_3B8[k].m_12 > 0) {
+        if (o->m_3B8[k].m_5A == o->m_C4[i] && o->m_3B8[k].m_0C.vz > 0 && o->m_3B8[k].m_0C.pad > 0) {
             func_800865B4(&o->m_3B8[k]);
         }
     }
-    r = o->m_378;
+    r = o->m_race;
     n = o->m_470[i];
     b = 0;
     if (n >= 0) {
-        b = &r->m_2E8[n];
+        b = &((Bike32 *)r->m_entries)[n];
     }
     if (!func_800846AC(r, b, n, gScreen, i, o->m_04)) {
         return;
@@ -1275,9 +1133,10 @@ void func_80053250(Own32 *o, int i) {
 
         sp->m_0C = sp->m_08;
         t = gTimerNow.m_t;
-        t0 = o->m_378->m_1E14[i];
-        t1 = o->m_378->m_1E1C[i];
-        if (t0 != -1 && t1 == -1 && t - t0 > 500 && func_80082B64(D_800C89F4, b)) {
+        t0 = o->m_race->m_1E14[i];
+        t1 = o->m_race->m_1E1C[i];
+        if (t0 != -1 && t1 == -1 && t - t0 > 500 &&
+            RacePanelSetTopSpeed(gRacePanel, (RaceEntry *)(void *)b)) {
             Part32 *q = func_800841BC(sp, 11, 1);
 
             if (q) {
@@ -1285,18 +1144,18 @@ void func_80053250(Own32 *o, int i) {
                 q->m_1C.b = 500;
                 q->m_1C.c = 0;
             }
-            o->m_378->m_1E1C[i] = t;
+            o->m_race->m_1E1C[i] = t;
             o->m_490 = 1;
         }
-        func_80083078(D_800C89F4, i, o);
+        RacePanelUpdateRow(gRacePanel, i, o);
         f = sp->m_0C;
-        if (!D_800C89F4->m_C8) {
+        if (!*(s8 *)gRacePanel->m_best) {
             f &= ~1;
             f &= ~2;
         } else {
             f |= 3;
         }
-        if (o->m_378->m_10->m_52C != 7 || !D_800C89F4->m_98[i].m_00) {
+        if (o->m_race->m_10->m_state != 7 || !gRacePanel->m_topSpeed[i].m_first) {
             f &= ~0x200;
             f &= ~0x400;
             f &= ~0x800;
@@ -1305,22 +1164,22 @@ void func_80053250(Own32 *o, int i) {
         }
         sp->m_0C = f;
         func_800842E8(sp, 0, 16, !o->m_490);
-        if ((D_800C89DC & 0xFFFFFF) != D_800C89D8) {
-            D_800C89D8 = D_800C89DC & 0xFFFFFF;
-            func_80080F8C();
+        if ((gFontPrimColour & 0xFFFFFF) != gFontColour) {
+            gFontColour = gFontPrimColour & 0xFFFFFF;
+            FontSetColour();
         }
         func_800536F4(o, i, sp);
     }
     if (D_800C89FC) {
         func_80083618(D_800C89FC, i);
     }
-    if (D_800D5F40 == 0 && (o->m_378->m_1E08 == 3 || o->m_378->m_1E08 == 4)) {
-        func_80082FA8(D_800C89F4, o->m_378);
+    if (gGameMode == 0 && (o->m_race->m_1E08 == 3 || o->m_race->m_1E08 == 4)) {
+        RacePanelSetLapTime(gRacePanel, o->m_race);
         func_800537FC(o, i, b);
-    } else if (D_800D5F40 == 2 && o->m_378->m_1E08 == 3) {
+    } else if (gGameMode == 2 && o->m_race->m_1E08 == 3) {
         func_80053738(o, i);
     }
-    if (o->m_378->m_00 == 8 && (m = D_800D49A4) == 1) {
+    if (o->m_race->m_00 == 8 && (m = D_800D49A4) == 1) {
         Part32 *q = func_800841BC(sp, 8, 0);
 
         if (q) {

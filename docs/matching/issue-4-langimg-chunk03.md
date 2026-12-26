@@ -3,7 +3,7 @@
 More of the code GCC 2.91.66 built between the game's classes: the
 `Cobjet` lists, the object tree's editing, three small `Cobjet` subclasses,
 a sequence of objects and their linked entries, and the 2D drawing that
-`func_80016E34` and the item lists use. One file, `src/langimg/chunk_03.cpp`,
+`CobjetDrawTree` and the item lists use. One file, `src/langimg/chunk_03.cpp`,
 0x800177E8-0x8001983C.
 
 33 functions: 30 match, 3 are parked.
@@ -14,21 +14,21 @@ text drawer).
 GCC 2.91.66, `-G8`, split addresses (no `-mno-split-addresses`),
 `--small-externs=D_800C4988,D_800CA778` (`langimg.chunk_03_*`).
 
-1. **The compiler.** `func_800177E8`, `func_80017948`, `func_80017A0C` and
-   `func_80017A30` match with 2.91.66 only (2.95.2 is 3 to 53 off).
+1. **The compiler.** `CobjetListDraw`, `CobjetGetModel`, `CobjetStartSound` and
+   `CobjetStopAnims` match with 2.91.66 only (2.95.2 is 3 to 53 off).
 2. **First `-G0`, unsplit.** The first functions read globals with `lui`
    and matched with `-G0` and unsplit addresses, as chunk_02's had.
-3. **Split addresses.** `func_800188CC`'s jump table address is built in a
+3. **Split addresses.** `CobjetTextAlign`'s jump table address is built in a
    register (`lui`/`addiu`, `addu`, `lw 0(...)`); unsplit, GCC folds it into
    the load (`lw $3,$L146($2)`), and only 2.91.66 with split addresses
    matched it (2.8.0, 2.8.1 and 2.95.2 didn't). But with `-G0` and split
    addresses, five functions with global loads stopped matching.
 4. **`-G8` with limited small externs.** `func_80018814` reaches
-   `D_800CA778` through `$gp`, and `func_80018AEC` `D_800C4988`, which a
+   `D_800CA778` through `$gp`, and `CobjetTextDrawLetters` `D_800C4988`, which a
    `-G0` file can't. With `-G8`, GCC emits a global it might reach through
    `$gp` as a single `lw` macro, whatever the address mode, so the loads
    came out as before; and with only those two taken as small, everything
-   else stays `lui`. All 29 match this way, `func_800188CC` included.
+   else stays `lui`. All 29 match this way, `CobjetTextAlign` included.
 5. **chunk_02 too.** chunk_02 builds the same way with no small externs,
    every function still matching, and its parked `func_80015E04` now gets
    its table addresses right. chunk_02b doesn't: one of its matched
@@ -40,9 +40,9 @@ set it apart.
 
 ## Not C after all
 
-chunk_02's write-up called this code C. It isn't: `func_800178DC`
+chunk_02's write-up called this code C. It isn't: `CobjetAllocLods`
 allocates with `new[]` and `delete[]`, the subclasses call `Cobjet`'s
-constructor and destructor, and `func_80017E64` calls `CName::Equals`
+constructor and destructor, and `CobjetListFindIndex` calls `CName::Equals`
 with three arguments. `Equals` matched with one in chunk_02a because it
 passes `$a2` and `$a3` on untouched; its callee, `strnicmp`, is a
 case-folded `strncmp` that uses `$a2` as its length. So `Equals` is
@@ -54,9 +54,9 @@ case-folded `strncmp` that uses `$a2` as its length. So `Equals` is
 
 ## Large functions pass
 
-- `func_80018AEC` (401 instructions, a prim's text drawn by its kind:
+- `CobjetTextDrawLetters` (401 instructions, a prim's text drawn by its kind:
   plain, shadowed, boxed, blinking, or typed out through chunk_55's
-  `func_800806D4`) is written and parked, 53 off: `func_80019114`'s text
+  `FontDrawEditing`) is written and parked, 53 off: `CobjetTextDrawItem`'s text
   sibling, with the same box. The prim word's fields are shifted as
   unsigned (`srl`); the box's corners are computed into locals first and
   its second packet's pointer stored before its tag. Left: registers, the
@@ -67,28 +67,28 @@ case-folded `strncmp` that uses `$a2` as its length. So `Equals` is
 
 | Function | State | Notes |
 |---|---|---|
-| `func_800177E8` | matches | draws a list's object trees (`func_80016E34`) |
-| `func_800178DC`, `func_80017948`, `func_8001798C`, `func_80017A0C` | match | parts (`new short[n]`), the current model, `m_3F` |
-| `func_80017A30`, `func_80017A9C` | match | the object's linked entries; virtual calls |
-| `func_80017B88` | matches | a linked entry applied: a `switch` for types 3-5, bitfields as shifts, an unused 0x20-byte local for the frame |
-| `func_80017CF0`, `func_80017D74`, `func_80017E10` | match | a list's slots; `delete` through the virtual destructor |
-| `func_80017E64` | matches | find by name: the copy loop entered in the middle, a second pointer, `p = buf` before `q = name` (the permuter) |
-| `func_80017FB4` | matches | the first free slot: a `goto` loop, `do { i = 0; } while (0)` (the permuter) |
-| `func_80018008`, `func_80018048` | match | find by child; the constants set before a `goto` loop |
-| `func_800180F4`, `func_80018130`, `func_8001816C`, `func_800181CC`, `func_8001885C`, `func_8001887C` | match | three subclasses' constructors and destructors |
-| `func_80018224`, `func_800184A4` | match | an object put into the tree and taken out (`Next`, `NextOf`) |
-| `func_800185F0` | matches | flags on a range of the list |
-| `func_8001865C` | matches | textures resolved; its body inside `do { } while (0)` (the permuter) |
+| `CobjetListDraw` | matches | draws a list's object trees (`CobjetDrawTree`) |
+| `CobjetAllocLods`, `CobjetGetModel`, `CobjetSetSound`, `CobjetStartSound` | match | parts (`new short[n]`), the current model, `m_3F` |
+| `CobjetStopAnims`, `CobjetRestartAnims` | match | the object's linked entries; virtual calls |
+| `CobjetApplyAnim` | matches | a linked entry applied: a `switch` for types 3-5, bitfields as shifts, an unused 0x20-byte local for the frame |
+| `CobjetListSet`, `CobjetListDelete`, `CobjetListFind` | match | a list's slots; `delete` through the virtual destructor |
+| `CobjetListFindIndex` | matches | find by name: the copy loop entered in the middle, a second pointer, `p = buf` before `q = name` (the permuter) |
+| `CobjetListFreeSlot` | matches | the first free slot: a `goto` loop, `do { i = 0; } while (0)` (the permuter) |
+| `CobjetListFindParent`, `CobjetListFindParentIndex` | match | find by child; the constants set before a `goto` loop |
+| `__18CobjetCameraMotion`, `__17CobjetLightMotion`, `__15CobjetInterface`, `_._15CobjetInterface`, `_._18CobjetCameraMotion`, `_._17CobjetLightMotion` | match | three subclasses' constructors and destructors |
+| `CobjetInterfaceInsert`, `CobjetInterfaceRemove` | match | an object put into the tree and taken out (`Next`, `NextOf`) |
+| `CobjetListSetFlags` | matches | flags on a range of the list |
+| `CobjetListResolveTextures` | matches | textures resolved; its body inside `do { } while (0)` (the permuter) |
 | `func_80018814` | matches | a wait: `i = 10; while (i--);` |
-| `func_8001889C`, `func_800188CC` | match | a rotation; the alignment table (split addresses) |
-| `func_80018954` | parked | a position on screen; scheduling (22 off, 4 aligned, group 1af) |
-| `func_80018AEC` | matches | the text drawer: plain, shadowed, boxed, blinking or typed out |
-| `func_80019114` | matches | a prim's 2D item: a texture with a white frame, or a list |
-| `func_800194E4` | matches | a 2D object's draw: the page tested twice, the prim read again |
+| `MatRotationSV`, `CobjetTextAlign` | match | a rotation; the alignment table (split addresses) |
+| `CobjetScreenPosition` | parked | a position on screen; scheduling (22 off, 4 aligned, group 1af) |
+| `CobjetTextDrawLetters` | matches | the text drawer: plain, shadowed, boxed, blinking or typed out |
+| `CobjetTextDrawItem` | matches | a prim's 2D item: a texture with a white frame, or a list |
+| `Cobjet2dVFontsDraw` | matches | a 2D object's draw: the page tested twice, the prim read again |
 | `SeqStart` | matches | a sequence started |
 
 - **Subclasses without names.** The three classes after `Cobjet` add only a
-  destructor (their vtables, `D_800C4948`, `D_800C4958`, `D_800C4968`,
+  destructor (their vtables, `_vt.15CobjetInterface`, `_vt.18CobjetCameraMotion`, `_vt.17CobjetLightMotion`,
   have one entry). Their constructors and destructors are plain functions
   here, calling `Cobjet`'s through `asm`-labelled declarations
   (`CobjetCtor`, `CobjetDtor`, since `_._6Cobjet` isn't an identifier) and
@@ -97,19 +97,19 @@ case-folded `strncmp` that uses `$a2` as its length. So `Equals` is
 - **Virtual calls by hand.** `gDisplay`'s object has its vtable pointer
   at 0x68; `DRAW_SET` calls entry 14 through a `VtEntry` table, as GCC 2
   does (`lh` the delta, `lw` the function, `jalr`).
-- **`goto` loops aren't loops to GCC's loop pass.** `func_80017FB4` and
-  `func_80018048` test the count at the top and the result at the bottom
-  (the `goto` shape, as `func_80016144`). Constants the original holds
+- **`goto` loops aren't loops to GCC's loop pass.** `CobjetListFreeSlot` and
+  `CobjetListFindParentIndex` test the count at the top and the result at the bottom
+  (the `goto` shape, as `CobjetSetLods`). Constants the original holds
   across such a loop are set in locals before the label: the loop pass
   doesn't see a `goto` loop, so it hoists nothing out of it.
-- **Cross-jumping.** `func_80017E64` reads the first character and the
+- **Cross-jumping.** `CobjetListFindIndex` reads the first character and the
   others with the same statements; GCC merged the two copies until the
   loop used a second pointer (`q`), as the original's `$t0`.
 - **Range tests.** `id >= 3 && id <= 5` became one unsigned compare in
   `SeqStart`, as the original has (written `(u32)(id - 3) < 3`); in
-  `func_80017B88` the original has two compares, which a `switch` with
+  `CobjetApplyAnim` the original has two compares, which a `switch` with
   cases 3, 4, 5 gave.
-- **A constant compared with a variable stays hoisted.** `func_8001865C`
+- **A constant compared with a variable stays hoisted.** `CobjetListResolveTextures`
   holds `2` in a saved register only when the prim's kind is compared with
   a loop-local `two`; through a `switch` the case's `2` is a literal.
 
@@ -122,7 +122,7 @@ case-folded `strncmp` that uses `$a2` as its length. So `Equals` is
 - `try_func` can't check a function once its `.s` is gone. When a flag
   changes for the whole chunk, `make` (and `diff_func`) is the check.
 
-## Wave 4, group 1: `func_80019114`
+## Wave 4, group 1: `CobjetTextDrawItem`
 
 From 164 to 83 off with greedy `tools/sweep.py` runs: the page's store
 in a `do { } while (0)`, two packet words stored in the other order, and the
@@ -143,12 +143,12 @@ register allocation of the two packets (the original has `x0` in `$t2`,
 `y0` in `$t1`, `x + w` in `$a3`) and the order of their stores; greedy
 swap, do-while and split sweeps find nothing better from there.
 
-## Group 1n: `func_80019114` (still 87 off, 68 aligned)
+## Group 1n: `CobjetTextDrawItem` (still 87 off, 68 aligned)
 
 Either or both of the frame's two links as `ADD_PRIM_E` (the statement
 expression) was worse: 73 to 78 aligned.
 
-## Group 1o: `func_80018AEC` matches (51 off to 0)
+## Group 1o: `CobjetTextDrawLetters` matches (51 off to 0)
 
 - **The reload of the free pointer for the second link**: with the second
   packet's tag stored through `q` (`q[0] = 0x06000000;`, not `p[4]`) the
@@ -163,10 +163,10 @@ expression) was worse: 73 to 78 aligned.
   `m_func`): the table in `$v1` and the function in `$v0` at both calls,
   which matches. With a real C++ class (the vtable pointer after the
   fields at 0x68, `Set` as its 13th virtual) the registers were the same
-  as through the macro. The macro is shared: `func_80019114` goes from
+  as through the macro. The macro is shared: `CobjetTextDrawItem` goes from
   87 to 79 off (68 to 60 aligned) with it.
 
-## Group 1o: `func_80018954` (110 to 94 off, 74 to 45 aligned)
+## Group 1o: `CobjetScreenPosition` (110 to 94 off, 74 to 45 aligned)
 
 - **The divisions have no checks**: the original's two `div`s (the Z
   scale factors) are bare, with no `bnez`/`break 7`. No matched function
@@ -184,9 +184,9 @@ expression) was worse: 73 to 78 aligned.
   inline of its own the frame is laid out otherwise (65). Pointer locals
   in a block of the inline body changed nothing (48).
 
-## Group 1p: `func_80019114` matches (79 off, 60 aligned, to 0)
+## Group 1p: `CobjetTextDrawItem` matches (79 off, 60 aligned, to 0)
 
-- **`func_80018AEC`'s packet edits**: both links through `ADD_PRIM_E`, the
+- **`CobjetTextDrawLetters`'s packet edits**: both links through `ADD_PRIM_E`, the
   second packet's pointer of its own (`p2`, `q = p2 + 4`), the tag stored
   through `q`, the corners' words in locals (`xy0`, `x1`, `xy1`, `y1`)
   computed before the first packet: 26 off, 19 aligned.
@@ -206,7 +206,7 @@ expression) was worse: 73 to 78 aligned.
   helped the old layout and now cost the last 2 (page in `$v0` instead of
   `$a2`).
 
-## Group 1p: `func_80018954` (still 45 aligned, rotated off)
+## Group 1p: `CobjetScreenPosition` (still 45 aligned, rotated off)
 
 - The whole body at function level with three inline helpers
   (`IdentTrans03(&m, &pos)`, `Sub03(d, m.t, view->t)`, `Proj03(&rot,
@@ -217,7 +217,7 @@ expression) was worse: 73 to 78 aligned.
   for all three uses (56), `rot.t - 5` for the projection's (59), and the
   two calls in an inline of their own (59) changed nothing.
 
-## Group 1r: `func_80018954` (still 45 aligned)
+## Group 1r: `CobjetScreenPosition` (still 45 aligned)
 
 Inside the whole-body inline (`ScreenPos03`), the identity and the
 position copy through a nested inline taking `&m` and `&pos`
@@ -229,16 +229,16 @@ position (in a block, or at the inline's top) and one for the matrix
 change nothing, because CSE folds them. The subtraction through
 `Sub03(d, m.t, view->t)` is 45.
 
-## Group 1ab: `func_80018954` (45 to 40 aligned)
+## Group 1ab: `CobjetScreenPosition` (45 to 40 aligned)
 
-The translation as three `GTE_CTC2`s (as `func_80016C3C`'s, #704) in
+The translation as three `GTE_CTC2`s (as `CobjetDrawPrim`'s, #704) in
 place of `GTE_SET_TRANS`: 40 aligned. The ZSF as two single moves, alone
 or with it, is no better (45, 40). Still 94 off: the identity's stores
 and `&m` (the first item above).
 
-## Group 1ac: `func_80018954` (94 off, 40 aligned, to 27 off, 9 aligned)
+## Group 1ac: `CobjetScreenPosition` (94 off, 40 aligned, to 27 off, 9 aligned)
 
-The shape first, then the registers, by `func_80016C3C`'s recipe:
+The shape first, then the registers, by `CobjetDrawPrim`'s recipe:
 
 - The body in the function itself (not an inline called from it), the
   calls to `MatMul` and `VecRotateGte` through inline wrappers:
@@ -249,7 +249,7 @@ The shape first, then the registers, by `func_80016C3C`'s recipe:
   and the others through a pointer (`long x = pos.vx; Vector3 *p =
   &pos;`, and `long x = m.t[0]; a = m.t; x -= view->t[0]; b = view->t;`
   ...): the original's `addiu $v0, $sp, 0x10` / `0x54` bases.
-- The ZSF as `func_80016C3C`'s two `GTE_CTC2`s with the `<< 14` in a
+- The ZSF as `CobjetDrawPrim`'s two `GTE_CTC2`s with the `<< 14` in a
   variable: the lens's registers.
 - No register pins: `GTE_MTC2(0, 0)`, `GTE_MTC2(0, 1)` and a plain `r`
   give the original's `$t1`, `$t2`, `$t3`, and `pos`'s struct copy then
@@ -265,7 +265,7 @@ The shape first, then the registers, by `func_80016C3C`'s recipe:
   identity first, after the translation's stores, the copy in a `do` or
   an inline, or the address in a block's pointer local are worse.
 
-## Group 1ad: `func_80018954` (still 9 aligned)
+## Group 1ad: `CobjetScreenPosition` (still 9 aligned)
 
 - Without the `do`, `&m` in a pointer local (set before `pos`'s copy,
   after it, or declared first and set after) and passed to both the
@@ -278,7 +278,7 @@ The shape first, then the registers, by `func_80016C3C`'s recipe:
   if `&m` were the hard register already in sched1 (an anti-dependency on
   `o`); no source form found for that.
 
-## Group 1af: `func_80018954` (9 to 4 aligned, the permuter)
+## Group 1af: `CobjetScreenPosition` (9 to 4 aligned, the permuter)
 
 The permuter (`-j1`, score 355 to 190 in ten minutes) put `pos`'s pointer
 in a function-level local set after the identity's `do`, `p = &pos;`
@@ -288,7 +288,7 @@ the block-local `Vector3 *p = &pos;`): 27 to 22 off, 9 to 4 aligned,
 the same candidate (`tz = 2; tz = rot.t[2] >> tz;`) does nothing alone or
 with it, dropped.
 
-## Group 1ag: `func_80018954` (still 4 aligned)
+## Group 1ag: `CobjetScreenPosition` (still 4 aligned)
 
 35 minutes of the permuter (`-j1`) from #730's base (function-level `p =
 &pos;` after the identity's `do`): base score 190, nothing lower. By hand:
@@ -301,6 +301,15 @@ identity's stores.
 ## Group 1aj: the chunk's flag again (unchanged)
 
 `-fmove-all-movables` checked against today's C: without it
-`func_80018954` is the same (4 aligned) and `SeqStart` (matched)
+`CobjetScreenPosition` is the same (4 aligned) and `SeqStart` (matched)
 changes; `-fno-gcse`, `-fno-strength-reduce` and `-msplit-addresses`
-don't change `func_80018954` either. The flag stays.
+don't change `CobjetScreenPosition` either. The flag stays.
+
+## Group 1am: `CobjetScreenPosition` on a long permuter run (unchanged, 4 aligned)
+
+90 minutes at `-j4`, 92k iterations, from the parked C (base 190): no
+score below the base. The difference stays the scheduling of the
+prologue: the original stores `$ra` before `$s1` and copies `sxy` into
+`$s1` after `p` and `pos.vx` are loaded (between the identity's diagonal
+and its zeros); ours copies it right after `sw $s1`, and its `pos.vx`
+load waits for all of the identity's stores.

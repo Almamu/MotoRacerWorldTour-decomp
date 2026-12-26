@@ -95,8 +95,8 @@ globals.
 ## Group B follow-up
 
 - `func_80062098` written and parked (109 off): a bike's crash steps
-  (`Bike40`): its animation stepped (chunk_17's `func_80034D14`,
-  `func_800354D0`), the model's position kept, then the next step from the
+  (`Bike40`): its animation stepped (chunk_17's `CrashBodyStep`,
+  `CrashBodyMatrix`), the model's position kept, then the next step from the
   list at 0x2F8 started (`TrackStart`), and at the first one the bike's
   matrix and position set from the key's angles. The crash state is read
   again through its byte field (the original's sign extension), and the
@@ -154,7 +154,7 @@ null) matches, written for the first time: the speed along the line
 between them computed by dot products, traded, halved when either is
 fast, cut by a factor from the race's kind (`MULSHIFT`, 0xAAA or 0xE00),
 at least 0x2000 for the faster, pushed along the line and applied by
-`func_80067230` or `func_80030AB0` by the model's kind. From the first
+`func_80067230` or `MotoSetHitVelocity` by the model's kind. From the first
 draft (298 off):
 - copies: `VecCopyL40` for the ones whose loads go to `$v0`-`$a3`, plain
   struct assignments for the three through `$t2`-`$t5` (92 to 89);
@@ -322,7 +322,7 @@ nothing beat the base (score 40).
   and `D_800CC2A8[0]` each inline, in a fresh local or in a variable dead
   there (`kind`, `on`, `mode`, `sel`, `x`, `f`, `draw`), both orders of
   the two sets: 1179 variants (`-j1`), none better. The only other
-  writer of the same sprite (chunk_17's `func_8003442C`) is parked too.
+  writer of the same sprite (chunk_17's `CockpitDraw`) is parked too.
 - `func_80062098` (9 aligned): permuter 35 min (`-j1`), 19.5k iterations,
   base score 500, best 170. The 170 adds a second `p->m_2FD = 0;` before
   the position's copy into `m_278` (an extra `sb`, 210 instructions:

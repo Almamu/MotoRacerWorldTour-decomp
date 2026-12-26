@@ -1,20 +1,20 @@
 # The game's chunk_13: more of the bike (#14)
 
 More functions on the bike (`Bike`, `include/langimg/bike.h`), the first
-three called from chunk_14's `func_8002D870`:
-- a point checked against the ground (chunk_04's `func_8001B350`): if it's
+three called from chunk_14's `MotoLanding`:
+- a point checked against the ground (chunk_04's `CollPosMove`): if it's
   found there, the point is put back with the given height (0 below 0) and
   the normal is straight up (0x4000000), returning 0; else the height and
-  normal from `func_8001AFF4` (or the point and normal from
-  `func_8001B15C`), returning 1 (`func_8002B800`);
+  normal from `CollFaceHeight` (or the point and normal from
+  `CollFacePushOut`), returning 1 (`MotoGroundAt`);
 - a vector's height brought towards a plane given by a normal passed by
   value (its x and z through `MULSHIFT`, then `MathShlDiv` with the
   normal's y), by an amount eased by the height's distance (a sixteenth
   on the flag at 0x14F; else in steps by size), then scaled back to its
-  old length through `func_80023140` when the new one is over 0x20000; 1
-  if it moved (`func_8002D1EC`);
+  old length through `VecScaleToLength` when the new one is over 0x20000; 1
+  if it moved (`MotoFollowGround1`);
 - the same with the dot product's sign, the race state 6, the motor's
-  gear table at 0x185 and a scale passed in (`func_8002CED4`, parked);
+  gear table at 0x185 and a scale passed in (`MotoFollowGround`, parked);
 - the channel at 0x534 stepped through the states at 0x550 (0 to 3) with
   `func_8006BBC4`, its rate of change kept at 0x554 and 0x55C
   (`func_8002D3C0`, parked).
@@ -32,11 +32,11 @@ globals.
 ## Notes
 
 - **One exit for a result in a saved register** (chunk_34's note):
-  `func_8002D1EC` returns its result's register from the early exit too;
+  `MotoFollowGround1` returns its result's register from the early exit too;
   `if (!dot) return r;` became a constant 0, the body inside
   `if (dot) {...}` matched.
 - **The result set after the first call** (chunk_32's note):
-  `func_8002CED4` zeroes its result in the call's delay slot: `int r; int
+  `MotoFollowGround` zeroes its result in the call's delay slot: `int r; int
   dot = f(...); r = 0;`.
 - **`if`/`else` laid out by the delay slots.** The same function's scale
   is 0x200, 0x1000 or 0x200 by two tests whose branches jump to the join
@@ -44,27 +44,27 @@ globals.
   0xFC1) k = 0x200; else k = 0x1000; } else k = 0x200;`, each `else`'s one
   store moved into the branch above it.
 - **Hand-written by splat, `MULSHIFT` in C** (chunk_15's note):
-  `func_8002D1EC` and `func_8002CED4` are marked hand-written for the
+  `MotoFollowGround1` and `MotoFollowGround` are marked hand-written for the
   macro's `sub`.
 - **Parked.**
   - `func_8002D3C0`: GCC loads the channel's value once, before the
     state's test, for both the 0xFE0 test and the rate after it; the
     original loads it after the test and again for the rate (76 off).
-- **`func_8002B91C`** (1390 instructions): written and parked in wave 7, below.
+- **`MotoGroundContacts`** (1390 instructions): written and parked in wave 7, below.
 
 ## The functions
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8002B800` | matches | a point checked against the ground |
-| `func_8002B91C` | parked | the wheels on the ground: the wheelie's tilt, kind 3's steps and walls, the suspension's travel, the pitch (1390 of 1390 instructions, 8 opcode runs, 42 off aligned: `|s|`'s copy, a few blocks' registers) |
-| `func_8002CED4` | matches | a vector's height eased |
-| `func_8002D1EC` | matches | a vector's height eased towards a plane |
+| `MotoGroundAt` | matches | a point checked against the ground |
+| `MotoGroundContacts` | parked | the wheels on the ground: the wheelie's tilt, kind 3's steps and walls, the suspension's travel, the pitch (1390 of 1390 instructions, 8 opcode runs, 42 off aligned: `|s|`'s copy, a few blocks' registers) |
+| `MotoFollowGround` | matches | a vector's height eased |
+| `MotoFollowGround1` | matches | a vector's height eased towards a plane |
 | `func_8002D3C0` | matches | the channel at 0x534's states (wave 4) |
 
 ## Near-misses pass
 
-- **`func_8002CED4` matches** (6 off before): the limit's flag written as a
+- **`MotoFollowGround` matches** (6 off before): the limit's flag written as a
   conditional expression, `big = l ? (f || l > len + 0x2000) : 0;`. As
   `l && (...)`, or set in `if`s, the length and the flag took each other's
   temporaries.
@@ -80,7 +80,7 @@ From 76 off to matching:
 - **The flag as a test:** `on = (b->m_5CC->m_00 & 0x200) != 0;`, not
   `((u32)m_00 >> 9) & 1`, which shifted in place (2 to 0).
 
-## Wave 7, group 1e: `func_8002B91C` written (parked)
+## Wave 7, group 1e: `MotoGroundContacts` written (parked)
 
 The bike's wheels on the ground (1390 instructions, untouched before;
 called from chunk_38 with the front and back contacts' points and
@@ -88,7 +88,7 @@ normals). Each normal pointing up is taken, with its point's height
 (0x24C, 0x250). On a bike (kinds 1 and 2) moving or on the ground with
 the front down, the slope across the bike makes a wheelie or stoppie
 (0x424, cut by the ramp flag 0x40D from `func_80063A04`) that tilts the
-front point, which `func_8002B800` puts back on the ground. Kind 3 (the
+front point, which `MotoGroundAt` puts back on the ground. Kind 3 (the
 quad?) finds a step too high for a wheel (0x114 front, 0x118 back, by the
 speed `st`) and bounces the velocity off it, and holds a wheel at a wall
 (0x52E, 0x52F). Then both wheels are kept within the suspension's travel
@@ -162,7 +162,7 @@ different 100), the rebound's `/ 3` and vector copy in other registers,
 `VecCopyL(&b->m_5D0->m_04, &m)` loading the pointer second, and the
 suspension's tail (0x10A8 on) in other scratch registers.
 
-## Group 1r: `func_8002B91C` (81 to 78 aligned)
+## Group 1r: `MotoGroundContacts` (81 to 78 aligned)
 
 Measured at 81 aligned (10 runs) before this pass. The back step's flag
 `f118 = d > 0x1000` (`slti`, then `xori`) is the original's `slti`,
@@ -187,7 +187,7 @@ registers (87).
 kept rewrite read against the original (all swaps here are of adjacent
 stores or loads with no call between them).
 
-- `func_8002B91C`: 78 to 42 aligned (1189 to 961 by position):
+- `MotoGroundContacts`: 78 to 42 aligned (1189 to 961 by position):
   `VecDivTo` and `VecNegTo` declared `void` (no call in this file
   uses what they return; chunk_10 declares the first so too), 13 of it;
   `int top = mo->m_C4; top += y; top -= mo->m_B8;`; and `b->m_240.vy =
@@ -195,6 +195,6 @@ stores or loads with no call between them).
 
 ## Group 1aj: flags (unchanged)
 
-`func_8002B91C` (42 aligned) with `-mno-split-addresses`,
+`MotoGroundContacts` (42 aligned) with `-mno-split-addresses`,
 `-fmove-all-movables` or `-msplit-addresses`: the same; `-fno-gcse` 269.
 The chunk's default flags stay.

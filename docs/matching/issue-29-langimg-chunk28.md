@@ -5,7 +5,7 @@ What's here:
   constructed the first time and destroyed the last time (each with its
   own counter, as GCC's static initialization does).
 - **The game object's teardown.** Two arrays of pointers freed, five
-  values saved to globals, two others freed through `func_8006B018`.
+  values saved to globals, two others freed through `HudFeedDelete`.
 - **A save.** Its settings copied out to globals, with a 0x28-byte and
   a 0x14-byte block.
 - **Small helpers.** A name formatted with `sprintf`, the state set from
@@ -76,10 +76,10 @@ small globals.
   table's pointer after each call came out in `$v1` instead of `$v0` (6
   off).
 - `func_8004AC78` matches as written: the settings reset and three of
-  chunk_25's `func_80045168` items, its repeated constants in saved
+  chunk_25's `ModuleRunnerPost` items, its repeated constants in saved
   registers.
 - `func_8004ADB0` (the cards' settings copied out) is still asm: through a
-  struct for `D_800D4898` GCC keeps one base for every field and the
+  struct for `gGameState` GCC keeps one base for every field and the
   calls, where the original loads the fields from one base and each
   table's address afresh (the size rule above suggests declaring its
   parts as separate small objects; not tried).
@@ -103,7 +103,7 @@ declared `extern int D_800C5E2C_far;`, gave the original's code (6 off to
 
 `func_8004AFBC` (the race's settings by game mode, 316 instructions) matched
 with the same symbol for its last store, plus:
-- small `__asm__` aliases for `D_800D4898`, `D_800D489C` and `D_800D48B0`,
+- small `__asm__` aliases for `gGameState`, `gGameSettings` and `D_800D48B0`,
   whose addresses the original builds with one `la` each;
 - the modes' branches each storing their own pair, so GCC merges their
   tails as the original's;
@@ -222,7 +222,7 @@ address among the stores is still open.
 ## Group 2m, wave 4
 
 `func_8004ADB0` (4 aligned): D_800D48A8 is the block's 0x0C (Tab28 at
-D_800D489C). Read through the block (`((int *)((u8 *)t + 0xC))[k]`, or
+gGameSettings). Read through the block (`((int *)((u8 *)t + 0xC))[k]`, or
 with the offset added after the index), CSE folds the table's address
 into the block's, two instructions shorter (15 aligned). A pointer to the
 slot set before or after each store inside the `do { }`s, as the
@@ -310,7 +310,7 @@ stores. Our count says it is worse (14 aligned), not better. So is
 ## Group 3ah (assignment sweep)
 
 `func_8004ADB0` (4 aligned, unchanged): the four middle fields each in its
-local or read at its store, the state in no local (`D_800D5F40` read
+local or read at its store, the state in no local (`gGameMode` read
 back), a fresh local or one of the fields' variables (`b = D_800D48A8s[k]`,
 as the original's `$v1` holding `b` then the state suggests), and every
 subset of the four stores in `do { } while (0)`: 1024 variants (`-j1`),
@@ -318,7 +318,7 @@ none better.
 
 ## Group 1al
 
-`func_80049C14` (7 aligned) and chunk_27's `func_80046F2C` (25) share the
+`func_80049C14` (7 aligned) and chunk_27's `CModuleMenuStart` (25) share the
 class table's code (runs of 60, 57, 49, 47 opcodes; issue-28's Group 1al):
 both builds already right there, nothing to lend either way.
 
@@ -334,3 +334,38 @@ validly (a fresh local or the dead `a`, or `b` once stored, set before
 each later do-block or the `D_800D5F3C` store): 4 to 18 aligned, never
 under the base's 4.
 
+## Group D5
+
+`func_80049C14` (7 aligned, unchanged), the scheduler read (`-dS -dR`,
+docs/matching_techniques.md, "Reading the scheduler's decisions"). In
+sched1's block from the vars' stores to the `memset` call, the three
+argument moves (`$a0`, `$a1`, `$a2`) are ready from `T-10` with
+priority 1, as are the 39 + 12 stores; each cycle the moves sort first
+(the highest luid) and lose to the next store (`insn N has a greater
+potential hazard`), so they go to the top. sched2 is the same with the
+stores at priority 2. In the original they win after the last twelve
+stores, before `b`'s reload: so in the original's RTL something stops
+the first 39 stores' being ready (or raises the moves) at that point,
+which none of the earlier forms gives.
+
+## Group D5b: `func_80049C14` (still 7 aligned)
+
+The compiler's scheduler is sched.c, not haifa-sched.c (the dump's "insn N
+has a greater potential hazard" is sched.c's `schedule_select`), and it
+schedules each block backwards from its end. In a group of equal priority
+it takes the insn with the largest potential hazard, so the stores (the
+memory unit) always go before the argument moves (no unit), which end up
+at the top. The moves can only win while every store is blocked, which
+happens when a load has just been scheduled and holds the memory unit.
+In the original the moves sit right before `b`'s reload (`lw $t1,
+0x344($sp)`) and `&vars`, after the 39 `a`-based stores: the pattern a
+load in sched1's block would give. But `b` is a pseudo at sched1 (its slot
+is a spill), so sched1 sees no load there; sched2 sees the reload but the
+moves are already at the top, with the lowest luids. With
+`-fno-schedule-insns` (whole file, 390 aligned, so only as a probe)
+sched2 alone puts the moves around the reload, close to the original.
+So the original's sched1 most likely had a load in that block: `b` read from
+memory there rather than kept in a pseudo. `u8 *volatile b` (a load at
+each use, 754 instructions) puts the moves next to the call; a single
+load of `b` from its slot is what is needed and no natural form of it is
+found yet (an addressed `b` changes the frame).

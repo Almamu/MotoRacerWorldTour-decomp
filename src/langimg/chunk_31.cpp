@@ -3,6 +3,8 @@
 #include "langimg/display.h"
 #include "langimg/screen.h"
 #include "langimg/vecmath.h"
+#include "langimg/frustum.h"
+#include "langimg/mr3.h"
 
 /* A bike's state, the race's bikes (docs/matching/issue-32-langimg-chunk31.md) */
 
@@ -122,12 +124,7 @@ struct Run31 {
     u8 m_1E40[0x118];
     Def31 *m_1F58;
 };
-struct Opt31 {
-    u8 m_00[0x304];
-    int m_304;
-};
-extern Opt31 *gRace;
-int func_800A0420(Lap31 *l, int t, void *p, int a, int b);
+int RecordTableSetOne(Lap31 *l, int t, void *p, int a, int b);
 int func_80050D7C(Run31 *r, int k);
 void func_8004FE88(Run31 *r);
 extern char D_800C6714[]; // "Moto %d"
@@ -170,9 +167,9 @@ struct Mob31 {
 void func_8005044C(Trk31 *t, Mob31 *o, Seg31 *s, int d);
 Def31 *func_800508B4(void *a, const char *name, int kind);
 Def31 *func_80064340(void *p);
-Def31 *func_80024064(void *p);
-void func_80016144(Def31 *o, Vector3 *v, SVec31 *r, int a);
-void func_80016268(Def31 *o, SVec31 *r, Vector3 *v);
+Def31 *MotoHumainInit(void *p) __asm__("__16CobjetMotoHumain"); // bike.h's, on this chunk's type
+void CobjetSetLods(Def31 *o, Vector3 *v, SVec31 *r, int a);
+void CobjetSetRotationXYZ(Def31 *o, SVec31 *r, Vector3 *v);
 void *func_8001A62C(void *p);
 // CName::Set(const char *)
 void CName_Set31(Def31 *o, const char *s) asm("Set__5CNamePCc");
@@ -198,9 +195,9 @@ struct Ent31 {
 extern int D_800C8868;
 extern int *D_800C9EF0;
 extern Ent31 *D_800C9EE0;
-extern int D_800D5FAC; // a table of 5
+extern int gGamePoints; // a table of 5
 int func_80050EBC(int k);
-void func_80033E4C(int a, Bike31 *b);
+void CockpitUpdate(int a, Bike31 *b);
 void func_800505BC(Run31 *r);
 void func_8005108C(u8 *p, int v);
 void func_8004F828(int a, int b);
@@ -211,7 +208,8 @@ void func_8004FE38(void *a, u8 *b, int c);
 void func_80051094(Bike31 *b);
 void func_80050F38(Run31 *r);
 void func_80051060(Bike31 *b, Ctl31 *c);
-void func_8004FE58(void *a, short *v);
+// this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
+void MatRotationSV_31(void *a, short *v);
 void func_80050E88(int i);
 int func_8005102C(Run31 *r, int k);
 void func_80051114(Bike31 *b);
@@ -220,7 +218,6 @@ void func_80050850(Run31 *r, int load);
 void func_8005148C(Bike31 *b, int v);
 void func_800788D8(Camera *p);
 void func_8007857C(Camera *p);
-void func_8001DA44(void *a, MATRIX *m);
 void func_80081EC8(void *p);
 int func_80050EBC(int k);
 void func_8004F6C8(Two31 *o, Camera *p, void *m);
@@ -287,7 +284,7 @@ static inline void VecCopyL31(Vector3 *d, Vector3 *s) {
     d->vz = z;
 }
 
-/* A matrix from p's rotation and position, passed to func_8001DA44. */
+/* A matrix from p's rotation and position, passed to FrustumTransform. */
 void func_8004F6C8(Two31 *o, Camera *p, void *m) {
     MATRIX t;
 
@@ -295,7 +292,7 @@ void func_8004F6C8(Two31 *o, Camera *p, void *m) {
     func_8007857C(p);
     t = p->m_20;
     SetTrans31(&t, &p->m_pos);
-    func_8001DA44(m, &t);
+    FrustumTransform((Frustum *)m, &t);
 }
 
 void func_8004F76C(Two31 *o) {
@@ -371,9 +368,9 @@ extern "C" {
 // The five probes' offsets, in 256ths: x, y and z by 3 bytes
 extern signed char D_800C66EC[], D_800C66ED, D_800C66EE[];
 extern signed char D_800C66FC;
-extern int D_800D5F38;
-int func_8001B350(Wk31 *w, Vector3 *v);
-int func_8001AFF4(char *g, Vector3 *v, int a);
+extern int gGameTrack;
+int CollPosMove(Wk31 *w, Vector3 *v);
+int CollFaceHeight(char *g, Vector3 *v, int a);
 void func_80096E28(void *e, Vector3 *out, int shift);
 }
 
@@ -419,7 +416,7 @@ int func_8004F908(void *o, Vector3 *v, Wk31 *c, Vector3 *n) {
     pz = D_800C66EE;
     r = 0;
     one = 1;
-    on = (&D_800C66FC)[D_800D5F38];
+    on = (&D_800C66FC)[gGameTrack];
     for (i = 0; i < 5; i++) {
         int k;
 
@@ -430,7 +427,7 @@ int func_8004F908(void *o, Vector3 *v, Wk31 *c, Vector3 *n) {
         pos[i].v.vy += py[i * 3] << 8;
         pos[i].v.vz += pz[i * 3] << 8;
         WkCopy31(&w[i], c);
-        k = func_8001B350(&w[i], &pos[i].v);
+        k = CollPosMove(&w[i], &pos[i].v);
         hit[i] = k >= 0;
         if (k >= 0) {
             func_80096E28(w[i].m_00 + (k * 4 + 0x1C), &w[i].m_14, 12);
@@ -442,7 +439,7 @@ int func_8004F908(void *o, Vector3 *v, Wk31 *c, Vector3 *n) {
         do {
             y = pos[0].v.vy;
         } while (0);
-        h = func_8001AFF4(w[0].m_00, &w[0].m_08, 0);
+        h = CollFaceHeight(w[0].m_00, &w[0].m_08, 0);
         if (y < h) {
             do {
                 r = 1;
@@ -501,7 +498,7 @@ void func_8004FE38(void *a, u8 *b, int c) {
     func_8004F83C(a, (Vector3 *)(b + 0xF8), c);
 }
 
-void func_8004FE58(void *a, short *v) {
+void MatRotationSV_31(void *a, short *v) {
     MatRotation(a, v[0], v[1], v[2]);
 }
 
@@ -765,7 +762,7 @@ struct Mode31 {
 };
 extern Kind31 D_800D5E68;
 extern Mode31 D_800D5E6C;
-extern int D_800D5F40;
+extern int gGameMode;
 
 /* Each bike's mode from the table, then its slot: bikes in mode 1 by the
  * race's kind, the other live ones in the first free slots. */
@@ -784,9 +781,9 @@ void func_800505BC(Run31 *r) {
         f.m_live = (u32)f.m_mode != 0;
         *(Bits31 *)&b->m_00 = f;
         if (((b->m_00 << 26) >> 27) == 1) {
-            if (r->m_00 == 8 || r->m_00 == 32 || D_800D5F40 == 3) {
+            if (r->m_00 == 8 || r->m_00 == 32 || gGameMode == 3) {
                 j = i;
-            } else if (D_800D5F40 == 1) {
+            } else if (gGameMode == 1) {
                 j = i == 0 ? 4 : 0;
             } else {
                 j = (&D_800D5E68)[i - 4].m_00;
@@ -850,12 +847,12 @@ void func_80050850(Run31 *r, int load) {
 
     if (load) {
         for (; i < 5; i++) {
-            b->m_0C = (&D_800D5FAC)[i];
+            b->m_0C = (&gGamePoints)[i];
             b++;
         }
     } else {
         for (; i < 5; i++) {
-            (&D_800D5FAC)[i] = b->m_0C;
+            (&gGamePoints)[i] = b->m_0C;
             b++;
         }
     }
@@ -886,14 +883,14 @@ Def31 *func_800508B4(void *a, const char *name, int kind) {
         break;
     case 1:
     case 3:
-        o = func_80024064(operator new(0x5D4));
+        o = MotoHumainInit(operator new(0x5D4));
         break;
     }
     if (o) {
-        func_80016144(o, &v, &r, 0);
+        CobjetSetLods(o, &v, &r, 0);
         VecCopyL31(&o->m_64, &v);
         o->m_70 = r;
-        func_80016268(o, &o->m_70, &o->m_64);
+        CobjetSetRotationXYZ(o, &o->m_70, &o->m_64);
         CName_Set31(o, name);
         o->m_220[0] = func_8001A62C(operator new(0x20));
         o->m_220[1] = func_8001A62C(operator new(0x20));
@@ -1006,7 +1003,7 @@ int func_80050D7C(Run31 *r, int k) {
                     t = b->m_0C;
                 }
                 q = b->m_4C;
-                res = func_800A0420(r->m_1E3C, t, q, -1, b->m_43);
+                res = RecordTableSetOne(r->m_1E3C, t, q, -1, b->m_43);
                 if (res && r->m_1E39) {
                     r->m_1E39 = 1;
                 }
@@ -1128,7 +1125,7 @@ void func_800510B4(Bike31 *b, int k) {
 
 void func_80051114(Bike31 *b) {
     if (b->m_320) {
-        func_80033E4C(b->m_31C, b);
+        CockpitUpdate(b->m_31C, b);
     }
 }
 

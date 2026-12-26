@@ -2,6 +2,7 @@
 #include "gte.h"
 #include "langimg/vecmath.h"
 #include "langimg/script.h"
+#include "langimg/timer.h"
 
 /* Matrices and vectors: transposes, inverses, angles, minima (docs/matching/issue-68-langimg-chunk67.md) */
 
@@ -11,11 +12,6 @@ struct SinCos67 {
     short s;
     short c;
 };
-struct Time67 {
-    int m_t : 30;
-    u32 m_f : 2;
-};
-extern Time67 gTimerNow;
 #define ABS67(a) (((a) ^ ((a) >> 31)) - ((a) >> 31))
 #define MIN67(a, b) ((a) < (b) ? (a) : (b))
 #define MAX67(a, b) ((a) > (b) ? (a) : (b))
@@ -64,8 +60,8 @@ static inline void VecCopyL67(Vector3 *d, Vector3 *s) {
 static inline ScriptSlot *Slot67Of(ScriptVars *v, int *p) {
     ScriptSlot *r = 0;
 
-    if (p >= v->m_00 && p < v->m_00 + v->m_14) {
-        r = &v->m_04[p - v->m_00];
+    if (p >= v->m_values && p < v->m_values + v->m_count) {
+        r = &v->m_slots[p - v->m_values];
     }
     return r;
 }
@@ -84,14 +80,14 @@ int ScriptEval(Script *s) {
             if (ents[n - 1].m_06 == 2) {
                 ScriptSlot *sl = Slot67Of(s->m_0C, (int *)ents[n - 1].m_00);
 
-                if (sl && !sl->m_04) {
+                if (sl && !sl->m_set) {
                     goto unset;
                 }
             }
             if ((u32)(s->m_00[i].m_04 - 2) >= 2 && ents[n - 2].m_06 == 2) {
                 ScriptSlot *sl = Slot67Of(s->m_0C, (int *)ents[n - 2].m_00);
 
-                if (sl && !sl->m_04) {
+                if (sl && !sl->m_set) {
                     goto unset;
                 }
             }
@@ -117,12 +113,12 @@ int ScriptEval(Script *s) {
         case 1:
             if (s->m_00[i].m_06 == 1) {
                 ScriptFn *f = (ScriptFn *)s->m_00[i].m_00;
-                int r = f->m_20(f->m_24, (int *)((n << 2) + (int)vals), f->m_28);
+                int r = f->m_fn(f->m_ctx, (int *)((n << 2) + (int)vals), f->m_argc);
                 int k;
 
-                vals[n - ((ScriptFn *)s->m_00[i].m_00)->m_28] = r;
+                vals[n - ((ScriptFn *)s->m_00[i].m_00)->m_argc] = r;
                 k = n + 1;
-                n = k - ((ScriptFn *)s->m_00[i].m_00)->m_28;
+                n = k - ((ScriptFn *)s->m_00[i].m_00)->m_argc;
             }
             break;
         case 18:
@@ -151,7 +147,7 @@ int ScriptEval(Script *s) {
                 }
                 sl = Slot67Of(s->m_0C, (int *)ents[0].m_00);
                 if (sl) {
-                    sl->m_04 = 1;
+                    sl->m_set = 1;
                 }
                 return *(int *)ents[0].m_00;
             }
@@ -1025,50 +1021,31 @@ void QuatRotate(Quaternion *q, Vector3 *o, Vector3 *v) {
             12;
 }
 
-#ifdef NON_MATCHING
-// Registers and the stores' order (the same products and sums): 30 off
-// aligned, from 46 (greedy tools/sweep.py passes: four swaps and three dos)
 /* A rotation matrix from a quaternion. */
 void QuatMatrix(Quaternion *q, MATRIX *m) {
-    int y = q->y;
-    int z = q->z;
-    int x = q->x;
-    int w = q->w;
-    int yy = y * y;
-    int zz = z * z;
-    int xy = x * y;
-    int wz = w * z;
-    int xz = x * z;
-    int wy = w * y;
-    int xx = x * x;
-    int yz;
-    int wx;
+    int yy = q->y * q->y;
+    int zz = q->z * q->z;
+    int xy = q->x * q->y;
+    int wz = q->w * q->z;
+    int xz = q->x * q->z;
+    int wy = q->w * q->y;
+    int xx = q->x * q->x;
+    int yz = q->y * q->z;
+    int wx = q->w * q->x;
 
-    do {
-        m->t[0] = 0;
-    } while (0);
-    do {
-        m->t[1] = 0;
-    } while (0);
-    m->t[2] = 0;
-    wx = w * x;
-    yz = y * z;
-    m->m[1][0] = (xy + wz) >> 11;
-    m->m[0][2] = (xz + wy) >> 11;
-    m->m[0][1] = (xy - wz) >> 11;
     m->m[0][0] = 0x1000 - ((yy + zz) >> 11);
+    m->m[0][1] = (xy - wz) >> 11;
+    m->m[0][2] = (xz + wy) >> 11;
+    m->m[1][0] = (xy + wz) >> 11;
     m->m[1][1] = 0x1000 - ((xx + zz) >> 11);
+    m->m[1][2] = (yz - wx) >> 11;
     m->m[2][0] = (xz - wy) >> 11;
-    m->m[2][2] = 0x1000 - ((xx + yy) >> 11);
-    // (in do { } while (0), a sweep's find)
-    do {
-        m->m[1][2] = (yz - wx) >> 11;
-    } while (0);
     m->m[2][1] = (yz + wx) >> 11;
+    m->m[2][2] = 0x1000 - ((xx + yy) >> 11);
+    m->t[0] = 0;
+    m->t[1] = 0;
+    m->t[2] = 0;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_67", QuatMatrix);
-#endif
 
 int RandTimeSeed(void) {
     return gTimerNow.m_t + 0x12345678;

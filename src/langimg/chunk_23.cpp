@@ -1,8 +1,13 @@
 #include "common.h"
+#include "langimg/font.h"
+#include "langimg/mr3.h"
+#include "langimg/scene.h"
+#include "langimg/menupages.h"
 #include "langimg/module.h"
 #include "langimg/display.h"
 #include "langimg/screen.h"
 #include "langimg/strutil.h"
+#include "langimg/timer.h"
 
 /* CModule, the modules' base (module.h), and the game menu's module on it,
  * written as plain functions on a struct
@@ -14,43 +19,6 @@ struct VtEntry {
     short m_delta;
     short m_index;
     int (*m_func)(void *self);
-};
-
-struct NamedOwner;
-
-// The game menu's module (its size isn't known here)
-struct Named : CModuleKeep {
-    u8 m_84[0x18];
-    void *m_9C;
-    void *m_A0;
-    int m_A4;
-    u8 m_A8[4]; // a list (chunk_25's)
-    int m_AC;
-    struct Rec23 {
-        int m_00; // a name
-        int m_04;
-        int m_08;
-        int m_0C; // a sound, or -1
-        int m_10; // flags
-    } m_B0[4];    // what a key starts, by m_130
-    u8 m_100[0x30];
-    int m_130;
-    struct Named *m_134;
-    NamedOwner *m_138;
-    int m_13C;
-    signed char m_140;
-    u8 m_141;
-    u8 m_142[6];
-    int m_148;
-    int m_14C;
-    int m_150;
-    u8 m_154[8];
-    int m_15C;
-    int m_160;
-    int m_164;
-    int m_168;
-    int m_16C;
-    int m_170;
 };
 
 // What an entry plays
@@ -73,80 +41,10 @@ struct NamedEntry {
     EntryData *m_10;
 };
 
-// What m_138 points at
-struct NamedOwner {
-    u8 m_00[0x68];
-    VtEntry *m_vtable;
-    u8 m_6C[0x288];
-    int m_2F4;
-    u8 m_2F8[0xC];
-    int m_304;
-    u8 m_308[0x54];
-    int m_35C;
-    u8 m_360[0x18];
-    int *m_378;
-    short *m_37C;
-    u8 m_380[0x114];
-    int m_494;
-};
-
-// What m_A0 points at: two arrays
-struct NamedArrays {
-    u8 m_00[0x15C];
-    int *m_15C;
-    int *m_160;
-};
-
 // What holds an object list at 0x38
 struct Holder {
     u8 m_00[0x38];
-    void *m_38;
-};
-
-// An array element of 0x74 bytes with an object list at 0x38
-struct SceneItem {
-    u8 m_00[0x38];
-    void *m_38;
-    u8 m_3C[0x38];
-};
-
-// A script's handler by name (0x2C bytes): the function and its context
-struct Handler23 {
-    char m_00[0x20];
-    void *m_20;
-    void *m_24;
-    u8 m_28[4];
-};
-struct Handlers23 {
-    u8 m_00[8];
-    Handler23 *m_08;
-    u8 m_0C[0xC];
-    int m_18; // how many
-};
-// The view a scene shows (chunk_22's)
-struct View23 {
-    u8 m_00[0x30];
-    u8 m_30;
-    u8 m_31[3];
-    int m_34;
-};
-// A scene: its items
-struct Scene {
-    u8 m_00[4];
-    int m_04;
-    u8 m_08[0x6C];
-    Handlers23 m_74; // its script's handlers
-    u8 m_90[0x9E0];
-    int m_count; // 0xA70
-    u8 m_A74[8];
-    SceneItem *m_items; // 0xA7C
-    char **m_A80;
-    char **m_A84;
-    u8 m_A88[8];
-    int m_A90;
-    int m_A94;
-    u8 m_A98[4];
-    u8 *m_A9C;
+    CobjetList *m_38;
 };
 
 // An event: its kind, its scene
@@ -167,75 +65,38 @@ extern SoundSlot *D_800C9EE4;
 #define VCALL1(o, i, a) \
     (((int (*)(void *, int))(o)->m_vtable[i].m_func)((char *)(o) + (o)->m_vtable[i].m_delta, a))
 // The same, for a method whose result isn't used (declared void: its function pointer and vtable take the other
-// registers, func_80040E98)
+// registers, CModuleGameMenuFrame)
 #define VCALL1V(o, i, a) \
     (((void (*)(void *, int))(o)->m_vtable[i].m_func)((char *)(o) + (o)->m_vtable[i].m_delta, a))
 
 extern char D_800C4EA0[]; // the default name
 extern int D_800CAE6C;
-void func_8006CA84(int a, int b);
+void SfxPlay(int a, int b);
 void __builtin_delete(void *p);
 
-void func_8003FC28(Named *o, int i, int j);
-void func_8003F6B8(Scene *s);
-void func_8003F740(Scene *s);
-void func_8003F314(Scene *s);
-void func_8003E3AC(Scene *s);
-void func_8003BD5C(Scene *s, int a, int b);
-int func_8003D674(Scene *s, int *sp);
-int func_8003D714(Scene *s, int *sp);
-int func_8003D73C(Scene *s, int *sp);
-int func_8003D7F0(Scene *s, int *sp);
-int func_8003D8B4(Scene *s, int *sp);
-int func_8003D8FC(Scene *s, int *sp);
-int func_8003D924(Scene *s, int *sp);
-int func_8003D970(Scene *s, int *sp);
-extern char D_800C4DDC[], D_800C4E54[], D_800C4E60[], D_800C4E64[], D_800C4E70[], D_800C4E80[],
-    D_800C4E8C[], D_800C4E94[];
-int func_80040CC8(Named *o);
-void func_8004047C(Named *o, Holder *h, const char *name);
-void func_8004041C(Named *o, Holder *h, const char *name);
-void func_80040DB8(Named *o);
-void func_80040034(Named *o, int a);
-void func_800402D0(Named *o, Holder *h, const char *name, int x);
-NamedEntry *func_80040178(Named *o, Holder *h, const char *name, int x, ...);
-int func_80040C34(Named *o);
-NamedEntry *func_80017E10(void *l, const char *name, int len); // by name
-void func_80017730(void *l);
-void func_8001865C(void *l);
-NamedEntry *func_80040234(Named *o, Holder *h, NamedEntry *e, int x);
-void func_80040D1C(Named *o);
-Named *func_800404D0(Named *o);
+extern char gEndMenuName[], gScriptPageDLIntName[], gScriptIfName[], gScriptChangePageName[],
+    gScriptCondChangePageName[], gScriptGoBackPageName[], gScriptPlaySndName[],
+    gScriptCondPlaySndName[];
+int CModuleGameMenuDisplayOff(CModuleGameMenu *o);
+void func_8004047C(CModuleGameMenu *o, Holder *h, const char *name);
+void func_8004041C(CModuleGameMenu *o, Holder *h, const char *name);
+void CModuleGameMenuStop(CModuleGameMenu *o);
+void func_80040034(CModuleGameMenu *o, int a);
+void func_800402D0(CModuleGameMenu *o, Holder *h, const char *name, int x);
+NamedEntry *func_80040178(CModuleGameMenu *o, Holder *h, const char *name, int x, ...);
+int CModuleGameMenuDisplayOn(CModuleGameMenu *o);
+NamedEntry *func_80040234(CModuleGameMenu *o, Holder *h, NamedEntry *e, int x);
+void CModuleGameMenuDestroy(CModuleGameMenu *o);
 void func_8003FF70(SceneEvent *ev, int a, SceneEvent *b);
-NamedEntry *func_80040344(Named *o, Holder *h, const char *name, unsigned int k);
-int func_8005C424(NamedOwner *w, int x);
+NamedEntry *func_80040344(CModuleGameMenu *o, Holder *h, const char *name, unsigned int k);
+int Mr3Text(CModuleMr3 *w, int x);
 void __builtin_vec_delete(void *p);
 
-// A stage (what m_A0 points at)
-struct Stage {
-    u8 m_00[8];
-    int m_08;
-    u8 m_0C[0x84];
-    int m_90;
-    int m_94[9]; // 0x94
-    int m_B8, m_BC;
-    int *m_C0;
-    u8 m_C4[4];
-    int m_C8, m_CC, m_D0, m_D4;
-    u8 m_D8[4];
-    int m_DC;
-    u8 m_E0[0x7C];
-    int *m_15C;
-    int *m_160;
-    u8 m_164[0x938];
-    u8 *m_A9C;
-};
-
-// Seven words copied into a stage's m_A9C + 0x40
+// Seven words copied into a stage's m_varBuf + 0x40
 struct Seven {
     int m_00[7];
 };
-extern int D_800D497C; // a Seven, declared small so its address is one la
+extern int gGameSound; // a Seven, declared small so its address is one la
 
 // The race's settings
 struct Config {
@@ -245,95 +106,74 @@ struct Config {
     int m_E8[9]; // 0xE8
 };
 extern Config D_800CC030;
-extern int D_800D489C;
-extern int D_800C9360;
-extern int D_800C873C, D_800C4938, gModels, D_800CBE90, D_800CBE94;
+extern int gGameSettings;
+extern int D_800C4938, D_800CBE90, D_800CBE94;
 extern char D_800CAB78[]; // a text buffer of 64
 extern char D_800CAB78_la __asm__("D_800CAB78");
 extern char D_800CABB7;   // its last byte
 extern char D_800C4F78[]; // what a text too long becomes
-extern int D_800C8D8C;
 extern char D_800C4FC8[], D_800C4FD4[];
-int func_80040A24(Named *o, int *a);
-int func_800406E0(Named *o, int a);
-int func_80044D0C(
-    Named *o,
-    int a); // int here: declared void (as chunk_25 defines it), func_800406E0's first loads took other registers
+int CModuleGameMenuInitScene(CModuleGameMenu *o, int *a);
+int CModuleGameMenuStart(CModuleGameMenu *o, int a);
+// module.h's CModuleKeepStart declared int: with void, CModuleGameMenuStart's first loads took other
+// registers
+int CModuleKeepStartI(CModuleGameMenu *o, int a) asm("CModuleKeepStart");
 void *__builtin_vec_new(unsigned int n);
-void func_800405A0(Named *o);
-void func_80040B04(Named *o);
-void func_8009D350(void);
-void func_8003B484(void *a, int b, int c, int *d, int e, int f);
-void func_8003B51C(void *a, int *b, int c, int d);
-void func_8003B47C(void *a);
+void func_800405A0(CModuleGameMenu *o);
+void func_80040B04(CModuleGameMenu *o);
 int func_800955C4(int a, const char *name);
-void func_8007F2AC(int a, int b, int c);
-int func_8008106C(void *p);
-void func_80081154(int a, int b);
-void func_800811C4(int a, int b, int c);
-void func_800449A8(void *p);
 extern int D_800C54B8[]; // unsized, so its address is split as the original
 extern char D_800C4FB8[];
 extern char D_800C4F70[];
-void func_800AFC0C(int a, Named *o);
-void func_8009D3E4(void);
-extern int D_800C89E8;
-void func_8008107C(int a, int b);
-void func_8003EC90(void *a, int b, int c, int d);
+void func_800AFC0C(int a, CModuleGameMenu *o);
 unsigned int strlen(const char *s);
-int func_8003FEE4(Named *o);
-int func_8003FEEC(Named *o);
-int func_8003FEF4(Named *o);
-int func_8003FF24(Named *o);
-int func_8003FF2C(Named *o);
-int func_8003FF34(Named *o);
-int func_8003FF3C(Named *o);
-int func_8003FF44(Named *o);
-int func_8003FF68(Named *o);
-void func_8003FEFC(Named *o);
-void func_8003FF04(Named *o);
-void func_8003FF0C(Named *o);
-void func_8003FF4C(Named *o);
-int func_8003FF14(Named *o);
-int func_8003FF1C(Named *o);
-int func_8003FF54(Named *o);
-void func_80040578(Named *o, int flags);
-int func_800401FC(Named *o, int a, int b, int c, ...);
-int func_8004009C(Named *o, int a, int b, int c, char *ap);
-void func_80040E18(Named *o);
+int func_8003FEE4(CModuleGameMenu *o);
+int func_8003FEEC(CModuleGameMenu *o);
+int func_8003FEF4(CModuleGameMenu *o);
+int func_8003FF24(CModuleGameMenu *o);
+int func_8003FF2C(CModuleGameMenu *o);
+int func_8003FF34(CModuleGameMenu *o);
+int func_8003FF3C(CModuleGameMenu *o);
+int func_8003FF44(CModuleGameMenu *o);
+int func_8003FF68(CModuleGameMenu *o);
+void func_8003FEFC(CModuleGameMenu *o);
+void func_8003FF04(CModuleGameMenu *o);
+void func_8003FF0C(CModuleGameMenu *o);
+void func_8003FF4C(CModuleGameMenu *o);
+int func_8003FF14(CModuleGameMenu *o);
+int func_8003FF1C(CModuleGameMenu *o);
+int func_8003FF54(CModuleGameMenu *o);
+int func_800401FC(CModuleGameMenu *o, int a, int b, int c, ...);
+int func_8004009C(CModuleGameMenu *o, int a, int b, int c, char *ap);
+void func_80040E18(CModuleGameMenu *o);
 extern int D_800D49EC;
-void func_8003B734(void *a, int b, int c);
-int func_800406A4(Named *o);
-void func_80044D70(Named *o);
+int CModuleGameMenuCreate(CModuleGameMenu *o);
 void *func_80078244(void *p);
 void *__builtin_new(unsigned int n);
-int func_80040E50(Named *o);
-int func_80044DB8(Named *o);
-void func_8003B850(void *a, int s);
-extern ModuleVtEntry D_800C53E8[];
+int CModuleGameMenuDraw(CModuleGameMenu *o);
 }
 
 void func_8003F6B8(Scene *s) {
     int i;
 
-    for (i = 0; i < s->m_count; i++) {
-        func_80017730(s->m_items[i].m_38);
-        func_8001865C(s->m_items[i].m_38);
+    for (i = 0; i < s->m_pageCount; i++) {
+        CobjetListFindTops(s->m_pages[i].m_objects);
+        CobjetListResolveTextures((CobjetList *)s->m_pages[i].m_objects);
     }
 }
 
 // The handler named so, or 0
-static inline Handler23 *Find23(Handlers23 *t, const char *name) {
-    Handler23 *r = 0;
+static inline ScriptFn *Find23(ScriptVars *t, const char *name) {
+    ScriptFn *r = 0;
 
-    if (t->m_08) {
+    if (t->m_fns) {
         int i;
 
-        for (i = 0; i < t->m_18; i++) {
-            int n = strlen(t->m_08[i].m_00);
+        for (i = 0; i < t->m_fnCount; i++) {
+            int n = strlen(t->m_fns[i].m_name);
 
-            if (n && !strnicmp(name, t->m_08[i].m_00, n)) {
-                r = &t->m_08[i];
+            if (n && !strnicmp(name, t->m_fns[i].m_name, n)) {
+                r = &t->m_fns[i];
                 break;
             }
         }
@@ -342,48 +182,48 @@ static inline Handler23 *Find23(Handlers23 *t, const char *name) {
 }
 
 /* Eight of the script's handlers, found by name, given their functions and
- * the scene; then func_8003F6B8 on the items, func_8003F314, chunk_22's
- * func_8003E3AC and func_8003BD5C with two of the view's values. */
-void func_8003F740(Scene *s) {
-    Handler23 *h;
+ * the scene; then func_8003F6B8 on the items, SceneBindPages, chunk_22's
+ * SceneKeysInit and SceneSetLayer with two of the view's values. */
+void SceneBindScript(Scene *s) {
+    ScriptFn *h;
 
-    h = Find23(&s->m_74, D_800C4E54);
-    h->m_20 = (void *)func_8003D674;
-    h->m_24 = s;
-    h = Find23(&s->m_74, D_800C4E60);
-    h->m_20 = (void *)func_8003D714;
-    h->m_24 = s;
-    h = Find23(&s->m_74, D_800C4E64);
-    h->m_20 = (void *)func_8003D73C;
-    h->m_24 = s;
-    h = Find23(&s->m_74, D_800C4E70);
-    h->m_20 = (void *)func_8003D7F0;
-    h->m_24 = s;
-    h = Find23(&s->m_74, D_800C4E80);
-    h->m_20 = (void *)func_8003D8B4;
-    h->m_24 = s;
-    h = Find23(&s->m_74, D_800C4DDC);
-    h->m_20 = (void *)func_8003D8FC;
-    h->m_24 = s;
-    h = Find23(&s->m_74, D_800C4E8C);
-    h->m_20 = (void *)func_8003D924;
-    h->m_24 = s;
-    h = Find23(&s->m_74, D_800C4E94);
-    h->m_20 = (void *)func_8003D970;
-    h->m_24 = s;
+    h = Find23(&s->m_vars, gScriptPageDLIntName);
+    h->m_fn = (int (*)(void *, int *, int))ScriptPageDLInt;
+    h->m_ctx = s;
+    h = Find23(&s->m_vars, gScriptIfName);
+    h->m_fn = (int (*)(void *, int *, int))ScriptIf;
+    h->m_ctx = s;
+    h = Find23(&s->m_vars, gScriptChangePageName);
+    h->m_fn = (int (*)(void *, int *, int))ScriptChangePage;
+    h->m_ctx = s;
+    h = Find23(&s->m_vars, gScriptCondChangePageName);
+    h->m_fn = (int (*)(void *, int *, int))ScriptCondChangePage;
+    h->m_ctx = s;
+    h = Find23(&s->m_vars, gScriptGoBackPageName);
+    h->m_fn = (int (*)(void *, int *, int))ScriptGoBackPage;
+    h->m_ctx = s;
+    h = Find23(&s->m_vars, gEndMenuName);
+    h->m_fn = (int (*)(void *, int *, int))ScriptEndMenu;
+    h->m_ctx = s;
+    h = Find23(&s->m_vars, gScriptPlaySndName);
+    h->m_fn = (int (*)(void *, int *, int))ScriptPlaySnd;
+    h->m_ctx = s;
+    h = Find23(&s->m_vars, gScriptCondPlaySndName);
+    h->m_fn = (int (*)(void *, int *, int))ScriptCondPlaySnd;
+    h->m_ctx = s;
     func_8003F6B8(s);
-    func_8003F314(s);
-    func_8003E3AC(s);
-    func_8003BD5C(s, ((View23 *)s->m_A80)->m_30 >> 4, ((View23 *)s->m_A80)->m_34);
+    SceneBindPages(s);
+    SceneKeysInit(s);
+    SceneSetLayer(s, s->m_page->m_layer, s->m_page->m_layerSet);
 }
 
 /* A sound from the first table by j, or from the second by i when j is -1, played unless -1. */
-void func_8003FC28(Named *o, int i, int j) {
-    int *a = (int *)o->m_15C;
+void ScenePlaySound(Scene *o, int i, int j) {
+    int *a = o->m_sounds;
     int *b;
     int s;
 
-    if (!a || !(b = (int *)o->m_160)) {
+    if (!a || !(b = o->m_eventSounds)) {
         return;
     }
     int none = -1;
@@ -398,7 +238,7 @@ void func_8003FC28(Named *o, int i, int j) {
     // puts -1 in $v1 and the first table in $a3 as in the original (the permuter's find).
     do {
         if (s != none) {
-            func_8006CA84(s, 0x7F);
+            SfxPlay(s, 0x7F);
         }
     } while (0);
 }
@@ -423,21 +263,21 @@ void CModuleDelete(CModule *o, int flags) {
     }
 }
 
-int func_8003FD2C(CModule *o) {
+int CModuleCreate(CModule *o) {
     o->m_start = D_800CAE6C;
     o->m_f.m_b7 = 1;
     return 1;
 }
 
-int func_8003FD4C(CModule *o, int a) {
+int CModuleStart(CModule *o, int a) {
     return 1;
 }
 
-void func_8003FD54(CModule *o) {
+void CModuleDestroy(CModule *o) {
 }
 
 /* Starts state s, if idle and it exists: the virtual call 18. */
-int func_8003FD5C(CModule *o, int s) {
+int CModuleSetDisplay(CModule *o, int s) {
     int r = 0;
 
     if (o->m_display == -1 && s >= 0 && s < 1 && gDisplayTable.m_items[s]) {
@@ -448,13 +288,13 @@ int func_8003FD5C(CModule *o, int s) {
 }
 
 /* Stops the state: the virtual call 19. */
-int func_8003FDD4(CModule *o) {
+int CModuleClearDisplay(CModule *o) {
     VCALL(o, 19);
     o->m_display = -1;
     return 1;
 }
 
-int func_8003FE1C(CModule *o) {
+int CModuleDisplayOff(CModule *o) {
     o->m_display = -1;
     return 1;
 }
@@ -464,7 +304,7 @@ void CModuleSetName(CModule *o, const char *name) {
     o->m_name[0x3F] = 0;
 }
 
-void func_8003FE5C(CModule *o, int on) {
+void CModuleSetActive(CModule *o, int on) {
     o->m_f.m_active = on;
 }
 
@@ -477,68 +317,68 @@ void func_8003FE78(CModule *o, int on) {
     }
 }
 
-void func_8003FEC4(CModule *o, int on) {
+void CModuleSetVisible(CModule *o, int on) {
     o->m_f.m_visible = on;
 }
 
-int func_8003FEE4(Named *o) {
+int func_8003FEE4(CModuleGameMenu *o) {
     return 1;
 }
 
-int func_8003FEEC(Named *o) {
+int func_8003FEEC(CModuleGameMenu *o) {
     return 1;
 }
 
-int func_8003FEF4(Named *o) {
+int func_8003FEF4(CModuleGameMenu *o) {
     return 1;
 }
 
-void func_8003FEFC(Named *o) {
+void func_8003FEFC(CModuleGameMenu *o) {
 }
 
-void func_8003FF04(Named *o) {
+void func_8003FF04(CModuleGameMenu *o) {
 }
 
-void func_8003FF0C(Named *o) {
+void func_8003FF0C(CModuleGameMenu *o) {
 }
 
-int func_8003FF14(Named *o) {
+int func_8003FF14(CModuleGameMenu *o) {
     return 0;
 }
 
-int func_8003FF1C(Named *o) {
+int func_8003FF1C(CModuleGameMenu *o) {
     return 0;
 }
 
-int func_8003FF24(Named *o) {
+int func_8003FF24(CModuleGameMenu *o) {
     return 1;
 }
 
-int func_8003FF2C(Named *o) {
+int func_8003FF2C(CModuleGameMenu *o) {
     return 1;
 }
 
-int func_8003FF34(Named *o) {
+int func_8003FF34(CModuleGameMenu *o) {
     return 1;
 }
 
-int func_8003FF3C(Named *o) {
+int func_8003FF3C(CModuleGameMenu *o) {
     return 1;
 }
 
-int func_8003FF44(Named *o) {
+int func_8003FF44(CModuleGameMenu *o) {
     return 1;
 }
 
-void func_8003FF4C(Named *o) {
+void func_8003FF4C(CModuleGameMenu *o) {
 }
 
-int func_8003FF54(Named *o) {
+int func_8003FF54(CModuleGameMenu *o) {
     o->m_04++;
     return 1;
 }
 
-int func_8003FF68(Named *o) {
+int func_8003FF68(CModuleGameMenu *o) {
     return 1;
 }
 
@@ -547,38 +387,38 @@ void func_8003FF70(SceneEvent *ev, int a, SceneEvent *b) {
     int i;
 
     if (!ev->m_00) {
-        int *q = (int *)(s->m_A9C + 8);
+        int *q = (int *)(s->m_varBuf + 8);
         char **names;
 
-        if (s->m_A90 == 1 || s->m_A90 == 4) {
-            names = s->m_A84;
+        if (s->m_state == 1 || s->m_state == 4) {
+            names = (char **)s->m_prev;
         } else {
-            names = s->m_A80;
+            names = (char **)s->m_page;
         }
         if (stricmp(*names, D_800C4F70)) {
             for (i = 0; i < 2; i++) {
-                func_8003EC90(s, 12, i, 0);
+                SceneSetKey(s, 12, i, 0);
             }
             q[3] = 1;
-            s->m_A94 |= 4;
+            s->m_flags |= 4;
         }
     }
 }
 
-void func_80040034(Named *o, int a) {
+void func_80040034(CModuleGameMenu *o, int a) {
     int i;
 
     o->m_160 = 1;
     o->m_164 = a;
     for (i = 0; i < o->m_16C; i++) {
-        func_8003EC90(o->m_A0, 12, i, 0);
+        SceneSetKey(o->m_A0, 12, i, 0);
     }
 }
 
 /* An entry's text from a format and its arguments, cut to its room. The buffer through a
  * small alias, for its one la; the empty room's test as an if/else around the first strncpy
  * (its length then tested in $v0 and copied to $a2 for the call the branches share). */
-int func_8004009C(Named *o, int h, int ent, int fmt, char *ap) {
+int func_8004009C(CModuleGameMenu *o, int h, int ent, int fmt, char *ap) {
     NamedEntry *e = (NamedEntry *)ent;
 
     if (e) {
@@ -606,43 +446,43 @@ int func_8004009C(Named *o, int h, int ent, int fmt, char *ap) {
     return ent;
 }
 
-NamedEntry *func_80040178(Named *o, Holder *h, const char *name, int x, ...) {
+NamedEntry *func_80040178(CModuleGameMenu *o, Holder *h, const char *name, int x, ...) {
     char *ap = (char *)&x + sizeof(x);
-    NamedEntry *e = func_80017E10(h->m_38, name, strlen(name));
+    NamedEntry *e = (NamedEntry *)CobjetListFind(h->m_38, name, strlen(name));
 
     func_8004009C(o, (int)h, (int)e, x, ap);
     return e;
 }
 
 /* func_8004009C with the rest of the arguments as a list; returns b. */
-int func_800401FC(Named *o, int a, int b, int c, ...) {
+int func_800401FC(CModuleGameMenu *o, int a, int b, int c, ...) {
     char *ap = (char *)&c + sizeof(c);
 
     func_8004009C(o, a, b, c, ap);
     return b;
 }
 
-NamedEntry *func_80040234(Named *o, Holder *h, NamedEntry *e, int x) {
+NamedEntry *func_80040234(CModuleGameMenu *o, Holder *h, NamedEntry *e, int x) {
     EntryData *d = e->m_10;
 
     if (d->m_00 & 0x40000) {
         d->m_08 = o->m_138->m_37C[x];
     } else {
-        e = (NamedEntry *)func_800401FC(o, (int)h, (int)e, func_8005C424(o->m_138, x));
+        e = (NamedEntry *)func_800401FC(o, (int)h, (int)e, Mr3Text(o->m_138, x));
     }
     return e;
 }
 
-void func_800402D0(Named *o, Holder *h, const char *name, int x) {
-    NamedEntry *e = func_80017E10(h->m_38, name, strlen(name));
+void func_800402D0(CModuleGameMenu *o, Holder *h, const char *name, int x) {
+    NamedEntry *e = (NamedEntry *)CobjetListFind(h->m_38, name, strlen(name));
 
     if (e) {
         func_80040234(o, h, e, x);
     }
 }
 
-NamedEntry *func_80040344(Named *o, Holder *h, const char *name, unsigned int k) {
-    NamedEntry *e = func_80017E10(h->m_38, name, strlen(name));
+NamedEntry *func_80040344(CModuleGameMenu *o, Holder *h, const char *name, unsigned int k) {
+    NamedEntry *e = (NamedEntry *)CobjetListFind(h->m_38, name, strlen(name));
 
     e->m_flags &= ~2;
     if (k < 8 && D_800C9EE4[k].m_00) {
@@ -652,20 +492,20 @@ NamedEntry *func_80040344(Named *o, Holder *h, const char *name, unsigned int k)
     return e;
 }
 
-void func_8004041C(Named *o, Holder *h, const char *name) {
-    func_80017E10(h->m_38, name, strlen(name))->m_flags |= 2;
+void func_8004041C(CModuleGameMenu *o, Holder *h, const char *name) {
+    ((NamedEntry *)CobjetListFind(h->m_38, name, strlen(name)))->m_flags |= 2;
 }
 
-void func_8004047C(Named *o, Holder *h, const char *name) {
-    func_80017E10(h->m_38, name, strlen(name))->m_flags &= ~2;
+void func_8004047C(CModuleGameMenu *o, Holder *h, const char *name) {
+    ((NamedEntry *)CobjetListFind(h->m_38, name, strlen(name)))->m_flags &= ~2;
 }
 
-// The subclass's constructor (its vtable D_800C53E8). m_168's store is written after the
+// The subclass's constructor (its vtable gCModuleGameMenuVtable). m_168's store is written after the
 // others: the scheduler puts it back with the -1s, and the -1 then takes $a1 as the original's.
-Named *func_800404D0(Named *o) {
+CModuleGameMenu *CModuleGameMenuInit(CModuleGameMenu *o) {
     CModuleKeepInit(o);
-    o->m_vtable = D_800C53E8;
-    func_800449A8(o->m_A8);
+    o->m_vtable = gCModuleGameMenuVtable;
+    GameMenuKeysInit(&o->m_keys);
     o->m_life = -1;
     o->m_display = -1;
     o->m_150 = -1;
@@ -687,97 +527,97 @@ Named *func_800404D0(Named *o) {
     return o;
 }
 
-/* A subclass's destructor (its vtable D_800C53E8). */
-void func_80040578(Named *o, int flags) {
-    o->m_vtable = D_800C53E8;
+/* A subclass's destructor (its vtable gCModuleGameMenuVtable). */
+void CModuleGameMenuDelete(CModuleGameMenu *o, int flags) {
+    o->m_vtable = gCModuleGameMenuVtable;
     CModuleDelete(o, flags);
 }
 
-void func_800405A0(Named *o) {
-    ((Stage *)o->m_A0)->m_90 = 0;
-    ((Stage *)o->m_A0)->m_94[0] = D_800CC030.m_E8[0];
-    ((Stage *)o->m_A0)->m_94[1] = D_800CC030.m_E8[1];
-    ((Stage *)o->m_A0)->m_94[2] = D_800CC030.m_E8[2];
-    ((Stage *)o->m_A0)->m_94[3] = D_800CC030.m_E8[3];
-    ((Stage *)o->m_A0)->m_94[4] = D_800CC030.m_E8[4];
-    ((Stage *)o->m_A0)->m_94[5] = D_800CC030.m_E8[5];
-    ((Stage *)o->m_A0)->m_94[6] = D_800CC030.m_E8[6];
-    ((Stage *)o->m_A0)->m_94[7] = D_800CC030.m_E8[7];
-    ((Stage *)o->m_A0)->m_94[8] = D_800CC030.m_E8[8];
-    ((Stage *)o->m_A0)->m_C0 = &D_800D489C;
-    ((Stage *)o->m_A0)->m_BC = D_800CC030.m_40;
-    ((Stage *)o->m_A0)->m_B8 = D_800CC030.m_4C;
-    ((Stage *)o->m_A0)->m_C8 = 0x5A;
-    ((Stage *)o->m_A0)->m_CC = 0x109;
-    ((Stage *)o->m_A0)->m_D0 = 0x19A;
-    ((Stage *)o->m_A0)->m_D4 = 0xDF;
+void func_800405A0(CModuleGameMenu *o) {
+    o->m_A0->m_images[0] = 0;
+    o->m_A0->m_images[1] = (void *)D_800CC030.m_E8[0];
+    o->m_A0->m_images[2] = (void *)D_800CC030.m_E8[1];
+    o->m_A0->m_images[3] = (void *)D_800CC030.m_E8[2];
+    o->m_A0->m_images[4] = (void *)D_800CC030.m_E8[3];
+    o->m_A0->m_images[5] = (void *)D_800CC030.m_E8[4];
+    o->m_A0->m_images[6] = (void *)D_800CC030.m_E8[5];
+    o->m_A0->m_images[7] = (void *)D_800CC030.m_E8[6];
+    o->m_A0->m_images[8] = (void *)D_800CC030.m_E8[7];
+    o->m_A0->m_images[9] = (void *)D_800CC030.m_E8[8];
+    o->m_A0->m_C0 = &gGameSettings;
+    o->m_A0->m_BC = D_800CC030.m_40;
+    o->m_A0->m_font = (void *)D_800CC030.m_4C;
+    o->m_A0->m_C8 = 0x5A;
+    o->m_A0->m_CC = 0x109;
+    o->m_A0->m_D0 = 0x19A;
+    o->m_A0->m_D4 = 0xDF;
 }
 
-int func_800406A4(Named *o) {
-    func_80044D70(o);
+int CModuleGameMenuCreate(CModuleGameMenu *o) {
+    CModuleKeepCreate(o);
     o->m_9C = func_80078244(__builtin_new(0x194));
     return 1;
 }
 
 /* The stage set up: virtual call 25, its numbers and sounds, its two
  * tables (21 and 9 entries). */
-int func_800406E0(Named *o, int a) {
-    u8 *p = ((Stage *)o->m_A0)->m_A9C;
+int CModuleGameMenuStart(CModuleGameMenu *o, int a) {
+    u8 *p = o->m_A0->m_varBuf;
     int r;
     int *t;
 
-    func_80044D0C(o, a);
+    CModuleKeepStartI(o, a);
     r = VCALL1(o, 25, a);
     func_80040B04(o);
     func_800405A0(o);
     o->m_138 = 0;
     o->m_A4 = 0;
-    o->m_134 = o;
-    *(Seven *)(p + 0x40) = *(Seven *)&D_800D497C;
-    ((Stage *)o->m_A0)->m_DC = 9;
-    ((Stage *)o->m_A0)->m_15C = new int[21];
-    ((Stage *)o->m_A0)->m_15C[1] = 0;
-    ((Stage *)o->m_A0)->m_15C[2] = 1;
-    ((Stage *)o->m_A0)->m_15C[3] = 2;
-    ((Stage *)o->m_A0)->m_15C[4] = 3;
-    ((Stage *)o->m_A0)->m_15C[5] = 4;
-    ((Stage *)o->m_A0)->m_15C[6] = 5;
-    ((Stage *)o->m_A0)->m_15C[7] = 6;
-    ((Stage *)o->m_A0)->m_15C[8] = 7;
-    ((Stage *)o->m_A0)->m_15C[9] = 8;
-    ((Stage *)o->m_A0)->m_15C[10] = 9;
-    ((Stage *)o->m_A0)->m_15C[11] = -1;
-    ((Stage *)o->m_A0)->m_15C[12] = -1;
-    ((Stage *)o->m_A0)->m_15C[13] = -1;
-    ((Stage *)o->m_A0)->m_15C[14] = -1;
-    ((Stage *)o->m_A0)->m_15C[15] = -1;
-    ((Stage *)o->m_A0)->m_15C[16] = -1;
-    ((Stage *)o->m_A0)->m_15C[17] = -1;
-    ((Stage *)o->m_A0)->m_15C[18] = -1;
-    ((Stage *)o->m_A0)->m_15C[19] = -1;
-    ((Stage *)o->m_A0)->m_15C[20] = -1;
-    ((Stage *)o->m_A0)->m_160 = new int[9];
-    ((Stage *)o->m_A0)->m_160[0] = 7;
-    ((Stage *)o->m_A0)->m_160[1] = -1;
-    ((Stage *)o->m_A0)->m_160[2] = 3;
-    ((Stage *)o->m_A0)->m_160[3] = 1;
-    ((Stage *)o->m_A0)->m_160[4] = 9;
-    ((Stage *)o->m_A0)->m_160[5] = -1;
-    ((Stage *)o->m_A0)->m_160[6] = 0;
-    ((Stage *)o->m_A0)->m_160[7] = 7;
-    ((Stage *)o->m_A0)->m_160[8] = -1;
+    o->m_keys.m_owner = o;
+    *(Seven *)(p + 0x40) = *(Seven *)&gGameSound;
+    o->m_A0->m_layer.m_04 = 9;
+    o->m_A0->m_sounds = new int[21];
+    o->m_A0->m_sounds[1] = 0;
+    o->m_A0->m_sounds[2] = 1;
+    o->m_A0->m_sounds[3] = 2;
+    o->m_A0->m_sounds[4] = 3;
+    o->m_A0->m_sounds[5] = 4;
+    o->m_A0->m_sounds[6] = 5;
+    o->m_A0->m_sounds[7] = 6;
+    o->m_A0->m_sounds[8] = 7;
+    o->m_A0->m_sounds[9] = 8;
+    o->m_A0->m_sounds[10] = 9;
+    o->m_A0->m_sounds[11] = -1;
+    o->m_A0->m_sounds[12] = -1;
+    o->m_A0->m_sounds[13] = -1;
+    o->m_A0->m_sounds[14] = -1;
+    o->m_A0->m_sounds[15] = -1;
+    o->m_A0->m_sounds[16] = -1;
+    o->m_A0->m_sounds[17] = -1;
+    o->m_A0->m_sounds[18] = -1;
+    o->m_A0->m_sounds[19] = -1;
+    o->m_A0->m_sounds[20] = -1;
+    o->m_A0->m_eventSounds = new int[9];
+    o->m_A0->m_eventSounds[0] = 7;
+    o->m_A0->m_eventSounds[1] = -1;
+    o->m_A0->m_eventSounds[2] = 3;
+    o->m_A0->m_eventSounds[3] = 1;
+    o->m_A0->m_eventSounds[4] = 9;
+    o->m_A0->m_eventSounds[5] = -1;
+    o->m_A0->m_eventSounds[6] = 0;
+    o->m_A0->m_eventSounds[7] = 7;
+    o->m_A0->m_eventSounds[8] = -1;
     return r;
 }
 
-int func_80040A24(Named *o, int *a) {
+int CModuleGameMenuInitScene(CModuleGameMenu *o, int *a) {
     DisplayTableGetDisplay(&gDisplayTable, *a);
-    ((Stage *)o->m_A0)->m_08 = 9;
-    func_8009D350();
-    o->m_14C = D_800D489C;
-    func_8003B484(o->m_A0, o->m_60, D_800C9360, &o->m_14C, 4, 1);
-    func_8003B51C(o->m_A0, &o->m_14C, 4, 1);
-    func_8003F740((Scene *)o->m_A0);
-    D_800C873C = o->m_70;
+    o->m_A0->m_screen = 9;
+    OptionBindingsInit();
+    o->m_14C = gGameSettings;
+    SceneInit(o->m_A0, (SceneKeys *)o->m_60, gOptionBindings, &o->m_14C, 4, 1);
+    SceneBegin(o->m_A0, &o->m_14C, 4, 1);
+    SceneBindScript(o->m_A0);
+    gCobjetAnims = o->m_70;
     D_800C4938 = o->m_74;
     gModels = o->m_78;
     D_800CBE90 = o->m_7C;
@@ -785,25 +625,26 @@ int func_80040A24(Named *o, int *a) {
     return 1;
 }
 
-void func_80040B04(Named *o) {
+void func_80040B04(CModuleGameMenu *o) {
     int v;
 
-    func_8007F2AC(D_800CC030.m_44, (u16)func_800955C4(D_800C8D8C, D_800C4FC8), 0x15E);
-    v = (u16)func_800955C4(D_800C8D8C, D_800C4FD4);
-    func_8007F2AC(D_800CC030.m_48, v, 1000);
-    func_8007F2AC(D_800CC030.m_4C, v, 1000);
-    D_800C89E8 = func_8008106C(__builtin_new(0xC));
-    func_80081154(D_800C89E8, 5);
-    func_800811C4(D_800C89E8, D_800CC030.m_44, 0);
-    func_800811C4(D_800C89E8, D_800CC030.m_48, 0);
-    func_800811C4(D_800C89E8, D_800CC030.m_4C, 0);
-    func_800811C4(D_800C89E8, D_800CC030.m_40, 0);
-    func_800811C4(D_800C89E8, D_800CC030.m_50, 0);
+    FontSetKerning((Font *)D_800CC030.m_44, (u16)func_800955C4((int)gKernTables, D_800C4FC8),
+                   0x15E);
+    v = (u16)func_800955C4((int)gKernTables, D_800C4FD4);
+    FontSetKerning((Font *)D_800CC030.m_48, v, 1000);
+    FontSetKerning((Font *)D_800CC030.m_4C, v, 1000);
+    gFontTable = KeyTableInit((KeyTable *)__builtin_new(0xC));
+    KeyTableAlloc(gFontTable, 5);
+    KeyTableAdd(gFontTable, D_800CC030.m_44, 0);
+    KeyTableAdd(gFontTable, D_800CC030.m_48, 0);
+    KeyTableAdd(gFontTable, D_800CC030.m_4C, 0);
+    KeyTableAdd(gFontTable, D_800CC030.m_40, 0);
+    KeyTableAdd(gFontTable, D_800CC030.m_50, 0);
     func_8003B47C(o->m_A0);
     func_800405A0(o);
 }
 
-int func_80040C34(Named *o) {
+int CModuleGameMenuDisplayOn(CModuleGameMenu *o) {
     int r = VCALL1(o, 20, 1);
     Display *p = DisplayTableGetDisplay(&gDisplayTable, o->m_display);
 
@@ -814,95 +655,78 @@ int func_80040C34(Named *o) {
     return r;
 }
 
-int func_80040CC8(Named *o) {
+int CModuleGameMenuDisplayOff(CModuleGameMenu *o) {
     int v = VCALL(o, 21);
     int r = 0;
 
     if (v) {
-        r = func_8003FE1C(o) != 0;
+        r = CModuleDisplayOff(o) != 0;
     }
     return r;
 }
 
-void func_80040D1C(Named *o) {
-    NamedArrays *a;
+void CModuleGameMenuDestroy(CModuleGameMenu *o) {
+    Scene *a;
 
     if (o->m_9C) {
         __builtin_delete(o->m_9C);
         o->m_9C = 0;
     }
-    if ((a = (NamedArrays *)o->m_A0)) {
-        if (a->m_15C) {
-            __builtin_vec_delete(a->m_15C);
-            ((NamedArrays *)o->m_A0)->m_15C = 0;
+    if ((a = o->m_A0)) {
+        if (a->m_sounds) {
+            __builtin_vec_delete(a->m_sounds);
+            o->m_A0->m_sounds = 0;
         }
-        if (((NamedArrays *)o->m_A0)->m_160) {
-            __builtin_vec_delete(((NamedArrays *)o->m_A0)->m_160);
-            ((NamedArrays *)o->m_A0)->m_160 = 0;
+        if (o->m_A0->m_eventSounds) {
+            __builtin_vec_delete(o->m_A0->m_eventSounds);
+            o->m_A0->m_eventSounds = 0;
         }
     }
 }
 
-void func_80040DB8(Named *o) {
+void CModuleGameMenuStop(CModuleGameMenu *o) {
     func_800AFC0C(o->m_60, o);
-    func_8009D3E4();
+    OptionBindingsFree();
     func_80040E18(o);
-    if (D_800C89E8) {
-        func_8008107C(D_800C89E8, 3);
-        D_800C89E8 = 0;
+    if (gFontTable) {
+        KeyTableDelete(gFontTable, 3);
+        gFontTable = 0;
     }
 }
 
-void func_80040E18(Named *o) {
+void func_80040E18(CModuleGameMenu *o) {
     if (D_800D49EC == 10) {
-        func_8003B734(o->m_A0, 1, 0);
+        SceneFree(o->m_A0, 1, 0);
     }
 }
 
-int func_80040E50(Named *o) {
-    func_80044DB8(o);
+int CModuleGameMenuDraw(CModuleGameMenu *o) {
+    CModuleKeepDraw(o);
     if (o->m_15C) {
-        func_8003B850(o->m_A0, o->m_display);
+        SceneDraw(o->m_A0, o->m_display);
     }
     return 1;
 }
 
-// The keys a scene's menu reads (14 words at its m_A9C + 8)
+// The keys a scene's menu reads (14 words at its m_varBuf + 8)
 struct Keys23 {
     int m_00, m_04, m_08, m_0C, m_10, m_14, m_18, m_1C, m_20, m_24, m_28, m_2C, m_30, m_34;
 };
-// What func_80044C54 gives
-struct Cue23 {
-    u8 m_00[8];
-    int m_08; // time left
-    int m_0C;
-    int m_10; // flags
-};
 extern "C" {
-void func_80044DFC(Named *o);
-void func_8003BF0C(void *s);
-void func_8006F7D4(void);
-void func_8006F7A0(void);
-Cue23 *func_80044C54(void *l);
-int func_80044B88(void *l);
-int func_80044BF8(void *l);
-void func_8003CD30(void *s);
-void func_8003CC78(void *s, int name, int a);
-void *func_8003CBA0(void *s, const char *name, int a);
+void SfxStopRace(void);
+void SfxRestartRace(void);
 int func_800A6818(void);
 void func_800A6788(int a, int b);
 void func_800A67E8(int a);
-void func_80048CFC(NamedOwner *w);
-void func_80051A84(int a, NamedOwner *w);
-void func_8005C0E4(NamedOwner *w);
+void func_80048CFC(CModuleMr3 *w);
+void func_80051A84(int a, CModuleMr3 *w);
 int strncmp(const char *a, const char *b, unsigned int n);
 extern int D_800CABB8;
 extern int D_800D5EC4;
 extern int D_800D5F60;
-extern int gTimerElapsed;
 extern char D_800C4FE0[];
 extern char D_800C4FE8[];
-int func_80040E98(Named *o);
+int CModuleGameMenuFrame(CModuleGameMenu *o);
 }
 
 static inline int Bit23(int n) {
@@ -913,14 +737,14 @@ static inline int Bit23(int n) {
 static inline void Reset23(void *p) {
     Scene *t = (Scene *)p;
 
-    t->m_A90 = 0;
-    t->m_A84 = 0;
-    t->m_A94 = t->m_A94 & ~Bit23(0) & ~Bit23(1) & ~Bit23(2) & ~Bit23(3);
+    t->m_state = 0;
+    t->m_prev = 0;
+    t->m_flags = t->m_flags & ~Bit23(0) & ~Bit23(1) & ~Bit23(2) & ~Bit23(3);
 }
 
 /* The menu's frame: by the scene's mode, the key's record started (mode 0) or the keys read
  * (mode 6: back, a choice, the options), then the scene's flag 0x40 from the state. */
-int func_80040E98(Named *o) {
+int CModuleGameMenuFrame(CModuleGameMenu *o) {
     Keys23 *k;
     char **v;
     char **names;
@@ -931,14 +755,14 @@ int func_80040E98(Named *o) {
     int on;
     int one;
 
-    func_80044DFC(o);
-    k = (Keys23 *)(((Scene *)o->m_A0)->m_A9C + 8);
-    func_8003BF0C(o->m_A0);
+    CModuleKeepFrame(o);
+    k = (Keys23 *)(o->m_A0->m_varBuf + 8);
+    SceneFrame(o->m_A0);
     {
         Scene *a = (Scene *)o->m_A0;
 
         a->m_04 = o->m_64;
-        mode = a->m_A90;
+        mode = a->m_state;
     }
     {
         // read before the store to m_15C, which ends its value's life for global CSE (read after it, the pointer is
@@ -947,10 +771,10 @@ int func_80040E98(Named *o) {
 
         o->m_15C = 1;
         reset = 0;
-        if (b->m_A90 == 1 || b->m_A90 == 4) {
-            v = b->m_A84;
+        if (b->m_state == 1 || b->m_state == 4) {
+            v = (char **)b->m_prev;
         } else {
-            v = b->m_A80;
+            v = (char **)b->m_page;
         }
     }
     names = v;
@@ -959,33 +783,33 @@ int func_80040E98(Named *o) {
     one = 1;
     switch (mode) {
     case 0: {
-        void *l;
+        GameMenuKeys *l;
 
         if (o->m_13C == 1) {
-            func_8006F7D4();
+            SfxStopRace();
         }
         if (o->m_13C == 3) {
-            Cue23 *c = func_80044C54(o->m_A8);
+            GameMenuKey *c = GameMenuKeysCurrent(&o->m_keys);
 
             if (c && (c->m_10 & ~0xFFF) == 0x4000) {
-                func_8006F7D4();
+                SfxStopRace();
             }
         }
-        l = o->m_A8;
+        l = &o->m_keys;
         if ((u32)(o->m_13C - 2) < 2) {
             VCALL1V(o, 23, 1);
         }
-        func_80044BF8(l);
-        if (o->m_130 != -1) {
-            Named::Rec23 *r = &o->m_B0[o->m_130];
+        GameMenuKeysFindCurrent(l);
+        if (o->m_keys.m_found != -1) {
+            GameMenuKey *r = &o->m_keys.m_keys[o->m_keys.m_found];
 
-            func_8003CD30(o->m_A0);
-            func_8003CC78(o->m_A0, r->m_00, 0);
+            SceneClearHistory(o->m_A0);
+            SceneSetPage(o->m_A0, (ScenePage *)r->m_00, 0);
             reset = 1;
             Reset23(o->m_A0);
             r->m_08 = r->m_04;
             if (r->m_10 & 0xC00) {
-                func_8006F7D4();
+                SfxStopRace();
             }
             if (r->m_10 & 3) {
                 if (r->m_0C == -1) {
@@ -994,10 +818,10 @@ int func_80040E98(Named *o) {
                     func_800A6788(r->m_0C, 1);
                 }
             }
-            o->m_130 = -1;
+            o->m_keys.m_found = -1;
             o->m_13C = 3;
         } else if (o->m_13C == 3) {
-            Cue23 *c = func_80044C54(l);
+            GameMenuKey *c = GameMenuKeysCurrent(l);
 
             if (c && !o->m_138->m_35C) {
                 int f = c->m_10;
@@ -1010,8 +834,8 @@ int func_80040E98(Named *o) {
                 if ((f & 0x30) && func_800A6818()) {
                     end = 1;
                 }
-                if (end && !func_80044B88(l)) {
-                    func_8003CBA0(o->m_A0, D_800C4FE0, 0);
+                if (end && !GameMenuKeysFindNext(l)) {
+                    SceneOpenPage(o->m_A0, D_800C4FE0, 0);
                 }
             }
         }
@@ -1019,7 +843,7 @@ int func_80040E98(Named *o) {
             int i;
 
             for (i = 0; i < o->m_16C; i++) {
-                func_8003EC90(o->m_A0, 12, i, (int)func_8003FF70);
+                SceneSetKey(o->m_A0, 12, i, (SceneKeyFn)func_8003FF70);
             }
             o->m_16C = 0;
             o->m_168 = -1;
@@ -1030,8 +854,8 @@ int func_80040E98(Named *o) {
     }
     case 4:
         func_800AFC0C(o->m_60, o);
-        func_8003E3AC((Scene *)o->m_A0);
-        ((Scene *)o->m_A0)->m_A90 = 3;
+        SceneKeysInit(o->m_A0);
+        o->m_A0->m_state = 3;
         if (o->m_160) {
             o->m_168 = 10;
         }
@@ -1057,8 +881,8 @@ int func_80040E98(Named *o) {
         D_800CABB8 = k24;
         if (o->m_13C == 3) {
             reset = 1;
-            o->m_AC = -1;
-            if (func_80044B88(o->m_A8)) {
+            o->m_keys.m_04 = -1;
+            if (GameMenuKeysFindNext(&o->m_keys)) {
                 Reset23(o->m_A0);
             } else {
                 done = 1;
@@ -1067,7 +891,7 @@ int func_80040E98(Named *o) {
             done = 1;
             on = 0;
         } else if (k2C) {
-            func_8003CC78(o->m_A0, o->m_A4, 0);
+            SceneSetPage(o->m_A0, o->m_A4, 0);
         } else if (!k34) {
             if (k00) {
                 o->m_138->m_304 = 0;
@@ -1082,7 +906,7 @@ int func_80040E98(Named *o) {
                 o->m_138->m_304 = one;
                 o->m_138->m_2F4 = one;
                 done = 1;
-                o->m_A4 = (int)((Scene *)o->m_A0)->m_A80;
+                o->m_A4 = (int)o->m_A0->m_page;
             } else if (!k04) {
                 if (k0C || o->m_140) {
                     done = 1;
@@ -1096,7 +920,7 @@ int func_80040E98(Named *o) {
                     quit = 1;
                 } else if (k14) {
                     D_800D5EC4 = 0;
-                    if (*o->m_138->m_378 & 0xA8) {
+                    if (o->m_138->m_race->m_00 & 0xA8) {
                         D_800D49EC = 6;
                     }
                     quit = 1;
@@ -1107,7 +931,7 @@ int func_80040E98(Named *o) {
             quit = 1;
         }
         if (quit) {
-            func_8003B734(o->m_A0, 1, 0);
+            SceneFree(o->m_A0, 1, 0);
             func_80048CFC(o->m_138);
         } else {
             if (o->m_138->m_2F4) {
@@ -1115,7 +939,7 @@ int func_80040E98(Named *o) {
             }
             if (done) {
                 if (on) {
-                    func_8006F7A0();
+                    SfxRestartRace();
                 }
                 VCALL1V(o->m_138, 22, 1);
                 Reset23(o->m_A0);
@@ -1128,12 +952,12 @@ int func_80040E98(Named *o) {
                 o->m_15C = 0;
             }
         }
-        ((Scene *)o->m_A0)->m_A90 = 0;
-        ((Scene *)o->m_A0)->m_A84 = 0;
-        func_8003CD30(o->m_A0);
+        o->m_A0->m_state = 0;
+        o->m_A0->m_prev = 0;
+        SceneClearHistory(o->m_A0);
         o->m_13C = 0;
-        func_8003EC90(o->m_A0, 0, 0, 0);
-        func_8003EC90(o->m_A0, 0, 1, 0);
+        SceneSetKey(o->m_A0, 0, 0, 0);
+        SceneSetKey(o->m_A0, 0, 1, 0);
         k34 = 0;
         k00 = 0;
         k30 = 0;
@@ -1158,17 +982,17 @@ int func_80040E98(Named *o) {
         if (o->m_13C == 1 || o->m_13C == 3) {
             b = 1;
         }
-        s->m_A94 = (s->m_A94 & ~0x40) | (b << 6);
+        s->m_flags = (s->m_flags & ~0x40) | (b << 6);
     }
     if (o->m_13C == 3) {
-        Cue23 *c = func_80044C54(o->m_A8);
+        GameMenuKey *c = GameMenuKeysCurrent(&o->m_keys);
 
         if (c && (c->m_10 & ~0xFFF) == 0x1000) {
-            ((Scene *)o->m_A0)->m_A94 &= ~0x40;
+            o->m_A0->m_flags &= ~0x40;
         }
     }
     if (reset && names && !strncmp(*v, D_800C4FE8, 13)) {
-        func_8005C0E4(o->m_138);
+        Mr3HidePlaces(o->m_138);
     }
     if (o->m_display != -1) {
         DisplayTableGet(&gDisplayTable, o->m_display)->m_14 |= 1;

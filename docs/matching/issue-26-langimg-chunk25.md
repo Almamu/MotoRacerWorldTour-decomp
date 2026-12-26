@@ -17,11 +17,11 @@ still matches with it).
 
 ## Notes
 
-- **Bitfields cleared in three stores.** `func_800449A8` resets each
+- **Bitfields cleared in three stores.** `GameMenuKeysInit` resets each
   entry's flags with three stores: two fields at a time, one, then two;
   the statements in that grouping (with the entry's other fields set
   between them) matched.
-- **Loops that aren't rotated.** `func_80045168` searches its eight items
+- **Loops that aren't rotated.** `ModuleRunnerPost` searches its eight items
   with the bound tested at the top and the result at the bottom: `while
   (!t) { if (i >= 8) break; ... }` (the result known 0 on entry, so GCC
   drops the first test). Its varargs list is read with a `goto` loop
@@ -30,47 +30,47 @@ still matches with it).
 
 ## Second pass
 
-- `func_80045168`: the list's index as a byte offset (`(char *)q + (n << 2)`); the word after its jump table, which its `.s` carried, spelled out in `.rodata` (`D_800B74B0`).
-- `func_80044C80`: the found entry returned out of line (`goto found`), the counter set before the pointer.
-- `func_80044BF8`: the search with its test at the top (a `goto`), the pointer set right after the count.
-- `func_80044D0C`: `func_8001687C` declared as defined, without arguments (passing `k` kept it in another register).
+- `ModuleRunnerPost`: the list's index as a byte offset (`(char *)q + (n << 2)`); the word after its jump table, which its `.s` carried, spelled out in `.rodata` (`D_800B74B0`).
+- `GameMenuKeysFind`: the found entry returned out of line (`goto found`), the counter set before the pointer.
+- `GameMenuKeysFindCurrent`: the search with its test at the top (a `goto`), the pointer set right after the count.
+- `CModuleKeepStart`: `CobjetAnglesClear` declared as defined, without arguments (passing `k` kept it in another register).
 
 ## The functions
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8004316C` | parked | the results' screens filled in by their definition's name |
-| `func_800449A8` | matches | the list reset |
-| `func_80044A14` | matches | an entry added |
-| `func_80044AFC` | matches | entries searched |
-| `func_80044BF8`, `func_80044C80` | match | entries searched |
-| `func_80044B88`, `func_80044C54` | match | the next entry, the current one |
-| `func_80044CBC`, `func_80044F34` | match | return 1 |
+| `GameMenuFillResultPages` | parked | the results' screens filled in by their definition's name |
+| `GameMenuKeysInit` | matches | the list reset |
+| `GameMenuKeysAdd` | matches | an entry added |
+| `GameMenuKeysFindFrom` | matches | entries searched |
+| `GameMenuKeysFindCurrent`, `GameMenuKeysFind` | match | entries searched |
+| `GameMenuKeysFindNext`, `GameMenuKeysCurrent` | match | the next entry, the current one |
+| `func_80044CBC`, `CModuleKeepDetach` | match | return 1 |
 | `CModuleKeepInit` | matches | the class's constructor |
-| `func_80044D0C` | matches | the globals cleared, then the base's calls |
-| `func_80044D70` to `func_80044ED8` | match | the five globals cleared or set back, around the base's calls |
-| `func_80044F3C`, `func_80044F9C`, `CModuleKeepDelete` | match | a message formatted through a `va_list` |
-| `func_80044FE8`, `func_8004506C`, `func_80045154` | match | the items' constructor and destructor, an item's |
-| `func_800450C0` | matches | the timer's tick and the frame's time |
-| `func_80045168` | matches | an item claimed and set up from varargs |
+| `CModuleKeepStart` | matches | the globals cleared, then the base's calls |
+| `CModuleKeepCreate` to `CModuleKeepDestroy` | match | the five globals cleared or set back, around the base's calls |
+| `CModuleKeepSetLayoutV`, `CModuleKeepSetLayout`, `CModuleKeepDelete` | match | a message formatted through a `va_list` |
+| `ModuleRunnerInit`, `ModuleRunnerDelete`, `ModuleMsgInit` | match | the items' constructor and destructor, an item's |
+| `ModuleRunnerTick` | matches | the timer's tick and the frame's time |
+| `ModuleRunnerPost` | matches | an item claimed and set up from varargs |
 
 ## Near-misses pass
 
-- `CModuleKeepInit` and `func_800450C0` match: both matched with
+- `CModuleKeepInit` and `ModuleRunnerTick` match: both matched with
   `-mno-split-addresses`, which the chunk can't take (it shortens the
-  matched `func_80045168`), so the one symbol each needs as an `la` is
+  matched `ModuleRunnerPost`), so the one symbol each needs as an `la` is
   declared small instead (`extern int gCModuleKeepVtable;` and `extern int
   gTimer;`, used through `&`), each used only in that function.
 
 ## Group 2, wave 2
 
-`func_80044AFC` (the first entry from `i` on that is on and set) matches
+`GameMenuKeysFindFrom` (the first entry from `i` on that is on and set) matches
 with the count read from the list each time, `l->m_80`, in the range test
 and the loop's: with the count in a local GCC copied the list and the
 result into other registers first (33 of 35 off). The permuter found it;
 every one of its 28 zero-score results read the field in the loop.
 
-`func_80044A14` (an entry added) matches too. The original stores the
+`GameMenuKeysAdd` (an entry added) matches too. The original stores the
 entry's packed word three times: after its first three fields, after the
 fourth, and at the end. GCC drops a store to the word when the next
 bitfield's store follows with nothing between; the plain fields' stores
@@ -80,7 +80,7 @@ two plain stores at every place (90 orders) found the one.
 
 ## Group 2f, wave 4
 
-`func_8004316C` (1551 instructions) written and parked: 934 instructions
+`GameMenuFillResultPages` (1551 instructions) written and parked: 934 instructions
 differ, 25 short runs out of place. It fills one of seven results'
 screens, chosen by `strcmp` of the shown definition's name: the player's
 best lap and place, a race's places and total times (sorted with `qsort`
@@ -120,8 +120,8 @@ chunk_24's (`Named24`, `Run24`, `Bike24`, `Entry24`), again with a 25.
 
 ## Group 2h, wave 4
 
-`func_8004316C` from 934 to 540 off: the cards' state declared 8 bytes
-long as well (`extern Slot25 D_800D4898s[1] __asm__("D_800D4898");`, the
+`GameMenuFillResultPages` from 934 to 540 off: the cards' state declared 8 bytes
+long as well (`extern Slot25 D_800D4898s[1] __asm__("gGameState");`, the
 slots read through `((Slot25 *)((u8 *)D_800D4898s + 0x15B0))[i]`), so GCC
 adds the slot's index before the table's address as the original. Left
 there: the original's base is the table itself with 0x15B1 folded into
@@ -131,23 +131,23 @@ the alias, a cast through `Card25`, an inline returning the slot).
 
 ## Group 2j
 
-`func_8004316C`: 540/183 -> 499/141 (position / aligned), three
+`GameMenuFillResultPages`: 540/183 -> 499/141 (position / aligned), three
 statements in `do { } while (0)`s (the name's `strcpy(p + 1, ...)`, the
 flag `|= 2` on `e4[i]` and the `func_80040344` call), a greedy
 `tools/sweep.py` pass ranked by aligned count.
 
 ## Group 2l, wave 4
 
-`func_8004316C` (`--fields`: `lb 0x1` 8 here, 1 in the original; `lb
-0x15B1` 0 here, 7 in the original). The original keeps `&D_800D4898` in
+`GameMenuFillResultPages` (`--fields`: `lb 0x1` 8 here, 1 in the original; `lb
+0x15B1` 0 here, 7 in the original). The original keeps `&gGameState` in
 a saved register and folds 0x15B1 into each load. Results:
 
 | Form | Loads at 0x15B1 | Aligned |
 |---|---|---|
 | Current source | 0 | 115 |
-| `D_800D4898.m_15B0[a].m_01` through `Card25` | 2 | 136 |
+| `gGameState.m_15B0[a].m_01` through `Card25` | 2 | 136 |
 | The same, with the `sa`/`sl` pointers written out too | 2 | 138 |
-| A function-scope `Card25 *cards = &D_800D4898;` | 1 | 163 |
+| A function-scope `Card25 *cards = &gGameState;` | 1 | 163 |
 | `D_800D4898s[a + 0x2B6]` | 0 | 138 |
 
 In the third form the other loads go through `D + 0x15B1` held in a
@@ -156,12 +156,12 @@ part.
 
 ## Group 2n, wave 4
 
-`func_8004316C`: 499/115 -> 497/113. Each slot is read as the first slot
+`GameMenuFillResultPages`: 499/115 -> 497/113. Each slot is read as the first slot
 of the state taken 8 bytes on per index (`CARDS25(i)->m_15B0[0].m_01`,
 with `CARDS25(i)` `(Card25 *)&D_800D4898s[i]`), and the `sa` and `sl`
 pointers are `Card25 *` taken the same way. GCC then folds 0x15B1 into
 each load off the indexed base, as the original does (`--fields`: `lb
-0x15B1` 7/7, from 0/7). The same through `(u8 *)&D_800D4898 + i * 8` is
+0x15B1` 7/7, from 0/7). The same through `(u8 *)&gGameState + i * 8` is
 worse (132 aligned). What's left is spread over 82 hunks. One `sb 0x0`
 is missing, and the frame's slots for the spilled pointers are in
 another order.

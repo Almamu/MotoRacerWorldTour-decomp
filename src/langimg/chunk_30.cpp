@@ -2,6 +2,9 @@
 #include "psyq.h"
 #include "langimg/vecmath.h"
 #include "langimg/display.h"
+#include "langimg/timer.h"
+#include "langimg/frustum.h"
+#include "langimg/mr3.h"
 
 /* The game's code built with GCC 2.91.66: the race's cameras
  * (docs/matching/issue-31-langimg-chunk30.md). */
@@ -41,41 +44,6 @@ struct Body30 {
     int m_418;
     int m_41C;
 };
-// A bike (chunk_36's Bike36)
-struct Bike30 {
-    u32 m_00;
-    u8 m_04[0x2C];
-    Body30 *m_30;
-    u8 m_34[0x10];
-    s8 m_44;
-    u8 m_45[0x142];
-    s8 m_187;
-    u8 m_188;
-    s8 m_189;
-    u8 m_18A[0xEE];
-    Vector3 m_278;
-    u8 m_284[0x40];
-    u8 m_2C4[0x48];
-    Vector3 m_30C;
-    int m_318;
-    void *m_31C; // its view (chunk_17's View17)
-    u8 m_320[0x248];
-};
-// The race's settings
-struct Hold30 {
-    u8 m_00[0x51C];
-    int m_51C[4]; // the fog by setting
-    int m_52C;    // the race's state
-};
-struct Run30 {
-    int m_00; // the race's kind of game
-    u8 m_04[0xC];
-    Hold30 *m_10;
-    u8 m_14[0x2D4];
-    Bike30 m_2E8[5];
-    u8 m_1DF0[0x34];
-    s8 m_1E24[2]; // the racers' bikes
-};
 // A camera: its matrix and its position
 struct Cam30 {
     MATRIX m_00;
@@ -105,42 +73,8 @@ struct Cam30 {
     int m_18C;
     int m_190; // its height
 };
-// The race (chunk_36's Own36)
-// A racer's object (0x184 bytes)
-struct Racer30 {
-    u8 m_00[0x184];
-};
-struct Own30 {
-    u8 m_00[0x18];
-    int m_18;
-    u8 m_1C[0x2E8];
-    int m_304;
-    u8 m_308[0x54];
-    int m_35C;
-    u8 m_360[0x18];
-    Run30 *m_378;
-    u8 m_37C[0x7C];
-    int m_3F8[2]; // the cameras' settings
-    int m_400[2];
-    int m_408[2];
-    u8 m_410[0x20];
-    int m_430[2]; // the cameras' modes
-    s8 m_438[2];
-    u8 m_43A[2];
-    Cam30 *m_43C[2];
-    u8 m_444[0x18];
-    struct Path30 *m_45C;
-    u8 m_460[4];
-    int *m_464;
-    u8 m_468[8];
-    s8 m_470[2];
-    u8 m_472[0x16];
-    struct {
-        unsigned m_on : 1; // the camera is live
-    } m_488[2];
-    u8 m_490[0xC];
-    Racer30 m_49C[2];
-};
+// An entry's bike, as chunk_30 reads it (race.h's RaceEntry::m_bike is its base, RaceEntryX)
+#define BIKE30(e) ((Body30 *)(e)->m_bike)
 // A camera's path
 struct Path30 {
     u8 m_00[0xC];
@@ -152,37 +86,34 @@ struct Path30 {
     short m_70, m_72, m_74;
 };
 
-void func_80034190(SVECTOR *a, SVECTOR *b, short *c);
+void CockpitAngles(SVECTOR *a, SVECTOR *b, short *c);
 
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
-extern int D_800CA7D8;          // a racer object, addressed as one la
-extern int D_800CA934;
-void func_8001D23C(void *r, int a, int b, int c, int d);
 
-extern int gTimerFrameRate; // the frame's time
-int func_8004C9D0(Own30 *o, int i);
-int func_8004CB5C(Own30 *o, int i);
-void func_8004CD5C(Own30 *o, int i);
-void func_8004CEFC(Own30 *o, int i);
-void func_8004D068(Own30 *o, int i);
-void func_8004D300(Own30 *o, int i);
-void func_8004D734(Own30 *o, int i);
-void func_8004E99C(Own30 *o, int i);
-void func_8003425C(void *v, Bike30 *b, Cam30 *c);
-void func_8004FE58(MATRIX *m, short *a);
+int func_8004C9D0(CModuleMr3 *o, int i);
+int func_8004CB5C(CModuleMr3 *o, int i);
+void func_8004CD5C(CModuleMr3 *o, int i);
+void func_8004CEFC(CModuleMr3 *o, int i);
+void func_8004D068(CModuleMr3 *o, int i);
+void func_8004D300(CModuleMr3 *o, int i);
+void func_8004D734(CModuleMr3 *o, int i);
+void func_8004E99C(CModuleMr3 *o, int i);
+void CockpitPlaceCamera(void *v, RaceEntry *b, Cam30 *c);
+// chunk_31's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
+void MatRotationSV_31(MATRIX *m, short *a);
 void func_80078458(Cam30 *c, Vector3 *at);
 
-void func_8004D560(Own30 *o, int i);
-void func_8004EE10(Own30 *o, int i);
-void func_8004F0C4(Own30 *o, int i);
+void func_8004D560(CModuleMr3 *o, int i);
+void func_8004EE10(CModuleMr3 *o, int i);
+void func_8004F0C4(CModuleMr3 *o, int i);
 }
 
 // The run's bike k, or 0
-static inline Bike30 *Bike30At(Run30 *r, int k) {
-    Bike30 *b = 0;
+static inline RaceEntry *Bike30At(Race *r, int k) {
+    RaceEntry *b = 0;
 
     if (k >= 0) {
-        b = &r->m_2E8[k];
+        b = &r->m_entries[k];
     }
     return b;
 }
@@ -222,22 +153,22 @@ static inline void func_8004D560_offset(MATRIX *m, Vector3 *t, Vector3 *pos) {
     VecAdd(pos, &res);
 }
 
-void func_8004D560(Own30 *o, int i) {
+void func_8004D560(CModuleMr3 *o, int i) {
     int k = o->m_470[i];
     Body30 *m = 0;
-    Bike30 *b = Bike30At(o->m_378, o->m_378->m_1E24[k]);
+    RaceEntry *b = Bike30At(o->m_race, o->m_race->m_1E24[k]);
     Cam30 *c;
 
-    if (b && (b->m_00 & 0x7E) == 0x42) {
-        m = b->m_30;
+    if (b && (b->m_flags & 0x7E) == 0x42) {
+        m = BIKE30(b);
     }
-    c = o->m_43C[i];
+    c = (Cam30 *)o->m_43C[i];
     if (m) {
         SVECTOR a, d;
         MATRIX r;
 
         a = m->m_70;
-        func_80034190(&a, &d, m->m_15A);
+        CockpitAngles(&a, &d, m->m_15A);
         MatRotationV(&r, &a);
         func_8004D560_set(c, &r);
         VecCopyL30(&c->m_F8, &m->m_64);
@@ -271,11 +202,9 @@ static inline void Apply30(MATRIX *m, Vector3 *v, Vector3 *t, Vector3 *out) {
 
 #ifdef NON_MATCHING
 extern "C" {
-extern Own30 *gRace; // the race
-extern int D_800D5F38;
-extern int D_800D5F40;
+extern int gGameTrack;
+extern int gGameMode;
 extern int D_800D49A4;
-extern int gTimerFrameMs;
 extern int D_800CB2F0;
 int func_8006BBC4(Cam30::AnimChan30 *c, int dt);
 void func_8006BB9C(Cam30::AnimChan30 *c, int v);
@@ -296,19 +225,19 @@ int func_8004FE38(void *a, Cam30 *c, void *p);
  * by the camera's angle, and kept out of the scenery. */
 void VecSubToV(Vector3 *out, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
 void VecShrToV(Vector3 *d, Vector3 *s, int k) __asm__("VecShrTo");
-void func_8004D734(Own30 *o, int i) {
+void func_8004D734(CModuleMr3 *o, int i) {
     Body30 *m = 0;
-    Bike30 *b = Bike30At(o->m_378, o->m_378->m_1E24[o->m_470[i]]);
+    RaceEntry *b = Bike30At(o->m_race, o->m_race->m_1E24[o->m_470[i]]);
     Body30 *mb;
-    Bike30 *bk;
+    RaceEntry *bk;
 
-    if (b && (b->m_00 & 0x7E) == 0x42) {
-        m = b->m_30;
+    if (b && (b->m_flags & 0x7E) == 0x42) {
+        m = BIKE30(b);
     }
     mb = m;
-    bk = Bike30At(o->m_378, o->m_470[i]);
+    bk = Bike30At(o->m_race, o->m_470[i]);
     if (m) {
-        Cam30 *c = o->m_43C[i];
+        Cam30 *c = (Cam30 *)o->m_43C[i];
 
         if (!o->m_35C) {
             MATRIX mat;
@@ -342,7 +271,7 @@ void func_8004D734(Own30 *o, int i) {
                 c->m_15C = 5;
             }
             r = 0;
-            if (gRace->m_378->m_10->m_52C == 5) {
+            if (gRace->m_race->m_10->m_state == 5) {
                 r = o->m_304 != 0;
             }
             if (r) {
@@ -461,17 +390,17 @@ void func_8004D734(Own30 *o, int i) {
                 c->m_15C = 0;
                 func_8006BB9C(&c->m_160, 0);
                 o->m_438[i] = 1;
-                if (!bk->m_44 && D_800D5F38 == 3 && (o->m_378->m_00 & 0xA8) && !D_800D49A4) {
+                if (!bk->m_44 && gGameTrack == 3 && (o->m_race->m_00 & 0xA8) && !D_800D49A4) {
                     c->m_104.vy += 0x1333;
                 }
-                if (D_800D5F40 == 8) {
-                    if (D_800D5F38 == 10) {
+                if (gGameMode == 8) {
+                    if (gGameTrack == 10) {
                         c->m_104.vy += 0x1666;
                     } else {
                         c->m_104.vy += 0x999;
                     }
                 }
-                if (D_800D5F40 == 2) {
+                if (gGameMode == 2) {
                     c->m_104.vy += 0x1999;
                 }
             }
@@ -487,7 +416,7 @@ void func_8004D734(Own30 *o, int i) {
                 Vector3 at;
                 Vector3 *pF8;
 
-                if (o->m_378->m_00 & 0xA8) {
+                if (o->m_race->m_00 & 0xA8) {
                     f = !D_800D49A4;
                 }
                 k = 50;
@@ -588,14 +517,14 @@ void func_8004D734(Own30 *o, int i) {
                         t.vy = 0;
                     }
                 } else if (kind == 3) {
-                    if ((o->m_378->m_00 & 0xA8) && !D_800D49A4) {
+                    if ((o->m_race->m_00 & 0xA8) && !D_800D49A4) {
                         if (t.vy > 0) {
                             t.vy = t.vy * 3 / 4;
                         }
                     } else if (t.vy > 0) {
                         t.vy = t.vy * 15 / 16;
                     }
-                } else if ((o->m_378->m_00 & 0xA8) && !D_800D49A4) {
+                } else if ((o->m_race->m_00 & 0xA8) && !D_800D49A4) {
                     if (t.vy > 0 || !turning) {
                         t.vy = t.vy * 3 / 4;
                     }
@@ -649,7 +578,7 @@ void func_8004D734(Own30 *o, int i) {
 
                     VecSubToV(&dv, pF8, &pos);
                     SetSv30(&ang, 0, c->m_144 + c->m_160.m_00, 0);
-                    func_8004FE58(&rm, &ang.vx);
+                    MatRotationSV_31(&rm, &ang.vx);
                     rm.t[0] = rm.t[1] = rm.t[2] = 0;
                     Apply30(&rm, &dv, MatTrans30(&rm), &o1);
                     VecAddTo(&eye, &pos, &o1);
@@ -676,7 +605,7 @@ void func_8004D734(Own30 *o, int i) {
 
                         VecAdd(p104, p128);
                         e = c->m_F8;
-                        if (func_8004FE38(&D_800CB2F0, c, bk->m_30->m_220)) {
+                        if (func_8004FE38(&D_800CB2F0, c, BIKE30(bk)->m_220)) {
                             Vector3 dd, r, q, p;
 
                             VecSubToV(&dd, pF8, &e);
@@ -722,13 +651,13 @@ static inline void Turn2_30(Cam30 *p, MATRIX *in, MATRIX *o1, MATRIX *out) {
     SVECTOR s2;
 
     SetSv30(&s1, 0, p->m_144, 0);
-    func_8004FE58(&r1, &s1.vx);
+    MatRotationSV_31(&r1, &s1.vx);
     r1.t[0] = r1.t[1] = r1.t[2] = 0;
     MatMul(in, &r1, o1);
     VecRotateGte((Vector3 *)r1.t, (Vector3 *)o1->t);
     VecAdd(MatTrans30(o1), MatTrans30(in));
     SetSv30(&s2, p->m_140, 0, 0);
-    func_8004FE58(&r2, &s2.vx);
+    MatRotationSV_31(&r2, &s2.vx);
     r2.t[0] = r2.t[1] = r2.t[2] = 0;
     MatMul(o1, &r2, out);
     VecRotateGte((Vector3 *)r2.t, (Vector3 *)out->t);
@@ -739,16 +668,16 @@ static inline void Turn2_30(Cam30 *p, MATRIX *in, MATRIX *o1, MATRIX *out) {
  * the camera's two angles, the eye from its offset, eased towards it and
  * kept at its distance, then aimed above the bike. */
 int VecShrI(Vector3 *v, int k) __asm__("VecShr");
-void func_8004E99C(Own30 *o, int i) {
+void func_8004E99C(CModuleMr3 *o, int i) {
     int k = o->m_470[i];
     Body30 *m = 0;
-    Bike30 *b = Bike30At(o->m_378, o->m_378->m_1E24[k]);
+    RaceEntry *b = Bike30At(o->m_race, o->m_race->m_1E24[k]);
 
-    if (b && (b->m_00 & 0x7E) == 0x42) {
-        m = b->m_30;
+    if (b && (b->m_flags & 0x7E) == 0x42) {
+        m = BIKE30(b);
     }
     if (m) {
-        Cam30 *p = o->m_43C[i];
+        Cam30 *p = (Cam30 *)o->m_43C[i];
         MATRIX r;
         Vector3 *pos;
         Vector3 *old;
@@ -873,16 +802,16 @@ static inline void Move30(Cam30 *c, MATRIX *out, MATRIX *r) {
     VecAdd((Vector3 *)out->t, (Vector3 *)r->t);
 }
 
-void func_8004EE10(Own30 *o, int i) {
+void func_8004EE10(CModuleMr3 *o, int i) {
     int k = o->m_470[i];
     Body30 *m = 0;
-    Bike30 *b = Bike30At(o->m_378, o->m_378->m_1E24[k]);
+    RaceEntry *b = Bike30At(o->m_race, o->m_race->m_1E24[k]);
 
-    if (b && (b->m_00 & 0x7E) == 0x42) {
-        m = b->m_30;
+    if (b && (b->m_flags & 0x7E) == 0x42) {
+        m = BIKE30(b);
     }
     if (m) {
-        Path30 *p = o->m_45C;
+        Path30 *p = (Path30 *)o->m_45C;
 
         if (p) {
             union {
@@ -890,7 +819,7 @@ void func_8004EE10(Own30 *o, int i) {
                 SVECTOR a;
             } u;
             MATRIX r, out;
-            Cam30 *c = o->m_43C[i];
+            Cam30 *c = (Cam30 *)o->m_43C[i];
             int lo = p->m_6C;
             int span = p->m_6A - lo;
             int y, sn, cs, f;
@@ -912,33 +841,33 @@ void func_8004EE10(Own30 *o, int i) {
             if (f < 100) {
                 f = 100;
             }
-            func_8001D23C(&D_800CA7D8, D_800CA934, f, 0x800, 0);
-            func_8001D23C(&o->m_49C[0], D_800CA934, f, 0x800, 0);
+            FrustumSetView((Frustum *)&gFrustumSmall, gFrustumFar, f, 0x800, 0);
+            FrustumSetView(&o->m_49C[0], gFrustumFar, f, 0x800, 0);
         }
     }
 }
 
-// The fog set on the world and the racer's view
-static inline void Fog30(Own30 *o, int i, int far, int fog) {
-    func_8001D23C(&D_800CA7D8, far, fog, 0x800, 0);
-    func_8001D23C(&o->m_49C[i], far, fog, 0x800, 0);
+// The fog set on the world's and the player's view frustums
+static inline void Fog30(CModuleMr3 *o, int i, int far, int fog) {
+    FrustumSetView((Frustum *)&gFrustumSmall, far, fog, 0x800, 0);
+    FrustumSetView(&o->m_49C[i], far, fog, 0x800, 0);
 }
 
 /* Each camera by its mode: the fog set and the mode's own update, then the speed's vectors. */
-void func_8004F0C4(Own30 *o, int i) {
-    Cam30 *c = o->m_43C[i];
+void func_8004F0C4(CModuleMr3 *o, int i) {
+    Cam30 *c = (Cam30 *)o->m_43C[i];
     int mode = o->m_430[i];
 
-    o->m_488[i].m_on = func_8004C9D0(o, i);
-    if (o->m_488[i].m_on) {
+    o->m_488[i].b0 = func_8004C9D0(o, i);
+    if (o->m_488[i].b0) {
         int far, fog;
 
         VecCopyL30(&c->m_E0, &c->m_F8);
-        fog = (o->m_378->m_10
-                   ->m_51C[DisplayTableGetDisplay(&gDisplayTable, o->m_18)->m_screens.m_layout]
+        fog = (o->m_race->m_10
+                   ->m_51C[DisplayTableGetDisplay(&gDisplayTable, o->m_display)->m_screens.m_layout]
                << 12) /
               360;
-        far = D_800CA934;
+        far = gFrustumFar;
     again:
         switch (o->m_430[i]) {
         case 1:
@@ -953,9 +882,9 @@ void func_8004F0C4(Own30 *o, int i) {
                 break;
             }
             {
-                Bike30 *b = Bike30At(o->m_378, o->m_470[i]);
+                RaceEntry *b = Bike30At(o->m_race, o->m_470[i]);
 
-                func_8003425C(b->m_31C, b, c);
+                CockpitPlaceCamera(b->m_31C, b, c);
             }
             break;
         case 8:
@@ -974,7 +903,7 @@ void func_8004F0C4(Own30 *o, int i) {
             }
             break;
         case 3:
-            if (!o->m_464[i]) {
+            if (!((int *)o->m_464)[i]) {
                 break;
             }
             Fog30(o, i, far, fog);

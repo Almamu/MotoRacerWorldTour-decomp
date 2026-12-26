@@ -42,8 +42,8 @@ glabel func_8004F908
     /* 3E1A8 8004F998 21A82002 */  addu       $s5, $s1, $zero
     /* 3E1AC 8004F99C 21A00002 */  addu       $s4, $s0, $zero
     /* 3E1B0 8004F9A0 B801AE8F */  lw         $t6, 0x1B8($sp)
-    /* 3E1B4 8004F9A4 0D80023C */  lui        $v0, %hi(D_800D5F38)
-    /* 3E1B8 8004F9A8 385F428C */  lw         $v0, %lo(D_800D5F38)($v0)
+    /* 3E1B4 8004F9A4 0D80023C */  lui        $v0, %hi(gGameTrack)
+    /* 3E1B8 8004F9A8 385F428C */  lw         $v0, %lo(gGameTrack)($v0)
     /* 3E1BC 8004F9AC 0C80033C */  lui        $v1, %hi(D_800C66FC)
     /* 3E1C0 8004F9B0 FC666324 */  addiu      $v1, $v1, %lo(D_800C66FC)
     /* 3E1C4 8004F9B4 3C01A0AF */  sw         $zero, 0x13C($sp)
@@ -141,7 +141,7 @@ glabel func_8004F908
     /* 3E330 8004FB20 0000CCAD */  sw         $t4, 0x0($t6)
     /* 3E334 8004FB24 6401AE8F */  lw         $t6, 0x164($sp)
     /* 3E338 8004FB28 21280002 */  addu       $a1, $s0, $zero
-    /* 3E33C 8004FB2C D46C000C */  jal        func_8001B350
+    /* 3E33C 8004FB2C D46C000C */  jal        CollPosMove
     /* 3E340 8004FB30 0000CDAD */   sw        $t5, 0x0($t6)
     /* 3E344 8004FB34 27180200 */  nor        $v1, $zero, $v0
     /* 3E348 8004FB38 6001AE8F */  lw         $t6, 0x160($sp)
@@ -211,7 +211,7 @@ glabel func_8004F908
     /* 3E444 8004FC34 7000A527 */   addiu     $a1, $sp, 0x70
     /* 3E448 8004FC38 6800A48F */  lw         $a0, 0x68($sp)
     /* 3E44C 8004FC3C 2C00B08F */  lw         $s0, 0x2C($sp)
-    /* 3E450 8004FC40 FD6B000C */  jal        func_8001AFF4
+    /* 3E450 8004FC40 FD6B000C */  jal        CollFaceHeight
     /* 3E454 8004FC44 21300000 */   addu      $a2, $zero, $zero
     /* 3E458 8004FC48 21204000 */  addu       $a0, $v0, $zero
     /* 3E45C 8004FC4C 2A180402 */  slt        $v1, $s0, $a0

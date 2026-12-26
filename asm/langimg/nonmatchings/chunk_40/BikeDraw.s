@@ -65,9 +65,9 @@ glabel BikeDraw
   .L800619A8:
     /* 501B8 800619A8 28004216 */  bne        $s2, $v0, .L80061A4C
     /* 501BC 800619AC 00000000 */   nop
-    /* 501C0 800619B0 0D80043C */  lui        $a0, %hi(D_800CAE90)
-    /* 501C4 800619B4 90AE8424 */  addiu      $a0, $a0, %lo(D_800CAE90)
-    /* 501C8 800619B8 66BF010C */  jal        func_8006FD98
+    /* 501C0 800619B0 0D80043C */  lui        $a0, %hi(gReplayPathPlayed)
+    /* 501C4 800619B4 90AE8424 */  addiu      $a0, $a0, %lo(gReplayPathPlayed)
+    /* 501C8 800619B8 66BF010C */  jal        ReplayPathHasFrames
     /* 501CC 800619BC 00000000 */   nop
     /* 501D0 800619C0 05004014 */  bnez       $v0, .L800619D8
     /* 501D4 800619C4 00000000 */   nop

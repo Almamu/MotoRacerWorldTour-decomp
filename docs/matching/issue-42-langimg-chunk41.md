@@ -57,7 +57,7 @@ small globals.
 | `func_80063A68` | parked | the bikes ahead and behind passed to `func_80063C60`: registers (23 off) |
 | `func_80063C60` | matches (group 3z) | another bike's push and the speed limit behind it |
 | `func_800642D0` | matches | a counter up to 16, two bits shifted in |
-| `func_80064310` | matches | a vector's three shorts passed on |
+| `MatRotationSV_41` | matches | a vector's three shorts passed on |
 | `func_80064340` | matches | the constructor |
 | `func_800643BC` | matches | the destructor |
 | `func_800643E4` | matches | the orientation matrix and the forward vector |
@@ -157,7 +157,7 @@ game mode. Written in the asm's store order it was 13 off; what fixed it:
   above the stores through 0x318's address as in the original (13 to 2
   off). The `if (o) { } else { }` barrier of `func_800672F0` made it far
   worse here (284 off);
-- `func_8001B350` declared returning `int` (chunk_04's definition does):
+- `CollPosMove` declared returning `int` (chunk_04's definition does):
   0x220's reload after the call went to `$v1` (2 to 0).
 
 ## Wave 5 (group 3e)
@@ -210,7 +210,7 @@ iterations).
 
 `func_80063A68`, 85 to 23 off (38 to 24 aligned), registers only now:
 - each inner loop is a `while` whose condition loads the next bike and
-  calls `func_8001D018` (`while (p = b->m_30, d = func_8001D018(t, at,
+  calls `TrackGap` (`while (p = b->m_30, d = TrackGap(t, at,
   &p->m_1B4), d <= t->m_38)`), the other two exits tests in the body. GCC
   lays a `while` out with its test after the body, as the original's
   are; the `for (;;)` had it first;

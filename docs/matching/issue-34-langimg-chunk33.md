@@ -8,7 +8,7 @@ bytes each, chunk_39's `Obj39`):
 - up to four images drawn, a counter advanced by a bike's value at 0x43E;
 - the zones' entries flagged (0x10) once each, the zones out of the
   current map dropped;
-- the entries flagged (0x10) when `func_8001DF10` accepts their position;
+- the entries flagged (0x10) when `FrustumContains` accepts their position;
 - the course's three lists of items unflagged;
 - each bike's two boxes reset to empty (low corners 0x7FFFFFFF, high
   0x80000000), then updated through `AnimSubtreeBounds`, `VecMin`
@@ -31,10 +31,10 @@ globals `D_800C679C`, `D_800C67A0`, `D_800C67A4` and `D_800C67A8`;
 ## Notes
 
 - **The racer declared small.** `func_80053E44` and `func_80053D4C` pass
-  `D_800CA7D8` (chunk_06's racer) as one `la`, never split. Declared as a
+  `gFrustum` (chunk_06's racer) as one `la`, never split. Declared as a
   `Racer` or an array of unknown size it was split and scheduled (with a
   `nop` gone from the call's delay slot); declared `extern int
-  D_800CA7D8;` and passed as `(Racer *)&D_800CA7D8`, both matched.
+  gFrustum;` and passed as `(Racer *)&gFrustum`, both matched.
 - **A bike's flags as shifts.** `func_800550C0` counts the bikes in the
   race (bit 6) and those of kind 1 (bits 1-5, signed). As bitfields, GCC
   merged the two tests into one masked compare (`andi 0x7E`, `== 0x42`)
@@ -111,7 +111,7 @@ to the one passed on (`t`, at 0x10) and from that to a third never read
 in `m`'s slot and set as `t`'s translation through an inline taking
 `&t`. Then the course's three lists of items with the player's sound set
 (`SetSp` around the walks), and the followed bike's position. It needed:
-- `func_80034AC0` given the function's own `i` (it takes two arguments);
+- `TrackVisSetPlayer` given the function's own `i` (it takes two arguments);
 - the sound set's address as an `la`: `D_800CAFB8` declared `int`
   (small) and indexed as `&((Snd33 *)&D_800CAFB8)[i]` at each call, as
   chunk_28 does; declared as an array, GCC kept `%hi` in a register;

@@ -64,14 +64,14 @@ nonmatching D_800CA0FE, 0x252
 dlabel D_800CA0FE
     /* 800CA0FE */ .space 0x252
 
-nonmatching D_800CA350, 0x400
+nonmatching gCobjetMatrixStack, 0x400
 
-dlabel D_800CA350
+dlabel gCobjetMatrixStack
     /* 800CA350 */ .space 0x400
 
-nonmatching D_800CA750, 0x24
+nonmatching gCobjetAngleObjects, 0x24
 
-dlabel D_800CA750
+dlabel gCobjetAngleObjects
     /* 800CA750 */ .space 0x24
 
 nonmatching D_800CA774, 0x4
@@ -84,24 +84,24 @@ nonmatching D_800CA778, 0x8
 dlabel D_800CA778
     /* 800CA778 */ .space 0x08
 
-nonmatching D_800CA780, 0x50
+nonmatching gCobjetAngles, 0x50
 
-dlabel D_800CA780
+dlabel gCobjetAngles
     /* 800CA780 */ .space 0x50
 
-nonmatching D_800CA7D0, 0x8
+nonmatching gFrustumRefs, 0x8
 
-dlabel D_800CA7D0
+dlabel gFrustumRefs
     /* 800CA7D0 */ .space 0x08
 
-nonmatching D_800CA7D8, 0x15C
+nonmatching gFrustum, 0x15C
 
-dlabel D_800CA7D8
+dlabel gFrustum
     /* 800CA7D8 */ .space 0x15C
 
-nonmatching D_800CA934, 0xC
+nonmatching gFrustumFar, 0xC
 
-dlabel D_800CA934
+dlabel gFrustumFar
     /* 800CA934 */ .space 0x0C
 
 nonmatching D_800CA940, 0x8
@@ -119,19 +119,19 @@ nonmatching D_800CA94C, 0x14
 dlabel D_800CA94C
     /* 800CA94C */ .space 0x14
 
-nonmatching D_800CA960, 0x8
+nonmatching gRandomFractionsRefs, 0x8
 
-dlabel D_800CA960
+dlabel gRandomFractionsRefs
     /* 800CA960 */ .space 0x08
 
-nonmatching D_800CA968, 0x200
+nonmatching gRandomFractions, 0x200
 
-dlabel D_800CA968
+dlabel gRandomFractions
     /* 800CA968 */ .space 0x200
 
-nonmatching D_800CAB68, 0x10
+nonmatching gTrackVis, 0x10
 
-dlabel D_800CAB68
+dlabel gTrackVis
     /* 800CAB68 */ .space 0x10
 
 nonmatching D_800CAB78, 0x3F
@@ -149,9 +149,9 @@ nonmatching D_800CABB8, 0x8
 dlabel D_800CABB8
     /* 800CABB8 */ .space 0x08
 
-nonmatching D_800CABC0, 0x2A0
+nonmatching gModuleRunner, 0x2A0
 
-dlabel D_800CABC0
+dlabel gModuleRunner
     /* 800CABC0 */ .space 0x2A0
 
 nonmatching D_800CAE60, 0xC
@@ -169,9 +169,9 @@ nonmatching D_800CAE74, 0xC
 dlabel D_800CAE74
     /* 800CAE74 */ .space 0x0C
 
-nonmatching D_800CAE80, 0x4
+nonmatching gModuleAdding, 0x4
 
-dlabel D_800CAE80
+dlabel gModuleAdding
     /* 800CAE80 */ .space 0x04
 
 nonmatching D_800CAE84, 0x4
@@ -179,14 +179,14 @@ nonmatching D_800CAE84, 0x4
 dlabel D_800CAE84
     /* 800CAE84 */ .space 0x04
 
-nonmatching D_800CAE88, 0x8
+nonmatching gModuleRunnerUsers, 0x8
 
-dlabel D_800CAE88
+dlabel gModuleRunnerUsers
     /* 800CAE88 */ .space 0x08
 
-nonmatching D_800CAE90, 0xF0
+nonmatching gReplayPathPlayed, 0xF0
 
-dlabel D_800CAE90
+dlabel gReplayPathPlayed
     /* 800CAE90 */ .space 0xF0
 
 nonmatching D_800CAF80, 0x28
@@ -224,9 +224,9 @@ nonmatching D_800CB088, 0x18
 dlabel D_800CB088
     /* 800CB088 */ .space 0x18
 
-nonmatching D_800CB0A0, 0xF0
+nonmatching gReplayPathRecorded, 0xF0
 
-dlabel D_800CB0A0
+dlabel gReplayPathRecorded
     /* 800CB0A0 */ .space 0xF0
 
 nonmatching D_800CB190, 0x4
@@ -474,59 +474,59 @@ nonmatching D_800CB474, 0x4
 dlabel D_800CB474
     /* 800CB474 */ .space 0x04
 
-nonmatching D_800CB478, 0x8
+nonmatching gHud, 0x8
 
-dlabel D_800CB478
+dlabel gHud
     /* 800CB478 */ .space 0x08
 
-nonmatching D_800CB480, 0x4
+nonmatching gHudTexts, 0x4
 
-dlabel D_800CB480
+dlabel gHudTexts
     /* 800CB480 */ .space 0x04
 
-nonmatching D_800CB484, 0xC
+nonmatching gHudTextItems, 0xC
 
-dlabel D_800CB484
+dlabel gHudTextItems
     /* 800CB484 */ .space 0x0C
 
-nonmatching D_800CB490, 0x8
+nonmatching gHudSpriteUsers, 0x8
 
-dlabel D_800CB490
+dlabel gHudSpriteUsers
     /* 800CB490 */ .space 0x08
 
-nonmatching D_800CB498, 0x130
+nonmatching gHudSprites, 0x130
 
-dlabel D_800CB498
+dlabel gHudSprites
     /* 800CB498 */ .space 0x130
 
-nonmatching D_800CB5C8, 0x8
+nonmatching gHudUsers, 0x8
 
-dlabel D_800CB5C8
+dlabel gHudUsers
     /* 800CB5C8 */ .space 0x08
 
-nonmatching D_800CB5D0, 0x4
+nonmatching gSfxRaceKind, 0x4
 
-dlabel D_800CB5D0
+dlabel gSfxRaceKind
     /* 800CB5D0 */ .space 0x04
 
-nonmatching D_800CB5D4, 0x4
+nonmatching gSfxTrack, 0x4
 
-dlabel D_800CB5D4
+dlabel gSfxTrack
     /* 800CB5D4 */ .space 0x04
 
-nonmatching D_800CB5D8, 0x4
+nonmatching gSndWorldUsers, 0x4
 
-dlabel D_800CB5D8
+dlabel gSndWorldUsers
     /* 800CB5D8 */ .space 0x04
 
-nonmatching D_800CB5DC, 0x4
+nonmatching gBikeSoundsUsers, 0x4
 
-dlabel D_800CB5DC
+dlabel gBikeSoundsUsers
     /* 800CB5DC */ .space 0x04
 
-nonmatching D_800CB5E0, 0x4C
+nonmatching gBikeSounds, 0x4C
 
-dlabel D_800CB5E0
+dlabel gBikeSounds
     /* 800CB5E0 */ .space 0x4C
 
 nonmatching D_800CB62C, 0x220
@@ -534,9 +534,9 @@ nonmatching D_800CB62C, 0x220
 dlabel D_800CB62C
     /* 800CB62C */ .space 0x220
 
-nonmatching D_800CB84C, 0x4
+nonmatching gSfxBike, 0x4
 
-dlabel D_800CB84C
+dlabel gSfxBike
     /* 800CB84C */ .space 0x04
 
 nonmatching D_800CB850, 0x10
@@ -549,34 +549,34 @@ nonmatching D_800CB860, 0x10
 dlabel D_800CB860
     /* 800CB860 */ .space 0x10
 
-nonmatching D_800CB870, 0x4
+nonmatching gCanimStepNow, 0x4
 
-dlabel D_800CB870
+dlabel gCanimStepNow
     /* 800CB870 */ .space 0x04
 
-nonmatching D_800CB874, 0x4
+nonmatching gCanimStepRun, 0x4
 
-dlabel D_800CB874
+dlabel gCanimStepRun
     /* 800CB874 */ .space 0x04
 
-nonmatching D_800CB878, 0x8
+nonmatching gCanimStepGame, 0x8
 
-dlabel D_800CB878
+dlabel gCanimStepGame
     /* 800CB878 */ .space 0x08
 
-nonmatching D_800CB880, 0x4
+nonmatching gCanimTimeNow, 0x4
 
-dlabel D_800CB880
+dlabel gCanimTimeNow
     /* 800CB880 */ .space 0x04
 
-nonmatching D_800CB884, 0x4
+nonmatching gCanimTimeRun, 0x4
 
-dlabel D_800CB884
+dlabel gCanimTimeRun
     /* 800CB884 */ .space 0x04
 
-nonmatching D_800CB888, 0x408
+nonmatching gCanimTimeGame, 0x408
 
-dlabel D_800CB888
+dlabel gCanimTimeGame
     /* 800CB888 */ .space 0x408
 
 nonmatching gDisplayTableRefs, 0x4
@@ -649,49 +649,49 @@ nonmatching D_800CBCD0, 0x8
 dlabel D_800CBCD0
     /* 800CBCD0 */ .space 0x08
 
-nonmatching D_800CBCD8, 0x2
+nonmatching gFontBoxX, 0x2
 
-dlabel D_800CBCD8
+dlabel gFontBoxX
     /* 800CBCD8 */ .space 0x02
 
-nonmatching D_800CBCDA, 0x2
+nonmatching gFontBoxY, 0x2
 
-dlabel D_800CBCDA
+dlabel gFontBoxY
     /* 800CBCDA */ .space 0x02
 
-nonmatching D_800CBCDC, 0x2
+nonmatching gFontBoxW, 0x2
 
-dlabel D_800CBCDC
+dlabel gFontBoxW
     /* 800CBCDC */ .space 0x02
 
-nonmatching D_800CBCDE, 0x2
+nonmatching gFontBoxH, 0x2
 
-dlabel D_800CBCDE
+dlabel gFontBoxH
     /* 800CBCDE */ .space 0x02
 
-nonmatching D_800CBCE0, 0x44
+nonmatching gDashboard, 0x44
 
-dlabel D_800CBCE0
+dlabel gDashboard
     /* 800CBCE0 */ .space 0x44
 
-nonmatching D_800CBD24, 0x2
+nonmatching gDashboardBar, 0x2
 
-dlabel D_800CBD24
+dlabel gDashboardBar
     /* 800CBD24 */ .space 0x02
 
-nonmatching D_800CBD26, 0x2
+nonmatching gDashboardGear, 0x2
 
-dlabel D_800CBD26
+dlabel gDashboardGear
     /* 800CBD26 */ .space 0x02
 
-nonmatching D_800CBD28, 0x1
+nonmatching gDashboardWarn, 0x1
 
-dlabel D_800CBD28
+dlabel gDashboardWarn
     /* 800CBD28 */ .space 0x01
 
-nonmatching D_800CBD29, 0x7
+nonmatching gDashboardShift, 0x7
 
-dlabel D_800CBD29
+dlabel gDashboardShift
     /* 800CBD29 */ .space 0x07
 
 nonmatching D_800CBD30, 0x4
@@ -969,19 +969,19 @@ nonmatching gPoseDefaultAngles, 0x18
 dlabel gPoseDefaultAngles
     /* 800CBE68 */ .space 0x18
 
-nonmatching D_800CBE80, 0x4
+nonmatching gVrmChunks, 0x4
 
-dlabel D_800CBE80
+dlabel gVrmChunks
     /* 800CBE80 */ .space 0x04
 
-nonmatching D_800CBE84, 0x4
+nonmatching gVrmData, 0x4
 
-dlabel D_800CBE84
+dlabel gVrmData
     /* 800CBE84 */ .space 0x04
 
-nonmatching D_800CBE88, 0x8
+nonmatching gVrmChunkCount, 0x8
 
-dlabel D_800CBE88
+dlabel gVrmChunkCount
     /* 800CBE88 */ .space 0x08
 
 nonmatching D_800CBE90, 0x4
@@ -994,19 +994,19 @@ nonmatching D_800CBE94, 0x4
 dlabel D_800CBE94
     /* 800CBE94 */ .space 0x04
 
-nonmatching D_800CBE98, 0x8
+nonmatching gMenuDataRefs, 0x8
 
-dlabel D_800CBE98
+dlabel gMenuDataRefs
     /* 800CBE98 */ .space 0x08
 
-nonmatching D_800CBEA0, 0x78
+nonmatching gMenuData, 0x78
 
-dlabel D_800CBEA0
+dlabel gMenuData
     /* 800CBEA0 */ .space 0x78
 
-nonmatching D_800CBF18, 0x8
+nonmatching gSndPreviewVolume, 0x8
 
-dlabel D_800CBF18
+dlabel gSndPreviewVolume
     /* 800CBF18 */ .space 0x08
 
 nonmatching D_800CBF20, 0x110
@@ -1134,24 +1134,24 @@ nonmatching D_800CC690, 0x8
 dlabel D_800CC690
     /* 800CC690 */ .space 0x08
 
-nonmatching D_800CC698, 0x4B10
+nonmatching gParticles, 0x4B10
 
-dlabel D_800CC698
+dlabel gParticles
     /* 800CC698 */ .space 0x4B10
 
-nonmatching D_800D11A8, 0x8
+nonmatching gRumbleStrength, 0x8
 
-dlabel D_800D11A8
+dlabel gRumbleStrength
     /* 800D11A8 */ .space 0x08
 
-nonmatching D_800D11B0, 0x8
+nonmatching gRumbleOn, 0x8
 
-dlabel D_800D11B0
+dlabel gRumbleOn
     /* 800D11B0 */ .space 0x08
 
-nonmatching D_800D11B8, 0x4
+nonmatching gRumbleEnabled, 0x4
 
-dlabel D_800D11B8
+dlabel gRumbleEnabled
     /* 800D11B8 */ .space 0x04
 
 nonmatching D_800D11BC, 0x4
@@ -1159,19 +1159,19 @@ nonmatching D_800D11BC, 0x4
 dlabel D_800D11BC
     /* 800D11BC */ .space 0x04
 
-nonmatching D_800D11C0, 0x8
+nonmatching gRumblePattern, 0x8
 
-dlabel D_800D11C0
+dlabel gRumblePattern
     /* 800D11C0 */ .space 0x08
 
-nonmatching D_800D11C8, 0x8
+nonmatching gRumbleStep, 0x8
 
-dlabel D_800D11C8
+dlabel gRumbleStep
     /* 800D11C8 */ .space 0x08
 
-nonmatching D_800D11D0, 0x208
+nonmatching gSndWorld, 0x208
 
-dlabel D_800D11D0
+dlabel gSndWorld
     /* 800D11D0 */ .space 0x208
 
 nonmatching D_800D13D8, 0x1AEC
@@ -1184,24 +1184,24 @@ nonmatching D_800D2EC4, 0xC
 dlabel D_800D2EC4
     /* 800D2EC4 */ .space 0x0C
 
-nonmatching D_800D2ED0, 0x9C
+nonmatching gCdVolume, 0x9C
 
-dlabel D_800D2ED0
+dlabel gCdVolume
     /* 800D2ED0 */ .space 0x9C
 
-nonmatching D_800D2F6C, 0x764
+nonmatching gCdVolumeRoot, 0x764
 
-dlabel D_800D2F6C
+dlabel gCdVolumeRoot
     /* 800D2F6C */ .space 0x764
 
-nonmatching D_800D36D0, 0x1035
+nonmatching gCdVolumeSectors, 0x1035
 
-dlabel D_800D36D0
+dlabel gCdVolumeSectors
     /* 800D36D0 */ .space 0x1035
 
-nonmatching D_800D4705, 0x83
+nonmatching gCdPath, 0x83
 
-dlabel D_800D4705
+dlabel gCdPath
     /* 800D4705 */ .space 0x83
 
 nonmatching gArchive, 0x8
@@ -1224,14 +1224,14 @@ nonmatching D_800D4799, 0xFF
 dlabel D_800D4799
     /* 800D4799 */ .space 0xFF
 
-nonmatching D_800D4898, 0x4
+nonmatching gGameState, 0x4
 
-dlabel D_800D4898
+dlabel gGameState
     /* 800D4898 */ .space 0x04
 
-nonmatching D_800D489C, 0xC
+nonmatching gGameSettings, 0xC
 
-dlabel D_800D489C
+dlabel gGameSettings
     /* 800D489C */ .space 0x0C
 
 nonmatching D_800D48A8, 0x8
@@ -1259,14 +1259,14 @@ nonmatching D_800D48C0, 0x18
 dlabel D_800D48C0
     /* 800D48C0 */ .space 0x18
 
-nonmatching D_800D48D8, 0x3C
+nonmatching gGameChamps, 0x3C
 
-dlabel D_800D48D8
+dlabel gGameChamps
     /* 800D48D8 */ .space 0x3C
 
-nonmatching D_800D4914, 0x34
+nonmatching gGameCurChamp, 0x34
 
-dlabel D_800D4914
+dlabel gGameCurChamp
     /* 800D4914 */ .space 0x34
 
 nonmatching D_800D4948, 0x8
@@ -1309,9 +1309,9 @@ nonmatching D_800D4974, 0x8
 dlabel D_800D4974
     /* 800D4974 */ .space 0x08
 
-nonmatching D_800D497C, 0x24
+nonmatching gGameSound, 0x24
 
-dlabel D_800D497C
+dlabel gGameSound
     /* 800D497C */ .space 0x24
 
 nonmatching D_800D49A0, 0x4
@@ -1329,9 +1329,9 @@ nonmatching gSpeedUnits, 0x40
 dlabel gSpeedUnits
     /* 800D49A8 */ .space 0x40
 
-nonmatching D_800D49E8, 0x4
+nonmatching gGameFlagIndex, 0x4
 
-dlabel D_800D49E8
+dlabel gGameFlagIndex
     /* 800D49E8 */ .space 0x04
 
 nonmatching D_800D49EC, 0x4
@@ -1344,19 +1344,19 @@ nonmatching D_800D49F0, 0x4
 dlabel D_800D49F0
     /* 800D49F0 */ .space 0x04
 
-nonmatching D_800D49F4, 0x210
+nonmatching gGameSetups, 0x210
 
-dlabel D_800D49F4
+dlabel gGameSetups
     /* 800D49F4 */ .space 0x210
 
-nonmatching D_800D4C04, 0x790
+nonmatching gGameTrackSetups, 0x790
 
-dlabel D_800D4C04
+dlabel gGameTrackSetups
     /* 800D4C04 */ .space 0x790
 
-nonmatching D_800D5394, 0x4C
+nonmatching gGameRecords, 0x4C
 
-dlabel D_800D5394
+dlabel gGameRecords
     /* 800D5394 */ .space 0x4C
 
 nonmatching D_800D53E0, 0xA68
@@ -1364,9 +1364,9 @@ nonmatching D_800D53E0, 0xA68
 dlabel D_800D53E0
     /* 800D53E0 */ .space 0xA68
 
-nonmatching D_800D5E48, 0x4
+nonmatching gGameSeats, 0x4
 
-dlabel D_800D5E48
+dlabel gGameSeats
     /* 800D5E48 */ .space 0x04
 
 nonmatching D_800D5E4C, 0x1C
@@ -1394,9 +1394,9 @@ nonmatching D_800D5E70, 0x50
 dlabel D_800D5E70
     /* 800D5E70 */ .space 0x50
 
-nonmatching D_800D5EC0, 0x4
+nonmatching gGameRaceFlags, 0x4
 
-dlabel D_800D5EC0
+dlabel gGameRaceFlags
     /* 800D5EC0 */ .space 0x04
 
 nonmatching D_800D5EC4, 0x4
@@ -1404,9 +1404,9 @@ nonmatching D_800D5EC4, 0x4
 dlabel D_800D5EC4
     /* 800D5EC4 */ .space 0x04
 
-nonmatching D_800D5EC8, 0x2C
+nonmatching gGameFlagPtrs, 0x2C
 
-dlabel D_800D5EC8
+dlabel gGameFlagPtrs
     /* 800D5EC8 */ .space 0x2C
 
 nonmatching D_800D5EF4, 0x4
@@ -1494,9 +1494,9 @@ nonmatching D_800D5F34, 0x4
 dlabel D_800D5F34
     /* 800D5F34 */ .space 0x04
 
-nonmatching D_800D5F38, 0x4
+nonmatching gGameTrack, 0x4
 
-dlabel D_800D5F38
+dlabel gGameTrack
     /* 800D5F38 */ .space 0x04
 
 nonmatching D_800D5F3C, 0x4
@@ -1504,9 +1504,9 @@ nonmatching D_800D5F3C, 0x4
 dlabel D_800D5F3C
     /* 800D5F3C */ .space 0x04
 
-nonmatching D_800D5F40, 0x4
+nonmatching gGameMode, 0x4
 
-dlabel D_800D5F40
+dlabel gGameMode
     /* 800D5F40 */ .space 0x04
 
 nonmatching D_800D5F44, 0x4
@@ -1574,9 +1574,9 @@ nonmatching D_800D5F84, 0x28
 dlabel D_800D5F84
     /* 800D5F84 */ .space 0x28
 
-nonmatching D_800D5FAC, 0x14
+nonmatching gGamePoints, 0x14
 
-dlabel D_800D5FAC
+dlabel gGamePoints
     /* 800D5FAC */ .space 0x14
 
 nonmatching D_800D5FC0, 0x4
@@ -1604,9 +1604,9 @@ nonmatching D_800D5FD0, 0x4
 dlabel D_800D5FD0
     /* 800D5FD0 */ .space 0x04
 
-nonmatching D_800D5FD4, 0x4
+nonmatching gGameCheats, 0x4
 
-dlabel D_800D5FD4
+dlabel gGameCheats
     /* 800D5FD4 */ .space 0x04
 
 nonmatching D_800D5FD8, 0x28

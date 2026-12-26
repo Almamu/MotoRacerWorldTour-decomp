@@ -1,7 +1,14 @@
 // Known LANGIMG.DAT symbols. C++ functions use GCC 2.95's mangled names.
 
 // Cobjet and the classes it builds on (include/langimg/cobjet.h; CName,
-// CNamed and CobjetLink are placeholder names)
+// CNamed and CobjetLink are placeholder names): the scene's objects, their
+// levels of detail, matrices, trees, sounds, animations and drawing, the
+// lists of them (plain functions on the object, CobjetList...), and the class
+// table's subclasses CobjetCameraMotion, CobjetLightMotion and CobjetInterface
+// (their constructors and destructors under their mangled names); the texts
+// and 2D items they draw, and the lists of 2D items (include/langimg/ui.h)
+UiListDraw = 0x80015798; // type:func
+UiListResolve = 0x80015CF4; // type:func
 __5CName = 0x80015EAC; // type:func
 _._5CName = 0x80015EB8; // type:func
 Set__5CNamePCc = 0x80015F10; // type:func
@@ -11,8 +18,76 @@ __6CNamed = 0x80015FD4; // type:func
 __6Cobjet = 0x80016000; // type:func
 _._6Cobjet = 0x8001603C; // type:func
 Init__6Cobjet = 0x800160B0; // type:func
+CobjetSetLods = 0x80016144; // type:func
+CobjetSetMatrix = 0x80016234; // type:func
+CobjetSetRotationXYZ = 0x80016268; // type:func
+CobjetSetRotationXZY = 0x80016434; // type:func
+CobjetSetRotationZYX = 0x80016600; // type:func
+CobjetUseOwnMatrix = 0x80016798; // type:func
+CobjetGetPosition = 0x800167B8; // type:func
+CobjetGetAngles = 0x800167F8; // type:func
+CobjetAnglesClear = 0x8001687C; // type:func
+CobjetAnglesCache = 0x800168A8; // type:func
+CobjetAnglesCached = 0x80016914; // type:func
+CobjetRotateX = 0x800169A0; // type:func
+CobjetRotateY = 0x800169A8; // type:func
+CobjetRotateZ = 0x800169B0; // type:func
+CobjetSetTop = 0x800169B8; // type:func
+CobjetCountNext = 0x80016A38; // type:func
+CobjetDrawModel = 0x80016A8C; // type:func
+CobjetDrawPrim = 0x80016C3C; // type:func
+CobjetDrawTree = 0x80016E34; // type:func
+CobjetListScaleModels = 0x80017574; // type:func
+CobjetListFindTops = 0x80017730; // type:func
+CobjetListDraw = 0x800177E8; // type:func
+CobjetAllocLods = 0x800178DC; // type:func
+CobjetGetModel = 0x80017948; // type:func
+CobjetSetSound = 0x8001798C; // type:func
+CobjetStartSound = 0x80017A0C; // type:func
+CobjetStopAnims = 0x80017A30; // type:func
+CobjetRestartAnims = 0x80017A9C; // type:func
+CobjetApplyAnim = 0x80017B88; // type:func
+CobjetListSet = 0x80017CF0; // type:func
+CobjetListDelete = 0x80017D74; // type:func
+CobjetListFind = 0x80017E10; // type:func
+CobjetListFindIndex = 0x80017E64; // type:func
+CobjetListFreeSlot = 0x80017FB4; // type:func
+CobjetListFindParent = 0x80018008; // type:func
+CobjetListFindParentIndex = 0x80018048; // type:func
+__18CobjetCameraMotion = 0x800180F4; // type:func
+__17CobjetLightMotion = 0x80018130; // type:func
+__15CobjetInterface = 0x8001816C; // type:func
+_._15CobjetInterface = 0x800181CC; // type:func
+CobjetInterfaceInsert = 0x80018224; // type:func
+CobjetInterfaceRemove = 0x800184A4; // type:func
+CobjetListSetFlags = 0x800185F0; // type:func
+CobjetListResolveTextures = 0x8001865C; // type:func
+_._18CobjetCameraMotion = 0x8001885C; // type:func
+_._17CobjetLightMotion = 0x8001887C; // type:func
+MatRotationSV = 0x8001889C; // type:func
+CobjetTextAlign = 0x800188CC; // type:func
+CobjetScreenPosition = 0x80018954; // type:func
+CobjetTextDrawLetters = 0x80018AEC; // type:func
+CobjetTextDrawItem = 0x80019114; // type:func
+Cobjet2dVFontsDraw = 0x800194E4; // type:func
+_._12CobjetVFonts = 0x8004C104; // type:func
+_._9CobjetHud = 0x8004C12C; // type:func
+_._14Cobjet2dVFonts = 0x8004C14C; // type:func
 _._10CobjetLink = 0x80074A84; // type:func
+gCobjetAngleLast = 0x800C493C;
+gCobjetMatrixDepth = 0x800C4944;
+_vt.15CobjetInterface = 0x800C4948;
+_vt.18CobjetCameraMotion = 0x800C4958;
+_vt.17CobjetLightMotion = 0x800C4968;
 _vt.6Cobjet = 0x800C4978; // size:0x10
+_vt.12CobjetVFonts = 0x800C64D8;
+_vt.9CobjetHud = 0x800C64E8;
+_vt.14Cobjet2dVFonts = 0x800C64F8;
+gCobjetAnims = 0x800C873C;
+gCobjetAnimated = 0x800C8740;
+gCobjetMatrixStack = 0x800CA350;
+gCobjetAngleObjects = 0x800CA750;
+gCobjetAngles = 0x800CA780;
 
 // Sizes splat gets wrong
 func_8004AF0C = 0x8004AF0C; // type:func size:0xB0 (switch cases end in jr $ra)
@@ -59,7 +134,7 @@ TrackPlay = 0x80092480; // type:func
 AnimListUpdate = 0x800925A8; // type:func
 AnimListDraw = 0x80092684; // type:func
 PoseInitDefaults = 0x80092824; // type:func
-RotMatrixFromAngles = 0x800928CC; // type:func
+MatRotationSV_64 = 0x800928CC; // type:func
 PosFromVec = 0x800928FC; // type:func
 gAnimDrawByKind = 0x800C8D34;
 gPoseDefaultPositionRefs = 0x800CBE58;
@@ -312,14 +387,52 @@ gSpeedUnits = 0x800D49A8;
 // The modules (chunks 23-27, include/langimg/module.h): CModule, their base
 // (its name from the game: its constructor names the object "CModule", and
 // the class table lists it and the modules on it), and chunk_25's class on it
-// (CModuleKeep, a placeholder name)
+// (CModuleKeep, a placeholder name), and the game's modules on that:
+// CModuleGameMenu, CModuleMenu and CModuleMr3
 __7CModule = 0x8003FC94; // type:func
 _._7CModule = 0x8003FCF8; // type:func
 SetName__7CModulePCc = 0x8003FE2C; // type:func
+SetActive__7CModulei = 0x8003FE5C; // type:func
+SetVisible__7CModulei = 0x8003FEC4; // type:func
+__15CModuleGameMenu = 0x800404D0; // type:func
+_._15CModuleGameMenu = 0x80040578; // type:func
 CModuleKeepInit = 0x80044CC4; // type:func
 CModuleKeepDelete = 0x80044FC8; // type:func
+__11CModuleMenu = 0x800467B8; // type:func
+_._11CModuleMenu = 0x80046848; // type:func
+__10CModuleMr3 = 0x80048A2C; // type:func
+_._10CModuleMr3 = 0x80048DD0; // type:func
 _vt.7CModule = 0x800C4EA8;
+_vt.15CModuleGameMenu = 0x800C53E8;
 gCModuleKeepVtable = 0x800C55E8;
+_vt.11CModuleMenu = 0x800C5BF0;
+_vt.10CModuleMr3 = 0x800C5E50;
+
+// The modules' runner (chunks 25-26, include/langimg/module.h): the list of
+// the modules that run, and the messages that make and delete them (the
+// game doesn't name it)
+ModuleRunnerInit = 0x80044FE8; // type:func
+ModuleRunnerDelete = 0x8004506C; // type:func
+ModuleRunnerTick = 0x800450C0; // type:func
+ModuleMsgInit = 0x80045154; // type:func
+ModuleRunnerPost = 0x80045168; // type:func
+ModuleRunnerRunMessages = 0x800452BC; // type:func
+ModuleRunnerFrame = 0x80045A7C; // type:func
+ModuleRunnerAdd = 0x80045F78; // type:func
+ModuleRunnerFind = 0x800460E4; // type:func
+ModuleRunnerLast = 0x80046158; // type:func
+ModuleRunnerRemove = 0x80046194; // type:func
+ModuleRunnerRemoveKind = 0x800462A4; // type:func
+ModuleRunnerStart = 0x8004636C; // type:func
+ModuleSlotsInit = 0x80046408; // type:func
+ModuleSlotsDelete = 0x8004642C; // type:func
+ModuleRunnerSetSlots = 0x800464F4; // type:func
+ModuleRunnerSetSlotsV = 0x80046564; // type:func
+ModuleRunnerRelease = 0x8004673C; // type:func
+ModuleRunnerAcquire = 0x80046778; // type:func
+gModuleRunner = 0x800CABC0;
+gModuleAdding = 0x800CAE80;
+gModuleRunnerUsers = 0x800CAE88;
 
 // The CD reader and MR3.DAT (chunks 71-72, include/langimg/archive.h;
 // docs/formats/mr3dat.md): sectors read with retries, the archive's header
@@ -501,6 +614,1114 @@ CdStart = 0x800A1C10; // type:func
 gSpinnerSize = 0x800C9F14;
 gSpinnerStep = 0x800C9F18;
 gDefaultPicture = 0x800C9F1C;
+
+// The motor: its torque curve, gears and setup (motor.h)
+MotorInit = 0x8002320C; // type:func
+MotorWheelForce = 0x8002357C; // type:func
+MotorTorque = 0x800235F8; // type:func
+MotorSpeedToRpm = 0x800236F0; // type:func
+MotorRpmToSpeed = 0x80023788; // type:func
+MotorGearTopSpeeds = 0x800237E8; // type:func
+MotorSetUpshifts = 0x8002385C; // type:func
+MotorRunStats = 0x80023A30; // type:func
+MotorSimAccel = 0x80023E48; // type:func
+MotorApplySetup = 0x8006976C; // type:func
+
+// The view frustum (frustum.h)
+FrustumInit = 0x8001D108; // type:func
+FrustumDelete = 0x8001D180; // type:func
+FrustumSetLens = 0x8001D1C4; // type:func
+FrustumSetView = 0x8001D23C; // type:func
+FrustumSetup = 0x8001D760; // type:func
+FrustumFree = 0x8001D99C; // type:func
+FrustumClearCells = 0x8001DA10; // type:func
+FrustumTransform = 0x8001DA44; // type:func
+FrustumContains = 0x8001DF10; // type:func
+FrustumCullBegin = 0x8001DFD8; // type:func
+FrustumCullEnd = 0x8001E110; // type:func
+FrustumSphereVisible = 0x8001E118; // type:func
+FrustumSpheresVisible = 0x8001E1C8; // type:func
+FrustumScanGround = 0x8001E240; // type:func
+FrustumScanTriangles = 0x8001E458; // type:func
+FrustumScanSpan = 0x8001EAF4; // type:func
+FrustumStaticFini = 0x8001F090; // type:func
+FrustumStaticInit = 0x8001F0CC; // type:func
+gFrustumRefs = 0x800CA7D0;
+gFrustum = 0x800CA7D8;
+gFrustumFar = 0x800CA934;
+
+// The track's gates and the race's places (race.h)
+TrackGroupAi = 0x8001B6B4; // type:func
+TrackHasGates = 0x8001B76C; // type:func
+TrackReset = 0x8001B778; // type:func
+TrackUpdate = 0x8001B84C; // type:func
+TrackPlaceBike = 0x8001B974; // type:func
+TrackSeek = 0x8001C4A0; // type:func
+TrackLinePos = 0x8001C8C0; // type:func
+TrackGroupBehind = 0x8001CBA0; // type:func
+TrackLinkRing = 0x8001CC14; // type:func
+TrackRankGroups = 0x8001CF34; // type:func
+TrackGap = 0x8001D018; // type:func
+RacePosInit = 0x8001D07C; // type:func
+
+// The human player's bike, CobjetMotoHumain (bike.h): its name from the
+// game's class table (chunk_28 builds it, entry 7)
+__16CobjetMotoHumain = 0x80024064; // type:func
+MotoSetMotor = 0x80024168; // type:func
+_._16CobjetMotoHumain = 0x800242A4; // type:func
+MotoMatrixFromAngles = 0x8002434C; // type:func
+MotoPlace = 0x80024584; // type:func
+MotoReset = 0x80024824; // type:func
+MotoStateClear = 0x80024C60; // type:func
+MotoSaveWheelColl = 0x80024C90; // type:func
+MotoUpdateAngles = 0x80024D0C; // type:func
+MotoYawFromHeading = 0x80025074; // type:func
+MotoFrameStart = 0x80025174; // type:func
+MotoFrameEnd = 0x800253FC; // type:func
+MotoGravity = 0x800254F0; // type:func
+MotoHitWall = 0x80025614; // type:func
+MotoImpactSpin = 0x80026164; // type:func
+MotoSpinStep = 0x80026364; // type:func
+MotoCrash = 0x80026450; // type:func
+MotoCrashedStep = 0x800264B0; // type:func
+MotoPutBack = 0x8002659C; // type:func
+MotoPlaceWheels = 0x80026648; // type:func
+MotoDriveForce = 0x80026720; // type:func
+MotoEngineTorque = 0x8002675C; // type:func
+MotoEngineSpeedAt = 0x800269C4; // type:func
+MotoWheelSpeedAt = 0x800269F0; // type:func
+MotoClutchStep = 0x80026A1C; // type:func
+MotoEngineSpeedStep = 0x80026BCC; // type:func
+MotoGearboxStep = 0x80026FA0; // type:func
+MotoShiftUp = 0x80027098; // type:func
+MotoShiftDown = 0x800270FC; // type:func
+MotoInNeutral = 0x800271BC; // type:func
+MotoEngageClutch = 0x800271D0; // type:func
+MotoMatchEngineSpeed = 0x800271E0; // type:func
+MotoLimitDrive = 0x8002726C; // type:func
+MotoGearbox = 0x80027614; // type:func
+MotoSpeedTimers = 0x80027A90; // type:func
+MotoControlsStep = 0x80027EE0; // type:func
+MotoDriveStep = 0x800283D0; // type:func
+MotoSimpleDrive = 0x80029248; // type:func
+MotoAirDrag = 0x800295D4; // type:func
+MotoSlipstream = 0x800297B4; // type:func
+MotoGroundDrag = 0x8002993C; // type:func
+MotoTurnMove = 0x8002A268; // type:func
+MotoSteer = 0x8002A394; // type:func
+MotoMove = 0x8002A3F0; // type:func
+MotoAirPitch = 0x8002A7A0; // type:func
+MotoGroundForce = 0x8002ABE8; // type:func
+MotoResetSuspension = 0x8002AF3C; // type:func
+MotoSprings = 0x8002AF8C; // type:func
+MotoSuspensionTravel = 0x8002B40C; // type:func
+MotoGroundAt = 0x8002B800; // type:func
+MotoGroundContacts = 0x8002B91C; // type:func
+MotoFollowGround = 0x8002CED4; // type:func
+MotoFollowGround1 = 0x8002D1EC; // type:func
+MotoShowLandingSpeed = 0x8002D700; // type:func
+MotoLanding = 0x8002D870; // type:func
+MotoUpdateSpeed = 0x8002E548; // type:func
+MotoForwardSpeed = 0x8002E684; // type:func
+MotoSetForwardSpeed = 0x8002E7E4; // type:func
+MotoGroundAxes = 0x8002E85C; // type:func
+MotoVelocityStep = 0x8002EBC0; // type:func
+MotoAccelPitch = 0x8002F328; // type:func
+MotoSuspensionPitch = 0x8002F4E4; // type:func
+MotoPitchStep = 0x8002FF3C; // type:func
+MotoLimitStep = 0x8003031C; // type:func
+MotoSurfaceGrip = 0x80030458; // type:func
+MotoPoseParts = 0x80030644; // type:func
+MotoSetHitVelocity = 0x80030AB0; // type:func
+MotoSetFrameTime = 0x80030C98; // type:func
+MotoOffRoad = 0x80030CF0; // type:func
+MotoTurnReset = 0x80030CFC; // type:func
+MotoWobble = 0x80030D70; // type:func
+MotoSteerAnalog = 0x80031078; // type:func
+MotoSteerDigital = 0x80031138; // type:func
+MotoTurn = 0x80031500; // type:func
+MotoTyreWear = 0x80033280; // type:func
+MotoPlaceAt = 0x800333F8; // type:func
+MotoShouldShiftUp = 0x800334B0; // type:func
+MotoPlaceFrom = 0x800334E8; // type:func
+MotoUpdateObject = 0x80033720; // type:func
+RaceEntryControls = 0x8005DE2C; // type:func
+RaceEntryStep = 0x8005E3A4; // type:func
+_vt.16CobjetMotoHumain = 0x800C4D60;
+
+// The cockpit view (chunk_17, include/langimg/cockpit.h): a racer's first-person
+// view, its model (the bodywork, handlebar, needles, levers and hands of
+// docs/formats/sdf.md's root 10), the speed's digits, the heat's gauge and the
+// overheat's light, the levers and hands posed by the controls, and the camera
+// placed at the rider's eye. Plain names: no class is known.
+CockpitReset = 0x80033D4C; // type:func
+CockpitUpdate = 0x80033E4C; // type:func
+CockpitAngles = 0x80034190; // type:func
+CockpitPlaceCamera = 0x8003425C; // type:func
+CockpitDraw = 0x8003442C; // type:func
+CockpitResetPose = 0x8003491C; // type:func
+CockpitPoseTo = 0x800349C0; // type:func
+gCockpitBlink = 0x800C4D78;
+
+// The track's visibility sections (chunk_17, include/langimg/trackvis.h;
+// docs/formats/sdf.md's root 48): each player's list of sections by the
+// track's progress, each a grid of cells read from run-length rows, which
+// hides the course's zones outside it. Plain names: no class is known.
+TrackVisSectionCell = 0x80034A38; // type:func
+TrackVisSetPlayer = 0x80034AC0; // type:func
+TrackVisFollow = 0x80034AC8; // type:func
+TrackVisCell = 0x80034C0C; // type:func
+TrackVisUnpackRow = 0x80034C4C; // type:func
+gTrackVis = 0x800CAB68;
+
+// The crash's body (chunk_17, on chunk_18's shapes): a racer's points thrown
+// about after a crash (RaceEntry + 0x190), placed from its bike and stepped
+// while the crash lasts. Plain names: no class is known.
+CrashBodyStep = 0x80034D14; // type:func
+CrashBodyStart = 0x80034D60; // type:func
+CrashBodyMatrix = 0x800354D0; // type:func
+
+// The game state (chunks 71-72, include/langimg/gamestate.h): gGameState
+// (0x1744 bytes), its settings and championships' progress (the 0x154 bytes
+// the menus edit), the tracks' records (the best five and one more), the
+// race's seats ranked by their points. Its fields' own D_ symbols are kept.
+// Plain names: no class is known.
+RecordInit = 0x800A00F0; // type:func
+RecordClear = 0x800A0124; // type:func
+RecordTableInit = 0x800A0148; // type:func
+RecordTableClearBest = 0x800A01BC; // type:func
+RecordTableClearOne = 0x800A01FC; // type:func
+RecordTableClear = 0x800A021C; // type:func
+RecordTableInsert = 0x800A029C; // type:func
+RecordTableSetOne = 0x800A0420; // type:func
+ChampProgressInit = 0x800A080C; // type:func
+ChampProgressClear = 0x800A0834; // type:func
+SeatInit = 0x800A084C; // type:func
+SeatClear = 0x800A0874; // type:func
+SoundSettingsApply = 0x800A0884; // type:func
+GameStateCurrentName = 0x800A09C0; // type:func
+GameSettingsDefaults = 0x800A0AE8; // type:func
+GameSettingsInit = 0x800A0C58; // type:func
+GameStateReset = 0x800A0CC4; // type:func
+GameStateRaceDone = 0x800A0D48; // type:func
+GameStateChampChoose = 0x800A0DC4; // type:func
+GameStateChampRaceDone = 0x800A0E58; // type:func
+GameStateClearPoints = 0x800A1228; // type:func
+RankCompare = 0x800A1284; // type:func
+GameStateClearRanks = 0x800A12A0; // type:func
+GameStateRank = 0x800A12C4; // type:func
+GameStateRankOf = 0x800A138C; // type:func
+GameStateSetFlagPtrs = 0x800A13C0; // type:func
+GameStateFinalStage = 0x800A1420; // type:func
+ChampionshipGet = 0x800A14B8; // type:func
+ChampionshipCurrent = 0x800A14CC; // type:func
+ChampProgressGet = 0x800A14E8; // type:func
+ChampProgressCurrent = 0x800A1504; // type:func
+ChampAtLastRace = 0x800A1528; // type:func
+ChampCurrentAtLastRace = 0x800A1558; // type:func
+ChampAtLastStage = 0x800A158C; // type:func
+GameStateInit = 0x800A15A0; // type:func
+gGameStatePtr = 0x800BC884;
+gChampionships = 0x800C9EE8;
+gGameState = 0x800D4898;
+gGameSettings = 0x800D489C;
+gGameChamps = 0x800D48D8;
+gGameCurChamp = 0x800D4914;
+gGameSound = 0x800D497C;
+gGameFlagIndex = 0x800D49E8;
+gGameSetups = 0x800D49F4;
+gGameTrackSetups = 0x800D4C04;
+gGameRecords = 0x800D5394;
+gGameSeats = 0x800D5E48;
+gGameRaceFlags = 0x800D5EC0;
+gGameFlagPtrs = 0x800D5EC8;
+gGameTrack = 0x800D5F38;
+gGameMode = 0x800D5F40;
+gGamePoints = 0x800D5FAC;
+gGameCheats = 0x800D5FD4;
+
+// The menus' scene (chunks 18-23, include/langimg/scene.h and menu.h): the
+// widgets' controls, focus and values; a page's rules, lists and groups; the
+// scene's frame, pages and history; the script's functions (Script*, by the names
+// they're bound to), the keys' handlers and the buttons. Plain names: no class
+// is known.
+ControlListStep = 0x80037318; // type:func
+WidgetControlsPress = 0x8003762C; // type:func
+WidgetControlsFocus = 0x8003781C; // type:func
+WidgetSelected = 0x80037C80; // type:func
+WidgetUnselected = 0x80037CF8; // type:func
+WidgetSetSelected = 0x80037D58; // type:func
+WidgetSelectedName = 0x80037DC8; // type:func
+WidgetControlsLeave = 0x80037E70; // type:func
+WidgetSelectInit = 0x80038168; // type:func
+WidgetLetterUp = 0x80038218; // type:func
+WidgetLetterDown = 0x8003828C; // type:func
+WidgetTextNext = 0x80038300; // type:func
+WidgetTextPrev = 0x80038370; // type:func
+WidgetTextSelect = 0x800383D8; // type:func
+WidgetStepperShow = 0x80038504; // type:func
+WidgetStepperUp = 0x800386B4; // type:func
+WidgetStepperDown = 0x80038828; // type:func
+WidgetListActive = 0x8003899C; // type:func
+WidgetListShowSteppers = 0x80038B24; // type:func
+WidgetListTextNext = 0x80038BBC; // type:func
+WidgetListTextPrev = 0x80038CE4; // type:func
+WidgetListLetterUp = 0x80038E0C; // type:func
+WidgetListLetterDown = 0x80038F44; // type:func
+WidgetListFocusNext = 0x8003907C; // type:func
+WidgetListFocusPrev = 0x800394D8; // type:func
+WidgetListShow = 0x8003991C; // type:func
+PageShowSteppers = 0x80039BD8; // type:func
+PageObjectText = 0x80039CE4; // type:func
+PageRuleRotate = 0x80039D4C; // type:func
+PageRunRules = 0x80039E74; // type:func
+PageSetSprite = 0x8003A760; // type:func
+PageSetSpriteNamed = 0x8003A80C; // type:func
+PageFindWidget = 0x8003A86C; // type:func
+PageWidgetTextSelect = 0x8003A9F4; // type:func
+PageFindList = 0x8003AA90; // type:func
+PageGroupShow = 0x8003AB24; // type:func
+PageGroupsInit = 0x8003AC94; // type:func
+PageGroupList = 0x8003B038; // type:func
+PageFindEvent = 0x8003B248; // type:func
+PageFindEventSeq = 0x8003B3C4; // type:func
+SceneInit = 0x8003B484; // type:func
+SceneBegin = 0x8003B51C; // type:func
+SceneSetState = 0x8003B600; // type:func
+SceneFree = 0x8003B734; // type:func
+SceneSaveState = 0x8003B7B0; // type:func
+SceneFindList = 0x8003B7E0; // type:func
+SceneDraw = 0x8003B850; // type:func
+SceneSetLayer = 0x8003BD5C; // type:func
+SceneFrame = 0x8003BF0C; // type:func
+SceneFindPage = 0x8003CB24; // type:func
+SceneOpenPage = 0x8003CBA0; // type:func
+SceneSetPage = 0x8003CC78; // type:func
+SceneBack = 0x8003CC9C; // type:func
+SceneClearHistory = 0x8003CD30; // type:func
+ScenePushHistory = 0x8003CD38; // type:func
+SceneBackOne = 0x8003CD88; // type:func
+ScenePress = 0x8003CDEC; // type:func
+SceneBackKey = 0x8003D334; // type:func
+SceneDisp = 0x8003D60C; // type:func
+ScriptPageDLInt = 0x8003D674; // type:func
+ScriptIf = 0x8003D714; // type:func
+ScriptChangePage = 0x8003D73C; // type:func
+ScriptCondChangePage = 0x8003D7F0; // type:func
+ScriptGoBackPage = 0x8003D8B4; // type:func
+ScriptEndMenu = 0x8003D8FC; // type:func
+ScriptPlaySnd = 0x8003D924; // type:func
+ScriptCondPlaySnd = 0x8003D970; // type:func
+SceneKeyClear = 0x8003D9CC; // type:func
+SceneKeyPress = 0x8003D9EC; // type:func
+SceneKeyBack = 0x8003DB9C; // type:func
+SceneKeyLeft = 0x8003DD8C; // type:func
+SceneKeyRight = 0x8003DE84; // type:func
+SceneKeyUp = 0x8003DF7C; // type:func
+SceneKeyDown = 0x8003E194; // type:func
+SceneKeysInit = 0x8003E3AC; // type:func
+SceneSetButtonImage = 0x8003E5B0; // type:func
+SceneDrawButtons = 0x8003E6FC; // type:func
+SceneSetKey = 0x8003EC90; // type:func
+SceneGetKey = 0x8003F0F8; // type:func
+SceneBindPages = 0x8003F314; // type:func
+SceneBindScript = 0x8003F740; // type:func
+ScenePlaySound = 0x8003FC28; // type:func
+gCamMotionName = 0x800C4D8C;
+gSceneKeyTaken = 0x800C4D98;
+gLightMotionName = 0x800C4DA0;
+gHookCloseFormat = 0x800C4DAC;
+gHookPreOpenFormat = 0x800C4DC0;
+gHookOpenFormat = 0x800C4DCC;
+gHookStartFormat = 0x800C4DD4;
+gEndMenuName = 0x800C4DDC;
+gGoBackName = 0x800C4DE4;
+gCurALSelectName = 0x800C4DEC;
+gCurALUnSelectName = 0x800C4DFC;
+gPageListName = 0x800C4E20;
+gCallbackHandleFormat = 0x800C4E2C;
+gCallbackDrawFormat = 0x800C4E38;
+gCallbackEndDrawFormat = 0x800C4E40;
+gCallbackDispFormat = 0x800C4E4C;
+gScriptPageDLIntName = 0x800C4E54;
+gScriptIfName = 0x800C4E60;
+gScriptChangePageName = 0x800C4E64;
+gScriptCondChangePageName = 0x800C4E70;
+gScriptGoBackPageName = 0x800C4E80;
+gScriptPlaySndName = 0x800C4E8C;
+gScriptCondPlaySndName = 0x800C4E94;
+
+// A screen's set-up and deletion (chunks 59, 60 and 66, include/langimg/screen.h and camera.h):
+// its rectangle laid out against its neighbours or by its position and size,
+// its margins, its depth, its lens and its ordering tables
+ScreenDelete = 0x800893C8; // type:func
+LensSetup = 0x800893E8; // type:func
+ScreenInit = 0x80095684; // type:func
+ScreenGetRect = 0x8009574C; // type:func
+ScreenSetArea = 0x80095794; // type:func
+ScreenSetLeft = 0x800957C0; // type:func
+ScreenSetRight = 0x800957D4; // type:func
+ScreenSetAbove = 0x800957E8; // type:func
+ScreenSetBelow = 0x800957FC; // type:func
+ScreenSetPrev = 0x80095810; // type:func
+ScreenSetWidth = 0x80095820; // type:func
+ScreenSetHeight = 0x80095830; // type:func
+ScreenSetX = 0x80095840; // type:func
+ScreenSetY = 0x80095850; // type:func
+ScreenSetMarginLeft = 0x80095860; // type:func
+ScreenSetMarginRight = 0x80095870; // type:func
+ScreenSetMarginTop = 0x80095880; // type:func
+ScreenSetMarginBottom = 0x80095890; // type:func
+ScreenRectMin = 0x800958A0; // type:func
+ScreenPlaceDepth = 0x800958E0; // type:func
+ScreenPlace = 0x8009593C; // type:func
+ScreenUpdateLens = 0x80095F84; // type:func
+ScreenAllocOt = 0x800960D0; // type:func
+ScreenFreeOt = 0x800961A0; // type:func
+ScreenSetDepth = 0x800961EC; // type:func
+
+// The menus' pages (chunks 69-71, include/langimg/menupages.h): the code the
+// menus' scene binds by name, named Menu<page><event> after its binding (e.g.
+// SAVEOPEN, LOADHANDLE, STANDCLOSE; MenuAction<name> for a widget's action), the
+// tables they're bound from, and the memory card pages' task (CardTask). Plain
+// names: no class is known.
+BdVitesseUpdate = 0x8009B17C; // type:func
+MenuBdVitesseOpen = 0x8009B5E8; // type:func
+MenuBdVitesseClose = 0x8009B838; // type:func
+MenuBdVitesseHandle = 0x8009B8BC; // type:func
+MenuActionPignon = 0x8009B8F8; // type:func
+MenuBdVitesseDraw = 0x8009B9B4; // type:func
+StandShowStats = 0x8009BDB8; // type:func
+StandShowPits = 0x8009C3BC; // type:func
+MenuStandHandle = 0x8009C534; // type:func
+MenuStandOpen = 0x8009C694; // type:func
+MenuStandClose = 0x8009C84C; // type:func
+MenuActionPitsYes = 0x8009C944; // type:func
+MenuActionPitsNo = 0x8009C964; // type:func
+MenuActionClear = 0x8009C984; // type:func
+MenuSrChampPreOpen = 0x8009C9A4; // type:func
+MenuSrSinglePreOpen = 0x8009CB04; // type:func
+MenuFirstPageOpen = 0x8009CC18; // type:func
+MenuFirstPageDisp = 0x8009CC38; // type:func
+MenuFirstPageClose = 0x8009CCEC; // type:func
+MenuLectureOpen = 0x8009CD24; // type:func
+MenuLectureClose = 0x8009CD78; // type:func
+MenuActionClearChamp = 0x8009CEAC; // type:func
+MenuStartCheatKey = 0x8009CF14; // type:func
+MenuStartHandle = 0x8009D0E4; // type:func
+MenuStartDraw = 0x8009D1F8; // type:func
+MenuStartStart = 0x8009D25C; // type:func
+MenuScOpen = 0x8009D288; // type:func
+MenuTimeAttackOpen = 0x8009D2C8; // type:func
+MenuTimeAttackClose = 0x8009D2D4; // type:func
+MenuBindingsInit = 0x8009D2E0; // type:func
+OptionBindingsInit = 0x8009D350; // type:func
+MenuBindingsFree = 0x8009D3B8; // type:func
+OptionBindingsFree = 0x8009D3E4; // type:func
+MenuDataStaticInit = 0x8009D410; // type:func
+CardStartupText = 0x8009D7A0; // type:func
+CardStartupBegin = 0x8009D7BC; // type:func
+CardStartupEnd = 0x8009D804; // type:func
+CardStartupUpdate = 0x8009D830; // type:func
+CardLoadUpdate = 0x8009D9CC; // type:func
+MenuLoadOpen = 0x8009DDA8; // type:func
+MenuLoadClose = 0x8009DE0C; // type:func
+MenuLoadHandle = 0x8009DF20; // type:func
+MenuLoadDraw = 0x8009DF58; // type:func
+MenuLectureHandle = 0x8009DF90; // type:func
+CardTaskInit = 0x8009E01C; // type:func
+CardTaskData = 0x8009E0A0; // type:func
+CardTaskFree = 0x8009E0AC; // type:func
+CardTaskReset = 0x8009E0E8; // type:func
+CardTaskShowButtons = 0x8009E1A0; // type:func
+CardTaskHideButtons = 0x8009E24C; // type:func
+CardTaskHideBox = 0x8009E2E0; // type:func
+CardTaskShowBox = 0x8009E2FC; // type:func
+CardTaskMessage = 0x8009E318; // type:func
+CardTaskDrawGauge = 0x8009E360; // type:func
+CardDrawGauge = 0x8009E3C0; // type:func
+MenuMotosDraw = 0x8009E724; // type:func
+MotosUpdate = 0x8009E72C; // type:func
+MenuMotosHandle = 0x8009E930; // type:func
+MenuMotosOpen = 0x8009E954; // type:func
+MenuMotosClose = 0x8009EAD0; // type:func
+CardSaveUpdate = 0x8009EAEC; // type:func
+MenuSaveOpen = 0x8009F180; // type:func
+MenuSaveClose = 0x8009F1F8; // type:func
+MenuSaveHandle = 0x8009F258; // type:func
+MenuSaveDraw = 0x8009F290; // type:func
+ScreenPosKeyLeft = 0x8009F2C8; // type:func
+ScreenPosKeyRight = 0x8009F32C; // type:func
+ScreenPosKeyUp = 0x8009F390; // type:func
+ScreenPosKeyDown = 0x8009F3EC; // type:func
+MenuScreenPosStart = 0x8009F450; // type:func
+MenuScreenPosClose = 0x8009F4E4; // type:func
+MenuActionSndMasterCb = 0x8009F558; // type:func
+MenuActionSndCb = 0x8009F580; // type:func
+SndPreviewUpdate = 0x8009F5A8; // type:func
+SndPreviewStop = 0x8009F690; // type:func
+MenuSoundHandle = 0x8009F6C0; // type:func
+MenuSoundClose = 0x8009F6EC; // type:func
+MenuOptionHandle = 0x8009F734; // type:func
+MenuOptionClose = 0x8009F760; // type:func
+MenuWorldEndDraw = 0x8009F82C; // type:func
+MenuWorldDisp = 0x8009FAB0; // type:func
+MenuSrDisp = 0x8009FB58; // type:func
+MenuWorldOpen = 0x8009FC00; // type:func
+MenuDragsterOpen = 0x8009FCD8; // type:func
+MenuTrialOpen = 0x8009FD60; // type:func
+MenuTrafficOpen = 0x8009FDE8; // type:func
+gMenuBindings = 0x800C935C;
+gOptionBindings = 0x800C9360;
+gMenuHooks = 0x800C9750;
+gMenuActions = 0x800C98F4;
+gMenuCallbacks = 0x800C9A6C;
+gOptionHooks = 0x800C9B30;
+gOptionActions = 0x800C9B38;
+gOptionCallbacks = 0x800C9B58;
+gOptionData = 0x800C9B64;
+gSndPreview = 0x800C9CE0;
+gSndPreviewStopTime = 0x800C9CE4;
+gSndPreviewOn = 0x800C9CE8;
+gSndPreviewMaster = 0x800C9CE9;
+gMenuDataRefs = 0x800CBE98;
+gMenuData = 0x800CBEA0;
+gSndPreviewVolume = 0x800CBF18;
+
+// The HUD's texts and sprites (chunks 44-45, include/langimg/hud.h): items
+// placed on a screen and moved over frames, texts (their strings in
+// gHudTexts' buffer) and sprites, the list of those shown (gHud), and the
+// players' feeds of texts that slide in and out. Plain names: no class is
+// known. HudStaticInit and HudStaticFini are in the static constructors' and
+// destructors' lists
+HudItemInit = 0x80069F50; // type:func
+HudItemReset = 0x80069F84; // type:func
+HudItemPlace = 0x80069FB8; // type:func
+HudItemMoveTo = 0x8006A028; // type:func
+HudItemAdded = 0x8006A0D0; // type:func
+HudItemUpdate = 0x8006A0D8; // type:func
+HudItemDraw = 0x8006A1B4; // type:func
+HudItemRelease = 0x8006A224; // type:func
+HudTextInit = 0x8006A258; // type:func
+HudTextReset = 0x8006A294; // type:func
+HudTextDrawAt = 0x8006A2D4; // type:func
+HudTextDraw = 0x8006A3E4; // type:func
+HudTextRelease = 0x8006A420; // type:func
+HudTextPoolInit = 0x8006A460; // type:func
+HudTextPoolDelete = 0x8006A494; // type:func
+HudTextPoolFree = 0x8006A4D8; // type:func
+HudTextPoolAlloc = 0x8006A534; // type:func
+HudTextPoolAdd = 0x8006A5D0; // type:func
+HudTextPoolRemove = 0x8006A6B0; // type:func
+HudSpriteInit = 0x8006A7D8; // type:func
+HudSpriteReset = 0x8006A814; // type:func
+HudSpriteDraw = 0x8006A848; // type:func
+HudListInit = 0x8006A8FC; // type:func
+HudListAlloc = 0x8006A914; // type:func
+HudListAdd = 0x8006A994; // type:func
+HudListAddText = 0x8006AA30; // type:func
+HudListRemove = 0x8006AB3C; // type:func
+HudListRemoveId = 0x8006ABD4; // type:func
+HudListHasId = 0x8006AC5C; // type:func
+HudListClear = 0x8006ACB0; // type:func
+HudListFirstFree = 0x8006AD00; // type:func
+HudListUpdate = 0x8006AD60; // type:func
+HudListDraw = 0x8006AE54; // type:func
+HudFeedSlotInit = 0x8006AF80; // type:func
+HudFeedSlotDraw = 0x8006AFA4; // type:func
+HudFeedInit = 0x8006AFEC; // type:func
+HudFeedDelete = 0x8006B018; // type:func
+HudFeedFree = 0x8006B05C; // type:func
+HudFeedAlloc = 0x8006B098; // type:func
+HudFeedSetScreen = 0x8006B128; // type:func
+HudFeedDraw = 0x8006B134; // type:func
+HudFeedSlotIn = 0x8006B330; // type:func
+HudFeedSlotShown = 0x8006B3B0; // type:func
+HudFeedSlotOut = 0x8006B500; // type:func
+HudFeedUpdate = 0x8006B570; // type:func
+HudFeedAdd = 0x8006B658; // type:func
+HudFeedRemove = 0x8006B854; // type:func
+HudFeedClear = 0x8006B914; // type:func
+HudFeedFirstFree = 0x8006B9B0; // type:func
+HudTextFirstUnused = 0x8006B9F8; // type:func
+HudStaticFini = 0x8006BA80; // type:func
+HudStaticInit = 0x8006BABC; // type:func
+HudSpriteIsUsed = 0x8006BB48; // type:func
+HudTextIsUsed = 0x8006BB5C; // type:func
+HudItemIsUsed = 0x8006BB68; // type:func
+gHudSpriteVtable = 0x800C769C;
+gHudTextVtable = 0x800C76DC;
+gHudItemVtable = 0x800C7724;
+gHud = 0x800CB478;
+gHudTexts = 0x800CB480;
+gHudTextItems = 0x800CB484;
+gHudSpriteUsers = 0x800CB490;
+gHudSprites = 0x800CB498;
+gHudUsers = 0x800CB5C8;
+
+// The game's sounds (chunks 45c, 47, include/langimg/sfx.h), on the sound
+// engine (lib/sound): its world (gSndWorld), the menu's and each race's banks
+// (data\sounds\<name>.snd, by the race's kind, bike and track, with the
+// reverb), sounds played and stopped, the volumes and the listener. Plain
+// names: no class is known
+SfxInit = 0x8006C750; // type:func
+SfxQuit = 0x8006C77C; // type:func
+SfxUpdate = 0x8006C7A0; // type:func
+SfxLoadMenu = 0x8006C7CC; // type:func
+SfxUnloadMenu = 0x8006C82C; // type:func
+SfxFindBank = 0x8006C85C; // type:func
+SfxLoadRace = 0x8006C8EC; // type:func
+SfxUnloadRace = 0x8006CA50; // type:func
+SfxPlay = 0x8006CA84; // type:func
+SfxStop = 0x8006CB38; // type:func
+SfxPlayRandom = 0x8006CB68; // type:func
+SfxSetListener = 0x8006F968; // type:func
+SfxSetOutput = 0x8006F9BC; // type:func
+SfxSetVolume = 0x8006FA30; // type:func
+SfxGetVolume = 0x8006FADC; // type:func
+SfxAddVolume = 0x8006FAF8; // type:func
+SfxStaticFini = 0x8006FB3C; // type:func
+SfxStaticInit = 0x8006FB74; // type:func
+gSfxRaceNames = 0x800C79F8;
+gSfxMenuNames = 0x800C7DD8;
+gSfxBanks = 0x800C7E94;
+gSfxVolumes = 0x800C7F18;
+gSfxReverbs = 0x800C7F5C;
+gSfxVolumeGroups = 0x800C83C0;
+gSfxRaceKind = 0x800CB5D0;
+gSfxTrack = 0x800CB5D4;
+gSndWorldUsers = 0x800CB5D8;
+gSfxBike = 0x800CB84C;
+gSndWorld = 0x800D11D0;
+
+// The race's recorders (chunks 45c, 47, include/langimg/replay.h), each on a
+// bit stream: a bike's controls frame by frame with its events and a check of
+// its position (ReplayInput), and its path, positions and angles every third
+// tick (ReplayPath). Plain names: no class is known
+ReplayEventSet = 0x8006BD78; // type:func
+ReplayInputInit = 0x8006BDDC; // type:func
+ReplayInputDelete = 0x8006BE10; // type:func
+ReplayInputAlloc = 0x8006BE7C; // type:func
+ReplayInputClear = 0x8006BECC; // type:func
+ReplayInputRewind = 0x8006BF4C; // type:func
+ReplayInputEvent = 0x8006BFC0; // type:func
+ReplayInputAddEvent = 0x8006BFEC; // type:func
+ReplayInputSetControls = 0x8006C094; // type:func
+ReplayInputRecord = 0x8006C110; // type:func
+ReplayInputWrite = 0x8006C140; // type:func
+ReplayInputRead = 0x8006C330; // type:func
+ReplayInputPlay = 0x8006C4A0; // type:func
+VecBitParity = 0x8006C5D8; // type:func
+ReplayInputSetParity = 0x8006C644; // type:func
+ReplayInputCheckParity = 0x8006C694; // type:func
+ReplayPathInit = 0x8006FC70; // type:func
+ReplayPathDelete = 0x8006FCAC; // type:func
+ReplayPathAlloc = 0x8006FCF8; // type:func
+ReplayPathFree = 0x8006FD40; // type:func
+ReplayPathHasRoom = 0x8006FD78; // type:func
+ReplayPathHasFrames = 0x8006FD98; // type:func
+ReplayPathCopy = 0x8006FDAC; // type:func
+ReplayPathReset = 0x8006FE64; // type:func
+ReplayPathClear = 0x8006FF0C; // type:func
+ReplayPathRewind = 0x8006FF44; // type:func
+ReplayPathWriteFrame = 0x8006FF78; // type:func
+ReplayPathReadFrame = 0x80070140; // type:func
+ReplayPathRecord = 0x80070314; // type:func
+ReplayPathPlay = 0x8007057C; // type:func
+ReplayHistFromDiff = 0x80070A40; // type:func
+ReplayHistFromValue = 0x80070B2C; // type:func
+gReplayDesyncs = 0x800C7764;
+gReplayPathPlayed = 0x800CAE90;
+gReplayPathRecorded = 0x800CB0A0;
+
+// The scene's sounds (chunks 45c-46, include/langimg/scenesound.h): sounds the
+// scene's data defines (gSceneSounds), started for an object (its m_3F) or on
+// their own in each player's set, a list of voices each stepped through its
+// definitions' attack, hold, release and repeats. Plain names: no class is
+// known
+SceneSoundDataResolve = 0x8006CC40; // type:func
+SceneSoundSetStartUnowned = 0x8006CD00; // type:func
+SceneSoundListClear = 0x8006CD90; // type:func
+SceneSoundListFree = 0x8006CDA0; // type:func
+SceneSoundListSet = 0x8006CE08; // type:func
+SceneSoundListUsed = 0x8006CE18; // type:func
+SceneSoundListSetup = 0x8006CE24; // type:func
+SceneSoundListStop = 0x8006CE68; // type:func
+SceneSoundListTrigger = 0x8006CEAC; // type:func
+SceneSoundListUpdate = 0x8006CED8; // type:func
+SceneSoundSetSetup = 0x8006CF48; // type:func
+SceneSoundSetStop = 0x8006CF8C; // type:func
+SceneSoundSetStart = 0x8006CFD0; // type:func
+SceneSoundSetFreeFor = 0x8006D0BC; // type:func
+SceneSoundSetUpdate = 0x8006D12C; // type:func
+SceneSoundsResolve = 0x8006D18C; // type:func
+SceneSoundsSetup = 0x8006D1EC; // type:func
+SceneSoundsStop = 0x8006D230; // type:func
+SceneSoundsStartIn = 0x8006D274; // type:func
+SceneSoundsFreeIn = 0x8006D2E0; // type:func
+SceneSoundsStart = 0x8006D314; // type:func
+SceneSoundsFree = 0x8006D388; // type:func
+SceneSoundsUpdate = 0x8006D3E0; // type:func
+SceneSoundsTrigger = 0x8006D420; // type:func
+SceneSoundVoiceSetup = 0x8006D4B0; // type:func
+SceneSoundVoiceApply = 0x8006D6C8; // type:func
+SceneSoundVoiceStart = 0x8006D748; // type:func
+SceneSoundVoiceStop = 0x8006D7E4; // type:func
+SceneSoundVoiceUpdate = 0x8006D844; // type:func
+SceneSoundResolve = 0x8006DF68; // type:func
+SceneSoundSetupAll = 0x8006DF90; // type:func
+SceneSoundStopAll = 0x8006DFB4; // type:func
+SceneSoundUpdate = 0x8006DFD8; // type:func
+SceneSoundStart = 0x8006E004; // type:func
+SceneSoundStop = 0x8006E02C; // type:func
+gSceneSounds = 0x800C7F28;
+gSceneSoundPlayer = 0x800C7F90;
+
+// The bikes' sounds (chunks 46-47, include/langimg/bikesound.h): a sound of
+// each of two kinds for each of the race's five bikes (gBikeSounds), on a base
+// that plays the engine by the gear, and each frame's bumps, skids and landings
+// (BikeSoundsUpdate). Plain names: no class is known
+BikeSoundInit = 0x8006E054; // type:func
+BikeSoundSetup = 0x8006E088; // type:func
+BikeSoundReset = 0x8006E0C0; // type:func
+BikeSoundStop = 0x8006E0FC; // type:func
+BikeSoundUpdate = 0x8006E144; // type:func
+BikeSoundBSetup = 0x8006E328; // type:func
+BikeSoundBReset = 0x8006E378; // type:func
+BikeSoundBStop = 0x8006E3C8; // type:func
+BikeSoundBUpdate = 0x8006E474; // type:func
+BikeSoundASetup = 0x8006E9DC; // type:func
+BikeSoundAReset = 0x8006EA48; // type:func
+BikeSoundAStop = 0x8006EA88; // type:func
+BikeSoundAUpdate = 0x8006EB54; // type:func
+BikeSoundsSetup = 0x8006F1E0; // type:func
+BikeSoundsStop = 0x8006F21C; // type:func
+BikeSoundsReset = 0x8006F270; // type:func
+BikeSoundsUpdate = 0x8006F29C; // type:func
+SfxRestartRace = 0x8006F7A0; // type:func
+SfxStopRace = 0x8006F7D4; // type:func
+SfxBikeSetup = 0x8006F824; // type:func
+SfxBikeReset = 0x8006F858; // type:func
+SfxBikeUpdate = 0x8006F88C; // type:func
+gBikeSoundAVtable = 0x800C83D8;
+gBikeSoundBVtable = 0x800C8400;
+gBikeSoundVtable = 0x800C8428;
+gBikeSoundsUsers = 0x800CB5DC;
+gBikeSounds = 0x800CB5E0;
+
+// The bit stream (chunk_66, include/langimg/bitstream.h) the race's recorders
+// write and read: values of a few bits packed into words, kept in a buffer of
+// words or in 16-byte blocks' halfwords. Plain names: no class is known
+BitStreamClear = 0x800966DC; // type:func
+BitStreamRewind = 0x80096724; // type:func
+BitStreamAlloc = 0x8009674C; // type:func
+BitStreamFree = 0x8009682C; // type:func
+BitStreamHasBuffer = 0x80096884; // type:func
+BitStreamAtEnd = 0x800968B0; // type:func
+BitStreamTell = 0x800968D4; // type:func
+BitStreamLeft = 0x80096900; // type:func
+BitStreamOpen = 0x80096918; // type:func
+BitStreamClose = 0x80096978; // type:func
+BitStreamSetWord = 0x80096980; // type:func
+BitStreamGetWord = 0x800969EC; // type:func
+BitStreamNextWord = 0x80096A64; // type:func
+BitStreamWrite = 0x80096ACC; // type:func
+BitStreamRead = 0x80096B74; // type:func
+BitStreamCopy = 0x80096C14; // type:func
+BitStreamWriteVar = 0x80096CA8; // type:func
+BitStreamReadVar = 0x80096D84; // type:func
+
+// The planes (chunk_66, include/langimg/plane.h): a normal and a distance, and
+// a point's distance from them. Plain names: no class is known
+PlaneInit = 0x80096E7C; // type:func
+PlaneSet = 0x80096E8C; // type:func
+PlaneSetPoint = 0x80096EC8; // type:func
+PlaneDistXZ = 0x80096F8C; // type:func
+PlaneDist = 0x8009707C; // type:func
+
+// The texture bank (chunk_66, include/langimg/vrm.h): a .Vrm loaded, its image
+// sent to VRAM, its chunks found by their names' hashes. Plain names: no class
+// is known
+VrmFindChunk = 0x80096240; // type:func
+VrmLoad = 0x80096290; // type:func
+VrmFree = 0x800963BC; // type:func
+gVrm = 0x800C8D94;
+gVrmChunks = 0x800CBE80;
+gVrmData = 0x800CBE84;
+gVrmChunkCount = 0x800CBE88;
+
+// chunk_66's direct reads of the CD's sectors (include/langimg/archive.h), and
+// the volume descriptor (ISO 9660's sector 16) read at start-up. Plain names
+CdReadVolume = 0x800963E8; // type:func
+CdShellOpen = 0x80096508; // type:func
+CdReadRaw = 0x80096538; // type:func
+CdReadRawRetry = 0x8009662C; // type:func
+gCdRootPath = 0x800B7940;
+gCdVolume = 0x800D2ED0;
+gCdVolumeRoot = 0x800D2F6C;
+gCdVolumeSectors = 0x800D36D0;
+gCdPath = 0x800D4705;
+
+// The pad vibration (chunk_44, include/langimg/rumble.h): each pad's pattern and
+// strength picked from its bike each frame, sent to its motors by a VSync
+// callback. Plain names: no class is known
+RumbleInit = 0x80069A28; // type:func
+RumbleReset = 0x80069A88; // type:func
+RumbleStop = 0x80069ACC; // type:func
+RumbleVSync = 0x80069B24; // type:func
+RumbleUpdate = 0x80069C28; // type:func
+gRumblePatterns = 0x800B8788;
+gRumbleStrength = 0x800D11A8;
+gRumbleOn = 0x800D11B0;
+gRumbleEnabled = 0x800D11B8;
+gRumblePattern = 0x800D11C0;
+gRumbleStep = 0x800D11C8;
+
+// The track's collision surface (chunk_04, include/langimg/collision.h;
+// docs/formats/sdf.md, "Collision"): its faces found under a position (the
+// previous face's neighbours, the lookup grid, all of them), the inside test
+// on a face's edges, the floor's height and normal, a position pushed back
+// onto the floor, and a position walked from face to face (walls clamp it).
+// Plain names: no class is known
+CollFaceContains = 0x8001A664; // type:func
+CollSurfaceFindFace = 0x8001A6AC; // type:func
+CollFacesFind = 0x8001A7F4; // type:func
+CollFindNearFace = 0x8001A86C; // type:func
+CollFaceInsideLocal = 0x8001ABBC; // type:func
+CollEdgeDistances = 0x8001ACE4; // type:func
+CollEdgeRatio = 0x8001AD78; // type:func
+CollLerp = 0x8001AD9C; // type:func
+CollEdgeClamp = 0x8001AE40; // type:func
+CollFaceToLocal = 0x8001AF3C; // type:func
+CollFaceFromLocal = 0x8001AFB0; // type:func
+CollFaceHeight = 0x8001AFF4; // type:func
+CollFacePushOut = 0x8001B15C; // type:func
+CollPosMove = 0x8001B350; // type:func
+
+// The race's dashboard (chunk_04, include/langimg/dashboard.h; filled in by
+// chunks 57-58): the rev counter's needle, the gear, a bar and two lights,
+// drawn as sprites. Its fields from 0x44 have symbols of their own, as chunk_57
+// reaches them. Plain names: no class is known
+DashboardInit = 0x80019F0C; // type:func
+DashboardSetScale = 0x80019FA4; // type:func
+DashboardSetPosition = 0x80019FB0; // type:func
+DashboardSetRevs = 0x80019FBC; // type:func
+DashboardDraw = 0x80019FF8; // type:func
+DashboardDrawNeedle = 0x8001A2A0; // type:func
+DashboardDrawSprite = 0x8001A4F0; // type:func
+gDashboardDef = 0x800C8A7C;
+gDashboard = 0x800CBCE0;
+gDashboardBar = 0x800CBD24;
+gDashboardGear = 0x800CBD26;
+gDashboardWarn = 0x800CBD28;
+gDashboardShift = 0x800CBD29;
+
+// The particles (chunks 06-07, include/langimg/particle.h): their kinds, the
+// set of them (gParticles) emitted along a segment, moved and aged each frame
+// and drawn as sprites, streaks or the frame's queued lines; and the table of
+// random 4.12 fractions they're spread by, made by its first user. Plain
+// names: no class is known
+ParticlesReset = 0x8001F10C; // type:func
+ParticlesEmit = 0x8001F13C; // type:func
+ParticlesStep = 0x8001F67C; // type:func
+ParticlesDraw = 0x8001F7E4; // type:func
+ParticlesDrawStreaks = 0x8001FCC8; // type:func
+ParticlesDrawLines = 0x8001FEE4; // type:func
+RandomFractionsInit = 0x800210B0; // type:func
+gParticleDefs = 0x800C4994;
+gRandomFractionNext = 0x800C4D14;
+gRandomFractionsRefs = 0x800CA960;
+gRandomFractions = 0x800CA968;
+gParticles = 0x800CC698;
+
+// The skid marks (chunk_07, include/langimg/skidmark.h): a pool of nodes, each
+// a stretch of a wheel's mark across the ground, linked into up to 200 marks
+// (chunk_35 starts one when a bike brakes hard, and adds to it); the oldest
+// node and mark reused. The marks the camera sees are drawn. Plain names: no
+// class is known
+SkidNodeInit = 0x800200EC; // type:func
+SkidNodeNext = 0x80020104; // type:func
+SkidNodeLink = 0x8002012C; // type:func
+SkidNodeUnlinkPrev = 0x80020154; // type:func
+SkidNodeUnlinkNext = 0x800201A4; // type:func
+SkidMarkInit = 0x800201E4; // type:func
+SkidMarkTakeFirst = 0x800201F0; // type:func
+SkidMarksReset = 0x80020200; // type:func
+SkidMarksAlloc = 0x80020298; // type:func
+SkidMarksFreeMark = 0x800202E0; // type:func
+SkidMarksFreeNode = 0x8002034C; // type:func
+SkidMarksPlace = 0x800203A8; // type:func
+SkidMarksAdvance = 0x8002083C; // type:func
+SkidMarksStart = 0x80020868; // type:func
+SkidMarksAdd = 0x80020998; // type:func
+SkidMarksDraw = 0x80020AB0; // type:func
+SkidMarksCull = 0x80020AE4; // type:func
+SkidMarksDrawSeen = 0x80020C48; // type:func
+PosFromVec_07 = 0x80021138; // type:func
+gSkidMarks = 0x800C5E10;
+
+// The race panel (chunk_56, include/langimg/racepanel.h): the texts the race's
+// HUD shows, each player's lap, place, lap times and speed, and the race's lap
+// time, best lap, racers and laps (gRacePanel, an SDF variable). Plain names: no
+// class is known
+RacePanelSetUnits = 0x8008267C; // type:func
+RacePanelClear = 0x80082840; // type:func
+RacePanelSetup = 0x80082904; // type:func
+RacePanelSetRacers = 0x80082A8C; // type:func
+RacePanelSetBest = 0x80082B14; // type:func
+RacePanelSetTopSpeed = 0x80082B64; // type:func
+RacePanelSetLapTimes = 0x80082BEC; // type:func
+RacePanelSetPlace = 0x80082DA4; // type:func
+RacePanelSetSpeed = 0x80082DE4; // type:func
+RacePanelSetIcon = 0x80082E74; // type:func
+RacePanelSetLap = 0x80082F1C; // type:func
+RacePanelSetLapTime = 0x80082FA8; // type:func
+RacePanelUpdateRow = 0x80083078; // type:func
+gRacePanel = 0x800C89F4;
+
+// The rider's animation and the bike's vector helpers (chunk_08): the rider's
+// pose while riding, from the input, or held (chunk_39 runs them on the bike's
+// pose at 0x3EC), and the vector functions the bike's physics (chunks 09-16)
+// share: a vector turned a quarter about y, nudged to its side or turned by a
+// limited angle, the y of a cross product, a vector's y on a plane through 0
+// (4.12 or 26 fraction bits), a vector scaled to a length. Plain names
+RiderAnimRide = 0x80021154; // type:func
+RiderAnimFromInput = 0x80022454; // type:func
+RiderAnimHold = 0x80022A68; // type:func
+RiderReset = 0x80022BA8; // type:func
+MatRotationSV_08 = 0x80022CD4; // type:func
+PosFromVec_08 = 0x80022D04; // type:func
+VecPerpY = 0x80022D20; // type:func
+VecTurnSide = 0x80022D44; // type:func
+VecTurnLimited = 0x80022DE4; // type:func
+VecCrossYShift = 0x80022FA4; // type:func
+PlaneY = 0x80023004; // type:func
+PlaneY26 = 0x8002309C; // type:func
+VecScaleToLength = 0x80023140; // type:func
+
+// The scene's animations (chunks 49b-51, include/langimg/canim.h): the class
+// table's CanimMove, CanimMoveCamera, CanimSide and CanimVertex (their
+// constructors, destructors and vtables under their mangled names), stepped
+// along rings of keys by the clocks; their base's name isn't known (CanimBase
+// and the keys' names are placeholders), and the methods' names are plain
+CanimKeyInit = 0x80074510; // type:func
+CanimBaseInit = 0x80074534; // type:func
+CanimBaseDelete = 0x800745AC; // type:func
+CanimClocksUpdate = 0x80074650; // type:func
+CanimGameClockUpdate = 0x80074688; // type:func
+CanimBaseNewKey = 0x800746A8; // type:func
+CanimBaseStart = 0x800746B0; // type:func
+CanimSeek = 0x800747A8; // type:func
+CanimNextKey = 0x80074924; // type:func
+CanimBaseUpdate = 0x80074AC8; // type:func
+CanimBaseKeepState = 0x80074D20; // type:func
+CanimBaseApplyKey = 0x80074D28; // type:func
+CanimMoveKeyInit = 0x80074D30; // type:func
+_._9CanimMove = 0x80074D78; // type:func
+CanimMoveStart = 0x80074DA0; // type:func
+CanimMoveUpdate = 0x80075058; // type:func
+CanimMoveNewKey = 0x80075440; // type:func
+CanimMoveFacePath = 0x80075468; // type:func
+CanimMoveLine = 0x80075588; // type:func
+CanimMoveTangents = 0x800758F4; // type:func
+CanimMoveAngleTangents = 0x80075A1C; // type:func
+CanimMoveCurve = 0x80075BEC; // type:func
+CanimMoveApplyKey = 0x80076390; // type:func
+CanimMoveKeepState = 0x80076420; // type:func
+__15CanimMoveCamera = 0x80076468; // type:func
+CanimMoveCameraUpdate = 0x800764BC; // type:func
+CanimAngleNear = 0x80076504; // type:func
+_._15CanimMoveCamera = 0x80076568; // type:func
+CanimSideKeyInit = 0x80076588; // type:func
+__9CanimSide = 0x800765B4; // type:func
+_._9CanimSide = 0x80076600; // type:func
+CanimSideStart = 0x80076658; // type:func
+CanimSideApplyKey = 0x80076948; // type:func
+CanimSideKeepState = 0x80076BD8; // type:func
+CanimSideSetPrims = 0x80076E20; // type:func
+CanimSideBlendPrims = 0x8007702C; // type:func
+CanimSideUpdate = 0x800773E8; // type:func
+CanimSideNewKey = 0x80077490; // type:func
+CanimVertexKeyInit = 0x800774B8; // type:func
+__11CanimVertex = 0x800774E4; // type:func
+CanimVertexClear = 0x80077520; // type:func
+_._11CanimVertex = 0x80077544; // type:func
+CanimVertexStart = 0x8007759C; // type:func
+CanimVertexApplyKey = 0x800776F0; // type:func
+CanimVertexKeepState = 0x80077844; // type:func
+CanimVertexUpdate = 0x8007792C; // type:func
+CanimVertexNewKey = 0x80077BA0; // type:func
+gCanimBaseVtable = 0x800C8744;
+_vt.15CanimMoveCamera = 0x800C877C;
+_vt.9CanimMove = 0x800C87B4;
+_vt.9CanimSide = 0x800C87EC;
+_vt.11CanimVertex = 0x800C8824;
+gCanimStepNow = 0x800CB870;
+gCanimStepRun = 0x800CB874;
+gCanimStepGame = 0x800CB878;
+gCanimTimeNow = 0x800CB880;
+gCanimTimeRun = 0x800CB884;
+gCanimTimeGame = 0x800CB888;
+
+// The chunks' own copies of cobjet.h's MatRotationSV and anim.h's PosFromVec, a
+// function defined in a header compiled into each original file that uses it
+// (docs/decomp.md, "Renaming"): <Name>_<chunk>
+MatRotationSV_17 = 0x80033D1C; // type:func
+MatRotationSV_17b = 0x80034A08; // type:func
+MatRotationSV_18 = 0x800372E8; // type:func
+MatRotationSV_31 = 0x8004FE58; // type:func
+MatRotationSV_37 = 0x8005C5D8; // type:func
+MatRotationSV_41 = 0x80064310; // type:func
+MatRotationSV_44 = 0x8006973C; // type:func
+PosFromVec_51 = 0x80077BC8; // type:func
+
+// The fonts and their texts (chunk_55, include/langimg/font.h; docs/formats/vrm.md,
+// "FNTS"): texts measured and drawn a sprite per glyph, kerned by the font's pairs
+// or table or by the language file's kerning tables (KernTableGet, chunk_56), in
+// the colour and alignment the gFont globals set; and the table of keys and values
+// (KeyTable, chunks 55-56) the menus keep their fonts in. Plain names: no class
+// is known
+FontSetKerning = 0x8007F2AC; // type:func
+FontKernPair = 0x8007F2C8; // type:func
+FontLineWidthKerned = 0x8007F33C; // type:func
+FontTextSizeKerned = 0x8007F5E8; // type:func
+FontDrawKerned = 0x8007F948; // type:func
+FontDraw = 0x80080040; // type:func
+FontTextWidth = 0x800803C4; // type:func
+FontToSymbol = 0x800804B8; // type:func
+FontFromSymbol = 0x80080598; // type:func
+FontBlinkUpdate = 0x80080678; // type:func
+FontDrawEditing = 0x800806D4; // type:func
+FontDrawText = 0x80080F30; // type:func
+FontSetColour = 0x80080F8C; // type:func
+KeyTableInit = 0x8008106C; // type:func
+KeyTableDelete = 0x8008107C; // type:func
+KeyTableFree = 0x800810C0; // type:func
+KeyTableAlloc = 0x80081154; // type:func
+KeyTableAdd = 0x800811C4; // type:func
+KeyTableRemoveAt = 0x8008123C; // type:func
+KeyTableFind = 0x80081270; // type:func
+KeyTableFirstFree = 0x800812C4; // type:func
+KeyTableKey = 0x80081318; // type:func
+KernTableGet = 0x80081330; // type:func
+gFontFlags = 0x800C89D0;
+gFontMode = 0x800C89D4;
+gFontGrey = 0x800C89D5;
+gFontColour = 0x800C89D8;
+gFontColourG = 0x800C89D9;
+gFontColourB = 0x800C89DA;
+gFontPrimColour = 0x800C89DC;
+gFontSpacing = 0x800C89E0;
+gFontPalette = 0x800C89E4;
+gFontTable = 0x800C89E8;
+gFontBlink = 0x800C89EC;
+gFontBlinkFalling = 0x800C89F0;
+gKernTables = 0x800C8D8C;
+gFontBoxX = 0x800CBCD8;
+gFontBoxY = 0x800CBCDA;
+gFontBoxW = 0x800CBCDC;
+gFontBoxH = 0x800CBCDE;
+
+// The race's module set up and started (chunks 37-38, include/langimg/mr3.h):
+// CModuleMr3's vtable entries 2, 3 and 25, the race's entries and bikes reset and
+// placed on the grid, the ghost kept and shown, the boxes of the first three
+// places, and the replay's controls recorded, played and checked. Plain names
+// (Mr3...): the methods' own names aren't known
+Mr3ResetEntry = 0x8005B8D0; // type:func
+Mr3PlaceOnGrid = 0x8005BB44; // type:func
+Mr3KeepGhost = 0x8005BDE4; // type:func
+Mr3ShowGhost = 0x8005BEC4; // type:func
+Mr3ShowFinish = 0x8005BFEC; // type:func
+Mr3HidePlaces = 0x8005C0E4; // type:func
+Mr3ShowPlace = 0x8005C128; // type:func
+Mr3HidePlace = 0x8005C304; // type:func
+Mr3ClearPlace = 0x8005C3FC; // type:func
+Mr3Text = 0x8005C424; // type:func
+Mr3TrackName = 0x8005C46C; // type:func
+RaceLoadSounds = 0x8005C608; // type:func
+Mr3RaceInit = 0x8005C648; // type:func
+Mr3PlacesLayout = 0x8005CA00; // type:func
+Mr3SetupRace = 0x8005CDA4; // type:func
+Mr3Setup = 0x8005D12C; // type:func
+Mr3Start = 0x8005D15C; // type:func
+Mr3ResetBike = 0x8005DB70; // type:func
+Mr3SetupBike = 0x8005DC10; // type:func
+Mr3PlaceBike = 0x8005DD70; // type:func
+Mr3RecordControls = 0x8005DF6C; // type:func
+Mr3ReplayRestore = 0x8005E000; // type:func
+Mr3ReplayRecord = 0x8005E0D8; // type:func
+Mr3ReplayPlay = 0x8005E1D0; // type:func
+Mr3ReplayCheck = 0x8005E2A8; // type:func
+RaceEntryHitWalls = 0x8005EE48; // type:func
+
+// The modules' virtual functions (chunks 23-27, include/langimg/module.h),
+// named by their vtable entries: 2 create, 3 start, 4 draw, 5 a frame, 6 stop,
+// 7 destroy, 18 and 19 on and off a display, 20 and 21 the display's layout
+// attached and detached, 25 the game menu's scene set up. Plain C names, not
+// methods.
+CModuleCreate = 0x8003FD2C; // type:func
+CModuleStart = 0x8003FD4C; // type:func
+CModuleDestroy = 0x8003FD54; // type:func
+CModuleSetDisplay = 0x8003FD5C; // type:func
+CModuleClearDisplay = 0x8003FDD4; // type:func
+CModuleDisplayOff = 0x8003FE1C; // type:func
+CModuleGameMenuCreate = 0x800406A4; // type:func
+CModuleGameMenuStart = 0x800406E0; // type:func
+CModuleGameMenuInitScene = 0x80040A24; // type:func
+CModuleGameMenuDisplayOn = 0x80040C34; // type:func
+CModuleGameMenuDisplayOff = 0x80040CC8; // type:func
+CModuleGameMenuDestroy = 0x80040D1C; // type:func
+CModuleGameMenuStop = 0x80040DB8; // type:func
+CModuleGameMenuDraw = 0x80040E50; // type:func
+CModuleGameMenuFrame = 0x80040E98; // type:func
+CModuleGameMenuAttach = 0x8004184C; // type:func
+CModuleGameMenuDetach = 0x80041854; // type:func
+CModuleKeepStart = 0x80044D0C; // type:func
+CModuleKeepCreate = 0x80044D70; // type:func
+CModuleKeepDraw = 0x80044DB8; // type:func
+CModuleKeepFrame = 0x80044DFC; // type:func
+CModuleKeepStop = 0x80044E94; // type:func
+CModuleKeepDestroy = 0x80044ED8; // type:func
+CModuleKeepDetach = 0x80044F34; // type:func
+CModuleKeepSetLayoutV = 0x80044F3C; // type:func
+CModuleKeepSetLayout = 0x80044F9C; // type:func
+CModuleMenuLoad = 0x80046870; // type:func
+CModuleMenuSetupScene = 0x80046A74; // type:func
+CModuleMenuStart = 0x80046F2C; // type:func
+CModuleMenuDisplayOn = 0x800480EC; // type:func
+CModuleMenuDisplayOff = 0x8004818C; // type:func
+CModuleMenuDestroy = 0x800481E0; // type:func
+CModuleMenuDraw = 0x8004845C; // type:func
+CModuleMenuFrame = 0x80048494; // type:func
+CModuleMenuQuit = 0x800487D0; // type:func
+CModuleMenuAttach = 0x80048824; // type:func
+CModuleMenuDetach = 0x80048980; // type:func
+CModuleMr3DisplayOn = 0x80048EC4; // type:func
+CModuleMr3DisplayOff = 0x800490C8; // type:func
+CModuleMr3Attach = 0x8004911C; // type:func
+
+// The game menu's pages and keys (chunks 24-25, include/langimg/module.h): the
+// race's score pages filled in by their names (SCORE_RESULTS, SCORE_ENDRACE,
+// SCORE_TOP5, SCORE_CHAMP), a page opened as a menu (the pauses) or as a timed
+// caption (the replays'), and the keys' list at CModuleGameMenu + 0xA8. Plain
+// names.
+GameMenuShowResults = 0x8004185C; // type:func
+GameMenuFillScore = 0x80041E10; // type:func
+GameMenuFillResults = 0x80041F24; // type:func
+GameMenuFillEndRace = 0x800424E0; // type:func
+GameMenuFillTop5 = 0x80042944; // type:func
+GameMenuFillChamp = 0x80042A30; // type:func
+GameMenuOpenPage = 0x80042CF4; // type:func
+GameMenuOpenMenu = 0x80042FC0; // type:func
+GameMenuShowCaption = 0x80042FF0; // type:func
+GameMenuFillResultPages = 0x8004316C; // type:func
+GameMenuKeysInit = 0x800449A8; // type:func
+GameMenuKeysAdd = 0x80044A14; // type:func
+GameMenuKeysFindFrom = 0x80044AFC; // type:func
+GameMenuKeysFindNext = 0x80044B88; // type:func
+GameMenuKeysFindCurrent = 0x80044BF8; // type:func
+GameMenuKeysCurrent = 0x80044C54; // type:func
+GameMenuKeysFind = 0x80044C80; // type:func
 
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),

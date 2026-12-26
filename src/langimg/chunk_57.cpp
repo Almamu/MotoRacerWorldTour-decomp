@@ -1,8 +1,13 @@
 #include "common.h"
+#include "langimg/font.h"
 #include "mulshift.h"
+#include "langimg/bike.h"
+#include "langimg/dashboard.h"
 #include "langimg/display.h"
+#include "langimg/mr3.h"
 #include "langimg/screen.h"
 #include "langimg/strutil.h"
+#include "langimg/timer.h"
 
 // The HUD's two players: their messages, timers and names
 struct Hud57 {
@@ -75,62 +80,14 @@ struct Msg57 {
     u8 m_06[6];
 };
 
-struct Time57 {
-    int m_t : 30;
-    u32 m_f : 2;
-};
-
-// The bike the dashboard shows (chunk_09's Bike)
-struct Phys57 {
-    u8 m_00[0x12C];
-    s8 m_12C; // its gear
-    u8 m_12D[3];
-    short m_130; // its engine speed
-    u8 m_132[0x1B2];
-    int m_2E4;
-    int m_2E8;
-};
-// A racer (chunk_36's Bike36): its kind in bits 1-5
-struct Racer57 {
-    u32 m_00;
-    u8 m_04[0x2C];
-    Phys57 *m_30;
-    u8 m_34[0x2EC];
-    s8 m_320;
-};
 struct Gauge57 {
     u8 m_00[0xE0];
     int m_E0;
 };
-struct Hold57 {
-    u8 m_00[0x52C];
-    int m_52C;
-};
-struct Run57 {
-    u32 m_00;
-    u8 m_04[0xC];
-    Hold57 *m_10;
-};
-struct Game57 {
-    u32 m_00;
-    u32 m_04; // 2: the race's times shown
-    u8 m_08[0x370];
-    Run57 *m_378;
-};
 
-extern Time57 gTimerNow; // the clock
-extern u32 gTimerGameTime;
-extern int gTimerFrameMs; // the frame's length
 extern int D_800CBD30[1]; // six settings words (declared with one, so reached through $gp)
-extern Game57 *gRace;
 extern int D_800D49A4;
-extern int
-    D_800CBCE0; // the dashboard (0x50 bytes), declared small: its address is one `la` at each use
-extern short D_800CBD24, D_800CBD26;
-extern s8 D_800CBD28, D_800CBD29;
 extern Msg57 D_800C73F8[];
-extern int D_800C89D0;
-extern int D_800C89D8;
 extern int D_800CC078[];
 extern char D_800D4798;
 extern char D_800C8B50[];
@@ -157,9 +114,7 @@ struct Box57 {
 
 extern "C" {
 int sprintf(char *buf, const char *fmt, ...);
-void func_80080F8C(void);
 int func_80089354(void *m, int *a);
-void func_80080040(int font, char *s, int x, int y, int *h);
 void func_8008386C(Txt57 *t, int i);
 void func_80083A44(Hud57 *h, int i);
 void func_80083AB8(Hud57 *h, int i, Bike57 *b);
@@ -173,18 +128,13 @@ int func_800846AC(int a, int b, int c, int d, int e, int f);
 void func_800846FC(void);
 void func_80084D58(void);
 void func_80084B1C(int x, int y);
-void func_80019FA4(int *d, int a, int b);
-void func_80019FB0(int *d, int x, int y);
-void func_80019FBC(int *d, int v);
-void func_80019FF8(int *d, int on);
-int func_800334B0(Phys57 *b);
+int MotoShouldShiftUp(CobjetMotoHumain *b);
 void func_80083380(Txt57 *t, int i, int v, int c);
 void func_8008350C(Txt57 *t, int i);
 void func_8008388C(Hud57 *h, int i, int k, Box57 *w, int flags, int c);
 void func_800831BC(Txt57 *t, int i, int k, Box57 *w, int flags);
-short func_800803C4(int a, char *b);
 int func_80083E78(Hud57 *h, int i);
-char *func_8005C424(Game57 *g, int i);
+char *Mr3Text(CModuleMr3 *g, int i);
 char *strcpy(char *d, const char *s);
 }
 extern u8 *D_800CC0A4[]; // the stars' image (an array: its address loaded split)
@@ -204,7 +154,6 @@ struct Label57 {
 extern u8 D_800C885C;  // the image's mode
 extern u8 D_800C885D;  // its alpha
 extern int D_800C8860; // its colour
-extern u8 D_800C89D4, D_800C89D5;
 extern "C" void func_80077BE4(int img, int a, int x, int y);
 extern "C" void func_80083618(Label57 *l, int i);
 
@@ -247,7 +196,7 @@ void func_800831BC(Txt57 *t, int i, int k, Box57 *w, int flags) {
         if (k != -1) {
             tex = D_800CC030[k];
         }
-        sw = func_800803C4(D_800CBD58, D_800C8B44);
+        sw = FontTextWidth((Font *)D_800CBD58, D_800C8B44);
         tw = 0;
         th = 0;
         fh = *D_800CBD5C;
@@ -397,16 +346,16 @@ void func_80083618(Label57 *l, int i) {
             D_800C8860 = 0xFFFFFF;
             func_80077BE4(l->m_5C[i], 0x200, x, y);
         }
-        D_800C89D0 = 0;
-        if (D_800C89D4 != 8 || D_800C89D5) {
-            D_800C89D4 = 8;
-            D_800C89D5 = 0;
-            func_80080F8C();
+        gFontFlags = 0;
+        if (gFontMode != 8 || gFontGrey) {
+            gFontMode = 8;
+            gFontGrey = 0;
+            FontSetColour();
         }
         {
             int *f = &(&D_800CBD58)[l->m_00[i]];
 
-            func_80080040(*f, l->m_18[i], x + m, y + 3, (int *)r);
+            FontDraw((Font *)*f, l->m_18[i], x + m, y + 3, (short *)r);
         }
         /* the width read, then copied (the original's lh $v0, addu $t1,
          * $v0); v kept to the end by its dead store below */
@@ -652,17 +601,17 @@ int func_80083E78(Hud57 *h, int i) {
         u8 *img;
 
         r = 1;
-        D_800C89D0 = 0;
-        if (D_800C89D4 != 8 || D_800C89D5) {
-            D_800C89D4 = 8;
-            D_800C89D5 = 0;
-            func_80080F8C();
+        gFontFlags = 0;
+        if (gFontMode != 8 || gFontGrey) {
+            gFontMode = 8;
+            gFontGrey = 0;
+            FontSetColour();
         }
-        if (D_800C89D8 != 0xFFFFFF) {
-            D_800C89D8 = 0xFFFFFF;
-            func_80080F8C();
+        if (gFontColour != 0xFFFFFF) {
+            gFontColour = 0xFFFFFF;
+            FontSetColour();
         }
-        func_80080040((int)D_800CBD5C, h->m_3C[i], x, y, 0);
+        FontDraw((Font *)D_800CBD5C, h->m_3C[i], x, y, 0);
         if (h->m_84[i]) {
             u8 *m = (u8 *)h->m_84[i];
             int w = (m[4] - m[0] + 1) >> 1;
@@ -688,19 +637,19 @@ int func_80083E78(Hud57 *h, int i) {
                         f = 0;
                     }
                     *t++ = ' ';
-                    u = func_8005C424(gRace, 0x31);
+                    u = Mr3Text(gRace, 0x31);
                     if (u) {
                         strcpy(t, u);
                     }
                 }
-                D_800C89D0 = 0x110;
-                if (D_800C89D8 != 0xFF) {
-                    D_800C89D8 = 0xFF;
-                    func_80080F8C();
+                gFontFlags = 0x110;
+                if (gFontColour != 0xFF) {
+                    gFontColour = 0xFF;
+                    FontSetColour();
                 }
                 // The font by its byte offset: as (&D_800CBD58)[f] the table's
                 // address is set up before f * 4 (3 off)
-                func_80080040(*(int *)((char *)&D_800CBD58 + (f << 2)), buf, x + w, y + hh, 0);
+                FontDraw(*(Font **)((char *)&D_800CBD58 + (f << 2)), buf, x + w, y + hh, 0);
             }
             D_800C885C = 0;
             D_800C885D = 0x80;
@@ -792,15 +741,9 @@ struct Scr57 {
     u8 m_00[0x30];
     int m_30, m_34; // its size
 };
-struct Add57 {
-    u8 m_00[4];
-    int m_04;
-};
 extern Scr57 *D_800CBD3C;
 extern int D_800CBD40;
-extern Add57 *D_800CAE80;
 extern int D_800C8A04;
-extern int gTimerElapsed;
 extern int D_800CBD58_far[] __asm__("D_800CBD58_far");
 extern "C" void func_800842E8(LblList57 *l, int first, int last, int stored);
 
@@ -810,7 +753,7 @@ extern "C" void func_800842E8(LblList57 *l, int first, int last, int stored);
  * one variable, and the colour indices are masked int fields. */
 void func_800842E8(LblList57 *l, int first, int last, int stored) {
     Scr57 *sc = D_800CBD3C;
-    int mask = D_800CAE80->m_04;
+    int mask = gModuleAdding->m_04;
     int i;
 
     for (i = first; i <= last; i++) {
@@ -899,20 +842,20 @@ void func_800842E8(LblList57 *l, int first, int last, int stored) {
             c = o->m_1C.c1 & 0x1F;
         have:
             rgb = tab[c] & 0xFFFFFF;
-            if (rgb != D_800C89D8) {
-                D_800C89D8 = rgb;
-                func_80080F8C();
+            if (rgb != gFontColour) {
+                gFontColour = rgb;
+                FontSetColour();
             }
         }
-        D_800C89D0 = o->m_14.z2 | o->m_14.z1;
+        gFontFlags = o->m_14.z2 | o->m_14.z1;
         if (o->m_1C.timer > 0 && !(o->m_1C.mask & mask)) {
             continue;
         }
         {
-            int ox = gScreen->m_18;
-            int oy = gScreen->m_20;
+            int ox = gScreen->m_left;
+            int oy = gScreen->m_top;
 
-            func_80080040(D_800CBD58_far[o->m_18.font], f, x + ox, y + oy, (int *)o);
+            FontDraw((Font *)D_800CBD58_far[o->m_18.font], f, x + ox, y + oy, (short *)o);
             o->m_00 -= ox;
             o->m_02 -= oy;
         }
@@ -957,7 +900,7 @@ struct Rider57 {
     int m_10; // where it is along the track; < 0: -(the lap's bit)
     int m_14; // then this
     u8 m_18[0x18];
-    Phys57 *m_30;
+    CobjetMotoHumain *m_30;
     u8 m_34[4];
     int m_38; // which side of the gauge its mark points to
     u8 m_3C[7];
@@ -986,7 +929,7 @@ extern short D_800CBD4A;
 extern short D_800CBD4C; // and y
 extern short D_800CBD4E;
 extern u32 D_800C8A60[]; // the racers' colours
-extern "C" void func_800826BC(View57 *v, Game57 *g);
+extern "C" void func_800826BC(View57 *v, CModuleMr3 *g);
 #define ADD_PRIM57_E(ot, p) \
     ({ \
         u32 _l, _p; \
@@ -1008,7 +951,7 @@ extern "C" void func_800826BC(View57 *v, Game57 *g);
  * differ) and a mark for each racer in the race where it is along it, in
  * its colour (red for the others), shown while the clock has its lap's bit;
  * with both ends the same, func_800826BC instead. */
-extern "C" void func_80084720(Game57 *g, View57 *v) {
+extern "C" void func_80084720(CModuleMr3 *g, View57 *v) {
     int x0 = D_800CBD48;
     int x1 = D_800CBD4A;
     int y0 = D_800CBD4C;
@@ -1038,7 +981,7 @@ extern "C" void func_80084720(Game57 *g, View57 *v) {
             ADD_PRIM57_E(gOt + 1, gPacketNext);
             gPacketNext += 0x10;
         }
-        f = (Field57 *)g->m_378;
+        f = (Field57 *)g->m_race;
         for (i = 4; i >= 0; i--) {
             Rider57 *r = &f->m_2E8[i];
 
@@ -1126,64 +1069,64 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_57", func_80084720);
  * speed, the gear and its warnings, then whether it's lit. */
 void func_80084B1C(int x, int y) {
     int *w = D_800CBD30;
-    Racer57 *s = (Racer57 *)w[1];
+    RaceEntry *s = (RaceEntry *)w[1];
 
-    if (s && (int)(s->m_00 << 26) >> 27 == 1 &&
-        (!s->m_320 || gRace->m_378->m_10->m_52C == 1 || gRace->m_378->m_10->m_52C == 2)) {
+    if (s && (int)(s->m_flags << 26) >> 27 == 1 &&
+        (!s->m_320 || gRace->m_race->m_10->m_state == 1 || gRace->m_race->m_10->m_state == 2)) {
         int k, a, f, on;
-        Racer57 *r;
-        Phys57 *b;
+        RaceEntry *r;
+        CobjetMotoHumain *b;
         int g;
 
         k = (gDisplay->m_0C << 12) / 320;
-        func_80019FA4((int *)&D_800CBCE0, k, k * ((Gauge57 *)w[3])->m_E0 >> 12);
-        r = (Racer57 *)w[1];
-        a = (int)(r->m_00 << 26) >> 27 == 1;
-        b = r->m_30;
-        func_80019FB0((int *)&D_800CBCE0, x - 0x56, y - 0x2C);
-        func_80019FBC((int *)&D_800CBCE0, b->m_130);
+        DashboardSetScale((Dashboard *)&gDashboardSmall, k, k * ((Gauge57 *)w[3])->m_E0 >> 12);
+        r = (RaceEntry *)w[1];
+        a = (int)(r->m_flags << 26) >> 27 == 1;
+        b = (CobjetMotoHumain *)r->m_bike; // kind 1: the human's
+        DashboardSetPosition((Dashboard *)&gDashboardSmall, x - 0x56, y - 0x2C);
+        DashboardSetRevs((Dashboard *)&gDashboardSmall, b->m_130);
         if (a) {
             int t = w[5];
             int warn = 0;
             int up;
 
-            if (b->m_2E8) {
+            if (b->m_overheated) {
                 warn = 1;
                 if ((t & 7) < 3) {
                     warn = 0;
                 }
             }
             f = 0;
-            if (b->m_2E8) {
+            if (b->m_overheated) {
                 f = !(t & 7);
             }
             if (f) {
-                func_8006CA84(0x44, 0x7F);
+                SfxPlay(0x44, 0x7F);
             }
             g = b->m_12C;
             up = 0;
             if (!(((t + 4) & 7) < 3)) {
-                up = func_800334B0(b) != 0;
+                up = MotoShouldShiftUp(b) != 0;
             }
-            D_800CBD26 = g;
-            D_800CBD29 = up;
-            Put57(&D_800CBD24, b->m_2E4);
-            D_800CBD28 = warn;
+            gDashboardGear = g;
+            gDashboardShift = up;
+            Put57(&gDashboardBar, b->m_heat);
+            gDashboardWarn = warn;
         } else {
             /* read into an int first: stored straight to the short, the
              * s8 is loaded unsigned and sign-extended by shifts */
             int gear = b->m_12C;
 
-            D_800CBD26 = gear;
-            D_800CBD29 = 0;
+            gDashboardGear = gear;
+            gDashboardShift = 0;
         }
-        if (gRace->m_378->m_10->m_52C != 5) {
+        if (gRace->m_race->m_10->m_state != 5) {
             on = 0;
-            if (gRace->m_378->m_10->m_52C != 6 &&
-                (!(gRace->m_378->m_00 & 0xA8) || D_800D49A4 == 1)) {
+            if (gRace->m_race->m_10->m_state != 6 &&
+                (!(gRace->m_race->m_00 & 0xA8) || D_800D49A4 == 1)) {
                 on = 1;
             }
-            func_80019FF8((int *)&D_800CBCE0, on);
+            DashboardDraw((Dashboard *)&gDashboardSmall, on);
         }
     }
 }
@@ -1193,18 +1136,18 @@ void func_80084D58(void) {
         int font;
         int h[2];
 
-        D_800C89D0 = 0x110;
+        gFontFlags = 0x110;
         font = D_800CC078[0];
-        if (D_800C89D8 != 0xFFFF) {
-            D_800C89D8 = 0xFFFF;
-            func_80080F8C();
+        if (gFontColour != 0xFFFF) {
+            gFontColour = 0xFFFF;
+            FontSetColour();
         }
         sprintf(&D_800D4798, D_800C8B50);
         if (func_80089354(&gDisplay->m_screens, h)) {
-            int x = gScreen->m_28;
-            int y = gScreen->m_34;
+            int x = gScreen->m_cx;
+            int y = gScreen->m_innerH;
 
-            func_80080040(font, &D_800D4798, x, y / 2, 0);
+            FontDraw((Font *)font, &D_800D4798, x, y / 2, 0);
         }
     }
 }
@@ -1225,7 +1168,7 @@ struct Mark57 {
 extern u32 D_800D49F0; // which markers are shown
 extern Mark57 D_800CBD68[5];
 extern int D_800C8B58[]; // the distances' shifts
-extern "C" Mark57 *func_80085284(Mark57 *m, int a, Phys57 **bodies, int s);
+extern "C" Mark57 *func_80085284(Mark57 *m, int a, CobjetMotoHumain **bodies, int s);
 
 #ifdef NON_MATCHING
 // Written in full in the original's order (its loop constants hoisted by -fmove-all-movables); registers differ (257 off, 164 aligned). Each marker's two packets are linked in each arm (the original repeats the links), the draw mode's tag stored before the pointer's step: the original addresses the markers' fields from three bases off D_800CBD68 (its +8 and +0xC as their own symbols) and keeps the list in $a1 until the call; GCC derives the bases from one pointer, keeps D_800CBD68's address in a saved register and spills the arguments when the markers are indexed.
@@ -1243,8 +1186,8 @@ extern "C" void func_80084E1C(Field57 *f, int a, Rider57 *me, int s) {
     }
     list = 0;
     if (show) {
-        Phys57 *bodies[6];
-        Phys57 **bp = bodies;
+        CobjetMotoHumain *bodies[6];
+        CobjetMotoHumain **bp = bodies;
         int n = 0;
         int i;
         int k;
@@ -1296,7 +1239,7 @@ extern "C" void func_80084E1C(Field57 *f, int a, Rider57 *me, int s) {
                 int y;
 
                 if (list->kind == 3) {
-                    list->y = gScreen->m_24 - 14;
+                    list->y = gScreen->m_bottom - 14;
                 }
                 if (bit & 6) {
                     int x2;

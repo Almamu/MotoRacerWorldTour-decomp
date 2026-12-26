@@ -5,6 +5,7 @@
 #include "langimg/display.h"
 #include "psyq.h"
 #include "gte.h"
+#include "langimg/mr3.h"
 
 /* (docs/matching/issue-61-langimg-chunk60.md) */
 
@@ -164,11 +165,6 @@ struct Tbl60 {
     u8 m_54[4];
     short *m_58;
 };
-struct Game60 {
-    u8 m_00[0xC70];
-    Tbl60 *m_C70;
-};
-extern Game60 *gRace;
 // What func_8008A70C is given: the entry's index at 0xA
 struct Want60 {
     u8 m_00[0xA];
@@ -188,12 +184,10 @@ struct Hold60 {
 
 extern int D_800C8C74;
 void __builtin_delete(void *p);
-void func_800961A0(void *a);
 void func_80089A3C(void *p);
 void func_80089BF8(void *p);
 void func_80089FB4(void *p);
 
-void func_800893C8(void *a);
 void *func_80089950(void *p);
 void func_80089980(void *p, int flags);
 void *func_80089AF8(void *p);
@@ -209,7 +203,6 @@ void func_8008A4E4(List60 *l, Node60 *n);
 void *func_800B5990(int n, int size);
 void ClearOTagR(u_long *ot, int n);
 void *memset(void *p, int c, size_t n);
-int func_8009574C(Screen *o, int a);
 extern int gPacketNext_far; // gPacketNext by its second name, not one of the small globals
 
 void func_80089AA4(Pieces60 *o);
@@ -217,7 +210,6 @@ Hold60 *func_8008A06C(Hold60 *h);
 void func_80089F5C(Pool60 *p, int n);
 void func_800899C4(Pieces60 *o, int n, int size);
 void func_80089C7C(Ids60 *o);
-void func_800893E8(CameraLens *p);
 extern short gTanTable[];
 long ratan2(long y, long x);
 int func_80089354(ScreenList *m, int a);
@@ -281,19 +273,19 @@ int ScreenListSelect(ScreenList *m, int i) {
 int func_80089354(ScreenList *m, int a) {
     int r = 0;
 
-    if (a && m->m_cur >= 0 && m->m_cur < m->m_n && m->m_items[m->m_cur]->m_38) {
-        r = func_8009574C(m->m_items[m->m_cur], a);
+    if (a && m->m_cur >= 0 && m->m_cur < m->m_n && m->m_items[m->m_cur]->m_placed) {
+        r = ScreenGetRect(m->m_items[m->m_cur], (RECT *)a);
     }
     return r;
 }
 
-void func_800893C8(void *a) {
-    func_800961A0(a);
+void ScreenDelete(Screen *a) {
+    ScreenFreeOt(a);
 }
 
 // The projection's derived values: its focal length, the half-height and the
 // field of view's angle (as chunk_65's LensUpdate)
-void func_800893E8(CameraLens *p) {
+void LensSetup(CameraLens *p) {
     int a = p->m_20 * p->m_44 / p->m_24;
     int t;
 
@@ -726,13 +718,6 @@ struct Win60 {
     u16 m_6E; // the tallest
     u16 m_70;
 };
-struct Mode60 {
-    int m_00; // 0x80: the second setting
-};
-struct Game60b {
-    u8 m_00[0x378];
-    Mode60 *m_378;
-};
 extern int D_800C8D2C;
 extern s8 D_800C8D30;
 extern s8 D_800C8D31;
@@ -793,7 +778,7 @@ void func_8008A250(Win60 *o) {
     if (t < b) {
         t = b;
     }
-    if (((Game60b *)gRace)->m_378->m_00 == 0x80) {
+    if (gRace->m_race->m_00 == 0x80) {
         f = D_800C8D31;
     } else {
         f = D_800C8D30;

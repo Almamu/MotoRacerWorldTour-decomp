@@ -7,7 +7,7 @@ Commands of the game's scripts, run on the game object (`Game22`, chunk_69's
 - an entry of a named list, by number (the name built with `sprintf`);
 - a list's entry started, once (the `0x100` flag), or a flag set when
   the number is -1;
-- values passed to `func_8003FC28` through the object's table at
+- values passed to `ScenePlaySound` through the object's table at
   `m_15C`;
 - the view's callback run.
 
@@ -26,19 +26,19 @@ globals.
 
 ## Notes
 
-- **A redundant test kept.** `func_8003DD8C` and `func_8003DE84` return
+- **A redundant test kept.** `SceneKeyLeft` and `SceneKeyRight` return
   when the mode is 8 and then when it isn't 0. Written as one condition
   (`== 8 || != 0`), GCC folds it to `!= 0`; as two `if` statements,
   both tests stay, as in the original.
-- **A callback given the object.** `func_8003D60C` calls the view's
+- **A callback given the object.** `SceneDisp` calls the view's
   callback with `$a0` untouched, so the callback takes the game object;
   declared without arguments, GCC put the view in `$a0`.
-- **An argument read early.** `func_8003D7F0` reads `sp[-3]` before
+- **An argument read early.** `ScriptCondChangePage` reads `sp[-3]` before
   testing the flags; read where it's used, the loads moved.
-- **Both branches call.** `func_8003D970` calls `func_8003FC28` with one
+- **Both branches call.** `ScriptCondPlaySnd` calls `ScenePlaySound` with one
   of two arguments; written with the call in both branches of an `if`,
   as the original's duplicated setup shows, it matched.
-- **A `do { } while (0)` (the permuter).** `func_8003D9CC` loads its
+- **A `do { } while (0)` (the permuter).** `SceneKeyClear` loads its
   index before the table's address; with the index in a local and an
   empty `do { } while (0)` before the store, it matched. A workaround,
   marked at the use.
@@ -48,20 +48,20 @@ globals.
 
 ## Second pass
 
-- `func_8003E5B0`: chunk_22 built with `-fmove-all-movables`, with no source change (its six constants hoisted).
+- `SceneSetButtonImage`: chunk_22 built with `-fmove-all-movables`, with no source change (its six constants hoisted).
 
 ## Third pass
 
-- `func_8003E3AC` (new): the two sets of the scripts' handlers
-  registered through `func_8003EC90`, each set's context (`Arg22` at 0x3C
+- `SceneKeysInit` (new): the two sets of the scripts' handlers
+  registered through `SceneSetKey`, each set's context (`Arg22` at 0x3C
   and 0x44) stored in its slot; the function addresses stay in saved
   registers across the calls as written.
-- `func_8003EC90` (new): a handler stored by its kind into a slot's two
+- `SceneSetKey` (new): a handler stored by its kind into a slot's two
   copies (0x08-0x40 and 0x44-0x94), all of them for kind 0, through a
   `switch`; the slot's words are now named by offset.
-- `func_8003F0F8` (new): a slot's handler read by its kind (a `switch`, 9
+- `SceneGetKey` (new): a slot's handler read by its kind (a `switch`, 9
   and 13 sharing a case).
-- `func_8003DF7C` and `func_8003E194` (new, parked): the timed keys'
+- `SceneKeyUp` and `SceneKeyDown` (new, parked): the timed keys'
   handlers, the same code with other callees: a key held (0xFE) steps two
   timers, released (0xFF) starts one. The mode is read again after the
   flag 0x80 is cleared (`mode = g->m_A90;` after the store), the cases
@@ -72,19 +72,19 @@ globals.
 
 ## Inline-helpers pass
 
-- `func_8003DF7C` and `func_8003E194` match with the script context copied
+- `SceneKeyUp` and `SceneKeyDown` match with the script context copied
   into a local first (`Arg22 *cc = c;`, the context then read through
   `cc`): the copy and the view then take the original's saved registers
   (`$s3`/`$s4`).
-- `func_8003D9EC`: the same copy takes it from 47 to 37 off; left: the
+- `SceneKeyPress`: the same copy takes it from 47 to 37 off; left: the
   table's address formed in both of the view's branches, the loop counter
   cleared later and an object's copy in `$a1`.
 
 ## Large functions pass
 
-- `func_8003E6FC` (357 instructions, the scene's labels by mode: the
+- `SceneDrawButtons` (357 instructions, the scene's labels by mode: the
   image picked by 0x178, the texts through chunk_58's `func_80086A38`
-  and `func_80080F30`, then a highlight box as a GPU packet and a draw
+  and `FontDrawText`, then a highlight box as a GPU packet and a draw
   mode) is written and parked, 35 off. The text id read either from the
   view's word or the scene is two calls, one per arm (merged by GCC as in
   the original); the element's state is read through `e->m_28` at each
@@ -92,7 +92,7 @@ globals.
   its own pointer before the draw mode (the "GPU packets" idiom). Left:
   the first loop's counter and flag zeroed in the other order, and the
   packets' registers.
-- `func_8003F314` (new, parked): each of the scene's records given its
+- `SceneBindPages` (new, parked): each of the scene's records given its
   value from the script's second table by its name, and four more from
   the first by names made from it (`sprintf`), the lookups inline
   functions writing the found entry to a stack slot. One shared slot for
@@ -104,34 +104,34 @@ globals.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8003D60C` | matches | the view's callback |
-| `func_8003D674` | matches | a named list's entry |
-| `func_8003D714` | matches | one of two arguments |
-| `func_8003D73C`, `func_8003D7F0` | match | a list's entry started, once |
-| `func_8003D8B4`, `func_8003D8FC` | match | the `0x100` flag set |
-| `func_8003D924`, `func_8003D970` | match | values through the table |
-| `func_8003D9CC` | matches | a slot cleared (a `do { } while (0)`) |
-| `func_8003D9EC`, `func_8003DB9C` | matches | the table declared 8 bytes long (Group 2h) |
-| `func_8003DD8C`, `func_8003DE84` | match | a key's handlers |
-| `func_8003DF7C`, `func_8003E194` | match | the timed keys' handlers (the context copied into a local) |
-| `func_8003E3AC` | matches | the handlers registered |
-| `func_8003E5B0` | matches | the state from the pairs |
-| `func_8003E6FC` | matches | the HUD labels by mode and a highlight box |
+| `SceneDisp` | matches | the view's callback |
+| `ScriptPageDLInt` | matches | a named list's entry |
+| `ScriptIf` | matches | one of two arguments |
+| `ScriptChangePage`, `ScriptCondChangePage` | match | a list's entry started, once |
+| `ScriptGoBackPage`, `ScriptEndMenu` | match | the `0x100` flag set |
+| `ScriptPlaySnd`, `ScriptCondPlaySnd` | match | values through the table |
+| `SceneKeyClear` | matches | a slot cleared (a `do { } while (0)`) |
+| `SceneKeyPress`, `SceneKeyBack` | matches | the table declared 8 bytes long (Group 2h) |
+| `SceneKeyLeft`, `SceneKeyRight` | match | a key's handlers |
+| `SceneKeyUp`, `SceneKeyDown` | match | the timed keys' handlers (the context copied into a local) |
+| `SceneKeysInit` | matches | the handlers registered |
+| `SceneSetButtonImage` | matches | the state from the pairs |
+| `SceneDrawButtons` | matches | the HUD labels by mode and a highlight box |
 | `func_8003EC6C` | matches | a slot's value |
-| `func_8003EC90` | matches | a handler stored by kind |
-| `func_8003F0F8` | matches | a handler read by kind |
-| `func_8003F314` | matches | the records' five values by name (chunk_22b, `-fno-gcse`) |
+| `SceneSetKey` | matches | a handler stored by kind |
+| `SceneGetKey` | matches | a handler read by kind |
+| `SceneBindPages` | matches | the records' five values by name (chunk_22b, `-fno-gcse`) |
 
 ## Group 2, wave 4
 
-`func_8003E6FC` from 35 to 23 off: the second packet's `XY22` word stored
+`SceneDrawButtons` from 35 to 23 off: the second packet's `XY22` word stored
 in a `do { } while (0)` (`tools/sweep.py dowhile`) gave the packets after
 it the original's registers. Left: the first loop's counter and flag
 zeroed in the other order and a few of the packets' registers.
 
 ## Group 2b, wave 4
 
-`func_8003F314` matches with `-fno-gcse`: global CSE moved the records'
+`SceneBindPages` matches with `-fno-gcse`: global CSE moved the records'
 table load after the first lookup above the found entry's test (the
 original loads it in the branch, then again after it). The chunk was cut
 there into chunk_22b (`config/langimg.yaml`, the Makefile;
@@ -139,43 +139,43 @@ there into chunk_22b (`config/langimg.yaml`, the Makefile;
 flag; the parked functions before it are further off with the flag. With
 it the first record store is written in place, not through `Rec22 *r`.
 
-A sweep of the parked functions with flags: `func_8003DB9C` goes from 97
+A sweep of the parked functions with flags: `SceneKeyBack` goes from 97
 to 40 off with `-fno-rerun-cse-after-loop` (`-fno-gcse` doesn't help it);
-`func_8003D9EC` and `func_8003E6FC` are further off with either.
+`SceneKeyPress` and `SceneDrawButtons` are further off with either.
 
 ## Group 2c, wave 4
 
-`func_8003DB9C` with `-fno-rerun-cse-after-loop` (40 off): most of the
+`SceneKeyBack` with `-fno-rerun-cse-after-loop` (40 off): most of the
 97 without the flag is one instruction out of place; what really differs
-is the same with or without it. The table `D_800C4D98` is read at the
+is the same with or without it. The table `gSceneKeyTaken` is read at the
 start and written at the end, and the original keeps its whole address
 (`lui`/`addiu` into `$s7`, an unsplit-looking pair after the index's
 load) across the loops, where GCC keeps only the `%hi` in `$s7` and adds
 the `%lo` at each use (GCSE merged the two `high`s but not the
-`lo_sum`s). `func_8003D9EC` has the same. Tried: the table as a small
+`lo_sum`s). `SceneKeyPress` has the same. Tried: the table as a small
 global through an asm label (one `la`: then GCC folds the `- 1` into the
-address, `%lo(D_800C4D98) - 4` or `lw -4`), a pointer local to the table
-at the top or around each use, `&D_800C4D98[...]` in a local, the index
+address, `%lo(gSceneKeyTaken) - 4` or `lw -4`), a pointer local to the table
+at the top or around each use, `&gSceneKeyTaken[...]` in a local, the index
 in a local with a `do { } while (0)` before the access (as the matched
-`func_8003D9CC`), `(D_800C4D98 - 1)[...]` and `*(D_800C4D98 + ...)`,
+`SceneKeyClear`), `(gSceneKeyTaken - 1)[...]` and `*(gSceneKeyTaken + ...)`,
 and the `-O2` pass switches with and without the flag; nothing gives the
 whole address one register. A short permuter run found nothing.
 
 ## Group 2h, wave 4
 
-`func_8003D9EC` and `func_8003DB9C` match. The table is declared a second
-time with a size that fits `-G8` small data, `extern int D_800C4D98s[2]
-__asm__("D_800C4D98");` (the coordinator's lead from chunk_46/49/52): GCC
+`SceneKeyPress` and `SceneKeyBack` match. The table is declared a second
+time with a size that fits `-G8` small data, `extern int gSceneKeyTakenArr[2]
+__asm__("gSceneKeyTaken");` (the coordinator's lead from chunk_46/49/52): GCC
 then adds the index before the address and keeps the whole address in
 `$s5`/`$s7` for both uses, with no flag and the `- 1` not folded (the
 earlier "small global" try was a `char` alias taken by address, which is a
-constant `la`). `func_8003DB9C` matched with that alone. `func_8003D9EC`
-also needed `func_8003CDEC` declared with its second argument (the
+constant `la`). `SceneKeyBack` matched with that alone. `SceneKeyPress`
+also needed `ScenePress` declared with its second argument (the
 object, chunk_21's definition takes it: the original copies the object to
 `$a1` for it) and `i = 0` before the table's test (the original zeroes
 the counter in that branch's delay slot).
 
-`func_8003E6FC` from 23 to 21 off: its draw mode's word in a
+`SceneDrawButtons` from 23 to 21 off: its draw mode's word in a
 local before the call (`u32 mode = 0xE1000240;`) puts every instruction in
 place (23 off, 0 runs), and the first link as a statement expression
 (`ADD_PRIM22E`) gives 21; left are the two links' registers (the
@@ -184,12 +184,12 @@ pointer and the mode, which here come later in local alloc's order).
 
 ## Group 2i, wave 4
 
-`func_8003E6FC` from 21 to 19: `p`'s assignment before `SetDM22` in a
+`SceneDrawButtons` from 21 to 19: `p`'s assignment before `SetDM22` in a
 `do { } while (0)` (`tools/sweep.py dowhile`).
 
 ## Group 2l, wave 4
 
-`func_8003E6FC` (17 aligned): the first loop's flag and counter are zeroed
+`SceneDrawButtons` (17 aligned): the first loop's flag and counter are zeroed
 in the other order. The original zeroes `found` at the join after the
 image's block and `i` in the `blez`'s delay slot; GCC does it the other
 way round. Swapping the two in the source, `for (i = 0, found = 0; ...)`,
@@ -199,7 +199,7 @@ registers but zeroes it too early (16 aligned, 36 by position).
 
 ## Group 2m, wave 4
 
-- `func_8003E6FC`: 19/17 -> 17/17, no opcode run out of place. The second
+- `SceneDrawButtons`: 19/17 -> 17/17, no opcode run out of place. The second
   scan (the elements' state) sets a flag of its own (`found2`): with one
   `found` for both scans, the first loop's flag and counter were zeroed in
   the other order (the delay slot took the flag). The draw mode packet,
@@ -213,7 +213,7 @@ registers but zeroes it too early (16 aligned, 36 by position).
 
 ## Group 2n, wave 4
 
-`func_8003E6FC` (17 aligned). In the original the packet pointer is a
+`SceneDrawButtons` (17 aligned). In the original the packet pointer is a
 copy (`addu $v0, $t3`) of the first link's operand, which is in `$t3`.
 Here it is in `$a1`. Setting `p = (u32 *)gPacketNext` before the first
 link (with the link given `p` or the global, in a `do { }` or not) drops
@@ -230,7 +230,7 @@ two `$v1`. None of these change it (17 to 20 aligned):
 
 ## Group 2u, wave 4
 
-- `func_8003E6FC` (17 aligned). By `tools/regprio.py --local` the second
+- `SceneDrawButtons` (17 aligned). By `tools/regprio.py --local` the second
   link's `ot` (5 references over 2 insns, priority 50000) is allocated
   before the packet pointer (10 over 11, 27273), takes `$v0`, and the
   pointer gets `$a1`; the original has the pointer in `$v0` and `ot` in
@@ -243,7 +243,7 @@ two `$v1`. None of these change it (17 to 20 aligned):
 
 ## Group 2v, wave 4
 
-- `func_8003E6FC` (17 aligned). `ot = gOt + 1;` moved so it lives
+- `SceneDrawButtons` (17 aligned). `ot = gOt + 1;` moved so it lives
   longer than the packet pointer and ranks below it in local alloc: at the
   end of the draw mode's block it is the same 17; before the block, at its
   start or after `p`'s read, 32 (the `gOt` load moves up); between
@@ -256,13 +256,13 @@ two `$v1`. None of these change it (17 to 20 aligned):
 
 ## Group 3ae (workarounds reviewed, none removed)
 
-- `func_8003D9CC`'s empty `do { } while (0)`: without it the table's `lui` is scheduled above
+- `SceneKeyClear`'s empty `do { } while (0)`: without it the table's `lui` is scheduled above
   the `lw` (2 off) whether `i` is a local or `*p` is indexed directly; a pointer to the table
-  (`int *t = D_800C4D98; t[*p - 1] = 0;`) is 7 off. Kept.
+  (`int *t = gSceneKeyTaken; t[*p - 1] = 0;`) is 7 off. Kept.
 
-## Group 3ai: func_8003E6FC matched (17 aligned to 0)
+## Group 3ai: SceneDrawButtons matched (17 aligned to 0)
 
-Ported from chunk_44's matched `func_8006B134`, which ends with the same
+Ported from chunk_44's matched `HudFeedDraw`, which ends with the same
 draw mode packet (`0xE1000240`) after a primitive: the pointer copied from
 the reloaded `gPacketNext`, the tag at `p[6]`, `p += 6`, the mode word, the
 global stored, the link made through the pointer itself

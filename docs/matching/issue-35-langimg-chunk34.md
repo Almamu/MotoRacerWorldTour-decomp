@@ -9,11 +9,11 @@ the run's bikes (`Bike34`, 0x568 bytes):
   state set to 4 or 3 by the race's value at 0x304, then `func_80057B18`
   (`func_80055614`);
 - a bike's place handled: 24 at 0x327 from the second place on for the
-  bikes of kind 1, `func_8006CA84(70, 127)`, a count per racer in
+  bikes of kind 1, `SfxPlay(70, 127)`, a count per racer in
   `D_800D5FC0` for the winners in some modes, then chunk_37's
-  `func_8005BFEC` when two or more bikes are in the race (`func_80055650`);
+  `Mr3ShowFinish` when two or more bikes are in the race (`func_80055650`);
 - the race's steps (`Cur34`, its index in the word's top 5 bits): the next
-  one started through `SeqSetStart`, with chunk_24's `func_80042FF0` for
+  one started through `SeqSetStart`, with chunk_24's `GameMenuShowCaption` for
   the steps 2 and 7, recursively until one starts or the index runs out
   (`func_8005663C`); the step checked each frame (`func_800567CC`);
 - the race's clock (`gTimerFrameMs` added to the run's 0x1DF4, the start's
@@ -28,7 +28,7 @@ the run's bikes (`Bike34`, 0x568 bytes):
   (`func_80056CD4`);
 - a lap done (`func_80056F64`): its time corrected by how far past
   the line the bike is, a text when it beats the earlier laps, the next
-  lap's time cleared, a text and `func_8006CA84(56, 127)` at the last lap,
+  lap's time cleared, a text and `SfxPlay(56, 127)` at the last lap,
   or the bike's finish and place.
 
 One file, `src/langimg/chunk_34.cpp`, 0x800554E0-0x800574EC.
@@ -112,7 +112,7 @@ through a helper that checks its source. The chunk is now built with
 `-fmove-all-movables`, which every matched function survives; it put the
 loop's constants in saved registers as the original does (890 to 793
 off). Left: the original saves `$s7` too, walks `D_800D5F84` with its own
-pointer, tests `D_800D5F40 == 8` with `xori`, and stores an entry's flags
+pointer, tests `gGameMode == 8` with `xori`, and stores an entry's flags
 twice (three fields cleared, then `m_d` set) where GCC here merges them.
 
 ## Fourth wave, group 3

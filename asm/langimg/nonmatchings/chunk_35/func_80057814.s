@@ -182,8 +182,8 @@ glabel func_80057814
     /* 462D0 80057AC0 0300422C */  sltiu      $v0, $v0, 0x3
     /* 462D4 80057AC4 07004010 */  beqz       $v0, .L80057AE4
     /* 462D8 80057AC8 21480000 */   addu      $t1, $zero, $zero
-    /* 462DC 80057ACC 0D80033C */  lui        $v1, %hi(D_800D5F38)
-    /* 462E0 80057AD0 385F638C */  lw         $v1, %lo(D_800D5F38)($v1)
+    /* 462DC 80057ACC 0D80033C */  lui        $v1, %hi(gGameTrack)
+    /* 462E0 80057AD0 385F638C */  lw         $v1, %lo(gGameTrack)($v1)
     /* 462E4 80057AD4 0E000224 */  addiu      $v0, $zero, 0xE
     /* 462E8 80057AD8 02006210 */  beq        $v1, $v0, .L80057AE4
     /* 462EC 80057ADC 0F006238 */   xori      $v0, $v1, 0xF
@@ -196,7 +196,7 @@ glabel func_80057814
     /* 46304 80057AF4 01000724 */  addiu      $a3, $zero, 0x1
     /* 46308 80057AF8 1000A8AF */  sw         $t0, 0x10($sp)
     /* 4630C 80057AFC 1400A0AF */  sw         $zero, 0x14($sp)
-    /* 46310 80057B00 FC0B010C */  jal        func_80042FF0
+    /* 46310 80057B00 FC0B010C */  jal        GameMenuShowCaption
     /* 46314 80057B04 1800A9AF */   sw        $t1, 0x18($sp)
   .L80057B08:
     /* 46318 80057B08 2000BF8F */  lw         $ra, 0x20($sp)

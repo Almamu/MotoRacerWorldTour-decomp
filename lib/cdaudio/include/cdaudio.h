@@ -34,7 +34,7 @@ extern int D_800CC68C;          /* the track playing, from the first */
 extern int D_800CC690;          /* the number of tracks (CdGetToc) */
 extern CdlLOC D_800CC4F8[];     /* the tracks' positions */
 
-int func_80096508(void);
+int CdShellOpen(void);
 int CD_sync(int mode, u8 *result); /* libcd's */
 void func_80014CB8(void);
 int printf(const char *fmt, ...); /* printf */

@@ -1,6 +1,8 @@
 #include "common.h"
 #include "mulshift.h"
 #include "langimg/vecmath.h"
+#include "langimg/race.h"
+#include "langimg/mr3.h"
 
 void VecShrToV(Vector3 *d, Vector3 *s, int k) __asm__("VecShrTo");
 
@@ -31,8 +33,8 @@ struct St41 {
 };
 struct Obj41 {
     u8 m_00[0x50];
-    void *m_50;        // the vtable
-    struct Bk41 *m_54; // its bike
+    void *m_50;      // the vtable
+    RaceEntry *m_54; // its entry
     u8 m_58;
     s8 m_59;
     u8 m_5A;
@@ -67,8 +69,8 @@ struct Obj41 {
     int m_198;
     Vector3 m_19C;
     Vector3 m_1A8;
-    struct Bk41 *m_1B4; // the next bike on the track
-    struct Bk41 *m_1B8; // the one before
+    RaceEntry *m_1B4; // the next entry on the track
+    RaceEntry *m_1B8; // the one before
     u8 m_1BC[0x38];
     int m_1F4; // the section
     int m_1F8; // and the point
@@ -143,93 +145,35 @@ int func_80063A30(Obj41 *o);
 int func_80063A5C(Obj41 *o);
 void func_800643BC(Obj41 *o, int f);
 void func_80063848(Obj41 *d, Obj41 *s);
-void func_8006973C(MATRIX *m, SVec41 *a);
+// chunk_44's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
+void MatRotationSV_44(MATRIX *m, SVec41 *a);
 void func_800643E4(Obj41 *o);
 struct Mode41 {
     u8 m_00[0x3EC];
     int m_3EC; // the game mode
 };
-// A bike (chunk_31's Bike31): its mode in bits 1-5, its object
-struct Bk41 {
-    int m_00;
-    u8 m_04[0x4];
-    short m_08;
-    u8 m_0A[0x22];
-    Mode41 *m_2C;
-    Obj41 *m_30;
-};
-// The race's settings (also its camera's range)
-struct Trk41 {
-    u8 m_00[0x14];
-    int m_14;
-    u8 m_18[0x1C];
-    int m_34;
-    int m_38; // the range
-    u8 m_3C[0x50];
-    int m_8C;
-    u8 m_90[0xA8];
-    int m_138, m_13C, m_140, m_144, m_148, m_14C, m_150, m_154;
-    int m_158, m_15C, m_160, m_164, m_168, m_16C, m_170;
-    int m_174[3]; // by D_800D5F30
-};
+// An entry's bike and its mode, as chunk_41 reads them (race.h's RaceEntry::m_bike is the
+// bike's base, RaceEntryX, and m_2C is untyped)
+#define BIKE41(e) ((Obj41 *)(e)->m_bike)
+#define MODE41(e) ((Mode41 *)(e)->m_2C)
 // A motor's values (0x34 bytes)
 struct Mot41 {
     int m_00, m_04, m_08, m_0C, m_10, m_14, m_18, m_1C, m_20, m_24, m_28, m_2C, m_30;
 };
-struct Rul41 {
-    u8 m_00[0x52C];
-    int m_52C;
-};
-struct Rc41 {
-    u8 m_00[0x10];
-    Rul41 *m_10;
-};
-struct Game41 {
-    u8 m_00[0x378];
-    Rc41 *m_378;
-    u8 m_37C[0x14];
-    Mot41 *m_390; // by bike
-    u8 m_394[0x58];
-    Trk41 *m_3EC;
-};
-int func_8001D018(Trk41 *t, void *a, void *b);
 void func_80063C60(Obj41 *o, int *p, u8 *q, int a, int k, Obj41 *other, int d);
-void func_80063A68(Obj41 *o, Game41 *g);
-struct Cell41 {
-    u8 m_00[7];
-    s8 m_07; // the lane's side
-    u8 m_08[6];
-    u8 m_0E;
-    u8 m_0F[0x11];
-};
-// A point of a section (20 bytes): where, and its heading
-struct Pt41 {
-    Vector3 m_00;
-    short m_0C[2];
-    short m_10;
-    short m_12;
-};
-struct Row41 {
-    u8 m_00[4];
-    Pt41 *m_04;
-    Cell41 **m_08;
-    u8 m_0C[8];
-};
-struct Tab41 {
-    u8 m_00[0x28];
-    Row41 *m_28;
-};
+void func_80063A68(Obj41 *o, CModuleMr3 *g);
 extern int D_800CB44C;
 extern int D_800CB428, D_800CB430, D_800CB434, D_800CB438, D_800CB43C, D_800CB440, D_800CB444;
 extern int D_800CB450, D_800CB454, D_800CB458, D_800CB45C, D_800CB460, D_800CB464, D_800CB468;
 extern int D_800CB46C, D_800CB470, D_800CB474;
 extern int D_800D5F30;
 extern int D_800D5F4C;
-void func_80064AA0(Obj41 *o, Game41 *g, Bk41 *b, int k);
+void func_80064AA0(Obj41 *o, CModuleMr3 *g, RaceEntry *b, int k);
 Obj41 *func_80062E40(Obj41 *o); // the base's constructor, returning this
 void func_800643E4(Obj41 *o);
 void func_8006348C(Obj41 *o, int *a, int *b);
-void func_80064310(void *o, short *v);
+// this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
+void MatRotationSV_41(void *o, short *v);
 // The grid's cells (56 bytes each), found by position
 struct Cel41 {
     u8 m_00[0x38];
@@ -238,14 +182,14 @@ struct Grid41 {
     u8 m_00[4];
     Cel41 *m_04;
 };
-int func_8001A6AC(Grid41 *g, Vector3 *v, int a, int exact);
+int CollSurfaceFindFace(Grid41 *g, Vector3 *v, int a, int exact);
 void func_800634BC(Obj41 *o, Grid41 *g);
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 extern int D_800CB448;
-void func_800650F8(Obj41 *o, int *out, Tab41 *t);
+void func_800650F8(Obj41 *o, int *out, Track *t);
 void func_800642D0(Obj41 *o);
 Obj41 *func_80064340(Obj41 *o);
-int func_80065044(Obj41 *o, int i, int j, int k, int s, int max, Tab41 *t);
+int func_80065044(Obj41 *o, int i, int j, int k, int s, int max, Track *t);
 }
 
 int func_80063428(Obj41 *o) {
@@ -329,7 +273,7 @@ static inline void SetV41(Vector3 *v, int x, int y, int z) {
 // The cell at p, or none
 static inline Kind41 *Cell41At(Grid41 *g, Vector3 *p) {
     Kind41 *c = 0;
-    int k = func_8001A6AC(g, p, 0, 0);
+    int k = CollSurfaceFindFace(g, p, 0, 0);
 
     if (k != -1) {
         c = (Kind41 *)&g->m_04[k];
@@ -375,7 +319,7 @@ void func_800634BC(Obj41 *o, Grid41 *g) {
     pos = (Vector3 *)o->m_64;
     c = Cell41At(g, &p);
     Push41(o->m_220, c, &p);
-    func_80064310(&r, o->m_70);
+    MatRotationSV_41(&r, o->m_70);
     r.t[2] = 0;
     r.t[1] = 0;
     r.t[0] = 0;
@@ -446,11 +390,11 @@ int func_80063A5C(Obj41 *o) {
 // body, as the original's), and func_80063C60's register arguments are read before its stack
 // ones are stored (locals).
 /* Each bike of mode 2 in turn: the others within range ahead and behind passed to func_80063C60. */
-void func_80063A68(Obj41 *o, Game41 *g) {
-    Bk41 *self = o->m_54;
+void func_80063A68(Obj41 *o, CModuleMr3 *g) {
+    RaceEntry *self = o->m_54;
     int k;
 
-    switch (g->m_378->m_10->m_52C) {
+    switch (g->m_race->m_10->m_state) {
     case 1:
     case 4:
         k = 0x3000;
@@ -468,15 +412,16 @@ void func_80063A68(Obj41 *o, Game41 *g) {
     }
     do {
         if (!o->m_14D) {
-            Trk41 *t = g->m_3EC;
-            Bk41 **at = &o->m_1B4;
+            Track *t = g->m_3EC;
+            RaceEntry **at = &o->m_1B4;
 
-            if (t->m_34 && o->m_1B4) {
-                Bk41 *b = o->m_1B8;
+            if (t->m_enabled && o->m_1B4) {
+                RaceEntry *b = o->m_1B8;
                 Obj41 *p;
                 int d;
 
-                while (p = b->m_30, d = func_8001D018(t, at, &p->m_1B4), d <= t->m_38) {
+                while (p = BIKE41(b), d = TrackGap(t, (RacePos *)at, (RacePos *)&p->m_1B4),
+                       d <= t->m_38) {
                     if (d < -0x1FFF) {
                         break;
                     }
@@ -493,7 +438,8 @@ void func_80063A68(Obj41 *o, Game41 *g) {
                     }
                 }
                 b = o->m_1B4;
-                while (p = b->m_30, d = func_8001D018(t, at, &p->m_1B4), d <= t->m_38) {
+                while (p = BIKE41(b), d = TrackGap(t, (RacePos *)at, (RacePos *)&p->m_1B4),
+                       d <= t->m_38) {
                     if (d <= 0) {
                         break;
                     }
@@ -511,16 +457,15 @@ void func_80063A68(Obj41 *o, Game41 *g) {
                 }
             }
         }
-        o = o->m_1B4->m_30;
-    } while (((o->m_54->m_00 << 26) >> 27) == 2 && self != o->m_54);
+        o = BIKE41(o->m_1B4);
+    } while (((o->m_54->m_flags << 26) >> 27) == 2 && self != o->m_54);
 }
 #else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_41", func_80063A68);
 #endif
 
 extern "C" {
-extern Game41 *gRace;
-Vector3 *func_80022D20(Vector3 *out, Vector3 *in);
+Vector3 *VecPerpY(Vector3 *out, Vector3 *in);
 }
 
 // A vector copied field by field
@@ -541,7 +486,7 @@ void func_80063C60(Obj41 *o, int *pos_p, u8 *dir_p, int a, int k, Obj41 *other, 
     Vector3 *pw;
     Vector3 *pu;
 
-    if (o->m_54->m_30->m_59) {
+    if (BIKE41(o->m_54)->m_59) {
         return;
     }
     dn = *dir;
@@ -584,7 +529,7 @@ void func_80063C60(Obj41 *o, int *pos_p, u8 *dir_p, int a, int k, Obj41 *other, 
     if (VecDotFix(&e, &w) < 0) {
         int l = VecLength(&e);
 
-        if (gRace->m_378->m_10->m_52C == 7) {
+        if (gRace->m_race->m_10->m_state == 7) {
             lim = l;
             lim <<= 3;
         } else {
@@ -602,7 +547,7 @@ void func_80063C60(Obj41 *o, int *pos_p, u8 *dir_p, int a, int k, Obj41 *other, 
     }
     VecNegTo(&n, &u);
     VecNormalize(&n);
-    func_80022D20(&side, &n);
+    VecPerpY(&side, &n);
     {
         int p = (VecDotFix(&n, &w) << 12) / lim;
         int q = (VecDotFix(&side, &w) << 12) / 0x3000;
@@ -660,7 +605,7 @@ void func_80063C60(Obj41 *o, int *pos_p, u8 *dir_p, int a, int k, Obj41 *other, 
     hi = 0x2000;
     lo = 0x1000;
     if (other && other->m_59) {
-        if (gRace->m_378->m_10->m_52C == 2) {
+        if (gRace->m_race->m_10->m_state == 2) {
             hi = 0x2800;
         } else {
             hi = 0x4000;
@@ -703,7 +648,7 @@ void func_800642D0(Obj41 *o) {
     o->m_160 |= o->m_158 & 3;
 }
 
-void func_80064310(void *o, short *v) {
+void MatRotationSV_41(void *o, short *v) {
     MatRotation(o, v[0], v[1], v[2]);
 }
 
@@ -767,7 +712,7 @@ static inline void SetTrans41(MATRIX *m, Vector3 *v) {
 // A rotation matrix from three angles, its translation cleared
 static inline void Rot41(MATRIX *m, SVec41 *a, int x, int y, int z) {
     SetSVec41(a, x, y, z);
-    func_8006973C(m, a);
+    MatRotationSV_44(m, a);
     m->t[2] = 0;
     m->t[1] = 0;
     m->t[0] = 0;
@@ -831,9 +776,9 @@ extern "C" {
 extern int D_800CB42C;
 void func_80062FB4(Obj41 *o);
 void func_800671EC(Obj41 *o);
-int func_8001B350(St41 *s, Vector3 *v);
-int func_8001AFF4(Kind41 *k, Vector3 *v, int a);
-void func_80064608(Obj41 *o, Game41 *g);
+int CollPosMove(St41 *s, Vector3 *v);
+int CollFaceHeight(Kind41 *k, Vector3 *v, int a);
+void func_80064608(Obj41 *o, CModuleMr3 *g);
 }
 
 static inline void VecZero41(Vector3 *v) {
@@ -865,8 +810,8 @@ static inline void Ident41(MATRIX *m) {
 /* The model's reset: its motion state (chunk_42's func_800672F0's stores and more), its state on
  * the floor, its lane from the race's kind and its index. The -1 for 0x400 is stored last before
  * the matrices (the original sets it in $v1 above the stores through 0x318's address), and
- * func_8001B350 returns an int (0x220's reload after it in $v1). */
-void func_80064608(Obj41 *o, Game41 *g) {
+ * CollPosMove returns an int (0x220's reload after it in $v1). */
+void func_80064608(Obj41 *o, CModuleMr3 *g) {
     MATRIX *m;
 
     func_80062FB4(o);
@@ -935,9 +880,9 @@ void func_80064608(Obj41 *o, Game41 *g) {
         o->m_220->m_04 = 0;
         VecCopyL41(&o->m_220->m_08, (Vector3 *)o->m_64);
         p = *(Vector3 *)o->m_64;
-        func_8001B350(o->m_220, &p);
+        CollPosMove(o->m_220, &p);
         if (o->m_220->m_00) {
-            o->m_64[1] = func_8001AFF4(o->m_220->m_00, &p, 0);
+            o->m_64[1] = CollFaceHeight(o->m_220->m_00, &p, 0);
         }
     }
     o->m_490 = 6;
@@ -998,7 +943,7 @@ void func_80064608(Obj41 *o, Game41 *g) {
     o->m_498 = 0;
     o->m_494 = 0;
     {
-        int k = o->m_54->m_2C->m_3EC;
+        int k = MODE41(o->m_54)->m_3EC;
 
         if (k > 0) {
             if (k < 5) {
@@ -1010,11 +955,11 @@ void func_80064608(Obj41 *o, Game41 *g) {
     }
 }
 
-void func_80064AA0(Obj41 *o, Game41 *g, Bk41 *b, int k) {
+void func_80064AA0(Obj41 *o, CModuleMr3 *g, RaceEntry *b, int k) {
     int f, h, top;
     int v;
 
-    if (b->m_2C->m_3EC == 5) {
+    if (MODE41(b)->m_3EC == 5) {
         o->m_334 = 700;
     } else {
         o->m_334 = 350;
@@ -1034,24 +979,24 @@ void func_80064AA0(Obj41 *o, Game41 *g, Bk41 *b, int k) {
         f = 0x199;
     }
     h = 0x2000 - f;
-    o->m_45C = MULSHIFT(g->m_390[k].m_0C, f, 12);
-    o->m_460 = g->m_390[k].m_10;
-    o->m_470 = MULSHIFT(g->m_390[k].m_14, f, 12);
-    o->m_46C = MULSHIFT(g->m_390[k].m_08, f, 12);
-    top = MULSHIFT(g->m_390[k].m_00, f, 12);
+    o->m_45C = MULSHIFT(((Mot41 *)g->m_390)[k].m_0C, f, 12);
+    o->m_460 = ((Mot41 *)g->m_390)[k].m_10;
+    o->m_470 = MULSHIFT(((Mot41 *)g->m_390)[k].m_14, f, 12);
+    o->m_46C = MULSHIFT(((Mot41 *)g->m_390)[k].m_08, f, 12);
+    top = MULSHIFT(((Mot41 *)g->m_390)[k].m_00, f, 12);
     o->m_464 = top;
-    o->m_468 = g->m_390[k].m_04;
-    o->m_474 = g->m_390[k].m_18;
-    o->m_478 = MULSHIFT(g->m_390[k].m_1C, h, 12);
-    o->m_47C = MULSHIFT(g->m_390[k].m_20, h, 12);
-    o->m_480 = MULSHIFT(g->m_390[k].m_24, f, 12);
-    o->m_484 = MULSHIFT(g->m_390[k].m_28, f, 12);
-    o->m_488 = MULSHIFT(g->m_390[k].m_2C, f, 12);
-    o->m_48C = g->m_390[k].m_30;
+    o->m_468 = ((Mot41 *)g->m_390)[k].m_04;
+    o->m_474 = ((Mot41 *)g->m_390)[k].m_18;
+    o->m_478 = MULSHIFT(((Mot41 *)g->m_390)[k].m_1C, h, 12);
+    o->m_47C = MULSHIFT(((Mot41 *)g->m_390)[k].m_20, h, 12);
+    o->m_480 = MULSHIFT(((Mot41 *)g->m_390)[k].m_24, f, 12);
+    o->m_484 = MULSHIFT(((Mot41 *)g->m_390)[k].m_28, f, 12);
+    o->m_488 = MULSHIFT(((Mot41 *)g->m_390)[k].m_2C, f, 12);
+    o->m_48C = ((Mot41 *)g->m_390)[k].m_30;
     o->m_118 = top;
     D_800CB450 = MULSHIFT(g->m_3EC->m_138, f, 12);
     D_800CB474 = MULSHIFT(g->m_3EC->m_13C, f, 12);
-    D_800CB468 = g->m_3EC->m_8C;
+    D_800CB468 = g->m_3EC->m_groupCount;
     D_800CB430 = g->m_3EC->m_140;
     D_800CB438 = g->m_3EC->m_144;
     D_800CB45C = g->m_3EC->m_148;
@@ -1065,7 +1010,7 @@ void func_80064AA0(Obj41 *o, Game41 *g, Bk41 *b, int k) {
     D_800CB444 = MULSHIFT(g->m_3EC->m_168, f, 12);
     D_800CB440 = MULSHIFT(g->m_3EC->m_16C, f, 12);
     D_800CB464 = MULSHIFT(g->m_3EC->m_170, f, 12);
-    switch (o->m_54->m_2C->m_3EC) {
+    switch (MODE41(o->m_54)->m_3EC) {
     case 1:
         D_800CB46C = 1500;
         D_800CB470 = 800;
@@ -1098,15 +1043,15 @@ void func_80064AA0(Obj41 *o, Game41 *g, Bk41 *b, int k) {
         break;
     }
     {
-        int r = g->m_378->m_10->m_52C;
+        int r = g->m_race->m_10->m_state;
 
         o->m_450 = k;
         o->m_3F0 = r;
     }
 }
 
-int func_80065044(Obj41 *o, int i, int j, int k, int s, int max, Tab41 *t) {
-    int v = ((Cell41 *)((j << 5) + (u8 *)t->m_28[i].m_08[k]))->m_0E << 11;
+int func_80065044(Obj41 *o, int i, int j, int k, int s, int max, Track *t) {
+    int v = ((TrackLine *)((j << 5) + (u8 *)t->m_lists[i].m_lines[k]))->m_0E << 11;
     int b = o->m_468;
     int r;
 
@@ -1127,22 +1072,22 @@ int func_80065044(Obj41 *o, int i, int j, int k, int s, int max, Tab41 *t) {
 }
 
 // A point of a section moved sideways to its lane
-static inline void LanePt41(Row41 *r, int i, int k, Vector3 *out, Vector3 *d) {
-    VecCopyL41(out, &r->m_04[i].m_00);
-    d->vx = gSinCosTable[(r->m_04[i].m_10 - 0x400) & 0xFFF][1];
+static inline void LanePt41(TrackGateList *r, int i, int k, Vector3 *out, Vector3 *d) {
+    VecCopyL41(out, &r->m_gates[i].m_pos);
+    d->vx = gSinCosTable[(r->m_gates[i].m_heading - 0x400) & 0xFFF][1];
     d->vy = 0;
-    d->vz = gSinCosTable[(r->m_04[i].m_10 - 0x400) & 0xFFF][0];
-    VecMul(d, r->m_08[k][i].m_07 << 9);
+    d->vz = gSinCosTable[(r->m_gates[i].m_heading - 0x400) & 0xFFF][0];
+    VecMul(d, r->m_lines[k][i].m_offset << 9);
     VecShr(d, 12);
     VecAdd(out, d);
 }
 
 /* Two sections' lane points and their height difference over the distance. */
-void func_800650F8(Obj41 *o, int *out, Tab41 *t) {
+void func_800650F8(Obj41 *o, int *out, Track *t) {
     if (out) {
         int i = o->m_1F8;
-        int h0 = t->m_28[o->m_1F4].m_08[o->m_210][i].m_0E << 11;
-        int h1 = t->m_28[o->m_1FC].m_08[o->m_210][o->m_200].m_0E << 11;
+        int h0 = t->m_lists[o->m_1F4].m_lines[o->m_210][i].m_0E << 11;
+        int h1 = t->m_lists[o->m_1FC].m_lines[o->m_210][o->m_200].m_0E << 11;
         Vector3 p, q, d;
         int k;
 
@@ -1150,8 +1095,8 @@ void func_800650F8(Obj41 *o, int *out, Tab41 *t) {
             *out = 0;
             return;
         }
-        LanePt41(&t->m_28[o->m_1F4], i, o->m_210, &p, &d);
-        LanePt41(&t->m_28[o->m_1FC], o->m_200, o->m_210, &q, &d);
+        LanePt41(&t->m_lists[o->m_1F4], i, o->m_210, &p, &d);
+        LanePt41(&t->m_lists[o->m_1FC], o->m_200, o->m_210, &q, &d);
         k = (h1 - h0) * ((h0 + h1) >> 1);
         VecSubTo(&d, &q, &p);
         k /= VecLength(&d);

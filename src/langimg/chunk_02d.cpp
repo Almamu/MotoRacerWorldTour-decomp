@@ -7,18 +7,18 @@
 // vecmath.h returns the vector)
 void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
 
-/* chunk_02b from func_80016914 on, built like it without chunk_02c's split
+/* chunk_02b from CobjetAnglesCached on, built like it without chunk_02c's split
  * addresses (docs/matching/issue-3-langimg-chunk02.md). */
 
 /* An object's angles from the cache, newest first; 0 if not there. */
-int func_80016914(Cobjet *o, SVECTOR *out) {
-    int i = D_800C493C;
+int CobjetAnglesCached(Cobjet *o, SVECTOR *out) {
+    int i = gCobjetAngleLast;
     int start = i;
 
     if (i >= 0) {
         do {
-            if (D_800CA750[i] == o) {
-                *out = D_800CA780[i];
+            if (gCobjetAngleObjects[i] == o) {
+                *out = gCobjetAngles[i];
                 return 1;
             }
             if (--i < 0) {
@@ -29,41 +29,41 @@ int func_80016914(Cobjet *o, SVECTOR *out) {
     return 0;
 }
 
-void func_80016998(Cobjet *o, Vector3 *v) {
+void func_80016998(Cobjet *o, SVECTOR *v) {
 }
 
-void func_800169A0(void) {
+void CobjetRotateX(Cobjet *o, int angle) {
 }
 
-void func_800169A8(void) {
+void CobjetRotateY(Cobjet *o, int angle) {
 }
 
-void func_800169B0(void) {
+void CobjetRotateZ(Cobjet *o, int angle) {
 }
 
 /* Sets m_44 on the object and, unless already set, its subtree. */
-void func_800169B8(Cobjet *o, int v, int force) {
-    if (force || o->m_44 == -1) {
-        o->m_44 = v;
-        if (o->m_40) {
-            if (o->m_40->m_first) {
-                func_800169B8(o->m_40->m_first, 0, 1);
+void CobjetSetTop(Cobjet *o, int v, int force) {
+    if (force || o->m_top == -1) {
+        o->m_top = v;
+        if (o->m_tree) {
+            if (o->m_tree->m_first) {
+                CobjetSetTop(o->m_tree->m_first, 0, 1);
             }
-            if (o->m_40->m_next) {
-                func_800169B8(o->m_40->m_next, 0, 1);
+            if (o->m_tree->m_next) {
+                CobjetSetTop(o->m_tree->m_next, 0, 1);
             }
         }
     }
 }
 
 /* How many objects follow this one along m_40->m_next. */
-int func_80016A38(Cobjet *o) {
+int CobjetCountNext(Cobjet *o) {
     int n = 0;
-    Cobjet *p = o->m_40 ? o->m_40->m_next : 0;
+    Cobjet *p = o->m_tree ? o->m_tree->m_next : 0;
 
     while (p) {
         n++;
-        p = p->m_40 ? p->m_40->m_next : 0;
+        p = p->m_tree ? p->m_tree->m_next : 0;
     }
     return n;
 }
@@ -106,23 +106,23 @@ static inline int CameraLod(Vector3 *pos) {
 
 /* Draws the object's model, its level of detail chosen by its distance to
  * the camera. */
-void func_80016A8C(CobjetModel *o, MATRIX *m) {
+void CobjetDrawModel(CobjetModel *o, MATRIX *m) {
     Vector3 pos;
     int d;
     int lod;
 
     pos = *(Vector3 *)o->m_matp->t;
-    d = o->m_3C >= 2 ? CameraLod(&pos) : 0;
+    d = o->m_lodCount >= 2 ? CameraLod(&pos) : 0;
     lod = d;
-    if (lod >= o->m_3C) {
-        lod = o->m_3C - 1;
+    if (lod >= o->m_lodCount) {
+        lod = o->m_lodCount - 1;
     }
-    o->m_3D = lod;
+    o->m_lod = lod;
     D_800C8900 = o->m_color;
     {
-        int *model = gModels->m_items[o->m_38[lod]];
+        int *model = gModels->m_items[o->m_lods[lod]];
 
-        if (o->m_04 & 0x2000) {
+        if (o->m_flags & 0x2000) {
             D_800CBCA4 = o->m_54;
             D_800CBCA0 = -1;
         }
@@ -134,11 +134,11 @@ void func_80016A8C(CobjetModel *o, MATRIX *m) {
  * insn between the Z scale's division and tx's load keeps local alloc's
  * widened lives off $a0, and ty dying before tz ranks it first (group
  * 1aa). The page tested twice and the prim read again give the original's
- * copy of the prim in $a2 (as func_800194E4); the Z scale's 1.5 half in a
+ * copy of the prim in $a2 (as Cobjet2dVFontsDraw); the Z scale's 1.5 half in a
  * variable of its own puts the lens in $v0. */
 /* Projects the point at the matrix's position and, if the triangle
  * around it faces the camera, draws the object's prim there. */
-void func_80016C3C(CobjetModel *o, MATRIX *m) {
+void CobjetDrawPrim(CobjetModel *o, MATRIX *m) {
     Camera *c = gCamera;
     MATRIX rot;
     MATRIX *rp = &rot;
@@ -211,9 +211,9 @@ void func_80016C3C(CobjetModel *o, MATRIX *m) {
         GTE_RTPS();
         GTE_MFC2(sxy, 14);
         if ((o->m_prim[0] & 7) == 1) {
-            func_80018AEC(o->m_prim, page, (short)sxy, sxy >> 16);
+            CobjetTextDrawLetters(o->m_prim, page, (short)sxy, sxy >> 16);
         } else {
-            func_80019114(o->m_prim, page, (short)sxy, sxy >> 16);
+            CobjetTextDrawItem(o->m_prim, page, (short)sxy, sxy >> 16);
         }
     }
 }
@@ -268,29 +268,29 @@ static inline void CamPos02b(Vector3 *pos, CobjetModel *o) {
  * (composed with its parent's, or the camera's for a camera-attached
  * one), the object drawn as its flags say, then its next sibling and its
  * first child. Returns whether it was drawn. */
-int func_80016E34(CobjetModel *o, MATRIX *parent, int hidden) {
+int CobjetDrawTree(CobjetModel *o, MATRIX *parent, int hidden) {
     int r = 0;
     int flags;
     MATRIX *mat;
     int draw;
     int vis;
 
-    D_800C4944++;
-    flags = o->m_04;
+    gCobjetMatrixDepth++;
+    flags = o->m_flags;
     if (!hidden) {
-        if (!(flags & 2) && (!o->m_40 || (!o->m_40->m_first && !o->m_40->m_next))) {
-            o->m_46 = 1;
+        if (!(flags & 2) && (!o->m_tree || (!o->m_tree->m_first && !o->m_tree->m_next))) {
+            o->m_drawn = 1;
         } else if ((flags & 0x300) == 0x100 || (flags & 0x100000)) {
-            o->m_46 = 1;
+            o->m_drawn = 1;
         }
     }
-    if (!o->m_46) {
+    if (!o->m_drawn) {
         Camera *c;
 
         if ((flags & 0x20000) && (c = gCamera)) {
             MATRIX *m = o->m_matp;
 
-            mat = &D_800CA350[D_800C4944];
+            mat = &gCobjetMatrixStack[gCobjetMatrixDepth];
             CompMatrixTo02b(&c->m_20, m, mat);
             {
                 Vector3 pos;
@@ -312,7 +312,7 @@ int func_80016E34(CobjetModel *o, MATRIX *parent, int hidden) {
             MATRIX *m = o->m_matp;
 
             if (parent) {
-                mat = &D_800CA350[D_800C4944];
+                mat = &gCobjetMatrixStack[gCobjetMatrixDepth];
                 CompMatrixTo02b(parent, m, mat);
             } else {
                 mat = m;
@@ -326,7 +326,7 @@ int func_80016E34(CobjetModel *o, MATRIX *parent, int hidden) {
             draw = 1;
         }
         vis = 0;
-        if (o->m_38 && o->m_3D != -1 && o->m_38[o->m_3D] != -1) {
+        if (o->m_lods && o->m_lod != -1 && o->m_lods[o->m_lod] != -1) {
             if (!(flags & 0x2000000)) {
                 vis = 1;
             }
@@ -334,14 +334,14 @@ int func_80016E34(CobjetModel *o, MATRIX *parent, int hidden) {
         if (draw) {
             r = 1;
             if (flags & 0x40) {
-                func_80016C3C(o, mat);
+                CobjetDrawPrim(o, mat);
             } else if (vis) {
                 if (flags & 0x20) {
                     if (flags & 0x200000) {
-                        int lod = o->m_3C > 0 ? 0 : o->m_3C - 1;
+                        int lod = o->m_lodCount > 0 ? 0 : o->m_lodCount - 1;
 
-                        o->m_3D = lod;
-                        func_80079DC0(gModels->m_items[o->m_38[lod]], mat);
+                        o->m_lod = lod;
+                        func_80079DC0(gModels->m_items[o->m_lods[lod]], mat);
                     } else if (flags & 0x400) {
                         {
                             long x = mat->t[0];
@@ -353,12 +353,12 @@ int func_80016E34(CobjetModel *o, MATRIX *parent, int hidden) {
                             tpos.vz = z;
                         }
                         TSet02d(&gCamera->m_C0, &tpos);
-                        func_80016A8C(o, &gCamera->m_C0);
+                        CobjetDrawModel(o, &gCamera->m_C0);
                     } else if (flags & 0x8000000) {
-                        int lod = o->m_3C > 0 ? 0 : o->m_3C - 1;
+                        int lod = o->m_lodCount > 0 ? 0 : o->m_lodCount - 1;
 
-                        o->m_3D = lod;
-                        func_8007A198(gModels->m_items[o->m_38[lod]], &gCamera->m_C0);
+                        o->m_lod = lod;
+                        func_8007A198(gModels->m_items[o->m_lods[lod]], &gCamera->m_C0);
                     } else {
                         {
                             long x = mat->t[0];
@@ -370,11 +370,11 @@ int func_80016E34(CobjetModel *o, MATRIX *parent, int hidden) {
                             tpos.vz = z;
                         }
                         TSet02d(&gCamera->m_A0, &tpos);
-                        func_80016A8C(o, &gCamera->m_A0);
+                        CobjetDrawModel(o, &gCamera->m_A0);
                     }
                 } else {
-                    D_800C88FC = o->m_47 << 24;
-                    func_80016A8C(o, mat);
+                    D_800C88FC = o->m_palette << 24;
+                    CobjetDrawModel(o, mat);
                 }
             }
         }
@@ -388,22 +388,22 @@ int func_80016E34(CobjetModel *o, MATRIX *parent, int hidden) {
             tpos.vz = z;
         }
         VSet02d(&o->m_pos, &tpos);
-        if (o->m_40) {
+        if (o->m_tree) {
             CobjetModel *child;
 
-            if (o->m_40->m_next) {
-                func_80016E34((CobjetModel *)o->m_40->m_next, parent, hidden);
+            if (o->m_tree->m_next) {
+                CobjetDrawTree((CobjetModel *)o->m_tree->m_next, parent, hidden);
             }
-            child = (CobjetModel *)o->m_40->m_first;
+            child = (CobjetModel *)o->m_tree->m_first;
             if (child) {
                 if (flags & 0x1000) {
                     MATRIX save = *child->m_matp;
                     Vector3 pos;
                     Cobjet *g;
 
-                    if (child->m_40 && (g = child->m_40->m_next) && g->m_matp) {
+                    if (child->m_tree && (g = child->m_tree->m_next) && g->m_matp) {
                         pos = child->m_pos;
-                        VecAddToV(&v, &o->m_68, &pos);
+                        VecAddToV(&v, &((CobjetInterface *)o)->m_offset, &pos);
                         TSet02d(g->m_matp, &v);
                     }
                     pos = *(Vector3 *)child->m_matp->t;
@@ -411,26 +411,26 @@ int func_80016E34(CobjetModel *o, MATRIX *parent, int hidden) {
                     child->m_matp->t[0] = pos.vx;
                     child->m_matp->t[1] = pos.vy;
                     child->m_matp->t[2] = pos.vz;
-                    func_80016E34(child, mat, hidden);
+                    CobjetDrawTree(child, mat, hidden);
                     VSet02d(&pos, (Vector3 *)child->m_matp->t);
                     *child->m_matp = save;
                     child->m_matp->t[0] = pos.vx;
                     child->m_matp->t[1] = pos.vy;
                     child->m_matp->t[2] = pos.vz;
                 } else {
-                    func_80016E34(child, mat, hidden);
+                    CobjetDrawTree(child, mat, hidden);
                 }
             }
         }
-        o->m_46 = 1;
-        o->m_04 &= ~0x10;
+        o->m_drawn = 1;
+        o->m_flags &= ~0x10;
     }
-    D_800C4944--;
+    gCobjetMatrixDepth--;
     return r;
 }
 
 /* Scales the parts that the list's objects of a kind use. */
-void func_80017574(CobjetList *l, CobjetPartList *parts, int a, int b, int kind) {
+void CobjetListScaleModels(CobjetList *l, CobjetPartList *parts, int a, int b, int kind) {
     s8 used[256];
     int n;
     int i;
@@ -443,11 +443,12 @@ void func_80017574(CobjetList *l, CobjetPartList *parts, int a, int b, int kind)
     for (i = 0; i < l->m_count; i++) {
         Cobjet *o = l->m_items[i];
 
-        if (o && !(o->m_04 & 0x2800D841) && (o->m_04 & 0xC0000000) == (kind << 30) && o->m_38) {
+        if (o && !(o->m_flags & 0x2800D841) && (o->m_flags & 0xC0000000) == (kind << 30) &&
+            o->m_lods) {
             int k;
 
-            for (k = 0; k < o->m_3C; k++) {
-                used[o->m_38[k]] = 1;
+            for (k = 0; k < o->m_lodCount; k++) {
+                used[o->m_lods[k]] = 1;
             }
         }
     }
@@ -463,7 +464,7 @@ void func_80017574(CobjetList *l, CobjetPartList *parts, int a, int b, int kind)
 
 /* Resets m_44 on the list's objects, then sets it again down their trees
  * (objects with flag 1 left alone). */
-void func_80017730(CobjetList *l) {
+void CobjetListFindTops(CobjetList *l) {
     int n;
     Cobjet **p;
     Cobjet *o;
@@ -472,8 +473,8 @@ void func_80017730(CobjetList *l) {
     p = l->m_items;
     do {
         o = *p;
-        if (o && !(o->m_04 & 1)) {
-            o->m_44 = -1;
+        if (o && !(o->m_flags & 1)) {
+            o->m_top = -1;
         }
         p++;
     } while (--n);
@@ -481,8 +482,8 @@ void func_80017730(CobjetList *l) {
     p = l->m_items;
     do {
         o = *p;
-        if (o && !(o->m_04 & 1)) {
-            func_800169B8(o, 1, 0);
+        if (o && !(o->m_flags & 1)) {
+            CobjetSetTop(o, 1, 0);
         }
         p++;
     } while (--n);

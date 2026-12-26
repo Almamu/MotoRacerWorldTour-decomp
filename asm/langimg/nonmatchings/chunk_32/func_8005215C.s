@@ -12,11 +12,11 @@ glabel func_8005215C
     /* 4098C 8005217C 3400B3AF */  sw         $s3, 0x34($sp)
     /* 40990 80052180 2C00B1AF */  sw         $s1, 0x2C($sp)
     /* 40994 80052184 2800B0AF */  sw         $s0, 0x28($sp)
-    /* 40998 80052188 0D80033C */  lui        $v1, %hi(D_800CAE80)
-    /* 4099C 8005218C 80AE638C */  lw         $v1, %lo(D_800CAE80)($v1)
+    /* 40998 80052188 0D80033C */  lui        $v1, %hi(gModuleAdding)
+    /* 4099C 8005218C 80AE638C */  lw         $v1, %lo(gModuleAdding)($v1)
     /* 409A0 80052190 0C80013C */  lui        $at, %hi(gRace)
     /* 409A4 80052194 145E23AC */  sw         $v1, %lo(gRace)($at)
-    /* 409A8 80052198 6E13010C */  jal        func_80044DB8
+    /* 409A8 80052198 6E13010C */  jal        CModuleKeepDraw
     /* 409AC 8005219C 21908000 */   addu      $s2, $a0, $zero
     /* 409B0 800521A0 0D80023C */  lui        $v0, %hi(D_800C89FC)
     /* 409B4 800521A4 FC89428C */  lw         $v0, %lo(D_800C89FC)($v0)
@@ -119,9 +119,9 @@ glabel func_8005215C
     /* 40B18 80052308 0D9C020C */  jal        func_800A7034
     /* 40B1C 8005230C 21284002 */   addu      $a1, $s2, $zero
     /* 40B20 80052310 FFFF0524 */  addiu      $a1, $zero, -0x1
-    /* 40B24 80052314 0D80043C */  lui        $a0, %hi(D_800C89F4)
-    /* 40B28 80052318 F489848C */  lw         $a0, %lo(D_800C89F4)($a0)
-    /* 40B2C 8005231C 1E0C020C */  jal        func_80083078
+    /* 40B24 80052314 0D80043C */  lui        $a0, %hi(gRacePanel)
+    /* 40B28 80052318 F489848C */  lw         $a0, %lo(gRacePanel)($a0)
+    /* 40B2C 8005231C 1E0C020C */  jal        RacePanelUpdateRow
     /* 40B30 80052320 21304002 */   addu      $a2, $s2, $zero
     /* 40B34 80052324 70044826 */  addiu      $t0, $s2, 0x470
     /* 40B38 80052328 1800A8AF */  sw         $t0, 0x18($sp)
@@ -157,16 +157,16 @@ glabel func_8005215C
     /* 40BAC 8005239C C2111000 */  srl        $v0, $s0, 7
     /* 40BB0 800523A0 01004230 */  andi       $v0, $v0, 0x1
     /* 40BB4 800523A4 0D004010 */  beqz       $v0, .L800523DC
-    /* 40BB8 800523A8 0D80083C */   lui       $t0, %hi(D_800CC698)
-    /* 40BBC 800523AC F97D000C */  jal        func_8001F7E4
-    /* 40BC0 800523B0 98C60425 */   addiu     $a0, $t0, %lo(D_800CC698)
-    /* 40BC4 800523B4 0C80043C */  lui        $a0, %hi(D_800C5E10)
-    /* 40BC8 800523B8 105E848C */  lw         $a0, %lo(D_800C5E10)($a0)
+    /* 40BB8 800523A8 0D80083C */   lui       $t0, %hi(gParticles)
+    /* 40BBC 800523AC F97D000C */  jal        ParticlesDraw
+    /* 40BC0 800523B0 98C60425 */   addiu     $a0, $t0, %lo(gParticles)
+    /* 40BC4 800523B4 0C80043C */  lui        $a0, %hi(gSkidMarks)
+    /* 40BC8 800523B8 105E848C */  lw         $a0, %lo(gSkidMarks)($a0)
     /* 40BCC 800523BC 0C80083C */  lui        $t0, %hi(D_800BCF54)
     /* 40BD0 800523C0 54CF1DAD */  sw         $sp, %lo(D_800BCF54)($t0)
     /* 40BD4 800523C4 801F1D3C */  lui        $sp, (0x1F800400 >> 16)
     /* 40BD8 800523C8 0004BD37 */  ori        $sp, $sp, (0x1F800400 & 0xFFFF)
-    /* 40BDC 800523CC AC82000C */  jal        func_80020AB0
+    /* 40BDC 800523CC AC82000C */  jal        SkidMarksDraw
     /* 40BE0 800523D0 00000000 */   nop
     /* 40BE4 800523D4 0C80083C */  lui        $t0, %hi(D_800BCF54)
     /* 40BE8 800523D8 54CF1D8D */  lw         $sp, %lo(D_800BCF54)($t0)
@@ -187,7 +187,7 @@ glabel func_8005215C
     /* 40C20 80052410 0600C018 */  blez       $a2, .L8005242C
     /* 40C24 80052414 0100A232 */   andi      $v0, $s5, 0x1
     /* 40C28 80052418 7400448E */  lw         $a0, 0x74($s2)
-    /* 40C2C 8005241C FA5D000C */  jal        func_800177E8
+    /* 40C2C 8005241C FA5D000C */  jal        CobjetListDraw
     /* 40C30 80052420 21280000 */   addu      $a1, $zero, $zero
     /* 40C34 80052424 42AA1000 */  srl        $s5, $s0, 9
   .L80052428:
@@ -289,10 +289,10 @@ glabel func_8005215C
     /* 40D90 80052580 01000232 */  andi       $v0, $s0, 0x1
     /* 40D94 80052584 06004010 */  beqz       $v0, .L800525A0
     /* 40D98 80052588 2110D402 */   addu      $v0, $s6, $s4
-    /* 40D9C 8005258C 0D80043C */  lui        $a0, %hi(D_800CB478)
-    /* 40DA0 80052590 78B4848C */  lw         $a0, %lo(D_800CB478)($a0)
+    /* 40D9C 8005258C 0D80043C */  lui        $a0, %hi(gHud)
+    /* 40DA0 80052590 78B4848C */  lw         $a0, %lo(gHud)($a0)
     /* 40DA4 80052594 0000458C */  lw         $a1, 0x0($v0)
-    /* 40DA8 80052598 95AB010C */  jal        func_8006AE54
+    /* 40DA8 80052598 95AB010C */  jal        HudListDraw
     /* 40DAC 8005259C 00000000 */   nop
   .L800525A0:
     /* 40DB0 800525A0 0403428E */  lw         $v0, 0x304($s2)
@@ -327,21 +327,21 @@ glabel func_8005215C
   .L80052610:
     /* 40E20 80052610 11004010 */  beqz       $v0, .L80052658
     /* 40E24 80052614 00000000 */   nop
-    /* 40E28 80052618 0D80043C */  lui        $a0, %hi(D_800CB478)
-    /* 40E2C 8005261C 78B4848C */  lw         $a0, %lo(D_800CB478)($a0)
+    /* 40E28 80052618 0D80043C */  lui        $a0, %hi(gHud)
+    /* 40E2C 8005261C 78B4848C */  lw         $a0, %lo(gHud)($a0)
     /* 40E30 80052620 0000C58F */  lw         $a1, 0x0($fp)
-    /* 40E34 80052624 95AB010C */  jal        func_8006AE54
+    /* 40E34 80052624 95AB010C */  jal        HudListDraw
     /* 40E38 80052628 00000000 */   nop
     /* 40E3C 8005262C 2000A88F */  lw         $t0, 0x20($sp)
-    /* 40E40 80052630 0D80043C */  lui        $a0, %hi(D_800CB478)
-    /* 40E44 80052634 78B4848C */  lw         $a0, %lo(D_800CB478)($a0)
+    /* 40E40 80052630 0D80043C */  lui        $a0, %hi(gHud)
+    /* 40E44 80052634 78B4848C */  lw         $a0, %lo(gHud)($a0)
     /* 40E48 80052638 0000058D */  lw         $a1, 0x0($t0)
-    /* 40E4C 8005263C 95AB010C */  jal        func_8006AE54
+    /* 40E4C 8005263C 95AB010C */  jal        HudListDraw
     /* 40E50 80052640 00000000 */   nop
     /* 40E54 80052644 1C00A88F */  lw         $t0, 0x1C($sp)
     /* 40E58 80052648 00000000 */  nop
     /* 40E5C 8005264C 0000048D */  lw         $a0, 0x0($t0)
-    /* 40E60 80052650 4DAC010C */  jal        func_8006B134
+    /* 40E60 80052650 4DAC010C */  jal        HudFeedDraw
     /* 40E64 80052654 00000000 */   nop
   .L80052658:
     /* 40E68 80052658 0400DE27 */  addiu      $fp, $fp, 0x4
@@ -362,10 +362,10 @@ glabel func_8005215C
     /* 40EA4 80052694 00000000 */  nop
     /* 40EA8 80052698 FFFF7024 */  addiu      $s0, $v1, -0x1
   .L8005269C:
-    /* 40EAC 8005269C 0D80043C */  lui        $a0, %hi(D_800CB478)
-    /* 40EB0 800526A0 78B4848C */  lw         $a0, %lo(D_800CB478)($a0)
+    /* 40EAC 8005269C 0D80043C */  lui        $a0, %hi(gHud)
+    /* 40EB0 800526A0 78B4848C */  lw         $a0, %lo(gHud)($a0)
     /* 40EB4 800526A4 21280002 */  addu       $a1, $s0, $zero
-    /* 40EB8 800526A8 95AB010C */  jal        func_8006AE54
+    /* 40EB8 800526A8 95AB010C */  jal        HudListDraw
     /* 40EBC 800526AC FFFF1026 */   addiu     $s0, $s0, -0x1
     /* 40EC0 800526B0 FAFF0106 */  bgez       $s0, .L8005269C
     /* 40EC4 800526B4 00000000 */   nop

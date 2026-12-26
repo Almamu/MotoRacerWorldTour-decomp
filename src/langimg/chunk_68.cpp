@@ -157,8 +157,8 @@ void func_8009A84C(Menu68 *m);
 void func_800A712C(void);
 void func_8009FE70(void);
 void func_800A1B4C(void);
-void func_80045A7C(int *a, int i);
-extern int D_800CABC0;
+void ModuleRunnerFrame(int *a, int i);
+extern int gModuleRunner;
 
 void func_8009A93C(Menu68 *m, int b);
 int func_8009A9A4(int a, int b, int c, int d, int e);
@@ -324,18 +324,15 @@ int VecLength64(Vector3 *v) {
     return r;
 }
 
-#ifdef NON_MATCHING
-// 4 off (from 8 aligned): the first two low words' registers. Written as
-// VecLength64 (the high sum into h, copied to h2, here in a do { } while
-// (0)), with the third square's high word in h and its low word in a
-// variable of its own. The result is a register variable in $a1 (as
-// VecLength's lzc copy, a workaround) copied right after the low sum,
-// with the high sum after it in do { } while (0): the copy before the
-// carry, as the original. Left: the original keeps the first low word in
-// $v1 and the second in $a1 (here $a1 and $a2).
+// Written as VecLengthSqShr, with the variables merged as the original's
+// registers: l2 the second low word and the first carry, l the first low
+// word and the second carry, the third low word in a variable of its own.
+// The result is a register variable in $a1 (as VecLength's lzc copy, a
+// workaround: unpinned, combine merges the copy into the sum), copied
+// right after the low sum, and both high sums in do { } while (0).
 /* The squared length, or 0xFFFFFFFF past 32 bits. */
 u32 VecLengthSq(Vector3 *v) {
-    u32 l, h, l2, h2, l3, c, s, tl, th;
+    u32 l, h, l2, h2, l3, s, tl;
     register u32 r asm("$5");
 
     SQR64(l, h, v->vx);
@@ -345,24 +342,21 @@ u32 VecLengthSq(Vector3 *v) {
         h += h2;
         h2 = h;
     } while (0);
-    l = s < l;
-    h2 += l;
+    l2 = s < l;
+    h2 += l2;
     SQR64(l3, h, v->vz);
     tl = s + l3;
     r = tl;
     do {
         h2 += h;
     } while (0);
-    c = tl < s;
-    th = h2 + c;
-    if (th) {
+    l = tl < s;
+    h2 += l;
+    if (h2) {
         r = -1;
     }
     return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_68", VecLengthSq);
-#endif
 
 // The variables merged as the original's registers: l the first and third
 // low words, r the second and the result, s the first low sum and the second
@@ -697,7 +691,7 @@ void func_80099F2C(void) {
     func_800A1B4C();
     gDisplay = DisplayTableGetDisplay(&gDisplayTable, 0);
     for (;;) {
-        func_80045A7C(&D_800CABC0, i++);
+        ModuleRunnerFrame(&gModuleRunner, i++);
     }
 }
 
@@ -1024,7 +1018,7 @@ extern "C" {
 extern int D_800D5F34;
 extern int D_800D5F50;
 extern char D_800C92C8[];
-void func_80018954(MATRIX *view, void *o, short *sxy);
+void CobjetScreenPosition(MATRIX *view, void *o, short *sxy);
 }
 
 // Links packet p in at ordering table entry ot (ui.h's ADD_PRIM)
@@ -1065,8 +1059,8 @@ extern "C" void func_8009AA2C(Menu68c *m) {
     int lx, ly, x, y, i, j, k;
     u32 *r;
 
-    func_80018954(&gCamera->m_view, s->m_2164, &c[0]);
-    func_80018954(&gCamera->m_view, s->m_2168, &c[2]);
+    CobjetScreenPosition(&gCamera->m_view, s->m_2164, &c[0]);
+    CobjetScreenPosition(&gCamera->m_view, s->m_2168, &c[2]);
     x0 = c[0] + 10;
     lx = x0;
     y0 = c[1] - 10;

@@ -2,6 +2,9 @@
 #include "langimg/anim.h"
 #include "langimg/display.h"
 #include "langimg/screen.h"
+#include "langimg/timer.h"
+#include "langimg/seq.h"
+#include "langimg/mr3.h"
 
 /* Entries of 0x330 bytes and their flags (docs/matching/issue-40-langimg-chunk39.md) */
 
@@ -48,56 +51,29 @@ struct Ent39 {
     Combo39 m_1AC[24];
     u8 m_32C[4];
 };
-struct Sub39 {
-    u8 m_00[0x130];
-    int m_130; // the open menu, -1 when none
-    u8 m_134[0x1C];
-    int m_150;
-    u8 m_154[0x1C];
-    int m_170;
-};
-// A list of choices: its kind in the top 5 bits, then the choices
-struct Sel39b {
-    int m_00;
-    int m_04[7];
-};
+// A vtable's entry as chunk_39 calls it, with an argument (module.h's ModuleVtEntry)
 struct VtEntry39 {
     short m_delta;
     short m_index;
     void (*m_func)(void *self, int a);
 };
-#define VCALL39(o, i, a) (o)->m_68[i].m_func((char *)(o) + (o)->m_68[i].m_delta, a)
-// A lap's counter (the race's 0x43C)
+#define VCALL39(o, i, a) VT39(o)[i].m_func((char *)(o) + VT39(o)[i].m_delta, a)
+#define VT39(o) ((VtEntry39 *)(o)->m_vtable)
+// A lap's counter (the module's m_43C)
 struct Lap39 {
     u8 m_00[0x15C];
     int m_15C;
 };
-struct Own39 {
-    u8 m_00[0x18];
-    int m_18;
-    u8 m_1C[0x4C];
-    VtEntry39 *m_68;
-    u8 m_6C[0x4C];
-    Sub39 *m_B8;
-    u8 m_BC[8];
-    int m_C4;
-    u8 m_C8[0x228];
-    Ent39 *m_2F0;
-    u8 m_2F4[0x10];
-    int m_304;
-    u8 m_308[0x70];
-    struct Run39 *m_378;
-    u8 m_37C[0x70];
-    int m_3EC;
-    u8 m_3F0[4];
-    int m_3F4;
-    u8 m_3F8[0x44];
-    Lap39 *m_43C[2];
-    u8 m_444[0x20];
-    int *m_464;
-    u8 m_468[0x30];
-    Sel39b *m_498;
+// What an entry's m_2C points at, as chunk_39 reads it (chunk_41's Mode41)
+struct Mode39 {
+    u8 m_00[0x3EC];
+    int m_3EC; // the game mode
 };
+// The module's lists, as chunk_39 reads them (mr3.h leaves them untyped), and an entry's bike
+// (race.h's RaceEntryX)
+#define ENTS39(o) ((Ent39 *)(o)->m_2F0)
+#define CHARS39(o) ((Cobjet **)(o)->m_464)
+#define BIKE39(e) ((Def39 *)(e)->m_bike)
 struct Vec39 {
     int x;
     int y;
@@ -125,7 +101,7 @@ struct Trick39 {
     short m_06;
     u8 m_08[4];
 };
-// The trick's text (func_8006AA30)
+// The trick's text (HudListAddText)
 struct Text39 {
     u8 m_00[4];
     int m_04;
@@ -155,75 +131,6 @@ struct Lnk39 {
     Hud39 *m_08;
     u8 m_0C[0x28];
     u8 m_34;
-};
-// A bike, 0x568 bytes (chunk_31's Bike31)
-struct Obj39 {
-    union {
-        u8 m_00[0x28];
-        u32 m_00w; // bits 1-5: its kind
-        struct {
-            u32 b0 : 1;
-            int kind : 5;
-        } m_00f;
-    };
-    Ent39 *m_28;
-    struct Own39 *m_2C;
-    Def39 *m_30;
-    u8 m_34[0xF];
-    s8 m_43;
-    u8 m_44[0x10];
-    u8 m_54[0x74];
-    u8 m_C8[0xBC];
-    u8 m_184;
-    s8 m_185;
-    u8 m_186;
-    s8 m_187;
-    s8 m_188;
-    s8 m_189;
-    s8 m_18A;
-    u8 m_18B[0x55];
-    Vec39 m_1E0;
-    u8 m_1EC[0x10C];
-    int m_2F8;
-    s8 m_2FC;
-    u8 m_2FD[0x1F];
-    void *m_31C;
-    u8 m_320[4];
-    u8 m_324;
-    u8 m_325;
-    s8 m_326;
-    s8 m_327;
-    Lnk39 m_328; // 0x38 bytes
-    AnimTrackPlayer m_360;
-    u8 m_3A8[0x1C];
-    u8 *m_3C4;
-    u8 m_3C8[9];
-    s8 m_3D1;
-    short m_3D2;
-    u32 m_3D4;
-    u32 m_3D8;
-    u8 m_3DC;
-    s8 m_3DD;
-    s8 m_3DE;
-    u8 m_3DF;
-    void **m_3E0;
-    Text39 *m_3E4;
-    u8 m_3E8[4];
-    int m_3EC;
-    u8 m_3F0[4];
-    int m_3F4;
-    u8 m_3F8[0x138];
-    int m_530;
-    int m_534;
-    int m_538;
-    u8 m_53C[0x2C];
-};
-struct Run39 {
-    int m_00;
-    u8 m_04[0x2E4];
-    struct Obj39 m_2E8[5];
-    u8 m_1DF0[0x18];
-    int m_1E08; // the race's kind
 };
 // A pad's buttons, now and before
 struct Pad39 {
@@ -261,63 +168,58 @@ struct Anim39 {
     Prim39 **m_08;
     Uv39 *m_0C;
 };
-void func_80061284(Obj39 *o);
+void func_80061284(RaceEntry *o);
 void func_8005F464(Ent39 *e);
 void func_8005F480(Ent39 *e, int bits, int st);
 Rec39 *func_8005F4A4(Ent39 *e, int key);
-void func_800600B8(int *st, Own39 *o, int *i);
-void func_80060134(int *st, Own39 *o, int *i);
-void func_800601B0(int *st, Own39 *o, int *i);
-void func_8006022C(int *st, Own39 *o, int *i);
-void func_8005FEB0(int *st, Own39 *o, int *i);
-void func_8005FF34(int *st, Own39 *o, int *i);
-void func_8005FFB8(int *st, Own39 *o, int *i);
-void func_80060038(int *st, Own39 *o, int *i);
-void func_8005FB98(int *st, Own39 *o, int *i);
-void func_8005FC40(int *st, Own39 *o, int *i);
-void func_80060298(int *st, Own39 *o, int *i);
-void func_800605A4(int *st, Own39 *o, int *i);
-void func_80060410(int *st, Own39 *o, int *i);
-void func_800608A8(int *st, Own39 *o, int *i);
-void func_8004C430(Own39 *o, int i);
+void func_800600B8(int *st, CModuleMr3 *o, int *i);
+void func_80060134(int *st, CModuleMr3 *o, int *i);
+void func_800601B0(int *st, CModuleMr3 *o, int *i);
+void func_8006022C(int *st, CModuleMr3 *o, int *i);
+void func_8005FEB0(int *st, CModuleMr3 *o, int *i);
+void func_8005FF34(int *st, CModuleMr3 *o, int *i);
+void func_8005FFB8(int *st, CModuleMr3 *o, int *i);
+void func_80060038(int *st, CModuleMr3 *o, int *i);
+void func_8005FB98(int *st, CModuleMr3 *o, int *i);
+void func_8005FC40(int *st, CModuleMr3 *o, int *i);
+void func_80060298(int *st, CModuleMr3 *o, int *i);
+void func_800605A4(int *st, CModuleMr3 *o, int *i);
+void func_80060410(int *st, CModuleMr3 *o, int *i);
+void func_800608A8(int *st, CModuleMr3 *o, int *i);
+void func_8004C430(CModuleMr3 *o, int i);
 void func_8005F380(Ent39 *e);
-void func_80060668(int *st, Own39 *o, int *i);
-extern int gTimerFrames; // the time
+void func_80060668(int *st, CModuleMr3 *o, int *i);
 // The button sequences (u16 [][9], 0-terminated), declared small: one la each time
 extern int D_800C6FD8_s asm("D_800C6FD8");
-void func_80073E54(int a, Obj39 *b, int c);
-void func_80033D4C(void *a, Obj39 *b);
-void func_80022BA8(int *p);
+void func_80073E54(int a, RaceEntry *b, Track *c);
+void CockpitReset(void *a, RaceEntry *b);
+void RiderReset(int *p);
 void func_80081F28(void *c, Vec39 *v);
-void func_80060340(int *st, Own39 *o, int *i);
-void func_800604D0(int *st, Own39 *o, int *i);
+void func_80060340(int *st, CModuleMr3 *o, int *i);
+void func_800604D0(int *st, CModuleMr3 *o, int *i);
 void func_8005FAB8(Ent39 *e, Pad39 *p);
 void func_8005F514(Ent39 *e, int key, int st);
 void func_8006139C(Anim39 *a, int f);
 extern int D_800D5F6C;
-void func_80048CFC(Own39 *o);
+void func_80048CFC(CModuleMr3 *o);
 void func_8005F638(Ent39 *e);
-void func_8005FCE8(Pad39 *p, Own39 *o, int *i);
+void func_8005FCE8(Pad39 *p, CModuleMr3 *o, int *i);
 extern char D_800C718C[]; // "PauseTwoPlayers"
 extern char D_800C719C[]; // "PauseWithRestart"
 extern char D_800C71B0[]; // "PauseRetire"
 extern int D_800D5FC8;
-extern int D_800D5F40;
+extern int gGameMode;
 extern int D_800CB410;
-void func_80017A30(int a, int b);
-void SeqResetLinks(int a, int b);
-void func_8005663C(Own39 *o);
-void func_80042FC0(Sub39 *m, char *name, int a, int b);
-void func_80040034(Sub39 *m, int a);
+void func_8005663C(CModuleMr3 *o);
+void GameMenuOpenMenu(CModuleGameMenu *m, char *name, int a, int b);
+void func_80040034(CModuleGameMenu *m, int a);
 void func_80060650(void);
 void func_80060658(void);
 void func_80060660(void);
 int func_8006095C(int *a, int *b);
-void func_80061250(Obj39 *o);
-extern u32 gTimerGameTime; // the frame's time
-extern Own39 *gRace;
+void func_80061250(RaceEntry *o);
 extern void *D_800C8A00;
-extern void *D_800CB478;
+extern void *gHud;
 extern int D_800C7570;
 extern int D_800C75D0[];
 extern int D_800C75D0_s asm("D_800C75D0");
@@ -327,18 +229,18 @@ extern s8 D_800C75F6;
 extern s8 D_800C75F7;
 extern Trick39 D_800C72C0[];
 extern char D_800C7638[];
-void func_80060980(Obj39 *o, u8 *p);
+void func_80060980(RaceEntry *o, u8 *p);
 void func_80022CCC(int *p, int v);
-void func_80026450(Def39 *d, void *v);
+void MotoCrash(Def39 *d, void *v);
 void func_800673CC(Def39 *d);
 void func_80083D40(void *h, int i, int k);
 void func_80083E14(void *h, int i, int a, int t, int v);
-int func_8006CA84(int id, int a);
-Text39 *func_8006AA30(void *c, int a, char *s, int d, int e, int f, int g);
+int SfxPlay(int id, int a);
+Text39 *HudListAddText(void *c, int a, char *s, int d, int e, int f, int g);
 int sprintf(char *d, const char *f, ...);
-void func_80022454(int *p, Obj39 *o, u8 *a);
-void func_80022A68(int *p, Obj39 *o, u8 *a);
-void func_80021154(int *p, Obj39 *o, u8 *a, int f);
+void RiderAnimFromInput(int *p, RaceEntry *o, u8 *a);
+void RiderAnimHold(int *p, RaceEntry *o, u8 *a);
+void RiderAnimRide(int *p, RaceEntry *o, u8 *a, int f);
 }
 
 void func_8005F464(Ent39 *e) {
@@ -579,9 +481,9 @@ void func_8005FAB8(Ent39 *e, Pad39 *p) {
     }
 }
 
-void func_8005FB98(int *st, Own39 *o, int *i) {
+void func_8005FB98(int *st, CModuleMr3 *o, int *i) {
     if (o) {
-        Ent39 *e = &o->m_2F0[*i];
+        Ent39 *e = &ENTS39(o)[*i];
         int v = *st;
 
         e->m_08 = 0;
@@ -601,9 +503,9 @@ void func_8005FB98(int *st, Own39 *o, int *i) {
     }
 }
 
-void func_8005FC40(int *st, Own39 *o, int *i) {
+void func_8005FC40(int *st, CModuleMr3 *o, int *i) {
     if (o) {
-        Ent39 *e = &o->m_2F0[*i];
+        Ent39 *e = &ENTS39(o)[*i];
         int v = *st;
 
         e->m_08 = 0;
@@ -624,7 +526,7 @@ void func_8005FC40(int *st, Own39 *o, int *i) {
 }
 
 /* The frame's input: the analogue values past 85 as directions, then the pad's buttons. */
-void func_8005FCE8(Pad39 *p, Own39 *o, int *i) {
+void func_8005FCE8(Pad39 *p, CModuleMr3 *o, int *i) {
     Ent39 *e;
 
     if (D_800D5F6C && p->m_08) {
@@ -633,7 +535,7 @@ void func_8005FCE8(Pad39 *p, Own39 *o, int *i) {
         VCALL39(o, 23, 0);
         VCALL39(o, 22, 0);
     }
-    e = &o->m_2F0[*i];
+    e = &ENTS39(o)[*i];
     if (!o->m_304) {
         Pad39 t;
 
@@ -667,9 +569,9 @@ void func_8005FCE8(Pad39 *p, Own39 *o, int *i) {
     }
 }
 
-void func_8005FEB0(int *st, Own39 *o, int *i) {
+void func_8005FEB0(int *st, CModuleMr3 *o, int *i) {
     if (o) {
-        Ent39 *e = &o->m_2F0[*i];
+        Ent39 *e = &ENTS39(o)[*i];
         int v = *st;
 
         if (v == 0xFF) {
@@ -685,9 +587,9 @@ void func_8005FEB0(int *st, Own39 *o, int *i) {
     }
 }
 
-void func_8005FF34(int *st, Own39 *o, int *i) {
+void func_8005FF34(int *st, CModuleMr3 *o, int *i) {
     if (o) {
-        Ent39 *e = &o->m_2F0[*i];
+        Ent39 *e = &ENTS39(o)[*i];
         int v = *st;
 
         if (v == 0xFF) {
@@ -703,9 +605,9 @@ void func_8005FF34(int *st, Own39 *o, int *i) {
     }
 }
 
-void func_8005FFB8(int *st, Own39 *o, int *i) {
+void func_8005FFB8(int *st, CModuleMr3 *o, int *i) {
     if (o) {
-        Ent39 *e = &o->m_2F0[*i];
+        Ent39 *e = &ENTS39(o)[*i];
         int v = *st;
 
         e->m_09 = 0;
@@ -719,9 +621,9 @@ void func_8005FFB8(int *st, Own39 *o, int *i) {
     }
 }
 
-void func_80060038(int *st, Own39 *o, int *i) {
+void func_80060038(int *st, CModuleMr3 *o, int *i) {
     if (o) {
-        Ent39 *e = &o->m_2F0[*i];
+        Ent39 *e = &ENTS39(o)[*i];
         int v = *st;
 
         e->m_09 = 0;
@@ -735,9 +637,9 @@ void func_80060038(int *st, Own39 *o, int *i) {
     }
 }
 
-void func_800600B8(int *st, Own39 *o, int *i) {
+void func_800600B8(int *st, CModuleMr3 *o, int *i) {
     if (o) {
-        Ent39 *e = &o->m_2F0[*i];
+        Ent39 *e = &ENTS39(o)[*i];
         int v = *st;
 
         if (v == 0xFF) {
@@ -750,9 +652,9 @@ void func_800600B8(int *st, Own39 *o, int *i) {
     }
 }
 
-void func_80060134(int *st, Own39 *o, int *i) {
+void func_80060134(int *st, CModuleMr3 *o, int *i) {
     if (o) {
-        Ent39 *e = &o->m_2F0[*i];
+        Ent39 *e = &ENTS39(o)[*i];
         int v = *st;
 
         if (v == 0xFF) {
@@ -765,9 +667,9 @@ void func_80060134(int *st, Own39 *o, int *i) {
     }
 }
 
-void func_800601B0(int *st, Own39 *o, int *i) {
+void func_800601B0(int *st, CModuleMr3 *o, int *i) {
     if (o) {
-        Ent39 *e = &o->m_2F0[*i];
+        Ent39 *e = &ENTS39(o)[*i];
         int v = *st;
 
         if (v == 0xFF) {
@@ -780,9 +682,9 @@ void func_800601B0(int *st, Own39 *o, int *i) {
     }
 }
 
-void func_8006022C(int *st, Own39 *o, int *i) {
+void func_8006022C(int *st, CModuleMr3 *o, int *i) {
     if (o) {
-        Ent39 *e = &o->m_2F0[*i];
+        Ent39 *e = &ENTS39(o)[*i];
         int v = *st;
 
         func_8005F480(e, 0x2000, v);
@@ -790,32 +692,32 @@ void func_8006022C(int *st, Own39 *o, int *i) {
     }
 }
 
-void func_80060298(int *st, Own39 *o, int *i) {
+void func_80060298(int *st, CModuleMr3 *o, int *i) {
     if (o) {
         int k = *i;
         int v = *st;
 
-        func_8005F480(&o->m_2F0[k], 0x1000, v);
-        if (!o->m_304 && (u32)(o->m_378->m_1E08 - 2) < 2 && v == 0xFF) {
+        func_8005F480(&ENTS39(o)[k], 0x1000, v);
+        if (!o->m_304 && (u32)(o->m_race->m_1E08 - 2) < 2 && v == 0xFF) {
             func_8004C430(o, k);
         }
     }
 }
 
-void func_80060340(int *st, Own39 *o, int *i) {
+void func_80060340(int *st, CModuleMr3 *o, int *i) {
     if (o) {
         int k = *i;
-        Ent39 *e = &o->m_2F0[k];
+        Ent39 *e = &ENTS39(o)[k];
         int v = *st;
 
         func_8005F480(e, 0x100, v);
         e->m_0E = v != 0;
         if (v == 0xFF) {
-            Run39 *r = o->m_378;
-            Obj39 *b = 0;
+            Race *r = o->m_race;
+            RaceEntry *b = 0;
 
             if (k >= 0) {
-                b = &r->m_2E8[k];
+                b = &r->m_entries[k];
             }
             b->m_324 = 1;
             func_80073E54(o->m_3F4, b, o->m_3EC);
@@ -823,9 +725,9 @@ void func_80060340(int *st, Own39 *o, int *i) {
     }
 }
 
-void func_80060410(int *st, Own39 *o, int *i) {
+void func_80060410(int *st, CModuleMr3 *o, int *i) {
     if (o) {
-        Ent39 *e = &o->m_2F0[*i];
+        Ent39 *e = &ENTS39(o)[*i];
         int x = *st;
 
         e->m_08 = 1;
@@ -842,10 +744,10 @@ void func_80060410(int *st, Own39 *o, int *i) {
     }
 }
 
-void func_800604D0(int *st, Own39 *o, int *i) {
+void func_800604D0(int *st, CModuleMr3 *o, int *i) {
     if (o) {
         int x = *st;
-        Ent39 *e = &o->m_2F0[*i];
+        Ent39 *e = &ENTS39(o)[*i];
         u16 f = e->m_02 & ~3;
 
         e->m_02 = f;
@@ -867,10 +769,10 @@ void func_800604D0(int *st, Own39 *o, int *i) {
 }
 
 /* A value from -98 to 98 scaled to a byte; past 21 either way, a direction's bit. */
-void func_800605A4(int *st, Own39 *o, int *i) {
+void func_800605A4(int *st, CModuleMr3 *o, int *i) {
     if (o) {
         int x = *st;
-        Ent39 *e = &o->m_2F0[*i];
+        Ent39 *e = &ENTS39(o)[*i];
         u16 f = e->m_02 & ~0x300;
 
         e->m_02 = f;
@@ -896,48 +798,48 @@ void func_80060660(void) {
 }
 
 /* Start pressed: a choice made when a list is up; else the pause menu, by the race's kind. */
-void func_80060668(int *st, Own39 *o, int *i) {
+void func_80060668(int *st, CModuleMr3 *o, int *i) {
     // A workaround (the permuter): the body in a do/while (0) for the registers
     do {
         if (o && *st == 0xFF) {
-            Sub39 *m = o->m_B8;
-            int none = m->m_130;
+            CModuleGameMenu *m = o->m_B8;
+            int none = m->m_keys.m_found;
 
             if (none == -1) {
-                Sel39b *l;
+                Mr3Step *l;
                 int k;
 
                 if (o->m_304) {
                     m->m_150 = none;
                 }
                 l = o->m_498;
-                k = l->m_00 >> 27;
+                k = l->m_idx;
                 if ((u32)k < 7) {
-                    int c = l->m_04[k];
+                    Seq *c = l->m_seqs[k];
 
-                    if (*o->m_464) {
-                        func_80017A30(*o->m_464, -1);
+                    if (*CHARS39(o)) {
+                        CobjetStopAnims(*CHARS39(o), -1);
                     }
                     SeqResetLinks(c, -1);
-                    o->m_498->m_00 = (o->m_498->m_00 & 0x7FFFFFF) | 0x38000000;
+                    o->m_498->m_idx = 7;
                     func_8005663C(o);
                 } else if (o->m_B8 && o->m_B8->m_170 <= 0) {
                     int f = 1;
 
                     if (o->m_304) {
-                        if (o->m_378->m_1E08 == 4) {
+                        if (o->m_race->m_1E08 == 4) {
                             D_800CB410 = f;
                         }
                         f = 0;
-                    } else if (o->m_378->m_00 & 0xA8) {
-                        func_80042FC0(o->m_B8, D_800C718C, 3, 0);
+                    } else if (o->m_race->m_00 & 0xA8) {
+                        GameMenuOpenMenu(o->m_B8, D_800C718C, 3, 0);
                         func_80040034(o->m_B8, 2);
                     } else {
                         func_80040034(o->m_B8, 1);
-                        if (D_800D5FC8 != none || (D_800D5F40 != 8 && D_800D5F40 != 4)) {
-                            func_80042FC0(o->m_B8, D_800C719C, 3, 0);
+                        if (D_800D5FC8 != none || (gGameMode != 8 && gGameMode != 4)) {
+                            GameMenuOpenMenu(o->m_B8, D_800C719C, 3, 0);
                         } else {
-                            func_80042FC0(o->m_B8, D_800C71B0, 3, 0);
+                            GameMenuOpenMenu(o->m_B8, D_800C71B0, 3, 0);
                         }
                     }
                     if (f) {
@@ -946,7 +848,7 @@ void func_80060668(int *st, Own39 *o, int *i) {
                         VCALL39(o, 22, 0);
                         VCALL39(o, 24, 0);
                         for (j = 0; j < 2; j++) {
-                            func_8005F380(&o->m_2F0[j]);
+                            func_8005F380(&ENTS39(o)[j]);
                         }
                     }
                 }
@@ -955,12 +857,12 @@ void func_80060668(int *st, Own39 *o, int *i) {
     } while (0);
 }
 
-void func_800608A8(int *st, Own39 *o, int *i) {
+void func_800608A8(int *st, CModuleMr3 *o, int *i) {
     int buf[4];
 
     if (o) {
         if (i && o->m_2F0) {
-            func_8005F380(&o->m_2F0[*i]);
+            func_8005F380(&ENTS39(o)[*i]);
         }
         if (*st == 0) {
             memset(buf, 0, sizeof(buf));
@@ -1002,15 +904,15 @@ static inline int Held39(Def39 *d) {
  * shown (never: show stays 0, but the original keeps the block), then the pose's next step.
  * The clip table, the font's name and D_800C75D0 through small aliases, one la each as the
  * original's. */
-void func_80060980(Obj39 *o, u8 *p) {
-    Ent39 *e = o->m_28;
+void func_80060980(RaceEntry *o, u8 *p) {
+    Ent39 *e = (Ent39 *)o->m_28;
     u32 now = gTimerGameTime;
     int show;
     int none;
     int still;
     Vec39 v;
     char buf[0x80];
-    Lnk39 *l = &o->m_328;
+    Lnk39 *l = (Lnk39 *)&o->m_anim;
     AnimTrackPlayer *pl;
 
     AnimSetPoseListed((Anim *)l, (Pose *)(p + 0xE0), 0x18, &D_800C7570);
@@ -1025,20 +927,20 @@ void func_80060980(Obj39 *o, u8 *p) {
         func_80022CCC(&o->m_3EC, 0);
     }
     show = 0;
-    still = o->m_30->m_158;
+    still = BIKE39(o)->m_158;
     if (!still) {
         o->m_186++;
     }
     if (o->m_185) {
-        o->m_3C4 = p + 0x1C;
+        o->m_curPose = (Pose *)(p + 0x1C);
     }
     if (o->m_187 > 0) {
-        Def39 *d = o->m_30;
+        Def39 *d = BIKE39(o);
 
         o->m_187 = 0;
         v = d->m_11C;
         if (d->m_59) {
-            func_80026450(d, 0);
+            MotoCrash(d, 0);
         } else {
             func_800673CC(d);
         }
@@ -1049,49 +951,50 @@ void func_80060980(Obj39 *o, u8 *p) {
             if (!o->m_189) {
                 Def39 *d;
 
-                VecCopy39(&o->m_1E0, &o->m_30->m_11C);
+                VecCopy39((Vec39 *)&o->m_1E0, &BIKE39(o)->m_11C);
                 if ((u8)(o->m_187 + 2) < 2) {
                     o->m_187 = 2;
                     if (still & 1) {
-                        if (o->m_1E0.y & 1) {
+                        if (o->m_1E0.vy & 1) {
                             o->m_2FC = 0;
                         } else {
                             o->m_2FC = 1;
                         }
-                        TrackStart(&o->m_360,
+                        TrackStart(&o->m_player,
                                    (AnimTrack *)o->m_3E0[((s8 *)&D_800C75F4_s)[o->m_2FC]], now,
-                                   (int)o->m_3C4);
+                                   (int)o->m_curPose);
                     } else {
                         o->m_2FC = 2;
-                        TrackStart(&o->m_360, (AnimTrack *)o->m_3E0[D_800C75F6], now,
-                                   (int)o->m_3C4);
+                        TrackStart(&o->m_player, (AnimTrack *)o->m_3E0[D_800C75F6], now,
+                                   (int)o->m_curPose);
                     }
                     o->m_2F8 = 0;
                 } else if (o->m_187 == -3) {
                     o->m_187 = 2;
                     o->m_2FC = 3;
-                    TrackStart(&o->m_360, (AnimTrack *)o->m_3E0[D_800C75F7], now, (int)o->m_3C4);
+                    TrackStart(&o->m_player, (AnimTrack *)o->m_3E0[D_800C75F7], now,
+                               (int)o->m_curPose);
                     o->m_2F8 = 0;
                 } else if (o->m_187 == -4) {
                     o->m_187 = 2;
-                    if (o->m_30->m_74 <= 0) {
+                    if (BIKE39(o)->m_74 <= 0) {
                         o->m_2FC = 5;
                     } else {
                         o->m_2FC = 4;
                     }
-                    TrackStart(&o->m_360, (AnimTrack *)o->m_3E0[((s8 *)&D_800C75F4_s)[o->m_2FC]],
-                               now, (int)o->m_3C4);
+                    TrackStart(&o->m_player, (AnimTrack *)o->m_3E0[((s8 *)&D_800C75F4_s)[o->m_2FC]],
+                               now, (int)o->m_curPose);
                     o->m_2F8 = 0;
                 }
-                d = o->m_30;
+                d = BIKE39(o);
                 o->m_187 = 0;
                 if (d->m_59) {
-                    func_80026450(d, 0);
+                    MotoCrash(d, 0);
                 } else {
                     func_800673CC(d);
                 }
                 o->m_3F4 = 0;
-                if (!o->m_360.m_on) {
+                if (!o->m_player.m_on) {
                     o->m_187 = 0;
                 }
             } else {
@@ -1101,9 +1004,9 @@ void func_80060980(Obj39 *o, u8 *p) {
             int k = o->m_327;
 
             if (k != none) {
-                pl = &o->m_360;
-                if (!o->m_360.m_on) {
-                    TrackStart(pl, (AnimTrack *)o->m_3E0[k], now, (int)o->m_3C4);
+                pl = &o->m_player;
+                if (!o->m_player.m_on) {
+                    TrackStart(pl, (AnimTrack *)o->m_3E0[k], now, (int)o->m_curPose);
                 }
                 o->m_327 = none;
             } else if (e) {
@@ -1126,16 +1029,17 @@ void func_80060980(Obj39 *o, u8 *p) {
                         o->m_3D8 = 0;
                         o->m_3D4 = now;
                     } else if (o->m_3D8 && o->m_3D4 + 100 < now) {
-                        TrackStart(&o->m_360, (AnimTrack *)o->m_3E0[o->m_3DD], now, (int)o->m_3C4);
+                        TrackStart(&o->m_player, (AnimTrack *)o->m_3E0[o->m_3DD], now,
+                                   (int)o->m_curPose);
                         o->m_326 = 1;
                         o->m_3D1 = 0;
-                        gRace->m_43C[o->m_43]->m_15C = 1;
+                        ((Lap39 *)gRace->m_43C[o->m_43])->m_15C = 1;
                     }
                 }
             }
         }
     }
-    pl = &o->m_360;
+    pl = &o->m_player;
     if (show && o->m_3DE > 26 && o->m_3DD >= 26) {
         Trick39 *t = &D_800C72C0[o->m_3DD];
 
@@ -1145,16 +1049,17 @@ void func_80060980(Obj39 *o, u8 *p) {
             Text39 *x;
 
             if (o->m_3E4) {
-                o->m_3E4->m_04 = 1;
+                ((Text39 *)o->m_3E4)->m_04 = 1;
             }
-            id = gRace->m_C4;
-            f = ScreenListGet(&DisplayTableGetDisplay(&gDisplayTable, gRace->m_18)->m_screens, id);
+            id = gRace->m_C4[0];
+            f = ScreenListGet(&DisplayTableGetDisplay(&gDisplayTable, gRace->m_display)->m_screens,
+                              id);
             sprintf(buf, D_800C7638, t->m_00, t->m_04);
             {
-                int fx = f->m_28;
-                int fy = f->m_24 - 10;
+                int fx = f->m_cx;
+                int fy = f->m_bottom - 10;
 
-                x = func_8006AA30(D_800CB478, id, buf, fx, fy, -1, 0);
+                x = HudListAddText(gHud, id, buf, fx, fy, -1, 0);
             }
             if (x) {
                 x->m_04 = 1000;
@@ -1165,14 +1070,14 @@ void func_80060980(Obj39 *o, u8 *p) {
             show = 0;
         }
     }
-    if (o->m_360.m_on) {
+    if (o->m_player.m_on) {
         int done;
 
         TrackPlay(pl, now);
-        o->m_3C4 = (u8 *)&o->m_360.m_pose; // the pose the track plays
-        AnimEasePoseListed((Anim *)l, (Pose *)o->m_3C4, 1, &D_800C75D0_s);
+        o->m_curPose = &o->m_player.m_pose; // the pose the track plays
+        AnimEasePoseListed((Anim *)l, o->m_curPose, 1, &D_800C75D0_s);
         o->m_3DC = pl->m_track->m_0C;
-        done = !o->m_360.m_on;
+        done = !o->m_player.m_on;
         if (o->m_326) {
             Trick39 *t = &D_800C72C0[o->m_3DD];
             u32 start = pl->m_start;
@@ -1181,7 +1086,7 @@ void func_80060980(Obj39 *o, u8 *p) {
 
             if (!still) {
                 if (el > len >> 1 && !o->m_3D1) {
-                    func_8006CA84(t->m_06, 0x7F);
+                    SfxPlay(t->m_06, 0x7F);
                     o->m_3D1 = 1;
                 }
                 if (done) {
@@ -1197,7 +1102,7 @@ void func_80060980(Obj39 *o, u8 *p) {
 
                 if (a < now && now < end) {
                     done = 1;
-                    o->m_360.m_on = 0;
+                    o->m_player.m_on = 0;
                     o->m_187 = -1;
                 }
                 if (o->m_326 == 1 && now >= end) {
@@ -1217,17 +1122,17 @@ void func_80060980(Obj39 *o, u8 *p) {
             o->m_326 = 0;
             o->m_3D1 = 0;
         }
-    } else if ((int)(o->m_00w << 26) >> 27 == 1) {
-        if (o->m_3F4 || !o->m_3C4) {
+    } else if ((int)(o->m_flags << 26) >> 27 == 1) {
+        if (o->m_3F4 || !o->m_curPose) {
             if (o->m_189) {
-                o->m_3C4 = p + 0x1C;
+                o->m_curPose = (Pose *)(p + 0x1C);
             } else {
-                int k = o->m_2C->m_3EC;
+                int k = ((Mode39 *)o->m_2C)->m_3EC;
 
                 if ((u32)(k - 5) < 2) {
-                    func_80022454(&o->m_3EC, o, p);
+                    RiderAnimFromInput(&o->m_3EC, o, p);
                 } else {
-                    func_80021154(&o->m_3EC, o, p, k != 1);
+                    RiderAnimRide(&o->m_3EC, o, p, k != 1);
                 }
                 if (!o->m_187) {
                     o->m_3DC = 0xF;
@@ -1235,36 +1140,36 @@ void func_80060980(Obj39 *o, u8 *p) {
             }
         }
     } else {
-        Def39 *d = o->m_30;
+        Def39 *d = BIKE39(o);
         int free = !d->m_14D;
 
         if (free) {
-            int k = o->m_2C->m_3EC;
+            int k = ((Mode39 *)o->m_2C)->m_3EC;
 
             if ((u32)(k - 5) < 2) {
-                func_80022A68(&o->m_3EC, o, p);
+                RiderAnimHold(&o->m_3EC, o, p);
             } else {
-                func_80021154(&o->m_3EC, o, p, k == 2);
+                RiderAnimRide(&o->m_3EC, o, p, k == 2);
                 if (!o->m_187) {
                     o->m_3DC = 0xF;
                 }
             }
         } else if (Held39(d)) {
-            o->m_3C4 = p + 0x1C;
+            o->m_curPose = (Pose *)(p + 0x1C);
         }
     }
     if (still) {
         o->m_186 = 0;
     }
     if (o->m_3F4) {
-        AnimEasePoseListed((Anim *)l, (Pose *)o->m_3C4, 0x18, &D_800C7570);
+        AnimEasePoseListed((Anim *)l, o->m_curPose, 0x18, &D_800C7570);
     } else {
-        AnimSetAnglesListed((Anim *)l, (Pose *)o->m_3C4, 0x18, &D_800C7570);
+        AnimSetAnglesListed((Anim *)l, o->m_curPose, 0x18, &D_800C7570);
         o->m_3F4 = 1;
     }
 }
 
-void func_80061250(Obj39 *o) {
+void func_80061250(RaceEntry *o) {
     func_80061284(o);
     o->m_185 = 0;
     o->m_3E4 = 0;
@@ -1277,7 +1182,7 @@ static inline Ctl39 *Chan39Of(Lnk39 *l) {
 }
 
 // Both cameras placed at a model's position
-static inline void Cams39(Obj39 *o, Def39 *d) {
+static inline void Cams39(RaceEntry *o, Def39 *d) {
     Vec39 v = d->m_08;
 
     func_80081F28(o->m_54, &v);
@@ -1285,7 +1190,7 @@ static inline void Cams39(Obj39 *o, Def39 *d) {
 }
 
 /* A bike's state reset: its sound stopped, its controls cleared, its cameras placed. */
-void func_80061284(Obj39 *o) {
+void func_80061284(RaceEntry *o) {
     Lnk39 *l;
     Ctl39 *c;
 
@@ -1293,29 +1198,29 @@ void func_80061284(Obj39 *o) {
     o->m_530 = -10000;
     o->m_534 = 0;
     if (o->m_31C) {
-        func_80033D4C(o->m_31C, o);
+        CockpitReset(o->m_31C, o);
     }
-    func_80022BA8(&o->m_3EC);
+    RiderReset(&o->m_3EC);
     o->m_3F4 = 0;
     o->m_187 = 0;
     o->m_188 = 0;
     o->m_189 = 0;
     o->m_18A = 0;
-    l = &o->m_328;
+    l = (Lnk39 *)&o->m_anim;
     Chan39Of(l)->m_36 &= ~0x1000;
     c = Chan39Of(l);
     if (!(c->m_36 & 0x1000)) {
         c->m_0C = c->m_04 ? c->m_04->m_10 : 0;
     }
     l->m_34 = 0;
-    o->m_360.m_on = 0;
+    o->m_player.m_on = 0;
     o->m_3D8 = 0;
     o->m_3D4 = 0;
     o->m_326 = 0;
     o->m_3D1 = 0;
     o->m_3D2 = 0;
-    if (o->m_30) {
-        Cams39(o, o->m_30);
+    if (BIKE39(o)) {
+        Cams39(o, BIKE39(o));
     }
     o->m_184 = 0;
     o->m_538 = -1;

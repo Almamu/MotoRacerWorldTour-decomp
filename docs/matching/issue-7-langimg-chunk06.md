@@ -9,28 +9,28 @@ static racer's reference count, and a pool of 100 particles. One file,
 ## The settings
 
 GCC 2.91.66, `-G8`, addresses unsplit (the game's default), divisions
-without checks, and two small externs (`D_800C4D14`, `D_800CA7D0`):
+without checks, and two small externs (`gRandomFractionNext`, `gFrustumRefs`):
 `langimg.chunk_06_*`.
 
-Unsplit, unlike chunk_03 to chunk_05: `func_8001F090` and
-`func_8001F0CC` take the static racer's address with one `la` (a `nop`
+Unsplit, unlike chunk_03 to chunk_05: `FrustumStaticFini` and
+`FrustumStaticInit` take the static racer's address with one `la` (a `nop`
 in the branch's delay slot, where split addresses put the `lui`), and
 match only with `-mno-split-addresses`; every other function matched so
-far matches either way. Their reference count, `D_800CA7D0`, and
-`D_800C4D14` are the file's small globals (`$gp`).
+far matches either way. Their reference count, `gFrustumRefs`, and
+`gRandomFractionNext` are the file's small globals (`$gp`).
 
 ## The particles' kinds
 
-`D_800C4994` holds the kinds (`ParticleDef`, 64 bytes): how many a step
+`gParticleDefs` holds the kinds (`ParticleDef`, 64 bytes): how many a step
 (`m_rate`, 4.12 of the strength), the step, gravity and drag, a speed, two
 spreads (of the direction and of the position), two ramps of three values
 with the life fraction where they turn (`m_mid`), and a life range. A
-random fraction is `D_800CA968[(u8)D_800C4D14++]` (chunk_07 fills the
+random fraction is `gRandomFractions[(u8)gRandomFractionNext++]` (chunk_07 fills the
 table). Each particle gets its two ramps' steps, 16.16 over each part of
 its life; each step is stored twice (first the difference, then the step),
 as the original does.
 
-`func_8001F13C` is written and parked (253 off): the structure and the
+`ParticlesEmit` is written and parked (253 off): the structure and the
 body match, but GCC hoists the sum's stack address into `$s7`, where the
 original keeps the constant 16 and the distance travelled in `$fp`, and
 spills `&pos` and the kind's offset (0x90, 0x80). The two sums at 0x70
@@ -41,51 +41,51 @@ strength is the branch-free `(s ^ s >> 31) - (s >> 31)`.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8001D760` | matches | the racer's setup (11 arguments), with split addresses (wave 2) |
-| `func_8001D99C`, `func_8001DA10` | match | the racer's arrays freed and cleared |
-| `func_8001DA44` | matches | the racer placed by a matrix (wave 2) |
-| `func_8001DF10` | matches | inside the racer's three planes |
-| `func_8001DFD8` | matches | the planes' normals as the GTE's light matrix |
-| `func_8001E110`, `func_8001E118`, `func_8001E1C8` | match | visibility of spheres in the light matrix's frame |
-| `func_8001E240` | matches | the racer's outline as six triangles, scaled, passed on; a wait of 18 first |
-| `func_8001E458` | matches | the racer's ground triangles walked, each half handed to `func_8001EAF4`: with an empty `asm` using `z2` (group 1n) |
-| `func_8001EAF4` | parked | a triangle half's rows walked through a run-length table: the frame right now, 59 off and 4 opcode runs out of place (wave 8) |
-| `func_8001F090`, `func_8001F0CC` | match | the static racer's last and first user |
-| `func_8001F10C` | matches | the particles reset |
-| `func_8001F13C` | parked | particles of a kind along a segment: hoisting and spills (253 off) |
-| `func_8001F67C` | matches | the particles' frame |
+| `FrustumSetup` | matches | the racer's setup (11 arguments), with split addresses (wave 2) |
+| `FrustumFree`, `FrustumClearCells` | match | the racer's arrays freed and cleared |
+| `FrustumTransform` | matches | the racer placed by a matrix (wave 2) |
+| `FrustumContains` | matches | inside the racer's three planes |
+| `FrustumCullBegin` | matches | the planes' normals as the GTE's light matrix |
+| `FrustumCullEnd`, `FrustumSphereVisible`, `FrustumSpheresVisible` | match | visibility of spheres in the light matrix's frame |
+| `FrustumScanGround` | matches | the racer's outline as six triangles, scaled, passed on; a wait of 18 first |
+| `FrustumScanTriangles` | matches | the racer's ground triangles walked, each half handed to `FrustumScanSpan`: with an empty `asm` using `z2` (group 1n) |
+| `FrustumScanSpan` | parked | a triangle half's rows walked through a run-length table: the frame right now, 59 off and 4 opcode runs out of place (wave 8) |
+| `FrustumStaticFini`, `FrustumStaticInit` | match | the static racer's last and first user |
+| `ParticlesReset` | matches | the particles reset |
+| `ParticlesEmit` | parked | particles of a kind along a segment: hoisting and spills (253 off) |
+| `ParticlesStep` | matches | the particles' frame |
 
-- **An undeclared clobber.** `func_8001DFD8` loads the light matrix
+- **An undeclared clobber.** `FrustumCullBegin` loads the light matrix
   through `$v0` and `$v1` in one `asm` block; it matches only with `$v1`
   declared clobbered and `$v0` not (`GTE_SET_LIGHT_M`): the original's
   macro left `$v0` out, and GCC's register choice around it follows.
-- **Read, then subtract in place.** `func_8001E118` reads the point's
+- **Read, then subtract in place.** `FrustumSphereVisible` reads the point's
   three coordinates into locals, subtracts the camera's and shifts them
   in place, and the GTE's results come back into the same locals.
 - **A temporary started at 0.** `if (ok) v = test; ok = v;` with `v = 0`
-  first, where a ternary took other registers (`func_8001E118`).
+  first, where a ternary took other registers (`FrustumSphereVisible`).
 
 ## Near-misses pass
 
-- `func_8001F67C` (the particles' frame) matches, from 23 off. The new
+- `ParticlesStep` (the particles' frame) matches, from 23 off. The new
   position is summed into the position's locals first (`x += vx; ...`,
   then the three stores), the speed's change computed into its own local
   (`vy -= g >> 12;` then stored), and `VecMulFix32` declared returning
   its vector, as chunk_68 defines it: declared `void`, the alpha's
   computation after the call took `$v0` where the original has `$v1`.
 
-## Wave 2, group 1: split addresses, `func_8001D760`, `func_8001DA44`
+## Wave 2, group 1: split addresses, `FrustumSetup`, `FrustumTransform`
 
-- **The chunk takes split addresses.** `func_8001DA44` reads the sine
+- **The chunk takes split addresses.** `FrustumTransform` reads the sine
   table with `lui`/`addiu` pairs, its `%hi` hoisted out of a loop and
   spilled, which only split addresses give. The two functions that
-  wanted `-mno-split-addresses` (`func_8001F090`, `func_8001F0CC`) take
+  wanted `-mno-split-addresses` (`FrustumStaticFini`, `FrustumStaticInit`) take
   the static racer's address as one `la` with it declared small,
-  `extern int D_800CA7D8;` used as `(Racer *)&D_800CA7D8` (chunk_33's
+  `extern int gFrustum;` used as `(Racer *)&gFrustum` (chunk_33's
   case in docs/matching_techniques.md, "Small globals"), and every
-  matched function still matches. `func_8001D760`, parked for its sine
+  matched function still matches. `FrustumSetup`, parked for its sine
   table's two bases, matches with no change to its C.
-- `func_8001DA44` (parked, 48 off): the racer placed by a matrix. Its
+- `FrustumTransform` (parked, 48 off): the racer placed by a matrix. Its
   slot's angle gives the two side axes (0x58, 0x64); the matrix is
   loaded whole into the GTE's rotation and translation
   (`GTE_SET_RT_V`, through `$v0` and `$v1`); each of the three planes
@@ -101,18 +101,18 @@ strength is the branch-free `(s ^ s >> 31) - (s >> 31)`.
   order. Left: the length and width in other registers after the loop,
   and the hoisted `%hi`'s spill slot 4 bytes lower.
 
-## Wave 2, group 2: `func_8001E458`
+## Wave 2, group 2: `FrustumScanTriangles`
 
-- `func_8001E458` (parked, 24 off): the racer's outline triangles
-  (`func_8001E240`'s six) walked. Each triangle's vertices are turned so
+- `FrustumScanTriangles` (parked, 24 off): the racer's outline triangles
+  (`FrustumScanGround`'s six) walked. Each triangle's vertices are turned so
   the first is the farthest (z), the two halves are cut at the racer's
-  last row (`(m_24 - 1) << 12`), and each is handed to `func_8001EAF4`
+  last row (`(m_24 - 1) << 12`), and each is handed to `FrustumScanSpan`
   with its edges' slopes (x per z, `<< 6` twice) and a `Span06` (its
   height, first row and which half, and the racer's values the walk
   needs: the middle plane's normal and distance, 0x138, 0xC0, 0x154 to
   0x164). What the walk adds to the racer's counts at 0x28 to 0x30 is
   added, in quarters, to the three counters passed in; their sum is the
-  result. `func_8001E240` takes the counters as `int *` now.
+  result. `FrustumScanGround` takes the counters as `int *` now.
 - **The permuter on `MULSHIFT` code.** The function was 214 off by hand;
   the permuter, given `MULSHIFT` as a declaration it only parses
   (`PERM_PRETEND`) and `mulshift.h` included by the compile script,
@@ -121,11 +121,11 @@ strength is the branch-free `(s ^ s >> 31) - (s >> 31)`.
   before the cut's `z -= zmax`, and one statement in a `do { } while
   (0)` (most likely a macro's; it moves the slopes' registers). 214 to
   24 off. `tools/permuter_setup.py` includes `mulshift.h` now.
-- `func_8001DA44` went from 48 to 35 off with `VecRotateGte` declared
+- `FrustumTransform` went from 48 to 35 off with `VecRotateGte` declared
   returning its output (`addu $v0, $a1`, chunk_67's definition): its
   loop now matches.
 
-## Wave 2, group 3: `func_8001DA44`
+## Wave 2, group 3: `FrustumTransform`
 
 Matches (from 35 off). Two more things, after `VecRotateGte`'s return
 type:
@@ -139,9 +139,9 @@ type:
   the spill slot, the frame's size unchanged (an aggregate would take
   8). The original's dead local, most likely.
 
-## Wave 5, group 1c: `func_8001EAF4` written (parked)
+## Wave 5, group 1c: `FrustumScanSpan` written (parked)
 
-A triangle half's rows walked, for `func_8001E458`: each row's columns
+A triangle half's rows walked, for `FrustumScanTriangles`: each row's columns
 (xa to xb, widened by half a slope each way, clipped to the racer's width)
 looked up in the row's run-length table, and every cell in the span not
 yet flagged is flagged and listed. 355 of 359 instructions, 12 opcode runs
@@ -183,7 +183,7 @@ its sign test, and its negation done on each side (an inline function's
 argument and return value would give those). Making the three spilled
 values `volatile` locals or declaring them in other orders didn't help.
 
-## Wave 8, group 1j: `func_8001EAF4` (307 off to 59)
+## Wave 8, group 1j: `FrustumScanSpan` (307 off to 59)
 
 - **The frame.** The cursor struct was 0x14 bytes ending with the cell
   index, an `int` passed by address; GCC 2.91 rounds a struct local to 8
@@ -213,7 +213,7 @@ function for the walk gives both copies but puts the hit case before the
 caller's test (the return label's at its end). The permuter (an hour,
 -j4) found nothing that held.
 
-## Wave 8, group 1j: `func_8001E458` (24 off to 20)
+## Wave 8, group 1j: `FrustumScanTriangles` (24 off to 20)
 
 - **The far half's cut in its own local** (`int d = zmax - z;` for the
   two steps and `h -= d;`, `z` set to `zmax` after): the original keeps
@@ -229,7 +229,7 @@ other registers (the shift in `$t4` for `$t5`). The cut in its own local
 there (22), the body through an inline (47), and the cut in a do-while
 (47) didn't do it; the permuter (30 minutes) found nothing.
 
-## Wave 9, group 1m: `func_8001E458` (still 20)
+## Wave 9, group 1m: `FrustumScanTriangles` (still 20)
 
 - **The near half's `zmax - z0` in a local before its test** (`do { int
   d0 = zmax - z0; if (h < -0x1000) xa = x0 + MULSHIFT(sa, d0, 12); }
@@ -244,7 +244,7 @@ there (22), the body through an inline (47), and the cut in a do-while
   insns of `z0`'s life, or a reference to `z2`, would make it 0 runs and
   probably the original's registers.
 
-## Group 1n: `func_8001E458` matches (with an `asm`)
+## Group 1n: `FrustumScanTriangles` matches (with an `asm`)
 
 Wave 9's lead, the near half's cut in a local before its test (`do { int
 d0 = zmax - z0; if (h < -0x1000) xa = x0 + MULSHIFT(sa, d0, 12); } while
@@ -260,14 +260,14 @@ the reference wasn't found: `z2 <= z1`, `!(z1 < z2)`, the test through
 `z` or `h` (a copy), the rotation's tests as `z1 > z0 || z2 > z0`, its
 copies in other orders. Removing one reference to `z0` would do the same.
 
-## Group 1n: `func_8001F13C` (still 137 aligned)
+## Group 1n: `ParticlesEmit` (still 137 aligned)
 
 The first sum (`VecAddTo(&q, vel, &o); VecCopy06(&v, &q);`) moved
 into an inline helper with `q` as its own local, so that the call would
 compute `q`'s address again (techniques, "Stack addresses kept or
 recomputed: inline functions"): 137 to 151 aligned.
 
-## Group 1r: `func_8001EAF4` (still 59 off, 45 aligned)
+## Group 1r: `FrustumScanSpan` (still 59 off, 45 aligned)
 
 The row first, as the original computes it (into `$a1`, before the
 columns' divisions), as `int row = z / 4096;` (from the particle's `z`
@@ -280,16 +280,16 @@ delay slot as the original's `sra $a1, $v0, 12` there; the walk's
 `skip = x0` copy (`addu $a3, $a2`) is still folded too. The index sums
 in place (`s->m_z / 4096 * 4 + (int)r->m_1C`, or by bytes) are 44 and 45.
 
-## Group 1s: `func_8001F13C` (still 137 aligned)
+## Group 1s: `ParticlesEmit` (still 137 aligned)
 
 The first difference written in place (`dir.vx = to->vx - from->vx;`),
 into three locals stored after, or through a pointer to `dir`: 136 to
 137, the stores still between the loads. The kind's `ParticleDef *` taken
-at the top (the original computes `&D_800C4994[kind]` before the
+at the top (the original computes `&gParticleDefs[kind]` before the
 difference and keeps it in `$s3`) and used for the step and the rate:
 the same code, CSE already shares the address.
 
-## Group 1w: `func_8001EAF4` (still 59 off, 45 aligned)
+## Group 1w: `FrustumScanSpan` (still 59 off, 45 aligned)
 
 The walk's copy written as `start = x0; skip = start;`, as `skip = x0;
 start = x0;` or as `start = skip = x0;`: the same code (`skip` and `x0`
@@ -301,38 +301,38 @@ still share `$a2`). `skip = x0` in a `do { } while (0)`: 178 aligned.
 kept rewrite read against the original (all swaps here are of adjacent
 stores or loads with no call between them).
 
-- `func_8001EAF4`: 45 to 21 aligned (59 to 284 by position): `run = *p++`
+- `FrustumScanSpan`: 45 to 21 aligned (59 to 284 by position): `run = *p++`
   in a `do`, `left` declared before `seen`, `w = r->m_20 << 12` above the
   cells pointer's load.
-- `func_8001F13C`: 137 to 100 aligned: `VecMulFix32` called through a
+- `ParticlesEmit`: 137 to 100 aligned: `VecMulFix32` called through a
   `void` alias (`VecMulFix32V`; as a `void` prototype for the whole file
-  it changes the matched `func_8001F67C`), `s = (strength ^ sg); s -= sg;`,
+  it changes the matched `ParticlesStep`), `s = (strength ^ sg); s -= sg;`,
   `a = d->m_a[1] - d->m_a[0]` in a `do`, and four swaps of adjacent
   statements (`k = ps->m_4B04` above `Spread06`, `dt` above `p`, `u32 t`
   declared first, `m_28` stored before `m_def`, `m_step[1]` before
   `m_shift[1]`).
-- `func_8001C4A0` (84 to 83 with three `do`s) not taken; `func_8001C8C0`,
-  `func_8001B974`: nothing better.
+- `TrackSeek` (84 to 83 with three `do`s) not taken; `TrackLinePos`,
+  `TrackPlaceBike`: nothing better.
 
 ## Group 1y: hand edits on the swept source
 
-- `func_8001EAF4` (21 aligned, 284 by position): the sweep's `do` around
+- `FrustumScanSpan` (21 aligned, 284 by position): the sweep's `do` around
   `run = *p++` makes it one instruction longer; without it it is 49 by
   position, 36 aligned (kept: aligned is the ranking). Computing the row
   (`s->m_z / 4096`) before the columns, as the original does into `$a1`,
   gives that order but the row in `$v0` and two instructions short
   (24-47 aligned).
 
-## Group 1ae: `func_8001EAF4` (still 21 aligned)
+## Group 1ae: `FrustumScanSpan` (still 21 aligned)
 
 The columns' division and count in #722's forms (one variable set twice):
 `n = x1 / 4096; ... n -= x0;` 30 aligned (either order of the two
 divisions; 53 with `n = x1; n /= 4096;`), `x1 /= 4096` first 25, `x1 -=
 x0; n = x1;` 21 (the same code), `x1 = x1 / 4096 - x0` 183.
-`func_8001F13C`'s divisions all have the quotient in the dividend's
+`ParticlesEmit`'s divisions all have the quotient in the dividend's
 register, as ours; #722 doesn't apply.
 
-## Group 1af: `func_8001EAF4` on the permuter (unchanged, 21 aligned)
+## Group 1af: `FrustumScanSpan` on the permuter (unchanged, 21 aligned)
 
 30 minutes at `-j1` (base 1385, best 875). Its candidates, by try_func:
 
@@ -345,7 +345,7 @@ register, as ours; #722 doesn't apply.
 - The row's pointer tested through the array again (no change), and one
   that reuses `x0` for the index (invalid).
 
-## Group 1ai: `func_8001EAF4` on the permuter (unchanged, 21 aligned)
+## Group 1ai: `FrustumScanSpan` on the permuter (unchanged, 21 aligned)
 
 30 minutes at `-j1` from group 1af's lead (`filled = 0` in the `x1 >= 0`
 block, 359 built, 44 off, 31 aligned; base 970, best 775). Its finds, by
@@ -361,7 +361,35 @@ kept.
 ## Group 1aj: the chunk's flag again (unchanged)
 
 `-fmove-all-movables` checked against today's C: without it
-`func_8001EAF4` is 64 aligned (21) and `func_8001F13C` 130 (100), and three
-matched functions change (`func_8001DA44`, `func_8001E458`,
-`func_8001F67C`). `-fno-gcse`, `-fno-strength-reduce` and
+`FrustumScanSpan` is 64 aligned (21) and `ParticlesEmit` 130 (100), and three
+matched functions change (`FrustumTransform`, `FrustumScanTriangles`,
+`ParticlesStep`). `-fno-gcse`, `-fno-strength-reduce` and
 `-msplit-addresses` are no better for either. The flag stays.
+
+## Group 1am: `func_8001EAF4` on a long permuter run (unchanged, 21 aligned)
+
+60 minutes at `-j4`, 62k iterations, from the parked C (base 1385, best
+565). The finds: the row's index (`s->m_z / 4096`) in a variable set
+before the columns' divisions (860, 1020; by try_func 24 aligned, 358
+built, as group 1ai's), and at 565 the same index put in `xa`, which is
+invalid (`xa` is read again at the loop's next span), with the cell
+table's pointer loaded in a statement of its own (alone: 21 aligned,
+360 built; with the index variable 24).
+
+## Group D3
+
+- `ParticlesEmit`: `--fields` showed the original storing `m_a.m_step[0]`,
+  `m_b.m_step[0]` and `m_b.m_step[1]` twice (the difference, then the
+  difference divided), ours once. Each pair written `step = a; shift =
+  16; step = (a << 16) / m;` keeps both (with the shift stored first,
+  flow deletes the first store as dead; a `do` around either store or the
+  read-back `step = (step << 16) / m` doesn't help): the fields match, 104
+  to 111 aligned. A greedy sweep from there: 96 aligned, 245 by position
+  (from 325): `k = ps->m_next` and the second ramp's difference in `do`s,
+  `m_def` stored before `m_28`. The hoisting and spills are what's left.
+- `FrustumScanSpan` (21 aligned, unchanged): the row computed before the
+  columns' divisions (`int row = s->m_z / 4096;` then `rp = rows +
+  row`) gives the original's order but `row` in `$v0` (24 aligned); a
+  shared `t` for the two half-slope clamps, `ha != 0 && xa - ha < xa`
+  forms, `z` read once into a local: the same code. 30 minutes of
+  permuter: only junk (`n = x1; n -= x0`, `xb` reused for the row).

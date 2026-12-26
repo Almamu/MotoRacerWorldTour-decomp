@@ -1,0 +1,230 @@
+#ifndef LANGIMG_MR3_H
+#define LANGIMG_MR3_H
+
+#include "common.h"
+#include "langimg/frustum.h"
+#include "langimg/module.h"
+#include "langimg/race.h"
+#include "langimg/rumble.h"
+#include "langimg/world.h"
+
+// CModuleMr3, the race's module (kind 0x10, 0xD0C bytes), on CModuleKeep
+// (module.h). chunk_27 has its constructor (it names the object
+// "CModuleMr3"), its destructor and its first methods; the race chunks have
+// the rest of its vtable (chunks 27-38), and chunks 04-05 sort the race's
+// entries through it.
+
+extern "C" {
+// A player's last gap at a gate (12 bytes, chunk_35's; its first two bytes are set to -1)
+struct Mr3Pair {
+    s8 m_00; // the racer behind
+    s8 m_01; // the racer ahead
+    s8 m_02; // their places
+    s8 m_03;
+    u32 m_04; // their times at the gate
+    u32 m_08;
+};
+
+// A HUD sprite (0x4C bytes, chunk_44's HudSpriteInit makes it): hud.h's HudSprite, with its
+// fields as chunk_36 reads them. Its own type here, as mr3.h can't include hud.h (chunks 14, 27,
+// 32, 36c, 37 and 39 declare hud.h's functions their own way)
+struct Mr3Part {
+    u8 m_00[4];
+    int m_04; // how long it's shown
+    u8 m_08[4];
+    ModuleVtEntry *m_0C; // its vtable (gHudSpriteVtable)
+    int m_10;            // its place
+    int m_14;
+    u8 m_18[0x20];
+    int m_38; // its colour
+    int m_3C; // its alignment
+    u8 m_40[8];
+    int m_48; // its image
+};
+
+// A box on the screen with a model drawn in it and two lines of text under it (0x5C bytes),
+// one per entry at the module's m_3B8: chunk_37 sets them up, chunk_58 moves them
+// (func_800863CC, func_80086424) and draws them (func_800865B4), chunk_32 draws those shown
+struct Mr3Pic {
+    void *m_00;        // its model (chunk_58's Model58)
+    short m_04, m_06;  // the model's centre
+    short m_08, m_0A;  // its size
+    SVECTOR m_0C;      // where it goes: x, y, then its size there (drawn while both are > 0)
+    SVECTOR m_14;      // the lines' places: the first's x and y, then the second's
+    SVECTOR m_1C;      // m_14 moves from here
+    SVECTOR m_24;      // to here
+    int m_2C;          // added to the second line's x
+    char *m_30, *m_34; // the lines
+    void *m_38, *m_3C; // their fonts
+    SVECTOR m_40;      // m_0C moves from here
+    SVECTOR m_48;      // to here
+    int m_50;          // when it started moving (gTimerRunTime)
+    int m_54;          // how long it takes
+    short m_58;        // how far along, in 4096ths
+    short m_5A;        // whose it is (the module's m_C4, chunks 32 and 37)
+};
+// A player's flags (the module's m_488): chunk_30's camera is live while b0 is set, and
+// chunk_32 reads b0-b9
+struct Mr3Flags {
+    u32 b0 : 1;
+    u32 b1 : 1;
+    u32 b2 : 1;
+    u32 b3 : 1;
+    u32 b4 : 1;
+    u32 b5 : 1;
+    u32 b6 : 1;
+    u32 b7 : 1;
+    u32 b8 : 1;
+    u32 b9 : 1;
+    u32 rest : 22;
+};
+
+// The race's steps (at the module's m_498): a word of flags, the step it's at, and the
+// sequences (seq.h) the steps start (chunks 32-39)
+struct Seq;
+struct Mr3Step {
+    unsigned m_lo : 21;
+    unsigned m_15 : 2; // bits 21-22
+    unsigned m_17 : 2;
+    unsigned m_19 : 2;
+    int m_idx : 5; // the step, -1 for none (bits 27-31)
+    Seq *m_seqs[11];
+};
+
+// Put at `at`, moved to `to` in `ms`, moved along, drawn (chunk_58)
+void func_80086350(Mr3Pic *p, SVECTOR *at);
+void func_800863CC(Mr3Pic *p, SVECTOR *to, int ms);
+void func_80086424(Mr3Pic *p);
+void func_800865B4(Mr3Pic *p);
+
+struct CModuleMr3 : CModuleKeep {
+    int *m_84;
+    u8 m_88[0x14];
+    Rumble m_rumble; // 0x9C: the pads' vibration (rumble.h)
+    int m_AC;
+    int m_B0;
+    int m_B4;
+    CModuleGameMenu *m_B8; // the game menu's (its m_138 is this module)
+    int m_BC[2];           // the players' tiles
+    int m_C4[2];           // and the others'
+    int m_CC[2];
+    int m_D4[2];
+    int m_DC[2];
+    u8 m_E4[0xC];
+    u8 m_F0[0x200];
+    void *m_2F0;
+    int m_2F4;
+    int m_2F8; // how many times the race was started (chunk_36c)
+    int m_2FC;
+    u8 m_300[4];
+    int m_304;
+    void *m_308;
+    int m_30C;
+    void *m_310[2];
+    u8 m_318[0x2C];
+    int m_344;
+    int m_348;
+    int m_34C;
+    u8 m_350[4];
+    int m_354;
+    int m_358;
+    int m_35C;
+    Mr3Pair m_360[2]; // each player's last gap
+    Race *m_race;     // 0x378
+    short *m_37C;
+    short m_380;
+    short m_382;
+    int m_384;
+    struct Motor *m_388; // the motors (motor.h), by slot
+    int m_38C;
+    void *m_390; // by bike, 0x34 bytes each (chunk_41's Mot41)
+    int m_394, m_398;
+    u8 m_39C[0x10];
+    int m_3AC;
+    int m_3B0, m_3B4;
+    Mr3Pic *m_3B8; // an array, by entry
+    SVECTOR m_3BC, m_3C4, m_3CC, m_3D4;
+    short m_3DC, m_3DE; // the two fonts' indices (chunk_37)
+    int m_3E0;
+    void *m_3E4; // chunk_40's models by detail (Lod40)
+    int m_3E8;
+    Track *m_3EC; // the track (TrackReset)
+    int m_3F0, m_3F4;
+    int m_3F8[2];
+    int m_400[2];
+    int m_408[2];
+    int m_410[2];
+    int m_418[2];
+    int m_420[2];
+    int m_428[2];
+    int m_430[2];
+    s8 m_438[2]; // by player (chunk_30 counts it down)
+    u8 m_43A[2];
+    void *m_43C[2]; // the players' cameras (chunk_30's Cam30)
+    void *m_444[3];
+    int m_450;
+    int m_454;
+    int m_458;
+    void *m_45C;  // chunk_30's camera path (Path30)
+    int *m_460;   // chunk_34 reads its first
+    void *m_464;  // an array, by player (chunk_30 reads ints)
+    int m_468[2]; // by player: chunk_35 keeps the first player's place, chunk_29 clears them
+    s8 m_470[2];  // the players' entries (chunk_17)
+    u8 m_472[2];
+    int m_474[2];
+    int m_47C;
+    int m_480;
+    void *m_484;
+    Mr3Flags m_488[2]; // the players' flags
+    int m_490;
+    int m_494;
+    Mr3Step *m_498;
+    Frustum m_49C[2];
+    Frustum m_7A4[3];
+    u8 m_C30[0x2C]; // chunk_56's object
+    int m_C5C;
+    void *m_C60;
+    void *m_C64; // the track's bumps (chunk_38)
+    int m_C68;
+    void *m_C6C;    // chunk_04's grids
+    World *m_world; // the level's ground (SDF root 6)
+    Mr3Part m_C74[2];
+};
+
+// The race's module while one of its vtable's entries 3, 4 and 5 runs
+// (chunk_38's Mr3Start, chunk_32's func_8005215C, its draw, and chunk_33's
+// func_800549EC, its frame): each sets it to gModuleAdding first and clears it
+// at the end
+extern CModuleMr3 *gRace;
+
+// The race set up and started (chunks 37-38). Its vtable's entry 2 (Mr3Setup), entry 3
+// (Mr3Start, chunk_38, given the race's mode, laps and kind: the bikes made, placed and set
+// up, the ghost's and the replay's recorders, then Mr3RaceInit) and entry 25 (Mr3SetupRace,
+// chunk_37: the mode and laps, the cameras, the buffers). The places' boxes (m_3B8) show
+// the first three riders' places as they finish. m_304 is set while a replay is played
+// (m_308 its recorder of the controls); the ghost is gReplayPathPlayed (replay.h).
+struct CobjetMotoHumain;
+int Mr3Setup(CModuleMr3 *o);
+int Mr3RaceInit(CModuleMr3 *o);
+void Mr3ResetEntry(CModuleMr3 *o, RaceEntry *b, int n, int k); // on grid place k
+void Mr3PlaceOnGrid(CModuleMr3 *o, RaceEntry *b, int n, int k);
+void Mr3KeepGhost(CModuleMr3 *o); // the race's path kept as the next ghost
+void Mr3ShowGhost(CModuleMr3 *o); // the ghost's entry in the race while there's one
+int Mr3ShowFinish(CModuleMr3 *o, RaceEntry *e);
+void Mr3PlacesLayout(CModuleMr3 *o);
+void Mr3ShowPlace(CModuleMr3 *o, u32 i, int k); // box i on player k's screen
+void Mr3HidePlace(CModuleMr3 *o, u32 i);
+void Mr3HidePlaces(CModuleMr3 *o);
+void Mr3ClearPlace(CModuleMr3 *o, int i);
+int Mr3TrackName(CModuleMr3 *o, int track); // the track's name (its text)
+void RaceLoadSounds(void);
+void Mr3ResetBike(CModuleMr3 *o, int k);
+int Mr3SetupBike(CModuleMr3 *o, CobjetMotoHumain *s, int kind, int k); // by kind: 1 a player's
+int Mr3PlaceBike(CModuleMr3 *o, int k);
+int Mr3ReplayRecord(CModuleMr3 *o); // the player's controls recorded for the frame
+int Mr3ReplayPlay(CModuleMr3 *o);   // and played back: the frame's event, or -1
+void Mr3ReplayCheck(CModuleMr3 *o); // the bike's position checked against the recording's
+int RaceEntryHitWalls(CModuleMr3 *o, RaceEntry *b);
+}
+
+#endif

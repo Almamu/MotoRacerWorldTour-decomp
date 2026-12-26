@@ -1088,7 +1088,7 @@ are translated. The game loads it at 0x800A048C with root destinations
 | 5    | `300, 100, 60, 30, 0`                                              |
 | 6    | demo replays: `{char* path, 0}` × 4, `Data\DemoPsx1.rep` … `DemoPsx4.rep` (these files aren't in `MR3.DAT`; the PS1 demos are in level root 45) |
 | 7    | in-game text table (0x800C9EFC, copied to 0x800C8C0C): `{0, u32 155, char** strings}` (`France` …, `LAPS`, `MAX SPEED`, `START`, …, `YES`, `NO`, `CANCEL`), read through 0x80086A38(table, index) |
-| 8    | font table (0x800C8D8C): `{Font** fonts, u32 3}`: `MR3`, `CENTURGI`, `CENTURYG` (`char name[32]` at +4, pointers at +0x30/+0x34), looked up by name (0x800955C4) |
+| 8    | the fonts' kerning tables (0x800C8D8C, `gKernTables`, font.h): `{KernTable** tables, u32 3}`: `MR3`, `CENTURGI`, `CENTURYG` (`char name[32]` at +4; at +0x30 and +0x34 each first character's count of spans and its spans, read by `KernTableGet`), looked up by name (0x800955C4); a font picks one with `FontSetKerning` |
 | 9    | `{u32 18, Track* tracks, …}`: the track table (below)              |
 | 10   | best times: `u32 ?`, then 12-byte entries `{u32 time, char initials[4], u32 0xFFFF}`; times look like milliseconds (0x30EEE = 200430 → 3:20.43) |
 

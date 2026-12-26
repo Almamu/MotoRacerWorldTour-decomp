@@ -22,8 +22,8 @@ had `-fno-rerun-cse-after-loop` too (Group 5, wave 6), dropped in Group 5ad.
 | Function | State | Notes |
 |---|---|---|
 | `ScreenListFind` | matches | an entry that can be chosen, searched down or up |
-| `ScreenListSelect` to `func_800893C8` | match | an entry chosen, its menu sound |
-| `func_800893E8` | matches | a projection's derived values (third pass) |
+| `ScreenListSelect` to `ScreenDelete` | match | an entry chosen, its menu sound |
+| `LensSetup` | matches | a projection's derived values (third pass) |
 | `OtBufferBaseInit` to `OtBufferSetSize` | match | the frame buffer: constructors, destructor, its frames, its allocation |
 | `OtBufferClear` | matches | the frame's ordering table cleared (Group 4 pass) |
 | `OtBufferDelete` to `func_80089C7C` | match | the pools and ids: constructors, destructors, allocation, reset |
@@ -58,7 +58,7 @@ had `-fno-rerun-cse-after-loop` too (Group 5, wave 6), dropped in Group 5ad.
 
 ## Third pass
 
-- `func_800893E8` matches: it is chunk_65's matched `LensUpdate` (a
+- `LensSetup` matches: it is chunk_65's matched `LensUpdate` (a
   projection's focal length, half-height and angle, through `ratan2` and
   the table `gTanTable`) on this file's `Proj60`, written the same way.
 

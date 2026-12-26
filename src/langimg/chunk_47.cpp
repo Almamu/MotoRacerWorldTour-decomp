@@ -3,6 +3,10 @@
 #include "psyq.h"
 #include "gte.h"
 #include "langimg/vecmath.h"
+#include "langimg/sfx.h"
+#include "langimg/replay.h"
+#include "langimg/bikesound.h"
+#include "cdaudio.h"
 
 void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
 
@@ -34,53 +38,6 @@ struct Node47 {
     Node47 *m_00;
     int m_04;
 };
-// Five positions, the newest last, and the differences between them
-struct Hist47 {
-    Vector3 m_00;
-    Vector3 m_0C;
-    Vector3 m_18;
-    Vector3 m_24;
-    Vector3 m_30;
-};
-// A replay frame: a value, a position and an angle
-struct Frame47 {
-    int m_00;
-    Vector3 m_04;
-    SVECTOR m_10;
-};
-// A replay's recorder: its bit stream, and the positions' and angles'
-// histories
-struct Obj47 {
-    int m_00;      // frames written
-    int m_04;      // frames read
-    u8 m_08[0x28]; // the bit stream
-    int m_30;      // ticks to the next frame
-    Hist47 m_34;
-    Hist47 m_70;
-    Frame47 m_AC; // the last frame read
-    Frame47 m_C4; // the frame read
-    int m_DC;
-    int m_E0;
-    int m_E4;
-    int m_E8;
-    int m_EC;
-    int m_F0;
-    int m_F4[8];
-    int m_114;
-};
-// The 124-byte entries at D_800CB5E0
-struct Ent47 {
-    u8 m_00[0xC];
-    void *m_0C; // the first part's vtable
-    u8 m_10[0x30];
-    u8 m_40[0xC]; // the second part
-    void *m_4C;   // its vtable
-    u8 m_50[0x20];
-    u8 m_70; // last frame's flags at the model's 0x158
-    u8 m_71[7];
-    int m_78; // the voice playing, or -1
-};
-
 // A position, an angle (12 bits) and a length
 struct Ang47 {
     int m_00;
@@ -96,27 +53,6 @@ struct Pos47 {
 struct SinCos47 {
     short m_00;
     short m_02;
-};
-struct Cam47 {
-    u8 m_00[8];
-    Vector3 m_08;
-    Vector3 m_14;
-    u8 m_20[0x1C];
-};
-// What D_800D11D0 holds, as far as it's used here
-struct World47 {
-    u8 m_00[3];
-    s8 m_03;
-    u8 m_04[0x1C08];
-    Cam47 m_1C0C[3];
-    u8 m_1CC0[0x10];
-    Cam47 *m_1CD0;
-    Vector3 *m_1CD4; // the listener's position
-    Vector3 *m_1CD8; // and the point it faces
-    u8 m_1CDC[0x1A];
-    short m_1CF6;
-    int m_1CF8;
-    int m_1CFC;
 };
 // A bike's model, as its sounds read it
 struct Mdl47 {
@@ -170,94 +106,30 @@ extern int D_800C838C;
 extern short D_800D2EC4[];
 extern s8 D_800C7F2D;
 extern s8 D_800C8388;
-extern int D_800C83C0;
-extern short D_800C7F18;
-extern int D_800CB5E0; // the five entries (built with la)
-#define ENTS47 ((Ent47 *)&D_800CB5E0)
-extern World47 D_800D11D0;
-extern int D_800CB5D8;
-int func_80096900(void *p);
-void func_80096918(void *p, int a);
-void func_8006F7D4(void);
-void func_800145A8(void *p);
-void func_8006DF90(void);
-void func_8001480C(void *p);
-void func_8006F1E0(Ent47 *e);
-void func_8006F270(Ent47 *e);
-void func_8006FE64(Obj47 *o, int a);
-int func_80096884(void *c);
-void func_8009682C(void *c);
-void func_8009674C(void *c, int a, int b, int d, int e, int f);
-void func_800966DC(void *c);
-void func_8006FA30(int a, int b);
-void func_8006DFB4(void);
-void func_80013450(Cam47 *c, int a, int b, int d, int e);
-void func_80015730(void);
-void func_80015764(void);
-void func_800121C0(int a);
+#define ENTS47 ((BikeSounds *)&gBikeSoundsSmall)
+void SfxStopRace(void);
+void SceneSoundSetupAll(void);
+void SceneSoundStopAll(void);
 void __builtin_delete(void *p);
 
-void func_8006F7D4(void);
-void func_8006F968(int i, int a, int b, int d, int e);
-void func_8006F9BC(int mode);
-short func_8006FAF8(int a, int b);
-Obj47 *func_8006FC70(Obj47 *o);
-void func_8006FCAC(Obj47 *o, int flags);
-void func_8006FCF8(Obj47 *o);
-void func_8006FD40(Obj47 *o);
-void func_8006FF0C(Obj47 *o);
+void SfxStopRace(void);
 int func_80070CCC(Ang47 *a, Pos47 *p);
 void func_80070D54(Ang47 *a, int *out);
-void func_8006FE64(Obj47 *o, int a);
-void func_8006FA30(int ch, int vol);
-Obj47 *func_8006FDAC(Obj47 *o, Obj47 *src);
 void func_80070C10(Ang47 *a, Pos47 *f, Pos47 *b);
-void func_8006F88C(int i, u8 *x, int d);
-void func_80096C14(void *d, void *s);
-void func_800153FC(int v);
-void func_80012120(void *c, int v);
-void func_8006F21C(Ent47 *e);
-void func_80070A40(Hist47 *h, Vector3 *v);
+void SfxBikeUpdate(int i, u8 *x, int d);
 // The bit stream at an object's 0x08: a bit written or read, then a value
 // in one of the widths listed (the list ends 0x20, -1)
-void func_80096ACC(void *s, int n, int bit);
-void func_80096CA8(void *s, int v, ...);
-int func_80096B74(void *s, int n);
-int func_80096D84(void *s, ...);
-void func_8006FF78(Obj47 *o, Frame47 *f);
-void func_80070140(Obj47 *o, Frame47 *f);
-void func_80070314(Obj47 *o, int dt, Vector3 pos, SVECTOR ang);
-int func_8007057C(Obj47 *o, int dt, Vector3 *pos, SVECTOR *ang);
-void func_80070B2C(Hist47 *h, Vector3 *v);
-void func_8006FB74(void);
-void func_80013CFC(World47 *w);
-void func_8006E054(void *p);
-extern int D_800CB5DC;
-extern int D_800C83D8; // the entries' two vtables (built with la)
-extern int D_800C8400;
-void func_8006F29C(Ent47 *e, Bk47 *b);
+void BikeSoundsUpdate(BikeSounds *e, Bk47 *b);
 extern s8 D_800C7F2C;
 extern s8 D_800C7F2E;
-void func_8001483C(World47 *w, int k, int n);
 int func_80063A30(Mdl47 *m);
-void func_8006E474(void *s, Bk47 *b);
-void func_8006EB54(Ent47 *e, Bk47 *b);
-int func_8006CB68(int vol, int a, int b, int c, int d, int e);
-int func_80014A98(World47 *w, int a, int mode);
-void func_80014368(World47 *w, int v, int vol);
-void func_80014B18(World47 *w, int v);
-void func_80014530(World47 *w, Vector3 *a, Vector3 *b);
-void func_80014B74(World47 *w, int v);
+void BikeSoundBUpdate(void *s, Bk47 *b);
+void BikeSoundAUpdate(BikeSounds *e, Bk47 *b);
 
-void func_8006F7A0(void);
-void func_8006F824(int i);
-void func_8006F858(int i, void *x);
-short func_8006FADC(int i);
-void func_8006FB3C(void);
-int func_8006FD78(Obj47 *o);
-int func_8006FD98(int *q);
+void SfxRestartRace(void);
+void SfxBikeSetup(int i);
+void SfxBikeReset(int i, void *x);
 void func_8006FE5C(int *p);
-void func_8006FF44(Obj47 *o);
 Elem47 *func_80070D98(List47 *l, int i);
 Elem47 *func_80070DB0(List47 *l);
 Elem47 *func_80070DD0(List47 *l);
@@ -330,7 +202,7 @@ static inline int Bump47(u8 h) {
 }
 
 // A one-shot sound started at full volume
-static inline void Play47(World47 *w, int id) {
+static inline void Play47(SfxWorld *w, int id) {
     int n = func_80014A98(w, id, 0);
 
     func_80014368(w, n, 0x7F);
@@ -339,14 +211,14 @@ static inline void Play47(World47 *w, int id) {
 
 /* A bike's sounds each frame: the listener, the engine, the bumps, the
  * skids and the wind. */
-void func_8006F29C(Ent47 *e, Bk47 *b) {
-    World47 *w = &D_800D11D0;
+void BikeSoundsUpdate(BikeSounds *e, Bk47 *b) {
+    SfxWorld *w = &gSndWorld;
     Mdl47 *m;
     int k;
 
     w->m_1CF8 = 0x24E6;
     if (b->m_320 & 0xFF00FF) {
-        Cam47 *cam = w->m_1CD0;
+        SfxListener *cam = w->m_1CD0;
 
         w->m_1CF6 = 0x1000;
         w->m_1CD4 = &cam->m_08;
@@ -359,20 +231,20 @@ void func_8006F29C(Ent47 *e, Bk47 *b) {
         w->m_1CD8 = &p->m_84;
     }
     k = b->m_44;
-    D_800D11D0.m_1CFC = k;
-    func_8001483C(&D_800D11D0, k, 0x20);
+    gSndWorld.m_1CFC = k;
+    func_8001483C(&gSndWorld, k, 0x20);
     if ((u32)(b->m_2C->m_3EC - 5) < 2) {
         int hard = (func_80063A30(b->m_30) & 7) >= 6;
 
         if (hard) {
-            D_800D11D0.m_03 = 1;
+            gSndWorld.m_03 = 1;
         }
-        func_8006E474(e->m_40, b);
+        BikeSoundBUpdate(&e->m_40, b);
     } else {
         if (D_800C7F2E) {
-            D_800D11D0.m_03 = 1;
+            gSndWorld.m_03 = 1;
         }
-        func_8006EB54(e, b);
+        BikeSoundAUpdate(e, b);
     }
     m = b->m_30;
     if (m->m_59) {
@@ -392,39 +264,39 @@ void func_8006F29C(Ent47 *e, Bk47 *b) {
                 v = 0;
             }
             if (v) {
-                func_8006CB68(v, 0x58, 0x59, 0x5A, -1, -1);
+                SfxPlayRandom(v, 0x58, 0x59, 0x5A, -1, -1);
             }
         }
         e->m_70 = f;
     }
     if (b->m_324) {
         if (D_800C7F2C) {
-            Play47(&D_800D11D0, 0x67);
+            Play47(&gSndWorld, 0x67);
         }
         b->m_324 = 0;
     }
     if (b->m_188) {
-        Play47(&D_800D11D0, 0x57);
+        Play47(&gSndWorld, 0x57);
     }
     if (m->m_5C) {
         int h = m->m_5C;
         int g = Bump47(h);
 
         if ((s8)m->m_5C < 0) {
-            func_8006CB68(g, 0x5E, -1, -1, -1, -1);
+            SfxPlayRandom(g, 0x5E, -1, -1, -1, -1);
         }
-        func_8006CB68(g, 0x5C, 0x5D, -1, -1, -1);
+        SfxPlayRandom(g, 0x5C, 0x5D, -1, -1, -1);
         m->m_5C = 0;
     }
     if (m->m_5D) {
-        func_8006CB68(m->m_5D, 0x5C, 0x5D, -1, -1, -1);
+        SfxPlayRandom(m->m_5D, 0x5C, 0x5D, -1, -1, -1);
         m->m_5D = 0;
     }
     if (m->m_5E) {
         m->m_5E = 0;
     }
-    D_800D11D0.m_1CF8 = 0x48E;
-    func_80014530(&D_800D11D0, &b->m_278, &b->m_264);
+    gSndWorld.m_1CF8 = 0x48E;
+    func_80014530(&gSndWorld, &b->m_278, &b->m_264);
     if (b->m_189) {
         if (b->m_301) {
             int d = b->m_25C >> 6;
@@ -441,7 +313,7 @@ void func_8006F29C(Ent47 *e, Bk47 *b) {
                 v = 0;
             }
             if (b->m_300 < 4) {
-                func_8006CB68(v, 0x6D, -1, -1, -1, -1);
+                SfxPlayRandom(v, 0x6D, -1, -1, -1, -1);
             }
         }
         if (b->m_303 >= 3) {
@@ -449,10 +321,10 @@ void func_8006F29C(Ent47 *e, Bk47 *b) {
             int s, vol;
 
             if (cur == -1) {
-                int n = func_80014A98(&D_800D11D0, 0x6E, 0);
+                int n = func_80014A98(&gSndWorld, 0x6E, 0);
 
-                func_80014368(&D_800D11D0, n, 0x7F);
-                func_80014B18(&D_800D11D0, n);
+                func_80014368(&gSndWorld, n, 0x7F);
+                func_80014B18(&gSndWorld, n);
                 e->m_78 = n;
                 if (n == cur) {
                     goto done;
@@ -468,46 +340,46 @@ void func_8006F29C(Ent47 *e, Bk47 *b) {
             } else {
                 vol = 0;
             }
-            func_80014368(&D_800D11D0, e->m_78, vol);
+            func_80014368(&gSndWorld, e->m_78, vol);
         } else if (e->m_78 != -1) {
-            func_80014B74(&D_800D11D0, e->m_78);
+            func_80014B74(&gSndWorld, e->m_78);
             e->m_78 = -1;
         }
     } else if (e->m_78 != -1) {
-        func_80014B74(&D_800D11D0, e->m_78);
+        func_80014B74(&gSndWorld, e->m_78);
         e->m_78 = -1;
     }
 done:
-    D_800D11D0.m_1CF8 = 0;
-    D_800D11D0.m_1CF6 = 0x1000;
-    D_800D11D0.m_03 = 0;
+    gSndWorld.m_1CF8 = 0;
+    gSndWorld.m_1CF6 = 0x1000;
+    gSndWorld.m_03 = 0;
 }
 
-void func_8006F7A0(void) {
-    func_8006F7D4();
-    func_800145A8(&D_800D11D0);
-    func_8006DF90();
+void SfxRestartRace(void) {
+    SfxStopRace();
+    func_800145A8(&gSndWorld);
+    SceneSoundSetupAll();
 }
 
-void func_8006F7D4(void) {
+void SfxStopRace(void) {
     u32 i;
 
     for (i = 0; i < 5; i++) {
-        func_8006F270(ENTS47 + i);
+        BikeSoundsReset(ENTS47 + i);
     }
-    func_8006DFB4();
+    SceneSoundStopAll();
 }
 
-void func_8006F824(int i) {
-    func_8006F1E0(&ENTS47[i]);
+void SfxBikeSetup(int i) {
+    BikeSoundsSetup(&ENTS47[i]);
 }
 
-void func_8006F858(int i, void *x) {
+void SfxBikeReset(int i, void *x) {
     // x goes on in $a1 untouched
-    ((void (*)(Ent47 *, void *))func_8006F270)(&ENTS47[i], x);
+    ((void (*)(BikeSounds *, void *))BikeSoundsReset)(&ENTS47[i], x);
 }
 
-void func_8006F88C(int i, u8 *x, int d) {
+void SfxBikeUpdate(int i, u8 *x, int d) {
     int v = 0x40;
 
     if (D_800C7F2D) {
@@ -515,24 +387,24 @@ void func_8006F88C(int i, u8 *x, int d) {
     }
     D_800D2EC4[0] = v;
     if (((s8 *)x)[0x185]) {
-        func_8006F858(i, x);
+        SfxBikeReset(i, x);
     }
     if (d <= 0x95FFF && !D_800C8388) {
-        func_8006F29C(&ENTS47[i], (Bk47 *)x);
+        BikeSoundsUpdate(&ENTS47[i], (Bk47 *)x);
     } else {
-        func_8006F21C(&ENTS47[i]);
+        BikeSoundsStop(&ENTS47[i]);
     }
 }
 
-void func_8006F968(int i, int a, int b, int d, int e) {
-    World47 *w = &D_800D11D0;
-    Cam47 *c = &w->m_1C0C[i];
+void SfxSetListener(int i, int a, int b, int d, int e) {
+    SfxWorld *w = &gSndWorld;
+    SfxListener *c = &w->m_1C0C[i];
 
     func_80013450(c, a, b, d, e);
     w->m_1CD0 = c;
 }
 
-void func_8006F9BC(int mode) {
+void SfxSetOutput(int mode) {
     switch (mode) {
     case 0:
         func_80015730();
@@ -551,7 +423,7 @@ void func_8006F9BC(int mode) {
 
 /* Sets one of the volumes (0 to 63): 5 the master, 6 the CD's, the others
  * a channel's. */
-void func_8006FA30(int ch, int vol) {
+void SfxSetVolume(int ch, int vol) {
     int v;
 
     if (vol >= 0) {
@@ -568,37 +440,37 @@ void func_8006FA30(int ch, int vol) {
     } else if (ch == 6) {
         func_800153FC(v * 2);
     } else {
-        func_80012120(*(void **)((ch << 2) + (u8 *)&D_800C83C0), v * 2);
+        func_80012120(*(void **)((ch << 2) + (u8 *)&gSfxVolumeGroups), v * 2);
     }
-    *(short *)((ch << 1) + (u8 *)&D_800C7F18) = v;
+    *(short *)((ch << 1) + (u8 *)&gSfxVolumes) = v;
 }
 
-short func_8006FADC(int i) {
+short SfxGetVolume(int i) {
     i <<= 1;
-    return *(short *)((u8 *)&D_800C7F18 + i);
+    return *(short *)((u8 *)&gSfxVolumes + i);
 }
 
-short func_8006FAF8(int a, int b) {
-    func_8006FA30(a, func_8006FADC(a) + b);
-    return func_8006FADC(a);
+short SfxAddVolume(int a, int b) {
+    SfxSetVolume(a, SfxGetVolume(a) + b);
+    return SfxGetVolume(a);
 }
 
-void func_8006FB3C(void) {
-    if (--D_800CB5D8 == 0) {
-        func_8001480C(&D_800D11D0);
+void SfxStaticFini(void) {
+    if (--gSndWorldUsers == 0) {
+        func_8001480C(&gSndWorld);
     }
 }
 
-/* The static objects' construction, by their first users: D_800D11D0 (its
+/* The static objects' construction, by their first users: gSndWorld (its
  * arrays' elements have empty constructors), then the five entries. */
-/* The static objects' construction, by their first users: D_800D11D0 (its
+/* The static objects' construction, by their first users: gSndWorld (its
  * arrays' elements have empty constructors), then the five entries. */
-void func_8006FB74(void) {
+void SfxStaticInit(void) {
     int i;
-    Ent47 *e;
+    BikeSounds *e;
 
-    if (++D_800CB5D8 == 1) {
-        World47 *w = &D_800D11D0;
+    if (++gSndWorldUsers == 1) {
+        SfxWorld *w = &gSndWorld;
         int j;
         int k;
 
@@ -614,70 +486,70 @@ void func_8006FB74(void) {
         } while (--k != -1);
         func_80013CFC(w);
     }
-    if (++D_800CB5DC == 1) {
+    if (++gBikeSoundsUsers == 1) {
         e = ENTS47;
         i = 4;
         do {
-            func_8006E054(e);
-            e->m_0C = &D_800C83D8;
-            func_8006E054(e->m_40);
-            e->m_4C = &D_800C8400;
-            func_8006F1E0(e);
+            BikeSoundInit(&e->m_00);
+            e->m_00.m_0C = (BikeSoundVtEntry *)&gBikeSoundAVtableSmall;
+            BikeSoundInit(&e->m_40);
+            e->m_40.m_0C = (BikeSoundVtEntry *)&gBikeSoundBVtableSmall;
+            BikeSoundsSetup(e);
             e++;
         } while (--i != -1);
     }
 }
 
-Obj47 *func_8006FC70(Obj47 *o) {
-    func_800966DC(o->m_08);
-    func_8006FE64(o, 1);
-    o->m_00 = 0;
+ReplayPath *ReplayPathInit(ReplayPath *o) {
+    BitStreamClear(&o->m_stream);
+    ReplayPathReset(o, 1);
+    o->m_written = 0;
     return o;
 }
 
-void func_8006FCAC(Obj47 *o, int flags) {
-    func_8006FD40(o);
-    func_8009682C(o->m_08);
+void ReplayPathDelete(ReplayPath *o, int flags) {
+    ReplayPathFree(o);
+    BitStreamFree(&o->m_stream);
     if (flags & 1) {
         __builtin_delete(o);
     }
 }
 
-void func_8006FCF8(Obj47 *o) {
-    void *c = o->m_08;
+void ReplayPathAlloc(ReplayPath *o) {
+    BitStream *c = &o->m_stream;
 
-    if (!func_80096884(c)) {
-        func_8009674C(c, 0x2800, 0, 0, 0, 0);
+    if (!BitStreamHasBuffer(c)) {
+        BitStreamAlloc(c, 0x2800, 0, 0, 0, 0);
     }
 }
 
-void func_8006FD40(Obj47 *o) {
-    void *c = o->m_08;
+void ReplayPathFree(ReplayPath *o) {
+    BitStream *c = &o->m_stream;
 
-    if (func_80096884(c)) {
-        func_8009682C(c);
+    if (BitStreamHasBuffer(c)) {
+        BitStreamFree(c);
     }
 }
 
-int func_8006FD78(Obj47 *o) {
-    return func_80096900(o->m_08) < 0x1C;
+int ReplayPathHasRoom(ReplayPath *o) {
+    return BitStreamLeft(&o->m_stream) < 0x1C;
 }
 
-int func_8006FD98(int *q) {
+int ReplayPathHasFrames(int *q) {
     return q[1] < q[0] - 1;
 }
 
-Obj47 *func_8006FDAC(Obj47 *o, Obj47 *src) {
+ReplayPath *ReplayPathCopy(ReplayPath *o, ReplayPath *src) {
     int i;
 
-    if (func_80096884(o->m_08) && func_80096884(src->m_08)) {
-        func_80096C14(o->m_08, src->m_08);
-        o->m_00 = src->m_00;
+    if (BitStreamHasBuffer(&o->m_stream) && BitStreamHasBuffer(&src->m_stream)) {
+        BitStreamCopy(&o->m_stream, &src->m_stream);
+        o->m_written = src->m_written;
         o->m_F0 = src->m_F0;
         for (i = 0; i < 8; i++) {
             o->m_F4[i] = src->m_F4[i];
         }
-        func_8006FF44(o);
+        ReplayPathRewind(o);
     }
     return o;
 }
@@ -686,22 +558,22 @@ void func_8006FE5C(int *p) {
     *p = 0;
 }
 
-void func_8006FE64(Obj47 *o, int a) {
+void ReplayPathReset(ReplayPath *o, int a) {
     Vector3 z;
     int i;
 
-    o->m_30 = 0;
-    o->m_04 = 0;
+    o->m_ticks = 0;
+    o->m_read = 0;
     o->m_E4 = 0;
     o->m_E8 = 0;
     o->m_E0 = 0;
     o->m_EC = 0;
     VecZero(&z);
-    VecCopy(&o->m_34.m_30, &z);
-    VecCopyL(&o->m_34.m_18, &o->m_34.m_30);
+    VecCopy(&o->m_posHist.m_30, &z);
+    VecCopyL(&o->m_posHist.m_18, &o->m_posHist.m_30);
     VecZero(&z);
-    VecCopy(&o->m_70.m_30, &z);
-    VecCopyL(&o->m_70.m_18, &o->m_70.m_30);
+    VecCopy(&o->m_angHist.m_30, &z);
+    VecCopyL(&o->m_angHist.m_18, &o->m_angHist.m_30);
     if (a) {
         o->m_F0 = -1;
         for (i = 0; i < 8; i++) {
@@ -710,54 +582,54 @@ void func_8006FE64(Obj47 *o, int a) {
     }
 }
 
-void func_8006FF0C(Obj47 *o) {
-    func_8006FE64(o, 1);
-    o->m_00 = 0;
-    func_80096918(o->m_08, 2);
+void ReplayPathClear(ReplayPath *o) {
+    ReplayPathReset(o, 1);
+    o->m_written = 0;
+    BitStreamOpen(&o->m_stream, 2);
 }
 
-void func_8006FF44(Obj47 *o) {
-    func_8006FE64(o, 0);
-    func_80096918(o->m_08, 1);
+void ReplayPathRewind(ReplayPath *o) {
+    ReplayPathReset(o, 0);
+    BitStreamOpen(&o->m_stream, 1);
 }
 
 /* A frame written: each part a bit (present or not), then its values. */
-void func_8006FF78(Obj47 *o, Frame47 *f) {
-    void *s = o->m_08;
+void ReplayPathWriteFrame(ReplayPath *o, ReplayPathFrame *f) {
+    BitStream *s = &o->m_stream;
     int has;
 
     has = f->m_00 != 0;
-    func_80096ACC(s, 1, has);
+    BitStreamWrite(s, 1, has);
     if (has) {
-        func_80096CA8(s, f->m_00, 4, 7, 0x20, -1);
+        BitStreamWriteVar(s, f->m_00, 4, 7, 0x20, -1);
     }
     has = (f->m_04.vx | f->m_04.vy | f->m_04.vz | f->m_10.vx | f->m_10.vy | f->m_10.vz) != 0;
-    func_80096ACC(s, 1, has);
+    BitStreamWrite(s, 1, has);
     if (has) {
-        func_80096CA8(s, f->m_04.vx, 4, 7, 10, 0x20, -1);
-        func_80096CA8(s, f->m_04.vy, 4, 7, 10, 0x20, -1);
-        func_80096CA8(s, f->m_04.vz, 4, 7, 10, 0x20, -1);
-        func_80096CA8(s, f->m_10.vx, 3, 5, 7, 9, 0x20, -1);
-        func_80096CA8(s, f->m_10.vy, 3, 5, 7, 9, 0x20, -1);
-        func_80096CA8(s, f->m_10.vz, 3, 5, 7, 9, 0x20, -1);
+        BitStreamWriteVar(s, f->m_04.vx, 4, 7, 10, 0x20, -1);
+        BitStreamWriteVar(s, f->m_04.vy, 4, 7, 10, 0x20, -1);
+        BitStreamWriteVar(s, f->m_04.vz, 4, 7, 10, 0x20, -1);
+        BitStreamWriteVar(s, f->m_10.vx, 3, 5, 7, 9, 0x20, -1);
+        BitStreamWriteVar(s, f->m_10.vy, 3, 5, 7, 9, 0x20, -1);
+        BitStreamWriteVar(s, f->m_10.vz, 3, 5, 7, 9, 0x20, -1);
     }
-    o->m_00++;
+    o->m_written++;
 }
 
 /* A frame read back, its absent parts zero. */
-void func_80070140(Obj47 *o, Frame47 *f) {
-    if (func_80096B74(o->m_08, 1)) {
-        f->m_00 = func_80096D84(o->m_08, 4, 7, 0x20, -1);
+void ReplayPathReadFrame(ReplayPath *o, ReplayPathFrame *f) {
+    if (BitStreamRead(&o->m_stream, 1)) {
+        f->m_00 = BitStreamReadVar(&o->m_stream, 4, 7, 0x20, -1);
     } else {
         f->m_00 = 0;
     }
-    if (func_80096B74(o->m_08, 1)) {
-        f->m_04.vx = func_80096D84(o->m_08, 4, 7, 10, 0x20, -1);
-        f->m_04.vy = func_80096D84(o->m_08, 4, 7, 10, 0x20, -1);
-        f->m_04.vz = func_80096D84(o->m_08, 4, 7, 10, 0x20, -1);
-        f->m_10.vx = func_80096D84(o->m_08, 3, 5, 7, 9, 0x20, -1);
-        f->m_10.vy = func_80096D84(o->m_08, 3, 5, 7, 9, 0x20, -1);
-        f->m_10.vz = func_80096D84(o->m_08, 3, 5, 7, 9, 0x20, -1);
+    if (BitStreamRead(&o->m_stream, 1)) {
+        f->m_04.vx = BitStreamReadVar(&o->m_stream, 4, 7, 10, 0x20, -1);
+        f->m_04.vy = BitStreamReadVar(&o->m_stream, 4, 7, 10, 0x20, -1);
+        f->m_04.vz = BitStreamReadVar(&o->m_stream, 4, 7, 10, 0x20, -1);
+        f->m_10.vx = BitStreamReadVar(&o->m_stream, 3, 5, 7, 9, 0x20, -1);
+        f->m_10.vy = BitStreamReadVar(&o->m_stream, 3, 5, 7, 9, 0x20, -1);
+        f->m_10.vz = BitStreamReadVar(&o->m_stream, 3, 5, 7, 9, 0x20, -1);
     } else {
         {
             Vector3 v;
@@ -772,7 +644,7 @@ void func_80070140(Obj47 *o, Frame47 *f) {
             f->m_10 = sv;
         }
     }
-    o->m_04++;
+    o->m_read++;
 }
 
 /* The replay's recorder, each tick: every third, the position (scaled) and
@@ -782,34 +654,34 @@ void func_80070140(Obj47 *o, Frame47 *f) {
 // 147 off: the original saves $s5 (never used: its frame is 8 bytes larger) and the registers
 // follow; the block moves' temporaries start a register later ($t5). The angle's copy reads the
 // history's three words through an inline (lw from &o->m_70, the first folded) as the original.
-void func_80070314(Obj47 *o, int dt, Vector3 pos, SVECTOR ang) {
-    Frame47 f;
+void ReplayPathRecord(ReplayPath *o, int dt, Vector3 pos, SVECTOR ang) {
+    ReplayPathFrame f;
     Vector3 p;
     SVECTOR a;
     int e;
     int old;
 
-    if (!func_80096884(o->m_08) || func_8006FD78(o)) {
+    if (!BitStreamHasBuffer(&o->m_stream) || ReplayPathHasRoom(o)) {
         return;
     }
     o->m_E8 += dt;
-    if (o->m_30 == 0) {
+    if (o->m_ticks == 0) {
         p = pos;
         a = ang;
         VecMulFix(&p, 0x32);
         a.vx >>= 4;
         a.vy >>= 4;
         a.vz >>= 4;
-        VecCopyL(&o->m_34.m_24, &o->m_34.m_30);
-        VecCopyL(&o->m_34.m_0C, &o->m_34.m_18);
-        VecCopyL(&o->m_34.m_30, &p);
+        VecCopyL(&o->m_posHist.m_24, &o->m_posHist.m_30);
+        VecCopyL(&o->m_posHist.m_0C, &o->m_posHist.m_18);
+        VecCopyL(&o->m_posHist.m_30, &p);
         {
             Vector3 t;
 
-            VecSubToV(&t, &o->m_34.m_30, &o->m_34.m_24);
-            VecCopyL(&o->m_34.m_18, &t);
-            VecSubToV(&t, &o->m_34.m_18, &o->m_34.m_0C);
-            VecCopyL(&o->m_34.m_00, &t);
+            VecSubToV(&t, &o->m_posHist.m_30, &o->m_posHist.m_24);
+            VecCopyL(&o->m_posHist.m_18, &t);
+            VecSubToV(&t, &o->m_posHist.m_18, &o->m_posHist.m_0C);
+            VecCopyL(&o->m_posHist.m_00, &t);
         }
         {
             Vector3 t;
@@ -817,13 +689,13 @@ void func_80070314(Obj47 *o, int dt, Vector3 pos, SVECTOR ang) {
             t.vy = a.vy;
             t.vx = a.vx;
             t.vz = a.vz;
-            func_80070B2C(&o->m_70, &t);
+            ReplayHistFromValue(&o->m_angHist, &t);
         }
-        VecCopyL(&f.m_04, &o->m_34.m_00);
+        VecCopyL(&f.m_04, &o->m_posHist.m_00);
         {
             SVECTOR sv;
 
-            SVecFromL47(&sv, &o->m_70.m_00);
+            SVecFromL47(&sv, &o->m_angHist.m_00);
             f.m_10 = sv;
         }
         do {
@@ -834,24 +706,24 @@ void func_80070314(Obj47 *o, int dt, Vector3 pos, SVECTOR ang) {
         f.m_00 = e - old;
         o->m_E4 = o->m_E8;
         o->m_DC = old;
-        func_8006FF78(o, &f);
-        o->m_30 = 3;
+        ReplayPathWriteFrame(o, &f);
+        o->m_ticks = 3;
     }
-    o->m_30--;
+    o->m_ticks--;
 }
 #else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_47", func_80070314);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_47", ReplayPathRecord);
 #endif
 
 // The last frame read made the one before
-static inline void Prev47(Obj47 *o, Vector3 *pv, Vector3 *cv) {
-    o->m_AC.m_00 = o->m_C4.m_00;
+static inline void Prev47(ReplayPath *o, Vector3 *pv, Vector3 *cv) {
+    o->m_last.m_00 = o->m_frame.m_00;
     VecCopyL(pv, cv);
-    o->m_AC.m_10 = o->m_C4.m_10;
+    o->m_last.m_10 = o->m_frame.m_10;
 }
 
-// func_80070A40 (a history pushed, the sums from the newest change)
-static inline void Push47(Hist47 *h, Vector3 *v) {
+// ReplayHistFromDiff (a history pushed, the sums from the newest change)
+static inline void Push47(ReplayHist *h, Vector3 *v) {
     Vector3 t;
 
     VecCopyL(&h->m_24, &h->m_30);
@@ -864,17 +736,17 @@ static inline void Push47(Hist47 *h, Vector3 *v) {
 }
 
 // The angle pushed through its history as a long vector
-static inline void PushA47(Hist47 *h, SVECTOR *a) {
+static inline void PushA47(ReplayHist *h, SVECTOR *a) {
     Vector3 t;
 
     t.vx = a->vx;
     t.vy = a->vy;
     t.vz = a->vz;
-    func_80070A40(h, &t);
+    ReplayHistFromDiff(h, &t);
 }
 
 // The angle history's newest as the angle
-static inline void GetA47(SVECTOR *a, Hist47 *h) {
+static inline void GetA47(SVECTOR *a, ReplayHist *h) {
     int x = h->m_30.vx;
     int y = h->m_30.vy;
     int z = h->m_30.vz;
@@ -907,37 +779,37 @@ static inline void Shl47(SVECTOR *a) {
 // words go through ints, which keeps the original's lw and lh.
 /* The replay player, each tick: frames read up to the time reached, the
  * position and angle interpolated between the last two. */
-int func_8007057C(Obj47 *o, int dt, Vector3 *pos, SVECTOR *ang) {
+int ReplayPathPlay(ReplayPath *o, int dt, Vector3 *pos, SVECTOR *ang) {
     int r = 0;
     Vector3 *pv, *cv;
     SVECTOR *ca;
 
-    if (func_80096884(o->m_08) && !func_8006FD78(o)) {
+    if (BitStreamHasBuffer(&o->m_stream) && !ReplayPathHasRoom(o)) {
         o->m_EC += dt;
-        while (o->m_E8 < o->m_EC && !func_8006FD78(o)) {
+        while (o->m_E8 < o->m_EC && !ReplayPathHasRoom(o)) {
             int d, e;
 
-            Prev47(o, &o->m_AC.m_04, &o->m_C4.m_04);
-            func_80070140(o, &o->m_C4);
-            Push47(&o->m_34, &o->m_C4.m_04);
-            PushA47(&o->m_70, &o->m_C4.m_10);
-            VecCopyL(&o->m_C4.m_04, &o->m_34.m_30);
-            GetA47(&o->m_C4.m_10, &o->m_70);
-            VecMulFix(&o->m_C4.m_04, 0x51EB8);
-            Shl47(&o->m_C4.m_10);
-            if (o->m_04 == 1) {
-                Prev47(o, &o->m_AC.m_04, &o->m_C4.m_04);
+            Prev47(o, &o->m_last.m_04, &o->m_frame.m_04);
+            ReplayPathReadFrame(o, &o->m_frame);
+            Push47(&o->m_posHist, &o->m_frame.m_04);
+            PushA47(&o->m_angHist, &o->m_frame.m_10);
+            VecCopyL(&o->m_frame.m_04, &o->m_posHist.m_30);
+            GetA47(&o->m_frame.m_10, &o->m_angHist);
+            VecMulFix(&o->m_frame.m_04, 0x51EB8);
+            Shl47(&o->m_frame.m_10);
+            if (o->m_read == 1) {
+                Prev47(o, &o->m_last.m_04, &o->m_frame.m_04);
             }
             d = o->m_E0;
-            e = o->m_C4.m_00 + d;
+            e = o->m_frame.m_00 + d;
             o->m_DC = d;
             o->m_E0 = e;
             o->m_E4 = o->m_E8;
             o->m_E8 += e;
         }
-        pv = &o->m_AC.m_04;
-        cv = &o->m_C4.m_04;
-        ca = &o->m_C4.m_10;
+        pv = &o->m_last.m_04;
+        cv = &o->m_frame.m_04;
+        ca = &o->m_frame.m_10;
         {
             int k = ((o->m_EC - o->m_E4) << 12) / (o->m_E8 - o->m_E4);
             int x, y, z;
@@ -959,7 +831,7 @@ int func_8007057C(Obj47 *o, int dt, Vector3 *pos, SVECTOR *ang) {
             x = ca->vx;
             y = ca->vy;
             z = ca->vz;
-            pa = &o->m_AC.m_10;
+            pa = &o->m_last.m_10;
             px = pa->vx;
             py = pa->vy;
             pz = pa->vz;
@@ -1004,7 +876,7 @@ int func_8007057C(Obj47 *o, int dt, Vector3 *pos, SVECTOR *ang) {
     return r;
 }
 
-void func_80070A40(Hist47 *h, Vector3 *v) {
+void ReplayHistFromDiff(ReplayHist *h, Vector3 *v) {
     Vector3 t;
 
     VecCopyL(&h->m_24, &h->m_30);
@@ -1016,7 +888,7 @@ void func_80070A40(Hist47 *h, Vector3 *v) {
     VecCopyL(&h->m_30, &t);
 }
 
-void func_80070B2C(Hist47 *h, Vector3 *v) {
+void ReplayHistFromValue(ReplayHist *h, Vector3 *v) {
     Vector3 t;
 
     VecCopyL(&h->m_24, &h->m_30);
@@ -1100,18 +972,15 @@ int func_80070E20(Owner47 *o, int key) {
 
 /* A walk from point pt of list l to the point p is level with: *dist its distance from the
  * point reached, step the direction (back when negative), f whether func_80071BCC must agree,
- * end the point before pt, lo a point not to pass (then -1). */
-#ifdef NON_MATCHING
-// Written in the original's block order with gotos, the first walk back as a loop (its -1 kept
-// in a saved register by -fmove-all-movables), the others' -1 in a variable of its own (m) that
-// shares pt's register. Registers only: pt and lo swapped between $s3 and $s7 (19 off).
+ * end the point before pt (then the walks' previous point), lo a point not to pass (then -1).
+ * Written in the original's block order with gotos; each walk is a for (;;) whose -1 is
+ * hoisted into a saved register by -fmove-all-movables. */
 int func_80070E40(List47 *l, int pt, Pos47 *p, int *dist, int step, int f, Elem47 *end, int hi,
                   int lo) {
     int r = -1;
-    int m;
     int done = 0;
     int i, j, d;
-    Elem47 *cur, *prev;
+    Elem47 *cur;
 
     if (pt == -1) {
         goto out;
@@ -1155,10 +1024,10 @@ int func_80070E40(List47 *l, int pt, Pos47 *p, int *dist, int step, int f, Elem4
         } else {
             int e;
 
-            prev = cur;
+            end = cur;
             cur = func_80070D98(l, j);
             *dist = e = func_80070CCC((Ang47 *)cur, p);
-            if (e >= 0 && (!f || func_80071BCC(*p, cur, prev))) {
+            if (e >= 0 && (!f || func_80071BCC(*p, cur, end))) {
                 r = j;
             }
         }
@@ -1219,38 +1088,37 @@ b_found:
     if (r != -1) {
         goto out;
     }
-    m = -1;
-c_top:
-    if (i >= l->m_08) {
-        goto out;
-    }
-    prev = cur;
-    if (i == lo) {
-        done = 1;
-        goto c_next;
-    }
-    cur = func_80070D98(l, i);
-    d = func_80070CCC((Ang47 *)cur, p);
-    if (d >= 0) {
-        if (i == l->m_08 - 1) {
-            *dist = d;
-            r = l->m_08 - 1;
+    for (;;) {
+        if (i >= l->m_08) {
+            goto out;
+        }
+        end = cur;
+        if (i == lo) {
+            done = 1;
             goto c_next;
         }
-    } else if (!f || func_80071BCC(*p, prev, cur)) {
-        r = i - 1;
-        goto c_next;
+        cur = func_80070D98(l, i);
+        d = func_80070CCC((Ang47 *)cur, p);
+        if (d >= 0) {
+            if (i == l->m_08 - 1) {
+                *dist = d;
+                r = l->m_08 - 1;
+                goto c_next;
+            }
+        } else if (!f || func_80071BCC(*p, end, cur)) {
+            r = i - 1;
+            goto c_next;
+        }
+        *dist = d;
+    c_next:
+        i++;
+        if (done) {
+            goto fail;
+        }
+        if (r != -1) {
+            goto out;
+        }
     }
-    *dist = d;
-c_next:
-    i++;
-    if (done) {
-        goto fail;
-    }
-    if (r != m) {
-        goto out;
-    }
-    goto c_top;
 
 ahead:
     if (step < 0) {
@@ -1268,38 +1136,37 @@ ahead:
     if (r != -1) {
         goto out;
     }
-    m = -1;
-d_top:
-    if (i >= l->m_08) {
-        goto out;
-    }
-    prev = cur;
-    if (i == lo) {
-        done = 1;
-        goto d_next;
-    }
-    cur = func_80070D98(l, i);
-    d = func_80070CCC((Ang47 *)cur, p);
-    if (d >= 0) {
-        if (i == l->m_08 - 1) {
-            *dist = d;
-            r = l->m_08 - 1;
+    for (;;) {
+        if (i >= l->m_08) {
+            goto out;
+        }
+        end = cur;
+        if (i == lo) {
+            done = 1;
             goto d_next;
         }
-    } else if (!f || func_80071BCC(*p, prev, cur)) {
-        r = i - 1;
-        goto d_next;
+        cur = func_80070D98(l, i);
+        d = func_80070CCC((Ang47 *)cur, p);
+        if (d >= 0) {
+            if (i == l->m_08 - 1) {
+                *dist = d;
+                r = l->m_08 - 1;
+                goto d_next;
+            }
+        } else if (!f || func_80071BCC(*p, end, cur)) {
+            r = i - 1;
+            goto d_next;
+        }
+        *dist = d;
+    d_next:
+        i++;
+        if (done) {
+            goto fail;
+        }
+        if (r != -1) {
+            goto out;
+        }
     }
-    *dist = d;
-d_next:
-    i++;
-    if (done) {
-        goto fail;
-    }
-    if (r != m) {
-        goto out;
-    }
-    goto d_top;
 
 back:
     if (pt == 0) {
@@ -1311,28 +1178,28 @@ back:
         goto out;
     }
     i = pt - 1;
-    m = -1;
-e_top:
-    if (i < 0) {
-        goto out;
-    }
-    prev = cur;
-    if (i == lo) {
-        done = 1;
-        goto e_next;
-    }
-    cur = func_80070D98(l, i);
-    d = func_80070CCC((Ang47 *)cur, p);
-    if (d < 0 && (!f || func_80071BCC(*p, cur, prev))) {
-        r = i + 1;
+    for (;;) {
+        if (i < 0) {
+            goto out;
+        }
+        end = cur;
+        if (i == lo) {
+            done = 1;
+            goto e_next;
+        }
+        cur = func_80070D98(l, i);
+        d = func_80070CCC((Ang47 *)cur, p);
+        if (d < 0 && (!f || func_80071BCC(*p, cur, end))) {
+            r = i + 1;
+            *dist = d;
+            goto e_next;
+        }
         *dist = d;
-        goto e_next;
-    }
-    *dist = d;
-e_next:
-    i--;
-    if (r == m) {
-        goto e_top;
+    e_next:
+        i--;
+        if (r != -1) {
+            break;
+        }
     }
 out:
     if (done) {
@@ -1341,6 +1208,3 @@ out:
     }
     return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_47", func_80070E40);
-#endif

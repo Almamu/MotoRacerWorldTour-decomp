@@ -27,44 +27,44 @@ engaging, 2 neutral, 3 and 4 shifting up and down).
 
 | Function | State | Notes |
 |---|---|---|
-| `func_80025614` | matches | the bike on its contacts: the landing, the speed along the ground, the wheels' points |
-| `func_80026164` | matches | a turn's start: its side and size, at least 400 |
-| `func_80026364` | matched | the timers and the impulse at m_F2 (group 1h) |
-| `func_80026450` | matches | an `SVECTOR` copied unaligned (`lwl`/`lwr`) into the owner |
-| `func_800264B0` | matches | values decaying towards their floors |
-| `func_8002659C` | matches | the bike's reset |
-| `func_80026648` | matches | once `VecShr` was declared to return its vector, as it does |
-| `func_80026720`, `func_800269C4`, `func_800269F0` | match | the motor's functions in the current gear |
-| `func_8002675C` | matches | the torque at an engine speed, scaled by the clutch and the bike's state: the clamp's copy kept by taking the minimum into the clamp's variable (group 1n; `OPAQUE` before) |
-| `func_80026BCC` | matches | the engine speed's step (wave 9: the ratio's byte offset in `d`) |
-| `func_8002726C` | matches | the drive cut by the clutch and the limit, and the engine speed asked for (group 1) |
-| `func_80026A1C` | matches | the clutch's engagement: its unsigned copy taken in the first test (wave 4) |
-| `func_80026FA0` | matched | the clutch's states (group 1h) |
-| `func_80027098` | matches | up a gear |
-| `func_800270FC` | matches | down a gear: the gear below in its own variable (`int g = cur - 1`) |
-| `func_800271BC`, `func_800271D0` | match | in neutral; engaging |
-| `func_800271E0` | matches | the engine speed clamped; `m_2BE` follows it down, the field on the right of the test (wave 3) |
+| `MotoHitWall` | matches | the bike on its contacts: the landing, the speed along the ground, the wheels' points |
+| `MotoImpactSpin` | matches | a turn's start: its side and size, at least 400 |
+| `MotoSpinStep` | matched | the timers and the impulse at m_F2 (group 1h) |
+| `MotoCrash` | matches | an `SVECTOR` copied unaligned (`lwl`/`lwr`) into the owner |
+| `MotoCrashedStep` | matches | values decaying towards their floors |
+| `MotoPutBack` | matches | the bike's reset |
+| `MotoPlaceWheels` | matches | once `VecShr` was declared to return its vector, as it does |
+| `MotoDriveForce`, `MotoEngineSpeedAt`, `MotoWheelSpeedAt` | match | the motor's functions in the current gear |
+| `MotoEngineTorque` | matches | the torque at an engine speed, scaled by the clutch and the bike's state: the clamp's copy kept by taking the minimum into the clamp's variable (group 1n; `OPAQUE` before) |
+| `MotoEngineSpeedStep` | matches | the engine speed's step (wave 9: the ratio's byte offset in `d`) |
+| `MotoLimitDrive` | matches | the drive cut by the clutch and the limit, and the engine speed asked for (group 1) |
+| `MotoClutchStep` | matches | the clutch's engagement: its unsigned copy taken in the first test (wave 4) |
+| `MotoGearboxStep` | matched | the clutch's states (group 1h) |
+| `MotoShiftUp` | matches | up a gear |
+| `MotoShiftDown` | matches | down a gear: the gear below in its own variable (`int g = cur - 1`) |
+| `MotoInNeutral`, `MotoEngageClutch` | match | in neutral; engaging |
+| `MotoMatchEngineSpeed` | matches | the engine speed clamped; `m_2BE` follows it down, the field on the right of the test (wave 3) |
 
-- **Compare in the original's order.** `func_800264B0` loads `m_130`
+- **Compare in the original's order.** `MotoCrashedStep` loads `m_130`
   before `m_12E` only when the test is written `b->m_130 > b->m_12E`; GCC
   loads the operands of `<` and `>` in the order they're written.
 - **A new local for a result.** `v = w - w / 16` rather than `v -= v /
   16` puts the result in another register, as the original has it
-  (`func_800264B0`).
-- **A store moved up.** `func_8002659C` matched with the motor's lowest
+  (`MotoCrashedStep`).
+- **A store moved up.** `MotoPutBack` matched with the motor's lowest
   speed stored right after the first two calls; written where it seemed
   to belong (before a third call), the load came too late.
 
-## Group 1: `func_8002675C`, `func_80026BCC`, `func_8002726C`
+## Group 1: `MotoEngineTorque`, `MotoEngineSpeedStep`, `MotoLimitDrive`
 
-- `func_8002726C` matches. The clutch's factor reuses one variable
+- `MotoLimitDrive` matches. The clutch's factor reuses one variable
   through the three cases; `m_2C0 > m_2C4` (not `m_2C4 < m_2C0`) loads
   the two in the original's order. The engine speed asked for is
   clamped to plus or minus the top speed twice, through an inline
   (`Clamp10`) whose arms are `x < -l`, `x <= l` (keep), else `l`: with
   `l < x` as the second test, or a ternary, the branches come out in
   the other order. `m_2DC` is an `s8` (`lb`).
-- `func_80026BCC` is 9 off. What it took: the clamp bounds as `short`
+- `MotoEngineSpeedStep` is 9 off. What it took: the clamp bounds as `short`
   locals, `hi` kept in `$s3` like the original's (a constant GCC can't
   put back into `slt hi, x`); the last clamp a ternary whose kept arm
   is a `u16` copy of the field read first (the original loads it with
@@ -74,20 +74,20 @@ engaging, 2 neutral, 3 and 4 shifting up and down).
   Left: that term's gear ratio is read through `m + 0x6C` formed first;
   GCC folds the 0x6C into the load in every form tried. `m_2E2` is an
   `s8`.
-- `func_8002675C` is 127 off (one instruction short): the clutch's two
+- `MotoEngineTorque` is 127 off (one instruction short): the clutch's two
   cases each end with their own `MULSHIFT`, which cross-jumping merges
   as the original's; the clamp to 0..1 is a ternary. Left: the original
   copies the clamped ratio into another register before its `min`, and
   `m_2F0` is in another register, which moves everything after it.
 
-## Wave 2, group 3: `func_80026A1C`
+## Wave 2, group 3: `MotoClutchStep`
 
 From 11 to 7 off, the permuter's find: the clutch's middle `if`/`else`
 chain wrapped in `do { } while (0)`, which puts the call's result in
 `$a0` as the original. Left: the two loads of 0x28E (`lh`, `lhu`) in
 each other's registers.
 
-## Wave 3, group 1: `func_800271E0`
+## Wave 3, group 1: `MotoMatchEngineSpeed`
 
 Matches. The original reads `m_2BC` after its clamp twice before the
 branch, `lh` for the test and `lhu` for the copy, and sets the copy's
@@ -100,7 +100,7 @@ reads 0x2BE after the sign extension and fills the clamp's branch slot
 from the target (15 off). See docs/matching_techniques.md, "A field
 read twice, `lh` and `lhu`, by GCSE".
 
-## Wave 4, group 1: `func_80026BCC`
+## Wave 4, group 1: `MotoEngineSpeedStep`
 
 From 9 to 3 off: the second ratio is read through a pointer that is
 assigned inside the test, after `m_28C`'s: `... && b->m_28C > 0 &&
@@ -110,18 +110,18 @@ it. Taken before the `if` or at the top, GCC folds it into the load or
 schedules it elsewhere. Left: the address and the gear in each other's
 registers (`$v1` and `$v0`).
 
-## Wave 4, group 1: `func_80026A1C`
+## Wave 4, group 1: `MotoClutchStep`
 
 From 7 off to matching. The original loads 0x28E twice before the first
 test: signed (`lh`) for the compares and unsigned (`lhu`) for the sums. The
 unsigned copy is taken in the test, `(u = b->m_28E, b->m_28E < 0x1000)`,
 and the first sum is `u + b->m_290 * 5` (7 to 2). Then the `do { } while
 (0)` around the middle chain, which an earlier permuter run had found, is
-no longer needed and costs 2. Same idea as `func_80026BCC`'s ratio
+no longer needed and costs 2. Same idea as `MotoEngineSpeedStep`'s ratio
 pointer: the original computes something in a test that is only used
 after it.
 
-## Wave 5, group 1c: `func_80026BCC` (still 3 off)
+## Wave 5, group 1c: `MotoEngineSpeedStep` (still 3 off)
 
 The two registers are swapped because of their allocation order. `rp`
 (set in the `if`'s test) lives across the test's last branch, so global
@@ -132,7 +132,7 @@ by a byte offset (`*(int *)((u8 *)rp + off)`) puts `rp` first in the
 `*(b->m_gear + rp)`, a copy of `rp`, and a cast index made no change. The
 permuter found nothing in 20 minutes either.
 
-## Wave 7, group 1e: `func_80025614` written (parked)
+## Wave 7, group 1e: `MotoHitWall` written (parked)
 
 The bike on its contacts (724 instructions, untouched before), called
 from chunk_38 with the front and back contacts' normals and points by
@@ -142,7 +142,7 @@ normal (`n`) takes the speed along it off the velocity; a hard landing
 makes the owner fall (`m_187 = -3`, bounce 0xCCC). The speed is clamped
 (0x2000 to the top speed, cut by a third on a long jump), the wheel's
 point pushed out by the gap to its last place, the other wheel's set from
-it and the middle into `m_5D0`, then the turn (`func_80026164`) and the
+it and the middle into `m_5D0`, then the turn (`MotoImpactSpin`) and the
 landing's strength in `m_5C`. Written from m2c, it came to 515 off and
 24 runs, then:
 
@@ -165,7 +165,7 @@ in the shared tail of the four wheel cases). Other copy inlines (other
 load or store orders, a temporary struct, a `Motion` pointer local) didn't
 change them.
 
-## Wave 7, group 1e: `func_80025614` matches
+## Wave 7, group 1e: `MotoHitWall` matches
 
 The permuter's first find (score 100 to 80) was `VecSubTo` declared
 `void`; `tools/sweep.py ret` then found `VecDivTo` the same (16 off
@@ -174,9 +174,9 @@ to 4), and the last vector copy (`d = e`'s registers) went with
 `VecSubToV`, as chunk_12b's). Both return their destination
 (chunk_68); this file's original saw them returning nothing.
 
-## Group 1h: `func_80026364` and `func_80026FA0` match
+## Group 1h: `MotoSpinStep` and `MotoGearboxStep` match
 
-`func_80026364` (59 of 59 off): the original reads m_F0 and m_F2 twice,
+`MotoSpinStep` (59 of 59 off): the original reads m_F0 and m_F2 twice,
 `lh` for the tests and `lhu` for the values kept (`sll 16` and a `blez`
 where one is tested later). With `f0` and `f2` as `unsigned short`
 locals (and `(short)f0 > 0` for the late test) GCC does the same; as
@@ -185,8 +185,8 @@ clamps with its own `b->m_394 += d;` gives the original's layout (the
 `else` arms merged by cross-jumping, the `then` arms jumping to the
 shared add); one `+=` after the `if`/`else` kept another order.
 
-`func_80026FA0` (56 off): the block order (state 1, states 3-4 falling
-into the steering's call, then the call to `func_800271E0`, state 2
+`MotoGearboxStep` (56 off): the block order (state 1, states 3-4 falling
+into the steering's call, then the call to `MotoMatchEngineSpeed`, state 2
 last) comes from a `goto other;` in the last `else`, with state 2 after
 the `return`. The call's arguments are set in each predecessor (`$a1` 0
 in a delay slot on state 1's path, `$a0`/`$a1` at the top of 3-4's):
@@ -195,7 +195,7 @@ of both arms, its two copies merged by cross-jumping from the `jal` on.
 The 0x28E read into a local stored back to 0x28C (one `lh`), and the
 clamp as `r = ...` in three arms.
 
-## Wave 8, group 1k: `func_8002675C`, 127 to 10 off
+## Wave 8, group 1k: `MotoEngineTorque`, 127 to 10 off
 
 The one instruction short was the clamp's copy: the original clamps the
 ratio into a temporary (`$a0`) and copies it back into the division's
@@ -212,7 +212,7 @@ Left: the clamp itself. GCC puts the division's result in `$v0` and the
 arms in `$v1`; the original's result is in `$v1` and the arms in `$a0`.
 An inline returning the clamp gave the same 10.
 
-## Group 1l: `func_8002675C`, 10 off to 6 (8 to 2 aligned)
+## Group 1l: `MotoEngineTorque`, 10 off to 6 (8 to 2 aligned)
 
 - **The clamp on a copy** (`int s = r;` and `r = s < 0 ? 0 : r <=
   0x1000 ? s : 0x1000;`). With the same variable in a test and the arm
@@ -236,7 +236,7 @@ mention `r`). With `r` in the outer test (`r < 0 ? 0 : s <= 0x1000 ? r
 back into `r` goes (GCSE propagates it into the min's arm and CSE then
 the slt), one instruction short (127).
 
-## Group 1l, second pass: `func_8002675C` matches
+## Group 1l, second pass: `MotoEngineTorque` matches
 
 The outer test on `r` and the inner one on the copy, `r = r < 0 ? 0 : s
 <= 0x1000 ? r : 0x1000;`, put all three arms into one temporary (`$a0`)
@@ -249,7 +249,7 @@ and the function matches. Nothing in plain C kept the copy: the clamp
 in an inline's return value, as an if/else into a second variable
 copied back, and the minimum through an inline were all 127.
 
-## Wave 9, group 1m: `func_80026BCC` matches
+## Wave 9, group 1m: `MotoEngineSpeedStep` matches
 
 The last 3 off were the ratios' address (`rp`) and the gear's `<< 2` in
 each other's registers: the offset, local to its block, took `$v0` in local
@@ -260,7 +260,7 @@ with `d`, the clamp's result further down, matches. The same with the gear
 itself (`d = b->m_gear; r = rp[d];`) or with `a`, `e` or `lo` was still 3,
 and the offset in `a` or `e` 2.
 
-## Group 1n: `func_8002675C` without `OPAQUE`
+## Group 1n: `MotoEngineTorque` without `OPAQUE`
 
 The minimum taken into the clamp's own variable, `r = r < x ? r : x;`
 with `r` used in the `MULSHIFT`, keeps the copy back from the clamp's

@@ -1,120 +1,33 @@
 #include "common.h"
+#include "langimg/mr3.h"
+#include "langimg/scene.h"
 #include "stdarg.h"
 #include "langimg/display.h"
 #include "langimg/strutil.h"
 #include "langimg/module.h"
 #include "langimg/timer.h"
-
-// gTimer declared small, so its address is one la
-extern "C" int gTimerSmall asm("gTimer");
+#include "langimg/gamestate.h"
 
 /* A list of six entries, a class keeping five globals, an array of eight
  * items (docs/matching/issue-26-langimg-chunk25.md) */
 
 extern "C" {
 // An entry's flags: a 20-bit key and six 2-bit fields
-struct Bits25 {
-    u32 m_a : 2;
-    u32 m_b : 2;
-    u32 m_c : 2;
-    u32 m_d : 2;
-    int m_e : 2;
-    u32 m_f : 2;
-    int m_key : 20;
-};
-struct Elem25 {
-    int m_00;
-    int m_04;
-    int m_08;
-    int m_0C;
-    Bits25 m_10;
-};
-struct Src25 {
-    u8 m_00[0xA80];
-    int m_A80;
-};
-struct Own25 {
-    u8 m_00[0xA0];
-    Src25 *m_A0;
-};
-struct List25 {
-    int m_00;
-    int m_04;
-    Elem25 m_08[6];
-    int m_80; // how many
-    int m_84; // the current
-    int m_88; // the next found
-    Own25 *m_8C;
-};
-// An item: free (m_00 1), or its kind and values
-struct Item25 {
-    int m_00;
-    int m_04;
-    int m_08; // when
-    int m_0C; // the kind
-    int m_10;
-    int m_14;
-    int m_18;
-    int m_1C;
-    int m_20;
-    int m_24;
-    int m_28;
-    int m_2C; // how many of m_30
-    int m_30[8];
-};
-struct Items25 {
-    Item25 m_000[8];
-    u8 m_280[0x1C];
-    int m_29C;
-    int m_2A0;
-    int m_2A4;
-    int m_2A8;
-    int m_2AC;
-    int m_2B0;
-    int m_2B4;
-};
 
-extern int D_800C873C;
 extern int D_800C4938;
-extern int gModels;
 extern int D_800CBE90;
 extern int D_800CBE94;
 // Declared small so its address is one la (module.h's is an unsized array)
 extern int gCModuleKeepVtableS __asm__("gCModuleKeepVtable");
 void __builtin_delete(void *p);
-void func_8001687C(void);
-void func_80017730(int a);
-void func_800462A4(Items25 *o, int a);
-void func_8004642C(void *p, int a);
-void func_80046408(void *p);
+void CobjetAnglesClear(void);
 
-void func_800449A8(List25 *l);
-int func_80044A14(List25 *l, int key, int a, int f, int b, int c, int x, int y, int z);
-int func_80044AFC(List25 *l, int i);
-int func_80044B88(List25 *l);
-int func_80044BF8(List25 *l);
-Elem25 *func_80044C54(List25 *l);
-Elem25 *func_80044C80(List25 *l, int key);
 int func_80044CBC(void);
-void func_80044D0C(CModuleKeep *k, int a);
-void func_80044D70(CModuleKeep *k);
-int func_80044DB8(CModuleKeep *k);
-int func_80044DFC(CModuleKeep *k);
-void func_80044E94(CModuleKeep *k);
-void func_80044ED8(CModuleKeep *k);
-int func_80044F34(void);
-void func_80044F3C(CModuleKeep *k, int force, int mode, va_list ap);
-void func_80044F9C(CModuleKeep *k, int force, int mode, ...);
-Items25 *func_80044FE8(Items25 *o);
-void func_8004506C(Items25 *o, int flags);
-void func_800450C0(Items25 *o, int a);
-Item25 *func_80045154(Item25 *t);
-Item25 *func_80045168(Item25 *t, int a, int b, int kind, ...);
 }
 
 // The five globals set from the object's copies
 static inline void Restore25(CModuleKeep *k) {
-    D_800C873C = k->m_70;
+    gCobjetAnims = k->m_70;
     D_800C4938 = k->m_74;
     gModels = k->m_78;
     D_800CBE90 = k->m_7C;
@@ -122,7 +35,7 @@ static inline void Restore25(CModuleKeep *k) {
 }
 
 static inline void Clear25(void) {
-    D_800C873C = 0;
+    gCobjetAnims = 0;
     D_800C4938 = 0;
     gModels = 0;
     D_800CBE90 = 0;
@@ -149,20 +62,6 @@ struct Entry25 {
     u8 m_08[4];
     int m_0C; // its colour
     EntryData25 *m_10;
-};
-// A definition: its name, its object list
-struct Def25 {
-    char *m_00;
-    u8 m_04[0x34];
-    void *m_38;
-};
-// A scene (chunk_23's Scene)
-struct Scene25 {
-    u8 m_00[0xA80];
-    Def25 *m_A80;
-    Def25 *m_A84;
-    u8 m_A88[8];
-    int m_A90;
 };
 // A bike (0x568 bytes)
 struct Bike25 {
@@ -214,45 +113,6 @@ struct Duel25 {
     int m_04; // the start and end times
     int m_08;
 };
-struct Race25 {
-    u8 m_00[4];
-    int m_04;
-};
-// The race (chunk_23's NamedOwner)
-struct Owner25 {
-    u8 m_00[0x378];
-    Race25 *m_378;
-};
-// The game menu's module (chunk_23's)
-struct Named25 : CModuleKeep {
-    u8 m_84[0x1C];
-    Scene25 *m_A0;
-    u8 m_A4[0x94];
-    Owner25 *m_138;
-    int m_13C;
-    u8 m_140;
-    s8 m_141;
-    u8 m_142[2];
-    int *m_144;
-    union {
-        int m_148;
-        Duel25 *m_148p;
-    };
-    u8 m_14C[4];
-    int m_150;
-    int m_154;
-    int m_158;
-};
-// A slot of the cards' state (D_800D4898's at 0x15B0)
-struct Slot25 {
-    s8 m_00;
-    s8 m_01;
-    u8 m_02[6];
-};
-struct Card25 {
-    u8 m_00[0x15B0];
-    Slot25 m_15B0[5];
-};
 struct Team25 {
     u8 m_00[0xC];
     int m_0C;
@@ -262,9 +122,8 @@ struct Snd25 {
     char *m_00;
     u8 m_04[8];
 };
-extern int D_800D5F6C, D_800D5F38, D_800D5F40;
+extern int D_800D5F6C, gGameTrack, gGameMode;
 extern int D_800D5F70; // five ints, declared small
-extern Card25 D_800D4898;
 extern Team25 *D_800C9EE0;
 extern Snd25 *D_800C9EE4;
 extern char D_800D4798;
@@ -283,17 +142,14 @@ char *strcpy(char *d, const char *s);
 int sprintf(char *buf, const char *fmt, ...);
 void qsort(void *b, int n, int size, int (*cmp)(const void *, const void *));
 int func_80043150(const void *a, const void *b);
-Def25 *func_8003CBA0(Scene25 *s, const char *name, int dec);
-Entry25 *func_80017E10(void *l, const char *name, int len);
-Entry25 *func_800401FC(Named25 *o, Def25 *d, Entry25 *e, const char *s, ...);
-Entry25 *func_80040178(Named25 *o, Def25 *d, const char *name, ...);
-Entry25 *func_80040234(Named25 *o, Def25 *d, Entry25 *e, int x);
-Entry25 *func_80040344(Named25 *o, Def25 *d, const char *name, int k);
-void func_8004041C(Named25 *o, Def25 *d, const char *name);
-void func_8004047C(Named25 *o, Def25 *d, const char *name);
-void func_8003A760(Def25 *d, Entry25 *e, int id);
-s8 *func_8005C424(Owner25 *w, int x);
-void func_8004316C(Named25 *o, Run25 *r);
+Entry25 *func_800401FC(CModuleGameMenu *o, ScenePage *d, Entry25 *e, const char *s, ...);
+Entry25 *func_80040178(CModuleGameMenu *o, ScenePage *d, const char *name, ...);
+Entry25 *func_80040234(CModuleGameMenu *o, ScenePage *d, Entry25 *e, int x);
+Entry25 *func_80040344(CModuleGameMenu *o, ScenePage *d, const char *name, int k);
+void func_8004041C(CModuleGameMenu *o, ScenePage *d, const char *name);
+void func_8004047C(CModuleGameMenu *o, ScenePage *d, const char *name);
+s8 *Mr3Text(CModuleMr3 *w, int x);
+void GameMenuFillResultPages(CModuleGameMenu *o, Run25 *r);
 }
 
 #ifdef NON_MATCHING
@@ -318,16 +174,16 @@ static inline Bike25 *Bike25At(Run25 *r, int i) {
         } \
     }
 
-// The cards' state declared 8 bytes long, as -G8 small data: GCC adds the slot's index
-// before the table's address, as the original (934 off to 540). A slot is read as the first
-// slot of the state 8 bytes on per index (CARDS25(i)->m_15B0[0]): the original keeps
+// The game state declared 8 bytes long, as -G8 small data: GCC adds the slot's index
+// before the table's address, as the original (934 off to 540). A seat is read as the first
+// seat of the state 8 bytes on per index (CARDS25(i)->m_seats[0]): the original keeps
 // the base without 0x15B0 and folds 0x15B1 into each load (115 to 113 aligned)
-extern Slot25 D_800D4898s[1] __asm__("D_800D4898");
-#define CARDS25(i) ((Card25 *)&D_800D4898s[i])
+extern Seat gGameStateBySeat[1] __asm__("gGameState");
+#define CARDS25(i) ((GameState *)&gGameStateBySeat[i])
 /* The results' screens filled in, each by its definition's name: the
  * player's best lap and place, the places and times of a race, a duel's,
  * a bike's best lap, team and place, the run's best lap and course. */
-void func_8004316C(Named25 *o, Run25 *r) {
+void GameMenuFillResultPages(CModuleGameMenu *o, Run25 *r) {
     char buf[16];
     Entry25 *e3[5];
     Entry25 *e2[5];
@@ -335,35 +191,35 @@ void func_8004316C(Named25 *o, Run25 *r) {
     Entry25 *e4[5];
     u32 list[5];
     int done[5];
-    Scene25 *s = o->m_A0;
-    Def25 *d;
+    Scene *s = o->m_A0;
+    ScenePage *d;
 
-    if (s->m_A90 == 1 || s->m_A90 == 4) {
-        d = s->m_A84;
+    if (s->m_state == 1 || s->m_state == 4) {
+        d = s->m_prev;
     } else {
-        d = s->m_A80;
+        d = s->m_page;
     }
     if (o->m_13C != 2 || !d || o->m_f.m_visible >= 0) {
         return;
     }
     if (o->m_150 < 0 || (o->m_150 -= gTimerFrameMs) < 0) {
         o->m_154 = gTimerGameTime;
-        func_8003CBA0(o->m_A0, D_800C4FE0, 0);
+        SceneOpenPage(o->m_A0, D_800C4FE0, 0);
         return;
     }
     if (!o->m_141) {
         return;
     }
-    if (!strcmp(d->m_00, D_800C51CC)) {
+    if (!strcmp(d->m_name, D_800C51CC)) {
         int mn, sec, cs;
-        Entry25 *e = func_80017E10(d->m_38, D_800C51DC, -1);
+        Entry25 *e = (Entry25 *)CobjetListFind(d->m_objects, D_800C51DC, -1);
         int f;
         Bike25 *b;
 
         e->m_04f.m_flags &= ~2;
         f = 0;
         if (~r->m_1DF8 && TimeSplit(r->m_1DF8, &mn, &sec, &cs)) {
-            s8 *t = func_8005C424(o->m_138, 0x2E);
+            s8 *t = Mr3Text(o->m_138, 0x2E);
 
             if (t && *t) {
                 func_800401FC(o, d, e, D_800C51EC, t, mn, sec, cs);
@@ -371,21 +227,21 @@ void func_8004316C(Named25 *o, Run25 *r) {
                 e->m_04f.m_flags |= 2;
             }
         }
-        e = func_80017E10(d->m_38, D_800C5200, -1);
+        e = (Entry25 *)CobjetListFind(d->m_objects, D_800C5200, -1);
         if (f) {
             e->m_04f.m_flags |= 2;
         } else {
             e->m_04f.m_flags &= ~2;
         }
         b = Bike25At(r, o->m_148);
-        e = func_80017E10(d->m_38, D_800C5210, -1);
+        e = (Entry25 *)CobjetListFind(d->m_objects, D_800C5210, -1);
         if (b) {
             int n;
 
             e->m_04f.m_flags |= 2;
             n = r->m_04 - b->m_40;
             if (n >= 2) {
-                s8 *t = func_8005C424(o->m_138, 0x4C);
+                s8 *t = Mr3Text(o->m_138, 0x4C);
 
                 if (t && *t) {
                     char *p = IntToStr(&D_800D4798, n);
@@ -399,7 +255,7 @@ void func_8004316C(Named25 *o, Run25 *r) {
                     e->m_04f.m_flags &= ~2;
                 }
             } else if (n == 1) {
-                s8 *t = func_8005C424(o->m_138, 0x2D);
+                s8 *t = Mr3Text(o->m_138, 0x2D);
 
                 if (t && *t) {
                     func_800401FC(o, d, e, (char *)t);
@@ -412,25 +268,25 @@ void func_8004316C(Named25 *o, Run25 *r) {
         } else {
             e->m_04f.m_flags &= ~2;
         }
-    } else if (!strcmp(d->m_00, D_800C5220)) {
+    } else if (!strcmp(d->m_name, D_800C5220)) {
         int i, n, laps, last, mn, sec, cs;
         u32 first, sum;
 
         for (i = 0; i < 5; i++) {
             sprintf(buf, D_800C5138, i + 1);
-            e3[i] = func_80017E10(d->m_38, buf, -1);
+            e3[i] = (Entry25 *)CobjetListFind(d->m_objects, buf, -1);
             e3[i]->m_04f.m_flags &= ~2;
             sprintf(buf, D_800C5230, i + 1);
-            e2[i] = func_80017E10(d->m_38, buf, -1);
+            e2[i] = (Entry25 *)CobjetListFind(d->m_objects, buf, -1);
             e2[i]->m_04f.m_flags &= ~2;
             sprintf(buf, D_800C501C, i + 1);
-            e1[i] = func_80017E10(d->m_38, buf, -1);
+            e1[i] = (Entry25 *)CobjetListFind(d->m_objects, buf, -1);
             e1[i]->m_04f.m_flags &= ~2;
             if (i == 0) {
                 e1[0]->m_0C = 0xFFFF;
             }
             sprintf(buf, D_800C523C, i + 1);
-            e4[i] = func_80017E10(d->m_38, buf, -1);
+            e4[i] = (Entry25 *)CobjetListFind(d->m_objects, buf, -1);
             e4[i]->m_04f.m_flags &= ~2;
             if (i == 0) {
                 e4[0]->m_0C = 0xFFFF;
@@ -502,66 +358,66 @@ void func_8004316C(Named25 *o, Run25 *r) {
                 e2[i]->m_04f.m_flags |= 2;
             }
         }
-    } else if (!strcmp(d->m_00, D_800C527C)) {
+    } else if (!strcmp(d->m_name, D_800C527C)) {
         int mn, sec, cs;
-        Duel25 *p = o->m_148p;
+        Duel25 *p = (Duel25 *)o->m_148;
         int a = p->m_00;
         int c = p->m_01;
         Bike25 *b0 = Bike25At(r, a);
         Bike25 *b1 = Bike25At(r, c);
         Entry25 *e;
-        Card25 *sa;
+        GameState *sa;
         EntryData25 *t;
 
-        e = func_80017E10(d->m_38, D_800C528C, -1);
+        e = (Entry25 *)CobjetListFind(d->m_objects, D_800C528C, -1);
         BIKENAME25(o, d, e, b0);
-        e = func_80017E10(d->m_38, D_800C5298, -1);
+        e = (Entry25 *)CobjetListFind(d->m_objects, D_800C5298, -1);
         BIKENAME25(o, d, e, b1);
         sa = CARDS25(a);
         do {
-            func_80040344(o, d, D_800C52A4, sa->m_15B0[0].m_01);
+            func_80040344(o, d, D_800C52A4, sa->m_seats[0].m_01);
         } while (0);
-        func_80040344(o, d, D_800C52B0, CARDS25(c)->m_15B0[0].m_01);
-        e = func_80017E10(d->m_38, D_800C52BC, -1);
+        func_80040344(o, d, D_800C52B0, CARDS25(c)->m_seats[0].m_01);
+        e = (Entry25 *)CobjetListFind(d->m_objects, D_800C52BC, -1);
         if (o->m_158) {
             e->m_04 |= 2;
-            func_8003A760(d, e, o->m_144[sa->m_15B0[0].m_01]);
+            PageSetSprite(d, (Cobjet *)e, o->m_144[sa->m_seats[0].m_01]);
         } else {
             e->m_04 &= ~2;
         }
-        e = func_80017E10(d->m_38, D_800C52CC, -1);
+        e = (Entry25 *)CobjetListFind(d->m_objects, D_800C52CC, -1);
         if (o->m_158) {
             e->m_04 |= 2;
-            func_8003A760(d, e, o->m_144[CARDS25(c)->m_15B0[0].m_01]);
+            PageSetSprite(d, (Cobjet *)e, o->m_144[CARDS25(c)->m_seats[0].m_01]);
         } else {
             e->m_04 &= ~2;
         }
-        t = func_80017E10(d->m_38, D_800C52DC, -1)->m_10;
+        t = ((Entry25 *)CobjetListFind(d->m_objects, D_800C52DC, -1))->m_10;
         t->m_0C[0] = p->m_02 + '1';
         t->m_0C[1] = 0;
-        t = func_80017E10(d->m_38, D_800C52EC, -1)->m_10;
+        t = ((Entry25 *)CobjetListFind(d->m_objects, D_800C52EC, -1))->m_10;
         t->m_0C[0] = p->m_03 + '1';
         t->m_0C[1] = 0;
-        e = func_80017E10(d->m_38, D_800C52FC, -1);
+        e = (Entry25 *)CobjetListFind(d->m_objects, D_800C52FC, -1);
         TimeSplit(p->m_08 - p->m_04, &mn, &sec, &cs);
         if (mn > 0) {
             func_800401FC(o, d, e, D_800C5044, mn, sec, cs);
         } else {
             func_800401FC(o, d, e, D_800C530C, sec, cs);
         }
-    } else if (!strcmp(d->m_00, D_800C5318)) {
+    } else if (!strcmp(d->m_name, D_800C5318)) {
         int i = o->m_148;
         Bike25 *b = Bike25At(r, i);
 
         if (b) {
             int mn, sec, cs;
-            Entry25 *e = func_80017E10(d->m_38, D_800C51DC, -1);
+            Entry25 *e = (Entry25 *)CobjetListFind(d->m_objects, D_800C51DC, -1);
             Entry25 *e5;
-            Card25 *sl;
+            GameState *sl;
 
             e->m_04f.m_flags &= ~2;
             if (!D_800D5F6C) {
-                int k = o->m_138->m_378->m_04 - 1;
+                int k = o->m_138->m_race->m_laps - 1;
                 u32 best = -1;
 
                 for (; k >= 0; k--) {
@@ -572,7 +428,7 @@ void func_8004316C(Named25 *o, Run25 *r) {
                     }
                 }
                 if (best && TimeSplit(best, &mn, &sec, &cs)) {
-                    s8 *t = func_8005C424(o->m_138, 0x2E);
+                    s8 *t = Mr3Text(o->m_138, 0x2E);
 
                     if (t && *t) {
                         func_800401FC(o, d, e, D_800C51EC, t, mn, sec, cs);
@@ -581,15 +437,15 @@ void func_8004316C(Named25 *o, Run25 *r) {
                 }
             }
             sl = CARDS25(i);
-            func_80040344(o, d, D_800C5328, sl->m_15B0[0].m_01);
-            e = func_80017E10(d->m_38, D_800C52BC, -1);
+            func_80040344(o, d, D_800C5328, sl->m_seats[0].m_01);
+            e = (Entry25 *)CobjetListFind(d->m_objects, D_800C52BC, -1);
             if (o->m_158) {
                 e->m_04 |= 2;
-                func_8003A760(d, e, o->m_144[sl->m_15B0[0].m_01]);
+                PageSetSprite(d, (Cobjet *)e, o->m_144[sl->m_seats[0].m_01]);
             } else {
                 e->m_04 &= ~2;
             }
-            e = func_80017E10(d->m_38, D_800C5298, -1);
+            e = (Entry25 *)CobjetListFind(d->m_objects, D_800C5298, -1);
             BIKENAME25(o, d, e, b);
             if (r->m_40[i] != -1) {
                 func_80040178(o, d, D_800C5334, D_800C5114, r->m_40[i] + 1);
@@ -597,14 +453,14 @@ void func_8004316C(Named25 *o, Run25 *r) {
             } else {
                 e->m_04f.m_flags &= ~2;
             }
-            e = func_80017E10(d->m_38, D_800C5340, -1);
+            e = (Entry25 *)CobjetListFind(d->m_objects, D_800C5340, -1);
             e->m_04f.m_flags &= ~2;
-            e5 = func_80017E10(d->m_38, D_800C534C, -1);
+            e5 = (Entry25 *)CobjetListFind(d->m_objects, D_800C534C, -1);
             e5->m_04f.m_flags &= ~2;
             if (b->m_50 != -1) {
                 if (D_800C9EE0[b->m_50].m_10 >= 2) {
                     func_800401FC(o, d, e, D_800C5118, D_800C9EE0[b->m_50].m_10,
-                                  func_8005C424(o->m_138, 4));
+                                  Mr3Text(o->m_138, 4));
                     e->m_04f.m_flags |= 2;
                     func_8004041C(o, d, D_800C5358);
                 } else {
@@ -618,11 +474,11 @@ void func_8004316C(Named25 *o, Run25 *r) {
         } else {
             o->m_150 = 0;
         }
-    } else if (!strcmp(d->m_00, D_800C5364)) {
-        Entry25 *e = func_80017E10(d->m_38, D_800C51DC, -1);
+    } else if (!strcmp(d->m_name, D_800C5364)) {
+        Entry25 *e = (Entry25 *)CobjetListFind(d->m_objects, D_800C51DC, -1);
 
-        if (~r->m_1DF8 && D_800D5F38 != 13) {
-            s8 *t = func_8005C424(o->m_138, 0x2E);
+        if (~r->m_1DF8 && gGameTrack != 13) {
+            s8 *t = Mr3Text(o->m_138, 0x2E);
 
             TimeToStr(&D_800D4798, r->m_1DF8, 0);
             if (t && *t) {
@@ -634,16 +490,16 @@ void func_8004316C(Named25 *o, Run25 *r) {
         } else {
             e->m_04f.m_flags &= ~2;
         }
-        e = func_80017E10(d->m_38, D_800C5388, -1);
-        if (D_800D5F40 == 2 || D_800D5F40 == 0) {
+        e = (Entry25 *)CobjetListFind(d->m_objects, D_800C5388, -1);
+        if (gGameMode == 2 || gGameMode == 0) {
             e->m_04f.m_flags &= ~2;
         } else {
             s8 *t;
 
             if ((u32)r->m_04 < 2) {
-                t = func_8005C424(o->m_138, 0x4B);
+                t = Mr3Text(o->m_138, 0x4B);
             } else {
-                t = func_8005C424(o->m_138, 0x4C);
+                t = Mr3Text(o->m_138, 0x4C);
             }
 
             if (t && *t) {
@@ -667,17 +523,17 @@ void func_8004316C(Named25 *o, Run25 *r) {
         strcpy(&D_800D4798, r->m_10->m_574);
         strupr(&D_800D4798);
         func_80040178(o, d, D_800C53A8, &D_800D4798);
-    } else if (!strcmp(d->m_00, D_800C53B4)) {
+    } else if (!strcmp(d->m_name, D_800C53B4)) {
         int i = o->m_148;
         Bike25 *b = Bike25At(r, i);
-        Entry25 *e = func_80017E10(d->m_38, D_800C52BC, -1);
+        Entry25 *e = (Entry25 *)CobjetListFind(d->m_objects, D_800C52BC, -1);
         int k;
         u32 best;
         char *buf6;
 
         if (o->m_158) {
             e->m_04 |= 2;
-            func_8003A760(d, e, o->m_144[CARDS25(i)->m_15B0[0].m_01]);
+            PageSetSprite(d, (Cobjet *)e, o->m_144[CARDS25(i)->m_seats[0].m_01]);
         } else {
             e->m_04 &= ~2;
         }
@@ -705,19 +561,19 @@ void func_8004316C(Named25 *o, Run25 *r) {
             func_80040178(o, d, D_800C5328, D_800C9EE4[b->m_50].m_00);
         }
         func_80040178(o, d, D_800C5298, b->m_48);
-    } else if (!strcmp(d->m_00, D_800C53C4)) {
+    } else if (!strcmp(d->m_name, D_800C53C4)) {
         int i;
 
         func_80040178(o, d, D_800C5264, r->m_10->m_574);
         for (i = 0; i < 5; i++) {
             sprintf(buf, D_800C5010, i + 1);
-            e1[i] = func_80017E10(d->m_38, buf, -1);
+            e1[i] = (Entry25 *)CobjetListFind(d->m_objects, buf, -1);
             e1[i]->m_04f.m_flags &= ~2;
             sprintf(buf, D_800C53D4, i + 1);
-            e2[i] = func_80017E10(d->m_38, buf, -1);
+            e2[i] = (Entry25 *)CobjetListFind(d->m_objects, buf, -1);
             e2[i]->m_04f.m_flags &= ~2;
             sprintf(buf, D_800C501C, i + 1);
-            e3[i] = func_80017E10(d->m_38, buf, -1);
+            e3[i] = (Entry25 *)CobjetListFind(d->m_objects, buf, -1);
             e3[i]->m_04f.m_flags &= ~2;
         }
         for (i = 0; i < 5; i++) {
@@ -740,91 +596,91 @@ void func_8004316C(Named25 *o, Run25 *r) {
     }
 }
 #else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_25", func_8004316C);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_25", GameMenuFillResultPages);
 #endif
 
-void func_800449A8(List25 *l) {
-    Elem25 *e = l->m_08;
+void GameMenuKeysInit(GameMenuKeys *l) {
+    GameMenuKey *e = l->m_keys;
     int i;
 
     for (i = 6; i != 0; i--) {
-        e->m_10.m_e = 0;
-        e->m_10.m_key = 0;
+        e->m_bits.m_e = 0;
+        e->m_bits.m_key = 0;
         e->m_00 = 0;
         e->m_04 = -1;
-        e->m_10.m_d = 0;
+        e->m_bits.m_d = 0;
         e->m_0C = -1;
-        e->m_10.m_a = 0;
-        e->m_10.m_c = 0;
+        e->m_bits.m_a = 0;
+        e->m_bits.m_c = 0;
         e++;
     }
     l->m_00 = -1;
     l->m_04 = -1;
-    l->m_80 = 0;
-    l->m_84 = -1;
-    l->m_88 = -1;
+    l->m_count = 0;
+    l->m_current = -1;
+    l->m_found = -1;
 }
 
 /* An entry added; returns its index. */
-int func_80044A14(List25 *l, int key, int a, int f, int b, int c, int x, int y, int z) {
-    if (l->m_80 < 5) {
-        Elem25 *e = &l->m_08[l->m_80];
+int GameMenuKeysAdd(GameMenuKeys *l, int key, void *a, int f, int b, int c, int x, int y, int z) {
+    if (l->m_count < 5) {
+        GameMenuKey *e = &l->m_keys[l->m_count];
 
         // The plain fields' stores between the bitfields' keep the flags word stored three
         // times, as the original (GCC drops a word's store when the next one follows).
-        e->m_00 = a;
-        e->m_10.m_e = 1;
-        e->m_10.m_key = key;
-        e->m_10.m_f = f;
+        e->m_00 = (int)a;
+        e->m_bits.m_e = 1;
+        e->m_bits.m_key = key;
+        e->m_bits.m_f = f;
         e->m_04 = b;
-        e->m_10.m_d = b != -1;
+        e->m_bits.m_d = b != -1;
         e->m_0C = c;
-        e->m_10.m_b = z;
-        e->m_10.m_a = y;
-        e->m_10.m_c = x;
-        l->m_80++;
+        e->m_bits.m_b = z;
+        e->m_bits.m_a = y;
+        e->m_bits.m_c = x;
+        l->m_count++;
     }
-    return l->m_80 - 1;
+    return l->m_count - 1;
 }
 
 /* The first entry from i on that's on (m_e) and set (m_00). */
-int func_80044AFC(List25 *l, int i) {
+int GameMenuKeysFindFrom(GameMenuKeys *l, int i) {
     int r = 0;
 
-    if (l->m_80 > 0 && i >= 0 && i < l->m_80) {
-        while (!l->m_08[i].m_10.m_e || !l->m_08[i].m_00) {
-            if (++i >= l->m_80) {
+    if (l->m_count > 0 && i >= 0 && i < l->m_count) {
+        while (!l->m_keys[i].m_bits.m_e || !l->m_keys[i].m_00) {
+            if (++i >= l->m_count) {
                 goto done;
             }
         }
-        l->m_88 = i;
+        l->m_found = i;
         r = 1;
     }
 done:
     return r;
 }
 
-int func_80044B88(List25 *l) {
+int GameMenuKeysFindNext(GameMenuKeys *l) {
     int r = 0;
 
-    if (l->m_00 != -1 && l->m_04 != -1 && l->m_84 >= l->m_04) {
-        r = func_80044AFC(l, l->m_00);
-    } else if (l->m_84 < l->m_80 - 1) {
-        r = func_80044AFC(l, l->m_84 + 1);
+    if (l->m_00 != -1 && l->m_04 != -1 && l->m_current >= l->m_04) {
+        r = GameMenuKeysFindFrom(l, l->m_00);
+    } else if (l->m_current < l->m_count - 1) {
+        r = GameMenuKeysFindFrom(l, l->m_current + 1);
     }
     return r;
 }
 
-int func_80044BF8(List25 *l) {
-    int k = l->m_8C->m_A0->m_A80;
+int GameMenuKeysFindCurrent(GameMenuKeys *l) {
+    int k = (int)l->m_owner->m_A0->m_page;
     int i = -1;
 
     if (k) {
-        Elem25 *e;
+        GameMenuKey *e;
 
         i = 5;
-        e = &l->m_08[4];
-        if (l->m_08[5].m_00 != k) {
+        e = &l->m_keys[4];
+        if (l->m_keys[5].m_00 != k) {
         next:
             if (--i >= 0) {
                 if (e->m_00 != k) {
@@ -834,23 +690,23 @@ int func_80044BF8(List25 *l) {
             }
         }
     }
-    l->m_84 = i;
+    l->m_current = i;
     return i;
 }
 
-Elem25 *func_80044C54(List25 *l) {
-    if (l->m_84 != -1) {
-        return &l->m_08[l->m_84];
+GameMenuKey *GameMenuKeysCurrent(GameMenuKeys *l) {
+    if (l->m_current != -1) {
+        return &l->m_keys[l->m_current];
     }
     return 0;
 }
 
-Elem25 *func_80044C80(List25 *l, int key) {
-    Elem25 *e;
+GameMenuKey *GameMenuKeysFind(GameMenuKeys *l, int key) {
+    GameMenuKey *e;
     int i;
 
-    for (i = 0, e = l->m_08; i < 6; i++) {
-        int k2 = e->m_10.m_key;
+    for (i = 0, e = l->m_keys; i < 6; i++) {
+        int k2 = e->m_bits.m_key;
 
         e++;
         if (k2 == key) {
@@ -877,88 +733,88 @@ CModuleKeep *CModuleKeepInit(CModuleKeep *k) {
     return k;
 }
 
-void func_80044D0C(CModuleKeep *k, int a) {
+void CModuleKeepStart(CModuleKeep *k, int a) {
     Clear25();
-    func_8001687C();
-    func_8003FD4C(k, a);
+    CobjetAnglesClear();
+    CModuleStart(k, a);
 }
 
-void func_80044D70(CModuleKeep *k) {
+void CModuleKeepCreate(CModuleKeep *k) {
     Clear25();
-    func_8003FD2C(k);
+    CModuleCreate(k);
 }
 
-int func_80044DB8(CModuleKeep *k) {
+int CModuleKeepDraw(CModuleKeep *k) {
     Restore25(k);
     return 1;
 }
 
-int func_80044DFC(CModuleKeep *k) {
+int CModuleKeepFrame(CModuleKeep *k) {
     Restore25(k);
     if ((k->m_00b >> 7) && k->m_74) {
-        func_80017730(k->m_74);
+        CobjetListFindTops((CobjetList *)k->m_74);
     }
     k->m_04++;
     return 1;
 }
 
-void func_80044E94(CModuleKeep *k) {
+void CModuleKeepStop(CModuleKeep *k) {
     Restore25(k);
 }
 
-void func_80044ED8(CModuleKeep *k) {
+void CModuleKeepDestroy(CModuleKeep *k) {
     Restore25(k);
-    func_8003FD54(k);
+    CModuleDestroy(k);
 }
 
-int func_80044F34(void) {
+int CModuleKeepDetach(CModuleKeep *k) {
     return 1;
 }
 
-void func_80044F3C(CModuleKeep *k, int force, int mode, va_list ap) {
-    DisplaySetLayout(DisplayTableGetDisplay(&gDisplayTable, k->m_display), force, mode, ap);
+int CModuleKeepSetLayoutV(CModuleKeep *k, int force, int mode, va_list ap) {
+    return DisplaySetLayout(DisplayTableGetDisplay(&gDisplayTable, k->m_display), force, mode, ap);
 }
 
-void func_80044F9C(CModuleKeep *k, int force, int mode, ...) {
+int CModuleKeepSetLayout(CModuleKeep *k, int force, int mode, ...) {
     va_list ap;
 
     va_start(ap, mode);
-    func_80044F3C(k, force, mode, ap);
+    return CModuleKeepSetLayoutV(k, force, mode, ap);
 }
 
 void CModuleKeepDelete(CModuleKeep *k, int flags) {
     CModuleDelete(k, flags);
 }
 
-Items25 *func_80044FE8(Items25 *o) {
-    Item25 *t = o->m_000;
+ModuleRunner *ModuleRunnerInit(ModuleRunner *o) {
+    ModuleMsg *t = o->m_msgs;
     int i = 7;
 
     do {
-        func_80045154(t);
+        ModuleMsgInit(t);
         t++;
     } while (--i != -1);
-    func_80046408(o->m_280);
+    ModuleSlotsInit(&o->m_slots);
     o->m_2A4 = -1;
     o->m_2A8 = -1;
     o->m_2AC = -1;
     o->m_2B0 = -1;
     o->m_2A0 = 0;
-    o->m_2B4 = 0;
+    o->m_list = 0;
     o->m_29C = 0;
     return o;
 }
 
-void func_8004506C(Items25 *o, int flags) {
-    func_800462A4(o, 0x13);
-    func_8004642C(o->m_280, 2);
+void ModuleRunnerDelete(ModuleRunner *o, int flags) {
+    ModuleRunnerRemoveKind(o, 0x13);
+    ModuleSlotsDelete(&o->m_slots, 2);
     if (flags & 1) {
         __builtin_delete(o);
     }
 }
 
 /* The timer ticked, and the frame's time and the first kept. */
-void func_800450C0(Items25 *o, int a) {
+void ModuleRunnerTick(ModuleRunner *o, int a) {
     int t;
 
     if (a) {
@@ -978,15 +834,15 @@ void func_800450C0(Items25 *o, int a) {
     }
 }
 
-Item25 *func_80045154(Item25 *t) {
+ModuleMsg *ModuleMsgInit(ModuleMsg *t) {
     t->m_24 = 0;
     t->m_00 = 1;
     return t;
 }
 
 /* The first free item of eight, set up: its values by its kind follow. */
-Item25 *func_80045168(Item25 *p, int a, int b, int kind, ...) {
-    Item25 *t = 0;
+ModuleMsg *ModuleRunnerPost(ModuleMsg *p, int a, int b, int kind, ...) {
+    ModuleMsg *t = 0;
     va_list ap;
     int i = 0;
     int x;
@@ -1012,22 +868,22 @@ Item25 *func_80045168(Item25 *p, int a, int b, int kind, ...) {
         case 0:
             break;
         case 1:
-            t->m_14 = va_arg(ap, int);
+            t->m_14 = (CModule *)va_arg(ap, int);
             break;
         case 2:
             t->m_18 = va_arg(ap, int);
             t->m_1C = va_arg(ap, int);
-            t->m_20 = va_arg(ap, int);
+            t->m_20 = (int *)va_arg(ap, int);
             t->m_24 = va_arg(ap, int);
             break;
         case 3:
         case 4:
         case 5:
-            t->m_14 = va_arg(ap, int);
-            t->m_20 = va_arg(ap, int);
+            t->m_14 = (CModule *)va_arg(ap, int);
+            t->m_20 = (int *)va_arg(ap, int);
             break;
         case 8:
-            t->m_28 = va_arg(ap, int);
+            t->m_28 = (ModuleSlotsOwner *)va_arg(ap, int);
             t->m_2C = 0;
             if (t->m_28) {
                 int *q = t->m_30;

@@ -115,8 +115,8 @@ It works on the parked C (or a scratch copy given after the name), and
 `--keep DIR` writes the best variant out to look at with try_func. A
 callee's declared return type is the one to try first: one declared
 `void` that returns something changes the registers around the call
-(`func_80026648`, `func_80024064`; `ret` matched chunk_23's
-`func_800406E0` from 5 off). A swap or split only moves code, so check
+(`MotoPlaceWheels`, `__16CobjetMotoHumain`; `ret` matched chunk_23's
+`CModuleGameMenuStart` from 5 off). A swap or split only moves code, so check
 that the result means the same.
 
 When only registers differ and reshaping doesn't help, run
@@ -145,7 +145,7 @@ instructions, and prints its score. When the parser can't read something
 in the function itself (a pointer to member, say), it says what; write
 that part plainly in a scratch copy. A hand-written plain-C base still
 works: `tools/permuter_setup.py <function> base.c DIR`, compiled in
-`extern "C"` for a C++ chunk (chunk_06's `func_8001E458`, 214 off to 24
+`extern "C"` for a C++ chunk (chunk_06's `FrustumScanTriangles`, 214 off to 24
 in two runs).
 
 Most of what the permuter finds is noise; read the best result's

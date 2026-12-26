@@ -25,7 +25,7 @@ macro.
 
 ## The types
 
-- `Card72` (`D_800D4898`): the cards' state. The directories' positions
+- `Card72` (`gGameState`): the cards' state. The directories' positions
   (0x40) and the current one (0x7C), flags, two lists of 0x4C-byte
   objects, five slots of 8 bytes, a table of pointers into itself
   (0x1630), the file to start at, the state (0x16A8), the slots in use
@@ -39,9 +39,9 @@ macro.
 | Function | State | Notes |
 |---|---|---|
 | `func_800A1110`, `func_800A1170` | parked | the file to start at; the next one: registers (14 and 32 off) |
-| `func_800A1228` to `func_800A12C4` | match | the slots cleared, sorted by their counts (`qsort`) |
-| `func_800A138C` | matches | a slot's index |
-| `func_800A13C0` to `func_800A164C` | match | pointers, positions, the cards' first user |
+| `GameStateClearPoints` to `GameStateRank` | match | the slots cleared, sorted by their counts (`qsort`) |
+| `GameStateRankOf` | matches | a slot's index |
+| `GameStateSetFlagPtrs` to `func_800A164C` | match | pointers, positions, the cards' first user |
 | `LoadingSpinnerDraw`, `ShowPicture` | match | the loading spinner; a picture shown |
 | `GameInit` | matches | the game started (group 5, wave 2) |
 | `func_800A1B4C` | matches | |
@@ -62,17 +62,17 @@ macro.
   codes and counters are written from the events: declared `volatile`,
   the clear (`CardEventsClear`) reloads each counter after zeroing it as
   the original does, and the handlers keep their stores in order.
-- **Arguments evaluated in order.** `func_800A1558` calls `func_800A1504`
+- **Arguments evaluated in order.** `ChampCurrentAtLastRace` calls `ChampProgressCurrent`
   first, though its result is the second argument: it was read into a
   local first.
-- **A second counter for a second loop.** `func_800A15A0`'s two
+- **A second counter for a second loop.** `GameStateInit`'s two
   count-down loops matched with a counter each.
 - **A test the other way.** `if (!f()) return -1; return 1;` and the
   reverse lay their branches out differently (`CdStart`).
 
 ## Second pass
 
-- `func_800A138C`: the search walks a pointer down with a post-decrement in
+- `GameStateRankOf`: the search walks a pointer down with a post-decrement in
   the test (`if (*p-- == x)`), which puts the decrement in the compare's
   delay slot.
 - `LoadEntryData`: chunk_74's `CrcTableReset` is `void` (it was declared
@@ -97,14 +97,14 @@ macro.
 - `GameInit` (the game started: the cards, the GTE, the sound, the
   spinner, the display and its 49-argument layout call) is parked one
   instruction off: the original sets the 1 it keeps in `$s0` in the delay
-  slot of `func_800A0CC4`'s call; GCC puts it in `ResetCallback`'s, which
+  slot of `GameStateReset`'s call; GCC puts it in `ResetCallback`'s, which
   shifts the rest.
 
 ## Inline helpers and small symbols
 
 - `func_800A1B54` (the 163 sounds' data found by their ids) matches. The
-  data pointer `D_800CBE84` is read with its own `lui` inside the loop in
-  the original; declared as a plain pointer (`extern char *D_800CBE84;`,
+  data pointer `gVrmData` is read with its own `lui` inside the loop in
+  the original; declared as a plain pointer (`extern char *gVrmData;`,
   small by size, not one of the chunk's small globals) GCC addresses it
   `$gp`-relative and maspsx expands each read into `lui`/`lw`, which loop
   optimisation can't hoist. The counter first, then the output pointer,
@@ -150,8 +150,8 @@ macro.
 ## Group 5, wave 2
 
 - `GameInit` (the game started) matches. The cards' state goes to
-  `func_800A0CC4` as one `la` through a second, small declaration of the
-  symbol (`extern int D_800D4898_s asm("D_800D4898");`, passed as `(Card72
+  `GameStateReset` as one `la` through a second, small declaration of the
+  symbol (`extern int D_800D4898_s asm("gGameState");`, passed as `(Card72
   *)&D_800D4898_s`): a macro of two instructions can't go into the call's
   delay slot, so reorg takes the `1` kept in `$s0` from after the call, and
   `ResetCallback`'s slot stays a `nop`. As the struct, GCC split the address

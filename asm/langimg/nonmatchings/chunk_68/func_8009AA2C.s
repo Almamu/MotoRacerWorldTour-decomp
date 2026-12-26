@@ -18,13 +18,13 @@ glabel func_8009AA2C
     /* 89274 8009AA64 0D80043C */  lui        $a0, %hi(gCamera)
     /* 89278 8009AA68 6488848C */  lw         $a0, %lo(gCamera)($a0)
     /* 8927C 8009AA6C 6421A58E */  lw         $a1, 0x2164($s5)
-    /* 89280 8009AA70 5562000C */  jal        func_80018954
+    /* 89280 8009AA70 5562000C */  jal        CobjetScreenPosition
     /* 89284 8009AA74 60008424 */   addiu     $a0, $a0, 0x60
     /* 89288 8009AA78 1C00A627 */  addiu      $a2, $sp, 0x1C
     /* 8928C 8009AA7C 0D80043C */  lui        $a0, %hi(gCamera)
     /* 89290 8009AA80 6488848C */  lw         $a0, %lo(gCamera)($a0)
     /* 89294 8009AA84 6821A58E */  lw         $a1, 0x2168($s5)
-    /* 89298 8009AA88 5562000C */  jal        func_80018954
+    /* 89298 8009AA88 5562000C */  jal        CobjetScreenPosition
     /* 8929C 8009AA8C 60008424 */   addiu     $a0, $a0, 0x60
     /* 892A0 8009AA90 1800A787 */  lh         $a3, 0x18($sp)
     /* 892A4 8009AA94 1A00A387 */  lh         $v1, 0x1A($sp)

@@ -10,83 +10,18 @@
 #include "langimg/vecmath.h"
 #include "langimg/strutil.h"
 #include "langimg/archive.h"
+#include "langimg/bitstream.h"
+#include "langimg/plane.h"
+#include "langimg/vrm.h"
+#include "langimg/mr3.h"
 
 /* (docs/matching/issue-67-langimg-chunk66.md) */
 
 extern "C" {
-// A plane: its normal, and its distance with the normal's side in the top bit
-struct Plane66 {
-    Vector3 *m_n;
-    int m_d : 31;
-    int m_flip : 1;
-};
-
 #define VCALLV1(o, i, a) \
     (((void (*)(void *, int))(o)->m_vt[i].m_func)((char *)(o) + (o)->m_vt[i].m_delta, a))
 
-// An entry found by its id (12 bytes)
-struct Ent66 {
-    int m_00, m_04;
-    int m_id;
-};
-
-// A bit stream
-// 16 bytes holding two halves of a word (at 6 and 0x0E)
-struct Blk66 {
-    u8 m_00[6];
-    u16 m_06;
-    u8 m_08[6];
-    u16 m_0E;
-};
-
-// A bit stream over words, or over halves of words in 16-byte blocks
-struct Bits66 {
-    u32 *m_words; // 0x00
-    Blk66 *m_blks;
-    u32 *m_word; // 0x08, the position
-    Blk66 *m_blk;
-    int m_10;   // the words left
-    int m_14;   // the halves left (two to a block)
-    int m_18;   // the words, from the start
-    int m_1C;   // the halves, from the start
-    int m_20;   // the size
-    short m_24; // 2 when written to
-    s8 m_26;    // the words are ours to free
-    s8 m_27;    // the bit in the current word
-};
-
-// Two words cleared
-struct Pair66 {
-    int m_00, m_04;
-};
-
-int func_80095794(Screen *o, int a, int b);
-int func_800957C0(Screen *o, int a, int b);
-int func_800957D4(Screen *o, int a, int b);
-int func_800957E8(Screen *o, int a, int b);
-int func_800957FC(Screen *o, int a, int b);
-int func_80095810(Screen *o, Screen *a);
-int func_80095820(Screen *o, int a);
-int func_80095830(Screen *o, int a);
-int func_80095840(Screen *o, int a);
-int func_80095850(Screen *o, int a);
-int func_80095860(Screen *o, int a);
-int func_80095870(Screen *o, int a);
-int func_80095880(Screen *o, int a);
-int func_80095890(Screen *o, int a);
-int func_800958D8(void);
-void func_80096724(Bits66 *b);
-int func_800968B0(Bits66 *b);
-int func_80096900(Bits66 *b);
-void func_80096978(Bits66 *b);
-Pair66 *func_80096E7C(Pair66 *p);
-
-extern void *D_800C8D94;
-extern Ent66 *D_800CBE80;
-extern char *D_800CBE84; // the entries' data
-extern int D_800CBE88;
 extern int gSinCosTable[]; // sines and cosines by angle, two shorts each
-void func_80096EC8(Plane66 *p, Vector3 *v);
 
 // A named item of a list
 struct Item66 {
@@ -100,71 +35,21 @@ struct List66 {
     int m_count;
 };
 
-// A track's point (12 bytes)
-struct Pt66 {
-    short m_x, m_z;
-    short m_04;
-    short m_idx; // 0x06
-    int m_08;
-};
-
-struct Course66 {
-    u8 m_00[0x54];
-    Pt66 *m_pts;
-};
-
-// The player's bike, as far as it's read here
-struct Bike66 {
-    u8 m_00[0x52C];
-    int m_52C;
-};
-// The run: its flags, the bike
-struct Run66 {
-    int m_00;
-    u8 m_04[0xC];
-    Bike66 *m_10;
-};
-struct Game66 {
-    u8 m_00[0x378];
-    Run66 *m_378;
-    u8 m_37C[0x430 - 0x37C];
-    int m_430; // the camera's view
-    u8 m_434[0xC70 - 0x434];
-    Course66 *m_C70;
-};
-
 // 8 bytes of something a point indexes
 struct Rec66 {
     int m_00, m_04;
 };
 
-extern Game66 *gRace;
-int func_80096538(int pos, u32 *buf, int n);
-int func_80096F8C(Plane66 *p, Vector3 *v);
 void func_800AC0B0(void *a, void *b);
 void *func_800B5730(void *p, int size);
-int func_80096290(char *name);
 Vector3 *ApplyRotMatrixLV(Vector3 *a, Vector3 *b);
 
-void func_80096ACC(Bits66 *b, int n, u32 v);
-int func_8009662C(int pos, u32 *buf, int n);
-// A 2 KB block read from the disc (alignment unknown, so copied as bytes)
-struct Sect66 {
-    u8 m_00[0x800];
-};
-extern Sect66 D_800D36D0, D_800D2ED0;
-extern char D_800D4705[]; // a path: its first part is 0x35 bytes before
-extern s8 D_800D2F6C[];
 struct Root66 {
     char m_00[2];
 };
-extern const char D_800B7940[];
 void *memcpy(void *d, const void *s, unsigned int n);
-int func_800963E8(void);
-int func_8009707C(Plane66 *p, Vector3 *v);
 int func_800955C4(List66 *l, char *name);
 Rec66 *WorldSetAnchor(int i, Rec66 *recs);
-void func_80095684(Screen *o);
 
 extern s8 D_800C9D74;
 void *__builtin_new(unsigned int n);
@@ -173,35 +58,8 @@ void *malloc(unsigned int n);
 #define VCALL2(o, i, a, b) \
     (((int (*)(void *, int, int))(o)->m_vt[i].m_func)((char *)(o) + (o)->m_vt[i].m_delta, a, b))
 
-int func_800960D0(Screen *o, int a, int n, int x);
-void func_80096CA8(Bits66 *b, int v, ...);
-void func_8009674C(Bits66 *b, u32 size, u32 *words, u32 cap, Blk66 *blks, u32 bytes);
-
-void func_8009682C(Bits66 *b);
-int func_800958E0(Screen *o);
-void func_80096918(Bits66 *b, int mode);
-void func_80096A64(Bits66 *b);
-void func_80096980(Bits66 *b, u32 v);
-u32 func_800969EC(Bits66 *b);
-void func_80096C14(Bits66 *d, Bits66 *s);
-int func_80096B74(Bits66 *b, int n);
-int func_80096D84(Bits66 *b, int n, ...);
-
-int func_800963BC(void);
 extern short gTanTable[];
 long ratan2(long y, long x);
-void func_80095F84(Screen *o);
-int func_80096884(Bits66 *b);
-int func_800968D4(Bits66 *b);
-int func_80096508(void);
-void func_800958A0(RECT *r);
-int func_8009593C(Screen *o);
-void func_80096E8C(Plane66 *p, Vector3 *n, Vector3 *v);
-int func_8009574C(Screen *o, RECT *r);
-void func_800966DC(Bits66 *b);
-void func_800961A0(Screen *o);
-Ent66 *func_80096240(int id);
-int func_800961EC(Screen *o, int a);
 void func_80096E28(short *a, Vector3 *v, int s);
 struct VPos66;
 int RndFaceIsFront(VPos66 *a, VPos66 *b, VPos66 *c);
@@ -327,11 +185,11 @@ Rec66 *WorldSetAnchor(int i, Rec66 *recs) {
     int x;
     int y;
     int z;
-    Pt66 *p;
+    WorldBlock *p;
     Camera *c = gCamera;
 
     y = -c->m_pos.vy >> 5;
-    p = &gRace->m_C70->m_pts[i];
+    p = &gRace->m_world->m_blocks[i];
     x = p->m_x << 12;
     z = p->m_z << 12;
     x -= c->m_pos.vx;
@@ -358,7 +216,7 @@ Rec66 *WorldSetAnchor(int i, Rec66 *recs) {
 void WorldDraw(void) {
     register RenderState *g asm("$25");
     Screen *sc;
-    Run66 *r;
+    Race *r;
     int r0, r1, r2, r3, r4, t0, t1, t2;
     int m;
     int x, y;
@@ -392,12 +250,12 @@ void WorldDraw(void) {
     }
     g->m_splitLength = gRndSplitLength;
     g->m_24 = *(u16 *)&sc->m_lens.m_4C;
-    r = gRace->m_378;
+    r = gRace->m_race;
     if (!(r->m_00 & 0xA8)) {
-        if (r->m_10->m_52C == 5) {
+        if (r->m_10->m_state == 5) {
             g->m_subdivLeft = 5;
         } else {
-            int v = gRace->m_430;
+            int v = gRace->m_430[0];
 
             if (v < 9) {
                 if (!(v < 7)) {
@@ -469,55 +327,55 @@ int func_800955C4(List66 *l, char *name) {
 }
 
 /* The constructor. */
-void func_80095684(Screen *o) {
+void ScreenInit(Screen *o) {
     o->m_44 = 1;
     o->x = 0x7FFFFFFF;
     o->y = 0x7FFFFFFF;
     o->w = 0x7FFFFFFF;
     o->h = 0x7FFFFFFF;
-    o->m_10 = 0;
-    o->m_14 = 0;
+    o->m_areaW = 0;
+    o->m_areaH = 0;
     o->m_F8 = 0;
     o->m_FA = 0;
     o->m_FC = 0;
     o->m_FE = 0;
-    o->m_3C = 0;
+    o->m_depthPlaced = 0;
     o->m_40 = 0;
-    o->m_38 = 0;
+    o->m_placed = 0;
     o->m_48 = 0;
     o->m_ot = 0;
     o->m_94 = 0;
-    o->m_50 = 0;
-    o->m_54 = 0;
-    o->m_58 = 0;
-    o->m_5C = 0;
-    o->m_60 = 0;
-    o->m_6C = 0x7FFFFFFF;
-    o->m_70 = 0x7FFFFFFF;
-    o->m_64 = 0x7FFFFFFF;
-    o->m_68 = 0x7FFFFFFF;
-    o->m_74 = 0;
-    o->m_78 = 0;
-    o->m_7C = 0;
-    o->m_80 = 0;
-    o->m_84 = 0;
-    o->m_88 = 0;
-    o->m_8C = 0;
-    o->m_90 = 0;
+    o->m_prev = 0;
+    o->m_nbLeft = 0;
+    o->m_nbRight = 0;
+    o->m_nbAbove = 0;
+    o->m_nbBelow = 0;
+    o->m_posX = 0x7FFFFFFF;
+    o->m_posY = 0x7FFFFFFF;
+    o->m_width = 0x7FFFFFFF;
+    o->m_height = 0x7FFFFFFF;
+    o->m_gapLeft = 0;
+    o->m_gapRight = 0;
+    o->m_gapAbove = 0;
+    o->m_gapBelow = 0;
+    o->m_marginLeft = 0;
+    o->m_marginRight = 0;
+    o->m_marginTop = 0;
+    o->m_marginBottom = 0;
     o->m_4C = 0x110;
     o->m_camera = 0;
     o->m_F0 = 0x276000;
     o->m_F4 = 0x276000;
-    o->m_100 = 0;
-    o->m_10C = 0;
-    o->m_104 = 0x1000;
-    o->m_108 = 0x1000;
+    o->m_depth = 0;
+    o->m_depthScale = 0;
+    o->m_depthStart = 0x1000;
+    o->m_depthEnd = 0x1000;
 }
 
-int func_8009574C(Screen *o, RECT *r) {
+int ScreenGetRect(Screen *o, RECT *r) {
     int ok = 0;
 
-    if (o->m_38) {
+    if (o->m_placed) {
         r->x = o->x;
         r->y = o->y;
         r->w = o->w;
@@ -528,101 +386,101 @@ int func_8009574C(Screen *o, RECT *r) {
 }
 
 /* The size set, if both are at least 2. */
-int func_80095794(Screen *o, int a, int b) {
+int ScreenSetArea(Screen *o, int a, int b) {
     int r = 0;
 
     if (a >= 2 && b >= 2) {
         r = 1;
-        o->m_10 = a;
-        o->m_14 = b;
+        o->m_areaW = a;
+        o->m_areaH = b;
     }
     return r;
 }
 
-int func_800957C0(Screen *o, int a, int b) {
-    o->m_54 = a;
-    o->m_74 = b;
-    o->m_38 = 0;
+int ScreenSetLeft(Screen *o, Screen *a, int b) {
+    o->m_nbLeft = a;
+    o->m_gapLeft = b;
+    o->m_placed = 0;
     return 1;
 }
 
-int func_800957D4(Screen *o, int a, int b) {
-    o->m_58 = a;
-    o->m_78 = b;
-    o->m_38 = 0;
+int ScreenSetRight(Screen *o, Screen *a, int b) {
+    o->m_nbRight = a;
+    o->m_gapRight = b;
+    o->m_placed = 0;
     return 1;
 }
 
-int func_800957E8(Screen *o, int a, int b) {
-    o->m_5C = a;
-    o->m_7C = b;
-    o->m_38 = 0;
+int ScreenSetAbove(Screen *o, Screen *a, int b) {
+    o->m_nbAbove = a;
+    o->m_gapAbove = b;
+    o->m_placed = 0;
     return 1;
 }
 
-int func_800957FC(Screen *o, int a, int b) {
-    o->m_60 = a;
-    o->m_80 = b;
-    o->m_38 = 0;
+int ScreenSetBelow(Screen *o, Screen *a, int b) {
+    o->m_nbBelow = a;
+    o->m_gapBelow = b;
+    o->m_placed = 0;
     return 1;
 }
 
-int func_80095810(Screen *o, Screen *a) {
-    o->m_50 = a;
-    o->m_38 = 0;
+int ScreenSetPrev(Screen *o, Screen *a) {
+    o->m_prev = a;
+    o->m_placed = 0;
     return 1;
 }
 
-int func_80095820(Screen *o, int a) {
-    o->m_64 = a;
-    o->m_38 = 0;
+int ScreenSetWidth(Screen *o, int a) {
+    o->m_width = a;
+    o->m_placed = 0;
     return 1;
 }
 
-int func_80095830(Screen *o, int a) {
-    o->m_68 = a;
-    o->m_38 = 0;
+int ScreenSetHeight(Screen *o, int a) {
+    o->m_height = a;
+    o->m_placed = 0;
     return 1;
 }
 
-int func_80095840(Screen *o, int a) {
-    o->m_6C = a;
-    o->m_38 = 0;
+int ScreenSetX(Screen *o, int a) {
+    o->m_posX = a;
+    o->m_placed = 0;
     return 1;
 }
 
-int func_80095850(Screen *o, int a) {
-    o->m_70 = a;
-    o->m_38 = 0;
+int ScreenSetY(Screen *o, int a) {
+    o->m_posY = a;
+    o->m_placed = 0;
     return 1;
 }
 
-int func_80095860(Screen *o, int a) {
-    o->m_84 = a;
-    o->m_38 = 0;
+int ScreenSetMarginLeft(Screen *o, int a) {
+    o->m_marginLeft = a;
+    o->m_placed = 0;
     return 1;
 }
 
-int func_80095870(Screen *o, int a) {
-    o->m_88 = a;
-    o->m_38 = 0;
+int ScreenSetMarginRight(Screen *o, int a) {
+    o->m_marginRight = a;
+    o->m_placed = 0;
     return 1;
 }
 
-int func_80095880(Screen *o, int a) {
-    o->m_8C = a;
-    o->m_38 = 0;
+int ScreenSetMarginTop(Screen *o, int a) {
+    o->m_marginTop = a;
+    o->m_placed = 0;
     return 1;
 }
 
-int func_80095890(Screen *o, int a) {
-    o->m_90 = a;
-    o->m_38 = 0;
+int ScreenSetMarginBottom(Screen *o, int a) {
+    o->m_marginBottom = a;
+    o->m_placed = 0;
     return 1;
 }
 
 /* At least 2 by 2. */
-void func_800958A0(RECT *r) {
+void ScreenRectMin(RECT *r) {
     if (r->w < 2) {
         r->w = 2;
     }
@@ -631,31 +489,40 @@ void func_800958A0(RECT *r) {
     }
 }
 
-int func_800958D8(void) {
+int func_800958D8(Screen *o) {
     return 1;
 }
 
 /* Placed after the one before it (m_50), if that one is placed. */
-int func_800958E0(Screen *o) {
-    o->m_3C = 1;
-    if (o->m_50) {
-        if (o->m_50->m_3C) {
-            o->m_104 = o->m_50->m_108 + 0x1000;
+int ScreenPlaceDepth(Screen *o) {
+    o->m_depthPlaced = 1;
+    if (o->m_prev) {
+        if (o->m_prev->m_depthPlaced) {
+            o->m_depthStart = o->m_prev->m_depthEnd + 0x1000;
         } else {
-            o->m_3C = 0;
+            o->m_depthPlaced = 0;
         }
     } else {
-        o->m_104 = 0;
+        o->m_depthStart = 0;
     }
-    o->m_108 = o->m_104 + o->m_100;
+    o->m_depthEnd = o->m_depthStart + o->m_depth;
     return 1;
 }
 
 /* Placed against its neighbours (m_54 left, m_58 right, m_5C above, m_60
  * below) or by its sizes and positions (0x7FFFFFFF when unset), then its
  * edges and centre; m_38 cleared if a neighbour isn't placed yet. */
-#ifdef NON_MATCHING
-// A size: absolute above 1.0 (16.16), else a fraction of the whole
+// A size: absolute above 1.0 (16.16), else a fraction of the whole, stored in *out. Storing in
+// each arm (not returning the value) makes a later read of the field a load: the original's
+// lhu after the join where the two stores were cross-jumped into one.
+static inline void SizeTo66(short *out, int v, int *whole, int d) {
+    if (v > 0x10000) {
+        *out = v >> 16;
+    } else {
+        *out = v * (*whole - d) >> 16;
+    }
+}
+// The same, returned
 static inline int Size66(int v, int *whole, int d) {
     if (v > 0x10000) {
         return v >> 16;
@@ -663,164 +530,167 @@ static inline int Size66(int v, int *whole, int d) {
     return v * (*whole - d) >> 16;
 }
 
-// The layout's branches are the original's, but the tails differ: GCC merges the branches' final +1 into one block (and keeps the width's rest inline) where the original repeats it in each branch's delay slot and shares the m_10 - m_78 - x tail, which shifts the rest (80 off aligned, from 86 with two stores in do { } while (0), a greedy sweep).
-int func_8009593C(Screen *o) {
+// Each leaf stores rc.w (rc.h) itself: jump2 cross-jumps those stores into the shared one
+// the original's leaves jump to. A failed neighbour's block is the right (below) one's else, a
+// leaf without neighbours keeps its x (y) in an int.
+int ScreenPlace(Screen *o) {
     int r = 0;
     RECT rc;
     Screen *a, *b;
     short e;
 
-    o->m_38 = 1;
-    a = (Screen *)o->m_54;
+    o->m_placed = 1;
+    a = o->m_nbLeft;
     if (a) {
-        b = (Screen *)o->m_58;
+        b = o->m_nbRight;
         if (b) {
-            if (!a->m_38 || !b->m_38) {
+            if (!a->m_placed || !b->m_placed) {
                 goto fail_x;
             }
-            rc.x = o->m_74 + (a->x + a->w);
-            rc.w = b->x - o->m_78 - rc.x + 1;
+            rc.x = o->m_gapLeft + (a->x + a->w);
+            rc.w = b->x - o->m_gapRight - rc.x + 1;
         } else {
-            if (!a->m_38) {
+            if (!a->m_placed) {
                 goto fail_x;
             }
-            rc.x = o->m_74 + (a->x + a->w);
-            if (o->m_64 != 0x7FFFFFFF) {
-                rc.w = Size66(o->m_64, &o->m_10, 0);
+            rc.x = o->m_gapLeft + (a->x + a->w);
+            if (o->m_width != 0x7FFFFFFF) {
+                rc.w = Size66(o->m_width, &o->m_areaW, 0);
             } else {
-                rc.w = o->m_10 - o->m_78 - rc.x;
+                rc.w = o->m_areaW - o->m_gapRight - rc.x;
             }
         }
     } else {
-        b = (Screen *)o->m_58;
-        if (b) {
-            if (!b->m_38) {
-                goto fail_x;
-            }
-            e = b->x - o->m_78;
-            if (o->m_64 != 0x7FFFFFFF) {
-                rc.w = Size66(o->m_64, &o->m_10, 0);
-                rc.x = e - rc.w + 1;
-            } else if (o->m_6C != 0x7FFFFFFF) {
-                rc.x = Size66(o->m_6C, &o->m_10, 1);
-                rc.w = e - rc.x + 1;
-            } else {
-                rc.x = o->m_74;
-                rc.w = e - rc.x + 1;
-            }
-        } else {
-            if (o->m_6C == 0x7FFFFFFF) {
-                rc.x = o->m_74;
-            } else {
-                rc.x = Size66(o->m_6C, &o->m_10, 1);
-            }
-            if (o->m_64 != 0x7FFFFFFF) {
-                rc.w = Size66(o->m_64, &o->m_10, 0);
-            } else {
-                rc.w = o->m_10 - o->m_78 - rc.x;
-            }
-        }
-    }
-    goto y;
-fail_x:
-    o->m_38 = 0;
-y:
-    if (o->m_38) {
-        a = (Screen *)o->m_5C;
-        if (a) {
-            b = (Screen *)o->m_60;
-            if (b) {
-                if (!a->m_38 || !b->m_38) {
-                    goto fail_y;
-                }
-                rc.y = o->m_7C + (a->y + a->h);
-                rc.h = b->y - o->m_80 - rc.y + 1;
-            } else {
-                if (!a->m_38) {
-                    goto fail_y;
-                }
-                rc.y = o->m_7C + (a->y + a->h);
-                if (o->m_68 != 0x7FFFFFFF) {
-                    rc.h = Size66(o->m_68, &o->m_14, 0);
-                } else {
-                    rc.h = o->m_14 - o->m_80 - rc.y;
-                }
-            }
-        } else {
-            b = (Screen *)o->m_60;
-            if (b) {
-                int f;
+        Screen *c;
 
-                if (!b->m_38) {
-                    goto fail_y;
-                }
-                f = b->y - o->m_80;
-                if (o->m_68 != 0x7FFFFFFF) {
-                    rc.h = Size66(o->m_68, &o->m_14, 0);
-                    rc.y = f - rc.h + 1;
-                } else if (o->m_70 != 0x7FFFFFFF) {
-                    rc.y = Size66(o->m_70, &o->m_14, 1);
-                    rc.h = f - rc.y + 1;
+        c = o->m_nbRight;
+
+        if (c) {
+            if (c->m_placed) {
+                e = c->x - o->m_gapRight;
+                if (o->m_width != 0x7FFFFFFF) {
+                    SizeTo66(&rc.w, o->m_width, &o->m_areaW, 0);
+                    rc.x = e - rc.w + 1;
+                } else if (o->m_posX != 0x7FFFFFFF) {
+                    SizeTo66(&rc.x, o->m_posX, &o->m_areaW, 1);
+                    rc.w = e - rc.x + 1;
                 } else {
-                    rc.y = o->m_7C;
-                    rc.h = f - rc.y;
+                    rc.x = o->m_gapLeft;
+                    rc.w = e - rc.x + 1;
                 }
             } else {
-                if (o->m_70 == 0x7FFFFFFF) {
-                    rc.y = o->m_7C;
-                } else {
-                    rc.y = Size66(o->m_70, &o->m_14, 1);
+            fail_x:
+                o->m_placed = 0;
+            }
+        } else {
+            int x;
+
+            if (o->m_posX != 0x7FFFFFFF) {
+                x = Size66(o->m_posX, &o->m_areaW, 1);
+            } else {
+                x = o->m_gapLeft;
+            }
+            rc.x = x;
+            if (o->m_width != 0x7FFFFFFF) {
+                rc.w = Size66(o->m_width, &o->m_areaW, 0);
+            } else {
+                rc.w = o->m_areaW - o->m_gapRight - x;
+            }
+        }
+    }
+
+    if (o->m_placed) {
+        a = o->m_nbAbove;
+        if (a) {
+            b = o->m_nbBelow;
+            if (b) {
+                if (!a->m_placed || !b->m_placed) {
+                    goto fail_y;
                 }
-                if (o->m_68 != 0x7FFFFFFF) {
-                    rc.h = Size66(o->m_68, &o->m_14, 0);
+                rc.y = o->m_gapAbove + (a->y + a->h);
+                rc.h = b->y - o->m_gapBelow - rc.y + 1;
+            } else {
+                if (!a->m_placed) {
+                    goto fail_y;
+                }
+                rc.y = o->m_gapAbove + (a->y + a->h);
+                if (o->m_height != 0x7FFFFFFF) {
+                    rc.h = Size66(o->m_height, &o->m_areaH, 0);
                 } else {
-                    rc.h = o->m_14 - o->m_80 - rc.y;
+                    rc.h = o->m_areaH - o->m_gapBelow - rc.y;
+                }
+            }
+        } else {
+            Screen *c;
+
+            c = o->m_nbBelow;
+
+            if (c) {
+                if (c->m_placed) {
+                    int f = c->y - o->m_gapBelow;
+
+                    if (o->m_height != 0x7FFFFFFF) {
+                        SizeTo66(&rc.h, o->m_height, &o->m_areaH, 0);
+                        rc.y = f - rc.h + 1;
+                    } else if (o->m_posY != 0x7FFFFFFF) {
+                        SizeTo66(&rc.y, o->m_posY, &o->m_areaH, 1);
+                        rc.h = f - rc.y + 1;
+                    } else {
+                        rc.y = o->m_gapAbove;
+                        rc.h = f - rc.y;
+                    }
+                } else {
+                fail_y:
+                    o->m_placed = 0;
+                }
+            } else {
+                int y;
+
+                if (o->m_posY != 0x7FFFFFFF) {
+                    y = Size66(o->m_posY, &o->m_areaH, 1);
+                } else {
+                    y = o->m_gapAbove;
+                }
+                rc.y = y;
+                if (o->m_height != 0x7FFFFFFF) {
+                    rc.h = Size66(o->m_height, &o->m_areaH, 0);
+                } else {
+                    rc.h = o->m_areaH - o->m_gapBelow - y;
                 }
             }
         }
-        goto done;
-    fail_y:
-        o->m_38 = 0;
     }
-done:
-    if (o->m_38) {
+    if (o->m_placed) {
         r = 1;
-        func_800958A0(&rc);
+        ScreenRectMin(&rc);
         o->x = rc.x;
         o->w = rc.w;
-        o->m_18 = rc.x + o->m_84;
-        o->m_1C = rc.x + rc.w - (o->m_88 + 1);
         o->y = rc.y;
         o->h = rc.h;
-        do {
-            o->m_20 = rc.y + o->m_8C;
-        } while (0);
-        o->m_24 = rc.y + rc.h - (o->m_90 + 1);
-        o->m_F8 = o->m_FC = o->x + rc.w / 2;
-        do {
-            o->m_FA = o->m_FE = o->y + rc.h / 2;
-        } while (0);
+        o->m_left = rc.x + o->m_marginLeft;
+        o->m_right = rc.x + rc.w - 1 - o->m_marginRight;
+        o->m_top = rc.y + o->m_marginTop;
+        o->m_bottom = rc.y + rc.h - 1 - o->m_marginBottom;
+        o->m_FC = o->m_F8 = o->x + rc.w / 2;
+        o->m_FE = o->m_FA = o->y + rc.h / 2;
     } else {
         o->x = 0;
         o->y = 0;
         o->w = 2;
         o->h = 2;
-        o->m_18 = 0;
-        o->m_1C = 1;
-        o->m_20 = 0;
-        o->m_24 = 1;
+        o->m_left = 0;
+        o->m_right = 1;
+        o->m_top = 0;
+        o->m_bottom = 1;
     }
-    o->m_28 = (o->m_18 + o->m_1C) / 2;
-    o->m_2C = (o->m_20 + o->m_24) / 2;
-    o->m_30 = o->m_1C - o->m_18 + 1;
-    o->m_34 = o->m_24 - o->m_20 + 1;
+    o->m_cx = (o->m_left + o->m_right) / 2;
+    o->m_cy = (o->m_top + o->m_bottom) / 2;
+    o->m_innerW = o->m_right - o->m_left + 1;
+    o->m_innerH = o->m_bottom - o->m_top + 1;
     return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_66", func_8009593C);
-#endif
 
-// The projection's derived values (chunk_65's LensUpdate, chunk_60's func_800893E8)
+// The projection's derived values (chunk_65's LensUpdate, chunk_60's LensSetup)
 static inline void Proj66Set(CameraLens *p) {
     int a = p->m_20 * p->m_44 / p->m_24;
     int t;
@@ -839,7 +709,7 @@ static inline void Proj66Set(CameraLens *p) {
 }
 
 /* The view's projection given its size, then passed to its owner. */
-void func_80095F84(Screen *o) {
+void ScreenUpdateLens(Screen *o) {
     CameraLens *p = &o->m_lens;
 
     int x = o->w;
@@ -860,7 +730,7 @@ void func_80095F84(Screen *o) {
 // The scale stored in both branches (the stores cross-jumped into one, the
 // value left in $v0 as the original's), and the object made inside the test
 // of the one if, so r stays a variable to the shared return.
-int func_800960D0(Screen *o, int a, int n, int x) {
+int ScreenAllocOt(Screen *o, int a, int n, int x) {
     int r = 0;
     CameraLens *s = &o->m_lens;
 
@@ -878,32 +748,32 @@ int func_800960D0(Screen *o, int a, int n, int x) {
     return r;
 }
 
-void func_800961A0(Screen *o) {
+void ScreenFreeOt(Screen *o) {
     if (o->m_ot) {
         VCALLV1(o->m_ot, 1, 3);
     }
 }
 
-int func_800961EC(Screen *o, int a) {
-    o->m_100 = a;
-    o->m_108 = o->m_104 + a;
+int ScreenSetDepth(Screen *o, int a) {
+    o->m_depth = a;
+    o->m_depthEnd = o->m_depthStart + a;
     if (a && o->m_ot) {
-        o->m_10C = (o->m_ot->m_len << 18) / (a >> 6);
+        o->m_depthScale = (o->m_ot->m_len << 18) / (a >> 6);
     } else {
-        o->m_10C = 0;
+        o->m_depthScale = 0;
     }
-    o->m_3C = 0;
+    o->m_depthPlaced = 0;
     return 1;
 }
 
 /* The entry with this id, or 0. */
-Ent66 *func_80096240(int id) {
+VrmChunk *VrmFindChunk(int hash) {
     int i;
-    Ent66 *r = 0;
+    VrmChunk *r = 0;
 
-    for (i = 0; i < D_800CBE88; i++) {
-        if (D_800CBE80[i].m_id == id) {
-            r = &D_800CBE80[i];
+    for (i = 0; i < gVrmChunkCount; i++) {
+        if (gVrmChunks[i].m_hash == hash) {
+            r = &gVrmChunks[i];
             break;
         }
     }
@@ -917,8 +787,8 @@ Ent66 *func_80096240(int id) {
  * position, 3 aligned; from a pruned search of the values' variables and
  * the statements' places, see the write-up) */
 /* A pack loaded: its entries, an image sent to VRAM, the rest freed; the
- * PLAL entries' pointers made absolute. */
-int func_80096290(char *name) {
+ * LPAL entries' pointers made absolute. */
+int VrmLoad(char *name) {
     int size;
     int *h = (int *)LoadFile(name, 0, &size);
     char *a;
@@ -936,10 +806,10 @@ int func_80096290(char *name) {
     int m2;
 
     e = (int)(h + 2);
-    D_800C8D94 = h;
-    D_800CBE80 = (Ent66 *)e;
+    gVrm = h;
+    gVrmChunks = (VrmChunk *)e;
     n = h[0];
-    D_800CBE88 = n;
+    gVrmChunkCount = n;
     /* The size cut to the image's end: size - (size - (x + 16)), which the
      * original computes. Written as one expression it folds to x + 16; with
      * the inner size updated in place (t) and the outer a copy (r), combine
@@ -948,7 +818,7 @@ int func_80096290(char *name) {
     k = h[1];
     m = n * 12;
     d = e + m;
-    D_800CBE84 = (char *)d;
+    gVrmData = (char *)d;
     r = t;
     x = k + m;
     y = x + 8;
@@ -963,46 +833,46 @@ int func_80096290(char *name) {
     DrawSync(0);
     func_800AC0B0(a, b);
     DrawSync(0);
-    D_800C8D94 = func_800B5730(D_800C8D94, size);
-    for (i = 0; i < D_800CBE88; i++) {
-        if (D_800CBE80[i].m_04 == 0x4C41504C) {
-            int *p = (int *)(D_800CBE84 + D_800CBE80[i].m_00);
+    gVrm = func_800B5730(gVrm, size);
+    for (i = 0; i < gVrmChunkCount; i++) {
+        if (gVrmChunks[i].m_tag == VRM_TAG_LPAL) {
+            int *p = (int *)(gVrmData + gVrmChunks[i].m_offset);
 
-            p[2] = (int)D_800CBE84 + p[2];
+            p[2] = (int)gVrmData + p[2];
         }
     }
     return 1;
 }
 #else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_66", func_80096290);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_66", VrmLoad);
 #endif
 
-int func_800963BC(void) {
-    if (D_800C8D94) {
-        free(D_800C8D94);
-        D_800C8D94 = 0;
+int VrmFree(void) {
+    if (gVrm) {
+        free(gVrm);
+        gVrm = 0;
     }
     return 1;
 }
 
 /* The disc's sector 16 read and kept; the path reset to its root, after the
  * volume's name. */
-int func_800963E8(void) {
-    if (!func_8009662C(0x10, (u32 *)&D_800D36D0, 2)) {
+int CdReadVolume(void) {
+    if (!CdReadRawRetry(0x10, (u32 *)&gCdVolumeSectors, 2)) {
         return 0;
     }
-    D_800D2ED0 = D_800D36D0;
-    *(Root66 *)D_800D4705 = *(Root66 *)D_800B7940;
-    memcpy(D_800D4705 - 0x35, D_800D2F6C, D_800D2F6C[0x20] + 0x21);
+    gCdVolume = gCdVolumeSectors;
+    *(Root66 *)gCdPath = *(Root66 *)gCdRootPath;
+    memcpy(gCdPath - 0x35, gCdVolumeRoot, gCdVolumeRoot[0x20] + 0x21);
     return 1;
 }
 
-// The root's path, "\\": what func_800963E8 copies (an inlined strcpy), after it
+// The root's path, "\\": what CdReadVolume copies (an inlined strcpy), after it
 // in .rodata. Defined after the function so that it isn't folded into a copy.
-extern "C" const char D_800B7940[4] __attribute__((section(".rodata"))) = "\\";
+extern "C" const char gCdRootPath[4] __attribute__((section(".rodata"))) = "\\";
 
 /* The CD's shell open bit. */
-int func_80096508(void) {
+int CdShellOpen(void) {
     u32 res[8];
 
     CdControlB(1, 0, (u_char *)res);
@@ -1010,7 +880,7 @@ int func_80096508(void) {
 }
 
 /* n sectors read from pos: at double speed, until a disk error. */
-int func_80096538(int pos, u32 *buf, int n) {
+int CdReadRaw(int pos, u32 *buf, int n) {
     u_char param[8];
     u_char res[8];
     CdlLOC loc;
@@ -1043,20 +913,20 @@ int func_80096538(int pos, u32 *buf, int n) {
 
 /* A CD read, tried 20 times: the drive started again when its shell was
  * opened, and for the last ten tries. */
-int func_8009662C(int pos, u32 *buf, int n) {
+int CdReadRawRetry(int pos, u32 *buf, int n) {
     int tries = 20;
     int opened = 0;
     int ok;
 
     for (;;) {
-        while (func_80096508()) {
+        while (CdShellOpen()) {
             opened = 1;
         }
         if (opened || tries < 10) {
             CdInit();
             opened = 0;
         }
-        ok = func_80096538(pos, buf, n);
+        ok = CdReadRaw(pos, buf, n);
         if (--tries < 0) {
             return 0;
         }
@@ -1067,34 +937,34 @@ int func_8009662C(int pos, u32 *buf, int n) {
 }
 
 /* The stream emptied. */
-void func_800966DC(Bits66 *b) {
+void BitStreamClear(BitStream *b) {
     b->m_words = 0;
     b->m_blks = 0;
     b->m_word = 0;
     b->m_blk = 0;
-    b->m_10 = 0;
-    b->m_14 = 0;
-    b->m_18 = 0;
-    b->m_1C = 0;
-    b->m_26 = 0;
-    b->m_20 = 0;
-    b->m_24 = 0;
-    func_80096724(b);
+    b->m_wordsLeft = 0;
+    b->m_halvesLeft = 0;
+    b->m_wordCount = 0;
+    b->m_halfCount = 0;
+    b->m_owned = 0;
+    b->m_size = 0;
+    b->m_mode = 0;
+    BitStreamRewind(b);
 }
 
 /* Back to the start. */
-void func_80096724(Bits66 *b) {
-    b->m_27 = 0;
+void BitStreamRewind(BitStream *b) {
+    b->m_bit = 0;
     b->m_word = b->m_words;
     b->m_blk = b->m_blks;
-    b->m_10 = b->m_18;
-    b->m_14 = b->m_1C;
+    b->m_wordsLeft = b->m_wordCount;
+    b->m_halvesLeft = b->m_halfCount;
 }
 
 /* The stream over the blocks first, then the words (allocated if none are
  * given); its size, what fitted. The blocks' size rounded and their share
  * are variables of their own (with bytes and n reused, 13 off). */
-void func_8009674C(Bits66 *b, u32 size, u32 *words, u32 cap, Blk66 *blks, u32 bytes) {
+int BitStreamAlloc(BitStream *b, u32 size, u32 *words, u32 cap, BitStreamBlock *blks, u32 bytes) {
     int left = (size >> 2) << 2;
     int n;
     u32 by;
@@ -1107,7 +977,7 @@ void func_8009674C(Bits66 *b, u32 size, u32 *words, u32 cap, Blk66 *blks, u32 by
 
         b->m_blks = blks;
         m = h < left ? h : left;
-        b->m_1C = (u32)m >> 1;
+        b->m_halfCount = (u32)m >> 1;
         left -= m;
     }
     if (left) {
@@ -1116,25 +986,25 @@ void func_8009674C(Bits66 *b, u32 size, u32 *words, u32 cap, Blk66 *blks, u32 by
             n = cap ? (cap < left ? cap : left) : left;
         } else {
             b->m_words = (u32 *)malloc(left);
-            b->m_26 = 1;
+            b->m_owned = 1;
             n = left;
         }
-        b->m_18 = (u32)n >> 2;
+        b->m_wordCount = (u32)n >> 2;
         left -= n;
     }
-    b->m_20 = size - left;
+    return b->m_size = size - left;
 }
 
 /* The destructor. */
-void func_8009682C(Bits66 *b) {
-    if (b->m_26 && b->m_words) {
+void BitStreamFree(BitStream *b) {
+    if (b->m_owned && b->m_words) {
         free(b->m_words);
-        func_800966DC(b);
+        BitStreamClear(b);
     }
-    func_800966DC(b);
+    BitStreamClear(b);
 }
 
-int func_80096884(Bits66 *b) {
+int BitStreamHasBuffer(BitStream *b) {
     int r = 0;
 
     if (b->m_words || b->m_blks) {
@@ -1144,55 +1014,55 @@ int func_80096884(Bits66 *b) {
 }
 
 /* At the end. */
-int func_800968B0(Bits66 *b) {
+int BitStreamAtEnd(BitStream *b) {
     int r = 0;
 
-    if (!b->m_10) {
-        r = !b->m_14;
+    if (!b->m_wordsLeft) {
+        r = !b->m_halvesLeft;
     }
     return r;
 }
 
-int func_800968D4(Bits66 *b) {
-    return b->m_20 - func_80096900(b);
+int BitStreamTell(BitStream *b) {
+    return b->m_size - BitStreamLeft(b);
 }
 
-int func_80096900(Bits66 *b) {
-    return b->m_10 * 4 + b->m_14 * 2;
+int BitStreamLeft(BitStream *b) {
+    return b->m_wordsLeft * 4 + b->m_halvesLeft * 2;
 }
 
-void func_80096918(Bits66 *b, int mode) {
-    if (b->m_24) {
-        func_80096978(b);
+void BitStreamOpen(BitStream *b, int mode) {
+    if (b->m_mode) {
+        BitStreamClose(b);
     }
-    func_80096724(b);
-    b->m_24 = mode;
+    BitStreamRewind(b);
+    b->m_mode = mode;
     if (mode == 2) {
-        func_80096980(b, 0);
+        BitStreamSetWord(b, 0);
     }
 }
 
-void func_80096978(Bits66 *b) {
-    b->m_24 = 0;
+void BitStreamClose(BitStream *b) {
+    b->m_mode = 0;
 }
 
-void func_80096980(Bits66 *b, u32 v) {
-    if (!func_800968B0(b)) {
-        if (b->m_14) {
-            b->m_blk->m_06 = v;
-            b->m_blk->m_0E = v >> 16;
+void BitStreamSetWord(BitStream *b, u32 v) {
+    if (!BitStreamAtEnd(b)) {
+        if (b->m_halvesLeft) {
+            b->m_blk->m_lo = v;
+            b->m_blk->m_hi = v >> 16;
         } else {
             *b->m_word = v;
         }
     }
 }
 
-u32 func_800969EC(Bits66 *b) {
+u32 BitStreamGetWord(BitStream *b) {
     u32 r = 0;
 
-    if (!func_800968B0(b)) {
-        if (b->m_14) {
-            r = b->m_blk->m_06 | (b->m_blk->m_0E << 16);
+    if (!BitStreamAtEnd(b)) {
+        if (b->m_halvesLeft) {
+            r = b->m_blk->m_lo | (b->m_blk->m_hi << 16);
         } else {
             r = *b->m_word;
         }
@@ -1201,62 +1071,62 @@ u32 func_800969EC(Bits66 *b) {
 }
 
 /* On to the next word. */
-void func_80096A64(Bits66 *b) {
-    if (!func_800968B0(b)) {
-        if (b->m_14) {
-            b->m_14 -= 2;
+void BitStreamNextWord(BitStream *b) {
+    if (!BitStreamAtEnd(b)) {
+        if (b->m_halvesLeft) {
+            b->m_halvesLeft -= 2;
             b->m_blk++;
         } else {
-            b->m_10--;
+            b->m_wordsLeft--;
             b->m_word++;
         }
     }
 }
 
 /* n bits of v written. */
-void func_80096ACC(Bits66 *b, int n, u32 v) {
-    int pos = b->m_27 + n;
+void BitStreamWrite(BitStream *b, int n, u32 v) {
+    int pos = b->m_bit + n;
     u32 x;
 
     n = 32 - n;
     x = (v << n) >> n;
-    func_80096980(b, func_800969EC(b) | (x << b->m_27));
+    BitStreamSetWord(b, BitStreamGetWord(b) | (x << b->m_bit));
     if (pos >= 32) {
-        func_80096A64(b);
+        BitStreamNextWord(b);
         pos -= 32;
-        func_80096980(b, b->m_27 ? x >> (32 - b->m_27) : 0);
+        BitStreamSetWord(b, b->m_bit ? x >> (32 - b->m_bit) : 0);
     }
-    b->m_27 = pos;
+    b->m_bit = pos;
 }
 
 /* n bits read, sign-extended. */
-int func_80096B74(Bits66 *b, int n) {
-    int pos = b->m_27 + n;
-    u32 v = func_800969EC(b) >> b->m_27;
+int BitStreamRead(BitStream *b, int n) {
+    int pos = b->m_bit + n;
+    u32 v = BitStreamGetWord(b) >> b->m_bit;
 
     if (pos >= 32) {
-        func_80096A64(b);
+        BitStreamNextWord(b);
         pos -= 32;
-        if (b->m_27) {
-            v |= func_800969EC(b) << (32 - b->m_27);
+        if (b->m_bit) {
+            v |= BitStreamGetWord(b) << (32 - b->m_bit);
         }
     }
-    b->m_27 = pos;
+    b->m_bit = pos;
     n = 32 - n;
     return (int)(v << n) >> n;
 }
 
 /* s copied into d. */
-void func_80096C14(Bits66 *d, Bits66 *s) {
-    if (func_80096884(s)) {
-        func_80096918(d, 2);
-        func_80096724(s);
-        while (!func_800968B0(d)) {
-            func_80096980(d, func_800969EC(s));
-            func_80096A64(d);
-            func_80096A64(s);
+void BitStreamCopy(BitStream *d, BitStream *s) {
+    if (BitStreamHasBuffer(s)) {
+        BitStreamOpen(d, 2);
+        BitStreamRewind(s);
+        while (!BitStreamAtEnd(d)) {
+            BitStreamSetWord(d, BitStreamGetWord(s));
+            BitStreamNextWord(d);
+            BitStreamNextWord(s);
         }
-        func_80096724(d);
+        BitStreamRewind(d);
     }
 }
 
@@ -1265,7 +1135,7 @@ void func_80096C14(Bits66 *d, Bits66 *s) {
 // The range's two ends in locals (lo = -lim, hi = lim - 1), and the next
 // width read in the loop's test: its copy into w goes in the back branch's
 // delay slot, as the original's.
-void func_80096CA8(Bits66 *b, int v, ...) {
+void BitStreamWriteVar(BitStream *b, int v, ...) {
     va_list ap;
     int w;
 
@@ -1276,25 +1146,25 @@ void func_80096CA8(Bits66 *b, int v, ...) {
         int hi = lim - 1;
 
         if (v >= lo && v <= hi) {
-            func_80096ACC(b, 1, 1);
-            func_80096ACC(b, w, v);
+            BitStreamWrite(b, 1, 1);
+            BitStreamWrite(b, w, v);
             return;
         }
-        func_80096ACC(b, 1, 0);
+        BitStreamWrite(b, 1, 0);
     }
 }
 
 /* For each width of the list (to -1), a bit: when it's set, a value of that
  * width read. */
-int func_80096D84(Bits66 *b, int n, ...) {
+int BitStreamReadVar(BitStream *b, int n, ...) {
     int r = 0;
     int w = n;
     va_list ap;
 
     va_start(ap, n);
     while (w != -1) {
-        if (func_80096B74(b, 1)) {
-            r = func_80096B74(b, w);
+        if (BitStreamRead(b, 1)) {
+            r = BitStreamRead(b, w);
             break;
         }
         w = va_arg(ap, int);
@@ -1315,14 +1185,15 @@ void func_80096E28(short *a, Vector3 *v, int s) {
     v->vz = (t << 18) >> (30 - s);
 }
 
-Pair66 *func_80096E7C(Pair66 *p) {
-    p->m_00 = 0;
-    p->m_04 = 0;
+Plane *PlaneInit(Plane *p) {
+    p->m_n = 0;
+    p->m_d = 0;
+    p->m_flip = 0;
     return p;
 }
 
 /* The plane through v with the normal n. */
-void func_80096E8C(Plane66 *p, Vector3 *n, Vector3 *v) {
+void PlaneSet(Plane *p, Vector3 *n, Vector3 *v) {
     Vector3 *d = p->m_n;
     int x = n->vx;
     int y = n->vy;
@@ -1331,11 +1202,11 @@ void func_80096E8C(Plane66 *p, Vector3 *n, Vector3 *v) {
     d->vx = x;
     d->vy = y;
     d->vz = z;
-    func_80096EC8(p, v);
+    PlaneSetPoint(p, v);
 }
 
 /* The plane's distance set from a point on it. */
-void func_80096EC8(Plane66 *p, Vector3 *v) {
+void PlaneSetPoint(Plane *p, Vector3 *v) {
     int x = MULSHIFT(p->m_n->vx, v->vx, 26);
     int y = MULSHIFT(p->m_n->vy, v->vy, 26);
     int z = MULSHIFT(p->m_n->vz, v->vz, 26);
@@ -1345,7 +1216,7 @@ void func_80096EC8(Plane66 *p, Vector3 *v) {
 }
 
 /* A point's distance from a plane, on x and z only. */
-int func_80096F8C(Plane66 *p, Vector3 *v) {
+int PlaneDistXZ(Plane *p, Vector3 *v) {
     int d;
 
     if (p->m_flip) {
@@ -1359,7 +1230,7 @@ int func_80096F8C(Plane66 *p, Vector3 *v) {
 }
 
 /* A point's distance from a plane. */
-int func_8009707C(Plane66 *p, Vector3 *v) {
+int PlaneDist(Plane *p, Vector3 *v) {
     int vx = v->vx;
     int vy = v->vy;
     int vz = v->vz;

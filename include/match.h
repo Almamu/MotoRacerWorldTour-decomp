@@ -30,7 +30,7 @@
 /* A workaround: an empty asm statement that reads and writes x, so GCC no
  * longer knows what x holds. Use it on a copy (T c = src; OPAQUE(c);) when
  * the original keeps the copy in a register of its own and GCC coalesces it
- * with its source or CSE treats the two as equal (func_800803C4's string,
+ * with its source or CSE treats the two as equal (FontTextWidth's string,
  * copied out of $a1 at the entry so the width can take $a1). */
 #define OPAQUE(x) __asm__("" : "+r"(x))
 

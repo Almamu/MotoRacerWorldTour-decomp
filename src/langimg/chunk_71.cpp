@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/font.h"
 #include "match.h"
 #include "psyq.h"
 #include "langimg/ui.h"
@@ -8,37 +9,19 @@
 #include "langimg/archive.h"
 #include "langimg/memcard.h"
 #include "langimg/sdf.h"
+#include "langimg/gamestate.h"
+#include "langimg/scene.h"
+#include "langimg/menu.h"
+#include "langimg/menupages.h"
 
-/* The memory card menus (docs/matching/issue-72-langimg-chunk71.md) */
+/* The memory card menus, the data file, the archive and the game state's
+ * records, settings and championships (gamestate.h;
+ * docs/matching/issue-72-langimg-chunk71.md) */
 
 extern "C" {
-// An entry of 12 bytes
-struct E71 {
-    int m_00;
-    char m_name[4];
-    short m_08, m_0A;
-};
 
-// Five entries and one more
-struct Group71 {
-    int m_00;
-    E71 m_e[5]; // 0x04
-    E71 m_40;
-};
-
-// Eight bytes
-struct Small71 {
-    u8 m_00, m_01, m_02, m_03;
-    int m_04;
-};
-
-// Something with a table at 0x48
-struct Ev71 {
-    u8 m_00[0x48];
-    u16 *m_48;
-};
-
-// A sprite drawn in pairs of frames
+// The WORLD pages' data (and the SR pages', the DRAGSTER, TRIAL and TRAFFIC
+// pages'): images drawn in pairs of frames
 struct Spr71 {
     int m_a[18]; // 0x00
     int m_c[18]; // 0x48
@@ -50,68 +33,6 @@ struct Spr71 {
     int m_140; // the frame to draw
 };
 
-// Something with a sprite at 0x60: a scene, its name first, its objects at 0x38
-struct Snd71 {
-    char *m_00;
-    u8 m_04[0x34];
-    void *m_38;
-    u8 m_3C[0x24];
-    Spr71 *m_60;
-};
-
-// A menu
-struct Menu71 {
-    u8 m_00[0x150];
-    int m_150;
-    u8 m_154[0x24];
-    int m_178;
-    u8 m_17C[0x904];
-    Snd71 *m_A80;
-    Snd71 *m_A84;
-    u8 m_A88[8];
-    int m_A90;
-    int m_A94; // flags
-    u8 *m_A98;
-    u8 *m_A9C;
-    u8 m_AA0[4];
-    u8 *m_AA4;
-    u8 m_AA8[8];
-    int m_AB0;
-};
-
-// A sound option's values
-struct Opt71 {
-    int m_00[2];
-    int m_08;
-    u8 m_0C[0xF0];
-    int m_FC;  // -10 to 20
-    int m_100; // 0 to 40
-    u8 m_104[0x40];
-    int m_144, m_148;
-};
-
-// What a menu's callbacks get
-struct Ctx71 {
-    int m_00;
-    Menu71 *m_menu;
-};
-
-// A key's event
-struct Key71 {
-    int m_code; // 0xFE: pressed
-};
-
-// Three blocks of five words
-struct Three71 {
-    u8 m_00[0x3C];
-    int m_3C[3][5];
-    int m_78; // the current one
-};
-
-// A name, 11 bytes (chunk_38's Name38)
-struct Cell71 {
-    s8 m_00[11];
-};
 // A track (chunk_69's)
 struct Trk71 {
     u8 m_00[0x18];
@@ -121,114 +42,36 @@ struct Lvl71 {
     int m_00; // how many tracks
     Trk71 *m_04;
 };
-// The cards' state
-struct Card71 {
-    int m_00;
-    Three71 m_04;
-    int m_80;
-    int m_84[0x24];
-    int m_114;
-    u8 m_118[0x38];
-    int m_150;
-    int m_154;
-    u32 m_b0 : 1;
-    u32 m_b1 : 1;
-    u32 m_b2 : 1;
-    u32 m_b3 : 1;
-    u32 m_b4 : 1;
-    u32 m_b5 : 26;
-    u32 m_b31 : 1; // 0x158
-    Cell71 m_15C[48];
-    Cell71 m_36C[11][16];
-    u8 m_AFC[0xAB0];
-    int m_15AC;
-    u8 m_15B0[0x28];
-    Group71 m_15D8;
-    u8 m_1624[4];
-    u32 m_1628; // flags
-    int m_162C;
-    int *m_1630[27];
-    int m_169C;
-    int m_16A0;
-    int m_16A4;
-    int m_16A8;
-    u8 m_16AC[0xC];
-    int m_16B8;
-    u8 m_16BC[0x10];
-    int m_16CC;
-    u8 m_16D0[4];
-    int m_16D4;
-    u8 m_16D8[0x58];
-    int m_1730;
-    u8 m_1734[8];
-    int m_173C, m_1740;
-};
 
-extern int D_800C9CE0;
-extern s8 D_800C9CE8;
-extern s8 D_800C9CE9;
-extern short D_800CBF18;
-void func_8006CB38(int id);
-void func_800A0884(u8 *p);
-void func_8009F5A8(void);
-void func_8009EAEC(Spr71 *s);
-void func_8009E360(Spr71 *s);
+extern int gSndPreview;
+extern s8 gSndPreviewOn;
+extern s8 gSndPreviewMaster;
+extern short gSndPreviewVolume;
+void SfxStop(int id);
+void SndPreviewUpdate(void);
 
-void func_8009F258(Menu71 *m);
-void func_8009F290(Menu71 *m);
-void func_8009F558(int a, int b, Ev71 *c);
-void func_8009F580(int a, int b, Ev71 *c);
-void func_8009F690(void);
-void func_8009F6C0(Menu71 *m);
-void func_8009F6EC(Menu71 *m, int b);
-void func_8009F734(Menu71 *m);
+void MenuSaveHandle(Scene *m);
+void MenuSaveDraw(Scene *m);
+void MenuActionSndMasterCb(Scene *s, int why, Widget *w);
+void MenuActionSndCb(Scene *s, int why, Widget *w);
+void SndPreviewStop(void);
+void MenuSoundHandle(Scene *m);
+void MenuSoundClose(Scene *m, int b);
+void MenuOptionHandle(Scene *m);
 char *func_800A006C(char *p);
-E71 *func_800A00F0(E71 *e);
-void func_800A0124(E71 *e);
-void func_800A013C(E71 *e);
-void func_800A01BC(Group71 *g);
-void func_800A01FC(Group71 *g);
-void func_800A021C(Group71 *g);
-int *func_800A080C(int *p);
-void func_800A0834(int *p);
-Small71 *func_800A084C(Small71 *p);
-void func_800A0874(Small71 *p);
-int func_800A0CBC(void);
 extern char D_800C9CD8[];
-extern int D_800BC884;
-void func_8009E0AC(Spr71 *s);
 int func_800AFB98(int a);
-void func_8003B7B0(Menu71 *m);
-void func_8009E01C(Spr71 *a, char *b, int c, int d, int e);
-void func_8009E0E8(Spr71 *s);
-void func_800A0AE8(Three71 *t);
 
-void func_8009F180(Menu71 *m);
-void func_8009F1F8(Menu71 *m);
-void func_8009F2C8(Key71 *k, int b, Ctx71 *c);
-void func_8009F32C(Key71 *k, int b, Ctx71 *c);
-void func_8009F390(Key71 *k, int b, Ctx71 *c);
-void func_8009F3EC(Key71 *k, int b, Ctx71 *c);
-void func_8009F4E4(Menu71 *m, int b);
+void MenuSaveOpen(Scene *m);
+void MenuSaveClose(Scene *m);
+void ScreenPosKeyLeft(int *key, int x, ScenePlayer *p);
+void ScreenPosKeyRight(int *key, int x, ScenePlayer *p);
+void ScreenPosKeyUp(int *key, int x, ScenePlayer *p);
+void ScreenPosKeyDown(int *key, int x, ScenePlayer *p);
+void MenuScreenPosClose(Scene *m, int b);
 int func_800A0078(char *d, char *s);
-Group71 *func_800A0148(Group71 *g);
-void func_800A0248(Group71 *g);
-int func_800A029C(Group71 *g, u32 a, char *name, int d, int e);
-int func_800A0420(Group71 *g, u32 a, char *name, int d, int e);
-Three71 *func_800A0C58(Three71 *t);
 
-struct Pos71 {
-    int m_00, m_04;
-    int m_08[3];
-};
 int func_80087468(void *a, int b, int c, int d, int e, int f);
-int func_8003EC90(Menu71 *m, int key, int b, void (*f)(Key71 *, int, Ctx71 *));
-void func_800A164C(int *p);
-int func_800A0E58(Card71 *c);
-int func_800A1170(Card71 *c);
-void func_800A1228(Card71 *c);
-int *func_800A14B8(int a);
-Pos71 *func_800A14E8(int a);
 void *__builtin_vec_new(unsigned int n);
 extern char *gDbFileName;
 extern char gDbFileNameFormat[];
@@ -239,322 +82,281 @@ struct Sig71 {
 extern Sig71 *D_800BC888;
 extern u8 D_800C9D40;
 
-int func_800A0D48(Card71 *c);
-void func_800A0CC4(Card71 *c);
-void func_8009FCD8(Menu71 *m);
-void func_8009FD60(Menu71 *m);
-void func_8009FDE8(Menu71 *m);
-void func_8009F450(Menu71 *m);
-int func_800A0DC4(Card71 *c, int a, int b);
-int func_800A138C(Card71 *c, int x);
-int func_800A1528(int *d, Pos71 *p);
-int func_800A158C(Pos71 *p);
+void MenuDragsterOpen(Scene *m);
+void MenuTrialOpen(Scene *m);
+void MenuTrafficOpen(Scene *m);
+void MenuScreenPosStart(Scene *m);
 extern int D_800D5F10[];
 char *DbFileName(void);
-void func_8009FAB0(Menu71 *m);
-struct Seven71 {
-    int m_00[7];
-};
-extern Seven71 D_800D497C;
-extern u8 D_800D489C[];
-extern int D_800D497C_s asm("D_800D497C"); // the same, declared small (one la)
-extern int D_800D489C_s asm("D_800D489C"); // the same, declared small (one la)
-extern int D_800C9EDC, D_800C9EE0, D_800C9EE4, D_800C9EE8, D_800C9EEC, D_800C9EF0, D_800C9EF4,
-    D_800C9EF8, D_800C9EFC;
-extern int D_800C8D8C, D_800C6710;
+void MenuWorldDisp(Scene *m);
+extern int
+    gGameSoundSmall asm("gGameSound"); // gGameState's m_settings.m_sound, declared small (one la)
+extern int
+    gGameSettingsSmall asm("gGameSettings"); // gGameState's m_settings, declared small (one la)
+extern int D_800C9EDC, D_800C9EE0, D_800C9EE4, D_800C9EEC, D_800C9EF0, D_800C9EF4, D_800C9EF8,
+    D_800C9EFC;
+extern int D_800C6710;
 extern Lvl71 *D_800C6710_ asm("D_800C6710");   // also read here as a pointer
 extern Lvl71 *D_800C6710a[] asm("D_800C6710"); // and as an array (loaded split)
-Cell71 *func_800A09C0(Card71 *c);
-extern int *D_800C9EF0_ asm("D_800C9EF0"); // also read here as a pointer
+extern int *D_800C9EF0_ asm("D_800C9EF0");     // also read here as a pointer
 extern int D_800C8DC0, D_800D5FC8, D_800D5F6C, D_800CBF20;
-extern void *D_800CB478;
-extern u8 D_800CB480[], D_800CABC0[];
-extern int D_800D4898; // declared small, as gDisplayTable
+extern void *gHud;
+extern u8 gHudTexts[], gModuleRunner[];
 void *__builtin_new(unsigned int n);
-void func_8006C750(void);
-void func_8001687C(void);
-void *func_8006A8FC(void *p);
-void func_8006A914(void *c, int n);
-void func_8006A534(void *t, int n, short m);
-void func_800A13C0(void *c);
-int func_80045168(void *a, int b, int c, int d, ...);
+void SfxInit(void);
+void CobjetAnglesClear(void);
+void *HudListInit(void *p);
+void HudListAlloc(void *c, int n);
+void HudTextPoolAlloc(void *t, int n, short m);
+int ModuleRunnerPost(void *a, int b, int c, int d, ...);
 int func_8009FE70(void);
 
-void func_8009FB58(Menu71 *m);
-void func_8009F760(Menu71 *m, int b);
+void MenuSrDisp(Scene *m);
+void MenuOptionClose(Scene *m, int b);
 int DbLoad(void);
 // A frame counter in the low 30 bits
 struct Clock71 {
     int m_t : 30;
 };
 extern Clock71 gTimerNow;
-extern int D_800C9CE4;
-extern int D_800D11D0[];
-void func_8006FA30(int a, int b);
-int func_8006CA84(int id, int a);
+extern int gSndPreviewStopTime;
+extern int gSndWorld[];
+void SfxSetVolume(int a, int b);
+int SfxPlay(int id, int a);
 void func_80014368(int *a, int h, int b);
+// A named list's entry (its 32-byte names)
 struct Item32 {
     u8 m_00[32];
 };
-struct Res71 {
-    u8 m_00[0x28];
-    Item32 *m_28;
-    u8 m_2C[4];
-    int m_30;
-};
 extern char D_800C9D1C[], D_800C9D28[];
-// An object of a scene's list
-struct Look71 {
-    u8 m_00[8];
-    u16 m_08;
-};
-struct Node71 {
-    u8 m_00[0x28];
-    struct Node71 *m_28;
-    u8 m_2C[0x2C];
-    Look71 *m_58;
-};
-// What's picked on a scene's page
-struct Pick71 {
-    u8 m_00[0xA];
-    short m_0A;
-    Node71 **m_0C;
-};
 extern char D_800C9CF0[], D_800C9CF8[], D_800C9D00[], D_800C9D08[], D_800C9D14[];
-Node71 *func_80017E10(void *l, char *name, int n);
-Pick71 *func_8003B038(Snd71 *n, int a, int b);
-void func_8003A760(Snd71 *n, Node71 *o, int c);
-void func_80018954(void *cam, Node71 *o, short *out);
-void func_8009F82C(Menu71 *m);
-Res71 *func_8003AA90(Snd71 *n, char *name);
-Res71 *func_8003B3C4(Snd71 *n, Item32 *a);
-void SeqStart(int a, int b, int c, int d);
+void MenuWorldEndDraw(Scene *m);
 
-void func_8009F5A8(void);
-void func_8009FC00(Menu71 *m);
-void func_8006F9BC(int a);
+void SndPreviewUpdate(void);
+void MenuWorldOpen(Scene *m);
+void SfxSetOutput(int a);
 int func_800B5A1C(void);
 void *func_800B5730(void *p, int size);
 void *malloc(int size);
 }
 
-void func_8009F180(Menu71 *m) {
-    Spr71 *s = m->m_A80->m_60;
+void MenuSaveOpen(Scene *m) {
+    CardTask *s = (CardTask *)m->m_page->m_data;
 
     CardInit();
     CardSetGameOnly(1);
-    func_8003B7B0(m);
-    func_8009E01C(s, D_800C9CD8, 0, D_800BC884, 0x15AC);
-    func_8009E0E8(s);
+    SceneSaveState(m);
+    CardTaskInit(s, D_800C9CD8, 0, gGameStatePtr, 0x15AC);
+    CardTaskReset(s);
 }
 
 /* A menu's sound stopped. The sprite is read before the flag's store (the
  * original keeps the menu in $a1, the sound in $a0 for the call). */
-void func_8009F1F8(Menu71 *m) {
-    Snd71 *s;
+void MenuSaveClose(Scene *m) {
+    ScenePage *s;
 
-    if (m->m_A90 == 1 || m->m_A90 == 4) {
-        s = m->m_A84;
+    if (m->m_state == 1 || m->m_state == 4) {
+        s = m->m_prev;
     } else {
-        s = m->m_A80;
+        s = m->m_page;
     }
     {
-        Spr71 *p = s->m_60;
+        CardTask *p = (CardTask *)s->m_data;
 
-        m->m_A94 &= ~0x200;
-        func_8009E0AC(p);
+        m->m_flags &= ~0x200;
+        CardTaskFree(p);
     }
     CardQuit();
 }
 
-void func_8009F258(Menu71 *m) {
-    if (m->m_A80->m_60) {
-        func_8009EAEC(m->m_A80->m_60);
+void MenuSaveHandle(Scene *m) {
+    if (m->m_page->m_data) {
+        CardSaveUpdate((CardTask *)m->m_page->m_data);
     }
 }
 
-void func_8009F290(Menu71 *m) {
-    if (m->m_A80->m_60) {
-        func_8009E360(m->m_A80->m_60);
+void MenuSaveDraw(Scene *m) {
+    if (m->m_page->m_data) {
+        CardTaskDrawGauge((CardTask *)m->m_page->m_data);
     }
 }
 
-void func_8009F2C8(Key71 *k, int b, Ctx71 *c) {
-    Menu71 *m = c->m_menu;
-    int code = k->m_code;
+void ScreenPosKeyLeft(int *key, int x, ScenePlayer *c) {
+    Scene *m = c->m_scene;
+    int code = *key;
     Display *g = gDisplay;
-    Opt71 *o = (Opt71 *)m->m_A98;
+    GameSettings *o = (GameSettings *)m->m_shared;
 
     if (code == 0xFE) {
-        if (--o->m_FC < -10) {
-            o->m_FC = -10;
+        if (--o->m_screenX < -10) {
+            o->m_screenX = -10;
         }
-        g->m_x = o->m_FC;
+        g->m_x = o->m_screenX;
         DisplayApplySettings(g);
     }
 }
 
-void func_8009F32C(Key71 *k, int b, Ctx71 *c) {
-    Menu71 *m = c->m_menu;
-    int code = k->m_code;
+void ScreenPosKeyRight(int *key, int x, ScenePlayer *c) {
+    Scene *m = c->m_scene;
+    int code = *key;
     Display *g = gDisplay;
-    Opt71 *o = (Opt71 *)m->m_A98;
+    GameSettings *o = (GameSettings *)m->m_shared;
 
     if (code == 0xFE) {
-        if (++o->m_FC > 20) {
-            o->m_FC = 20;
+        if (++o->m_screenX > 20) {
+            o->m_screenX = 20;
         }
-        g->m_x = o->m_FC;
+        g->m_x = o->m_screenX;
         DisplayApplySettings(g);
     }
 }
 
-void func_8009F390(Key71 *k, int b, Ctx71 *c) {
-    Menu71 *m = c->m_menu;
-    int code = k->m_code;
+void ScreenPosKeyUp(int *key, int x, ScenePlayer *c) {
+    Scene *m = c->m_scene;
+    int code = *key;
     Display *g = gDisplay;
-    Opt71 *o = (Opt71 *)m->m_A98;
+    GameSettings *o = (GameSettings *)m->m_shared;
 
     if (code == 0xFE) {
-        if (--o->m_100 < 0) {
-            o->m_100 = 0;
+        if (--o->m_screenY < 0) {
+            o->m_screenY = 0;
         }
-        g->m_y = o->m_100;
+        g->m_y = o->m_screenY;
         DisplayApplySettings(g);
     }
 }
 
-void func_8009F3EC(Key71 *k, int b, Ctx71 *c) {
-    Menu71 *m = c->m_menu;
-    int code = k->m_code;
+void ScreenPosKeyDown(int *key, int x, ScenePlayer *c) {
+    Scene *m = c->m_scene;
+    int code = *key;
     Display *g = gDisplay;
-    Opt71 *o = (Opt71 *)m->m_A98;
+    GameSettings *o = (GameSettings *)m->m_shared;
 
     if (code == 0xFE) {
-        if (++o->m_100 > 40) {
-            o->m_100 = 40;
+        if (++o->m_screenY > 40) {
+            o->m_screenY = 40;
         }
-        g->m_y = o->m_100;
+        g->m_y = o->m_screenY;
         DisplayApplySettings(g);
     }
 }
 
 /* The sound options' keys. */
-void func_8009F450(Menu71 *m) {
-    func_8003EC90(m, 1, 0, func_8009F390);
-    func_8003EC90(m, 2, 0, func_8009F3EC);
-    func_8003EC90(m, 4, 0, func_8009F2C8);
-    func_8003EC90(m, 3, 0, func_8009F32C);
-    m->m_178 = 1;
+void MenuScreenPosStart(Scene *m) {
+    SceneSetKey(m, 1, 0, ScreenPosKeyUp);
+    SceneSetKey(m, 2, 0, ScreenPosKeyDown);
+    SceneSetKey(m, 4, 0, ScreenPosKeyLeft);
+    SceneSetKey(m, 3, 0, ScreenPosKeyRight);
+    m->m_image = 1;
     func_800AFB98(1);
-    m->m_150 = 0x85;
+    m->m_light = 0x85;
 }
 
-void func_8009F4E4(Menu71 *m, int b) {
+void MenuScreenPosClose(Scene *m, int b) {
     Display *g;
-    Opt71 *o;
+    GameSettings *o;
 
-    m->m_150 = 0x84;
+    m->m_light = 0x84;
     g = gDisplay;
     if (!b) {
-        o = (Opt71 *)(m->m_AA4 + m->m_AB0 * 4 + 8);
+        o = (GameSettings *)((u8 *)m->m_varSaved + m->m_localWords * 4 + 8);
     } else {
-        o = (Opt71 *)m->m_A98;
+        o = (GameSettings *)m->m_shared;
     }
-    g->m_x = o->m_FC;
-    g->m_y = o->m_100;
+    g->m_x = o->m_screenX;
+    g->m_y = o->m_screenY;
     DisplayApplySettings(g);
     func_800AFB98(2);
 }
 
-void func_8009F558(int a, int b, Ev71 *c) {
-    D_800C9CE9 = 1;
-    func_8009F580(a, b, c);
+void MenuActionSndMasterCb(Scene *s, int why, Widget *w) {
+    gSndPreviewMaster = 1;
+    MenuActionSndCb(s, why, w);
 }
 
-void func_8009F580(int a, int b, Ev71 *c) {
-    D_800CBF18 = *c->m_48;
-    if (b == 3) {
-        D_800C9CE8 = 1;
+void MenuActionSndCb(Scene *s, int why, Widget *w) {
+    gSndPreviewVolume = *(u16 *)((WidgetStepper *)w)->m_var;
+    if (why == 3) {
+        gSndPreviewOn = 1;
     }
 }
 
 /* The menu's music: started, at the options' volume, or stopped. */
-void func_8009F5A8(void) {
+void SndPreviewUpdate(void) {
     int t = gTimerNow.m_t;
 
-    if (D_800C9CE8) {
-        if ((u32)(t - D_800C9CE4) > 100) {
+    if (gSndPreviewOn) {
+        if ((u32)(t - gSndPreviewStopTime) > 100) {
             int vol = 0x3F;
             int h;
 
-            if (!D_800C9CE9) {
-                vol = D_800CBF18 * 63 / 100;
+            if (!gSndPreviewMaster) {
+                vol = gSndPreviewVolume * 63 / 100;
             }
-            func_8006FA30(4, vol);
-            h = D_800C9CE0;
+            SfxSetVolume(4, vol);
+            h = gSndPreview;
             if (h == -1) {
-                h = D_800C9CE0 = func_8006CA84(10, 0x7F);
+                h = gSndPreview = SfxPlay(10, 0x7F);
             }
-            func_80014368(D_800D11D0, h, 0x7F);
+            func_80014368(gSndWorld, h, 0x7F);
         }
     } else {
-        func_8006CB38(D_800C9CE0);
-        D_800C9CE0 = -1;
-        D_800C9CE4 = t;
+        SfxStop(gSndPreview);
+        gSndPreview = -1;
+        gSndPreviewStopTime = t;
     }
-    D_800C9CE8 = 0;
-    D_800C9CE9 = 0;
+    gSndPreviewOn = 0;
+    gSndPreviewMaster = 0;
 }
 
-void func_8009F690(void) {
-    D_800C9CE9 = 0;
-    D_800C9CE8 = 0;
-    func_8006CB38(D_800C9CE0);
-    D_800C9CE0 = -1;
+void SndPreviewStop(void) {
+    gSndPreviewMaster = 0;
+    gSndPreviewOn = 0;
+    SfxStop(gSndPreview);
+    gSndPreview = -1;
 }
 
-void func_8009F6C0(Menu71 *m) {
-    func_800A0884(m->m_A98 + 0xE0);
-    func_8009F5A8();
+void MenuSoundHandle(Scene *m) {
+    SoundSettingsApply(&((GameSettings *)m->m_shared)->m_sound);
+    SndPreviewUpdate();
 }
 
-void func_8009F6EC(Menu71 *m, int b) {
+void MenuSoundClose(Scene *m, int b) {
     u8 *p;
 
     if (!b) {
-        p = m->m_AA4 + m->m_AB0 * 4 + 8;
+        p = (u8 *)m->m_varSaved + m->m_localWords * 4 + 8;
     } else {
-        p = m->m_A98;
+        p = (u8 *)m->m_shared;
     }
-    func_800A0884(p + 0xE0);
-    func_8009F690();
+    SoundSettingsApply((SoundSettings *)(p + 0xE0));
+    SndPreviewStop();
 }
 
-void func_8009F734(Menu71 *m) {
-    func_800A0884(m->m_A9C + 0x40);
-    func_8009F5A8();
+void MenuOptionHandle(Scene *m) {
+    SoundSettingsApply((SoundSettings *)(m->m_varBuf + 0x40));
+    SndPreviewUpdate();
 }
 
 // The address passed is set in both branches: the two sets are merged into
 // one la after the join (cross-jumping, after combine), so the 0xE0 stays an
 // addiu of its own in the call's delay slot, as the original's. Set once
 // after the if, GCC folds the offset into the la. The copies' address is one
-// la in each branch through the small alias D_800D497C_s.
+// la in each branch through the small alias gGameSoundSmall.
 /* Seven words saved, or restored. */
-void func_8009F760(Menu71 *m, int b) {
-    u8 *p = m->m_A9C;
+void MenuOptionClose(Scene *m, int b) {
+    u8 *p = m->m_varBuf;
     u8 *q;
 
     if (!b) {
-        *(Seven71 *)(p + 0x40) = *(Seven71 *)&D_800D497C_s;
-        q = (u8 *)&D_800D489C_s;
+        *(SoundSettings *)(p + 0x40) = *(SoundSettings *)&gGameSoundSmall;
+        q = (u8 *)&gGameSettingsSmall;
     } else {
-        *(Seven71 *)&D_800D497C_s = *(Seven71 *)(p + 0x40);
-        q = (u8 *)&D_800D489C_s;
+        *(SoundSettings *)&gGameSoundSmall = *(SoundSettings *)(p + 0x40);
+        q = (u8 *)&gGameSettingsSmall;
     }
-    func_800A0884(q + 0xE0);
-    func_8009F690();
+    SoundSettingsApply((SoundSettings *)(q + 0xE0));
+    SndPreviewStop();
 }
 
 // A point on the screen
@@ -567,43 +369,43 @@ struct Pt71 {
  * to the cursor's, and the cursor's colour by whether the slot is used. */
 // The link is ADD_PRIM_E: as ADD_PRIM (a do { } while (0)), the link word and
 // the shifted pointer took $a0 and $v1 where the original has $a1 and $a0.
-void func_8009F82C(Menu71 *m) {
-    Snd71 *n;
+void MenuWorldEndDraw(Scene *m) {
+    ScenePage *n;
 
-    if (m->m_A90 == 1 || m->m_A90 == 4) {
-        n = m->m_A84;
+    if (m->m_state == 1 || m->m_state == 4) {
+        n = m->m_prev;
     } else {
-        n = m->m_A80;
+        n = m->m_page;
     }
-    if (!strnicmp(n->m_00, D_800C9CF0, 5)) {
-        Spr71 *s = n->m_60;
-        Node71 *from = func_80017E10(n->m_38, D_800C9CF8, 6);
-        Node71 *to = func_80017E10(n->m_38, D_800C9D00, 4);
-        Res71 *r = func_8003AA90(n, D_800C9D08);
-        Node71 *cur = func_80017E10(n->m_38, D_800C9D14, 6);
-        Pick71 *k = func_8003B038(n, 1, 0);
-        Node71 *at;
+    if (!strnicmp(n->m_name, D_800C9CF0, 5)) {
+        Spr71 *s = (Spr71 *)n->m_data;
+        Cobjet *from = CobjetListFind(n->m_objects, D_800C9CF8, 6);
+        Cobjet *to = CobjetListFind(n->m_objects, D_800C9D00, 4);
+        SceneList *r = PageFindList(n, D_800C9D08);
+        Cobjet *cur = CobjetListFind(n->m_objects, D_800C9D14, 6);
+        WidgetList *k = PageGroupList(n, 1, 0);
+        Cobjet *at;
         Pt71 pt[2];
         u_long *p;
         u_long *ot;
 
         if (s) {
-            s->m_140 = k->m_0A;
+            s->m_140 = k->m_focus;
         }
-        at = k->m_0C[k->m_0A]->m_28;
-        to->m_58->m_08 = at->m_58->m_08;
-        if (((int *)r->m_28)[k->m_0A]) {
-            func_8003A760(n, cur, 0x442FD9B);
+        at = k->m_widgets[k->m_focus]->m_object;
+        ((CobjetVFonts *)to)->m_text->m_model = ((CobjetVFonts *)at)->m_text->m_model;
+        if (((int *)r->m_data)[k->m_focus]) {
+            PageSetSprite(n, cur, 0x442FD9B);
         } else {
-            func_8003A760(n, cur, 0x2F6FAE58);
+            PageSetSprite(n, cur, 0x2F6FAE58);
         }
         {
             Pt71 *pa = &pt[0];
             Pt71 *pb;
 
-            func_80018954(&gCamera->m_view, from, (short *)pa);
+            CobjetScreenPosition(&gCamera->m_view, from, (long *)pa);
             pb = &pt[1];
-            func_80018954(&gCamera->m_view, at, (short *)pb);
+            CobjetScreenPosition(&gCamera->m_view, at, (long *)pb);
             p = (u_long *)gPacketNext;
             p[0] = 0x06000000;
             p[6] = 0x55555555;
@@ -619,16 +421,16 @@ void func_8009F82C(Menu71 *m) {
 }
 
 /* The sprite's frame drawn, if it changed. */
-void func_8009FAB0(Menu71 *m) {
-    Snd71 *n;
+void MenuWorldDisp(Scene *m) {
+    ScenePage *n;
     Spr71 *s;
 
-    if (m->m_A90 == 1 || m->m_A90 == 4) {
-        n = m->m_A84;
+    if (m->m_state == 1 || m->m_state == 4) {
+        n = m->m_prev;
     } else {
-        n = m->m_A80;
+        n = m->m_page;
     }
-    s = n->m_60;
+    s = (Spr71 *)n->m_data;
     if (s) {
         int i = s->m_140;
 
@@ -640,16 +442,16 @@ void func_8009FAB0(Menu71 *m) {
 }
 
 /* The sprite's frame drawn from its second half, if it changed. */
-void func_8009FB58(Menu71 *m) {
-    Snd71 *n;
+void MenuSrDisp(Scene *m) {
+    ScenePage *n;
     Spr71 *s;
 
-    if (m->m_A90 == 1 || m->m_A90 == 4) {
-        n = m->m_A84;
+    if (m->m_state == 1 || m->m_state == 4) {
+        n = m->m_prev;
     } else {
-        n = m->m_A80;
+        n = m->m_page;
     }
-    s = n->m_60;
+    s = (Spr71 *)n->m_data;
     if (s) {
         int i = s->m_140;
 
@@ -660,50 +462,50 @@ void func_8009FB58(Menu71 *m) {
     }
 }
 
-void func_8009FC00(Menu71 *m) {
-    Snd71 *n = m->m_A80;
-    Opt71 *o = (Opt71 *)m->m_A98;
-    Spr71 *s = n->m_60;
-    Res71 *r;
-    Res71 *y;
+void MenuWorldOpen(Scene *m) {
+    ScenePage *n = m->m_page;
+    GameSettings *o = (GameSettings *)m->m_shared;
+    Spr71 *s = (Spr71 *)n->m_data;
+    SceneList *r;
+    PageEvent *y;
     int k;
 
-    func_8003AA90(n, D_800C9D1C);
+    PageFindList(n, D_800C9D1C);
     s->m_13C = -1;
     if (!o->m_08) {
-        k = o->m_144;
-        r = func_8003AA90(n, D_800C9D1C);
+        k = o->m_114[12];
+        r = PageFindList(n, D_800C9D1C);
     } else {
-        k = o->m_148;
-        r = func_8003AA90(n, D_800C9D28);
+        k = o->m_114[13];
+        r = PageFindList(n, D_800C9D28);
     }
     if (k) {
-        y = func_8003B3C4(n, &r->m_28[k - 1]);
-        SeqStart(y->m_30, 1, 0, -1);
+        y = PageFindEventSeq(n, (char *)&((Item32 *)r->m_data)[k - 1]);
+        SeqStart(y->m_seq, 1, 0, -1);
     } else {
-        y = func_8003B3C4(n, r->m_28);
-        SeqStart(y->m_30, 1, 1, -1);
+        y = PageFindEventSeq(n, (char *)r->m_data);
+        SeqStart(y->m_seq, 1, 1, -1);
     }
 }
 
-void func_8009FCD8(Menu71 *m) {
-    Spr71 *s = m->m_A80->m_60;
+void MenuDragsterOpen(Scene *m) {
+    Spr71 *s = (Spr71 *)m->m_page->m_data;
 
     DrawSync(0);
     func_80087468(s->m_120, s->m_c[17], 1, s->m_12C, s->m_130, s->m_d[17]);
     func_80087468(s->m_120, s->m_c[16], 1, s->m_134, s->m_138, s->m_d[16]);
 }
 
-void func_8009FD60(Menu71 *m) {
-    Spr71 *s = m->m_A80->m_60;
+void MenuTrialOpen(Scene *m) {
+    Spr71 *s = (Spr71 *)m->m_page->m_data;
 
     DrawSync(0);
     func_80087468(s->m_120, s->m_c[12], 1, s->m_12C, s->m_130, s->m_d[12]);
     func_80087468(s->m_120, s->m_c[11], 1, s->m_134, s->m_138, s->m_d[11]);
 }
 
-void func_8009FDE8(Menu71 *m) {
-    Spr71 *s = m->m_A80->m_60;
+void MenuTrafficOpen(Scene *m) {
+    Spr71 *s = (Spr71 *)m->m_page->m_data;
 
     DrawSync(0);
     func_80087468(s->m_120, s->m_c[15], 1, s->m_12C, s->m_130, s->m_d[15]);
@@ -711,21 +513,21 @@ void func_8009FDE8(Menu71 *m) {
 }
 
 /* The game's state set up once: counters, the cards, the tracks' laps. */
-// gDisplayTable and D_800D4898 are declared small, so their addresses are one la
+// gDisplayTable and gGameState are declared small (gGameStateSmall), so their addresses are one la
 // at each use, as the original's. The counter's result is held in a local and
 // stored after the two flags (0 first): stored straight from the call, the last
 // call's stack arguments came out in other registers and order.
 int func_8009FE70(void) {
     int r;
 
-    func_8006C750();
-    func_8001687C();
+    SfxInit();
+    CobjetAnglesClear();
     D_800C8DC0 = 0;
-    D_800CB478 = func_8006A8FC(__builtin_new(0xC));
-    func_8006A914(D_800CB478, 0x40);
-    func_8006A534(D_800CB480, 0x10, 0x400);
+    gHud = HudListInit(__builtin_new(0xC));
+    HudListAlloc(gHud, 0x40);
+    HudTextPoolAlloc(gHudTexts, 0x10, 0x400);
     r = DbLoad();
-    func_800A13C0(&D_800D4898);
+    GameStateSetFlagPtrs((GameState *)&gGameStateSmall);
     if (r) {
         if (D_800C6710_->m_00 == 0x12) {
             int i;
@@ -738,7 +540,7 @@ int func_8009FE70(void) {
         D_800D5F6C = 0;
         D_800D5FC8 = -1;
         D_800CBF20 = t;
-        r = func_80045168(D_800CABC0, 2, -1, 2, 0x11, 2, &D_800CBF20, 7) != 0;
+        r = ModuleRunnerPost(gModuleRunner, 2, -1, 2, 0x11, 2, &D_800CBF20, 7) != 0;
     }
     return r;
 }
@@ -781,63 +583,63 @@ int func_800A0078(char *d, char *s) {
     return r;
 }
 
-E71 *func_800A00F0(E71 *e) {
+Record *RecordInit(Record *e) {
     func_800A006C(e->m_name);
-    func_800A0124(e);
+    RecordClear(e);
     return e;
 }
 
-void func_800A0124(E71 *e) {
-    e->m_00 = -1;
+void RecordClear(Record *e) {
+    e->m_value = -1;
     e->m_0A = -1;
     e->m_08 = -1;
     e->m_name[0] = 0;
 }
 
-void func_800A013C(E71 *e) {
+void func_800A013C(Record *e) {
     e->m_08 = -1;
 }
 
-Group71 *func_800A0148(Group71 *g) {
+RecordTable *RecordTableInit(RecordTable *g) {
     int i;
-    E71 *e = g->m_e;
+    Record *e = g->m_best;
 
     for (i = 4; i != -1; i--) {
-        func_800A00F0(e);
+        RecordInit(e);
         e++;
     }
-    func_800A00F0(&g->m_40);
-    g->m_00 = 1;
-    func_800A021C(g);
+    RecordInit(&g->m_one);
+    g->m_lowFirst = 1;
+    RecordTableClear(g);
     return g;
 }
 
-void func_800A01BC(Group71 *g) {
+void RecordTableClearBest(RecordTable *g) {
     int i;
 
     for (i = 4; i >= 0; i--) {
-        func_800A0124(&g->m_e[i]);
+        RecordClear(&g->m_best[i]);
     }
 }
 
-void func_800A01FC(Group71 *g) {
-    func_800A0124(&g->m_40);
+void RecordTableClearOne(RecordTable *g) {
+    RecordClear(&g->m_one);
 }
 
-void func_800A021C(Group71 *g) {
-    func_800A01BC(g);
-    func_800A01FC(g);
+void RecordTableClear(RecordTable *g) {
+    RecordTableClearBest(g);
+    RecordTableClearOne(g);
 }
 
-void func_800A0248(Group71 *g) {
+void func_800A0248(RecordTable *g) {
     int i = 5;
-    E71 *e = g->m_e;
+    Record *e = g->m_best;
 
     for (; i != 0; i--) {
         func_800A013C(e);
         e++;
     }
-    func_800A013C(&g->m_40);
+    func_800A013C(&g->m_one);
 }
 
 /* A value put in the group's table of five in its order, the entries after
@@ -849,38 +651,38 @@ void func_800A0248(Group71 *g) {
 // again. The copy loop has its own `if (i < 4)`: with only the for's guard,
 // j = 4 is set before the guard's branch and takes its delay slot, where the
 // original has r = 1.
-int func_800A029C(Group71 *g, u32 a, char *name, int d, int e) {
+int RecordTableInsert(RecordTable *g, u32 a, char *name, int d, int e) {
     int r = 0;
 
     if (a != (u32)-1) {
         int i = 0;
-        E71 *p = g->m_e;
+        Record *p = g->m_best;
         int j;
         u32 x;
 
-        if (~p->m_00) {
-            if (g->m_00) {
-                x = p->m_00;
+        if (~p->m_value) {
+            if (g->m_lowFirst) {
+                x = p->m_value;
             up:
                 if (x < a) {
                     p++;
                     if (++i >= 5) {
                         goto out;
                     }
-                    x = p->m_00;
+                    x = p->m_value;
                     if (!~x) {
                         goto end;
                     }
                     goto up;
                 }
             } else {
-                if (a < (u32)p->m_00) {
+                if (a < (u32)p->m_value) {
                     do {
                         p++;
                         if (++i >= 5) {
                             goto out;
                         }
-                        x = p->m_00;
+                        x = p->m_value;
                     } while (~x && a < x);
                 }
             }
@@ -890,18 +692,18 @@ int func_800A029C(Group71 *g, u32 a, char *name, int d, int e) {
             r = 1;
             if (i < 4) {
                 for (j = 4; i < j; j--) {
-                    E71 *q = &g->m_e[j];
+                    Record *q = &g->m_best[j];
 
-                    q->m_00 = q[-1].m_00;
+                    q->m_value = q[-1].m_value;
                     *(int *)q->m_name = *(int *)q[-1].m_name;
                     q->m_08 = q[-1].m_08;
                     q->m_0A = q[-1].m_0A;
                 }
             }
-            g->m_e[i].m_0A = d;
-            g->m_e[i].m_00 = a;
-            g->m_e[i].m_08 = e;
-            *(int *)g->m_e[i].m_name = *(int *)name;
+            g->m_best[i].m_0A = d;
+            g->m_best[i].m_value = a;
+            g->m_best[i].m_08 = e;
+            *(int *)g->m_best[i].m_name = *(int *)name;
         }
     }
 out:
@@ -909,15 +711,15 @@ out:
 }
 
 /* The last entry set, if it's empty or the value goes the group's way. */
-int func_800A0420(Group71 *g, u32 a, char *name, int d, int e) {
+int RecordTableSetOne(RecordTable *g, u32 a, char *name, int d, int e) {
     int r = 0;
-    u32 t = g->m_40.m_00;
+    u32 t = g->m_one.m_value;
 
-    if (t == (u32)-1 || (a < t && g->m_00) || (t < a && !g->m_00)) {
-        g->m_40.m_00 = a;
-        g->m_40.m_0A = d;
-        g->m_40.m_08 = e;
-        *(int *)g->m_40.m_name = *(int *)name;
+    if (t == (u32)-1 || (a < t && g->m_lowFirst) || (t < a && !g->m_lowFirst)) {
+        g->m_one.m_value = a;
+        g->m_one.m_0A = d;
+        g->m_one.m_08 = e;
+        *(int *)g->m_one.m_name = *(int *)name;
         r = 1;
     }
     return r;
@@ -930,13 +732,13 @@ int DbLoad(void) {
 
     t[0] = &D_800C9EE0;
     t[1] = &D_800C9EE4;
-    t[2] = &D_800C9EE8;
+    t[2] = gChampionships;
     t[3] = &D_800C9EEC;
     t[4] = &D_800C9EF0;
     t[5] = &D_800C9EF4;
     t[6] = &D_800C9EF8;
     t[7] = &D_800C9EFC;
-    t[8] = &D_800C8D8C;
+    t[8] = &gKernTables;
     t[9] = &D_800C6710;
     t[10] = &D_800C9EDC;
     DbFileName();
@@ -1055,72 +857,70 @@ void *LoadFile(char *name, void *buf, int *size) {
     return res;
 }
 
-int *func_800A080C(int *p) {
-    func_800A0834(p);
+ChampProgress *ChampProgressInit(ChampProgress *p) {
+    ChampProgressClear(p);
     return p;
 }
 
-void func_800A0834(int *p) {
-    p[0] = 0;
-    p[1] = 0;
-    p[2] = 0;
-    p[3] = 0;
-    p[4] = 0;
+void ChampProgressClear(ChampProgress *p) {
+    p->m_stage = 0;
+    p->m_race = 0;
+    p->m_place[0] = 0;
+    p->m_place[1] = 0;
+    p->m_place[2] = 0;
 }
 
-Small71 *func_800A084C(Small71 *p) {
-    func_800A0874(p);
+Seat *SeatInit(Seat *p) {
+    SeatClear(p);
     return p;
 }
 
-void func_800A0874(Small71 *p) {
+void SeatClear(Seat *p) {
     p->m_01 = 0;
-    p->m_04 = 0;
+    p->m_kind = 0;
     p->m_02 = 0;
 }
 
 /* The sound's settings applied: a mode, then six volumes in percent. */
-void func_800A0884(u8 *p) {
-    int *v = (int *)p;
-
-    func_8006F9BC(v[0]);
-    func_8006FA30(5, v[1] * 63 / 100);
-    func_8006FA30(0, v[2] * 63 / 100);
-    func_8006FA30(2, v[4] * 63 / 100);
-    func_8006FA30(3, v[5] * 63 / 100);
-    func_8006FA30(1, v[3] * 63 / 100);
-    func_8006FA30(6, v[6] * 63 / 100);
+void SoundSettingsApply(SoundSettings *s) {
+    SfxSetOutput(s->m_mode);
+    SfxSetVolume(5, s->m_volume[0] * 63 / 100);
+    SfxSetVolume(0, s->m_volume[1] * 63 / 100);
+    SfxSetVolume(2, s->m_volume[3] * 63 / 100);
+    SfxSetVolume(3, s->m_volume[4] * 63 / 100);
+    SfxSetVolume(1, s->m_volume[2] * 63 / 100);
+    SfxSetVolume(6, s->m_volume[5] * 63 / 100);
 }
 
-/* The name in the current cell, or 0 (when racing, or past the 11th row). */
-Cell71 *func_800A09C0(Card71 *c) {
-    Cell71 *r;
+/* The player's setup saved for the current cell, or 0 (when racing, or past the 11th row). */
+MotorSetup *GameStateCurrentSetup(GameState *c) {
+    MotorSetup *r;
     int k;
 
     if (c->m_16A4 == 1) {
         goto none;
     }
-    k = c->m_16A0;
+    k = c->m_track;
     if (k >= 11) {
         return 0;
     }
-    if (!c->m_154 || c->m_16A8 == 4) {
+    if (!c->m_settings.m_150 || c->m_mode == 4) {
     none:
         return 0;
     }
-    if (c->m_114) {
-        r = &c->m_36C[k][c->m_16B8 + c->m_169C * 8];
+    if (c->m_settings.m_byTrack) {
+        r = &c->m_trackSetups[k][c->m_16B8 + c->m_169C * 8];
     } else {
         int t[3] = {2, 1, 0};
         int j = t[D_800C6710a[0]->m_04[k].m_18 - 1];
 
-        r = &c->m_15C[c->m_16B8 + c->m_169C * 8 + j * 16];
+        r = &c->m_setups[c->m_16B8 + c->m_169C * 8 + j * 16];
     }
     return r;
 }
 
-/* The settings' defaults: words of the block from 0 to 0x150 (past Three71's own fields), the three blocks of five reset between them. */
-void func_800A0AE8(Three71 *t) {
+/* The settings' defaults: words of the block from 0 to 0x150 (the championships' progress, past the first 15), the three blocks of five reset between them. */
+void GameSettingsDefaults(GameSettings *t) {
     int *w = (int *)t;
     unsigned int i;
 
@@ -1140,7 +940,7 @@ void func_800A0AE8(Three71 *t) {
     w[13] = 0;
     w[14] = 0;
     for (i = 0; i < 3; i++) {
-        func_800A0834(t->m_3C[i]);
+        ChampProgressClear(&t->m_champ[i]);
     }
     w[31] = 0;
     w[30] = 0;
@@ -1191,128 +991,129 @@ void func_800A0AE8(Three71 *t) {
     w[84] = 0;
 }
 
-Three71 *func_800A0C58(Three71 *t) {
+GameSettings *GameSettingsInit(GameSettings *t) {
     int i;
-    int (*p)[5] = t->m_3C;
+    ChampProgress *p = t->m_champ;
 
     for (i = 2; i != -1; i--) {
-        func_800A080C(*p);
+        ChampProgressInit(p);
         p++;
     }
-    func_800A0AE8(t);
+    GameSettingsDefaults(t);
     return t;
 }
 
-int func_800A0CBC(void) {
+int func_800A0CBC(GameState *c) {
     return 1;
 }
 
-void func_800A0CC4(Card71 *c) {
+void GameStateReset(GameState *c) {
     c->m_b2 = 0;
     c->m_b1 = 1;
     c->m_b0 = 0;
     c->m_b3 = 0;
     c->m_b5 = 0;
     c->m_b4 = 0;
-    func_800A0AE8(&c->m_04);
-    func_800A021C(&c->m_15D8);
+    GameSettingsDefaults(&c->m_settings);
+    RecordTableClear(&c->m_15D8);
     c->m_00 = 0x18;
     c->m_16CC = 0;
     c->m_16D4 = 0;
     c->m_15AC = 0;
-    c->m_173C = 0;
+    c->m_cheats = 0;
     c->m_1740 = 0;
 }
 
-int func_800A0D48(Card71 *c) {
+int GameStateRaceDone(GameState *c) {
     int r = 0;
 
-    func_800A164C(&c->m_1628);
-    if (c->m_16A8 == 8 || c->m_1730 != -1) {
-        r = func_800A0E58(c);
-    } else if (c->m_16A8 == 4) {
+    func_800A164C(&c->m_raceFlags);
+    if (c->m_mode == 8 || c->m_1730 != -1) {
+        r = GameStateChampRaceDone(c);
+    } else if (c->m_mode == 4) {
         r = func_800A1170(c);
     }
     return r;
 }
 
 /* A directory chosen, if it has that file. */
-int func_800A0DC4(Card71 *c, int a, int b) {
+int GameStateChampChoose(GameState *c, int a, int b) {
     int r = 0;
-    Three71 *t = &c->m_04;
-    Pos71 *p;
+    GameSettings *t = &c->m_settings;
+    ChampProgress *p;
 
-    func_800A14B8(a);
-    p = func_800A14E8(a);
-    if (p->m_08[b] >= 0) {
-        t->m_78 = a;
-        p->m_00 = b;
-        p->m_04 = 0;
-        func_800A1228(c);
+    ChampionshipGet(a);
+    p = ChampProgressGet(a);
+    if (p->m_place[b] >= 0) {
+        t->m_curChamp = a;
+        p->m_stage = b;
+        p->m_race = 0;
+        GameStateClearPoints(c);
         r = 1;
     }
     return r;
 }
 
-int func_800A0E58(Card71 *c) {
-    Three71 *t = &c->m_04;
+int GameStateChampRaceDone(GameState *c) {
+    GameSettings *t = &c->m_settings;
     int fd;
 
-    c->m_154 = 2;
-    if (c->m_150 != -1) {
-        *c->m_1630[c->m_150] = 1;
+    c->m_settings.m_150 = 2;
+    if (c->m_settings.m_flagIndex != -1) {
+        *c->m_flagPtrs[c->m_settings.m_flagIndex] = 1;
     }
     fd = c->m_1730;
     if (fd != -1) {
         c->m_1730 = -1;
-        c->m_16A8 = 8;
+        c->m_mode = 8;
     } else if (c->m_162C) {
-        int dir = t->m_78;
-        int *d = func_800A14B8(dir);
-        Pos71 *p = func_800A14E8(dir);
-        int k = p->m_00;
+        int dir = t->m_curChamp;
+        Championship *d = ChampionshipGet(dir);
+        ChampProgress *p = ChampProgressGet(dir);
+        int k = p->m_stage;
 
-        if (func_800A1528(d, p)) {
-            int r = func_800A138C(c, 0);
+        if (ChampAtLastRace(d, p)) {
+            int r = GameStateRankOf(c, 0);
 
             if (r < 3) {
-                c->m_1628 |= 1;
-                p->m_08[k] = r + 1;
-                if (k < 2 && p->m_08[k + 1] == fd) {
-                    p->m_08[k + 1] = 0;
+                c->m_raceFlags |= 1;
+                p->m_place[k] = r + 1;
+                if (k < 2 && p->m_place[k + 1] == fd) {
+                    p->m_place[k + 1] = 0;
                 }
-                if (func_800A158C(p)) {
-                    Pos71 *a, *b, *e;
+                if (ChampAtLastStage(p)) {
+                    ChampProgress *a, *b, *e;
 
-                    c->m_1628 |= 8;
-                    a = func_800A14E8(0);
-                    b = func_800A14E8(1);
-                    e = func_800A14E8(2);
-                    if (a->m_08[0] > 0 && a->m_08[1] > 0 && a->m_08[2] > 0 && b->m_08[0] > 0 &&
-                        b->m_08[1] > 0 && b->m_08[2] > 0 && !c->m_80) {
-                        c->m_80 = 1;
-                        if (e->m_08[0] == -1) {
-                            e->m_08[0] = 0;
+                    c->m_raceFlags |= 8;
+                    a = ChampProgressGet(0);
+                    b = ChampProgressGet(1);
+                    e = ChampProgressGet(2);
+                    if (a->m_place[0] > 0 && a->m_place[1] > 0 && a->m_place[2] > 0 &&
+                        b->m_place[0] > 0 && b->m_place[1] > 0 && b->m_place[2] > 0 &&
+                        !c->m_settings.m_thirdChamp) {
+                        c->m_settings.m_thirdChamp = 1;
+                        if (e->m_place[0] == -1) {
+                            e->m_place[0] = 0;
                         }
                     }
                 }
             } else {
-                c->m_1628 |= 2;
-                func_800A0DC4(c, t->m_78, k);
+                c->m_raceFlags |= 2;
+                GameStateChampChoose(c, t->m_curChamp, k);
             }
-            if ((c->m_1628 >> 1) & 1) {
+            if ((c->m_raceFlags >> 1) & 1) {
             } else if (k < 2) {
-                func_800A0DC4(c, t->m_78, k + 1);
+                GameStateChampChoose(c, t->m_curChamp, k + 1);
             }
         } else {
-            p->m_04++;
-            c->m_154 = 5;
+            p->m_race++;
+            c->m_settings.m_150 = 5;
         }
     }
-    func_800A138C(c, 0);
-    if (c->m_162C && !c->m_84[c->m_16A0]) {
-        D_800D5F10[0] = c->m_16A0;
-        c->m_84[c->m_16A0] = 1;
+    GameStateRankOf(c, 0);
+    if (c->m_162C && !c->m_settings.m_tracks[c->m_track]) {
+        D_800D5F10[0] = c->m_track;
+        c->m_settings.m_tracks[c->m_track] = 1;
     }
     return 0;
 }

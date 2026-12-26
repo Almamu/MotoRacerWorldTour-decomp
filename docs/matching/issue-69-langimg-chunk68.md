@@ -31,7 +31,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   file, then loops forever on the main loop's step with a counter. The
   counter is set to 0 after the first call (it lands in the second
   call's delay slot), and the loop's argument is a scalar built with
-  `la` each time (`&D_800CABC0`).
+  `la` each time (`&gModuleRunner`).
 - **A 64-bit square, as an `asm` macro.** Four functions (the squared
   length, shifted or not; the length through a 64-bit or a 32-bit square
   root; and one through the GTE's leading-zero count) square each field
@@ -58,7 +58,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 |---|---|---|
 | `VecSetLength64` | matches | the normaliser |
 | `VecLength`, `VecLength64` | match | the length (32-bit root with the GTE's count; 64-bit root) |
-| `VecLengthSq` | parked | the squared length: the first low words' registers (4 aligned with a pin) |
+| `VecLengthSq` | matches | the squared length, or 0xFFFFFFFF past 32 bits |
 | `VecLengthSqShr` | matches | the squared length, shifted |
 | `VecMulShift` to `VecSubTo` | match | scale (by an integer or in fixed point), divide, negate, add, subtract (15 functions) |
 | `VecCrossFix`, `VecCrossShift`, `VecCrossShiftCall` | match | the cross product, 4.12 or with a shift, and its wrapper |
@@ -103,7 +103,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 ## Group 5, wave 7
 
 - `func_8009AA2C` written and parked, 81 off of 468 (the sibling of
-  chunk_69's `func_8009B9B4`). What it took:
+  chunk_69's `MenuBdVitesseDraw`). What it took:
   - `w = c[2] - c[0] - 20;` rather than `x1 - x0` (the original subtracts
     the corners); the spilled locals declared in the order of their stack
     slots (`sx, sy, x0, x1, w, y0, y1, h`).
@@ -544,3 +544,89 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   iterations, its score 1135 to 490): two candidates, 53 and 58 aligned by
   `tools/try_func.py` (the 490 is group 2ag's colour call without its
   `do { } while (0)` again). Nothing kept.
+
+## Group D2
+
+- `VecLengthSq` matches, from 4 aligned (pinned). Two spec sweeps
+  (`tools/sweep.py edits`, generated) from the pinned form, the pin and
+  both high sums' `do { } while (0)` kept: first which variable takes the
+  first carry, the third low word and the third high word, and where the
+  copy goes (432 variants; best 2, the carry in the second low word's
+  `l2` and the copy right after the low sum), then from that the third
+  low word, the low sum and the second carry (1200): the third low word in
+  a variable of its own (`l3`) and the second carry back in the first low
+  word's `l` match. That is `l` the first low word and the second carry,
+  `l2` the second low word and the first carry, as the original's `$v1`
+  and `$a1`: earlier sweeps had the carries the other way round. Without
+  the `$a1` pin, or without either `do`, it is 2 to 21 off again.
+
+## Group D5
+
+- `func_8009AA2C` (2 off). The `-dl` dump of the committed form: the
+  copy `r = p` (insn 928) keeps `p` (312) as the head, so the step is `p
+  = p + 8` and local alloc ties it to `p`. What the original's registers
+  need is a copy local alloc refuses to tie although its source dies there
+  (`combine_regs` refuses only for a destination that isn't local alloc's
+  or already has a quantity), so a global `r`. Tried that way, with the
+  stepped pointer a variable of its own: `r` reused for the tick's line
+  (two lives) 52 aligned, one `r` across both loops 40, an `r` per loop
+  with a dead store after the loop 14; in each the global `r` takes the
+  dying `p`'s register by copy preference and the copy goes (466
+  instructions), because `p` and the stepped pointer don't share a register
+  once the line's references leave `p`.
+- A sweep of 336 forms of the draw mode's block, both loops alike (the
+  draw mode's pointer `p` or a `d` of its own; `ADD_PRIM68` given the
+  global or the pointer; the copy read from the pointer or `gPacketNext`;
+  the step from the copy, the pointer, `+= 2` or `gPacketNext += 8` read
+  back; the global's store before or after the tag; the tag through `*t`,
+  `r[2]` or the line; the `ot` block or a plain `gOt + 1`): seven tie at
+  2, the rest 18 or more.
+- The copy read back from the global (`r = (u32 *)gPacketNext;`) after
+  `ADD_PRIM68(ot, p)`: CSE forwards the store and the global's own store
+  is deleted (6 aligned, 466). With a `"memory"` clobber on that
+  `ADD_PRIM68` the load stays a load (`lw $a1, gPacketNext`; 114 aligned):
+  reload's CSE can't make it a move across the clobber.
+- The step as the post-increment of an 8-byte pointer (`r = (u32 *)d++;
+  p = (u32 *)d;`), the shape of the matched `PoseBlend` and
+  `AnimSetPoseListed`'s `move`/`addiu` from the copy: 2, the same code.
+  There the stepped pointer is a loop's (global), here a block's.
+
+## Group D5b: `func_8009AA2C` (still 2 aligned)
+
+Read against GCC 2.95.2's own sources (local-alloc.c, cse.c, sched.c) and the
+`-dl` dump of the ticks' loop body (basic block 22, one block per loop body):
+
+- In the original the draw mode's pointer `p` (`$v1`, the 26-reference
+  pseudo that wins `$v1` over the links' `asm` outputs, which is why those
+  come out `$a1`/`$a0`) dies at the copy, the copy `d` is `$a2`, and the
+  line pointer `l` stepped from `d` takes `$v1` again. `combine_regs` refuses
+  a tie when the source has no quantity (not local), when the destination
+  is not local (`reg_qty == -1`) or already has a quantity, or on a mode or
+  class mismatch; with `p` local and dying at the copy, `d` has to be
+  global or born earlier.
+- `d` function-scope (used in both loops, so global and CSE's class head:
+  its first use is before the second loop's block and its last after `p`'s)
+  with a separate `l = d + 2` gives the original's RTL exactly (`d = p`
+  with `p` dying, `l = d + 8`), 466 instructions, 40 aligned: global alloc
+  gives `d` the dying `p`'s register by copy preference, and the copy goes.
+  `p += 4` in a `do { } while (0)` (more references) puts `p` back in `$v1`
+  and the links' outputs in `$a1`/`$a0` (14 aligned), but `l` then comes out
+  `$a2` and `d` again takes `$v1`. 92 `do { } while (0)` combinations of the
+  draw mode's statements and 30 of the line's: 14 at best, the copy gone.
+- `d = p;` before `gPacketNext = (u8 *)p;` (still function-scope `d`) keeps
+  the copy and the step from it (468 instructions, 36 aligned): `p` is then
+  still live at the copy. `d` comes out `$t0` (global, after the locals)
+  and the copy is scheduled before the link where the original has it
+  after. A 30-minute permuter run (`-j3`) from that form: see below.
+- A dead `p = 0;` between the copy and the step (CSE then can't fold `d`
+  into `p`) steps from the copy too, 27 aligned: `p` dies twice and is
+  global (`$t0`), so the links' outputs take `$v1`.
+- `ADD_PRIM68` with no outputs (`$4`/`$5` hard-coded) would flush CSE's
+  table (cse.c: "A volatile ASM invalidates everything" applies to a bare
+  `ASM_OPERANDS` only, not to one with outputs or clobbers), but the copy
+  then lands in `$a0` under the hard-coded `sll $4`, wrong code; and the
+  step still comes from `p`.
+- So what the original's source does is still open: a `d` that is local
+  to the block but already has a quantity at the copy (a `CLOBBER` before
+  it, as `store_constructor` emits for a structure held in a register?)
+  is the one way left that fits every register.

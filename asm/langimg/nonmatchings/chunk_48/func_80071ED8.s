@@ -401,7 +401,7 @@ glabel func_80071ED8
     /* 60C34 80072424 C000A327 */  addiu      $v1, $sp, 0xC0
     /* 60C38 80072428 1400A3AF */  sw         $v1, 0x14($sp)
     /* 60C3C 8007242C 1800B6AF */  sw         $s6, 0x18($sp)
-    /* 60C40 80072430 2871000C */  jal        func_8001C4A0
+    /* 60C40 80072430 2871000C */  jal        TrackSeek
     /* 60C44 80072434 1C00A8AF */   sw        $t0, 0x1C($sp)
     /* 60C48 80072438 7800C38E */  lw         $v1, 0x78($s6)
     /* 60C4C 8007243C 06000224 */  addiu      $v0, $zero, 0x6
@@ -442,7 +442,7 @@ glabel func_80071ED8
     /* 60CCC 800724BC 3C00C2AE */  sw         $v0, 0x3C($s6)
   .L800724C0:
     /* 60CD0 800724C0 AC00C426 */  addiu      $a0, $s6, 0xAC
-    /* 60CD4 800724C4 D46C000C */  jal        func_8001B350
+    /* 60CD4 800724C4 D46C000C */  jal        CollPosMove
     /* 60CD8 800724C8 2000A527 */   addiu     $a1, $sp, 0x20
     /* 60CDC 800724CC AC00C38E */  lw         $v1, 0xAC($s6)
     /* 60CE0 800724D0 00000000 */  nop
@@ -535,7 +535,7 @@ glabel func_80071ED8
     /* 60E18 80072608 1400A3AF */  sw         $v1, 0x14($sp)
     /* 60E1C 8007260C 1800B6AF */  sw         $s6, 0x18($sp)
     /* 60E20 80072610 01000825 */  addiu      $t0, $t0, 0x1
-    /* 60E24 80072614 2871000C */  jal        func_8001C4A0
+    /* 60E24 80072614 2871000C */  jal        TrackSeek
     /* 60E28 80072618 1C00A8AF */   sw        $t0, 0x1C($sp)
     /* 60E2C 8007261C 21200002 */  addu       $a0, $s0, $zero
     /* 60E30 80072620 0D66020C */  jal        VecSub

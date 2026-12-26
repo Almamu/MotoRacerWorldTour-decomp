@@ -7,23 +7,31 @@ The normal build assembles the library chunks (lib/psyq/<target>/lib_NN.c) from
 the tracked asm. This writes an alternative build of them: every function
 of a lib chunk becomes its own small asm object, except the runs of
 functions that an SDK object found by tools/psyq_match.py covers exactly,
-which are replaced by that object's .text. Only objects without data of
-their own are used (their data is still part of the data disassembly; see
-docs/decomp.md, "Libraries").
+which are replaced by that object's .text.
+
+An object with data of its own (.data, .rdata, .bss, ...) is used too when
+each of those sections is found whole in the original: where its .text
+refers to it, every byte equal but what its relocations fill in, and
+nothing else referring into it. Its .rdata replaces the read-only data
+of the functions it replaces (splat puts it with them), its .data and
+.bss are carved out of the data disassembly (asm/<target>/data/), which
+this build cuts into pieces around them; the labels cut out get their
+addresses in <target>_syms.ld.
 
 Writes, under OUTDIR:
   <target>.ld          the linker script, from linker/<target>.ld
   <target>_syms.ld     the addresses of symbols the SDK objects refer to by
                        names this build doesn't define, read back from the
-                       original executable at their relocations
-  wrap/<chunk>/<name>.s, objects.txt (the objects to assemble and link)
+                       original executable at their relocations, and of
+                       the data labels cut out
+  wrap/<chunk>/<name>.s, wrap/data/*.s, objects.txt (the objects to
+                       assemble and link)
   replaced.txt         the functions Sony's objects replace
-and prints a summary. The Makefile assembles and links them.
+and prints a summary. tools/sdk_build.sh assembles and links them.
 """
 import json
 import re
 import struct
-import subprocess
 import sys
 
 import paths
@@ -36,6 +44,13 @@ import psyq_match  # noqa: E402
 
 ASM_RE = re.compile(r'^\s*INCLUDE_(ASM|RODATA)\(\s*"([^"]*)"\s*,\s*([^\s)]+)\s*\)', re.M)
 DATA_SECTIONS = (".data", ".rdata", ".rodata", ".sdata", ".bss", ".sbss")
+RODATA = (".rdata", ".rodata")
+BSS = (".bss", ".sbss")
+# A line of splat's data disassembly: /* [rom] vram [bytes] */ .directive args
+ITEM_RE = re.compile(r"^\s*/\* (?:[0-9A-F]+ )?([0-9A-F]{8})(?: [0-9A-F]+)? \*/ \.(\w+)\s*(.*)$")
+# Lines that belong to the data after them
+LEAD_RE = re.compile(r"^\s*(nonmatching|dlabel|glabel|alabel|jlabel)\s+([\w.$]+)")
+NAME_RE = re.compile(r"[A-Za-z_.$][\w.$]*")
 
 
 def elf(path):
@@ -48,7 +63,7 @@ def elf(path):
     st = secs[si]
     sname = lambda off: d[st[4] + off:d.index(b"\0", st[4] + off)].decode()
     sections = {sname(s[0]): (s[4], s[5], i) for i, s in enumerate(secs)}
-    symbols, relocs = [], []
+    symbols = []
     text_idx = sections.get(".text", (0, 0, -1))[2]
     for s in secs:
         if s[1] == 2:  # SHT_SYMTAB
@@ -57,45 +72,303 @@ def elf(path):
                 nm, val, size, info, other, shndx = struct.unpack_from("<IIIBBH", d, off)
                 name = d[strt[4] + nm:d.index(b"\0", strt[4] + nm)].decode()
                 symbols.append((name, val, shndx, info >> 4))
-    for s in secs:
-        if s[1] == 9 and s[7] == text_idx:
+    return d, sections, symbols, relocations(d).get(text_idx, [])
+
+
+def relocations(d):
+    """{section index: [(offset, type, symbol index)]} of an ELF object."""
+    shoff, = struct.unpack_from("<I", d, 0x20)
+    es, n, _ = struct.unpack_from("<HHH", d, 0x2E)
+    out = defaultdict(list)
+    for i in range(n):
+        s = struct.unpack_from("<IIIIIIIIII", d, shoff + i * es)
+        if s[1] == 9:  # SHT_REL
             for off in range(s[4], s[4] + s[5], 8):
                 r_off, info = struct.unpack_from("<II", d, off)
-                relocs.append((r_off, info & 0xFF, info >> 8))
-    return d, sections, symbols, relocs
+                out[s[7]].append((r_off, info & 0xFF, info >> 8))
+    return out
 
 
 def sext16(v):
     return v - 0x10000 if v & 0x8000 else v
 
 
-def resolve_externals(obj, base, original, delta):
-    """{symbol: address} of the undefined symbols an object's .text refers
-    to, from the instructions of the original at its relocations."""
+def text_references(obj, base, original, delta, gp=None):
+    """[(symbol index, address)]: what each of the object's .text relocations
+    refers to in the original, from the instructions there (the address of
+    the symbol itself, the object's addend taken off)."""
     d, sections, symbols, relocs = elf(obj)
     toff = sections[".text"][0]
     word = lambda buf, off: struct.unpack_from("<I", buf, off)[0]
-    out = defaultdict(set)
-    pending_hi = {}
+    out, pending_hi = [], {}
     for r_off, rtype, si in relocs:
-        name, val, shndx, bind = symbols[si]
-        if shndx != 0 or not name:
-            continue  # defined in the object
         ow = word(d, toff + r_off)
         gw = word(original, base + r_off + delta)
         if rtype == 4:  # R_MIPS_26
-            out[name].add((((base + r_off) & 0xF0000000) | ((gw & 0x3FFFFFF) << 2))
-                          - ((ow & 0x3FFFFFF) << 2))
+            out.append((si, (((base + r_off) & 0xF0000000) | ((gw & 0x3FFFFFF) << 2))
+                        - ((ow & 0x3FFFFFF) << 2)))
         elif rtype == 2:  # R_MIPS_32
-            out[name].add((gw - ow) & 0xFFFFFFFF)
+            out.append((si, (gw - ow) & 0xFFFFFFFF))
         elif rtype == 5:  # R_MIPS_HI16: wait for its LO16
-            pending_hi[name] = (ow, gw)
-        elif rtype == 6 and name in pending_hi:  # R_MIPS_LO16
-            oh, gh = pending_hi.pop(name)
+            pending_hi[si] = (ow, gw)
+        elif rtype == 6 and si in pending_hi:  # R_MIPS_LO16
+            oh, gh = pending_hi[si]
             got = ((gh & 0xFFFF) << 16) + sext16(gw & 0xFFFF)
             add = ((oh & 0xFFFF) << 16) + sext16(ow & 0xFFFF)
-            out[name].add((got - add) & 0xFFFFFFFF)
+            out.append((si, (got - add) & 0xFFFFFFFF))
+        elif rtype == 7 and gp is not None:  # R_MIPS_GPREL16
+            out.append((si, (gp + sext16(gw & 0xFFFF) - sext16(ow & 0xFFFF)) & 0xFFFFFFFF))
     return out
+
+
+def resolve_externals(obj, base, original, delta, gp=None, layout=None):
+    """{symbol: {address}} of the undefined symbols an object refers to,
+    from the original at its relocations: its .text's, and its data
+    sections' where layout ({section: address}) places them."""
+    d, sections, symbols, _ = elf(obj)
+    out = defaultdict(set)
+    for si, addr in text_references(obj, base, original, delta, gp):
+        name, val, shndx, bind = symbols[si]
+        if shndx == 0 and name:
+            out[name].add(addr)
+    by_index = {idx: name for name, (_, _, idx) in sections.items()}
+    for idx, relocs in relocations(d).items():
+        sec = by_index.get(idx)
+        if not layout or sec not in layout:
+            continue
+        for r_off, rtype, si in relocs:
+            name, val, shndx, bind = symbols[si]
+            if shndx == 0 and name and rtype == 2:
+                ow, = struct.unpack_from("<I", d, sections[sec][0] + r_off)
+                gw, = struct.unpack_from("<I", original, layout[sec] + r_off + delta)
+                out[name].add((gw - ow) & 0xFFFFFFFF)
+    return out
+
+
+def data_layout(obj, base, original, delta, gp):
+    """({section: address}, why not) of an object's data sections in the
+    original: where its .text refers to each, its bytes equal there but for
+    its relocations; None for data nothing refers to and without
+    relocations, which main() looks for by its bytes. None and the reason
+    if one isn't found."""
+    d, sections, symbols, _ = elf(obj)
+    wanted = {s: sections[s] for s in DATA_SECTIONS if sections.get(s, (0, 0))[1]}
+    by_index = {idx: name for name, (_, _, idx) in wanted.items()}
+    seen = defaultdict(set)
+    for si, addr in text_references(obj, base, original, delta, gp):
+        name, val, shndx, bind = symbols[si]
+        if shndx in by_index:
+            seen[by_index[shndx]].add((addr - val) & 0xFFFFFFFF)
+    rel = relocations(d)
+    layout = {}
+    for sec, (off, size, idx) in wanted.items():
+        if not seen[sec] and sec not in BSS and not rel.get(idx):
+            layout[sec] = None
+            continue
+        if len(seen[sec]) != 1:
+            return None, f"{sec} at {len(seen[sec])} places"
+        addr = next(iter(seen[sec]))
+        if sec not in BSS:
+            mine = bytearray(d[off:off + size])
+            theirs = bytearray(original[addr + delta:addr + delta + size])
+            for r_off, rtype, _ in rel.get(idx, []):
+                mask = psyq_match.MASKS.get(rtype, 0xFFFFFFFF)
+                for i in range(4):
+                    if (mask >> (8 * i)) & 0xFF:
+                        mine[r_off + i] = theirs[r_off + i] = 0
+            if mine != theirs:
+                return None, f"{sec} differs"
+        layout[sec] = addr
+    return layout, None
+
+
+def symtab(d):
+    """[(name, value, size, shndx, bind, entry offset, type)] of an ELF
+    object's symbols."""
+    shoff, = struct.unpack_from("<I", d, 0x20)
+    es, n, _ = struct.unpack_from("<HHH", d, 0x2E)
+    secs = [struct.unpack_from("<IIIIIIIIII", d, shoff + i * es) for i in range(n)]
+    out = []
+    for s in secs:
+        if s[1] == 2:
+            strt = secs[s[6]]
+            for off in range(s[4], s[4] + s[5], 16):
+                nm, val, size, info, other, shndx = struct.unpack_from("<IIIBBH", d, off)
+                name = d[strt[4] + nm:d.index(b"\0", strt[4] + nm)].decode()
+                out.append((name, val, size, shndx, info >> 4, off, info & 0xF))
+    return out
+
+
+def symbol_offsets(obj):
+    """{section: [offset]} of the symbols an object defines in each section."""
+    d, sections, _, _ = elf(obj)
+    by_index = {idx: name for name, (_, _, idx) in sections.items()}
+    out = defaultdict(list)
+    for name, val, size, shndx, *_ in symtab(d):
+        if shndx in by_index and name and name != by_index[shndx]:
+            out[by_index[shndx]].append(val)
+    return out
+
+
+def link_copy(obj, out):
+    """Write the copy of an object that this build links to out, and return
+    it: its sections 4-byte aligned (psyq-obj-parser makes them 8; the
+    linker script's SUBALIGN(4) doesn't override that in every version of
+    ld). And psyq-obj-parser puts an object's common symbols (PsyQ's XBSS,
+    which psylink allocates itself, apart from the object) in its .bss as
+    weak ones: where that's all its .bss has, they're undefined in the
+    copy and the .bss is empty, so they're linked where the original has
+    them."""
+    d, sections, _, _ = elf(obj)
+    b = bytearray(d)
+    shoff, = struct.unpack_from("<I", d, 0x20)
+    es, n, _ = struct.unpack_from("<HHH", d, 0x2E)
+    # Sections 4-byte aligned, as the asm's (the executables have them so)
+    for i in range(n):
+        if struct.unpack_from("<I", d, shoff + i * es + 32)[0] > 4:
+            struct.pack_into("<I", b, shoff + i * es + 32, 4)
+    bss = sections.get(".bss", (0, 0, None))[2]
+    syms = symtab(d)
+    mine = [e for e in syms if e[3] == bss and e[0] and e[0] != ".bss"]
+    section_sym = {i for i, e in enumerate(syms) if e[3] == bss and e not in mine}
+    if (bss is not None and mine and all(e[4] == 2 for e in mine)
+            and not any(si in section_sym for rel in relocations(d).values() for _, _, si in rel)):
+        for name, val, size, shndx, bind, off, typ in mine:
+            struct.pack_into("<IIBBH", b, off + 4, 0, 0, (1 << 4) | typ, 0, 0)
+        struct.pack_into("<I", b, shoff + bss * es + 20, 0)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_bytes(bytes(b))
+    return out
+
+
+class AsmData:
+    """A file of splat's data disassembly (or the part of a .s file in one
+    section) as items: one addressed line each, with the label lines before
+    it and the lines after it that go with it."""
+
+    def __init__(self, path, section=None, end=None):
+        self.path = path
+        self.head, self.items = [], []
+        pending = []
+        cur = None
+        for line in path.read_text().splitlines():
+            if section:
+                if line.startswith(".section"):
+                    cur = line.split()[1].rstrip(",")
+                    continue
+                if cur != section:
+                    continue
+            m = ITEM_RE.match(line)
+            if m:
+                self.items.append({"addr": int(m.group(1), 16), "dir": m.group(2),
+                                   "arg": m.group(3), "lines": pending + [line]})
+                pending = []
+            elif LEAD_RE.match(line) or (pending and not line.strip().startswith("enddlabel")):
+                pending.append(line)
+            elif self.items:
+                self.items[-1]["lines"].append(line)
+            else:
+                self.head.append(line)
+        if section:
+            self.head = ['.include "macro.inc"', f".section {section}"] + self.head
+        if self.items:
+            self.items[-1]["lines"] += pending
+        for a, b in zip(self.items, self.items[1:]):
+            a["end"] = b["addr"]
+        if self.items:
+            last = self.items[-1]
+            last["end"] = end if end is not None else last["addr"] + item_size(last)
+        for it in self.items:
+            it["labels"] = [m.group(2) for m in map(LEAD_RE.match, it["lines"])
+                            if m and m.group(1) == "dlabel"]
+        self.lo = self.items[0]["addr"] if self.items else 0
+        self.hi = self.items[-1]["end"] if self.items else 0
+
+    def cut_ok(self, addr):
+        """Whether the data can be cut at addr: an item starts there, or it's
+        inside a .space."""
+        if addr == self.hi:
+            return True
+        for it in self.items:
+            if it["addr"] == addr:
+                return True
+            if it["addr"] < addr < it["end"]:
+                return it["dir"] == "space"
+        return False
+
+    def inside(self, lo, hi):
+        return [it for it in self.items if lo <= it["addr"] < hi]
+
+    def overlaps(self, lo, hi):
+        return bool(self.items) and self.lo < hi and lo < self.hi
+
+
+def item_size(it):
+    n = len(it["arg"].split(",")) if it["arg"] else 0
+    size = {"word": 4, "short": 2, "half": 2, "byte": 1}.get(it["dir"])
+    if size:
+        return n * size
+    if it["dir"] == "space":
+        return int(it["arg"], 0)
+    return 0  # unknown (a string at the very end): nothing can be cut there
+
+
+def split_space(it, addr):
+    """An item of .space cut in two at addr."""
+    first = dict(it, end=addr, lines=[ln.replace(it["arg"], f"0x{addr - it['addr']:X}")
+                                      if ITEM_RE.match(ln) else ln for ln in it["lines"]
+                                      if not ln.strip().startswith("enddlabel")])
+    second = dict(it, addr=addr, labels=[],
+                  lines=[f"    /* {addr:08X} */ .space 0x{it['end'] - addr:X}"])
+    return first, second
+
+
+def carve(asm, cuts):
+    """[('asm', [items]) or ('obj', linker line)]: the data with each cut
+    (lo, hi, linker line) replaced by the line."""
+    items = list(asm.items)
+    for lo, hi, _ in cuts:
+        for a in (lo, hi):
+            for i, it in enumerate(items):
+                if it["addr"] < a < it["end"]:
+                    items[i:i + 1] = split_space(it, a)
+                    break
+    out, cur = [], []
+    for it in items:
+        cut = next((c for c in cuts if c[0] <= it["addr"] < c[1]), None)
+        if cut is None:
+            cur.append(it)
+            continue
+        if cur:
+            out.append(("asm", cur))
+            cur = []
+        if not out or out[-1] != ("obj", cut[2]):
+            out.append(("obj", cut[2]))
+    if cur:
+        out.append(("asm", cur))
+    return out
+
+
+def write_piece(asm, items, w):
+    """Write the items of a data file as an assembly file of their own."""
+    defined = {n for it in items for n in it["labels"]}
+    body = [ln for it in items for ln in it["lines"]
+            if not (ln.strip().startswith("enddlabel") and ln.split()[1] not in defined)]
+    w.parent.mkdir(parents=True, exist_ok=True)
+    w.write_text("\n".join(asm.head + body) + "\n")
+
+
+def text_only(path, w):
+    """Write a function's .s file without its read-only data."""
+    out, cur = [], None
+    for line in path.read_text().splitlines():
+        if line.startswith(".section"):
+            cur = line.split()[1].rstrip(",")
+        if cur != ".rodata":
+            out.append(line)
+    w.parent.mkdir(parents=True, exist_ok=True)
+    w.write_text('.include "macro.inc"\n.set noat\n.set noreorder\n.text\n.align 2\n'
+                 + "\n".join(out) + "\n")
 
 
 def chunk_entries(target, chunk):
@@ -105,9 +378,50 @@ def chunk_entries(target, chunk):
 
 
 def func_addr(path):
-    """Address of the first instruction of a function's .s file."""
-    m = re.search(r"^glabel \S+\n\s*/\* [0-9A-F]+ ([0-9A-F]{8}) ", path.read_text(), re.M)
+    """Address of the first instruction of a function's .s file, or of the
+    words splat takes for data in the code (a module's version stamp, as
+    libgte's MSC00 starts with)."""
+    text = path.read_text()
+    m = re.search(r"^glabel \S+\n\s*/\* [0-9A-F]+ ([0-9A-F]{8}) ", text, re.M)
+    if not m and ".section" not in text:
+        m = next(filter(None, map(ITEM_RE.match, text.splitlines())), None)
     return int(m.group(1), 16) if m else None
+
+
+def gp_value(target):
+    m = re.search(r"_gp = (0x[0-9A-Fa-f]+);", (ROOT / "linker" / f"{target}.ld").read_text())
+    return int(m.group(1), 16) if m else None
+
+
+def references(target, names):
+    """{name: {(file, item address or None)}}: where the names are used, but
+    as a label's own definition, a source's INCLUDE_ASM or INCLUDE_RODATA,
+    or a data word with an odd address in it (a number, not a pointer)."""
+    out = defaultdict(set)
+    if not names:
+        return out
+    pat = re.compile(r"\b(" + "|".join(map(re.escape, sorted(names))) + r")\b")
+    files = list((ROOT / "asm" / target).rglob("*.s"))
+    for d in paths.SOURCE_DIRS:
+        files += [p for p in (ROOT / d).rglob("*") if p.suffix in (".c", ".cpp", ".h", ".hpp")]
+    for f in files:
+        text = f.read_text(errors="replace")
+        if not pat.search(text):
+            continue
+        addr = None
+        for line in text.splitlines():
+            m = ITEM_RE.match(line)
+            if m:
+                addr = int(m.group(1), 16)
+            elif line.startswith(".section") and ".text" in line:
+                addr = None  # code: its references aren't data's
+            if LEAD_RE.match(line) or re.match(r"\s*(enddlabel|INCLUDE_)", line):
+                continue
+            for n in pat.findall(line):
+                if m and m.group(2) == "word" and re.fullmatch(r"D_[0-9A-F]{7}[13579BDF]", n):
+                    continue
+                out[n].add((f, addr))
+    return out
 
 
 def main():
@@ -116,30 +430,173 @@ def main():
     target, match_json, outdir = sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3])
     path, delta, lo, hi = psyq_match.TARGETS[target]
     original = psyq_match.image(target, path)
+    gp = gp_value(target)
     found = json.loads(match_json.read_text())[target]
     psyq = ROOT / "tools" / "psyq" / "elf"
-
-    # The pure-code objects, by address.
-    sdk = {}
-    for o in found:
-        v = o["versions"][0]
-        obj = psyq / v / o["lib"] / f"{o['module']}.o"
-        _, sections, _, _ = elf(obj)
-        if any(sections.get(s, (0, 0))[1] for s in DATA_SECTIONS):
-            continue
-        sdk[o["address"]] = dict(o, path=obj)
 
     ld = (ROOT / "linker" / f"{target}.ld").read_text()
     chunks = sorted(set(re.findall(rf"build/{target}/\S*/(lib_\d+)\.o\(\.text\)", ld)))
     wrap = outdir / "wrap"
     entries = {c: chunk_entries(target, c) for c in chunks}
+    fpath = {n: ROOT / f / f"{n}.s" for c in chunks for k, f, n in entries[c]}
+    faddr = {n: func_addr(fpath[n]) for c in chunks for k, f, n in entries[c] if k == "ASM"}
     # Every function start, over all lib chunks (an object can straddle two).
-    starts = {func_addr(ROOT / f / f"{n}.s") for c in chunks for k, f, n in entries[c] if k == "ASM"}
+    starts = set(faddr.values())
     starts.discard(None)
-    # An SDK object replaces whole functions: it has to end where one starts.
-    accepted = {a: o for a, o in sdk.items()
-                if a in starts and (a + o["size"] in starts or a + o["size"] == hi)}
-    ranges = sorted((a, a + o["size"], o) for a, o in accepted.items())
+    # The data disassembly, by linker script line.
+    data_lines = re.findall(rf"^\s*(build/{target}/(asm/{target}/data/\S+)\.o\((\.\w+)\);)$",
+                            ld, re.M)
+    data_files = {line: AsmData(ROOT / f"{src}.s") for line, src, _ in data_lines}
+    # The lib chunks' read-only data, in link order: each function's (splat
+    # puts it with the function that uses it first) and each INCLUDE_RODATA's.
+    ro = [(n, AsmData(fpath[n], ".rodata")) for c in chunks for k, f, n in entries[c]]
+    ro = [(n, a) for n, a in ro if a.items]
+    after = [f.lo for f in data_files.values() if ro and f.lo >= ro[-1][1].lo]
+    for i, (n, a) in enumerate(ro):  # each ends where the next starts
+        end = ro[i + 1][1].lo if i + 1 < len(ro) else min(after, default=a.hi)
+        ro[i] = (n, AsmData(a.path, ".rodata", end))
+    rodata = dict(ro)
+
+    # The objects that replace whole functions: they have to end where one starts.
+    sdk, rejected = {}, {}
+    for o in found:
+        a = o["address"]
+        if a not in starts or not (a + o["size"] in starts or a + o["size"] == hi):
+            continue
+        # The releases whose .text is this one's can differ in their data
+        # (their version stamps): each that has the original's.
+        alts, why = [], None
+        for v in o["versions"]:
+            obj = psyq / v / o["lib"] / f"{o['module']}.o"
+            obj = link_copy(obj, outdir / "sdk" / v / o["lib"] / f"{o['module']}.o")
+            layout, why_ = data_layout(obj, a, original, delta, gp)
+            if layout is None:
+                why = why or why_
+            else:
+                alts.append((obj, layout))
+        if not alts:
+            rejected[f"{o['lib']}/{o['module']}"] = why
+            continue
+        funcs = {n for n, fa in faddr.items() if fa is not None and a <= fa < a + o["size"]}
+        sdk[a] = dict(o, path=alts[0][0], layout=alts[0][1], alts=alts, funcs=funcs)
+
+    # Data nothing refers to (a module's own copy of a table it doesn't
+    # use): where its bytes are, after the data of the objects linked before
+    # it and before that of the ones after it, in link order.
+    def span(o, sec):
+        return o["layout"][sec], o["layout"][sec] + elf(o["path"])[1][sec][1]
+
+    def look_for(a, obj, sec):
+        d, sections, _, _ = elf(obj)
+        off, size, _ = sections[sec]
+        blob = d[off:off + size]
+        near = [b for b in order if b in sdk and sdk[b]["layout"].get(sec)]
+        lo_b = max((span(sdk[b], sec)[1] for b in near if b < a), default=0)
+        hi_b = min((span(sdk[b], sec)[0] for b in near if b > a), default=1 << 32)
+        spots = []
+        for ln, f in data_files.items():
+            if not ln.endswith("(.data);"):
+                continue
+            buf = original[f.lo + delta:f.hi + delta]
+            at = buf.find(blob)
+            while at >= 0:
+                if at % 4 == 0 and lo_b <= f.lo + at and f.lo + at + size <= hi_b:
+                    spots.append(f.lo + at)
+                at = buf.find(blob, at + 1)
+        return min(spots, default=None)
+
+    order = sorted(sdk)
+    for a in order:
+        o = sdk[a]
+        missing = [s for s, v in o["layout"].items() if v is None]
+        for obj, layout in o["alts"] if missing else ():
+            layout = dict(layout)
+            for sec in missing:
+                layout[sec] = look_for(a, obj, sec)
+            if None not in layout.values():
+                o["path"], o["layout"] = obj, layout
+                break
+        else:
+            if missing:
+                rejected[f"{o['lib']}/{o['module']}"] = f"{missing[0]} isn't found"
+                del sdk[a]
+
+    def rel(p):
+        return p.relative_to(ROOT) if p.is_relative_to(ROOT) else p
+
+    # Where each object's data goes: (file, lo, hi, linker line, section)
+    # cut out of the data disassembly or the functions' read-only data.
+    def place(o):
+        cuts = []
+        for sec, addr in o["layout"].items():
+            size = elf(o["path"])[1][sec][1]
+            end = addr + size
+            repl = f"        {rel(o['path'])}({sec});"
+            if sec in RODATA:
+                files = [(n, a) for n, a in ro if a.overlaps(addr, end)]
+                if not files:
+                    return None, f"{sec} at {addr:08X} isn't in the read-only data"
+                if not (files[0][1].cut_ok(addr) and files[-1][1].cut_ok(end)):
+                    return None, f"{sec} at {addr:08X} can't be cut out"
+                if files[0][1].lo > addr or files[-1][1].hi < end:
+                    return None, f"{sec} at {addr:08X} isn't all in the read-only data"
+                cuts += [(n, addr, end, repl, sec) for n, _ in files]
+                continue
+            kind = ".bss" if sec in BSS else ".data"
+            line = next((ln for ln, f in data_files.items()
+                         if ln.endswith(f"({kind});") and f.lo <= addr and end <= f.hi), None)
+            if line is None:
+                return None, f"{sec} at {addr:08X} isn't in the data disassembly"
+            f = data_files[line]
+            if not (f.cut_ok(addr) and f.cut_ok(end)):
+                return None, f"{sec} at {addr:08X} can't be cut out"
+            cuts.append((line, addr, end, repl, sec))
+        # Read-only data of its functions that isn't its own stays, cut
+        # around its: but it can't have none and its functions some.
+        if not any(s in o["layout"] for s in RODATA) and any(n in rodata for n in o["funcs"]):
+            return None, "its functions have read-only data it hasn't"
+        return cuts, None
+
+    placed = {}
+    for a, o in list(sdk.items()):
+        p, why = place(o)
+        if p is None:
+            rejected[f"{o['lib']}/{o['module']}"] = why
+            del sdk[a]
+        else:
+            placed[a] = p
+
+    def asm_of(key):
+        return data_files[key] if key in data_files else rodata[key]
+
+    # Nothing else may refer into what's cut: each label there is at or in
+    # one of the object's symbols, or only its own code and data use it.
+    labels = {}  # name: (object, offset in its section, section, address)
+    for a, cuts in placed.items():
+        for key, clo, chi, _, sec in cuts:
+            for it in asm_of(key).inside(clo, chi):
+                for n in it["labels"]:
+                    labels[n] = (a, it["addr"] - clo, sec, it["addr"])
+    refs = references(target, set(labels))
+    bad = set()
+    offsets = {a: symbol_offsets(sdk[a]["path"]) for a in placed}
+    for n, (a, off, sec, _) in labels.items():
+        # At or after one of its symbols: in it (a field), or the padding
+        # after the last, which is the object's too (its bytes are equal).
+        if any(v <= off for v in offsets[a][sec]):
+            continue
+        own = {fpath[f] for f in sdk[a]["funcs"]}
+        ranges_ = [(c[1], c[2]) for c in placed[a]]
+        for f, at in refs[n]:
+            if f in own or (at is not None and any(x <= at < y for x, y in ranges_)):
+                continue
+            bad.add(a)
+            rejected[f"{sdk[a]['lib']}/{sdk[a]['module']}"] = f"{n} is used in {f.name}"
+    for a in bad:
+        del sdk[a], placed[a]
+    print(f"{target}: not linked:", ", ".join(f"{k} ({v})" for k, v in sorted(rejected.items())))
+
+    ranges = sorted((a, a + o["size"], o) for a, o in sdk.items())
 
     def owner(addr):
         for lo_, hi_, o in ranges:
@@ -147,35 +604,69 @@ def main():
                 return o
         return None
 
+    cuts_by = defaultdict(list)
+    for a, cuts in placed.items():
+        for key, clo, chi, repl, _ in cuts:
+            cuts_by[key].append((clo, chi, repl))
     objects = []  # (.s wrapper, object) to assemble
+    emitted = set()
+
+    def pieces(key, sec, name):
+        """Linker lines of a file's data, cut around the objects' data."""
+        f = asm_of(key)
+        out = []
+        for i, (kind, val) in enumerate(carve(f, cuts_by[key])):
+            if kind == "obj":
+                if val not in emitted:
+                    emitted.add(val)
+                    out.append(val)
+                continue
+            w = wrap / name.parent / f"{name.name}_{i}.s"
+            o = f"{outdir}/obj/{name.parent}/{name.name}_{i}.o"
+            write_piece(f, val, w)
+            objects.append((w, o))
+            out.append(f"        {o}({sec});")
+        return out
+
     text_lines, rodata_lines = {}, {}
     used, skipped = [], {}
     for chunk in chunks:
-        text, rodata = [], []
+        text, ro_lines = [], []
         for kind, folder, name in entries[chunk]:
             w = wrap / chunk / f"{name}.s"
             o = f"{outdir}/obj/{chunk}/{name}.o"
             if kind == "RODATA":
+                if name in cuts_by:
+                    ro_lines += pieces(name, ".rodata", Path(chunk) / name)
+                    continue
                 w.parent.mkdir(parents=True, exist_ok=True)
                 w.write_text(f'.include "macro.inc"\n.section .rodata\n.include "{folder}/{name}.s"\n')
                 objects.append((w, o))
-                rodata.append(f"        {o}(.rodata);")
+                ro_lines.append(f"        {o}(.rodata);")
                 continue
-            addr = func_addr(ROOT / folder / f"{name}.s")
+            addr = faddr[name]
             sdk_obj = owner(addr) if addr is not None else None
             if sdk_obj:
                 skipped[name] = addr
                 if addr == sdk_obj["address"]:
-                    text.append(f"        {sdk_obj['path'].relative_to(ROOT)}(.text);")
+                    text.append(f"        {rel(sdk_obj['path'])}(.text);")
                     used.append(sdk_obj)
+                if name in rodata:  # what of its read-only data isn't the object's
+                    ro_lines += pieces(name, ".rodata", Path(chunk) / f"{name}.rodata")
+                continue
+            if name in cuts_by:
+                text_only(fpath[name], w)
+                objects.append((w, o))
+                text.append(f"        {o}(.text);")
+                ro_lines += pieces(name, ".rodata", Path(chunk) / f"{name}.rodata")
                 continue
             w.parent.mkdir(parents=True, exist_ok=True)
             w.write_text('.include "macro.inc"\n.set noat\n.set noreorder\n.text\n.align 2\n'
                          f'.include "{folder}/{name}.s"\n')
             objects.append((w, o))
             text.append(f"        {o}(.text);")
-            rodata.append(f"        {o}(.rodata);")
-        text_lines[chunk], rodata_lines[chunk] = text, rodata
+            ro_lines.append(f"        {o}(.rodata);")
+        text_lines[chunk], rodata_lines[chunk] = text, ro_lines
 
     # Rewrite the linker script: each lib chunk's .text and .rodata become
     # its pieces; its (empty) .data and .bss go.
@@ -184,21 +675,29 @@ def main():
         ld = ld.replace(f"        {base}(.text);", "\n".join(text_lines[chunk]))
         ld = ld.replace(f"        {base}(.rodata);", "\n".join(rodata_lines[chunk]))
         ld = re.sub(rf"\n\s*{re.escape(base)}\((\.data|\.bss)\);", "", ld)
+    # The data disassembly, cut around the objects' data.
+    for line, src, sec in data_lines:
+        if line in cuts_by:
+            out = pieces(line, sec, Path("data") / Path(src).name)
+            ld = ld.replace(line, "\n".join(out).lstrip())
     outdir.mkdir(parents=True, exist_ok=True)
     (outdir / f"{target}.ld").write_text(ld)
 
-    # Symbols: the skipped functions' names at their addresses (other code
-    # calls them by those), and the SDK objects' external references.
+    # Symbols: the skipped functions' and cut labels' names at their
+    # addresses (other code refers to them by those), and the SDK objects'
+    # external references.
     sdk_defined = set()
     for o in used:
         _, _, symbols, _ = elf(o["path"])
         sdk_defined |= {n for n, v, shndx, bind in symbols if shndx and bind == 1}
+    cut_labels = {n: v[3] for n, v in labels.items() if v[0] in sdk}
     syms, problems = {}, []
-    for name, addr in skipped.items():
+    for name, addr in list(skipped.items()) + list(cut_labels.items()):
         if name not in sdk_defined:
-            syms[name] = {addr}
+            syms.setdefault(name, set()).add(addr)
     for o in used:
-        for name, vals in resolve_externals(o["path"], o["address"], original, delta).items():
+        for name, vals in resolve_externals(o["path"], o["address"], original, delta, gp,
+                                            o["layout"]).items():
             if name not in sdk_defined:
                 syms.setdefault(name, set()).update(vals)
     lines = []
@@ -212,8 +711,9 @@ def main():
     (outdir / "objects.txt").write_text("".join(f"{w} {o}\n" for w, o in objects))
     (outdir / "replaced.txt").write_text("".join(f"{n}\n" for n in sorted(skipped)))
     nbytes = sum(o["size"] for o in used)
-    print(f"{target}: {len(used)} SDK objects ({nbytes:,} bytes) replace {len(skipped)} "
-          f"asm functions; {len(objects)} asm pieces")
+    ndata = sum(1 for o in used if o["layout"])
+    print(f"{target}: {len(used)} SDK objects ({nbytes:,} bytes, {ndata} with data) replace "
+          f"{len(skipped)} asm functions; {len(objects)} asm pieces")
     for p in problems:
         print(f"  inconsistent address for {p}", file=sys.stderr)
     if problems:

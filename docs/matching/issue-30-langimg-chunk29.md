@@ -29,7 +29,7 @@ small globals.
   - two vtables (`extern int D_800C6508;`, used as `&D_800C6508`): the
     destructors loaded them into the right register;
   - the global object's two vtables;
-  - the menus' item table (`&D_800CABC0`), whose address the original
+  - the menus' item table (`&gModuleRunner`), whose address the original
     computes anew for each call instead of keeping it;
   - the path's buffer and its table of names.
 - **A string copied from the data.** `func_8004B96C` copies `"Data\Final\"`
@@ -77,7 +77,7 @@ small globals.
 | `func_8004BF30` | matches | a value placed on the scale (wave 4) |
 | `func_8004C02C` | matches | the scale's length, `Len29` (wave 4) |
 | `func_8004C0E4` to `func_8004C0FC` | match | return 1 |
-| `func_8004C104` to `func_8004C184` | match | destructors |
+| `_._12CobjetVFonts` to `func_8004C184` | match | destructors |
 | `func_8004C1BC` | matches | a player given a bike |
 | `func_8004C38C` | matches | both players set up |
 | `func_8004C3FC`, `func_8004C420` | match | a player's values set |
@@ -114,11 +114,11 @@ small globals.
 ## Group B follow-up, continued
 
 - `func_8004B4B0` written and parked (150 off, most of it a shift): the
-  race's five seats (`D_800D5E48`, 8 bytes each: a colour byte and a kind,
-  1 a player, 3 the computer's, 2 a ghost) filled by the mode `D_800D5F40`
+  race's five seats (`gGameSeats`, 8 bytes each: a colour byte and a kind,
+  1 a player, 3 the computer's, 2 a ghost) filled by the mode `gGameMode`
   (a jump table) and the player count `D_800D5F3C` (a `switch`), the
   colours from `D_800D5F50` plus 1 or 8 times `D_800D5F34`, then three
-  `func_80045168` calls. The counters are initialised after the calls.
+  `ModuleRunnerPost` calls. The counters are initialised after the calls.
   Left: the original keeps the constant 1 in a saved register across
   `func_80050E88` for the player count's compare, which shifts everything
   after it by one instruction. A permuter run found only changes to the
@@ -168,7 +168,7 @@ but not the order) and the two copies of `g + i * 4` with `$v0` and
 `func_8004BA04` (the course's records: five times with their names and the
 best lap, drawn between the display's virtual calls) is written and
 parked. The calls, the strings, the colour changes (an inline that sets
-`D_800C89D8` only when it differs) and the stack slots are the original's;
+`gFontColour` only when it differs) and the stack slots are the original's;
 the display's no-argument calls and its one call taking 0 need two vtable
 entry types. Left is the record loop: the original steps two pointers (the
 time at +4 and the name at +8, in `$s4` and `$s3`) and keeps `y` in `$s0`;
@@ -249,9 +249,9 @@ it is closer. Counts are position / aligned, before -> after.
 Swaps that moved a store or a read across a call it feeds were dropped
 (checked against the original's order).
 
-- `func_8004BA04`: 257/104 -> 271/58, the `func_80080F30(font,
+- `func_8004BA04`: 257/104 -> 271/58, the `FontDrawText(font,
   b->m_04[i].m_name, 0x1E, y)` call in a `do { } while (0)`.
-- `func_8004B4B0`: 100/79 -> 212/65: the `D_800D5E48[i].m_00` store in a
+- `func_8004B4B0`: 100/79 -> 212/65: the `gGameSeats[i].m_00` store in a
   `do { } while (0)` and `n1 = 1` after `D_800CB2C8 = 1`.
 
 ### Second batch
@@ -282,7 +282,7 @@ Swaps that moved a store or a read across a call it feeds were dropped
   - `m = 8;` is set before the test, with `m = 1` on its true branch: the
     original sets 8 in the delay slot.
   - The kinds' four loops store through the seats declared 8 bytes long
-    (`extern Seat29 D_800D5E48s[1] __asm__("D_800D5E48")`, as the
+    (`extern Seat29 D_800D5E48s[1] __asm__("gGameSeats")`, as the
     colours' table already was), so GCC shifts the index before it adds
     the table's address, as the original does (15 aligned).
   - The colours' loop: the original loads `D_800D5F34` again in every
@@ -316,7 +316,7 @@ Swaps that moved a store or a read across a call it feeds were dropped
     the table in each other's registers (48 to 10).
   - The `ShowPicture` alias returning `int` is no longer needed.
   - Left: the records' table's `lui` goes into the `bne`'s delay slot
-    (the original leaves a `nop` there and reads `D_800D5F38` first; it
+    (the original leaves a `nop` there and reads `gGameTrack` first; it
     is two instructions longer). And the `-1` of the time's test and the
     last two formats' `%hi`s are in `$v0`/`$a1` where the original has
     `$t0`. None of these change it: indexing through `+`, a ternary, a
@@ -341,7 +341,7 @@ Swaps that moved a store or a read across a call it feeds were dropped
 ## Group 2o, wave 4
 
 - `func_8004BA04` (10): the record table's address with the index first
-  (`D_800D5F38 + D_800D5394`, or as a byte offset either way round)
+  (`gGameTrack + gGameRecords`, or as a byte offset either way round)
   gives the same code: the `lui` still fills the `bne`'s delay slot.
   The original's first instruction there sets `$v0`, which the branch
   reads, so reorg can't move it and leaves a `nop`.
@@ -375,7 +375,7 @@ Swaps that moved a store or a read across a call it feeds were dropped
   m_name[0]` or `(char *)&...m_time + 4`, the time through the name's
   pointer, sweep's swap/dowhile/split. Worse: the time as a stepped
   pointer too (6 aligned), the name's pointer set before the
-  `D_800C89D0` block (228), the `do { } while (0)` around the first
+  `gFontFlags` block (228), the `do { } while (0)` around the first
   call dropped (7 aligned).
 - Why the giv form loses: references are weighted by loop depth, and the
   names' giv is used in the first call, inside the `do { } while (0)`
@@ -394,3 +394,31 @@ Swaps that moved a store or a read across a call it feeds were dropped
 - `func_8004C9D0`'s `do { } while (0)` around the last test: without it `r` and `b` swap
   `$s2`/`$s3` (10 off; `r`'s register is CSE's 1 for the `== 1` test); `b` or `r` declared in
   another order (8), `b` as a `?:` (98), `return 0`/`return 1` for `r` (83). Kept.
+
+## Group D3
+
+`func_8004BA04` (5 off, 3 aligned, unchanged). The name read as
+`b->m_04[i].m_name` in the first call (no `nm` pointer) gives the
+original's preheader order with only registers off (7 off, 0 runs): the
+counter `i` and the name's strength-reduced pointer swap `$s2`/`$s3`.
+`tools/regprio.py`: the pointer has 8 references over 70 (3429), `i` 9
+over 82 (3293), the display `d` 3568; `i` needs to land between. A `do`
+around `if (!i)` gives `i` 10 references (3658) and it passes `d` too;
+`i = 0` moved earlier, the loop as `do`/`while`, the pointer's copy
+outside the `do`, `if (i == 0)`, `t` read in a `do`: no change or worse.
+The permuter (20 and 25 minutes, both bases) found nothing.
+
+## Group D3b
+
+`func_8004BA04` matches (from 5 off, 3 aligned). The name read off
+`b->m_04[i]` (no `nm` pointer), its address alone in the `do` (`do { n =
+b->m_04[i].m_name; } while (0);`) and the call after it. The `do` keeps
+CSE from sharing `i * 12` with the time's address, so loop gives each
+field a pointer of its own (without any `do`, the time is read as `b + 4`
+plus a reduced `i * 12`: 31 aligned). Around the whole call it also
+weighted the name's pointer and the call's other arguments a loop deeper:
+the pointer (8 references) outranked `i` and took `$s2`. Around the
+address alone, the pointer has 7 and goes below `i`. Tried before that:
+`i = 0` earlier in the block (duplicated into the font-mode `if`'s arms),
+the `do` around the second call or the time's read (the time's giv not
+reduced), the y in a local: 7 to 37 aligned.

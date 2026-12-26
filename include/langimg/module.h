@@ -2,6 +2,7 @@
 #define LANGIMG_MODULE_H
 
 #include "common.h"
+#include "stdarg.h"
 
 // The modules (chunks 23-27): CModule, their base (chunk_23), and the game's
 // modules on it (CModuleGameMenu, CModuleMenu, CModuleMr3). The names are
@@ -17,6 +18,18 @@
 // none (-1). Each frame (chunk_26) a module that's m_active gets its
 // virtual call 5, and one that's m_visible on the display its call 4 (it
 // draws); the display then shows the frame.
+//
+// chunk_26 makes them by kind, all three on CModuleKeep: 0x10 CModuleMr3
+// (0xD0C bytes, the race's: mr3.h), 0x11 CModuleMenu (0xD4) and 0x12
+// CModuleGameMenu (0x174). Their vtables have 24 entries (CModuleGameMenu's
+// and CModuleMr3's add more), named <Class><What> (CModuleMenuFrame): 1 the
+// destructor; 2 Create and 3 Start, given the message's argument (a module
+// that returns 0 is deleted); 4 Draw and 5 Frame; 6 Stop and 7 Destroy,
+// before it's deleted; 18 DisplayOn and 19 DisplayOff, when it's put on a
+// display and taken off (CModuleSetDisplay, CModuleClearDisplay); 20 Attach
+// and 21 Detach, its display's layout set and undone (18 calls 20, and
+// CModuleMenuAttach hooks the scene to the display); 22 and 23 SetActive and
+// SetVisible; 24 func_8003FE78; CModuleGameMenu's 25 its scene set up.
 
 extern "C" {
 // An entry of a module's vtable (GCC 2's: the adjustment of this, then the
@@ -64,12 +77,97 @@ struct CModule {
 // known): it keeps its own copies of five globals (the models' among them)
 // and puts them back when it runs
 struct CModuleKeep : CModule {
-    u8 m_6C[4];
-    int m_70; // D_800C873C's
-    int m_74; // D_800C4938's
-    int m_78; // gModels'
-    int m_7C; // D_800CBE90's
-    int m_80; // D_800CBE94's
+    struct SeqSet *m_6C;     // its sequences (seq.h; chunks 32, 34, 36c)
+    struct CanimTable *m_70; // gCobjetAnims's (canim.h)
+    int m_74;                // D_800C4938's
+    struct ModelTable *m_78; // gModels' (cobjet.h)
+    int m_7C;                // D_800CBE90's
+    int m_80;                // D_800CBE94's
+};
+
+// The scene a module shows (chunks 19-23's, made from a file: its items,
+// views and scripts: scene.h)
+struct Scene;
+// The race's module (mr3.h)
+struct CModuleMr3;
+
+struct CModuleGameMenu;
+
+// A key's flags: chunk_25 sets them as bit-fields, chunk_23 tests them as a word
+struct GameMenuKeyBits {
+    u32 m_a : 2;
+    u32 m_b : 2;
+    u32 m_c : 2;
+    u32 m_d : 2;
+    int m_e : 2; // on
+    u32 m_f : 2;
+    int m_key : 20;
+};
+
+// What a key starts (GameMenuKeys' m_keys, by m_found)
+struct GameMenuKey {
+    int m_00; // the page it opens (a ScenePage *), or 0
+    int m_04;
+    int m_08; // the time left
+    int m_0C; // a sound, or -1
+    union {
+        int m_10; // flags
+        GameMenuKeyBits m_bits;
+    };
+};
+
+// The game menu's keys (0x90 bytes, CModuleGameMenu + 0xA8; chunk_25)
+struct GameMenuKeys {
+    int m_00;
+    int m_04;
+    GameMenuKey m_keys[6];
+    int m_count;              // 0x80
+    int m_current;            // 0x84: the key of the scene's page, or -1
+    int m_found;              // 0x88: the one found next, or -1
+    CModuleGameMenu *m_owner; // 0x8C
+};
+
+// The game menu's module (CModuleGameMenu, 0x174 bytes, kind 0x12: chunks
+// 23-25)
+struct CModuleGameMenu : CModuleKeep {
+    u8 m_84[0x18];
+    void *m_9C; // func_80078244's (0x194 bytes)
+    Scene *m_A0;
+    int m_A4;
+    GameMenuKeys m_keys; // 0xA8
+    CModuleMr3 *m_138;   // the race's module
+    int m_13C;
+    s8 m_140;
+    s8 m_141;
+    u8 m_142[2];
+    int *m_144;
+    int m_148;
+    int m_14C;
+    int m_150;
+    int m_154;
+    int m_158;
+    int m_15C;
+    int m_160;
+    int m_164;
+    int m_168;
+    int m_16C;
+    int m_170;
+};
+
+// The menu's module (CModuleMenu, 0xD4 bytes, kind 0x11: chunks 26-27)
+struct CModuleMenu : CModuleKeep {
+    u8 m_84[0x18];
+    u8 m_9C[4]; // a word its script sets
+    void *m_A0; // func_80078244's (0x194 bytes): the screen's camera
+    Scene *m_A4;
+    void *m_A8; // its script's data (func_800A5530's)
+    int m_AC;
+    int m_B0;
+    int m_B4;
+    int m_B8;
+    int m_BC[2];
+    int m_C4[2];
+    int m_CC[2];
 };
 
 extern ModuleVtEntry gCModuleVtable[] __asm__("_vt.7CModule");
@@ -79,18 +177,137 @@ extern int D_800CAE60; // the next m_id
 CModule *CModuleInit(CModule *o) __asm__("__7CModule");
 void CModuleDelete(CModule *o, int flags) __asm__("_._7CModule");
 void CModuleSetName(CModule *o, const char *name) __asm__("SetName__7CModulePCc");
-int func_8003FD2C(CModule *o);
-int func_8003FD4C(CModule *o, int a);
-void func_8003FD54(CModule *o);
-int func_8003FD5C(CModule *o, int s);
-int func_8003FDD4(CModule *o);
-int func_8003FE1C(CModule *o);
-void func_8003FE5C(CModule *o, int on);
+int CModuleCreate(CModule *o);
+int CModuleStart(CModule *o, int a);
+void CModuleDestroy(CModule *o);
+int CModuleSetDisplay(CModule *o, int s);
+int CModuleClearDisplay(CModule *o);
+int CModuleDisplayOff(CModule *o);
+void CModuleSetActive(CModule *o, int on) __asm__("SetActive__7CModulei");
 void func_8003FE78(CModule *o, int on);
-void func_8003FEC4(CModule *o, int on);
+void CModuleSetVisible(CModule *o, int on) __asm__("SetVisible__7CModulei");
 
 CModuleKeep *CModuleKeepInit(CModuleKeep *o);
 void CModuleKeepDelete(CModuleKeep *o, int flags);
+// Its vtable's entries 2 to 7 and 21 (chunk_25): each but 2 and 3 first puts
+// its five globals back (the models' among them)
+void CModuleKeepCreate(CModuleKeep *k);       // 2: they're cleared, then CModuleCreate
+void CModuleKeepStart(CModuleKeep *k, int a); // 3: they're cleared, then CModuleStart
+int CModuleKeepDraw(CModuleKeep *k);          // 4
+int CModuleKeepFrame(CModuleKeep *k);         // 5: m_04 counted
+void CModuleKeepStop(CModuleKeep *k);         // 6
+void CModuleKeepDestroy(CModuleKeep *k);      // 7: then CModuleDestroy
+int CModuleKeepDetach(CModuleKeep *k);        // 21: 1
+// The layout of its display set (display.h's DisplaySetLayout)
+int CModuleKeepSetLayoutV(CModuleKeep *k, int force, int mode, va_list ap);
+int CModuleKeepSetLayout(CModuleKeep *k, int force, int mode, ...);
+
+// The game menu's keys (chunk_25)
+void GameMenuKeysInit(GameMenuKeys *l);
+int GameMenuKeysAdd(GameMenuKeys *l, int key, void *a, int f, int b, int c, int x, int y, int z);
+int GameMenuKeysFindFrom(GameMenuKeys *l, int i);
+int GameMenuKeysFindNext(GameMenuKeys *l);
+int GameMenuKeysFindCurrent(GameMenuKeys *l);
+GameMenuKey *GameMenuKeysCurrent(GameMenuKeys *l);
+GameMenuKey *GameMenuKeysFind(GameMenuKeys *l, int key);
+
+// The modules' constructors, destructors and vtables, under their mangled
+// names
+extern ModuleVtEntry gCModuleGameMenuVtable[] __asm__("_vt.15CModuleGameMenu");
+CModuleGameMenu *CModuleGameMenuInit(CModuleGameMenu *o) __asm__("__15CModuleGameMenu");
+void CModuleGameMenuDelete(CModuleGameMenu *o, int flags) __asm__("_._15CModuleGameMenu");
+extern ModuleVtEntry gCModuleMenuVtable[] __asm__("_vt.11CModuleMenu");
+CModuleMenu *CModuleMenuInit(CModuleMenu *o) __asm__("__11CModuleMenu");
+void CModuleMenuDelete(CModuleMenu *o, int flags) __asm__("_._11CModuleMenu");
+extern ModuleVtEntry gCModuleMr3Vtable[] __asm__("_vt.10CModuleMr3");
+CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) __asm__("__10CModuleMr3");
+void CModuleMr3Delete(CModuleMr3 *o, int flags) __asm__("_._10CModuleMr3");
+
+// The modules' runner (chunks 25-26), gModuleRunner: the list of the modules
+// that run, sorted by their sub-kind, and the messages that make, start and
+// delete them. Each frame (ModuleRunnerFrame) it ticks, runs the messages,
+// stops the modules whose time is up, and calls the rest.
+
+// A message (0x50 bytes; ModuleRunnerPost): free (m_00 1), or run in pass
+// m_10 once its delay has passed
+struct ModuleMsg {
+    int m_00;      // 1: free
+    int m_04;      // its delay, or -1
+    int m_08;      // when it was posted
+    int m_0C;      // what: 1 a module stopped and deleted, 2 one made, 8 the slots set
+    int m_10;      // the pass it runs in
+    CModule *m_14; // the module
+    int m_18;      // the kind to make
+    int m_1C;      // its sub-kind
+    int *m_20;     // its setup's argument
+    int m_24;
+    struct ModuleSlotsOwner *m_28; // the slots' owner (8)
+    int m_2C;                      // how many of m_30
+    int m_30[8];                   // the slots' kinds
+};
+
+// A node of the modules' list
+struct ModuleNode {
+    ModuleNode *m_next;
+    ModuleNode *m_prev;
+    CModule *m_obj;
+};
+
+// What the slots tell: the modules made for them, and their arguments
+struct ModuleSlotsOwner {
+    int m_00;
+    int *m_04;               // the modules made, by slot
+    int *m_08;               // their arguments
+    int m_0C;                // how many
+    ModuleVtEntry *m_vtable; // 0x10
+};
+
+// The slots: a kind each, and the module made for it
+struct ModuleSlots {
+    ModuleSlotsOwner *m_00;
+    int *m_04; // the kinds
+    int *m_08; // the modules made
+    int *m_0C; // their arguments
+    int *m_10; // their passes
+    int *m_14;
+    int m_18; // how many
+};
+
+struct ModuleRunner {
+    ModuleMsg m_msgs[8];
+    ModuleSlots m_slots; // 0x280
+    int m_29C;           // frames run
+    int m_2A0;
+    int m_2A4;          // the frame's time
+    int m_2A8;          // the last frame's
+    int m_2AC;          // the time
+    int m_2B0;          // the first frame's
+    ModuleNode *m_list; // 0x2B4
+};
+
+extern ModuleRunner gModuleRunner;
+extern int gModuleRunnerUsers; // how many hold it (it's made by the first)
+extern CModule *gModuleAdding; // the module being added or run
+
+ModuleRunner *ModuleRunnerInit(ModuleRunner *o);
+void ModuleRunnerDelete(ModuleRunner *o, int flags);
+void ModuleRunnerTick(ModuleRunner *o, int start);
+ModuleMsg *ModuleMsgInit(ModuleMsg *m);
+ModuleMsg *ModuleRunnerPost(ModuleMsg *msgs, int pass, int delay, int what, ...);
+int ModuleRunnerRunMessages(ModuleRunner *o);
+int ModuleRunnerFrame(ModuleRunner *o);
+int ModuleRunnerAdd(ModuleRunner *o, CModule *x, int sub, int life, int a);
+CModule *ModuleRunnerFind(ModuleRunner *o, int kind, int sub);
+ModuleNode *ModuleRunnerLast(ModuleRunner *o);
+int ModuleRunnerRemove(ModuleRunner *o, CModule *x);
+int ModuleRunnerRemoveKind(ModuleRunner *o, int kind);
+int ModuleRunnerStart(ModuleRunner *o, CModule *x, int life, int a);
+ModuleSlots *ModuleSlotsInit(ModuleSlots *s);
+void ModuleSlotsDelete(ModuleSlots *s, int flags);
+void ModuleRunnerSetSlots(ModuleRunner *o, ModuleSlotsOwner *owner, ...);
+void ModuleRunnerSetSlotsV(ModuleRunner *o, ModuleSlotsOwner *owner, int n, int *kinds);
+void ModuleRunnerRelease(void);
+void ModuleRunnerAcquire(void);
 }
 
 #endif

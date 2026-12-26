@@ -1,6 +1,7 @@
 #include "common.h"
 #include "psyq.h"
 #include "langimg/vecmath.h"
+#include "langimg/race.h"
 
 void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
 
@@ -12,25 +13,17 @@ void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
  * (docs/matching/issue-43-langimg-chunk42.md). */
 
 extern "C" {
-// A bike (chunk_09's Bike)
+// An entry's bike, as chunk_42 reads it (race.h's RaceEntry::m_bike is its base, RaceEntryX)
+#define BIKE42(e) ((Model42 *)(e)->m_bike)
 struct Model42;
-struct Owner42 {
-    u32 m_00; // its kind in bits 1-5
-    u8 m_04[0x2C];
-    struct Model42 *m_30;
-    u8 m_34[0x10];
-    s8 m_44; // its player's index
-    u8 m_45[0x142];
-    s8 m_187;
-};
 // A link to another bike (chunk_43's Link43)
 struct Link42 {
-    Owner42 *m_00;
+    RaceEntry *m_00;
 };
 // A bike's model (chunk_43's Model43)
 struct Model42 {
     u8 m_00[0x54];
-    struct Owner42 *m_54;
+    RaceEntry *m_54;
     s8 m_58;
     u8 m_59[0xB];
     Vector3 m_64;
@@ -153,7 +146,7 @@ struct Tab42 {
     u8 m_00[0x34];
     int m_34;
     u8 m_38[0x3C];
-    Owner42 *m_74;
+    RaceEntry *m_74;
     u8 m_78[0x4];
     int m_7C;
 };
@@ -202,7 +195,7 @@ static inline void VecZero42(Vector3 *v) {
 void func_800653F4(Model42 *m, int mask, Tab42 *t) {
     Vector3 a, c, b;
     int two = 2;
-    Owner42 *own = m->m_54;
+    RaceEntry *own = m->m_54;
     Vector3 *pa = &a, *pc = &c, *pb = &b;
 
     do {
@@ -232,7 +225,7 @@ void func_800653F4(Model42 *m, int mask, Tab42 *t) {
                     s2 += (v - s2) * m->m_1DC >> 12;
                 }
                 if (m->m_494 & 0x200) {
-                    int l = t->m_74->m_30->m_10C;
+                    int l = BIKE42(t->m_74)->m_10C;
                     int k = D_800CB42C >> 2;
 
                     if (s1 < l) {
@@ -336,46 +329,16 @@ void func_800653F4(Model42 *m, int mask, Tab42 *t) {
                 }
             }
         }
-        m = m->m_1B4.m_00->m_30;
-    } while (KIND42(m->m_54->m_00) == two && own != m->m_54);
+        m = BIKE42(m->m_1B4.m_00);
+    } while (KIND42(m->m_54->m_flags) == two && own != m->m_54);
 }
 
 extern "C" {
-// A lane's record of a track's point (32 bytes)
-struct Rec42 {
-    u8 m_00[6];
-    s8 m_06; // the lean, in 1/8ths
-    s8 m_07; // the speed, in 1/512ths
-    u8 m_08[6];
-    u8 m_0E; // the target speed
-    u8 m_0F; // bit 7: a stop
-    u8 m_10[0x10];
-};
-// A track's point (20 bytes)
-struct Pt42 {
-    Vector3 m_00;
-    u8 m_0C[6];
-    u8 m_12; // the room to the left and the right
-    u8 m_13;
-};
-// A section of the track (20 bytes)
-struct Sec42 {
-    int m_00; // how many points
-    Pt42 *m_04;
-    Rec42 **m_08; // by lane
-    u8 m_0C[4];
-    int m_10; // where it joins the main section
-};
-struct Trk42 {
-    u8 m_00[0x28];
-    Sec42 *m_28;
-};
 struct Game42 {
     u8 m_00[0x3EC];
-    Trk42 *m_3EC;
+    Track *m_3EC;
 };
 
-int func_8001B76C(Trk42 *t);
 void func_80065954(Model42 *m, Game42 *g);
 }
 
@@ -383,12 +346,12 @@ void func_80065954(Model42 *m, Game42 *g);
 // side section to where it joins the main one
 #define NEXT42(secs, s, pt) \
     do { \
-        Sec42 *e_ = &(secs)[s]; \
+        TrackGateList *e_ = &(secs)[s]; \
 \
-        if (++(pt) >= e_->m_00) { \
+        if (++(pt) >= e_->m_count) { \
             (pt) = 0; \
             if (s) { \
-                (pt) = e_->m_10; \
+                (pt) = e_->m_rejoin; \
                 (s) = 0; \
             } \
         } \
@@ -415,15 +378,15 @@ void func_80065954(Model42 *m, Game42 *g);
 int VecAddI(Vector3 *v, Vector3 *a) __asm__("VecAdd");
 void func_80065954(Model42 *m, Game42 *g) {
     Vector3 a, b, c, d, e, f;
-    Owner42 *own = m->m_54;
+    RaceEntry *own = m->m_54;
     int big = 0x1388000;
     Vector3 *pd = &d;
     Vector3 *pa = &a, *pc = &c, *pb = &b, *pf = &f, *pe = &e;
 
     do {
-        Trk42 *t = g->m_3EC;
+        Track *t = g->m_3EC;
 
-        if (func_8001B76C(t)) {
+        if (TrackHasGates(t)) {
             VecCopyL42(&m->m_2F0, &m->m_2E4);
             if (m->m_278 > 0) {
                 int p2 = m->m_200;
@@ -431,13 +394,13 @@ void func_80065954(Model42 *m, Game42 *g) {
                 int frac = m->m_1DC;
                 int pt = p2;
                 int s;
-                Sec42 *secs;
+                TrackGateList *secs;
                 int sn;
                 int pn;
 
                 if (m->m_3F0 == 2) {
-                    Rec42 *r1 = &t->m_28[m->m_1F4].m_08[lane][m->m_1F8];
-                    Rec42 *r2 = &t->m_28[m->m_1FC].m_08[lane][p2];
+                    TrackLine *r1 = &t->m_lists[m->m_1F4].m_lines[lane][m->m_1F8];
+                    TrackLine *r2 = &t->m_lists[m->m_1FC].m_lines[lane][p2];
 
                     if (m->m_3FC) {
                         if (r2->m_0F & 0x80) {
@@ -467,10 +430,10 @@ void func_80065954(Model42 *m, Game42 *g) {
                     }
                 }
                 s = m->m_1FC;
-                VecCopyL42(&b, &t->m_28[s].m_04[pt].m_00);
-                VecCopyL42(pa, &t->m_28[m->m_1F4].m_04[m->m_1F8].m_00);
+                VecCopyL42(&b, &t->m_lists[s].m_gates[pt].m_pos);
+                VecCopyL42(pa, &t->m_lists[m->m_1F4].m_gates[m->m_1F8].m_pos);
                 VecSubToV(pd, pa, &b);
-                secs = t->m_28;
+                secs = t->m_lists;
                 VecLength(pd);
                 NEXT42(secs, s, pt);
                 if (m->m_3F0 == 2) {
@@ -478,7 +441,7 @@ void func_80065954(Model42 *m, Game42 *g) {
                     NEXT42(secs, s, pt);
                 }
                 if (m->m_3FC) {
-                    while (!(secs[s].m_08[lane][pt].m_0F & 0x80)) {
+                    while (!(secs[s].m_lines[lane][pt].m_0F & 0x80)) {
                         NEXT42(secs, s, pt);
                     }
                 }
@@ -486,9 +449,9 @@ void func_80065954(Model42 *m, Game42 *g) {
                 pn = pt;
                 NEXT42(secs, sn, pn);
                 do {
-                    VecCopyL42(&b, &secs[s].m_04[pt].m_00);
+                    VecCopyL42(&b, &secs[s].m_gates[pt].m_pos);
                 } while (0);
-                VecCopyL42(&c, &t->m_28[sn].m_04[pn].m_00);
+                VecCopyL42(&c, &t->m_lists[sn].m_gates[pn].m_pos);
                 VecSub(pc, pb);
                 VecMul(pc, frac);
                 VecShr(pc, 12);
@@ -496,14 +459,14 @@ void func_80065954(Model42 *m, Game42 *g) {
                 if (!m->m_14D) {
                     int dot;
                     int h;
-                    Pt42 *p;
+                    TrackGate *p;
                     int lo;
                     int hi;
                     Vector3 *p164;
                     Vector3 *p174;
                     int k;
 
-                    VecCopyL42(pd, &t->m_28[m->m_1FC].m_04[m->m_200].m_00);
+                    VecCopyL42(pd, &t->m_lists[m->m_1FC].m_gates[m->m_200].m_pos);
                     VecSub(pd, &a);
                     VecMul(pd, frac);
                     VecShr(pd, 12);
@@ -513,9 +476,9 @@ void func_80065954(Model42 *m, Game42 *g) {
                     e.vz = -m->m_1C8;
                     VecSubToV(pf, &m->m_64, pd);
                     dot = VecDotFix(&e, pf);
-                    h = t->m_28[s].m_08[lane][pt].m_07;
+                    h = t->m_lists[s].m_lines[lane][pt].m_offset;
                     h <<= 9;
-                    h += ((t->m_28[sn].m_08[lane][pn].m_07 << 9) - h) * frac >> 12;
+                    h += ((t->m_lists[sn].m_lines[lane][pn].m_offset << 9) - h) * frac >> 12;
                     if (m->m_3F0 == 7) {
                         h = (h + m->m_348 * 7);
                         h >>= 3;
@@ -527,7 +490,7 @@ void func_80065954(Model42 *m, Game42 *g) {
                         h >>= 1;
                     }
                     m->m_348 = h;
-                    p = &t->m_28[m->m_1F4].m_04[m->m_1F8];
+                    p = &t->m_lists[m->m_1F4].m_gates[m->m_1F8];
                     lo = p->m_12 << 8;
                     hi = -(p->m_13 << 8);
                     if (dot < lo && hi < dot) {
@@ -576,8 +539,8 @@ void func_80065954(Model42 *m, Game42 *g) {
             VecCopyL42(&m->m_78, &m->m_64);
             VecAddI(&m->m_64, &a);
         }
-        m = m->m_1B4.m_00->m_30;
-    } while (KIND42(m->m_54->m_00) == 2 && own != m->m_54);
+        m = BIKE42(m->m_1B4.m_00);
+    } while (KIND42(m->m_54->m_flags) == 2 && own != m->m_54);
 }
 #else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_42", func_80065954);
@@ -646,12 +609,12 @@ static inline void MulT42(MATRIX *a, MATRIX *r, MATRIX *out) {
  * floor when in the air), its velocity from its speed, and its matrix rebuilt from the direction
  * and its lean. */
 void func_800663AC(Model42 *m, Game42 *g) {
-    Owner42 *own = m->m_54;
+    RaceEntry *own = m->m_54;
 
     do {
-        Trk42 *t = g->m_3EC;
+        Track *t = g->m_3EC;
 
-        if (func_8001B76C(t)) {
+        if (TrackHasGates(t)) {
             Vector3 a, b, c;
 
             a = m->m_404;
@@ -813,7 +776,7 @@ void func_800663AC(Model42 *m, Game42 *g) {
                     } else {
                         // the slope read alone and scaled in place (the original's lb and sll
                         // in one register)
-                        int v = t->m_28[m->m_1F4].m_08[m->m_210][m->m_1F8].m_06;
+                        int v = t->m_lists[m->m_1F4].m_lines[m->m_210][m->m_1F8].m_06;
 
                         v *= 8;
                         v = (m->m_2A0 * 2 + v) / 3;
@@ -966,8 +929,8 @@ void func_800663AC(Model42 *m, Game42 *g) {
                 }
             }
         }
-        m = m->m_1B4.m_00->m_30;
-    } while (KIND42(m->m_54->m_00) == 2 && own != m->m_54);
+        m = BIKE42(m->m_1B4.m_00);
+    } while (KIND42(m->m_54->m_flags) == 2 && own != m->m_54);
 }
 
 void func_800671EC(Model42 *m) {

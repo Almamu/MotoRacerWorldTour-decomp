@@ -29,10 +29,10 @@ globals.
 ## Notes
 
 - **A tile's constructor and destructor, inline.** `func_80088AA8` and
-  `func_80088BBC` call `func_800893C8` before each `__builtin_delete`,
+  `func_80088BBC` call `ScreenDelete` before each `__builtin_delete`,
   and run a loop from the end of an array before `__builtin_vec_delete`
   (the count read from the cookie). `func_80088BBC` sets ten words of the
-  part at 0xA0, then calls `func_800893E8` on it and `func_80095684` on
+  part at 0xA0, then calls `LensSetup` on it and `ScreenInit` on
   the tile. With `Tile59` given an inline constructor and destructor that
   make those calls, and its part an inline constructor of its own, plain
   `delete`, `delete[]` and `new Tile59` matched.
@@ -238,5 +238,5 @@ globals.
 ## Group 5af: siblings
 
 - `ScreenListSetLayout` (172 aligned): no sibling. Its setters
-  (`func_80095860` and the rest) are only called here; chunk_66 defines
+  (`ScreenSetMarginLeft` and the rest) are only called here; chunk_66 defines
   them.

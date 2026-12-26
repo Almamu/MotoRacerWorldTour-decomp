@@ -7,7 +7,7 @@ code stays in `src/`.
 
 | Library | What | Where | Compiler and flags |
 |---|---|---|---|
-| [`lib/sound/`](../lib/sound) | The game's sound engine: SPU voices, VAB banks, reverb, sound slots; and the 3D sounds' emitters and listeners | `LANGIMG.DAT` 0x80011820-0x80014CB8 (chunk_00, chunk_01) | GCC 2.91.66, `-mno-split-addresses`, divisions without checks; chunk_01 with `-G0` |
+| [`lib/sound/`](../lib/sound) | The game's sound engine: SPU voices, VAB banks, reverb, sound slots; and the 3D sounds' emitters and listeners | `LANGIMG.DAT` 0x80011820-0x80014CB8 (chunk_00 to chunk_00d, chunk_01) | GCC 2.91.66, `-mno-split-addresses`, divisions without checks; chunk_00b with split addresses, chunk_00c with `-fno-rerun-cse-after-loop`, chunk_01 with `-G0` |
 | [`lib/cdaudio/`](../lib/cdaudio) | The game's CD audio: music tracks from the disc, fades, the drive's callback | `LANGIMG.DAT` 0x80014CB8-0x80015798 (chunk_01b) | GCC 2.91.66, `-G0`, split addresses, divisions with checks |
 | [`lib/psyq/`](../lib/psyq) | Sony's PsyQ runtime libraries, from the startup code on | `LANGIMG.DAT` 0x800A7084-0x800B71D8 (lib_00-lib_07), `SCES_030.37` 0x80136B4C-0x8014C22C (lib_00-lib_10) | the executable's own (not identified; mostly matched by Sony's objects, `make sdk`) |
 
@@ -94,7 +94,7 @@ was cut at 0x80014CB8:
 The first chunk of the game, 43 functions: voices (24), sound slots (30,
 20 bytes each, handles of slot number and serial), the VAB tone table,
 reverb, CD audio volume, the volume curve by distance and 3D placement.
-32 match and 11 are parked
+34 match and 9 are parked
 (docs/matching/issue-1-langimg-sound.md).
 
 **Compiler: GCC 2.91.66**, the boot executable's, not the game's 2.95.2:
@@ -128,8 +128,24 @@ ranges: the voice code (to `func_800121C0`) needs unsplit addresses and
 the second CSE pass, the note code from `func_800121F4` wants split
 addresses, the slot code around `func_80012F7C` no second pass, the 3D
 code the second pass (the table is in issue-1-langimg-sound.md, "The
-flags, function by function"). If that holds, chunk_00 is cut into one
-chunk per file, each with its own flags.
+flags, function by function"). So chunk_00 is cut into one chunk per
+supposed file (group D1), each with its own flags:
+
+| Chunk | From | What | Flags (besides the library's) |
+|---|---|---|---|
+| chunk_00 | 0x80011820 | voices, banks | the library's |
+| chunk_00b | 0x800121F4 | notes: voices found and started, the volume by distance | split addresses (`langimg.chunk_00b_CFLAGS :=`) |
+| chunk_00c | 0x80012F40 | sound slots | `-fno-rerun-cse-after-loop` |
+| chunk_00d | 0x80013440 | the listener (3D) | the library's |
+
+With that `func_800128E8` and `func_80012F7C` match as they were parked,
+and every matched function still matches. The cuts are at the first
+function that needs a flag and the last before one that can't have it,
+except chunk_00b/chunk_00c: `func_80012E58` and `func_80012F40` match
+either way, and the cut is put before `func_80012F40`, the first that
+takes a slot's handle. chunk_00c ends before the empty `func_80013440`,
+where the listener's code starts (`func_8001355C` needs the second CSE
+pass).
 
 That it was built apart, with the compiler the boot executable uses,
 suggests a library Delphine kept and reused rather than code written for
@@ -180,7 +196,7 @@ tools/psyq_sigs.py ../psx_psyq_signatures symbols build/sdk   # the block to pas
 ```
 
 **Sony's objects.** `tools/fetch_psyq.sh` downloads the runtime libraries
-4.3, 4.4 (with Sony's `patches/`) and 4.7 from archive.org's `ps1_sdks`
+4.3, 4.4 (with Sony's `patches/`), 4.6 and 4.7 from archive.org's `ps1_sdks`
 collection, and decomp.me's `psyq-obj-parser`, into `tools/psyq/` (ignored;
 nothing of it is committed), checking everything against
 `tools/psyq.sha256`. Then `make sdk`:
@@ -193,9 +209,24 @@ nothing of it is committed), checking everything against
    executables use libcd (its strings are there).
 2. `tools/psyq_link.py` rewrites the linker script: each library chunk
    becomes one object per function, and the functions that a matched
-   object without data of its own covers are replaced by that object's
-   `.text`. Symbols the objects need that this build doesn't define get
-   their addresses from the original executable's relocated instructions.
+   object covers are replaced by that object's `.text`. Symbols the
+   objects need that this build doesn't define get their addresses from
+   the original executable's relocated instructions.
+   An object with data of its own is linked whole: each of its sections
+   (`.data`, `.rdata`, `.bss`) is found where its code refers to it, every
+   byte equal but its relocations (data nothing refers to, a module's own
+   unused copy of a table, by its bytes, in link order), and cut out of
+   the disassembly there: `.rdata` out of its functions' read-only data
+   (splat puts some of the next module's with it; that stays asm), the
+   rest out of `asm/<target>/data/`, which this build assembles in pieces
+   around it. The labels cut out get their addresses. A label there that
+   other code uses, before any of the object's symbols, means the object
+   isn't alone there: it isn't linked. Its commons (PsyQ's `XBSS`, which
+   psylink allocates apart from the object, and psyq-obj-parser puts in
+   its `.bss`) are linked where the original has them. Releases whose
+   `.text` is the same can differ in their data (each module's version
+   stamp, `Ps`, the version and a date): the first whose data is the
+   original's is linked.
 3. `tools/sdk_build.sh` assembles, links and compares the result
    (`build/sdk/*.bin`), and records the replaced functions, which
    `tools/chunks.py` then counts as done.
@@ -205,17 +236,47 @@ The normal build stays on the tracked asm, so it needs none of this.
 | | Game | Boot executable |
 |---|---|---|
 | Library functions named | 194 of 325 | 213 of 339 |
-| SDK objects found whole | 103 (23 KB of 66 KB) | 122 (44 KB of 88 KB) |
-| Linked by `make sdk` | 76 objects, 8.2 KB, 80 functions | 88 objects, 21.9 KB, 97 functions |
-| SDK release | 4.3 (several objects are only in 4.3); one libpad object only in 4.7 | 4.4 (several only in 4.4); a libpad and a libsnd object only in 4.7 |
+| SDK objects found whole | 111 (23 KB of 66 KB) | 129 (44 KB of 88 KB) |
+| Linked by `make sdk` | 108 objects (19 with data), 21.6 KB, 129 functions | 125 objects (27 with data), 41.2 KB, 147 functions |
+| SDK release | 4.3 (several objects are only in 4.3); one libpad object only in 4.7; libcd's smallest modules (`S_0xx`, `SYS`, `BIOS_2`) only in 4.6 | 4.4 (several only in 4.4); a libpad and a libsnd object only in 4.7; libcd's smallest modules only in 4.6 |
 
-The other found objects have data of their own, which is still in the data
-disassembly; they can be linked once the data is split by chunk (#101).
-The rest of the library code matches no release: libcd's `BIOS.OBJ`, for
-one, is 4.3/4.4's for its first 0x1100 bytes, but the game's `CD_init` has
-debug `printf` calls that no released version has, so the game linked a
-library build Sony shipped some other way. That code stays asm (and could
-be decompiled, with the SDK's objects as a reference).
+The found objects not linked, and why (`make sdk` prints it):
+
+- libpad's `PDMAIINI` (4.6's and 4.7's): its `.data` is one word in the
+  executables, padded to 16 bytes in the releases' object.
+- libpad's `PADPORTD`: libspu's `_SpuSetAnyVoice` uses a buffer inside
+  its `.bss`.
+- libcd's `BIOS_2` (4.6's): its `.data` is in five places, the variables
+  of the one `BIOS.OBJ` the executables have (4.6 split it in modules).
+- In the boot executable, libsnd's `VM_F`: its `.bss` has its own
+  variables mixed with commons, which aren't where psyq-obj-parser puts
+  them.
+
+The rest of the library code matches no release. By library (the
+functions in `lib/psyq/`, those without a name counted with the library
+before them; "closest" is the release whose object differs least there):
+
+| Library | Game: linked of | Boot: linked of | What isn't, and why |
+|---|---|---|---|
+| libapi | 33 of 34 | 22 of 24 | Boot: `COUNTER` (`SetRCnt`) is no release's (closest 4.1, half its words differ) |
+| libc, libc2 | 16 of 22 | 14 of 18 | `PUTCHAR` (`_putchar`) and the game's `ATOI` (closest 4.1, its last 8 words differ) are no release's; `malloc`, `free` and `tolower` match no object or signature (they're named from the SDK objects' calls) |
+| libcard | 20 of 39 | | the 19 without a name after it (statics and code no signature knows) |
+| libcd | 11 of 43 | 17 of 49 | `BIOS` (`CD_init`, `CD_sync`, ...) is 4.3/4.4's for its first 0x1100 bytes, then `CD_init` has debug `printf` calls no release has; `SYS` (`CdControl`, ...), `CDR_1` (`CdRead`) and the boot's `C_004` differ from every release (4.1 and 4.6 closest): the executables' libcd is a build Sony shipped some other way |
+| libetc | 5 of 18 | 5 of 18 | `INTR` (the callbacks, `SetIntrMask`) differs from every release in most words |
+| libgpu | 1 of 47 | 3 of 44 | `SYS` (`ResetGraph`, `DrawSync`, `DrawOTag`, ...), `FONT` (`FntPrint`), the game's `EXT` (`SetDefDrawEnv`): no release is close, another build |
+| libgte | 5 of 14 | 3 of 28 | the ones without a name (no signature knows them) |
+| libpad | 12 of 49 | 12 of 49 | `PADCMD` is the releases' but for 6 words, `PADENTRY` and `PADMAIN` differ in most; `PADPORTD`, `PDMAIINI` above |
+| libpress | 0 of 11 | 0 of 11 | `LIBPRESS` (`DecDCTin`, ...) differs from every release |
+| libsn | 4 of 7 | 1 of 4 | `SNMAIN` (`__SN_ENTRY_POINT`): psyq-obj-parser can't convert it (expression type 54) |
+| libsnd | | 43 of 50 | `UT_REV` is 4.6's but for the nop that pads it to 8 bytes (the boot's has none); `SSSTOP`, `UT_KEY`, `VM_N2P`, `VS_VH` differ from every release; `VM_F` above |
+| libspu | 22 of 43 | 27 of 46 | `SPU` (`_spu_init`, `_spu_t`, ...), `S_M_UTIL`, `S_N2P`, `SR_GAKS` differ from every release |
+| all | 129 of 327 | 147 of 341 | |
+
+That code stays asm. The rule is that Sony's code comes from the SDK, so
+it isn't decompiled; the releases' objects are a close reference for
+anyone checking what it does. The runtime libraries 4.0 and 4.1 of the
+same collection add nothing (every object of theirs found here is 4.3's
+too), and it has no 4.2 or 4.5.
 
 Splat finds the library functions' boundaries itself; `symbol_addrs.txt`
 gives sizes only for one-function objects (the BIOS call stubs, which

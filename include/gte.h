@@ -28,7 +28,7 @@
                      : \
                      : "r"(m) \
                      : "$3", "$4")
-// The same through $a2 and $a3 (chunk_03's func_80018954)
+// The same through $a2 and $a3 (chunk_03's CobjetScreenPosition)
 #define GTE_SET_ROT_A23(m) \
     __asm__ volatile("lw $6, 0(%0)\n\tlw $7, 4(%0)\n\t" \
                      "ctc2 $6, $0\n\tctc2 $7, $1\n\t" \
@@ -55,7 +55,7 @@
     __asm__ volatile("ctc2 %0, $5\n\tctc2 %1, $6\n\tctc2 %2, $7" : : "r"(x), "r"(y), "r"(z))
 // The translation cleared: one operand for the three moves, so reload loads
 // the 0 into one register (three operands of 0 take three: chunk_07's
-// func_8001FEE4)
+// ParticlesDrawLines)
 #define GTE_SET_TRANS_0() __asm__ volatile("ctc2 %0, $5\n\tctc2 %0, $6\n\tctc2 %0, $7" : : "r"(0))
 // V0, from its words
 #define GTE_SET_V0(xy, z) __asm__ volatile("mtc2 %0, $0\n\tmtc2 %1, $1" : : "r"(xy), "r"(z))
@@ -92,7 +92,7 @@
 #define GTE_AVSZ4() __asm__ volatile(".word 0x4B68002E")
 #define GTE_NCLIP() __asm__ volatile(".word 0x4B400006")
 // The light matrix, from a matrix's first 5 words (through $v0 and $v1;
-// the original declares only $v1 clobbered: func_8001DFD8)
+// the original declares only $v1 clobbered: FrustumCullBegin)
 #define GTE_SET_LIGHT_M(m) \
     __asm__ volatile("lw $2, 0(%0)\n\tlw $3, 4(%0)\n\t" \
                      "ctc2 $2, $8\n\tctc2 $3, $9\n\t" \

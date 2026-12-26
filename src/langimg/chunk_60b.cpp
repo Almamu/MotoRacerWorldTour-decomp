@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/mr3.h"
 
 /* chunk_60's func_8008A70C (docs/matching/issue-61-langimg-chunk60.md). */
 
@@ -57,17 +58,6 @@ struct Spr60 {
     short m_06;
     Node68 *m_08[2]; // per holder
 };
-struct Tbl60 {
-    u8 m_00[0x50];
-    Spr60 *m_50;
-    u8 m_54[4];
-    short *m_58;
-};
-struct Game60 {
-    u8 m_00[0xC70];
-    Tbl60 *m_C70;
-};
-extern Game60 *gRace;
 // What func_8008A70C is given: the entry's index at 0xA
 struct Want60 {
     u8 m_00[0xA];
@@ -113,9 +103,9 @@ static inline Node68 *Take60(Pool60 *p) {
 void func_8008A70C(Hold60 *h, Want60 *w) {
     if (gRace && w) {
         Model60 *m = h->m_04->m_28;
-        Tbl60 *b = gRace->m_C70;
-        Spr60 *tbl = b->m_50;
-        short *ids = b->m_58;
+        World *b = gRace->m_world;
+        Spr60 *tbl = (Spr60 *)b->m_sectors;
+        short *ids = b->m_indices;
         int wide = m->m_16 == 1;
         u16 t = h->m_08;
         u8 *frames = m->m_18;

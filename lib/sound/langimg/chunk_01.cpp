@@ -2,11 +2,10 @@
 #include "psyq.h"
 #include "sound.h"
 
-#ifdef NON_MATCHING
-/* Equivalent; registers only: the original forms the note's address in
- * $v0 when clearing its 0xC00 flags */
 /* An emitter's frame: (re)starts its sound, places it, and returns 1
- * once it's done. */
+ * once it's done. The note's address for clearing its 0xC00 flags is an
+ * integer sum, the index first: as a pointer sum the base comes first
+ * and the result takes the base's register. */
 int func_80013764(SndEmitter *e, int dt) {
     int done = 0;
     u32 flags = e->flags;
@@ -90,7 +89,7 @@ int func_80013764(SndEmitter *e, int dt) {
     }
     flags |= 4;
     if (flags & 0x30000) {
-        u16 *nf = (u16 *)(D_800C4744 + e->unkE * 44 + 4);
+        u16 *nf = (u16 *)(e->unkE * 44 + (int)D_800C4744 + 4);
         u16 f = *nf;
 
         D_800C4724 = -1;
@@ -117,9 +116,6 @@ tail:
     e->flags = flags;
     return done;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_01", func_80013764);
-#endif
 
 void func_80013BA0(SndEmitter *e, int v) {
     if (e->flags & 0x4000) {
@@ -234,14 +230,14 @@ int func_80013E64(SndWorld *w, const char *name) {
     return r;
 }
 
-#ifdef NON_MATCHING
-/* Equivalent; the original keeps done's address in a register and takes
- * the emitters' address anew for each pass; registers */
 /* Once a frame: updates the listeners and the emitters in use (those
- * with 0x10000 first), and frees those that are done. */
+ * with 0x10000 first), and frees those that are done. One call for both
+ * passes and the emitter's address taken once: the loop is then short
+ * enough for done's address to be hoisted into a register, as the
+ * original has it. */
 void func_80013F38(SndWorld *w, int dt) {
     s8 done[64];
-    int n = 0;
+    int n;
     int i;
     int pass;
     int listeners = w->unk208;
@@ -252,21 +248,17 @@ void func_80013F38(SndWorld *w, int dt) {
     for (i = 0; i < 64; i++) {
         (&w->emitters[i])->flags &= ~0x40000;
     }
+    n = 0;
     for (pass = 0; pass < 2; pass++) {
         for (i = 0; i < 64; i++) {
-            int flags = w->emitters[i].flags;
+            SndEmitter *e = &w->emitters[i];
+            int flags = e->flags;
 
             if (flags & 1) {
                 int r = 0;
 
-                if (!pass) {
-                    if (flags & 0x10000) {
-                        r = func_80013764(&w->emitters[i], dt);
-                    }
-                } else {
-                    if (!(flags & 0x10000)) {
-                        r = func_80013764(&w->emitters[i], dt);
-                    }
+                if (!pass ? flags & 0x10000 : !(flags & 0x10000)) {
+                    r = func_80013764(e, dt);
                 }
                 if (r) {
                     done[n++] = i;
@@ -280,9 +272,6 @@ void func_80013F38(SndWorld *w, int dt) {
     func_80011A68();
     D_800C473D = 0;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_01", func_80013F38);
-#endif
 
 /* Takes a free emitter; -1 when none is. */
 int func_800140CC(SndWorld *w) {
@@ -310,11 +299,9 @@ void func_80014130(SndWorld *w, int i) {
     w->unk1C84--;
 }
 
-#ifdef NON_MATCHING
-/* Equivalent; registers only: the original has the emitter index in $t0,
- * the serial number in $a2 and the emitter in $a3 */
 /* Takes an emitter for the note at i of the map; returns its handle, or
- * -1. */
+ * -1. The serial number is stepped and masked in place (one register for
+ * both; `serial = (serial + 1) & 0x3FFFF` is 20 off). */
 u32 func_80014188(SndWorld *w, int i) {
     u32 h = -1;
 
@@ -340,19 +327,14 @@ u32 func_80014188(SndWorld *w, int i) {
             }
             h = k | (i << 6) | (serial << 14);
             serial++;
+            serial &= 0x3FFFF;
             e->flags = flags;
-            w->unk1CC8 = serial & 0x3FFFF;
+            w->unk1CC8 = serial;
         }
     }
     return h;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_01", func_80014188);
-#endif
 
-#ifdef NON_MATCHING
-/* Equivalent; the original masks the id before computing the emitter's
- * address and leaves the load delay after reading unkC empty */
 /* The emitter a handle names (its index in the low 6 bits, then unkC and
  * the serial number); 0 if it's gone. */
 SndEmitter *func_8001427C(SndWorld *w, u32 handle) {
@@ -362,16 +344,14 @@ SndEmitter *func_8001427C(SndWorld *w, u32 handle) {
         int i = handle & 0x3F;
         u8 id = handle >> 6;
         SndEmitter *e = &w->emitters[i];
+        u32 serial = handle >> 14;
 
-        if (id == e->unkC && handle >> 14 == e->unk4) {
+        if (id == e->unkC && serial == e->unk4) {
             r = e;
         }
     }
     return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_01", func_8001427C);
-#endif
 
 /* Marks an emitter as changed (bits; 0x100 and more), and 0x100000 as
  * the world's unk3 says. */

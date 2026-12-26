@@ -5,13 +5,13 @@ The race of chunk_37 (`Own38`) and its run's five bikes (0x568 bytes):
   it's back to 0;
 - a bike set up: its controls cleared (`func_8005F380`: 16 bytes, a
   table of 32 and one of 24, then `func_8005F464`), its body pointed back
-  at it, then the calls for its kind (`func_8005DC10`, parked);
+  at it, then the calls for its kind (`Mr3SetupBike`, parked);
 - a bike's calls by kind when its state's first byte is set;
 - a bike's controls read into flags (the two shorts at 0 and 2 or'ed),
   two of them dropped by the value at 4, then set by its state
   (parked);
 - the bikes of kind 1 in the race passed to chunk_45's table at 0x308
-  (`func_8006C094`, `func_8006C644`, `func_8006C4A0`, `func_8006C694`),
+  (`ReplayInputSetControls`, `ReplayInputSetParity`, `ReplayInputPlay`, `ReplayInputCheckParity`),
   by the race's flags and the frame's time;
 - a configuration's blocks copied into the run (parked).
 
@@ -27,44 +27,44 @@ global (`D_800CB3C8`).
 ## Notes
 
 - **The callees' real prototypes.** chunk_45 defines the table's
-  functions: `func_8006C694` returns an `int`, and with that
-  `func_8005E2A8` matched (declared `void`, one register differed);
-  `func_8006C094` takes three arguments, and `func_8005DF6C` passes its
+  functions: `ReplayInputCheckParity` returns an `int`, and with that
+  `Mr3ReplayCheck` matched (declared `void`, one register differed);
+  `ReplayInputSetControls` takes three arguments, and `Mr3RecordControls` passes its
   own second and third on (the original keeps `$a1` and `$a2` free in
-  its loop). `func_8006976C` (hand-written asm) also takes a third, the
+  its loop). `MotorApplySetup` (hand-written asm) also takes a third, the
   element whose fields its first two are.
 - **Loops entered at their body.** The loops over the five bikes jump
   into their body and test the count at the top of the next pass: `i =
   0; b = o->m_378->m_2E8; do { ...; b++; } while (++i < 5);`. A `for`,
   with either step order, came out rotated.
-- **A `continue` that skips the step.** `func_8005E2A8`'s path for a
+- **A `continue` that skips the step.** `Mr3ReplayCheck`'s path for a
   frame time of 0 counts on without moving to the next bike: `if
   (!gTimerFrameMs) continue;` before the `b++` at the end of the body.
 - **Constants as locals.** The same loops keep 1 and 2 in registers:
   `int one = 1;` (and `two`) in the body.
-- **The found path through the common return.** `func_8005E1D0` returns
+- **The found path through the common return.** `Mr3ReplayPlay` returns
   `$s2`, -1 until found: both paths of the found bike end in `break`, and
   one `return r;` follows the loop.
-- **A return per test.** `func_8005E0D8`: `if (!o->m_308) return 0; if
+- **A return per test.** `Mr3ReplayRecord`: `if (!o->m_308) return 0; if
   (!(o->m_378->m_00 & 0x54)) return 0; if (o->m_304) return 0;`.
-- **The body read first.** `func_8005DD70` reads the bike's body
+- **The body read first.** `Mr3PlaceBike` reads the bike's body
   pointer before testing its state's byte.
 - **Parked.**
-  - `func_8005DC10` (the calls for a bike's kind): the race's mode in
+  - `Mr3SetupBike` (the calls for a bike's kind): the race's mode in
     `$a0` where the original has it in `$v1` (7 off). The slot's 11-byte
     name copies as a struct of `s8`.
-  - `func_8005DE2C` (a bike's controls read into flags): its `switch` is
+  - `RaceEntryControls` (a bike's controls read into flags): its `switch` is
     a jump table for 0 to 4 (`case 0: case 2: break;` gave it); the
     original then loads the run's word at 0x1E08 before the last call
     and doesn't use it. GCC drops that load; read through a `volatile`
     pointer it was 13 off.
-  - `func_8005E000` (a configuration copied): the 12-byte record's copy.
+  - `Mr3ReplayRestore` (a configuration copied): the 12-byte record's copy.
     The original loads and stores its two words at their offsets, then
     its two halves through the records' addresses, the result in `$v1`;
     an inline function copying the four fields takes the source's
     address after the first word.
-- **Still asm.** `func_8005D15C` and `func_8005E3A4` (614 and 681
-  instructions); `func_8005EE48` matched later (see the follow-up below).
+- **Still asm.** `Mr3Start` and `RaceEntryStep` (614 and 681
+  instructions); `RaceEntryHitWalls` matched later (see the follow-up below).
 - **`func_8005F0D4` (fifth pass).** The picks' table is indexed by bytes
   (the index shifted before the table's `lui`), and each struct copy goes
   through a pointer to its destination taken first (`Set38 *d =
@@ -75,34 +75,34 @@ global (`D_800CB3C8`).
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8005D15C` | parked | the race set up: registers |
+| `Mr3Start` | parked | the race set up: registers |
 | `func_8005DAF4` | matches | the counter down, a call at 0 |
 | `func_8005DB30` | matches | the counter up, a call at 1 |
-| `func_8005DB70` | matches | a bike set up |
-| `func_8005DC10` | parked | the calls for a bike's kind: registers |
-| `func_8005DD70` | matches | a bike's calls by kind |
-| `func_8005DE2C` | matched (wave 4) | a bike's controls into flags |
-| `func_8005DF6C` | matches | the bikes passed to `func_8006C094` |
-| `func_8005E000` | matches | a configuration copied |
-| `func_8005E0D8` | matches | a bike of kind 1 passed on with the time |
-| `func_8005E1D0` | matches | a value read for a bike of kind 1 |
-| `func_8005E2A8` | matches | a bike of kind 1 passed to `func_8006C694` |
-| `func_8005E3A4` | matched (wave 6) | a bike's step: the replay's or the physics' |
-| `func_8005EE48` | matches | the bike's contact points against two shapes |
+| `Mr3ResetBike` | matches | a bike set up |
+| `Mr3SetupBike` | parked | the calls for a bike's kind: registers |
+| `Mr3PlaceBike` | matches | a bike's calls by kind |
+| `RaceEntryControls` | matched (wave 4) | a bike's controls into flags |
+| `Mr3RecordControls` | matches | the bikes passed to `ReplayInputSetControls` |
+| `Mr3ReplayRestore` | matches | a configuration copied |
+| `Mr3ReplayRecord` | matches | a bike of kind 1 passed on with the time |
+| `Mr3ReplayPlay` | matches | a value read for a bike of kind 1 |
+| `Mr3ReplayCheck` | matches | a bike of kind 1 passed to `ReplayInputCheckParity` |
+| `RaceEntryStep` | matched (wave 6) | a bike's step: the replay's or the physics' |
+| `RaceEntryHitWalls` | matches | the bike's contact points against two shapes |
 | `func_8005F0D4` | matches | the players' picks copied to the globals |
 | `func_8005F358` | matches | a bike's controls cleared, returned |
 | `func_8005F380` | matches | a bike's controls cleared |
 
 ## Second pass
 
-- `func_8005DE2C` came from 83 to 39 off with its parameters copied into locals; still parked.
+- `RaceEntryControls` came from 83 to 39 off with its parameters copied into locals; still parked.
 
 ## Group B follow-up
 
-- `func_8005EE48` matches: the bike's front and back contact points
+- `RaceEntryHitWalls` matches: the bike's front and back contact points
   (0x234 and 0x240 of its body, each shifted by 5) looked up in the body's
-  two collision sets with chunk_04's `func_8001B350`, the hits' normals
-  fetched, and chunk_10's `func_80025614` called with the four vectors by
+  two collision sets with chunk_04's `CollPosMove`, the hits' normals
+  fetched, and chunk_10's `MotoHitWall` called with the four vectors by
   value; tried again once when that call returns non-zero (and the
   bike's byte at 0x188 is clear). Three things made it
   match:
@@ -117,12 +117,12 @@ global (`D_800CB3C8`).
 
 ## Large functions
 
-- `func_8005D15C` (614 instructions, the race set up: the cameras from the
+- `Mr3Start` (614 instructions, the race set up: the cameras from the
   ghost's model, the run's list, the racers' names "n_curmotoX" with their
   number, the bikes' values through chunk_41's `func_80064AA0`, the HUD's
   colours) is written in full and parked: 609 instructions against 614,
-  529 off. The original rebuilds the tables' addresses (`D_800CAE90`,
-  `D_800CB0A0`) for each call where GCC keeps them in saved registers,
+  529 off. The original rebuilds the tables' addresses (`gReplayPathPlayed`,
+  `gReplayPathRecorded`) for each call where GCC keeps them in saved registers,
   keeps the cameras' copy loop in temporaries, and has the race and its
   argument in other saved registers. What came right:
   - the name copied as an 11-byte struct from `D_800C6AD4` (in `.data`),
@@ -137,10 +137,10 @@ global (`D_800CB3C8`).
 
 ## Small tables
 
-- `func_8005D15C` from 529 to 504 off, and now the original's size (614
-  instructions): the tables `D_800CAE90` and `D_800CB0A0` declared as
-  small objects (`extern int D_800CAE90, D_800CB0A0;`, passed as
-  `&D_800CAE90`), so each address is one `la` that GCC builds again for
+- `Mr3Start` from 529 to 504 off, and now the original's size (614
+  instructions): the tables `gReplayPathPlayed` and `gReplayPathRecorded` declared as
+  small objects (`extern int gReplayPathPlayed, gReplayPathRecorded;`, passed as
+  `&gReplayPathPlayed`), so each address is one `la` that GCC builds again for
   each call instead of keeping it in a saved register. Left: the race and
   its argument in other saved registers from the start (`$s4`/`$s1`
   against `$s2`/`$s0`; copying the parameters into locals changed
@@ -148,22 +148,22 @@ global (`D_800CB3C8`).
 
 ## Second wave, group 3
 
-- `func_8005DC10`: the mode read into a local (`int` or `u32`), the tests
+- `Mr3SetupBike`: the mode read into a local (`int` or `u32`), the tests
   nested, the global read once, the `1` compared as `kind` and a `switch`
   gave nothing better than the 7 off (the mode in `$a0`); nor did a
   15-minute permuter run (its only gain was a dummy constant).
 
 ## Third wave, group 3
 
-- **`func_8005DC10`** (the calls for a bike's kind) matches with the slot
+- **`Mr3SetupBike`** (the calls for a bike's kind) matches with the slot
   picked through a block-local copy of the argument: `int slot = k; if
-  (mode is 8, 4, 0x20 or 0x10, or D_800D5F40 is 1 or 3) slot = 0;
+  (mode is 8, 4, 0x20 or 0x10, or gGameMode is 1 or 3) slot = 0;
   s->m_5A0 = &o->m_388[slot];`. Clearing `k` itself put the mode in
   `$a0` (7 off).
 
 ## Fourth wave, group 3
 
-- **`func_8005E000`** (a configuration copied) matches with the run read
+- **`Mr3ReplayRestore`** (a configuration copied) matches with the run read
   into a block-local pointer, the record's two words copied as
   `run->m_1DF8.m_00 = c->m_F8.m_00` (stored at their offsets from the run)
   and its two halves through an inline taking both records' addresses
@@ -173,7 +173,7 @@ global (`D_800CB3C8`).
 
 ## Wave 4 (group 3)
 
-`func_8005DE2C` matches, in four steps (39 off before):
+`RaceEntryControls` matches, in four steps (39 off before):
 
 - the original's dead load, `lw $v0, 0x1E08($v1)` after the first call,
   is a volatile read, `*(volatile int *)&o->m_378->m_1E08;`: GCC drops
@@ -189,7 +189,7 @@ global (`D_800CB3C8`).
 
 ## Wave 5 (group 3g)
 
-`func_8005E3A4` (a bike's step: the replay's bike placed from the
+`RaceEntryStep` (a bike's step: the replay's bike placed from the
 recording, with its speed from the distance moved; a player's bike run
 through its physics calls, its wheels and body put back on the track,
 each wheel's height raised by the surface's bump map, and the replay
@@ -216,7 +216,7 @@ permuter (1300 iterations).
 
 ## Wave 6 (group 3h)
 
-`func_8005E3A4` matches. The speed written as three statements on one
+`RaceEntryStep` matches. The speed written as three statements on one
 variable, `v = VecLength(&d); v *= 1000; v /= dt;`: the product's
 last shift then goes to `$v0` (the call's result register, free once the
 multiply's last `addu` has read it) and the quotient to `$v1`, as the
@@ -228,9 +228,9 @@ shift's result to its source in the other forms.
 
 ### Wave 8 (group 3l), third batch
 
-The safe sweep kept: `func_8005D15C` (309 to 286 aligned).
+The safe sweep kept: `Mr3Start` (309 to 286 aligned).
 
 ## Group 3y (greedy sweep, aligned)
 
-`func_8005D15C`: 243 to 242 aligned, `m_1E39 = 0` after the
+`Mr3Start`: 243 to 242 aligned, `m_1E39 = 0` after the
 `m_1E3C` clear.

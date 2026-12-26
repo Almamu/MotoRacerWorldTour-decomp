@@ -3,9 +3,11 @@
 #include "langimg/display.h"
 #include "langimg/strutil.h"
 #include "langimg/timer.h"
-
-// gTimerNow read as the word it is (its time and flag together)
-extern "C" int gTimerNowWord asm("gTimerNow");
+#include "langimg/seq.h"
+#include "langimg/frustum.h"
+#include "langimg/mr3.h"
+#include "langimg/race.h"
+#include "langimg/racepanel.h"
 
 /* chunk_36 from func_80059ECC on, with GCSE again (GCC 2.91.66, -G8, split addresses;
  * docs/matching/issue-37-langimg-chunk36.md): func_8005A148 matches only with it. */
@@ -34,75 +36,7 @@ struct Body36 {
     u8 m_00[0x34];
     Pose36 *m_34;
 };
-// A bike, 0x568 bytes (chunk_38's Bike38)
-struct Bike36 {
-    union {
-        u32 m_00;    // flags: bit 6, in the race; bits 1-5, its kind
-        u8 m_00b[4]; // 1: its state
-        struct {
-            unsigned m_b0 : 1;
-            int m_kind : 5;
-            unsigned m_in : 1;
-            unsigned m_back : 1; // going the wrong way
-        } m_f;
-    };
-    int m_04; // its time
-    u8 m_08[4];
-    short m_0C; // its points
-    short m_0E;
-    int m_10;
-    u8 m_14[8];
-    int m_1C;
-    short m_20; // its section
-    short m_22; // its point
-    short m_24; // last frame's
-    short m_26;
-    u8 m_28[8];
-    Body36 *m_30;
-    u8 m_34[8];
-    short m_3C; // its distance from the start line
-    short m_3E;
-    u8 m_40;
-    s8 m_41; // its place
-    u8 m_42;
-    s8 m_43;
-    u8 m_44;
-    s8 m_45;
-    u8 m_46[0x143];
-    s8 m_189;
-    u8 m_18A[0x19D];
-    u8 m_327;
-    u8 m_328[0x38];
-    int m_360;
-    u8 m_364[0x204];
-};
-// The run (chunk_38's Run38)
-struct Run36 {
-    u32 m_00;
-    u8 m_04[0xC];
-    struct Hold36 *m_10;
-    u8 m_14[0x180];
-    int m_194[5];
-    u8 m_1A8[0x140];
-    Bike36 m_2E8[5];
-    int m_1DF0; // the race's time limit
-    int m_1DF4;
-    u8 m_1DF8[0x10];
-    int m_1E08;
-    u8 m_1E0C[0x18];
-    s8 m_1E24[2]; // the racers' bikes
-    u8 m_1E26[0x12];
-    s8 m_1E38;
-    s8 m_1E39;
-    u8 m_1E3A[2];
-    struct List36 *m_1E3C;
-    u8 m_1E40[0xE4]; // the track (chunk_48's)
-    short m_1F24;    // the start line's point
-    short m_1F26;    // and section
-    u8 m_1F28[0x22];
-    s8 m_1F4A;
-};
-// A section of the track (chunk_48's Ent48)
+// A section of the track (race.h's TrackSection)
 struct Sec36 {
     short m_00;
     s8 m_02; // -1: the end of the track
@@ -133,22 +67,6 @@ struct Step36 {
     int m_00;
     int m_04;
 };
-struct State36 {
-    u8 m_00[0x52C];
-    int m_52C;
-};
-struct Hold36 {
-    u8 m_00[0x4E4];
-    int m_4E4;
-    u8 m_4E8[0x44];
-    int m_52C;
-    u8 m_530[0x34];
-    int m_564[4]; // the time limits, in seconds
-};
-struct Game36 {
-    u8 m_00[0x378];
-    Run36 *m_378;
-};
 // A slot of the race's (0x4C bytes), an object with a vtable at 0xC
 struct Slot36 {
     u8 m_00[4];
@@ -163,83 +81,16 @@ struct Slot36 {
     u8 m_40[8];
     int m_48;
 };
-struct Named36;
-struct Own36;
-struct Sub36 {
-    u8 m_00[0xA0];
-    void *m_A0;
-    u8 m_A4[4];
-    u8 m_A8[0x88]; // its messages
-    int m_130;
-    u8 m_134[4];
-    struct Own36 *m_138;
-    int m_13C;
-    u8 m_140[0x14];
-    int m_154;
-};
-// The race (chunk_38's Own38)
-struct Own36 {
-    u8 m_00[0x18];
-    int m_18;
-    u8 m_1C[0x4C];
-    VtEntry36 *m_vtable;
-    struct Seqs36 *m_6C;
-    u8 m_70[0x3C];
-    struct Marks36 *m_AC;
-    u8 m_B0[8];
-    Sub36 *m_B8;
-    u8 m_BC[8];
-    int m_C4[8];
-    u8 m_E4[0x20C];
-    struct Ctl36 *m_2F0; // two, 0x330 bytes each
-    u8 m_2F4[4];
-    int m_2F8; // how many times the race was started
-    struct Pl36 *m_2FC;
-    u8 m_300[4];
-    int m_304;
-    void *m_308;
-    u8 m_30C[4];
-    void *m_310[2];
-    u8 m_318[0x40];
-    int m_358;
-    u8 m_35C[0x1C];
-    Run36 *m_378;
-    u8 m_37C[4];
-    short m_380;
-    short m_382;
-    u8 m_384[0x2C];
-    int m_3B0;
-    int m_3B4;
-    u8 m_3B8[0x34];
-    void *m_3EC;
-    u8 m_3F0[4];
-    void *m_3F4;
-    u8 m_3F8[0x90];
-    u32 m_488[2];
-    u8 m_490[4];
-    void *m_494;
-    struct Flags36 *m_498;
-    struct Racer36 {
-        u8 m_00[0x168];
-        int m_168;
-        u8 m_16C[8];
-        int m_174;
-        u8 m_178[0xC];
-    } m_49C[2];
-    u8 m_7A4[0x4D0];
-    Slot36 m_C74[2];
-};
 
-extern Game36 *gRace;
 extern int D_800C8A70[];
-extern void *D_800CB478;
+extern void *gHud;
 extern int D_800D5F6C;
 extern Rec36 *D_800C9EE0;
 extern int D_800C8A74[]; // not small: its address split, as the original loads it
 void *func_80070D98(void *l, int i);
 void func_80070D54(void *a, Vec36 *out);
 int func_80063A5C(Body36 *b);
-extern int D_800D5F40;
+extern int gGameMode;
 extern int D_800D5FC0;
 extern int D_800D5FC4;
 extern char D_800C690C[];
@@ -255,84 +106,84 @@ extern char D_800C6988[];
 extern char D_800C6990[];
 extern char D_800C6998[];
 extern int D_800D5FC8;
-extern int D_800D49E8;
+extern int gGameFlagIndex;
 extern int D_800D5F2C;
 extern int *D_800C9EEC;
-int func_8005102C(Run36 *r, int a);
-int func_800A14CC(void);
-int func_800A1504(void);
-int func_800A1528(int a, int b);
-int func_800A158C(int a);
-int func_8005A148(Own36 *o);
+int func_8005102C(Race *r, int a);
+int ChampionshipCurrent(void);
+int ChampProgressCurrent(void);
+int ChampAtLastRace(int a, int b);
+int ChampAtLastStage(int a);
+int func_8005A148(CModuleMr3 *o);
 
 int sprintf(char *buf, const char *fmt, ...);
-int func_8006A994(void *c, int a, Slot36 *s, short b);
-void func_800557C4(Own36 *o);
-void *func_8003CB24(void *s, const char *name);
-void *func_80040178(Sub36 *o, void *h, const char *name, ...);
-void func_80048CFC(Own36 *o);
-void func_80042FC0(Sub36 *o, const char *name, int idx, int x);
-void func_8004FFE4(Run36 *r, int a);
-void func_80041E10(Sub36 *o, Run36 *r);
+int HudListAdd(void *c, int a, Slot36 *s, short b);
+void func_800557C4(CModuleMr3 *o);
+void *SceneFindPage(void *s, const char *name);
+void *func_80040178(CModuleGameMenu *o, void *h, const char *name, ...);
+void func_80048CFC(CModuleMr3 *o);
+void GameMenuOpenMenu(CModuleGameMenu *o, const char *name, int idx, int x);
+void func_8004FFE4(Race *r, int a);
+void GameMenuFillScore(CModuleGameMenu *o, Race *r);
 Step36 *func_80052120(void *s);
-int func_80051EA4(void *s, Own36 *o);
-void func_8006ABD4(void *c, int id);
+int func_80051EA4(void *s, CModuleMr3 *o);
+void HudListRemoveId(void *c, int id);
 
 Sec36 *func_8007142C(void *track, int i);
 int func_80071994(void *track, int deep, Sec36 **pe, int *pi, Vec36 *x, int *pr, int *pflag);
 int func_80070E20(Sec36 *a, Sec36 *b);
-int func_800593CC(Own36 *o, int x, Bike36 *b);
-void func_80059960(Own36 *o, int x, Bike36 *b, void *l);
-void func_80059B54(Own36 *o, int i, int s, int a);
-int func_80059BE8(Own36 *o);
-int func_80059CD4(Own36 *o);
-int func_80059ECC(Own36 *o);
-int func_80059FAC(Own36 *o);
+int func_800593CC(CModuleMr3 *o, int x, RaceEntry *b);
+void func_80059960(CModuleMr3 *o, int x, RaceEntry *b, void *l);
+void func_80059B54(CModuleMr3 *o, int i, int s, int a);
+int func_80059BE8(CModuleMr3 *o);
+int func_80059CD4(CModuleMr3 *o);
+int func_80059ECC(CModuleMr3 *o);
+int func_80059FAC(CModuleMr3 *o);
 int func_8005A594(void);
 }
 
-int func_80059ECC(Own36 *o) {
+int func_80059ECC(CModuleMr3 *o) {
     int i;
-    Bike36 *b = o->m_378->m_2E8;
+    RaceEntry *b = o->m_race->m_entries;
 
     for (i = 0; i < 5; b++, i++) {
-        if (((b->m_00 >> 6) & 1) && b->m_00b[1] == 1 && (int)(b->m_00 << 26) >> 27 == 1 &&
-            gRace->m_378->m_10->m_52C != 6 && gRace->m_378->m_10->m_52C != 5 &&
-            o->m_378->m_1DF4 < -4000 && !b->m_360) {
+        if ((((u32)b->m_flags >> 6) & 1) && b->m_flagBytes[1] == 1 &&
+            (int)(b->m_flags << 26) >> 27 == 1 && gRace->m_race->m_10->m_state != 6 &&
+            gRace->m_race->m_10->m_state != 5 && o->m_race->m_1DF4 < -4000 && !b->m_player.m_on) {
             b->m_327 = 25;
         }
     }
     return 1;
 }
 
-int func_80059FAC(Own36 *o) {
+int func_80059FAC(CModuleMr3 *o) {
     int r = 0;
 
     if (!func_80059CD4(o)) {
         if (!D_800D5F6C) {
             VtEntry36 *v;
 
-            if (o->m_378->m_00 & 0xA8) {
+            if (o->m_race->m_00 & 0xA8) {
                 char buf[32];
-                void *h = func_8003CB24(o->m_B8->m_A0, D_800C690C);
+                void *h = SceneFindPage(o->m_B8->m_A0, D_800C690C);
 
                 sprintf(buf, D_800C691C, D_800D5FC0);
                 func_80040178(o->m_B8, h, D_800C6920, buf);
                 sprintf(buf, D_800C691C, D_800D5FC4);
                 func_80040178(o->m_B8, h, D_800C692C, buf);
-                func_80042FC0(o->m_B8, D_800C690C, 6, 0);
-            } else if (D_800D5F40 != 2) {
-                if (D_800D5F40 == 4) {
-                    func_80042FC0(o->m_B8, D_800C6938, 0, 0);
+                GameMenuOpenMenu(o->m_B8, D_800C690C, 6, 0);
+            } else if (gGameMode != 2) {
+                if (gGameMode == 4) {
+                    GameMenuOpenMenu(o->m_B8, D_800C6938, 0, 0);
                 }
             } else {
-                func_80042FC0(o->m_B8, D_800C6948, 6, 0);
+                GameMenuOpenMenu(o->m_B8, D_800C6948, 6, 0);
             }
-            v = &o->m_vtable[22];
+            v = (VtEntry36 *)&o->m_vtable[22];
             ((void (*)(void *, int))v->m_func)((char *)o + v->m_delta, 0);
             r = 1;
             o->m_380 = 0;
-            v = &o->m_vtable[24];
+            v = (VtEntry36 *)&o->m_vtable[24];
             ((void (*)(void *, int))v->m_func)((char *)o + v->m_delta, 0);
         } else {
             func_80048CFC(o);
@@ -342,73 +193,73 @@ int func_80059FAC(Own36 *o) {
 }
 
 // The run's bike k, or 0
-static inline Bike36 *Bike36At(Run36 *r, int k) {
-    Bike36 *b = 0;
+static inline RaceEntry *Bike36At(Race *r, int k) {
+    RaceEntry *b = 0;
 
     if (k >= 0) {
-        b = &r->m_2E8[k];
+        b = &r->m_entries[k];
     }
     return b;
 }
 
-int func_8005A148(Own36 *o) {
+int func_8005A148(CModuleMr3 *o) {
     int r = 0;
-    Bike36 *b = Bike36At(o->m_378, o->m_378->m_1E24[0]);
+    RaceEntry *b = Bike36At(o->m_race, o->m_race->m_1E24[0]);
 
     if (!func_80059CD4(o)) {
         if (!D_800D5F6C) {
             VtEntry36 *v;
-            int place = func_8005102C(o->m_378, 0);
+            int place = func_8005102C(o->m_race, 0);
 
-            switch (D_800D5F40) {
+            switch (gGameMode) {
             case 8: {
-                int a = func_800A14CC();
-                int c = func_800A1504();
+                int a = ChampionshipCurrent();
+                int c = ChampProgressCurrent();
                 int k = D_800D5FC8;
-                int m = D_800D49E8;
+                int m = gGameFlagIndex;
 
                 if (k != -1) {
-                    func_80042FC0(o->m_B8, D_800C695C, 1, 0);
-                } else if (func_800A1528(a, c)) {
+                    GameMenuOpenMenu(o->m_B8, D_800C695C, 1, 0);
+                } else if (ChampAtLastRace(a, c)) {
                     if (place < 3) {
                         if (m != k) {
-                            func_80042FC0(o->m_B8, D_800C695C, 1, 0);
-                        } else if (func_800A158C(c)) {
-                            func_80042FC0(o->m_B8, D_800C695C, 1, 0);
+                            GameMenuOpenMenu(o->m_B8, D_800C695C, 1, 0);
+                        } else if (ChampAtLastStage(c)) {
+                            GameMenuOpenMenu(o->m_B8, D_800C695C, 1, 0);
                         } else {
-                            func_80042FC0(o->m_B8, D_800C696C, 1, 0);
+                            GameMenuOpenMenu(o->m_B8, D_800C696C, 1, 0);
                         }
                     } else {
-                        func_80042FC0(o->m_B8, D_800C695C, 1, 0);
+                        GameMenuOpenMenu(o->m_B8, D_800C695C, 1, 0);
                     }
                 } else {
-                    func_80042FC0(o->m_B8, D_800C696C, 1, 0);
+                    GameMenuOpenMenu(o->m_B8, D_800C696C, 1, 0);
                 }
                 break;
             }
             case 4:
                 if (!b->m_41) {
                     if (D_800D5F2C >= *D_800C9EEC - 1) {
-                        func_80042FC0(o->m_B8, D_800C6980, 0, 0);
+                        GameMenuOpenMenu(o->m_B8, D_800C6980, 0, 0);
                     } else {
-                        func_80042FC0(o->m_B8, D_800C696C, 0, 0);
+                        GameMenuOpenMenu(o->m_B8, D_800C696C, 0, 0);
                     }
                 } else {
-                    func_80042FC0(o->m_B8, D_800C6938, 0, 0);
+                    GameMenuOpenMenu(o->m_B8, D_800C6938, 0, 0);
                 }
                 break;
             default:
-                if (o->m_378->m_00 & 0xA8) {
+                if (o->m_race->m_00 & 0xA8) {
                     char buf[32];
-                    void *h = func_8003CB24(o->m_B8->m_A0, D_800C690C);
-                    Run36 *run;
-                    Bike36 *p, *q;
+                    void *h = SceneFindPage(o->m_B8->m_A0, D_800C690C);
+                    Race *run;
+                    RaceEntry *p, *q;
 
                     sprintf(buf, D_800C691C, D_800D5FC0);
                     func_80040178(o->m_B8, h, D_800C6920, buf);
                     sprintf(buf, D_800C691C, D_800D5FC4);
                     func_80040178(o->m_B8, h, D_800C692C, buf);
-                    run = o->m_378;
+                    run = o->m_race;
                     p = Bike36At(run, run->m_1E24[0]);
                     q = Bike36At(run, run->m_1E24[1]);
                     if (run->m_00 == 0x20) {
@@ -422,18 +273,18 @@ int func_8005A148(Own36 *o) {
                         TimeToStr(buf, q->m_04, 0);
                         func_80040178(o->m_B8, h, D_800C6990, buf);
                     }
-                    func_80042FC0(o->m_B8, D_800C690C, 2, 0);
-                } else if (o->m_378->m_00 & 0x54) {
-                    func_80042FC0(o->m_B8, D_800C6948, 2, 0);
+                    GameMenuOpenMenu(o->m_B8, D_800C690C, 2, 0);
+                } else if (o->m_race->m_00 & 0x54) {
+                    GameMenuOpenMenu(o->m_B8, D_800C6948, 2, 0);
                 } else {
-                    func_80042FC0(o->m_B8, D_800C6998, 2, 0);
+                    GameMenuOpenMenu(o->m_B8, D_800C6998, 2, 0);
                 }
                 break;
             }
-            v = &o->m_vtable[22];
+            v = (VtEntry36 *)&o->m_vtable[22];
             ((void (*)(void *, int))v->m_func)((char *)o + v->m_delta, 0);
             r = 1;
-            v = &o->m_vtable[24];
+            v = (VtEntry36 *)&o->m_vtable[24];
             o->m_380 = 0;
             ((void (*)(void *, int))v->m_func)((char *)o + v->m_delta, 0);
         } else {
@@ -449,22 +300,6 @@ int func_8005A594(void) {
 
 #ifdef NON_MATCHING
 extern "C" {
-// The race's first word of flags (at its m_498)
-struct Flags36 {
-    unsigned m_a : 21;
-    unsigned m_b : 2;
-    unsigned m_c : 2;
-    unsigned m_d : 2;
-    unsigned m_top : 5;
-};
-struct Seq36 {
-    u8 m_00[0xC];
-    struct Seq36 *m_0C; // the next
-};
-struct Seqs36 {
-    u8 m_00[4];
-    Seq36 *m_04;
-};
 struct Marks36 {
     u8 m_00[4];
     u8 (*m_04)[8];
@@ -509,11 +344,10 @@ struct Mark36 {
 };
 
 extern int D_800C8DBC;
-extern u8 D_800CABC0[];
 extern int D_800CB3BC;
 extern int D_800CB3C4;
 extern int D_800CB410;
-extern int D_800CAE90;
+extern int gReplayPathPlayed;
 extern char D_800C69A4[];
 extern char D_800C69B0[];
 extern char D_800C69C0[];
@@ -543,7 +377,7 @@ extern int D_800D5F24;
 extern int D_800D5EFC;
 extern int D_800D5F04;
 extern int D_800D5F30;
-extern int D_800D5F38;
+extern int gGameTrack;
 extern int D_800CB3A0;
 extern Lvl36 *D_800C6710;
 extern Tab36_3 D_800C6A5C;
@@ -553,10 +387,8 @@ extern Tab36_5 D_800C6A80;
 extern Tab36_5 D_800C6A94;
 extern int D_800D5F70[];
 extern Mark36 D_800D5E68[];
-extern int D_800CA7D8;
 extern int D_800CA940;
 extern int D_800CA94C;
-extern void *D_800C89F4;
 extern void *D_800C89FC;
 extern void *D_800C8A00;
 extern int D_800C6770[2];
@@ -566,46 +398,35 @@ extern int D_800C67A4;
 extern int D_800C67A8;
 extern short D_800CBD48[4];
 extern int D_800D5EC4;
-extern int D_800CC698[];
-extern void *D_800C5E10;
+extern int gParticles[];
+extern void *gSkidMarks;
 
-Sub36 *func_800460E4(void *a, int b, int c);
 void func_8006FE5C(int *a);
-void func_8005BDE4(Own36 *o);
-void func_8004FE88(Run36 *r);
+void func_8004FE88(Race *r);
 void func_800A0248(List36 *l);
-void func_80048CF4(Own36 *o, char *name, int *v, int a);
-void func_800449A8(void *l);
-int func_80044A14(void *l, int key, void *a, int f, int b, int c, int x, int y, int z);
+void func_80048CF4(CModuleMr3 *o, char *name, int *v, int a);
 int func_800B6318(void);
 void func_800A6788(int a, int b);
-void func_8006B914(void *a);
-void func_8006AD60(void *a, int b);
-Txt36 *func_8006AA30(void *c, int a, char *s, int d, int e, int f, int g);
-void SeqResetLinks(Seq36 *s, int id);
-void func_8006BF4C(void *a);
-void func_8006BECC(void *a);
+void HudFeedClear(void *a);
+void HudListUpdate(void *a, int b);
+Txt36 *HudListAddText(void *c, int a, char *s, int d, int e, int f, int g);
+void ReplayInputRewind(void *a);
+void ReplayInputClear(void *a);
 void func_8005F380(Ctl36 *c);
-void func_8004C1BC(Own36 *o, int a, int b);
-void func_8004C38C(Own36 *o);
-void func_8005BEC4(Own36 *o);
-void func_8001B778(void *a, Own36 *o);
-void func_8005B8D0(Own36 *o, Bike36 *b, int n, int k);
-void func_8005148C(Bike36 *b, void *e);
-void func_8001D23C(void *r, int a, int b, int c, int d);
-void func_80082904(void *g, Own36 *o);
+void func_8004C1BC(CModuleMr3 *o, int a, int b);
+void func_8004C38C(CModuleMr3 *o);
+void func_8005148C(RaceEntry *b, void *e);
 void func_8008386C(void *t, int i);
 void func_80083A44(void *t, int i);
 void *memset(void *d, int c, unsigned n);
-void func_8005C3FC(Own36 *o, int i);
-void func_80085258(Own36 *o);
-void func_80050850(Run36 *r, int a);
-void func_800507B0(Run36 *r);
-void func_8001F10C(int *a);
-void func_80020200(void *a);
-void func_80072DA0(void *a, Run36 *r);
-void func_80057CF4(Own36 *o);
-void func_8005A59C(Own36 *o);
+void func_80085258(CModuleMr3 *o);
+void func_80050850(Race *r, int a);
+void func_800507B0(Race *r);
+void ParticlesReset(int *a);
+void SkidMarksReset(void *a);
+void func_80072DA0(void *a, Race *r);
+void func_80057CF4(CModuleMr3 *o);
+void func_8005A59C(CModuleMr3 *o);
 }
 
 // How many bikes are in the race. The original walks a pointer (its loop compares the bike's
@@ -614,28 +435,28 @@ void func_8005A59C(Own36 *o);
 // counter the loop keeps its bgez, but the rest lines up (412 off).
 
 // How many bikes of a kind are in the race
-static inline int InRace36(Run36 *r) {
+static inline int InRace36(Race *r) {
     int n = 0;
-    Bike36 *b;
+    RaceEntry *b;
 
-    b = &r->m_2E8[4];
+    b = &r->m_entries[4];
     do {
-        if ((b->m_00 >> 6) & 1) {
+        if (((u32)b->m_flags >> 6) & 1) {
             n++;
         }
-    } while (b-- != r->m_2E8);
+    } while (b-- != r->m_entries);
     return n;
 }
-static inline int OfKind36(Run36 *r, int kind) {
+static inline int OfKind36(Race *r, int kind) {
     int n = 0;
-    Bike36 *b;
+    RaceEntry *b;
 
-    b = &r->m_2E8[4];
+    b = &r->m_entries[4];
     do {
-        if (((b->m_00 >> 6) & 1) && (int)(b->m_00 << 26) >> 27 == kind) {
+        if ((((u32)b->m_flags >> 6) & 1) && (int)(b->m_flags << 26) >> 27 == kind) {
             n++;
         }
-    } while (b-- != r->m_2E8);
+    } while (b-- != r->m_entries);
     return n;
 }
 
@@ -650,7 +471,7 @@ static inline int OfKind36(Run36 *r, int kind) {
 /* The race (re)started: its settings registered on the first start, the HUD's messages set up,
  * the tune chosen, the bikes, cameras and racers reset; or, when the replay can't start, the
  * race's two handlers called instead. */
-void func_8005A59C(Own36 *o) {
+void func_8005A59C(CModuleMr3 *o) {
     int ok = 1;
     int i;
 
@@ -660,48 +481,48 @@ void func_8005A59C(Own36 *o) {
     }
     RandSeed(1, D_800C8DBC);
     if (!o->m_B8) {
-        o->m_B8 = func_800460E4(D_800CABC0, 0x12, 5);
+        o->m_B8 = (CModuleGameMenu *)ModuleRunnerFind(&gModuleRunner, 0x12, 5);
         o->m_B8->m_138 = o;
     }
     if (D_800D5F6C) {
-        ok = o->m_2FC->m_F4 && o->m_2FC->m_F0 > 0;
+        ok = ((Pl36 *)o->m_2FC)->m_F4 && ((Pl36 *)o->m_2FC)->m_F0 > 0;
     }
     if (ok) {
-        void *l;
+        GameMenuKeys *l;
         int music;
 
         D_800CB3BC = 0;
         D_800CB3C4 = -1;
         D_800CB410 = 0;
-        if (o->m_378->m_00 == 2) {
-            func_8006FE5C(&D_800CAE90);
+        if (o->m_race->m_00 == 2) {
+            func_8006FE5C(&gReplayPathPlayed);
         }
-        func_8005BDE4(o);
-        func_8004FE88(o->m_378);
+        Mr3KeepGhost(o);
+        func_8004FE88(o->m_race);
         o->m_382 = 1;
-        if (o->m_378->m_1E3C) {
-            func_800A0248(o->m_378->m_1E3C);
+        if (o->m_race->m_1E3C) {
+            func_800A0248((List36 *)o->m_race->m_1E3C);
         }
         if (!o->m_2F8) {
-            func_80048CF4(o, D_800C69A4, &D_800D5F00, D_800D5F40);
+            func_80048CF4(o, D_800C69A4, &D_800D5F00, gGameMode);
             func_80048CF4(o, D_800C69B0, &D_800D5F14, D_800D5FC8);
-            func_80048CF4(o, D_800C69C0, &D_800D5F28, (o->m_378->m_00 & 0xA8) ? 2 : 1);
+            func_80048CF4(o, D_800C69C0, &D_800D5F28, (o->m_race->m_00 & 0xA8) ? 2 : 1);
             func_80048CF4(o, D_800C6828, &D_800D5F08, -1);
             func_80048CF4(o, D_800C6848, &D_800D5F0C, -1);
-            D_800D49E8 = -1;
+            gGameFlagIndex = -1;
             func_80048CF4(o, D_800C69CC, &D_800D5F18, -1);
             func_80048CF4(o, D_800C69D8, &D_800D5F1C, 0);
             func_80048CF4(o, D_800C69E8, &D_800D5F20, 0);
-            if (D_800D5F40 == 8) {
-                int *p = (int *)func_800A1504();
-                int q = func_800A14CC();
+            if (gGameMode == 8) {
+                int *p = (int *)ChampProgressCurrent();
+                int q = ChampionshipCurrent();
 
                 func_80048CF4(o, D_800C69CC, &D_800D5F18, *p);
-                func_80048CF4(o, D_800C69D8, &D_800D5F1C, func_800A1528(q, (int)p));
-                func_80048CF4(o, D_800C69E8, &D_800D5F20, func_800A158C((int)p));
+                func_80048CF4(o, D_800C69D8, &D_800D5F1C, ChampAtLastRace(q, (int)p));
+                func_80048CF4(o, D_800C69E8, &D_800D5F20, ChampAtLastStage((int)p));
             }
             func_80048CF4(o, D_800C69F8, &D_800D5F24, 0);
-            if (D_800D5F40 == 4 && D_800D5F2C >= *D_800C9EEC - 1) {
+            if (gGameMode == 4 && D_800D5F2C >= *D_800C9EEC - 1) {
                 func_80048CF4(o, D_800C69F8, &D_800D5F24, 1);
             }
         }
@@ -709,19 +530,19 @@ void func_8005A59C(Own36 *o) {
         if (!o->m_304) {
             func_80048CF4(o, D_800C6818, &D_800D5F04, -1);
         }
-        l = o->m_B8->m_A8;
-        func_800449A8(l);
-        if (!(o->m_378->m_00 & 0xA8) && !o->m_304) {
-            func_80044A14(l, 2, func_8003CB24(o->m_B8->m_A0, D_800C6A18), 0, 20000, 14, 0, 1, 1);
-            func_80044A14(l, 1, func_8003CB24(o->m_B8->m_A0, D_800C6A28), 0, 5000, -1, 1, 0, 1);
-            if (InRace36(o->m_378) >= 2 || (o->m_378->m_00 & 0x102)) {
-                func_80044A14(l, 3, func_8003CB24(o->m_B8->m_A0, D_800C6A34), 0, 20000, 15, 0, 1,
-                              1);
+        l = &o->m_B8->m_keys;
+        GameMenuKeysInit(l);
+        if (!(o->m_race->m_00 & 0xA8) && !o->m_304) {
+            GameMenuKeysAdd(l, 2, SceneFindPage(o->m_B8->m_A0, D_800C6A18), 0, 20000, 14, 0, 1, 1);
+            GameMenuKeysAdd(l, 1, SceneFindPage(o->m_B8->m_A0, D_800C6A28), 0, 5000, -1, 1, 0, 1);
+            if (InRace36(o->m_race) >= 2 || (o->m_race->m_00 & 0x102)) {
+                GameMenuKeysAdd(l, 3, SceneFindPage(o->m_B8->m_A0, D_800C6A34), 0, 20000, 15, 0, 1,
+                                1);
             }
-            func_80044A14(l, 5, func_8003CB24(o->m_B8->m_A0, D_800C6A44), 0, -1, -1, 0, 0, 1);
-            if (D_800D5F40 == 8) {
-                func_80044A14(l, 4, func_8003CB24(o->m_B8->m_A0, D_800C6A50), 0, 20000, -1, 0, 0,
-                              1);
+            GameMenuKeysAdd(l, 5, SceneFindPage(o->m_B8->m_A0, D_800C6A44), 0, -1, -1, 0, 0, 1);
+            if (gGameMode == 8) {
+                GameMenuKeysAdd(l, 4, SceneFindPage(o->m_B8->m_A0, D_800C6A50), 0, 20000, -1, 0, 0,
+                                1);
             }
         }
         if (o->m_304) {
@@ -735,7 +556,7 @@ void func_8005A59C(Own36 *o) {
                 D_800CB3A0 = a.m_00[k3];
             } else {
                 int a[2];
-                int k = o->m_378->m_10->m_52C;
+                int k = o->m_race->m_10->m_state;
 
                 if (KIND36(k)) {
                     a[0] = 2;
@@ -748,7 +569,7 @@ void func_8005A59C(Own36 *o) {
             }
             music = D_800CB3A0;
         } else {
-            int kind = D_800C6710->m_04[D_800D5F38].m_18;
+            int kind = D_800C6710->m_04[gGameTrack].m_18;
             Tab36_3 a = D_800C6A68;
             Tab36_3 b = D_800C6A74;
             Tab36_5 c = D_800C6A80;
@@ -778,21 +599,21 @@ void func_8005A59C(Own36 *o) {
             }
         }
         func_800A6788(music, 1);
-        o->m_498->m_b = 0;
-        o->m_498->m_d = 0;
+        o->m_498->m_15 = 0;
+        o->m_498->m_19 = 0;
         // In a do (the sweep's; 91 to 86 aligned with the next one)
         do {
-            o->m_498->m_c = 0;
+            o->m_498->m_17 = 0;
         } while (0);
         if (o->m_310[0]) {
-            func_8006B914(o->m_310[0]);
+            HudFeedClear(o->m_310[0]);
         }
         if (o->m_310[1]) {
-            func_8006B914(o->m_310[1]);
+            HudFeedClear(o->m_310[1]);
         }
-        func_8006AD60(D_800CB478, 1);
+        HudListUpdate(gHud, 1);
         if (D_800D5F6C) {
-            Txt36 *t = func_8006AA30(D_800CB478, 0, D_800C6AA8, 0, 0, 0xFFFF, 0);
+            Txt36 *t = HudListAddText(gHud, 0, D_800C6AA8, 0, 0, 0xFFFF, 0);
 
             if (t) {
                 t->m_4A = 0x12;
@@ -802,32 +623,32 @@ void func_8005A59C(Own36 *o) {
             }
         }
         {
-            Seq36 *s;
+            Seq *s;
 
-            for (s = o->m_6C->m_04; s; s = s->m_0C) {
+            for (s = o->m_6C->m_first; s; s = s->m_next) {
                 SeqResetLinks(s, -1);
             }
         }
         o->m_B8->m_154 = -1;
         TimerReset(&gTimer);
-        o->m_378->m_1DF0 = o->m_378->m_10->m_564[D_800D5F30] * 1000;
-        if (o->m_378->m_00 & 0x54) {
+        o->m_race->m_1DF0 = o->m_race->m_10->m_564[D_800D5F30] * 1000;
+        if (o->m_race->m_00 & 0x54) {
             if (o->m_304) {
-                func_8006BF4C(o->m_308);
+                ReplayInputRewind(o->m_308);
             } else {
-                func_8006BECC(o->m_308);
+                ReplayInputClear(o->m_308);
             }
         }
         for (i = 1; i >= 0; i--) {
-            func_8005F380(&o->m_2F0[i]);
+            func_8005F380(&((Ctl36 *)o->m_2F0)[i]);
         }
         for (i = 1; i >= 0; i--) {
-            Slot36 *s = &o->m_C74[i];
+            Slot36 *s = &((Slot36 *)o->m_C74)[i];
             VtEntry36 *v = &s->m_0C[5];
 
             ((void (*)(void *))v->m_func)((char *)s + v->m_delta);
         }
-        switch (DisplayTableGetDisplay(&gDisplayTable, o->m_18)->m_screens.m_layout) {
+        switch (DisplayTableGetDisplay(&gDisplayTable, o->m_display)->m_screens.m_layout) {
         case -1:
         case 1:
             break;
@@ -842,22 +663,22 @@ void func_8005A59C(Own36 *o) {
             break;
         }
         if (o->m_304) {
-            o->m_378->m_1E08 = 1;
-            o->m_498->m_top = 1;
-        } else if (o->m_378->m_1E08 != 1) {
-            o->m_378->m_1E08 = 1;
+            o->m_race->m_1E08 = 1;
+            o->m_498->m_idx = 1;
+        } else if (o->m_race->m_1E08 != 1) {
+            o->m_race->m_1E08 = 1;
             if (!o->m_2F8) {
-                o->m_498->m_top = 0;
+                o->m_498->m_idx = 0;
             } else {
-                o->m_498->m_top = 7;
+                o->m_498->m_idx = 7;
             }
         }
-        o->m_378->m_1DF4 = -6000;
+        o->m_race->m_1DF4 = -6000;
         func_8004C38C(o);
-        func_8005BEC4(o);
-        func_8001B778(o->m_3EC, o);
+        Mr3ShowGhost(o);
+        TrackReset(o->m_3EC, o);
         {
-            Run36 *r = o->m_378;
+            Race *r = o->m_race;
             int n;
             int a[5];
 
@@ -865,54 +686,55 @@ void func_8005A59C(Own36 *o) {
             for (i = 4; i != 0; i--) {
                 a[i] = -1;
             }
-            r = o->m_378;
+            r = o->m_race;
             for (; i < n; i++) {
                 int k = D_800D5F70[i];
-                Bike36 *b = &r->m_2E8[k];
+                RaceEntry *b = &r->m_entries[k];
 
-                if (((b->m_00 >> 6) & 1) && (u32)(((int)(b->m_00 << 26) >> 27) - 1) < 2) {
+                if ((((u32)b->m_flags >> 6) & 1) &&
+                    (u32)(((int)(b->m_flags << 26) >> 27) - 1) < 2) {
                     // The call before the store to a, in a do (the sweep's; 78 to 72 aligned)
                     do {
-                        func_8005B8D0(o, b, k, i);
+                        Mr3ResetEntry(o, b, k, i);
                     } while (0);
                     a[i] = i;
-                    r = o->m_378;
+                    r = o->m_race;
                 }
             }
             n = OfKind36(r, 3);
             for (i = 0; i < n; i++) {
-                int k = o->m_378->m_1E24[i + 7];
+                int k = o->m_race->m_1E24[i + 7];
 
-                func_8005B8D0(o, Bike36At(o->m_378, k), k, a[o->m_378->m_1E24[i]]);
+                Mr3ResetEntry(o, Bike36At(o->m_race, k), k, a[o->m_race->m_1E24[i]]);
             }
         }
         if (!o->m_304) {
-            Run36 *r = o->m_378;
+            Race *r = o->m_race;
 
             for (i = 4; i >= 0; i--) {
-                D_800D5E68[i].m_02 = (r->m_2E8[i].m_00 >> 6) & 1;
+                D_800D5E68[i].m_02 = ((u32)r->m_entries[i].m_flags >> 6) & 1;
             }
             if (!o->m_304) {
                 for (i = 4; i >= 0; i--) {
-                    o->m_378->m_194[i] = -1;
+                    o->m_race->m_194[i] = -1;
                 }
             }
         }
         if (o->m_AC) {
             int n = 0;
-            Bike36 *b = o->m_378->m_2E8;
+            RaceEntry *b = o->m_race->m_entries;
 
             for (i = 0; i < 5; i++, b++) {
-                if ((b->m_00 & 0x7E) == 0x42) {
-                    func_8005148C(b, o->m_AC->m_04[n++]);
+                if ((b->m_flags & 0x7E) == 0x42) {
+                    func_8005148C(b, ((Marks36 *)o->m_AC)->m_04[n++]);
                 }
             }
         }
-        func_8001D23C(&D_800CA7D8, D_800CA940, D_800CA94C, 0x800, 0);
+        FrustumSetView((Frustum *)&gFrustumSmall, D_800CA940, D_800CA94C, 0x800, 0);
         for (i = 1; i >= 0; i--) {
-            func_8001D23C(&o->m_49C[i], o->m_49C[i].m_168, o->m_49C[i].m_174, 0x800, 0);
+            FrustumSetView(&o->m_49C[i], o->m_49C[i].m_farMax, o->m_49C[i].m_baseHalfFov, 0x800, 0);
         }
-        func_80082904(D_800C89F4, o);
+        RacePanelSetup(gRacePanel, o);
         for (i = 1; i >= 0; i--) {
             D_800C6770[i] = -1;
             if (D_800C89FC) {
@@ -927,43 +749,43 @@ void func_8005A59C(Own36 *o) {
         D_800C67A0 = 0;
         D_800C679C = 0;
         memset(D_800CBD48, 0, 8);
-        o->m_498->m_a = 0x1FFFFF;
+        o->m_498->m_lo = 0x1FFFFF;
         for (i = 2; i >= 0; i--) {
-            func_8005C3FC(o, i);
+            Mr3ClearPlace(o, i);
         }
         func_80085258(o);
         if (!o->m_304) {
-            func_80050850(o->m_378, 1);
+            func_80050850(o->m_race, 1);
         }
-        func_800507B0(o->m_378);
+        func_800507B0(o->m_race);
         if (!o->m_304) {
             D_800D5EC4 = 0;
         } else if (D_800D5F6C) {
             D_800D5EC4 = 1;
         }
-        func_8001F10C(D_800CC698);
-        func_80020200(D_800C5E10);
+        ParticlesReset(gParticles);
+        SkidMarksReset(gSkidMarks);
         o->m_2F8++;
-        if (Bike36At(o->m_378, o->m_378->m_1E24[0])) {
-            func_80072DA0(o->m_3F4, o->m_378);
+        if (Bike36At(o->m_race, o->m_race->m_1E24[0])) {
+            func_80072DA0((void *)o->m_3F4, o->m_race);
         }
         func_80057CF4(o);
-        if (o->m_378->m_00 & 0x30) {
-            Run36 *r = o->m_378;
+        if (o->m_race->m_00 & 0x30) {
+            Race *r = o->m_race;
 
             for (i = 0; i < 5; i++) {
-                if ((r->m_2E8[i].m_00 >> 6) & 1) {
-                    r->m_2E8[i].m_0C = 0;
-                    r->m_2E8[i].m_0E = 0;
+                if (((u32)r->m_entries[i].m_flags >> 6) & 1) {
+                    r->m_entries[i].m_0C = 0;
+                    r->m_entries[i].m_0E = 0;
                 }
             }
         }
     } else {
         VtEntry36 *v;
 
-        v = &o->m_vtable[24];
+        v = (VtEntry36 *)&o->m_vtable[24];
         ((void (*)(void *, int))v->m_func)((char *)o + v->m_delta, 0);
-        v = &o->m_vtable[23];
+        v = (VtEntry36 *)&o->m_vtable[23];
         ((void (*)(void *, int))v->m_func)((char *)o + v->m_delta, 0);
         func_80048CFC(o);
     }

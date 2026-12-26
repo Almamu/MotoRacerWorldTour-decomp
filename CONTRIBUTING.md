@@ -79,7 +79,7 @@ every step, every function. In short:
   `tools/rename.py field FILE STRUCT OLD NEW` a field (docs/decomp.md,
   "Renaming"). C++ functions take their GCC 2.95 mangled names
   (docs/decomp.md, "C++ names"). Rename only what you understand. An
-  honest placeholder (`func_8001B778`, `D_800C4A10`, `m_04`) is better
+  honest placeholder (`TrackReset`, `D_800C4A10`, `m_04`) is better
   than a wrong name.
 - **Headers:** classes and declarations shared by several chunks go in
   `include/<target>/`, one header per class or subsystem (e.g.

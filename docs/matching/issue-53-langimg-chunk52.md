@@ -340,7 +340,7 @@ the camera into `$s0`.
   is in place and moved the store there in the draft as well.
 - What it does: it copies the mesh's parts (four points, 32 bytes each)
   and their quads' colours and UVs (16 bytes each) to the scratchpad, asks
-  `func_8001E1C8` which groups of copies the camera sees (a byte each,
+  `FrustumSpheresVisible` which groups of copies the camera sees (a byte each,
   after the quads), sets the projection from the camera's lens as
   `func_80079DC0` does, the light matrix from the view and the rotation
   from view times the model's matrix, then for each seen group and each
@@ -394,7 +394,7 @@ the camera into `$s0`.
   view->t[0];`) gives the original's registers, but reads `b[0]` through
   `$s1`. Tried, no change: the assignments' and declarations' order,
   both set inside the call's arguments, `&r` for each use of `rp`; `rp
-  = &r` set before `func_8001E110`'s call also gives the original's
+  = &r` set before `FrustumCullEnd`'s call also gives the original's
   registers, but sched then puts its `addiu` in that call's delay slot
   (the original's nop; 14 aligned, everything after one off).
 
@@ -467,3 +467,15 @@ the camera into `$s0`.
 - `func_80079DC0`'s `OPAQUE(k)`: without it 6 off; `&r` through a local pointer (6), `v = k`
   or `pc[3] = 0x2E` moved above `GTE_SET_ROT_VA`, or the `k` clamp moved there: 64 to 172
   off. Kept.
+
+## Group D2 (tries, nothing kept)
+
+- `DisplayDrawArea` (91 aligned): each packet's tail written as the
+  original's idiom (`p = gPacketNext; p[2] = 0x01000000; gPacketNext = (u8
+  *)(p += 2); p[1] = ...;`, the last step `p = gPacketNext; p += 2;
+  gPacketNext = p;`) with `buf` read at the top and shifted in the branch:
+  76 to 78 aligned (generated specs, 243 + 216 variants). Not committed:
+  more off by position (102), and the prologue still differs. The original
+  copies `x` and `y` out of `$a1`/`$a2` (to `$t2`/`$t1`) and loads
+  `gDrawBuffer` into `$a1`. Ours keeps `x` in `$a1` (global alloc's `buf`
+  avoids the register `x` prefers).

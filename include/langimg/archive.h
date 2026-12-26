@@ -57,6 +57,30 @@ void *LoadEntryData(Archive *a, ArchiveEntry *e, void *buf, int *out);
 // The same, by name
 void *LoadEntry(Archive *a, char *name, void *buf, int *out);
 
+// chunk_66's direct reads of the CD's sectors (CdControlB), and its volume
+// descriptor (ISO 9660: sector 16), read once at start-up (chunk_72)
+
+// A sector (alignment unknown, so copied as bytes)
+struct CdSector {
+    u8 m_00[0x800];
+};
+
+extern CdSector gCdVolumeSectors; // sectors 16 and 17 read (0x1000 bytes), then the root's
+                                  // directory record (0x35 bytes)
+extern CdSector gCdVolume;        // the volume descriptor kept
+extern s8 gCdVolumeRoot[];        // its root's directory record (gCdVolume + 0x9C)
+extern char gCdPath[];            // the path, after the directory record
+extern const char gCdRootPath[];  // "\\"
+
+// The volume descriptor read and kept; the path reset to the root's
+int CdReadVolume(void);
+int CdShellOpen(void); // the drive's shell is open
+// n sectors read from pos at double speed; 0 on a disk error
+int CdReadRaw(int pos, u32 *buf, int n);
+// The same, tried 20 times: the drive started again when its shell was
+// opened, and for the last ten tries
+int CdReadRawRetry(int pos, u32 *buf, int n);
+
 // MR3.DAT opened (gArchive)
 void OpenMainArchive(void);
 // A file of MR3.DAT read and unpacked (LZSS), into buf or a new allocation;

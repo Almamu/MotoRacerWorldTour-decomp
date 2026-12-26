@@ -74,7 +74,7 @@ globals.
 | `MatMul` | matches | GTE: a matrix product (group 5, wave 3) |
 | `QuatFromAxis` | matches | a vector scaled by a sine |
 | `QuatRotate` | matches | a vector turned by a quaternion |
-| `QuatMatrix` | parked | a matrix from a quaternion: registers and the stores' order |
+| `QuatMatrix` | matches | a matrix from a quaternion |
 | `RandTimeSeed`, `RandSeed` | match | the time, a seed set |
 | `Rand` | matches | a random number |
 | `VecMin`, `VecMax` | match | minima and maxima |
@@ -391,3 +391,19 @@ Workarounds in matched functions:
   come out scheduled in another order altogether. A 35-minute `-j1`
   permuter run from the parked C (18,800 iterations, 2880 to 1160) found
   `w` reused for `xy - wz`, which is 38 aligned.
+
+## Group D2
+
+- `QuatMatrix` matches, from 30 aligned. Its plainest form: the nine
+  products as locals straight from `q->` in the order the original's
+  `mult`s show (`yy`, `zz`, `xy`, `wz`, `xz`, `wy`, `xx`, `yz`, `wx`),
+  then the nine elements stored in the matrix's own order (m00, m01, ...,
+  m22) and the translation's three zeroes last (or first, or after the
+  first row: the same code). The original's interleaved store order is
+  sched2's, not the source's; every earlier pass wrote the stores in that
+  order (or let greedy swaps drift from it) and stalled at 30 or worse.
+  One spec of 384 variants (the products from `q->` or from x/y/z/w
+  locals, the stores in the matrix's order, the original's order, two
+  others and 60 random ones, the zeroes at three places) found it: only
+  the matrix's order matches, with all six of its variants.
+

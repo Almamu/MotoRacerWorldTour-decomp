@@ -14,7 +14,7 @@ at 0x28):
 - the value at 0x33C from a top value (0x488 in the state 6 at 0x490, the
   small global `D_800CB448` with the flags 0x202 at 0x494, else 0x45C) and
   the speed against half the argument, a third of it with bit 0 of
-  `D_800D5FD4` (`func_80068038`);
+  `gGameCheats` (`func_80068038`);
 - whether the table row at the model's 0x1F4, 0x210 and 0x1F8 has its byte
   at 0xF set (`func_800692A8`);
 - the models linked from this one, each given its distance to the
@@ -118,11 +118,11 @@ frames then don't share slots: 0xD8), didn't help.
 
 `func_80068B60` (466 instructions, never tried before) is written and
 parked too, far off. For each linked bike: the floor cell under it and
-its height and normal (`func_8001A6AC`, `func_8001AFF4`, the state at
+its height and normal (`CollSurfaceFindFace`, `CollFaceHeight`, the state at
 0x220 moved on: `St43`), whether it's on the ground (0x158, with the
 landing's and take-off's flags at 0x34C and 0x358), its height from the
 race's height map by the cell's kind (`Own43::m_C64`), a wall's push
-(`func_8001B350`, then the model's third virtual taking the wall's
+(`CollPosMove`, then the model's third virtual taking the wall's
 normal by value and 0x666), the pitch's rate at 0x444, and the two
 wheels' points (0x234, 0x240) from its matrix turned by its three angles,
 each then put on its floor (0x24C, 0x250). The matrices are an inline
@@ -389,3 +389,11 @@ orders of the sets, and the mask in `bits`, `d` or `done`: 66 and then
 `func_80068900` (6 aligned, unchanged): 142k iterations with weights
 favouring natural rewrites (chunk_40's write-up), `--keep-prob 0.7`:
 nothing beat the base (score 30).
+
+## Group D4
+
+`func_800678C8` (31 aligned): a 75-minute `-j4` permuter run with the
+natural weights (base 1320, best 975: the parts' pointer in a temporary
+before the angle's stores, 40 aligned written plainly). The last block's
+declarations in all 24 orders, with the lane in a local of its own used
+by both rows or by the first: none better.

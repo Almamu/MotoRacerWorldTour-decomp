@@ -1,6 +1,9 @@
 #include "common.h"
 #include "psyq.h"
 #include "langimg/vecmath.h"
+#include "langimg/timer.h"
+#include "langimg/seq.h"
+#include "langimg/menu.h"
 
 /* The game's code built with GCC 2.91.66 (docs/matching/issue-19-langimg-chunk18.md). */
 
@@ -137,50 +140,15 @@ struct Own18 {
     u8 m_16F[5];
 };
 
-int func_8001B350(Sound18 *s, Vector3 *v);
-int func_8001AFF4(void *s, Vector3 *v, Vector3 *n);
+int CollPosMove(Sound18 *s, Vector3 *v);
+int CollFaceHeight(void *s, Vector3 *v, Vector3 *n);
 void func_80096E28(void *e, Vector3 *out, int shift);
 void func_80035518(Shape18 *o);
 
-// A menu's page: its entries
-struct Row18 {
-    u8 m_00[0x20];
-};
-struct Page18 {
-    u8 m_00[0x24];
-    int m_24 : 24; // how many entries
-    Row18 *m_28;
-};
-struct Ent18 {
-    u8 m_00[0x28];
-    int m_28;
-    void *m_2C;
-    void *m_30;
-};
-// A cursor on a menu
-struct Menu18 {
-    u8 m_00[0xC];
-    u8 m_0C[0x20];
-    s8 m_2C; // the entry
-    s8 m_2D; // last frame's
-    s8 m_2E;
-    s8 m_2F; // the wrap mode: 0 around, 1 stop and signal, 2 stop
-    s8 m_30;
-    s8 m_31;
-    s8 m_32;
-};
-struct Item18 {
-    u8 m_00[4];
-    u8 m_04;
-};
-Page18 *func_8003AA90(void *s, void *name);
-Ent18 *func_8003B3C4(void *s, Row18 *r);
-int SeqStart(void *s, void *a, int back, int c);
-void func_80037318(Menu18 *o, void *s, int dir, Item18 *it);
-
 void func_8003674C(Shape18 *o);
 void func_80036850(Own18 *o);
-void func_800372E8(void *a, SVECTOR *v);
+// this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
+void MatRotationSV_18(void *a, SVECTOR *v);
 }
 
 static inline void VecCopyL18(Vector3 *d, Vector3 *s) {
@@ -245,9 +213,9 @@ void func_80035518(Shape18 *o) {
                     b.vy = y;
                     b.vz = z;
                 }
-                r = func_8001B350(&p->m_34, &a);
+                r = CollPosMove(&p->m_34, &a);
                 if (r == -1) {
-                    int h = func_8001AFF4(p->m_34.m_00, &a, &p->m_48);
+                    int h = CollFaceHeight(p->m_34.m_00, &a, &p->m_48);
 
                     VecShr(&p->m_48, 12);
                     if (a.vy < h) {
@@ -314,7 +282,6 @@ void func_80035518(Shape18 *o) {
 // macro (so d and n share a slot), the angles returned by value, and the
 // angle's divisor by hand (k * 2500 / 25 with k = 2500 first).
 extern "C" {
-extern int gTimerFrameMs; // the frame's time
 void func_80035904(Shape18 *o);
 }
 
@@ -362,7 +329,7 @@ static inline Vector3 *ApplyR18(Vector3 *out, MATRIX *m, Vector3 *v) {
 static inline void SpinM18(MATRIX *d, Shape18 *o) {
     MATRIX r;
 
-    func_800372E8(&r, &o->m_08);
+    MatRotationSV_18(&r, &o->m_08);
     r.t[0] = r.t[1] = r.t[2] = 0;
     *d = r;
 }
@@ -453,7 +420,7 @@ void func_80035904(Shape18 *o) {
         Vector3 d, rc;
         MATRIX n;
 
-        func_800372E8(&r, &o->m_08);
+        MatRotationSV_18(&r, &o->m_08);
         r.t[0] = r.t[1] = r.t[2] = 0;
         VecSubTo(&d, &o->m_44, ApplyR18(&rc, &r, &o->m_44));
         VecCopyL18((Vector3 *)r.t, &d);
@@ -590,7 +557,7 @@ void func_80035904(Shape18 *o) {
             {
                 MATRIX r;
 
-                func_800372E8(&r, &o->m_08);
+                MatRotationSV_18(&r, &o->m_08);
                 r.t[0] = r.t[1] = r.t[2] = 0;
                 PIVOT18(o, r, &c);
             }
@@ -671,8 +638,8 @@ void func_80036850(Own18 *o) {
     if (o->m_158->m_00) {
         Vector3 v = o->m_154->m_30->m_64;
 
-        func_8001B350(o->m_158, &v);
-        o->m_154->m_30->m_64.vy = func_8001AFF4(o->m_158->m_00, &v, 0);
+        CollPosMove(o->m_158, &v);
+        o->m_154->m_30->m_64.vy = CollFaceHeight(o->m_158->m_00, &v, 0);
     }
     o->m_16F[0] = 0;
     o->m_16F[1] = 0;
@@ -794,7 +761,7 @@ void func_80036964(Shape18 *o) {
         MATRIX n, m;
 
         do {
-            func_800372E8(&m, &o->m_10);
+            MatRotationSV_18(&m, &o->m_10);
         } while (0);
         ZeroT18(&m);
         o->m_114 = m;
@@ -841,10 +808,10 @@ void func_80036964(Shape18 *o) {
     Vector3 last = pos;
     VecCopyL18(&o->m_15C, &pos);
     {
-        int r = func_8001B350(&o->m_134, &pos);
+        int r = CollPosMove(&o->m_134, &pos);
 
         if (r == -1) {
-            int h = func_8001AFF4(o->m_134.m_00, &pos, &o->m_148) + 0x333;
+            int h = CollFaceHeight(o->m_134.m_00, &pos, &o->m_148) + 0x333;
 
             VecShr(&o->m_148, 12);
             if (pos.vy < h) {
@@ -953,118 +920,118 @@ void func_80036964(Shape18 *o) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_18", func_80036964);
 #endif
 
-void func_800372E8(void *a, SVECTOR *v) {
+void MatRotationSV_18(void *a, SVECTOR *v) {
     MatRotation(a, v->vx, v->vy, v->vz);
 }
 
-void func_80037318(Menu18 *o, void *s, int dir, Item18 *it) {
+void ControlListStep(WidgetControl *o, ScenePage *s, int dir, Widget *it) {
     int wrapped = 0;
     int back = 0;
 
     if (dir) {
-        Page18 *p = func_8003AA90(s, o->m_0C);
+        SceneList *p = PageFindList(s, o->m_0C);
 
         if (p) {
-            if (o->m_30) {
-                o->m_2C = it->m_04;
+            if (o->m_own) {
+                o->m_index = it->m_04[0];
             } else if (dir > 0) {
                 int last;
 
-                o->m_2C++;
-                o->m_2E++;
-                switch (o->m_2F) {
+                o->m_index++;
+                o->m_scroll++;
+                switch (o->m_listWrap) {
                 case 0:
-                    if (o->m_2E >= p->m_24) {
-                        o->m_2E = 0;
+                    if (o->m_scroll >= p->m_n.m_count) {
+                        o->m_scroll = 0;
                     }
                     break;
                 case 1:
                 case 2:
-                    if (p->m_24 < o->m_2E) {
-                        o->m_2E = p->m_24;
+                    if (p->m_n.m_count < o->m_scroll) {
+                        o->m_scroll = p->m_n.m_count;
                     }
                     break;
                 }
                 if (o->m_31) {
-                    int d = o->m_2D;
+                    int d = o->m_prevIndex;
 
                     if (d != -1 && o->m_32) {
-                        o->m_2C = d;
+                        o->m_index = d;
                     }
                 }
                 o->m_32 = 0;
-                last = p->m_24 - 1;
-                if (last < o->m_2C) {
-                    if (o->m_2F) {
-                        if (o->m_2F > 0) {
-                            switch (o->m_2F) {
+                last = p->m_n.m_count - 1;
+                if (last < o->m_index) {
+                    if (o->m_listWrap) {
+                        if (o->m_listWrap > 0) {
+                            switch (o->m_listWrap) {
                             case 1:
-                                o->m_2C = last;
+                                o->m_index = last;
                                 wrapped = 1;
                                 break;
                             case 2:
-                                o->m_2C = last;
+                                o->m_index = last;
                                 break;
                             }
                         }
                     } else {
-                        o->m_2C = 0;
+                        o->m_index = 0;
                     }
                 }
             } else if (dir < 0) {
-                o->m_2C--;
-                o->m_2E--;
-                if (o->m_2E < 0) {
-                    switch (o->m_2F) {
+                o->m_index--;
+                o->m_scroll--;
+                if (o->m_scroll < 0) {
+                    switch (o->m_listWrap) {
                     case 0:
-                        o->m_2E = p->m_24 - 1;
+                        o->m_scroll = p->m_n.m_count - 1;
                         break;
                     case 1:
                     case 2:
-                        o->m_2E = 0;
+                        o->m_scroll = 0;
                         break;
                     }
                 }
                 if (o->m_31) {
-                    int d = o->m_2D;
+                    int d = o->m_prevIndex;
 
                     back = 1;
                     if (d != -1 && !o->m_32) {
-                        o->m_2C = d;
+                        o->m_index = d;
                     }
                 }
                 o->m_32 = 1;
-                if (o->m_2C < 0) {
-                    switch (o->m_2F) {
+                if (o->m_index < 0) {
+                    switch (o->m_listWrap) {
                     case -1: // an empty case for the compare tree: 0 first, then 1 and 2
                         break;
                     case 0:
-                        o->m_2C = p->m_24 - 1;
+                        o->m_index = p->m_n.m_count - 1;
                         break;
                     case 1:
-                        o->m_2C = 0;
+                        o->m_index = 0;
                         wrapped = 1;
                         break;
                     case 2:
-                        o->m_2C = 0;
+                        o->m_index = 0;
                         break;
                     }
                 }
             }
             if (!wrapped) {
-                Ent18 *e = func_8003B3C4(s, &p->m_28[o->m_2C]);
+                PageEvent *e = PageFindEventSeq(s, (char *)p->m_data + o->m_index * 32);
                 int f;
 
                 if (!back) {
-                    f = e->m_28;
+                    f = e->m_back;
                 } else {
-                    f = !e->m_28;
+                    f = !e->m_back;
                 }
                 if (e) {
-                    SeqStart(e->m_30, e->m_2C, f, -1);
+                    SeqStart(e->m_seq, e->m_cont, f, -1);
                 }
             }
         }
     }
-    o->m_2D = o->m_2C;
+    o->m_prevIndex = o->m_index;
 }

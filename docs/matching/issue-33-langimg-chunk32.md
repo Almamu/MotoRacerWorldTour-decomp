@@ -7,8 +7,8 @@ The race of chunk_38 (`Own32`) and its run's bikes (0x568 bytes):
   is positive and `VecLengthSq` of the second at most 0x10000000; then
   the point's position and its 8 bytes at 0x0C copied to the bike;
   the furthest point reached kept at 0x544 and passed on (the run's
-  0x1DF0 set from the point's shorts, `func_8006CA84`);
-- a bike's call to `func_800333F8` by its body's values at 0x529, 0x52A
+  0x1DF0 set from the point's shorts, `SfxPlay`);
+- a bike's call to `MotoPlaceAt` by its body's values at 0x529, 0x52A
   and 0x530;
 - a bike's count at 0x560 and the run's entry by its byte at 0x44
   (+5000) updated when a value passed in drops under 0x100 (and back
@@ -20,7 +20,7 @@ kind from 0 to 10, a count, a bike and a body. One set, the current one
 returned, ended (kinds 3 and 4 give the bike the step's body, kind 5 sets
 the race's 0x382), the next startable one started (`func_80051AE0`), and
 the current one tested for its end by kind (a time, two calls to
-`func_8006AC5C`, a node of the race's list at 0x6C, ...).
+`HudListHasId`, a node of the race's list at 0x6C, ...).
 
 Then the display: a player's sprite (chunk_56's `func_8008280C`) and its
 parts (`func_80053250`: the cameras whose value at 0x5A is the player's,
@@ -102,7 +102,7 @@ globals `D_800C676C` and `D_800CB374`.
     original after the colour's (10 off). Matched in wave 3, below.
   - `func_80053048` (the text for the run's mode 3): the screen's field
     read into a local before the call (the permuter's change) fixed most
-    of it; the original then loads `D_800C89F4` before the font, GCC the
+    of it; the original then loads `gRacePanel` before the font, GCC the
     font first (4 off). Matched in wave 2, below.
 - **Still asm.** `func_8005215C` (369 instructions; wave 2 found the stack
   switch's form, `SPAD_STACK` in `include/langimg/spadstack.h`) switches the stack
@@ -137,8 +137,8 @@ globals `D_800C676C` and `D_800CB374`.
 ## Group 2, wave 2
 
 `func_80053048` matches. The last call's font is read through a pointer,
-`int *font = &D_800CBD64; func_80080040(*font, ...)`: through the plain
-global GCC scheduled its load before `D_800C89F4`'s, the original after.
+`int *font = &D_800CBD64; FontDraw(*font, ...)`: through the plain
+global GCC scheduled its load before `gRacePanel`'s, the original after.
 The permuter found it (`volatile` gives the same order, but is not what
 the source would say).
 
@@ -238,7 +238,7 @@ The flag is still a store-flag where the original branches.
 
 ## Wave 8 (group 3l)
 
-`func_8005215C`: 17 to 14 off, `func_80044DB8` called as returning `int`
+`func_8005215C`: 17 to 14 off, `CModuleKeepDraw` called as returning `int`
 (an asm-labelled alias, `tools/sweep.py ret`). Left: the flag passed to
 `func_8008388C` is still a store-flag where the original branches. Tried
 (all keep the store-flag, 17 or 292 off): `c = 0` set first and `if (m)
@@ -287,7 +287,7 @@ is the `sub` of `include/mulshift.h`'s `MULSHIFT` (the distance times
 
 `func_80052868` written and parked: 193 aligned (400 of 402
 instructions). Each bike's detail level for each of the two views: 4 when
-`func_8001DF10` doesn't see it (and the bike isn't `m_189`), else by its
+`FrustumContains` doesn't see it (and the bike isn't `m_189`), else by its
 distance to the view's `m_F8` (the max-weighted sum of the three
 components over 3, through `MULSHIFT`), 3 for some cases; the level kept in
 the bike's `m_3C8[j]` and the larger of the old and new in a `[2][5]`

@@ -87,12 +87,12 @@ root 14, resolved into 0x800CC030 by 0x800A1B54), but no code reads those
 entries with a constant index, neither hash appears in the code, and
 overwriting both chunks in RAM changes nothing during a race: they look
 unused (other game modes not tested). Field 0 (= 2) has no known reader. The bank
-loader (0x80096290) only special-cases `LPAL` chunks (relocating their +8
+loader (`VrmLoad`, 0x80096290) only special-cases `LPAL` chunks (relocating their +8
 field), which no bank contains.
 
 ## FNTS — bitmap font
 
-Decoded from the text drawing routine (0x80080040 in `data\LANGIMG.DAT`).
+Decoded from the text drawing routine (`FontDraw`, 0x80080040 in `data\LANGIMG.DAT`; include/langimg/font.h).
 Each glyph is drawn as a textured sprite (`SPRT`, command 0x64) of
 `width x height` pixels.
 

@@ -45,10 +45,10 @@ Found in this order; each is a build setting, not source:
 | `func_80011E08` | matches | `$gp` externs |
 | `func_80011F84` | matches | |
 | `func_800121C0` | matches | `-mno-split-addresses` |
-| `func_800128E8` | parked | clamping order |
+| `func_800128E8` | matches | (group D1) in chunk_00b, split addresses |
 | `func_80012A88` | matches | |
 | `func_80012F40` | matches | takes the handle and passes it on |
-| `func_80012F7C` | parked | loop pointers |
+| `func_80012F7C` | matches | (group D1) in chunk_00c, no second CSE pass; `ClearFlags` |
 | `func_80013098` | matches | takes the handle |
 | `func_800130CC` | matches | takes the handle |
 | `func_80013348` | matches | 2.91.66 only |
@@ -78,7 +78,7 @@ Found in this order; each is a build setting, not source:
 | `func_800121F4` | parked | (fourth pass) the loop's pointers; registers |
 | `func_80012504` | parked | (fourth pass) needs split addresses; the volumes' order |
 
-None is asm only any more: 32 match, 11 are parked.
+None is asm only any more: 34 match, 9 are parked.
 
 ### func_8001184C
 
@@ -281,6 +281,52 @@ Tried for those loops, without effect: `(&a[i])->`, constants in the
 loop, `short` for the flags, the array defined in the file or of unknown
 size, split addresses. `-fno-rerun-cse-after-loop` still fixes
 `func_80012F7C`, and now breaks three more matched functions.
+
+## Group D1: the chunk cut in four
+
+The ranges above held: chunk_00 is now four chunks, one per supposed
+source file, each with its flags (libraries.md has the table): chunk_00
+(0x80011820, the voices and banks) and chunk_00d (0x80013440, the
+listener) with the library's, chunk_00b (0x800121F4, the notes) with
+split addresses, chunk_00c (0x80012F40, the slots) with
+`-fno-rerun-cse-after-loop`. `func_800128E8` and `func_80012F7C` match
+with their parked C; every matched function still does.
+
+How it was checked: the chunk compiled with each flag set and every
+function compared, the matched ones against the build's object and the
+parked ones (aligned) against their `.s` (the quick check in
+matching_techniques.md, "When a flag fixes one function and breaks
+another"):
+
+| Flags | Breaks | Parked functions it brings closer |
+|---|---|---|
+| split addresses | `func_80011960`, `func_80011A68`, `func_80011BA4`, `func_800121C0`, `func_80013348` | `func_800128E8` (7 to 0), `func_800121F4` (119 to 113) |
+| `-fno-rerun-cse-after-loop` | `func_80011960`, `func_80011A68`, `func_80012080`, `func_8001355C` | `func_80012F7C` (6 to 0), `func_80011D10` (16 to 12), `func_800118C4` (16 to 14) |
+| `-fmove-all-movables` | none | none |
+| `-fno-gcse` | `func_80011A68`, `func_80012E58` | `func_800121F4` (119 to 113) |
+
+`func_80011D10` and `func_800118C4` are closer without the second CSE
+pass too, but sit among the voice functions that need it
+(`func_80011960`, `func_80011A68`); neither matches with it, so the cut
+stops there. `func_80013108` (24 to 29) and `func_800131D0` (33) in
+chunk_00c are no closer without it.
+
+`func_800133A0` (starts a sound in a free slot), 19 to 9 aligned: the
+original leaves `$a0` alone for `func_80013108`, so `id` is passed on
+(its parameter is unused), and with the slot's address taken first and
+the serial number read from the global in each use, the shape is the
+original's. Left: the original reads the serial number and the slot's
+flags before its first stores. Reading them into locals first doesn't
+do it, in any of the orders tried (about 2,000, with
+`tools/sweep.py edits`): this build then reads them after the stores.
+`func_80012AF0` (17): `-fno-schedule-insns` takes it to 13 and breaks
+six matched functions of chunk_00b; nothing in the source moved its
+multiplications.
+
+Re-splitting a library chunk: splat writes a chunk's `.s` files only
+where its source is in `src/`, so the new sources go there for `make
+split` and then back to `lib/sound/langimg/`, `tools/chunks.py relink
+langimg` after (libraries.md, "Moving a chunk into a library").
 
 ## What went wrong on the way
 

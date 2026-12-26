@@ -11,7 +11,7 @@ bytes each):
   run's list at 0x1E40 looked up, the grid node at its position
   recorded;
 - the bike at the run's 0x1E2B flagged (0x40) or unflagged by
-  `D_800CAE90`, and a call when the bike at 0x1E24 is in state 3;
+  `gReplayPathPlayed`, and a call when the bike at 0x1E24 is in state 3;
 - a call by a bike's state (4 or 3).
 
 The race's three cameras (chunk_58's `Cam58`, 0x5C bytes): each reset
@@ -19,7 +19,7 @@ from the race's position at 0x3BC, or set from the value at 0x30 of what
 `ScreenListGet` returns (and a scale by the camera's index, from a
 table), and its value at 0x5A cleared.
 
-Also a value by index (an 18-case `switch`, then `func_8005C424`), two
+Also a value by index (an 18-case `switch`, then `Mr3Text`), two
 delay loops on a counter's first use, a vector's three shorts passed to
 `MatRotation`, and three small calls.
 
@@ -35,7 +35,7 @@ global (`D_800CB3C0`).
 ## Notes
 
 - **The tables declared small.** `func_8005B788` stores through
-  `D_800D5F70` and `func_8005C128` reads `D_800CB400` by index, the
+  `D_800D5F70` and `Mr3ShowPlace` reads `D_800CB400` by index, the
   index's shift before the address's `lui`. Declared as arrays, GCC
   loaded the address first; declared `extern int` (chunk_47's case),
   `(&D_800D5F70)[n++]` matched, and `D_800CB400` only by bytes, after the
@@ -52,11 +52,11 @@ global (`D_800CB3C0`).
 - **The last loop's bound.** It then writes -1 to the table's entries
   from `n` to 4, a `blez` on `4 - n` and a `bgez` at the bottom: `k = 4
   - n; if (k > 0) do { ... } while (--k >= 0);`.
-- **The bike through an inline function.** `func_8005BEC4` takes a slot's
-  bike (or 0) through `func_8005BEC4_bike` into a local, then sets or
+- **The bike through an inline function.** `Mr3ShowGhost` takes a slot's
+  bike (or 0) through `Bike37At` into a local, then sets or
   clears its flag; written in place (a `?:` or an `if`) the pointer's
   copy into `$v1` was missing.
-- **A load before the stores.** `func_8005B8D0` stores four fields of the
+- **A load before the stores.** `Mr3ResetEntry` stores four fields of the
   bike after loading the run's byte at 0x1F44; `b->m_42 =
   o->m_378->m_1F44;` written before the three stores put them in the
   load's delay.
@@ -66,13 +66,13 @@ global (`D_800CB3C0`).
 - **`while (i--)` from 100.** `func_8005C594`'s delay loops start the
   original's count at 99 (chunk_03's "empty loops count from one more").
 - **Parked.**
-  - `func_8005BB44` (a bike's body placed): the name's copy matches
+  - `Mr3PlaceOnGrid` (a bike's body placed): the name's copy matches
     (`name[0] = 0;` then the 8 bytes as a struct, `"n_motoX"`, the digit
     and the terminator), not the matrix's: the original copies it 3, 2 and
     3 words at a time through `$a0`-`$a2`, GCC's block move 4 and 4
     through `$t2`-`$t5`. Loads into locals in that grouping got it to
     `$v0`/`$v1` swapped; the permuter's matches were noise.
-  - `func_8005BFEC` (a call by a bike's state): the -1 stored at 0x44 is loaded
+  - `Mr3ShowFinish` (a call by a bike's state): the -1 stored at 0x44 is loaded
     again in the original; GCC keeps the one `k` was compared with in a
     saved register. The permuter's matches reused one variable for -1 and
     for `k`.
@@ -87,48 +87,48 @@ global (`D_800CB3C0`).
 | Function | State | Notes |
 |---|---|---|
 | `func_8005B788` | matches | the bikes counted by kind, the table written |
-| `func_8005B8D0` | matches | a bike reset |
-| `func_8005BB44` | matches | a bike's body placed |
+| `Mr3ResetEntry` | matches | a bike reset |
+| `Mr3PlaceOnGrid` | matches | a bike's body placed |
 | `func_8005BC94` | matches | an entry of the run's list looked up |
-| `func_8005BDE4` | matches | a call by a bike's state |
-| `func_8005BEC4` | matches | a bike flagged or unflagged |
-| `func_8005BFEC` | matched (group 3n) | a call by a bike's state |
-| `func_8005C0E4` | matches | the three cameras reset |
-| `func_8005C128` | matches | a camera set from `ScreenListGet`'s value |
-| `func_8005C304` | matches | a camera reset |
-| `func_8005C3FC` | matches | a camera's value at 0x5A cleared |
-| `func_8005C424` | matches | a value by index, or 0 |
-| `func_8005C46C` | matches | a value by index, through a `switch` |
+| `Mr3KeepGhost` | matches | a call by a bike's state |
+| `Mr3ShowGhost` | matches | a bike flagged or unflagged |
+| `Mr3ShowFinish` | matched (group 3n) | a call by a bike's state |
+| `Mr3HidePlaces` | matches | the three cameras reset |
+| `Mr3ShowPlace` | matches | a camera set from `ScreenListGet`'s value |
+| `Mr3HidePlace` | matches | a camera reset |
+| `Mr3ClearPlace` | matches | a camera's value at 0x5A cleared |
+| `Mr3Text` | matches | a value by index, or 0 |
+| `Mr3TrackName` | matches | a value by index, through a `switch` |
 | `func_8005C594` | matches | two delay loops on a counter's first use |
-| `func_8005C5D8` | matches | a vector's shorts passed on |
-| `func_8005C608` | matches | two calls |
-| `func_8005C648` | asm | 238 instructions |
-| `func_8005CA00` | parked | the display's layout: 28 aligned (wave 16) |
+| `MatRotationSV_37` | matches | a vector's shorts passed on |
+| `RaceLoadSounds` | matches | two calls |
+| `Mr3RaceInit` | asm | 238 instructions |
+| `Mr3PlacesLayout` | parked | the display's layout: 28 aligned (wave 16) |
 | `func_8005CD9C` | matches | empty |
-| `func_8005CDA4` | matches (group 3k) | the race set up: every arm stores the tables |
-| `func_8005D12C` | matches | a call and a global copied |
+| `Mr3SetupRace` | matches (group 3k) | the race set up: every arm stores the tables |
+| `Mr3Setup` | matches | a call and a global copied |
 
 ## Group B follow-up, continued
 
 - The chunk is now built with `-fmove-all-movables`: every matched
   function still matches, `func_8005BC94` goes from 82 to 75 off and the
-  new `func_8005CDA4` from 214 to 134 (its loop keeps 4 in `$s7` as the
+  new `Mr3SetupRace` from 214 to 134 (its loop keeps 4 in `$s7` as the
   original).
-- `func_8005CDA4` written and parked: the run's mode and laps from the
+- `Mr3SetupRace` written and parked: the run's mode and laps from the
   settings, two and three of chunk_51's objects made (`operator new` and
   their constructor `func_80078244` called directly, as the original), the
   two text tables `D_800CB2F8`/`D_800CB2F4` picked by the rules' kind and
   the mode, each object's values copied, three buffers made with `new
-  u8[]`, then `func_80020298`, `func_8006BE7C` and `func_8006CA78`.
+  u8[]`, then `SkidMarksAlloc`, `ReplayInputAlloc` and `func_8006CA78`.
   `func_8005CD9C` (empty) now takes the race, as its caller passes it.
   Left: in the third mode's two arms the original loads `D_800C656C` in
   each, GCC shares it (134 off, most of it a shift).
-- `func_8005CA00` written and parked (165 off): the display's layout from
+- `Mr3PlacesLayout` written and parked (165 off): the display's layout from
   the font's text sizes and the mode, the cameras' `D_800CB400` factors,
   and the cameras' fonts and texts. Left: the original keeps the first
   loop's counter in a saved register shared with the second loop, and
   reloads the text's height in another order.
-- `func_8005C648` matches: the race started (the display mode's top
+- `Mr3RaceInit` matches: the race started (the display mode's top
   bits, the sprites' flags cleared by mode, the laps to run times the
   riders, the bikes numbered). The flags are cleared one statement at a
   time on an `int` read from the `u16` field, so each mask stays a
@@ -141,7 +141,7 @@ global (`D_800CB3C0`).
 
 ## Fourth wave, group 3
 
-- **`func_8005BB44`** (a bike's body placed) matches with the matrix copied
+- **`Mr3PlaceOnGrid`** (a bike's body placed) matches with the matrix copied
   by an inline in three blocks of word locals (`MatCopy37`: words 0-2, 3-4
   and 5-7, each block's loads before its stores), the original's 3, 2 and
   3 words through `$a0`-`$a2`. A struct assignment is GCC's block move (4
@@ -156,7 +156,7 @@ global (`D_800CB3C0`).
 
 ## Wave 4 (group 3)
 
-`func_8005BFEC` (54 off) is still parked. No `-fno-*` flag keeps the
+`Mr3ShowFinish` (54 off) is still parked. No `-fno-*` flag keeps the
 compare's -1 out of the store to 0x44 (`-fno-gcse`,
 `-fno-cse-follow-jumps`, `-fno-cse-skip-blocks`,
 `-fno-rerun-cse-after-loop` change nothing), and neither do a local of
@@ -170,7 +170,7 @@ source gives that is still open.
 
 ## Wave 7 (group 3k)
 
-`func_8005CDA4` matches (134 off to 0):
+`Mr3SetupRace` matches (134 off to 0):
 
 - The last arm of the tables' chain (`else`) stores both tables in each
   of its two branches, `if (f) { F8 = X; F4 = Z; } else { F8 = Y; F4 =
@@ -178,7 +178,7 @@ source gives that is still open.
   Z;`, its stores weren't one sequence, so cross-jumping merged the third
   arm's two branches into each other (its shared `D_800C656C` load)
   instead of every arm's stores into the last arm's (134 to 15).
-- The last 15, `func_8006BE7C`'s arguments loaded in the original's
+- The last 15, `ReplayInputAlloc`'s arguments loaded in the original's
   order (`m_308`, `m_B4`, then `D_800C5F28`'s fields for the stack
   arguments): `o->m_B4[0]` read through an inline returning it
   (`Width37(o)`, the permuter's). Locals for the arguments, an inline
@@ -186,33 +186,33 @@ source gives that is still open.
 
 ## Wave 8 (group 3l)
 
-The greedy pass kept, parked: `func_8005CA00` (165 to 114 in seven
+The greedy pass kept, parked: `Mr3PlacesLayout` (165 to 114 in seven
 rounds: four `do`s around constant stores, swaps of the view fields'
 independent stores, `m_3BC.y` set before the `m_3C4` fields).
 
 ### Wave 8 (group 3l), second batch
 
-The aligned sweep kept: `func_8005CA00` (a `do` around `o->m_3AC =
+The aligned sweep kept: `Mr3PlacesLayout` (a `do` around `o->m_3AC =
 0x49`, 95 to 86 aligned).
 
 ## Wave 10 (group 3n)
 
-`func_8005BFEC` matches (the permuter's, 54 off before): the -1 stored at
+`Mr3ShowFinish` matches (the permuter's, 54 off before): the -1 stored at
 0x44 goes through a local that the other arm sets too (`v = -1; ...
-p->m_44 = v;`, and `v = j; func_8005C128(o, v, k);`). Written as `-1`,
+p->m_44 = v;`, and `v = j; Mr3ShowPlace(o, v, k);`). Written as `-1`,
 or through a local set only once, CSE takes it from the register the
 `k != -1` test loaded, which then lives across the calls in `$s4`; with
 a second set anywhere (even `v = 0; return v;`) the store's -1 is loaded
 again, as in the original. `k + 1 != 0` stops the sharing too, but tests
 another way.
 
-`func_8005CA00` (73 to 61 aligned, 115 to 132 by position): the greedy
+`Mr3PlacesLayout` (73 to 61 aligned, 115 to 132 by position): the greedy
 sweep's four `do`s around the view's stores and `o->m_3B4` stored before
 `o->m_3BC.y` (the original's order).
 
 ## Wave 11 (group 3o)
 
-`func_8005CA00` (61 aligned): one counter for both loops (`i`, as the
+`Mr3PlacesLayout` (61 aligned): one counter for both loops (`i`, as the
 original's `$s2`) gives the text in `$a3` and the counter in a saved
 register as the original, but `o` and `i` then swap `$s1`/`$s2` (`i`'s
 priority is 12500 to `o`'s 11914: `floor_log2(20) * 20 / 64` against
@@ -222,7 +222,7 @@ its `do`: 95-98. Not kept; making `o` outrank `i` is the lead.
 
 ## Wave 16 (group 3s)
 
-`func_8005CA00`: 61 to 28 aligned. One counter for both loops, with the
+`Mr3PlacesLayout`: 61 to 28 aligned. One counter for both loops, with the
 second loop's `i = 2` set just before the `m_3CC.x` call instead of in
 the `for` (`for (; i >= 0; i--)`; the original sets it in that call's
 delay slot). That makes the counter's live range longer, so its priority
@@ -235,9 +235,9 @@ the first branch's text height and 4 in each other's registers, and the
 middle branch's `m_3BC.x`/`z` stored on their own where the original
 jumps to the shared tail.
 
-Group 3t: `func_8005CA00` to 27 aligned, 231 insns as the original (was
+Group 3t: `Mr3PlacesLayout` to 27 aligned, 231 insns as the original (was
 231 with a different shape). The four title ids' arms each make their
-own call (`o->m_3B8[i].m_34 = func_8005C424(o, 0x36);` and so on), which
+own call (`o->m_3B8[i].m_34 = Mr3Text(o, 0x36);` and so on), which
 jump2 cross-jumps into one `jal` with each arm setting `$a0`/`$a1`, as
 the original (an `id` per arm with one call after it is 32, a ternary
 argument 41). The middle branch's inner `else` stores `m_3BC.z` then
@@ -250,7 +250,7 @@ needed (same count without it).
 
 ## Group 3u
 
-`func_8005CA00` (27 aligned, unchanged). Storing `z` and `x` through one
+`Mr3PlacesLayout` (27 aligned, unchanged). Storing `z` and `x` through one
 inline: as `ZX37(&o->m_3BC, t->m_30 >> 1)` the argument's load comes
 before the `z` store, so nothing is shared (24 aligned, 235
 instructions). With the inline reading `t->m_30` itself, `lw`, `sra` and
@@ -261,6 +261,34 @@ The sched1 dump shows why: `z`'s store has priority 3 and `m_3B0`'s 4
 
 ## Group 3y
 
-A greedy sweep (aligned) on `func_8005CA00`: 27 to 22, but only by a swap that splits the two
+A greedy sweep (aligned) on `Mr3PlacesLayout`: 27 to 22, but only by a swap that splits the two
 branches' shared tail (the original cross-jumps them, `j .L8005CC30`; 4 more
 instructions, 119 by position), so not kept.
+
+## Group D3
+
+`Mr3PlacesLayout` from 27 aligned to 5 (7 by position, 231 instructions,
+still parked). The original's three non-split arms don't all jump to one
+tail: the 0x54 arm jumps to `vz = 0; vx = ...`, the other two to `vy =
+...` before them. Written as `else { if (...) { ... } else { ... } vz =
+0; vx = innerW >> 1; }` the last two stores are one block after the arms
+(the 0x54 arm then keeps its `m_3B0` store last, which sched1 had moved
+below `vz`); the plain arm's stores ordered `m_3AC`, `m_3C4.pad`,
+`m_3C4.vy`, `m_3BC.pad`, `m_3BC.vy` (a sweep of the 48 orders) so its
+`vy` store has the 0x64 arm's registers and jump2 cross-jumps them, and
+the 0x64 arm's `do` around `m_3C4.pad` dropped. The first font read
+through a pointer to its entry (`int *f = &D_800CBD58[o->m_3DC];`, from
+the permuter's `new_var = D_800CBD58`) gives the table's address the
+original's `$s0`, shared with the loop.
+
+Left, two things:
+
+- `D_800CC088`'s load: the original has its `%hi` in a register of its
+  own (`lui $v1`, `lw $t0, %lo(D_800CC088)($v1)`) and `0x800000` in `$a0`;
+  ours is one `lw` the assembler expands into `$t0`. The load in the `do`,
+  after the store, the `do` dropped, `t` set after it, or through a
+  `volatile`: no change or worse.
+- After `Mr3Text`, the original reads `o->m_3DC` (into `$v1`) before
+  the table's `lui $s0`; ours has the `lui` first. The index read first
+  in a local, the sum written with the index first (as ints too), the
+  width in a local: the same code.

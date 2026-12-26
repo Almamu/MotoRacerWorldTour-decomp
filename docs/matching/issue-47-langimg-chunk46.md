@@ -2,7 +2,7 @@
 
 The classes behind chunk_47's five sound entries: a sound (`Snd46`, its
 vtable pointer at 0x0C) and two subclasses with four or five voices, the
-entry made of one of each, the sound manager (`D_800C7F28`, two channels
+entry made of one of each, the sound manager (`gSceneSounds`, two channels
 of 0x4C0 bytes) and its wrappers, and the voices: started from a bank of
 definitions with random spreads, their attributes set, stopped. One
 file, `src/langimg/chunk_46.cpp`, 0x8006D388-0x8006F29C.
@@ -24,7 +24,7 @@ globals.
 - **Voices stopped one by one.** The subclasses' destructors stop each
   voice in turn, unrolled in the original: an inline (`StopVoice46`) per
   field matched.
-- **A voice's setup.** `func_8006D4B0` takes the bank's next definition
+- **A voice's setup.** `SceneSoundVoiceSetup` takes the bank's next definition
   and spreads its values with `rand() % spread` (`func_800B6318`); the
   time comes from `gTimerNow`'s 30-bit field (as in chunk_71).
 
@@ -32,24 +32,24 @@ globals.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8006D388`, `func_8006D3E0`, `func_8006D420` | match | the manager's loops over its two channels |
-| `func_8006D4B0` | parked | a voice set up: the definition loaded late, two reads swapped (14 off) |
-| `func_8006D6C8` | parked | a voice's attributes: the original stores the mask three times (1, 9, 0x89) |
-| `func_8006D748` | parked | a voice started: the mode without a branch |
-| `func_8006D7E4` | matches | a voice stopped |
-| `func_8006D844` | matches | a voice's update: distance, tremolo, its envelope's states |
-| `func_8006DF68` to `func_8006E02C` | match | the manager's wrappers |
-| `func_8006E054` to `func_8006E0FC` | match | the sound's constructor, resets and voice stop |
-| `func_8006E144` | parked | the engine's sound from the bike's gear and speed: registers (14 off) |
-| `func_8006E328` to `func_8006E3C8` | match | the second kind's constructor, reset and destructor |
-| `func_8006E474` | parked | the second kind's update: engine pitch and volume, rumble, skid (237 off, registers) |
-| `func_8006E9DC` to `func_8006EA88` | match | the first kind's constructor, reset and destructor |
-| `func_8006EB54` | matches | the first kind's update: landing, engine samples by gear, skid, idle |
-| `func_8006F1E0`, `func_8006F21C`, `func_8006F270` | match | the entry's constructor, destructor and reset |
+| `SceneSoundsFree`, `SceneSoundsUpdate`, `SceneSoundsTrigger` | match | the manager's loops over its two channels |
+| `SceneSoundVoiceSetup` | parked | a voice set up: the definition loaded late, two reads swapped (14 off) |
+| `SceneSoundVoiceApply` | parked | a voice's attributes: the original stores the mask three times (1, 9, 0x89) |
+| `SceneSoundVoiceStart` | parked | a voice started: the mode without a branch |
+| `SceneSoundVoiceStop` | matches | a voice stopped |
+| `SceneSoundVoiceUpdate` | matches | a voice's update: distance, tremolo, its envelope's states |
+| `SceneSoundResolve` to `SceneSoundStop` | match | the manager's wrappers |
+| `BikeSoundInit` to `BikeSoundStop` | match | the sound's constructor, resets and voice stop |
+| `BikeSoundUpdate` | parked | the engine's sound from the bike's gear and speed: registers (14 off) |
+| `BikeSoundBSetup` to `BikeSoundBStop` | match | the second kind's constructor, reset and destructor |
+| `BikeSoundBUpdate` | parked | the second kind's update: engine pitch and volume, rumble, skid (237 off, registers) |
+| `BikeSoundASetup` to `BikeSoundAStop` | match | the first kind's constructor, reset and destructor |
+| `BikeSoundAUpdate` | matches | the first kind's update: landing, engine samples by gear, skid, idle |
+| `BikeSoundsSetup`, `BikeSoundsStop`, `BikeSoundsReset` | match | the entry's constructor, destructor and reset |
 
 ## Second wave, group 3
 
-- **`func_8006D748`** (a voice started; parked at 34 off) matches. The
+- **`SceneSoundVoiceStart`** (a voice started; parked at 34 off) matches. The
   call is written in each branch (`if (f & 6) v->m_10 = f(..., mode);
   else v->m_10 = f(..., 0);`, cross-jumped into the original's one call
   with the world's `%hi` kept in `$s1`), and the mode's "not" goes
@@ -57,13 +57,13 @@ globals.
   0x56`. Written in place (`!(f & 4)`, `(f & 4) == 0`, a local, a
   ternary), GCC branched to pick 0x56 or 0x856 where the original
   computes the comparison with `sltiu`.
-- `func_8006D6C8`: the mask's three stores (1, 9, 0x89) stay one store
+- `SceneSoundVoiceApply`: the mask's three stores (1, 9, 0x89) stay one store
   of 0x89 here whether written as `|=`s, through a `u16 *` or as
   bitfields of a union.
 
 ## Third wave, group 3
 
-- **`func_8006D6C8`** (a voice's attributes) matches. The mask is
+- **`SceneSoundVoiceApply`** (a voice's attributes) matches. The mask is
   stored three times through a `volatile u16 *` as it's built (`*mask =
   1; *mask = 1 | 8; *mask = 1 | 8 | 0x80;`), and the definition
   `v->m_04` is read into a local first. Without `volatile`, GCC keeps
@@ -73,7 +73,7 @@ globals.
 
 ## Sixth wave, group 4
 
-- **`func_8006D844`** (a voice's update: the listener set, the voice
+- **`SceneSoundVoiceUpdate`** (a voice's update: the listener set, the voice
   stopped beyond its definition's range, a tremolo from the sine table,
   then its envelope by state: wait, start, attack, sustain, release, stop,
   repeat) matches, written from the asm. What mattered:
@@ -83,8 +83,8 @@ globals.
     break;` makes the range too wide for a table, and as its code is the
     default's it isn't tested at all: the tree comes out as the original's.
   - The sound world's listener set through an inline taking the world's
-    address (`Listen46((World46 *)D_800D11D0, pos)`), so the stores go
-    through the base (`addiu $v0, $t0, %lo(D_800D11D0)`, `0x1CD4($v0)`,
+    address (`Listen46((World46 *)gSndWorld, pos)`), so the stores go
+    through the base (`addiu $v0, $t0, %lo(gSndWorld)`, `0x1CD4($v0)`,
     `0x1CD8($v0)`); written in place, GCC folded each offset into the
     symbol. The voice's start time read into a local before those stores
     (the original loads it first). `func_8001456C` takes two arguments
@@ -92,7 +92,7 @@ globals.
     gives every `sltu` and `divu`; the one signed division casts it.
   - The two distances' declarations swapped (`dist` before `near`) put
     their zeroing before the first load (the swap sweep's find).
-- `func_8006E474` (the second kind's update: the engine's pitch and volume
+- `BikeSoundBUpdate` (the second kind's update: the engine's pitch and volume
   from the engine speed against the gear's, a rumble toggled at random
   times, the skid's sound by the wheel's slip) written, 367 off to 237.
   Constants the original multiplies or divides by from a register: the
@@ -103,7 +103,7 @@ globals.
   curve on (the original reads the game's mode before it and copies the
   engine speed for the comparisons; a mode local and a copy make it worse
   by count); a permuter run found little.
-- `func_8006EB54` (the first kind's update: a landing's thump by the fall's
+- `BikeSoundAUpdate` (the first kind's update: a landing's thump by the fall's
   speed, the engine's samples picked in turn from lists by mode, bike, gear
   change and speed, the skid's and the idle's) written, 420 off to 16. What
   mattered: the bike's two gear bytes read before the rest (the original
@@ -120,7 +120,7 @@ globals.
 
 ## Seventh wave, group 4
 
-- `func_8006EB54` (16 off): every order of the six statements before the
+- `BikeSoundAUpdate` (16 off): every order of the six statements before the
   table's address (360, through `tools/sweep.py edits`), the table indexed
   as `D_800C81B0[k] + bk`, from `[0][0]`, through a cast, or with the
   global read in the index, and the sample read with `i++` in or out of
@@ -128,7 +128,7 @@ globals.
 
 ## Wave 5, group 4
 
-- `func_8006EB54` matches. The sets' table is declared `extern u8
+- `BikeSoundAUpdate` matches. The sets' table is declared `extern u8
   D_800C81B0[8];` and indexed through a cast (`&((Set46(*)[2])D_800C81B0)[k][bk]`):
   at 8 bytes GCC takes it for `-G8` small data, its address is a valid
   memory address and isn't loaded ahead of the bike's index (16 off to 3).
@@ -139,11 +139,11 @@ globals.
 
 ## Wave 6, group 4j
 
-- `func_8006E144` (100 off) stays. The original is the parked C's shape
+- `BikeSoundUpdate` (100 off) stays. The original is the parked C's shape
   (`t = D_800C8350; if (== 1) t = D_800C8340;`, the third table in the
   else, `k = t[g]` after, the `sll` and `addu` duplicated into the arms by
   reorg); `k = X[g]` in each arm counts 79 but cross-jumps the address
-  computation, and the tables or `D_800D11D0` declared small (`[1]`, the
+  computation, and the tables or `gSndWorld` declared small (`[1]`, the
   index first) count 87 and 77 by moving the registers, not by the
   original's order. The saved registers are still in another order.
 - The declaration sweep (every `extern` array of chunks 45 to 56 made
@@ -152,7 +152,7 @@ globals.
 
 ## Wave 4, group 4k
 
-- `func_8006D4B0` from 56 to 14 off. One `x` for the four random values
+- `SceneSoundVoiceSetup` from 56 to 14 off. One `x` for the four random values
   (16 references over 28 insns) outranked the definition (22 over 72)
   for `$s0`; each value in a block of its own (`{ int x = d->m_30; ...
   v->m_20 = x; }`) gives four short pseudos below it, all in `$s1`, the
@@ -162,12 +162,12 @@ globals.
   definition right after the prologue (GCC just before its test) and
   reads `d->m_36` into `$v1`, `v->m_20` into `$a0` (ours the reverse;
   the two statements the other way round cost 10 more).
-- `func_8006E144` from 100 to 29 off. The bank's address for the calls
+- `BikeSoundUpdate` from 100 to 29 off. The bank's address for the calls
   after the stop through a second name (`extern u8 D_800D11D0b[]
-  asm("D_800D11D0");`): written plainly, CSE kept the first call's high
+  asm("gSndWorld");`): written plainly, CSE kept the first call's high
   half in `$s1` for the later ones, and every saved register moved one
   along; with it they're the original's (90 off). The gear set in each
-  arm of the table's choice (`if (D_800CB5D0 != 5) { g = n; t = ...`):
+  arm of the table's choice (`if (gSfxRaceKind != 5) { g = n; t = ...`):
   set once before the test, the scheduler puts its sign extension first,
   which frees `$v0` for the 5 and gives the constants and the table other
   registers, and the per-arm shifts of the original go (29 off, every
@@ -177,16 +177,16 @@ globals.
 
 ## Group 4, wave 4l
 
-- `func_8006D4B0` matches (from 14 off). The time's bit-field read into a
+- `SceneSoundVoiceSetup` matches (from 14 off). The time's bit-field read into a
   local between the second and third constant stores and stored after the
   fourth (`t = gTimerNow.m_t; v->m_28 = 0; v->m_20 = 0x1000; v->m_14 =
   t;`) puts its load and the definition's above the stores, as in the
   original (4 off). The tail's two loads then took each other's registers
   until `v->m_26 = 0x40;` was written before `v->m_04 = d;` (found by
   trying every order of the last seven statements).
-- `func_8006E144` (29 off): the table's entry read in each arm with the
-  gear set once before the test (`g = n; if (D_800CB5D0 != 5) { t =
-  D_800C8350; if (D_800CB5D0 == 1) t = D_800C8340; k = t[g]; } else k =
+- `BikeSoundUpdate` (29 off): the table's entry read in each arm with the
+  gear set once before the test (`g = n; if (gSfxRaceKind != 5) { t =
+  D_800C8350; if (gSfxRaceKind == 1) t = D_800C8340; k = t[g]; } else k =
   D_800C8330[g];`) gives the original's per-arm shifts and the table in
   `$v1` (22 off counted), but the sign extension is scheduled before the
   5's constant rather than in the test's delay slot, and the mode, the
@@ -197,8 +197,8 @@ globals.
 
 ## Group 4, wave 4m
 
-- `func_8006E144` from 22 to 14 off (13 aligned), two permuter finds:
-  the mode read into `vol` (`vol = D_800CB5D0; if (vol != 5) ... if (vol
+- `BikeSoundUpdate` from 22 to 14 off (13 aligned), two permuter finds:
+  the mode read into `vol` (`vol = gSfxRaceKind; if (vol != 5) ... if (vol
   == 1)`; `vol`, set again for the volume, is one variable for both)
   puts the gear's sign extension in the first test's delay slot, as the
   original; and the `-1` in a local (`int none;` declared before `g`,
@@ -210,14 +210,14 @@ globals.
 
 ## Group 4, wave 4o (notes)
 
-- `func_8006E474` (81 aligned): the first difference is at the reads
-  after `func_8006E144`. The original has the engine speed in `$a1` and
+- `BikeSoundBUpdate` (81 aligned): the first difference is at the reads
+  after `BikeSoundUpdate`. The original has the engine speed in `$a1` and
   `c148` in `$a0`, the other way round from ours, and the registers
   differ from there on.
 
 ## Group 4, wave 4p
 
-- `func_8006E474` from 81 aligned to 66 (by position 237 to 231). The
+- `BikeSoundBUpdate` from 81 aligned to 66 (by position 237 to 231). The
   original copies the curved engine speed (`$a1`) into `$a2` once the
   second curve is done and compares through the copy (`base < e`, `e <
   base + 0x51`, `e - base`, `e > 0` and the pitch's product), the
@@ -225,13 +225,13 @@ globals.
   second curve gives that. `t0 = 0;` after the first curve (the
   original's delay slot) is 80. Tried: the game's mode in a local read
   before the second curve, which the original's early `lw $a3,
-  D_800CB5D0` suggests, puts the lo/hi branches in the original's
+  gSfxRaceKind` suggests, puts the lo/hi branches in the original's
   registers but swaps the mode and `lin` (75 aligned, the read after the
   curve 74); the curves written out, no change.
 
 ## Group 4, wave 4q
 
-- `func_8006E474` (66 aligned): `Curve46` written out at either use (as
+- `BikeSoundBUpdate` (66 aligned): `Curve46` written out at either use (as
   a `?:` or with the sum in a block local), its limit as a literal, and
   `Rand46` written out all leave it at 66 to 68 aligned (116 for the
   random); the `if`/`else` form of the curve, 65. The differences start
@@ -241,7 +241,7 @@ globals.
 
 ## Group 4v (tries, nothing kept)
 
-- `func_8006E144` (13 aligned): the original's mode is a short-lived
+- `BikeSoundUpdate` (13 aligned): the original's mode is a short-lived
   register (`$a0`), but a `mode` local of its own (declared at the top,
   in the block, or in a block of its own around the tests; the speed read
   before or after it) is 19 aligned: the gear's sign extension is then
@@ -252,17 +252,17 @@ globals.
 
 ## Group 4z (greedy sweeps, aligned ranking)
 
-- `func_8006E474` (66 aligned) and `func_8006E144` (13): nothing better.
+- `BikeSoundBUpdate` (66 aligned) and `BikeSoundUpdate` (13): nothing better.
 
 ## Group 3ae (workarounds reviewed, none removed)
 
-- `func_8006D6C8`'s volatile mask pointer: `a.m_00 = 1; a.m_00 |= 8; a.m_00 |= 0x80;`,
+- `SceneSoundVoiceApply`'s volatile mask pointer: `a.m_00 = 1; a.m_00 |= 8; a.m_00 |= 0x80;`,
   through a plain `u16 *` or an `Attr46 *`: the first two stores are deleted (26 off). Kept.
-- `func_8006EB54`'s `do { smp = -1; } while (0)`: plain or as the initialiser, 9 off. Kept.
+- `BikeSoundAUpdate`'s `do { smp = -1; } while (0)`: plain or as the initialiser, 9 off. Kept.
 
 ## Group 3ah (permuter, sweep)
 
-`func_8006E144` (13 aligned): 35 min (`-j1`), 23.8k iterations, base
+`BikeSoundUpdate` (13 aligned): 35 min (`-j1`), 23.8k iterations, base
 score 350, best 260. The 260 copies the mode into `sp` for the second
 test, overwriting the speed (invalid); the 345 is `k = vol =
 D_800C8330[g];` with the abs's operands swapped (13, unchanged). From

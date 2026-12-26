@@ -1,6 +1,6 @@
 # The game's chunk_17: a rider's view and the maps (#18)
 
-A rider's view (`View17`):
+A rider's view (`View17`, now cockpit.h's `Cockpit`):
 - reset: a value from a table by kind, three identity matrices;
 - what it looks at (one of three targets at 0x78), chosen from its
   bike's state (chunk_41's object) and changed once the last change is
@@ -8,7 +8,7 @@ A rider's view (`View17`):
 - a vector halved, clamped and smoothed with another value;
 - eight words copied out.
 
-Maps (`Map17`), each a range of positions with run-length rows:
+Maps (`Map17`, now trackvis.h's `TrackVisSection`), each a range of positions with run-length rows:
 - a list moved to the map whose range holds a position;
 - a map's cell at a position: its row unpacked into the scratchpad
   (the row's number at 0x1F800000, the cells from 0x1F800004) when it
@@ -25,15 +25,15 @@ One file, `src/langimg/chunk_17.cpp`, 0x80033720-0x80035518.
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, one small
-global (`D_800C4D78`).
+global (`gCockpitBlink`).
 
 ## Notes
 
-- **The scratchpad's address in a local.** `func_80034A38` keeps
+- **The scratchpad's address in a local.** `TrackVisSectionCell` keeps
   0x1F800004 (the cells) in a saved register and reads the row's number
   as `cells[-4]`: `u8 *cells = (u8 *)0x1F800004; if (cells[-4] != y)
   ...; return cells[x];`. The call and the store use the constants.
-- **Each count from the field.** `func_80034C4C` splits a row's length
+- **Each count from the field.** `TrackVisUnpackRow` splits a row's length
   into 16-byte blocks and bytes; `w = r->m_00 >> 4; n = r->m_00 & 0xF;`
   matched, one variable masked in place didn't.
 - **A variable reused.** The same function's run count shares the row
@@ -41,16 +41,16 @@ global (`D_800C4D78`).
 - **`(c << 24) >> 31`.** A run's fill byte is the top bit spread: `(s8)c
   >> 7` became `srl` and `negu` (GCC knew `c` was a byte); the original's
   `sll`/`sra` is the shift written out.
-- **A value read into a local first.** `func_80034190` ends with `*c =
+- **A value read into a local first.** `CockpitAngles` ends with `*c =
   a[0] = (*c * 2 + a[0]) / 3;`; the registers matched with `*c` read
   into a local before the sum (`t = *c; t = (t * 2 + a[0]) / 3;`). The
   permuter found it.
-- **A constant and a test in locals.** `func_8003491C` stores 0x1000 twice
+- **A constant and a test in locals.** `CockpitResetPose` stores 0x1000 twice
   from one register and picks a target from a flag's negation:
   `one = 0x1000;` used for both stores, and `z = !b->m_149;` before the
   choice. With only the first, 3 instructions differed; with only the
   second, 11 (the permuter found both).
-- **Identity matrices by an inline function.** `func_80033D4C` sets
+- **Identity matrices by an inline function.** `CockpitReset` sets
   three matrices' diagonals to 0x1000 and the rest to 0, in an order of
   its own (each row's diagonal, translation, then the two others); an
   inline function with the twelve stores in that order matched for all
@@ -60,27 +60,27 @@ global (`D_800C4D78`).
 
 | Function | State | Notes |
 |---|---|---|
-| `func_80033720` | parked | the bike's state for the frame: the short angle's first loop, a factor's copy (101 of 383 off, wave 3) |
-| `func_80033D1C`, `func_80034A08` | match | a vector's shorts passed on |
-| `func_80033D4C` | matches | the view reset |
-| `func_80033E4C` | matches | the view each frame (Group 2d, wave 4: the digit's index decremented at the loop's start, the blink as `&&`) |
-| `func_80034190` | matches | a vector halved, clamped and smoothed |
-| `func_8003425C` | matches | a camera from the view (inline helpers, see below) |
-| `func_8003442C` | parked | the rider drawn through its kind's pointer to member: 42 aligned (group 1al) |
-| `func_8003491C` | matches | what the view looks at |
-| `func_800349C0` | matches | what it looks at changed |
-| `func_80034A38` | matches | a map's cell |
-| `func_80034AC0` | matches | the current list chosen |
-| `func_80034AC8` | matches | a list moved to a position |
-| `func_80034C0C` | matches | the current map's cell, or 1 |
-| `func_80034C4C` | matches | a row unpacked |
-| `func_80034D14` | matches | four calls |
-| `func_80034D60` | matches | a shape (chunk_18's `Shape18`) set up on its bike (wave 4) |
-| `func_800354D0` | matches | eight words copied out |
+| `MotoUpdateObject` | parked | the bike's state for the frame: the short angle's first loop, a factor's copy (101 of 383 off, wave 3) |
+| `MatRotationSV_17`, `MatRotationSV_17b` | match | a vector's shorts passed on |
+| `CockpitReset` | matches | the view reset |
+| `CockpitUpdate` | matches | the view each frame (Group 2d, wave 4: the digit's index decremented at the loop's start, the blink as `&&`) |
+| `CockpitAngles` | matches | a vector halved, clamped and smoothed |
+| `CockpitPlaceCamera` | matches | a camera from the view (inline helpers, see below) |
+| `CockpitDraw` | parked | the rider drawn through its kind's pointer to member: 42 aligned (group 1al) |
+| `CockpitResetPose` | matches | what the view looks at |
+| `CockpitPoseTo` | matches | what it looks at changed |
+| `TrackVisSectionCell` | matches | a map's cell |
+| `TrackVisSetPlayer` | matches | the current list chosen |
+| `TrackVisFollow` | matches | a list moved to a position |
+| `TrackVisCell` | matches | the current map's cell, or 1 |
+| `TrackVisUnpackRow` | matches | a row unpacked |
+| `CrashBodyStep` | matches | four calls |
+| `CrashBodyStart` | matches | a shape (chunk_18's `Shape18`) set up on its bike (wave 4) |
+| `CrashBodyMatrix` | matches | eight words copied out |
 
 ## Stack-address pass
 
-- `func_8003425C` matches. The original recomputes the addresses of some
+- `CockpitPlaceCamera` matches. The original recomputes the addresses of some
   stack matrices at each call and keeps others in saved registers: the
   recomputed ones are an inline function's (code inlined from an
   `inline` function computes each argument straight into its register).
@@ -92,7 +92,7 @@ global (`D_800C4D78`).
   the original does (the permuter's find). docs/matching_techniques.md,
   "Stack addresses kept or recomputed: inline functions".
 
-`func_8003442C` calls through a pointer to member: the kind's entry of
+`CockpitDraw` calls through a pointer to member: the kind's entry of
 `gAnimDrawByKind` (a `void (Anim17::*)(MATRIX *)` table whose entry 1 is set
 to `&Anim17::Draw`, `AnimDrawKind1Lit` named with `__asm__`) copied to the
 animation at the view's 0x40 and called on it; GCC 2.91.66 gives the
@@ -103,10 +103,10 @@ position's copy and the matrix's scaling read through pointers (225 off).
 
 ## Group 2, wave 3
 
-`func_80033720` (383 instructions, untouched before) is written and
+`MotoUpdateObject` (383 instructions, untouched before) is written and
 parked, 101 off with 5 opcode runs out of place. It's the bike's
 (chunk_09's `Bike`) state for the frame, called last by chunk_09's
-`func_800253FC`: position and speeds copied from the frame's motion and
+`MotoFrameEnd`: position and speeds copied from the frame's motion and
 scaled down by `VecShr`, the engine speed scaled by the race's
 factor at 0x470 (three `MULSHIFT`s), two flags from the motion, the gear
 shown, the engine speed between the motor's lowest and its top (or the
@@ -154,7 +154,7 @@ without), and the last position copy's `x` read through the bike
 
 ## Group 2, wave 4
 
-`func_80034D60` (476 instructions, untouched before) matches. It sets up
+`CrashBodyStart` (476 instructions, untouched before) matches. It sets up
 the bike's contact shape (chunk_18's `Shape18`, `Shape17` here): placed
 at the bike's matrix, its points placed with it and given the ground, the
 bike's animation pointed at the shape's identity matrix, an aim vector
@@ -191,7 +191,7 @@ functions start from. What it took:
 ## Group 2b, wave 4: a flag lead
 
 A sweep of the parked functions with `--cflags=-fno-gcse` and
-`-fno-rerun-cse-after-loop`: `func_80033720` goes from 101 to 50 off with
+`-fno-rerun-cse-after-loop`: `MotoUpdateObject` goes from 101 to 50 off with
 `-fno-gcse` (registers in a few places: the angle's factor, a copied
 vector's pointers, the clamp loop's order); the others here are further
 off with either. If it is brought to a match, the chunk can be cut after
@@ -199,7 +199,7 @@ it (its neighbours are parked or match without the flag).
 
 ## Group 2d, wave 4
 
-`func_80033E4C` matches, from 183 off. Its digits' loop decrements the
+`CockpitUpdate` matches, from 183 off. Its digits' loop decrements the
 digit's index at the top of the body (`for (; i < 3; i++) { k--; ... }`
 from `k = strlen(str)`), not in the `for`'s step from `strlen(str) - 1`:
 the original's `addu $s0, $v0, $zero; addiu $s0, $s0, -1` before the
@@ -213,7 +213,7 @@ first and overrode it).
 
 ## Group 2i, wave 4
 
-`func_80033720` from 101 to 46 off: `sp = 0x3243` in a `do { } while (0)`
+`MotoUpdateObject` from 101 to 46 off: `sp = 0x3243` in a `do { } while (0)`
 (54 of it) and `cur` read after `lo`, found by a greedy
 `tools/sweep.py` pass. Still parked: the short angle's loop and the
 factor's copy.
@@ -229,17 +229,17 @@ it is closer. Counts are position / aligned, before -> after.
 Swaps that moved a store or a read across a call it feeds were dropped
 (checked against the original's order).
 
-- `func_8003442C`: 225/140 -> 226/138: `d.vx`/`d.vy` in the other order,
+- `CockpitDraw`: 225/140 -> 226/138: `d.vx`/`d.vy` in the other order,
   `out.m[0][0] <<= 2` and `gAnimDrawByKind[1] = &Anim17::Draw` in `do { }
   while (0)`s. The sweep's best swap put `D_800CBCA0.m_14 = &r1` after
   `func_8007F000(&D_800CBCA0)` (5 fewer aligned), but the original stores
   it before the call: dropped. Moving that store among the three before
   the call changes nothing.
-- `func_80033720`: no variant better (46/37).
+- `MotoUpdateObject`: no variant better (46/37).
 
 ### Second batch
 
-- `func_80033720`: 46/37 -> 35/26. The engine speed's interpolation in
+- `MotoUpdateObject`: 46/37 -> 35/26. The engine speed's interpolation in
   the original's load order, the motor, `m_2BC` and `m_12E` read into
   locals in that order before the motor's `m_26`, and the divisor written
   `cur + (0x1000 - lo)` (as `cur + 0x1000 - lo` GCC folds it to `cur -
@@ -252,7 +252,7 @@ Swaps that moved a store or a read across a call it feeds were dropped
 
 ## Group 2k
 
-`func_80033720`: 35/22 -> 34/21 aligned, the matrix's translation read
+`MotoUpdateObject`: 35/22 -> 34/21 aligned, the matrix's translation read
 from `&b->m_64` (the original loads `0x64($s0)`, not through `pos`).
 The short angle's loop, looked at again with `-dj -ds -dL` dumps:
 
@@ -282,12 +282,12 @@ The short angle's loop, looked at again with `-dj -ds -dL` dumps:
 
 ## Group 2l, wave 4
 
-`tools/try_func.py --fields` on both parked functions: `func_80033720`
-the same; `func_8003442C`'s differences are the matrix's scaling read
+`tools/try_func.py --fields` on both parked functions: `MotoUpdateObject`
+the same; `CockpitDraw`'s differences are the matrix's scaling read
 through a pointer to `out` (offsets 2 to 0x10 from `$s0`), not wrong
 members.
 
-- `func_80033720`: 34/21 -> 20/20. The short angle's first loop written
+- `MotoUpdateObject`: 34/21 -> 20/20. The short angle's first loop written
   like the second (`while (*a > sp && n < 100)`) through `short *a =
   &b->m_72;`, and `sp = 0x3243;` without its `do { } while (0)`: the
   original reloads the angle with `lhu` at the loop's top, where through
@@ -302,7 +302,7 @@ members.
 
 ### Second batch
 
-- `func_80033720`: 20/20 -> 4/4. `Scale17(b, b->m_470)` written out as
+- `MotoUpdateObject`: 20/20 -> 4/4. `Scale17(b, b->m_470)` written out as
   three `MULSHIFT(b->m_1xx, b->m_470, 12)` lines: the original copies
   the factor for the second and third products and keeps the shift in one
   register, as GCC does with the inline gone. Left: the 2 pi loop's
@@ -311,7 +311,7 @@ members.
 
 ## Group 2m, wave 4
 
-- `func_80033720` matches. The first loop subtracts `sp * 2` in its body
+- `MotoUpdateObject` matches. The first loop subtracts `sp * 2` in its body
   (`b->m_72 -= sp * 2;`, through the field, no pointer and no `t`): the
   loop's top is a join, so the body's block doesn't know `sp` is
   0x3243; loop.c hoists the product, and the CSE pass after the loop
@@ -322,7 +322,7 @@ members.
 
 ## Group 2o, wave 4
 
-`func_8003442C` (117 aligned, 226 by position):
+`CockpitDraw` (117 aligned, 226 by position):
 - The matrix's scaling: each element read into a `short` local, then
   stored shifted (`short x = po->m[i][j]; po->m[i][j] = x << 2;`, a
   macro). The HImode local is loaded with `lhu` and sign-extended at the
@@ -344,7 +344,7 @@ members.
 
 ### Second batch
 
-`func_8003442C`: the copy of the animation pointer. In an inline taking
+`CockpitDraw`: the copy of the animation pointer. In an inline taking
 both the outer `a` and `(Anim17 *)&v->m_40` (as the copy) and reading
 the kind and the pointer to member's index through the copy, GCSE's copy
 propagation removes the copy again (193 aligned, the frame 8 bytes
@@ -356,13 +356,13 @@ the registers here. A `swap` sweep's best (112) moves `D_800CBCA0.m_14 =
 
 ## Group 3aj
 
-- `func_8003442C` (117 aligned): the colour written as chunk_40's
+- `CockpitDraw` (117 aligned): the colour written as chunk_40's
   `Colour40` (a `switch` on 7 and 6, the grey set first) gives 116 aligned,
   two instructions short. Kept. No opcode twin (best 0.36).
 
 ## Group 1al
 
-`func_8003442C` from 117 to 42 aligned (84 by position), still parked.
+`CockpitDraw` from 117 to 42 aligned (84 by position), still parked.
 A search of parked pairs across all of langimg put it next to chunk_40's
 `BikeDraw` (4 aligned): a 37-opcode run in common (the eye's matrix
 copied, `MatMul`, `d` as r1.t - m6.t, `VecRotateGte`), every
@@ -388,3 +388,13 @@ Left: `r->m_08 & 7` read as `lbu` (the original's `lhu`), the scaling's
 nine elements in another schedule (all read first, or two ahead: worse),
 and `an->m_04`/`&D_800CBCA0` in each other's registers around the
 sprite's call (the four statements in any order give the same).
+
+## Group D3
+
+`CockpitDraw` 43 to 42 aligned: `r->m_08 & 7` stored into the `s8`
+`m_clutAdd` is narrowed to an `lbu`; read into a `u16` local first it is
+the original's `lhu` (casts in the expression still narrow). Left: the
+scaling's schedule (the original loads two or three elements ahead of
+their stores; ours all first, then the stores; the macro with an `int`
+temporary, `<<= 2`, `*= 4`, through a `short *`, reversed or through
+`out.`: the same or worse) and two registers around the sprite's call.

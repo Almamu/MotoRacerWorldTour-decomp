@@ -1,6 +1,6 @@
 # The game's chunk_45: sound banks, slots and a settings stream (#46)
 
-The sound side of the game's objects: a channel set (`D_800D11D0`) and
+The sound side of the game's objects: a channel set (`gSndWorld`) and
 two banks of 16 lists of nodes; a set of slots, each holding a
 0x50-byte object with a vtable, kept in a list and updated by its state;
 a table of packed entries with settings read from and written to a bit
@@ -9,11 +9,14 @@ stream; a value eased towards its target. One file,
 
 66 functions: 64 match, 2 are parked.
 
+The slots and their 0x50-byte objects turned out to be the HUD's feeds and
+their texts (include/langimg/hud.h: `HudFeed`, `HudFeedSlot`, `HudText`).
+
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, and eleven
 small globals (`langimg.chunk_45_*`), as chunk_23: 2.91.66 code goes on
-this far. `func_8006BFC0` told the compiler (its registers only came out
+this far. `ReplayInputEvent` told the compiler (its registers only came out
 right with 2.91.66), the first wrapper of the channel set the address
 mode (its `lui` before the call, `addiu` in the delay slot).
 
@@ -29,7 +32,7 @@ mode (its `lui` before the call, `addiu` in the delay slot).
   the entries they share and a table of handles.
 - `Slots45`: slots of 0x24 bytes in a list (`m_first`, `m_last`), each
   with an object (`Virt45`) and a state: 0 free, 1 to 3 the states
-  `func_8006B570` dispatches on.
+  `HudFeedUpdate` dispatches on.
 - `Ease45`: a value, its target, a rate, and where the current ease
   started.
 
@@ -37,51 +40,51 @@ mode (its `lui` before the call, `addiu` in the delay slot).
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8006B3B0` to `func_8006B914`, `func_8006B9B0`, `func_8006BA80` | match | a slot finished, added, unlinked; virtual calls; the first free slot; the bank's last user |
-| `func_8006B9F8` | parked | the first object whose virtual call fails: the call as the loop's test, registers (8 off) |
-| `func_8006BABC` | matches | the bank's first user |
-| `func_8006BB48` to `func_8006BB9C` | match | flags; an animation channel's constructor |
+| `HudFeedSlotShown` to `HudFeedClear`, `HudFeedFirstFree`, `HudStaticFini` | match | a slot finished, added, unlinked; virtual calls; the first free slot; the bank's last user |
+| `HudTextFirstUnused` | parked | the first object whose virtual call fails: the call as the loop's test, registers (8 off) |
+| `HudStaticInit` | matches | the bank's first user |
+| `HudSpriteIsUsed` to `func_8006BB9C` | match | flags; an animation channel's constructor |
 | `func_8006BBC4` | matches | a value eased towards its target (chunk_45b, `-fno-gcse`; group 4u) |
-| `func_8006BD78` to `func_8006C064` | match | a word packed through bitfields, the table's destructor, reset, cursor and entries |
-| `func_8006C094` | matches | the settings set from a description |
-| `func_8006C110` to `func_8006C7A0` | match | the settings written to and read from the stream, a parity, the channel set |
-| `func_8006C7CC` | matches | a bank loaded |
-| `func_8006C82C` | matches | |
-| `func_8006C85C`, `func_8006C8EC` | matches | a sound's settings looked up; a scene's sounds and music |
-| `func_8006CA50` to `func_8006CF8C` | match | sounds started, one at random; the lists' contexts and nodes |
-| `func_8006CFD0` | parked | an entry's nodes given to an empty list: a second pointer for a halfword (44 off) |
-| `func_8006D0BC` to `func_8006D314` | match | the banks' lists |
+| `ReplayEventSet` to `func_8006C064` | match | a word packed through bitfields, the table's destructor, reset, cursor and entries |
+| `ReplayInputSetControls` | matches | the settings set from a description |
+| `ReplayInputRecord` to `SfxUpdate` | match | the settings written to and read from the stream, a parity, the channel set |
+| `SfxLoadMenu` | matches | a bank loaded |
+| `SfxUnloadMenu` | matches | |
+| `SfxFindBank`, `SfxLoadRace` | matches | a sound's settings looked up; a scene's sounds and music |
+| `SfxUnloadRace` to `SceneSoundSetStop` | match | sounds started, one at random; the lists' contexts and nodes |
+| `SceneSoundSetStart` | parked | an entry's nodes given to an empty list: a second pointer for a halfword (44 off) |
+| `SceneSoundSetFreeFor` to `SceneSoundsStart` | match | the banks' lists |
 
-- **An address as one `la`.** `D_800CB480` declared as an `int` (8 bytes
+- **An address as one `la`.** `gHudTexts` declared as an `int` (8 bytes
   or less, so possibly small) comes out as one `la`, with a `nop` in the
-  branch's delay slot (`func_8006BA80`); `D_800D11D0` declared as an
+  branch's delay slot (`HudStaticFini`); `gSndWorld` declared as an
   array of unknown size is split, its `addiu` in a call's delay slot
-  (`func_8006C77C`). One file, both forms.
+  (`SfxQuit`). One file, both forms.
 - **Bitfields for a word's bits.** `D_800D5FD8 &= ~2` and the bitfield
   store `D_800D5FD8.m_b1 = 0` give the same instructions in another
-  order; only the bitfield matched (`func_8006BF4C`). `func_8006BD78`
+  order; only the bitfield matched (`ReplayInputRewind`). `ReplayEventSet`
   packs three values with stores to three bitfields of `*out`, where the
   shifts and masks written out were scheduled differently.
 - **A virtual call through a function returning `void`.** With the
   result ignored, the original's registers came from a cast to a `void`
-  function (`VCALLV`, `VCALLV1`: `func_8006B914`, `func_8006B500`).
-- **A switch with an empty `case 0`.** `func_8006B570` tests 1 first,
+  function (`VCALLV`, `VCALLV1`: `HudFeedClear`, `HudFeedSlotOut`).
+- **A switch with an empty `case 0`.** `HudFeedUpdate` tests 1 first,
   then below 2: the decision tree of a switch on 0 to 3 with `case 0:
   break;` (a free slot), not of one on 1 to 3.
-- **The callee's result returned.** `func_8006C110` increments a field in
-  `$v1`, `$v0` being live: it returns what `func_8006C140` returned.
+- **The callee's result returned.** `ReplayInputRecord` increments a field in
+  `$v1`, `$v0` being live: it returns what `ReplayInputWrite` returned.
 - **A word copy of a 12-byte struct of bytes.** The settings (shorts and
   bytes, 2-aligned) are copied with three `lw`/`sw`; written as a struct
   copy GCC used halfwords. Copied through a `Words3` cast
-  (`func_8006C330`, `func_8006C140`). The same three bytes are compared
-  as a word masked to 24 bits (`func_8006C140`).
+  (`ReplayInputRead`, `ReplayInputWrite`). The same three bytes are compared
+  as a word masked to 24 bits (`ReplayInputWrite`).
 - **`x - (10 + y)`.** `x - 10 - y` folds to `x - (y + 10)`; the original's
-  `addiu -10` then `subu` came from `x - (10 + y)` (`func_8006B3B0`).
+  `addiu -10` then `subu` came from `x - (10 + y)` (`HudFeedSlotShown`).
 - **The entry after the cursor.** `(&t->m_items[c])[1]` folds the `+ 1`
   into the load's offset; `t->m_items[c + 1]` adds it first
-  (`func_8006C4A0`).
-- **Loops from 0 over a global table** (`func_8006C85C`,
-  `func_8006C8EC`): the open problem of
+  (`ReplayInputPlay`).
+- **Loops from 0 over a global table** (`SfxFindBank`,
+  `SfxLoadRace`): the open problem of
   [matching_techniques.md](../matching_techniques.md), with each field's
   address from the symbol in the original. `-fno-rerun-cse-after-loop`
   doesn't change these two.
@@ -92,29 +95,29 @@ the permuter wrote its zeros as one chained assignment,
 
 ## Second pass
 
-- `func_8006B9F8` matches: its arguments copied into locals and the call as a plain `while` test (`while (VCALL(p, 6)) {...}`).
+- `HudTextFirstUnused` matches: its arguments copied into locals and the call as a plain `while` test (`while (VCALL(p, 6)) {...}`).
 
 ## Group B near-misses
 
 Four functions matched with per-symbol aliases of the same global, declared
 through `__asm__("D_…")` so the chunk's other functions keep the original
 declaration:
-- **A small alias** (`extern int D_800CB498_la __asm__("D_800CB498");`,
+- **A small alias** (`extern int D_800CB498_la __asm__("gHudSprites");`,
   used as `(Unit4C *)&D_800CB498_la`) makes the address one `la`, which the
-  scheduler leaves in place and CSE doesn't share: `func_8006BABC` and
-  `func_8006C7CC` (from 3 off), `func_8006C85C` (from 27: each field's
+  scheduler leaves in place and CSE doesn't share: `HudStaticInit` and
+  `SfxLoadMenu` (from 3 off), `SfxFindBank` (from 27: each field's
   address built from the symbol, the "loops from 0 over a global table"
-  problem above) and `func_8006C8EC`'s music table.
+  problem above) and `SfxLoadRace`'s music table.
 - **An array alias** (`extern int D_800D13D8_a[] __asm__("D_800D13D8");`)
   does the opposite for a 4-byte global that isn't one of the chunk's small
   globals: its store becomes a split `lui`/`sw %lo` instead of maspsx's
   `$at` form. With it, the small aliases for its two tables and the
-  comparisons written `c == t[i].m_02 || a == t[i].m_01`, `func_8006C8EC`
+  comparisons written `c == t[i].m_02 || a == t[i].m_01`, `SfxLoadRace`
   matched from 54 off.
 
 ## Group B near-misses, continued
 
-`func_8006C094` (from 22 off) matched with its stores in the original's
+`ReplayInputSetControls` (from 22 off) matched with its stores in the original's
 order: `m_00 = a` after the second byte, and `t->m_08 = 1` after the last
 field. With the field's store last, its 1 and the result's 1 come out as
 two loads, as in the original; stored earlier, GCC shared one register for
@@ -122,7 +125,7 @@ both.
 
 ## Second wave, group 3
 
-- **`func_8006CFD0`** (an entry's nodes taken from the free ones into the
+- **`SceneSoundSetStart`** (an entry's nodes taken from the free ones into the
   first empty list; parked at 44 off) matches. The node's halfword at
   0x0C is cleared before `prev = nd;` (after it, GCC made a second
   pointer for the halfword, stepped with the node's), and the node
@@ -136,7 +139,7 @@ both.
   (`o` to `$t1`, `dt` to `$a2`) because the target takes `$a0` (it
   conflicts with locals there, so `o`'s preference for `$a0` is dropped):
   GCC does that as written. The rest: the target read again before the
-  last test (`tgt = o->m_18;`, as `func_800806D4`'s flags) gives the
+  last test (`tgt = o->m_18;`, as `FontDrawEditing`'s flags) gives the
   original's copy of it into `$t2` in the first test's delay slot; the
   `MULSHIFT` and the division as two statements (`step = MULSHIFT(...);
   step /= (o->m_14 - tgt) * 38;`) the copy of the product into `$a0`; the
@@ -196,6 +199,6 @@ both.
   tg)`), so the first target (`o->m_04`) keeps `$a0` and the second gets
   `$t0`, its copy `$t2`. Compiling chunk_45 with and without the flag
   (the objects compared function by function), it changes
-  `func_8006B854` before and `func_8006C140`/`func_8006C330` after, so
+  `HudFeedRemove` before and `ReplayInputWrite`/`ReplayInputRead` after, so
   chunk_45b is this function alone and chunk_45c (chunk_45's flags) goes
-  on from `func_8006BD78`.
+  on from `ReplayEventSet`.

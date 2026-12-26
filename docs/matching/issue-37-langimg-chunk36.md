@@ -5,7 +5,7 @@ chunk_23's kind, its vtable at 0x68) and its run's bikes:
 - the race's slots at 0xC74 (0x4C bytes each, objects with their own
   vtable at 0xC): one set from the race's values at 0x3B0 and 0x3B4,
   0xFFFFFF at 0x38, 16 at 0x3C, its fourth argument at 4 and a value from
-  `D_800C8A70` at 0x48, then passed to chunk_44's `func_8006A994`
+  `D_800C8A70` at 0x48, then passed to chunk_44's `HudListAdd`
   (`func_80059B54`);
 - a bike's slot started when its bit 7 is set and the dot product of its
   body's vector with its section's direction is negative, or else its
@@ -16,7 +16,7 @@ chunk_23's kind, its vtable at 0x68) and its run's bikes:
   value at 0x1DF4 is under -4000 (`func_80059ECC`); the state of the
   object at 0xB8, the run's list entries copied into `D_800C9EE0`'s
   table and the current step's checks (`func_80059CD4`); a definition
-  started by name by the game mode (chunk_24's `func_80042FC0`), then two
+  started by name by the game mode (chunk_24's `GameMenuOpenMenu`), then two
   of its virtual functions (`func_80059FAC`).
 
 One file, `src/langimg/chunk_36.cpp`, 0x800593CC-0x8005B788.
@@ -39,7 +39,7 @@ globals `D_800CB3A0`, `D_800CB3BC` and `D_800CB3C4`.
   call's argument came out second.
 - **A negated test for the else first.** The same function tests the
   game mode for 2 and jumps to its call, then tests for 4 inline: `else
-  if (D_800D5F40 != 2) { if (D_800D5F40 == 4) ... } else ...`.
+  if (gGameMode != 2) { if (gGameMode == 4) ... } else ...`.
 - **Nested `if`s for the result** (chunk_20's note): its two early exits
   return the result's register, not a constant.
 - **The run re-read in the loop.** `func_80059BE8` reads `o->m_378` again
@@ -98,7 +98,7 @@ globals `D_800CB3A0`, `D_800CB3BC` and `D_800CB3C4`.
 ## Group B large functions, third pass
 
 `func_8005A148` is written and parked at 49 off. It's the message shown
-between races, chosen by the game mode (`D_800D5F40`): in mode 8 by the
+between races, chosen by the game mode (`gGameMode`): in mode 8 by the
 place and the record, in mode 4 by the bike's state and the laps left,
 otherwise by the bikes' kind at 0x00 (0xA8: both bikes' names put in a
 text with `sprintf`; 0x54; the rest). Then the object's vtable entries 22
@@ -156,7 +156,7 @@ wants a cut (a chunk_36c with GCSE on).
 and parked with the original's length and frame, 802 differing, mostly
 registers. It's the race (re)started: the race's settings registered with
 `func_80048CF4` on the first start, the HUD's messages set up through
-`func_80044A14`, the tune chosen (from `D_800CB3A0`'s tables in a replay,
+`GameMenuKeysAdd`, the tune chosen (from `D_800CB3A0`'s tables in a replay,
 otherwise at random from five tables copied from rodata by the track's
 kind), the race's flag word at `m_498` (bitfields), cameras, racers and
 bikes' slots reset, and `m_2F8` counted up. When a replay can't start,
@@ -175,7 +175,7 @@ the race's vtable entries 24 and 23 are called instead. What mattered:
 - The slots' numbers: `for (i = 4; i != 0; i--) a[i] = -1;` and then `for
   (; i < n; i++)`, without setting `i` again (the original compares `$s0`,
   which is 0, with the count); the run read again after each
-  `func_8005B8D0` (`r = o->m_378;` in the `if`), which the original's
+  `Mr3ResetEntry` (`r = o->m_378;` in the `if`), which the original's
   next loop then uses.
 - `t % 3` computed before the test on `D_800D5F04`, where both branches
   can use it.
@@ -229,7 +229,7 @@ flags chunk_36 has) it was 9 off aligned, against 12 with chunk_36b's
 - The 0xA8 branch's `func_80040178(o->m_B8, h, D_800C6990, buf)`, after
   `if (run->m_00 == 0x20) ... else ...`, written at the end of each arm.
   Once after the join, it is in one block with the next call,
-  `func_80042FC0(o->m_B8, D_800C690C, 2, 0)`, and the first scheduling
+  `GameMenuOpenMenu(o->m_B8, D_800C690C, 2, 0)`, and the first scheduling
   pass puts that call's `o->m_B8` load (which depends on the call before
   it) after the name and the 2. So the branch didn't end like the other
   two and wasn't cross-jumped onto their shared `li $a2, 2`. With the
@@ -267,9 +267,9 @@ so none were kept.
 ## Wave 10 (group 3n)
 
 The greedy sweep (aligned) on `func_8005A59C`, 91 to 72 aligned: chunk_36c
-declares `func_80044A14` as returning `int` (chunk_25's definition does;
+declares `GameMenuKeysAdd` as returning `int` (chunk_25's definition does;
 it was `void` here), a `do` around `o->m_498->m_c = 0`, and the
-`func_8005B8D0` call before the store `a[i] = i` (the array isn't the
+`Mr3ResetEntry` call before the store `a[i] = i` (the array isn't the
 call's), in a `do`. Its last round's `func_8004C38C` as `int` was
 dropped: that function is `void`, and it was 397 worse by position.
 
@@ -279,7 +279,7 @@ dropped: that function is `void`, and it was 397 worse by position.
 tune index `t & 1` in a local next to `t % 3`, before the
 `D_800D5F04` test (`int k1 = t & 1;`). The original computes it there,
 in the test's delay slot, and uses it in one arm only. Tried without
-effect: `func_800460E4`'s table argument as `&D_800CABC0[0]`, cast, or
+effect: `ModuleRunnerFind`'s table argument as `&gModuleRunner[0]`, cast, or
 its result through a local (the original sets the call's second
 argument before the first). A new greedy pass found only the
 `func_8004C38C`-as-`int` change again (dropped: the function is `void`).

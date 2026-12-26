@@ -8,6 +8,8 @@
 #include "match.h"
 #include "mulshift.h"
 #include "langimg/vecmath.h"
+#include "langimg/frustum.h"
+#include "langimg/mr3.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-66-langimg-chunk65.md). */
@@ -68,28 +70,6 @@ extern "C" {
 struct Ofs65 {
     short x, y;
 };
-// A bike's entry in the race (0x568 bytes)
-struct Ent65 {
-    u8 m_00[0x320];
-    s8 m_320;
-    u8 m_321[0x568 - 0x321];
-};
-struct St65 {
-    u8 m_00[0x534];
-    int m_534; // the screen's colour
-};
-struct Hold65 {
-    u8 m_00[0x10];
-    St65 *m_10;
-    u8 m_14[0x2E8 - 0x14];
-    Ent65 m_2E8[1];
-};
-struct Game65 {
-    u8 m_00[0x378];
-    Hold65 *m_378;
-    u8 m_37C[0x470 - 0x37C];
-    s8 m_470[8]; // each player's bike
-};
 // A mesh: its points and faces
 struct Mesh65 {
     short m_00;
@@ -108,7 +88,6 @@ struct Mdl65 {
 struct Mdls65 {
     Mdl65 **m_00;
 };
-extern Game65 *gRace;
 extern Mdls65 *gModels;
 void SetDrawOffset(void *p, u_short *ofs);
 void func_80079AE4(MATRIX *m, int scale);
@@ -136,7 +115,7 @@ void BackdropDraw(Backdrop *o, int i, int half) {
 
     if (o->m_lod) {
         int h, ofx, ofy;
-        Ent65 *e;
+        RaceEntry *e;
         int n;
         Mdl65 *mdl;
         Mesh65 *ms;
@@ -158,14 +137,14 @@ void BackdropDraw(Backdrop *o, int i, int half) {
         BackdropMatrix(o, &mat);
         func_80079AE4(&mat, o->m_scale);
         {
-            Game65 *g = gRace;
-            Hold65 *hd;
+            CModuleMr3 *g = gRace;
+            Race *hd;
 
             n = g->m_470[i];
-            hd = g->m_378;
+            hd = g->m_race;
             e = 0;
             if (n >= 0) {
-                e = &hd->m_2E8[n];
+                e = &hd->m_entries[n];
             }
         }
         if (e->m_320) {
@@ -313,7 +292,7 @@ void BackdropDraw(Backdrop *o, int i, int half) {
         Screen *s;
         int h;
 
-        *(int *)(p + 4) = gRace->m_378->m_10->m_534;
+        *(int *)(p + 4) = *(u32 *)gRace->m_race->m_10->m_534; // the screen's colour
         s = gScreen;
         {
             int t = s->w;
@@ -413,7 +392,7 @@ static inline void SetPl65(Vector3 *p, int x, int y, int z) {
 
 /* A view's five planes from a projection of its own. The projection's body
  * is LensUpdate's written out: as an inline function GCC called it. The
- * angle is read back from the projection, as chunk_06's func_8001DA44 does
+ * angle is read back from the projection, as chunk_06's FrustumTransform does
  * (from a register, GCC folds the / 2 into ratan2's * 2). */
 void BackdropSetView(Backdrop *w, int i, RenderVertex *v, int d) {
     CameraLens q;
@@ -940,19 +919,6 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_65", RndDrawQuad);
 #endif
 
 extern "C" {
-// A part of the course (16 bytes): its faces and the track point its points follow
-struct Part65 {
-    short m_firstFace; // the first face
-    short m_anchor;    // the track point
-    u8 m_faceCount;    // how many faces
-    u8 m_05;
-    short m_firstIndex; // the first point index
-    u8 m_08[8];
-};
-struct Obj65 {
-    u8 m_00[0xA];
-    short m_part; // its part, or -1
-};
 // The course's faces and textures
 struct Set65 {
     u8 m_00[0x16];
@@ -960,24 +926,6 @@ struct Set65 {
     u8 m_17;
     u8 *m_faces;    // the faces (8 or 12 bytes)
     u8 *m_textures; // the textures
-};
-struct Grp65 {
-    u8 m_00[0x18];
-    Pt65 *m_points; // the points
-    u8 m_1C[0xC];
-    Set65 *m_set;
-};
-struct Course65 {
-    u8 m_00[0x20];
-    int m_objectCount; // how many objects
-    u8 m_24[0xC];
-    Obj65 **m_objects;
-    u8 m_34[0x1C];
-    Part65 *m_parts;
-    u8 m_54[4];
-    short *m_indices; // the faces' point indices
-    u8 m_5C[4];
-    Grp65 *m_group;
 };
 // A face's texture: its coordinates (the clut and the page in the top halves), its colours
 struct Tex65 {
@@ -991,11 +939,6 @@ struct FaceC65 {
     u32 m_points;  // its points, a byte each
     int m_08;
 };
-struct GameC65 {
-    u8 m_00[0xC70];
-    Course65 *m_world;
-};
-extern int D_800CA934;
 Pt65 *WorldSetAnchor(int i, Pt65 *recs);
 int RndFaceIsFront(RenderVertex *a, RenderVertex *b, RenderVertex *c);
 void WorldDrawObjects(void);
@@ -1015,7 +958,7 @@ void WorldDrawObjects(void);
 void WorldDrawObjects(void) {
     register RenderState *g_rnd65 asm("$25");
     RenderVertex v[5];
-    GameC65 *gm = (GameC65 *)gRace;
+    CModuleMr3 *gm = gRace;
     int za, zb;
     int s;
     int last;
@@ -1025,7 +968,7 @@ void WorldDrawObjects(void) {
     Pt65 *pts;
     int wide;
     int step;
-    Obj65 **list;
+    WorldCell **list;
     int cnt;
 
     if (!gm) {
@@ -1033,7 +976,7 @@ void WorldDrawObjects(void) {
     }
     GTE_CFC2(za, 29);
     GTE_CFC2(zb, 30);
-    s = D_800CA934 >> 12;
+    s = gFrustumFar >> 12;
     {
         int a = 0x8000000 / (s * 3 << 12);
         int b = 0x8000000 / (s << 14);
@@ -1041,25 +984,25 @@ void WorldDrawObjects(void) {
         GTE_CTC2(b, 30);
     }
     {
-        Course65 *c = gm->m_world;
-        Grp65 *gr = c->m_group;
-        Set65 *st = gr->m_set;
+        World *c = gm->m_world;
+        WorldMesh *gr = c->m_mesh;
+        Set65 *st = (Set65 *)gr->m_28;
 
         last = -1;
         step = 8;
         wide = st->m_wide == 1;
-        recs = gr->m_points;
+        recs = (Pt65 *)gr->m_points;
         faces = st->m_faces;
         texs = st->m_textures;
         if (wide) {
             step = 12;
         }
-        cnt = c->m_objectCount;
-        list = c->m_objects;
+        cnt = c->m_countA;
+        list = c->m_visA;
     }
     for (; cnt; cnt--) {
-        Obj65 *o = *list++;
-        Part65 *pa;
+        WorldCell *o = *list++;
+        WorldSector *pa;
         int nf;
         u8 *f;
         short *idx;
@@ -1068,15 +1011,15 @@ void WorldDrawObjects(void) {
         if (!o) {
             continue;
         }
-        if (o->m_part == -1) {
+        if (o->m_sector == -1) {
             continue;
         }
-        pa = &gm->m_world->m_parts[o->m_part];
+        pa = &gm->m_world->m_sectors[o->m_sector];
         f = faces + pa->m_firstFace * step;
         idx = &gm->m_world->m_indices[pa->m_firstIndex];
         nf = pa->m_faceCount;
-        if (pa->m_anchor != last) {
-            last = pa->m_anchor;
+        if (pa->m_block != last) {
+            last = pa->m_block;
             pts = WorldSetAnchor(last, recs);
         }
         j = 0;

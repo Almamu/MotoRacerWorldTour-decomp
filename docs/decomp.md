@@ -280,27 +280,64 @@ the game in `extracted/` it re-splits, which should change nothing but
 A **field** rename (lines of `FILE STRUCT OLD NEW`) goes through clangd,
 so only `STRUCT`'s member changes, not every other `m_04`. `FILE` is
 where the struct is declared; a header's struct is renamed in every chunk
-that uses it (clangd indexes the tree first, into `.cache/`). The tool
+that uses it (clangd indexes the tree first, into `.cache/`). A member of
+an anonymous union in the struct is renamed like any other. clangd's index
+knows a field by its struct's name, so it takes two chunks' own `struct
+Run36`s for one: the tool edits only `FILE` and, for a header, the files
+that include it, and says which it left. A file changed since the index was
+built (an earlier rename's) makes clangd refuse the rename; the tool opens it, so
+clangd indexes it again, and retries. The tool
 writes the `compile_commands.json` clangd reads (both git-ignored;
 `tools/rename.py compdb` writes just that, for an editor). clangd parses
 the chunks with `NON_MATCHING` defined, so parked C is renamed, but code
-under `#else` or `#if 0` isn't: check those, and build both ways.
+under `#else` or `#if 0` isn't: check those, and build both ways. A long
+`--map` can still leave a few uses behind. In #877, `m_14F` was missed in
+chunks 14-15, and `m_DC`/`m_E0` in parked C. The build's "has no member
+named" errors list what's left.
+
+**A chunk's copy of a function.** A function defined in a header (inline,
+or static) is compiled into each of the original files that use it. So the
+same code turns up at several addresses, one per original file, and a
+chunk can hold its own copy of another chunk's function. For example,
+chunk_08's two small functions are the same as chunk_64's two, side by
+side in both: a rotation matrix from an `SVECTOR`'s angles and an
+three shorts from a `Vector3`.
+
+These copies are named after the function, with the chunk's number added,
+`<Name>_<chunk>` (`MatRotationSV_08`, `PosFromVec_07`):
+- **One copy keeps the plain name:** the one named first. Where copies were
+  already named apart, the lowest address's name wins (chunk_03's
+  `MatRotationSV` over chunk_64's `RotMatrixFromAngles`, now
+  `MatRotationSV_64`).
+- **A second copy in one chunk adds a letter.** chunk_17 holds two copies,
+  one for each original file in it: `_17` and `_17b`.
+- **A copy is declared in the chunk that calls it,** not in a header, since
+  it's local to its original file.
+- **The number is the chunk that holds the copy,** not its callers'. An
+  original file can span several chunks, so chunks 29 and 30 call chunk_31's
+  `MatRotationSV_31`.
+
+Copies also show where one original file ends and the next begins. A
+function with the same code but another meaning isn't a copy: the class
+table's trivial destructors, or two classes' constructors that both just
+return `this`. To find copies, compare the functions' code with the
+relocated fields masked.
 
 ### Headers
 
 A class, struct, function or global is declared once, in its subsystem's
 header under `include/<target>/` (#99), and the chunks include it:
-`cobjet.h`, `vector.h` (`Vector3`), `camera.h` (the camera and its lens,
+`cobjet.h` (chunks 02-03's `Cobjet`, the scene's objects, its subclasses and the lists of them, `CobjetList`), `vector.h` (`Vector3`), `camera.h` (the camera and its lens,
 `gCamera`, `LensUpdate`), `anim.h` (the animated models of chunks 62-64:
 their models, channels, poses and tracks, and every function of the
 subsystem), `backdrop.h` (chunks 64-65's backdrop, its models' faces) and
 `render.h` (the world's renderer of chunks 65-66: its vertex and its state
 in `$t9`), `frame.h` (the frame's packets and ordering tables, `OtBuffer`,
 and the globals every drawing chunk shares) and `screen.h` (`Screen`, a view
-drawn to, with its lens) and `display.h` (chunks 51-52's display: its
+drawn to, with its lens, its set-up and deletion, and chunk_66's layout of its rectangle and depth) and `display.h` (chunks 51-52's display: its
 environments, packets, list of screens, flip and callbacks, and the holder
 that makes it, kept in `gDisplayTable`), `script.h` (chunk_67's script evaluator and the expressions it runs), `module.h` (the modules of chunks
-23-27: `CModule`, their base, and chunk_25's `CModuleKeep` on it) and `vecmath.h`
+23-27: `CModule`, their base, chunk_25's `CModuleKeep` on it and its methods, the game menu's and the menu's modules, `CModuleGameMenu` (with its keys, `GameMenuKeys`) and `CModuleMenu`, their virtual functions named by entry (`CModuleMenuFrame`), and chunks 25-26's runner, `gModuleRunner`), `mr3.h` (`CModuleMr3`, the race's module, which `race.h`'s sorting takes, and `gRace`, the one running), `scene.h` (the scene the modules show, the menus' "UI manager" of docs/formats/sdf.md: `Scene`, its pages, their rules, events and named lists, the code bound to it by name, and chunks 20-23's functions on them) and `menu.h` (chunks 18-21's widgets: `Widget` and its actions' subclasses, their controls, lists and groups) and `menupages.h` (chunks 69-71's menus' pages: the tables of code bound to the scene by name, and the card pages' task, `CardTask`) and `vecmath.h`
 (chunks 67-68's math library: division and square roots, matrices,
 quaternions, random numbers and the vectors' operators on `Vector3`,
 `MATRIX` and `SVECTOR`; a matrix's translation is passed as
@@ -308,10 +345,27 @@ quaternions, random numbers and the vectors' operators on `Vector3`,
 through a case-folding table, numbers and times as text, CRC-32, the speeds
 in the units chosen) and `keyseq.h` (the cheats' button sequences) and
 `archive.h` (chunks 71-72's CD reader and MR3.DAT: `Archive`, its entries,
-`LoadFile`) and `memcard.h` (chunks 72b-73's memory card: its events, files,
+`LoadFile`; chunk_66's direct reads of sectors, `CdReadRaw`, and the volume descriptor) and `memcard.h` (chunks 72b-73's memory card: its events, files,
 saves, directory and slot) and `timer.h` (chunk_74's frame timer, `gTimer`,
 and the clock) and `sdf.h` (chunk_74's SDF and DXR loaders) and `loading.h` (chunk_72's
-start-up and loading screens). A caller
+start-up and loading screens) and `dashboard.h` (chunk_04's dashboard: the rev counter's needle, the gear and the lights, which chunks 57-58 fill in) and `skidmark.h` (chunk_07's skid marks: a pool of nodes linked into marks, `gSkidMarks`) and `particle.h` (chunks 06-07's particles: their kinds, `gParticles`, emitted, moved and drawn, and the random fractions they're spread by) and `collision.h` (chunk_04's collision surface: its faces, their lookup, heights and walls, and `CollPos`, where a position is) and `race.h` (chunks 04-05's track: its gates, gate lists and racing lines, and
+the race's places on it, `RacePos`; its entries, `RaceEntry`, whose drawn model and the
+player of its tracks are anim.h's) and `gamestate.h` (chunks 71-72's game state,
+`gGameState`: the settings and progress the menus edit, the player's bike setups, the
+tracks' records, the race's seats, mode, points and ranks) and `vrm.h` (chunk_66's texture bank, the .Vrm loaded: `VrmLoad`, its chunks, `VrmFindChunk`) and `plane.h` (chunk_66's planes, `Plane`, and a point's distance from them) and `world.h` (the level's ground, SDF root 6: `World`, the race module's `m_world`, its grid's cells, sectors, blocks and mesh) and `frustum.h` (chunks 05-06's view frustum: its
+planes on a camera's lens, culling and ground cells, and `gFrustum`) and `hud.h` (chunks
+44-45's HUD: its items, texts and sprites, placed on a screen and moved, the
+list of those shown, `gHud`, and the players' feeds of texts) and `sfx.h` (chunks
+45c-47's sounds on lib/sound: its world, `gSndWorld`, the banks loaded, sounds
+played and stopped, the volumes; and the engine's functions as the game calls
+them, `sound.h`'s own declarations clashing with vecmath.h's) and `replay.h` (chunks
+45c and 47's recorders of a bike's controls and of its path, `ReplayInput` and
+`ReplayPath`, each on `bitstream.h`'s `BitStream`, chunk_66's bit stream: values of a
+few bits packed into words) and `scenesound.h` (chunks 45c-46's scene's sounds: `gSceneSounds`,
+its players' sets, the sounds playing and their voices) and `bikesound.h` (chunks
+46-47's bikes' sounds: `BikeSound` and its two kinds, `gBikeSounds`) and `rumble.h`
+(chunk_44's pad vibration: `Rumble`, the pads' patterns and strengths, `RumbleUpdate`) and
+`racepanel.h` (chunk_56's race panel: `RacePanel`, the texts the race's HUD shows, `gRacePanel`) and `cockpit.h` (chunk_17's cockpit view: `Cockpit`, a racer's first-person view, its model's needles, digits, gauge and poses, and the camera at its eye) and `trackvis.h` (chunk_17's track visibility: `TrackVis`, each player's sections by the track's progress, their grids of cells, `gTrackVis`) and and `canim.h` (chunks 49b-51's scene animations, what `gCobjetAnims` holds: `CanimBase`, their placeholder base, and the class table's `CanimMove`, `CanimMoveCamera`, `CanimSide` and `CanimVertex` on it, their rings of keys and clocks; cobjet.h includes it) and `font.h` (chunk_55's fonts: `Font`, its texts measured and drawn with their kerning, the colour and alignment the `gFont` globals set, chunk_56's kerning tables of the language's file, `gKernTables`, and the table of keys and values the fonts are kept in, `KeyTable`, `gFontTable`). A caller
 whose own struct embeds one of these uses the header's type (chunk_17's view
 holds an `Anim`, chunk_39's bike an `AnimTrackPlayer`); one that only passes
 a pointer casts it at the call.
@@ -323,13 +377,41 @@ header (the older chunks still have many, each with its comment):
 | Where | Name | For |
 |---|---|---|
 | `anim.h` | `Anim::DrawKind0`, `DrawKind1`, `DrawKind1Lit` | the draw functions as methods, so `&Anim::DrawKind1Lit` is the pointer to member `gAnimDrawByKind` holds (chunks 17, 40) |
+| `cobjet.h` | `CobjetInit`, `CobjetDelete`; `CobjetCameraMotionInit`, `CobjetCameraMotionDelete`, `gCobjetCameraMotionVtable`, and the same for `CobjetLightMotion` and `CobjetInterface` | `Cobjet`'s constructor and destructor as plain functions (`__6Cobjet`, `_._6Cobjet`), for the subclasses' constructors and destructors, which are plain functions on their classes under their mangled names (`__18CobjetCameraMotion`, `_._18CobjetCameraMotion`, `_vt.18CobjetCameraMotion`; `__17CobjetLightMotion`...; `__15CobjetInterface`...) |
+| chunk_27, chunk_28 | `CobjetInterfaceInit27`; `CobjetCameraMotionInit`, `CobjetLightMotionInit` | cobjet.h's constructors declared on the chunk's own type (`Cob27 *`) or untyped (`void *`) |
 | `module.h` | `CModuleInit`, `CModuleDelete`, `CModuleSetName`, `gCModuleVtable` | `CModule`'s constructor, destructor, `SetName` and vtable, written as plain functions on a struct, under their mangled names (`__7CModule`, `_._7CModule`, `SetName__7CModulePCc`, `_vt.7CModule`) |
+| `module.h` | `CModuleSetActive`, `CModuleSetVisible`; `CModuleGameMenuInit`, `CModuleGameMenuDelete`, `gCModuleGameMenuVtable`, and the same for `CModuleMenu` and `CModuleMr3` | the same for `SetActive__7CModulei` and `SetVisible__7CModulei` (vtable entries 22 and 23), and for the modules' constructors, destructors and vtables (`__15CModuleGameMenu`, `_._15CModuleGameMenu`, `_vt.15CModuleGameMenu`; `__11CModuleMenu`...; `__10CModuleMr3`...) |
+| chunk_23 | `CModuleKeepStartI` | module.h's `CModuleKeepStart` (CModuleKeep's entry 3) declared returning `int`: with `void`, `CModuleGameMenuStart`'s first loads take other registers |
 | chunk_25 | `gCModuleKeepVtableS` | `gCModuleKeepVtable` declared small (an `int`): its address is one `la` where `CModuleKeepInit` stores it |
+| chunk_26 | `SceneOpenPageI` | scene.h's `SceneOpenPage` declared returning `int`: `$v1` for the 1 after it |
+| chunk_34 | `Mr3ShowFinish34` | mr3.h's `Mr3ShowFinish` declared with a third argument, the entry's index, which chunk_34's calls pass in `$a2` |
+| chunk_20, chunk_19 | `PAGE_WORD_2C` (scene.h) | `ScenePage`'s word at 0x2C read and shifted, not its bit-fields: a test of `m_flat` compiles to a mask |
+| chunk_26, chunk27.h, chunk_29 | `gModuleRunnerS` | module.h's `gModuleRunner` declared small (an `int`): its address is one `la`, which maspsx expands after the scheduler; the struct's `lui` fills a delay slot (`ModuleRunnerRelease`, `ModuleRunnerRunMessages`) |
 | chunk_52 | `gPacketStartArr`, `gPacketNextArr`, `gOtArr`, `gOtBufferArr`, `gDrawBufferArr`, `gDisplayArr` | the globals read as arrays: their high halves built apart (`lui`, `lui`, `lw`, `lw`) |
 | chunk_74 | `gDisplayArr` | `gDisplay` read as an array, as chunk_52 reads it: `ClockUpdate` and `DxrRun` don't match with the pointer |
 | chunk_27 | `gCardSlotsPtr` | memcard.h's `gCardSlots` (an array, as chunks 72c and 73 read it) as the pointer chunk_27 allocates and frees |
-| chunks 25, 33 | `gTimerSmall` | `gTimer` declared small (an `int`), so its address is one `la` |
-| chunk_36c | `gTimerNowWord` | `gTimerNow` read as the word, its time and flag together |
+| `timer.h` | `gTimerSmall` | `gTimer` declared small (an `int`), so its address is one `la` (chunks 25, 33) |
+| `timer.h` | `gTimerNowWord` | `gTimerNow` read as the word, its time and flag together (chunks 28, 36c) |
+| chunk_48 | `gTimerGameTimeBox` | `gTimerGameTime` read as a struct's field, so `func_80072A3C`'s load stays above the object's stores |
+| `cobjet.h` | `CobjetVFontsDelete`, `CobjetHudDelete`, `Cobjet2dVFontsDelete`, `gCobjetVFontsVtable`, `gCobjetHudVtable`, `gCobjet2dVFontsVtable` | the class table's texts' and HUD objects' destructors and vtables, plain functions under their mangled names (`_._12CobjetVFonts`, `_._9CobjetHud`, `_._14Cobjet2dVFonts`, `_vt.12CobjetVFonts`...) |
+| `bike.h` | `MotoHumainInit`, `MotoHumainDelete`, `gMotoHumainVtable` | `CobjetMotoHumain`'s constructor, destructor and vtable, written as plain functions on a struct, under their mangled names (`__16CobjetMotoHumain`, `_._16CobjetMotoHumain`, `_vt.16CobjetMotoHumain`) |
+| chunk_28 | `gCobjetVFontsVtable`, `gCobjetHudVtable`, `gCobjet2dVFontsVtable` | cobjet.h's, declared again: the chunk's own declarations of cobjet.h's globals clash with the header |
+| chunks 28, 31 | `MotoHumainInit` | the constructor declared on the chunk's own type (`void *`, `Def31 *`) |
+| `canim.h` | `CanimVertexInit`, `CanimVertexDelete`, `gCanimVertexVtable`, and the same for `CanimSide` and `CanimMoveCamera`; `CanimMoveDelete`, `gCanimMoveVtable` | the scene's animations' constructors, destructors and vtables, plain functions under their mangled names (`__11CanimVertex`, `_._11CanimVertex`, `_vt.11CanimVertex`; `__9CanimSide`...; `__15CanimMoveCamera`...; `_._9CanimMove`, `_vt.9CanimMove`; CanimMove's constructor is inlined). The vtables are declared as `int`s, their addresses taken: as arrays, `CanimMoveCameraInit`'s loads are scheduled otherwise |
+| chunk_28 | `CanimVertexInit`, `CanimSideInit`, `CanimMoveCameraInit`, `gCanimMoveVtable` | canim.h's, declared again untyped: the chunk doesn't include cobjet.h, which brings canim.h |
+| `dashboard.h` | `gDashboardSmall`, `gDashboardDefSmall` | `gDashboard` and `gDashboardDef` declared small (an `int`), so each address is one `la` (chunks 57, 58) |
+| `hud.h` | `gHudTextsSmall`, `gHudSpritesSmall` | `gHudTexts` and `gHudSprites` declared small (an `int`), so each address is one `la` (chunks 44, 45) |
+| chunk_17 | `D_800CBCA0_spr` | cobjet.h's `D_800CBCA0` (an `int`) as the sprite chunk_17 fills (`Spr17`), next to its `D_800CBCA0_0` (its first word) |
+| chunk_45c | `gSfxMenuNamesSmall`, `gSfxBanksSmall`, `gSfxRaceNamesSmall`, `gSfxReverbsSmall` | sfx.h's tables declared small (an `int`), so each address is one `la` |
+| chunk_46 | `gSndWorldB` | `gSndWorld` under a second name in the parked `BikeSoundUpdate`, so CSE doesn't keep its address's high half across the calls |
+| `bikesound.h` | `gBikeSoundsSmall`, `gBikeSoundAVtableSmall`, `gBikeSoundBVtableSmall` | `gBikeSounds` and the two kinds' vtables declared small (an `int`), so each address is one `la` (chunk_47) |
+| chunk_44 | `gRumbleOnArr`, `gRumbleStepArr` | rumble.h's `gRumbleOn` and `gRumbleStep` read as arrays (their addresses built apart); as words, the functions' registers change |
+| chunk_38 | `gRumbleEnabled0`, `gRumbleEnabled1` | rumble.h's `gRumbleEnabled[0]` and `[1]` (`D_800D11BC`) as two words, for `func_8005F0D4`'s registers |
+| `frustum.h` | `gFrustumSmall` | `gFrustum` declared small (an `int`), so its address is one `la` (chunks 06, 28, 30, 33, 36c, 52b, 53, 61) |
+| `gamestate.h` | `gGameStateSmall` | `gGameState` declared small (an `int`), so its address is one `la` (chunks 27, 28, 29, 34, 37, 38, 69, 71, 72) |
+| `gamestate.h` | `gGameStatePtr` (`void *`) | not an alias: the pointer to `gGameState` is declared `void *`, as chunks 69-70's `memcpy` through it is expanded inline when it's typed |
+| chunks 28, 71; chunk_71; chunk_29 | `gGameSettingsSmall`; `gGameSoundSmall`; `gGameRecordsSmall` | the game state's fields `gGameSettings`, `gGameSound` and `gGameRecords` declared small (an `int`), so each address is one `la` |
+| chunk_25 | `gGameStateBySeat` | `gGameState` as an array of one 8-byte `Seat` (-G8 small data), so `GameMenuFillResultPages`'s seats are read 8 bytes on per index (parked) |
 | chunk_74 | `gSpeedUnitsArr` | `gSpeedUnits` read as an array (its address's high half built apart) by `SpeedInUnits` |
 | chunks 02d, 06, 07, 09, 10, 12, 12b, 12c, 14, 15, 16, 17, 18, 29, 30, 33, 35, 38, 40, 41, 42, 47, 48, 49, 51, 67 | `VecAddToV`, `VecSubToV`, `VecDivToV`, `VecNegToV`, `VecMulToV`, `VecShlToV`, `VecShrToV`, `VecCrossV`, `VecCrossShiftCallV`, `VecMulFix32V`, `SVecAddToV`, `SVecSubToV`, `MatRotationYV` | a math function declared `void` (vecmath.h's returns its first argument): these callers match only with the call declared so |
 | chunks 30, 42 | `VecShrI`, `VecAddI` | `VecShr` and `VecAdd` declared returning `int`, for the functions whose comments say why |
@@ -405,5 +487,9 @@ original translation unit.
   checked against code that divides.
 - **Translation-unit boundaries.** Only the static initialisers and
   splat's jump-table alignment hints are known so far.
-- **Class names.** `Cobjet` comes from the game's class table. `CName`,
-  `CNamed` and `CobjetLink` are placeholders.
+- **Class names.** `Cobjet` and its subclasses (`CobjetCameraMotion`,
+  `CobjetLightMotion`, `CobjetInterface`, `CobjetVFonts`, ...) come from the
+  game's class table, and so do the animations' (`CanimVertex`, `CanimSide`,
+  `CanimMove`, `CanimMoveCamera`). `CName`, `CNamed`, `CobjetLink`,
+  `CobjetModel`, the animations' base `CanimBase` and their keys
+  (`CanimKey`...) are placeholders.

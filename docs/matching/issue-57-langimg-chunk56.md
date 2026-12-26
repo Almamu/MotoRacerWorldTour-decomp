@@ -22,10 +22,10 @@ small globals.
   the top: `while (r == -1) { if (i >= l->m_08) break; ... i++; }`, the
   array indexed (`l->m_00[i]`) so that strength reduction makes the
   pointer.
-- **A table as a scalar.** `func_80082B64` reads `D_800C8AC4` with the
+- **A table as a scalar.** `RacePanelSetTopSpeed` reads `D_800C8AC4` with the
   index's shift before the address; it's declared `extern int` and read
   through `&D_800C8AC4` and a byte offset, as in chunk_47.
-- **A binary search with two returns.** `func_80081330` returns 3 from
+- **A binary search with two returns.** `KernTableGet` returns 3 from
   two `if`s in a row and its result once at the end.
 - **Allocated or freed by kind.** `func_800816F8` has a jump table per
   path: the allocations' table runs to 8 (two empty cases at the end),
@@ -37,13 +37,13 @@ small globals.
   shifted right by 4; both are `asm` macros (`GTE_SET_ROT_V`,
   `GTE_SET_TRANS_V`). The translation's is an assumption: its registers
   alternate in a way GCC's don't.
-- **Tests apart.** `func_80082BEC` tests a time against -1 and 0 in
+- **Tests apart.** `RacePanelSetLapTimes` tests a time against -1 and 0 in
   nested `if`s, where `&&` became one unsigned test. It stays parked on
   its registers.
-- **`count - 1` once.** `func_80083078` computes the riders' count less
+- **`count - 1` once.** `RacePanelUpdateRow` computes the riders' count less
   one into a local and uses it for the clamp and the call.
-- **Strings copied from the data.** `func_80082904` copies `" Laps"` or
-  `" Lap"`, `func_80082A8C` a two-character string: probably `strcpy`s of
+- **Strings copied from the data.** `RacePanelSetup` copies `" Laps"` or
+  `" Lap"`, `RacePanelSetRacers` a two-character string: probably `strcpy`s of
   literals, turned into block moves. A `memcpy` from the data's symbols
   gets the loads and stores but not the address's registers; both stay
   parked.
@@ -55,8 +55,8 @@ small globals.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_80081270`, `func_800812C4`, `func_80081318` | match | the list: a key's index, the first empty place, an entry |
-| `func_80081330` | matches | the map's height at (x, y): a binary search of the column's spans |
+| `KeyTableFind`, `KeyTableFirstFree`, `KeyTableKey` | match | the list: a key's index, the first empty place, an entry |
+| `KernTableGet` | matches | the map's height at (x, y): a binary search of the column's spans |
 | `func_8008142C`, `func_8008145C` | match | the map's constructor (a `memset`) and destructor (ten arrays freed) |
 | `func_800815B0` to `func_800816B4` | match | the object's constructor, reset, release and destructor |
 | `func_800816F8` | matches | the map's parts allocated or freed by kind |
@@ -67,31 +67,31 @@ small globals.
 | `func_80082468` | matches | the vertices moved by the camera, each set on the ground |
 | `func_8008259C` | matches | two virtual calls on `gOtBuffer` around a draw call |
 | `func_8008264C` | matches | four values from a table |
-| `func_8008267C` | matches | an index kept and two fields set from a table |
+| `RacePanelSetUnits` | matches | an index kept and two fields set from a table |
 | `func_800826BC` | parked | a rectangle from the boxes: registers (24 off) |
 | `func_800827DC`, `func_8008280C` | match | a table's index from a value's size in bits (the GTE's leading zeros) |
-| `func_80082840` | matches | the panel's strings emptied |
-| `func_80082904` | matches | the panel set up |
-| `func_80082A8C` | matches | how many riders are in, and a marker |
-| `func_80082B14`, `func_80082B64` | match | a time as text, a rider's value tested against a table by mode |
-| `func_80082BEC` | parked | a row's three times around the rider's: the colour word's register (7 off) |
-| `func_80082DA4` | matches | a cell's digit, or `-` |
-| `func_80082DE4` | matches | a 4-byte string |
-| `func_80082E74` | matches | a pointer chosen by an item's kind |
-| `func_80082F1C` | matches | a row's number as text |
-| `func_80082FA8` | parked | the lap's time, coloured by how fast: `$s0` and `$s1` swap |
-| `func_80083078` | matches | a row of the panel, for the rider shown |
+| `RacePanelClear` | matches | the panel's strings emptied |
+| `RacePanelSetup` | matches | the panel set up |
+| `RacePanelSetRacers` | matches | how many riders are in, and a marker |
+| `RacePanelSetBest`, `RacePanelSetTopSpeed` | match | a time as text, a rider's value tested against a table by mode |
+| `RacePanelSetLapTimes` | parked | a row's three times around the rider's: the colour word's register (7 off) |
+| `RacePanelSetPlace` | matches | a cell's digit, or `-` |
+| `RacePanelSetSpeed` | matches | a 4-byte string |
+| `RacePanelSetIcon` | matches | a pointer chosen by an item's kind |
+| `RacePanelSetLap` | matches | a row's number as text |
+| `RacePanelSetLapTime` | parked | the lap's time, coloured by how fast: `$s0` and `$s1` swap |
+| `RacePanelUpdateRow` | matches | a row of the panel, for the rider shown |
 
 ## Second pass
 
-- **Unsized string symbols.** `func_80082904`, `func_80082A8C` and
-  `func_80082DE4` copy short strings from the data with `memcpy` or a
+- **Unsized string symbols.** `RacePanelSetup`, `RacePanelSetRacers` and
+  `RacePanelSetSpeed` copy short strings from the data with `memcpy` or a
   struct copy. Declared with a size (`extern short D_800C8AC0[2];`), GCC
   takes the symbol for small data and loads from it directly; declared
   unsized (`extern short D_800C8AC0[];`), it builds the address in a
   register first (`lui`/`addiu` into `$t3`), as the original. All three
   match that way, no `strcpy` needed.
-- **A table indexed by bytes** (chunk_37's case): `func_8008267C` reads
+- **A table indexed by bytes** (chunk_37's case): `RacePanelSetUnits` reads
   `*(int *)((u8 *)D_800C89F8 + (i << 2) + 8)`.
 
 ## Group C, more functions
@@ -115,7 +115,7 @@ small globals.
   loads' order. Left: the first rectangle's width minus one reuses the
   width's `$v0` where the original takes `$a0` (and `$a1` for its y);
   locals, `short`s and chained stores make it worse.
-- `func_80082FA8` from 21 off to 5: a `do { } while (0)` around the first
+- `RacePanelSetLapTime` from 21 off to 5: a `do { } while (0)` around the first
   dash's store gives the time and the pointer the original's registers.
   Left: the dashes' colour word is stored through `b + 0xBB` where the
   original stores through `q`'s register before moving it, with the constant
@@ -123,7 +123,7 @@ small globals.
 
 ## Fifth wave, group 4
 
-- `func_80082FA8` at 4 off: the dashes' word put in `c` and stored in a
+- `RacePanelSetLapTime` at 4 off: the dashes' word put in `c` and stored in a
   `do { } while (0)` (`c = 0xC0C0C001; do { q->v = c; } while (0);`) puts the
   store before `q` moves on, as in the original; it's still through `b + 0xBB`
   and from `$v1` (the original `q`'s `$s0`, and `$a3`). A sweep of the `-O2`
@@ -153,13 +153,13 @@ small globals.
 
 ## Seventh wave, group 4
 
-- `func_80082FA8` (4 off): the dashes' pointer as its own variable, the
+- `RacePanelSetLapTime` (4 off): the dashes' pointer as its own variable, the
   word stored without the `do { } while (0)`, the constant written in the
   store, `q += 4`: none better (`q += 4` the same, the rest worse).
 
 ## Wave 4, group 4 (tries, nothing kept)
 
-- `func_80082FA8` (4 off): the dashes' word stays stored through `b +
+- `RacePanelSetLapTime` (4 off): the dashes' word stays stored through `b +
   0xBB` with the value in `$v1` whatever the form: its own variable, the
   `q` reset inside the `do`, `q += 4`, a `Packed56 *` local (in the block or
   at the top, set in both branches), a dead `b = 0;` before the store. The
@@ -171,7 +171,7 @@ small globals.
   an array (`[0]`): the original loads it with its high half in `$v0`
   and the word into `$t1`. The rest is the frame's order (the quad's
   temporary at 0x20, the colour at 0x40).
-- `func_80082FA8` (4 off): the dash case's colour word stored straight,
+- `RacePanelSetLapTime` (4 off): the dash case's colour word stored straight,
   through a block-local, or the pointer moved on by `q += 4` all fold
   `q` into `b + 0xBB` (the original stores through `$s0`, the word in
   `$a3`). The permuter's only gain (score 45 to 35) was a pointer left
@@ -188,7 +188,7 @@ small globals.
 
 - The chunk takes `-fmove-all-movables` (the Makefile): every function
   already matched still matches, and the other parked ones are unchanged.
-- `func_80082BEC` from 68 off (51 aligned) to 7. The original hoists the
+- `RacePanelSetLapTimes` from 68 off (51 aligned) to 7. The original hoists the
   times' base (`run + 0x54`), `f * 32` and the -1 it compares with into
   `$s5`-`$s7`: with the flag, `run->m_54[f][t[i]]` gives the first two
   and the compare's -1 the third. Then: the row's address in a local
@@ -202,7 +202,7 @@ small globals.
   stores stay apart (a single store after the `if` is shared, 106
   instructions for 110). Left: the word is in `$t1` in the original,
   `$v0` here. That looks like a reload register: the two constants
-  hoisted and left without a register (chunk_17's `func_80034D60`). But
+  hoisted and left without a register (chunk_17's `CrashBodyStart`). But
   with the literals only one of them, the -1, loses here: `fp` takes the
   other.
 
@@ -219,7 +219,7 @@ small globals.
 
 ## Group 4, wave 4p (tries, nothing kept)
 
-- `func_80082BEC` (7 off): the dumps (`-da`) say why the literal form
+- `RacePanelSetLapTimes` (7 off): the dumps (`-da`) say why the literal form
   can't give the original's `$t1`. Stored as literals, both colours are
   hoisted, but 0xFFFF01 is split into `lui`/`ori` (two sets of one
   pseudo) before local alloc, so it gets no `REG_EQUIV` and can't be
@@ -240,7 +240,7 @@ small globals.
 
 ## Group 4u (tries, nothing kept)
 
-- `func_80082FA8` (4 aligned): the dash word as a variable set at the top
+- `RacePanelSetLapTime` (4 aligned): the dash word as a variable set at the top
   (its `lui`/`ori` then go there: 20 aligned), and `-fno-cse-follow-jumps`,
   `-fno-cse-skip-blocks`, `-fno-thread-jumps`,
   `-fno-expensive-optimizations` (no change). The original's `$a3` for
@@ -254,7 +254,7 @@ small globals.
 
 ## Group 4v (tries, nothing kept)
 
-- `func_80082BEC` (7 off): the original saves `$s0`-`$s7` but not `$fp`,
+- `RacePanelSetLapTimes` (7 off): the original saves `$s0`-`$s7` but not `$fp`,
   which ours gives the hoisted 0xFFFF01 when the colours are literals, so
   in the original both colours lost their registers to reload (`$t1`).
   No change: `w` as `u32`, `-fno-rerun-loop-opt`, `-fcaller-saves`,
@@ -273,10 +273,10 @@ small globals.
   load dies where `w` is born. The original's `w` in `$a0` needs `$v0`
   held across `w`'s birth. The size, the width, `x` or `y` in locals
   (any of them, or all three): no change.
-- `func_80082FA8` (4 aligned): the dash word written in the store, in a
+- `RacePanelSetLapTime` (4 aligned): the dash word written in the store, in a
   block-local `w` (with or without the `do { } while (0)`), or in `c`
   without it: 4-8 aligned, none better.
-- `func_80082BEC` (7 aligned): both colours as literals, or one: 18
+- `RacePanelSetLapTimes` (7 aligned): both colours as literals, or one: 18
   aligned (they're hoisted, one into `$fp`).
 
 ## Group 4z (greedy sweeps, aligned ranking)
@@ -286,7 +286,7 @@ small globals.
   `sz` sum).
 - `func_80081A78` from 74 to 53 aligned (112 off): `wp` after `h`, the
   `m_12` store after `x` and `y`, two `do`s.
-- `func_800826BC` (5), `func_80082BEC` (7), `func_80082FA8` (4): nothing.
+- `func_800826BC` (5), `RacePanelSetLapTimes` (7), `RacePanelSetLapTime` (4): nothing.
 
 ## Group 4aa (hand edits on the swept source)
 
@@ -325,15 +325,15 @@ small globals.
 
 - `func_800826BC` (5 aligned): 30 min (`-j1`), 19.3k iterations,
   nothing beat the base (score 25).
-- `func_80082FA8` (4 aligned): 30 min, 11.9k iterations, base score 45.
+- `RacePanelSetLapTime` (4 aligned): 30 min, 11.9k iterations, base score 45.
   The 35 is the colour word stored through a `Packed56 *` local (set in
   the timed branch only, so the dashes' branch would store through an
   uninitialized pointer). Set at the top instead, it is still 4 aligned.
   The 25 adds a dead `if (b || q)` around `c = 0xC0C0C001`, also 4 by
   our count: the word stays in `$v1` (the original's `$a3`).
-- `func_80082BEC` (7 aligned): 30 min, 16k iterations, nothing beat the
+- `RacePanelSetLapTimes` (7 aligned): 30 min, 16k iterations, nothing beat the
   base (score 40).
-- `func_80082FA8`, a sweep of which variable holds each value (the
+- `RacePanelSetLapTime`, a sweep of which variable holds each value (the
   combined colour word direct or in `c`, `t` or a new `w`; the dashes'
   word in `c`, `t` or `w`; the dashes' pointer `q` or a new `s`; 24
   variants): none better than 4. With a new pointer for the dashes,
@@ -341,3 +341,29 @@ small globals.
 - `func_800826BC`: the first rectangle's y and width through `v`, a
   new local or both, `e->m_24` read once into a local, and the block
   forms: 5 at best, 8-13 otherwise.
+
+## Group D3
+
+`func_80081A78` (51 aligned, unchanged): the colour declared just before
+`SetCol56` (C++ declares it there): the same frame. As a struct of four
+bytes (`SImode`, kept in a register until its address is taken) it moves
+to 0x20 and the calls change (138 aligned).
+
+## Group D2 (tries, nothing kept)
+
+- `RacePanelSetLapTime` (4 off). The dashes' word is stored through `b +
+  0xBB` because the first CSE pass follows the jump into the dash branch
+  (`-fcse-follow-jumps` and `-fcse-skip-blocks` both off store through
+  `q`'s `$s0`, as the original). A second jump to the dash label (a
+  `goto`, as a probe) also stores through `$s0`, but the constant stays in
+  `$v1`. The original's `$a3` is the first register no pseudo of the
+  function uses, which is what reload picks, so the word looks reloaded
+  (rematerialised) rather than allocated. A separate variable for it, set
+  at the top, before the `if` or in the branch, with or without the `do`s
+  (24 variants): 4 at best.
+- `RacePanelSetLapTimes` (7 off). The colours as literals in each arm are
+  hoisted by `-fmove-all-movables` and get `$s5` and `$fp`, the -1 losing
+  its register (106 off). The original spills both colours (reloaded into
+  `$t1`, the first unused register) while `$fp` stays unused, so no plain
+  priority order explains it. With `-ffixed-30` as a probe one colour
+  still beats the -1 (53 off). Not kept.

@@ -1,5 +1,6 @@
 #include "common.h"
-#include "langimg/race.h"
+#include "langimg/frustum.h"
+#include "langimg/mr3.h"
 #include "langimg/bike.h"
 #include "mulshift.h"
 #include "langimg/vecmath.h"
@@ -29,17 +30,13 @@ static inline void VecCopyL(Vector3 *d, Vector3 *s) {
 
 extern "C" {
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
-void func_8001C8C0(Track *t, Vector3 *out, int sec, int pt, int lane, int frac, Vector3 *dir);
-void func_8001C4A0(Track *t, int from, int to, Vector3 *pos, Vector3 *dir, int *sec, int *pt,
-                   int lane);
-int func_8001B76C(RaceSort *t);
-extern int D_800D5F38;
+extern int gGameTrack;
 int abs(int x);
 }
 
 /* Sorts the race's entries of kind 0x44 by their m_474, and resets the
  * rest. */
-void func_8001B778(RaceSort *t, RaceWorld *w) {
+void TrackReset(Track *t, CModuleMr3 *w) {
     int count[7];
     Race *r;
     int i;
@@ -53,16 +50,16 @@ void func_8001B778(RaceSort *t, RaceWorld *w) {
         RaceEntry *e = RaceGetEntry(r, j);
 
         if ((e->m_flags & 0x7E) == 0x44) {
-            RaceEntryX *x = e->m_30;
+            RaceEntryX *x = e->m_bike;
             int k = x->m_474;
 
-            t->m_by[k][count[k]] = x;
+            t->m_groups[k][count[k]] = x;
             count[k]++;
         }
     }
     t->m_74 = 0;
     t->m_78 = 0;
-    t->m_7C = 7;
+    t->m_playerPlace = 7;
     t->m_80 = -1;
     t->m_88 = 0;
     t->m_84 = -1;
@@ -71,30 +68,30 @@ void func_8001B778(RaceSort *t, RaceWorld *w) {
 
 /* The race state's frame: the entries stepped, the places sorted, and the
  * ring's vectors reset. */
-void func_8001B84C(RaceSort *t, RaceWorld *w) {
+void TrackUpdate(Track *t, CModuleMr3 *w) {
     RaceEntry *e;
     int i;
 
-    if (!t->m_34) {
+    if (!t->m_enabled) {
         return;
     }
-    func_8001CC14(t, w);
+    TrackLinkRing(t, w);
     e = w->m_race->m_entries;
     t->m_80 = -1;
     for (i = 0; i < 5; i++, e++) {
-        int on = e->m_bits.m_on;
+        int on = e->m_bits.m_racing;
 
         if (on) {
-            func_8001B974(t, i, w, 0);
+            TrackPlaceBike(t, i, w, 0);
         }
     }
-    func_8001CBA0(t, t->m_74);
-    func_8001CF34(t);
+    TrackGroupBehind(t, t->m_74);
+    TrackRankGroups(t);
     D_800CB42C = 0;
     e = t->m_74;
-    if (e->m_30->m_pos.m_next) {
+    if (e->m_bike->m_pos.m_next) {
         do {
-            RaceEntryX *x = e->m_30;
+            RaceEntryX *x = e->m_bike;
 
             VecZero(&x->m_174);
             VecZero(&x->m_18C);
@@ -133,14 +130,14 @@ static inline RaceEntry *EntryAt(Race *r, int i) {
     return e;
 }
 
-static inline int PlaneOf(Vector3 *n, TrackPoint *q) {
-    n->vx = gSinCosTable[q->m_angle & 0xFFF][1];
+static inline int PlaneOf(Vector3 *n, TrackGate *q) {
+    n->vx = gSinCosTable[q->m_heading & 0xFFF][1];
     n->vy = 0;
-    n->vz = gSinCosTable[q->m_angle & 0xFFF][0];
+    n->vz = gSinCosTable[q->m_heading & 0xFFF][0];
     return -VecDotFix(n, &q->m_pos);
 }
 
-void func_8001B974(RaceSort *t, int i, RaceWorld *w, int again) {
+void TrackPlaceBike(Track *t, int i, CModuleMr3 *w, int again) {
     Race *r0 = w->m_race;
     RaceEntry *e = 0;
 
@@ -148,18 +145,18 @@ void func_8001B974(RaceSort *t, int i, RaceWorld *w, int again) {
         e = &r0->m_entries[i];
     }
 
-    if (!t->m_34) {
+    if (!t->m_enabled) {
         return;
     }
     {
-        RaceEntryX *x = e->m_30;
+        RaceEntryX *x = e->m_bike;
         RacePos *p = &x->m_pos;
         Vector3 *pos = &x->m_64;
 
-        if (p->m_68) {
+        if (p->m_placed) {
             Vector3 *n1 = &x->m_pos.m_n1;
-            TrackSection *s1 = &t->m_28[p->m_sec1];
-            TrackSection *s2 = &t->m_28[p->m_sec2];
+            TrackGateList *s1 = &t->m_lists[p->m_sec1];
+            TrackGateList *s2 = &t->m_lists[p->m_sec2];
             Vector3 *n2;
 
             p->m_s1 = p->m_d1 + VecDotFix(n1, pos);
@@ -176,7 +173,7 @@ void func_8001B974(RaceSort *t, int i, RaceWorld *w, int again) {
                     }
                     p->m_pt1 = s1->m_count - 1;
                 }
-                p->m_d1 = PlaneOf(&p->m_n1, &s1->m_pts[p->m_pt1]);
+                p->m_d1 = PlaneOf(&p->m_n1, &s1->m_gates[p->m_pt1]);
                 p->m_s1 = p->m_d1 + VecDotFix(&p->m_n1, pos);
             }
             n2 = &p->m_n2;
@@ -193,17 +190,17 @@ void func_8001B974(RaceSort *t, int i, RaceWorld *w, int again) {
                 if (p->m_sec1 == 1 && (e->m_flags << 26 >> 27) == 1) {
                     int lim = -1;
 
-                    if (D_800D5F38 == 2 || D_800D5F38 == 0) {
+                    if (gGameTrack == 2 || gGameTrack == 0) {
                         lim = 29;
-                    } else if (D_800D5F38 == 4) {
+                    } else if (gGameTrack == 4) {
                         lim = 19;
                     }
                     if (lim != -1 && p->m_pt2 >= lim) {
-                        if (D_800D5F38 == 2) {
+                        if (gGameTrack == 2) {
                             k = 0xE8;
-                        } else if (D_800D5F38 == 0) {
+                        } else if (gGameTrack == 0) {
                             k = 0x46;
-                        } else if (D_800D5F38 == 4) {
+                        } else if (gGameTrack == 4) {
                             k = 0x1CD;
                         }
                     }
@@ -215,19 +212,19 @@ void func_8001B974(RaceSort *t, int i, RaceWorld *w, int again) {
                         if (k != -1) {
                             p->m_pt2 = k;
                         } else {
-                            p->m_pt2 = s2->m_next;
+                            p->m_pt2 = s2->m_rejoin;
                         }
                         p->m_sec2 = 0;
                         p->m_sec1 = 0;
                         if ((p->m_pt1 = p->m_pt2 - 1) < 0) {
-                            p->m_pt1 = t->m_28->m_count - 1;
+                            p->m_pt1 = t->m_lists->m_count - 1;
                         }
-                        p->m_d1 = PlaneOf(&p->m_n1, &t->m_28[p->m_sec1].m_pts[p->m_pt1]);
+                        p->m_d1 = PlaneOf(&p->m_n1, &t->m_lists[p->m_sec1].m_gates[p->m_pt1]);
                     }
                 }
-                s2 = &t->m_28[p->m_sec2];
-                s1 = &t->m_28[p->m_sec1];
-                p->m_d2 = PlaneOf(&p->m_n2, &s2->m_pts[p->m_pt2]);
+                s2 = &t->m_lists[p->m_sec2];
+                s1 = &t->m_lists[p->m_sec1];
+                p->m_d2 = PlaneOf(&p->m_n2, &s2->m_gates[p->m_pt2]);
                 p->m_s2 = -(p->m_d2 + VecDotFix(&p->m_n2, pos));
                 p->m_s1 = p->m_d1 + VecDotFix(m1, pos);
             }
@@ -236,10 +233,10 @@ void func_8001B974(RaceSort *t, int i, RaceWorld *w, int again) {
                 Race *r;
                 int j;
 
-                p->m_dist = s1->m_pts[p->m_pt1].m_0C;
-                d = t->m_28[p->m_sec2].m_pts[p->m_pt2].m_0C - p->m_dist;
+                p->m_dist = s1->m_gates[p->m_pt1].m_dist;
+                d = t->m_lists[p->m_sec2].m_gates[p->m_pt2].m_dist - p->m_dist;
                 if (d < 0) {
-                    d += t->m_2C;
+                    d += t->m_lapLength;
                 }
                 if (!d) {
                     p->m_frac = 0;
@@ -248,32 +245,32 @@ void func_8001B974(RaceSort *t, int i, RaceWorld *w, int again) {
                 }
                 p->m_dist += d * p->m_frac >> 12;
                 r = w->m_race;
-                j = r->m_40[i];
-                p->m_60 = j;
+                j = r->m_placeOf[i];
+                p->m_place = j;
                 j++;
                 if (j >= r->m_16) {
-                    p->m_chain = 0;
+                    p->m_behind = 0;
                 } else {
-                    p->m_chain = EntryAt(r, r->m_2C[j]);
+                    p->m_behind = EntryAt(r, r->m_byPlace[j]);
                 }
                 j -= 2;
                 if (j < 0) {
-                    p->m_0C = 0;
+                    p->m_ahead = 0;
                 } else {
-                    p->m_0C = EntryAt(r, r->m_2C[j]);
+                    p->m_ahead = EntryAt(r, r->m_byPlace[j]);
                 }
                 if ((e->m_flags << 26 >> 27) == 1) {
                     RaceEntry *o;
 
                     t->m_74 = e;
-                    t->m_7C = ++j;
-                    o = p->m_0C;
+                    t->m_playerPlace = ++j;
+                    o = p->m_ahead;
                     if (o && (o->m_flags << 26 >> 27) == 2) {
-                        RaceEntryX *ox = o->m_30;
+                        RaceEntryX *ox = o->m_bike;
                         int kk = ox->m_474;
 
                         if (t->m_78 != kk) {
-                            if (abs(func_8001D018((Track *)t, p, &ox->m_pos)) < t->m_184 &&
+                            if (abs(TrackGap(t, p, &ox->m_pos)) < t->m_rivalRange &&
                                 t->m_84 != kk) {
                                 t->m_80 = kk;
                                 t->m_84 = kk;
@@ -282,33 +279,33 @@ void func_8001B974(RaceSort *t, int i, RaceWorld *w, int again) {
                             t->m_84 = -1;
                         }
                     }
-                    if (e->m_40 != -1) {
+                    if (e->m_lap != -1) {
                         t->m_88 = 0;
-                        if ((u32)e->m_40 >= (u32)(r->m_04 - 1) && e->m_10 > 0xE66666) {
+                        if ((u32)e->m_lap >= (u32)(r->m_laps - 1) && e->m_10 > 0xE66666) {
                             t->m_88 = 1;
                         }
                     }
                 }
             }
-        } else if (func_8001B76C(t)) {
+        } else if (TrackHasGates(t)) {
             int bs = -1;
             int bp = -1;
             int best = 0x7FFFFFFF;
             int si;
 
-            for (si = 0; si < t->m_24; si++) {
+            for (si = 0; si < t->m_listCount; si++) {
                 int pi;
 
-                for (pi = 0; pi < t->m_28[si].m_count; pi++) {
+                for (pi = 0; pi < t->m_lists[si].m_count; pi++) {
                     Vector3 n;
                     int dd;
 
-                    dd = PlaneOf(&n, &t->m_28[si].m_pts[pi]);
+                    dd = PlaneOf(&n, &t->m_lists[si].m_gates[pi]);
                     if (VecDotFix(&n, pos) + dd >= 0) {
                         Vector3 d;
                         int l;
 
-                        VecSubTo(&d, pos, &t->m_28[si].m_pts[pi].m_pos);
+                        VecSubTo(&d, pos, &t->m_lists[si].m_gates[pi].m_pos);
                         l = VecLength(&d);
                         if (l < best) {
                             bs = si;
@@ -320,28 +317,28 @@ void func_8001B974(RaceSort *t, int i, RaceWorld *w, int again) {
             }
             p->m_sec1 = bs;
             p->m_pt1 = bp;
-            p->m_d1 = PlaneOf(&p->m_n1, &t->m_28[bs].m_pts[bp]);
+            p->m_d1 = PlaneOf(&p->m_n1, &t->m_lists[bs].m_gates[bp]);
             p->m_pt2 = p->m_pt1 + 1;
             p->m_sec2 = p->m_sec1;
-            if (p->m_pt2 >= t->m_28[p->m_sec2].m_count) {
+            if (p->m_pt2 >= t->m_lists[p->m_sec2].m_count) {
                 if (!p->m_sec2) {
                     p->m_pt2 = 0;
                 } else {
-                    p->m_pt2 = t->m_28[p->m_sec2].m_next;
+                    p->m_pt2 = t->m_lists[p->m_sec2].m_rejoin;
                     p->m_sec2 = 0;
                 }
             }
-            p->m_d2 = PlaneOf(&p->m_n2, &t->m_28[p->m_sec2].m_pts[p->m_pt2]);
-            p->m_68 = 1;
-            func_8001B974(t, i, w, again);
+            p->m_d2 = PlaneOf(&p->m_n2, &t->m_lists[p->m_sec2].m_gates[p->m_pt2]);
+            p->m_placed = 1;
+            TrackPlaceBike(t, i, w, again);
         }
         if (again) {
-            e->m_30->m_pos.m_50 = e->m_30->m_pos.m_dist;
+            e->m_bike->m_pos.m_lastDist = e->m_bike->m_pos.m_dist;
         }
     }
 }
 #else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_05", func_8001B974);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_05", TrackPlaceBike);
 #endif
 
 #ifdef NON_MATCHING
@@ -355,10 +352,10 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_05", func_8001B974);
  * original recomputes s * 20 each time), and np and ns take $s0 and $s2
  * where the original has $s2 and $s0
  * (docs/matching/issue-6-langimg-chunk05.md, group 1s). */
-static inline int In05(Track *t, TrackSection *tab, int s, int p, int to) {
-    TrackSection *e = &tab[s];
+static inline int In05(Track *t, TrackGateList *tab, int s, int p, int to) {
+    TrackGateList *e = &tab[s];
     int ns = s;
-    int a = e->m_pts[p].m_0C;
+    int a = e->m_gates[p].m_dist;
 
     if (to >= a) {
         int np = p + 1;
@@ -367,71 +364,71 @@ static inline int In05(Track *t, TrackSection *tab, int s, int p, int to) {
         if (np >= e->m_count) {
             np = 0;
             if (s) {
-                np = e->m_next;
+                np = e->m_rejoin;
                 ns = 0;
             }
         }
-        b = tab[ns].m_pts[np].m_0C;
+        b = tab[ns].m_gates[np].m_dist;
         if (b < a) {
-            b += t->m_len;
+            b += t->m_lapLength;
         }
         return to < b;
     }
     return 0;
 }
 
-void func_8001C4A0(Track *t, int from, int to, Vector3 *pos, Vector3 *dir, int *sec, int *pt,
-                   int lane) {
-    TrackSection *tab;
+void TrackSeek(Track *t, int from, int to, Vector3 *pos, Vector3 *dir, int *sec, int *pt,
+               int lane) {
+    TrackGateList *tab;
     int s, p, ns, np, a, b, f;
     Vector3 tmp;
 
     if (to - from > 0) {
         s = *sec;
-        while (tab = t->m_sections, p = *pt, !In05(t, tab, s, p, to)) {
+        while (tab = t->m_lists, p = *pt, !In05(t, tab, s, p, to)) {
             *pt = p + 1;
             s = *sec;
-            if (p + 1 >= t->m_sections[s].m_count) {
+            if (p + 1 >= t->m_lists[s].m_count) {
                 if (!s) {
                     *pt = 0;
                     s = *sec;
                 } else {
-                    *pt = t->m_sections[s].m_next;
+                    *pt = t->m_lists[s].m_rejoin;
                     *sec = 0;
                     s = 0;
                 }
             }
         }
     } else {
-        while (s = *sec, p = *pt, tab = t->m_sections, !In05(t, tab, s, p, to)) {
+        while (s = *sec, p = *pt, tab = t->m_lists, !In05(t, tab, s, p, to)) {
             *pt = p - 1;
             if (p - 1 < 0 && !*sec) {
-                *pt = t->m_sections[0].m_count - 1;
+                *pt = t->m_lists[0].m_count - 1;
             }
         }
     }
     ns = s;
     np = p + 1;
-    if (np >= t->m_sections[ns].m_count) {
+    if (np >= t->m_lists[ns].m_count) {
         np = 0;
         if (ns) {
             do {
-                np = t->m_sections[ns].m_next;
+                np = t->m_lists[ns].m_rejoin;
                 ns = 0;
             } while (0);
         }
     }
-    b = tab[ns].m_pts[np].m_0C;
-    a = tab[s].m_pts[p].m_0C;
+    b = tab[ns].m_gates[np].m_dist;
+    a = tab[s].m_gates[p].m_dist;
     if (b < a) {
-        b += t->m_len;
+        b += t->m_lapLength;
     }
     {
         int d = b - a;
 
         f = ((to - a) << 12) / d;
     }
-    func_8001C8C0(t, pos, s, p, lane, f, 0);
+    TrackLinePos(t, pos, s, p, lane, f, 0);
     {
         int pp = *pt;
         int ps = *sec;
@@ -439,25 +436,25 @@ void func_8001C4A0(Track *t, int from, int to, Vector3 *pos, Vector3 *dir, int *
         pp--;
 
         if (pp < 0 && !ps) {
-            pp = t->m_sections[0].m_count - 1;
+            pp = t->m_lists[0].m_count - 1;
         }
-        func_8001C8C0(t, &tmp, ps, pp, lane, f, 0);
+        TrackLinePos(t, &tmp, ps, pp, lane, f, 0);
     }
     s = ns;
     p = np + 1;
-    if (p >= t->m_sections[ns].m_count) {
+    if (p >= t->m_lists[ns].m_count) {
         p = 0;
         if (ns) {
-            p = t->m_sections[ns].m_next;
+            p = t->m_lists[ns].m_rejoin;
             s = 0;
         }
     }
-    func_8001C8C0(t, dir, s, p, lane, f, 0);
+    TrackLinePos(t, dir, s, p, lane, f, 0);
     VecSub(dir, &tmp);
     VecNormalize(dir);
 }
 #else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_05", func_8001C4A0);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_05", TrackSeek);
 #endif
 
 #ifdef NON_MATCHING
@@ -469,35 +466,35 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_05", func_8001C4A0);
 /* A position on the track: between point pt of section sec and the next
  * one (frac in 4.12), across in lane by its interpolated width along the
  * line's normal on the ground; that normal in dir if asked. */
-void func_8001C8C0(Track *t, Vector3 *out, int sec, int pt, int lane, int frac, Vector3 *dir) {
-    TrackSection *a;
-    TrackSection *b;
+void TrackLinePos(Track *t, Vector3 *out, int sec, int pt, int lane, int frac, Vector3 *dir) {
+    TrackGateList *a;
+    TrackGateList *b;
     int ns = sec;
     int np = pt + 1;
     int w0, w1, w;
     Vector3 r1, r2, q;
 
-    if (np >= t->m_sections[sec].m_count) {
+    if (np >= t->m_lists[sec].m_count) {
         np = 0;
         if (sec) {
-            np = t->m_sections[sec].m_next;
+            np = t->m_lists[sec].m_rejoin;
             ns = 0;
         }
     }
-    a = &t->m_sections[sec];
+    a = &t->m_lists[sec];
     {
-        TrackLane *l = &a->m_lanes[lane][pt];
+        TrackLine *l = &a->m_lines[lane][pt];
 
-        w0 = l->m_width;
+        w0 = l->m_offset;
     }
-    b = &t->m_sections[ns];
-    w1 = b->m_lanes[lane][np].m_width;
-    r1.vx = gSinCosTable[a->m_pts[pt].m_angle & 0xFFF][1];
+    b = &t->m_lists[ns];
+    w1 = b->m_lines[lane][np].m_offset;
+    r1.vx = gSinCosTable[a->m_gates[pt].m_heading & 0xFFF][1];
     r1.vy = 0;
-    r1.vz = gSinCosTable[a->m_pts[pt].m_angle & 0xFFF][0];
-    r2.vx = gSinCosTable[b->m_pts[np].m_angle & 0xFFF][1];
+    r1.vz = gSinCosTable[a->m_gates[pt].m_heading & 0xFFF][0];
+    r2.vx = gSinCosTable[b->m_gates[np].m_heading & 0xFFF][1];
     r2.vy = 0;
-    r2.vz = gSinCosTable[b->m_pts[np].m_angle & 0xFFF][0];
+    r2.vz = gSinCosTable[b->m_gates[np].m_heading & 0xFFF][0];
     w = ((w1 << 9) - (w0 << 9)) * frac;
     w >>= 12;
     w += w0 << 9;
@@ -517,8 +514,8 @@ void func_8001C8C0(Track *t, Vector3 *out, int sec, int pt, int lane, int frac, 
         } while (0);
     } while (0);
     VecShr(&r1, 12);
-    q = t->m_sections[sec].m_pts[pt].m_pos;
-    VecCopyL(out, &t->m_sections[ns].m_pts[np].m_pos);
+    q = t->m_lists[sec].m_gates[pt].m_pos;
+    VecCopyL(out, &t->m_lists[ns].m_gates[np].m_pos);
     VecSub(out, &q);
     VecMul(out, frac);
     VecShr(out, 12);
@@ -526,26 +523,26 @@ void func_8001C8C0(Track *t, Vector3 *out, int sec, int pt, int lane, int frac, 
     VecAdd(out, &r1);
 }
 #else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_05", func_8001C8C0);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_05", TrackLinePos);
 #endif
 
 /* The highest kind index along an entry's chain, of the entries of kind 2. */
-void func_8001CBA0(RaceSort *t, RaceEntry *e) {
+void TrackGroupBehind(Track *t, RaceEntry *e) {
     RaceEntry *x;
 
     t->m_78 = 0;
-    for (x = e->m_30->m_pos.m_chain; x; x = x->m_30->m_pos.m_chain) {
-        int k = x->m_bits.m_kind5;
+    for (x = e->m_bike->m_pos.m_behind; x; x = x->m_bike->m_pos.m_behind) {
+        int k = x->m_bits.m_kind;
 
-        if (k == 2 && t->m_78 < x->m_30->m_474) {
-            t->m_78 = x->m_30->m_474;
+        if (k == 2 && t->m_78 < x->m_bike->m_474) {
+            t->m_78 = x->m_bike->m_474;
         }
     }
 }
 
 /* Links the racing entries into a ring by distance; returns the one
  * behind the biggest gap. */
-RaceEntry *func_8001CC14(RaceSort *t, RaceWorld *w) {
+RaceEntry *TrackLinkRing(Track *t, CModuleMr3 *w) {
     RaceEntry *list[5];
     RaceEntry *e;
     RaceEntry *r;
@@ -557,7 +554,7 @@ RaceEntry *func_8001CC14(RaceSort *t, RaceWorld *w) {
 
     e = w->m_race->m_entries;
     for (k = 0; k < 5; k++, e++) {
-        int on = e->m_bits.m_on;
+        int on = e->m_bits.m_racing;
 
         if (on) {
             list[n++] = e;
@@ -565,12 +562,12 @@ RaceEntry *func_8001CC14(RaceSort *t, RaceWorld *w) {
     }
     last = n - 1;
     for (j = last; j > 0; j--) {
-        RacePos *p = &list[0]->m_30->m_pos;
+        RacePos *p = &list[0]->m_bike->m_pos;
 
         for (i = 0; i < j; i++) {
             RacePos *q = p;
 
-            p = &list[i + 1]->m_30->m_pos;
+            p = &list[i + 1]->m_bike->m_pos;
             if (q->m_dist > p->m_dist) {
                 RaceEntry *tmp = list[i];
 
@@ -581,7 +578,7 @@ RaceEntry *func_8001CC14(RaceSort *t, RaceWorld *w) {
         }
     }
     for (j = 1; j < last; j++) {
-        RaceEntryX *x = list[j]->m_30;
+        RaceEntryX *x = list[j]->m_bike;
 
         x->m_pos.m_next = list[j + 1];
         x->m_pos.m_prev = list[j - 1];
@@ -591,18 +588,18 @@ RaceEntry *func_8001CC14(RaceSort *t, RaceWorld *w) {
         int best;
         int now;
 
-        RaceEntryX *xl = list[last]->m_30;
-        RaceEntryX *x0 = list[0]->m_30;
+        RaceEntryX *xl = list[last]->m_bike;
+        RaceEntryX *x0 = list[0]->m_bike;
 
         xl->m_pos.m_next = list[0];
         xl->m_pos.m_prev = list[n - 2];
         x0->m_pos.m_prev = list[last];
         x0->m_pos.m_next = list[1];
-        gap = abs(func_8001D018((Track *)t, &list[last]->m_30->m_pos, &list[0]->m_30->m_pos));
+        gap = abs(TrackGap(t, &list[last]->m_bike->m_pos, &list[0]->m_bike->m_pos));
         best = 0;
         i = last;
         for (j = 0; j < n; j++) {
-            int d = abs(func_8001D018((Track *)t, &list[i]->m_30->m_pos, &list[j]->m_30->m_pos));
+            int d = abs(TrackGap(t, &list[i]->m_bike->m_pos, &list[j]->m_bike->m_pos));
 
             if (gap < d) {
                 gap = d;
@@ -612,21 +609,21 @@ RaceEntry *func_8001CC14(RaceSort *t, RaceWorld *w) {
         }
         now = gTimerGameTime;
         for (j = 0; j < n; j++) {
-            RaceEntryX *x = list[j]->m_30;
+            RaceEntryX *x = list[j]->m_bike;
 
-            int a = x->m_pos.m_last;
+            int a = x->m_pos.m_lastPrev;
             int b = x->m_pos.m_next;
 
             if (a && a == b && now - list[j]->m_530 > 10000) {
                 list[j]->m_530 = now;
                 list[j]->m_534 = 0;
             }
-            list[j]->m_30->m_pos.m_last = list[j]->m_30->m_pos.m_prev;
+            list[j]->m_bike->m_pos.m_lastPrev = list[j]->m_bike->m_pos.m_prev;
         }
         return list[best];
     }
     if (n) {
-        RaceEntryX *x = list[0]->m_30;
+        RaceEntryX *x = list[0]->m_bike;
 
         x->m_pos.m_next = 0;
         x->m_pos.m_prev = 0;
@@ -635,41 +632,41 @@ RaceEntry *func_8001CC14(RaceSort *t, RaceWorld *w) {
 }
 
 /* Sorts each kind's entries, furthest first, and gives them their places. */
-void func_8001CF34(RaceSort *t) {
+void TrackRankGroups(Track *t) {
     int k;
 
-    for (k = 0; k < t->m_kinds; k++) {
-        int n = t->m_count[k];
+    for (k = 0; k < t->m_groupCount; k++) {
+        int n = t->m_groupSize[k];
         int i;
         int j;
 
         for (j = n - 1; j > 0; j--) {
             for (i = 0; i < j; i++) {
-                RaceEntryX *a = t->m_by[k][i];
-                RaceEntryX *b = t->m_by[k][j];
+                RaceEntryX *a = t->m_groups[k][i];
+                RaceEntryX *b = t->m_groups[k][j];
 
-                if (a->m_pos.m_60 < b->m_pos.m_60) {
-                    t->m_by[k][i] = b;
-                    t->m_by[k][j] = a;
+                if (a->m_pos.m_place < b->m_pos.m_place) {
+                    t->m_groups[k][i] = b;
+                    t->m_groups[k][j] = a;
                 }
             }
         }
         for (j = 0; j < n; j++) {
-            t->m_by[k][j]->m_pos.m_64 = j;
+            t->m_groups[k][j]->m_pos.m_groupRank = j;
         }
     }
 }
 
 /* How far b is ahead of a, within half a lap either way. */
-int func_8001D018(Track *t, RacePos *a, RacePos *b) {
+int TrackGap(Track *t, RacePos *a, RacePos *b) {
     int d = b->m_dist - a->m_dist;
-    int half = t->m_len >> 1;
+    int half = t->m_lapLength >> 1;
 
     while (d > half) {
-        d -= t->m_len;
+        d -= t->m_lapLength;
     }
     while (d < -half) {
-        d += t->m_len;
+        d += t->m_lapLength;
     }
     return d;
 }
@@ -681,36 +678,36 @@ static inline void VecUnset(Vector3 *v) {
     v->vz = 0xCDCDCDCD;
 }
 
-void func_8001D07C(RaceCam *c) {
-    VecUnset(&c->m_14);
-    c->m_20.vx = 0xCDCDCDCD;
-    c->m_20.vy = 0xCDCDCDCD;
-    c->m_20.vz = 0xCDCDCDCD;
-    VecUnset(&c->m_2C);
-    c->m_38.vx = 0xCDCDCDCD;
-    c->m_38.vy = 0xCDCDCDCD;
-    c->m_38.vz = 0xCDCDCDCD;
-    c->m_44.vx = 0xCDCDCDCD;
-    c->m_44.vy = 0xCDCDCDCD;
-    c->m_44.vz = 0xCDCDCDCD;
-    c->m_00 = 0;
-    c->m_04 = 0;
-    c->m_08 = 0;
-    c->m_0C = 0;
-    c->m_10 = 0;
-    c->m_68 = 0;
-    c->m_50 = 0;
-    c->m_54 = 0;
+void RacePosInit(RacePos *c) {
+    VecUnset(&c->m_n1);
+    c->m_d1 = 0xCDCDCDCD;
+    c->m_s1 = 0xCDCDCDCD;
+    c->m_frac = 0xCDCDCDCD;
+    VecUnset(&c->m_n2);
+    c->m_d2 = 0xCDCDCDCD;
+    c->m_s2 = 0xCDCDCDCD;
+    c->m_sec1 = 0xCDCDCDCD;
+    c->m_pt1 = 0xCDCDCDCD;
+    c->m_sec2 = 0xCDCDCDCD;
+    c->m_pt2 = 0xCDCDCDCD;
+    c->m_next = 0;
+    c->m_prev = 0;
+    c->m_lastPrev = 0;
+    c->m_ahead = 0;
+    c->m_behind = 0;
+    c->m_placed = 0;
+    c->m_lastDist = 0;
+    c->m_dist = 0;
     c->m_58 = 0;
-    c->m_08 = 0;
-    c->m_5C = 0;
-    c->m_0C = 0;
-    c->m_10 = 0;
-    c->m_64 = 0;
-    c->m_60 = 0;
+    c->m_lastPrev = 0;
+    c->m_lane = 0;
+    c->m_ahead = 0;
+    c->m_behind = 0;
+    c->m_groupRank = 0;
+    c->m_place = 0;
 }
 
-Racer *func_8001D108(Racer *r) {
+Frustum *FrustumInit(Frustum *r) {
     int i;
 
     i = 5;
@@ -727,28 +724,28 @@ Racer *func_8001D108(Racer *r) {
     r->m_04 = 0;
     r->m_08 = 0;
     r->m_0C = 0;
-    r->m_B8 = 0;
-    r->m_15C = 0x64000;
+    r->m_planes = 0;
+    r->m_far = 0x64000;
     r->m_1C = 0;
-    r->m_180 = 0;
+    r->m_lens = 0;
     return r;
 }
 
-void func_8001D180(Racer *r, int flags) {
-    func_8001D99C(r);
+void FrustumDelete(Frustum *r, int flags) {
+    FrustumFree(r);
     if (flags & 1) {
         __builtin_delete(r);
     }
 }
 
-/* Gives the racer a slot, with its speeds. */
-void func_8001D1C4(Racer *r, RacerSlot *s) {
-    r->m_180 = s;
+/* The frustum set on a camera's lens: its far and near distances and field of view written into it. */
+void FrustumSetLens(Frustum *r, CameraLens *s) {
+    r->m_lens = s;
     if (s) {
-        s->m_34 = r->m_174 * 2;
-        r->m_180->m_10 = r->m_150 * 2;
-        r->m_180->m_00 = r->m_15C > 0x1000 ? r->m_15C >> 12 : r->m_15C;
-        r->m_180->m_04 =
+        s->m_34 = r->m_baseHalfFov * 2;
+        r->m_lens->m_10 = r->m_halfFov * 2;
+        r->m_lens->m_00 = r->m_far > 0x1000 ? r->m_far >> 12 : r->m_far;
+        r->m_lens->m_04 =
             r->m_154 + r->m_164 > 0x1000 ? (r->m_154 + r->m_164) >> 12 : r->m_154 + r->m_164;
     }
 }
@@ -772,10 +769,10 @@ static inline void VecSet05(Vector3 *v, int x, int y, int z) {
     v->vz = z;
 }
 
-/* A racer's view set up: its distance a (eased by the screen's size and
- * kept within the racer's range), its angle b, its frame and the planes'
+/* A frustum's view set up: its distance a (eased by the screen's size and
+ * kept within the frustum's range), its angle b, its frame and the planes'
  * values from them. */
-void func_8001D23C(Racer *r, int a, int b, int c, int d) {
+void FrustumSetView(Frustum *r, int a, int b, int c, int d) {
     Vector3 t;
     int u[2]; // never used, but it has its 8 bytes in the frame, as in the original
     int v = a;
@@ -804,11 +801,11 @@ void func_8001D23C(Racer *r, int a, int b, int c, int d) {
             k = 0x100;
         }
         v = (a + func_800A6FA0(a, k, 0x100)) / 2;
-        v = CLAMP05(v, ((r->m_158 + r->m_164 * 3) << 12) + 0x14000, r->m_168 + r->m_168 / 2);
-        m = r->m_168;
+        v = CLAMP05(v, ((r->m_158 + r->m_164 * 3) << 12) + 0x14000, r->m_farMax + r->m_farMax / 2);
+        m = r->m_farMax;
         if (gRace->m_304) {
             v = CLAMP05(v, m / 2, m + m / 2);
-        } else if (gRace->m_378->m_00 == 0x80) {
+        } else if (gRace->m_race->m_00 == 0x80) {
             if (!D_800D49A4) {
                 v = CLAMP05(v, m / 3, m * 3 / 4);
             } else {
@@ -840,35 +837,36 @@ void func_8001D23C(Racer *r, int a, int b, int c, int d) {
             v = t;
         }
     }
-    if (r->m_150 == b && v == r->m_15C) {
+    if (r->m_halfFov == b && v == r->m_far) {
         return;
     }
-    r->m_150 = b;
-    if (r->m_15C != v) {
-        r->m_15C = v;
+    r->m_halfFov = b;
+    if (r->m_far != v) {
+        r->m_far = v;
         if (D_800C4938) {
-            func_80017574((CobjetList *)D_800C4938, (CobjetPartList *)gModels, v >> 12, c, d);
+            CobjetListScaleModels((CobjetList *)D_800C4938, (CobjetPartList *)gModels, v >> 12, c,
+                                  d);
         }
     }
-    f = r->m_15C;
-    r->m_154 = f * r->m_178 / r->m_168 - r->m_164;
-    r->m_138 = (r->m_164 << 13) / gSinCosTable[r->m_150 & 0xFFF][0];
+    f = r->m_far;
+    r->m_154 = f * r->m_178 / r->m_farMax - r->m_164;
+    r->m_138 = (r->m_164 << 13) / gSinCosTable[r->m_halfFov & 0xFFF][0];
     VecSet05(&t, 0, 0, -r->m_138 << 12);
-    r->m_144 = MULSHIFT(r->m_15C, (int)gTanTable[b & 0xFFF], 12);
+    r->m_144 = MULSHIFT(r->m_far, (int)gTanTable[b & 0xFFF], 12);
     r->m_148 = MULSHIFT(f / 2, (int)gTanTable[b & 0xFFF], 12);
     r->m_14C = MULSHIFT(r->m_158 << 12, (int)gTanTable[b & 0xFFF], 12);
-    r->m_170 = (gTanTable[b & 0xFFF] << 8) / gTanTable[r->m_174 & 0xFFF] * r->m_168 / v;
-    VecSet05(&r->m_34, -gSinCosTable[r->m_150 & 0xFFF][1] << 14, 0,
-             -gSinCosTable[r->m_150 & 0xFFF][0] << 14);
+    r->m_170 = (gTanTable[b & 0xFFF] << 8) / gTanTable[r->m_baseHalfFov & 0xFFF] * r->m_farMax / v;
+    VecSet05(&r->m_34, -gSinCosTable[r->m_halfFov & 0xFFF][1] << 14, 0,
+             -gSinCosTable[r->m_halfFov & 0xFFF][0] << 14);
     VecSet05(&r->m_40, 0, 0, -0x4000000);
-    VecSet05(&r->m_4C, gSinCosTable[r->m_150 & 0xFFF][1] << 14, 0,
-             -gSinCosTable[r->m_150 & 0xFFF][0] << 14);
-    if (r->m_180) {
+    VecSet05(&r->m_4C, gSinCosTable[r->m_halfFov & 0xFFF][1] << 14, 0,
+             -gSinCosTable[r->m_halfFov & 0xFFF][0] << 14);
+    if (r->m_lens) {
         if (!gRace || !D_800C9D74) {
-            r->m_180->m_44 = 0x1000;
+            r->m_lens->m_44 = 0x1000;
         } else {
-            r->m_180->m_44 = 0x1555;
+            r->m_lens->m_44 = 0x1555;
         }
-        func_8001D1C4(r, r->m_180);
+        FrustumSetLens(r, r->m_lens);
     }
 }

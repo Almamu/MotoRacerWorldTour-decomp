@@ -8,7 +8,7 @@ sound settings applied, groups of named entries, an LZ unpacker and the
 open of `\MR3.DAT`. One file, `src/langimg/chunk_71.cpp`,
 0x8009F180-0x800A1110.
 
-57 functions: 55 match, 2 are parked (after group 5, wave 3), none is still asm (`func_8009F180`
+57 functions: 55 match, 2 are parked (after group 5, wave 3), none is still asm (`MenuSaveOpen`
 matched during chunk_70, #71, once `CardInit` was declared `int`).
 
 ## The settings
@@ -16,7 +16,7 @@ matched during chunk_70, #71, once `CardInit` was declared `int`).
 As chunk_72: GCC 2.91.66, `-G8`, split addresses, divisions without
 checks, seven small globals (`langimg.chunk_71_*`).
 
-Here the pointer globals (`gDisplay`, `D_800BC888`, `D_800BC884`) are
+Here the pointer globals (`gDisplay`, `D_800BC888`, `gGameStatePtr`) are
 loaded with `lui $a0` and `lw $a0, %lo(...)($a0)`, in one register: the
 assembler's expansion of a one-instruction `lw`, so GCC thought them
 small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
@@ -36,7 +36,7 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
 
 ## Group C, continued
 
-- `func_800A0E58` (a file loaded from the card: its flags, the next
+- `GameStateChampRaceDone` (a file loaded from the card: its flags, the next
   directory tried, the slot marked) is written and parked, 14 off. The
   current directory read once into a local for its two calls, and
   `D_800D5F10` declared unsized (so its address is built as the
@@ -48,24 +48,24 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8009F180` | matches | a menu's sound started (with `CardInit` returning `int`) |
-| `func_8009F1F8` | matches | a menu's sound stopped (group 5, wave 2) |
-| `func_8009F258` to `func_8009F734` | match | the sound options' keys, the menu music, saving the options |
-| `func_8009F760` | matches | seven words saved or restored (wave 3) |
-| `func_8009F82C` | matches | a line drawn between two picked points (group 5, wave 2) |
-| `func_8009FAB0` to `func_8009FDE8` | match | the sprites' frames |
+| `MenuSaveOpen` | matches | a menu's sound started (with `CardInit` returning `int`) |
+| `MenuSaveClose` | matches | a menu's sound stopped (group 5, wave 2) |
+| `MenuSaveHandle` to `MenuOptionHandle` | match | the sound options' keys, the menu music, saving the options |
+| `MenuOptionClose` | matches | seven words saved or restored (wave 3) |
+| `MenuWorldEndDraw` | matches | a line drawn between two picked points (group 5, wave 2) |
+| `MenuWorldDisp` to `MenuTrafficOpen` | match | the sprites' frames |
 | `func_8009FE70` | matches | the game set up once (wave 3) |
 | `DbFileName` to `func_800A0248` | match | the data file's name, names, entries, groups |
-| `func_800A029C` | matched | a name added to a group |
-| `func_800A0420` to `MemCopyBack` | match | an entry offered a value, the data file looked for, a backward copy |
+| `RecordTableInsert` | matched | a name added to a group |
+| `RecordTableSetOne` to `MemCopyBack` | match | an entry offered a value, the data file looked for, a backward copy |
 | `LzssDecompress` | matches | the LZ unpacker (group 5, wave 2) |
 | `OpenMainArchive` | matches | `\MR3.DAT` read |
 | `LoadFile` | matches | a file loaded, unpacked if LZSS |
-| `func_800A080C` to `func_800A0884` | match | constructors, the sound settings applied |
-| `func_800A09C0` | parked | the current cell's name: a register (third pass) |
-| `func_800A0AE8` | matches | the settings' defaults |
-| `func_800A0C58` to `func_800A0DC4` | match | the cards' state set up, reset, updated, a directory chosen |
-| `func_800A0E58` | matches | a file loaded from the card |
+| `ChampProgressInit` to `SoundSettingsApply` | match | constructors, the sound settings applied |
+| `GameStateCurrentName` | parked | the current cell's name: a register (third pass) |
+| `GameSettingsDefaults` | matches | the settings' defaults |
+| `GameSettingsInit` to `GameStateChampChoose` | match | the cards' state set up, reset, updated, a directory chosen |
+| `GameStateChampRaceDone` | matches | a file loaded from the card |
 
 - **Locals read first.** The four volume handlers matched with the menu
   and the key's code read into locals before anything else.
@@ -80,13 +80,13 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
   before the index, where the original adds 0x48 to the address: they're
   four arrays of 18.
 - **Items, not bytes.** `&r->m_28[k - 1]` over 32-byte items matched
-  where `r->m_28 + k * 32 - 32` didn't (`func_8009FC00`).
+  where `r->m_28 + k * 32 - 32` didn't (`MenuWorldOpen`).
 - **A variable reused.** The LZ unpacker keeps its copy's length in the
   same variable as the packed word it came from.
 
 ## Third pass
 
-- `func_800A09C0` written and parked (35 off): the card's current cell
+- `GameStateCurrentName` written and parked (35 off): the card's current cell
   name, from `m_36C[row][col]` or from `m_15C`, through a local `int t[3]
   = {2, 1, 0}` (GCC copies its initializer from `.rodata`, as the
   original's `D_800B7B14`). The tests came out right with a `goto` to a
@@ -94,8 +94,8 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
   `$a2`, so the copy uses `$t0`-`$t2` rather than `$a3`-`$t1`.
 - `func_8009FE70` written and parked (21 off): the game's state set up
   once (the cards' counter object built with `__builtin_new` and its
-  constructor `func_8006A8FC`, the tracks' laps copied to `D_800C9EF0`,
-  `func_80045168` started). The original computes `gDisplayTable`'s address
+  constructor `HudListInit`, the tracks' laps copied to `D_800C9EF0`,
+  `ModuleRunnerPost` started). The original computes `gDisplayTable`'s address
   again for its second call; GCC keeps it in `$s0`.
 
 ## Group C follow-up
@@ -107,26 +107,26 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
   temporary (`int k = len - 0x1400; ... (n - k) & ~3`), and the flag for
   the own buffer is declared after the length: with `own` first, the
   name and the pack's address came out in swapped saved registers.
-- `func_800A0AE8`: the settings' defaults, words of the block written
+- `GameSettingsDefaults`: the settings' defaults, words of the block written
   through an `int *` (the block reaches past `Three71`'s fields into the
   card's), the three blocks of five reset between them. The stores are in
   address order except three pairs, and the loop's counter is `unsigned`.
 
 ## Inline helpers and small symbols
 
-- `func_800A0E58` (a file loaded from the card) matches. The test of the
+- `GameStateChampRaceDone` (a file loaded from the card) matches. The test of the
   flags' bit 1 is an empty `if` with the work in its `else` (`if ((f >> 1) &
   1) {} else if (k < 2) ...`), which gives the original's `andi`, `bnez`
   and both saved registers; written `if (!(...))`, GCC used `xori` and
   swapped the card's area and the saved slot. The flags word at 0x1628 is a
   `u32`, for the `srl`.
 - `func_8009FE70` (the game set up once): 21 off to 12, with `gDisplayTable`
-  and `D_800D4898` declared small so each address is one `la` at its use.
+  and `gGameState` declared small so each address is one `la` at its use.
   Left: the last call's stack arguments stored in another order.
 
 ## Group C, more functions
 
-- `func_8009F82C` (a line between two points picked on the camera's
+- `MenuWorldEndDraw` (a line between two points picked on the camera's
   view, packed as a LINE primitive): 7 off. The two points are one
   `Pt71 pt[2]` so they sit at 0x10 and 0x14 (two locals are 8-aligned),
   with their pointers declared in late blocks; `(x - 2) & 0xFFFF` gives
@@ -135,7 +135,7 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
   macro's registers, `$a0`/`$v1` where the original has `$a1`/`$a0`; with
   the macro's outputs swapped it's 5 off, but that breaks other matched
   packets, so `ui.h` stays.
-- `func_800A029C` (a name added to the 5-entry group): 80 off. The copy
+- `RecordTableInsert` (a name added to the 5-entry group): 80 off. The copy
   loop is right through a pointer stepped down (`E71 *q = &g->m_e[j];
   q->f = q[-1].f`), which gives the original's strength-reduced field
   pointers; indexed directly, GCC expands the multiply by 12 into shifts.
@@ -149,35 +149,35 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
   `STORE_UNALIGNED` (`include/match.h`), as the boot executable's
   `LzssDecompress`, the same loop; through the packed `U32P` struct GCC
   scheduled the count's decrement before the `swl`/`swr`.
-- `func_8009F82C` (a line between two picked points) matches with the link
+- `MenuWorldEndDraw` (a line between two picked points) matches with the link
   as `ADD_PRIM_E`, the statement-expression form: `ADD_PRIM`'s `do { } while
   (0)` counts as a loop and weighs its operands more, which gave the link's
   temporaries `$a0` and `$v1` (the original's are `$a1` and `$a0`).
-- `func_8009F1F8` (a menu's sound stopped) matches with the sprite read into
+- `MenuSaveClose` (a menu's sound stopped) matches with the sprite read into
   a local before the flag's store (`Spr71 *p = s->m_60; m->m_A94 &= ~0x200;
-  func_8009E0AC(p);`): the menu is then live while the argument is loaded, so
+  CardTaskFree(p);`): the menu is then live while the argument is loaded, so
   GCC copies it to `$a1` and the sound takes `$a0`, as in the original.
-- `func_8009F760` (seven words saved or restored) is one instruction off, from
+- `MenuOptionClose` (seven words saved or restored) is one instruction off, from
   49. The block's address is one `la` in each branch through a small alias of
-  `D_800D497C` (`D_800D497C_s`, an `asm` label), which also keeps the branch's
+  `gGameSound` (`gGameSoundSmall`, an `asm` label), which also keeps the branch's
   delay slot empty, as the original's. Left: the original passes
-  `D_800D489C + 0xE0` as an `la` of the symbol and an `addiu` of 0xE0 in the
+  `gGameSettings + 0xE0` as an `la` of the symbol and an `addiu` of 0xE0 in the
   call's delay slot; GCC folds the offset into the `la` (through a small
-  alias, a local pointer, an index or the cards' block at `D_800D4898`
+  alias, a local pointer, an index or the cards' block at `gGameState`
   alike), which leaves the slot empty.
 - `func_8009FE70` stays 12 off (the last call's stack arguments stored in
-  another order); `func_80045168` is already variadic here.
+  another order); `ModuleRunnerPost` is already variadic here.
 
 ## Group 5, wave 3
 
-- `func_8009F760` (seven words saved or restored) matches. The address passed
-  to `func_800A0884` is a pointer set to `D_800D489C` in both branches (`q =
-  (u8 *)&D_800D489C_s;` at the end of each) and `q + 0xE0` passed. The two
+- `MenuOptionClose` (seven words saved or restored) matches. The address passed
+  to `SoundSettingsApply` is a pointer set to `gGameSettings` in both branches (`q =
+  (u8 *)&gGameSettingsSmall;` at the end of each) and `q + 0xE0` passed. The two
   sets are the branches' same last instruction, so cross-jumping merges them
   into one `la` after the join; that happens after combine, so the 0xE0 is
   never folded into it and stays an `addiu` of its own, which reorg puts in
   the call's delay slot, as the original's. Set once after the `if`, or
-  written as `D_800D489C + 0xE0`, GCC folds the offset.
+  written as `gGameSettings + 0xE0`, GCC folds the offset.
 - `func_8009FE70` (the game's state set up once) matches, from 12 off. The
   counter's result is held in a local (`int t = DisplayTableFind(...)`), the two
   flags stored next (`D_800D5F6C = 0;` first, then `D_800D5FC8 = -1;`) and
@@ -188,12 +188,12 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
 
 ## Group 5, wave 5
 
-- `func_800A029C`: 80 to 72 off, the new entry's `m_08` stored last (a
+- `RecordTableInsert`: 80 to 72 off, the new entry's `m_08` stored last (a
   greedy `tools/sweep.py swap` run). No `-fno-*` flag helps.
 
 ## Wave 4h
 
-- `func_800A09C0` matches, from 35 off. The level pointer `D_800C6710` is
+- `GameStateCurrentName` matches, from 35 off. The level pointer `D_800C6710` is
   loaded split here (`lui $a0`, `lw $v1, %lo(D_800C6710)($a0)`), so it's
   read through a third declaration as an array (`extern Lvl71
   *D_800C6710a[] asm("D_800C6710")`, `D_800C6710a[0]->m_04[k]`); that
@@ -201,9 +201,9 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
   the local table in a variable of its own (`int j = t[...];`) before the
   cell's address. The card then gets `$a2` and the table's copy
   `$a3`-`$t1`.
-- `func_800A029C` from 72 off (14 aligned) to 2, with `-fno-cse-follow-jumps`
+- `RecordTableInsert` from 72 off (14 aligned) to 2, with `-fno-cse-follow-jumps`
   for the chunk (no other function in it changes; `-fno-cse-skip-blocks`
-  too would break `func_800A0E58`, so not chunk_72b's pair). The search
+  too would break `GameStateChampRaceDone`, so not chunk_72b's pair). The search
   loops are written with gotos: the ascending one as `x = p->m_00; up: if
   (x < a) { p++; if (++i >= 5) goto out; x = p->m_00; if (!~x) goto end;
   goto up; }` (the compare computed before the jump back, as the
@@ -220,7 +220,7 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
 
 ## Group 5n
 
-- `func_800A029C` matches, from 2 off: the copy loop gets an `if (i < 4)`
+- `RecordTableInsert` matches, from 2 off: the copy loop gets an `if (i < 4)`
   of its own around the `for`. With only the `for`'s guard, `j = 4` is
   set in the guard's block, just before its branch, and reorg fills the
   branch's delay slot with it (the nearest insn it can move); in the
@@ -228,5 +228,5 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
 
 ## Group 2ac, wave 4
 
-- `func_800A029C`: the ascending search's `goto up` loop stays; as a
+- `RecordTableInsert`: the ascending search's `goto up` loop stays; as a
   `for (;;)` with the two tests as `break`s, about 75 off.

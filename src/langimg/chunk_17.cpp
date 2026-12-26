@@ -4,13 +4,19 @@
 #include "langimg/anim.h"
 #include "langimg/vecmath.h"
 #include "langimg/strutil.h"
+#include "langimg/timer.h"
+#include "langimg/bike.h"
+#include "langimg/racepanel.h"
+#include "langimg/camera.h"
+#include "langimg/cockpit.h"
+#include "langimg/trackvis.h"
 
-// Codegen: func_80034D60 matches only with this declared void (its result
+// Codegen: CrashBodyStart matches only with this declared void (its result
 // unused; vecmath.h's returns m)
 void MatRotationYV(MATRIX *m, MATRIX *s) __asm__("MatRotationY");
 
-/* A rider's view (three matrices, what it looks at) and a map read from
- * run-length rows, cached in the scratchpad
+/* The bike's object updated from its physics (bike.h), the cockpit view (cockpit.h), the
+ * track's visibility sections (trackvis.h) and the crash's body set up on chunk_18's shapes
  * (docs/matching/issue-18-langimg-chunk17.md). */
 
 extern "C" {
@@ -24,52 +30,11 @@ struct Eight17 {
     int m_00[8];
 };
 
-// What the view follows (chunk_41's object)
-struct Bike17 {
-    u8 m_00[0x34];
-    MATRIX *m_34; // its matrix
-    u8 m_38[0x2C];
-    Vector3 m_64; // its position
-    SVECTOR m_70; // its angles
-    u8 m_78[0xB4];
-    s8 m_12C;
-    u8 m_12D[3];
-    short m_130;
-    u8 m_132[0x16];
-    s8 m_148;
-    s8 m_149;
-    s8 m_14A;
-    u8 m_14B[0xF];
-    short m_15A;
-    u8 m_15C[0x188];
-    int m_2E4;
-    int m_2E8;
-};
-
-// A camera: its matrix and its position (chunk_30's Cam30)
-struct Cam17 {
-    MATRIX m_00;
-    u8 m_20[0xD8];
-    Vector3 m_F8;
-};
-
-struct Rider17 {
-    u8 m_00[8];
-    u16 m_08;
-    u8 m_0A[0x26];
-    Bike17 *m_30;
-};
-
 // A pointer to member's three parts
 struct Pmf17 {
     short m_delta;
     short m_index;
     void *m_pfn;
-};
-// What is drawn from (its matrix at 0x60)
-struct Eye17 {
-    u8 m_00[0x60];
-    MATRIX m_60;
 };
 struct Spr17 {
     int m_00;
@@ -78,116 +43,24 @@ struct Spr17 {
     MATRIX *m_14;
 };
 
-// The view
-struct View17 {
-    int m_00; // on
-    int m_04, m_08;
-    int m_0C;
-    short m_10;
-    u8 m_12[6];
-    Vector3 m_18;
-    Vector3 m_24;
-    u8 m_30[0xC];
-    short m_3C;
-    u8 m_3E[2];
-    Anim m_40;    // the rider's animation
-    Pose m_78[5]; // what it can look at
-    Pose m_104;   // between the two below
-    Pose *m_120;  // what it looked at
-    Pose *m_124;  // what it looks at
-    int m_128;    // 0x1000 once there
-    int m_12C;
-    int m_130;
-    MATRIX m_134[3];
-    SVECTOR m_194;
-    struct Num17 *m_19C; // three digits
-    void *m_1A0;
-    void *m_1A4;
-    void *m_1A8;
-};
-// A digit's display (16 bytes)
-struct Num17 {
-    u8 m_00[0x10];
-};
-struct Hud17 {
-    u8 m_00[0x90];
-    char m_90[8];
-};
-struct Racer17 {
-    u8 m_00[0x30];
-    Bike17 *m_30;
-    u8 m_34[0x534];
-};
-struct Run17 {
-    u8 m_00[8];
-    int m_08; // the race's kind
-    u8 m_0C[0x2DC];
-    Racer17 m_2E8[5];
-};
-struct Game17 {
-    u8 m_00[0x378];
-    Run17 *m_378;
-    u8 m_37C[0xF4];
-    s8 m_470[2];
-};
-extern Hud17 *D_800C89F4;
-extern Game17 *gRace;
-extern int D_800C4D78;
-extern int gTimerFrameMs;
 void func_8006139C(void *a, int f);
-int func_8006CA84(int id, int a);
-void func_80033E4C(View17 *v, Rider17 *r);
+int SfxPlay(int id, int a);
 
-// A map's rows: each a run-length list, or (negative) empty
-struct Rle17 {
-    u16 m_00; // a row's length
-    u8 m_02[2];
-    short *m_04; // each row's offset
-    u8 *m_08;    // the runs
-};
-
-// A map, one of a list: its range of positions
-struct Map17 {
-    Map17 *m_00; // the previous
-    Map17 *m_04; // the next
-    int m_08;    // 8: cells of 8 units, else of 16
-    short m_0C;  // from
-    short m_0E;  // to
-    Rle17 m_10;
-};
-
-// Two lists of maps, one current
-struct Maps17 {
-    int m_00;
-    Map17 *m_04[2]; // where each list is
-    int m_0C[2];    // and at what position
-    int m_14;
-};
-
-int func_80063450(Bike17 *b);
+int func_80063450(CobjetMotoHumain *b);
 void func_80036964(void *o);
 void func_80035518(void *o, int a);
 void func_80035904(void *o);
 void func_8003674C(void *o);
 
-void func_80033D1C(void *a, SVECTOR *v);
-void func_80033D4C(View17 *v, Rider17 *r);
-void func_80034190(short *a, short *b, short *c);
-void func_8003491C(View17 *v, Rider17 *r);
-void func_800349C0(View17 *v, Pose *t);
-void func_80034A08(void *a, SVECTOR *v);
-int func_80034A38(Map17 *m, short *pos);
-void func_80034AC0(Maps17 *m, int i);
-int func_80034C0C(Maps17 *m, short *pos);
-void func_80034C4C(Rle17 *r, int row, u8 *out);
-void func_80034D14(void *o, int a);
-void func_800354D0(View17 *v, Eight17 *out);
-void func_80034AC8(Maps17 *m, int v);
-void func_8003425C(View17 *v, Rider17 *r, Cam17 *c);
-void func_8003442C(View17 *v, Rider17 *r, Eye17 *e);
-int func_80063A30(Bike17 *b);
+// this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
+void MatRotationSV_17(void *a, SVECTOR *v);
+// this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
+void MatRotationSV_17b(void *a, SVECTOR *v);
+void CrashBodyStep(void *o, int a);
+int func_80063A30(CobjetMotoHumain *b);
 void func_8007F000(Spr17 *o);
-extern Spr17 D_800CBCA0;
+// cobjet.h's D_800CBCA0 (an int there) as the sprite it is here
+extern Spr17 D_800CBCA0_spr __asm__("D_800CBCA0");
 extern int D_800CBCA0_0 __asm__("D_800CBCA0"); // its first two words, stored directly
 extern int D_800CBCA4;
 extern int D_800CC2A8;
@@ -203,107 +76,17 @@ static inline void VecCopyL17(Vector3 *d, Vector3 *s) {
     d->vz = z;
 }
 
-// What owns the bike (chunk_09's BikeOwner)
-struct Owner17 {
-    u8 m_00[0x187];
-    s8 m_187;
-};
-// The bike's motor (chunk_09's Motor)
-struct Motor17 {
-    u8 m_00[0x26];
-    short m_26; // the lowest engine speed
-    u8 m_28[0xEA];
-    short m_112;
-};
-// A frame's motion (chunk_09's Motion)
-struct Motion17 {
-    int m_00;
-    Vector3 m_04;
-    int m_10, m_14, m_18;
-};
-// The bike, as chunk_09 has it (include/langimg/bike.h's Bike)
-struct Cycle17 {
-    u8 m_00[0x34];
-    MATRIX *m_34;
-    u8 m_38[0x1C];
-    Owner17 *m_54;
-    s8 m_58; // the motor's kind
-    u8 m_59[0xB];
-    Vector3 m_64; // its position
-    short m_70, m_72, m_74;
-    u8 m_76[2];
-    Vector3 m_78;
-    u8 m_84[0x18];
-    Vector3 m_9C;
-    u8 m_A8[0xC];
-    Vector3 m_B4;
-    u8 m_C0[0x10];
-    int m_D0;
-    u8 m_D4[0x10];
-    int m_E4, m_E8;
-    u8 m_EC[0xC];
-    int m_F8;
-    u8 m_FC[0xC];
-    int m_108, m_10C, m_110;
-    u8 m_114[4];
-    int m_118;
-    Vector3 m_11C;
-    int m_128;
-    s8 m_12C;
-    u8 m_12D;
-    short m_12E;
-    short m_130;
-    short m_132;
-    int m_134;
-    Vector3 m_138;
-    u8 m_144[0x14];
-    s8 m_158;
-    u8 m_159[0xDB];
-    Vector3 m_234;
-    Vector3 m_240;
-    u8 m_24C[0x20];
-    MATRIX m_26C;
-    u8 m_28C[2];
-    short m_28E;
-    u8 m_290[8];
-    short m_298;
-    u8 m_29A[2];
-    int m_29C;
-    Vector3 m_2A0;
-    u8 m_2AC[0x10];
-    short m_2BC;
-    u8 m_2BE[0x72];
-    Vector3 m_330;
-    Vector3 m_33C;
-    u8 m_348[0x4C];
-    int m_394;
-    u8 m_398[4];
-    int m_39C;
-    u8 m_3A0[0x10];
-    int m_3B0;
-    u8 m_3B4[0x10];
-    Vector3 m_3C4;
-    u8 m_3D0[0x26];
-    s8 m_3F6;
-    u8 m_3F7[3];
-    short m_gear;
-    int m_3FC;
-    u8 m_400[0x44];
-    int m_444;
-    u8 m_448[0x28];
-    int m_470;
-    u8 m_474[0x12C];
-    Motor17 *m_5A0;
-    u8 m_5A4[0x28];
-    Motion17 *m_5CC;
-};
+// A racer's bike, the cockpit's
+static inline CobjetMotoHumain *CockpitBike(RaceEntry *e) {
+    return (CobjetMotoHumain *)e->m_bike;
+}
+
 extern "C" {
-void func_800334B0(Cycle17 *b);
-void func_800631A4(Cycle17 *b);
-void func_80063398(Cycle17 *b);
-int func_8002E684(Cycle17 *b, void *m);
+void MotoShouldShiftUp(CobjetMotoHumain *b);
+void func_800631A4(CobjetMotoHumain *b);
+void func_80063398(CobjetMotoHumain *b);
+int MotoForwardSpeed(CobjetMotoHumain *b, void *m);
 int func_800B6318(void);
-void func_80033720(Cycle17 *b);
 }
 
 static inline void SetT17(MATRIX *m, Vector3 *s) {
@@ -328,7 +111,7 @@ static inline void SetSV17(SVECTOR *v, int x, int y, int z) {
 // b->m_470 in each (an inline taking it as k swapped the copy's registers).
 // The bike's state for the frame: its position and speeds from the frame's motion, its
 // gear and engine speed, its angles wrapped to +-pi, and its model's matrix.
-void func_80033720(Cycle17 *b) {
+void MotoUpdateObject(CobjetMotoHumain *b) {
     Vector3 *pos;
     int i;
     int n;
@@ -338,22 +121,22 @@ void func_80033720(Cycle17 *b) {
     SVECTOR r;
     SVECTOR *rp;
 
-    func_800334B0(b);
-    pos = &b->m_64;
-    VecCopyL17(&b->m_78, pos);
+    MotoShouldShiftUp(b);
+    pos = &b->m_pos;
+    VecCopyL17(&b->m_lastPos, pos);
     func_800631A4(b);
-    b->m_E8 += b->m_298;
-    VecCopyL17(pos, &b->m_5CC->m_04);
+    b->m_sinceCrash += b->m_frameMs;
+    VecCopyL17(pos, &b->m_state->m_pos);
     VecShr(pos, 5);
-    VecCopyL17(&b->m_11C, &b->m_2A0);
+    VecCopyL17(&b->m_11C, &b->m_velocity);
     VecShr(&b->m_11C, 5);
-    VecCopyL17(&b->m_9C, &b->m_240);
+    VecCopyL17(&b->m_9C, &b->m_rearWheel);
     VecShr(&b->m_9C, 5);
-    VecCopyL17(&b->m_B4, &b->m_234);
+    VecCopyL17(&b->m_B4, &b->m_frontWheel);
     VecShr(&b->m_B4, 5);
     if (!b->m_54->m_187) {
-        b->m_10C = b->m_29C;
-        b->m_110 = func_8002E684(b, 0);
+        b->m_10C = b->m_speed;
+        b->m_110 = MotoForwardSpeed(b, 0);
         if (b->m_470 != 0x1000) {
             b->m_10C = MULSHIFT(b->m_10C, b->m_470, 12);
             b->m_110 = MULSHIFT(b->m_110, b->m_470, 12);
@@ -361,9 +144,9 @@ void func_80033720(Cycle17 *b) {
         }
     }
     {
-        int f = b->m_5CC->m_14 != 0;
+        int f = b->m_state->m_frontDown != 0;
 
-        if (b->m_5CC->m_18) {
+        if (b->m_state->m_backDown) {
             f |= 2;
         }
         b->m_158 = f;
@@ -378,15 +161,15 @@ void func_80033720(Cycle17 *b) {
         b->m_12C = 2;
     } else {
         b->m_12C = b->m_gear + 1;
-        if (b->m_3F6 && !b->m_28E) {
+        if (b->m_automatic && !b->m_clutchIn) {
             b->m_12C = 0;
         }
     }
     {
-        Motor17 *m = b->m_5A0;
+        Motor *m = b->m_motor;
         int x = b->m_2BC;
         int cur = b->m_12E;
-        int lo = m->m_26;
+        int lo = m->m_idle;
 
         s = cur + ((x - lo) << 12) / (cur + (0x1000 - lo));
         if (s == cur) {
@@ -400,62 +183,62 @@ void func_80033720(Cycle17 *b) {
     } else {
         b->m_134 = b->m_10C;
     }
-    if (b->m_5A0->m_112) {
-        b->m_134 = b->m_134 * (b->m_5A0->m_112 + 1) / (b->m_118 * 36 / 40960);
+    if (b->m_motor->m_112) {
+        b->m_134 = b->m_134 * (b->m_motor->m_112 + 1) / (b->m_topSpeed * 36 / 40960);
     }
     b->m_D0 = b->m_3FC;
     b->m_108 = 1;
-    b->m_74 = ((b->m_39C + b->m_444) << 12) / 25736;
-    b->m_70 = (b->m_3B0 << 12) / 25736;
-    b->m_128 = ((b->m_234.vy - b->m_3C4.vy) >> 5) * 1000 / b->m_298;
+    b->m_rz = ((b->m_lean + b->m_444) << 12) / 25736;
+    b->m_rx = (b->m_pitch << 12) / 25736;
+    b->m_128 = ((b->m_frontWheel.vy - b->m_3C4.vy) >> 5) * 1000 / b->m_frameMs;
     i = 0;
     pi = 0x3243F;
-    if (b->m_394 > pi) {
+    if (b->m_yaw > pi) {
         int t = pi * 2;
 
-        while (b->m_394 > pi && i < 100) {
-            b->m_394 -= t;
+        while (b->m_yaw > pi && i < 100) {
+            b->m_yaw -= t;
             i++;
         }
     }
-    if (b->m_394 < -pi) {
+    if (b->m_yaw < -pi) {
         int t = pi * 2;
 
-        while (b->m_394 < -pi && i < 200) {
-            b->m_394 += t;
+        while (b->m_yaw < -pi && i < 200) {
+            b->m_yaw += t;
             i++;
         }
     }
-    b->m_72 = (((b->m_394 >> 4) + b->m_F8) << 12) / 25736;
+    b->m_ry = (((b->m_yaw >> 4) + b->m_F8) << 12) / 25736;
     n = 0;
     sp = 0x3243;
-    if (b->m_72 > sp) {
-        while (b->m_72 > sp && n < 100) {
-            b->m_72 -= sp * 2;
+    if (b->m_ry > sp) {
+        while (b->m_ry > sp && n < 100) {
+            b->m_ry -= sp * 2;
             n++;
         }
     }
-    if (b->m_72 < -sp) {
+    if (b->m_ry < -sp) {
         int t = sp * 2;
 
-        while (b->m_72 < -sp && n < 200) {
-            b->m_72 += t;
+        while (b->m_ry < -sp && n < 200) {
+            b->m_ry += t;
             n++;
         }
     }
     rp = &r;
-    SetSV17(rp, b->m_70, b->m_72, -b->m_74);
-    MatRotationV(&b->m_26C, rp);
-    *b->m_34 = b->m_26C;
-    SetT17(b->m_34, &b->m_64);
+    SetSV17(rp, b->m_rx, b->m_ry, -b->m_rz);
+    MatRotationV(&b->m_mat, rp);
+    *b->m_34 = b->m_mat;
+    SetT17(b->m_34, &b->m_pos);
     func_80063398(b);
 }
 
-void func_80033D1C(void *a, SVECTOR *v) {
+void MatRotationSV_17(void *a, SVECTOR *v) {
     MatRotation(a, v->vx, v->vy, v->vz);
 }
 
-static inline void func_80033D4C_one(MATRIX *m) {
+static inline void Identity17b(MATRIX *m) {
     m->m[0][0] = 0x1000;
     m->t[0] = 0;
     m->m[0][2] = 0;
@@ -470,107 +253,107 @@ static inline void func_80033D4C_one(MATRIX *m) {
     m->m[2][0] = 0;
 }
 
-void func_80033D4C(View17 *v, Rider17 *r) {
-    if (v->m_00) {
-        v->m_40.m_draw = gAnimDrawByKind[v->m_40.m_model->m_kind];
-        func_8003491C(v, r);
-        func_80033D4C_one(&v->m_134[0]);
-        func_80033D4C_one(&v->m_134[1]);
-        func_80033D4C_one(&v->m_134[2]);
+void CockpitReset(Cockpit *v, RaceEntry *r) {
+    if (v->m_on) {
+        v->m_model.m_draw = gAnimDrawByKind[v->m_model.m_model->m_kind];
+        CockpitResetPose(v, r);
+        Identity17b(&v->m_mats[0]);
+        Identity17b(&v->m_mats[1]);
+        Identity17b(&v->m_mats[2]);
     }
 }
 
 // The run's racer k, or 0
-static inline Racer17 *Racer17At(Run17 *r, int k) {
-    Racer17 *b = 0;
+static inline RaceEntry *Racer17At(Race *r, int k) {
+    RaceEntry *b = 0;
 
     if (k >= 0) {
-        b = &r->m_2E8[k];
+        b = &r->m_entries[k];
     }
     return b;
 }
 
-void func_80033E4C(View17 *v, Rider17 *r) {
+void CockpitUpdate(Cockpit *v, RaceEntry *r) {
     int i = 0;
 
-    if (v->m_00) {
-        s8 *str = (s8 *)D_800C89F4->m_90;
-        Bike17 *b = r->m_30;
+    if (v->m_on) {
+        s8 *str = (s8 *)gRacePanel->m_speed;
+        CobjetMotoHumain *b = CockpitBike(r);
         int k;
-        Racer17 *me;
-        Bike17 *m;
+        RaceEntry *me;
+        CobjetMotoHumain *m;
         int kind, c, beep;
 
         k = strlen((char *)str);
         for (; i < 3; i++) {
             k--;
-            func_8006139C(&v->m_19C[i], k >= 0 ? str[k] - '0' : 0);
+            func_8006139C(&v->m_digits[i], k >= 0 ? str[k] - '0' : 0);
         }
-        func_8006139C(v->m_1A8, gSpeedUnits == 0);
-        me = Racer17At(gRace->m_378, gRace->m_470[0]);
-        m = me->m_30;
-        func_8006139C(v->m_1A0, m->m_2E4 * 10 / 4097);
-        c = (D_800C4D78 + 1) & 7;
-        D_800C4D78 = c;
-        k = m->m_2E8 && !(c < 3);
+        func_8006139C(v->m_units, gSpeedUnits == 0);
+        me = Racer17At(gRace->m_race, gRace->m_470[0]);
+        m = CockpitBike(me);
+        func_8006139C(v->m_heatGauge, m->m_heat * 10 / 4097);
+        c = (gCockpitBlink + 1) & 7;
+        gCockpitBlink = c;
+        k = m->m_overheated && !(c < 3);
         beep = 0;
-        if (m->m_2E8) {
+        if (m->m_overheated) {
             beep = c == 0;
         }
         if (beep) {
-            func_8006CA84(0x44, 0x7F);
+            SfxPlay(0x44, 0x7F);
         }
-        func_8006139C(v->m_1A4, k);
+        func_8006139C(v->m_overheatLight, k);
         {
             Quaternion q, q2;
 
-            v->m_3C = (v->m_3C + func_80063450(b)) >> 1;
-            QuatFromAxis(&q, &v->m_18, v->m_3C);
-            QuatMatrix(&q, &v->m_134[0]);
-            QuatFromAxis(&q2, &v->m_24, (b->m_130 * v->m_10) << 4 >> 16);
-            QuatMatrix(&q2, &v->m_134[1]);
+            v->m_revAngle = (v->m_revAngle + func_80063450(b)) >> 1;
+            QuatFromAxis(&q, &v->m_revAxis, v->m_revAngle);
+            QuatMatrix(&q, &v->m_mats[0]);
+            QuatFromAxis(&q2, &v->m_speedAxis, (b->m_130 * v->m_speedGain) << 4 >> 16);
+            QuatMatrix(&q2, &v->m_mats[1]);
         }
-        kind = me->m_30->m_12C;
-        if (b->m_14A) {
-            func_800349C0(v, &v->m_78[2]);
-            v->m_12C = 0;
-        } else if (!v->m_12C) {
-            if (kind != v->m_130) {
-                v->m_130 = kind;
+        kind = CockpitBike(me)->m_12C;
+        if (b->m_braking) {
+            CockpitPoseTo(v, &v->m_poses[2]);
+            v->m_shiftSteps = 0;
+        } else if (!v->m_shiftSteps) {
+            if (kind != v->m_gear) {
+                v->m_gear = kind;
                 if (kind) {
-                    v->m_12C = 3;
+                    v->m_shiftSteps = 3;
                 }
             } else {
-                if (b->m_149) {
-                    func_800349C0(v, &v->m_78[1]);
+                if (b->m_throttleHeld) {
+                    CockpitPoseTo(v, &v->m_poses[1]);
                 } else {
-                    func_800349C0(v, &v->m_78[0]);
+                    CockpitPoseTo(v, &v->m_poses[0]);
                 }
             }
         }
-        v->m_128 += 40000 / gTimerFrameMs;
-        if (v->m_128 > 0x1000) {
-            v->m_128 = 0x1000;
+        v->m_blendT += 40000 / gTimerFrameMs;
+        if (v->m_blendT > 0x1000) {
+            v->m_blendT = 0x1000;
         }
-        switch (v->m_12C) {
+        switch (v->m_shiftSteps) {
         case 1:
         case 3:
-            func_800349C0(v, &v->m_78[3]);
+            CockpitPoseTo(v, &v->m_poses[3]);
             break;
         case 2:
-            func_800349C0(v, &v->m_78[4]);
+            CockpitPoseTo(v, &v->m_poses[4]);
             break;
         }
-        if (v->m_128 == 0x1000) {
-            AnimSetPose(&v->m_40, v->m_124);
+        if (v->m_blendT == 0x1000) {
+            AnimSetPose(&v->m_model, v->m_to);
         } else {
-            PoseBlend(&v->m_104, v->m_128, v->m_120, v->m_124);
-            AnimSetPose(&v->m_40, &v->m_104);
+            PoseBlend(&v->m_blend, v->m_blendT, v->m_from, v->m_to);
+            AnimSetPose(&v->m_model, &v->m_blend);
         }
     }
 }
 
-void func_80034190(short *a, short *b, short *c) {
+void CockpitAngles(short *a, short *b, short *c) {
     int t;
 
     a[0] >>= 1;
@@ -591,14 +374,14 @@ void func_80034190(short *a, short *b, short *c) {
 }
 
 // A matrix turned about x by ang, times the transpose of r1, into out
-static inline void func_8003425C_turn(int ang, MATRIX *r1, MATRIX *m2, MATRIX *out) {
+static inline void CockpitTurn17(int ang, MATRIX *r1, MATRIX *m2, MATRIX *out) {
     SVECTOR s;
     MATRIX m3;
 
     s.vy = 0;
     s.vz = 0;
     s.vx = ang;
-    func_80034A08(m2, &s);
+    MatRotationSV_17b(m2, &s);
     m2->t[0] = m2->t[1] = m2->t[2] = 0;
     MatInverse(&m3, r1);
     MatMul(m2, &m3, out);
@@ -606,12 +389,12 @@ static inline void func_8003425C_turn(int ang, MATRIX *r1, MATRIX *m2, MATRIX *o
 }
 
 // The camera's offset turned by a matrix, moved by t and added to its position
-static inline void func_8003425C_offset(View17 *v, MATRIX *out, Vector3 *t, Vector3 *pos) {
+static inline void CockpitOffset17(Cockpit *v, MATRIX *out, Vector3 *t, Vector3 *pos) {
     Vector3 res, w;
 
     w.vx = 0;
-    w.vy = v->m_04;
-    w.vz = v->m_08;
+    w.vy = v->m_eyeY;
+    w.vz = v->m_eyeZ;
     VecRotate(out, &w, &res);
     VecAdd(&res, t);
     VecAdd(pos, &res);
@@ -622,27 +405,27 @@ static inline Vector3 *MatTrans17(MATRIX *m) {
     return (Vector3 *)m->t;
 }
 
-void func_8003425C(View17 *v, Rider17 *r, Cam17 *c) {
-    if (v->m_00) {
-        Bike17 *b = r->m_30;
+void CockpitPlaceCamera(Cockpit *v, RaceEntry *r, Camera *c) {
+    if (v->m_on) {
+        CobjetMotoHumain *b = CockpitBike(r);
         SVECTOR a;
         MATRIX r1, out;
 
-        a = b->m_70;
-        func_80034190(&a.vx, &v->m_194.vx, &b->m_15A);
+        a = *(SVECTOR *)&b->m_rx;
+        CockpitAngles(&a.vx, &v->m_angles.vx, &b->m_cockpitPitch);
         MatRotationV(&r1, &a);
         {
             MATRIX m2;
 
-            func_8003425C_turn(v->m_0C, &r1, &m2, &out);
+            CockpitTurn17(v->m_pitch, &r1, &m2, &out);
             VecAdd(MatTrans17(&out), MatTrans17(&m2));
         }
         c->m_00 = out;
         c->m_00.t[0] = c->m_00.t[1] = c->m_00.t[2] = 0;
-        VecCopyL17(&c->m_F8, &b->m_64);
-        MatRotationV(&out, &v->m_194);
+        VecCopyL17(&c->m_pos, &b->m_pos);
+        MatRotationV(&out, &v->m_angles);
         out.t[0] = out.t[1] = out.t[2] = 0;
-        func_8003425C_offset(v, &out, MatTrans17(&out), &c->m_F8);
+        CockpitOffset17(v, &out, MatTrans17(&out), &c->m_pos);
     }
 }
 
@@ -650,7 +433,7 @@ void func_8003425C(View17 *v, Rider17 *r, Cam17 *c) {
  * turned by the view's angles, seen from e, its colour by the race, and
  * drawn by the kind's pointer to member at half size. */
 #ifdef NON_MATCHING
-// Written in full, the pointer-to-member call through the kind's table (gAnimDrawByKind[1] set to &Anim::DrawKind1Lit) in the original's shape; left: the saved registers (the view's animation at 0x40 lives in its own register and is copied for the call), u16 0x8 read as lhu where GCC narrows it to lbu, the position's copy and the matrix's scaling read through pointers (225 off). Group 2o: the scaling's nine elements each read into a short local and stored shifted, which gives the original's lh/lhu-and-sign-extend mix (226 to 195 by position, 117 aligned). The original keeps &r1 and &out in $s0 and out.t in $s1 across the calls, reads r1.t and m6.t through pointers for d, and makes a copy of the animation pointer ($s0) for the pmf call; written so, v and a swap registers ($s2/$s3) and it is worse (153 to 193 aligned). Group 1al (117 to 42 aligned): d's difference written as chunk_40's BikeDraw writes the same code (VecSub40: both translations through pointers, all six read, then subtracted), the bike's translation read once into three locals stored to p and r1.t, &out as po across the calls, the table's and the call's animation pointer a second expression of &v->m_40 (so a keeps $s3 and its copy goes to $s0), and the colour a switch with case 7 first. Left: u16 0x8 as lbu, the scaling's schedule, two registers around the sprite's call.
+// Written in full, the pointer-to-member call through the kind's table (gAnimDrawByKind[1] set to &Anim::DrawKind1Lit) in the original's shape; left: the saved registers (the view's animation at 0x40 lives in its own register and is copied for the call), u16 0x8 read as lhu where GCC narrows it to lbu, the position's copy and the matrix's scaling read through pointers (225 off). Group 2o: the scaling's nine elements each read into a short local and stored shifted, which gives the original's lh/lhu-and-sign-extend mix (226 to 195 by position, 117 aligned). The original keeps &r1 and &out in $s0 and out.t in $s1 across the calls, reads r1.t and m6.t through pointers for d, and makes a copy of the animation pointer ($s0) for the pmf call; written so, v and a swap registers ($s2/$s3) and it is worse (153 to 193 aligned). Group 1al (117 to 42 aligned): d's difference written as chunk_40's BikeDraw writes the same code (VecSub40: both translations through pointers, all six read, then subtracted), the bike's translation read once into three locals stored to p and r1.t, &out as po across the calls, the table's and the call's animation pointer a second expression of &v->m_40 (so a keeps $s3 and its copy goes to $s0), and the colour a switch with case 7 first. Group D3 (42 aligned): r->m_08 read into a u16 local before its & 7, so it stays the original's lhu (stored straight, GCC narrows it to lbu). Left: the scaling's schedule (the original loads two or three elements ahead of the stores, ours all first), two registers around the sprite's call.
 // A matrix element times 4, read into a short first
 #define SHL2_17(f) \
     { \
@@ -658,9 +441,9 @@ void func_8003425C(View17 *v, Rider17 *r, Cam17 *c) {
 \
         (f) = x_ << 2; \
     }
-void func_8003442C(View17 *v, Rider17 *r, Eye17 *e) {
-    if (v->m_00) {
-        Anim *a = &v->m_40;
+void CockpitDraw(Cockpit *v, RaceEntry *r, Camera *e) {
+    if (v->m_on) {
+        Anim *a = &v->m_model;
         MATRIX out, r1;
         Vector3 p;
         MATRIX m6;
@@ -668,17 +451,21 @@ void func_8003442C(View17 *v, Rider17 *r, Eye17 *e) {
         MATRIX id;
         int c;
 
-        *v->m_40.m_chans[3].m_mat = v->m_134[0];
-        *v->m_40.m_chans[5].m_mat = v->m_134[1];
-        *v->m_40.m_chans[7].m_mat = v->m_134[2];
-        a->m_clutAdd = r->m_08 & 7;
-        r1 = *r->m_30->m_34;
-        MatRotationV(&r1, &v->m_194);
+        *v->m_model.m_chans[3].m_mat = v->m_mats[0];
+        *v->m_model.m_chans[5].m_mat = v->m_mats[1];
+        *v->m_model.m_chans[7].m_mat = v->m_mats[2];
+        {
+            u16 k = r->m_08;
+
+            a->m_clutAdd = k & 7;
+        }
+        r1 = *CockpitBike(r)->m_34;
+        MatRotationV(&r1, &v->m_angles);
         {
             MATRIX *po = &out;
 
             {
-                MATRIX *sm = r->m_30->m_34;
+                MATRIX *sm = CockpitBike(r)->m_34;
                 long x = sm->t[0], y = sm->t[1], z = sm->t[2];
 
                 p.vx = x;
@@ -688,7 +475,7 @@ void func_8003442C(View17 *v, Rider17 *r, Eye17 *e) {
                 r1.t[1] = y;
                 r1.t[2] = z;
             }
-            m6 = e->m_60;
+            m6 = e->m_view;
             MatMul(&m6, &r1, po);
             // chunk_40's VecSub40, the same code in BikeDraw
             {
@@ -714,10 +501,10 @@ void func_8003442C(View17 *v, Rider17 *r, Eye17 *e) {
             SHL2_17(po->m[2][2]);
         }
         VecMulFix((Vector3 *)out.t, 0x4000);
-        func_80033D4C_one(&id);
+        Identity17b(&id);
         AnimPoseMatrices(a, &id);
-        if ((unsigned int)(gRace->m_378->m_08 - 5) < 2) {
-            int k = func_80063A30(r->m_30) & 7;
+        if ((unsigned int)(gRace->m_race->m_08 - 5) < 2) {
+            int k = func_80063A30(CockpitBike(r)) & 7;
 
             switch (k) {
             case 7:
@@ -733,133 +520,133 @@ void func_8003442C(View17 *v, Rider17 *r, Eye17 *e) {
         grey:
             c = 0x808080;
         }
-        v->m_40.m_color = c;
+        v->m_model.m_color = c;
         do {
             gAnimDrawByKind[1] = &Anim::DrawKind1Lit;
         } while (0);
         // The animation again, not a: the copy the original makes in $s0
-        Anim *an = &v->m_40;
-        v->m_40.m_draw = gAnimDrawByKind[an->m_model->m_kind];
+        Anim *an = &v->m_model;
+        v->m_model.m_draw = gAnimDrawByKind[an->m_model->m_kind];
         D_800CBCA0_0 = 0x9E;
         D_800CBCA4 = D_800CC2A8;
-        D_800CBCA0.m_14 = &r1;
-        func_8007F000(&D_800CBCA0);
-        v->m_40.m_model->m_1E >>= 2;
-        v->m_40.m_model->m_shift += 2;
+        D_800CBCA0_spr.m_14 = &r1;
+        func_8007F000(&D_800CBCA0_spr);
+        v->m_model.m_model->m_1E >>= 2;
+        v->m_model.m_model->m_shift += 2;
         (an->*an->m_draw)(&out);
-        v->m_40.m_model->m_1E <<= 2;
-        v->m_40.m_model->m_shift -= 2;
+        v->m_model.m_model->m_1E <<= 2;
+        v->m_model.m_model->m_shift -= 2;
     }
 }
 #else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_17", func_8003442C);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_17", CockpitDraw);
 #endif
 
 /* What the view looks at, from its bike's state. */
-void func_8003491C(View17 *v, Rider17 *r) {
-    if (v->m_00) {
-        Bike17 *b = r->m_30;
+void CockpitResetPose(Cockpit *v, RaceEntry *r) {
+    if (v->m_on) {
+        CobjetMotoHumain *b = CockpitBike(r);
         int one;
 
-        v->m_3C = func_80063450(b);
+        v->m_revAngle = func_80063450(b);
         one = 0x1000;
-        v->m_128 = one;
-        v->m_12C = 0;
-        v->m_130 = r->m_30->m_12C;
-        if (b->m_14A) {
-            v->m_124 = &v->m_78[2];
+        v->m_blendT = one;
+        v->m_shiftSteps = 0;
+        v->m_gear = CockpitBike(r)->m_12C;
+        if (b->m_braking) {
+            v->m_to = &v->m_poses[2];
         } else {
-            int z = !b->m_149;
+            int z = !b->m_throttleHeld;
 
-            v->m_124 = z ? &v->m_78[0] : &v->m_78[1];
-            v->m_128 = one;
+            v->m_to = z ? &v->m_poses[0] : &v->m_poses[1];
+            v->m_blendT = one;
         }
     }
 }
 
-void func_800349C0(View17 *v, Pose *t) {
-    if (v->m_128 == 0x1000) {
-        if (v->m_124 != t) {
-            v->m_120 = v->m_124;
-            v->m_124 = t;
-            v->m_128 = 0;
+void CockpitPoseTo(Cockpit *v, Pose *t) {
+    if (v->m_blendT == 0x1000) {
+        if (v->m_to != t) {
+            v->m_from = v->m_to;
+            v->m_to = t;
+            v->m_blendT = 0;
         }
-        if (v->m_12C) {
-            v->m_12C--;
+        if (v->m_shiftSteps) {
+            v->m_shiftSteps--;
         }
     }
 }
 
-void func_80034A08(void *a, SVECTOR *v) {
+void MatRotationSV_17b(void *a, SVECTOR *v) {
     MatRotation(a, v->vx, v->vy, v->vz);
 }
 
 /* A map's cell at a position; its row is unpacked into the scratchpad
  * (its number at 0x1F800000, the cells from 0x1F800004). */
-int func_80034A38(Map17 *m, short *pos) {
+int TrackVisSectionCell(TrackVisSection *m, short *pos) {
     int sh = 4;
     u8 *cells;
     int x;
     int y;
 
-    if (m->m_08 == 8) {
+    if (m->m_cellSize == 8) {
         sh = 3;
     }
     cells = (u8 *)0x1F800004;
     x = pos[0] >> sh;
     y = pos[1] >> sh;
     if (cells[-4] != y) {
-        func_80034C4C(&m->m_10, y, (u8 *)0x1F800004);
+        TrackVisUnpackRow(&m->m_grid, y, (u8 *)0x1F800004);
         *(u8 *)0x1F800000 = y;
     }
     return cells[x];
 }
 
-void func_80034AC0(Maps17 *m, int i) {
-    m->m_14 = i;
+void TrackVisSetPlayer(TrackVis *m, int i) {
+    m->m_player = i;
 }
 
 /* The current list moved to the map whose range holds a position. */
-void func_80034AC8(Maps17 *m, int v) {
-    m->m_0C[m->m_14] = v;
-    if (m->m_00 && m->m_04[m->m_14]) {
-        while (m->m_04[m->m_14]->m_0E < v) {
-            Map17 *n = m->m_04[m->m_14]->m_04;
+void TrackVisFollow(TrackVis *m, int v) {
+    m->m_progress[m->m_player] = v;
+    if (m->m_00 && m->m_sections[m->m_player]) {
+        while (m->m_sections[m->m_player]->m_to < v) {
+            TrackVisSection *n = m->m_sections[m->m_player]->m_next;
 
             if (!n) {
-                m->m_04[m->m_14]->m_0E = v;
+                m->m_sections[m->m_player]->m_to = v;
                 break;
             }
-            m->m_04[m->m_14] = n;
+            m->m_sections[m->m_player] = n;
         }
-        while (v < m->m_04[m->m_14]->m_0C) {
-            Map17 *n = m->m_04[m->m_14]->m_00;
+        while (v < m->m_sections[m->m_player]->m_from) {
+            TrackVisSection *n = m->m_sections[m->m_player]->m_prev;
 
             if (!n) {
-                m->m_04[m->m_14]->m_0C = v;
+                m->m_sections[m->m_player]->m_from = v;
                 return;
             }
-            m->m_04[m->m_14] = n;
+            m->m_sections[m->m_player] = n;
         }
     }
 }
 
-int func_80034C0C(Maps17 *m, short *pos) {
-    Map17 *c = m->m_04[m->m_14];
+int TrackVisCell(TrackVis *m, short *pos) {
+    TrackVisSection *c = m->m_sections[m->m_player];
 
     if (c) {
-        return func_80034A38(c, pos);
+        return TrackVisSectionCell(c, pos);
     }
     return 1;
 }
 
 /* A row unpacked: runs of 0 or 0xFF, or all 0. */
-void func_80034C4C(Rle17 *r, int row, u8 *out) {
-    int k = r->m_04[row];
+void TrackVisUnpackRow(TrackVisGrid *r, int row, u8 *out) {
+    int k = r->m_rows[row];
 
     if (k < 0) {
-        unsigned int w = r->m_00 >> 4;
-        unsigned int n = r->m_00 & 0xF;
+        unsigned int w = r->m_width >> 4;
+        unsigned int n = r->m_width & 0xF;
 
         while (w) {
             w--;
@@ -874,7 +661,7 @@ void func_80034C4C(Rle17 *r, int row, u8 *out) {
             n--;
         }
     } else {
-        u8 *p = r->m_08 + k;
+        u8 *p = r->m_runs + k;
 
         k = *p++;
 
@@ -890,7 +677,7 @@ void func_80034C4C(Rle17 *r, int row, u8 *out) {
     }
 }
 
-void func_80034D14(void *o, int a) {
+void CrashBodyStep(void *o, int a) {
     func_80036964(o);
     func_80035518(o, a);
     func_80035904(o);
@@ -995,8 +782,9 @@ struct Shape17 {
 };
 extern "C" {
 extern s8 D_800C75F4[];
-extern int gTimerGameTime;
-void func_80034D60(Shape17 *o, int unused, Pair17 *ground, int touch, Owner17b *bike, SVECTOR *rot);
+void CrashBodyMatrix(Shape17 *o, Eight17 *out);
+void CrashBodyStart(Shape17 *o, int unused, Pair17 *ground, int touch, Owner17b *bike,
+                    SVECTOR *rot);
 }
 
 static inline void VecZero17(Vector3 *v) {
@@ -1066,8 +854,8 @@ static inline void Identity17(MATRIX *m) {
 }
 
 // The shape set up on its bike: placed at the bike's matrix, its points with it
-void func_80034D60(Shape17 *o, int unused, Pair17 *ground, int touch, Owner17b *bike,
-                   SVECTOR *rot) {
+void CrashBodyStart(Shape17 *o, int unused, Pair17 *ground, int touch, Owner17b *bike,
+                    SVECTOR *rot) {
     int i;
 
     o->m_168 = 0;
@@ -1222,6 +1010,7 @@ void func_80034D60(Shape17 *o, int unused, Pair17 *ground, int touch, Owner17b *
     }
 }
 
-void func_800354D0(View17 *v, Eight17 *out) {
-    *out = *(Eight17 *)((u8 *)&v->m_40 + 0x20); // the animation's 8 bytes at 0x20
+// The body's matrix (0x20 bytes) copied out, to the bike's model's
+void CrashBodyMatrix(Shape17 *o, Eight17 *out) {
+    *out = *(Eight17 *)&o->m_60;
 }

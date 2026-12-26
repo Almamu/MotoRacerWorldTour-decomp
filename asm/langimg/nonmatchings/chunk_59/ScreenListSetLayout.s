@@ -66,31 +66,31 @@ glabel ScreenListSetLayout
     /* 76770 80087F60 FFFFA534 */  ori        $a1, $a1, (0x7FFFFFFF & 0xFFFF)
     /* 76774 80087F64 9C0000AE */  sw         $zero, 0x9C($s0)
     /* 76778 80087F68 440013AE */  sw         $s3, 0x44($s0)
-    /* 7677C 80087F6C 0856020C */  jal        func_80095820
+    /* 7677C 80087F6C 0856020C */  jal        ScreenSetWidth
     /* 76780 80087F70 480000AE */   sw        $zero, 0x48($s0)
     /* 76784 80087F74 21200002 */  addu       $a0, $s0, $zero
     /* 76788 80087F78 FF7F053C */  lui        $a1, (0x7FFFFFFF >> 16)
-    /* 7678C 80087F7C 0C56020C */  jal        func_80095830
+    /* 7678C 80087F7C 0C56020C */  jal        ScreenSetHeight
     /* 76790 80087F80 FFFFA534 */   ori       $a1, $a1, (0x7FFFFFFF & 0xFFFF)
     /* 76794 80087F84 21200002 */  addu       $a0, $s0, $zero
     /* 76798 80087F88 FF7F053C */  lui        $a1, (0x7FFFFFFF >> 16)
-    /* 7679C 80087F8C 1056020C */  jal        func_80095840
+    /* 7679C 80087F8C 1056020C */  jal        ScreenSetX
     /* 767A0 80087F90 FFFFA534 */   ori       $a1, $a1, (0x7FFFFFFF & 0xFFFF)
     /* 767A4 80087F94 21200002 */  addu       $a0, $s0, $zero
     /* 767A8 80087F98 FF7F053C */  lui        $a1, (0x7FFFFFFF >> 16)
-    /* 767AC 80087F9C 1456020C */  jal        func_80095850
+    /* 767AC 80087F9C 1456020C */  jal        ScreenSetY
     /* 767B0 80087FA0 FFFFA534 */   ori       $a1, $a1, (0x7FFFFFFF & 0xFFFF)
     /* 767B4 80087FA4 21200002 */  addu       $a0, $s0, $zero
-    /* 767B8 80087FA8 1856020C */  jal        func_80095860
+    /* 767B8 80087FA8 1856020C */  jal        ScreenSetMarginLeft
     /* 767BC 80087FAC 21280000 */   addu      $a1, $zero, $zero
     /* 767C0 80087FB0 21200002 */  addu       $a0, $s0, $zero
-    /* 767C4 80087FB4 2056020C */  jal        func_80095880
+    /* 767C4 80087FB4 2056020C */  jal        ScreenSetMarginTop
     /* 767C8 80087FB8 21280000 */   addu      $a1, $zero, $zero
     /* 767CC 80087FBC 21200002 */  addu       $a0, $s0, $zero
-    /* 767D0 80087FC0 1C56020C */  jal        func_80095870
+    /* 767D0 80087FC0 1C56020C */  jal        ScreenSetMarginRight
     /* 767D4 80087FC4 21280000 */   addu      $a1, $zero, $zero
     /* 767D8 80087FC8 21200002 */  addu       $a0, $s0, $zero
-    /* 767DC 80087FCC 2456020C */  jal        func_80095890
+    /* 767DC 80087FCC 2456020C */  jal        ScreenSetMarginBottom
     /* 767E0 80087FD0 21280000 */   addu      $a1, $zero, $zero
     /* 767E4 80087FD4 4C0012AE */  sw         $s2, 0x4C($s0)
     /* 767E8 80087FD8 0000A28E */  lw         $v0, 0x0($s5)
@@ -118,13 +118,13 @@ glabel ScreenListSetLayout
     /* 76838 80088028 0D006010 */  beqz       $v1, .L80088060
     /* 7683C 8008802C 21804000 */   addu      $s0, $v0, $zero
     /* 76840 80088030 21200002 */  addu       $a0, $s0, $zero
-    /* 76844 80088034 1856020C */  jal        func_80095860
+    /* 76844 80088034 1856020C */  jal        ScreenSetMarginLeft
     /* 76848 80088038 21280000 */   addu      $a1, $zero, $zero
     /* 7684C 8008803C 21200002 */  addu       $a0, $s0, $zero
-    /* 76850 80088040 1C56020C */  jal        func_80095870
+    /* 76850 80088040 1C56020C */  jal        ScreenSetMarginRight
     /* 76854 80088044 21280000 */   addu      $a1, $zero, $zero
     /* 76858 80088048 21200002 */  addu       $a0, $s0, $zero
-    /* 7685C 8008804C 2056020C */  jal        func_80095880
+    /* 7685C 8008804C 2056020C */  jal        ScreenSetMarginTop
     /* 76860 80088050 21280000 */   addu      $a1, $zero, $zero
     /* 76864 80088054 21200002 */  addu       $a0, $s0, $zero
     /* 76868 80088058 24200208 */  j          .L80088090
@@ -132,34 +132,34 @@ glabel ScreenListSetLayout
   .L80088060:
     /* 76870 80088060 21B06002 */  addu       $s6, $s3, $zero
     /* 76874 80088064 21200002 */  addu       $a0, $s0, $zero
-    /* 76878 80088068 1856020C */  jal        func_80095860
+    /* 76878 80088068 1856020C */  jal        ScreenSetMarginLeft
     /* 7687C 8008806C 2128C002 */   addu      $a1, $s6, $zero
     /* 76880 80088070 21200002 */  addu       $a0, $s0, $zero
-    /* 76884 80088074 1C56020C */  jal        func_80095870
+    /* 76884 80088074 1C56020C */  jal        ScreenSetMarginRight
     /* 76888 80088078 2128C002 */   addu      $a1, $s6, $zero
     /* 7688C 8008807C 21200002 */  addu       $a0, $s0, $zero
-    /* 76890 80088080 2056020C */  jal        func_80095880
+    /* 76890 80088080 2056020C */  jal        ScreenSetMarginTop
     /* 76894 80088084 21284002 */   addu      $a1, $s2, $zero
     /* 76898 80088088 21200002 */  addu       $a0, $s0, $zero
     /* 7689C 8008808C 21284002 */  addu       $a1, $s2, $zero
   .L80088090:
-    /* 768A0 80088090 2456020C */  jal        func_80095890
+    /* 768A0 80088090 2456020C */  jal        ScreenSetMarginBottom
     /* 768A4 80088094 01003126 */   addiu     $s1, $s1, 0x1
     /* 768A8 80088098 21200002 */  addu       $a0, $s0, $zero
     /* 768AC 8008809C 21280000 */  addu       $a1, $zero, $zero
-    /* 768B0 800880A0 F055020C */  jal        func_800957C0
+    /* 768B0 800880A0 F055020C */  jal        ScreenSetLeft
     /* 768B4 800880A4 21300000 */   addu      $a2, $zero, $zero
     /* 768B8 800880A8 21200002 */  addu       $a0, $s0, $zero
     /* 768BC 800880AC 21280000 */  addu       $a1, $zero, $zero
-    /* 768C0 800880B0 FA55020C */  jal        func_800957E8
+    /* 768C0 800880B0 FA55020C */  jal        ScreenSetAbove
     /* 768C4 800880B4 21300000 */   addu      $a2, $zero, $zero
     /* 768C8 800880B8 21200002 */  addu       $a0, $s0, $zero
     /* 768CC 800880BC 21280000 */  addu       $a1, $zero, $zero
-    /* 768D0 800880C0 F555020C */  jal        func_800957D4
+    /* 768D0 800880C0 F555020C */  jal        ScreenSetRight
     /* 768D4 800880C4 21300000 */   addu      $a2, $zero, $zero
     /* 768D8 800880C8 21200002 */  addu       $a0, $s0, $zero
     /* 768DC 800880CC 21280000 */  addu       $a1, $zero, $zero
-    /* 768E0 800880D0 FF55020C */  jal        func_800957FC
+    /* 768E0 800880D0 FF55020C */  jal        ScreenSetBelow
     /* 768E4 800880D4 21300000 */   addu      $a2, $zero, $zero
     /* 768E8 800880D8 10010824 */  addiu      $t0, $zero, 0x110
     /* 768EC 800880DC 4C0008AE */  sw         $t0, 0x4C($s0)
@@ -221,37 +221,37 @@ glabel ScreenListSetLayout
     /* 769BC 800881AC 21F00002 */  addu       $fp, $s0, $zero
   .L800881B0:
     /* 769C0 800881B0 21200002 */  addu       $a0, $s0, $zero
-    /* 769C4 800881B4 0456020C */  jal        func_80095810
+    /* 769C4 800881B4 0456020C */  jal        ScreenSetPrev
     /* 769C8 800881B8 21284002 */   addu      $a1, $s2, $zero
     /* 769CC 800881BC 01000824 */  addiu      $t0, $zero, 0x1
     /* 769D0 800881C0 0D006016 */  bnez       $s3, .L800881F8
     /* 769D4 800881C4 480008AE */   sw        $t0, 0x48($s0)
     /* 769D8 800881C8 21200002 */  addu       $a0, $s0, $zero
-    /* 769DC 800881CC 1856020C */  jal        func_80095860
+    /* 769DC 800881CC 1856020C */  jal        ScreenSetMarginLeft
     /* 769E0 800881D0 2128C002 */   addu      $a1, $s6, $zero
     /* 769E4 800881D4 21200002 */  addu       $a0, $s0, $zero
     /* 769E8 800881D8 21280000 */  addu       $a1, $zero, $zero
-    /* 769EC 800881DC F055020C */  jal        func_800957C0
+    /* 769EC 800881DC F055020C */  jal        ScreenSetLeft
     /* 769F0 800881E0 21300000 */   addu      $a2, $zero, $zero
     /* 769F4 800881E4 21200002 */  addu       $a0, $s0, $zero
-    /* 769F8 800881E8 0856020C */  jal        func_80095820
+    /* 769F8 800881E8 0856020C */  jal        ScreenSetWidth
     /* 769FC 800881EC 00800534 */   ori       $a1, $zero, 0x8000
     /* 76A00 800881F0 8D200208 */  j          .L80088234
     /* 76A04 800881F4 00010824 */   addiu     $t0, $zero, 0x100
   .L800881F8:
     /* 76A08 800881F8 1400A58F */  lw         $a1, 0x14($sp)
-    /* 76A0C 800881FC 1856020C */  jal        func_80095860
+    /* 76A0C 800881FC 1856020C */  jal        ScreenSetMarginLeft
     /* 76A10 80088200 21200002 */   addu      $a0, $s0, $zero
     /* 76A14 80088204 21200002 */  addu       $a0, $s0, $zero
     /* 76A18 80088208 2128C003 */  addu       $a1, $fp, $zero
-    /* 76A1C 8008820C F055020C */  jal        func_800957C0
+    /* 76A1C 8008820C F055020C */  jal        ScreenSetLeft
     /* 76A20 80088210 21300000 */   addu      $a2, $zero, $zero
     /* 76A24 80088214 21200002 */  addu       $a0, $s0, $zero
-    /* 76A28 80088218 1C56020C */  jal        func_80095870
+    /* 76A28 80088218 1C56020C */  jal        ScreenSetMarginRight
     /* 76A2C 8008821C 2128C002 */   addu      $a1, $s6, $zero
     /* 76A30 80088220 21200002 */  addu       $a0, $s0, $zero
     /* 76A34 80088224 21280000 */  addu       $a1, $zero, $zero
-    /* 76A38 80088228 F555020C */  jal        func_800957D4
+    /* 76A38 80088228 F555020C */  jal        ScreenSetRight
     /* 76A3C 8008822C 21300000 */   addu      $a2, $zero, $zero
     /* 76A40 80088230 20010824 */  addiu      $t0, $zero, 0x120
   .L80088234:
@@ -259,11 +259,11 @@ glabel ScreenListSetLayout
     /* 76A48 80088238 0C004010 */  beqz       $v0, .L8008826C
     /* 76A4C 8008823C 4C0008AE */   sw        $t0, 0x4C($s0)
     /* 76A50 80088240 21200002 */  addu       $a0, $s0, $zero
-    /* 76A54 80088244 2456020C */  jal        func_80095890
+    /* 76A54 80088244 2456020C */  jal        ScreenSetMarginBottom
     /* 76A58 80088248 08000524 */   addiu     $a1, $zero, 0x8
     /* 76A5C 8008824C 21200002 */  addu       $a0, $s0, $zero
     /* 76A60 80088250 21280000 */  addu       $a1, $zero, $zero
-    /* 76A64 80088254 FF55020C */  jal        func_800957FC
+    /* 76A64 80088254 FF55020C */  jal        ScreenSetBelow
     /* 76A68 80088258 21300000 */   addu      $a2, $zero, $zero
     /* 76A6C 8008825C 1400A58E */  lw         $a1, 0x14($s5)
     /* 76A70 80088260 21200002 */  addu       $a0, $s0, $zero
@@ -274,11 +274,11 @@ glabel ScreenListSetLayout
     /* 76A80 80088270 11002816 */  bne        $s1, $t0, .L800882B8
     /* 76A84 80088274 FDFF2226 */   addiu     $v0, $s1, -0x3
     /* 76A88 80088278 21200002 */  addu       $a0, $s0, $zero
-    /* 76A8C 8008827C 2456020C */  jal        func_80095890
+    /* 76A8C 8008827C 2456020C */  jal        ScreenSetMarginBottom
     /* 76A90 80088280 21280000 */   addu      $a1, $zero, $zero
     /* 76A94 80088284 21200002 */  addu       $a0, $s0, $zero
     /* 76A98 80088288 21288002 */  addu       $a1, $s4, $zero
-    /* 76A9C 8008828C FF55020C */  jal        func_800957FC
+    /* 76A9C 8008828C FF55020C */  jal        ScreenSetBelow
     /* 76AA0 80088290 21300000 */   addu      $a2, $zero, $zero
     /* 76AA4 80088294 21200002 */  addu       $a0, $s0, $zero
     /* 76AA8 80088298 1400A58E */  lw         $a1, 0x14($s5)
@@ -286,7 +286,7 @@ glabel ScreenListSetLayout
     /* 76AB0 800882A0 2328B700 */  subu       $a1, $a1, $s7
     /* 76AB4 800882A4 2328A800 */  subu       $a1, $a1, $t0
   .L800882A8:
-    /* 76AB8 800882A8 1456020C */  jal        func_80095850
+    /* 76AB8 800882A8 1456020C */  jal        ScreenSetY
     /* 76ABC 800882AC 002C0500 */   sll       $a1, $a1, 16
     /* 76AC0 800882B0 DB200208 */  j          .L8008836C
     /* 76AC4 800882B4 21900002 */   addu      $s2, $s0, $zero
@@ -294,11 +294,11 @@ glabel ScreenListSetLayout
     /* 76AC8 800882B8 0300422C */  sltiu      $v0, $v0, 0x3
     /* 76ACC 800882BC 0A004010 */  beqz       $v0, .L800882E8
     /* 76AD0 800882C0 21200002 */   addu      $a0, $s0, $zero
-    /* 76AD4 800882C4 2056020C */  jal        func_80095880
+    /* 76AD4 800882C4 2056020C */  jal        ScreenSetMarginTop
     /* 76AD8 800882C8 08000524 */   addiu     $a1, $zero, 0x8
     /* 76ADC 800882CC 21200002 */  addu       $a0, $s0, $zero
     /* 76AE0 800882D0 21280000 */  addu       $a1, $zero, $zero
-    /* 76AE4 800882D4 FA55020C */  jal        func_800957E8
+    /* 76AE4 800882D4 FA55020C */  jal        ScreenSetAbove
     /* 76AE8 800882D8 21300000 */   addu      $a2, $zero, $zero
     /* 76AEC 800882DC 21200002 */  addu       $a0, $s0, $zero
     /* 76AF0 800882E0 D8200208 */  j          .L80088360
@@ -308,15 +308,15 @@ glabel ScreenListSetLayout
     /* 76AFC 800882EC 0E002816 */  bne        $s1, $t0, .L80088328
     /* 76B00 800882F0 07000824 */   addiu     $t0, $zero, 0x7
     /* 76B04 800882F4 21200002 */  addu       $a0, $s0, $zero
-    /* 76B08 800882F8 2056020C */  jal        func_80095880
+    /* 76B08 800882F8 2056020C */  jal        ScreenSetMarginTop
     /* 76B0C 800882FC 08000524 */   addiu     $a1, $zero, 0x8
     /* 76B10 80088300 21200002 */  addu       $a0, $s0, $zero
     /* 76B14 80088304 21280000 */  addu       $a1, $zero, $zero
-    /* 76B18 80088308 FA55020C */  jal        func_800957E8
+    /* 76B18 80088308 FA55020C */  jal        ScreenSetAbove
     /* 76B1C 8008830C 21300000 */   addu      $a2, $zero, $zero
     /* 76B20 80088310 2400A88F */  lw         $t0, 0x24($sp)
     /* 76B24 80088314 21200002 */  addu       $a0, $s0, $zero
-    /* 76B28 80088318 0C56020C */  jal        func_80095830
+    /* 76B28 80088318 0C56020C */  jal        ScreenSetHeight
     /* 76B2C 8008831C 002C0800 */   sll       $a1, $t0, 16
     /* 76B30 80088320 DB200208 */  j          .L8008836C
     /* 76B34 80088324 21900002 */   addu      $s2, $s0, $zero
@@ -324,19 +324,19 @@ glabel ScreenListSetLayout
     /* 76B38 80088328 10002816 */  bne        $s1, $t0, .L8008836C
     /* 76B3C 8008832C 21900002 */   addu      $s2, $s0, $zero
     /* 76B40 80088330 21200002 */  addu       $a0, $s0, $zero
-    /* 76B44 80088334 2056020C */  jal        func_80095880
+    /* 76B44 80088334 2056020C */  jal        ScreenSetMarginTop
     /* 76B48 80088338 08000524 */   addiu     $a1, $zero, 0x8
     /* 76B4C 8008833C 21200002 */  addu       $a0, $s0, $zero
     /* 76B50 80088340 21280000 */  addu       $a1, $zero, $zero
-    /* 76B54 80088344 FA55020C */  jal        func_800957E8
+    /* 76B54 80088344 FA55020C */  jal        ScreenSetAbove
     /* 76B58 80088348 21300000 */   addu      $a2, $zero, $zero
     /* 76B5C 8008834C 21200002 */  addu       $a0, $s0, $zero
-    /* 76B60 80088350 2456020C */  jal        func_80095890
+    /* 76B60 80088350 2456020C */  jal        ScreenSetMarginBottom
     /* 76B64 80088354 08000524 */   addiu     $a1, $zero, 0x8
     /* 76B68 80088358 21200002 */  addu       $a0, $s0, $zero
     /* 76B6C 8008835C 21280000 */  addu       $a1, $zero, $zero
   .L80088360:
-    /* 76B70 80088360 FF55020C */  jal        func_800957FC
+    /* 76B70 80088360 FF55020C */  jal        ScreenSetBelow
     /* 76B74 80088364 21300000 */   addu      $a2, $zero, $zero
     /* 76B78 80088368 21900002 */  addu       $s2, $s0, $zero
   .L8008836C:
@@ -391,20 +391,20 @@ glabel ScreenListSetLayout
     /* 76C28 80088418 2C00B0AF */  sw         $s0, 0x2C($sp)
   .L8008841C:
     /* 76C2C 8008841C 21280000 */  addu       $a1, $zero, $zero
-    /* 76C30 80088420 F055020C */  jal        func_800957C0
+    /* 76C30 80088420 F055020C */  jal        ScreenSetLeft
     /* 76C34 80088424 21300000 */   addu      $a2, $zero, $zero
     /* 76C38 80088428 21200002 */  addu       $a0, $s0, $zero
     /* 76C3C 8008842C 21280000 */  addu       $a1, $zero, $zero
-    /* 76C40 80088430 F555020C */  jal        func_800957D4
+    /* 76C40 80088430 F555020C */  jal        ScreenSetRight
     /* 76C44 80088434 21300000 */   addu      $a2, $zero, $zero
     /* 76C48 80088438 21200002 */  addu       $a0, $s0, $zero
-    /* 76C4C 8008843C 1856020C */  jal        func_80095860
+    /* 76C4C 8008843C 1856020C */  jal        ScreenSetMarginLeft
     /* 76C50 80088440 2128C002 */   addu      $a1, $s6, $zero
     /* 76C54 80088444 21200002 */  addu       $a0, $s0, $zero
-    /* 76C58 80088448 1C56020C */  jal        func_80095870
+    /* 76C58 80088448 1C56020C */  jal        ScreenSetMarginRight
     /* 76C5C 8008844C 2128C002 */   addu      $a1, $s6, $zero
     /* 76C60 80088450 21200002 */  addu       $a0, $s0, $zero
-    /* 76C64 80088454 0456020C */  jal        func_80095810
+    /* 76C64 80088454 0456020C */  jal        ScreenSetPrev
     /* 76C68 80088458 21280000 */   addu      $a1, $zero, $zero
     /* 76C6C 8008845C 01000824 */  addiu      $t0, $zero, 0x1
     /* 76C70 80088460 480008AE */  sw         $t0, 0x48($s0)
@@ -419,19 +419,19 @@ glabel ScreenListSetLayout
     /* 76C90 80088480 0C004816 */  bne        $s2, $t0, .L800884B4
     /* 76C94 80088484 00000000 */   nop
     /* 76C98 80088488 21200002 */  addu       $a0, $s0, $zero
-    /* 76C9C 8008848C 2456020C */  jal        func_80095890
+    /* 76C9C 8008848C 2456020C */  jal        ScreenSetMarginBottom
     /* 76CA0 80088490 08000524 */   addiu     $a1, $zero, 0x8
     /* 76CA4 80088494 1400A58E */  lw         $a1, 0x14($s5)
     /* 76CA8 80088498 21200002 */  addu       $a0, $s0, $zero
     /* 76CAC 8008849C 2328BE00 */  subu       $a1, $a1, $fp
-    /* 76CB0 800884A0 1456020C */  jal        func_80095850
+    /* 76CB0 800884A0 1456020C */  jal        ScreenSetY
     /* 76CB4 800884A4 002C0500 */   sll       $a1, $a1, 16
     /* 76CB8 800884A8 21200002 */  addu       $a0, $s0, $zero
     /* 76CBC 800884AC 3A210208 */  j          .L800884E8
     /* 76CC0 800884B0 002C1E00 */   sll       $a1, $fp, 16
   .L800884B4:
     /* 76CC4 800884B4 21200002 */  addu       $a0, $s0, $zero
-    /* 76CC8 800884B8 2456020C */  jal        func_80095890
+    /* 76CC8 800884B8 2456020C */  jal        ScreenSetMarginBottom
     /* 76CCC 800884BC 21280000 */   addu      $a1, $zero, $zero
     /* 76CD0 800884C0 1400A58E */  lw         $a1, 0x14($s5)
     /* 76CD4 800884C4 21200002 */  addu       $a0, $s0, $zero
@@ -439,12 +439,12 @@ glabel ScreenListSetLayout
     /* 76CDC 800884CC 2128A200 */  addu       $a1, $a1, $v0
     /* 76CE0 800884D0 43280500 */  sra        $a1, $a1, 1
     /* 76CE4 800884D4 2328B700 */  subu       $a1, $a1, $s7
-    /* 76CE8 800884D8 1456020C */  jal        func_80095850
+    /* 76CE8 800884D8 1456020C */  jal        ScreenSetY
     /* 76CEC 800884DC 002C0500 */   sll       $a1, $a1, 16
     /* 76CF0 800884E0 21200002 */  addu       $a0, $s0, $zero
     /* 76CF4 800884E4 002C1700 */  sll        $a1, $s7, 16
   .L800884E8:
-    /* 76CF8 800884E8 0C56020C */  jal        func_80095830
+    /* 76CF8 800884E8 0C56020C */  jal        ScreenSetHeight
     /* 76CFC 800884EC 00000000 */   nop
     /* 76D00 800884F0 A0210208 */  j          .L80088680
     /* 76D04 800884F4 21200002 */   addu      $a0, $s0, $zero
@@ -467,17 +467,17 @@ glabel ScreenListSetLayout
     /* 76D40 80088530 2328BE00 */  subu       $a1, $a1, $fp
   .L80088534:
     /* 76D44 80088534 2328B400 */  subu       $a1, $a1, $s4
-    /* 76D48 80088538 1456020C */  jal        func_80095850
+    /* 76D48 80088538 1456020C */  jal        ScreenSetY
     /* 76D4C 8008853C 002C0500 */   sll       $a1, $a1, 16
     /* 76D50 80088540 21200002 */  addu       $a0, $s0, $zero
-    /* 76D54 80088544 2456020C */  jal        func_80095890
+    /* 76D54 80088544 2456020C */  jal        ScreenSetMarginBottom
     /* 76D58 80088548 21280000 */   addu      $a1, $zero, $zero
     /* 76D5C 8008854C 21200002 */  addu       $a0, $s0, $zero
     /* 76D60 80088550 2C00A58F */  lw         $a1, 0x2C($sp)
-    /* 76D64 80088554 FF55020C */  jal        func_800957FC
+    /* 76D64 80088554 FF55020C */  jal        ScreenSetBelow
     /* 76D68 80088558 21300000 */   addu      $a2, $zero, $zero
     /* 76D6C 8008855C 21200002 */  addu       $a0, $s0, $zero
-    /* 76D70 80088560 0C56020C */  jal        func_80095830
+    /* 76D70 80088560 0C56020C */  jal        ScreenSetHeight
     /* 76D74 80088564 21286002 */   addu      $a1, $s3, $zero
     /* 76D78 80088568 A3210208 */  j          .L8008868C
     /* 76D7C 8008856C 00000000 */   nop
@@ -488,19 +488,19 @@ glabel ScreenListSetLayout
     /* 76D8C 8008857C 07004016 */  bnez       $s2, .L8008859C
     /* 76D90 80088580 00000000 */   nop
     /* 76D94 80088584 21200002 */  addu       $a0, $s0, $zero
-    /* 76D98 80088588 2056020C */  jal        func_80095880
+    /* 76D98 80088588 2056020C */  jal        ScreenSetMarginTop
     /* 76D9C 8008858C 08000524 */   addiu     $a1, $zero, 0x8
     /* 76DA0 80088590 21200002 */  addu       $a0, $s0, $zero
     /* 76DA4 80088594 6C210208 */  j          .L800885B0
     /* 76DA8 80088598 21280000 */   addu      $a1, $zero, $zero
   .L8008859C:
     /* 76DAC 8008859C 21200002 */  addu       $a0, $s0, $zero
-    /* 76DB0 800885A0 2056020C */  jal        func_80095880
+    /* 76DB0 800885A0 2056020C */  jal        ScreenSetMarginTop
     /* 76DB4 800885A4 21280000 */   addu      $a1, $zero, $zero
     /* 76DB8 800885A8 21200002 */  addu       $a0, $s0, $zero
     /* 76DBC 800885AC 2800A58F */  lw         $a1, 0x28($sp)
   .L800885B0:
-    /* 76DC0 800885B0 FA55020C */  jal        func_800957E8
+    /* 76DC0 800885B0 FA55020C */  jal        ScreenSetAbove
     /* 76DC4 800885B4 21300000 */   addu      $a2, $zero, $zero
     /* 76DC8 800885B8 2C00A58F */  lw         $a1, 0x2C($sp)
     /* 76DCC 800885BC A1210208 */  j          .L80088684
@@ -510,56 +510,56 @@ glabel ScreenListSetLayout
     /* 76DD8 800885C8 07000824 */   addiu     $t0, $zero, 0x7
     /* 76DDC 800885CC 0D004016 */  bnez       $s2, .L80088604
     /* 76DE0 800885D0 21200002 */   addu      $a0, $s0, $zero
-    /* 76DE4 800885D4 2056020C */  jal        func_80095880
+    /* 76DE4 800885D4 2056020C */  jal        ScreenSetMarginTop
     /* 76DE8 800885D8 08000524 */   addiu     $a1, $zero, 0x8
     /* 76DEC 800885DC 21200002 */  addu       $a0, $s0, $zero
     /* 76DF0 800885E0 21280000 */  addu       $a1, $zero, $zero
-    /* 76DF4 800885E4 FA55020C */  jal        func_800957E8
+    /* 76DF4 800885E4 FA55020C */  jal        ScreenSetAbove
     /* 76DF8 800885E8 21300000 */   addu      $a2, $zero, $zero
     /* 76DFC 800885EC 3000A88F */  lw         $t0, 0x30($sp)
     /* 76E00 800885F0 21200002 */  addu       $a0, $s0, $zero
-    /* 76E04 800885F4 0C56020C */  jal        func_80095830
+    /* 76E04 800885F4 0C56020C */  jal        ScreenSetHeight
     /* 76E08 800885F8 002C0800 */   sll       $a1, $t0, 16
     /* 76E0C 800885FC A3210208 */  j          .L8008868C
     /* 76E10 80088600 00000000 */   nop
   .L80088604:
-    /* 76E14 80088604 2056020C */  jal        func_80095880
+    /* 76E14 80088604 2056020C */  jal        ScreenSetMarginTop
     /* 76E18 80088608 21280000 */   addu      $a1, $zero, $zero
     /* 76E1C 8008860C 21200002 */  addu       $a0, $s0, $zero
     /* 76E20 80088610 2800A58F */  lw         $a1, 0x28($sp)
-    /* 76E24 80088614 FA55020C */  jal        func_800957E8
+    /* 76E24 80088614 FA55020C */  jal        ScreenSetAbove
     /* 76E28 80088618 21300000 */   addu      $a2, $zero, $zero
     /* 76E2C 8008861C 3400A58F */  lw         $a1, 0x34($sp)
-    /* 76E30 80088620 0C56020C */  jal        func_80095830
+    /* 76E30 80088620 0C56020C */  jal        ScreenSetHeight
     /* 76E34 80088624 21200002 */   addu      $a0, $s0, $zero
     /* 76E38 80088628 A3210208 */  j          .L8008868C
     /* 76E3C 8008862C 00000000 */   nop
   .L80088630:
     /* 76E40 80088630 16002816 */  bne        $s1, $t0, .L8008868C
     /* 76E44 80088634 21200002 */   addu      $a0, $s0, $zero
-    /* 76E48 80088638 0C56020C */  jal        func_80095830
+    /* 76E48 80088638 0C56020C */  jal        ScreenSetHeight
     /* 76E4C 8008863C 00800534 */   ori       $a1, $zero, 0x8000
     /* 76E50 80088640 09004016 */  bnez       $s2, .L80088668
     /* 76E54 80088644 21200002 */   addu      $a0, $s0, $zero
-    /* 76E58 80088648 2056020C */  jal        func_80095880
+    /* 76E58 80088648 2056020C */  jal        ScreenSetMarginTop
     /* 76E5C 8008864C 08000524 */   addiu     $a1, $zero, 0x8
     /* 76E60 80088650 21200002 */  addu       $a0, $s0, $zero
     /* 76E64 80088654 21280000 */  addu       $a1, $zero, $zero
-    /* 76E68 80088658 FA55020C */  jal        func_800957E8
+    /* 76E68 80088658 FA55020C */  jal        ScreenSetAbove
     /* 76E6C 8008865C 21300000 */   addu      $a2, $zero, $zero
     /* 76E70 80088660 A3210208 */  j          .L8008868C
     /* 76E74 80088664 00000000 */   nop
   .L80088668:
-    /* 76E78 80088668 1456020C */  jal        func_80095850
+    /* 76E78 80088668 1456020C */  jal        ScreenSetY
     /* 76E7C 8008866C 00810534 */   ori       $a1, $zero, 0x8100
     /* 76E80 80088670 21200002 */  addu       $a0, $s0, $zero
-    /* 76E84 80088674 2456020C */  jal        func_80095890
+    /* 76E84 80088674 2456020C */  jal        ScreenSetMarginBottom
     /* 76E88 80088678 08000524 */   addiu     $a1, $zero, 0x8
     /* 76E8C 8008867C 21200002 */  addu       $a0, $s0, $zero
   .L80088680:
     /* 76E90 80088680 21280000 */  addu       $a1, $zero, $zero
   .L80088684:
-    /* 76E94 80088684 FF55020C */  jal        func_800957FC
+    /* 76E94 80088684 FF55020C */  jal        ScreenSetBelow
     /* 76E98 80088688 21300000 */   addu      $a2, $zero, $zero
   .L8008868C:
     /* 76E9C 8008868C 0800A38E */  lw         $v1, 0x8($s5)
@@ -608,21 +608,21 @@ glabel ScreenListSetLayout
     /* 76F38 80088728 21200002 */  addu       $a0, $s0, $zero
     /* 76F3C 8008872C 21284002 */  addu       $a1, $s2, $zero
     /* 76F40 80088730 01000824 */  addiu      $t0, $zero, 0x1
-    /* 76F44 80088734 0456020C */  jal        func_80095810
+    /* 76F44 80088734 0456020C */  jal        ScreenSetPrev
     /* 76F48 80088738 480008AE */   sw        $t0, 0x48($s0)
     /* 76F4C 8008873C 21200002 */  addu       $a0, $s0, $zero
-    /* 76F50 80088740 1856020C */  jal        func_80095860
+    /* 76F50 80088740 1856020C */  jal        ScreenSetMarginLeft
     /* 76F54 80088744 2128C002 */   addu      $a1, $s6, $zero
     /* 76F58 80088748 21200002 */  addu       $a0, $s0, $zero
     /* 76F5C 8008874C 21280000 */  addu       $a1, $zero, $zero
-    /* 76F60 80088750 F055020C */  jal        func_800957C0
+    /* 76F60 80088750 F055020C */  jal        ScreenSetLeft
     /* 76F64 80088754 21300000 */   addu      $a2, $zero, $zero
     /* 76F68 80088758 21200002 */  addu       $a0, $s0, $zero
-    /* 76F6C 8008875C 1C56020C */  jal        func_80095870
+    /* 76F6C 8008875C 1C56020C */  jal        ScreenSetMarginRight
     /* 76F70 80088760 2128C002 */   addu      $a1, $s6, $zero
     /* 76F74 80088764 21200002 */  addu       $a0, $s0, $zero
     /* 76F78 80088768 21280000 */  addu       $a1, $zero, $zero
-    /* 76F7C 8008876C F555020C */  jal        func_800957D4
+    /* 76F7C 8008876C F555020C */  jal        ScreenSetRight
     /* 76F80 80088770 21300000 */   addu      $a2, $zero, $zero
     /* 76F84 80088774 10010824 */  addiu      $t0, $zero, 0x110
     /* 76F88 80088778 02001224 */  addiu      $s2, $zero, 0x2
@@ -630,11 +630,11 @@ glabel ScreenListSetLayout
     /* 76F90 80088780 0C004010 */  beqz       $v0, .L800887B4
     /* 76F94 80088784 4C0008AE */   sw        $t0, 0x4C($s0)
     /* 76F98 80088788 21200002 */  addu       $a0, $s0, $zero
-    /* 76F9C 8008878C 2456020C */  jal        func_80095890
+    /* 76F9C 8008878C 2456020C */  jal        ScreenSetMarginBottom
     /* 76FA0 80088790 08000524 */   addiu     $a1, $zero, 0x8
     /* 76FA4 80088794 21200002 */  addu       $a0, $s0, $zero
     /* 76FA8 80088798 21280000 */  addu       $a1, $zero, $zero
-    /* 76FAC 8008879C FF55020C */  jal        func_800957FC
+    /* 76FAC 8008879C FF55020C */  jal        ScreenSetBelow
     /* 76FB0 800887A0 21300000 */   addu      $a2, $zero, $zero
     /* 76FB4 800887A4 1400A58E */  lw         $a1, 0x14($s5)
     /* 76FB8 800887A8 21200002 */  addu       $a0, $s0, $zero
@@ -644,18 +644,18 @@ glabel ScreenListSetLayout
     /* 76FC4 800887B4 10003216 */  bne        $s1, $s2, .L800887F8
     /* 76FC8 800887B8 FDFF2226 */   addiu     $v0, $s1, -0x3
     /* 76FCC 800887BC 21200002 */  addu       $a0, $s0, $zero
-    /* 76FD0 800887C0 2456020C */  jal        func_80095890
+    /* 76FD0 800887C0 2456020C */  jal        ScreenSetMarginBottom
     /* 76FD4 800887C4 21280000 */   addu      $a1, $zero, $zero
     /* 76FD8 800887C8 21200002 */  addu       $a0, $s0, $zero
     /* 76FDC 800887CC 21286002 */  addu       $a1, $s3, $zero
-    /* 76FE0 800887D0 FF55020C */  jal        func_800957FC
+    /* 76FE0 800887D0 FF55020C */  jal        ScreenSetBelow
     /* 76FE4 800887D4 21300000 */   addu      $a2, $zero, $zero
     /* 76FE8 800887D8 1400A58E */  lw         $a1, 0x14($s5)
     /* 76FEC 800887DC 21200002 */  addu       $a0, $s0, $zero
     /* 76FF0 800887E0 2328B400 */  subu       $a1, $a1, $s4
     /* 76FF4 800887E4 2328B700 */  subu       $a1, $a1, $s7
   .L800887E8:
-    /* 76FF8 800887E8 1456020C */  jal        func_80095850
+    /* 76FF8 800887E8 1456020C */  jal        ScreenSetY
     /* 76FFC 800887EC 002C0500 */   sll       $a1, $a1, 16
     /* 77000 800887F0 2A220208 */  j          .L800888A8
     /* 77004 800887F4 21900002 */   addu      $s2, $s0, $zero
@@ -663,11 +663,11 @@ glabel ScreenListSetLayout
     /* 77008 800887F8 0300422C */  sltiu      $v0, $v0, 0x3
     /* 7700C 800887FC 0A004010 */  beqz       $v0, .L80088828
     /* 77010 80088800 21200002 */   addu      $a0, $s0, $zero
-    /* 77014 80088804 2056020C */  jal        func_80095880
+    /* 77014 80088804 2056020C */  jal        ScreenSetMarginTop
     /* 77018 80088808 08000524 */   addiu     $a1, $zero, 0x8
     /* 7701C 8008880C 21200002 */  addu       $a0, $s0, $zero
     /* 77020 80088810 21280000 */  addu       $a1, $zero, $zero
-    /* 77024 80088814 FA55020C */  jal        func_800957E8
+    /* 77024 80088814 FA55020C */  jal        ScreenSetAbove
     /* 77028 80088818 21300000 */   addu      $a2, $zero, $zero
     /* 7702C 8008881C 21200002 */  addu       $a0, $s0, $zero
     /* 77030 80088820 27220208 */  j          .L8008889C
@@ -677,14 +677,14 @@ glabel ScreenListSetLayout
     /* 7703C 8008882C 0D002816 */  bne        $s1, $t0, .L80088864
     /* 77040 80088830 07000824 */   addiu     $t0, $zero, 0x7
     /* 77044 80088834 21200002 */  addu       $a0, $s0, $zero
-    /* 77048 80088838 2056020C */  jal        func_80095880
+    /* 77048 80088838 2056020C */  jal        ScreenSetMarginTop
     /* 7704C 8008883C 08000524 */   addiu     $a1, $zero, 0x8
     /* 77050 80088840 21200002 */  addu       $a0, $s0, $zero
     /* 77054 80088844 21280000 */  addu       $a1, $zero, $zero
-    /* 77058 80088848 FA55020C */  jal        func_800957E8
+    /* 77058 80088848 FA55020C */  jal        ScreenSetAbove
     /* 7705C 8008884C 21300000 */   addu      $a2, $zero, $zero
     /* 77060 80088850 21200002 */  addu       $a0, $s0, $zero
-    /* 77064 80088854 0C56020C */  jal        func_80095830
+    /* 77064 80088854 0C56020C */  jal        ScreenSetHeight
     /* 77068 80088858 002C1E00 */   sll       $a1, $fp, 16
     /* 7706C 8008885C 2A220208 */  j          .L800888A8
     /* 77070 80088860 21900002 */   addu      $s2, $s0, $zero
@@ -692,19 +692,19 @@ glabel ScreenListSetLayout
     /* 77074 80088864 10002816 */  bne        $s1, $t0, .L800888A8
     /* 77078 80088868 21900002 */   addu      $s2, $s0, $zero
     /* 7707C 8008886C 21200002 */  addu       $a0, $s0, $zero
-    /* 77080 80088870 2056020C */  jal        func_80095880
+    /* 77080 80088870 2056020C */  jal        ScreenSetMarginTop
     /* 77084 80088874 08000524 */   addiu     $a1, $zero, 0x8
     /* 77088 80088878 21200002 */  addu       $a0, $s0, $zero
     /* 7708C 8008887C 21280000 */  addu       $a1, $zero, $zero
-    /* 77090 80088880 FA55020C */  jal        func_800957E8
+    /* 77090 80088880 FA55020C */  jal        ScreenSetAbove
     /* 77094 80088884 21300000 */   addu      $a2, $zero, $zero
     /* 77098 80088888 21200002 */  addu       $a0, $s0, $zero
-    /* 7709C 8008888C 2456020C */  jal        func_80095890
+    /* 7709C 8008888C 2456020C */  jal        ScreenSetMarginBottom
     /* 770A0 80088890 08000524 */   addiu     $a1, $zero, 0x8
     /* 770A4 80088894 21200002 */  addu       $a0, $s0, $zero
     /* 770A8 80088898 21280000 */  addu       $a1, $zero, $zero
   .L8008889C:
-    /* 770AC 8008889C FF55020C */  jal        func_800957FC
+    /* 770AC 8008889C FF55020C */  jal        ScreenSetBelow
     /* 770B0 800888A0 21300000 */   addu      $a2, $zero, $zero
     /* 770B4 800888A4 21900002 */  addu       $s2, $s0, $zero
   .L800888A8:
@@ -735,34 +735,34 @@ glabel ScreenListSetLayout
     /* 77110 80088900 21200002 */  addu       $a0, $s0, $zero
     /* 77114 80088904 21280000 */  addu       $a1, $zero, $zero
     /* 77118 80088908 21300000 */  addu       $a2, $zero, $zero
-    /* 7711C 8008890C F055020C */  jal        func_800957C0
+    /* 7711C 8008890C F055020C */  jal        ScreenSetLeft
     /* 77120 80088910 480017AE */   sw        $s7, 0x48($s0)
     /* 77124 80088914 21200002 */  addu       $a0, $s0, $zero
     /* 77128 80088918 21280000 */  addu       $a1, $zero, $zero
-    /* 7712C 8008891C FA55020C */  jal        func_800957E8
+    /* 7712C 8008891C FA55020C */  jal        ScreenSetAbove
     /* 77130 80088920 21300000 */   addu      $a2, $zero, $zero
     /* 77134 80088924 21200002 */  addu       $a0, $s0, $zero
     /* 77138 80088928 21280000 */  addu       $a1, $zero, $zero
-    /* 7713C 8008892C F555020C */  jal        func_800957D4
+    /* 7713C 8008892C F555020C */  jal        ScreenSetRight
     /* 77140 80088930 21300000 */   addu      $a2, $zero, $zero
     /* 77144 80088934 21200002 */  addu       $a0, $s0, $zero
     /* 77148 80088938 21280000 */  addu       $a1, $zero, $zero
-    /* 7714C 8008893C FF55020C */  jal        func_800957FC
+    /* 7714C 8008893C FF55020C */  jal        ScreenSetBelow
     /* 77150 80088940 21300000 */   addu      $a2, $zero, $zero
     /* 77154 80088944 21200002 */  addu       $a0, $s0, $zero
-    /* 77158 80088948 1856020C */  jal        func_80095860
+    /* 77158 80088948 1856020C */  jal        ScreenSetMarginLeft
     /* 7715C 8008894C 21286002 */   addu      $a1, $s3, $zero
     /* 77160 80088950 21200002 */  addu       $a0, $s0, $zero
-    /* 77164 80088954 1C56020C */  jal        func_80095870
+    /* 77164 80088954 1C56020C */  jal        ScreenSetMarginRight
     /* 77168 80088958 21286002 */   addu      $a1, $s3, $zero
     /* 7716C 8008895C 21200002 */  addu       $a0, $s0, $zero
-    /* 77170 80088960 2056020C */  jal        func_80095880
+    /* 77170 80088960 2056020C */  jal        ScreenSetMarginTop
     /* 77174 80088964 21284002 */   addu      $a1, $s2, $zero
     /* 77178 80088968 21200002 */  addu       $a0, $s0, $zero
-    /* 7717C 8008896C 2456020C */  jal        func_80095890
+    /* 7717C 8008896C 2456020C */  jal        ScreenSetMarginBottom
     /* 77180 80088970 21284002 */   addu      $a1, $s2, $zero
     /* 77184 80088974 21200002 */  addu       $a0, $s0, $zero
-    /* 77188 80088978 0456020C */  jal        func_80095810
+    /* 77188 80088978 0456020C */  jal        ScreenSetPrev
     /* 7718C 8008897C 21288002 */   addu      $a1, $s4, $zero
     /* 77190 80088980 4C0016AE */  sw         $s6, 0x4C($s0)
     /* 77194 80088984 0000A28E */  lw         $v0, 0x0($s5)

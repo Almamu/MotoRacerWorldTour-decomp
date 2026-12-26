@@ -55,7 +55,7 @@ small globals (`D_800C75F6`, `D_800C75F7`, `D_800CB410`).
   registers. Workarounds, marked at the use.
 - **The pause menus' order.** In `func_80060668` the restart menu's block
   comes first, so its condition is the `if`'s (`D_800D5FC8 != none ||
-  (D_800D5F40 != 8 && D_800D5F40 != 4)`).
+  (gGameMode != 8 && gGameMode != 4)`).
 
 ## The functions
 

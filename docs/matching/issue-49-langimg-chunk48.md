@@ -145,7 +145,7 @@ globals `D_800C8454` and `D_800C8458`.
   its point's, places it on the track (with a second point ahead, eased
   toward, while it turns) and builds its matrix from the direction, tilted
   by the turn with two rotations. What brought it close:
-  - The callees' real types first. `func_8001C4A0`'s fifth argument is a
+  - The callees' real types first. `TrackSeek`'s fifth argument is a
     direction vector (the parked `func_80072A3C` passes a `MATRIX`); the
     vectors are 16 bytes (`Vec4_48`: the frame is 0xF0 only with the pad);
     `Flag48`'s word at 0x34 is a `MATRIX *` (its translation at 0x14) and
@@ -383,7 +383,7 @@ so the scheduler or register allocation moves it, not the source.
     the `D_800C8504` read, so the preheader's copies come out in the
     original's order (`t2`, `t4`, `t5`, `t6`: loop.c moves the movables in
     the order of their first use);
-  - the frame's time read as a struct's field (`D_800D60FC_s.m_00`, an
+  - the frame's time read as a struct's field (`gTimerGameTimeBox.m_00`, an
     `__asm__` alias declared beside the `int`), and `o->m_78` stored
     before `o->m_7C`. A plain `int` load can't alias the object's
     `MEM_IN_STRUCT_P` stores as far as GCC 2.91's alias rules go, so
@@ -413,3 +413,10 @@ it) `func_800716A0` goes from 24 to 18 aligned and `func_80071ED8` stays at
 `make` still matches), so the chunk now builds with it. `func_800716A0`'s
 init loop written in the function rather than through `Clear48` is worse
 (47 aligned).
+
+## Group D5
+
+- `func_80071ED8` (26 aligned, unchanged): a 60-minute `-j4` permuter run
+  (base score 720, best 680): `RotZ48`'s sine passed straight from the
+  table (`RotZ48(&r, gSinCosTable[a & 0xFFF][0], cs)`), 34 aligned by
+  `tools/try_func.py`.

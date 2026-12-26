@@ -426,45 +426,45 @@ dlabel D_800C4938
     /* B3148 800C4938 00000000 */ .word 0x00000000
 enddlabel D_800C4938
 
-nonmatching D_800C493C
+nonmatching gCobjetAngleLast
 
-dlabel D_800C493C
+dlabel gCobjetAngleLast
     /* B314C 800C493C 00000000 */ .word 0x00000000
     /* B3150 800C4940 6D5F0000 */ .word 0x00005F6D
-enddlabel D_800C493C
+enddlabel gCobjetAngleLast
 
-nonmatching D_800C4944
+nonmatching gCobjetMatrixDepth
 
-dlabel D_800C4944
+dlabel gCobjetMatrixDepth
     /* B3154 800C4944 FFFFFFFF */ .word 0xFFFFFFFF
-enddlabel D_800C4944
+enddlabel gCobjetMatrixDepth
 
-nonmatching D_800C4948
+nonmatching _vt.15CobjetInterface
 
-dlabel D_800C4948
+dlabel _vt.15CobjetInterface
     /* B3158 800C4948 00000000 */ .word 0x00000000
     /* B315C 800C494C 00000000 */ .word 0x00000000
     /* B3160 800C4950 00000000 */ .word 0x00000000
-    /* B3164 800C4954 CC810180 */ .word func_800181CC
-enddlabel D_800C4948
+    /* B3164 800C4954 CC810180 */ .word _._15CobjetInterface
+enddlabel _vt.15CobjetInterface
 
-nonmatching D_800C4958
+nonmatching _vt.18CobjetCameraMotion
 
-dlabel D_800C4958
+dlabel _vt.18CobjetCameraMotion
     /* B3168 800C4958 00000000 */ .word 0x00000000
     /* B316C 800C495C 00000000 */ .word 0x00000000
     /* B3170 800C4960 00000000 */ .word 0x00000000
-    /* B3174 800C4964 5C880180 */ .word func_8001885C
-enddlabel D_800C4958
+    /* B3174 800C4964 5C880180 */ .word _._18CobjetCameraMotion
+enddlabel _vt.18CobjetCameraMotion
 
-nonmatching D_800C4968
+nonmatching _vt.17CobjetLightMotion
 
-dlabel D_800C4968
+dlabel _vt.17CobjetLightMotion
     /* B3178 800C4968 00000000 */ .word 0x00000000
     /* B317C 800C496C 00000000 */ .word 0x00000000
     /* B3180 800C4970 00000000 */ .word 0x00000000
-    /* B3184 800C4974 7C880180 */ .word func_8001887C
-enddlabel D_800C4968
+    /* B3184 800C4974 7C880180 */ .word _._17CobjetLightMotion
+enddlabel _vt.17CobjetLightMotion
 
 nonmatching _vt.6Cobjet
 
@@ -490,9 +490,9 @@ dlabel D_800C498C
 .align 2
 enddlabel D_800C498C
 
-nonmatching D_800C4994
+nonmatching gParticleDefs
 
-dlabel D_800C4994
+dlabel gParticleDefs
     /* B31A4 800C4994 00002600 */ .word 0x00260000
     /* B31A8 800C4998 01000100 */ .word 0x00010001
     /* B31AC 800C499C 99010000 */ .word 0x00000199
@@ -717,13 +717,13 @@ dlabel D_800C4994
     /* B3518 800C4D08 120C092C */ .word 0x2C090C12
     /* B351C 800C4D0C 120C0900 */ .word 0x00090C12
     /* B3520 800C4D10 FF7F0000 */ .word 0x00007FFF
-enddlabel D_800C4994
+enddlabel gParticleDefs
 
-nonmatching D_800C4D14
+nonmatching gRandomFractionNext
 
-dlabel D_800C4D14
+dlabel gRandomFractionNext
     /* B3524 800C4D14 00000000 */ .word 0x00000000
-enddlabel D_800C4D14
+enddlabel gRandomFractionNext
 
 .align 2
 nonmatching D_800C4D18
@@ -774,22 +774,22 @@ dlabel D_800C4D54
 .align 2
 enddlabel D_800C4D54
 
-nonmatching D_800C4D60
+nonmatching _vt.16CobjetMotoHumain
 
-dlabel D_800C4D60
+dlabel _vt.16CobjetMotoHumain
     /* B3570 800C4D60 00000000 */ .word 0x00000000
     /* B3574 800C4D64 00000000 */ .word 0x00000000
     /* B3578 800C4D68 00000000 */ .word 0x00000000
-    /* B357C 800C4D6C A4420280 */ .word func_800242A4
+    /* B357C 800C4D6C A4420280 */ .word _._16CobjetMotoHumain
     /* B3580 800C4D70 00000000 */ .word 0x00000000
     /* B3584 800C4D74 7C340680 */ .word func_8006347C
-enddlabel D_800C4D60
+enddlabel _vt.16CobjetMotoHumain
 
-nonmatching D_800C4D78
+nonmatching gCockpitBlink
 
-dlabel D_800C4D78
+dlabel gCockpitBlink
     /* B3588 800C4D78 00000000 */ .word 0x00000000
-enddlabel D_800C4D78
+enddlabel gCockpitBlink
 
 .align 2
 nonmatching D_800C4D7C
@@ -816,19 +816,19 @@ dlabel D_800C4D88
 enddlabel D_800C4D88
 
 .align 2
-nonmatching D_800C4D8C
+nonmatching gCamMotionName
 
-dlabel D_800C4D8C
+dlabel gCamMotionName
     /* B359C 800C4D8C */ .asciz "CamMotion"
     /* 43616D4D6F74696F6E000000 */
 .align 2
-enddlabel D_800C4D8C
+enddlabel gCamMotionName
 
-nonmatching D_800C4D98
+nonmatching gSceneKeyTaken
 
-dlabel D_800C4D98
+dlabel gSceneKeyTaken
     /* B35A8 800C4D98 00000000 */ .word 0x00000000
-enddlabel D_800C4D98
+enddlabel gSceneKeyTaken
 
 nonmatching D_800C4D9C
 
@@ -837,22 +837,22 @@ dlabel D_800C4D9C
 enddlabel D_800C4D9C
 
 .align 2
-nonmatching D_800C4DA0
+nonmatching gLightMotionName
 
-dlabel D_800C4DA0
+dlabel gLightMotionName
     /* B35B0 800C4DA0 */ .asciz "LightMotion"
     /* 4C696768744D6F74696F6E00 */
 .align 2
-enddlabel D_800C4DA0
+enddlabel gLightMotionName
 
 .align 2
-nonmatching D_800C4DAC
+nonmatching gHookCloseFormat
 
-dlabel D_800C4DAC
+dlabel gHookCloseFormat
     /* B35BC 800C4DAC */ .asciz "%sCLOSE"
     /* 2573434C4F534500 */
 .align 2
-enddlabel D_800C4DAC
+enddlabel gHookCloseFormat
 
 nonmatching D_800C4DB4
 
@@ -870,67 +870,67 @@ dlabel D_800C4DB8
 enddlabel D_800C4DB8
 
 .align 2
-nonmatching D_800C4DC0
+nonmatching gHookPreOpenFormat
 
-dlabel D_800C4DC0
+dlabel gHookPreOpenFormat
     /* B35D0 800C4DC0 */ .asciz "%sPREOPEN"
     /* 25735052454F50454E000000 */
 .align 2
-enddlabel D_800C4DC0
+enddlabel gHookPreOpenFormat
 
 .align 2
-nonmatching D_800C4DCC
+nonmatching gHookOpenFormat
 
-dlabel D_800C4DCC
+dlabel gHookOpenFormat
     /* B35DC 800C4DCC */ .asciz "%sOPEN"
     /* 25734F50454E0000 */
 .align 2
-enddlabel D_800C4DCC
+enddlabel gHookOpenFormat
 
 .align 2
-nonmatching D_800C4DD4
+nonmatching gHookStartFormat
 
-dlabel D_800C4DD4
+dlabel gHookStartFormat
     /* B35E4 800C4DD4 */ .asciz "%sSTART"
     /* 2573535441525400 */
 .align 2
-enddlabel D_800C4DD4
+enddlabel gHookStartFormat
 
 .align 2
-nonmatching D_800C4DDC
+nonmatching gEndMenuName
 
-dlabel D_800C4DDC
+dlabel gEndMenuName
     /* B35EC 800C4DDC */ .asciz "EndMenu"
     /* 456E644D656E7500 */
 .align 2
-enddlabel D_800C4DDC
+enddlabel gEndMenuName
 
 .align 2
-nonmatching D_800C4DE4
+nonmatching gGoBackName
 
-dlabel D_800C4DE4
+dlabel gGoBackName
     /* B35F4 800C4DE4 */ .asciz "GoBack"
     /* 476F4261636B0000 */
 .align 2
-enddlabel D_800C4DE4
+enddlabel gGoBackName
 
 .align 2
-nonmatching D_800C4DEC
+nonmatching gCurALSelectName
 
-dlabel D_800C4DEC
+dlabel gCurALSelectName
     /* B35FC 800C4DEC */ .asciz "_CurALSelect"
     /* 5F437572414C53656C65637400000000 */
 .align 2
-enddlabel D_800C4DEC
+enddlabel gCurALSelectName
 
 .align 2
-nonmatching D_800C4DFC
+nonmatching gCurALUnSelectName
 
-dlabel D_800C4DFC
+dlabel gCurALUnSelectName
     /* B360C 800C4DFC */ .asciz "_CurALUnSelect"
     /* 5F437572414C556E53656C6563740000 */
 .align 2
-enddlabel D_800C4DFC
+enddlabel gCurALUnSelectName
 
 .align 2
 nonmatching D_800C4E0C
@@ -951,112 +951,112 @@ dlabel D_800C4E14
 enddlabel D_800C4E14
 
 .align 2
-nonmatching D_800C4E20
+nonmatching gPageListName
 
-dlabel D_800C4E20
+dlabel gPageListName
     /* B3630 800C4E20 */ .asciz "PAGELIST"
     /* 504147454C49535400000000 */
 .align 2
-enddlabel D_800C4E20
+enddlabel gPageListName
 
 .align 2
-nonmatching D_800C4E2C
+nonmatching gCallbackHandleFormat
 
-dlabel D_800C4E2C
+dlabel gCallbackHandleFormat
     /* B363C 800C4E2C */ .asciz "%sHANDLE"
     /* 257348414E444C4500000000 */
 .align 2
-enddlabel D_800C4E2C
+enddlabel gCallbackHandleFormat
 
 .align 2
-nonmatching D_800C4E38
+nonmatching gCallbackDrawFormat
 
-dlabel D_800C4E38
+dlabel gCallbackDrawFormat
     /* B3648 800C4E38 */ .asciz "%sDRAW"
     /* 2573445241570000 */
 .align 2
-enddlabel D_800C4E38
+enddlabel gCallbackDrawFormat
 
 .align 2
-nonmatching D_800C4E40
+nonmatching gCallbackEndDrawFormat
 
-dlabel D_800C4E40
+dlabel gCallbackEndDrawFormat
     /* B3650 800C4E40 */ .asciz "%sENDDRAW"
     /* 2573454E4444524157000000 */
 .align 2
-enddlabel D_800C4E40
+enddlabel gCallbackEndDrawFormat
 
 .align 2
-nonmatching D_800C4E4C
+nonmatching gCallbackDispFormat
 
-dlabel D_800C4E4C
+dlabel gCallbackDispFormat
     /* B365C 800C4E4C */ .asciz "%sDISP"
     /* 2573444953500000 */
 .align 2
-enddlabel D_800C4E4C
+enddlabel gCallbackDispFormat
 
 .align 2
-nonmatching D_800C4E54
+nonmatching gScriptPageDLIntName
 
-dlabel D_800C4E54
+dlabel gScriptPageDLIntName
     /* B3664 800C4E54 */ .asciz "PageDLInt"
     /* 50616765444C496E74000000 */
 .align 2
-enddlabel D_800C4E54
+enddlabel gScriptPageDLIntName
 
 .align 2
-nonmatching D_800C4E60
+nonmatching gScriptIfName
 
-dlabel D_800C4E60
+dlabel gScriptIfName
     /* B3670 800C4E60 */ .asciz "if"
     /* 69660000 */
 .align 2
-enddlabel D_800C4E60
+enddlabel gScriptIfName
 
 .align 2
-nonmatching D_800C4E64
+nonmatching gScriptChangePageName
 
-dlabel D_800C4E64
+dlabel gScriptChangePageName
     /* B3674 800C4E64 */ .asciz "ChangePage"
     /* 4368616E6765506167650000 */
 .align 2
-enddlabel D_800C4E64
+enddlabel gScriptChangePageName
 
 .align 2
-nonmatching D_800C4E70
+nonmatching gScriptCondChangePageName
 
-dlabel D_800C4E70
+dlabel gScriptCondChangePageName
     /* B3680 800C4E70 */ .asciz "CondChangePage"
     /* 436F6E644368616E6765506167650000 */
 .align 2
-enddlabel D_800C4E70
+enddlabel gScriptCondChangePageName
 
 .align 2
-nonmatching D_800C4E80
+nonmatching gScriptGoBackPageName
 
-dlabel D_800C4E80
+dlabel gScriptGoBackPageName
     /* B3690 800C4E80 */ .asciz "GoBackPage"
     /* 476F4261636B506167650000 */
 .align 2
-enddlabel D_800C4E80
+enddlabel gScriptGoBackPageName
 
 .align 2
-nonmatching D_800C4E8C
+nonmatching gScriptPlaySndName
 
-dlabel D_800C4E8C
+dlabel gScriptPlaySndName
     /* B369C 800C4E8C */ .asciz "PlaySnd"
     /* 506C6179536E6400 */
 .align 2
-enddlabel D_800C4E8C
+enddlabel gScriptPlaySndName
 
 .align 2
-nonmatching D_800C4E94
+nonmatching gScriptCondPlaySndName
 
-dlabel D_800C4E94
+dlabel gScriptCondPlaySndName
     /* B36A4 800C4E94 */ .asciz "CondPlaySnd"
     /* 436F6E64506C6179536E6400 */
 .align 2
-enddlabel D_800C4E94
+enddlabel gScriptCondPlaySndName
 
 .align 2
 nonmatching D_800C4EA0
@@ -1075,9 +1075,9 @@ dlabel _vt.7CModule
     /* B36C0 800C4EB0 00000000 */ .word 0x00000000
     /* B36C4 800C4EB4 F8FC0380 */ .word _._7CModule
     /* B36C8 800C4EB8 00000000 */ .word 0x00000000
-    /* B36CC 800C4EBC 2CFD0380 */ .word func_8003FD2C
+    /* B36CC 800C4EBC 2CFD0380 */ .word CModuleCreate
     /* B36D0 800C4EC0 00000000 */ .word 0x00000000
-    /* B36D4 800C4EC4 4CFD0380 */ .word func_8003FD4C
+    /* B36D4 800C4EC4 4CFD0380 */ .word CModuleStart
     /* B36D8 800C4EC8 00000000 */ .word 0x00000000
     /* B36DC 800C4ECC 68FF0380 */ .word func_8003FF68
     /* B36E0 800C4ED0 00000000 */ .word 0x00000000
@@ -1085,7 +1085,7 @@ dlabel _vt.7CModule
     /* B36E8 800C4ED8 00000000 */ .word 0x00000000
     /* B36EC 800C4EDC 4CFF0380 */ .word func_8003FF4C
     /* B36F0 800C4EE0 00000000 */ .word 0x00000000
-    /* B36F4 800C4EE4 54FD0380 */ .word func_8003FD54
+    /* B36F4 800C4EE4 54FD0380 */ .word CModuleDestroy
     /* B36F8 800C4EE8 00000000 */ .word 0x00000000
     /* B36FC 800C4EEC 44FF0380 */ .word func_8003FF44
     /* B3700 800C4EF0 00000000 */ .word 0x00000000
@@ -1109,15 +1109,15 @@ dlabel _vt.7CModule
     /* B3748 800C4F38 00000000 */ .word 0x00000000
     /* B374C 800C4F3C F4FE0380 */ .word func_8003FEF4
     /* B3750 800C4F40 00000000 */ .word 0x00000000
-    /* B3754 800C4F44 1CFE0380 */ .word func_8003FE1C
+    /* B3754 800C4F44 1CFE0380 */ .word CModuleDisplayOff
     /* B3758 800C4F48 00000000 */ .word 0x00000000
     /* B375C 800C4F4C ECFE0380 */ .word func_8003FEEC
     /* B3760 800C4F50 00000000 */ .word 0x00000000
     /* B3764 800C4F54 E4FE0380 */ .word func_8003FEE4
     /* B3768 800C4F58 00000000 */ .word 0x00000000
-    /* B376C 800C4F5C 5CFE0380 */ .word func_8003FE5C
+    /* B376C 800C4F5C 5CFE0380 */ .word SetActive__7CModulei
     /* B3770 800C4F60 00000000 */ .word 0x00000000
-    /* B3774 800C4F64 C4FE0380 */ .word func_8003FEC4
+    /* B3774 800C4F64 C4FE0380 */ .word SetVisible__7CModulei
     /* B3778 800C4F68 00000000 */ .word 0x00000000
     /* B377C 800C4F6C 78FE0380 */ .word func_8003FE78
 enddlabel _vt.7CModule
@@ -1907,25 +1907,25 @@ dlabel D_800C53D4
 .align 2
 enddlabel D_800C53D4
 
-nonmatching D_800C53E8
+nonmatching _vt.15CModuleGameMenu
 
-dlabel D_800C53E8
+dlabel _vt.15CModuleGameMenu
     /* B3BF8 800C53E8 00000000 */ .word 0x00000000
     /* B3BFC 800C53EC 00000000 */ .word 0x00000000
     /* B3C00 800C53F0 00000000 */ .word 0x00000000
-    /* B3C04 800C53F4 78050480 */ .word func_80040578
+    /* B3C04 800C53F4 78050480 */ .word _._15CModuleGameMenu
     /* B3C08 800C53F8 00000000 */ .word 0x00000000
-    /* B3C0C 800C53FC A4060480 */ .word func_800406A4
+    /* B3C0C 800C53FC A4060480 */ .word CModuleGameMenuCreate
     /* B3C10 800C5400 00000000 */ .word 0x00000000
-    /* B3C14 800C5404 E0060480 */ .word func_800406E0
+    /* B3C14 800C5404 E0060480 */ .word CModuleGameMenuStart
     /* B3C18 800C5408 00000000 */ .word 0x00000000
-    /* B3C1C 800C540C 500E0480 */ .word func_80040E50
+    /* B3C1C 800C540C 500E0480 */ .word CModuleGameMenuDraw
     /* B3C20 800C5410 00000000 */ .word 0x00000000
-    /* B3C24 800C5414 980E0480 */ .word func_80040E98
+    /* B3C24 800C5414 980E0480 */ .word CModuleGameMenuFrame
     /* B3C28 800C5418 00000000 */ .word 0x00000000
-    /* B3C2C 800C541C B80D0480 */ .word func_80040DB8
+    /* B3C2C 800C541C B80D0480 */ .word CModuleGameMenuStop
     /* B3C30 800C5420 00000000 */ .word 0x00000000
-    /* B3C34 800C5424 1C0D0480 */ .word func_80040D1C
+    /* B3C34 800C5424 1C0D0480 */ .word CModuleGameMenuDestroy
     /* B3C38 800C5428 00000000 */ .word 0x00000000
     /* B3C3C 800C542C 44FF0380 */ .word func_8003FF44
     /* B3C40 800C5430 00000000 */ .word 0x00000000
@@ -1947,22 +1947,22 @@ dlabel D_800C53E8
     /* B3C80 800C5470 00000000 */ .word 0x00000000
     /* B3C84 800C5474 FCFE0380 */ .word func_8003FEFC
     /* B3C88 800C5478 00000000 */ .word 0x00000000
-    /* B3C8C 800C547C 340C0480 */ .word func_80040C34
+    /* B3C8C 800C547C 340C0480 */ .word CModuleGameMenuDisplayOn
     /* B3C90 800C5480 00000000 */ .word 0x00000000
-    /* B3C94 800C5484 C80C0480 */ .word func_80040CC8
+    /* B3C94 800C5484 C80C0480 */ .word CModuleGameMenuDisplayOff
     /* B3C98 800C5488 00000000 */ .word 0x00000000
-    /* B3C9C 800C548C 4C180480 */ .word func_8004184C
+    /* B3C9C 800C548C 4C180480 */ .word CModuleGameMenuAttach
     /* B3CA0 800C5490 00000000 */ .word 0x00000000
-    /* B3CA4 800C5494 54180480 */ .word func_80041854
+    /* B3CA4 800C5494 54180480 */ .word CModuleGameMenuDetach
     /* B3CA8 800C5498 00000000 */ .word 0x00000000
-    /* B3CAC 800C549C 5CFE0380 */ .word func_8003FE5C
+    /* B3CAC 800C549C 5CFE0380 */ .word SetActive__7CModulei
     /* B3CB0 800C54A0 00000000 */ .word 0x00000000
-    /* B3CB4 800C54A4 C4FE0380 */ .word func_8003FEC4
+    /* B3CB4 800C54A4 C4FE0380 */ .word SetVisible__7CModulei
     /* B3CB8 800C54A8 00000000 */ .word 0x00000000
     /* B3CBC 800C54AC 78FE0380 */ .word func_8003FE78
     /* B3CC0 800C54B0 00000000 */ .word 0x00000000
-    /* B3CC4 800C54B4 240A0480 */ .word func_80040A24
-enddlabel D_800C53E8
+    /* B3CC4 800C54B4 240A0480 */ .word CModuleGameMenuInitScene
+enddlabel _vt.15CModuleGameMenu
 
 nonmatching D_800C54B8
 
@@ -2053,17 +2053,17 @@ dlabel gCModuleKeepVtable
     /* B3E00 800C55F0 00000000 */ .word 0x00000000
     /* B3E04 800C55F4 C84F0480 */ .word CModuleKeepDelete
     /* B3E08 800C55F8 00000000 */ .word 0x00000000
-    /* B3E0C 800C55FC 704D0480 */ .word func_80044D70
+    /* B3E0C 800C55FC 704D0480 */ .word CModuleKeepCreate
     /* B3E10 800C5600 00000000 */ .word 0x00000000
-    /* B3E14 800C5604 0C4D0480 */ .word func_80044D0C
+    /* B3E14 800C5604 0C4D0480 */ .word CModuleKeepStart
     /* B3E18 800C5608 00000000 */ .word 0x00000000
-    /* B3E1C 800C560C B84D0480 */ .word func_80044DB8
+    /* B3E1C 800C560C B84D0480 */ .word CModuleKeepDraw
     /* B3E20 800C5610 00000000 */ .word 0x00000000
-    /* B3E24 800C5614 FC4D0480 */ .word func_80044DFC
+    /* B3E24 800C5614 FC4D0480 */ .word CModuleKeepFrame
     /* B3E28 800C5618 00000000 */ .word 0x00000000
-    /* B3E2C 800C561C 944E0480 */ .word func_80044E94
+    /* B3E2C 800C561C 944E0480 */ .word CModuleKeepStop
     /* B3E30 800C5620 00000000 */ .word 0x00000000
-    /* B3E34 800C5624 D84E0480 */ .word func_80044ED8
+    /* B3E34 800C5624 D84E0480 */ .word CModuleKeepDestroy
     /* B3E38 800C5628 00000000 */ .word 0x00000000
     /* B3E3C 800C562C 44FF0380 */ .word func_8003FF44
     /* B3E40 800C5630 00000000 */ .word 0x00000000
@@ -2087,15 +2087,15 @@ dlabel gCModuleKeepVtable
     /* B3E88 800C5678 00000000 */ .word 0x00000000
     /* B3E8C 800C567C F4FE0380 */ .word func_8003FEF4
     /* B3E90 800C5680 00000000 */ .word 0x00000000
-    /* B3E94 800C5684 1CFE0380 */ .word func_8003FE1C
+    /* B3E94 800C5684 1CFE0380 */ .word CModuleDisplayOff
     /* B3E98 800C5688 00000000 */ .word 0x00000000
     /* B3E9C 800C568C ECFE0380 */ .word func_8003FEEC
     /* B3EA0 800C5690 00000000 */ .word 0x00000000
-    /* B3EA4 800C5694 344F0480 */ .word func_80044F34
+    /* B3EA4 800C5694 344F0480 */ .word CModuleKeepDetach
     /* B3EA8 800C5698 00000000 */ .word 0x00000000
-    /* B3EAC 800C569C 5CFE0380 */ .word func_8003FE5C
+    /* B3EAC 800C569C 5CFE0380 */ .word SetActive__7CModulei
     /* B3EB0 800C56A0 00000000 */ .word 0x00000000
-    /* B3EB4 800C56A4 C4FE0380 */ .word func_8003FEC4
+    /* B3EB4 800C56A4 C4FE0380 */ .word SetVisible__7CModulei
     /* B3EB8 800C56A8 00000000 */ .word 0x00000000
     /* B3EBC 800C56AC 78FE0380 */ .word func_8003FE78
 enddlabel gCModuleKeepVtable
@@ -2728,25 +2728,25 @@ dlabel D_800C5BDC
 .align 2
 enddlabel D_800C5BDC
 
-nonmatching D_800C5BF0
+nonmatching _vt.11CModuleMenu
 
-dlabel D_800C5BF0
+dlabel _vt.11CModuleMenu
     /* B4400 800C5BF0 00000000 */ .word 0x00000000
     /* B4404 800C5BF4 00000000 */ .word 0x00000000
     /* B4408 800C5BF8 00000000 */ .word 0x00000000
-    /* B440C 800C5BFC 48680480 */ .word func_80046848
+    /* B440C 800C5BFC 48680480 */ .word _._11CModuleMenu
     /* B4410 800C5C00 00000000 */ .word 0x00000000
-    /* B4414 800C5C04 704D0480 */ .word func_80044D70
+    /* B4414 800C5C04 704D0480 */ .word CModuleKeepCreate
     /* B4418 800C5C08 00000000 */ .word 0x00000000
-    /* B441C 800C5C0C 2C6F0480 */ .word func_80046F2C
+    /* B441C 800C5C0C 2C6F0480 */ .word CModuleMenuStart
     /* B4420 800C5C10 00000000 */ .word 0x00000000
-    /* B4424 800C5C14 5C840480 */ .word func_8004845C
+    /* B4424 800C5C14 5C840480 */ .word CModuleMenuDraw
     /* B4428 800C5C18 00000000 */ .word 0x00000000
-    /* B442C 800C5C1C 94840480 */ .word func_80048494
+    /* B442C 800C5C1C 94840480 */ .word CModuleMenuFrame
     /* B4430 800C5C20 00000000 */ .word 0x00000000
-    /* B4434 800C5C24 944E0480 */ .word func_80044E94
+    /* B4434 800C5C24 944E0480 */ .word CModuleKeepStop
     /* B4438 800C5C28 00000000 */ .word 0x00000000
-    /* B443C 800C5C2C E0810480 */ .word func_800481E0
+    /* B443C 800C5C2C E0810480 */ .word CModuleMenuDestroy
     /* B4440 800C5C30 00000000 */ .word 0x00000000
     /* B4444 800C5C34 44FF0380 */ .word func_8003FF44
     /* B4448 800C5C38 00000000 */ .word 0x00000000
@@ -2768,20 +2768,20 @@ dlabel D_800C5BF0
     /* B4488 800C5C78 00000000 */ .word 0x00000000
     /* B448C 800C5C7C FCFE0380 */ .word func_8003FEFC
     /* B4490 800C5C80 00000000 */ .word 0x00000000
-    /* B4494 800C5C84 EC800480 */ .word func_800480EC
+    /* B4494 800C5C84 EC800480 */ .word CModuleMenuDisplayOn
     /* B4498 800C5C88 00000000 */ .word 0x00000000
-    /* B449C 800C5C8C 8C810480 */ .word func_8004818C
+    /* B449C 800C5C8C 8C810480 */ .word CModuleMenuDisplayOff
     /* B44A0 800C5C90 00000000 */ .word 0x00000000
-    /* B44A4 800C5C94 24880480 */ .word func_80048824
+    /* B44A4 800C5C94 24880480 */ .word CModuleMenuAttach
     /* B44A8 800C5C98 00000000 */ .word 0x00000000
-    /* B44AC 800C5C9C 80890480 */ .word func_80048980
+    /* B44AC 800C5C9C 80890480 */ .word CModuleMenuDetach
     /* B44B0 800C5CA0 00000000 */ .word 0x00000000
-    /* B44B4 800C5CA4 5CFE0380 */ .word func_8003FE5C
+    /* B44B4 800C5CA4 5CFE0380 */ .word SetActive__7CModulei
     /* B44B8 800C5CA8 00000000 */ .word 0x00000000
-    /* B44BC 800C5CAC C4FE0380 */ .word func_8003FEC4
+    /* B44BC 800C5CAC C4FE0380 */ .word SetVisible__7CModulei
     /* B44C0 800C5CB0 00000000 */ .word 0x00000000
     /* B44C4 800C5CB4 78FE0380 */ .word func_8003FE78
-enddlabel D_800C5BF0
+enddlabel _vt.11CModuleMenu
 
 nonmatching D_800C5CB8
 
@@ -2896,11 +2896,11 @@ dlabel D_800C5E0C
     /* B461C 800C5E0C 00000000 */ .word 0x00000000
 enddlabel D_800C5E0C
 
-nonmatching D_800C5E10
+nonmatching gSkidMarks
 
-dlabel D_800C5E10
+dlabel gSkidMarks
     /* B4620 800C5E10 00000000 */ .word 0x00000000
-enddlabel D_800C5E10
+enddlabel gSkidMarks
 
 nonmatching gRace
 
@@ -2942,17 +2942,17 @@ dlabel D_800C5E3C
 .align 2
 enddlabel D_800C5E3C
 
-nonmatching D_800C5E50
+nonmatching _vt.10CModuleMr3
 
-dlabel D_800C5E50
+dlabel _vt.10CModuleMr3
     /* B4660 800C5E50 00000000 */ .word 0x00000000
     /* B4664 800C5E54 00000000 */ .word 0x00000000
     /* B4668 800C5E58 00000000 */ .word 0x00000000
-    /* B466C 800C5E5C D08D0480 */ .word func_80048DD0
+    /* B466C 800C5E5C D08D0480 */ .word _._10CModuleMr3
     /* B4670 800C5E60 00000000 */ .word 0x00000000
-    /* B4674 800C5E64 2CD10580 */ .word func_8005D12C
+    /* B4674 800C5E64 2CD10580 */ .word Mr3Setup
     /* B4678 800C5E68 00000000 */ .word 0x00000000
-    /* B467C 800C5E6C 5CD10580 */ .word func_8005D15C
+    /* B467C 800C5E6C 5CD10580 */ .word Mr3Start
     /* B4680 800C5E70 00000000 */ .word 0x00000000
     /* B4684 800C5E74 5C210580 */ .word func_8005215C
     /* B4688 800C5E78 00000000 */ .word 0x00000000
@@ -2982,24 +2982,24 @@ dlabel D_800C5E50
     /* B46E8 800C5ED8 00000000 */ .word 0x00000000
     /* B46EC 800C5EDC FCFE0380 */ .word func_8003FEFC
     /* B46F0 800C5EE0 00000000 */ .word 0x00000000
-    /* B46F4 800C5EE4 C48E0480 */ .word func_80048EC4
+    /* B46F4 800C5EE4 C48E0480 */ .word CModuleMr3DisplayOn
     /* B46F8 800C5EE8 00000000 */ .word 0x00000000
-    /* B46FC 800C5EEC C8900480 */ .word func_800490C8
+    /* B46FC 800C5EEC C8900480 */ .word CModuleMr3DisplayOff
     /* B4700 800C5EF0 00000000 */ .word 0x00000000
-    /* B4704 800C5EF4 1C910480 */ .word func_8004911C
+    /* B4704 800C5EF4 1C910480 */ .word CModuleMr3Attach
     /* B4708 800C5EF8 00000000 */ .word 0x00000000
     /* B470C 800C5EFC 0C970480 */ .word func_8004970C
     /* B4710 800C5F00 00000000 */ .word 0x00000000
-    /* B4714 800C5F04 5CFE0380 */ .word func_8003FE5C
+    /* B4714 800C5F04 5CFE0380 */ .word SetActive__7CModulei
     /* B4718 800C5F08 00000000 */ .word 0x00000000
-    /* B471C 800C5F0C C4FE0380 */ .word func_8003FEC4
+    /* B471C 800C5F0C C4FE0380 */ .word SetVisible__7CModulei
     /* B4720 800C5F10 00000000 */ .word 0x00000000
     /* B4724 800C5F14 78FE0380 */ .word func_8003FE78
     /* B4728 800C5F18 00000000 */ .word 0x00000000
-    /* B472C 800C5F1C A4CD0580 */ .word func_8005CDA4
+    /* B472C 800C5F1C A4CD0580 */ .word Mr3SetupRace
     /* B4730 800C5F20 00000000 */ .word 0x00000000
     /* B4734 800C5F24 B8990480 */ .word func_800499B8
-enddlabel D_800C5E50
+enddlabel _vt.10CModuleMr3
 
 nonmatching D_800C5F28
 
@@ -3507,32 +3507,32 @@ dlabel D_800C64B0
     /* B4CE4 800C64D4 E4C00480 */ .word func_8004C0E4
 enddlabel D_800C64B0
 
-nonmatching D_800C64D8
+nonmatching _vt.12CobjetVFonts
 
-dlabel D_800C64D8
+dlabel _vt.12CobjetVFonts
     /* B4CE8 800C64D8 00000000 */ .word 0x00000000
     /* B4CEC 800C64DC 00000000 */ .word 0x00000000
     /* B4CF0 800C64E0 00000000 */ .word 0x00000000
-    /* B4CF4 800C64E4 04C10480 */ .word func_8004C104
-enddlabel D_800C64D8
+    /* B4CF4 800C64E4 04C10480 */ .word _._12CobjetVFonts
+enddlabel _vt.12CobjetVFonts
 
-nonmatching D_800C64E8
+nonmatching _vt.9CobjetHud
 
-dlabel D_800C64E8
+dlabel _vt.9CobjetHud
     /* B4CF8 800C64E8 00000000 */ .word 0x00000000
     /* B4CFC 800C64EC 00000000 */ .word 0x00000000
     /* B4D00 800C64F0 00000000 */ .word 0x00000000
-    /* B4D04 800C64F4 2CC10480 */ .word func_8004C12C
-enddlabel D_800C64E8
+    /* B4D04 800C64F4 2CC10480 */ .word _._9CobjetHud
+enddlabel _vt.9CobjetHud
 
-nonmatching D_800C64F8
+nonmatching _vt.14Cobjet2dVFonts
 
-dlabel D_800C64F8
+dlabel _vt.14Cobjet2dVFonts
     /* B4D08 800C64F8 00000000 */ .word 0x00000000
     /* B4D0C 800C64FC 00000000 */ .word 0x00000000
     /* B4D10 800C6500 00000000 */ .word 0x00000000
-    /* B4D14 800C6504 4CC10480 */ .word func_8004C14C
-enddlabel D_800C64F8
+    /* B4D14 800C6504 4CC10480 */ .word _._14Cobjet2dVFonts
+enddlabel _vt.14Cobjet2dVFonts
 
 nonmatching D_800C6508
 
@@ -5636,76 +5636,76 @@ dlabel D_800C7684
     /* B5EA8 800C7698 1C740680 */ .word func_8006741C
 enddlabel D_800C7684
 
-nonmatching D_800C769C
+nonmatching gHudSpriteVtable
 
-dlabel D_800C769C
+dlabel gHudSpriteVtable
     /* B5EAC 800C769C 00000000 */ .word 0x00000000
     /* B5EB0 800C76A0 00000000 */ .word 0x00000000
     /* B5EB4 800C76A4 00000000 */ .word 0x00000000
-    /* B5EB8 800C76A8 14A80680 */ .word func_8006A814
+    /* B5EB8 800C76A8 14A80680 */ .word HudSpriteReset
     /* B5EBC 800C76AC 00000000 */ .word 0x00000000
-    /* B5EC0 800C76B0 D8A00680 */ .word func_8006A0D8
+    /* B5EC0 800C76B0 D8A00680 */ .word HudItemUpdate
     /* B5EC4 800C76B4 00000000 */ .word 0x00000000
-    /* B5EC8 800C76B8 48A80680 */ .word func_8006A848
+    /* B5EC8 800C76B8 48A80680 */ .word HudSpriteDraw
     /* B5ECC 800C76BC 00000000 */ .word 0x00000000
-    /* B5ED0 800C76C0 D0A00680 */ .word func_8006A0D0
+    /* B5ED0 800C76C0 D0A00680 */ .word HudItemAdded
     /* B5ED4 800C76C4 00000000 */ .word 0x00000000
-    /* B5ED8 800C76C8 24A20680 */ .word func_8006A224
+    /* B5ED8 800C76C8 24A20680 */ .word HudItemRelease
     /* B5EDC 800C76CC 00000000 */ .word 0x00000000
-    /* B5EE0 800C76D0 48BB0680 */ .word func_8006BB48
+    /* B5EE0 800C76D0 48BB0680 */ .word HudSpriteIsUsed
     /* B5EE4 800C76D4 00000000 */ .word 0x00000000
-    /* B5EE8 800C76D8 B89F0680 */ .word func_80069FB8
-enddlabel D_800C769C
+    /* B5EE8 800C76D8 B89F0680 */ .word HudItemPlace
+enddlabel gHudSpriteVtable
 
-nonmatching D_800C76DC
+nonmatching gHudTextVtable
 
-dlabel D_800C76DC
+dlabel gHudTextVtable
     /* B5EEC 800C76DC 00000000 */ .word 0x00000000
     /* B5EF0 800C76E0 00000000 */ .word 0x00000000
     /* B5EF4 800C76E4 00000000 */ .word 0x00000000
-    /* B5EF8 800C76E8 94A20680 */ .word func_8006A294
+    /* B5EF8 800C76E8 94A20680 */ .word HudTextReset
     /* B5EFC 800C76EC 00000000 */ .word 0x00000000
-    /* B5F00 800C76F0 D8A00680 */ .word func_8006A0D8
+    /* B5F00 800C76F0 D8A00680 */ .word HudItemUpdate
     /* B5F04 800C76F4 00000000 */ .word 0x00000000
-    /* B5F08 800C76F8 E4A30680 */ .word func_8006A3E4
+    /* B5F08 800C76F8 E4A30680 */ .word HudTextDraw
     /* B5F0C 800C76FC 00000000 */ .word 0x00000000
-    /* B5F10 800C7700 D0A00680 */ .word func_8006A0D0
+    /* B5F10 800C7700 D0A00680 */ .word HudItemAdded
     /* B5F14 800C7704 00000000 */ .word 0x00000000
-    /* B5F18 800C7708 20A40680 */ .word func_8006A420
+    /* B5F18 800C7708 20A40680 */ .word HudTextRelease
     /* B5F1C 800C770C 00000000 */ .word 0x00000000
-    /* B5F20 800C7710 5CBB0680 */ .word func_8006BB5C
+    /* B5F20 800C7710 5CBB0680 */ .word HudTextIsUsed
     /* B5F24 800C7714 00000000 */ .word 0x00000000
-    /* B5F28 800C7718 B89F0680 */ .word func_80069FB8
+    /* B5F28 800C7718 B89F0680 */ .word HudItemPlace
     /* B5F2C 800C771C 00000000 */ .word 0x00000000
-    /* B5F30 800C7720 D4A20680 */ .word func_8006A2D4
-enddlabel D_800C76DC
+    /* B5F30 800C7720 D4A20680 */ .word HudTextDrawAt
+enddlabel gHudTextVtable
 
-nonmatching D_800C7724
+nonmatching gHudItemVtable
 
-dlabel D_800C7724
+dlabel gHudItemVtable
     /* B5F34 800C7724 00000000 */ .word 0x00000000
     /* B5F38 800C7728 00000000 */ .word 0x00000000
     /* B5F3C 800C772C 00000000 */ .word 0x00000000
-    /* B5F40 800C7730 849F0680 */ .word func_80069F84
+    /* B5F40 800C7730 849F0680 */ .word HudItemReset
     /* B5F44 800C7734 00000000 */ .word 0x00000000
-    /* B5F48 800C7738 D8A00680 */ .word func_8006A0D8
+    /* B5F48 800C7738 D8A00680 */ .word HudItemUpdate
     /* B5F4C 800C773C 00000000 */ .word 0x00000000
-    /* B5F50 800C7740 B4A10680 */ .word func_8006A1B4
+    /* B5F50 800C7740 B4A10680 */ .word HudItemDraw
     /* B5F54 800C7744 00000000 */ .word 0x00000000
-    /* B5F58 800C7748 D0A00680 */ .word func_8006A0D0
+    /* B5F58 800C7748 D0A00680 */ .word HudItemAdded
     /* B5F5C 800C774C 00000000 */ .word 0x00000000
-    /* B5F60 800C7750 24A20680 */ .word func_8006A224
+    /* B5F60 800C7750 24A20680 */ .word HudItemRelease
     /* B5F64 800C7754 00000000 */ .word 0x00000000
-    /* B5F68 800C7758 68BB0680 */ .word func_8006BB68
+    /* B5F68 800C7758 68BB0680 */ .word HudItemIsUsed
     /* B5F6C 800C775C 00000000 */ .word 0x00000000
-    /* B5F70 800C7760 B89F0680 */ .word func_80069FB8
-enddlabel D_800C7724
+    /* B5F70 800C7760 B89F0680 */ .word HudItemPlace
+enddlabel gHudItemVtable
 
-nonmatching D_800C7764
+nonmatching gReplayDesyncs
 
-dlabel D_800C7764
+dlabel gReplayDesyncs
     /* B5F74 800C7764 00000000 */ .word 0x00000000
-enddlabel D_800C7764
+enddlabel gReplayDesyncs
 
 .align 2
 nonmatching D_800C7768
@@ -6553,9 +6553,9 @@ dlabel D_800C79F4
 .align 2
 enddlabel D_800C79F4
 
-nonmatching D_800C79F8
+nonmatching gSfxRaceNames
 
-dlabel D_800C79F8
+dlabel gSfxRaceNames
     /* B6208 800C79F8 68770C80 */ .word D_800C7768
     /* B620C 800C79FC 00000000 */ .word 0x00000000
     /* B6210 800C7A00 70770C80 */ .word D_800C7770
@@ -6744,7 +6744,7 @@ dlabel D_800C79F8
     /* B64EC 800C7CDC 40000000 */ .word 0x00000040
     /* B64F0 800C7CE0 F4790C80 */ .word D_800C79F4
     /* B64F4 800C7CE4 41000000 */ .word 0x00000041
-enddlabel D_800C79F8
+enddlabel gSfxRaceNames
 
 .align 2
 nonmatching D_800C7CE8
@@ -6926,9 +6926,9 @@ dlabel D_800C7DD0
 .align 2
 enddlabel D_800C7DD0
 
-nonmatching D_800C7DD8
+nonmatching gSfxMenuNames
 
-dlabel D_800C7DD8
+dlabel gSfxMenuNames
     /* B65E8 800C7DD8 68770C80 */ .word D_800C7768
     /* B65EC 800C7DDC 00000000 */ .word 0x00000000
     /* B65F0 800C7DE0 70770C80 */ .word D_800C7770
@@ -6955,7 +6955,7 @@ dlabel D_800C7DD8
     /* B6644 800C7E34 0A000000 */ .word 0x0000000A
     /* B6648 800C7E38 D07D0C80 */ .word D_800C7DD0
     /* B664C 800C7E3C 0C000000 */ .word 0x0000000C
-enddlabel D_800C7DD8
+enddlabel gSfxMenuNames
 
 .align 2
 nonmatching D_800C7E40
@@ -7047,11 +7047,11 @@ dlabel D_800C7E88
 .align 2
 enddlabel D_800C7E88
 
-nonmatching D_800C7E94
+nonmatching gSfxBanks
 
-dlabel D_800C7E94
+dlabel gSfxBanks
     /* B66A4 800C7E94 407E0C80 */ .word D_800C7E40
-enddlabel D_800C7E94
+enddlabel gSfxBanks
 
 nonmatching D_800C7E98
 
@@ -7196,9 +7196,9 @@ dlabel D_800C7E9A
     /* B6727 800C7F17 */ .byte 0x80
 enddlabel D_800C7E9A
 
-nonmatching D_800C7F18
+nonmatching gSfxVolumes
 
-dlabel D_800C7F18
+dlabel gSfxVolumes
     /* B6728 800C7F18 */ .short 0x003F
     /* B672A 800C7F1A */ .short 0x003F
     /* B672C 800C7F1C */ .short 0x003F
@@ -7207,13 +7207,13 @@ dlabel D_800C7F18
     /* B6732 800C7F22 */ .short 0x003F
     /* B6734 800C7F24 */ .short 0x003F
     /* B6736 800C7F26 */ .short 0x0000
-enddlabel D_800C7F18
+enddlabel gSfxVolumes
 
-nonmatching D_800C7F28
+nonmatching gSceneSounds
 
-dlabel D_800C7F28
+dlabel gSceneSounds
     /* B6738 800C7F28 00000000 */ .word 0x00000000
-enddlabel D_800C7F28
+enddlabel gSceneSounds
 
 nonmatching D_800C7F2C
 
@@ -7252,11 +7252,11 @@ dlabel D_800C7F48
 .align 2
 enddlabel D_800C7F48
 
-nonmatching D_800C7F5C
+nonmatching gSfxReverbs
 
-dlabel D_800C7F5C
+dlabel gSfxReverbs
     /* B676C 800C7F5C */ .byte 0x01
-enddlabel D_800C7F5C
+enddlabel gSfxReverbs
 
 nonmatching D_800C7F5D
 
@@ -7329,9 +7329,9 @@ dlabel D_800C7F60
     /* B679F 800C7F8F */ .byte 0x00
 enddlabel D_800C7F60
 
-nonmatching D_800C7F90
+nonmatching gSceneSoundPlayer
 
-dlabel D_800C7F90
+dlabel gSceneSoundPlayer
     /* B67A0 800C7F90 FFFFFFFF */ .word 0xFFFFFFFF
     /* B67A4 800C7F94 4040FF00 */ .word 0x00FF4040
     /* B67A8 800C7F98 FF404000 */ .word 0x004040FF
@@ -7351,7 +7351,7 @@ dlabel D_800C7F90
     /* B67E0 800C7FD0 79000000 */ .word 0x00000079
     /* B67E4 800C7FD4 00080000 */ .word 0x00000800
     /* B67E8 800C7FD8 00000000 */ .word 0x00000000
-enddlabel D_800C7F90
+enddlabel gSceneSoundPlayer
 
 nonmatching D_800C7FDC
 
@@ -7876,62 +7876,62 @@ dlabel D_800C83B8
 .align 2
 enddlabel D_800C83B8
 
-nonmatching D_800C83C0
+nonmatching gSfxVolumeGroups
 
-dlabel D_800C83C0
+dlabel gSfxVolumeGroups
     /* B6BD0 800C83C0 94830C80 */ .word D_800C8394
     /* B6BD4 800C83C4 9C830C80 */ .word D_800C839C
     /* B6BD8 800C83C8 A8830C80 */ .word D_800C83A8
     /* B6BDC 800C83CC B0830C80 */ .word D_800C83B0
     /* B6BE0 800C83D0 B8830C80 */ .word D_800C83B8
     /* B6BE4 800C83D4 00000000 */ .word 0x00000000
-enddlabel D_800C83C0
+enddlabel gSfxVolumeGroups
 
-nonmatching D_800C83D8
+nonmatching gBikeSoundAVtable
 
-dlabel D_800C83D8
+dlabel gBikeSoundAVtable
     /* B6BE8 800C83D8 00000000 */ .word 0x00000000
     /* B6BEC 800C83DC 00000000 */ .word 0x00000000
     /* B6BF0 800C83E0 00000000 */ .word 0x00000000
-    /* B6BF4 800C83E4 DCE90680 */ .word func_8006E9DC
+    /* B6BF4 800C83E4 DCE90680 */ .word BikeSoundASetup
     /* B6BF8 800C83E8 00000000 */ .word 0x00000000
-    /* B6BFC 800C83EC 48EA0680 */ .word func_8006EA48
+    /* B6BFC 800C83EC 48EA0680 */ .word BikeSoundAReset
     /* B6C00 800C83F0 00000000 */ .word 0x00000000
-    /* B6C04 800C83F4 88EA0680 */ .word func_8006EA88
+    /* B6C04 800C83F4 88EA0680 */ .word BikeSoundAStop
     /* B6C08 800C83F8 00000000 */ .word 0x00000000
-    /* B6C0C 800C83FC 54EB0680 */ .word func_8006EB54
-enddlabel D_800C83D8
+    /* B6C0C 800C83FC 54EB0680 */ .word BikeSoundAUpdate
+enddlabel gBikeSoundAVtable
 
-nonmatching D_800C8400
+nonmatching gBikeSoundBVtable
 
-dlabel D_800C8400
+dlabel gBikeSoundBVtable
     /* B6C10 800C8400 00000000 */ .word 0x00000000
     /* B6C14 800C8404 00000000 */ .word 0x00000000
     /* B6C18 800C8408 00000000 */ .word 0x00000000
-    /* B6C1C 800C840C 28E30680 */ .word func_8006E328
+    /* B6C1C 800C840C 28E30680 */ .word BikeSoundBSetup
     /* B6C20 800C8410 00000000 */ .word 0x00000000
-    /* B6C24 800C8414 78E30680 */ .word func_8006E378
+    /* B6C24 800C8414 78E30680 */ .word BikeSoundBReset
     /* B6C28 800C8418 00000000 */ .word 0x00000000
-    /* B6C2C 800C841C C8E30680 */ .word func_8006E3C8
+    /* B6C2C 800C841C C8E30680 */ .word BikeSoundBStop
     /* B6C30 800C8420 00000000 */ .word 0x00000000
-    /* B6C34 800C8424 74E40680 */ .word func_8006E474
-enddlabel D_800C8400
+    /* B6C34 800C8424 74E40680 */ .word BikeSoundBUpdate
+enddlabel gBikeSoundBVtable
 
-nonmatching D_800C8428
+nonmatching gBikeSoundVtable
 
-dlabel D_800C8428
+dlabel gBikeSoundVtable
     /* B6C38 800C8428 00000000 */ .word 0x00000000
     /* B6C3C 800C842C 00000000 */ .word 0x00000000
     /* B6C40 800C8430 00000000 */ .word 0x00000000
-    /* B6C44 800C8434 88E00680 */ .word func_8006E088
+    /* B6C44 800C8434 88E00680 */ .word BikeSoundSetup
     /* B6C48 800C8438 00000000 */ .word 0x00000000
-    /* B6C4C 800C843C C0E00680 */ .word func_8006E0C0
+    /* B6C4C 800C843C C0E00680 */ .word BikeSoundReset
     /* B6C50 800C8440 00000000 */ .word 0x00000000
-    /* B6C54 800C8444 FCE00680 */ .word func_8006E0FC
+    /* B6C54 800C8444 FCE00680 */ .word BikeSoundStop
     /* B6C58 800C8448 00000000 */ .word 0x00000000
-    /* B6C5C 800C844C 44E10680 */ .word func_8006E144
+    /* B6C5C 800C844C 44E10680 */ .word BikeSoundUpdate
     /* B6C60 800C8450 00000000 */ .word 0x00000000
-enddlabel D_800C8428
+enddlabel gBikeSoundVtable
 
 nonmatching D_800C8454
 
@@ -8174,112 +8174,112 @@ dlabel D_800C872C
     /* B6F48 800C8738 00000000 */ .word 0x00000000
 enddlabel D_800C872C
 
-nonmatching D_800C873C
+nonmatching gCobjetAnims
 
-dlabel D_800C873C
+dlabel gCobjetAnims
     /* B6F4C 800C873C 00000000 */ .word 0x00000000
-enddlabel D_800C873C
+enddlabel gCobjetAnims
 
-nonmatching D_800C8740
+nonmatching gCobjetAnimated
 
-dlabel D_800C8740
+dlabel gCobjetAnimated
     /* B6F50 800C8740 00000000 */ .word 0x00000000
-enddlabel D_800C8740
+enddlabel gCobjetAnimated
 
-nonmatching D_800C8744
+nonmatching gCanimBaseVtable
 
-dlabel D_800C8744
+dlabel gCanimBaseVtable
     /* B6F54 800C8744 00000000 */ .word 0x00000000
     /* B6F58 800C8748 00000000 */ .word 0x00000000
     /* B6F5C 800C874C 00000000 */ .word 0x00000000
-    /* B6F60 800C8750 AC450780 */ .word func_800745AC
+    /* B6F60 800C8750 AC450780 */ .word CanimBaseDelete
     /* B6F64 800C8754 00000000 */ .word 0x00000000
-    /* B6F68 800C8758 A8460780 */ .word func_800746A8
+    /* B6F68 800C8758 A8460780 */ .word CanimBaseNewKey
     /* B6F6C 800C875C 00000000 */ .word 0x00000000
-    /* B6F70 800C8760 C84A0780 */ .word func_80074AC8
+    /* B6F70 800C8760 C84A0780 */ .word CanimBaseUpdate
     /* B6F74 800C8764 00000000 */ .word 0x00000000
-    /* B6F78 800C8768 284D0780 */ .word func_80074D28
+    /* B6F78 800C8768 284D0780 */ .word CanimBaseApplyKey
     /* B6F7C 800C876C 00000000 */ .word 0x00000000
-    /* B6F80 800C8770 204D0780 */ .word func_80074D20
+    /* B6F80 800C8770 204D0780 */ .word CanimBaseKeepState
     /* B6F84 800C8774 00000000 */ .word 0x00000000
-    /* B6F88 800C8778 B0460780 */ .word func_800746B0
-enddlabel D_800C8744
+    /* B6F88 800C8778 B0460780 */ .word CanimBaseStart
+enddlabel gCanimBaseVtable
 
-nonmatching D_800C877C
+nonmatching _vt.15CanimMoveCamera
 
-dlabel D_800C877C
+dlabel _vt.15CanimMoveCamera
     /* B6F8C 800C877C 00000000 */ .word 0x00000000
     /* B6F90 800C8780 00000000 */ .word 0x00000000
     /* B6F94 800C8784 00000000 */ .word 0x00000000
-    /* B6F98 800C8788 68650780 */ .word func_80076568
+    /* B6F98 800C8788 68650780 */ .word _._15CanimMoveCamera
     /* B6F9C 800C878C 00000000 */ .word 0x00000000
-    /* B6FA0 800C8790 40540780 */ .word func_80075440
+    /* B6FA0 800C8790 40540780 */ .word CanimMoveNewKey
     /* B6FA4 800C8794 00000000 */ .word 0x00000000
-    /* B6FA8 800C8798 BC640780 */ .word func_800764BC
+    /* B6FA8 800C8798 BC640780 */ .word CanimMoveCameraUpdate
     /* B6FAC 800C879C 00000000 */ .word 0x00000000
-    /* B6FB0 800C87A0 90630780 */ .word func_80076390
+    /* B6FB0 800C87A0 90630780 */ .word CanimMoveApplyKey
     /* B6FB4 800C87A4 00000000 */ .word 0x00000000
-    /* B6FB8 800C87A8 20640780 */ .word func_80076420
+    /* B6FB8 800C87A8 20640780 */ .word CanimMoveKeepState
     /* B6FBC 800C87AC 00000000 */ .word 0x00000000
-    /* B6FC0 800C87B0 A04D0780 */ .word func_80074DA0
-enddlabel D_800C877C
+    /* B6FC0 800C87B0 A04D0780 */ .word CanimMoveStart
+enddlabel _vt.15CanimMoveCamera
 
-nonmatching D_800C87B4
+nonmatching _vt.9CanimMove
 
-dlabel D_800C87B4
+dlabel _vt.9CanimMove
     /* B6FC4 800C87B4 00000000 */ .word 0x00000000
     /* B6FC8 800C87B8 00000000 */ .word 0x00000000
     /* B6FCC 800C87BC 00000000 */ .word 0x00000000
-    /* B6FD0 800C87C0 784D0780 */ .word func_80074D78
+    /* B6FD0 800C87C0 784D0780 */ .word _._9CanimMove
     /* B6FD4 800C87C4 00000000 */ .word 0x00000000
-    /* B6FD8 800C87C8 40540780 */ .word func_80075440
+    /* B6FD8 800C87C8 40540780 */ .word CanimMoveNewKey
     /* B6FDC 800C87CC 00000000 */ .word 0x00000000
-    /* B6FE0 800C87D0 58500780 */ .word func_80075058
+    /* B6FE0 800C87D0 58500780 */ .word CanimMoveUpdate
     /* B6FE4 800C87D4 00000000 */ .word 0x00000000
-    /* B6FE8 800C87D8 90630780 */ .word func_80076390
+    /* B6FE8 800C87D8 90630780 */ .word CanimMoveApplyKey
     /* B6FEC 800C87DC 00000000 */ .word 0x00000000
-    /* B6FF0 800C87E0 20640780 */ .word func_80076420
+    /* B6FF0 800C87E0 20640780 */ .word CanimMoveKeepState
     /* B6FF4 800C87E4 00000000 */ .word 0x00000000
-    /* B6FF8 800C87E8 A04D0780 */ .word func_80074DA0
-enddlabel D_800C87B4
+    /* B6FF8 800C87E8 A04D0780 */ .word CanimMoveStart
+enddlabel _vt.9CanimMove
 
-nonmatching D_800C87EC
+nonmatching _vt.9CanimSide
 
-dlabel D_800C87EC
+dlabel _vt.9CanimSide
     /* B6FFC 800C87EC 00000000 */ .word 0x00000000
     /* B7000 800C87F0 00000000 */ .word 0x00000000
     /* B7004 800C87F4 00000000 */ .word 0x00000000
-    /* B7008 800C87F8 00660780 */ .word func_80076600
+    /* B7008 800C87F8 00660780 */ .word _._9CanimSide
     /* B700C 800C87FC 00000000 */ .word 0x00000000
-    /* B7010 800C8800 90740780 */ .word func_80077490
+    /* B7010 800C8800 90740780 */ .word CanimSideNewKey
     /* B7014 800C8804 00000000 */ .word 0x00000000
-    /* B7018 800C8808 E8730780 */ .word func_800773E8
+    /* B7018 800C8808 E8730780 */ .word CanimSideUpdate
     /* B701C 800C880C 00000000 */ .word 0x00000000
-    /* B7020 800C8810 48690780 */ .word func_80076948
+    /* B7020 800C8810 48690780 */ .word CanimSideApplyKey
     /* B7024 800C8814 00000000 */ .word 0x00000000
-    /* B7028 800C8818 D86B0780 */ .word func_80076BD8
+    /* B7028 800C8818 D86B0780 */ .word CanimSideKeepState
     /* B702C 800C881C 00000000 */ .word 0x00000000
-    /* B7030 800C8820 58660780 */ .word func_80076658
-enddlabel D_800C87EC
+    /* B7030 800C8820 58660780 */ .word CanimSideStart
+enddlabel _vt.9CanimSide
 
-nonmatching D_800C8824
+nonmatching _vt.11CanimVertex
 
-dlabel D_800C8824
+dlabel _vt.11CanimVertex
     /* B7034 800C8824 00000000 */ .word 0x00000000
     /* B7038 800C8828 00000000 */ .word 0x00000000
     /* B703C 800C882C 00000000 */ .word 0x00000000
-    /* B7040 800C8830 44750780 */ .word func_80077544
+    /* B7040 800C8830 44750780 */ .word _._11CanimVertex
     /* B7044 800C8834 00000000 */ .word 0x00000000
-    /* B7048 800C8838 A07B0780 */ .word func_80077BA0
+    /* B7048 800C8838 A07B0780 */ .word CanimVertexNewKey
     /* B704C 800C883C 00000000 */ .word 0x00000000
-    /* B7050 800C8840 2C790780 */ .word func_8007792C
+    /* B7050 800C8840 2C790780 */ .word CanimVertexUpdate
     /* B7054 800C8844 00000000 */ .word 0x00000000
-    /* B7058 800C8848 F0760780 */ .word func_800776F0
+    /* B7058 800C8848 F0760780 */ .word CanimVertexApplyKey
     /* B705C 800C884C 00000000 */ .word 0x00000000
-    /* B7060 800C8850 44780780 */ .word func_80077844
+    /* B7060 800C8850 44780780 */ .word CanimVertexKeepState
     /* B7064 800C8854 00000000 */ .word 0x00000000
-    /* B7068 800C8858 9C750780 */ .word func_8007759C
-enddlabel D_800C8824
+    /* B7068 800C8858 9C750780 */ .word CanimVertexStart
+enddlabel _vt.11CanimVertex
 
 nonmatching D_800C885C
 
@@ -8455,87 +8455,87 @@ dlabel D_800C896C
     /* B71DC 800C89CC 00000000 */ .word 0x00000000
 enddlabel D_800C896C
 
-nonmatching D_800C89D0
+nonmatching gFontFlags
 
-dlabel D_800C89D0
+dlabel gFontFlags
     /* B71E0 800C89D0 00000000 */ .word 0x00000000
-enddlabel D_800C89D0
+enddlabel gFontFlags
 
-nonmatching D_800C89D4
+nonmatching gFontMode
 
-dlabel D_800C89D4
+dlabel gFontMode
     /* B71E4 800C89D4 */ .byte 0x00
-enddlabel D_800C89D4
+enddlabel gFontMode
 
-nonmatching D_800C89D5
+nonmatching gFontGrey
 
-dlabel D_800C89D5
+dlabel gFontGrey
     /* B71E5 800C89D5 */ .byte 0x00
     /* B71E6 800C89D6 */ .byte 0x00
     /* B71E7 800C89D7 */ .byte 0x00
-enddlabel D_800C89D5
+enddlabel gFontGrey
 
-nonmatching D_800C89D8
+nonmatching gFontColour
 
-dlabel D_800C89D8
+dlabel gFontColour
     /* B71E8 800C89D8 */ .byte 0x00
-enddlabel D_800C89D8
+enddlabel gFontColour
 
-nonmatching D_800C89D9
+nonmatching gFontColourG
 
-dlabel D_800C89D9
+dlabel gFontColourG
     /* B71E9 800C89D9 */ .byte 0x00
-enddlabel D_800C89D9
+enddlabel gFontColourG
 
-nonmatching D_800C89DA
+nonmatching gFontColourB
 
-dlabel D_800C89DA
+dlabel gFontColourB
     /* B71EA 800C89DA */ .byte 0x00
     /* B71EB 800C89DB */ .byte 0x00
-enddlabel D_800C89DA
+enddlabel gFontColourB
 
-nonmatching D_800C89DC
+nonmatching gFontPrimColour
 
-dlabel D_800C89DC
+dlabel gFontPrimColour
     /* B71EC 800C89DC 00000000 */ .word 0x00000000
-enddlabel D_800C89DC
+enddlabel gFontPrimColour
 
-nonmatching D_800C89E0
+nonmatching gFontSpacing
 
-dlabel D_800C89E0
+dlabel gFontSpacing
     /* B71F0 800C89E0 FFFFFFFF */ .word 0xFFFFFFFF
-enddlabel D_800C89E0
+enddlabel gFontSpacing
 
-nonmatching D_800C89E4
+nonmatching gFontPalette
 
-dlabel D_800C89E4
+dlabel gFontPalette
     /* B71F4 800C89E4 */ .short 0xFFFF
     /* B71F6 800C89E6 */ .short 0x0000
-enddlabel D_800C89E4
+enddlabel gFontPalette
 
-nonmatching D_800C89E8
+nonmatching gFontTable
 
-dlabel D_800C89E8
+dlabel gFontTable
     /* B71F8 800C89E8 00000000 */ .word 0x00000000
-enddlabel D_800C89E8
+enddlabel gFontTable
 
-nonmatching D_800C89EC
+nonmatching gFontBlink
 
-dlabel D_800C89EC
+dlabel gFontBlink
     /* B71FC 800C89EC 00000000 */ .word 0x00000000
-enddlabel D_800C89EC
+enddlabel gFontBlink
 
-nonmatching D_800C89F0
+nonmatching gFontBlinkFalling
 
-dlabel D_800C89F0
+dlabel gFontBlinkFalling
     /* B7200 800C89F0 00000000 */ .word 0x00000000
-enddlabel D_800C89F0
+enddlabel gFontBlinkFalling
 
-nonmatching D_800C89F4
+nonmatching gRacePanel
 
-dlabel D_800C89F4
+dlabel gRacePanel
     /* B7204 800C89F4 00000000 */ .word 0x00000000
-enddlabel D_800C89F4
+enddlabel gRacePanel
 
 nonmatching D_800C89F8
 
@@ -8605,9 +8605,9 @@ dlabel D_800C8A74
     /* B7288 800C8A78 17000000 */ .word 0x00000017
 enddlabel D_800C8A74
 
-nonmatching D_800C8A7C
+nonmatching gDashboardDef
 
-dlabel D_800C8A7C
+dlabel gDashboardDef
     /* B728C 800C8A7C 0C000100 */ .word 0x0001000C
     /* B7290 800C8A80 09004F0A */ .word 0x0A4F0009
     /* B7294 800C8A84 00000F00 */ .word 0x000F0000
@@ -8621,7 +8621,7 @@ dlabel D_800C8A7C
     /* B72B4 800C8AA4 A0A0A000 */ .word 0x00A0A0A0
     /* B72B8 800C8AA8 FF000000 */ .word 0x000000FF
     /* B72BC 800C8AAC A0000000 */ .word 0x000000A0
-enddlabel D_800C8A7C
+enddlabel gDashboardDef
 
 .align 2
 nonmatching D_800C8AB0
@@ -9079,11 +9079,11 @@ dlabel gSubdivQuadSplit
     /* B759B 800C8D8B */ .byte 0x00
 enddlabel gSubdivQuadSplit
 
-nonmatching D_800C8D8C
+nonmatching gKernTables
 
-dlabel D_800C8D8C
+dlabel gKernTables
     /* B759C 800C8D8C 00000000 */ .word 0x00000000
-enddlabel D_800C8D8C
+enddlabel gKernTables
 
 nonmatching gScreen
 
@@ -9091,11 +9091,11 @@ dlabel gScreen
     /* B75A0 800C8D90 00000000 */ .word 0x00000000
 enddlabel gScreen
 
-nonmatching D_800C8D94
+nonmatching gVrm
 
-dlabel D_800C8D94
+dlabel gVrm
     /* B75A4 800C8D94 00000000 */ .word 0x00000000
-enddlabel D_800C8D94
+enddlabel gVrm
 
 nonmatching D_800C8D98
 
@@ -9655,17 +9655,17 @@ dlabel D_800C9354
 .align 2
 enddlabel D_800C9354
 
-nonmatching D_800C935C
+nonmatching gMenuBindings
 
-dlabel D_800C935C
+dlabel gMenuBindings
     /* B7B6C 800C935C 00000000 */ .word 0x00000000
-enddlabel D_800C935C
+enddlabel gMenuBindings
 
-nonmatching D_800C9360
+nonmatching gOptionBindings
 
-dlabel D_800C9360
+dlabel gOptionBindings
     /* B7B70 800C9360 00000000 */ .word 0x00000000
-enddlabel D_800C9360
+enddlabel gOptionBindings
 
 nonmatching gCheatSeqs
 
@@ -10180,98 +10180,98 @@ dlabel D_800C9740
 .align 2
 enddlabel D_800C9740
 
-nonmatching D_800C9750
+nonmatching gMenuHooks
 
-dlabel D_800C9750
+dlabel gMenuHooks
     /* B7F60 800C9750 00950C80 */ .word D_800C9500
-    /* B7F64 800C9754 D8FC0980 */ .word func_8009FCD8
+    /* B7F64 800C9754 D8FC0980 */ .word MenuDragsterOpen
     /* B7F68 800C9758 10950C80 */ .word D_800C9510
-    /* B7F6C 800C975C 60FD0980 */ .word func_8009FD60
+    /* B7F6C 800C975C 60FD0980 */ .word MenuTrialOpen
     /* B7F70 800C9760 1C950C80 */ .word D_800C951C
-    /* B7F74 800C9764 E8FD0980 */ .word func_8009FDE8
+    /* B7F74 800C9764 E8FD0980 */ .word MenuTrafficOpen
     /* B7F78 800C9768 28950C80 */ .word D_800C9528
-    /* B7F7C 800C976C A4C90980 */ .word func_8009C9A4
+    /* B7F7C 800C976C A4C90980 */ .word MenuSrChampPreOpen
     /* B7F80 800C9770 38950C80 */ .word D_800C9538
-    /* B7F84 800C9774 04CB0980 */ .word func_8009CB04
+    /* B7F84 800C9774 04CB0980 */ .word MenuSrSinglePreOpen
     /* B7F88 800C9778 48950C80 */ .word D_800C9548
-    /* B7F8C 800C977C 24CD0980 */ .word func_8009CD24
+    /* B7F8C 800C977C 24CD0980 */ .word MenuLectureOpen
     /* B7F90 800C9780 54950C80 */ .word D_800C9554
-    /* B7F94 800C9784 78CD0980 */ .word func_8009CD78
+    /* B7F94 800C9784 78CD0980 */ .word MenuLectureClose
     /* B7F98 800C9788 64950C80 */ .word D_800C9564
-    /* B7F9C 800C978C 94C60980 */ .word func_8009C694
+    /* B7F9C 800C978C 94C60980 */ .word MenuStandOpen
     /* B7FA0 800C9790 70950C80 */ .word D_800C9570
-    /* B7FA4 800C9794 4CC80980 */ .word func_8009C84C
+    /* B7FA4 800C9794 4CC80980 */ .word MenuStandClose
     /* B7FA8 800C9798 64950C80 */ .word D_800C9564
-    /* B7FAC 800C979C 94C60980 */ .word func_8009C694
+    /* B7FAC 800C979C 94C60980 */ .word MenuStandOpen
     /* B7FB0 800C97A0 70950C80 */ .word D_800C9570
-    /* B7FB4 800C97A4 4CC80980 */ .word func_8009C84C
+    /* B7FB4 800C97A4 4CC80980 */ .word MenuStandClose
     /* B7FB8 800C97A8 7C950C80 */ .word D_800C957C
     /* B7FBC 800C97AC 88A80980 */ .word func_8009A888
     /* B7FC0 800C97B0 88950C80 */ .word D_800C9588
     /* B7FC4 800C97B4 3CA90980 */ .word func_8009A93C
     /* B7FC8 800C97B8 94950C80 */ .word D_800C9594
-    /* B7FCC 800C97BC E8B50980 */ .word func_8009B5E8
+    /* B7FCC 800C97BC E8B50980 */ .word MenuBdVitesseOpen
     /* B7FD0 800C97C0 A4950C80 */ .word D_800C95A4
-    /* B7FD4 800C97C4 38B80980 */ .word func_8009B838
+    /* B7FD4 800C97C4 38B80980 */ .word MenuBdVitesseClose
     /* B7FD8 800C97C8 B4950C80 */ .word D_800C95B4
     /* B7FDC 800C97CC 1CA60980 */ .word func_8009A61C
     /* B7FE0 800C97D0 C8950C80 */ .word D_800C95C8
     /* B7FE4 800C97D4 64A70980 */ .word func_8009A764
     /* B7FE8 800C97D8 DC950C80 */ .word D_800C95DC
-    /* B7FEC 800C97DC 18CC0980 */ .word func_8009CC18
+    /* B7FEC 800C97DC 18CC0980 */ .word MenuFirstPageOpen
     /* B7FF0 800C97E0 E8950C80 */ .word D_800C95E8
-    /* B7FF4 800C97E4 ECCC0980 */ .word func_8009CCEC
+    /* B7FF4 800C97E4 ECCC0980 */ .word MenuFirstPageClose
     /* B7FF8 800C97E8 F8950C80 */ .word D_800C95F8
-    /* B7FFC 800C97EC 5CD20980 */ .word func_8009D25C
+    /* B7FFC 800C97EC 5CD20980 */ .word MenuStartStart
     /* B8000 800C97F0 04960C80 */ .word D_800C9604
-    /* B8004 800C97F4 54E90980 */ .word func_8009E954
+    /* B8004 800C97F4 54E90980 */ .word MenuMotosOpen
     /* B8008 800C97F8 10960C80 */ .word D_800C9610
-    /* B800C 800C97FC D0EA0980 */ .word func_8009EAD0
+    /* B800C 800C97FC D0EA0980 */ .word MenuMotosClose
     /* B8010 800C9800 1C960C80 */ .word D_800C961C
-    /* B8014 800C9804 54E90980 */ .word func_8009E954
+    /* B8014 800C9804 54E90980 */ .word MenuMotosOpen
     /* B8018 800C9808 28960C80 */ .word D_800C9628
-    /* B801C 800C980C D0EA0980 */ .word func_8009EAD0
+    /* B801C 800C980C D0EA0980 */ .word MenuMotosClose
     /* B8020 800C9810 34960C80 */ .word D_800C9634
-    /* B8024 800C9814 00FC0980 */ .word func_8009FC00
+    /* B8024 800C9814 00FC0980 */ .word MenuWorldOpen
     /* B8028 800C9818 40960C80 */ .word D_800C9640
-    /* B802C 800C981C 00FC0980 */ .word func_8009FC00
+    /* B802C 800C981C 00FC0980 */ .word MenuWorldOpen
     /* B8030 800C9820 4C960C80 */ .word D_800C964C
-    /* B8034 800C9824 80F10980 */ .word func_8009F180
+    /* B8034 800C9824 80F10980 */ .word MenuSaveOpen
     /* B8038 800C9828 58960C80 */ .word D_800C9658
-    /* B803C 800C982C F8F10980 */ .word func_8009F1F8
+    /* B803C 800C982C F8F10980 */ .word MenuSaveClose
     /* B8040 800C9830 64960C80 */ .word D_800C9664
-    /* B8044 800C9834 A8DD0980 */ .word func_8009DDA8
+    /* B8044 800C9834 A8DD0980 */ .word MenuLoadOpen
     /* B8048 800C9838 70960C80 */ .word D_800C9670
-    /* B804C 800C983C 0CDE0980 */ .word func_8009DE0C
+    /* B804C 800C983C 0CDE0980 */ .word MenuLoadClose
     /* B8050 800C9840 7C960C80 */ .word D_800C967C
-    /* B8054 800C9844 50F40980 */ .word func_8009F450
+    /* B8054 800C9844 50F40980 */ .word MenuScreenPosStart
     /* B8058 800C9848 8C960C80 */ .word D_800C968C
-    /* B805C 800C984C E4F40980 */ .word func_8009F4E4
+    /* B805C 800C984C E4F40980 */ .word MenuScreenPosClose
     /* B8060 800C9850 9C960C80 */ .word D_800C969C
-    /* B8064 800C9854 ECF60980 */ .word func_8009F6EC
+    /* B8064 800C9854 ECF60980 */ .word MenuSoundClose
     /* B8068 800C9858 A8960C80 */ .word D_800C96A8
-    /* B806C 800C985C C8D20980 */ .word func_8009D2C8
+    /* B806C 800C985C C8D20980 */ .word MenuTimeAttackOpen
     /* B8070 800C9860 B8960C80 */ .word D_800C96B8
-    /* B8074 800C9864 D4D20980 */ .word func_8009D2D4
+    /* B8074 800C9864 D4D20980 */ .word MenuTimeAttackClose
     /* B8078 800C9868 C8960C80 */ .word D_800C96C8
-    /* B807C 800C986C 88D20980 */ .word func_8009D288
+    /* B807C 800C986C 88D20980 */ .word MenuScOpen
     /* B8080 800C9870 D4960C80 */ .word D_800C96D4
-    /* B8084 800C9874 88D20980 */ .word func_8009D288
+    /* B8084 800C9874 88D20980 */ .word MenuScOpen
     /* B8088 800C9878 E0960C80 */ .word D_800C96E0
-    /* B808C 800C987C 88D20980 */ .word func_8009D288
+    /* B808C 800C987C 88D20980 */ .word MenuScOpen
     /* B8090 800C9880 EC960C80 */ .word D_800C96EC
-    /* B8094 800C9884 88D20980 */ .word func_8009D288
+    /* B8094 800C9884 88D20980 */ .word MenuScOpen
     /* B8098 800C9888 00970C80 */ .word D_800C9700
-    /* B809C 800C988C 88D20980 */ .word func_8009D288
+    /* B809C 800C988C 88D20980 */ .word MenuScOpen
     /* B80A0 800C9890 10970C80 */ .word D_800C9710
-    /* B80A4 800C9894 88D20980 */ .word func_8009D288
+    /* B80A4 800C9894 88D20980 */ .word MenuScOpen
     /* B80A8 800C9898 20970C80 */ .word D_800C9720
-    /* B80AC 800C989C 88D20980 */ .word func_8009D288
+    /* B80AC 800C989C 88D20980 */ .word MenuScOpen
     /* B80B0 800C98A0 30970C80 */ .word D_800C9730
-    /* B80B4 800C98A4 88D20980 */ .word func_8009D288
+    /* B80B4 800C98A4 88D20980 */ .word MenuScOpen
     /* B80B8 800C98A8 40970C80 */ .word D_800C9740
-    /* B80BC 800C98AC 88D20980 */ .word func_8009D288
-enddlabel D_800C9750
+    /* B80BC 800C98AC 88D20980 */ .word MenuScOpen
+enddlabel gMenuHooks
 
 .align 2
 nonmatching D_800C98B0
@@ -10345,26 +10345,26 @@ dlabel D_800C98E8
 .align 2
 enddlabel D_800C98E8
 
-nonmatching D_800C98F4
+nonmatching gMenuActions
 
-dlabel D_800C98F4
+dlabel gMenuActions
     /* B8104 800C98F4 B0980C80 */ .word D_800C98B0
-    /* B8108 800C98F8 F8B80980 */ .word func_8009B8F8
+    /* B8108 800C98F8 F8B80980 */ .word MenuActionPignon
     /* B810C 800C98FC B8980C80 */ .word D_800C98B8
-    /* B8110 800C9900 84C90980 */ .word func_8009C984
+    /* B8110 800C9900 84C90980 */ .word MenuActionClear
     /* B8114 800C9904 C0980C80 */ .word D_800C98C0
-    /* B8118 800C9908 44C90980 */ .word func_8009C944
+    /* B8118 800C9908 44C90980 */ .word MenuActionPitsYes
     /* B811C 800C990C C8980C80 */ .word D_800C98C8
-    /* B8120 800C9910 64C90980 */ .word func_8009C964
+    /* B8120 800C9910 64C90980 */ .word MenuActionPitsNo
     /* B8124 800C9914 D0980C80 */ .word D_800C98D0
     /* B8128 800C9918 40A70980 */ .word func_8009A740
     /* B812C 800C991C D4980C80 */ .word D_800C98D4
-    /* B8130 800C9920 ACCE0980 */ .word func_8009CEAC
+    /* B8130 800C9920 ACCE0980 */ .word MenuActionClearChamp
     /* B8134 800C9924 E0980C80 */ .word D_800C98E0
-    /* B8138 800C9928 80F50980 */ .word func_8009F580
+    /* B8138 800C9928 80F50980 */ .word MenuActionSndCb
     /* B813C 800C992C E8980C80 */ .word D_800C98E8
-    /* B8140 800C9930 58F50980 */ .word func_8009F558
-enddlabel D_800C98F4
+    /* B8140 800C9930 58F50980 */ .word MenuActionSndMasterCb
+enddlabel gMenuActions
 
 .align 2
 nonmatching D_800C9934
@@ -10573,56 +10573,56 @@ dlabel D_800C9A60
 .align 2
 enddlabel D_800C9A60
 
-nonmatching D_800C9A6C
+nonmatching gMenuCallbacks
 
-dlabel D_800C9A6C
+dlabel gMenuCallbacks
     /* B827C 800C9A6C 34990C80 */ .word D_800C9934
-    /* B8280 800C9A70 58FB0980 */ .word func_8009FB58
+    /* B8280 800C9A70 58FB0980 */ .word MenuSrDisp
     /* B8284 800C9A74 40990C80 */ .word D_800C9940
-    /* B8288 800C9A78 58FB0980 */ .word func_8009FB58
+    /* B8288 800C9A78 58FB0980 */ .word MenuSrDisp
     /* B828C 800C9A7C 50990C80 */ .word D_800C9950
-    /* B8290 800C9A80 90DF0980 */ .word func_8009DF90
+    /* B8290 800C9A80 90DF0980 */ .word MenuLectureHandle
     /* B8294 800C9A84 60990C80 */ .word D_800C9960
-    /* B8298 800C9A88 34C50980 */ .word func_8009C534
+    /* B8298 800C9A88 34C50980 */ .word MenuStandHandle
     /* B829C 800C9A8C 6C990C80 */ .word D_800C996C
     /* B82A0 800C9A90 2CAA0980 */ .word func_8009AA2C
     /* B82A4 800C9A94 78990C80 */ .word D_800C9978
-    /* B82A8 800C9A98 B4B90980 */ .word func_8009B9B4
+    /* B82A8 800C9A98 B4B90980 */ .word MenuBdVitesseDraw
     /* B82AC 800C9A9C 88990C80 */ .word D_800C9988
-    /* B82B0 800C9AA0 BCB80980 */ .word func_8009B8BC
+    /* B82B0 800C9AA0 BCB80980 */ .word MenuBdVitesseHandle
     /* B82B4 800C9AA4 98990C80 */ .word D_800C9998
     /* B82B8 800C9AA8 4CA80980 */ .word func_8009A84C
     /* B82BC 800C9AAC AC990C80 */ .word D_800C99AC
-    /* B82C0 800C9AB0 38CC0980 */ .word func_8009CC38
+    /* B82C0 800C9AB0 38CC0980 */ .word MenuFirstPageDisp
     /* B82C4 800C9AB4 B8990C80 */ .word D_800C99B8
-    /* B82C8 800C9AB8 2CF80980 */ .word func_8009F82C
+    /* B82C8 800C9AB8 2CF80980 */ .word MenuWorldEndDraw
     /* B82CC 800C9ABC C8990C80 */ .word D_800C99C8
-    /* B82D0 800C9AC0 2CF80980 */ .word func_8009F82C
+    /* B82D0 800C9AC0 2CF80980 */ .word MenuWorldEndDraw
     /* B82D4 800C9AC4 D8990C80 */ .word D_800C99D8
-    /* B82D8 800C9AC8 B0FA0980 */ .word func_8009FAB0
+    /* B82D8 800C9AC8 B0FA0980 */ .word MenuWorldDisp
     /* B82DC 800C9ACC E4990C80 */ .word D_800C99E4
-    /* B82E0 800C9AD0 30E90980 */ .word func_8009E930
+    /* B82E0 800C9AD0 30E90980 */ .word MenuMotosHandle
     /* B82E4 800C9AD4 F0990C80 */ .word D_800C99F0
-    /* B82E8 800C9AD8 24E70980 */ .word func_8009E724
+    /* B82E8 800C9AD8 24E70980 */ .word MenuMotosDraw
     /* B82EC 800C9ADC FC990C80 */ .word D_800C99FC
-    /* B82F0 800C9AE0 30E90980 */ .word func_8009E930
+    /* B82F0 800C9AE0 30E90980 */ .word MenuMotosHandle
     /* B82F4 800C9AE4 0C9A0C80 */ .word D_800C9A0C
-    /* B82F8 800C9AE8 24E70980 */ .word func_8009E724
+    /* B82F8 800C9AE8 24E70980 */ .word MenuMotosDraw
     /* B82FC 800C9AEC 189A0C80 */ .word D_800C9A18
-    /* B8300 800C9AF0 90F20980 */ .word func_8009F290
+    /* B8300 800C9AF0 90F20980 */ .word MenuSaveDraw
     /* B8304 800C9AF4 249A0C80 */ .word D_800C9A24
-    /* B8308 800C9AF8 58F20980 */ .word func_8009F258
+    /* B8308 800C9AF8 58F20980 */ .word MenuSaveHandle
     /* B830C 800C9AFC 309A0C80 */ .word D_800C9A30
-    /* B8310 800C9B00 58DF0980 */ .word func_8009DF58
+    /* B8310 800C9B00 58DF0980 */ .word MenuLoadDraw
     /* B8314 800C9B04 3C9A0C80 */ .word D_800C9A3C
-    /* B8318 800C9B08 20DF0980 */ .word func_8009DF20
+    /* B8318 800C9B08 20DF0980 */ .word MenuLoadHandle
     /* B831C 800C9B0C 489A0C80 */ .word D_800C9A48
-    /* B8320 800C9B10 C0F60980 */ .word func_8009F6C0
+    /* B8320 800C9B10 C0F60980 */ .word MenuSoundHandle
     /* B8324 800C9B14 549A0C80 */ .word D_800C9A54
-    /* B8328 800C9B18 F8D10980 */ .word func_8009D1F8
+    /* B8328 800C9B18 F8D10980 */ .word MenuStartDraw
     /* B832C 800C9B1C 609A0C80 */ .word D_800C9A60
-    /* B8330 800C9B20 E4D00980 */ .word func_8009D0E4
-enddlabel D_800C9A6C
+    /* B8330 800C9B20 E4D00980 */ .word MenuStartHandle
+enddlabel gMenuCallbacks
 
 .align 2
 nonmatching D_800C9B24
@@ -10633,21 +10633,21 @@ dlabel D_800C9B24
 .align 2
 enddlabel D_800C9B24
 
-nonmatching D_800C9B30
+nonmatching gOptionHooks
 
-dlabel D_800C9B30
+dlabel gOptionHooks
     /* B8340 800C9B30 249B0C80 */ .word D_800C9B24
-    /* B8344 800C9B34 60F70980 */ .word func_8009F760
-enddlabel D_800C9B30
+    /* B8344 800C9B34 60F70980 */ .word MenuOptionClose
+enddlabel gOptionHooks
 
-nonmatching D_800C9B38
+nonmatching gOptionActions
 
-dlabel D_800C9B38
+dlabel gOptionActions
     /* B8348 800C9B38 E0980C80 */ .word D_800C98E0
-    /* B834C 800C9B3C 80F50980 */ .word func_8009F580
+    /* B834C 800C9B3C 80F50980 */ .word MenuActionSndCb
     /* B8350 800C9B40 E8980C80 */ .word D_800C98E8
-    /* B8354 800C9B44 58F50980 */ .word func_8009F558
-enddlabel D_800C9B38
+    /* B8354 800C9B44 58F50980 */ .word MenuActionSndMasterCb
+enddlabel gOptionActions
 
 .align 2
 nonmatching D_800C9B48
@@ -10658,12 +10658,12 @@ dlabel D_800C9B48
 .align 2
 enddlabel D_800C9B48
 
-nonmatching D_800C9B58
+nonmatching gOptionCallbacks
 
-dlabel D_800C9B58
+dlabel gOptionCallbacks
     /* B8368 800C9B58 489B0C80 */ .word D_800C9B48
-    /* B836C 800C9B5C 34F70980 */ .word func_8009F734
-enddlabel D_800C9B58
+    /* B836C 800C9B5C 34F70980 */ .word MenuOptionHandle
+enddlabel gOptionCallbacks
 
 nonmatching D_800C9B60
 
@@ -10671,12 +10671,12 @@ dlabel D_800C9B60
     /* B8370 800C9B60 00000000 */ .word 0x00000000
 enddlabel D_800C9B60
 
-nonmatching D_800C9B64
+nonmatching gOptionData
 
-dlabel D_800C9B64
+dlabel gOptionData
     /* B8374 800C9B64 609B0C80 */ .word D_800C9B60
     /* B8378 800C9B68 00000000 */ .word 0x00000000
-enddlabel D_800C9B64
+enddlabel gOptionData
 
 .align 2
 nonmatching D_800C9B6C
@@ -10978,31 +10978,31 @@ dlabel D_800C9CD8
 .align 2
 enddlabel D_800C9CD8
 
-nonmatching D_800C9CE0
+nonmatching gSndPreview
 
-dlabel D_800C9CE0
+dlabel gSndPreview
     /* B84F0 800C9CE0 FFFFFFFF */ .word 0xFFFFFFFF
-enddlabel D_800C9CE0
+enddlabel gSndPreview
 
-nonmatching D_800C9CE4
+nonmatching gSndPreviewStopTime
 
-dlabel D_800C9CE4
+dlabel gSndPreviewStopTime
     /* B84F4 800C9CE4 00000000 */ .word 0x00000000
-enddlabel D_800C9CE4
+enddlabel gSndPreviewStopTime
 
-nonmatching D_800C9CE8
+nonmatching gSndPreviewOn
 
-dlabel D_800C9CE8
+dlabel gSndPreviewOn
     /* B84F8 800C9CE8 */ .byte 0x00
-enddlabel D_800C9CE8
+enddlabel gSndPreviewOn
 
-nonmatching D_800C9CE9
+nonmatching gSndPreviewMaster
 
-dlabel D_800C9CE9
+dlabel gSndPreviewMaster
     /* B84F9 800C9CE9 */ .byte 0x00
     /* B84FA 800C9CEA */ .byte 0x00
     /* B84FB 800C9CEB */ .byte 0x00
-enddlabel D_800C9CE9
+enddlabel gSndPreviewMaster
 
 nonmatching D_800C9CEC
 
@@ -11445,11 +11445,11 @@ dlabel D_800C9EE4
     /* B86F4 800C9EE4 00000000 */ .word 0x00000000
 enddlabel D_800C9EE4
 
-nonmatching D_800C9EE8
+nonmatching gChampionships
 
-dlabel D_800C9EE8
+dlabel gChampionships
     /* B86F8 800C9EE8 00000000 */ .word 0x00000000
-enddlabel D_800C9EE8
+enddlabel gChampionships
 
 nonmatching D_800C9EEC
 

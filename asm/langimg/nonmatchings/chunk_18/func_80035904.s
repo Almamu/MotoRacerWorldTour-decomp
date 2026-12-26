@@ -115,7 +115,7 @@ glabel func_80035904
     /* 242A8 80035A98 8000A0AF */   sw        $zero, 0x80($sp)
   .L80035A9C:
     /* 242AC 80035A9C 8000A427 */  addiu      $a0, $sp, 0x80
-    /* 242B0 80035AA0 BADC000C */  jal        func_800372E8
+    /* 242B0 80035AA0 BADC000C */  jal        MatRotationSV_18
     /* 242B4 80035AA4 08008526 */   addiu     $a1, $s4, 0x8
     /* 242B8 80035AA8 8000A427 */  addiu      $a0, $sp, 0x80
     /* 242BC 80035AAC 44009126 */  addiu      $s1, $s4, 0x44
@@ -359,7 +359,7 @@ glabel func_80035904
     /* 24668 80035E58 831C0300 */  sra        $v1, $v1, 18
     /* 2466C 80035E5C 080082A6 */  sh         $v0, 0x8($s4)
     /* 24670 80035E60 0A0086A6 */  sh         $a2, 0xA($s4)
-    /* 24674 80035E64 BADC000C */  jal        func_800372E8
+    /* 24674 80035E64 BADC000C */  jal        MatRotationSV_18
     /* 24678 80035E68 0C0083A6 */   sh        $v1, 0xC($s4)
     /* 2467C 80035E6C 21204002 */  addu       $a0, $s2, $zero
     /* 24680 80035E70 3001B027 */  addiu      $s0, $sp, 0x130
@@ -569,7 +569,7 @@ glabel func_80035904
     /* 249A0 80036190 831C0300 */  sra        $v1, $v1, 18
     /* 249A4 80036194 080082A6 */  sh         $v0, 0x8($s4)
     /* 249A8 80036198 0A0086A6 */  sh         $a2, 0xA($s4)
-    /* 249AC 8003619C BADC000C */  jal        func_800372E8
+    /* 249AC 8003619C BADC000C */  jal        MatRotationSV_18
     /* 249B0 800361A0 0C0083A6 */   sh        $v1, 0xC($s4)
     /* 249B4 800361A4 21202002 */  addu       $a0, $s1, $zero
     /* 249B8 800361A8 E800A627 */  addiu      $a2, $sp, 0xE8
@@ -749,7 +749,7 @@ glabel func_80035904
     /* 24C50 80036440 A465020C */  jal        VecDiv
     /* 24C54 80036444 2128C002 */   addu      $a1, $s6, $zero
     /* 24C58 80036448 A000A427 */  addiu      $a0, $sp, 0xA0
-    /* 24C5C 8003644C BADC000C */  jal        func_800372E8
+    /* 24C5C 8003644C BADC000C */  jal        MatRotationSV_18
     /* 24C60 80036450 08008526 */   addiu     $a1, $s4, 0x8
     /* 24C64 80036454 A000A427 */  addiu      $a0, $sp, 0xA0
     /* 24C68 80036458 21280002 */  addu       $a1, $s0, $zero

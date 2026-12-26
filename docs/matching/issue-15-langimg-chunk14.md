@@ -4,23 +4,23 @@ More functions on the bike (`Bike`, `include/langimg/bike.h`, chunk_09
 on):
 - a value shown as text with its sign (`+` in 0xFF00, `-` in 0xFF, in
   `D_800D4798`), from `SpeedInUnits`'s result, through chunk_44's
-  `func_8006AA30` for the bike's index at 0x43, unless the game's value at
-  0x304 is set or the mode `D_800D5F40` is 0 or 2 (`func_8002D700`);
+  `HudListAddText` for the bike's index at 0x43, unless the game's value at
+  0x304 is set or the mode `gGameMode` is 0 or 2 (`MotoShowLandingSpeed`);
 - the vector at 0x2A0 cut to 0 within 1310 on each axis, its length
   (`VecLength`, in 1/32) to 0x29C, limited to the value at 0x118 when
   the motion at 0x5C8 or 0x5CC has its value at 0x10 set; at 0 the value
-  at 0x328 is cleared, 0x324 set and the vector zeroed (`func_8002E548`);
-- the value at 0x328 set (`func_8002E7E4`), or computed from the dot
+  at 0x328 is cleared, 0x324 set and the vector zeroed (`MotoUpdateSpeed`);
+- the value at 0x328 set (`MotoSetForwardSpeed`), or computed from the dot
   product of the vector at 0x2A0 with the one at 0x33C (adjusted by the
   vector at 0x260 or 0x254 by the motion's flags), limited to the value at
-  0x29C, with 0x324 set (`func_8002E684`);
-- the vector at 0x354 from 0x330, then `func_80022D44` for the motor
+  0x29C, with 0x324 set (`MotoForwardSpeed`);
+- the vector at 0x354 from 0x330, then `VecTurnSide` for the motor
   kinds 1 and 2 (`func_8002E7EC`); two vectors out from 0x330 through a
   cross product for those kinds, or copied from 0x33C and 0x348
-  (`func_8002E85C`);
+  (`MotoGroundAxes`);
 - the x of the vector at 0x30C reduced by the value at 0xF4 (clamped to
   ±0x64000, plus the motor's value at 0x48 under conditions) times the
-  motor's values at 0x148 and 0x14A, through `MULSHIFT` (`func_8002F328`);
+  motor's values at 0x148 and 0x14A, through `MULSHIFT` (`MotoAccelPitch`);
 - a value at a pointer brought towards 0 by a dot product
   (`func_8002E984`, parked).
 
@@ -37,48 +37,48 @@ globals.
 
 ## Notes
 
-- **A nested `?:` for a dead zone.** `func_8002E548` cuts each axis with
+- **A nested `?:` for a dead zone.** `MotoUpdateSpeed` cuts each axis with
   two compares and the value or 0 in the delay slots: `return x < -1310 ?
   x : x < 1311 ? 0 : x;` in an inline function. Written as a range test,
   GCC folded it into one `sltiu`; as `if`s, it kept the value in the
   other register.
-- **Two names for one buffer.** `func_8002D700` writes the sign to
+- **Two names for one buffer.** `MotoShowLandingSpeed` writes the sign to
   `D_800D4798` and prints the number after it; splat's `D_800D4799` is the
   same buffer plus 1: `sprintf(&D_800D4798 + 1, ...)` gave the original's
   scheduling, the separate symbol didn't.
-- **An assignment and its result in one statement.** `func_8002E684`
+- **An assignment and its result in one statement.** `MotoForwardSpeed`
   stores the shifted dot product to 0x328 before setting 0x324: `b->m_328
   = d = f() >> 5; b->m_324 = 1;`.
-- **Pointers to the stack vectors.** `func_8002E85C` passes two local
+- **Pointers to the stack vectors.** `MotoGroundAxes` passes two local
   vectors to four calls through pointers set at the start (`Vector3 *pw =
   &w;`), which put their addresses in saved registers before the first
   copy, but copies the last one out by `&w`.
 - **Fields by the original's loads.** The motor's value at 0x14A is a
   `short` (`lhu`, then sign-extended), the bike's at 0x3F7 an `s8` (`lb`).
-- **`MULSHIFT` matched again** for `func_8002F328`, splat's "hand-written"
+- **`MULSHIFT` matched again** for `MotoAccelPitch`, splat's "hand-written"
   function (its `sub`), with the branch for the motor's kind written as
   `if (!b->m_58) {...} else if (b->m_3F7)`.
 - **Parked.**
   - `func_8002E984`: registers only. The original keeps the dot product
     in `$v1` and the first branch's result in the same register; GCC
     puts the dot product in `$a2` (20 off).
-- **Still asm.** `func_8002D870` (822 instructions) and `func_8002EBC0`
+- **Still asm.** `MotoLanding` (822 instructions) and `MotoVelocityStep`
   (475), not tried.
 
 ## The functions
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8002D700` | matches | a value shown with its sign |
-| `func_8002D870` | matches | the bike's landing and grip on the ground (group 1u) |
-| `func_8002E548` | matches | the vector at 0x2A0 cut and measured |
-| `func_8002E684` | matches | the value at 0x328 computed |
-| `func_8002E7E4` | matches | the value at 0x328 set |
+| `MotoShowLandingSpeed` | matches | a value shown with its sign |
+| `MotoLanding` | matches | the bike's landing and grip on the ground (group 1u) |
+| `MotoUpdateSpeed` | matches | the vector at 0x2A0 cut and measured |
+| `MotoForwardSpeed` | matches | the value at 0x328 computed |
+| `MotoSetForwardSpeed` | matches | the value at 0x328 set |
 | `func_8002E7EC` | matches | the vector at 0x354 from the heading |
-| `func_8002E85C` | matches | two vectors from the heading |
+| `MotoGroundAxes` | matches | two vectors from the heading |
 | `func_8002E984` | matches | a value brought towards 0 (wave 2) |
-| `func_8002EBC0` | matches | the velocity stepped: force, drag, grip (wave 6) |
-| `func_8002F328` | matches | the x at 0x30C reduced |
+| `MotoVelocityStep` | matches | the velocity stepped: force, drag, grip (wave 6) |
+| `MotoAccelPitch` | matches | the x at 0x30C reduced |
 
 ## Wave 2, group 2: `func_8002E984`
 
@@ -88,9 +88,9 @@ branches. Written as `t = ...; *p = t;` GCC kept the dot product and the
 result in other registers. Three of the four were found by two runs;
 with only those three the fourth branch was 9 off.
 
-## Wave 6, group 1d: `func_8002EBC0` matches, `func_8002D870` parked
+## Wave 6, group 1d: `MotoVelocityStep` matches, `MotoLanding` parked
 
-`func_8002EBC0` (475 instructions, the velocity at 0x2A0 stepped) matches
+`MotoVelocityStep` (475 instructions, the velocity at 0x2A0 stepped) matches
 as first written but for four things:
 - **A call's result in a local before a struct copy.** `dc = dot(v, &c);
   pc = c; scale(&pc, dc)`: written with the call as the argument, GCC
@@ -104,7 +104,7 @@ as first written but for four things:
   registers: the first word's load and store are then `0x2A0($s4)` and
   `0x2AC($s4)` and the other two through the pointers, the original's mix.
 
-`func_8002D870` (822 instructions) is written and parked 49 off, all in
+`MotoLanding` (822 instructions) is written and parked 49 off, all in
 registers: the lean and crash tests, then `func_8002D3C0`, then the
 suspension's grip on the ground. What got it from 775:
 - **`if (a && b) x = 1; else if (a || b) x = 1; else x = 0;`** for the
@@ -141,7 +141,7 @@ of the wheels' travel after it; and the two arguments passed through to
 alloc's priority: a change of the insn count before the call can flip
 it). The permuter (about 2000 iterations) found nothing.
 
-## Wave 4, group 1f: `func_8002D870`, 49 to 43 off
+## Wave 4, group 1f: `MotoLanding`, 49 to 43 off
 
 - **The second argument copied into a local** (`int c2 = a2;`, passed to
   `func_8002D3C0` for `a2`): the two arguments' saved registers (`$s4`,
@@ -155,7 +155,7 @@ it). The permuter (about 2000 iterations) found nothing.
   sum at 0x30 without the dummy. Returning the sum by value, a separate
   inline for the call only and a dummy in a sibling block were all worse.
 
-## Wave 4, group 1g: `func_8002D870`, 43 to 33 off
+## Wave 4, group 1g: `MotoLanding`, 43 to 33 off
 
 - The sum in a block of its own with the unused `Vector3` before it (the
   33-off version above) is now the parked code: the call and the copy
@@ -169,7 +169,7 @@ it). The permuter (about 2000 iterations) found nothing.
   don't fix it.
 
 
-## Wave 8, group 1j: `func_8002D870` (still 33 off)
+## Wave 8, group 1j: `MotoLanding` (still 33 off)
 
 The landing's two fractions, read with the bike's travel first (`f =
 b->m_5D0->m_1C; t = ...; f = ((f - mo->m_BC) << 12) / t;`, the same for
@@ -180,7 +180,7 @@ pointer in each other's registers (`$a3`/`$a2` for `$t0`/`$a3`), 55 to
 loads the motor first and keeps both fractions in place (`subu $v1, $v1,
 $a0`, `div $a1, $v1` into `$a1`).
 
-## Wave 9, group 1m: `func_8002D870` (still 33 off, 27 aligned)
+## Wave 9, group 1m: `MotoLanding` (still 33 off, 27 aligned)
 
 The landing's two fractions, the divisor and the numerator each written
 three ways (as now; `t = a - c; t -= d;`; all in place) and the numerator
@@ -190,7 +190,7 @@ numerator as its own statement (`f = b->m_5D0->m_1C - mo->m_BC; f = (f
 << 12) / t;`) is the one with 0 runs out of place (65 aligned, the motor
 in `$t1` for `$t0`), the same shape as wave 8's.
 
-## Group 1s: `func_8002D870` (33 to 10 off, 27 to 4 aligned)
+## Group 1s: `MotoLanding` (33 to 10 off, 27 to 4 aligned)
 
 The original keeps the first fraction in its numerator's register
 (`$a1`, `mflo $a1`), so it is local to the block there; here `f` is
@@ -213,7 +213,7 @@ the normal's block, 5 aligned and 38 off); `h /= 2` as its own statement
 `r`, the first quotient into `t`) the scheduler computes the second
 fraction first (51).
 
-## Group 1t: `func_8002D870` (10 to 3 off, 4 to 3 aligned)
+## Group 1t: `MotoLanding` (10 to 3 off, 4 to 3 aligned)
 
 The scheduling pass (`-fschedule-insns`, before register allocation)
 moves `v = &b->m_2A0` from after the second division down to the
@@ -236,7 +236,7 @@ With the barrier, the halving's other spellings were worse: `h = r + q;
 h /= 2;` 58, `(q + r) / 2` 27, the two subtractions folded into the
 sum 6 (821 built) or 41.
 
-## Group 1u: `func_8002D870` matches (3 off to 0)
+## Group 1u: `MotoLanding` matches (3 off to 0)
 
 The `m_58 == 2` test's constant in a local set just before the
 velocity's address: `int two = 2; v = &b->m_2A0;` and `if (b->m_58 ==

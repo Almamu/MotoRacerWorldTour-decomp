@@ -1,0 +1,149 @@
+#ifndef LANGIMG_SFX_H
+#define LANGIMG_SFX_H
+
+// The game's sounds (chunks 45c, 46-47), on the sound engine (lib/sound):
+// its world of emitters and listeners, gSndWorld; the menu's bank and each
+// race's (data\sounds\<name>.snd, picked by the race's kind, bike and track,
+// with its reverb), sounds played and stopped by their ids, the volumes of
+// the engine's groups (MOTO, AMBIANCE, EFFECT, VOICE, SPECIAL), the master's
+// and the CD's, and the listener. Plain names: no class is known.
+
+#include "common.h"
+#include "langimg/vector.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+// Where sounds are heard from (lib/sound's SndListener, 0x3C bytes)
+struct SfxListener {
+    u8 m_00[8];
+    Vector3 m_08;
+    Vector3 m_14;
+    u8 m_20[0x1C];
+};
+
+// The sound engine's world (lib/sound's SndWorld, 0x1D00 bytes), as the game
+// reads it
+struct SfxWorld {
+    u8 m_00[3];
+    s8 m_03;
+    u8 m_04[0x1C08];
+    SfxListener m_1C0C[2];
+    u8 m_1C84[0x4C];
+    SfxListener *m_1CD0; // the one in use
+    Vector3 *m_1CD4;     // where sounds are heard from
+    Vector3 *m_1CD8;     // and the point faced
+    u8 m_1CDC[0x1A];
+    short m_1CF6;
+    int m_1CF8;
+    int m_1CFC;
+};
+
+// A sound's name and its id in a bank
+struct SfxName {
+    char *m_name;
+    int m_id;
+};
+
+// A race's bank (gSfxBanks): its file's name, what it's for, and its names
+struct SfxBank {
+    int m_name; // data\sounds\<this>.snd
+    s8 m_kind;  // the race's kind
+    s8 m_bike;
+    s8 m_track; // or -1, any
+    u8 m_count; // the names'
+    SfxName *m_names;
+};
+
+// A race's reverb, by its kind or track (gSfxReverbs, 5 bytes)
+struct SfxReverb {
+    u8 m_00;
+    s8 m_kind;
+    s8 m_track;
+    s8 m_type;  // the reverb's type
+    s8 m_depth; // and its depth
+};
+
+// A sound's settings, each set when its bit is in m_mask (lib/sound's
+// SndParams)
+struct SfxParams {
+    u16 m_mask;
+    u16 m_02;
+    u8 m_04[8];
+    int m_0C;
+    u8 m_10[4];
+    int m_14;
+    int m_18;
+    u8 m_1C[0x1C];
+};
+
+extern SfxWorld gSndWorld;
+extern int gSndWorldUsers; // SfxStaticInit's count of gSndWorld's users
+extern SfxName gSfxMenuNames[13];
+extern SfxName gSfxRaceNames[94]; // the names every race's bank adds
+extern SfxBank gSfxBanks[11];
+extern SfxReverb gSfxReverbs[10];
+extern int gSfxRaceKind; // the race's, as SfxLoadRace was given them
+extern int gSfxBike;
+extern int gSfxTrack;
+// The volumes (0-63) by channel: MOTO, AMBIANCE, EFFECT, VOICE, SPECIAL, the
+// master's and the CD's. Declared a scalar, as the groups' names: chunk_47
+// reads them with the index's shift before the address's lui.
+extern short gSfxVolumes;
+extern int gSfxVolumeGroups; // the five groups' names
+
+// The sound engine's functions (lib/sound), as the game calls them (its own
+// header's declarations clash with vecmath.h's)
+void func_80011DA8(int type, int depth); // the reverb
+void func_80012120(void *group, int vol);
+void func_800121C0(int mode);
+void func_80013450(SfxListener *l, int a, int b, int d, int e);
+void func_80013CFC(SfxWorld *w); // the world's constructor
+void func_80013DE0(SfxWorld *w, int n, SfxName *names);
+short func_80013E64(SfxWorld *w, int name);
+void func_80013F38(SfxWorld *w, int rate); // each frame
+void func_800142E0(SfxWorld *w, int h, int vol, int pitch);
+void func_80014368(SfxWorld *w, int h, int vol);
+void func_800143E0(SfxWorld *w, int h, int x);
+void func_8001444C(SfxWorld *w, int h, int x);
+void func_800144B8(SfxWorld *w, int h, SfxParams *p);
+void func_80014530(SfxWorld *w, Vector3 *a, Vector3 *b);
+int func_8001456C(SfxWorld *w, int h);
+void func_800145A8(SfxWorld *w);
+int func_8001467C(SfxWorld *w, int a, int b, int other);
+void func_800146EC(SfxWorld *w);
+int func_80014724(SfxWorld *w, char *name); // a bank loaded
+void func_80014774(SfxWorld *w);            // and freed
+void func_8001480C(SfxWorld *w);
+void func_8001483C(SfxWorld *w, int k, int n);
+int func_80014A98(SfxWorld *w, int id, int mode); // a sound's handle
+void func_80014B18(SfxWorld *w, int h);           // started
+void func_80014B74(SfxWorld *w, int h);           // stopped
+u16 func_80014C24(SfxWorld *w, int i);
+int func_80014C70(SfxWorld *w, int i);
+
+void SfxInit(void);
+void SfxQuit(void);
+void SfxUpdate(void); // each frame
+void SfxLoadMenu(void);
+void SfxUnloadMenu(void);
+SfxBank *SfxFindBank(int kind, int bike, int track);
+void SfxLoadRace(int kind, int bike, int track);
+void SfxUnloadRace(void);
+int SfxPlay(int id, int vol); // a handle, or -1
+void SfxStop(int h);
+int SfxPlayRandom(int vol, int a, int b, int c, int d, int e); // one of up to five
+void SfxSetListener(int i, int a, int b, int d, int e);
+void SfxSetOutput(int mode);
+void SfxSetVolume(int ch, int vol);
+short SfxGetVolume(int ch);
+short SfxAddVolume(int ch, int d);
+void SfxStaticInit(void);
+void SfxStaticFini(void);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

@@ -3,23 +3,23 @@
 More of chunk_23's named objects (`Named24`, chunk_23's `Named`, its
 vtable at 0x68):
 - a definition looked up by name in the object's scene and set up
-  (`func_80042CF4`): two entries' flag 2 set or cleared by the game mode
-  `D_800D5F40`, two objects' fields by the value `D_800D5F60`, the
+  (`GameMenuOpenPage`): two entries' flag 2 set or cleared by the game mode
+  `gGameMode`, two objects' fields by the value `D_800D5F60`, the
   object's call with an index (`func_800402D0`), the scene's state at
-  0xA90-0xA94 cleared, `D_800D11B0` cleared, then three of the object's
+  0xA90-0xA94 cleared, `gRumbleOn` cleared, then three of the object's
   virtual functions (the vtable's entries 24, 22 and 23) called with 1;
-  `func_80042FC0` does that, then sets 0x13C to 1;
-- the same lookup from outside (`func_80042FF0`): unless the object's
+  `GameMenuOpenMenu` does that, then sets 0x13C to 1;
+- the same lookup from outside (`GameMenuShowCaption`): unless the object's
   bit 1 is set, it's busy (0x13C), or (unless forced) it was used less
   than 2000 ticks ago, with its own arguments stored at 0x148-0x158;
 - the scene's current definition (0xA80, or 0xA84 in the modes 1 and 4)
   compared by name with four and passed to the screen it fills
-  (`func_80041E10`);
+  (`GameMenuFillScore`);
 - screens filled per racer (`sprintf`'s names `D_800C501C`, `D_800C5010`,
-  `D_800C5034`, `D_800C5138`, and `func_80017E10` for the entries):
-  three-letter names from the run's slots at 0x1E3C (`func_80042944`),
-  the lines for the run's bikes by place (`func_80042A30`,
-  `func_800424E0`: their names, place, time from `TimeSplit` or a
+  `D_800C5034`, `D_800C5138`, and `CobjetListFind` for the entries):
+  three-letter names from the run's slots at 0x1E3C (`GameMenuFillTop5`),
+  the lines for the run's bikes by place (`GameMenuFillChamp`,
+  `GameMenuFillEndRace`: their names, place, time from `TimeSplit` or a
   state's text, and colour by kind);
 - `func_80043150`, a comparison of two words without their low three bits
   (passed as a function by chunk_25), and two functions returning 1.
@@ -35,14 +35,14 @@ globals.
 
 ## Notes
 
-- **Arguments passed through.** `func_80042FC0` calls `func_80042CF4`
+- **Arguments passed through.** `GameMenuOpenMenu` calls `GameMenuOpenPage`
   with its own second and third arguments untouched: declared with them
-  (`func_80042FC0(o, name, idx)` passing them on), it matched as before.
-- **A pointer to the field, tested.** `func_80042944` tests a slot's id
+  (`GameMenuOpenMenu(o, name, idx)` passing them on), it matched as before.
+- **A pointer to the field, tested.** `GameMenuFillTop5` tests a slot's id
   through a pointer to it (`int *id = &base->m_04; if (id && *id != -1)`),
   stepped by 12 bytes like the name's pointer; the two pointers declared
   name first.
-- **A 1-bit field read into a local.** `func_80042FF0` tests bit 1 of the
+- **A 1-bit field read into a local.** `GameMenuShowCaption` tests bit 1 of the
   object's flags with `sll 30; bltz`: read into an `int` first (`b =
   o->m_b1; if (b)`), with the field signed; tested in place, GCC used
   `andi` ("Bitfields as the original reads them" in the techniques).
@@ -53,22 +53,22 @@ globals.
   (chunk_23's `NamedEntry`): `|= 2` and `&= ~2` on it gave the
   original's `and` with `0xFFFFF800`, `andi 0x7FF`, `ori` and `or`.
 - **Parked.**
-  - `func_80042FF0`: the original loads its fifth argument before
+  - `GameMenuShowCaption`: the original loads its fifth argument before
     storing the third, and branches on the fourth with a jump to its
     `else`; GCC loads it after and lays the `else` first (4 off).
     Matched in wave 2 (below).
-  - `func_80042A30`: the original keeps -1 and the table's address as
+  - `GameMenuFillChamp`: the original keeps -1 and the table's address as
     loop constants rematerialised through `$t1`, and computes a bike's
     kind before a call without passing it; GCC does neither (142 off).
-  - `func_800424E0`: the original hoists 0xFFFFFF and the run's address
+  - `GameMenuFillEndRace`: the original hoists 0xFFFFFF and the run's address
     plus 0x194 out of the loop and spills them (a frame of 0x70); GCC
     computes them in place (0x68), which shifts everything after.
-- **Set flags cross-jumped.** `func_80041F24` and `func_8004185C` set
+- **Set flags cross-jumped.** `GameMenuFillResults` and `GameMenuShowResults` set
   the flag on whatever `func_800401FC` and `func_80040234` return
   (`func_800401FC(...)->m_04f.m_flags |= 2;` in each branch): GCC merges
   the copies into one block on `$v0`, as the original. Through a local it
   is copied to a saved register first.
-- **A loop from the last bike back.** `func_80041F24` counts the bikes
+- **A loop from the last bike back.** `GameMenuFillResults` counts the bikes
   with bit 6 set from the fifth back to the first, comparing the pointer
   before stepping it: `do { ... } while (p-- != e0);` with the first
   bike's address in a local declared before `p` (`Bike24 *e0 =
@@ -79,39 +79,39 @@ globals.
   the `0xFFFFF800` constant, `&= ~2` on the field is `addiu -3; and` with
   the constant first, as the original; on the whole word it is the other
   way round.
-- **Names copied whole.** `func_8004185C` copies 9 and 8 bytes of a name
+- **Names copied whole.** `GameMenuShowResults` copies 9 and 8 bytes of a name
   to its buffer with `lw`, `lw`, `lb`: `memcpy(buf, D_800C5064, 9)` with
   the data declared `int[]` (word-aligned). As a struct of `char[8]` GCC
   used `lwl`/`lwr`, and as a 12-byte struct it copied three words.
-- **The callee's return type.** `func_8004185C` (the results screen) was
+- **The callee's return type.** `GameMenuShowResults` (the results screen) was
   parked 2 off, the best lap's name address (`s1 + 4`) built in `$v0`
-  where the original uses `$v1`. chunk_20 defines `func_8003A9F4`, the
+  where the original uses `$v1`. chunk_20 defines `PageWidgetTextSelect`, the
   call just after, returning `int`; declared so here, it matched (wave 2).
 
 ## The functions
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8004184C` | matches | returns 1 |
-| `func_80041854` | matches | returns 1 |
-| `func_8004185C` | matches | the results screen |
-| `func_80041E10` | matches | the screen for the scene's definition |
-| `func_80041F24` | matches | the race's summary: place, time, best lap |
-| `func_800424E0` | matches | the bikes' lines |
-| `func_80042944` | matches | the slots' names |
-| `func_80042A30` | matches | the bikes' lines by place (Group 2e, wave 4) |
-| `func_80042CF4` | matches | a definition set up |
-| `func_80042FC0` | matches | the same, then busy |
-| `func_80042FF0` | matches | the same from outside |
+| `CModuleGameMenuAttach` | matches | returns 1 |
+| `CModuleGameMenuDetach` | matches | returns 1 |
+| `GameMenuShowResults` | matches | the results screen |
+| `GameMenuFillScore` | matches | the screen for the scene's definition |
+| `GameMenuFillResults` | matches | the race's summary: place, time, best lap |
+| `GameMenuFillEndRace` | matches | the bikes' lines |
+| `GameMenuFillTop5` | matches | the slots' names |
+| `GameMenuFillChamp` | matches | the bikes' lines by place (Group 2e, wave 4) |
+| `GameMenuOpenPage` | matches | a definition set up |
+| `GameMenuOpenMenu` | matches | the same, then busy |
+| `GameMenuShowCaption` | matches | the same from outside |
 | `func_80043150` | matches | two words compared |
 
 ## Group 2, wave 2
 
-`func_8004185C` matches: the permuter changed `func_8003A9F4`'s declared
+`GameMenuShowResults` matches: the permuter changed `PageWidgetTextSelect`'s declared
 return type, and chunk_20's definition returns `int`. Nothing else in the
 chunk calls it.
 
-`func_80042FF0` matches, with two changes:
+`GameMenuShowCaption` matches, with two changes:
 
 - The fifth argument stored before the third, `o->m_148 = e; o->m_150 =
   x;`. GCC can't move the argument's load (from the caller's frame) above
@@ -125,7 +125,7 @@ chunk calls it.
 
 ## Group 2e, wave 4
 
-`func_80042A30` matches (from 143 off, 11 runs). Three changes:
+`GameMenuFillChamp` matches (from 143 off, 11 runs). Three changes:
 
 - **The kind's leftover `sll`/`sra` is a deleted test.** The original
   computes the bike's kind before the first `func_800401FC` call and never
@@ -139,7 +139,7 @@ chunk calls it.
   unexplained). The call also takes four arguments, not five. 143 to 140,
   1 run.
 - **The bike pointer through a temporary set to 0 after the table
-  pointer.** `Bike24 *x; t = &D_800D5E48[k]; x = 0; if (k >= 0) x =
+  pointer.** `Bike24 *x; t = &gGameSeats[k]; x = 0; if (k >= 0) x =
   &r->m_2E8[k]; b = x;` gives the original's `$v1` and its copy into
   `$s3`, and the on flag and the bike in their saved registers. The
   permuter found the temporary; setting it to 0 after `t` fixed the last
@@ -147,7 +147,7 @@ chunk calls it.
 
 ## Group 2j
 
-`func_800424E0` matches (166 off by position, 60 aligned, before). Three
+`GameMenuFillEndRace` matches (166 off by position, 60 aligned, before). Three
 changes, none of them about the loop's constants the old note blamed:
 
 - The kind's two tests through a cast, `(short)b->m_00f.m_kind == 1`.

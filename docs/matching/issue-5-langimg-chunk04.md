@@ -11,7 +11,7 @@ over the large functions).
 ## The settings
 
 As chunk_03: GCC 2.91.66, `-G8`, split addresses, no small externs, and
-divisions without checks (`--div-no-checks`): `func_8001AD78`'s division
+divisions without checks (`--div-no-checks`): `CollEdgeRatio`'s division
 is a bare `div`/`mflo`, and no function of the chunk has ASPSX's checks.
 
 The sequence types moved to `include/langimg/seq.h` (`Seq` is a `CName`,
@@ -20,7 +20,7 @@ found through `CName::Get`; `SeqSet` holds them along `Seq::m_next`).
 ## Second pass
 
 - `SeqStep`: chunk_04 built with `-fmove-all-movables`, the constants written as literals again, and the seen table indexed by bytes (`(char *)seen + (t << 2)`).
-- `func_8001B350` (new, parked): a position walked through the grids,
+- `CollPosMove` (new, parked): a position walked through the grids,
   ten steps at most: the cell tested, else the nearest side crossed into
   its neighbour (never back to the last two), or the position put on a
   side with no neighbour; when that fails, the set's grid holding it. The
@@ -37,48 +37,48 @@ found through `CName::Get`; `SeqSet` holds them along `Seq::m_next`).
 | `SeqFlagObjects`, `SeqResetLinks`, `SeqTurnLinks` | match | flags, links and direction of a sequence's entries |
 | `SeqSetFind`, `SeqSetStart`, `SeqSetStartNamed`, `SeqSetReset` | match | find by name, start, reset |
 | `SeqSetStep` | matches | the set's frame; the state read into a local |
-| `func_80019F0C`, `func_80019FA4`, `func_80019FB0`, `func_80019FBC` | match | a range set up from its definition, moved |
-| `func_80019FF8` | matches | the range's draw (`sprintf`); the font read through a pointer (the permuter's finding) |
-| `func_8001A2A0` | match | the needle: a quad turned by the value |
-| `func_8001A4F0` | matches | the range's sprite: the links as `ADD_PRIM_E` (group 1n) |
+| `DashboardInit`, `DashboardSetScale`, `DashboardSetPosition`, `DashboardSetRevs` | match | a range set up from its definition, moved |
+| `DashboardDraw` | matches | the range's draw (`sprintf`); the font read through a pointer (the permuter's finding) |
+| `DashboardDrawNeedle` | match | the needle: a quad turned by the value |
+| `DashboardDrawSprite` | matches | the range's sprite: the links as `ADD_PRIM_E` (group 1n) |
 | `func_8001A62C`, `func_8001A63C` | match | a pair's constructor and destructor |
-| `func_8001A664`, `func_8001A6AC` | match | a position in a grid, in a set of grids |
-| `func_8001A7F4` | matched | the first of n grids |
-| `func_8001A86C` | match | the grids' search (a grid, its neighbours, theirs) |
-| `func_8001ABBC` | parked | whether a cell is inside a grid's four sides (GTE): registers and scheduling (48 off) |
-| `func_8001ACE4` | parked | a plane test through the GTE: scheduling, registers |
-| `func_8001AD78`, `func_8001AD9C`, `func_8001AE40` | match | a ratio, an interpolation, a plane crossing |
-| `func_8001AF3C`, `func_8001AFB0` | match | positions to cells and back |
-| `func_8001AFF4` | matched (group 1ad) | the floor's height under a position, by the slope of the cell's half (GTE) |
-| `func_8001B15C` | match | a position put back on the floor along the slope's normal (GTE; group 1ab: the light matrix as five `GTE_CTC2`s) |
-| `func_8001B350` | parked | a position walked through the grids: the blocks in the original's order, registers (the walk spilled where the original spills the side vectors; 73 aligned, group 1u) |
-| `func_8001B6B4`, `func_8001B76C` | match | the race entries sorted by kind |
+| `CollFaceContains`, `CollSurfaceFindFace` | match | a position in a grid, in a set of grids |
+| `CollFacesFind` | matched | the first of n grids |
+| `CollFindNearFace` | match | the grids' search (a grid, its neighbours, theirs) |
+| `CollFaceInsideLocal` | parked | whether a cell is inside a grid's four sides (GTE): registers and scheduling (48 off) |
+| `CollEdgeDistances` | parked | a plane test through the GTE: scheduling, registers |
+| `CollEdgeRatio`, `CollLerp`, `CollEdgeClamp` | match | a ratio, an interpolation, a plane crossing |
+| `CollFaceToLocal`, `CollFaceFromLocal` | match | positions to cells and back |
+| `CollFaceHeight` | matched (group 1ad) | the floor's height under a position, by the slope of the cell's half (GTE) |
+| `CollFacePushOut` | match | a position put back on the floor along the slope's normal (GTE; group 1ab: the light matrix as five `GTE_CTC2`s) |
+| `CollPosMove` | parked | a position walked through the grids: the blocks in the original's order, registers (the walk spilled where the original spills the side vectors; 73 aligned, group 1u) |
+| `TrackGroupAi`, `TrackHasGates` | match | the race entries sorted by kind |
 
 - **Bitfields read into a local.** `if (s->m_state)` on a signed 2-bit
   field compiles to `andi 3`; the original extracts the field (`sll 30`,
   and `sll 28; sra 30` for the next one) and tests that, which
   `int st = s->m_state; if (st)` gives (`SeqSetStep`,
-  `SeqStep`). chunk_03's `func_80017B88` wrote the shifts by hand
+  `SeqStep`). chunk_03's `CobjetApplyAnim` wrote the shifts by hand
   for the same thing.
 - **Where the loop pass puts constants.** In `SeqTurnLinks` the shifted
   direction is hoisted after `0xFFF000` and `-1` and before `-0xF01`: in
   the order the loop's statements first use them. Declared as a local in
   the innermost block, after the id test, it lands where the original has
   it; before the loop, or at the top of the body, it doesn't.
-- **A `while` whose condition calls a function.** `func_8001A7F4` tests
+- **A `while` whose condition calls a function.** `CollFacesFind` tests
   the count and calls at the top of the loop, with the increments before
   the test: GCC doesn't copy an exit test that contains a call, so
   `while (n && (r = f(g, v), g++, !r))` keeps that layout; the comma puts
   `g++` after the call, where the original has it.
 - **Skipped, not returned.** `if (r >= 0) r += c[0]; return r;` rather
   than `if (r < 0) return r;`: the delay slot filler takes the shared
-  return's copy into the branch (`func_8001A6AC`).
+  return's copy into the branch (`CollSurfaceFindFace`).
 - **4-byte struct copies.** A struct of shorts and bytes is copied with
   `lwl`/`lwr`; the original's `lw`/`sw` copy needs an `int` member to
-  align it (`RangeDef::m_00`, `func_80019F0C`).
-- **An unused first parameter.** `func_8001AD78` and `func_8001AD9C` take
+  align it (`RangeDef::m_00`, `DashboardInit`).
+- **An unused first parameter.** `CollEdgeRatio` and `CollLerp` take
   their values from `$a1` on: a method's `this`, written `void *self`.
-- **A parameter used as two things.** `func_8001AE40` passes its second
+- **A parameter used as two things.** `CollEdgeClamp` passes its second
   argument on as a pointer and uses its value as an angle; written so,
   with a comment.
 - **GTE.** `include/gte.h` has more multi-operand moves:
@@ -86,7 +86,7 @@ found through `CName::Get`; `SeqSet` holds them along `Seq::m_next`).
   `GTE_GET_MAC13` and `GTE_MVMVA_LV0TR`. An `asm` operand of a `short`
   is loaded with `lhu`; cast it to `int` for `lh`.
 
-## Group 1: the GTE functions (`func_8001ABBC`, `func_8001AFF4`, `func_8001B15C`)
+## Group 1: the GTE functions (`CollFaceInsideLocal`, `CollFaceHeight`, `CollFacePushOut`)
 
 All three written and parked. `Grid` now has its floor: two slopes of
 four shorts at 0x14 and 0x30 (x, y, z and a height, in the light
@@ -97,20 +97,20 @@ light matrix and the background colour, the position in IR, and `mvmva
 1, 1, 3, 1, 0` (`GTE_MVMVA_LIRBK`) gives the side of the line in MAC1 and
 the slope's height there in MAC2/MAC3.
 
-- `func_8001ABBC`: the four sides' planes in the background colour and
+- `CollFaceInsideLocal`: the four sides' planes in the background colour and
   the light matrix (sines from `gSinCosTable`), the cell in V0; the fourth
   plane only when its bit 15 is clear. The fourth plane's three moves are
   one `asm` (as three, GCC can't fill the branch's delay slot). One
   variable for both planes' words gave the original's `$t2`. Left: the
   table loads, interleaved with the address arithmetic in the original,
   and other registers throughout.
-- `func_8001AFF4`: as eight `ctc2`s, the original loads all the slope's
+- `CollFaceHeight`: as eight `ctc2`s, the original loads all the slope's
   halves first; here the last one loads between the two groups.
   `GTE_SET_LIGHT_BK` (all eight in one statement) or `(int)` casts (to
   load them early with `lh`) run out of registers and save `$s0`. The
   normal's stores are read into locals first (the original's order: y,
   x, z).
-- `func_8001B15C`: the same set-up and a loop of at most two tries
+- `CollFacePushOut`: the same set-up and a loop of at most two tries
   (one per half). Its shape came from entering the loop at its test
   (`goto test; do { ... test: ... } while (m < 0);`) with the first
   try's height computed in a block before the loop body (reached by a
@@ -123,7 +123,7 @@ the slope's height there in MAC2/MAC3.
 
 The permuter wasn't available in this pass (see the PR).
 
-## Wave 4, group 1: `func_8001A7F4`
+## Wave 4, group 1: `CollFacesFind`
 
 The test of `n` after the loop is now kept on the call's exit, as the
 original has it, with the test through a flag: `r = !n; if (r) i = -1;`
@@ -142,24 +142,24 @@ the call's exit (1 off, a run out of place). A `while (k) { if (f(p++, w))
 break; ... }` keeps both but copies the exit test to the loop's top (9
 off); a condition with `p++` in the call's argument is 17 off.
 
-## Wave 4, group 1: sweeps on `func_8001B15C` and `func_8001A4F0`
+## Wave 4, group 1: sweeps on `CollFacePushOut` and `DashboardDrawSprite`
 
 A greedy run of `tools/sweep.py` (dowhile, swap and split, the best kept
 each round):
-- `func_8001B15C`, 123 to 25 off: the loop count's copy `i = tries;` in a
+- `CollFacePushOut`, 123 to 25 off: the loop count's copy `i = tries;` in a
   `do { } while (0)` (123 to 52, and the length right), the normal's
   words shifted as statements of their own (`x = a[0]; x <<= 12;`), `z`
   read after the first store, the second store in a `do { } while (0)`.
-- `func_8001A4F0`, 80 to 30 off: the order-table entry as `ot =
+- `DashboardDrawSprite`, 80 to 30 off: the order-table entry as `ot =
   gOt; ot += 1;`, the step `p += 2` and the first word's store in
   `do { } while (0)`, the second packet's two words stored in the other
   order.
 
-`func_8001AFF4` went from 66 to 36 off the same way: the two zeroed light
+`CollFaceHeight` went from 66 to 36 off the same way: the two zeroed light
 words and the GTE read each in a `do { } while (0)`, and the normal's
 first word shifted as its own statement.
 
-## Wave 5, group 1c: `func_8001A7F4` matches
+## Wave 5, group 1c: `CollFacesFind` matches
 
 The loop written as a `do { } while (--k)` under `if (k)`, the call and the
 `break` in its body, and `if (!k) i = -1;` after it. The loop's own test of
@@ -168,9 +168,9 @@ the loop stays on the call's exit, because `k` is decremented at the
 bottom, past the call's exit, rather than tested at the top. Found by a few
 loop shapes compiled side by side. The `while (k && ...)` form with
 `-fno-rerun-cse-after-loop` also matches, but that flag breaks
-`SeqStep`, `func_80019FBC` and `func_8001AD9C`.
+`SeqStep`, `DashboardSetRevs` and `CollLerp`.
 
-## Wave 9, group 1m: `func_8001B15C` (23 aligned to 11)
+## Wave 9, group 1m: `CollFacePushOut` (23 aligned to 11)
 
 - **The zeroed lights' order.** `bk1 = 0;` first in the `w & 0x8000`
   arm gives `l0` and `bk1` the original's `$t2`/`$t3` (their priorities
@@ -195,7 +195,7 @@ loop shapes compiled side by side. The `while (k && ...)` form with
   Every order of the three `out` stores and the sums in temporaries are
   13 to 40.
 
-## Wave 9, group 1m: `func_8001ACE4` (still 28 off, 23 aligned)
+## Wave 9, group 1m: `CollEdgeDistances` (still 28 off, 23 aligned)
 
 The original is 37 instructions for our 35: two of them are hazard `nop`s
 the assembler put in, after `lw $a2, 0($a2)` (`*a`, loaded last, straight
@@ -210,16 +210,16 @@ chunk_04's other functions need it. The four loads come out as `b->vz`,
 locals in all 24 orders, through single `GTE_CTC2`/`GTE_MFC2`s, with the
 zero as a literal: 20 to 27 aligned.
 
-## Group 1n: `func_8001ACE4` under `-fno-schedule-insns` (20 aligned)
+## Group 1n: `CollEdgeDistances` under `-fno-schedule-insns` (20 aligned)
 
 - **Which functions the flag changes** (#428's method, the chunk's object
   built both ways and compared function by function): nearly all of the
-  matched ones (`SeqStep` to `func_80019F0C` but `SeqFlagObjects`
-  and `SeqSetReset`, `func_80019FBC`, `func_80019FF8`, `func_8001A6AC`,
-  `func_8001A7F4`, `func_8001AD9C` to `func_8001AFB0`). Unchanged next to
-  `func_8001ACE4`: `func_8001AD78` only, so a cut would be chunk_04b
-  with `func_8001ACE4` and `func_8001AD78` and the flag, chunk_04c from
-  `func_8001AD9C` without it. Not cut while the function doesn't match.
+  matched ones (`SeqStep` to `DashboardInit` but `SeqFlagObjects`
+  and `SeqSetReset`, `DashboardSetRevs`, `DashboardDraw`, `CollSurfaceFindFace`,
+  `CollFacesFind`, `CollLerp` to `CollFaceFromLocal`). Unchanged next to
+  `CollEdgeDistances`: `CollEdgeRatio` only, so a cut would be chunk_04b
+  with `CollEdgeDistances` and `CollEdgeRatio` and the flag, chunk_04c from
+  `CollLerp` without it. Not cut while the function doesn't match.
 - **The light matrix's loads** without scheduling come out in the order
   local alloc's `update_equiv_regs` leaves them: the two `lhu`/`lh` (a
   zero or sign extension, no memory equivalence) where the source has
@@ -237,7 +237,7 @@ zero as a literal: 20 to 27 aligned.
   as a literal (17 aligned), set after `p`, and `p >>= 16` in place of
   `dist` didn't give it.
 
-## Group 1n: `func_8001A4F0` matches
+## Group 1n: `DashboardDrawSprite` matches
 
 The texture (`t`) and the ordering table entry (`ot`) had each other's
 registers: `ot` had 15 references (each `ADD_PRIM`'s `do { } while (0)`
@@ -252,7 +252,7 @@ tp | m;`, which matches. In one expression GCC moves the `0xE1000000` to
 the outer `|`. With `m` alone in a local, `t` lives 3 insns longer
 and loses its register to `ot` again (25 off).
 
-## Group 1n: `func_8001AFF4` (still 36 off, 31 aligned)
+## Group 1n: `CollFaceHeight` (still 36 off, 31 aligned)
 
 The original's registers say how its light matrix was set: `a[2]` and
 `a[3]` are loaded after the join, with `lh` into `$a0` and `$a1`, before
@@ -266,7 +266,7 @@ locals before the two asms, the inputs no longer fit and `$s0` is saved
 the asm's operands, so they never become local pseudos. Not tried: the
 words read through a pointer the asm takes (a memory operand).
 
-## Group 1n: `func_8001ABBC` (still 48 off, 43 aligned)
+## Group 1n: `CollFaceInsideLocal` (still 48 off, 43 aligned)
 
 A greedy sweep: the first sine's load before `GTE_SET_BK` is 35 aligned
 (48 by position). It gives `p1` and `p2` the original's `$v1`/`$a2`, but
@@ -277,7 +277,7 @@ own (`w`, `p1` or `p2` instead of `p`, so that `p` stays in the first
 block) was 35 to 48. Left: `p` in `$t2` (here `$t3`, or `$t0` with the
 swap), and the sines' loads interleaved with their addresses.
 
-## Group 1n: `func_8001A2A0` (141 to 140 off, 69 to 52 aligned)
+## Group 1n: `DashboardDrawNeedle` (141 to 140 off, 69 to 52 aligned)
 
 A greedy sweep ranked by the aligned count did this: the angle read as
 its own statement (`i = r->m_3A; i &= 0xFFF;`, which gives the
@@ -287,7 +287,7 @@ pointer stored before the link. The original also saves `$s3`, one
 register more than here, so everything after the prologue is one
 instruction off by position.
 
-## Group 1o: `func_8001A2A0` matches
+## Group 1o: `DashboardDrawNeedle` matches
 
 The extra saved register is the ordering table: the original loads
 `gOt` after the tag's store and keeps it in `$s1` to the end, adding
@@ -302,7 +302,7 @@ before the stores (`u_long c = r->m_def.m_1C;`, which takes the original's
 `$a2` and gives `len` its `$a1`) left 15, and `p` declared before `x4`
 then 12, the ordering table's two statements the rest.
 
-## Group 1o: `func_8001ACE4` (unchanged, 25 aligned under the flag)
+## Group 1o: `CollEdgeDistances` (unchanged, 25 aligned under the flag)
 
 Under `-fno-schedule-insns`, `p >>= 16;` in place of `dist` (after the
 sine's load, or after `GTE_SET_V0`) gives `p` the original's `$t0`; the
@@ -311,7 +311,7 @@ original sets it after), and takes `$t1`. The table's address in a local
 before `p` gives the original's first lines (`lui`/`addiu`, then the
 load), 27 aligned with `p` in `$t1`. None better than before.
 
-## Group 1o: `func_8001AFF4` (unchanged, 31 aligned)
+## Group 1o: `CollFaceHeight` (unchanged, 31 aligned)
 
 With `a[2]` and `a[3]` as block locals (`{ int a2 = a[2]; int a3 = a[3];
 GTE_SET_LIGHT_BK(...); }`) no global takes `$s0`; the zero for `GTE_SET_IR`
@@ -319,7 +319,7 @@ does (local alloc: `n` moves from `$a2` to `$t7` to let `a2` have it, and
 `l2` still has `$a1`), 94 instructions, 43 aligned. Through a `volatile
 short *` 47; a greedy sweep from the block-local form found nothing.
 
-## Group 1o: `func_8001A86C` matches (191 off, 67 aligned, to 0)
+## Group 1o: `CollFindNearFace` matches (191 off, 67 aligned, to 0)
 
 The first draft already had the original's frame and spills; three edits
 did the rest:
@@ -339,7 +339,7 @@ did the rest:
   then shares the first's `$s1`, and the other saved registers fall in
   the original's order (0).
 
-## Group 1p: `func_8001B350` and the chunk's flag
+## Group 1p: `CollPosMove` and the chunk's flag
 
 Built with `--cflags=-fno-move-all-movables` (appended after the chunk's
 `-fmove-all-movables`, so it wins) the function comes out word for word
@@ -347,7 +347,7 @@ the same (207 off, 85 aligned; only the `j` targets into the other
 functions move). The flag isn't what puts `-1` in a saved register, so a
 cut without it (the #428 method) wouldn't help this function.
 
-## Group 1r: `func_8001B15C` (still 11 aligned)
+## Group 1r: `CollFacePushOut` (still 11 aligned)
 
 The light colour's three words in all six orders, with the packed word
 either way round (`a[1] << 16 | (u16)a[0]`): 11 every time. In the
@@ -355,9 +355,9 @@ original's registers `a[0]` is `$v1`, `a[2]` `$a0` and `a[3]` `$a1`
 (loaded in that order). Here they are `$a0`, `$v1` and `$a1`, loaded
 `a[0]`, `a[3]`, `a[2]`, whatever the order of the statements.
 
-## Group 1s: `func_8001AFF4` (still 36 off, 31 to 29 aligned) and `func_8001ABBC`
+## Group 1s: `CollFaceHeight` (still 36 off, 31 to 29 aligned) and `CollFaceInsideLocal`
 
-`func_8001AFF4` with one `ctc2` per `asm` (techniques, "One `mtc2` per
+`CollFaceHeight` with one `ctc2` per `asm` (techniques, "One `mtc2` per
 `asm`"), `a[2]` and `a[3]` in block locals before the eight moves: 29
 aligned, the `lh`s for `a[2]`/`a[3]` as the original's and no saved
 register. The slope's word (`(u16)a[0] | (a[1] << 16)`) is still built
@@ -371,22 +371,22 @@ and the colour as three (93), and `a3` declared before `a2` (29) were
 no better; with the eight moves as single `asm`s and `(int)` casts but
 no locals, 92 built.
 
-`func_8001ABBC` the same way: the background colour as three `ctc2`s
+`CollFaceInsideLocal` the same way: the background colour as three `ctc2`s
 48 aligned, the light matrix as five 50, both 51, and the third sine
 read between the second and fourth moves 48 (from 43). In the original
 `p1` and `p2` are in `$v1`/`$a2` and the three `sra`s in `$v0`, `$a3`,
 `$t0`, which is not local alloc's order for this block whichever way
 the moves are split.
 
-## Group 1t: `func_8001B15C` and `func_8001B350` (unchanged)
+## Group 1t: `CollFacePushOut` and `CollPosMove` (unchanged)
 
-- `func_8001B15C` (11 aligned): the original zeroes the lights in
+- `CollFacePushOut` (11 aligned): the original zeroes the lights in
   declaration order (`l0`, `l1`, `l2`, `bk0`, `bk1` into `$t2`, `$t1`,
   `$t0`, `$t8`, `$t3`); written in that order, `l0` and `bk1` swap
   registers (16 aligned), as one chained assignment either way 14 and
   16, after `tries = 1` 17. The light colour's three locals in the other
   five orders: 11 to 13.
-- `func_8001B350` (85 aligned): the original computes the slopes'
+- `CollPosMove` (85 aligned): the original computes the slopes'
   address (`d`, `sp+0x30`) inside the outer loop, at the call
   (`addiu $a2, $sp, 0x30` in its delay slot) and before the inner loop
   (`$t0`); here it is hoisted out of the outer loop and spilled (0x50),
@@ -396,7 +396,7 @@ the moves are split.
   the inner loop's base is still hoisted (83; 85 with `&c` in a pointer
   local). The outer loop as a `goto` loop (no loop notes): 134.
 
-## Group 1u: `func_8001B350` (85 to 73 aligned)
+## Group 1u: `CollPosMove` (85 to 73 aligned)
 
 The sides' loop as a `do { } while (--i != -1);`: the original has no
 entry test for it (ours compared `i` with `k`'s -1), and with the
@@ -413,14 +413,14 @@ the rest are a register along. The original has `t` in `$s6`, above `n`
 (1985 here) and the two side vectors' addresses (1613, 1449), which it
 spills.
 
-## Group 1v: `func_8001B350` (73 to 7 aligned)
+## Group 1v: `CollPosMove` (73 to 7 aligned)
 
 The original's copy at the cell test (`t->m_08 = *v` when the position
 is in the cell) stores through the loop's hoisted `&t->m_08` (`$s3`, the
 first word through `8($s6)` as CSE folds it), so that copy is inside the
 loop. As a statement after the `while` it is outside, and it computed
 the address again with `t` spilled. In the loop's condition, `while (k =
--1, func_8001AF3C(...), !func_8001ABBC(...) || (VecCopyL04(&t->m_08, v),
+-1, CollFaceToLocal(...), !CollFaceInsideLocal(...) || (VecCopyL04(&t->m_08, v),
 0))`, the test rotated to the loop's bottom keeps the copy in the loop:
 29 aligned, with `t` in `$s6`. Each found branch copies and leaves (`goto
 out`) itself; cross-jumping merges their stores with the exit copy's, as
@@ -442,7 +442,7 @@ here the copies and arguments are scheduled among the saves. An empty
 aligned with the parameters copied into locals after it). The `sweep.py`
 swaps and do-whiles found nothing.
 
-## Group 1w: `func_8001B350` (still 15 off, 7 aligned)
+## Group 1w: `CollPosMove` (still 15 off, 7 aligned)
 
 - **No flag**: `-fno-schedule-insns2` gives 54 aligned and
   `-fno-schedule-insns` 71 (the body changes), so a cut wouldn't help.
@@ -466,17 +466,17 @@ swaps and do-whiles found nothing.
 kept rewrite read against the original (all swaps here are of adjacent
 stores or loads with no call between them).
 
-- `func_8001ABBC`: 43 to 35 aligned (48 by position): `d[2] = z` in a
+- `CollFaceInsideLocal`: 43 to 35 aligned (48 by position): `d[2] = z` in a
   `do`, the table read `s = ...D_800BF3A0[p & 0xFFF]` above `GTE_SET_BK`.
-- `func_8001ACE4`: 23 to 13 aligned (28 to 20): `GTE_SET_V0` and
+- `CollEdgeDistances`: 23 to 13 aligned (28 to 20): `GTE_SET_V0` and
   `GTE_SET_LIGHT` each in a `do`.
-- `func_8001AFF4`: 29 to 23 aligned (36 to 30): `a = b` in a `do`.
-- `func_8001B15C`: 16 to 15 by position (11 aligned): `l0 = 0` before
+- `CollFaceHeight`: 29 to 23 aligned (36 to 30): `a = b` in a `do`.
+- `CollFacePushOut`: 16 to 15 by position (11 aligned): `l0 = 0` before
   `bk1 = 0`.
 
 ## Group 1y: hand edits on the swept source
 
-- `func_8001B15C`: 11 to 6 aligned, 15 to 10 by position. The floor's
+- `CollFacePushOut`: 11 to 6 aligned, 15 to 10 by position. The floor's
   height in a variable of its own (`int gy = g->m_y >> 8; out->vy =
   (y << 5) + gy;`) gives the sum the original's `$v0` and fixes the last
   store's registers. The zeroes in the original's order (l0, l1, l2, bk0,
@@ -486,7 +486,7 @@ stores or loads with no call between them).
   six orders and an inline `GTE_SET_LIGHT_BK` don't give c3 `$v1` (c4 has
   the shortest life and takes it in local alloc). Both sweep `do`s are
   needed (77 and 18 aligned without them).
-- `func_8001ACE4` (13 aligned): the original's loads for `GTE_SET_LIGHT`
+- `CollEdgeDistances` (13 aligned): the original's loads for `GTE_SET_LIGHT`
   end with `*(int *)a` into `a`'s own register and a nop, the sign of a
   reload: the two word loads are folded into the asm and loaded by reload
   in ours too, but `*(int *)b` is a pseudo (`$v1`) there. The 48 orders
@@ -495,16 +495,16 @@ stores or loads with no call between them).
   reproduce it (16 aligned at best). With `-fno-schedule-insns` the end
   takes the original's shape (the stores after the xor), so the stores'
   order is sched1's.
-- `func_8001AFF4` (23 aligned): `func_8001B15C`'s one-asm
+- `CollFaceHeight` (23 aligned): `CollFacePushOut`'s one-asm
   `GTE_SET_LIGHT_BK` form gives the original's order (all eight words,
   then the eight ctc2s) but runs out of registers (`$s0` saved for the
   IR's 0, the normal's pointer copied): 94 instructions, 45 aligned at
   best, with any zeroing order or the `do`s dropped.
-- `func_8001ABBC` (35 aligned): `GTE_SET_BK` first, as the original,
+- `CollFaceInsideLocal` (35 aligned): `GTE_SET_BK` first, as the original,
   gives its first ten instructions but 40 aligned (the plane words in
   other registers).
 
-## Group 1z: `func_8001B15C` (still 10 off, 6 aligned)
+## Group 1z: `CollFacePushOut` (still 10 off, 6 aligned)
 
 - Its lights' priorities are from sched1's order (sched recomputes live
   lengths), so moving `bk1`'s read in the else branch (first, second)
@@ -518,9 +518,9 @@ stores or loads with no call between them).
   own (#686's form), before or after `c7` and `c4`, are all 6 aligned. A
   swap sweep finds nothing.
 
-## Group 1ab: `func_8001B15C` matched, the GTE splits tried on the rest
+## Group 1ab: `CollFacePushOut` matched, the GTE splits tried on the rest
 
-- `func_8001B15C` (6 aligned to 0): the light matrix's five words as
+- `CollFacePushOut` (6 aligned to 0): the light matrix's five words as
   single `GTE_CTC2`s and the background colour as `GTE_SET_BK` (one asm
   with all eight inputs gave `c3` and `c4` each other's registers, 6 to
   2 aligned); then the arms' zeroing in the order the words are written
@@ -528,7 +528,7 @@ stores or loads with no call between them).
   eight-input asm had made worse, matched it. All eight as single moves,
   or the light matrix split in two asms, are also 2 aligned before the
   reordering; the background colour as single moves is no better.
-- `func_8001AFF4` (still 23 aligned): the same form as `func_8001B15C`
+- `CollFaceHeight` (still 23 aligned): the same form as `CollFacePushOut`
   (all eight single moves, the zeroing without its `do`s) puts the arms'
   words in the original's `$t5`/`$t3`/`$t2`/`$t7`/`$t6` (19 aligned), but
   then every `$t` register is taken where `GTE_SET_IR(dx, 0, dz)` needs a
@@ -536,14 +536,14 @@ stores or loads with no call between them).
   for its save). The original's 0 is in `$a1`, `m`'s register, so there
   it isn't a reload: a variable set to 0 is folded back into the
   constant (`dy = 0` before, or in both arms, 28 aligned or worse).
-- `func_8001ABBC`: splitting `GTE_SET_BK`, `GTE_SET_LIGHT`, the fourth
+- `CollFaceInsideLocal`: splitting `GTE_SET_BK`, `GTE_SET_LIGHT`, the fourth
   plane's three moves or `GTE_GET_MAC`, in all 15 combinations, is at best
-  34 aligned (`GTE_GET_MAC` alone, not kept); `func_8001ACE4`'s four
+  34 aligned (`GTE_GET_MAC` alone, not kept); `CollEdgeDistances`'s four
   macros split in all combinations are 15 aligned at best (13 now).
 
-## Group 1ac: `func_8001AFF4` (23 to 3 aligned)
+## Group 1ac: `CollFaceHeight` (23 to 3 aligned)
 
-- `func_8001B15C`'s form (the slope's three words read into `c4`, `c7`,
+- `CollFacePushOut`'s form (the slope's three words read into `c4`, `c7`,
   `c3` first, all eight as `GTE_CTC2`s, the zeroing without its `do`s)
   was 19 aligned with `GTE_SET_IR(dx, 0, dz)`'s 0 a reload's `$s0`. As
   three `GTE_MTC2`s with the 0 a variable `dy` set to 0 between `dx` and
@@ -561,7 +561,7 @@ stores or loads with no call between them).
   divisor in variables, `m <<= 12` first (that ties it to the divisor,
   but in `$v0`, 10 aligned) or `d` reused for it are no better.
 
-## Group 1ad: `func_8001AFF4` matched (3 aligned to 0)
+## Group 1ad: `CollFaceHeight` matched (3 aligned to 0)
 
 - The zeroes back in the original's order (`l2` before `bk0`) make `l2`'s
   life one insn longer (prio 2000), under `b`'s 2105. `b`'s priority came
@@ -577,7 +577,7 @@ stores or loads with no call between them).
   `q << 5` falls to `$a0`. Reusing `d` for it is the same but moves `d`'s
   earlier `mfc2` into `$a0`; `m` reused, 4 off.
 
-## Group 1ae: `func_8001ACE4` (still 13 aligned), the newest leads
+## Group 1ae: `CollEdgeDistances` (still 13 aligned), the newest leads
 
 - **Constants in the moves (#717)**: `zero` as a literal 0 in
   `GTE_SET_BK`, in `GTE_SET_LIGHT`, or both: 14, 14 and 18 aligned.
@@ -587,11 +587,11 @@ stores or loads with no call between them).
   literal). The original loads all four ahead of the one asm with the
   last load right before it (its `nop`) and computes the `xor` before
   `d`'s stores (the `mfc2` delay's `nop`); ours schedules both away.
-- `func_8001ABBC` and `func_8001B350`: no lead from #704 (tried in 1ab),
+- `CollFaceInsideLocal` and `CollPosMove`: no lead from #704 (tried in 1ab),
   #706, #716, #717 or #722 applies (no division, no constant GTE input;
-  `func_8001B350`'s 7 left are the prologue's saves).
+  `CollPosMove`'s 7 left are the prologue's saves).
 
-## Group 1af: `func_8001ACE4` (13 to 11 aligned, the permuter)
+## Group 1af: `CollEdgeDistances` (13 to 11 aligned, the permuter)
 
 The permuter (`-j1`, score 840 to 635): `a->vz`'s zero-extended half read
 into a variable of its own just before `GTE_SET_LIGHT`, inside its `do`
@@ -604,7 +604,7 @@ candidates: `GTE_GET_MAC13` into a copy of the uninitialised `da` (so
 valid parts (`b->vz` read into a `short` before the `do`, `a` through a
 copy) are 16 aligned.
 
-## Group 1ah: `func_8001ACE4` on the permuter (unchanged, 11 aligned)
+## Group 1ah: `CollEdgeDistances` on the permuter (unchanged, 11 aligned)
 
 30 minutes at `-j1` (base 635, best 260). Every candidate under 545 got
 MAC1 into `r` and stored `r` to `d[0]` after the `>> 31` (or copied `da`
@@ -616,14 +616,14 @@ The original has two load-delay `nop`s ours fills: after `*(int *)a`'s
 load (its last, so the light's first `ctc2` waits) and after MAC3's
 `mfc2` (the `xor` before `d[0]`'s store).
 
-`func_8001ACE4` swept over every valid assignment of its eight values
+`CollEdgeDistances` swept over every valid assignment of its eight values
 (the plane word, the table entry, the distance, the zero, `a->vz`, MAC1,
 MAC3, the result) to variables, each value fresh or in any variable
 dead by then (637 variants, group 2's technique): none is at the
 original's length (37), none under 11 aligned (the current one's).
 What's left is scheduling (the two load-delay `nop`s), not registers.
 
-## Group 1ai: `func_8001B350` on the permuter (unchanged, 7 aligned)
+## Group 1ai: `CollPosMove` on the permuter (unchanged, 7 aligned)
 
 30 minutes at `-j1` (base 725, best 630). Its one find, the first
 entry's copy (`u.init.m_04 = t->m_00; last = u.init;`) in a `do { }
@@ -633,7 +633,49 @@ as is the copy alone in one. Not kept.
 ## Group 1aj: the chunk's flag again (unchanged)
 
 `-fmove-all-movables` checked against today's C: without it the parked
-`func_8001ABBC` (35 aligned), `func_8001ACE4` (11) and `func_8001B350` (7)
-are the same, and `SeqStep` and `func_8001A86C` (matched) change.
-`-fno-gcse` and `-fno-strength-reduce` make `func_8001B350` worse (84,
+`CollFaceInsideLocal` (35 aligned), `CollEdgeDistances` (11) and `CollPosMove` (7)
+are the same, and `SeqStep` and `CollFindNearFace` (matched) change.
+`-fno-gcse` and `-fno-strength-reduce` make `CollPosMove` worse (84,
 43); `-msplit-addresses` changes nothing. The flag stays.
+
+## Group 1am: `CollPosMove` and `CollEdgeDistances` on long permuter runs (unchanged)
+
+`CollPosMove`: 90 minutes at `-j4`, 73k iterations (base 725, best 630):
+the second `u.init` store in a `do { } while (0)`, or an empty one after
+the first; 7 aligned as now (215 off by position). The original saves
+every register before the parameter copies; ours puts the copies of `t`
+and `v` in among the saves.
+
+`CollEdgeDistances`: 90 minutes at `-j4` with `--keep-prob 0.8`, 100k
+iterations (base 635). Below the base only invalid finds: `da` read
+before `GTE_GET_MAC13` sets it, `d[0]` storing the shifted result, the
+`mvmva` moved after the reads. Two valid leads, by try_func:
+
+- `u32 x = da ^ db; x = x >> 31; r = x;` (from the find at 245): the
+  tail in the original's order (`mfc2`, `mfc2`, nop, `xor`, `srl`, the
+  stores), 20 off, 12 aligned, 2 runs out of place (from 4); not kept,
+  as the aligned count is one up: the `mfc2`s write `$a0`/`$a2` where the
+  original has `$v1`/`$a0`. `GTE_GET_MAC13(d[0], d[1])` and the xor of
+  `d[0] ^ d[1]` also gives that order, with two copies more (13 aligned).
+- `b->vz` in a local set before `GTE_SET_BK` (555): 16 aligned.
+
+The other half is the operands' loads: GCC puts the two halfword loads
+first (`a->vz`, `b->vz`) and then the words, in any of the 48 orders of
+the four in locals (with or without the `do`, 10-12 aligned); the
+original loads `a->vz`, `*b`, `b->vz` and then `*a`, with a nop before
+the `ctc2`s.
+
+## Group D2 (tries, nothing kept)
+
+- `CollEdgeDistances` (11 aligned): the four operand loads as statements
+  in every order (24), one or all in a `do`, three tails (504 variants):
+  9 aligned at best, by different instructions; not kept. Whichever
+  register `*b` gets decides the order: in `$a3` it must load after
+  `b->vz`, while the original's `$v1` leaves it free.
+- `CollFaceInsideLocal` (35 aligned): the background colour set first
+  (as the original, before any table address) is 40 aligned. With it, the
+  variables of the four table reads, the fourth plane's and the lookups'
+  order (384 variants): 36 at best.
+- `CollPosMove` (7 aligned, the prologue): the original's saves-first
+  prologue is unique among the 3+-save functions of the built `langimg`
+  (a scan of every prologue). No matched function shows how to get it.

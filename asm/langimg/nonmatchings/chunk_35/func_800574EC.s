@@ -17,17 +17,17 @@ glabel func_800574EC
     /* 45D30 80057520 00000000 */  nop
     /* 45D34 80057524 75008314 */  bne        $a0, $v1, .L800576FC
     /* 45D38 80057528 401E5424 */   addiu     $s4, $v0, 0x1E40
-    /* 45D3C 8005752C 796F010C */  jal        func_8005BDE4
+    /* 45D3C 8005752C 796F010C */  jal        Mr3KeepGhost
     /* 45D40 80057530 21202002 */   addu      $a0, $s1, $zero
-    /* 45D44 80057534 B16F010C */  jal        func_8005BEC4
+    /* 45D44 80057534 B16F010C */  jal        Mr3ShowGhost
     /* 45D48 80057538 21202002 */   addu      $a0, $s1, $zero
-    /* 45D4C 8005753C 0D80043C */  lui        $a0, %hi(D_800CAE90)
-    /* 45D50 80057540 90AE8424 */  addiu      $a0, $a0, %lo(D_800CAE90)
-    /* 45D54 80057544 D1BF010C */  jal        func_8006FF44
+    /* 45D4C 8005753C 0D80043C */  lui        $a0, %hi(gReplayPathPlayed)
+    /* 45D50 80057540 90AE8424 */  addiu      $a0, $a0, %lo(gReplayPathPlayed)
+    /* 45D54 80057544 D1BF010C */  jal        ReplayPathRewind
     /* 45D58 80057548 21800000 */   addu      $s0, $zero, $zero
-    /* 45D5C 8005754C 0D80043C */  lui        $a0, %hi(D_800CB0A0)
-    /* 45D60 80057550 A0B08424 */  addiu      $a0, $a0, %lo(D_800CB0A0)
-    /* 45D64 80057554 C3BF010C */  jal        func_8006FF0C
+    /* 45D5C 8005754C 0D80043C */  lui        $a0, %hi(gReplayPathRecorded)
+    /* 45D60 80057550 A0B08424 */  addiu      $a0, $a0, %lo(gReplayPathRecorded)
+    /* 45D64 80057554 C3BF010C */  jal        ReplayPathClear
     /* 45D68 80057558 00000000 */   nop
     /* 45D6C 8005755C 7803248E */  lw         $a0, 0x378($s1)
     /* 45D70 80057560 00000000 */  nop
@@ -138,8 +138,8 @@ glabel func_800574EC
     /* 45F04 800576F4 B846010C */  jal        func_80051AE0
     /* 45F08 800576F8 21300000 */   addu      $a2, $zero, $zero
   .L800576FC:
-    /* 45F0C 800576FC 0D80023C */  lui        $v0, %hi(D_800D5FD4)
-    /* 45F10 80057700 D45F428C */  lw         $v0, %lo(D_800D5FD4)($v0)
+    /* 45F0C 800576FC 0D80023C */  lui        $v0, %hi(gGameCheats)
+    /* 45F10 80057700 D45F428C */  lw         $v0, %lo(gGameCheats)($v0)
     /* 45F14 80057704 00000000 */  nop
     /* 45F18 80057708 10004230 */  andi       $v0, $v0, 0x10
     /* 45F1C 8005770C 1A004010 */  beqz       $v0, .L80057778

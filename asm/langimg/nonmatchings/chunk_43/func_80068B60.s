@@ -49,7 +49,7 @@ glabel func_80068B60
     /* 5741C 80068C0C 2002228E */  lw         $v0, 0x220($s1)
     /* 57420 80068C10 2128A002 */  addu       $a1, $s5, $zero
     /* 57424 80068C14 0000468C */  lw         $a2, 0x0($v0)
-    /* 57428 80068C18 AB69000C */  jal        func_8001A6AC
+    /* 57428 80068C18 AB69000C */  jal        CollSurfaceFindFace
     /* 5742C 80068C1C 21380000 */   addu      $a3, $zero, $zero
     /* 57430 80068C20 21184000 */  addu       $v1, $v0, $zero
     /* 57434 80068C24 FFFF0C24 */  addiu      $t4, $zero, -0x1
@@ -72,7 +72,7 @@ glabel func_80068B60
   .L80068C64:
     /* 57474 80068C64 2128A002 */  addu       $a1, $s5, $zero
     /* 57478 80068C68 28033026 */  addiu      $s0, $s1, 0x328
-    /* 5747C 80068C6C FD6B000C */  jal        func_8001AFF4
+    /* 5747C 80068C6C FD6B000C */  jal        CollFaceHeight
     /* 57480 80068C70 21300002 */   addu      $a2, $s0, $zero
     /* 57484 80068C74 1C00A2AF */  sw         $v0, 0x1C($sp)
     /* 57488 80068C78 2002238E */  lw         $v1, 0x220($s1)
@@ -229,7 +229,7 @@ glabel func_80068B60
     /* 576AC 80068E9C 3C00A3AF */  sw         $v1, 0x3C($sp)
     /* 576B0 80068EA0 4000A5AF */  sw         $a1, 0x40($sp)
     /* 576B4 80068EA4 2002248E */  lw         $a0, 0x220($s1)
-    /* 576B8 80068EA8 D46C000C */  jal        func_8001B350
+    /* 576B8 80068EA8 D46C000C */  jal        CollPosMove
     /* 576BC 80068EAC 3800A527 */   addiu     $a1, $sp, 0x38
     /* 576C0 80068EB0 21804000 */  addu       $s0, $v0, $zero
     /* 576C4 80068EB4 08000006 */  bltz       $s0, .L80068ED8
@@ -293,7 +293,7 @@ glabel func_80068B60
     /* 5779C 80068F8C 440422AE */  sw         $v0, 0x444($s1)
     /* 577A0 80068F90 9800A0A7 */  sh         $zero, 0x98($sp)
     /* 577A4 80068F94 9A00A6A7 */  sh         $a2, 0x9A($sp)
-    /* 577A8 80068F98 CFA5010C */  jal        func_8006973C
+    /* 577A8 80068F98 CFA5010C */  jal        MatRotationSV_44
     /* 577AC 80068F9C 9C00A0A7 */   sh        $zero, 0x9C($sp)
     /* 577B0 80068FA0 A000A427 */  addiu      $a0, $sp, 0xA0
     /* 577B4 80068FA4 9400A0AF */  sw         $zero, 0x94($sp)
@@ -303,7 +303,7 @@ glabel func_80068B60
     /* 577C4 80068FB4 C000A527 */  addiu      $a1, $sp, 0xC0
     /* 577C8 80068FB8 C200A0A7 */  sh         $zero, 0xC2($sp)
     /* 577CC 80068FBC C400A0A7 */  sh         $zero, 0xC4($sp)
-    /* 577D0 80068FC0 CFA5010C */  jal        func_8006973C
+    /* 577D0 80068FC0 CFA5010C */  jal        MatRotationSV_44
     /* 577D4 80068FC4 C000A2A7 */   sh        $v0, 0xC0($sp)
     /* 577D8 80068FC8 7800A427 */  addiu      $a0, $sp, 0x78
     /* 577DC 80068FCC A000A527 */  addiu      $a1, $sp, 0xA0
@@ -324,7 +324,7 @@ glabel func_80068B60
     /* 57818 80069008 E800A0A7 */  sh         $zero, 0xE8($sp)
     /* 5781C 8006900C EA00A0A7 */  sh         $zero, 0xEA($sp)
     /* 57820 80069010 23100200 */  negu       $v0, $v0
-    /* 57824 80069014 CFA5010C */  jal        func_8006973C
+    /* 57824 80069014 CFA5010C */  jal        MatRotationSV_44
     /* 57828 80069018 EC00A2A7 */   sh        $v0, 0xEC($sp)
     /* 5782C 8006901C 5800A427 */  addiu      $a0, $sp, 0x58
     /* 57830 80069020 C800A527 */  addiu      $a1, $sp, 0xC8
@@ -384,7 +384,7 @@ glabel func_80068B60
     /* 57908 800690F8 2C02228E */  lw         $v0, 0x22C($s1)
     /* 5790C 800690FC 21380000 */  addu       $a3, $zero, $zero
     /* 57910 80069100 0000468C */  lw         $a2, 0x0($v0)
-    /* 57914 80069104 AB69000C */  jal        func_8001A6AC
+    /* 57914 80069104 AB69000C */  jal        CollSurfaceFindFace
     /* 57918 80069108 21280002 */   addu      $a1, $s0, $zero
     /* 5791C 8006910C 21184000 */  addu       $v1, $v0, $zero
     /* 57920 80069110 FFFF0A24 */  addiu      $t2, $zero, -0x1
@@ -406,7 +406,7 @@ glabel func_80068B60
     /* 5795C 8006914C 4C0220AE */   sw        $zero, 0x24C($s1)
   .L80069150:
     /* 57960 80069150 21280002 */  addu       $a1, $s0, $zero
-    /* 57964 80069154 FD6B000C */  jal        func_8001AFF4
+    /* 57964 80069154 FD6B000C */  jal        CollFaceHeight
     /* 57968 80069158 7800A627 */   addiu     $a2, $sp, 0x78
     /* 5796C 8006915C 8C00A2AF */  sw         $v0, 0x8C($sp)
     /* 57970 80069160 2C02238E */  lw         $v1, 0x22C($s1)
@@ -434,7 +434,7 @@ glabel func_80068B60
     /* 579C4 800691B4 3002228E */  lw         $v0, 0x230($s1)
     /* 579C8 800691B8 21284002 */  addu       $a1, $s2, $zero
     /* 579CC 800691BC 0000468C */  lw         $a2, 0x0($v0)
-    /* 579D0 800691C0 AB69000C */  jal        func_8001A6AC
+    /* 579D0 800691C0 AB69000C */  jal        CollSurfaceFindFace
     /* 579D4 800691C4 21380000 */   addu      $a3, $zero, $zero
     /* 579D8 800691C8 21184000 */  addu       $v1, $v0, $zero
     /* 579DC 800691CC FFFF0C24 */  addiu      $t4, $zero, -0x1
@@ -455,7 +455,7 @@ glabel func_80068B60
     /* 57A14 80069204 500220AE */   sw        $zero, 0x250($s1)
   .L80069208:
     /* 57A18 80069208 21284002 */  addu       $a1, $s2, $zero
-    /* 57A1C 8006920C FD6B000C */  jal        func_8001AFF4
+    /* 57A1C 8006920C FD6B000C */  jal        CollFaceHeight
     /* 57A20 80069210 9800A627 */   addiu     $a2, $sp, 0x98
     /* 57A24 80069214 AC00A2AF */  sw         $v0, 0xAC($sp)
     /* 57A28 80069218 3002238E */  lw         $v1, 0x230($s1)

@@ -1,6 +1,12 @@
 #include "common.h"
 #include "langimg/display.h"
 #include "langimg/sdf.h"
+#include "langimg/timer.h"
+#include "langimg/frustum.h"
+#include "langimg/gamestate.h"
+#include "langimg/vrm.h"
+#include "langimg/rumble.h"
+#include "langimg/racepanel.h"
 
 // A 0x74-byte object, built and torn down in pairs
 struct Snd28 {
@@ -85,10 +91,10 @@ struct Buf28 {
 extern int D_800CB1BC; // how many times each was constructed
 extern int D_800CAFAC;
 extern int D_800CAFA8;
-extern int D_800CAE90;
+extern int gReplayPathPlayed;
 extern int D_800CAFB8; // two Snd28: declared small, so its address is an la
 extern int D_800CB02C; // the second
-extern int D_800CB0A0;
+extern int gReplayPathRecorded;
 extern char *D_800C9E94; // names, by number
 extern int D_800C5E2C;
 extern int D_800C5E2C_w[] asm("D_800C5E2C"); // the same word, read the other way
@@ -101,26 +107,25 @@ extern char D_800C5F48[];
 extern char D_800C5F4C[];
 extern char D_800D4798;
 extern char D_800CB1C0;
-extern int D_800C873C;
+extern int gCobjetAnims;
 extern int D_800D5F6C;
 extern int D_800CB2C0; // small
 extern int D_800CB2D8;
-extern int D_800CABC0;
-extern int D_800CA7D8;
+extern int gModuleRunner;
 extern int D_800C4938;
 extern int gModels;
 extern int D_800CBE90;
 extern int D_800CBE94;
 extern int D_800D5F30;
 extern int D_800D5F34;
-extern int D_800D5F38;
+extern int gGameTrack;
 extern int D_800D5F3C;
-extern int D_800D5F40; // the state
+extern int gGameMode; // the mode (8 a championship)
 extern int D_800D5F44;
 extern int D_800D5F4C;
 extern int D_800D5F50;
 extern int D_800D5F58;
-extern int D_800D5E48; // a Blk28, declared small
+extern int gGameSeats; // a Blk28, declared small
 extern int D_800D5F70; // a Blk28b, declared small
 extern int D_800D48B8;
 // The race's settings (func_8004AFBC)
@@ -159,10 +164,8 @@ struct Cars28 {
     u8 m_00[4];
     Car28 *m_04;
 };
-extern Tab28 D_800D489C;
-extern int D_800D489C_la __asm__("D_800D489C"); // declared small: its address one la
-extern int D_800D4898[];
-extern int D_800D4898_la __asm__("D_800D4898"); // declared small: its address one la
+extern Tab28 gGameSettings;
+extern int gGameSettingsSmall __asm__("gGameSettings"); // declared small: its address one la
 extern int D_800D48B0[];
 extern int D_800D48B0_la __asm__("D_800D48B0"); // declared small: its address one la
 extern int D_800D5FC8;
@@ -175,11 +178,7 @@ extern int D_800D5F5C_la __asm__("D_800D5F5C");
 extern Rows28 *D_800C6710;
 extern Cars28 *D_800C9EEC;
 extern char D_800C6440[];
-extern "C" {
-Lst28 *func_800A14CC(void);
-Sel28 *func_800A1504(void);
-void func_800A1268(void *p);
-}
+extern "C" {}
 // A screen's layout (60 bytes, chunk_29's Sc29)
 struct Scr28 {
     u8 m_00[8];
@@ -233,31 +232,28 @@ extern int D_800D48C0;
 extern "C" {
 int sprintf(char *buf, const char *fmt, ...);
 int VSync(int mode);
-void func_80044F34(Game28 *g);
+void CModuleKeepDetach(Game28 *g);
 void func_80050CA4(void *p);
 int func_8004ADB0(void);
 int func_8004AFBC(void);
 void func_8004B4B0(void);
 void func_8004BA04(int a);
-void func_8006B018(void *p, int f);
-void func_8006CA50(void);
-void func_8006FC70(void *p);
-void func_8006FCAC(void *p, int f);
-void func_80069ACC(void *p);
+void HudFeedDelete(void *p, int f);
+void SfxUnloadRace(void);
+void ReplayPathInit(void *p);
+void ReplayPathDelete(void *p, int f);
 void func_8008A06C(Snd28 *s);
 void func_8008A0C0(Snd28 *s, int f);
 void func_8008A1D0(Snd28 *s);
-void func_800963BC(void);
 void func_800A67E8(int a);
 void func_8004970C(Game28 *g);
 void func_800497AC(Game28 *g);
 int func_8004AC78(int k);
-int func_80045168(void *a, int b, int c, int d, ...);
+int ModuleRunnerPost(void *a, int b, int c, int d, ...);
 void func_800544A0(Game28 *g);
-void func_8001D99C(void *p);
-void func_8006FD40(void *p);
-void func_80044E94(Game28 *g);
-void func_80044ED8(Game28 *g);
+void ReplayPathFree(void *p);
+void CModuleKeepStop(Game28 *g);
+void CModuleKeepDestroy(Game28 *g);
 void func_800498E4(Game28 *g);
 int func_8004AB7C(Save28 *s);
 void func_8004AF0C(int k, int f);
@@ -277,24 +273,24 @@ void func_8004970C(Game28 *g) {
 
     DisplaySetVSyncHook(DisplayTableGetDisplay(&gDisplayTable, g->m_18), 0, 0);
     VSync(0);
-    func_80069ACC(g->m_9C);
+    RumbleStop((Rumble *)g->m_9C);
     VSync(0);
     for (i = 1; i >= 0; i--) {
         if (g->m_310[i]) {
-            func_8006B018(g->m_310[i], 3);
+            HudFeedDelete(g->m_310[i], 3);
             g->m_310[i] = 0;
         }
     }
-    func_80044F34(g);
+    CModuleKeepDetach(g);
 }
 
 /* The game ended: its race and sounds released, its tables freed, the
  * virtual function at 0xD0, then the globals it had saved put back. */
 void func_800497AC(Game28 *g) {
     func_800544A0(g);
-    func_8001D99C(&D_800CA7D8);
-    func_8006FD40(&D_800CAE90);
-    func_8006FD40(&D_800CB0A0);
+    FrustumFree((Frustum *)&gFrustumSmall);
+    ReplayPathFree(&gReplayPathPlayed);
+    ReplayPathFree(&gReplayPathRecorded);
     if (g->m_C70->m_30) {
         delete[] (u8 *)g->m_C70->m_30;
         g->m_C70->m_30 = 0;
@@ -308,8 +304,8 @@ void func_800497AC(Game28 *g) {
         g->m_C70->m_28 = 0;
     }
     g->m_68->m_D4((u8 *)g + g->m_68->m_D0);
-    func_80044E94(g);
-    D_800C873C = g->m_70;
+    CModuleKeepStop(g);
+    gCobjetAnims = g->m_70;
     D_800C4938 = g->m_74;
     gModels = g->m_78;
     D_800CBE90 = g->m_7C;
@@ -331,12 +327,12 @@ void func_800498E4(Game28 *g) {
             g->m_444[i] = 0;
         }
     }
-    D_800C873C = g->m_70;
+    gCobjetAnims = g->m_70;
     D_800C4938 = g->m_74;
     gModels = g->m_78;
     D_800CBE90 = g->m_7C;
     D_800CBE94 = g->m_80;
-    func_80044ED8(g);
+    CModuleKeepDestroy(g);
 }
 
 void func_800499B8(Game28 *g) {
@@ -354,7 +350,7 @@ void func_80049A24(void) {
         Snd28 *b = (Snd28 *)&D_800CAFB8;
 
         if (b) {
-            Snd28 *p = (Snd28 *)&D_800CB0A0;
+            Snd28 *p = (Snd28 *)&gReplayPathRecorded;
 
             while (p != b) {
                 p--;
@@ -363,20 +359,20 @@ void func_80049A24(void) {
         }
     }
     if (--D_800CAFAC == 0) {
-        func_8006FCAC(&D_800CB0A0, 2);
+        ReplayPathDelete(&gReplayPathRecorded, 2);
     }
     if (--D_800CB1BC == 0) {
-        func_8006FCAC(&D_800CAE90, 2);
+        ReplayPathDelete(&gReplayPathPlayed, 2);
     }
 }
 
 /* The static objects constructed, the first time. */
 void func_80049AE8(void) {
     if (++D_800CB1BC == 1) {
-        func_8006FC70(&D_800CAE90);
+        ReplayPathInit(&gReplayPathPlayed);
     }
     if (++D_800CAFAC == 1) {
-        func_8006FC70(&D_800CB0A0);
+        ReplayPathInit(&gReplayPathRecorded);
     }
     if (++D_800CAFA8 == 1) {
         Snd28 *p = (Snd28 *)&D_800CAFB8;
@@ -450,24 +446,27 @@ struct Pair28 {
 };
 extern char D_800C5F50[], D_800C5F5C[], D_800C5F68[], D_800C5F74[], D_800C5F84[], D_800C5F8C[],
     D_800C5F98[], D_800C5FAC[], D_800C5FC0[], D_800C5FD0[], D_800C5FE0[];
-extern int D_800C87B4, D_800C64E8, D_800C64D8, D_800C64F8;
-extern int D_800C5E0C, D_800C5E10, D_800C7F28, D_800C9F30, D_800C89F4, D_800C89F8, D_800CBDB8,
-    D_800CBD50, D_800C89FC, D_800C8A00, D_800C5F28, D_800CAB68;
-extern int gTimerNow;
+// cobjet.h's vtables (cobjet.h isn't included: this chunk's own declarations clash with it)
+extern int gCobjetVFontsVtable[] __asm__("_vt.12CobjetVFonts");
+extern int gCobjetHudVtable[] __asm__("_vt.9CobjetHud");
+extern int gCobjet2dVFontsVtable[] __asm__("_vt.14Cobjet2dVFonts");
+extern int D_800C5E0C, gSkidMarks, gSceneSounds, D_800C9F30, D_800C89F8, D_800CBDB8, D_800CBD50,
+    D_800C89FC, D_800C8A00, D_800C5F28, gTrackVis;
 char *func_800499DC_3(int i, int x, int f) asm("func_800499DC");
 void *CobjetCtor28(void *o) asm("__6Cobjet");
 void CNameCtor28(void *o) asm("__5CName");
 extern "C" {
-void func_80096290(char *s);
 void func_800200E4(void);
-void func_8005C608(void);
-void *func_800774E4(void *o);
-void func_80074534(void *o);
-void *func_800765B4(void *o);
-void *func_80076468(void *o);
-void *func_800180F4(void *o);
-void *func_80024064(void *o);
-void *func_80018130(void *o);
+void RaceLoadSounds(void);
+// canim.h's, untyped (canim.h comes with cobjet.h, which this chunk doesn't include)
+extern int gCanimMoveVtable __asm__("_vt.9CanimMove");
+void *CanimVertexInit(void *o) __asm__("__11CanimVertex");
+void CanimBaseInit(void *o);
+void *CanimSideInit(void *o) __asm__("__9CanimSide");
+void *CanimMoveCameraInit(void *o) __asm__("__15CanimMoveCamera");
+void *CobjetCameraMotionInit(void *o) __asm__("__18CobjetCameraMotion"); // cobjet.h's, untyped
+void *MotoHumainInit(void *o) __asm__("__16CobjetMotoHumain");           // bike.h's, untyped
+void *CobjetLightMotionInit(void *o) __asm__("__17CobjetLightMotion");   // cobjet.h's, untyped
 void func_800A1B54(void);
 int func_80049C14(Ld28 *l);
 void *__builtin_new(unsigned int n);
@@ -505,13 +504,13 @@ int func_80049C14(Ld28 *l) {
     u8 *a = l->m_04->m_00;
     u8 *b = l->m_04->m_04;
 
-    func_80096290(func_800499DC_3(D_800D5F38, D_800D5F40, D_800D5F3C));
+    VrmLoad(func_800499DC_3(gGameTrack, gGameMode, D_800D5F3C));
     func_800200E4();
-    func_8005C608();
-    func_80049B9C(D_800D5F38, D_800D5F40, D_800D5F3C);
+    RaceLoadSounds();
+    func_80049B9C(gGameTrack, gGameMode, D_800D5F3C);
     {
         Ob50 *o11; // first: its pseudo before o1's (above)
-        Ob34 *o1 = (Ob34 *)func_800774E4(__builtin_new(0x4C));
+        Ob34 *o1 = (Ob34 *)CanimVertexInit(__builtin_new(0x4C));
         Ob34 *o2;
         Ob34 *o3;
         Ob34 *o4;
@@ -525,28 +524,28 @@ int func_80049C14(Ld28 *l) {
         {
             Ob34 *p = (Ob34 *)__builtin_new(0x9C);
 
-            func_80074534(p);
-            p->m_vt = (VtC28 *)&D_800C87B4;
+            CanimBaseInit(p);
+            p->m_vt = (VtC28 *)&gCanimMoveVtable;
             p->m_00[0x94] = 0;
             o2 = p;
         }
-        o3 = (Ob34 *)func_800765B4(__builtin_new(0x48));
-        o4 = (Ob34 *)func_80076468(__builtin_new(0xA0));
+        o3 = (Ob34 *)CanimSideInit(__builtin_new(0x48));
+        o4 = (Ob34 *)CanimMoveCameraInit(__builtin_new(0xA0));
         o5 = (Ob50 *)CobjetCtor28(__builtin_new(0x54));
         {
             Ob50 *p = (Ob50 *)__builtin_new(0x64);
 
             CobjetCtor28(p);
-            p->m_vt = (VtC28 *)&D_800C64E8;
+            p->m_vt = (VtC28 *)gCobjetHudVtable;
             o6 = p;
         }
-        o7 = (Ob50 *)func_800180F4(__builtin_new(0x60));
-        o8 = (Ob50 *)func_80024064(__builtin_new(0x5D4));
+        o7 = (Ob50 *)CobjetCameraMotionInit(__builtin_new(0x60));
+        o8 = (Ob50 *)MotoHumainInit(__builtin_new(0x5D4));
         {
             Ob50 *p = (Ob50 *)__builtin_new(0x5C);
 
             CobjetCtor28(p);
-            p->m_vt = (VtC28 *)&D_800C64D8;
+            p->m_vt = (VtC28 *)gCobjetVFontsVtable;
             *(int *)&p->m_00[0x54] = 0;
             *(int *)&p->m_00[0x58] = 0;
             o9 = p;
@@ -555,12 +554,12 @@ int func_80049C14(Ld28 *l) {
             Ob08 *p = (Ob08 *)__builtin_new(0x14);
 
             CNameCtor28(p);
-            p->m_vt = (VtC28 *)&D_800C64F8;
+            p->m_vt = (VtC28 *)gCobjet2dVFontsVtable;
             *(int *)&p->m_00[0xC] = 0;
             *(int *)&p->m_00[0x10] = 0;
             o10 = p;
         }
-        o11 = (Ob50 *)func_80018130(__builtin_new(0x58));
+        o11 = (Ob50 *)CobjetLightMotionInit(__builtin_new(0x58));
         {
             Clss28 t;
 
@@ -591,20 +590,20 @@ int func_80049C14(Ld28 *l) {
     }
     {
         void *vars[51] = {
-            a + 0x74,    a + 0x78,    a + 0x70,    a + 0x7C,    a + 0x80,    a + 0xC6C,
-            a + 0xC70,   a + 0x6C,    a + 0x3E0,   a + 0x3E4,   a + 0x3E8,   &D_800C5E0C,
-            &D_800C5E10, &D_800C7F28, &D_800C9F30, a + 0x378,   a + 0x458,   a + 0x45C,
-            a + 0x84,    &D_800C89F4, &D_800C89F8, &D_800CBDB8, &D_800CBD50, &D_800C89FC,
-            &D_800C8A00, a + 0xC64,   a + 0x498,   a + 0xC60,   a + 0x3EC,   a + 0x37C,
-            a + 0x3F4,   a + 0x390,   a + 0x388,   a + 0x38C,   a + 0x398,   a + 0x460,
-            a + 0x464,   a + 0x494,   a + 0x484,   b + 0x78,    b + 0x7C,    b + 0xA0,
-            b + 0x70,    b + 0x144,   a + 0xB0,    a + 0xB4,    a + 0x2FC,   &D_800C5F28,
-            &D_800CAB68, a + 0x3B8,   a + 0xAC,
+            a + 0x74,    a + 0x78,      a + 0x70,    a + 0x7C,    a + 0x80,    a + 0xC6C,
+            a + 0xC70,   a + 0x6C,      a + 0x3E0,   a + 0x3E4,   a + 0x3E8,   &D_800C5E0C,
+            &gSkidMarks, &gSceneSounds, &D_800C9F30, a + 0x378,   a + 0x458,   a + 0x45C,
+            a + 0x84,    &gRacePanel,   &D_800C89F8, &D_800CBDB8, &D_800CBD50, &D_800C89FC,
+            &D_800C8A00, a + 0xC64,     a + 0x498,   a + 0xC60,   a + 0x3EC,   a + 0x37C,
+            a + 0x3F4,   a + 0x390,     a + 0x388,   a + 0x38C,   a + 0x398,   a + 0x460,
+            a + 0x464,   a + 0x494,     a + 0x484,   b + 0x78,    b + 0x7C,    b + 0xA0,
+            b + 0x70,    b + 0x144,     a + 0xB0,    a + 0xB4,    a + 0x2FC,   &D_800C5F28,
+            &gTrackVis,  a + 0x3B8,     a + 0xAC,
         };
         void **pv = vars;
         Pair28 p = {a + 0x47C, a + 0x480};
 
-        if (!(gTimerNow & 0x40000000)) {
+        if (!(gTimerNowWord & 0x40000000)) {
             RECT r;
 
             r.x = 0;
@@ -631,7 +630,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_28", func_80049C14);
  * int. */
 extern u8 D_800C5FF4s[8] __asm__("D_800C5FF4");
 int func_8004A774(Mem28 *o) {
-    Scr28 *e = &((Scr28 *)D_800C5FF4s)[D_800D5F38];
+    Scr28 *e = &((Scr28 *)D_800C5FF4s)[gGameTrack];
     Game28 *g = *o->m_04;
     int n, s;
     int m = 16;
@@ -664,7 +663,7 @@ int func_8004A774(Mem28 *o) {
 int func_8004AACC(Buf28 *b) {
     func_800A67E8(0);
     free(b->m_00);
-    func_8006CA50();
+    SfxUnloadRace();
     return 1;
 }
 
@@ -674,7 +673,7 @@ int func_8004AB0C(void) {
     func_8008A1D0((Snd28 *)&D_800CAFB8);
     func_8008A1D0((Snd28 *)&D_800CB02C);
     func_8004BA04(0);
-    func_800963BC();
+    VrmFree();
     d = gDisplay;
     ((int (*)(void *))d->m_vt[13].m_func)((u8 *)d + d->m_vt[13].m_delta); // freed
     return 1;
@@ -686,16 +685,16 @@ int func_8004AB7C(Save28 *s) {
 
     if (s) {
         D_800D5F44 = s->m_12C;
-        D_800D5F38 = s->m_E0;
+        gGameTrack = s->m_E0;
         D_800D5F34 = s->m_11C;
-        D_800D5F40 = s->m_E4;
+        gGameMode = s->m_E4;
         D_800D5F3C = s->m_EC;
         r = 1;
         D_800D5F30 = s->m_120;
         D_800D5F4C = s->m_124;
         D_800D5F50 = s->m_04.m_00;
         D_800D5F58 = s->m_04.m_01;
-        *(Blk28 *)&D_800D5E48 = s->m_04;
+        *(Blk28 *)&gGameSeats = s->m_04;
         *(Blk28b *)&D_800D5F70 = s->m_2C;
     }
     return r;
@@ -703,32 +702,27 @@ int func_8004AB7C(Save28 *s) {
 
 /* A demo set up for k: the settings reset, then three of chunk_25's items. */
 int func_8004AC78(int k) {
-    D_800D5F38 = k;
+    gGameTrack = k;
     D_800D5F6C = 2;
     D_800D5F44 = 1;
     D_800D5F34 = 0;
-    D_800D5F40 = 7;
+    gGameMode = 7;
     D_800D5F3C = 0;
     D_800D5F30 = 0;
     D_800D5F4C = 0;
     D_800D5F50 = 0;
     D_800D5F58 = 0;
     D_800CB2C0 = 0;
-    func_80045168(&D_800CABC0, 1, -1, 8, &D_800CB2D8, 0x10, 0x12, 0);
-    func_80045168(&D_800CABC0, 2, -1, 2, 0x10, 2, &D_800CB2C0, 7);
-    func_80045168(&D_800CABC0, 2, -1, 2, 0x12, 1, &D_800CB2C0, 0);
+    ModuleRunnerPost(&gModuleRunner, 1, -1, 8, &D_800CB2D8, 0x10, 0x12, 0);
+    ModuleRunnerPost(&gModuleRunner, 2, -1, 2, 0x10, 2, &D_800CB2C0, 7);
+    ModuleRunnerPost(&gModuleRunner, 2, -1, 2, 0x12, 1, &D_800CB2C0, 0);
     return 1;
 }
 
 extern int D_800D5F60;
-extern int D_800D48A8[]; // the state by player (Tab28's 0x0C)
-extern int D_800D48D8[]; // the cards' slots, 20 bytes each (chunk_72's Pos72)
-extern "C" {
-int func_800A1110(void *c);
-int func_800A0DC4(void *c, int a, int b);
-void func_800A1228(void *c);
-void func_800A1248(void *c);
-}
+extern int D_800D48A8[];  // the state by player (Tab28's 0x0C)
+extern int gGameChamps[]; // the championships' progress, 20 bytes each
+extern "C" {}
 
 #ifdef NON_MATCHING
 // The loads, stores and calls are the original's. Left: GCC schedules the state's load from
@@ -745,7 +739,7 @@ extern int D_800D48A8s[2] __asm__("D_800D48A8");
 /* The race's settings taken from the cards' block, then the card set up
  * by the state. */
 int func_8004ADB0(void) {
-    Tab28 *t = (Tab28 *)&D_800D489C_la;
+    Tab28 *t = (Tab28 *)&gGameSettingsSmall;
     int a = *(int *)((u8 *)t + 4);
     int b = *(int *)((u8 *)t + 0xD0);
     int c = *(int *)((u8 *)t + 0xD4);
@@ -768,20 +762,20 @@ int func_8004ADB0(void) {
     } while (0);
     D_800D5F3C = k;
     D_800D5F4C = 0;
-    D_800D5F40 = D_800D48A8s[k];
-    if (D_800D5F40 == 4) {
-        func_800A1110(&D_800D4898_la);
-    } else if (D_800D5F40 == 8) {
+    gGameMode = D_800D48A8s[k];
+    if (gGameMode == 4) {
+        func_800A1110((GameState *)&gGameStateSmall);
+    } else if (gGameMode == 8) {
         int n = *(int *)((u8 *)t + 0x78);
 
         do {
-            func_800A0DC4(&D_800D4898_la, n, D_800D48D8[n * 5]);
+            GameStateChampChoose((GameState *)&gGameStateSmall, n, gGameChamps[n * 5]);
         } while (0);
     } else if (k == 1) {
-        func_800A1228(&D_800D4898_la);
-        func_800A1248(&D_800D4898_la);
+        GameStateClearPoints((GameState *)&gGameStateSmall);
+        func_800A1248((GameState *)&gGameStateSmall);
     }
-    func_800A1268(&D_800D4898_la);
+    func_800A1268((GameState *)&gGameStateSmall);
     return 1;
 }
 #else
@@ -808,84 +802,84 @@ void func_8004AF0C(int k, int f) {
     case 8:
     case 9:
     case 10:
-        D_800D5F40 = 7;
+        gGameMode = 7;
         break;
     case 11:
     case 12:
         if (f) {
             D_800D48BC = k;
         }
-        D_800D5F40 = 2;
+        gGameMode = 2;
         break;
     case 13:
-        D_800D5F40 = 0;
+        gGameMode = 0;
         break;
     case 14:
     case 15:
         if (f) {
             D_800D48C0 = k;
         }
-        D_800D5F40 = 1;
+        gGameMode = 1;
         break;
     case 16:
     case 17:
         if (f) {
             D_800D48B8 = k;
         }
-        D_800D5F40 = 3;
+        gGameMode = 3;
         break;
     }
 }
 
 int func_8004AFBC(void) {
-    Tab28 *t = (Tab28 *)&D_800D489C_la;
+    Tab28 *t = (Tab28 *)&gGameSettingsSmall;
     int ok = 1;
 
-    if (D_800D5F40 == 8) {
-        Lst28 *l = func_800A14CC();
-        Sel28 *c = func_800A1504();
+    if (gGameMode == 8) {
+        Lst28 *l = (Lst28 *)ChampionshipCurrent();
+        Sel28 *c = (Sel28 *)ChampProgressCurrent();
         Ent28 *e = &l->m_00[c->m_00];
 
         if (D_800D5FC8 == -1) {
-            D_800D5F38 = e->m_0C[c->m_04];
+            gGameTrack = e->m_0C[c->m_04];
             D_800D5F34 = l->m_00[c->m_00].m_14;
             D_800D5F50 = D_800D5F58;
             D_800D5F4C = e->m_00[D_800D5F30][c->m_04];
         } else {
             switch (D_800D5FC8) {
             case 2:
-                D_800D5F38 = 16;
+                gGameTrack = 16;
                 break;
             case 5:
-                D_800D5F38 = 13;
+                gGameTrack = 13;
                 break;
             case 6:
-                D_800D5F38 = 14;
+                gGameTrack = 14;
                 break;
             case 7:
-                D_800D5F38 = 11;
+                gGameTrack = 11;
                 break;
             case 8:
-                D_800D5F38 = 17;
+                gGameTrack = 17;
                 break;
             case 9:
-                D_800D5F38 = 15;
+                gGameTrack = 15;
                 break;
             case 10:
-                D_800D5F38 = 12;
+                gGameTrack = 12;
                 break;
             }
-            func_8004AF0C(D_800D5F38, 0);
+            func_8004AF0C(gGameTrack, 0);
             D_800D5F50 = 0;
             D_800D5F58 = 0;
             D_800D5F34 = 0;
             D_800D5F4C = 0;
         }
-        D_800D5F44 = D_800C6710->m_04[D_800D5F38].m_14;
-    } else if (D_800D5F40 == 4) {
+        D_800D5F44 = D_800C6710->m_04[gGameTrack].m_14;
+    } else if (gGameMode == 4) {
         Car28 *k = &D_800C9EEC->m_04[D_800D5F2C];
 
-        D_800D5F38 = k->m_04;
+        gGameTrack = k->m_04;
         D_800D5F34 = k->m_00;
         D_800D5F58 = D_800D5F50 = k->m_0C;
         D_800D5F44 = k->m_10;
@@ -895,35 +889,35 @@ int func_8004AFBC(void) {
         int n, i;
         int *p, *q;
 
-        func_800A1268(&D_800D4898_la);
+        func_800A1268((GameState *)&gGameStateSmall);
         if (D_800D5F3C == ok) {
             func_8004AF0C(t->m_18, 1);
         }
-        if (!D_800D5F40) {
-            D_800D5F38 = 13;
+        if (!gGameMode) {
+            gGameTrack = 13;
             D_800D5F50 = 0;
-        } else if (D_800D5F40 == 2) {
+        } else if (gGameMode == 2) {
             D_800D5F50 = 0;
-            D_800D5F38 = t->m_20;
-        } else if (D_800D5F40 == ok) {
+            gGameTrack = t->m_20;
+        } else if (gGameMode == ok) {
             D_800D5F50 = 0;
-            D_800D5F38 = t->m_24;
-        } else if (D_800D5F40 == 3) {
+            gGameTrack = t->m_24;
+        } else if (gGameMode == 3) {
             D_800D5F50 = 0;
-            D_800D5F38 = t->m_1C;
+            gGameTrack = t->m_1C;
         } else {
-            D_800D5F38 = *(int *)((u8 *)&D_800D48B0_la + (D_800D5F3C << 2));
+            gGameTrack = *(int *)((u8 *)&D_800D48B0_la + (D_800D5F3C << 2));
         }
         i = 0;
-        if (D_800D5F38 == 0 || D_800D5F38 == 2 || D_800D5F38 == 3 || D_800D5F38 == 4 ||
-            D_800D5F38 == 5 || D_800D5F38 == 11 || D_800D5F38 == 12 || D_800D5F38 == 13) {
+        if (gGameTrack == 0 || gGameTrack == 2 || gGameTrack == 3 || gGameTrack == 4 ||
+            gGameTrack == 5 || gGameTrack == 11 || gGameTrack == 12 || gGameTrack == 13) {
             i = 1;
         }
         D_800D5F34 = t->m_28[D_800D5F3C][i];
-        if (D_800D5F40 == 9) {
+        if (gGameMode == 9) {
             D_800D5F44 = 1;
         } else {
-            D_800D5F44 = D_800C6710->m_04[D_800D5F38].m_14;
+            D_800D5F44 = D_800C6710->m_04[gGameTrack].m_14;
         }
         n = 1;
         p = &D_800D5F5C_la;
@@ -946,7 +940,7 @@ int func_8004AFBC(void) {
         }
         D_800D5F44 = r;
     }
-    if ((u32)(D_800D5F38 - 11) < 7 && D_800D5F34 == 1) {
+    if ((u32)(gGameTrack - 11) < 7 && D_800D5F34 == 1) {
         D_800D5F34 = 0;
     }
     if (ok) {

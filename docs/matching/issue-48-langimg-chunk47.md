@@ -3,7 +3,7 @@
 A replay's recorder: an object with a bit stream at 0x08 and two
 histories of five vectors (positions at 0x34, angles at 0x70), frames
 written to the stream and read back. Around it: five sound entries
-(`D_800CB5E0`, 124 bytes each) and their volumes, the static objects'
+(`gBikeSounds`, 124 bytes each) and their volumes, the static objects'
 construction, sines and cosines from the 4096-entry table, and small list
 helpers. One file, `src/langimg/chunk_47.cpp`, 0x8006F29C-0x8007142C.
 
@@ -20,26 +20,26 @@ functions don't change with it).
 - **Tables as scalars.** Several tables are read with the index's shift
   before the address's `lui`, and some addresses land in the registers an
   unsplit `la` would give. Declaring the tables scalars (`extern short
-  D_800C7F18;`, used through `&D_800C7F18` and byte offsets) matched
-  `func_8006F7D4`, `func_8006F88C`, `func_8006FA30` and `func_8006FB74`
-  (whose two vtables are scalars too). `func_8006FADC` matched with the
+  gSfxVolumes;`, used through `&gSfxVolumes` and byte offsets) matched
+  `SfxStopRace`, `SfxBikeUpdate`, `SfxSetVolume` and `SfxStaticInit`
+  (whose two vtables are scalars too). `SfxGetVolume` matched with the
   shift written out.
 - **Sines and cosines.** `func_80070C10` reads both through inlines
   (`Sin47`, `Cos47`, found by the permuter): two address computations of
   one entry. `func_80070CCC` reads them straight into two locals.
 - **A loop that isn't rotated.** The list search (`func_80070DF4`)
   matched only as a `goto` loop.
-- **Static construction.** `func_8006FB74` builds `D_800D11D0` (two
+- **Static construction.** `SfxStaticInit` builds `gSndWorld` (two
   arrays of elements with empty constructors leave empty count-down
   loops, matched with a dead pointer stepped inside) and the five
   entries (two base constructors, two vtables, an init).
 - **Vectors read first.** The recorder's reset and its histories copy
   vectors with all three loads before the stores (`VecCopyL`); a local
   zero vector copied in leaves dead stores on the stack
-  (`func_8006FE64`).
+  (`ReplayPathReset`).
 - **The bit stream.** Frames are written with a presence bit per part and
   values through a varargs writer that takes the bit widths to try
-  (`func_80096CA8(s, v, 4, 7, 10, 0x20, -1)`); reading back matched with
+  (`BitStreamWriteVar(s, v, 4, 7, 10, 0x20, -1)`); reading back matched with
   `o->m_08` named at every call.
 - **`void` callees.** chunk_68's vector functions return their
   destination, but the history functions matched with them declared
@@ -49,26 +49,26 @@ functions don't change with it).
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8006F29C` | matches | a bike's sounds each frame |
-| `func_8006F7A0` to `func_8006F968` | match | the entries' init and calls, an entry started near or far, a camera set |
-| `func_8006F9BC` | matches | a mode's two setups |
-| `func_8006FA30`, `func_8006FADC`, `func_8006FAF8` | match | the volumes (0 to 63) |
-| `func_8006FB3C`, `func_8006FB74` | match | the static objects' construction and destruction counts |
-| `func_8006FC70` to `func_8006FF44` | match | the recorder's constructor, destructor, sound calls, copy and reset |
-| `func_8006FF78`, `func_80070140` | match | a replay frame written and read back |
-| `func_80070314` | parked | the recorder each tick: the original saves `$s5`, unused |
-| `func_8007057C` | matches | the replay player: frames read to the time reached, position and angle interpolated (group 4p) |
-| `func_80070A40`, `func_80070B2C` | match | a history pushed, by sums or by differences |
+| `BikeSoundsUpdate` | matches | a bike's sounds each frame |
+| `SfxRestartRace` to `SfxSetListener` | match | the entries' init and calls, an entry started near or far, a camera set |
+| `SfxSetOutput` | matches | a mode's two setups |
+| `SfxSetVolume`, `SfxGetVolume`, `SfxAddVolume` | match | the volumes (0 to 63) |
+| `SfxStaticFini`, `SfxStaticInit` | match | the static objects' construction and destruction counts |
+| `ReplayPathInit` to `ReplayPathRewind` | match | the recorder's constructor, destructor, sound calls, copy and reset |
+| `ReplayPathWriteFrame`, `ReplayPathReadFrame` | match | a replay frame written and read back |
+| `ReplayPathRecord` | parked | the recorder each tick: the original saves `$s5`, unused |
+| `ReplayPathPlay` | matches | the replay player: frames read to the time reached, position and angle interpolated (group 4p) |
+| `ReplayHistFromDiff`, `ReplayHistFromValue` | match | a history pushed, by sums or by differences |
 | `func_80070C10`, `func_80070CCC`, `func_80070D54` | match | points along an angle, a distance along it, its sine and cosine |
 | `func_80070D98` to `func_80070E20` | match | a list's elements, a key searched for |
-| `func_80070E40` | parked | a walk along a list's points to the one level with a position (19 off) |
+| `func_80070E40` | matches | a walk along a list's points to the one level with a position (group D4) |
 
 ## Group B large functions, third pass
 
-`func_8006F29C` matches. Each frame it sets a bike's sounds:
+`BikeSoundsUpdate` matches. Each frame it sets a bike's sounds:
 
 - the listener (the camera or the bike's model);
-- the engine (`func_8006E474` or `func_8006EB54` by the game mode);
+- the engine (`BikeSoundBUpdate` or `BikeSoundAUpdate` by the game mode);
 - a landing scaled by the fall's speed;
 - the one-shot sounds (`Play47`);
 - the bumps, skids and wind (the wind is a looping voice kept at the
@@ -88,13 +88,13 @@ permuter found the re-read.
 
 ## Sixth wave, group 4
 
-- `func_8007057C` (the replay player, the recorder `func_80070314`'s
+- `ReplayPathPlay` (the replay player, the recorder `ReplayPathRecord`'s
   counterpart: frames read until the time reached, each pushed through the
   histories, then the position interpolated with `MULSHIFT` and the angle
   with the GTE's `gpl`, the difference wrapped to +-0x800 first) written
   from the asm, 300 off to 210 with every call and test in order. The
   frames are `Frame47`s at 0xAC (the last) and 0xC4 (the newest); the
-  position history push is `func_80070A40`'s body inline, the angle's a
+  position history push is `ReplayHistFromDiff`'s body inline, the angle's a
   call. Left: the original keeps the frames' position and angle pointers
   (0xB0, 0xC8, 0xD4) in saved registers through the loop but reads their
   first word through the object (`lw 0xC8($s3)`), as when an inline's
@@ -181,14 +181,14 @@ written as loops (to weight `lo`'s references inside them), a copy of
 
 ## Wave 6, group 4j
 
-- `func_80070314` from 152 to 147 off. The parked C has the original's
+- `ReplayPathRecord` from 152 to 147 off. The parked C has the original's
   calls, copies and stack layout (the frame at 0x10, `p` at 0x28, `a` at
   0x38, the two `t`s and `sv` sharing 0x40); `VecCopyL` is right for the
   history's copies (the first load folded, the next two through the
   address kept for the call), and struct assignments fold every offset
   (no change). The angle's copy into `sv` reads the three words of
   `o->m_70.m_00` with `lw` through `&o->m_70` (the address kept from the
-  `func_80070B2C` call) and stores them with `sh`: an inline reading all
+  `ReplayHistFromValue` call) and stores them with `sh`: an inline reading all
   three before the stores (`SVecFromL47`); field by field, GCC narrowed
   the loads to `lhu`. Left: the original saves `$s5` (never used; its
   frame is 0x70) and keeps `&f` in `$s3` from the first scaling call,
@@ -200,8 +200,8 @@ written as loops (to weight `lo`'s references inside them), a copy of
 
 ## Group 4, wave 4o (tries, nothing kept)
 
-- `func_80070314` (147 off, 68 aligned): `&f` in a local at the block's
-  top (`Frame47 *pf = &f;`, passed to `func_8006FF78`) gives the
+- `ReplayPathRecord` (147 off, 68 aligned): `&f` in a local at the block's
+  top (`Frame47 *pf = &f;`, passed to `ReplayPathWriteFrame`) gives the
   original's frame (0x70, `$s5` saved), and `&f` is set in the first
   call's delay slot, as the original does. But `pf` takes a sixth saved
   register (the original saves `$s5` and never uses it), the object moves
@@ -218,7 +218,7 @@ written as loops (to weight `lo`'s references inside them), a copy of
 
 ## Group 4, wave 4o, third batch (tries, nothing kept)
 
-- `func_80070314` (68 aligned): the history's two copies written out as
+- `ReplayPathRecord` (68 aligned): the history's two copies written out as
   ints in place of `VecCopyL` lose the destination pointers the original
   stores through (`$s1`, `$s2`): 86 aligned, 58 with `pf`. One `t` at the
   top for the three uses is 88 aligned (109 with `pf`). Passing
@@ -228,7 +228,7 @@ written as loops (to weight `lo`'s references inside them), a copy of
 
 ## Group 4, wave 4p
 
-- **`func_8007057C` matches** (123 aligned before), no workarounds. In
+- **`ReplayPathPlay` matches** (123 aligned before), no workarounds. In
   order of what each took off (aligned):
   - the frames' fields passed to the inlines as their own addresses
     (`Prev47(o, &o->m_AC.m_04, &o->m_C4.m_04)`, `Push47(&o->m_34,
@@ -288,18 +288,40 @@ written as loops (to weight `lo`'s references inside them), a copy of
 
 ## Group 4z (greedy sweeps, aligned ranking)
 
-- `func_80070314` from 68 to 64 aligned (138 off): a `do { } while (0)`
+- `ReplayPathRecord` from 68 to 64 aligned (138 off): a `do { } while (0)`
   around `e = o->m_E8 - o->m_E4;`, `old`'s store after `m_E4`'s, `t.vy`
   before `t.vx`. The sweep's third round put `t.vz = a.vz;` after the
-  `func_80070B2C(&o->m_70, &t)` that reads it (63 aligned); dropped.
+  `ReplayHistFromValue(&o->m_70, &t)` that reads it (63 aligned); dropped.
 - `func_80070E40` (17 aligned): nothing.
 
 ## Group 3aj: the player as the recorder's mirror
 
-`func_80070314` (the recorder, 64 aligned) was written in the shape of its
-matched mirror `func_8007057C` (the player): the position's push as an
-inline copy of `func_80070B2C` (the player inlines `func_80070A40`), the
+`ReplayPathRecord` (the recorder, 64 aligned) was written in the shape of its
+matched mirror `ReplayPathPlay` (the player): the position's push as an
+inline copy of `ReplayHistFromValue` (the player inlines `ReplayHistFromDiff`), the
 angle's push, read and shift as inlines. Using the parameters directly is
 19 instructions short (111 aligned). With `p` and `a` copied as now, it is
 79 aligned. Opcode ranking puts the two at only 0.34 as wholes, so they
 are not twins. Kept as it was.
+
+## Group D4
+
+**`func_80070E40` matches** (17 aligned before). The original's `$s3`
+holds only `end` and the walks' previous point, and its `$s7` only `pt`
+and the walks' -1. With `prev` its own variable, global alloc took `pt`
+(priority 2241) before `end` (441) and gave it `$s3`, which `prev` held
+without conflicting with it; no priority change could fix that, because
+`pt` needed a conflicting value already in `$s3`. Two changes together
+match it:
+- **the parameter `end` is the walks' previous point** (no `prev`): `end
+  = cur; cur = func_80070D98(l, i); ...`. It is then one pseudo with 13
+  references, allocated before `pt` and conflicting with it, so it keeps
+  `$s3` and `pt` falls to `$s7`;
+- **the last three walks as `for (;;)` loops** like the first (the goto
+  label at the top and the `goto X_top;` at the bottom gone), comparing
+  `r` with a plain -1: `-fmove-all-movables` hoists each loop's -1 into a
+  pseudo of its own, which shares `pt`'s register as the original's do.
+  The `m` variable that stood for it is gone.
+Either change alone is 35 to 65 aligned; the loops with `m` kept, or with
+`pt = -1` reused for it, are 35 and 50. Found by a scripted grid (base x
+which walks are loops x how `r` is compared), 42 variants.
