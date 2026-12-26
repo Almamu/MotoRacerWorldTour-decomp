@@ -874,6 +874,14 @@ matched function of its chunk unchanged; most chunks don't move at all, and
 `-G0` changes nearly everything. So the game's own code was most likely
 built with the target's `-G8` throughout.
 
+That makes an array's declared size matter: one of 8 bytes or less is
+small to cc1, one declared `[]` is not. chunk_58's `func_80085C28`
+(group D52) had its last two instructions swapped, the player's index
+`lw` after the colour table's `lui` where the original has it before;
+`extern u32 D_800C8BC4[2];` (two players' colours) matched it, where 4
+or more, or `[]`, don't. Declare a table with its real size when it is
+small.
+
 ### Divisions
 
 GCC 2.9x leaves a division to the assembler (`div $2,$3,$4`), which
@@ -1202,6 +1210,15 @@ several operands is the same kind of tell: when the original sets an
 operand between two of its instructions (the third `ctc2`'s 0 loaded
 after the second), they were separate `asm`s (`GTE_CTC2` each, not
 `GTE_SET_TRANS`).
+
+**Two tied ALU insns in an expression: the operands as statements.** In
+`a = ((x + 1) & 0xFFFF) | ((y - 20) << 16);` the mask of `x + 1` and the
+add of `y - 20` tie in sched2, and the tie goes to the insn later in the
+block, so the mask stays first. The original computes both adds first:
+`int x1 = x + 1; int y1 = y - 20;` then `a = (x1 & 0xFFFF) | (y1 <<
+16);` expands them in that order. Masked locals, `(u16)` casts and the
+operands swapped don't do it. chunk_58's `func_80085C28` (group D52, 3 to
+2 aligned; the stores' order D49 needed then went back to the struct's).
 
 **A constant's store hoisted to its pointer's load: store it one later.**
 A packet filled through a fresh pointer local (`u_long *pg = gPacketNext;
@@ -5452,6 +5469,15 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
 ## Register allocation
 
 What's left once the instructions are right is usually register choice.
+
+**An asm's temporaries one register up: give it an unused output.**
+Local alloc hands an asm's early-clobber outputs the lowest registers
+free at the asm. When the original's are one up (the `lwl`/`sll` link's
+`$a2`/`$a0` for our `$a0`/`$v1`), add a third `"=&r"` output that the
+template never names: it takes the skipped register and emits nothing.
+chunk_58's `func_80085C28` (group D52): `ADD_PRIM58` at two of its
+links, 22 to 10 aligned, then matched. Try it per link: the others were
+worse with it.
 
 **A variable per `switch` case, when the original spills it in one.**
 One local used in several cases is one pseudo across all of them, and its
