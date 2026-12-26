@@ -436,3 +436,13 @@ and helps no parked user (chunk_07's `ParticlesDraw`, chunk_65's
 A script applied each of the day's transformations (a macro's or a sweep's `do { } while (0)` as a plain block or dropped, struct-order stores, chained assignments split or joined, a global read as a one-element table or through a one-field struct alias, each local's type) one at a time to every parked function, then greedily combined the ones that helped. Here:
 
 `func_80085C28`: 88 to 73 aligned, `SET_AREA58` a plain block rather than a `do` (75) and the width's decrement without its `do` (73); 457 instructions built for the original's 458.
+
+## Group D9b
+
+`func_80085C28` stays at 73 aligned. The original links and steps the
+first draw area's packet through two copies of its pointer (`addu $t3,
+$a2`, `addu $v1, $a2`), which looks like an inline's parameter copies.
+The link in an inline (`ADD_PRIM` or `ADD_PRIM_E`), the step in an inline,
+and both, all give the same code: the copies are folded. The whole area
+(packet, link, step) as one inline returning `p + 3` is worse (93 to 99,
+466 built).

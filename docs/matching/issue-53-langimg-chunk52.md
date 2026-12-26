@@ -485,3 +485,16 @@ the camera into `$s0`.
 A script applied each of the day's transformations (a macro's or a sweep's `do { } while (0)` as a plain block or dropped, struct-order stores, chained assignments split or joined, a global read as a one-element table or through a one-field struct alias, each local's type) one at a time to every parked function, then greedily combined the ones that helped. Here:
 
 `DisplayDrawArea`: 91 to 58 aligned with `ADD_PRIM52` a plain block (FontDrawEditing's finding), except the first branch's second link, which keeps a `do` (written as a `do` around that one call: 58 with it, 80 with every link a block). The matched `func_80079C50`, the macro's other user, is unchanged. Left: registers.
+
+## Group D9b
+
+`DisplayDrawArea` stays at 58 aligned. `tools/localalloc_trace.py` shows
+where the first branch's registers come from. The tag constant
+`0x01000000` (used twice, refs 3 over 46 halves) is local alloc's last
+quantity in the block and gets `$t1`, after `gOt`'s high half (refs 4,
+`$a2`) and `gOtBuffer`'s (`$t0`). The original has the constant in `$a2`
+and `gOt`'s high half in `$t1`, so `y` is copied out of `$a2` (to `$t1`),
+which ours doesn't do. Tried: the constant's stores in a `do { } while (0)`
+(each, both, with and without the second link's `do`) and the constant in
+a local. None is better (56 to 79 aligned; `p[2]`'s `do` without the
+link's is 67 by position, 79 aligned).
