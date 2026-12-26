@@ -222,31 +222,30 @@ int FontTextSizeKerned(Font *f, char *s, u32 *size, short *first) {
 }
 
 #ifdef NON_MATCHING
-// 332 off, 122 aligned since group X1 (446 instructions, 449 built): the spacing's and the
-// glyph position's `do`s dropped and the first closing packet's colour word stored before its
-// tag (`p[1] = ...; p[0] = 0x01000000;`).
-// 339 off, 134 aligned since ADD_PRIM55 lost its do { } while (0) (group D4b; 117 before, with
-// it), from 169: group 4z's greedy sweep (four `do`s, a split, three swaps).
-// In the original's shape (the OT's base read before the spacing and `ot + 1` taken in each
-// ADD_PRIM55, so GCC computes it once before the loop; the kerning table through a local, the
-// switches on an unsigned value for their tests of 1, 0 and 2). Left: the saved registers (the
-// original's `ot + 1` goes to the stack and the line's width gets $fp; here the reverse, and
-// the position, the string and the colour take other ones), 351 off.
 /* A text drawn at x, y with kerning, line by line: aligned by gFontFlags's flags (measured
  * first), a sprite each glyph; its place and size to gFontBoxX..gFontBoxH, its size returned
  * (width in the low half). */
-extern u_long *gOt_t[] asm("gOt");
-// Group X2: gOt read as a one-element table, so its address is split (122 -> 112 aligned).
-// Group D21: the line width pinned to the original's $fp (112 -> 111 aligned, 344 -> 307 off, 445
-// built of 446). Left: which values are spilled (the original keeps &p[2] at 0x5C and reloads it
-// in each glyph's packet; here it's in a register) and the reload registers ($t0/$t1 swapped).
+// 1 aligned (12 off, 446 built of 446), from 111 (group D31). The original's registers come from
+// global alloc's order: the line width's add and its test against maxw each in a `do` (loop
+// weight) put it above &p[2]'s giv, so it takes $fp and the giv is spilled to 0x5C as in the
+// original (no pin: a local register variable left $fp to the giv as well); gOt read plainly
+// (the one-element table's split address took a reload register and put every later reload in
+// $t0/$t1 the other way round); the space's and the glyph's sprites one glyph variable (it then
+// conflicts with the space's width in $a1 and takes $a2), the space's words in the glyph's order;
+// case 2's position as one expression (its tail shared with case 1's); the last packet's mode and
+// tpage in locals. The last packet's next pointer: a copy of p live across ADD_PRIM55 (OPAQUE
+// keeps CSE from folding it into p), so the asm's temporaries take $a2/$a1 as in the original.
+// Left: the original makes that copy after the asm (`addu $a0, $s2, $zero` past its swl), here
+// it's before. With the copy after it (OPAQUE after ADD_PRIM55, then DELAY_SLOT_BARRIER()) only
+// the asm's two temporaries differ ($v0/$a1 for $a1/$a2, 4 off, 4 aligned): $v0 is free there,
+// where the original's isn't.
 int FontDrawKerned(Font *font, char *t, int x, int y) {
     Font *f = font;
     u8 *s;
     int cy, w, h, x0, y0, maxw, maxh, lh, pal, flags, mode, spc;
     int sp, col, cx;
     u8 prev;
-    register int lw asm("$30"); // the original's $fp (pin)
+    int lw;
     short first;
     u32 size;
     u32 *p;
@@ -306,7 +305,7 @@ int FontDrawKerned(Font *font, char *t, int x, int y) {
     x0 = cx;
     lh = f->m_height + (s8)f->m_lineGap;
     y0 = cy;
-    ot = gOt_t[0];
+    ot = gOt;
     if (sp != -1) {
         spc = sp;
     } else {
@@ -314,6 +313,7 @@ int FontDrawKerned(Font *font, char *t, int x, int y) {
     }
     while ((c = *s++) != 0) {
         int adv;
+        FontGlyph *g;
 
         switch (c) {
         case '\n':
@@ -326,8 +326,7 @@ int FontDrawKerned(Font *font, char *t, int x, int y) {
                 cx = x + ((w >> 1) - (FontLineWidthKerned(f, (char *)s) >> 1));
                 break;
             case 2:
-                cx = x;
-                cx += (w - FontLineWidthKerned(f, (char *)s));
+                cx = x + (w - FontLineWidthKerned(f, (char *)s));
                 break;
             }
             switch (flags & 0xF0) {
@@ -338,9 +337,11 @@ int FontDrawKerned(Font *font, char *t, int x, int y) {
                 cx -= w;
                 break;
             }
-            if (maxw < lw) {
-                maxw = lw;
-            }
+            do {
+                if (maxw < lw) {
+                    maxw = lw;
+                }
+            } while (0);
             lw = 0;
             goto next;
         case '\t':
@@ -348,13 +349,13 @@ int FontDrawKerned(Font *font, char *t, int x, int y) {
             break;
         case ' ':
             if (f->m_first <= ' ') {
-                FontGlyph *g = &f->m_glyphs[c - f->m_first];
+                g = &f->m_glyphs[c - f->m_first];
 
                 p[0] = 0x04000000;
                 p[1] = col | 0x64000000;
                 p[3] = *(u16 *)g | pal;
-                p[2] = (cx & 0xFFFF) | cy << 16;
                 p[4] = g->m_width | f->m_height << 16;
+                p[2] = (cx & 0xFFFF) | cy << 16;
                 ADD_PRIM55(ot + 1, p);
                 p += 5;
                 adv = g->m_width;
@@ -365,7 +366,6 @@ int FontDrawKerned(Font *font, char *t, int x, int y) {
             break;
         default: {
             u8 i = c - f->m_first;
-            FontGlyph *g;
 
             if (i >= f->m_count) {
                 goto next;
@@ -410,11 +410,18 @@ int FontDrawKerned(Font *font, char *t, int x, int y) {
         }
         }
         cx += adv;
-        lw += adv;
+        do { // the line width's loop weight (see above)
+            lw += adv;
+        } while (0);
     next:
         prev = c;
     }
-    p[1] = (f->m_tpage & 0x19F) | (mode & 3) << 5 | 0xE1000200;
+    {
+        u32 md = (mode & 3) << 5;
+        u32 tp = f->m_tpage & 0x19F;
+
+        p[1] = (tp | md) | 0xE1000200;
+    }
     p[0] = 0x01000000;
     ADD_PRIM55(ot + 1, p);
     p += 2;
@@ -430,11 +437,16 @@ int FontDrawKerned(Font *font, char *t, int x, int y) {
     }
     p[0] = 0x01000000;
     p[1] = (mode & 3) << 5 | 0xE1000200;
-    ADD_PRIM55(gOt_t[0] + 1, p);
-    gPacketNext = (u8 *)p;
-    gFontBoxX = x0;
-    gFontBoxY = y0;
-    gPacketNext = (u8 *)(p + 2);
+    {
+        u32 *q = p; // a copy, live across ADD_PRIM55 (see above)
+
+        OPAQUE(q);
+        gPacketNext = (u8 *)p;
+        ADD_PRIM55(gOt + 1, p);
+        gFontBoxX = x0;
+        gFontBoxY = y0;
+        gPacketNext = (u8 *)(q + 2);
+    }
     gFontBoxW = w;
     gFontBoxH = h;
     return w | h << 16;

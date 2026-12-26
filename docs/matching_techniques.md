@@ -7106,6 +7106,18 @@ two (or two merged into one).
   own. chunk_55's `FontDraw`: six `do`s gave the loop's six values the
   original's `$t5`-`$t9`/`$s0` (20 aligned to 0 with the two below, group
   D29b).
+- **A pin that global alloc gives away: weight the value instead.** A
+  local register variable (`register int lw asm("$30")`) isn't reserved:
+  global alloc gave chunk_55's `FontDrawKerned` giv for `&p[2]` the same
+  `$fp`. Without the pin, the line width's add and its test against the
+  maximum each in a `do { } while (0)` raised it above the giv, so it took
+  `$fp` and the giv went to the stack, as the original's (111 aligned to
+  7 with the shared glyph variable and plain `gOt` read, group D31).
+- **A copy of a pointer live across an asm: `OPAQUE` on the copy.** When
+  the original keeps `p` in a second register past an `ADD_PRIM55` (its
+  temporaries then skip that register), `u32 *q = p; OPAQUE(q);` before
+  it keeps CSE from folding `q` back into `p`; the next pointer is then
+  `q + 2` (chunk_55's `FontDrawKerned`, 7 to 1 aligned, group D31).
 - **A load and a constant at the same priority: a `do` around each.**
   Two block-local pseudos of equal priority go in the order they are
   first set, so a load set before a constant takes `$v0` first. A `do {
