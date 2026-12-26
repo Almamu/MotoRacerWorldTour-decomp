@@ -60,7 +60,7 @@ Found in this order; each is a build setting, not source:
 | `func_80012FEC` | matches | an unsigned division; the `mflo` delay |
 | `func_800133A0` | parked | store order |
 | `func_80011FCC` | parked | (third pass) |
-| `func_80013108` | parked | the slot loop |
+| `func_80013108` | matches | (group D1c) the slot a pointer stepped before the index |
 | `func_80012E58` | matches | (fourth pass) `u8 end = 0xFF` in the loop |
 | `func_80013450` | matches | (fourth pass) `CopyVector`; `x` divided first |
 | `func_80011BA4` | matches | (fourth pass) `s8` status; zeroed after the call |
@@ -74,7 +74,7 @@ Found in this order; each is a build setting, not source:
 | `func_80012D38` | matches | (fourth pass) as `func_80012C18`, with `u8 end` |
 | `func_80011E44` | matches | (fourth pass) one `|=` of a conditional; the last stores' order |
 | `func_80012AF0` | parked | (fourth pass) scheduling |
-| `func_800131D0` | parked | (fourth pass) one `la` per field, as the slot loops |
+| `func_800131D0` | matches | (group D1c) as `func_80013108`; `FreeSlot`; `-fmove-all-movables` |
 | `func_800121F4` | parked | (fourth pass) the loop's pointers; registers |
 | `func_80012504` | parked | (fourth pass) needs split addresses; the volumes' order |
 
@@ -380,6 +380,22 @@ loops in "Open problems" only the two with other differences are left.
 `func_80013108` and `func_800131D0` started from the shape of the pushed
 `d1-sound-4` branch (29 to 17 and 33 to 23, the voices walked with a
 stepped pointer).
+
+## Group D1c: the pointers' steps and the hoisted constants
+
+| Function | Aligned before | After | What |
+|---|---|---|---|
+| `func_80013108` | 5 | matches | the slot a pointer of its own, stepped before the index (`slot = D_800CA0F8; for (i = 0; i < 30; slot++, i++)`): the fields' pointers are then givs of `slot` and loop.c steps them in the original's order (`i++, slot++`: 2 off) |
+| `func_800131D0` | 18 | matches | the same loop (11), `sv = slot->voices` before `all = -1` and `sv++, j++` (9); the library's `-fmove-all-movables` and `FreeSlot(slot)` for the rest: the -1 compared with and the -2 the flag is cleared with are hoisted, get no saved register and are reloaded into `$a3` where they're used (`-dL`: "not desirable" without the flag). Two locals for them (`int none = -1; int mask = ~1;`) matched it first; the flag makes them literals again |
+
+`func_800133A0` is still 9: the original's two loads (the serial number,
+the slot's flags) come before the slot's first two stores. sched.c
+schedules backwards, and two stores nothing depends on (priority 1) end
+up first in the block unless they depend on those loads; with the slot's
+address traced to `D_800CA0F8` (alias.c's `find_base_value`) the serial's
+load doesn't conflict with them. Reading both into locals first (`s =
+D_800C9F4C; f = slot->unk6;`) still leaves the stores first (18); a
+`volatile` read of the serial changes nothing.
 
 ## What went wrong on the way
 

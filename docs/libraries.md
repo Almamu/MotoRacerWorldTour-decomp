@@ -7,7 +7,7 @@ code stays in `src/`.
 
 | Library | What | Where | Compiler and flags |
 |---|---|---|---|
-| [`lib/sound/`](../lib/sound) | The game's sound engine: SPU voices, VAB banks, reverb, sound slots; and the 3D sounds' emitters and listeners | `LANGIMG.DAT` 0x80011820-0x80014CB8 (chunk_00 to chunk_00d, chunk_01) | GCC 2.91.66, `-mno-split-addresses`, cc1 with `-G1024` (maspsx `-G8`), divisions without checks; chunk_00b with split addresses, chunk_01 with `-G0` |
+| [`lib/sound/`](../lib/sound) | The game's sound engine: SPU voices, VAB banks, reverb, sound slots; and the 3D sounds' emitters and listeners | `LANGIMG.DAT` 0x80011820-0x80014CB8 (chunk_00 to chunk_00d, chunk_01) | GCC 2.91.66, `-mno-split-addresses`, cc1 with `-G1024` (maspsx `-G8`), `-fmove-all-movables`, divisions without checks; chunk_00b with split addresses, chunk_01 with `-G0` |
 | [`lib/cdaudio/`](../lib/cdaudio) | The game's CD audio: music tracks from the disc, fades, the drive's callback | `LANGIMG.DAT` 0x80014CB8-0x80015798 (chunk_01b) | GCC 2.91.66, `-G0`, split addresses, divisions with checks |
 | [`lib/psyq/`](../lib/psyq) | Sony's PsyQ runtime libraries, from the startup code on | `LANGIMG.DAT` 0x800A7084-0x800B71D8 (lib_00-lib_07), `SCES_030.37` 0x80136B4C-0x8014C22C (lib_00-lib_10) | Sony's objects where a release has them (`make sdk`); the rest is asm, or C built with Sony's GNU toolchain (cygnus-2.7.2-970404 and binutils 2.8's as, "Modules in C" below) |
 
@@ -39,7 +39,7 @@ optional (the executable's apply otherwise):
 
 ```make
 LIB_sound_GCC         := 2.91.66-psx                           # tools/gcc-<this>
-LIB_sound_CFLAGS      := -mno-split-addresses -G1024           # cc1/cc1plus flags
+LIB_sound_CFLAGS      := -mno-split-addresses -G1024 -fmove-all-movables  # cc1/cc1plus flags
 LIB_sound_MASPSXFLAGS  = $(MASPSXFLAGS) --div-no-checks        # maspsx's
 LIB_cdaudio_G         := 0                                     # -G, for cc1 and maspsx
 ```
@@ -160,6 +160,15 @@ was doing the same for `func_80012F7C` (CSE's second pass is the one that
 merged its `la`s) and is gone: with the `-G`, everything in chunk_00c
 matches with the library's flags. So chunk_00c may well be one file with
 chunk_00 or chunk_00d; it stays cut until something says where.
+
+**Every loop invariant hoisted** (group D1c): `func_800131D0` compares
+its slots' voices with -1 and clears the kept flag with an `and` of -2,
+both loaded into `$a3` where they're used: loop.c hoisted them out of the
+slot loop, the pseudos got no saved register (all nine are taken through
+the call in the loop) and reload rematerialised them. GCC judges a
+one-insn constant in that loop not worth moving; with
+`-fmove-all-movables` (as many of the game's chunks have it) it matches,
+and no matched function of the library changes, so the library has it.
 
 That it was built apart, with the compiler the boot executable uses,
 suggests a library Delphine kept and reused rather than code written for

@@ -183,6 +183,10 @@ So does chunk_61: `func_8008C884` keeps its packet codes (0x04000000,
 registers through its tile loops.
 So does chunk_47: `func_80070E40`'s first walk back keeps its -1 in `$s1`
 (288 off to 243, nothing else in the chunk changing).
+The sound engine (`lib/sound`) has it for its whole library:
+`func_800131D0`'s -1 and -2 (`FreeSlot`'s `ClearFlags`) reloaded into
+`$a3` in the slot loop, where two locals holding them (`int none = -1;
+int mask = ~1;`) had matched it first (group D1c).
 So does chunk_53: its drawing loops compute the depth limit (`len - 5`,
 written in the loop's test) in the preheader, after the branch on the
 count, which only the flag's hoisting gives (`func_8007BB24`).
@@ -1742,7 +1746,16 @@ $v1, 2` (chunk_70's `CardDrawGauge`, 121 aligned to 117).
   0x330`, `n++`), loop.c makes the same running offset of it (a giv), but
   sets the giv's 0 after the constants it hoisted. chunk_38's `Mr3Start`
   (the off loop: `i = 0`, the 0x42, the race, then the offset's 0).
-
+- **The order the givs' pointers are stepped: a pointer biv stepped
+  first.** With `for (i = 0; i < 30; i++) { slot = &arr[i]; ... }` every
+  field's pointer is a giv of `i`, and loop.c emits their steps before
+  `i++` in its giv list's order. With the element a pointer of its own,
+  stepped before the index (`slot = arr; for (i = 0; i < 30; slot++,
+  i++)`), the fields' pointers are givs of `slot` and are stepped in the
+  other order, the element's own last (in the loop's branch delay slot).
+  `i++, slot++` puts the index first instead. `func_80013108` and
+  `func_800131D0` (lib/sound, group D1c) matched that way, the inner
+  voice loop also as `sv++, j++`.
 - **Which giv the others combine into: the last one, twice.** loop.c
   runs twice (`-frerun-loop-opt`), and in each pass (`-dL`: "giv at N
   combined with giv at M") a loop's address givs are combined into the
@@ -7072,11 +7085,11 @@ the words at 8 and 12 in one asm.
   pointer from its own `la`: **solved** by cc1's `-G` (above, "Arrays small
   to cc1 only"): with the slot array small to cc1 an `la` costs what an
   `addiu` does and CSE leaves them. `func_80011D10` matches, and
-  `func_80013108` is down to scheduling. Still parked: `func_800118C4`
+  `func_80013108` and `func_800131D0` match too (a pointer biv stepped
+  first, Loops; `-fmove-all-movables`). Still parked: `func_800118C4`
   (the original shares one pointer between `unk4` and `unkA`, `sw $zero,
   -6($v1)`: loop.c combines two givs that way only when the first's
-  offset is a constant, `express_from`), `func_800131D0` (an `and` with
-  `-2` in a register where this build has `andi 0xFFFE`). chunk_45's
+  offset is a constant, `express_from`). chunk_45's
   `SfxFindBank` and `SfxLoadRace` may be worth a `-G` try.
 - **Stack addresses kept in registers**: largely solved, see "Stack
   addresses kept or recomputed: inline functions" under Register

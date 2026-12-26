@@ -61,12 +61,10 @@ int func_800130CC(u32 handle) {
     return r;
 }
 
-#ifdef NON_MATCHING
-/* Equivalent; only the scheduling differs: the original loads the slots'
- * address before the loop's constants and steps the pointers in the other
- * order (5 off aligned) */
 /* Frees the slots whose voices have all stopped (unless kept) and returns
- * the first free one, or -1. */
+ * the first free one, or -1. The slot is a pointer of its own, stepped
+ * before the index: its fields' pointers are then stepped in the
+ * original's order. */
 int func_80013108(int unused) {
     int r = -1;
     int i;
@@ -74,8 +72,8 @@ int func_80013108(int unused) {
     int all;
     SoundSlot *slot;
 
-    for (i = 0; i < 30; i++) {
-        slot = &D_800CA0F8[i];
+    slot = D_800CA0F8;
+    for (i = 0; i < 30; slot++, i++) {
         if (!(slot->unk6 & 1)) {
             SlotVoice *v = slot->voices;
 
@@ -94,31 +92,22 @@ int func_80013108(int unused) {
     }
     return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_00c", func_80013108);
-#endif
 
-#ifdef NON_MATCHING
-/* Equivalent; the original clears the flag with an and of -2 in a
- * register (andi 0xFFFE here, ClearFlags too) and chooses other registers
- * for the voices' table and the LFO bit (18 off aligned) */
 /* Frees the voices that stopped (not in playing), and the sounds left
- * with none. */
+ * with none. As func_80013108, the slot is stepped before the index. */
 void func_800131D0(int playing) {
     int i;
+    SoundSlot *slot = D_800CA0F8;
 
-    for (i = 0; i < 30; i++) {
-        SoundSlot *slot = &D_800CA0F8[i];
+    for (i = 0; i < 30; slot++, i++) {
+        SlotVoice *sv = slot->voices;
         int all = -1;
 
         if (slot->unk4 != 0) {
             int j;
 
-            SlotVoice *sv = slot->voices;
-
-            for (j = 0; j < slot->unk4; j++, sv++) {
+            for (j = 0; j < slot->unk4; sv++, j++) {
                 int v = sv->voice;
-                int bit = 1;
 
                 if (v != -1 && !((playing >> v) & 1)) {
                     VOICE(v)->unk0 = 0;
@@ -128,22 +117,17 @@ void func_800131D0(int playing) {
                     }
                     if (VOICE(v)->unkA & 1) {
                         VOICE(v)->unkA &= ~1;
-                        SpuSetPitchLFOVoice(0, bit << v);
+                        SpuSetPitchLFOVoice(0, 1 << v);
                     }
                 }
                 all &= sv->voice;
             }
         }
         if (all == -1) {
-            slot->unk4 = 0;
-            slot->unk0 = all;
-            slot->unk6 &= ~1;
+            FreeSlot(slot);
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_00c", func_800131D0);
-#endif
 
 /* The slot of a sound handle, or 0 if the sound is gone. */
 SoundSlot *func_80013348(u32 handle) {
