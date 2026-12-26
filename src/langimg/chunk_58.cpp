@@ -519,9 +519,11 @@ extern "C" void func_80085900(Set58 *c, int now) {
     c->m_06 = c->m_02 - c->m_0A / 2;
 }
 
-extern u8 D_800C885C;    // the image's mode
-extern u8 D_800C885D;    // and level
-extern u32 D_800C8BC4[]; // colours
+extern u8 D_800C885C; // the image's mode
+extern u8 D_800C885D; // and level
+// The players' colours. Two of them: declared with its size, an 8-byte object, the box's index
+// load goes before the table's address (group D52, its last two instructions)
+extern u32 D_800C8BC4[2];
 struct Opts58 {
     u8 m_00[0x16A0];
     int m_16A0;
@@ -543,7 +545,6 @@ void func_80085C28(Set58 *o);
         (p)[2] = 0xE4000000 | ((((y) + (h) + bank) & 0x3FF) << 10) | (((x) + (w)) & 0x3FF); \
     }
 
-#ifdef NON_MATCHING
 // The same through a struct: stores to a structure's fields can't reach a scalar global, so
 // GCSE takes gPacketNext's later reads for the loaded value (as copies)
 struct Area58 {
@@ -558,23 +559,16 @@ struct Area58 {
         (p)->m_04 = 0xE3000000 | ((((y) + bank) & 0x3FF) << 10) | ((x) & 0x3FF); \
         (p)->m_08 = 0xE4000000 | ((((y) + (h) + bank) & 0x3FF) << 10) | (((x) + (w)) & 0x3FF); \
     }
-// The start lights' packets and sprites in the original's order and shape, the constants in its
-// saved registers (88 aligned, group D4; 73 since group X1: SET_AREA58 a plain block rather than a
-// `do`, and the width's decrement without its `do`; 70 since group D20e, 460 built for 458; 61
-// since group D20f, 458 built: the first area's link through locals; 60 since group D37, 459
-// built: the first area's link as ADD_PRIM_E on the global; 42 since group D46: the first area's
-// and the box's pointers block locals, h decremented first; 22 since group D49, 458 built: the grey
-// bar's pointer a block local with its colour stored after the first point, the outline's and the
-// last area's links as ADD_PRIM_E, the last step without its `do`).
-// gPacketNext through a one-field struct alias for the middle packets: GCC takes a plain scalar
+// The start lights drawn: the draw area, the six lights' images and their shades, a grey bar, the
+// box's outline and the box in the player's colour, then drawing kept to the box. Matched in group
+// D52 (22 aligned before): the outline's and the side's links with a scratch output, the grey
+// bar's x + 1 and y - 20 in locals, its stores in order, and the colour table declared with its
+// size. gPacketNext through a one-field struct alias for the middle packets: GCC takes a plain scalar
 // global for one the packets' stores can't reach and keeps it in a register, the original reloads
 // it before each link. The two draw areas read the plain global for their links and steps: their
 // stores (a struct's fields, or offsets off the pointer) can't reach it, and GCSE turns the reads
 // into the copies of the packet pointer the original links and steps through. The images read
-// as an array field for the base-first address. Left: the links' temporaries one register lower
-// than the original's (its $v1 and $a1 hold the next section's pointer copy and constants across
-// each link), the outline's constants after its pointer and step, the box's step before the
-// gGameStatePtr load, and two insns swapped in the grey bar.
+// as an array field for the base-first address.
 struct Img58x {
     u8 pad[0xC];
     int m_img[3]; // m_0C, m_10, m_14
@@ -583,6 +577,25 @@ struct PN58 {
     u8 *m_next;
 };
 extern PN58 gPN58 asm("gPacketNext");
+// ui.h's link with a third, unused scratch output (no instruction): the original's links of the
+// outline and the box have their two temporaries one register up from the lowest free ones (its
+// $a2/$a0 and $a1/$a0 for our $a0/$v1), as if one more value were live across the asm; the unused
+// output takes that register (group D52, 22 to 10 aligned with the side's link too, which no
+// longer needs it once the colour table has its size)
+#define ADD_PRIM58(ot, p) \
+    do { \
+        u_long _l, _p, _x; \
+        __asm__ volatile("lwl %0, 2(%3)\n\tsll %1, %4, 8\n\tswl %0, 2(%4)\n\tswl %1, 2(%3)" \
+                         : "=&r"(_l), "=&r"(_p), "=&r"(_x) \
+                         : "r"(ot), "r"(p)); \
+    } while (0)
+#define ADD_PRIM58_E(ot, p) \
+    ({ \
+        u_long _l, _p, _x; \
+        __asm__ volatile("lwl %0, 2(%3)\n\tsll %1, %4, 8\n\tswl %0, 2(%4)\n\tswl %1, 2(%3)" \
+                         : "=&r"(_l), "=&r"(_p), "=&r"(_x) \
+                         : "r"(ot), "r"(p)); \
+    })
 void func_80085C28(Set58 *o) {
     if (o->m_24 != 11) {
         RECT r;
@@ -651,35 +664,38 @@ void func_80085C28(Set58 *o) {
             int x = o->m_04;
             int w = o->m_08;
             int y = o->m_02;
+            // The first point's x + 1 and y - 20 in locals (group D52): computed first, then the
+            // mask and the shift, as the original's (written in the expressions, sched2's tie put
+            // the mask before y - 20)
+            int x1 = x + 1;
+            int y1 = y - 20;
             u_long a, b, c, d;
 
-            a = ((x + 1) & 0xFFFF) | ((y - 20) << 16);
-            b = ((x + w - 1) & 0xFFFF) | ((y - 20) << 16);
-            c = ((x + 1) & 0xFFFF) | ((y - 16) << 16);
+            a = (x1 & 0xFFFF) | (y1 << 16);
+            b = ((x + w - 1) & 0xFFFF) | (y1 << 16);
+            c = (x1 & 0xFFFF) | ((y - 16) << 16);
             d = ((x + w - 1) & 0xFFFF) | ((y - 16) << 16);
-            // A block local stored in this order (group D49, 42 to 25 aligned): the original's
-            // $a3, loaded after the fields, with 0x28404040 kept in $t0 to its store; with the
-            // function's p the pointer was $t2 here and in every later section, and with the
-            // stores in the struct's order sched1 hoisted the colour's store up to the load
+            // A block local (group D49): the original's $a3, loaded after the fields; with the
+            // function's p the pointer was $t2 here and in every later section
             u_long *pg = (u_long *)gPN58.m_next;
 
             pg[0] = 0x05000000;
-            pg[2] = a;
             pg[1] = 0x28404040;
+            pg[2] = a;
             pg[3] = b;
             pg[4] = c;
             pg[5] = d;
         }
-        ADD_PRIM(gOt + 1, gPN58.m_next);
+        // ADD_PRIM_E, and the outline's step without its `do` (group D52, 10 to 4 aligned: the
+        // outline's constants before its pointer copy and step, as the original's)
+        ADD_PRIM_E(gOt + 1, gPN58.m_next);
 
         // The box's outline: three sides as a polyline, then the fourth
         {
             u_long *q;
 
             p = (u_long *)gPN58.m_next;
-            do {
-                q = p + 6;
-            } while (0);
+            q = p + 6;
             gPN58.m_next = (u8 *)q;
             p[6] = 0x06000000;
             q[6] = 0x55555555;
@@ -689,9 +705,9 @@ void func_80085C28(Set58 *o) {
             q[4] = ((o->m_04 + o->m_08) & 0xFFFF) | ((o->m_06 + o->m_0A) << 16);
             q[5] = (u16)o->m_04 | ((o->m_06 + o->m_0A) << 16);
         }
-        // ADD_PRIM_E, and the last area's too, without the step's `do` (group D49, 25 to 22
-        // aligned, 458 built: the last area's copy in the gOt load's delay slot)
-        ADD_PRIM_E(gOt + 1, gPN58.m_next);
+        // A statement expression, and the last area's link too, without the step's `do` (group
+        // D49: the last area's copy in the gOt load's delay slot); with the scratch output (D52)
+        ADD_PRIM58_E(gOt + 1, gPN58.m_next);
         {
             u_long *q;
 
@@ -703,7 +719,7 @@ void func_80085C28(Set58 *o) {
             q[2] = (u16)o->m_04 | ((o->m_06 + o->m_0A) << 16);
             q[3] = (u16)o->m_04 | (o->m_06 << 16);
         }
-        ADD_PRIM(gOt + 1, gPN58.m_next);
+        ADD_PRIM_E(gOt + 1, gPN58.m_next);
 
         // The box, in the player's colour
         {
@@ -718,7 +734,7 @@ void func_80085C28(Set58 *o) {
             pb[3] = ((o->m_04 + o->m_08) & 0xFFFF) | (o->m_06 << 16);
             pb[4] = (u16)o->m_04 | ((o->m_06 + o->m_0A) << 16);
             pb[5] = ((o->m_04 + o->m_08) & 0xFFFF) | ((o->m_06 + o->m_0A) << 16);
-            ADD_PRIM(gOt + 1, gPN58.m_next);
+            ADD_PRIM58(gOt + 1, gPN58.m_next); // with the scratch output (D52)
         }
 
         // Drawing kept to the box
@@ -741,9 +757,6 @@ void func_80085C28(Set58 *o) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_58", func_80085C28);
-#endif
 
 void func_80086350(Mr3Pic *c, SVECTOR *v) {
     c->m_40 = *v;

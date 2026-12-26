@@ -78,7 +78,7 @@ constants; the matched functions build the same with it).
 | `func_80085284` | matches | the bodies' markers on the map's edge, projected and sorted by distance (group D36c) |
 | `func_80085888` | matched | a settings block filled |
 | `func_80085900` | matched | the start's lights |
-| `func_80085C28` | parked | the start lights drawn: registers (22 aligned, group D49) |
+| `func_80085C28` | matches | the start lights drawn (group D52) |
 | `func_80086350` | matches | the camera set at a point |
 | `func_800863CC` | matches | the camera moved to a point over a time |
 | `func_80086424` | matched | the camera's interpolation (Group 5ad) |
@@ -1017,3 +1017,48 @@ that conflicts with the box link is open. Also the outline's constants
 after its pointer and step (the original's before), and two pairs
 swapped in the grey bar (the `andi` of `x + 1` and `y - 20`'s add; the
 colour's store and `a`'s).
+
+## Group D52: `func_80085C28` matches (22 aligned before)
+
+Every step below was found by compiling all the variants of one block
+(a script, three builds at a time) on top of the previous step:
+
+- **The middle links with a third, unused output** (`ADD_PRIM58`: the
+  link's asm with `"=&r"(_x)` added, which no instruction uses): 22 to
+  10. The original's link temporaries are one register up from the
+  lowest free ones (`$a2`/`$a0` for our `$a0`/`$v1`): local alloc gives
+  the asm's outputs the lowest free registers, and a third output
+  occupies the one the original skips. The outputs' order (`_p` first),
+  four or five outputs, each link on its own: none better. The two links
+  that kept it are the outline's and the box's (with the side's too
+  before the table's size below; the grey bar's link is better
+  without).
+- **The grey bar's link as `ADD_PRIM_E` and the outline's step without
+  its `do`** (all 24 orders of the outline's four first statements, with
+  and without the `do`, times 19 forms of the grey bar's link): 10 to 4.
+  The outline's two constants now come before its pointer copy and step.
+- **The box's step without the gGameStatePtr load in between**: 4 to 3
+  with a `gs` local read before the step and `ADD_PRIM_E` at the side's
+  link (later dropped again, below).
+- **The grey bar's `x + 1` and `y - 20` in locals** (`int x1 = x + 1;
+  int y1 = y - 20;` before the four words): 3 to 2. sched2 had the mask
+  of `x + 1` and the add of `y - 20` tied, and a tie goes to the insn
+  later in the block: written inside the expressions, the mask came
+  first. As statements, both adds are expanded before the mask and the
+  shift. Masked locals (`(x + 1) & 0xFFFF`), casts to `u16`, the
+  operands swapped, the words in other orders: no change.
+- **The grey bar's stores in the struct's order** again (all 720 orders
+  rerun): 2 to 1. D49's `pg[2]` before `pg[1]` was only needed for the
+  old schedule.
+- **`extern u32 D_800C8BC4[2];`**, the colour table with its size: a
+  match. The box's `lw` of the player index then goes before the
+  table's `lui` as the original's (sched1 had the two tied, and the
+  load won the tie: "a greater potential hazard"). With the table's
+  size, the `gs` local, the box's `do` and the side's scratch output
+  are no longer needed. It is two players' colours (`m_16A0` is the
+  player). Sizes 4, 6, 8, 16, `int` and `&D_800C8BC4[0]` don't change
+  the order; only 2 does: 8 bytes, within the target's `-G8`, so cc1 flags the symbol small and costs its address one instruction (matching_techniques.md, "Arrays small to cc1 only").
+
+Tried: the link asm without `volatile` (deleted, its outputs unused),
+with the packets as `"=m"` outputs (the reloads of gPacketNext come back:
+32-51 aligned), `-fstrict-aliasing` (worse throughout).
