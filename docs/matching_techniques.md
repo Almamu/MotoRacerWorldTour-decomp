@@ -5796,7 +5796,11 @@ hard register variable is expanded through a temporary (`t = r + 8; $3
 D18 had matched with the copy and the step as two asm statements.
 The same in chunk_70's `CardDrawGauge` (parked, 103 to 78 aligned): both
 draw modes' steps come out as the original's, the second into a pointer
-of its own (`q`, pinned to `$a0`, behind `OPAQUE`). In chunk_58's
+of its own (`q`, pinned to `$a0`, behind `OPAQUE`). D35b took it to 23
+aligned: there `r` works as a plain local with an `OPAQUE(r)` after the
+copy (CSE no longer folds it into `p`), where pinning it to `$a1` had
+moved sched1's parameter copies at the entry and, born right after the
+next link, kept that link's temporaries off `$a1`. In chunk_58's
 `func_80085C28` the first area's two copies of the packet (one for the
 link, one stepped in place) come from the same tools: the link's pointer
 `register u8 *pn asm("$11") = gPacketNext;`, and the step's

@@ -597,19 +597,23 @@ static inline u_long *DrawMode70(u_long *p) {
 }
 
 #ifdef NON_MATCHING
-// Parked, 90 off, 78 aligned (group D35; 103 before). Each draw mode is set just past its primitive
+// Parked, 28 off, 23 aligned (group D35b; 78 before). Each draw mode is set just past its primitive
 // through d, a copy of the reloaded packet pointer stepped in place, and the next packet's pointer is
 // stepped from a copy r of d (addu $a1, $v1, $zero; addiu $v1, $a1, 8): func_8009AA2C's pattern,
-// d pinned to $v1 and r to $a1, the step behind OPAQUE (see "A copy and a step from it" in the
-// techniques); the second step goes into q ($a0), the bar's pointer, and each arm's draw mode is
-// copied into j ($v0) for the step at the join (as chunk_57's func_80084E1C). The next tag is
-// stored through a plain pointer (*t) so the line's link reads gPacketNext again; the last draw
-// mode reads it through a volatile lvalue (the original loads it again right after the store),
-// and the DELAY_SLOT_BARRIER keeps its constant after that store. Left: the first draw mode's
-// link takes $a2/$a0 for its temporaries where the original has $a3/$a2 (so 0xE1000220 takes
-// $a3, not $t0, and the other long-lived constants are one register down), and the entry's
-// parameter copies, which sched1 orders differently with r pinned to $a1 (with the first r a
-// pseudo the entry is the original's, but r is folded into d: 53 aligned).
+// d pinned to $v1, r a plain local behind OPAQUE (so it isn't folded into d; pinned to $a1 it
+// moved sched1's parameter copies at the entry and the next link's temporaries), the step behind
+// OPAQUE (see "A copy and a step from it" in the techniques); the second step goes into q ($a0),
+// the bar's pointer, and each arm's draw mode is copied into j ($v0) for the step at the join (as
+// chunk_57's func_80084E1C). The line's mode word m is set after r's copy: its life then starts
+// next to the first draw mode's link, and with that link as ADD_PRIM_E (no do-while weighting) its
+// temporaries skip $a0/$a1 for the original's $a3/$a2 and the long-lived constants get the
+// original's registers. The next tag is stored through a plain pointer (*t) so the line's link
+// reads gPacketNext again; the last draw mode reads it through a volatile lvalue (the original
+// loads it again right after the store), and the DELAY_SLOT_BARRIER keeps its constant after that
+// store; its link as ADD_PRIM_E and the last step without a do-while put the epilogue's restores
+// before the step, as the original's. Left: the entry (the display in $v0 for $t0, the first
+// packet and x's low half in each other's register, the parameter copies' order), 0xE1000220's
+// lui/ori after d's copy instead of before, and m's ori before r's copy instead of after.
 /* A gauge: its frame, a tick, and the fill up to w (of 0x1AE). */
 void CardDrawGauge(CardTask *o, int x, int y, int w) {
     Display *g = gDisplay;
@@ -627,7 +631,8 @@ void CardDrawGauge(CardTask *o, int x, int y, int w) {
     ADD_PRIM(gOt + 1, gPacketNext);
     {
         register u_long *d asm("$3");
-        register u_long *r asm("$5");
+        u_long *r;
+        u_long m; // the line's mode word, set after r's copy (see above)
 
         d = (u_long *)gPacketNext;
         d[7] = 0x01000000;
@@ -637,9 +642,11 @@ void CardDrawGauge(CardTask *o, int x, int y, int w) {
             u_long *ot = gOt + 1;
 
             gPacketNext = (u8 *)d;
-            ADD_PRIM(ot, gPacketNext);
+            ADD_PRIM_E(ot, gPacketNext);
         }
+        m = 0x42008000;
         r = d;
+        OPAQUE(r);
         d = r + 2;
         OPAQUE(d);
         gPacketNext = (u8 *)d;
@@ -648,14 +655,14 @@ void CardDrawGauge(CardTask *o, int x, int y, int w) {
 
             *t = 0x03000000;
         }
-        d[1] = 0x42008000;
+        d[1] = m;
         d[2] = XY(x, y - 7);
         d[3] = XY(x, y + 5);
         ADD_PRIM(gOt + 1, gPacketNext);
     }
     {
         register u_long *d asm("$3");
-        register u_long *r asm("$5");
+        u_long *r;
         register u_long *q asm("$4");
         register u_long *j asm("$2");
 
@@ -670,6 +677,7 @@ void CardDrawGauge(CardTask *o, int x, int y, int w) {
             ADD_PRIM(ot, gPacketNext);
         }
         r = d;
+        OPAQUE(r);
         q = r + 2;
         OPAQUE(q);
         gPacketNext = (u8 *)q;
@@ -733,11 +741,9 @@ void CardDrawGauge(CardTask *o, int x, int y, int w) {
         if (z >= n) {
             z = n - 1;
         }
-        ADD_PRIM(gOt + z, gPacketNext);
+        ADD_PRIM_E(gOt + z, gPacketNext);
     }
-    do {
-        gPacketNext += 8;
-    } while (0);
+    gPacketNext += 8;
 }
 #else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_70", CardDrawGauge);
