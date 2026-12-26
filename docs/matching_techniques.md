@@ -1492,6 +1492,23 @@ Checked by experiment: an inline `SlotAt(i)` returning `0` for `-1`
 (its result set twice) puts the loads first, as the original has them,
 at the cost of a second test.
 
+- **A loop's counter set before its entry pointer.** When the original
+  sets a loop's counter (`addu $a0, $zero, $zero`) ahead of its entry
+  pointer and a flag set in the same block (the three have no other
+  users there, so sched1 keeps their order), write the counter first:
+  `int j = 0; RaceEntry *e = o->m_race->m_entries; for (; j < 5; ...)`.
+  With `for (j = 0; ...)` the pointer came first. chunk_34's
+  `func_800557C4`, both entry loops (18 to 15 aligned, group D34).
+- **A field's store between a bitfield's: the word stored twice.** When
+  the original stores a bitfield word twice in a row (some fields
+  cleared, then the next set from the same register, `sw $a0` then `sw
+  $v1` to the same offset), another store came between the two
+  assignments in the source: flow deletes the first of two stores to
+  the same address with nothing between them. chunk_34's
+  `func_800557C4` sets a menu key's `m_a`, `m_b`, `m_c`, then `m_04 =
+  3000`, then `m_d`; the scheduler moves the `m_04` store up, the two
+  stores of the word stay (group D34).
+
 ### Result variables
 
 - **The found path through the common return.** chunk_38's
@@ -2086,6 +2103,16 @@ $v1, 2` (chunk_70's `CardDrawGauge`, 121 aligned to 117).
   original's `xori $v0, $v0, 8; bnez $v0` is a `seq` (`xori`, `sltiu`)
   whose `sltiu` combine folded into the branch: `int champ = gGameMode ==
   8; if (champ && ...)`. chunk_34's `func_800557C4` (group D14).
+
+- **An arm's own call where the original jumps into the join's.** When
+  one arm sets a call's first arguments (`addiu $a1, $zero, 2` in a
+  `j`'s delay slot, `$a2` after) and jumps into the middle of the call
+  the other arm falls into, the arm made that call itself with
+  constants, and cross-jumping merged the two calls' tails. chunk_34's
+  `func_800557C4`: the 0xA8 arm's `i = 3; func(..., 2, 8, 1000, 0, 0);`
+  and the other arm's `func(..., i++, 0, 1000, 0, 0);`, where one call
+  after the `if` took `i++` and a `k` set in each arm (one instruction
+  short, group D34).
 
 ### Loops
 
@@ -4352,6 +4379,28 @@ Same function, with `pri2 = 0;` moved after it (the `&&`'s 0 and
 `pri2`'s then share `$a0`): neither change helped alone (each worse by
 the aligned count), together they matched it.
 
+- **A word copied through pointers, so CSE folds its address.** A
+  struct's fields copied as `d->a = s->a; d->b = s->b;` with `s =
+  &rec->m_one` and `d` the race's: CSE folds the first word's addresses
+  into `0x40(rec)` and `0x1DF8(race)` (the pointer's equivalent is
+  cheaper), the second stays `4(s)`. When the original has both words off
+  the bases (`0x44(rec)`, `0x1DFC(race)`) and the later shorts off the
+  pointers, the second word went through pointers of its own: `int *dn
+  = &d->b; int *sn = &s->b; *dn = *sn;`. Each pointer is a pseudo set to
+  `s + 4`, which CSE folds into `rec + 0x44`, and the load and store
+  through them take that. A struct copy of the two words gives both
+  addresses too but loads both before storing either (chunk_34's
+  `func_800557C4`, `PosCopy34`, 74 to 69 aligned, group D34).
+
+- **An inline's address argument made where it's used: pass the base.**
+  An inline's pointer parameter is set at the call, before the inline's
+  first statement; when the original computes the address only at its
+  use (after two calls, then spilled), pass the object it's a member of
+  and take the address there. chunk_18's `func_80036964`: `Fall18(o,
+  sp)` with `VecAdd(&o->m_E8, &a)` inside, so `&o->m_E8` is made after
+  `VecShrTo` and the `m_D4.vy` store goes into `VecMulTo`'s delay slot as
+  the original's (140 to 134 aligned, group D34).
+
 ### Struct copies
 
 A struct whose members are all shorts and bytes is 2-aligned, and GCC
@@ -5055,6 +5104,17 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   chunk_05's `TrackPlaceBike` (13 aligned, 717 instructions for 715, to a
   match with `Track *const t`, group D11b). A copy of the parameter in a
   local doesn't do it: CSE folds the copy back into the parameter.
+
+- **Arguments read into locals in the order GCC evaluates them.** GCC
+  evaluates a call's arguments last to first; when the original loads
+  them in another order (the third before the fourth, both before the
+  first), read them into locals first in its order, the last argument
+  first if it is too: chunk_34's `func_800557C4` loads `b->m_43`,
+  `b->m_4C`, `b->m_08`, then the table for `RecordTableInsert(table,
+  t, name, a, c)`. With `int c = b->m_43; char *nm = b->m_4C; int a =
+  b->m_08;` before the call, `b` dies at the third load and takes the
+  first argument's `$a0`, as the original's (26 to 18 aligned, group
+  D34). Read in the call, `b` died into `$a2` and took it.
 
 ## Register allocation
 
@@ -6248,6 +6308,17 @@ k2;` (13 to 10 aligned) is the model's shift kept in the variable that
 later holds the clamped quotient (`sh = 0x7FFF000 / (sz + r); if (k < sh)
 sh = k;`), the same 10 with no copy: the scratchpad's base then takes the
 original's `$a1`.
+
+- **One variable for several calls' results, to stay out of the
+  registers a loop between them uses.** When the original keeps each
+  of several `find()` results in `$a2` where one would take `$a0`, the
+  results may be one variable: global alloc gives a pseudo one register
+  for its whole life, so `f` takes the first register free over all its
+  ranges, and a loop between two of them (chunk_34's `CountIn34`, its
+  count and pointer in `$a1`/`$a0`) takes the lower ones away. chunk_34's
+  `func_800557C4`: the menu keys 4, 1, 3 and 5 through one `f` (61 to
+  53 aligned, group D34); one local per find gave each `$a0`, and the
+  function's `e` (also live across a call) gave `$s0`.
 
 ### Saved register order
 
