@@ -363,6 +363,20 @@ the index, as the original, and the block keeps its own `%hi` (34 to 32
 aligned; `(&T[0x800])[x >> 1]` also gave a separate `%hi` but folded the
 0x800 into the `%lo`).
 
+**Copies of a loaded pointer: the global read again, PRE's.** When the
+original copies a pointer it just loaded from a global for the next uses
+(`lw $a2, gPacketNext; ... addu $t3, $a2` for a link, `addu $v1, $a2;
+addiu $v1, 0xC` for the step) where GCC uses the loaded register, the
+source read the global again at those uses, and PRE replaced each read
+with a copy (the loaded register was still live, so local alloc couldn't
+tie them). Nothing between may store to the global: a store through the
+pointer with no offset (`p[0] = ...`) may alias a scalar global and the
+read is a real reload; stores to a struct's fields, or off the pointer
+with offsets, can't. chunk_58's `func_80085C28` (group D20e): each draw
+area's words stored through `struct Area58 { u_long m_00, m_04, m_08; }`
+(or as `q[1]`, `q[2]`), then `ADD_PRIM(gOt + 1, gPacketNext);
+gPacketNext += 12;` gave both copies (73 to 70 aligned).
+
 egcs's global CSE (`-fgcse`, on at `-O2`) can make two copies of a pointer
 one: after `r2 = r; ... p = r2;` it knows `p`, `r` and `r2` equal across the
 loop body's branches, and the next step `p = r + 13` comes out from `p`

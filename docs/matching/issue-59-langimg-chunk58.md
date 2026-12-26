@@ -78,7 +78,7 @@ constants; the matched functions build the same with it).
 | `func_80085284` | parked | the bodies' markers on the map's edge, projected and sorted by distance (149 off, 73 aligned) |
 | `func_80085888` | matched | a settings block filled |
 | `func_80085900` | matched | the start's lights |
-| `func_80085C28` | parked | the start lights drawn: the packet pointer reloaded (119 aligned) |
+| `func_80085C28` | parked | the start lights drawn: scheduling and registers (70 aligned, group D20e) |
 | `func_80086350` | matches | the camera set at a point |
 | `func_800863CC` | matches | the camera moved to a point over a time |
 | `func_80086424` | matched | the camera's interpolation (Group 5ad) |
@@ -499,3 +499,29 @@ the assembler's `sw sym` and `div` macros, `$k0`/`$k1`, a `jr` other than
 close to an `mfhi`/`mflo` or a branch into another function. The marked
 parked functions are compiled code and stay parked; none was added to
 `config/langimg/handwritten.txt`.
+
+## Group D20e
+
+`func_80085C28` from 73 to 70 aligned (460 built for 458). The opcode
+diff showed the draw areas' two extra copies (`addu $t3, $a2` for the
+link, `addu $v1, $a2` then `+ 0xC` for the step) as the main structural
+difference. They are GCSE's: a later read of `gPacketNext` that PRE
+finds redundant becomes a copy of the loaded value, and the copy stays
+because the loaded register is still live. So the original read the
+global again for the link and the step (`ADD_PRIM(gOt + 1,
+gPacketNext); ... gPacketNext += 12;`) and nothing between killed it:
+the first area's words are stored through a struct (`struct Area58 {
+u_long m_00, m_04, m_08; }`, `SET_AREA58S`; a plain `p[0]` store, no
+offset, may alias the scalar global and the link reloads it, 73), the
+last area's off the pointer with offsets (`q[1]`, `q[2]`, its tag
+already stored as `p[6]`). Both areas: 70. The middle packets keep the
+`gPN58` alias (the original reloads there).
+
+Left: the copies and the global's loads are scheduled elsewhere (each
+area's copy after the `gOt` load's delay instead of in it: the two extra
+`nop`s; the first area's `gPacketNext` load before the rectangle's
+loads), the rectangle's `h` loaded before `w` (`r.h--` first: 72), and
+the grey bar's registers (`p` in `$a3`, the width in `$t1`). ADD_PRIM
+with the packet as the asm's first input, the decrements, the step and
+the `D_800C885C` store in either order, and the step in a `do`: no
+change.

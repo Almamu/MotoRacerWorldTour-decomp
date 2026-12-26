@@ -503,13 +503,31 @@ void func_80085C28(Set58 *o);
     }
 
 #ifdef NON_MATCHING
+// The same through a struct: stores to a structure's fields can't reach a scalar global, so
+// GCSE takes gPacketNext's later reads for the loaded value (as copies)
+struct Area58 {
+    u_long m_00, m_04, m_08;
+};
+#define SET_AREA58S(p, x, y, w, h) \
+    { \
+        int bank; \
+\
+        (p)->m_00 = 0x02000000; \
+        bank = gDrawBuffer << 8; \
+        (p)->m_04 = 0xE3000000 | ((((y) + bank) & 0x3FF) << 10) | ((x) & 0x3FF); \
+        (p)->m_08 = 0xE4000000 | ((((y) + (h) + bank) & 0x3FF) << 10) | (((x) + (w)) & 0x3FF); \
+    }
 // The start lights' packets and sprites in the original's order and shape, the constants in its
-// saved registers (88 aligned, group D4; 73 since group X1, 457 built for 458: SET_AREA58 a plain
-// block rather than a `do`, and the width's decrement without its `do`). gPacketNext through a one-field struct alias: GCC takes a
-// plain scalar global for one the packets' stores can't reach and keeps it in a register, the
-// original reloads it before each link; the images read as an array field for the base-first
-// address. Left: the two draw areas link and step through copies of the packet pointer, and the
-// area codes are set right after ScreenGetRect.
+// saved registers (88 aligned, group D4; 73 since group X1: SET_AREA58 a plain block rather than a
+// `do`, and the width's decrement without its `do`; 70 since group D20e, 460 built for 458).
+// gPacketNext through a one-field struct alias for the middle packets: GCC takes a plain scalar
+// global for one the packets' stores can't reach and keeps it in a register, the original reloads
+// it before each link. The two draw areas read the plain global for their links and steps: their
+// stores (a struct's fields, or offsets off the pointer) can't reach it, and GCSE turns the reads
+// into the copies of the packet pointer the original links and steps through. The images read
+// as an array field for the base-first address. Left: the copies and the global's loads are
+// scheduled elsewhere (two nops more), the rectangle's h and w loads, and the grey bar's
+// registers.
 struct Img58x {
     u8 pad[0xC];
     int m_img[3]; // m_0C, m_10, m_14
@@ -526,11 +544,11 @@ void func_80085C28(Set58 *o) {
         ScreenGetRect(gScreen, &r);
         r.w--;
         r.h--;
-        p = (u_long *)gPN58.m_next;
-        SET_AREA58(p, r.x, r.y, r.w, r.h);
-        ADD_PRIM(gOt + 1, p);
+        p = (u_long *)gPacketNext;
+        SET_AREA58S((Area58 *)p, r.x, r.y, r.w, r.h);
+        ADD_PRIM(gOt + 1, gPacketNext);
         D_800C885C = 5;
-        gPN58.m_next = (u8 *)(p + 3);
+        gPacketNext += 12;
         D_800C885D = o->m_1E[3];
         func_80077BE4(((Img58x *)o)->m_img[o->m_18[3]], 0x10, o->m_00 - 0x20, o->m_02 - 1);
         D_800C885C = 5;
@@ -640,11 +658,17 @@ void func_80085C28(Set58 *o) {
             p = (u_long *)gPN58.m_next;
             q = p + 6;
             p[6] = 0x02000000;
-            gPN58.m_next = (u8 *)q;
-            SET_AREA58(q, o->m_04, o->m_06, o->m_08, o->m_0A);
-            ADD_PRIM(gOt + 1, q);
+            gPacketNext = (u8 *)q;
+            {
+                int bank = gDrawBuffer << 8;
+
+                q[1] = 0xE3000000 | (((o->m_06 + bank) & 0x3FF) << 10) | (o->m_04 & 0x3FF);
+                q[2] = 0xE4000000 | (((o->m_06 + o->m_0A + bank) & 0x3FF) << 10) |
+                       ((o->m_04 + o->m_08) & 0x3FF);
+            }
+            ADD_PRIM(gOt + 1, gPacketNext);
             do {
-                gPN58.m_next = (u8 *)(q + 3);
+                gPacketNext += 12;
             } while (0);
         }
     }
