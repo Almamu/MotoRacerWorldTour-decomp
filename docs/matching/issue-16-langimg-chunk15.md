@@ -363,3 +363,9 @@ What is left besides the registers: both inner `MULSHIFT`s' results
 copied out of `$s0` (`addu $v0, $s0`) before the outer one's shift
 constant takes `$s0`, i.e. the original is one register short there.
 Kept as it was (107).
+
+## Group D11b
+
+`MotoSuspensionPitch` (107 aligned): `CobjetMotoHumain *const b` (the
+`TrackPlaceBike` fix: `b` isn't spilled here) changes nothing. Not taken
+further.

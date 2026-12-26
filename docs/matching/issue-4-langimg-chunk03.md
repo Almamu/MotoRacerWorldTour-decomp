@@ -328,3 +328,14 @@ and `pos.vx` among the stores). The prologue then saves `$ra`, `$s1`,
 before `view` is used (5 aligned, 30 by position). 15 combinations of
 boundaries (around `pos`'s copy, after the identity, before or around
 `Mul03`) give 5 at best.
+
+## Group D11b (notes, nothing kept)
+
+`CobjetScreenPosition` (4 aligned): `const` on each parameter, the same.
+What is left is sched1's: without the `do` around the identity the
+original interleaves the identity's stores with the reads of `pos` and
+the copy of `sxy` (as there is no block boundary), but then ours puts
+`&m` above `pos`'s copy. In the original the identity's stores also wait
+for the copy, as if they might alias `o->m_pos`; through `Ident03(&m)`
+alias.c probably sees a stack address, which can't alias a parameter's
+memory (not traced).

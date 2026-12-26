@@ -451,3 +451,14 @@ init loop written in the function rather than through `Clear48` is worse
   `&r`. These were also worse: `m.t` through a local in the inline, `m.t`
   as a fifth parameter given a caller-level pointer, and `&m` through a
   pointer local (181, 201).
+
+## Group D11b (tries, nothing kept)
+
+`func_800716A0` (17 aligned). `Clear48` in a `do { } while (0)` (alone
+or in two), `x` copied into a local at the top, `step = -1` at its
+declaration: 17, 17, 17, 18 (168 by position). The `do` around
+`Clear48` and the three walkers' pointers: 27. `const` on each parameter:
+17-19. Where the dead `lw 0x138($sp)` and `-1` sit (right after the
+first call, before the init loop) is a loop preheader only if a loop
+starts there and contains the walk; no natural loop around both was
+found.

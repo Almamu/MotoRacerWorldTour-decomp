@@ -710,3 +710,24 @@ the body can come between them and the saves; a source with the copies
 after a barrier would need `t` and `v` reaching the body in `$a0`/`$a1`
 (group 1w's renamed parameters, where global alloc gave both names one
 register and the copy stayed before the barrier).
+
+## Group D11b (notes, nothing kept)
+
+`CollEdgeDistances` (11 aligned). Read in the `-dl` dump: combine folds
+both word loads into `GTE_SET_LIGHT`'s asm as `(mem)` operands, so reload
+loads them right before it, each into its own address register (`lw $a2,
+0($a2)`, `lw $a3, 0($a3)`); the two halfwords can't be folded (an
+extension isn't a general operand) and stay pseudos. In the original only
+`*(int *)a` is a reload (into `$a2`, then the nop); `*(int *)b` is a
+pseudo of its own (`$v1`), loaded between `a->vz` and `b->vz`. With that
+one read through `*(volatile int *)b` (combine won't fold a volatile
+memory reference), the four loads come out in the original's order and,
+with the source order `bz`, `bw`, `az` inside the `do`, in its registers
+too: local alloc ranks them by life (`az`, the last, takes `$v0`), and
+sched2 then puts `a->vz`'s `lhu` first, as the reload of `*a` overwrites
+`$a2`. That is 14 aligned only because the tail (`d`'s stores before the
+`xor`) is still sched1's other order; `volatile` isn't the original's
+either. What keeps a non-volatile load out of combine here (a use of the
+value elsewhere, `b` set between, another block) is still open; as
+statements in a block, in every order, the load is folded as before.
+`const` on each parameter (the TrackPlaceBike fix) changes nothing.
