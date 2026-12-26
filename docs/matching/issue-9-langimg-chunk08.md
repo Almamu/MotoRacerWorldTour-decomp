@@ -460,3 +460,13 @@ built but 37 aligned.
   ...), and the 0x1AC before or after `y`'s product (36 variants), plus 72
   variants of the tail's form: 38 at best. With `t`, `s` moves from `$t1`
   to `$a2` and the asm's result goes through two copies.
+
+## Group D9
+
+`MotorTorque` (34 aligned, unchanged). #920's lead, `b` as a `u16`
+(30), isn't the original's type: the original copies `a` to `b` with a
+plain `addu` and compares it with `slt` against the int at 0x3C, with no
+mask. The shift's registers: the first `MULSHIFT` with a literal 12 or
+its own local and the other three through `s` set before, after or
+around `b = a`, with or without `c` as an initialised local: 34 to 39,
+none better.

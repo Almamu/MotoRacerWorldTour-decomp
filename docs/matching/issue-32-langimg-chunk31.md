@@ -287,3 +287,36 @@ does step a pointer for it (`$s4`).
 
 Greedy sweeps (aligned) on `func_8004F908` (68) and `func_8004FFE4`
 (85): nothing better.
+
+## Group D9
+
+`func_8004F908` (68 to 11 aligned, 285 off, 333 built). #920's sweep
+found every `do { } while (0)` turned into a plain block at once worth
+68 to 12. None of the blocks matters (each dropped, and all of them
+dropped, gives the same code), so the function now has none. In the
+second loop, `ox` read into a local next to `oz`, both first: 12 to 11.
+That gives the original's `$s1`/`$s2` for the two tables. Reading either
+one where it's used swaps the table's giv with the walker's, and
+reordering the four statements in all 24 orders, with `int` or
+`signed char` locals, doesn't help.
+
+What's left:
+
+- The race kind's flag `(&D_800C66FC)[gGameTrack]` (3 instructions,
+  one of them a nop). After combine its load is in source order, before
+  every address the first loop hoists. sched1 (`-dS`) then moves it last
+  in the block: its latency is 2 and nothing in the block uses it. After
+  reload the hoisted addresses are spills through `$t6`, and the char
+  load depends on every one of those stores in sched2 (its LOG_LINKS
+  list them: a `char` read may alias anything), so it stays last with a
+  nop. The original loads it between the first two spills. The
+  statement's position (before or after any of the setup, in a block or
+  not, through a local, `*(p + i)`, `i[p]`) doesn't change it. Moving it
+  into the loop moves it worse. `const` on the tables doesn't help
+  either (no `/u` on the `mem`).
+- The second loop's `d.vy` and `d.vz` are in `$t0`/`$a3` where the
+  original has `$a3`/`$v0`, and its loads are ordered a little
+  differently.
+
+X1's greedy (`xform.py`), then `tools/sweep.py greedy`, from the
+block-free version: nothing better.

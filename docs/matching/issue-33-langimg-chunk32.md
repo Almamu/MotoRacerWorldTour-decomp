@@ -422,3 +422,9 @@ That needs `reg_set_last` to find a constant earlier set of `x`, and
   than the store-flag form.
 - `if (m) { i = 1; if (...) c = 1; } else i = 0;` (the original's block
   order has the `m == 0` arm after the `j`): store-flag, 15.
+
+## Group D9
+
+`func_80052868` (180 aligned, unchanged). #920's lead, `m2` as a `u16`
+(172), would truncate the distance. The original has no `andi 0xFFFF`
+in the function, and ours gets two. Not kept.
