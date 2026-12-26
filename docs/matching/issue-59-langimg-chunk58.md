@@ -75,7 +75,7 @@ constants; the matched functions build the same with it).
 | Function | State | Notes |
 |---|---|---|
 | `func_80085258` | matches | five entries' flags set (the table declared small) |
-| `func_80085284` | parked | the bodies' markers on the map's edge, projected and sorted by distance (71 off, 38 aligned, group D36) |
+| `func_80085284` | parked | the bodies' markers on the map's edge, projected and sorted by distance (46 off, 15 aligned, group D36b) |
 | `func_80085888` | matched | a settings block filled |
 | `func_80085900` | matched | the start's lights |
 | `func_80085C28` | parked | the start lights drawn: scheduling and registers (70 aligned, group D20e) |
@@ -725,3 +725,38 @@ hoisted movables' order (`&v` first in the original); `dy` in `$t0` for
 shifts before the three moves, as one asm would); the light matrix's
 pointer reloaded into `b`'s dying `$s1` (the original's `$v0`); the
 screen position's `$a1` and the bounds' registers after it.
+
+## Group D36b: `func_80085284` (38 to 15 aligned, 71 to 46 off)
+
+Steps, each measured with `tools/try_func.py --aligned`:
+
+- `GTE_SET_LIGHT_VA` reading the light matrix's five words through `"m"`
+  operands, as `GTE_SET_ROT_V58` (the same instructions): `b->m_34`'s
+  reload is then a pseudo of its own and takes the original's `$v0`
+  rather than `b`'s dying `$s1` (38 to 32).
+- The second `GTE_CFC2(flag, 31)` (after the second projection) into a
+  variable of its own. As `flag` it was in `$v0`; in the original it is
+  in `$v1`, a local whose register keeps `sxy` out of `$v1`: `sxy` then
+  takes `$a1` and the bounds `x0 + 15`/`y1 - 15` the original's
+  `$a3`/`$t1` (32 to 24).
+- `dy` pinned to `$a1` (with the two above in place; before them it was
+  135): 24 to 17.
+- `Vector3 *pv = &v;` at the loop's top beside `pr`/`pr2`, passed to
+  `VecSub`/`VecShr`: loop hoists it first, the original's `addiu $t7`
+  before the two matrices' (17 to 16).
+- `(ix & 0xFFFF) + (iy << 16)` (16 to 15).
+
+Tried and not kept: `list = 0` at the top as the original (15 to 35: its
+longer life puts it under `pr`/`pr2` again, `$s5` for `$s3`); one
+`GTE_SET_IR` asm (the original's three shifts before three moves), with
+or without `GTE_GET_MAC` split into three `GTE_MFC2`s (21 to 111: with
+both, the order is right but the shifts take `$t0`/`$v0`, and with the
+MAC read as one asm the mask loses `$t2`); the IR reads as one
+three-output asm (117 to 123); `ix`/`iy`/`iz` read or summed in other
+orders (15 to 19); `sxy` pinned to `$a1` (34); `pv` also for
+`VecCopyT58` or for the three reads (one instruction longer).
+
+Left (46 off, 15 aligned): `list = 0` at the top (the prologue's order);
+the IR shifts interleaved with the moves (`$v1`/`$v0`/`$v1` for
+`$v0`/`$a0`/`$v1`) and `sz` in `$t0` for `$v1`; `ix`/`iy`/`iz` in
+`$v0`/`$a0`/`$v1` for the original's `$v0`/`$v1`/`$a0`.
