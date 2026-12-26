@@ -76,7 +76,7 @@ Found in this order; each is a build setting, not source:
 | `func_80012AF0` | matches | (group D1c) the scaled volume back in `vol`; the master volume read after right's first product |
 | `func_800131D0` | matches | (group D1c) as `func_80013108`; `FreeSlot`; `-fmove-all-movables` |
 | `func_800121F4` | matches | (group D1d) a stepped voice pointer, reused after the loop; `found = best` once; `free = free && free2` |
-| `func_80012504` | parked | (fifth pass, 15 aligned) the owner array's address and the voice's kept in registers |
+| `func_80012504` | matches | (group D45) the voice through `vp`, `&sv[1]` through `n`, `r = 1` after the key-on |
 
 None is asm only any more: 40 match, 3 are parked (group D1d).
 
@@ -649,3 +649,25 @@ instructions). Tried:
 - The voice's address through a local (`Voice *vp = &D_800C9F70[voice];`
   for `unk8` and `unkA`): 194 instructions, but the frame grows by 8 and
   `r` is spilled (57). `VOICE(voice)->` for the three: 15, the same.
+
+## Group D45
+
+`func_80012504` matches (15 aligned to 0). `tools/regprio.py` on the
+`vp` form above (194 instructions, 57 aligned) showed why `r` was
+spilled there: `note` (7 refs over 212 insns, priority 660) now
+outranked `r` (3 over 46, 652), and took `$fp`; in the original `note`
+is the one spilled (to its argument slot, reloaded into `$t3`). Then:
+- `r = 1` after `if (!again) SpuSetKey(1, bit);` instead of before it:
+  `r`'s life is 42 (714), it takes `$fp` and `note` the stack, and reorg
+  copies the `r = 1` into the `bnez`'s slot, keeping it after the
+  `SpuSetKey` as well (the original's two `addiu $fp, $zero, 1`): 19
+  aligned, 196 built.
+- The owner stores back to `D_800C9F70[voice].owner` and
+  `D_800C9F70[voice - 1].owner` (the `D_800C9F7C_s` array dropped): the
+  constant `D_800C9F70 + 12` (the label the disassembly calls
+  `D_800C9F7C`) stays in `$fp` and the voice's address in `$a2`: 194
+  built, 1 aligned. Before `r`'s change this form had given `note` the
+  `$fp` (53).
+- `&sv[1]` through a local (`SlotVoice *n = &sv[1]; n->voice = voice -
+  1; D_800C9F70[voice - 1].owner = n;`): its `addiu` ahead of the `sb`,
+  as the original's. `sv++` instead: 43.

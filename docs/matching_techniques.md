@@ -5553,6 +5553,25 @@ first register; the `do` dropped, `d`'s took `$t4` and `c`'s `$t5`, as
 the original's (group D23c). Read the counts in `gccdump.lreg`
 (`Register N used R times across L insns`) before pinning.
 
+**A result flag set after the last call, to outrank a spilled
+parameter.** Two values close in priority swap a saved register for
+the stack: a parameter used across the whole function (7 refs over 212
+insns, 660) and a result set to 0 at the top and 1 at the end (3 refs
+over 46, 652). The original spilling the parameter means the flag came
+first. Setting the flag after the last call (`if (!again)
+SpuSetKey(1, bit); r = 1;` instead of `r = 1;` before the `if`)
+shortens its life to 42 (714), and reorg copies the `r = 1` into the
+branch's delay slot, keeping it on the fall-through too: the two
+`addiu $fp, $zero, 1` of the original. chunk_00b's `func_80012504`
+(group D45, 15 aligned to a match), with the voice's entry through a
+pointer (`Voice *vp = &D_800C9F70[voice];` for `unk8` and `unkA`, which
+kept the sum in `$a2` but had made the parameter outrank the flag) and
+`&sv[1]` through a local (`SlotVoice *n = &sv[1];`, its `addiu` ahead of
+the `sb`). With the flag first, the owner fields went back to
+`D_800C9F70[voice].owner`: the constant `D_800C9F70 + 12` stays in `$fp`
+(with the flag outside the branch), where a separate array symbol kept
+only its `%hi` there.
+
 **Two quotients of one dividend: the dividend in a block-local
 variable.** Local alloc ties a `div`'s quotient to its dividend when the
 dividend dies there, which for the last of two divisions of one value
