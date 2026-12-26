@@ -763,3 +763,23 @@ and its copy `q0` pinned to the original's `$t4`/`$t3` (147 to 180,
 316 to 317 built); `GTE_SET_ZSF` as two `GTE_CTC2`s (109 to 110; without
 the lens's `$a0` pin 104 to 109); `GTE_SWC2` through an `"=m"` operand
 (143) or `GTE_LWC2` through an `"m"` (98).
+
+## Group D43: `ParticlesDraw` (98 aligned, unchanged)
+
+- The first ramp's arm in the original's order (`c`, then `w`'s product
+  issued, then `h`'s `MULSHIFT`, as the second arm is written): 152, two
+  instructions short. Each of the five `do { } while (0)`s dropped: 108
+  to 146, all of them 144 (and 145 to 174 with the arm swapped).
+- The sprite's words: the original loads `d->m_04` before the two
+  halfwords; `tp |= d->m_04 << 21` before them 98, in `tp`'s own
+  statement (either operand order) 134, from a local set first 99.
+- What's left is the saved registers' order (the counter in `$s3`, the
+  sprite's halfwords in `$s6`/`$s5` in the original; `$s5`, `$s3`/`$s6`
+  here) and what follows from it.
+- The `do` around `p[7] = uv2` is what puts `uv2` above `uv3` and `i`
+  in global alloc's order (787 to 682 for `uv3`, `i` 778). Without it the
+  order is the original's for the sprite's words (`uv3`/`uv2`/`uv0` in
+  `$s5`/`$s6`/`$s7`, as `tools/regprio.py` shows), but `i` takes `$s4`,
+  the sprite table's address `$s3` (the original's `$s3` and `$s4`), and
+  the rest moves: 111 aligned. Moved to `p[9]` instead: 98, the two
+  halfwords' registers swapped the other way.

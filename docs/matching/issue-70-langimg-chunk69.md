@@ -376,3 +376,18 @@ written from `lx`/`ly` the frame reads the copies. But `lx`/`ly` take
 with `x0` pinned alone (153 by position), 137 to 148 with the frame from
 the copies, 137 to 156 with `x1`, `y1`, `lx`, `ly` pinned as well, in
 every combination.
+
+## Group D43: `MenuBdVitesseDraw` (122 aligned, unchanged)
+
+- `ADD_PRIM69` as a statement expression (`ADD_PRIM69_E`, chunk_58's
+  `func_800865B4` lever): the frame's link that way 168, any of the
+  ticks' and curve's links 122 (all 31 subsets), with the `do`s dropped
+  as well 168 to 186. The `do { } while (0)`s dropped one at a time
+  without it: 124 to 160, all of them 176.
+- The frame's stores in the original's order (`p[0]`, `p[1]`, `p[2]`,
+  `p[5]`, `p[3]`, `p[4]`; the original also loads `0x55555555` first):
+  127 to 131, with the `do` around `p[5]` kept or not, from `lx`/`ly` or
+  `x0`/`y0`.
+- The original's ticks loop counts in a copy of `y1` (`addu $t0, $a3,
+  $zero` in each switch arm) and every loop's variable is `$t0`; one
+  variable (`x`) for the ticks' loop as well: 154.

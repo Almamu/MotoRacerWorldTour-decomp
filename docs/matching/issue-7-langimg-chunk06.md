@@ -511,3 +511,11 @@ are still what's left.
   } while (0)` around either `VecAddTo` (137, 171), one `q` for both
   sums at the body's top (96), `&pos` through a pointer set at the outer
   loop's top (99): no better.
+
+## Group D43: `ParticlesEmit` (96 aligned, unchanged)
+
+The original clamps the strength through a copy (`slti`, `bnez` with
+`addu $v1, $v0, $zero` in its slot, then the 0x1000): `int a = abs; s =
+a < 0x1000 ? a : 0x1000;` (or with `s = a; if (a >= 0x1000) s =
+0x1000;`) 100, `__builtin_abs` with the same 99, `s = strength < 0 ?
+-strength : strength` 103. Still the spills of Group D36.
