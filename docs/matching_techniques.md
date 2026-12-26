@@ -7209,7 +7209,18 @@ two (or two merged into one).
   (`lui $v1, %hi(D)` then `lw $v0, %lo(D)($v1)`), it saw the global as a
   large object: declare it unsized (`extern Hook72 *gCdReadHook[];`, read as
   `gCdReadHook[0]`) and GCC splits the address itself (chunk_72's
-  `CdReadSectors`, from 2 off to 0).
+  `CdReadSectors`, from 2 off to 0). Check each read, not the global:
+  chunk_34's `func_800557C4` reads `D_800D5FC8` three times, the first
+  split (the table form) and the other two through one register; with
+  all three as a table, the two later loads took another register and
+  their `-1` the second (group D32: 93 to 74 aligned with those two
+  plain, 179 with all three plain).
+- **An OR's operands in locals to keep their grouping.** GCC reassociates
+  `(a << 16) | ((b << 8) | C) | d` and ORs the constant into the first
+  operand. chunk_61b's `func_8008C884` ORs its code into the green, then
+  that into the blue: `u32 b2 = a << 16; u32 c = (b << 8) | C; p[1] = b2 |
+  c | d;` keeps it so, and lets two arms that differ only in `C`
+  cross-jump from the OR on (group D32; `c` alone in a local is worse).
 - **A packed word read as shifts, not bitfields.** When two branches each
   read a different field of the same packed word and the original keeps
   their code apart, read the word into a `u32` local in each branch and

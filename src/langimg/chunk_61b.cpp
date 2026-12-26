@@ -296,6 +296,9 @@ static inline int OtZ61(int z) {
 // tiles[i]: loop.c then strength-reduces it into a pointer set after the hoisted constants, as
 // the original's addiu $s2 is. Left: the hoisted constants and oy in other registers (pinning
 // them, or a case-local oy, is worse: 116-163).
+// Group D32 (104 -> 101 aligned, 285 -> 196 off): the colour word's high byte and code in locals
+// of each arm (b2, c), so the code is ORed with the green, as the original's, and the arms' tails
+// cross-jump from the OR on; the size word stored before the link.
 void func_8008C884(Zone61 *z) {
     int i;
     int x, y;
@@ -334,14 +337,20 @@ void func_8008C884(Zone61 *z) {
                         p[0] = 0x04000000;
                     } while (0);
                     if (*(int *)z->m_5C & 4) {
-                        p[1] = (z->m_20[2] << 16) | ((z->m_20[1] << 8) | 0x66000000) | z->m_20[0];
+                        u32 b2 = z->m_20[2] << 16;
+                        u32 c = (z->m_20[1] << 8) | 0x66000000;
+
+                        p[1] = b2 | c | z->m_20[0];
                     } else {
-                        p[1] = (z->m_20[2] << 16) | ((z->m_20[1] << 8) | 0x64000000) | z->m_20[0];
+                        u32 b2 = z->m_20[2] << 16;
+                        u32 c = (z->m_20[1] << 8) | 0x64000000;
+
+                        p[1] = b2 | c | z->m_20[0];
                     }
                     p[2] = (px & 0xFFFF) | (py << 16);
                     p[3] = *(u16 *)&t->m_00 | (t->m_02 << 16);
-                    ADD_PRIM61(gOt + OtZ61(1), gPacketNext);
                     p[4] = wh;
+                    ADD_PRIM61(gOt + OtZ61(1), gPacketNext);
                     gPacketNext += 0x14;
                 }
             }
