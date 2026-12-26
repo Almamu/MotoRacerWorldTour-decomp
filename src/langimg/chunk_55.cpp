@@ -221,24 +221,24 @@ int FontTextSizeKerned(Font *f, char *s, u32 *size, short *first) {
     return 1;
 }
 
-#ifdef NON_MATCHING
 /* A text drawn at x, y with kerning, line by line: aligned by gFontFlags's flags (measured
  * first), a sprite each glyph; its place and size to gFontBoxX..gFontBoxH, its size returned
  * (width in the low half). */
-// 1 aligned (12 off, 446 built of 446), from 111 (group D31). The original's registers come from
-// global alloc's order: the line width's add and its test against maxw each in a `do` (loop
-// weight) put it above &p[2]'s giv, so it takes $fp and the giv is spilled to 0x5C as in the
-// original (no pin: a local register variable left $fp to the giv as well); gOt read plainly
-// (the one-element table's split address took a reload register and put every later reload in
-// $t0/$t1 the other way round); the space's and the glyph's sprites one glyph variable (it then
-// conflicts with the space's width in $a1 and takes $a2), the space's words in the glyph's order;
-// case 2's position as one expression (its tail shared with case 1's); the last packet's mode and
-// tpage in locals. The last packet's next pointer: a copy of p live across ADD_PRIM55 (OPAQUE
-// keeps CSE from folding it into p), so the asm's temporaries take $a2/$a1 as in the original.
-// Left: the original makes that copy after the asm (`addu $a0, $s2, $zero` past its swl), here
-// it's before. With the copy after it (OPAQUE after ADD_PRIM55, then DELAY_SLOT_BARRIER()) only
-// the asm's two temporaries differ ($v0/$a1 for $a1/$a2, 4 off, 4 aligned): $v0 is free there,
-// where the original's isn't.
+// The original's registers come from global alloc's order: the line width's add and its test
+// against maxw each in a `do` (loop weight) put it above &p[2]'s giv, so it takes $fp and the giv
+// is spilled to 0x5C as in the original (no pin: a local register variable left $fp to the giv as
+// well); gOt read plainly (the one-element table's split address took a reload register and put
+// every later reload in $t0/$t1 the other way round); the space's and the glyph's sprites one
+// glyph variable (it then conflicts with the space's width in $a1 and takes $a2), the space's
+// words in the glyph's order; case 2's position as one expression (its tail shared with case
+// 1's); the last packet's mode and tpage in locals. The last packet's next pointer: a copy of p
+// made opaque after the last ADD_PRIM55 (OPAQUE keeps CSE from folding it into p), as the
+// original copies it after the asm's last swl, and a DELAY_SLOT_BARRIER() after it. The asm's
+// temporaries then take $a1/$a2 only with $v0 held across it (in the original $v0 still holds the
+// packet's mode word there): a workaround, the word copied into a $v0 register variable read
+// after the asm (KEEP_LIVE). The word's pseudo dies in the copy, so local alloc gives it $v0 and
+// the copy is deleted; pinning the word itself to $v0 changes sched1's order and the constants'
+// registers.
 int FontDrawKerned(Font *font, char *t, int x, int y) {
     Font *f = font;
     u8 *s;
@@ -436,13 +436,18 @@ int FontDrawKerned(Font *font, char *t, int x, int y) {
         h = maxh;
     }
     p[0] = 0x01000000;
-    p[1] = (mode & 3) << 5 | 0xE1000200;
+    u32 v = (mode & 3) << 5 | 0xE1000200;
+    p[1] = v;
     {
-        u32 *q = p; // a copy, live across ADD_PRIM55 (see above)
+        // a copy of p, made opaque after ADD_PRIM55; $v0 held across it (see above)
+        u32 *q = p;
+        register u32 hold asm("$2") = v;
 
-        OPAQUE(q);
         gPacketNext = (u8 *)p;
         ADD_PRIM55(gOt + 1, p);
+        KEEP_LIVE(hold);
+        OPAQUE(q);
+        DELAY_SLOT_BARRIER();
         gFontBoxX = x0;
         gFontBoxY = y0;
         gPacketNext = (u8 *)(q + 2);
@@ -451,9 +456,6 @@ int FontDrawKerned(Font *font, char *t, int x, int y) {
     gFontBoxH = h;
     return w | h << 16;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_55", FontDrawKerned);
-#endif
 
 /* A text drawn at x, y (aligned by gFontFlags's flags): a sprite each glyph,
  * code 1 and three bytes its colour, code 2 and a byte an icon; the box it

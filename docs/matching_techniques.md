@@ -7118,6 +7118,23 @@ two (or two merged into one).
   temporaries then skip that register), `u32 *q = p; OPAQUE(q);` before
   it keeps CSE from folding `q` back into `p`; the next pointer is then
   `q + 2` (chunk_55's `FontDrawKerned`, 7 to 1 aligned, group D31).
+  Where the original makes the copy after the asm, `OPAQUE(q)` goes
+  after it, then a `DELAY_SLOT_BARRIER()` (group D31b, below).
+- **A register held across an asm without changing its value's
+  priority: copy it into a register variable, `KEEP_LIVE` after.** An
+  asm's `=&r` temporaries (lowest priority, one reference each) take the
+  lowest registers free over the asm. When the original's skip `$v0`
+  because a value is still in it, keeping that value live (`KEEP_LIVE(v)`)
+  stretches its life and lowers its priority, so the block's other
+  constants take other registers; pinning it (`register u32 v
+  asm("$2")`) makes its `sll`/`or` set a hard register, which changes
+  sched1's order and the constants' registers again. Instead keep `v` a
+  plain local and copy it into a register variable after its last use:
+  `register u32 hold asm("$2") = v;` before the asm, `KEEP_LIVE(hold)`
+  after. `v` dies in the copy, so local alloc ties it to `$v0` and
+  deletes the move (no instruction), its life and priority unchanged,
+  and `$v0` is live across the asm (chunk_55's `FontDrawKerned`: the
+  last packet's mode word, 4 aligned to 0, group D31b).
 - **A load and a constant at the same priority: a `do` around each.**
   Two block-local pseudos of equal priority go in the order they are
   first set, so a load set before a constant takes `$v0` first. A `do {
