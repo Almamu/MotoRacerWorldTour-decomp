@@ -6935,6 +6935,12 @@ two (or two merged into one).
   `o->m.vx` and the rest through the pointer, as the folded original
   (group D24b). Same block as the pointer's set, CSE still folds the
   pinned register (the copy right after the set kept `0x44($s0)`).
+- **An asm's result added in place: a new variable for the sum.** `y +=
+  MULSHIFT(...)` with `y` set in both arms before it puts the sum in
+  `y`'s register, and the asm's early-clobber result goes through a
+  copy. The original's `addu $a0, $a1, $a0` (the sum in the product's
+  register) is `z = y + MULSHIFT(...);`, one instruction fewer (chunk_08's
+  `MotorTorque`, group D29).
 - **A load folded into an asm's operand: pin it.** combine folds a
   word load into an `asm`'s `"r"` input as a `(mem)` operand, and reload
   then loads it right before the asm into an address register of its
@@ -7059,6 +7065,15 @@ two (or two merged into one).
   `bne`'s slot with the then arm's copy. Unlike a barrier in the else arm,
   it leaves reorg free: `stop_search_p` stops at any asm insn, empty or
   not (chunk_32's `func_8005215C`, group D25c).
+- **A constant loaded in a branch's delay slot: set it in both arms.**
+  When the original loads a constant in the delay slot of an `if`'s
+  branch and both arms use it, setting it before the `if` puts it in the
+  test's block, where sched2 can take it ahead of the test's other
+  inputs (an insn independent of the last one scheduled ranks first),
+  and the order around the test changes. Set at the top of both arms,
+  it's out of that block, and reorg fills the slot from the fall-through
+  arm. chunk_08's `MotorTorque`: `s = 12;` in both arms of the power
+  curve's test, the last step of 34 aligned to a match (group D29).
 - **A zero in the `else`'s delay slot, and a `j` over it.** The same
   function's quotients are `beqz x, else` with the zero in the delay
   slot, the division, then `j join` with the join's first instruction in
