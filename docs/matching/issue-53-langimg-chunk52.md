@@ -696,5 +696,6 @@ first, so every use of the load's pseudo becomes `q`.
   (47-51).
 - The high halves' lives lengthened with `KEEP_LIVE_G(gOtArr[0])` (or
   `gOtBufferArr[0]`) after a branch's second link or at its end, so the
-  other half would be allocated first: the asm's `"g"` operand is the
-  memory word, which reload loads all the same (123-126 built, 39-62).
+  other half would be allocated first: the asm's operand is then the
+  memory word, not a constant, and it costs instructions (123-126 built,
+  39-62 aligned).
