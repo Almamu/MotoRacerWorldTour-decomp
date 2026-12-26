@@ -489,3 +489,9 @@ b` jumps straight to the exit (`addu $v0, $s3` in the delay slot), past
 the `r && gCobjetAnimated` test ours jumps to. `q = &o->m_pos` before the
 `if`, `SetTrans49(&m, q)`, the new position read through `&o->m_pos`,
 the animated part nested in `if (a || b)`: 53-60 aligned.
+
+## Group D3b
+
+`CanimMoveUpdate` (18 aligned, unchanged). An early exit when both keys
+are null was tried: `if (!a && !b) goto out;` (with `out:` at the
+`return r`) gives 60 aligned. `return r;` or `return 0;` there gives 120.

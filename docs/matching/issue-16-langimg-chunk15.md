@@ -303,3 +303,15 @@ as `b->m_motor->m_D8`, a block-local copy `Motor *m2 = mo;` used for
 (with or without the subtraction), and `m`/`mo` reloaded after the draw
 block in four orders (17 aligned at best). The permuter's best merges
 `a` into `g` (one variable for all the angles), 15 aligned, not kept.
+
+## Group D3b
+
+`MotoPoseParts` (15 aligned, unchanged). The copy the original reads
+`m_D8` through can't be in the first clamp's join block: CSE would fold
+it there. So it has to be made before the clamp. A copy made there
+(`Motor *m2 = mo;` or `m2 = b->m_motor;`, before or after the `m_B4`
+reads, in a `do`, with the clamp also through `m2`) survives the first
+CSE but not the rerun after loop: its dump shows `m2` replaced by `mo`
+in the `m_D8` load (it follows the clamp's path to the join). Built
+with `-fno-rerun-cse-after-loop`, the whole function is far off (85
+aligned), so that flag isn't the answer either.
