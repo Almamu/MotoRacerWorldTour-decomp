@@ -327,3 +327,31 @@ the stack at 0x28 as in the original. Mode 1 alone: 96; modes 1 and 3: 65;
 `rowfirst`, which the original keeps at 0x2C where the build spills `x`
 there (`x + 8` and `x` then at 0x30/0x34, in the other order).
 
+
+## Group D7b (tries, nothing kept)
+
+- `func_80087900` (2 aligned). The plain form, `v->m_0C = 0x8000000 /
+  (k * 3); s->m_00[i]->m_0E = 0x8000000 / (k * 4);` with no `k *= 4`
+  and no `do { } while (0)`, gives the division block's local alloc
+  exactly the original's (`tools/localalloc_trace.py`): `k * 4` ties
+  with the second quotient (one quantity, refs 10 over [10,22), `$a0`)
+  and the unused remainder takes `$a1`, so `a` is copied to `$t4` as in
+  the original. What's left there (7 off) is global alloc's order of the
+  hoisted 0x8000000, `i * 4` and `i`: the original's `$t0`, `$t1`,
+  `$t2`, the build's `$t2`, `$t1`, `$t0`. From `-dl`: the constant is
+  REG_EQUIV, so `update_equiv_regs` doubles its live length (60 against
+  `i`'s 31), and with the divisions at loop weight 2 or 3 (no `do`, one
+  `do`) `i` (9 refs: 0.87) outranks it (13 refs at weight 3: 0.65) and
+  `i * 4` (0.64). Two `do`s (weight 4) give the globals' order (1.13,
+  1.09, 0.87), but then the tied quantity (5 refs x 4 = 20 over 12
+  halves: 6.7) loses to the remainder (4 over 1: 8), which takes `$a0`
+  (the parked form keeps `k *= 4` to sidestep that, and loses the
+  quotient's register instead). For both, the tied quantity needs a life
+  of 10 halves or 24 weighted refs at weight 4; sched1 puts `k * 4`'s
+  `sll` right after the first division (its chain is one insn shorter),
+  so neither comes from the statement order. Also tried, none better:
+  `i = 0` at its declaration, a `for` or `while` loop without the `> 0`
+  test, the second division alone or the first alone in their own `do`s
+  (the `do`s are scheduling barriers: 20 to 28 aligned), `int`/`short`
+  temporaries for the quotient or for `k * 4`, the quotient into `k` in
+  every `do` depth (29), and an inline `0x8000000 / x` helper (7 or 9).

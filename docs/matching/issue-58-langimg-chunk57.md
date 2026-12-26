@@ -730,3 +730,22 @@ since `x` only reaches the packets through `XY57`'s `& 0xFFFF`. It isn't
 the original's shape, though. The original sign-extends the bitfield
 (`sll 10`, `sra 22`) and masks each use separately (`andi` for `x - 6`
 and again for `x`). A `u16` masks once, when it's read. `short x`: 164.
+
+## Group D7b (tries, nothing kept)
+
+- `func_80083380` (3 aligned). Its `$t0` is the first call-clobbered
+  register no other value of the function uses, as chunk_56's
+  `RacePanelSetLapTime`'s `$a3` is (group D7b there): both constants
+  are global pseudos conflicting with every lower register. Not a reload
+  of the constant: `order_regs_for_reload` ranks registers by the
+  references of pseudos live at that insn, which puts `$v0` first in the
+  block. A local `int w = -0xFF;` at the top is REG_EQUIV with one use,
+  and `update_equiv_regs` (local-alloc.c) moves its set next to the
+  store when the use isn't in a loop and REG_N_REFS is 2, which makes it
+  local again (`$v0`, the same 3). With the store in a `do { } while
+  (0)` the refs are 3, nothing moves it, and it crosses `TimeSplit`: a
+  saved register (`$s2`, 20 aligned). For `$t0` it has to conflict with
+  `$a0`-`$a3` without crossing the call, that is be live while the
+  call's arguments are set and dead at the call, then set again in the
+  block. Reusing a parameter doesn't do it: `v = -0xFF;` takes `$a2`
+  (its copy's preference, 5), `i` and `c` cross calls (13, 12).

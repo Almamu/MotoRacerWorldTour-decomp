@@ -445,3 +445,32 @@ it's 54 off, against 55 now. The aligned count falls because the
 vectors' registers get shuffled, not because anything is closer. The
 real differences are as before: `&r`, `&q`/`a` and `b` in `$s2`/`$s1`/`$s0`
 where the original has `$s0`/`$s2`/`$s1`, and the mask's `lui`.
+
+## Group D7b (tries, nothing kept)
+
+- `RacePanelSetLapTime` (4 aligned). The dashes' word declared at the
+  top (`int w = 0xC0C0C001;`, stored in the `else`) gets the original's
+  `$a3`: a two-insn constant is set twice (`lui`, `ori`), so it has no
+  REG_EQUIV and `update_equiv_regs` doesn't move it into the branch; it
+  stays global and live from the arguments' copies, conflicting with
+  `$v0`-`$a2`. But its `lui`/`ori` then stay at the top as well, and the
+  saved registers swap (20 aligned). The original builds it in the
+  branch, so the pseudo has to be live from the entry without being set
+  there: chunk_57's `func_80083380` has the same `$t0` puzzle.
+- `func_800826BC` (5 aligned). In the original the `m_bottom` load
+  (`$v0`) and `m_bottom - 1` (`$a0`) are two quantities: local alloc
+  ties a sum to its first input when that input dies there and is local
+  (`combine_regs`), so the load has to be global or live on. Making it a
+  variable shared with the other arms (`w = e->m_bottom;`, `w = e->m_top;`)
+  unties it, but the load then comes first and the other arms'
+  registers move (16 aligned). Also tried: `h = e->m_bottom - 1;` (`int`
+  or `short`), `-1 + e->m_bottom`, casts, the four stores written out,
+  `v` reused for the bottom (5 to 14).
+- `RacePanelSetLapTimes` (7 aligned): `$t1` is this function's reload
+  register. With the colour words written as literals, the flag hoists
+  them into `$s5` and `$fp`, and the loop's -1 is then left without a
+  register and reloaded through `addiu $t1, $zero, -0x1` (18 aligned).
+  So the original's two colour words in `$t1` (one set in a delay slot,
+  the other after it) are reloads of constants whose pseudos got no
+  register. But the original never uses `$fp`, which global alloc would
+  have given one of them: what kept them out of a register isn't found.

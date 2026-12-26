@@ -457,3 +457,22 @@ per-word asms are the earlier groups' workaround for the scratchpad loads
   source order. Only a true dependence on a load (priority 2) would
   move it after them, and `p = o->m_10` is an address. Not explained;
   docs/matching_techniques.md, "Reading the scheduler's decisions".
+
+## Group D7b (tries, nothing kept)
+
+- `func_8007C780` (2 aligned). Read in `-fsched-verbose=5` with reorg in
+  mind: sched2 leaves `p, &gFrustumSmall, lw d, -1, lw a, lw b, jal`
+  (uids 39, 43, 27, 45, 31, 35, 47; sched1's order is the same, and it
+  sets sched2's luids). reorg first offers a call's slot to the insn
+  immediately before it (`lw b`, a load, not eligible), then scans back
+  past the two loads to the `-1`, which it may take (only the insns it
+  skips count as needing `$a1`, not the call). The original's slot holds
+  `p`, so its sched2 had `p` after the `-1`, between `lw d` and `lw b`:
+  at the cycle where `lw d` isn't ready yet (`launching 27 before 45`),
+  the build takes the `-1` (priority 1, the highest luid). A priority is
+  the longest path from the block's start, an ALU producer adding 0 and
+  a load 1, so `p` (an `addiu` off the argument's copy) can only win by a
+  luid after the argument moves or by depending on a load. Tried, none
+  better: `p` as `(u16 *)((u8 *)o + 0x10)`, `&o->m_10[0]` or `(u16 *)o +
+  8`, `p` before `b`, the `-1` through a local, the frustum through a
+  local (101 off).

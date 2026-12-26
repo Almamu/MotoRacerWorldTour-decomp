@@ -1126,6 +1126,14 @@ hazard`). Group 3u's readings:
   (priority 2) would move it, and `p` is an address off `o`. The
   rank's other rule, an insn data dependent on the last one placed going
   earlier, doesn't apply here either (the call's uses cost 1).
+  Group D7b, how reorg picks a call's slot (reorg.c,
+  `fill_simple_delay_slots`): first the insn immediately before the call
+  if it may go there; then, scanning back, the first eligible insn that
+  sets nothing the skipped insns use (an argument move qualifies: the
+  call's own uses don't count). The build's `-1` sits between `lw d` and
+  `lw a` and is taken past `lw a` and `lw b`. A priority adds 0
+  for an ALU producer and 1 for a load, so `p` off the argument's copy
+  stays at 1.
 
 **A load stuck behind spill stores: read it from a `const` array.** In
 sched2 a load depends on every earlier store it may alias, and a `char`
@@ -4629,6 +4637,22 @@ Group D7's readings:
   `floor_log2(w) * w` for a weight w, 0 outside any loop. A loop written
   with gotos has no notes (weight 1), but loop.c doesn't see it either,
   so nothing is hoisted out of it.
+- Group D7b: the plain `0x8000000 / (k * 4)` (no `k *= 4`, no `do`s)
+  already has the original's local alloc in that block (`k * 4` tied
+  with the quotient, `$a0`); it's global alloc's order of the hoisted
+  constant and the index that the `do`s were fixing, at the price of the
+  quotient's register. Trace the plainest form first.
+
+**A constant set once and used once moves to its use: `update_equiv_regs`.**
+A pseudo with a REG_EQUIV note (set once, to a constant or a memory
+value), used once (REG_N_REFS 2) in another block outside any loop, has
+its set moved next to the use by local-alloc.c's `update_equiv_regs`,
+and becomes local there. So `int w = -0xFF;` at the top, stored in a
+later block, compiles as the literal would. A use inside a `do { }
+while (0)` (refs 3) or a constant that takes two insns (`lui`/`ori`: set
+twice, no REG_EQUIV) keeps it global and live from the top: chunk_56's
+`RacePanelSetLapTime` gets the original's `$a3` for its dashes' word that
+way, though not the original's placement (group D7b).
 
 **A flag computed into itself has more references: its subexpression in a
 variable of its own.** `quad = (fl & 0xC) == 0xC;` expands with the mask
