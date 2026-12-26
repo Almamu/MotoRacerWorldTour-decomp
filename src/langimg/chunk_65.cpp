@@ -822,18 +822,33 @@ void RndProjectVertex(VtxP65 *v, Pt65 *p) {
 }
 
 #ifdef NON_MATCHING
-// The packets are the original's, the registers far from it (134 off): the
-// original copies all four vertices to $t7 and $s0-$s2 at the start (it loads
-// the depths into $v0-$a1) and keeps the screen positions and texture words
-// in $s3, $s4 and $t2-$t8 until the packet's stores; GCC keeps the vertices in
-// their argument registers and reloads.
+// The packets are the original's, the registers close (56 aligned, group
+// D23). The original copies the four vertices to $t7 and $s0-$s2 at the start:
+// pinned there, each through OPAQUE, as GCC otherwise folds a pinned copy back
+// into its argument register. With them pinned, the GT4's four colours read
+// into locals together give the screen positions $s3, $s4, $t6 and $t8; the
+// do { } while (0)s and the load order are a greedy sweep's (72 to 56). Left:
+// the texture words' registers; the reloaded packet pointer, which the original
+// keeps in $s5 (the frame is 0x18 either way, five saves rounded up) and copies
+// into $v0 to step it; and the FT4's order around its length byte.
 /* A quadrangle drawn: a, b, d, c as a textured packet (FT4) or a textured,
  * Gouraud-shaded one (GT4, by the state's flag at 0x1A), semi-transparent by
  * the flag at 0x1B, linked at the vertices' average depth (plus the state's
  * bias, within the ordering table's 0 to 0x7FA). The texture coordinates are
  * the bytes 0 and 2 of each vertex's word at 0x10. */
-void RndDrawQuad(RenderVertex *a, RenderVertex *b, RenderVertex *c, RenderVertex *d) {
+// The packet linked through an inline: the ordering table's entry is then read
+// before the packet pointer, as the original's.
+static inline u8 *AddPrim65(u_long *ot, u8 *p) {
+    ADD_PRIM(ot, p);
+    return p;
+}
+void RndDrawQuad(RenderVertex *a0, RenderVertex *b0, RenderVertex *c0, RenderVertex *d0) {
     register RenderState *g_rnd65 asm("$25");
+    // The original's registers for the vertices (pins; OPAQUE keeps each copy)
+    register RenderVertex *a asm("$15") = a0;
+    register RenderVertex *b asm("$16") = b0;
+    register RenderVertex *c asm("$17") = c0;
+    register RenderVertex *d asm("$18") = d0;
     int xy0, xy1, xy2, xy3;
     int uv0, uv1, uv2, uv3;
     int code;
@@ -841,6 +856,10 @@ void RndDrawQuad(RenderVertex *a, RenderVertex *b, RenderVertex *c, RenderVertex
     u_long *p;
     u8 *q;
 
+    OPAQUE(a);
+    OPAQUE(b);
+    OPAQUE(c);
+    OPAQUE(d);
     {
         int za = a->m_04s[1];
         int zb = b->m_04s[1];
@@ -855,19 +874,24 @@ void RndDrawQuad(RenderVertex *a, RenderVertex *b, RenderVertex *c, RenderVertex
     xy0 = a->m_0C;
     xy1 = b->m_0C;
     GTE_AVSZ4();
+    uv3 = c->m_10;
     uv0 = a->m_10;
     uv1 = b->m_10;
-    uv3 = c->m_10;
     uv2 = d->m_10;
     xy3 = c->m_0C;
     xy2 = d->m_0C;
     uv0 = (uv0 & 0xFF) | ((uv0 >> 8) & 0xFF00) | (g_rnd65->m_clut << 16);
     uv1 = (uv1 & 0xFF) | ((uv1 >> 8) & 0xFF00) | (g_rnd65->m_tpage << 16);
-    uv3 = (uv3 & 0xFF) | ((uv3 >> 8) & 0xFF00);
     uv2 = (uv2 & 0xFF) | ((uv2 >> 8) & 0xFF00);
+    uv3 = (uv3 & 0xFF) | ((uv3 >> 8) & 0xFF00);
     code = g_rnd65->m_semiTrans ? 2 : 0;
-    GTE_MFC2(z, 7);
-    z += g_rnd65->m_depthBias;
+    {
+        int bias = g_rnd65->m_depthBias;
+        int o;
+
+        GTE_MFC2(o, 7);
+        z = bias + o;
+    }
     if (z < 0) {
         z = 0;
     }
@@ -877,22 +901,29 @@ void RndDrawQuad(RenderVertex *a, RenderVertex *b, RenderVertex *c, RenderVertex
     if (g_rnd65->m_gouraud) {
         p = (u_long *)g_rnd65->m_packet;
         code |= 0x3C;
-        ((u8 *)p)[3] = 0xC;
-        p[2] = xy0;
-        p[5] = xy1;
-        p[8] = xy2;
-        p[11] = xy3;
-        p[3] = uv0;
-        p[6] = uv1;
-        ((u16 *)p)[18] = uv2;
-        ((u16 *)p)[24] = uv3;
-        p[4] = b->m_08;
-        p[1] = a->m_08 | (code << 24);
-        p[7] = d->m_08;
-        p[10] = c->m_08;
-        q = g_rnd65->m_packet;
-        ADD_PRIM(g_rnd65->m_ot + z, q);
-        q += 0x34;
+        do {
+            ((u8 *)p)[3] = 0xC;
+        } while (0);
+        {
+            int ca = a->m_08;
+            int cc = c->m_08;
+            int cb = b->m_08;
+            int cd = d->m_08;
+
+            p[2] = xy0;
+            p[5] = xy1;
+            p[8] = xy2;
+            p[11] = xy3;
+            p[3] = uv0;
+            p[6] = uv1;
+            ((u16 *)p)[18] = uv2;
+            ((u16 *)p)[24] = uv3;
+            p[1] = ca | (code << 24);
+            p[4] = cb;
+            p[7] = cd;
+            p[10] = cc;
+        }
+        q = AddPrim65(g_rnd65->m_ot + z, g_rnd65->m_packet) + 0x34;
     } else {
         p = (u_long *)g_rnd65->m_packet;
         code |= 0x2C;
@@ -901,18 +932,22 @@ void RndDrawQuad(RenderVertex *a, RenderVertex *b, RenderVertex *c, RenderVertex
         p[4] = xy1;
         p[6] = xy2;
         p[8] = xy3;
-        p[3] = uv0;
-        p[5] = uv1;
+        do {
+            p[3] = uv0;
+        } while (0);
+        do {
+            p[5] = uv1;
+        } while (0);
         ((u16 *)p)[14] = uv2;
         do {
             ((u16 *)p)[18] = uv3;
         } while (0);
         p[1] = a->m_08 | (code << 24);
-        q = g_rnd65->m_packet;
-        ADD_PRIM(g_rnd65->m_ot + z, q);
-        q += 0x28;
+        q = AddPrim65(g_rnd65->m_ot + z, g_rnd65->m_packet) + 0x28;
     }
-    g_rnd65->m_packet = q;
+    do {
+        g_rnd65->m_packet = q;
+    } while (0);
 }
 #else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_65", RndDrawQuad);
