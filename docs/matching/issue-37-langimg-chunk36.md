@@ -423,3 +423,54 @@ base, but the stores still before the index's `sll`), with the stores at
 the join or from locals (25-32); `a[i] = i` before `Mr3ResetEntry`
 (31-32).
 
+
+## Group D37
+
+`func_8005A59C` from 22 to 18 aligned (32 off by position, from 39):
+
+- **`a[i] = i` in `Mr3ResetEntry`'s delay slot.** The original stores
+  before the call (`addu $a3, $s0; jal; sw $s0, 0($s2)`: sched2 puts
+  the store last, reorg takes the insn right before the call). Written
+  before the call as `a[i] = i`, the address stopped being a reduced giv
+  (31): GCSE's copy of `&a` lives one insn inside the loop and loop.c
+  finds it "not desirable" to hoist (`-dL`: `savings 1 not desirable`).
+  With `int *pa = &a[i];` at the body's top (after `b`) and `*pa = i;`
+  before the call, the copy lives two insns, is hoisted, and the
+  address steps `$s2` as the original's: 22 to 21. The `do` around the
+  call is gone.
+- **The tune's `a[k1]`.** The original's stores sit at the join,
+  interleaved with the index's `sll` and the address, so they were
+  written there: `x`/`y` set in the arms, `a[0] = x; a[1] = y;` after.
+  The index pinned to `$a0` (`register int off asm("$4") = k1 << 2;`,
+  read as `*(int *)((char *)a + off)`) keeps sched1 from raising its
+  `sll` as a birth (`$a0` has many sets), and it stays first: the join
+  as the original's. Plain `off` or `a[k1]`: 23. With `x` first in both
+  arms `x` lives one insn longer and `y` (allocated first) takes `$v0`
+  where the original has `x`; `y` set first in the else arm (21 to 18)
+  gives the original's registers, with that arm's two constants in the
+  other order.
+
+Found, not fixed:
+
+- **The HUD count, the `1E08` test and the `1DF4` store** read one
+  pseudo: GCSE's PRE register for `o->m_race` (`-dl`/`.lreg`: the
+  reaching register is the same for every occurrence of the expression,
+  the HUD's load included). The original gives it `$a3`; ours is
+  allocated before `r` (priority 9333 against 8936) and takes `$v1`.
+  Giving `r` more references (`(r = o->m_race)` in the then arm and at
+  the join: 12800, allocated first) doesn't help: the PRE copy
+  `737 = r` in the else arm conflicts with `r` (still live for the
+  store), so the copy preference can't join them. With the counts'
+  `r` a block local of its own (function `r` then only the `1E08`
+  test), cse2 makes the PRE register canonical, `r` disappears into it
+  and the copy goes, but it still takes `$v1` (22). `r` pinned to
+  `$a3` matches the `1E08` block but stops PRE (a hard register isn't
+  recorded as an expression's set), and the HUD's copy then folds into
+  the load (17 aligned but 1146 built).
+- **The `OfKind36` counts' copy of `r`.** The original's shape (both
+  loops' pointers recomputed off one register) comes from two counts on
+  `o->m_race` (`OfKind36e(o->m_race, 1) + OfKind36e(o->m_race, 2)`),
+  but combine folds the copy into the load (1146 built, 30). The inline
+  parameter's copy survives only when its source can't be folded: a
+  hard register (`register Race *rp asm("$7")`: the copy, but the second
+  count then reads `$a3`, 91) or, as for the HUD count, a PRE register.

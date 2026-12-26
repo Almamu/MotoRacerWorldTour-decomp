@@ -561,16 +561,18 @@ struct Area58 {
 // The start lights' packets and sprites in the original's order and shape, the constants in its
 // saved registers (88 aligned, group D4; 73 since group X1: SET_AREA58 a plain block rather than a
 // `do`, and the width's decrement without its `do`; 70 since group D20e, 460 built for 458; 61
-// since group D20f, 458 built: the first area's link through locals).
+// since group D20f, 458 built: the first area's link through locals; 60 since group D37, 459
+// built: the first area's link as ADD_PRIM_E on the global).
 // gPacketNext through a one-field struct alias for the middle packets: GCC takes a plain scalar
 // global for one the packets' stores can't reach and keeps it in a register, the original reloads
 // it before each link. The two draw areas read the plain global for their links and steps: their
 // stores (a struct's fields, or offsets off the pointer) can't reach it, and GCSE turns the reads
 // into the copies of the packet pointer the original links and steps through. The images read
-// as an array field for the base-first address. Left: the first area's link and step share one
-// copy of the packet pointer (the original copies it twice), its gPacketNext load is before the
-// rectangle's loads, the rectangle's h and w loads, the last area's copy after the gOt load's
-// delay slot, and the grey bar's registers.
+// as an array field for the base-first address. Left: the packet pointer p is one pseudo in $t2
+// where the original has $a2/$a3/$v1 per section (block-local p's: 79 aligned, the links' reloads
+// then take $t2 for $t3), the first area's gPacketNext load before the rectangle's loads, the
+// rectangle's h and w loads, the last area's copy after the gOt load's delay slot, and the grey
+// bar's registers.
 struct Img58x {
     u8 pad[0xC];
     int m_img[3]; // m_0C, m_10, m_14
@@ -590,14 +592,14 @@ void func_80085C28(Set58 *o) {
         p = (u_long *)gPacketNext;
         SET_AREA58S((Area58 *)p, r.x, r.y, r.w, r.h);
         {
-            // The table read first and the packet read into a variable: passed as is, the global
-            // is a memory operand of ADD_PRIM's asm and reload copies it in front of the asm, after
-            // the table's add; read so, its copy comes between the table's load and add,
-            // in its delay slot as the original's
-            u_long *ot = gOt;
-            u8 *pn = gPacketNext;
-
-            ADD_PRIM(ot + 1, pn);
+            // The global passed as is: a memory operand of the asm, which reload copies into
+            // $t3 from the packet's $a2 (inheritance), as the original's link copy; the step then
+            // gets its own copy, as the original's. ADD_PRIM_E, not ADD_PRIM: the do's loop note
+            // makes gOt's load a barrier, the copy and the table's add then tie in sched2 and the
+            // copy (later) goes after the add, a nop in the load's slot. Without the note the add
+            // outranks the copy, which fills the slot (group D37, 61 to 60 aligned, 459 built: the
+            // last area still has its copy after the add, see the notes).
+            ADD_PRIM_E(gOt + 1, gPacketNext);
         }
         D_800C885C = 5;
         gPacketNext += 12;

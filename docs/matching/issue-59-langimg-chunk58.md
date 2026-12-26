@@ -858,3 +858,35 @@ $t0, $t0, %lo(D_1F800004)` is a relocation in the original's listing
 (the scratchpad's symbol), 4 either way once linked. Without the
 points' pin, the `d` reset or the `do` around `m.m[0][0] = sx`: 41, 58,
 43.
+
+## Group D37
+
+`func_80085C28` from 61 to 60 aligned (459 built for 458):
+
+- **The first area's link copy in the `gOt` load's delay slot.**
+  D35b's plain `ADD_PRIM(gOt + 1, gPacketNext)` gets reload's
+  inheritance copy (`addu $t3, $a2`) but after the table's `addiu`.
+  The reason is the `do`'s loop note: `gOt + 1` is expanded inside the
+  macro's `do`, so the `gOt` load is the first insn after
+  `NOTE_INSN_LOOP_BEG` and a barrier, and in sched2 the copy and the
+  `addiu` both hang off it with priority 7 (`-fsched-verbose=5`), the
+  copy later by luid. As `ADD_PRIM_E` (no loop notes) the `addiu`
+  outranks the copy and the copy fills the load's slot; the step then
+  has its own copy into `$v1`, the asm's temporaries are `$a1`/`$a0`
+  as the original's. 61 to 60 (94 off by position, 459 built).
+- **The last area** the same way (`ADD_PRIM_E`) fixes its copy too
+  (458 built) but loses the `do`'s weights, and the whole function's
+  registers shift (72). Inside a `do` again with an empty barrier first
+  (`do { DELAY_SLOT_BARRIER(); ADD_PRIM_E(gOt + 1, gPacketNext); } while
+  (0);`: the barrier is then the empty asm, and the copy outranks
+  nothing) the area matches but for its `m_04`/`m_08` loads, which come
+  out the other way round (64 aligned, 79 off by position, 458 built).
+  The barrier elsewhere (before `q[1]`, before `q[2]`, outside the `do`)
+  or a `CLOBBER_REG("$2")`: 62-72.
+- **The packet pointer** `p` is one function-scope pseudo, `$t2` in
+  every section, where the original has `$a2` (first area), `$a3`
+  (grey bar) and `$v1`/`$a2` after the links (reload's copies). Block
+  locals per section give the first area its `$a2` and its loads after
+  the rectangle's, but the links' reloads then take the free `$t2` for
+  `$t3` (the original's `$t2` holds `0x05000000` from the grey bar to
+  the box), and the grey bar's registers shift: 79.
