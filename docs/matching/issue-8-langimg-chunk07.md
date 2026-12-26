@@ -873,3 +873,36 @@ low half in `$t7` itself; unpinned it takes `$t8`, 36, and in a `do`
 `rtpt`, and `size = 1` isn't in the size test's delay slot. The pins on
 `seen`, `code`, `z1` and the corners are all still needed (44-179 without
 each).
+
+## Group D57: `SkidMarksDrawSeen` (32 to 24 aligned)
+
+Still parked, 282 instructions. Each step measured on the one before:
+
+- The two pinned constants (-32000 in `$s5`, 0x3E000000 in `$s7`) were
+  set late because sched1 raised them: a move into a hard register set
+  only once in the function is a birth (`7f000001` in
+  `-fsched-verbose=5`), so backwards it is placed right away, at the
+  block's end; sched2 then breaks the tie with the node pointer's
+  `subu`/`sll` (priority 1 each) by luid, the constants later. An
+  `OPAQUE(none); OPAQUE(gt);` (an empty asm with the register as
+  in/out operand: a second set, no code) just before the node loop's `do`
+  unraises them; both go first after `size = 0`, as the original, and the
+  first test's delay slot keeps its `sll`: 28. (`OPAQUE` right after the
+  sets, before the coordinates, or inside the `do` puts the asm between
+  the test and the `sll`: reorg loses the slot, and `next`/`x` swap
+  `$t2`/`$t3`. One `OPAQUE` alone: 31.)
+- `size = 1` before `GTE_MFC2(sx0, 12)`: reorg puts it in the size
+  test's delay slot, as the original: 26.
+- The two arms' stores in an order found by a random search (600 orders),
+  then the loop's node sums (300 orders): 24. The stores' order follows
+  the spill register's reloads (`uv0`, `uv2`, `uv3` through `$s6`), so it
+  isn't the original's source order; the first arm's `c0` store is still
+  early.
+
+Left: the node sums' temporaries and loads' order (the original loads
+`m_06`, `m_16`, `m_0E` into `$v1`, `$t1`, `$v0` and builds `xy0` in `$v1`
+and `$a0`; ours loads `m_16` first and builds it in the pinned `$t7`).
+No form of the sums changed the code (80 tried: temporaries, the halves
+in locals, the corner's x in a local or inline); `xy0` unpinned is 29
+(it takes `$t8`, the marks' pointer `$t7`). The `nop` before the `rtpt`
+(the original's `lh $t2, 0x26`, then `nop`) is still unexplained.
