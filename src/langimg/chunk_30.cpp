@@ -650,13 +650,8 @@ void func_8004D734(CModuleMr3 *const o, int i) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_30", func_8004D734);
 #endif
 
-#ifdef NON_MATCHING
 // Written in the shape of chunk_29's func_8004D068 (both turns in one inline, the eye through
-// Apply30), its calls in the original's order. 27 off, 6 aligned since group D26 (179 and 111
-// before): the frame and its slots are the original's (the vectors declared where the original's
-// slots put them, the copies through VecCopyL30). Left: the scheduling of &x before the first
-// Apply30's VecRotate (the original's is in its delay slot), m_190's register and the last
-// copy of the tail's address.
+// Apply30), its calls in the original's order.
 // in turned about y by the camera's first angle into o1, then about x by
 // the second into out, the translations carried along
 static inline void Turn2_30(Cam30 *p, MATRIX *in, MATRIX *o1, MATRIX *out) {
@@ -689,8 +684,11 @@ void MatRotationYV(MATRIX *m, MATRIX *s) __asm__("MatRotationY");
 // slot) and w, d, e above them; t2's block reuses w's. The vector copies are VecCopyL30's three
 // loads (a struct copy goes through $t registers), and the second turn's VecRotate/VecAdd are
 // written out (through Apply30, MatTrans30(&t2) was computed before the call and kept in a
-// saved register). 111 to 6 aligned with the two workarounds below.
-void func_8004E99C(CModuleMr3 *o, int i) {
+// saved register). 111 to 6 aligned with the workaround on &d below.
+// Group D26b: matches with o declared CModuleMr3 *const (the tail's copy of o + i * 4 into $s7
+// scheduled into the load's delay slot, and &x set in the first VecRotate's delay slot) and the
+// workaround on &x and the pin on m_190 below.
+void func_8004E99C(CModuleMr3 *const o, int i) {
     int k = o->m_470[i];
     Body30 *m = 0;
     RaceEntry *b = Bike30At(o->m_race, o->m_race->m_1E24[k]);
@@ -727,12 +725,11 @@ void func_8004E99C(CModuleMr3 *o, int i) {
             {
                 Vector3 w, d, e;
 
-                // A workaround (group D26's greedy sweep): the turn in a do { } while (0), for the
-                // original's registers (p in $s1, the vectors' addresses after it; 37 to 8 aligned).
-                do {
-                    Apply30(&out, &p->m_148, MatTrans30(&out), &w);
-                } while (0);
-                VecAddTo(&x, &w, pos);
+                // A workaround: &x through a pointer set before the turn, so it's computed before
+                // VecRotate's call, in its delay slot (with o const, 2 aligned without it).
+                Vector3 *px = &x;
+                Apply30(&out, &p->m_148, MatTrans30(&out), &w);
+                VecAddTo(px, &w, pos);
                 // &d through a pointer set before the copy: the original computes it before
                 // VecSubTo (8 to 6 aligned).
                 Vector3 *pd = &d;
@@ -759,7 +756,9 @@ void func_8004E99C(CModuleMr3 *o, int i) {
                 VecRotate(&t2, &up, &c);
                 VecAdd(&c, MatTrans30(&t2));
                 VecCopyL30(&a, &c);
-                SetVec30(&h, 0, p->m_190, 0);
+                // A pin: m_190 loaded into the original's $v0 (ours took $v1; 2 aligned to matching)
+                register int hy asm("$2") = p->m_190;
+                SetVec30(&h, 0, hy, 0);
                 VecAddTo(&up, pos, &h);
                 VecAddTo(&c, &up, &a);
                 VecCopyL30(&l, &c);
@@ -777,9 +776,6 @@ void func_8004E99C(CModuleMr3 *o, int i) {
         p->m_148.vz = -o->m_3F8[i];
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_30", func_8004E99C);
-#endif
 
 // A turn about z by an angle (4.12), from the sine table
 static inline void RotZ30(MATRIX *m, int a) {
