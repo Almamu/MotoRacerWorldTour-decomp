@@ -780,14 +780,13 @@ VrmChunk *VrmFindChunk(int hash) {
     return r;
 }
 
-#ifdef NON_MATCHING
-/* The scheduler's order at the top: every register as the original, but
- * DrawSync's 0 set later, the entries' pointer and its store before the
- * count's read, and the size read before the count's store (10 off by
- * position, 3 aligned; from a pruned search of the values' variables and
- * the statements' places, see the write-up) */
 /* A pack loaded: its entries, an image sent to VRAM, the rest freed; the
- * LPAL entries' pointers made absolute. */
+ * LPAL entries' pointers made absolute. The count's and the entries'
+ * stores are volatile so they keep their order, the entries' after h[1]'s
+ * load, as the original's (for GCC the loads through h never alias the
+ * globals, since h's base is the call's $v0). The entries' pointer e is set
+ * only once: as a pseudo set once, sched1 raises its priority, and it goes
+ * under DrawSync's $a0 = 0 as the original's. */
 int VrmLoad(char *name) {
     int size;
     int *h = (int *)LoadFile(name, 0, &size);
@@ -797,7 +796,7 @@ int VrmLoad(char *name) {
     int i;
     int n;
     int k;
-    int e; // the entries, then the size cut
+    int e; // the entries
     int m;
     int d;
     int t;
@@ -807,15 +806,15 @@ int VrmLoad(char *name) {
 
     e = (int)(h + 2);
     gVrm = h;
-    gVrmChunks = (VrmChunk *)e;
     n = h[0];
-    gVrmChunkCount = n;
+    *(volatile int *)&gVrmChunkCount = n;
     /* The size cut to the image's end: size - (size - (x + 16)), which the
      * original computes. Written as one expression it folds to x + 16; with
      * the inner size updated in place (t) and the outer a copy (r), combine
      * can't substitute the copy across t's update. */
     t = size;
     k = h[1];
+    *(VrmChunk *volatile *)&gVrmChunks = (VrmChunk *)e;
     m = n * 12;
     d = e + m;
     gVrmData = (char *)d;
@@ -828,8 +827,7 @@ int VrmLoad(char *name) {
     m2 = m + 16;
     k += m2;
     t -= k;
-    e = r - t;
-    size = e;
+    size = r - t;
     DrawSync(0);
     func_800AC0B0(a, b);
     DrawSync(0);
@@ -843,9 +841,6 @@ int VrmLoad(char *name) {
     }
     return 1;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_66", VrmLoad);
-#endif
 
 int VrmFree(void) {
     if (gVrm) {

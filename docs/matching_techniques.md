@@ -1045,6 +1045,13 @@ int *)&D_800CBD30`, with the next store also volatile (`((volatile int
 *)w)[1] = b;`), the two keep their order and the function matched; either
 one alone was 6 off. Volatile memory references aren't moved past each
 other, so two of them fix a store's place before the next.
+Loads through a pointer returned by a call never alias a global for GCC.
+alias.c takes the copied `$v0` as the pointer's base, and a register
+base never conflicts with a symbol. So stores to globals move freely
+around those loads, where the original may keep them on either side.
+chunk_66's `VrmLoad` (group D12, 3 aligned to a match) keeps the count's
+store above `h[1]`'s load and the entries' store under it, with both
+stores volatile.
 
 **Reading the scheduler's decisions: `-fsched-verbose=5`.** With
 `--cflags="-dS -dR -fsched-verbose=5 -dumpbase DIR/f"`, `f.sched` and
