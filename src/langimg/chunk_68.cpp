@@ -1041,19 +1041,27 @@ void CobjetScreenPosition(MATRIX *view, void *o, short *sxy);
                          : "=&r"(_l), "=&r"(_p) \
                          : "r"(ot), "r"(p)); \
     })
+// A workaround: r = p; p += 2; with the copy and the step as asm. The original
+// copies the draw mode's pointer (addu $a2, $v1, $zero) and steps the line's
+// pointer from the copy back into the draw mode's register (addiu $v1, $a2, 8).
+// In C, CSE keeps p as the class's head and steps it from itself, and any p the
+// step leaves in place but reads from r dies twice and goes to global alloc.
+// The move keeps r a register of its own; the step's "0" keeps p one local
+// pseudo, changed in place.
+// (A statement expression: a do { } while (0) would weigh p's references.)
+#define STEP_FROM_COPY68(r, p) \
+    ({ \
+        __asm__("move %0, %1" : "=r"(r) : "r"(p)); \
+        __asm__("addiu %0, %1, 8" : "=r"(p) : "r"(r), "0"(p)); \
+    })
 #define XY68(x, y) (((x) & 0xFFFF) | ((y) << 16))
 
-#ifdef NON_MATCHING
-// 2 off: each tick's two packets through pointers of their own, declared in the
+// Each tick's two packets go through pointers of their own, declared in the
 // loop (q for the tick's line, p from the draw mode on, r the copy for the next
-// line's tag). The original steps p from the copy (`addiu $v1, $a2, 8`); here
-// CSE keeps p as the class's head and steps it from itself. r has to outlive the
-// CSE block for that (cse.c's make_regs_eqv), and any r that does (function-scope,
-// or a dead store after the loop) is global and takes other registers.
-// The last line's tag is stored through a pointer variable (a plain `*t`, not
-// marked as in a struct): stored as r[2], GCC's alias heuristic took it as unable
-// to touch gPacketNext and reused the pointer for the last link where the original
-// reads the global again.
+// line's tag). The last line's tag is stored through a pointer variable (a plain
+// `*t`, not marked as in a struct): stored as r[2], GCC's alias heuristic took it
+// as unable to touch gPacketNext and reused the pointer for the last link where
+// the original reads the global again.
 /* A graph of the three points of the lap: the curve through them, eased, in a frame with ticks. */
 extern "C" void func_8009AA2C(Menu68c *m) {
     Grf68 *s = m->m_A80->m_60;
@@ -1140,8 +1148,7 @@ extern "C" void func_8009AA2C(Menu68c *m) {
             gPacketNext = (u8 *)p;
             ADD_PRIM68(ot, gPacketNext);
         }
-        r = p;
-        p += 2;
+        STEP_FROM_COPY68(r, p);
         gPacketNext = (u8 *)p;
         {
             u32 *t = r + 2;
@@ -1172,8 +1179,7 @@ extern "C" void func_8009AA2C(Menu68c *m) {
             gPacketNext = (u8 *)p;
             ADD_PRIM68(ot, gPacketNext);
         }
-        r = p;
-        p += 2;
+        STEP_FROM_COPY68(r, p);
         gPacketNext = (u8 *)p;
         {
             u32 *t = r + 2;
@@ -1187,6 +1193,3 @@ extern "C" void func_8009AA2C(Menu68c *m) {
         gPacketNext += 0x10;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_68", func_8009AA2C);
-#endif
