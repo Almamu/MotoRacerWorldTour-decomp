@@ -7,7 +7,7 @@ settings' names and values, and the page's digits. One file,
 `src/langimg/chunk_70.cpp`, 0x8009D0E4-0x8009F180. It's a sibling of
 chunk_71 (the same callees and menu fields).
 
-39 functions: 36 match, 3 are parked, none is still asm.
+39 functions: 37 match, 2 are parked, none is still asm.
 
 ## The settings
 
@@ -52,7 +52,7 @@ globals (`gMenuBindings`, `gOptionBindings`, `D_800C9C04`, `gMenuDataRefs`).
 | `CardLoadUpdate` | match | the card load task: its state, then the card's result |
 | `MenuLoadOpen` to `MenuLectureHandle` | match | a save's data in and out, the page's frame |
 | `CardTaskInit` to `CardTaskDrawGauge` | match | the buffer, buttons' states and flags, the gauge's call |
-| `CardDrawGauge` | parked | the gauge: a frame, a tick and the fill, with hand-linked packets (117 off aligned) |
+| `CardDrawGauge` | matches | the gauge: a frame, a tick and the fill, with hand-linked packets |
 | `MenuMotosDraw` | matches | empty |
 | `MotosUpdate` | matches | the selected entry's four digits |
 | `MenuMotosHandle` | matches | the digits' caller |
@@ -299,3 +299,45 @@ low half in each other's registers, `0xE1000220`'s `lui`/`ori` after
 of after. Declaring `u_long c = 0xE1000220;` before `d`'s load fixes the
 entry's order and `0xE1000220`'s, but the first prim's link temporaries
 then take `$a0`/`$v1` (26 aligned, not kept).
+
+## Group D35c
+
+`CardDrawGauge` matches (23 aligned to 0). What was left, piece by piece:
+
+- **The entry.** The original's sched1 put the method's load above the
+  `this` adjustment into `$a0`, so the display (live over both) skips
+  `$v0` and takes `$t0`. Ours had the adjustment above: the load, setting
+  a pseudo set once, was raised to the top priority (`birthing_insn_p`),
+  and the adjustment was not, because `q` pinned to `$a0` makes `$a0` a
+  register set more than once (a pin counts as sets of the hard register).
+  Unpinning `q` fixed the entry but lost the arms' registers. Kept: the
+  method pinned to `$v0` (`register void (*f)(void *, int) asm("$2")`),
+  which `j`'s pin also sets: neither insn is raised, and the load
+  (priority 3) goes above the adjustment (4). Pinning anything to `$a1`
+  breaks it again (the call's `0` into `$a1` must stay raised): `r`
+  pinned to `$a1` gave 6 aligned with the entry off.
+- **The first packet and x's low half.** `p` was one global pseudo for the
+  first packet and the tail, given `$a1` after local alloc gave x's low
+  half `$a0`. The first packet through a block-local pointer takes `$a0`
+  in local alloc (14 aligned to 2).
+- **`0xE1000220`'s `lui`/`ori` above `d`'s copy.** `ADD_PRIM`'s do-while
+  leaves a `NOTE_INSN_LOOP_END`, and sched.c makes the insn after a loop
+  note a barrier (every later insn depends on it): that was `d`'s load,
+  so the constant had to follow it. With `ADD_PRIM_E` or an empty asm in
+  between, the order is right but the link's temporaries take `$v1`: the
+  hard `$v1` set right after the asm is what kept them off it.
+  `CLOBBER_REG("$3")` after the link does both: the barrier moves to the
+  asm, and its clobber of `$v1` keeps the temporaries off `$v1`.
+- **`m`'s `ori` after `r`'s copy (`lui`, copy, `ori`).** With the split
+  constant's halves adjacent in luid, no source order gives that in
+  sched2's luid ties, and sched1 always raised `r`'s copy. `m` written as
+  `m = 0x42000000; OPAQUE(m); ... m |= 0x8000;` gives the `ori` a luid of
+  its own (the `lui` becomes reload's load of the asm's constant input),
+  and `OPAQUE(r)` twice makes `r` set twice, so it is not raised.
+  With `r = d; OPAQUE(r); OPAQUE(r);` right after the `OPAQUE(m)` and the
+  `ori` just before `d = r + 2`, the order is right. Two more `OPAQUE(m)`
+  give `m` more references than `r` in local alloc, so `m` takes `$a0`
+  (with one, `r` took `$a0` and `m` `$a1`). `m`'s life starts next to the
+  link and `r`'s two insns later, which keeps the link's temporaries on
+  the original's `$a3`/`$a2` (with `r` set first by an empty volatile
+  asm, `r` became a global pseudo, two deaths, and they moved to `$a2`/`$a1`).

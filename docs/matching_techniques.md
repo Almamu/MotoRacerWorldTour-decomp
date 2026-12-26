@@ -1207,7 +1207,28 @@ hazard`). Group 3u's readings:
   priority (`7f000001` in the dump) when it becomes ready if it sets a
   pseudo that is set only once and live after it (`birthing_insn_p`).
   Stores, moves into hard registers and sets of a pseudo set twice keep
-  their small static priority. So in sched1 the stores lose every tie
+  their small static priority. A move into a hard register is raised
+  when that register is set only once in the function, and a pin counts:
+  a variable pinned to `$a0` anywhere in the function keeps a call's
+  `this` adjustment into `$a0` from being raised. To keep the reverse
+  (an insn not raised), pin its pseudo to a register already pinned
+  elsewhere, or set it twice (`OPAQUE` twice on a copy). chunk_70's
+  `CardDrawGauge` (group D35c): the method pinned to `$v0` put its load
+  above the adjustment, and the display, live over both, took `$t0`.
+- A loop note (from a `do { } while (0)` macro such as `ADD_PRIM`) makes
+  the insn after it a barrier in both schedulers: everything later
+  depends on it. When an insn right after such a macro holds back
+  instructions the original puts above it, put an empty asm there
+  (`CLOBBER_REG` of the register that insn sets, so local alloc still sees
+  that register taken next to the macro's asm). `CardDrawGauge`'s
+  `0xE1000220` above `d`'s copy (group D35c).
+- A split constant's `lui` and `ori` that the original separates (`lui
+  $a0`, another insn, `ori $a0`): their luids are adjacent, so no
+  statement order separates them in a luid tie. Write the halves with an
+  `OPAQUE` between (`m = 0x42000000; OPAQUE(m); ... m |= 0x8000;`): the
+  `ori` gets a luid of its own wherever the `|=` is written, and the
+  `lui` becomes reload's load of the asm's constant input
+  (`CardDrawGauge`, group D35c). So in sched1 the stores lose every tie
   with a computation and go up; among computations the hazard rule (a
   load wins) and then the luid decide. A variable set twice
   (`o = k << 2; o += T;`) loses the raise and floats up.
@@ -5797,7 +5818,7 @@ D18 had matched with the copy and the step as two asm statements.
 The same in chunk_70's `CardDrawGauge` (parked, 103 to 78 aligned): both
 draw modes' steps come out as the original's, the second into a pointer
 of its own (`q`, pinned to `$a0`, behind `OPAQUE`). D35b took it to 23
-aligned: there `r` works as a plain local with an `OPAQUE(r)` after the
+aligned and D35c matched it (issue-71-langimg-chunk70.md): there `r` works as a plain local with an `OPAQUE(r)` after the
 copy (CSE no longer folds it into `p`), where pinning it to `$a1` had
 moved sched1's parameter copies at the entry and, born right after the
 next link, kept that link's temporaries off `$a1`. In chunk_58's
