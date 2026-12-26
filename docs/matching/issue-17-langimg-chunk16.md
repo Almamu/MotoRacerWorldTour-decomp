@@ -366,3 +366,21 @@ tests:
   blocked and the `bnez`/`j` shape appears (17 aligned), but those are not
   the original's registers.
 `b->m_58 + 0x266` in the `== 0` arm folds back and changes nothing (3).
+
+## Group D5f
+
+`func_80032A14` matches. The jump2 rewrite above needs `x = a`'s notes to
+be a lone REG_EQUAL/REG_EQUIV of its value; in the original the 0x266
+also had `REG_EQUIV (mem m_08)`, which local-alloc adds to a temporary
+stored once when the store can't alias anything in between. Ours didn't
+get it: `memref_used_between_p` counts the base register's own
+equivalence (b's stack home), and with `$a0` set again for the calls,
+alias analysis no longer knows b's base. With `CobjetMotoHumain *const b`
+the stack home is unchanging, never aliases a store, every target's
+temporary gets the note, and the `== 0`-first chain keeps the original's
+`bnez`, then `j` with 0x266 in its slot (the technique is in
+matching_techniques.md, "A const pointer parameter"). That left two branch
+targets the aligned count ignores: when `abs(m_lean)` fails its bound, the
+original goes on to the next `else if` (`!m_braking`, `!m_boost`), so the
+bound is part of the `else if`'s condition and only the `m_lastBraking`
+/ `m_lastBoost` test is nested.

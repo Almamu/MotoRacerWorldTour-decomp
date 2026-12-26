@@ -1254,7 +1254,29 @@ when sched2's dump has the original's layout and the final code doesn't:
 compare `gccdump.sched2` with `gccdump.jump2`. chunk_16's `func_80032A14`
 (0x266, then the `== 2` test's `li $v0, 2`). Anything between the
 conditional jump and `x = a` blocks it, but that leaves the insn there.
-Still open.
+What the original had instead is a second note on `x = a` (next entry).
+
+**A const pointer parameter: stores through it get REG_EQUIV notes.**
+jump2's `x = a; goto l` rewrite (above) only moves `x = a` when its only
+note is a REG_EQUAL/REG_EQUIV of its own value. local-alloc's
+`update_equiv_regs` adds a second one, `REG_EQUIV (mem)`, to a
+temporary set once and stored once (`b->m_08 = 0x266;`), unless
+`memref_used_between_p` finds the store's address aliasing something:
+the base register's own equivalence, the parameter's stack home `(mem
+(reg 0))`, counts, and since sched1 moves the copy out of `$a0` past
+`NOTE_INSN_FUNCTION_BEG` and every call sets `$a0` again, alias
+analysis no longer knows the parameter's base, so the two may alias.
+Declared `T *const b`, the stack home is `RTX_UNCHANGING_P`
+(function.c: `RTX_UNCHANGING_P (stack_parm) = TREE_READONLY (parm)`),
+which `true_dependence` never lets alias a store: the temporaries get the
+mem note and jump2 leaves the arm alone. chunk_16's `func_80032A14`
+matched with it (3 aligned off; the original's `bnez`, then `j` with
+0x266 in its slot). Try it where jump2 inverted a branch the original
+didn't; in a function without calls (where `$a0` keeps its base) the
+notes are there already. To see which test failed: under gdb, break on
+`*memref_used_between_p` with the init insn's uid (`*(int*)(*(int*)($esp+8)+4)`
+on the i386 cc1plus) and read its return; `reg_base_value[regno]` is the
+base it found.
 
 **A global's load and its offset as two statements, between stores.**
 When the original loads a global pointer early, between two stores, and
