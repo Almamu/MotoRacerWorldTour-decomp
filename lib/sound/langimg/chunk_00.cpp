@@ -1,5 +1,6 @@
 #include "common.h"
 #include "sound.h"
+#include "match.h"
 
 /* Sets the CD audio volume, each side from -128 to 127. */
 void func_80011820(int unused, s8 left, s8 right) {
@@ -275,20 +276,14 @@ int func_80011F84(void) {
     return 1;
 }
 
-#ifdef NON_MATCHING
-/* Equivalent. A loop of gotos, which stmt.c doesn't roll: both bytes'
- * tests at its bottom and before it, as in the original. Each byte is
- * loaded into a variable of its own and copied to ca or cb, as the
- * original's (t is tested after the loop): ca is a u8, so its copy is a
- * zero extension GCSE's copy propagation leaves alone (combine makes it a
- * plain move afterwards); as an int the copies are propagated away. The
- * top's load and copy chained, the bottom's as two statements (chained
- * there too: 14). 4
- * aligned (group D27, 14 before): the original compares LOWER(ca) first;
- * written so, cb's sign extension is computed once before its range test
- * (a global pseudo, in ca's dead $a3), so the comparison is written the
- * other way round, which computes cb's first (the registers of the two
- * sll/addiu pairs swapped). docs/matching/issue-1-langimg-sound.md. */
+/* A loop of gotos, which stmt.c doesn't roll: both bytes' tests at its
+ * bottom and before it, as in the original. Each byte is loaded into a
+ * variable of its own and copied to ca or cb, as the original's (t is
+ * tested after the loop): ca is a u8, so its copy is a zero extension
+ * GCSE's copy propagation leaves alone (combine makes it a plain move
+ * afterwards); as an int the copies are propagated away. The top's load
+ * and copy chained, the bottom's as two statements (chained there too, 14
+ * aligned off). */
 /* Compares a name with a directory entry's, ignoring case: 0 if equal.
  * The byte is range-checked unsigned, then compared sign-extended. */
 #define LOWER(c) ((u32)((c) - 'A') < 26 ? (s8)(c) + 0x20 : (s8)(c))
@@ -310,7 +305,11 @@ int func_80011FCC(const char *name, DirEntry *entry) {
         goto done;
     }
 loop:
-    if (LOWER(cb) == LOWER(ca)) {
+    // GCSE's PRE would compute cb's sign extension once, before ca's range test (in ca's
+    // dead $a3; the original computes it in each arm of cb's, into $v0): the asm makes
+    // cb a new value here, so it isn't anticipated there
+    OPAQUE(cb);
+    if (LOWER(ca) == LOWER(cb)) {
         a++;
         b++;
         t = *a;
@@ -329,9 +328,6 @@ done:
     }
     return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_00", func_80011FCC);
-#endif
 
 /* The value of the directory entry called name, or -1. */
 int func_80012080(const char *name) {

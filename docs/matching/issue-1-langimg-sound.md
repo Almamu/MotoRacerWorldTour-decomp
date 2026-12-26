@@ -59,7 +59,7 @@ Found in this order; each is a build setting, not source:
 | `func_80012120` | matches | an `int` parameter; the key loaded before the loop |
 | `func_80012FEC` | matches | an unsigned division; the `mflo` delay |
 | `func_800133A0` | parked | store order |
-| `func_80011FCC` | parked | (group D27) a `goto` loop; each byte loaded into a variable of its own and copied to a `u8`; 4 aligned |
+| `func_80011FCC` | matches | (group D27) a `goto` loop; each byte loaded into a variable of its own and copied to a `u8`; `OPAQUE(cb)` at the loop's top against GCSE's PRE |
 | `func_80013108` | matches | (group D1c) the slot a pointer stepped before the index |
 | `func_80012E58` | matches | (fourth pass) `u8 end = 0xFF` in the loop |
 | `func_80013450` | matches | (fourth pass) `CopyVector`; `x` divided first |
@@ -529,31 +529,35 @@ other code moving. With `-fno-schedule-insns` the source order is kept
 and only sched2 runs (where the slot's register has no base): 2 aligned
 (the prologue's `-1` and the `ori`), so the original did run sched1.
 
-## Group D27: the bytes' copies kept
+## Group D27: `func_80011FCC` matches
 
-`func_80011FCC`: 14 to 4 aligned (4 of 45 by position, 0 runs out of
-place). Each byte is loaded into a variable of its own and copied, as
-the original's `lbu $t0; addu $a3, $t0` and `lbu $v0; addu $a2, $v0`:
-`t = ca = *a;` before the loop and `t = *a; ca = t;` at its bottom
-(`t` tested after the loop), `cb = *(const u8 *)b;` before the loop and
-`c = *(const u8 *)b; cb = c;` at the bottom, each copy before its test
-(reorg puts it in the branch's delay slot). As ints the copies of `t`
-reach the loop's top from both paths and GCSE's copy propagation
-removes them; `ca` as a `u8` keeps them (a zero extension for GCSE,
-made a move by combine). `OPAQUE(ca)` after each copy kept them too
-(7), with the copies out of the slots. With the copies, `r` takes the
-original's `$t1` by itself.
+`func_80011FCC`: 14 aligned to a match, in two steps.
 
-Left: the original evaluates `LOWER(ca)` first. Written that way, `cb`'s
-sign extension (the `sll` both arms of its `?:` start with) is one
-global pseudo set before its range test and takes `$a3`, free once `ca`
-is dead, so reorg hoists it into the first test's slot and the second
-`sra` is shared (44 instructions, 4 aligned); with `LOWER(cb)` first,
-the code is the original's but the two `sll`/`addiu` pairs read `$a2`
-and `$a3` the other way round. Tried: `!(... != ...)`, the difference
-against 0, the results in locals in either order (4 to 19); `cb` and
-`c` as `u8` (8); `ca` or `cb` pinned to `$a3`/`$a2` (13 to 23), `ca`
-`u32` (4).
+- **The bytes' copies (14 to 4).** Each byte is loaded into a variable
+  of its own and copied, as the original's `lbu $t0; addu $a3, $t0` and
+  `lbu $v0; addu $a2, $v0`: `t = ca = *a;` before the loop and `t = *a;
+  ca = t;` at its bottom (`t` tested after the loop; chained at the
+  bottom too, 14), `cb = *(const u8 *)b;` before the loop and `c =
+  *(const u8 *)b; cb = c;` at the bottom, each copy before its test
+  (reorg puts it in the branch's delay slot). As ints the copies of `t`
+  reach the loop's top from both paths and GCSE's copy propagation
+  removes them; `ca` as a `u8` keeps them (a zero extension for GCSE,
+  made a move by combine). `OPAQUE(ca)` after each copy kept them too
+  (7), with the copies out of the slots. With the copies, `r` takes the
+  original's `$t1` by itself.
+- **`OPAQUE(cb)` at the loop's top (4 to 0).** With the copies, GCSE's
+  PRE computed `cb`'s sign extension (the `sll` both arms of its `?:`
+  start with) once, before `ca`'s range test (`-dG`: a new pseudo set
+  there and after `cb`'s load before the loop), and it took `$a3`, free
+  once `ca` is dead; reorg then hoisted it into the first test's slot.
+  The original computes it in each arm, into `$v0`, and reorg merges the
+  two into the second test's slot. The asm makes `cb` a new value at the
+  loop's top, so the shift isn't anticipated across `ca`'s test. Without
+  it, the comparison written `LOWER(cb) == LOWER(ca)` was the closest (4
+  aligned, the two `sll`/`addiu` pairs reading `$a2` and `$a3` the other
+  way round). Tried before the asm: `!(... != ...)`, the difference
+  against 0, the results in locals in either order (4 to 19); `cb` and
+  `c` as `u8` (8); `ca` or `cb` pinned to `$a3`/`$a2` (13 to 23).
 
 `func_800133A0` (9, unchanged): the slot's base made unknown in sched1
 (`slot = (SoundSlot *)(h * 20);` then the table added in a second

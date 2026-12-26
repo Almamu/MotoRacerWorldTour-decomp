@@ -5754,12 +5754,24 @@ reads `t` there and the copies go. With `ca` declared `u8` the copy is
 a zero extension of a subreg, which copy propagation doesn't touch;
 combine then sees the byte's upper bits are clear and makes it a plain
 move again (`addu`), after the propagation. lib/sound's
-`func_80011FCC` (group D27, 14 to 4 aligned): `t = ca = *a;` before the
-loop, `t = *a; ca = t;` at its bottom (chained there, 14), `cb` set the
-same way from a load of its own. `OPAQUE(ca)` after each copy kept them
-too (7), but an asm insn between the copy and the branch keeps reorg
-from putting the copy in the branch's delay slot, where the original has
-it.
+`func_80011FCC` (group D27, 14 to 4 aligned, then a match with the
+`OPAQUE` below): `t = ca = *a;` before the loop, `t = *a; ca = t;` at
+its bottom (chained there, 14), `cb` set the same way from a load of its
+own. `OPAQUE(ca)` after each copy kept them too (7), but an asm insn
+between the copy and the branch keeps reorg from putting the copy in the
+branch's delay slot, where the original has it.
+
+**A value both arms of a `?:` start with, computed before an earlier
+test: PRE, stopped by `OPAQUE` at the loop's top.** `LOWER(ca) ==
+LOWER(cb)`, where `LOWER(c)` is `c in range ? (s8)c + 0x20 : (s8)c`:
+GCSE's PRE computed `cb`'s `sll` by 24 (the start of both arms of `cb`'s
+`?:`) once, before `ca`'s range test, in a register free there (`$a3`),
+and reorg hoisted it into that test's delay slot. The original computes
+it in each arm into `$v0`, and reorg merges the two into `cb`'s test's
+slot. `OPAQUE(cb);` as the loop body's first statement gives `cb` a new
+value there, so the shift isn't anticipated across `ca`'s test, and
+lib/sound's `func_80011FCC` matched (group D27). `-dG` shows the new
+pseudo and where PRE inserted it.
 
 **A flag set in each arm, so that the arms' tails merge.** When the
 original has several arms that end in the same code (a copy from a
