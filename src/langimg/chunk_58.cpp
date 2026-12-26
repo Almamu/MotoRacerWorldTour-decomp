@@ -784,7 +784,10 @@ static inline void Ident58(MATRIX *m) {
 #ifdef NON_MATCHING
 /* A model drawn flat, scaled to its box on the screen: its points turned
  * into the scratchpad, its faces into flat triangles and quads, then its
- * two lines of text. Parked, 76 off (58 aligned) since group X4 (60 in group D19, with
+ * two lines of text. Parked, 73 off (56 aligned) since group D29: one scratchpad pointer d
+ * for both loops (the points stepped through it, then set to the scratchpad again as the
+ * faces' base), which takes the original's $t0 without the base's pin. 76 off (58 aligned)
+ * since group X4 (60 in group D19, with
  * three register pins and the text's x and y sums written screen first; 103 off, 84 aligned
  * before; group X4 dropped the points' scratchpad pointer's pin). Earlier: 106 off (93 aligned), registers (each arm's
  * depth its own variable, as the original's $v0 and $v1): in the faces' loop the
@@ -804,6 +807,7 @@ extern "C" void func_800865B4(Mr3Pic *o) {
     int by = gScreen->m_top;
     MATRIX m;
     int x, y, tx, ty;
+    u32 *d;
 
     Ident58(&m);
     m.m[2][2] = 0;
@@ -819,10 +823,9 @@ extern "C" void func_800865B4(Mr3Pic *o) {
     GTE_SET_TRANS(tx, ty, 0);
     {
         SVECTOR *v = s->m_18;
-        // A workaround (group D19): the count pinned to $t4, the original's (with the faces' base
-        // below, 84 to 62 aligned; the base alone 65). The scratchpad pointer's pin to $t0 is no
-        // longer needed (60 to 58 aligned without it, group X4).
-        u32 *d = (u32 *)0x1F800000;
+        // A workaround (group D19): the count pinned to $t4, the original's (84 to 62 aligned with
+        // the faces' base pinned, which d now replaces).
+        d = (u32 *)0x1F800000;
         register int n asm("$12") = s->m_04;
 
         do {
@@ -838,8 +841,7 @@ extern "C" void func_800865B4(Mr3Pic *o) {
         } while (--n);
     }
     {
-        // A workaround (group D19): the scratchpad's base pinned to $t0, the original's.
-        register u32 *sp asm("$8") = (u32 *)0x1F800000;
+        d = (u32 *)0x1F800000; // the points' pointer again: the original's $t0 (group D29)
         u_long *ot = gOt;
         u_long *p = (u_long *)gPacketNext;
         Face58 *f = s->m_1C;
@@ -856,9 +858,9 @@ extern "C" void func_800865B4(Mr3Pic *o) {
                 p[0] = 0x4000000;
                 p[1] = f->m_08;
                 ((u8 *)p)[7] = t | 0x20;
-                p[2] = sp[a & 0xFFFF];
-                p[3] = sp[a >> 16];
-                p[4] = sp[b & 0xFFFF];
+                p[2] = d[a & 0xFFFF];
+                p[3] = d[a >> 16];
+                p[4] = d[b & 0xFFFF];
                 int z = 0 < len - 5 ? 0 : len - 6;
                 ADD_PRIM(ot + z, p);
                 p += 5;
@@ -866,10 +868,10 @@ extern "C" void func_800865B4(Mr3Pic *o) {
                 p[0] = 0x5000000;
                 p[1] = f->m_08;
                 ((u8 *)p)[7] = t | 0x28;
-                p[2] = sp[a & 0xFFFF];
-                p[3] = sp[a >> 16];
-                p[5] = sp[b & 0xFFFF];
-                p[4] = sp[b >> 16];
+                p[2] = d[a & 0xFFFF];
+                p[3] = d[a >> 16];
+                p[5] = d[b & 0xFFFF];
+                p[4] = d[b >> 16];
                 int z = 0 < len - 5 ? 0 : len - 6;
                 ADD_PRIM(ot + z, p);
                 p += 6;
