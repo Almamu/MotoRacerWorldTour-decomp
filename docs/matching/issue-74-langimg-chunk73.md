@@ -234,3 +234,12 @@ Wave 5 matched it, with three more things:
   `u32`, the compare against `c` or the global; 16): 45 to 48; with `c`
   also the divisor of `*out` (so it lives to the end, as the junk pseudo
   does), 65 to 73.
+
+## Group D13
+
+`CardDirRead` (45 aligned), X2's lead checked and not taken:
+`gCardDirCount` read through a `const` alias at the two `!=` tests is 12
+aligned, but 482 instructions for 478. The alias turns each test into a
+reload (`lui`/`lw`) where the original compares against a copy of the
+value just stored (`addu $v0, $a0, $zero` before the `beq`), so the count
+is no sign of the right shape there.
