@@ -278,3 +278,18 @@ A script applied each transformation that matched or moved a parked function sin
 `func_80035904`: 131 to 123 aligned. The kick's matrix (`MATRIX *pr = &r; Kick18(o, &q, pr);`) and the friction vector (`VecMulTo(pf, ...)`) are passed through block-local pointers.
 
 `func_80036964`: 156 to 151 aligned. `VecDivTo` is called as `void`, and the damped speed is passed to `VecCopyL18` through a block-local pointer. Doing the same for `&o->m_148` and `&pos` gives 150, with the position count going from 279 to 400, so it isn't kept.
+
+## Group X3: correctness audit
+
+Every parked function's loads and stores, immediates, relocations and
+call arguments were compared with the original's by script.
+
+`func_80035904`: 123 to 121 aligned. Fix: the original narrows both
+angles passed to `QuatFromAxis` to `short` (`sll`/`sra` by 16 before the
+`jal`), as chunk_42's caller does. The C passed them as `int`. Now
+`(short)(0x1000 - (k & 0xFFF))` and `(short)k`. The values fit in a
+short, so the result is the same, but the types now agree with the
+original. Its other `--fields` differences (0x14 to 0x1C against 0x74,
+and 0x4/0x8) are the same addresses reached through another base
+(`o + 0x60` in the original).
+
