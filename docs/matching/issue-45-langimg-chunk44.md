@@ -316,3 +316,22 @@ over the state (`tools/regprio.py`: 13043 to `st`'s 10588) and every
 register after shifts one up (57 aligned). `c` declared before `n`, the
 call's sum written `v * 0xB33 / 4096 + func_80063428(b)` or through a
 local, the speed in a local: no better.
+
+## Group D3c
+
+`func_800692EC` (30 aligned, unchanged). In 40 minutes (-j3, 27.8k iterations), the
+permuter's best was the clamp in a variable declared at function scope
+(`c = n < -0x1000 ? ... : n; v = c;`). By itself that is 34 aligned
+(133 off by position, an instruction more), with 4 runs out of place
+instead of 7. It doesn't matter whether `c` is declared in the function,
+the `if`, the block or the clamp's own block, or is `unsigned`. Adding
+`v = a / 4` (the division into a fresh register, as the original's
+`addu $v0, $a0` and then `sra $s0`) gives 3 runs. But the registers move
+one up from the hoisted constant on (the constant in `$t0` where the
+original has `$a3`), 58 aligned. In the original the clamp takes `$v1`
+and the negation `$a0`; ours gives the negation `$v1`, so `c` takes
+`$a1` and pushes the speed and the state up a register. The clamp written
+without `n`, as an `if` chain, or on `c` itself: 58-59 aligned. The
+sum and halving after `func_80063428` (the original computes it all in
+`$s0` and halves in the next call's delay slot) written in four other
+ways: 57-68 aligned.

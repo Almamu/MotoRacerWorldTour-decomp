@@ -419,3 +419,18 @@ passes off and reordering raised (`--keep-prob 0.4`).
   better.
 - `RacePanelSetLapTimes` (7 aligned): 64.7k + 84.6k iterations, ties only
   (`run = run;`, `if (1) { }`, the cell's address written out each time).
+
+## Group D3c
+
+`func_80081A78` (51 aligned, unchanged). The stack layout: the original's
+returned-quad temporary is at 0x20, and `sizeof(Quad56)` is 0x1C, which
+rounds to 0x20. The colour comes right after, at 0x40. So the temporary
+was allocated first, and the colour after it. Ours has the colour at
+0x20. Frame slots go in allocation order (MIPS frames grow upward), and
+a declaration gets its slot where the C++ front end expands it.
+Declaring `u8 col[4];` just before `SetCol56` instead of at the top
+changes nothing (no temporary is allocated before it either). For the
+original's order, the first call's return slot would have to exist before
+the colour does. `CamAt56` has no frame (func_80081F28, its out-of-line
+copy, uses only saved registers), so no earlier temporary comes from
+there. Not found.
