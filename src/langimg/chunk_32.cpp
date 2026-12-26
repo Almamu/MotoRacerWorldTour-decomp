@@ -157,10 +157,6 @@ struct Pl32 {
     u8 m_00[0xF8];
     Vector3 m_F8;
 };
-struct Cfg32 {
-    u8 m_00[0x38];
-    int m_38;
-};
 // What the vtable's call returns (func_80052868)
 struct Ob32 {
     u8 m_00[0x9C];
@@ -879,7 +875,7 @@ void func_80052868(CModuleMr3 *o, Display *s) {
 
                     if (i != 1 || o->m_race->m_00 != 2 || b->m_00b[1] != 3) {
                         int hit = FrustumContains(&o->m_49C[j], &b->m_30->m_64, 0x3000,
-                                                  ((Cfg32 *)o->m_C70)->m_38, &depth);
+                                                  o->m_world->m_38, &depth);
 
                         if (hit || b->m_189) {
                             int ax, ay, az, mx, m2, dist;

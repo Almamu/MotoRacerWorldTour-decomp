@@ -35,20 +35,6 @@ struct List66 {
     int m_count;
 };
 
-// A track's point (12 bytes)
-struct Pt66 {
-    short m_x, m_z;
-    short m_04;
-    short m_idx; // 0x06
-    int m_08;
-};
-
-// The course (mr3.h's CModuleMr3::m_C70, a Cam27 there), as chunk_66 reads it
-struct Course66 {
-    u8 m_00[0x54];
-    Pt66 *m_pts;
-};
-
 // 8 bytes of something a point indexes
 struct Rec66 {
     int m_00, m_04;
@@ -199,11 +185,11 @@ Rec66 *WorldSetAnchor(int i, Rec66 *recs) {
     int x;
     int y;
     int z;
-    Pt66 *p;
+    WorldBlock *p;
     Camera *c = gCamera;
 
     y = -c->m_pos.vy >> 5;
-    p = &((Course66 *)gRace->m_C70)->m_pts[i];
+    p = &gRace->m_world->m_blocks[i];
     x = p->m_x << 12;
     z = p->m_z << 12;
     x -= c->m_pos.vx;

@@ -31,20 +31,6 @@ struct Stage27c {
     int m_1C;
 };
 
-// What the object's m_C70 points at
-struct Cam27 {
-    u8 m_00[4];
-    int m_04;
-    int m_08;
-    u8 m_0C[4];
-    int m_10;
-    u8 m_14[0x4C];
-    struct {
-        u8 m_00[4];
-        short m_04;
-    } *m_60;
-};
-
 // An object on Cobjet: its vtable at 0x50
 struct Obj27b {
     u8 m_00[0x50];

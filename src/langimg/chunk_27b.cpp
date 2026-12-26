@@ -81,18 +81,18 @@ int func_8004911C(CModuleMr3 *o, int f) {
         }
         {
             Race *run = o->m_race;
-            Cam27 *c = o->m_C70;
+            World *c = o->m_world;
 
-            FrustumSetup(&gFrustum, c->m_60->m_04, c->m_08 * c->m_10, run->m_10->m_4EC[s],
+            FrustumSetup(&gFrustum, c->m_mesh->m_04, c->m_width * c->m_height, run->m_10->m_4EC[s],
                          run->m_10->m_4FC[s], run->m_10->m_50C[s], run->m_10->m_51C[s],
-                         run->m_10->m_530, c->m_04, c->m_08, c->m_10);
+                         run->m_10->m_530, (int)c->m_rows, c->m_width, c->m_height);
         }
         for (i = 1; i >= 0; i--) {
             Race *run = o->m_race;
 
             FrustumSetup(&o->m_49C[i], 0, 0, run->m_10->m_4EC[s], run->m_10->m_4FC[s],
-                         run->m_10->m_50C[s], run->m_10->m_51C[s], run->m_10->m_530, o->m_C70->m_04,
-                         o->m_C70->m_08, o->m_C70->m_10);
+                         run->m_10->m_50C[s], run->m_10->m_51C[s], run->m_10->m_530,
+                         (int)o->m_world->m_rows, o->m_world->m_width, o->m_world->m_height);
         }
         for (i = 2; i >= 0; i--) {
             FrustumSetup(&o->m_7A4[i], 0, 0, 400, 400, 0, 80, 0, 0, 0, 0);

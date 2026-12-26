@@ -919,19 +919,6 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_65", RndDrawQuad);
 #endif
 
 extern "C" {
-// A part of the course (16 bytes): its faces and the track point its points follow
-struct Part65 {
-    short m_firstFace; // the first face
-    short m_anchor;    // the track point
-    u8 m_faceCount;    // how many faces
-    u8 m_05;
-    short m_firstIndex; // the first point index
-    u8 m_08[8];
-};
-struct Obj65 {
-    u8 m_00[0xA];
-    short m_part; // its part, or -1
-};
 // The course's faces and textures
 struct Set65 {
     u8 m_00[0x16];
@@ -939,24 +926,6 @@ struct Set65 {
     u8 m_17;
     u8 *m_faces;    // the faces (8 or 12 bytes)
     u8 *m_textures; // the textures
-};
-struct Grp65 {
-    u8 m_00[0x18];
-    Pt65 *m_points; // the points
-    u8 m_1C[0xC];
-    Set65 *m_set;
-};
-struct Course65 {
-    u8 m_00[0x20];
-    int m_objectCount; // how many objects
-    u8 m_24[0xC];
-    Obj65 **m_objects;
-    u8 m_34[0x1C];
-    Part65 *m_parts;
-    u8 m_54[4];
-    short *m_indices; // the faces' point indices
-    u8 m_5C[4];
-    Grp65 *m_group;
 };
 // A face's texture: its coordinates (the clut and the page in the top halves), its colours
 struct Tex65 {
@@ -970,8 +939,6 @@ struct FaceC65 {
     u32 m_points;  // its points, a byte each
     int m_08;
 };
-// The course the module holds (mr3.h's CModuleMr3::m_C70, a Cam27 there), as chunk_65 draws it
-#define WORLD65(o) ((Course65 *)(o)->m_C70)
 Pt65 *WorldSetAnchor(int i, Pt65 *recs);
 int RndFaceIsFront(RenderVertex *a, RenderVertex *b, RenderVertex *c);
 void WorldDrawObjects(void);
@@ -1001,7 +968,7 @@ void WorldDrawObjects(void) {
     Pt65 *pts;
     int wide;
     int step;
-    Obj65 **list;
+    WorldCell **list;
     int cnt;
 
     if (!gm) {
@@ -1017,25 +984,25 @@ void WorldDrawObjects(void) {
         GTE_CTC2(b, 30);
     }
     {
-        Course65 *c = WORLD65(gm);
-        Grp65 *gr = c->m_group;
-        Set65 *st = gr->m_set;
+        World *c = gm->m_world;
+        WorldMesh *gr = c->m_mesh;
+        Set65 *st = (Set65 *)gr->m_28;
 
         last = -1;
         step = 8;
         wide = st->m_wide == 1;
-        recs = gr->m_points;
+        recs = (Pt65 *)gr->m_points;
         faces = st->m_faces;
         texs = st->m_textures;
         if (wide) {
             step = 12;
         }
-        cnt = c->m_objectCount;
-        list = c->m_objects;
+        cnt = c->m_countA;
+        list = c->m_visA;
     }
     for (; cnt; cnt--) {
-        Obj65 *o = *list++;
-        Part65 *pa;
+        WorldCell *o = *list++;
+        WorldSector *pa;
         int nf;
         u8 *f;
         short *idx;
@@ -1044,15 +1011,15 @@ void WorldDrawObjects(void) {
         if (!o) {
             continue;
         }
-        if (o->m_part == -1) {
+        if (o->m_sector == -1) {
             continue;
         }
-        pa = &WORLD65(gm)->m_parts[o->m_part];
+        pa = &gm->m_world->m_sectors[o->m_sector];
         f = faces + pa->m_firstFace * step;
-        idx = &WORLD65(gm)->m_indices[pa->m_firstIndex];
+        idx = &gm->m_world->m_indices[pa->m_firstIndex];
         nf = pa->m_faceCount;
-        if (pa->m_anchor != last) {
-            last = pa->m_anchor;
+        if (pa->m_block != last) {
+            last = pa->m_block;
             pts = WorldSetAnchor(last, recs);
         }
         j = 0;

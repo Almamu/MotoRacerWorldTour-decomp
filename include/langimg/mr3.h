@@ -6,6 +6,7 @@
 #include "langimg/module.h"
 #include "langimg/race.h"
 #include "langimg/rumble.h"
+#include "langimg/world.h"
 
 // CModuleMr3, the race's module (kind 0x10, 0xD0C bytes), on CModuleKeep
 // (module.h). chunk_27 has its constructor (it names the object
@@ -174,8 +175,8 @@ struct CModuleMr3 : CModuleKeep {
     void *m_C60;
     void *m_C64; // the track's bumps (chunk_38)
     int m_C68;
-    void *m_C6C; // chunk_04's grids
-    struct Cam27 *m_C70;
+    void *m_C6C;    // chunk_04's grids
+    World *m_world; // the level's ground (SDF root 6)
     Mr3Part m_C74[2];
 };
 

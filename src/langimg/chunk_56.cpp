@@ -711,11 +711,6 @@ void func_80081F28(Cam56 *c, Vector3 *p) {
 }
 
 extern "C" {
-// The course (mr3.h's CModuleMr3::m_C70, a Cam27 there), as chunk_56 reads it
-struct Ref56 {
-    u8 m_00[0x38];
-    int m_38;
-};
 void func_80081FE0(Cam56 *c, MATRIX *m, Vector3 *lo, Vector3 *hi);
 }
 // A matrix's translation copied out
@@ -768,8 +763,7 @@ void func_80081FE0(Cam56 *c, MATRIX *m, Vector3 *lo, Vector3 *hi) {
         {
             int *pd = &depth;
 
-            c->m_6C[i] =
-                FrustumContains(&gRace->m_49C[i], &pos, 0x3000, ((Ref56 *)gRace->m_C70)->m_38, pd);
+            c->m_6C[i] = FrustumContains(&gRace->m_49C[i], &pos, 0x3000, gRace->m_world->m_38, pd);
         }
         if (c->m_6C[i]) {
             hit = 1;
