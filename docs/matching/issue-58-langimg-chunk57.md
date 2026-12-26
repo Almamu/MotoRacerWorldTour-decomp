@@ -54,7 +54,7 @@ with it).
 | Function | State | Notes |
 |---|---|---|
 | `func_800831BC` | matches | a text placed in its box |
-| `func_80083380` | parked | a time written: one register (3 off) |
+| `func_80083380` | matches | a time written (the colour code pinned to `$t0`) |
 | `func_8008350C` | matches | a value slid |
 | `func_80083618` | parked | a label and its box: the text call's arguments (22 off aligned) |
 | `func_8008386C` | matches | a text cleared |
@@ -761,3 +761,13 @@ A script applied each transformation that matched or moved a parked function sin
 - `func_80083380` (3 aligned): `*const` on `t`, nested `do`s (2 and 3
   deep) around each statement: none better. The `-0xFF` stays a local
   quantity in `$v0`.
+
+## Group D18
+
+- `func_80083380` matches, from 3 aligned, with a workaround: the
+  `-0xFF` colour code in a register variable at its store, `register int
+  w asm("$8") = -0xFF;`. Group D7's trace shows why plain C can't: the
+  constant is the only quantity of its block, so local alloc gives it
+  `$v0`; the original's `$t0` belongs to a global pseudo conflicting with
+  `$v0` to `$a3`, which no source shape found gives.
+

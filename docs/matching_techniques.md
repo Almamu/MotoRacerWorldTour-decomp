@@ -6396,6 +6396,12 @@ two (or two merged into one).
   o->m_10);`, plus register variables for the returned pointer and the
   object's copy, which the inline's extra pseudo otherwise moves (2
   aligned to a match).
+- **A constant in a register no source shape gives: pinned at its
+  use.** chunk_57's `func_80083380` stores `-0xFF` through `$t0`; as
+  the only quantity of its block it is local alloc's and takes `$v0`,
+  and every variable form is folded back into the store or crosses a
+  call (group D7b). `register int w asm("$8") = -0xFF;` right before
+  the store, nothing else moved (3 aligned to a match, group D18).
 - **A `u16` local, sign-extended where it's used.** chunk_60's
   `func_8008A250` loads two `short` fields with `lhu` and sign-extends
   them (`sll`, `sra` 16) only where they're tested and divided by. A
