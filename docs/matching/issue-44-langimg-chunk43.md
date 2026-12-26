@@ -72,7 +72,7 @@ globals `D_800CB42C` to `D_800CB460` (twelve of them).
 | `func_800673DC` | matches | five values cleared |
 | `func_8006741C` | matches | the velocity set from a direction |
 | `func_80067650` | matches | a model copied from another |
-| `func_800678C8` | parked (wave 5) | each linked bike's lean, drawn matrix and parts: 34 aligned, the last block's loads |
+| `func_800678C8` | matches (group D20d) | each linked bike's lean, drawn matrix and parts |
 | `func_80068038` | matches | the value at 0x33C |
 | `func_800681A4` | matches | the bikes' chase states and flags |
 | `func_80068900` | parked | the linked models: constants |
@@ -493,3 +493,34 @@ the first row's element address and the product take `$v0`/`$v1` the
 other way round (a pointer to the element, the sum written either way,
 the product pinned: the same or worse), and the second row's speed is in
 `$v1`.
+
+## Group D20d
+
+`func_800678C8` matches (20 aligned before). In the order it was found:
+
+- The spilled track's reload after the lane's load: sched2 keeps the
+  order of loads of equal priority as sched1 left them, and reload
+  puts the reload right before the first use of the track (the
+  `m_lists` load). In the `-dS` dump, sched1 moves the pinned lane's load
+  only when nothing else is ready, and a load into a register set once
+  (a pseudo, or a hard register like a pinned `$t2`) is raised to the top
+  priority. `m_lists` pinned to `$t2` behind an `OPAQUE` (a second set,
+  which removes the boost), loaded before the lane, with the section
+  pinned to `$a0`, gave the original's order (20 to 19).
+- The rows' element addresses: `((u8 *)row + (pt << 5))[0xE]`, the
+  pointer first, gives the original's `addu` (the row's register; an
+  index puts the shifted index first, docs/matching_techniques.md, "A
+  pointer sum's operand order"). 14.
+- The second row's speed unpinned and set in one statement (`v2 = ... <<
+  11`, the original's load into a temporary): 6.
+- The first row's speed (`v`) takes `$a0`, its preference from the
+  byte it is shifted from, once the products are right. A
+  `CLOBBER_REG("$4")` after the first row's test makes `$a0` conflict
+  with it, and it takes the original's `$v1`. That matched (with the
+  products and the intermediates pinned to `$v0` in both rows).
+- Then each workaround was removed in turn: the `OPAQUE`, the section's
+  pin, the lane's and `m_46C`'s pins (D20c), the `m_lists` pin and both
+  rows' product pins all went. What is left is the byte addressing of
+  both rows and the clobber. Without the clobber it is 5; with the
+  first row indexed as before, 15; with `m_46C` read at each use, 142.
+
