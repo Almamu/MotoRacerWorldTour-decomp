@@ -7053,6 +7053,33 @@ two (or two merged into one).
   way (D20 had found that pin lengthened the multiply): 15 aligned to a
   match (group D20b). When a pin seemed to make things worse, try it
   again after the next fix.
+- **A copy into a join's pointer, stepped at the join: both pinned.**
+  chunk_57's `func_80084E1C` ends each arm with `addu $v0, $a0, $zero`
+  (the draw mode packet's pointer copied to the join's) and steps the
+  copy at the join (`addiu $v0, $v0, 8`, then the store of
+  `gPacketNext`). Written `q = r;` in each arm and `gPacketNext = (u8
+  *)(q + 2);` after, `q` and `r` share a register and the step is folded
+  into each arm. Pinning `r` to `$a0` (a block local, `register u32 *r
+  asm("$4") = (u32 *)gPacketNext;`) and `q` to `$v0` kept the copy and
+  the step apart, and the pin on `q` also took `$v0` from the arm's
+  last `ot`, which then took the original's `$v1` (17 aligned to a match;
+  `r` alone 48 to 36, `q` alone 72). The copy before the last link
+  instead (so `q` lives across it) puts `q` in the asm's input.
+- **One shift statement split to order sched1's picks.** The same
+  function computes two flags from one word, `edge = (fl >> 1) & 1` and
+  `show = (fl >> 2) & 1`; the original computes `edge` first, so `edge`
+  is live over `show`'s shift and takes `$t0`. Neither declaration order
+  nor plain/`u32` types changed GCC's schedule (it always did `show`
+  first, `edge` in `$v0`); `int edge = fl >> 1; edge &= 1;` did, and a
+  pin of `fl` added for the same block was no longer needed (group D32).
+- **One pointer for the array it fills and the list it walks.** The same
+  function fills its markers through `m` and walks the sorted list
+  after the call through `p`; the original has both in `$t2`. One
+  variable for both (`for (m = list; m; m = m->m_0C)`) gave that, and
+  made a loop's hoisted constants a few insns longer-lived, which moved
+  the next loop's table address into `$t9`; reading that table through
+  a pointer local to the loop body (`int *sh = &D_800C8B58[s];`) put it
+  back (group D32).
 - **A `u16` local, sign-extended where it's used.** chunk_60's
   `func_8008A250` loads two `short` fields with `lhu` and sign-extends
   them (`sll`, `sra` 16) only where they're tested and divided by. A
