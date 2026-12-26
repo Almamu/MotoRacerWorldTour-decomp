@@ -42,7 +42,7 @@ globals.
 | `BikeSoundInit` to `BikeSoundStop` | match | the sound's constructor, resets and voice stop |
 | `BikeSoundUpdate` | matches | the engine's sound from the bike's gear and speed (group D11) |
 | `BikeSoundBSetup` to `BikeSoundBStop` | match | the second kind's constructor, reset and destructor |
-| `BikeSoundBUpdate` | parked | the second kind's update: engine pitch and volume, rumble, skid (237 off, registers) |
+| `BikeSoundBUpdate` | matches | the second kind's update: engine pitch and volume, rumble, skid (group D13) |
 | `BikeSoundASetup` to `BikeSoundAStop` | match | the first kind's constructor, reset and destructor |
 | `BikeSoundAUpdate` | matches | the first kind's update: landing, engine samples by gear, skid, idle |
 | `BikeSoundsSetup`, `BikeSoundsStop`, `BikeSoundsReset` | match | the entry's constructor, destructor and reset |
@@ -300,3 +300,31 @@ in each other's registers (`$a1`/`$a0`); read after the arms, the load
 sits in the join block with the abs, where its address keeps `$v0` busy
 and the abs's temporaries take the original's `$a0`/`$v1`. Dropping
 `none` (the `-1` local) is 3 aligned, so it stays.
+
+## Group D13
+
+`BikeSoundBUpdate` matches, from 66 aligned, in five steps:
+
+- The two curves as `if`/`else`, each arm assigning the variable (`rpm =
+  rpm * lin >> 12;`): as a `?:` (the inline or written out), fold puts
+  the shift into each arm, into the `?:`'s temporary, and the result was
+  copied into `rpm` after the join (57).
+- The game's mode read into a local (`kind`) before the second curve, as
+  the original's early `lw $a3` (49; with the curves still a `?:` this
+  had swapped the mode and `lin`).
+- The slip's shift (`slip >> 4`) a variable of its own: the original's
+  `sra $a0, $s7, 4` (23).
+- The skid's pitch as an interpolation, `(0x1333 - 0x1599) * sk / 0x800 +
+  0x1599`: a negative constant, whose product GCC synthesises another
+  way than `-(sk * 0x266)` (17).
+- `Rand46`'s body in a `do { } while (0)`: the original sets the
+  divisor before the call (in `$s0`, the call's delay slot), which the
+  inline's parameter pseudo does, but plain it's set once and used once
+  and `update_equiv_regs` moves it after the call (6). `do { r =
+  func_800B6318(); } while (0); return r % n;` matches too.
+- The gears' table declared small (`extern short D_800C8368;`, one `la`
+  that can't go into the `m_189` test's delay slot, so it stays after it
+  with a nop, as the original's) and indexed with the index first
+  (`*(short *)((gear << 1) + (int)&D_800C8368)`, the `addu`'s operands
+  the original's way round): a match. Through the small table with the
+  base first (`(&D_800C8368)[gear]`), 5.
