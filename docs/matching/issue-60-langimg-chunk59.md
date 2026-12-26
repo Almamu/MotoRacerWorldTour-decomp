@@ -312,3 +312,18 @@ that the original doesn't have, so it isn't kept.
   priority (6) and wins on its lower number, taking `$v0` (29 aligned).
   The first and last stores in `do { } while (0)` to outweigh it: the
   `do`s stay barriers in sched2 and the order breaks (19).
+
+## Group D5e
+
+`ScreenListSetLayout`: 107 to 50 aligned (734 instructions to the
+original's 726). `first`, `rowfirst` and `prev` were declared once for
+the whole function, so each was one pseudo shared by modes 3, 1 and 0,
+with uses in all three: global alloc gave them saved registers. Declared
+in each case's own block (mode 3: `first, rowfirst, prev`; mode 1:
+`first, rowfirst`; mode 0: `prev, rowfirst`), mode 1's `first` goes to
+the stack at 0x28 as in the original. Mode 1 alone: 96; modes 1 and 3: 65;
+`prev` in mode 3 as well: 60; mode 0 alone: 56; all three: 50. A per-case
+`t` and the order of the declarations change nothing. Left: mode 1's
+`rowfirst`, which the original keeps at 0x2C where the build spills `x`
+there (`x + 8` and `x` then at 0x30/0x34, in the other order).
+

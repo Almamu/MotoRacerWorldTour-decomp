@@ -1214,6 +1214,21 @@ nixpkgs#gdb`), break on `mark_target_live_regs` for the target's insn
 uid (`*(int*)(insn+4)`, function name in `current_function_name`) and
 print `res->regs` (`*(int*)(res+4)`) after each phase.
 
+**A conditional branch inverted after sched2: jump2's `x = a; goto l`
+rewrite.** jump2 (the `-dJ` dump, between sched2 and reorg) turns `if
+(c) goto L; x = a; goto l; L: x = b; ...` into `x = a; if (!c) goto l; L:
+x = b; ...` when `x = a` is the insn just before the `goto`, the
+conditional jump is just before it, and the first insn at `L` sets the
+same register. After reload, "the same register" can be a shared `$v0`,
+such as the value an arm stores and the next arm's compare constant. reorg
+then puts `x = a` in the inverted branch's delay slot, where the
+original has a `bnez`, then a `j` with `x = a` in its slot. Look for it
+when sched2's dump has the original's layout and the final code doesn't:
+compare `gccdump.sched2` with `gccdump.jump2`. chunk_16's `func_80032A14`
+(0x266, then the `== 2` test's `li $v0, 2`). Anything between the
+conditional jump and `x = a` blocks it, but that leaves the insn there.
+Still open.
+
 **A global's load and its offset as two statements, between stores.**
 When the original loads a global pointer early, between two stores, and
 keeps it in a saved register to the end (one register more saved than
@@ -4480,6 +4495,15 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
 ## Register allocation
 
 What's left once the instructions are right is usually register choice.
+
+**A variable per `switch` case, when the original spills it in one.**
+One local used in several cases is one pseudo across all of them, and its
+references and life add up, so global alloc ranks it high and gives it a
+saved register. The original keeping it on the stack in one case means
+that case had a variable of its own. chunk_59's `ScreenListSetLayout`:
+`first`, `rowfirst` and `prev` declared in each case's block instead of
+once at the top, 107 to 50 aligned, mode 1's `first` on the stack at
+0x28 as in the original.
 
 **A result put back in the variable it came from.** When the original
 computes a product into a scratch register and shifts it into a saved
