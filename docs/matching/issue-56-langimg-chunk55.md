@@ -565,3 +565,24 @@ A script applied each of the day's transformations (a macro's or a sweep's `do {
 `FontDraw`: 46 to 29 aligned. The icon width's `do` dropped (34; with `ADD_PRIM55` a block it no longer helps), and the closing packet's colour word stored before its tag (`p[1] = ...; p[0] = 0x01000000;`, 29): the original builds `0xE1000200` before the tag's `0x01000000`. The icon's own packet the same way puts its order right too but costs one register (30). Left: the x0/space/ys rotation.
 
 `FontDrawKerned`: 134 to 122 aligned, the spacing's and the glyph position's `do`s dropped and the first closing packet stored colour word first, as in `FontDraw` (the second closing packet that way is worse, 127).
+
+## Group D9b
+
+`FontDraw`: 29 to 20 aligned (20 off, 225 built).
+
+- Code 1's colour. The original loads `0x64000000` into `col`'s own
+  register (`lui $t4`) and ors the shifted bytes into it. As `col = (v >>
+  8) | 0x64000000;` the constant goes in a temporary. Written `col =
+  0x64000000; col |= v >> 8;` inside the existing `do { } while (0)` it is
+  the original's (29 to 27; without the `do`, 31).
+- The icon's closing packet. The original builds `0xE1000200` (in `$a0`)
+  before the tag's `0x01000000`, and ors it into the masked tpage's
+  register. With both in locals, in a `do { } while (0)`: `u32 t_ =
+  0xE1000200; u32 u_ = m->m_06 & 0x19F; p[0] = 0x01000000; p[1] = u_ |
+  t_;` (27 to 20). With the block plain it's 28, and with `t_ |= ...` 22.
+
+Left: the x0/first/space/ys rotation (15 instructions) and, in the
+closing packet after the loop, `gFontMode` and the tpage in each other's
+registers (5). The same locals there change nothing. Moving `x0 = x;` or
+`ys` and dropping the space's `do` were worse. `tools/sweep.py greedy`
+and `swap`, and X1's `xform.py` greedy, found nothing more.
