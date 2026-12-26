@@ -251,3 +251,22 @@ register as the original, but the inline's `r` stays a pseudo where `d`
 and `t` don't (the opposite of the original), and the frame shrinks by 8
 (327 aligned). Not kept. Sweeps (`ret`, `dowhile`, `swap`) on the
 current source find nothing.
+
+## Group D5d
+
+`func_80036964` (156 aligned), `--fields`:
+`sw 0x0 1/0, lw 0x4 6/7, sw 0x4 5/3, lw 0x8 5/6, sw 0x8 5/3, sw 0x14
+1/2, sw 0x18 1/2, sw 0x1c 1/2, sw 0xd4 3/4, sw 0x128 4/2, lw 0x14c 2/1,
+lw 0x150 2/1`. In the original, both copies of `&o->m_E8` into the
+matrix's translation (Aim18's and the last line's) store through
+`$s4 = &o->m_114`, at 0x14, 0x18 and 0x1C. The build stores through `o`
+(at 0x128) and through a spilled `o + 0x128`. A `MATRIX *mt = &o->m_114`
+used for the MatMul, Aim18's copy and Apply18, and the final copy, fixes
+`sw 0x128` (157 aligned). The vy/vz stores still go through the CSE'd
+`o + 0x12C` address. Not kept. The frame tells more: the original's
+spill slots are `&o->m_E8` (0xD0), `sp + 0x30` (0xD4: the rotation
+matrix `m` and later `a`, which share that slot, CSE'd into one long-lived
+pointer), `o + 0x128` (0xD8) and a copy of `sp` (0xDC, `sp2`, for the
+else branch). The build has only the first two. X1's `u` as `u16`
+(140) adds an `andi 0xFFFF` and an `sltiu` where the original has `srl`
+then `slti`, so it isn't kept.

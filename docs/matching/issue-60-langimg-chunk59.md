@@ -262,3 +262,19 @@ conditions, splits and variable reuse raised) and `--keep-prob 0.4`.
   and every combination of the flags' initialisers at their declarations
   (69 + 7 variants, 16 to 18). Lead: something that sets `need1` twice
   on that path is what moves it to `need2`'s register.
+
+## Group D5d
+
+`ScreenListSetLayout`: 172 to 107 aligned. The original subtracts an
+`x + 8` that loop.c hoisted before each row's loop (`addiu $s7, $t0, 8`
+from the spilled `x`, then `subu $a1, $a1, $s7`). Written `g->m_h - (x +
+8)`, fold turns that into `(g->m_h - 8) - x` before loop.c sees it. All
+six such subtractions now go through `Sub59(a, b)` (an inline `a - b`),
+which fold can't see into. The frame grows to the original's 0x68. Only
+a few of the six was 109 to 112. Left: in mode 1 the original keeps
+`first` and `rowfirst` on the stack (0x28 and 0x2C) where the build has
+them in saved registers. The build is 740 instructions to the
+original's 726.
+
+X1's sweep suggestion of `v` as `u16` (108 here) adds an `andi 0xFFFF`
+that the original doesn't have, so it isn't kept.

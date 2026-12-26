@@ -392,3 +392,19 @@ original (0x10, 0x30, 0x20, 0x60, 0x50, spilled), but the constant
 0x1388000 takes the first spill slot (0x74) where the original's takes
 the last (0x84), so every spill slot is one off. No rebuilt address of
 #706's kind and no GTE macro.
+
+## Group D5d
+
+`func_80065954` (177 aligned), `--fields`: `lw 0x0 16/17, sw 0x0 2/0,
+sw 0x4 7/6, sw 0x8 7/6`. Two of the copies are written to the vector
+itself in the original, not through its pointer variable. One is
+`VecCopyL42(&a, ...)` for the first gate's position (the original stores
+vx at 0x10($sp)). The other is `VecCopyL42(&d, ...)` for the point (the
+original stores it at 0x40($sp)). With both, only `lw 0x0 16/17` is
+left, but the count goes from 177 to 206 aligned, so they aren't kept.
+The structural difference is still NEXT42 (see above). From the second
+step on, the original computes `&secs[s]` from `s` each time (`sll`,
+`addu`, `sll`, `addu secs`). The build keeps `s * 4` in a register of
+its own and zeroes it with `s`. X1's `pt` as `u16` (157) adds five
+`andi 0xFFFF`, and `big` as `s16` truncates 0x1388000 (the original
+loads it with `lui`/`ori`), so neither is kept.
