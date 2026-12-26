@@ -58,7 +58,7 @@ with it).
 | `func_8008350C` | matches | a value slid |
 | `func_80083618` | matches (group D28) | a label and its box |
 | `func_8008386C` | matches | a text cleared |
-| `func_8008388C` | parked | a message placed: the arms' stores (64 off, 23 aligned) |
+| `func_8008388C` | parked | a message placed: the arms' row copies (16 off, 11 aligned) |
 | `func_80083A44` | matches | a player's HUD cleared |
 | `func_80083AB8` | matches | how far through the lap |
 | `func_80083B08` | matches | a message's slide stepped |
@@ -1091,3 +1091,17 @@ tests) 81, combined 81-162 (`f` plain builds 250-254 instructions for 255: the
 loop's registers all move); the gauge's four ends as their globals at
 each use (any subset) 161-188, 264-271 built (reloaded after the
 packets' stores, which may alias them).
+
+## Group D54
+
+`func_8008388C` 12 to 11 aligned (25 to 16 off, 110 built). Group
+D51's set-twice search (`tools/try_func.py --aligned`, a script) on the
+c arm's half width: `hw = tw >> 1` (set once) or `hw = tw; hw >>= 1;`
+(set twice), each statement before each of the arm's lines (one
+inside the first `do`, before the 0x08 store, kept). The 0x10 store
+then copies the row as the original's, but the shift is computed too
+early and takes the copy's `$a3` (the original's `sra $v0` sits after
+the 0x08 store). Every set-twice placement ties or is worse; a greedy
+`tools/sweep.py` pass from there finds nothing. The else arm's 0x18
+copy is as before.
+
