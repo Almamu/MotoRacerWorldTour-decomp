@@ -1417,6 +1417,11 @@ load delay slot after `lw 0x408` (ours after the store, one `nop` more),
 and with it a plain `Vector3 *px = &x;` before the first `Apply30` put
 `&x`'s `addiu` just before the `jal VecRotate` (into its delay slot),
 which it hadn't done with `o` not `const` (7).
+Group D27 tried it again on the 24 parked functions then 60 aligned or
+closer (each pointer parameter alone and every pair): nothing moved
+closer. Only chunk_48's `func_800716A0` (17 to 18-19 with `pt`, `dist`
+or both) and chunk_31's `func_8004F908` (4 to 6 with `c`) moved, both
+the wrong way.
 
 **`beqz` out with an empty slot, then `j` back with a store in its slot:
 a stack variable cleared at the loop's top.** A loop whose bottom is
@@ -5739,6 +5744,34 @@ and uses `r` after: the minimum's arm is then a new value of `r`, so
 `r = T` no longer reaches the later use and the copy stays. Written `if
 (r > x) r = x;`, or into a variable of its own (`m = x < r ? x : r`,
 `m = x; if (r < x) m = r;`), it is one short again.
+
+**A byte's copy kept: the copy into a `u8`.** When the original loads a
+byte into one register and copies it into another for the body (`lbu
+$t0; addu $a3, $t0`, the loaded one tested later), `ca = t;` between
+two ints is a register copy, and when the same copy reaches a use from
+every path (before a loop and at its bottom), GCSE's copy propagation
+reads `t` there and the copies go. With `ca` declared `u8` the copy is
+a zero extension of a subreg, which copy propagation doesn't touch;
+combine then sees the byte's upper bits are clear and makes it a plain
+move again (`addu`), after the propagation. lib/sound's
+`func_80011FCC` (group D27, 14 to 4 aligned, then a match with the
+`OPAQUE` below): `t = ca = *a;` before the loop, `t = *a; ca = t;` at
+its bottom (chained there, 14), `cb` set the same way from a load of its
+own. `OPAQUE(ca)` after each copy kept them too (7), but an asm insn
+between the copy and the branch keeps reorg from putting the copy in the
+branch's delay slot, where the original has it.
+
+**A value both arms of a `?:` start with, computed before an earlier
+test: PRE, stopped by `OPAQUE` at the loop's top.** `LOWER(ca) ==
+LOWER(cb)`, where `LOWER(c)` is `c in range ? (s8)c + 0x20 : (s8)c`:
+GCSE's PRE computed `cb`'s `sll` by 24 (the start of both arms of `cb`'s
+`?:`) once, before `ca`'s range test, in a register free there (`$a3`),
+and reorg hoisted it into that test's delay slot. The original computes
+it in each arm into `$v0`, and reorg merges the two into `cb`'s test's
+slot. `OPAQUE(cb);` as the loop body's first statement gives `cb` a new
+value there, so the shift isn't anticipated across `ca`'s test, and
+lib/sound's `func_80011FCC` matched (group D27). `-dG` shows the new
+pseudo and where PRE inserted it.
 
 **A flag set in each arm, so that the arms' tails merge.** When the
 original has several arms that end in the same code (a copy from a

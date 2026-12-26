@@ -583,3 +583,13 @@ with a hard register on one side it records a suggestion instead):
 A script removed each `do { } while (0)`, register pin and `OPAQUE`/`DELAY_SLOT_BARRIER`/`CLOBBER_REG` from every parked function, one at a time, then every subset of a function's `do`s (six or fewer) and a greedy combination, measured with `tools/try_func.py --aligned`. Removals that leave the count where it was are dropped too: the plainer code is closer to the original's. Results here:
 
 `TrackLinePos`: still 2 aligned without the two nested `do`s around `VecMul(&r1, w)`.
+
+## Group D27 (tries, nothing kept)
+
+`TrackLinePos` (2 aligned, unchanged). The widths in other forms: `w0`
+shifted in place and reused for the sum (64), both shifted in place (75),
+each read already shifted (`w1 = ... m_offset << 9;`, 7; only `w1`, 12),
+the product folded into one statement (3) or the whole sum in one (63),
+the shift into the dead parameter `lane` (41: `lane` is global, so the
+byte isn't tied to it, but its life from the entry moves the other
+registers).
