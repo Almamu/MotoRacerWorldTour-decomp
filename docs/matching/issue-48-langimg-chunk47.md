@@ -345,3 +345,23 @@ them after (wherever the statement is written; the `do { } while (0)`
 from group 4z doesn't change that). A second pointer to the frame, an
 inline for the write or for the whole tail, or a copy of `o` gave no
 phantom `$s5`.
+
+## Group D23b
+
+`ReplayPathRecord` 47 to 10 aligned. The original's unused `$s5` is a
+block move's fourth scratch register: `gccdump.greg` shows each
+`movstrsi_internal` clobbering four registers, and when a value is live
+across the angle's copy in `$t4`, reload takes `$t5`-`$t7` and `$s5`
+(the original's copies use `$t5` onward, and its `old` sum is in `$t4`).
+The sums (`e` in its `do { } while (0)`, then `old`) moved before the
+frame's copies give that, the original's 0x70 frame and every register.
+Left: the sums' loads come first, in the do-while's block (the original
+loads them after the histories' six words, all one block, with the
+write's `a0`/`a1` first), and the sums' stores come before the frame's
+stores (the original's after the block move). Not better: the sums
+without the do-while (they sink below the block move, 48), anywhere
+else (47-48), each order of `e` and `old` in or out of it (10-20), a
+do-while around the sums' stores (47), `DELAY_SLOT_BARRIER()` between
+the sums and the copies (72-74), an inline filling the frame and
+returning its pointer for the write (48-77), a dead pinned `$s5` (no
+save) or `o` copied into one (42, a real copy), and a greedy sweep.
