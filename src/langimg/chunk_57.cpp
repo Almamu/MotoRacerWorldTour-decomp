@@ -1165,14 +1165,27 @@ struct Mark57 {
 
 extern u32 D_800D49F0; // which markers are shown
 extern Mark57 D_800CBD68[5];
+// Small aliases for func_80084E1C: each use its own la, the field bases its own symbols
+extern int D_800CBD68_la __asm__("D_800CBD68");
+extern int D_800C8A60_la __asm__("D_800C8A60");
 extern int D_800C8B58[]; // the distances' shifts
 extern "C" Mark57 *func_80085284(Mark57 *m, int a, CobjetMotoHumain **bodies, int s);
 
 #ifdef NON_MATCHING
-// Written in full in the original's order (its loop constants hoisted by -fmove-all-movables); registers differ (257 off, 164 aligned). Each marker's two packets are linked in each arm (the original repeats the links), the draw mode's tag stored before the pointer's step: the original addresses the markers' fields from three bases off D_800CBD68 (its +8 and +0xC as their own symbols) and keeps the list in $a1 until the call; GCC derives the bases from one pointer, keeps D_800CBD68's address in a saved register and spills the arguments when the markers are indexed.
+// Written in full in the original's order (its loop constants hoisted by -fmove-all-movables); registers differ (257 off, 164 aligned, before group D22). Each marker's two packets are linked in each arm (the original repeats the links), the draw mode's tag stored before the pointer's step: the original addresses the markers' fields from three bases off D_800CBD68 (its +8 and +0xC as their own symbols) and keeps the list in $a1 until the call; GCC derives the bases from one pointer, keeps D_800CBD68's address in a saved register and spills the arguments when the markers are indexed.
 // Group X2: list = 0 as the first statement inside if (show) (164 -> 163 aligned).
+// Group D22, 163 -> 93 aligned (126 off), the opcodes and the frame now the original's:
+// D_800CBD68 and D_800C8A60 through small aliases (each use its own la; the field bases become
+// D_800CBD68+8 and +0xC as the original's), the count's loop on its own pointer so the markers'
+// loop walks b from the first, the list read through its own loop pointer (a copy after the
+// call), each arm's draw mode written as chunk_68's (q[5], q += 5, q[1], gOt + 1 read before
+// the store), arm 2's x - 4 before y is read, *bp++ after the bitfields (that frees $a2 for
+// 0xFF0000, so -0xF1 is rematerialised in $s4 and a gets $fp, as the original's), and fl
+// pinned to $v1. Left: edge in $t0 (computed before show), the markers' base and b + 0x43 in each
+// other's registers, the m_30 load and *bp store scheduled later than the original's, arm 1's
+// y + 4 earlier, and the arms' last pointer in $a0 copied to $v0 for the join's + 8.
 extern "C" void func_80084E1C(Field57 *f, int a, Rider57 *me, int s) {
-    u32 fl = D_800D49F0;
+    register u32 fl asm("$3") = D_800D49F0; // pinned: GCC reads it into $v0
     int edge = (fl >> 1) & 1;
     int show = (fl >> 2) & 1;
     Mark57 *list;
@@ -1192,29 +1205,29 @@ extern "C" void func_80084E1C(Field57 *f, int a, Rider57 *me, int s) {
         int k;
         Rider57 *b;
         Mark57 *m;
+        Mark57 *p;
 
-        Rider57 *first = f->m_2E8;
+        Rider57 *e = &f->m_2E8[4];
 
-        b = &f->m_2E8[4];
+        b = f->m_2E8;
         do {
-            if ((b->m_00 >> 6) & 1) {
+            if ((e->m_00 >> 6) & 1) {
                 n++;
             }
-        } while (b-- != first);
+        } while (e-- != b);
         i = 0;
         k = 0;
-        m = D_800CBD68;
-        b = first;
+        m = (Mark57 *)&D_800CBD68_la;
         do {
             if (((b->m_00 >> 6) & 1) && b != me) {
-                *bp++ = b->m_30;
                 m->m_04 = 0x7FFFFFFF;
                 m->place = f->m_40[i];
                 m->who = i;
+                *bp++ = b->m_30;
                 m->m_0C = 0;
                 m->kind = 0;
                 if (b->m_43 == -1) {
-                    m->m_08 = D_800C8A60[(int)(b->m_00 << 26) >> 27];
+                    m->m_08 = ((u32 *)&D_800C8A60_la)[(int)(b->m_00 << 26) >> 27];
                 } else {
                     m->m_08 = 0xFF0000;
                 }
@@ -1226,25 +1239,25 @@ extern "C" void func_80084E1C(Field57 *f, int a, Rider57 *me, int s) {
         } while (i <= n - 1);
         *bp = 0;
         if (k > 0) {
-            list = func_80085284(D_800CBD68, a, bodies, s);
+            list = func_80085284((Mark57 *)&D_800CBD68_la, a, bodies, s);
         }
-        for (; list; list = list->m_0C) {
-            int bit = 1 << list->kind;
+        for (p = list; p; p = p->m_0C) {
+            int bit = 1 << p->kind;
 
             if (show & bit) {
-                u32 col = ~((list->m_04 << 8) >> D_800C8B58[s]) & 0xFF;
+                u32 col = ~((p->m_04 << 8) >> D_800C8B58[s]) & 0xFF;
                 u32 *q;
                 int x;
                 int y;
+                int x2;
+                int y2;
 
-                if (list->kind == 3) {
-                    list->y = gScreen->m_bottom - 14;
+                if (p->kind == 3) {
+                    p->y = gScreen->m_bottom - 14;
                 }
                 if (bit & 6) {
-                    int x2;
-
-                    x = list->x;
-                    y = list->y;
+                    x = p->x;
+                    y = p->y;
                     x2 = x - 6;
                     if (bit & 2) {
                         x2 = x + 6;
@@ -1252,30 +1265,43 @@ extern "C" void func_80084E1C(Field57 *f, int a, Rider57 *me, int s) {
                     q = (u32 *)gPacketNext;
                     q[1] = col | 0x22000000;
                     q[0] = 0x4000000;
-                    q[2] = XY57(x2, y - 4);
+                    y2 = y - 4;
+                    q[2] = XY57(x2, y2);
                     q[3] = XY57(x2, y + 4);
                     q[4] = XY57(x, y);
+                    ADD_PRIM57(gOt + 1, gPacketNext);
                     q = (u32 *)gPacketNext;
-                    ADD_PRIM57(gOt + 1, q);
-                    SetDM57(q + 5, 0xE1000200);
+                    q[5] = 0x01000000;
                     q += 5;
-                    gPacketNext = (u8 *)q;
-                    ADD_PRIM57(gOt + 1, q);
+                    q[1] = 0xE1000200;
+                    {
+                        unsigned long *ot = gOt + 1;
+
+                        gPacketNext = (u8 *)q;
+                        ADD_PRIM57(ot, q);
+                    }
                 } else {
-                    x = list->x;
-                    y = list->y;
+                    x = p->x;
+                    x2 = x - 4;
+                    y = p->y;
+                    y2 = y + 6;
                     q = (u32 *)gPacketNext;
                     q[1] = col | 0x22000000;
-                    q[2] = XY57(x - 4, y);
+                    q[2] = XY57(x2, y);
                     q[0] = 0x4000000;
                     q[3] = XY57(x + 4, y);
-                    q[4] = XY57(x, y + 6);
+                    q[4] = XY57(x, y2);
+                    ADD_PRIM57(gOt + 1, gPacketNext);
                     q = (u32 *)gPacketNext;
-                    ADD_PRIM57(gOt + 1, q);
-                    SetDM57(q + 5, 0xE1000200);
+                    q[5] = 0x01000000;
                     q += 5;
-                    gPacketNext = (u8 *)q;
-                    ADD_PRIM57(gOt + 1, q);
+                    q[1] = 0xE1000200;
+                    {
+                        unsigned long *ot = gOt + 1;
+
+                        gPacketNext = (u8 *)q;
+                        ADD_PRIM57(ot, q);
+                    }
                 }
                 gPacketNext = (u8 *)(q + 2);
             }
