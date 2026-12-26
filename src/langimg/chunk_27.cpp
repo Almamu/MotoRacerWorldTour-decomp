@@ -176,8 +176,8 @@ static inline Cob27 *EnvMap27(Cob27 *p) {
 // 7 off, 2 aligned since group D20 (4 before): Lang27's pointer, the track loop's counter and
 // the two loads around func_800A1B54 pinned to the original's registers, the track loop's offset
 // stepped by hand, the SDF's name and load written in each arm. Left: the stack array's address
-// set before c5's store to its stack slot (the original stores c5 first, as if its slot couldn't
-// alias the vtable's store: a variable in memory from the start, not a spilled pseudo).
+// set before c5's store to its stack slot (the original stores c5 first; sched2 picks our spill
+// store, a memory-unit insn, as soon as it is ready, by its potential hazard: group D20b's notes).
 int CModuleMenuStart(CModuleMenu *o, int *a) {
     Syms27 syms;
     int dbg;

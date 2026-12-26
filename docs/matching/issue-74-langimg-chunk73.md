@@ -262,3 +262,25 @@ every temporary after it in the original's register (the `do { } while
   arm's store in a `do { } while (0)`, `n`'s multiply comes out longer
   (481 to 485 instructions, 27 to 41 aligned), so it still takes `$v0`
   and the temporaries after it one register lower.
+
+## Group D20b
+
+`CardDirRead`: 15 aligned to a match.
+
+- **The compare's copy.** Each arm's test is `DIR_MORE73()`, a statement
+  expression: the index in a variable pinned to `$v1`, `gCardDirCount[0]`
+  read into one pinned to `$v0` and passed through `OPAQUE`, then `i !=
+  v`. Without the `OPAQUE`, CSE gives the re-read the count's register
+  and combine folds the copy into the branch (16 off); without the
+  index's pin, sched1 boosts its load (a pseudo set once) to just above
+  the branch and the copy comes out first (4 aligned, 2 longer); without
+  the copy's pin, 12 aligned.
+- **The other arm's count** pinned to `$a0` as the first arm's: with the
+  test written this way it no longer lengthens `n`'s multiply, and it
+  fixes the temporaries after it.
+- Tried on the way: a variable shared by both arms' tests (`cnt =
+  gCardDirCount[0]` before the `if`: CSE keeps it as the class's first
+  register, so the copy stays, but in the block before the `r == 1`
+  test, 4 aligned with the registers right); the same assignment inside
+  the condition (combine folds the copy, 48); the shared variable reused
+  from case 0 (57).
