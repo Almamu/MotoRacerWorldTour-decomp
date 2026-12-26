@@ -339,3 +339,20 @@ Tried:
   $sp, 0x80` before the first call, but `&a` and `&b` take each other's
   registers and `b` is at 0xB0 for the original's 0x90 (249). The `m_F0`
   block's `&at` and `&p2` through pointers the same way: 240-246.
+
+## Group D59: `func_8004D734` (238 aligned, no change kept)
+
+D44's reading (the camera pointers global in the original, set in both
+blocks) tried as written, every combination of the three:
+- each of `p110`, `p104`, `p128` declared once in the `!o->m_35C` block
+  and set in both the `m_3F4` block and the later one (set twice):
+  325-362; declared and set once at that block's top: 299-343;
+- each written as `&c->m_1xx` with no pointer local, in the `m_3F4`
+  block, the later blocks or both: 238 (`p110` in the `m_3F4` block
+  only, no change) to 346;
+- the `m_3F4` block's `&r` and `&b` through pointer locals (the
+  original's `$s1`/`$s0`), with or without the camera pointers: 341-345
+  (the build drops to 1162-1163 instructions).
+Every one of these moves the registers of the whole function (the
+smallest change is ~90 aligned), so the allocation isn't reachable one
+pointer at a time from here.

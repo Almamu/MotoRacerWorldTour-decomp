@@ -76,7 +76,7 @@ globals `D_800CB42C` to `D_800CB460` (twelve of them).
 | `func_80068038` | matches | the value at 0x33C |
 | `func_800681A4` | matches | the bikes' chase states and flags |
 | `func_80068900` | matches (group D28) | the linked models: their gaps and lanes |
-| `func_80068B60` | parked (wave 5) | each linked bike's floors, ground state and wheels: 465 built, 101 aligned (group D59) |
+| `func_80068B60` | parked (wave 5) | each linked bike's floors, ground state and wheels: 466 built, 90 aligned (group D59) |
 | `func_800692A8` | matches | a table row's flag |
 
 ## Second pass
@@ -646,3 +646,20 @@ substituted by loop.c's `reg_single_usage` case, or no pseudo at all);
   statement-expression copy) keeps them from being hoisted but costs
   moves: 138-227. A greedy sweep from 101 gave 100 with a swap that
   reorders a call's argument and its store; not kept.
+
+## Group D59b: `func_80068B60` (101 to 90 aligned, 466 built)
+
+- The ground test as `!(m->m_64.vy > m->m_324)`: `vy` is loaded first,
+  as the original's, and the build is now the original's 466
+  instructions (D34 had it at 148 then, one instruction longer).
+- Tried from 101, no change or worse: one cell variable in the first
+  and third floor blocks (the original computes the cell straight into
+  the register it tests there; CSE merges the copy either way, 101); the
+  height map without the `pos` pointer (101) or without its `do` (96),
+  `h`'s read without its `do` (96), `d = 0` before `if (p)` (92), the
+  kind read as `(s8)` (no change: still `lbu`); `MatRotationSV_44`
+  alone through an inline (`Rot43`) for each of the three rotations,
+  120-155 (all fresh, the build shortens to 461: the original spills
+  some of the hoisted addresses); `q.t` through a pointer at the turn's
+  top, 115; `VecAdd(&x, f.t)` with the address, 101; `w` and `x`
+  through pointers (`pw->vz = 0xCF5`, the original's store), 128-129.

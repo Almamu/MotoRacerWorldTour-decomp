@@ -422,3 +422,14 @@ no pseudo. Tried:
   with or without the `do`): 252
 - the zeroes stored to 27 before 28: 250
 - the channel count read after the channels: 249
+
+## Group D59: `AnimDrawKind0` (249 aligned, no change kept)
+
+`regmap.py` (ours to the original's): `cnt` is in `$fp` for the
+original's `$t8`, `len` in `$t9` for `$s6`, and reload's spill registers
+are `$s6`/`$s7` for `$t9`/`$s7`. Pins of the original's registers:
+`pts` in `$s5` alone 246, `nch` `$s4` 283, `proj` `$s3` 285, `len`
+`$s6` 333, `cnt` `$t8` 281, and every pair or more with `pts` 273-325;
+a pinned variable keeps its register over its whole scope, so reload
+loses it and the spills move. The 3 that `pts` gives isn't worth the
+pin; not kept.
