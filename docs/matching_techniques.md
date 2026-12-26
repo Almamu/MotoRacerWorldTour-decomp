@@ -2815,6 +2815,16 @@ the body) of lib/sound's `func_80011FCC` came out as written
 original's 45 instructions). `-dr` (the RTL as expanded, before jump.c)
 shows what was rolled.
 
+- **Stack addresses hoisted out of a loop: the code in place, not an
+  inline.** An inline's frame addresses passed to its calls are
+  substituted at integration (each built fresh at its call); written in
+  the caller, each `&local` argument is a pseudo, and with
+  `-fmove-all-movables` loop.c hoists every one of them (spilled when
+  registers run out). chunk_43's `func_80068B60`: its turn's matrices in
+  place give the original's frame, slots and instruction count (443 to
+  337 off by position, group D34), but hoist every address where the
+  original hoists only some; which ones it keeps fresh is open.
+
 ### Temporaries and folding
 
 - **A sum fold would reassociate, through an inline.** `h - (x + 8)`

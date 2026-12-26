@@ -910,55 +910,17 @@ void MatRotationSV_44(MATRIX *m, SVECTOR *a);
 void func_80068B60(Model43 *m, Grid43 *g, Own43 *o);
 }
 
-// The model's matrix from its three angles (0x29C about y, then 0x298 about x, 0x2A0 about z)
-static inline void Turn43(Model43 *m, MATRIX *f) {
-    MATRIX q, r;
-    SVECTOR e1;
-    MATRIX t;
-    SVECTOR e2;
-    MATRIX s;
-    SVECTOR e3;
-
-    // The angles through ints: the original loads them whole (lw), GCC narrows a direct copy (lhu).
-    e1.vx = 0;
-    {
-        int y = m->m_29C;
-
-        e1.vy = y;
-    }
-    e1.vz = 0;
-    MatRotationSV_44(&r, &e1);
-    r.t[2] = r.t[1] = r.t[0] = 0;
-    {
-        int x = m->m_298;
-
-        e2.vx = x;
-    }
-    e2.vy = 0;
-    e2.vz = 0;
-    MatRotationSV_44(&t, &e2);
-    t.t[2] = t.t[1] = t.t[0] = 0;
-    MatMul(&r, &t, &q);
-    VecRotateGte((Vector3 *)t.t, (Vector3 *)q.t);
-    VecAdd((Vector3 *)q.t, (Vector3 *)r.t);
-    e3.vx = 0;
-    e3.vy = 0;
-    {
-        int z = m->m_2A0;
-
-        e3.vz = -z;
-    }
-    MatRotationSV_44(&s, &e3);
-    s.t[2] = s.t[1] = s.t[0] = 0;
-    MatMul(&q, &s, f);
-    VecRotateGte((Vector3 *)s.t, (Vector3 *)f->t);
-    VecAdd((Vector3 *)f->t, (Vector3 *)q.t);
-}
-
 #ifdef NON_MATCHING
 // 157 aligned (group D14, from 162: the height map read through a pointer to the position). Left:
 // the original hoists five stack addresses out of the loop and spills them (0xF0-0x104), reads
 // the cell's kind with lb, and copies the cell into a second register (docs/matching).
+// Group D34 (158 aligned, 443 -> 337 off by position, 466 built as the original): the frame and
+// every slot the original's. The turn's matrices written in place (as Turn43, the inline, their
+// slots were right but the blocks around them weren't), the first probe v in the loop body's
+// scope, the wall's n, p declared in that order and n passed by value itself, and the wheels'
+// x, w in a block after the turn. Left: in place, every stack address passed to a call is
+// hoisted (the original hoists q.t, f.t, x, w and the wheels' n, and passes the rest fresh),
+// 0x1000 is hoisted but loses its register ($fp) to the 1, and the cell's copy.
 /* Each bike of the run from this one: the floor under it and its wheels, its state on the
  * ground, its height from the race's height map, a hit wall's push, and its wheels' points from
  * its turned matrix. */
@@ -966,10 +928,11 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o) {
     RaceEntry *own = m->m_54;
 
     do {
+        Vector3 v;
+
         {
             Cel43 *cell = 0;
             Cel43 *c;
-            Vector3 v;
             int k;
 
             v = m->m_64;
@@ -1053,7 +1016,7 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o) {
             m->m_64.vy += d;
         }
         if (m->m_220) {
-            Vector3 p, n;
+            Vector3 n, p;
             int k;
 
             VecCopyL43(&p, &m->m_64);
@@ -1063,9 +1026,8 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o) {
             }
             if (k != -1) {
                 VEnt43 *e = &m->m_50[2];
-                Vector3 w = n;
 
-                ((void (*)(void *, Vector3, int))e->m_04)((u8 *)m + e->m_00, w, 0x666);
+                ((void (*)(void *, Vector3, int))e->m_04)((u8 *)m + e->m_00, n, 0x666);
                 m->m_3FC = 0;
             }
         }
@@ -1085,20 +1047,66 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o) {
         }
         {
             MATRIX f;
-            Vector3 w, x;
 
-            Turn43(m, &f);
-            w.vx = 0;
-            w.vy = 0;
-            w.vz = 0xCF5;
-            VecRotate(&f, &w, &x);
-            do {
-                VecAdd(&x, (Vector3 *)f.t);
-            } while (0);
-            VecSubTo(&w, &m->m_64, &x);
-            VecCopy43(&m->m_234, &w);
-            VecAddTo(&w, &m->m_64, &x);
-            VecCopy43(&m->m_240, &w);
+            // The model's matrix from its three angles (0x29C about y, then 0x298 about x, 0x2A0
+            // about z), written in place: its locals then take the original's slots from 0x58
+            {
+                MATRIX q, r;
+                SVECTOR e1;
+                MATRIX t;
+                SVECTOR e2;
+                MATRIX s;
+                SVECTOR e3;
+
+                e1.vx = 0;
+                {
+                    int y = m->m_29C;
+
+                    e1.vy = y;
+                }
+                e1.vz = 0;
+                MatRotationSV_44(&r, &e1);
+                r.t[2] = r.t[1] = r.t[0] = 0;
+                {
+                    int x = m->m_298;
+
+                    e2.vx = x;
+                }
+                e2.vy = 0;
+                e2.vz = 0;
+                MatRotationSV_44(&t, &e2);
+                t.t[2] = t.t[1] = t.t[0] = 0;
+                MatMul(&r, &t, &q);
+                VecRotateGte((Vector3 *)t.t, (Vector3 *)q.t);
+                VecAdd((Vector3 *)q.t, (Vector3 *)r.t);
+                e3.vx = 0;
+                e3.vy = 0;
+                {
+                    int z = m->m_2A0;
+
+                    e3.vz = -z;
+                }
+                MatRotationSV_44(&s, &e3);
+                s.t[2] = s.t[1] = s.t[0] = 0;
+                MatMul(&q, &s, &f);
+                VecRotateGte((Vector3 *)s.t, (Vector3 *)f.t);
+                VecAdd((Vector3 *)f.t, (Vector3 *)q.t);
+            }
+            {
+                Vector3 x, w;
+
+                w.vx = 0;
+                w.vy = 0;
+                w.vz = 0xCF5;
+                VecRotate(&f, &w, &x);
+                do {
+                    VecAdd(&x, (Vector3 *)f.t);
+                } while (0);
+                VecSubTo(&w, &m->m_64, &x);
+                VecCopy43(&m->m_234, &w);
+                VecAddTo(&w, &m->m_64, &x);
+                VecCopy43(&m->m_240, &w);
+            }
         }
         {
             Cel43 *cell = 0;
