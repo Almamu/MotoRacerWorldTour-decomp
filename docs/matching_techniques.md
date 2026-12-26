@@ -1222,6 +1222,18 @@ hazard`). Group 3u's readings:
   (`CLOBBER_REG` of the register that insn sets, so local alloc still sees
   that register taken next to the macro's asm). `CardDrawGauge`'s
   `0xE1000220` above `d`'s copy (group D35c).
+- The two together place a pinned value: unraised, a pin's set floats to
+  the top of its block (backwards, it loses every tie), and an empty
+  `do { } while (0)` just before it holds it below everything written
+  above. chunk_04's `CollFaceInsideLocal` (group D40): the background
+  colour's third value pinned to the original's `$t0` went above the two
+  other `sra`s (and their loads); with the first two computed into locals
+  before a `do { } while (0)` and the pinned third after it, the order is
+  the original's. A pin also escapes local alloc's widened range (a
+  local quantity is tried over its life plus three insns on each side, a
+  hard register only where it is live): the first table index there
+  takes `$v0` right after the asm that reads the colour's pinned `$v0`,
+  and keeps its source place (`andi` before the table's `la`).
 - A split constant's `lui` and `ori` that the original separates (`lui
   $a0`, another insn, `ori $a0`): their luids are adjacent, so no
   statement order separates them in a luid tie. Write the halves with an

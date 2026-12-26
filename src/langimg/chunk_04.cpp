@@ -566,15 +566,6 @@ done:
     return r;
 }
 
-#ifdef NON_MATCHING
-/* Registers and scheduling (5 aligned, group D25b; 11 in group D25, 29 in group D16): the
- * background colour set first, as the original (the asm is a barrier), the table read through a
- * const alias, the light matrix's words in a block of their own (the greedy sweep's order), and
- * register pins: x, y, z in the original's $v1/$a0/$a1, s in $t0, the light's first word (s >>
- * 16, both times) in $t3, the third table word in $v0 behind a barrier, and the fourth plane's
- * bit test in r. Left: the background colour's first and third values in each other's registers
- * ($t0/$v0), and the table's la before the first index's andi. The fourth
- * plane's three moves are one asm statement, which saves a nop in the branch's delay slot */
 /* Whether a cell position is inside a grid: its distances from the four
  * sides' planes (each an angle in the low 12 bits, a distance in the high
  * 16; the fourth only when its bit 15 is clear, else the third again),
@@ -584,6 +575,13 @@ done:
 // arithmetic as the original's (group D16).
 extern const int gSinCos04[] asm("gSinCosTable");
 
+// Workarounds (group D40), on top of the pins below (s in $t0, the light's first word in $t3,
+// the third table word in $v0 behind a barrier, the fourth plane's bit test in r):
+// - the background colour's first and third values pinned to the original's $v0 and $t0, the
+//   third after a do-while: a pinned set isn't raised in sched1 and would go up to the top,
+//   and the loop note makes it a barrier, so it follows the other two as the original's;
+// - the first table index pinned to $v0: its andi then keeps its source place, before the
+//   table's la, and the pin's register isn't closed by the colour's widened life.
 int CollFaceInsideLocal(CollFace *g, SVECTOR *c, int *d) {
     int p = g->m_edges[0];
     int p1 = g->m_edges[1];
@@ -591,14 +589,25 @@ int CollFaceInsideLocal(CollFace *g, SVECTOR *c, int *d) {
     register int s asm("$8");
     int s1;
     register int s2 asm("$2"); // loaded once $v0 is free, as the original
-    register int x asm("$3");
-    register int y asm("$4");
-    register int z asm("$5");
+    int x, y, z;
     int w;
     int r;
 
-    GTE_SET_BK(p >> 16, p1 >> 16, p2 >> 16);
-    s = gSinCos04[p & 0xFFF];
+    {
+        register int c0 asm("$2") = p >> 16;
+        int c1 = p1 >> 16;
+
+        do {
+        } while (0);
+        register int c2 asm("$8") = p2 >> 16;
+
+        GTE_SET_BK(c0, c1, c2);
+    }
+    {
+        register int k asm("$2") = p & 0xFFF;
+
+        s = gSinCos04[k];
+    }
     s1 = gSinCos04[p1 & 0xFFF];
     {
         int l1 = (s & 0xFFFF) | (s1 & 0xFFFF0000);
@@ -641,10 +650,6 @@ int CollFaceInsideLocal(CollFace *g, SVECTOR *c, int *d) {
     }
     return (u32)~r >> 31;
 }
-
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_04", CollFaceInsideLocal);
-#endif
 
 /* The distances of a and b from a plane (its angle in the low 12 bits,
  * its distance in the high 16), through the GTE; whether they're on

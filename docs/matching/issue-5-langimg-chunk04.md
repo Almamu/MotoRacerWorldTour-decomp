@@ -5,7 +5,7 @@ More of the code GCC 2.91.66 built between the classes: the sequence set
 and grids of 32-unit cells with a coarse index and GTE plane tests.
 One file, `src/langimg/chunk_04.cpp`, 0x8001983C-0x8001B778.
 
-34 functions: 25 match, 8 are parked, 1 is still asm.
+34 functions: 26 match, 7 are parked, 1 is still asm.
 over the large functions).
 
 ## The settings
@@ -45,7 +45,7 @@ found through `CName::Get`; `SeqSet` holds them along `Seq::m_next`).
 | `CollFaceContains`, `CollSurfaceFindFace` | match | a position in a grid, in a set of grids |
 | `CollFacesFind` | matched | the first of n grids |
 | `CollFindNearFace` | match | the grids' search (a grid, its neighbours, theirs) |
-| `CollFaceInsideLocal` | parked | whether a cell is inside a grid's four sides (GTE): registers and scheduling (5 aligned, group D25b) |
+| `CollFaceInsideLocal` | matches | whether a cell is inside a grid's four sides (GTE) (group D40) |
 | `CollEdgeDistances` | matched | a plane test through the GTE (group D24: register pins) |
 | `CollEdgeRatio`, `CollLerp`, `CollEdgeClamp` | match | a ratio, an interpolation, a plane crossing |
 | `CollFaceToLocal`, `CollFaceFromLocal` | match | positions to cells and back |
@@ -913,3 +913,27 @@ alone changes nothing: `p`, `p1`, `p2` declared in all six orders (set
 in the same order), and the background colour's three values as locals
 declared in all six orders, are all 5 with the same code. Only the order
 of the sets (the luids) reaches the schedule, not the pseudo numbers.
+
+## Group D40: `CollFaceInsideLocal` matches
+
+5 aligned to 0, with group D35c's sched1 rules (a pinned set isn't
+raised; the insn after a loop note is a barrier):
+
+- **The background colour's third value in `$t0`.** Pinned to `$t0`
+  (`s`'s register) in place, it took the register but its `sra`, no
+  longer raised, went above the other two and pulled `p2`'s load up
+  (15 aligned). Computed after the first two (into locals) and a
+  `do { } while (0)`, it follows them: 5, with the first two swapped.
+- **The first value in `$v0`.** Pinned to `$v0` as well: 1 aligned (the
+  other two orders, or the second pinned instead, also 1; the first
+  unpinned, 15).
+- **The table's `la` after the first index's `andi`.** The index in a
+  block-local pinned to `$v0` (`register int k asm("$2") = p & 0xFFF;
+  s = gSinCos04[k];`): the pin keeps the `andi` in its source place, and
+  as a hard register it isn't refused `$v0` by the colour's widened
+  range (unpinned, in a block of its own, the order is right but every
+  register rotates: 35 aligned, group D25c).
+
+`x`, `y` and `z` are no longer pinned (still 0 without). Each other pin,
+the barrier before the third table word and `r` are still needed (2 to
+34 without one).
