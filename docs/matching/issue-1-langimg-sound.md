@@ -58,7 +58,7 @@ Found in this order; each is a build setting, not source:
 | `func_80012080` | matches | a struct array and a plain `for` |
 | `func_80012120` | matches | an `int` parameter; the key loaded before the loop |
 | `func_80012FEC` | matches | an unsigned division; the `mflo` delay |
-| `func_800133A0` | parked | store order |
+| `func_800133A0` | matches | store order (group D40) |
 | `func_80011FCC` | matches | (group D27) a `goto` loop; each byte loaded into a variable of its own and copied to a `u8`; `OPAQUE(cb)` at the loop's top against GCSE's PRE |
 | `func_80013108` | matches | (group D1c) the slot a pointer stepped before the index |
 | `func_80012E58` | matches | (fourth pass) `u8 end = 0xFF` in the loop |
@@ -587,3 +587,32 @@ first: the two sets are folded back into one sum with the table's
 symbol, so alias.c still finds `D_800CA0F8` as the base. With the plain
 slot and the flags read into a local after `h`: 9, the parked form's
 count.
+
+## Group D40: `func_800133A0` matches
+
+9 aligned to 0 (40 instructions, the original's count; the parked form
+read the serial number twice, 41). From the form with the serial and the
+flags read into locals first:
+
+- **The loads before the slot's stores: `do { } while (0)`s.** The loop
+  note makes the insn after it a barrier in sched1 (group D35c's rule).
+  One before the slot's first store holds both loads above it (5
+  aligned with the serial pinned to `$a2`). A pinned set isn't raised,
+  so without the pin the serial's load drifts; with it, the order is
+  the original's.
+- **h's low bits before the loads, the `0` store right after the `id`
+  store.** A second `do` after `h`'s low bits (computed before the
+  loads, as `h &= 0x1F; h |= (id & 0x3FF) << 5;`: one statement leaves
+  the `andi` in a new register) and a third after the `0` store: every
+  instruction in the original's place. The barrier between the loads
+  and the stores is then no longer needed: the pinned loads, unraised,
+  float up to the barrier after `h` by themselves.
+- **The registers.** The flags pinned to `$v0`, and `OPAQUE(slot)` after
+  the slot's address: with the address traced to `D_800CA0F8`, local
+  alloc kept the slot in `$a0` and the table's `la` in `$v1` (13
+  aligned); through the asm, the slot takes `$v1` as the original's.
+  Pinning the slot instead does nothing (CSE reads the sum's pseudo at
+  each use and the copy dies).
+
+Each of the remaining workarounds is needed: without `OPAQUE` 13, the
+serial's pin 16, the flags' 5, either `do` 1 to 20.
