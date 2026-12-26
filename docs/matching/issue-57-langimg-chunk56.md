@@ -348,3 +348,22 @@ small globals.
 `SetCol56` (C++ declares it there): the same frame. As a struct of four
 bytes (`SImode`, kept in a register until its address is taken) it moves
 to 0x20 and the calls change (138 aligned).
+
+## Group D2 (tries, nothing kept)
+
+- `RacePanelSetLapTime` (4 off). The dashes' word is stored through `b +
+  0xBB` because the first CSE pass follows the jump into the dash branch
+  (`-fcse-follow-jumps` and `-fcse-skip-blocks` both off store through
+  `q`'s `$s0`, as the original). A second jump to the dash label (a
+  `goto`, as a probe) also stores through `$s0`, but the constant stays in
+  `$v1`. The original's `$a3` is the first register no pseudo of the
+  function uses, which is what reload picks, so the word looks reloaded
+  (rematerialised) rather than allocated. A separate variable for it, set
+  at the top, before the `if` or in the branch, with or without the `do`s
+  (24 variants): 4 at best.
+- `RacePanelSetLapTimes` (7 off). The colours as literals in each arm are
+  hoisted by `-fmove-all-movables` and get `$s5` and `$fp`, the -1 losing
+  its register (106 off). The original spills both colours (reloaded into
+  `$t1`, the first unused register) while `$fp` stays unused, so no plain
+  priority order explains it. With `-ffixed-30` as a probe one colour
+  still beats the -1 (53 off). Not kept.

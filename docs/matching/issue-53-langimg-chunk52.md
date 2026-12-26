@@ -467,3 +467,15 @@ the camera into `$s0`.
 - `func_80079DC0`'s `OPAQUE(k)`: without it 6 off; `&r` through a local pointer (6), `v = k`
   or `pc[3] = 0x2E` moved above `GTE_SET_ROT_VA`, or the `k` clamp moved there: 64 to 172
   off. Kept.
+
+## Group D2 (tries, nothing kept)
+
+- `DisplayDrawArea` (91 aligned): each packet's tail written as the
+  original's idiom (`p = gPacketNext; p[2] = 0x01000000; gPacketNext = (u8
+  *)(p += 2); p[1] = ...;`, the last step `p = gPacketNext; p += 2;
+  gPacketNext = p;`) with `buf` read at the top and shifted in the branch:
+  76 to 78 aligned (generated specs, 243 + 216 variants). Not committed:
+  more off by position (102), and the prologue still differs. The original
+  copies `x` and `y` out of `$a1`/`$a2` (to `$t2`/`$t1`) and loads
+  `gDrawBuffer` into `$a1`. Ours keeps `x` in `$a1` (global alloc's `buf`
+  avoids the register `x` prefers).

@@ -664,3 +664,18 @@ first (`a->vz`, `b->vz`) and then the words, in any of the 48 orders of
 the four in locals (with or without the `do`, 10-12 aligned); the
 original loads `a->vz`, `*b`, `b->vz` and then `*a`, with a nop before
 the `ctc2`s.
+
+## Group D2 (tries, nothing kept)
+
+- `CollEdgeDistances` (11 aligned): the four operand loads as statements
+  in every order (24), one or all in a `do`, three tails (504 variants):
+  9 aligned at best, by different instructions; not kept. Whichever
+  register `*b` gets decides the order: in `$a3` it must load after
+  `b->vz`, while the original's `$v1` leaves it free.
+- `CollFaceInsideLocal` (35 aligned): the background colour set first
+  (as the original, before any table address) is 40 aligned. With it, the
+  variables of the four table reads, the fourth plane's and the lookups'
+  order (384 variants): 36 at best.
+- `CollPosMove` (7 aligned, the prologue): the original's saves-first
+  prologue is unique among the 3+-save functions of the built `langimg`
+  (a scan of every prologue). No matched function shows how to get it.
