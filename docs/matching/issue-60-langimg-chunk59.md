@@ -60,7 +60,7 @@ globals.
 | `func_80087900` | matches | the voices' rates (the second quotient pinned to `$a0`) |
 | `func_800879D4`, `func_80087A14` | match | a grid's constructor and destructor |
 | `func_80087A58` | matches | the grid made |
-| `ScreenListSetLayout` | parked | the tiles laid out: registers |
+| `ScreenListSetLayout` | matches | the tiles laid out (mode 0's 2 pinned to `$s2`) |
 | `func_80088A08` | matches | the tiles resized |
 | `func_80088AA8` | matches | the tiles deleted |
 | `func_80088BBC` | matches | a tile made anew |
@@ -430,28 +430,42 @@ transformations then joined mode 3's `first = 0; prev = 0;` into `first
 
 ## Group D17
 
-`ScreenListSetLayout`: 26 to 7 aligned (329 to 28 off by position, 726
-instructions built, the original's 726). Two changes:
+`ScreenListSetLayout` matches (26 aligned before), with one register
+pin. The changes, in the order found:
 
-- Mode 1's third tile (`i == 2`) calls `ScreenSetY` in each arm of the
-  row test, `- y` written in both (`ScreenSetY(t, (g->m_h / 2 - x - y) <<
-  16);` and `ScreenSetY(t, (Sub59(g->m_h, x + 8) - y) << 16);`), not
-  through a `v` set in the arms and passed once. The original's arms each
-  load `g->m_h` straight into `$a1` and copy `t` into `$a0` in that load's
-  delay slot, then the row-0 arm jumps into the other's tail (`subu $a1,
-  $a1, $s4`, the call, the shift in its slot): cross-jumping merged the
-  two calls' identical tails. Through `v`, the value was a global pseudo
-  live across the join, global alloc gave it `$v0`, and `t`'s copy came
-  after the subtraction. 26 to 9.
-- The flag word `t->m_4C = !row ? 0x10 : 0x210;`: the original tests
-  with `bnez`, 0x210 in the slot. `row ? 0x210 : 0x10` gave `beqz`
-  (`row == 0 ? 0x10 : 0x210`, or an `if (!row)`/`else`, are the same as
-  `!row`). 9 to 7 with the first change, 26 to 24 alone.
+- The two-row mode's third tile (`i == 2`) calls `ScreenSetY` in each
+  arm of the row test, `- y` written in both (`ScreenSetY(t, (g->m_h / 2
+  - x - y) << 16);` and `ScreenSetY(t, (Sub59(g->m_h, x + 8) - y) <<
+  16);`), not through a `v` set in the arms and passed once. The
+  original's arms each load `g->m_h` straight into `$a1` and copy `t`
+  into `$a0` in that load's delay slot, then the first arm jumps into the
+  other's tail (`subu $a1, $a1, $s4`, the call, the shift in its slot):
+  cross-jumping merged the two calls' identical tails. Through `v` the
+  value was a global pseudo live across the join (`$v0`), and `t`'s copy
+  came after the subtraction. 26 to 9 aligned, 726 instructions built
+  (the original's length).
+- Its flag word `t->m_4C = !row ? 0x10 : 0x210;`: the original tests
+  with `bnez`, 0x210 in the slot (`row ? 0x210 : 0x10` gives `beqz`). 9
+  to 7.
+- Mode 0's `i == 2`: `register int two asm("$18") = 2;` at the top of
+  the loop's body, compared as `i == two`. Without it loop.c hoists one
+  pseudo for the 2 of every mode's `i == 2` (life 789), which gets no
+  register and is rematerialised into `$t0` at each compare; the
+  original sets `$s2` in the body (between `prev`'s last use and its
+  next set). 7 to 5.
+- The two-row mode clears `rowfirst` at the top of each row (group D5f's
+  reading of the original's `j` with the store in its slot; with the
+  changes above `y` no longer loses its register to it). 5 to 1.
+- The three-row mode clears `prev` there too (`prev = 0; rowfirst = 0;`
+  at the top of each row, `first = 0;` before the loop), instead of
+  `first = prev = 0;` before the loop and `prev = 0;` after each row: its
+  zero is then set last, among the `va_arg` loads, as the original's.
+  1 to a match. (`rowfirst = prev = 0;` matches too.)
 
-Left: mode 3's three zeroed locals (the original sets `$fp`, `$s3`,
-then `$s2` among the `va_arg` loads; here `$s2` comes first; the order
-of `first = prev = 0;` against the loads, split or chained either way,
-changes nothing), mode 1's `rowfirst = 0` (its store, see group D5f),
-and mode 0's `i == 2` constant, which the original keeps in `$s2` inside
-the loop's body.
-
+Linked, the build still differed in four bytes: the switch's jump table
+sent mode 1 to the two-row layout and mode 2 to the simple one, the
+other way round from the original's. `tools/try_func.py` ignores the
+table (it compares the function's instructions, and the table is data),
+so every count above said nothing about it. The parked C had the two
+case labels swapped; they are now the original's (`case 2` the two-row
+layout, `case 1` the plain list).
