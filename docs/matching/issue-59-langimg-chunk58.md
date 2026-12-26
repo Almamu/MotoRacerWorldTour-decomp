@@ -75,7 +75,7 @@ constants; the matched functions build the same with it).
 | Function | State | Notes |
 |---|---|---|
 | `func_80085258` | matches | five entries' flags set (the table declared small) |
-| `func_80085284` | parked | the bodies' markers on the map's edge, projected and sorted by distance (46 off, 15 aligned, group D36b) |
+| `func_80085284` | parked | the bodies' markers on the map's edge, projected and sorted by distance (16 off, 13 aligned, group D36b) |
 | `func_80085888` | matched | a settings block filled |
 | `func_80085900` | matched | the start's lights |
 | `func_80085C28` | parked | the start lights drawn: scheduling and registers (70 aligned, group D20e) |
@@ -726,7 +726,7 @@ shifts before the three moves, as one asm would); the light matrix's
 pointer reloaded into `b`'s dying `$s1` (the original's `$v0`); the
 screen position's `$a1` and the bounds' registers after it.
 
-## Group D36b: `func_80085284` (38 to 15 aligned, 71 to 46 off)
+## Group D36b: `func_80085284` (38 to 13 aligned, 71 to 16 off)
 
 Steps, each measured with `tools/try_func.py --aligned`:
 
@@ -756,7 +756,29 @@ three-output asm (117 to 123); `ix`/`iy`/`iz` read or summed in other
 orders (15 to 19); `sxy` pinned to `$a1` (34); `pv` also for
 `VecCopyT58` or for the three reads (one instruction longer).
 
-Left (46 off, 15 aligned): `list = 0` at the top (the prologue's order);
+Left at that point (46 off, 15 aligned): `list = 0` at the top (the prologue's order);
 the IR shifts interleaved with the moves (`$v1`/`$v0`/`$v1` for
 `$v0`/`$a0`/`$v1`) and `sz` in `$t0` for `$v1`; `ix`/`iy`/`iz` in
 `$v0`/`$a0`/`$v1` for the original's `$v0`/`$v1`/`$a0`.
+
+Then (46 to 16 off, 15 to 13 aligned): `list` pinned to `$s3` and set at
+its declaration, at the top as in the original. That replaces the old
+`list = 0;` after the first GTE moves, and the prologue's order is now the
+original's. Unpinned at the top it was 35. Set after `b`'s load, the
+pinned `list` is 27 off, 15 aligned: the original clears it before `b`'s
+load.
+
+From there, not kept: one `GTE_SET_IR` asm with the MAC read as three
+`GTE_MFC2`s (20 off, 18 aligned, but 2 opcode runs out of place for 4:
+the shifts come before the moves, as in the original, and the shifts and
+MAC reads then take `$t0`/`$a0`/`$v0` and `$v1`/`$v0`/`$a0` for
+`$v0`/`$a0`/`$v1` both times). The same with the MAC read as a two-output
+asm plus one `GTE_MFC2`, with the shifts in named locals, or with
+`d = sz + (sx + sy)`: also 18. The sum split around the third read: 387
+built. One `GTE_SET_IR` with the MAC read as one asm: 107 (the mask loses
+`$t2`). The IR read as one three-output asm: 115. `ix`/`iy`/`iz` read in
+the order 9, 10, 11 and/or `(iy << 16) + (ix & 0xFFFF)`: 14 to 17.
+
+Left (16 off, 13 aligned): the IR shifts between the moves (`$v1`/`$v0`/
+`$v1` for `$v0`/`$a0`/`$v1`), `sz` in `$t0` for `$v1`, and `ix`/`iy`/`iz`
+in `$v0`/`$a0`/`$v1` for the original's `$v0`/`$v1`/`$a0`.
