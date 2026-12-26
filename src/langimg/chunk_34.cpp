@@ -86,7 +86,6 @@ void func_800554E0(CModuleMr3 *o);
 // Two globals read as tables: each one's high half then gets a register of its own and the load
 // takes the %lo, where the plain globals are $gp-relative or one lw macro (chunk_37's D_800CC088)
 extern int D_800D5FC8Arr[] asm("D_800D5FC8");
-extern int *D_800C9EF4Arr[] asm("D_800C9EF4");
 void func_800557C4(CModuleMr3 *o);
 void func_80055614(CModuleMr3 *o);
 int func_8005663C(CModuleMr3 *o);
@@ -243,8 +242,12 @@ void func_80055650(CModuleMr3 *o, RaceEntry *b, int k) {
 }
 
 #ifdef NON_MATCHING
-// 703 off, 170 aligned (215 before group X1 read D_800D5FC8 and D_800C9EF4 as tables, which the
-// original loads with lui/lw, not $gp-relative). Shape right (28 opcode runs out of place; most of the rest is registers): the original saves $s7 too, walks D_800D5F84 with its own pointer, tests gGameMode with xori, and stores an entry's flags twice (three fields, then m_d) where this merges them; -fmove-all-movables (now the chunk's flag) put the loop's constants in saved registers (890 to 793 off).
+// 680 off, 134 aligned (215 before group X1 read D_800D5FC8 as a table, which the original loads
+// with lui/lw, not $gp-relative; 170 before group D14: the ok loop through a stepped entry pointer
+// with a block-local counter, gGameMode == 8 kept in a local (the original's xori/bnez), the bonus
+// loop's own counter and its table read whole into an int, the ranks' m_1E24[i]; with group X2's
+// blocks, 134). Shape right (30
+// opcode runs out of place; most of the rest is registers): the original saves $s7 too, walks D_800D5F84 with its own pointer, and stores an entry's flags twice (three fields, then m_d) where this merges them; -fmove-all-movables (now the chunk's flag) put the loop's constants in saved registers (890 to 793 off).
 int func_80051AE0__ret(void *s, CModuleMr3 *o, int i) __asm__("func_80051AE0");
 int func_8006BFEC__ret(void *c, int a, int b) __asm__("ReplayInputAddEvent");
 // Group X2: i declared in each of the three blocks that use it, the entries' flag loop stepping a
@@ -273,10 +276,14 @@ void func_800557C4(CModuleMr3 *o) {
             int k;
 
             ok = 1;
-            for (i = 0; i < 5; i++) {
-                if ((o->m_race->m_entries[i].m_flags & 0x7E) == 0x42 &&
-                    o->m_race->m_entries[i].m_flagBytes[1] != 4) {
-                    ok = 0;
+            {
+                RaceEntry *e = o->m_race->m_entries;
+                int j;
+
+                for (j = 0; j < 5; j++, e++) {
+                    if ((e->m_flags & 0x7E) == 0x42 && e->m_flagBytes[1] != 4) {
+                        ok = 0;
+                    }
                 }
             }
             if (ok) {
@@ -310,8 +317,7 @@ void func_800557C4(CModuleMr3 *o) {
         } while (--i >= 0);
         if (o->m_race->m_1E3C) {
             for (i = CountPlayers34(o->m_race) - 1; i >= 0; i--) {
-                // Through a pointer: m_1E24[i] adds the index and the base the other way round
-                RaceEntry *b = Bike34At(o->m_race, (&o->m_race->m_1E24[0])[i]);
+                RaceEntry *b = Bike34At(o->m_race, o->m_race->m_1E24[i]);
 
                 if (b->m_flagBytes[1] == 3) {
                     int t;
@@ -329,16 +335,21 @@ void func_800557C4(CModuleMr3 *o) {
                 }
             }
         }
-        if (!(gGameMode ^ 8) && D_800D5FC8Arr[0] == -1) {
-            RaceEntry *b = o->m_race->m_entries;
+        int champ = gGameMode == 8;
 
-            for (i = 0; i < 5; i++, b++) {
-                int lap = o->m_race->m_placeOf[i];
+        if (champ && D_800D5FC8Arr[0] == -1) {
+            RaceEntry *b = o->m_race->m_entries;
+            int j;
+
+            for (j = 0; j < 5; j++, b++) {
+                int lap = o->m_race->m_placeOf[j];
 
                 if (lap != -1 && (b->m_flagBytes[1] == 3 || (int)(b->m_flags << 26) >> 27 != 1)) {
-                    b->m_0C += D_800C9EF4Arr[0][lap];
+                    int t = D_800C9EF4[lap];
+
+                    b->m_0C += t;
                 }
-                D_800D5F84[i] = o->m_race->m_byPlace[i];
+                D_800D5F84[j] = o->m_race->m_byPlace[j];
             }
             func_80050F5C(o->m_race);
             func_80048CF4(o, D_800C6828, &D_800D5F08, func_8005102C(o->m_race, 0));

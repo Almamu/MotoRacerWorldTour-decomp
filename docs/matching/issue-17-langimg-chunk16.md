@@ -384,3 +384,38 @@ targets the aligned count ignores: when `abs(m_lean)` fails its bound, the
 original goes on to the next `else if` (`!m_braking`, `!m_boost`), so the
 bound is part of the `else if`'s condition and only the `m_lastBraking`
 / `m_lastBoost` test is nested.
+
+## Group D14
+
+`MotoTurn` from 205 to 185 aligned (1008 off by position, from 1044):
+
+- The slide's term `0x1000 - (m_2EC << 12) / 4000`: the build had
+  `/ 1000`, which uses the same magic number with `sra 6`; the original
+  shifts by 8 (`/ 4000`). Read the shift after a magic multiply, not only
+  the constant.
+- The gate `m_488` stored in each arm (`if (m_58 == 1) m_488 = 0x1000;
+  else if (throttle) { ... dot / 2 ... 0 } else m_488 = 0x1000 - dot *
+  2;`): cross-jumping leaves the one store at the join the original has,
+  and the `0x1000` is loaded again in the `beq`'s and `beqz`'s delay
+  slots as in the original. A `k` set to 0x1000 first and changed kept the
+  constant in a register (no change with `k = 0x1000 - dot * 2` either).
+- The clamped factor in a local before `VecMulFix(&w, g)` (the `do` around
+  `dot >>= 5` dropped): `&w` then goes in the call's delay slot.
+- The steering's `c` in one `MULSHIFT(b->m_424 * 0xB33 / 4096, ...)`: the
+  asm's output then goes straight into `c` (194 to 185); as two statements
+  the result was copied.
+
+Tried, no better: `CobjetMotoHumain *const b` (the #947 note on
+`func_80032A14`, 205 either way), the spin arm's copy through `u` or
+`&b->m_turnDir` directly, `u` set inside the `else if` arm or each arm,
+`&b->m_turnDir` instead of `u` after the join (185 to 204).
+
+Left, read in the dumps (`-da`): gcse's PRE finds the join's `u =
+&b->m_turnDir` partially redundant (each arm computes it) and inserts it
+at the end of the `m_4DA` arm's else (`PRE: end of bb 72, insn 3736`),
+deleting the join's; reorg then fills the `slti`/`bnez` slot with it,
+where the original fills it with `&v`'s `addiu` and keeps the join's
+`addiu $s5, $s4, 0x45C` (reached by every arm, the abs test's `bnez`
+jumping past it with the same `addiu` in its slot). Whatever stops PRE
+there (the expression not available at the join on some path) wasn't
+found.

@@ -80,7 +80,13 @@ static inline void LinkCopy(RacePos *d, RacePos *s) {
  * result first). Group 2o: the clamp's m_110 read through b->m_motor
  * again, so it is loaded again (lh) as in the original (252 to 244
  * aligned), and VecPerpY called through a void alias (241). Group D8:
- * the motor read through b->m_motor at every use, no local (205). */
+ * the motor read through b->m_motor at every use, no local (205). Group
+ * D14 (185): the slide's time divided by 4000 (the original's sra 8), the
+ * gate stored in each arm (one store after cross-jumping), the clamped
+ * factor in a local before VecMulFix and the steering's c in one MULSHIFT.
+ * Left: GCSE's PRE makes the join's u = &b->m_turnDir redundant by
+ * inserting it into the m_4DA arm's else, where the original keeps it at
+ * the join (reorg then fills a slot with it). */
 
 /* The bike's velocity blended toward its heading and slowed, then the
  * values at 0x39C, m_yawStep, m_yaw and 0xCC set from the speed, the slide
@@ -110,28 +116,22 @@ void MotoTurn(CobjetMotoHumain *b) {
     w = b->m_velocity;
     b->m_488 = 0;
     if (dot < 0x20000) {
-        do {
-            dot >>= 5;
-        } while (0);
-        VecMulFix(&w, CLAMP16(dot, 0, 0x1000));
-    }
-    {
-        int k = 0x1000;
+        int g;
 
-        if (b->m_58 != 1) {
-            if (b->m_throttleHeld) {
-                if (b->m_58 != 0 && S8(b->m_4D8)) {
-                    k = dot / 2;
-                } else {
-                    b->m_488 = 0;
-                    goto set;
-                }
-            } else {
-                k -= dot * 2;
-            }
+        dot >>= 5;
+        g = CLAMP16(dot, 0, 0x1000);
+        VecMulFix(&w, g);
+    }
+    if (b->m_58 == 1) {
+        b->m_488 = 0x1000;
+    } else if (b->m_throttleHeld) {
+        if (b->m_58 != 0 && S8(b->m_4D8)) {
+            b->m_488 = dot / 2;
+        } else {
+            b->m_488 = 0;
         }
-        b->m_488 = k;
-    set:;
+    } else {
+        b->m_488 = 0x1000 - dot * 2;
     }
     b->m_488 = CLAMP16(b->m_488, 0, 0x1000);
     VecShrTo(&v, &h, 8);
@@ -174,7 +174,7 @@ void MotoTurn(CobjetMotoHumain *b) {
     e = MotoWobble(b);
     a = 0;
     if (S8(b->m_2E3)) {
-        a = 0x1000 - (b->m_2EC << 12) / 1000;
+        a = 0x1000 - (b->m_2EC << 12) / 4000;
         if (b->m_state->m_00 & 4) {
             a = -a;
         }
@@ -182,8 +182,7 @@ void MotoTurn(CobjetMotoHumain *b) {
     }
     c = 0;
     if (S8(b->m_416) && b->m_58 == 2) {
-        c = b->m_424 * 0xB33 / 4096;
-        c = MULSHIFT(c, b->m_motor->m_120, 12);
+        c = MULSHIFT(b->m_424 * 0xB33 / 4096, b->m_motor->m_120, 12);
     }
     force = (b->m_steer + e + a + c) * f;
     if (sc != 0x1000) {

@@ -428,3 +428,16 @@ in both the `m_490 == 2/5` branch (`j = n->m_1B4.m_lane; k = j;`) and
 the bits block: 6, with the same registers (CSE uses the load's pseudo).
 A row pointer local with `j`: 6. `done` reused for the lane (global, so
 sched1 moves its load first): 16.
+
+
+## Group D14
+
+`func_80068B60` 162 to 157 aligned: the height map's cell read through a
+pointer to the position (`Vector3 *pos = &m->m_64;` in the `p` arm). The
+original reads `vx` at 0x64 off the bike and `vz` through `$s2 =
+&m->m_64` (set in the `bnez`'s slot, then used again for the wall's
+copy); ours now has the pointer but CSE still folds both reads. As an
+inline taking the pointer (`MapHeight43(p, &m->m_64)`), the same. The
+cell's kind (`m_220->m_00->m_04 & 7`) is `lb` in the original: GCC
+narrows the `s8 & 7` to `lbu`, also through an `int` local. The hoisted
+stack addresses (above) are still the main difference.

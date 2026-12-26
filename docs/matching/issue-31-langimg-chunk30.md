@@ -202,3 +202,17 @@ A script applied each transformation that matched or moved a parked function sin
 `func_8004D734`: 291 to 258 aligned. `VecAddTo` and `VecDivTo` are called as `void` (291 to 273 and 265). Three `VecCopyL30` sources (`e`, `at`, `r`) are passed through block-local pointers, and `o` is declared `CModuleMr3 *const`. After that, X1's transformations add one `do` as a block (257), which isn't kept.
 
 `func_8004E99C`: 112 to 111 aligned, with `MatRotationY` called as `void`.
+
+## Group D14
+
+`func_8004D734` (read at 291 aligned, before group X2's 258). `--fields`: the original's
+copies into `m_110`, `m_104` and `m_128` store their first word at the
+field's offset off `c` (`sw $v0, 0x110($s5)`) and the other two through
+the saved pointer (`sw $v1, 4($s7)`), six times where ours stores all
+three through the pointer (`sw 0x0` 6/0). Written `VecCopyL30(&c->m_110,
+...)` at those copies (the pointer kept for the other uses), the stores
+come out as the original's, but the pointers' registers and the frame
+move: 302 aligned for the 0x110 copies, 416 for 0x104, 291 for 0x128; all
+the block's uses through `&c->m_...` 399-415. One at a time, only the
+second `m_104` copy (line 544) gains (289): kept out, too small to
+judge with the frame still 8 bytes short.
