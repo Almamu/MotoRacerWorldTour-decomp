@@ -674,3 +674,39 @@ the assembler's `sw sym` and `div` macros, `$k0`/`$k1`, a `jr` other than
 close to an `mfhi`/`mflo` or a branch into another function. The marked
 parked functions are compiled code and stay parked; none was added to
 `config/langimg/handwritten.txt`.
+
+## Group D22: `SkidMarksDrawSeen` is compiled
+
+Written in C (parked under `NON_MATCHING`, 198 aligned as built, 190
+with `-msplit-addresses`; 284 instructions to 282), it reproduces, split,
+the original's frame and its first 95 instructions exactly:
+
+- The `$s6` "scratch register" is reload's spill register. The function is
+  a leaf with more live values than registers: the camera's position (0,
+  4, 8), `len` (0xC), the OT (0x10), the sprite's three words (0x14 to
+  0x1C), the two restart pointers (0x20, 0x24) and the z field's pointer
+  (0x28) are pseudos that got no register, and `p` stays in the caller's
+  slot (0x58). Declared in that order, reload gives them those slots (it
+  numbers them in declaration order). `$s6` restored after its last use
+  is sched2's epilogue, as `FrustumScanSpan`'s.
+- `rtpt` and `avsz3` without `nop`s are `GTE_RTPT_B` and `GTE_AVSZ3`.
+- The original splits `D_800CC0E8`'s address (`lui $v1, %hi`, `lw $v0,
+  %lo($v1)`): read as `D_800CC0E8[0]` with split addresses. chunk_07 can't
+  be built that way: `SkidMarksCull`, just before, then splits
+  `&gFrustum` where the original has one `la`. So the function likely
+  comes from a file of its own; matching it needs a chunk split off
+  chunk_07 (a re-split), with its own flags. (A first try seemed to show
+  the whole chunk matching split: changing a chunk's `_CFLAGS` in the
+  Makefile doesn't rebuild its object, so that `make` linked the old one.
+  Touch the source, or `make clean`, after changing flags.)
+- `seen` pinned to `$a1` (the original never copies it), `code` to `$t9`.
+- 0x12CC is a count after the pool (`SkidMarksDrawn`, a local wrapper):
+  adding the field to `SkidMarks` changes `SkidMarksCull`'s code.
+
+Left: global alloc in the loops. The original spills the z field's pointer
+and keeps 0x3E000000 in `$s7` and -32000 in `$s5`, both set per mark (loop
+invariants of the node loop); here the pointer gets `$s4`, 0x3E000000 is
+rematerialised at its stores, and the mark's coordinates and the quad's
+corners take other registers. The function stays in
+`config/langimg/handwritten.txt` until it matches, with its comment
+corrected.

@@ -4136,6 +4136,19 @@ words into locals and store them, which an inline function gives:
 `func_8001363C`). libgte's `copyVector` macro shape and field-by-field
 assignments were further off.
 
+A struct copy is a block move to CSE: it forgets every memory value, so
+a copy of the same vector just after reads it again. When the original's
+second copy stores the registers the first loaded (`r = s3` and the
+position's copy, chunk_50's `CanimMoveCurve`), copy through three ints
+(`VecCopyL50(&r, &s3)`). The block move's temporaries are also pseudos
+global alloc can give saved registers: the same function's
+`pb = *nb->m_pos;` took `$s1`, `$s2` and `$t8` and pushed `a0` out of
+`$fp`; read into three ints and stored, it took `$a0`, `$v1` and `$t0`
+(54 aligned to a match, group D22). And addresses of locals the original
+keeps across calls (spilled to the frame or in a saved register) are
+pointer locals passed to the calls, in the order the original sets them:
+`Vector3 *p1 = &s1; Vector3 *p3 = &s3; Vector3 *p2 = &s2;` (162 to 37).
+
 A 2-aligned struct copied with `lw`/`sw` can also be copied through a
 cast to a struct of three `int`s, when nothing else about the struct
 says it held one (`Words3`, chunk_45's `ReplayInputRead`).
@@ -7384,6 +7397,15 @@ first try. `addi`, `add`, `sub` and `neg` in ordinary code (not
 register are what mark the truly hand-written ones (chunk_74's six,
 chunk_61's strips: `addi $a2, $zero, -0x10`).
 
+**A scratch register spilled to and reloaded from the frame is reload's
+spill register.** chunk_07's `SkidMarksDrawSeen` was listed as hand-written
+for `$s6` loaded from and stored to 0 to 0x28 between uses: a leaf with
+more live values than registers, whose pseudos without a register get
+those slots (in declaration order) and go through the spill register at
+each use. Its parked C gives the frame and the first 95 instructions
+(group D22). A frame like that, or a parameter kept in the caller's slot
+(`lw $s6, 0x58($sp)`), is GCC's.
+
 Stays assembly: a run of it at the end of a chunk becomes its own `asm`
 segment (`asm/sces/vlc.s`); a single function inside a chunk is listed in
 `config/<target>/handwritten.txt` (it keeps its `INCLUDE_ASM` and counts
@@ -7556,6 +7578,11 @@ what still differs, and its `INCLUDE_ASM` under `#else`. Its `.s` stays.
   chunk_40's `BikeDraw` was parked with `m_304 ? &Anim::DrawKind1 :
   &Anim::DrawKind1Lit` reversed, and only `tools/diff_func.py` on the
   linked build showed the two `%lo`s swapped.
+- **A chunk's flags changed in the Makefile don't rebuild it.** The
+  objects depend on their sources, not on the `_CFLAGS` lines: after
+  changing one, touch the chunk's source (or `make clean`) before trusting
+  `make`'s `OK`. Group D22 read chunk_07 as matching with split addresses
+  from a stale object (its `SkidMarksCull` doesn't).
 - **`make` stays the judge.** An object compiled by hand, or by a
   permuter script, can differ from the build's in flags; `make` with both
   `OK` lines is the only proof.

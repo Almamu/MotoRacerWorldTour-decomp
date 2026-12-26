@@ -408,3 +408,12 @@ step on, the original computes `&secs[s]` from `s` each time (`sll`,
 its own and zeroes it with `s`. X1's `pt` as `u16` (157) adds five
 `andi 0xFFFF`, and `big` as `s16` truncates 0x1388000 (the original
 loads it with `lui`/`ori`), so neither is kept.
+
+## Group D22
+
+`func_80065954` (177 aligned, unchanged, not attempted past the opcode
+diff). The original computes each `NEXT42`'s `&secs[s]` from `s` again
+(`sll`, `addu`, `sll`, `addu`: `s * 20`), where GCC keeps `s * 4` in a
+register of its own, zeroed with `s` (`addu $s3, $zero, $zero` beside `s =
+0`), so the stop's search and mode 2's steps are laid out 35 and 44
+instructions apart. That is the structure to fix before any pin.

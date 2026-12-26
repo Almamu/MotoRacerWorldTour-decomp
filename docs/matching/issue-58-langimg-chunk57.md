@@ -793,3 +793,36 @@ the assembler's `sw sym` and `div` macros, `$k0`/`$k1`, a `jr` other than
 close to an `mfhi`/`mflo` or a branch into another function. The marked
 parked functions are compiled code and stay parked; none was added to
 `config/langimg/handwritten.txt`.
+
+## Group D22
+
+`func_80084E1C`: 163 to 93 aligned (126 by position from 257), its
+opcodes and frame now the original's. In order:
+
+- `D_800CBD68` and `D_800C8A60` through small `__asm__` aliases
+  (`extern int D_800CBD68_la __asm__("D_800CBD68");`): each use is its own
+  `la`, so the markers' field bases are `D_800CBD68+8` and `+0xC` as
+  constants (the symbols the disassembly calls `D_800CBD70` and
+  `D_800CBD74`) instead of offsets from a pointer kept in a saved register.
+- Each arm's draw mode written as chunk_68's (`q = gPacketNext; q[5] =
+  0x01000000; q += 5; q[1] = 0xE1000200;`), `gOt + 1` read into a local
+  before the store of `gPacketNext` (chunk_68's block), and the first
+  `ADD_PRIM57` given `gPacketNext` itself (270 instructions).
+- Arm 2's `x2 = x - 4` set before `y` is read, and both offsets in locals.
+- The count's loop on its own pointer (`e`, from `&m_2E8[4]` down to `b`),
+  so the markers' loop walks `b` from the first without a copy; the list
+  walked through its own pointer (`for (p = list; ...)`), so `list` stays in
+  `$a1` until the call and is copied after it.
+- `*bp++ = b->m_30;` after the bitfield stores (`m_04`, `place`, `who`):
+  the load's short life leaves `$a2` free for 0xFF0000, so -0xF1 loses its
+  register and is rematerialised in `$s4` in the loop, and `a` gets `$fp`,
+  `me` `$s6` and `s` `$s7`, as the original's (123 to 99).
+- `fl` pinned to `$v1` (99 to 95), the colour table's alias (93).
+
+Left: `edge` computed before `show` into `$t0`; the markers' base and
+`b + 0x43` in each other's registers; the `m_30` load and `*bp` store
+scheduled later than the original's (every order of the six statements was
+tried; this one is best); arm 1's `y + 4` computed earlier; and the arms'
+last pointer copied to `$v0` before the join's `+ 8` (`r = q` in each arm
+gave 144, a separate join pointer nothing). A `$t0` pin on `edge` and pins
+on `n` and `list` made it worse (128, 134).
