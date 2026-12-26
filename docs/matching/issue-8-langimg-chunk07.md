@@ -906,3 +906,28 @@ No form of the sums changed the code (80 tried: temporaries, the halves
 in locals, the corner's x in a local or inline); `xy0` unpinned is 29
 (it takes `$t8`, the marks' pointer `$t7`). The `nop` before the `rtpt`
 (the original's `lh $t2, 0x26`, then `nop`) is still unexplained.
+
+## Group D62: `SkidMarksDrawSeen` (24 to 18 aligned)
+
+Still parked, 282 instructions.
+
+- Each arm's stores in the original's order, read off its `sw`s: the
+  gouraud arm's two colours (`pk[1]`, `pk[4]`), its two codes (`pk[7]`,
+  `pk[10]`), then the tag `c0`, `uv0`, `tp`, `uv2`, `uv3`; the flat arm's
+  in packet order (`c1`, `code`, `uv0`, `tp`, `uv2`, `uv3`). The first
+  arm's `lui $s6, 0xC00` now comes first, as the original's (24 to 20),
+  and the second arm matches (18). Both arms fully in packet order: 23.
+- Tried, nothing better: the node sums' loads in each source order at
+  the first node and in the loop (no change at the first node: the
+  pinned `z1`'s `lh` goes first whatever the order, a hard register's
+  set; without its pin, 21-30), `xy0` built through a temporary
+  (`u32 t = x & 0xFFFF; xy0 = t | (y << 16);`, or the whole value in a
+  temporary: no change), the far corner's two `lb`s first, and
+  `GTE_RTPT()` (two `nop`s, 284 built) or `next`'s load after the
+  `rtpt` (283).
+- Left: the node sums' temporaries and their loads' order (the original
+  loads `m_06` into `$v1` first; ours `m_16` into the pinned `$t1`) and
+  the `nop` between `next`'s `lh` and the `rtpt` (maspsx only adds one
+  after a load when the next instruction reads its register, and `.word`
+  doesn't; the original's may have been an asm whose text names `$t2`, or
+  one with a `nop` of its own).

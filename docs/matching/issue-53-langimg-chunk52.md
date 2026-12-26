@@ -668,3 +668,34 @@ local. The high halves are still swapped.
   original's two copies (`addu $t6, $a1`, `addu $v1, $t6`) are missing
   (120 built, 49). Variants keeping a copy (`p = q;` before the link,
   `pk` locals, `q + 2` for the end): 121-122 built, 46-61.
+
+## Group D62 (tries, nothing kept)
+
+`DisplayDrawArea` (32 aligned, unchanged). #1111's lead, the second
+branch written like the first (`q[1]` stored, then `gPacketNextArr[0] =
+(u8 *)q;`, then the link reading `gPacketNextArr[0]`): the original's
+link packet is a copy of `q` (`addu $t6, $a1`) and the end a copy of
+that (`addu $v1, $t6`); ours links `q` itself (120 built, 49). What CSE
+does: the link's load is replaced by `q`, the register `q` is the class's
+first, so every use of the load's pseudo becomes `q`.
+
+- `KEEP_LIVE_G(q)` or `KEEP_LIVE(q)` after the link, before it, or after
+  the end: 49-53, no copy (CSE has already substituted `q`).
+- The link read through a `const` alias of `gPacketNext` (`extern u8
+  *const gPacketNextC[] asm("gPacketNext");`): CSE doesn't see the store
+  of `q` through it, so the link loads `gPacketNext` (`lw`, not the
+  original's copy): 49-50, also with the end through the alias. (A
+  non-const second alias for the store would be wrong code: CSE would
+  keep the stale value for the plain name.)
+- `OPAQUE` on a copy of `q` for the link (`pk = q; OPAQUE(pk);`), with
+  the end from `pk` or from `gPacketNextArr[0]`: 50-52.
+- `q` pinned to `$a1` (the original's) for the second packet: the first
+  copy (`addu $a1, $t6`) comes out, the link still takes `q` (51). The
+  link's packet pinned to `$t6` too: the copy is there but placed after
+  the `gPacketNext` store, the first branch's links move to `$t7`
+  (47-51).
+- The high halves' lives lengthened with `KEEP_LIVE_G(gOtArr[0])` (or
+  `gOtBufferArr[0]`) after a branch's second link or at its end, so the
+  other half would be allocated first: the asm's operand is then the
+  memory word, not a constant, and it costs instructions (123-126 built,
+  39-62 aligned).

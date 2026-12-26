@@ -614,3 +614,26 @@ Left: the clamp's copy into `$v1` in the branch's delay slot and the pos
 copy's registers (the original builds `&pos` in `$v1` for the copy and
 again at the inner loop's entry for the spill slot 0x90, ours keeps one,
 set at the top), then the particle's `+ 0x2584` after the second sum.
+
+## Group D62: `ParticlesEmit` (48 aligned, unchanged)
+
+- **chunk_06 doesn't include `match.h`.** An `OPAQUE` or
+  `DELAY_SLOT_BARRIER` written in it compiles as a call to an undeclared
+  function (g++ 2.91 only warns; a `jal` and its argument moves come
+  out), so group D57's `OPAQUE` tries here measured calls. Rerun with
+  the include: `OPAQUE` on the loop's `pp` or `KEEP_LIVE_G(pp)` 48 (no
+  change), on the pos copy's pointer 53, the clamp through an `OPAQUE`d
+  copy 49-51.
+- **The `+ 0x2584` after the second sum.** `p = (Particle *)((u8 *)ps +
+  k * 96);` early and `p = (Particle *)((u8 *)p + 0x2584);` after the
+  second `VecAddTo`: the small offsets of the original's stores, but the
+  add rises above the call (`p` crosses calls, so sched1 doesn't tie it
+  to the call): 79. A `DELAY_SLOT_BARRIER()` between the call and the add
+  keeps it below, right after the call (the original's is after the
+  `q.vx` and `m_02` loads): 78, and the loop's entry changes (the table
+  and `ps` reloads). A fresh pointer (`it = pb + 0x2584`) stays below the
+  call by itself, but CSE folds each field's address into `pb + 0x2584 +
+  off`, so `pb` lives on and `it` takes `$t2` (73). With the `do`
+  around `k`'s read dropped, `k`'s `lh` moves to the original's place
+  after the first spread's loads, but the build is 335 instructions
+  (53). None kept.

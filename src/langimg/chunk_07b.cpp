@@ -53,8 +53,10 @@
  * a register, see below) and size and xy0 pinned: 32 aligned, 282 instructions.
  * Group D57: the two constants' sets unraised (OPAQUE), size = 1 before the moves, and the
  * stores' and node sums' order from a search: 24 aligned.
+ * Group D62: each arm's stores in the original's order (the gouraud arm's two colours, its two
+ * codes, then the tag and the sprite's words; the flat arm's in packet order): 18 aligned.
  * Left: the node sums' temporaries ($a0 for $v1, xy0's own $t7 for the halves) and their loads'
- * order, a nop before rtpt, and the first arm's c0 store. */
+ * order (the pinned z1's load goes first whatever the source order), and a nop before rtpt. */
 // The skid marks' sprite: uv0 and clut, uv1 and tpage, uv2, uv3
 struct SkidSprite {
     u32 m_00;
@@ -224,16 +226,16 @@ void SkidMarksDrawSeen(SkidMarks *p, u8 *seen_) {
 
                         GTE_AVSZ3();
                         lim = len - 5;
-                        // The stores' order (both arms, and the node sums above) from a
-                        // scripted search (D57): the spill register's reloads place them
+                        // Each arm's stores in the original's order (D62; D57's search had found
+                        // the node sums' order above): the spill register's reloads follow it
                         if (next == none) {
-                            pk[4] = gt;
                             pk[1] = gt;
+                            pk[4] = gt;
+                            pk[7] = code;
                             pk[10] = code;
+                            pk[0] = c0;
                             pk[3] = uv0;
                             pk[6] = tp;
-                            pk[7] = code;
-                            pk[0] = c0;
                             pk[9] = uv2;
                             pk[12] = uv3;
                             GTE_SWC2(12, 8, pk);
@@ -243,9 +245,9 @@ void SkidMarksDrawSeen(SkidMarks *p, u8 *seen_) {
                             pk[11] = sx1;
                         } else {
                             pk[0] = c1;
-                            pk[5] = tp;
-                            pk[3] = uv0;
                             pk[1] = code;
+                            pk[3] = uv0;
+                            pk[5] = tp;
                             pk[7] = uv2;
                             pk[9] = uv3;
                             GTE_SWC2(12, 8, pk);

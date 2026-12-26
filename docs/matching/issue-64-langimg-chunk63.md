@@ -809,3 +809,31 @@ parked.
 - Left: `s`'s address after the `ctc2`s, the triangle's `q` in `$a3`
   (the depth's pin; the original's `$a0`), the depth sum's order and
   registers, two spilled values swapped (`$t8`/`$t9`) at the end.
+
+## Group D62
+
+`AnimDrawKind1Lit` 32 to 7 aligned (44 to 13 off by position), 849
+instructions, still parked. Each step measured on the one before:
+
+- **`s`'s address**: `s = &sub;` moved before the lens quotients (`d = ln
+  / (w * 3);`) with `KEEP_LIVE_G(s);` after the two `ctc2`s (an empty
+  asm using it; `match.h` is now included). Its `addiu $s1, $sp, 0x10`
+  then comes before the bias's `addiu`, as the original: 32 to 31.
+  `KEEP_LIVE` is the same here; `OPAQUE(s)` there or right after the
+  set is far worse (83-96); the set at the top without the asm, 19 (on
+  the final source).
+- **The depth sum's last steps in a variable set twice**, AnimDrawKind1's
+  form (`int y = z + b; y = (y - sub.m_10) & 0x1FF; u_long *o = ot +
+  y;`): the original's `$v1`/`$v0` for them, where in one expression
+  they stayed in the pinned `z`'s `$a3`: 31 to 11. `y -= sub.m_10;` then
+  `& 0x1FF` at the use is 31; one statement, 27.
+- **The triangle's copy of `p` a block-local** (`u_long *qt = p;` in
+  the triangle's arm, for its three `swc2`s, where it shared the quad's
+  `q`): `$a0`, as the original, where `q` took `$a3`: 11 to 7. Pinned
+  to `$a0` it is far worse (850 built); `q` itself pinned there, 231.
+- Left: the order of the depth sum's first block. The original computes
+  `tab5`'s index (`>> 22`) and loads it before `tab`'s (`>> 14`), and
+  reloads the spilled `tab` (`lw $t9, 0x58($sp)`) early; ours computes
+  `tab`'s index first. The two reads, `b` and `sub.m_10` in every
+  order (24 orders, as block-local temporaries), the `tab5` read first
+  or its index in a local: 7 at best.
