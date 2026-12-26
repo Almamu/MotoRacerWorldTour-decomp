@@ -783,3 +783,13 @@ the lens's `$a0` pin 104 to 109); `GTE_SWC2` through an `"=m"` operand
   the sprite table's address `$s3` (the original's `$s3` and `$s4`), and
   the rest moves: 111 aligned. Moved to `p[9]` instead: 98, the two
   halfwords' registers swapped the other way.
+
+## Group D37: `SkidMarksDrawSeen` (110 aligned, unchanged)
+
+`tools/regprio.py` on the parked C: `pk` is allocated second (priority
+46622) and takes `$t0`; `tp` (2222) and the textures' words get no
+register. The original keeps `tp` in `$fp` (`or $fp, $a0, $v1`),
+`0x3E000000` in `$s7`, -32000 in `$s5`, and spills the z field's
+pointer (the giv off `s`, `0x28($sp)` through `$s6`); ours gives `$s7`
+and `$fp` to `sx0`/`sx1`. More weight on `tp` (`pk[6] = tp` in a `do`,
+or `pk[5]`'s `do` doubled) is much worse (157-159).

@@ -482,7 +482,7 @@ static inline int OfKind36e(Race *r, int kind) {
 // The kinds of tracks with the second set of tunes
 #define KIND36(k) ((k) == 1 || (k) == 2 || (k) == 4 || (k) == 5 || (k) == 6)
 
-// 1147 instructions as the original; 39 differ (22 aligned), registers but one delay slot.
+// 1147 instructions as the original; 32 differ (18 aligned), registers only.
 // Group D14 (71 to 46 alone, 41 with group X2's aliases): the mode 3 bikes read from m_1E2B[i] (not
 // m_1E24[i + 7]: --fields showed the original's lb 0x1E2B), the marks' and the last loop's entries
 // through stepped pointers, and the placement loop's counter a block-local with the index taken
@@ -490,10 +490,13 @@ static inline int OfKind36e(Race *r, int kind) {
 // first bike taken first, a function-scope r for the 1E08 test, the marks through a pointer and
 // the slots' entries indexed twice. Group D20f (30 to 25): m_498's first clear and the last loop's
 // counter pinned. Group D20g (25 to 22): Mr3ClearPlace's loop argument pinned, the third count's
-// end first, the last loop's first entry set in its init.
-// Left: o->m_race read into $a3 in a few blocks where ours takes $v1 (HUD count, 1E08 and 1DF4);
-// the two OfKind36 counts on a copy of r ($a3 to $a2) with their pointers recomputed; the tune's
-// a[k1] stores; Mr3ResetEntry's last argument in the call's slot (the original's is a[i]'s store).
+// end first, the last loop's first entry set in its init. Group D37 (22 to 18): a[i]'s store
+// before Mr3ResetEntry through a pointer taken at the body's top, the tune's pair stored at the
+// join with the index pinned.
+// Left: o->m_race read into $a3 in a few blocks where ours takes $v1 (HUD count, 1E08 and 1DF4:
+// one GCSE/PRE register for all three, which the original gives $a3 and ours $v1); the two
+// OfKind36 counts on a copy of r ($a3 to $a2) with their pointers recomputed; the tune's else arm
+// (x and y swapped there to give x $v0).
 /* The race (re)started: its settings registered on the first start, the HUD's messages set up,
  * the tune chosen, the bikes, cameras and racers reset; or, when the replay can't start, the
  * race's two handlers called instead. */
@@ -593,15 +596,26 @@ void func_8005A59C(CModuleMr3 *o) {
             } else {
                 int a[2];
                 int k = o->m_race->m_10->m_state;
+                int x, y;
 
+                // The pair stored at the join, as the original interleaves the stores with the
+                // index's sll and the address (group D37). y set first in the else arm: x and y
+                // then live as long, and x, allocated first, takes $v0 (with x first in both
+                // arms, x lives longer and y takes $v0: 23 aligned; the original has x first).
                 if (KIND36(k)) {
-                    a[0] = 2;
-                    a[1] = 5;
+                    x = 2;
+                    y = 5;
                 } else {
-                    a[0] = 8;
-                    a[1] = 9;
+                    y = 9;
+                    x = 8;
                 }
-                D_800CB3A0 = a[k1];
+                // Pinned: $a0 has many sets, so sched1 doesn't raise the sll as a birth and it
+                // stays above the stores (plain, or a[k1]: 23 aligned)
+                register int off asm("$4") = k1 << 2;
+                a[0] = x;
+                a[1] = y;
+
+                D_800CB3A0 = *(int *)((char *)a + off);
             }
             music = D_800CB3A0;
         } else {
@@ -742,14 +756,16 @@ void func_8005A59C(CModuleMr3 *o) {
             for (; i < n; i++) {
                 int k = (&D_800D5F70_s)[i];
                 RaceEntry *b = &r->m_entries[k];
+                // a[i]'s address taken here, so &a's GCSE copy lives two insns in the loop and
+                // loop.c hoists it (one insn: "not desirable"), and the address is a reduced giv
+                // stepping $s2 as the original's (group D37). The store before the call goes in
+                // its delay slot, as the original's; a[i] = i there was 31 aligned.
+                int *pa = &a[i];
 
                 if ((((u32)b->m_flags >> 6) & 1) &&
                     (u32)(((int)(b->m_flags << 26) >> 27) - 1) < 2) {
-                    // The call before the store to a, in a do (the sweep's; 78 to 72 aligned)
-                    do {
-                        Mr3ResetEntry(o, b, k, i);
-                    } while (0);
-                    a[i] = i;
+                    *pa = i;
+                    Mr3ResetEntry(o, b, k, i);
                     r = o->m_race;
                 }
             }

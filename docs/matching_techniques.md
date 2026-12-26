@@ -1242,6 +1242,11 @@ hazard`). Group 3u's readings:
   elsewhere, or set it twice (`OPAQUE` twice on a copy). chunk_70's
   `CardDrawGauge` (group D35c): the method pinned to `$v0` put its load
   above the adjustment, and the display, live over both, took `$t0`.
+- A store whose index's `sll` the original puts above it, at a join of
+  two arms: write the values in the arms and the stores after the join,
+  and pin the index to a register with other sets (`register int off
+  asm("$4") = k1 << 2;`) so its `sll` isn't raised as a birth
+  (chunk_36c's `func_8005A59C`, the tune's `a[k1]`, group D37).
 - A loop note (from a `do { } while (0)` macro such as `ADD_PRIM`) makes
   the insn after it a barrier in both schedulers: everything later
   depends on it. When an insn right after such a macro holds back
@@ -1249,6 +1254,16 @@ hazard`). Group 3u's readings:
   (`CLOBBER_REG` of the register that insn sets, so local alloc still sees
   that register taken next to the macro's asm). `CardDrawGauge`'s
   `0xE1000220` above `d`'s copy (group D35c).
+  The same note holds a reload's copy under the address it should
+  precede: in `ADD_PRIM(gOt + 1, gPacketNext)` the `gOt` load is the
+  insn after `NOTE_INSN_LOOP_BEG`, reload's copy of the packet and the
+  table's `addiu` both hang off it at the same priority, and the copy
+  (later luid) goes after the add, leaving a `nop` in the load's slot.
+  `ADD_PRIM_E` (a statement expression, no notes) lets the add outrank
+  the copy, which then fills the slot (chunk_58's `func_80085C28`, group
+  D37). If the `do`'s register weights are needed, keep the `do` with
+  an empty `DELAY_SLOT_BARRIER()` as its first statement: the barrier is
+  then the empty asm.
 - The two together place a pinned value: unraised, a pin's set floats to
   the top of its block (backwards, it loses every tie), and an empty
   `do { } while (0)` just before it holds it below everything written
@@ -4305,7 +4320,9 @@ buf;` as the body's first statement, with `bp[k]` at the use, makes that
 address live across the body: loop moves it out and reduces the giv
 (chunk_69's `BdVitesseUpdate`, 52 to 29 aligned with the counter fix
 below). The pointer set before the loop is worse: it is then a variable
-of its own in a saved register.
+of its own in a saved register. chunk_36c's `func_8005A59C` (group D37):
+`a[i] = i` moved before a call lost its giv the same way; `int *pa =
+&a[i];` near the body's top and `*pa = i;` at the store brought it back.
 
 **A later loop's counter in an earlier variable.** When the original's
 counter for a later loop sits in the register of a variable the earlier
