@@ -76,7 +76,7 @@ globals `D_800CB3A0`, `D_800CB3BC` and `D_800CB3C4`.
 | `func_80059FAC` (chunk_36c) | matches | a definition started by the game mode |
 | `func_8005A148` (chunk_36c) | matches (group 3m) | the race's message by mode (GCSE on) |
 | `func_8005A594` (chunk_36c) | matches | returns 1 |
-| `func_8005A59C` (chunk_36c) | parked (group 3j) | the race (re)started: 49 of 1147 off (30 aligned, group D20e), the original's frame |
+| `func_8005A59C` (chunk_36c) | matches (group D46) | the race (re)started |
 
 ## Large functions
 
@@ -474,3 +474,38 @@ Found, not fixed:
   parameter's copy survives only when its source can't be folded: a
   hard register (`register Race *rp asm("$7")`: the copy, but the second
   count then reads `$a3`, 91) or, as for the HUD count, a PRE register.
+
+
+## Group D46
+
+`func_8005A59C` matches (18 aligned, 32 off by position, to identical):
+
+- **`o->m_race` read plainly from the `1E08` test on.** The original's
+  `$a3` loads of the race (the `1E08` test, the join before the `1DF4`
+  store, the counts, the placement loop and its reload after
+  `Mr3ResetEntry`) are all GCSE's PRE register for `o->m_race`. With
+  `r` gone from the `1E08` test, the counts written
+  `OfKind36e(o->m_race, 1) + OfKind36e(o->m_race, 2)`, the loop's entry
+  `&o->m_race->m_entries[k]` with no reload after the call (PRE inserts
+  it on the call's path) and the third count on `o->m_race`, every read
+  is one pseudo, the counts' copy survives (the copy of a PRE register
+  isn't folded into the load), and it takes `$a3`: 18 to 2 aligned.
+  Each part alone was 19-79 (a local or PRE copy is left beside it);
+  the `1E08` test and the counts without the loop's change 26.
+- **The tune's `x` pinned to `$v0`.** Both arms set `x` first (reorg
+  takes `x = 2` and `x = 8` into the branches' delay slots); `x` then
+  lives one insn longer than `y`, and `y` takes `$v0` (7 aligned, 1146
+  built); D37's `y` first in the else arm swaps that arm's constants
+  (2). Declarations swapped, the stores at the join in the other order
+  or apart, a `switch`, `!KIND36` or ternaries: 2-46. `register int x
+  asm("$2")` (or `y` on `$3`) matches.
+- **The marks' table.** `&D_800D5E68_s[4]` was 0x20 past the original's
+  address (`try_func` masks relocations, the linked build showed it):
+  `D_800D5E68` is the last bike's mark, as chunk_31's `(&D_800D5E68)[i
+  - 4]`, so `mk` starts at it.
+- The last loop's `j` no longer needs its `$a1` pin; the others (the
+  runner's kind, both `m_498` pointers, the two `$a0` call arguments,
+  the tune's index) are still needed (1-7 aligned without each).
+- The jump table's padding word is the chunk's `D_800B76FC` in
+  `.rodata`, as chunk_19's.
+

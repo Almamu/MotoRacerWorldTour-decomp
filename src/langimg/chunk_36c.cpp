@@ -299,7 +299,6 @@ int func_8005A594(void) {
     return 1;
 }
 
-#ifdef NON_MATCHING
 extern "C" {
 struct Marks36 {
     u8 m_00[4];
@@ -430,12 +429,7 @@ void func_80057CF4(CModuleMr3 *o);
 void func_8005A59C(CModuleMr3 *o);
 }
 
-// How many bikes are in the race. The original walks a pointer (its loop compares the bike's
-// pointer before its decrement with the first bike's, from a copy of r in $a1); written so, the
-// loop matches but the copy is missing and the registers after it all differ (802 off). With a
-// counter the loop keeps its bgez, but the rest lines up (412 off).
-
-// How many bikes of a kind are in the race
+// How many bikes are in the race
 static inline int InRace36(Race *r) {
     int n = 0;
     RaceEntry *b;
@@ -451,20 +445,8 @@ static inline int InRace36(Race *r) {
     } while (b-- != e);
     return n;
 }
-static inline int OfKind36(Race *r, int kind) {
-    int n = 0;
-    RaceEntry *b;
-
-    b = &r->m_entries[4];
-    do {
-        if ((((u32)b->m_flags >> 6) & 1) && (int)(b->m_flags << 26) >> 27 == kind) {
-            n++;
-        }
-    } while (b-- != r->m_entries);
-    return n;
-}
-// The same with the end pointer set first, as the original's third count (group D20g; the first
-// two counts with it: one off, they then share the pointers)
+// How many bikes of a kind are in the race, the end pointer set before the walk's start as the
+// original's
 static inline int OfKind36e(Race *r, int kind) {
     int n = 0;
     RaceEntry *b;
@@ -482,21 +464,10 @@ static inline int OfKind36e(Race *r, int kind) {
 // The kinds of tracks with the second set of tunes
 #define KIND36(k) ((k) == 1 || (k) == 2 || (k) == 4 || (k) == 5 || (k) == 6)
 
-// 1147 instructions as the original; 32 differ (18 aligned), registers only.
-// Group D14 (71 to 46 alone, 41 with group X2's aliases): the mode 3 bikes read from m_1E2B[i] (not
-// m_1E24[i + 7]: --fields showed the original's lb 0x1E2B), the marks' and the last loop's entries
-// through stepped pointers, and the placement loop's counter a block-local with the index taken
-// before n++. Group D20e (40 to 30): the SeqResetLinks loop's argument pinned, the HUD count's
-// first bike taken first, a function-scope r for the 1E08 test, the marks through a pointer and
-// the slots' entries indexed twice. Group D20f (30 to 25): m_498's first clear and the last loop's
-// counter pinned. Group D20g (25 to 22): Mr3ClearPlace's loop argument pinned, the third count's
-// end first, the last loop's first entry set in its init. Group D37 (22 to 18): a[i]'s store
-// before Mr3ResetEntry through a pointer taken at the body's top, the tune's pair stored at the
-// join with the index pinned.
-// Left: o->m_race read into $a3 in a few blocks where ours takes $v1 (HUD count, 1E08 and 1DF4:
-// one GCSE/PRE register for all three, which the original gives $a3 and ours $v1); the two
-// OfKind36 counts on a copy of r ($a3 to $a2) with their pointers recomputed; the tune's else arm
-// (x and y swapped there to give x $v0).
+// Group D46 matched it: the race read as o->m_race everywhere from the 1E08 test on (no r), so
+// GCSE's PRE register for it covers the 1E08 test, the 1DF4 store, the counts (whose copy of it
+// then survives) and the placement loop (the load after Mr3ResetEntry is PRE's), and it takes the
+// original's $a3; and the tune's x pinned to $v0.
 /* The race (re)started: its settings registered on the first start, the HUD's messages set up,
  * the tune chosen, the bikes, cameras and racers reset; or, when the replay can't start, the
  * race's two handlers called instead. */
@@ -528,7 +499,6 @@ void func_8005A59C(CModuleMr3 *o) {
     if (ok) {
         GameMenuKeys *l;
         int music;
-        Race *r;
 
         D_800CB3BC = 0;
         D_800CB3C4 = -1;
@@ -596,18 +566,20 @@ void func_8005A59C(CModuleMr3 *o) {
             } else {
                 int a[2];
                 int k = o->m_race->m_10->m_state;
-                int x, y;
+                // A workaround: x pinned to $v0. Set first in both arms (the original takes them
+                // into the branches' delay slots) it lives one insn longer than y, and y takes $v0
+                // (2 aligned; set second in the else arm, the arm's constants swap).
+                register int x asm("$2");
+                int y;
 
                 // The pair stored at the join, as the original interleaves the stores with the
-                // index's sll and the address (group D37). y set first in the else arm: x and y
-                // then live as long, and x, allocated first, takes $v0 (with x first in both
-                // arms, x lives longer and y takes $v0: 23 aligned; the original has x first).
+                // index's sll and the address (group D37).
                 if (KIND36(k)) {
                     x = 2;
                     y = 5;
                 } else {
-                    y = 9;
                     x = 8;
+                    y = 9;
                 }
                 // Pinned: $a0 has many sets, so sched1 doesn't raise the sll as a birth and it
                 // stays above the stores (plain, or a[k1]: 23 aligned)
@@ -731,8 +703,8 @@ void func_8005A59C(CModuleMr3 *o) {
         if (o->m_304) {
             o->m_race->m_1E08 = 1;
             o->m_498->m_idx = 1;
-        } else if ((r = o->m_race)->m_1E08 != 1) {
-            r->m_1E08 = 1;
+        } else if (o->m_race->m_1E08 != 1) {
+            o->m_race->m_1E08 = 1;
             if (!o->m_2F8) {
                 o->m_498->m_idx = 0;
             } else {
@@ -747,15 +719,13 @@ void func_8005A59C(CModuleMr3 *o) {
             int n;
             int a[5];
 
-            r = o->m_race;
-            n = OfKind36(r, 1) + OfKind36(r, 2);
+            n = OfKind36e(o->m_race, 1) + OfKind36e(o->m_race, 2);
             for (i = 4; i != 0; i--) {
                 a[i] = -1;
             }
-            r = o->m_race;
             for (; i < n; i++) {
                 int k = (&D_800D5F70_s)[i];
-                RaceEntry *b = &r->m_entries[k];
+                RaceEntry *b = &o->m_race->m_entries[k];
                 // a[i]'s address taken here, so &a's GCSE copy lives two insns in the loop and
                 // loop.c hoists it (one insn: "not desirable"), and the address is a reduced giv
                 // stepping $s2 as the original's (group D37). The store before the call goes in
@@ -766,10 +736,9 @@ void func_8005A59C(CModuleMr3 *o) {
                     (u32)(((int)(b->m_flags << 26) >> 27) - 1) < 2) {
                     *pa = i;
                     Mr3ResetEntry(o, b, k, i);
-                    r = o->m_race;
                 }
             }
-            n = OfKind36e(r, 3);
+            n = OfKind36e(o->m_race, 3);
             for (i = 0; i < n; i++) {
                 int k = o->m_race->m_1E2B[i];
 
@@ -780,7 +749,8 @@ void func_8005A59C(CModuleMr3 *o) {
             Race *r = o->m_race;
             Mark36 *mk;
 
-            for (i = 4, mk = &D_800D5E68_s[4]; i >= 0; i--, mk--) {
+            // D_800D5E68 is the last bike's mark (chunk_31 reads (&D_800D5E68)[i - 4] as well)
+            for (i = 4, mk = D_800D5E68_s; i >= 0; i--, mk--) {
                 mk->m_02 = ((u32)r->m_entries[i].m_flags >> 6) & 1;
             }
             if (!o->m_304) {
@@ -862,8 +832,7 @@ void func_8005A59C(CModuleMr3 *o) {
             // The first entry set in the loop's init: at its declaration, its add comes before
             // the counter's clear
             RaceEntry *e;
-            // A pin: the original counts in $a1 (i's $s0, or a plain block-local j: one off)
-            register int j asm("$5");
+            int j;
 
             for (j = 0, e = r->m_entries; j < 5; e++, j++) {
                 if (((u32)e->m_flags >> 6) & 1) {
@@ -882,6 +851,6 @@ void func_8005A59C(CModuleMr3 *o) {
         func_80048CFC(o);
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_36c", func_8005A59C);
-#endif
+
+// The word after its jump table, the end of this file's .rodata
+extern "C" const int D_800B76FC __attribute__((section(".rodata"))) = 0;

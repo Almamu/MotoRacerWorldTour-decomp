@@ -576,6 +576,27 @@ m->m_494;` after the calls), PRE copies the whole `f & 0x202` into the
 fallthrough block instead, and the scheduler hoists it above the sum
 into another register. **Case:** chunk_42's `func_800653F4` (34 off, 2
 aligned, to matching; a `do` around the hand reload had got it from 5).
+
+The same over a long stretch: **one register for a field at many reads
+far apart, all written as the plain read.** When the original loads a
+field (`o->m_race`, `lw $a3, 0x378($s4)`) into the same register in
+block after block, reloads it only on the path through a call inside a
+loop, and copies it where an inline takes it as its parameter (`addu
+$a2, $a3, $zero`), every one of those reads is PRE's reaching register:
+one pseudo, with every block's conflicts, so global alloc gives it the
+register the busiest block leaves free. A local holding the field (`r =
+o->m_race;` before the counts, again after the call in the loop) splits
+it: the local's pseudo and PRE's (for the reads the local doesn't
+cover) each get a register of their own, PRE's copy of the local
+conflicts with it, and the inline's copy of a plain local is folded
+into the load by combine (a copy survives only from a hard register or
+PRE's register). Written `o->m_race` at every read (`OfKind36e(o->m_race,
+1) + OfKind36e(o->m_race, 2)`, `&o->m_race->m_entries[k]` in the loop,
+no reload after the call: PRE inserts it), everything joined the one
+pseudo and took `$a3`. **Case:** chunk_36c's `func_8005A59C` (group
+D46), 18 aligned to 2 (then matched with one pin); the same reads had
+been tried one place at a time, which always left a local or a PRE
+copy beside it.
 When the original's reload sits oddly early or late in a block that ends
 at a join, try the field read in place.
 The same goes for products: when the original starts some multiplies only
