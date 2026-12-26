@@ -1333,6 +1333,24 @@ hazard`). Group 3u's readings:
   `mx`/`my` no longer declared in the loop), the loads aren't raised and
   stay with the first ones, and the mesh, the products and the loop take
   the original's registers.
+- **A global read between two of a call's field arguments.** A field
+  passed straight to a call (`FontDraw((Font *)o->m_3C, o->m_34, ...)`)
+  is loaded at its move into `$a0`/`$a1`, after every other argument is
+  computed, so the moves come last in the block, in argument order; the
+  global the other arguments read (`gScreen`) is a raised birthing load
+  that sched1 puts as late as its uses allow. chunk_58's `func_800865B4`
+  (group D47, 6 aligned to a match): with `gScreen->m_left` read into a
+  block-local before the call (`int l = gScreen->m_left; FontDraw(...,
+  o->m_14.vz + l + o->m_2C, o->m_14.pad + gScreen->m_top, 0);`), `vz`'s
+  birthing load is later in the block than `left`'s, so `left`'s and
+  `top`'s are taken first and `gScreen`'s becomes ready one cycle later,
+  after `m_34`'s move: `m_3C`, `gScreen`, `m_34`, as the original's. The
+  same function's first line took the original's registers (`vx`/`left`
+  and `vy`/`top` had each other's) only with the four fields read in
+  block-locals in one order of 192 tried (`l`, `a = vx`, `t`, `b = vy`,
+  then `x = a + l; y = b + t;`): local alloc's ties follow the order
+  sched1 leaves the loads in. A short script over the orders of the
+  reads is cheaper than reasoning about them.
 - A store whose index's `sll` the original puts above it, at a join of
   two arms: write the values in the arms and the stores after the join,
   and pin the index to a register with other sets (`register int off
