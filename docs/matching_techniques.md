@@ -1333,6 +1333,16 @@ hazard`). Group 3u's readings:
   `mx`/`my` no longer declared in the loop), the loads aren't raised and
   stay with the first ones, and the mesh, the products and the loop take
   the original's registers.
+- **The reverse: a value set twice that sinks to its block's top.** A
+  `bias = -x; ... bias -= 12;` isn't raised: its `negu` has a small
+  priority and sched1 (backward) leaves it at the top of its block, so
+  its life begins right after the block's first insns and takes the
+  register a value dying there needs. chunk_63's `AnimDrawKind1Lit`
+  (group D47, 41 to 34 aligned): written `int nb = -a->m_depthBias;`
+  (set once) and `bias = nb - 12;`, the `negu` is raised to its last use
+  in the block, local alloc no longer sees it overlap `e2`'s widened range,
+  and both take the original's `$a3`. Where the new variable's statement
+  goes still matters (before `sc`'s: unchanged; after it: matched).
 - **A global read between two of a call's field arguments.** A field
   passed straight to a call (`FontDraw((Font *)o->m_3C, o->m_34, ...)`)
   is loaded at its move into `$a0`/`$a1`, after every other argument is
