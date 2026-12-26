@@ -380,3 +380,12 @@ mode 3's `row`/`rowfirst` pair ($s2/$s3 swapped), and mode 0's `i == 2`:
 the original keeps the 2 in `$s2`; here loop.c hoists one pseudo for the 2
 out of all three modes' loops (life 789), global alloc gives it nothing
 and reload loads it into `$t0` at each compare.
+
+## Group X2
+
+`ScreenListSetLayout`: 39 to 26 aligned. Group X2's sweep (per-block
+declarations, #936) found `row` declared once at the top and used by
+modes 3 and 1, which each set it first. Declared in each case's block
+it is two pseudos, and it gives 27. The greedy pass with X1's
+transformations then joined mode 3's `first = 0; prev = 0;` into `first
+= prev = 0;` (26). Nothing else in either sweep helps.

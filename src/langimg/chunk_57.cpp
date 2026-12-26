@@ -1172,6 +1172,7 @@ extern "C" Mark57 *func_80085284(Mark57 *m, int a, CobjetMotoHumain **bodies, in
 
 #ifdef NON_MATCHING
 // Written in full in the original's order (its loop constants hoisted by -fmove-all-movables); registers differ (257 off, 164 aligned). Each marker's two packets are linked in each arm (the original repeats the links), the draw mode's tag stored before the pointer's step: the original addresses the markers' fields from three bases off D_800CBD68 (its +8 and +0xC as their own symbols) and keeps the list in $a1 until the call; GCC derives the bases from one pointer, keeps D_800CBD68's address in a saved register and spills the arguments when the markers are indexed.
+// Group X2: list = 0 as the first statement inside if (show) (164 -> 163 aligned).
 extern "C" void func_80084E1C(Field57 *f, int a, Rider57 *me, int s) {
     u32 fl = D_800D49F0;
     int edge = (fl >> 1) & 1;
@@ -1184,8 +1185,8 @@ extern "C" void func_80084E1C(Field57 *f, int a, Rider57 *me, int s) {
     if (edge) {
         show |= 8;
     }
-    list = 0;
     if (show) {
+        list = 0;
         CobjetMotoHumain *bodies[6];
         CobjetMotoHumain **bp = bodies;
         int n = 0;

@@ -67,7 +67,14 @@ int MotoGroundAt(CobjetMotoHumain *b, CollPos *g, Vector3 *p, Vector3 *n, int y,
 }
 
 #ifdef NON_MATCHING
-/* 1209 of 1390 instructions differ, 56 aligned (1391 built) since group X1:
+// Called for their side effect; declared void so $v0 is free around them
+void VecNegToV(Vector3 *d, Vector3 *s) __asm__("VecNegTo");
+void VecDivToV(Vector3 *d, Vector3 *s, int k) __asm__("VecDivTo");
+void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
+void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
+/* 1209 of 1390 instructions differ, 23 aligned (1391 built) since group X2:
+ * VecNegTo, VecDivTo, VecSubTo and VecAddTo called through void aliases
+ * (56 aligned before). Since group X1:
  * the next state read as b->m_nextState at each use, no local for it
  * (MotoPoseParts's finding). 961 off, 67 aligned before (on main the 42
  * below had drifted to 67). Earlier: 961 of 1390, 42 aligned (1189 off, 78 aligned before
@@ -141,7 +148,7 @@ void MotoGroundContacts(CobjetMotoHumain *b, Vector3 *p0, Vector3 *n0, Vector3 *
         Vector3 *pi;
         Vector3 *pm;
 
-        VecSubTo(&d, &b->m_frontWheel, &b->m_3C4);
+        VecSubToV(&d, &b->m_frontWheel, &b->m_3C4);
         VecShr(&d, 5);
         e.vx = d.vz;
         e.vy = 0;
@@ -175,7 +182,7 @@ void MotoGroundContacts(CobjetMotoHumain *b, Vector3 *p0, Vector3 *n0, Vector3 *
             VecCopyL(&h, &b->m_frontNormal);
             h.vy = 0;
             VecSetLength(&h, 12);
-            VecSubTo(&t, &b->m_frontWheel, &b->m_3C4);
+            VecSubToV(&t, &b->m_frontWheel, &b->m_3C4);
             VecCopyL(&d, &t);
             dt = VecDotShift(&d, &h, 12);
             if (dt > 0) {
@@ -215,8 +222,8 @@ void MotoGroundContacts(CobjetMotoHumain *b, Vector3 *p0, Vector3 *n0, Vector3 *
             pi = &i;
             pt = &t;
             VecMulToK(pi, (dt >= 0 ? dt : -dt) * (s >= 0 ? s : -s) / 4096, &h);
-            VecDivTo(pt, pi, 0x1000);
-            VecAddTo(pi, &b->m_frontWheel, pt);
+            VecDivToV(pt, pi, 0x1000);
+            VecAddToV(pi, &b->m_frontWheel, pt);
             VecCopyL(&b->m_frontWheel, &i);
             j = b->m_frontWheel;
             VecShr(&j, 5);
@@ -233,8 +240,8 @@ void MotoGroundContacts(CobjetMotoHumain *b, Vector3 *p0, Vector3 *n0, Vector3 *
             }
             y = b->m_nextState->m_pos.vy;
             pm = &m;
-            VecAddTo(&l, &b->m_rearWheel, &b->m_frontWheel);
-            VecDivTo(pm, &l, 2);
+            VecAddToV(&l, &b->m_rearWheel, &b->m_frontWheel);
+            VecDivToV(pm, &l, 2);
             VecCopyL(&b->m_nextState->m_pos, &m);
             if (b->m_58 == 1) {
                 b->m_nextState->m_pos.vy = y;
@@ -313,12 +320,12 @@ void MotoGroundContacts(CobjetMotoHumain *b, Vector3 *p0, Vector3 *n0, Vector3 *
                     VecCopyL(&b->m_frontWheel, &b->m_3C4);
                     VecCopyL(&b->m_3DC, &b->m_frontWheel);
                     b->m_nextState->m_pos.vy += st;
-                    VecSubTo(pt, &b->m_frontWheel, &b->m_nextState->m_pos);
-                    VecSubTo(ph, &b->m_nextState->m_pos, pt);
+                    VecSubToV(pt, &b->m_frontWheel, &b->m_nextState->m_pos);
+                    VecSubToV(ph, &b->m_nextState->m_pos, pt);
                     VecCopyL(&b->m_rearWheel, &h);
                     b->m_pitchTorque.vx += st / 3;
-                    VecNegTo(&t, &b->m_velocity);
-                    VecDivTo(&h, &t, 2);
+                    VecNegToV(&t, &b->m_velocity);
+                    VecDivToV(&h, &t, 2);
                     VecCopyL(&b->m_velocity, &h);
                     if (MotoForwardSpeed(b, 0) < 0x4000) {
                         VecMulToK(&h, -4, &b->m_330);
@@ -346,8 +353,8 @@ void MotoGroundContacts(CobjetMotoHumain *b, Vector3 *p0, Vector3 *n0, Vector3 *
                         pt = &t;
                         pi = &i;
                         VecMulToK(&j, 3, &h);
-                        VecDivTo(pi, &j, 2);
-                        VecSubTo(pt, &b->m_velocity, pi);
+                        VecDivToV(pi, &j, 2);
+                        VecSubToV(pt, &b->m_velocity, pi);
                         VecCopyL(&b->m_velocity, &t);
                     }
                 }
@@ -393,8 +400,8 @@ void MotoGroundContacts(CobjetMotoHumain *b, Vector3 *p0, Vector3 *n0, Vector3 *
                     pi = &i;
                     pj = &j;
                     VecMulToK(&k, 3, &t);
-                    VecDivTo(pj, &k, 2);
-                    VecSubTo(pi, &b->m_velocity, pj);
+                    VecDivToV(pj, &k, 2);
+                    VecSubToV(pi, &b->m_velocity, pj);
                     VecCopyL(&h, &i);
                 }
                 if (b->m_nextState->m_frontDown) {
@@ -442,7 +449,7 @@ void MotoGroundContacts(CobjetMotoHumain *b, Vector3 *p0, Vector3 *n0, Vector3 *
                 b->m_frontGroundY = old24C;
                 VecCopyL(&b->m_frontNormal, &o254);
                 if (MotoForwardSpeed(b, 0) > 0 && b->m_frontWheel.vy < b->m_rearWheel.vy) {
-                    VecSubTo(&h, &b->m_3C4, &b->m_frontWheel);
+                    VecSubToV(&h, &b->m_3C4, &b->m_frontWheel);
                     h.vy = 0;
                     if (VecDotShift(&b->m_frontNormal, &h, 17) > 0) {
                         VecAdd(&b->m_frontWheel, &h);
@@ -455,7 +462,7 @@ void MotoGroundContacts(CobjetMotoHumain *b, Vector3 *p0, Vector3 *n0, Vector3 *
                 b->m_rearGroundY = old250;
                 VecCopyL(&b->m_rearNormal, &o260);
                 if (b->m_rearWheel.vy < b->m_frontWheel.vy) {
-                    VecSubTo(&h, &b->m_3D0, &b->m_rearWheel);
+                    VecSubToV(&h, &b->m_3D0, &b->m_rearWheel);
                     h.vy = 0;
                     if (VecDotShift(&b->m_rearNormal, &h, 17) > 0) {
                         VecAdd(&b->m_frontWheel, &h);
@@ -589,7 +596,7 @@ void MotoGroundContacts(CobjetMotoHumain *b, Vector3 *p0, Vector3 *n0, Vector3 *
         {
             int len;
 
-            VecSubTo(&h, &b->m_frontWheel, &b->m_rearWheel);
+            VecSubToV(&h, &b->m_frontWheel, &b->m_rearWheel);
             h.vy = b->m_frontGroundY - b->m_rearGroundY;
             VecShr(&h, 5);
             len = VecLength(&h);
@@ -607,7 +614,7 @@ void MotoGroundContacts(CobjetMotoHumain *b, Vector3 *p0, Vector3 *n0, Vector3 *
         if (b->m_58 && moved) {
             int a;
 
-            VecSubTo(&i, &b->m_frontWheel, &b->m_rearWheel);
+            VecSubToV(&i, &b->m_frontWheel, &b->m_rearWheel);
             VecCopyL(&t, &i);
             VecSetLength(&t, 17);
             t.vy >>= 5;

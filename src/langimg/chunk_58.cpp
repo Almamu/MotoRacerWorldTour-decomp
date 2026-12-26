@@ -159,6 +159,7 @@ extern "C" {
 extern int D_800C8B58[]; // the distances' shifts
 extern int D_800C8B74[];
 extern int D_800C8B90[];
+extern int D_800C8B58_s[1] asm("D_800C8B58");
 Mark58 *func_80085284(Mark58 *m, View58 *c, Body58b **bodies, int s);
 }
 
@@ -202,10 +203,11 @@ static inline void VecCopyT58(Vector3 *d, MATRIX *m) {
 
 /* The bodies' markers on the map's edge, sorted by distance: each body's
  * position projected through the camera, clamped to the screen's bounds. */
+// Group X2: D_800C8B58 through a small one-element alias (73 -> 72 aligned).
 Mark58 *func_80085284(Mark58 *m, View58 *c, Body58b **bodies, int s) {
     Mark58 *list = 0;
     Body58b *b = *bodies++;
-    int lim = 1 << D_800C8B58[s];
+    int lim = 1 << D_800C8B58_s[s];
     MATRIX r;
     MATRIX r2;
     Vector3 v;

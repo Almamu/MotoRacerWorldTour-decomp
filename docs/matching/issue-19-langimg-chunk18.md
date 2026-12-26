@@ -270,3 +270,11 @@ pointer), `o + 0x128` (0xD8) and a copy of `sp` (0xDC, `sp2`, for the
 else branch). The build has only the first two. X1's `u` as `u16`
 (140) adds an `andi 0xFFFF` and an `sltiu` where the original has `srl`
 then `slti`, so it isn't kept.
+
+## Group X2: the newer techniques, swept over the parked functions
+
+A script applied each transformation that matched or moved a parked function since group X1 one at a time to every parked function, measured with `tools/try_func.py --aligned`, then greedily combined the ones that helped. The transformations were: a `void` alias for a callee whose value is dropped, header callees included (#940); a table read through a `const` array alias (#940); a small asm-label alias, or an unsized one that splits the address (#923, #904); per-block declarations (#936); pointer-stepped loops (#926); no local for a member pointer (#931); a constant set first and then or'd in (#946); an `&` argument passed through a block-local pointer (#944); the statement before an `if` moved into it (#934); and a pointer parameter declared `T *const` (#947). Moving a statement into an `if` only counted where the value isn't used when the `if` isn't taken. Results here:
+
+`func_80035904`: 131 to 123 aligned. The kick's matrix (`MATRIX *pr = &r; Kick18(o, &q, pr);`) and the friction vector (`VecMulTo(pf, ...)`) are passed through block-local pointers.
+
+`func_80036964`: 156 to 151 aligned. `VecDivTo` is called as `void`, and the damped speed is passed to `VecCopyL18` through a block-local pointer. Doing the same for `&o->m_148` and `&pos` gives 150, with the position count going from 279 to 400, so it isn't kept.

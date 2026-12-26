@@ -235,6 +235,8 @@ int FontTextSizeKerned(Font *f, char *s, u32 *size, short *first) {
 /* A text drawn at x, y with kerning, line by line: aligned by gFontFlags's flags (measured
  * first), a sprite each glyph; its place and size to gFontBoxX..gFontBoxH, its size returned
  * (width in the low half). */
+extern u_long *gOt_t[] asm("gOt");
+// Group X2: gOt read as a one-element table, so its address is split (122 -> 112 aligned).
 int FontDrawKerned(Font *font, char *t, int x, int y) {
     Font *f = font;
     u8 *s;
@@ -301,7 +303,7 @@ int FontDrawKerned(Font *font, char *t, int x, int y) {
     x0 = cx;
     lh = f->m_height + (s8)f->m_lineGap;
     y0 = cy;
-    ot = gOt;
+    ot = gOt_t[0];
     if (sp != -1) {
         spc = sp;
     } else {
@@ -425,7 +427,7 @@ int FontDrawKerned(Font *font, char *t, int x, int y) {
     }
     p[0] = 0x01000000;
     p[1] = (mode & 3) << 5 | 0xE1000200;
-    ADD_PRIM55(gOt + 1, p);
+    ADD_PRIM55(gOt_t[0] + 1, p);
     gPacketNext = (u8 *)p;
     gFontBoxX = x0;
     gFontBoxY = y0;

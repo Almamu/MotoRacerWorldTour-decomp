@@ -646,6 +646,7 @@ Step32 *func_80052120(Seq32 *s) {
  * both store-flags (295 off). $v1/$v0 for gModuleAdding, $a1/$v1 for the first block's &m_C4. Needs
  * -fmove-all-movables (the loop's constants hoisted and spilled into $t0) and the loop's
  * index apart from the blocks' (int j). */
+// Group X2: no local for o->m_C4, read at each use (12 -> 11 aligned).
 int func_8005215C(CModuleMr3 *o) {
     int i;
 
@@ -667,7 +668,6 @@ int func_8005215C(CModuleMr3 *o) {
     }
     if (D_800C8A00 && !((s8 *)D_800C8A00)[0]) {
         int c;
-        int *ids = o->m_C4;
 
         {
             int m = o->m_race->m_00 & 0xA8;
@@ -676,8 +676,8 @@ int func_8005215C(CModuleMr3 *o) {
             c = m ? D_800D49A4 == 1 : 0;
         }
         do {
-            func_8008388C(D_800C8A00, i, 0x1E, ScreenListGet(&gDisplay->m_screens, ids[i]), 0x200,
-                          c);
+            func_8008388C(D_800C8A00, i, 0x1E, ScreenListGet(&gDisplay->m_screens, o->m_C4[i]),
+                          0x200, c);
         } while (--i >= 0);
     }
     func_80052868(o, gDisplay);

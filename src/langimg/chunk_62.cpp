@@ -959,7 +959,8 @@ static inline void Tr62(Vector3 *v) {
  * them in $s7 and $s4 (so reload's spills take saved registers), the
  * original spills the channel pointer (0x50) and reads it back for its part,
  * and schedules the loads at the top otherwise. */
-void AnimDrawKind0(Anim *a, MATRIX *m) {
+// Group X2: a declared Anim *const (251 -> 249 aligned).
+void AnimDrawKind0(Anim *const a, MATRIX *m) {
     int zsf3, zsf4;
     AnimChannel *chans;
     s8 *order;

@@ -225,7 +225,11 @@ int func_8004FE38(void *a, Cam30 *c, void *p);
  * by the camera's angle, and kept out of the scenery. */
 void VecSubToV(Vector3 *out, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
 void VecShrToV(Vector3 *d, Vector3 *s, int k) __asm__("VecShrTo");
-void func_8004D734(CModuleMr3 *o, int i) {
+void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
+void VecDivToV(Vector3 *d, Vector3 *s, int k) __asm__("VecDivTo");
+// Group X2: VecAddTo and VecDivTo called as void, three copies' sources passed through block-local
+// pointers, o declared CModuleMr3 *const (291 -> 258 aligned).
+void func_8004D734(CModuleMr3 *const o, int i) {
     Body30 *m = 0;
     RaceEntry *b = Bike30At(o->m_race, o->m_race->m_1E24[o->m_470[i]]);
     Body30 *mb;
@@ -348,7 +352,7 @@ void func_8004D734(CModuleMr3 *o, int i) {
 
                         SetVec30(&w, 0x3000, 0, 0);
                         Apply30(&t, &w, MatTrans30(&t), &res);
-                        VecAddTo(&s, &res, &m->m_64);
+                        VecAddToV(&s, &res, &m->m_64);
                     }
                     VecCopyL30(&pos, &s);
                     VecCopyL30(&pos, &m->m_64);
@@ -360,9 +364,13 @@ void func_8004D734(CModuleMr3 *o, int i) {
                     do {
                         VecCopyL30(&t, MatTrans30(m->m_34));
                     } while (0);
-                    VecAddTo(&d, &bk->m_30C, &t);
+                    VecAddToV(&d, &bk->m_30C, &t);
                     VecShrToV(&e, &d, 1);
-                    VecCopyL30(&pos, &e);
+                    {
+                        Vector3 *pe = &e;
+
+                        VecCopyL30(&pos, pe);
+                    }
                 }
             } else {
                 bk->m_318 = 0;
@@ -376,7 +384,7 @@ void func_8004D734(CModuleMr3 *o, int i) {
                 SetVec30(&a, 0, 0, 0xC00);
                 Apply30(&mat, &a, MatTrans30(&mat), &b);
                 SetVec30(&h, 0, c->m_190, 0);
-                VecAddTo(&r, &b, &h);
+                VecAddToV(&r, &b, &h);
                 VecCopyL30(p110, &r);
                 do {
                     VecMulToK(&b, 10, &dir);
@@ -488,7 +496,7 @@ void func_8004D734(CModuleMr3 *o, int i) {
                         Vector3 u;
 
                         VecMulToK(&u, a + v, &fw);
-                        VecDivTo(&t, &u, 0x1000);
+                        VecDivToV(&t, &u, 0x1000);
                     }
                 }
                 if (f) {
@@ -503,11 +511,15 @@ void func_8004D734(CModuleMr3 *o, int i) {
                     Vector3 p2, p1, p4, p3;
 
                     VecMulToK(&p1, w, p110);
-                    VecDivTo(&p2, &p1, 0x1000);
+                    VecDivToV(&p2, &p1, 0x1000);
                     VecMulToK(&p3, 0x1000 - w, &t);
-                    VecDivTo(&p4, &p3, 0x1000);
-                    VecAddTo(&at, &p2, &p4);
-                    VecCopyL30(p110, &at);
+                    VecDivToV(&p4, &p3, 0x1000);
+                    VecAddToV(&at, &p2, &p4);
+                    {
+                        Vector3 *pat = &at;
+
+                        VecCopyL30(p110, pat);
+                    }
                 } else {
                     VecCopyL30(p110, &t);
                 }
@@ -539,14 +551,14 @@ void func_8004D734(CModuleMr3 *o, int i) {
                     Vector3 a, b;
 
                     VecMulToK(&a, 0x4650, &t);
-                    VecDivTo(&b, &a, 0x1000);
+                    VecDivToV(&b, &a, 0x1000);
                     VecSubToV(&at, &pos, &b);
                     VecCopyL30(p104, &at);
                 } else {
                     Vector3 a, b;
 
                     VecMulToK(&a, 0x88B8, &t);
-                    VecDivTo(&b, &a, 0x1000);
+                    VecDivToV(&b, &a, 0x1000);
                     VecSubToV(&at, &pos, &b);
                     VecCopyL30(p104, &at);
                 }
@@ -554,7 +566,7 @@ void func_8004D734(CModuleMr3 *o, int i) {
                     Vector3 a;
 
                     VecMulToK(&a, d, &t);
-                    VecDivTo(&at, &a, 0x1000);
+                    VecDivToV(&at, &a, 0x1000);
                     VecCopyL30(&t, &at);
                 }
                 VecSubToV(&at, &pos, &t);
@@ -562,10 +574,10 @@ void func_8004D734(CModuleMr3 *o, int i) {
                 VecCopyL30(pF8, &at);
                 c->m_F8.vy += 0x333;
                 if (bk->m_189) {
-                    VecDivTo(&at, &prev, 2);
+                    VecDivToV(&at, &prev, 2);
                     VecCopyL30(p110, &at);
                 }
-                VecAddTo(&at, &pos, p110);
+                VecAddToV(&at, &pos, p110);
                 c->m_F8.vy += c->m_190;
                 if (c->m_144 || c->m_160.m_00) {
                     Vector3 dv;
@@ -581,7 +593,7 @@ void func_8004D734(CModuleMr3 *o, int i) {
                     MatRotationSV_31(&rm, &ang.vx);
                     rm.t[0] = rm.t[1] = rm.t[2] = 0;
                     Apply30(&rm, &dv, MatTrans30(&rm), &o1);
-                    VecAddTo(&eye, &pos, &o1);
+                    VecAddToV(&eye, &pos, &o1);
                     VecSubToV(&o1, &pos, &at);
                     do {
                         Apply30(&rm, &o1, MatTrans30(&rm), &o2);
@@ -613,15 +625,19 @@ void func_8004D734(CModuleMr3 *o, int i) {
                             dd.vy = CLAMP30(dd.vy, -0x800, 0x800);
                             dd.vz = CLAMP30(dd.vz, -0x800, 0x800);
                             VecMulToK(&p, 15, p128);
-                            VecAddTo(&q, &p, &dd);
-                            VecDivTo(&r, &q, 16);
+                            VecAddToV(&q, &p, &dd);
+                            VecDivToV(&r, &q, 16);
                             VecCopyL30(p128, &r);
                         } else {
                             Vector3 r, p;
 
                             VecMulToK(&p, 15, p128);
-                            VecDivTo(&r, &p, 16);
-                            VecCopyL30(p128, &r);
+                            VecDivToV(&r, &p, 16);
+                            {
+                                Vector3 *pr = &r;
+
+                                VecCopyL30(p128, pr);
+                            }
                         }
                         VecAdd(p104, p128);
                     }
@@ -668,6 +684,8 @@ static inline void Turn2_30(Cam30 *p, MATRIX *in, MATRIX *o1, MATRIX *out) {
  * the camera's two angles, the eye from its offset, eased towards it and
  * kept at its distance, then aimed above the bike. */
 int VecShrI(Vector3 *v, int k) __asm__("VecShr");
+void MatRotationYV(MATRIX *m, MATRIX *s) __asm__("MatRotationY");
+// Group X2: MatRotationY called as void (112 -> 111 aligned).
 void func_8004E99C(CModuleMr3 *o, int i) {
     int k = o->m_470[i];
     Body30 *m = 0;
@@ -685,7 +703,7 @@ void func_8004E99C(CModuleMr3 *o, int i) {
         {
             MATRIX t;
 
-            MatRotationY(&t, m->m_34);
+            MatRotationYV(&t, m->m_34);
             r = t;
         }
         {
@@ -723,7 +741,7 @@ void func_8004E99C(CModuleMr3 *o, int i) {
                 MATRIX t2;
                 Vector3 c, up, h, f;
 
-                MatRotationY(&t2, &r);
+                MatRotationYV(&t2, &r);
                 do {
                     SetVec30(&up, 0, 0, 0x2000);
                 } while (0);
