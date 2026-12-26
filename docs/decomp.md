@@ -384,6 +384,7 @@ header (the older chunks still have many, each with its comment):
 | chunk_23 | `func_80044D0Ci` | module.h's `func_80044D0C` (CModuleKeep's entry 3) declared returning `int`: with `void`, `func_800406E0`'s first loads take other registers |
 | chunk_25 | `gCModuleKeepVtableS` | `gCModuleKeepVtable` declared small (an `int`): its address is one `la` where `CModuleKeepInit` stores it |
 | chunk_26 | `SceneOpenPageI` | scene.h's `SceneOpenPage` declared returning `int`: `$v1` for the 1 after it |
+| chunk_34 | `Mr3ShowFinish34` | mr3.h's `Mr3ShowFinish` declared with a third argument, the entry's index, which chunk_34's calls pass in `$a2` |
 | chunk_20, chunk_19 | `PAGE_WORD_2C` (scene.h) | `ScenePage`'s word at 0x2C read and shifted, not its bit-fields: a test of `m_flat` compiles to a mask |
 | chunk_26, chunk27.h, chunk_29 | `gModuleRunnerS` | module.h's `gModuleRunner` declared small (an `int`): its address is one `la`, which maspsx expands after the scheduler; the struct's `lui` fills a delay slot (`ModuleRunnerRelease`, `ModuleRunnerRunMessages`) |
 | chunk_52 | `gPacketStartArr`, `gPacketNextArr`, `gOtArr`, `gOtBufferArr`, `gDrawBufferArr`, `gDisplayArr` | the globals read as arrays: their high halves built apart (`lui`, `lui`, `lw`, `lw`) |
