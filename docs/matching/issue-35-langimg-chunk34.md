@@ -145,3 +145,31 @@ A script applied each of the day's transformations (a macro's or a sweep's `do {
 A script applied each transformation that matched or moved a parked function since group X1 one at a time to every parked function, measured with `tools/try_func.py --aligned`, then greedily combined the ones that helped. The transformations were: a `void` alias for a callee whose value is dropped, header callees included (#940); a table read through a `const` array alias (#940); a small asm-label alias, or an unsized one that splits the address (#923, #904); per-block declarations (#936); pointer-stepped loops (#926); no local for a member pointer (#931); a constant set first and then or'd in (#946); an `&` argument passed through a block-local pointer (#944); the statement before an `if` moved into it (#934); and a pointer parameter declared `T *const` (#947). Moving a statement into an `if` only counted where the value isn't used when the `if` isn't taken. Results here:
 
 `func_800557C4`: 170 to 153 aligned. `i` is declared in each of the three blocks that use it (155), and the entries' flag loop steps a pointer (`RaceEntry *e = r->m_entries; ... i++, e++`, 153).
+
+## Group D14
+
+`func_800557C4` from 170 to 151 aligned (691 off by position, 922 built
+for 926); with group X2's per-block `i` (#957) 134 (680 off):
+
+- The players' check (`ok`): one entry pointer stepped by the loop with a
+  block-local counter (`for (j = 0; j < 5; j++, e++)`). Indexed, loop.c
+  made a pointer for `m_flags` and another for `m_flagBytes[1]` (0x2E8,
+  0x2E9) where the original reads both off one (`lw 0($v1)`, `lbu
+  1($v1)`); the function's `i` put the counter in a saved register (170 to
+  167).
+- `int champ = gGameMode == 8; if (champ && ...)`: the original's `xori
+  $v0, $v0, 8; bnez` is the `seq`'s `xori`/`sltiu` with the `sltiu` folded
+  into the branch. `!(gGameMode ^ 8)` is folded into `== 8` (`li 8; bne`).
+- The ranks' `Bike34At(r, r->m_1E24[i])` (no pointer): the original adds
+  the race first now (`addu $v0, $t0, $s0`).
+- The bonus loop: its own counter `j`, and the time read whole into an
+  int before the add (`int t = D_800C9EF4[lap]; b->m_0C += t;`) with
+  `D_800C9EF4` the plain `int *` again: `m_0C` is a `u16`, so `m_0C +=
+  table[lap]` narrows the table's load to `lhu`; the original's is `lw`,
+  and its pointer's `lui`/`lw` pair is one macro in the loop (the table
+  form hoisted the `%hi`). Each alone is worse; together 160 to 151.
+
+Tried, no better: the record's position copied as a struct, by an inline
+on `Record`, through locals, or written out in place (`PosCopy34`: the
+original stores its first two words at the race's 0x1DF8/0x1DFC and the
+shorts through the pointers).

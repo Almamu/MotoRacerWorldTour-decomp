@@ -1931,6 +1931,11 @@ as the result), the constant is a variable clamped in place: `int z = 1;
 int n = gOtBuffer->len; if (z >= n) z = n - 1;`. Written as the clamp
 macro `OT_Z(1)` (`1 < len ? 1 : len - 1`) GCC folds it to `slti $v0,
 $v1, 2` (chunk_70's `CardDrawGauge`, 121 aligned to 117).
+- **`xori` then `bnez` for an equality test: the comparison kept in a
+  variable.** `if (x == 8)` and `if (!(x ^ 8))` are both `li 8; bne`. The
+  original's `xori $v0, $v0, 8; bnez $v0` is a `seq` (`xori`, `sltiu`)
+  whose `sltiu` combine folded into the branch: `int champ = gGameMode ==
+  8; if (champ && ...)`. chunk_34's `func_800557C4` (group D14).
 
 ### Loops
 
@@ -4119,6 +4124,11 @@ byte (`a->m_clutAdd = r->m_08 & 7;`) is narrowed to an `lbu`; where the
 original reads the halfword, read it into a `u16` local first (`u16 k =
 r->m_08; a->m_clutAdd = k & 7;`, chunk_17's `CockpitDraw`). A cast in
 the expression (`(u16)r->m_08 & 7`, `(int)`) still narrows.
+The narrowing reaches the other operand too: `b->m_0C += table[lap];`
+with `m_0C` a `u16` and the table `int` reads the element with `lhu`
+(only its low half reaches the store). Where the original loads it
+whole (`lw`), read it into an `int` local first (`int t = table[lap];
+b->m_0C += t;`): chunk_34's `func_800557C4` (group D14).
 
 A local array initialised by a loop counting down to -1 (`addiu $v1,
 $zero, 0xFF` ... `addiu $v1, $v1, -1; bne $v1, -1`), with more empty
@@ -4947,6 +4957,16 @@ other arguments drop back and the order is the original's: chunk_29's
 `func_8004BA04` matched from 5 off (3 aligned). An explicit `nm` pointer
 stepped by the loop had the registers but was set before the hoisted
 constants (the previous entry).
+
+**Two fields of one element off one pointer: step the element's pointer.**
+The other way round, when the original reads two fields of `a[i]` off one
+register (`lw 0($v1)`, `lbu 1($v1)`) and ours steps a pointer for each
+(`addiu 0x2E8` and `0x2E9`, a byte array's element read as its own giv):
+walk the elements with a pointer of the loop (`for (j = 0; j < 5; j++,
+e++)` with `e->m_flags` and `e->m_flagBytes[1]`). chunk_34's
+`func_800557C4` and chunk_36c's `func_8005A59C` (the last loop's two
+`sh`s at -2 and 0 off one pointer), with the counter a block-local where
+the function's own `i` lived in a saved register (group D14).
 
 **A `do { } while (0)` the original can't have had.** The first insn after
 a `do { } while (0)`'s loop notes is a scheduling barrier: every later insn

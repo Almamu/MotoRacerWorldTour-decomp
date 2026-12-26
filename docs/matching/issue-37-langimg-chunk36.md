@@ -291,3 +291,28 @@ Group 3y: the greedy pass (aligned) on `func_8005A59C` found the same `int` alia
 A script applied each transformation that matched or moved a parked function since group X1 one at a time to every parked function, measured with `tools/try_func.py --aligned`, then greedily combined the ones that helped. The transformations were: a `void` alias for a callee whose value is dropped, header callees included (#940); a table read through a `const` array alias (#940); a small asm-label alias, or an unsized one that splits the address (#923, #904); per-block declarations (#936); pointer-stepped loops (#926); no local for a member pointer (#931); a constant set first and then or'd in (#946); an `&` argument passed through a block-local pointer (#944); the statement before an `if` moved into it (#934); and a pointer parameter declared `T *const` (#947). Moving a statement into an `if` only counted where the value isn't used when the `if` isn't taken. Results here:
 
 `func_8005A59C` (chunk_36c): 71 to 55 aligned. The entries' clearing loop steps a pointer (62). `D_800D5E68` is read through a small `[1]` alias (58), and `D_800D5F70` through a scalar one, `(&D_800D5F70_s)[i]` (55).
+
+## Group D14
+
+`func_8005A59C` (chunk_36c) from 71 to 46 aligned (345 to 231 off by
+position), 1147 instructions as the original; merged with group X2's
+small aliases for `D_800D5E68` and `D_800D5F70` (#957), 41 aligned (1148
+built, the marks' loop as X2's through the alias):
+
+- `tools/try_func.py --fields` listed `lb 0x1e2b 0/1`: the mode 3 bikes
+  are `o->m_race->m_1E2B[i]`, written `m_1E24[i + 7]` (past the end of a
+  two-entry array, with the index added to `&m_1E24` first). 71 to 66.
+- The marks' loop through a stepped pointer (`Mark36 *mk =
+  &D_800D5E68[4]; ... i--, mk--`, the flag stored at `2($a0)`) and the
+  last loop's entries through a pointer (`b->m_0C`, `b->m_0E` off one
+  register, `sh -2`/`sh 0` as the original): 57.
+- The placement loop's counter a block-local `j`, and the mark's index
+  taken before the call (`int m = n++;`): the original copies `n` before
+  its increment (`addu $a1, $s2; addiu $s2, 1; sll $a1, 3`). 46.
+
+Left: the `SeqResetLinks` loop's entry `beqz` takes `gTimer`'s `lui` in
+its slot where the original's takes the body's `addu $a0, $s0` (a
+`while`, an `if` around a `do`, and a `goto` into the test don't change
+it), the two pointer constants of the tune tables (0xCC0, 0xCCC) in the
+other saved registers, the gModuleRunner call's argument order, and the
+registers of the bike count loop.

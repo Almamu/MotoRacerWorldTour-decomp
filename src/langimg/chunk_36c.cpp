@@ -463,7 +463,10 @@ static inline int OfKind36(Race *r, int kind) {
 // The kinds of tracks with the second set of tunes
 #define KIND36(k) ((k) == 1 || (k) == 2 || (k) == 4 || (k) == 5 || (k) == 6)
 
-// The original's frame, one instruction more (1148); 345 differ (70 aligned), mostly registers.
+// The original's frame, one instruction more (1148 built); 534 differ (41 aligned), mostly
+// registers. Group D14 (71 to 46 alone, 41 with group X2's aliases): the mode 3 bikes read from m_1E2B[i] (not m_1E24[i + 7]: --fields showed the
+// original's lb 0x1E2B), the marks' and the last loop's entries through stepped pointers, and the
+// placement loop's counter a block-local with the index taken before n++.
 // Left: the HUD's bike count (InRace36, a pointer loop on o->m_378 read in the call) runs on a
 // copy of the run's pointer ($a3 to $a1) in the original; the tune's tables a, c
 // and e are indexed through their addresses kept in $s0, $s3 and $s2 (b and d straight off $sp);
@@ -707,7 +710,7 @@ void func_8005A59C(CModuleMr3 *o) {
             }
             n = OfKind36(r, 3);
             for (i = 0; i < n; i++) {
-                int k = o->m_race->m_1E24[i + 7];
+                int k = o->m_race->m_1E2B[i];
 
                 Mr3ResetEntry(o, Bike36At(o->m_race, k), k, a[o->m_race->m_1E24[i]]);
             }
@@ -727,10 +730,13 @@ void func_8005A59C(CModuleMr3 *o) {
         if (o->m_AC) {
             int n = 0;
             RaceEntry *b = o->m_race->m_entries;
+            int j;
 
-            for (i = 0; i < 5; i++, b++) {
+            for (j = 0; j < 5; j++, b++) {
                 if ((b->m_flags & 0x7E) == 0x42) {
-                    func_8005148C(b, ((Marks36 *)o->m_AC)->m_04[n++]);
+                    int m = n++;
+
+                    func_8005148C(b, ((Marks36 *)o->m_AC)->m_04[m]);
                 }
             }
         }

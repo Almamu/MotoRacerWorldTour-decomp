@@ -949,6 +949,9 @@ static inline void Turn43(Model43 *m, MATRIX *f) {
 }
 
 #ifdef NON_MATCHING
+// 157 aligned (group D14, from 162: the height map read through a pointer to the position). Left:
+// the original hoists five stack addresses out of the loop and spills them (0xF0-0x104), reads
+// the cell's kind with lb, and copies the cell into a second register (docs/matching).
 /* Each bike of the run from this one: the floor under it and its wheels, its state on the
  * ground, its height from the race's height map, a hit wall's push, and its wheels' points from
  * its turned matrix. */
@@ -1034,8 +1037,10 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o) {
             if (!p) {
                 d = 0;
             } else {
+                Vector3 *pos = &m->m_64;
+
                 do {
-                    d = (p[((m->m_64.vx >> 9) & 0x3F) + ((m->m_64.vz >> 3) & 0xFC0)] - 0x80) << 2;
+                    d = (p[((pos->vx >> 9) & 0x3F) + ((pos->vz >> 3) & 0xFC0)] - 0x80) << 2;
                 } while (0);
             }
             m->m_64.vy += d;

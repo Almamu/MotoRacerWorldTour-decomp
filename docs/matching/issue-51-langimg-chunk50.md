@@ -382,3 +382,21 @@ stack slot at its use; ours spills `a0` to its home slot and gives `a1`
 `$fp`, which moves every register after it. Not it: the turn's products
 in any of the 24 vector orders, either pointer through a block-local
 copy, `r` dropped or set after the position's copy.
+
+
+## Group D14
+
+`CanimMoveCurve` (162 aligned, unchanged): why `a0` and `a1` swap, read in
+the greg dump (`tools/regprio.py --keep`). Global alloc takes `h00` ..
+`h11` (`$s2`-`$s5`), `o` (`$s6`), `a0` (`$s7`) and `a1` (`$fp`) in that
+order; then reload needs four registers for the first `MULSHIFT` (insn
+69) and spills `$t8`, `$t9`, `$s7` and `$s1`, which puts `a0` on the stack.
+The original has `o` in `$s7`, `a0` in `$fp`, a shift constant in `$s2`
+and `a1` loaded once from its slot into `$t9` for its three reads: so
+there `a1` was taken first (`$s2`), the `h`s and `o` after it, and reload
+spilled `$s2`. `a1` needs a priority above `h00`'s 7091: with 4
+references a live range under 12 insns, so in the original its load from
+the stack slot sat by its uses. Not it: `const` on any parameter, the turn
+block as an inline, `a0`'s reads in `do { } while (0)`s (worse, and `a0`
+still spilled), `a1`'s vector copied once (`SVECTOR v1 = *a1;`, which
+takes `a1` out of global alloc altogether).
