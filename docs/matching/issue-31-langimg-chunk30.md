@@ -226,5 +226,6 @@ copies in other slots, and the `m_3F4` block's pointers. The original sets
 the same slot 0x140, and the 0x140 pointer is read back at five places
 later on. Setting the three pointers after `Apply30` instead of at their
 declarations gives the same code (258): CSE places the `addiu`s itself.
-Next to try is one function-level pair of pointers assigned in both
-blocks, so the spilled `&c->m_104` is one pseudo over the whole function.
+Tried next: one function-level pair of pointers, assigned in both blocks,
+so the spilled `&c->m_104` is one pseudo over the whole function. That is
+worse: 394 aligned with both blocks, 266 with only the second.
