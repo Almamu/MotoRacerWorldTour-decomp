@@ -990,3 +990,51 @@ Scripted searches (`tools/try_func.py --aligned`), nothing under 98:
   without the `do`: 98 at best;
 - a greedy `tools/sweep.py` pass: 97 only with a `do` around
   `GTE_SET_ROT_VA` and noise swaps, not kept.
+
+## Group D69: `SkidMarksDrawSeen` (4 aligned to a match)
+
+Matched, unparked and its `.s` deleted. It started with local alloc traced on D64's code (`tools/localalloc_trace.py`).
+
+- **Why x's low half takes `$v0`.** At the first node, `lo` (the `andi`)
+  lives over halves [48,58) and is tried over [45,61). The only locals
+  near it are `x1` (refs 15, [60,72), allocated first, `$v1`), the x1
+  `andi` (`$v0`, [68,70)) and `y << 16` (`$a0`). `dx` and `dy` are
+  global pseudos (D64 declares them once so they are set twice), so
+  local alloc doesn't see them. Over `lo`'s range `$v0` is free and
+  `$v1` holds `x1` (its life starts at 60), so `lo` takes `$v0`. With
+  only local pseudos, `lo` can't get `$v1` while `$v0` is free.
+  Something must hold `$v0` over its life. In the original that is
+  `dy`: its add comes after the `andi` in the order register allocation
+  sees, and sched2 moves the `andi` down.
+- **sched1 keeps the `andi` next to the `or`.** `lo` is set once, so its
+  `andi` is a birth (`7f000001`) and is raised to just above the `or`,
+  after `y += dy`. No source order gives `dy` a life across it.
+- **`lo` as one global pseudo** (declared next to `dx`/`dy`, set at both
+  nodes) gives the right registers when `dy` outranks it in global
+  alloc and its add comes after the `andi`. `dy` then takes `$v0`, and
+  `lo` conflicts with it and takes `$v1`. Two ways to get there, both
+  with the right registers but the wrong order:
+  - `do { y += dy; } while (0);` with `lo` computed before it (dy 64000
+    over lo 60000): registers right at both nodes, 2 aligned (6 by
+    position). The `do`'s note makes `y += dy` a sched2 barrier (#1118),
+    so the `andi` stays above the y and z adds, where the original's is
+    below them.
+  - `do { dy = nd->m_0E; } while (0);` with the three loads first
+    (`dx`, `z1`, `dy`, then `x += dx; lo = ...; y += dy; z += z1;`): dx,
+    dy and lo in `$v1`, `$v0` and `$v1` at both nodes. But the
+    barrier on the load moves the `0x3E000000` set (`lui $s7`) up, and
+    the `andi` still comes right after `x += dx` (sched2 keeps the RTL
+    order between equal priorities): 3 aligned, 27 by position.
+  Without a `do`, `lo` (60000) outranks `dy` (52500) and takes `$v0`.
+  Without `KEEP_LIVE(lo)` it is 53. With `lo` pinned to `$v1`, it is
+  56-143: the pin moves `dx`.
+- **The match: `dy` kept live past the `andi`.** `lo` stays the one
+  global pseudo, and its `andi` stays where sched1 puts it, next to the
+  `or`. A `KEEP_LIVE(dy)` between the `andi` and the `or` makes `dy`
+  conflict with `lo` without moving any insn. Its reads also add to
+  `dy`'s references: one at the first node and two in the loop put `dy`
+  above `lo` in global alloc. `dy` takes `$v0` and `lo` `$v1`, as the
+  original. With one read at each node it is 4 aligned (`lo` still goes
+  first), and with the `KEEP_LIVE` after the `or` it is 12 (`dy`'s life
+  is longer and its priority drops to 42000). `KEEP_LIVE(lo)` is still
+  needed: without it, 4.

@@ -3318,6 +3318,19 @@ shows what was rolled.
   `need1`), `need1` is 1 at the clear. With `need1 = 1` in an else after
   the search, reorg still puts it in the test's delay slot (from the
   branch's target), as in the original.
+- **A clamp whose copy is in the branch's delay slot.** chunk_06's
+  `ParticlesEmit` has `slti $v1, $v0, 0x1000; bnez $v1; move $v1, $v0`
+  (in the slot), then `li $v1, 0x1000`. The slt result and the clamped
+  value share a register, so the copy was the branch target's insn and
+  reorg took it into the slot. That needs `if (a >= 0x1000) c = 0x1000;
+  else c = a;` to reach reorg as written. jump.c rewrites it, though: it
+  makes the copy first, or the constant first if the else arm holds an
+  asm. A ternary folds to a `MIN_EXPR`, which tests `<= 0x1000` (`slti
+  0x1001`). An `OPAQUE(c)` after `c = 0x1000` in the then arm keeps the
+  if/else (`bnez` to the copy). Reorg still fills the slot from above
+  first. It takes the copy only when the insn before the `slti` can't
+  move, as in the original, where the `slti` overwrites the register
+  that insn reads (group D69, not kept yet).
 - **A loaded value scaled in place.** When the original's `lb` and
   `sll` share a register and the loads that index it come in another
   order than the build's, read the field alone, scale it in its own
@@ -7807,6 +7820,25 @@ two (or two merged into one).
   original's (chunk_07b's `SkidMarksDrawSeen`, group D64, with the same
   for `x1` and its `andi`: 18 to 15 aligned, 4 with the rest of the
   group).
+- **A temporary in the register of a value that died just before
+  (`KEEP_LIVE` on the neighbour).** The original's `andi` (x's low half)
+  is in `$v1` and `dy` in `$v0`, where `dy`'s add comes before the `andi`.
+  If nothing overlaps the temporary's life, local alloc gives it the
+  first free register, `$v0`. A local can't get `$v1` while `$v0` is
+  free. What worked for chunk_07b's `SkidMarksDrawSeen` (group D69, 4
+  aligned to a match):
+  - The temporary is one variable set at both places (a global
+    pseudo).
+  - `KEEP_LIVE(dy)` goes between its set and its use. `dy` now conflicts
+    with it, and no insn moves (a `do` around the add moves it instead:
+    the loop note is a sched2 barrier, and the `andi` stays above the
+    adds).
+  - The `KEEP_LIVE`'s reads count as references: one at the first node
+    and two in the loop put `dy` above the temporary in global alloc.
+    `dy` takes `$v0`, and the temporary `$v1`.
+  Check global alloc's order with `tools/regprio.py`. With `KEEP_LIVE`
+  after the `or`, `dy`'s life is longer, its priority drops below the
+  temporary's, and the two swap registers.
 - **A chain of ties into a dying pointer's register: one local worked
   on in place.** Where the original computes a whole expression in the
   register of the pointer its first load came from (`lbu $a1, 0xE($a1)`,
