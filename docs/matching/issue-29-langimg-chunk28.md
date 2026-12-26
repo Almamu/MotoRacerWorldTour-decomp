@@ -386,3 +386,35 @@ which needs `t` with no known base for alias.c. Alias.c's
 comes first. Also, `D_800D5F4C = 0;` may have come after `gGameMode =
 ...` in the source. Not tried yet: `t` from something whose base alias
 analysis can't see, with the `do`s dropped.
+
+## Group D6b
+
+`func_8004ADB0` (4 aligned, unchanged). I tested group D6's aliasing
+reading with egcs 1.1.2's alias.c (`find_base_value`,
+`base_alias_check`, `true_dependence`) and `-dS`/`-dR` dumps.
+- Without the `do`s, the stores to the `D_800D5F*` scalars don't
+  depend on each other (different symbols), and the table's load
+  (base `D_800D48A8`) can't alias them. sched1 then moves everything
+  (26 aligned).
+- With the table's base unknown (an `int` copy of its address passed
+  through an empty asm, `*(int *)(k * 4 + tb)`), the load does conflict
+  with the stores. `D_800D5F4C = 0` then lands right after the load and
+  the table's load after the five stores, as in the original: 10
+  aligned. Left are `a` and `b`'s registers and whether the `sll` or
+  the `la` comes first. Hiding the base behind a pointer doesn't work.
+  `find_base_value` returns a pointer register itself as the base, and
+  a `REG` base never conflicts with a symbol (`base_alias_check`
+  returns 0 for two non-`ADDRESS` bases), so it has to be an integer.
+- With `t` hidden too, or the table read as `t->m_0C[k]` (`D_800D48A8`
+  is `gGameSettings + 0xC`), hidden or not: 20 to 27.
+- Natural forms that might give an unknown base all fold back to a
+  symbol in CSE: the address in a variable set twice (`p += k`,
+  `p = &p[k]`), or one pointer reused for `gGameChamps`. They come out
+  at 17 to 26.
+- The `do` form's order comes from its loop notes. Each note makes the
+  insn after it a barrier, so the `sll`, the `la` and the sum can't go
+  above `D_800D5F3C`'s store. The original's `sll` sits between the
+  stores to `D_800D5F30` and `D_800D5F50`, and its `la` between
+  `D_800D5F50` and `D_800D5F54`. Barriers would explain that only if
+  the index and the address were computed in the source between those
+  stores.

@@ -400,3 +400,25 @@ favouring natural rewrites (chunk_40's write-up), base score 1040, best
 long long` one), and the 1020 `o->m_484` in a local before its test.
 Both written plainly (the flags as `u32`, `int` or 64-bit, the pointer in
 a `void *`, alone or together): no better than 12.
+
+## Group D6b
+
+`func_8005215C` (12 aligned; 11 with X1's `o->m_C4` for `ids`). The
+original sets the flag to 0 at the top of the block (in the `lb`
+test's delay slot), branches, and sets it to 1 with `li`. It is a
+store-flag in ours because of jump.c's `if (...) x = b;` conversion.
+That needs `reg_set_last` to find a constant earlier set of `x`, and
+`reg_set_last` scans back through jumps and stops only at a label.
+- `c = 0;` first, then `if (m) { if (D_800D49A4 == 1) c = 1; }`, or `if
+  (m && ...)`, or `c++`, or `c = D_800D49A4` in the inner `if`: still a
+  store-flag (13 to 18). CSE folds `c = D_800D49A4` to 1 there and the
+  jump pass after CSE converts it.
+- `c = i;` or `c = m != 0;` in the inner `if` (both equal 1 there):
+  branches as in the original, 9 aligned. CSE turns the 1 into a copy
+  of `i`'s register (`addu $s3, $s0`, the original's `li $s4, 1`).
+  The flag then takes `$s3` and the hoisted 0x200 `$s4`, the
+  original's two swapped, and the flag's 0 lands after the `lw`
+  instead of in the delay slot. Not kept: the copy is less plain
+  than the store-flag form.
+- `if (m) { i = 1; if (...) c = 1; } else i = 0;` (the original's block
+  order has the `m == 0` arm after the `j`): store-flag, 15.

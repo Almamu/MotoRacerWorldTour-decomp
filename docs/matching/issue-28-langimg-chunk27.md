@@ -543,3 +543,24 @@ offsets (16), the offset in `v` (8), the call or `b`'s read in a `do {
 A script applied each of the day's transformations (a macro's or a sweep's `do { } while (0)` as a plain block or dropped, struct-order stores, chained assignments split or joined, a global read as a one-element table or through a one-field struct alias, each local's type) one at a time to every parked function, then greedily combined the ones that helped. Here:
 
 `CModuleMenuStart`: 25 to 23 aligned with the `do` around the first animation's constructor dropped (it had helped, 46 to 38 off, when the function was further off). Left: the stack array's address set after the `$s3` spill, `Lang27`'s two globals in `$a2` for `$a1`, two loop counters swapped.
+
+## Group D6b
+
+- `CModuleMenuFrame` (`func_80048494`): 6 to 1 aligned. `c` is read
+  first, as group D6 found, and `D_800C57EC` is read through the
+  header's array (split: `lui`/`addiu` as two insns) rather than the
+  small alias. `D_800C57F8` keeps its alias (one `la`). Every register
+  is now the original's, `r` in `$v1` included (with one `la` for
+  `D_800C57EC` it took `$a1`).
+  Left: `D_800C57EC`'s `lui`/`addiu` come before the index's `sll`.
+  The `do { } while (0)` around the store to `D_800D5F64` is the cause.
+  Its `NOTE_INSN_LOOP_END` lands on the next insn, the `%hi`, and that
+  insn becomes a scheduling barrier: the `-dR` dump shows the `sll`
+  with a true dependence on it. The original has the `sll` there.
+  Without the `do`, the address moves above the store (2 aligned).
+  Things that keep the `sll` first (the offset in a local, `r <<= 2`
+  with byte offsets, either table read first) put `r` in `$a1` again
+  (6 to 16). Expand always emits the `%hi` before the index, whatever
+  the form: `r[T]`, `*(T + r)`, `r * 4 + (int)T`.
+- Both tables small (the old form) with `c` first: 14. Both split: 15.
+  `F8` split and `EC` small: 15.
