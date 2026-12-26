@@ -369,3 +369,20 @@ memory there rather than kept in a pseudo. `u8 *volatile b` (a load at
 each use, 754 instructions) puts the moves next to the call; a single
 load of `b` from its slot is what is needed and no natural form of it is
 found yet (an addressed `b` changes the frame).
+
+## Group D6
+
+`func_8004ADB0` (4 aligned, unchanged), a reading of the original's
+order. Without the `do { } while (0)`s (`-dS`), sched1 gives each field
+load a top priority (`7f000001`: set once, live after), because the
+loads through `t` (base `gGameSettings`) and the stores to the other
+globals can't alias. So the index's load and the state's
+`D_800D48A8[k]` go to the top, which differs from the original. In the
+original all five loads come before the first store, in source order,
+and the state's load stays after `D_800D5F3C`'s store but above
+`D_800D5F4C`'s. That fits memory references that may alias each other,
+which needs `t` with no known base for alias.c. Alias.c's
+`find_base_value` returns 0 for `(plus (k << 2) sym)` when the index
+comes first. Also, `D_800D5F4C = 0;` may have come after `gGameMode =
+...` in the source. Not tried yet: `t` from something whose base alias
+analysis can't see, with the `do`s dropped.
