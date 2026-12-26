@@ -352,3 +352,37 @@ six statements, `int` or `signed char` offsets, a pointer to `d` (set
 first or just before the call), `&c->m_08` in a local, the arguments in
 locals, and `d` and `t` declared in the loop's block don't change it.
 `tools/sweep.py greedy` finds nothing.
+
+## Group D17
+
+`func_8004F908` stays at 4 aligned. The constraints, read from the
+`-dS -fsched-verbose=5` dumps of the second loop's body:
+
+- **`oz`'s `lb` and `d`'s stores.** In sched2 a byte load conflicts
+  with every store (`true_dependence` gives up on QImode, and `$s2`'s
+  base is unknown after reload), so `lb oz` can only come before the
+  `d.vx`/`d.vy` stores if sched1 put it there. sched1 sees no conflict
+  (the giv's base is the table's symbol, the stores' the frame), so it
+  is a race: the `lb` becomes ready (backwards) two cycles after its
+  `sll` is placed, the stores when `w[j].m_08.vz`'s load is placed
+  (it depends on them), both at T-11; the `lb` sets a once-set pseudo,
+  so it is raised to the top priority and wins over the stores'
+  priority 2. Set twice (`int oz = ...; oz <<= 8;`, one variable `o` for
+  both offsets, or a shared shift variable), it isn't raised, and then
+  it loses to every raised insn and floats to the block's top (5 to 21
+  aligned). A volatile read gives `lbu` and a sign extension.
+- **`D_800C66EE` read as a `const` array in the second loop**
+  (`D_800C66EE_c[j * 3]`, an unchanging `mem`, so sched2 may move it):
+  the second loop's body then matches except the first two loads' order
+  (`lw $a2` and `lb $v1`), but `pz` is no longer used after the first
+  loop, loop.c makes `pz` itself the first loop's giv, and its set and
+  spill move to the function's top (8 aligned, 53 by position). Moving
+  `pz = ...`'s statement doesn't change that.
+- **`found = 1;` after the `VecSubTo31` call** (`found` crosses calls,
+  so sched1 may move its set above the call; its luid is then the
+  block's highest and it is placed below `lb ox`): `found`'s spill store
+  comes after `lb ox` as in the original, but the arguments' moves still
+  go first (5 aligned).
+- A search of the six statements' orders with `int`/`signed char`
+  offsets and the shifts split or not (3520 variants, then 500 with
+  `found` after the call): nothing under 4.

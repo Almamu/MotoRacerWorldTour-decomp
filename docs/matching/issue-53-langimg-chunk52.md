@@ -498,3 +498,11 @@ which ours doesn't do. Tried: the constant's stores in a `do { } while (0)`
 (each, both, with and without the second link's `do`) and the constant in
 a local. None is better (56 to 79 aligned; `p[2]`'s `do` without the
 link's is 67 by position, 79 aligned).
+
+## Group D17
+
+`DisplayDrawArea` (58 aligned): the tag constant pinned to `$a2`
+(`register u32 tag asm("$6") = 0x01000000;`, for both of the first
+branch's tags or only the first), `x` and `y` copied into locals at the
+top, plain or pinned to the original's `$t2` and `$t1`: 58 to 66,
+nothing better. The first branch's order differs beyond the registers.
