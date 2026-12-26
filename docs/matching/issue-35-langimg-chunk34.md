@@ -11,7 +11,7 @@ the run's bikes (`Bike34`, 0x568 bytes):
 - a bike's place handled: 24 at 0x327 from the second place on for the
   bikes of kind 1, `SfxPlay(70, 127)`, a count per racer in
   `D_800D5FC0` for the winners in some modes, then chunk_37's
-  `func_8005BFEC` when two or more bikes are in the race (`func_80055650`);
+  `Mr3ShowFinish` when two or more bikes are in the race (`func_80055650`);
 - the race's steps (`Cur34`, its index in the word's top 5 bits): the next
   one started through `SeqSetStart`, with chunk_24's `func_80042FF0` for
   the steps 2 and 7, recursively until one starts or the index runs out

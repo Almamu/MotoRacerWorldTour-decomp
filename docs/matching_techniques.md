@@ -143,7 +143,7 @@ without the flag (`tools/try_func.py NAME -D NON_MATCHING
 chunk_06 and chunk_24 have it too (their parked functions got closer,
 nothing matched yet), and so do chunk_59, chunk_68, chunk_72 and chunk_74
 (chunk_72's `CdReadSectors` from 92 off to 2, chunk_59's `func_80088FD4`
-from 104 to 16), chunk_37 (its new `func_8005CDA4` keeps a loop's 4 in
+from 104 to 16), chunk_37 (its new `Mr3SetupRace` keeps a loop's 4 in
 `$s7` with it, from 214 off to 134), chunk_55 (its string-width loop
 `FontLineWidthKerned` keeps -1, -4, 0xFFFF and a base in saved registers: 169
 off to 92), and chunk_60 (`func_8008A518`'s constant 1 in `$a2`, 3 off to matching).
@@ -883,7 +883,7 @@ at each position.
 - **A field read before a copy.** chunk_33's `func_80053D4C` loads a
   found object's pointer before copying a vector to the stack: `Ent33x *y
   = x->m_04;` first, then the copy.
-- **The stores in a load's delay.** chunk_37's `func_8005B8D0` stores
+- **The stores in a load's delay.** chunk_37's `Mr3ResetEntry` stores
   three of a bike's fields after loading a byte of the run's: the byte's
   store written before them (`b->m_42 = o->m_378->m_1F44;`) put them in
   the load's delay, as above; written after, they came before the load.
@@ -965,7 +965,7 @@ hazard`). Group 3u's readings:
   then has the reload of `kind` (`lw $t1, 0xB4($sp)`) and the `lui` ready
   in the same cycle and picks the load to go later (the hazard rule), so
   the two still come out swapped.
-- chunk_37's `func_8005CA00`: the middle branch's `m_3BC.z` store has
+- chunk_37's `Mr3PlacesLayout`: the middle branch's `m_3BC.z` store has
   priority 3 (it only follows the two `lbu`s, an anti-dependence that
   costs nothing) and `m_3B0`'s store 4 (after the `subu` and `sra`), so
   `m_3B0`'s store is placed later and `z` ends up above it. Both must
@@ -1050,11 +1050,11 @@ the use, with no fourth saved register.
 ### Result variables
 
 - **The found path through the common return.** chunk_38's
-  `func_8005E1D0` returns its result from `$s2`, -1 until found: with
+  `Mr3ReplayPlay` returns its result from `$s2`, -1 until found: with
   `r = v; func(); return r;` in the loop GCC returned a constant -1 at
   the end; with the found and not-found paths both ending in `break` and
   one `return r;` after the loop, `r` stayed in the register.
-- **A return per test.** chunk_38's `func_8005E0D8` returns 0 from a
+- **A return per test.** chunk_38's `Mr3ReplayRecord` returns 0 from a
   block of its own after two tests: `if (!a) return 0; if (!b) return 0;`
   gave it, `if (!a || !b) return 0;` didn't.
 - **Arguments passed through.** A function that calls another with its
@@ -1493,7 +1493,7 @@ the use, with no fourth saved register.
   (`if (f) a = X; else a = Y; b = Z;`), its stores stop being one
   sequence, and an earlier arm whose two inner branches store the same
   second value had those branches cross-jumped into each other instead
-  (that value's load shared). chunk_37's `func_8005CDA4`: the last arm
+  (that value's load shared). chunk_37's `Mr3SetupRace`: the last arm
   written `if (f) { a = X; b = Z; } else { a = Y; b = Z; }`, 134 to 15
   off; the last 15 were a call's arguments loaded in another order, fixed
   by reading one register argument through an inline returning it
@@ -1690,7 +1690,7 @@ $v1, 2` (chunk_70's `CardDrawGauge`, 121 aligned to 117).
   the five bikes jump into the body and test the count at the top of the
   next pass: `i = 0; b = r->m_2E8; do { ...; b++; } while (++i < 5);`
   gave that layout, a `for` didn't. A `continue` in it skips the `b++`,
-  as in the original's `func_8005E2A8`, whose "no time" path counts on
+  as in the original's `Mr3ReplayCheck`, whose "no time" path counts on
   without moving to the next bike.
 - **A loop whose test does the work: `while (a, b, cond)`.** When the
   original jumps into a loop at a block that loads the next element and
@@ -1917,7 +1917,7 @@ $v1, 2` (chunk_70's `CardDrawGauge`, 121 aligned to 117).
   n; if (k > 0) do { ... } while (--k >= 0);`.
 - **A loop counter of its own.** A counter later reused for something
   else (a call's result) swapped a loop's two registers; a separate
-  variable matched (chunk_37's `func_8005B8D0`).
+  variable matched (chunk_37's `Mr3ResetEntry`).
   chunk_29's `func_8004B4B0` (12 off to 2 with the counter its own,
   then matching): one `i` for four loops kept the last loop's counter and its
   two strength-reduced pointers in the reverse of the original's
@@ -2259,7 +2259,7 @@ as its own statement each tie a different pair (chunk_63's
   the calls; the original loads the constant again at the store. A local
   set only once to it is CSE'd the same way; a local that another arm
   (or the return) sets too isn't: `v = -1; ... p->m_44 = v;` with `v = j;
-  func(o, v, k);` in the `else`. chunk_37's `func_8005BFEC` (54 off to
+  func(o, v, k);` in the `else`. chunk_37's `Mr3ShowFinish` (54 off to
   0, the permuter's).
 - **A shift into a new variable.** When the original's `sra` writes
   another register than its source (`sra $v0, $v1, 8`), the shifted value
@@ -2823,7 +2823,7 @@ as its own statement each tie a different pair (chunk_63's
   (`SfxStopRace`, `SfxStaticInit`). chunk_37's tables too:
   `(&D_800D5F70)[n++]` (`func_8005B788`), and, in a product, only by
   bytes after the other factor: `o->m_3C4.pad * *(int *)((u8
-  *)&D_800CB400 + (i << 2))` (`func_8005C128`).
+  *)&D_800CB400 + (i << 2))` (`Mr3ShowPlace`).
 - **Why the scalar declaration works: the object's size.** With split
   addresses, GCC splits the address of a global bigger than 8 bytes
   (`lui` into a temporary, `addiu` into the target, each free to move).
@@ -3205,7 +3205,7 @@ as its own statement each tie a different pair (chunk_63's
   label and a `goto`, with that instruction as the label's first
   statement: `reorg` copies it into the backward jump's delay slot and
   retargets the jump after it. As a `for (;;)` GCC hoisted addresses out
-  of the loop instead (chunk_38's `func_8005EE48`, `top: pa = &a;`).
+  of the loop instead (chunk_38's `RaceEntryHitWalls`, `top: pa = &a;`).
 - **A store that makes GCC read a global again.** GCC 2.91.66 doesn't
   think a store to a struct field can change a plain scalar global, so it
   reuses a global's loaded value across such stores; after stores through
@@ -3255,7 +3255,7 @@ as its own statement each tie a different pair (chunk_63's
   (12 apart: chunk_06's `FrustumTransform`).
 
 - **A copy of an argument for the value cleared in a branch.** chunk_38's
-  `func_8005DC10` picks a slot `k` (its last argument) unless the race's
+  `Mr3SetupBike` picks a slot `k` (its last argument) unless the race's
   mode is one of four, when it's 0: `int slot = k; if (...) slot = 0;
   ... &o->m_388[slot]` matched, `if (...) k = 0;` put the mode in `$a0`
   instead of `$v1` (7 off). A parameter assigned in the body is worth
@@ -3627,7 +3627,7 @@ A record copied partly at offsets from its owner (`sw $v1, 0x1DF8($a0)`)
 and partly through its own address (`addiu $a0, $a0, 0x1DF8` then
 `sh $v1, 0x8($a0)`) is two pieces of source: fields assigned through the
 owner (`run->m_1DF8.m_00 = ...`) and an inline taking the record's address
-for the rest (chunk_38's `func_8005E000`, `RecHalves38`).
+for the rest (chunk_38's `Mr3ReplayRestore`, `RecHalves38`).
 
 A 32-byte matrix copied 3, 2 and 3 words at a time through `$a0`-`$a2`
 (each group's loads before its stores) is word locals in three blocks
@@ -3965,13 +3965,13 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   right after the call come out differently, even when the result isn't
   used. When a register differs right after a call, try an `int` return
   on the callee first.
-  chunk_38's `func_8005E2A8` matched once `ReplayInputCheckParity` was declared
+  chunk_38's `Mr3ReplayCheck` matched once `ReplayInputCheckParity` was declared
   with chunk_45's `int` return, not `void`, and chunk_24's
   `func_8004185C` once `PageWidgetTextSelect` was declared with chunk_20's `int`
   (a register two instructions before the call; the permuter's find). The callee's own definition
   also gives its parameters: `ReplayInputSetControls` and `MotorApplySetup` take a
   third argument, which explained registers the original kept free
-  (`func_8005DF6C` passes its own `$a1` and `$a2` on). chunk_32's
+  (`Mr3RecordControls` passes its own `$a1` and `$a2` on). chunk_32's
   `func_80053198` keeps its second argument in `$a3` from the start: it
   is the fourth argument of chunk_56's `func_8008280C`. chunk_35's
   `func_80058070` had the other bike's model in `$a3` where GCC put it in
@@ -4332,7 +4332,7 @@ a pointer that the original allocates first, and the original sets the
 counter's start well before the loop (in an earlier call's delay slot),
 write the loop as `for (; i >= 0; i--)` with `i = 2;` there. The longer
 live range lowers the counter's priority below the pointer's. In
-chunk_37's `func_8005CA00` (one counter for both loops, `o`'s 83 refs
+chunk_37's `Mr3PlacesLayout` (one counter for both loops, `o`'s 83 refs
 over 418 against `i`'s 20 over 64), `i` and `o` were swapped with `i`
 set at the loop. Set before the `m_3CC.x` call they match (95 to 48
 aligned). Set earlier still, before `o->m_3DC = 2;`, the constant 2 was
@@ -5847,7 +5847,7 @@ two (or two merged into one).
   copies a register (`addu $a2, $a0, $zero`) and reads one field through the
   copy after a branch, assign the load to a second, otherwise unused
   variable too (`r = run = o->m_378; Laps37(r);`, `run` declared early).
-  chunk_37's `func_8005C648` matched this way (3 off before; from the
+  chunk_37's `Mr3RaceInit` matched this way (3 off before; from the
   permuter).
 - **A parameter copied away in a function of one block.** When the
   original moves an argument out of its register (`addu $a2, $a0,

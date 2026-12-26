@@ -82,7 +82,7 @@ glabel func_8005A59C
     /* 48E94 8005A684 97BF010C */  jal        func_8006FE5C
     /* 48E98 8005A688 00000000 */   nop
   .L8005A68C:
-    /* 48E9C 8005A68C 796F010C */  jal        func_8005BDE4
+    /* 48E9C 8005A68C 796F010C */  jal        Mr3KeepGhost
     /* 48EA0 8005A690 21208002 */   addu      $a0, $s4, $zero
     /* 48EA4 8005A694 7803848E */  lw         $a0, 0x378($s4)
     /* 48EA8 8005A698 A23F010C */  jal        func_8004FE88
@@ -838,7 +838,7 @@ glabel func_8005A59C
     /* 499B0 8005B1A0 90E80224 */  addiu      $v0, $zero, -0x1770
     /* 499B4 8005B1A4 E330010C */  jal        func_8004C38C
     /* 499B8 8005B1A8 F41DE2AC */   sw        $v0, 0x1DF4($a3)
-    /* 499BC 8005B1AC B16F010C */  jal        func_8005BEC4
+    /* 499BC 8005B1AC B16F010C */  jal        Mr3ShowGhost
     /* 499C0 8005B1B0 21208002 */   addu      $a0, $s4, $zero
     /* 499C4 8005B1B4 EC03848E */  lw         $a0, 0x3EC($s4)
     /* 499C8 8005B1B8 DE6D000C */  jal        TrackReset
@@ -927,7 +927,7 @@ glabel func_8005A59C
     /* 49AF4 8005B2E4 05004010 */  beqz       $v0, .L8005B2FC
     /* 49AF8 8005B2E8 21208002 */   addu      $a0, $s4, $zero
     /* 49AFC 8005B2EC 21380002 */  addu       $a3, $s0, $zero
-    /* 49B00 8005B2F0 346E010C */  jal        func_8005B8D0
+    /* 49B00 8005B2F0 346E010C */  jal        Mr3ResetEntry
     /* 49B04 8005B2F4 000050AE */   sw        $s0, 0x0($s2)
     /* 49B08 8005B2F8 7803878E */  lw         $a3, 0x378($s4)
   .L8005B2FC:
@@ -986,7 +986,7 @@ glabel func_8005A59C
     /* 49BC4 8005B3B4 80180300 */  sll        $v1, $v1, 2
     /* 49BC8 8005B3B8 21184302 */  addu       $v1, $s2, $v1
     /* 49BCC 8005B3BC 0000678C */  lw         $a3, 0x0($v1)
-    /* 49BD0 8005B3C0 346E010C */  jal        func_8005B8D0
+    /* 49BD0 8005B3C0 346E010C */  jal        Mr3ResetEntry
     /* 49BD4 8005B3C4 01001026 */   addiu     $s0, $s0, 0x1
     /* 49BD8 8005B3C8 2A101102 */  slt        $v0, $s0, $s1
     /* 49BDC 8005B3CC E4FF4014 */  bnez       $v0, .L8005B360
@@ -1126,7 +1126,7 @@ glabel func_8005A59C
     /* 49DC8 8005B5B8 000082AC */  sw         $v0, 0x0($a0)
     /* 49DCC 8005B5BC 21208002 */  addu       $a0, $s4, $zero
   .L8005B5C0:
-    /* 49DD0 8005B5C0 FF70010C */  jal        func_8005C3FC
+    /* 49DD0 8005B5C0 FF70010C */  jal        Mr3ClearPlace
     /* 49DD4 8005B5C4 21280002 */   addu      $a1, $s0, $zero
     /* 49DD8 8005B5C8 FFFF1026 */  addiu      $s0, $s0, -0x1
     /* 49DDC 8005B5CC FCFF0106 */  bgez       $s0, .L8005B5C0

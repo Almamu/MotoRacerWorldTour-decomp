@@ -122,7 +122,7 @@ original keeps it in a register.
 ## The `$fp` pass
 
 `func_80083E78` draws a player's message: its text, its image with a value
-beside it (in the font by its size, and a unit from `func_8005C424`), then
+beside it (in the font by its size, and a unit from `Mr3Text`), then
 five stars, those past the score dimmed. In the original's shape; the
 stars' test written `if (n >= k)` for the original's branch. Left: the
 saved registers. The original keeps `i * 4` twice (`$fp`, and a copy in

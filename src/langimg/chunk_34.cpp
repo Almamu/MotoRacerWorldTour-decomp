@@ -207,7 +207,7 @@ extern int D_800D5FC0; // a count per racer
 extern char D_800C685C[];
 extern char D_800C686C[];
 int SfxPlay(int id, int a);
-int func_8005BFEC(Own34 *o, Bike34 *b, int k);
+int Mr3ShowFinish(Own34 *o, Bike34 *b, int k);
 extern int D_800D5F30;
 void *func_8007142C(TrackSections *t, int i);
 void ReplayInputAddEvent(void *c, int a, int b);
@@ -221,7 +221,7 @@ extern char D_800C689C[];
 int func_80050D7C(Run34 *r, int k);
 void *func_80053198(Own34 *o, int i);
 Text34 *func_800841BC(void *n, int i, int force);
-void *func_8005C424(Own34 *o, int x);
+void *Mr3Text(Own34 *o, int x);
 void func_80054744(Own34 *o, void *s, int t, int i, int a, int c, int d);
 void func_8004FFE4(Run34 *r, int a);
 void func_800574EC(Own34 *o, int k, Bike34 *b);
@@ -380,7 +380,7 @@ void func_80055650(Own34 *o, Bike34 *b, int k) {
             }
         } while (p-- != first);
         if (n >= 2 && b->m_41 < 3) {
-            func_8005BFEC(o, b, k);
+            Mr3ShowFinish(o, b, k);
         }
     }
 }
@@ -418,7 +418,7 @@ void func_800557C4(Own34 *o) {
                 }
             }
             if (ok) {
-                func_8005BFEC(o, Bike34At(o->m_378, o->m_378->m_1E24), o->m_378->m_1E24);
+                Mr3ShowFinish(o, Bike34At(o->m_378, o->m_378->m_1E24), o->m_378->m_1E24);
             }
             k = -1;
             if (o->m_378->m_1E24 != -1) {
@@ -916,7 +916,7 @@ void func_80056F64(Own34 *o, int k, Bike34 *b) {
         if (!o->m_304) {
             if (b->m_40 == o->m_378->m_04 - 1) {
                 if ((u32)o->m_378->m_04 >= 2 && b->m_43 != -1) {
-                    void *t = func_8005C424(o, 45);
+                    void *t = Mr3Text(o, 45);
 
                     if (t) {
                         func_80054744(o, t, 4000, b->m_43, 2, 0xFF00, 4);

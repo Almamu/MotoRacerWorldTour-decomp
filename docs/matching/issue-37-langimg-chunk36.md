@@ -175,7 +175,7 @@ the race's vtable entries 24 and 23 are called instead. What mattered:
 - The slots' numbers: `for (i = 4; i != 0; i--) a[i] = -1;` and then `for
   (; i < n; i++)`, without setting `i` again (the original compares `$s0`,
   which is 0, with the count); the run read again after each
-  `func_8005B8D0` (`r = o->m_378;` in the `if`), which the original's
+  `Mr3ResetEntry` (`r = o->m_378;` in the `if`), which the original's
   next loop then uses.
 - `t % 3` computed before the test on `D_800D5F04`, where both branches
   can use it.
@@ -269,7 +269,7 @@ so none were kept.
 The greedy sweep (aligned) on `func_8005A59C`, 91 to 72 aligned: chunk_36c
 declares `func_80044A14` as returning `int` (chunk_25's definition does;
 it was `void` here), a `do` around `o->m_498->m_c = 0`, and the
-`func_8005B8D0` call before the store `a[i] = i` (the array isn't the
+`Mr3ResetEntry` call before the store `a[i] = i` (the array isn't the
 call's), in a `do`. Its last round's `func_8004C38C` as `int` was
 dropped: that function is `void`, and it was 397 worse by position.
 

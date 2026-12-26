@@ -17,9 +17,9 @@ glabel func_800574EC
     /* 45D30 80057520 00000000 */  nop
     /* 45D34 80057524 75008314 */  bne        $a0, $v1, .L800576FC
     /* 45D38 80057528 401E5424 */   addiu     $s4, $v0, 0x1E40
-    /* 45D3C 8005752C 796F010C */  jal        func_8005BDE4
+    /* 45D3C 8005752C 796F010C */  jal        Mr3KeepGhost
     /* 45D40 80057530 21202002 */   addu      $a0, $s1, $zero
-    /* 45D44 80057534 B16F010C */  jal        func_8005BEC4
+    /* 45D44 80057534 B16F010C */  jal        Mr3ShowGhost
     /* 45D48 80057538 21202002 */   addu      $a0, $s1, $zero
     /* 45D4C 8005753C 0D80043C */  lui        $a0, %hi(gReplayPathPlayed)
     /* 45D50 80057540 90AE8424 */  addiu      $a0, $a0, %lo(gReplayPathPlayed)

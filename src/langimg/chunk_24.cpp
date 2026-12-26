@@ -153,7 +153,7 @@ Entry24 *func_800401FC(CModuleGameMenu *o, ScenePage *d, Entry24 *e, const char 
 int func_80044AFC(void *p, int x);
 Entry24 *func_80040234(CModuleGameMenu *o, ScenePage *d, Entry24 *e, int x);
 void *memset(void *p, int c, unsigned int n);
-char *func_8005C424(CModuleMr3 *w, int x);
+char *Mr3Text(CModuleMr3 *w, int x);
 void func_800402D0(CModuleGameMenu *o, ScenePage *d, const char *name, int x);
 
 int func_8004184C(void);
@@ -373,7 +373,7 @@ void func_80041F24(CModuleGameMenu *o, Race *r, ScenePage *d) {
             }
             if (r->m_00 == 0x10) {
                 func_80040234(o, d, bl, 0x2B)->m_04f.m_flags |= 2;
-                func_800401FC(o, d, bn, D_800C5118, b->m_0C, func_8005C424(o->m_138, 0x31))
+                func_800401FC(o, d, bn, D_800C5118, b->m_0C, Mr3Text(o->m_138, 0x31))
                     ->m_04f.m_flags |= 2;
                 f[2] = 1;
             } else if (r->m_00 == 4) {
@@ -502,7 +502,7 @@ void func_800424E0(CModuleGameMenu *o, Race *r, ScenePage *d) {
             } else if (b->m_00b[1] == 1) {
                 func_800401FC(o, d, e, D_800C5164);
             } else if (b->m_00b[1] == 4) {
-                char *str = func_8005C424(w, 0x29);
+                char *str = Mr3Text(w, 0x29);
 
                 if (str) {
                     func_800401FC(o, d, e, str);

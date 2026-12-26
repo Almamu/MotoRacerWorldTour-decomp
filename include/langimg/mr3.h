@@ -192,10 +192,39 @@ struct CModuleMr3 : CModuleKeep {
 };
 
 // The race's module while one of its vtable's entries 3, 4 and 5 runs
-// (chunk_38's func_8005D15C, chunk_32's func_8005215C, its draw, and chunk_33's
+// (chunk_38's Mr3Start, chunk_32's func_8005215C, its draw, and chunk_33's
 // func_800549EC, its frame): each sets it to gModuleAdding first and clears it
 // at the end
 extern CModuleMr3 *gRace;
+
+// The race set up and started (chunks 37-38). Its vtable's entry 2 (Mr3Setup), entry 3
+// (Mr3Start, chunk_38, given the race's mode, laps and kind: the bikes made, placed and set
+// up, the ghost's and the replay's recorders, then Mr3RaceInit) and entry 25 (Mr3SetupRace,
+// chunk_37: the mode and laps, the cameras, the buffers). The places' boxes (m_3B8) show
+// the first three riders' places as they finish. m_304 is set while a replay is played
+// (m_308 its recorder of the controls); the ghost is gReplayPathPlayed (replay.h).
+struct CobjetMotoHumain;
+int Mr3Setup(CModuleMr3 *o);
+int Mr3RaceInit(CModuleMr3 *o);
+void Mr3ResetEntry(CModuleMr3 *o, RaceEntry *b, int n, int k); // on grid place k
+void Mr3PlaceOnGrid(CModuleMr3 *o, RaceEntry *b, int n, int k);
+void Mr3KeepGhost(CModuleMr3 *o); // the race's path kept as the next ghost
+void Mr3ShowGhost(CModuleMr3 *o); // the ghost's entry in the race while there's one
+int Mr3ShowFinish(CModuleMr3 *o, RaceEntry *e);
+void Mr3PlacesLayout(CModuleMr3 *o);
+void Mr3ShowPlace(CModuleMr3 *o, u32 i, int k); // box i on player k's screen
+void Mr3HidePlace(CModuleMr3 *o, u32 i);
+void Mr3HidePlaces(CModuleMr3 *o);
+void Mr3ClearPlace(CModuleMr3 *o, int i);
+int Mr3TrackName(CModuleMr3 *o, int track); // the track's name (its text)
+void RaceLoadSounds(void);
+void Mr3ResetBike(CModuleMr3 *o, int k);
+int Mr3SetupBike(CModuleMr3 *o, CobjetMotoHumain *s, int kind, int k); // by kind: 1 a player's
+int Mr3PlaceBike(CModuleMr3 *o, int k);
+int Mr3ReplayRecord(CModuleMr3 *o); // the player's controls recorded for the frame
+int Mr3ReplayPlay(CModuleMr3 *o);   // and played back: the frame's event, or -1
+void Mr3ReplayCheck(CModuleMr3 *o); // the bike's position checked against the recording's
+int RaceEntryHitWalls(CModuleMr3 *o, RaceEntry *b);
 }
 
 #endif

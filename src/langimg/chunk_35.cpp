@@ -103,8 +103,6 @@ int func_80058FCC(CModuleMr3 *o);
 void func_80058070(CModuleMr3 *o);
 void func_800574EC(CModuleMr3 *o, int k, RaceEntry *b);
 extern int gGameCheats;
-void func_8005BDE4(CModuleMr3 *o);
-void func_8005BEC4(CModuleMr3 *o);
 void func_800634BC(Body35 *m, void *a);
 void func_80051AB0(void *s, int a, int b, int c, int d, int e);
 void func_80051AE0(void *s, CModuleMr3 *o, int a);
@@ -190,8 +188,8 @@ void func_800574EC(CModuleMr3 *o, int k, RaceEntry *b) {
     if (o->m_race->m_00 == 2) {
         RaceEntry *c;
 
-        func_8005BDE4(o);
-        func_8005BEC4(o);
+        Mr3KeepGhost(o);
+        Mr3ShowGhost(o);
         ReplayPathRewind(&gReplayPathPlayed);
         ReplayPathClear(&gReplayPathRecorded);
         c = Bike35At(o->m_race, o->m_race->m_1E2B[0]);

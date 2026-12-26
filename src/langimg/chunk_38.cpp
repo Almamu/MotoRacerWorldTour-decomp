@@ -56,7 +56,7 @@ struct Stat38 {
 };
 // An entry's bike, a CobjetMotoHumain (race.h's m_bike is the bikes' common base)
 #define BIKE38(e) ((CobjetMotoHumain *)(e)->m_bike)
-// What func_8005E000 copies from
+// What Mr3ReplayRestore copies from
 struct Rec38 {
     int m_00;
     int m_04;
@@ -103,7 +103,7 @@ struct Ghm38 {
     u8 m_00[0x34];
     struct MATRIX *m_34;
 };
-// What func_8005D15C is given
+// What Mr3Start is given
 struct Arg38 {
     u8 m_00[4];
     int m_04;
@@ -130,18 +130,16 @@ void func_8006FE5C(int *a);
 void ReplayPathClear(int *a);
 void func_800505BC(Race *r, Arg38 *c);
 void func_80050A4C(Race *r);
-void func_8005DB70(CModuleMr3 *o, int i);
 void func_80064AA0(CobjetMotoHumain *m, CModuleMr3 *o, struct RaceEntry *b, int k);
 void func_800614C0(CModuleMr3 *o, int i);
 void func_80061510(CModuleMr3 *o, CobjetMotoHumain *g);
 void SfxBikeSetup(int i, struct RaceEntry *b);
 void func_800542A4(CModuleMr3 *o);
-void func_8005C648(CModuleMr3 *o);
 void func_80051060(struct RaceEntry *b, CModuleMr3 *o);
 void func_800550C0(CModuleMr3 *o);
 void func_80086A50(void *a, int b, int c);
 void SceneSoundResolve(void);
-int func_8005D15C(CModuleMr3 *o, Arg38 *c);
+int Mr3Start(CModuleMr3 *o, Arg38 *c);
 extern int D_800CB3C8;
 extern int D_800CB3D0;
 extern int gGameMode;
@@ -168,15 +166,9 @@ void func_8005108C(RaceEntry *b, int a);
 void func_8005F464(Ctl38 *c);
 void func_8005DAF4(void);
 void func_8005DB30(void);
-void func_8005DB70(CModuleMr3 *o, int k);
-int func_8005DC10(CModuleMr3 *o, CobjetMotoHumain *s, int kind, int k);
-int func_8005DD70(CModuleMr3 *o, int k);
 void RaceEntryControls(CModuleMr3 *o, int *f, RaceEntry *b);
-int func_8005DF6C(CModuleMr3 *o, int f, Ctl38 *c);
-int func_8005E000(CModuleMr3 *o, Cfg38 *c);
-int func_8005E0D8(CModuleMr3 *o);
-int func_8005E1D0(CModuleMr3 *o);
-void func_8005E2A8(CModuleMr3 *o);
+int Mr3RecordControls(CModuleMr3 *o, int f, Ctl38 *c);
+int Mr3ReplayRestore(CModuleMr3 *o, Cfg38 *c);
 Ctl38 *func_8005F358(Ctl38 *c);
 void func_8005F380(Ctl38 *c);
 
@@ -209,7 +201,6 @@ void func_8005F0D4(void);
 void func_80096E28(void *e, Vector3 *out, int shift);
 int MotoHitWall(CobjetMotoHumain *m, int front, int back, Vector3 n0, Vector3 n1, Vector3 p0,
                 Vector3 p1, int k);
-int func_8005EE48(void *o, struct RaceEntry *b);
 }
 
 static inline void VecCopyL38(Vector3 *d, Vector3 *s) {
@@ -242,14 +233,15 @@ static inline RaceEntry *Bike38At(Race *r, int k) {
 #ifdef NON_MATCHING
 // Written in full: with the tables (gReplayPathPlayed, gReplayPathRecorded) declared as small objects their addresses are one `la` each, rebuilt for each call as the original's, and the size is the original's (614 instructions); left: the race and its argument in other saved registers from the start ($s4/$s1 against $s2/$s0) and the cameras' copy loop kept in other registers (504 off, from 529).
 int func_80044D0C__ret(CModuleMr3 *o, Arg38 *c) __asm__("func_80044D0C");
-int func_8005D15C(CModuleMr3 *o, Arg38 *c) {
+int Mr3Start(CModuleMr3 *o, Arg38 *c) {
     int r = 1;
     int i, n;
     Race *run;
 
     gRace = (CModuleMr3 *)gModuleAdding;
     if (D_800D5F6C == 2) {
-        if (o->m_2FC && func_8004AB7C((Cfg38 *)o->m_2FC) && func_8005E000(o, (Cfg38 *)o->m_2FC)) {
+        if (o->m_2FC && func_8004AB7C((Cfg38 *)o->m_2FC) &&
+            Mr3ReplayRestore(o, (Cfg38 *)o->m_2FC)) {
             *(int *)o->m_308 = ((Cfg38 *)o->m_2FC)->m_F0;
             o->m_304 = r;
         }
@@ -345,7 +337,7 @@ int func_8005D15C(CModuleMr3 *o, Arg38 *c) {
     }
     for (i = 0; i < 5; i++) {
         if (((u32)o->m_race->m_entries[i].m_flags >> 6) & 1) {
-            func_8005DB70(o, i);
+            Mr3ResetBike(o, i);
         }
     }
     run = o->m_race;
@@ -369,7 +361,7 @@ int func_8005D15C(CModuleMr3 *o, Arg38 *c) {
 
         ((CobjetMotoHumain *)run->m_1F58)->m_54 = b;
         do {
-            func_8005DC10(o, (CobjetMotoHumain *)o->m_race->m_1F58, 2, b->m_08);
+            Mr3SetupBike(o, (CobjetMotoHumain *)o->m_race->m_1F58, 2, b->m_08);
         } while (0);
         run = o->m_race;
     }
@@ -432,7 +424,7 @@ int func_8005D15C(CModuleMr3 *o, Arg38 *c) {
     for (i = 1; i >= 0; i--) {
         o->m_470[i] = -1;
     }
-    func_8005C648(o);
+    Mr3RaceInit(o);
     o->m_2F4 = 1;
     {
         Display *h = gDisplay;
@@ -461,7 +453,7 @@ int func_8005D15C(CModuleMr3 *o, Arg38 *c) {
     return r;
 }
 #else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_38", func_8005D15C);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_38", Mr3Start);
 #endif
 
 void func_8005DAF4(void) {
@@ -476,7 +468,7 @@ void func_8005DB30(void) {
     }
 }
 
-void func_8005DB70(CModuleMr3 *o, int k) {
+void Mr3ResetBike(CModuleMr3 *o, int k) {
     Race *r = o->m_race;
     RaceEntry *b = 0;
     CobjetMotoHumain *s;
@@ -489,10 +481,10 @@ void func_8005DB70(CModuleMr3 *o, int k) {
         func_8005F380((Ctl38 *)b->m_28);
     }
     s->m_54 = b;
-    func_8005DC10(o, s, (int)((u32)b->m_flags << 26) >> 27, b->m_08);
+    Mr3SetupBike(o, s, (int)((u32)b->m_flags << 26) >> 27, b->m_08);
 }
 
-int func_8005DC10(CModuleMr3 *o, CobjetMotoHumain *s, int kind, int k) {
+int Mr3SetupBike(CModuleMr3 *o, CobjetMotoHumain *s, int kind, int k) {
     int r = 0;
     MotorSetup *n; // the player's setup (GameStateCurrentSetup's)
 
@@ -522,7 +514,7 @@ int func_8005DC10(CModuleMr3 *o, CobjetMotoHumain *s, int kind, int k) {
     return r;
 }
 
-int func_8005DD70(CModuleMr3 *o, int k) {
+int Mr3PlaceBike(CModuleMr3 *o, int k) {
     int ok = 0;
     Race *r = o->m_race;
     RaceEntry *b = 0;
@@ -582,14 +574,14 @@ void RaceEntryControls(CModuleMr3 *o_p, int *f_p, RaceEntry *b_p) {
         c->m_05 = -0x7F;
         break;
     }
-    func_8005DF6C(o, *f_p, c);
+    Mr3RecordControls(o, *f_p, c);
     do {
         *(volatile int *)&o->m_race->m_1E08;
     } while (0);
     MotoSetFrameTime(BIKE38(b), gTimerFrameMs);
 }
 
-int func_8005DF6C(CModuleMr3 *o, int f, Ctl38 *c) {
+int Mr3RecordControls(CModuleMr3 *o, int f, Ctl38 *c) {
     int i;
     RaceEntry *b;
 
@@ -617,7 +609,7 @@ static inline void RecHalves38(Rec38 *d, Rec38 *s) {
     d->m_0A = s->m_0A;
 }
 
-int func_8005E000(CModuleMr3 *o, Cfg38 *c) {
+int Mr3ReplayRestore(CModuleMr3 *o, Cfg38 *c) {
     int r = 0;
 
     if (c) {
@@ -637,7 +629,7 @@ int func_8005E000(CModuleMr3 *o, Cfg38 *c) {
     return r;
 }
 
-int func_8005E0D8(CModuleMr3 *o) {
+int Mr3ReplayRecord(CModuleMr3 *o) {
     int r = 0;
     int i;
     RaceEntry *b;
@@ -671,7 +663,7 @@ int func_8005E0D8(CModuleMr3 *o) {
     return r;
 }
 
-int func_8005E1D0(CModuleMr3 *o) {
+int Mr3ReplayPlay(CModuleMr3 *o) {
     short v;
     int r = -1;
     int i;
@@ -698,7 +690,7 @@ int func_8005E1D0(CModuleMr3 *o) {
     return r;
 }
 
-void func_8005E2A8(CModuleMr3 *o) {
+void Mr3ReplayCheck(CModuleMr3 *o) {
     int i;
     RaceEntry *b;
 
@@ -873,7 +865,7 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
             VecShr(&front, 5);
             back = m->m_rearWheel;
             VecShr(&back, 5);
-            hit = func_8005EE48(o, b);
+            hit = RaceEntryHitWalls(o, b);
             if (m->m_61 && hit) {
                 func_800634BC(m, (int)gRace->m_C6C);
             }
@@ -978,7 +970,7 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
     return 1;
 }
 
-int func_8005EE48(void *o, RaceEntry *b) {
+int RaceEntryHitWalls(CModuleMr3 *o, RaceEntry *b) {
     CobjetMotoHumain *m = BIKE38(b);
     Vector3 a, c, n0, n1, p0, p1;
     int r = 0;

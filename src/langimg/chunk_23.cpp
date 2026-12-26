@@ -89,7 +89,7 @@ NamedEntry *func_80040234(CModuleGameMenu *o, Holder *h, NamedEntry *e, int x);
 void func_80040D1C(CModuleGameMenu *o);
 void func_8003FF70(SceneEvent *ev, int a, SceneEvent *b);
 NamedEntry *func_80040344(CModuleGameMenu *o, Holder *h, const char *name, unsigned int k);
-int func_8005C424(CModuleMr3 *w, int x);
+int Mr3Text(CModuleMr3 *w, int x);
 void __builtin_vec_delete(void *p);
 
 // Seven words copied into a stage's m_varBuf + 0x40
@@ -469,7 +469,7 @@ NamedEntry *func_80040234(CModuleGameMenu *o, Holder *h, NamedEntry *e, int x) {
     if (d->m_00 & 0x40000) {
         d->m_08 = o->m_138->m_37C[x];
     } else {
-        e = (NamedEntry *)func_800401FC(o, (int)h, (int)e, func_8005C424(o->m_138, x));
+        e = (NamedEntry *)func_800401FC(o, (int)h, (int)e, Mr3Text(o->m_138, x));
     }
     return e;
 }
@@ -731,7 +731,6 @@ void func_800A6788(int a, int b);
 void func_800A67E8(int a);
 void func_80048CFC(CModuleMr3 *w);
 void func_80051A84(int a, CModuleMr3 *w);
-void func_8005C0E4(CModuleMr3 *w);
 int strncmp(const char *a, const char *b, unsigned int n);
 extern int D_800CABB8;
 extern int D_800D5EC4;
@@ -1004,7 +1003,7 @@ int func_80040E98(CModuleGameMenu *o) {
         }
     }
     if (reset && names && !strncmp(*v, D_800C4FE8, 13)) {
-        func_8005C0E4(o->m_138);
+        Mr3HidePlaces(o->m_138);
     }
     if (o->m_display != -1) {
         DisplayTableGet(&gDisplayTable, o->m_display)->m_14 |= 1;

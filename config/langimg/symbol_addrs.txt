@@ -1622,6 +1622,38 @@ gFontBoxY = 0x800CBCDA;
 gFontBoxW = 0x800CBCDC;
 gFontBoxH = 0x800CBCDE;
 
+// The race's module set up and started (chunks 37-38, include/langimg/mr3.h):
+// CModuleMr3's vtable entries 2, 3 and 25, the race's entries and bikes reset and
+// placed on the grid, the ghost kept and shown, the boxes of the first three
+// places, and the replay's controls recorded, played and checked. Plain names
+// (Mr3...): the methods' own names aren't known
+Mr3ResetEntry = 0x8005B8D0; // type:func
+Mr3PlaceOnGrid = 0x8005BB44; // type:func
+Mr3KeepGhost = 0x8005BDE4; // type:func
+Mr3ShowGhost = 0x8005BEC4; // type:func
+Mr3ShowFinish = 0x8005BFEC; // type:func
+Mr3HidePlaces = 0x8005C0E4; // type:func
+Mr3ShowPlace = 0x8005C128; // type:func
+Mr3HidePlace = 0x8005C304; // type:func
+Mr3ClearPlace = 0x8005C3FC; // type:func
+Mr3Text = 0x8005C424; // type:func
+Mr3TrackName = 0x8005C46C; // type:func
+RaceLoadSounds = 0x8005C608; // type:func
+Mr3RaceInit = 0x8005C648; // type:func
+Mr3PlacesLayout = 0x8005CA00; // type:func
+Mr3SetupRace = 0x8005CDA4; // type:func
+Mr3Setup = 0x8005D12C; // type:func
+Mr3Start = 0x8005D15C; // type:func
+Mr3ResetBike = 0x8005DB70; // type:func
+Mr3SetupBike = 0x8005DC10; // type:func
+Mr3PlaceBike = 0x8005DD70; // type:func
+Mr3RecordControls = 0x8005DF6C; // type:func
+Mr3ReplayRestore = 0x8005E000; // type:func
+Mr3ReplayRecord = 0x8005E0D8; // type:func
+Mr3ReplayPlay = 0x8005E1D0; // type:func
+Mr3ReplayCheck = 0x8005E2A8; // type:func
+RaceEntryHitWalls = 0x8005EE48; // type:func
+
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),
 // the rest come from the psx_psyq_signatures database (tools/psyq_sigs.py).
