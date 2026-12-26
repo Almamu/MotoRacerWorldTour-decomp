@@ -43,7 +43,7 @@ globals `D_800CB42C`, `D_800CB450`, `D_800CB454` and `D_800CB474`.
 | Function | State | Notes |
 |---|---|---|
 | `func_800653F4` | matched (group 3n) | each linked bike's target speed and speed |
-| `func_80065954` | parked (group 3i) | the AI bikes steered along their lanes: 662 built, 45 aligned (group D41c) |
+| `func_80065954` | parked (group 3i) | the AI bikes steered along their lanes: 662 built, 8 aligned (group D44) |
 | `func_800663AC` | matched (group 3ac) | the bikes' direction, velocity and matrix |
 | `func_800671EC` | matches | eight vectors cleared |
 | `func_80067230` | matches | the velocity and position set |
@@ -495,3 +495,42 @@ from the search's step, inserted where `s = 0` and deleted at the last
 step), which also swaps `s * 20` and `sn * 20`'s saved registers; and the
 original's copy of `pa` (reloaded from its slot once, copied into `$t2`)
 for the gates' copies.
+
+## Group D44: `func_80065954` (45 to 8 aligned, 662 built)
+
+- The last step's `s << 2` and the swapped `s * 20` / `sn * 20`: the
+  `-dG` dump showed the last step's test computing `sn << 2`, not `s << 2`
+  as written: after `sn = s;`, CSE made `sn` the head of the two's class
+  (it lives past the block and its last use, in the height's second line,
+  comes after `s`'s), so every later `s` read `sn`, and PRE shared that
+  shift with the gate's `sn * 20`. With `sn = s; pn = pt;` moved into the
+  block after `&secs[s]` is taken, the shift is gone (52 aligned, 661
+  built), but `s * 20` still had `sn * 20`'s `$s2`: the sweep's `do { }
+  while (0)` around `b`'s copy is a loop to GCC, and references inside a
+  loop count twice in global alloc's priority, so `s * 20` (8 weighted
+  references against 6) went first. Without the `do`: 32.
+- The lane's height read `sn`'s offset first (`hn = ...[sn]...[pn].m_offset;
+  h = ...[s]...[pt].m_offset; hn <<= 9; h <<= 9; h += (hn - h) * frac >>
+  12;`), the original's load order: 18, 660 built.
+- `p164`'s block: `VecShr(p164, 1)` and `VecShr(p164, 3)` in each arm
+  instead of `k` (cross-jumping merges the two `jal`s, each arm keeping its
+  `$a0` and `$a1`, the original's `addu $a0, $s2` before the `j`), and the
+  first `VecLength` into a local before `p174` is set (the original's
+  `addiu $s3, $s1, 0x174` after the call); the `do` around `p164` no longer
+  needed: 14, 662 built.
+- `Next42` reading `secs[*s].m_count` and `secs[*s].m_rejoin`, with no
+  pointer: `&secs[*s]` gives `secs + s * 20` (`addu $v0, $t0, $v0`), the
+  component reads `s * 20 + secs` as the original: 9. Then the last step
+  through `Next42(secs, &sn, &pn)` instead of written out: 8 (its block
+  no longer needed).
+
+Tried: `VecCopyL42(&a, ...)` for the first gate's copy (the original's
+first store is `sw $v1, 0x10($sp)`, the other two through a copy of `pa`'s
+reload): PRE then keeps `&a` in a new pseudo spilled at 0x8C (18). The
+search's copy of `pt` at the loop's bottom as the original's (`int q =
+pt; OPAQUE(q); do { pt = q + 1; wrap; q = pt; } while (...)`): its slots
+right but the entry branch's slot filled from the exit instead (6
+aligned, 663 built); the search's step reading `secs[*s]` as `Next42`
+does: 18-22.
+Left: the search's copy of `pt` (in both branches' slots in the original)
+and its step's `secs + s * 20`; `pa`'s copy.

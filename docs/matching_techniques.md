@@ -368,6 +368,28 @@ computed again. chunk_42's `func_80065954` (group D41, 150 to 111
 aligned with the loop below); `OPAQUE(s)` before each step instead was
 far worse (309), and `-fno-gcse` for the chunk worse still.
 
+**A copy that becomes its source's head: set it after the source's last
+read in the block.** After `sn = s;`, CSE puts `sn` in `s`'s class and
+makes `sn` the head when it lives past the block and its last use is
+later than `s`'s (`make_regs_eqv`); every later read of `s` in the block
+then reads `sn`, and PRE can share `sn`'s expressions with them. chunk_42's
+`func_80065954` read `&secs[s]` for the last step's test right after `sn
+= s; pn = pt;`: the `-dG` dump had `(ashift sn 2)` at the test, shared
+with the gate's `t->m_lists[sn]` (an `addu $a3, $zero, $zero` where `sn =
+0`, and the two `* 20`s' saved registers swapped). With the copies after
+`&secs[s]` is taken, the test reads `s` (45 to 52 aligned, but 661
+built, the original's instruction count less one; a sweep `do` was then
+in the way, see "A macro's `do { } while (0)` is a loop"), and from
+there the last step through the same inline as the others (`sn = s; pn =
+pt; Next42(secs, &sn, &pn);`) matched it (group D44, 8 aligned in all).
+
+**`&a[i]` and `a[i].f`: the add's operand order.** A pointer to an array
+element (`T *e = &secs[*s]; e->m_count`) adds the index's product to the
+base as `addu $v0, $t0, $v0` (base first); the member read with no pointer
+(`secs[*s].m_count`, CSE still sharing the address between two such
+reads) as `addu $v0, $v0, $t0`. chunk_42's `Next42` (group D44): the
+original's three steps all have the product first (14 to 9 aligned).
+
 **A table's `%hi` shared by PRE across an `if`.** When a global array is
 read inside an `if` block and again after the join, PRE can hoist one
 `lui` above the test and keep it in a saved register for both. If the
@@ -1723,6 +1745,14 @@ at the cost of a second test.
   len + 1)` gives the length `$a2` directly (4 off); `if (d->m_len != 0)
   { strncpy(..., d->m_len + 1); } else { return ent; }` matched: the
   call's read becomes a copy of the tested register.
+- **A call after an `if`/`else` whose argument each arm sets: the call in
+  both arms.** When the original sets a call's arguments at the end of
+  each arm (`addu $a0, $s2, $zero; j L; addiu $a1, $zero, 1` and `...;
+  addiu $a1, $zero, 3; L: jal VecShr; nop`), the source called it in
+  each (`VecShr(p, 1);` / `VecShr(p, 3);`) and cross-jumping merged the
+  two `jal`s; a variable set in the arms and one call after the join
+  (`k = 1; ... VecShr(p, k);`) sets `$a0` once after the join. chunk_42's
+  `func_80065954` (group D44).
 - **A test of several values as a macro, not an inline function.**
   chunk_36b's `func_8005A59C` branches straight on `k == 1 || k == 2 || k
   == 4 || k == 5 || k == 6` (`sltiu` on `k - 1` for the first two, then
@@ -6843,6 +6873,13 @@ compiled with the chunks' own cc1plus flags:
   the other way round: it wants the `do` (its packet pointer weighing
   more), with the entry in a local (`e = ot + z; ADD_PRIM(e, p);`). The
   permuter found both, as a `do { } while (0)` around a statement.
+  A sweep's `do` can be the wrong one later: chunk_42's `func_80065954`
+  had one around `b`'s copy (`VecCopyL42(&b, &secs[s]...)`, wave 8), which
+  doubled `s * 20`'s references there (8 weighted to `sn * 20`'s 6), so it
+  took `sn * 20`'s `$s2`; once the last step's `s << 2` was fixed, dropping
+  it took the function from 52 to 32 aligned (group D44). Reread
+  `tools/regprio.py`'s references against the source's uses: a count that
+  is too high for what the C reads is a loop.
   It isn't only for `asm` macros: chunk_54's `func_8007F21C` converts a
   colour to 15 bits with its last steps (`c >>= 8; c &= 0x7C00; k = r |
   g; k |= c;`) in a `do { } while (0)`, presumably a macro of the game's;
