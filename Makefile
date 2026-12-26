@@ -50,9 +50,11 @@ sces_CFLAGS    := -fsigned-char
 # even to nothing, replaces the target's): LIB_<name>_GCC, LIB_<name>_CFLAGS,
 # LIB_<name>_G (-G), and maspsx's flags from LIB_<name>_MASPSXFLAGS.
 LIBS             := $(notdir $(wildcard lib/*))
-# The game's sound engine: GCC 2.91.66, divisions without checks.
+# The game's sound engine: GCC 2.91.66, divisions without checks, and its
+# arrays small data to cc1 (-G1024 there; maspsx keeps -G8): an la then costs
+# what an addiu does, so CSE leaves each field's address its own la.
 LIB_sound_GCC    := 2.91.66-psx
-LIB_sound_CFLAGS := -mno-split-addresses
+LIB_sound_CFLAGS := -mno-split-addresses -G1024
 LIB_sound_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks
 # The game's CD audio: GCC 2.91.66, split addresses, no $gp.
 LIB_cdaudio_GCC    := 2.91.66-psx
@@ -74,10 +76,8 @@ PSYQ_CFLAGS := -O2 -G0 -fsigned-char
 # A chunk built unlike the rest of its library (another source file with
 # other options): <target>.<chunk>_GCC, _CFLAGS, _G and _MASPSXFLAGS replace
 # its library's or target's, the same way.
-# The sound engine's note code (chunk_00b) with split addresses, its slot code
-# (chunk_00c) without the second CSE pass (docs/libraries.md).
-langimg.chunk_00b_CFLAGS :=
-langimg.chunk_00c_CFLAGS := -mno-split-addresses -fno-rerun-cse-after-loop
+# The sound engine's note code (chunk_00b) with split addresses (docs/libraries.md).
+langimg.chunk_00b_CFLAGS := -G1024
 langimg.chunk_01_G := 0
 # The game's code built with GCC 2.91.66 (its classes are 2.95.2's).
 langimg.chunk_02_GCC  := 2.91.66-psx

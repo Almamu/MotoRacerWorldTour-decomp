@@ -7,7 +7,7 @@ code stays in `src/`.
 
 | Library | What | Where | Compiler and flags |
 |---|---|---|---|
-| [`lib/sound/`](../lib/sound) | The game's sound engine: SPU voices, VAB banks, reverb, sound slots; and the 3D sounds' emitters and listeners | `LANGIMG.DAT` 0x80011820-0x80014CB8 (chunk_00 to chunk_00d, chunk_01) | GCC 2.91.66, `-mno-split-addresses`, divisions without checks; chunk_00b with split addresses, chunk_00c with `-fno-rerun-cse-after-loop`, chunk_01 with `-G0` |
+| [`lib/sound/`](../lib/sound) | The game's sound engine: SPU voices, VAB banks, reverb, sound slots; and the 3D sounds' emitters and listeners | `LANGIMG.DAT` 0x80011820-0x80014CB8 (chunk_00 to chunk_00d, chunk_01) | GCC 2.91.66, `-mno-split-addresses`, cc1 with `-G1024` (maspsx `-G8`), divisions without checks; chunk_00b with split addresses, chunk_01 with `-G0` |
 | [`lib/cdaudio/`](../lib/cdaudio) | The game's CD audio: music tracks from the disc, fades, the drive's callback | `LANGIMG.DAT` 0x80014CB8-0x80015798 (chunk_01b) | GCC 2.91.66, `-G0`, split addresses, divisions with checks |
 | [`lib/psyq/`](../lib/psyq) | Sony's PsyQ runtime libraries, from the startup code on | `LANGIMG.DAT` 0x800A7084-0x800B71D8 (lib_00-lib_07), `SCES_030.37` 0x80136B4C-0x8014C22C (lib_00-lib_10) | Sony's objects where a release has them (`make sdk`); the rest is asm, or C built with Sony's GNU toolchain (cygnus-2.7.2-970404 and binutils 2.8's as, "Modules in C" below) |
 
@@ -39,7 +39,7 @@ optional (the executable's apply otherwise):
 
 ```make
 LIB_sound_GCC         := 2.91.66-psx                           # tools/gcc-<this>
-LIB_sound_CFLAGS      := -mno-split-addresses                  # cc1/cc1plus flags
+LIB_sound_CFLAGS      := -mno-split-addresses -G1024           # cc1/cc1plus flags
 LIB_sound_MASPSXFLAGS  = $(MASPSXFLAGS) --div-no-checks        # maspsx's
 LIB_cdaudio_G         := 0                                     # -G, for cc1 and maspsx
 ```
@@ -94,7 +94,7 @@ was cut at 0x80014CB8:
 The first chunk of the game, 43 functions: voices (24), sound slots (30,
 20 bytes each, handles of slot number and serial), the VAB tone table,
 reverb, CD audio volume, the volume curve by distance and 3D placement.
-34 match and 9 are parked
+35 match and 8 are parked
 (docs/matching/issue-1-langimg-sound.md).
 
 **Compiler: GCC 2.91.66**, the boot executable's, not the game's 2.95.2:
@@ -135,7 +135,7 @@ supposed file (group D1), each with its own flags:
 |---|---|---|---|
 | chunk_00 | 0x80011820 | voices, banks | the library's |
 | chunk_00b | 0x800121F4 | notes: voices found and started, the volume by distance | split addresses (`langimg.chunk_00b_CFLAGS :=`) |
-| chunk_00c | 0x80012F40 | sound slots | `-fno-rerun-cse-after-loop` |
+| chunk_00c | 0x80012F40 | sound slots | the library's (was `-fno-rerun-cse-after-loop`, below) |
 | chunk_00d | 0x80013440 | the listener (3D) | the library's |
 
 With that `func_800128E8` and `func_80012F7C` match as they were parked,
@@ -146,6 +146,20 @@ either way, and the cut is put before `func_80012F40`, the first that
 takes a slot's handle. chunk_00c ends before the empty `func_80013440`,
 where the listener's code starts (`func_8001355C` needs the second CSE
 pass).
+
+**The arrays are small data to cc1** (group D1b): the sound engine's
+loops load each field's address with its own `la` (`la D_800CA0FE` for
+`&D_800CA0F8[0].unk6`), where CSE derives them from one (`addiu $a0, $v0,
+6`). It does that only when the `addiu` is cheaper, and mips.h costs an
+`la` one instruction when the symbol is small data to cc1 (its size up to
+cc1's `-G`), two otherwise. With `-G1024` given to cc1 only (maspsx keeps
+`-G8`, so the arrays are still reached with `lui`/`addiu`; `-G600`, the
+slot array's size, is the least that works) `func_80011D10` matches, and
+no function of the library changes. chunk_00c's `-fno-rerun-cse-after-loop`
+was doing the same for `func_80012F7C` (CSE's second pass is the one that
+merged its `la`s) and is gone: with the `-G`, everything in chunk_00c
+matches with the library's flags. So chunk_00c may well be one file with
+chunk_00 or chunk_00d; it stays cut until something says where.
 
 That it was built apart, with the compiler the boot executable uses,
 suggests a library Delphine kept and reused rather than code written for

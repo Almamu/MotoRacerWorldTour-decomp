@@ -22,7 +22,7 @@ executables `OK` counts.
 1. [Tools](#tools)
 2. [Compilers and flags](#compilers-and-flags): find the compiler first,
    per library; exception cleanups (`-fexceptions`); unsplit addresses; loop constants (`-fmove-all-movables`); global CSE off
-   (`-fno-gcse`); small globals; divisions; signed char
+   (`-fno-gcse`); small globals; arrays small to cc1 only; divisions; signed char
 3. [Source shape](#source-shape): statement order, result variables,
    branches, loops, temporaries, pointers, struct copies, types
 4. [Calls and declarations](#calls-and-declarations)
@@ -706,6 +706,27 @@ declaration of the same symbol through an `asm` label is the small one:
 *)&D_800D4898_s`. chunk_72's `GameInit` passes the cards' state to
 `GameStateReset`: as one `la` its address can't go into the call's delay
 slot, which takes the constant set after it, as the original's.
+
+### Arrays small to cc1 only (`-G` for the compiler, not the assembler)
+
+cc1's `-G` does more than choose `$gp`: a global of that size or less gets
+`SYMBOL_REF_FLAG`, and mips.h then costs its address (`la`) one
+instruction instead of two. CSE rewrites a constant address as another
+register plus an offset (`la x+6` as `addiu $a0, $v0, 6`) only when that's
+cheaper, so with the flag each address keeps its own `la`. The assembler
+decides `$gp` on its own (maspsx's `-G`, from GCC's `.extern x, SIZE`), so
+cc1 can be told the arrays are small while they're still reached with
+`lui`/`addiu`: a `-G` in the chunk's CFLAGS comes after the Makefile's on
+cc1's command line and leaves maspsx's alone. **Case:** the sound engine's
+loops over its slot array (`D_800CA0F8`, 600 bytes): each field's pointer
+is loaded with its own `la` in the original (`la D_800CA0FE` for
+`&D_800CA0F8[0].unk6`). With `-G1024` for cc1 (`-G600` is the least that
+does it: the array's size) `func_80011D10` matched at once, with the
+freeing written as an inline (`FreeSlot`), and `func_80013108` went from
+17 to 5 aligned with the slot pointer everywhere; nothing matched in
+lib/sound changed. It replaced chunk_00c's `-fno-rerun-cse-after-loop`,
+which had got `func_80012F7C` its `la`s by keeping CSE's second pass from
+seeing them together (group D1b).
 
 ### Divisions
 
@@ -6800,7 +6821,11 @@ the library keeps the flags under which everything matched so far.
 In `lib/sound` it was the files: cut at the ranges below into chunk_00b
 (split addresses) and chunk_00c (`-fno-rerun-cse-after-loop`), both
 functions matched with their parked C, nothing else changing (group D1,
-libraries.md). Test a
+libraries.md). The second flag turned out to be a stand-in: cc1's `-G1024`
+gives `func_80012F7C` its `la`s with the second CSE pass on, so chunk_00c
+now builds with the library's flags (group D1b). A flag that fixes one
+function may be fixing it for the wrong reason: when one does, look for
+what else gives the same code. Test a
 flag on the whole library (`make`), never on the one function.
 
 To see where the conflicts lie, compile every function with and without
@@ -6976,21 +7001,16 @@ the words at 8 and 12 in one asm.
 
 ## Open problems
 
-- **Loops from 0 over a global array** (`lib/sound`: `func_800118C4`,
-  `func_80013108`, `func_800131D0`, `func_80011D10`; `func_80012F7C`
-  matched in chunk_00c, built with `-fno-rerun-cse-after-loop`):
-  the original loads each field's pointer with its own `la` (`la
-  D_800CA0FE` for `&D_800CA0F8[0].unk6`); GCC derives them from one
-  (`addiu $a3, $v0, 0xC`), the second CSE pass merging them, which is
-  why `-fno-rerun-cse-after-loop` fixes `func_80012F7C` (its neighbours
-  in chunk_00c, `func_80013108` and `func_800131D0`, are no closer with
-  it: 29 and 33 aligned). Not fixed by
-  `(&a[i])->`, constants in the loop, a signed `unk6`, the array defined
-  in the file or of unknown size, split addresses, older compilers or C.
-  chunk_45's `SfxFindBank` and `SfxLoadRace` have it too, and the
-  flag doesn't fix them. The loops starting at a variable index (`func_80011960`,
-  `func_80011A68`) don't have the problem. The slot loops also keep `~1`
-  in a register (`ClearFlags`, above).
+- **Loops from 0 over a global array** (`lib/sound`), each field's
+  pointer from its own `la`: **solved** by cc1's `-G` (above, "Arrays small
+  to cc1 only"): with the slot array small to cc1 an `la` costs what an
+  `addiu` does and CSE leaves them. `func_80011D10` matches, and
+  `func_80013108` is down to scheduling. Still parked: `func_800118C4`
+  (the original shares one pointer between `unk4` and `unkA`, `sw $zero,
+  -6($v1)`: loop.c combines two givs that way only when the first's
+  offset is a constant, `express_from`), `func_800131D0` (an `and` with
+  `-2` in a register where this build has `andi 0xFFFE`). chunk_45's
+  `SfxFindBank` and `SfxLoadRace` may be worth a `-G` try.
 - **Stack addresses kept in registers**: largely solved, see "Stack
   addresses kept or recomputed: inline functions" under Register
   allocation. Still parked: chunk_03's `CobjetScreenPosition`
