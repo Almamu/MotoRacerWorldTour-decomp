@@ -807,6 +807,7 @@ void VecDivToV(Vector3 *d, Vector3 *s, int k) __asm__("VecDivTo");
 // Group D61 (134 -> 104 aligned, 610 built): the rotation and the translation's turn through
 // inlines (RotSV18, TAddO18), and the turn's b declared before a. Left: sp+0x20 in $s3 from the
 // fall's first call, the else branch's spilled copy of sp, and the aim's registers.
+// Group D63 (104 -> 99 aligned): the landing's test as two empty arms and an else.
 void func_80036964(Shape18 *o) {
     Vector3 *sp = &o->m_D4;
     Vector3 *sp2 = sp;
@@ -958,7 +959,11 @@ void func_80036964(Shape18 *o) {
         if (o->m_154->m_189 >= 0) {
             int c = o->m_16C;
 
-            if (!(c == 2 && hit == 1) && !((u8)(o->m_16C - 4) < 2 && hit == 1)) {
+            // Two empty arms, then the landing: the 2 is kept in $a1 for both its tests and
+            // c == 2's arm comes first, as the original's (group D63)
+            if (c == 2 && hit == 1) {
+            } else if ((u8)(o->m_16C - 4) < 2 && hit == 1) {
+            } else {
                 if (hit == 2) {
                     o->m_168 = D_800C75FC + c * 10;
                 } else {
