@@ -1625,7 +1625,10 @@ at the cost of a second test.
   (an `else`, nesting, `switch`, ternaries and `goto` all give the
   store-flag). As a workaround, `int c = 0; OPAQUE(c);` hides the 0:
   `reg_set_last` meets the asm, and the `if` branches (group D25, 11 to
-  8 aligned; the register order is still off there).
+  8 aligned; the register order is still off there). The spelling found
+  in group D25c: an else arm that sets something the then arm sets too
+  (the loop's 0x200, `w = 0x200;` in both), see "The same assignment in
+  both arms" below.
 - **A redundant test kept: the first condition in a local.** chunk_39's
   `func_80060980` tests `m_14D` twice in a row (`bnez $v1`, then at the
   target `beqz $v1` with a 0 in its delay slot and `!m_14E` as a
@@ -6975,7 +6978,28 @@ two (or two merged into one).
   blocks reorg from stealing the arm's next insn into the previous
   branch's slot. chunk_32's `func_8005215C`, with the 0 set in the
   enclosing test (`if (q && (c = 0, !q[0]))`) to put it in that test's
-  delay slot (8 to 7 aligned, group D25b).
+  delay slot (8 to 7 aligned, group D25b). It matched without the barrier,
+  with a value set in both arms (below, group D25c): try that first when
+  the original has the arm's next insn in the previous branch's slot.
+- **One variable for two blocks' values: a saved register shared the
+  original's way.** When two values in different blocks take each
+  other's saved registers, check whether the original keeps one of them
+  in the register an earlier block's value used. If so, they may be one
+  variable. chunk_32's `func_8005215C` passes 0x100 to the first block's
+  calls and a flag to the second's; with `c = 0x100;` before the first
+  loop and `c` passed there, `c` is live beside the first block's `f` and
+  can't take `f`'s `$s3`. The second block's hoisted 0x200 then gets
+  `$s3`, as the original's, where by priority alone the flag (4
+  references over 32 insns) outranked it (group D25c).
+- **The same assignment in both arms: a branch, a `j` and both delay
+  slots.** When the original has `bne` with a value in its slot, then
+  `j` with the then arm's value in its slot, then the same value again
+  for the other path, the source set it in both arms (`if (t) { w =
+  0x200; c = 1; } else { w = 0x200; }`). The else arm isn't empty, so the
+  jump pass keeps the branch (no store-flag) and the `j`; reorg fills the
+  `bne`'s slot with the then arm's copy. Unlike a barrier in the else arm,
+  it leaves reorg free: `stop_search_p` stops at any asm insn, empty or
+  not (chunk_32's `func_8005215C`, group D25c).
 - **A zero in the `else`'s delay slot, and a `j` over it.** The same
   function's quotients are `beqz x, else` with the zero in the delay
   slot, the division, then `j join` with the join's first instruction in

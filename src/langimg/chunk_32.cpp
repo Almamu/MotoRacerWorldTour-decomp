@@ -1,5 +1,4 @@
 #include "common.h"
-#include "match.h"
 #include "langimg/font.h"
 #include "langimg/spadstack.h"
 #include "langimg/anim.h"
@@ -636,18 +635,17 @@ Step32 *func_80052120(Seq32 *s) {
     return p;
 }
 
-#ifdef NON_MATCHING
 /* The race's draw: the HUD's two sets of lines, then each view's scene (func_80053F54), its
- * sprites, the map, the bikes' names, then the text. 7 aligned (group D25b; 8 in group D25, 14
- * off with CModuleKeepDraw called as void 17): the flag passed to func_8008388C (set only in
- * two-player with D_800D49A4 == 1) branches as the original with an else arm that isn't empty,
- * but it and the hoisted 0x200 swap $s3 and $s4 (global alloc: the flag's 4 references over 32
- * insns outrank the 0x200's 3 over 36), and the barrier keeps the 0x200 out of the bne's slot.
- * The index is the original's store-flag (sltu in the delay slot) when written
- * i = m != 0 (20 to 17); with the flag in an if under it, or as m && ..., the jump pass makes
- * both store-flags (295 off). $v1/$v0 for gModuleAdding, $a1/$v1 for the first block's &m_C4. Needs
- * -fmove-all-movables (the loop's constants hoisted and spilled into $t0) and the loop's
- * index apart from the blocks' (int j). */
+ * sprites, the map, the bikes' names, then the text. The index is the original's store-flag
+ * (sltu in the delay slot) when written i = m != 0; with the flag in an if under it, or as
+ * m && ..., the jump pass makes both store-flags. Needs -fmove-all-movables (the loop's
+ * constants hoisted and spilled into $t0) and the loop's index apart from the blocks' (int j).
+ * Two shapes from group D25c give the original's registers and branches:
+ * - c is one variable for the first block's 0x100 and the second block's flag. It is then live
+ *   in the first loop and can't share $s3 with f, takes $s4 first, and the 0x200 gets $s3;
+ * - the 0x200 is set in both arms of the flag's if. The else arm then isn't empty, so the jump
+ *   pass keeps the branch (no store-flag) and the j over the arm. reorg fills the bne's slot
+ *   with the then arm's 0x200 and the j's with the 1. */
 // Group X2: no local for o->m_C4, read at each use (12 -> 11 aligned).
 int func_8005215C(CModuleMr3 *o) {
     int i;
@@ -665,28 +663,29 @@ int func_8005215C(CModuleMr3 *o) {
             f = 0x20;
             i = 0;
         }
+        c = 0x100; // c, the flag below, is live here: $s4, not f's $s3
         do {
-            func_800831BC(D_800C89FC, i, f, ScreenListGet(&gDisplay->m_screens, o->m_C4[i]), 0x100);
+            func_800831BC(D_800C89FC, i, f, ScreenListGet(&gDisplay->m_screens, o->m_C4[i]), c);
         } while (--i >= 0);
     }
-    // The flag's 0 set in the test, so that it goes in the lb test's delay slot (group D25b).
-    if (D_800C8A00 && (c = 0, !((s8 *)D_800C8A00)[0])) {
+    if (D_800C8A00 && !((s8 *)D_800C8A00)[0]) {
+        int w;
+
+        c = 0;
         {
             int m = o->m_race->m_00 & 0xA8;
 
             i = m != 0;
             if (m && D_800D49A4 == 1) {
+                w = 0x200;
                 c = 1;
             } else {
-                // An else arm that isn't empty: the jump pass no longer turns the if into a
-                // store-flag (xori, sltiu) where the original branches, and the 1 goes in a j's
-                // delay slot, as the original's (8 to 7 aligned, group D25b; OPAQUE(c) before).
-                DELAY_SLOT_BARRIER();
+                w = 0x200; // in both arms: the branch and the j, not a store-flag
             }
         }
         do {
-            func_8008388C(D_800C8A00, i, 0x1E, ScreenListGet(&gDisplay->m_screens, o->m_C4[i]),
-                          0x200, c);
+            func_8008388C(D_800C8A00, i, 0x1E, ScreenListGet(&gDisplay->m_screens, o->m_C4[i]), w,
+                          c);
         } while (--i >= 0);
     }
     func_80052868(o, gDisplay);
@@ -786,9 +785,6 @@ int func_8005215C(CModuleMr3 *o) {
     gRace = 0;
     return 1;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_32", func_8005215C);
-#endif
 
 /* Bit 0 of D_800D5FD8 blinks (cleared every 64 frames, set 32 frames later), and its bits 3 to 0
  * are written into D_800D4798 as a string of '0's and '1's and drawn. The digit's address is
