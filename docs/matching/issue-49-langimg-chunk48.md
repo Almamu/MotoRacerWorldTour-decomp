@@ -487,3 +487,24 @@ register holds which address (`&r`, `&gSinCosTable[0][1]`, 0x1000,
 `m.t`, `o->m_14.t`). Pinning `pr` to `$s3`, or `m.t` and `o->t` to `$s2`
 and `$s4` inside `MulRot48`: 153 to 167 aligned, 7 to 11 instructions
 longer. Pins on saved registers change the allocation wholesale.
+
+## Group D23b
+
+`func_80071ED8` stays at 26 aligned. The rotations' addresses: the
+original keeps `&r` (`$s3`) and `&m.t` (`$s2`, from the first `VecAdd`
+on) and builds `r.t` and `&m` at each call; ours keeps `&r` and `r.t`
+(the inline's `r->t` off `pr` is one pseudo for both products) and
+builds `m.t`. Tried:
+
+- `&r` passed bare (no `pr`): `r.t` is then built at each call and `&r`
+  still kept, as the original's, but nothing holds `m.t` and the
+  function is one saved register short (149).
+- `m.t` kept from the first `VecAdd` on: only with that `VecAdd`
+  written in the caller (`VecAdd((Vector3 *)m.t, ...)` after an inline
+  of `MatMul` and `VecRotateGte`); `&m` is then kept as well, for the
+  second `MatMul` (172-178, with the copy of `m` as an inline or
+  written out, either product or both split).
+- A grid of the inline's arguments: `r->t` or a separate `Vector3 *`
+  argument, `m->t` or one (for the rotation and the sum apart), `pr` or
+  `&r`, `&m` or a pointer local: 26, 149 or 172-200; a pointer local
+  for `m.t` inside the inline (folded away, 26).

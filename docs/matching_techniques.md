@@ -4148,6 +4148,21 @@ A struct whose members are all shorts and bytes is 2-aligned, and GCC
 copies it with `lwl`/`lwr` pairs; the original's `lw`/`sw` copy means an
 `int` member that aligns it (`RangeDef`, `DashboardInit`).
 
+**A saved register the original saves and never uses: a block move's
+fourth scratch.** An inline struct copy (`movstrsi_internal`) clobbers
+four scratch registers, which reload picks per copy; a copy of three words
+or fewer uses only some of them, but the others are still clobbered and so
+count as used. When a value is live across the copy in the first free
+temporary (`$t4`), reload takes `$t5`-`$t7` and a saved register for the
+fourth, which the prologue then saves (8 more bytes of frame) with no
+instruction using it. The copies' temporaries starting at `$t5` and a
+phantom `$s5` together mean a value the original keeps in `$t4` across a
+block move. chunk_47's `ReplayPathRecord`: the time sums read before the
+frame's copies (`e = o->m_E8 - o->m_E4` in a `do { } while (0)`, `old =
+o->m_E0`), so `old` is live across the angle's `lwl`/`lwr` copy, gave
+the original's frame and `$s5` (47 to 10 aligned, group D23b;
+`gccdump.greg` shows the clobbers).
+
 A block copy into a global whose destination address the original takes
 first (its `lui` in the test's delay slot, the destination in the lower
 register of the copy loop) goes through a pointer to the destination taken
