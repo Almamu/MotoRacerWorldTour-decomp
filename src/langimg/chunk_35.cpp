@@ -229,9 +229,11 @@ void func_800574EC(CModuleMr3 *o, int k, RaceEntry *b) {
     Restart35(o, b, t, 0);
 }
 
-#ifdef NON_MATCHING
-// Registers: the original keeps the racer at the other end of the gap in $a3 (where it also compares with -1) and the lap in $t2; GCC swaps them, and loads the hook before the place it passes (63 off).
-// Group D8: the race read as o->m_race at each use in the gap's block, no local (28 to 25 aligned).
+/* A gate passed: its time and lap stored, then, with f, the gap to the racer one place ahead
+ * kept in the hooked racer's pair and shown. other, the
+ * racer at the other end of the gap, is also the place passed to func_80083380 (group D29): it
+ * then prefers the argument's $a3, which it holds from its -1 on, as the original's (where the
+ * -1 tests compare with it), and the lap and j take $t2 and $t1. */
 void func_80057814(CModuleMr3 *o, int k, RaceEntry *b, int g, int f) {
     Mr3Pair *gp;
     RaceSplit *e = &o->m_race->m_1A8[k][g];
@@ -291,9 +293,7 @@ void func_80057814(CModuleMr3 *o, int k, RaceEntry *b, int g, int f) {
                     }
                     other = k;
                     gp->m_04 = q->m_00;
-                    do {
-                        gp->m_01 = other;
-                    } while (0);
+                    gp->m_01 = other;
                     {
                         int p3 = o->m_race->m_placeOf[gp->m_01];
 
@@ -313,29 +313,22 @@ void func_80057814(CModuleMr3 *o, int k, RaceEntry *b, int g, int f) {
                 gp->m_00 = t8;
                 gp->m_08 = x;
             }
-            {
-
-                if (!o->m_304) {
-                    int p = o->m_race->m_placeOf[other];
-
-                    if (D_800C89FC) {
-                        func_80083380(D_800C89FC, who, dt, p + '1');
-                    }
-                } else {
-                    int x = 0;
-
-                    if ((u32)(o->m_race->m_10->m_state - 1) < 3 && gGameTrack != 14) {
-                        x = gGameTrack != 15;
-                    }
-                    GameMenuShowCaption(o->m_B8, D_800C68AC, 5000, 1, (int)gp, 0, x);
+            if (!o->m_304) {
+                other = o->m_race->m_placeOf[other] + '1'; // the place, as the call's character
+                if (D_800C89FC) {
+                    func_80083380(D_800C89FC, who, dt, other);
                 }
+            } else {
+                int x = 0;
+
+                if ((u32)(o->m_race->m_10->m_state - 1) < 3 && gGameTrack != 14) {
+                    x = gGameTrack != 15;
+                }
+                GameMenuShowCaption(o->m_B8, D_800C68AC, 5000, 1, (int)gp, 0, x);
             }
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_35", func_80057814);
-#endif
 
 // A gate's time cleared, through its address
 static inline void PairClear35(RaceSplit *p) {
