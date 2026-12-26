@@ -156,26 +156,28 @@ static inline Cob27 *EnvMap27(Cob27 *p) {
     return p;
 }
 
-// The language's number
-static inline int Lang27(void) {
-    // In $a1 as the original's (pinned): otherwise global alloc's copy preference from
-    // `lw $a2, 4(s)` (the result goes to sprintf's $a2) gives it $a2
-    register Sig27 *s asm("$5") = D_800BC888;
-
-    if (s && s->m_00 == 0x12345670) {
-        return s->m_04;
+// The SDF file's name for the language: a sprintf in each arm, which cross-jumping merges from
+// the format's address on (the name's address set first in each arm, as the original's; through
+// an inline returning the number, the name's address is set after the fallback's load)
+#define LangPrint27(name, fmt) \
+    { \
+        Sig27 *s = D_800BC888; \
+\
+        if (s && s->m_00 == 0x12345670) { \
+            sprintf(name, fmt, s->m_04); \
+        } else { \
+            sprintf(name, fmt, D_800C9D40); \
+        } \
     }
-    return D_800C9D40;
-}
 
 #ifdef NON_MATCHING
 /* The menus set up: the classes' vtables given to the menus' module, the
  * module loaded, the sounds' tables, the stage's tables. */
-// 15 off, 4 aligned since group D17 (23 before): Lang27's pointer, the track loop's counter and
+// 7 off, 2 aligned since group D20 (4 before): Lang27's pointer, the track loop's counter and
 // the two loads around func_800A1B54 pinned to the original's registers, the track loop's offset
-// stepped by hand. Left: the stack array's address set after the $s3 spill (the original spills
-// first), and in each Lang27 fallback the name's address set after D_800C9D40's load (the
-// original sets it first, takes it into the bne's slot and branches past it).
+// stepped by hand, the SDF's name and load written in each arm. Left: the stack array's address
+// set before c5's store to its stack slot (the original stores c5 first, as if its slot couldn't
+// alias the vtable's store: a variable in memory from the start, not a spilled pseudo).
 int CModuleMenuStart(CModuleMenu *o, int *a) {
     Syms27 syms;
     int dbg;
@@ -238,16 +240,15 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
     {
         char name[0x20];
 
+        // The load in each arm too: through one after the if, jump threading sends the first
+        // arm's jumps past it, and cross-jumping merges only the last call
         if (o->m_B4) {
-            sprintf(name, D_800C5A50, Lang27());
+            LangPrint27(name, D_800C5A50);
+            o->m_A8 = (void *)SdfLoad(name, out, 15, syms.m_e, 10, 0, 0);
         } else {
-            sprintf(name, D_800C5A68, Lang27());
+            LangPrint27(name, D_800C5A68);
+            o->m_A8 = (void *)SdfLoad(name, out, 15, syms.m_e, 10, 0, 0);
         }
-        o->m_A8 = (void *)SdfLoad(name, out, 15, syms.m_e, 10, 0, 0);
-        // An empty macro's remnant (a check compiled out?): it keeps the next
-        // load after this store, as the original's (the permuter's find)
-        do {
-        } while (0);
     }
     {
         // The two loads around func_800A1B54 in the original's $v0 and $v1 (pinned: local alloc

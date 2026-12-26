@@ -511,3 +511,15 @@ test with `now` read through it, crossed with `q` or `&o->m_pos` at the
 other four uses (32); the last test as `if (r) { if (gCobjetAnimated)`,
 `r != 0 && ...`, `gCobjetAnimated && r` (20), `r = 0` set after the
 declaration or in the `if`'s condition.
+
+## Group D20
+
+`CanimMoveUpdate` (18 aligned, unchanged). Read off the CSE dump: the
+new position is read through `q` (`(mem (reg q))`) because CSE starts
+afresh at the curve test's join, which the line's arm falls into, so
+`cse_end_of_basic_block` doesn't follow the curve arm's jump there (it
+follows only a jump to a label nothing else reaches); for `was` (same
+block as `q`'s set) the first word is folded into `0x44($s0)` as in the
+original. The original's first word at `now` folded the same way means
+its path reached `now` with `q`'s value known; with the copy in `$s1`
+set before the test. Not tried further.
