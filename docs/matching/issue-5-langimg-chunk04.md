@@ -45,7 +45,7 @@ found through `CName::Get`; `SeqSet` holds them along `Seq::m_next`).
 | `CollFaceContains`, `CollSurfaceFindFace` | match | a position in a grid, in a set of grids |
 | `CollFacesFind` | matched | the first of n grids |
 | `CollFindNearFace` | match | the grids' search (a grid, its neighbours, theirs) |
-| `CollFaceInsideLocal` | parked | whether a cell is inside a grid's four sides (GTE): registers and scheduling (29 aligned, group D16) |
+| `CollFaceInsideLocal` | parked | whether a cell is inside a grid's four sides (GTE): registers and scheduling (11 aligned, group D25) |
 | `CollEdgeDistances` | matched | a plane test through the GTE (group D24: register pins) |
 | `CollEdgeRatio`, `CollLerp`, `CollEdgeClamp` | match | a ratio, an interpolation, a plane crossing |
 | `CollFaceToLocal`, `CollFaceFromLocal` | match | positions to cells and back |
@@ -821,3 +821,22 @@ found in that order:
 - The loads' order last: `az` pinned to `$v0` and `bw` to `$v1`, in the
   source order `az`, `bw`, `bz` (the original's), match. With only `az`
   pinned it is 4 off; in the other orders 1 or 2.
+
+## Group D25: `CollFaceInsideLocal` 29 to 11 aligned
+
+Register pins, as `CollEdgeDistances`' (group D24), found one at a time:
+`x`, `y`, `z` (`GTE_GET_MAC`'s outputs) in the original's `$v1`, `$a0`,
+`$a1` (29 to 24); the light matrix's first word (`s >> 16`) in `$t3`
+(19); and `s` in `$t0` together with the fourth plane's `s >> 16` in
+`$t3` too (a pinned local `h` passed to the asm; 11; either alone is
+worse). Tried on top and worse: the first `p` (or both) in `$t2` (the
+pin moves the loads), the fourth plane's word and angle as variables of
+their own (pinned or not, 37-41), the background colour's first and
+third values pinned to `$v0`/`$t0` (they then take registers the table
+reads need, 38-41), the third table word in `$v0` (18), and the first
+table index computed before the read (in a block, or as `(k << 2) +
+(char *)T`, 23-34). Left: the background colour's first and third
+values in each other's registers, the table's `la` before the first
+index's `andi`, the third table word in `$v1` (the original's `$v0`,
+loaded after the `and` that frees it) and the fourth plane's bit test in
+`$a2` (the original's `$v0`).

@@ -381,3 +381,31 @@ the assembler's `sw sym` and `div` macros, `$k0`/`$k1`, a `jr` other than
 close to an `mfhi`/`mflo` or a branch into another function. The marked
 parked functions are compiled code and stay parked; none was added to
 `config/langimg/handwritten.txt`.
+
+## Group D25: `CobjetScreenPosition` (still 4 aligned)
+
+Read in sched1's dump (`-dS`) without the identity's `do`: block 0 is
+the whole function, and the `movstrsi` of `pos`'s copy (one insn until
+final), `&m` (`addiu`, raised: set once) and the identity's stores come
+in the original's order. What goes wrong is the call's argument move
+`$a1 = &m`: a move into a hard register with priority 1, it loses every
+cycle to the stores and computations and is placed right after `&m`'s
+`addiu`, so `$a1` is live across the identity's stores through `&m`'s
+pseudo and the pseudo can't be tied to `$a1` (it takes `$v1`, and the
+copy stays). For the original the move must come after the last store
+through `&m`.
+- `OPAQUE` on `&m`'s pointer after the identity (to make the move
+  depend on an insn that must follow the stores, an anti-dependence):
+  the pointer is then set twice, loses the raise and is hoisted above
+  the copy (`$a1` still holds `o`); a second `OPAQUE` before the
+  identity keeps CSE from using an earlier equivalent, but combine folds
+  the second asm into the move to `$a1` (`(set (reg a1) (asm_operands
+  ...))`), which then floats up again. 6-28 aligned.
+- `DELAY_SLOT_BARRIER()` after the diagonal's stores (the zeros after
+  it): `&m` goes straight into `$a1` and the identity's mix of `$a1`
+  and `$sp` stores is the original's, but `p`'s `addiu` (CSE'd with the
+  struct copy's address, set before the copy) and the `sxy`/`view`
+  copies are held above it (9-10 aligned, 21-23 by position).
+- `&m` pinned to `$5` (with `OPAQUE`, and the identity written out so
+  the pin isn't copied into an inline's pseudo): the hard register's set
+  is hoisted to the top (13-19).

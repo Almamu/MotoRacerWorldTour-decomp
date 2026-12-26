@@ -54,7 +54,7 @@ small globals.
 | `func_800499DC` | matches | a name formatted |
 | `func_80049A24`, `func_80049AE8` | match | the static objects destroyed and constructed |
 | `func_80049B9C` | matches | a name formatted with a suffix |
-| `func_80049C14` | parked | the level's loader: classes' vtables, 51 variables (7 off aligned) |
+| `func_80049C14` | parked | the level's loader: classes' vtables, 51 variables (5 off aligned, group D25) |
 | `func_8004A774` | matches | the free memory shown |
 | `func_8004AACC` | matches | a buffer freed |
 | `func_8004AB0C` | matches | the static pair stopped, a virtual call |
@@ -464,3 +464,23 @@ address's split.
   aligned, the rest unchanged), but no form of it is natural. So the
   original may have read these globals as volatile, or through
   something alias.c couldn't see; the casts reproduce that.
+
+## Group D25: `func_80049C14` 7 to 5 aligned
+
+A `DELAY_SLOT_BARRIER()` between the variables' initializer and the
+pair's (`Pair28 p = {...}`, whose clear is the `memset`) keeps the
+`memset`'s three argument moves and `&p` below the 51 stores in sched1.
+`&p` then lives a few insns and takes `$s0`, `&vars` `$s2`, as the
+original's (group 2r's swap is gone). The barrier also holds them in
+sched2, though, so they come right before the call, where the original
+has them before `b`'s reload (`lw $t1, 0x344($sp)`). That needs a
+barrier for sched1 only, or a load in sched1's block there; none found:
+- a barrier inside the initializer (a statement expression for one
+  element, `({ DELAY_SLOT_BARRIER(); a + 0x494; })`) makes GCC build the
+  whole array another way (748 instructions); the 51 elements as
+  assignments are 724 and far off (266 aligned);
+- `OPAQUE` on `a` or `pv` there (211, 10 aligned), `CLOBBER_REG("$4")`
+  (the same as the barrier, 5);
+- `b` read once from a volatile copy in the variables' block (the load
+  sched1 would need) gives the variable a slot of its own and changes
+  the frame.
