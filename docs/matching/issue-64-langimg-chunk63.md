@@ -767,3 +767,22 @@ Left (34): `s`'s address after the `ctc2`s, the scratchpad pointer's
 `D_1F7FFFF8`), the face loop's `0x07000000` hoisted one place off, the
 triangle's `q` in `$a3` (the depth's pin; the original's `$a0`), and
 the depth sum, still in `$a3` where the original moves to `$v1`/`$v0`.
+
+## Group D51 (tries, nothing kept)
+
+`AnimDrawKind1` (10 aligned, unchanged). Group D47's set-once/set-twice
+switch, scripted on every top-block variable together with the block's
+order (`tools/try_func.py --aligned`): `last` as `ng; -= 1` or `ng - 1`,
+`i` as `c + last`, `last + c` or `c; += last`, `sc` as `0x1000 << k` or
+`0x1000; <<= k`, the bias negated in place (`bias -= 12` later) or in a
+set-once `int nb` (`bias = nb - 12`). 1,500 orders near the source's
+(one to three statements moved, the two `do`s kept or dropped, others
+added at random) and 1,000 random orders: nothing under 10 (the `nb`
+form ties the base at 10; everything else 11 and over, the random orders
+27 and over).
+
+`AnimDrawKind1Lit` (34 aligned, unchanged). `s = &sub;` (the original's
+`addiu $s1` comes before the bias's `addiu -0xC`, ours after the
+`ctc2`s) moved before each of the twenty statements from `order`'s read
+to `GTE_SET_RT_V(m)`: 45-62 aligned (848 built when it goes before
+`sc`), never under 34. The other blockers of group D47 are unchanged.

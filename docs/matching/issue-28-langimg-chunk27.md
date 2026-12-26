@@ -855,3 +855,17 @@ asm).
 `CModuleMenuStart` (2 aligned, unchanged): the permuter on the parked C
 (base score 65), 30 minutes at `-j4`, 32,000 iterations, found nothing better
 (only ties with the base).
+
+## Group D51 (tries, nothing kept)
+
+`CModuleMenuStart` (2 aligned, unchanged). `c5 = p;` with a barrier
+before the vtable's store (`DELAY_SLOT_BARRIER()`, 3 aligned, or a `do
+{ } while (0)`, 4), and `an1`'s and `c4`'s constructors written out with
+their copies (`an1 = p;`, `c4 = p;`) in every place among their stores,
+each with no barrier, a `DELAY_SLOT_BARRIER()` or a `do` after the copy
+(1,200 scripted combinations): nothing under 3, and every combination
+with `an1` or `c4` written out 13 or more. Set twice instead (`an1 =
+(Anim27 *)__builtin_new(0x9C); an1 = Move27(an1);`, or the same for
+`c4`, so the copy isn't a birth): the inline's copy goes and 1130-1133
+are built (86-120 aligned). `SYM27` as a `do { } while (0)` macro: 1149
+built; `DEL27` in one: unchanged.
