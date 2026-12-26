@@ -819,3 +819,42 @@ of workarounds); the high half unpinned and `ix` unpinned (10); the MAC
 read as one `GTE_GET_MAC` with the pins (2); the first shift unpinned (8);
 `sy` unpinned (4); the barrier after the store instead of before (an
 extra `nop`: `lim`'s load right before the comparison).
+
+## Group D43: `func_800865B4` (56 to 31 aligned)
+
+Structure first, then one pin:
+- **The identity's store order** (56 to 48). The original fills the
+  matrix (all ties for the scheduler, so in source order) as each row's
+  diagonal, its translation, then the other two from the right:
+  `m[0][0], t[0], m[0][2], m[0][1], m[1][1], t[1], ...`. `Ident58` now
+  stores in that order.
+- **The translation as three moves** (to 55, with the above). The
+  original's `addu $s5, $zero, $zero` for the third operand sits between
+  the second and third `ctc2`, which one `asm` with three operands
+  (`GTE_SET_TRANS`) can't give: `GTE_CTC2(tx, 5); GTE_CTC2(ty, 6);
+  GTE_CTC2(0, 7);`.
+- **`ADD_PRIM_E` for the three links, the old `do`s gone** (48 to 39).
+  The end's mode packet as `p[0] = ...; p[1] = ...; ADD_PRIM_E(ot, p);`
+  (the original stores both words before the link); the two `do`s that
+  were there and `ADD_PRIM`'s own `do` (a loop for the allocator's
+  weights) are what put the faces' loop's registers off. Each link alone
+  as `ADD_PRIM_E`, or the stores kept in their `do`s: 49 to 60.
+- **The faces' count pinned to `$t4`** like the points' (39 to 31): the
+  original uses `$t4` for both counts; with it the faces' pointers take
+  the original's `$t5`/`$t3`/`$t6`.
+
+Left (31): the prologue's schedule. The original loads `m_06` right
+after `m_04` (before the identity's `0x1000`), where sched1 here puts it
+after the screen's loads: `sy`, `m_04`, `m_06` and the mesh then take
+`$a1`/`$a3`/`$t3`/`$t5` in the original and `$a3`/`$t0`/`$a1`/`$t3`
+here, and through the mesh's register the points' `mfc2`s (`$a3`/`$t3`
+in the original, `$v1`/`$v0` here). Tried without effect: the products
+and the screen's reads in every order, `m_04`/`m_06` read into locals
+first, the identity before the products or in a `do { } while (0)`
+(39 to 71). The points' `mfc2`s into function-scope variables (`x`/`y`,
+`tx`/`ty`): 31 to 34. The text's sums the other way round: 32 to 33.
+Also one instruction counts forever: the points' pointer step `addiu
+$t0, $t0, %lo(D_1F800004)` is a relocation in the original's listing
+(the scratchpad's symbol), 4 either way once linked. Without the
+points' pin, the `d` reset or the `do` around `m.m[0][0] = sx`: 41, 58,
+43.
