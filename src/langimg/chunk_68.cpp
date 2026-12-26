@@ -725,13 +725,6 @@ void func_80099F88(int *d) {
     d[23] = D_800CC030[94];
 }
 
-#ifdef NON_MATCHING
-// 2 aligned: $s7's address (s + 0xC0) is set after the 0x68 slot's store, the col load and the
-// 0xE0 slot's address, where the original sets it before them (69 before two stores and a call
-// went in do { } while (0), a greedy sweep; 43 before the labels' pointer was stepped with the
-// loop and the second layout read through a const array, group D13; 33 before the dead steps at
-// the end, group D20d; 25 before the labels' pointer went back to s->m_B0[i], its store out of
-// the do { } while (0), the layout block-local and both layouts const, group D20e).
 /* The two players' HUD, each frame. */
 void func_8009A0B0(Hud68 *s, Menu68 *m) {
     Hold68 *h = m->m_A80;
@@ -742,6 +735,8 @@ void func_8009A0B0(Hud68 *s, Menu68 *m) {
     int j;
     u32 k;
     int found;
+    int dead; // the workaround's (below)
+    Flag68 **c0;
 
     if (stricmp(h->m_00, D_800C92B0)) {
         return;
@@ -749,6 +744,9 @@ void func_8009A0B0(Hud68 *s, Menu68 *m) {
     col = m->m_A98->m_124;
     sel = m->m_A9C->m_08.m_18;
     t = h->m_60;
+    // A workaround, with `dead` (below): through c0, GCSE doesn't fold that address into the
+    // m_C0 store's, and both givs add the same register
+    c0 = s->m_C0;
     for (i = 0; i < 2; i++) {
         sprintf(s->m_B8[i]->m_0C, D_800C92C0, *s->m_D8[i]->m_48 + 1);
         if (t->m_F4[i] > 0) {
@@ -762,6 +760,11 @@ void func_8009A0B0(Hud68 *s, Menu68 *m) {
         s->m_C0[i]->m_04 |= 2;
         if (s->m_E0[i] == 4) {
             s->m_B0[i]->m_08 = s->m_E8;
+            // A workaround: a dead copy of the m_C0 address (flow deletes it, after loop). It is
+            // now the m_C0 giv latest in the body (the third arm's reuses the first's register),
+            // loop.c combines the others into it and emits the reduced givs' inits latest-first:
+            // the m_C0 init goes before the m_E0 one, so sched1 sets $s7 before the col load
+            dead = (int)&c0[i];
             Layout68 *l = D_800C9290[sel[i]];
             for (j = 0; j < 10; j++) {
                 s->m_60[i * 10 + j]->m_08 = 0;
@@ -813,13 +816,12 @@ void func_8009A0B0(Hud68 *s, Menu68 *m) {
             s->m_C8[i].m_04->m_04 &= ~2;
         }
     }
-    // A workaround: ten dead steps of a counter (CSE leaves them, flow deletes them) for the insn
+    found += dead; // keeps `dead` through CSE (the counter is used)
+    // A workaround: eight dead steps of a counter (CSE leaves them, flow deletes them) for the insn
     // count GCSE sees. PRE numbers the hoisted addresses' registers in its hash table's bucket
     // order, the table has about half as many buckets as the function has insns, and reload gives
     // the spilled ones their stack slots in register order: with these, 0x60, 0xB8 and 0xD8 take
-    // 0x14, 0x18 and 0x1C as the original's (2 aligned with 9 to 12; 11-12 otherwise).
-    found++;
-    found++;
+    // 0x14, 0x18 and 0x1C as the original's (matching with 7 to 9).
     found++;
     found++;
     found++;
@@ -829,9 +831,6 @@ void func_8009A0B0(Hud68 *s, Menu68 *m) {
     found++;
     found++;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_68", func_8009A0B0);
-#endif
 
 /* A slot's choice changed: the values swapped to match. */
 void func_8009A524(int *v, int a, Key68b *k) {
