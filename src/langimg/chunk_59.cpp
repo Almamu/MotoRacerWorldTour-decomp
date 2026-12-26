@@ -413,19 +413,13 @@ int func_80087A58(ScreenList *g, int a, int b, int c, int n, int w, int h, int k
 
 /* The screens laid out: all reset, the edges' set, then the rows by the mode
  * (from the arguments: a row, two sizes). */
-#ifdef NON_MATCHING
-// The original's shape, cases in its order (50 aligned, from 172). `h - (x + 8)` goes through
-// Sub59: written in place, fold makes it `(h - 8) - x`, where the original subtracts an `x + 8`
-// that loop.c hoists before each row's loop (with `y + 8` and `w + 12`; the sizes themselves stay
-// on the stack). Each case declares its own `first`, `rowfirst` and `prev`: shared, they were one
-// pseudo each across cases, which kept them in saved registers. Mode 1's `rowfirst` is only
-// cleared after each row (39 aligned, 727 built): cleared before the loop as well, it outranked `x`
-// for a register and `x` took its slot at 0x2C. The original clears it at the top of each row (the
-// `j` back has the store in its slot), but written so `y` loses its register to it instead (11
-// weighted refs over 189 insns to `rowfirst`'s 11 over 184). Left: those, the registers of mode
-// 3's `row` and `rowfirst`, mode 0's 2 (kept in $s2 by the original) and x + 8 / y in $fp / $s4.
-// Group X2: `row` declared in modes 3 and 1 each (39 to 27 aligned, 340 to 329 off), and
-// mode 3's `first = prev = 0;` (26).
+// `h - (x + 8)` goes through Sub59: written in place, fold makes it `(h - 8) - x`, where the
+// original subtracts an `x + 8` that loop.c hoists before each row's loop. Each case declares its
+// own `first`, `rowfirst` and `prev` (shared, they were one pseudo each across cases, in saved
+// registers). Mode 2's third tile calls ScreenSetY in each arm of the row test: the original's
+// arms share the call's tail by cross-jumping, the value in $a1 (through one local it was a
+// global pseudo in $v0). The rows clear `prev` and `rowfirst` at their top. The case labels of
+// modes 1 and 2 are the original's jump table's (the parked C had them swapped).
 static inline int Sub59(int a, int b) {
     return a - b;
 }
@@ -487,8 +481,9 @@ int ScreenListSetLayout(ScreenList *g, int force, int mode, va_list ap) {
             va_arg(ap, int);
             x = va_arg(ap, int);
             y = va_arg(ap, int);
-            first = prev = 0;
+            first = 0;
             for (row = 0; row < 2; row++) {
+                prev = 0;
                 rowfirst = 0;
                 for (i = 0; i < g->m_rowLen; i++) {
                     t = ScreenListGet(g, g->m_04 + i + g->m_rowLen * row);
@@ -536,11 +531,10 @@ int ScreenListSetLayout(ScreenList *g, int force, int mode, va_list ap) {
                     }
                     prev = t;
                 }
-                prev = 0;
             }
             break;
         }
-        case 1: {
+        case 2: {
             int row;
             Screen *first, *rowfirst;
             int x, y;
@@ -551,6 +545,7 @@ int ScreenListSetLayout(ScreenList *g, int force, int mode, va_list ap) {
             y = va_arg(ap, int);
             first = 0;
             for (row = 0; row < 2; row++) {
+                rowfirst = 0;
                 for (i = 0; i < g->m_rowLen; i++) {
                     t = ScreenListGet(g, g->m_04 + i + g->m_rowLen * row);
                     if (row == 0 && i == 0) {
@@ -565,7 +560,7 @@ int ScreenListSetLayout(ScreenList *g, int force, int mode, va_list ap) {
                     ScreenSetMarginRight(t, w + 12);
                     ScreenSetPrev(t, 0);
                     t->m_48 = 1;
-                    t->m_4C = row ? 0x210 : 0x10;
+                    t->m_4C = !row ? 0x10 : 0x210;
                     if (i < 2) {
                         if (row == 1) {
                             ScreenSetMarginBottom(t, 8);
@@ -578,14 +573,11 @@ int ScreenListSetLayout(ScreenList *g, int force, int mode, va_list ap) {
                         }
                         ScreenSetBelow(t, 0, 0);
                     } else if (i == 2) {
-                        int v;
-
                         if (row == 0) {
-                            v = g->m_h / 2 - x;
+                            ScreenSetY(t, (g->m_h / 2 - x - y) << 16);
                         } else {
-                            v = Sub59(g->m_h, x + 8);
+                            ScreenSetY(t, (Sub59(g->m_h, x + 8) - y) << 16);
                         }
-                        ScreenSetY(t, (v - y) << 16);
                         ScreenSetMarginBottom(t, 0);
                         ScreenSetBelow(t, rowfirst, 0);
                         ScreenSetHeight(t, y << 16);
@@ -620,7 +612,6 @@ int ScreenListSetLayout(ScreenList *g, int force, int mode, va_list ap) {
                         }
                     }
                 }
-                rowfirst = 0;
             }
             break;
         }
@@ -645,12 +636,16 @@ int ScreenListSetLayout(ScreenList *g, int force, int mode, va_list ap) {
                 ScreenSetLeft(t, 0, 0);
                 ScreenSetMarginRight(t, w + 12);
                 ScreenSetRight(t, 0, 0);
+                // Mode 0's 2 in $s2 as the original's, set in the body: otherwise loop.c hoists one
+                // pseudo for the 2 of every mode's `i == 2`, which gets no register
+                register int two asm("$18") = 2;
+
                 t->m_4C = 0x110;
                 if (i < 2) {
                     ScreenSetMarginBottom(t, 8);
                     ScreenSetBelow(t, 0, 0);
                     ScreenSetY(t, (Sub59(g->m_h, x + 8)) << 16);
-                } else if (i == 2) {
+                } else if (i == two) {
                     ScreenSetMarginBottom(t, 0);
                     ScreenSetBelow(t, rowfirst, 0);
                     ScreenSetY(t, (Sub59(g->m_h, x + 8) - y) << 16);
@@ -672,7 +667,7 @@ int ScreenListSetLayout(ScreenList *g, int force, int mode, va_list ap) {
             }
             break;
         }
-        case 2:
+        case 1:
             prev = 0;
             for (i = 0; i < g->m_n; i++) {
                 t = ScreenListGet(g, i);
@@ -704,9 +699,6 @@ int ScreenListSetLayout(ScreenList *g, int force, int mode, va_list ap) {
 out:
     return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_59", ScreenListSetLayout);
-#endif
 
 /* The screens resized. */
 int func_80088A08(ScreenList *g, int w, int h) {

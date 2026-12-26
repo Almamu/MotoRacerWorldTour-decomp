@@ -4497,6 +4497,17 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
 
 ## Calls and declarations
 
+- **One call after an `if`, where the original jumps into the other arm's
+  call: a call in each arm.** When one arm of an `if` ends with a `j`
+  into the middle of the other arm (its last operation in the jump's
+  slot) and the shared part holds a call, the source called it in both
+  arms with the same tail (`f(t, (a - y) << 16)` and `f(t, (b - y) <<
+  16)`): cross-jumping merged the identical insns. Written with a local
+  set in the arms and one call after, the value is a global pseudo live
+  across the join, which takes another register, and the arguments' copies
+  come out after it. chunk_59's `ScreenListSetLayout` (group D17, 26 to 9
+  aligned; the original loads straight into `$a1` and copies `t` into
+  `$a0` in that load's delay slot, in each arm).
 - **An inline's arguments come first; an expression's operands in its
   order.** A small inline (`Lerp50(a, b, t)`, `b + (a - b) * t / 0x10000`)
   evaluates its arguments before its body, so the stored value is ready
@@ -7390,6 +7401,16 @@ what still differs, and its `INCLUDE_ASM` under `#else`. Its `.s` stays.
 
 ## Pitfalls
 
+- **A switch's jump table isn't compared by `tools/try_func.py`.** It
+  compares instructions; the table is `.rodata`, and its entries are
+  relocations. Swapped case labels give the same code, laid out in the
+  source's order, and a table pointing each case at the other's code:
+  0 aligned, and `make` fails on a few bytes of data. chunk_59's
+  `ScreenListSetLayout` had modes 1 and 2 swapped in its parked C (group
+  D17). When a function with a `switch` matches by try_func but not
+  linked, `cmp -l` the binaries and look at the jump table first; when
+  writing one, check the table's entries (`jtbl_*` in the `.s` file's
+  `.rodata`) against the labels.
 - **The permuter's parser and C++ it can't read.** `tools/permuter_setup.py`
   keeps a macro whose body has an asm in it as a call and has compile.sh
   define it again. In a scratch copy, a pointer-to-member call can be hidden
