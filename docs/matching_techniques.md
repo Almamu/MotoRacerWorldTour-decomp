@@ -6402,6 +6402,21 @@ two (or two merged into one).
   and every variable form is folded back into the store or crosses a
   call (group D7b). `register int w asm("$8") = -0xFF;` right before
   the store, nothing else moved (3 aligned to a match, group D18).
+- **Pins one at a time, re-measuring after each.** chunk_56's
+  `func_80081FE0` (51 aligned after many sweeps and a permuter run) had
+  its wrong registers in four places, and a pin at the first cause moved
+  the rest: `&r` pinned to `$s0` (`register MATRIX *pr asm("$16") =
+  &r;`, used for the calls and the GTE's rotation) put the box's two
+  vectors in `$s2` and `$s1` as well (33); the GTE's first input
+  address in `$v0` (31), the z difference in `$a3` (11, which also fixed
+  the abs values' registers above it). With the registers right, the
+  `do { } while (0)`s an earlier greedy sweep had added for them only
+  held the schedule back: dropped, 8. The last, the first vertex
+  pointer's load in `$a0` (`register SVec56 *q asm("$4") = c->m_58;
+  q[2].x = sx;` in a block), matched it (group D19). Pin where the
+  first wrong register appears, rebuild, and only then look at the
+  next; then try removing the earlier workarounds and each pin (an
+  `x0` pin tried on the way was not needed in the end).
 - **A `u16` local, sign-extended where it's used.** chunk_60's
   `func_8008A250` loads two `short` fields with `lhu` and sign-extends
   them (`sll`, `sra` 16) only where they're tested and divided by. A
