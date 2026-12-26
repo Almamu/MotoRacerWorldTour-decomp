@@ -350,3 +350,9 @@ statement and declaration reorders, temps, inlining and blocks raised),
   (uninitialised on the other paths): invalid. Written validly, `Bike40
   *q = p;` at the top of the -1 branch for every subset of the tail's five
   reads of `p` (31 variants, `tools/sweep.py edits`): none better.
+
+## Group D4b
+
+`BikeDraw` (4 aligned, unchanged): the sprite's two stores through an
+inline taking the 0x9E and the clut, the clut only, or the 0x9E only
+(each a parameter, so a pseudo of its own born at the call): the same 4.

@@ -273,3 +273,15 @@ Tried: the call as the function pointer and delta read first, `q`
 advanced in place (`q = (char *)q + e->m_delta`), through a vtable entry
 pointer, the entry copied as a struct (31), `l` reassigned for the call,
 inlines returning the owner, the delta or `this`: all 3 or 4.
+
+## Group D4b (tries, nothing kept)
+
+`ModuleRunnerRunMessages` (3 aligned). In the `.lreg` dump the call's
+sum is set straight into `$a0` (`(set (reg a0) (plus delta q))`), so
+the object and the delta each carry only a suggestion of `$a0` and the
+higher priority wins it; the delta's (2 references over 2 insns) beats
+the object's (3 over 4) whatever the source order, so the object would
+need a third use in the block. The self pointer in a local of its own
+(`char *self = (char *)q + vt[2].m_delta;`, the function pointer read
+before or after it, `self +=` the delta, the entry through a pointer):
+combine folds the local back into the argument, 4 aligned each.
