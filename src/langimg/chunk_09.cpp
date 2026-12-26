@@ -25,7 +25,8 @@ void MotoResetSuspension(CobjetMotoHumain *b);
 void MotoControlsStep(CobjetMotoHumain *b);
 void MotoUpdateAngles(CobjetMotoHumain *b);
 void MotoTyreWear(CobjetMotoHumain *b);
-void func_80033D1C(MATRIX *m, SVECTOR *rot); // a rotation matrix
+// chunk_17's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
+void MatRotationSV_17(MATRIX *m, SVECTOR *rot);
 // The same, declared void where MotoMatrixFromAngles calls it (as its caller saw it)
 void func_80022D20_void(Vector3 *out, Vector3 *in) __asm__("VecPerpY");
 void VecCrossShiftCallV(Vector3 *out, Vector3 *a, Vector3 *b,
@@ -421,7 +422,7 @@ static inline void RotY09(MATRIX *m, SVECTOR *r, int ang) {
     r->vx = 0;
     r->vy = ang;
     r->vz = 0;
-    func_80033D1C(m, r);
+    MatRotationSV_17(m, r);
     m->t[0] = m->t[1] = m->t[2] = 0;
 }
 
@@ -430,7 +431,7 @@ static inline void RotX09(MATRIX *m, SVECTOR *r, int ang) {
     r->vy = 0;
     r->vz = 0;
     r->vx = ang;
-    func_80033D1C(m, r);
+    MatRotationSV_17(m, r);
     m->t[0] = m->t[1] = m->t[2] = 0;
 }
 
@@ -439,7 +440,7 @@ static inline void RotZ09(MATRIX *m, SVECTOR *r, int ang) {
     r->vx = 0;
     r->vy = 0;
     r->vz = ang;
-    func_80033D1C(m, r);
+    MatRotationSV_17(m, r);
     m->t[0] = m->t[1] = m->t[2] = 0;
 }
 

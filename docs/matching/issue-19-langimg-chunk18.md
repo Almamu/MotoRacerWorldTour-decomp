@@ -10,7 +10,7 @@
   `CollFaceHeight` with the bike's model's position, the result written
   to the position's y; five bytes from 0x16F cleared (`func_80036850`);
 - `MatRotation` called with a short vector's three values
-  (`func_800372E8`);
+  (`MatRotationSV_18`);
 - a menu cursor moved by a direction: its entry and a second counter
   stepped, wrapped or stopped by the mode at 0x2F, then the new entry's
   sequence started through `SeqStart` (`ControlListStep`).
@@ -66,7 +66,7 @@ globals.
 | `func_8003674C` | matches | a shape's points placed |
 | `func_80036850` | matches | a bike's channel and sound |
 | `func_80036964` | parked | the shape's flight frame: registers and spills (588 off, the frame laid out as the original's) |
-| `func_800372E8` | matches | a short vector passed on |
+| `MatRotationSV_18` | matches | a short vector passed on |
 | `ControlListStep` | matches | a menu cursor |
 
 ## Group 2, wave 2
@@ -120,7 +120,7 @@ frame of the shape's flight against the ground: the points that touch
 and then by how many touch:
 
 - 0: the shape turned by its spin (`m_08`) about its centre
-  (`func_800372E8`'s matrix with its translation set so that it turns about
+  (`MatRotationSV_18`'s matrix with its translation set so that it turns about
   a point, multiplied into the matrix at 0x60).
 - 2: if the two normals' sum points along the speed, both points are let
   go; else, if the two contacts are on either side of the speed (or flag
@@ -184,7 +184,7 @@ Swaps that moved a store or a read across a call it feeds were dropped
 
 - `func_80035904`: 563/173 -> 563/167: `k = ... >> 12; k <<= 12;` and
   `VecDiv(&c, n)` in a `do { } while (0)`.
-- `func_80036964`: 588/374 -> 399/259: `func_800372E8(&m, &o->m_10)`, the
+- `func_80036964`: 588/374 -> 399/259: `MatRotationSV_18(&m, &o->m_10)`, the
   `func_80096E28` call and `o->m_D4.y -= 0x7F8` in `do { } while (0)`s.
   A swap of `VecShlTo(&t, ...)` after the `VecCopyL18(&c, &t)` that
   reads it was offered and dropped.

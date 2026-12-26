@@ -208,7 +208,8 @@ void func_8004FE38(void *a, u8 *b, int c);
 void func_80051094(Bike31 *b);
 void func_80050F38(Run31 *r);
 void func_80051060(Bike31 *b, Ctl31 *c);
-void func_8004FE58(void *a, short *v);
+// this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
+void MatRotationSV_31(void *a, short *v);
 void func_80050E88(int i);
 int func_8005102C(Run31 *r, int k);
 void func_80051114(Bike31 *b);
@@ -497,7 +498,7 @@ void func_8004FE38(void *a, u8 *b, int c) {
     func_8004F83C(a, (Vector3 *)(b + 0xF8), c);
 }
 
-void func_8004FE58(void *a, short *v) {
+void MatRotationSV_31(void *a, short *v) {
     MatRotation(a, v[0], v[1], v[2]);
 }
 

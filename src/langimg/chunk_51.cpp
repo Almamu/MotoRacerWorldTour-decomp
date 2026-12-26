@@ -21,6 +21,10 @@ void SVecSubToV(SVECTOR *d, SVECTOR *a, SVECTOR *b) __asm__("SVecSubTo");
 /* (docs/matching/issue-52-langimg-chunk51.md) */
 
 extern "C" {
+// This chunk's copy of anim.h's PosFromVec, an SVECTOR set from a Vector3 (docs/decomp.md,
+// "Renaming")
+void PosFromVec_51(SVECTOR *d, Vector3 *s);
+
 // An object with an animation channel at 0x160
 struct C51 {
     MATRIX m_00; // its matrix
@@ -334,7 +338,7 @@ int CanimVertexUpdate(CanimVertex *o) {
                         d->vy = y;
                         d->vz = z;
                     }
-                    SVecFromVector3(pa, (Vector3 *)pw);
+                    PosFromVec_51(pa, (Vector3 *)pw);
                     SVecAdd(d, pa);
                 } while (--i >= 0);
                 r = 1;
@@ -348,7 +352,7 @@ CanimVertexKey *CanimVertexNewKey(void) {
     return CanimVertexKeyInit((CanimVertexKey *)__builtin_new(0x18));
 }
 
-void SVecFromVector3(SVECTOR *d, Vector3 *s) {
+void PosFromVec_51(SVECTOR *d, Vector3 *s) {
     short x = s->vx;
     short y = s->vy;
     short z = s->vz;

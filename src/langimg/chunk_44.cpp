@@ -15,7 +15,8 @@ extern "C" {
 void __builtin_delete(void *p);
 void __builtin_vec_delete(void *p);
 
-void func_8006973C(int a, short *v);
+// this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
+void MatRotationSV_44(int a, short *v);
 void func_800B031C(int a, int b);
 void *__builtin_vec_new(unsigned int n);
 void *memset(void *p, int c, unsigned int n);
@@ -225,7 +226,7 @@ void func_800692EC(Bk44 *b) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_44", func_800692EC);
 #endif
 
-void func_8006973C(int a, short *v) {
+void MatRotationSV_44(int a, short *v) {
     MatRotation(a, v[0], v[1], v[2]);
 }
 

@@ -261,8 +261,6 @@ int CanimVertexUpdate(CanimVertex *o);
 void CanimVertexApplyKey(CanimVertex *o);
 void CanimVertexKeepState(CanimVertex *o);
 void CanimVertexStart(CanimVertex *o, int duration, int dir, int snap, int late);
-// An SVECTOR set from a Vector3
-void SVecFromVector3(SVECTOR *d, Vector3 *s);
 }
 
 #endif

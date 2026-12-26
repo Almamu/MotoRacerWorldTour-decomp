@@ -79,7 +79,7 @@ globals.
 | `func_8004F828` | matches | a value set, plus 0x40 |
 | `func_8004F83C` | matches | a position moved, and pushed back along the normal when it hit |
 | `func_8004F908` | parked (wave 4) | v kept on the floor by five probes: registers and order (about 37 off) |
-| `func_8004FE38`, `func_8004FE58` | match | wrappers |
+| `func_8004FE38`, `MatRotationSV_31` | match | wrappers |
 | `func_8004FE88` | matches (group 3m) | the race's reset |
 | `func_8004FFAC`, `func_8004FFC8` | match | `qsort` comparators, without the low 3 bits |
 | `func_8004FFE4` | parked | the race's order: registers and spill slots (150 off) |

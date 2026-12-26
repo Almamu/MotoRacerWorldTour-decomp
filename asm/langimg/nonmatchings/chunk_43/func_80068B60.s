@@ -293,7 +293,7 @@ glabel func_80068B60
     /* 5779C 80068F8C 440422AE */  sw         $v0, 0x444($s1)
     /* 577A0 80068F90 9800A0A7 */  sh         $zero, 0x98($sp)
     /* 577A4 80068F94 9A00A6A7 */  sh         $a2, 0x9A($sp)
-    /* 577A8 80068F98 CFA5010C */  jal        func_8006973C
+    /* 577A8 80068F98 CFA5010C */  jal        MatRotationSV_44
     /* 577AC 80068F9C 9C00A0A7 */   sh        $zero, 0x9C($sp)
     /* 577B0 80068FA0 A000A427 */  addiu      $a0, $sp, 0xA0
     /* 577B4 80068FA4 9400A0AF */  sw         $zero, 0x94($sp)
@@ -303,7 +303,7 @@ glabel func_80068B60
     /* 577C4 80068FB4 C000A527 */  addiu      $a1, $sp, 0xC0
     /* 577C8 80068FB8 C200A0A7 */  sh         $zero, 0xC2($sp)
     /* 577CC 80068FBC C400A0A7 */  sh         $zero, 0xC4($sp)
-    /* 577D0 80068FC0 CFA5010C */  jal        func_8006973C
+    /* 577D0 80068FC0 CFA5010C */  jal        MatRotationSV_44
     /* 577D4 80068FC4 C000A2A7 */   sh        $v0, 0xC0($sp)
     /* 577D8 80068FC8 7800A427 */  addiu      $a0, $sp, 0x78
     /* 577DC 80068FCC A000A527 */  addiu      $a1, $sp, 0xA0
@@ -324,7 +324,7 @@ glabel func_80068B60
     /* 57818 80069008 E800A0A7 */  sh         $zero, 0xE8($sp)
     /* 5781C 8006900C EA00A0A7 */  sh         $zero, 0xEA($sp)
     /* 57820 80069010 23100200 */  negu       $v0, $v0
-    /* 57824 80069014 CFA5010C */  jal        func_8006973C
+    /* 57824 80069014 CFA5010C */  jal        MatRotationSV_44
     /* 57828 80069018 EC00A2A7 */   sh        $v0, 0xEC($sp)
     /* 5782C 8006901C 5800A427 */  addiu      $a0, $sp, 0x58
     /* 57830 80069020 C800A527 */  addiu      $a1, $sp, 0xC8

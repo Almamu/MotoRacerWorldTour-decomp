@@ -90,7 +90,7 @@ glabel func_8004E99C
     /* 3D2FC 8004EAEC C000A0A7 */  sh         $zero, 0xC0($sp)
     /* 3D300 8004EAF0 C400A0A7 */  sh         $zero, 0xC4($sp)
     /* 3D304 8004EAF4 0001A9AF */  sw         $t1, 0x100($sp)
-    /* 3D308 8004EAF8 963F010C */  jal        func_8004FE58
+    /* 3D308 8004EAF8 963F010C */  jal        MatRotationSV_31
     /* 3D30C 8004EAFC C200A2A7 */   sh        $v0, 0xC2($sp)
     /* 3D310 8004EB00 A000A527 */  addiu      $a1, $sp, 0xA0
     /* 3D314 8004EB04 0001A48F */  lw         $a0, 0x100($sp)
@@ -111,7 +111,7 @@ glabel func_8004E99C
     /* 3D350 8004EB40 E800A527 */  addiu      $a1, $sp, 0xE8
     /* 3D354 8004EB44 EA00A0A7 */  sh         $zero, 0xEA($sp)
     /* 3D358 8004EB48 EC00A0A7 */  sh         $zero, 0xEC($sp)
-    /* 3D35C 8004EB4C 963F010C */  jal        func_8004FE58
+    /* 3D35C 8004EB4C 963F010C */  jal        MatRotationSV_31
     /* 3D360 8004EB50 E800A2A7 */   sh        $v0, 0xE8($sp)
     /* 3D364 8004EB54 8000A427 */  addiu      $a0, $sp, 0x80
     /* 3D368 8004EB58 C800A527 */  addiu      $a1, $sp, 0xC8

@@ -154,12 +154,14 @@ void func_80035518(void *o, int a);
 void func_80035904(void *o);
 void func_8003674C(void *o);
 
-void func_80033D1C(void *a, SVECTOR *v);
+// this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
+void MatRotationSV_17(void *a, SVECTOR *v);
 void func_80033D4C(View17 *v, Rider17 *r);
 void func_80034190(short *a, short *b, short *c);
 void func_8003491C(View17 *v, Rider17 *r);
 void func_800349C0(View17 *v, Pose *t);
-void func_80034A08(void *a, SVECTOR *v);
+// this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
+void MatRotationSV_17b(void *a, SVECTOR *v);
 int func_80034A38(Map17 *m, short *pos);
 void func_80034AC0(Maps17 *m, int i);
 int func_80034C0C(Maps17 *m, short *pos);
@@ -342,7 +344,7 @@ void func_80033720(CobjetMotoHumain *b) {
     func_80063398(b);
 }
 
-void func_80033D1C(void *a, SVECTOR *v) {
+void MatRotationSV_17(void *a, SVECTOR *v) {
     MatRotation(a, v->vx, v->vy, v->vz);
 }
 
@@ -489,7 +491,7 @@ static inline void func_8003425C_turn(int ang, MATRIX *r1, MATRIX *m2, MATRIX *o
     s.vy = 0;
     s.vz = 0;
     s.vx = ang;
-    func_80034A08(m2, &s);
+    MatRotationSV_17b(m2, &s);
     m2->t[0] = m2->t[1] = m2->t[2] = 0;
     MatInverse(&m3, r1);
     MatMul(m2, &m3, out);
@@ -681,7 +683,7 @@ void func_800349C0(View17 *v, Pose *t) {
     }
 }
 
-void func_80034A08(void *a, SVECTOR *v) {
+void MatRotationSV_17b(void *a, SVECTOR *v) {
     MatRotation(a, v->vx, v->vy, v->vz);
 }
 

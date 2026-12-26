@@ -159,7 +159,7 @@ much worse, 42 off).
 `func_800583BC` (381 instructions, never written before) written and
 parked. For each bike in the race: a crash's sound (5, or 6 for the
 bike of kind 1), then, unless it has crashed, the point ahead and the
-point behind and below (a 30-degree turn, `func_8005C5D8`), the skid
+point behind and below (a 30-degree turn, `MatRotationSV_37`), the skid
 when braking hard (by the race's kind: sound 4 above some revs, or
 `D_800C68BC` for the kind-0 bike), the smoke (`gSkidMarks`'s particles,
 the handle in the bike's 0x538), and the engine by its revs (sounds 4

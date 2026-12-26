@@ -100,7 +100,7 @@ global (`D_800CB3C0`).
 | `func_8005C424` | matches | a value by index, or 0 |
 | `func_8005C46C` | matches | a value by index, through a `switch` |
 | `func_8005C594` | matches | two delay loops on a counter's first use |
-| `func_8005C5D8` | matches | a vector's shorts passed on |
+| `MatRotationSV_37` | matches | a vector's shorts passed on |
 | `func_8005C608` | matches | two calls |
 | `func_8005C648` | asm | 238 instructions |
 | `func_8005CA00` | parked | the display's layout: 28 aligned (wave 16) |

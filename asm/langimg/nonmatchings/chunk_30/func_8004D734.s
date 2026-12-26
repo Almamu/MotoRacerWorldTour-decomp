@@ -1085,7 +1085,7 @@ glabel func_8004D734
     /* 3CE90 8004E680 E000A0A7 */  sh         $zero, 0xE0($sp)
     /* 3CE94 8004E684 E400A0A7 */  sh         $zero, 0xE4($sp)
     /* 3CE98 8004E688 21104300 */  addu       $v0, $v0, $v1
-    /* 3CE9C 8004E68C 963F010C */  jal        func_8004FE58
+    /* 3CE9C 8004E68C 963F010C */  jal        MatRotationSV_31
     /* 3CEA0 8004E690 E200A2A7 */   sh        $v0, 0xE2($sp)
     /* 3CEA4 8004E694 A000A427 */  addiu      $a0, $sp, 0xA0
     /* 3CEA8 8004E698 21282002 */  addu       $a1, $s1, $zero
