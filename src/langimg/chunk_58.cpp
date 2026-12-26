@@ -563,17 +563,18 @@ struct Area58 {
 // `do`, and the width's decrement without its `do`; 70 since group D20e, 460 built for 458; 61
 // since group D20f, 458 built: the first area's link through locals; 60 since group D37, 459
 // built: the first area's link as ADD_PRIM_E on the global; 42 since group D46: the first area's
-// and the box's pointers block locals, h decremented first).
+// and the box's pointers block locals, h decremented first; 22 since group D49, 458 built: the grey
+// bar's pointer a block local with its colour stored after the first point, the outline's and the
+// last area's links as ADD_PRIM_E, the last step without its `do`).
 // gPacketNext through a one-field struct alias for the middle packets: GCC takes a plain scalar
 // global for one the packets' stores can't reach and keeps it in a register, the original reloads
 // it before each link. The two draw areas read the plain global for their links and steps: their
 // stores (a struct's fields, or offsets off the pointer) can't reach it, and GCSE turns the reads
 // into the copies of the packet pointer the original links and steps through. The images read
-// as an array field for the base-first address. Left: p (the grey bar to the last area) is one
-// pseudo in $t2 where the original has $a3 (grey bar) and $v1 (after the links); the grey bar's
-// as a block local takes $a2 and its 0x28404040 store moves up, so 0x05000000 gets $t1 and the
-// links' reloads take the free $t2 for $t3 (64 aligned); the links' temporaries, and the last
-// area's copy after the gOt load's delay slot.
+// as an array field for the base-first address. Left: the links' temporaries one register lower
+// than the original's (its $v1 and $a1 hold the next section's pointer copy and constants across
+// each link), the outline's constants after its pointer and step, the box's step before the
+// gGameStatePtr load, and two insns swapped in the grey bar.
 struct Img58x {
     u8 pad[0xC];
     int m_img[3]; // m_0C, m_10, m_14
@@ -656,15 +657,18 @@ void func_80085C28(Set58 *o) {
             b = ((x + w - 1) & 0xFFFF) | ((y - 20) << 16);
             c = ((x + 1) & 0xFFFF) | ((y - 16) << 16);
             d = ((x + w - 1) & 0xFFFF) | ((y - 16) << 16);
-            p = (u_long *)gPN58.m_next;
-            p[0] = 0x05000000;
-            p[1] = 0x28404040;
-            p[2] = a;
-            p[3] = b;
-            p[4] = c;
-            do {
-                p[5] = d;
-            } while (0);
+            // A block local stored in this order (group D49, 42 to 25 aligned): the original's
+            // $a3, loaded after the fields, with 0x28404040 kept in $t0 to its store; with the
+            // function's p the pointer was $t2 here and in every later section, and with the
+            // stores in the struct's order sched1 hoisted the colour's store up to the load
+            u_long *pg = (u_long *)gPN58.m_next;
+
+            pg[0] = 0x05000000;
+            pg[2] = a;
+            pg[1] = 0x28404040;
+            pg[3] = b;
+            pg[4] = c;
+            pg[5] = d;
         }
         ADD_PRIM(gOt + 1, gPN58.m_next);
 
@@ -685,7 +689,9 @@ void func_80085C28(Set58 *o) {
             q[4] = ((o->m_04 + o->m_08) & 0xFFFF) | ((o->m_06 + o->m_0A) << 16);
             q[5] = (u16)o->m_04 | ((o->m_06 + o->m_0A) << 16);
         }
-        ADD_PRIM(gOt + 1, gPN58.m_next);
+        // ADD_PRIM_E, and the last area's too, without the step's `do` (group D49, 25 to 22
+        // aligned, 458 built: the last area's copy in the gOt load's delay slot)
+        ADD_PRIM_E(gOt + 1, gPN58.m_next);
         {
             u_long *q;
 
@@ -730,10 +736,8 @@ void func_80085C28(Set58 *o) {
                 q[2] = 0xE4000000 | (((o->m_06 + o->m_0A + bank) & 0x3FF) << 10) |
                        ((o->m_04 + o->m_08) & 0x3FF);
             }
-            ADD_PRIM(gOt + 1, gPacketNext);
-            do {
-                gPacketNext += 12;
-            } while (0);
+            ADD_PRIM_E(gOt + 1, gPacketNext);
+            gPacketNext += 12;
         }
     }
 }

@@ -78,7 +78,7 @@ constants; the matched functions build the same with it).
 | `func_80085284` | matches | the bodies' markers on the map's edge, projected and sorted by distance (group D36c) |
 | `func_80085888` | matched | a settings block filled |
 | `func_80085900` | matched | the start's lights |
-| `func_80085C28` | parked | the start lights drawn: registers (42 aligned, group D46) |
+| `func_80085C28` | parked | the start lights drawn: registers (22 aligned, group D49) |
 | `func_80086350` | matches | the camera set at a point |
 | `func_800863CC` | matches | the camera moved to a point over a time |
 | `func_80086424` | matched | the camera's interpolation (Group 5ad) |
@@ -981,3 +981,39 @@ fields in:
 
 No new workaround: the scales' and the counts' pins from groups D19,
 D43 and D45 stay.
+
+## Group D49: `func_80085C28` (42 to 22 aligned, 75 to 34 off, 458 built)
+
+- **The grey bar's pointer a block local, its colour stored after the
+  first point** (`pg[0] = 0x05000000; pg[2] = a; pg[1] = 0x28404040;
+  pg[3] = b; ...`, no `do` around the last store): 42 to 25. D46 had
+  tried the local with the stores in the struct's order, where sched1
+  hoists `pg[1]`'s store up to the pointer's load, and local alloc then
+  gives the colour `$v1`. Stored one later, the colour lives to the end
+  of the block and takes the original's `$t0`, the pointer `$a3`, `w`
+  `$t1` and `0x05000000` `$t2`, and the function's `p` (now the later
+  sections' only) takes the original's `$v1`. Found by trying all 720
+  orders of the six stores, with and without the `do` (the next best
+  27); the orders of the reads and of `a`-`d` (144) change nothing.
+- **The last area's link as `ADD_PRIM_E`, its step without the `do`**:
+  25 to 23, 458 built; the link's copy into `$t3` now fills the gOt
+  load's delay slot.
+- **The outline's link as `ADD_PRIM_E`** (the other three links tried
+  in all 16 combinations): 23 to 22.
+- Tried, no better: the outline's four statements in each order, with
+  and without the `do` around `q = p + 6` (24-29 without it); the grey
+  bar's `x`, `w`, `y` as plain field reads (any of them, 22-23); the
+  box's pointer as the function's `p` (38).
+
+Left: every middle link's temporaries one register lower than the
+original's (`lwl $a0`/`sll $v1` for `$a2`/`$v1`, `$a2`/`$a0`, `$a1`/`$a0`):
+the original has the next section's first values (the outline's two
+constants, the side's constant and pointer copy, the box's
+`gGameStatePtr`) in `$v1`/`$a0`/`$a1` across each link, where ours are
+born after the asm and local alloc hands the link's outputs the lowest
+registers. The volatile asm keeps loads from memory below it in both
+schedulers, so how the original's `gGameStatePtr` load got a register
+that conflicts with the box link is open. Also the outline's constants
+after its pointer and step (the original's before), and two pairs
+swapped in the grey bar (the `andi` of `x + 1` and `y - 20`'s add; the
+colour's store and `a`'s).
