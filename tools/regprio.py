@@ -10,7 +10,7 @@ lengths and priorities, and the hard register each got.
   tools/regprio.py NAME --keep DIR       keep the dumps (DIR/f.lreg, DIR/f.greg)
       [-D DEFINE] [--gcc VERSION] [--cflags FLAGS]
 
-NAME is compiled as tools/try_func.py does (-D NON_MATCHING for parked C),
+NAME is compiled as tools/try_func.py does (-D NON_MATCHING added for parked C),
 with -dg -dl added: gccdump's .lreg gives each pseudo's "used N times
 across L insns" (references weighted by loop depth), .greg the order
 global alloc takes them in (";; N regs to allocate:", highest priority
@@ -43,6 +43,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+import chunks
 import paths
 import try_func
 
@@ -178,6 +179,8 @@ def names_from_g(args, target, src, d, disp):
     if gdisp != disp:
         print("(the -g build allocates differently: the names may be off)")
     pseudos = sorted(p for p, v in info.items() if "user var" in v[2])
+    if not pseudos:
+        return {}
     defs, nparams = debug_vars(r.stdout, args.name)
     names = align_params(pseudos, gdisp, defs, nparams)
     if names is None:
@@ -210,6 +213,13 @@ def main():
 
     _, target, chunk = try_func.find_asm(args.name)
     src = Path(args.source).resolve() if args.source else paths.chunk_source(target, chunk)
+    # An INCLUDE_ASM compiles to no RTL of the function's: its dumps have no
+    # pseudos. Parked C is compiled with NON_MATCHING, as the docstring says.
+    todo, parked = chunks.remaining(src)
+    if args.name in todo:
+        sys.exit(f"{args.name}: {src.name} still has its INCLUDE_ASM (no C to allocate)")
+    if args.name in parked and "NON_MATCHING" not in args.defines:
+        args.defines.append("NON_MATCHING")
     with tempfile.TemporaryDirectory() as tmp:
         d = Path(args.keep).resolve() if args.keep else Path(tmp)
         d.mkdir(parents=True, exist_ok=True)
