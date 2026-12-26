@@ -156,18 +156,6 @@ int func_80081A78(Cam56 *c, Vector3 *p, int n);
 void CollPosMove(Sub56 *s, int *v);
 int CollFaceHeight(int a, int *v, int b);
 void func_80082468(Cam56 *c);
-struct Who56 {
-    int m_00; // bits 1-5: a mode
-    u8 m_04[0xC];
-    int m_10;
-    u8 m_14[0x1C];
-    void *m_30;
-    int m_34;
-    u8 m_38[8];
-    s8 m_40;
-    u8 m_41[2];
-    s8 m_43;
-};
 extern int gGameTrack;
 extern int gGameMode;
 extern int D_800C8AC4; // the modes' limits (built with la)
@@ -195,7 +183,7 @@ void func_8008259C(Draw56 *d, int i);
 // The row's rider
 struct Row56 {
     int m_00;
-    Who56 *m_04;
+    RaceEntry *m_04;
     int m_08;
 };
 // A span of a column: where it starts, and its value
@@ -1083,14 +1071,11 @@ void RacePanelSetBest(RacePanel *p, CModuleMr3 *r) {
     }
 }
 
-// The entry as the panel reads it (a cast at each use)
-#define WHO56(e) ((Who56 *)(e))
-
 /* A rider's speed, when past the mode's limit. */
 int RacePanelSetTopSpeed(RacePanel *g, RaceEntry *w) {
     int r = 0;
-    int sp = WHO56(w)->m_34;
-    int k = WHO56(w)->m_43;
+    int sp = w->m_34;
+    int k = w->m_43;
 
     if (*(int *)((u8 *)&D_800C8AC4 + (gGameTrack << 2)) < sp) {
         r = 1;
@@ -1187,7 +1172,7 @@ void RacePanelSetSpeed(RacePanel *g, int row, RaceEntry *w, int mode) {
     int v = 0;
 
     if ((u32)(mode - 1) < 2) {
-        int t = SpeedInUnits(func_80063A5C(WHO56(w)->m_30));
+        int t = SpeedInUnits(func_80063A5C(w->m_bike));
 
         v = (t ^ (t >> 31)) - (t >> 31);
     }
@@ -1294,7 +1279,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_56", RacePanelSetLapTime);
 
 /* A row of the panel, for the rider shown. */
 void RacePanelUpdateRow(RacePanel *g, int row, CModuleMr3 *r) {
-    Who56 *w;
+    RaceEntry *w;
     int f;
     int k;
     int mode;
@@ -1307,8 +1292,8 @@ void RacePanelUpdateRow(RacePanel *g, int row, CModuleMr3 *r) {
     }
     w = D_800CBD30.m_04;
     f = D_800CBD30.m_08;
-    k = w->m_40;
-    mode = (w->m_00 << 26) >> 27;
+    k = w->m_lap;
+    mode = (w->m_flags << 26) >> 27;
     n = r->m_race->m_laps;
     max = n - 1;
     if (k >= n) {
