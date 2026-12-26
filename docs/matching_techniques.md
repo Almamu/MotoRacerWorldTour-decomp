@@ -400,6 +400,22 @@ base as `addu $v0, $t0, $v0` (base first); the member read with no pointer
 (`secs[*s].m_count`, CSE still sharing the address between two such
 reads) as `addu $v0, $v0, $t0`. chunk_42's `Next42` (group D44): the
 original's three steps all have the product first (14 to 9 aligned).
+When the address has to be a pointer (both of its reads shared with no
+recompute, where `secs[*s].m_count` and `secs[*s].m_rejoin` in two blocks
+computed it twice), write it as integers with the product first: `T *e =
+(T *)(*s * (int)sizeof(T) + (int)secs);` gives `addu $v0, $v0, $a2`
+(chunk_42's `Next42q`, group D44b, 5 to 4 aligned).
+
+**One field stored off `$sp`, the others through the pointer: pass both.**
+When the original copies a vector into a local whose pointer is spilled
+(`lw $a1, 0x74($sp)`, copied into `$t2`), and stores the first field at
+`0x10($sp)` but the other two through `$t2`, the first store was written
+on the local itself: an inline taking both (`VecCopyA42(&a, pa, src)`:
+`a->vx = x; d->vy = y; d->vz = z;`). Written out in place, not through
+an inline, the source address was the gate pointer's, in other registers
+(11 aligned against the inline's 0). `VecCopyL42(&a, ...)` for all three
+had PRE keep `&a` in a pseudo of its own. chunk_42's `func_80065954`
+(group D44b): 4 aligned to a match.
 
 **A table's `%hi` shared by PRE across an `if`.** When a global array is
 read inside an `if` block and again after the join, PRE can hoist one
@@ -6250,6 +6266,22 @@ its bottom (chained there, 14), `cb` set the same way from a load of its
 own. `OPAQUE(ca)` after each copy kept them too (7), but an asm insn
 between the copy and the branch keeps reorg from putting the copy in the
 branch's delay slot, where the original has it.
+
+**An int copy carried round a loop: pinned, so copy propagation leaves it
+and reorg puts it in both slots.** When the original copies a value before
+a loop's first test and again at its bottom, both in the branches' delay
+slots (`addu $a0, $s3` there, then `addiu $s3, $a0, 1` in the body), the
+C is `q = pt; if (!test) do { pt = q + 1; ...; q = pt; } while (!test);`,
+but between two int pseudos GCSE's copy propagation sees `q == pt` on both
+edges into the loop and steps `pt` in place (one instruction short).
+`OPAQUE(q)` after either copy keeps it but keeps the copy out of its
+branch's slot (an asm between them; the entry's slot then takes the exit's
+first instruction, one instruction more). A pin (`register int q
+asm("$4") = pt;`, the original's register) is not a pseudo, so copy
+propagation skips it, and with the copies plain reorg fills both slots
+from before the branches. chunk_42's `func_80065954` (group D44b): 8 to 4
+aligned, then a match with the two below. Check `-fno-gcse` first: if the
+copies come back with it, it is copy propagation.
 
 **A value both arms of a `?:` start with, computed before an earlier
 test: PRE, stopped by `OPAQUE` at the loop's top.** `LOWER(ca) ==

@@ -358,14 +358,13 @@ static inline void Next42(TrackGateList *secs, int *s, int *pt) {
     }
 }
 
-// Next42 for the stop search: the point stepped from a copy behind OPAQUE, as the original's
-// (addu $a0, $s3 in the search's tests' delay slots, then addiu $s3, $a0, 1); without it the
-// point is stepped in place
-static inline void Next42c(TrackGateList *secs, int *s, int *pt) {
-    TrackGateList *e = &secs[*s];
-    int q = *pt;
+// Next42 for the stop search, stepping from q, the copy of the point the loop carries (pinned
+// to $a0, see the search). The section's address written as integers with the offset first:
+// &secs[*s] through a pointer gives secs + s * 20 (addu $v0, $a2, $v0), the original's is
+// s * 20 + secs (addu $v0, $v0, $a2), shared by the count's and the rejoin's loads
+static inline void Next42q(TrackGateList *secs, int *s, int *pt, int q) {
+    TrackGateList *e = (TrackGateList *)(*s * (int)sizeof(TrackGateList) + (int)secs);
 
-    OPAQUE(q);
     *pt = q + 1;
     if (*pt >= e->m_count) {
         *pt = 0;
@@ -374,6 +373,20 @@ static inline void Next42c(TrackGateList *secs, int *s, int *pt) {
             *s = 0;
         }
     }
+}
+
+// The first gate's copy into a: its x stored on &a (off $sp, as the original's sw $v1, 0x10($sp))
+// and y and z through pa (its reload copied into $t2). Through VecCopyL42(pa, ...) all three
+// went through pa, reloaded twice; written out in place (not an inline) the address is the gate
+// pointer's, in other registers
+static inline void VecCopyA42(Vector3 *a, Vector3 *d, Vector3 *s) {
+    int x = s->vx;
+    int y = s->vy;
+    int z = s->vz;
+
+    a->vx = x;
+    d->vy = y;
+    d->vz = z;
 }
 
 // A drift eased back to 0 by d
@@ -388,33 +401,12 @@ static inline void Next42c(TrackGateList *secs, int *s, int *pt) {
         } \
     }
 
-#ifdef NON_MATCHING
-// All its calls in the original's order, 661 of 662 instructions, the original's frame.
-// 96 aligned, from 150 (group D41): the steps through the Next42 inline (above); the stop search
-// as an if and a do-while (the original tests before the loop and at its bottom; a while was
-// entered with a j to its bottom test), the loop reading t->m_lists (the original copies the
-// table into $a2 for it, a hoisted load made a copy); r1's and r2's flags read once before mode
-// 2's tests; the last step written out on &secs[s] (through Next42 on sn the section's address
-// is sn's). Earlier (group D31): the point copied from p2 after mode 2's tests (the original
-// keeps p2 in $t1 and copies it to pt's $s3 in both arms' delay slots), and the sections' table
-// read after VecLength (the original reloads it there, into $t0, and steps on from s * 20 kept
-// from the gate's load). Left: the last step's s << 2 is still shared with sn's (an extra
-// addu $a3, $zero, $zero; OPAQUE(sn) after sn = s gives 662 instructions but 104 aligned), the
-// original's s * 20 in $s5 and sn * 20 in $s2 (here the other way round), its copy of pt in $a0
-// in the search's slots, and t and frac in $s4/$s6 (here $s5/$s7).
-// Group D41b (64 aligned): big declared after pf, so its spill slot is 0x84 between pf's and
-// pe's (the slots go by pseudo number), which also gives t $s4; the copy of the first gate
-// into d written on &d (the original's stores off $sp), which leaves pd fewer uses than frac,
-// so frac takes $s6 and pd $s7. Group D41c (45 aligned, 662 built): mode 2's bound in a
-// local worked on in place (matches), the search's step from a copy of pt (Next42c), frac
-// read before lane. Group D44 (8 aligned, 662 built): the do { } while (0) around b's copy
-// dropped (inside a loop, its s * 20 counted twice and beat sn * 20 to $s2); the last step
-// through Next42 on (sn, pn); Next42 reading secs[*s] with no pointer (s * 20 + secs, the
-// original's operand order); sn's offset read before s's in the lane's height; p174 set after
-// the first VecLength; and VecShr in each arm (cross-jumped to one jal, each arm setting
-// $a0). Still left: the search's copy of pt (at the loop's bottom in the original, in both
-// branches' slots; Next42c's operand order there too), and pa's copy into $t2 for the gates'
-// copies (the original's first store at 0x10($sp)).
+// Matched over groups D31-D44b (docs/matching/issue-43-langimg-chunk42.md): the steps through
+// the Next42 inlines; the stop search as an if and a do-while, its point copy pinned (above); r1's
+// and r2's flags read once before mode 2's tests and its bound worked on in place; big declared
+// after pf (its spill slot, 0x84, goes by pseudo number); the copy of the first gate into d on &d;
+// sn = s and pn = pt after &secs[s] is taken (else CSE makes sn the head and PRE shares s << 2);
+// sn's offset read before s's in the lane's height; VecShr in each arm of p164's block
 /* Each AI bike of the run from this one steered along its lane of the track: towards the
  * points ahead, its speed from their records, kept off the track's sides, then moved. */
 int VecAddI(Vector3 *v, Vector3 *a) __asm__("VecAdd");
@@ -490,7 +482,7 @@ void func_80065954(Model42 *m, Game42 *g) {
                 pt = p2;
                 s = m->m_1FC;
                 VecCopyL42(&b, &t->m_lists[s].m_gates[pt].m_pos);
-                VecCopyL42(pa, &t->m_lists[m->m_1F4].m_gates[m->m_1F8].m_pos);
+                VecCopyA42(&a, pa, &t->m_lists[m->m_1F4].m_gates[m->m_1F8].m_pos);
                 VecSubToV(pd, pa, &b);
                 VecLength(pd);
                 secs = t->m_lists;
@@ -500,9 +492,16 @@ void func_80065954(Model42 *m, Game42 *g) {
                     Next42(secs, &s, &pt);
                 }
                 if (m->m_3FC) {
+                    // The point's copy carried round the loop, set before the first test and
+                    // at the bottom (the original's addu $a0, $s3 in both branches' slots, and
+                    // addiu $s3, $a0, 1 in the step). Pinned: as a pseudo, GCSE's copy propagation saw q == pt on both edges into the loop
+                    // and stepped pt in place; OPAQUE instead keeps the copy out of the slots
+                    register int q asm("$4") = pt;
+
                     if (!(secs[s].m_lines[lane][pt].m_0F & 0x80)) {
                         do {
-                            Next42c(t->m_lists, &s, &pt);
+                            Next42q(t->m_lists, &s, &pt, q);
+                            q = pt;
                         } while (!(t->m_lists[s].m_lines[lane][pt].m_0F & 0x80));
                     }
                 }
@@ -602,9 +601,6 @@ void func_80065954(Model42 *m, Game42 *g) {
         m = BIKE42(m->m_1B4.m_00);
     } while (KIND42(m->m_54->m_flags) == 2 && own != m->m_54);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_42", func_80065954);
-#endif
 
 extern "C" {
 // A rotation as a quaternion (chunk_67's Quat67)

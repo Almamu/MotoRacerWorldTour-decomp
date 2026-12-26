@@ -15,7 +15,7 @@ bike at 0x54, its speed at 0x278 and velocity at 0x27C):
 
 One file, `src/langimg/chunk_42.cpp`, 0x800653F4-0x800673CC.
 
-6 functions: 4 match, 2 are parked.
+6 functions, all matched.
 
 ## The settings
 
@@ -43,7 +43,7 @@ globals `D_800CB42C`, `D_800CB450`, `D_800CB454` and `D_800CB474`.
 | Function | State | Notes |
 |---|---|---|
 | `func_800653F4` | matched (group 3n) | each linked bike's target speed and speed |
-| `func_80065954` | parked (group 3i) | the AI bikes steered along their lanes: 662 built, 8 aligned (group D44) |
+| `func_80065954` | matched (group D44b) | the AI bikes steered along their lanes |
 | `func_800663AC` | matched (group 3ac) | the bikes' direction, velocity and matrix |
 | `func_800671EC` | matches | eight vectors cleared |
 | `func_80067230` | matches | the velocity and position set |
@@ -534,3 +534,24 @@ aligned, 663 built); the search's step reading `secs[*s]` as `Next42`
 does: 18-22.
 Left: the search's copy of `pt` (in both branches' slots in the original)
 and its step's `secs + s * 20`; `pa`'s copy.
+
+## Group D44b: `func_80065954` (8 aligned to a match)
+
+- The search's copy of `pt`: `q = pt;` before the first test, `pt = q + 1`
+  in the step (`Next42q`), `q = pt;` at the loop's bottom. As an int
+  pseudo, GCSE's copy propagation saw `q == pt` on both edges into the loop
+  and stepped `pt` in place (661 built; with `-fno-gcse` the copies come
+  back, in both slots); `OPAQUE(q)` after the first copy kept it, but in
+  the loop's preheader after the branch (the entry's slot then filled from
+  the exit, 663 built, 6). Pinned to the original's `$a0` (`register int q
+  asm("$4") = pt;`) the copies stay plain and reorg puts them in both slots:
+  5 aligned, 662 built.
+- `Next42q`'s section address as `(T *)(*s * (int)sizeof(T) + (int)secs)`
+  (offset first, as the original's `addu $v0, $v0, $a2`): 4. With no
+  pointer (`secs[*s].m_count`, `.m_rejoin`) the rejoin recomputed the
+  address (14); `&(*s)[secs]`, a `char *` sum, the pointer set after the
+  step: still 5.
+- The first gate's copy into `a` through `VecCopyA42(&a, pa, src)` (x
+  stored on `&a`, y and z through `pa`): `pa`'s reload copied into `$t2`
+  and the `sw $v1, 0x10($sp)`, the original's. Matches. Written out in place
+  the address went through the gate pointer, in other registers (11).
