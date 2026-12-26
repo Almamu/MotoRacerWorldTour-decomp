@@ -430,3 +430,9 @@ worse. ui.h's own macro as a block breaks a matched function elsewhere
 and helps no parked user (chunk_07's `ParticlesDraw`, chunk_65's
 `RndDrawQuad`, this chunk's `func_800865B4`, chunk_70's
 `CardDrawGauge`: the same or worse), so its `do` stays.
+
+## Group X1: today's techniques, swept over the parked functions
+
+A script applied each of the day's transformations (a macro's or a sweep's `do { } while (0)` as a plain block or dropped, struct-order stores, chained assignments split or joined, a global read as a one-element table or through a one-field struct alias, each local's type) one at a time to every parked function, then greedily combined the ones that helped. Here:
+
+`func_80085C28`: 88 to 73 aligned, `SET_AREA58` a plain block rather than a `do` (75) and the width's decrement without its `do` (73); 457 instructions built for the original's 458.

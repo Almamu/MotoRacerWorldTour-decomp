@@ -169,6 +169,10 @@ static inline int Lang27(void) {
 #ifdef NON_MATCHING
 /* The menus set up: the classes' vtables given to the menus' module, the
  * module loaded, the sounds' tables, the stage's tables. */
+// 36 off, 23 aligned (25 before group X1 dropped the `do` around the first animation's
+// constructor, which had helped when the function was further off). Left: the stack array's
+// address set after the $s3 spill, D_800BC888 and D_800C9D40 in $a2 where the original has $a1
+// (Lang27's two inlines), two loop counters swapped near the end.
 int CModuleMenuStart(CModuleMenu *o, int *a) {
     Syms27 syms;
     int dbg;
@@ -187,12 +191,7 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
         o->m_CC[1] = (int)&D_800C56CC;
         CardSetup((CardIcon *)&o->m_BC[1], D_800C5994, D_800C59A4);
     }
-    // In a loop of its own: the first object's references weigh more, and
-    // it takes $s5 before the third (46 off to 38; the move to $s5 then
-    // can't go in the next call's delay slot)
-    do {
-        an0 = (Anim27 *)CanimVertexInit((CanimVertex *)__builtin_new(0x4C));
-    } while (0);
+    an0 = (Anim27 *)CanimVertexInit((CanimVertex *)__builtin_new(0x4C));
     an1 = Move27((Anim27 *)__builtin_new(0x9C));
     an2 = (Anim27 *)CanimMoveCameraInit((CanimMoveCamera *)__builtin_new(0xA0));
     an3 = (Anim27 *)CanimSideInit((CanimSide *)__builtin_new(0x48));

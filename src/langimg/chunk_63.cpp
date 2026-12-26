@@ -545,7 +545,8 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_63", AnimDrawKind1);
  * own texture over it.
  *
  * NON_MATCHING: the frame is the original's, 851 instructions where the
- * original has 849, 95 differ aligned. Left: m and the face loop's
+ * original has 849, 87 differ aligned (95 before group X1 dropped the
+ * `do` around the model's shift). Left: m and the face loop's
  * 0x07000000 swap $s4/$s5, the scratchpad's stores at the top come out
  * in another order (the original keeps them in source order, the globals'
  * loads moved up), and AnimDrawKind1's s/bias order and depth sum. The
@@ -629,9 +630,7 @@ void AnimDrawKind1Lit(Anim *a, MATRIX *m) {
 
         i = a->m_count + t;
     }
-    do {
-        sh = model->m_shift;
-    } while (0);
+    sh = model->m_shift;
     chans = a->m_chans;
     bias = -a->m_depthBias;
     // The scale computed here and copied into its own variable where it's

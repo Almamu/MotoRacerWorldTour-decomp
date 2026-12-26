@@ -531,3 +531,9 @@ ported).
   reordering and temporaries weighted up): from 13, 90 minutes (82000
   iterations), best the same `k2` copy; from 10, 45 minutes (24000
   iterations), best a dead `a->m_27 += 0;` store (invalid).
+
+## Group X1: today's techniques, swept over the parked functions
+
+A script applied each of the day's transformations (a macro's or a sweep's `do { } while (0)` as a plain block or dropped, struct-order stores, chained assignments split or joined, a global read as a one-element table or through a one-field struct alias, each local's type) one at a time to every parked function, then greedily combined the ones that helped. Here:
+
+`AnimDrawKind1Lit`: 95 to 87 aligned with the `do` around the model's shift dropped.

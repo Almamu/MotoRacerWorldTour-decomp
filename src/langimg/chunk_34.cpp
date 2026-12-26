@@ -83,6 +83,10 @@ void GameMenuShowCaption(CModuleGameMenu *o, char *name, int x, int y, int e, in
 void func_80055650(CModuleMr3 *o, RaceEntry *b, int k);
 
 void func_800554E0(CModuleMr3 *o);
+// Two globals read as tables: each one's high half then gets a register of its own and the load
+// takes the %lo, where the plain globals are $gp-relative or one lw macro (chunk_37's D_800CC088)
+extern int D_800D5FC8Arr[] asm("D_800D5FC8");
+extern int *D_800C9EF4Arr[] asm("D_800C9EF4");
 void func_800557C4(CModuleMr3 *o);
 void func_80055614(CModuleMr3 *o);
 int func_8005663C(CModuleMr3 *o);
@@ -94,7 +98,7 @@ extern int gReplayPathPlayed, D_800CAF80, gReplayPathRecorded, D_800CB190, D_800
 extern int *D_800C9EF4;
 extern int gGameCurChamp, D_800D4948, D_800D4950, D_800D4954, D_800D495C, gGameFlagIndex;
 extern int D_800D5EC4, D_800D5EF4, D_800D5EF8, D_800D5F04, D_800D5F08, D_800D5F0C, D_800D5F84[5],
-    D_800D5FC8;
+    D_800D5FC8Arr[0];
 extern int *gGameFlagPtrs[];
 extern char D_800C6818[], D_800C6828[], D_800C6838[], D_800C6848[], D_800C6850[];
 void func_80048CF4(CModuleMr3 *o, char *name, int *v, int a);
@@ -239,7 +243,8 @@ void func_80055650(CModuleMr3 *o, RaceEntry *b, int k) {
 }
 
 #ifdef NON_MATCHING
-// Shape right (28 opcode runs out of place; most of the rest is registers): the original saves $s7 too, walks D_800D5F84 with its own pointer, tests gGameMode with xori, and stores an entry's flags twice (three fields, then m_d) where this merges them; -fmove-all-movables (now the chunk's flag) put the loop's constants in saved registers (890 to 793 off).
+// 703 off, 170 aligned (215 before group X1 read D_800D5FC8 and D_800C9EF4 as tables, which the
+// original loads with lui/lw, not $gp-relative). Shape right (28 opcode runs out of place; most of the rest is registers): the original saves $s7 too, walks D_800D5F84 with its own pointer, tests gGameMode with xori, and stores an entry's flags twice (three fields, then m_d) where this merges them; -fmove-all-movables (now the chunk's flag) put the loop's constants in saved registers (890 to 793 off).
 int func_80051AE0__ret(void *s, CModuleMr3 *o, int i) __asm__("func_80051AE0");
 int func_8006BFEC__ret(void *c, int a, int b) __asm__("ReplayInputAddEvent");
 void func_800557C4(CModuleMr3 *o) {
@@ -320,14 +325,14 @@ void func_800557C4(CModuleMr3 *o) {
                 }
             }
         }
-        if (!(gGameMode ^ 8) && D_800D5FC8 == -1) {
+        if (!(gGameMode ^ 8) && D_800D5FC8Arr[0] == -1) {
             RaceEntry *b = o->m_race->m_entries;
 
             for (i = 0; i < 5; i++, b++) {
                 int lap = o->m_race->m_placeOf[i];
 
                 if (lap != -1 && (b->m_flagBytes[1] == 3 || (int)(b->m_flags << 26) >> 27 != 1)) {
-                    b->m_0C += D_800C9EF4[lap];
+                    b->m_0C += D_800C9EF4Arr[0][lap];
                 }
                 D_800D5F84[i] = o->m_race->m_byPlace[i];
             }
@@ -365,7 +370,7 @@ void func_800557C4(CModuleMr3 *o) {
             RecordClear((Record *)o->m_race->m_1DF8);
         }
         o->m_race->m_1E04 = o->m_race->m_1DF4;
-        if (gGameMode == 8 && D_800D5FC8 == -1 && func_8005102C(o->m_race, 0) < 3 &&
+        if (gGameMode == 8 && D_800D5FC8Arr[0] == -1 && func_8005102C(o->m_race, 0) < 3 &&
             ChampCurrentAtLastRace()) {
             int s = GameStateFinalStage((GameState *)&gGameStateSmall);
 
@@ -458,7 +463,7 @@ void func_800557C4(CModuleMr3 *o) {
                 func_80048CF4(o, D_800C6850, &D_800D5EF4, o->m_race->m_1E39);
                 n = o->m_B8;
                 if (LIST34(n)->m_count > 0) {
-                    if (D_800D5FC8 != -1) {
+                    if (D_800D5FC8Arr[0] != -1) {
                         e = GameMenuKeysFind(LIST34(n), 4);
                         if (e) {
                             e->m_bits.m_e = 0;

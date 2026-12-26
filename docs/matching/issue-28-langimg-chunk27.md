@@ -537,3 +537,9 @@ shift and `r` share `$a1`. In the original the shift ranks above
 `F8`'s `la`. Not it, with `c` first: `r <<= 2` or `r *= 4` with byte
 offsets (16), the offset in `v` (8), the call or `b`'s read in a `do {
 } while (0)` (7).
+
+## Group X1: today's techniques, swept over the parked functions
+
+A script applied each of the day's transformations (a macro's or a sweep's `do { } while (0)` as a plain block or dropped, struct-order stores, chained assignments split or joined, a global read as a one-element table or through a one-field struct alias, each local's type) one at a time to every parked function, then greedily combined the ones that helped. Here:
+
+`CModuleMenuStart`: 25 to 23 aligned with the `do` around the first animation's constructor dropped (it had helped, 46 to 38 off, when the function was further off). Left: the stack array's address set after the `$s3` spill, `Lang27`'s two globals in `$a2` for `$a1`, two loop counters swapped.

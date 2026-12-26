@@ -222,6 +222,9 @@ int FontTextSizeKerned(Font *f, char *s, u32 *size, short *first) {
 }
 
 #ifdef NON_MATCHING
+// 332 off, 122 aligned since group X1 (446 instructions, 449 built): the spacing's and the
+// glyph position's `do`s dropped and the first closing packet's colour word stored before its
+// tag (`p[1] = ...; p[0] = 0x01000000;`).
 // 339 off, 134 aligned since ADD_PRIM55 lost its do { } while (0) (group D4b; 117 before, with
 // it), from 169: group 4z's greedy sweep (four `do`s, a split, three swaps).
 // In the original's shape (the OT's base read before the spacing and `ot + 1` taken in each
@@ -300,9 +303,7 @@ int FontDrawKerned(Font *font, char *t, int x, int y) {
     y0 = cy;
     ot = gOt;
     if (sp != -1) {
-        do {
-            spc = sp;
-        } while (0);
+        spc = sp;
     } else {
         spc = f->m_spacing;
     }
@@ -396,9 +397,7 @@ int FontDrawKerned(Font *font, char *t, int x, int y) {
             p[1] = col | 0x64000000;
             p[3] = *(u16 *)g | pal;
             p[4] = g->m_width | f->m_height << 16;
-            do {
-                p[2] = (cx & 0xFFFF) | cy << 16;
-            } while (0);
+            p[2] = (cx & 0xFFFF) | cy << 16;
             ADD_PRIM55(ot + 1, p);
             adv = g->m_width + spc;
             p += 5;
@@ -410,8 +409,8 @@ int FontDrawKerned(Font *font, char *t, int x, int y) {
     next:
         prev = c;
     }
-    p[0] = 0x01000000;
     p[1] = (f->m_tpage & 0x19F) | (mode & 3) << 5 | 0xE1000200;
+    p[0] = 0x01000000;
     ADD_PRIM55(ot + 1, p);
     p += 2;
     if (!flags) {
@@ -443,6 +442,11 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_55", FontDrawKerned);
  * code 1 and three bytes its colour, code 2 and a byte an icon; the box it
  * took to r. */
 #ifdef NON_MATCHING
+// 29 off, 29 aligned since group X1: the icon's width without its `do` (46 to 34; with ADD_PRIM55
+// a plain block the `do` no longer helps) and the closing packet's colour word stored before its
+// tag (`p[1] = ...; p[0] = 0x01000000;`, 34 to 29: the original builds 0xE1000200 first). Left:
+// the x0/space/ys rotation below, and the icon's 0xE1000200 after its halfwords (stored the same
+// way there, the order is right but registers cost one more).
 // 50 off, 46 aligned since ADD_PRIM55 lost its do { } while (0) (group D4b). 60 off, 57
 // aligned, 225 instructions as the original since group 4aa: the glyph width's `do`
 // dropped (it made a block of its own, so the hy reload couldn't fill the load delay: one nop
@@ -556,9 +560,7 @@ void FontDraw(Font *f, char *text, int x, int y, short *r) {
 
                 p[1] = 0x64808080;
                 p[3] = *(u16 *)m | m->m_02 << 16;
-                do {
-                    w = r0 - l0 + 1;
-                } while (0);
+                w = r0 - l0 + 1;
                 mh = b0 - t0 + 1;
                 p[4] = (w & 0xFFFF) | mh << 16;
                 p[2] = (x & 0xFFFF) | (ys + ((f->m_height - mh) >> 1 << 16));
@@ -578,10 +580,8 @@ void FontDraw(Font *f, char *text, int x, int y, short *r) {
         if ((c = *s++) != 0) {
             goto loop;
         }
+        p[1] = ((gFontMode & 3) << 5 | (f->m_tpage & 0x19F)) | 0xE1000200;
         p[0] = 0x01000000;
-        do {
-            p[1] = ((gFontMode & 3) << 5 | (f->m_tpage & 0x19F)) | 0xE1000200;
-        } while (0);
         ADD_PRIM55(ot, p);
         p += 2;
         gPacketNext = (u8 *)p;

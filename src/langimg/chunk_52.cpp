@@ -250,12 +250,12 @@ void DisplayDrawAreas(Display *g) {
 
 // Links packet p in at ordering table entry ot (ui.h's ADD_PRIM)
 #define ADD_PRIM52(ot, p) \
-    do { \
+    { \
         u_long _l, _p; \
         __asm__ volatile("lwl %0, 2(%2)\n\tsll %1, %3, 8\n\tswl %0, 2(%3)\n\tswl %1, 2(%2)" \
                          : "=&r"(_l), "=&r"(_p) \
                          : "r"(ot), "r"(p)); \
-    } while (0)
+    }
 // Entry z of ordering table ot. Through an inline, z is computed before it's scaled (written
 // out, GCC folds the -1 into the address)
 static inline u_long *OtAt52(u_long *ot, int z) {
@@ -266,6 +266,9 @@ static inline u_long *OtAt52(u_long *ot, int z) {
 /* The drawing area set: its corners (in the buffer drawn to, unless 0x15C is set) as two
  * packets at the ordering table's end. */
 #ifdef NON_MATCHING
+// 96 off, 58 aligned since group X1: ADD_PRIM52 a plain block (GCC counts a macro's `do` as a
+// loop and weighs its temporaries, see FontDrawEditing), but for the first branch's second link,
+// which keeps it (as a `do` around the call: 58 with that one, 80 without). Left: registers.
 // 101 off, 91 aligned, 122 instructions as the original since group 4aa (103 off, 86 aligned,
 // 124 built): the three `do`s dropped (each packet's p[0] then p[1], as the original stores
 // them; the last `+= 8` in a block of its own made the two tails cross-jump, two more insns).
@@ -294,7 +297,9 @@ void DisplayDrawArea(Display *g, int x, int y, int w, int h) {
         p[2] = 0x01000000;
         gPacketNextArr[0] = (u8 *)(p += 2);
         p[1] = 0xE4000000 | (((y1 + (buf << 8)) & 0x3FF) << 10) | (x1 & 0x3FF);
-        ADD_PRIM52(OT_LAST52, gPacketNextArr[0]);
+        do {
+            ADD_PRIM52(OT_LAST52, gPacketNextArr[0]);
+        } while (0);
         gPacketNextArr[0] += 8;
     } else {
         p = (u_long *)gPacketNextArr[0];

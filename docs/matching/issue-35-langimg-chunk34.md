@@ -133,3 +133,9 @@ The safe sweep kept: `func_800557C4` (258 to 236 aligned).
 `func_800557C4`: 220 to 215 aligned, a `do { } while (0)` around the
 lap's `D_800CB190` store and the entry's `m_04 = 3000` after its
 `m_10` clears.
+
+## Group X1: today's techniques, swept over the parked functions
+
+A script applied each of the day's transformations (a macro's or a sweep's `do { } while (0)` as a plain block or dropped, struct-order stores, chained assignments split or joined, a global read as a one-element table or through a one-field struct alias, each local's type) one at a time to every parked function, then greedily combined the ones that helped. Here:
+
+`func_800557C4`: 215 to 170 aligned with `D_800D5FC8` and `D_800C9EF4` read as one-element tables (`D_800D5FC8Arr[0]`, `D_800C9EF4Arr[0][lap]`): the original loads both with `lui`/`lw`, never `$gp`-relative, though `D_800D5FC8` is an `int`. Still 703 off by position (923 built, 926 in the original).
