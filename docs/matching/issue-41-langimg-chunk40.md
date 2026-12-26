@@ -344,4 +344,9 @@ statement and declaration reorders, temps, inlining and blocks raised),
   o->m_EC = 10000;` (the copy `o->m_EC = o->m_E8;` there matches too).
 - `func_800618BC` (4 aligned, unchanged): the macro-hidden base of group
   3ag, 91k iterations, nothing beat the base (score 40).
-
+- `func_80062098` (9 aligned, unchanged): 133k iterations, base score
+  500, best 175. The 175 and the 320s read `m_278`, `m_328` and the done
+  block's `m_189` through a copy of `p` set only in the -1 branch
+  (uninitialised on the other paths): invalid. Written validly, `Bike40
+  *q = p;` at the top of the -1 branch for every subset of the tail's five
+  reads of `p` (31 variants, `tools/sweep.py edits`): none better.

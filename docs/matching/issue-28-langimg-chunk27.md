@@ -513,3 +513,11 @@ builds get every shared run right; the remaining differences of each are
 in code the other doesn't have (here the last object's spill, the
 language test's `$a1`, the names loop; there the variables' block), so
 the twin has nothing to lend. Nothing changed.
+
+## Group 3ak (long permuter run, `-j4`, 90 min)
+
+`func_80048494` (6 aligned, unchanged): 130k iterations with weights
+favouring natural rewrites (chunk_40's write-up), base score 90, best 70:
+the state's `D_800C57ECs[r]` loaded into the dead `v` before the block
+that stores `D_800C57F8s[r]`. It scores lower but is 10 aligned (try_func),
+written plainly or as found; the two loads swapped in the block are 14.

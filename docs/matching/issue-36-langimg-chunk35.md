@@ -488,4 +488,7 @@ write-up).
   is the base's 1; the shared case moved first in the switch is 28.
 - `func_800574EC` (2 aligned, unchanged): 107k iterations, nothing beat
   the base (score 140).
-
+- `func_800583BC` again, 60 min (`-j4`) with the default weights and
+  `--keep-prob 0.85`: 36k iterations, best 10 with the same invalid idea
+  (`g = kind;` under `case 3:`, before the other labels, the lookup
+  through `g`).
