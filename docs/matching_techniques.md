@@ -1731,6 +1731,17 @@ at the cost of a second test.
   slot, an empty `asm` between them stops it: `DELAY_SLOT_BARRIER()` in
   `include/match.h` (chunk_65's `RndFaceOnScreen`, `if (...) goto none;
   DELAY_SLOT_BARRIER(); return 1;`).
+- **A call's argument copied in each predecessor of a loop's test:
+  pin it.** When the original has a loop test's `$a0 = t` in the delay
+  slots before it (the branch ahead of the `j` into the loop, the body's
+  last branch) and something else in the `j`'s slot, the copy was never
+  the test's first insn: with it there, reorg fills the `j` from the
+  test and redirects it. chunk_41's `func_80063A68`: the argument as a
+  local pinned to `$a0`, set in the test ahead of the loop (`t->m_enabled
+  && (ta = t, o->m_1B4)`) and as the body's last statement, passed to the
+  call as is (group D24c, 2 aligned to a match). The pinned register is
+  clobbered by every call, so set it again after each one before the
+  test.
 - **The `else` placed last.** chunk_20's `PageFindEvent` lays the call
   for kind 5 out after both searches: `if (kind != 5) { ... } else { r =
   PageFindEventSeq(s, name); }` gave it; `if (kind == 5)` first put the call

@@ -54,7 +54,7 @@ small globals.
 | `func_800634BC` | matches (wave 16) | the cells under the object and to either side |
 | `func_80063848` | matches | the states copied |
 | `func_80063A04`, `func_80063A30`, `func_80063A5C` | match | a state's kind, a value |
-| `func_80063A68` | parked | the bikes ahead and behind passed to `func_80063C60`: one placement (2 aligned, group D16) |
+| `func_80063A68` | matches (group D24c) | the bikes ahead and behind passed to `func_80063C60` |
 | `func_80063C60` | matches (group 3z) | another bike's push and the speed limit behind it |
 | `func_800642D0` | matches | a counter up to 16, two bits shifted in |
 | `MatRotationSV_41` | matches | a vector's three shorts passed on |
@@ -375,3 +375,24 @@ the test starting with `a0 = s1` (`t`, TrackGap's first argument).
   same 2.
 - `at` inside the `if` with a barrier before or after it, or before `b`:
   127 instructions (2-3 aligned, 67-81 by position).
+
+## Group D24c: `func_80063A68` matches (2 aligned to 0)
+
+The original's slots (the second test's `beqz` with `a0 = t`, the `j`
+into the first loop with `at`) are what reorg gives when the copy into
+`$a0` is not the first insn of the loop's test but sits in each of the
+test's predecessors: one before the second test, one at the end of the
+body. TrackGap's first argument is a local pinned to `$a0` (`register
+Track *ta asm("$4")`), set in the second test (`t->m_enabled && (ta = t,
+o->m_1B4)`) and again as the body's last statement (the
+`func_80063C60` call clobbers it), and passed to the first loop's
+`TrackGap` as is (the argument move is a no-op and goes); `at` set after
+`b`, inside the `if`. Then reorg's first pass fills the second `beqz`
+backwards with the first copy (the `lw` of `o->m_1B4` between, a load,
+doesn't stop the scan), the `j` backwards with `at` (it now targets the
+test's first load, with no copy to redirect past), and the body's last
+`beq` with the second copy from its fall-through. The second loop stays
+as it was (its test's copy, the `j` redirected past it, as the
+original). The four `do`s on `t`'s set are still needed (23 aligned
+without them).
+

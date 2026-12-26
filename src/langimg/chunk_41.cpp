@@ -382,14 +382,6 @@ int func_80063A5C(Obj41 *o) {
     return o->m_134;
 }
 
-#ifdef NON_MATCHING
-// 2 aligned off (group D16): &o->m_1B4 two tests early (the original's is in the delay slot
-// of the jump into the first loop); set after b, it goes there but the copies of t into $a0
-// leave the branches' delay slots (2 aligned, 127 instructions). o and t take the original's
-// $s2 and $s1 with t's set four do-whiles deep. Each
-// inner loop is a while whose condition makes the next bike's distance (laid out after the
-// body, as the original's), and func_80063C60's register arguments are read before its stack
-// ones are stored (locals).
 /* Each bike of mode 2 in turn: the others within range ahead and behind passed to func_80063C60. */
 void func_80063A68(Obj41 *o, CModuleMr3 *g) {
     RaceEntry *self = o->m_54;
@@ -428,14 +420,21 @@ void func_80063A68(Obj41 *o, CModuleMr3 *g) {
                     } while (0);
                 } while (0);
             } while (0);
-            at = &o->m_1B4;
+            // TrackGap's first argument pinned to $a0 and set before the second test and at
+            // the end of the first loop's body, not in the loop's test: reorg fills the
+            // second test's delay slot with the first copy (backward scan), the jump into
+            // the loop with at (set after b), and the body's last branch with the second
+            // copy, as the original. As a plain argument the copy starts the test and the
+            // jump takes it from there (at then lands in the first test's slot).
+            register Track *ta asm("$4");
 
-            if (t->m_enabled && o->m_1B4) {
+            if (t->m_enabled && (ta = t, o->m_1B4)) {
                 RaceEntry *b = o->m_1B8;
                 Obj41 *p;
                 int d;
 
-                while (p = BIKE41(b), d = TrackGap(t, (RacePos *)at, (RacePos *)&p->m_1B4),
+                at = &o->m_1B4;
+                while (p = BIKE41(b), d = TrackGap(ta, (RacePos *)at, (RacePos *)&p->m_1B4),
                        d <= t->m_38) {
                     if (d < -0x1FFF) {
                         break;
@@ -451,6 +450,7 @@ void func_80063A68(Obj41 *o, CModuleMr3 *g) {
                     if (b == o->m_54) {
                         break;
                     }
+                    ta = t; // $a0 again for the next TrackGap (the call above took it)
                 }
                 b = o->m_1B4;
                 while (p = BIKE41(b), d = TrackGap(t, (RacePos *)at, (RacePos *)&p->m_1B4),
@@ -475,10 +475,6 @@ void func_80063A68(Obj41 *o, CModuleMr3 *g) {
         o = BIKE41(o->m_1B4);
     } while (((o->m_54->m_flags << 26) >> 27) == 2 && self != o->m_54);
 }
-
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_41", func_80063A68);
-#endif
 
 extern "C" {
 Vector3 *VecPerpY(Vector3 *out, Vector3 *in);
