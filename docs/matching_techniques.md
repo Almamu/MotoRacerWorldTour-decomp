@@ -540,6 +540,16 @@ try. chunk_08 is built split too: `RiderAnimRide` has the sine table's
 instructions (a `la` keeps them together). The boot executable stops
 matching with it, so it keeps GCC's default.
 
+In a chunk built with split addresses, a global *pointer* read as a
+plain variable is still one `lw` macro: the assembler expands it with
+both halves in the destination (`lui $t0`, `lw $t0, %lo($t0)`). When the
+original has the `%hi` in a register of its own (`lui $v1`, `lw $t0,
+%lo($v1)`), declare the global as an array and read its element 0
+(`extern u8 *D_800CC088[];` ... `D_800CC088[0]`): GCC then computes the
+address, splits it into a `%hi` pseudo, and the `%lo` folds into the
+load. chunk_37's `Mr3PlacesLayout`, 5 to 1 aligned. A pointer to the
+global (`u8 **pg = &D_800CC088; g = *pg;`) folds back into the macro.
+
 ### Small globals (`$gp`)
 
 Whether a piece of code uses `$gp` at all tells its `-G`: the game's sound

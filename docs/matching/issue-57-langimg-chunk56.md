@@ -367,3 +367,15 @@ to 0x20 and the calls change (138 aligned).
   `$t1`, the first unused register) while `$fp` stays unused, so no plain
   priority order explains it. With `-ffixed-30` as a probe one colour
   still beats the -1 (53 off). Not kept.
+
+## Group D3b
+
+`func_80081A78` (51 aligned, unchanged). The frame: the original's
+return temporary is at 0x20 and the colour at 0x40. Variants tried:
+- The colour as a four-byte struct set field by field, so its address
+  is first taken in the first call's arguments: it still lands at 0x20,
+  before the temporary (138 aligned).
+- A `Quad56` declared before the colour and left unused: the colour goes
+  to 0x40, but the calls get temporaries of their own above it (111).
+- The calls' results through a named `Quad56`, at the top or in a block
+  per call: 170 to 200.
