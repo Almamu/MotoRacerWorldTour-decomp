@@ -6842,6 +6842,21 @@ two (or two merged into one).
   and everything that conflicts with it then move. `OPAQUE(z)` after
   the shift does not stop this: the asm is not volatile and its output
   is unused, so flow deletes it (chunk_65, group D23d).
+- **A local tied to what it's computed into: keep it live past that
+  insn (`KEEP_LIVE`).** Local alloc's `combine_regs` puts an insn's output
+  in its input's quantity when the input is local, the output has no
+  quantity yet and the input dies there. The original's separate
+  registers for an index and its `<< 2` (`n->m_210` in `$a2`, the shift in
+  `$a0`) need one of the three broken. A variable read again after the
+  shift by an empty volatile asm (`KEEP_LIVE(j)`, no instruction) breaks
+  the third, and the index keeps its load's place in the block, where a
+  pinned index (a hard register set: no `birthing_insn_p` raise) or one
+  set twice floats above the loads before it. With the lane live, the
+  row's index (`n->m_1F8`) took the original's `$v1` only pinned. chunk_43's
+  `func_80068900`, 6 aligned since wave 9 to matching (group D28). The
+  same pass's four-pin route (table, lane, scaled lane and row pointer,
+  the row's sum as `o + (int)rows` so the scaled lane comes first as an
+  array index's would) reached 1, the pinned loads in the wrong order.
 - **PRE across a wrap: `OPAQUE` the index where only one path leaves
   it alone.** chunk_05's `TrackSeek` reads `t->m_lists[ns]` for a count
   test, sets `ns = 0` on one path, and reads `tab[ns]` again after the
@@ -7285,6 +7300,7 @@ two (or two merged into one).
 | `DELAY_SLOT_BARRIER()` | An empty `asm`: no instruction, but neither the scheduler nor reorg moves insns across it. | `RndFaceOnScreen` (chunk_65): the `return 1` after the last test stays in the `jr`'s slot, the branch's slot a `nop`, as the original's. `RndSplitEdge`, `RndSubdivTri`: the first statements stay after the prologue's stores; `RndSubdivQuad`: the last stores before the epilogue's loads. chunk_04's `CollPosMove` (group D23): the first call's arguments after all ten saves (7 to 4 aligned); the parameters' copies are emitted before the body, so they still move up among the saves, and copying them into locals after the barrier gives the original's prologue; matched (group D23b) with `t` copied behind `OPAQUE` and `v` pinned to the original's `$s5` with no `OPAQUE` (Register allocation, "A pinned copy of a parameter that doesn't take"). |
 | `OPAQUE(x)` | An empty `asm` that reads and writes `x`: GCC no longer knows what it holds. | chunk_55's `FontTextWidth`: the string's copy out of `$a1` at the entry (Register allocation, "A parameter copied out of its register at entry"); chunk_52's `func_80079DC0`: an insn of its own between two neighbours ("An insn between two neighbours"). |
 | `CLOBBER_REG(r)` | An empty `asm` that clobbers register `r`: GCC forgets what it held. | chunk_65's subdivisions: the original moves a parameter's copy into `$a3` (`$a2`) again for a call, where GCC sees the argument register still holds it and drops the move. chunk_43's `func_800678C8` (group D20d): a global pseudo that prefers `$a0` (it is shifted from a byte loaded into `$a0`) takes `$a0` where the original's takes `$v1`; `CLOBBER_REG("$4")` while it is live makes `$a0` conflict with it, and it takes `$v1`. |
+| `KEEP_LIVE(x)` | An empty volatile `asm` that reads `x`: no instruction, `x` stays live up to it. | chunk_43's `func_80068900` (group D28): the lane index read again after its `<< 2`, so local alloc doesn't tie the two (Register allocation, "A local tied to what it's computed into"). |
 
 ### The GTE and other inline assembly
 

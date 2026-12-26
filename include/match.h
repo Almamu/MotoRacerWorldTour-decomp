@@ -34,4 +34,12 @@
  * copied out of $a1 at the entry so the width can take $a1). */
 #define OPAQUE(x) __asm__("" : "+r"(x))
 
+/* A workaround: an empty volatile asm statement that reads x, so x stays live
+ * up to it. No instruction; the value isn't changed. Where local alloc ties a
+ * dying local to the register of what it's computed into (combine_regs: the
+ * input local, the output new, the input dying there), a later read breaks
+ * the last condition and the two get registers of their own (chunk_43's
+ * func_80068900: the lane index and its scaled copy). */
+#define KEEP_LIVE(x) __asm__ volatile("" : : "r"(x))
+
 #endif

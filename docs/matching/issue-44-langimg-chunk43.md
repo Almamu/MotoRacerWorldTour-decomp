@@ -75,7 +75,7 @@ globals `D_800CB42C` to `D_800CB460` (twelve of them).
 | `func_800678C8` | matches (group D20d) | each linked bike's lean, drawn matrix and parts |
 | `func_80068038` | matches | the value at 0x33C |
 | `func_800681A4` | matches | the bikes' chase states and flags |
-| `func_80068900` | parked | the linked models: constants |
+| `func_80068900` | matches (group D28) | the linked models: their gaps and lanes |
 | `func_80068B60` | parked (wave 5) | each linked bike's floors, ground state and wheels: order and registers (far off) |
 | `func_800692A8` | matches | a table row's flag |
 
@@ -523,4 +523,21 @@ the product pinned: the same or worse), and the second row's speed is in
   rows' product pins all went. What is left is the byte addressing of
   both rows and the clobber. Without the clobber it is 5; with the
   first row indexed as before, 15; with `m_46C` read at each use, 142.
+
+## Group D28
+
+`func_80068900` matches (6 aligned before). The lead from Group D20d
+(`combine_regs` ties `n->m_210` to its `<< 2` only while the input is
+local, the output new and the input dying there) taken literally: the
+lane read into `j` and kept live past the shift by an empty volatile asm
+(`KEEP_LIVE(j)`, new in `include/match.h`) gives `c->m_28` `$a0`, the lane
+`$a2` and the row `$a1`, as the original; the row's index `n->m_1F8`
+pinned to `$v1` then puts the scaled lane in `$a0` and the rest in
+place. Without the pin it's 6 again (the scaled lane in `$v1`), without
+`KEEP_LIVE` 6. Tried first: pins alone. The lane pinned to `$a2` and the
+scaled lane to `$a0` (written `o + (int)rows`, the index first as the
+array's own sum is) came to 1 with the table pinned to `$a0`, but a
+pinned load (a hard register's set, never raised by sched1) is placed
+above the loads before it, in every order of the declarations; the lane
+reused for the row's index (two sets) floats up the same way (16).
 
