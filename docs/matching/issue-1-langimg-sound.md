@@ -76,7 +76,7 @@ Found in this order; each is a build setting, not source:
 | `func_80012AF0` | matches | (group D1c) the scaled volume back in `vol`; the master volume read after right's first product |
 | `func_800131D0` | matches | (group D1c) as `func_80013108`; `FreeSlot`; `-fmove-all-movables` |
 | `func_800121F4` | matches | (group D1d) a stepped voice pointer, reused after the loop; `found = best` once; `free = free && free2` |
-| `func_80012504` | parked | (fourth pass) needs split addresses; the volumes' order |
+| `func_80012504` | parked | (fifth pass, 15 aligned) the owner array's address and the voice's kept in registers |
 
 None is asm only any more: 40 match, 3 are parked (group D1d).
 
@@ -616,3 +616,36 @@ flags read into locals first:
 
 Each of the remaining workarounds is needed: without `OPAQUE` 13, the
 serial's pin 16, the flags' 5, either `do` 1 to 20.
+
+## Group D42
+
+`func_80012504` from 52 aligned to 15 (196 instructions for 194),
+still parked:
+- The owner fields through an array of their own, `extern Owner00b
+  D_800C9F7C_s[] asm("D_800C9F7C");` (a 16-byte struct with `owner`
+  first; the label is in bss.bss.s), stored as `D_800C9F7C_s[voice].owner
+  = sv;` and `D_800C9F7C_s[voice - 1].owner = &sv[1];` (27). Of unknown
+  size, the symbol isn't small to cc1 under the chunk's `-G1024`, so its
+  address is split, and its `%hi` goes in `$fp`, the register `r` has
+  outside the branch, as the original's (it keeps the whole address
+  there). Through a `u8 []` with `voice * 16`, nothing changes (52); the
+  second index in a local (`prev`) is 16, without it 15.
+- The volumes in new locals (`int l = left * level >> 14; ... int rt =
+  right * level >> 14;`) instead of the parameters set again: the left
+  multiply now comes first, as the original's (16).
+- `prog` with the index first, `(u8 *)(note[0] * 16 + (int)vab)`: the
+  `addu`'s operands in the original's order (15).
+
+Left: the original keeps the owner array's whole address in `$fp` and the
+voice's (`D_800C9F70 + 16 * voice`, `$a2`) for `unk8` and both `unkA`
+accesses; ours adds the `%lo` at each owner store and adds the index to
+`D_800C9F70` again for each `unkA` access (the two extra
+instructions). Tried:
+- The array declared `[24]`: small, an unsplit `la`, but rematerialized,
+  and `note` then takes `$fp` with `r` spilled (53). Through a local with
+  `OPAQUE` (after including `match.h`), sized or not: the same (53).
+- Pinned to `$fp` (`register Owner00b *ob asm("$30")`), with `r` pinned
+  there too or not: 68-97.
+- The voice's address through a local (`Voice *vp = &D_800C9F70[voice];`
+  for `unk8` and `unkA`): 194 instructions, but the frame grows by 8 and
+  `r` is spilled (57). `VOICE(voice)->` for the three: 15, the same.
