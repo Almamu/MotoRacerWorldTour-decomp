@@ -870,3 +870,24 @@ own: 26 aligned) and split a shift (`(uv >> 15) >> 1`, noise).
   time from the match, `tools/try_func.py --aligned`): `m` unpinned
   from `$s4`, 32; the camera's pseudo unpinned from `$v0`, 5;
   `KEEP_LIVE_G(s)` dropped, 14.
+
+## Group D67 (tries, nothing kept)
+
+`AnimDrawKind1` (10 aligned, 643 built, unchanged).
+- **The top block's order is sched1's region order.** cc1's own output
+  for the block is the same as the `-dR` dump's insn order: neither
+  maspsx nor the assembler moves anything. In sched1's dump
+  (`-dS`), region 1 ends with the `0x3F0` store (insn 113). The `do`
+  around `last = ng;` then puts `LOOP_BEG`/`LOOP_END` notes there, and
+  the shift's `lh` after them (142) depends on all twelve earlier insns
+  of the block. The original has no such cut in its top block. The
+  `0x3F4` statement's `lui 0x2C00` comes before `sc`'s `li 0x1000`, and
+  the points' spill and the `0x1199` constant come between the `sllv`
+  and the `0x3F0` store, so neither `do` was there.
+- Without the `do`s the order is no longer cut, but the build grows
+  (644-645): the `do` around `sc` is what keeps 643. I scripted 30
+  orders of the block's eight statements (`ng`, `pts`, `last = ng -
+  1`, `k`, `c`, `i`, `sc`, the `0x3F0` store), with the original's
+  emitted order among them, each with either `do` on or off (120
+  variants, `--aligned`). Best: the current form, 10. Every form without
+  the `do` around `sc` is 644 built and 13-20 aligned, or worse.

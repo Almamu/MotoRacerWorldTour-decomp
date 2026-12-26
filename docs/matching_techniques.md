@@ -1372,6 +1372,15 @@ hazard`). Group 3u's readings:
   right after a load has been placed (it holds the memory unit). So moves
   found just above a load in the original point at a load in that block
   at sched1 time, not only a reload.
+  The store's preference never wears off within a block (group D67, on
+  egcs 1.1.2's `sched.c`). `potential_hazard` scales with
+  `unit_n_insns`, which `prepare_unit` counts once per block and nothing
+  decrements. A ready store therefore beats every equal-priority ALU
+  insn, even when it is the block's last memory insn left. chunk_27's
+  `CModuleMenuStart` shows the result: a spill store that sched1 put
+  first after a call ends up right above the next store in sched2. To
+  place it first, the store would need a dependent among those insns,
+  or a block boundary right before them.
 - chunk_53's `func_8007C780` (group D7): the original fills the first
   call's delay slot with `p = o->m_10`'s `addiu`, ours with the `-1`
   argument. reorg takes the nearest insn before the call it may move
