@@ -506,3 +506,15 @@ write-up).
   60-minute `-j4` permuter run (base score 1280, best 710): its finds
   drop the `D_800C89FC` test or compute `p + '1'` in a function-scope
   variable before it (25 aligned but 194 instructions).
+
+## Group D5c
+
+- `func_80057814` (28 aligned, unchanged). `lap`, `who`, `other` and `dt`
+  declared in all 24 orders give 28 each, so the pseudo numbers don't
+  decide anything here. The `-dg` dump agrees with Group 2's reading.
+  `other` (priority 3462) conflicts with `g * 8` (pseudo 93, 1509, which
+  prefers `$a1`/`$a3`), `who` and `b` (`$a2`). All three rank below it, so
+  `prune_preferences` puts their registers in its `regs_someone_prefers`
+  and pass 0 skips `$a2` and `$a3`. For the original's `$a3`, either
+  `g * 8` would have to outrank `other` (about 2.3 times its references
+  per insn), or `other` would need a preference of its own for `$a3`.
