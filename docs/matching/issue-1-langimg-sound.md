@@ -404,6 +404,22 @@ load doesn't conflict with them. Reading both into locals first (`s =
 D_800C9F4C; f = slot->unk6;`) still leaves the stores first (18); a
 `volatile` read of the serial changes nothing.
 
+Also tried in group D1c, no closer:
+
+- `func_80011FCC` (20): the original's loop has both bytes' tests at
+  its bottom and a copy of them before it (`b`'s byte read twice there,
+  `lb` to test it and `lbu` for its value): a `for` or `while` on `*a &&
+  *b` with the comparison as a `break` in the body (`b` as `s8 *`) gets
+  the copy before the loop (23) but only `a`'s test at the bottom, which
+  jumps back into the copy's `b` test; a `do`/`while` under an `if`
+  doesn't help.
+- `func_80012504` (52): `tools/sweep.py greedy` gets 45 only through a
+  `do { } while (0)` around `*owner = sv;` (splitting `left * level >>
+  14` alone: 51); the left volume's multiply still comes after right's.
+- `func_800121F4` (119): the voice walked with a pointer stepped with
+  `i` (`v->`, `v[-1].`) gives 198 instructions of the original's 196
+  (208 now) but 132 aligned.
+
 ## What went wrong on the way
 
 `tools/try_func.py` at first compiled a function even when its source
