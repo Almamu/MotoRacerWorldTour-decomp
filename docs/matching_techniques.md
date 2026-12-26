@@ -353,6 +353,21 @@ inline returning the wrapped value is copied back and forth).
 
 ### Global CSE off (`-fno-gcse`)
 
+**A macro's index shift shared by PRE across its uses: an inline taking
+pointers.** A step written as a macro on a variable (`NEXT42(secs, s,
+pt)`: `e = &secs[s]; if (++pt >= e->m_count) { pt = 0; if (s) { pt =
+e->m_rejoin; s = 0; } }`), used several times in a row, gives PRE the
+same `(ashift s 2)` in each: it keeps it in a register of its own and
+inserts its value where `s = 0` (an `addu $s4, $zero, $zero` beside the
+`s = 0`, the `-dG` dump's "PRE: end of bb N, copying expression"), where
+the original computes `s * 20` afresh at each step (`sll`, `addu`, `sll`,
+`addu`). The same step as an inline taking the index and the point by
+pointer (`Next42(secs, &s, &pt)`: the addresses are purged back to
+registers) is a new expression at each call, and each step's address is
+computed again. chunk_42's `func_80065954` (group D41, 150 to 111
+aligned with the loop below); `OPAQUE(s)` before each step instead was
+far worse (309), and `-fno-gcse` for the chunk worse still.
+
 **A table's `%hi` shared by PRE across an `if`.** When a global array is
 read inside an `if` block and again after the join, PRE can hoist one
 `lui` above the test and keep it in a saved register for both. If the
@@ -2083,6 +2098,25 @@ at the cost of a second test.
   0x800; else if (m->m_13C < hi) ...` kept each arm's own tests
   (chunk_16's `func_80032A14`).
 
+**A test repeated after an `||`: a statement where the paths join.**
+`if (hit || b->m_189) { if (hit) A; else B; }` is threaded by jump.c:
+from the `m_189` test GCC goes straight to `B` (on that path `hit` is
+known 0). When the original tests `hit` again on both paths (`beqz $v1`
+after the `m_189` test too), something is computed where the two paths
+meet, before the inner `if`: chunk_32's `func_80052868` (group D41) takes
+`Vector3 *f = &p->m_F8;` there (the original's `addiu $a3, $t2, 0xF8` in
+the second test's slot), the view's pointer `p` read with the outer null
+test (180 to 172 aligned, then matched).
+
+**A `while` whose test the original copies before the loop: `if` and
+`do`.** When the original tests before the loop and again at its bottom
+(two copies of the test, no `j` into the loop) where the `while` is
+entered with a `j` to its bottom test, write the copy:
+`if (!stop) { do { ... } while (!stop); }`. chunk_42's `func_80065954`'s
+stop search (group D41); its loop also reads the table from the struct
+(`t->m_lists`), which the original copies into a register of its own
+before the loop.
+
 **A test of a register just set to 1.** When the original sets a
 register to 1 (often in a branch's delay slot) and then tests it
 (`beqz`), the value came from an inline that returns 1 on both paths:
@@ -2557,6 +2591,17 @@ the loop pass strength-reduces them into pointers. Written as pointers
 pointer local (`b = o->m_43C; q = &b[i];`) gives the original's two
 instructions with the `addu`'s operands the other way round. chunk_27's
 `CModuleMr3DisplayOn` (with the call above, 75 off to matching).
+The same goes for stepped pointers that the original spills: stack slots
+updated at a loop's bottom (`lw $t3, 0xB4($sp); addiu $t3, 4; sw`) are
+loop.c's givs, spilled; a user pointer stepped by hand (`Pl32 **pv =
+o->m_43C; for (...; j++, pv++)`) is a variable with a slot of its own,
+and its start can be shared with a later loop's `&o->m_43C[j]` by GCSE.
+chunk_32's `func_80052868` (group D41): its two loops' `pv` and `pk`
+written as `o->m_43C[j]` and `o->m_BC[j]`, 92 to 24 aligned, and the
+earlier waves' register troubles (`j` in a saved register where the
+original spills it) went with them. Its bikes' loops then took the
+original's increments with `b++, i++` for `i++, b++` (the givs are
+stepped in the order of the increments).
 
 **A table read once though the loop stores through pointers: declare
 it `const`.** When the original loads a global table's entry before a

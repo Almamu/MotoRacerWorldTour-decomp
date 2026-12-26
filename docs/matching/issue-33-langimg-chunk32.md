@@ -30,7 +30,7 @@ image for 0x304.
 
 One file, `src/langimg/chunk_32.cpp`, 0x800514F4-0x800536F4.
 
-19 functions: 18 match, 1 is parked (`func_80052868`).
+19 functions: all 19 match (`func_80052868` since group D41).
 
 ## The settings
 
@@ -128,7 +128,7 @@ globals `D_800C676C` and `D_800CB374`.
 | `func_80052120` | matches | the current step, or 0 |
 | `func_8005215C` | matches | the race's draw (a stack switch): one variable for the two blocks' last arguments, the 0x200 set in both arms (group D25c) |
 | `func_80052720` | matched (wave 4) | four binary digits drawn |
-| `func_80052868` | parked (wave 15) | the bikes' detail levels by view (compiled, not hand-written): 190 aligned (wave 16), registers |
+| `func_80052868` | matched (group D41) | the bikes' detail levels by view (compiled, not hand-written) |
 | `func_80052EB0` | matches | a frame's display (wave 3) |
 | `func_80053048` | matches | the text for the run's mode 3 |
 | `func_80053198` | matches | a player's sprite |
@@ -581,3 +581,43 @@ original's (j = 0, j * 4, j++, j < 2 in both loops, j != 0,
 `j` needs a priority below the first loop's 1 and both constants, under
 about 1400 with this source. Lowering it that far without the loops'
 givs would take much less loop weight on its second-loop uses.
+
+## Group D41: `func_80052868` matches (180 aligned to 0)
+
+Structure first, read off the opcode diff, then what the frame said; each
+step measured with `tools/try_func.py --aligned`:
+
+- After `FrustumContains`, the original tests the bike's `m_189` and then
+  tests `hit` again before choosing the copy (`beqz $v1` in both paths).
+  Ours went from the `m_189` test straight to the unseen arm (jump
+  threading: on that path `hit` is known 0). With the view's pointer read
+  into a local with the null test (`if (o->m_488[j].b0 && (p = ...))`, the
+  original spills it to 0x84) and `Vector3 *f = &p->m_F8;` set before
+  `if (hit)`, both paths join at that address and the test stays (180 to
+  172).
+- The copies as an inline (`VecCopyL32`, chunk_30's `VecCopyL30`: three
+  loads, then three stores), which the original's `addiu $v1, $v0, 0x64;
+  lw $a0, 0x64($v0); lw $a1, 4($v1)` shows; the else arm's `t = m_2B8; w =
+  t` as two of them (the second store's values come from the registers, a
+  struct copy reloaded `t`). 172 to 131. Then two of group 3y's three `do
+  { } while (0)`s were in the way (131 to 116), and the third too once the
+  rest was in (92).
+- The kind as `(int)(b->m_00 << 26) >> 27 == 1` (group H1's lead: the
+  bitfield's `== 1` is folded to `andi 0x3E` and a compare with 2): 131
+  to 101 now that the registers were closer (it was worse at 180).
+- `l = dist < 0x1E000` as an `else if` returning 1, else 0: the original's
+  `sltiu` (101 to 100).
+- The views' tables indexed by `j` (`o->m_43C[j]`, `o->m_BC[j]`), not
+  stepped through user pointers (wave 16's `pv` and `pk`): the original's
+  stack slots 0xB4/0xB8 and its second loop's `$s5` are loop.c's givs; a
+  user pointer is a variable with a slot of its own, and the first loop's
+  `&o->m_43C` was shared (by GCSE) with the second loop's (92 to 60 to 24).
+- The distance's maximum written plainly (`if (mx < az) mx = az;` and
+  `mx * 2` in the sum; the parked C's `m2` mimicked a scheduling): 24 to
+  10.
+- `key` declared before `obj` (their slots 0x94/0x90) and the bikes'
+  loops stepping `b++, i++` (the givs' increments in that order): 10 to 0.
+
+The waves' register analyses (`j` spilled, the constants' registers) were
+all consequences of the user pointers: with the tables indexed, `j` is
+spilled to 0x7C as the original's with no pin.
