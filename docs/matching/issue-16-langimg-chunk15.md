@@ -108,7 +108,7 @@ globals.
 | `MotoPitchStep` | matches | the angle and its rate integrated |
 | `MotoLimitStep` | matches | the motion pulled back |
 | `MotoSurfaceGrip` | matches | the flags from the kind of ground |
-| `MotoPoseParts` | parked | the rider's model posed: far off (registers) |
+| `MotoPoseParts` | matches | the rider's model posed (group D3c) |
 | `MotoSetHitVelocity` | matches | the bike placed |
 | `MotoSetFrameTime` | matches | the speed's fractions |
 | `MotoOffRoad` | matches | whether the flag at 0x14F is set |
@@ -315,3 +315,31 @@ CSE but not the rerun after loop: its dump shows `m2` replaced by `mo`
 in the `m_D8` load (it follows the clamp's path to the join). Built
 with `-fno-rerun-cse-after-loop`, the whole function is far off (85
 aligned), so that flag isn't the answer either.
+
+## Group D3c
+
+**`MotoPoseParts` matches** (15 aligned to 0, 246 off by position).
+1. The motor is never kept in a local: every read is `b->m_motor->...`,
+   and the draw blocks no longer reload `m` and `mo`. CSE folds the
+   reads before the clamp's join into one load. The 0xD8 read after the
+   join is one CSE doesn't reach, and GCSE finds it fully redundant: it
+   copies the first load into a register of its own right after it (the
+   original's `addu $a1, $a2` in the first branch's delay slot) and reads
+   0xD8 through that copy. The reads after the draw block's stores are
+   partially redundant, so PRE reloads them at the end of the draw block,
+   in the order the expressions came: `m_nextState`, `m_58`, `m_motor`.
+   That is the original's `lw $t0`, `lbu $t1`, `lw $a2` there, and the
+   non-draw path keeps the first load. With `mo` as a local, CSE uses
+   `mo` for 0xD8 and there is no copy. Group D3b found a copy made in
+   the source folded back, and this is why.
+2. The first and last clamps' upper bound is compared as itself,
+   `if (f <= b->m_motor->m_B4) a = f; else a = b->m_motor->m_B4;` inside
+   the `f >= -bound` test (12 aligned, 15 off by position). The original's
+   `slt` compares the bound's register and sets the result in the delay
+   slot. With `a = bound; if (f <= a) a = f;` the compare reads `a`'s
+   copy.
+3. The pitch angle (0xA94) and the roll (0x94) are each computed in a
+   block-local variable of their own (`p`, `ro`), with their `ANG15` and
+   their draw block inside the block. With the function's `a` reused
+   for both, the registers of `a` and the roll's bound were swapped
+   (9 to 0).
