@@ -238,14 +238,11 @@ void CanimMoveAngleTangents(CanimMove *o) {
 }
 
 #ifdef NON_MATCHING
-// 404 off, 290 aligned since group 4z's greedy sweep (swaps of the MULSHIFTs, three `do`s, a split), from 363.
-// Compiled C, not hand-written (its `sub`s are MULSHIFT's). 363 off aligned, 3 instructions long:
-// the turn's sums in ints (each partial sum stored from an int) give the original's sign
-// extension of every product and partial sum (`s.x = a.x + b.x` alone is narrowed to a 16-bit add,
-// no extensions), and the turn's inputs as ints its lh loads. Left: the original adds all nine
-// before storing any; it loads m_10 twice (for u and t) and keeps a0 in $fp from the start, its
-// sums' address arguments are spilled to the stack, and the temporaries take $s1/$s2 where ours
-// take $t7/$s7 (o and the blend weights then move one register up).
+// 162 aligned (group D4, from 290): the products in natural order (a, b, c, d; x, y, z), u and
+// t's MULSHIFTs reading m_progress each (the original loads it twice), the turn's sums through
+// SVecAddTo50 as CanimMoveLine's. Left: the original keeps a0 in $fp and reads a1 from its stack
+// slot where it's used; ours spills a0 to its home slot and gives a1 $fp, which moves every
+// register after it.
 /* Its position and angles on the curve from p0 to p1 (and a0 to a1), m_progress of the way
  * along: the cubic Hermite blend of the ends and the directions at them (27-bit fractions). */
 void CanimMoveCurve(CanimMove *o, Vector3 *p0, Vector3 *p1, SVECTOR *a0, SVECTOR *a1,
@@ -265,9 +262,8 @@ void CanimMoveCurve(CanimMove *o, Vector3 *p0, Vector3 *p1, SVECTOR *a0, SVECTOR
     sb = *nb->m_ang;
     {
         int u = o->m_progress << 11;
-        int t = o->m_progress;
-        int tt = MULSHIFT(t, t, 2);
-        int ttt = MULSHIFT(t, tt, 19);
+        int tt = MULSHIFT(o->m_progress, o->m_progress, 2);
+        int ttt = MULSHIFT(o->m_progress, tt, 19);
 
         tt >>= 3;
         h00 = ttt * 2 - tt * 3 + 0x8000000;
@@ -282,15 +278,15 @@ void CanimMoveCurve(CanimMove *o, Vector3 *p0, Vector3 *p1, SVECTOR *a0, SVECTOR
 
         a.vx = MULSHIFT(p0->vx, h00, 27);
         a.vy = MULSHIFT(p0->vy, h00, 27);
+        a.vz = MULSHIFT(p0->vz, h00, 27);
         b.vx = MULSHIFT(p1->vx, h01, 27);
         b.vy = MULSHIFT(p1->vy, h01, 27);
-        a.vz = MULSHIFT(p0->vz, h00, 27);
+        b.vz = MULSHIFT(p1->vz, h01, 27);
         c.vx = MULSHIFT(o->m_tan0.vx, h10, 27);
         c.vy = MULSHIFT(o->m_tan0.vy, h10, 27);
-        b.vz = MULSHIFT(p1->vz, h01, 27);
+        c.vz = MULSHIFT(o->m_tan0.vz, h10, 27);
         d.vx = MULSHIFT(o->m_tan1.vx, h11, 27);
         d.vy = MULSHIFT(o->m_tan1.vy, h11, 27);
-        c.vz = MULSHIFT(o->m_tan0.vz, h10, 27);
         d.vz = MULSHIFT(o->m_tan1.vz, h11, 27);
         VecAddTo(&s1, &a, &b);
         VecAddTo(&s2, &s1, &c);
@@ -306,53 +302,19 @@ void CanimMoveCurve(CanimMove *o, Vector3 *p0, Vector3 *p1, SVECTOR *a0, SVECTOR
 
         a.vx = MULSHIFT((int)a0->vx, h00, 27);
         a.vy = MULSHIFT((int)a0->vy, h00, 27);
-        b.vx = MULSHIFT((int)a1->vx, h01, 27);
         a.vz = MULSHIFT((int)a0->vz, h00, 27);
-        do {
-            b.vy = MULSHIFT((int)a1->vy, h01, 27);
-        } while (0);
+        b.vx = MULSHIFT((int)a1->vx, h01, 27);
+        b.vy = MULSHIFT((int)a1->vy, h01, 27);
         b.vz = MULSHIFT((int)a1->vz, h01, 27);
         c.vx = MULSHIFT((int)o->m_angTan0.vx, h10, 27);
         c.vy = MULSHIFT((int)o->m_angTan0.vy, h10, 27);
         c.vz = MULSHIFT((int)o->m_angTan0.vz, h10, 27);
         d.vx = MULSHIFT((int)o->m_angTan1.vx, h11, 27);
-        do {
-            d.vy = MULSHIFT((int)o->m_angTan1.vy, h11, 27);
-        } while (0);
+        d.vy = MULSHIFT((int)o->m_angTan1.vy, h11, 27);
         d.vz = MULSHIFT((int)o->m_angTan1.vz, h11, 27);
-        {
-            int x = a.vx + b.vx;
-            int y = a.vy + b.vy;
-            int z = a.vz + b.vz;
-
-            s1.vx = x;
-            s1.vy = y;
-            s1.vz = z;
-        }
-        {
-            int x = s1.vx;
-            x += c.vx;
-            int y = s1.vy + c.vy;
-            int z = s1.vz + c.vz;
-
-            s2.vy = y;
-            s2.vx = x;
-            do {
-                s2.vz = z;
-            } while (0);
-        }
-        {
-            int x = s2.vx + d.vx;
-            int y = s2.vy;
-            do {
-                y += d.vy;
-            } while (0);
-            int z = s2.vz + d.vz;
-
-            s3.vx = x;
-            s3.vy = y;
-            s3.vz = z;
-        }
+        SVecAddTo50(&s1, &a, &b);
+        SVecAddTo50(&s2, &s1, &c);
+        SVecAddTo50(&s3, &s2, &d);
         r = s3;
         o->m_ang = r;
         o->m_turnFlags = (o->m_turnFlags & 0xFF000000) | 1;

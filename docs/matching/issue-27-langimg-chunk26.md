@@ -261,3 +261,15 @@ a real C++ class with two virtual functions (`struct LV26 { int
 m_00[4]; virtual int f1(); virtual int f2(); }`: its vptr at 0x10 and
 `f2` at entry 2 compile to the same code as `VCALL`), the sum in a local
 (`self`), the vtable in a local with `self +=` the delta.
+
+## Group D4 (tries, nothing kept)
+
+`ModuleRunnerRunMessages` (3 aligned). The local-alloc dump for the
+call's block (`tools/regprio.py --local --keep`): the object (pseudo 299,
+12 weighted refs over 10) ranks below the delta (8 over 3), the vtable
+and the function pointer, so the delta takes `$a0`. For the original's
+order the object needs a quantity at least as heavy as the delta's.
+Tried: the call as the function pointer and delta read first, `q`
+advanced in place (`q = (char *)q + e->m_delta`), through a vtable entry
+pointer, the entry copied as a struct (31), `l` reassigned for the call,
+inlines returning the owner, the delta or `this`: all 3 or 4.

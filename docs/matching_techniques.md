@@ -5197,7 +5197,12 @@ matched it. Since group 5ab the only declaration is `extern short
 D_800C8BAC[1];` (the other reader indexes it from there), with no alias. The sign: a global's load where the stores around it would
 pin it, while ours drifts (or a store drifts above it). chunk_57's `func_8008388C` the same
 (`D_800CBD5C`, a pointer, loaded before the HUD's first store in the
-original: 32 to 26 aligned).
+original: 32 to 26 aligned). The same rule keeps a scalar global's value in
+a register across those stores, where the original reloads it: chunk_58's
+`func_80085C28` reads `gPacketNext` again for each link after the packet's
+stores; through a one-field struct alias (`struct PN58 { u8 *m_next; };
+extern PN58 gPN58 asm("gPacketNext");`) in that function it does too, and
+the build is the original's length (group D4, 101 to 88 aligned with another change).
 
 **A permuter's copy (`t = x; ... use t`): look for a variable used twice.**
 When the permuter wins with a fresh copy of a block-local value, what the
