@@ -76,7 +76,7 @@ globals.
 | `func_80061484` | matches | two animations' frames |
 | `func_800614C0`, `func_80061510`, `func_80061540` | match | a bike's object's parts set from a list |
 | `AnimSolveChains` | matches | the parts' positions kept, their nodes updated |
-| `BikeDraw` | asm | 503 instructions |
+| `BikeDraw` | matches (group D6) | a bike drawn |
 | `func_80062098` | parked | a bike's crash steps: registers |
 | `func_800623DC` | matches | a bike reset |
 | `func_80062440` | parked | the bike back on the track: temporaries |
@@ -356,3 +356,25 @@ statement and declaration reorders, temps, inlining and blocks raised),
 `BikeDraw` (4 aligned, unchanged): the sprite's two stores through an
 inline taking the 0x9E and the clut, the clut only, or the 0x9E only
 (each a parameter, so a pseudo of its own born at the call): the same 4.
+
+## Group D6
+
+`BikeDraw` matches (4 aligned before). Two changes made it match:
+
+- The clut's value takes `$v1` and the 0x9E `$a0` once the value ranks
+  above the 0x9E in local alloc. Both have two references, and the
+  value's life is three times as long (2/6 against 2/2). Counted two
+  loops deep, the value's references weigh 4 (2 * 4 / 6). So the colour's
+  store and the clut's read go together in two `do { } while (0)`s:
+  `do { do { a->m_color = Colour40(p, b); v = D_800CC2A8[0]; } while
+  (0); } while (0);`, with the stores after. One `do` is not enough.
+  With only the read inside the two `do`s, the registers are right, but
+  the clut's `lui` can't cross the loop note to go above the colour's
+  store, where the original has it (2 aligned).
+- The parked C picked `DrawKind1` when `m_304` was set. The original
+  falls through to `AnimDrawKind1Lit` (`beqz $v1` goes to `DrawKind1`).
+  `tools/try_func.py` doesn't see this, because it ignores relocations.
+  The linked build did: `make` failed, and `tools/diff_func.py` showed
+  the two `%lo`s swapped. The ternary is now `p->m_304 ?
+  &Anim::DrawKind1Lit : &Anim::DrawKind1`.
+
