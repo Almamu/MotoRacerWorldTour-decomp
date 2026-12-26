@@ -361,3 +361,18 @@ after the width, between the width and its test, after both tests or
 before the curve's loop, the two tests as one `||`, `lx = x0 = c[0]`
 (122 to 157); each old `do { } while (0)` dropped (124 to 155); a greedy
 `tools/sweep.py` pass: nothing better.
+
+## Group D36: `MenuBdVitesseDraw` (122 aligned, unchanged)
+
+The original keeps `x0`/`y0` in the registers they're loaded into
+(`$t5`/`$t3`) for the whole function, and `lx`/`ly` (`$s2`/`$t9`) are
+copies, made the frame's corners: `p[2] = XY69(lx, y1)`,
+`p[3] = XY69(lx, ly)`, `p[4] = XY69(x1, ly)` in the original's registers.
+With `x0` and `y0` pinned to `$t5`/`$t3` (CSE then keeps the loaded
+values as the heads, chunk_68's `func_8009AA2C`'s lesson) the width and
+height come from the loaded values as the original's, and with the frame
+written from `lx`/`ly` the frame reads the copies. But `lx`/`ly` take
+`$t9`/`$t8` and `x1`/`y1` `$t6`/`$t0`, and the rest moves: 119 aligned
+with `x0` pinned alone (153 by position), 137 to 148 with the frame from
+the copies, 137 to 156 with `x1`, `y1`, `lx`, `ly` pinned as well, in
+every combination.

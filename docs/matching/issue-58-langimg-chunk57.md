@@ -1008,3 +1008,21 @@ taken (aligned counts by `tools/try_func.py --aligned`):
   stays, and it matches. Without the `r` pin it is 62 aligned.
   Copying `q = r` before the second link (inside its block, before or after
   the `gPacketNext` store) put `q` in the asm's input instead (37-51).
+
+## Group D36: `func_80084720` (78 aligned, unchanged)
+
+- The racers' three pointers stepped by the `for` (`r`, `u8 *q =
+  (u8 *)&r->m_10`, `int *s = &r->m_14`, each `-= sizeof(Rider57)`), the
+  fields read off them at the original's offsets (`q + 0x28`, `q + 0x33`,
+  `*q`, `*s`): 167 aligned (255 built), the second loop pass again
+  reducing `q + 0x28`/`q + 0x33`. The three pinned to the original's
+  `$t5`/`$t3`/`$t4` (hard registers aren't bivs, so the loop pass leaves
+  them alone): 152, 251 built; `q` alone pinned 153; `m_14` off `r`
+  with `q` pinned 138 (249 built). Long-lived pins take three registers
+  out of the loop's allocation and everything else moves.
+- The side tests as the original lays them out (`w >> 1` shared: the
+  0x200 arm `addu` in the `bnez`'s slot and the else's `subu` after it,
+  i.e. `y = y0 + h; if (!(side & 0x200)) y = y0 - h;`): the branches come
+  out as the original's, but `h` is one more global pseudo and the loop's
+  registers spill (143 to 165 aligned, 262 to 266 built), in either arm
+  or both, as a block-local `h`, a ternary or a comma expression.
