@@ -1,4 +1,5 @@
 #include "common.h"
+#include "match.h"
 #include "langimg/seq.h"
 #include "langimg/display.h"
 #include "langimg/timer.h"
@@ -83,10 +84,6 @@ void GameMenuShowCaption(CModuleGameMenu *o, char *name, int x, int y, int e, in
 void func_80055650(CModuleMr3 *o, RaceEntry *b, int k);
 
 void func_800554E0(CModuleMr3 *o);
-// Two globals read as tables: each one's high half then gets a register of its own and the load
-// takes the %lo, where the plain globals are $gp-relative or one lw macro (chunk_37's D_800CC088)
-extern int D_800D5FC8Arr[] asm("D_800D5FC8");
-// ...but func_800557C4's two later tests read it plain (one lw macro, as the original's; group D32)
 extern int D_800D5FC8;
 void func_800557C4(CModuleMr3 *o);
 void func_80055614(CModuleMr3 *o);
@@ -98,8 +95,7 @@ int func_80056B68(CModuleMr3 *o, int k);
 extern int gReplayPathPlayed, D_800CAF80, gReplayPathRecorded, D_800CB190, D_800CB194[8];
 extern int *D_800C9EF4;
 extern int gGameCurChamp, D_800D4948, D_800D4950, D_800D4954, D_800D495C, gGameFlagIndex;
-extern int D_800D5EC4, D_800D5EF4, D_800D5EF8, D_800D5F04, D_800D5F08, D_800D5F0C, D_800D5F84[5],
-    D_800D5FC8Arr[0];
+extern int D_800D5EC4, D_800D5EF4, D_800D5EF8, D_800D5F04, D_800D5F08, D_800D5F0C, D_800D5F84[5];
 extern int *gGameFlagPtrs[];
 extern char D_800C6818[], D_800C6828[], D_800C6838[], D_800C6848[], D_800C6850[];
 void func_80048CF4(CModuleMr3 *o, char *name, int *v, int a);
@@ -146,28 +142,16 @@ static inline int CountIn34(Race *r) {
     return n;
 }
 
-// How many players are in the race
+// How many players are in the race. The 1 set first, in a local of its own: the loop's hoisted
+// copy of it then goes ahead of n = 0, as the original's (both of func_800557C4's counts; group D34b)
 static inline int CountPlayers34(Race *r) {
+    int one = 1;
     int n = 0;
     RaceEntry *first = r->m_entries;
     RaceEntry *p = &r->m_entries[4];
 
     do {
-        if (((u32)p->m_flags >> 6) & 1 && (int)(p->m_flags << 26) >> 27 == 1) {
-            n++;
-        }
-    } while (p-- != first);
-    return n;
-}
-
-// CountPlayers34 for func_800557C4's record loop: the count pinned to the original's $a1
-static inline int CountPlayers34b(Race *r) {
-    register int n asm("$5") = 0;
-    RaceEntry *first = r->m_entries;
-    RaceEntry *p = &r->m_entries[4];
-
-    do {
-        if (((u32)p->m_flags >> 6) & 1 && (int)(p->m_flags << 26) >> 27 == 1) {
+        if (((u32)p->m_flags >> 6) & 1 && (int)(p->m_flags << 26) >> 27 == one) {
             n++;
         }
     } while (p-- != first);
@@ -175,14 +159,26 @@ static inline int CountPlayers34b(Race *r) {
 }
 
 // The second word through pointers: CSE then folds both words' addresses into the record's and
-// the race's (0x44(rec), 0x1DFC(race)), as the original's; the shorts stay off the pointers
-static inline void PosCopy34(Pos34 *d, Pos34 *s) {
+// the race's (0x44(rec), 0x1DFC(race)), as the original's; the shorts stay off the pointers.
+// Workarounds (group D34b): the source pointer pinned to the original's $a2 and kept from CSE
+// (OPAQUE: pinned alone, the shorts were read off the record, 0x48(rec)), the words read through
+// the plain w so they still fold, and the first short's temporary pinned to the original's $a0
+// (in $v0 it left $a0 to the pointer). With the pointer in $a2, the m_F4 loop's -1 also goes into
+// its entry test's delay slot, as the original's ($a2 is no longer live at the branch's target).
+static inline void PosCopy34(Pos34 *d, Pos34 *w) {
+    register Pos34 *s asm("$6") = w;
+
+    OPAQUE(s);
     if (s) {
-        d->m_00 = s->m_00;
+        d->m_00 = w->m_00;
         int *dn = &d->m_04;
-        int *sn = &s->m_04;
+        int *sn = &w->m_04;
         *dn = *sn;
-        d->m_08 = s->m_08;
+        {
+            register short t asm("$4") = s->m_08;
+
+            d->m_08 = t;
+        }
         d->m_0A = s->m_0A;
     }
 }
@@ -261,40 +257,17 @@ void func_80055650(CModuleMr3 *o, RaceEntry *b, int k) {
     }
 }
 
-#ifdef NON_MATCHING
-// 680 off, 134 aligned (215 before group X1 read D_800D5FC8 as a table, which the original loads
-// with lui/lw, not $gp-relative; 170 before group D14: the ok loop through a stepped entry pointer
-// with a block-local counter, gGameMode == 8 kept in a local (the original's xori/bnez), the bonus
-// loop's own counter and its table read whole into an int, the ranks' m_1E24[i]; with group X2's
-// blocks, 134). Shape right (30
-// opcode runs out of place; most of the rest is registers): the original saves $s7 too, walks D_800D5F84 with its own pointer, and stores an entry's flags twice (three fields, then m_d) where this merges them; -fmove-all-movables (now the chunk's flag) put the loop's constants in saved registers (890 to 793 off).
 int func_80051AE0__ret(void *s, CModuleMr3 *o, int i) __asm__("func_80051AE0");
 int func_8006BFEC__ret(void *c, int a, int b) __asm__("ReplayInputAddEvent");
-// Group X2: i declared in each of the three blocks that use it, the entries' flag loop stepping a
-// pointer (170 -> 153 aligned).
-// Group D21 (134 -> 110 aligned): the m_0C and m_194 loops each with a counter of its own (the
-// original's $a3, not the record loop's $s0: 124), the pointers stepped before the counters (120),
-// and the record loop's player count through CountPlayers34b, its count pinned to the original's
-// $a1 (110). Left: that count's 1 and pointers in other registers, the champion block's -1 and
-// D_800CB190's store scheduled otherwise.
-// Group D32 (110 -> 74 aligned): the lap times' loop and the bikes' loop (CountIn34) each with a
-// counter of their own (the original's $a2 and $a0, not $s0: 93), one do { } while (0) around
-// D_800CB190's store instead of two (the same), and D_800D5FC8 read plain in the two later tests
-// (the original's lui/lw through one register; its -1 then takes $v0 first: 74). The first test
-// keeps the table form (179 plain).
 // Declared small for func_800557C4: one la each (lui/addiu through one register), as the original's
 extern int D_800D5F84_s asm("D_800D5F84");
 extern int D_800CB194_s asm("D_800CB194");
-// Group D34 (74 -> 15 aligned): the record's second word through pointers (PosCopy34), the menu's
-// finds for keys 4, 1, 3 and 5 in one variable (f: the original's $a2, the count loop's $a0/$a1
-// live over its life), the w loop's own counter, the first key's m_04 store between the cleared
-// bits and m_d (the original stores the word twice), the 0xA8 arm's own (2, 8) call (its tail
-// cross-jumped into the shared one), D_800D5F84 and D_800CB194 declared small (one la each),
-// D_800CB190's store without its do, RecordTableInsert's last three arguments in locals in the
-// order evaluated, and j = 0 set before two loops' entry pointers. Left: the hoisted 1 of the two
-// player counts and the champion test's -1 scheduled after (the original has them first), the
-// m_F4 loop's -1 after its entry test, the record copy's source pointer in $a0 ($a2), and
-// gGameFlagPtrs's la ahead of the index's sll.
+// ...and with the index written first, its sll goes ahead of the la, as the original's (group D34b)
+extern int *gGameFlagPtrs_s asm("gGameFlagPtrs");
+// The race's end: lap times and records saved, the champion's bonus times and flags, then the
+// results menu set up. Matched by groups X1 to D34b (docs/matching/issue-35-langimg-chunk34.md);
+// the workarounds are the asm aliases above and in PosCopy34, its two pins and OPAQUE, and one
+// CLOBBER_REG in the champion block.
 void func_800557C4(CModuleMr3 *o) {
     int ok;
 
@@ -364,7 +337,7 @@ void func_800557C4(CModuleMr3 *o) {
             } while (--j >= 0);
         }
         if (o->m_race->m_1E3C) {
-            for (i = CountPlayers34b(o->m_race) - 1; i >= 0; i--) {
+            for (i = CountPlayers34(o->m_race) - 1; i >= 0; i--) {
                 RaceEntry *b = Bike34At(o->m_race, o->m_race->m_1E24[i]);
 
                 if (b->m_flagBytes[1] == 3) {
@@ -389,8 +362,13 @@ void func_800557C4(CModuleMr3 *o) {
         }
         int champ = gGameMode == 8;
 
-        if (champ && D_800D5FC8Arr[0] == -1) {
+        if (champ && D_800D5FC8 == -1) {
             int j = 0;
+
+            // Workaround: read plain (one lw macro, its -1 in the slot of the gGameMode test's
+            // branch, as the original's), the race pointer took $a0 everywhere; $a0 clobbered
+            // while it is live keeps it in the original's $t0 (group D34b)
+            CLOBBER_REG("$4");
             RaceEntry *b = o->m_race->m_entries;
 
             for (; j < 5; b++, j++) {
@@ -452,7 +430,7 @@ void func_800557C4(CModuleMr3 *o) {
                     s = 10;
                 }
             }
-            if (s != -1 && *gGameFlagPtrs[s] == 0) {
+            if (s != -1 && **(int **)((s << 2) + (char *)&gGameFlagPtrs_s) == 0) {
                 func_80048CF4(o, D_800C6848, &D_800D5F0C, s);
                 gGameFlagIndex = s;
             }
@@ -573,9 +551,6 @@ void func_800557C4(CModuleMr3 *o) {
         o->m_race->m_1E08 = 7;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_34", func_800557C4);
-#endif
 
 int func_8005663C(CModuleMr3 *o) {
     Mr3Step *c;
