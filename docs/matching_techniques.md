@@ -7820,6 +7820,25 @@ two (or two merged into one).
   original's (chunk_07b's `SkidMarksDrawSeen`, group D64, with the same
   for `x1` and its `andi`: 18 to 15 aligned, 4 with the rest of the
   group).
+- **A temporary in the register of a value that died just before
+  (`KEEP_LIVE` on the neighbour).** The original's `andi` (x's low half)
+  is in `$v1` and `dy` in `$v0`, where `dy`'s add comes before the `andi`.
+  If nothing overlaps the temporary's life, local alloc gives it the
+  first free register, `$v0`. A local can't get `$v1` while `$v0` is
+  free. What worked for chunk_07b's `SkidMarksDrawSeen` (group D69, 4
+  aligned to a match):
+  - The temporary is one variable set at both places (a global
+    pseudo).
+  - `KEEP_LIVE(dy)` goes between its set and its use. `dy` now conflicts
+    with it, and no insn moves (a `do` around the add moves it instead:
+    the loop note is a sched2 barrier, and the `andi` stays above the
+    adds).
+  - The `KEEP_LIVE`'s reads count as references: one at the first node
+    and two in the loop put `dy` above the temporary in global alloc.
+    `dy` takes `$v0`, and the temporary `$v1`.
+  Check global alloc's order with `tools/regprio.py`. With `KEEP_LIVE`
+  after the `or`, `dy`'s life is longer, its priority drops below the
+  temporary's, and the two swap registers.
 - **A chain of ties into a dying pointer's register: one local worked
   on in place.** Where the original computes a whole expression in the
   register of the pointer its first load came from (`lbu $a1, 0xE($a1)`,

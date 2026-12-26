@@ -35,7 +35,6 @@
     GTE_CTC2(0, 6); \
     GTE_CTC2(0, 7)
 
-#ifdef NON_MATCHING
 /* Compiled, not hand-written (group D22): this draft gives the original's frame, its eleven
  * spill slots in the same places (0 to 0x28: the camera's position, len, the OT, the sprite's
  * three words, the two restart pointers, the z field's pointer) and its first 95 instructions
@@ -57,8 +56,9 @@
  * codes, then the tag and the sprite's words; the flat arm's in packet order): 18 aligned.
  * Group D64: the node steps in variables set twice (the loads in the original's order), x's low
  * half and x1 kept live past their ors, and rtpt with one nop before it: 4 aligned.
- * Left: x's low half in $v0 where the original's is in $v1, at the first node and in the loop
- * (local alloc's v0 is free over its life; in the original something holds it). */
+ * Group D69 (matched): x's low half one global pseudo for both nodes, and dy kept live past its
+ * andi (once at the first node, twice in the loop), so dy outranks it in global alloc, takes $v0,
+ * and the low half takes $v1, as the original. */
 // The skid marks' sprite: uv0 and clut, uv1 and tpage, uv2, uv3
 struct SkidSprite {
     u32 m_00;
@@ -168,6 +168,9 @@ void SkidMarksDrawSeen(SkidMarks *p, u8 *seen_) {
                 // (m_06, the pinned z1's m_16, m_0E), as the original
                 int dx;
                 int dy;
+                // x's low half, set at the first node and in the loop (D69): one global pseudo, which
+                // global alloc puts in $v1 once dy (kept live past it below) has taken $v0
+                u32 lo;
                 // pinned (D50): the original's $t1 (z1, also the m_16 loads' register), $s3 and
                 // $s4 (the corners, ahead of the constants and the z field's pointer for the s
                 // registers, so tp takes $fp and the z field's pointer is spilled, as the original)
@@ -191,9 +194,13 @@ void SkidMarksDrawSeen(SkidMarks *p, u8 *seen_) {
                 z += z1;
                 {
                     // A workaround (D64): x's low half kept live past the or (an empty asm, no
-                    // code), so local alloc doesn't give it the pinned xy0's $t7 (dying in the or
-                    // that sets it, it was tied to it); the same for x1 and its andi
-                    u32 lo = x & 0xFFFF;
+                    // code), so it doesn't take the pinned xy0's $t7 (dying in the or that sets
+                    // it); the same for x1 and its andi. And (D69) dy kept live past the andi, so
+                    // the two conflict and lo takes $v1 while dy keeps $v0, as the original (its
+                    // add comes after the andi there); the reads also weigh dy above lo in global
+                    // alloc (once here, twice in the loop: 4 aligned with one, 12 with none)
+                    lo = x & 0xFFFF;
+                    KEEP_LIVE(dy);
                     xy0 = lo | (y << 16);
                     KEEP_LIVE(lo);
                 }
@@ -229,7 +236,9 @@ void SkidMarksDrawSeen(SkidMarks *p, u8 *seen_) {
                         y += dy;
                         z += z1;
                         {
-                            u32 lo = x & 0xFFFF;
+                            lo = x & 0xFFFF;
+                            KEEP_LIVE(dy);
+                            KEEP_LIVE(dy);
                             xy0 = lo | (y << 16);
                             KEEP_LIVE(lo);
                         }
@@ -321,6 +330,3 @@ done:
     ((SkidMarksDrawn *)p)->m_drawn = n;
     gPacketNext = (u8 *)pk;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_07b", SkidMarksDrawSeen);
-#endif

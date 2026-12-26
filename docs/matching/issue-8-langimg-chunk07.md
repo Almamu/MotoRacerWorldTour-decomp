@@ -991,9 +991,9 @@ Scripted searches (`tools/try_func.py --aligned`), nothing under 98:
 - a greedy `tools/sweep.py` pass: 97 only with a `do` around
   `GTE_SET_ROT_VA` and noise swaps, not kept.
 
-## Group D69: `SkidMarksDrawSeen` (4 aligned, unchanged)
+## Group D69: `SkidMarksDrawSeen` (4 aligned to a match)
 
-Notes only. Local alloc traced on D64's code (`tools/localalloc_trace.py`).
+Matched, unparked and its `.s` deleted. It started with local alloc traced on D64's code (`tools/localalloc_trace.py`).
 
 - **Why x's low half takes `$v0`.** At the first node, `lo` (the `andi`)
   lives over halves [48,58) and is tried over [45,61). The only locals
@@ -1028,7 +1028,13 @@ Notes only. Local alloc traced on D64's code (`tools/localalloc_trace.py`).
   Without a `do`, `lo` (60000) outranks `dy` (52500) and takes `$v0`.
   Without `KEEP_LIVE(lo)` it is 53. With `lo` pinned to `$v1`, it is
   56-143: the pin moves `dx`.
-- So the original's `andi` comes before `y += dy` when registers are
-  allocated, and after it in sched2. Nothing here does both. Left:
-  find what weighs `dy` above `lo` without a loop note, or what makes
-  sched2 move the `andi` below the adds.
+- **The match: `dy` kept live past the `andi`.** `lo` stays the one
+  global pseudo, and its `andi` stays where sched1 puts it, next to the
+  `or`. A `KEEP_LIVE(dy)` between the `andi` and the `or` makes `dy`
+  conflict with `lo` without moving any insn. Its reads also add to
+  `dy`'s references: one at the first node and two in the loop put `dy`
+  above `lo` in global alloc. `dy` takes `$v0` and `lo` `$v1`, as the
+  original. With one read at each node it is 4 aligned (`lo` still goes
+  first), and with the `KEEP_LIVE` after the `or` it is 12 (`dy`'s life
+  is longer and its priority drops to 42000). `KEEP_LIVE(lo)` is still
+  needed: without it, 4.
