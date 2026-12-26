@@ -18,7 +18,7 @@ ring's first), a racer and its slot, a camera's state.
 |---|---|---|
 | `TrackReset` | matches | the entries sorted by kind (as chunk_04's `TrackGroupAi`, counts on the stack) |
 | `TrackUpdate` | matches | the race state's frame |
-| `TrackPlaceBike` | parked | an entry's place on the track stepped between two points' planes: 10 opcode runs out of place, 717 instructions for 715, 19 off aligned (wave 8, group 1k) |
+| `TrackPlaceBike` | matched | an entry's place on the track stepped between two points' planes; the track declared `Track *const t` (group D11b) |
 | `TrackSeek` | parked | a position along the track: registers (84 aligned, group 1s) |
 | `TrackLinePos` | parked | a position on the track, between two points, across a lane: a first draft (the track's sections, points and lanes are in `race.h`; 36 off, 20 aligned, group 1ah) |
 | `TrackGroupBehind` | matches | the highest kind index along a chain |
@@ -430,3 +430,17 @@ first (`a = (TrackGateList *)(sec * 20 + (int)t->m_lists);` for `a`, `b`
 or both, also reassigned in two steps) give that order but 25 aligned;
 the bounds check and the rejoin through `ns` instead of `sec` change
 nothing (CSE sees them equal).
+
+## Group D11b: `TrackPlaceBike` matches
+
+What was left (13 aligned, 717 instructions for 715) was the track's
+pointer, spilled to its home slot 0x70: the original reloads it above
+the `p->m_dist` store and twice more above stores where ours reloads it
+after them, and passes `$t2` to `TrackGap` where ours loads the slot
+again. Both are the slot's aliasing: declared `Track *const t`, its slot
+is `RTX_UNCHANGING_P` (as a method's `this` would be), `anti_dependence`
+says no store conflicts with reading it, so sched2 moves the reloads up
+and post-reload CSE keeps `$t2` as the track through the rival block's
+stores. 715 instructions, a match (docs/matching_techniques.md, "Calls
+and declarations"). The same declaration on `TrackSeek` and `TrackLinePos`
+changes nothing (84 and 20 aligned): their track isn't spilled.

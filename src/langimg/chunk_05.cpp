@@ -102,7 +102,6 @@ void TrackUpdate(Track *t, CModuleMr3 *w) {
     }
 }
 
-#ifdef NON_MATCHING
 /* An entry's place on the track stepped (docs/matching/issue-6-langimg-
  * chunk05.md): the planes across the points behind and ahead of it (their
  * headings) moved back or on until it's between them, its distance along
@@ -114,11 +113,11 @@ void TrackUpdate(Track *t, CModuleMr3 *w) {
  * the search's included, is made by PlaneOf with the point's address
  * written in the call. n2 is set again (&p->m_n2) just before the second
  * walk's test: the walk's hoisted &p->m_n2 is then a copy of n2's register,
- * as the original's, not p + 0x2C again. Left (10 opcode runs, 717
- * instructions for 715, 19 off aligned): the track's pointer reloaded from
- * the stack later than the original reloads it (three places), and the
- * rival's test passing it from memory where the original copies $t2 (and
- * t->m_84 = -1 without a reload, across a label: a pseudo of its own). */
+ * as the original's, not p + 0x2C again. The track is `Track *const t`
+ * (as a method's `this` would be): its stack slot is then unchanging, so
+ * stores through pointers don't kill a reload of it (sched2 lifts the
+ * reloads above them, and post-reload CSE copies $t2 for the rival's
+ * call). */
 // The plane through a track point, across its heading: its normal and distance
 // An entry by its index, or none: as RaceGetEntry, with the null set first
 static inline RaceEntry *EntryAt(Race *r, int i) {
@@ -137,7 +136,7 @@ static inline int PlaneOf(Vector3 *n, TrackGate *q) {
     return -VecDotFix(n, &q->m_pos);
 }
 
-void TrackPlaceBike(Track *t, int i, CModuleMr3 *w, int again) {
+void TrackPlaceBike(Track *const t, int i, CModuleMr3 *w, int again) {
     Race *r0 = w->m_race;
     RaceEntry *e = 0;
 
@@ -337,9 +336,6 @@ void TrackPlaceBike(Track *t, int i, CModuleMr3 *w, int again) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_05", TrackPlaceBike);
-#endif
 
 #ifdef NON_MATCHING
 /* Registers mostly (84 aligned, 11 opcode runs out of place, 4

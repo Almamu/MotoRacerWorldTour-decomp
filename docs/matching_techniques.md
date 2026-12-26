@@ -4585,6 +4585,21 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   the name's tail through `void Clear27(void *, int, unsigned) asm("memset")`
   gave both (77 to 57 off).
 
+- **A spilled parameter reloaded early, or copied from a register past
+  stores: declare it `const`.** A parameter declared `T *const p` (as a
+  method's `this` is) gets an unchanging stack slot (`RTX_UNCHANGING_P`,
+  function.c's `assign_parms`), and alias.c's `anti_dependence` says no
+  store conflicts with an unchanging read. When the pseudo is spilled to
+  its home slot, sched2 can then lift its reloads above stores through
+  pointers, and post-reload CSE (`reload_cse_regs`) keeps knowing that a
+  register reloaded earlier still holds it, so a later use copies that
+  register (`addu $a0, $t2, $zero`) instead of loading again. The sign: the
+  original's reloads of an argument sit above a field's store where ours
+  sit below it, or it passes a register where ours reloads from the slot.
+  chunk_05's `TrackPlaceBike` (13 aligned, 717 instructions for 715, to a
+  match with `Track *const t`, group D11b). A copy of the parameter in a
+  local doesn't do it: CSE folds the copy back into the parameter.
+
 ## Register allocation
 
 What's left once the instructions are right is usually register choice.
