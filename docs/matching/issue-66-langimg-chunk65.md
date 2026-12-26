@@ -608,3 +608,16 @@ the GT4's `z * 4`. No C shape tried so far gives both.
 A script removed each `do { } while (0)`, register pin and `OPAQUE`/`DELAY_SLOT_BARRIER`/`CLOBBER_REG` from every parked function, one at a time, then every subset of a function's `do`s (six or fewer) and a greedy combination, measured with `tools/try_func.py --aligned`. Removals that leave the count where it was are dropped too: the plainer code is closer to the original's. Results here:
 
 `RndDrawQuad`: still 17 aligned without three `do`s (the gouraud packet's `((u8 *)p)[3] = 0xC`, `p[2] = xy0` and `p[1] = ca | c24`) and without the third screen position's `$t6` pin (it takes `$t6` by itself). Its other twelve pins, six `OPAQUE`s and four `do`s are still needed (18 to 65 aligned without one).
+
+## Group D28
+
+`RndDrawQuad` (17 aligned). Group X3's lead (`$a0` busy at the link
+but free for the GT4's `z * 4`; a block-local `zz` had `z`'s register
+follow it by global alloc's copy preference because `z` dies at the
+shift) with the new `KEEP_LIVE` (an empty volatile asm reading `z`, which
+flow can't delete as it did `OPAQUE(z)`): `int zz = z * 4;
+KEEP_LIVE(z);` in each branch is 28 (`z` and `code` swap `$t0`/`$t1`);
+with `z` pinned to `$t1` as well, 21 (the GT4's `sll` lands in `$a2`,
+the asm being a barrier that keeps it above `ca`'s store), the
+`KEEP_LIVE` after the link 22, after the entry 25. Not kept.
+

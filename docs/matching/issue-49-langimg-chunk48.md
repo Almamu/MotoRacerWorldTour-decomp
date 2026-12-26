@@ -565,3 +565,15 @@ Tried:
 
 Any change to `MulRot48`'s parameters or body moves the global
 allocation.
+
+## Group D28
+
+`func_800716A0` (17 aligned), read again, not changed: the original's
+`lw $t2, 0x138($sp)` before the init loop is dead, `$t2` being loaded
+again from 0x134 before its first use (0x800717B0's `beq $t2, $t1`), and
+so is the -1 in `$v1`. So they are the sets of two movables hoisted out
+of the walk whose uses went, presumably left by reload (a pseudo
+with no register whose uses become the stack slot it's equivalent to);
+the next try is the register pressure in the walk, not the shape.
+`func_80071ED8` not tried.
+

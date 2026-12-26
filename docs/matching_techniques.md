@@ -2630,6 +2630,22 @@ The use has to fall between the givs whose order it fixes: in the third
 arm, after the `m_B0` and `sel` givs' last uses, it went before theirs too
 (2 to 4).
 
+**Stores through copies of one pointer: `do { } while (0)`s around
+them.** A run of stores where the original copies a pointer (`addu $a1,
+$a0, $zero`) and stores through each copy, with no loop in sight, is
+loop.c's: each `do { } while (0)` is a loop, its stores' addresses are
+givs, and the reduced giv is a fresh register set from the base before
+the loop (an inner loop's from the outer's reduced one, so a copy of a
+copy). CSE doesn't merge them again: they're made after it. chunk_57's
+`func_8008388C` stores five fields of one row with the row in `$a0` and
+three copies; its two arms with the stores grouped
+`do { 08; 04; } do { 10; do { 18; 1C; } }` and
+`do { 08; do { 04; do { 18; 1C; } } }` went from 23 to 12 aligned (a
+script tried every nesting of up to three or four loops per arm; inline
+helpers taking the row, plain or nested, lose the copies). Which copy
+each store uses comes from the nesting; the original's isn't found yet
+(group D28).
+
 **A sum's last steps in a variable set twice.** For a depth index built
 as `z + a + b + c - d` then masked, where the original keeps the first
 adds in the mfc2'd `z`'s register, the subtraction in a register of its

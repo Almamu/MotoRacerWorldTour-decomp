@@ -896,3 +896,16 @@ chunk now includes `match.h`). The dead `v = 0;` at the end is still
 needed (2 aligned without it, the load then in `w`'s register). The
 earlier tail's `do`s around the draw mode and `ot` went.
 
+`func_8008388C` 23 to 12 aligned, from the row's copies: they are
+loop.c's reduced givs, so the stores are grouped in `do { } while (0)`s
+(matching_techniques.md, "Stores through copies of one pointer"). A
+script tried each nesting of up to four loops in the else arm (best
+`do { 08; do { 04; do { 18; 1C; } } }`, 20), then up to three in the c
+arm on top of it (`do { 08; 04; } do { 10; do { 18; 1C; } }`, 12; the
+same inside an outer `do`, 12). Left: the c arm's 0x10 and the else
+arm's 0x18 are stored through a copy of the row made before the first
+store, where ours copy another copy later. Loops around single stores
+inside the first (`do { 04; do { 10; } 18; do { 1C; } }`), `OPAQUE(w)`, a
+copy of `w`, and `w` pinned to `$t0` (where the original moves it) are
+all worse (17 to 60).
+
