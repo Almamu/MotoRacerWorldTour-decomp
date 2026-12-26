@@ -479,3 +479,9 @@ the camera into `$s0`.
   copies `x` and `y` out of `$a1`/`$a2` (to `$t2`/`$t1`) and loads
   `gDrawBuffer` into `$a1`. Ours keeps `x` in `$a1` (global alloc's `buf`
   avoids the register `x` prefers).
+
+## Group X1: today's techniques, swept over the parked functions
+
+A script applied each of the day's transformations (a macro's or a sweep's `do { } while (0)` as a plain block or dropped, struct-order stores, chained assignments split or joined, a global read as a one-element table or through a one-field struct alias, each local's type) one at a time to every parked function, then greedily combined the ones that helped. Here:
+
+`DisplayDrawArea`: 91 to 58 aligned with `ADD_PRIM52` a plain block (FontDrawEditing's finding), except the first branch's second link, which keeps a `do` (written as a `do` around that one call: 58 with it, 80 with every link a block). The matched `func_80079C50`, the macro's other user, is unchanged. Left: registers.

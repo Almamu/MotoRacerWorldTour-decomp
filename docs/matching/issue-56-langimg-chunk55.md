@@ -557,3 +557,11 @@ around the old macro).
   minutes at `-j4` (45 default weights, 52.9k iterations; 45 with the
   junk passes off and reordering raised, `--keep-prob 0.4`, 65.6k):
   nothing tied or better (base score 40).
+
+## Group X1: today's techniques, swept over the parked functions
+
+A script applied each of the day's transformations (a macro's or a sweep's `do { } while (0)` as a plain block or dropped, struct-order stores, chained assignments split or joined, a global read as a one-element table or through a one-field struct alias, each local's type) one at a time to every parked function, then greedily combined the ones that helped. Here:
+
+`FontDraw`: 46 to 29 aligned. The icon width's `do` dropped (34; with `ADD_PRIM55` a block it no longer helps), and the closing packet's colour word stored before its tag (`p[1] = ...; p[0] = 0x01000000;`, 29): the original builds `0xE1000200` before the tag's `0x01000000`. The icon's own packet the same way puts its order right too but costs one register (30). Left: the x0/space/ys rotation.
+
+`FontDrawKerned`: 134 to 122 aligned, the spacing's and the glyph position's `do`s dropped and the first closing packet stored colour word first, as in `FontDraw` (the second closing packet that way is worse, 127).

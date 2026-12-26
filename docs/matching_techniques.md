@@ -582,6 +582,11 @@ original has the `%hi` in a register of its own (`lui $v1`, `lw $t0,
 address, splits it into a `%hi` pseudo, and the `%lo` folds into the
 load. chunk_37's `Mr3PlacesLayout`, 5 to 1 aligned. A pointer to the
 global (`u8 **pg = &D_800CC088; g = *pg;`) folds back into the macro.
+The same declaration fixes a scalar that the original loads with
+`lui`/`lw` though it's small enough for `$gp` (declared `extern int x;`,
+GCC makes it `$gp`-relative): chunk_34's `func_800557C4` reads
+`D_800D5FC8` and `D_800C9EF4` that way, 215 to 170 aligned with both as
+tables (group X1).
 
 ### Small globals (`$gp`)
 
@@ -728,6 +733,14 @@ lib/sound changed. It replaced chunk_00c's `-fno-rerun-cse-after-loop`,
 which had got `func_80012F7C` its `la`s by keeping CSE's second pass from
 seeing them together (group D1b).
 
+Outside lib/sound it does little. Group X1 built every chunk with parked
+functions with a cc1-only `-G` of 4, 16, 64, 256, 1024, 4096 and 65536:
+only chunk_17's `CockpitDraw` (42 to 41 aligned, from `-G64`) and chunk_57's
+`func_80084E1C` (164 to 160, from `-G256`) improve, each leaving every
+matched function of its chunk unchanged; most chunks don't move at all, and
+`-G0` changes nearly everything. So the game's own code was most likely
+built with the target's `-G8` throughout.
+
 ### Divisions
 
 GCC 2.9x leaves a division to the assembler (`div $2,$3,$4`), which
@@ -783,6 +796,10 @@ order (the struct's or the array's) before anything else: chunk_67's
 asm's interleaved order (m01, m10, m00, m02, ...), and matched at once
 with the products in their `mult` order and the nine elements stored
 m00 to m22.
+The same goes for a two-word packet: chunk_55's `FontDraw` and
+`FontDrawKerned` build their closing packet's colour word
+(`0xE1000200 | ...`) before the tag's `0x01000000`, and written `p[1] =
+...; p[0] = 0x01000000;` they gain 5 and 4 aligned (group X1).
 
 - **One store, not one per branch.** `if (c) x |= 4; else x |= 2;` gives
   two identical stores that GCC merges into one only after scheduling,
@@ -2820,6 +2837,12 @@ the `addiu` stays.
   clamp and block-local forms in docs/matching/issue-16-langimg-chunk15.md).
   Chunk_16's `func_80032A14` and `MotoTurn` (Open problems) look like
   the same case.
+  Group X1 swept it (each pointer local set once from a member access,
+  written out at every use) over the parked functions: chunk_13's
+  `MotoGroundContacts` 67 to 56 aligned (`b->m_nextState`), chunk_35's
+  `func_80057814` 28 to 25 (`o->m_race`), chunk_63's `AnimDrawKind1Lit` 87
+  to 86 (`a->m_model`), chunk_32's `func_8005215C` 12 to 11 (`o->m_C4`); 59
+  others no closer.
 - **A global's address in a pointer local of its own, then the index
   added.** When the original's `lui`/`addiu` of a table comes earlier than
   ours (before stores that come before it in the source), take the
@@ -5394,7 +5417,14 @@ original's `$a1`.
   original's `$a1`/`$a2`: `FontDrawEditing` matched with it (and its
   last entry indexed as `gOt + z` rather than shifted into a byte
   offset). When an asm macro's temporaries sit one or two registers low,
-  try the macro without the `do`.
+  try the macro without the `do`. Group X1 swept this over every parked
+  function: as a block it also took chunk_52's `DisplayDrawArea` from 91
+  to 58 aligned (with one link, the first branch's second, still in a
+  `do`: each use can want either), chunk_58's `SET_AREA58` and chunk_61b's
+  `ADD_PRIM61` 15 and 10 off their functions. Once the macro is a block,
+  check the sweep `do`s kept around it: several had been tuned to the old
+  macro and now cost (chunk_55's `FontDraw` 46 to 34 with one dropped,
+  chunk_27's `CModuleMenuStart`, chunk_63's `AnimDrawKind1Lit`).
 - **A block local that dies twice is global alloc's.** Local alloc only
   takes a pseudo that is used in one block and dies once (local-alloc.c
   gives a quantity only to `REG_N_DEATHS == 1`; the `.lreg` dump says

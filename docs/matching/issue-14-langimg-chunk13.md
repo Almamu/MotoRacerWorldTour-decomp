@@ -198,3 +198,7 @@ stores or loads with no call between them).
 `MotoGroundContacts` (42 aligned) with `-mno-split-addresses`,
 `-fmove-all-movables` or `-msplit-addresses`: the same; `-fno-gcse` 269.
 The chunk's default flags stay.
+
+## Group X1: today's techniques, swept over the parked functions
+
+`MotoGroundContacts`: 67 to 56 aligned with the next state's local (`mm = b->m_nextState`) dropped and each use written `b->m_nextState->...` (chunk_15's `MotoPoseParts` finding, matching_techniques.md "Pointers and locals"). 1391 instructions built for the original's 1390. The other transformations of the sweep (the `do`s, local types, store order, globals as tables) didn't help.

@@ -256,3 +256,9 @@ original's `$s4` and `$s5`.
   the third quad's tag without its `do { } while (0)`: 157). Not
   committed; `-fno-expensive-optimizations` (chunk_61's flag) changes
   neither version.
+
+## Group X1: today's techniques, swept over the parked functions
+
+A script applied each of the day's transformations (a macro's or a sweep's `do { } while (0)` as a plain block or dropped, struct-order stores, chained assignments split or joined, a global read as a one-element table or through a one-field struct alias, each local's type) one at a time to every parked function, then greedily combined the ones that helped. Here:
+
+`func_8008C884`: 145 to 114 aligned: `ADD_PRIM61` a plain block (135), the last step's `do` dropped (124), `gOt` read as a table (`gOtArr61[0]`, 119), the fading grid's column count `nx` a `short` (114).

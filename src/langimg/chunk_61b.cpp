@@ -255,12 +255,14 @@ struct Tile61 {
 
 // ui.h's ADD_PRIM: packet p linked in at ordering table entry ot
 #define ADD_PRIM61(ot, p) \
-    do { \
+    { \
         u_long _l, _p; \
         __asm__ volatile("lwl %0, 2(%2)\n\tsll %1, %3, 8\n\tswl %0, 2(%3)\n\tswl %1, 2(%2)" \
                          : "=&r"(_l), "=&r"(_p) \
                          : "r"(ot), "r"(p)); \
-    } while (0)
+    }
+// gOt read as a table: its high half then gets a register of its own (as chunk_52's gOtArr)
+extern u_long *gOtArr61[] asm("gOt");
 // The ordering table entry z, or the last one
 static inline int OtZ61(int z) {
     int n = gOtBuffer->m_len;
@@ -276,7 +278,9 @@ static inline int OtZ61(int z) {
  * layer's second word); fixed (1), its four tiles' images 5 by 3 times each
  * around the scroll, each tile then its texture page's mode; fading (2), a
  * grid of four-colour quads, 2 by 2 cells each, over the screen.
- * Parked, 255 off (145 aligned, from 176 with a greedy tools/sweep.py pass:
+ * Parked, 272 off, 114 aligned since group X1 (ADD_PRIM61 a plain block
+ * rather than a `do`: 135; the last step's `do` dropped: 124; gOt read as
+ * a table, gOtArr61[0]: 119; nx a short: 114). Before, 255 off (145 aligned, from 176 with a greedy tools/sweep.py pass:
  * four do { } while (0), two stores after their links): registers and
  * scheduling throughout. Its constants are
  * hoisted into saved registers (the chunk's -fmove-all-movables), the
@@ -332,7 +336,7 @@ void func_8008C884(Zone61 *z) {
                     }
                     p[2] = (px & 0xFFFF) | (py << 16);
                     p[3] = *(u16 *)&t->m_00 | (t->m_02 << 16);
-                    ADD_PRIM61(gOt + OtZ61(1), gPacketNext);
+                    ADD_PRIM61(gOtArr61[0] + OtZ61(1), gPacketNext);
                     p[4] = wh;
                     gPacketNext += 0x14;
                 }
@@ -342,14 +346,15 @@ void func_8008C884(Zone61 *z) {
             p = (u32 *)gPacketNext;
             p[0] = 0x01000000;
             p[1] = (t->m_06 & 0x1FF) | 0xE1000200;
-            ADD_PRIM61(gOt + OtZ61(1), gPacketNext);
+            ADD_PRIM61(gOtArr61[0] + OtZ61(1), gPacketNext);
             tp++;
             gPacketNext += 8;
         }
         break;
     }
     case 2: {
-        int w2, nx, ch, h2, ny;
+        int w2, ch, h2, ny;
+        s16 nx;
 
         w = z->m_18;
         w2 = w * 2;
@@ -378,7 +383,7 @@ void func_8008C884(Zone61 *z) {
                 p[3] = x1 | y0;
                 p[4] = x0 | y1;
                 p[5] = x1 | y1;
-                ADD_PRIM61(gOt + 1, gPacketNext);
+                ADD_PRIM61(gOtArr61[0] + 1, gPacketNext);
                 gPacketNext += 0x18;
                 p = (u32 *)gPacketNext;
                 p[0] = 0x05000000;
@@ -386,7 +391,7 @@ void func_8008C884(Zone61 *z) {
                 p[2] = x1 | y0;
                 p[3] = x2 | y0;
                 p[4] = x1 | y1;
-                ADD_PRIM61(gOt + 1, gPacketNext);
+                ADD_PRIM61(gOtArr61[0] + 1, gPacketNext);
                 p[5] = x2 | y1;
                 gPacketNext += 0x18;
                 p = (u32 *)gPacketNext;
@@ -398,7 +403,7 @@ void func_8008C884(Zone61 *z) {
                 p[3] = x1 | y1;
                 p[4] = x0 | y2;
                 p[5] = x1 | y2;
-                ADD_PRIM61(gOt + 1, gPacketNext);
+                ADD_PRIM61(gOtArr61[0] + 1, gPacketNext);
                 gPacketNext += 0x18;
                 p = (u32 *)gPacketNext;
                 p[0] = 0x05000000;
@@ -407,10 +412,8 @@ void func_8008C884(Zone61 *z) {
                 p[3] = x2 | y1;
                 p[4] = x1 | y2;
                 p[5] = x2 | y2;
-                ADD_PRIM61(gOt + 1, gPacketNext);
-                do {
-                    gPacketNext += 0x18;
-                } while (0);
+                ADD_PRIM61(gOtArr61[0] + 1, gPacketNext);
+                gPacketNext += 0x18;
                 ox += w2;
             }
             oy += h2;

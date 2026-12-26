@@ -544,8 +544,10 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_63", AnimDrawKind1);
  * it: once with the environment map's UVs and the lit colours, then with its
  * own texture over it.
  *
- * NON_MATCHING: the frame is the original's, 851 instructions where the
- * original has 849, 95 differ aligned. Left: m and the face loop's
+ * NON_MATCHING: the frame is the original's, 850 instructions where the
+ * original has 849, 86 differ aligned (95 before group X1
+ * dropped the `do` around the model's shift, 87 to 86 with the model read
+ * as a->m_model at each use, no local). Left: m and the face loop's
  * 0x07000000 swap $s4/$s5, the scratchpad's stores at the top come out
  * in another order (the original keeps them in source order, the globals'
  * loads moved up), and AnimDrawKind1's s/bias order and depth sum. The
@@ -580,7 +582,6 @@ void AnimDrawKind1Lit(Anim *a, MATRIX *m) {
     u_long *ot;
     int cnt;
     int col;
-    AnimModel *model;
     u8 *spad;
     AnimFaceGroup *g;
     int i;
@@ -619,29 +620,26 @@ void AnimDrawKind1Lit(Anim *a, MATRIX *m) {
     *(short *)0x1F8003EA = D_800CBCD0;
     *(int *)0x1F8003E4 = D_800CBCC0;
     GTE_MTC2(-1, 6);
-    model = a->m_model;
     *(short *)0x1F8003EC = D_800CBCA4->m_02;
-    order = model->m_order;
-    ng = model->m_groupCount;
-    g = model->m_groups;
+    order = a->m_model->m_order;
+    ng = a->m_model->m_groupCount;
+    g = a->m_model->m_groups;
     {
         int t = ng - 1;
 
         i = a->m_count + t;
     }
-    do {
-        sh = model->m_shift;
-    } while (0);
+    sh = a->m_model->m_shift;
     chans = a->m_chans;
     bias = -a->m_depthBias;
     // The scale computed here and copied into its own variable where it's
     // first used (the original's addu $t2/$t1 there): CSE keeps the copy as
     // scale lives past the depth clamp's branches.
     sc = 0x1000 << sh;
-    nrms = model->m_normals;
-    pts = model->m_points;
+    nrms = a->m_model->m_normals;
+    pts = a->m_model->m_points;
     // size is the face loop's packet size too, as AnimDrawKind1's
-    size = MULSHIFT(model->m_size, 0x1199, 12);
+    size = MULSHIFT(a->m_model->m_size, 0x1199, 12);
     l = gCamera->m_lens;
     scale = sc;
     w = (scale >> 8) * l->m_14;

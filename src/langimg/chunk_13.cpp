@@ -67,7 +67,10 @@ int MotoGroundAt(CobjetMotoHumain *b, CollPos *g, Vector3 *p, Vector3 *n, int y,
 }
 
 #ifdef NON_MATCHING
-/* 961 of 1390 instructions differ, 42 aligned (1189 off, 78 aligned before
+/* 1209 of 1390 instructions differ, 56 aligned (1391 built) since group X1:
+ * the next state read as b->m_nextState at each use, no local for it
+ * (MotoPoseParts's finding). 961 off, 67 aligned before (on main the 42
+ * below had drifted to 67). Earlier: 961 of 1390, 42 aligned (1189 off, 78 aligned before
  * group 1x's greedy sweep: the two vector helpers called as void, a do and
  * a split). */
 /* The bike's wheels on the ground (from chunk_38): the front and back
@@ -510,9 +513,8 @@ void MotoGroundContacts(CobjetMotoHumain *b, Vector3 *p0, Vector3 *n0, Vector3 *
                 b->m_rearWheel.vy = top;
                 b->m_nextState->m_backDown = 1;
                 if (b->m_58) {
-                    MotoState *mm = b->m_nextState;
 
-                    if (!mm->m_frontDown) {
+                    if (!b->m_nextState->m_frontDown) {
                         int up = b->m_velocity.vy > -0x20000;
 
                         if (!b->m_lastState->m_onGround && b->m_airTime > 200) {
@@ -525,12 +527,13 @@ void MotoGroundContacts(CobjetMotoHumain *b, Vector3 *p0, Vector3 *n0, Vector3 *
                             int dy = b->m_rearWheel.vy - e.vy;
 
                             if (dy > 0) {
-                                mm->m_pos.vy += dy;
+                                b->m_nextState->m_pos.vy += dy;
                                 b->m_frontWheel.vy += dy;
                             }
                         } else {
                             int o = b->m_frontWheel.vy;
-                            int n = mm->m_pos.vy + (mm->m_pos.vy - b->m_rearWheel.vy);
+                            int n = b->m_nextState->m_pos.vy +
+                                    (b->m_nextState->m_pos.vy - b->m_rearWheel.vy);
 
                             b->m_frontWheel.vy = n;
                             if (o < n) {
@@ -543,11 +546,11 @@ void MotoGroundContacts(CobjetMotoHumain *b, Vector3 *p0, Vector3 *n0, Vector3 *
                                 moved = 1;
                                 if (t2 >= n) {
                                     b->m_frontWheel.vy = t2;
-                                    mm->m_frontDown = 1;
+                                    b->m_nextState->m_frontDown = 1;
                                 } else if (y2 + m2->m_B4 - m2->m_C0 >= n) {
-                                    mm->m_frontDown = 1;
+                                    b->m_nextState->m_frontDown = 1;
                                 } else {
-                                    mm->m_frontDown = 0;
+                                    b->m_nextState->m_frontDown = 0;
                                 }
                             }
                         }

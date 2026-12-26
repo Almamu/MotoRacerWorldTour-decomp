@@ -491,18 +491,19 @@ void func_80085C28(Set58 *o);
 
 // A draw area packet for a rectangle, in the buffer being drawn
 #define SET_AREA58(p, x, y, w, h) \
-    do { \
+    { \
         int bank; \
 \
         (p)[0] = 0x02000000; \
         bank = gDrawBuffer << 8; \
         (p)[1] = 0xE3000000 | ((((y) + bank) & 0x3FF) << 10) | ((x) & 0x3FF); \
         (p)[2] = 0xE4000000 | ((((y) + (h) + bank) & 0x3FF) << 10) | (((x) + (w)) & 0x3FF); \
-    } while (0)
+    }
 
 #ifdef NON_MATCHING
 // The start lights' packets and sprites in the original's order and shape, the constants in its
-// saved registers (88 aligned, group D4). gPacketNext through a one-field struct alias: GCC takes a
+// saved registers (88 aligned, group D4; 73 since group X1, 457 built for 458: SET_AREA58 a plain
+// block rather than a `do`, and the width's decrement without its `do`). gPacketNext through a one-field struct alias: GCC takes a
 // plain scalar global for one the packets' stores can't reach and keeps it in a register, the
 // original reloads it before each link; the images read as an array field for the base-first
 // address. Left: the two draw areas link and step through copies of the packet pointer, and the
@@ -521,9 +522,7 @@ void func_80085C28(Set58 *o) {
         u_long *p;
 
         ScreenGetRect(gScreen, &r);
-        do {
-            r.w--;
-        } while (0);
+        r.w--;
         r.h--;
         p = (u_long *)gPN58.m_next;
         SET_AREA58(p, r.x, r.y, r.w, r.h);
