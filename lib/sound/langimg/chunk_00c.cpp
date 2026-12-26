@@ -165,25 +165,23 @@ SoundSlot *func_80013348(u32 handle) {
 }
 
 #ifdef NON_MATCHING
-/* Equivalent; the order of the slot's stores and the serial number's
- * load */
+/* Equivalent; the original loads the serial number (and the flags) before
+ * the slot's first stores, where this build reads it after them (9 off
+ * aligned). id is passed on: the original leaves $a0 as it is. */
 /* Starts sound id in a free slot; returns its handle, or -1. */
 int func_800133A0(int id) {
     int h = -1;
-    int serial;
     SoundSlot *slot;
 
     if (id != -1) {
-        h = func_80013108(-1);
+        h = func_80013108(id);
         if (h != -1) {
             slot = &D_800CA0F8[h];
-            h = (h & 0x1F) | ((id & 0x3FF) << 5);
-            serial = D_800C9F4C;
             slot->unk0 = id;
             slot->unk4 = 0;
-            h |= serial << 16;
-            slot->unk2 = serial;
-            D_800C9F4C = (serial + 1) & 0xFFFF;
+            h = (h & 0x1F) | ((id & 0x3FF) << 5) | (D_800C9F4C << 16);
+            slot->unk2 = D_800C9F4C;
+            D_800C9F4C = (D_800C9F4C + 1) & 0xFFFF;
             slot->unk6 |= 1;
         }
     }

@@ -6,17 +6,14 @@
  * sound engine's with s8 ones: callers extend to 16 bits. */
 #define SET_CD_VOLUME(v) ((void (*)(int, short, short))func_80011820)(0, v, v)
 
-#ifdef NON_MATCHING
-/* Equivalent; the original keeps the variables' %hi parts in saved
- * registers in another order (D_800CC4EC's in $s1, D_800B877C's in $s3)
- * and computes the fades' step in other registers */
 /* Once a frame: watches the drive and runs the player's states (9: start
- * a track, 10 and 13: fade, 7: fade out and stop, 12 and 15: go on). */
+ * a track, 10 and 13: fade, 7: fade out and stop, 12 and 15: go on).
+ * Each fade's step is subtracted in one statement, before the count goes
+ * up: through a variable, or counted first, the registers differ. */
 void func_80014CB8(void) {
     u8 param[8];
     u8 result[8];
     int status;
-    int step;
 
     if (!D_800B8784 || D_800B8744 == 11 || !D_800B8744) {
         return;
@@ -50,9 +47,8 @@ void func_80014CB8(void) {
             CdControlF(9, 0);
             D_800B8744 = 12;
         }
-        step = (D_800B8780 << 16) / D_800B877C;
+        D_800CC4D8 -= (D_800B8780 << 16) / D_800B877C;
         D_800CC4EC++;
-        D_800CC4D8 -= step;
     } else if (D_800B8744 == 12) {
         SET_CD_VOLUME(D_800B8780);
         param[0] = 3;
@@ -70,9 +66,8 @@ void func_80014CB8(void) {
             CdControlF(9, 0);
             D_800B8744 = 0;
         }
-        step = (D_800B8780 << 16) / D_800B877C;
+        D_800CC4D8 -= (D_800B8780 << 16) / D_800B877C;
         D_800CC4EC++;
-        D_800CC4D8 -= step;
     }
     if (D_800B8744 == 13) {
         SET_CD_VOLUME(D_800CC4D8 >> 16);
@@ -80,9 +75,8 @@ void func_80014CB8(void) {
             CdControlF(9, 0);
             D_800B8744 = 14;
         }
-        step = (D_800B8780 << 16) / D_800B877C;
+        D_800CC4D8 -= (D_800B8780 << 16) / D_800B877C;
         D_800CC4EC++;
-        D_800CC4D8 -= step;
     }
     if (D_800B8744 == 15) {
         SET_CD_VOLUME(D_800B8780);
@@ -90,9 +84,6 @@ void func_80014CB8(void) {
         D_800B8744 = 11;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_01b", func_80014CB8);
-#endif
 
 /* The drive's callback: notes errors and, at the end of a track, goes on
  * to the next one (or back to the first when looping). */

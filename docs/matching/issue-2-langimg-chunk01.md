@@ -10,7 +10,7 @@ at 0x80014CB8 (docs/libraries.md):
 | `lib/sound/langimg/chunk_01.cpp` | 3D sounds: a world of 64 emitters and 2 listeners, a note map, the emitters' frame | 0x80013764-0x80014CB8 | `lib/sound`'s, with `-G0` (`langimg.chunk_01_G`) |
 | `lib/cdaudio/langimg/chunk_01b.cpp` | CD audio: music tracks played from the disc, fades, the drive's callback | 0x80014CB8-0x80015798 | GCC 2.91.66, `-G0`, split addresses, checked divisions (`LIB_cdaudio_*`) |
 
-36 + 17 functions: 51 match, 2 are parked.
+36 + 17 functions: all 53 match.
 
 ## How the settings were found
 
@@ -43,7 +43,7 @@ number (18).
 
 | Function | State | Notes |
 |---|---|---|
-| `func_80013764` | parked | the emitter's frame; registers only (3 off) |
+| `func_80013764` | matches | (group D1) the note's address as an integer sum, index first |
 | `func_80013BA0`, `func_80013BD4`, `func_80013CFC` | match | |
 | `func_80013DB8`, `func_80013DE0` | match | |
 | `func_80013E64` | matches | one counter for both loops, the first compared unsigned |
@@ -101,7 +101,7 @@ A small CD player: a state (`D_800B8744`: 9 start, 11 playing, 10/13 fade,
 
 | Function | State | Notes |
 |---|---|---|
-| `func_80014CB8` | parked | the player's tick; saved registers for the `%hi` parts (69 off) |
+| `func_80014CB8` | matches | (group D1) the fades' step subtracted in one statement |
 | `func_800150E4` | matches | the drive's callback |
 | `func_800151F0`, `func_80015438`, `func_80015650`, `func_80015678` | match | split addresses |
 | `func_80015200` | matches | `D_800B8778` volatile |
@@ -137,6 +137,24 @@ A small CD player: a state (`D_800B8744`: 9 start, 11 playing, 10/13 fade,
   scheduling around its call
   (matching_techniques.md, `tools/sweep.py ret`). A parked function is
   worth re-trying after its callees' declarations change.
+
+- **`func_80013764`** (group D1), 3 off to matching: the note's flags
+  cleared at the end (`*nf = f & ~0xC00`) through `(u16 *)(e->unkE * 44
+  + (int)D_800C4744 + 4)`. As a pointer sum, `D_800C4744 + e->unkE *
+  44`, C puts the pointer first whichever way it's written, and the
+  `addu` took the base's register for its result
+  (`addu $a1, $a1, $v0`); with integers the index stays first and
+  takes it (`addu $v0, $v0, $a1`), as the original.
+- **`func_80014CB8`** (group D1), 48 aligned to matching: each fade
+  ended `step = (D_800B8780 << 16) / D_800B877C; D_800CC4EC++;
+  D_800CC4D8 -= step;`, and the original reads `D_800CC4EC` only after
+  the division, reloading just `D_800B877C` in the branch before it.
+  `D_800CC4D8 -= (D_800B8780 << 16) / D_800B877C; D_800CC4EC++;`
+  matches (found with `tools/sweep.py edits`): the count is then read
+  after the division, as in the original, and not again in the branch
+  before it. The parked comment blamed the `%hi` parts' saved
+  registers, which were right all along; the loads' registers were what
+  differed.
 
 ## What went wrong on the way
 
