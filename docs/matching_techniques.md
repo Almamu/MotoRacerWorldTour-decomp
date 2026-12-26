@@ -6436,6 +6436,17 @@ two (or two merged into one).
   first wrong register appears, rebuild, and only then look at the
   next; then try removing the earlier workarounds and each pin (an
   `x0` pin tried on the way was not needed in the end).
+  A pin of a pointer parameter is a local set from it (`void
+  AnimDrawKind1Lit(Anim *a, MATRIX *m0) { register MATRIX *m asm("$20")
+  = m0;`; chunk_63, 86 to 60 aligned, which also moved the value that had
+  `m`'s register to the one the original gives it). For an inline used
+  twice where only one call's registers are wrong, pin the local in a copy
+  of the inline used at that call (chunk_34's `CountPlayers34b`, its count
+  in `$a1`: `func_800557C4` 120 to 110). Pins hurt where the value is a
+  loop's hoisted constant: written as pinned locals set before the loop
+  (chunk_61b's `func_8008C884`, five constants in the original's saved
+  registers) the parameter moved and the count went from 104 to 163
+  (group D21).
 - **What a pin costs: the scheduler's boost for a pseudo set once.**
   sched1 raises a pseudo set once to the top priority when it becomes
   ready, scheduling it just above its use; a pinned value is a hard
@@ -6452,6 +6463,14 @@ two (or two merged into one).
   differences were only which saved register held which address, took it
   from 26 to 153-167 aligned, 7 to 11 instructions longer: the allocation
   around it changes wholesale. Pins work best on temporaries.
+- **A pointer set after the loop's hoisted constants: index, don't step.**
+  In chunk_61b's `func_8008C884` the original sets the tiles' pointer
+  (`addiu $s2, $s0, 0x60`) after the constants loop.c hoisted out of the
+  tile loop; a pointer variable set before the loop and stepped at its end
+  is set before them, whatever register it's pinned to. `Tile61 *t =
+  ((Tile61 **)&z->m_60)[i];` lets strength reduction make the pointer,
+  which loop.c puts after the hoisted insns, as the original's (group
+  D21).
 - **A `u16` local, sign-extended where it's used.** chunk_60's
   `func_8008A250` loads two `short` fields with `lhu` and sign-extends
   them (`sll`, `sra` 16) only where they're tested and divided by. A

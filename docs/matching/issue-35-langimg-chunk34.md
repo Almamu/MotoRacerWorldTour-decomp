@@ -173,3 +173,21 @@ Tried, no better: the record's position copied as a struct, by an inline
 on `Record`, through locals, or written out in place (`PosCopy34`: the
 original stores its first two words at the race's 0x1DF8/0x1DFC and the
 shorts through the pointers).
+
+## Group D21: counters of their own and a pinned count
+
+`func_800557C4` 134 to 110 aligned (680 to 660 off), still parked.
+
+- The `m_0C` loop and the `m_194` loop each with a counter of its own
+  (`int j`): with `i` shared with the record loop (which crosses calls)
+  they were one pseudo in `$s0`; now the original's `$a3` (124).
+- The entry pointers stepped before the counters (`e++, j++`, `b++, j++`),
+  as the original's `addiu` order (120).
+- The record loop's player count through `CountPlayers34b`, a copy of the
+  inline with its count pinned to the original's `$a1` (`register int n
+  asm("$5") = 0;`, the pin on the inline's own local): 110. Pinning its
+  `first`, `p` or the flags word as well doesn't help (110-113), and
+  `Bike34At`'s pointer pinned to `$a0` is worse (119-121: the original's
+  `$a0` dies into the call's argument).
+- Left: that count's constant 1 and pointers in other registers, the
+  champion block's -1 and `D_800CB190`'s store scheduled otherwise.

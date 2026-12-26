@@ -268,3 +268,22 @@ A script applied each of the day's transformations (a macro's or a sweep's `do {
 A script applied each transformation that matched or moved a parked function since group X1 one at a time to every parked function, measured with `tools/try_func.py --aligned`, then greedily combined the ones that helped. The transformations were: a `void` alias for a callee whose value is dropped, header callees included (#940); a table read through a `const` array alias (#940); a small asm-label alias, or an unsized one that splits the address (#923, #904); per-block declarations (#936); pointer-stepped loops (#926); no local for a member pointer (#931); a constant set first and then or'd in (#946); an `&` argument passed through a block-local pointer (#944); the statement before an `if` moved into it (#934); and a pointer parameter declared `T *const` (#947). Moving a statement into an `if` only counted where the value isn't used when the `if` isn't taken. Results here:
 
 `func_8008C884` (chunk_61b): 114 to 108 aligned, with `p` declared in each case that uses it. The closing packet's `p[1] = 0xE1000200; p[1] |= ...;` changes only the position count (302 to 284), so it isn't kept.
+
+## Group D21: register pins
+
+`func_8008C884` 108 to 104 aligned (302 to 285 off), still parked.
+
+- The tile pointer pinned to `$s2` gives its register but not its place:
+  the original sets it after the hoisted constants, where the build sets it
+  before. Read as `((Tile61 **)&z->m_60)[i]`, loop.c strength-reduces it
+  into a pointer of its own, set after the hoisted constants as the
+  original's `addiu $s2, $s0, 0x60` (no pin needed).
+- The fixed kind's two links through plain `gOt` (the original's
+  `lui`/`lw` at each link; through `gOtArr61` the table's address is
+  hoisted into `$t7`): 104.
+- Tried, worse: the five hoisted constants written as pinned locals set
+  before the loop, in the original's `$s7`, `$s6`, `$s5`, `$fp`, `$s3`
+  (138-163: the manual hoist moves the parameter to `$fp`; with `z` pinned
+  to `$s0` too, 154); `oy` as a case-local, pinned to `$t6` or not
+  (106-116); the colour word's code ORed in another order or through a
+  block-local (104-115); dropping the `oy` or tag-word `do`s (110-119).

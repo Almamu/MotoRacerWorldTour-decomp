@@ -291,6 +291,11 @@ static inline int OtZ61(int z) {
  * registers, the colour's code ORed with the blue rather than the green,
  * and the fading kind's quads scheduled differently. */
 // Group X2: p declared in each case that uses it (114 -> 108 aligned).
+// Group D21 (108 -> 104 aligned): the fixed kind's two links through plain gOt (the original's
+// lui/lw at each, where the table's address is hoisted), and the tile read as the layer's
+// tiles[i]: loop.c then strength-reduces it into a pointer set after the hoisted constants, as
+// the original's addiu $s2 is. Left: the hoisted constants and oy in other registers (pinning
+// them, or a case-local oy, is worse: 116-163).
 void func_8008C884(Zone61 *z) {
     int i;
     int x, y;
@@ -305,14 +310,12 @@ void func_8008C884(Zone61 *z) {
     switch (z->m_00) {
     case 1: {
         u32 *p;
-        Tile61 **tp;
 
         if (!z->m_60 || !z->m_64 || !z->m_68 || !z->m_6C) {
             break;
         }
-        tp = (Tile61 **)&z->m_60;
         for (i = 0; i < 4; i++) {
-            Tile61 *t = *tp;
+            Tile61 *t = ((Tile61 **)&z->m_60)[i];
             u32 wh;
 
             ox = (i % 2) << 6;
@@ -337,7 +340,7 @@ void func_8008C884(Zone61 *z) {
                     }
                     p[2] = (px & 0xFFFF) | (py << 16);
                     p[3] = *(u16 *)&t->m_00 | (t->m_02 << 16);
-                    ADD_PRIM61(gOtArr61[0] + OtZ61(1), gPacketNext);
+                    ADD_PRIM61(gOt + OtZ61(1), gPacketNext);
                     p[4] = wh;
                     gPacketNext += 0x14;
                 }
@@ -347,8 +350,7 @@ void func_8008C884(Zone61 *z) {
             p = (u32 *)gPacketNext;
             p[0] = 0x01000000;
             p[1] = (t->m_06 & 0x1FF) | 0xE1000200;
-            ADD_PRIM61(gOtArr61[0] + OtZ61(1), gPacketNext);
-            tp++;
+            ADD_PRIM61(gOt + OtZ61(1), gPacketNext);
             gPacketNext += 8;
         }
         break;

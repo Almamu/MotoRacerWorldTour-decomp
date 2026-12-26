@@ -569,3 +569,27 @@ the assembler's `sw sym` and `div` macros, `$k0`/`$k1`, a `jr` other than
 close to an `mfhi`/`mflo` or a branch into another function. The marked
 parked functions are compiled code and stay parked; none was added to
 `config/langimg/handwritten.txt`.
+
+## Group D21: register pins, one at a time
+
+`AnimDrawKind1Lit` 86 to 59 aligned (195 to 170 off), still parked.
+
+- **`m` pinned to `$s4`** (`void AnimDrawKind1Lit(Anim *a, MATRIX *m0) {
+  register MATRIX *m asm("$20") = m0;`): the face loop's 0x07000000 then
+  takes `$s5`, the two swapped everywhere they're used (86 to 60). The
+  camera's matrix for a null `m` is then built in `$s4` itself (`lui $s4`,
+  where the original loads `gCamera` through `$v0`); a block-local camera
+  pointer, pinned to `$v0` or not, or a `do { } while (0)` around the
+  assignment doesn't change that.
+- **The depth sum's `z` pinned to `$a3`**, the face's flags read before
+  the `mfc2`, and the two table adds as statements of their own (`z +=
+  tab[...]; z += tab5[...];`): 59. Without the pin the same order is 75.
+  Left there: the original's last two adds go to new registers (`$v1`,
+  `$v0`) where this stays in `$a3`, and the bias is computed before the
+  table loads (pinning `fl` or the bias to `$a0`, the original's, breaks the
+  schedule, 851 built; the bias computed into `fl` itself, 59-61).
+- Tried for the stores at the top: without the `do` around the `0x3E8`
+  store the function is 849 instructions, the original's count, but every
+  global's load floats above the colour stores (81 aligned); a `do` around
+  the first one to four colour stores, with `D_800CBCCC` read into a local
+  inside or before it, 77-105.

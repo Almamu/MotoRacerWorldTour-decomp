@@ -237,13 +237,16 @@ int FontTextSizeKerned(Font *f, char *s, u32 *size, short *first) {
  * (width in the low half). */
 extern u_long *gOt_t[] asm("gOt");
 // Group X2: gOt read as a one-element table, so its address is split (122 -> 112 aligned).
+// Group D21: the line width pinned to the original's $fp (112 -> 111 aligned, 344 -> 307 off, 445
+// built of 446). Left: which values are spilled (the original keeps &p[2] at 0x5C and reloads it
+// in each glyph's packet; here it's in a register) and the reload registers ($t0/$t1 swapped).
 int FontDrawKerned(Font *font, char *t, int x, int y) {
     Font *f = font;
     u8 *s;
     int cy, w, h, x0, y0, maxw, maxh, lh, pal, flags, mode, spc;
     int sp, col, cx;
     u8 prev;
-    int lw;
+    register int lw asm("$30"); // the original's $fp (pin)
     short first;
     u32 size;
     u32 *p;
