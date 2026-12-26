@@ -64,7 +64,7 @@ globals `D_800C68BC` and `D_800CB3C4`.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_800574EC` | parked | the race restarted: one add order (4 off) |
+| `func_800574EC` | matches (group D6) | the race restarted |
 | `func_80057814` | parked | a gate passed, the gap shown: registers |
 | `func_80057B18` | matches | the bikes reset |
 | `func_80057CF4` | matches | a call passed through |
@@ -518,3 +518,47 @@ write-up).
   and pass 0 skips `$a2` and `$a3`. For the original's `$a3`, either
   `g * 8` would have to outrank `other` (about 2.3 times its references
   per insn), or `other` would need a preference of its own for `$a3`.
+
+## Group D6
+
+- `func_800574EC` matches. In the restart's second loop the original
+  adds `j * 8` to the race first, then the row's base (`addu $v0, $v0,
+  $v1`, `addiu $v0, $v0, 0x1E8`), and stores at 0 and 4. Two things had
+  to hold. The sum's first operand must be `j * 8`: local alloc ties the
+  sum to its first operand when that dies, so `race + j * 8` takes the
+  race's register and the loop's `slt` has to wait. That needs integer
+  arithmetic, `(RaceSplit *)(j * 8 + (int)o->m_race)`, because pointer
+  arithmetic always puts the pointer first. And the base must be added
+  to the same variable, `q = ((Race *)q)->m_1A8[n];`. Written as one sum,
+  or through a second variable, CSE finds `(plus t 0x1E8)` still valid
+  and folds the base into the stores' offsets (`sw 0x1E8($v0)`, 6
+  aligned). Reassigning `q` changes the register the sum lives in, so
+  that equivalence is gone and the `addiu` stays.
+- `func_800583BC` (1 aligned, unchanged), why the swap is sched2's. The
+  case block is the reload `lw $t1` (kind), the `lui`/`addiu` of the
+  table, `sll`, `addu`, `lw`, `bltz`. sched.c schedules backwards, and
+  priorities only grow along true dependences, so the reload and the
+  `lui` (no inputs in the block) are both priority 1. The reload is ready
+  two cycles after the `sll` is placed (the load's latency). The `lui`
+  is ready one cycle after the `addiu`. For the original order (`lw`,
+  `lui`, `addiu`, `sll`), the cycle that places the `lui` must come
+  before the reload is ready. That needs `lui`'s cycle to be at most
+  `sll`'s plus 1. But the `lui` is two insns above the `sll`, so its
+  cycle is at least `sll`'s plus 2. At that point both are ready, and
+  `schedule_select` takes the load (the greater potential hazard). No C
+  gets past this while the address is split. With the table's address as
+  one insn (an unsplit `la` that the assembler expands), the `la` goes
+  right after the `sll` and the reload after it, which is the original's
+  order. In this split-address chunk (2.91.66), only reload makes such a
+  `la`, when it puts a pseudo's equivalent constant back in. A pointer
+  to the table set once per bike (`tab = D_800C68DC;` after `m =
+  BIKE35(b);`, `tab[kind]` in the case) is spilled with `REG_EQUIV`
+  (no saved register is free), and reload puts the `la` back in. It
+  goes into `$t1`, though, the function's only spill register (`Spilling
+  reg 9` in `-dg`). That makes it anti-dependent on the `sll`'s read of
+  the kind's reload, so it is placed after the `sll` (4 aligned). The
+  original's `la` is in `$v1`, so it was most likely a copy of such a
+  pseudo into a local, `(set (reg v1) (reg tab))`, which reload turns
+  into `la $v1`. CSE and combine remove every copy of that kind found so
+  far. The whole function with `-mno-split-addresses` is 28 aligned.
+

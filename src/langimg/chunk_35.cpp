@@ -169,19 +169,21 @@ static inline void Restart35(CModuleMr3 *o, RaceEntry *b, TrackSections *t, int 
         tt[j] = -1;
     }
     for (j = 0; j < 8; j++) {
-        RaceSplit *row = o->m_race->m_1A8[n];
+        // The race's address moved j splits along, then row n of that: the original adds j * 8
+        // to the race and then the row's base (0x1E8 / 0x1A8). Through m_1A8[n][j] GCC adds the
+        // base first; written as one sum, CSE folds the base into the stores' offsets.
+        RaceSplit *q = (RaceSplit *)(j * 8 + (int)o->m_race);
 
-        row[j].m_00 = -1;
-        row[j].m_04 = 0;
+        q = ((Race *)q)->m_1A8[n];
+        q->m_00 = -1;
+        q->m_04 = 0;
     }
 }
 
 #define IABS35(x) (((x) ^ ((x) >> 31)) - ((x) >> 31))
 
-#ifdef NON_MATCHING
-// 4 off (2 aligned): in the restart's second loop the original adds the race's pointer to the
-// row's offset (j * 8) and then the row's base (0x1E8 / 0x1A8); GCC adds the base first. The
-// -1 test kept in an if of its own (GCC folds tm > 0 && tm != -1 to the first test).
+// The race restarted (and the ghost kept, in a ghost race); with the cheat, the last lap's time
+// shown. The -1 test kept in an if of its own (GCC folds tm > 0 && tm != -1 to the first test).
 void func_800574EC(CModuleMr3 *o, int k, RaceEntry *b) {
     TrackSections *t = &o->m_race->m_sections;
 
@@ -226,9 +228,6 @@ void func_800574EC(CModuleMr3 *o, int k, RaceEntry *b) {
     }
     Restart35(o, b, t, 0);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_35", func_800574EC);
-#endif
 
 #ifdef NON_MATCHING
 // Registers: the original keeps the racer at the other end of the gap in $a3 (where it also compares with -1) and the lap in $t2; GCC swaps them, and loads the hook before the place it passes (63 off).
