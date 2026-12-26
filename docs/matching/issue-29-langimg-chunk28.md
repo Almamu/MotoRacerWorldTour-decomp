@@ -530,3 +530,15 @@ in the block for the call-crossing rule to act on. In sched2 they lose
 the cycle after `b`'s reload to an element's `addiu` with a larger luid
 (group D25b), which only changes if sched1 leaves them lower: the load
 group D25c describes.
+
+## Group D51 (tries, nothing kept)
+
+`func_80049C14` (4 aligned, unchanged).
+- `b` made addressable (`(void)&b;` or `u8 **pb = &b;`), so that sched1
+  sees its read as a load (the latency group D25c asks for between
+  elements 38 and 39): g++ then builds the variables' initializer in a
+  temporary and copies it (748 built, frame 0x460, 358 aligned). `ok`
+  addressable alone: unchanged (4).
+- The initializer split, the first 39, 40, 44 or 45 elements in it and
+  the rest as stores after it: an initializer shorter than the array is
+  cleared by a `memset` of the whole array first (732 built, 12 aligned).
