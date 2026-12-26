@@ -590,3 +590,43 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   p = (u32 *)d;`), the shape of the matched `PoseBlend` and
   `AnimSetPoseListed`'s `move`/`addiu` from the copy: 2, the same code.
   There the stepped pointer is a loop's (global), here a block's.
+
+## Group D5b: `func_8009AA2C` (still 2 aligned)
+
+Read against GCC 2.95.2's own sources (local-alloc.c, cse.c, sched.c) and the
+`-dl` dump of the ticks' loop body (basic block 22, one block per loop body):
+
+- In the original the draw mode's pointer `p` (`$v1`, the 26-reference
+  pseudo that wins `$v1` over the links' `asm` outputs, which is why those
+  come out `$a1`/`$a0`) dies at the copy, the copy `d` is `$a2`, and the
+  line pointer `l` stepped from `d` takes `$v1` again. `combine_regs` refuses
+  a tie when the source has no quantity (not local), when the destination
+  is not local (`reg_qty == -1`) or already has a quantity, or on a mode or
+  class mismatch; with `p` local and dying at the copy, `d` has to be
+  global or born earlier.
+- `d` function-scope (used in both loops, so global and CSE's class head:
+  its first use is before the second loop's block and its last after `p`'s)
+  with a separate `l = d + 2` gives the original's RTL exactly (`d = p`
+  with `p` dying, `l = d + 8`), 466 instructions, 40 aligned: global alloc
+  gives `d` the dying `p`'s register by copy preference, and the copy goes.
+  `p += 4` in a `do { } while (0)` (more references) puts `p` back in `$v1`
+  and the links' outputs in `$a1`/`$a0` (14 aligned), but `l` then comes out
+  `$a2` and `d` again takes `$v1`. 92 `do { } while (0)` combinations of the
+  draw mode's statements and 30 of the line's: 14 at best, the copy gone.
+- `d = p;` before `gPacketNext = (u8 *)p;` (still function-scope `d`) keeps
+  the copy and the step from it (468 instructions, 36 aligned): `p` is then
+  still live at the copy. `d` comes out `$t0` (global, after the locals)
+  and the copy is scheduled before the link where the original has it
+  after. A 30-minute permuter run (`-j3`) from that form: see below.
+- A dead `p = 0;` between the copy and the step (CSE then can't fold `d`
+  into `p`) steps from the copy too, 27 aligned: `p` dies twice and is
+  global (`$t0`), so the links' outputs take `$v1`.
+- `ADD_PRIM68` with no outputs (`$4`/`$5` hard-coded) would flush CSE's
+  table (cse.c: "A volatile ASM invalidates everything" applies to a bare
+  `ASM_OPERANDS` only, not to one with outputs or clobbers), but the copy
+  then lands in `$a0` under the hard-coded `sll $4`, wrong code; and the
+  step still comes from `p`.
+- So what the original's source does is still open: a `d` that is local
+  to the block but already has a quantity at the copy (a `CLOBBER` before
+  it, as `store_constructor` emits for a structure held in a register?)
+  is the one way left that fits every register.
