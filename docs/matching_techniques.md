@@ -1203,6 +1203,21 @@ operand between two of its instructions (the third `ctc2`'s 0 loaded
 after the second), they were separate `asm`s (`GTE_CTC2` each, not
 `GTE_SET_TRANS`).
 
+**A constant's store hoisted to its pointer's load: store it one later.**
+A packet filled through a fresh pointer local (`u_long *pg = gPacketNext;
+pg[0] = ...; pg[1] = 0x28404040; pg[2] = a; ...`) has its constant
+stores free of everything but the load, and sched1 (scheduling
+backwards, the lowest priority placed first) puts a store of a constant
+right after the load. Local alloc then sees the constant live for a few
+insns and gives it a low register (`$v1`), where the original keeps it
+in a higher one (`$t0`) to a store at the end. Written after the next
+store (`pg[0] = ...; pg[2] = a; pg[1] = 0x28404040;`) its store waits
+for `a`, the constant lives over the block, and it takes the original's
+register; the pointer and the other locals follow. chunk_58's
+`func_80085C28` (group D49, 42 to 25 aligned): all 720 store orders
+compiled (a script, a few minutes); only that one, written without the
+`do` that had kept the old pointer's last store in place.
+
 **Reading the scheduler's decisions: `-fsched-verbose=5`.** With
 `--cflags="-dS -dR -fsched-verbose=5 -dumpbase DIR/f"`, `f.sched` and
 `f.sched2` list each block's insns with their priorities and, cycle by

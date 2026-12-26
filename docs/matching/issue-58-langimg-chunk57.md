@@ -1081,3 +1081,13 @@ sums come before either store, in the second `do`, the first, or
 between them (33-51); the 0x10 store through an inline with its own
 `do` inside, so that its parameter is set before the loop note (41-53);
 a reversed-argument inline (12).
+
+## Group D49 (tries, nothing kept)
+
+`func_80084720` (78 aligned, unchanged). #1077's check, each cached
+local written as a plain read at every use: `f` (`g->m_race` cast at
+each read) 157, `r` (`&f->m_2E8[i]`) 78, `side` (`r->m_38` at its three
+tests) 81, combined 81-162 (`f` plain builds 250-254 instructions for 255: the
+loop's registers all move); the gauge's four ends as their globals at
+each use (any subset) 161-188, 264-271 built (reloaded after the
+packets' stores, which may alias them).
