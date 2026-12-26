@@ -339,3 +339,13 @@ the copy of `sxy` (as there is no block boundary), but then ours puts
 for the copy, as if they might alias `o->m_pos`; through `Ident03(&m)`
 alias.c probably sees a stack address, which can't alias a parameter's
 memory (not traced).
+
+## Group D15 (tries, nothing kept)
+
+`CobjetScreenPosition` (4 aligned). Without the identity's `do`, the
+copy of `pos` read through a volatile cast (or stored through one) and
+the identity's diagonal stored through volatile casts: all 6 aligned,
+the same as the plain form. Volatile orders the memory references, but
+`&m`'s `addiu` is not one: sched1 still places it at the top, and it's
+`$v1` with a copy into `$a1`. Nested `do`s around each statement (depth
+2 and 3) and `*const` on the parameters: none better.

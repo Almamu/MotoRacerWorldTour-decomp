@@ -474,3 +474,13 @@ where the original has `$s0`/`$s2`/`$s1`, and the mask's `lui`.
   the other after it) are reloads of constants whose pseudos got no
   register. But the original never uses `$fp`, which global alloc would
   have given one of them: what kept them out of a register isn't found.
+
+## Group D15 (tries, nothing kept)
+
+- `func_800826BC` (5 aligned). The bottom in a local (`int b =
+  e->m_bottom;`, read first or last, or through a volatile cast): 5; the
+  load or the sum in `do { } while (0)`s (to make it global): 9, the
+  `do`'s block boundary moves the stores.
+- `RacePanelSetLapTime` (4), `RacePanelSetLapTimes` (7): `*const` on
+  every subset of the pointer parameters, nested `do`s (2 and 3 deep)
+  around each statement: none better.

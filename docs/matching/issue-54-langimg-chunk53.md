@@ -476,3 +476,11 @@ per-word asms are the earlier groups' workaround for the scratchpad loads
   better: `p` as `(u16 *)((u8 *)o + 0x10)`, `&o->m_10[0]` or `(u16 *)o +
   8`, `p` before `b`, the `-1` through a local, the frustum through a
   local (101 off).
+
+## Group D15 (tries, nothing kept)
+
+- `func_8007C780` (2 aligned). `p` assigned inside the first call's
+  arguments (`(p = o->m_10, -1)`, or with `a`/`b` there too, in any
+  order), before `d`, `Obj53 *const o`, and `o` re-read through a
+  volatile cast (16): all the same 2. `p`'s `addiu` comes out first
+  whatever the expansion order.

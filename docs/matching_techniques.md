@@ -1154,6 +1154,11 @@ hazard`). Group 3u's readings:
   `lw a` and is taken past `lw a` and `lw b`. A priority adds 0
   for an ALU producer and 1 for a load, so `p` off the argument's copy
   stays at 1.
+  So when the original's call slot holds an insn of a later statement
+  (an address the next call takes) where ours holds an argument move,
+  that insn stood before the call in the original's sched2 output: take
+  it there in the source (`py = &y;` before the call, `py` passed to the
+  next one). chunk_40's `func_80062098` (group D15, 9 to 8 aligned).
 - Before reload (sched1), `adjust_priority` raises an insn to the top
   priority (`7f000001` in the dump) when it becomes ready if it sets a
   pseudo that is set only once and live after it (`birthing_insn_p`).
