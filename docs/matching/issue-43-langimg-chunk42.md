@@ -43,7 +43,7 @@ globals `D_800CB42C`, `D_800CB450`, `D_800CB454` and `D_800CB474`.
 | Function | State | Notes |
 |---|---|---|
 | `func_800653F4` | matched (group 3n) | each linked bike's target speed and speed |
-| `func_80065954` | parked (group 3i) | the AI bikes steered along their lanes: 661 of 662 built (group D41), 64 aligned (group D41b) |
+| `func_80065954` | parked (group 3i) | the AI bikes steered along their lanes: 662 built, 45 aligned (group D41c) |
 | `func_800663AC` | matched (group 3ac) | the bikes' direction, velocity and matrix |
 | `func_800671EC` | matches | eight vectors cleared |
 | `func_80067230` | matches | the velocity and position set |
@@ -465,3 +465,33 @@ Left: mode 2's bound (`r2`'s `m_0E` and the result in `$a1`, `r1`'s in
 `$v1`; with the sum written the other way round 62, but with the loads
 in the other order), and D41's list (the last step's `s << 2`, `s * 20`
 and `sn * 20` swapped, the copy of `pt` in the search's slots).
+
+## Group D41c: `func_80065954` (64 to 45 aligned, 662 built)
+
+- Mode 2's bound: in a local of its own under a nested `if` (the `&&`
+  chain's last test then `m->m_10C >= lim`), worked on in place (`lim =
+  r2->m_0E; int e1 = r1->m_0E; lim -= e1; lim <<= 11; lim *= frac; lim
+  >>= 12; lim += e1 << 11;`), and the `* 3200` written as GCC splits it
+  (`lim *= 25; lim <<= 7;`, then `lim >>= 12`): each step is then a copy
+  of `lim`'s, which local alloc ties to the dying `r2`'s `$a1`, as the
+  original's. With `lim *= 3200; lim >>= 12` (or `lim * 3200 >> 12`) 64
+  to 50, the shift's result still in `$v0`; with `* 25`, `<< 7` the block
+  matches (47 with the step below). In one expression (as before, or
+  split at its operators but not in place) 62-73.
+- The search's step from a copy of the point (`Next42c`: `int q = *pt;
+  OPAQUE(q); *pt = q + 1;`): 662 built, the original's `addu $a0, $s3` /
+  `addiu $s3, $a0, 1` (in the loop's body here, as PRE's `s << 2` takes
+  the slots).
+- `frac` declared (read) before `lane`, the original's load order (47 to
+  45).
+
+Tried: `OPAQUE(sn)` after `sn = s` (with or without the search's step:
+56-72, and 663 built with it); `OPAQUE(s)` after the search, or in
+`Next42c` before or after its wrap (chunk_05's `TrackSeek` fix,
+matching_techniques.md "PRE across a wrap"): 195-201, every register
+moves.
+Left: the last step's `s << 2` (`-dG`: expression `(ashift s 2)` copied
+from the search's step, inserted where `s = 0` and deleted at the last
+step), which also swaps `s * 20` and `sn * 20`'s saved registers; and the
+original's copy of `pa` (reloaded from its slot once, copied into `$t2`)
+for the gates' copies.
