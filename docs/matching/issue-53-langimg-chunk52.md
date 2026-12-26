@@ -546,3 +546,12 @@ start at each earlier statement of the branch, once or nested twice
 (73 to 84); the second link plain with `p[1]` stored before `p[0]`, `q`'s
 words the other way round, or `gOt` read through an inline taking only
 the index (64 to 77).
+
+## Group D33
+
+`DisplayDrawArea` (48 aligned), checked for chunk_65's `RndDrawQuad`
+pattern (an asm's temporaries one register off): its links' temporaries
+differ, but only as a consequence of the block-local order group D29b
+describes (`gOt`'s high half in `$a2` where the original has the tag
+constant, `y` not copied to `$t1`); no value of the original's is held
+across the asm. Nothing tried.
