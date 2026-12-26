@@ -628,3 +628,12 @@ original keeps the packet's `&p[2]` at 0x5C and reloads it in each glyph,
 where this keeps it in a register, and the reload registers `$t0`/`$t1` are
 swapped throughout. Plain `gOt` for the first read with the pin is 113, for
 the last 122; the glyph pointer pinned to the original's `$a2`, 122.
+
+## Group D25b: `FontDraw` (still 20 aligned)
+
+0 runs out of place, so registers only. The four rotated variables were
+pinned in every subset to the original's registers: `x0` to `$t9`,
+`first` to `$t5`, `space` to `$s0` and `ys` to `$t7`. A pin on `x0`
+adds a copy (226 built, 19-25 aligned). `first` with `space` gives 17,
+but moves the font's loads (3 runs out of place). `space` alone gives 21
+and `ys` alone 26. Nothing kept.
