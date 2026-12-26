@@ -365,7 +365,7 @@ few bits packed into words) and `scenesound.h` (chunks 45c-46's scene's sounds: 
 its players' sets, the sounds playing and their voices) and `bikesound.h` (chunks
 46-47's bikes' sounds: `BikeSound` and its two kinds, `gBikeSounds`) and `rumble.h`
 (chunk_44's pad vibration: `Rumble`, the pads' patterns and strengths, `RumbleUpdate`) and
-`racepanel.h` (chunk_56's race panel: `RacePanel`, the texts the race's HUD shows, `gRacePanel`) and `canim.h` (chunks 49b-51's scene animations, what `gCobjetAnims` holds: `CanimBase`, their placeholder base, and the class table's `CanimMove`, `CanimMoveCamera`, `CanimSide` and `CanimVertex` on it, their rings of keys and clocks; cobjet.h includes it). A caller
+`racepanel.h` (chunk_56's race panel: `RacePanel`, the texts the race's HUD shows, `gRacePanel`) and `canim.h` (chunks 49b-51's scene animations, what `gCobjetAnims` holds: `CanimBase`, their placeholder base, and the class table's `CanimMove`, `CanimMoveCamera`, `CanimSide` and `CanimVertex` on it, their rings of keys and clocks; cobjet.h includes it) and `font.h` (chunk_55's fonts: `Font`, its texts measured and drawn with their kerning, the colour and alignment the `gFont` globals set, chunk_56's kerning tables of the language's file, `gKernTables`, and the table of keys and values the fonts are kept in, `KeyTable`, `gFontTable`). A caller
 whose own struct embeds one of these uses the header's type (chunk_17's view
 holds an `Anim`, chunk_39's bike an `AnimTrackPlayer`); one that only passes
 a pointer casts it at the call.

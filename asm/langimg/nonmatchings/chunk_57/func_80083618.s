@@ -42,24 +42,24 @@ glabel func_80083618
     /* 71EC0 800836B0 F9DE010C */  jal        func_80077BE4
     /* 71EC4 800836B4 21384002 */   addu      $a3, $s2, $zero
   .L800836B8:
-    /* 71EC8 800836B8 0D80023C */  lui        $v0, %hi(D_800C89D4)
-    /* 71ECC 800836BC D4894290 */  lbu        $v0, %lo(D_800C89D4)($v0)
+    /* 71EC8 800836B8 0D80023C */  lui        $v0, %hi(gFontMode)
+    /* 71ECC 800836BC D4894290 */  lbu        $v0, %lo(gFontMode)($v0)
     /* 71ED0 800836C0 08000324 */  addiu      $v1, $zero, 0x8
-    /* 71ED4 800836C4 0D80013C */  lui        $at, %hi(D_800C89D0)
-    /* 71ED8 800836C8 D08920AC */  sw         $zero, %lo(D_800C89D0)($at)
+    /* 71ED4 800836C4 0D80013C */  lui        $at, %hi(gFontFlags)
+    /* 71ED8 800836C8 D08920AC */  sw         $zero, %lo(gFontFlags)($at)
     /* 71EDC 800836CC 06004314 */  bne        $v0, $v1, .L800836E8
     /* 71EE0 800836D0 00000000 */   nop
-    /* 71EE4 800836D4 0D80023C */  lui        $v0, %hi(D_800C89D5)
-    /* 71EE8 800836D8 D5894290 */  lbu        $v0, %lo(D_800C89D5)($v0)
+    /* 71EE4 800836D4 0D80023C */  lui        $v0, %hi(gFontGrey)
+    /* 71EE8 800836D8 D5894290 */  lbu        $v0, %lo(gFontGrey)($v0)
     /* 71EEC 800836DC 00000000 */  nop
     /* 71EF0 800836E0 08004010 */  beqz       $v0, .L80083704
     /* 71EF4 800836E4 40291300 */   sll       $a1, $s3, 5
   .L800836E8:
-    /* 71EF8 800836E8 0D80013C */  lui        $at, %hi(D_800C89D4)
-    /* 71EFC 800836EC D48923A0 */  sb         $v1, %lo(D_800C89D4)($at)
-    /* 71F00 800836F0 0D80013C */  lui        $at, %hi(D_800C89D5)
-    /* 71F04 800836F4 D58920A0 */  sb         $zero, %lo(D_800C89D5)($at)
-    /* 71F08 800836F8 E303020C */  jal        func_80080F8C
+    /* 71EF8 800836E8 0D80013C */  lui        $at, %hi(gFontMode)
+    /* 71EFC 800836EC D48923A0 */  sb         $v1, %lo(gFontMode)($at)
+    /* 71F00 800836F0 0D80013C */  lui        $at, %hi(gFontGrey)
+    /* 71F04 800836F4 D58920A0 */  sb         $zero, %lo(gFontGrey)($at)
+    /* 71F08 800836F8 E303020C */  jal        FontSetColour
     /* 71F0C 800836FC 00000000 */   nop
     /* 71F10 80083700 40291300 */  sll        $a1, $s3, 5
   .L80083704:
@@ -75,7 +75,7 @@ glabel func_80083618
     /* 71F38 80083728 21104300 */  addu       $v0, $v0, $v1
     /* 71F3C 8008372C 0000448C */  lw         $a0, 0x0($v0)
     /* 71F40 80083730 1800A827 */  addiu      $t0, $sp, 0x18
-    /* 71F44 80083734 1000020C */  jal        func_80080040
+    /* 71F44 80083734 1000020C */  jal        FontDraw
     /* 71F48 80083738 1000A8AF */   sw        $t0, 0x10($sp)
     /* 71F4C 8008373C 1C00A287 */  lh         $v0, 0x1C($sp)
     /* 71F50 80083740 40181400 */  sll        $v1, $s4, 1

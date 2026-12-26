@@ -137,7 +137,7 @@ globals `D_800C676C` and `D_800CB374`.
 ## Group 2, wave 2
 
 `func_80053048` matches. The last call's font is read through a pointer,
-`int *font = &D_800CBD64; func_80080040(*font, ...)`: through the plain
+`int *font = &D_800CBD64; FontDraw(*font, ...)`: through the plain
 global GCC scheduled its load before `gRacePanel`'s, the original after.
 The permuter found it (`volatile` gives the same order, but is not what
 the source would say).

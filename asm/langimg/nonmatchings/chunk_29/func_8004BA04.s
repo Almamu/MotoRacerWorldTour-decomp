@@ -70,24 +70,24 @@ glabel func_8004BA04
     /* 3A310 8004BB00 23186200 */  subu       $v1, $v1, $v0
     /* 3A314 8004BB04 C0180300 */  sll        $v1, $v1, 3
     /* 3A318 8004BB08 21B06400 */  addu       $s6, $v1, $a0
-    /* 3A31C 8004BB0C 0D80023C */  lui        $v0, %hi(D_800C89D4)
-    /* 3A320 8004BB10 D4894290 */  lbu        $v0, %lo(D_800C89D4)($v0)
+    /* 3A31C 8004BB0C 0D80023C */  lui        $v0, %hi(gFontMode)
+    /* 3A320 8004BB10 D4894290 */  lbu        $v0, %lo(gFontMode)($v0)
     /* 3A324 8004BB14 08000324 */  addiu      $v1, $zero, 0x8
-    /* 3A328 8004BB18 0D80013C */  lui        $at, %hi(D_800C89D0)
-    /* 3A32C 8004BB1C D08920AC */  sw         $zero, %lo(D_800C89D0)($at)
+    /* 3A328 8004BB18 0D80013C */  lui        $at, %hi(gFontFlags)
+    /* 3A32C 8004BB1C D08920AC */  sw         $zero, %lo(gFontFlags)($at)
     /* 3A330 8004BB20 06004314 */  bne        $v0, $v1, .L8004BB3C
     /* 3A334 8004BB24 00000000 */   nop
-    /* 3A338 8004BB28 0D80023C */  lui        $v0, %hi(D_800C89D5)
-    /* 3A33C 8004BB2C D5894290 */  lbu        $v0, %lo(D_800C89D5)($v0)
+    /* 3A338 8004BB28 0D80023C */  lui        $v0, %hi(gFontGrey)
+    /* 3A33C 8004BB2C D5894290 */  lbu        $v0, %lo(gFontGrey)($v0)
     /* 3A340 8004BB30 00000000 */  nop
     /* 3A344 8004BB34 08004010 */  beqz       $v0, .L8004BB58
     /* 3A348 8004BB38 21280000 */   addu      $a1, $zero, $zero
   .L8004BB3C:
-    /* 3A34C 8004BB3C 0D80013C */  lui        $at, %hi(D_800C89D4)
-    /* 3A350 8004BB40 D48923A0 */  sb         $v1, %lo(D_800C89D4)($at)
-    /* 3A354 8004BB44 0D80013C */  lui        $at, %hi(D_800C89D5)
-    /* 3A358 8004BB48 D58920A0 */  sb         $zero, %lo(D_800C89D5)($at)
-    /* 3A35C 8004BB4C E303020C */  jal        func_80080F8C
+    /* 3A34C 8004BB3C 0D80013C */  lui        $at, %hi(gFontMode)
+    /* 3A350 8004BB40 D48923A0 */  sb         $v1, %lo(gFontMode)($at)
+    /* 3A354 8004BB44 0D80013C */  lui        $at, %hi(gFontGrey)
+    /* 3A358 8004BB48 D58920A0 */  sb         $zero, %lo(gFontGrey)($at)
+    /* 3A35C 8004BB4C E303020C */  jal        FontSetColour
     /* 3A360 8004BB50 00000000 */   nop
     /* 3A364 8004BB54 21280000 */  addu       $a1, $zero, $zero
   .L8004BB58:
@@ -106,30 +106,30 @@ glabel func_8004BA04
     /* 3A398 8004BB88 09F84000 */  jalr       $v0
     /* 3A39C 8004BB8C 2120C400 */   addu      $a0, $a2, $a0
   .L8004BB90:
-    /* 3A3A0 8004BB90 0D80023C */  lui        $v0, %hi(D_800C89D8)
-    /* 3A3A4 8004BB94 D889428C */  lw         $v0, %lo(D_800C89D8)($v0)
+    /* 3A3A0 8004BB90 0D80023C */  lui        $v0, %hi(gFontColour)
+    /* 3A3A4 8004BB94 D889428C */  lw         $v0, %lo(gFontColour)($v0)
     /* 3A3A8 8004BB98 00000000 */  nop
     /* 3A3AC 8004BB9C 06005E10 */  beq        $v0, $fp, .L8004BBB8
     /* 3A3B0 8004BBA0 2120A002 */   addu      $a0, $s5, $zero
-    /* 3A3B4 8004BBA4 0D80013C */  lui        $at, %hi(D_800C89D8)
-    /* 3A3B8 8004BBA8 D8893EAC */  sw         $fp, %lo(D_800C89D8)($at)
-    /* 3A3BC 8004BBAC E303020C */  jal        func_80080F8C
+    /* 3A3B4 8004BBA4 0D80013C */  lui        $at, %hi(gFontColour)
+    /* 3A3B8 8004BBA8 D8893EAC */  sw         $fp, %lo(gFontColour)($at)
+    /* 3A3BC 8004BBAC E303020C */  jal        FontSetColour
     /* 3A3C0 8004BBB0 00000000 */   nop
     /* 3A3C4 8004BBB4 2120A002 */  addu       $a0, $s5, $zero
   .L8004BBB8:
     /* 3A3C8 8004BBB8 21286002 */  addu       $a1, $s3, $zero
     /* 3A3CC 8004BBBC 1E000624 */  addiu      $a2, $zero, 0x1E
-    /* 3A3D0 8004BBC0 CC03020C */  jal        func_80080F30
+    /* 3A3D0 8004BBC0 CC03020C */  jal        FontDrawText
     /* 3A3D4 8004BBC4 21380002 */   addu      $a3, $s0, $zero
     /* 3A3D8 8004BBC8 FF00033C */  lui        $v1, (0xFFFFFF >> 16)
-    /* 3A3DC 8004BBCC 0D80023C */  lui        $v0, %hi(D_800C89D8)
-    /* 3A3E0 8004BBD0 D889428C */  lw         $v0, %lo(D_800C89D8)($v0)
+    /* 3A3DC 8004BBCC 0D80023C */  lui        $v0, %hi(gFontColour)
+    /* 3A3E0 8004BBD0 D889428C */  lw         $v0, %lo(gFontColour)($v0)
     /* 3A3E4 8004BBD4 FFFF6334 */  ori        $v1, $v1, (0xFFFFFF & 0xFFFF)
     /* 3A3E8 8004BBD8 05004310 */  beq        $v0, $v1, .L8004BBF0
     /* 3A3EC 8004BBDC 00000000 */   nop
-    /* 3A3F0 8004BBE0 0D80013C */  lui        $at, %hi(D_800C89D8)
-    /* 3A3F4 8004BBE4 D88923AC */  sw         $v1, %lo(D_800C89D8)($at)
-    /* 3A3F8 8004BBE8 E303020C */  jal        func_80080F8C
+    /* 3A3F0 8004BBE0 0D80013C */  lui        $at, %hi(gFontColour)
+    /* 3A3F4 8004BBE4 D88923AC */  sw         $v1, %lo(gFontColour)($at)
+    /* 3A3F8 8004BBE8 E303020C */  jal        FontSetColour
     /* 3A3FC 8004BBEC 00000000 */   nop
   .L8004BBF0:
     /* 3A400 8004BBF0 0000868E */  lw         $a2, 0x0($s4)
@@ -163,14 +163,14 @@ glabel func_8004BA04
   .L8004BC5C:
     /* 3A46C 8004BC5C 19004016 */  bnez       $s2, .L8004BCC4
     /* 3A470 8004BC60 2120A002 */   addu      $a0, $s5, $zero
-    /* 3A474 8004BC64 0D80023C */  lui        $v0, %hi(D_800C89D8)
-    /* 3A478 8004BC68 D889428C */  lw         $v0, %lo(D_800C89D8)($v0)
+    /* 3A474 8004BC64 0D80023C */  lui        $v0, %hi(gFontColour)
+    /* 3A478 8004BC68 D889428C */  lw         $v0, %lo(gFontColour)($v0)
     /* 3A47C 8004BC6C FF000324 */  addiu      $v1, $zero, 0xFF
     /* 3A480 8004BC70 15004310 */  beq        $v0, $v1, .L8004BCC8
     /* 3A484 8004BC74 1800A527 */   addiu     $a1, $sp, 0x18
-    /* 3A488 8004BC78 0D80013C */  lui        $at, %hi(D_800C89D8)
-    /* 3A48C 8004BC7C D88923AC */  sw         $v1, %lo(D_800C89D8)($at)
-    /* 3A490 8004BC80 E303020C */  jal        func_80080F8C
+    /* 3A488 8004BC78 0D80013C */  lui        $at, %hi(gFontColour)
+    /* 3A48C 8004BC7C D88923AC */  sw         $v1, %lo(gFontColour)($at)
+    /* 3A490 8004BC80 E303020C */  jal        FontSetColour
     /* 3A494 8004BC84 00000000 */   nop
     /* 3A498 8004BC88 312F0108 */  j          .L8004BCC4
     /* 3A49C 8004BC8C 2120A002 */   addu      $a0, $s5, $zero
@@ -194,7 +194,7 @@ glabel func_8004BA04
     /* 3A4D4 8004BCC4 1800A527 */  addiu      $a1, $sp, 0x18
   .L8004BCC8:
     /* 3A4D8 8004BCC8 46000624 */  addiu      $a2, $zero, 0x46
-    /* 3A4DC 8004BCCC CC03020C */  jal        func_80080F30
+    /* 3A4DC 8004BCCC CC03020C */  jal        FontDrawText
     /* 3A4E0 8004BCD0 21380002 */   addu      $a3, $s0, $zero
     /* 3A4E4 8004BCD4 0A001026 */  addiu      $s0, $s0, 0xA
     /* 3A4E8 8004BCD8 0C009426 */  addiu      $s4, $s4, 0xC
@@ -211,20 +211,20 @@ glabel func_8004BA04
     /* 3A514 8004BD04 0C000224 */   addiu     $v0, $zero, 0xC
     /* 3A518 8004BD08 33006210 */  beq        $v1, $v0, .L8004BDD8
     /* 3A51C 8004BD0C FFFF0334 */   ori       $v1, $zero, 0xFFFF
-    /* 3A520 8004BD10 0D80023C */  lui        $v0, %hi(D_800C89D8)
-    /* 3A524 8004BD14 D889428C */  lw         $v0, %lo(D_800C89D8)($v0)
+    /* 3A520 8004BD10 0D80023C */  lui        $v0, %hi(gFontColour)
+    /* 3A524 8004BD14 D889428C */  lw         $v0, %lo(gFontColour)($v0)
     /* 3A528 8004BD18 00000000 */  nop
     /* 3A52C 8004BD1C 06004310 */  beq        $v0, $v1, .L8004BD38
     /* 3A530 8004BD20 2120A002 */   addu      $a0, $s5, $zero
-    /* 3A534 8004BD24 0D80013C */  lui        $at, %hi(D_800C89D8)
-    /* 3A538 8004BD28 D88923AC */  sw         $v1, %lo(D_800C89D8)($at)
-    /* 3A53C 8004BD2C E303020C */  jal        func_80080F8C
+    /* 3A534 8004BD24 0D80013C */  lui        $at, %hi(gFontColour)
+    /* 3A538 8004BD28 D88923AC */  sw         $v1, %lo(gFontColour)($at)
+    /* 3A53C 8004BD2C E303020C */  jal        FontSetColour
     /* 3A540 8004BD30 00000000 */   nop
     /* 3A544 8004BD34 2120A002 */  addu       $a0, $s5, $zero
   .L8004BD38:
     /* 3A548 8004BD38 4400C526 */  addiu      $a1, $s6, 0x44
     /* 3A54C 8004BD3C 1E000624 */  addiu      $a2, $zero, 0x1E
-    /* 3A550 8004BD40 CC03020C */  jal        func_80080F30
+    /* 3A550 8004BD40 CC03020C */  jal        FontDrawText
     /* 3A554 8004BD44 AA000724 */   addiu     $a3, $zero, 0xAA
     /* 3A558 8004BD48 4000C48E */  lw         $a0, 0x40($s6)
     /* 3A55C 8004BD4C FFFF0224 */  addiu      $v0, $zero, -0x1
@@ -250,20 +250,20 @@ glabel func_8004BA04
     /* 3A5A8 8004BD98 7064A524 */   addiu     $a1, $a1, %lo(D_800C6470)
     /* 3A5AC 8004BD9C FF00033C */  lui        $v1, (0xFFFFFF >> 16)
   .L8004BDA0:
-    /* 3A5B0 8004BDA0 0D80023C */  lui        $v0, %hi(D_800C89D8)
-    /* 3A5B4 8004BDA4 D889428C */  lw         $v0, %lo(D_800C89D8)($v0)
+    /* 3A5B0 8004BDA0 0D80023C */  lui        $v0, %hi(gFontColour)
+    /* 3A5B4 8004BDA4 D889428C */  lw         $v0, %lo(gFontColour)($v0)
     /* 3A5B8 8004BDA8 FFFF6334 */  ori        $v1, $v1, (0xFFFFFF & 0xFFFF)
     /* 3A5BC 8004BDAC 06004310 */  beq        $v0, $v1, .L8004BDC8
     /* 3A5C0 8004BDB0 2120A002 */   addu      $a0, $s5, $zero
-    /* 3A5C4 8004BDB4 0D80013C */  lui        $at, %hi(D_800C89D8)
-    /* 3A5C8 8004BDB8 D88923AC */  sw         $v1, %lo(D_800C89D8)($at)
-    /* 3A5CC 8004BDBC E303020C */  jal        func_80080F8C
+    /* 3A5C4 8004BDB4 0D80013C */  lui        $at, %hi(gFontColour)
+    /* 3A5C8 8004BDB8 D88923AC */  sw         $v1, %lo(gFontColour)($at)
+    /* 3A5CC 8004BDBC E303020C */  jal        FontSetColour
     /* 3A5D0 8004BDC0 00000000 */   nop
     /* 3A5D4 8004BDC4 2120A002 */  addu       $a0, $s5, $zero
   .L8004BDC8:
     /* 3A5D8 8004BDC8 1800A527 */  addiu      $a1, $sp, 0x18
     /* 3A5DC 8004BDCC 46000624 */  addiu      $a2, $zero, 0x46
-    /* 3A5E0 8004BDD0 CC03020C */  jal        func_80080F30
+    /* 3A5E0 8004BDD0 CC03020C */  jal        FontDrawText
     /* 3A5E4 8004BDD4 AA000724 */   addiu     $a3, $zero, 0xAA
   .L8004BDD8:
     /* 3A5E8 8004BDD8 6800238E */  lw         $v1, 0x68($s1)

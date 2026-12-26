@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/font.h"
 #include "langimg/cobjet.h"
 #include "mulshift.h"
 #include "langimg/timer.h"
@@ -33,7 +34,6 @@ int sprintf(char *s, const char *f, ...);
 void func_8005F380(ReplayControls *d);
 
 extern int D_800CC030[];
-short func_800803C4(int a, int b);
 
 extern u8 D_800C7F2D;
 

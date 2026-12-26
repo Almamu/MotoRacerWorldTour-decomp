@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/font.h"
 #include "langimg/frustum.h"
 #include "langimg/race.h"
 #include "langimg/seq.h"
@@ -257,14 +258,8 @@ extern u8 D_800C885D;     // its brightness
 extern int D_800C8860;    // its colour
 void func_80077BE4(int img, int a, int x, int y);
 extern int D_800D49A4;
-extern int D_800C89D0;
-extern u8 D_800C89D4; // the font's size
-extern u8 D_800C89D5;
-extern int D_800C89D8;
 extern int D_800CBD5C, D_800CBD64; // fonts
 extern void *D_800C8A00;
-void func_80080F8C(void);
-void func_80080040(int font, char *s, int x, int y, short *h);
 char *func_8005C424(Race33 *o, int x);
 void func_80083E78(void *p, int a, Lap33 *l);
 extern int D_800D49F0;
@@ -352,28 +347,28 @@ void func_800537FC(Race33 *o, int a, Lap33 *l) {
         y = scr->m_top;
         m = 0x20;
     }
-    D_800C89D0 = m;
-    if (D_800C89D4 != 8 || D_800C89D5) {
-        D_800C89D4 = 8;
-        D_800C89D5 = 0;
-        func_80080F8C();
+    gFontFlags = m;
+    if (gFontMode != 8 || gFontGrey) {
+        gFontMode = 8;
+        gFontGrey = 0;
+        FontSetColour();
     }
-    if (D_800C89D8 != 0xFFFFFF) {
-        D_800C89D8 = 0xFFFFFF;
-        func_80080F8C();
+    if (gFontColour != 0xFFFFFF) {
+        gFontColour = 0xFFFFFF;
+        FontSetColour();
     }
-    func_80080040(D_800CBD5C, func_8005C424(o, 0x32), x, y, h);
-    if (D_800C89D8 != 0xFFFF) {
-        D_800C89D8 = 0xFFFF;
-        func_80080F8C();
+    FontDraw((Font *)D_800CBD5C, func_8005C424(o, 0x32), x, y, h);
+    if (gFontColour != 0xFFFF) {
+        gFontColour = 0xFFFF;
+        FontSetColour();
     }
     y += h[3];
     IntToStr(buf, l->m_0C);
-    func_80080040(D_800CBD64, buf, x, y, h);
+    FontDraw((Font *)D_800CBD64, buf, x, y, h);
     if (l->m_0E > 0) {
         y += h[3];
         IntToStr(buf, l->m_0E);
-        func_80080040(D_800CBD5C, buf, x, y, h);
+        FontDraw((Font *)D_800CBD5C, buf, x, y, h);
     }
     func_80083E78(D_800C8A00, a, l);
 }

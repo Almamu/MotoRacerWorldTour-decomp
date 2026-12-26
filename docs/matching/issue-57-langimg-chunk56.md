@@ -25,7 +25,7 @@ small globals.
 - **A table as a scalar.** `RacePanelSetTopSpeed` reads `D_800C8AC4` with the
   index's shift before the address; it's declared `extern int` and read
   through `&D_800C8AC4` and a byte offset, as in chunk_47.
-- **A binary search with two returns.** `func_80081330` returns 3 from
+- **A binary search with two returns.** `KernTableGet` returns 3 from
   two `if`s in a row and its result once at the end.
 - **Allocated or freed by kind.** `func_800816F8` has a jump table per
   path: the allocations' table runs to 8 (two empty cases at the end),
@@ -55,8 +55,8 @@ small globals.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_80081270`, `func_800812C4`, `func_80081318` | match | the list: a key's index, the first empty place, an entry |
-| `func_80081330` | matches | the map's height at (x, y): a binary search of the column's spans |
+| `KeyTableFind`, `KeyTableFirstFree`, `KeyTableKey` | match | the list: a key's index, the first empty place, an entry |
+| `KernTableGet` | matches | the map's height at (x, y): a binary search of the column's spans |
 | `func_8008142C`, `func_8008145C` | match | the map's constructor (a `memset`) and destructor (ten arrays freed) |
 | `func_800815B0` to `func_800816B4` | match | the object's constructor, reset, release and destructor |
 | `func_800816F8` | matches | the map's parts allocated or freed by kind |

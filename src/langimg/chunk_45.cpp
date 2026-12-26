@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/font.h"
 #include "langimg/cobjet.h"
 #include "mulshift.h"
 #include "langimg/timer.h"
@@ -16,7 +17,6 @@ struct AnimChan {
 };
 
 extern int D_800CC030[];
-short func_800803C4(int a, int b);
 AnimChan *func_8006BB70(AnimChan *c);
 void func_8006BB9C(AnimChan *c, int a);
 }
@@ -136,7 +136,8 @@ int HudFeedAdd(HudFeed *o, char *a, int b, int c, int d, int e, int f, int g) {
                 f = 0;
             }
             HudItemMoveTo(s->m_item, x, s->m_item->m_y, 0, (short)f);
-            p->m_10 = func_800803C4(D_800CC030[p->m_item->m_font], p->m_item->m_text);
+            p->m_10 =
+                FontTextWidth((Font *)D_800CC030[p->m_item->m_font], (char *)p->m_item->m_text);
             o->m_nextX = 0;
             if (p) {
                 o->m_nextX = p->m_x + p->m_10 + 10;

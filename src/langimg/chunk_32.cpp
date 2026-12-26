@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/font.h"
 #include "langimg/spadstack.h"
 #include "langimg/anim.h"
 #include "langimg/frame.h"
@@ -168,11 +169,6 @@ extern int D_800C676C;
 extern u8 D_800C885C;
 extern u8 D_800C885D;
 extern int D_800C8860;
-extern int D_800C89D0;
-extern u8 D_800C89D4;
-extern u8 D_800C89D5;
-extern int D_800C89D8;
-extern int D_800C89DC;
 extern int D_800C89FC;
 extern int D_800CB368;
 extern int D_800CB374;
@@ -232,8 +228,6 @@ int HudListHasId(void *c, int id);
 void SfxPlay(int a, int b);
 void SfxStopRace(void);
 void func_80077BE4(int img, int a, int x, int y);
-void func_80080040(int font, char *s, int x, int y, short *h);
-void func_80080F8C(void);
 int func_8008280C(int a, int b, int c, int d);
 void func_80083618(int a, int i);
 Part32 *func_800841BC(Spr32 *s, int b, int c);
@@ -829,15 +823,15 @@ void func_80052720(void) {
         }
         e = &gDisplay->m_vt[14];
         ((int (*)(void *, int))e->m_func)((char *)gDisplay + e->m_delta, 0);
-        if (D_800C89D8 != 0xFFFF) {
-            D_800C89D8 = 0xFFFF;
-            func_80080F8C();
+        if (gFontColour != 0xFFFF) {
+            gFontColour = 0xFFFF;
+            FontSetColour();
         }
         {
             int x = gScreen->m_left + 0x1E;
             int y = gScreen->m_bottom;
 
-            func_80080040(D_800CC07C_a[0], &D_800D4798, x, y, 0);
+            FontDraw((Font *)D_800CC07C_a[0], &D_800D4798, x, y, 0);
         }
     }
 }
@@ -1011,10 +1005,10 @@ void func_80052EB0(CModuleMr3 *o) {
     DisplayVtEntry *e = &gDisplay->m_vt[14];
     Screen *g = ((Screen * (*)(void *, int)) e->m_func)((char *)gDisplay + e->m_delta, 10);
 
-    if (D_800C89D4 != 8 || D_800C89D5 != 0) {
-        D_800C89D4 = 8;
-        D_800C89D5 = 0;
-        func_80080F8C();
+    if (gFontMode != 8 || gFontGrey != 0) {
+        gFontMode = 8;
+        gFontGrey = 0;
+        FontSetColour();
     }
     if (gGameMode == 4 || gGameMode == 0 || o->m_race->m_00 == 4) {
         func_80053048(o);
@@ -1053,10 +1047,10 @@ void func_80053048(CModuleMr3 *o) {
         if (o->m_04 & f) {
             int x, y, w;
 
-            if (D_800C89D4 != 8 || D_800C89D5 != 0x80) {
-                D_800C89D4 = 8;
-                D_800C89D5 = 0x80;
-                func_80080F8C();
+            if (gFontMode != 8 || gFontGrey != 0x80) {
+                gFontMode = 8;
+                gFontGrey = 0x80;
+                FontSetColour();
                 r = o->m_race;
             }
             y = 0x10;
@@ -1068,14 +1062,14 @@ void func_80053048(CModuleMr3 *o) {
                 x = gScreen->m_cy;
                 y = 0x110;
             }
-            D_800C89D0 = y;
+            gFontFlags = y;
             w = gScreen->m_cx;
             {
                 // The font read through a pointer: as the plain global GCC loads it before
                 // gRacePanel, the original after (the permuter's find).
                 int *font = &D_800CBD64;
 
-                func_80080040(*font, gRacePanel->m_lapTime, w, x, 0);
+                FontDraw((Font *)*font, gRacePanel->m_lapTime, w, x, 0);
             }
         }
     }
@@ -1112,10 +1106,10 @@ void func_80053250(CModuleMr3 *o, int i) {
     Spr32 *sp;
     int k;
 
-    if (D_800C89D4 != 8 || D_800C89D5 != 0) {
-        D_800C89D4 = 8;
-        D_800C89D5 = 0;
-        func_80080F8C();
+    if (gFontMode != 8 || gFontGrey != 0) {
+        gFontMode = 8;
+        gFontGrey = 0;
+        FontSetColour();
     }
     e = &gDisplay->m_vt[14];
     ((int (*)(void *, int))e->m_func)((char *)gDisplay + e->m_delta, o->m_C4[i]);
@@ -1171,9 +1165,9 @@ void func_80053250(CModuleMr3 *o, int i) {
         }
         sp->m_0C = f;
         func_800842E8(sp, 0, 16, !o->m_490);
-        if ((D_800C89DC & 0xFFFFFF) != D_800C89D8) {
-            D_800C89D8 = D_800C89DC & 0xFFFFFF;
-            func_80080F8C();
+        if ((gFontPrimColour & 0xFFFFFF) != gFontColour) {
+            gFontColour = gFontPrimColour & 0xFFFFFF;
+            FontSetColour();
         }
         func_800536F4(o, i, sp);
     }

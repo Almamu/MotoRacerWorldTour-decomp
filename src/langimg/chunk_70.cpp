@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/font.h"
 #include "langimg/ui.h"
 #include "langimg/display.h"
 #include "langimg/strutil.h"
@@ -74,12 +75,8 @@ int printf(const char *fmt, ...);
 void MenuStartCheatKey();
 void func_800A6788(int a, int b);
 int func_800AE9CC(void);
-int func_80081318(int a, int b);
-void func_80080F30(int a, char *b, int c, int d);
 extern int D_800D5F0C;
 extern int gGameCheats;
-extern int D_800C89E8;
-extern int D_800C89D0;
 extern char D_800C94DC[];
 extern char D_800C9BFC[];
 extern int D_800C9C04;
@@ -161,10 +158,10 @@ void MenuStartHandle(Scene *m) {
 void MenuStartDraw(void) {
     if (gGameCheats & 2) {
         char *s = D_800C94DC;
-        int h = func_80081318(D_800C89E8, 1);
+        int h = KeyTableKey(gFontTable, 1);
 
-        D_800C89D0 = 0x210;
-        func_80080F30(h, s, 0x100, 0x100);
+        gFontFlags = 0x210;
+        FontDrawText((Font *)h, s, 0x100, 0x100);
     }
 }
 

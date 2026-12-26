@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/font.h"
 #include "mulshift.h"
 #include "langimg/bike.h"
 #include "langimg/dashboard.h"
@@ -87,8 +88,6 @@ struct Gauge57 {
 extern int D_800CBD30[1]; // six settings words (declared with one, so reached through $gp)
 extern int D_800D49A4;
 extern Msg57 D_800C73F8[];
-extern int D_800C89D0;
-extern int D_800C89D8;
 extern int D_800CC078[];
 extern char D_800D4798;
 extern char D_800C8B50[];
@@ -115,9 +114,7 @@ struct Box57 {
 
 extern "C" {
 int sprintf(char *buf, const char *fmt, ...);
-void func_80080F8C(void);
 int func_80089354(void *m, int *a);
-void func_80080040(int font, char *s, int x, int y, int *h);
 void func_8008386C(Txt57 *t, int i);
 void func_80083A44(Hud57 *h, int i);
 void func_80083AB8(Hud57 *h, int i, Bike57 *b);
@@ -136,7 +133,6 @@ void func_80083380(Txt57 *t, int i, int v, int c);
 void func_8008350C(Txt57 *t, int i);
 void func_8008388C(Hud57 *h, int i, int k, Box57 *w, int flags, int c);
 void func_800831BC(Txt57 *t, int i, int k, Box57 *w, int flags);
-short func_800803C4(int a, char *b);
 int func_80083E78(Hud57 *h, int i);
 char *func_8005C424(CModuleMr3 *g, int i);
 char *strcpy(char *d, const char *s);
@@ -158,7 +154,6 @@ struct Label57 {
 extern u8 D_800C885C;  // the image's mode
 extern u8 D_800C885D;  // its alpha
 extern int D_800C8860; // its colour
-extern u8 D_800C89D4, D_800C89D5;
 extern "C" void func_80077BE4(int img, int a, int x, int y);
 extern "C" void func_80083618(Label57 *l, int i);
 
@@ -201,7 +196,7 @@ void func_800831BC(Txt57 *t, int i, int k, Box57 *w, int flags) {
         if (k != -1) {
             tex = D_800CC030[k];
         }
-        sw = func_800803C4(D_800CBD58, D_800C8B44);
+        sw = FontTextWidth((Font *)D_800CBD58, D_800C8B44);
         tw = 0;
         th = 0;
         fh = *D_800CBD5C;
@@ -351,16 +346,16 @@ void func_80083618(Label57 *l, int i) {
             D_800C8860 = 0xFFFFFF;
             func_80077BE4(l->m_5C[i], 0x200, x, y);
         }
-        D_800C89D0 = 0;
-        if (D_800C89D4 != 8 || D_800C89D5) {
-            D_800C89D4 = 8;
-            D_800C89D5 = 0;
-            func_80080F8C();
+        gFontFlags = 0;
+        if (gFontMode != 8 || gFontGrey) {
+            gFontMode = 8;
+            gFontGrey = 0;
+            FontSetColour();
         }
         {
             int *f = &(&D_800CBD58)[l->m_00[i]];
 
-            func_80080040(*f, l->m_18[i], x + m, y + 3, (int *)r);
+            FontDraw((Font *)*f, l->m_18[i], x + m, y + 3, (short *)r);
         }
         /* the width read, then copied (the original's lh $v0, addu $t1,
          * $v0); v kept to the end by its dead store below */
@@ -606,17 +601,17 @@ int func_80083E78(Hud57 *h, int i) {
         u8 *img;
 
         r = 1;
-        D_800C89D0 = 0;
-        if (D_800C89D4 != 8 || D_800C89D5) {
-            D_800C89D4 = 8;
-            D_800C89D5 = 0;
-            func_80080F8C();
+        gFontFlags = 0;
+        if (gFontMode != 8 || gFontGrey) {
+            gFontMode = 8;
+            gFontGrey = 0;
+            FontSetColour();
         }
-        if (D_800C89D8 != 0xFFFFFF) {
-            D_800C89D8 = 0xFFFFFF;
-            func_80080F8C();
+        if (gFontColour != 0xFFFFFF) {
+            gFontColour = 0xFFFFFF;
+            FontSetColour();
         }
-        func_80080040((int)D_800CBD5C, h->m_3C[i], x, y, 0);
+        FontDraw((Font *)D_800CBD5C, h->m_3C[i], x, y, 0);
         if (h->m_84[i]) {
             u8 *m = (u8 *)h->m_84[i];
             int w = (m[4] - m[0] + 1) >> 1;
@@ -647,14 +642,14 @@ int func_80083E78(Hud57 *h, int i) {
                         strcpy(t, u);
                     }
                 }
-                D_800C89D0 = 0x110;
-                if (D_800C89D8 != 0xFF) {
-                    D_800C89D8 = 0xFF;
-                    func_80080F8C();
+                gFontFlags = 0x110;
+                if (gFontColour != 0xFF) {
+                    gFontColour = 0xFF;
+                    FontSetColour();
                 }
                 // The font by its byte offset: as (&D_800CBD58)[f] the table's
                 // address is set up before f * 4 (3 off)
-                func_80080040(*(int *)((char *)&D_800CBD58 + (f << 2)), buf, x + w, y + hh, 0);
+                FontDraw(*(Font **)((char *)&D_800CBD58 + (f << 2)), buf, x + w, y + hh, 0);
             }
             D_800C885C = 0;
             D_800C885D = 0x80;
@@ -847,12 +842,12 @@ void func_800842E8(LblList57 *l, int first, int last, int stored) {
             c = o->m_1C.c1 & 0x1F;
         have:
             rgb = tab[c] & 0xFFFFFF;
-            if (rgb != D_800C89D8) {
-                D_800C89D8 = rgb;
-                func_80080F8C();
+            if (rgb != gFontColour) {
+                gFontColour = rgb;
+                FontSetColour();
             }
         }
-        D_800C89D0 = o->m_14.z2 | o->m_14.z1;
+        gFontFlags = o->m_14.z2 | o->m_14.z1;
         if (o->m_1C.timer > 0 && !(o->m_1C.mask & mask)) {
             continue;
         }
@@ -860,7 +855,7 @@ void func_800842E8(LblList57 *l, int first, int last, int stored) {
             int ox = gScreen->m_left;
             int oy = gScreen->m_top;
 
-            func_80080040(D_800CBD58_far[o->m_18.font], f, x + ox, y + oy, (int *)o);
+            FontDraw((Font *)D_800CBD58_far[o->m_18.font], f, x + ox, y + oy, (short *)o);
             o->m_00 -= ox;
             o->m_02 -= oy;
         }
@@ -1141,18 +1136,18 @@ void func_80084D58(void) {
         int font;
         int h[2];
 
-        D_800C89D0 = 0x110;
+        gFontFlags = 0x110;
         font = D_800CC078[0];
-        if (D_800C89D8 != 0xFFFF) {
-            D_800C89D8 = 0xFFFF;
-            func_80080F8C();
+        if (gFontColour != 0xFFFF) {
+            gFontColour = 0xFFFF;
+            FontSetColour();
         }
         sprintf(&D_800D4798, D_800C8B50);
         if (func_80089354(&gDisplay->m_screens, h)) {
             int x = gScreen->m_cx;
             int y = gScreen->m_innerH;
 
-            func_80080040(font, &D_800D4798, x, y / 2, 0);
+            FontDraw((Font *)font, &D_800D4798, x, y / 2, 0);
         }
     }
 }

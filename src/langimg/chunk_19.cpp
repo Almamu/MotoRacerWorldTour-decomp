@@ -1,10 +1,10 @@
 #include "common.h"
+#include "langimg/font.h"
 #include "langimg/strutil.h"
 #include "langimg/seq.h"
 #include "langimg/menu.h"
 
 extern "C" {
-int func_800804B8(s8 c);
 int sprintf(char *s, const char *f, ...);
 extern char D_800C4D7C[];
 extern char D_800C4D80[];
@@ -449,7 +449,7 @@ void WidgetTextSelect(WidgetText *m, int i, Scene *g, ScenePage *it) {
         c->m_flags |= 0x800000;
         c->m_which = i;
         c->m_13 = m->m_58;
-        c->m_letter = func_800804B8(c->m_letters[i]);
+        c->m_letter = FontToSymbol(c->m_letters[i]);
     } else if (c->m_flags & 0x800000) {
         if (it) {
             it->m_state = 0;

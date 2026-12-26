@@ -649,24 +649,24 @@ nonmatching D_800CBCD0, 0x8
 dlabel D_800CBCD0
     /* 800CBCD0 */ .space 0x08
 
-nonmatching D_800CBCD8, 0x2
+nonmatching gFontBoxX, 0x2
 
-dlabel D_800CBCD8
+dlabel gFontBoxX
     /* 800CBCD8 */ .space 0x02
 
-nonmatching D_800CBCDA, 0x2
+nonmatching gFontBoxY, 0x2
 
-dlabel D_800CBCDA
+dlabel gFontBoxY
     /* 800CBCDA */ .space 0x02
 
-nonmatching D_800CBCDC, 0x2
+nonmatching gFontBoxW, 0x2
 
-dlabel D_800CBCDC
+dlabel gFontBoxW
     /* 800CBCDC */ .space 0x02
 
-nonmatching D_800CBCDE, 0x2
+nonmatching gFontBoxH, 0x2
 
-dlabel D_800CBCDE
+dlabel gFontBoxH
     /* 800CBCDE */ .space 0x02
 
 nonmatching gDashboard, 0x44

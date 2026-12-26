@@ -92,7 +92,7 @@ field), which no bank contains.
 
 ## FNTS — bitmap font
 
-Decoded from the text drawing routine (0x80080040 in `data\LANGIMG.DAT`).
+Decoded from the text drawing routine (`FontDraw`, 0x80080040 in `data\LANGIMG.DAT`; include/langimg/font.h).
 Each glyph is drawn as a textured sprite (`SPRT`, command 0x64) of
 `width x height` pixels.
 

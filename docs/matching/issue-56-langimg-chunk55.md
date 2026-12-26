@@ -5,7 +5,7 @@ What's here:
   three bytes, icons), and characters mapped to the font's symbols
   (`-`, `+`, space and the digits) and back.
 - **A text colour.** Chosen from the mode's flags.
-- **A map (`Map55`).** Keys, values and a count: its constructor and
+- **A map (`Map55`, now font.h's `KeyTable`).** Keys, values and a count: its constructor and
   destructor, its arrays allocated, an entry set or cleared.
 - **Small helpers.** A pair's value looked up in a table, a sprite's two
   fields, a counter, and a value pulsed up and down by 32.
@@ -17,7 +17,7 @@ One file, `src/langimg/chunk_55.cpp`, 0x8007F294-0x80081270.
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, small
-globals from `D_800C89D0` on.
+globals from `gFontFlags` on.
 
 ## Notes
 
@@ -26,59 +26,59 @@ globals from `D_800C89D0` on.
   sign-extends it, so they take an `s8`.
 - **An `if` chain.** The mappings test each character in turn, as an
   `if`/`else if` chain.
-- **The table in a local.** `func_8007F2C8` looks for a pair in a table
+- **The table in a local.** `FontKernPair` looks for a pair in a table
   of 4-byte entries. With the table read through `t->m_18[i]`, GCC's
   three walking pointers came out in other registers. With the table in
   a local first (`Pair55 *e = t->m_18;`), it matched; the permuter found
   it.
-- **A loop GCC doesn't see.** `func_800803C4`'s original enters its loop
+- **A loop GCC doesn't see.** `FontTextWidth`'s original enters its loop
   at the test at the bottom, re-materializes its constants on each pass,
   and doesn't duplicate the test before the loop. Those are signs of a
   loop GCC's loop optimizer didn't recognize. A `goto` loop gives that
   shape; the function's start and its registers still differ. Parked.
-- **An empty case kept.** `func_80080F30` tests the value `0x1000`
+- **An empty case kept.** `FontDrawText` tests the value `0x1000`
   before the case it acts on, though the `0x1000` case does nothing: the
   switch is on an unsigned value with a third empty case (see "Group C
   near-misses" for what finished it).
 
 ## Group C, continued
 
-- `func_8007F33C` (a string's width with its kerning, up to the end of
+- `FontLineWidthKerned` (a string's width with its kerning, up to the end of
   its line) is written and parked, 92 off. Its loop keeps -1, -4, 0xFFFF
   and the glyphs' base in saved registers: the chunk is now built with
   `-fmove-all-movables`, which took it from 169 to 92 off (every matched
-  function still matches, the parked `func_800803C4` unchanged). Left: the
+  function still matches, the parked `FontTextWidth` unchanged). Left: the
   space's glyph addressed through the hoisted base where the original
   indexes the font, the previous character in another register, and the
   width added through a copy. The previous character declared `u8` saved
-  the zero-extension before chunk_55's `func_8007F2C8` (which takes `u8`s).
+  the zero-extension before chunk_55's `FontKernPair` (which takes `u8`s).
 
 ## The functions
 
 | Function | State | Notes |
 |---|---|---|
 | `func_8007F294` | matches | a counter |
-| `func_8007F2AC` | matches | a sprite's two fields |
-| `func_8007F2C8` | matches | a pair's value |
-| `func_8007F33C` | matches | a string's width with its kerning (group 4, wave 4n) |
-| `func_8007F5E8` | matches | a text's size, every line (wave 4m: the spacing's test negated; wave 4n: a walked copy of the string in place of `OPAQUE`) |
-| `func_8007F948` | parked | a text drawn with kerning, aligned: saved registers (351 off) |
-| `func_80080040` | parked | a text drawn, a sprite each glyph: the frame and the loop's registers (209 off) |
-| `func_800803C4` | parked | a string's width: see above |
-| `func_800804B8`, `func_80080598` | match | characters to the font's symbols and back |
-| `func_80080678` | matches | a value pulsed |
-| `func_800806D4` | parked | a text in fixed width with a character being edited: the last link's temporaries (7 off) |
-| `func_80080F30` | matches | four values cleared, then `func_8007F948` in mode 0 (its arguments passed through) |
-| `func_80080F8C` | matches | the colour (a workaround: two `do`s) |
-| `func_8008106C`, `func_8008107C`, `func_800810C0` | match | the map's constructor and destructor |
-| `func_80081154` | matches | the map's arrays |
-| `func_800811C4`, `func_8008123C` | match | an entry set, cleared |
+| `FontSetKerning` | matches | a sprite's two fields |
+| `FontKernPair` | matches | a pair's value |
+| `FontLineWidthKerned` | matches | a string's width with its kerning (group 4, wave 4n) |
+| `FontTextSizeKerned` | matches | a text's size, every line (wave 4m: the spacing's test negated; wave 4n: a walked copy of the string in place of `OPAQUE`) |
+| `FontDrawKerned` | parked | a text drawn with kerning, aligned: saved registers (351 off) |
+| `FontDraw` | parked | a text drawn, a sprite each glyph: the frame and the loop's registers (209 off) |
+| `FontTextWidth` | parked | a string's width: see above |
+| `FontToSymbol`, `FontFromSymbol` | match | characters to the font's symbols and back |
+| `FontBlinkUpdate` | matches | a value pulsed |
+| `FontDrawEditing` | parked | a text in fixed width with a character being edited: the last link's temporaries (7 off) |
+| `FontDrawText` | matches | four values cleared, then `FontDrawKerned` in mode 0 (its arguments passed through) |
+| `FontSetColour` | matches | the colour (a workaround: two `do`s) |
+| `KeyTableInit`, `KeyTableDelete`, `KeyTableFree` | match | the map's constructor and destructor |
+| `KeyTableAlloc` | matches | the map's arrays |
+| `KeyTableAdd`, `KeyTableRemoveAt` | match | an entry set, cleared |
 
 ## Group C near-misses
 
-- `func_80080F30` matches. Its result was in `$a0` where the original
+- `FontDrawText` matches. Its result was in `$a0` where the original
   has `$t0` (3 off): chunk_22 calls it with four arguments (`font`, the
-  text, x and y), and it passes them straight to `func_8007F948`, so they
+  text, x and y), and it passes them straight to `FontDrawKerned`, so they
   stay live in `$a0`-`$a3` until that call and the result goes to `$t0`.
   Both functions now take `(void *font, void *t, int x, int y)` (the
   callee's asm reads all four).
@@ -86,18 +86,18 @@ globals from `D_800C89D0` on.
 ## The `$fp` pass
 
 Two of the functions with nine saved registers, both parked:
-- `func_8007F5E8` is `func_8007F33C` for every line (the widest line's
+- `FontTextSizeKerned` is `FontLineWidthKerned` for every line (the widest line's
   width and the height packed in a word, the first line's width apart).
   Written as that one, it has the original's shape once the kerning table
   is read through a pointer set where it's used (`s8 *kt = (s8 *)f->m_18`,
   hoisted as the original's base at 0x10) and the space's glyph indexed
   from the font (`((u8 *)f)[(c - f->m_02) * 4 + 0x1A]`). Left, as in
-  `func_8007F33C`: the previous character in `$a1` where the original
+  `FontLineWidthKerned`: the previous character in `$a1` where the original
   keeps it in `$t0`, which moves the constants and the spacing along
   (88 off).
-- `func_80080040` draws a text, a sprite a glyph (codes 1 and 2 for a
-  colour and an icon, D_800C89D0's flags for its alignment), and gives
-  back its box. As `func_800803C4`, the loop isn't one to GCC in the
+- `FontDraw` draws a text, a sprite a glyph (codes 1 and 2 for a
+  colour and an icon, gFontFlags's flags for its alignment), and gives
+  back its box. As `FontTextWidth`, the loop isn't one to GCC in the
   original (nothing hoisted under `-fmove-all-movables`): a `goto` gives
   that. Left: the original's frame of 0x48 (the last glyph and the
   height's word spilled and reloaded through `$s7`), the string copied to
@@ -106,7 +106,7 @@ Two of the functions with nine saved registers, both parked:
 
 ## Fifth wave, group 4
 
-- `func_80080F8C` (5 off): with the constant put in `c` first (`c =
+- `FontSetColour` (5 off): with the constant put in `c` first (`c =
   0x66000000; c = (f << 16) | ((f << 8) | c) | f;`) every instruction is the
   original's, in its order: in one expression GCC ors the constant into
   `f << 16` first. But `f` and `c` then take `$a0` and `$a1` where the
@@ -115,10 +115,10 @@ Two of the functions with nine saved registers, both parked:
 
 ## Seventh wave, group 4
 
-- `func_8007F948` (a text drawn with kerning: aligned first by
-  `func_8007F5E8`'s measure and D_800C89D0's flags, each line again by
-  `func_8007F33C`'s width at a newline, a sprite per glyph and a space's
-  glyph when the font has one; its box to D_800CBCD8..D_800CBCDE and
+- `FontDrawKerned` (a text drawn with kerning: aligned first by
+  `FontTextSizeKerned`'s measure and gFontFlags's flags, each line again by
+  `FontLineWidthKerned`'s width at a newline, a sprite per glyph and a space's
+  glyph when the font has one; its box to gFontBoxX..gFontBoxH and
   returned) written from m2c's draft and parked at 351 off, the
   instructions in the original's order but for the saved registers. What
   shaped it: the cases in the order `'\n'`, `'\t'`, `' '`, default (the
@@ -128,14 +128,14 @@ Two of the functions with nine saved registers, both parked:
   ternary laid the blocks out the other way round); the kerning table as
   a local (`s8 *kt = (s8 *)f->m_18;`, its address then hoisted out of the
   loop, as the original's stack slot 0x54); `prev` a `u8` (no `andi`
-  before `func_8007F2C8`); the ordering table read into `ot` before the
+  before `FontKernPair`); the ordering table read into `ot` before the
   spacing and `ot + 1` written at each `ADD_PRIM55`, so its `+ 1` is
   computed once before the loop as in the original. Left: the original
   puts that `ot + 1` on the stack (slot 0x58, three more loads) and gives
   the line's width `$fp`; here the reverse, and the position, the string,
   `y` and the colour come out in other saved registers.
 
-- `func_800806D4` (a text in the font's fixed width, the width of its `W`,
+- `FontDrawEditing` (a text in the font's fixed width, the width of its `W`,
   each glyph centred in its cell, aligned by the flags; the n-th character
   is being edited: the choice in `*a` written into the text, blinking with
   flag 0x8000; called by chunk_03's name entry) written from m2c's draft
@@ -152,12 +152,12 @@ Two of the functions with nine saved registers, both parked:
   OT_Z55(1);`, 65 to 27, found by the permuter). Left: the original
   copies the flags into `$a3` for the 0x300 test and keeps the half
   width in `$v1`, loads the cell width into `$a2`, and at the end has the
-  entry's 1 in `$a0` and its index scaled in each arm. The same `K55` makes `func_80080F8C` worse
+  entry's 1 in `$a0` and its index scaled in each arm. The same `K55` makes `FontSetColour` worse
   (42 off), as nothing there is hoisted.
 
 ## Wave 6, group 4j
 
-- `func_800803C4`: the shape is the original's but for the first
+- `FontTextWidth`: the shape is the original's but for the first
   instruction (61 off, all from the shift): `if (!s) return 0; if (!*s)
   return 0;` as two statements gives the original's return block between
   the tests, and the glyphs' address in a local (`gl = f->m_18;`, taken
@@ -166,29 +166,29 @@ Two of the functions with nine saved registers, both parked:
   `$t0` (ours: `s` in `$a1`, `w` in `$a2`, the other two swapped). A
   second pointer (`u8 *s = str;`) is coalesced; two permuter runs (250
   to 210) found nothing but noise.
-- `func_80080F8C` (5 off): `c = (f << 16) | ((f << 8) | (c =
+- `FontSetColour` (5 off): `c = (f << 16) | ((f << 8) | (c =
   0x66000000)) | f;` (the permuter's) gives the original's instruction
   order in the grey case, the constant in `c`'s register; ours has `f`
   and `c` in `$a0`/`$a1` against the original's `$a1`/`$v1` (23 off).
   With `0x66000000` written in place GCC computes `(f << 16) | K` first;
   a local for it, separate statements, other parenthesisings or types
   don't change that.
-- `func_800806D4` (27 off): the x alignment as `int d = w; if (flags &
+- `FontDrawEditing` (27 off): the x alignment as `int d = w; if (flags &
   0x10) d = w >> 1; cx -= d;` (the same shape as the y one) gives the
   original's instructions there (`sra $v1, $a1, 16`, `subu` in the slot,
   `sra $v1, $a1, 17`); only the flags' copy into `$a3` for the 0x300 test
   is then missing, which shifts the rest (484 off counted), so it isn't
-  kept. Reading `D_800C89D0` again for any of the four tests, or `flags`
+  kept. Reading `gFontFlags` again for any of the four tests, or `flags`
   unsigned or short, doesn't give the copy.
-- `D_800CC030` declared small (`[1]`) moves `func_800803C4`'s icon index
+- `D_800CC030` declared small (`[1]`) moves `FontTextWidth`'s icon index
   before the table's address, which the original doesn't do (the count
   drops by luck); not kept.
 
 ## Wave 4, group 4k: copies into a second register
 
-- `func_800806D4` (27 to 16 off): the flags' copy into `$a3` comes from
+- `FontDrawEditing` (27 to 16 off): the flags' copy into `$a3` comes from
   assigning `flags` a second time from the same global, at the 0x300 test:
-  `if ((flags = D_800C89D0) & 0x300)`. CSE turns the second read into a
+  `if ((flags = gFontFlags) & 0x300)`. CSE turns the second read into a
   copy from the first load's register, so the 0x300 test reads the copy
   and the 0x100 test inside it the first load's register, as in the
   original. With the x alignment as `int d = w; if (flags & 0x10) d = w >>
@@ -199,7 +199,7 @@ Two of the functions with nine saved registers, both parked:
   (gOtBuffer->m_04 <= z) z = gOtBuffer->m_04 - 1;`, the end has the
   original's instructions (the 1 in a register, compared and scaled) but
   `z` and the length in each other's registers (17 off), not kept.
-- `func_800803C4` (61 off, unchanged): GCC 2.91's `global.c` explains the
+- `FontTextWidth` (61 off, unchanged): GCC 2.91's `global.c` explains the
   copy (techniques doc, "A parameter copied out of its register at
   entry"), but no source gave it. A second pointer copied from the
   parameter, with the tests on either one and the loop on the other, in
@@ -215,7 +215,7 @@ Two of the functions with nine saved registers, both parked:
 
 ## Group 4, wave 4l
 
-- `func_800803C4` matches (from 61 off). The string copied and passed
+- `FontTextWidth` matches (from 61 off). The string copied and passed
   through an empty asm that reads and writes it (`u8 *s = str;
   OPAQUE(s);`, `__asm__("" : "+r"(x))`) gives the original's copy out
   of `$a1` at the entry, the width in `$a1` (9 off); the glyph's width
@@ -223,7 +223,7 @@ Two of the functions with nine saved registers, both parked:
   `$t0` (1), and the offset scaled in a local and added to a byte pointer
   (`int o = (c - first) * 4; ... (u8 *)gl + o`) the last `addu`'s
   operands in the original's order.
-- `func_800806D4` from 16 to 13 off. The cell width read through the
+- `FontDrawEditing` from 16 to 13 off. The cell width read through the
   loop's glyph pointer, one `g` for the whole function (`g =
   &f->m_18['W' - f->m_02]; wd = g->m_02;`, the loop's two block-local
   `g`s gone), gives its load's `$a2` and the `addu`'s operand order.
@@ -236,20 +236,20 @@ Two of the functions with nine saved registers, both parked:
 
 ## Group 4, wave 4m
 
-- `func_8007F5E8` matches (from 88 off, 37 aligned). `OPAQUE(s);` at the
+- `FontTextSizeKerned` matches (from 88 off, 37 aligned). `OPAQUE(s);` at the
   entry (match.h): the string is then no longer an equivalent of `$a1`,
   so the previous character, which wanted `$a1` for the kerning call, gets
   the original's `$t0` and the constants and the spacing follow (to 43
   off, 3 aligned; found by inserting `OPAQUE(v)` after each statement for
   each variable). The last 3: the glyph's spacing written
-  `!(D_800C89E0 != -1) ? f->m_04 : D_800C89E0` (a permuter find). With
-  `D_800C89E0 != -1 ? D_800C89E0 : f->m_04`, or `== -1` with the arms the
+  `!(gFontSpacing != -1) ? f->m_04 : gFontSpacing` (a permuter find). With
+  `gFontSpacing != -1 ? gFontSpacing : f->m_04`, or `== -1` with the arms the
   other way round, the branch's slot stays a `nop` and the `f->m_04` arm
   ends in a jump over the other; negated, reorg fills the branch's slot
   with the other arm's add and drops the jump, as the original.
-- `func_8007F33C` with the same two changes: 30 to 19 aligned (prev still
+- `FontLineWidthKerned` with the same two changes: 30 to 19 aligned (prev still
   in `$a2`, the original's `$a3`).
-- `func_800806D4` (13 off): `z = 1; if (!(gOtBuffer->m_04 > z)) z =
+- `FontDrawEditing` (13 off): `z = 1; if (!(gOtBuffer->m_04 > z)) z =
   gOtBuffer->m_04 - 1;` gives the original's shape for the last entry
   (the `1` and the result one register, its shift in the branch's slot)
   but 14 off: `z` (5 references) gets `$v1` before the length (3) in
@@ -258,22 +258,22 @@ Two of the functions with nine saved registers, both parked:
 
 ## Group 4, wave 4n
 
-- `func_8007F33C` matches (from 30 aligned). With wave 4m's two changes
+- `FontLineWidthKerned` matches (from 30 aligned). With wave 4m's two changes
   and the previous character declared before the width, three more: the
   `'\n'` case first in the switch (in the original the decision tree
   falls into it, a `bne` to the default); the space's glyph width read
   from the font as a `u8` (`u8 g = ((u8 *)f)[(c - f->m_02) * 4 +
   0x1A];`): with an `int` it's added straight into `w`, with a `u8` the
   sum is made in `$v0` and copied, as the original; and that case's
-  spacing as `func_8007F5E8`'s, `D_800C89E0 == -1 ? f->m_04 :
-  D_800C89E0`.
+  spacing as `FontTextSizeKerned`'s, `gFontSpacing == -1 ? f->m_04 :
+  gFontSpacing`.
 - `OPAQUE(s)` gone from both: a pointer walked in place of the parameter
   (`u8 *p = s; while ((c = *p++) != 0)`) does what it did (the string no
   longer kept in `$a1`).
 
 ## Group 4, wave 4o (tries, nothing kept)
 
-- `func_800803C4`'s `OPAQUE(s)` stays. Without it, 14 aligned. The
+- `FontTextWidth`'s `OPAQUE(s)` stays. Without it, 14 aligned. The
   string tested as the parameter and walked from a copy set after the
   tests (before `w = 0`, or before the `goto`), or the second test on
   the parameter, all give that same code: the copy is coalesced with
@@ -281,7 +281,7 @@ Two of the functions with nine saved registers, both parked:
 
 ## Group 4, wave 5
 
-- `func_80080040` from 209 off (157 aligned) to 90 (74), the original's
+- `FontDraw` from 209 off (157 aligned) to 90 (74), the original's
   0x48 frame now, its last glyph and height's word spilled through `$s7`.
   Each change checked against the dumps:
   - the string copied into a local after the font's test (`s = str;`):
@@ -296,7 +296,7 @@ Two of the functions with nine saved registers, both parked:
     packet moves to `$t1`, the table to `$t3` and the colour to `$t4`, as
     in the original (137 to 83);
   - the spacing set from the font first and overridden after the palette
-    (`sp = f->m_04; ... if (D_800C89E0 != -1) sp = D_800C89E0;`): with the
+    (`sp = f->m_04; ... if (gFontSpacing != -1) sp = gFontSpacing;`): with the
     loop's values' priorities as the original's, the last glyph and the
     height's word are left without registers (83 to 78);
   - the glyph table's address set after the height's word (it then takes
@@ -304,7 +304,7 @@ Two of the functions with nine saved registers, both parked:
     `int` (`sra`, not `srl`) and the end's mode bits or'd first (74).
 - Left: the two spill slots swapped (the declaration order changes
   nothing), `x0` and the space's width swap `$t9` and `$s0`, the spacing's
-  two loads (the original loads `D_800C89E0` into `$a1` early and the
+  two loads (the original loads `gFontSpacing` into `$a1` early and the
   font's into `$a0`, copied to `$t6` in the delay slot; with both in
   locals it's 83 to 88), code 1's colour built in `$t4` with `s += 3` in
   the jump's delay slot, and the `0xE1000200` constants loaded before the
@@ -312,7 +312,7 @@ Two of the functions with nine saved registers, both parked:
 
 ## Group 4t, wave 4
 
-- `func_80080040` from 90 off (74 aligned) to 74 (70):
+- `FontDraw` from 90 off (74 aligned) to 74 (70):
   - the spill slots: `-dg` says which of the two was spilled by global
     alloc and which by reload. Global alloc's leftovers get their slots
     first (at reload's start), the pseudo that held `$s7` and lost it to a
@@ -323,7 +323,7 @@ Two of the functions with nine saved registers, both parked:
     differ only by live length (two references each), so the order they're
     set in decides it: the last glyph first, the glyph table, the colour,
     then the height's word (73);
-  - the spacing's two loads: `e = D_800C89E0;` and `fs = f->m_04;` each in
+  - the spacing's two loads: `e = gFontSpacing;` and `fs = f->m_04;` each in
     a local, then `sp = fs; if (e != -1) sp = e;` (the ternary gives the
     same): the original's `addu $t6, $a0` in the delay slot and `addu $t6,
     $a1` after it (70).
@@ -338,7 +338,7 @@ Two of the functions with nine saved registers, both parked:
   in global alloc's first pass (a register already used, `flags`'s, before
   the free `$t8`/`$t9`), the loop's local registers, code 1's colour and
   the `0xE1000200` constants.
-- `func_80080040` (70 aligned), the register order worked out but not
+- `FontDraw` (70 aligned), the register order worked out but not
   reached: the original's `$t4`-`$t9` and `$s0` say global alloc took the
   colour, first glyph, spacing and `y << 16` (`$t4`-`$t7`), then the
   space's width (`$s0`, already used by the flags and numbered before
@@ -351,7 +351,7 @@ Two of the functions with nine saved registers, both parked:
   palette, and the `do` moves the space and code 1 branches ahead of the
   glyph's (67 aligned, out of place). Setting the palette earlier, to
   lengthen it, moves its branch (76-83). The loop as a `while` is 197.
-- `func_80080F8C` (4 aligned): seven ways of writing the colour (locals
+- `FontSetColour` (4 aligned): seven ways of writing the colour (locals
   for `f << 16` and `(f << 8) | 0x66000000`, `|=` chains, the constant in
   `c` first, `f` copied to an int) give either the current 5 off or the
   comment's 23 (the constant in `c`: right instructions, `f` and `c` in
@@ -359,7 +359,7 @@ Two of the functions with nine saved registers, both parked:
 
 ## Group 4u (tries, nothing kept)
 
-- `func_80080F8C` (4 aligned): the grey colour through an inline taking
+- `FontSetColour` (4 aligned): the grey colour through an inline taking
   `f` and the constant (as `int` or `u8`, the constant as an argument or
   set in `c` first), a block-local for the constant, a new variable for
   the second flags byte: the inline forms reassociate as before (7), the
@@ -370,13 +370,13 @@ Two of the functions with nine saved registers, both parked:
   seems to be a block-local pseudo of its own that local alloc gave `$v1`
   and `c` then shared; every way of writing it as a separate local is
   folded into the `or` chain.
-- `func_80080040` (70 aligned): the `do { } while (0)` around the body and
+- `FontDraw` (70 aligned): the `do { } while (0)` around the body and
   test (67 aligned, 95 off by position) with the space's width set later
   (`space = f->m_06 + sp;` 83, or its two statements after the spacing:
   65 aligned but 119 off by position), its sets or its use in a `do`, `y
   << 16` or the palette in a `do`: none gives the space's width the rank
   between `y << 16` and the palette.
-- `func_800806D4` (12 aligned): the last entry's `z = 1;` set earlier
+- `FontDrawEditing` (12 aligned): the last entry's `z = 1;` set earlier
   (at the block's top, before the flags' `m_16` updates, between the
   packet's stores), to lengthen it below the length's priority as a
   loop counter's start is: 14 aligned whatever the place. `z`'s live
@@ -385,7 +385,7 @@ Two of the functions with nine saved registers, both parked:
 
 ## Group 4w (tries, nothing kept)
 
-- `func_80080F8C` (4 aligned). The original's grey block is `A | (B |
+- `FontSetColour` (4 aligned). The original's grey block is `A | (B |
   K)` (`f << 16` in `$a0`, `f << 8` and `B | K` in `$v0`, the constant
   in `$v1`, loaded first), so at local alloc `$v1` was held by the
   constant, live across `f << 16`'s birth, which then took `$a0` and
@@ -409,7 +409,7 @@ Two of the functions with nine saved registers, both parked:
 
 ## Group 4x
 
-- `func_80080F8C` matches (4 aligned to 0). With the constant in a local
+- `FontSetColour` matches (4 aligned to 0). With the constant in a local
   `k`, the instructions were already the original's but k took `$a0`. In
   this GCC a block with three local quantities isn't qsorted: a hand sort
   compares quantities 0, 1 and 2 by number, and it can't give the
@@ -427,14 +427,14 @@ Two of the functions with nine saved registers, both parked:
 - The sort of three checked on the range's register-only near misses
   (chunk_46's `BikeSoundUpdate`, chunk_47's `func_80070E40`, chunk_48's
   `func_800716A0` and `func_80071ED8`, chunk_49b's `CanimMoveUpdate`,
-  chunk_53's `func_8007C780`, this chunk's `func_800806D4`, chunk_56's
+  chunk_53's `func_8007C780`, this chunk's `FontDrawEditing`, chunk_56's
   `func_800826BC`, `RacePanelSetLapTimes` and `RacePanelSetLapTime`): none of them
   differs in a block with two or three local quantities. The differences
   are in global alloc (saved registers, or values spanning a branch), in
   scheduling (`func_8007C780`), or in blocks of four or more locals
   (`func_800826BC`'s first rectangle, `func_80071ED8`'s rotations), so
   the finding helped none of them.
-- `func_800806D4` (12 aligned): the last entry's index written in place,
+- `FontDrawEditing` (12 aligned): the last entry's index written in place,
   `z = 1; if (gOtBuffer->m_04 <= z) { z = gOtBuffer->m_04 - 1; }`, gives
   the original's single 1 (compared from its register, shifted in place
   after the label) where `OT_Z55(1)` loads 1 twice; but `z` (priority
@@ -444,7 +444,7 @@ Two of the functions with nine saved registers, both parked:
   `do { } while (0)` around the compare, the second set or the first,
   `z` copied from a block-local: the same. A lead, if the length can
   outrank `z`.
-- `func_80080F8C`'s two `do { } while (0)` around `k`'s set: natural
+- `FontSetColour`'s two `do { } while (0)` around `k`'s set: natural
   forms of the grey block with `g` (`int k = 0x66000000;` plain, through
   `K55`, `k = 0x66; k <<= 24;`, `g << 8` in a local before or after `k`,
   `k |= g << 8;`, the constant through `c`) are 13-23 aligned; none
@@ -452,12 +452,12 @@ Two of the functions with nine saved registers, both parked:
 
 ## Group 4z (greedy sweeps, aligned ranking)
 
-- `func_8007F948` from 169 to 117 aligned (342 off): four `do`s, `cx = x;
+- `FontDrawKerned` from 169 to 117 aligned (342 off): four `do`s, `cx = x;
   cx += ...` split, the end's store after its link (the link's asm reads
   `p`, not `gPacketNext`), `p += 5` after `adv`.
-- `func_80080040` from 70 to 54 aligned (141 off by position, from 74):
+- `FontDraw` from 70 to 54 aligned (141 off by position, from 74):
   seven `do`s, `ot = gOt; ot += 1;`, `b0` after `t0`, `r[0]` last.
-- `func_800806D4` from 12 to 7 aligned (7 off), with a workaround. In
+- `FontDrawEditing` from 12 to 7 aligned (7 off), with a workaround. In
   wave 4m's in-place form (`z = 1; if (!(len > z)) z = len - 1;`) z had a
   preference for `$v1` (the shift's temporary, local-allocated first),
   and `find_reg` skips registers a conflicting pseudo prefers, so the
@@ -471,7 +471,7 @@ Two of the functions with nine saved registers, both parked:
 
 ## Group 4aa (hand edits on the swept source)
 
-- `func_80080040` to 60 off, 57 aligned (141 off, 54 aligned, 226
+- `FontDraw` to 60 off, 57 aligned (141 off, 54 aligned, 226
   built for 225): the `do` around the glyph's width dropped. In a block
   of its own it kept the spilled height's reload (`lw $s7`) after the
   width's `andi`, one nop more, and every later instruction read as
@@ -482,7 +482,7 @@ Two of the functions with nine saved registers, both parked:
   around `space += sp` gives the space more weight), the image block's
   `p[3]` store and the 0xE1000200 constants scheduled after the
   halfwords (as `p[1]` before `p[0]`, or the word in a local: no better).
-- `func_800806D4` (7 aligned): no change. The last link's temporaries:
+- `FontDrawEditing` (7 aligned): no change. The last link's temporaries:
   local alloc has the block's six quantities qsorted (no sort-of-three
   issue), with `_l`/`_p` first after the sum (20000 each) and the end's
   copy (`gPacketNext` read for `+= 2`, 3333) last. The original's
@@ -493,13 +493,13 @@ Two of the functions with nine saved registers, both parked:
   workaround: `z = len; z--`, `--len`, `len + -1`, a reread of
   `gOtBuffer->m_04`, `do`s around the arm or its test, and the shift
   as a temporary all give 14 (the asms' 7 references are needed).
-- `func_8007F948` (117): the `do`s one at a time, none better. Its
+- `FontDrawKerned` (117): the `do`s one at a time, none better. Its
   difference is which values are spilled (the original keeps two zeroed
   counters in `$s6` and `$fp`, ours on the stack at 0x30 and 0x4C).
 
 ## Group 4ab
 
-- `func_80080040` (57 aligned): nothing committed. The original's
+- `FontDraw` (57 aligned): nothing committed. The original's
   registers give global alloc's order for the loop's values: `col`
   `$t4`, `first` `$t5`, `sp` `$t6`, `ys` `$t7`, `space` `$s0`, `pal`
   `$t8`, `x0` `$t9` (this port's order after `$t7` is `$s0`, then
@@ -514,7 +514,7 @@ Two of the functions with nine saved registers, both parked:
 
 ## Group 3ag (permuter)
 
-`func_800806D4` (7 aligned): the parser can't read the two empty asms
+`FontDrawEditing` (7 aligned): the parser can't read the two empty asms
 on `len`, so the base was made from a scratch copy with them in a macro
 (`#define TOUCH55(x) __asm__("" : "+r"(x))`, which compile.sh defines
 again). 30 min (`-j1`), 12.5k iterations, nothing beat the base (score
@@ -522,7 +522,7 @@ again). 30 min (`-j1`), 12.5k iterations, nothing beat the base (score
 
 ## Group 1al
 
-`func_8007F948` (117 aligned) and `func_800806D4` (7) share runs of 30,
+`FontDrawKerned` (117 aligned) and `FontDrawEditing` (7) share runs of 30,
 17 and 12 opcodes (the kerning step, the prologue). F948's differences
 there are all registers (the line's width in `$fp`, the position and the
 string one register off), not code; 806D4's kerning read (`u8` table, an

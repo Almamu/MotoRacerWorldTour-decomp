@@ -136,7 +136,7 @@ saved registers. The original keeps `i * 4` twice (`$fp`, and a copy in
 one bit each in its mask): a label stored at its last place, or placed
 again by its two parents (indices of 6 bits, -1 for the screen) and its
 alignment flags, its frame (by index, or through a pointer table), its
-colour by its timer, then `func_80080040` with the window's origin. The
+colour by its timer, then `FontDraw` with the window's origin. The
 packed words are bitfield structs. What helped:
 - **Signed 2-bit flags.** The "placed" and "frames through pointers" tests
   are `and` with 0xC0000000 in the original, which a signed `int f : 2`
@@ -529,7 +529,7 @@ each kept swap checked to keep the meaning):
 
 ## Group 5y
 
-- `func_800831BC` matches. The text's width from `func_800803C4` in a
+- `func_800831BC` matches. The text's width from `FontTextWidth` in a
   variable of its own (`sw`), used by the centring (`(tw - sw) >> 1`) and
   copied into `width` only after `m = w->m_4C;`, just before the max
   (`width = sw; if (width < tw) width = tw;`): 10 to 1 aligned, the width

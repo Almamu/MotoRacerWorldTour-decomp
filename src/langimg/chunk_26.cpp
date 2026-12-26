@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/font.h"
 #include "stdarg.h"
 #include "langimg/display.h"
 #include "langimg/mr3.h"
@@ -56,14 +57,8 @@ void __builtin_vec_delete(void *p);
 
 void func_80046A74(CModuleMenu *o);
 void func_80046870(CModuleMenu *o, int f);
-extern int D_800C8D8C;
-extern int D_800C89E8;
 extern char D_800C5810[], D_800C5830[], D_800C5850[], D_800C585C[];
 int func_800955C4(int a, const char *name);
-void func_8007F2AC(int a, int b, int c);
-int func_8008106C(void *p);
-void func_80081154(int a, int b);
-void func_800811C4(int a, int b, int c);
 void func_80046B78(CModuleMenu *o);
 void func_80046C40(CModuleMenu *o);
 void *__builtin_new(unsigned int n);
@@ -814,16 +809,17 @@ void func_80046870(CModuleMenu *o, int f) {
         Scene *st;
 
         func_80046A74(o);
-        func_8007F2AC(D_800CC030.m_C0, (u16)func_800955C4(D_800C8D8C, D_800C5850), 0x15E);
-        v = (u16)func_800955C4(D_800C8D8C, D_800C585C);
-        func_8007F2AC(D_800CC030.m_BC, v, 1000);
-        func_8007F2AC(D_800CC030.m_C4, v, 1000);
-        D_800C89E8 = func_8008106C(__builtin_new(0xC));
-        func_80081154(D_800C89E8, 4);
-        func_800811C4(D_800C89E8, D_800CC030.m_C0, 0);
-        func_800811C4(D_800C89E8, D_800CC030.m_BC, 0);
-        func_800811C4(D_800C89E8, D_800CC030.m_C4, 0);
-        func_800811C4(D_800C89E8, D_800CC030.m_C8, 0);
+        FontSetKerning((Font *)D_800CC030.m_C0, (u16)func_800955C4((int)gKernTables, D_800C5850),
+                       0x15E);
+        v = (u16)func_800955C4((int)gKernTables, D_800C585C);
+        FontSetKerning((Font *)D_800CC030.m_BC, v, 1000);
+        FontSetKerning((Font *)D_800CC030.m_C4, v, 1000);
+        gFontTable = KeyTableInit((KeyTable *)__builtin_new(0xC));
+        KeyTableAlloc(gFontTable, 4);
+        KeyTableAdd(gFontTable, D_800CC030.m_C0, 0);
+        KeyTableAdd(gFontTable, D_800CC030.m_BC, 0);
+        KeyTableAdd(gFontTable, D_800CC030.m_C4, 0);
+        KeyTableAdd(gFontTable, D_800CC030.m_C8, 0);
         o->m_A4->m_14C = 6;
         st = o->m_A4;
         st->m_148 = (int *)__builtin_vec_new(st->m_14C * 4);

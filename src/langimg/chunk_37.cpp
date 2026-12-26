@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/font.h"
 #include "langimg/vecmath.h"
 #include "langimg/display.h"
 #include "langimg/screen.h"
@@ -99,7 +100,6 @@ extern int D_800CBD58[]; // the fonts
 extern u8 *D_800CC088;
 extern int D_800D49A4;
 extern int gGameMode;
-int func_800803C4(int font, int s);
 void func_8005CA00(CModuleMr3 *o);
 extern Snd37 gReplayPathPlayed;
 extern Snd37 gReplayPathRecorded;
@@ -772,7 +772,7 @@ void func_8005CA00(CModuleMr3 *o) {
     o->m_3DE = 2;
     s = func_8005C424(o, 0x37);
     i = 2;
-    o->m_3CC.vx = -func_800803C4(D_800CBD58[o->m_3DC], s);
+    o->m_3CC.vx = -FontTextWidth((Font *)D_800CBD58[o->m_3DC], (char *)s);
     o->m_3CC.vy = o->m_3D4.vy = o->m_3C4.vy + o->m_3C4.pad + 2;
     o->m_3D4.pad = o->m_3C4.vy;
     o->m_3CC.pad = -(*(u8 *)D_800CBD58[o->m_3DE] * 2);

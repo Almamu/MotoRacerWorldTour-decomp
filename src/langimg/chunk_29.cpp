@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/font.h"
 #include "psyq.h"
 #include "langimg/display.h"
 #include "langimg/screen.h"
@@ -385,21 +386,16 @@ extern Best29 gGameRecords[], D_800D53E0[];
 extern int gGameRecordsSmall asm("gGameRecords");
 extern int D_800D53E0s asm("D_800D53E0");
 extern int gGameMode;
-extern int D_800C89D0;
-extern u8 D_800C89D4, D_800C89D5;
-extern int D_800C89D8;
 extern char D_800C6454[], D_800C6464[], D_800C6470[], D_800C647C[];
 int sprintf(char *buf, const char *fmt, ...);
-void func_80080F8C(void);
-int func_80080F30(void *font, char *text, int x, int y);
 void func_8004BA04(int a);
 }
 
 // The text's colour, set if it changed
 static inline void Colour29(int c) {
-    if (D_800C89D8 != c) {
-        D_800C89D8 = c;
-        func_80080F8C();
+    if (gFontColour != c) {
+        gFontColour = c;
+        FontSetColour();
     }
 }
 
@@ -426,11 +422,11 @@ void func_8004BA04(int a) {
         } else {
             b = &((Best29 *)&D_800D53E0s)[gGameTrack];
         }
-        D_800C89D0 = 0;
-        if (D_800C89D4 != 8 || D_800C89D5) {
-            D_800C89D4 = 8;
-            D_800C89D5 = 0;
-            func_80080F8C();
+        gFontFlags = 0;
+        if (gFontMode != 8 || gFontGrey) {
+            gFontMode = 8;
+            gFontGrey = 0;
+            FontSetColour();
         }
         VCALL29A(gDisplay, 0x70, 0);
         for (i = 0, nm = b->m_04[0].m_name; i < 5; i++, nm += sizeof b->m_04[0]) {
@@ -438,7 +434,7 @@ void func_8004BA04(int a) {
 
             Colour29(0xFFFF);
             do {
-                func_80080F30(font, nm, 0x1E, i * 10 + 0x5B);
+                FontDrawText(font, nm, 0x1E, i * 10 + 0x5B);
             } while (0);
             Colour29(0xFFFFFF);
             t = b->m_04[i].m_time;
@@ -459,11 +455,11 @@ void func_8004BA04(int a) {
             } else {
                 sprintf(buf, D_800C647C);
             }
-            func_80080F30(font, buf, 0x46, i * 10 + 0x5B);
+            FontDrawText(font, buf, 0x46, i * 10 + 0x5B);
         }
         if (gGameTrack != 13 && gGameTrack != 11 && gGameTrack != 12) {
             Colour29(0xFFFF);
-            func_80080F30(font, b->m_44, 0x1E, 0xAA);
+            FontDrawText(font, b->m_44, 0x1E, 0xAA);
             if (b->m_40 != -1) {
                 int m, s, c;
 
@@ -473,7 +469,7 @@ void func_8004BA04(int a) {
                 sprintf(buf, D_800C6470);
             }
             Colour29(0xFFFFFF);
-            func_80080F30(font, buf, 0x46, 0xAA);
+            FontDrawText(font, buf, 0x46, 0xAA);
         }
         VCALL29(d, 0x30);
         VCALL29(d, 0x38);

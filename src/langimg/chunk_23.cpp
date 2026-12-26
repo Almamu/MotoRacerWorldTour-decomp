@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/font.h"
 #include "langimg/mr3.h"
 #include "langimg/scene.h"
 #include "langimg/menupages.h"
@@ -111,7 +112,6 @@ extern char D_800CAB78[]; // a text buffer of 64
 extern char D_800CAB78_la __asm__("D_800CAB78");
 extern char D_800CABB7;   // its last byte
 extern char D_800C4F78[]; // what a text too long becomes
-extern int D_800C8D8C;
 extern char D_800C4FC8[], D_800C4FD4[];
 int func_80040A24(CModuleGameMenu *o, int *a);
 int func_800406E0(CModuleGameMenu *o, int a);
@@ -122,17 +122,11 @@ void *__builtin_vec_new(unsigned int n);
 void func_800405A0(CModuleGameMenu *o);
 void func_80040B04(CModuleGameMenu *o);
 int func_800955C4(int a, const char *name);
-void func_8007F2AC(int a, int b, int c);
-int func_8008106C(void *p);
-void func_80081154(int a, int b);
-void func_800811C4(int a, int b, int c);
 void func_800449A8(void *p);
 extern int D_800C54B8[]; // unsized, so its address is split as the original
 extern char D_800C4FB8[];
 extern char D_800C4F70[];
 void func_800AFC0C(int a, CModuleGameMenu *o);
-extern int D_800C89E8;
-void func_8008107C(int a, int b);
 unsigned int strlen(const char *s);
 int func_8003FEE4(CModuleGameMenu *o);
 int func_8003FEEC(CModuleGameMenu *o);
@@ -635,17 +629,18 @@ int func_80040A24(CModuleGameMenu *o, int *a) {
 void func_80040B04(CModuleGameMenu *o) {
     int v;
 
-    func_8007F2AC(D_800CC030.m_44, (u16)func_800955C4(D_800C8D8C, D_800C4FC8), 0x15E);
-    v = (u16)func_800955C4(D_800C8D8C, D_800C4FD4);
-    func_8007F2AC(D_800CC030.m_48, v, 1000);
-    func_8007F2AC(D_800CC030.m_4C, v, 1000);
-    D_800C89E8 = func_8008106C(__builtin_new(0xC));
-    func_80081154(D_800C89E8, 5);
-    func_800811C4(D_800C89E8, D_800CC030.m_44, 0);
-    func_800811C4(D_800C89E8, D_800CC030.m_48, 0);
-    func_800811C4(D_800C89E8, D_800CC030.m_4C, 0);
-    func_800811C4(D_800C89E8, D_800CC030.m_40, 0);
-    func_800811C4(D_800C89E8, D_800CC030.m_50, 0);
+    FontSetKerning((Font *)D_800CC030.m_44, (u16)func_800955C4((int)gKernTables, D_800C4FC8),
+                   0x15E);
+    v = (u16)func_800955C4((int)gKernTables, D_800C4FD4);
+    FontSetKerning((Font *)D_800CC030.m_48, v, 1000);
+    FontSetKerning((Font *)D_800CC030.m_4C, v, 1000);
+    gFontTable = KeyTableInit((KeyTable *)__builtin_new(0xC));
+    KeyTableAlloc(gFontTable, 5);
+    KeyTableAdd(gFontTable, D_800CC030.m_44, 0);
+    KeyTableAdd(gFontTable, D_800CC030.m_48, 0);
+    KeyTableAdd(gFontTable, D_800CC030.m_4C, 0);
+    KeyTableAdd(gFontTable, D_800CC030.m_40, 0);
+    KeyTableAdd(gFontTable, D_800CC030.m_50, 0);
     func_8003B47C(o->m_A0);
     func_800405A0(o);
 }
@@ -694,9 +689,9 @@ void func_80040DB8(CModuleGameMenu *o) {
     func_800AFC0C(o->m_60, o);
     OptionBindingsFree();
     func_80040E18(o);
-    if (D_800C89E8) {
-        func_8008107C(D_800C89E8, 3);
-        D_800C89E8 = 0;
+    if (gFontTable) {
+        KeyTableDelete(gFontTable, 3);
+        gFontTable = 0;
     }
 }
 
