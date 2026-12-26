@@ -597,3 +597,24 @@ in a `do` (122 to 154). It stays at 122.
 A script applied each transformation that matched or moved a parked function since group X1 one at a time to every parked function, measured with `tools/try_func.py --aligned`, then greedily combined the ones that helped. The transformations were: a `void` alias for a callee whose value is dropped, header callees included (#940); a table read through a `const` array alias (#940); a small asm-label alias, or an unsized one that splits the address (#923, #904); per-block declarations (#936); pointer-stepped loops (#926); no local for a member pointer (#931); a constant set first and then or'd in (#946); an `&` argument passed through a block-local pointer (#944); the statement before an `if` moved into it (#934); and a pointer parameter declared `T *const` (#947). Moving a statement into an `if` only counted where the value isn't used when the `if` isn't taken. Results here:
 
 `FontDrawKerned`: 122 to 112 aligned. `gOt` is read as a one-element table (`extern u_long *gOt_t[] asm("gOt")`, #904), so its address is split as in the original. The position count goes from 332 to 344.
+
+## Group D17
+
+`FontDraw` stays at 20 aligned. `tools/regprio.py` gives global alloc's
+order for the loop's values: `space` (6 refs over 121, the `do` around
+`space += sp` weighing it), `sp`, `first`, `x0`, `pal`, `ys`, taking
+`$t5`, `$t6`, `$t7`, `$s0` (free once `flags` is dead; numeric order puts
+it before `$t8`), `$t8`, `$t9`. The original's registers need `first` >
+`sp` > `ys` > `space` > `pal` > `x0` (`space` and `pal` may take `$s0`,
+`x0` too; `flags` conflicts with none of them). Without the `do` and with
+`first`'s set in a `do` the order is `first`, `sp`, `x0`, `space`
+(`$t5`, `$t6`, `$t7`, `$s0`, 18 aligned), and `ys` and `pal` would then
+both need more weighted references than `x0` (4 over 146) without
+passing `sp`: no combination of `do`s around the six variables' sets
+and uses does it (1024 variants; the `do`s also move the scheduling).
+`flags` and `space` as one variable (`s0` for both, as in the original)
+gives `flags` a priority under `s`'s, and they swap `$s0`/`$s1` (38).
+Register pins: `first` in `$t5` and `space` in `$s0` give 17, with
+`pal` in `$t8` and `x0` in `$t9` 15, but each pinned variable changes
+the scheduling around it (the font's loads at 0xC0-0xD4 come out in
+another order). Not committed.
