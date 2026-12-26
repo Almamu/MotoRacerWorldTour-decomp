@@ -2,11 +2,10 @@
 #include "psyq.h"
 #include "sound.h"
 
-#ifdef NON_MATCHING
-/* Equivalent; registers only: the original forms the note's address in
- * $v0 when clearing its 0xC00 flags */
 /* An emitter's frame: (re)starts its sound, places it, and returns 1
- * once it's done. */
+ * once it's done. The note's address for clearing its 0xC00 flags is an
+ * integer sum, the index first: as a pointer sum the base comes first
+ * and the result takes the base's register. */
 int func_80013764(SndEmitter *e, int dt) {
     int done = 0;
     u32 flags = e->flags;
@@ -90,7 +89,7 @@ int func_80013764(SndEmitter *e, int dt) {
     }
     flags |= 4;
     if (flags & 0x30000) {
-        u16 *nf = (u16 *)(D_800C4744 + e->unkE * 44 + 4);
+        u16 *nf = (u16 *)(e->unkE * 44 + (int)D_800C4744 + 4);
         u16 f = *nf;
 
         D_800C4724 = -1;
@@ -117,9 +116,6 @@ tail:
     e->flags = flags;
     return done;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_01", func_80013764);
-#endif
 
 void func_80013BA0(SndEmitter *e, int v) {
     if (e->flags & 0x4000) {

@@ -2146,6 +2146,14 @@ and the address went into a register (12 off to matching; either change
 alone doesn't do it). Count the insns of the loop in the dump (`Loop
 from A to B: N real insns`) before reshaping.
 
+**A pointer sum's operand order: add as integers.** For `p + i` C puts
+the pointer first whichever way it's written (`i * 44 + p` too), and
+the `addu`'s result takes the first operand's register when both die
+there. When the original adds into the index's register (`addu $v0,
+$v0, $a1`, the base in `$a1`), cast the pointer to an integer and write
+the index first: `(u16 *)(e->unkE * 44 + (int)D_800C4744 + 4)`
+(`lib/sound` chunk_01's `func_80013764`, 3 off to matching).
+
 **A variable stepped and masked in place.** `serial++; serial &=
 0x3FFFF; w->unk1CC8 = serial;` keeps the serial number in one register
 for its handle's shift and the stored value (chunk_01's
