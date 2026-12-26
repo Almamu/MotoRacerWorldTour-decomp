@@ -949,14 +949,12 @@ extern short D_800CBD4E;
 extern u32 D_800C8A60[]; // the racers' colours
 extern "C" void func_800826BC(View57 *v, CModuleMr3 *g);
 #ifdef NON_MATCHING
-// Written in full; 202 off (94 aligned, from 156). The lap's two positions read
-// into locals before the test (the original loads both there), the second
-// through f->m_2E8[i] (an index giv of its own; through r it's 146 aligned).
-// The original keeps the racers' fields through three
-// pointers (+0, +0x10 with +0x38 and +0x43 off it, +0x14), keeps the 1 of the lap's bit
-// in a saved register and loads the colour table's address and -1 in the loop (all
-// saved registers taken: x1 - x0 too, and x0's low half spilled to the stack); GCC
-// strength-reduces five pointers and hoists the table's address instead.
+// Written in full; 151 off (55 aligned since group D70, 254 instructions for 255;
+// 78 aligned and 260 built before, five strength-reduced pointers). Now the
+// original's three racer pointers (+0, +0x10 with +0x38 and +0x43 off it, +0x14),
+// the side's half width shared as the original's, and its registers up to the
+// loop. Left: the lap's first position copied (addu $v1, $v0) before its test,
+// and the first arm's w, h, b and col one register off the original's.
 /* The progress gauge: a line between its ends (along x or y, whichever
  * differ) and a mark for each racer in the race where it is along it, in
  * its colour (red for the others), shown while the clock has its lap's bit;
@@ -992,9 +990,15 @@ extern "C" void func_80084720(CModuleMr3 *g, View57 *v) {
             gPacketNext += 0x10;
         }
         f = (Field57 *)g->m_race;
+        // The racer's pointer stepped in two places (the racer drawn, through skip,
+        // and not in the race): loop.c counts each step against a giv of it, so the
+        // first pass reduces only m_10's address with m_38's and m_43's off it (all
+        // three together are worth one step: 3 * 62 * (9 - 8) >= the loop's 134 insns)
+        // and the second pass leaves those two off that pointer (2 * 62 * (6 - 8) < 0),
+        // the original's three pointers (+0, +0x10, +0x14, group D70). With one step
+        // (r-- in the for) the second pass makes +0x33 a pointer of its own.
+        Rider57 *r = &f->m_2E8[4];
         for (i = 4; i >= 0; i--) {
-            Rider57 *r = &f->m_2E8[i];
-
             if ((r->m_00 >> 6) & 1) {
                 u32 col = D_800C8A60[(int)(r->m_00 << 26) >> 27];
                 int side = r->m_38;
@@ -1005,29 +1009,38 @@ extern "C" void func_80084720(CModuleMr3 *g, View57 *v) {
                     col = 0xFF0000;
                 }
                 at = r->m_10;
-                int at2 = f->m_2E8[i].m_14;
+                int at2 = r->m_14;
                 if (at < 0) {
                     bit = 1 << -at;
                     at = at2;
                     if (at < 0) {
-                        continue;
+                        goto skip;
                     }
                 }
                 if (!(gTimerNow.m_t & bit)) {
-                    continue;
+                    goto skip;
                 }
                 if (x0 != x1) {
                     int a = x0 + MULSHIFT(at, x1 - x0, 24);
                     int b = a + 20;
+                    // A workaround: the original copies y0 for the side's three ends
+                    // (addu $a1, $s1, $zero), and that copy holding $a1 moves w,
+                    // h, b and col to the original's registers (131 to 55 aligned,
+                    // group D70); CSE folds a plain copy.
+                    int c = y0;
+
+                    OPAQUE(c);
                     int w = b - a;
                     int y;
+                    int h = w >> 1;
 
                     if (side & 0x100) {
-                        y = y0 - (w >> 2);
-                    } else if (side & 0x200) {
-                        y = y0 + (w >> 1);
+                        y = c - (w >> 2);
                     } else {
-                        y = y0 - (w >> 1);
+                        y = c + h;
+                        if (!(side & 0x200)) {
+                            y = c - h;
+                        }
                     }
                     p = (u32 *)gPacketNext;
                     p[0] = 0x6000000;
@@ -1044,13 +1057,15 @@ extern "C" void func_80084720(CModuleMr3 *g, View57 *v) {
                     int b = a - 20;
                     int w = a - b;
                     int x;
+                    int h = w >> 1;
 
                     if (side & 0x10) {
                         x = x0 + (w >> 2);
-                    } else if (side & 0x20) {
-                        x = x0 + (w >> 1);
                     } else {
-                        x = x0 - (w >> 1);
+                        x = x0 + h;
+                        if (!(side & 0x20)) {
+                            x = x0 - h;
+                        }
                     }
                     p = (u32 *)gPacketNext;
                     p[1] = col | 0x30000000;
@@ -1063,7 +1078,11 @@ extern "C" void func_80084720(CModuleMr3 *g, View57 *v) {
                     ADD_PRIM57_E(gOt + 1, gPacketNext);
                     gPacketNext += 0x1C;
                 }
+            skip:
+                r--;
+                continue;
             }
+            r--;
         }
     } else {
         func_800826BC(v, g);

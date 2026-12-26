@@ -2582,7 +2582,7 @@ $v1, 2` (chunk_70's `CardDrawGauge`, 121 aligned to 117).
   out nested (`(plus (plus f 744) 56)`), and two such forms don't relate,
   so each field gets a pointer of its own ("giv at 250 combined with giv
   at 254" lists the ones that did). chunk_57's `func_80084720` is the case
-  (open: the original's three pointers, one serving three fields).
+  (its three pointers, one serving three fields: the next point).
   More exactly, `express_from` needs the first giv's add to be a
   constant: any giv whose add holds a register (the array's base `f`,
   or a pointer behind `OPAQUE` added to `i * size`) can't take another.
@@ -2590,6 +2590,24 @@ $v1, 2` (chunk_70's `CardDrawGauge`, 121 aligned to 117).
   const` and the first pass combines them as the original does (the
   field read last takes the others), but in `func_80084720` the second
   pass then reduces two of them again off the new pointer (group D26).
+- **A giv left unreduced by the second pass: its biv stepped in two
+  places.** strength_reduce takes `add_cost` (4 on this target) off each
+  giv's benefit for every increment of its biv (`benefit -= add_cost *
+  bl->biv_count`) and reduces a giv only if `lifetime * threshold *
+  benefit >= insn_count` (`-dL`: "giv of insn N not worth while, X vs
+  Y"; threshold is 62 in a loop without calls). When the original keeps
+  two fields off a pointer the first pass reduced (`lw 0x28($t3)`, `lb
+  0x33($t3)`) and ours makes one of them a pointer of its own in the
+  second pass (combined, two DEST_ADDR givs of benefit 3 are worth it with
+  one increment), the original's pointer was stepped in two places: each
+  path to the loop's end with its own `r--` (cross-jumping merges the
+  tails afterwards, so the original shows one step). chunk_57's
+  `func_80084720` (group D70): the racer drawn through `skip: r--;
+  continue;`, the racer not in the race through an `r--` after its `if`;
+  the first pass's three-field giv is then `3 * 62 * (9 - 8) = 186`
+  (reduced), the second pass's two `2 * 62 * (6 - 8)` (left), the
+  original's three pointers (78 to 55 aligned with the registers after
+  it). With three steps nothing is reduced.
 - **A loop the loop pass never saw.** When the original recomputes
   `x + i * 16` and `&table[i]` from the counter on every pass, with
   nothing hoisted, although loop.c would strength-reduce them, the loop
