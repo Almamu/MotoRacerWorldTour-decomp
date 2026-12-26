@@ -586,3 +586,8 @@ closing packet after the loop, `gFontMode` and the tpage in each other's
 registers (5). The same locals there change nothing. Moving `x0 = x;` or
 `ys` and dropping the space's `do` were worse. `tools/sweep.py greedy`
 and `swap`, and X1's `xform.py` greedy, found nothing more.
+
+`FontDrawKerned` (group D9b): `FontDraw`'s closing-packet locals (`u32
+t_ = 0xE1000200; u32 u_ = ...; p[0] = ...; p[1] = u_ | t_;`) on either or
+both of its closing packets change nothing in a plain block, and are worse
+in a `do` (122 to 154). It stays at 122.

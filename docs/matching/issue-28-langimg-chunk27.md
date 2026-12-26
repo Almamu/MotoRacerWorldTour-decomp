@@ -592,3 +592,17 @@ in every combination: 2 to 14 aligned, never better. What I found:
   alloc (9 aligned).
 - The `do` around the whole clamp, or an empty `do` before or after the
   store: 1 to 2 aligned.
+
+## Group D9b
+
+`CModuleMenuStart` stays at 23 aligned (36 off). Tried without a change:
+
+- `Lang27` written as a ternary, through a result variable, with nested
+  `if`s, through `int *`, with the global read at each use, and taking the
+  pointer as an argument. All give the same code: `s` keeps `$a2` (global
+  alloc's preference from `lw $a2, 4(s)`, the result copied to `$a2`),
+  where the original has `s` in `$a1`.
+- The track-setup loop's counters (`k` in `$a2`, the `m_04[k]` giv in
+  `$a1`, the original the other way round): `k` set before `dst`, in the
+  `for`'s init with `dst`, `dst` stepped by the `for`, and `k` declared in
+  the loop's block. Each is worse (32) or unchanged.
