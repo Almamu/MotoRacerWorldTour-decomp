@@ -247,9 +247,10 @@ void func_80055650(CModuleMr3 *o, RaceEntry *b, int k) {
 // original loads with lui/lw, not $gp-relative). Shape right (28 opcode runs out of place; most of the rest is registers): the original saves $s7 too, walks D_800D5F84 with its own pointer, tests gGameMode with xori, and stores an entry's flags twice (three fields, then m_d) where this merges them; -fmove-all-movables (now the chunk's flag) put the loop's constants in saved registers (890 to 793 off).
 int func_80051AE0__ret(void *s, CModuleMr3 *o, int i) __asm__("func_80051AE0");
 int func_8006BFEC__ret(void *c, int a, int b) __asm__("ReplayInputAddEvent");
+// Group X2: i declared in each of the three blocks that use it, the entries' flag loop stepping a
+// pointer (170 -> 153 aligned).
 void func_800557C4(CModuleMr3 *o) {
     int ok;
-    int i;
 
     if ((o->m_race->m_00 & 0x100) && gReplayPathPlayed) {
         Bike34At(o->m_race, o->m_race->m_1E2B[0])->m_04 = D_800CAF80;
@@ -258,11 +259,13 @@ void func_800557C4(CModuleMr3 *o) {
         func_8004FFE4(o->m_race, o->m_304);
     }
     if (o->m_304) {
+        int i;
         i = 4;
         do {
             o->m_race->m_entries[i].m_04 = o->m_race->m_194[i];
         } while (--i >= 0);
     } else {
+        int i;
         RecordTable *rec;
 
         ok = 0;
@@ -293,10 +296,11 @@ void func_800557C4(CModuleMr3 *o) {
         {
             Race *r = o->m_race;
 
-            for (i = 0; i < 5; i++) {
-                if (((u32)r->m_entries[i].m_flags >> 6) & 1) {
-                    r->m_entries[i].m_0C += r->m_entries[i].m_0E;
-                    r->m_entries[i].m_0E = 0;
+            RaceEntry *e = r->m_entries;
+            for (i = 0; i < 5; i++, e++) {
+                if (((u32)e->m_flags >> 6) & 1) {
+                    e->m_0C += e->m_0E;
+                    e->m_0E = 0;
                 }
             }
         }
@@ -390,6 +394,7 @@ void func_800557C4(CModuleMr3 *o) {
         }
     }
     if (!D_800D5F6C) {
+        int i;
         int k;
 
         if (!o->m_304 && !D_800D5EC4) {

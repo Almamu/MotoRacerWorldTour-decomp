@@ -290,12 +290,12 @@ static inline int OtZ61(int z) {
  * macro's was. Left: the constants and the tile pointer in other saved
  * registers, the colour's code ORed with the blue rather than the green,
  * and the fading kind's quads scheduled differently. */
+// Group X2: p declared in each case that uses it (114 -> 108 aligned).
 void func_8008C884(Zone61 *z) {
     int i;
     int x, y;
     int w;
     int ox, oy;
-    u32 *p;
 
     if (z->m_00 == 0) {
         return;
@@ -304,6 +304,7 @@ void func_8008C884(Zone61 *z) {
                                                        *(int *)z->m_04);
     switch (z->m_00) {
     case 1: {
+        u32 *p;
         Tile61 **tp;
 
         if (!z->m_60 || !z->m_64 || !z->m_68 || !z->m_6C) {
@@ -353,6 +354,7 @@ void func_8008C884(Zone61 *z) {
         break;
     }
     case 2: {
+        u32 *p;
         int w2, ch, h2, ny;
         s16 nx;
 

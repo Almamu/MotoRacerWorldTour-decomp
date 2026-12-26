@@ -386,3 +386,9 @@ variable of its own with the second quotient back in it, the first in
 for `gPacketNext`'s load (set twice, so sched1 keeps the load above the
 packet table's stores), all as chunk_63's `AnimDrawKind1` (its group 4aj).
 Each alone gives 253-254.
+
+## Group X2: the newer techniques, swept over the parked functions
+
+A script applied each transformation that matched or moved a parked function since group X1 one at a time to every parked function, measured with `tools/try_func.py --aligned`, then greedily combined the ones that helped. The transformations were: a `void` alias for a callee whose value is dropped, header callees included (#940); a table read through a `const` array alias (#940); a small asm-label alias, or an unsized one that splits the address (#923, #904); per-block declarations (#936); pointer-stepped loops (#926); no local for a member pointer (#931); a constant set first and then or'd in (#946); an `&` argument passed through a block-local pointer (#944); the statement before an `if` moved into it (#934); and a pointer parameter declared `T *const` (#947). Moving a statement into an `if` only counted where the value isn't used when the `if` isn't taken. Results here:
+
+`AnimDrawKind0`: 251 to 249 aligned, with `a` declared `Anim *const`. Moving `GTE_LWC2(19, 4, vc)` into the triangle's arm gave 247, but the quad's `AVSZ4` reads that register, so it isn't kept.

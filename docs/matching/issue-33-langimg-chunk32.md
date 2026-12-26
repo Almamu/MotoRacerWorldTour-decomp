@@ -428,3 +428,9 @@ That needs `reg_set_last` to find a constant earlier set of `x`, and
 `func_80052868` (180 aligned, unchanged). #920's lead, `m2` as a `u16`
 (172), would truncate the distance. The original has no `andi 0xFFFF`
 in the function, and ours gets two. Not kept.
+
+## Group X2: the newer techniques, swept over the parked functions
+
+A script applied each transformation that matched or moved a parked function since group X1 one at a time to every parked function, measured with `tools/try_func.py --aligned`, then greedily combined the ones that helped. The transformations were: a `void` alias for a callee whose value is dropped, header callees included (#940); a table read through a `const` array alias (#940); a small asm-label alias, or an unsized one that splits the address (#923, #904); per-block declarations (#936); pointer-stepped loops (#926); no local for a member pointer (#931); a constant set first and then or'd in (#946); an `&` argument passed through a block-local pointer (#944); the statement before an `if` moved into it (#934); and a pointer parameter declared `T *const` (#947). Moving a statement into an `if` only counted where the value isn't used when the `if` isn't taken. Results here:
+
+`func_8005215C`: 12 to 11 aligned. There is no local for `o->m_C4`, which is read at each use.

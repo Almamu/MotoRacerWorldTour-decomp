@@ -471,6 +471,10 @@ static inline int OfKind36(Race *r, int kind) {
 /* The race (re)started: its settings registered on the first start, the HUD's messages set up,
  * the tune chosen, the bikes, cameras and racers reset; or, when the replay can't start, the
  * race's two handlers called instead. */
+extern Mark36 D_800D5E68_s[1] asm("D_800D5E68");
+extern int D_800D5F70_s asm("D_800D5F70");
+// Group X2: the entries' clearing loop stepping a pointer, D_800D5E68 and D_800D5F70 through small
+// aliases (71 -> 55 aligned).
 void func_8005A59C(CModuleMr3 *o) {
     int ok = 1;
     int i;
@@ -688,7 +692,7 @@ void func_8005A59C(CModuleMr3 *o) {
             }
             r = o->m_race;
             for (; i < n; i++) {
-                int k = D_800D5F70[i];
+                int k = (&D_800D5F70_s)[i];
                 RaceEntry *b = &r->m_entries[k];
 
                 if ((((u32)b->m_flags >> 6) & 1) &&
@@ -712,7 +716,7 @@ void func_8005A59C(CModuleMr3 *o) {
             Race *r = o->m_race;
 
             for (i = 4; i >= 0; i--) {
-                D_800D5E68[i].m_02 = ((u32)r->m_entries[i].m_flags >> 6) & 1;
+                D_800D5E68_s[i].m_02 = ((u32)r->m_entries[i].m_flags >> 6) & 1;
             }
             if (!o->m_304) {
                 for (i = 4; i >= 0; i--) {
@@ -773,10 +777,11 @@ void func_8005A59C(CModuleMr3 *o) {
         if (o->m_race->m_00 & 0x30) {
             Race *r = o->m_race;
 
-            for (i = 0; i < 5; i++) {
-                if (((u32)r->m_entries[i].m_flags >> 6) & 1) {
-                    r->m_entries[i].m_0C = 0;
-                    r->m_entries[i].m_0E = 0;
+            RaceEntry *e = r->m_entries;
+            for (i = 0; i < 5; e++, i++) {
+                if (((u32)e->m_flags >> 6) & 1) {
+                    e->m_0C = 0;
+                    e->m_0E = 0;
                 }
             }
         }

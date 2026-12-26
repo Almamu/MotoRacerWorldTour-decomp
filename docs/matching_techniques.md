@@ -1316,7 +1316,11 @@ didn't; in a function without calls (where `$a0` keeps its base) the
 notes are there already. To see which test failed: under gdb, break on
 `*memref_used_between_p` with the init insn's uid (`*(int*)(*(int*)($esp+8)+4)`
 on the i386 cc1plus) and read its return; `reg_base_value[regno]` is the
-base it found.
+base it found. Group X2 tried `T *const` on each pointer parameter of
+every parked function: it finds chunk_05's `TrackPlaceBike` (`Track
+*const t`, 13 aligned to 0, the change that matched it in #943, where
+the parameter is spilled) and gains 1 or 2 in `func_8004D734` and
+`AnimDrawKind0`; nothing else moves.
 
 **`beqz` out with an empty slot, then `j` back with a store in its slot:
 a stack variable cleared at the loop's top.** A loop whose bottom is
@@ -4535,6 +4539,12 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   to `$t0`. Through a `void` alias it is `$v0`, `$a3` (8 to 4 aligned,
   group D9b). `tools/sweep.py ret` flips only the file's own prototypes,
   not a header's, so it missed this one.
+  Group X2 tried a `void` alias for every header callee whose value a
+  parked function drops: chunk_13's `MotoGroundContacts` went from 56 to
+  23 aligned with `VecNegTo`, `VecDivTo`, `VecSubTo` and `VecAddTo` all
+  through aliases (each alone 43 to 52), chunk_30's `func_8004D734` from
+  291 to 273 with `VecAddTo` alone. On a function full of vector calls,
+  try them all, then each.
   Virtual calls too: chunk_23's `CModuleGameMenuFrame` calls four methods whose
   result it drops through a `void` function pointer (`VCALL1V`); through
   an `int` one the function pointer took `$v0` and the vtable `$v1`, the

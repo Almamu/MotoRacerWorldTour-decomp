@@ -359,6 +359,8 @@ static inline void Kick18(Shape18 *o, Quaternion *q, MATRIX *m) {
 }
 
 // One frame of the shape's flight against the ground its points touch
+// Group X2: the kick's matrix and the friction vector passed through block-local pointers (131 ->
+// 123 aligned).
 void func_80035904(Shape18 *o) {
     Pt18 *pts[20];
     Vector3 nrm;
@@ -506,7 +508,11 @@ void func_80035904(Shape18 *o) {
         {
             MATRIX r;
 
-            Kick18(o, &q, &r);
+            {
+                MATRIX *pr = &r;
+
+                Kick18(o, &q, pr);
+            }
             SpinM18(&r, o);
             PIVOT18(o, r, &pts[0]->m_10);
         }
@@ -533,7 +539,11 @@ void func_80035904(Shape18 *o) {
             pts[i]->m_00 = 0;
         }
         sp = &o->m_50;
-        VecMulTo(&f, &nrm, VecDotFix(&nrm, sp));
+        {
+            Vector3 *pf = &f;
+
+            VecMulTo(pf, &nrm, VecDotFix(&nrm, sp));
+        }
         VecShr(&f, 12);
         VecSub(sp, &f);
         k = 2500;
@@ -740,6 +750,9 @@ static inline void Aim18(Shape18 *o, Vector3 *pos, Vector3 *e, Vector3 *a, SVECT
 
 // One frame of the shape's flight: moved by its speed, turned, and landed
 void VecShlToV(Vector3 *d, Vector3 *s, int k) __asm__("VecShlTo");
+void VecDivToV(Vector3 *d, Vector3 *s, int k) __asm__("VecDivTo");
+// Group X2: VecDivTo called as void and the damped speed passed through a block-local pointer (156
+// -> 151 aligned).
 void func_80036964(Shape18 *o) {
     Vector3 *sp = &o->m_D4;
     Vector3 *sp2 = sp;
@@ -868,8 +881,12 @@ void func_80036964(Shape18 *o) {
                 Vector3 a, b;
 
                 VecMulTo(&a, sp, 0xF33);
-                VecDivTo(&b, &a, 0x1000);
-                VecCopyL18(sp, &b);
+                VecDivToV(&b, &a, 0x1000);
+                {
+                    Vector3 *pb = &b;
+
+                    VecCopyL18(sp, pb);
+                }
             }
             if (hit == 1 && o->m_168 && ABS18(o->m_D4.vx) > 3000 && ABS18(o->m_D4.vz) > 3000 &&
                 *o->m_168 != -1 && o->m_154->m_189 == -2) {
