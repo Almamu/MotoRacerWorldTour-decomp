@@ -66,7 +66,7 @@ global.
 | `MenuBdVitesseClose` | matches | the name copied to the drawing |
 | `MenuBdVitesseHandle` | matches | a call when there's a screen |
 | `MenuActionPignon` | matches | a part moved by a fraction |
-| `MenuBdVitesseDraw` | parked | the speed graph: the corners' copies (157 off, 122 aligned) |
+| `MenuBdVitesseDraw` | parked | the speed graph: the frame's constant and the packet's register (217 off, 62 aligned) |
 | `StandShowStats` | matches | a run's measures computed and shown (group C large functions) |
 | `StandShowPits` | matches | the view's four items shown or hidden |
 | `MenuStandHandle` | matches | the screen's requests handled |
@@ -391,3 +391,39 @@ every combination.
 - The original's ticks loop counts in a copy of `y1` (`addu $t0, $a3,
   $zero` in each switch arm) and every loop's variable is `$t0`; one
   variable (`x`) for the ticks' loop as well: 154.
+
+## Group D54: `MenuBdVitesseDraw` (122 to 62 aligned, 256 built)
+
+- The width and height computed before the corners' copies, in the
+  first block: `w = x1 - x0; h = y0 - y1; lx = x0; ly = y0;`, then the
+  two tests. CSE keeps the loaded `x0`/`y0` as the heads (the copy made
+  after the subtractions), the first block is the original's
+  instruction for instruction (reorg puts `h`'s `subu` in the first
+  test's slot), and `x0`, `y0`, `x1` take `$t5`, `$t3`, `$t4`. On its
+  own 128 aligned (the old count): the rest moved a register.
+- The rows' ticks counted in `x`, the curve's variable (`for (x = y1; x
+  < y0; x += h / n)`): the copy of `y1` appears in each switch arm as
+  the original's (`addu $t0, $a3, $zero` in the slots).
+- Then the `do { } while (0)`s around the first loop's `p[0]` and
+  `gPacketNext += 0x10` dropped: the loop's variable takes the
+  original's `$t0` (every loop's), the tick's 0x03000000 `$s3`, the
+  packet table `$s4`: 66 aligned. A greedy `tools/sweep.py` pass from
+  there: nothing. Then group D26's `DELAY_SLOT_BARRIER()` (now changes
+  nothing) and the `do` around the ticks' `p[3]` dropped: 62.
+- Left: the original loads the frame's 0x55555555 first (`$a1`, live
+  over the whole packet), so the packet takes `$a2` and `y1` `$a3`;
+  here the constant is loaded at its store (the `do` around `p[5]`), the
+  packet is `$a1` and `y1` `$a2`. The original also sets the switch's
+  `1` (`addiu $a0, $zero, 1`) among the frame's stores, leaving the
+  `lw`'s delay slot before the `beq` empty (the one instruction we are
+  short). Tried: all 720 orders of the frame's six stores, plain, from
+  `x0`/`y0` or `lx`/`ly`: 69 at best (the `do` is better); the constant
+  in a local `m` set before the packet's load (with or without a `do`,
+  `p[5] = m` in one or not) or before the tests: the constant comes
+  first and `y1` takes `$a3`, but `m` adds a register and the packet
+  takes `$t0` (149-151, 258 built). `n = 1` at the declaration or the
+  switch as an `if` chain: 154, 158.
+- Not kept: the step `h / n` into `d` at the top of the body (loop.c
+  then hoists the division: 140-147); the ticks' loop without a step
+  in its `for` (279 built).
+

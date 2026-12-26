@@ -382,7 +382,7 @@ void MenuActionPignon(Scene *o, int a, WidgetStepper *r) {
 }
 
 #ifdef NON_MATCHING
-// The speed graph: the frame, both rows of ticks and the curve with its draw modes in the original's order (122 off aligned, 157 by position since group D26's barrier; from 173: six statements in do { } while (0) and p[5] stored before p[4], greedy sweeps). Left: the corners' copies (the original computes the width and height from the loaded x0/y0 and the frame from the copies lx/ly; here the copies are CSE's heads) and the registers and schedule that follow.
+// The speed graph: the frame, both rows of ticks and the curve with its draw modes in the original's order (62 off aligned, 256 built; group D54, from 122). The width and height are computed before the corners' copies, so CSE keeps the loaded x0/y0 as the heads, as the original; the rows' ticks count in x, the curve's variable, which the original keeps in $t0 for all three loops. Left: the frame's 0x55555555 is loaded first in the original (in $a1, so the packet takes $a2 and y1 $a3; here $a1 and $a2) and the switch's 1 is set in the frame's block, and the registers and schedule that follow.
 void MenuBdVitesseDraw(Scene *o) {
     ScenePage *v = o->m_page;
     Scr69 *g = (Scr69 *)v->m_data;
@@ -393,23 +393,19 @@ void MenuBdVitesseDraw(Scene *o) {
     if (stricmp(v->m_name, D_800C92CC)) {
         return;
     }
-    // A workaround (group D26): the original leaves the test's delay slot empty (a nop) and
-    // computes &c[0] after it; the barrier keeps reorg from taking the addiu into the slot,
-    // which gives the original's length (257) and 235 to 157 off by position (123 to 122 aligned).
-    DELAY_SLOT_BARRIER();
     CobjetScreenPosition(&gCamera->m_view, (Cobjet *)g->m_9C, (long *)&c[0]);
     CobjetScreenPosition(&gCamera->m_view, (Cobjet *)g->m_A0, (long *)&c[2]);
     x0 = c[0];
     y0 = c[1];
     x1 = c[2];
     y1 = c[3];
+    w = x1 - x0;
+    h = y0 - y1;
     lx = x0;
     ly = y0;
-    w = x1 - x0;
     if (!w) {
         return;
     }
-    h = y0 - y1;
     if (!h) {
         return;
     }
@@ -435,29 +431,21 @@ void MenuBdVitesseDraw(Scene *o) {
         n = 2;
         break;
     }
-    for (y = y1; y < y0; y += h / n) {
+    for (x = y1; x < y0; x += h / n) {
         p = (u32 *)gPacketNext;
-        do {
-            p[0] = 0x03000000;
-        } while (0);
+        p[0] = 0x03000000;
         p[1] = 0x4000FF00;
-        p[2] = XY69(x0 - 2, y);
-        p[3] = XY69(x0 + 2, y);
+        p[2] = XY69(x0 - 2, x);
+        p[3] = XY69(x0 + 2, x);
         ADD_PRIM69(gOt + 1, gPacketNext);
-        do {
-            do {
-                gPacketNext += 0x10;
-            } while (0);
-        } while (0);
+        gPacketNext += 0x10;
     }
     for (x = x0; x < x1; x += w / 5) {
         p = (u32 *)gPacketNext;
         p[0] = 0x03000000;
         p[1] = 0x4000FF00;
         p[2] = XY69(x, y0 - 2);
-        do {
-            p[3] = XY69(x, y0 + 2);
-        } while (0);
+        p[3] = XY69(x, y0 + 2);
         ADD_PRIM69(gOt + 1, gPacketNext);
         gPacketNext += 0x10;
     }
