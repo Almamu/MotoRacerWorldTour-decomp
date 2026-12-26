@@ -415,7 +415,15 @@ int func_80087A58(ScreenList *g, int a, int b, int c, int n, int w, int h, int k
 /* The screens laid out: all reset, the edges' set, then the rows by the mode
  * (from the arguments: a row, two sizes). */
 #ifdef NON_MATCHING
-// The original's shape, cases in its order; left: in the two-row modes the original keeps the sizes on the stack and computes x + 8, y + 8 and w + 12 again before each row's loop, where GCC hoists them out of both loops, which shifts the saved registers (480 off).
+// The original's shape, cases in its order (107 aligned, from 172). `h - (x + 8)` goes through
+// Sub59: written in place, fold makes it `(h - 8) - x`, where the original subtracts an `x + 8`
+// that loop.c hoists before each row's loop (with `y + 8` and `w + 12`; the sizes themselves stay
+// on the stack). Left: in mode 1 the original keeps `first` and `rowfirst` on the stack (0x28,
+// 0x2C) where the build keeps them in saved registers, and the registers that follow.
+static inline int Sub59(int a, int b) {
+    return a - b;
+}
+
 int ScreenListSetLayout(ScreenList *g, int force, int mode, va_list ap) {
     int r = 0;
     int i, row, w, h;
@@ -500,11 +508,11 @@ int ScreenListSetLayout(ScreenList *g, int force, int mode, va_list ap) {
                     if (i < 2) {
                         ScreenSetMarginBottom(t, 8);
                         ScreenSetBelow(t, 0, 0);
-                        ScreenSetY(t, (g->m_h - (x + 8)) << 16);
+                        ScreenSetY(t, (Sub59(g->m_h, x + 8)) << 16);
                     } else if (i == 2) {
                         ScreenSetMarginBottom(t, 0);
                         ScreenSetBelow(t, rowfirst, 0);
-                        ScreenSetY(t, (g->m_h - (x + 8) - y) << 16);
+                        ScreenSetY(t, (Sub59(g->m_h, x + 8) - y) << 16);
                     } else if ((unsigned)(i - 3) < 3) {
                         ScreenSetMarginTop(t, 8);
                         ScreenSetAbove(t, 0, 0);
@@ -553,7 +561,7 @@ int ScreenListSetLayout(ScreenList *g, int force, int mode, va_list ap) {
                     if (i < 2) {
                         if (row == 1) {
                             ScreenSetMarginBottom(t, 8);
-                            ScreenSetY(t, (g->m_h - (x + 8)) << 16);
+                            ScreenSetY(t, (Sub59(g->m_h, x + 8)) << 16);
                             ScreenSetHeight(t, (x + 8) << 16);
                         } else {
                             ScreenSetMarginBottom(t, 0);
@@ -567,7 +575,7 @@ int ScreenListSetLayout(ScreenList *g, int force, int mode, va_list ap) {
                         if (row == 0) {
                             v = g->m_h / 2 - x;
                         } else {
-                            v = g->m_h - (x + 8);
+                            v = Sub59(g->m_h, x + 8);
                         }
                         ScreenSetY(t, (v - y) << 16);
                         ScreenSetMarginBottom(t, 0);
@@ -632,11 +640,11 @@ int ScreenListSetLayout(ScreenList *g, int force, int mode, va_list ap) {
                 if (i < 2) {
                     ScreenSetMarginBottom(t, 8);
                     ScreenSetBelow(t, 0, 0);
-                    ScreenSetY(t, (g->m_h - (x + 8)) << 16);
+                    ScreenSetY(t, (Sub59(g->m_h, x + 8)) << 16);
                 } else if (i == 2) {
                     ScreenSetMarginBottom(t, 0);
                     ScreenSetBelow(t, rowfirst, 0);
-                    ScreenSetY(t, (g->m_h - (x + 8) - y) << 16);
+                    ScreenSetY(t, (Sub59(g->m_h, x + 8) - y) << 16);
                 } else if ((unsigned)(i - 3) < 3) {
                     ScreenSetMarginTop(t, 8);
                     ScreenSetAbove(t, 0, 0);

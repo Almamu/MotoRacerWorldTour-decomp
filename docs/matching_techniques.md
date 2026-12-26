@@ -2300,6 +2300,13 @@ register of its own and the registers around it change.
 
 ### Temporaries and folding
 
+- **A sum fold would reassociate, through an inline.** `h - (x + 8)`
+  is folded to `(h - 8) - x` at the tree level, so the original's `x + 8`
+  (a loop invariant hoisted before the loop, then subtracted) never
+  exists. An inline `a - b` called as `Sub(h, x + 8)` keeps it: inlining
+  is done on RTL, after fold. chunk_59's `ScreenListSetLayout` (172 to
+  107 aligned, and the original's frame).
+
 - **A loaded value scaled in place.** When the original's `lb` and
   `sll` share a register and the loads that index it come in another
   order than the build's, read the field alone, scale it in its own
