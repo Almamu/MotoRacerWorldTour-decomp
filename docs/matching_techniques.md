@@ -1410,6 +1410,13 @@ every parked function: it finds chunk_05's `TrackPlaceBike` (`Track
 *const t`, 13 aligned to 0, the change that matched it in #943, where
 the parameter is spilled) and gains 1 or 2 in `func_8004D734` and
 `AnimDrawKind0`; nothing else moves.
+Worth trying again once a function is close: chunk_30's `func_8004E99C`
+didn't move with it at 111 aligned (X2), but at 4 (group D26b) `CModuleMr3
+*const o` gave the original's tail: `o + i * 4` copied into `$s7` in the
+load delay slot after `lw 0x408` (ours after the store, one `nop` more),
+and with it a plain `Vector3 *px = &x;` before the first `Apply30` put
+`&x`'s `addiu` just before the `jal VecRotate` (into its delay slot),
+which it hadn't done with `o` not `const` (7).
 
 **`beqz` out with an empty slot, then `j` back with a store in its slot:
 a stack variable cleared at the loop's top.** A loop whose bottom is

@@ -273,3 +273,19 @@ store (each of the three stores in a `do`: 60 to 67).
 A script removed each `do { } while (0)`, register pin and `OPAQUE`/`DELAY_SLOT_BARRIER`/`CLOBBER_REG` from every parked function, one at a time, then every subset of a function's `do`s (six or fewer) and a greedy combination, measured with `tools/try_func.py --aligned`. Removals that leave the count where it was are dropped too: the plainer code is closer to the original's. Results here:
 
 `func_8004D734`: 258 to 257 aligned (1054 to 1008 by position) without the `do` around `f = 0`. Its other three `do`s are still needed.
+
+## Group D26b: `func_8004E99C` matches (6 aligned to 0)
+
+The `do { } while (0)` around the first `Apply30` is no longer needed
+(6 without it, also found by group X4's sweep) and went. Then `o`
+declared `CModuleMr3 *const` (matching_techniques.md, "A const pointer
+parameter"): the tail's copy of `o + i * 4` into `$s7` goes into the
+load delay slot after `lw 0x408`, as the original (one `nop` less, 285
+instructions). With it, `Vector3 *px = &x;` set before the first
+`Apply30` and passed to `VecAddTo` puts `&x`'s `addiu $s3` right before
+`jal VecRotate`, which the assembler swaps into its delay slot (2
+without the pointer, 7 with it but `o` not `const`; a pin of `px` to
+`$s3` gave 7, `OPAQUE` 52, an inline taking `&x` 50). Last, `m_190` read
+into `register int hy asm("$2")` for the original's `$v0` (2 to 0).
+Removed singly after the match: the `&d` pointer is still needed (33),
+the `MatRotationYV` void alias too (8).
