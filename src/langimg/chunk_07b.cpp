@@ -55,8 +55,10 @@
  * stores' and node sums' order from a search: 24 aligned.
  * Group D62: each arm's stores in the original's order (the gouraud arm's two colours, its two
  * codes, then the tag and the sprite's words; the flat arm's in packet order): 18 aligned.
- * Left: the node sums' temporaries ($a0 for $v1, xy0's own $t7 for the halves) and their loads'
- * order (the pinned z1's load goes first whatever the source order), and a nop before rtpt. */
+ * Group D64: the node steps in variables set twice (the loads in the original's order), x's low
+ * half and x1 kept live past their ors, and rtpt with one nop before it: 4 aligned.
+ * Left: x's low half in $v0 where the original's is in $v1, at the first node and in the loop
+ * (local alloc's v0 is free over its life; in the original something holds it). */
 // The skid marks' sprite: uv0 and clut, uv1 and tpage, uv2, uv3
 struct SkidSprite {
     u32 m_00;
@@ -74,6 +76,10 @@ struct SkidMarksDrawn {
 /* The marks seen drawn, newest first, each node a quad from the previous
  * node's two ends to its own (a gouraud one fading to black for the last),
  * 200 quads at most. */
+// rtpt with one nop before it, as chunk_54's GTE_RTPS_1: the original has a nop between next's
+// lh and the rtpt that nothing needs, and maspsx puts none before a .word (D64)
+#define GTE_RTPT_1() __asm__ volatile("nop\n\t.word 0x4A280030")
+
 void SkidMarksDrawSeen(SkidMarks *p, u8 *seen_) {
     register u8 *seen asm("$5") = seen_; // pinned: kept in $a1, as the original
     Camera *cam = gCamera;
@@ -157,6 +163,11 @@ void SkidMarksDrawSeen(SkidMarks *p, u8 *seen_) {
                 SkidNode *nd;
                 register u32 xy0 asm("$15"); // pinned (D53): the original's $t7 (free, $t8)
                 u32 xy1;
+                // The node's x and y steps, set at the first node and in the loop (D64): set twice,
+                // sched1 doesn't raise their loads, so the three loads keep the source's order
+                // (m_06, the pinned z1's m_16, m_0E), as the original
+                int dx;
+                int dy;
                 // pinned (D50): the original's $t1 (z1, also the m_16 loads' register), $s3 and
                 // $s4 (the corners, ahead of the constants and the z field's pointer for the s
                 // registers, so tp takes $fp and the z field's pointer is spilled, as the original)
@@ -172,19 +183,26 @@ void SkidMarksDrawSeen(SkidMarks *p, u8 *seen_) {
                 z <<= 7;
                 z -= cz;
                 nd = &p->m_nodes[next];
+                dx = nd->m_06;
+                x += dx;
                 z1 = nd->m_16; // loaded into z1, as the original's $t1
-                x += nd->m_06;
-                y += nd->m_0E;
+                dy = nd->m_0E;
+                y += dy;
                 z += z1;
-                do {
-                    xy0 = (x & 0xFFFF) | (y << 16);
-                } while (0);
+                {
+                    // A workaround (D64): x's low half kept live past the or (an empty asm, no
+                    // code), so local alloc doesn't give it the pinned xy0's $t7 (dying in the or
+                    // that sets it, it was tied to it); the same for x1 and its andi
+                    u32 lo = x & 0xFFFF;
+                    xy0 = lo | (y << 16);
+                    KEEP_LIVE(lo);
+                }
                 {
                     int x1 = (s8)nd->m_1E;
                     x1 += x;
-
                     z1 = (s8)nd->m_1F + z;
                     xy1 = (x1 & 0xFFFF) | (y << 16);
+                    KEEP_LIVE(x1);
                 }
                 // A workaround (D57): each constant's register set a second time (an empty asm),
                 // so sched1 doesn't raise its set (a hard register set once in the function is
@@ -200,16 +218,28 @@ void SkidMarksDrawSeen(SkidMarks *p, u8 *seen_) {
                     GTE_MTC2(xy1, 4);
                     GTE_MTC2(z1, 5);
                     next = nd->m_next;
-                    GTE_RTPT_B();
+                    GTE_RTPT_1();
                     nd += next;
                     if (next != none) {
-                        y += nd->m_0E;
+                        // The first node's sums again (D64)
+                        dx = nd->m_06;
+                        x += dx;
                         z1 = nd->m_16;
+                        dy = nd->m_0E;
+                        y += dy;
                         z += z1;
-                        x += nd->m_06;
-                        xy0 = (x & 0xFFFF) | (y << 16);
-                        z1 = (s8)nd->m_1F + z;
-                        xy1 = (((s8)nd->m_1E + x) & 0xFFFF) | (y << 16);
+                        {
+                            u32 lo = x & 0xFFFF;
+                            xy0 = lo | (y << 16);
+                            KEEP_LIVE(lo);
+                        }
+                        {
+                            int x1 = (s8)nd->m_1E;
+                            x1 += x;
+                            z1 = (s8)nd->m_1F + z;
+                            xy1 = (x1 & 0xFFFF) | (y << 16);
+                            KEEP_LIVE(x1);
+                        }
                     }
                     {
                         int flag;
