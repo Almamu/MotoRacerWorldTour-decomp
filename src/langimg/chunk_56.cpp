@@ -8,6 +8,7 @@
 #include "langimg/strutil.h"
 #include "langimg/frustum.h"
 #include "langimg/mr3.h"
+#include "match.h"
 #include "langimg/racepanel.h"
 
 /* Tables, a character grid, a list's lookups (docs/matching/issue-57-langimg-chunk56.md) */
@@ -1074,9 +1075,7 @@ int RacePanelSetTopSpeed(RacePanel *g, RaceEntry *w) {
     return r;
 }
 
-#ifdef NON_MATCHING
-// 7 off, one register: the colour word is in $t1 in the original (a reload register, as for a
-// constant whose pseudo got none), $v0 here. The chunk's -fmove-all-movables hoists the times'
+// The chunk's -fmove-all-movables hoists the times'
 // base, f * 32 and -1 (the original's $s5-$s7); one variable for the colour stored in each arm
 // isn't a movable (two sets) and keeps the original's two stores.
 /* A row's three times around the k-th, the k-th highlighted. */
@@ -1121,7 +1120,10 @@ void RacePanelSetLapTimes(RacePanel *g, int row, Race *run, int k, int f) {
                 if (v != 0) {
                     TimeToStr(c + 4, v, 0);
                     {
-                        int w;
+                        // A workaround: the colour word pinned to $t1, the original's (a
+                        // reload register there, as for a constant whose pseudo got none);
+                        // as a pseudo it takes $v0.
+                        register int w asm("$9");
 
                         if (sel == i) {
                             w = 0xFFFF01;
@@ -1140,9 +1142,6 @@ void RacePanelSetLapTimes(RacePanel *g, int row, Race *run, int k, int f) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_56", RacePanelSetLapTimes);
-#endif
 
 /* A grid cell: col's value as a digit (from '1'), or '-'. */
 void RacePanelSetPlace(RacePanel *g, int row, Race *t, int flag, int col) {
@@ -1220,11 +1219,7 @@ void RacePanelSetLap(RacePanel *g, int row, int v, int max) {
     }
 }
 
-#ifdef NON_MATCHING
-// 4 off: the dashes' colour word is stored through b (b + 0xBB, the original through q, the
-// pointer's register, before it moves on) and built in $v1 (the original $a3). The
-// do { } while (0) gave the time and the pointer the original's registers (21 off before); the
-// word through c and its store in a do { } while (0) its place (5 before).
+// The do { } while (0) gives the time and the pointer the original's registers.
 /* The lap's time, coloured by how fast; dashes past 9999998. */
 void RacePanelSetLapTime(RacePanel *g, Race *run) {
     char *b = (char *)g;
@@ -1250,10 +1245,15 @@ void RacePanelSetLapTime(RacePanel *g, Race *run) {
             b[0xBB] = 0;
         }
     } else {
-        c = 0xC0C0C001;
-        do {
-            ((Packed56 *)q)->v = c;
-        } while (0);
+        {
+            // A workaround: the dashes' colour word pinned to $a3, the original's (a pseudo
+            // takes $v1), and stored through q, the pointer's register before it moves on:
+            // OPAQUE keeps GCC from folding q into b + 0xBB at the store.
+            register int w asm("$7") = 0xC0C0C001;
+
+            OPAQUE(q);
+            ((Packed56 *)q)->v = w;
+        }
         q = b + 0xBF;
         do {
             q[4] = '-';
@@ -1263,9 +1263,6 @@ void RacePanelSetLapTime(RacePanel *g, Race *run) {
         q[7] = 0;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_56", RacePanelSetLapTime);
-#endif
 
 /* A row of the panel, for the rider shown. */
 void RacePanelUpdateRow(RacePanel *g, int row, CModuleMr3 *r) {

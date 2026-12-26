@@ -74,12 +74,12 @@ small globals.
 | `RacePanelSetup` | matches | the panel set up |
 | `RacePanelSetRacers` | matches | how many riders are in, and a marker |
 | `RacePanelSetBest`, `RacePanelSetTopSpeed` | match | a time as text, a rider's value tested against a table by mode |
-| `RacePanelSetLapTimes` | parked | a row's three times around the rider's: the colour word's register (7 off) |
+| `RacePanelSetLapTimes` | matches | a row's three times around the rider's (the colour word pinned to `$t1`) |
 | `RacePanelSetPlace` | matches | a cell's digit, or `-` |
 | `RacePanelSetSpeed` | matches | a 4-byte string |
 | `RacePanelSetIcon` | matches | a pointer chosen by an item's kind |
 | `RacePanelSetLap` | matches | a row's number as text |
-| `RacePanelSetLapTime` | parked | the lap's time, coloured by how fast: `$s0` and `$s1` swap |
+| `RacePanelSetLapTime` | matches | the lap's time, coloured by how fast (the dashes' colour pinned to `$a3`, `OPAQUE` on the pointer) |
 | `RacePanelUpdateRow` | matches | a row of the panel, for the rider shown |
 
 ## Second pass
@@ -484,3 +484,29 @@ where the original has `$s0`/`$s2`/`$s1`, and the mask's `lui`.
 - `RacePanelSetLapTime` (4), `RacePanelSetLapTimes` (7): `*const` on
   every subset of the pointer parameters, nested `do`s (2 and 3 deep)
   around each statement: none better.
+
+## Group D18
+
+- `RacePanelSetLapTimes` matches, from 7 aligned, with a workaround: the
+  colour word `w` (stored in each arm) as `register int w asm("$9")`.
+  The original's `$t1` reads as a reload register for a constant whose
+  pseudo got none; as a pseudo the word takes `$v0`.
+- `RacePanelSetLapTime` matches, from 4 aligned, with two workarounds in
+  the dashes' arm: the colour word `register int w asm("$7") =
+  0xC0C0C001;` (a pseudo takes `$v1`), and `OPAQUE(q)` before its store
+  so the store goes through `q`'s `$s0` (otherwise folded into `b +
+  0xBB`, `swl $a3, 0xBE($a2)`). The pin alone: 3 (the store's base);
+  `OPAQUE` alone: 4. The old `do { } while (0)` around the store isn't
+  needed with them.
+- `func_800826BC` (5 aligned, unchanged in the source). Pinning the first
+  rectangle's values works for the registers but not the loads' order:
+  with the bottom in `$v0`, the right in `$a1` and the height `b - 1` in
+  `$a0` as register variables (all three needed: with only the height
+  pinned, the bottom's load is combined into `$a0`), every register is
+  the original's but the left's load comes last (`lw $v0, 0x24`, `lw
+  $a1, 0x1C`, `lw $v1, 0x18`, the original left, bottom, right): 1
+  aligned, 3 by position, in every order of the three loads in the
+  source and with the left pinned too (48 variants). Through
+  `SetRect56` the pins are lost (the inline copies its parameters into
+  pseudos). Not committed.
+
