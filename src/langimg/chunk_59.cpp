@@ -419,8 +419,12 @@ int func_80087A58(ScreenList *g, int a, int b, int c, int n, int w, int h, int k
 // Sub59: written in place, fold makes it `(h - 8) - x`, where the original subtracts an `x + 8`
 // that loop.c hoists before each row's loop (with `y + 8` and `w + 12`; the sizes themselves stay
 // on the stack). Each case declares its own `first`, `rowfirst` and `prev`: shared, they were one
-// pseudo each across cases, which kept them in saved registers. Left: mode 1's `rowfirst`, which
-// the original keeps at 0x2C where the build spills `x` there, and the 8 instructions more.
+// pseudo each across cases, which kept them in saved registers. Mode 1's `rowfirst` is only
+// cleared after each row (39 aligned, 727 built): cleared before the loop as well, it outranked `x`
+// for a register and `x` took its slot at 0x2C. The original clears it at the top of each row (the
+// `j` back has the store in its slot), but written so `y` loses its register to it instead (11
+// weighted refs over 189 insns to `rowfirst`'s 11 over 184). Left: those, the registers of mode
+// 3's `row` and `rowfirst`, mode 0's 2 (kept in $s2 by the original) and x + 8 / y in $fp / $s4.
 static inline int Sub59(int a, int b) {
     return a - b;
 }
@@ -544,7 +548,6 @@ int ScreenListSetLayout(ScreenList *g, int force, int mode, va_list ap) {
             x = va_arg(ap, int);
             y = va_arg(ap, int);
             first = 0;
-            rowfirst = 0;
             for (row = 0; row < 2; row++) {
                 for (i = 0; i < g->m_rowLen; i++) {
                     t = ScreenListGet(g, g->m_04 + i + g->m_rowLen * row);
