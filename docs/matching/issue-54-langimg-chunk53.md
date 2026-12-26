@@ -72,7 +72,7 @@ globals `D_800C88FC`, `D_800C8900` and `D_800C8904`.
 | `func_8007C354` | matches | a model drawn |
 | `func_8007C428` | matches | the same with the Z scale factors |
 | `func_8007C4EC` | matches | flat quads behind a draw mode (third wave: the mask in two asms) |
-| `func_8007C780` | parked | the model's codes run: the codes' pointer scheduled earlier (4 off) |
+| `func_8007C780` | matches | the model's codes run (the first cull call through an inline, two register variables) |
 | `func_8007C978` | matches | flat textured quads by visible cell, mipmapped UVs (third wave) |
 | `func_8007CC3C` | matches | flat textured triangles by visible cell, mipmapped UVs (third wave) |
 | `func_8007CEB4` | matches | shaded textured triangles by visible cell, mipmapped UVs (third wave) |
@@ -484,3 +484,26 @@ per-word asms are the earlier groups' workaround for the scratchpad loads
   order), before `d`, `Obj53 *const o`, and `o` re-read through a
   volatile cast (16): all the same 2. `p`'s `addiu` comes out first
   whatever the expansion order.
+
+## Group D18
+
+- `func_8007C780` matches, from 2 aligned, with workarounds. The first
+  cull call goes through an inline that takes the codes' pointer as an
+  argument and returns it (`p = Begin53((Frustum *)&gFrustumSmall, -1,
+  o->m_10);`, `Begin53` calling `FrustumCullBegin(f, n)` and returning
+  its third argument): in the sched2 dump the two argument moves (insns
+  from the inline) then come before the pointer's `addiu`, so reorg
+  takes the `addiu` for the call's slot, as the original has it. On its
+  own that is 34 aligned: the returned pointer is a pseudo of its own
+  that the loop's pointer doesn't share, a saved register more (frame
+  0x48). With `p` pinned (`register u16 *p asm("$18")`) only the
+  object's copy is off (it takes `$s2` too, 4); with the copy pinned as
+  well (`register Obj53 *o asm("$2") = o0;`, the parameter renamed) it
+  matches. Either pin without the inline: 2, as before. Inline shapes
+  that don't help: the pointer's set inside the inline (returned, or
+  stored through a reference or pointer parameter: 34), the plain
+  call through a two-argument inline (2), the pointer in a comma inside
+  either argument of it (2); the frustum and `-1` in block-local
+  variables before the pointer (42 placements: 9, CSE keeps the
+  frustum's register across the next calls).
+
