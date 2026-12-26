@@ -307,13 +307,28 @@ static inline Vector3 *ApplyR18(Vector3 *out, MATRIX *m, Vector3 *v) {
     return out;
 }
 
-// d = c - (r c + t), rc the caller's (func_80035904's case 0, group D32: c kept in a saved
-// register and &rc built again at each call, as the original's; with rc a local of the inline,
-// or through ApplyR18, &rc is kept)
-static inline void PivotU18(Vector3 *c, Vector3 *d, Vector3 *t, Vector3 *rc, MATRIX *r) {
+// The shape turned by its spin about its centre (func_80035904's case 0), r, d and rc the
+// case's. Group D53: as an inline, &r and &rc are built again at each call and c and r.t kept in
+// saved registers, as the original's (written in the case, CSE gives &r's uses one pseudo); r, d
+// and rc passed in keep the original's frame and slots (as the inline's own, the frame is 8
+// bytes smaller), n the inline's own.
+static inline void Turn0_18(Shape18 *o, MATRIX *r, Vector3 *d, Vector3 *rc) {
+    MATRIX n;
+    Vector3 *c;
+    Vector3 *t;
+
+    MatRotationSV_18(r, &o->m_08);
+    c = &o->m_44;
+    r->t[0] = r->t[1] = r->t[2] = 0;
     VecRotate(r, c, rc);
+    t = (Vector3 *)r->t;
     VecAdd(rc, t);
     VecSubTo(d, c, rc);
+    VecCopyL18(t, d);
+    MatMul(r, &o->m_60, &n);
+    VecRotateGte((Vector3 *)o->m_60.t, (Vector3 *)n.t);
+    VecAdd((Vector3 *)n.t, t);
+    o->m_60 = n;
 }
 
 // The shape turned by r about c (a macro: its blocks' locals are freed
@@ -374,6 +389,9 @@ static inline void Kick18(Shape18 *o, Quaternion *q, MATRIX *m) {
 // (123 -> 121 aligned).
 // Group D32 (121 -> 115 aligned): case 0's pivot through PivotU18. Left there: &r is kept (the
 // inline's r) and &d and r.t built again, the original the other way round.
+// Group D53 (115 -> 111 aligned, 914 instructions): case 0 through Turn0_18: its &r, &rc, c and
+// r.t as the original's. Left there: &d is folded into VecSubTo's argument (the original keeps it
+// in $s0).
 void func_80035904(Shape18 *o) {
     Pt18 *pts[20];
     Vector3 nrm;
@@ -432,17 +450,10 @@ void func_80035904(Shape18 *o) {
     switch (n) {
     case 0: {
         MATRIX r;
-        Vector3 d, rc;
-        MATRIX n;
+        Vector3 d;
+        Vector3 rc;
 
-        MatRotationSV_18(&r, &o->m_08);
-        r.t[0] = r.t[1] = r.t[2] = 0;
-        PivotU18(&o->m_44, &d, (Vector3 *)r.t, &rc, &r);
-        VecCopyL18((Vector3 *)r.t, &d);
-        MatMul(&r, &o->m_60, &n);
-        VecRotateGte((Vector3 *)o->m_60.t, (Vector3 *)n.t);
-        VecAdd((Vector3 *)n.t, (Vector3 *)r.t);
-        o->m_60 = n;
+        Turn0_18(o, &r, &d, &rc);
     }
         sp = &o->m_50;
         break;
