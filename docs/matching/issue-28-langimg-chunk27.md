@@ -56,7 +56,7 @@ global (`D_800C5868`).
 | `CModuleMenuDisplayOff`, `CModuleMr3DisplayOff` | match | a check through the vtable |
 | `CModuleMenuDestroy` | matches | the race's cleanup |
 | `CModuleMenuDraw` | matches | the stage told the state |
-| `CModuleMenuFrame` | parked | the game's step: the tables' addresses' order |
+| `CModuleMenuFrame` | matches | the game's step by the stage's state |
 | `CModuleMenuQuit` | matches | an event sent, the stage told |
 | `CModuleMenuAttach` | matches | another object set up, a value from `func_800B5A1C` passed to it |
 | `CModuleMenuDetach` | matches | another object's fields set |
@@ -640,3 +640,18 @@ sched.c, the `-dS` dumps and `tools/localalloc_trace.py`:
   shift-first forms, with and without the `do` (32 combinations, 1 to
   18, the 1 being the current form); a `do` around the reads, around `b`'s read, the store to
   `D_800D5F68` or the call (15 to 18).
+
+## Group D15
+
+`CModuleMenuFrame` matches (1 aligned off). Group D12's reading said the
+scaled index needed 7 references to outrank `D_800C57F8`'s `la` for
+`$v1` with the shift written first. The shift in its own variable inside
+two nested `do { } while (0)`s (`do { do { k = r << 2; } while (0); }
+while (0);`, then `*(int *)(k + (char *)D_800C57EC)` and the same for
+`D_800C57F8s`) weighs its set by two loop levels more (1 to 3), and the
+store to `D_800D5F64` no longer needs its own `do`: with the shift first
+in the source, it is first in sched1 too. A sweep of the `do` depths
+around the store, the shift and each read (135 variants) found four
+matches, all with the shift two levels deep; one level is not enough,
+nor the plain `D_800C57F8` (15 aligned) or plain braces (14).
+

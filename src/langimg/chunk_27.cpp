@@ -491,8 +491,7 @@ int CModuleMenuDraw(CModuleMenu *o) {
     return 1;
 }
 
-#ifdef NON_MATCHING
-// The demo index's clamp, stored to D_800D5F64 before the two tables are read into locals (as the original), is an if (v >= 0) around the upper bound, the stage read through a local, func_8004AC78 declared int as its definition; the store to D_800D5F64 in a do { } while (0) and func_8004B480 declared int (as chunk_29 has it; its definition is void) gave the global load after the call the original's $v1. D_800C57F8 declared 8 bytes long (-G8 small data to cc1: its address one la) and D_800C57EC as the header's array (split), with c read first: every register is the original's. Left (1 aligned): the do { }'s loop note makes the first insn after it, D_800C57EC's lui, a scheduling barrier, so the lui and addiu come before the index's sll where the original has them after it.
+// The game menu's step by the stage's state: 4 sets up the keys, 7 starts the next demo from two tables by D_800D5F64 (clamped to 0-2), 6 quits to the module the flags at 0xB4 and 0xBC pick. func_8004AC78 and func_8004B480 are declared int (chunk_29 has the latter so; the global load after the call takes the original's $v1). D_800C57F8 is declared 8 bytes long (-G8 small data to cc1: its address one la) and D_800C57EC is the header's array (split).
 extern int D_800C57F8s[2] __asm__("D_800C57F8");
 int CModuleMenuFrame(CModuleMenu *o) {
     int s;
@@ -526,12 +525,18 @@ int CModuleMenuFrame(CModuleMenu *o) {
             } else {
                 r = 0;
             }
-            do {
-                D_800D5F64 = r;
-            } while (0);
+            D_800D5F64 = r;
             {
-                int c = D_800C57EC[r];
-                int b = D_800C57F8s[r];
+                int k;
+
+                // Two nested do { } while (0)s weigh the scaled index's set by two loop levels: with 7 references it outranks D_800C57F8's la in local alloc and keeps $v1, while the shift written first stays above D_800C57EC's lui/addiu in both schedulers.
+                do {
+                    do {
+                        k = r << 2;
+                    } while (0);
+                } while (0);
+                int c = *(int *)(k + (char *)D_800C57EC);
+                int b = *(int *)(k + (char *)D_800C57F8s);
 
                 D_800D5F68 = b;
                 func_8004AC78(c);
@@ -581,9 +586,6 @@ int CModuleMenuFrame(CModuleMenu *o) {
     }
     return 1;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_27", CModuleMenuFrame);
-#endif
 
 void CModuleMenuQuit(CModuleMenu *o) {
     ModuleRunnerPost((ModuleMsg *)&gModuleRunnerS, 0, -1, 1, o);
