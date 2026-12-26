@@ -1,4 +1,5 @@
 #include "common.h"
+#include "match.h"
 #include "langimg/vecmath.h"
 #include "langimg/display.h"
 #include "langimg/strutil.h"
@@ -463,7 +464,7 @@ static inline int OfKind36(Race *r, int kind) {
 // The kinds of tracks with the second set of tunes
 #define KIND36(k) ((k) == 1 || (k) == 2 || (k) == 4 || (k) == 5 || (k) == 6)
 
-// The original's frame, one instruction more (1148 built); 534 differ (41 aligned), mostly
+// The original's frame, one instruction more (1148 built); 531 differ (40 aligned), mostly
 // registers. Group D14 (71 to 46 alone, 41 with group X2's aliases): the mode 3 bikes read from m_1E2B[i] (not m_1E24[i + 7]: --fields showed the
 // original's lb 0x1E2B), the marks' and the last loop's entries through stepped pointers, and the
 // placement loop's counter a block-local with the index taken before n++.
@@ -488,7 +489,12 @@ void func_8005A59C(CModuleMr3 *o) {
     }
     RandSeed(1, D_800C8DBC);
     if (!o->m_B8) {
-        o->m_B8 = (CModuleGameMenu *)ModuleRunnerFind(&gModuleRunner, 0x12, 5);
+        // A workaround: the kind set first, pinned to $a1 behind OPAQUE (GCC loads constant
+        // arguments in order, the runner's address first; the original sets $a1 first).
+        register int kind asm("$5") = 0x12;
+
+        OPAQUE(kind);
+        o->m_B8 = (CModuleGameMenu *)ModuleRunnerFind(&gModuleRunner, kind, 5);
         o->m_B8->m_138 = o;
     }
     if (D_800D5F6C) {

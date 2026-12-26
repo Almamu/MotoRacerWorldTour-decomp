@@ -698,3 +698,26 @@ That form is 42 aligned with the first label's `do { } while (0)` and
 57 without, where the F4 and B0 pointers (`regprio`: 11 and 12 refs)
 then get the original's `$s4`/`$s5`; a greedy sweep from 57 found only
 the `do` again. Pinning the hold `h` to `$s4`: 69-70.
+
+## Group D20d
+
+`func_8009A0B0` from 33 to 25 aligned. The hoisted addresses are not
+loop.c's: `-dG` shows GCSE's PRE inserting them before the loop
+(`PRE: end of bb 1, ... copying expression N to reg R`), with the
+registers numbered in its expression hash table's bucket order (129
+buckets in group D20c's form). Reload then gives the spilled ones stack slots in register
+order (docs/matching_techniques.md, "A spill store after a loop guard's
+load"). The function's insn count changes the bucket count. Dead
+`found++;` steps at the end of the function (0 to 20 of them tried)
+give the original's slots (0x60 at 0x14, 0xB8 at 0x18,
+0xD8 at 0x1C) with 12-15 of them in this form (25 aligned, 133 buckets) and with
+7-10 in group D20c's `s->m_B0[i]` form (35; without its `do`, 48).
+
+Left: the labels' pointer is set before the hoisted addresses and stepped
+before the counters, where the original's is a giv (group D20c's form
+has that order but other registers: `$s4`/`$s5` swapped, 35); `$s7`'s
+`s + 0xC0` is set after the `0xE0` slot's store in the original; and in
+the first layout's block the original loads the labels' pointer, the
+`m_E8` and the `0x60` slot before the first store (ours stores at once:
+the `do { } while (0)` around it, without which it is 50-60).
+
