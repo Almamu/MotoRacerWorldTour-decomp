@@ -1,11 +1,6 @@
 #include "common.h"
 #include "sound.h"
 
-#ifdef NON_MATCHING
-/* Equivalent; the original walks the voices with three pointers
- * (&D[i].unk0, &D[i - 1].unkA, &D[i - 1].unk8) that serve both voices of
- * a pair, keeps D_800C9F70's address in a saved register for after the
- * loop, and allocates its registers otherwise */
 /* Finds a voice (two neighbouring ones for a stereo note) for a note:
  * a free one, else the one with the lowest priority below level, taken
  * from its sound. Returns it (the higher of the two), or -1. */
@@ -16,10 +11,12 @@ int func_800121F4(u8 *note, int level) {
     int lfo;
     int stereo;
     int i;
+    int first;
     u32 mask;
     int found;
     int best;
     int bestPri;
+    Voice *v;
 
     if (flags & 0x800) {
         voice = D_800C4724;
@@ -31,33 +28,37 @@ int func_800121F4(u8 *note, int level) {
         goto end;
     }
     n = 1;
-    i = D_800C4748;
+    first = D_800C4748;
     lfo = 0;
     stereo = (u16)(flags & 0x400);
-    mask = 1 << i;
+    mask = 1 << first;
     if (stereo) {
         n = 2;
         lfo = 1;
-        mask = 3 << i;
-        i++;
+        mask = 3 << first;
+        first++;
     }
     found = -1;
     best = -1;
     bestPri = 0x40000000;
-    for (; i < 24; i++) {
-        int free = D_800C9F70[i].unk0 == 0;
+    v = &D_800C9F70[first];
+    for (i = first; i < 24; v++, i++) {
+        int free = v->unk0 == 0;
+        u16 f = v->unkA;
         int pri = 0;
 
         if (!free) {
-            pri = (D_800C9F70[i].unkA & 3) ? 0x40000000 : D_800C9F70[i].unk8;
+            pri = (f & 3) ? 0x40000000 : v->unk8;
         }
         if (stereo) {
-            int free2 = D_800C9F70[i - 1].unk0 == 0;
-            int pri2 = 0;
+            int free2 = v[-1].unk0 == 0;
+            u16 f2 = v[-1].unkA;
+            int pri2;
 
-            free = free ? free2 != 0 : 0;
+            free = free && free2;
+            pri2 = 0;
             if (!free2) {
-                pri2 = (D_800C9F70[i - 1].unkA & 3) ? 0x40000000 : D_800C9F70[i - 1].unk8;
+                pri2 = (f2 & 3) ? 0x40000000 : v[-1].unk8;
             }
             if (pri < pri2) {
                 pri = pri2;
@@ -75,30 +76,32 @@ int func_800121F4(u8 *note, int level) {
     }
     if (found == -1) {
         if (bestPri < level) {
-            if (VOICE(best)->unk0) {
-                VOICE(best)->unk0 = 0;
-                if (VOICE(best)->owner) {
-                    VOICE(best)->owner->voice = found;
-                    VOICE(best)->owner = 0;
+            v = &D_800C9F70[best];
+            if (v->unk0) {
+                v->unk0 = 0;
+                if (v->owner) {
+                    v->owner->voice = found;
+                    v->owner = 0;
                 }
-                if (VOICE(best)->unkA & 1) {
-                    VOICE(best)->unkA &= ~1;
+                if (v->unkA & 1) {
+                    v->unkA &= ~1;
                     SpuSetPitchLFOVoice(0, 1 << best);
                 }
             }
-            found = best;
-            if (stereo && VOICE(best - 1)->unk0) {
-                VOICE(best - 1)->unk0 = 0;
-                if (VOICE(best - 1)->owner) {
-                    VOICE(best - 1)->owner->voice = -1;
-                    VOICE(best - 1)->owner = 0;
+            if (stereo && v[-1].unk0) {
+                int prev = best - 1;
+
+                VOICE(prev)->unk0 = 0;
+                if (VOICE(prev)->owner) {
+                    VOICE(prev)->owner->voice = -1;
+                    VOICE(prev)->owner = 0;
                 }
-                if (VOICE(best - 1)->unkA & 1) {
-                    VOICE(best - 1)->unkA &= ~1;
-                    SpuSetPitchLFOVoice(0, 1 << (best - 1));
+                if (VOICE(prev)->unkA & 1) {
+                    VOICE(prev)->unkA &= ~1;
+                    SpuSetPitchLFOVoice(0, 1 << prev);
                 }
-                found = best;
             }
+            found = best;
         }
         if (found == -1) {
             goto end;
@@ -106,22 +109,16 @@ int func_800121F4(u8 *note, int level) {
     }
     voice = found;
     D_800C9F48 |= mask;
-    {
-        Voice *v = VOICE(found);
-
-        v->unkA |= lfo;
-        do {
-            v->unk0 = (int)note;
-            v->unk4 = D_800C474C++;
-            v--;
-        } while (--n);
-    }
+    v = &D_800C9F70[found];
+    v->unkA |= lfo;
+    do {
+        v->unk0 = (int)note;
+        v->unk4 = D_800C474C++;
+        v--;
+    } while (--n);
 end:
     return voice;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_00b", func_800121F4);
-#endif
 
 #ifdef NON_MATCHING
 /* Equivalent. With split addresses (--cflags=-msplit-addresses) it gets
