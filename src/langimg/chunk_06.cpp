@@ -923,9 +923,9 @@ static inline void VecSub06(Vector3 *d, Vector3 *a, Vector3 *b) {
     d->vz = z;
 }
 
-// d = a + b through a sum of its own (ParticlesEmit's speed, group D50: as an inline, the call's
-// &q is built in a0 where in the loop's own body it is a pseudo, which CSE shares with the second
-// sum's and loop hoists into a saved register)
+// d = a + b through a sum of its own (ParticlesEmit's speed, group D50: through the inline the
+// call builds &q in a0; written in the loop's body, CSE gives it and the second sum's &q one
+// pseudo, which loop hoists into a saved register)
 static inline void VecAddCopy06(Vector3 *d, Vector3 *a, Vector3 *b) {
     Vector3 q;
 

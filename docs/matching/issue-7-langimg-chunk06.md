@@ -528,13 +528,12 @@ constant 16, and spilled `t`; the original has 16 in `$s7`, `t` in `$fp`,
 and builds `&q` at both calls.
 
 - The speed's sum through an inline with its own `q` (`VecAddCopy06(&v,
-  vel, &o)`): in the loop's body the call's arguments are copied into
-  pseudos first (calls.c does that for an argument that costs more than a
-  move when `preserve_subexpressions_p ()`, inside a short loop), so `&q`
-  is a pseudo, CSE gives the second sum's `&q` the same one, and loop
-  hoists it into a saved register. An inline's body is expanded on its
-  own, out of any loop, so its call builds `&q` in `$a0`. Alone 113 (the
-  shift of registers); with the next one, 91: 16 takes `$s7` and `t` `$fp`.
+  vel, &o)`): written in the loop's body, the two calls' `&q` (both
+  `sp + 0x70`) are one pseudo (the `.lreg` dump: one set, CSE sharing it),
+  which loop hoists into a saved register. Through the inline the first
+  call builds its `&q` in `$a0` (why the inline's address isn't shared
+  wasn't looked into). Alone 113 (the shift of registers); with the next
+  one, 91: 16 takes `$s7` and `t` `$fp`.
 - The second sum's `&pos` through a pointer set at the outer loop's top
   (`Vector3 *pp = &pos;`): hoisted and spilled, as the original's
   `lw $a2, 0x90($sp)` (ours sets it at the function's top, CSE sharing
