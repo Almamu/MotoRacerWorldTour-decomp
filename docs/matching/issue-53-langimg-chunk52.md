@@ -555,3 +555,25 @@ differ, but only as a consequence of the block-local order group D29b
 describes (`gOt`'s high half in `$a2` where the original has the tag
 constant, `y` not copied to `$t1`); no value of the original's is held
 across the asm. Nothing tried.
+
+## Group D38 (tries, nothing kept)
+
+`DisplayDrawArea` (48 aligned, unchanged). With the tag pinned to `$a2`
+for both of the first branch's tags (`register u32 tag asm("$6")`, group
+D17's; 52 aligned, 123 built), the first branch's top is the original's
+instruction for instruction up to the registers: `$a2` now taken, `y` is
+copied out of it, but to `$t2` (`x` to `$t3`) for the original's `$t1`
+(`$t2`). `tools/localalloc_trace.py` shows why: `gOt`'s high half (4
+references over [40,84), 1818) is still allocated before `gOtBuffer`'s
+(4 over [28,74), 1739) and takes `$t0`, so `gOtBuffer`'s gets `$t1`,
+which it can't share with `y` (born at 28, before `y`'s last use in
+the block); the original has them the other way round. The two high
+halves' `lui`s are raised (set once) and sit right above their first
+loads, so their births follow the index's dependences, not the source:
+`gOt` read into a local before the link, before `p[1]`, at the top or
+in a block of its own around the link, plain or pinned to `$v1` (CSE
+folds the pinned copy into the asm's input, no change): 48-91 aligned.
+The second link's `gPacketNext` store moved into its `do` or after
+`q[1]`, `gOtBuffer` read before the store or inside the `do` (the
+original loads it before the store and `gOt` after), with and without
+the tag's pin: 52-79.

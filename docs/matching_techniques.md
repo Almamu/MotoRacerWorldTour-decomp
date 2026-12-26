@@ -7027,6 +7027,13 @@ two (or two merged into one).
   each through `OPAQUE` the four copies are the original's and the frame
   is too (96 to 86 aligned, then 56 with the rest of group D23's changes).
   The same `OPAQUE`s on plain (unpinned) copies were worse (108).
+  The `OPAQUE` can cost elsewhere: the pseudo the pin is copied from is
+  then a value CSE can reuse. chunk_57's `func_8008388C` (group D38)
+  stores its rows through inline parameters set twice, so CSE keeps
+  each store's `h + 2i`; a pinned copy of the row behind `OPAQUE` gave
+  the original's copy into `$a3` right after the first load, but its
+  source, set once, became every other store's pointer and their copies
+  went (12 to 30 aligned).
   A pinned value copied into a fresh variable shows as the original's
   `addu`: chunk_65's `RndDrawQuad` keeps the reloaded packet pointer in
   `$s5` and copies it into `$v0` to step it; the pin (`register u8 *pk
