@@ -120,28 +120,12 @@ end:
     return voice;
 }
 
-#ifdef NON_MATCHING
-/* The voices' owner fields (D_800C9F70[i].owner) as an array of their own, as the
- * original's `la D_800C9F7C` + index: a symbol of unknown size isn't small to cc1, so its
- * address is split (its %hi kept in $fp, which r has outside the branch, as the original). */
-typedef struct {
-    SlotVoice *owner;
-    u8 pad[12];
-} Owner00b;
-extern Owner00b D_800C9F7C_s[] asm("D_800C9F7C");
-
 /* Starts a voice for a note of the bank (sv->voice gets it, -1 when none
  * was free): its volume, pitch, reverb, sample and envelope. Returns 1
- * when it started one. */
-// 15 aligned, 196 built for 194 (52 aligned before): the owner fields through
-// D_800C9F7C_s, the volumes in locals of their own (as parameters set again, right's was
-// multiplied first) and prog's index added first (the addu's operand order) give the head and
-// the registers to the owner's stores. Left: the original keeps the owner array's full
-// address in $fp (ours its %hi, the %lo added at each use) and the voice's address
-// (D_800C9F70 + 16 * voice) in $a2 for unk8 and unkA, where ours adds the two again (the two
-// extra insns). The owner array declared [24] is small, an unsplit la, but rematerialized:
-// note then takes $fp and r is spilled (53 aligned), as with it through OPAQUE; pinned to
-// $fp (r too or not), 68-97.
+ * when it started one. The voice's entry through a pointer (vp) and sv[1]
+ * through one (n), and r = 1 set after the key-on: r then outranks note for
+ * $fp (note is spilled, as the original's), and the owner array's address
+ * (D_800C9F70 + 12) and the voice's stay in registers. */
 s8 func_80012504(SlotVoice *sv, u8 *note, int pitch, int left, int right) {
     u8 *vab = D_800C4734;
     u8 *prog = (u8 *)(note[0] * 16 + (int)vab);
@@ -179,9 +163,11 @@ s8 func_80012504(SlotVoice *sv, u8 *note, int pitch, int left, int right) {
         int on;
         int shift;
         u32 mask;
+        Voice *vp;
 
-        D_800C9F7C_s[voice].owner = sv;
-        D_800C9F70[voice].unk8 = level;
+        D_800C9F70[voice].owner = sv;
+        vp = &D_800C9F70[voice];
+        vp->unk8 = level;
         shift = t->shift;
         if (pitch < 0) {
             p = -pitch;
@@ -192,7 +178,7 @@ s8 func_80012504(SlotVoice *sv, u8 *note, int pitch, int left, int right) {
             p = (shift + 30) * p >> 6;
         }
         attr.pitch = p;
-        rev = D_800C9F70[voice].unkA;
+        rev = vp->unkA;
         on = 0;
         bit = 1 << voice;
         if ((t->mode & 4) || (D_800C473D && ((flags & 4) || D_800C473E))) {
@@ -201,7 +187,7 @@ s8 func_80012504(SlotVoice *sv, u8 *note, int pitch, int left, int right) {
         } else {
             rev &= ~4;
         }
-        D_800C9F70[voice].unkA = rev;
+        vp->unkA = rev;
         SpuSetReverbVoice(on, bit);
         mask = SPU_VOICE_VOLL | SPU_VOICE_VOLR | SPU_VOICE_PITCH;
         if (!again) {
@@ -220,24 +206,23 @@ s8 func_80012504(SlotVoice *sv, u8 *note, int pitch, int left, int right) {
             attr.adsr2 = t->adsr2;
             if (flags & 0x400) {
                 SpuSetPitchLFOVoice(1, bit);
-                sv[1].voice = voice - 1;
-                D_800C9F7C_s[voice - 1].owner = &sv[1];
+                SlotVoice *n = &sv[1];
+
+                n->voice = voice - 1;
+                D_800C9F70[voice - 1].owner = n;
             }
         }
         attr.mask = mask;
         attr.voice = bit;
         SpuNSetVoiceAttr(voice, &attr);
-        r = 1;
         if (!again) {
             SpuSetKey(1, bit);
         }
+        r = 1;
         D_800C9F54 &= ~bit;
     }
     return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_00b", func_80012504);
-#endif
 
 /* Where a sound at b is heard from a listener at a facing angle: out[1]
  * the distance, out[0] the angle to it on the ground (0 when it's nearly
