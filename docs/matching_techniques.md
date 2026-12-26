@@ -1091,7 +1091,10 @@ hazard`). Group 3u's readings:
   one `la` (`extern int D_800CBD58_s asm("D_800CBD58");`, used for every
   read of the table in the function, since the loops reuse the first
   read's address) the load went first. A split `lui` that ties with a
-  load and loses is the sign.
+  load and loses is the sign. chunk_46's `BikeSoundUpdate` (13 to 7 aligned)
+  has the same fix for two tables picked in an `if`. As one `la` each,
+  their `lui`/`addiu` stay in one register and keep their place around
+  the tests' branches.
 - chunk_27's `CModuleMenuFrame` (group D6b): a `do { } while (0)`'s
   `NOTE_INSN_LOOP_END` makes the insn after it a barrier in both
   schedulers (in `-dR`, later insns have a true dependence on it).
@@ -1099,6 +1102,11 @@ hazard`). Group 3u's readings:
   `%hi`, which expand always emits before the index's `sll`. When a
   `do` workaround leaves one insn too early right after it, that's the
   note, not the priorities.
+  Written `*(int *)((r << 2) + (char *)T)`, the `sll` is expanded
+  first, and it becomes the barrier (group D10). But that also moves
+  the index's birth in local alloc, and its quantity then loses a
+  priority tie it won before (`tools/localalloc_trace.py`). Expansion
+  order decides the registers as well as the order.
 - chunk_28's `func_80049C14` (group D5b): within a priority, stores (the
   memory unit) go before register moves (no unit) every time, so a call's
   argument moves among equal-priority stores end up at the block's top. A

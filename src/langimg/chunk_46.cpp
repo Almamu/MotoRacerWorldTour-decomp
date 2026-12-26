@@ -489,15 +489,18 @@ void BikeSoundStop(BikeSound *s) {
 }
 
 #ifdef NON_MATCHING
-// 14 off (100 before): the voices' bank passed through a second name for its address after the
-// stop (gSndWorldB: CSE kept the first call's high half in $s1 for the later ones, which pushed
-// the saved registers one along), and the table's entry read in each arm, the gear set once
-// before the test (the original's per-arm shifts, the table in $v1). The mode read into vol
-// (which the volume reuses) puts the gear's sign extension in the first test's delay slot, and
-// the -1 in a local (`none`, declared before g) is kept in $s0 for the second test (22 to 14).
-// Left: the mode is in $s1 (the original's $a0), and with it the speed and the table in $a0 and
-// $a1 (the original's $a1 and $v1).
+// 7 aligned (13 before group D10, 100 at first): the voices' bank passed through a second name
+// for its address after the stop (gSndWorldB: CSE kept the first call's high half in $s1 for the
+// later ones, which pushed the saved registers one along), and the table's entry read in each arm,
+// the gear set once before the test (the original's per-arm shifts, the table in $v1). The two
+// gear tables through small aliases (D_800C8350s, D_800C8340s: cc1 doesn't split a small symbol's
+// address, so each is one la, which keeps the original's order around the tests' branches; split,
+// the %hi went into another register and the first one above the compare's constant). The mode
+// in a local of its own, read after the speed and the gear and before the gear's store (read into
+// vol, which the volume reuses, it was kept in $s1). The -1 in a local (`none`, declared before g)
+// is kept in $s0 for the second test. Left: the mode and the speed swap $a0 and $a1 (global alloc).
 extern SfxWorld gSndWorldB asm("gSndWorld");
+extern short D_800C8350s asm("D_800C8350"), D_800C8340s asm("D_800C8340");
 /* The engine's sound: by the gear, its volume from the speed. */
 void BikeSoundUpdate(BikeSound *s, Bike46 *b) {
     Ride46 *r = b->m_30;
@@ -514,15 +517,16 @@ void BikeSoundUpdate(BikeSound *s, Bike46 *b) {
     s->m_09 = s->m_08;
     {
         int n = func_80063A30(r);
+        int m;
 
-        s->m_08 = n;
         sp = r->m_110;
         g = n;
-        vol = gSfxRaceKind;
-        if (vol != 5) {
-            t = D_800C8350;
-            if (vol == 1) {
-                t = D_800C8340;
+        m = gSfxRaceKind;
+        s->m_08 = n;
+        if (m != 5) {
+            t = &D_800C8350s;
+            if (m == 1) {
+                t = &D_800C8340s;
             }
             k = t[g];
         } else {

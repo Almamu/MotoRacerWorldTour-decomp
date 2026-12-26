@@ -40,7 +40,7 @@ globals.
 | `SceneSoundVoiceUpdate` | matches | a voice's update: distance, tremolo, its envelope's states |
 | `SceneSoundResolve` to `SceneSoundStop` | match | the manager's wrappers |
 | `BikeSoundInit` to `BikeSoundStop` | match | the sound's constructor, resets and voice stop |
-| `BikeSoundUpdate` | parked | the engine's sound from the bike's gear and speed: registers (14 off) |
+| `BikeSoundUpdate` | parked | the engine's sound from the bike's gear and speed: registers (7 aligned) |
 | `BikeSoundBSetup` to `BikeSoundBStop` | match | the second kind's constructor, reset and destructor |
 | `BikeSoundBUpdate` | parked | the second kind's update: engine pitch and volume, rumble, skid (237 off, registers) |
 | `BikeSoundASetup` to `BikeSoundAStop` | match | the first kind's constructor, reset and destructor |
@@ -269,3 +269,22 @@ D_800C8330[g];` with the abs's operands swapped (13, unchanged). From
 the 260's lead, the mode and a copy for the second test in every valid
 pair of variables (`vol`, `k`, `none`, a fresh local), the copy at the
 top or in the arm: 36 variants, all 13.
+
+## Group D10
+
+- `BikeSoundUpdate` from 13 to 7 aligned. The two gear tables are read
+  through small aliases (`extern short D_800C8350s asm("D_800C8350"),
+  D_800C8340s asm("D_800C8340");`, `t = &D_800C8350s;`). cc1 doesn't
+  split their addresses, so each is one `la` in one register (`lui
+  $v1`/`addiu $v1`), the original's. Split, the first one's `%hi` went
+  to `$v0` with its `%lo` in `$a1`, above the compare's constant (13 to
+  11, every insn then in the original's order). With the tables as one
+  `la`, the mode no longer needs to be read into `vol`. Read into a
+  local of its own, it's no longer kept in `$s1`. The best of the 24
+  orders of the block's four statements reads the speed, sets the gear,
+  reads the mode, then stores the gear (7). `D_800C8330` through an
+  alias too changes nothing.
+- Left: the mode and the speed are in each other's registers (`$a1` and
+  `$a0`; the original has the mode in `$a0`). Both live across blocks,
+  so this is global alloc. Writing the abs into a new variable, or as
+  `sp < 0 ? -sp : sp` or `if (sp < 0) sp = -sp;`, all stay at 7.
