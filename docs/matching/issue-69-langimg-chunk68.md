@@ -654,3 +654,17 @@ Read against GCC 2.95.2's own sources (local-alloc.c, cse.c, sched.c) and the
 - Each of the six `ADD_PRIM68`s as a plain block (the `_E` statement
   expression, no `do { } while (0)`), every subset (63 variants): 2 each.
   The links' temporaries already take the original's registers here.
+
+`func_8009A0B0` from 43 to 33 aligned (X2's sweep lead, checked): the
+labels' pointers `s->m_B0[i]` walked by a pointer stepped with the loop,
+stepped before the index (`for (i = 0, pb = s->m_B0; i < 2; pb++, i++)`;
+`i++, pb++` is 36), and the second arm's layout read through a `const`
+one-element alias (`D_800C9290__C[sel[i]]`, the mechanism of #940). Same
+length as the original (285); either change alone is 34 or 42.
+
+`CardDirRead` (chunk_73, 45 aligned), X2's lead checked and not taken:
+`gCardDirCount` read through a `const` alias at the two `!=` tests is 12
+aligned, but 482 instructions for 478. The alias turns each test into a
+reload (`lui`/`lw`) where the original compares against a copy of the
+value just stored (`addu $v0, $a0, $zero` before the `beq`), so the count
+is no sign of the right shape there.
