@@ -649,19 +649,15 @@ void ReplayPathReadFrame(ReplayPath *o, ReplayPathFrame *f) {
 
 /* The replay's recorder, each tick: every third, the position (scaled) and
  * angle go through their histories and a frame of their changes is written. */
-#ifdef NON_MATCHING
-// 50 off, 10 aligned (group D23b; 47 before, 64 before group D23). The position's push is
-// an inline (FromValue47, ReplayHistFromValue's body): its scratch vector's address is then
-// built anew at each call, as the original's, and the history's address kept in $s2. The
-// frame's address in a pointer local set at the top of the block (pf) is kept in $s3 for
-// the write, as the original's. The time sums are read before the frame's copies: the old
-// sum is then live across the angle's block move, in $t4, so the move's scratch registers
-// are $t5-$t7 and the fourth (unused) $s5, which the prologue saves, as the original's
-// frame. Left: the original reads the sums after the histories' words (its write's
-// arguments first) and stores them after the block move; here the do-while puts the sums'
-// loads in a block of their own, before, and the stores are scheduled first. The angle's
-// copy reads the history's three words through an inline (lw from &o->m_70, the first
-// folded) as the original.
+// The position's push is an inline (FromValue47, ReplayHistFromValue's body): its scratch
+// vector's address is then built anew at each call, as the original's, and the history's
+// address kept in $s2. The frame's address in a pointer local set at the top of the block
+// (pf) is kept in $s3 for the write, as the original's. The angle's copy reads the history's
+// three words through an inline (lw from &o->m_70, the first folded) as the original.
+// The old sum is pinned to the original's $t4 (group D23c): it is live across the angle's
+// block move, so the move's scratch registers are $t5-$t7 and a fourth, unused, $s5, which
+// the prologue saves, as the original's frame. As a pseudo it took $v1 (or $a2), the
+// histories' words shifted a register and the stores came out in another order.
 // ReplayHistFromValue, inlined
 static inline void FromValue47(ReplayHist *h, Vector3 *v) {
     Vector3 t;
@@ -679,7 +675,6 @@ void ReplayPathRecord(ReplayPath *o, int dt, Vector3 pos, SVECTOR ang) {
     Vector3 p;
     SVECTOR a;
     int e;
-    int old;
 
     if (!BitStreamHasBuffer(&o->m_stream) || ReplayPathHasRoom(o)) {
         return;
@@ -687,6 +682,8 @@ void ReplayPathRecord(ReplayPath *o, int dt, Vector3 pos, SVECTOR ang) {
     o->m_E8 += dt;
     if (o->m_ticks == 0) {
         ReplayPathFrame *pf = &f;
+        register int old asm("$12"); // the original's $t4 (see above)
+
         p = pos;
         a = ang;
         VecMulFix(&p, 0x32);
@@ -702,10 +699,6 @@ void ReplayPathRecord(ReplayPath *o, int dt, Vector3 pos, SVECTOR ang) {
             t.vz = a.vz;
             ReplayHistFromValue(&o->m_angHist, &t);
         }
-        do {
-            e = o->m_E8 - o->m_E4;
-        } while (0);
-        old = o->m_E0;
         VecCopyL(&f.m_04, &o->m_posHist.m_00);
         {
             SVECTOR sv;
@@ -713,8 +706,10 @@ void ReplayPathRecord(ReplayPath *o, int dt, Vector3 pos, SVECTOR ang) {
             SVecFromL47(&sv, &o->m_angHist.m_00);
             f.m_10 = sv;
         }
-        o->m_E0 = e;
+        e = o->m_E8 - o->m_E4;
+        old = o->m_E0;
         o->m_DC = old;
+        o->m_E0 = e;
         o->m_E4 = o->m_E8;
         f.m_00 = e - old;
         ReplayPathWriteFrame(o, pf);
@@ -722,9 +717,6 @@ void ReplayPathRecord(ReplayPath *o, int dt, Vector3 pos, SVECTOR ang) {
     }
     o->m_ticks--;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_47", ReplayPathRecord);
-#endif
 
 // The last frame read made the one before
 static inline void Prev47(ReplayPath *o, Vector3 *pv, Vector3 *cv) {

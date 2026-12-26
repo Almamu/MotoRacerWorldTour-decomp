@@ -56,7 +56,7 @@ functions don't change with it).
 | `SfxStaticFini`, `SfxStaticInit` | match | the static objects' construction and destruction counts |
 | `ReplayPathInit` to `ReplayPathRewind` | match | the recorder's constructor, destructor, sound calls, copy and reset |
 | `ReplayPathWriteFrame`, `ReplayPathReadFrame` | match | a replay frame written and read back |
-| `ReplayPathRecord` | parked | the recorder each tick: the original saves `$s5`, unused |
+| `ReplayPathRecord` | matched (group D23c) | the recorder each tick: the original saves `$s5`, unused (a block move's fourth scratch) |
 | `ReplayPathPlay` | matches | the replay player: frames read to the time reached, position and angle interpolated (group 4p) |
 | `ReplayHistFromDiff`, `ReplayHistFromValue` | match | a history pushed, by sums or by differences |
 | `func_80070C10`, `func_80070CCC`, `func_80070D54` | match | points along an angle, a distance along it, its sine and cosine |
@@ -365,3 +365,21 @@ do-while around the sums' stores (47), `DELAY_SLOT_BARRIER()` between
 the sums and the copies (72-74), an inline filling the frame and
 returning its pointer for the write (48-77), a dead pinned `$s5` (no
 save) or `o` copied into one (42, a real copy), and a greedy sweep.
+
+## Group D23c
+
+`ReplayPathRecord` matches (10 aligned to 0). The sums go back after the
+frame's copies, without the `do { } while (0)`, and `old` is pinned to the
+original's `$t4` (`register int old asm("$12")`). Pinned, it is live across
+the angle's block move in `$t4` whatever the scheduler does, so the move's
+scratch registers are still `$t5`-`$t7` plus the phantom `$s5`; with the
+`do` gone the sums' loads join the histories' block (above the move, which
+they can't pass) and their stores come after it. The stores' order came out
+as the original's with `o->m_DC = old;` before `o->m_E0 = e;` (8 of the 24
+orders tried were within 3; this one is exact). Without the pin the same
+source is 18 aligned: `old` as a pseudo outranks the histories' words in
+local-alloc (3 refs over a short life) and takes `$v1`, which pushes the
+words one register up and `E8`'s value into `$t4`. Also tried: `e` set twice
+(`e = o->m_E8 + dt; o->m_E8 = e;` at the top, so its `subu` isn't boosted by
+sched1: 7 aligned, with `E8`/`old` in each other's register), `old` set twice
+(4), `E8` read into a pinned `$v1` as well (3), tail stores in a `do` (47+).

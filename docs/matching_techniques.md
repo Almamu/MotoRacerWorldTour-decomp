@@ -4165,7 +4165,15 @@ block move. chunk_47's `ReplayPathRecord`: the time sums read before the
 frame's copies (`e = o->m_E8 - o->m_E4` in a `do { } while (0)`, `old =
 o->m_E0`), so `old` is live across the angle's `lwl`/`lwr` copy, gave
 the original's frame and `$s5` (47 to 10 aligned, group D23b;
-`gccdump.greg` shows the clobbers).
+`gccdump.greg` shows the clobbers). It matched (group D23c) with the
+sums back after the copies, in no `do`, and `old` pinned to the
+original's `$t4` (`register int old asm("$12")`): the pin alone keeps it
+live across the move in `$t4`, the sums' loads stay above the move (the
+move's BLKmode store is an anti-dependence for them) and the stores
+after it. As a pseudo, `old` (3 refs, the shortest life of the block's
+longer values) outranked the histories' six words in local-alloc and took
+`$v1`, the words shifted a register and the `E8` value took `$t4`; the
+stores came out in the source's order once `o->m_DC = old;` came first.
 
 A block copy into a global whose destination address the original takes
 first (its `lui` in the test's delay slot, the destination in the lower
