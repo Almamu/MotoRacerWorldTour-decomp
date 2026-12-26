@@ -87,7 +87,9 @@ settings
 | Code | Compiler | `-G` | Flags | maspsx |
 |---|---|---|---|---|
 | `LANGIMG.DAT` (`src/langimg`) | GCC 2.95.2 | 8 | `-mno-split-addresses` | `--expand-div` |
-| `lib/sound` chunk_00 (in `LANGIMG.DAT`) | GCC 2.91.66 | 8 | `-mno-split-addresses` | `--expand-div --div-no-checks` |
+| `lib/sound` chunk_00, chunk_00d (in `LANGIMG.DAT`) | GCC 2.91.66 | 8 | `-mno-split-addresses` | `--expand-div --div-no-checks` |
+| `lib/sound` chunk_00b | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks` |
+| `lib/sound` chunk_00c | GCC 2.91.66 | 8 | `-mno-split-addresses -fno-rerun-cse-after-loop` | `--expand-div --div-no-checks` |
 | `lib/sound` chunk_01 | GCC 2.91.66 | 0 | `-mno-split-addresses` | `--expand-div --div-no-checks` |
 | `lib/cdaudio` chunk_01b | GCC 2.91.66 | 0 | (split addresses) | `--expand-div` |
 | `src/langimg` chunk_02, chunk_03 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --small-externs=...` |
@@ -6586,7 +6588,11 @@ parked function of `lib/sound` and broken a matched one:
 
 Either the functions come from source files built with different flags,
 or there is a source shape that matches both ways; until one is shown,
-the library keeps the flags under which everything matched so far. Test a
+the library keeps the flags under which everything matched so far.
+In `lib/sound` it was the files: cut at the ranges below into chunk_00b
+(split addresses) and chunk_00c (`-fno-rerun-cse-after-loop`), both
+functions matched with their parked C, nothing else changing (group D1,
+libraries.md). Test a
 flag on the whole library (`make`), never on the one function.
 
 To see where the conflicts lie, compile every function with and without
@@ -6750,14 +6756,15 @@ the words at 8 and 12 in one asm.
 
 ## Open problems
 
-- `func_800128E8`, `func_80012F7C` (`lib/sound`): the conflicting flags
-  above.
 - **Loops from 0 over a global array** (`lib/sound`: `func_800118C4`,
-  `func_80012F7C`, `func_80013108`, `func_800131D0`, `func_80011D10`):
+  `func_80013108`, `func_800131D0`, `func_80011D10`; `func_80012F7C`
+  matched in chunk_00c, built with `-fno-rerun-cse-after-loop`):
   the original loads each field's pointer with its own `la` (`la
   D_800CA0FE` for `&D_800CA0F8[0].unk6`); GCC derives them from one
   (`addiu $a3, $v0, 0xC`), the second CSE pass merging them, which is
-  why `-fno-rerun-cse-after-loop` fixes `func_80012F7C`. Not fixed by
+  why `-fno-rerun-cse-after-loop` fixes `func_80012F7C` (its neighbours
+  in chunk_00c, `func_80013108` and `func_800131D0`, are no closer with
+  it: 29 and 33 aligned). Not fixed by
   `(&a[i])->`, constants in the loop, a signed `unk6`, the array defined
   in the file or of unknown size, split addresses, older compilers or C.
   chunk_45's `SfxFindBank` and `SfxLoadRace` have it too, and the
