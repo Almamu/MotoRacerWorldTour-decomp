@@ -564,3 +564,16 @@ way: none swaps `$s0`/`$s2` (32 to 48 aligned).
 shift to `$s1` (in place, or after `r1.vx`, with or without a barrier
 before the shift or after the byte's load): 50 to 77; the shift alone
 pinned after `r1.vx`: 28.
+
+## Group D24c (tries, nothing kept)
+
+`TrackLinePos` (2 aligned, unchanged). Ways to keep the byte from being
+tied to the shift (local alloc's `combine_regs` ties only two pseudos;
+with a hard register on one side it records a suggestion instead):
+
+- The byte copied into a local pinned to `$a1` and the shift pinned to
+  `$s1` (two hard registers: neither tie nor suggestion): CSE replaces the
+  pinned copy by the byte, which then takes the shift's suggestion (`lb
+  $s1`), 20 aligned. With `OPAQUE` on the copy (so it stays) and the shift
+  a pseudo, 22; `OPAQUE(w1)` after its load breaks the block's schedule
+  (48-58, 185 built). The byte's copy pinned alone: unchanged (2).

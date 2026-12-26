@@ -480,3 +480,19 @@ nine: 114 aligned, with no `po` left in `$s0`. The natural order through
   `$v0`/`$v1`/`$a2` where the original has `$a2`/`$v0`/`$v1`, in every
   order of the three reads (31 to 34). The natural `SHL2_17` order in
   locals: 29.
+
+## Group D24c (tries, nothing kept)
+
+`CockpitDraw` (27 aligned, unchanged).
+
+- `po` given a known value for alias.c (`reg_known_value` needs a
+  `REG_EQUAL` or `REG_EQUIV` note on its set): through an identity inline
+  (`po = Id17(&out)`), or the scaling as an inline taking `po` or `&out`:
+  the same code (27, 29 in the natural order). sched1's `-dS` dump shows
+  each load after `m[0][0]`'s frame store depending on it, as before.
+- The scaling written as the original's interleave (the first three read,
+  `m[0][0]` and `m[0][1]` stored, `m[1][1]` and `m[1][0]` read, ...): 31,
+  the first loads in order and `$a1 = 0x4000` first as the original's, but
+  in `$v0`/`$v1`/`$a2` for `$a2`/`$v0`/`$v1`. Pinning those three locals
+  (as `short` register variables): 65-73, 314-318 built; the second and
+  third only, 25 aligned but 314 built (a sign extension lost).
