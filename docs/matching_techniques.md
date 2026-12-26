@@ -7293,6 +7293,33 @@ GTE functions to the original's size and frame, in the order it mattered:
 
 ### Hand-written assembly
 
+**What splat's `/* Handwritten function */` means.** spimdisasm
+(`mips/symbols/MipsSymbolFunction.py`) prints it when any one instruction
+of the function passes rabbitizer's `isLikelyHandwritten()` (and tags that
+instruction `/* handwritten instruction */`). In the devshell's rabbitizer
+1.16.2 that's true for `add`, `addi`, `sub` (and `neg`, a `sub` from
+`$zero`), the coprocessor moves `mtc2`, `mfc2`, `ctc2`, `cfc2`, `mtc0`,
+`mfc0`, for `rfe` and `syscall`, and for an I-type instruction with `$k0`
+or `$k1`. Not for branch-likely, `$at`, `break` or `jr` through another
+register. Every GTE register move and every `MULSHIFT` (its `sub`) sets it,
+and both come from C here: 131 of the game's matched functions, as built,
+would get the marker (`MotorSpeedToRpm`, `FrustumScanTriangles`,
+`CobjetDrawPrim`, ...). It's no evidence by itself. Group H1 checked the 18
+marked parked functions and the other 49 parked ones for what GCC 2.91 and
+maspsx don't emit: `add`/`addi`/`neg`, or a `sub` outside `MULSHIFT`'s
+`ori $x, $zero, 0x20; sub`; branch-likely; `$at` outside the assembler's
+`sw sym` and `div` macros; `$k0`/`$k1`; a `jr` that isn't
+`$ra` or a jump table's; a load's result used in its delay slot; a `mult`
+or `div` within two instructions of an `mfhi`/`mflo`; a branch into another
+function; `bgez $zero` for `b`; a register outside the arguments read
+before it's set. Each one hit only the functions already in
+`config/langimg/handwritten.txt`. Their frames are all GCC's (`$ra` in the
+top slot, then `$fp`, `$s7` down to `$s0`, stored in that order except for
+the registers the scheduler moves up to before their first write), so none
+was added. `$t9` read without being set (chunk_65's `Rnd*`) is the
+caller's `register ... asm("$25")`, not a sign: the matched functions of
+that chunk read it the same way.
+
 **Check "hand-written" GTE loops for GCC's tells first.** chunk_60c's
 `func_8008B168` was listed as a loop software-pipelined by hand and
 entered in its middle. It's a `do { } while` entered by a `goto` to the

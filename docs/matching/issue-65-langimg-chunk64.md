@@ -344,3 +344,24 @@ inline doing all six loads first (`VecSub64`).
   its own after the clip call (17), the clip loop's own counter `j`
   (10), and the first point's address read in each `lwc2` (`*pts`), which
   reload loads once into `$s7` (0).
+
+## Group H1: splat's "Handwritten function" marker
+
+splat prints the marker when one instruction is an `add`, `addi`, `sub`
+or `neg`, a coprocessor move (`mtc2`, `mfc2`, `ctc2`, `cfc2`) or uses
+`$k0`/`$k1` (matching_techniques.md, "What splat's `/* Handwritten
+function */` means"). GTE moves and `MULSHIFT`'s `sub` (`ori $x, $zero,
+0x20; sub`) come from C's `asm` macros, so the marker alone says nothing.
+
+- `PoseBlend4`: 30 GTE moves and 18 `sub`s, all `MULSHIFT`'s (the first at
+  0x80091C6C). A leaf with a 0x68 frame, `$fp` at 0x60 and `$s7` down to
+  `$s0`: GCC's. `ClipPolygonPlane` stays listed for its `div` and `mflo`
+  six GTE moves apart (GCC's volatile `asm` is a scheduling barrier) and
+  its rounding.
+
+None of the chunk's asm functions has a branch-likely, `$at` outside
+the assembler's `sw sym` and `div` macros, `$k0`/`$k1`, a `jr` other than
+`$ra` or a jump table's, a load used in its delay slot, a `mult`/`div` too
+close to an `mfhi`/`mflo` or a branch into another function. The marked
+parked functions are compiled code and stay parked; none was added to
+`config/langimg/handwritten.txt`.

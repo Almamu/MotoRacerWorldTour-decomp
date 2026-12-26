@@ -409,3 +409,29 @@ into a local for the test and the index, the index divided first in a
 local, and the other orders of the three statements: 24 to 35 aligned.
 `tools/regprio.py` fails on this chunk (an IndexError in
 `names_from_g`), so the priorities weren't read.
+
+## Group H1: splat's "Handwritten function" marker
+
+splat prints the marker when one instruction is an `add`, `addi`, `sub`
+or `neg`, a coprocessor move (`mtc2`, `mfc2`, `ctc2`, `cfc2`) or uses
+`$k0`/`$k1` (matching_techniques.md, "What splat's `/* Handwritten
+function */` means"). GTE moves and `MULSHIFT`'s `sub` (`ori $x, $zero,
+0x20; sub`) come from C's `asm` macros, so the marker alone says nothing.
+
+- `FrustumScanSpan`: marked for four `sub`s, each a `MULSHIFT`'s
+  (0x8001EE48, 0x8001EE74, 0x8001EFF4, 0x8001F020: `mult`, `ori $x, $zero,
+  0x20`, `sub`, `mfhi`, `sllv`, `mflo`, `srlv`, `or`). A leaf with a 0x68
+  frame: `$fp` at 0x60, `$s7` down to `$s0` at 0x5C-0x40, `$s5`, `$s7` and
+  `$s4` stored first because they're written next; `a1` and `a3` go to the
+  caller's slots (0x6C, 0x74) as GCC stores arguments it reloads. Its
+  epilogue mixes the last stores with the restores (`sw $s2, 0x30($s5)`
+  after `lw $s0`), as sched2 does with GCC's RTL epilogue (chunk_16's
+  `MotoTurn` stores through `$s4` before restoring it the same way).
+  `ParticlesEmit` (not marked) has nothing.
+
+None of the chunk's asm functions has a branch-likely, `$at` outside
+the assembler's `sw sym` and `div` macros, `$k0`/`$k1`, a `jr` other than
+`$ra` or a jump table's, a load used in its delay slot, a `mult`/`div` too
+close to an `mfhi`/`mflo` or a branch into another function. The marked
+parked functions are compiled code and stay parked; none was added to
+`config/langimg/handwritten.txt`.

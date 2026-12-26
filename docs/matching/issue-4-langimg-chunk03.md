@@ -362,3 +362,22 @@ stores, is the original's in that form). Without the `do`, an empty
 `asm volatile` between `pos`'s copy and the identity: 13; `&m` in a local
 through `OPAQUE` (so the stores might alias `o->m_pos`, as D11b guessed
 the original's do): 12.
+
+## Group H1: splat's "Handwritten function" marker
+
+splat prints the marker when one instruction is an `add`, `addi`, `sub`
+or `neg`, a coprocessor move (`mtc2`, `mfc2`, `ctc2`, `cfc2`) or uses
+`$k0`/`$k1` (matching_techniques.md, "What splat's `/* Handwritten
+function */` means"). GTE moves and `MULSHIFT`'s `sub` (`ori $x, $zero,
+0x20; sub`) come from C's `asm` macros, so the marker alone says nothing.
+
+- `CobjetScreenPosition`: marked for its 13 GTE moves (10 `ctc2`, 2
+  `mtc2`, 1 `mfc2`) and nothing else. Its frame (`$ra` at 0x78, `$s1`,
+  `$s0` below) is GCC's, and the parked C is 4 aligned.
+
+None of the chunk's asm functions has a branch-likely, `$at` outside
+the assembler's `sw sym` and `div` macros, `$k0`/`$k1`, a `jr` other than
+`$ra` or a jump table's, a load used in its delay slot, a `mult`/`div` too
+close to an `mfhi`/`mflo` or a branch into another function. The marked
+parked functions are compiled code and stay parked; none was added to
+`config/langimg/handwritten.txt`.

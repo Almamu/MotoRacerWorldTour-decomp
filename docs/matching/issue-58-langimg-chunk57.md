@@ -771,3 +771,25 @@ A script applied each transformation that matched or moved a parked function sin
   `$v0`; the original's `$t0` belongs to a global pseudo conflicting with
   `$v0` to `$a3`, which no source shape found gives.
 
+
+## Group H1: splat's "Handwritten function" marker
+
+splat prints the marker when one instruction is an `add`, `addi`, `sub`
+or `neg`, a coprocessor move (`mtc2`, `mfc2`, `ctc2`, `cfc2`) or uses
+`$k0`/`$k1` (matching_techniques.md, "What splat's `/* Handwritten
+function */` means"). GTE moves and `MULSHIFT`'s `sub` (`ori $x, $zero,
+0x20; sub`) come from C's `asm` macros, so the marker alone says nothing.
+
+- `func_80084720`: two `sub`s, `MULSHIFT`'s (0x8008492C, 0x800849FC). The
+  frame is GCC's: `$ra` in the top slot, then `$fp` and `$s7` down to
+  `$s0`, stored in that order except for the registers the scheduler moves
+  up to before their first write. (`$s0`, `$s4`, `$s1`, `$s2` first, each
+  loaded from a `%gp_rel` short right after its store). `func_80083618`,
+  `func_8008388C` and `func_80084E1C` (not marked) have nothing.
+
+None of the chunk's asm functions has a branch-likely, `$at` outside
+the assembler's `sw sym` and `div` macros, `$k0`/`$k1`, a `jr` other than
+`$ra` or a jump table's, a load used in its delay slot, a `mult`/`div` too
+close to an `mfhi`/`mflo` or a branch into another function. The marked
+parked functions are compiled code and stay parked; none was added to
+`config/langimg/handwritten.txt`.

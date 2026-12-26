@@ -481,3 +481,21 @@ literal, as `c` where it is now, after `y`'s product, or put in `s`
 34 to 40, never better. After `b = a` the first product is copied twice
 (`addu $a2, $t1; addu $v1, $a2`) where the original's goes straight into
 `a`. The multiplies through an inline (`Ms08(a, b, s)`) compile the same.
+
+## Group H1: splat's "Handwritten function" marker
+
+splat prints the marker when one instruction is an `add`, `addi`, `sub`
+or `neg`, a coprocessor move (`mtc2`, `mfc2`, `ctc2`, `cfc2`) or uses
+`$k0`/`$k1` (matching_techniques.md, "What splat's `/* Handwritten
+function */` means"). GTE moves and `MULSHIFT`'s `sub` (`ori $x, $zero,
+0x20; sub`) come from C's `asm` macros, so the marker alone says nothing.
+
+- `MotorTorque`: four `sub`s, all `MULSHIFT`'s (0x80023620, 0x8002366C,
+  0x80023698, 0x800236D0); a leaf without a frame.
+
+None of the chunk's asm functions has a branch-likely, `$at` outside
+the assembler's `sw sym` and `div` macros, `$k0`/`$k1`, a `jr` other than
+`$ra` or a jump table's, a load used in its delay slot, a `mult`/`div` too
+close to an `mfhi`/`mflo` or a branch into another function. The marked
+parked functions are compiled code and stay parked; none was added to
+`config/langimg/handwritten.txt`.

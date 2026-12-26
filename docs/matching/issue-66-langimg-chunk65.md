@@ -96,7 +96,8 @@ other functions are the same with it or without).
     (37 off).
 - **Still asm.** `RndMidVertex`, `RndProjectVertex`, `RndDrawQuad` and
   `VecShiftTo22Bits` are GTE code spimdisasm marks hand-written, and look
-  it: `RndDrawQuad` saves its registers in an order GCC doesn't use,
+  it: `RndDrawQuad` saves its registers in an order GCC doesn't use
+  (it does: group H1),
   `RndProjectVertex` ends with a `nop` in the `jr $ra`'s delay slot where
   GCC would put its last store. `BackdropDraw` (440
   instructions) and `WorldDrawObjects` (358) mix GTE instructions into
@@ -467,3 +468,27 @@ only `a` lands in `$t7`, `b` is copied to `$t6` and `c`, `d` stay in
 original saves `$s0`-`$s5`). X2's
 greedy: every `do` as a plain block 93, then `z` as `s8` 89 (a narrower
 type, the pitfall). Not kept.
+
+## Group H1: splat's "Handwritten function" marker
+
+splat prints the marker when one instruction is an `add`, `addi`, `sub`
+or `neg`, a coprocessor move (`mtc2`, `mfc2`, `ctc2`, `cfc2`) or uses
+`$k0`/`$k1` (matching_techniques.md, "What splat's `/* Handwritten
+function */` means"). GTE moves and `MULSHIFT`'s `sub` (`ori $x, $zero,
+0x20; sub`) come from C's `asm` macros, so the marker alone says nothing.
+
+- `RndDrawQuad`: four `mtc2`s (0x8009470C-0x80094718) and an `mfc2`
+  (0x800947A8). The "order GCC doesn't use" of its saves (above, "Still
+  asm") is GCC's: the slots go `$s0` at 0 to `$s5` at 0x14, `$s0`-`$s2`
+  are stored first because the copies of `a1`-`a3` into them follow at
+  once, then `$s5`, `$s4`, `$s3` in GCC's descending order; chunk_57's
+  `func_80084720` stores its first four the same way. The restores run
+  `$s5` down to `$s0`. Its `$t9`, read and never set, is the caller's
+  `register ... asm("$25")`, as in the chunk's matched `Rnd*`.
+
+None of the chunk's asm functions has a branch-likely, `$at` outside
+the assembler's `sw sym` and `div` macros, `$k0`/`$k1`, a `jr` other than
+`$ra` or a jump table's, a load used in its delay slot, a `mult`/`div` too
+close to an `mfhi`/`mflo` or a branch into another function. The marked
+parked functions are compiled code and stay parked; none was added to
+`config/langimg/handwritten.txt`.

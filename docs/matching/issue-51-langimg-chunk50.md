@@ -400,3 +400,23 @@ the stack slot sat by its uses. Not it: `const` on any parameter, the turn
 block as an inline, `a0`'s reads in `do { } while (0)`s (worse, and `a0`
 still spilled), `a1`'s vector copied once (`SVECTOR v1 = *a1;`, which
 takes `a1` out of global alloc altogether).
+
+## Group H1: splat's "Handwritten function" marker
+
+splat prints the marker when one instruction is an `add`, `addi`, `sub`
+or `neg`, a coprocessor move (`mtc2`, `mfc2`, `ctc2`, `cfc2`) or uses
+`$k0`/`$k1` (matching_techniques.md, "What splat's `/* Handwritten
+function */` means"). GTE moves and `MULSHIFT`'s `sub` (`ori $x, $zero,
+0x20; sub`) come from C's `asm` macros, so the marker alone says nothing.
+
+- `CanimMoveCurve` (still asm, not attempted): 26 `sub`s, all `MULSHIFT`'s
+  (the first at 0x80075CDC). The frame is GCC's: `$ra` in the top slot,
+  then `$fp` and `$s7` down to `$s0`, stored in that order except for the
+  registers the scheduler moves up to before their first write.
+
+None of the chunk's asm functions has a branch-likely, `$at` outside
+the assembler's `sw sym` and `div` macros, `$k0`/`$k1`, a `jr` other than
+`$ra` or a jump table's, a load used in its delay slot, a `mult`/`div` too
+close to an `mfhi`/`mflo` or a branch into another function. The marked
+parked functions are compiled code and stay parked; none was added to
+`config/langimg/handwritten.txt`.
