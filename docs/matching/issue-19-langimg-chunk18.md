@@ -465,3 +465,27 @@ nothing (115). Pointer locals for `d` and `r.t` with `PivotU18` as it is:
 the bike read at each use instead of `bk`, the `else`'s `sp2` as `sp` or
 `&o->m_D4` (all 134), the turn's first `VecSub` on `&o->m_D4` (134), and the
 landing table's `c` read at each use (150).
+
+## Group D53: `func_80035904` (115 to 111 aligned)
+
+Still parked, now at the original's length (914 built for 914). Case 0 is
+`Turn0_18(o, &r, &d, &rc)`: D50's whole-case inline (`c` and `t` pointer
+locals, the pivot written out) with the case's `r`, `d` and `rc` passed in
+and only `n` the inline's own. As an inline, `&r` and `&rc` are built
+again at each call and `c` and `r.t` kept in `$s1` and `$s2`, as the
+original; with `r`, `d` and `rc` the case's, the frame is the original's
+0x180 and every slot in place (D50's inline with all four its own: 0x178,
+183 aligned). Each other split of the four between the case and the
+inline is worse (127-210).
+
+D50's lead for `&d`, tried: a function-level `Vector3 *dv` set to `&d`
+(once) stays a pseudo where it is set, kept in a saved register to the
+`VecSubTo`, as the original's `$s0`. With `PivotU18` as it was, `&d` kept
+but `&r` too (117-118; `dv` also set to `&nrm` in case 2, so set twice:
+128). With `Turn0_18`, `dv` passed in by reference or set in the case
+before the call: every instruction of the case as the original's, but `dv`
+and `c` the other way round (`$s1`, `$s0`), 110-111 at 915 built; `dv`'s
+set in a `do { } while (0)` or moved (before `c`, after the zeroing, before
+`VecRotate`): 110-120. The parked C has no `dv` (111 at the right length,
+no workaround): `&d` is folded into the `VecSubTo`'s argument there, and
+the case is two instructions off.
