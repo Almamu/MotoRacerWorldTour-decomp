@@ -349,3 +349,16 @@ the same as the plain form. Volatile orders the memory references, but
 `&m`'s `addiu` is not one: sched1 still places it at the top, and it's
 `$v1` with a copy into `$a1`. Nested `do`s around each statement (depth
 2 and 3) and `*const` on the parameters: none better.
+
+## Group D18 (tries, nothing kept)
+
+`CobjetScreenPosition` (4 aligned). Register variables don't reach the
+identity's address: `register MATRIX *q asm("$5") = &m;` (through
+`Ident03(q)` or with the identity's stores written out on `q`, and `q`
+passed to `Mul03`) computes `&m` into a pseudo first and copies it into
+`$a1`, and CSE then stores through the pseudo (17 aligned, one insn more;
+the prologue's order, `$ra` before `$s1` and the `sxy` copy among the
+stores, is the original's in that form). Without the `do`, an empty
+`asm volatile` between `pos`'s copy and the identity: 13; `&m` in a local
+through `OPAQUE` (so the stores might alias `o->m_pos`, as D11b guessed
+the original's do): 12.
