@@ -313,3 +313,18 @@ prologue: the original stores `$ra` before `$s1` and copies `sxy` into
 `$s1` after `p` and `pos.vx` are loaded (between the identity's diagonal
 and its zeros); ours copies it right after `sw $s1`, and its `pos.vx`
 load waits for all of the identity's stores.
+
+## Group D2b: `CobjetScreenPosition` (still 4 aligned)
+
+The identity without its `do { } while (0)` gives the original's prologue
+and interleaving: `$ra` saved before `$s1`, the `sxy` copy and `pos.vx`'s
+load among the identity's stores. But sched1 then hoists `&m` above
+`pos`'s copy, where it can't be `$a1` (still `o`), and it's `$v1` with a
+copy into `$a1` (6 aligned, 99 by position). An empty `do { } while (0)`
+right before `Mul03` (in place of the one around the identity) keeps the
+copy's arguments in place and gives the body exactly (`&m` in `$a1`, `p`
+and `pos.vx` among the stores). The prologue then saves `$ra`, `$s1`,
+`$s0` first and copies `view` and `sxy` late, because the block now ends
+before `view` is used (5 aligned, 30 by position). 15 combinations of
+boundaries (around `pos`'s copy, after the identity, before or around
+`Mul03`) give 5 at best.

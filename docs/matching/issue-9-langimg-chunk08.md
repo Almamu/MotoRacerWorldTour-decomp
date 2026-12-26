@@ -451,3 +451,12 @@ built but 37 aligned.
   run (stopped for the machine's load) suggested the second product into
   the shift's variable (`s = MULSHIFT(b, k, t); y += s;`), not better by
   `try_func`. Nothing kept.
+
+## Group D2b (tries, nothing kept)
+
+- `MotorTorque` (34 aligned): the second shift `t = 12` after `b = a`
+  (the original's delay-slot load), the declarations in three orders, the
+  product into `b` or `a` first (`b = MULSHIFT(...); a = b;`, `a = b =`,
+  ...), and the 0x1AC before or after `y`'s product (36 variants), plus 72
+  variants of the tail's form: 38 at best. With `t`, `s` moves from `$t1`
+  to `$a2` and the asm's result goes through two copies.

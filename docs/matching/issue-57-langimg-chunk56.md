@@ -379,3 +379,27 @@ return temporary is at 0x20 and the colour at 0x40. Variants tried:
   to 0x40, but the calls get temporaries of their own above it (111).
 - The calls' results through a named `Quad56`, at the top or in a block
   per call: 170 to 200.
+
+## Group D2b (tries, nothing kept)
+
+- The flags: `-fno-cse-follow-jumps` (with or without `-fno-cse-skip-blocks`)
+  stores `RacePanelSetLapTime`'s dashes through `$s0` as the original, but
+  changes three matched functions of the chunk, two of them its neighbours
+  (`KernTableGet`, `RacePanelSetIcon`, `RacePanelUpdateRow`), so the file
+  can't be cut there for it. No other flag (`-fno-caller-saves`,
+  `-fno-gcse`, `-fno-rerun-cse-after-loop`, ...) changes either function's
+  colour register.
+- `RacePanelSetLapTime` (4 aligned): the dashes' word in `$a3` is a pseudo
+  live from the function's entry (it then conflicts with `$a0`-`$a2`,
+  `$v0` and `$v1` of the first block, and `$a3` is the first register
+  left). Two ways give it: the word as a local set at the top (`int dash =
+  0xC0C0C001;`, the `lui`/`ori` then at the top, not in the dash block),
+  or written in halves or bytes into a union (`u.h[0] = 0xC001; u.h[1] =
+  0xC0C0;`, a partial write reads the uninitialised union, so flow sees it
+  live from the entry; combine then folds the writes into the constant).
+  The union form gives the original's dash block except the store's base
+  (`b + 0xBB`, the jump-following above), but it costs an 8-byte stack
+  slot the original's frame doesn't have (unions are BLKmode or
+  addressable here; a bitfield struct read through `*(int *)&w` the same).
+- `RacePanelSetLapTimes` (7 aligned) is likely the same: its colours in
+  `$t1` are what a pseudo live from the entry would get. Not tried further.
