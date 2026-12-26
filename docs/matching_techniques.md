@@ -115,9 +115,10 @@ settings
 | `src/langimg` chunk_45, chunk_45c (2.91.66 code); chunk_45b with `-fno-gcse` | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` (eleven) |
 | `src/langimg` chunk_66 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` (five) |
 | `src/langimg` chunk_06, chunk_11, chunk_13, chunk_14, chunk_15, chunk_16, chunk_17, chunk_18, chunk_19, chunk_20, chunk_21, chunk_22, chunk_22b, chunk_24, chunk_25, chunk_26, chunk_27, chunk_28, chunk_29, chunk_30, chunk_31, chunk_32, chunk_33, chunk_34, chunk_35, chunk_36, chunk_36b, chunk_37, chunk_38, chunk_39, chunk_40, chunk_41, chunk_42, chunk_43, chunk_44, chunk_46, chunk_47, chunk_48, chunk_49, chunk_49b, chunk_50, chunk_51, chunk_52, chunk_52b, chunk_53, chunk_54, chunk_54c, chunk_55, chunk_56, chunk_57, chunk_58, chunk_59, chunk_60, chunk_61, chunk_62, chunk_63, chunk_64, chunk_65, chunk_67, chunk_68, chunk_69, chunk_70, chunk_71, chunk_72, chunk_73, chunk_74 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` |
-| `src/langimg` chunk_07 to chunk_10, chunk_12, chunk_12c (2.91.66 code); chunk_12b with `-fno-gcse` | GCC 2.91.66 | 8 | `-mno-split-addresses` | `--expand-div --div-no-checks --small-externs=...` |
+| `src/langimg` chunk_07, chunk_07c to chunk_10, chunk_12, chunk_12c (2.91.66 code); chunk_12b with `-fno-gcse` | GCC 2.91.66 | 8 | `-mno-split-addresses` | `--expand-div --div-no-checks --small-externs=...` |
 | `src/langimg` chunk_02b, chunk_02d (2.91.66 code) | GCC 2.91.66 | 8 | `-mno-split-addresses` | `--expand-div --div-no-checks --small-externs=...` |
 | `src/langimg` chunk_02c (`CobjetAnglesCache` alone) | GCC 2.91.66 | 8 | `-msplit-addresses` | `--expand-div --div-no-checks --small-externs=gCobjetAngleLast` |
+| `src/langimg` chunk_07b (`SkidMarksDrawSeen` alone) | GCC 2.91.66 | 8 | `-msplit-addresses` | `--expand-div --div-no-checks --small-externs=` |
 | `SCES_030.37` (`src/sces`) | GCC 2.91.66 | 0 | `-fsigned-char` | `--expand-div` |
 
 All at `-O2`, C++ with `-fno-exceptions -fno-rtti` (chunk_51 with
@@ -590,6 +591,13 @@ try. chunk_08 is built split too: `RiderAnimRide` has the sine table's
 `lui %hi` and `addiu %lo` apart in one register, scheduled around other
 instructions (a `la` keeps them together). The boot executable stops
 matching with it, so it keeps GCC's default.
+When only one function of a chunk wants the other setting, cut it out on
+both sides. Compile the whole chunk with the flag and compare each function
+with the build's object (the "quicker check" below): the functions that
+change bound the cut. chunk_07's `SkidMarksDrawSeen` splits `D_800CC0E8`'s
+halves, but `SkidMarksCull` before it and `RandomFractionsInit` after it
+need the `la`s. It is chunk_07b now, built with `-msplit-addresses`, and the
+two functions after it are chunk_07c, built like chunk_07 (group D22b).
 
 In a chunk built with split addresses, a global *pointer* read as a
 plain variable is still one `lw` macro: the assembler expands it with

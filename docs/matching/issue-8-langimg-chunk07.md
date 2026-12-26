@@ -710,3 +710,42 @@ rematerialised at its stores, and the mark's coordinates and the quad's
 corners take other registers. The function stays in
 `config/langimg/handwritten.txt` until it matches, with its comment
 corrected.
+
+## Group D22b: `SkidMarksDrawSeen` in a chunk of its own
+
+chunk_07 is cut in three (`config/langimg.yaml`, re-split):
+
+| Chunk | From | Functions | Flags |
+|---|---|---|---|
+| chunk_07 | 0x8001F7E4 | `ParticlesDraw` to `SkidMarksCull` | unsplit addresses (langimg's) |
+| chunk_07b | 0x80020C48 | `SkidMarksDrawSeen` | `-msplit-addresses` |
+| chunk_07c | 0x800210B0 | `RandomFractionsInit`, `PosFromVec_07` | unsplit addresses |
+
+The ranges come from compiling all of chunk_07 with `-msplit-addresses` and
+comparing each function with the build's object: only `SkidMarksCull` and
+`RandomFractionsInit` change. So `SkidMarksDrawSeen` is cut out on both
+sides, and the two functions after it keep chunk_07's settings (their own
+chunk, with `--small-externs=gRandomFractionsRefs`, which chunk_07 no
+longer needs). `make clean && make` matches with every function where it
+was.
+
+In chunk_07b the parked C is 190 aligned, as D22 measured with the flag.
+Then:
+
+- `next` read before its test (`(next = s->m_first) != SKID_NONE`). This
+  gives `next` its own register for the mark's index, `$t2`, as in the
+  original: 187.
+- A greedy sweep (`tools/sweep.py greedy`) took it to 110. The sweep used
+  six `do { } while (0)`s (the lens, both `xy0`s, `pk[10]`, `pk[5]` and the
+  `ADD_PRIM`), one split (`x1`) and swaps. These change loop weights, not
+  the shape: the spill register is now `$s6` and the marks' pointer
+  `$s1`, both as in the original. They stay in the parked C, commented.
+
+Left: global alloc in the loops. The original keeps the packet in `$a2`
+and `n` in `$s0`, and spills the z field's pointer. Here the packet takes
+`$t0`: the node's sums use block-local temporaries in `$a2` and `$a3`,
+where the original only uses `$v0`, `$v1` and `$a0`. The sprite's tpage is
+spilled instead. Also tried, none better: the shift folded into the
+mark's loads, `gt` at function level, `y << 16` in a local, -32000 in a
+local, `nd` set after the camera's subtraction (194), and `z1` doubling as
+the `m_16` load's temporary, as the original's `$t1` suggests (187 to 191).

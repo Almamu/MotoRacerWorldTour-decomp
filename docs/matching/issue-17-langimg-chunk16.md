@@ -440,3 +440,19 @@ the assembler's `sw sym` and `div` macros, `$k0`/`$k1`, a `jr` other than
 close to an `mfhi`/`mflo` or a branch into another function. The marked
 parked functions are compiled code and stay parked; none was added to
 `config/langimg/handwritten.txt`.
+
+## Group D22b: `MotoTurn` (no change, 185 aligned)
+
+The opcodes are nearly the original's (19 runs, most of them one
+instruction). The registers are off from the first block copy on: every
+12-byte copy goes through `$t2`-`$t4` where the original uses `$t3`-`$t5`.
+Those are reload's spill registers. Reload takes the first ones no pseudo
+uses, so in the original `$t0`-`$t2` each hold a pseudo somewhere. `$t2`
+is the motor's copy, `addu $t2, $a2, $zero`: it is made at the m_130
+block (in the `bgtz`'s slot) and read for `m_134` under `m_454`. Tried, all
+worse (202 to 210):
+- the motor in a local before or inside the block, used for `m_134`
+- a copy of the block's local made for `m_134` (GCSE propagates it, so
+  both share one register)
+- that copy pinned to `$t2`. The spill registers then move to `$t1`: the
+  pseudo the original has in `$t1` is still missing.

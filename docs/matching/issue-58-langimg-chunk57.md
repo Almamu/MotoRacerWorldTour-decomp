@@ -826,3 +826,25 @@ tried; this one is best); arm 1's `y + 4` computed earlier; and the arms'
 last pointer copied to `$v0` before the join's `+ 8` (`r = q` in each arm
 gave 144, a separate join pointer nothing). A `$t0` pin on `edge` and pins
 on `n` and `list` made it worse (128, 134).
+
+## Group D22b
+
+`func_80084E1C`: 93 to 92 aligned. `b = f->m_2E8;` is now set before the
+count loop's `e`, so the two `addiu`s come out in the original's order
+(`$a3` first).
+
+Tried, none better:
+- `show` computed before `edge`, or both assigned after their
+  declarations (93). The scheduler still puts `show`'s `srl` first, and
+  `edge` gets `$v0`.
+- The markers' pointer pinned to `$t2` (145; 144 with `b` first). It makes
+  the loop's address pseudos worse.
+- `*bp++ = b->m_30;` right after `m->m_04` (98), or first (118).
+- The join written as `gPacketNext += 8` (94). It reloads the global,
+  because the asm's stores in `ADD_PRIM57` hide nothing from CSE, but the
+  store before them does.
+- An `r = q;` after each arm's `ADD_PRIM57` (123), or inside its block
+  (93, the copy coalesced away).
+
+So the copy to `$v0` before the join's `+ 8` is still open. chunk_68 has
+the same copy-then-step (`STEP_FROM_COPY68`, an asm there).
