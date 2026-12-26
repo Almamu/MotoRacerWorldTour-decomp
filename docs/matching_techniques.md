@@ -1230,6 +1230,14 @@ hazard`). Group 3u's readings:
   a luid help an unraised insn that sched1 uses to fill a load's delay
   (the only insn ready in that cycle): chunk_05's `TrackLinePos` gave
   the same code with `w = w1 << 9`'s statement in four places.
+  A loop constant hoisted out of a loop comes after every set before
+  the loop (loop.c emits it just before the loop's start), so it loses
+  the luid tie to a counter's `n = 0` there. Set in a local of its own
+  ahead of the counter (`int one = 1; int n = 0; ... == one`), the
+  constant is still folded and still hoisted, but the hoisted insn is the
+  one first set, and goes ahead of `n = 0` as the original's. chunk_34's
+  `func_800557C4`, both of its player counts (group D34b; "one in a local"
+  set after `n` had made no change).
 - chunk_28's `func_8004ADB0` (group D12): a load that must stay under a
   run of stores to other globals while the address arithmetic around it
   floats. alias.c sees differing symbols as bases and lets the load
@@ -6349,6 +6357,44 @@ original's `$a1`.
   53 aligned, group D34); one local per find gave each `$a0`, and the
   function's `e` (also live across a call) gave `$s0`.
 
+**A global pseudo kept off a register: `CLOBBER_REG` where it lives.**
+When a long-lived global pseudo (a pointer CSE keeps over many blocks)
+takes a lower register than the original's and moves every other
+allocation with it, look for what kept it off that register before a
+change: global alloc gives it the first register it doesn't conflict
+with, and one block-local value there (local alloc runs first) is enough.
+chunk_34's `func_800557C4` (group D34b): its race pointer, live over 229
+insns, took `$a0` once a test read `D_800D5FC8` plain (one `lw` macro, as
+the original's), where the table form's load had gone to `$a0` and kept
+it in `$t0`. `CLOBBER_REG("$4")` at the top of the block after the test,
+where the pointer is live and `$a0` isn't, gives it the conflict back:
+`$t0`, and the function matched. Before the test, or ahead of the block's
+first statement, the barrier moved code; put it where nothing schedules
+across it.
+
+**A pointer pinned and kept from CSE, read through its plain copy too.**
+A pointer pinned to a hard register (`register T *s asm("$6") = w;`)
+makes CSE read through what it was computed from instead (`s->m_08`
+became `0x48(rec)`); `OPAQUE(s)` after the pin keeps the reads on `s`,
+but then everything is read through it. When the original reads some
+fields through the folded address and some through the pointer, read the
+first through the plain `w` and the rest through `s`. chunk_34's
+`PosCopy34`: the words at `0x40(rec)`/`0x44(rec)`, the shorts off `$a2`,
+with the first short's temporary pinned to `$a0` (in `$v0`, it left `$a0`
+to the pointer). A branch's slot followed: the `m_F4` loop's `-1` set
+into `$a2` went into its entry test's delay slot once `$a2` was no longer
+live at the branch's target (reorg only fills a conditional branch's
+slot from the fall-through with an insn whose register is dead on the
+taken path).
+
+**A table's `sll` ahead of its `la`: a small alias with the index
+first.** For `gGameFlagPtrs[s]` (an array, split into `lui`/`addiu`
+insns), the `la` came out ahead of the index's `sll`; written
+`**(int **)((s << 2) + (char *)&gGameFlagPtrs_s)` with
+`extern int *gGameFlagPtrs_s asm("gGameFlagPtrs");` (small: one `la`
+insn), the `sll` is first, as the original's. Either alone was worse
+(chunk_34's `func_800557C4`, group D34b).
+
 ### Saved register order
 
 - **A parameter reused as a later variable.** When a saved register
@@ -7635,7 +7681,7 @@ two (or two merged into one).
 | `STORE_UNALIGNED(p, v)` | A store to an unaligned address through the assembler's `usw` macro: GCC sees one opaque instruction and can't schedule anything between or across it. | `LzssDecompress`: in C (a packed struct), GCC moves the loop counter's decrement before the store. The game's own LZ unpacker (chunk_71's `LzssDecompress`) is the same loop and matched the same way. |
 | `DELAY_SLOT_BARRIER()` | An empty `asm`: no instruction, but neither the scheduler nor reorg moves insns across it. | `RndFaceOnScreen` (chunk_65): the `return 1` after the last test stays in the `jr`'s slot, the branch's slot a `nop`, as the original's. `RndSplitEdge`, `RndSubdivTri`: the first statements stay after the prologue's stores; `RndSubdivQuad`: the last stores before the epilogue's loads. chunk_04's `CollPosMove` (group D23): the first call's arguments after all ten saves (7 to 4 aligned); the parameters' copies are emitted before the body, so they still move up among the saves, and copying them into locals after the barrier gives the original's prologue; matched (group D23b) with `t` copied behind `OPAQUE` and `v` pinned to the original's `$s5` with no `OPAQUE` (Register allocation, "A pinned copy of a parameter that doesn't take"). |
 | `OPAQUE(x)` | An empty `asm` that reads and writes `x`: GCC no longer knows what it holds. | chunk_55's `FontTextWidth`: the string's copy out of `$a1` at the entry (Register allocation, "A parameter copied out of its register at entry"); chunk_52's `func_80079DC0`: an insn of its own between two neighbours ("An insn between two neighbours"). |
-| `CLOBBER_REG(r)` | An empty `asm` that clobbers register `r`: GCC forgets what it held. | chunk_65's subdivisions: the original moves a parameter's copy into `$a3` (`$a2`) again for a call, where GCC sees the argument register still holds it and drops the move. chunk_43's `func_800678C8` (group D20d): a global pseudo that prefers `$a0` (it is shifted from a byte loaded into `$a0`) takes `$a0` where the original's takes `$v1`; `CLOBBER_REG("$4")` while it is live makes `$a0` conflict with it, and it takes `$v1`. |
+| `CLOBBER_REG(r)` | An empty `asm` that clobbers register `r`: GCC forgets what it held. | chunk_65's subdivisions: the original moves a parameter's copy into `$a3` (`$a2`) again for a call, where GCC sees the argument register still holds it and drops the move. chunk_43's `func_800678C8` (group D20d): a global pseudo that prefers `$a0` (it is shifted from a byte loaded into `$a0`) takes `$a0` where the original's takes `$v1`; `CLOBBER_REG("$4")` while it is live makes `$a0` conflict with it, and it takes `$v1`. chunk_34's `func_800557C4` (group D34b): the race pointer, kept from `$a0` the same way, takes the original's `$t0` ("A global pseudo kept off a register"). |
 | `KEEP_LIVE(x)` | An empty volatile `asm` that reads `x`: no instruction, `x` stays live up to it. | chunk_43's `func_80068900` (group D28): the lane index read again after its `<< 2`, so local alloc doesn't tie the two (Register allocation, "A local tied to what it's computed into"). |
 
 ### The GTE and other inline assembly

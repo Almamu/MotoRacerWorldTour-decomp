@@ -78,7 +78,7 @@ globals.
 - **Parked.**
   - `func_80056874`: the run read for the time at 0x1DF0 in `$a0` where
     the original has `$a2` (and copies it to `$a0` for the loop), 5 off.
-- **Parked.** `func_800557C4` (926 instructions): see below.
+- **Matched (group D34b).** `func_800557C4` (926 instructions): see below.
 
 ## The functions
 
@@ -87,7 +87,7 @@ globals.
 | `func_800554E0` | matches | the race's state set to 2, the objects placed |
 | `func_80055614` | matches | the state set to 4 or 3 |
 | `func_80055650` | matches | a bike's place handled |
-| `func_800557C4` | parked | the race ended: results, records, menu (74 aligned, group D32) |
+| `func_800557C4` | matches | the race ended: results, records, menu (group D34b) |
 | `func_8005663C` | matches | the next step started |
 | `func_800567CC` | matches | the step checked |
 | `func_80056874` | matches | the race's clock |
@@ -259,3 +259,34 @@ local: no change), the champion test's `-1` after the table's load
 read in a local: no better), the `m_F4` loop's `-1` after its entry test,
 the record copy's source pointer in `$a0` where the original has `$a2`,
 and `gGameFlagPtrs`'s `la` ahead of the index's `sll`.
+
+## Group D34b
+
+`func_800557C4` matches (15 aligned, 925 built for 926, to 0).
+
+- Both player counts: the `1` set first in a local of its own (`int one =
+  1; int n = 0; ... == one`). CSE still folds it to the constant and loop
+  still hoists it, but its insn is now the block's first, so its hoisted
+  copy goes ahead of `n = 0` (15 to 13). With that the record loop's
+  count no longer needs its pin to `$a1` (CountPlayers34b dropped).
+- The record copy (`PosCopy34`): the source pointer pinned to `$a2` and
+  behind `OPAQUE` (pinned alone, CSE read the shorts off the record,
+  `0x48(rec)`), the two words read through the plain pointer so they still
+  fold into `0x40(rec)`/`0x44(rec)`, and the first short's temporary
+  pinned to `$a0` (in `$v0`, it left `$a0` to the pointer). Without the
+  `OPAQUE` 16, without the temporary's pin 5 more. With the pointer in
+  `$a2`, the `m_F4` loop's `-1` (`li $a2`) went into its entry test's
+  delay slot by itself: reorg had kept it out because `$a2` was live at
+  the branch's target (13 to 6).
+- `gGameFlagPtrs` through a small alias with the index written first
+  (`**(int **)((s << 2) + (char *)&gGameFlagPtrs_s)`): one `la`, after the
+  `sll` (6 to 5). Either alone is worse (10, 11).
+- The champion test's `D_800D5FC8` read plain (one `lw` macro: the `-1`
+  goes into the slot of the `gGameMode` test's `bnez`, the load's delay
+  gets its `nop`, 926 built). Plain, the race pointer (a global pseudo
+  over 229 insns, allocated first) took `$a0` all through the function:
+  the table form had kept it from `$a0` only because its load went to
+  `$a0`. `CLOBBER_REG("$4")` at the top of the champion block, where the
+  pointer is live, makes it conflict with `$a0`, and it takes the
+  original's `$t0` (5 to 0). Placed before the test or before `j = 0`, the
+  barrier moves code (2, 1).
