@@ -12,22 +12,14 @@ int func_80012F40(u32 handle) {
     return r;
 }
 
-/* The flags cleared through an inline (decomp-permuter's idea for
- * func_80012F7C): the original keeps ~1 in a register. */
-static inline void ClearFlags(u16 *flags, int bits) {
-    *flags &= ~bits;
-}
-
-/* Frees every sound slot. Each field's address is loaded on its own,
- * as this file was built without the second CSE pass (docs/libraries.md). */
+/* Frees every sound slot. Each field's address is loaded on its own: the
+ * library's arrays are small data to cc1 (-G1024, docs/libraries.md). */
 int func_80012F7C(void) {
     int i;
 
     func_80011960();
     for (i = 0; i < 30; i++) {
-        D_800CA0F8[i].unk4 = 0;
-        D_800CA0F8[i].unk0 = -1;
-        ClearFlags(&D_800CA0F8[i].unk6, 1);
+        FreeSlot(&D_800CA0F8[i]);
     }
     return 1;
 }
@@ -70,8 +62,9 @@ int func_800130CC(u32 handle) {
 }
 
 #ifdef NON_MATCHING
-/* Equivalent; the slot loop, as in func_80012F7C (a pointer per field,
- * each from its own la, and ~1 in a register) */
+/* Equivalent; only the scheduling differs: the original loads the slots'
+ * address before the loop's constants and steps the pointers in the other
+ * order (5 off aligned) */
 /* Frees the slots whose voices have all stopped (unless kept) and returns
  * the first free one, or -1. */
 int func_80013108(int unused) {
@@ -84,14 +77,14 @@ int func_80013108(int unused) {
     for (i = 0; i < 30; i++) {
         slot = &D_800CA0F8[i];
         if (!(slot->unk6 & 1)) {
+            SlotVoice *v = slot->voices;
+
             all = -1;
-            for (j = 0; j < slot->unk4; j++) {
-                all &= slot->voices[j].voice;
+            for (j = 0; j < slot->unk4; j++, v++) {
+                all &= v->voice;
             }
             if (all == -1) {
-                slot->unk4 = 0;
-                slot->unk0 = -1;
-                slot->unk6 &= ~1;
+                FreeSlot(slot);
             }
             if (slot->unk0 == -1) {
                 r = i;
@@ -106,9 +99,9 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_00c", func_80013108);
 #endif
 
 #ifdef NON_MATCHING
-/* Equivalent; the original loads each of the slot's field pointers with
- * its own la (as func_800118C4 and func_80012F7C do), this build derives
- * them from one, and it keeps ~1 in a register */
+/* Equivalent; the original clears the flag with an and of -2 in a
+ * register (andi 0xFFFE here, ClearFlags too) and chooses other registers
+ * for the voices' table and the LFO bit (18 off aligned) */
 /* Frees the voices that stopped (not in playing), and the sounds left
  * with none. */
 void func_800131D0(int playing) {
@@ -121,8 +114,10 @@ void func_800131D0(int playing) {
         if (slot->unk4 != 0) {
             int j;
 
-            for (j = 0; j < slot->unk4; j++) {
-                int v = slot->voices[j].voice;
+            SlotVoice *sv = slot->voices;
+
+            for (j = 0; j < slot->unk4; j++, sv++) {
+                int v = sv->voice;
                 int bit = 1;
 
                 if (v != -1 && !((playing >> v) & 1)) {
@@ -136,7 +131,7 @@ void func_800131D0(int playing) {
                         SpuSetPitchLFOVoice(0, bit << v);
                     }
                 }
-                all &= slot->voices[j].voice;
+                all &= sv->voice;
             }
         }
         if (all == -1) {

@@ -58,6 +58,20 @@ typedef struct {
     SlotVoice voices[6];
 } SoundSlot;
 
+/* Clears bits of a slot's flags; through an inline the original's ~bits
+ * stays in a register (decomp-permuter's idea for func_80012F7C). */
+static inline void ClearFlags(u16 *flags, int bits) {
+    *flags &= ~bits;
+}
+
+/* Frees a sound slot: no voices, no sound, not kept (func_80011D10,
+ * func_80012F7C, func_80013108). */
+static inline void FreeSlot(SoundSlot *s) {
+    s->unk4 = 0;
+    s->unk0 = -1;
+    ClearFlags(&s->unk6, 1);
+}
+
 /* libgte's vector */
 typedef struct {
     long vx, vy, vz;

@@ -54,7 +54,7 @@ Found in this order; each is a build setting, not source:
 | `func_80013348` | matches | 2.91.66 only |
 | `func_80013440`, `func_80013448`, `func_80013554` | match | empty |
 | `func_80011C5C` | matches | (second pass) |
-| `func_80011D10` | parked | the slot loop, as `func_80012F7C` |
+| `func_80011D10` | matches | (group D1b) cc1's `-G1024`; `FreeSlot` |
 | `func_80012080` | matches | a struct array and a plain `for` |
 | `func_80012120` | matches | an `int` parameter; the key loaded before the loop |
 | `func_80012FEC` | matches | an unsigned division; the `mflo` delay |
@@ -78,7 +78,7 @@ Found in this order; each is a build setting, not source:
 | `func_800121F4` | parked | (fourth pass) the loop's pointers; registers |
 | `func_80012504` | parked | (fourth pass) needs split addresses; the volumes' order |
 
-None is asm only any more: 34 match, 9 are parked.
+None is asm only any more: 35 match, 8 are parked (group D1b).
 
 ### func_8001184C
 
@@ -323,10 +323,63 @@ do it, in any of the orders tried (about 2,000, with
 six matched functions of chunk_00b; nothing in the source moved its
 multiplications.
 
+`func_80013108` (29 to 17 aligned) and `func_800131D0` (33 to 23) walk
+a slot's voices with a pointer stepped in the loop (`SlotVoice *v =
+slot->voices; ... j++, v++`), as the original does (`lb 0($a1)`, `addiu
+$a1, $a1, 2`), and `func_80013108` clears the flag through `ClearFlags`.
+What's left in both is the open problem (matching_techniques.md, "Loops
+from 0 over a global array"): this build takes the fields' pointers from
+one `la`. Writing the fields as `D_800CA0F8[i].field` gives each its own
+`la`, but the rest then goes further off (23 to 30 aligned).
+`func_80011D10` under `-fno-rerun-cse-after-loop` with an inline that
+frees the slot (`FreeSlot`) comes to 8 aligned, the first store to
+`unk6` then through a pointer of its own as in the original; it would
+need a chunk of its own with that flag, which isn't worth it until it
+matches.
+
 Re-splitting a library chunk: splat writes a chunk's `.s` files only
 where its source is in `src/`, so the new sources go there for `make
 split` and then back to `lib/sound/langimg/`, `tools/chunks.py relink
 langimg` after (libraries.md, "Moving a chunk into a library").
+
+## Group D1b: the arrays are small data to cc1
+
+The "each field's pointer from its own `la`" problem was a cost: loop.c
+gives every field of `D_800CA0F8[i]` a pointer of its own (each
+initialised from the field's address, `D_800CA0F8+6` and so on), and CSE
+then rewrites those constants as one register plus offsets because an
+`addiu` is cheaper than an `la`. mips.h costs an `la` one instruction,
+not two, when the symbol is small data to cc1 (`SYMBOL_REF_FLAG`, size up
+to its `-G`). The egcs 1.1.2 sources (loop.c's `combine_givs_p` and
+`express_from`, cse.c's `use_related_value`, mips.h's `CONST_COSTS`) and
+GCC's dumps (`-dL`, `-ds`) led there; `--cflags=-G1024` tried on
+`func_80011D10` matched it. `-G600` (the slot array's size) is the least
+that works, `-G599` gives 6 aligned. cc1 alone gets it (the library's
+CFLAGS come after the Makefile's `-G8` on cc1's command line, maspsx keeps
+`-G8`), so the arrays are still reached with `lui`/`addiu`.
+
+Every function of the five sound chunks compiled with and without it: no
+matched one changes, and with it chunk_00c no longer needs
+`-fno-rerun-cse-after-loop` (`func_80012F7C` keeps its `la`s with CSE's
+second pass on), so that flag is gone. chunk_00b takes the `-G` too.
+
+| Function | Aligned before | After | What |
+|---|---|---|---|
+| `func_80011D10` | 16 | matches | the `-G`, and the freeing as an inline, `FreeSlot` (`unk4 = 0; unk0 = -1; ClearFlags(&unk6, 1)`), after `unk6 = 0` |
+| `func_80013108` | 17 | 5 | the `-G`, the slot pointer for every field, `FreeSlot(slot)`; left: the scheduler's order for the slots' `la` and the pointers' steps (the permuter, run briefly, found only noise) |
+| `func_800131D0` | 23 | 18 | the `-G` alone; left: `slot->unk6 &= ~1` is `andi 0xFFFE` here, an `and` with `-2` in a register in the original (`ClearFlags` and `FreeSlot` don't change it), and register choices |
+| `func_800118C4` | 16 | 12 | the `-G` alone; left: the original reaches `unk4` through `unkA`'s pointer (`sw $zero, -6($v1)`), which loop.c's `express_from` only does when the first giv's offset is a constant. 81 forms (each field as `D_800C9F70[i].`, `v->` or `VOICE(i)->`) are no closer |
+| `func_80011FCC` | 25 | 20 | the comparison in the loop's condition (`while ((ca = *a) != 0 && (cb = *b) != 0 && LOWER(ca) == LOWER(cb))`, the range check on the unsigned int, `(u32)(c - 'A') < 26`); left: this build tests only `*a` at the bottom and reads the entry's byte unsigned for its zero tests, the original signed (`lb`) |
+| `func_80012AF0` | 17 | 15 | `vol *= ...; v = (u32)vol >> 7;` (vol copied to its saved register first); left: the scheduler interleaves the two volumes' multiplications. `-fno-schedule-insns` doesn't, but changes `func_8001280C`, `func_8001295C`, `func_80012A88` before it and `func_80012C18`, `func_80012D38`, `func_80012E58` after: it isn't a file of its own |
+| `func_800133A0` | 9 | 9 | the serial number read once into a variable gives the original's single `lw` but puts the slot's address later: 18 at best over the 6,048 orders of its eight statements (and 14 with the slot's address taken before the `if`); the permuter found only noise |
+| `func_80012504` | 53 | 52 | the `-G` |
+| `func_800121F4` | 113 | 119 | the `-G` (its C was shaped without it) |
+
+So the library's lever was a build setting again, not the source: of the
+loops in "Open problems" only the two with other differences are left.
+`func_80013108` and `func_800131D0` started from the shape of the pushed
+`d1-sound-4` branch (29 to 17 and 33 to 23, the voices walked with a
+stepped pointer).
 
 ## What went wrong on the way
 

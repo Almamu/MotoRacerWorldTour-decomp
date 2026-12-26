@@ -308,15 +308,19 @@ int func_80012A88(u8 *note, int vol, int pan, int c, SlotVoice *d) {
 }
 
 #ifdef NON_MATCHING
-/* Equivalent; the original copies vol to its saved register first and
- * loads D_800C4708 before the second multiplication: scheduling only */
+/* Equivalent; the original multiplies right's volume out before left's
+ * (the scheduler interleaves them here; -fno-schedule-insns doesn't, but
+ * changes six matched functions around this one) and shifts the scaled
+ * volume out of another register (15 off aligned) */
 /* Plays a note placed in 3D (place: func_8001280C's angle and distance):
  * the volume falls with the distance, the pan follows the angle. */
 int func_80012AF0(u8 *note, int vol, int pitch, int *place, SlotVoice *sv) {
     u8 *pans = D_800C46F4;
-    u32 v = (u32)(vol * func_800128E8(place[1])) >> 7;
+    u32 v;
     int pan;
 
+    vol *= func_800128E8(place[1]);
+    v = (u32)vol >> 7;
     if (*(u16 *)(note + 4) & 0x200) {
         pan = 64;
     } else {

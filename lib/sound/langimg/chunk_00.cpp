@@ -38,8 +38,8 @@ u16 func_80011898(u8 *note) {
 }
 
 #ifdef NON_MATCHING
-/* Equivalent; the original keeps i and walks the fields with three
- * pointers, this build with one */
+/* Equivalent; the original walks the fields with three pointers, unk4's
+ * through unkA's (-6), this build with four (12 off aligned) */
 /* Clears the voices' bookkeeping, reserved voices left out of use. */
 void func_800118C4(int reserved) {
     int i;
@@ -190,26 +190,18 @@ int func_80011C5C(int nearDist, int farDist, int reserved) {
     return 1;
 }
 
-#ifdef NON_MATCHING
-/* Equivalent; the slot loop, as in func_80012F7C (one pointer per field, each loaded
- * with its own la, and ~1 in a register) */
 /* Frees every sound slot and voice. */
 void func_80011D10(void) {
     int i;
 
     for (i = 0; i < 30; i++) {
         D_800CA0F8[i].unk6 = 0;
-        D_800CA0F8[i].unk4 = 0;
-        D_800CA0F8[i].unk0 = -1;
-        D_800CA0F8[i].unk6 &= ~1;
+        FreeSlot(&D_800CA0F8[i]);
     }
     func_800118C4(D_800C9F50);
     D_800C9F48 = 0;
     memset(D_800C9F58, 0, 24);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_00", func_80011D10);
-#endif
 
 /* Turns the reverb on: type, and depth from -128 to 127. */
 void func_80011DA8(int type, int depth) {
@@ -286,20 +278,21 @@ int func_80011F84(void) {
 }
 
 #ifdef NON_MATCHING
-/* Equivalent; the original compares sign-extended bytes after an unsigned
- * range check (a tolower() macro, likely), and its loop is laid out
- * differently */
-/* Compares a name with a directory entry's, ignoring case: 0 if equal. */
-#define LOWER(c) ((u8)((c) - 'A') < 26 ? (c) + 0x20 : (c))
+/* Equivalent; the original tests both bytes at the bottom of the loop
+ * (this build only the first, entering at the bottom), and reads the
+ * entry's byte signed for its zero tests (lb) and unsigned for its value
+ * at the loop's entry (20 off aligned) */
+/* Compares a name with a directory entry's, ignoring case: 0 if equal.
+ * The byte is range-checked unsigned, then compared sign-extended. */
+#define LOWER(c) ((u32)((c) - 'A') < 26 ? (s8)(c) + 0x20 : (s8)(c))
 int func_80011FCC(const char *name, DirEntry *entry) {
     const u8 *a = (const u8 *)name;
     const u8 *b = (const u8 *)entry->name;
     int r = 1;
+    int ca;
+    int cb;
 
-    while (*a && *b) {
-        if ((s8)LOWER(*a) != (s8)LOWER(*b)) {
-            break;
-        }
+    while ((ca = *a) != 0 && (cb = *b) != 0 && LOWER(ca) == LOWER(cb)) {
         a++;
         b++;
     }
