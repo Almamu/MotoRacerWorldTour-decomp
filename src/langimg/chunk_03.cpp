@@ -685,21 +685,22 @@ int CobjetTextAlign(int *item) {
     return r;
 }
 
-#ifdef NON_MATCHING
-/* Scheduling (2 off, 1 aligned; 4 aligned before group D25b, 40 before group 1ac). The body in the
- * function itself, the pos and difference reads with the first word through the struct and the
- * others through a pointer (as CobjetDrawPrim; pos's pointer a function-level local set after the
- * identity, the permuter's find in group 1af), the calls through inlines so their stack addresses
- * are recomputed, the ZSF as single ctc2s and the vertex's 0s as constants give the original's
- * instructions. The rest is sched1's and is held with workarounds (group D25b):
+/* The body in the function itself, the pos and difference reads with the first word through the
+ * struct and the others through a pointer (as CobjetDrawPrim; pos's pointer a function-level local
+ * set after the identity, the permuter's find in group 1af), the calls through inlines so their
+ * stack addresses are recomputed, the ZSF as single ctc2s and the vertex's 0s as constants give
+ * the original's instructions. The rest is sched1's and sched2's and is held with workarounds
+ * (groups D25b, D25c):
  * - &m in $a1, the stores through it: o is read through a copy pinned to $a1 (so pos's copy reads
  *   the hard register, and &m's set into it can't move above the copy), &m in a local pinned to
  *   $a1 behind OPAQUE (so CSE doesn't put it back in a pseudo copied into $a1);
  * - the view's copy into $s0 first: a DELAY_SLOT_BARRIER() before the body keeps the parameters'
  *   copies above it (else the copy sinks below pos's, raised to the call's $a0 move);
- * - sxy's copy into $s1 among the identity's stores: a local behind OPAQUE after the barrier.
- * Left: that copy comes before pos.vx's load, not after (sched2: the two tie, and the load wins
- * on its function-unit hazard or its luid in every placement tried). */
+ * - sxy's copy into $s1 among the identity's stores, after pos.vx's load: sxy is read after the
+ *   barrier through a copy pinned to $a2 behind OPAQUE, then copied into a plain local. The asm
+ *   then neither sets $s1 nor needs reload's copy into it, so the copy into $s1 is an ordinary
+ *   move that sched2 places in the cycle the load is blocked (an OPAQUE on the local itself took
+ *   that cycle, and the move then came above the load). */
 static inline void Mul03(MATRIX *a, MATRIX *b, MATRIX *c) {
     MatMul(a, b, c);
 }
@@ -727,8 +728,9 @@ void CobjetScreenPosition(MATRIX *view, Cobjet *o, long *sxy) {
     DELAY_SLOT_BARRIER();              // the parameters' copies above the body
     register Cobjet *oo asm("$5") = o; // pos's copy reads $a1 itself
     pos = oo->m_pos;
-    s = sxy;
-    OPAQUE(s); // its copy into $s1 below the barrier
+    register long *t asm("$6") = sxy; // read after the barrier
+    OPAQUE(t);                        // the copy into $s1 a move of its own
+    s = t;
     q = &m;
     OPAQUE(q); // the stores through $a1, not a pseudo
     m.m[0][0] = q->m[1][1] = q->m[2][2] = 0x1000;
@@ -787,9 +789,6 @@ void CobjetScreenPosition(MATRIX *view, Cobjet *o, long *sxy) {
     GTE_MFC2(r, 14);
     *s = r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_03", CobjetScreenPosition);
-#endif
 
 /* The box's two links through ADD_PRIM_E, the second packet's pointer in a
  * variable of its own and its tag stored through q, the virtual call

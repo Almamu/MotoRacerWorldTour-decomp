@@ -6,8 +6,7 @@ a sequence of objects and their linked entries, and the 2D drawing that
 `CobjetDrawTree` and the item lists use. One file, `src/langimg/chunk_03.cpp`,
 0x800177E8-0x8001983C.
 
-33 functions: 30 match, 3 are parked.
-text drawer).
+33 functions, all matching (the last, `CobjetScreenPosition`, in group D25c).
 
 ## The settings
 
@@ -81,7 +80,7 @@ case-folded `strncmp` that uses `$a2` as its length. So `Equals` is
 | `CobjetListResolveTextures` | matches | textures resolved; its body inside `do { } while (0)` (the permuter) |
 | `func_80018814` | matches | a wait: `i = 10; while (i--);` |
 | `MatRotationSV`, `CobjetTextAlign` | match | a rotation; the alignment table (split addresses) |
-| `CobjetScreenPosition` | parked | a position on screen; scheduling (2 off, 1 aligned, group D25b) |
+| `CobjetScreenPosition` | matches | a position on screen; pins and `OPAQUE`s hold sched1's and sched2's order (groups D25b, D25c) |
 | `CobjetTextDrawLetters` | matches | the text drawer: plain, shadowed, boxed, blinking or typed out |
 | `CobjetTextDrawItem` | matches | a prim's 2D item: a texture with a white frame, or a list |
 | `Cobjet2dVFontsDraw` | matches | a 2D object's draw: the page tested twice, the prim read again |
@@ -450,3 +449,37 @@ pinned to `$s1` (3, 23 with `OPAQUE`), the view pinned to `$s0` (11),
 the stores orders the `$a1` move in sched1 but adds a pseudo that local
 alloc doesn't tie (an asm has no insn code for `combine_regs`), so it
 costs a copy (8-12).
+
+## Group D25c: `CobjetScreenPosition` matches
+
+The last move was sched2's, and `-fsched-verbose=5` showed why. `OPAQUE(s)`
+with `s` in `$s1` makes reload copy `$a2` into `$s1` just before the asm
+(insn 300), so the move is true dependent on nothing but the barrier, and
+the asm (`$s1` in and out) depends on the move. The asm also keeps the
+`REG_DEAD` note for `$a2`, which sched.c reads as a use after reload, so
+it can't be scheduled before the call's `$a2 = &rot`. Scheduling backwards,
+the six zero stores take a cycle each and keep pos.vx's load blocked (a
+load right before a store); in the first cycle after them the load is
+still blocked, and the asm, with the largest `luid` of the ALU insns left,
+takes that cycle. The move only becomes ready the cycle after, when the
+load is free again: the load wins on its potential hazard and goes last.
+
+So the move must be ready in that cycle with nothing above it in the
+ranking. Read `sxy` through a copy pinned to `$a2` behind `OPAQUE`, then
+copy that into the plain local:
+
+```c
+register long *t asm("$6") = sxy; // read after the barrier
+OPAQUE(t);                        // the copy into $s1 a move of its own
+s = t;
+```
+
+The asm is `$a2` in and out, needs no reload, and `s = t` is an ordinary
+move into `$s1` with a `luid` above `p`'s `addiu`. It takes the cycle after
+the stores, and the load the one after: `lw $v1, 0x10($sp)`, `addu $s1,
+$a2`, the stores, as the original. `s` pinned to `$s1` as well matches
+too; `t` left a pseudo doesn't (it takes `$s1`, the asm needs reload's
+copy again: 1 aligned). Without the `$a2` copy, `s` pinned to `$s1` has
+its set merged into the parameter's copy at the top (16 off), or with
+`OPAQUE(s)` pulls the load up (28-35 off).
+
