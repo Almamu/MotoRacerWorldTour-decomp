@@ -76,7 +76,7 @@ globals `D_800CB42C` to `D_800CB460` (twelve of them).
 | `func_80068038` | matches | the value at 0x33C |
 | `func_800681A4` | matches | the bikes' chase states and flags |
 | `func_80068900` | matches (group D28) | the linked models: their gaps and lanes |
-| `func_80068B60` | parked (wave 5) | each linked bike's floors, ground state and wheels: 464 built, 135 aligned (group D44) |
+| `func_80068B60` | parked (wave 5) | each linked bike's floors, ground state and wheels: 465 built, 101 aligned (group D59) |
 | `func_800692A8` | matches | a table row's flag |
 
 ## Second pass
@@ -616,3 +616,33 @@ frame addresses (`&r`, `&t`, `&q`, `&s`) into one pseudo each and loop.c
 hoists them, where the original passes each fresh (a single-use pseudo,
 substituted by loop.c's `reg_single_usage` case, or no pseudo at all);
 `0x1000` still loses `$fp` to the 1.
+
+## Group D59: `func_80068B60` (135 to 101 aligned, 465 built)
+
+- **The wheels' slots.** The original's wheel blocks have `n` at 0x78
+  and `v` at 0x88, then `n` at 0x98 and `v` at 0xA8 (over the turn's
+  matrices); ours had both at 0x38/0x28. Both blocks moved into the `x,
+  w` block (after the second `VecCopy43`), the second nested at the end
+  of the first, each declaring `Vector3 n, v;` in that order, give the
+  original's four slots (132 aligned alone: the registers move first).
+- **The wheels' `&n`.** The original's no-cell arm stores `n.vx` and
+  `n.vz` at their offsets and `n.vy` (the `0x1000` in `$fp`) through the
+  hoisted `&n` (spilled to 0x100 and 0x104): `Vector3 *pn = &n; n.vx = 0;
+  pn->vy = 0x1000; n.vz = 0;`, as the first floor block's `m_328` (125).
+- **The products through an inline.** `MulR43(&r, &t, &q)` (`MatMul`
+  and the translation's `VecRotateGte`) for both products: the inliner
+  substitutes the frame addresses, so they're passed fresh as the
+  original's, the matrices keep their slots, and `0x1000` and `1` get
+  `$fp` and `$s7` (101). The rotations' `MatRotationSV_44` plus the
+  translation's clear through an inline the same way (`RotSV43`) make
+  every turn address fresh, but alone or with the products they're
+  101-169 (the best with all five, 157); the whole turn as an inline
+  taking the caller's matrices, 167-171 (the frame 0x120: `q.t` goes
+  fresh too).
+- Left: the hoisted `&r`, `&t`, `&s` (the rotations' calls), `q.t`'s
+  register, `w` (the original's `$s4`; through a pointer, `pw->vz =
+  0xCF5`, as the original's store, 128) and `ft`, which isn't hoisted
+  any more (the original's 0xF8). `OPAQUE` on each turn address (a
+  statement-expression copy) keeps them from being hoisted but costs
+  moves: 138-227. A greedy sweep from 101 gave 100 with a swap that
+  reorders a call's argument and its store; not kept.
