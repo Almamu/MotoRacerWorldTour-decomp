@@ -388,3 +388,13 @@ Left: `r->m_08 & 7` read as `lbu` (the original's `lhu`), the scaling's
 nine elements in another schedule (all read first, or two ahead: worse),
 and `an->m_04`/`&D_800CBCA0` in each other's registers around the
 sprite's call (the four statements in any order give the same).
+
+## Group D3
+
+`CockpitDraw` 43 to 42 aligned: `r->m_08 & 7` stored into the `s8`
+`m_clutAdd` is narrowed to an `lbu`; read into a `u16` local first it is
+the original's `lhu` (casts in the expression still narrow). Left: the
+scaling's schedule (the original loads two or three elements ahead of
+their stores; ours all first, then the stores; the macro with an `int`
+temporary, `<<= 2`, `*= 4`, through a `short *`, reversed or through
+`out.`: the same or worse) and two registers around the sprite's call.

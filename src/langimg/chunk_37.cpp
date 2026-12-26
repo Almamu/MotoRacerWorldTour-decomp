@@ -682,16 +682,20 @@ int Mr3RaceInit(CModuleMr3 *o) {
 }
 
 #ifdef NON_MATCHING
-// The race display's layout, written in full. 27 aligned, 231 insns as the original: D_800CC088
-// loaded after the first store's constant, the first branch's text height and 4 in each other's
-// registers, and the middle branch's z store, which sched1 moves above m_3B0's (into the load's
-// nop) where the original keeps it last, so only x is cross-jumped into the shared tail where the
-// original jumps to z (every arm stores z then x; with x first nothing is cross-jumped). Each
-// title id's arm makes its own call (cross-jumped into one jal, as the original's arms each set
-// $a0 and $a1). One counter for both loops, set to 2
-// for the second just before the m_3CC.vx call (the original's in its delay slot): set at the
-// loop, the counter's priority (20 refs over 64) beat o's and they swapped $s1/$s2. The dos
-// and the store orders are the sweep's (tools/sweep.py greedy).
+// The race display's layout, written in full: 7 off, 5 aligned, 231 instructions as the
+// original (group D3, from 27 aligned). The two non-split arms' z and x stores (vz = 0, vx =
+// innerW / 2) after their if/else, once, so the 0x54 arm keeps its m_3B0 store last and jumps to
+// the shared z, and the 0x64 arm and the plain one end in the same y store, which jump2
+// cross-jumps; the plain arm stores its text height before its y and pad. The first font's
+// entry through a pointer to it (int *f = &D_800CBD58[k]), so the table's address is the one the
+// loops reuse. Left: D_800CC088's %hi in a register of its own ($v1, its value in $t0; ours
+// loads it as one lw into $t0) with 0x800000 in $a0, and the m_3DC reload scheduled after the
+// table's lui (the original reads it first, into $v1). Each title id's arm makes its own call
+// (cross-jumped into one jal, as the original's arms each set $a0 and $a1). One counter for
+// both loops, set to 2 for the second just after the m_3CC.vx call (the original's in its delay
+// slot): set at the loop, the counter's priority (20 refs over 64) beat o's and they swapped
+// $s1/$s2. The do around m_3B0 is the sweep's (tools/sweep.py greedy): without it the D_800CC088
+// load sinks below gGameMode's.
 void Mr3PlacesLayout(CModuleMr3 *o) {
     int i, s;
     Screen *t =
@@ -718,46 +722,46 @@ void Mr3PlacesLayout(CModuleMr3 *o) {
         o->m_3BC.vz = 0;
         o->m_3BC.vx = 0;
         o->m_3C4.vz = (o->m_3C4.pad << 13) / 3 >> 12;
-    } else if (o->m_race->m_00 & 0xA8) {
-        if (D_800D49A4 == 1) {
-            if (!gGameMode) {
-                o->m_3AC = 0x64;
+    } else {
+        if (o->m_race->m_00 & 0xA8) {
+            if (D_800D49A4 == 1) {
+                if (!gGameMode) {
+                    o->m_3AC = 0x64;
+                } else {
+                    o->m_3AC = 0x54;
+                }
+                o->m_3C4.pad = t->m_innerH >> 1;
+                o->m_3C4.vy = t->m_innerH >> 2;
+                o->m_3BC.pad = 4;
+                o->m_3BC.vy = t->m_innerH >> 1;
             } else {
                 o->m_3AC = 0x54;
+                o->m_3C4.pad = ((t->m_innerH * 3) << 12 >> 14) - 8;
+                o->m_3C4.vy = 8;
+                o->m_3BC.pad = 2;
+                o->m_3BC.vy = t->m_innerH >> 1;
+                o->m_3B4 = 0x800000;
+                o->m_3B0 = (g[4] - g[0]) >> 1;
             }
-            do {
-                o->m_3C4.pad = t->m_innerH >> 1;
-            } while (0);
-            o->m_3C4.vy = t->m_innerH >> 2;
+        } else {
+            o->m_3AC = 0x49;
+            o->m_3C4.pad = t->m_innerH >> 1;
+            o->m_3C4.vy = 0;
             o->m_3BC.pad = 4;
             o->m_3BC.vy = t->m_innerH >> 1;
-            o->m_3BC.vz = 0;
-            o->m_3BC.vx = t->m_innerW >> 1;
-        } else {
-            o->m_3AC = 0x54;
-            o->m_3C4.pad = ((t->m_innerH * 3) << 12 >> 14) - 8;
-            o->m_3C4.vy = 8;
-            o->m_3BC.pad = 2;
-            o->m_3BC.vy = t->m_innerH >> 1;
-            o->m_3B4 = 0x800000;
-            o->m_3B0 = (g[4] - g[0]) >> 1;
-            o->m_3BC.vz = 0;
-            o->m_3BC.vx = t->m_innerW >> 1;
         }
-    } else {
-        o->m_3AC = 0x49;
-        o->m_3C4.vy = 0;
-        o->m_3BC.pad = 4;
-        o->m_3C4.pad = t->m_innerH >> 1;
-        o->m_3BC.vy = t->m_innerH >> 1;
         o->m_3BC.vz = 0;
         o->m_3BC.vx = t->m_innerW >> 1;
     }
     o->m_3DC = 2;
     o->m_3DE = 2;
     s = Mr3Text(o, 0x37);
+    {
+        int *f = &D_800CBD58[o->m_3DC];
+
+        o->m_3CC.vx = -FontTextWidth((Font *)*f, (char *)s);
+    }
     i = 2;
-    o->m_3CC.vx = -FontTextWidth((Font *)D_800CBD58[o->m_3DC], (char *)s);
     o->m_3CC.vy = o->m_3D4.vy = o->m_3C4.vy + o->m_3C4.pad + 2;
     o->m_3D4.pad = o->m_3C4.vy;
     o->m_3CC.pad = -(*(u8 *)D_800CBD58[o->m_3DE] * 2);

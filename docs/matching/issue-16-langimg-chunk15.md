@@ -291,3 +291,15 @@ either.
   `MULSHIFT` with a `"memory"` clobber on the inner product gives
   exactly those reads, but the registers are renamed through the whole
   function (159 aligned), so it isn't kept.
+
+## Group D3
+
+`MotoPoseParts` (15 aligned, unchanged). The original's `addu $a1, $a2`
+before the first clamp is a second pseudo for the motor read after the
+clamp's join (`lw 0xD8($a1)`), allocated before `mo` (so it gets `$a1`
+and `mo` `$a2`). Every spelling tried folds it back into `mo`: the read
+as `b->m_motor->m_D8`, a block-local copy `Motor *m2 = mo;` used for
+`m_D8`, the clamp and the `m_D8` read in an inline taking the motor
+(with or without the subtraction), and `m`/`mo` reloaded after the draw
+block in four orders (17 aligned at best). The permuter's best merges
+`a` into `g` (one variable for all the angles), 15 aligned, not kept.

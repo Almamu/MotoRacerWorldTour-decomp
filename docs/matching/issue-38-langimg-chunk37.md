@@ -264,3 +264,31 @@ The sched1 dump shows why: `z`'s store has priority 3 and `m_3B0`'s 4
 A greedy sweep (aligned) on `Mr3PlacesLayout`: 27 to 22, but only by a swap that splits the two
 branches' shared tail (the original cross-jumps them, `j .L8005CC30`; 4 more
 instructions, 119 by position), so not kept.
+
+## Group D3
+
+`Mr3PlacesLayout` from 27 aligned to 5 (7 by position, 231 instructions,
+still parked). The original's three non-split arms don't all jump to one
+tail: the 0x54 arm jumps to `vz = 0; vx = ...`, the other two to `vy =
+...` before them. Written as `else { if (...) { ... } else { ... } vz =
+0; vx = innerW >> 1; }` the last two stores are one block after the arms
+(the 0x54 arm then keeps its `m_3B0` store last, which sched1 had moved
+below `vz`); the plain arm's stores ordered `m_3AC`, `m_3C4.pad`,
+`m_3C4.vy`, `m_3BC.pad`, `m_3BC.vy` (a sweep of the 48 orders) so its
+`vy` store has the 0x64 arm's registers and jump2 cross-jumps them, and
+the 0x64 arm's `do` around `m_3C4.pad` dropped. The first font read
+through a pointer to its entry (`int *f = &D_800CBD58[o->m_3DC];`, from
+the permuter's `new_var = D_800CBD58`) gives the table's address the
+original's `$s0`, shared with the loop.
+
+Left, two things:
+
+- `D_800CC088`'s load: the original has its `%hi` in a register of its
+  own (`lui $v1`, `lw $t0, %lo(D_800CC088)($v1)`) and `0x800000` in `$a0`;
+  ours is one `lw` the assembler expands into `$t0`. The load in the `do`,
+  after the store, the `do` dropped, `t` set after it, or through a
+  `volatile`: no change or worse.
+- After `Mr3Text`, the original reads `o->m_3DC` (into `$v1`) before
+  the table's `lui $s0`; ours has the `lui` first. The index read first
+  in a local, the sum written with the index first (as ints too), the
+  width in a local: the same code.

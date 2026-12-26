@@ -1510,6 +1510,16 @@ the use, with no fourth saved register.
   off; the last 15 were a call's arguments loaded in another order, fixed
   by reading one register argument through an inline returning it
   (`Width37(o)` for `o->m_B4[0]`, the permuter's).
+  The other way round when the arms jump to *different* points of one
+  tail: some arms jump to the last two stores, others to the last three.
+  Stores every arm makes last go after the `if`/`else` once (a common
+  block, not a cross-jump), and what only some arms share stays in each
+  of them for jump2 to cross-jump, which needs the same registers, so
+  order those arms' stores alike. chunk_37's `Mr3PlacesLayout`: `vz = 0`
+  and `vx` written once after the three non-split arms, the two arms
+  ending in the same `vy` store with their other stores reordered to
+  match (27 to 5 aligned). Written in every arm, sched1 had moved one
+  arm's `vz` store up into a load delay, so only `vx` cross-jumped.
 - **A clamp's upper bound computed past the lower test.** `x < lo ? lo
   : x > hi ? hi : x` computes `hi` only on the second arm; `hi < x`
   instead of `x > hi` compiles another way (chunk_05's `FrustumSetView`).
@@ -3654,7 +3664,11 @@ build doesn't place yet. Two functions stay parked on it.
 
 An `int` field stored into a `short` can be loaded with `lhu`: GCC
 narrows the load (chunk_66's `ScreenGetRect`). An `lhu` doesn't by itself
-mean a `short` field.
+mean a `short` field. The other way round, a `short` field masked into a
+byte (`a->m_clutAdd = r->m_08 & 7;`) is narrowed to an `lbu`; where the
+original reads the halfword, read it into a `u16` local first (`u16 k =
+r->m_08; a->m_clutAdd = k & 7;`, chunk_17's `CockpitDraw`). A cast in
+the expression (`(u16)r->m_08 & 7`, `(int)`) still narrows.
 
 A local array initialised by a loop counting down to -1 (`addiu $v1,
 $zero, 0xFF` ... `addiu $v1, $v1, -1; bne $v1, -1`), with more empty
@@ -4681,7 +4695,15 @@ cleared before and after the flags), flow's life analysis deletes the
 first store as dead. A `volatile` lvalue for the first pair keeps it
 (`*(short *volatile *)&m_38 = 0;`; note the `volatile` after the `*`
 for a pointer member). Taking a pointer to the field doesn't, because
-CSE folds the offset-0 store back onto `this`.
+CSE folds the offset-0 store back onto `this`. Before reaching for
+`volatile`, try a store to another field between the two: flow's dead
+store check forgets the first once any other memory is written, and the
+scheduler then puts the two side by side again. chunk_06's
+`ParticlesEmit` stores each ramp's step twice (the difference, then the
+difference divided) with the ramp's shift between them: written `step =
+a; shift = 16; step = (a << 16) / m;` all four pairs stay, as the
+original's (`--fields` showed the three written `shift; step; step` with
+one store each).
 
 **A reference that tips two equal priorities.** Two variables with the
 same reference count and lives a few insns apart get their saved

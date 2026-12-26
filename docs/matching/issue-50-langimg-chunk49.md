@@ -481,3 +481,11 @@ it.
   top. `Wrap49` is gone: an inline taking `t` and reading `t->m_2C` is 84
   to 90 aligned (its result copied back), and reading the length in
   memory in the first loop only, or the second, gives 26 or 27.
+
+## Group D3
+
+`CanimMoveUpdate` (18 aligned, unchanged). The original's test of `a ||
+b` jumps straight to the exit (`addu $v0, $s3` in the delay slot), past
+the `r && gCobjetAnimated` test ours jumps to. `q = &o->m_pos` before the
+`if`, `SetTrans49(&m, q)`, the new position read through `&o->m_pos`,
+the animated part nested in `if (a || b)`: 53-60 aligned.

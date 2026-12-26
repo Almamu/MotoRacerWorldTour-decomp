@@ -394,3 +394,16 @@ Swaps that moved a store or a read across a call it feeds were dropped
 - `func_8004C9D0`'s `do { } while (0)` around the last test: without it `r` and `b` swap
   `$s2`/`$s3` (10 off; `r`'s register is CSE's 1 for the `== 1` test); `b` or `r` declared in
   another order (8), `b` as a `?:` (98), `return 0`/`return 1` for `r` (83). Kept.
+
+## Group D3
+
+`func_8004BA04` (5 off, 3 aligned, unchanged). The name read as
+`b->m_04[i].m_name` in the first call (no `nm` pointer) gives the
+original's preheader order with only registers off (7 off, 0 runs): the
+counter `i` and the name's strength-reduced pointer swap `$s2`/`$s3`.
+`tools/regprio.py`: the pointer has 8 references over 70 (3429), `i` 9
+over 82 (3293), the display `d` 3568; `i` needs to land between. A `do`
+around `if (!i)` gives `i` 10 references (3658) and it passes `d` too;
+`i = 0` moved earlier, the loop as `do`/`while`, the pointer's copy
+outside the `do`, `if (i == 0)`, `t` read in a `do`: no change or worse.
+The permuter (20 and 25 minutes, both bases) found nothing.
