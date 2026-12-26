@@ -4800,6 +4800,11 @@ right after the store before it, one gave every register. Cross the
 assignments with the few placements of a load the original shows early;
 then sweep the remaining statements' placements alone, with the
 assignment fixed (3 to 2 there).
+chunk_68's `VecLengthSq` (4 aligned, every earlier sweep pairing the
+carries with the low words they are computed from) matched the same way
+in two rounds of a few hundred variants each: each carry in the *other*
+low word's variable (`l2 = s < l;`, then `l = tl < s;`), the third low
+word fresh. Don't fix a value to the variable its operands are in.
 Where it doesn't reach: chunk_07's `ParticlesDrawStreaks` (1153 variants),
 `ParticlesDrawLines` (756), chunk_05's `TrackLinePos` (201) and
 `TrackPlaceBike` (300) found nothing (group 1aj). What's left in them is

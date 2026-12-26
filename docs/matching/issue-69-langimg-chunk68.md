@@ -58,7 +58,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 |---|---|---|
 | `VecSetLength64` | matches | the normaliser |
 | `VecLength`, `VecLength64` | match | the length (32-bit root with the GTE's count; 64-bit root) |
-| `VecLengthSq` | parked | the squared length: the first low words' registers (4 aligned with a pin) |
+| `VecLengthSq` | matches | the squared length, or 0xFFFFFFFF past 32 bits |
 | `VecLengthSqShr` | matches | the squared length, shifted |
 | `VecMulShift` to `VecSubTo` | match | scale (by an integer or in fixed point), divide, negate, add, subtract (15 functions) |
 | `VecCrossFix`, `VecCrossShift`, `VecCrossShiftCall` | match | the cross product, 4.12 or with a shift, and its wrapper |
@@ -544,3 +544,19 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   iterations, its score 1135 to 490): two candidates, 53 and 58 aligned by
   `tools/try_func.py` (the 490 is group 2ag's colour call without its
   `do { } while (0)` again). Nothing kept.
+
+## Group D2
+
+- `VecLengthSq` matches, from 4 aligned (pinned). Two spec sweeps
+  (`tools/sweep.py edits`, generated) from the pinned form, the pin and
+  both high sums' `do { } while (0)` kept: first which variable takes the
+  first carry, the third low word and the third high word, and where the
+  copy goes (432 variants; best 2, the carry in the second low word's
+  `l2` and the copy right after the low sum), then from that the third
+  low word, the low sum and the second carry (1200): the third low word in
+  a variable of its own (`l3`) and the second carry back in the first low
+  word's `l` match. That is `l` the first low word and the second carry,
+  `l2` the second low word and the first carry, as the original's `$v1`
+  and `$a1`: earlier sweeps had the carries the other way round. Without
+  the `$a1` pin, or without either `do`, it is 2 to 21 off again.
+
