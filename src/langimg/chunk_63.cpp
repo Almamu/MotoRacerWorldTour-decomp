@@ -578,8 +578,9 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_63", AnimDrawKind1);
  * range overlaps the bias's load) and the camera's matrix in $s4. Group D47, 44 to 34: the
  * camera read into a pseudo pinned to $v0, the negated bias in a variable set once (both it and
  * e2 take $a3; the top block is the original's), the quads' tags stored after the fourth lwc2.
- * Left: s's address after the ctc2s, the scratchpad pointer's - 8, the 0x07000000's lui, the
- * triangle's q in $a3 (the original's $a0) and the depth sum's registers. */
+ * Group D60, 34 to 32: the point loop's scratchpad pointer as offset + spad then - 8 after the
+ * loads, and the triangle's tag in a local at the face loop's top. Left: s's address after the
+ * ctc2s, the triangle's q in $a3 (the original's $a0) and the depth sum's registers. */
 /* The scratchpad's words in the loops, read and written through a pointer
  * argument. As *(int *)0x1F8003DC the address is forced into a register when
  * the RTL is made, and -fmove-all-movables hoists it; through a variable
@@ -808,11 +809,14 @@ void AnimDrawKind1Lit(Anim *a, MATRIX *m0) {
                 if (n) {
                     u32 *nv = nrms + c->m_part->m_1C;
                     SVECTOR *v = pts + c->m_part->m_1C;
-                    u8 *q = spad + c->m_part->m_1E - 8;
+                    // The offset first and the - 8 a statement of its own after the loads: the
+                    // original's addu $a1, $a0, $t8 and addiu $a1 after the lwc2s (group D60)
+                    u8 *q = (u8 *)(c->m_part->m_1E + (int)spad);
                     u32 mask;
 
                     GTE_LWC2(0, 0, v);
                     GTE_LWC2(1, 4, v);
+                    q -= 8;
                     mask = 0xFF000000;
                     do {
                         u32 nw;
@@ -868,6 +872,9 @@ void AnimDrawKind1Lit(Anim *a, MATRIX *m0) {
             u8 *sp = (u8 *)0x1F800000;
 
             for (; nf != 0; f++, nf--) {
+                // The triangle's tag first: loop.c hoists it before the tables, between their
+                // halves as the original (group D60)
+                u_long t7 = 0x07000000;
                 s8 *tab = (s8 *)0x1F8003D0;
                 s8 *tab5 = (s8 *)0x1F8003D5;
                 u32 i0 = f->m_00;
@@ -917,8 +924,8 @@ void AnimDrawKind1Lit(Anim *a, MATRIX *m0) {
                     GTE_SWC2(13, 16, q2);
                     GTE_SWC2(14, 24, q2);
                     GTE_AVSZ3();
-                    p[0] = 0x07000000;
-                    q2[0] = 0x07000000;
+                    p[0] = t7;
+                    q2[0] = t7;
                     {
                         int c0 = *(short *)(va + 6);
                         int c1 = *(short *)(vb + 6);

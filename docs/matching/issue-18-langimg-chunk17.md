@@ -559,3 +559,16 @@ it has and ours doesn't is one register per column (`$a2`, `$a3`,
 stores (`0x9E` and `D_800CC2A8`'s copy) swapped, through
 `D_800CBCA0_spr`'s fields, through a local, and `D_800CC2A8` declared
 as an array (22-24).
+
+## Group D60 (tries, nothing kept)
+
+`CockpitDraw` (22 aligned, unchanged). The original's scaling, read
+from the listing: one register per column (`$a2` for `m[i][0]`, `$a3`
+for `m[i][1]`, `$v1` for `m[i][2]`, `$v0` for the `lhu`/`sll`
+temporaries of `m[0][1]` and `m[1][0]`). Tried: the nine elements as
+`po->m[i][j] <<= 2` by rows or by columns (313 built, 32-33), `= x * 4`
+(29), a row pointer per row (38), three column temporaries set once a
+row (31), the reads and stores in the original's own order (31), and
+the shifted values or the reads pinned to the column registers (`register
+int s asm("$6") = x00 << 2;` and the like, in the original's order or
+D52's): 62-137, the pins move the whole function.
