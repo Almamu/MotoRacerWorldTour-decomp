@@ -1518,7 +1518,6 @@ CanimVertexApplyKey = 0x800776F0; // type:func
 CanimVertexKeepState = 0x80077844; // type:func
 CanimVertexUpdate = 0x8007792C; // type:func
 CanimVertexNewKey = 0x80077BA0; // type:func
-SVecFromVector3 = 0x80077BC8; // type:func
 gCanimBaseVtable = 0x800C8744;
 _vt.15CanimMoveCamera = 0x800C877C;
 _vt.9CanimMove = 0x800C87B4;
@@ -1530,6 +1529,18 @@ gCanimStepGame = 0x800CB878;
 gCanimTimeNow = 0x800CB880;
 gCanimTimeRun = 0x800CB884;
 gCanimTimeGame = 0x800CB888;
+
+// The chunks' own copies of cobjet.h's MatRotationSV and anim.h's PosFromVec, a
+// function defined in a header compiled into each original file that uses it
+// (docs/decomp.md, "Renaming"): <Name>_<chunk>
+MatRotationSV_17 = 0x80033D1C; // type:func
+MatRotationSV_17b = 0x80034A08; // type:func
+MatRotationSV_18 = 0x800372E8; // type:func
+MatRotationSV_31 = 0x8004FE58; // type:func
+MatRotationSV_37 = 0x8005C5D8; // type:func
+MatRotationSV_41 = 0x80064310; // type:func
+MatRotationSV_44 = 0x8006973C; // type:func
+PosFromVec_51 = 0x80077BC8; // type:func
 
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),

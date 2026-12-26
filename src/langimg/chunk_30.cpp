@@ -99,7 +99,8 @@ void func_8004D300(CModuleMr3 *o, int i);
 void func_8004D734(CModuleMr3 *o, int i);
 void func_8004E99C(CModuleMr3 *o, int i);
 void func_8003425C(void *v, RaceEntry *b, Cam30 *c);
-void func_8004FE58(MATRIX *m, short *a);
+// chunk_31's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
+void MatRotationSV_31(MATRIX *m, short *a);
 void func_80078458(Cam30 *c, Vector3 *at);
 
 void func_8004D560(CModuleMr3 *o, int i);
@@ -577,7 +578,7 @@ void func_8004D734(CModuleMr3 *o, int i) {
 
                     VecSubToV(&dv, pF8, &pos);
                     SetSv30(&ang, 0, c->m_144 + c->m_160.m_00, 0);
-                    func_8004FE58(&rm, &ang.vx);
+                    MatRotationSV_31(&rm, &ang.vx);
                     rm.t[0] = rm.t[1] = rm.t[2] = 0;
                     Apply30(&rm, &dv, MatTrans30(&rm), &o1);
                     VecAddTo(&eye, &pos, &o1);
@@ -650,13 +651,13 @@ static inline void Turn2_30(Cam30 *p, MATRIX *in, MATRIX *o1, MATRIX *out) {
     SVECTOR s2;
 
     SetSv30(&s1, 0, p->m_144, 0);
-    func_8004FE58(&r1, &s1.vx);
+    MatRotationSV_31(&r1, &s1.vx);
     r1.t[0] = r1.t[1] = r1.t[2] = 0;
     MatMul(in, &r1, o1);
     VecRotateGte((Vector3 *)r1.t, (Vector3 *)o1->t);
     VecAdd(MatTrans30(o1), MatTrans30(in));
     SetSv30(&s2, p->m_140, 0, 0);
-    func_8004FE58(&r2, &s2.vx);
+    MatRotationSV_31(&r2, &s2.vx);
     r2.t[0] = r2.t[1] = r2.t[2] = 0;
     MatMul(o1, &r2, out);
     VecRotateGte((Vector3 *)r2.t, (Vector3 *)out->t);

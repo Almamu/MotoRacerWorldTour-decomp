@@ -898,7 +898,8 @@ int CollSurfaceFindFace(Grid43 *g, Vector3 *v, Slot43 *a, int exact);
 int CollFaceHeight(Cel43 *c, Vector3 *v, Vector3 *n); // the floor's height there, its normal in n
 int CollPosMove(St43 *s, Vector3 *v);
 void func_80096E28(void *e, Vector3 *out, int shift);
-void func_8006973C(MATRIX *m, SVECTOR *a);
+// chunk_44's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
+void MatRotationSV_44(MATRIX *m, SVECTOR *a);
 void func_80068B60(Model43 *m, Grid43 *g, Own43 *o);
 }
 
@@ -919,7 +920,7 @@ static inline void Turn43(Model43 *m, MATRIX *f) {
         e1.vy = y;
     }
     e1.vz = 0;
-    func_8006973C(&r, &e1);
+    MatRotationSV_44(&r, &e1);
     r.t[2] = r.t[1] = r.t[0] = 0;
     {
         int x = m->m_298;
@@ -928,7 +929,7 @@ static inline void Turn43(Model43 *m, MATRIX *f) {
     }
     e2.vy = 0;
     e2.vz = 0;
-    func_8006973C(&t, &e2);
+    MatRotationSV_44(&t, &e2);
     t.t[2] = t.t[1] = t.t[0] = 0;
     MatMul(&r, &t, &q);
     VecRotateGte((Vector3 *)t.t, (Vector3 *)q.t);
@@ -940,7 +941,7 @@ static inline void Turn43(Model43 *m, MATRIX *f) {
 
         e3.vz = -z;
     }
-    func_8006973C(&s, &e3);
+    MatRotationSV_44(&s, &e3);
     s.t[2] = s.t[1] = s.t[0] = 0;
     MatMul(&q, &s, f);
     VecRotateGte((Vector3 *)s.t, (Vector3 *)f->t);

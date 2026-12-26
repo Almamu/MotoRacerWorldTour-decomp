@@ -570,7 +570,8 @@ struct Pool35 {
 extern Pool35 *gSkidMarks; // the particles
 void ParticlesEmit(Snd35 *s, int id, Vector3 *pos, Vector3 *vel, Vector3 *dir, int pitch);
 int func_80063A30(Body35 *m);
-void func_8005C5D8(MATRIX *m, SVECTOR *a);
+// chunk_37's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
+void MatRotationSV_37(MATRIX *m, SVECTOR *a);
 int func_800B6318(void); // rand
 int SkidMarksStart(Pool35 *p, MATRIX *m, Vector3 *pos, int c);
 int SkidMarksAdd(Pool35 *p, int h, MATRIX *m, Vector3 *pos, int c);
@@ -590,7 +591,7 @@ void VecNegToV(Vector3 *d, Vector3 *s) __asm__("VecNegTo");
 static inline void Rot35r(MATRIX *r, SVECTOR *e, Vector3 *d) {
     Vector3 z;
 
-    func_8005C5D8(r, e);
+    MatRotationSV_37(r, e);
     r->t[0] = r->t[1] = r->t[2] = 0;
     SetVec35(&z, 0, 0, -0x1000);
     VecRotate(r, &z, d);
@@ -601,7 +602,7 @@ static inline void Rot35(SVECTOR *e, Vector3 *d) {
     MATRIX r;
     Vector3 z;
 
-    func_8005C5D8(&r, e);
+    MatRotationSV_37(&r, e);
     r.t[0] = r.t[1] = r.t[2] = 0;
     SetVec35(&z, 0, 0, -0x1000);
     VecRotate(&r, &z, d);

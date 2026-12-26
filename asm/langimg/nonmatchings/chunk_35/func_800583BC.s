@@ -114,7 +114,7 @@ glabel func_800583BC
     /* 46CF0 800584E0 55010224 */  addiu      $v0, $zero, 0x155
     /* 46CF4 800584E4 6800A2A7 */  sh         $v0, 0x68($sp)
     /* 46CF8 800584E8 6A00A0A7 */  sh         $zero, 0x6A($sp)
-    /* 46CFC 800584EC 7671010C */  jal        func_8005C5D8
+    /* 46CFC 800584EC 7671010C */  jal        MatRotationSV_37
     /* 46D00 800584F0 6C00A0A7 */   sh        $zero, 0x6C($sp)
     /* 46D04 800584F4 4800A427 */  addiu      $a0, $sp, 0x48
     /* 46D08 800584F8 7000A727 */  addiu      $a3, $sp, 0x70
@@ -326,7 +326,7 @@ glabel func_800583BC
     /* 47000 800587F0 55010224 */  addiu      $v0, $zero, 0x155
     /* 47004 800587F4 6800A2A7 */  sh         $v0, 0x68($sp)
     /* 47008 800587F8 6A00A0A7 */  sh         $zero, 0x6A($sp)
-    /* 4700C 800587FC 7671010C */  jal        func_8005C5D8
+    /* 4700C 800587FC 7671010C */  jal        MatRotationSV_37
     /* 47010 80058800 6C00A0A7 */   sh        $zero, 0x6C($sp)
     /* 47014 80058804 8000A427 */  addiu      $a0, $sp, 0x80
     /* 47018 80058808 A000A727 */  addiu      $a3, $sp, 0xA0

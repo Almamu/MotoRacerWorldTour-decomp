@@ -145,7 +145,8 @@ int func_80063A30(Obj41 *o);
 int func_80063A5C(Obj41 *o);
 void func_800643BC(Obj41 *o, int f);
 void func_80063848(Obj41 *d, Obj41 *s);
-void func_8006973C(MATRIX *m, SVec41 *a);
+// chunk_44's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
+void MatRotationSV_44(MATRIX *m, SVec41 *a);
 void func_800643E4(Obj41 *o);
 struct Mode41 {
     u8 m_00[0x3EC];
@@ -171,7 +172,8 @@ void func_80064AA0(Obj41 *o, CModuleMr3 *g, RaceEntry *b, int k);
 Obj41 *func_80062E40(Obj41 *o); // the base's constructor, returning this
 void func_800643E4(Obj41 *o);
 void func_8006348C(Obj41 *o, int *a, int *b);
-void func_80064310(void *o, short *v);
+// this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
+void MatRotationSV_41(void *o, short *v);
 // The grid's cells (56 bytes each), found by position
 struct Cel41 {
     u8 m_00[0x38];
@@ -317,7 +319,7 @@ void func_800634BC(Obj41 *o, Grid41 *g) {
     pos = (Vector3 *)o->m_64;
     c = Cell41At(g, &p);
     Push41(o->m_220, c, &p);
-    func_80064310(&r, o->m_70);
+    MatRotationSV_41(&r, o->m_70);
     r.t[2] = 0;
     r.t[1] = 0;
     r.t[0] = 0;
@@ -646,7 +648,7 @@ void func_800642D0(Obj41 *o) {
     o->m_160 |= o->m_158 & 3;
 }
 
-void func_80064310(void *o, short *v) {
+void MatRotationSV_41(void *o, short *v) {
     MatRotation(o, v[0], v[1], v[2]);
 }
 
@@ -710,7 +712,7 @@ static inline void SetTrans41(MATRIX *m, Vector3 *v) {
 // A rotation matrix from three angles, its translation cleared
 static inline void Rot41(MATRIX *m, SVec41 *a, int x, int y, int z) {
     SetSVec41(a, x, y, z);
-    func_8006973C(m, a);
+    MatRotationSV_44(m, a);
     m->t[2] = 0;
     m->t[1] = 0;
     m->t[0] = 0;

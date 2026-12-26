@@ -22,7 +22,7 @@ small globals (`langimg.chunk_51_*`), as the chunks around it.
 - **A field's object read once for two stores.** `DisplayHolderOpen` stores
   two fields through one load of `g->m_04`, then reloads it for the
   virtual call: a local for the stores, `g->m_04` for the call.
-- **`short` locals for a narrowing copy.** `SVecFromVector3` copies a
+- **`short` locals for a narrowing copy.** `PosFromVec_51` copies a
   vector's `long`s into an `SVECTOR` with `lh` loads, all three first:
   `short x = s->vx;` and so on.
 - **A matrix transposed in place** (`func_800788D8`): three swaps through

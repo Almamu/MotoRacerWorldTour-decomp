@@ -53,7 +53,7 @@ glabel func_80036964
     /* 25234 80036A24 F465020C */  jal        VecAdd
     /* 25238 80036A28 D000AAAF */   sw        $t2, 0xD0($sp)
     /* 2523C 80036A2C 3000A427 */  addiu      $a0, $sp, 0x30
-    /* 25240 80036A30 BADC000C */  jal        func_800372E8
+    /* 25240 80036A30 BADC000C */  jal        MatRotationSV_18
     /* 25244 80036A34 1000C526 */   addiu     $a1, $s6, 0x10
     /* 25248 80036A38 8000C426 */  addiu      $a0, $s6, 0x80
     /* 2524C 80036A3C 1401D426 */  addiu      $s4, $s6, 0x114

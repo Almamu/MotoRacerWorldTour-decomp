@@ -173,7 +173,8 @@ int func_8004B4B0(void);
 }
 
 extern "C" {
-void func_8004FE58(void *a, short *v);
+// chunk_31's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
+void MatRotationSV_31(void *a, short *v);
 void func_8004D300(CModuleMr3 *g, int i);
 }
 
@@ -958,10 +959,10 @@ static inline void View29(Ply29 *p, MATRIX *a, MATRIX *out) {
     SVECTOR rb;
 
     SetSv29(&ra, 0, p->m_144, 0);
-    func_8004FE58(a, &ra.vx);
+    MatRotationSV_31(a, &ra.vx);
     a->t[0] = a->t[1] = a->t[2] = 0;
     SetSv29(&rb, p->m_140, 0, 0);
-    func_8004FE58(&b, &rb.vx);
+    MatRotationSV_31(&b, &rb.vx);
     b.t[0] = b.t[1] = b.t[2] = 0;
     MatMul(a, &b, out);
     VecRotateGte((Vector3 *)b.t, (Vector3 *)out->t);
@@ -1035,13 +1036,13 @@ static inline void Turn2_29(Ply29 *p, MATRIX *in, MATRIX *o1, MATRIX *out) {
     SVECTOR s2;
 
     SetSv29(&s1, 0, p->m_144, 0);
-    func_8004FE58(&r1, &s1.vx);
+    MatRotationSV_31(&r1, &s1.vx);
     r1.t[0] = r1.t[1] = r1.t[2] = 0;
     MatMul(in, &r1, o1);
     VecRotateGte((Vector3 *)r1.t, (Vector3 *)o1->t);
     VecAdd(MatTrans29(o1), MatTrans29(in));
     SetSv29(&s2, p->m_140, 0, 0);
-    func_8004FE58(&r2, &s2.vx);
+    MatRotationSV_31(&r2, &s2.vx);
     r2.t[0] = r2.t[1] = r2.t[2] = 0;
     MatMul(o1, &r2, out);
     VecRotateGte((Vector3 *)r2.t, (Vector3 *)out->t);
@@ -1138,11 +1139,11 @@ static inline void Rot29(MATRIX *r, int y) {
     a.vx = 0;
     a.vy = y;
     a.vz = 0;
-    func_8004FE58(r, &a.vx);
+    MatRotationSV_31(r, &a.vx);
 }
 
 // The matrix turned by half a turn about y into out (through
-// func_8004FE58, r the turn), its translation added to t
+// MatRotationSV_31, r the turn), its translation added to t
 static inline void Turn29(MATRIX *m, long *t, MATRIX *out, MATRIX *r) {
     Rot29(r, 0x800);
     r->t[0] = r->t[1] = r->t[2] = 0;

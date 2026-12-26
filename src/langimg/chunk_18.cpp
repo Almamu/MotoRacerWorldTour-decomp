@@ -147,7 +147,8 @@ void func_80035518(Shape18 *o);
 
 void func_8003674C(Shape18 *o);
 void func_80036850(Own18 *o);
-void func_800372E8(void *a, SVECTOR *v);
+// this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
+void MatRotationSV_18(void *a, SVECTOR *v);
 }
 
 static inline void VecCopyL18(Vector3 *d, Vector3 *s) {
@@ -328,7 +329,7 @@ static inline Vector3 *ApplyR18(Vector3 *out, MATRIX *m, Vector3 *v) {
 static inline void SpinM18(MATRIX *d, Shape18 *o) {
     MATRIX r;
 
-    func_800372E8(&r, &o->m_08);
+    MatRotationSV_18(&r, &o->m_08);
     r.t[0] = r.t[1] = r.t[2] = 0;
     *d = r;
 }
@@ -419,7 +420,7 @@ void func_80035904(Shape18 *o) {
         Vector3 d, rc;
         MATRIX n;
 
-        func_800372E8(&r, &o->m_08);
+        MatRotationSV_18(&r, &o->m_08);
         r.t[0] = r.t[1] = r.t[2] = 0;
         VecSubTo(&d, &o->m_44, ApplyR18(&rc, &r, &o->m_44));
         VecCopyL18((Vector3 *)r.t, &d);
@@ -556,7 +557,7 @@ void func_80035904(Shape18 *o) {
             {
                 MATRIX r;
 
-                func_800372E8(&r, &o->m_08);
+                MatRotationSV_18(&r, &o->m_08);
                 r.t[0] = r.t[1] = r.t[2] = 0;
                 PIVOT18(o, r, &c);
             }
@@ -760,7 +761,7 @@ void func_80036964(Shape18 *o) {
         MATRIX n, m;
 
         do {
-            func_800372E8(&m, &o->m_10);
+            MatRotationSV_18(&m, &o->m_10);
         } while (0);
         ZeroT18(&m);
         o->m_114 = m;
@@ -919,7 +920,7 @@ void func_80036964(Shape18 *o) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_18", func_80036964);
 #endif
 
-void func_800372E8(void *a, SVECTOR *v) {
+void MatRotationSV_18(void *a, SVECTOR *v) {
     MatRotation(a, v->vx, v->vy, v->vz);
 }
 

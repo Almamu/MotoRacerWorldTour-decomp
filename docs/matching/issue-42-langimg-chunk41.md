@@ -57,7 +57,7 @@ small globals.
 | `func_80063A68` | parked | the bikes ahead and behind passed to `func_80063C60`: registers (23 off) |
 | `func_80063C60` | matches (group 3z) | another bike's push and the speed limit behind it |
 | `func_800642D0` | matches | a counter up to 16, two bits shifted in |
-| `func_80064310` | matches | a vector's three shorts passed on |
+| `MatRotationSV_41` | matches | a vector's three shorts passed on |
 | `func_80064340` | matches | the constructor |
 | `func_800643BC` | matches | the destructor |
 | `func_800643E4` | matches | the orientation matrix and the forward vector |

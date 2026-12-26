@@ -313,6 +313,9 @@ These copies are named after the function, with the chunk's number added,
   one for each original file in it: `_17` and `_17b`.
 - **A copy is declared in the chunk that calls it,** not in a header, since
   it's local to its original file.
+- **The number is the chunk that holds the copy,** not its callers'. An
+  original file can span several chunks, so chunks 29 and 30 call chunk_31's
+  `MatRotationSV_31`.
 
 Copies also show where one original file ends and the next begins. A
 function with the same code but another meaning isn't a copy: the class

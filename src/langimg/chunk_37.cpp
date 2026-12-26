@@ -146,7 +146,8 @@ void func_8005C3FC(CModuleMr3 *o, int i);
 int func_8005C424(CModuleMr3 *o, int i);
 int func_8005C46C(CModuleMr3 *o, int i);
 void func_8005C594(void);
-void func_8005C5D8(CModuleMr3 *o, short *v);
+// this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
+void MatRotationSV_37(CModuleMr3 *o, short *v);
 void func_8005C608(void);
 void func_8005CD9C(CModuleMr3 *o);
 // The race's settings (what func_8005CDA4 is given)
@@ -587,7 +588,7 @@ void func_8005C594(void) {
     }
 }
 
-void func_8005C5D8(CModuleMr3 *o, short *v) {
+void MatRotationSV_37(CModuleMr3 *o, short *v) {
     MatRotation((MATRIX *)o, v[0], v[1], v[2]);
 }
 

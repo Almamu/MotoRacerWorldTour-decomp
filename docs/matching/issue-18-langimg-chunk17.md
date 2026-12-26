@@ -61,7 +61,7 @@ global (`D_800C4D78`).
 | Function | State | Notes |
 |---|---|---|
 | `func_80033720` | parked | the bike's state for the frame: the short angle's first loop, a factor's copy (101 of 383 off, wave 3) |
-| `func_80033D1C`, `func_80034A08` | match | a vector's shorts passed on |
+| `MatRotationSV_17`, `MatRotationSV_17b` | match | a vector's shorts passed on |
 | `func_80033D4C` | matches | the view reset |
 | `func_80033E4C` | matches | the view each frame (Group 2d, wave 4: the digit's index decremented at the loop's start, the blink as `&&`) |
 | `func_80034190` | matches | a vector halved, clamped and smoothed |
