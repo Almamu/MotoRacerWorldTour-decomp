@@ -6984,6 +6984,12 @@ compiled with the chunks' own cc1plus flags:
   it took the function from 52 to 32 aligned (group D44). Reread
   `tools/regprio.py`'s references against the source's uses: a count that
   is too high for what the C reads is a loop.
+  A sweep of the other parked game functions found no such `do` left
+  (group D44b, on main after #1082): each `do { } while (0)` in
+  their parked C turned into a plain block, and each pair where a function
+  had six or fewer, 15 functions and 53 `do`s in all, made none of them
+  better aligned. `PoseBlend4`'s fourth `do` costs nothing either way (271);
+  every other removal cost 1 to 102.
   It isn't only for `asm` macros: chunk_54's `func_8007F21C` converts a
   colour to 15 bits with its last steps (`c >>= 8; c &= 0x7C00; k = r |
   g; k |= c;`) in a `do { } while (0)`, presumably a macro of the game's;
