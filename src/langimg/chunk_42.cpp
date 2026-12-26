@@ -384,15 +384,21 @@ static inline void Next42(TrackGateList *secs, int *s, int *pt) {
 // addu $a3, $zero, $zero; OPAQUE(sn) after sn = s gives 662 instructions but 104 aligned), the
 // original's s * 20 in $s5 and sn * 20 in $s2 (here the other way round), its copy of pt in $a0
 // in the search's slots, and t and frac in $s4/$s6 (here $s5/$s7).
+// Group D41b (64 aligned): big declared after pf, so its spill slot is 0x84 between pf's and
+// pe's (the slots go by pseudo number), which also gives t $s4; the copy of the first gate
+// into d written on &d (the original's stores off $sp), which leaves pd fewer uses than frac,
+// so frac takes $s6 and pd $s7. Still left: the mode 2 bound's registers ($a1 for r2's m_0E
+// and the result), the s << 2 shared with sn's, s * 20 / sn * 20 swapped, the copy of pt.
 /* Each AI bike of the run from this one steered along its lane of the track: towards the
  * points ahead, its speed from their records, kept off the track's sides, then moved. */
 int VecAddI(Vector3 *v, Vector3 *a) __asm__("VecAdd");
 void func_80065954(Model42 *m, Game42 *g) {
     Vector3 a, b, c, d, e, f;
     RaceEntry *own = m->m_54;
-    int big = 0x1388000;
     Vector3 *pd = &d;
-    Vector3 *pa = &a, *pc = &c, *pb = &b, *pf = &f, *pe = &e;
+    Vector3 *pa = &a, *pc = &c, *pb = &b, *pf = &f;
+    int big = 0x1388000;
+    Vector3 *pe = &e;
 
     do {
         Track *t = g->m_3EC;
@@ -492,7 +498,7 @@ void func_80065954(Model42 *m, Game42 *g) {
                     Vector3 *p174;
                     int k;
 
-                    VecCopyL42(pd, &t->m_lists[m->m_1FC].m_gates[m->m_200].m_pos);
+                    VecCopyL42(&d, &t->m_lists[m->m_1FC].m_gates[m->m_200].m_pos);
                     VecSub(pd, &a);
                     VecMul(pd, frac);
                     VecShr(pd, 12);

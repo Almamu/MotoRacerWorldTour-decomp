@@ -43,7 +43,7 @@ globals `D_800CB42C`, `D_800CB450`, `D_800CB454` and `D_800CB474`.
 | Function | State | Notes |
 |---|---|---|
 | `func_800653F4` | matched (group 3n) | each linked bike's target speed and speed |
-| `func_80065954` | parked (group 3i) | the AI bikes steered along their lanes: 661 of 662 built (group D41), 96 aligned |
+| `func_80065954` | parked (group 3i) | the AI bikes steered along their lanes: 661 of 662 built (group D41), 64 aligned (group D41b) |
 | `func_800663AC` | matched (group 3ac) | the bikes' direction, velocity and matrix |
 | `func_800671EC` | matches | eight vectors cleared |
 | `func_80067230` | matches | the velocity and position set |
@@ -449,3 +449,19 @@ shared with `sn`'s (one `addu $a3, $zero, $zero` more), `s * 20` and `sn *
 20` in `$s2`/`$s5` the other way round, the original's copy of `pt` in
 `$a0` in the search's delay slots, and `t`/`frac` in `$s5`/`$s7` for
 `$s4`/`$s6`.
+
+## Group D41b: `func_80065954` (96 to 64 aligned)
+
+- The pointer locals' spill slots (0x70-0x88) go by pseudo number: the
+  original has `big` (0x1388000) at 0x84, between `pf`'s and `pe`'s, so
+  it is declared there (`Vector3 *pa = &a, ..., *pf = &f; int big = ...;
+  Vector3 *pe = &e;`). That also gave `t` the original's `$s4` (96 to 76).
+- `pd` and `frac` had each other's saved registers: the original copies
+  the first gate into `d` with stores off `$sp` (`VecCopyL42(&d, ...)`,
+  not through `pd`), which leaves `pd` three uses fewer, below `frac` in
+  global alloc's order (76 to 64).
+
+Left: mode 2's bound (`r2`'s `m_0E` and the result in `$a1`, `r1`'s in
+`$v1`; with the sum written the other way round 62, but with the loads
+in the other order), and D41's list (the last step's `s << 2`, `s * 20`
+and `sn * 20` swapped, the copy of `pt` in the search's slots).
