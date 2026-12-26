@@ -70,7 +70,7 @@ globals.
 | Function | State | Notes |
 |---|---|---|
 | `MotoTurn` | parked | the velocity blended toward the heading; the values at 0x39C, 0x394, 0x3AC, 0xCC: registers, 35 runs |
-| `func_80032A14` | parked | the engine sound's range and the wheelie flags: the motor's copy (PRE's, folded back), 39 off |
+| `func_80032A14` | parked | the engine sound's range and the wheelie flags: the motor's copy kept (reads through `b->m_motor`) but its roles swapped, 22 off aligned |
 | `MotoTyreWear` | matches | the value at 0x500 from the distance |
 | `MotoPlaceAt` | matches | the bike placed and reset |
 | `MotoShouldShiftUp` | matches | whether it's past the upshift point |
@@ -251,3 +251,39 @@ all of them (`--fields`: `lhu 0x110` 1/0).
   `if (b->m_58 == 0) ... else if (== 2) ...`, GCC puts `0x266` in the
   `beqz`'s slot instead (65 off, 537 built). As a `switch` it is 36 aligned.
   Kept. No sibling: the best opcode ranking is 0.25.
+
+## Group D5
+
+- `func_80032A14` from 26 to 22 aligned (37 to 33 off): the `m_58 == 1`
+  arm reads the motor through `b->m_motor` at every use, with no local.
+  GCSE's PRE then keeps the copy the original makes in the `m_16C` test's
+  delay slot (`addu $t1, $a0`), which copy propagation folded back when the
+  arm read it through `m`. A sweep over the arm's six reads (each through
+  `m` or `b->m_motor`, 63 variants) shows the copy stays only with the `d`
+  term's 0x13C and the 0x120 both read through `b->m_motor`; all 16 such
+  forms are 22, so the plainest (no local) is kept. The `m_58 == 2` arm's
+  four reads the same way (15 variants): 22 or 23, kept as it was. Left:
+  in arm 1 the original reads 0x13C (twice) through the copy and 0x120
+  through the load, ours the other way round (the load in `$a2`, the copy
+  in `$a0`); the ratio's copy `t` in `$t1` for the original's `$a2`
+  (`tools/regprio.py`: the arm's motor pseudo, priority 5455, is allocated
+  before `t`, 667, and takes `$a2`); arm 2's copy; and the low gear's
+  targets laid out with the `== 0` case last.
+  - `s` reused for the copy (`s = r;`, the quotient's variable, as the
+    original's `mflo $a2` and `addu $a2, $a3` suggest) gives the original's
+    shape at the top but the registers one along (`$a3`/`$t0` for
+    `$a2`/`$a3`): 32 aligned, and 32 with any of the 63 arm-1 forms.
+  - `t` set later, in `do { } while (0)`, declared after the others, `t =
+    r = ...`, `t * (...)`: 22 to 46.
+  - The low gear's targets through a variable stored once (the original's
+    one `sw $v0, 0x4C0` after the arms), as `if`/`else if` with `== 0`
+    first, nested, a `switch` or an initialised `v`: 34 to 39 aligned; the
+    `== 0` case first with the stores in the arms (`if`/`else if`, `!`, a
+    nested `else`, `m_58` in a local first) 22 aligned but 61 by position:
+    the `m_04` store goes into the `lb`'s load slot and the `beqz` takes
+    `0x266` from the target, where the original leaves the store for the
+    `bnez`'s slot.
+  - Greedy `tools/sweep.py` from the new form, and a 60-minute `-j4`
+    permuter run (base score 825): nothing better. A 60-minute run on the
+    old form found only an uninitialised `m` (its other idea, the reads
+    through `b->m_motor`, is the change above).

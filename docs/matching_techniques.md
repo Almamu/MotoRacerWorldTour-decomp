@@ -6942,6 +6942,26 @@ the words at 8 and 12 in one asm.
   then dies twice and is global alloc's ("A block local that dies twice
   is global alloc's", above); with the line's pointer a variable of its
   own, local alloc ties `r` to `p` and the copy goes.
+  Group D5, what that leaves: in the original `p` dies at the copy and
+  the stepped pointer takes its register, so local alloc saw a copy whose
+  source dies there and still didn't tie it. `combine_regs` only refuses
+  that when the destination isn't local alloc's (it lives in more than one
+  block or dies more than once) or already has a quantity, so `r` was most
+  likely global; but a global `r` takes the dying `p`'s register by copy
+  preference (`r` and `p` merge, 466 instructions) unless the stepped
+  pointer already holds it, and then local alloc has to give `p` and the
+  stepped pointer the same register, which it did only with `p` one
+  variable (its 26 references put it first). With the stepped pointer a
+  variable of its own, `r` reused for the tick's line (two lives, so
+  global) 52 aligned, one `r` over both loops 40, an `r` per loop with a
+  dead store after it 14: the copy goes in each. A sweep of 336 forms of the draw mode's block (the
+  pointer stepped from `p`, the copy or the global, the copy read from
+  `p` or `gPacketNext`, `ADD_PRIM68` given either, the tag through `r`,
+  `*t` or the line, the global's store before or after it, the `ot`
+  block or not) has none under 2. The step as a post-increment of an
+  8-byte pointer (`r = (u32 *)d++;`, the matched `PoseBlend`'s and
+  `AnimSetPoseListed`'s `move`/`addiu` from the copy) is the same code,
+  as there the stepped pointer is a loop's global.
 - **A pointer copied right after its load** (chunk_16's `func_80032A14`
   and `MotoTurn`): the original loads the motor (`lw $a0,
   0x5A0($s0)`), copies it (`addu $a2, $a0`) and reads one field through
@@ -6968,7 +6988,15 @@ the words at 8 and 12 in one asm.
   (or the copy's) between the copy and the use in some way flow later
   deletes as dead; no natural form of that has been found, and arm 1
   reads 0x120 through `m` after the copied 0x13C read in the same block,
-  which rules out a dead store there.
+  which rules out a dead store there. Group D5: with no local at all in
+  arm 1 (every read written `b->m_motor->...`) the copy survives
+  copy propagation and sits in the `m_16C` test's delay slot as in the
+  original (26 to 22 aligned). A sweep over which of the arm's six reads
+  go through `b->m_motor` (63 subsets) shows that what keeps it is the
+  `d` term's 0x13C and the 0x120 both read that way; the rest can use a
+  local or not. The roles come out swapped, though: here 0x13C goes
+  through the first load and 0x120 through the copy, where the original
+  reads 0x13C (both times) through the copy.
 - **A constant argument after an address** (chunk_45: `SfxLoadMenu`,
   `SfxLoadRace`): the original sets a call's third argument (a table's
   address) before its second (the table's count); GCC sets them in

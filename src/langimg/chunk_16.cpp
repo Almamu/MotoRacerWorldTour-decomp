@@ -503,14 +503,16 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_16", MotoTurn);
 #endif
 
 #ifdef NON_MATCHING
-/* 39 off, 539 instructions as the original's. The clamps are nested ?:s
- * (the power into its own variable, the low end of hi through hi), the
+/* 22 off aligned, 539 instructions as the original's. The clamps are nested
+ * ?:s (the power into its own variable, the low end of hi through hi), the
  * three flag bytes read through S8() and the targets stored in each arm
- * (one store after cross-jumping). Left: the original copies the motor
- * after its load (addu $a2, $a0 in the m_16C test's delay slot) and reads
- * its 0x13C through the copy, in the m_58 == 2 and == 1 arms; GCSE's PRE
- * makes that copy for a second b->m_motor load, but its copy propagation
- * then takes it away. And the ratio's registers at the start. */
+ * (one store after cross-jumping). The m_58 == 1 arm reads the motor through
+ * b->m_motor each time, with no local: GCSE's PRE then keeps the copy the
+ * original makes in the m_16C test's delay slot. Left: in that arm the
+ * original reads 0x13C through the copy ($t1) and 0x120 through the load
+ * ($a0), here the other way round ($a2, $a0); the ratio's copy t in $t1 for
+ * the original's $a2; the m_58 == 2 arm's copy; and the low gear's targets,
+ * whose == 0 case the original lays out first. */
 /* The engine sound channel's range from the speed and the motor, its
  * target set by the bike's state; the wheelie and slide flags at 0x4D8 and
  * 0x4D9, the flag 0x4DA when one ends. */
@@ -539,11 +541,9 @@ int func_80032A14(CobjetMotoHumain *b) {
         }
         hi = m->m_13C;
     } else if (b->m_58 == 1) {
-        Motor *m = b->m_motor;
-
-        lo = m->m_13A;
-        if (m->m_16C) {
-            int k = m->m_config.m_setups[m->m_setup].m_tyres;
+        lo = b->m_motor->m_13A;
+        if (b->m_motor->m_16C) {
+            int k = b->m_motor->m_config.m_setups[b->m_motor->m_setup].m_tyres;
 
             if (k == 1) {
                 lo += 0xA3;
@@ -552,15 +552,15 @@ int func_80032A14(CobjetMotoHumain *b) {
             }
         }
         if (!b->m_4D9) {
-            int d = (m->m_13C - lo) * t / 4096;
-            int q = (b->m_steer << 12) / m->m_120;
+            int d = (b->m_motor->m_13C - lo) * t / 4096;
+            int q = (b->m_steer << 12) / b->m_motor->m_120;
 
             int c = q < -0x1000 ? -0x1000 : (q > 0x1000 ? 0x1000 : q);
 
             d = d * abs(c) / 4096;
             lo += d;
         }
-        hi = m->m_13C;
+        hi = b->m_motor->m_13C;
     } else if (b->m_58 == 0) {
         Motor *m = b->m_motor;
 

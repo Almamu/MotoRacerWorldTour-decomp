@@ -489,3 +489,16 @@ write-up).
 - `func_800574EC` (2 aligned, unchanged): 107k iterations, nothing beat
   the base (score 140).
 
+## Group D5
+
+- `func_80057814` (28 aligned, unchanged). The lap compared as
+  `q->m_04 == e->m_04` (or `e->m_04` stored straight from `b->m_lap` with
+  no `lap`): CSE folds it to the same code. `lap`, `who` and `other`
+  each `int`, `s8`, `short`, `u8` or `unsigned` (124 variants): none
+  better. The `-1` tests written against `other` (`w != other`, `t !=
+  (u32)other`, `who != other`) and `who` set before or after `other`: 28
+  or 29. `other` as the parameter `g` (its hard register preference is
+  `$a3`, the original's `other`; the row index through a copy): 34. A
+  60-minute `-j4` permuter run (base score 1280, best 710): its finds
+  drop the `D_800C89FC` test or compute `p + '1'` in a function-scope
+  variable before it (25 aligned but 194 instructions).
