@@ -121,16 +121,30 @@ end:
 }
 
 #ifdef NON_MATCHING
-/* Equivalent. With split addresses (--cflags=-msplit-addresses) it gets
- * the original's frame, registers and la + addu for the voice's fields
- * (D_800C9F7C, the owner field, in $fp for both uses), as func_800128E8
- * needs them; the two volumes are still multiplied in the other order. */
+/* The voices' owner fields (D_800C9F70[i].owner) as an array of their own, as the
+ * original's `la D_800C9F7C` + index: a symbol of unknown size isn't small to cc1, so its
+ * address is split (its %hi kept in $fp, which r has outside the branch, as the original). */
+typedef struct {
+    SlotVoice *owner;
+    u8 pad[12];
+} Owner00b;
+extern Owner00b D_800C9F7C_s[] asm("D_800C9F7C");
+
 /* Starts a voice for a note of the bank (sv->voice gets it, -1 when none
  * was free): its volume, pitch, reverb, sample and envelope. Returns 1
  * when it started one. */
+// 15 aligned, 196 built for 194 (52 aligned before): the owner fields through
+// D_800C9F7C_s, the volumes in locals of their own (as parameters set again, right's was
+// multiplied first) and prog's index added first (the addu's operand order) give the head and
+// the registers to the owner's stores. Left: the original keeps the owner array's full
+// address in $fp (ours its %hi, the %lo added at each use) and the voice's address
+// (D_800C9F70 + 16 * voice) in $a2 for unk8 and unkA, where ours adds the two again (the two
+// extra insns). The owner array declared [24] is small, an unsplit la, but rematerialized:
+// note then takes $fp and r is spilled (53 aligned), as with it through OPAQUE; pinned to
+// $fp (r too or not), 68-97.
 s8 func_80012504(SlotVoice *sv, u8 *note, int pitch, int left, int right) {
     u8 *vab = D_800C4734;
-    u8 *prog = vab + note[0] * 16;
+    u8 *prog = (u8 *)(note[0] * 16 + (int)vab);
     VagAtr *t = (VagAtr *)(vab + (note[0] * 0x200 + 0x820)) + note[2];
     int level = t->vol * prog[0x21] >> 7;
     SpuVoiceAttr attr;
@@ -140,14 +154,14 @@ s8 func_80012504(SlotVoice *sv, u8 *note, int pitch, int left, int right) {
     u16 flags;
     u32 addr;
 
-    left = left * level >> 14;
+    int l = left * level >> 14;
     r = 0;
     voice = sv->voice;
-    right = right * level >> 14;
+    int rt = right * level >> 14;
     addr = ((u16 *)*(u8 **)(vab + 0x1C))[t->vag] << 3;
-    attr.volume.left = left;
-    attr.volume.right = right;
-    level = (ABS(left) + ABS(right)) >> 1;
+    attr.volume.left = l;
+    attr.volume.right = rt;
+    level = (ABS(l) + ABS(rt)) >> 1;
     again = sv->unk1;
     flags = *(u16 *)(note + 4);
     if (!again) {
@@ -166,11 +180,7 @@ s8 func_80012504(SlotVoice *sv, u8 *note, int pitch, int left, int right) {
         int shift;
         u32 mask;
 
-        {
-            SlotVoice **owner = &D_800C9F70[voice].owner;
-
-            *owner = sv;
-        }
+        D_800C9F7C_s[voice].owner = sv;
         D_800C9F70[voice].unk8 = level;
         shift = t->shift;
         if (pitch < 0) {
@@ -211,11 +221,7 @@ s8 func_80012504(SlotVoice *sv, u8 *note, int pitch, int left, int right) {
             if (flags & 0x400) {
                 SpuSetPitchLFOVoice(1, bit);
                 sv[1].voice = voice - 1;
-                {
-                    SlotVoice **owner = &D_800C9F70[voice - 1].owner;
-
-                    *owner = &sv[1];
-                }
+                D_800C9F7C_s[voice - 1].owner = &sv[1];
             }
         }
         attr.mask = mask;

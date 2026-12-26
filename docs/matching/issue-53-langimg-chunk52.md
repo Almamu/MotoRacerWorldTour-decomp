@@ -577,3 +577,21 @@ The second link's `gPacketNext` store moved into its `do` or after
 `q[1]`, `gOtBuffer` read before the store or inside the `do` (the
 original loads it before the store and `gOt` after), with and without
 the tag's pin: 52-79.
+
+## Group D42 (tries, nothing kept)
+
+`DisplayDrawArea` stays at 48 aligned. `tools/localalloc_trace.py` on
+the first branch: the tag (`0x01000000`, both packets' first word) is
+quantity reg 99, 3 references over [6,52), so priority 1 × 3 / 46, and
+`gOt`'s high half (reg 111) 4 over [40,84), 2 × 4 / 44: the high half is
+allocated first and takes `$a2`, the tag gets `$t1`, and `y` (global)
+keeps its incoming `$a2`. The original has the tag in `$a2` and the high
+half in `$t1`, so `y` is copied to `$t1` at the top, which moves every
+register after it. Pins tried: `y` copied to a local pinned to `$9`
+(with `x` to `$10` or not), and those with the first branch's tag pinned
+to `$6`: 63-73 aligned (the pinned sets float up, and the tag's
+store reads `$t1`). The tag would need a priority above the high
+half's (a fourth reference isn't enough: 2 × 4 / 46 is still lower).
+One of the first branch's two links read through the plain `gOt` (so
+each link has a high half of its own, with fewer references), with
+`gOtBuffer` plain too or not: 59-96 aligned, and a `lui` more.

@@ -633,3 +633,21 @@ luid finding above doesn't reach.
 ## Group D38
 
 `func_80071ED8` (26 aligned) read again, not tried this pass.
+
+## Group D42 (tries, nothing kept)
+
+`func_80071ED8` stays at 26 aligned. The original's rotations read again:
+`b` is in `$s2` until the first table index (`andi $v0, $s2, 0xFFF`),
+and `m.t`'s `addiu $s2, $sp, 0xB4` comes right after the first
+`VecRotateGte` (whose two arguments are computed fresh), so `m.t` takes
+the register `b` gives up. Pins, tried for that:
+- The products written out with `register long *mt asm("$18")` set
+  after the first `VecRotateGte` and used for both `VecAdd`s and the
+  second rotation, `r.t` from the frame or through `pr`: 651 built, 187
+  aligned. The frame grows by 8 (a stack temporary at 0xC4) and the
+  object moves to `$fp`, as with the unpinned local (200).
+- The pin inside `MulRot48`, a block around its `VecAdd` (`register long
+  *mt asm("$18") = m->t;`): 649 built, 164. The same block with a plain
+  local through `OPAQUE`: 644 built, 28.
+Every shape that gives `m.t` a pseudo of its own so far grows the frame;
+a pin doesn't change that.
