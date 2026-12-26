@@ -1299,6 +1299,26 @@ nixpkgs#gdb`), break on `mark_target_live_regs` for the target's insn
 uid (`*(int*)(insn+4)`, function name in `current_function_name`) and
 print `res->regs` (`*(int*)(res+4)`) after each phase.
 
+**A `j`'s slot emptied by the branch before it, refilled in reorg's
+second pass.** When an unconditional jump finds nothing to take
+behind it (a load, which never goes in a slot, then a branch), it
+takes the first insn of its target and is redirected past it. Then
+`fill_eager_delay_slots` fills the conditional branch before it from
+its fall-through: the load is skipped and
+`steal_delay_list_from_fallthrough` takes the insn out of the `j`'s
+slot, which stays empty unless the second pass's backward scan finds
+something just before the `j`. An insn before the `j` that the first
+pass can take wins instead, the `j` keeps its target, and the
+insn at the target stays there: if the target is a loop's test that
+the loop's own branch falls into, that branch no longer owns it and
+keeps a `nop`. To watch it: break on reorg.c's `fill_slots_from_thread`,
+`add_to_delay_list`, `delete_from_delay_slot`, `steal_delay_list_from_*`
+and `reorg_redirect_jump` (an insn's uid is `*(int*)(insn+4)`, the
+function in `*(char**)&current_function_name`). chunk_41's
+`func_80063A68` (group D16b): the original has the stolen `a0 = t` in
+the `beqz`'s slot and `at` in the `j`'s, which needs `at` out of the
+first pass's reach and inside the second's (not found).
+
 **A conditional branch inverted after sched2: jump2's `x = a; goto l`
 rewrite.** jump2 (the `-dJ` dump, between sched2 and reorg) turns `if
 (c) goto L; x = a; goto l; L: x = b; ...` into `x = a; if (!c) goto l; L:
@@ -4799,6 +4819,22 @@ both ends in sched1's order (the `.lreg` chain) before suspecting the
 sort. That explained chunk_43's `func_80068900` (a load tied to its
 shift outranks `c->m_28` and takes the `$a0` next to it) and chunk_40's
 `BikeDraw` (group 3x).
+
+**A local that crosses calls takes a saved register; a global copied
+from it takes the same one.** Local alloc gives a quantity that lives
+across a call a call-saved register, in its priority order (`$s0`,
+`$s1`, ...), and a global set by a copy from it then prefers that
+register (`set_preference` reads the local's `reg_renumber`), so the
+copy disappears. So a value that the original keeps in a saved
+register together with its block-local temporaries (a shift, its
+difference, the `mflo`, all in `$s1`) was probably one local chain
+crossing the block's calls, not a global: a global can't be tied to a
+local (`combine_regs` gives up when the set register has no quantity
+of its own), and a global temporary inherits the global's argument
+copy preference instead. A plain copy into a second variable is undone
+by GCSE's copy propagation. chunk_05's `TrackLinePos` (group D16b,
+probed with an empty `asm` copy: the chain takes `$s0`, the byte it
+starts from too).
 
 **Watching local alloc decide: `tools/localalloc_trace.py`.** The
 compilers in `tools/gcc-*-psx` are static i386 binaries with their

@@ -327,3 +327,36 @@ place 24.
 Not it (this pass): `g` or `t` declared `const`, the parameter copied
 into a loop variable, `o->m_54` read into a local for the breaks (32,
 the original reads it each time), no `t` at all (58).
+
+## Group D16b: how reorg fills `func_80063A68`'s slots (2 aligned, unchanged)
+
+Traced under gdb (breakpoints on reorg.c's `fill_slots_from_thread`,
+`add_to_delay_list`, `delete_from_delay_slot`, `steal_delay_list_from_*`,
+`reorg_redirect_jump`). Before reorg both forms have the original's
+layout: `lw a1, 0x1B8(s2)` (`b`), the `j` into the first loop's test, and
+the test starting with `a0 = s1` (`t`, TrackGap's first argument).
+
+- Ours (`at` before the tests): `fill_simple_delay_slots` puts `at` in
+  the first test's `beqz` slot (the nearest insn before it the slot can
+  take). The `j` finds nothing behind it (the `lw` is a load, which
+  never goes in a slot, then the `beqz`), so it takes `a0 = s1` from its
+  target and is redirected past it. `fill_eager_delay_slots` then fills
+  the second `beqz` from its fall-through: the `lw` is skipped, and
+  `steal_delay_list_from_fallthrough` takes `a0 = s1` out of the `j`'s
+  slot, which stays empty in the second pass. With the `j` redirected,
+  the loop's own `bne` owns the test and takes its `a0 = s1` too.
+- `at` set after `b`: the backward scan of the `j` takes it first, so the
+  `j` keeps its target; the second `beqz`'s steal of `at` fails (reorg
+  takes `$s3` as live at the exit), the loop's `bne` doesn't own the test
+  (the `j` still jumps there) and its slot stays a `nop`: 127
+  instructions.
+- The original has both: `a0 = s1` stolen into the second `beqz`'s slot
+  (so the `j` was redirected past it, with `a0 = s1` in its slot, during
+  the first pass) and `at` in the `j`'s slot (a backward fill of the
+  second pass, from just before the `j`). The `at` insn would have to be
+  out of the first pass's backward scan and inside the second's. Nothing
+  found that does that; `at` between the two tests (in the `&&` or an
+  `if` of its own) and `*(at = &o->m_1B4)` as the test give 2 unchanged
+  (the insn still lands before the first test), a `do` around `at` after
+  `b` 23, no `at` (the loop's hoisted invariant, before the `j`) 23 with
+  `o` and `t` swapped again.
