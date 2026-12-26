@@ -398,3 +398,40 @@ copy has to survive to global alloc as a plain `set` of a pseudo set once
 (no asm on it), and lose its register there. What keeps GCSE's copy
 propagation from replacing its uses in the original is still open: a source
 set again on some path would, but `sp` is set once.
+
+## Group D39 (notes, nothing kept)
+
+`func_80036964` (134 aligned). The copy of `sp` the original spills at
+0xDC can come from GCSE's PRE: with the `else` branch written with
+`&o->m_D4` (no `sp2`), its first `o + 0xD4` survives CSE (the branch is
+off CSE's followed path), PRE finds it redundant and puts a copy of
+`sp` after `sp`'s set, but the last copy-propagation pass then folds
+that copy back into `sp`, set only once. A second `sp = &o->m_D4;` at
+the top of the `(u8)(o->m_16C - 4) < 2` branch (also off CSE's path, so
+not deleted as a no-op) stops that: the copy survives, gets no register
+and is stored from `$s5` at 0x78 in the first branch's delay slot,
+exactly the original's `sw $s5, 0xDC($sp)`. But there the second set is
+the redundant one, so the copy serves the turn's four uses and the
+`else` keeps `$s5`, the original the other way round (141 aligned).
+The same set at the `hit` block's start, after `turn:`, before either
+`m_168` test, at the end of that branch or in the `else` itself (with
+`sp`, or `sp2` set there): no copy, or `sp` itself spilled (133-165).
+`Bounce18`, an inline taking the `else`'s pointer (`&o->m_D4` or `sp`):
+no copy (134-136).
+
+`func_80035904` (115 aligned), case 0's pivot. The original's
+`&r` (sp+0x80) is built again at each call and `&rc` too, while `c`,
+`&d` and `r.t` sit in `$s1`, `$s0` and `$s2`. Each call's `&local`
+argument is its own pseudo at expand, and CSE merges the equal ones, so
+ours keeps one for `&r` from `MatRotationSV_18`'s call to `MatMul`'s;
+a pseudo for such an address that gets no register is rebuilt at each
+use (that is how `&rc` comes out, as the original's). `PivotU18`'s
+`d`, `t` and `c` copied into locals pinned to `$s0`, `$s2`, `$s1`:
+those three right, but `&r` then takes `$s3` (113 aligned, 917 built),
+so the original can't have had a pseudo for `&r` across the calls at
+all. `PivotU18`'s parameters in all 120 orders: 115 each. Written out
+(`VecRotate` in the case, an inline for the add and difference):
+122-123. A `do { } while (0)` around `MatRotationSV_18`'s call, the
+translation's zeroing or `MatMul`: 114-123. Kick18's `SAdd18` (the
+original loads the spin's `vx`, `vy` above the angles' copy): its
+operands swapped or loaded first, or written out in `Kick18`: 115-146.
