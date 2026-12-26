@@ -82,7 +82,7 @@ constants; the matched functions build the same with it).
 | `func_80086350` | matches | the camera set at a point |
 | `func_800863CC` | matches | the camera moved to a point over a time |
 | `func_80086424` | matched | the camera's interpolation (Group 5ad) |
-| `func_800865B4` | parked | a model drawn flat in a box, with two lines of text (103 off, 84 aligned) |
+| `func_800865B4` | parked | a model drawn flat in a box, with two lines of text (6 aligned since group D45) |
 | `func_800869E4` | matches | globals reset |
 | `func_80086A38` | matches | a buffer's word |
 | `func_80086A50` | matches | a point and two values set |
@@ -890,3 +890,36 @@ points' pin, the `d` reset or the `do` around `m.m[0][0] = sx`: 41, 58,
   the rectangle's, but the links' reloads then take the free `$t2` for
   `$t3` (the original's `$t2` holds `0x05000000` from the grey bar to
   the box), and the grey bar's registers shift: 79.
+
+## Group D45: `func_800865B4` (31 to 6 aligned)
+
+The prologue is the original's now:
+- **`m_04` and `m_06` read into the points' `mx` and `my`** (31 to 27
+  with `my` alone, 23 with both after the next): the original's `$a3`
+  and `$t3` hold them and later the loop's two `mfc2`s. Declared at the
+  top and set twice, the loads are no longer birthing insns for sched1
+  (not raised), so they stay with the scales' loads, as the original's;
+  the mesh then takes `$t5`. `sched1`'s dump (`-fsched-verbose=5`) shows
+  the load of `m_06` raised (`7f000001`) before.
+- **The mesh's load after `by`'s** (`bx`, `by`, then `s`): the screen's
+  `top` before the mesh, as the original (18 to 17).
+- **The scales' stores without the `do`, both before the translation**
+  (`m.m[0][0] = sx; m.m[1][1] = sy; tx = ...; ty = ...;`): the loop
+  note after the old `do` kept the second product's `mflo` above the
+  stores. Every instruction is then in the original's place (25
+  aligned), only `sx`, `sy` and `ty` in the wrong registers: `ty` (6
+  refs over 32 insns) outranks both scales (8 over 66 and 72) in local
+  alloc and takes `$a1`. A `do` around each store gives the scales the
+  original's registers but puts the barrier back (10).
+- **The scales pinned** (`register int sx asm("$6")`, `sy asm("$5")`):
+  6. `sy` alone: 13; `sx` alone: 20. Tried for `ty` without a pin: the
+  shift in the product's statement, the difference into `y` or `oy`, the
+  move's operand written out, `ty` pinned to `$a3` (29-61).
+
+Left (6, all in the text): the four loads of the first line's position
+take `vx`/`left` and `vy`/`top` in each other's registers (`$a2`/`$a0`,
+`$a1`/`$v0`; the original's `$a0`/`$a2`, `$v0`/`$a1`), and the second
+`FontDraw` reads `m_34` before `gScreen`. Tried: the sums the other way
+round, `y` first, `gScreen` in a local, the fields in locals, `bx`/`by`
+or `mx`/`my` set again (6 to 52); the second line's sums in `x`/`y` or
+through a local `gScreen`: 6.

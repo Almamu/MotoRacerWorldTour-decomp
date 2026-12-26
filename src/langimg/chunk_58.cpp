@@ -829,10 +829,12 @@ static inline void Ident58(MATRIX *m) {
 #ifdef NON_MATCHING
 /* A model drawn flat, scaled to its box on the screen: its points turned
  * into the scratchpad, its faces into flat triangles and quads, then its
- * two lines of text. Parked, 31 aligned since group D43 (the identity's store order, the
- * translation's three moves, ADD_PRIM_E and the faces' count pinned; what is left is the
- * prologue's schedule: the original loads m_06 with m_04, which puts the mesh in $t5 and the
- * points' mfc2s in $a3 and $t3). 56 aligned since group D29: one scratchpad pointer d
+ * two lines of text. Parked, 6 aligned since group D45 (m_04 and m_06 read into the points'
+ * mx and my, the scales' stores without the do and before the translation, the scales
+ * pinned: the prologue is the original's; left: the text's four loads, vx/left and vy/top in
+ * each other's registers, and the second FontDraw's m_34 read before gScreen). 31 aligned
+ * since group D43 (the identity's store order, the
+ * translation's three moves, ADD_PRIM_E and the faces' count pinned). 56 aligned since group D29: one scratchpad pointer d
  * for both loops (the points stepped through it, then set to the scratchpad again as the
  * faces' base), which takes the original's $t0 without the base's pin. 76 off (58 aligned)
  * since group X4 (60 in group D19, with
@@ -846,13 +848,19 @@ static inline void Ident58(MATRIX *m) {
  * move the reads of o past its stores), the translation computed before
  * the rotation's moves. */
 extern "C" void func_800865B4(Mr3Pic *o) {
-    int sx = (o->m_0C.vz << 12) / o->m_08;
-    int sy = (o->m_0C.pad << 12) / o->m_0A;
-    int ox = sx * o->m_04;
-    int oy = sy * o->m_06;
+    // A workaround (group D45): the scales pinned to the original's $a2 and $a1 (local alloc
+    // gives ty, ranked above both, $a1; 18 to 6 aligned)
+    register int sx asm("$6") = (o->m_0C.vz << 12) / o->m_08;
+    register int sy asm("$5") = (o->m_0C.pad << 12) / o->m_0A;
+    // The point's two GTE results' variables, as the original's (its $a3 and $t3): set twice,
+    // the loads aren't raised by sched1 and stay with the scales (group D45)
+    int mx = o->m_04;
+    int ox = sx * mx;
+    int my = o->m_06;
+    int oy = sy * my;
     int bx = gScreen->m_left;
-    Mesh58 *s = ((Model58 *)o->m_00)->m_04;
     int by = gScreen->m_top;
+    Mesh58 *s = ((Model58 *)o->m_00)->m_04;
     MATRIX m;
     int x, y, tx, ty;
     u32 *d;
@@ -861,11 +869,9 @@ extern "C" void func_800865B4(Mr3Pic *o) {
     m.m[2][2] = 0;
     x = o->m_0C.vx + bx;
     y = o->m_0C.vy + by;
-    do {
-        m.m[0][0] = sx;
-    } while (0);
-    tx = x - (ox >> 12);
+    m.m[0][0] = sx;
     m.m[1][1] = sy;
+    tx = x - (ox >> 12);
     ty = y - (oy >> 12);
     GTE_SET_ROT_VA(&m);
     // Three moves, as the original's (its 0's move between the second and third)
@@ -880,8 +886,6 @@ extern "C" void func_800865B4(Mr3Pic *o) {
         register int n asm("$12") = s->m_04;
 
         do {
-            int mx, my;
-
             GTE_LWC2(0, 0, v);
             GTE_LWC2(1, 4, v);
             GTE_RTV0TR58();
