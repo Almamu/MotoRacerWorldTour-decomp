@@ -547,10 +547,16 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_63", AnimDrawKind1);
  * NON_MATCHING: the frame is the original's, 850 instructions where the
  * original has 849, 86 differ aligned (95 before group X1
  * dropped the `do` around the model's shift, 87 to 86 with the model read
- * as a->m_model at each use, no local). Left: m and the face loop's
- * 0x07000000 swap $s4/$s5, the scratchpad's stores at the top come out
- * in another order (the original keeps them in source order, the globals'
- * loads moved up), and AnimDrawKind1's s/bias order and depth sum. The
+ * as a->m_model at each use, no local). Group D21, 86 to 59: m pinned to
+ * the original's $s4 (60; the face loop's 0x07000000 then takes $s5), the
+ * depth sum's z pinned to $a3 with the flags read before its mfc2 and the
+ * two table adds as statements of their own (59). Left: the scratchpad's
+ * stores at the top come out in another order (the original keeps them in
+ * source order, the globals' loads moved up; without the `do` around the
+ * 0x3E8 store everything floats up, 849 built but 81 aligned), the camera's
+ * matrix built in $s4 (lui $s4, where the original loads through $v0), the
+ * depth sum's last adds in $a3 where the original moves to $v1/$v0, and
+ * AnimDrawKind1's s/bias order. The
  * lens product, its quotients and the packet table are AnimDrawKind1's
  * C (the two originals are the same there). */
 /* The scratchpad's words in the loops, read and written through a pointer
@@ -572,7 +578,8 @@ static inline void Sh63(short *p, int v) {
     *p = v;
 }
 
-void AnimDrawKind1Lit(Anim *a, MATRIX *m) {
+void AnimDrawKind1Lit(Anim *a, MATRIX *m0) {
+    register MATRIX *m asm("$20") = m0; // the original's $s4 (pin)
     SVECTOR *pts;
     int zsf3, zsf4;
     AnimChannel *chans;
@@ -847,7 +854,8 @@ void AnimDrawKind1Lit(Anim *a, MATRIX *m) {
                 u_long *q2;
                 int fl;
                 int semi;
-                int z, b;
+                register int z asm("$7"); // the depth's mfc2 into $a3 (pin)
+                int b;
 
                 GTE_LWC2(12, 0, va);
                 vb = sp + o1;
@@ -982,13 +990,14 @@ void AnimDrawKind1Lit(Anim *a, MATRIX *m) {
                         ((u16 *)q2)[14] = uv >> 16;
                     }
                 }
+                fl = f->m_flags;
                 do {
                     GTE_MFC2(z, 7);
                 } while (0);
-                fl = f->m_flags;
+                z += tab[(fl >> 14) & 7];
+                z += tab5[(fl >> 22) & 7];
                 b = (fl << 19) & 0xC0000000;
                 b >>= 27;
-                z += tab[(fl >> 14) & 7] + tab5[(fl >> 22) & 7];
                 z += b;
                 z -= sub.m_10;
                 {

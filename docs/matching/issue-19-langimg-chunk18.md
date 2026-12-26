@@ -293,3 +293,19 @@ original. Its other `--fields` differences (0x14 to 0x1C against 0x74,
 and 0x4/0x8) are the same addresses reached through another base
 (`o + 0x60` in the original).
 
+
+## Group D21: register pins (nothing kept)
+
+- `func_80035904` (121 aligned): case 0's pivot keeps `&o->m_44`, `&d` and
+  `r.t` in `$s1`, `$s0`, `$s2` and builds `&r`, `&rc` and `&n.t` again at
+  each use; here `&r` and `&rc` are kept in saved registers (they pass
+  through `ApplyR18`'s pointer parameters). Pinning `&o->m_44` to `$s1`
+  around the call: 118, nothing else moves. Written out without the
+  inline (`VecRotate(&r, c, &rc); VecAdd(&rc, t); VecSubTo(&d, c, &rc);`),
+  plain 123, through block-local pointers (pinned or not) 240-276 (the
+  parameter moves to `$s5`), through a new inline taking `r` 115 (`&r` is
+  still kept). The other differences are structural (`Kick18`'s `SAdd18`
+  loads in another order, 0x4DC), so this needs the shape first.
+- `func_80036964` (151): the frame is 8 bytes smaller than the original's
+  (0x100 for 0x108), so the stack slots differ throughout; not a pin
+  problem.

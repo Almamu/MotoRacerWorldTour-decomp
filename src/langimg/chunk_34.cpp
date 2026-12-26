@@ -158,6 +158,20 @@ static inline int CountPlayers34(Race *r) {
     return n;
 }
 
+// CountPlayers34 for func_800557C4's record loop: the count pinned to the original's $a1
+static inline int CountPlayers34b(Race *r) {
+    register int n asm("$5") = 0;
+    RaceEntry *first = r->m_entries;
+    RaceEntry *p = &r->m_entries[4];
+
+    do {
+        if (((u32)p->m_flags >> 6) & 1 && (int)(p->m_flags << 26) >> 27 == 1) {
+            n++;
+        }
+    } while (p-- != first);
+    return n;
+}
+
 static inline void PosCopy34(Pos34 *d, Pos34 *s) {
     if (s) {
         d->m_00 = s->m_00;
@@ -252,6 +266,11 @@ int func_80051AE0__ret(void *s, CModuleMr3 *o, int i) __asm__("func_80051AE0");
 int func_8006BFEC__ret(void *c, int a, int b) __asm__("ReplayInputAddEvent");
 // Group X2: i declared in each of the three blocks that use it, the entries' flag loop stepping a
 // pointer (170 -> 153 aligned).
+// Group D21 (134 -> 110 aligned): the m_0C and m_194 loops each with a counter of its own (the
+// original's $a3, not the record loop's $s0: 124), the pointers stepped before the counters (120),
+// and the record loop's player count through CountPlayers34b, its count pinned to the original's
+// $a1 (110). Left: that count's 1 and pointers in other registers, the champion block's -1 and
+// D_800CB190's store scheduled otherwise.
 void func_800557C4(CModuleMr3 *o) {
     int ok;
 
@@ -304,19 +323,24 @@ void func_800557C4(CModuleMr3 *o) {
             Race *r = o->m_race;
 
             RaceEntry *e = r->m_entries;
-            for (i = 0; i < 5; i++, e++) {
+            int j;
+
+            for (j = 0; j < 5; e++, j++) {
                 if (((u32)e->m_flags >> 6) & 1) {
                     e->m_0C += e->m_0E;
                     e->m_0E = 0;
                 }
             }
         }
-        i = 4;
-        do {
-            o->m_race->m_194[i] = o->m_race->m_entries[i].m_04;
-        } while (--i >= 0);
+        {
+            int j = 4;
+
+            do {
+                o->m_race->m_194[j] = o->m_race->m_entries[j].m_04;
+            } while (--j >= 0);
+        }
         if (o->m_race->m_1E3C) {
-            for (i = CountPlayers34(o->m_race) - 1; i >= 0; i--) {
+            for (i = CountPlayers34b(o->m_race) - 1; i >= 0; i--) {
                 RaceEntry *b = Bike34At(o->m_race, o->m_race->m_1E24[i]);
 
                 if (b->m_flagBytes[1] == 3) {
@@ -341,7 +365,7 @@ void func_800557C4(CModuleMr3 *o) {
             RaceEntry *b = o->m_race->m_entries;
             int j;
 
-            for (j = 0; j < 5; j++, b++) {
+            for (j = 0; j < 5; b++, j++) {
                 int lap = o->m_race->m_placeOf[j];
 
                 if (lap != -1 && (b->m_flagBytes[1] == 3 || (int)(b->m_flags << 26) >> 27 != 1)) {

@@ -441,3 +441,10 @@ inline taking the pointer (`MapHeight43(p, &m->m_64)`), the same. The
 cell's kind (`m_220->m_00->m_04 & 7`) is `lb` in the original: GCC
 narrows the `s8 & 7` to `lbu`, also through an `int` local. The hoisted
 stack addresses (above) are still the main difference.
+
+## Group D21
+
+- `func_80068B60` (157 aligned): the locals' addresses saved to the stack
+  at the top are a different set (the original's `0x6C`, `0x3C`, `0x98`,
+  `0x78`...; here `0x2C`, `0x38`) and `$s3`/`$s5` are swapped: the frame's
+  layout first, not pins. Nothing tried.

@@ -618,3 +618,13 @@ Register pins: `first` in `$t5` and `space` in `$s0` give 17, with
 `pal` in `$t8` and `x0` in `$t9` 15, but each pinned variable changes
 the scheduling around it (the font's loads at 0xC0-0xD4 come out in
 another order). Not committed.
+
+## Group D21: register pins
+
+`FontDrawKerned` 112 to 111 aligned (344 to 307 off, 449 to 445 built of
+446), still parked: the line width pinned to the original's `$fp`
+(`register int lw asm("$30");`). The rest is which values are spilled: the
+original keeps the packet's `&p[2]` at 0x5C and reloads it in each glyph,
+where this keeps it in a register, and the reload registers `$t0`/`$t1` are
+swapped throughout. Plain `gOt` for the first read with the pin is 113, for
+the last 122; the glyph pointer pinned to the original's `$a2`, 122.
