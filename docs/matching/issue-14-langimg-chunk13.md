@@ -57,7 +57,7 @@ globals.
 | Function | State | Notes |
 |---|---|---|
 | `MotoGroundAt` | matches | a point checked against the ground |
-| `MotoGroundContacts` | parked | the wheels on the ground: the wheelie's tilt, kind 3's steps and walls, the suspension's travel, the pitch (1390 of 1390 instructions, 8 opcode runs, 42 off aligned: `|s|`'s copy, a few blocks' registers) |
+| `MotoGroundContacts` | matched | the wheels on the ground: the wheelie's tilt, kind 3's steps and walls, the suspension's travel, the pitch (group D24) |
 | `MotoFollowGround` | matches | a vector's height eased |
 | `MotoFollowGround1` | matches | a vector's height eased towards a plane |
 | `func_8002D3C0` | matches | the channel at 0x534's states (wave 4) |
@@ -230,3 +230,25 @@ placed right but the other arm's difference is computed in place, no
 longer hoisted into the `bne`'s slot (39). Left: the store to `0x424` and
 the vectors' addresses (`$s0` for `0xB8`, where the original sets `$a2`
 to `0x98`) around `VecMulToK`, and two `nop`s near the end.
+
+## Group D24
+
+`MotoGroundContacts` matches (19 aligned before), from four source
+changes, each fixing one block:
+
+- **Comparisons written with the original's first load on the left.**
+  The walls' tests `gy >= wy` load the ground's `y` first; the original
+  loads the wheel's first, with the same registers. `wy <= gy` swaps the
+  loads (both walls), and the rear step's `rear < front` written `front
+  > rear` the same way.
+- **The rebound's front read first** (`int fy = b->m_frontWheel.vy;`
+  before `mid` and `o`, `b->m_rearWheel.vy = mid - (fy - mid);`): the
+  original loads it first and subtracts in the order of that statement;
+  the `do { } while (0)` of group 1x is no longer needed (with it, 14).
+  This also gave the original's 1390 instructions (two `nop`s fewer).
+- **The tilt's product in a local after the `0x424` store** (`b->m_424
+  = s; { int q = |dt| * |s| / 4096; pi = &i; ... VecMulToK(pi, q, &h);
+  }`): the store is then scheduled after the `mflo` and lands in the
+  quotient's `bgez` slot, and `&i` after the division, as the
+  original's. The product before the store, with or without a
+  `DELAY_SLOT_BARRIER()`, leaves them as before (4).

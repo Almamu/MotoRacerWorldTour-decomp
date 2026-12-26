@@ -67,22 +67,11 @@ int MotoGroundAt(CobjetMotoHumain *b, CollPos *g, Vector3 *p, Vector3 *n, int y,
     return r;
 }
 
-#ifdef NON_MATCHING
 // Called for their side effect; declared void so $v0 is free around them
 void VecNegToV(Vector3 *d, Vector3 *s) __asm__("VecNegTo");
 void VecDivToV(Vector3 *d, Vector3 *s, int k) __asm__("VecDivTo");
 void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
 void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
-/* 1209 of 1390 instructions differ, 23 aligned (1391 built) since group X2:
- * VecNegTo, VecDivTo, VecSubTo and VecAddTo called through void aliases
- * (56 aligned before). Since group X1:
- * the next state read as b->m_nextState at each use, no local for it
- * (MotoPoseParts's finding). 961 off, 67 aligned before (on main the 42
- * below had drifted to 67). Earlier: 961 of 1390, 42 aligned (1189 off, 78 aligned before
- * group 1x's greedy sweep: the two vector helpers called as void, a do and
- * a split). Group D20b, 23 to 19 aligned: a copy of a (aa, OPAQUE) for the limit's test and
- * the other arm's difference, the original's $a3. Left: the store to 0x424 and the vectors'
- * addresses around VecMulToK, and two nops near the end. */
 /* The bike's wheels on the ground (from chunk_38): the front and back
  * contacts' points (pf, pb) and normals (nf, nb), each taken when its
  * normal points up. On a bike (not kind 3) moving or on the ground with
@@ -230,9 +219,15 @@ void MotoGroundContacts(CobjetMotoHumain *b, Vector3 *p0, Vector3 *n0, Vector3 *
                 s = -s;
             }
             b->m_424 = s;
-            pi = &i;
-            pt = &t;
-            VecMulToK(pi, (dt >= 0 ? dt : -dt) * (s >= 0 ? s : -s) / 4096, &h);
+            {
+                // The product in a local after the store, so the store is scheduled after the
+                // mflo (in the quotient's bgez's delay slot) and &i after the division
+                int q = (dt >= 0 ? dt : -dt) * (s >= 0 ? s : -s) / 4096;
+
+                pi = &i;
+                pt = &t;
+                VecMulToK(pi, q, &h);
+            }
             VecDivToV(pt, pi, 0x1000);
             VecAddToV(pi, &b->m_frontWheel, pt);
             VecCopyL(&b->m_frontWheel, &i);
@@ -438,7 +433,7 @@ void MotoGroundContacts(CobjetMotoHumain *b, Vector3 *p0, Vector3 *n0, Vector3 *
                 } else {
                     b->m_52C[2] = 0;
                 }
-            } else if (b->m_52C[2] && b->m_frontGroundY >= b->m_frontWheel.vy &&
+            } else if (b->m_52C[2] && b->m_frontWheel.vy <= b->m_frontGroundY &&
                        b->m_frontGroundY - 0xAAAA < b->m_frontWheel.vy) {
                 b->m_52C[2] = 0;
             }
@@ -452,7 +447,7 @@ void MotoGroundContacts(CobjetMotoHumain *b, Vector3 *p0, Vector3 *n0, Vector3 *
                 } else {
                     b->m_52C[3] = 0;
                 }
-            } else if (b->m_52C[3] && b->m_rearGroundY >= b->m_rearWheel.vy &&
+            } else if (b->m_52C[3] && b->m_rearWheel.vy <= b->m_rearGroundY &&
                        b->m_rearGroundY - 0xAAAA < b->m_rearWheel.vy) {
                 b->m_52C[3] = 0;
             }
@@ -472,7 +467,7 @@ void MotoGroundContacts(CobjetMotoHumain *b, Vector3 *p0, Vector3 *n0, Vector3 *
             if (b->m_52C[3] && old250 < b->m_rearGroundY) {
                 b->m_rearGroundY = old250;
                 VecCopyL(&b->m_rearNormal, &o260);
-                if (b->m_rearWheel.vy < b->m_frontWheel.vy) {
+                if (b->m_frontWheel.vy > b->m_rearWheel.vy) {
                     VecSubToV(&h, &b->m_3D0, &b->m_rearWheel);
                     h.vy = 0;
                     if (VecDotShift(&b->m_rearNormal, &h, 17) > 0) {
@@ -495,12 +490,12 @@ void MotoGroundContacts(CobjetMotoHumain *b, Vector3 *p0, Vector3 *n0, Vector3 *
                 b->m_frontWheel.vy = top;
                 b->m_nextState->m_frontDown = 1;
                 if (b->m_58) {
+                    // the front wheel read first, as the original loads it
+                    int fy = b->m_frontWheel.vy;
                     int mid = b->m_nextState->m_pos.vy;
                     int o = b->m_rearWheel.vy;
 
-                    do {
-                        b->m_rearWheel.vy = mid - (b->m_frontWheel.vy - mid);
-                    } while (0);
+                    b->m_rearWheel.vy = mid - (fy - mid);
                     if (o < b->m_rearWheel.vy) {
                         b->m_rearWheel.vy = o;
                     } else {
@@ -638,9 +633,6 @@ void MotoGroundContacts(CobjetMotoHumain *b, Vector3 *p0, Vector3 *n0, Vector3 *
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_13", MotoGroundContacts);
-#endif
 
 /* On both wheels (MotoLanding): a velocity v going into the ground (of
  * normal n) turned along it, by k of the difference (the suspension's
