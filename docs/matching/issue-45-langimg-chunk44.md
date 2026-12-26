@@ -6,7 +6,7 @@ the first free place kept, arrays of them made with `new`, the
 position of a sound on the screen, and the channels' resets. One file,
 `src/langimg/chunk_44.cpp`, 0x800692EC-0x8006B3B0.
 
-50 functions: 48 match, 2 are parked.
+50 functions, all matching (the last, `func_800692EC`, in group D20d).
 
 The "sound objects" turned out to be the HUD's items (texts and sprites drawn
 on a screen; include/langimg/hud.h): `HudItem`, `HudText`, `HudSprite`, their
@@ -373,3 +373,30 @@ an `OPAQUE` on it, a copy out of a pinned multiply, a ternary or a
 block-local multiply: no better), and the quotient by 25736 is built in
 `$a1` for `$v1` (five; the quotient pinned to `$v1` moves the
 schedule, 12-14; unpinning the clamp, 13-14).
+
+## Group D20d
+
+`func_800692EC` matches (10 aligned before). The two register
+differences left by group D20c:
+
+- The turn `a` in `$a0`: pinned (`register int a asm("$4")`), with the
+  product built in a pseudo `p` and copied (`a = p`; pinned and assigned
+  directly, the whole product is built in `$a0`). The quarter's division
+  needs the original's copy into `$v0`: `a / 4` of the pinned value drops
+  it, and a copy behind `OPAQUE` divided by 4 takes `$v1` (its
+  preferences no longer include `$v0`). The rounding written by hand on
+  the `OPAQUE` copy, `a2 >= 0 ? a2 >> 2 : (a2 + 3) >> 2`, gives the
+  original's code. The same without the `OPAQUE`, or without the pin:
+  worse (5 to 160 off).
+- The quotient by 25736 in `$v1`: `tools/localalloc_trace.py` shows
+  local alloc trying the quotient over its life stretched by an insn
+  either side (`fake_birth`/`fake_death`), where `$v1` is held by the
+  pinned clamp's last use (the shift) before and by the next block's
+  `m_330` load after (allocated first, over its own stretched life). In
+  the original the clamp was a global pseudo, which local alloc doesn't
+  see. The quotient pinned to `$v1` (`register int z asm("$3")`) with the
+  shift no longer pinned to `$a0` matched; with the shift pinned the
+  schedule moves (12). On the way: the `m_54` load taken out of the
+  `do { } while (0)` (raising its priority over the quotient's) gave the
+  quotient `$v1` with the clamp unpinned, but the clamp then took `$a0`
+  (its preference from the pinned shift).
