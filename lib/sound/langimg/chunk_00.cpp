@@ -276,23 +276,28 @@ int func_80011F84(void) {
 }
 
 #ifdef NON_MATCHING
-/* Equivalent; the original tests both bytes at the bottom of the loop
- * (this build only the first, entering at the bottom), and reads the
- * entry's byte signed for its zero tests (lb) and unsigned for its value
- * at the loop's entry (20 off aligned) */
+/* Equivalent; the original's loop has both bytes' tests at its bottom and
+ * a copy of them before it, where here jump.c's cross-jumping merges the
+ * bottom's test of the entry's byte into the copy's (19 off aligned,
+ * docs/matching/issue-1-langimg-sound.md, group D1d) */
 /* Compares a name with a directory entry's, ignoring case: 0 if equal.
  * The byte is range-checked unsigned, then compared sign-extended. */
 #define LOWER(c) ((u32)((c) - 'A') < 26 ? (s8)(c) + 0x20 : (s8)(c))
 int func_80011FCC(const char *name, DirEntry *entry) {
     const u8 *a = (const u8 *)name;
-    const u8 *b = (const u8 *)entry->name;
+    const s8 *b = (const s8 *)entry->name;
     int r = 1;
     int ca;
     int cb;
 
-    while ((ca = *a) != 0 && (cb = *b) != 0 && LOWER(ca) == LOWER(cb)) {
-        a++;
-        b++;
+    while ((ca = *a) != 0 && *b != 0) {
+        cb = *(const u8 *)b;
+        if (LOWER(ca) == LOWER(cb)) {
+            a++;
+            b++;
+        } else {
+            break;
+        }
     }
     if (*a == 0 && *b == 0) {
         r = 0;
