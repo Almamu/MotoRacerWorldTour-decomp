@@ -814,3 +814,26 @@ the vtable for the tenth symbol taken from `D_800C5CB8` itself (172),
 constructor (79; 2), and the declaration order of `c0`-`c5`, `an*`
 and `dbg` (eleven orders, 2 to 18: the spill slots and saved registers
 move, never the store).
+
+## Group D30 (tries, nothing kept)
+
+`CModuleMenuStart` (2 aligned, unchanged). Group D28c's reading (a
+variable's set gets a later luid when it is declared after the first
+call, and a pseudo crossing calls has no anti-dependence on the call
+before it) tried on `c5`, `c4` and `an1`: `c5` declared at its
+assignment, or (with no initializer) at the function's top, after
+`func_80046B78`, after `c0`'s or after `c3`'s statement: all 2;
+`an1` declared at its assignment 16; `an1`, `c4` and `c5` there 13.
+The luid can't decide this one: in sched2's trace (block 2, `T-124`)
+the spill store (insn 296) is the only memory-unit insn of its priority
+group, and `schedule_select` takes the largest potential hazard before
+the rank (and so the luid) matters. Its consumers are only the vtable's
+store (the output dependence) and the `memset` call. Every insn between
+the call to `__6Cobjet` and the `memset` depends on that call alone
+(anti or true), so all have priority 1 and none depends on the store.
+For the original's order the `addiu $s0`, an argument move or the
+vtable's address would have to depend on the store, or the store be in
+an earlier sched block; no source form found gives either. The
+original's `0x304`/`0x308` slots are read only by the `DEL27`s' null
+tests; the vtables come from `$s1`/`$s3` (the inlines' pointers), as in
+ours.

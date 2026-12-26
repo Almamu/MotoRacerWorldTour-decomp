@@ -593,3 +593,20 @@ the product folded into one statement (3) or the whole sum in one (63),
 the shift into the dead parameter `lane` (41: `lane` is global, so the
 byte isn't tied to it, but its life from the entry moves the other
 registers).
+
+## Group D30 (tries, nothing kept)
+
+`TrackLinePos` (2 aligned, unchanged). The `w = w1 << 9; w -= w0 <<
+9;` form (11 aligned, `w1 << 9` in `$s1` as the original's) read in
+`-dS`: in sched1 (backwards) the unraised shift (insn 329, priority 4)
+is the only insn ready at `T-50`, the cycle the second heading's `lh`
+(insn 237) is waited for, so the shift fills that load delay and lands
+between the `lh` and its store to `r1.vz`. That lengthens the `lh`'s
+life: local alloc gives it `$v1` and the next index `$v0` (the
+original's `$a0`/`$v1`), sched2 then sees one more priority on that
+index (insns 251-255, 8 for 7) and places `&r2`'s `addiu $s0` late
+(`0x104`; the original's `0xAC`). `w`'s first set moved in the source
+(before `r1`, after `r1.vx`, right after the byte's read) and `w`
+declared at the top, before the sections, after the vectors or at its
+first set: all 11, the same code. The shift's place comes from the
+load's delay, not from its luid.

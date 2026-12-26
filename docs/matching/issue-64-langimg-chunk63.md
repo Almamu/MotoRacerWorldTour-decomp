@@ -642,3 +642,11 @@ with the `do` around its store kept: 849 built, the original's count,
 `D_800CBCA4` in a local for both of its reads: no change. Without the
 `do` (81-82, 849 built) every global's load floats above the colour
 stores.
+
+## Group D30 (not changed)
+
+`AnimDrawKind1` (10 aligned). Group D28c's call-crossing rule has
+nothing to act on in the top block: no call comes before it (the first
+`jal`, `ClearOTagR`, is after it). Its order is set by the two
+`do { } while (0)`s' loop notes, which split the block into regions
+(group D24c).

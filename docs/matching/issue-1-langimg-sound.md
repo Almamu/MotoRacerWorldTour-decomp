@@ -575,3 +575,15 @@ the define), and so compared the original's instructions with
 themselves. Several variants "matched" that way, and three functions
 were unparked on it before the build said otherwise. It now refuses
 both cases (matching_techniques.md, "Pitfalls").
+
+## Group D30 (tries, nothing kept)
+
+`func_800133A0` (9, unchanged). The slot computed as `h * 20` (or
+`h * sizeof`) and then added to the table in a second statement, each
+with five bodies (the serial and the flags read into locals first, the
+flags' store last or before the serial's, the slot's stores before or
+after `h`'s): 18 to 25. In those builds the slot's two stores still come
+first: the two sets are folded back into one sum with the table's
+symbol, so alias.c still finds `D_800CA0F8` as the base. With the plain
+slot and the flags read into a local after `h`: 9, the parked form's
+count.
