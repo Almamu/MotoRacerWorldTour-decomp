@@ -3,6 +3,7 @@
 #include "langimg/vrm.h"
 #include "langimg/cobjet.h"
 #include "gte.h"
+#include "match.h"
 #include "langimg/ui.h"
 #include "langimg/seq.h"
 #include "langimg/screen.h"
@@ -685,24 +686,20 @@ int CobjetTextAlign(int *item) {
 }
 
 #ifdef NON_MATCHING
-/* Scheduling (22 off, 4 aligned; 94 off, 40 aligned before group 1ac). The body in the function
- * itself, the pos and difference reads with the first word through the struct and the others
- * through a pointer (as CobjetDrawPrim; pos's pointer a function-level local set after the do,
- * the permuter's find in group 1af), the calls through inlines so their stack addresses are
- * recomputed, the ZSF as single ctc2s and the vertex's 0s as constants (no register pins: the
- * struct copy then takes the original's $t1-$t3) give the original's instructions. The identity
- * through an inline taking &m puts that address in $a1 only with the do around it; without it
- * sched1 hoists the address above pos's copy and it's $v1 with a copy into $a1 (6 aligned, one
- * insn more). Left: the do's block boundary keeps the sxy copy and the reads of pos out of the
- * identity's stores, where the original's scheduler interleaves them. */
-// The identity, by pointer
-static inline void Ident03(MATRIX *p) {
-    p->m[0][0] = p->m[1][1] = p->m[2][2] = 0x1000;
-    p->m[0][1] = p->m[0][2] = 0;
-    p->m[1][0] = p->m[1][2] = 0;
-    p->m[2][0] = p->m[2][1] = 0;
-}
-
+/* Scheduling (2 off, 1 aligned; 4 aligned before group D25b, 40 before group 1ac). The body in the
+ * function itself, the pos and difference reads with the first word through the struct and the
+ * others through a pointer (as CobjetDrawPrim; pos's pointer a function-level local set after the
+ * identity, the permuter's find in group 1af), the calls through inlines so their stack addresses
+ * are recomputed, the ZSF as single ctc2s and the vertex's 0s as constants give the original's
+ * instructions. The rest is sched1's and is held with workarounds (group D25b):
+ * - &m in $a1, the stores through it: o is read through a copy pinned to $a1 (so pos's copy reads
+ *   the hard register, and &m's set into it can't move above the copy), &m in a local pinned to
+ *   $a1 behind OPAQUE (so CSE doesn't put it back in a pseudo copied into $a1);
+ * - the view's copy into $s0 first: a DELAY_SLOT_BARRIER() before the body keeps the parameters'
+ *   copies above it (else the copy sinks below pos's, raised to the call's $a0 move);
+ * - sxy's copy into $s1 among the identity's stores: a local behind OPAQUE after the barrier.
+ * Left: that copy comes before pos.vx's load, not after (sched2: the two tie, and the load wins
+ * on its function-unit hazard or its luid in every placement tried). */
 static inline void Mul03(MATRIX *a, MATRIX *b, MATRIX *c) {
     MatMul(a, b, c);
 }
@@ -724,11 +721,20 @@ void CobjetScreenPosition(MATRIX *view, Cobjet *o, long *sxy) {
     int tx, ty, tz;
     int r;
     Vector3 *p;
+    long *s;
+    register MATRIX *q asm("$5");
 
-    pos = o->m_pos;
-    do {
-        Ident03(&m);
-    } while (0);
+    DELAY_SLOT_BARRIER();              // the parameters' copies above the body
+    register Cobjet *oo asm("$5") = o; // pos's copy reads $a1 itself
+    pos = oo->m_pos;
+    s = sxy;
+    OPAQUE(s); // its copy into $s1 below the barrier
+    q = &m;
+    OPAQUE(q); // the stores through $a1, not a pseudo
+    m.m[0][0] = q->m[1][1] = q->m[2][2] = 0x1000;
+    m.m[0][1] = m.m[0][2] = 0;
+    m.m[1][0] = m.m[1][2] = 0;
+    m.m[2][0] = m.m[2][1] = 0;
     p = &pos;
     {
         long x = pos.vx;
@@ -739,7 +745,7 @@ void CobjetScreenPosition(MATRIX *view, Cobjet *o, long *sxy) {
         m.t[1] = y;
         m.t[2] = w;
     }
-    Mul03(view, &m, &rot);
+    Mul03(view, q, &rot);
     {
         long x = m.t[0];
 
@@ -779,7 +785,7 @@ void CobjetScreenPosition(MATRIX *view, Cobjet *o, long *sxy) {
     GTE_MTC2(0, 1);
     GTE_RTPS();
     GTE_MFC2(r, 14);
-    *sxy = r;
+    *s = r;
 }
 #else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_03", CobjetScreenPosition);
