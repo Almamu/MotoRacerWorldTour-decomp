@@ -343,3 +343,23 @@ aligned), so that flag isn't the answer either.
    their draw block inside the block. With the function's `a` reused
    for both, the registers of `a` and the roll's bound were swapped
    (9 to 0).
+
+## Group D8
+
+`MotoSuspensionPitch` (107 aligned) is the same case as `MotoPoseParts`:
+the original loads the motor (`lw $t2, 0x5A0`, read once for `m_14C`),
+copies it in the clamp's delay slot (`addu $t5, $t2`), reads the first
+spring through the copy, and reads the join's `m_14E` and the second
+spring through the load (reloaded into it after the `m_pitchDamping`
+store). The parked C (`m` for the whole function) has the same two
+registers with the roles swapped: the spring through the load, the
+copy for the join. With no `m` (every read `b->m_motor->...`) the roles
+come out as the original's, the `lhu` of `m_14E` kept from `w`'s read
+goes (read again with `lh`, as the original), but the allocation moves
+one along (the bike in `$t2` for `$t1`: the next state's copy for the
+second spring takes `$t0` first), and the count is 156. Block-local `m`s
+in either spring fold to the same; a greedy sweep from it gets 154.
+What is left besides the registers: both inner `MULSHIFT`s' results
+copied out of `$s0` (`addu $v0, $s0`) before the outer one's shift
+constant takes `$s0`, i.e. the original is one register short there.
+Kept as it was (107).

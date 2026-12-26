@@ -2876,8 +2876,13 @@ the `addiu` stays.
   CSE reads through `mo`, and a copy written in the source is folded
   back. chunk_15's `MotoPoseParts` (15 aligned to a match, with the
   clamp and block-local forms in docs/matching/issue-16-langimg-chunk15.md).
-  Chunk_16's `func_80032A14` and `MotoTurn` (Open problems) look like
-  the same case.
+  Chunk_16's `func_80032A14` is the same case: with every arm's motor
+  read that way the copies and their roles are the original's (22 to 18
+  aligned, then 3 with the ratio copied back into its variable); and
+  `MotoTurn` 241 to 205 with all six `m = b->m_motor;` dropped (group D8,
+  docs/matching/issue-17-langimg-chunk16.md). A local dropped in one arm
+  only can be worse: two arms that end the same way are cross-jumped
+  until both read through the member (func_80032A14's arm 2 alone, 23).
   Group X1 swept it (each pointer local set once from a member access,
   written out at every use) over the parked functions: chunk_13's
   `MotoGroundContacts` 67 to 56 aligned (`b->m_nextState`), chunk_35's
@@ -7218,7 +7223,9 @@ the words at 8 and 12 in one asm.
   docs/matching/issue-69-langimg-chunk68.md.
 - **A pointer copied right after its load** (chunk_16's `func_80032A14`
   and `MotoTurn`; chunk_15's `MotoPoseParts` matched with no local for
-  the motor at all, see "Pointers and locals"): the original loads the motor (`lw $a0,
+  the motor at all, see "Pointers and locals"; group D8 then got
+  `func_80032A14`'s copies and roles right that way in every arm, 3
+  aligned, the rest of this entry is from before): the original loads the motor (`lw $a0,
   0x5A0($s0)`), copies it (`addu $a2, $a0`) and reads one field through
   the copy past an `if`, the rest through the first register. Reading
   `b->m_motor` again there makes GCSE's PRE insert exactly that copy

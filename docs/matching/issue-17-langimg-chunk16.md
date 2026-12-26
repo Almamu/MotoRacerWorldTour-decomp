@@ -297,3 +297,40 @@ all of them (`--fields`: `lhu 0x110` 1/0).
   `sw` already scheduled into the load delay). Written with the 0 case
   first or as `!b->m_58`: 22 still (537 instructions, reorg the same), 32 for the
   `switch` (545 instructions).
+
+## Group D8
+
+#916's finding (MotoPoseParts: no local for the motor, every read
+`b->m_motor->...`) applied to both parked functions.
+
+- `func_80032A14`: 22 -> 3 aligned (33 -> 13 off), in three steps.
+  - Every arm reads the motor through `b->m_motor` (arm 2's `m` and the
+    `m_58 == 0` arm's `m` dropped as well as arm 1's; the `b->m_state`
+    local of the state arm too): 22 -> 18. Arm 2 then makes the
+    original's copy in the `m_16C` test's delay slot (`addu $a2, $a0`),
+    and in arm 1 the roles come out right: the copy reads 0x13C (both
+    times) and the load 0x120, as the original's `$t1`/`$a0`. With arm 2
+    alone written that way its `hi` read was cross-jumped into arm 1's
+    tail (23); the two arms need each other.
+  - The clamped ratio copied back into `s` (`s = r;` before `lo = 0`,
+    the arm 1 term `* s /`, no `t`): 18 -> 6. The quotient, the ratio's
+    copy and arm 1's constant 2 then take the original's `$a2`, `$a2`
+    and `$t0`. Group D5 tried `s = r` with arm 1 alone read through
+    `b->m_motor` (32); with every arm read that way it is the fit.
+  - The motor's bound in the `m_58 == 0` arm compared as
+    `hi > b->m_motor->m_13C ? b->m_motor->m_13C : hi`: 6 -> 3 (the
+    `lh`, the `slt` on `$s2` and the `addu` in the delay slot). As
+    `m_13C < hi` (before), `hi <= m_13C ? hi : m_13C` (6) or an
+    `if`/`else if` (26) not.
+  - Left: the low gear's targets (`m_4B8.m_08` when `f` is 0). The
+    original tests `m_58 == 0` first (`bnez`, the `m_04` store in its
+    delay slot, a `j` to the join with 0x266 in its slot). Written `== 0`
+    first in every order of the other two tests (12 chains), nested, as a
+    `switch`, a ternary, or with the `m_04` store after the chain: 3 at
+    best, GCC branching to the join with 0x266 in the `beqz`'s slot and
+    the store scheduled into the `lb`'s load delay. The permuter (30
+    minutes from the 3): its best is the `== 0` case first again (as
+    `!(b->m_58 != 0)`), the same 3.
+- `MotoTurn`: 241 -> 205 aligned. The six `m = b->m_motor;` assignments
+  dropped and every read written `b->m_motor->...` (no `m` left). One at
+  a time they give 219 to 241; all six together 205.
