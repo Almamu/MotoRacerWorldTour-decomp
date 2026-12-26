@@ -562,17 +562,18 @@ struct Area58 {
 // saved registers (88 aligned, group D4; 73 since group X1: SET_AREA58 a plain block rather than a
 // `do`, and the width's decrement without its `do`; 70 since group D20e, 460 built for 458; 61
 // since group D20f, 458 built: the first area's link through locals; 60 since group D37, 459
-// built: the first area's link as ADD_PRIM_E on the global).
+// built: the first area's link as ADD_PRIM_E on the global; 42 since group D46: the first area's
+// and the box's pointers block locals, h decremented first).
 // gPacketNext through a one-field struct alias for the middle packets: GCC takes a plain scalar
 // global for one the packets' stores can't reach and keeps it in a register, the original reloads
 // it before each link. The two draw areas read the plain global for their links and steps: their
 // stores (a struct's fields, or offsets off the pointer) can't reach it, and GCSE turns the reads
 // into the copies of the packet pointer the original links and steps through. The images read
-// as an array field for the base-first address. Left: the packet pointer p is one pseudo in $t2
-// where the original has $a2/$a3/$v1 per section (block-local p's: 79 aligned, the links' reloads
-// then take $t2 for $t3), the first area's gPacketNext load before the rectangle's loads, the
-// rectangle's h and w loads, the last area's copy after the gOt load's delay slot, and the grey
-// bar's registers.
+// as an array field for the base-first address. Left: p (the grey bar to the last area) is one
+// pseudo in $t2 where the original has $a3 (grey bar) and $v1 (after the links); the grey bar's
+// as a block local takes $a2 and its 0x28404040 store moves up, so 0x05000000 gets $t1 and the
+// links' reloads take the free $t2 for $t3 (64 aligned); the links' temporaries, and the last
+// area's copy after the gOt load's delay slot.
 struct Img58x {
     u8 pad[0xC];
     int m_img[3]; // m_0C, m_10, m_14
@@ -587,11 +588,16 @@ void func_80085C28(Set58 *o) {
         u_long *p;
 
         ScreenGetRect(gScreen, &r);
-        r.w--;
+        // h first: the original loads it before w (group D46, 54 to 50 aligned)
         r.h--;
-        p = (u_long *)gPacketNext;
-        SET_AREA58S((Area58 *)p, r.x, r.y, r.w, r.h);
+        r.w--;
         {
+            // The first area's packet pointer a local of its own (group D46, 60 to 54 aligned):
+            // one function-wide p took $t2 in every section, the original's is in $a2, loaded
+            // after the rectangle's fields
+            u_long *pa = (u_long *)gPacketNext;
+
+            SET_AREA58S((Area58 *)pa, r.x, r.y, r.w, r.h);
             // The global passed as is: a memory operand of the asm, which reload copies into
             // $t3 from the packet's $a2 (inheritance), as the original's link copy; the step then
             // gets its own copy, as the original's. ADD_PRIM_E, not ADD_PRIM: the do's loop note
@@ -600,9 +606,9 @@ void func_80085C28(Set58 *o) {
             // outranks the copy, which fills the slot (group D37, 61 to 60 aligned, 459 built: the
             // last area still has its copy after the add, see the notes).
             ADD_PRIM_E(gOt + 1, gPacketNext);
+            D_800C885C = 5;
+            gPacketNext += 12;
         }
-        D_800C885C = 5;
-        gPacketNext += 12;
         D_800C885D = o->m_1E[3];
         func_80077BE4(((Img58x *)o)->m_img[o->m_18[3]], 0x10, o->m_00 - 0x20, o->m_02 - 1);
         D_800C885C = 5;
@@ -694,16 +700,20 @@ void func_80085C28(Set58 *o) {
         ADD_PRIM(gOt + 1, gPN58.m_next);
 
         // The box, in the player's colour
-        p = (u_long *)gPN58.m_next;
-        p[4] = 0x05000000;
-        p += 4;
-        gPN58.m_next = (u8 *)p;
-        p[1] = D_800C8BC4[gGameStatePtr->m_16A0] | 0x28000000;
-        p[2] = (u16)o->m_04 | (o->m_06 << 16);
-        p[3] = ((o->m_04 + o->m_08) & 0xFFFF) | (o->m_06 << 16);
-        p[4] = (u16)o->m_04 | ((o->m_06 + o->m_0A) << 16);
-        p[5] = ((o->m_04 + o->m_08) & 0xFFFF) | ((o->m_06 + o->m_0A) << 16);
-        ADD_PRIM(gOt + 1, gPN58.m_next);
+        {
+            // Its pointer a local of its own as well (group D46, 50 to 42 aligned)
+            u_long *pb = (u_long *)gPN58.m_next;
+
+            pb[4] = 0x05000000;
+            pb += 4;
+            gPN58.m_next = (u8 *)pb;
+            pb[1] = D_800C8BC4[gGameStatePtr->m_16A0] | 0x28000000;
+            pb[2] = (u16)o->m_04 | (o->m_06 << 16);
+            pb[3] = ((o->m_04 + o->m_08) & 0xFFFF) | (o->m_06 << 16);
+            pb[4] = (u16)o->m_04 | ((o->m_06 + o->m_0A) << 16);
+            pb[5] = ((o->m_04 + o->m_08) & 0xFFFF) | ((o->m_06 + o->m_0A) << 16);
+            ADD_PRIM(gOt + 1, gPN58.m_next);
+        }
 
         // Drawing kept to the box
         {
