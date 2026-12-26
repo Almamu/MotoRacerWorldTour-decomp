@@ -4,6 +4,7 @@
 #include "langimg/bike.h"
 #include "mulshift.h"
 #include "langimg/vecmath.h"
+#include "match.h"
 
 /* The game's code built with GCC 2.91.66: more of the bike
  * (docs/matching/issue-17-langimg-chunk16.md). */
@@ -68,38 +69,11 @@ static inline void LinkCopy(RacePos *d, RacePos *s) {
 #define S8(f) (*(s8 *)&(f))
 #define CLAMP16(x, lo, hi) ((x) < (lo) ? (lo) : ((x) > (hi) ? (hi) : (x)))
 
-#ifdef NON_MATCHING
-/* Written from the asm and parked: 1078 of 1349 instructions differ, but
- * nearly all of it is registers (the bike in $s3, the original's $s4): the
- * original keeps the velocity's address in two saved registers ($s7, and a
- * copy in $s3 that's later the address of a stack vector), so the sound
- * value from func_80032A14 is spilled to 0xA0 and the frame is 8 bytes
- * larger. Left in the shape (35 runs): the 0x45C pointer set again after
- * the if/else chain, copies of the motor and of its m_130 made for the
- * blend, the clamp of the doubled speed ratio (the bound loaded into the
- * result first). Group 2o: the clamp's m_110 read through b->m_motor
- * again, so it is loaded again (lh) as in the original (252 to 244
- * aligned), and VecPerpY called through a void alias (241). Group D8:
- * the motor read through b->m_motor at every use, no local (205). Group
- * D14 (185): the slide's time divided by 4000 (the original's sra 8), the
- * gate stored in each arm (one store after cross-jumping), the clamped
- * factor in a local before VecMulFix and the steering's c in one MULSHIFT.
- * Group D41 (25 aligned, 1346 built): the blend's divisor m_130 read again
- * (z2: the original's copy in $t1, which makes the block copies' scratch
- * registers $t3-$t5), lim from g * 2 in two statements with g scaled in
- * place, the speed ratio's clamp on a copy (rr = r), and the yaw's step in
- * dl (the variable reused, shifted in place). Group D41b (2 aligned, 1348
- * built): u set in the last arm's body, not before its test, and the
- * spin arm's n set in its body with its later uses written &b->m_turnDir
- * (both computed before the tests, GCSE's PRE found the join's u redundant
- * and hoisted it to the m_4DA arm's entry); the VecDivTo calls in the
- * original's order with &p50 and &p70 in pointers set before VecMulToK
- * (the original's $s3 and $s2: without them the swap frees a saved
- * register and snd is no longer spilled); and the m_20 test through a
- * block local (fl), which gives its load $v0 ahead of the motor's. Left:
- * the spin arm's pointer is computed into $s5 and copied to $s1 in the
- * original (n = u there makes CSE use u throughout, and its two tails are
- * then cross-jumped with the last arm's). */
+/* Matched over groups 2o to D41c (docs/matching/issue-17-langimg-chunk16.md):
+ * the motor read through b->m_motor at every use, its m_130 read again for
+ * the blend's divisor (z2), u set in each arm's body (so PRE keeps the
+ * join's own), &p50/&p70 in pointers before VecMulToK, the m_20 test in a
+ * block local, and the spin arm's pointer through u behind OPAQUE. */
 
 /* The bike's velocity blended toward its heading and slowed, then the
  * values at 0x39C, m_yawStep, m_yaw and 0xCC set from the speed, the slide
@@ -239,9 +213,14 @@ void MotoTurn(CobjetMotoHumain *b) {
         }
     } else {
         if (b->m_spinTime > 0 && b->m_spin) {
-            Vector3 *n = &b->m_turnDir;
+            Vector3 *n;
             int k;
 
+            // The original computes the pointer into u's $s5 and copies it to n's $s1. OPAQUE
+            // keeps the two apart: without it CSE takes n for u (or combine folds the copy away)
+            u = &b->m_turnDir;
+            OPAQUE(u);
+            n = u;
             v = h;
             p50.vx = v.vz;
             p50.vy = 0;
@@ -516,9 +495,6 @@ void MotoTurn(CobjetMotoHumain *b) {
         b->m_CC = (b->m_CC + b->m_motor->m_100 * o / 4096) / 2;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_16", MotoTurn);
-#endif
 
 /* The clamps are nested ?:s (the power into its own variable, the low end
  * of hi through hi, the motor's bound compared as hi > bound), the three

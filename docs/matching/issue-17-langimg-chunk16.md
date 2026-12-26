@@ -69,7 +69,7 @@ globals.
 
 | Function | State | Notes |
 |---|---|---|
-| `MotoTurn` | parked | the velocity blended toward the heading; the values at 0x39C, 0x394, 0x3AC, 0xCC: 25 aligned (group D41) |
+| `MotoTurn` | matches | the velocity blended toward the heading; the values at 0x39C, 0x394, 0x3AC, 0xCC (group D41c) |
 | `func_80032A14` | parked | the engine sound's range and the wheelie flags: the motor's copy kept (reads through `b->m_motor`) but its roles swapped, 22 off aligned |
 | `MotoTyreWear` | matches | the value at 0x500 from the distance |
 | `MotoPlaceAt` | matches | the bike placed and reset |
@@ -522,3 +522,26 @@ Left: the spin arm's pointer is computed into `$s5` and copied into `$s1`
 That pair is the shape of a PRE copy (`R = expr; n = R`, as with `u`
 before the arm's test, where it came with the join's deletion); no form
 tried gives it without that.
+
+## Group D41c: `MotoTurn` (2 aligned to matching)
+
+The spin arm's pointer is `u`'s: `u = &b->m_turnDir; OPAQUE(u); n = u;`
+(match.h), its first use (`VecDotShift`) through `n` and the later ones
+written `&b->m_turnDir`, matches. `u`'s pseudo gives the computation the
+original's `$s5` (`u` is set again at the join), and the copy into `n`
+stays: without the `OPAQUE`, CSE makes `u` the head of the pair (it lives
+longer) and the arm reads `u` throughout, its tail then cross-jumped
+with the last arm's (1342 built), or, with `u` renamed apart from the
+join's so that it dies at the copy, combine folds it into `n = expr`.
+
+The `-dG` dump of the parked C showed where the original's copy is not:
+PRE does find the arm's two later `&b->m_turnDir` redundant with the
+arm's entry (reaching reg copied from `n`), but the next copy-propagation
+pass puts `n` back. Tried before the `OPAQUE` (none 1349 built and
+better): `n` assigned again in one or both inner branches (1349 built,
+18 aligned: the copy then comes after `VecDotShift`, and `n` crosses it in
+`$s0`), the same assignments after the branches' uses, `u` used in place
+of `n` in any of the three places, and the join's `u` through a copy of
+`b` (CSE and copy propagation take it for `b`, and PRE deletes the join's
+as D41b's form did). `KEEP_LIVE(u)` in place of the `OPAQUE`: 13 aligned; an `OPAQUE(n)`
+after the copy too: 1; the later uses through `n`: 14.
