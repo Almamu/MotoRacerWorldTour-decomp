@@ -52,9 +52,10 @@ sces_CFLAGS    := -fsigned-char
 LIBS             := $(notdir $(wildcard lib/*))
 # The game's sound engine: GCC 2.91.66, divisions without checks, and its
 # arrays small data to cc1 (-G1024 there; maspsx keeps -G8): an la then costs
-# what an addiu does, so CSE leaves each field's address its own la.
+# what an addiu does, so CSE leaves each field's address its own la; and every
+# loop invariant hoisted (-fmove-all-movables, func_800131D0).
 LIB_sound_GCC    := 2.91.66-psx
-LIB_sound_CFLAGS := -mno-split-addresses -G1024
+LIB_sound_CFLAGS := -mno-split-addresses -G1024 -fmove-all-movables
 LIB_sound_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks
 # The game's CD audio: GCC 2.91.66, split addresses, no $gp.
 LIB_cdaudio_GCC    := 2.91.66-psx
@@ -77,7 +78,7 @@ PSYQ_CFLAGS := -O2 -G0 -fsigned-char
 # other options): <target>.<chunk>_GCC, _CFLAGS, _G and _MASPSXFLAGS replace
 # its library's or target's, the same way.
 # The sound engine's note code (chunk_00b) with split addresses (docs/libraries.md).
-langimg.chunk_00b_CFLAGS := -G1024
+langimg.chunk_00b_CFLAGS := -G1024 -fmove-all-movables
 langimg.chunk_01_G := 0
 # The game's code built with GCC 2.91.66 (its classes are 2.95.2's).
 langimg.chunk_02_GCC  := 2.91.66-psx
