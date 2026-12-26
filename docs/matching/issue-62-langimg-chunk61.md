@@ -62,7 +62,7 @@ globals; chunk_61 also `-fno-expensive-optimizations` (Group 5, wave 6).
 | `func_8008C678` | matches | the nearest zone |
 | `func_8008C78C` | matches | seven counters stepped |
 | `func_8008C7E8`, `func_8008C808`, `func_8008C83C` | match | a layer's settings and colours |
-| `func_8008C884` | parked | a layer drawn: tiles or a grid of quads (101 aligned, group D32) |
+| `func_8008C884` | parked | a layer drawn: tiles or a grid of quads (86 aligned, group D39) |
 | `func_8008CE34` | matches | a layer's frame |
 | `func_8008CF58` | matches | the colours faded |
 | `func_8008D05C`, `func_8008D0A4` | match | a rectangle constructed and set |
@@ -315,3 +315,31 @@ stack (`sw $s7, 0x18($sp)` in the inner loop's entry test, reloaded into
 never kept the copy (loop.c folds it). `oy` and `ox` declared in each
 case: 103-105; `x` and `y` in each case: 171-187 (the original shares
 them, `$t8`/`$t9` in both).
+
+## Group D39
+
+`func_8008C884` 101 to 86 aligned (196 to 177 off by position), still
+parked.
+
+- **The row's offset as `y * h2`** (`int py = z->m_14 - h2 + y * h2;`,
+  no `oy` stepped in the fading case): the inner loop hoists the
+  product into a pseudo set before it, and the outer loop strength-reduces
+  the product into a giv, so the hoisted pseudo is a copy of the giv,
+  left without a register and spilled: the original's `sw $s7, 0x18($sp)`
+  at the inner loop's entry and the reloads at each quad (105 alone).
+  `x2` computed after the first link (103), then a greedy
+  `tools/sweep.py` pass: `do { } while (0)` around `p[4] = x0 | y1`
+  (first quad), `p[4] = x1 | y1` moved after the second quad's link and
+  in a `do`, the third quad's `p[1]` and `p[2]` each in a `do`, the
+  fourth quad's `p[3]` stored after `p[5]` (86; the pass's fifth `do`
+  changed nothing and was dropped).
+- Left: `nx` is spilled where the original keeps it in `$fp`: the copy
+  (5 references, 89 long) outranks it in global alloc (1124 to 1111) and
+  takes `$fp`. And `gOtArr61`'s hoisted address takes `$s7`, where the
+  original reads plain `gOt` at each link; with plain `gOt` the giv takes
+  `$s7`, `w` keeps `$s4`, and reload then spills the giv (fewer
+  references) instead of `w` to get its register (124 aligned, 367
+  built). The original's reload register is `$s4` with `w` spilled at
+  0x20.
+- Tried: `px` with `x * w2` too (108), `(y - 1) * h2` (151), `nx` an
+  `int` (no change).

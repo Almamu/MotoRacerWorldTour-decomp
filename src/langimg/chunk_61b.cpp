@@ -299,6 +299,14 @@ static inline int OtZ61(int z) {
 // Group D32 (104 -> 101 aligned, 285 -> 196 off): the colour word's high byte and code in locals
 // of each arm (b2, c), so the code is ORed with the green, as the original's, and the arms' tails
 // cross-jump from the OR on; the size word stored before the link.
+// Group D39 (101 -> 86 aligned): the fading grid's row offset written y * h2 in py, not a stepped
+// oy. The inner loop hoists the product, and the outer loop then strength-reduces it into a giv
+// and makes the hoisted value its copy: the original's oy in $s7 and its per-row copy on the stack
+// (sw $s7, 0x18($sp) at the inner loop's entry). x2 computed after the first link, and four do
+// { } while (0)s and two stores moved (a greedy tools/sweep.py pass) for the quads' schedule.
+// Left: nx spilled where the original keeps it in $fp (the copy outranks it, 1124 to 1111), and
+// gOt's address hoisted into $s7 (plain gOt at each link, as the original's lui/lw, makes reload
+// spill the giv instead of w: 124).
 void func_8008C884(Zone61 *z) {
     int i;
     int x, y;
@@ -375,17 +383,16 @@ void func_8008C884(Zone61 *z) {
         ch = z->m_1C * 10 >> 4;
         h2 = z->m_1C * 20 / 16;
         ny = 0x100 / h2 + 2;
-        oy = 0;
         for (y = 0; y < ny; y++) {
             ox = 0;
             for (x = 0; x < nx; x++) {
                 int px = z->m_10 - w2 + ox;
-                int py = z->m_14 - h2 + oy;
+                int py = z->m_14 - h2 + y * h2;
                 u32 x0 = px & 0xFFFF;
                 u32 y0 = py << 16;
                 u32 x1 = (px + w) & 0xFFFF;
                 u32 y1 = (py + ch) << 16;
-                u32 x2 = (px + w2) & 0xFFFF;
+                u32 x2;
                 u32 y2 = (py + h2);
                 y2 <<= 16;
 
@@ -394,25 +401,34 @@ void func_8008C884(Zone61 *z) {
                 p[1] = z->m_24[0].w | 0x28000000;
                 p[2] = x0 | y0;
                 p[3] = x1 | y0;
-                p[4] = x0 | y1;
+                do {
+                    p[4] = x0 | y1;
+                } while (0);
                 p[5] = x1 | y1;
                 ADD_PRIM61(gOtArr61[0] + 1, gPacketNext);
                 gPacketNext += 0x18;
+                x2 = (px + w2) & 0xFFFF;
                 p = (u32 *)gPacketNext;
                 p[0] = 0x05000000;
                 p[1] = z->m_24[1].w | 0x28000000;
                 p[2] = x1 | y0;
                 p[3] = x2 | y0;
-                p[4] = x1 | y1;
                 ADD_PRIM61(gOtArr61[0] + 1, gPacketNext);
+                do {
+                    p[4] = x1 | y1;
+                } while (0);
                 p[5] = x2 | y1;
                 gPacketNext += 0x18;
                 p = (u32 *)gPacketNext;
                 do {
                     p[0] = 0x05000000;
                 } while (0);
-                p[1] = z->m_24[2].w | 0x28000000;
-                p[2] = x0 | y1;
+                do {
+                    p[1] = z->m_24[2].w | 0x28000000;
+                } while (0);
+                do {
+                    p[2] = x0 | y1;
+                } while (0);
                 p[3] = x1 | y1;
                 p[4] = x0 | y2;
                 p[5] = x1 | y2;
@@ -422,14 +438,13 @@ void func_8008C884(Zone61 *z) {
                 p[0] = 0x05000000;
                 p[1] = z->m_24[3].w | 0x28000000;
                 p[2] = x1 | y1;
-                p[3] = x2 | y1;
                 p[4] = x1 | y2;
                 p[5] = x2 | y2;
+                p[3] = x2 | y1;
                 ADD_PRIM61(gOtArr61[0] + 1, gPacketNext);
                 gPacketNext += 0x18;
                 ox += w2;
             }
-            oy += h2;
         }
         break;
     }

@@ -65,7 +65,7 @@ loop constants; the other six match either way).
 | Function | State | Notes |
 |---|---|---|
 | `AnimDrawKind1` | parked | the shadow; size and frame right, 10 aligned |
-| `AnimDrawKind1Lit` | parked | the lit draw; frame right, 851 of 849, 98 aligned |
+| `AnimDrawKind1Lit` | parked | the lit draw; frame and size right, 57 aligned (group D39) |
 | `AnimUseScratchMatrices` | matches | the channels' values saved |
 | `AnimRestoreMatrices` | matches | the channels' values put back |
 | `AnimPartBounds` | matches | a channel's box |
@@ -650,3 +650,30 @@ nothing to act on in the top block: no call comes before it (the first
 `jal`, `ClearOTagR`, is after it). Its order is set by the two
 `do { } while (0)`s' loop notes, which split the block into regions
 (group D24c).
+
+## Group D39
+
+`AnimDrawKind1Lit` 59 to 57 aligned, 849 built (the original's count),
+still parked.
+
+- `D_800CBCCC` read into a local before the colour stores (`u16 ccc =
+  D_800CBCCC;`, its store kept in the `do`): 849 built. The depth's
+  bias as one statement (`b = ((int)((fl << 19) & 0xC0000000)) >> 27;`)
+  and the last terms in the link's index (`ot + ((z + b - sub.m_10) &
+  0x1FF)`): 57.
+- The top block, read from the sched dumps: the original's stores are
+  in source order and each global's load floats up to just after the
+  last use of the register it got (`D_800CBCCC` in `$a2`, unused before,
+  goes to the top; `D_800CBCA4` into `$a1` after the mask's last `and`;
+  the others into `$v1`/`$a0` after the `0x3FC` store). So the
+  difference there is local alloc's registers in sched1's order, not the
+  order itself. Without the `do` our sched1 keeps the stores in order
+  except `0x3EE`'s, whose chain (two loads and the add) is the longest,
+  so it goes last; the original's is first. Tried: the stores
+  `volatile` (the addresses are then forced into registers: 860 built,
+  96), a `do` around each one of the other stores in turn (59-97), the
+  `0x3EC` store before `GTE_MTC2(-1, 6)` (66-84).
+- The depth sum: the original adds the two table values into `z`
+  (`$a3`) and the bias and `m_10` into new registers; with `z` pinned
+  the whole sum stays in `$a3`. `KEEP_LIVE(z)` after the index gives the
+  new registers but moves the table loads (67); the sum unpinned, 64-67.
