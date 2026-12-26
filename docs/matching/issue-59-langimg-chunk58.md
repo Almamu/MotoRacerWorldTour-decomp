@@ -16,7 +16,7 @@ Also:
 
 One file, `src/langimg/chunk_58.cpp`, 0x80085258-0x80087468.
 
-19 functions: 15 match, 4 are parked.
+19 functions: 16 match, 3 are parked.
 
 ## The settings
 
@@ -75,7 +75,7 @@ constants; the matched functions build the same with it).
 | Function | State | Notes |
 |---|---|---|
 | `func_80085258` | matches | five entries' flags set (the table declared small) |
-| `func_80085284` | parked | the bodies' markers on the map's edge, projected and sorted by distance (16 off, 13 aligned, group D36b) |
+| `func_80085284` | matches | the bodies' markers on the map's edge, projected and sorted by distance (group D36c) |
 | `func_80085888` | matched | a settings block filled |
 | `func_80085900` | matched | the start's lights |
 | `func_80085C28` | parked | the start lights drawn: scheduling and registers (70 aligned, group D20e) |
@@ -782,3 +782,40 @@ the order 9, 10, 11 and/or `(iy << 16) + (ix & 0xFFFF)`: 14 to 17.
 Left (16 off, 13 aligned): the IR shifts between the moves (`$v1`/`$v0`/
 `$v1` for `$v0`/`$a0`/`$v1`), `sz` in `$t0` for `$v1`, and `ix`/`iy`/`iz`
 in `$v0`/`$a0`/`$v1` for the original's `$v0`/`$v1`/`$a0`.
+
+## Group D36c
+
+`func_80085284` matches (13 aligned to 0), from the form D36b left
+untaken: one `GTE_SET_IR` asm for the three IR moves and the MAC read as
+three `GTE_MFC2`s (18 aligned, the original's instruction order in the
+moves). Then, piece by piece:
+
+- **The IR reads and their sum.** Read in the order 9, 10, 11 and summed
+  as `(iy << 16) + (ix & 0xFFFF)`, the order is the original's (0 opcode
+  runs out of place) but the registers aren't. The sum's quantity is tied
+  to its first operand (the shift's pseudo, dying there), so it took
+  `$v1`. With the high half in a variable pinned to `$v1`, the first
+  operand is a hard register, which local alloc's `combine_regs` only
+  suggests, so the sum ties to the low half's `$v0`; the sum is pinned to
+  `$v0` too. Assigned to a hard register, combine merges the copy into
+  the `addu` and, seeing the halves' disjoint bits (`nonzero_bits`),
+  turns it into an `or`: `OPAQUE` on the high half hides them.
+- **The MAC reads and the shifts.** `sy` pinned to `$a0` and the first
+  shift (`dx >> 4`) in a local pinned to `$v0`: the shifts then take
+  `$v0`/`$a0`/`$v1` and the MAC reads `$v0`/`$a0`/`$v1`, as the original.
+  `sx` and `sz` pinned as well make no difference.
+- **The comparison in `$v1`.** Unpinned, `d < lim` takes `$v0`. Pinned to
+  `$v1`, its set is no longer raised in sched1 (a pin counts as a set of
+  the hard register, #1055), and it loses the tie with the store
+  `m->m_04 = d` on the hazard rule, so it goes above the store and
+  reload's load of `lim` with it (2 runs out of place). A `do { } while
+  (0)` just before the store makes the store a barrier (the insn after a
+  loop note): the comparison follows it, and the reloads are free to
+  schedule as the original's.
+
+Not kept: the sum written into `ix` itself (an `or`); the high half
+unpinned with `OPAQUE` and `ix` pinned to `$v0` (also 0, the same count
+of workarounds); the high half unpinned and `ix` unpinned (10); the MAC
+read as one `GTE_GET_MAC` with the pins (2); the first shift unpinned (8);
+`sy` unpinned (4); the barrier after the store instead of before (an
+extra `nop`: `lim`'s load right before the comparison).

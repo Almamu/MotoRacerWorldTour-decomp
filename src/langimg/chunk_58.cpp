@@ -1,4 +1,5 @@
 #include "common.h"
+#include "match.h"
 #include "langimg/font.h"
 #include "psyq.h"
 #include "langimg/ui.h"
@@ -115,15 +116,6 @@ void func_80085258(void) {
     }
 }
 
-#ifdef NON_MATCHING
-// Registers (71 off of 385, the original's length, 38 aligned; 72 aligned before group D36).
-// &r and &r2 are pointers set at the loop's top and read by the rotation's asm through "m"
-// operands (five references each), so they outrank the kind's mask (-16), which then takes $t2
-// with caller-saves around the calls, as the original's; list is set after the first GTE moves
-// (a shorter life puts it above them); the IR moves are three asms; dx and dz are pinned. The
-// lens factors are chunk_52's DisplayDrawArea's (h in its own variable). Left: the original sets
-// list at the top, dy and the IR shifts take other registers, and the light matrix's pointer is
-// reloaded into b's $s1 (the original's $v0).
 // A marker on the map's edge (chunk_57's Mark57): its kind, where it is, its
 // distance and the next in the list
 struct Mark58 {
@@ -277,31 +269,58 @@ Mark58 *func_80085284(Mark58 *m, View58 *c, Body58b **bodies, int s) {
             dx = v.vx;
             dy = v.vy;
             dz = v.vz;
-            GTE_MTC2(dx >> 4, 9);
-            GTE_MTC2(dy >> 4, 10);
-            GTE_MTC2(dz >> 4, 11);
+            {
+                // A workaround: the first shift pinned to the original's $v0 (and sy, below, to
+                // $a0): the shifts then take $v0/$a0/$v1 and the sums $v0/$a0/$v1 (group D36c)
+                register int hx asm("$2") = dx >> 4;
+
+                GTE_SET_IR(hx, dy >> 4, dz >> 4);
+            }
             GTE_SQR0();
             {
-                int sx, sy, sz;
+                int sx;
+                register int sy asm("$4");
+                int sz;
 
-                GTE_GET_MAC(sx, sy, sz);
+                GTE_MFC2(sx, 25);
+                GTE_MFC2(sy, 26);
+                GTE_MFC2(sz, 27);
                 d = sx + sy + sz;
             }
+            // A workaround: the comparison pinned to the original's $v1. A pinned set isn't
+            // raised in sched1, so it then went above the store and lim's reload with it; the
+            // do-while's loop note makes the store a barrier, and the comparison follows it.
+            register int lt asm("$3");
+
+            do {
+            } while (0);
             m->m_04 = d;
-            if (d < lim) {
+            lt = d < lim;
+            if (lt) {
                 GTE_SET_LIGHT_VA(b->m_34);
                 GTE_MVMVA_LV1BK();
                 GTE_SET_ROT_V58(pr);
                 {
                     int ix, iy, iz;
 
-                    GTE_MFC2(iy, 10);
                     GTE_MFC2(ix, 9);
+                    GTE_MFC2(iy, 10);
                     GTE_MFC2(iz, 11);
                     ix += dx;
                     iy += dy;
                     iz += dz;
-                    GTE_SET_V0((ix & 0xFFFF) + (iy << 16), iz);
+                    {
+                        // A workaround: the halves' sum pinned to the original's $v0, its high
+                        // half to $v1 (a hard register gives no tie, so the sum takes the low
+                        // half's $v0). OPAQUE hides the halves' disjoint bits, which combine
+                        // otherwise turns into an `or` when it merges the copy into $v0.
+                        register int hy asm("$3") = iy << 16;
+
+                        OPAQUE(hy);
+                        register int xy asm("$2") = hy + (ix & 0xFFFF);
+
+                        GTE_SET_V0(xy, iz);
+                    }
                 }
                 GTE_RTPS();
                 GTE_MFC2(sxy, 14);
@@ -360,9 +379,6 @@ Mark58 *func_80085284(Mark58 *m, View58 *c, Body58b **bodies, int s) {
     } while (b);
     return list;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_58", func_80085284);
-#endif
 
 /* The lamps cleared: their three images, the size, the first step. */
 void func_80085888(Set58 *c, int b) {
