@@ -705,3 +705,19 @@ reordering raised (`--keep-prob 0.4`).
 - `func_8008388C` (23 aligned): 33.1k + 62.9k iterations. Best 1790
   (base 1990): `w->m_28` read into a local before the font's height; as
   C, before or after that line, it's 38.
+
+## Group D7: reading the dumps
+
+- `func_80083380` (3 aligned): `tools/localalloc_trace.py` shows the
+  `-0xFF` as the only quantity of its block (`q=0 reg=106 life=[2,4)
+  tried=[0,7) -> $v0`), the `' '` after it (tried [9,21)) not
+  overlapping. Local alloc can only give it `$t0` with `$v0` to `$a3`
+  all held in that block, and no hard register is live there; so in the
+  original the constant was most likely a global pseudo (live outside
+  the block), and global alloc's first pass takes a register already
+  used in the function and not preferred by a conflicting pseudo, its
+  second the first free one. Neither gives `$t0` unless `$v0` to `$a3`
+  conflict with it, which needs a value live from the arguments' copies
+  at the top (where `$a0` to `$a3` are live) to the block. CSE and GCSE
+  fold a constant set at the top into the store (group 5ab), so it isn't
+  a plain constant variable. Not found.

@@ -42,6 +42,7 @@ executables `OK` counts.
 | `tools/permuter_setup.py NAME BASE.c DIR` | A [decomp-permuter](https://github.com/simonlindholm/decomp-permuter) directory with the chunk's compile command (with `mulshift.h` included first: `MULSHIFT` is declared to the permuter with `PERM_PRETEND`, workflow.md step 5). |
 | `tools/sweep.py MODE NAME [FILE] [--keep DIR]` | Small rewrites of one function, each compiled and compared, best first: adjacent statements swapped (`swap`), one wrapped in `do { } while (0)` (`dowhile`), `x = a op b` split at the operator C applies last (`split`: `x = y - 1 - w` becomes `x = y - 1; x -= w`), callees' return types flipped (`ret`), or a spec's edits (`edits --spec`). Run greedily (keep the best, sweep again) it took wave 4's parked functions a long way: chunk_09's `MotoReset` from 18 off to matching with two swaps, chunk_04's `CollFacePushOut` from 123 to 25; group 2i's greedy pass on chunks 15-29, chunk_15's `MotoPoseParts` from 231 to 68 and chunk_17's `MotoUpdateObject` from 101 to 46, one `do { } while (0)` doing most of each; group 3l's on chunks 30-44, chunk_31's `func_8005044C` from 58 to 25 (two `do`s; three edits by hand then matched it, and the `do`s were no longer needed) and chunk_44's `HudFeedDraw` from 23 to 4 (a `do` around the last bump). Rerun it after each hand edit: what it finds changes with the code around it, and drop the `do`s and splits it kept before when a hand edit fixes something real: chunk_15's `func_8002FBA4` had a wrong field in its parked C (`m_490` where the original divides `m_29C`); with that fixed, its three `do`s and a split from earlier sweeps were in the way (73 off with them, 3 without), and it matched. `tools/sweep.py greedy NAME --keep DIR` runs the greedy loop itself (dowhile, swap, split and ret in turn, keeping the best of each, until a round finds nothing); read each kept rewrite against the asm before keeping the result. Score the sweep by an aligned count (difflib over the two instruction lists) as well as by position: group 2j's pass so ranked took chunk_16's `MotoTurn` from 446 to 268 aligned, chunk_18's `func_80036964` from 374 to 259 and chunk_29's `func_8004BA04` from 104 to 58, several of them more off by position (an instruction more or less shifts the rest). Ranked by position it kept, for chunk_17's `CockpitDraw`, variants that were worse aligned. Group 3l's aligned pass on chunks 30-44 took chunk_43's `func_80068900` from 33 to 17 aligned with one split (`bits &= 0x3F;` on a line of its own; still 63 by position), and hand edits then took it to 6. Its best swaps also moved a store across a call reading it (twice) and a call writing a local above the copy reading it: check each against the original's order. Run `ret` as well: it took chunk_18's `func_80036964` from 259 to 217 aligned (`VecShlTo` called through a `void` alias). A swap only moves code, and its dependency check is textual (two statements naming the same variable aren't swapped, but a store through a pointer and a read of a global are): check it means the same. Calls that take the same local's address aren't caught either: chunk_35's best swap (`func_80057D14`, 152 to 105) called `VecLength(&w)` before the `VecSubTo(&w, ...)` that sets `w`, the original's calls in the other order, so it was dropped. Group 1x's pass on chunks 02-14 took chunk_07's `ParticlesDraw` from 172 to 105 aligned (five `do`s) and chunk_13's `MotoGroundContacts` from 78 to 42 (its two vector helpers declared `void`). A `ret` win is better as the file's prototype when no call in the file uses the result, but rebuild: chunk_06's `VecMulFix32` as `void` for the whole file changed the matched `ParticlesStep`, so its parked caller keeps an `__asm__` alias. |
 | `tools/regprio.py NAME [FILE] [-D NON_MATCHING] [--local] [--keep DIR]` | Which pseudo got which register, and why: global alloc's order with each pseudo's weighted references, live length, priority and variable name (`--local`: also each block's local pseudos). For two registers swapped ("Register allocation" below). |
+| `tools/localalloc_trace.py NAME [FILE] [-D NON_MATCHING] [--gcc V]` | Local alloc's decisions, read from the compiler itself under gdb (from PATH, or `nix shell nixpkgs#gdb`): each quantity in the order taken, its first pseudo, weighted references, life and the widened range it was tried for, and the register it got ("Register allocation", "Watching local alloc decide"). |
 | `m2c` | A first draft from the `.s` file. |
 | `tools/try_func.py NAME --cflags=-dL` | GCC's own account of its loop pass, in `gccdump.loop` in the current directory (`-dL`; other letters dump other passes). Says which invariants it hoisted (`moved to`) or didn't (`not desirable`), and which addresses it strength-reduced (`giv ... reduced`) or not (`not worth while`). The compiler runs in the repository's root, so the dumps land there whatever the current directory; add `-dumpbase /some/dir/f` to the flags to write them as `/some/dir/f.loop` instead. |
 
@@ -1098,6 +1099,17 @@ hazard`). Group 3u's readings:
   right after a load has been placed (it holds the memory unit). So moves
   found just above a load in the original point at a load in that block
   at sched1 time, not only a reload.
+- chunk_53's `func_8007C780` (group D7): the original fills the first
+  call's delay slot with `p = o->m_10`'s `addiu`, ours with the `-1`
+  argument. reorg takes the nearest insn before the call it may move
+  (loads may not go in a slot), so `p`'s set has to come after the
+  argument moves in sched2's order. All of them have priority 1 (none
+  depends on a load), so both schedulers order them by luid, and the
+  argument moves are expanded right before the call, after any statement
+  of the source: `p` always comes out first. Only a dependence on a load
+  (priority 2) would move it, and `p` is an address off `o`. The
+  rank's other rule, an insn data dependent on the last one placed going
+  earlier, doesn't apply here either (the call's uses cost 1).
 
 **A spill store after a loop guard's load: let PRE compute the value.**
 chunk_69's `BdVitesseUpdate` spills a loop-invariant pointer (`b`, `s +
@@ -2329,7 +2341,25 @@ register of its own and the registers around it change.
   exists. An inline `a - b` called as `Sub(h, x + 8)` keeps it: inlining
   is done on RTL, after fold. chunk_59's `ScreenListSetLayout` (172 to
   107 aligned, and the original's frame).
-
+- **A register copied where the source has a constant: the variable was
+  already that constant.** CSE keeps `x = 0` as a constant, even when
+  another register is known to be 0, unless `x` itself is already known
+  to be 0 there: then the insn would be a no-op, and CSE writes it as a
+  copy of another register of the class instead (the first one in the
+  class's order, not `x`). So an original `addu $a0, $t0, $zero` that
+  clears a flag from another flag's register points at a redundant
+  clear: the flag cleared at its declaration and again before its loop.
+  chunk_59's `func_80088D04` (16 to 8 aligned): `int need1 = 0; int need2
+  = 0;` at the top, and `if (!all) { need1 = 0; ...search... } else {
+  need1 = 1; }`, the second section written the same way. Two things
+  must hold. The clear must come before any other constant set on the
+  path (`i = 0` set after it, the copy is from `i` and disappears), and
+  `need1 = 1` must not be before the test: written as `need1 = 1; if
+  (!all) { need1 = 0; ...` (or `if (all) need1 = 1; else { need1 = 0;
+  ...`, which jump.c turns into that, as the else arm starts by setting
+  `need1`), `need1` is 1 at the clear. With `need1 = 1` in an else after
+  the search, reorg still puts it in the test's delay slot (from the
+  branch's target), as in the original.
 - **A loaded value scaled in place.** When the original's `lb` and
   `sll` share a register and the loads that index it come in another
   order than the build's, read the field alone, scale it in its own
@@ -4461,6 +4491,36 @@ both ends in sched1's order (the `.lreg` chain) before suspecting the
 sort. That explained chunk_43's `func_80068900` (a load tied to its
 shift outranks `c->m_28` and takes the `$a0` next to it) and chunk_40's
 `BikeDraw` (group 3x).
+
+**Watching local alloc decide: `tools/localalloc_trace.py`.** The
+compilers in `tools/gcc-*-psx` are static i386 binaries with their
+symbols, so gdb can stop in local-alloc.c's `find_free_reg` (each
+quantity, in the order taken) and `post_mark_life` (the register it got).
+The tool prints, for one function, each quantity's first pseudo (the
+`.lreg` numbers), weighted references, real life and the range it was
+tried for, and the register: `q=5 reg=115 refs=4 life=[12,13)
+tried=[9,16) -> $a0`. The tried range is the widened life above: egcs
+1.1.2 (2.91.66) stretches it by 3 halves at each end, 2.95.2 by 2, and
+only when nothing is free for that range does it retry the real life.
+Group D7's readings:
+- chunk_59's `func_80087900`: a division's unused remainder (refs 4
+  over 1 half: 80000) outranks its quotient (8 over 10), and the
+  quotient's register is the one the remainder leaves. The first
+  division's remainder takes `$v0` for halves [5,12), the address of
+  `s->m_00[i]` takes it from 13, so the second remainder (tried [9,16))
+  finds `$v0` and `$v1` (the first quotient) taken and gets `$a0`, the
+  quotient `$a1`. A quotient written back into the variable that
+  holds its divisor (`k = 0x8000000 / (k * 4);`) gives the original's
+  global shape (the argument `a` copied out of `$a1`, the quotient in
+  `k`'s register), but then the product `k * 4` (12/2: 60000) ties with
+  that address (24/4) and wins on its lower number, taking `$v0`; in the
+  original it would need to be allocated after both the address and
+  `k * 3`'s chain (42000) to get `$a0`.
+- The weights come from loop notes: each `do { } while (0)` around a
+  statement is one loop level more, and a remainder's priority is
+  `floor_log2(w) * w` for a weight w, 0 outside any loop. A loop written
+  with gotos has no notes (weight 1), but loop.c doesn't see it either,
+  so nothing is hoisted out of it.
 
 **A flag computed into itself has more references: its subexpression in a
 variable of its own.** `quad = (fl & 0xC) == 0xC;` expands with the mask

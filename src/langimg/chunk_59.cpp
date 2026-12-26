@@ -767,26 +767,27 @@ Screen *func_80088BBC(ScreenList *g, int i) {
 
 /* The screens brought up to date, in two passes, unless skipped. */
 #ifdef NON_MATCHING
-// 16 off aligned (from 25), registers: the second search's flag in $t0
-// (here $a2), set to 0 at the start (the original's first flag starts as a
-// copy of it, addu $a0, $t0), and the second update loop's count in $v1
-// (here $a1). The search loops written with gotos, the count's test at the
-// top and the jump back to it (a for is rotated), and the second search's
-// test through a block-local (int b = m_3C && m_40; if (!b) need2 = 1;).
-// need1 = need2 (need2 = 0 at the top) is folded to need1 = 0 by CSE, as
-// is any constant source; with need2 left unset, need1 = need2 gives the
-// copy (9 aligned) but not the original's clear at the top, and changes
-// what the code does, so it isn't kept.
+// 8 off aligned (from 25), registers only: the update loops' count in $a1
+// where the original has $v1. GCSE's PRE gives every read of g->m_n one
+// reaching register (one pseudo over the whole function, global alloc's
+// $a1); the original's update loops have theirs apart. The search loops
+// are written with gotos, the count's test at the top and the jump back
+// to it (a for is rotated), and the second search's test through a
+// block-local (int b = m_3C && m_40; if (!b) need2 = 1;). The flags are
+// cleared at their declarations and again before each search, the "all"
+// case setting them in an else: CSE then finds need1 already 0 at the
+// second clear and makes it a copy of need2 (the original's addu $a0, $t0),
+// and with need1 = 1 in the else, jump doesn't hoist it above the test.
+// The declarations' order (r1, the flags, r2) gives the prologue's.
 int func_80088D04(ScreenList *g, int all, int skip1, int skip2) {
     int r1 = 1;
-    int r2 = 1;
-    int need1;
+    int need1 = 0;
     int need2 = 0;
+    int r2 = 1;
     int i;
     Screen **p;
 
     if (!skip1) {
-        need1 = 1;
         if (!all) {
             need1 = 0;
             p = g->m_items;
@@ -803,6 +804,8 @@ int func_80088D04(ScreenList *g, int all, int skip1, int skip2) {
                 }
                 goto loop1;
             }
+        } else {
+            need1 = 1;
         }
         if (need1) {
         found1:
@@ -817,7 +820,6 @@ int func_80088D04(ScreenList *g, int all, int skip1, int skip2) {
         }
     }
     if (!skip2) {
-        need2 = 1;
         if (!all) {
             need2 = 0;
             p = g->m_items;
@@ -840,6 +842,8 @@ int func_80088D04(ScreenList *g, int all, int skip1, int skip2) {
                 }
                 goto loop2;
             }
+        } else {
+            need2 = 1;
         }
         if (need2) {
         found2:
