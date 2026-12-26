@@ -296,6 +296,17 @@ g(pe, &w, 0x1000);`) and inside an `if` so it stays in the loop, puts the
 address's `addiu` before the call, where the delay slot takes it.
 chunk_42's `func_800663AC` (5 aligned to 3).
 
+**An address hoisted at some uses and fresh at others: a pointer set
+before a branch.** When the original passes the same frame address from a
+hoisted (often spilled) pseudo to some calls and as a fresh `addiu` to
+others in the same block, the hoisted uses read a pointer that CSE
+couldn't fold back into the address: one set in an earlier basic block.
+chunk_43's `func_80068B60` (group D44): `MATRIX f;` declared one block
+earlier, before the `m_44C` tests, with `Vector3 *ft = (Vector3 *)f.t;`
+there, and `ft` passed to the two `VecAdd`s that take the hoisted pseudo,
+`f.t` written out for `VecRotateGte` (158 to 135 aligned). Set in the
+same block as its uses, CSE replaces the pointer with the address.
+
 **An inline's temporary written out to share a hoisted address.** An
 inline's local is a constant address substituted into each use, so it
 never joins the caller's hoisted register for the same slot. When the

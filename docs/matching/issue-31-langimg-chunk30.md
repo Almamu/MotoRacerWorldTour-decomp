@@ -309,3 +309,33 @@ each, three of four kept steps were `do { } while (0)`s or swaps, and one
 swap read `h` before `SetVec30` set it. Left: global alloc, as before
 (`c` and `m` in `$s5`/`$s2`, the race flag and `&c->m_104` spilled, the
 scale-then-divide pairs' addresses in saved registers).
+
+## Group D44: `func_8004D734` (238 aligned, no change kept)
+
+Read against the original's registers (aligned by opcode, operand
+pairs tallied): `c` `$s5`, `bk` `$fp` as ours; the original has `m` in
+`$s2` (ours `$s6`), `i` in `$s6` until the `m_438` store, then `d`, then
+`pF8` (ours `i` `$s7`, `d` `$s4`), the slope in `$s4`, `p110` in `$s7` in
+both blocks, `p128` in `$s3` in both, `&c->m_104` spilled to 0x140 in
+both, the race flag spilled to 0x13C, and `i << 2` spilled to 0x12C.
+`-dg`: ours `m` conflicts with `$s0`-`$s4` as hard registers, from the
+`m_3F4` block's local allocation (`p110` `$s1`, `p104` `$s2`, `p128`
+`$s3`, a temporary `$s4`); in the original that block's only locals are
+`&r` (`$s1`) and `&b` (`$s0`), so the three camera pointers there were
+global pseudos (as one function-wide pointer each, set in both blocks,
+they'd share the 0x140 slot and `$s7`/`$s3`, as the original's do).
+
+Tried:
+- `p110`, `p104`, `p128` declared once for both blocks: 332-338
+  (`p128`'s 15 references give it `$s2` and push `c` to `$s4`).
+- The `m_3F4` block's `Apply30` written as `VecRotate` and `VecAdd` (the
+  original takes `mat.t`'s address after the call, ours keeps it in `$s0`
+  across it): 244.
+- The scale-then-divide pairs through inlines with pointer parameters
+  (`VecBack30(&at, &pos, &t, k)`, `VecMulDiv30(&t, &at, ...)`): GCC
+  2.91.66 substitutes frame addresses passed to an inline, so they come
+  out fresh, not in the original's saved registers (243-327).
+- `Vector3 *pat = &at;` in the `kind` arms: the original's `addiu $s2,
+  $sp, 0x80` before the first call, but `&a` and `&b` take each other's
+  registers and `b` is at 0xB0 for the original's 0x90 (249). The `m_F0`
+  block's `&at` and `&p2` through pointers the same way: 240-246.
