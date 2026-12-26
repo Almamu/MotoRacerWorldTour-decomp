@@ -1026,3 +1026,32 @@ taken (aligned counts by `tools/try_func.py --aligned`):
   out as the original's, but `h` is one more global pseudo and the loop's
   registers spill (143 to 165 aligned, 262 to 266 built), in either arm
   or both, as a block-local `h`, a ternary or a comma expression.
+
+## Group D38 (tries, nothing kept)
+
+`func_8008388C` (12 aligned, unchanged). Group D28c says the c arm needs
+the 0x10 store's row (the original's `addu $a3, $a0, $zero`, in the
+first load's delay slot) set before the 0x04 one in sched1's output, so
+the 0x10 pointer was tried as its own variable `q`, set from the row
+(`(u8 *)h + (i << 1)`, stored through `q + 8`) before the 0x08 store,
+after it or after the 0x04 store, in the c arm alone or in both arms (the
+else arm's 0x18 copy is in `$a3` too):
+
+- pinned to `$a3` (`register short *q asm("$7")`): CSE reads the row's
+  pseudo at every use of `q`, the copy into `$a3` is dead and goes, and
+  `w` then stays in `$a3` (41-63 aligned, 107-110 built);
+- pinned and behind `OPAQUE(q)`: the copy stays and comes out as the
+  original's (`addu $a3, $a2, $zero` right after the first load), but
+  the row's pseudo it is copied from is now set once, so CSE uses it for
+  every other store's `h + 2i`: the stores' copies (`$a1`, `$a2`) go
+  and the loads lose their delay-slot fillers (30-69 aligned, 111-114
+  built); `q` set in two steps (`q = (short *)h; q += i;`, the `OPAQUE`
+  between or after) or as `(short *)h + i`: 23-66;
+- set through an inline (`Row57(d) { return d; }`, or the 0x08 store's
+  own inline returning its pointer, `q = Put57r(...)`, stored through
+  `q + 4`), plain or pinned: 22-62.
+
+Each of the c arm's five stores written plainly (`*(short *)... = v;`) in
+place of `Put57`, every subset: 13 at best (the 0x1C store); a plain
+0x04 store narrows its load to `lhu` and the later rows reuse its
+pointer (42).

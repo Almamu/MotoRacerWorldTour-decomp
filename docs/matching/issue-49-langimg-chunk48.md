@@ -629,3 +629,7 @@ in the other order (`ends` first) the two stores swap (6 aligned).
 `func_80071ED8` (26 aligned) not tried this pass: its differences are
 the block-local saved registers' priorities (group D23d), which the
 luid finding above doesn't reach.
+
+## Group D38
+
+`func_80071ED8` (26 aligned) read again, not tried this pass.

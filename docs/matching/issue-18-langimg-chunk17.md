@@ -496,3 +496,21 @@ nine: 114 aligned, with no `po` left in `$s0`. The natural order through
   in `$v0`/`$v1`/`$a2` for `$a2`/`$v0`/`$v1`. Pinning those three locals
   (as `short` register variables): 65-73, 314-318 built; the second and
   third only, 25 aligned but 314 built (a sign extension lost).
+
+## Group D38 (tries, nothing kept)
+
+`CockpitDraw` (27 aligned, unchanged). The first row's three elements read
+into `short` locals before `m[0][0]`'s frame store (`short m00 =
+po->m[0][0], m01 = ..., m02 = ...;` then the three stores, the other six
+through `SHL2_17`): sched1 then has `m[0][1]`'s and `m[0][2]`'s loads
+above that store, as the original (only the later loads depend on it),
+and the scaling's opcodes are the original's; 31 aligned, the registers
+left. `tools/localalloc_trace.py` on it: `m[0][0]`'s quantity (load,
+shift, store; 4 references over 8) and `m[0][1]`'s (6 over 12) tie at the
+top priority and go first in quantity order (`$v0`, `$v1`), `m[0][2]`'s
+(6 over 18) gets `$a2`. The original has `m[0][0]` in `$a2` and
+`m[0][1]`'s `sra` in a register of its own (`lhu $v0; sll $v0; sra
+$a3, $v0, 14`), so its sign-extended value isn't tied to the load there
+and that quantity is shorter. Every order of the three reads, three
+orders of the six other elements (32-34) and `m00` pinned to `$a2` (72,
+318 built), `$v0` or `$v1` (31, 34): none better.
