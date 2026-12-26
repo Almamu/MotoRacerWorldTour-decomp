@@ -164,12 +164,15 @@ static inline Bike25 *Bike25At(Run25 *r, int i) {
     return b;
 }
 
-// A bike's name, with its number for some
+// A bike's name, with its number for some. The name and number read into locals before the call:
+// the format's lui then comes before the stack arguments' stores, as the original's (group D61)
 #define BIKENAME25(o, d, e, b) \
     { \
         int kind = (b)->m_00f.m_kind; \
         if (kind == 1) { \
-            func_800401FC(o, d, e, D_800C5274, (b)->m_48, (b)->m_4C); \
+            char *nm = (b)->m_48; \
+            int no = (b)->m_4C; \
+            func_800401FC(o, d, e, D_800C5274, nm, no); \
         } else { \
             func_800401FC(o, d, e, (b)->m_48); \
         } \
@@ -181,6 +184,8 @@ static inline Bike25 *Bike25At(Run25 *r, int i) {
 // the base without 0x15B0 and folds 0x15B1 into each load (115 to 113 aligned)
 extern Seat gGameStateBySeat[1] __asm__("gGameState");
 #define CARDS25(i) ((GameState *)&gGameStateBySeat[i])
+// Group D61 (101 -> 56 aligned): first declared after the first loop, the stack arguments in
+// locals, the sprites' entries as block locals. Left: $s0/$s1 swapped in the duel and bike arms.
 /* The results' screens filled in, each by its definition's name: the
  * player's best lap and place, the places and times of a race, a duel's,
  * a bike's best lap, team and place, the run's best lap and course. */
@@ -271,7 +276,7 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Run25 *r) {
         }
     } else if (!strcmp(d->m_name, D_800C5220)) {
         int i, n, laps, last, mn, sec, cs;
-        u32 first, sum;
+        u32 sum;
 
         for (i = 0; i < 5; i++) {
             sprintf(buf, D_800C5138, i + 1);
@@ -293,7 +298,9 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Run25 *r) {
                 e4[0]->m_0C = 0xFFFF;
             }
         }
-        first = -1;
+        // first declared here, after the first loop: its pseudo then comes after the loop's
+        // hoisted addresses and its spill slot after theirs (0xFC), as the original's (group D61)
+        u32 first = -1;
         n = 0;
         laps = o->m_148;
         last = laps - 1;
@@ -375,23 +382,29 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Run25 *r) {
         e = (Entry25 *)CobjetListFind(d->m_objects, D_800C5298, -1);
         BIKENAME25(o, d, e, b1);
         sa = CARDS25(a);
-        do {
-            func_80040344(o, d, D_800C52A4, sa->m_seats[0].m_01);
-        } while (0);
+        func_80040344(o, d, D_800C52A4, sa->m_seats[0].m_01);
         func_80040344(o, d, D_800C52B0, CARDS25(c)->m_seats[0].m_01);
-        e = (Entry25 *)CobjetListFind(d->m_objects, D_800C52BC, -1);
-        if (o->m_158) {
-            e->m_04 |= 2;
-            PageSetSprite(d, (Cobjet *)e, o->m_144[sa->m_seats[0].m_01]);
-        } else {
-            e->m_04 &= ~2;
+        // The sprites' entries as block locals: they don't live across a call, so they stay in
+        // $a3, as the original's; e (the names' and the time's) takes $s1 (group D61)
+        {
+            Entry25 *e = (Entry25 *)CobjetListFind(d->m_objects, D_800C52BC, -1);
+
+            if (o->m_158) {
+                e->m_04 |= 2;
+                PageSetSprite(d, (Cobjet *)e, o->m_144[sa->m_seats[0].m_01]);
+            } else {
+                e->m_04 &= ~2;
+            }
         }
-        e = (Entry25 *)CobjetListFind(d->m_objects, D_800C52CC, -1);
-        if (o->m_158) {
-            e->m_04 |= 2;
-            PageSetSprite(d, (Cobjet *)e, o->m_144[CARDS25(c)->m_seats[0].m_01]);
-        } else {
-            e->m_04 &= ~2;
+        {
+            Entry25 *e = (Entry25 *)CobjetListFind(d->m_objects, D_800C52CC, -1);
+
+            if (o->m_158) {
+                e->m_04 |= 2;
+                PageSetSprite(d, (Cobjet *)e, o->m_144[CARDS25(c)->m_seats[0].m_01]);
+            } else {
+                e->m_04 &= ~2;
+            }
         }
         t = ((Entry25 *)CobjetListFind(d->m_objects, D_800C52DC, -1))->m_10;
         t->m_0C[0] = p->m_02 + '1';
@@ -439,12 +452,15 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Run25 *r) {
             }
             sl = CARDS25(i);
             func_80040344(o, d, D_800C5328, sl->m_seats[0].m_01);
-            e = (Entry25 *)CobjetListFind(d->m_objects, D_800C52BC, -1);
-            if (o->m_158) {
-                e->m_04 |= 2;
-                PageSetSprite(d, (Cobjet *)e, o->m_144[sl->m_seats[0].m_01]);
-            } else {
-                e->m_04 &= ~2;
+            {
+                Entry25 *e = (Entry25 *)CobjetListFind(d->m_objects, D_800C52BC, -1);
+
+                if (o->m_158) {
+                    e->m_04 |= 2;
+                    PageSetSprite(d, (Cobjet *)e, o->m_144[sl->m_seats[0].m_01]);
+                } else {
+                    e->m_04 &= ~2;
+                }
             }
             e = (Entry25 *)CobjetListFind(d->m_objects, D_800C5298, -1);
             BIKENAME25(o, d, e, b);
@@ -454,17 +470,18 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Run25 *r) {
             } else {
                 e->m_04f.m_flags &= ~2;
             }
-            e = (Entry25 *)CobjetListFind(d->m_objects, D_800C5340, -1);
-            e->m_04f.m_flags &= ~2;
+            // The last entries' own variable (group D61)
+            Entry25 *en = (Entry25 *)CobjetListFind(d->m_objects, D_800C5340, -1);
+            en->m_04f.m_flags &= ~2;
             e5 = (Entry25 *)CobjetListFind(d->m_objects, D_800C534C, -1);
             e5->m_04f.m_flags &= ~2;
             if (b->m_50 != -1) {
                 if (D_800C9EE0[b->m_50].m_10 >= 2) {
                     // The format declared with its size (6 bytes, small to cc1): its address one
                     // insn for CSE, 108 to 101 aligned (group D52)
-                    func_800401FC(o, d, e, D_800C5118, D_800C9EE0[b->m_50].m_10,
+                    func_800401FC(o, d, en, D_800C5118, D_800C9EE0[b->m_50].m_10,
                                   Mr3Text(o->m_138, 4));
-                    e->m_04f.m_flags |= 2;
+                    en->m_04f.m_flags |= 2;
                     func_8004041C(o, d, D_800C5358);
                 } else {
                     func_8004047C(o, d, D_800C5358);

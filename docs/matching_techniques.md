@@ -1048,6 +1048,17 @@ the top block took the original's place.
   func(o, pos, vel, sp, k, p, d);`). With the stack stores last, a stack
   argument also keeps its own register (`d` in `$t0`, not reusing `$a2`).
   chunk_41's `func_80063A68`.
+- **A constant argument's `lui` before the stack arguments' loads:
+  the stack arguments in locals.** When the original builds a string's
+  address (`lui $a3, %hi(fmt)`) before it loads the two fields it
+  passes on the stack, and stores both after both loads, where GCC loads
+  the first, stores it and only then loads the second, the fields are
+  read into locals before the call (`char *nm = b->m_48; int no =
+  b->m_4C; f(o, d, e, fmt, nm, no);`). In place the stack store can go
+  above the second field's load (a fixed-address scalar store and a
+  struct field don't alias); as locals' sets both loads come before the
+  argument stores. chunk_25's `GameMenuFillResultPages`, four calls
+  (group D61).
 - **A load before a store tells the source's order.** GCC never moves a
   load from a pointer above a store to a global (they may alias), so a
   field the original reads before a store was read first in the source:
@@ -4586,6 +4597,25 @@ the matrix's and the first vector's addresses (its slot first), and
 declared in a block around the two calls that use it, after them, it
 matched. Where spilled values come in the wrong order, move the
 declaration down into a block.
+
+**Spill slots in another order: declare the late value where it is first
+set.** Reload gives each pseudo without a register its slot in pseudo
+number order, and a block's variables get their pseudos at the block's
+start. When the original spills a loop's hoisted addresses at 0xF0-0xF8
+and a variable set after the loop at 0xFC, and ours puts the variable at
+0xF0 and the addresses after it, the variable was declared at the arm's
+top: declared where it is first set, after the loop (`u32 first = -1;`),
+it comes after them (chunk_25's `GameMenuFillResultPages`, 101 to 92
+aligned, group D61).
+
+**An entry in `$a3` between calls, another in a saved register: two
+variables.** One variable assigned several times takes a saved register
+if any of its values lives across a call. When the original keeps some
+of its values in `$a3` (set from `$v0`, used up before the next call)
+and others in `$s1`, the short ones are block locals of their own
+(`{ Entry25 *e = Find(...); ... }`). chunk_25's `GameMenuFillResultPages`
+(three blocks, 85 to 57 aligned with a `do { } while (0)` it no longer
+needed dropped).
 
 **A frame short of the original's spill slots: which stack addresses it
 keeps.** When the frame is 8 bytes smaller and the original has two more
