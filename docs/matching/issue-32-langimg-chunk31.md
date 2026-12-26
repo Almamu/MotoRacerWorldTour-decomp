@@ -82,7 +82,7 @@ globals.
 | `func_8004FE38`, `MatRotationSV_31` | match | wrappers |
 | `func_8004FE88` | matches (group 3m) | the race's reset |
 | `func_8004FFAC`, `func_8004FFC8` | match | `qsort` comparators, without the low 3 bits |
-| `func_8004FFE4` | parked | the race's order: registers and spill slots (150 off) |
+| `func_8004FFE4` | matched (group D23c) | the race's order |
 | `func_8005044C` | matches | a position along a segment (`MULSHIFT`) |
 | `func_800505BC` | matches | the bikes' modes and slots |
 | `func_800507B0` | parked | the bikes' slots: where the constant 1 is set (4 off) |
@@ -434,3 +434,21 @@ other temporaries (`$v1`/`$a1`/`$v1` for `$a1`/`$a2`/`$a3`), and mode
 3's shifted value is in `$v1` (the original's `$v0`; the shift written
 after the `if`, 19). `n + 1 == 0`, or `m_22` read again for the test or
 the store: no better.
+
+## Group D23c
+
+`func_8004FFE4` matches (14 aligned to 0):
+
+- The first list filled as `a[na++] = ...` (no `pa`): loop.c then makes
+  the pointer itself, set after the givs' inits as the original's `$s4`
+  (13).
+- Mode 3's value or'd into a variable of its own (`w = v | i; c[nc++] =
+  w;`): the shift stays in `$v0` and the or goes to `$v1` (10). `v |= i`
+  (13), the shift after the `if` (15), a `?:` (13 or worse) did not.
+- The division's dividend read into `d` first (`int d = k->m_1C; d = (d <<
+  12) / s;`): the load goes to `$a3`, `d`'s (the call's fourth argument)
+  register (6).
+- The point (`k->m_22`) pinned to the original's `$a1` and the segment's
+  length times 4 to its `$a2` (both temporaries, no call in their lives;
+  3 each, 0 together). Unpinned, reading the point into the call's
+  argument variable, or declaring it before the call, changed nothing.

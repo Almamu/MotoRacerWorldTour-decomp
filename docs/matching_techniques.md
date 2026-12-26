@@ -6618,7 +6618,12 @@ two (or two merged into one).
   is set before them, whatever register it's pinned to. `Tile61 *t =
   ((Tile61 **)&z->m_60)[i];` lets strength reduction make the pointer,
   which loop.c puts after the hoisted insns, as the original's (group
-  D21).
+  D21). The same for a list filled under a condition: chunk_31's
+  `func_8004FFE4` pushes onto `a` with `*pa++` (`pa = a` in the loop's
+  init), and the original sets `$s4` after the givs' inits (`r + 0x40`,
+  `k + 4`); `a[na++] = ...` lets loop.c make the pointer, set with the
+  givs, after them (group D23c, 14 to 13 aligned, then a match with two
+  pins on temporaries).
 - **A copy the original compares: both sides pinned, the copy behind
   `OPAQUE`.** chunk_73's `CardDirRead` stores the count (`$a0`) and
   compares the index (`$v1`) with a copy of it in `$v0`, made in the
