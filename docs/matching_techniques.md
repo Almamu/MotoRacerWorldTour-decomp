@@ -1150,6 +1150,13 @@ hazard`). Group 3u's readings:
   the index's birth in local alloc, and its quantity then loses a
   priority tie it won before (`tools/localalloc_trace.py`). Expansion
   order decides the registers as well as the order.
+  A `do` a sweep kept long ago can be the last thing in the way:
+  chunk_40's `func_80062098` (group D25) had one around `VecAdd`, which
+  kept the next statement's first load (`w.vx`, copied into `m_278`)
+  first, so sched2 couldn't put the next call's `$a0` `addiu` into the
+  load's delay slot, and the copy came out with all three loads first.
+  Dropped, it matched (8 aligned before). When the diff starts right
+  after a `do`, try the function without it before anything else.
 - chunk_28's `func_80049C14` (group D5b): within a priority, stores (the
   memory unit) go before register moves (no unit) every time, so a call's
   argument moves among equal-priority stores end up at the block's top. A
