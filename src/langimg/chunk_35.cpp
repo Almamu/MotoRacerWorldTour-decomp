@@ -1082,7 +1082,7 @@ void func_800591D4(CModuleMr3 *race) {
             on = 1;
         }
     } else {
-        o->m_468 = o->m_race->m_placeOf[o->m_470[0]];
+        o->m_468[0] = o->m_race->m_placeOf[o->m_470[0]];
     }
     if (on) {
         k = o->m_race->m_1E24[0];
@@ -1097,7 +1097,7 @@ void func_800591D4(CModuleMr3 *race) {
 
         if ((u32)r->m_1DF4 < (u32)(r->m_1E04 * 5) / 6) {
             int i = o->m_470[0];
-            int was = o->m_468;
+            int was = o->m_468[0];
             int now = r->m_placeOf[i];
 
             if (was >= 0 && now >= 0 && now != was) {
