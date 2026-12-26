@@ -918,38 +918,46 @@ done:
     }
 }
 
-static inline void VecCopyL04(Vector3 *d, Vector3 *s) {
-    int x = s->vx;
-    int y = s->vy;
-    int z = s->vz;
-
-    d->vx = x;
-    d->vy = y;
-    d->vz = z;
-}
+/* A vector copied, all three loads first. Macros, not an inline, because
+ * CollPosMove's v is pinned (a workaround): passed to an inline, the pinned
+ * pointer is copied into a pseudo (an `addu` to $v0) and the loop's m = 0
+ * moves to its entry. The copy out of v (VECCOPYP04) takes its source
+ * through a pointer of its own, as an inline's parameter, so &t->m_pos's vy
+ * and vz are read off the loop's hoisted address as in the original. */
+#define VECCOPY04(d, s) \
+    ({ \
+        int x_ = (s)->vx; \
+        int y_ = (s)->vy; \
+        int z_ = (s)->vz; \
+        (d)->vx = x_; \
+        (d)->vy = y_; \
+        (d)->vz = z_; \
+    })
+#define VECCOPYP04(d, s) \
+    ({ \
+        Vector3 *s_ = (s); \
+        int x_ = s_->vx; \
+        int y_ = s_->vy; \
+        int z_ = s_->vz; \
+        (d)->vx = x_; \
+        (d)->vy = y_; \
+        (d)->vz = z_; \
+    })
 
 /* A position moved through the grids from the one it was in: each grid's
  * cell tested, else its nearest side crossed into the neighbour there (10
  * times at most, never back to the last two); on a side with no neighbour
  * the position is put on that side. Returns the side, or -1. When no grid
- * is found that way, the set's grid holding it. */
-#ifdef NON_MATCHING
-/* The blocks are in the original's order (the cell test at the loop's
+ * is found that way, the set's grid holding it.
+ *
+ * The blocks are in the original's order (the cell test at the loop's
  * bottom, the no-neighbour side last). The sides' loop is a do-while: as
  * a for, its entry test kept the slopes' address (sp+0x30) hoisted out of
  * the outer loop and spilled. The copy at the cell test is in the loop's
- * condition, so its &t->m_pos is the loop's hoisted one ($s3) as in the
- * original; each found branch copies for itself (cross-jumping merges the
- * stores) and the lookup sets k in each branch, which put t in $s6 and k
- * above the hoisted address. Left (13 off, 4 aligned): the prologue. The
- * original saves every register before copying the parameters; here the
- * copies are scheduled among the saves. An empty asm at the body's top
- * (DELAY_SLOT_BARRIER, a workaround) keeps memset's arguments after the
- * saves (7 to 4 aligned, group D23), but the parameters' copies are
- * emitted before the body: copied into locals after the barrier (each
- * through OPAQUE, or pinned) the prologue is the original's but the saved
- * registers move (29-106 aligned). */
-int CollPosMove(CollPos *t, Vector3 *v) {
+ * condition, so its &t->m_pos is the loop's hoisted one ($s3); each found
+ * branch copies for itself (cross-jumping merges the stores) and the
+ * lookup sets k in each branch. */
+int CollPosMove(CollPos *t0, Vector3 *v0) {
     Hist04 last;
     union {
         Hist04 init;
@@ -965,9 +973,24 @@ int CollPosMove(CollPos *t, Vector3 *v) {
     CollFace *next;
     int k;
 
-    DELAY_SLOT_BARRIER(); // memset's arguments after the saves (workaround)
-    u.init.m_00 = t->m_face;
-    u.init.m_04 = t->m_face;
+    /* The original saves every register before copying the parameters.
+     * Workarounds: the empty asm keeps memset's arguments after the saves;
+     * the parameters are copied after it, t behind OPAQUE (else CSE folds
+     * the copy back into the parameter, copied among the saves), v pinned
+     * to the original's $s5 (as a pseudo it takes $s2 and rotates the
+     * others). A pinned copy is a hard register to sched1, so t's copy, a
+     * pseudo set once, goes first and memset's first argument between. */
+    DELAY_SLOT_BARRIER();
+    CollPos *t = t0;
+    OPAQUE(t);
+    register Vector3 *v asm("$21") = v0;
+    {
+        /* Read once: through the copy CSE no longer forwards it. */
+        CollFace *f0 = t->m_face;
+
+        u.init.m_00 = f0;
+        u.init.m_04 = f0;
+    }
     last = u.init;
     memset(u.dist, 0, 8);
     n = 10;
@@ -978,7 +1001,7 @@ int CollPosMove(CollPos *t, Vector3 *v) {
         goto out;
     }
     while (k = -1, CollFaceToLocal(cur, v, &c),
-           !CollFaceInsideLocal(cur, &c, d) || (VecCopyL04(&t->m_pos, v), 0)) {
+           !CollFaceInsideLocal(cur, &c, d) || (VECCOPY04(&t->m_pos, v), 0)) {
         int i;
         int m = 0;
 
@@ -1002,7 +1025,7 @@ int CollPosMove(CollPos *t, Vector3 *v) {
                     cur = next;
                 }
                 k = -1;
-                VecCopyL04(&t->m_pos, v);
+                VECCOPY04(&t->m_pos, v);
                 goto out;
             }
             if (next == last.m_04) {
@@ -1014,7 +1037,7 @@ int CollPosMove(CollPos *t, Vector3 *v) {
                     cur = d[k] < u.dist[0] ? last.m_00 : next;
                 }
                 k = -1;
-                VecCopyL04(&t->m_pos, v);
+                VECCOPY04(&t->m_pos, v);
                 goto out;
             }
             last.m_04 = last.m_00;
@@ -1027,7 +1050,7 @@ int CollPosMove(CollPos *t, Vector3 *v) {
             CollFaceToLocal(cur, &t->m_pos, &p);
             CollEdgeClamp(cur, &cur->m_edges[k], &p, &c, &q);
             CollFaceFromLocal(cur, &q, &t->m_pos);
-            VecCopyL04(v, &t->m_pos);
+            VECCOPYP04(v, &t->m_pos);
             goto out;
         }
         if (!--n) {
@@ -1051,7 +1074,7 @@ out:
         if (cur) {
             k = -1;
             t->m_face = cur;
-            VecCopyL04(&t->m_pos, v);
+            VECCOPY04(&t->m_pos, v);
         } else {
             k = -1;
             cur = t->m_face;
@@ -1060,9 +1083,6 @@ out:
     t->m_face = cur;
     return k;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_04", CollPosMove);
-#endif
 
 /* The track's AI entries (kind 0x44) grouped by their m_474. */
 void TrackGroupAi(Track *t, CModuleMr3 *w) {
