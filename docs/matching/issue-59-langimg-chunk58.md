@@ -614,3 +614,16 @@ and the grey bar's registers.
   (the original's `$t4` holds both) is worse: 61 pinned, 66 plain. The
   end's two `do`s and the count's pin are still needed (57 to 64
   without them).
+
+## Group D29b (tries, nothing kept)
+
+- `func_800865B4` (56 aligned, unchanged). The faces' loop's registers
+  pinned again on the one-`d` form, every subset (`ot` `$s0`, `len`
+  `$t7`, `n` `$t4`, `f` `$t3`): `len` alone gives 52 aligned (69 off,
+  17 runs out of place still), `ot` 79, `n` 59, `f` 81 (260 built), the
+  pairs worse. The end's draw mode as the original builds it (`u32 t_ =
+  0xE1000200; p[0] = 0x1000000; p[1] = t_;` before the link, both `do`s
+  dropped): 63, 59 with the `len` pin. The top block's schedule (the
+  original interleaves the matrix's translation stores with its
+  diagonal and off-diagonal ones, and loads `m_06` and the screen before
+  the first multiply) is still the larger part: 17 runs out of place.

@@ -525,3 +525,24 @@ original has the tag in `$a2` and `gOt`'s high half in `$t1`); with the
 tag pinned to `$a2` (`register u32 tag asm("$6")`, both of the first
 branch's tags), `y` and `x` take `$t2`/`$t3` and the first branch's
 order changes (52 aligned).
+
+## Group D29b (tries, nothing kept)
+
+`DisplayDrawArea` (48 aligned, unchanged). `tools/regprio.py --local`
+gives the first branch's block-local order: `gPacketNext`'s high half
+(`$a3`, 3750), `gOt`'s (refs 4 over 46, 1739, `$a2`), `gOtBuffer`'s (4
+over 48, 1667, `$t0`), `buf << 8` (`$a1`), the tag constant last (3
+over 48, 625, `$t1`). The original's registers (tag `$a2`, `gOtBuffer`'s
+high half `$t0`, `gOt`'s `$t1`) need the tag first and `gOtBuffer`'s
+before `gOt`'s; then `y`, still live at the tag's set, can't keep `$a2`
+and goes to `$t1` as in the original. The tag needs a fifth weighted
+reference to pass `gOt`'s high half (`gOt`'s comes from the second
+link's `do`, which weighs its use twice). Tried, all measured with
+`tools/try_func.py --aligned`: a `do` around `p[0]`'s tag store, around
+`q[2]`'s, around `p[1]`'s word, the tag in a local for both stores, `y`
+copied to a local at the top (48 to 59, every `do` moves the branch's
+schedule, 10 to 15 runs out of place); the second link's `do` widened to
+start at each earlier statement of the branch, once or nested twice
+(73 to 84); the second link plain with `p[1]` stored before `p[0]`, `q`'s
+words the other way round, or `gOt` read through an inline taking only
+the index (64 to 77).
