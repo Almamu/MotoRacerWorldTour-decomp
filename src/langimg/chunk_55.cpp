@@ -25,14 +25,16 @@ struct Icon55 {
 extern Icon55 *D_800CC030[];
 extern int D_800CBC98;
 
-// ui.h's ADD_PRIM: links packet p in at ordering table entry ot (lwl/swl on the links' 3 bytes)
+// ui.h's ADD_PRIM: links packet p in at ordering table entry ot (lwl/swl on the links' 3 bytes).
+// A plain block, not a do { } while (0): GCC weighs a do's references as a loop's, which put
+// FontDrawEditing's last link's temporaries in the registers before the original's
 #define ADD_PRIM55(ot, p) \
-    do { \
+    { \
         u32 _l, _p; \
         __asm__ volatile("lwl %0, 2(%2)\n\tsll %1, %3, 8\n\tswl %0, 2(%3)\n\tswl %1, 2(%2)" \
                          : "=&r"(_l), "=&r"(_p) \
                          : "r"(ot), "r"(p)); \
-    } while (0)
+    }
 
 extern "C" {
 void func_8007F294(void);
@@ -220,7 +222,8 @@ int FontTextSizeKerned(Font *f, char *s, u32 *size, short *first) {
 }
 
 #ifdef NON_MATCHING
-// 342 off, 117 aligned since group 4z's greedy sweep (four `do`s, a split, three swaps), from 169.
+// 339 off, 134 aligned since ADD_PRIM55 lost its do { } while (0) (group D4b; 117 before, with
+// it), from 169: group 4z's greedy sweep (four `do`s, a split, three swaps).
 // In the original's shape (the OT's base read before the spacing and `ot + 1` taken in each
 // ADD_PRIM55, so GCC computes it once before the loop; the kerning table through a local, the
 // switches on an unsigned value for their tests of 1, 0 and 2). Left: the saved registers (the
@@ -440,7 +443,8 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_55", FontDrawKerned);
  * code 1 and three bytes its colour, code 2 and a byte an icon; the box it
  * took to r. */
 #ifdef NON_MATCHING
-// 60 off, 57 aligned, 225 instructions as the original since group 4aa: the glyph width's `do`
+// 50 off, 46 aligned since ADD_PRIM55 lost its do { } while (0) (group D4b). 60 off, 57
+// aligned, 225 instructions as the original since group 4aa: the glyph width's `do`
 // dropped (it made a block of its own, so the hy reload couldn't fill the load delay: one nop
 // more and every later instruction one along), the size stored x0 first, the icon's bottom read
 // before its top. Left: x0, space, ys and first take a rotation of $t5/$t7/$t9/$s0 (global
@@ -778,17 +782,6 @@ static inline void SetCol55(u32 *p) {
     }
 }
 
-#ifdef NON_MATCHING
-// 7 off since group 4z: the last entry in place (`z = 1; if (!(len > z)) z = len - 1;`, then
-// `z <<= 2`) with the length outranking z (see the workaround below); left: the last link's
-// three temporaries ($a0/$v1/$a1 for the original's $a2/$a1/$v1).
-// 13 off: the colour through an inline with the codes as K55's (each a register, 0x64000000
-// hoisted out of the loop), the ordering table's entry through an inline (`len > z`: with
-// `z < len`, or a macro, GCC compared with slti; the last one through a local). The flags read
-// again for the 0x300 test (`(flags = gFontFlags) & 0x300`) give the original's copy of them
-// into $a3, the half width through d and h declared before flags its registers (27 off before).
-// The cell width read through the glyph pointer the loop uses (one `g` for the function) gives
-// its load's $a2 (16 to 13). Left: the last entry's 1 and link in other registers.
 /* A text in the font's fixed width ('W''s), each glyph centred in its cell, aligned by
  * gFontFlags's flags; the n-th character is the one being edited: *a's choice put in the text
  * (*a set from it first unless *b is -1 or n), blinking when flag 0x8000 is set. *b = n. */
@@ -928,22 +921,14 @@ int FontDrawEditing(Font *f, char *t, int x, int y, int n, s8 *a, int *b) {
         len = gOtBuffer->m_len;
         z = 1;
         if (!(len > z)) {
-            // Workaround: two empty asms give len 7 references, z's priority (20000); declared
-            // first, it wins the tie and takes $v1 with z in $a0 as the original
-            __asm__("" : "+r"(len));
-            __asm__("" : "+r"(len));
             z = len - 1;
         }
-        z <<= 2; // shifted in place: z has no preference for the shift's register
-        ADD_PRIM55((u_long *)((u8 *)gOt + z), gPacketNext);
+        ADD_PRIM55(gOt + z, gPacketNext);
         gPacketNext += 2 * 4;
     }
     *b = n;
     return 1;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_55", FontDrawEditing);
-#endif
 
 // The compare tree (0x1000 first, then below 0x1001, then 0) comes with the switch on an unsigned value and a third empty case, which keeps GCC from dropping the empty case 0x1000; the four arguments are passed through to FontDrawKerned
 int FontDrawText(Font *font, char *t, int x, int y) {

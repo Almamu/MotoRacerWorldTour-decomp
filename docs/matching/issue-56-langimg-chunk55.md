@@ -67,7 +67,7 @@ globals from `gFontFlags` on.
 | `FontTextWidth` | parked | a string's width: see above |
 | `FontToSymbol`, `FontFromSymbol` | match | characters to the font's symbols and back |
 | `FontBlinkUpdate` | matches | a value pulsed |
-| `FontDrawEditing` | parked | a text in fixed width with a character being edited: the last link's temporaries (7 off) |
+| `FontDrawEditing` | matches | a text in fixed width with a character being edited |
 | `FontDrawText` | matches | four values cleared, then `FontDrawKerned` in mode 0 (its arguments passed through) |
 | `FontSetColour` | matches | the colour (a workaround: two `do`s) |
 | `KeyTableInit`, `KeyTableDelete`, `KeyTableFree` | match | the map's constructor and destructor |
@@ -527,3 +527,25 @@ again). 30 min (`-j1`), 12.5k iterations, nothing beat the base (score
 there are all registers (the line's width in `$fp`, the position and the
 string one register off), not code; 806D4's kerning read (`u8` table, an
 `(s8)` cast, no `do`) in F948 gives 148 aligned. Nothing changed.
+
+## Group D4b
+
+`FontDrawEditing` matches (7 aligned before). Two changes, both needed:
+
+- `ADD_PRIM55` is a plain `{ }` block, not a `do { } while (0)`. GCC
+  counts the `do` as a loop and weighs the references inside it: the
+  link's two asm temporaries had 3 weighted references (priority 30000),
+  so local alloc placed them before the packet's reload after the asm
+  and they took `$a0`/`$v1`. As a block they have one reference each,
+  are allocated last and fall to `$a1`/`$a2` as in the original. With
+  that alone, 4 aligned.
+- The last link's entry indexed as a pointer, `ADD_PRIM55(gOt + z,
+  gPacketNext)`, not shifted in place into a byte offset (`z <<= 2;
+  (u8 *)gOt + z`): the shift is then a pseudo of its own, and z, the
+  length and the 1 take the original's registers without the two empty
+  asms on `len` the parked C needed (11 aligned with neither change, 14
+  with only this one).
+
+The block form changes the other two users' parked C: `FontDraw` 57 to
+46 aligned, `FontDrawKerned` 117 to 134 (its sweep's `do`s were tuned
+around the old macro).

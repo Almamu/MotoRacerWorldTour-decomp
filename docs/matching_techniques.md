@@ -5305,6 +5305,16 @@ original's `$a1`.
   loops shifted (73 off aligned). One pointer per packet, declared in the
   loop body (`u32 *q, *p, *r;`: the line, the draw mode on, the copy),
   makes them block locals and gives the original's registers (2 off).
+- **A macro's `do { } while (0)` weighs its temporaries.** GCC counts
+  the `do` as a loop, so the references inside a macro written that way
+  weigh as a loop's. chunk_55's `ADD_PRIM55` (the lwl/swl link, two
+  unused asm outputs) as a `do` gave the outputs priority 30000 in local
+  alloc, ahead of the packet's reload after the asm, and they took
+  `$a0`/`$v1`; as a plain `{ }` block they rank last and take the
+  original's `$a1`/`$a2`: `FontDrawEditing` matched with it (and its
+  last entry indexed as `gOt + z` rather than shifted into a byte
+  offset). When an asm macro's temporaries sit one or two registers low,
+  try the macro without the `do`.
 - **A block local that dies twice is global alloc's.** Local alloc only
   takes a pseudo that is used in one block and dies once (local-alloc.c
   gives a quantity only to `REG_N_DEATHS == 1`; the `.lreg` dump says
