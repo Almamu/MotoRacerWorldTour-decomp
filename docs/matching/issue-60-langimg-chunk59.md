@@ -57,7 +57,7 @@ globals.
 |---|---|---|
 | `func_80087468` | matched | a movie frame decoded and loaded |
 | `func_8008784C`, `func_8008788C` | match | a sound's constructor and destructor |
-| `func_80087900` | parked | the voices' rates: registers |
+| `func_80087900` | matches | the voices' rates (the second quotient pinned to `$a0`) |
 | `func_800879D4`, `func_80087A14` | match | a grid's constructor and destructor |
 | `func_80087A58` | matches | the grid made |
 | `ScreenListSetLayout` | parked | the tiles laid out: registers |
@@ -413,4 +413,18 @@ transformations then joined mode 3's `first = 0; prev = 0;` into `first
   quotients: those are worse, 9 to 18, a `do` around a quotient's
   temporary makes it global), the voice's load in `do`s, `Set59 *const
   s`, nested `do`s around each statement: none better.
+
+## Group D18
+
+- `func_80087900` matches, from 2 aligned, with a workaround: the parked
+  form (both divisions in two `do { } while (0)`, which give global alloc
+  the original's order of the constant, `i * 4` and `i`) with the second
+  quotient in a register variable, `register int q asm("$4") = 0x8000000
+  / k;`. At that loop weight local alloc ranks the unused remainder (4
+  weighted references over 1 insn) above the quotient and gives it `$a0`;
+  the pin takes `$a0` for the quotient, and the remainder (never read)
+  gets the next. The constant as a variable of its own (set before the
+  loop, in 0 to 5 `do`s, `int`, `unsigned`, `long` or `const`) with the
+  plain divisions: 7 at best. loop.c moves its set out of the `do`s, so
+  they don't weigh it, and its REG_EQUIV doubles its live length.
 

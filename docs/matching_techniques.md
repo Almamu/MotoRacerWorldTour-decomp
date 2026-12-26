@@ -6340,6 +6340,15 @@ two (or two merged into one).
   uses of `b` read `$v1`; reusing `t` right after the asm for the next
   value (`t = 33 - z; n = t & ~1;`, the original's `addiu $v1, $zero,
   0x21`) ends its copy of `b` there, and the function matches.
+- **A quotient pinned when the remainder outranks it.** chunk_59's
+  `func_80087900` needs its divisions two `do { } while (0)`s deep for
+  global alloc's order of the hoisted constant and the index, but at
+  that weight local alloc gives the division's unused remainder (life 1)
+  `$a0` before the quotient (group D7's trace). `register int q
+  asm("$4") = 0x8000000 / k;`, then the store of `q`: the quotient takes
+  `$a0` and nothing else moves (2 aligned to a match, group D18). When
+  only one local is in the wrong register and the weights that fix the
+  rest break it, pin it rather than trade one for the other.
 - **A `u16` local, sign-extended where it's used.** chunk_60's
   `func_8008A250` loads two `short` fields with `lhu` and sign-extends
   them (`sll`, `sra` 16) only where they're tested and divided by. A
