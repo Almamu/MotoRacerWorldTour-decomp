@@ -234,3 +234,49 @@ The safe sweep kept: `Mr3Start` (309 to 286 aligned).
 
 `Mr3Start`: 243 to 242 aligned, `m_1E39 = 0` after the
 `m_1E3C` clear.
+
+## Group D5c
+
+`Mr3Start`: 242 to 17 aligned (237 off by position, 9 opcode runs out
+of place). `--fields` first, then one block at a time with an
+opcode-only diff (difflib over the opcodes, to find the structural
+spots under the register noise):
+
+- The background colour: both drawing environments' bytes as direct
+  fields (`h->m_draw[0].r0 = col[0]; ...`), not through `Rgb38` and a
+  pointer to each `r0` (the original's stores at 0x86/0x87/0xE2/0xE3 off
+  the display). 242 to 230.
+- Every loop over the bikes through a pointer set once before it
+  (`RaceEntry *b = o->m_race->m_entries; ... b++`): the original reads
+  `m_race` once, where `o->m_race->m_entries[i]` reloads it after each
+  call.
+- A counter of its own in each loop (`for (int i = ...)`; one `i` for the
+  whole function is one pseudo, so every loop's counter was in a saved
+  register, and the camera and TrackHasGates loops' counters are
+  temporaries in the original). 191 to 123.
+- The bikes' loop's `n = 0; i = 0;` before the motor's read, so they live
+  longer and rank below `o` in global alloc. 123 to 50.
+- The cameras' loop indexing `o->m_444[k]` at each use, the matrix's
+  translation read into three locals first (49).
+- `D_800D5E70`, `gGameRecords`, `D_800D53E0` and `D_800D4974` declared
+  small (`extern int`, as chunk_27, chunk_29 and chunk_37 do), so each
+  address is one `la` that stays out of delay slots. 47 to 37, and the
+  position count from 419 to 121.
+- The m_1E39 clear's test was the wrong way round: the original clears it
+  when `D_800D5F6C` is set (`beqz` past the store), not when it's clear.
+- The `m = 0` before the `if (x)` in the names loop, the counters set
+  before the pointers in the later loops, `run = o->m_race` before the
+  Mr3ResetBike loop. 37 to 17.
+
+Left, in the comment above the function: the TrackHasGates loop's
+counter set after its 0x44, the ghost's Mr3SetupBike call, `n = 0` in a
+delay slot and the off loop's 0x42. Two rewrites give their blocks the
+original's shape exactly, together leaving only 4 opcode runs out of
+place, but each costs registers: without the do-while around
+Mr3SetupBike the race goes to `$a2` (36 aligned), and with the bikes'
+loop written `e = Bike38At(...); n = 0; i = 0; b = ...; motor =
+BIKE38(e)->m_motor;` its counter comes just above `o` in global alloc
+(priority 0.609, 7 references over 23 insns, against `o`'s 0.582) and
+takes `$s2` (111 aligned). The `-dl` dump's references and lengths give
+these priorities directly (`log2(refs) * refs / length`).
+
