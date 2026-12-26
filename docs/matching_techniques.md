@@ -5809,7 +5809,12 @@ link, one stepped in place) come from the same tools: the link's pointer
 second keeps `s`'s temporary on `$v1`), and with `p` pinned to `$a2`
 the step copies `p` as the original's. The link's temporaries are then
 the original's too, but the function comes out one instruction longer
-elsewhere and worse overall (61 to 69 aligned), so it isn't kept.
+elsewhere and worse overall (61 to 69 aligned), so it isn't kept. (D35b:
+pinning `$11` takes `$t3` away from reload in the whole function, so the
+later links' reloads of the global move to `$t4`. The original's link
+copy is a reload-inheritance copy of the memory operand, which a plain
+`ADD_PRIM(gOt + 1, gPacketNext)` reproduces, but after the table's add
+instead of in its load's delay slot; issue-59-langimg-chunk58.md.)
 
 **A store made twice.** When the original stores the same field twice
 with no read between (chunk_02a's `Cobjet::Init`: `m_38` and `m_3C`
