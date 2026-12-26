@@ -69,7 +69,7 @@ globals.
 
 | Function | State | Notes |
 |---|---|---|
-| `MotoTurn` | parked | the velocity blended toward the heading; the values at 0x39C, 0x394, 0x3AC, 0xCC: registers, 35 runs |
+| `MotoTurn` | parked | the velocity blended toward the heading; the values at 0x39C, 0x394, 0x3AC, 0xCC: 25 aligned (group D41) |
 | `func_80032A14` | parked | the engine sound's range and the wheelie flags: the motor's copy kept (reads through `b->m_motor`) but its roles swapped, 22 off aligned |
 | `MotoTyreWear` | matches | the value at 0x500 from the distance |
 | `MotoPlaceAt` | matches | the bike placed and reset |
@@ -456,3 +456,37 @@ worse (202 to 210):
   both share one register)
 - that copy pinned to `$t2`. The spill registers then move to `$t1`: the
   pseudo the original has in `$t1` is still missing.
+
+## Group D41: `MotoTurn` (185 to 25 aligned)
+
+Group D22b's reading was the lead: every 12-byte struct copy's scratch
+registers (reload's, taken from the registers no pseudo uses) were
+`$t2`-`$t4` where the original's are `$t3`-`$t5`, so the original has one
+more caller-saved pseudo somewhere. It is a copy of the motor's `m_130`
+(`addu $t1, $t0, $zero` in the `m_500` test's slot), the divisor of the
+blend's `t / z`: `int z2 = b->m_motor->m_130;` read again in the arm and
+used for the division gives it, and the motor's copy then takes `$t2` as
+the original's (185 to 79). `CLOBBER_REG("$10")` at the top did nearly as
+well (83) and is not needed.
+
+Then, read off the diff, each a plain rewrite:
+
+- `lim`: the original scales `g` in place (`g = g * b->m_speed / 40960;`
+  under the speed test, `sll $v0, $a1, 1` in both paths), then `lim =
+  0x1000 - g * 2; lim = (lim >> 1) + 0x800;` (79 to 42; in one expression
+  or three statements 79).
+- The speed ratio's clamp on a copy (`rr = r; rr = CLAMP16(rr, ...)`, the
+  original's `addu $v1, $s6, $zero` first): 42 to 36.
+- The yaw's step in `dl` (the slide, dead by then), not a new `x`: the
+  original keeps it in `dl`'s `$s0`; and `dl <<= 4; b->m_yaw += dl;` (the
+  shift in place, `sll $s0, $s0, 4`): 36 to 25.
+
+Left (1346 of 1349 built): `u = &b->m_turnDir` is computed three more
+times in the original (at the spin arm's and the last arm's uses and at
+the join, `addiu $s5, $s4, 0x45C`), where ours computes it at the `m_4DA`
+arm's entry (PRE) and reuses it; written without `u` in the last arm, or
+`u =` as a statement of its own there: no change. The two `VecDivTo` calls
+of the `m_4DA` arm are in the other order in the original (`&p70` from
+`&p80` first, then `&p90` from `m_51C`), but swapped the frame is 8 bytes
+smaller (`snd` no longer spilled) and every register moves (248): that
+order wants the rest of the allocation first.

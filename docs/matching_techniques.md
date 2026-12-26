@@ -5816,7 +5816,14 @@ constant uses `$t3`-`$t6` where the original has `$t4`-`$t7`, some pseudo
 in the original was allocated `$t3`: in `func_800678C8` the last block's
 constant 7 (`addiu $t3, $zero, 0x7`), which got it once the block's
 `m_46C` was read into a local `k` used by both of its limits (168 to 47
-aligned).
+aligned). chunk_16's `MotoTurn` (group D41): its copies used `$t2`-`$t4`
+for `$t3`-`$t5`; the missing pseudo was a copy of a field already in a
+register (`addu $t1, $t0, $zero`, the motor's `m_130` as a divisor), so
+the field read again into a variable of its own for that use (`int z2 =
+b->m_motor->m_130;`, which CSE turns into the copy) moved the motor's copy
+up to `$t2` and every block copy with it (185 to 79). `CLOBBER_REG` of the
+lowest register at the function's top does nearly the same (83), but the
+copy is the original's.
 
 **A later block's temporaries at another's slot: widen the block.** When
 the original puts a later block's locals over an earlier block's (the
