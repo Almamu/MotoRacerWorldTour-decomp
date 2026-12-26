@@ -6587,6 +6587,17 @@ two (or two merged into one).
   it, and the function matched (group D24). So when pins leave only an
   order wrong, fence the insn that sank with a barrier rather than give
   up the pins.
+- **PRE across a wrap: `OPAQUE` the index where only one path leaves
+  it alone.** chunk_05's `TrackSeek` reads `t->m_lists[ns]` for a count
+  test, sets `ns = 0` on one path, and reads `tab[ns]` again after the
+  join; GCSE's PRE kept the test's `ns << 2` for the later read (with
+  `0` copied in on the path that zeroes `ns`), where the original computes
+  it again. Even with `ns` pinned (a hard register) PRE did it. An
+  `OPAQUE(ns)` right after the count is read gives `ns` a new value on
+  every path to the join, so there's nothing to share; placed at the join
+  it works too, but an asm insn starting the join keeps reorg from
+  filling the test's delay slot with the join's first insn (group
+  D24b).
 - **A pinned pointer is out of GCSE's sight.** egcs's global CSE
   works on pseudos only: a pointer that GCSE knew to be `&o->m` at later
   copies (after joins), so that CSE folded each copy's word at offset 0

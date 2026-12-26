@@ -771,3 +771,19 @@ than the memset's arguments. Tried:
   `an1`'s statement as well, or after all nine, makes it worse: 8 to 37.
 - `OPAQUE(c5)` after the copy, or `OPAQUE(p)` before it, with the
   vtable stored through either: 111 aligned, 1133 built.
+
+## Group D24b (tries, nothing kept)
+
+`CModuleMenuStart` (2 aligned). With `match.h` included and `c5 = p;
+DELAY_SLOT_BARRIER();` before `c5`'s vtable store (3 aligned here), the
+copies of `an1` and `c4` sink across every call down to the first
+barrier after them, so their spill stores leave their own blocks:
+
+- the same copy-then-barrier inside `an1`'s and `c4`'s constructors
+  (`an1 = p; DELAY_SLOT_BARRIER(); p->m_vtable = ...`): every spill
+  store in its block, but before the next `new`'s argument and the
+  vtable's address where the original's is after them, and `s5`/`s6`
+  swapped (13 aligned; only `an1`'s, 13; only `c4`'s, 3);
+- a second barrier right after `c4`'s statement: `an1`'s and `c4`'s
+  stores sink to it (8);
+- `an1` and `c4` constructed in place, no copies: 119.

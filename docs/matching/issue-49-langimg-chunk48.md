@@ -508,3 +508,16 @@ builds `m.t`. Tried:
   argument, `m->t` or one (for the rotation and the sum apart), `pr` or
   `&r`, `&m` or a pointer local: 26, 149 or 172-200; a pointer local
   for `m.t` inside the inline (folded away, 26).
+
+## Group D24b (tries, nothing kept)
+
+`func_800716A0` (17 aligned). The two dead loads written as pinned
+locals before the init loop (`register int xd asm("$10") = x;` and a -1
+in `$3`, each kept by an empty `asm` reading it; a probe only) give the
+loads in the original's place, but the init loop keeps sharing its base
+with the walk (`$t1`, then `$s3`), and with the walk by index the
+walkers come out as a giv from 0 (26, 23). `do { } while (0)` around
+`Clear48` and the walk (with this chunk's `-fmove-all-movables`) hoists
+the walk's 1 into `$fp`, not `x` and -1 (25, 28). `Cand48` given an
+inline constructor (the array's init as g++'s own loop): it counts
+down and runs before the first call (34, 38).
