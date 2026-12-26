@@ -397,3 +397,17 @@ natural weights (base 1320, best 975: the parts' pointer in a temporary
 before the angle's stores, 40 aligned written plainly). The last block's
 declarations in all 24 orders, with the lane in a local of its own used
 by both rows or by the first: none better.
+
+## Group D4b
+
+`func_800678C8` (31 aligned). The original's last block keeps `m_468`
+in `$a1` for the first row, copies it to `$a2` at the first `if`'s join
+and puts the first threshold in `$a1`: one variable that holds `m_468`
+and then the threshold. Written that way (`int r0 = m->m_468; ... if (r0
+< v) v = ... + r0; b = r0; r0 = v;`, the second row through `b`), the
+copy and those three registers come out as the original's, but the count
+is 29: the block's loads (the lane, `m_468` and `m_46C` first in the
+original, `m_46C` into `$t0`) still come in our order, and no
+declaration order of the four (48 variants, the lane in a local or not)
+moves them. An inline for the threshold, given `b` or `m->m_468` as its
+argument, with or without the doubling: 32 to 35.

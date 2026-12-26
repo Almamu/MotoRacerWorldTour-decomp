@@ -421,3 +421,12 @@ and `free` declarations went (`psyq.h` has them).
   returning `p + 3` (120), an inline for the link (91 to 130), the
   decrements in either order or in `do`s, the codes in locals set first
   (103).
+
+## Group D4b
+
+`func_80085C28` (88 aligned): ui.h's `ADD_PRIM` redefined in this chunk
+as a plain `{ }` block (what matched chunk_55's `FontDrawEditing`): 107,
+worse. ui.h's own macro as a block breaks a matched function elsewhere
+and helps no parked user (chunk_07's `ParticlesDraw`, chunk_65's
+`RndDrawQuad`, this chunk's `func_800865B4`, chunk_70's
+`CardDrawGauge`: the same or worse), so its `do` stays.
