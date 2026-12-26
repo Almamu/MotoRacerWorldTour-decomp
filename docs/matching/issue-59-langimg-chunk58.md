@@ -78,7 +78,7 @@ constants; the matched functions build the same with it).
 | `func_80085284` | matches | the bodies' markers on the map's edge, projected and sorted by distance (group D36c) |
 | `func_80085888` | matched | a settings block filled |
 | `func_80085900` | matched | the start's lights |
-| `func_80085C28` | parked | the start lights drawn: scheduling and registers (70 aligned, group D20e) |
+| `func_80085C28` | parked | the start lights drawn: registers (42 aligned, group D46) |
 | `func_80086350` | matches | the camera set at a point |
 | `func_800863CC` | matches | the camera moved to a point over a time |
 | `func_80086424` | matched | the camera's interpolation (Group 5ad) |
@@ -923,3 +923,34 @@ take `vx`/`left` and `vy`/`top` in each other's registers (`$a2`/`$a0`,
 round, `y` first, `gScreen` in a local, the fields in locals, `bx`/`by`
 or `mx`/`my` set again (6 to 52); the second line's sums in `x`/`y` or
 through a local `gScreen`: 6.
+
+## Group D46: `func_80085C28` (60 to 42 aligned, 94 to 75 off)
+
+- **The first area's packet pointer a block local** (`u_long *pa =
+  (u_long *)gPacketNext;` in a block around the area, its link and its
+  step): the original's `$a2`, loaded after the rectangle's fields, and
+  everything up to the sprites in place: 60 to 54. D37's "block locals
+  per section" (79) made every section's local at once; the first
+  area's alone is the gain.
+- **`r.h--` before `r.w--`**: the original loads `h` first; with the
+  first area's pointer local the registers no longer shift (D20f's try
+  was 63): 54 to 50.
+- **The box's pointer a block local too** (`pb`): the original's `$a2`
+  there, and its `0x05000000` store reads the grey bar's register: 50
+  to 42.
+- Tried, no better: the grey bar's, the outline's, the side's or the
+  last area's pointer local as well (alone or together, 42 to 75: the
+  grey bar's local takes `$a2` and sched1 hoists its `0x28404040` store
+  to right after the load, so the constant is short-lived and
+  `0x05000000` gets `$t1`; the links' reloads then take the free `$t2`
+  for the original's `$t3`), a local for `0x05000000` from the grey bar
+  to the box (CSE folds it: the same code), `0x28404040` in a local at
+  the block's top, the grey bar's stores in a `do`, in another order, or
+  its pointer loaded before `y` (64-77).
+
+Left: the grey bar's registers (`p` `$t2`, `0x05000000` `$t1`, `w`
+`$a3`; the original's `$a3`, `$t2`, `$t1`), the outline's and the side's
+copies of the reload (`$t2` where the original's are `$v1`), the links'
+temporaries one register off, and the last area's copy after the `gOt`
+load's delay slot.
+
