@@ -78,7 +78,7 @@ struct RaceEntry {
     void *m_2C;
     RaceEntryX *m_bike;
     int m_34;
-    u8 m_38[4];
+    int m_38;
     short m_3C, m_3E; // its distance from the start line (chunk_36)
     s8 m_lap;         // its lap (-1 before the start)
     s8 m_41;          // its place
@@ -111,7 +111,9 @@ struct RaceEntry {
     int m_318;     // m_30C is kept
     void *m_31C;   // its view (chunk_17's View17)
     s8 m_320;
-    u8 m_321[3];
+    u8 m_321;
+    s8 m_322;
+    u8 m_323;
     u8 m_324;
     u8 m_325;
     s8 m_326;
