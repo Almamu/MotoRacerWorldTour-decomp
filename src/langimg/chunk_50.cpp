@@ -237,12 +237,6 @@ void CanimMoveAngleTangents(CanimMove *o) {
     Halve50(&o->m_angTan1);
 }
 
-#ifdef NON_MATCHING
-// 162 aligned (group D4, from 290): the products in natural order (a, b, c, d; x, y, z), u and
-// t's MULSHIFTs reading m_progress each (the original loads it twice), the turn's sums through
-// SVecAddTo50 as CanimMoveLine's. Left: the original keeps a0 in $fp and reads a1 from its stack
-// slot where it's used; ours spills a0 to its home slot and gives a1 $fp, which moves every
-// register after it.
 /* Its position and angles on the curve from p0 to p1 (and a0 to a1), m_progress of the way
  * along: the cubic Hermite blend of the ends and the directions at them (27-bit fractions). */
 void CanimMoveCurve(CanimMove *o, Vector3 *p0, Vector3 *p1, SVECTOR *a0, SVECTOR *a1,
@@ -257,7 +251,16 @@ void CanimMoveCurve(CanimMove *o, Vector3 *p0, Vector3 *p1, SVECTOR *a0, SVECTOR
 
     VecCopyL50(&pa, na->m_pos);
     nb = (CanimMoveKey *)k->m_next;
-    pb = *nb->m_pos;
+    {
+        // Read into ints, not a struct copy: the copy's temporaries took saved registers.
+        Vector3 *s = nb->m_pos;
+        int x = s->vx;
+        int y = s->vy;
+        int z = s->vz;
+        pb.vx = x;
+        pb.vy = y;
+        pb.vz = z;
+    }
     sa = *na->m_ang;
     sb = *nb->m_ang;
     {
@@ -288,10 +291,15 @@ void CanimMoveCurve(CanimMove *o, Vector3 *p0, Vector3 *p1, SVECTOR *a0, SVECTOR
         d.vx = MULSHIFT(o->m_tan1.vx, h11, 27);
         d.vy = MULSHIFT(o->m_tan1.vy, h11, 27);
         d.vz = MULSHIFT(o->m_tan1.vz, h11, 27);
-        VecAddTo(&s1, &a, &b);
-        VecAddTo(&s2, &s1, &c);
-        VecAddTo(&s3, &s2, &d);
-        r = s3;
+        // The sums' addresses in locals (p2 before the first call, in $s0; p1 and p3 spilled), and
+        // r copied as ints after them, so the position's copy reuses its loads.
+        Vector3 *p1 = &s1;
+        Vector3 *p3 = &s3;
+        Vector3 *p2 = &s2;
+        VecAddTo(p1, &a, &b);
+        VecAddTo(p2, p1, &c);
+        VecAddTo(p3, p2, &d);
+        VecCopyL50(&r, &s3);
         VecCopyL50(&o->m_pos, &s3);
     }
     o->m_moveFlags = (o->m_moveFlags & 0xFFFF0FFF) | 0x1000;
@@ -320,9 +328,6 @@ void CanimMoveCurve(CanimMove *o, Vector3 *p0, Vector3 *p1, SVECTOR *a0, SVECTOR
         o->m_turnFlags = (o->m_turnFlags & 0xFF000000) | 1;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_50", CanimMoveCurve);
-#endif
 
 /* At its key at once: its position and angles, then kept as the step's start. */
 void CanimMoveApplyKey(CanimMove *o) {
