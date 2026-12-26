@@ -185,7 +185,9 @@ static inline Bike25 *Bike25At(Run25 *r, int i) {
 extern Seat gGameStateBySeat[1] __asm__("gGameState");
 #define CARDS25(i) ((GameState *)&gGameStateBySeat[i])
 // Group D61 (101 -> 56 aligned): first declared after the first loop, the stack arguments in
-// locals, the sprites' entries as block locals. Left: $s0/$s1 swapped in the duel and bike arms.
+// locals, the sprites' entries as block locals. Group D63 (56 -> 1 aligned): one e for every
+// arm, the run's time split in an if/else, n = 0 after the calls. Left: D_800C5118's lui after
+// the count's load (one pair of insns in the other order).
 /* The results' screens filled in, each by its definition's name: the
  * player's best lap and place, the places and times of a race, a duel's,
  * a bike's best lap, team and place, the run's best lap and course. */
@@ -199,6 +201,9 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Run25 *r) {
     int done[5];
     Scene *s = o->m_A0;
     ScenePage *d;
+    // One entry variable for all the arms: its pseudo then sums their references and lives, and the
+    // duel's and bike's arms give their bikes $s0 before it, as the original's (group D63)
+    Entry25 *e;
 
     if (s->m_state == 1 || s->m_state == 4) {
         d = s->m_prev;
@@ -218,7 +223,7 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Run25 *r) {
     }
     if (!strcmp(d->m_name, D_800C51CC)) {
         int mn, sec, cs;
-        Entry25 *e = (Entry25 *)CobjetListFind(d->m_objects, D_800C51DC, -1);
+        e = (Entry25 *)CobjetListFind(d->m_objects, D_800C51DC, -1);
         int f;
         Bike25 *b;
 
@@ -301,13 +306,14 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Run25 *r) {
         // first declared here, after the first loop: its pseudo then comes after the loop's
         // hoisted addresses and its spill slot after theirs (0xFC), as the original's (group D61)
         u32 first = -1;
-        n = 0;
         laps = o->m_148;
         last = laps - 1;
         func_80040178(o, d, D_800C524C, D_800C5114, laps);
         func_80040178(o, d, D_800C5258, D_800C5114, r->m_04);
         func_80040178(o, d, D_800C5264, r->m_10->m_574);
         strupr(&D_800D4798);
+        // n = 0 after the calls: scheduled after the first call's arguments, as the original's
+        n = 0;
         for (i = 0; i < 5; i++) {
             int k = last;
             Bike25 *b = Bike25At(r, i);
@@ -346,11 +352,16 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Run25 *r) {
                 BIKENAME25(o, d, e1[i], b);
                 e1[i]->m_04f.m_flags |= 2;
                 if (done[k]) {
-                    u32 dt = sum - first;
+                    // dt set in an if/else (and no do around the else arm's store): this arm's
+                    // flags build their own -0x800 and the else arm's reuse e1's, as the original's
+                    // (group D63)
+                    u32 dt;
 
                     if (first == (u32)-1) {
                         dt = sum;
                         first = dt;
+                    } else {
+                        dt = sum - first;
                     }
                     if (TimeSplit(dt, &mn, &sec, &cs)) {
                         func_800401FC(o, d, e4[i], D_800C5044, mn, sec, cs);
@@ -358,9 +369,7 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Run25 *r) {
                     }
                 } else {
                     func_800401FC(o, d, e4[i], D_800C5054);
-                    do {
-                        e4[i]->m_04f.m_flags |= 2;
-                    } while (0);
+                    e4[i]->m_04f.m_flags |= 2;
                 }
                 e3[i]->m_04f.m_flags |= 2;
                 e2[i]->m_04f.m_flags |= 2;
@@ -373,7 +382,6 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Run25 *r) {
         int c = p->m_01;
         Bike25 *b0 = Bike25At(r, a);
         Bike25 *b1 = Bike25At(r, c);
-        Entry25 *e;
         GameState *sa;
         EntryData25 *t;
 
@@ -425,7 +433,7 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Run25 *r) {
 
         if (b) {
             int mn, sec, cs;
-            Entry25 *e = (Entry25 *)CobjetListFind(d->m_objects, D_800C51DC, -1);
+            e = (Entry25 *)CobjetListFind(d->m_objects, D_800C51DC, -1);
             Entry25 *e5;
             GameState *sl;
 
@@ -495,7 +503,7 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Run25 *r) {
             o->m_150 = 0;
         }
     } else if (!strcmp(d->m_name, D_800C5364)) {
-        Entry25 *e = (Entry25 *)CobjetListFind(d->m_objects, D_800C51DC, -1);
+        e = (Entry25 *)CobjetListFind(d->m_objects, D_800C51DC, -1);
 
         if (~r->m_1DF8 && gGameTrack != 13) {
             s8 *t = Mr3Text(o->m_138, 0x2E);
@@ -558,8 +566,11 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Run25 *r) {
         char *buf6;
 
         if (o->m_158) {
+            // the slot's address first: it takes $v1 and the flags $v0, as the original's
+            GameState *g = CARDS25(i);
+
             e->m_04 |= 2;
-            PageSetSprite(d, (Cobjet *)e, o->m_144[CARDS25(i)->m_seats[0].m_01]);
+            PageSetSprite(d, (Cobjet *)e, o->m_144[g->m_seats[0].m_01]);
         } else {
             e->m_04 &= ~2;
         }

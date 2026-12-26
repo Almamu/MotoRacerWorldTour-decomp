@@ -6997,6 +6997,16 @@ insn), the `sll` is first, as the original's. Either alone was worse
 
 ### Saved register order
 
+- **One variable for every arm of an if/else-if chain.** When each arm
+  of a long chain declares its own `Entry *e` and, in two of them, `e`
+  outranks a bike pointer for `$s0` where the original has the bike in
+  `$s0` and `e` in `$s1`, check whether the original's `e` is in the
+  same register in every arm. If it is, declare it once at the top of the
+  function: it is then one pseudo with the references and lives of all
+  the arms, and its priority falls under the bikes' in each arm. chunk_25's
+  `GameMenuFillResultPages` (group D63, 56 to 15 aligned): four arms'
+  `e` made one. Entries used only between two calls (the sprites',
+  in `$a3`) keep their block locals.
 - **The other way round: one variable for two short uses, split.** Two
   pairs of loads (a sine and a cosine for each of two rotations) written
   into the same two variables are two pseudos with both uses' references

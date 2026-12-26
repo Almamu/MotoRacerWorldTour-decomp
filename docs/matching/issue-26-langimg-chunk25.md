@@ -237,3 +237,37 @@ aligned diff with registers ignored) 5 left.
   the original takes the `else`), `n = 0` scheduled two insns early,
   `D_800C5118`'s `lui`, and `-0x800` in `$s2`/`$s4` in the bike arm.
 
+
+## Group D63: `GameMenuFillResultPages` (56 to 1 aligned)
+
+Still parked, 1551 instructions; 2 differ (one pair in the other order).
+
+- **One `e` for the whole function.** The original's `e` is in `$s1` in
+  every arm. The four arms' `Entry25 *e` (the best lap's, the duel's,
+  the bike's and the course's) declared once at the top are one pseudo
+  with all their references and lives. Its priority then falls under
+  `b0`'s in the duel's arm and `i`'s in the bike's, which take `$s0` as
+  the original's; `$s0`/`$s1` are right in both arms, and so is the bike
+  arm's `-0x800` in `$s4` (56 to 15). The sprites' entries keep their
+  block locals (`$a3`). Two or three of the duel's `e` uses split into
+  locals instead: 57 to 81.
+- **The bike-best sprite's slot.** `GameState *g = CARDS25(i);` before
+  `e->m_04 |= 2`: the address takes `$v1` and is computed first (15 to 6).
+- **The `TimeSplit` arm's `-0x800`.** `dt` set in an if/else (`dt =
+  sum;` / `dt = sum - first;`) instead of set before the if: the
+  `done[k]` arm builds its own `-0x800` (`$t6`) and the format's `lui`
+  moves to `$t6` (6 to 11, with `$s4`/`$s5` swapped between the e4
+  pointer and the `-0x800`). The D48 `do { } while (0)` around the else
+  arm's store dropped fixed the swap (11 to 2). The arms inverted
+  (`if (!done[k])`): the blocks change order, 34.
+- **`n = 0`** written after `strupr`, just before its loop: the
+  scheduler puts `$fp`'s zero after the first call's arguments, as the
+  original's (2 to 1). Anywhere before the first call it came first.
+- Left: in the bike arm's team line, `lui $a3, %hi(D_800C5118)` comes
+  after the count's `lw $t1, 0x10($v1)` (the original's has it before).
+  Tried: the text or the count in locals first, the format in a local,
+  `&D_800C5118[0]`, the count through `(D_800C9EE0 + b->m_50)`, the
+  format sized 2 or 8 (the same), unsized or sized 9 (the whole address
+  moves first, 9), `b->m_50` in a local (31). Without `sched1` the
+  registers change, so the order comes from sched2's tie between the
+  two (both ready after the address's `addu`).
