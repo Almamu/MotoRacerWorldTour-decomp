@@ -61,7 +61,7 @@ the first field, and a second pointer to `h` did not change it.
 | `SkidMarksCull` | matched | the slots' visibility (as chunk_06's `FrustumSphereVisible`), wave 4 group 1b |
 | `SkidMarksDrawSeen` | hand-written | the slots drawn as lines (wave 2: `config/langimg/handwritten.txt`) |
 | `RandomFractionsInit` | matches | the random table, made by its first user |
-| `func_80021138` | matches | a vector to an `SVECTOR` |
+| `PosFromVec_07` | matches | a vector to an `SVECTOR` |
 
 - **A copy through an inline.** `SkidMarksStart` copies the position into
   its slot; field by field, or through locals, GCC computes the slot's
@@ -77,7 +77,7 @@ the first field, and a second pointer to `h` did not change it.
 - **A `short` index from an `int`.** `SkidNodeLink` takes an `int` and
   indexes with `n[(short)d]`: the stored halfword is the `int`, the
   multiplication the extended value.
-- **Loads first.** `func_80021138` copies three halfwords with all three
+- **Loads first.** `PosFromVec_07` copies three halfwords with all three
   loads before the stores: read into locals.
 
 ## Group 1: the particles' lines (`ParticlesDrawStreaks`, `ParticlesDrawLines`)

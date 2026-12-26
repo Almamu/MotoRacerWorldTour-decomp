@@ -46,7 +46,7 @@ into locals inside the macro made others worse. The macro is `volatile`
 | `RiderAnimFromInput` | matches | the rider's pose from the input: the angles' z in `zz`, reused later (group 1l) |
 | `RiderAnimHold` | matches | the pose held or blended (wave 4) |
 | `RiderReset` | matches | the pose's reset |
-| `func_80022CCC`, `func_80022CD4`, `func_80022D04` | match | empty; an `SVECTOR`'s values passed to a matrix function; a vector to an `SVECTOR` |
+| `func_80022CCC`, `MatRotationSV_08`, `PosFromVec_08` | match | empty; an `SVECTOR`'s values passed to a matrix function; a vector to an `SVECTOR` |
 | `VecPerpY`, `VecTurnSide`, `VecTurnLimited` | match | a vector turned a quarter about y; turns about y and about the side |
 | `VecCrossYShift` | matches | the cross product's y |
 | `PlaneY` | matches | a point's y on a plane through 0 (the normal passed by value) |
@@ -324,7 +324,7 @@ Each step below, measured on its own against the others kept:
 - `p->m_30 += gTimerFrameMs` with the time in a local (`int t`): loaded
   first, as the original (10 to 9 aligned before `pa`).
 
-Left (12 off): the original passes `&m` to `func_80022CD4` with no
+Left (12 off): the original passes `&m` to `MatRotationSV_08` with no
 register (`addiu $a0, $sp, 0x28`) and has `&m` in `$s5` only from
 `MatInvert`'s delay slot on (for the second `VecRotate`), and
 computes `&a` again for each of its three calls; here CSE makes the
@@ -335,7 +335,7 @@ with the first `&m` by CSE (39). The original also copies `st` into
 
 ## Group 1l, second pass: `RiderAnimFromInput`, 12 to 8 off
 
-- **The calls through inlines.** `func_80022CD4(&m, &ang)` through a
+- **The calls through inlines.** `MatRotationSV_08(&m, &ang)` through a
   one-call inline (`Mat08`) passes `&m` straight (`addiu $a0, $sp,
   0x28`), and the later `&m` gets a pseudo of its own (`$s5`, set in
   `MatInvert`'s delay slot), as the original; the first

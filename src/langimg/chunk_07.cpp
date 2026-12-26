@@ -17,8 +17,8 @@ extern "C" {
 // calls it
 void VecSubToV(Vector3 *dst, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
 void func_800200E4(void);
-void func_80021138(SVECTOR *out, Vector3 *in);
-int func_800B6318(void); // rand
+void PosFromVec_07(SVECTOR *out, Vector3 *in); // this chunk's copy of anim.h's PosFromVec
+int func_800B6318(void);                       // rand
 }
 
 /* GTE_SET_ROT_VA with each of its ten instructions an asm of its own,
@@ -673,7 +673,7 @@ void SkidMarksPlace(SkidMarks *p, MATRIX *m, Vector3 *pos, int w, int slot) {
         nd->m_0E = h.vy;
         nd->m_16 = h.vz;
     }
-    func_80021138((SVECTOR *)&h, &n);
+    PosFromVec_07((SVECTOR *)&h, &n);
     p->m_marks[slot].m_10 = *(SkidAngles *)&h;
     VecShr(&l, 5);
     VecShr(&u, 5);
@@ -814,7 +814,7 @@ void RandomFractionsInit(void) {
     }
 }
 
-void func_80021138(SVECTOR *out, Vector3 *in) {
+void PosFromVec_07(SVECTOR *out, Vector3 *in) {
     short *s = (short *)in;
     int x = s[0];
     int y = s[2];

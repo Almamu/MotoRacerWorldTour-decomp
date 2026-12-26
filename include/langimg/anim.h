@@ -266,7 +266,7 @@ int TrackPlay(AnimTrackPlayer *p, unsigned int now);
 void AnimListUpdate(AnimList *l, int now);
 void AnimListDraw(AnimList *l, Camera *c);
 void PoseInitDefaults(void);
-void RotMatrixFromAngles(MATRIX *m, SVECTOR *v);
+void MatRotationSV_64(MATRIX *m, SVECTOR *v); // chunk_64's copy of cobjet.h's MatRotationSV
 void PosFromVec(PosePosition *d, Vector3 *s);
 }
 
