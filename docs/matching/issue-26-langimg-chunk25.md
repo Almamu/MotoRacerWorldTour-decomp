@@ -187,3 +187,15 @@ Left, by opcodes: the lap card's `e4` in the `TimeSplit` arm builds
 the `do` around the `TimeSplit` block, 232); the stack arguments'
 `sw` before the `lui $a3` of the format in four calls; the
 `gGameState` base in `$s1` for `$s0` after the duel's arm.
+
+## Group D52
+
+`GameMenuFillResultPages` 108 to 101 aligned (1551 built), still
+parked: `D_800C5118` (`"%d %s"`) declared with its size,
+`extern char D_800C5118[6];`. At 6 bytes it is small to cc1 (the
+target's `-G8`), so its address costs one instruction, and the call
+using it schedules as the original's. Each of the other strings of 8
+bytes or less (`D_800C4FE0`, `D_800C5114`, `D_800C5274`, `D_800C5374`,
+`D_800C53A0`) sized alone, or in any combination with it: 101 to 174.
+Every string sized: 174. chunk_24's other use of the same string
+doesn't need the size.

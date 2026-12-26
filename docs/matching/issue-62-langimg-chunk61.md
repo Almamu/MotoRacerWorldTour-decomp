@@ -377,3 +377,22 @@ refs, 89 long) then takes `$fp` over `nx` (6 refs, 108 long) and the giv
 is spilled. `nx` computed after `ch`, `h2` or `ny` (shorter): 96-106 with
 the table, 130-138 with plain `gOt`; `w` a block-local in either case
 (the original shares its slot 0x20 between them): 142-174.
+
+## Group D52 (tries, nothing kept)
+
+`func_8008C884` (86 aligned, unchanged).
+
+- The fixed kind's quad in every order of its statements: `px`, `py`
+  and the packet's load in all 6 orders, then `p[0]` (with and without
+  its `do`), the colour's `if`, `p[2]`, `p[3]` and `p[4]` in all 120:
+  1440 builds, 86 at best (the current order, and `p[4]` before `p[2]`
+  and `p[3]`, tied). `py` is a global-alloc pseudo there (it lives
+  across the colour's branch), and global alloc gives it the lowest
+  free register (`$a1`). In the original something else holds `$a1` to
+  `$t6` over that branch.
+- Each of the six links with chunk_58's unused third (or fourth) link
+  output (`ADD_PRIM58`, group D52 there), alone or all together: 84 at
+  best (the fading kind's third link). Not kept: a 2-aligned win from a
+  workaround that doesn't touch what is left.
+- `gOtArr61` declared with a size (`[1]`, `[2]`, so small to cc1): 124,
+  the same as plain `gOt`; `[4]`: 86.
