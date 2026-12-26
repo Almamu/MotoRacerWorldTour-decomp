@@ -88,11 +88,18 @@ static inline void LinkCopy(RacePos *d, RacePos *s) {
  * (z2: the original's copy in $t1, which makes the block copies' scratch
  * registers $t3-$t5), lim from g * 2 in two statements with g scaled in
  * place, the speed ratio's clamp on a copy (rr = r), and the yaw's step in
- * dl (the variable reused, shifted in place). Left: u = &b->m_turnDir, which
- * the original computes three more times (at each arm's use and the join)
- * where PRE hoists it to the m_4DA arm's entry; and the two VecDivTo calls,
- * which the original makes in the other order (written so, the frame
- * shrinks by 8 and every register moves: 248). */
+ * dl (the variable reused, shifted in place). Group D41b (2 aligned, 1348
+ * built): u set in the last arm's body, not before its test, and the
+ * spin arm's n set in its body with its later uses written &b->m_turnDir
+ * (both computed before the tests, GCSE's PRE found the join's u redundant
+ * and hoisted it to the m_4DA arm's entry); the VecDivTo calls in the
+ * original's order with &p50 and &p70 in pointers set before VecMulToK
+ * (the original's $s3 and $s2: without them the swap frees a saved
+ * register and snd is no longer spilled); and the m_20 test through a
+ * block local (fl), which gives its load $v0 ahead of the motor's. Left:
+ * the spin arm's pointer is computed into $s5 and copied to $s1 in the
+ * original (n = u there makes CSE use u throughout, and its two tails are
+ * then cross-jumped with the last arm's). */
 
 /* The bike's velocity blended toward its heading and slowed, then the
  * values at 0x39C, m_yawStep, m_yaw and 0xCC set from the speed, the slide
@@ -197,6 +204,8 @@ void MotoTurn(CobjetMotoHumain *b) {
 
     if (S8(b->m_4DA)) {
         if (b->m_speed >= 0x1000) {
+            Vector3 *q, *s; // &p50 and &p70 in registers before the calls, as the original's
+
             v = b->m_velocity;
             VecScaleToLength(&v, 0x4000000, 17);
             if (b->m_518 == 0) {
@@ -210,10 +219,12 @@ void MotoTurn(CobjetMotoHumain *b) {
                 VecCopyL(&b->m_51C, &p50);
             }
             u = &b->m_turnDir;
+            q = &p50;
+            s = &p70;
             VecMulToK(&p80, 10 - b->m_518, u);
+            VecDivTo(s, &p80, 11 - b->m_518);
             VecDivTo(&p90, &b->m_51C, 11 - b->m_518);
-            VecDivTo(&p70, &p80, 11 - b->m_518);
-            VecAddTo(&p50, &p70, &p90);
+            VecAddTo(q, s, &p90);
             VecCopyL(u, &p50);
             VecSetLength64(u, 26);
             b->m_518++;
@@ -227,8 +238,8 @@ void MotoTurn(CobjetMotoHumain *b) {
             b->m_518 = 0;
         }
     } else {
-        if (b->m_spinTime > 0 && (u = &b->m_turnDir, b->m_spin)) {
-            Vector3 *n = u;
+        if (b->m_spinTime > 0 && b->m_spin) {
+            Vector3 *n = &b->m_turnDir;
             int k;
 
             v = h;
@@ -237,18 +248,19 @@ void MotoTurn(CobjetMotoHumain *b) {
             p50.vz = -v.vx;
             k = VecDotShift(n, &p50, 26);
             if ((b->m_spin < 0 && k > 0) || (b->m_spin > 0 && k < 0)) {
-                VecCopyL(n, &v);
+                VecCopyL(&b->m_turnDir, &v);
                 b->m_turnDir.vy = 0;
-                VecSetLength64(n, 26);
+                VecSetLength64(&b->m_turnDir, 26);
             }
             if ((b->m_spin < 0 && b->m_steer > 0) || (b->m_spin > 0 && b->m_steer < 0)) {
                 b->m_steer = 0;
             } else if (abs(force) >= 0x418A) {
-                VecTurnSide(n, 26, force * 4, 26);
+                VecTurnSide(&b->m_turnDir, 26, force * 4, 26);
                 b->m_turnDir.vy = 0;
-                VecSetLength64(n, 26);
+                VecSetLength64(&b->m_turnDir, 26);
             }
-        } else if (u = &b->m_turnDir, abs(force) >= 0x418A) {
+        } else if (abs(force) >= 0x418A) {
+            u = &b->m_turnDir;
             VecTurnSide(u, 26, force * 4, 26);
             b->m_turnDir.vy = 0;
             VecSetLength64(u, 26);
@@ -256,8 +268,11 @@ void MotoTurn(CobjetMotoHumain *b) {
     }
 
     u = &b->m_turnDir;
-    ok = b->m_motor->m_20 & 8;
-    ok = !ok;
+    {
+        int fl = b->m_motor->m_20 & 8; // a local, so its load gets $v0 first
+
+        ok = !fl;
+    }
     if (b->m_58 == 1) {
         ok = 0;
     }
