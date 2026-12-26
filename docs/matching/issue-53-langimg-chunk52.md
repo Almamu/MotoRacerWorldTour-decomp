@@ -607,3 +607,33 @@ into a local pinned to `$t1` (the original's), `$t2` or `$t3`, 72-74;
 `x` to `$t1`-`$t3`, 63-65; both, 70; the tag pinned to `$a2` (D29's
 try) 47, one better, not kept for a pin (its x and y then take
 `$t2`/`$t3`).
+
+## Group D56
+
+`DisplayDrawArea` 48 to 36 aligned (90 to 51 off by position, 3 runs out
+of place), still parked.
+
+- **Both branches' tag constants pinned**: `register u_long tag
+  asm("$6") = 0x01000000;` in the first branch and `tag2` in `$a3` in
+  the second, the original's registers, with each branch's two packets
+  storing the pinned local. The `$a2` pin alone was 47; with the second
+  branch's `$a3` as well, local alloc no longer gives the second branch's
+  constant `$t1` while `y` is live there, so `y` (a global pseudo used in
+  both branches) is copied to `$t1` at the entry and `x` stays in `$t2`:
+  the prologue is the original's to the first packet (44). No copy of
+  `y` is written: with an `OPAQUE` copy, a pinned copy or a plain one,
+  the count is the same or worse (36-73).
+- `DELAY_SLOT_BARRIER()` before the first branch's first link: sched1
+  had put gOtBuffer's `lui` above the packet's stores, inside `p`'s life,
+  so it couldn't take `$t0` after it (43).
+- The first branch's second link with gOt and the packet end read into
+  block-locals first (`u_long *ot = gOtArr[0]; u_long *pk = ...;`), and
+  without the `do { } while (0)` it had (36, the original's 122
+  instructions; with the `do` 39 and 123 built).
+- Left: gOtBuffer's and gOt's high halves are `$t1`/`$t0` where the
+  original has `$t0`/`$t1`, in both branches. `tools/localalloc_trace.py`:
+  gOt's half has the shorter life (34 to 48 luids) and so the higher
+  priority and the first pick. Reading gOtBuffer first in the second link
+  (a block-local `OtBuffer *`, the entry's index first, both orders with
+  the gOt local) or the same locals in the second branch: 34-43, the
+  halves unchanged.

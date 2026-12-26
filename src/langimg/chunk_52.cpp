@@ -289,6 +289,14 @@ static inline u_long *OtAt52(u_long *ot, int z) {
 // branch's second packet's end stored between its words, which gives the original's reload of
 // it for the link). Left: the original's store of the end comes after the colour word (GCC keeps
 // it before; stored after it, the end isn't reloaded), and the registers throughout.
+// Group D56 (48 -> 36 aligned, 51 off by position, 3 runs out of place): each branch's tag
+// constant pinned to the register the original gives it ($a2 in the first, $a3 in the second):
+// local alloc then no longer gives the constant the register y's copy needs, y is copied to $t1 at
+// entry and x stays in $t2, as the original's prologue. A DELAY_SLOT_BARRIER() before the first
+// branch's first link keeps gOtBuffer's and gOt's high halves below the packet's stores, so they
+// can take $t0 after p; and the first branch's second link takes gOt and the packet end in
+// block-locals first. Left: the two high halves swapped ($t1/$t0 for the original's $t0/$t1:
+// local alloc gives the shorter-lived gOt's first pick) and the registers after them.
 void DisplayDrawArea(Display *g, int x, int y, int w, int h) {
     int buf = gDrawBufferArr[0];
     int x1 = x + w - 1;
@@ -297,25 +305,31 @@ void DisplayDrawArea(Display *g, int x, int y, int w, int h) {
     u_long *q;
 
     if (!g->m_front) {
+        register u_long tag asm("$6") = 0x01000000;
         p = (u_long *)gPacketNextArr[0];
-        p[0] = 0x01000000;
+        p[0] = tag;
         p[1] = 0xE3000000 | (((y + (buf << 8)) & 0x3FF) << 10) | (x & 0x3FF);
+        DELAY_SLOT_BARRIER();
         ADD_PRIM52(OT_LAST52, gPacketNextArr[0]);
         q = (u_long *)gPacketNextArr[0];
-        q[2] = 0x01000000;
+        q[2] = tag;
         gPacketNextArr[0] = (u8 *)(q += 2);
         q[1] = 0xE4000000 | (((y1 + (buf << 8)) & 0x3FF) << 10) | (x1 & 0x3FF);
-        do {
-            ADD_PRIM52(OT_LAST52, gPacketNextArr[0]);
-        } while (0);
+        {
+            u_long *ot = gOtArr[0];
+            u_long *pk = (u_long *)gPacketNextArr[0];
+
+            ADD_PRIM52(OtAt52(ot, gOtBufferArr[0]->m_len + gOtBufferArr[0]->m_margin - 1), pk);
+        }
         gPacketNextArr[0] += 8;
     } else {
+        register u_long tag2 asm("$7") = 0x01000000;
         p = (u_long *)gPacketNextArr[0];
-        p[0] = 0x01000000;
+        p[0] = tag2;
         p[1] = 0xE3000000 | ((y & 0x3FF) << 10) | (x & 0x3FF);
         ADD_PRIM52(OT_LAST52, gPacketNextArr[0]);
         q = (u_long *)(gPacketNextArr[0] += 8);
-        q[0] = 0x01000000;
+        q[0] = tag2;
         q[1] = 0xE4000000 | ((y1 & 0x3FF) << 10) | (x1 & 0x3FF);
         ADD_PRIM52(OT_LAST52, gPacketNextArr[0]);
         gPacketNextArr[0] += 8;
