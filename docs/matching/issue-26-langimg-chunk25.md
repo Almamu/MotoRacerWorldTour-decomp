@@ -39,7 +39,7 @@ still matches with it).
 
 | Function | State | Notes |
 |---|---|---|
-| `GameMenuFillResultPages` | parked | the results' screens filled in by their definition's name |
+| `GameMenuFillResultPages` | matches | the results' screens filled in by their definition's name (group D65) |
 | `GameMenuKeysInit` | matches | the list reset |
 | `GameMenuKeysAdd` | matches | an entry added |
 | `GameMenuKeysFindFrom` | matches | entries searched |
@@ -271,3 +271,20 @@ Still parked, 1551 instructions; 2 differ (one pair in the other order).
   moves first, 9), `b->m_50` in a local (31). Without `sched1` the
   registers change, so the order comes from sched2's tie between the
   two (both ready after the address's `addu`).
+
+## Group D65: `GameMenuFillResultPages` (1 aligned to a match)
+
+The last pair, the team line's `lui $a3, %hi(D_800C5118)` before the
+count's `lw $t1, 0x10($v1)` in the original, came from sched1, not
+sched2. The original's address is split (`lui`, the count's `lw`,
+`addiu`), so the D52 size (one `la`) could never give it. Unsized, the
+`-dS` dump showed the format's `high` raised (`7f000001`) like every
+insn of the count's chain, and losing each tie to them, since it was
+expanded before the count's `lw` of `b->m_50`: it went to the block's
+top and took `$a3` from the index. `Mr3Text`'s result and the count read
+into locals first (`s8 *t = Mr3Text(o->m_138, 4); int c =
+D_800C9EE0[b->m_50].m_10;`), with `D_800C5118[]` unsized: a match.
+Of the six orders tried (count, format, text in locals), only the text
+then the count gave it; the format in a local after them, the same;
+count first, or the format first, 30-40 aligned. No workarounds.
+

@@ -133,8 +133,7 @@ extern char D_800C523C[], D_800C524C[], D_800C5114[], D_800C5258[], D_800C5264[]
 extern char D_800C5274[], D_800C5044[], D_800C5054[], D_800C527C[], D_800C528C[];
 extern char D_800C5298[], D_800C52A4[], D_800C52B0[], D_800C52BC[], D_800C52CC[];
 extern char D_800C52DC[], D_800C52EC[], D_800C52FC[], D_800C530C[], D_800C5318[];
-extern char D_800C5328[], D_800C5334[], D_800C5340[], D_800C534C[], D_800C5118[6];
-// D_800C5118 ("%d %s") with its size: 6 bytes, small to cc1 (GameMenuFillResultPages, group D52)
+extern char D_800C5328[], D_800C5334[], D_800C5340[], D_800C534C[], D_800C5118[];
 extern char D_800C5358[], D_800C5364[], D_800C5374[], D_800C537C[], D_800C5388[];
 extern char D_800C5394[], D_800C53A0[], D_800C53A8[], D_800C53B4[], D_800C53C4[];
 extern char D_800C5010[], D_800C53D4[];
@@ -153,7 +152,6 @@ s8 *Mr3Text(CModuleMr3 *w, int x);
 void GameMenuFillResultPages(CModuleGameMenu *o, Run25 *r);
 }
 
-#ifdef NON_MATCHING
 // A bike of the run by its index, if any
 static inline Bike25 *Bike25At(Run25 *r, int i) {
     Bike25 *b = 0;
@@ -186,8 +184,8 @@ extern Seat gGameStateBySeat[1] __asm__("gGameState");
 #define CARDS25(i) ((GameState *)&gGameStateBySeat[i])
 // Group D61 (101 -> 56 aligned): first declared after the first loop, the stack arguments in
 // locals, the sprites' entries as block locals. Group D63 (56 -> 1 aligned): one e for every
-// arm, the run's time split in an if/else, n = 0 after the calls. Left: D_800C5118's lui after
-// the count's load (one pair of insns in the other order).
+// arm, the run's time split in an if/else, n = 0 after the calls. Group D65: the team line's
+// text and count in locals (matched).
 /* The results' screens filled in, each by its definition's name: the
  * player's best lap and place, the places and times of a race, a duel's,
  * a bike's best lap, team and place, the run's best lap and course. */
@@ -485,10 +483,12 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Run25 *r) {
             e5->m_04f.m_flags &= ~2;
             if (b->m_50 != -1) {
                 if (D_800C9EE0[b->m_50].m_10 >= 2) {
-                    // The format declared with its size (6 bytes, small to cc1): its address one
-                    // insn for CSE, 108 to 101 aligned (group D52)
-                    func_800401FC(o, d, en, D_800C5118, D_800C9EE0[b->m_50].m_10,
-                                  Mr3Text(o->m_138, 4));
+                    // The text and the count read into locals first, in that order, with
+                    // D_800C5118 unsized (its address split): sched1 places the format's lui
+                    // after the count's address, as the original (group D65)
+                    s8 *t = Mr3Text(o->m_138, 4);
+                    int c = D_800C9EE0[b->m_50].m_10;
+                    func_800401FC(o, d, en, D_800C5118, c, t);
                     en->m_04f.m_flags |= 2;
                     func_8004041C(o, d, D_800C5358);
                 } else {
@@ -632,9 +632,6 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Run25 *r) {
         o->m_141 = 0;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_25", GameMenuFillResultPages);
-#endif
 
 void GameMenuKeysInit(GameMenuKeys *l) {
     GameMenuKey *e = l->m_keys;
