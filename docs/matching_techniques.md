@@ -6530,6 +6530,15 @@ two (or two merged into one).
   it, and the function matched (group D24). So when pins leave only an
   order wrong, fence the insn that sank with a barrier rather than give
   up the pins.
+- **A load folded into an asm's operand: pin it.** combine folds a
+  word load into an `asm`'s `"r"` input as a `(mem)` operand, and reload
+  then loads it right before the asm into an address register of its
+  own. chunk_04's `CollEdgeDistances` passes `*(int *)b` to
+  `GTE_SET_LIGHT`; read into a local pinned to the original's `$v1` (or
+  through `OPAQUE`) it stays a load of its own. Pinned with the other
+  operands (and the GTE results the macro reads out) in the original's
+  registers, written in the original's order, the function matched
+  (group D24).
 - **A pin that changes the frame.** Pinning a value to a saved register
   (`register MATRIX *pr asm("$19")`) in chunk_48's `func_80071ED8`, whose
   differences were only which saved register held which address, took it

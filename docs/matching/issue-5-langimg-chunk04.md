@@ -46,7 +46,7 @@ found through `CName::Get`; `SeqSet` holds them along `Seq::m_next`).
 | `CollFacesFind` | matched | the first of n grids |
 | `CollFindNearFace` | match | the grids' search (a grid, its neighbours, theirs) |
 | `CollFaceInsideLocal` | parked | whether a cell is inside a grid's four sides (GTE): registers and scheduling (29 aligned, group D16) |
-| `CollEdgeDistances` | parked | a plane test through the GTE: scheduling, registers |
+| `CollEdgeDistances` | matched | a plane test through the GTE (group D24: register pins) |
 | `CollEdgeRatio`, `CollLerp`, `CollEdgeClamp` | match | a ratio, an interpolation, a plane crossing |
 | `CollFaceToLocal`, `CollFaceFromLocal` | match | positions to cells and back |
 | `CollFaceHeight` | matched (group 1ad) | the floor's height under a position, by the slope of the cell's half (GTE) |
@@ -802,3 +802,22 @@ body's top:
   copies into `v` take it directly (`VECCOPY04`).
 - Pinning `t` too (`$22`) loses the hoisted `&t->m_pos` (70-95);
   pinning `best` or `k` instead of `v`, 37-57.
+
+## Group D24
+
+`CollEdgeDistances` matches (11 aligned before), with five register pins,
+found in that order:
+
+- `*(int *)b` out of the asm. Group D11b found combine folds it into
+  `GTE_SET_LIGHT` as a memory operand. Read into a local through
+  `OPAQUE` (or pinned to `$v1`, which does the same), it stays a load of
+  its own: 14 aligned with the loads in the source order `bz`, `bw`,
+  `az`.
+- `DELAY_SLOT_BARRIER()` after the result's `xor` kept `d`'s stores after
+  it (13), and the table's word pinned to `$a0` (`register int sc
+  asm("$4")`) set the top block's registers (7). With da and db pinned
+  to `$v1`/`$a0` (`GTE_GET_MAC13`'s outputs) the whole tail is the
+  original's, so the barrier and `OPAQUE` were no longer needed.
+- The loads' order last: `az` pinned to `$v0` and `bw` to `$v1`, in the
+  source order `az`, `bw`, `bz` (the original's), match. With only `az`
+  pinned it is 4 off; in the other orders 1 or 2.
