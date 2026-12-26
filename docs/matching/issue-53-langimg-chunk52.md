@@ -699,3 +699,20 @@ first, so every use of the load's pseudo becomes `q`.
   other half would be allocated first: the asm's operand is then the
   memory word, not a constant, and it costs instructions (123-126 built,
   39-62 aligned).
+
+## Group D66 (tries, nothing kept)
+
+`DisplayDrawArea` (32 aligned, unchanged).
+
+- The first link's `gOtBuffer` read into a block-local `ob` inside a `do
+  { } while (0)` (after the `DELAY_SLOT_BARRIER()`, `OtAt52(gOtArr[0],
+  ob->m_len + ob->m_margin - 1)`): a loop weighs its references double,
+  so `gOtBuffer`'s high half wins local alloc's first pick, and the
+  first branch's halves come out as the original's (`$t0` for
+  `gOtBuffer`, `$t1` for `gOt`). But `ob` takes `$v1` (the original's
+  `$a0`) and the loop's notes keep `gOt`'s load above the packet end's:
+  35 (the `do` before the barrier) or 36. With `gOt` or the packet end
+  in a block-local as well: 36 to 55; the index `z` in the `do` instead:
+  38 to 40; `gOt`'s read in the `do`: 58; the second branch's first
+  link written the same way: 43 to 61; a `do` around the second link's
+  `gOtBuffer` read on top: 80 to 84.

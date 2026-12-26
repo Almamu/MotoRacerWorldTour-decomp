@@ -1118,3 +1118,25 @@ original's `+0x10` pointer looks like a DEST_REG giv with three uses
 (`0x0`, `0x28`, `0x33` off it), and every source form tried makes the
 three fields separate DEST_ADDR givs or lets CSE fold the pointer back
 into `r`'s addresses.
+
+## Group D66 (tries, nothing kept)
+
+`func_8008388C` (11 aligned, unchanged). What the c arm's 0x10 store
+lacks: the original copies the row (`addu $a3, $a0, $zero`) before the
+0x08 store and stores 0x10 through that copy, with the shift (`sra $v0,
+$t4, 1`) after the 0x28 load; ours has `hw`'s shift in that place and
+stores 0x10 through a copy of the 0x04 store's copy (`addu $v1, $a1`,
+where the original shifts).
+
+- `hw`'s statement, set once (`hw = tw >> 1;`), set twice (`hw = tw;
+  hw >>= 1;`, `hw = 0; hw = tw >> 1;`), or split (`hw = tw;` at the arm's
+  top, `hw >>= 1;` at each line), before each of the arm's lines: 11 at
+  best (the current place, or before either store of the first `do`).
+- `hw` before each line of the function's top (from `tw = 0;` to the
+  `if (c)`, inside the `if (t)` after `th`): 15 to 16.
+- Every nesting of `do { } while (0)`s over the arm's five stores in
+  their order (716 forests, two levels, the shift written in the 0x10
+  store): `(AB)(C(DE))` and `((AB)C(DE))` 12, the rest 14 and up.
+- The row copied into a pointer `r` for the 0x10 store (`u8 *r = (u8 *)h
+  + (i << 1);`, behind `OPAQUE` once or twice, or plain), at the arm's
+  top: 41 and up.
