@@ -4796,6 +4796,13 @@ Group D7's readings:
   (3), nor the object alone in two (4). When the trace says how many
   references a quantity lacks, count what each loop level adds to the
   insns that set and use it.
+- chunk_27's `CModuleMenuFrame` (group D15): the scaled index, written
+  first (`(r << 2) + (char *)T`) so the schedulers keep its `sll` above
+  the table's `lui`, had 5 references over 14 halves and lost `$v1` to
+  the other table's `la` (2 over 2). The shift alone in two nested `do {
+  } while (0)`s (`do { do { k = r << 2; } while (0); } while (0);`)
+  counts its set 3 times instead of once: 7 references, and it keeps
+  `$v1`. 1 aligned to a match.
 
 **A constant set once and used once moves to its use: `update_equiv_regs`.**
 A pseudo with a REG_EQUIV note (set once, to a constant or a memory
