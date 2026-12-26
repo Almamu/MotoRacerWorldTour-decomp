@@ -81,7 +81,7 @@ globals `D_800C8454` and `D_800C8458`.
 | `func_80071994` | matches | a point found along the sections |
 | `func_80071BCC` | matches | the planes through two sections (wave 5) |
 | `func_80071E1C` | matches | an object reset (group 4, wave 4n: the identity row by row) |
-| `func_80071ED8` | parked | an object each frame: its run timed, flags, speed, place and matrix (29 off, 26 aligned) |
+| `func_80071ED8` | parked | an object each frame: its run timed, flags, speed, place and matrix (24 off, 24 aligned, group D46) |
 | `func_800728E0` | matches | an object placed from its kind's tables |
 | `func_80072A3C` | matches | an object's run timed (group 4v: the time read as a struct's field) |
 | `func_80072D00` | matches | an object's four entries' flags cleared |
@@ -651,3 +651,33 @@ the register `b` gives up. Pins, tried for that:
   local through `OPAQUE`: 644 built, 28.
 Every shape that gives `m.t` a pseudo of its own so far grows the frame;
 a pin doesn't change that.
+
+## Group D46
+
+`func_80071ED8` from 26 to 24 aligned (29 to 24 off), the original's shape in the rotations. Why `m.t` couldn't have a pseudo
+without growing the frame: ours keeps `r.t` (`$sp + 0x94`) in a saved
+register, as GCSE's expression for `pr->t` (the same `pr` in both
+products); the original computes `r.t` fresh at both rotations. A
+pseudo for `m.t` on top of that is one call-crossing block local too
+many: `o` is then pushed to `$fp` and `a` to the stack (651 built). With
+`&r` passed to each product instead of `pr` (each inline's `r` a pseudo
+of its own, so `r->t` isn't common), `r.t` is fresh as the original's
+(639 built, 149 aligned on its own). Then `m.t` from the first product
+returned by its inline (`long *MulRot48a(...)`: `t = m->t;
+OPAQUE(t);` after the rotation, `VecAdd(t, o->t)`, `return t;`) and
+passed to a second inline for the second product (`MulRot48m(o, &r, &m,
+mt)`) gives the original's shape: `addiu $s1, $sp, 0xB4` right after the
+first `VecRotateGte`, used by both `VecAdd`s and the second rotation,
+642 built, 2 runs out of place, the frame the original's. The block's
+saved registers are then permuted (ours `m.t` `$s1`, `&r` `$s2`,
+`&o->m_14.t` `$s3`, `0x1000` `$s4`, the table + 2 `$s5`, `b` `$s3`; the
+original's `$s2`, `$s3`, `$s4`, `$s5`, `$s1`, `b` `$s2`): 35 aligned.
+The second rotation's cosine read before its sine (`cs = ...[1]; sn =
+...[0];`) puts `b`, `&r`, `&o->m_14.t` and `0x1000` in the original's
+registers: 24 aligned, kept. Left: the table, its + 2 and `m.t` in
+`$s1`/`$s2`/`$s0` for the original's `$s0`/`$s1`/`$s2`, and the
+sines' and cosines' temporaries. Without the `OPAQUE` CSE folds `t`
+back into the frame address (150); with `pr` kept, 28-179; the first
+rotation's reads swapped too, 27; an `OPAQUE(mt)` at the call as well,
+21 aligned but 643 built; `KEEP_LIVE(t)` after the copy, 28.
+

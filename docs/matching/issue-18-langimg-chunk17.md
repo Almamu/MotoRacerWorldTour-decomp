@@ -514,3 +514,31 @@ $a3, $v0, 14`), so its sign-extended value isn't tied to the load there
 and that quantity is shorter. Every order of the three reads, three
 orders of the six other elements (32-34) and `m00` pinned to `$a2` (72,
 318 built), `$v0` or `$v1` (31, 34): none better.
+
+## Group D46 (tries, nothing kept)
+
+`CockpitDraw` (27 aligned, unchanged). The original's scaling uses four
+registers where ours uses three: by column, `$a2` for `m[0][0]`,
+`m[1][0]`, `m[2][0]`, `$a3` for `m[0][1]`, `m[1][1]`, `m[2][1]` (the
+first behind `lhu $v0; sll $v0; sra $a3, $v0, 14`, so the sign-extended
+value has a register of its own), `$v1` for the third column, `$v0` for
+the `lhu`/`sll` temporaries. That looks like three temporaries set once
+per row, each set three times (a pseudo with three deaths isn't local
+alloc's; global alloc then gives it a register free over all three
+rows). Tried on D38's form (the first row read before `m[0][0]`'s frame
+store, 31 aligned):
+- `m[0][0]` or `m[0][1]` worked on in place (`m00 <<= 2; po->m[0][0] =
+  m00;`, group D41c's chain), the shifted value in a local of its own,
+  `m01` an `int` with a `(short)` cast: 31-32.
+- `m01`'s stored value pinned to `$a3` (`register int s asm("$7") = m01
+  << 2;`): the whole chain goes to `$a3` (local alloc ties the dying
+  inputs to the hard register): 32; with `m[0][2]` stored first, 35.
+- `KEEP_LIVE` of `m00` or `m01` (with match.h, which chunk_17 doesn't
+  include yet): 321 built (a sign extension kept for the asm), 47-48.
+- Three shared `short` temporaries, one per column, read per row then
+  stored (`x0 = po->m[i][0]; ...; po->m[i][0] = x0 << 2;`), stored one
+  by one, or holding the shifted values (`x0 = po->m[i][0] << 2;
+  po->m[i][0] = x0;`), in D9's element order or by rows: 29-32 (combine
+  folds the temporaries into the loads and stores, so none reaches
+  global alloc); as `int`, 116.
+
