@@ -519,3 +519,39 @@ The original clamps the strength through a copy (`slti`, `bnez` with
 a < 0x1000 ? a : 0x1000;` (or with `s = a; if (a >= 0x1000) s =
 0x1000;`) 100, `__builtin_abs` with the same 99, `s = strength < 0 ?
 -strength : strength` 103. Still the spills of Group D36.
+
+## Group D50: `ParticlesEmit` (96 to 75 aligned)
+
+Still parked (335 built for 336). The `.lreg` dump named the saved
+registers: ours gave `$s7` to `sp + 0x70` (the sums' `&q`) and `$fp` to the
+constant 16, and spilled `t`; the original has 16 in `$s7`, `t` in `$fp`,
+and builds `&q` at both calls.
+
+- The speed's sum through an inline with its own `q` (`VecAddCopy06(&v,
+  vel, &o)`): in the loop's body the call's arguments are copied into
+  pseudos first (calls.c does that for an argument that costs more than a
+  move when `preserve_subexpressions_p ()`, inside a short loop), so `&q`
+  is a pseudo, CSE gives the second sum's `&q` the same one, and loop
+  hoists it into a saved register. An inline's body is expanded on its
+  own, out of any loop, so its call builds `&q` in `$a0`. Alone 113 (the
+  shift of registers); with the next one, 91: 16 takes `$s7` and `t` `$fp`.
+- The second sum's `&pos` through a pointer set at the outer loop's top
+  (`Vector3 *pp = &pos;`): hoisted and spilled, as the original's
+  `lw $a2, 0x90($sp)` (ours sets it at the function's top, CSE sharing
+  it with the copy's address).
+- The ramps in two variables, `a` for `m_a` and `b` for `m_b` (the
+  original's `$a0` and `$a1`), with no `do`s: 90; each difference split
+  (`b = d->m_b[1]; b -= d->m_b[0];`) and the second divisor in two
+  statements (`m = mid != 0x1000 ? mid : 1; m = 0x1000 - m;`: in one, fold
+  gives `mid != 0x1000 ? 0x1000 - mid : 0xFFF`, three instructions short):
+  83; `a` pinned to `$a0` (free it takes `$a1` with `b`): 75.
+
+Left: the kind's offset and table address first and the difference's six
+loads before its subtractions (the original's prologue), the spill slots'
+order (the original's 0x80 is the kind's offset, ours the step), `&pos` at
+the function's top, and the particle's address (`+ 0x2584` added after the
+second sum in the original). Tried, none better: the kind's `ParticleDef *`
+at the top or the step read first (75), the clamp through a copy (78),
+the pos copy or the abs moved (87-89), `&pos` through a pointer at the
+function's top (98), a pointer for either `&q` (96-104), the second sum
+through an inline wrapper (113), and a greedy sweep (nothing).
