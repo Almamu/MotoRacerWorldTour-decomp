@@ -409,3 +409,12 @@ the six loads are there; what costs is the registers, D39's spilled giv),
 rather than `gPacketNext`: 182. `nx` pinned to `$fp` (as `s16` or `int`,
 with plain `gOt` or the table): 174-205, the pin takes `$fp` from the
 fixed kind's `0x01000000` for the whole function.
+
+## Group D62 (tries, nothing kept)
+
+`func_8008C884` (86 aligned, unchanged). #1110's `const` alias lever on
+`gOt` (the function never writes it): `gOtArr61` declared `u_long *const
+gOtArr61[] asm("gOt");`, so its reads are unchanging loads, 159 aligned
+(360 built: CSE now shares them across the stores); only the fixed
+kind's two plain-`gOt` links through a `const` alias of the plain name,
+99 (363 built).
