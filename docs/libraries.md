@@ -204,9 +204,23 @@ nothing of it is committed), checking everything against
 1. `tools/psyq_match.py` converts every object to ELF and looks for its
    whole `.text` in the library code, every byte equal except what its
    relocations fill in, and where its calls and address loads of a known
-   symbol land on that symbol. libds, libgs, libhmd, libmcx and libcomb
-   are skipped: they carry copies of other libraries' code, and the
-   executables use libcd (its strings are there).
+   symbol land on that symbol. An object whose code ends with the nop
+   that pads it to 8 bytes is also looked for without it (the
+   executables can lack it: libsnd's `UT_REV`, libc2's `ATOI_0`, ...).
+   libds, libgs, libhmd, libmcx and libcomb are skipped: they carry
+   copies of other libraries' code, and the executables use libcd (its
+   strings are there). Then, outside the objects found whole, each
+   function of the others alone (from its symbol to the next), in one
+   place only, or in the one that has its name; runs of them from one
+   object are put together.
+   psyq-obj-parser can't convert two objects, libsn's `SNMAIN`
+   (`__SN_ENTRY_POINT`) and `CACHE`: their relocations have expressions
+   ELF can't express (the program's section bounds and sizes, `(.ctors
+   end - .ctors start) / 4`, which psylink computes; an address combined
+   with `0xA0000000` by operator 54). `tools/psyq_obj.py` converts those,
+   each such expression an undefined symbol named after it
+   (`__psyq_ctors.end_minus_ctors.start_div_4`), given the original's
+   value like any other.
 2. `tools/psyq_link.py` rewrites the linker script: each library chunk
    becomes one object per function, and the functions that a matched
    object covers are replaced by that object's `.text`. Symbols the
@@ -219,14 +233,25 @@ nothing of it is committed), checking everything against
    the disassembly there: `.rdata` out of its functions' read-only data
    (splat puts some of the next module's with it; that stays asm), the
    rest out of `asm/<target>/data/`, which this build assembles in pieces
-   around it. The labels cut out get their addresses. A label there that
-   other code uses, before any of the object's symbols, means the object
-   isn't alone there: it isn't linked. Its commons (PsyQ's `XBSS`, which
-   psylink allocates apart from the object, and psyq-obj-parser puts in
-   its `.bss`) are linked where the original has them. Releases whose
-   `.text` is the same can differ in their data (each module's version
-   stamp, `Ps`, the version and a date): the first whose data is the
-   original's is linked.
+   around it. The labels cut out get their addresses. Its commons (PsyQ's
+   `XBSS`, which psylink allocates apart from the object, and
+   psyq-obj-parser puts in its `.bss`) are linked where the original has
+   them. Releases whose `.text` is the same can differ in their data
+   (each module's version stamp, `Ps`, the version and a date): the first
+   whose data is the original's is linked.
+   An object whose data isn't found so is linked without it: a copy of
+   it with only its code (`code_copy`), its references to its own data
+   (and to its functions left out) by the addresses the original's
+   instructions have, its data staying in the disassembly. That's libpad's
+   `PDMAIINI` (its `.data` is one word in the executables, 16 bytes in the
+   object), `PADPORTD` (libspu's `_SpuSetAnyVoice` uses a buffer inside
+   its `.bss`), libcd's `BIOS_2` and `BIOS_3` (4.6's modules of the one
+   `BIOS.OBJ` the executables have: their `.data` is spread over its),
+   and the boot executable's libsnd `VM_F` (its `.bss` has its own
+   variables mixed with commons). The runs of functions are linked the
+   same way, each cut out of its object. Every copy's relocations are
+   applied as ld does and checked against the original, word for word,
+   before it's used.
 3. `tools/sdk_build.sh` assembles, links and compares the result
    (`build/sdk/*.bin`), and records the replaced functions, which
    `tools/chunks.py` then counts as done.
@@ -235,42 +260,34 @@ The normal build stays on the tracked asm, so it needs none of this.
 
 | | Game | Boot executable |
 |---|---|---|
-| Library functions named | 194 of 325 | 213 of 339 |
-| SDK objects found whole | 111 (23 KB of 66 KB) | 129 (44 KB of 88 KB) |
-| Linked by `make sdk` | 108 objects (19 with data), 21.6 KB, 129 functions | 125 objects (27 with data), 41.2 KB, 147 functions |
-| SDK release | 4.3 (several objects are only in 4.3); one libpad object only in 4.7; libcd's smallest modules (`S_0xx`, `SYS`, `BIOS_2`) only in 4.6 | 4.4 (several only in 4.4); a libpad and a libsnd object only in 4.7; libcd's smallest modules only in 4.6 |
+| SDK objects found whole | 118 (25 KB of 66 KB) | 134 (46 KB of 88 KB) |
+| Functions of the others found alone | 82, in 44 runs (29 KB) | 83, in 52 runs (32 KB) |
+| Linked by `make sdk` | 162 objects and runs (20 objects with data), 54 KB, 282 of 327 functions | 186 objects and runs (28 with data), 78 KB, 299 of 341 functions |
+| SDK release | 4.3 (several objects are only in 4.3); one libpad object only in 4.7; libcd's smallest modules (`S_0xx`, `SYS`, `BIOS_2`, `BIOS_3`) and libc2's `ATOI_0`, `CTYPE_2` only in 4.6 | 4.4 (several only in 4.4); a libpad object only in 4.7; libcd's smallest modules and libsnd's `UT_REV` only in 4.6 (and 4.7) |
 
-The found objects not linked, and why (`make sdk` prints it):
+Most modules that no release has whole are a release's but for a
+function or two: libpad's `PADCMD` is 4.3's (4.4's in the boot
+executable) without `_padSetCmd`; libsn's `SNMAIN` has its
+`__SN_ENTRY_POINT` but not `__do_global_dtors`, and its `__main` has
+`addiu $t0, $zero, 1` where the releases' has `ori`; libgpu's `SYS`,
+libetc's `INTR`, libspu's `SPU`, libcd's `BIOS` and `SYS` and libpress
+are releases' function by function (but for a few of libcd's). `make
+sdk` lists the runs in `build/sdk/match.txt`.
 
-- libpad's `PDMAIINI` (4.6's and 4.7's): its `.data` is one word in the
-  executables, padded to 16 bytes in the releases' object.
-- libpad's `PADPORTD`: libspu's `_SpuSetAnyVoice` uses a buffer inside
-  its `.bss`.
-- libcd's `BIOS_2` (4.6's): its `.data` is in five places, the variables
-  of the one `BIOS.OBJ` the executables have (4.6 split it in modules).
-- In the boot executable, libsnd's `VM_F`: its `.bss` has its own
-  variables mixed with commons, which aren't where psyq-obj-parser puts
-  them.
+What's left (`build/sdk/<target>.sdk_functions.txt` has what's linked;
+the functions without a name counted with the module before them):
 
-The rest of the library code matches no release. By library (the
-functions in `lib/psyq/`, those without a name counted with the library
-before them; "closest" is the release whose object differs least there):
-
-| Library | Game: linked of | Boot: linked of | What isn't, and why |
+| Where | Game | Boot | Why |
 |---|---|---|---|
-| libapi | 33 of 34 | 22 of 24 | Boot: `COUNTER` (`SetRCnt`) is no release's (closest 4.1, half its words differ) |
-| libc, libc2 | 16 of 22 | 14 of 18 | `PUTCHAR` (`_putchar`) and the game's `ATOI` (closest 4.1, its last 8 words differ) are no release's; `malloc`, `free` and `tolower` match no object or signature (they're named from the SDK objects' calls) |
-| libcard | 20 of 39 | | the 19 without a name after it (statics and code no signature knows) |
-| libcd | 11 of 43 | 17 of 49 | `BIOS` (`CD_init`, `CD_sync`, ...) is 4.3/4.4's for its first 0x1100 bytes, then `CD_init` has debug `printf` calls no release has; `SYS` (`CdControl`, ...), `CDR_1` (`CdRead`) and the boot's `C_004` differ from every release (4.1 and 4.6 closest): the executables' libcd is a build Sony shipped some other way |
-| libetc | 5 of 18 | 5 of 18 | `INTR` (the callbacks, `SetIntrMask`) differs from every release in most words |
-| libgpu | 1 of 47 | 3 of 44 | `SYS` (`ResetGraph`, `DrawSync`, `DrawOTag`, ...), `FONT` (`FntPrint`), the game's `EXT` (`SetDefDrawEnv`): no release is close, another build |
-| libgte | 5 of 14 | 3 of 28 | the ones without a name (no signature knows them) |
-| libpad | 12 of 49 | 12 of 49 | `PADCMD` is the releases' but for 6 words, `PADENTRY` and `PADMAIN` differ in most; `PADPORTD`, `PDMAIINI` above |
-| libpress | 0 of 11 | 0 of 11 | `LIBPRESS` (`DecDCTin`, ...) differs from every release |
-| libsn | 4 of 7 | 1 of 4 | `SNMAIN` (`__SN_ENTRY_POINT`): psyq-obj-parser can't convert it (expression type 54) |
-| libsnd | | 43 of 50 | `UT_REV` is 4.6's but for the nop that pads it to 8 bytes (the boot's has none); `SSSTOP`, `UT_KEY`, `VM_N2P`, `VS_VH` differ from every release; `VM_F` above |
-| libspu | 22 of 43 | 27 of 46 | `SPU` (`_spu_init`, `_spu_t`, ...), `S_M_UTIL`, `S_N2P`, `SR_GAKS` differ from every release |
-| all | 129 of 327 | 147 of 341 | |
+| libsn `SNMAIN` | `__main` | `__main` | one word differs (above) |
+| libcd `EVENT`, `SYS` | 3 | 4 | 12- to 20-byte functions without a name, found in several places |
+| libcd `SYS` | `func_800A7CA0` | `func_80137494` | no release's function is close |
+| libcd `ISO9660` (after it) | 4 | 4 | statics no release has (closest: 6 words of 13 differ) |
+| libgte `PATCHGTE` (after it) | 9 | 25 | code no release or signature knows |
+| libcard `END` (after it) | 19 | | the same (two 32-byte ones found in several places) |
+| `malloc`, `free` and what's around them | 7 | 6 | no object or signature matches them (they're named from the SDK objects' calls) |
+| libapi `A66`, libc2 `PUTS` (after them) | 1 | 1 | a 16-byte function found in several places; 8 bytes no release has |
+| all | 45 of 327 | 42 of 341 | |
 
 That code stays asm. The rule is that Sony's code comes from the SDK, so
 it isn't decompiled; the releases' objects are a close reference for

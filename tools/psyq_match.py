@@ -5,10 +5,13 @@
 
 Reads the libraries fetched by tools/fetch_psyq.sh (tools/psyq/<version>/,
 including Sony's patches/ directories), converts every module with
-psyq-obj-parser (cached under tools/psyq/elf/), and looks for each
-object's whole .text in the library part of each executable: every byte
-must be equal except the fields its relocations fill in. Prints, for each
-executable, every object found, its address and the library versions
+psyq-obj-parser (tools/psyq_obj.py where it can't; cached under
+tools/psyq/elf/), and looks for each object's whole .text in the library
+part of each executable: every byte must be equal except the fields its
+relocations fill in (an object's code also without the nop that pads it
+to 8 bytes). Then, for the objects not found whole, each of their
+functions alone (function_matches). Prints, for each executable, every
+object and run of functions found, its address and the library versions
 whose object is identical there, and how much of the library code that
 covers.
 """
@@ -89,9 +92,14 @@ def objects():
     out = []
     for version, lib in sources():
         cache = PSYQ / "elf" / version / lib.stem.upper()
+        mods = psyq_lib.modules(lib)
         if not cache.exists():
             psyq_lib.cmd_elf(str(lib), str(cache), str(PARSER))
-        for name, _, _ in psyq_lib.modules(lib):
+        elif any(not (cache / f"{name}.o").exists() for name, _, _ in mods):
+            # A cache from before tools/psyq_obj.py converted what
+            # psyq-obj-parser can't
+            psyq_lib.cmd_elf(str(lib), str(cache), str(PARSER), missing=True)
+        for name, _, _ in mods:
             o = cache / f"{name}.o"
             if o.exists():
                 text, masks = elf_text(o)
@@ -110,14 +118,27 @@ def known_symbols(target):
     return out
 
 
-def externals_agree(obj, base, data, delta, known):
+def externals_agree(obj, base, data, delta, known, window=None):
     """False if one of the object's calls or address loads of a named
-    symbol lands somewhere else than that symbol in the original."""
+    symbol lands somewhere else than that symbol in the original (of those
+    in window, [lo, hi) of its .text, if given)."""
     import psyq_link  # noqa: E402
-    for name, vals in psyq_link.resolve_externals(obj, base, data, delta).items():
+    for name, vals in psyq_link.resolve_externals(obj, base, data, delta,
+                                                  window=window).items():
         if name in known and vals != {known[name]}:
             return False
     return True
+
+
+def sizes(text, masks):
+    """The sizes of the text to look for: all of it, and without the nop
+    that pads it to 8 bytes in the object, which the executable can lack
+    (libsnd's UT_REV in the boot executable)."""
+    out = [len(text)]
+    if (len(text) % 8 == 0 and len(text) > 8 and text[-4:] == bytes(4)
+            and all(off != len(text) - 4 for off, _ in masks)):
+        out.append(len(text) - 4)
+    return out
 
 
 def pattern(text, masks):
@@ -140,6 +161,93 @@ def functions(obj, base):
                    if shndx == text and bind == 1 and n), key=lambda f: f[1])
 
 
+def boundaries(obj, size):
+    """{offset: name} of where an object's functions start (each symbol of
+    its .text, its section and file symbols aside; a global's name before
+    a local's), and its end (named "")."""
+    import psyq_link  # noqa: E402
+    d, sections, _, _ = psyq_link.elf(obj)
+    tidx = sections[".text"][2]
+    out = {size: ""}
+    for name, val, _, shndx, bind, _, typ in sorted(psyq_link.symtab(d), key=lambda e: -e[4]):
+        if shndx == tidx and name and typ not in (3, 4) and val < size:
+            out.setdefault(val, name)
+    return dict(sorted(out.items()))
+
+
+def function_matches(objs, blob, lo, data, delta, known, taken):
+    """Functions of the objects not found whole that are, each alone: its
+    bytes from its symbol to the next, every byte equal but what its
+    relocations fill in, in one place only, its calls and address loads of
+    named symbols landing on them (or, found in several places, in the one
+    that has its name), and outside the objects found whole (taken,
+    [(lo, hi)]). Runs of them from one object, next to each other
+    in both, are put together. [{address, lib, module, size, versions,
+    functions, slice: [lo, hi] of its .text}]"""
+    found = defaultdict(set)  # (address, LIB, module, lo, size) -> versions
+    paths = {}
+    seen = {}  # (bytes, masks) -> matches: the same function in several releases
+    fname = {}  # (LIB, module, lo) -> the function's name
+    for version, lib, name, text, masks, obj in objs:
+        if lib in COPIES:
+            continue
+        names = boundaries(obj, len(text))
+        cuts = list(names)
+        for flo, fhi in zip(cuts, cuts[1:]):
+            ends = [fhi]
+            if fhi == len(text) and len(text) - 4 in sizes(text, masks) and fhi - 4 > flo:
+                ends.append(fhi - 4)
+            for end in ends:
+                if end - flo < 8:
+                    continue
+                sub = [(o - flo, m) for o, m in masks if flo <= o < end]
+                key = (text[flo:end], tuple(sub))
+                if key not in seen:
+                    seen[key] = [lo + m.start() for m in pattern(*key).finditer(blob)
+                                 if m.start() % 4 == 0]
+                spots = [a for a in seen[key]
+                         if externals_agree(obj, a - flo, data, delta, known, (flo, end))]
+                for a in spots:
+                    found[(a, lib, name, flo, end - flo)].add(version)
+                    paths.setdefault((a, lib, name, flo, end - flo), obj)
+                    fname[(lib, name, flo)] = names[flo]
+    places = defaultdict(set)
+    for a, lib, name, flo, size in found:
+        places[(lib, name, flo, size)].add(a)
+
+    def named(k):  # where the executable has the function's name
+        return known.get(fname[k[1:4]]) == k[0]
+
+    found = {k: v for k, v in found.items()
+             if (len(places[k[1:]]) == 1 or named(k))
+             and not any(t0 < k[0] + k[4] and k[0] < t1 for t0, t1 in taken)}
+    # The largest at each place (the one with its name there first), none
+    # inside another
+    kept, end = [], 0
+    for k in sorted(found, key=lambda k: (k[0], -k[4], not named(k))):
+        if k[0] >= end:
+            kept.append(k)
+            end = k[0] + k[4]
+    runs = []
+    for k in kept:
+        a, lib, name, flo, size = k
+        r = runs[-1] if runs else None
+        if (r and (r["lib"], r["module"]) == (lib, name) and r["address"] + r["size"] == a
+                and r["slice"][1] == flo and r["versions"] & found[k]):
+            r["size"] += size
+            r["slice"][1] += size
+            r["versions"] &= found[k]
+            continue
+        runs.append({"address": a, "lib": lib, "module": name, "size": size,
+                     "versions": set(found[k]), "slice": [flo, flo + size], "path": paths[k]})
+    for r in runs:
+        base = r["address"] - r["slice"][0]
+        r["functions"] = [(n, f) for n, f in functions(r.pop("path"), base)
+                          if r["address"] <= f < r["address"] + r["size"]]
+        r["versions"] = sorted(r["versions"])
+    return runs
+
+
 def main():
     out_json = sys.argv[sys.argv.index("--json") + 1] if "--json" in sys.argv else None
     if not PARSER.exists():
@@ -153,12 +261,13 @@ def main():
         found = defaultdict(set)  # (address, LIB, module, size) -> versions
         paths = {}
         for version, lib, name, text, masks, obj in objs:
-            for m in pattern(text, masks).finditer(blob):
-                a = lo + m.start()
-                # Same bytes, but its calls go to other functions: other code.
-                if a % 4 == 0 and externals_agree(obj, a, data, delta, known):
-                    found[(a, lib, name, len(text))].add(version)
-                    paths.setdefault((a, lib, name, len(text)), obj)
+            for size in sizes(text, masks):
+                for m in pattern(text[:size], masks).finditer(blob):
+                    a = lo + m.start()
+                    # Same bytes, but its calls go to other functions: other code.
+                    if a % 4 == 0 and externals_agree(obj, a, data, delta, known):
+                        found[(a, lib, name, size)].add(version)
+                        paths.setdefault((a, lib, name, size), obj)
         # An object is linked once: one found in several places is other code
         # that looks the same (a 32-byte call wrapper, say).
         places = defaultdict(set)
@@ -183,6 +292,17 @@ def main():
                            "versions": sorted(found[(a, lib, name, size)]),
                            "functions": functions(paths[(a, lib, name, size)], a)}
                           for a, lib, name, size in kept]
+        parts = function_matches(objs, blob, lo, data, delta, known,
+                                 [(k[0], k[0] + k[3]) for k in kept])
+        nbytes = sum(p["size"] for p in parts)
+        nfuncs = sum(len(p["functions"]) for p in parts)
+        print(f"== {target}: functions of objects not found whole: {nfuncs} in {len(parts)} runs, "
+              f"{nbytes:,} bytes")
+        for p in parts:
+            print(f"{p['address']:08X} {p['size']:>6} {p['lib']:<9} {p['module']:<9} "
+                  f"+{p['slice'][0]:X} {' '.join(n for n, _ in p['functions'])}: "
+                  f"{' '.join(p['versions'])}")
+        result[target] += parts
     if out_json:
         Path(out_json).write_text(json.dumps(result, indent=1) + "\n")
 

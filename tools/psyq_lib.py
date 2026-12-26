@@ -59,18 +59,29 @@ def cmd_split(lib, out):
         (out / f"{name}.OBJ").write_bytes(obj)
 
 
-def cmd_elf(lib, out, parser=None):
+def cmd_elf(lib, out, parser=None, missing=False):
+    """Convert the modules of a library to ELF objects in out (with
+    missing, only those that aren't there): with psyq-obj-parser, or where
+    it can't, tools/psyq_obj.py (libsn's SNMAIN and CACHE)."""
+    import psyq_obj
     parser = parser or str(ROOT / "tools" / "psyq" / "psyq-obj-parser")
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         for name, _, obj in modules(lib):
+            dst = out / f"{name}.o"
+            if missing and dst.exists():
+                continue
             src = Path(tmp) / f"{name}.OBJ"
             src.write_bytes(obj)
-            r = subprocess.run([parser, str(src), "-o", str(out / f"{name}.o")],
+            r = subprocess.run([parser, str(src), "-o", str(dst)],
                                capture_output=True, text=True)
             if r.returncode:
-                print(f"{lib} {name}: {r.stdout.strip()} {r.stderr.strip()}", file=sys.stderr)
+                try:
+                    dst.write_bytes(psyq_obj.to_elf(obj))
+                except ValueError as e:
+                    print(f"{lib} {name}: {r.stdout.strip()} {r.stderr.strip()}; "
+                          f"psyq_obj.py: {e}", file=sys.stderr)
 
 
 def main():

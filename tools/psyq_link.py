@@ -18,6 +18,13 @@ of the functions it replaces (splat puts it with them), its .data and
 this build cuts into pieces around them; the labels cut out get their
 addresses in <target>_syms.ld.
 
+An object whose data isn't found so (laid out otherwise than the
+original's, or mixed with other modules') is linked without it: a copy
+with only its code (code_copy), what that refers to in its data by the
+address the original has, the data staying in the disassembly. So are the
+functions of objects not found whole that are found alone
+(psyq_match.function_matches), each run of them cut out of its object.
+
 Writes, under OUTDIR:
   <target>.ld          the linker script, from linker/<target>.ld
   <target>_syms.ld     the addresses of symbols the SDK objects refer to by
@@ -93,15 +100,18 @@ def sext16(v):
     return v - 0x10000 if v & 0x8000 else v
 
 
-def text_references(obj, base, original, delta, gp=None):
+def text_references(obj, base, original, delta, gp=None, window=None):
     """[(symbol index, address)]: what each of the object's .text relocations
     refers to in the original, from the instructions there (the address of
-    the symbol itself, the object's addend taken off)."""
+    the symbol itself, the object's addend taken off); with window, only
+    those in that range [lo, hi) of its .text."""
     d, sections, symbols, relocs = elf(obj)
     toff = sections[".text"][0]
     word = lambda buf, off: struct.unpack_from("<I", buf, off)[0]
     out, pending_hi = [], {}
     for r_off, rtype, si in relocs:
+        if window and not window[0] <= r_off < window[1]:
+            continue
         ow = word(d, toff + r_off)
         gw = word(original, base + r_off + delta)
         if rtype == 4:  # R_MIPS_26
@@ -121,13 +131,13 @@ def text_references(obj, base, original, delta, gp=None):
     return out
 
 
-def resolve_externals(obj, base, original, delta, gp=None, layout=None):
+def resolve_externals(obj, base, original, delta, gp=None, layout=None, window=None):
     """{symbol: {address}} of the undefined symbols an object refers to,
     from the original at its relocations: its .text's, and its data
     sections' where layout ({section: address}) places them."""
     d, sections, symbols, _ = elf(obj)
     out = defaultdict(set)
-    for si, addr in text_references(obj, base, original, delta, gp):
+    for si, addr in text_references(obj, base, original, delta, gp, window):
         name, val, shndx, bind = symbols[si]
         if shndx == 0 and name:
             out[name].add(addr)
@@ -210,7 +220,7 @@ def symbol_offsets(obj):
     return out
 
 
-def link_copy(obj, out):
+def link_copy(obj, out, text_size=None):
     """Write the copy of an object that this build links to out, and return
     it: its sections 4-byte aligned (psyq-obj-parser makes them 8; the
     linker script's SUBALIGN(4) doesn't override that in every version of
@@ -218,11 +228,14 @@ def link_copy(obj, out):
     which psylink allocates itself, apart from the object) in its .bss as
     weak ones: where that's all its .bss has, they're undefined in the
     copy and the .bss is empty, so they're linked where the original has
-    them."""
+    them. With text_size, its .text is cut to that (its code without the
+    nop that pads it to 8 bytes, which the original lacks)."""
     d, sections, _, _ = elf(obj)
     b = bytearray(d)
     shoff, = struct.unpack_from("<I", d, 0x20)
     es, n, _ = struct.unpack_from("<HHH", d, 0x2E)
+    if text_size is not None:
+        struct.pack_into("<I", b, shoff + sections[".text"][2] * es + 20, text_size)
     # Sections 4-byte aligned, as the asm's (the executables have them so)
     for i in range(n):
         if struct.unpack_from("<I", d, shoff + i * es + 32)[0] > 4:
@@ -239,6 +252,180 @@ def link_copy(obj, out):
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_bytes(bytes(b))
     return out
+
+
+def code_copy(obj, base, original, delta, gp, out, lo=0, hi=None):
+    """Write a copy of an object with only its code, [lo, hi) of its .text
+    (all of it by default), to out: for an object whose code is found at
+    base but not its data, as the original has it (its data laid out
+    otherwise, or mixed with other modules'), or for some of its functions.
+    Its data stays in the disassembly, and what its code refers to there
+    (its own data, its functions outside [lo, hi)) is referred to by
+    address: by the symbol's name if it's a global one, else by
+    __sdk_<address>, at the addresses the original's instructions have.
+    The copy's relocations are applied to its bytes as ld does and
+    checked against the original, every word.
+
+    Returns ({name: address} of those symbols, None) or (None, why)."""
+    d = obj.read_bytes()
+    shoff, = struct.unpack_from("<I", d, 0x20)
+    es, n, si_ = struct.unpack_from("<HHH", d, 0x2E)
+    secs = [struct.unpack_from("<IIIIIIIIII", d, shoff + i * es) for i in range(n)]
+    st = secs[si_]
+    sname = lambda off: d[st[4] + off:d.index(b"\0", st[4] + off)].decode()
+    tidx = next(i for i, s in enumerate(secs) if sname(s[0]) == ".text")
+    toff, tsize = secs[tidx][4], secs[tidx][5]
+    hi = tsize if hi is None else hi
+    text = d[toff + lo:toff + hi]
+    syms = symtab(d)  # (name, value, size, shndx, bind, entry offset, type)
+    relocs = relocations(d).get(tidx, [])  # in their order, which ld pairs HI16s by
+    word = lambda buf, off: struct.unpack_from("<I", buf, off)[0]
+    orig = lambda off: word(original, base + off + delta)  # off in the object's .text
+
+    def keep(e):  # a symbol the copy defines: a .text one within [lo, hi)
+        return e[3] == tidx and e[6] != 3 and e[0] and lo <= e[1] < hi
+
+    # The address each relocation's symbol has in the original, from the
+    # instructions there (as text_references reads them).
+    target = {}
+    rel = [r for r in relocs if lo <= r[0] < hi]
+    for i, (r_off, rtype, si) in enumerate(rel):
+        ow, gw = word(d, toff + r_off), orig(r_off)
+        if rtype == 4:
+            target[i] = ((((base + r_off) & 0xF0000000) | ((gw & 0x3FFFFFF) << 2))
+                         - ((ow & 0x3FFFFFF) << 2)) & 0xFFFFFFFF
+        elif rtype == 2:
+            target[i] = (gw - ow) & 0xFFFFFFFF
+        elif rtype == 7:
+            if gp is None:
+                return None, "no _gp"
+            target[i] = (gp + sext16(gw & 0xFFFF) - sext16(ow & 0xFFFF)) & 0xFFFFFFFF
+        elif rtype in (5, 6):
+            # A HI16 with the next LO16 of its symbol (as ld pairs them), a
+            # LO16 with the HI16 before it.
+            if rtype == 5:
+                j = next((j for j in range(i + 1, len(rel)) if rel[j][1] == 6
+                          and rel[j][2] == si), None)
+                h, l_ = i, j
+            else:
+                h = next((j for j in range(i - 1, -1, -1) if rel[j][1] == 5
+                          and rel[j][2] == si), None)
+                l_ = i
+            if h is None or l_ is None:
+                return None, f"an unpaired HI16/LO16 at {r_off:#x}"
+            oh, gh = word(d, toff + rel[h][0]), orig(rel[h][0])
+            ol, gl = word(d, toff + rel[l_][0]), orig(rel[l_][0])
+            got = ((gh & 0xFFFF) << 16) + sext16(gl & 0xFFFF)
+            add = ((oh & 0xFFFF) << 16) + sext16(ol & 0xFFFF)
+            target[i] = (got - add) & 0xFFFFFFFF
+        else:
+            return None, f"relocation type {rtype}"
+
+    # The copy's symbols: null, the kept locals, then the globals (kept,
+    # undefined ones referred to, and the ones by address).
+    new_syms = [("", 0, 0, 0, 0)]  # (name, value, size, info, shndx)
+    index = {}  # old symbol index -> new
+    for k, e in enumerate(syms):
+        if keep(e) and e[4] == 0:
+            index[k] = len(new_syms)
+            new_syms.append((e[0], e[1] - lo, e[2], e[6], 2))
+    first_global = len(new_syms)
+    for k, e in enumerate(syms):
+        if keep(e) and e[4] != 0:
+            index[k] = len(new_syms)
+            new_syms.append((e[0], e[1] - lo, e[2], (e[4] << 4) | e[6], 2))
+    values = {}
+    by_name = {}
+    new_rel = []
+    for i, (r_off, rtype, si) in enumerate(rel):
+        e = syms[si]
+        if si in index:
+            ns = index[si]
+        else:
+            if e[3] == 0 and e[0]:  # undefined: an external, as it is
+                name = e[0]
+            elif e[4] != 0 and e[0] and e[6] != 3:  # a global of the object's
+                name = e[0]
+                values.setdefault(name, set()).add(target[i])
+            else:  # a local or a section: by address
+                name = f"__sdk_{target[i]:08X}"
+                values.setdefault(name, set()).add(target[i])
+            if name not in by_name:
+                by_name[name] = len(new_syms)
+                new_syms.append((name, 0, 0, 1 << 4, 0))
+            ns = by_name[name]
+        new_rel.append((r_off - lo, rtype, ns))
+    for name, v in values.items():
+        if len(v) != 1:
+            return None, f"{name} at {len(v)} places"
+    values = {k: v.pop() for k, v in values.items()}
+
+    # What ld makes of it, against the original.
+    sym_val = {i: (base + lo + v if sh == 2 else values.get(nm)) for i, (nm, v, _, _, sh)
+               in enumerate(new_syms)}
+    out_text = bytearray(text)
+    for i, (r_off, rtype, ns) in enumerate(new_rel):
+        s = sym_val[ns]
+        if s is None:  # an external: what the original has there
+            struct.pack_into("<I", out_text, r_off, orig(r_off + lo))
+            continue
+        w = word(text, r_off)
+        p = base + lo + r_off
+        if rtype == 4:
+            v = (w & ~0x3FFFFFF) | ((((w & 0x3FFFFFF) << 2 | (p & 0xF0000000)) + s) >> 2
+                                    & 0x3FFFFFF)
+        elif rtype == 2:
+            v = (w + s) & 0xFFFFFFFF
+        elif rtype == 7:
+            v = (w & ~0xFFFF) | ((s + sext16(w & 0xFFFF) - gp) & 0xFFFF)
+        elif rtype == 6:
+            v = (w & ~0xFFFF) | ((s + sext16(w & 0xFFFF)) & 0xFFFF)
+        else:  # HI16 with its LO16: the next one of the same symbol
+            j = next((j for j in range(i + 1, len(new_rel)) if new_rel[j][1] == 6
+                      and new_rel[j][2] == ns), None)
+            if j is None:
+                return None, f"a HI16 at {r_off + lo:#x} without its LO16"
+            ahl = ((w & 0xFFFF) << 16) + sext16(word(text, new_rel[j][0]) & 0xFFFF)
+            v = (w & ~0xFFFF) | (((s + ahl + 0x8000) >> 16) & 0xFFFF)
+        struct.pack_into("<I", out_text, r_off, v & 0xFFFFFFFF)
+    for off in range(0, len(text), 4):
+        if word(out_text, off) != orig(off + lo):
+            return None, f"word {off + lo:#x} differs"
+
+    # The ELF: null, .shstrtab, .text, .strtab, .symtab, .rel.text
+    shstr = b"\0.shstrtab\0.text\0.strtab\0.symtab\0.rel.text\0"
+    strtab, name_off = bytearray(b"\0"), {}
+    for nm, *_ in new_syms:
+        if nm and nm not in name_off:
+            name_off[nm] = len(strtab)
+            strtab += nm.encode() + b"\0"
+    symtab_b = b"".join(struct.pack("<IIIBBH", name_off.get(nm, 0), v, sz, info, 0, sh)
+                        for nm, v, sz, info, sh in new_syms)
+    rel_b = b"".join(struct.pack("<II", o, (s << 8) | t) for o, t, s in new_rel)
+    body = bytearray(52)
+    parts = {}
+    for key, blob, align in (("shstr", shstr, 1), ("text", text, 4), ("str", bytes(strtab), 1),
+                             ("sym", symtab_b, 4), ("rel", rel_b, 4)):
+        body += bytes(-len(body) % align)
+        parts[key] = (len(body), len(blob))
+        body += blob
+    body += bytes(-len(body) % 4)
+    sh_at = len(body)
+    flags, = struct.unpack_from("<I", d, 0x24)
+    struct.pack_into("<16sHHIIIIIHHHHHH", body, 0, d[:16], 1, 8, 1, 0, 0, sh_at, flags,
+                     52, 0, 0, 40, 6, 1)
+    sh = lambda name, typ, fl, part, link=0, info=0, align=1, ent=0: struct.pack(
+        "<IIIIIIIIII", shstr.index(name.encode() + b"\0"), typ, fl, 0, *parts[part], link,
+        info, align, ent)
+    body += bytes(40)
+    body += sh(".shstrtab", 3, 0, "shstr")
+    body += sh(".text", 1, 6, "text", align=4)
+    body += sh(".strtab", 3, 0, "str")
+    body += sh(".symtab", 2, 0, "sym", link=3, info=first_global, align=4, ent=16)
+    body += sh(".rel.text", 9, 0, "rel", link=4, info=2, align=4, ent=8)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_bytes(bytes(body))
+    return values, None
 
 
 class AsmData:
@@ -388,6 +575,28 @@ def func_addr(path):
     return int(m.group(1), 16) if m else None
 
 
+def code_labels(path):
+    """{name: address} of the labels inside a function's .s file (the
+    branch targets, .L<address>, and alabel/jlabel ones), at the
+    instruction after each."""
+    out, pending, text = {}, [], True
+    for line in path.read_text().splitlines():
+        if line.startswith(".section"):
+            text = ".text" in line
+        if not text:
+            continue
+        m = re.match(r"\s*(\.L[0-9A-F]{8}):\s*$", line) or re.match(
+            r"\s*(?:alabel|jlabel)\s+([\w.$]+)", line)
+        if m:
+            pending.append(m.group(1))
+            continue
+        m = re.match(r"\s*/\* [0-9A-F]+ ([0-9A-F]{8}) ", line)
+        if m and pending:
+            out.update((n, int(m.group(1), 16)) for n in pending)
+            pending = []
+    return out
+
+
 def gp_value(target):
     m = re.search(r"_gp = (0x[0-9A-Fa-f]+);", (ROOT / "linker" / f"{target}.ld").read_text())
     return int(m.group(1), 16) if m else None
@@ -461,14 +670,15 @@ def main():
     sdk, rejected = {}, {}
     for o in found:
         a = o["address"]
-        if a not in starts or not (a + o["size"] in starts or a + o["size"] == hi):
+        if "slice" in o or a not in starts or not (a + o["size"] in starts
+                                                  or a + o["size"] == hi):
             continue
         # The releases whose .text is this one's can differ in their data
         # (their version stamps): each that has the original's.
         alts, why = [], None
         for v in o["versions"]:
             obj = psyq / v / o["lib"] / f"{o['module']}.o"
-            obj = link_copy(obj, outdir / "sdk" / v / o["lib"] / f"{o['module']}.o")
+            obj = link_copy(obj, outdir / "sdk" / v / o["lib"] / f"{o['module']}.o", o["size"])
             layout, why_ = data_layout(obj, a, original, delta, gp)
             if layout is None:
                 why = why or why_
@@ -594,7 +804,49 @@ def main():
             rejected[f"{sdk[a]['lib']}/{sdk[a]['module']}"] = f"{n} is used in {f.name}"
     for a in bad:
         del sdk[a], placed[a]
-    print(f"{target}: not linked:", ", ".join(f"{k} ({v})" for k, v in sorted(rejected.items())))
+    labels = {n: v for n, v in labels.items() if v[0] not in bad}
+
+    # The others, and the runs of functions of objects not found whole
+    # (psyq_match.function_matches; they have to start and end where asm
+    # functions do): their code alone (code_copy), their data staying in
+    # the disassembly.
+    code_syms = {}
+    whole, runs = {}, 0
+    for o in found:
+        a, key = o["address"], f"{o['lib']}/{o['module']}"
+        lo_, hi_ = o.get("slice", (0, o["size"]))
+        if "slice" in o:
+            key += f"+{lo_:X}"
+            if a not in starts or not (a + o["size"] in starts or a + o["size"] == hi):
+                rejected[key] = "not at a function's boundaries"
+                continue
+            why_data = None
+        elif a in sdk or key not in rejected:
+            continue
+        else:
+            why_data = rejected.pop(key)
+        for v in o["versions"]:
+            obj = psyq / v / o["lib"] / f"{o['module']}.o"
+            copy = outdir / "sdk" / v / o["lib"] / f"{o['module']}+{lo_:X}.code.o"
+            vals, why = code_copy(obj, a - lo_, original, delta, gp, copy, lo_, hi_)
+            if vals is not None:
+                break
+        if vals is None:
+            rejected[key] = (f"{why_data}; " if why_data else "") + f"its code alone: {why}"
+            continue
+        if why_data:
+            whole[key] = why_data
+        else:
+            runs += 1
+        funcs = {n for n, fa in faddr.items() if fa is not None and a <= fa < a + o["size"]}
+        sdk[a] = dict(o, path=copy, layout={}, alts=[], funcs=funcs)
+        for name, val in vals.items():
+            code_syms.setdefault(name, set()).add(val)
+    print(f"{target}: not linked:", ", ".join(f"{k} ({v})" for k, v in sorted(rejected.items()))
+          or "none")
+    print(f"{target}: linked without their data:",
+          ", ".join(f"{k} ({v})" for k, v in sorted(whole.items())) or "none")
+    print(f"{target}: {runs} runs of functions of objects not found whole (build/sdk/match.txt)")
 
     ranges = sorted((a, a + o["size"], o) for a, o in sdk.items())
 
@@ -684,15 +936,18 @@ def main():
     (outdir / f"{target}.ld").write_text(ld)
 
     # Symbols: the skipped functions' and cut labels' names at their
-    # addresses (other code refers to them by those), and the SDK objects'
-    # external references.
+    # addresses (other code refers to them by those: the jump tables left
+    # in the read-only data of an object linked without its data, its
+    # functions' branch labels), and the SDK objects' external references.
     sdk_defined = set()
     for o in used:
         _, _, symbols, _ = elf(o["path"])
         sdk_defined |= {n for n, v, shndx, bind in symbols if shndx and bind == 1}
     cut_labels = {n: v[3] for n, v in labels.items() if v[0] in sdk}
+    branch_labels = {n: a for f in skipped for n, a in code_labels(fpath[f]).items()}
     syms, problems = {}, []
-    for name, addr in list(skipped.items()) + list(cut_labels.items()):
+    for name, addr in (list(skipped.items()) + list(cut_labels.items())
+                       + list(branch_labels.items())):
         if name not in sdk_defined:
             syms.setdefault(name, set()).add(addr)
     for o in used:
@@ -700,6 +955,9 @@ def main():
                                             o["layout"]).items():
             if name not in sdk_defined:
                 syms.setdefault(name, set()).update(vals)
+    for name, vals in code_syms.items():
+        if name not in sdk_defined:
+            syms.setdefault(name, set()).update(vals)
     lines = []
     for name in sorted(syms):
         vals = syms[name]
