@@ -521,3 +521,15 @@ walkers come out as a giv from 0 (26, 23). `do { } while (0)` around
 the walk's 1 into `$fp`, not `x` and -1 (25, 28). `Cand48` given an
 inline constructor (the array's init as g++'s own loop): it counts
 down and runs before the first call (34, 38).
+
+## Group D23c
+
+`func_80071ED8` stays at 26 aligned. Tried: the two products written out
+in the caller with a `Vector3 *mt = (Vector3 *)m.t;` set after the first
+rotation (as the original's `$s2` from the first `VecAdd` on), with and
+without `OPAQUE(mt)` (chunk_48 doesn't include `match.h`; added for the
+test), and before the rotation: 649-655 built, 168-202 aligned. A
+second inline taking the rotation's and the sum's vectors as arguments,
+`mt` passed in: 181. Each holds `mt` in a saved register of its own on
+top of the others (the frame grows), so the swap needs `r.t`'s register
+given up in the same change, which no shape so far does.
