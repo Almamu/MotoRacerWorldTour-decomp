@@ -374,3 +374,22 @@ stores; `m_498`'s pointer in `$a0`; the last loop's counter in `$a1` (a
 block-local `j` there is 31); and a `nop` in the slot of the call after
 `Mr3ClearPlace`'s loop (ours takes `a0 = o` there and the loop's `bgez`
 copies it from the loop's top).
+
+## Group D20f
+
+`func_8005A59C` from 30 to 25 aligned (44 off by position, from 49), two
+pins (commented):
+
+- `m_498`'s first bitfield clear through `register Mr3Step *mb asm("$4")
+  = o->m_498;` (30 to 27); a plain local: no change.
+- The last loop's counter as `register int j asm("$5")` (27 to 25); `i`
+  takes `$s0`, a plain block-local `j` was 31 (group D20e).
+
+Not moved: the HUD count's `o->m_race` pinned to `$a3` (the inline's copy
+of `r` then takes `$v0` and the end `$a1`, 33; pinning that copy to `$a1`
+as well, 37-41); the Mr3ClearPlace loop as a `do`/`while`/`goto` (the
+`nop` after it stays: reorg takes the loop's top copy of `o` into the
+`bgez`'s slot and the fall-through's goes in the call's slot); the
+OfKind36 counts as two statements, in the other order, one off a reload of
+`o->m_race`, or their end as `&r->m_entries[0]` or a byte offset (25-27).
+
