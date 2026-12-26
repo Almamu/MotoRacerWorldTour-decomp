@@ -463,21 +463,37 @@ static inline int OfKind36(Race *r, int kind) {
     } while (b-- != r->m_entries);
     return n;
 }
+// The same with the end pointer set first, as the original's third count (group D20g; the first
+// two counts with it: one off, they then share the pointers)
+static inline int OfKind36e(Race *r, int kind) {
+    int n = 0;
+    RaceEntry *b;
+    RaceEntry *e = r->m_entries;
+
+    b = &r->m_entries[4];
+    do {
+        if ((((u32)b->m_flags >> 6) & 1) && (int)(b->m_flags << 26) >> 27 == kind) {
+            n++;
+        }
+    } while (b-- != e);
+    return n;
+}
 
 // The kinds of tracks with the second set of tunes
 #define KIND36(k) ((k) == 1 || (k) == 2 || (k) == 4 || (k) == 5 || (k) == 6)
 
-// 1147 instructions as the original; 44 differ (25 aligned), all registers but two delay slots.
+// 1147 instructions as the original; 39 differ (22 aligned), registers but one delay slot.
 // Group D14 (71 to 46 alone, 41 with group X2's aliases): the mode 3 bikes read from m_1E2B[i] (not
 // m_1E24[i + 7]: --fields showed the original's lb 0x1E2B), the marks' and the last loop's entries
 // through stepped pointers, and the placement loop's counter a block-local with the index taken
 // before n++. Group D20e (40 to 30): the SeqResetLinks loop's argument pinned, the HUD count's
 // first bike taken first, a function-scope r for the 1E08 test, the marks through a pointer and
 // the slots' entries indexed twice. Group D20f (30 to 25): m_498's first clear and the last loop's
-// counter pinned.
+// counter pinned. Group D20g (25 to 22): Mr3ClearPlace's loop argument pinned, the third count's
+// end first, the last loop's first entry set in its init.
 // Left: o->m_race read into $a3 in a few blocks where ours takes $v1 (HUD count, 1E08 and 1DF4);
 // the two OfKind36 counts on a copy of r ($a3 to $a2) with their pointers recomputed; the tune's
-// a[k1] stores; the call after Mr3ClearPlace's loop with a nop in its slot.
+// a[k1] stores; Mr3ResetEntry's last argument in the call's slot (the original's is a[i]'s store).
 /* The race (re)started: its settings registered on the first start, the HUD's messages set up,
  * the tune chosen, the bikes, cameras and racers reset; or, when the replay can't start, the
  * race's two handlers called instead. */
@@ -737,7 +753,7 @@ void func_8005A59C(CModuleMr3 *o) {
                     r = o->m_race;
                 }
             }
-            n = OfKind36(r, 3);
+            n = OfKind36e(r, 3);
             for (i = 0; i < n; i++) {
                 int k = o->m_race->m_1E2B[i];
 
@@ -789,11 +805,26 @@ void func_8005A59C(CModuleMr3 *o) {
         D_800C67A0 = 0;
         D_800C679C = 0;
         memset(D_800CBD48, 0, 8);
-        o->m_498->m_lo = 0x1FFFFF;
-        for (i = 2; i >= 0; i--) {
-            Mr3ClearPlace(o, i);
+        {
+            // A pin, as the SeqResetLinks loop's: the argument set before the loop and again after
+            // each call, so the bgez's slot takes the copy and the call after the loop finds o
+            // already in $a0 (its slot a nop, as the original's; with o passed, ours copies it
+            // there again). m_498's pointer then pinned to $a0 too, or the scheduler hoists the
+            // copy above the store and m_498 takes $a1.
+            register CModuleMr3 *a asm("$4");
+
+            {
+                register Mr3Step *mb asm("$4") = o->m_498;
+
+                mb->m_lo = 0x1FFFFF;
+            }
+            a = o;
+            for (i = 2; i >= 0; i--) {
+                Mr3ClearPlace(a, i);
+                a = o;
+            }
+            func_80085258(a);
         }
-        func_80085258(o);
         if (!o->m_304) {
             func_80050850(o->m_race, 1);
         }
@@ -812,12 +843,13 @@ void func_8005A59C(CModuleMr3 *o) {
         func_80057CF4(o);
         if (o->m_race->m_00 & 0x30) {
             Race *r = o->m_race;
-
-            RaceEntry *e = r->m_entries;
+            // The first entry set in the loop's init: at its declaration, its add comes before
+            // the counter's clear
+            RaceEntry *e;
             // A pin: the original counts in $a1 (i's $s0, or a plain block-local j: one off)
             register int j asm("$5");
 
-            for (j = 0; j < 5; e++, j++) {
+            for (j = 0, e = r->m_entries; j < 5; e++, j++) {
                 if (((u32)e->m_flags >> 6) & 1) {
                     e->m_0C = 0;
                     e->m_0E = 0;

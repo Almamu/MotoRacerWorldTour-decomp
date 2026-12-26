@@ -578,3 +578,27 @@ the longest chain, through its stores that may alias `r`), `h` loaded
 before `w` (`r.h--` first: 63, `h` then in `$v0`), the last area's copy,
 and the grey bar's registers.
 
+
+## Group D20g
+
+`func_80085C28` unchanged (61 aligned). Tried, all no better:
+
+- `*const` on `o`: the same code.
+- The first area's link and step on two copies. The link's `pn` pinned
+  to `$t3` (`register u8 *pn asm("$11")`) gives the original's link
+  copy, but cse2 then takes `t3` for the step's `gPacketNext` read
+  (`-da`: still a load after gcse, the copy after cse2), so the step
+  shares it (78). The step read into an `OPAQUE` copy (`u8 *q =
+  gPacketNext; OPAQUE(q); gPacketNext = q + 12;`) gives two copies,
+  but the step's is a copy of `pn`, not of the packet's register (68).
+  With `pn` pinned as well, 79-80, and off `p`, 69. Note that chunk_58
+  doesn't include match.h: an `OPAQUE` there without the include
+  compiles as an implicit call (a `jal`), so add the include first.
+- The plain `ADD_PRIM(gOt + 1, gPacketNext)`, as before group D20f:
+  the reload's copy for the link and gcse's for the step are two
+  copies, as the original's, but the reload copy is emitted after the
+  table's `addiu` and sched2 keeps it there (a `nop` in the `gOt`
+  load's slot; 70).
+- The rectangle's decrements through `RECT *rp = &r` (64), as
+  `r.w = r.w - 1` (61), or read into locals first in either order
+  (62-63).
