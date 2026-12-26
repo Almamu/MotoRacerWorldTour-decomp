@@ -466,3 +466,11 @@ where the original has `$s0`/`$s2`/`$s1`, and the mask's `lui`.
   registers move (16 aligned). Also tried: `h = e->m_bottom - 1;` (`int`
   or `short`), `-1 + e->m_bottom`, casts, the four stores written out,
   `v` reused for the bottom (5 to 14).
+- `RacePanelSetLapTimes` (7 aligned): `$t1` is this function's reload
+  register. With the colour words written as literals, the flag hoists
+  them into `$s5` and `$fp`, and the loop's -1 is then left without a
+  register and reloaded through `addiu $t1, $zero, -0x1` (18 aligned).
+  So the original's two colour words in `$t1` (one set in a delay slot,
+  the other after it) are reloads of constants whose pseudos got no
+  register. But the original never uses `$fp`, which global alloc would
+  have given one of them: what kept them out of a register isn't found.
