@@ -468,19 +468,12 @@ void TrackSeek(Track *t, int from, int to, Vector3 *pos, Vector3 *dir, int *sec,
     VecNormalize(dir);
 }
 
-#ifdef NON_MATCHING
-/* 2 aligned off (group D16): the next point through an inline taking
- * the section and point by address (GCSE then doesn't keep the section's
- * `ns << 2` across the wrap, the original computes ns * 20 again), the
- * two sections' entries as integer sums with the index first (the
- * original's `addu $t2, $fp, $a0`), the width's difference a statement
- * of its own. Left: `w1 << 9` in $a1 where the original has it in $s1,
- * w's register; as a local it is tied to the byte's register, and as
- * `w = w1 << 9; w -= ...` (s1, set twice) sched1 no longer raises it and
- * the block is scheduled otherwise (11). */
 /* A position on the track: between point pt of section sec and the next
  * one (frac in 4.12), across in lane by its interpolated width along the
- * line's normal on the ground; that normal in dir if asked. */
+ * line's normal on the ground; that normal in dir if asked. The width is
+ * set twice (`w = w1 << 9;` among the first heading's statements, `w -=
+ * w0 << 9;` after r1.vy's): set once, the shift was tied to the byte's
+ * $a1 (group D51). */
 void TrackLinePos(Track *t, Vector3 *out, int sec, int pt, int lane, int frac, Vector3 *dir) {
     TrackGateList *a;
     TrackGateList *b;
@@ -494,13 +487,14 @@ void TrackLinePos(Track *t, Vector3 *out, int sec, int pt, int lane, int frac, V
     w0 = a->m_lines[lane][pt].m_offset;
     b = (TrackGateList *)(ns * 20 + (int)t->m_lists);
     w1 = b->m_lines[lane][np].m_offset;
+    w = w1 << 9;
     r1.vx = gSinCosTable[a->m_gates[pt].m_heading & 0xFFF][1];
     r1.vy = 0;
+    w -= w0 << 9;
     r1.vz = gSinCosTable[a->m_gates[pt].m_heading & 0xFFF][0];
     r2.vx = gSinCosTable[b->m_gates[np].m_heading & 0xFFF][1];
     r2.vy = 0;
     r2.vz = gSinCosTable[b->m_gates[np].m_heading & 0xFFF][0];
-    w = (w1 << 9) - (w0 << 9);
     w *= frac;
     w >>= 12;
     w += w0 << 9;
@@ -524,10 +518,6 @@ void TrackLinePos(Track *t, Vector3 *out, int sec, int pt, int lane, int frac, V
     VecAdd(out, &q);
     VecAdd(out, &r1);
 }
-
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_05", TrackLinePos);
-#endif
 
 /* The highest kind index along an entry's chain, of the entries of kind 2. */
 void TrackGroupBehind(Track *t, RaceEntry *e) {

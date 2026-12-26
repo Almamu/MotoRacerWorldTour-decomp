@@ -1358,6 +1358,18 @@ hazard`). Group 3u's readings:
   in the block, local alloc no longer sees it overlap `e2`'s widened range,
   and both take the original's `$a3`. Where the new variable's statement
   goes still matters (before `sc`'s: unchanged; after it: matched).
+- **A value set twice with its sets placed by a search.** Set twice, a
+  value's first insn isn't raised and floats to wherever its source place
+  leaves it in sched1's order; moving the two statements through the
+  block can put it back where the original's raised insn would be, while
+  keeping what set-twice gives the registers. chunk_05's `TrackLinePos`
+  (group D51, 2 aligned to a match): `w = (w1 << 9) - (w0 << 9);` had the
+  shift tied to the byte's register (it dies there); as `w = w1 << 9;`
+  (before `r1.vx`) and `w -= w0 << 9;` (after `r1.vy = 0;`) the shift
+  writes `w`'s `$s1` as the original's, and the schedule is the
+  original's. At the statements' old place it was 11 aligned. A script
+  over the orders (one statement moved one to three times, a few forms
+  of the variable) found it in 1,500 tries, three minutes.
 - **A global read between two of a call's field arguments.** A field
   passed straight to a call (`FontDraw((Font *)o->m_3C, o->m_34, ...)`)
   is loaded at its move into `$a0`/`$a1`, after every other argument is
