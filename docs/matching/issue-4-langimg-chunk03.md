@@ -81,7 +81,7 @@ case-folded `strncmp` that uses `$a2` as its length. So `Equals` is
 | `CobjetListResolveTextures` | matches | textures resolved; its body inside `do { } while (0)` (the permuter) |
 | `func_80018814` | matches | a wait: `i = 10; while (i--);` |
 | `MatRotationSV`, `CobjetTextAlign` | match | a rotation; the alignment table (split addresses) |
-| `CobjetScreenPosition` | parked | a position on screen; scheduling (22 off, 4 aligned, group 1af) |
+| `CobjetScreenPosition` | parked | a position on screen; scheduling (2 off, 1 aligned, group D25b) |
 | `CobjetTextDrawLetters` | matches | the text drawer: plain, shadowed, boxed, blinking or typed out |
 | `CobjetTextDrawItem` | matches | a prim's 2D item: a texture with a white frame, or a list |
 | `Cobjet2dVFontsDraw` | matches | a 2D object's draw: the page tested twice, the prim read again |
@@ -409,3 +409,44 @@ through `&m`.
 - `&m` pinned to `$5` (with `OPAQUE`, and the identity written out so
   the pin isn't copied into an inline's pseudo): the hard register's set
   is hoisted to the top (13-19).
+
+## Group D25b: `CobjetScreenPosition` 4 to 1 aligned
+
+The identity's `do { } while (0)` is gone; three workarounds put sched1's
+order back instead.
+- **`&m` in `$a1`.** `o` is read through a copy pinned to `$a1`
+  (`register Cobjet *oo asm("$5") = o; pos = oo->m_pos;`), so pos's copy
+  reads the hard register. `&m` goes in a local pinned to `$a1` too, set
+  right after the copy and behind `OPAQUE` (`q = &m; OPAQUE(q);`), and
+  the diagonal is written on `q` (`m.m[0][0] = q->m[1][1] = q->m[2][2] =
+  0x1000;`, so `m[0][0]` goes through `$sp` as the original's). The set of
+  `$a1` is then anti-dependent on the copy's read of it, so sched1 can't
+  hoist it above. Without `OPAQUE`, CSE puts `&m` back in a pseudo that is
+  copied into `$a1` (25 aligned). Without the `oo` pin, the copy reads
+  `o`'s pseudo, and the `$a1` set floats to the top (23). `Mul03(view,
+  q, &rot)` as before; a direct `MatMul` call saves `&rot` in a register
+  of its own.
+- **The view's copy into `$s0` first.** A `DELAY_SLOT_BARRIER()` before
+  the body keeps the parameters' copies above it. Without it, sched1
+  raises the copy just above the call's `$a0` move, which wins its tie
+  with the `OPAQUE` on `luid`, so the copy lands below pos's copy.
+- **`sxy`'s copy into `$s1` among the identity's stores.** The barrier
+  holds `sxy`'s own copy at the top too, so a local copied after it and
+  behind `OPAQUE` (`s = sxy; OPAQUE(s);`, then `*s = r`) takes `$s1`,
+  with `sxy` left in `$a2`. 3 to 1 aligned. The `OPAQUE` can go anywhere
+  between the barrier and the call (the same 1).
+
+Left: that copy (`addu $s1, $a2`) comes just before pos.vx's load, where
+the original has it just after. sched2 sees the two ready together (both
+priority 1). By the sched.c ranking, the load wins when the move is data
+dependent on the insn just scheduled (the `OPAQUE`) and the load isn't;
+when both are (an asm reading `x` and `s`), the move is ranked first,
+but the load has "a greater potential hazard" and goes first anyway.
+Tried, all 1 aligned or worse: the `OPAQUE(s)` in eight places, `s` set
+through an asm reading `x` or `y` (`"=r"(s) : "0"(sxy), "r"(x)`), `s`
+pinned to `$s1` (3, 23 with `OPAQUE`), the view pinned to `$s0` (11),
+`pos.vx` read through `p`, `*const` on each parameter and on all three
+(no change at 4 or at 1). The asm with a memory input (`"m"(m)`) after
+the stores orders the `$a1` move in sched1 but adds a pseudo that local
+alloc doesn't tie (an asm has no insn code for `combine_regs`), so it
+costs a copy (8-12).

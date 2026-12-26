@@ -6757,6 +6757,29 @@ two (or two merged into one).
   it, and the function matched (group D24). So when pins leave only an
   order wrong, fence the insn that sank with a barrier rather than give
   up the pins.
+- **A call's argument register used as a base before the call: pin the
+  parameter's copy too.** When the original computes a call's argument
+  straight into its argument register and stores through it first, while
+  that register still held a parameter just before (`addiu $a1, $sp,
+  0x40` right after the last read of `o` in `$a1`), the pointer pinned to
+  `$a1` alone is set at the top of the block. The parameter's reads go
+  through its pseudo, so nothing orders the hard register's set after
+  them. Read the parameter through a copy pinned to the same register
+  (`register Cobjet *oo asm("$5") = o;`): its reads are reads of `$a1`, and
+  the pointer's set is anti-dependent on them. The pointer also needs
+  `OPAQUE` after its set (`q = &m; OPAQUE(q);`), or CSE puts the address
+  back in a pseudo copied into `$a1`. chunk_03's `CobjetScreenPosition`,
+  4 to 1 aligned with a barrier before the body and `sxy` copied behind
+  `OPAQUE` (group D25b).
+- **sched.c's tie between a move and a load.** sched.c ranks equal
+  priorities by their relation to the insn it just scheduled (going
+  backwards): an independent insn comes before one that is data
+  dependent on it, then the larger luid. After that ranking, a load
+  that has "a greater potential hazard" (the memory unit) goes before a
+  move ranked first. So a move and a load ready together end with the
+  load placed last in the block's order whichever is ranked first, and
+  only a priority difference changes it (chunk_03's `CobjetScreenPosition`:
+  the `sxy` copy before `pos.vx`'s load, group D25b).
 - **A pin closes its register to the whole block's locals.** In
   chunk_65's `RndDrawQuad`, `z * 4` pinned to `$a0` is set and used
   only near the GT4 block's end. Even so, local alloc gave no local of
@@ -6873,6 +6896,15 @@ two (or two merged into one).
   candidates into registers before the stores ahead of it (the
   argument already in `$a1`). `if (b) f(p, b); else f(p, t->m_10);`
   gave it; choosing the argument first (an `if` or `?:`) didn't.
+- **A flag set in an `if` with no `else`: a barrier in an `else`.**
+  `c = 0; if (t) c = 1;` becomes a store-flag (jump.c finds the constant
+  set of `c` before the `if`). `} else { DELAY_SLOT_BARRIER(); }` keeps
+  the branch, and the 1 goes in a `j`'s delay slot over the empty arm.
+  Unlike an `OPAQUE` on the 0, it adds no reference to `c`. It also
+  blocks reorg from stealing the arm's next insn into the previous
+  branch's slot. chunk_32's `func_8005215C`, with the 0 set in the
+  enclosing test (`if (q && (c = 0, !q[0]))`) to put it in that test's
+  delay slot (8 to 7 aligned, group D25b).
 - **A zero in the `else`'s delay slot, and a `j` over it.** The same
   function's quotients are `beqz x, else` with the zero in the delay
   slot, the division, then `j join` with the join's first instruction in
