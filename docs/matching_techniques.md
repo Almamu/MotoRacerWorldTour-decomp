@@ -4957,7 +4957,7 @@ instead. Passing the address through an inline function does that: the
 same calls in `static inline void Xform08(MATRIX *m, Vector3 *v, Vector3
 *r) { VecRotate(m, &v->vx, &r->vx); VecAdd(&r->vx, m->t); }`
 load `&a` into the argument registers each time, and a one-call inline
-(`Mat08(&m, &ang)` for `func_80022CD4(&m, &ang)`) leaves the later `&m`
+(`Mat08(&m, &ang)` for `MatRotationSV_08(&m, &ang)`) leaves the later `&m`
 to a pseudo of its own, set where the original sets it (chunk_08's
 `RiderAnimFromInput`, 12 to 8 off, and the instruction count right). A
 pointer variable for the address (`pm = &m`) doesn't help: CSE merges

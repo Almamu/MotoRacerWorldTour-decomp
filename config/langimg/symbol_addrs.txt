@@ -134,7 +134,7 @@ TrackPlay = 0x80092480; // type:func
 AnimListUpdate = 0x800925A8; // type:func
 AnimListDraw = 0x80092684; // type:func
 PoseInitDefaults = 0x80092824; // type:func
-RotMatrixFromAngles = 0x800928CC; // type:func
+MatRotationSV_64 = 0x800928CC; // type:func
 PosFromVec = 0x800928FC; // type:func
 gAnimDrawByKind = 0x800C8D34;
 gPoseDefaultPositionRefs = 0x800CBE58;
@@ -1424,6 +1424,7 @@ SkidMarksAdd = 0x80020998; // type:func
 SkidMarksDraw = 0x80020AB0; // type:func
 SkidMarksCull = 0x80020AE4; // type:func
 SkidMarksDrawSeen = 0x80020C48; // type:func
+PosFromVec_07 = 0x80021138; // type:func
 gSkidMarks = 0x800C5E10;
 
 // The race panel (chunk_56, include/langimg/racepanel.h): the texts the race's
@@ -1455,6 +1456,8 @@ RiderAnimRide = 0x80021154; // type:func
 RiderAnimFromInput = 0x80022454; // type:func
 RiderAnimHold = 0x80022A68; // type:func
 RiderReset = 0x80022BA8; // type:func
+MatRotationSV_08 = 0x80022CD4; // type:func
+PosFromVec_08 = 0x80022D04; // type:func
 VecPerpY = 0x80022D20; // type:func
 VecTurnSide = 0x80022D44; // type:func
 VecTurnLimited = 0x80022DE4; // type:func

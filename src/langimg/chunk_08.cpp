@@ -104,8 +104,10 @@ void RiderAnimHold(RiderState *p, RaceEntry *o, Pose *a);
 int RiderReset(RiderState *p);
 void func_8006BB9C(AnimChan *c, int a);
 void func_80022CCC(void);
-void func_80022CD4(MATRIX *a, SVECTOR *v);
-void func_80022D04(SVECTOR *out, Vector3 *in);
+// This chunk's copies of cobjet.h's MatRotationSV and anim.h's PosFromVec (docs/decomp.md,
+// "Renaming")
+void MatRotationSV_08(MATRIX *a, SVECTOR *v);
+void PosFromVec_08(SVECTOR *out, Vector3 *in);
 Vector3 *VecPerpY(Vector3 *out, Vector3 *in);
 void VecTurnSide(Vector3 *v, int shift, int a, int b);
 void VecTurnLimited(Vector3 *v, int shift, int a, int as, int b, int bs);
@@ -224,11 +226,11 @@ static inline void Place08(RaceEntry *o, PoseInput *in, Vector3 *a, SVECTOR *s1,
     SVecToVec08(a, (SVec08 *)&((JointPos08 *)o->m_pose.m_positions)->m_18);
     SVecSet08(s1, 0, in->m_72, in->m_74);
     SVecSet08(s2, in->m_70, in->m_72, in->m_74);
-    func_80022CD4(m1, s1);
+    MatRotationSV_08(m1, s1);
     t = &in->m_64;
     VecZero08((Vector3 *)m1->t);
     VecLoad08((Vector3 *)m1->t, t);
-    func_80022CD4(m2, s2);
+    MatRotationSV_08(m2, s2);
     pm = m2;
     VecZero08((Vector3 *)m2->t);
     VecLoad08((Vector3 *)m2->t, t);
@@ -237,7 +239,7 @@ static inline void Place08(RaceEntry *o, PoseInput *in, Vector3 *a, SVECTOR *s1,
     VecAdd(bb, (Vector3 *)m1->t);
     VecRotate(pm, bb, cc);
     VecAdd(cc, (Vector3 *)m2->t);
-    func_80022D04(sv, cc);
+    PosFromVec_08(sv, cc);
     SVecCopy08((SVec08 *)&((JointPos08 *)o->m_pose.m_positions)->m_18, sv);
 }
 
@@ -726,9 +728,9 @@ static inline void Xform08(MATRIX *m, Vector3 *v, Vector3 *r) {
 }
 
 // The matrix of three angles, through an inline: the matrix's address goes
-// to func_80022CD4 straight, not kept for the later uses of &m
+// to MatRotationSV_08 straight, not kept for the later uses of &m
 static inline void Mat08(MATRIX *m, SVECTOR *s) {
-    func_80022CD4(m, s);
+    MatRotationSV_08(m, s);
 }
 
 /* The rider's pose from the input: the lean (m_70, 0x149's flag) blends
@@ -958,11 +960,11 @@ int RiderReset(RiderState *p) {
 void func_80022CCC(void) {
 }
 
-void func_80022CD4(MATRIX *a, SVECTOR *v) {
+void MatRotationSV_08(MATRIX *a, SVECTOR *v) {
     MatRotation(a, v->vx, v->vy, v->vz);
 }
 
-void func_80022D04(SVECTOR *out, Vector3 *in) {
+void PosFromVec_08(SVECTOR *out, Vector3 *in) {
     short *s = (short *)in;
     int x = s[0];
     int y = s[2];

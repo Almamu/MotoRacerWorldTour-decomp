@@ -68,7 +68,7 @@ globals `gPoseDefaultPositionRefs`, `gPoseDefaultAnglesRefs` and `gPoseDefaultAn
 | `AnimListUpdate` | matches | a list of objects updated |
 | `AnimListDraw` | matches | each object's matrix from the eye's, then its call |
 | `PoseInitDefaults` | matches | the defaults set up |
-| `RotMatrixFromAngles` | matches | a vector's shorts passed on |
+| `MatRotationSV_64` | matches | a vector's shorts passed on |
 | `PosFromVec` | matches | a vector's words to shorts |
 | `BackdropMatrix` | matches | the backdrop's matrix from the camera (Group 4 pass) |
 | `ClipPolygonPlane` | hand-written | a polygon clipped against the near plane (Group 4 pass) |

@@ -290,7 +290,35 @@ clangd indexes it again, and retries. The tool
 writes the `compile_commands.json` clangd reads (both git-ignored;
 `tools/rename.py compdb` writes just that, for an editor). clangd parses
 the chunks with `NON_MATCHING` defined, so parked C is renamed, but code
-under `#else` or `#if 0` isn't: check those, and build both ways.
+under `#else` or `#if 0` isn't: check those, and build both ways. A long
+`--map` can still leave a few uses behind. In #877, `m_14F` was missed in
+chunks 14-15, and `m_DC`/`m_E0` in parked C. The build's "has no member
+named" errors list what's left.
+
+**A chunk's copy of a function.** A function defined in a header (inline,
+or static) is compiled into each of the original files that use it. So the
+same code turns up at several addresses, one per original file, and a
+chunk can hold its own copy of another chunk's function. For example,
+chunk_08's two small functions are the same as chunk_64's two, side by
+side in both: a rotation matrix from an `SVECTOR`'s angles and an
+three shorts from a `Vector3`.
+
+These copies are named after the function, with the chunk's number added,
+`<Name>_<chunk>` (`MatRotationSV_08`, `PosFromVec_07`):
+- **One copy keeps the plain name:** the one named first. Where copies were
+  already named apart, the lowest address's name wins (chunk_03's
+  `MatRotationSV` over chunk_64's `RotMatrixFromAngles`, now
+  `MatRotationSV_64`).
+- **A second copy in one chunk adds a letter.** chunk_17 holds two copies,
+  one for each original file in it: `_17` and `_17b`.
+- **A copy is declared in the chunk that calls it,** not in a header, since
+  it's local to its original file.
+
+Copies also show where one original file ends and the next begins. A
+function with the same code but another meaning isn't a copy: the class
+table's trivial destructors, or two classes' constructors that both just
+return `this`. To find copies, compare the functions' code with the
+relocated fields masked.
 
 ### Headers
 

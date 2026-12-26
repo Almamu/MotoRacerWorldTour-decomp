@@ -43,7 +43,7 @@ void AnimPoseMatrices(Anim *a, MATRIX *root) {
         MATRIX *mp = &m;
         Vector3 *src = &a->m_pos;
 
-        RotMatrixFromAngles(mp, &a->m_angles);
+        MatRotationSV_64(mp, &a->m_angles);
         {
             long x = src->vx;
             long y = src->vy;
@@ -843,7 +843,7 @@ void PoseInitDefaults(void) {
     }
 }
 
-void RotMatrixFromAngles(MATRIX *a, SVECTOR *v) {
+void MatRotationSV_64(MATRIX *a, SVECTOR *v) {
     MatRotation(a, v->vx, v->vy, v->vz);
 }
 
