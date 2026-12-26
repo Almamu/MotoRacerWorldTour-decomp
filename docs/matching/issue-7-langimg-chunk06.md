@@ -587,3 +587,30 @@ Still parked (335 built for 336).
   original's: 68 to 62 aligned, 336 built (the original's length). Only
   `pd` aliased: 72; only `d`: 68. `gRandomFractions` the same way in
   `Rand06` on top: no change (62), so it isn't kept.
+
+## Group D57: `ParticlesEmit` (62 to 48 aligned)
+
+Still parked, 336 instructions.
+
+- The first difference (`VecSub06(&dir, to, from)`) with each component
+  in `a`'s variable, set twice (`int x = a->vx; ... x -= b->vx;`): its six
+  loads come first, then the three subtractions, then the stores, as the
+  original's prologue (the first 0xAC bytes now match). Set once (six
+  loads into locals, then `x = ax - bx`), each load and subtraction was a
+  birth that sched1 raised to just above its use, between the stores
+  (alias.c lets the argument pointers' loads pass the stack stores). Each
+  load pinned to the original's register instead: 57; the loads in a
+  `do { } while (0)`: 67; `OPAQUE` on each: 65.
+- Tried on top, none better: the particle's address as an integer sum
+  (`(int)ps + k * 96 + 0x2584`, either order: 73), its `+ 0x2584` as a
+  second set before `p->m_def` (79: the add, unraised, goes above the
+  `VecAddTo` call, where the original's is after it), the first part
+  behind `OPAQUE` (111-124), the pos copy through a pointer or
+  `VecCopyA42`'s form (no change: CSE folds them all), `OPAQUE` on the
+  copy's pointer (53) or the loop's `pp` (no change), and the clamp
+  through a copy (49-51).
+
+Left: the clamp's copy into `$v1` in the branch's delay slot and the pos
+copy's registers (the original builds `&pos` in `$v1` for the copy and
+again at the inner loop's entry for the spill slot 0x90, ours keeps one,
+set at the top), then the particle's `+ 0x2584` after the second sum.
