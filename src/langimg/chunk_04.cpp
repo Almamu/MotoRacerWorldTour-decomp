@@ -567,13 +567,13 @@ done:
 }
 
 #ifdef NON_MATCHING
-/* Registers and scheduling (11 aligned, group D25; 29 in group D16): the background colour set
- * first, as the original (the asm is a barrier), the table read through a const alias, the
- * light matrix's words in a block of their own (the greedy sweep's order), and register pins:
- * x, y, z in the original's $v1/$a0/$a1, s in $t0, and the light's first word (s >> 16, both
- * times) in $t3. Left: the background colour's first and third values in each other's
- * registers ($t0/$v0), the table's la before the first index's andi, the third table word in
- * $v1 for the original's $v0 and the fourth plane's bit test in $a2 for $v0. The fourth
+/* Registers and scheduling (5 aligned, group D25b; 11 in group D25, 29 in group D16): the
+ * background colour set first, as the original (the asm is a barrier), the table read through a
+ * const alias, the light matrix's words in a block of their own (the greedy sweep's order), and
+ * register pins: x, y, z in the original's $v1/$a0/$a1, s in $t0, the light's first word (s >>
+ * 16, both times) in $t3, the third table word in $v0 behind a barrier, and the fourth plane's
+ * bit test in r. Left: the background colour's first and third values in each other's registers
+ * ($t0/$v0), and the table's la before the first index's andi. The fourth
  * plane's three moves are one asm statement, which saves a nop in the branch's delay slot */
 /* Whether a cell position is inside a grid: its distances from the four
  * sides' planes (each an angle in the low 12 bits, a distance in the high
@@ -590,7 +590,7 @@ int CollFaceInsideLocal(CollFace *g, SVECTOR *c, int *d) {
     int p2 = g->m_edges[2];
     register int s asm("$8");
     int s1;
-    int s2;
+    register int s2 asm("$2"); // loaded once $v0 is free, as the original
     register int x asm("$3");
     register int y asm("$4");
     register int z asm("$5");
@@ -603,9 +603,14 @@ int CollFaceInsideLocal(CollFace *g, SVECTOR *c, int *d) {
     {
         int l1 = (s & 0xFFFF) | (s1 & 0xFFFF0000);
         register u32 l0 asm("$11") = (u32)s >> 16;
-        int l2 = s1 << 16;
+        int l2;
+        const int *q2 = &gSinCos04[p2 & 0xFFF];
 
-        s2 = gSinCos04[p2 & 0xFFF];
+        // The third word's load after the second word's and/or (which frees $v0), not up among
+        // the other loads; its address computed before (group D25b).
+        DELAY_SLOT_BARRIER();
+        s2 = *q2;
+        l2 = s1 << 16;
         GTE_SET_LIGHT(l0, l1, l2, (u32)s2 >> 16, s2);
     }
     GTE_LWC2(0, 0, c);
@@ -614,7 +619,8 @@ int CollFaceInsideLocal(CollFace *g, SVECTOR *c, int *d) {
     p = g->m_edge3;
     s = gSinCos04[p & 0xFFF];
     GTE_GET_MAC(x, y, z);
-    if (!(p & 0x8000)) {
+    r = p & 0x8000; // r's register for the test: $v0, as the original
+    if (!r) {
         register u32 h asm("$11") = (u32)s >> 16;
 
         __asm__ volatile("ctc2 %0, $8\n\tctc2 %1, $9\n\tctc2 %2, $13"

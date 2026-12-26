@@ -54,7 +54,7 @@ small globals.
 | `func_800499DC` | matches | a name formatted |
 | `func_80049A24`, `func_80049AE8` | match | the static objects destroyed and constructed |
 | `func_80049B9C` | matches | a name formatted with a suffix |
-| `func_80049C14` | parked | the level's loader: classes' vtables, 51 variables (5 off aligned, group D25) |
+| `func_80049C14` | parked | the level's loader: classes' vtables, 51 variables (4 off aligned, group D25b) |
 | `func_8004A774` | matches | the free memory shown |
 | `func_8004AACC` | matches | a buffer freed |
 | `func_8004AB0C` | matches | the static pair stopped, a virtual call |
@@ -484,3 +484,18 @@ barrier for sched1 only, or a load in sched1's block there; none found:
 - `b` read once from a volatile copy in the variables' block (the load
   sched1 would need) gives the variable a slot of its own and changes
   the frame.
+
+## Group D25b: `func_80049C14` 5 to 4 aligned
+
+The barrier before the pair's initializer replaced by a pin: `&vars` in
+`$s2` (`register void **pv asm("$18") = vars;`). With the `memset`
+arguments where sched1 puts them (the top of the variables' block), `&p`
+then takes `$s0` as the original's, and the only difference left is
+those four moves' place: at the block's top, where the original has them
+just before `b`'s reload. `match.h` is no longer included.
+- In sched2 the moves have the lowest luids in the block, and an `addiu`
+  of the variables' addresses is always ready when the stores are
+  blocked, so they never move down. They would need sched1 to leave them
+  between the `a` and the `b` elements.
+- With the pin and the barrier together: 5. A barrier after the pair's
+  initializer instead: 7. `*const` on `l`, `a` or `b`: no change.

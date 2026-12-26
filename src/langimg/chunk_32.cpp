@@ -638,12 +638,12 @@ Step32 *func_80052120(Seq32 *s) {
 
 #ifdef NON_MATCHING
 /* The race's draw: the HUD's two sets of lines, then each view's scene (func_80053F54), its
- * sprites, the map, the bikes' names, then the text. 8 aligned (group D25; 14 off with
- * CModuleKeepDraw called as void 17): the flag passed to func_8008388C (set only in two-player
- * with D_800D49A4 == 1) branches as the original once its 0 is behind OPAQUE, but it and the
- * hoisted 0x200 swap $s3 and $s4, its 0 isn't in the lb test's delay slot, and the original's
- * 1 is in a j's slot (an else arm that isn't empty there, as group D25 found, gives the j but
- * not the registers). The index is the original's store-flag (sltu in the delay slot) when written
+ * sprites, the map, the bikes' names, then the text. 7 aligned (group D25b; 8 in group D25, 14
+ * off with CModuleKeepDraw called as void 17): the flag passed to func_8008388C (set only in
+ * two-player with D_800D49A4 == 1) branches as the original with an else arm that isn't empty,
+ * but it and the hoisted 0x200 swap $s3 and $s4 (global alloc: the flag's 4 references over 32
+ * insns outrank the 0x200's 3 over 36), and the barrier keeps the 0x200 out of the bne's slot.
+ * The index is the original's store-flag (sltu in the delay slot) when written
  * i = m != 0 (20 to 17); with the flag in an if under it, or as m && ..., the jump pass makes
  * both store-flags (295 off). $v1/$v0 for gModuleAdding, $a1/$v1 for the first block's &m_C4. Needs
  * -fmove-all-movables (the loop's constants hoisted and spilled into $t0) and the loop's
@@ -651,6 +651,7 @@ Step32 *func_80052120(Seq32 *s) {
 // Group X2: no local for o->m_C4, read at each use (12 -> 11 aligned).
 int func_8005215C(CModuleMr3 *o) {
     int i;
+    int c;
 
     gRace = (CModuleMr3 *)gModuleAdding;
     CModuleKeepDraw(o);
@@ -668,18 +669,19 @@ int func_8005215C(CModuleMr3 *o) {
             func_800831BC(D_800C89FC, i, f, ScreenListGet(&gDisplay->m_screens, o->m_C4[i]), 0x100);
         } while (--i >= 0);
     }
-    if (D_800C8A00 && !((s8 *)D_800C8A00)[0]) {
-        int c = 0;
-
-        // The 0 hidden from the jump pass, which otherwise turns the if into a store-flag (xori,
-        // sltiu) where the original branches (11 to 8 aligned).
-        OPAQUE(c);
+    // The flag's 0 set in the test, so that it goes in the lb test's delay slot (group D25b).
+    if (D_800C8A00 && (c = 0, !((s8 *)D_800C8A00)[0])) {
         {
             int m = o->m_race->m_00 & 0xA8;
 
             i = m != 0;
             if (m && D_800D49A4 == 1) {
                 c = 1;
+            } else {
+                // An else arm that isn't empty: the jump pass no longer turns the if into a
+                // store-flag (xori, sltiu) where the original branches, and the 1 goes in a j's
+                // delay slot, as the original's (8 to 7 aligned, group D25b; OPAQUE(c) before).
+                DELAY_SLOT_BARRIER();
             }
         }
         do {

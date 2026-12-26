@@ -499,3 +499,16 @@ the assembler's `sw sym` and `div` macros, `$k0`/`$k1`, a `jr` other than
 close to an `mfhi`/`mflo` or a branch into another function. The marked
 parked functions are compiled code and stay parked; none was added to
 `config/langimg/handwritten.txt`.
+
+## Group D25b: `MotorTorque` (still 34 aligned)
+
+The original holds its first shift's 12 in `$t1` and sets a second 12 in
+`$t0`, in the delay slot of the arms' test, for the last three
+multiplies. The function is one instruction longer than the original's
+and has 6 runs out of place, so it isn't a case for pins. Tried:
+- a second shift local set before the test (`t = 12`, or `t = s`, or
+  behind `OPAQUE`): 35-38. The two constants come out in separate
+  registers, but the build gets one more instruction;
+- that local with the 0x1AC set after `y`'s sum or used directly, and
+  the quotient or `a << 12` in a local of its own: 39-43;
+- `*const` on `m`: no change.

@@ -126,7 +126,7 @@ globals `D_800C676C` and `D_800CB374`.
 | `func_80051DC4` | matches | the current step ended |
 | `func_80051EA4` | matches | the current step tested |
 | `func_80052120` | matches | the current step, or 0 |
-| `func_8005215C` | asm | 369 instructions (a stack switch); parked, 8 aligned (group D25) |
+| `func_8005215C` | asm | 369 instructions (a stack switch); parked, 7 aligned (group D25b) |
 | `func_80052720` | matched (wave 4) | four binary digits drawn |
 | `func_80052868` | parked (wave 15) | the bikes' detail levels by view (compiled, not hand-written): 190 aligned (wave 16), registers |
 | `func_80052EB0` | matches | a frame's display (wave 3) |
@@ -498,3 +498,27 @@ original's `j` with the 1 in its slot.
   call-crossing value: 73-84 aligned.
 - The 0 copied from an `OPAQUE`'d zero (`int z = 0; OPAQUE(z); c = z;`):
   the same 8.
+
+## Group D25b: `func_8005215C` 8 to 7 aligned
+
+The `OPAQUE` on the flag's 0 replaced by an else arm that isn't empty
+(`} else { DELAY_SLOT_BARRIER(); }`): the store-flag conversion no longer
+applies, and the 1 goes in a `j`'s slot as the original's. The 0 is set
+in the outer test, `if (D_800C8A00 && (c = 0, !((s8 *)D_800C8A00)[0]))`
+(`c` declared at the function's top), which puts it in the `lb` test's
+delay slot as the original's (8 to 7 aligned; set as the block's first
+statement, it lands after the `nop`).
+Left: the flag and the hoisted 0x200 in each other's saved registers,
+and the barrier keeps the 0x200 out of the `bne`'s slot (a `nop`).
+`tools/regprio.py`: the flag has 4 references over 32 insns (priority
+2500), the 0x200 3 over 36 (833). With 4 references the flag would need
+a life of about 97 insns to rank under it, or 3 references and 37.
+- The 0 set before the second block (or at the function's top) gives the
+  flag a longer life. Set at the top, it takes `$s4`, but the first
+  block's 0x100 then moves to `$s5` (5 aligned by position, 300 off).
+  Without the else arm the 0 found before the `if` makes the store-flag
+  again (13).
+- The flag pinned to `$s4`: the pin closes `$s4` to the whole function
+  (17-25).
+- `OPAQUE(c)` or `OPAQUE(i)` in the else arm in place of the barrier
+  (10, 7), `c = 0` there instead (12); `*const` on `o`: no change.

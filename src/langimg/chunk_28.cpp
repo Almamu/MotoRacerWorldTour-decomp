@@ -1,5 +1,4 @@
 #include "common.h"
-#include "match.h"
 #include "langimg/display.h"
 #include "langimg/sdf.h"
 #include "langimg/timer.h"
@@ -485,11 +484,11 @@ void *memset(void *p, int c, unsigned int n);
     memset28((e).m_name + (n), 0, 0x20 - (n)); \
     (e).m_vt = (v);
 
-/* Equivalent, 5 off aligned (group D25; 7 before): every
+/* Equivalent, 4 off aligned (group D25b; 5 in group D25, 7 before): every
  * call, load and store is the original's, frame and spills included. Left:
- * the pair's memset arguments come right before the call (held there by the
- * barrier), where the original sets them just before the second block's
- * pointer is reloaded (b's spill, a load only sched2 sees). The
+ * the pair's memset arguments come at the top of the variables' block (where
+ * sched1 puts them), where the original sets them just before the second
+ * block's pointer is reloaded (b's spill, a load only sched2 sees). The
  * class names are byte copies from the strings in .data plus memsets (the
  * original's `char m_name[0x20] = "..."` initializers, whose literals are in
  * the disassembled .data): the element's clear through a memset returning
@@ -601,11 +600,10 @@ int func_80049C14(Ld28 *l) {
             b + 0x70,    b + 0x144,     a + 0xB0,    a + 0xB4,    a + 0x2FC,   &D_800C5F28,
             &gTrackVis,  a + 0x3B8,     a + 0xAC,
         };
-        void **pv = vars;
-        // Keeps the pair's memset arguments (and &p) below the variables' stores, where sched1
-        // otherwise moves them to the top of the block: &p then lives briefly and takes $s0, &vars
-        // $s2, as the original's (7 to 5 aligned).
-        DELAY_SLOT_BARRIER();
+        // Pinned: &vars in $s2 and &p in $s0, as the original's (they swap otherwise, as the pair's
+        // memset arguments, hoisted by sched1 to the top of the block, make &p live long; 7 to 4
+        // aligned, group D25b).
+        register void **pv asm("$18") = vars;
         Pair28 p = {a + 0x47C, a + 0x480};
 
         if (!(gTimerNowWord & 0x40000000)) {

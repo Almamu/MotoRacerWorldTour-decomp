@@ -45,7 +45,7 @@ found through `CName::Get`; `SeqSet` holds them along `Seq::m_next`).
 | `CollFaceContains`, `CollSurfaceFindFace` | match | a position in a grid, in a set of grids |
 | `CollFacesFind` | matched | the first of n grids |
 | `CollFindNearFace` | match | the grids' search (a grid, its neighbours, theirs) |
-| `CollFaceInsideLocal` | parked | whether a cell is inside a grid's four sides (GTE): registers and scheduling (11 aligned, group D25) |
+| `CollFaceInsideLocal` | parked | whether a cell is inside a grid's four sides (GTE): registers and scheduling (5 aligned, group D25b) |
 | `CollEdgeDistances` | matched | a plane test through the GTE (group D24: register pins) |
 | `CollEdgeRatio`, `CollLerp`, `CollEdgeClamp` | match | a ratio, an interpolation, a plane crossing |
 | `CollFaceToLocal`, `CollFaceFromLocal` | match | positions to cells and back |
@@ -846,3 +846,25 @@ loaded after the `and` that frees it) and the fourth plane's bit test in
 A script removed each `do { } while (0)`, register pin and `OPAQUE`/`DELAY_SLOT_BARRIER`/`CLOBBER_REG` from every parked function, one at a time, then every subset of a function's `do`s (six or fewer) and a greedy combination, measured with `tools/try_func.py --aligned`. Removals that leave the count where it was are dropped too: the plainer code is closer to the original's. Results here:
 
 `CollFaceInsideLocal`: still 11 aligned (17 by position) without the `do` around `d[2] = z`. Each of its six pins is still needed (14 to 27 aligned without one).
+
+## Group D25b: `CollFaceInsideLocal` 11 to 5 aligned
+
+- **The third table word in `$v0`, 11 to 7.** The original loads it
+  after the second word's `and`/`or`, once `$v0` is free; ours loaded it
+  among the other loads, into `$v1`. Its address computed first
+  (`const int *q2 = &gSinCos04[p2 & 0xFFF];`), then a
+  `DELAY_SLOT_BARRIER()`, then the load into `s2` pinned to `$v0`, then
+  `l2 = s1 << 16`. The pin alone was worse (18, group D25), and the
+  barrier alone puts the load in place but in `$v1` (14).
+- **The fourth plane's bit test in `$v0`, 7 to 5.** The test is computed
+  into `r` (`r = p & 0x8000; if (!r)`), which is set again later. `w`
+  (10) or the pinned `s2` (also 5) work less well or need the pin.
+
+Left: the background colour's first and third values in each other's
+registers, and the table's `la` before the first index's `andi`. Tried
+for the colour: each of the three values pinned (15-24: a pin closes its
+register to the block's other locals, and the loads rotate). The pins
+together with `p` and `p1` pinned to `$t2` and `$v1` gave 14-29. The
+values computed into locals in each of the six orders gave 5-15, the
+asm's operands reversed 13, and `s` reused for the third value 15.
+`*const` on each parameter: no change.
