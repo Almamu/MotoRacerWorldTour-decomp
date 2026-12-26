@@ -1181,7 +1181,7 @@ extern "C" Mark57 *func_80085284(Mark57 *m, int a, CobjetMotoHumain **bodies, in
 // call), each arm's draw mode written as chunk_68's (q[5], q += 5, q[1], gOt + 1 read before
 // the store), arm 2's x - 4 before y is read, *bp++ after the bitfields (that frees $a2 for
 // 0xFF0000, so -0xF1 is rematerialised in $s4 and a gets $fp, as the original's), and fl
-// pinned to $v1. Left: edge in $t0 (computed before show), the markers' base and b + 0x43 in each
+// pinned to $v1. Group D22b: b set before e, as the original's two addiu (92). Left: edge in $t0 (computed before show), the markers' base and b + 0x43 in each
 // other's registers, the m_30 load and *bp store scheduled later than the original's, arm 1's
 // y + 4 earlier, and the arms' last pointer in $a0 copied to $v0 for the join's + 8.
 extern "C" void func_80084E1C(Field57 *f, int a, Rider57 *me, int s) {
@@ -1207,9 +1207,10 @@ extern "C" void func_80084E1C(Field57 *f, int a, Rider57 *me, int s) {
         Mark57 *m;
         Mark57 *p;
 
-        Rider57 *e = &f->m_2E8[4];
+        Rider57 *e;
 
         b = f->m_2E8;
+        e = &f->m_2E8[4];
         do {
             if ((e->m_00 >> 6) & 1) {
                 n++;

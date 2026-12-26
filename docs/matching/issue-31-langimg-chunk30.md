@@ -216,3 +216,15 @@ move: 302 aligned for the 0x110 copies, 416 for 0x104, 291 for 0x128; all
 the block's uses through `&c->m_...` 399-415. One at a time, only the
 second `m_104` copy (line 544) gains (289): kept out, too small to
 judge with the frame still 8 bytes short.
+
+## Group D22b: `func_8004D734` (no change, 258 aligned)
+
+66 opcode runs, most of them one or two instructions: calls' argument
+copies in other slots, and the `m_3F4` block's pointers. The original sets
+`&c->m_110` (`$s7`) and `&c->m_104` (spilled to 0x140) together, just before
+`VecAddTo`. The block after `f = 0` sets them again, in the same `$s7` and
+the same slot 0x140, and the 0x140 pointer is read back at five places
+later on. Setting the three pointers after `Apply30` instead of at their
+declarations gives the same code (258): CSE places the `addiu`s itself.
+Next to try is one function-level pair of pointers assigned in both
+blocks, so the spilled `&c->m_104` is one pseudo over the whole function.

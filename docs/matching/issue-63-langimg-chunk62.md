@@ -412,3 +412,13 @@ the assembler's `sw sym` and `div` macros, `$k0`/`$k1`, a `jr` other than
 close to an `mfhi`/`mflo` or a branch into another function. The marked
 parked functions are compiled code and stay parked; none was added to
 `config/langimg/handwritten.txt`.
+
+## Group D22b: `AnimDrawKind0` (no change, 249 aligned)
+
+Reload's spill registers are `$s5` and `$s7` here, `$s7` and `$t9` in the
+original. The original's `$s5` holds the model's `m_14`, and `$t9` holds
+no pseudo. Tried:
+- the Z scale factors read in the original's order (`cfc2 $29` first,
+  with or without the `do`): 252
+- the zeroes stored to 27 before 28: 250
+- the channel count read after the channels: 249

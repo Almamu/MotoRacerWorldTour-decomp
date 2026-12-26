@@ -11,4 +11,4 @@ func_8008B364  # chunk_61: the same for shaded textured quads (addi)
 func_8008B500  # chunk_61: the same for flat textured triangles (addi)
 func_8008B65C  # chunk_61: the same for flat textured quads (addi)
 ClipPolygonPlane  # chunk_64: a polygon clipped against the near plane (GTE intpl, dpcs): its mflo scheduled past GTE moves, the quotient rounded by the dividend's sign
-SkidMarksDrawSeen  # chunk_07: listed until it matches, but compiled: group D22's parked C gives its frame, spill slots and $s6 spill register (docs/matching/issue-8-langimg-chunk07.md)
+SkidMarksDrawSeen  # chunk_07b: listed until it matches, but compiled: group D22's parked C gives its frame, spill slots and $s6 spill register; its own chunk with split addresses since D22b (docs/matching/issue-8-langimg-chunk07.md)

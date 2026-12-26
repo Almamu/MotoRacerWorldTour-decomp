@@ -79,6 +79,8 @@ segments:
       - [0x9F88, cpp, chunk_05] # 8001B778
       - [0xBF70, cpp, chunk_06] # 8001D760
       - [0xDFF4, cpp, chunk_07] # 8001F7E4
+      - [0xF458, cpp, chunk_07b] # 80020C48: SkidMarksDrawSeen, split addresses
+      - [0xF8C0, cpp, chunk_07c] # 800210B0
       - [0xF964, cpp, chunk_08] # 80021154
       - [0x11F00, cpp, chunk_09] # 800236F0
       - [0x13E24, cpp, chunk_10] # 80025614
