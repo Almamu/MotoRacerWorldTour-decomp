@@ -9,7 +9,7 @@ its strings emptied, the riders' count, the laps, each row's number,
 times and markers. One file, `src/langimg/chunk_56.cpp`,
 0x80081270-0x800831BC.
 
-34 functions: 32 match, 2 are parked.
+34 functions: 33 match, 1 is parked.
 
 ## The settings
 
@@ -60,7 +60,7 @@ small globals.
 | `func_8008142C`, `func_8008145C` | match | the map's constructor (a `memset`) and destructor (ten arrays freed) |
 | `func_800815B0` to `func_800816B4` | match | the object's constructor, reset, release and destructor |
 | `func_800816F8` | matches | the map's parts allocated or freed by kind |
-| `func_80081A78` | parked | a camera with four textured quads: a temporary's stack slot (108 off) |
+| `func_80081A78` | matches | a camera with four textured quads (a four-aligned colour struct, two register pins) |
 | `func_80081EC8` | matches | two arrays freed |
 | `func_80081F28` | matches | the camera at a position, unturned |
 | `func_80081FE0` | matches | the camera turned to a heading, its grid sized to a box through it (four register pins) |
@@ -522,13 +522,17 @@ where the original has `$s0`/`$s2`/`$s1`, and the mask's `lui`.
   kept the mask's `lui` from being scheduled up: dropped, 8. The first
   vertex pointer's load (`c->m_58` for `[2].x = sx`) in `$a0` matched
   it. Dropping any one pin is 6 to 47 off.
-- `func_80081A78` (51 aligned, unchanged): locals are temp slots in this
-  g++ (`expand_decl` allocates a fixed-size local with
-  `assign_stack_temp(..., keep 1)`), and an inline's frame is one too
-  (integrate.c, keep 1, freed with the statement). Probes with an empty
-  `asm("" : : "m"(q))` on a `Quad56`-sized local inside an inline,
-  called before the colour's declaration, alone or with a second 8-byte
-  probe in the same statement (comma) or block, and the colour as a
-  4-field struct: the colour stays at 0x20 every time (the call's
-  temporary at 0x28 or 0x40, 56 to 69 aligned). Not explained yet.
-
+- `func_80081A78` matches (51 aligned before). Probes first: locals are
+  temp slots in this g++ (`expand_decl`, `assign_stack_temp(..., keep 1)`)
+  and an inline's frame is one too (integrate.c), but empty `asm("" : :
+  "m"(q))` probes on a `Quad56`-sized local in an inline, before the
+  colour's declaration, left the colour at 0x20 (56 to 69 aligned). What
+  moved it is the colour's mode: a struct of four `u8`s aligned to 4 is
+  `SImode`, an `ADDRESSOF` pseudo whose slot is given last, at 0x40 above
+  the returned temporary (15 aligned; group D3b's struct was aligned 1,
+  `BLKmode`). Then `k++, i++` in the inner `for` (the quad's pointer
+  stepped before the counter, 12),
+  and two pins: the first call's last argument (3) in `$v1` (the
+  original reuses the register of the 1 stored before it) and the quads'
+  pointer loaded for the `m_15` store in `$v0` (the next two loads
+  followed). Either pin alone leaves 2 or 10 off.

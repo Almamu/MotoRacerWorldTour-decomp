@@ -589,15 +589,15 @@ static inline void CamAt56(Cam56 *c, Vector3 *p) {
 
 /* A camera at p with a quad of four textured squares in grey n: nine
  * vertices, the texture's corners split in two each way. */
-#ifdef NON_MATCHING
-// 63 off, 51 aligned, 276 instructions as the original since group 4aa (112 off, 53 aligned,
-// 281 built): the loop body's two `do`s dropped, so the loop's increments fill the load delays
-// as in the original. Left: the stack layout (below) and the loop's registers a step along.
-// 112 off, 53 aligned since group 4z's greedy sweep (two `do`s, two swaps), from 74.
-// 99 off, 42 aligned since group 4z's greedy sweep (four `do`s), from 55.
-// 107 off: the right shape. The original puts the returned quad's temporary at 0x20 and the colour at 0x40; ours has the colour first (0x20) and the temporary at 0x28, which moves every copy's offsets. A named Quad56 temporary adds copies; the colour in an inner block or an inline doesn't move it. Also the grid loop reads t->m_01 before the first shift where ours reads it later.
+// A colour word, four bytes. Four-aligned it is SImode, a pseudo (ADDRESSOF) until its address
+// escapes, and its stack slot comes after the rest of the frame: 0x40, above the calls' returned
+// temporary at 0x20, as in the original. As a u8[4] (BLKmode) it gets its slot at its
+// declaration, 0x20, and every copy's offsets move (51 aligned; group D19).
+struct Col56 {
+    u8 r, g, b, a;
+} __attribute__((aligned(4)));
 int func_80081A78(Cam56 *c, Vector3 *p, int n) {
-    u8 col[4];
+    Col56 col;
     Tex56 *t;
     int w, h, wp, hp;
     int i, j, k, x, y;
@@ -611,11 +611,17 @@ int func_80081A78(Cam56 *c, Vector3 *p, int n) {
         func_80081EC8((Obj56 *)c);
         return 0;
     }
-    SetCol56(col, n, 0x2E);
-    c->m_5C[0] = func_8008D05C(0x51, col, 0, 1, 4, 3);
-    c->m_5C[1] = func_8008D05C(0x51, col, 1, 2, 5, 4);
-    c->m_5C[2] = func_8008D05C(0x51, col, 3, 4, 7, 6);
-    c->m_5C[3] = func_8008D05C(0x51, col, 4, 5, 8, 7);
+    SetCol56((u8 *)&col, n, 0x2E);
+    {
+        // A workaround: the last argument pinned to $v1, the original's (it reuses the register
+        // of the 1 stored before it; as a pseudo the 3 takes $v0, free after the colour's bytes).
+        register int h asm("$3") = 3;
+
+        c->m_5C[0] = func_8008D05C(0x51, (u8 *)&col, 0, 1, 4, h);
+    }
+    c->m_5C[1] = func_8008D05C(0x51, (u8 *)&col, 1, 2, 5, 4);
+    c->m_5C[2] = func_8008D05C(0x51, (u8 *)&col, 3, 4, 7, 6);
+    c->m_5C[3] = func_8008D05C(0x51, (u8 *)&col, 4, 5, 8, 7);
     t = D_800CC0C4[0];
     k = 0;
     w = ((t->m_0A - t->m_00 + 1) << 8) / 2;
@@ -623,7 +629,7 @@ int func_80081A78(Cam56 *c, Vector3 *p, int n) {
     wp = w >> 8;
     hp = h >> 8;
     for (j = 0; j < 2; j++) {
-        for (i = 0; i < 2; i++, k++) {
+        for (i = 0; i < 2; k++, i++) {
             x = t->m_00 + ((i * w) >> 8);
             y = t->m_01 + ((j * h) >> 8);
             c->m_5C[k].m_12 = t->m_06 + 0x40;
@@ -633,16 +639,19 @@ int func_80081A78(Cam56 *c, Vector3 *p, int n) {
             c->m_5C[k].m_10 = x + wp - 1;
             c->m_5C[k].m_11 = y;
             c->m_5C[k].m_14 = x + wp - 1;
-            c->m_5C[k].m_15 = y + hp - 1;
+            {
+                // A workaround: the quads' pointer, loaded again for this store, pinned to $v0 as
+                // the original's (as a pseudo, $a0 and the next two loads rotate).
+                register Quad56 *q asm("$2") = c->m_5C;
+
+                q[k].m_15 = y + hp - 1;
+            }
             c->m_5C[k].m_16 = x;
             c->m_5C[k].m_17 = y + hp - 1;
         }
     }
     return 1;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_56", func_80081A78);
-#endif
 
 void func_80081EC8(Obj56 *o) {
     if (o->m_5C) {
