@@ -1,4 +1,5 @@
 #include "common.h"
+#include "match.h"
 #include "langimg/strutil.h"
 #include "langimg/memcard.h"
 
@@ -197,17 +198,19 @@ extern const char D_800B7BE8[];
 extern "C" const char D_800B7BF0[]; // "%s*", in .rodata (defined after its use)
 extern "C" const char D_800B7BF4[]; // "%s%s"
 
-#ifdef NON_MATCHING
-// Registers and two moves (15 of 478 off, 45 before group D20): in the polls (mode 1) the
-// original loads the count into $a0, stores it and compares a copy in $v0 (filling the load's
-// delay); ours compares the loaded register itself. In the game-only arm the count is pinned
-// to $a0, which fixes every temporary after it; the other arm's count, still a pseudo, takes
-// $v0 and the temporaries after it one register lower ($a0 for the slot where the original has
-// $a1, $a2 for n * 8 where it has $t1). Pinned there too, or with that arm's store in a
-// do { } while (0), n's multiply comes out longer (481 to 485 instructions). The copy for the
-// comparison: a local copy of the pinned count, the comparison the other way round or through
-// a volatile read give the same (CSE compares the pinned register). The count through a local,
-// r == mode: no change. A 15-minute permuter run found nothing.
+// The polls' test of the index against the count, as the original compares it: the index loaded
+// into $v1 and a copy of the count in $v0 (in the load's delay slot), the count itself in $a0.
+// Both pinned and the copy kept by OPAQUE (a workaround): as pseudos, CSE and combine compare the
+// count's own register, and sched1 moves the copy above the index's load (its boost for a pseudo
+// set once); without either pin or the OPAQUE, 12 to 16 instructions differ.
+#define DIR_MORE73() \
+    ({ \
+        register int i asm("$3") = gCardDirIndex[0]; \
+        register int v asm("$2") = gCardDirCount[0]; \
+        OPAQUE(v); \
+        i != v; \
+    })
+
 /* Card n's directory read: mode 0 (or 2, without the headers) lists its
  * files (only the game's when gCardGameOnly is set), counts the free space and
  * starts reading the first file's header; mode 1 polls that read, keeps the
@@ -290,7 +293,7 @@ int CardDirRead(int n, int *out, int mode) {
 
                 gCardDirCount[0] = c;
             }
-            if (r == 1 && gCardDirIndex[0] != gCardDirCount[0]) {
+            if (r == 1 && DIR_MORE73()) {
                 gCardSlots[0][n].m_dir[gCardDirIndex[0]].m_title =
                     gCardSlots[0][n].m_dir[gCardDirIndex[0]].m_headerTitle;
                 gCardDirIndex[0]++;
@@ -304,8 +307,13 @@ int CardDirRead(int n, int *out, int mode) {
                 }
             }
         } else {
-            gCardDirCount[0] = gCardSlots[0][n].m_count;
-            if (r == 1 && gCardDirIndex[0] != gCardDirCount[0]) {
+            {
+                // In $a0 too (pinned, as the other arm's)
+                register int c asm("$4") = gCardSlots[0][n].m_count;
+
+                gCardDirCount[0] = c;
+            }
+            if (r == 1 && DIR_MORE73()) {
                 gCardSlots[0][n].m_dir[gCardDirIndex[0]].m_title =
                     gCardSlots[0][n].m_dir[gCardDirIndex[0]].m_headerTitle;
                 gCardDirIndex[0]++;
@@ -328,9 +336,6 @@ int CardDirRead(int n, int *out, int mode) {
 }
 extern "C" const char D_800B7BF0[4] __attribute__((section(".rodata"))) = "%s*";
 extern "C" const char D_800B7BF4[8] __attribute__((section(".rodata"))) = "%s%s";
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_73", CardDirRead);
-#endif
 
 /* The slots made idle. */
 int CardInit(void) {

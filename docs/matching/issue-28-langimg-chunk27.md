@@ -728,3 +728,29 @@ committed.
   in-struct), its address taken (117 and worse, more instructions), a
   `do { } while (0)` around or after the assignment (7, 31). A greedy
   sweep (two rounds) found nothing.
+
+## Group D20b
+
+`CModuleMenuStart`: still 2 aligned. The note above blamed `c5`'s output
+dependence on the vtable's store; sched2's dump (`-dR`, which with this
+cc1plus also prints the ready lists) shows otherwise. sched1 already puts
+`c5 = p` first after `__6Cobjet`, where the original's store is. sched2
+(the old backward `sched.c`) gives every insn of that block priority 1,
+and on equal priority `schedule_select` takes the insn with the "greater
+potential hazard": a store on the memory unit while memory insns remain
+in the block. The spill store is picked as soon as it is ready, just
+after the vtable's store, and so lands right above it. That is the same
+choice that puts `an1`'s and `c4`'s spill stores right above their vtable
+stores in both builds. Without the dependence it would be ready one step
+earlier, tie with the vtable's store (the first of equal hazard wins, the
+vtable's), and be picked on the next step all the same. So the original's
+store was not ready until the end of that block, or had a lower priority
+than the memset's arguments. Tried:
+
+- `c5 = p` before the vtable's store, with a `DELAY_SLOT_BARRIER()` or a
+  `do { } while (0)` between them: `c5`'s store and the block come out as
+  the original's, but `an1`'s and `c4`'s moves (ready from the start of
+  the backward pass) sink down to the barrier (3 to 4 aligned, 48 to 53
+  off).
+- A `new` of a struct with an inline constructor (3 aligned), `(void)&c5`
+  (`c5` stays in `$s3`, 79), `c5` from the constructor's return (111).

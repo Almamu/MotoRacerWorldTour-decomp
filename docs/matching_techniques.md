@@ -6484,6 +6484,23 @@ two (or two merged into one).
   ((Tile61 **)&z->m_60)[i];` lets strength reduction make the pointer,
   which loop.c puts after the hoisted insns, as the original's (group
   D21).
+- **A copy the original compares: both sides pinned, the copy behind
+  `OPAQUE`.** chunk_73's `CardDirRead` stores the count (`$a0`) and
+  compares the index (`$v1`) with a copy of it in `$v0`, made in the
+  index load's delay slot. Read back as a pseudo, CSE replaces the
+  re-read with the count's register and combine folds the copy into the
+  branch; a variable that CSE keeps as the class's first register
+  (used again in the other arm) keeps the copy but in the block before
+  the test. In a statement expression, `register int i asm("$3") =
+  gCardDirIndex[0]; register int v asm("$2") = gCardDirCount[0];
+  OPAQUE(v); i != v;`, the copy stays, and with both pinned sched1 keeps
+  the source order (the index's load first; as a pseudo set once it is
+  boosted to just above the branch and the copy comes out first). Each
+  of the three is needed (12 to 16 off without one), and the other arm's
+  count needed its own `$a0` pin only once its test was written this
+  way (D20 had found that pin lengthened the multiply): 15 aligned to a
+  match (group D20b). When a pin seemed to make things worse, try it
+  again after the next fix.
 - **A `u16` local, sign-extended where it's used.** chunk_60's
   `func_8008A250` loads two `short` fields with `lhu` and sign-extends
   them (`sll`, `sra` 16) only where they're tested and divided by. A
