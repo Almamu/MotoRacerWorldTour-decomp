@@ -280,3 +280,43 @@ BIKE38(e)->m_motor;` its counter comes just above `o` in global alloc
 takes `$s2` (111 aligned). The `-dl` dump's references and lengths give
 these priorities directly (`log2(refs) * refs / length`).
 
+## Group D5d
+
+`Mr3Start`: 17 to 1 aligned (2 off by position, 2 opcode runs out of
+place). `tools/regprio.py` on each candidate, keeping the shapes D5c
+found and moving the priorities instead:
+
+- The bikes' loop written `e = Bike38At(...); n = 0; i = 0; motor =
+  BIKE38(e)->m_motor;` and no do-while around the ghost's Mr3SetupBike
+  (both shapes from D5c), then a `do { } while (0)` around the ghost's
+  CobjetListSet and CobjetListFreeSlot: `o`'s five references there
+  count twice, 89 to 94 over 918 insns, so `o` (0.614) ranks above the
+  bikes' loop's counter (0.609) and keeps `$s2`. 111 to 32. Do-whiles
+  around other uses of `o` (TrackGroupAi, Mr3RaceInit, func_800550C0)
+  moved code across their block boundaries and were worse.
+- The bikes' loop's step `b++, i++`: the original bumps the bike
+  pointer before the counter. 32 to 31.
+- `run` against the ghost's entry. The original gives `run` `$a1`, the
+  entry `$a2` and the ghost `$a3`, so `run` (27 references over 103
+  insns, 1.05) has to be allocated before the entry (4 over 7, 1.14).
+  Assigning `run` in more places raised it but put `run`'s `$a1` where
+  the original loads `o->m_race` into a temporary (`$v0`/`$v1`); splitting
+  the m_1E39 block's `run` into a variable of its own left `run` at 1.12.
+  The permuter (run from the 31-aligned version) found the fix: a `do { }
+  while (0)` around the m_1E39 block's body, which counts `run`'s uses
+  there twice (31 references, 1.20). 31 to 3; with it every register
+  matches.
+- The off loop's offset written `n * 0x330` with a counter `n`, not a
+  running `off += 0x330`: loop.c turns it into the same running offset (a
+  giv), but sets the giv's 0 after the 0x42 it hoists, which is the
+  original's order. 3 to 1.
+
+Left: the TrackHasGates loop's `k = 0` and 0x44. In the `-dR` dump
+(sched2) they're in the original's order, `k = 0` first, and the
+registers are the original's (`$a1`, `$a3`), but reorg fills the
+`bnez` delay slot with the 0x44 where the original takes `k = 0`. Neither
+register is live at the branch's target. Tried without effect: the
+counter declared after the pointer, in the for, a do-while or while loop,
+the steps swapped, an index into the entries (`e[k]`, `r->m_entries[k]`),
+and `b->m_flags = b->m_flags & ~0x40`.
+
