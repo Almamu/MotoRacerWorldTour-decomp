@@ -461,3 +461,25 @@ the original does) and the frame is 0x120 (194-197). The original's
 to `VecAdd`, `f.t` from its pseudo to both: so an inline with its frame
 (the layout) whose `VecAdd`s see pointer values. `MATRIX *pf = &f` passed
 in, or `f->t` through a local in the inline: the same code (157).
+
+## Group D20c
+
+`func_800678C8` from 31 to 26 aligned (474 of 476 instructions built).
+The last block's loads: in the `-dS` dump `m_46C` and the lane are set
+once, so sched1 raises them to the top priority when ready and they fill
+the row's load delays. The lane pinned to `$v1` and `m_46C` to `$t0`
+(`register int i asm("$3")`, `register int k asm("$8")`), with D4b's
+shape for `m_468` (`r0` holding it and then the first speed, copied to
+`b` for the second row), puts the section's, the spilled track's, the
+lane's and `m_468`'s loads in the original's order and the lane's `sll
+$t1` with them. Every subset of pins on the lane, `r0`, `k` and `b` was
+tried (16): these two are the best. The declarations' order doesn't
+matter (24 orders, all the same), and a `DELAY_SLOT_BARRIER()` after the
+loads (to stop the scheduler moving them) changes the whole allocation
+(270-280 aligned).
+
+Left: `m_46C`'s load still fills the first row's `lbu` delay (the
+original has a `nop` there and loads it before the row's address), the
+copy of `m_468` into `$a2` comes after the first test (the original's in
+its delay slot), and the second row's quotient takes `$t0`/`$v1` for the
+original's `$v0`.
