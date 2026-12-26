@@ -482,6 +482,19 @@ only when the original reloads there too. **Case:** chunk_60b's
 `func_8008A70C` (12 off aligned to 5, but one instruction short: the
 original reuses the earlier load on one path, without PRE's copy).
 
+PRE's reaching register can also make every read of one field a single
+pseudo over the whole function, where the original's loops each have
+their own (`PRE: ... reaching reg is N` in `-dG`, set at every read).
+A `volatile` read is not an expression GCSE takes, so reading the field
+once through a cast (`int n = *(volatile int *)&g->m_n;`) gives that
+loop its own pseudo; a plain reread kept in the same local after each
+call (`n = g->m_n;`, the call may change it) then shares it. **Case:**
+chunk_59's `func_80088D04` (group D15): the two update loops' counts in
+`$v1`, the searches' in `$a1`, 8 aligned to a match with the cast on
+the first update loop's entry read (on both also matches; on the second
+only, or on neither, 3 aligned). A cast on every read of the loop keeps it, but then
+pins the reread below the counter's increment.
+
 The other way round, a field the original reloads after a call may be one
 the source simply reads in each test, PRE making the reload. A flags word
 tested before and after two calls (`if ((m->m_494 & 0x202) != two)
