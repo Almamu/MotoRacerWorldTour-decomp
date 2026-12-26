@@ -805,19 +805,21 @@ struct Model58 {
 // chunk_32's Cam32)
 extern "C" {}
 
+// The identity, in the order the original stores it (each row's diagonal and translation
+// first, then the other two from the right; group D43, 56 to 48 aligned)
 static inline void Ident58(MATRIX *m) {
     m->m[0][0] = 0x1000;
-    m->m[0][1] = 0;
-    m->m[0][2] = 0;
-    m->m[1][0] = 0;
-    m->m[1][1] = 0x1000;
-    m->m[1][2] = 0;
-    m->m[2][0] = 0;
-    m->m[2][1] = 0;
-    m->m[2][2] = 0x1000;
     m->t[0] = 0;
+    m->m[0][2] = 0;
+    m->m[0][1] = 0;
+    m->m[1][1] = 0x1000;
     m->t[1] = 0;
+    m->m[1][2] = 0;
+    m->m[1][0] = 0;
+    m->m[2][2] = 0x1000;
     m->t[2] = 0;
+    m->m[2][1] = 0;
+    m->m[2][0] = 0;
 }
 
 #define GTE_RTV0TR58() __asm__ volatile("nop\n\tnop\n\t.word 0x4A480012")
@@ -825,7 +827,10 @@ static inline void Ident58(MATRIX *m) {
 #ifdef NON_MATCHING
 /* A model drawn flat, scaled to its box on the screen: its points turned
  * into the scratchpad, its faces into flat triangles and quads, then its
- * two lines of text. Parked, 73 off (56 aligned) since group D29: one scratchpad pointer d
+ * two lines of text. Parked, 31 aligned since group D43 (the identity's store order, the
+ * translation's three moves, ADD_PRIM_E and the faces' count pinned; what is left is the
+ * prologue's schedule: the original loads m_06 with m_04, which puts the mesh in $t5 and the
+ * points' mfc2s in $a3 and $t3). 56 aligned since group D29: one scratchpad pointer d
  * for both loops (the points stepped through it, then set to the scratchpad again as the
  * faces' base), which takes the original's $t0 without the base's pin. 76 off (58 aligned)
  * since group X4 (60 in group D19, with
@@ -861,7 +866,10 @@ extern "C" void func_800865B4(Mr3Pic *o) {
     m.m[1][1] = sy;
     ty = y - (oy >> 12);
     GTE_SET_ROT_VA(&m);
-    GTE_SET_TRANS(tx, ty, 0);
+    // Three moves, as the original's (its 0's move between the second and third)
+    GTE_CTC2(tx, 5);
+    GTE_CTC2(ty, 6);
+    GTE_CTC2(0, 7);
     {
         SVECTOR *v = s->m_18;
         // A workaround (group D19): the count pinned to $t4, the original's (84 to 62 aligned with
@@ -886,7 +894,9 @@ extern "C" void func_800865B4(Mr3Pic *o) {
         u_long *ot = gOt;
         u_long *p = (u_long *)gPacketNext;
         Face58 *f = s->m_1C;
-        int n = s->m_00;
+        // A workaround (group D43): the faces' count pinned to $t4 as well, the original's
+        // (39 to 31 aligned)
+        register int n asm("$12") = s->m_00;
         int len = gOtBuffer->m_len;
 
         do {
@@ -903,7 +913,7 @@ extern "C" void func_800865B4(Mr3Pic *o) {
                 p[3] = d[a >> 16];
                 p[4] = d[b & 0xFFFF];
                 int z = 0 < len - 5 ? 0 : len - 6;
-                ADD_PRIM(ot + z, p);
+                ADD_PRIM_E(ot + z, p);
                 p += 5;
             } else {
                 p[0] = 0x5000000;
@@ -914,18 +924,16 @@ extern "C" void func_800865B4(Mr3Pic *o) {
                 p[5] = d[b & 0xFFFF];
                 p[4] = d[b >> 16];
                 int z = 0 < len - 5 ? 0 : len - 6;
-                ADD_PRIM(ot + z, p);
+                ADD_PRIM_E(ot + z, p);
                 p += 6;
             }
             f++;
         } while (--n);
-        do {
-            p[0] = 0x1000000;
-        } while (0);
-        ADD_PRIM(ot, p);
-        do {
-            p[1] = 0xE1000200;
-        } while (0);
+        // The links as statement expressions (ADD_PRIM's do counts as a loop for the
+        // allocator), and the two stores before the last: group D43, 48 to 39 aligned
+        p[0] = 0x1000000;
+        p[1] = 0xE1000200;
+        ADD_PRIM_E(ot, p);
         p += 2;
         gPacketNext = (u8 *)p;
     }

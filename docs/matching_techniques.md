@@ -1110,6 +1110,18 @@ chunk_66's `VrmLoad` (group D12, 3 aligned to a match) keeps the count's
 store above `h[1]`'s load and the entries' store under it, with both
 stores volatile.
 
+**Stores that tie: the source's order, read off the original.** Stores of
+constants to one local (a matrix filled with its identity) have no
+dependences among them, so the scheduler keeps them in source order, and
+the original's order is the source's. chunk_58's `func_800865B4` (group
+D43, 56 to 48 aligned) fills the identity as each row's diagonal, its
+translation word, then the row's other two from the right; written in
+that order, every store lands where the original's does. An `asm` with
+several operands is the same kind of tell: when the original sets an
+operand between two of its instructions (the third `ctc2`'s 0 loaded
+after the second), they were separate `asm`s (`GTE_CTC2` each, not
+`GTE_SET_TRANS`).
+
 **Reading the scheduler's decisions: `-fsched-verbose=5`.** With
 `--cflags="-dS -dR -fsched-verbose=5 -dumpbase DIR/f"`, `f.sched` and
 `f.sched2` list each block's insns with their priorities and, cycle by
@@ -6827,6 +6839,9 @@ compiled with the chunks' own cc1plus flags:
   1);`: the original then keeps a copy of the packet pointer for the link
   and bumps another copy. When a parked function has several `ADD_PRIM`s,
   try each one as `ADD_PRIM_E` on its own and in pairs.
+  chunk_58's `func_800865B4` (group D43, 48 to 39 aligned) took all three
+  of its links as `ADD_PRIM_E` at once (none alone helped), with the two
+  `do`s an earlier sweep had put around the last packet's stores dropped.
   chunk_44's `HudFeedDraw` (36 off to matching) took both its links as
   `ADD_PRIM_E`, but only once the mode packet had a pointer of its own
   (`q`, copied from the reloaded `gPacketNext`, its first word stored
