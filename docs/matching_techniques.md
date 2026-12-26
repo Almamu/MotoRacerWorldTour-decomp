@@ -1009,6 +1009,16 @@ hazard`). Group 3u's readings:
   `m_3B0`'s store is placed later and `z` ends up above it. Both must
   precede the load of `t->m_30`. For `z` to stay last, something has to
   give it a true dependence on an insn of priority 3 or more.
+- chunk_35's `func_800583BC` (group D6), a reload's `lw` above a split
+  address's `lui`, which no split form gives. Both have priority 1. The
+  reload is ready two cycles after the `sll` that uses it, and the `lui`
+  one cycle after its `addiu`, which comes after the `sll`. So whenever
+  the `lui` is ready the reload is too, and the load wins. Only a
+  one-insn `la` can be placed right after the `sll` and above the reload.
+  In a split-address chunk, only reload makes one, when it puts a spilled
+  pseudo's `REG_EQUIV` constant back in. When the original has `lw`,
+  `lui`, `addiu` for an index's reload and an address, look for an
+  unsplit `la`.
 - chunk_28's `func_80049C14` (group D5b): within a priority, stores (the
   memory unit) go before register moves (no unit) every time, so a call's
   argument moves among equal-priority stores end up at the block's top. A
@@ -2741,6 +2751,18 @@ register of its own and the registers around it change.
   `-j4` permuter run found the split (with a junk `unsigned long` temp
   holding the chain's value). Try it on any near miss with a chain of
   stores of one constant.
+
+**An index added before a struct's base: an integer sum, then the same
+variable.** chunk_35's `func_800574EC` clears a row of 8-byte pairs at
+the race's 0x1E8, computing `sll $v0, j, 3`, `addu $v0, $v0, $race`,
+`addiu $v0, $v0, 0x1E8` and storing at 0 and 4. `&race->m_1A8[n][j]`
+and `row[j]` add the base first. One integer sum `(j * 8 + (int)race +
+0x1E8)` gives the order, but CSE folds the base into the stores
+(`sw 0x1E8($v0)`). What matched: `q = (RaceSplit *)(j * 8 + (int)race);
+q = ((Race *)q)->m_1A8[n];`. With the index first, local alloc ties the
+sum to the index's register (it ties to the first operand that dies).
+Reassigning the same variable makes CSE's `(plus t 0x1E8)` invalid, so
+the `addiu` stays.
 
 ### Pointers and locals
 
