@@ -572,3 +572,16 @@ row (31), the reads and stores in the original's own order (31), and
 the shifted values or the reads pinned to the column registers (`register
 int s asm("$6") = x00 << 2;` and the like, in the original's order or
 D52's): 62-137, the pins move the whole function.
+
+## Group D64 (tries, nothing kept)
+
+`CockpitDraw` (22 aligned, unchanged). The tail before `func_8007F000`:
+the original loads `an->m_model` into `$v1` and stores `0x9E` after the
+`m_draw` copy and the `D_800CC2A8` load; ours loads it into `$a2` and
+stores `0x9E` between the `m_kind` load and the copy. Tried, 22 every
+time: the four statements (the `m_draw` copy, the `0x9E` store,
+`D_800CBCA4`'s and `m_14`'s) in all 24 orders, `D_800CC2A8` read into a
+local at each place (24 more), the kind in a local, `v->m_model` for
+`an`, and `0x9E` in a local. Through a pointer to the sprite, 29. No
+order of the statements changes the code, so the tail likely follows
+the scaling's registers (group D60).
