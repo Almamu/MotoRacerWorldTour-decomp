@@ -55,7 +55,7 @@ struct Run36 {
     u8 m_1F28[0x22];
     s8 m_1F4A;
 };
-// A section of the track (chunk_48's Ent48)
+// A section of the track (race.h's TrackSection)
 struct Sec36 {
     short m_00;
     s8 m_02; // -1: the end of the track

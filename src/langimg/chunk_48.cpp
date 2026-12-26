@@ -14,27 +14,6 @@ void VecShlToV(Vector3 *d, Vector3 *s, int k) __asm__("VecShlTo");
  * (docs/matching/issue-49-langimg-chunk48.md). */
 
 extern "C" {
-// A track's section, 0x68 bytes: its points
-struct Ent48 {
-    s8 m_00;
-    s8 m_01;
-    s8 m_02; // -1: the end of the track
-    u8 m_03;
-    int m_04;
-    int m_08; // how many points
-    void *m_0C;
-    u8 m_10[0x40];
-    struct Ent48 *m_50; // the next section
-    struct Ent48 *m_54; // the previous one
-    struct Link48 {
-        struct Link48 *m_00; // the next
-        short *m_04;         // a section's id
-    } m_58, m_60;            // the sections ahead, behind
-};
-// A list: its entries
-struct List48 {
-    Ent48 *m_00;
-};
 // An entry's flags
 struct Flag48 {
     int m_00;
@@ -135,19 +114,20 @@ extern int D_800C849C;
 extern int D_800C8714;
 extern int D_800C8484;
 extern int D_800C8504; // each point's next, 11 per kind
-void *func_80070D98(Ent48 *e, int i);
+void *func_80070D98(TrackSection *e, int i);
 int func_80070CCC(void *a, Vector3 *p);
 
 void *memset(void *d, int c, unsigned int n);
 int abs(int x);
 
-Ent48 *func_8007142C(List48 *l, int i);
-int func_80070DB0(Ent48 *e);
-int func_80070DD0(Ent48 *e);
-int func_80071464(List48 *l, short *sec, short *pt, int a, int *dist, s8 step, int x, int f,
+TrackSection *func_8007142C(TrackSections *l, int i);
+int func_80070DB0(TrackSection *e);
+int func_80070DD0(TrackSection *e);
+int func_80071464(TrackSections *l, short *sec, short *pt, int a, int *dist, s8 step, int x, int f,
                   int end);
-int func_80070E40(Ent48 *e, int pt, int a, int *dist, int step, int f, int end, int hi, int lo);
-int func_800716A0(List48 *l, short *sec, short *pt, int a, int *dist, int dir, int x);
+int func_80070E40(TrackSection *e, int pt, int a, int *dist, int step, int f, int end, int hi,
+                  int lo);
+int func_800716A0(TrackSections *l, short *sec, short *pt, int a, int *dist, int dir, int x);
 void func_80071E1C(Obj48 *o);
 void func_800728E0(Obj48 *o, Src48 *q, int unused, int k, Def48 *t, int a, int n, Obj48 **prev,
                    int id, int b, int c);
@@ -157,7 +137,7 @@ void func_80073AA0(Group48 *g, int k, int *x, int *y);
 int func_80073C2C(Group48 *g, int x, int y, int c, int a, int b, int d, int e, int f);
 Obj48 *func_8007345C(Group48 *g, Group48 *h);
 int func_800731EC(Group48 *g, int k, Def48 *t, int c, int side);
-int func_80071994(void *o, int deep, Ent48 **pe, int *pi, Vector3 *x, int *pr, int *pflag);
+int func_80071994(void *o, int deep, TrackSection **pe, int *pi, Vector3 *x, int *pr, int *pflag);
 void func_80072D00(Obj48 *o);
 void func_80071ED8(Obj48 *o, Group48 *g, int c);
 int func_80074270(Group48 *g, RaceEntry *b, int c);
@@ -166,9 +146,9 @@ void func_80072D80(Obj48 *o);
 void func_80072DA0(Group48 *g, Race *r);
 }
 
-Ent48 *func_8007142C(List48 *l, int i) {
-    Ent48 *p = l->m_00;
-    Ent48 *r = 0;
+TrackSection *func_8007142C(TrackSections *l, int i) {
+    TrackSection *p = l->m_sections;
+    TrackSection *r = 0;
 
     if (p && i != -1) {
         r = &p[i];
@@ -179,7 +159,7 @@ Ent48 *func_8007142C(List48 *l, int i) {
 /* A walk of step points from point *pt of section *sec, through func_80070E40, into the next
  * or previous sections when it runs off one end (func_800716A0); *sec and *pt updated. 0 (and
  * *dist the largest) when it ends nowhere. */
-int func_80071464(List48 *l, short *sec, short *pt, int a, int *dist, s8 step, int x, int f,
+int func_80071464(TrackSections *l, short *sec, short *pt, int a, int *dist, s8 step, int x, int f,
                   int end) {
     int r = 0;
     int lo = -1;
@@ -190,7 +170,7 @@ int func_80071464(List48 *l, short *sec, short *pt, int a, int *dist, s8 step, i
         hi = (u32)x >> 16;
     }
     if (*pt != -1) {
-        Ent48 *e = func_8007142C(l, *sec);
+        TrackSection *e = func_8007142C(l, *sec);
         int k = *pt;
 
         if (e) {
@@ -264,13 +244,13 @@ static inline void Clear48(Cand48 *c) {
 // parameter) where the original computes it again, so the walkers' registers differ; the
 // original also loads x and a -1 before the init loop that nothing uses (24 aligned, the stack
 // slots, the calls and the length are the original's).
-int func_800716A0(List48 *l, short *sec, short *pt, int a, int *dist, int dir, int x) {
+int func_800716A0(TrackSections *l, short *sec, short *pt, int a, int *dist, int dir, int x) {
     int r = 1;
     int ends = 0;
     Cand48 c[16];
     short cs, cp;
-    Ent48 *e = func_8007142C(l, *sec);
-    Ent48::Link48 *k;
+    TrackSection *e = func_8007142C(l, *sec);
+    TrackSection::TrackSectionLink *k;
     int i, best, min;
     int *pd, *ps, *pp;
     int end;
@@ -290,7 +270,7 @@ int func_800716A0(List48 *l, short *sec, short *pt, int a, int *dist, int dir, i
     pd = &c[0].dist;
     for (; k; k = k->m_00) {
         if (k->m_04) {
-            Ent48 *n;
+            TrackSection *n;
 
             cs = *k->m_04;
             n = func_8007142C(l, cs);
@@ -339,10 +319,10 @@ int func_800716A0(List48 *l, short *sec, short *pt, int a, int *dist, int dir, i
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_48", func_800716A0);
 #endif
 
-int func_80071994(void *o, int deep, Ent48 **pe, int *pi, Vector3 *x, int *pr, int *pflag) {
+int func_80071994(void *o, int deep, TrackSection **pe, int *pi, Vector3 *x, int *pr, int *pflag) {
     int found = 0;
     int last = 0;
-    Ent48 *e = *pe;
+    TrackSection *e = *pe;
     int t;
 
     do {
@@ -364,7 +344,7 @@ int func_80071994(void *o, int deep, Ent48 **pe, int *pi, Vector3 *x, int *pr, i
                 *pi = 0;
                 *pr = 0;
             } else if (deep) {
-                Ent48 *p = e->m_54;
+                TrackSection *p = e->m_54;
                 int n = p->m_08 - 1;
 
                 if (func_80071994(o, 0, &p, &n, x, pr, pflag)) {
@@ -387,7 +367,7 @@ int func_80071994(void *o, int deep, Ent48 **pe, int *pi, Vector3 *x, int *pr, i
             *pi = e->m_08 - 1;
             *pr = func_80070CCC(func_80070D98(e, *pi), x);
         } else if (deep) {
-            Ent48 *p = e->m_50;
+            TrackSection *p = e->m_50;
             int n = 0;
             int save = *pr;
 

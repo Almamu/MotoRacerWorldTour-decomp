@@ -4,6 +4,7 @@
 #include "langimg/timer.h"
 #include "langimg/gamestate.h"
 #include "langimg/racepanel.h"
+#include "langimg/race.h"
 
 /* The game's code built with GCC 2.91.66: more of the race
  * (docs/matching/issue-35-langimg-chunk34.md). */
@@ -60,20 +61,6 @@ struct Hold34 {
     int m_4D8;
     int m_4DC;
 };
-// A gate: a point of a section (4 bytes)
-struct Gate34 {
-    short m_00; // the point
-    short m_02; // the section
-};
-// The track (chunk_48's)
-struct Track34 {
-    u8 m_00[0xC4];
-    s8 m_C4[8][4]; // per gate
-    Gate34 m_E4[9];
-    s8 m_108; // the last gate
-    u8 m_109;
-    s8 m_10A;
-};
 struct Pos34 {
     int m_00, m_04;
     short m_08, m_0A;
@@ -121,7 +108,7 @@ struct Run34 {
     s8 m_1E39;
     u8 m_1E3A[2];
     Rec34 *m_1E3C;
-    struct Track34 m_1E40;
+    TrackSections m_1E40;
 };
 // A sequence (chunk_04's Seq): its state's two bits at 0x18
 // The race's current step
@@ -222,7 +209,7 @@ extern char D_800C686C[];
 int SfxPlay(int id, int a);
 int func_8005BFEC(Own34 *o, Bike34 *b, int k);
 extern int D_800D5F30;
-void *func_8007142C(Track34 *t, int i);
+void *func_8007142C(TrackSections *t, int i);
 void ReplayInputAddEvent(void *c, int a, int b);
 void func_80057814(Own34 *o, int k, Bike34 *b, int g, int f);
 void func_80056F64(Own34 *o, int k, Bike34 *b);
@@ -811,23 +798,23 @@ int func_80056B68(Own34 *o, int k) {
 
 int func_80056CD4(Own34 *o, int k, Bike34 *b) {
     int r = 0;
-    Track34 *t = &o->m_378->m_1E40;
+    TrackSections *t = &o->m_378->m_1E40;
 
-    if (t->m_10A > 0) {
+    if (t->m_count > 0) {
         if (b->m_00b[0] >> 7) {
             r = 1;
-        } else if (t->m_108 != -1) {
-            Gate34 *g;
+        } else if (t->m_lastGate != -1) {
+            TrackPoint *g;
             s8 *e;
             int w;
 
             func_8007142C(t, b->m_20);
-            g = &t->m_E4[b->m_42];
-            if (!func_8007142C(t, g->m_02)) {
+            g = &t->m_gates[b->m_42];
+            if (!func_8007142C(t, g->m_sec)) {
                 b->m_42--;
             }
-            if (b->m_20 == g->m_02 && b->m_20 == b->m_24 && b->m_22 >= g->m_00 &&
-                b->m_26 < g->m_00) {
+            if (b->m_20 == g->m_sec && b->m_20 == b->m_24 && b->m_22 >= g->m_pt &&
+                b->m_26 < g->m_pt) {
                 if (!o->m_304 && k == o->m_378->m_1E24) {
                     if (!b->m_42) {
                         ReplayInputAddEvent(o->m_308, 8, b->m_40 + 1);
@@ -856,7 +843,7 @@ int func_80056CD4(Own34 *o, int k, Bike34 *b) {
                     func_80056F64(o, k, b);
                 }
                 b->m_42++;
-                if (t->m_108 < b->m_42) {
+                if (t->m_lastGate < b->m_42) {
                     b->m_42 = 0;
                 }
                 r = 1;

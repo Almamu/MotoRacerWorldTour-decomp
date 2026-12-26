@@ -52,7 +52,7 @@ struct State33 {
     int m_554;
     int m_558;
 };
-// A bike, 0x568 bytes (chunk_39's Obj39)
+// A bike, 0x568 bytes (race.h's RaceEntry)
 struct Bike33 {
     u32 m_00; // flags: bit 6, in the race; bits 1-5, its kind
     u8 m_04[0x2C];
