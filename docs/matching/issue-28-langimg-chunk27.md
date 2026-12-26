@@ -880,3 +880,31 @@ places, or `c5` set from the `new` and `EnvMap27(c5)` called on it):
 base score 65, nothing lower (13,000 ties, a few at 70). The spill
 store's place (group D27) is out of the permuter's reach as it is out
 of the source's.
+
+## Group D67 (tries, nothing kept)
+
+`CModuleMenuStart` (2 aligned, unchanged). I read the `-dS`/`-dR` dumps
+with `-fsched-verbose=5` and egcs 1.1.2's `sched.c`, since chunk_27 is
+built with 2.91.66.
+- **sched1 already has the original's order.** `c5 = p` (insn 296), like
+  `an1`'s and `c4`'s copies (148, 271), has no dependent in the block.
+  It sits in the initial ready list, and `adjust_priority` only raises
+  insns that become ready later, so it stays at priority 1. It loses
+  every tie until `__6Cobjet`'s call (292) becomes ready at `T-128`. It
+  then wins that tie on its later luid and lands right after the call.
+- **sched2 moves it.** At `T-124` the spill store is ready together with
+  the `memset` arguments, the vtable's `high`/`lo_sum` and `$s0`'s
+  `addiu`, all at priority 1. `schedule_select` takes the store
+  (`insn 296 has a greater potential hazard`). Its hazard can't drop to
+  0: `potential_hazard` multiplies by `unit_n_insns[unit] - 1`, and that
+  count is set once per block (`prepare_unit`) and never decremented.
+  None of the other insns can get a higher priority (they hang off the
+  call alone, at latency 1) or depend on the store.
+- So the store can only go first if a block boundary falls between the
+  call and the arguments. A plain label `l27:` after `c5 = p;` is
+  deleted before sched1 (no uses). So is a label whose only use is
+  `(void)&&l27;` (folded away as a tree) or a dead `asm` taking
+  `&&l27`, which is deleted with its use. Kept alive by a volatile
+  `asm("" : : "i"(&&l27))` at the function's top, the label splits the
+  block, but CSE and the allocation change across it: 229 aligned,
+  1133 built.
