@@ -7280,6 +7280,18 @@ two (or two merged into one).
   same pass's four-pin route (table, lane, scaled lane and row pointer,
   the row's sum as `o + (int)rows` so the scaled lane comes first as an
   array index's would) reached 1, the pinned loads in the wrong order.
+- **A chain of ties into a dying pointer's register: one local worked
+  on in place.** Where the original computes a whole expression in the
+  register of the pointer its first load came from (`lbu $a1, 0xE($a1)`,
+  then every step `$a1`), write it as one local updated statement by
+  statement (`lim = r2->m_0E; lim -= e1; lim <<= 11; lim *= frac; ...`):
+  each step's output is the dying input's quantity, so local alloc ties
+  them all. A constant multiply GCC splits into shifts and adds keeps its
+  last shift's output in a temporary of its own (`$v0`) unless written as
+  the split (`lim *= 25; lim <<= 7;` for `* 3200`). chunk_42's
+  `func_80065954` (group D41c), mode 2's bound: 64 to 47 aligned, the
+  block matching; written as one expression, or split but not in place,
+  62-73.
 - **PRE across a wrap: `OPAQUE` the index where only one path leaves
   it alone.** chunk_05's `TrackSeek` reads `t->m_lists[ns]` for a count
   test, sets `ns = 0` on one path, and reads `tab[ns]` again after the

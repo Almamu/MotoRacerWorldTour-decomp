@@ -1,4 +1,5 @@
 #include "common.h"
+#include "match.h"
 #include "psyq.h"
 #include "langimg/vecmath.h"
 #include "langimg/race.h"
@@ -358,6 +359,24 @@ static inline void Next42(TrackGateList *secs, int *s, int *pt) {
     }
 }
 
+// Next42 for the stop search: the point stepped from a copy behind OPAQUE, as the original's
+// (addu $a0, $s3 in the search's tests' delay slots, then addiu $s3, $a0, 1); without it the
+// point is stepped in place
+static inline void Next42c(TrackGateList *secs, int *s, int *pt) {
+    TrackGateList *e = &secs[*s];
+    int q = *pt;
+
+    OPAQUE(q);
+    *pt = q + 1;
+    if (*pt >= e->m_count) {
+        *pt = 0;
+        if (*s) {
+            *pt = e->m_rejoin;
+            *s = 0;
+        }
+    }
+}
+
 // A drift eased back to 0 by d
 #define DECAY42(v, d) \
     if ((v) > 0) { \
@@ -387,8 +406,11 @@ static inline void Next42(TrackGateList *secs, int *s, int *pt) {
 // Group D41b (64 aligned): big declared after pf, so its spill slot is 0x84 between pf's and
 // pe's (the slots go by pseudo number), which also gives t $s4; the copy of the first gate
 // into d written on &d (the original's stores off $sp), which leaves pd fewer uses than frac,
-// so frac takes $s6 and pd $s7. Still left: the mode 2 bound's registers ($a1 for r2's m_0E
-// and the result), the s << 2 shared with sn's, s * 20 / sn * 20 swapped, the copy of pt.
+// so frac takes $s6 and pd $s7. Group D41c (45 aligned, 662 built): mode 2's bound in a
+// local worked on in place (matches), the search's step from a copy of pt (Next42c), frac
+// read before lane. Still left: the last step's s << 2 kept by PRE from the search (its
+// sll in the search's slots, an addu $a3, $zero, $zero where s = 0, and s * 20 / sn * 20
+// in each other's saved registers), and pa's copy into $t2 for the gates' copies.
 /* Each AI bike of the run from this one steered along its lane of the track: towards the
  * points ahead, its speed from their records, kept off the track's sides, then moved. */
 int VecAddI(Vector3 *v, Vector3 *a) __asm__("VecAdd");
@@ -407,8 +429,8 @@ void func_80065954(Model42 *m, Game42 *g) {
             VecCopyL42(&m->m_2F0, &m->m_2E4);
             if (m->m_278 > 0) {
                 int p2 = m->m_200;
-                int lane = m->m_210;
                 int frac = m->m_1DC;
+                int lane = m->m_210;
                 int pt; // copied from p2 after mode 2's tests (see above)
                 int s;
                 TrackGateList *secs;
@@ -433,19 +455,32 @@ void func_80065954(Model42 *m, Game42 *g) {
                             m->m_34C = 0;
                         }
                     } else if (!(f2 & 0x80) && (f1 & 0x80) && m->m_400 != p2 &&
-                               !(m->m_494 & 0x80) &&
-                               m->m_10C >= ((((r2->m_0E - r1->m_0E) << 11) * frac >> 12) +
-                                            (r1->m_0E << 11)) *
-                                               3200 >>
-                                   12) {
-                        m->m_34C = 1;
-                        m->m_3FC = 1;
-                        m->m_37C = 1;
-                        m->m_380 = 1;
-                        m->m_400 = p2;
-                        m->m_158 = 0;
-                        m->m_35C = 0;
-                        m->m_44C = 2;
+                               !(m->m_494 & 0x80)) {
+                        // The bound worked on in place in one local, as the original keeps
+                        // it in r2's $a1; the * 3200 written as GCC splits it (* 25, << 7),
+                        // so the shift's result lands there too
+                        int lim = r2->m_0E;
+                        int e1 = r1->m_0E;
+
+                        lim -= e1;
+                        lim <<= 11;
+                        lim *= frac;
+                        lim >>= 12;
+                        lim += e1 << 11;
+                        lim *= 25;
+                        lim <<= 7;
+                        lim >>= 12;
+
+                        if (m->m_10C >= lim) {
+                            m->m_34C = 1;
+                            m->m_3FC = 1;
+                            m->m_37C = 1;
+                            m->m_380 = 1;
+                            m->m_400 = p2;
+                            m->m_158 = 0;
+                            m->m_35C = 0;
+                            m->m_44C = 2;
+                        }
                     }
                 }
                 pt = p2;
@@ -463,7 +498,7 @@ void func_80065954(Model42 *m, Game42 *g) {
                 if (m->m_3FC) {
                     if (!(secs[s].m_lines[lane][pt].m_0F & 0x80)) {
                         do {
-                            Next42(t->m_lists, &s, &pt);
+                            Next42c(t->m_lists, &s, &pt);
                         } while (!(t->m_lists[s].m_lines[lane][pt].m_0F & 0x80));
                     }
                 }
