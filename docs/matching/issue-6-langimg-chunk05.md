@@ -19,8 +19,8 @@ ring's first), a racer and its slot, a camera's state.
 | `TrackReset` | matches | the entries sorted by kind (as chunk_04's `TrackGroupAi`, counts on the stack) |
 | `TrackUpdate` | matches | the race state's frame |
 | `TrackPlaceBike` | matched | an entry's place on the track stepped between two points' planes; the track declared `Track *const t` (group D11b) |
-| `TrackSeek` | parked | a position along the track: registers (84 aligned, group 1s) |
-| `TrackLinePos` | parked | a position on the track, between two points, across a lane: a first draft (the track's sections, points and lanes are in `race.h`; 36 off, 20 aligned, group 1ah) |
+| `TrackSeek` | parked | a position along the track: registers mostly (32 aligned, group D16) |
+| `TrackLinePos` | parked | a position on the track, between two points, across a lane: a first draft (the track's sections, points and lanes are in `race.h`); 2 aligned (group D16) |
 | `TrackGroupBehind` | matches | the highest kind index along a chain |
 | `TrackLinkRing` | matched | the ring by distance and its biggest gap (wave 4, group 1b) |
 | `TrackRankGroups` | matches | places by distance |
@@ -444,3 +444,33 @@ and post-reload CSE keeps `$t2` as the track through the rival block's
 stores. 715 instructions, a match (docs/matching_techniques.md, "Calls
 and declarations"). The same declaration on `TrackSeek` and `TrackLinePos`
 changes nothing (84 and 20 aligned): their track isn't spilled.
+
+## Group D16: `TrackLinePos` 20 to 2 aligned, `TrackSeek` 84 to 32
+
+- **The next point as an inline taking the section and point by
+  address** (`TrackNext05(t, &ns, &np)`: `(*p)++`, the count test, the
+  wrap). Written out, the section's count test leaves `ns << 2` in a
+  pseudo that GCSE's PRE carries across the wrap (`-dG`: "copying
+  expression 5", an `addu $a3, $zero, $zero` on the rejoin path), where
+  the original computes `ns * 20` again after the join. Through the
+  inline the shift is no longer reused (20 to 16 aligned). TrackSeek
+  wraps its point the same way three times; its third wrap through the
+  inline took it from 84 to 46 (the first one too, or the search loop's,
+  were worse: 114, 93; In05's wrap through it changes nothing).
+- `TrackLinePos`: the first lane's width read directly (16 to 7), the
+  width's difference a statement of its own (`w = (w1 << 9) - (w0 <<
+  9); w *= frac;`, 6), the two sections' entries as integer sums with
+  the index first (`(TrackGateList *)(sec * 20 + (int)t->m_lists)`, the
+  original's `addu $t2, $fp, $a0`, and the lists' base then takes `$a0`
+  as there: 2). Left: `w1 << 9` in `$a1` (tied to the byte it shifts),
+  the original's in `$s1`, `w`'s register. As `w = w1 << 9; w -= w0 <<
+  9;` it is in `$s1`, but `w` is then set twice, sched1 no longer raises
+  the shift and the block is scheduled otherwise (11 aligned); in a
+  `do { } while (0)` worse (18). A local that is set once can only be
+  in `$s1` if it isn't local alloc's (it would take the free `$a1`).
+- `TrackSeek`: a greedy sweep on top put the wrap's `ns = 0` in a second
+  `do { } while (0)` (46 to 32). Left: `ns`/`np` in `$s2`/`$s0` (the
+  original's `$s0`/`$s2`), and a copy of the table (`addu $t4, $t1`) in
+  the first search loop where the original copies it only in the
+  second (266 instructions for 264). The loop conditions' order of
+  assignments changes nothing.

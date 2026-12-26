@@ -1365,6 +1365,16 @@ after it lined up (140 to 106 off, and to a match with a few more edits).
 `ot = gOt + 1;` as one statement, anywhere, had its load sink to
 the use, with no fourth saved register.
 
+**An index GCSE keeps across a join: the code that changes it in an
+inline taking its address.** When a test reads `x[i]` and a branch then
+sets `i` (a wrap to 0), PRE keeps the test's `i << 2` in a pseudo for
+the next `x[i]` after the join and inserts `i << 2` (folded to 0) on the
+path that set it (`-dG`: "copying expression N to reg"), where the
+original computes `i * 20` again. With the increment, test and wrap in
+an inline taking the index and point by address (`TrackNext05(t, &ns,
+&np)`), the shift isn't carried. chunk_05's `TrackLinePos` (20 to 16
+aligned, then 2) and `TrackSeek` (84 to 46, then 32), group D16.
+
 **Stores the scheduler puts before a global's load: the pointer's base.**
 sched1 keeps a store through a pointer after a load of a global only
 when alias.c can't tell them apart. `init_alias_analysis` gives each

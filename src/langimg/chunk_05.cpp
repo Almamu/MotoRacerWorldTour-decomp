@@ -338,7 +338,13 @@ void TrackPlaceBike(Track *const t, int i, CModuleMr3 *w, int again) {
 }
 
 #ifdef NON_MATCHING
-/* Registers mostly (84 aligned, 11 opcode runs out of place, 4
+/* Group D16, 84 to 32 aligned (266 instructions for 264): the third
+ * point found through TrackNext05, as TrackLinePos's, so GCSE no longer
+ * carries s * 4 into it; the wrap's `ns = 0` in a second do { } while (0)
+ * (the greedy sweep's: it weighs ns up). Left: ns and np in $s2 and $s0
+ * (the original's $s0 and $s2), a copy of the table (`addu $t4, $t1`)
+ * in the first search the original makes only in the second.
+ * Before: registers mostly (84 aligned, 11 opcode runs out of place, 4
  * instructions short): each search's test is the loop's condition, the
  * point checked by an inline (In05), so the loop is entered at its test
  * as the original's; the wrap into the next section after the search in
@@ -348,6 +354,19 @@ void TrackPlaceBike(Track *const t, int i, CModuleMr3 *w, int again) {
  * original recomputes s * 20 each time), and np and ns take $s0 and $s2
  * where the original has $s2 and $s0
  * (docs/matching/issue-6-langimg-chunk05.md, group 1s). */
+/* The point after p of section s, wrapping to the section's rejoin point
+ * of section 0 (TrackSeek finds it the same way). */
+static inline void TrackNext05(Track *t, int *s, int *p) {
+    (*p)++;
+    if (*p >= t->m_lists[*s].m_count) {
+        *p = 0;
+        if (*s) {
+            *p = t->m_lists[*s].m_rejoin;
+            *s = 0;
+        }
+    }
+}
+
 static inline int In05(Track *t, TrackGateList *tab, int s, int p, int to) {
     TrackGateList *e = &tab[s];
     int ns = s;
@@ -410,7 +429,9 @@ void TrackSeek(Track *t, int from, int to, Vector3 *pos, Vector3 *dir, int *sec,
         if (ns) {
             do {
                 np = t->m_lists[ns].m_rejoin;
-                ns = 0;
+                do {
+                    ns = 0;
+                } while (0);
             } while (0);
         }
     }
@@ -437,28 +458,27 @@ void TrackSeek(Track *t, int from, int to, Vector3 *pos, Vector3 *dir, int *sec,
         TrackLinePos(t, &tmp, ps, pp, lane, f, 0);
     }
     s = ns;
-    p = np + 1;
-    if (p >= t->m_lists[ns].m_count) {
-        p = 0;
-        if (ns) {
-            p = t->m_lists[ns].m_rejoin;
-            s = 0;
-        }
-    }
+    p = np;
+    TrackNext05(t, &s, &p);
     TrackLinePos(t, dir, s, p, lane, f, 0);
     VecSub(dir, &tmp);
     VecNormalize(dir);
 }
+
 #else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_05", TrackSeek);
 #endif
 
 #ifdef NON_MATCHING
-/* A first draft, right in shape: the two sections' offsets swap saved
- * registers and the lane reads are scheduled otherwise (36 off, 20
- * aligned; 95 before the sweeps, which found the do-whiles; the first
- * lane through a pointer and the width's sum in two steps the permuter's
- * finds, group 1af, its shift a statement of its own group 1ah) */
+/* 2 aligned off (group D16): the next point through an inline taking
+ * the section and point by address (GCSE then doesn't keep the section's
+ * `ns << 2` across the wrap, the original computes ns * 20 again), the
+ * two sections' entries as integer sums with the index first (the
+ * original's `addu $t2, $fp, $a0`), the width's difference a statement
+ * of its own. Left: `w1 << 9` in $a1 where the original has it in $s1,
+ * w's register; as a local it is tied to the byte's register, and as
+ * `w = w1 << 9; w -= ...` (s1, set twice) sched1 no longer raises it and
+ * the block is scheduled otherwise (11). */
 /* A position on the track: between point pt of section sec and the next
  * one (frac in 4.12), across in lane by its interpolated width along the
  * line's normal on the ground; that normal in dir if asked. */
@@ -466,24 +486,14 @@ void TrackLinePos(Track *t, Vector3 *out, int sec, int pt, int lane, int frac, V
     TrackGateList *a;
     TrackGateList *b;
     int ns = sec;
-    int np = pt + 1;
+    int np = pt;
     int w0, w1, w;
     Vector3 r1, r2, q;
 
-    if (np >= t->m_lists[sec].m_count) {
-        np = 0;
-        if (sec) {
-            np = t->m_lists[sec].m_rejoin;
-            ns = 0;
-        }
-    }
-    a = &t->m_lists[sec];
-    {
-        TrackLine *l = &a->m_lines[lane][pt];
-
-        w0 = l->m_offset;
-    }
-    b = &t->m_lists[ns];
+    TrackNext05(t, &ns, &np);
+    a = (TrackGateList *)(sec * 20 + (int)t->m_lists);
+    w0 = a->m_lines[lane][pt].m_offset;
+    b = (TrackGateList *)(ns * 20 + (int)t->m_lists);
     w1 = b->m_lines[lane][np].m_offset;
     r1.vx = gSinCosTable[a->m_gates[pt].m_heading & 0xFFF][1];
     r1.vy = 0;
@@ -491,7 +501,8 @@ void TrackLinePos(Track *t, Vector3 *out, int sec, int pt, int lane, int frac, V
     r2.vx = gSinCosTable[b->m_gates[np].m_heading & 0xFFF][1];
     r2.vy = 0;
     r2.vz = gSinCosTable[b->m_gates[np].m_heading & 0xFFF][0];
-    w = ((w1 << 9) - (w0 << 9)) * frac;
+    w = (w1 << 9) - (w0 << 9);
+    w *= frac;
     w >>= 12;
     w += w0 << 9;
     VecSub(&r2, &r1);
@@ -518,6 +529,7 @@ void TrackLinePos(Track *t, Vector3 *out, int sec, int pt, int lane, int frac, V
     VecAdd(out, &q);
     VecAdd(out, &r1);
 }
+
 #else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_05", TrackLinePos);
 #endif
