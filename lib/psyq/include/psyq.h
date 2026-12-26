@@ -7,6 +7,11 @@
 
 #include "common.h"
 
+/* After a module's last function, written in C: the nop that pads its code
+ * to a multiple of 8 bytes, as Sony's assembler did (the function's .s file
+ * had it after its end). */
+#define PSYQ_MODULE_PAD() __asm__(".text\n\tnop")
+
 typedef unsigned char u_char;
 typedef unsigned short u_short;
 typedef unsigned int u_int;

@@ -123,7 +123,7 @@ def remaining(path):
     ones have non-matching C under #ifdef NON_MATCHING."""
     todo, parked = set(), set()
     stack = []  # one entry per #if: True while in the #else of NON_MATCHING
-    text = COMMENT_RE.sub("", path.read_text())
+    text = COMMENT_RE.sub("", paths.source_text(path))
     for line in text.splitlines():
         s = line.strip()
         if s.startswith("#if"):
@@ -621,7 +621,7 @@ def cmd_check(args):
     for target in TARGETS:
         included = set()
         for src in paths.chunk_sources(target):
-            for m in INCLUDE_RE.finditer(COMMENT_RE.sub("", src.read_text())):
+            for m in INCLUDE_RE.finditer(COMMENT_RE.sub("", paths.source_text(src))):
                 path = ROOT / m.group(1) / f"{m.group(2)}.s"
                 included.add(path)
                 if not path.exists():

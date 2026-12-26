@@ -9,7 +9,7 @@ code stays in `src/`.
 |---|---|---|---|
 | [`lib/sound/`](../lib/sound) | The game's sound engine: SPU voices, VAB banks, reverb, sound slots; and the 3D sounds' emitters and listeners | `LANGIMG.DAT` 0x80011820-0x80014CB8 (chunk_00 to chunk_00d, chunk_01) | GCC 2.91.66, `-mno-split-addresses`, divisions without checks; chunk_00b with split addresses, chunk_00c with `-fno-rerun-cse-after-loop`, chunk_01 with `-G0` |
 | [`lib/cdaudio/`](../lib/cdaudio) | The game's CD audio: music tracks from the disc, fades, the drive's callback | `LANGIMG.DAT` 0x80014CB8-0x80015798 (chunk_01b) | GCC 2.91.66, `-G0`, split addresses, divisions with checks |
-| [`lib/psyq/`](../lib/psyq) | Sony's PsyQ runtime libraries, from the startup code on | `LANGIMG.DAT` 0x800A7084-0x800B71D8 (lib_00-lib_07), `SCES_030.37` 0x80136B4C-0x8014C22C (lib_00-lib_10) | the executable's own (not identified; mostly matched by Sony's objects, `make sdk`) |
+| [`lib/psyq/`](../lib/psyq) | Sony's PsyQ runtime libraries, from the startup code on | `LANGIMG.DAT` 0x800A7084-0x800B71D8 (lib_00-lib_07), `SCES_030.37` 0x80136B4C-0x8014C22C (lib_00-lib_10) | Sony's objects where a release has them (`make sdk`); the rest is asm, or C built with Sony's GNU toolchain (cygnus-2.7.2-970404 and binutils 2.8's as, "Modules in C" below) |
 
 ## Layout
 
@@ -289,11 +289,72 @@ the functions without a name counted with the module before them):
 | libapi `A66`, libc2 `PUTS` (after them) | 1 | 1 | a 16-byte function found in several places; 8 bytes no release has |
 | all | 45 of 327 | 42 of 341 | |
 
-That code stays asm. The rule is that Sony's code comes from the SDK, so
-it isn't decompiled; the releases' objects are a close reference for
-anyone checking what it does. The runtime libraries 4.0 and 4.1 of the
-same collection add nothing (every object of theirs found here is 4.3's
-too), and it has no 4.2 or 4.5.
+The runtime libraries 4.0 and 4.1 of the same collection add nothing
+(every object of theirs found here is 4.3's too), and it has no 4.2 or
+4.5. That code isn't decompiled by hand: it's adapted from the open-source
+decompilations of PsyQ, module by module ("Modules in C" below), and stays
+asm until then; the releases' objects are a close reference for what it
+does.
+
+### Modules in C
+
+A module no release has is written in C from an existing decompilation
+of PsyQ, adapted to the executables' build of it, in
+`lib/psyq/<target>/<library>/<module>.c` (`libapi/counter.c`), which the
+chunk includes where its functions' `INCLUDE_ASM`s were:
+
+```c
+INCLUDE_ASM("asm/sces/nonmatchings/lib_10", ChangeClearRCnt);
+
+#include "libapi/counter.c"
+
+INCLUDE_ASM("asm/sces/nonmatchings/lib_10", bzero);
+```
+
+**The toolchain** is the one psy-q-decomp found the 4.x libraries were
+built with, not the executables': cygnus-2.7.2-970404's `cpp` and `cc1`
+(`-O2 -G0 -fsigned-char`) and binutils 2.8's `as`, without maspsx. That
+`as` filled the delay slots itself, so the code differs from what
+ASPSX-style assembly (maspsx) gives: `_putchar`'s `sw $zero` goes into a
+`j`'s delay slot, its epilogue's `addiu $sp` into the `jr $ra`'s but not
+in `_putchar_flash`, where the `lw $ra` before would then be right before
+the `jr`. With decompals' GCC 2.7.2 and maspsx, `SetRCnt` matches but
+`_putchar` doesn't. Builds from the GNU sources by
+[sozud/psy-q-compilers](https://github.com/sozud/psy-q-compilers)
+(`make setup`: `tools/get_compiler.sh psyq-gnu tools/gcc-psyq-gnu`,
+checked against `tools/compilers.sha256`). A module needing other flags
+gets them on its object (`MODULE_CFLAGS`, Makefile).
+
+That `as` can't assemble splat's asm (it has no register names), so a
+module is its own object (`build/<target>/lib/psyq/<target>/<library>/<module>.o`),
+and `tools/lib_chunk.py` builds a chunk that includes modules from the
+asm between them (compiled as any chunk) and the modules' objects, joined
+in order with `ld -r`: the chunk is still one object, as the linker script
+has it. A module is all C (a function that doesn't match stays an
+`INCLUDE_ASM` in the chunk, between two modules' files). Its data stays in
+the data disassembly (`extern`s to its labels), and a module whose last
+function had a nop after it, the padding of Sony's object to 8 bytes,
+ends with `PSYQ_MODULE_PAD()`. `make sdk` links the module's object where
+the chunk has it (`tools/psyq_link.py`); C for code an SDK object is found
+for stops it.
+
+`tools/try_func.py NAME` compiles the module a function is in, with its
+own command, while its `.s` file is still there.
+
+**Sources**, and their licences (only code whose licence allows it is
+used, with its copyright and licence, `lib/psyq/LICENSES/`):
+
+| Source | Licence | Has | Used for |
+|---|---|---|---|
+| [sozud/psy-q-decomp](https://github.com/sozud/psy-q-decomp) | MIT | matching C for PsyQ 3.3-4.3: libapi, libc, libcard, libcd (`bios.c`, `sys.c`, `cdrom.c`, `c_0xx.c`, ...), libetc (`intr.c`, ...), libgpu (`sys.c`, `font.c`, `ext.c`, `prim.c`), libgs, libgte, libpress, libsnd (most modules), libspu (most modules); and the toolchain above (`config/gnu.txt`) | boot: libapi `COUNTER` |
+| [ReGame-Labs/dcb_decomp](https://github.com/ReGame-Labs/dcb_decomp) (was juandav/dcb_decomp) | MIT | matching C for the PsyQ 4.7 of Digimon Digital Card Battle: libapi, libc2 (`putchar`, `printf`, ...), libcard, libcd, libetc, libgpu, libgs, libgte, libmcrd, libpad (`PDENT2`, `PDDIRINI`, ...), libsnd, libspu; built with GCC 2.7.2 (a patched cc1) and maspsx | |
+| [Fancy2209/psyz](https://github.com/Fancy2209/psyz) | MIT for `nugget/`, `psyq2elf/`, `samples/`; AGPLv3 for `psyz/src/platform/`, `psyz/src/psyz/`; **no licence** for `psyz/include` and `psyz/src/psyq` (its PsyQ C, from sotn-decomp and psy-q-decomp) | | not used: its PsyQ code has no licence (the same code is in psy-q-decomp) |
+| [Xeeynamo/sotn-decomp](https://github.com/Xeeynamo/sotn-decomp) | AGPLv3 | `src/main/psxsdk/`: C for the PsyQ of Symphony of the Night (libapi, libc, libcard, libcd, libetc, libgpu, libgs, libgte, libsnd, libspu) | not used so far: the MIT sources cover the same modules, and AGPL code here would need the project's say |
+| [dpchamps-vibe-city/psyq-decompilation](https://github.com/dpchamps-vibe-city/psyq-decompilation) | **none** | a tooling scaffold, no PsyQ C | not used |
+
+| Module | Boot | Game | From |
+|---|---|---|---|
+| libapi `COUNTER` | `SetRCnt`, `func_8014ACF8` (`ResetRCnt`) | (4.3's, `make sdk`) | psy-q-decomp `src/api/counter.c`; this build has only these two |
 
 Splat finds the library functions' boundaries itself; `symbol_addrs.txt`
 gives sizes only for one-function objects (the BIOS call stubs, which
