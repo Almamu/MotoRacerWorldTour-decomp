@@ -837,3 +837,15 @@ an earlier sched block; no source form found gives either. The
 original's `0x304`/`0x308` slots are read only by the `DEL27`s' null
 tests; the vtables come from `$s1`/`$s3` (the inlines' pointers), as in
 ours.
+
+## Group D40 (tries, nothing kept)
+
+`CModuleMenuStart` (2 aligned, unchanged). `EnvMap27` written out with
+`c5 = p;` and a `do { } while (0)` before the vtable's store (the loop
+note's barrier, as group D20b's): 4 aligned, `an1`'s spill store again
+leaving its block (its copy, raised in sched1, sinks past the calls to
+the barrier). Holding it: a `do` after or before `an1`'s or `c4`'s
+statement, or both, 6-14; `an1`/`c4` initialised at the declaration (to
+lose the raise) changes nothing (the dead set is deleted first);
+`OPAQUE(an1)` after its set (120 aligned, the copy reloaded around the
+asm).
