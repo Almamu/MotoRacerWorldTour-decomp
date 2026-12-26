@@ -488,19 +488,17 @@ void BikeSoundStop(BikeSound *s) {
     }
 }
 
-#ifdef NON_MATCHING
-// 7 aligned (13 before group D10, 100 at first): the voices' bank passed through a second name
-// for its address after the stop (gSndWorldB: CSE kept the first call's high half in $s1 for the
-// later ones, which pushed the saved registers one along), and the table's entry read in each arm,
-// the gear set once before the test (the original's per-arm shifts, the table in $v1). The two
-// gear tables through small aliases (D_800C8350s, D_800C8340s: cc1 doesn't split a small symbol's
-// address, so each is one la, which keeps the original's order around the tests' branches; split,
-// the %hi went into another register and the first one above the compare's constant). The mode
-// in a local of its own, read after the speed and the gear and before the gear's store (read into
-// vol, which the volume reuses, it was kept in $s1). The -1 in a local (`none`, declared before g)
-// is kept in $s0 for the second test. Left: the mode and the speed swap $a0 and $a1 (global alloc).
+// The voices' bank through a second name for its address (gSndWorldB: with one name CSE kept the
+// first call's high half in $s1 for the later ones, which pushed the saved registers one along).
+// The tables declared small through asm labels (their addresses one unsplit la each, the
+// original's lui/addiu into the table's own register), the entry read once after the three arms
+// (with it read in each arm, the scheduler kept that load ahead of the speed's sign, which then
+// took a register the original leaves free), the speed's absolute value a variable of its own,
+// and the -1 in a local kept in $s0 for the second test.
 extern SfxWorld gSndWorldB asm("gSndWorld");
-extern short D_800C8350s asm("D_800C8350"), D_800C8340s asm("D_800C8340");
+extern short D_800C8350s asm("D_800C8350");
+extern short D_800C8340s asm("D_800C8340");
+extern short D_800C8330s asm("D_800C8330");
 /* The engine's sound: by the gear, its volume from the speed. */
 void BikeSoundUpdate(BikeSound *s, Bike46 *b) {
     Ride46 *r = b->m_30;
@@ -509,6 +507,7 @@ void BikeSoundUpdate(BikeSound *s, Bike46 *b) {
     int sp;
     int vol;
     int none;
+    int a;
     s8 g;
 
     if (r->m_158) {
@@ -517,28 +516,26 @@ void BikeSoundUpdate(BikeSound *s, Bike46 *b) {
     s->m_09 = s->m_08;
     {
         int n = func_80063A30(r);
-        int m;
 
+        s->m_08 = n;
         sp = r->m_110;
         g = n;
-        m = gSfxRaceKind;
-        s->m_08 = n;
-        if (m != 5) {
+        if (gSfxRaceKind != 5) {
             t = &D_800C8350s;
-            if (m == 1) {
+            if (gSfxRaceKind == 1) {
                 t = &D_800C8340s;
             }
-            k = t[g];
         } else {
-            k = D_800C8330[g];
+            t = &D_800C8330s;
         }
+        k = t[g];
     }
-    sp = (sp ^ (sp >> 31)) - (sp >> 31);
-    if (sp > 0) {
-        if (sp > 0x13FFF) {
+    a = (sp ^ (sp >> 31)) - (sp >> 31);
+    if (a > 0) {
+        if (a > 0x13FFF) {
             vol = 0x7F;
         } else {
-            vol = sp * 127 / 0x14000;
+            vol = a * 127 / 0x14000;
         }
     } else {
         vol = 0;
@@ -559,9 +556,6 @@ void BikeSoundUpdate(BikeSound *s, Bike46 *b) {
         StopVoice46(&s->m_04);
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_46", BikeSoundUpdate);
-#endif
 
 void BikeSoundBSetup(BikeSoundB *s) {
     BikeSoundSetup(s);
