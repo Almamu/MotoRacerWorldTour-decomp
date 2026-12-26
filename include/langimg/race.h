@@ -238,7 +238,8 @@ struct Race {
     s8 m_1E24[2]; // the bikes of mode 1 (chunk_31)
     s8 m_1E26[5]; // of mode 2
     s8 m_1E2B[1]; // of mode 3 (chunk_37 reads more)
-    u8 m_1E2C[0xD];
+    u8 m_1E2C[0xC];
+    s8 m_1E38;
     s8 m_1E39;
     short m_1E3A;
     void *m_1E3C;
