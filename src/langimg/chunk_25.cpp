@@ -13,39 +13,6 @@
 
 extern "C" {
 // An entry's flags: a 20-bit key and six 2-bit fields
-struct Bits25 {
-    u32 m_a : 2;
-    u32 m_b : 2;
-    u32 m_c : 2;
-    u32 m_d : 2;
-    int m_e : 2;
-    u32 m_f : 2;
-    int m_key : 20;
-};
-struct Elem25 {
-    int m_00;
-    int m_04;
-    int m_08;
-    int m_0C;
-    Bits25 m_10;
-};
-struct Src25 {
-    u8 m_00[0xA80];
-    int m_A80;
-};
-struct Own25 {
-    u8 m_00[0xA0];
-    Src25 *m_A0;
-};
-struct List25 {
-    int m_00;
-    int m_04;
-    Elem25 m_08[6];
-    int m_80; // how many
-    int m_84; // the current
-    int m_88; // the next found
-    Own25 *m_8C;
-};
 
 extern int D_800C4938;
 extern int D_800CBE90;
@@ -55,13 +22,6 @@ extern int gCModuleKeepVtableS __asm__("gCModuleKeepVtable");
 void __builtin_delete(void *p);
 void CobjetAnglesClear(void);
 
-void func_800449A8(List25 *l);
-int func_80044A14(List25 *l, int key, int a, int f, int b, int c, int x, int y, int z);
-int func_80044AFC(List25 *l, int i);
-int func_80044B88(List25 *l);
-int func_80044BF8(List25 *l);
-Elem25 *func_80044C54(List25 *l);
-Elem25 *func_80044C80(List25 *l, int key);
 int func_80044CBC(void);
 }
 
@@ -189,7 +149,7 @@ Entry25 *func_80040344(CModuleGameMenu *o, ScenePage *d, const char *name, int k
 void func_8004041C(CModuleGameMenu *o, ScenePage *d, const char *name);
 void func_8004047C(CModuleGameMenu *o, ScenePage *d, const char *name);
 s8 *Mr3Text(CModuleMr3 *w, int x);
-void func_8004316C(CModuleGameMenu *o, Run25 *r);
+void GameMenuFillResultPages(CModuleGameMenu *o, Run25 *r);
 }
 
 #ifdef NON_MATCHING
@@ -223,7 +183,7 @@ extern Seat gGameStateBySeat[1] __asm__("gGameState");
 /* The results' screens filled in, each by its definition's name: the
  * player's best lap and place, the places and times of a race, a duel's,
  * a bike's best lap, team and place, the run's best lap and course. */
-void func_8004316C(CModuleGameMenu *o, Run25 *r) {
+void GameMenuFillResultPages(CModuleGameMenu *o, Run25 *r) {
     char buf[16];
     Entry25 *e3[5];
     Entry25 *e2[5];
@@ -636,91 +596,91 @@ void func_8004316C(CModuleGameMenu *o, Run25 *r) {
     }
 }
 #else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_25", func_8004316C);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_25", GameMenuFillResultPages);
 #endif
 
-void func_800449A8(List25 *l) {
-    Elem25 *e = l->m_08;
+void GameMenuKeysInit(GameMenuKeys *l) {
+    GameMenuKey *e = l->m_keys;
     int i;
 
     for (i = 6; i != 0; i--) {
-        e->m_10.m_e = 0;
-        e->m_10.m_key = 0;
+        e->m_bits.m_e = 0;
+        e->m_bits.m_key = 0;
         e->m_00 = 0;
         e->m_04 = -1;
-        e->m_10.m_d = 0;
+        e->m_bits.m_d = 0;
         e->m_0C = -1;
-        e->m_10.m_a = 0;
-        e->m_10.m_c = 0;
+        e->m_bits.m_a = 0;
+        e->m_bits.m_c = 0;
         e++;
     }
     l->m_00 = -1;
     l->m_04 = -1;
-    l->m_80 = 0;
-    l->m_84 = -1;
-    l->m_88 = -1;
+    l->m_count = 0;
+    l->m_current = -1;
+    l->m_found = -1;
 }
 
 /* An entry added; returns its index. */
-int func_80044A14(List25 *l, int key, int a, int f, int b, int c, int x, int y, int z) {
-    if (l->m_80 < 5) {
-        Elem25 *e = &l->m_08[l->m_80];
+int GameMenuKeysAdd(GameMenuKeys *l, int key, void *a, int f, int b, int c, int x, int y, int z) {
+    if (l->m_count < 5) {
+        GameMenuKey *e = &l->m_keys[l->m_count];
 
         // The plain fields' stores between the bitfields' keep the flags word stored three
         // times, as the original (GCC drops a word's store when the next one follows).
-        e->m_00 = a;
-        e->m_10.m_e = 1;
-        e->m_10.m_key = key;
-        e->m_10.m_f = f;
+        e->m_00 = (int)a;
+        e->m_bits.m_e = 1;
+        e->m_bits.m_key = key;
+        e->m_bits.m_f = f;
         e->m_04 = b;
-        e->m_10.m_d = b != -1;
+        e->m_bits.m_d = b != -1;
         e->m_0C = c;
-        e->m_10.m_b = z;
-        e->m_10.m_a = y;
-        e->m_10.m_c = x;
-        l->m_80++;
+        e->m_bits.m_b = z;
+        e->m_bits.m_a = y;
+        e->m_bits.m_c = x;
+        l->m_count++;
     }
-    return l->m_80 - 1;
+    return l->m_count - 1;
 }
 
 /* The first entry from i on that's on (m_e) and set (m_00). */
-int func_80044AFC(List25 *l, int i) {
+int GameMenuKeysFindFrom(GameMenuKeys *l, int i) {
     int r = 0;
 
-    if (l->m_80 > 0 && i >= 0 && i < l->m_80) {
-        while (!l->m_08[i].m_10.m_e || !l->m_08[i].m_00) {
-            if (++i >= l->m_80) {
+    if (l->m_count > 0 && i >= 0 && i < l->m_count) {
+        while (!l->m_keys[i].m_bits.m_e || !l->m_keys[i].m_00) {
+            if (++i >= l->m_count) {
                 goto done;
             }
         }
-        l->m_88 = i;
+        l->m_found = i;
         r = 1;
     }
 done:
     return r;
 }
 
-int func_80044B88(List25 *l) {
+int GameMenuKeysFindNext(GameMenuKeys *l) {
     int r = 0;
 
-    if (l->m_00 != -1 && l->m_04 != -1 && l->m_84 >= l->m_04) {
-        r = func_80044AFC(l, l->m_00);
-    } else if (l->m_84 < l->m_80 - 1) {
-        r = func_80044AFC(l, l->m_84 + 1);
+    if (l->m_00 != -1 && l->m_04 != -1 && l->m_current >= l->m_04) {
+        r = GameMenuKeysFindFrom(l, l->m_00);
+    } else if (l->m_current < l->m_count - 1) {
+        r = GameMenuKeysFindFrom(l, l->m_current + 1);
     }
     return r;
 }
 
-int func_80044BF8(List25 *l) {
-    int k = l->m_8C->m_A0->m_A80;
+int GameMenuKeysFindCurrent(GameMenuKeys *l) {
+    int k = (int)l->m_owner->m_A0->m_page;
     int i = -1;
 
     if (k) {
-        Elem25 *e;
+        GameMenuKey *e;
 
         i = 5;
-        e = &l->m_08[4];
-        if (l->m_08[5].m_00 != k) {
+        e = &l->m_keys[4];
+        if (l->m_keys[5].m_00 != k) {
         next:
             if (--i >= 0) {
                 if (e->m_00 != k) {
@@ -730,23 +690,23 @@ int func_80044BF8(List25 *l) {
             }
         }
     }
-    l->m_84 = i;
+    l->m_current = i;
     return i;
 }
 
-Elem25 *func_80044C54(List25 *l) {
-    if (l->m_84 != -1) {
-        return &l->m_08[l->m_84];
+GameMenuKey *GameMenuKeysCurrent(GameMenuKeys *l) {
+    if (l->m_current != -1) {
+        return &l->m_keys[l->m_current];
     }
     return 0;
 }
 
-Elem25 *func_80044C80(List25 *l, int key) {
-    Elem25 *e;
+GameMenuKey *GameMenuKeysFind(GameMenuKeys *l, int key) {
+    GameMenuKey *e;
     int i;
 
-    for (i = 0, e = l->m_08; i < 6; i++) {
-        int k2 = e->m_10.m_key;
+    for (i = 0, e = l->m_keys; i < 6; i++) {
+        int k2 = e->m_bits.m_key;
 
         e++;
         if (k2 == key) {
@@ -773,23 +733,23 @@ CModuleKeep *CModuleKeepInit(CModuleKeep *k) {
     return k;
 }
 
-void func_80044D0C(CModuleKeep *k, int a) {
+void CModuleKeepStart(CModuleKeep *k, int a) {
     Clear25();
     CobjetAnglesClear();
-    func_8003FD4C(k, a);
+    CModuleStart(k, a);
 }
 
-void func_80044D70(CModuleKeep *k) {
+void CModuleKeepCreate(CModuleKeep *k) {
     Clear25();
-    func_8003FD2C(k);
+    CModuleCreate(k);
 }
 
-int func_80044DB8(CModuleKeep *k) {
+int CModuleKeepDraw(CModuleKeep *k) {
     Restore25(k);
     return 1;
 }
 
-int func_80044DFC(CModuleKeep *k) {
+int CModuleKeepFrame(CModuleKeep *k) {
     Restore25(k);
     if ((k->m_00b >> 7) && k->m_74) {
         CobjetListFindTops((CobjetList *)k->m_74);
@@ -798,28 +758,28 @@ int func_80044DFC(CModuleKeep *k) {
     return 1;
 }
 
-void func_80044E94(CModuleKeep *k) {
+void CModuleKeepStop(CModuleKeep *k) {
     Restore25(k);
 }
 
-void func_80044ED8(CModuleKeep *k) {
+void CModuleKeepDestroy(CModuleKeep *k) {
     Restore25(k);
-    func_8003FD54(k);
+    CModuleDestroy(k);
 }
 
-int func_80044F34(CModuleKeep *k) {
+int CModuleKeepDetach(CModuleKeep *k) {
     return 1;
 }
 
-int func_80044F3C(CModuleKeep *k, int force, int mode, va_list ap) {
+int CModuleKeepSetLayoutV(CModuleKeep *k, int force, int mode, va_list ap) {
     return DisplaySetLayout(DisplayTableGetDisplay(&gDisplayTable, k->m_display), force, mode, ap);
 }
 
-int func_80044F9C(CModuleKeep *k, int force, int mode, ...) {
+int CModuleKeepSetLayout(CModuleKeep *k, int force, int mode, ...) {
     va_list ap;
 
     va_start(ap, mode);
-    return func_80044F3C(k, force, mode, ap);
+    return CModuleKeepSetLayoutV(k, force, mode, ap);
 }
 
 void CModuleKeepDelete(CModuleKeep *k, int flags) {

@@ -97,7 +97,7 @@ void func_80057814(CModuleMr3 *o, int k, RaceEntry *b, int g, int f);
 extern char D_800C68FC[];
 void func_8004FFE4(Race *r, int a);
 void ReplayInputAddEvent(void *c, int a, int b);
-void func_80042FF0(CModuleGameMenu *o, char *name, int x, int y, int e, int force, int g);
+void GameMenuShowCaption(CModuleGameMenu *o, char *name, int x, int y, int e, int force, int g);
 void func_800591D4(CModuleMr3 *o);
 int func_80058FCC(CModuleMr3 *o);
 void func_80058070(CModuleMr3 *o);
@@ -328,7 +328,7 @@ void func_80057814(CModuleMr3 *o, int k, RaceEntry *b, int g, int f) {
                     if ((u32)(r->m_10->m_state - 1) < 3 && gGameTrack != 14) {
                         x = gGameTrack != 15;
                     }
-                    func_80042FF0(o->m_B8, D_800C68AC, 5000, 1, (int)gp, 0, x);
+                    GameMenuShowCaption(o->m_B8, D_800C68AC, 5000, 1, (int)gp, 0, x);
                 }
             }
         }
@@ -1111,7 +1111,7 @@ void func_800591D4(CModuleMr3 *race) {
                     if ((u32)(r->m_10->m_state - 1) < 3 && gGameTrack != 14) {
                         f = gGameTrack != 15;
                     }
-                    func_80042FF0(o->m_B8, D_800C68FC, 3000, 0, on, 0, f);
+                    GameMenuShowCaption(o->m_B8, D_800C68FC, 3000, 0, on, 0, f);
                     D_800CB3C4 = on;
                 }
             }

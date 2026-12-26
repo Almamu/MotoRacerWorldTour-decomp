@@ -318,7 +318,7 @@ none better.
 
 ## Group 1al
 
-`func_80049C14` (7 aligned) and chunk_27's `func_80046F2C` (25) share the
+`func_80049C14` (7 aligned) and chunk_27's `CModuleMenuStart` (25) share the
 class table's code (runs of 60, 57, 49, 47 opcodes; issue-28's Group 1al):
 both builds already right there, nothing to lend either way.
 

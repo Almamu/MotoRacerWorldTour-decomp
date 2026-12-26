@@ -122,9 +122,9 @@ void func_800557C4(CModuleMr3 *o);
 void *SceneFindPage(void *s, const char *name);
 void *func_80040178(CModuleGameMenu *o, void *h, const char *name, ...);
 void func_80048CFC(CModuleMr3 *o);
-void func_80042FC0(CModuleGameMenu *o, const char *name, int idx, int x);
+void GameMenuOpenMenu(CModuleGameMenu *o, const char *name, int idx, int x);
 void func_8004FFE4(Race *r, int a);
-void func_80041E10(CModuleGameMenu *o, Race *r);
+void GameMenuFillScore(CModuleGameMenu *o, Race *r);
 Step36 *func_80052120(void *s);
 int func_80051EA4(void *s, CModuleMr3 *o);
 void HudListRemoveId(void *c, int id);
@@ -171,13 +171,13 @@ int func_80059FAC(CModuleMr3 *o) {
                 func_80040178(o->m_B8, h, D_800C6920, buf);
                 sprintf(buf, D_800C691C, D_800D5FC4);
                 func_80040178(o->m_B8, h, D_800C692C, buf);
-                func_80042FC0(o->m_B8, D_800C690C, 6, 0);
+                GameMenuOpenMenu(o->m_B8, D_800C690C, 6, 0);
             } else if (gGameMode != 2) {
                 if (gGameMode == 4) {
-                    func_80042FC0(o->m_B8, D_800C6938, 0, 0);
+                    GameMenuOpenMenu(o->m_B8, D_800C6938, 0, 0);
                 }
             } else {
-                func_80042FC0(o->m_B8, D_800C6948, 6, 0);
+                GameMenuOpenMenu(o->m_B8, D_800C6948, 6, 0);
             }
             v = (VtEntry36 *)&o->m_vtable[22];
             ((void (*)(void *, int))v->m_func)((char *)o + v->m_delta, 0);
@@ -219,33 +219,33 @@ int func_8005A148(CModuleMr3 *o) {
                 int m = gGameFlagIndex;
 
                 if (k != -1) {
-                    func_80042FC0(o->m_B8, D_800C695C, 1, 0);
+                    GameMenuOpenMenu(o->m_B8, D_800C695C, 1, 0);
                 } else if (ChampAtLastRace(a, c)) {
                     if (place < 3) {
                         if (m != k) {
-                            func_80042FC0(o->m_B8, D_800C695C, 1, 0);
+                            GameMenuOpenMenu(o->m_B8, D_800C695C, 1, 0);
                         } else if (ChampAtLastStage(c)) {
-                            func_80042FC0(o->m_B8, D_800C695C, 1, 0);
+                            GameMenuOpenMenu(o->m_B8, D_800C695C, 1, 0);
                         } else {
-                            func_80042FC0(o->m_B8, D_800C696C, 1, 0);
+                            GameMenuOpenMenu(o->m_B8, D_800C696C, 1, 0);
                         }
                     } else {
-                        func_80042FC0(o->m_B8, D_800C695C, 1, 0);
+                        GameMenuOpenMenu(o->m_B8, D_800C695C, 1, 0);
                     }
                 } else {
-                    func_80042FC0(o->m_B8, D_800C696C, 1, 0);
+                    GameMenuOpenMenu(o->m_B8, D_800C696C, 1, 0);
                 }
                 break;
             }
             case 4:
                 if (!b->m_41) {
                     if (D_800D5F2C >= *D_800C9EEC - 1) {
-                        func_80042FC0(o->m_B8, D_800C6980, 0, 0);
+                        GameMenuOpenMenu(o->m_B8, D_800C6980, 0, 0);
                     } else {
-                        func_80042FC0(o->m_B8, D_800C696C, 0, 0);
+                        GameMenuOpenMenu(o->m_B8, D_800C696C, 0, 0);
                     }
                 } else {
-                    func_80042FC0(o->m_B8, D_800C6938, 0, 0);
+                    GameMenuOpenMenu(o->m_B8, D_800C6938, 0, 0);
                 }
                 break;
             default:
@@ -273,11 +273,11 @@ int func_8005A148(CModuleMr3 *o) {
                         TimeToStr(buf, q->m_04, 0);
                         func_80040178(o->m_B8, h, D_800C6990, buf);
                     }
-                    func_80042FC0(o->m_B8, D_800C690C, 2, 0);
+                    GameMenuOpenMenu(o->m_B8, D_800C690C, 2, 0);
                 } else if (o->m_race->m_00 & 0x54) {
-                    func_80042FC0(o->m_B8, D_800C6948, 2, 0);
+                    GameMenuOpenMenu(o->m_B8, D_800C6948, 2, 0);
                 } else {
-                    func_80042FC0(o->m_B8, D_800C6998, 2, 0);
+                    GameMenuOpenMenu(o->m_B8, D_800C6998, 2, 0);
                 }
                 break;
             }
@@ -405,8 +405,6 @@ void func_8006FE5C(int *a);
 void func_8004FE88(Race *r);
 void func_800A0248(List36 *l);
 void func_80048CF4(CModuleMr3 *o, char *name, int *v, int a);
-void func_800449A8(void *l);
-int func_80044A14(void *l, int key, void *a, int f, int b, int c, int x, int y, int z);
 int func_800B6318(void);
 void func_800A6788(int a, int b);
 void HudFeedClear(void *a);
@@ -490,7 +488,7 @@ void func_8005A59C(CModuleMr3 *o) {
         ok = ((Pl36 *)o->m_2FC)->m_F4 && ((Pl36 *)o->m_2FC)->m_F0 > 0;
     }
     if (ok) {
-        void *l;
+        GameMenuKeys *l;
         int music;
 
         D_800CB3BC = 0;
@@ -532,19 +530,19 @@ void func_8005A59C(CModuleMr3 *o) {
         if (!o->m_304) {
             func_80048CF4(o, D_800C6818, &D_800D5F04, -1);
         }
-        l = o->m_B8->m_A8;
-        func_800449A8(l);
+        l = &o->m_B8->m_keys;
+        GameMenuKeysInit(l);
         if (!(o->m_race->m_00 & 0xA8) && !o->m_304) {
-            func_80044A14(l, 2, SceneFindPage(o->m_B8->m_A0, D_800C6A18), 0, 20000, 14, 0, 1, 1);
-            func_80044A14(l, 1, SceneFindPage(o->m_B8->m_A0, D_800C6A28), 0, 5000, -1, 1, 0, 1);
+            GameMenuKeysAdd(l, 2, SceneFindPage(o->m_B8->m_A0, D_800C6A18), 0, 20000, 14, 0, 1, 1);
+            GameMenuKeysAdd(l, 1, SceneFindPage(o->m_B8->m_A0, D_800C6A28), 0, 5000, -1, 1, 0, 1);
             if (InRace36(o->m_race) >= 2 || (o->m_race->m_00 & 0x102)) {
-                func_80044A14(l, 3, SceneFindPage(o->m_B8->m_A0, D_800C6A34), 0, 20000, 15, 0, 1,
-                              1);
+                GameMenuKeysAdd(l, 3, SceneFindPage(o->m_B8->m_A0, D_800C6A34), 0, 20000, 15, 0, 1,
+                                1);
             }
-            func_80044A14(l, 5, SceneFindPage(o->m_B8->m_A0, D_800C6A44), 0, -1, -1, 0, 0, 1);
+            GameMenuKeysAdd(l, 5, SceneFindPage(o->m_B8->m_A0, D_800C6A44), 0, -1, -1, 0, 0, 1);
             if (gGameMode == 8) {
-                func_80044A14(l, 4, SceneFindPage(o->m_B8->m_A0, D_800C6A50), 0, 20000, -1, 0, 0,
-                              1);
+                GameMenuKeysAdd(l, 4, SceneFindPage(o->m_B8->m_A0, D_800C6A50), 0, 20000, -1, 0, 0,
+                                1);
             }
         }
         if (o->m_304) {

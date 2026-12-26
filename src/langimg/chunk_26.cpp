@@ -55,8 +55,8 @@ extern char D_800C5804[]; // the default name
 void __builtin_delete(void *p);
 void __builtin_vec_delete(void *p);
 
-void func_80046A74(CModuleMenu *o);
-void func_80046870(CModuleMenu *o, int f);
+void CModuleMenuSetupScene(CModuleMenu *o);
+void CModuleMenuLoad(CModuleMenu *o, int f);
 extern char D_800C5810[], D_800C5830[], D_800C5850[], D_800C585C[];
 int func_800955C4(int a, const char *name);
 void func_80046B78(CModuleMenu *o);
@@ -127,7 +127,7 @@ int ModuleRunnerRunMessages(ModuleRunner *o) {
                         }
                     }
                     if (m->m_14) {
-                        func_8003FDD4(m->m_14);
+                        CModuleClearDisplay(m->m_14);
                         VCALLV(m->m_14, 6);
                         ModuleRunnerRemove(o, m->m_14);
                     }
@@ -182,7 +182,7 @@ int ModuleRunnerRunMessages(ModuleRunner *o) {
                         if (VCALL1(x, 2, (int)m->m_20)) {
                             if (ModuleRunnerAdd((ModuleRunner *)&gModuleRunnerS, x, m->m_1C, -1,
                                                 (int)m->m_20)) {
-                                if (func_8003FD5C(x, *m->m_20)) {
+                                if (CModuleSetDisplay(x, *m->m_20)) {
                                     x->m_00 = m->m_24 | 0x80;
                                 } else {
                                     ModuleRunnerRemove(o, x);
@@ -209,7 +209,7 @@ int ModuleRunnerRunMessages(ModuleRunner *o) {
                     m->m_0C = 0;
                     break;
                 case 3:
-                    func_8003FD5C(m->m_14, (int)m->m_20);
+                    CModuleSetDisplay(m->m_14, (int)m->m_20);
                     break;
                 case 4:
                     m->m_14->m_sub = (int)m->m_20;
@@ -240,7 +240,7 @@ int ModuleRunnerRunMessages(ModuleRunner *o) {
                                                                   x, o->m_slots.m_10[i], -1,
                                                                   o->m_slots.m_0C[i])) {
                                             made++;
-                                            if (func_8003FD5C(x, *(int *)o->m_slots.m_0C[i])) {
+                                            if (CModuleSetDisplay(x, *(int *)o->m_slots.m_0C[i])) {
                                                 x->m_00 = o->m_slots.m_14[i] | 0x80;
                                             } else {
                                                 ModuleRunnerRemove(o, x);
@@ -266,7 +266,7 @@ int ModuleRunnerRunMessages(ModuleRunner *o) {
                     } else if (gone == o->m_slots.m_18) {
                         if (VCALL(l, 3)) {
                             for (i = 0; i < o->m_slots.m_18; i++) {
-                                func_8003FDD4((CModule *)o->m_slots.m_08[i]);
+                                CModuleClearDisplay((CModule *)o->m_slots.m_08[i]);
                                 VCALLV((CModule *)o->m_slots.m_08[i], 6);
                                 ModuleRunnerRemove(o, (CModule *)o->m_slots.m_08[i]);
                             }
@@ -341,7 +341,7 @@ int ModuleRunnerFrame(ModuleRunner *o) {
         do {
             x = l->m_obj;
             if (x->m_life != -1 && o->m_2AC - x->m_start >= x->m_life) {
-                func_8003FDD4(x);
+                CModuleClearDisplay(x);
                 ModuleRunnerRemove(o, x);
             }
         } while ((l = l->m_next));
@@ -623,7 +623,7 @@ int ModuleRunnerRemoveKind(ModuleRunner *o, int kind) {
         ModuleNode *next = n->m_next;
 
         if (kind == 0x13 || n->m_obj->m_kind == kind) {
-            func_8003FDD4(n->m_obj);
+            CModuleClearDisplay(n->m_obj);
             VCALLV(n->m_obj, 6);
             ModuleRunnerRemove(o, n->m_obj);
         }
@@ -796,7 +796,7 @@ void CModuleMenuDelete(CModuleMenu *o, int f) {
     CModuleDelete(o, f);
 }
 
-void func_80046870(CModuleMenu *o, int f) {
+void CModuleMenuLoad(CModuleMenu *o, int f) {
     if (f & 1) {
         if (o->m_B4) {
             VrmLoad(D_800C5810);
@@ -808,7 +808,7 @@ void func_80046870(CModuleMenu *o, int f) {
         int v;
         Scene *st;
 
-        func_80046A74(o);
+        CModuleMenuSetupScene(o);
         FontSetKerning((Font *)D_800CC030.m_C0, (u16)func_800955C4((int)gKernTables, D_800C5850),
                        0x15E);
         v = (u16)func_800955C4((int)gKernTables, D_800C585C);
@@ -835,7 +835,7 @@ void func_80046870(CModuleMenu *o, int f) {
 }
 
 /* The stage given the race's settings. */
-void func_80046A74(CModuleMenu *o) {
+void CModuleMenuSetupScene(CModuleMenu *o) {
     o->m_A4->m_images[0] = 0;
     o->m_A4->m_images[1] = (void *)D_800CC030.m_E8[0];
     o->m_A4->m_images[2] = (void *)D_800CC030.m_E8[1];

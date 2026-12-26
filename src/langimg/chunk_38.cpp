@@ -232,7 +232,7 @@ static inline RaceEntry *Bike38At(Race *r, int k) {
 
 #ifdef NON_MATCHING
 // Written in full: with the tables (gReplayPathPlayed, gReplayPathRecorded) declared as small objects their addresses are one `la` each, rebuilt for each call as the original's, and the size is the original's (614 instructions); left: the race and its argument in other saved registers from the start ($s4/$s1 against $s2/$s0) and the cameras' copy loop kept in other registers (504 off, from 529).
-int func_80044D0C__ret(CModuleMr3 *o, Arg38 *c) __asm__("func_80044D0C");
+int func_80044D0C__ret(CModuleMr3 *o, Arg38 *c) __asm__("CModuleKeepStart");
 int Mr3Start(CModuleMr3 *o, Arg38 *c) {
     int r = 1;
     int i, n;

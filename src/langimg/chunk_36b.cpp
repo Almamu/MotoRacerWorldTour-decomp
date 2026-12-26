@@ -98,9 +98,9 @@ void func_800557C4(CModuleMr3 *o);
 void *SceneFindPage(void *s, const char *name);
 void *func_80040178(CModuleGameMenu *o, void *h, const char *name, ...);
 void func_80048CFC(CModuleMr3 *o);
-void func_80042FC0(CModuleGameMenu *o, const char *name, int idx, int x);
+void GameMenuOpenMenu(CModuleGameMenu *o, const char *name, int idx, int x);
 void func_8004FFE4(Race *r, int a);
-void func_80041E10(CModuleGameMenu *o, Race *r);
+void GameMenuFillScore(CModuleGameMenu *o, Race *r);
 Step36 *func_80052120(void *s);
 int func_80051EA4(void *s, CModuleMr3 *o);
 void HudListRemoveId(void *c, int id);
@@ -127,11 +127,11 @@ int func_80059CD4(CModuleMr3 *o) {
     int r = 0;
     Race *run;
 
-    if (o->m_B8->m_13C == 3 || o->m_B8->m_130 != -1) {
+    if (o->m_B8->m_13C == 3 || o->m_B8->m_keys.m_found != -1) {
         if (!(o->m_race->m_00 & 0x3D)) {
             func_8004FFE4(o->m_race, o->m_304);
         }
-        func_80041E10(o->m_B8, o->m_race);
+        GameMenuFillScore(o->m_B8, o->m_race);
         run = o->m_race;
     } else {
         run = o->m_race;

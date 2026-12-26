@@ -254,7 +254,7 @@ glabel func_8005A59C
     /* 4912C 8005A91C B800828E */  lw         $v0, 0xB8($s4)
     /* 49130 8005A920 00000000 */  nop
     /* 49134 8005A924 A8005124 */  addiu      $s1, $v0, 0xA8
-    /* 49138 8005A928 6A12010C */  jal        func_800449A8
+    /* 49138 8005A928 6A12010C */  jal        GameMenuKeysInit
     /* 4913C 8005A92C 21202002 */   addu      $a0, $s1, $zero
     /* 49140 8005A930 7803838E */  lw         $v1, 0x378($s4)
     /* 49144 8005A934 00000000 */  nop
@@ -283,7 +283,7 @@ glabel func_8005A59C
     /* 491A0 8005A990 1400A3AF */  sw         $v1, 0x14($sp)
     /* 491A4 8005A994 1800A0AF */  sw         $zero, 0x18($sp)
     /* 491A8 8005A998 1C00B0AF */  sw         $s0, 0x1C($sp)
-    /* 491AC 8005A99C 8512010C */  jal        func_80044A14
+    /* 491AC 8005A99C 8512010C */  jal        GameMenuKeysAdd
     /* 491B0 8005A9A0 2000B0AF */   sw        $s0, 0x20($sp)
     /* 491B4 8005A9A4 B800838E */  lw         $v1, 0xB8($s4)
     /* 491B8 8005A9A8 0C80053C */  lui        $a1, %hi(D_800C6A28)
@@ -300,7 +300,7 @@ glabel func_8005A59C
     /* 491E4 8005A9D4 1400A3AF */  sw         $v1, 0x14($sp)
     /* 491E8 8005A9D8 1800B0AF */  sw         $s0, 0x18($sp)
     /* 491EC 8005A9DC 1C00A0AF */  sw         $zero, 0x1C($sp)
-    /* 491F0 8005A9E0 8512010C */  jal        func_80044A14
+    /* 491F0 8005A9E0 8512010C */  jal        GameMenuKeysAdd
     /* 491F4 8005A9E4 2000B0AF */   sw        $s0, 0x20($sp)
     /* 491F8 8005A9E8 7803878E */  lw         $a3, 0x378($s4)
     /* 491FC 8005A9EC 21200000 */  addu       $a0, $zero, $zero
@@ -343,7 +343,7 @@ glabel func_8005A59C
     /* 49284 8005AA74 1400A3AF */  sw         $v1, 0x14($sp)
     /* 49288 8005AA78 1800A0AF */  sw         $zero, 0x18($sp)
     /* 4928C 8005AA7C 1C00A8AF */  sw         $t0, 0x1C($sp)
-    /* 49290 8005AA80 8512010C */  jal        func_80044A14
+    /* 49290 8005AA80 8512010C */  jal        GameMenuKeysAdd
     /* 49294 8005AA84 2000A8AF */   sw        $t0, 0x20($sp)
   .L8005AA88:
     /* 49298 8005AA88 B800828E */  lw         $v0, 0xB8($s4)
@@ -361,7 +361,7 @@ glabel func_8005A59C
     /* 492C8 8005AAB8 1400B0AF */  sw         $s0, 0x14($sp)
     /* 492CC 8005AABC 1800A0AF */  sw         $zero, 0x18($sp)
     /* 492D0 8005AAC0 1C00A0AF */  sw         $zero, 0x1C($sp)
-    /* 492D4 8005AAC4 8512010C */  jal        func_80044A14
+    /* 492D4 8005AAC4 8512010C */  jal        GameMenuKeysAdd
     /* 492D8 8005AAC8 2000B2AF */   sw        $s2, 0x20($sp)
     /* 492DC 8005AACC 0D80033C */  lui        $v1, %hi(gGameMode)
     /* 492E0 8005AAD0 405F638C */  lw         $v1, %lo(gGameMode)($v1)
@@ -382,7 +382,7 @@ glabel func_8005A59C
     /* 4931C 8005AB0C 1400B0AF */  sw         $s0, 0x14($sp)
     /* 49320 8005AB10 1800A0AF */  sw         $zero, 0x18($sp)
     /* 49324 8005AB14 1C00A0AF */  sw         $zero, 0x1C($sp)
-    /* 49328 8005AB18 8512010C */  jal        func_80044A14
+    /* 49328 8005AB18 8512010C */  jal        GameMenuKeysAdd
     /* 4932C 8005AB1C 2000B2AF */   sw        $s2, 0x20($sp)
   .L8005AB20:
     /* 49330 8005AB20 0403828E */  lw         $v0, 0x304($s4)

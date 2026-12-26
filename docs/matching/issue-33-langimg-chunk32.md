@@ -238,7 +238,7 @@ The flag is still a store-flag where the original branches.
 
 ## Wave 8 (group 3l)
 
-`func_8005215C`: 17 to 14 off, `func_80044DB8` called as returning `int`
+`func_8005215C`: 17 to 14 off, `CModuleKeepDraw` called as returning `int`
 (an asm-labelled alias, `tools/sweep.py ret`). Left: the flag passed to
 `func_8008388C` is still a store-flag where the original branches. Tried
 (all keep the store-flag, 17 or 292 off): `c = 0` set first and `if (m)

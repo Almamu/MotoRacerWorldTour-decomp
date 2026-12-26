@@ -16,7 +16,7 @@ chunk_23's kind, its vtable at 0x68) and its run's bikes:
   value at 0x1DF4 is under -4000 (`func_80059ECC`); the state of the
   object at 0xB8, the run's list entries copied into `D_800C9EE0`'s
   table and the current step's checks (`func_80059CD4`); a definition
-  started by name by the game mode (chunk_24's `func_80042FC0`), then two
+  started by name by the game mode (chunk_24's `GameMenuOpenMenu`), then two
   of its virtual functions (`func_80059FAC`).
 
 One file, `src/langimg/chunk_36.cpp`, 0x800593CC-0x8005B788.
@@ -156,7 +156,7 @@ wants a cut (a chunk_36c with GCSE on).
 and parked with the original's length and frame, 802 differing, mostly
 registers. It's the race (re)started: the race's settings registered with
 `func_80048CF4` on the first start, the HUD's messages set up through
-`func_80044A14`, the tune chosen (from `D_800CB3A0`'s tables in a replay,
+`GameMenuKeysAdd`, the tune chosen (from `D_800CB3A0`'s tables in a replay,
 otherwise at random from five tables copied from rodata by the track's
 kind), the race's flag word at `m_498` (bitfields), cameras, racers and
 bikes' slots reset, and `m_2F8` counted up. When a replay can't start,
@@ -229,7 +229,7 @@ flags chunk_36 has) it was 9 off aligned, against 12 with chunk_36b's
 - The 0xA8 branch's `func_80040178(o->m_B8, h, D_800C6990, buf)`, after
   `if (run->m_00 == 0x20) ... else ...`, written at the end of each arm.
   Once after the join, it is in one block with the next call,
-  `func_80042FC0(o->m_B8, D_800C690C, 2, 0)`, and the first scheduling
+  `GameMenuOpenMenu(o->m_B8, D_800C690C, 2, 0)`, and the first scheduling
   pass puts that call's `o->m_B8` load (which depends on the call before
   it) after the name and the 2. So the branch didn't end like the other
   two and wasn't cross-jumped onto their shared `li $a2, 2`. With the
@@ -267,7 +267,7 @@ so none were kept.
 ## Wave 10 (group 3n)
 
 The greedy sweep (aligned) on `func_8005A59C`, 91 to 72 aligned: chunk_36c
-declares `func_80044A14` as returning `int` (chunk_25's definition does;
+declares `GameMenuKeysAdd` as returning `int` (chunk_25's definition does;
 it was `void` here), a `do` around `o->m_498->m_c = 0`, and the
 `Mr3ResetEntry` call before the store `a[i] = i` (the array isn't the
 call's), in a `do`. Its last round's `func_8004C38C` as `int` was
