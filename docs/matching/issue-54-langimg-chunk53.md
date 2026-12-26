@@ -232,6 +232,12 @@ changed. Tried first and not kept: the high half in C (`mask =
 0x7FC70000;`) and only the `ori` as an `asm`, 34 off, the mask moving to
 `$s3`. Whether the asms are volatile doesn't matter.
 
+D35b replaced the two asms with C: `mask = 0x7FC70000; OPAQUE(mask); g =
+f; mask |= 0xE000;`. Combine puts the constant into the `OPAQUE`'s input
+and reload loads it just before the asm, so the `OPAQUE` has to go before
+the copy; after it, the copy comes first (2 off each). All four still
+match.
+
 ### The code-table loops (third wave, batch 2)
 
 `func_8007C978`, `func_8007CC3C` and `func_8007CEB4` match. They are the

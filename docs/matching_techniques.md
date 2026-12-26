@@ -7723,21 +7723,29 @@ two (or two merged into one).
   `andi` and a branch on non-zero; where the original has `sra`, `andi`,
   `beqz` (chunk_53's quads, signed flags) it's the bit tested for the
   other branch: `if ((k >> 30) & 1) { ... } else { continue; }`.
-- **A constant's two halves as two `asm`s.** chunk_53's four quad loops
-  (`func_8007B3C0`, `func_8007B870`, `func_8007BD1C`, `func_8007C4EC`)
-  set the flags mask with `lui $s2, 0x7FC7`, then copy the face pointer
-  (`addu $t5, $a3, $zero`), then `ori $s2, $s2, 0xE000`. GCC splits
-  `int mask = 0x7FC7E000;` into the same two insns, but both scheduling
-  passes break ties on position and kept them together, before or after
-  the copy, for every order of the declarations (the permuter found
-  nothing either). Two plain `asm`s with the copy written between them
-  (`LUI53(mask, 0x7FC7); g = f; ORI53(mask, 0xE000);`, the second taking
-  the first's output through a `"0"` constraint) matched all four; volatile
-  or not makes no difference here. `mask = 0x7FC70000;` in C with only
-  the `ori` as an `asm` doesn't: the mask then takes another register
-  (34 off). The asm is a workaround (the original presumably had the
-  constant in C, scheduled with a stall these loops don't get), kept with
-  a comment saying so (third wave; issue-54-langimg-chunk53.md).
+- **A constant's two halves around another insn: the high half, `OPAQUE`,
+  then the low half.** chunk_53's four quad loops (`func_8007B3C0`,
+  `func_8007B870`, `func_8007BD1C`, `func_8007C4EC`) set the flags mask
+  with `lui $s2, 0x7FC7`, then copy the face pointer (`addu $t5, $a3,
+  $zero`), then `ori $s2, $s2, 0xE000`. GCC splits `int mask =
+  0x7FC7E000;` into the same two insns, but both scheduling passes break
+  ties on position and kept them together, before or after the copy, for
+  every order of the declarations (the permuter found nothing either).
+  They matched first (#363) with the halves as two instruction-emitting
+  `asm`s; D35b replaced those with C:
+  `mask = 0x7FC70000; OPAQUE(mask); g = f; mask |= 0xE000;`.
+  `OPAQUE` stops CSE folding the or into one constant. The place of the
+  `OPAQUE` is what matters: combine substitutes the constant into the
+  asm's (tied) input, and reload then loads it into the mask's register
+  right before the asm, so the `lui` lands wherever the `OPAQUE` is.
+  With the `OPAQUE` after the copy (`mask = 0x7FC70000; g = f;
+  OPAQUE(mask); mask |= 0xE000;`), the copy came first (2 off each); a
+  `DELAY_SLOT_BARRIER()` after the set didn't help, for the same reason.
+  A second `OPAQUE`, or a `KEEP_LIVE(mask)` after the set, gave the mask
+  another register (16 to 49 off). So when a constant set seems to move
+  past an `asm` that reads it, look at the `.combine` dump: the set may
+  have been folded into the asm and rebuilt by reload
+  (issue-54-langimg-chunk53.md).
 - **A constant rebuilt in the loop: read it through a pointer set at the
   top.** chunk_53's code-table loops (`func_8007CC3C`, `func_8007CEB4`)
   hoist all their constants into saved registers but load the scratchpad's
