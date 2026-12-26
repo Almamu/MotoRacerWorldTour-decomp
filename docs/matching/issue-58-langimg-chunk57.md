@@ -72,7 +72,7 @@ with it).
 | `func_80084720` | parked | the progress gauge: 180 off, 78 aligned |
 | `func_80084B1C` | matches | the dashboard |
 | `func_80084D58` | matches | a text drawn while bit 8 of the clock is set |
-| `func_80084E1C` | parked | the map's edge markers: 257 off (164 aligned), registers |
+| `func_80084E1C` | matches | the map's edge markers (group D32) |
 
 ## Group C, continued
 
@@ -963,3 +963,48 @@ apply: the function makes no call, so no set has an anti-dependence on
 a call to lose. The c arm still needs the 0x10 sum's luid below the
 0x04 sum's with its store after the 0x04 store, which is what group
 D28b's twice-set pointer forms do; they move the registers (42-55).
+
+## Group D32
+
+`func_80084E1C` matches (92 aligned before). Each step, in the order
+taken (aligned counts by `tools/try_func.py --aligned`):
+
+- The first packet's tag stored before its colour in arm 1 (`q[0] =
+  0x4000000;` then `q[1] = col | 0x22000000;`): the loop pass hoists the
+  two constants in that order, so 0x4000000 lives longer and takes `$t8`,
+  0x22000000 `$t7`, as the original's (92 to 86).
+- One pointer, `m`, for the markers and then the list (`for (m = list;
+  ...)`): the original has both in `$t2` (variable reuse; 85). With it,
+  `D_800C8B58[s]`'s hoisted address outranked `D_800C8A60`'s by a few
+  insns of life and took `$t9`, moving every constant down a register;
+  reading the shift through a pointer (`int *sh = &D_800C8B58[s];`, a
+  local of the `if (show & bit)` block) puts it back in `$s1` after the
+  `1` (74 with the pointer before the loop, 21 in the block).
+- `*bp++ = b->m_30;` first in the marker's block, before the bitfield
+  stores (74 to 66): the original loads `m_30` first. (Group D22 tried
+  every order of those statements with two pointers; with one, first is
+  right.)
+- Each arm's packets through pointers of their own (`u32 *t` for the
+  POLY_F3, `u32 *r` for the draw mode, the join's `q = r;` at each arm's
+  end): the original's first packet is in `$a2` in arm 1 and `$a1` in
+  arm 2, so they are not one variable (66 to 48).
+- In arm 2 the triangle's top y in `y2` and its bottom (`y2 + 6`) in `y`:
+  the original keeps the two y values in the same pair of registers in
+  both arms, arm 1's centre in `y`'s and arm 2's top in `y2`'s (36 to
+  23, with the pin below).
+- `edge = fl >> 1; edge &= 1;` in two statements: sched1 then computes
+  `edge` before `show` (as the original, `edge` in `$t0` while `show`'s
+  shift has `$v0`), and the pin of `fl` to `$v1` from group D22 is no
+  longer needed (21 to 17; without the split, every order of the two
+  declarations gave the same schedule).
+- Two pins, `r` to `$a0` and `q` to `$v0` (48 to 36 for `r`, 17 to 0
+  for `q`). The original copies the draw mode's pointer (`$a0`) into the
+  join's (`$v0`) in each arm and steps the copy at the join (`addu $v0,
+  $a0, $zero` in arm 1's `j` delay slot, `addiu $v0, $v0, 8` at the
+  join). Plain, `q` and `r` share `$v1` and the step is folded into each
+  arm; `r` pinned alone still has the step folded (`addiu $v0, $a0, 8`)
+  and the second `ADD_PRIM57`'s `ot` in `$v0` where the original has
+  `$v1`. With `q` pinned to `$v0` too, `ot` can't have `$v0`, the copy
+  stays, and it matches. Without the `r` pin it is 62 aligned.
+  Copying `q = r` before the second link (inside its block, before or after
+  the `gPacketNext` store) put `q` in the asm's input instead (37-51).
