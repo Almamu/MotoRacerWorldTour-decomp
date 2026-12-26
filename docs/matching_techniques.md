@@ -2747,6 +2747,17 @@ register of its own and the registers around it change.
   above the test, `if (b->m_58 == two)`. chunk_14's `MotoLanding` (3
   off to 0); where it is set matters (see "Keep an address out of a
   branch's delay slot").
+- **A constant in the result's own register: set it first, then or
+  into it.** When the original loads a constant into the register of the
+  variable it ends up in (`lui $t4, 0x6400` then `or $t4, $v0, $t4`,
+  where `$t4` is a global `col`), the source set the variable to the
+  constant and then changed it in place: `col = 0x64000000; col |= v >>
+  8;`. `col = (v >> 8) | 0x64000000;` puts the constant in a temporary
+  (local alloc can't tie a temporary to a global pseudo). When the
+  original ors into the other operand's register instead (`or $v1, $v1,
+  $a0`, the constant in `$a0` loaded first), give both operands locals
+  set before the stores: chunk_55's `FontDraw` (group D9b, 29 to 20
+  aligned with the two, each in a `do { } while (0)`).
 - **A constant compared in a loop.** chunk_33's `func_800550C0` loads the
   1 its loop compares with before zeroing the count; `one = 1;` written
   there and compared with (`== one`) matched, a literal 1 was loaded after

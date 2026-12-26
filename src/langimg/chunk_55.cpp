@@ -442,6 +442,11 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_55", FontDrawKerned);
  * code 1 and three bytes its colour, code 2 and a byte an icon; the box it
  * took to r. */
 #ifdef NON_MATCHING
+// 20 off, 20 aligned since group D9b: code 1's colour set to 0x64000000 first and the bytes or'ed
+// in (the original builds the constant in col's own register; 29 to 27), and the icon's
+// closing packet with its constant and its masked tpage each in a local before the stores, in a
+// do { } while (0) (27 to 20). Left: the x0/first/space/ys rotation (15) and the closing packet's
+// gFontMode and tpage in each other's registers (5).
 // 29 off, 29 aligned since group X1: the icon's width without its `do` (46 to 34; with ADD_PRIM55
 // a plain block the `do` no longer helps) and the closing packet's colour word stored before its
 // tag (`p[1] = ...; p[0] = 0x01000000;`, 34 to 29: the original builds 0xE1000200 first). Left:
@@ -544,7 +549,8 @@ void FontDraw(Font *f, char *text, int x, int y, short *r) {
             x += space;
         } else if (c == 1) {
             do {
-                col = (((UInt55 *)(s - 1))->v >> 8) | 0x64000000;
+                col = 0x64000000;
+                col |= ((UInt55 *)(s - 1))->v >> 8;
             } while (0);
             s += 3;
         } else if (c == 2) {
@@ -567,9 +573,12 @@ void FontDraw(Font *f, char *text, int x, int y, short *r) {
                 ADD_PRIM55(ot, p);
                 p += 5;
                 x += w + 1;
-                p[0] = 0x01000000;
                 do {
-                    p[1] = (m->m_06 & 0x19F) | 0xE1000200;
+                    u32 t_ = 0xE1000200;
+                    u32 u_ = m->m_06 & 0x19F;
+
+                    p[0] = 0x01000000;
+                    p[1] = u_ | t_;
                 } while (0);
                 ADD_PRIM55(ot, p);
                 p += 2;
