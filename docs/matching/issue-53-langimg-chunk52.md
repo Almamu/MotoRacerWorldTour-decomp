@@ -595,3 +595,15 @@ half's (a fourth reference isn't enough: 2 × 4 / 46 is still lower).
 One of the first branch's two links read through the plain `gOt` (so
 each link has a high half of its own, with fewer references), with
 `gOtBuffer` plain too or not: 59-96 aligned, and a `lui` more.
+
+## Group D49 (tries, nothing kept)
+
+`DisplayDrawArea` (48 aligned, unchanged). #1077's check, each cached
+local written as a plain read at every use: `buf` (`gDrawBufferArr[0]`
+at both uses, 85), `x1` and `y1` (`x + w - 1` in place, 91 each),
+together 100-107; `buf` declared in the first branch, where it's used,
+53. Pins for the copies the original makes at the entry: `y` copied
+into a local pinned to `$t1` (the original's), `$t2` or `$t3`, 72-74;
+`x` to `$t1`-`$t3`, 63-65; both, 70; the tag pinned to `$a2` (D29's
+try) 47, one better, not kept for a pin (its x and y then take
+`$t2`/`$t3`).
