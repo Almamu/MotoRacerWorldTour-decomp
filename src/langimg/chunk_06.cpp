@@ -950,17 +950,25 @@ static inline void VecCopyP06(Vector3 *d, Vector3 *s) {
 // address computed first and the first difference's six loads first, as the original, the spill
 // slots' order (0x80 is the kind's offset there), &pos set at the top rather than in the outer loop
 // (CSE shares it with the copy's), and the particle's address (+0x2584 added after the sum).
+// Group D53: 68 aligned. The kind's entry taken first and step, len and n declared where set: the
+// spill slots in the original's order (0x80 the kind's offset). Left: the six loads first, the
+// table's address kept in $s4 from the top to the loop (cse2 copies it into the loop's), where the
+// original's is left without a register (rematerialized in $t5), and the +0x2584.
 // VecMulFix32 as this function's original saw it: returning nothing
 void VecMulFix32V(Vector3 *v, int drag) __asm__("VecMulFix32");
 void ParticlesEmit(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 *vel,
                    int strength) {
     Vector3 pos, dir, v, o, w, ow;
+    // The kind's entry first and step, len and n declared where they are set (group D53): the
+    // kind's offset is then a pseudo before theirs, and reload gives it the first spill slot
+    // (0x80), then the step, len and n, as the original
+    ParticleDef *pd = &gParticleDefs[kind];
     u32 t;
-    int step, len, n, s;
+    int s;
 
     VecSub06(&dir, to, from);
-    step = gParticleDefs[kind].m_step;
-    len = VecLength(&dir);
+    int step = pd->m_step;
+    int len = VecLength(&dir);
     if (len) {
         VecNormalize(&dir);
     }
@@ -976,7 +984,7 @@ void ParticlesEmit(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 
     if (s >= 0x1000) {
         s = 0x1000;
     }
-    n = gParticleDefs[kind].m_rate * s >> 12;
+    int n = pd->m_rate * s >> 12;
     t = 0;
     do {
         int i;

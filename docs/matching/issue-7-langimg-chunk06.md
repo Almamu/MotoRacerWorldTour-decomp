@@ -554,3 +554,29 @@ at the top or the step read first (75), the clamp through a copy (78),
 the pos copy or the abs moved (87-89), `&pos` through a pointer at the
 function's top (98), a pointer for either `&q` (96-104), the second sum
 through an inline wrapper (113), and a greedy sweep (nothing).
+
+## Group D53: `ParticlesEmit` (75 to 68 aligned)
+
+Still parked (335 built for 336).
+
+- The spill slots: reload numbers them in pseudo order, and the original's
+  first (0x80) is the kind's offset (`kind << 6`), before the step (0x84),
+  `len` (0x88), `n` (0x8C) and `&pos` (0x90). Declared at the function's
+  top, `step`, `len` and `n` get their pseudos before the offset (ours had
+  the step at 0x80 and the offset at 0x8C). The kind's entry taken first
+  (`ParticleDef *pd = &gParticleDefs[kind];`, its offset and address
+  computed first, as the original's prologue) and `step`, `len` and `n`
+  declared where they are set (C++): every slot in the original's place,
+  75 to 68. `pd` keeps `$s3`, `from` `$s1` and `strength` `$s2`, as the
+  original. `pd` as `gParticleDefs; pd += kind;` gives the same count with
+  the saved registers shuffled.
+- Left: the original's table address is a pseudo with no register (its
+  `lui`/`addiu` rematerialized into the spill register `$t5` at the top
+  and at the loop's entry); ours lives in `$s4` from the top to the loop's
+  entry, where cse2 copies it into the loop's hoisted one. `-fno-gcse` is
+  worse (77). The first difference's six loads are still interleaved with
+  its stores (`KEEP_LIVE` on the loads or the differences: 69-72), and the
+  particle's address is still `ps + (k * 96 + 0x2584)` where the original
+  adds the 0x2584 last, after the second sum. Taken late (before
+  `p->m_def`), through an inline returning `&ps->m_items[k]`, or as
+  `ps->m_items + k`: 68 to 169.
