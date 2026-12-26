@@ -295,8 +295,9 @@ static inline u_long *OtAt52(u_long *ot, int z) {
 // entry and x stays in $t2, as the original's prologue. A DELAY_SLOT_BARRIER() before the first
 // branch's first link keeps gOtBuffer's and gOt's high halves below the packet's stores, so they
 // can take $t0 after p; and the first branch's second link takes gOt and the packet end in
-// block-locals first. Left: the two high halves swapped ($t1/$t0 for the original's $t0/$t1:
-// local alloc gives the shorter-lived gOt's first pick) and the registers after them.
+// block-locals first (group D60, 36 to 32: gOt alone, the packet end read in place). Left: the two
+// high halves swapped ($t1/$t0 for the original's $t0/$t1: local alloc gives the shorter-lived
+// gOt's first pick) and the registers after them.
 void DisplayDrawArea(Display *g, int x, int y, int w, int h) {
     int buf = gDrawBufferArr[0];
     int x1 = x + w - 1;
@@ -317,9 +318,9 @@ void DisplayDrawArea(Display *g, int x, int y, int w, int h) {
         q[1] = 0xE4000000 | (((y1 + (buf << 8)) & 0x3FF) << 10) | (x1 & 0x3FF);
         {
             u_long *ot = gOtArr[0];
-            u_long *pk = (u_long *)gPacketNextArr[0];
 
-            ADD_PRIM52(OtAt52(ot, gOtBufferArr[0]->m_len + gOtBufferArr[0]->m_margin - 1), pk);
+            ADD_PRIM52(OtAt52(ot, gOtBufferArr[0]->m_len + gOtBufferArr[0]->m_margin - 1),
+                       (u_long *)gPacketNextArr[0]);
         }
         gPacketNextArr[0] += 8;
     } else {

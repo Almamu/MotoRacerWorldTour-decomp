@@ -786,3 +786,26 @@ form ties the base at 10; everything else 11 and over, the random orders
 `ctc2`s) moved before each of the twenty statements from `order`'s read
 to `GTE_SET_RT_V(m)`: 45-62 aligned (848 built when it goes before
 `sc`), never under 34. The other blockers of group D47 are unchanged.
+
+## Group D60
+
+`AnimDrawKind1Lit` 34 to 32 aligned (53 to 44 off by position), still
+parked.
+
+- **The point loop's scratchpad pointer.** The original has `addu $a1,
+  $a0, $t8` (the offset first) and the `- 8` (`addiu $a1, $a1`, splat's
+  `%lo(D_1F7FFFF8)`) after the two `lwc2`s. `(u8 *)(c->m_part->m_1E +
+  (int)spad)` gives the operand order (as `int`s neither operand is a
+  pointer, so expand keeps the source's order), and `q -= 8;` as a
+  statement of its own after the loads keeps one register and the
+  original's place (34 to 33). `spad + ... - 8` with the casts in any
+  form folds the other way; a literal `0x1F800000` instead of `spad` is
+  hoisted out of the loop (106).
+- **The triangle's tag in a local at the face loop's top** (`u_long t7
+  = 0x07000000;` before `tab`, stored as `p[0] = t7; q2[0] = t7;`):
+  loop.c hoists the constant before the tables, so its `lui` lands
+  between `tab`'s halves as in the original (33 to 32). After `tab` or
+  `tab5`, 33.
+- Left: `s`'s address after the `ctc2`s, the triangle's `q` in `$a3`
+  (the depth's pin; the original's `$a0`), the depth sum's order and
+  registers, two spilled values swapped (`$t8`/`$t9`) at the end.

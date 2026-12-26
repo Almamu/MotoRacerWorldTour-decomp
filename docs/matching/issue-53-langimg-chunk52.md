@@ -637,3 +637,34 @@ of place), still parked.
   (a block-local `OtBuffer *`, the entry's index first, both orders with
   the gOt local) or the same locals in the second branch: 34-43, the
   halves unchanged.
+
+## Group D60
+
+`DisplayDrawArea` 36 to 32 aligned (51 to 46 off by position), still
+parked. The first branch's second link reads only `gOt` into a
+block-local; the packet end is read in place (`(u_long
+*)gPacketNextArr[0]` as the link's argument) instead of through a `pk`
+local. The high halves are still swapped.
+
+- `tools/localalloc_trace.py`: in the first branch `gOt`'s half (reg
+  110, 3 references over [42,86)) still goes before `gOtBuffer`'s (reg
+  112, 3 over [30,76)). They tie on references, so `gOtBuffer`'s half
+  needs a life no longer than `gOt`'s (it would then win on its lower
+  quantity number). Both `lui`s are raised (set once) and sit right above
+  their first loads, so the lives follow sched1 and not the source. Every
+  order of `ot`, `pk`, an `OtBuffer *ob` and the index `z` as block-locals
+  in the second link (`v.py`): 32 at best. The first link's `gOt`,
+  `gOtBuffer` or index in a block-local, before or after the
+  `DELAY_SLOT_BARRIER()`: 32-51.
+- A `do { } while (0)` around one read in the second link (a loop weighs
+  its references double, so `gOtBuffer`'s half would reach 4 and the
+  first pick): around `gOtBuffer`'s, 80-81 (the loop notes are
+  scheduling barriers); around `gOt`'s, 31, but the halves stay swapped
+  (`gOt`'s half gets the extra weight).
+- The second branch written like the first (`q = gPacketNextArr[0];
+  q[2] = tag2; q += 2; q[1] = ...; gPacketNextArr[0] = (u8 *)q;`): its
+  top is then the original's to the first link, high halves included
+  (`$t0`/`$t1`), but CSE folds the link's packet into `q`, so the
+  original's two copies (`addu $t6, $a1`, `addu $v1, $t6`) are missing
+  (120 built, 49). Variants keeping a copy (`p = q;` before the link,
+  `pk` locals, `q + 2` for the end): 121-122 built, 46-61.
