@@ -489,3 +489,42 @@ set in a `do { } while (0)` or moved (before `c`, after the zeroing, before
 `VecRotate`): 110-120. The parked C has no `dv` (111 at the right length,
 no workaround): `&d` is folded into the `VecSubTo`'s argument there, and
 the case is two instructions off.
+
+## Group D57 (notes, nothing kept)
+
+`func_80035904` (111 aligned).
+
+- Case 0's `&d` through a function-level `Vector3 *dv`, set in
+  `Turn0_18` through a `Vector3 **` parameter (`*dv = d;`, then
+  `VecSubTo(*dv, c, rc)`): case 0 is the original's instruction for
+  instruction but `dv` and `c` swap `$s0`/`$s1`, 111 aligned at 915
+  built (the extra instruction is elsewhere). The set's place in the
+  inline doesn't matter (each of seven: 111): `dv` crosses calls, so
+  sched moves its set above `MatRotationSV_18`'s `jal` (it lands in that
+  call's delay slot) wherever it is written. `VecCopyL18(t, *dv)` as well:
+  109.
+- The original's case 2 keeps the kick's matrix in `$s2` from before
+  `QuatMatrix` to `MatMul` (as case 1's `pr`), `rc` (0x130, the spin's
+  slot reused) in `$s0`, `d` (0x120) in `$s1` and `r.t` in `$s3`, and
+  builds `n.t` (0x134) at both of its uses: the same shape as case 0's.
+  Case 2 through a `MATRIX *pr = &r;` for `Kick18`, `SpinM18` and a
+  `PIVOT18P` macro written as `Turn0_18`'s body (`t` a pointer local):
+  the kick and `QuatMatrix` regions align, `rc` takes `$s0`, but `n.t`
+  is kept in `$s0` (CSE shares it between `VecRotateGte` and `VecAdd`),
+  and the count stays at 111; cases 1 and 2 both: 119; the default case
+  too: 243. As an inline (`Pivot2_18`, the blocks' locals in it), which
+  in case 0 builds such addresses again at each use: 151-154 (the frame
+  changes).
+- The lead: case 2's (and case 1's) pivot written as an inline whose
+  locals keep the original's slots, as D53 did for case 0 by passing
+  `r`, `d` and `rc` in from the case.
+- Tried for that lead: the pivot split in two inlines, `PivA18(r, c, d,
+  rc)` (returning `t = r->t`) and `PivB18(o, r, n, t)`, called in two
+  blocks of the case (`{ Vector3 d, rc; t = PivA18(...); } { MATRIX n;
+  PivB18(o, pr, &n, t); }`, so `d` and `n` share a slot as the
+  original's). In case 2 with `pr`: its pivot's opcodes align with the
+  original's (`n.t` built at both uses), 114 at 914 built (the registers
+  around it off); case 1 too: 117 at 913; the default case too: 110 at
+  911; case 2 and the default case: 107 at 912. Not kept: each is shorter
+  than the original or worse, but the default case's 4 suggest its pivot
+  is this shape, with something else (two instructions) still missing.
