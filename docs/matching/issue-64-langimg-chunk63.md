@@ -625,3 +625,20 @@ alone 24, the shift through a pinned `OPAQUE` copy 24.
 A script removed each `do { } while (0)`, register pin and `OPAQUE`/`DELAY_SLOT_BARRIER`/`CLOBBER_REG` from every parked function, one at a time, then every subset of a function's `do`s (six or fewer) and a greedy combination, measured with `tools/try_func.py --aligned`. Removals that leave the count where it was are dropped too: the plainer code is closer to the original's. Results here:
 
 `AnimDrawKind1`: still 10 aligned without the `do` around the second `fl >>= 7; Tab63(...)`. The other two are still needed.
+
+## Group D29b (tries, nothing kept)
+
+`AnimDrawKind1Lit` (59 aligned, 850 built of 849, unchanged). The
+original stores the top's scratchpad words in the source's order
+(`0x3F0`-`0x3FC`, `0x3EE`, `0x3E8`, `0x3DC`, `0x3E0`, `0x3EA`, `0x3E4`,
+`0x3EC`) and only then the `mtc2` of -1; it loads `D_800CBCCC` before
+the first colour store, `D_800CBCA4` just before the `0x3FC` store and
+the other globals after it. Tried: the `0x3EC` store moved before
+`GTE_MTC2(-1, 6)` (66 aligned, 24 runs); `D_800CBCCC` read into a local
+(before the colour stores, or right after the translation's `ctc2`s)
+with the `do` around its store kept: 849 built, the original's count,
+59 aligned (23 runs with the `0x3EC` move); our build then loads
+`D_800CBCA4` early instead and `D_800CBCCC` after the `0x3FC` store.
+`D_800CBCA4` in a local for both of its reads: no change. Without the
+`do` (81-82, 849 built) every global's load floats above the colour
+stores.
