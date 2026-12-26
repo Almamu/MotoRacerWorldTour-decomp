@@ -403,3 +403,19 @@ return temporary is at 0x20 and the colour at 0x40. Variants tried:
   addressable here; a bitfield struct read through `*(int *)&w` the same).
 - `RacePanelSetLapTimes` (7 aligned) is likely the same: its colours in
   `$t1` are what a pseudo live from the entry would get. Not tried further.
+
+## Group 5ag (long permuter runs)
+
+90 minutes each at `-j4`: 45 with the default weights, 45 with the junk
+passes off and reordering raised (`--keep-prob 0.4`).
+
+- `RacePanelSetLapTime` (4 aligned): 47.3k + 72.7k iterations. The better
+  scores (25 to 40, base 45) are all invalid: a dead `if (t || q)`
+  around the colour, a `Packed56 *` set in one branch and read
+  uninitialised in the other, or the store sent to `b` instead of `q`.
+  The natural forms of the pointer (a `Packed56 *` for `b + 0xBB` at the
+  top, in the branch, or in its own block) are 4 or 28.
+- `func_800826BC` (5 aligned): 70.3k + 123.5k iterations, nothing tied or
+  better.
+- `RacePanelSetLapTimes` (7 aligned): 64.7k + 84.6k iterations, ties only
+  (`run = run;`, `if (1) { }`, the cell's address written out each time).

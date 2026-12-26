@@ -549,3 +549,11 @@ string one register off), not code; 806D4's kerning read (`u8` table, an
 The block form changes the other two users' parked C: `FontDraw` 57 to
 46 aligned, `FontDrawKerned` 117 to 134 (its sweep's `do`s were tuned
 around the old macro).
+
+## Group 5ag (long permuter runs)
+
+- `FontDrawEditing` (then 7 aligned, run on the parked C before group
+  D4b matched it): the macro-wrapped base of group 3ag, 90
+  minutes at `-j4` (45 default weights, 52.9k iterations; 45 with the
+  junk passes off and reordering raised, `--keep-prob 0.4`, 65.6k):
+  nothing tied or better (base score 40).

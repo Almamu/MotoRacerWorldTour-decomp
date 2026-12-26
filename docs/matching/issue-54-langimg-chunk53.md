@@ -433,3 +433,14 @@ and 12, `$t1` for 4 and 16, as reload alternates between asms). The
 per-word asms are the earlier groups' workaround for the scratchpad loads
 (a macro of the original's); C forms of them fold the address or keep it in
 `$s2`.
+
+## Group 5ag (long permuter runs)
+
+- `func_8007C780` (2 aligned, scheduling only: the codes' pointer
+  `p = o->m_10` is set before the first call's arguments, where the
+  original has it in the call's delay slot). 90 minutes at `-j4` (45
+  default weights, 47.4k iterations; 45 with the junk passes off and
+  reordering raised, 61.3k): nothing tied or better. A sweep of every
+  order of the six statements before the first call that keeps `d`
+  ahead of its two reads (the scratchpad's `GTE_GET_ZSF`, `d`, `a`, `b`,
+  `p` and the call: 239 orders) found none better than 2.

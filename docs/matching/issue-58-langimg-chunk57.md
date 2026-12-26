@@ -685,3 +685,23 @@ each kept swap checked to keep the meaning):
 - `func_80083618` (16 aligned): no new sibling; its image call, font
   setup and packets are already in the shapes chunk_51 and the other
   chunk_57 text functions use.
+
+## Group 5ag (long permuter runs)
+
+90 minutes each at `-j4` (the last half of `func_8008388C`'s at `-j3`):
+45 with the default weights, 45 with the junk passes off and
+reordering raised (`--keep-prob 0.4`).
+
+- `func_80083380` (3 aligned): 62.6k + 95.9k iterations, ties only: the
+  colour code -0xFF through the dead time copy (`a = -0xFF;
+  ((UInt57 *)p)->v = a;`) moves it to `$a0` (the original's `$t0`);
+  through `mins` it's 3 too, `v` 5, `sec` or `cs` 65.
+- `func_80083618` (16 aligned): 83.0k + 66.0k iterations. Better scores
+  (645 to 705, base 745) from the image table read into a local, the
+  packet pointer read into a local before the box's bottom or before the
+  first `ADD_PRIM57`, `ot = D_800CBDC0; ot++;`: each written plainly is
+  still 16; the best also drops the two stores to `D_800C8C70`, which
+  isn't the same function.
+- `func_8008388C` (23 aligned): 33.1k + 62.9k iterations. Best 1790
+  (base 1990): `w->m_28` read into a local before the font's height; as
+  C, before or after that line, it's 38.
