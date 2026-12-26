@@ -1,4 +1,5 @@
 #include "common.h"
+#include "match.h"
 #include "langimg/font.h"
 #include "langimg/ui.h"
 #include "langimg/display.h"
@@ -596,17 +597,23 @@ static inline u_long *DrawMode70(u_long *p) {
 }
 
 #ifdef NON_MATCHING
-// Registers around the packets (147 off, 103 aligned; from 160 and 145 with tools/sweep.py passes: two
-// splits, ot = gOt; ot += 1;, four do { } while (0)s and a draw mode set after ot; the last link's depth through a variable
-// set to 1, as the original's slt with 1 in a register): each draw mode packet is set just past its
-// primitive and the pointer stepped to it in place (`move`, `sw 0x1C`, `addiu 0x1C`, `sw 4`; see "GPU
-// packets" in the techniques); here GCC gives the stepped pointer its own register, the next packet
-// being built from it
+// Parked, 90 off, 78 aligned (group D35; 103 before). Each draw mode is set just past its primitive
+// through d, a copy of the reloaded packet pointer stepped in place, and the next packet's pointer is
+// stepped from a copy r of d (addu $a1, $v1, $zero; addiu $v1, $a1, 8): func_8009AA2C's pattern,
+// d pinned to $v1 and r to $a1, the step behind OPAQUE (see "A copy and a step from it" in the
+// techniques); the second step goes into q ($a0), the bar's pointer, and each arm's draw mode is
+// copied into j ($v0) for the step at the join (as chunk_57's func_80084E1C). The next tag is
+// stored through a plain pointer (*t) so the line's link reads gPacketNext again; the last draw
+// mode reads it through a volatile lvalue (the original loads it again right after the store),
+// and the DELAY_SLOT_BARRIER keeps its constant after that store. Left: the first draw mode's
+// link takes $a2/$a0 for its temporaries where the original has $a3/$a2 (so 0xE1000220 takes
+// $a3, not $t0, and the other long-lived constants are one register down), and the entry's
+// parameter copies, which sched1 orders differently with r pinned to $a1 (with the first r a
+// pseudo the entry is the original's, but r is folded into d: 53 aligned).
 /* A gauge: its frame, a tick, and the fill up to w (of 0x1AE). */
 void CardDrawGauge(CardTask *o, int x, int y, int w) {
     Display *g = gDisplay;
     u_long *p;
-    u_long *ot;
 
     ((void (*)(void *, int))g->m_vt[14].m_func)((char *)g + g->m_vt[14].m_delta, 0);
     p = (u_long *)gPacketNext;
@@ -618,59 +625,105 @@ void CardDrawGauge(CardTask *o, int x, int y, int w) {
     p[4] = XY(x + 0x1AE, y + 5);
     p[5] = XY(x, y + 5);
     ADD_PRIM(gOt + 1, gPacketNext);
-    p = DrawMode70((u_long *)gPacketNext + 7);
-    ot = gOt;
-    ot += 1;
-    gPacketNext = (u8 *)p;
-    ADD_PRIM(ot, gPacketNext);
-    gPacketNext += 8;
-    p = (u_long *)gPacketNext;
-    p[0] = 0x03000000;
-    p[1] = 0x42008000;
-    p[2] = XY(x, y - 7);
-    p[3] = XY(x, y + 5);
-    ADD_PRIM(gOt + 1, gPacketNext);
-    p = DrawMode70((u_long *)gPacketNext + 4);
-    ot = gOt;
-    ot += 1;
-    gPacketNext = (u8 *)p;
-    ADD_PRIM(ot, gPacketNext);
-    gPacketNext += 8;
-    if (w < 0x1AE) {
-        p = (u_long *)gPacketNext;
-        p[0] = 0x05000000;
-        p[1] = 0x2A000040;
-        p[2] = XY(x, y - 7);
-        p[3] = XY(x + w, y - 7);
-        p[4] = XY(x, y + 5);
-        p[5] = XY(x + w, y + 5);
+    {
+        register u_long *d asm("$3");
+        register u_long *r asm("$5");
+
+        d = (u_long *)gPacketNext;
+        d[7] = 0x01000000;
+        d += 7;
+        d[1] = 0xE1000220;
+        {
+            u_long *ot = gOt + 1;
+
+            gPacketNext = (u8 *)d;
+            ADD_PRIM(ot, gPacketNext);
+        }
+        r = d;
+        d = r + 2;
+        OPAQUE(d);
+        gPacketNext = (u8 *)d;
+        {
+            u_long *t = r + 2;
+
+            *t = 0x03000000;
+        }
+        d[1] = 0x42008000;
+        d[2] = XY(x, y - 7);
+        d[3] = XY(x, y + 5);
         ADD_PRIM(gOt + 1, gPacketNext);
-        ot = gOt + 1;
-        p = DrawMode70((u_long *)gPacketNext + 6);
-        gPacketNext = (u8 *)p;
-        ADD_PRIM(ot, gPacketNext);
-    } else {
-        p = (u_long *)gPacketNext;
-        p[0] = 0x05000000;
-        p[1] = 0x2A002000;
-        do {
-            p[2] = XY(x, y - 7);
-        } while (0);
-        p[3] = XY(x + w, y - 7);
-        p[4] = XY(x, y + 5);
-        p[5] = XY(x + w, y + 5);
-        ADD_PRIM(gOt + 1, gPacketNext);
-        do {
-            p = DrawMode70((u_long *)gPacketNext + 6);
-        } while (0);
-        do {
-            ot = gOt + 1;
-        } while (0);
-        gPacketNext = (u8 *)p;
-        ADD_PRIM(ot, gPacketNext);
     }
-    gPacketNext += 8;
-    p = (u_long *)gPacketNext;
+    {
+        register u_long *d asm("$3");
+        register u_long *r asm("$5");
+        register u_long *q asm("$4");
+        register u_long *j asm("$2");
+
+        d = (u_long *)gPacketNext;
+        d[4] = 0x01000000;
+        d += 4;
+        d[1] = 0xE1000220;
+        {
+            u_long *ot = gOt + 1;
+
+            gPacketNext = (u8 *)d;
+            ADD_PRIM(ot, gPacketNext);
+        }
+        r = d;
+        q = r + 2;
+        OPAQUE(q);
+        gPacketNext = (u8 *)q;
+        if (w < 0x1AE) {
+            {
+                u_long *t = r + 2;
+
+                *t = 0x05000000;
+            }
+            q[1] = 0x2A000040;
+            q[2] = XY(x, y - 7);
+            q[3] = XY(x + w, y - 7);
+            q[4] = XY(x, y + 5);
+            q[5] = XY(x + w, y + 5);
+            ADD_PRIM(gOt + 1, gPacketNext);
+            q = (u_long *)gPacketNext;
+            q[6] = 0x01000000;
+            q += 6;
+            q[1] = 0xE1000220;
+            {
+                u_long *ot = gOt + 1;
+
+                gPacketNext = (u8 *)q;
+                ADD_PRIM(ot, gPacketNext);
+            }
+            j = q;
+        } else {
+            {
+                u_long *t = r + 2;
+
+                *t = 0x05000000;
+            }
+            q[1] = 0x2A002000;
+            q[2] = XY(x, y - 7);
+            q[3] = XY(x + w, y - 7);
+            q[4] = XY(x, y + 5);
+            q[5] = XY(x + w, y + 5);
+            ADD_PRIM(gOt + 1, gPacketNext);
+            q = (u_long *)gPacketNext;
+            q[6] = 0x01000000;
+            q += 6;
+            q[1] = 0xE1000220;
+            {
+                u_long *ot = gOt + 1;
+
+                gPacketNext = (u8 *)q;
+                ADD_PRIM(ot, gPacketNext);
+            }
+            j = q;
+        }
+        gPacketNext = (u8 *)(j + 2);
+    }
+    DELAY_SLOT_BARRIER();
+    p = *(u_long *volatile *)&gPacketNext;
     p[0] = 0x01000000;
     p[1] = 0xE1000220;
     {

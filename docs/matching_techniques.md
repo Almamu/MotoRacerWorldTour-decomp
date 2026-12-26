@@ -5786,6 +5786,18 @@ hard register variable is expanded through a temporary (`t = r + 8; $3
 (no pins 2 off, `p` pinned alone 12 aligned, `r` pinned alone 50, no
 `OPAQUE` 60 by position). **Case:** chunk_68's `func_8009AA2C` (group D35), which
 D18 had matched with the copy and the step as two asm statements.
+The same in chunk_70's `CardDrawGauge` (parked, 103 to 78 aligned): both
+draw modes' steps come out as the original's, the second into a pointer
+of its own (`q`, pinned to `$a0`, behind `OPAQUE`). In chunk_58's
+`func_80085C28` the first area's two copies of the packet (one for the
+link, one stepped in place) come from the same tools: the link's pointer
+`register u8 *pn asm("$11") = gPacketNext;`, and the step's
+`register u8 *s asm("$3") = (u8 *)p; OPAQUE(s); s += 12; OPAQUE(s);`
+(the first `OPAQUE` keeps the copy, which CSE otherwise folds, the
+second keeps `s`'s temporary on `$v1`), and with `p` pinned to `$a2`
+the step copies `p` as the original's. The link's temporaries are then
+the original's too, but the function comes out one instruction longer
+elsewhere and worse overall (61 to 69 aligned), so it isn't kept.
 
 **A store made twice.** When the original stores the same field twice
 with no read between (chunk_02a's `Cobjet::Init`: `m_38` and `m_3C`
