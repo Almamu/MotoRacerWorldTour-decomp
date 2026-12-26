@@ -4517,7 +4517,14 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   the index's `blez` and puts `this` in the `jalr`'s delay slot, pass a
   pointer local (`MATRIX *po = &out; (a->*a->m_2C)(po);`): with `&out`
   written in the call GCC loads it last, in the delay slot (chunk_40's
-  `BikeDraw`).
+  `BikeDraw`). It can go the other way: chunk_17's `CockpitDraw` has
+  `&out` in a pointer (`po`) earlier in the function, and with `&out`
+  written in the call, `$a1` was set before the `blez` (the index then
+  in `$a2`, the function in `$a3`). The original sets it in the
+  `jalr`'s delay slot. A pointer local in a block of its own around the
+  call (`{ MATRIX *pq = &out; (an->*an->m_draw)(pq); }`) gives that, with
+  the original's `$a1`/`$a2` (36 to 27 aligned, group D9b). `po` itself,
+  declared for the whole function, was much worse (83).
 - **A lookup's result on the stack.** When a found pointer lives in a
   stack slot across the search, an inline taking its address (`Fn21 *h =
   0; FindFn21(t, name, &h);`, the inline storing `*out` and breaking)
