@@ -12,15 +12,11 @@ INCLUDE_ASM("asm/sces/nonmatchings/lib_00", StSetRing);
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_00", CdInit);
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_00", func_80136E28);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_00", func_80136E38);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_00", func_80136E48);
+#include "libcd/sys_a.c"
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_00", CdSync);
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_00", func_80136E74);
+#include "libcd/sys_b.c"
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_00", CdReady);
 
@@ -50,7 +46,7 @@ INCLUDE_RODATA("asm/sces/nonmatchings/lib_00", D_8014C55C);
 
 INCLUDE_RODATA("asm/sces/nonmatchings/lib_00", D_8014C56C);
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_00", func_80137494);
+#include "libcd/getintr.c"
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_00", CD_sync);
 

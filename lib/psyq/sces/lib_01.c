@@ -4,11 +4,7 @@ INCLUDE_ASM("asm/sces/nonmatchings/lib_01", func_80138A48);
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_01", CdSearchFile);
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_01", func_80139490);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_01", func_801394C4);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_01", func_80139738);
+#include "libcd/cdread.c"
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_01", func_80139808);
 

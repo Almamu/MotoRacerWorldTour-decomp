@@ -51,7 +51,13 @@ def find_asm(name):
     hits = sorted(ROOT.glob(f"asm/*/nonmatchings/*/{name}.s"))
     if not hits:
         sys.exit(f"{name}: no asm/*/nonmatchings/*/{name}.s (already matched?)")
-    p = hits[0]
+    # A name both executables have (a library function): the one whose
+    # chunk has C for it, if one has.
+    for p in hits:
+        if name not in chunks.remaining(paths.chunk_source(p.parts[-4], p.parts[-2]))[0]:
+            break
+    else:
+        p = hits[0]
     return p, p.parts[-4], p.parts[-2]  # path, target, chunk
 
 
@@ -83,11 +89,17 @@ def make_line(obj):
 def compile_cmd(target, src, out, defines, gcc=None, cflags=""):
     """The Makefile's command for this chunk, pointed at src and out."""
     rel = src.relative_to(ROOT) if src.is_relative_to(ROOT) else src
-    chunk_src = paths.chunk_source(target, src.stem)
-    if not chunk_src.exists():
-        sys.exit(f"{src}: name it after a chunk of {target} (it picks the chunk's compile command)")
-    chunk_src = chunk_src.relative_to(ROOT)
-    line = make_line(paths.chunk_object(target, src.stem))
+    if src.is_relative_to(ROOT / "lib") and src.parent.parent.name == target:
+        # A library module written in C (lib/<name>/<target>/<library>/<module>.c),
+        # with its own object and command
+        chunk_src = rel
+        line = make_line(f"build/{target}/{rel.with_suffix('.o').as_posix()}")
+    else:
+        chunk_src = paths.chunk_source(target, src.stem)
+        if not chunk_src.exists():
+            sys.exit(f"{src}: name it after a chunk of {target} (it picks the chunk's compile command)")
+        chunk_src = chunk_src.relative_to(ROOT)
+        line = make_line(paths.chunk_object(target, src.stem))
     line = line.replace(f" {chunk_src} ", f" {shlex.quote(str(rel))} " + " ".join(f"-D{d}" for d in defines) + " ", 1)
     if gcc:
         line = re.sub(r"tools/gcc-[0-9.]+-psx", f"tools/gcc-{gcc}-psx", line)
@@ -253,6 +265,11 @@ def main():
         src = Path(args.source).resolve()
     else:
         src = paths.chunk_source(target, chunk)
+        # A function of a module the chunk includes (defined there, or named
+        # by a #define of a shared module's): that module's source
+        for _, mod in paths.module_includes(src):
+            if re.search(rf"\b{re.escape(args.name)}\b", paths.source_text(mod)):
+                src = mod
     want = target_words(asm)
     # The INCLUDE_ASM assembles the original's own instructions: comparing
     # those would always "match".

@@ -5,6 +5,7 @@ unless it belongs to a library: then it is lib/<library>/<target>/<chunk>.c(pp)
 (docs/libraries.md). splat's linker script names src/<target>/<chunk>.o;
 tools/chunks.py relink points it at the library's object after each split.
 """
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -42,3 +43,23 @@ def chunk_sources(target):
     """Every chunk source of target, src/ and lib/."""
     out = sorted((ROOT / "src" / target).glob("*.c*"))
     return out + list(library_sources(target).values())
+
+
+# A source file a chunk includes: a PsyQ module written in C
+# (lib/psyq/<target>/<library>/<module>.c, docs/libraries.md), in place of
+# its functions' INCLUDE_ASMs.
+MODULE_INCLUDE_RE = re.compile(r'^\s*#\s*include\s+"([^"]+\.c)"', re.M)
+
+
+def module_includes(src):
+    """[(match, path)] of the C files a chunk source includes."""
+    return [(m, (src.parent / m.group(1)).resolve()) for m in
+            MODULE_INCLUDE_RE.finditer(src.read_text())]
+
+
+def source_text(src):
+    """A chunk's source with the C files it includes in their places."""
+    text = src.read_text()
+    for m, path in reversed(module_includes(src)):
+        text = text[:m.start()] + source_text(path) + text[m.end():]
+    return text

@@ -1,6 +1,7 @@
 # Matching decompilation build (see docs/decomp.md).
 #
-#   make setup    fetch the compilers (GCC 2.95.2 and 2.91.66 for the PlayStation) and maspsx
+#   make setup    fetch the compilers (GCC 2.95.2 and 2.91.66 for the PlayStation, and the
+#                 GNU toolchain of Sony's libraries) and maspsx
 #   make split    re-run splat after config changes (needs the originals in extracted/)
 #   make          build and compare against the originals
 #   make objects  just compile src/ and lib/ (no linking)
@@ -57,6 +58,18 @@ LIB_sound_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks
 LIB_cdaudio_GCC    := 2.91.66-psx
 LIB_cdaudio_CFLAGS :=
 LIB_cdaudio_G      := 0
+
+# Sony's PsyQ libraries: the modules no SDK release has, decompiled
+# (lib/psyq/<target>/<library>/<module>.c, included by the chunk they're in),
+# are built with the GNU toolchain Sony built them with, cygnus-2.7.2-970404's
+# cpp and cc1 and binutils 2.8's as, without maspsx (that as filled the delay
+# slots itself). PSYQ_CFLAGS are cc1's; a module's own go in its object's
+# MODULE_CFLAGS (build/<target>/lib/psyq/<target>/<library>/<module>.o: MODULE_CFLAGS := ...).
+PSYQ_GNU    := tools/gcc-psyq-gnu
+PSYQ_CPP    := $(PSYQ_GNU)/gcc-cygnus-2.7.2-970404/cpp
+PSYQ_CC1    := $(PSYQ_GNU)/gcc-cygnus-2.7.2-970404/cc1
+PSYQ_AS     := $(PSYQ_GNU)/binutils-2.8-970404-elf/as
+PSYQ_CFLAGS := -O2 -G0 -fsigned-char
 
 # A chunk built unlike the rest of its library (another source file with
 # other options): <target>.<chunk>_GCC, _CFLAGS, _G and _MASPSXFLAGS replace
@@ -384,7 +397,7 @@ ld_objects = $(shell grep -o 'build/[A-Za-z0-9_/.-]*\.o' $(1) 2>/dev/null | sort
 
 # Objects are rebuilt when the compile flags change (NON_MATCHING=1 and back).
 FLAGS_STAMP := $(BUILD)/flags.txt
-FLAGS_NOW   := $(CPPFLAGS) $(CC1FLAGS) $(CXXFLAGS) $(MASPSXFLAGS) $(langimg_G) $(sces_G) $(langimg_CFLAGS) $(sces_CFLAGS) $(foreach l,$(LIBS),$(l):$(LIB_$(l)_GCC):$(LIB_$(l)_CFLAGS):$(LIB_$(l)_G):$(LIB_$(l)_MASPSXFLAGS)) $(foreach c,$(CHUNK_SETTINGS),$(c):$($(c)_GCC):$($(c)_CFLAGS):$($(c)_G):$($(c)_MASPSXFLAGS))
+FLAGS_NOW   := $(CPPFLAGS) $(CC1FLAGS) $(PSYQ_CFLAGS) $(CXXFLAGS) $(MASPSXFLAGS) $(langimg_G) $(sces_G) $(langimg_CFLAGS) $(sces_CFLAGS) $(foreach l,$(LIBS),$(l):$(LIB_$(l)_GCC):$(LIB_$(l)_CFLAGS):$(LIB_$(l)_G):$(LIB_$(l)_MASPSXFLAGS)) $(foreach c,$(CHUNK_SETTINGS),$(c):$($(c)_GCC):$($(c)_CFLAGS):$($(c)_G):$($(c)_MASPSXFLAGS))
 $(shell mkdir -p $(BUILD); echo '$(FLAGS_NOW)' | cmp -s - $(FLAGS_STAMP) || echo '$(FLAGS_NOW)' > $(FLAGS_STAMP))
 
 #### Rules ####
@@ -393,7 +406,10 @@ $(shell mkdir -p $(BUILD); echo '$(FLAGS_NOW)' | cmp -s - $(FLAGS_STAMP) || echo
 
 COMPILERS := $(sort $(foreach t,$(TARGETS),$($(t)_GCC)))
 
-setup: $(foreach v,$(COMPILERS),$(call gcc_dir,$(v))/cc1) tools/maspsx/maspsx.py
+setup: $(foreach v,$(COMPILERS),$(call gcc_dir,$(v))/cc1) $(PSYQ_CC1) tools/maspsx/maspsx.py
+
+$(PSYQ_CC1):
+	tools/get_compiler.sh psyq-gnu $(PSYQ_GNU)
 
 tools/gcc-%/cc1:
 	tools/get_compiler.sh $* tools/gcc-$*
@@ -426,7 +442,12 @@ build: $(foreach t,$(TARGETS),$($(t)_BIN))
 
 # Every source file compiled, without linking: what CI checks when it has
 # no copy of the game.
-SRC_OBJECTS := $(foreach t,$(TARGETS),$(patsubst %,$(BUILD)/$(t)/%.o,$(basename $(wildcard src/$(t)/*.c src/$(t)/*.cpp lib/*/$(t)/*.c lib/*/$(t)/*.cpp))))
+# A library chunk's modules written in C (lib/<name>/<target>/<library>/*.c,
+# docs/libraries.md): each is its own object, which the chunk that includes it
+# is joined from (tools/lib_chunk.py), and make sdk links.
+LIB_MODULES := $(foreach t,$(TARGETS),$(patsubst %,$(BUILD)/$(t)/%.o,$(basename $(wildcard lib/*/$(t)/*/*.c))))
+MODULE_CHUNKS := $(foreach t,$(TARGETS),$(patsubst %,$(BUILD)/$(t)/%.o,$(basename $(shell grep -l '^[[:space:]]*[#][[:space:]]*include[[:space:]]*".*[.]c"' $(wildcard lib/*/$(t)/*.c) /dev/null))))
+SRC_OBJECTS := $(foreach t,$(TARGETS),$(patsubst %,$(BUILD)/$(t)/%.o,$(basename $(wildcard src/$(t)/*.c src/$(t)/*.cpp lib/*/$(t)/*.c lib/*/$(t)/*.cpp)))) $(LIB_MODULES)
 objects: $(SRC_OBJECTS)
 
 # The library code with Sony's own objects linked in where they match
@@ -498,6 +519,23 @@ $(BUILD)/$(1)/%.o: %.c $(call gcc_dir,$($(1)_GCC))/cc1 $(FLAGS_STAMP)
 	@sed -i 's|^[^:]*:|$$@:|' $$(@:.o=.d)
 endef
 $(foreach t,$(TARGETS),$(eval $(call target_rules,$(t))))
+
+# The PsyQ modules written in C, and the chunks that include them: the chunk's
+# asm built as any other's, between the modules' objects.
+define module_rules
+$(filter $(BUILD)/$(1)/%,$(LIB_MODULES)): $(BUILD)/$(1)/%.o: %.c $(PSYQ_CC1) $(FLAGS_STAMP)
+	@mkdir -p $$(dir $$@)
+	$(PSYQ_CPP) $(CPPFLAGS) -D__GNUC_MINOR__=7 -MD $$(@:.o=.d) $$< | $(PSYQ_CC1) -quiet $(PSYQ_CFLAGS) $$(MODULE_CFLAGS) | $(PSYQ_AS) -EL -G 0 -I include -o $$@
+	$(OBJCOPY) -R .mdebug --set-section-alignment .rdata=4 $$@
+	$(ALIGN4) $$@
+	@sed -i 's|^[^:]*:|$$@:|' $$(@:.o=.d)
+
+$(filter $(BUILD)/$(1)/%,$(MODULE_CHUNKS)): $(BUILD)/$(1)/%.o: %.c $(call gcc_dir,$($(1)_GCC))/cc1 $(FLAGS_STAMP) $(filter $(BUILD)/$(1)/%,$(LIB_MODULES))
+	@mkdir -p $$(dir $$@)
+	$(PYTHON) tools/lib_chunk.py $$< $$@ $(LD) '$$(call gcc_dir,$$(OBJ_GCC))/cpp $(CPPFLAGS) $$(call gcc_minor,$$(OBJ_GCC)) -MD {dep} {in} | $$(call gcc_dir,$$(OBJ_GCC))/cc1 $(CC1FLAGS) -G$$(OBJ_G) $$(OBJ_CFLAGS) | $(MASPSX) $$(OBJ_MASPSXFLAGS) -G$$(OBJ_G) | $(AS) $(ASFLAGS) -o {out} && $(ALIGN4) {out}'
+	$(ALIGN4) $$@
+endef
+$(foreach t,$(TARGETS),$(eval $(call module_rules,$(t))))
 $(foreach t,$(TARGETS),$(foreach l,$(LIBS),\
   $(if $(filter-out undefined,$(origin LIB_$(l)_GCC)),$(eval $(BUILD)/$(t)/lib/$(l)/%.o: OBJ_GCC = $(LIB_$(l)_GCC)))\
   $(if $(filter-out undefined,$(origin LIB_$(l)_CFLAGS)),$(eval $(BUILD)/$(t)/lib/$(l)/%.o: OBJ_CFLAGS = $(LIB_$(l)_CFLAGS)))\

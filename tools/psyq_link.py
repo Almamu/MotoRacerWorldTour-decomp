@@ -7,7 +7,9 @@ The normal build assembles the library chunks (lib/psyq/<target>/lib_NN.c) from
 the tracked asm. This writes an alternative build of them: every function
 of a lib chunk becomes its own small asm object, except the runs of
 functions that an SDK object found by tools/psyq_match.py covers exactly,
-which are replaced by that object's .text.
+which are replaced by that object's .text. A module written in C that a
+chunk includes (lib/psyq/<target>/<library>/<module>.c) is linked from its
+own object, which make compiles (make sdk).
 
 An object with data of its own (.data, .rdata, .bss, ...) is used too when
 each of those sections is found whole in the original: where its .text
@@ -559,9 +561,30 @@ def text_only(path, w):
 
 
 def chunk_entries(target, chunk):
-    """[(kind, folder, name)] of a lib chunk's source, in order."""
-    src = paths.chunk_source(target, chunk).read_text()
-    return [(m.group(1), m.group(2), m.group(3)) for m in ASM_RE.finditer(src)]
+    """[(kind, folder, name)] of a lib chunk's source, in order. A PsyQ
+    module written in C that the chunk includes (paths.module_includes) is
+    ("C", its object, its path)."""
+    path = paths.chunk_source(target, chunk)
+    src = path.read_text()
+    out = [(m.start(), (m.group(1), m.group(2), m.group(3))) for m in ASM_RE.finditer(src)]
+    for m, mod in paths.module_includes(path):
+        obj = f"build/{target}/{mod.relative_to(ROOT).with_suffix('.o').as_posix()}"
+        out.append((m.start(), ("C", obj, mod)))
+    return [e for _, e in sorted(out, key=lambda x: x[0])]
+
+
+def module_start(target, obj):
+    """(address, size) of a C module's .text in the normal build: where its
+    first function is in build/<target>.elf."""
+    d = (ROOT / obj).read_bytes()
+    _, sections, _, _ = elf(ROOT / obj)
+    toff, tsize, tidx = sections[".text"]
+    first = [n for n, v, sz, sh, bind, _, typ in symtab(d) if sh == tidx and v == 0 and typ == 2]
+    if not first:
+        sys.exit(f"{obj}: no function at the start of its .text")
+    addrs = {n: v for n, v, sz, sh, bind, _, typ in symtab((ROOT / "build" / f"{target}.elf").read_bytes())
+             if typ == 2}
+    return addrs[first[0]], tsize
 
 
 def func_addr(path):
@@ -647,10 +670,12 @@ def main():
     chunks = sorted(set(re.findall(rf"build/{target}/\S*/(lib_\d+)\.o\(\.text\)", ld)))
     wrap = outdir / "wrap"
     entries = {c: chunk_entries(target, c) for c in chunks}
-    fpath = {n: ROOT / f / f"{n}.s" for c in chunks for k, f, n in entries[c]}
+    fpath = {n: ROOT / f / f"{n}.s" for c in chunks for k, f, n in entries[c] if k != "C"}
     faddr = {n: func_addr(fpath[n]) for c in chunks for k, f, n in entries[c] if k == "ASM"}
+    # The C modules: {object: (address, size)}
+    modules = {f: module_start(target, f) for c in chunks for k, f, n in entries[c] if k == "C"}
     # Every function start, over all lib chunks (an object can straddle two).
-    starts = set(faddr.values())
+    starts = set(faddr.values()) | {a for a, _ in modules.values()}
     starts.discard(None)
     # The data disassembly, by linker script line.
     data_lines = re.findall(rf"^\s*(build/{target}/(asm/{target}/data/\S+)\.o\((\.\w+)\);)$",
@@ -658,7 +683,7 @@ def main():
     data_files = {line: AsmData(ROOT / f"{src}.s") for line, src, _ in data_lines}
     # The lib chunks' read-only data, in link order: each function's (splat
     # puts it with the function that uses it first) and each INCLUDE_RODATA's.
-    ro = [(n, AsmData(fpath[n], ".rodata")) for c in chunks for k, f, n in entries[c]]
+    ro = [(n, AsmData(fpath[n], ".rodata")) for c in chunks for k, f, n in entries[c] if k != "C"]
     ro = [(n, a) for n, a in ro if a.items]
     after = [f.lo for f in data_files.values() if ro and f.lo >= ro[-1][1].lo]
     for i, (n, a) in enumerate(ro):  # each ends where the next starts
@@ -887,6 +912,16 @@ def main():
         for kind, folder, name in entries[chunk]:
             w = wrap / chunk / f"{name}.s"
             o = f"{outdir}/obj/{chunk}/{name}.o"
+            if kind == "C":
+                # A module written in C: its own object, as make compiled it
+                # (it's what the chunk includes there). An SDK object found
+                # for the same code can't be linked too.
+                addr, size = modules[folder]
+                if any(lo_ < addr + size and addr < hi_ for lo_, hi_, _ in ranges):
+                    sys.exit(f"{rel(name)} is C for code an SDK object has: drop one")
+                text.append(f"        {folder}(.text);")
+                ro_lines.append(f"        {folder}(.rodata);")
+                continue
             if kind == "RODATA":
                 if name in cuts_by:
                     ro_lines += pieces(name, ".rodata", Path(chunk) / name)

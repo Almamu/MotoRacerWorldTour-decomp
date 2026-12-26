@@ -20,15 +20,13 @@ INCLUDE_ASM("asm/langimg/nonmatchings/lib_00", CdGetToc2);
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_00", CdInit);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_00", func_800A7614);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_00", func_800A7624);
+#include "libcd/sys_a.c"
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_00", func_800A7634);
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_00", func_800A7640);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_00", func_800A7660);
+#include "libcd/sys_b.c"
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_00", CdReady);
 
@@ -60,7 +58,7 @@ INCLUDE_RODATA("asm/langimg/nonmatchings/lib_00", D_800B7E70);
 
 INCLUDE_RODATA("asm/langimg/nonmatchings/lib_00", D_800B7E80);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_00", func_800A7CA0);
+#include "libcd/getintr.c"
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_00", CD_sync);
 

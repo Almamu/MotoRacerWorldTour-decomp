@@ -114,7 +114,7 @@ with `nix develop`, or put `use flake` in a local `.envrc` (git-ignored)
 and run commands through `direnv exec .`. Then:
 
 ```sh
-make setup   # tools/gcc-2.95.2-psx and tools/gcc-2.91.66-psx (checksummed downloads), the maspsx submodule
+make setup   # tools/gcc-2.95.2-psx, tools/gcc-2.91.66-psx and tools/gcc-psyq-gnu (checksummed downloads), the maspsx submodule
 make         # split with splat, build, compare with config/checksums.sha1
 make NON_MATCHING=1 build   # use the C of parked functions instead of their asm
 tools/fetch_psyq.sh && make sdk   # optional: Sony's own library objects, see "Libraries"
