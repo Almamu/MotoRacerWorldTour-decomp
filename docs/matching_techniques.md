@@ -3318,6 +3318,19 @@ shows what was rolled.
   `need1`), `need1` is 1 at the clear. With `need1 = 1` in an else after
   the search, reorg still puts it in the test's delay slot (from the
   branch's target), as in the original.
+- **A clamp whose copy is in the branch's delay slot.** chunk_06's
+  `ParticlesEmit` has `slti $v1, $v0, 0x1000; bnez $v1; move $v1, $v0`
+  (in the slot), then `li $v1, 0x1000`. The slt result and the clamped
+  value share a register, so the copy was the branch target's insn and
+  reorg took it into the slot. That needs `if (a >= 0x1000) c = 0x1000;
+  else c = a;` to reach reorg as written. jump.c rewrites it, though: it
+  makes the copy first, or the constant first if the else arm holds an
+  asm. A ternary folds to a `MIN_EXPR`, which tests `<= 0x1000` (`slti
+  0x1001`). An `OPAQUE(c)` after `c = 0x1000` in the then arm keeps the
+  if/else (`bnez` to the copy). Reorg still fills the slot from above
+  first. It takes the copy only when the insn before the `slti` can't
+  move, as in the original, where the `slti` overwrites the register
+  that insn reads (group D69, not kept yet).
 - **A loaded value scaled in place.** When the original's `lb` and
   `sll` share a register and the loads that index it come in another
   order than the build's, read the field alone, scale it in its own

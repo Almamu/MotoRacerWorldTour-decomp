@@ -585,3 +585,22 @@ local at each place (24 more), the kind in a local, `v->m_model` for
 `an`, and `0x9E` in a local. Through a pointer to the sprite, 29. No
 order of the statements changes the code, so the tail likely follows
 the scaling's registers (group D60).
+
+## Group D69 (notes, nothing kept)
+
+`CockpitDraw` (22 aligned, unchanged). Local alloc traced on the scaling
+block, the 18 statements after `VecRotateGte`.
+
+- `VecMulFix`'s argument moves (`$a0`, `$a1`) are set at the top of the
+  block, as in the original, so the temporaries choose from `$v0`,
+  `$v1`, `$a2`, `$a3` and the `$t`s.
+- sched1 brings the sign-extending loads (`lh` of `m[1][1]`, `m[2][1]`,
+  `m[1][2]`, `m[2][0]`) together ahead of their shifts. Their lives
+  then overlap: `m[0][0]`'s chain [130,152) takes `$a3`, and `m[1][1]`'s
+  [142,170) takes `$t0` because everything else is held. The original's
+  lives are short, one column register each (`$a2`, `$a3`, `$v1`).
+- The `lhu`/`sll 16`/`sra 14` mix (`m[0][1]`, `m[0][2]`, `m[1][0]`) is the
+  same in D52's order as in the original. These are the elements whose
+  load stays a separate `movhi`.
+- Left: an order sched1 doesn't bunch (D60's natural orders are 29-31),
+  or a reason it keeps the original's.

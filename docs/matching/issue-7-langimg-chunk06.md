@@ -662,3 +662,39 @@ Still parked, 336 instructions.
   one register, and the pos copy's loads come after the abs where the
   original interleaves them), then the particle's `+ 0x2584` after the
   second sum.
+
+## Group D69: `ParticlesEmit` (41 aligned, unchanged)
+
+Notes only, on the clamp.
+
+- **What the original's clamp is.** `slti $v1, $v0, 0x1000; bnez $v1;
+  move $v1, $v0` (slot); `li $v1, 0x1000`. The slt result and the
+  clamped value share `$v1`, so the copy can't come before the `bnez`
+  in the RTL (it would conflict with the slt). It is the branch target's
+  insn, which reorg put in the slot: `if (a < 0x1000) goto L1; c =
+  0x1000; goto L2; L1: c = a; L2:`. That is `if (a >= 0x1000) c =
+  0x1000; else c = a;` with `a` and `c` separate variables.
+- **jump.c rewrites that if/else.** Written plainly, the copy is made
+  first (`c = a; if (a >= 0x1000) c = 0x1000;`, the copy before the
+  test: 46, 337 built). With an `OPAQUE` in the else arm, the constant
+  moves first instead (42). A ternary is folded to a `MIN_EXPR`, which
+  tests `<= 0x1000` (`slti 0x1001`, 45). `OPAQUE(s)` after `s = 0x1000`
+  in the then arm keeps the if/else. You then get the original's
+  `bnez` to the copy (`bnez; ...; li; j; nop; L1: move`: 42, 339
+  built).
+- **Why reorg doesn't take the copy into the slot.** It first fills the
+  slot from above, with the pos copy's last store, `sw ..., 8(&pos)`.
+  In the original that store reads `$v1` (`&pos`), which the `slti`
+  then overwrites, so it can't move. Ours has `&pos` elsewhere. Pins
+  give the abs, its sign and the result the original's registers:
+  `a` in `$v0`, `sg` in `$a0`, `s` in `$v1` (`register ... asm`). The
+  slt then takes `$v1` (42, 339). `&pos` then takes `$a0`: its tried
+  range [21,31) overlaps the slt's `$v1` at [30,32). In sched1's order
+  the last store and the `slti` are adjacent (`tools/localalloc_trace.py`).
+  sched1 also puts the abs chain (`sra`, `xor`, `subu`) before the pos
+  copy, where the original's registers make sched2 interleave them:
+  the abs's `xor` into `$v0` has to follow `vy`'s store from `$v0`.
+  Moving the copy around the abs, or writing it through a pointer
+  pinned to `$v1`, is 42-48.
+- Left as D64 left it: the clamp's copy and the pos copy's
+  interleaving (with the leads above), then the `+ 0x2584`.
