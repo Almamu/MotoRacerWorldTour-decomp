@@ -725,8 +725,11 @@ void func_80099F88(int *d) {
 
 #ifdef NON_MATCHING
 // Registers: the original compares with 4, 7 and ~2 through $t6, the
-// reload register, which ours keeps in others (43 aligned; 69 before two stores and a call went in
-// do { } while (0), a greedy sweep)
+// reload register, which ours keeps in others (33 aligned; 69 before two stores and a call went in
+// do { } while (0), a greedy sweep; 43 before the labels' pointer was stepped with the loop and
+// the second layout read through a const array, group D13).
+// The layouts as a const array (a load sched2 may move over the stores before it)
+extern "C" Layout68 *const D_800C9290__C[1] asm("D_800C9290");
 /* The two players' HUD, each frame. */
 void func_8009A0B0(Hud68 *s, Menu68 *m) {
     Hold68 *h = m->m_A80;
@@ -738,6 +741,7 @@ void func_8009A0B0(Hud68 *s, Menu68 *m) {
     int j;
     u32 k;
     int found;
+    Lbl68 **pb;
 
     if (stricmp(h->m_00, D_800C92B0)) {
         return;
@@ -745,7 +749,7 @@ void func_8009A0B0(Hud68 *s, Menu68 *m) {
     col = m->m_A98->m_124;
     sel = m->m_A9C->m_08.m_18;
     t = h->m_60;
-    for (i = 0; i < 2; i++) {
+    for (i = 0, pb = s->m_B0; i < 2; pb++, i++) {
         sprintf(s->m_B8[i]->m_0C, D_800C92C0, *s->m_D8[i]->m_48 + 1);
         if (t->m_F4[i] > 0) {
             do {
@@ -758,7 +762,7 @@ void func_8009A0B0(Hud68 *s, Menu68 *m) {
         s->m_C0[i]->m_04 |= 2;
         if (s->m_E0[i] == 4) {
             do {
-                s->m_B0[i]->m_08 = s->m_E8;
+                (*pb)->m_08 = s->m_E8;
             } while (0);
             l = D_800C9290[sel[i]];
             for (j = 0; j < 10; j++) {
@@ -773,8 +777,8 @@ void func_8009A0B0(Hud68 *s, Menu68 *m) {
                 }
             }
         } else if (s->m_E0[i] == 7) {
-            s->m_B0[i]->m_08 = s->m_EC;
-            l = D_800C9290[sel[i]];
+            (*pb)->m_08 = s->m_EC;
+            l = D_800C9290__C[sel[i]];
             for (j = 0; j < 10; j++) {
                 s->m_60[i * 10 + j]->m_08 = 0;
                 found = 0;
@@ -799,7 +803,7 @@ void func_8009A0B0(Hud68 *s, Menu68 *m) {
                 }
             }
         } else {
-            s->m_B0[i]->m_08 = s->m_F0;
+            (*pb)->m_08 = s->m_F0;
             s->m_C0[i]->m_04 &= ~2;
             for (j = 0; j < 10; j++) {
                 s->m_60[i * 10 + j]->m_08 = 0;

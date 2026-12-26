@@ -462,3 +462,20 @@ declaration: 17, 17, 17, 18 (168 by position). The `do` around
 first call, before the init loop) is a loop preheader only if a loop
 starts there and contains the walk; no natural loop around both was
 found.
+
+## Group D13
+
+`func_80071ED8` (26 aligned, unchanged). Read off the dumps, an address
+argument stays a fresh `addiu` when the call is given a frame address
+directly (an inline's parameter given `&m` takes it as a constant
+equivalence, so `m->t` is `sp + 0xB4` again at each use), and is kept in
+a saved register when it's computed from a pointer variable (`pr->t`,
+CSE then reuses that pseudo). The original's `r.t` is fresh at each
+`VecRotateGte` and its `m.t` fresh at the first one, then kept from the
+first `VecAdd` on: so `r.t` from `&r` directly and the first `VecAdd`'s
+`m.t` from a pointer. Tried: the rotations written out (no `MulRot48`)
+with `r.t` from `r` or `pr` and each `m.t` from `m` or a `MATRIX *pm =
+&m` (8 variants): 200 aligned, one more saved register and an 8-byte
+larger frame. `MulRot48` and the rotations' setup given `&r` or `pr` in
+each of the four places (16): 26 at best, with the first product's `pr`
+needed.
