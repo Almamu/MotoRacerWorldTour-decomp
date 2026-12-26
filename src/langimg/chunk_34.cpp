@@ -86,6 +86,8 @@ void func_800554E0(CModuleMr3 *o);
 // Two globals read as tables: each one's high half then gets a register of its own and the load
 // takes the %lo, where the plain globals are $gp-relative or one lw macro (chunk_37's D_800CC088)
 extern int D_800D5FC8Arr[] asm("D_800D5FC8");
+// ...but func_800557C4's two later tests read it plain (one lw macro, as the original's; group D32)
+extern int D_800D5FC8;
 void func_800557C4(CModuleMr3 *o);
 void func_80055614(CModuleMr3 *o);
 int func_8005663C(CModuleMr3 *o);
@@ -271,6 +273,11 @@ int func_8006BFEC__ret(void *c, int a, int b) __asm__("ReplayInputAddEvent");
 // and the record loop's player count through CountPlayers34b, its count pinned to the original's
 // $a1 (110). Left: that count's 1 and pointers in other registers, the champion block's -1 and
 // D_800CB190's store scheduled otherwise.
+// Group D32 (110 -> 74 aligned): the lap times' loop and the bikes' loop (CountIn34) each with a
+// counter of their own (the original's $a2 and $a0, not $s0: 93), one do { } while (0) around
+// D_800CB190's store instead of two (the same), and D_800D5FC8 read plain in the two later tests
+// (the original's lui/lw through one register; its -1 then takes $v0 first: 74). The first test
+// keeps the table form (179 plain).
 void func_800557C4(CModuleMr3 *o) {
     int ok;
 
@@ -384,22 +391,26 @@ void func_800557C4(CModuleMr3 *o) {
             int k = o->m_race->m_1E24[0];
 
             if (o->m_race->m_entries[k].m_flagBytes[1] == 3) {
+                int j;
+
                 do {
-                    do {
-                        D_800CB190 = o->m_race->m_entries[k].m_04;
-                    } while (0);
+                    D_800CB190 = o->m_race->m_entries[k].m_04;
                 } while (0);
-                for (i = 0; i < 8; i++) {
-                    D_800CB194[i] = o->m_race->m_lapTimes[k][i];
+                for (j = 0; j < 8; j++) {
+                    D_800CB194[j] = o->m_race->m_lapTimes[k][j];
                 }
             }
         }
         *(Times34x5 *)o->m_race->m_F4 = *(Times34x5 *)o->m_race->m_lapTimes;
-        for (i = CountIn34(o->m_race) - 1; i >= 0; i--) {
-            RaceEntry *b = Bike34At(o->m_race, i);
+        {
+            int j;
 
-            if (b && b->m_lap < 8) {
-                o->m_race->m_F4[i][b->m_lap] = (u32)-1;
+            for (j = CountIn34(o->m_race) - 1; j >= 0; j--) {
+                RaceEntry *b = Bike34At(o->m_race, j);
+
+                if (b && b->m_lap < 8) {
+                    o->m_race->m_F4[j][b->m_lap] = (u32)-1;
+                }
             }
         }
         rec = REC34(o->m_race);
@@ -409,7 +420,7 @@ void func_800557C4(CModuleMr3 *o) {
             RecordClear((Record *)o->m_race->m_1DF8);
         }
         o->m_race->m_1E04 = o->m_race->m_1DF4;
-        if (gGameMode == 8 && D_800D5FC8Arr[0] == -1 && func_8005102C(o->m_race, 0) < 3 &&
+        if (gGameMode == 8 && D_800D5FC8 == -1 && func_8005102C(o->m_race, 0) < 3 &&
             ChampCurrentAtLastRace()) {
             int s = GameStateFinalStage((GameState *)&gGameStateSmall);
 
@@ -503,7 +514,7 @@ void func_800557C4(CModuleMr3 *o) {
                 func_80048CF4(o, D_800C6850, &D_800D5EF4, o->m_race->m_1E39);
                 n = o->m_B8;
                 if (LIST34(n)->m_count > 0) {
-                    if (D_800D5FC8Arr[0] != -1) {
+                    if (D_800D5FC8 != -1) {
                         e = GameMenuKeysFind(LIST34(n), 4);
                         if (e) {
                             e->m_bits.m_e = 0;

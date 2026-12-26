@@ -62,7 +62,7 @@ globals.
 | Function | State | Notes |
 |---|---|---|
 | `func_80035518` | parked | a shape out of the ground: two registers of the max-abs helper (18 off) |
-| `func_80035904` | parked | the shape against the ground: by the points touching, turned about them (563 off, Group 2e, wave 4) |
+| `func_80035904` | parked | the shape against the ground: by the points touching, turned about them (115 aligned, group D32) |
 | `func_8003674C` | matches | a shape's points placed |
 | `func_80036850` | matches | a bike's channel and sound |
 | `func_80036964` | parked | the shape's flight frame: registers and spills (588 off, the frame laid out as the original's) |
@@ -333,3 +333,19 @@ there as the original's, but the block's slots move the matrices to 0x50
 A script removed each `do { } while (0)`, register pin and `OPAQUE`/`DELAY_SLOT_BARRIER`/`CLOBBER_REG` from every parked function, one at a time, then every subset of a function's `do`s (six or fewer) and a greedy combination, measured with `tools/try_func.py --aligned`. Removals that leave the count where it was are dropped too: the plainer code is closer to the original's. Results here:
 
 `func_80036964`: still 143 aligned, 566 to 460 by position, without the `do` around `o->m_D4.vy -= 0x7F8`. The other `do` is still needed.
+
+## Group D32
+
+`func_80035904` 121 to 115 aligned (604 to 523 off by position), still
+parked. Case 0's pivot through an inline taking the rotated point's
+buffer as a parameter, `PivotU18(&o->m_44, &d, (Vector3 *)r.t, &rc,
+&r)` (`VecRotate(r, c, rc); VecAdd(rc, t); VecSubTo(d, c, rc);`): `c`
+stays in `$s1` and `&rc` is built again at each call, as the
+original's. With `rc` a local of the inline (`PivotT18`) it is 123, and
+with the copy into `r.t` inside the inline too, 115 or 123. The same
+inline in `PIVOT18` (the other three pivots): 244. Left in case 0:
+`&r` is kept (the inline's `r`, which CSE then uses for `MatMul`) and
+`&d` and `r.t` are built again, where the original keeps `&d` in `$s0`
+and `r.t` in `$s2` (for both `VecAdd`s) and builds `&r` again; a comma
+expression in `VecSubTo`'s argument instead (`(VecRotate(&r, c, &rc),
+VecAdd(&rc, t), &rc)`) is 123.

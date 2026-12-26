@@ -62,7 +62,7 @@ globals; chunk_61 also `-fno-expensive-optimizations` (Group 5, wave 6).
 | `func_8008C678` | matches | the nearest zone |
 | `func_8008C78C` | matches | seven counters stepped |
 | `func_8008C7E8`, `func_8008C808`, `func_8008C83C` | match | a layer's settings and colours |
-| `func_8008C884` | parked | a layer drawn: tiles or a grid of quads (255 off, 145 aligned) |
+| `func_8008C884` | parked | a layer drawn: tiles or a grid of quads (101 aligned, group D32) |
 | `func_8008CE34` | matches | a layer's frame |
 | `func_8008CF58` | matches | the colours faded |
 | `func_8008D05C`, `func_8008D0A4` | match | a rectangle constructed and set |
@@ -287,3 +287,31 @@ A script applied each transformation that matched or moved a parked function sin
   to `$s0` too, 154); `oy` as a case-local, pinned to `$t6` or not
   (106-116); the colour word's code ORed in another order or through a
   block-local (104-115); dropping the `oy` or tag-word `do`s (110-119).
+
+## Group D32
+
+`func_8008C884` 104 to 101 aligned (285 to 196 off by position), still
+parked.
+
+- The fixed kind's colour word with its high byte and code in locals of
+  each arm (`u32 b2 = z->m_20[2] << 16; u32 c = (z->m_20[1] << 8) |
+  0x66000000; p[1] = b2 | c | z->m_20[0];`): written as one expression
+  GCC ORs the code into the blue; this way it goes into the green, as
+  the original's, and the two arms' tails cross-jump from the OR on (104
+  to 102, 285 to 218 by position). With `c` alone in a local: 115.
+- The size word `p[4] = wh;` stored before the link (101, 196 off), as
+  the original's `sw $t5, 0x10` comes before the other stores.
+
+The fading kind (case 2), tried: plain `gOt` at its four links (the
+original's `lui`/`lw` at each, where `gOtArr61` hoists the address) puts
+`nx` in `$fp` as the original's and cuts the runs out of place from 33
+to 23, and computing `x2` after the first link and `y2` after the second
+(where the original computes them; the links' `asm volatile` keep sched1
+from moving them) to 16, but both raise the aligned count (115-127)
+through the registers. The original keeps a copy of `oy` per row on the
+stack (`sw $s7, 0x18($sp)` in the inner loop's entry test, reloaded into
+`$s4` at each quad) with `oy` itself in `$s7`; `oy = y * h2` per row,
+`ox = x * w2`, a row-local copy of `oy` or the multiply in the sums
+never kept the copy (loop.c folds it). `oy` and `ox` declared in each
+case: 103-105; `x` and `y` in each case: 171-187 (the original shares
+them, `$t8`/`$t9` in both).

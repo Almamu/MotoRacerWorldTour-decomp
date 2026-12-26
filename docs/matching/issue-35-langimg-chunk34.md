@@ -87,7 +87,7 @@ globals.
 | `func_800554E0` | matches | the race's state set to 2, the objects placed |
 | `func_80055614` | matches | the state set to 4 or 3 |
 | `func_80055650` | matches | a bike's place handled |
-| `func_800557C4` | parked | the race ended: results, records, menu (28 runs out of place) |
+| `func_800557C4` | parked | the race ended: results, records, menu (74 aligned, group D32) |
 | `func_8005663C` | matches | the next step started |
 | `func_800567CC` | matches | the step checked |
 | `func_80056874` | matches | the race's clock |
@@ -191,3 +191,30 @@ shorts through the pointers).
   `$a0` dies into the call's argument).
 - Left: that count's constant 1 and pointers in other registers, the
   champion block's -1 and `D_800CB190`'s store scheduled otherwise.
+
+## Group D32
+
+`func_800557C4` 110 to 74 aligned (660 to 665 off by position, 924
+built for 926), still parked.
+
+- The lap times' copy (`D_800CB194[j] = ...`) and the bikes' `m_F4`
+  loop (`CountIn34`) each with a counter of its own: they shared the
+  record loop's `i`, which crosses calls and lives in `$s0`; the
+  original has `$a2` and `$a0` (110 to 93).
+- One `do { } while (0)` around `D_800CB190`'s store instead of the two
+  nested ones from an earlier sweep (no change; the store needs one).
+- `D_800D5FC8` read plain (`extern int D_800D5FC8;`) in the two later
+  tests: the original's `lui $v1` / `lw $v1, %lo($v1)` through one
+  register is maspsx's expansion of a `$gp`-relative read (the chunk
+  has no small externs), where the table form (`D_800D5FC8Arr[0]`,
+  group X1) splits the address. With the load one insn, its `-1` is
+  loaded first, into `$v0`, as the original's (93 to 74). The champion
+  block's first test still wants the table form (179 plain).
+
+Tried, no better: `D_800CB190`'s store with no `do`, after the loop, or
+through an entry pointer; the lap times through a stepped pointer; `-1 ==
+D_800D5FC8Arr[0]` (93-108). Left: the record's position copy (the
+original reads its first two words off `rec` and the race, the shorts
+off the two pointers), `D_800CB190`'s store scheduled earlier than the
+original's, and the scheduling ties at the inline counts' starts (the
+`1` before `n = 0`, `j = 0` before the entry pointer).
