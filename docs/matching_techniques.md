@@ -1182,6 +1182,30 @@ original and `j = 4` after the branch: an `if (i < 4)` of its own
 around the `for (j = 4; i < j; j--)` puts `j = 4` in the preheader
 (the `for`'s own guard folds into the `if`). 2 off to 0.
 
+**A delay slot taken by the second insn when the first is dead at the
+target: a (use) marker further on.** The filler (`fill_eager_delay_slots`,
+then `fill_slots_from_thread` on the fall-through) takes the first insn
+of the thread that sets nothing live at the branch's target. reorg
+computes that liveness itself (`mark_target_live_regs`): from the
+block's start, then forward from the target, dropping each register set
+before it's read. But each insn an earlier fill moved into a delay slot
+leaves a `(use (insn))` marker where it was (`update_block`), and the
+forward scan counts whatever that insn sets as live again, even past a
+call that clobbered it. Calls and backward fills (`fill_simple_delay_slots`)
+run before `fill_eager_delay_slots`, so a marker anywhere after the
+target, even in a later loop, can make a dead register look live. chunk_38's
+`Mr3Start`: the TrackHasGates loop's `k = 0` (`$a1`) lost the `bnez`'s
+slot to the 0x44 (`$a3`), though `$a1` is clobbered by the call after the
+loop. The name loop after that call had `m = 0;` (also `$a1`) before
+`if (x)`, which the `beqz` took from before it, leaving its marker.
+Written as the `if` body's first statement, the `beqz`'s slot is filled
+from its fall-through, by `fill_eager_delay_slots` after the `bnez`'s,
+with the same `addu $a1` in it; the `bnez` then takes `k = 0`. 1 aligned
+to 0. To find the culprit, cc1 isn't stripped: under gdb (`nix shell
+nixpkgs#gdb`), break on `mark_target_live_regs` for the target's insn
+uid (`*(int*)(insn+4)`, function name in `current_function_name`) and
+print `res->regs` (`*(int*)(res+4)`) after each phase.
+
 **A global's load and its offset as two statements, between stores.**
 When the original loads a global pointer early, between two stores, and
 keeps it in a saved register to the end (one register more saved than

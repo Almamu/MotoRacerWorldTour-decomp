@@ -225,21 +225,18 @@ static inline RaceEntry *Bike38At(Race *r, int k) {
     return b;
 }
 
-#ifdef NON_MATCHING
-// Written in full (1 aligned, from 242). What got it there: the background colour stored into
-// both drawing environments as direct fields (not through a pointer to each's r0), a loop counter
-// of its own in every loop, the loops over the bikes through a pointer set once before each, the
-// tables (gReplayPathPlayed, D_800D5E70, gGameRecords, D_800D53E0, D_800D4974) declared small so
-// each address is one `la`, the m_1E39 test reading `D_800D5F6C` the right way round, the bikes'
-// loop's first bike read before `n = 0; i = 0;`, the off loop's offset written `n * 0x330` (loop.c
-// makes the offset a giv, its 0 set after the 0x42 it hoists), and two do-whiles that weigh
-// registers in global alloc: the one around the m_1E39 block lifts `run` (31 refs over 103 insns)
-// above the ghost's entry (4 over 7), so `run` gets `$a1` and the entry `$a2`, and the one around
-// the ghost's CobjetListSet keeps `o` above the bikes' loop counters. Left: the TrackHasGates
-// loop's `k = 0` and its 0x44 swapped. Both are in sched2's order as in the original (k first),
-// but reorg fills the TrackHasGates branch's delay slot with the 0x44, where the original takes
-// `k = 0`.
 int func_80044D0C__ret(CModuleMr3 *o, Arg38 *c) __asm__("CModuleKeepStart");
+
+// Starts a race: the module's tables, the replay, the bikes and their places, the ghost, the
+// background colour. What matched it: the background colour stored into both drawing
+// environments as direct fields, a loop counter of its own in every loop, the loops over the bikes
+// through a pointer set once before each, the tables declared small so each address is one `la`,
+// the bikes' loop's first bike read before `n = 0; i = 0;`, the off loop's offset written
+// `n * 0x330`, two do-whiles that weigh registers in global alloc (around the m_1E39 block and
+// the ghost's CobjetListSet), and the name loop's `m = 0` set inside `if (x)`. Set before the
+// test, the beqz's delay slot is filled from before it (fill_simple_delay_slots), which leaves a
+// (use) marker for `m`'s $a1; reorg's liveness then counts $a1 live after the TrackHasGates loop,
+// and that loop's `k = 0` ($a1) can't go in the bnez's delay slot, which takes the 0x44 instead.
 int Mr3Start(CModuleMr3 *o, Arg38 *c) {
     int r = 1;
     int n;
@@ -340,9 +337,12 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
         name = D_800C6AD4;
         name.m_00[9] = '1' + i;
         x = CobjetListFind((CobjetList *)o->m_74, (const char *)&name, 10);
-        m = 0;
         if (x) {
-            RaceEntry *b = Bike38At(o->m_race, i);
+            RaceEntry *b;
+
+            // m's 0 set here, not before the test: see the comment above
+            m = 0;
+            b = Bike38At(o->m_race, i);
 
             if (b && (((u32)b->m_flags >> 6) & 1)) {
                 m = BIKE38(b);
@@ -499,9 +499,6 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
     SceneSoundResolve();
     return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_38", Mr3Start);
-#endif
 
 void func_8005DAF4(void) {
     if (--D_800CB3C8 == 0) {
