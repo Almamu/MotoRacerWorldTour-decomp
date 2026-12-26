@@ -311,6 +311,18 @@ pass too, but sit among the voice functions that need it
 stops there. `func_80013108` (24 to 29) and `func_800131D0` (33) in
 chunk_00c are no closer without it.
 
+`func_800133A0` (starts a sound in a free slot), 19 to 9 aligned: the
+original leaves `$a0` alone for `func_80013108`, so `id` is passed on
+(its parameter is unused), and with the slot's address taken first and
+the serial number read from the global in each use, the shape is the
+original's. Left: the original reads the serial number and the slot's
+flags before its first stores. Reading them into locals first doesn't
+do it, in any of the orders tried (about 2,000, with
+`tools/sweep.py edits`): this build then reads them after the stores.
+`func_80012AF0` (17): `-fno-schedule-insns` takes it to 13 and breaks
+six matched functions of chunk_00b; nothing in the source moved its
+multiplications.
+
 Re-splitting a library chunk: splat writes a chunk's `.s` files only
 where its source is in `src/`, so the new sources go there for `make
 split` and then back to `lib/sound/langimg/`, `tools/chunks.py relink
