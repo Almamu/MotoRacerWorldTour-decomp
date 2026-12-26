@@ -4697,6 +4697,16 @@ Group D7's readings:
   with the quotient, `$a0`); it's global alloc's order of the hoisted
   constant and the index that the `do`s were fixing, at the price of the
   quotient's register. Trace the plainest form first.
+- chunk_26's `ModuleRunnerRunMessages` (group D11b): a vtable call's
+  object (refs 12, life [2,10)) lost `$a0` to the delta (refs 8, life
+  [6,10)). The object's load and the entry's address in two nested
+  `do { } while (0)`s (`do { do { q = o->m_slots.m_00; e =
+  &q->m_vtable[2]; } while (0); } while (0); e->m_func((char *)q +
+  e->m_delta);`) weigh the object's set and first use two levels more, and
+  it outranks the delta: 3 aligned to a match. One level was not enough
+  (3), nor the object alone in two (4). When the trace says how many
+  references a quantity lacks, count what each loop level adds to the
+  insns that set and use it.
 
 **A constant set once and used once moves to its use: `update_equiv_regs`.**
 A pseudo with a REG_EQUIV note (set once, to a constant or a memory
