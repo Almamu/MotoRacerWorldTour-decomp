@@ -883,7 +883,10 @@ or more, or `[]`, don't. Declare a table with its real size when it is
 small. Short strings count too: chunk_25's `GameMenuFillResultPages`
 (group D52, 108 to 101 aligned) with `extern char D_800C5118[6];` (`"%d
 %s"`); its other strings of 8 bytes or less made it worse when sized, so
-try each one alone.
+try each one alone. (The size was a step, not the fix: the function
+matched in group D65 with the string unsized again, once the call's
+arguments were read in the original's order; "Statement order", the
+scheduler's readings.)
 
 Group D55 swept the 22 parked functions for this. Each one's `%hi`/`%lo`
 and `%gp_rel` symbols were checked against the symbol's size in the linked
@@ -1420,6 +1423,20 @@ hazard`). Group 3u's readings:
   `addiu $s1, $sp, 0x10` before the bias's `addiu`, as the original
   (set there without the asm: 19 aligned on the final source; with it
   7; set after the `ctc2`s, as before, its `addiu` came after them).
+- chunk_25's `GameMenuFillResultPages` (group D65): a split address's
+  `lui` (the call's format, `$a3`) between the address of the stack
+  argument's load and the load itself in the original, where ours had
+  the whole `la` after the load (string sized, D52) or the `lui` at the
+  block's top (unsized). In sched1 the `high` and the count's insns are
+  all raised (`7f000001`), so ties go to the later luid: with the call
+  written `f(o, d, e, FMT, T[b->i].n, Mr3Text(...))` the format's `high`
+  is expanded before the count's `lw` of `b->i` and loses every tie down
+  the count's chain, ending up first. `s8 *t = Mr3Text(...); int c =
+  T[b->i].n; f(o, d, e, FMT, c, t);` expands it after the count, so it is
+  placed right after the count's address, its `$a3` taken once the index
+  in `$a3` dies, as the original (1 aligned to a match). With the string
+  sized the same locals change nothing (D63 tried them): look at the
+  split form again once the order is right.
 - **A pseudo that lives across a call can be scheduled above the call.**
   sched1 ties an insn to the last call before it only when its pseudo
   crosses no call (it would otherwise need a saved register). An
