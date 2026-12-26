@@ -1,4 +1,5 @@
 #include "common.h"
+#include "match.h"
 #include "langimg/font.h"
 #include "langimg/spadstack.h"
 #include "langimg/anim.h"
@@ -637,11 +638,12 @@ Step32 *func_80052120(Seq32 *s) {
 
 #ifdef NON_MATCHING
 /* The race's draw: the HUD's two sets of lines, then each view's scene (func_80053F54), its
- * sprites, the map, the bikes' names, then the text. 14 off (17 with CModuleKeepDraw called as void): the flag passed to
- * func_8008388C (set only in two-player with D_800D49A4 == 1) is a store-flag (xori, sltiu)
- * where the original branches, and it and the hoisted 0x200 swap $s3 and $s4; the original's
- * jump pass didn't find the flag's 0 (setting it from a register CSE later finds is 0 gives
- * the branch). The index is the original's store-flag (sltu in the delay slot) when written
+ * sprites, the map, the bikes' names, then the text. 8 aligned (group D25; 14 off with
+ * CModuleKeepDraw called as void 17): the flag passed to func_8008388C (set only in two-player
+ * with D_800D49A4 == 1) branches as the original once its 0 is behind OPAQUE, but it and the
+ * hoisted 0x200 swap $s3 and $s4, its 0 isn't in the lb test's delay slot, and the original's
+ * 1 is in a j's slot (an else arm that isn't empty there, as group D25 found, gives the j but
+ * not the registers). The index is the original's store-flag (sltu in the delay slot) when written
  * i = m != 0 (20 to 17); with the flag in an if under it, or as m && ..., the jump pass makes
  * both store-flags (295 off). $v1/$v0 for gModuleAdding, $a1/$v1 for the first block's &m_C4. Needs
  * -fmove-all-movables (the loop's constants hoisted and spilled into $t0) and the loop's
@@ -667,13 +669,18 @@ int func_8005215C(CModuleMr3 *o) {
         } while (--i >= 0);
     }
     if (D_800C8A00 && !((s8 *)D_800C8A00)[0]) {
-        int c;
+        int c = 0;
 
+        // The 0 hidden from the jump pass, which otherwise turns the if into a store-flag (xori,
+        // sltiu) where the original branches (11 to 8 aligned).
+        OPAQUE(c);
         {
             int m = o->m_race->m_00 & 0xA8;
 
             i = m != 0;
-            c = m ? D_800D49A4 == 1 : 0;
+            if (m && D_800D49A4 == 1) {
+                c = 1;
+            }
         }
         do {
             func_8008388C(D_800C8A00, i, 0x1E, ScreenListGet(&gDisplay->m_screens, o->m_C4[i]),

@@ -126,7 +126,7 @@ globals `D_800C676C` and `D_800CB374`.
 | `func_80051DC4` | matches | the current step ended |
 | `func_80051EA4` | matches | the current step tested |
 | `func_80052120` | matches | the current step, or 0 |
-| `func_8005215C` | asm | 369 instructions (a stack switch) |
+| `func_8005215C` | asm | 369 instructions (a stack switch); parked, 8 aligned (group D25) |
 | `func_80052720` | matched (wave 4) | four binary digits drawn |
 | `func_80052868` | parked (wave 15) | the bikes' detail levels by view (compiled, not hand-written): 190 aligned (wave 16), registers |
 | `func_80052EB0` | matches | a frame's display (wave 3) |
@@ -473,3 +473,28 @@ kept because the registers they move cost more than they gain:
 
 The rest is spills: the original spills `j` (0x7C), the view's pointers
 (0xB4, 0xB8) and 0x49C (0xB0) where GCC keeps `j` in `$s4`.
+
+## Group D25: `func_8005215C` 12 (11) to 8 aligned
+
+The two-player flag's 0 behind `OPAQUE` (`int c = 0; OPAQUE(c);`, then
+`i = m != 0; if (m && D_800D49A4 == 1) c = 1;`): jump's store-flag
+conversion finds no constant set of `c` before the `if` (its
+`reg_set_last` now meets the asm), so the flag branches as in the
+original (11 to 8 aligned). Left: the flag and the hoisted 0x200 in
+each other's registers (`$s3`/`$s4`; global alloc ranks the flag, 4
+references over 30 insns, above the 0x200's 3 over 36), its 0 after the
+`lb` test's `nop` where the original has it in the slot, and the
+original's `j` with the 1 in its slot.
+- An else arm that isn't empty (`} else { DELAY_SLOT_BARRIER(); }`, or
+  `OPAQUE(c)` there) gives the original's block layout, the `j` with the
+  1 in its slot, but the same registers (8 aligned, 370 built). With the
+  0 only in the else arm (no 0 before, so `c` is unset when `m` is set
+  and the test fails: not the same code) the flag gets `$s4` and the
+  0x200 `$s3`, as the original, because `c` then lives from the
+  function's entry (70 insns) and ranks under the 0x200: so the
+  original's flag has a longer life or fewer references than ours.
+- `CLOBBER_REG("$19")` while the flag is live (to keep it out of `$s3`)
+  marks `$s3` used, and global alloc then prefers it for every
+  call-crossing value: 73-84 aligned.
+- The 0 copied from an `OPAQUE`'d zero (`int z = 0; OPAQUE(z); c = z;`):
+  the same 8.

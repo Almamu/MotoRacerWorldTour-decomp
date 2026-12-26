@@ -1,4 +1,5 @@
 #include "common.h"
+#include "match.h"
 #include "langimg/display.h"
 #include "langimg/sdf.h"
 #include "langimg/timer.h"
@@ -484,11 +485,11 @@ void *memset(void *p, int c, unsigned int n);
     memset28((e).m_name + (n), 0, 0x20 - (n)); \
     (e).m_vt = (v);
 
-/* Equivalent, 7 off aligned (two opcode runs out of place): every
+/* Equivalent, 5 off aligned (group D25; 7 before): every
  * call, load and store is the original's, frame and spills included. Left:
- * the pair's memset arguments are scheduled first in the variables' block,
- * where the original sets them (and &vars in $s2) just before the second
- * block's pointer is reloaded, and &p and &vars swap $s0 and $s2. The
+ * the pair's memset arguments come right before the call (held there by the
+ * barrier), where the original sets them just before the second block's
+ * pointer is reloaded (b's spill, a load only sched2 sees). The
  * class names are byte copies from the strings in .data plus memsets (the
  * original's `char m_name[0x20] = "..."` initializers, whose literals are in
  * the disassembled .data): the element's clear through a memset returning
@@ -601,6 +602,10 @@ int func_80049C14(Ld28 *l) {
             &gTrackVis,  a + 0x3B8,     a + 0xAC,
         };
         void **pv = vars;
+        // Keeps the pair's memset arguments (and &p) below the variables' stores, where sched1
+        // otherwise moves them to the top of the block: &p then lives briefly and takes $s0, &vars
+        // $s2, as the original's (7 to 5 aligned).
+        DELAY_SLOT_BARRIER();
         Pair28 p = {a + 0x47C, a + 0x480};
 
         if (!(gTimerNowWord & 0x40000000)) {

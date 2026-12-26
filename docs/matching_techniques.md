@@ -1596,7 +1596,9 @@ at the cost of a second test.
   chunk_32's `func_8005215C` gets the branch back with `c = r` where CSE
   only later finds `r` is 0, but the natural spelling isn't found yet
   (an `else`, nesting, `switch`, ternaries and `goto` all give the
-  store-flag).
+  store-flag). As a workaround, `int c = 0; OPAQUE(c);` hides the 0:
+  `reg_set_last` meets the asm, and the `if` branches (group D25, 11 to
+  8 aligned; the register order is still off there).
 - **A redundant test kept: the first condition in a local.** chunk_39's
   `func_80060980` tests `m_14D` twice in a row (`bnez $v1`, then at the
   target `beqz $v1` with a 0 in its delay slot and `!m_14E` as a

@@ -567,12 +567,14 @@ done:
 }
 
 #ifdef NON_MATCHING
-/* Registers and scheduling (29 aligned, group D16; 35 before): the background colour set
+/* Registers and scheduling (11 aligned, group D25; 29 in group D16): the background colour set
  * first, as the original (the asm is a barrier), the table read through a const alias, the
- * light matrix's words in a block of their own (the greedy sweep's order). Left: the table's
- * loads one or two places from the original's and other registers throughout (s and the
- * fourth plane's word in $t0/$t2 there). The fourth plane's three moves are one asm
- * statement, which saves a nop in the branch's delay slot */
+ * light matrix's words in a block of their own (the greedy sweep's order), and register pins:
+ * x, y, z in the original's $v1/$a0/$a1, s in $t0, and the light's first word (s >> 16, both
+ * times) in $t3. Left: the background colour's first and third values in each other's
+ * registers ($t0/$v0), the table's la before the first index's andi, the third table word in
+ * $v1 for the original's $v0 and the fourth plane's bit test in $a2 for $v0. The fourth
+ * plane's three moves are one asm statement, which saves a nop in the branch's delay slot */
 /* Whether a cell position is inside a grid: its distances from the four
  * sides' planes (each an angle in the low 12 bits, a distance in the high
  * 16; the fourth only when its bit 15 is clear, else the third again),
@@ -586,12 +588,12 @@ int CollFaceInsideLocal(CollFace *g, SVECTOR *c, int *d) {
     int p = g->m_edges[0];
     int p1 = g->m_edges[1];
     int p2 = g->m_edges[2];
-    int s;
+    register int s asm("$8");
     int s1;
     int s2;
-    int x;
-    int y;
-    int z;
+    register int x asm("$3");
+    register int y asm("$4");
+    register int z asm("$5");
     int w;
     int r;
 
@@ -600,7 +602,7 @@ int CollFaceInsideLocal(CollFace *g, SVECTOR *c, int *d) {
     s1 = gSinCos04[p1 & 0xFFF];
     {
         int l1 = (s & 0xFFFF) | (s1 & 0xFFFF0000);
-        u32 l0 = (u32)s >> 16;
+        register u32 l0 asm("$11") = (u32)s >> 16;
         int l2 = s1 << 16;
 
         s2 = gSinCos04[p2 & 0xFFF];
@@ -613,9 +615,11 @@ int CollFaceInsideLocal(CollFace *g, SVECTOR *c, int *d) {
     s = gSinCos04[p & 0xFFF];
     GTE_GET_MAC(x, y, z);
     if (!(p & 0x8000)) {
+        register u32 h asm("$11") = (u32)s >> 16;
+
         __asm__ volatile("ctc2 %0, $8\n\tctc2 %1, $9\n\tctc2 %2, $13"
                          :
-                         : "r"((u32)s >> 16), "r"(s & 0xFFFF), "r"(p >> 16));
+                         : "r"(h), "r"(s & 0xFFFF), "r"(p >> 16));
         GTE_MVMVA_LV0TR();
     }
     r = x | y | z;
