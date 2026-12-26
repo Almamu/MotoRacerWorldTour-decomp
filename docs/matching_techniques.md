@@ -4527,6 +4527,24 @@ A struct whose members are all shorts and bytes is 2-aligned, and GCC
 copies it with `lwl`/`lwr` pairs; the original's `lw`/`sw` copy means an
 `int` member that aligns it (`RangeDef`, `DashboardInit`).
 
+**Which copy it was, read off its registers and offsets.** Three forms
+compile differently, and the original's shows which:
+- a struct assignment (`w = b->m_330`) is a block move: reload's scratch
+  registers (`$t2`-`$t5` and up), the loads at the field's offsets;
+- a copy inline taking pointers (`VecCopyL(&d, &s->m_64)`: three locals,
+  three stores) loads the first word at the offset and the other two
+  through the pointer (`addiu $v1, $v0, 0x64; lw $a0, 0x64($v0); lw $a1,
+  4($v1)`), into ordinary pseudos (`$v0`, `$a0`...);
+- three locals read off the struct (`int x = mt->t[0]; ...`) load all three
+  at their offsets into ordinary pseudos (`$v1`, `$a3`, `$t0` around a
+  call's arguments).
+chunk_32's `func_80052868` (group D41) had struct assignments where the
+original's loads are the inline's (172 to 131 aligned); chunk_30's
+`func_8004D734` had the inline where the original reads the matrix's
+translation word by word (`lw $t0, 0x1C($v0)`, 257 to 238): a pseudo in
+`$t0` there is also what moves every reload register of the function up
+by one, as in "Reload registers shifted by one" below.
+
 **A saved register the original saves and never uses: a block move's
 fourth scratch.** An inline struct copy (`movstrsi_internal`) clobbers
 four scratch registers, which reload picks per copy; a copy of three words
