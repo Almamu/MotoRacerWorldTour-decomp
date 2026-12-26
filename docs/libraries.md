@@ -7,7 +7,7 @@ code stays in `src/`.
 
 | Library | What | Where | Compiler and flags |
 |---|---|---|---|
-| [`lib/sound/`](../lib/sound) | The game's sound engine: SPU voices, VAB banks, reverb, sound slots; and the 3D sounds' emitters and listeners | `LANGIMG.DAT` 0x80011820-0x80014CB8 (chunk_00, chunk_01) | GCC 2.91.66, `-mno-split-addresses`, divisions without checks; chunk_01 with `-G0` |
+| [`lib/sound/`](../lib/sound) | The game's sound engine: SPU voices, VAB banks, reverb, sound slots; and the 3D sounds' emitters and listeners | `LANGIMG.DAT` 0x80011820-0x80014CB8 (chunk_00 to chunk_00d, chunk_01) | GCC 2.91.66, `-mno-split-addresses`, divisions without checks; chunk_00b with split addresses, chunk_00c with `-fno-rerun-cse-after-loop`, chunk_01 with `-G0` |
 | [`lib/cdaudio/`](../lib/cdaudio) | The game's CD audio: music tracks from the disc, fades, the drive's callback | `LANGIMG.DAT` 0x80014CB8-0x80015798 (chunk_01b) | GCC 2.91.66, `-G0`, split addresses, divisions with checks |
 | [`lib/psyq/`](../lib/psyq) | Sony's PsyQ runtime libraries, from the startup code on | `LANGIMG.DAT` 0x800A7084-0x800B71D8 (lib_00-lib_07), `SCES_030.37` 0x80136B4C-0x8014C22C (lib_00-lib_10) | the executable's own (not identified; mostly matched by Sony's objects, `make sdk`) |
 
@@ -94,7 +94,7 @@ was cut at 0x80014CB8:
 The first chunk of the game, 43 functions: voices (24), sound slots (30,
 20 bytes each, handles of slot number and serial), the VAB tone table,
 reverb, CD audio volume, the volume curve by distance and 3D placement.
-32 match and 11 are parked
+34 match and 9 are parked
 (docs/matching/issue-1-langimg-sound.md).
 
 **Compiler: GCC 2.91.66**, the boot executable's, not the game's 2.95.2:
@@ -128,8 +128,24 @@ ranges: the voice code (to `func_800121C0`) needs unsplit addresses and
 the second CSE pass, the note code from `func_800121F4` wants split
 addresses, the slot code around `func_80012F7C` no second pass, the 3D
 code the second pass (the table is in issue-1-langimg-sound.md, "The
-flags, function by function"). If that holds, chunk_00 is cut into one
-chunk per file, each with its own flags.
+flags, function by function"). So chunk_00 is cut into one chunk per
+supposed file (group D1), each with its own flags:
+
+| Chunk | From | What | Flags (besides the library's) |
+|---|---|---|---|
+| chunk_00 | 0x80011820 | voices, banks | the library's |
+| chunk_00b | 0x800121F4 | notes: voices found and started, the volume by distance | split addresses (`langimg.chunk_00b_CFLAGS :=`) |
+| chunk_00c | 0x80012F40 | sound slots | `-fno-rerun-cse-after-loop` |
+| chunk_00d | 0x80013440 | the listener (3D) | the library's |
+
+With that `func_800128E8` and `func_80012F7C` match as they were parked,
+and every matched function still matches. The cuts are at the first
+function that needs a flag and the last before one that can't have it,
+except chunk_00b/chunk_00c: `func_80012E58` and `func_80012F40` match
+either way, and the cut is put before `func_80012F40`, the first that
+takes a slot's handle. chunk_00c ends before the empty `func_80013440`,
+where the listener's code starts (`func_8001355C` needs the second CSE
+pass).
 
 That it was built apart, with the compiler the boot executable uses,
 suggests a library Delphine kept and reused rather than code written for

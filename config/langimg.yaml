@@ -64,6 +64,9 @@ segments:
       # Code in chunks of about 8 KB (docs/decomp.md, "Chunks"): chunk_* is
       # the game, lib_* the libraries from the startup code on.
       - [0x30, cpp, chunk_00] # 80011820
+      - [0xA04, cpp, chunk_00b] # 800121F4: the notes, split addresses (docs/libraries.md)
+      - [0x1750, cpp, chunk_00c] # 80012F40: the sound slots, no second CSE pass
+      - [0x1C50, cpp, chunk_00d] # 80013440: the listener
       - [0x1F74, cpp, chunk_01] # 80013764
       - [0x34C8, cpp, chunk_01b] # 80014CB8: the CD audio library (docs/libraries.md)
       - [0x3FA8, cpp, chunk_02] # 80015798: C, GCC 2.91.66, -G0
