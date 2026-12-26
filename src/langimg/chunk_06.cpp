@@ -923,6 +923,16 @@ static inline void VecSub06(Vector3 *d, Vector3 *a, Vector3 *b) {
     d->vz = z;
 }
 
+// d = a + b through a sum of its own (ParticlesEmit's speed, group D50: through the inline the
+// call builds &q in a0; written in the loop's body, CSE gives it and the second sum's &q one
+// pseudo, which loop hoists into a saved register)
+static inline void VecAddCopy06(Vector3 *d, Vector3 *a, Vector3 *b) {
+    Vector3 q;
+
+    VecAddTo(&q, a, b);
+    VecCopy06(d, &q);
+}
+
 static inline void VecCopyP06(Vector3 *d, Vector3 *s) {
     d->vx = s->vx;
     d->vy = s->vy;
@@ -933,6 +943,13 @@ static inline void VecCopyP06(Vector3 *d, Vector3 *s) {
  * the strength gives, spread around it and moving at a velocity. */
 #ifdef NON_MATCHING
 // 245 off, 96 aligned (group D3: each ramp's step stored as the difference, then its shift, then the step divided, as the original keeps both step stores; with the shift stored first flow deletes the first as dead, and --fields showed 0x2C, 0x3C and 0x40 stored once; then a greedy sweep: `k = ps->m_next` and the second ramp's difference in dos, m_def stored before m_28). 324 off, 100 aligned before (137 before group 1x's greedy sweep), the shape is right: the sum's address (sp+0x70) is hoisted into $s7 where the original keeps the constant 16 there and the distance in $fp (ours spills it); the original hoists &pos into a spill slot (0x90) and keeps the kind's offset at 0x80; the first difference's loads are interleaved with its stores where the original loads all six first.
+// Group D50: 75 aligned (335 built for 336). The speed's sum through an inline (its &q no longer
+// hoisted: 16 takes $s7 and t $fp, as the original's), the inner loop's &pos through a pointer set
+// at the outer loop's top (hoisted and spilled), the ramps in two variables (a pinned to $a0), each
+// difference split (no dos), the second divisor in two statements. Left: the kind's offset and
+// address computed first and the first difference's six loads first, as the original, the spill
+// slots' order (0x80 is the kind's offset there), &pos set at the top rather than in the outer loop
+// (CSE shares it with the copy's), and the particle's address (+0x2584 added after the sum).
 // VecMulFix32 as this function's original saw it: returning nothing
 void VecMulFix32V(Vector3 *v, int drag) __asm__("VecMulFix32");
 void ParticlesEmit(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 *vel,
@@ -963,6 +980,7 @@ void ParticlesEmit(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 
     t = 0;
     do {
         int i;
+        Vector3 *pp = &pos; // the inner loop's &pos, hoisted and spilled as the original's
 
         for (i = n; i; i--) {
             int dt;
@@ -976,18 +994,13 @@ void ParticlesEmit(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 
             Spread06(&o, d->m_spread);
             dt = (gTimerFrameMs << 12) / 1000;
             p = &ps->m_items[k];
-            {
-                Vector3 q;
-
-                VecAddTo(&q, vel, &o);
-                VecCopy06(&v, &q);
-            }
+            VecAddCopy06(&v, vel, &o);
             VecMulShift(&v, dt * d->m_speed, 24);
             Spread06(&ow, d->m_posSpread);
             {
                 Vector3 q;
 
-                VecAddTo(&q, &ow, &pos);
+                VecAddTo(&q, &ow, pp);
                 p->m_def = d;
                 p->m_28 = d->m_02;
                 VecCopyP06(&p->m_pos, &q);
@@ -1000,29 +1013,34 @@ void ParticlesEmit(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 
             p->m_fade = 0x40000 / p->m_life;
             {
                 int m = d->m_mid ? d->m_mid : 1;
-                int a;
+                // a and b: one ramp each, in $a0 and $a1 as the original (a pinned: free it takes
+                // $a1 with b); each difference into the variable, then the subtraction
+                register int a asm("$4");
+                int b;
 
-                do {
-                    a = d->m_a[1] - d->m_a[0];
-                } while (0);
+                a = d->m_a[1];
+                a -= d->m_a[0];
                 p->m_a.m_step[0] = a;
                 p->m_a.m_shift[0] = 16;
                 p->m_a.m_step[0] = (a << 16) / m;
-                do {
-                    a = d->m_b[1] - d->m_b[0];
-                } while (0);
-                p->m_b.m_step[0] = a;
+                b = d->m_b[1];
+                b -= d->m_b[0];
+                p->m_b.m_step[0] = b;
                 p->m_b.m_shift[0] = 16;
-                p->m_b.m_step[0] = (a << 16) / m;
-                m = 0x1000 - (d->m_mid != 0x1000 ? d->m_mid : 1);
-                a = d->m_a[2] - d->m_a[1];
+                p->m_b.m_step[0] = (b << 16) / m;
+                // in two statements: in one, fold makes it mid != 0x1000 ? 0x1000 - mid : 0xFFF
+                m = d->m_mid != 0x1000 ? d->m_mid : 1;
+                m = 0x1000 - m;
+                a = d->m_a[2];
+                a -= d->m_a[1];
                 p->m_a.m_step[1] = a;
                 p->m_a.m_shift[1] = 16;
                 p->m_a.m_step[1] = (a << 16) / m;
-                a = d->m_b[2] - d->m_b[1];
-                p->m_b.m_step[1] = a;
+                b = d->m_b[2];
+                b -= d->m_b[1];
+                p->m_b.m_step[1] = b;
                 p->m_b.m_shift[1] = 16;
-                p->m_b.m_step[1] = (a << 16) / m;
+                p->m_b.m_step[1] = (b << 16) / m;
             }
             if (++k == 100) {
                 k = 0;
