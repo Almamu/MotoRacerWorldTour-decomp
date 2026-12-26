@@ -5882,6 +5882,27 @@ moves both out, `pr` as a copy of the scaling's `$a0`) they had 11 and
 the mask got the original's save and restore. The constraint is also the
 honest one: the asm reads memory the pointer points to.
 
+The same form on the function's `GTE_SET_LIGHT_VA(b->m_34)` (group
+D36b) made the reloaded pointer a pseudo of its own, the original's
+`$v0`, where the `"r"` input had folded it into `b`'s dying `$s1` (38 to
+32 aligned).
+
+Where it did nothing (group D36b's sweep, each macro and then each call
+site in `"m"` form, measured with `tools/try_func.py --aligned`): the
+pointer has to be one whose register or priority is what's wrong.
+chunk_63's `AnimDrawKind1` (10) and `AnimDrawKind1Lit` (59) and chunk_62's
+`AnimDrawKind0` (249) read `GTE_SET_RT_V`/`GTE_SET_LIGHT_M` once, outside
+any loop. There the extra references only push the matrix's pointer up
+the order (`AnimDrawKind1` 10 to 132, `AnimDrawKind0` to 256). Their
+`GTE_LWC2`/`GTE_SWC2` read or write one word, so `"m"` adds no
+references (unchanged, or worse with `"=m"`: 59 to 311). chunk_07's
+`ParticlesDraw`: `GTE_SET_ROT_VA` 98 to 106. chunk_04's
+`CollFaceInsideLocal` (5): unchanged. chunk_64's `PoseBlend4` has no
+GTE macro reading memory. chunk_18's `func_80036964`/`func_80035904`,
+chunk_43's `func_80068B60`, chunk_06's `ParticlesEmit`, chunk_16's
+`MotoTurn` and chunk_30's `func_8004D734` have no GTE code at all (no
+`cop2` instruction in their `.s`).
+
 **An insn between two neighbours: local alloc's widened lives.** Under
 `INSN_SCHEDULING` local alloc first tries each block-local value with its
 life stretched over the insns next to it (so that sched2 has room), and

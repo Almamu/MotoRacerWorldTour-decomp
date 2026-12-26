@@ -214,7 +214,9 @@ static inline void VecCopyT58(Vector3 *d, MATRIX *m) {
  * position projected through the camera, clamped to the screen's bounds. */
 // Group X2: D_800C8B58 through a small one-element alias (73 -> 72 aligned).
 Mark58 *func_80085284(Mark58 *m, View58 *c, Body58b **bodies, int s) {
-    Mark58 *list;
+    // A workaround: list pinned to the original's $s3, set at the top as there. Unpinned, its
+    // life from the top puts it under &r's and &r2's pointers (group D36b, 46 to 16 off).
+    register Mark58 *list asm("$19") = 0;
     Body58b *b = *bodies++;
     int lim = 1 << D_800C8B58_s[s];
     MATRIX r;
@@ -236,9 +238,6 @@ Mark58 *func_80085284(Mark58 *m, View58 *c, Body58b **bodies, int s) {
     GTE_MTC2(D_800C8B74[s], 2);
     GTE_MTC2(0, 3);
     GTE_CTC2(0, 13);
-    // list set here rather than at the top, where the original sets it: its shorter life puts
-    // it above &r's and &r2's pointers, and it takes the original's $s3.
-    list = 0;
     GTE_CTC2(D_800C8B90[s], 14);
     GTE_CTC2(0, 15);
     GTE_CTC2(0, 5);
