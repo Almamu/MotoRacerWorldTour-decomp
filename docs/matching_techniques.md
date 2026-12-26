@@ -1762,7 +1762,10 @@ $v1, 2` (chunk_70's `CardDrawGauge`, 121 aligned to 117).
   other order, the element's own last (in the loop's branch delay slot).
   `i++, slot++` puts the index first instead. `func_80013108` and
   `func_800131D0` (lib/sound, group D1c) matched that way, the inner
-  voice loop also as `sv++, j++`.
+  voice loop also as `sv++, j++`. It also lets loop.c reach one field
+  through another's pointer: the offsets from a pointer biv are
+  constants, which `express_from` needs (`func_800118C4`'s `sw $zero,
+  -6($v1)`, `unk4` through `unkA`'s pointer).
 - **Which giv the others combine into: the last one, twice.** loop.c
   runs twice (`-frerun-loop-opt`), and in each pass (`-dL`: "giv at N
   combined with giv at M") a loop's address givs are combined into the
@@ -4403,6 +4406,15 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
 ## Register allocation
 
 What's left once the instructions are right is usually register choice.
+
+**A result put back in the variable it came from.** When the original
+computes a product into a scratch register and shifts it into a saved
+one (`mflo $v0; srl $s0, $v0, 7`) where the build multiplies into the
+saved register (`mflo $s0; srl $s0, $s0, 7`), the source may reuse the
+variable rather than add one: lib/sound's `func_80012AF0` matched with
+`vol = (u32)(vol * f(...)) >> 7;` and `vol` used after, not with
+`vol *= f(...); v = (u32)vol >> 7;` or `v = (u32)(vol * f(...)) >> 7;`
+(group D1c).
 
 **Local alloc's sort of three.** Local alloc (`block_alloc` in egcs
 1.1.2's local-alloc.c) ranks a block's quantities (its local pseudos,
@@ -7093,10 +7105,7 @@ the words at 8 and 12 in one asm.
   to cc1 only"): with the slot array small to cc1 an `la` costs what an
   `addiu` does and CSE leaves them. `func_80011D10` matches, and
   `func_80013108` and `func_800131D0` match too (a pointer biv stepped
-  first, Loops; `-fmove-all-movables`). Still parked: `func_800118C4`
-  (the original shares one pointer between `unk4` and `unkA`, `sw $zero,
-  -6($v1)`: loop.c combines two givs that way only when the first's
-  offset is a constant, `express_from`). chunk_45's
+  first, Loops; `-fmove-all-movables`), and so does `func_800118C4`. chunk_45's
   `SfxFindBank` and `SfxLoadRace` may be worth a `-G` try.
 - **Stack addresses kept in registers**: largely solved, see "Stack
   addresses kept or recomputed: inline functions" under Register

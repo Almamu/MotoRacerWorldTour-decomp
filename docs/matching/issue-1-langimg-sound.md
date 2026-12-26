@@ -39,7 +39,7 @@ Found in this order; each is a build setting, not source:
 | `func_80011820` | matches | `s8` arguments: `(x << 24) >> 16` is a sign-extended byte times 256 |
 | `func_8001184C` | matches | `goto` into the loop; 24 bytes of unused locals |
 | `func_80011898` | matches | 2.91.66 only; pointer variable, then `t += i` |
-| `func_800118C4` | parked | loop pointers |
+| `func_800118C4` | matches | (group D1c) the voice a pointer stepped before the index |
 | `func_80011924` | matches | result assigned last |
 | `func_80011DA8` | matches | |
 | `func_80011E08` | matches | `$gp` externs |
@@ -73,7 +73,7 @@ Found in this order; each is a build setting, not source:
 | `func_80012C18` | matches | (fourth pass) the voice pointer once; the counter first |
 | `func_80012D38` | matches | (fourth pass) as `func_80012C18`, with `u8 end` |
 | `func_80011E44` | matches | (fourth pass) one `|=` of a conditional; the last stores' order |
-| `func_80012AF0` | parked | (fourth pass) scheduling |
+| `func_80012AF0` | matches | (group D1c) the scaled volume back in `vol`; the master volume read after right's first product |
 | `func_800131D0` | matches | (group D1c) as `func_80013108`; `FreeSlot`; `-fmove-all-movables` |
 | `func_800121F4` | parked | (fourth pass) the loop's pointers; registers |
 | `func_80012504` | parked | (fourth pass) needs split addresses; the volumes' order |
@@ -388,6 +388,13 @@ stepped pointer).
 | `func_80013108` | 5 | matches | the slot a pointer of its own, stepped before the index (`slot = D_800CA0F8; for (i = 0; i < 30; slot++, i++)`): the fields' pointers are then givs of `slot` and loop.c steps them in the original's order (`i++, slot++`: 2 off) |
 | `func_800131D0` | 18 | matches | the same loop (11), `sv = slot->voices` before `all = -1` and `sv++, j++` (9); the library's `-fmove-all-movables` and `FreeSlot(slot)` for the rest: the -1 compared with and the -2 the flag is cleared with are hoisted, get no saved register and are reloaded into `$a3` where they're used (`-dL`: "not desirable" without the flag). Two locals for them (`int none = -1; int mask = ~1;`) matched it first; the flag makes them literals again |
 
+| `func_800118C4` | 12 | matches | the same pointer (`v = D_800C9F70; for (i = 0; i < 24; v++, i++)`), set after the globals: the fields' offsets from a pointer biv are constants, so loop.c's `express_from` reaches `unk4` through `unkA`'s pointer (`sw $zero, -6($v1)`) |
+| `func_80012AF0` | 15 | matches | the master volume read into a local after right's first product (`right = pans[127 - pan] * vol; g = D_800C4708; right *= g; left = pans[pan] * vol * g;`: 2 off), and the scaled volume put back in `vol` (`vol = (u32)(vol * func_800128E8(place[1])) >> 7;`), not in a variable of its own: the product then goes through `$v0` |
+
+chunk_00b matches with any `-G` from 8 to 1024 for cc1 (X1 measured
+`func_800121F4` at 113 with `-G256` or less, 119 with `-G1024`): nothing
+there needs the arrays small, so its `-G1024` is only the library's.
+
 `func_800133A0` is still 9: the original's two loads (the serial number,
 the slot's flags) come before the slot's first two stores. sched.c
 schedules backwards, and two stores nothing depends on (priority 1) end
@@ -396,6 +403,22 @@ address traced to `D_800CA0F8` (alias.c's `find_base_value`) the serial's
 load doesn't conflict with them. Reading both into locals first (`s =
 D_800C9F4C; f = slot->unk6;`) still leaves the stores first (18); a
 `volatile` read of the serial changes nothing.
+
+Also tried in group D1c, no closer:
+
+- `func_80011FCC` (20): the original's loop has both bytes' tests at
+  its bottom and a copy of them before it (`b`'s byte read twice there,
+  `lb` to test it and `lbu` for its value): a `for` or `while` on `*a &&
+  *b` with the comparison as a `break` in the body (`b` as `s8 *`) gets
+  the copy before the loop (23) but only `a`'s test at the bottom, which
+  jumps back into the copy's `b` test; a `do`/`while` under an `if`
+  doesn't help.
+- `func_80012504` (52): `tools/sweep.py greedy` gets 45 only through a
+  `do { } while (0)` around `*owner = sv;` (splitting `left * level >>
+  14` alone: 51); the left volume's multiply still comes after right's.
+- `func_800121F4` (119): the voice walked with a pointer stepped with
+  `i` (`v->`, `v[-1].`) gives 198 instructions of the original's 196
+  (208 now) but 132 aligned.
 
 ## What went wrong on the way
 
