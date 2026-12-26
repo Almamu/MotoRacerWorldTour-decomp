@@ -25,9 +25,21 @@ struct Mr3Pair {
     u32 m_08;
 };
 
-// A 0x4C-byte member (chunk_44's HudSpriteInit makes it)
+// A HUD sprite (0x4C bytes, chunk_44's HudSpriteInit makes it): hud.h's HudSprite, with its
+// fields as chunk_36 reads them. Its own type here, as mr3.h can't include hud.h (chunks 14, 27,
+// 32, 36c, 37 and 39 declare hud.h's functions their own way)
 struct Mr3Part {
-    u8 m_00[0x4C];
+    u8 m_00[4];
+    int m_04; // how long it's shown
+    u8 m_08[4];
+    ModuleVtEntry *m_0C; // its vtable (gHudSpriteVtable)
+    int m_10;            // its place
+    int m_14;
+    u8 m_18[0x20];
+    int m_38; // its colour
+    int m_3C; // its alignment
+    u8 m_40[8];
+    int m_48; // its image
 };
 
 // A box on the screen with a model drawn in it and two lines of text under it (0x5C bytes),
