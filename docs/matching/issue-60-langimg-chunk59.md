@@ -428,3 +428,30 @@ transformations then joined mode 3's `first = 0; prev = 0;` into `first
   plain divisions: 7 at best. loop.c moves its set out of the `do`s, so
   they don't weigh it, and its REG_EQUIV doubles its live length.
 
+## Group D17
+
+`ScreenListSetLayout`: 26 to 7 aligned (329 to 28 off by position, 726
+instructions built, the original's 726). Two changes:
+
+- Mode 1's third tile (`i == 2`) calls `ScreenSetY` in each arm of the
+  row test, `- y` written in both (`ScreenSetY(t, (g->m_h / 2 - x - y) <<
+  16);` and `ScreenSetY(t, (Sub59(g->m_h, x + 8) - y) << 16);`), not
+  through a `v` set in the arms and passed once. The original's arms each
+  load `g->m_h` straight into `$a1` and copy `t` into `$a0` in that load's
+  delay slot, then the row-0 arm jumps into the other's tail (`subu $a1,
+  $a1, $s4`, the call, the shift in its slot): cross-jumping merged the
+  two calls' identical tails. Through `v`, the value was a global pseudo
+  live across the join, global alloc gave it `$v0`, and `t`'s copy came
+  after the subtraction. 26 to 9.
+- The flag word `t->m_4C = !row ? 0x10 : 0x210;`: the original tests
+  with `bnez`, 0x210 in the slot. `row ? 0x210 : 0x10` gave `beqz`
+  (`row == 0 ? 0x10 : 0x210`, or an `if (!row)`/`else`, are the same as
+  `!row`). 9 to 7 with the first change, 26 to 24 alone.
+
+Left: mode 3's three zeroed locals (the original sets `$fp`, `$s3`,
+then `$s2` among the `va_arg` loads; here `$s2` comes first; the order
+of `first = prev = 0;` against the loads, split or chained either way,
+changes nothing), mode 1's `rowfirst = 0` (its store, see group D5f),
+and mode 0's `i == 2` constant, which the original keeps in `$s2` inside
+the loop's body.
+

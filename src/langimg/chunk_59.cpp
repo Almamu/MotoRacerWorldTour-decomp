@@ -426,6 +426,11 @@ int func_80087A58(ScreenList *g, int a, int b, int c, int n, int w, int h, int k
 // 3's `row` and `rowfirst`, mode 0's 2 (kept in $s2 by the original) and x + 8 / y in $fp / $s4.
 // Group X2: `row` declared in modes 3 and 1 each (39 to 27 aligned, 340 to 329 off), and
 // mode 3's `first = prev = 0;` (26).
+// Group D17 (26 to 7 aligned, 726 built as the original): mode 1's third tile calls ScreenSetY
+// in each arm of the row test (each arm loads t into $a0 under its first load, and cross-jumping
+// merges the `- y`, the call and the shift, the value in $a1 throughout; through one `v` local
+// it was a global pseudo in $v0); and m_4C as `!row ? 0x10 : 0x210` (the original branches
+// with `bnez`). Left: mode 3's row registers, mode 1's rowfirst store, mode 0's 2 in $s2.
 static inline int Sub59(int a, int b) {
     return a - b;
 }
@@ -565,7 +570,7 @@ int ScreenListSetLayout(ScreenList *g, int force, int mode, va_list ap) {
                     ScreenSetMarginRight(t, w + 12);
                     ScreenSetPrev(t, 0);
                     t->m_48 = 1;
-                    t->m_4C = row ? 0x210 : 0x10;
+                    t->m_4C = !row ? 0x10 : 0x210;
                     if (i < 2) {
                         if (row == 1) {
                             ScreenSetMarginBottom(t, 8);
@@ -578,14 +583,11 @@ int ScreenListSetLayout(ScreenList *g, int force, int mode, va_list ap) {
                         }
                         ScreenSetBelow(t, 0, 0);
                     } else if (i == 2) {
-                        int v;
-
                         if (row == 0) {
-                            v = g->m_h / 2 - x;
+                            ScreenSetY(t, (g->m_h / 2 - x - y) << 16);
                         } else {
-                            v = Sub59(g->m_h, x + 8);
+                            ScreenSetY(t, (Sub59(g->m_h, x + 8) - y) << 16);
                         }
-                        ScreenSetY(t, (v - y) << 16);
                         ScreenSetMarginBottom(t, 0);
                         ScreenSetBelow(t, rowfirst, 0);
                         ScreenSetHeight(t, y << 16);
