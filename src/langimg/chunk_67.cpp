@@ -1021,50 +1021,31 @@ void QuatRotate(Quaternion *q, Vector3 *o, Vector3 *v) {
             12;
 }
 
-#ifdef NON_MATCHING
-// Registers and the stores' order (the same products and sums): 30 off
-// aligned, from 46 (greedy tools/sweep.py passes: four swaps and three dos)
 /* A rotation matrix from a quaternion. */
 void QuatMatrix(Quaternion *q, MATRIX *m) {
-    int y = q->y;
-    int z = q->z;
-    int x = q->x;
-    int w = q->w;
-    int yy = y * y;
-    int zz = z * z;
-    int xy = x * y;
-    int wz = w * z;
-    int xz = x * z;
-    int wy = w * y;
-    int xx = x * x;
-    int yz;
-    int wx;
+    int yy = q->y * q->y;
+    int zz = q->z * q->z;
+    int xy = q->x * q->y;
+    int wz = q->w * q->z;
+    int xz = q->x * q->z;
+    int wy = q->w * q->y;
+    int xx = q->x * q->x;
+    int yz = q->y * q->z;
+    int wx = q->w * q->x;
 
-    do {
-        m->t[0] = 0;
-    } while (0);
-    do {
-        m->t[1] = 0;
-    } while (0);
-    m->t[2] = 0;
-    wx = w * x;
-    yz = y * z;
-    m->m[1][0] = (xy + wz) >> 11;
-    m->m[0][2] = (xz + wy) >> 11;
-    m->m[0][1] = (xy - wz) >> 11;
     m->m[0][0] = 0x1000 - ((yy + zz) >> 11);
+    m->m[0][1] = (xy - wz) >> 11;
+    m->m[0][2] = (xz + wy) >> 11;
+    m->m[1][0] = (xy + wz) >> 11;
     m->m[1][1] = 0x1000 - ((xx + zz) >> 11);
+    m->m[1][2] = (yz - wx) >> 11;
     m->m[2][0] = (xz - wy) >> 11;
-    m->m[2][2] = 0x1000 - ((xx + yy) >> 11);
-    // (in do { } while (0), a sweep's find)
-    do {
-        m->m[1][2] = (yz - wx) >> 11;
-    } while (0);
     m->m[2][1] = (yz + wx) >> 11;
+    m->m[2][2] = 0x1000 - ((xx + yy) >> 11);
+    m->t[0] = 0;
+    m->t[1] = 0;
+    m->t[2] = 0;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_67", QuatMatrix);
-#endif
 
 int RandTimeSeed(void) {
     return gTimerNow.m_t + 0x12345678;

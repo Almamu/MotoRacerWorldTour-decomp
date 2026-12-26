@@ -710,6 +710,16 @@ matched with its two zero stores moved between the first and second
 constant store, found by trying the constants' 120 orders with the zeros
 at each position.
 
+**Store order in the original is often the scheduler's, not the
+source's.** When a function stores many independent fields through one
+base (a matrix, a packet), GCC's scheduler reorders the stores freely,
+so the order the asm shows is a poor guide. Try the fields' natural
+order (the struct's or the array's) before anything else: chunk_67's
+`QuatMatrix` stalled at 30 aligned through several passes written in the
+asm's interleaved order (m01, m10, m00, m02, ...), and matched at once
+with the products in their `mult` order and the nine elements stored
+m00 to m22.
+
 - **One store, not one per branch.** `if (c) x |= 4; else x |= 2;` gives
   two identical stores that GCC merges into one only after scheduling,
   so nothing that follows can be scheduled above it; `x |= c ? 4 : 2;`
