@@ -694,3 +694,7 @@ first, so every use of the load's pseudo becomes `q`.
   link's packet pinned to `$t6` too: the copy is there but placed after
   the `gPacketNext` store, the first branch's links move to `$t7`
   (47-51).
+- The high halves' lives lengthened with `KEEP_LIVE_G(gOtArr[0])` (or
+  `gOtBufferArr[0]`) after a branch's second link or at its end, so the
+  other half would be allocated first: the asm's `"g"` operand is the
+  memory word, which reload loads all the same (123-126 built, 39-62).
