@@ -323,6 +323,20 @@ do it, in any of the orders tried (about 2,000, with
 six matched functions of chunk_00b; nothing in the source moved its
 multiplications.
 
+`func_80013108` (29 to 17 aligned) and `func_800131D0` (33 to 23) walk
+a slot's voices with a pointer stepped in the loop (`SlotVoice *v =
+slot->voices; ... j++, v++`), as the original does (`lb 0($a1)`, `addiu
+$a1, $a1, 2`), and `func_80013108` clears the flag through `ClearFlags`.
+What's left in both is the open problem (matching_techniques.md, "Loops
+from 0 over a global array"): this build takes the fields' pointers from
+one `la`. Writing the fields as `D_800CA0F8[i].field` gives each its own
+`la`, but the rest then goes further off (23 to 30 aligned).
+`func_80011D10` under `-fno-rerun-cse-after-loop` with an inline that
+frees the slot (`FreeSlot`) comes to 8 aligned, the first store to
+`unk6` then through a pointer of its own as in the original; it would
+need a chunk of its own with that flag, which isn't worth it until it
+matches.
+
 Re-splitting a library chunk: splat writes a chunk's `.s` files only
 where its source is in `src/`, so the new sources go there for `make
 split` and then back to `lib/sound/langimg/`, `tools/chunks.py relink

@@ -70,8 +70,9 @@ int func_800130CC(u32 handle) {
 }
 
 #ifdef NON_MATCHING
-/* Equivalent; the slot loop, as in func_80012F7C (a pointer per field,
- * each from its own la, and ~1 in a register) */
+/* Equivalent; the original loads each field's pointer with its own la
+ * (this build derives them from one) and the voices' count into a copy
+ * (17 off aligned) */
 /* Frees the slots whose voices have all stopped (unless kept) and returns
  * the first free one, or -1. */
 int func_80013108(int unused) {
@@ -84,14 +85,16 @@ int func_80013108(int unused) {
     for (i = 0; i < 30; i++) {
         slot = &D_800CA0F8[i];
         if (!(slot->unk6 & 1)) {
+            SlotVoice *v = slot->voices;
+
             all = -1;
-            for (j = 0; j < slot->unk4; j++) {
-                all &= slot->voices[j].voice;
+            for (j = 0; j < slot->unk4; j++, v++) {
+                all &= v->voice;
             }
             if (all == -1) {
                 slot->unk4 = 0;
                 slot->unk0 = -1;
-                slot->unk6 &= ~1;
+                ClearFlags(&slot->unk6, 1);
             }
             if (slot->unk0 == -1) {
                 r = i;
@@ -107,8 +110,8 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_00c", func_80013108);
 
 #ifdef NON_MATCHING
 /* Equivalent; the original loads each of the slot's field pointers with
- * its own la (as func_800118C4 and func_80012F7C do), this build derives
- * them from one, and it keeps ~1 in a register */
+ * its own la (as func_800118C4 does), this build derives them from one,
+ * and it keeps 1 (the LFO bit) in a saved register (23 off aligned) */
 /* Frees the voices that stopped (not in playing), and the sounds left
  * with none. */
 void func_800131D0(int playing) {
@@ -121,8 +124,10 @@ void func_800131D0(int playing) {
         if (slot->unk4 != 0) {
             int j;
 
-            for (j = 0; j < slot->unk4; j++) {
-                int v = slot->voices[j].voice;
+            SlotVoice *sv = slot->voices;
+
+            for (j = 0; j < slot->unk4; j++, sv++) {
+                int v = sv->voice;
                 int bit = 1;
 
                 if (v != -1 && !((playing >> v) & 1)) {
@@ -136,7 +141,7 @@ void func_800131D0(int playing) {
                         SpuSetPitchLFOVoice(0, bit << v);
                     }
                 }
-                all &= slot->voices[j].voice;
+                all &= sv->voice;
             }
         }
         if (all == -1) {
