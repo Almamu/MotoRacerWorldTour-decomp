@@ -1401,6 +1401,27 @@ hazard`). Group 3u's readings:
   doesn't come between a branch and the insn reorg should take into its
   delay slot (chunk_07b's `SkidMarksDrawSeen`, group D57: just before the
   node loop's `do`, 32 to 28 aligned).
+  A pseudo set once whose set the original has early in a block bounded
+  by volatile asms, where ours comes after them (or, moved up, sinks down
+  to them): set it where the original does and give it a use before the
+  next asm, `KEEP_LIVE_G(x)` (or `KEEP_LIVE`, an empty asm, no code).
+  chunk_63's `AnimDrawKind1Lit` (group D62): `s = &sub;` before the lens
+  quotients with `KEEP_LIVE_G(s);` after their two `ctc2`s puts its
+  `addiu $s1, $sp, 0x10` before the bias's `addiu`, as the original
+  (set there without the asm: 19 aligned on the final source; with it
+  7; set after the `ctc2`s, as before, its `addiu` came after them).
+- **A pseudo that lives across a call can be scheduled above the call.**
+  sched1 ties an insn to the last call before it only when its pseudo
+  crosses no call (it would otherwise need a saved register). An
+  in-place add on a pointer kept in a saved register (`p = (Particle
+  *)((u8 *)p + 0x2584);` written after a call) is free to rise above
+  the call, where the original's sits after it. A `DELAY_SLOT_BARRIER()`
+  between the call and the add keeps it below (chunk_06's `ParticlesEmit`,
+  group D62: the add then lands right after the call; the original's
+  comes after two loads, and the build is worse elsewhere, so not kept).
+  Written as a fresh pointer (`it = pb + 0x2584`) the add stays below the
+  call, but CSE then folds each `&it->field` into `pb + 0x2584 + off`,
+  so `pb` stays live and `it` gets a register of its own.
   A load the original leaves far above its use, next to the loads before
   it, where ours sits right above its use, points at a variable set
   twice. Look for one of the function's later values in the same
@@ -3091,7 +3112,12 @@ adds in the mfc2'd `z`'s register, the subtraction in a register of its
 own and the mask back in the first one: `z += a; z += b; y = z + c; y =
 (y - d) & 0x1FF;`. One expression, `z +=` throughout or the subtraction
 as its own statement each tie a different pair (chunk_63's
-`AnimDrawKind1`, 120 combinations swept, Group 4ah).
+`AnimDrawKind1`, 120 combinations swept, Group 4ah). Its twin
+`AnimDrawKind1Lit` had the sum in one expression (`ot + ((z + b -
+sub.m_10) & 0x1FF)`), every step in the pinned `z`'s `$a3`; `int y = z
++ b; y = (y - sub.m_10) & 0x1FF;` gives the original's `$v1`/`$v0` and
+`$v1` (group D62, 31 to 11 aligned). Worth checking in a twin whenever
+one of them has a form that the other lacks.
 
 **A stack array's address hoisted: the loop has to be short.** When the
 original keeps a local array's address in a saved register through a

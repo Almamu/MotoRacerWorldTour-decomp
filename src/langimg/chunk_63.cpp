@@ -5,6 +5,7 @@
 #include "langimg/anim.h"
 #include "langimg/frame.h"
 #include "langimg/vecmath.h"
+#include "match.h"
 
 /* The game's code built with GCC 2.91.66: an animation's bounds
  * (docs/matching/issue-64-langimg-chunk63.md). */
@@ -579,8 +580,11 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_63", AnimDrawKind1);
  * camera read into a pseudo pinned to $v0, the negated bias in a variable set once (both it and
  * e2 take $a3; the top block is the original's), the quads' tags stored after the fourth lwc2.
  * Group D60, 34 to 32: the point loop's scratchpad pointer as offset + spad then - 8 after the
- * loads, and the triangle's tag in a local at the face loop's top. Left: s's address after the
- * ctc2s, the triangle's q in $a3 (the original's $a0) and the depth sum's registers. */
+ * loads, and the triangle's tag in a local at the face loop's top. Group D62, 32 to 7: s set
+ * before the quotients and kept live past the ctc2s (KEEP_LIVE_G), the triangle's copy of p a
+ * block-local, the depth sum's last steps in a variable set twice. Left: the order of the depth
+ * sum's first block (the original computes tab5's index and loads it before tab's; ours tab's
+ * index first, whatever order the source gives the two reads). */
 /* The scratchpad's words in the loops, read and written through a pointer
  * argument. As *(int *)0x1F8003DC the address is forced into a register when
  * the RTL is made, and -fmove-all-movables hoists it; through a variable
@@ -682,12 +686,17 @@ void AnimDrawKind1Lit(Anim *a, MATRIX *m0) {
     w = (scale >> 8) * l->m_14;
     // The lens product and its quotients as AnimDrawKind1's
     ln = l->m_1C << 16;
+    // A workaround (group D62): s set before the quotients and kept live past the ctc2s by an
+    // empty asm (no instruction; KEEP_LIVE is the same here). Set after the ctc2s its addiu came
+    // after them; with the asm's use it is in the original's place, before the bias's addiu
+    // (set here without the asm, 19 aligned for 7)
+    s = &sub;
     d = ln / (w * 3);
     bias = nb - 12;
     ln = ln / (w * 4);
     GTE_CTC2(d, 29);
     GTE_CTC2(ln, 30);
-    s = &sub;
+    KEEP_LIVE_G(s);
     GTE_SET_RT_V(m);
     GTE_MTC2(0, 0);
     GTE_MTC2(0, 1);
@@ -904,7 +913,10 @@ void AnimDrawKind1Lit(Anim *a, MATRIX *m0) {
 
                     GTE_NCLIP();
                     q2 = p;
-                    q = p;
+                    // The triangle's own copy of p, a block-local (group D62): through the
+                    // function's q, shared with the quad, it took $a3 (the depth's pin) where the
+                    // original's is in $a0
+                    u_long *qt = p;
                     if (semi) {
                         q2 = p + 8;
                     }
@@ -917,9 +929,9 @@ void AnimDrawKind1Lit(Anim *a, MATRIX *m0) {
                     GTE_LWC2(17, 4, va);
                     GTE_LWC2(18, 4, vb);
                     GTE_LWC2(19, 4, vc);
-                    GTE_SWC2(12, 8, q);
-                    GTE_SWC2(13, 16, q);
-                    GTE_SWC2(14, 24, q);
+                    GTE_SWC2(12, 8, qt);
+                    GTE_SWC2(13, 16, qt);
+                    GTE_SWC2(14, 24, qt);
                     GTE_SWC2(12, 8, q2);
                     GTE_SWC2(13, 16, q2);
                     GTE_SWC2(14, 24, q2);
@@ -1035,7 +1047,12 @@ void AnimDrawKind1Lit(Anim *a, MATRIX *m0) {
                 z += tab5[(fl >> 22) & 7];
                 b = ((int)((fl << 19) & 0xC0000000)) >> 27;
                 {
-                    u_long *o = ot + ((z + b - sub.m_10) & 0x1FF);
+                    // The sum's last steps in a variable set twice (group D62, AnimDrawKind1's
+                    // form): the original's $v1/$v0 for them, where in one expression they
+                    // stayed in z's pinned $a3
+                    int y = z + b;
+                    y = (y - sub.m_10) & 0x1FF;
+                    u_long *o = ot + y;
 
                     ADD_PRIM63(o, p);
                     p = (u_long *)((u8 *)p + size);
