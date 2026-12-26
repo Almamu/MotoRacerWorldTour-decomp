@@ -1384,6 +1384,12 @@ hazard`). Group 3u's readings:
   elsewhere, or set it twice (`OPAQUE` twice on a copy). chunk_70's
   `CardDrawGauge` (group D35c): the method pinned to `$v0` put its load
   above the adjustment, and the display, live over both, took `$t0`.
+  A constant pinned to a saved register that the original sets first in
+  its block, where ours is raised to the block's end: `OPAQUE(c)` on the
+  pin (its second set, no code) unraises it. Put the `OPAQUE` where it
+  doesn't come between a branch and the insn reorg should take into its
+  delay slot (chunk_07b's `SkidMarksDrawSeen`, group D57: just before the
+  node loop's `do`, 32 to 28 aligned).
   A load the original leaves far above its use, next to the loads before
   it, where ours sits right above its use, points at a variable set
   twice. Look for one of the function's later values in the same

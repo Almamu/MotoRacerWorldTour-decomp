@@ -51,9 +51,10 @@
  * slot; the test's local then leaves $a3 to the node's pointer, and the packet takes $a2
  * unpinned), n's test in a do { } while (0), the constants in variables (pinned or left without
  * a register, see below) and size and xy0 pinned: 32 aligned, 282 instructions.
- * Left: the two constants are set late in the mark's block where the original sets them first
- * (sched; no barrier gives that without losing the delay slot before them), the node sums' temporaries ($a0 for $v1, xy0's own $t7 for the halves), lim
- * in $a0 for $v0, a nop before rtpt, and size = 1 not in the size test's delay slot. */
+ * Group D57: the two constants' sets unraised (OPAQUE), size = 1 before the moves, and the
+ * stores' and node sums' order from a search: 24 aligned.
+ * Left: the node sums' temporaries ($a0 for $v1, xy0's own $t7 for the halves) and their loads'
+ * order, a nop before rtpt, and the first arm's c0 store. */
 // The skid marks' sprite: uv0 and clut, uv1 and tpage, uv2, uv3
 struct SkidSprite {
     u32 m_00;
@@ -183,6 +184,12 @@ void SkidMarksDrawSeen(SkidMarks *p, u8 *seen_) {
                     z1 = (s8)nd->m_1F + z;
                     xy1 = (x1 & 0xFFFF) | (y << 16);
                 }
+                // A workaround (D57): each constant's register set a second time (an empty asm),
+                // so sched1 doesn't raise its set (a hard register set once in the function is
+                // a birth) to the end of the block; unraised, the two sets go first after size = 0,
+                // as the original
+                OPAQUE(none);
+                OPAQUE(gt);
                 do {
                     GTE_MTC2(xy0, 0);
                     GTE_MTC2(z, 1);
@@ -194,10 +201,10 @@ void SkidMarksDrawSeen(SkidMarks *p, u8 *seen_) {
                     GTE_RTPT_B();
                     nd += next;
                     if (next != none) {
-                        z1 = nd->m_16;
                         y += nd->m_0E;
-                        x += nd->m_06;
+                        z1 = nd->m_16;
                         z += z1;
+                        x += nd->m_06;
                         xy0 = (x & 0xFFFF) | (y << 16);
                         z1 = (s8)nd->m_1F + z;
                         xy1 = (((s8)nd->m_1E + x) & 0xFFFF) | (y << 16);
@@ -217,15 +224,17 @@ void SkidMarksDrawSeen(SkidMarks *p, u8 *seen_) {
 
                         GTE_AVSZ3();
                         lim = len - 5;
+                        // The stores' order (both arms, and the node sums above) from a
+                        // scripted search (D57): the spill register's reloads place them
                         if (next == none) {
-                            pk[3] = uv0;
-                            pk[0] = c0;
-                            pk[1] = gt;
                             pk[4] = gt;
+                            pk[1] = gt;
+                            pk[10] = code;
+                            pk[3] = uv0;
                             pk[6] = tp;
                             pk[7] = code;
+                            pk[0] = c0;
                             pk[9] = uv2;
-                            pk[10] = code;
                             pk[12] = uv3;
                             GTE_SWC2(12, 8, pk);
                             GTE_SWC2(13, 20, pk);
@@ -234,9 +243,9 @@ void SkidMarksDrawSeen(SkidMarks *p, u8 *seen_) {
                             pk[11] = sx1;
                         } else {
                             pk[0] = c1;
-                            pk[1] = code;
                             pk[5] = tp;
                             pk[3] = uv0;
+                            pk[1] = code;
                             pk[7] = uv2;
                             pk[9] = uv3;
                             GTE_SWC2(12, 8, pk);
@@ -261,8 +270,9 @@ void SkidMarksDrawSeen(SkidMarks *p, u8 *seen_) {
                             }
                         } while (0);
                     }
-                    GTE_MFC2(sx0, 12);
+                    // Before the moves (D57): reorg then takes it into the size test's delay slot
                     size = 1;
+                    GTE_MFC2(sx0, 12);
                     GTE_MFC2(sx1, 13);
                 } while (next != none);
             }
