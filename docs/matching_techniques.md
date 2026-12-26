@@ -5764,21 +5764,28 @@ at the entry, as with the asm, and the two functions (with
 that's only tested and then walked, as `FontTextWidth`'s, is still
 coalesced with the parameter.
 
-**A copy and a step from it, back into the source's register: two asm
-statements.** Where the original copies a pointer and steps the pointer
-from the copy into the source's own register (`addu $a2, $v1, $zero;
-addiu $v1, $a2, 8`), plain C can't: CSE keeps the source as the class's
-head and steps it from itself (`r = p; p += 2;`), and a `p = r + 2` that
-reads the copy kills `p` twice (at the copy, then at the end), so `p`
-goes to global alloc after the locals. An asm `move` for the copy
-(`__asm__("move %0, %1" : "=r"(r) : "r"(p))`: not a copy insn, so not
-tied to the dying source and not CSE's equivalent) and an asm step that
-changes `p` in place (`__asm__("addiu %0, %1, 8" : "=r"(p) : "r"(r),
-"0"(p))`: one pseudo, one death, local) give both registers. Keep the
-pair out of a `do { } while (0)`, which weighs the references a loop
-deeper (a statement expression does). **Case:** chunk_68's
-`func_8009AA2C` (group D18), 2 aligned to a match; the move alone 52,
-the step alone 2.
+**A copy and a step from it, back into the source's register: both
+pinned, the step behind `OPAQUE`.** Where the original copies a pointer
+and steps the pointer from the copy into the source's own register
+(`addu $a2, $v1, $zero; addiu $v1, $a2, 8`), plain C steps the source
+from itself (`addiu $v1, $v1, 8`). The pass is CSE: a copy joins its
+source's class, and cse.c's `make_regs_eqv` makes the copy the class's
+head (what later reads are rewritten to) only when the source is a hard
+register, or when the copy lives past CSE's block and longer than the
+head; otherwise `r = p; p = r + 2;` becomes `p + 8`. (The second way
+works too: a copy declared at function scope and used in both loops
+kept `r` as the step's base, but as a global pseudo global alloc gave it
+the dying source's register, the copy's preference, and the copy went.)
+What matched: `register u32 *p asm("$3")`, `register u32 *r asm("$6")`
+in the loop body, then `r = p; p = r + 2; OPAQUE(p);` (match.h). CSE
+never rewrites a hard register, so the step reads `r`; a store into a
+hard register variable is expanded through a temporary (`t = r + 8; $3
+= t`), and without the `OPAQUE` CSE moves the later reads of `p` onto
+`t`, which then took `$a3`. With them on `$3`, `t` dies in the copy to
+`$3` and local alloc's suggestion gives it `$v1`. Each piece is needed
+(no pins 2 off, `p` pinned alone 12 aligned, `r` pinned alone 50, no
+`OPAQUE` 60 by position). **Case:** chunk_68's `func_8009AA2C` (group D35), which
+D18 had matched with the copy and the step as two asm statements.
 
 **A store made twice.** When the original stores the same field twice
 with no read between (chunk_02a's `Cobjet::Init`: `m_38` and `m_3C`
@@ -8040,7 +8047,8 @@ q[1] = ...;
 
 (`gPacketNext += 8` and a read back makes the copy the other way round,
 the stepped pointer the copy.) The original then reads the global again
-for the line's link; GCC doesn't (parked, 81 off).
+for the line's link; GCC doesn't (parked, 81 off; matched since, see "A
+copy and a step from it" above).
 
 **A constant address built again for each asm: reload.** When the
 original builds the same constant (`lui`/`ori` of a scratchpad address)

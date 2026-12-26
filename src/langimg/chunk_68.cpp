@@ -1,4 +1,5 @@
 #include "common.h"
+#include "match.h"
 #include "psyq.h"
 #include "langimg/frame.h"
 #include "langimg/display.h"
@@ -1051,24 +1052,21 @@ void CobjetScreenPosition(MATRIX *view, void *o, short *sxy);
                          : "=&r"(_l), "=&r"(_p) \
                          : "r"(ot), "r"(p)); \
     })
-// A workaround: r = p; p += 2; with the copy and the step as asm. The original
-// copies the draw mode's pointer (addu $a2, $v1, $zero) and steps the line's
-// pointer from the copy back into the draw mode's register (addiu $v1, $a2, 8).
-// In C, CSE keeps p as the class's head and steps it from itself, and any p the
-// step leaves in place but reads from r dies twice and goes to global alloc.
-// The move keeps r a register of its own; the step's "0" keeps p one local
-// pseudo, changed in place.
-// (A statement expression: a do { } while (0) would weigh p's references.)
-#define STEP_FROM_COPY68(r, p) \
-    ({ \
-        __asm__("move %0, %1" : "=r"(r) : "r"(p)); \
-        __asm__("addiu %0, %1, 8" : "=r"(p) : "r"(r), "0"(p)); \
-    })
 #define XY68(x, y) (((x) & 0xFFFF) | ((y) << 16))
 
 // Each tick's two packets go through pointers of their own, declared in the
 // loop (q for the tick's line, p from the draw mode on, r the copy for the next
-// line's tag). The last line's tag is stored through a pointer variable (a plain
+// line's tag). The step `r = p; p = r + 2;` is the original's copy and step
+// from the copy (addu $a2, $v1, $zero; addiu $v1, $a2, 8) with p and r pinned
+// and p behind OPAQUE. CSE makes a copy the head of its class (what later reads
+// are rewritten to) only when the source is a hard register or the copy lives
+// past the block, so with p a pseudo it steps p from itself; with both hard,
+// nothing rewrites the step's r (CSE never replaces a hard register; with p
+// pinned alone r is the head and takes p's reads). The step is expanded into a
+// temporary copied to $v1; the OPAQUE keeps the later reads on $v1, so the
+// temporary dies in that copy and local alloc gives it $v1 (without it CSE
+// reads the temporary, which takes $a3).
+// The last line's tag is stored through a pointer variable (a plain
 // `*t`, not marked as in a struct): stored as r[2], GCC's alias heuristic took it
 // as unable to touch gPacketNext and reused the pointer for the last link where
 // the original reads the global again.
@@ -1141,7 +1139,9 @@ extern "C" void func_8009AA2C(Menu68c *m) {
     ADD_PRIM68_E(gOt + 1, gPacketNext);
     gPacketNext += 0x18;
     for (i = y0; y1 < i; i -= h / 5) {
-        u32 *q, *p, *r;
+        u32 *q;
+        register u32 *p asm("$3");
+        register u32 *r asm("$6");
         q = (u32 *)gPacketNext;
         q[0] = 0x03000000;
         q[1] = 0x4200FF00;
@@ -1158,7 +1158,9 @@ extern "C" void func_8009AA2C(Menu68c *m) {
             gPacketNext = (u8 *)p;
             ADD_PRIM68(ot, gPacketNext);
         }
-        STEP_FROM_COPY68(r, p);
+        r = p;
+        p = r + 2;
+        OPAQUE(p);
         gPacketNext = (u8 *)p;
         {
             u32 *t = r + 2;
@@ -1172,7 +1174,9 @@ extern "C" void func_8009AA2C(Menu68c *m) {
         gPacketNext += 0x10;
     }
     for (i = x0; i < x1; i += w / 5) {
-        u32 *q, *p, *r;
+        u32 *q;
+        register u32 *p asm("$3");
+        register u32 *r asm("$6");
         q = (u32 *)gPacketNext;
         q[0] = 0x03000000;
         q[1] = 0x4200FF00;
@@ -1189,7 +1193,9 @@ extern "C" void func_8009AA2C(Menu68c *m) {
             gPacketNext = (u8 *)p;
             ADD_PRIM68(ot, gPacketNext);
         }
-        STEP_FROM_COPY68(r, p);
+        r = p;
+        p = r + 2;
+        OPAQUE(p);
         gPacketNext = (u8 *)p;
         {
             u32 *t = r + 2;
