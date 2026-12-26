@@ -140,7 +140,7 @@ globals `D_800C88FC` and `D_800CBCA4`.
   run was stopped early.
 - Still asm: `func_8007D8B4`, `func_8007DBB8`, `func_8007DE6C`, `func_8007E408`,
   `func_8007E744`, `func_8007E9E4` (the other double-drawn loops; the quads have
-  the mask split around a copy, which chunk_53's `LUI53`/`ORI53` give) and
+  the mask split around a copy, which chunk_53 gets with `OPAQUE` between the halves) and
   `func_8007ED28`.
 
 ## Fourth wave, group 4: the other double-drawn loops

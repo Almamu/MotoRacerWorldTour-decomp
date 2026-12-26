@@ -1,5 +1,6 @@
 #include "common.h"
 #include "gte.h"
+#include "match.h"
 #include "mulshift.h"
 #include "langimg/cobjet.h"
 #include "langimg/frame.h"
@@ -123,12 +124,6 @@ void func_8007C978(FaceF53 *f, SVECTOR *v, int n, s8 *c);
         GTE_SWC2(13, b, p); \
         GTE_SWC2(14, c, p); \
     })
-// A constant's two halves as two asms, so another instruction can go between
-// them: the quad loops set the flags mask's high half, copy the face pointer,
-// then set the low half, where GCC's split of the constant keeps lui and ori
-// together (its scheduler breaks the tie on position)
-#define LUI53(r, hi) __asm__("lui %0, " #hi : "=r"(r))
-#define ORI53(r, lo) __asm__("ori %0, %0, " #lo : "=r"(r) : "0"(r))
 // ui.h's ADD_PRIM_E: a statement expression, since GCC counts a
 // do { } while (0) as a loop, which weighs the entry's registers
 #define ADD_PRIM53(ot, p) \
@@ -185,10 +180,16 @@ void func_8007B3C0(FaceQ53 *f, SVECTOR *v, int n) {
         FaceQ53 *g;
         u32 i;
 
-        // the mask's halves around the face pointer's copy, as the original's
-        LUI53(mask, 0x7FC7);
+        // the mask's halves around the face pointer's copy, as the original's:
+        // the high half set first and hidden by OPAQUE, so CSE doesn't fold
+        // the or into one constant (whose lui and ori GCC keeps together).
+        // Combine puts the constant into the asm's input, so reload loads it
+        // just before the asm: the OPAQUE goes before the copy to keep the
+        // lui there
+        mask = 0x7FC70000;
+        OPAQUE(mask);
         g = f;
-        ORI53(mask, 0xE000);
+        mask |= 0xE000;
         i = g->m_00;
         u32 j = g->m_04;
         u_long *ot = gOt;
@@ -380,10 +381,16 @@ void func_8007B870(FaceQ53 *f, SVECTOR *v, int n) {
         FaceQ53 *g;
         u32 i;
 
-        // the mask's halves around the face pointer's copy, as the original's
-        LUI53(mask, 0x7FC7);
+        // the mask's halves around the face pointer's copy, as the original's:
+        // the high half set first and hidden by OPAQUE, so CSE doesn't fold
+        // the or into one constant (whose lui and ori GCC keeps together).
+        // Combine puts the constant into the asm's input, so reload loads it
+        // just before the asm: the OPAQUE goes before the copy to keep the
+        // lui there
+        mask = 0x7FC70000;
+        OPAQUE(mask);
         g = f;
-        ORI53(mask, 0xE000);
+        mask |= 0xE000;
         i = g->m_00;
         u32 j = g->m_04;
         int len = gOtBuffer->m_len;
@@ -573,10 +580,16 @@ void func_8007BD1C(FaceF53 *f, SVECTOR *v, int n) {
         FaceF53 *g;
         u32 i;
 
-        // the mask's halves around the face pointer's copy, as the original's
-        LUI53(mask, 0x7FC7);
+        // the mask's halves around the face pointer's copy, as the original's:
+        // the high half set first and hidden by OPAQUE, so CSE doesn't fold
+        // the or into one constant (whose lui and ori GCC keeps together).
+        // Combine puts the constant into the asm's input, so reload loads it
+        // just before the asm: the OPAQUE goes before the copy to keep the
+        // lui there
+        mask = 0x7FC70000;
+        OPAQUE(mask);
         g = f;
-        ORI53(mask, 0xE000);
+        mask |= 0xE000;
         i = g->m_00;
         u32 j = g->m_04;
         int len = gOtBuffer->m_len;
@@ -855,10 +868,16 @@ void func_8007C4EC(FaceF53 *f, SVECTOR *v, int n) {
         FaceF53 *g;
         u32 i;
 
-        // the mask's halves around the face pointer's copy, as the original's
-        LUI53(mask, 0x7FC7);
+        // the mask's halves around the face pointer's copy, as the original's:
+        // the high half set first and hidden by OPAQUE, so CSE doesn't fold
+        // the or into one constant (whose lui and ori GCC keeps together).
+        // Combine puts the constant into the asm's input, so reload loads it
+        // just before the asm: the OPAQUE goes before the copy to keep the
+        // lui there
+        mask = 0x7FC70000;
+        OPAQUE(mask);
         g = f;
-        ORI53(mask, 0xE000);
+        mask |= 0xE000;
         i = g->m_00;
         u32 j = g->m_04;
         u_long *ot = gOt;
