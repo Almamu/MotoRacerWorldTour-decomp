@@ -517,6 +517,23 @@ code << 24` (an unrelated variable), only made the or's value a pseudo of
 its own; `c0 |= code << 24;` as its own statement after `c0 = c[0];`, then
 `pk[1] = c0;`, matched (50 aligned to 0, Group 5ad).
 
+**Long permuter runs: half with the junk passes off.** A `[weight_overrides]`
+block in the run's settings.toml can set to 0 the passes whose finds can't
+be kept (`perm_add_mask`, `perm_xor_zero`, `perm_mult_zero`,
+`perm_dummy_comma_expr`, `perm_add_self_assignment`, `perm_empty_stmt`,
+`perm_sameline`, `perm_pad_var_decl`, `perm_var_cond_block`,
+`perm_duplicate_assignment`, `perm_float_literal`, `perm_factor_*`) and
+raise reordering, commutation, conditions, splits and variable reuse;
+with `--keep-prob 0.4` it wanders further from the base. Group 5ag ran
+ten near misses 45 minutes each way at `-j4` (33k to 124k iterations a
+run): the natural half didn't find anything the default half missed, and
+neither matched anything. Read every better score against the asm: by
+our count most were no better (the permuter's score isn't the aligned
+count), and the rest read uninitialised variables, store twice or drop a
+store. One such, a redundant `need1 = 0` before `i = need1 = 0`, took
+chunk_59's `func_80088D04` from 16 aligned to 9. That isn't natural C,
+but it shows which register sharing the original has.
+
 A byte field the original loads once with `lbu` and sign-extends in a
 register (`sll`/`sra` 24) at each signed test is read through PRE too:
 the field is `s8`, and each test reads it fresh (`kind = b->m_58;` just

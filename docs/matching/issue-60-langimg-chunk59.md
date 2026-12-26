@@ -240,3 +240,25 @@ globals.
 - `ScreenListSetLayout` (172 aligned): no sibling. Its setters
   (`ScreenSetMarginLeft` and the rest) are only called here; chunk_66 defines
   them.
+
+## Group 5ag (long permuter runs)
+
+Each run 90 minutes at `-j4`: 45 with the default weights, then 45 with
+"natural" weights (the junk passes off: masks, `^ 0`, `* 0`, comma
+expressions, self-assignments, empty statements, dead ifs, duplicate
+assignments, padding; statement and declaration reordering, commutation,
+conditions, splits and variable reuse raised) and `--keep-prob 0.4`.
+
+- `func_80087900` (2 aligned): 58.4k + 96.2k iterations, not even a tie.
+- `func_80088D04` (16 aligned): 59.3k + 96.8k iterations. Best permuter
+  score 100 (base 175) from `i = (need1 = 0);` after the `need1 = 0;`
+  already there: **9 aligned** (11 by position), with the first flag
+  copied from `$t0` (`addu $a0, $t0, $zero`) as in the original; what's
+  left is the update loops' count in `$a1` (the original's `$v1`) and the
+  prologue's order. Not committed: the second store to `need1` is
+  redundant. Its natural neighbours don't do it: `i = need1;` alone,
+  `i = need1 = 0;` or `need1 = i = 0;` without the earlier store,
+  `need1 = need2;`, the flag's reset in an `else` arm or before the `if`,
+  and every combination of the flags' initialisers at their declarations
+  (69 + 7 variants, 16 to 18). Lead: something that sets `need1` twice
+  on that path is what moves it to `need2`'s register.
