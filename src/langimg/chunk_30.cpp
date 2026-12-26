@@ -86,7 +86,7 @@ struct Path30 {
     short m_70, m_72, m_74;
 };
 
-void func_80034190(SVECTOR *a, SVECTOR *b, short *c);
+void CockpitAngles(SVECTOR *a, SVECTOR *b, short *c);
 
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 
@@ -98,7 +98,7 @@ void func_8004D068(CModuleMr3 *o, int i);
 void func_8004D300(CModuleMr3 *o, int i);
 void func_8004D734(CModuleMr3 *o, int i);
 void func_8004E99C(CModuleMr3 *o, int i);
-void func_8003425C(void *v, RaceEntry *b, Cam30 *c);
+void CockpitPlaceCamera(void *v, RaceEntry *b, Cam30 *c);
 // chunk_31's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
 void MatRotationSV_31(MATRIX *m, short *a);
 void func_80078458(Cam30 *c, Vector3 *at);
@@ -168,7 +168,7 @@ void func_8004D560(CModuleMr3 *o, int i) {
         MATRIX r;
 
         a = m->m_70;
-        func_80034190(&a, &d, m->m_15A);
+        CockpitAngles(&a, &d, m->m_15A);
         MatRotationV(&r, &a);
         func_8004D560_set(c, &r);
         VecCopyL30(&c->m_F8, &m->m_64);
@@ -884,7 +884,7 @@ void func_8004F0C4(CModuleMr3 *o, int i) {
             {
                 RaceEntry *b = Bike30At(o->m_race, o->m_470[i]);
 
-                func_8003425C(b->m_31C, b, c);
+                CockpitPlaceCamera(b->m_31C, b, c);
             }
             break;
         case 8:

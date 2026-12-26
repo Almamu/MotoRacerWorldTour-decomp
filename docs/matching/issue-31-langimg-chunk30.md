@@ -4,7 +4,7 @@ The race's cameras (`Cam30` at the race's 0x43C, a matrix and a position at
 0xF8), each following the bike its racer index at 0x470 picks through the
 run's 0x1E24, when that bike is of kind 1 in the race:
 - the camera's matrix from the bike's model's angles at 0x70 and the value
-  at 0x15A (through chunk_17's `func_80034190`), its translation cleared,
+  at 0x15A (through chunk_17's `CockpitAngles`), its translation cleared,
   its position the model's at 0x64 plus a vector (0, 0x1000, 0) turned by
   a second matrix (`func_8004D560`);
 - the camera along the race's path at 0x45C: its position the path's at
@@ -79,7 +79,7 @@ globals.
   scheduler leaves out of a branch's delay slot ("One address unsplit" in
   the techniques).
 - `func_8004D560` matches with #289's finding, written like chunk_17's
-  `func_8003425C`: the transposed matrix is an inline function's own
+  `CockpitPlaceCamera`: the transposed matrix is an inline function's own
   local (its address computed straight into `$a0`), the offset vector and
   its result belong to a second inline function, and the second matrix is
   in a block of its own, so only its address is kept in a saved register.

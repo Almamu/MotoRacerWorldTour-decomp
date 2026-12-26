@@ -37,10 +37,10 @@ executables `OK` counts.
 
 | Tool | What for |
 |---|---|
-| `tools/try_func.py NAME [FILE] [-D NON_MATCHING] [-v] [--gcc V] [--cflags F]` | Compiles one source with the Makefile's own command for its chunk and compares one function with its `.s`, word by word (relocated fields masked). `--cflags` go last, so `-O1` wins over the Makefile's `-O2`. No linking, so it works while the chunk doesn't match. Its last line counts the differing instructions and the "opcode runs out of place": 0 runs out of place means only registers or immediates differ. `--aligned` adds the count with the two lists aligned (difflib, branch offsets ignored), which a build one instruction longer or shorter doesn't throw off. `--fields` lists the field offsets the two access a different number of times (chunk_15's `MotoPoseParts` reloads `m_B8` where its C kept it; chunk_17's `func_80033720` reads `b->m_64` where its C went through a pointer to it). |
+| `tools/try_func.py NAME [FILE] [-D NON_MATCHING] [-v] [--gcc V] [--cflags F]` | Compiles one source with the Makefile's own command for its chunk and compares one function with its `.s`, word by word (relocated fields masked). `--cflags` go last, so `-O1` wins over the Makefile's `-O2`. No linking, so it works while the chunk doesn't match. Its last line counts the differing instructions and the "opcode runs out of place": 0 runs out of place means only registers or immediates differ. `--aligned` adds the count with the two lists aligned (difflib, branch offsets ignored), which a build one instruction longer or shorter doesn't throw off. `--fields` lists the field offsets the two access a different number of times (chunk_15's `MotoPoseParts` reloads `m_B8` where its C kept it; chunk_17's `MotoUpdateObject` reads `b->m_64` where its C went through a pointer to it). |
 | `tools/diff_func.py NAME` | The same comparison on the linked build against the original. Only meaningful once everything before the function has its original size. |
 | `tools/permuter_setup.py NAME BASE.c DIR` | A [decomp-permuter](https://github.com/simonlindholm/decomp-permuter) directory with the chunk's compile command (with `mulshift.h` included first: `MULSHIFT` is declared to the permuter with `PERM_PRETEND`, workflow.md step 5). |
-| `tools/sweep.py MODE NAME [FILE] [--keep DIR]` | Small rewrites of one function, each compiled and compared, best first: adjacent statements swapped (`swap`), one wrapped in `do { } while (0)` (`dowhile`), `x = a op b` split at the operator C applies last (`split`: `x = y - 1 - w` becomes `x = y - 1; x -= w`), callees' return types flipped (`ret`), or a spec's edits (`edits --spec`). Run greedily (keep the best, sweep again) it took wave 4's parked functions a long way: chunk_09's `MotoReset` from 18 off to matching with two swaps, chunk_04's `CollFacePushOut` from 123 to 25; group 2i's greedy pass on chunks 15-29, chunk_15's `MotoPoseParts` from 231 to 68 and chunk_17's `func_80033720` from 101 to 46, one `do { } while (0)` doing most of each; group 3l's on chunks 30-44, chunk_31's `func_8005044C` from 58 to 25 (two `do`s; three edits by hand then matched it, and the `do`s were no longer needed) and chunk_44's `HudFeedDraw` from 23 to 4 (a `do` around the last bump). Rerun it after each hand edit: what it finds changes with the code around it, and drop the `do`s and splits it kept before when a hand edit fixes something real: chunk_15's `func_8002FBA4` had a wrong field in its parked C (`m_490` where the original divides `m_29C`); with that fixed, its three `do`s and a split from earlier sweeps were in the way (73 off with them, 3 without), and it matched. `tools/sweep.py greedy NAME --keep DIR` runs the greedy loop itself (dowhile, swap, split and ret in turn, keeping the best of each, until a round finds nothing); read each kept rewrite against the asm before keeping the result. Score the sweep by an aligned count (difflib over the two instruction lists) as well as by position: group 2j's pass so ranked took chunk_16's `MotoTurn` from 446 to 268 aligned, chunk_18's `func_80036964` from 374 to 259 and chunk_29's `func_8004BA04` from 104 to 58, several of them more off by position (an instruction more or less shifts the rest). Ranked by position it kept, for chunk_17's `func_8003442C`, variants that were worse aligned. Group 3l's aligned pass on chunks 30-44 took chunk_43's `func_80068900` from 33 to 17 aligned with one split (`bits &= 0x3F;` on a line of its own; still 63 by position), and hand edits then took it to 6. Its best swaps also moved a store across a call reading it (twice) and a call writing a local above the copy reading it: check each against the original's order. Run `ret` as well: it took chunk_18's `func_80036964` from 259 to 217 aligned (`VecShlTo` called through a `void` alias). A swap only moves code, and its dependency check is textual (two statements naming the same variable aren't swapped, but a store through a pointer and a read of a global are): check it means the same. Calls that take the same local's address aren't caught either: chunk_35's best swap (`func_80057D14`, 152 to 105) called `VecLength(&w)` before the `VecSubTo(&w, ...)` that sets `w`, the original's calls in the other order, so it was dropped. Group 1x's pass on chunks 02-14 took chunk_07's `ParticlesDraw` from 172 to 105 aligned (five `do`s) and chunk_13's `MotoGroundContacts` from 78 to 42 (its two vector helpers declared `void`). A `ret` win is better as the file's prototype when no call in the file uses the result, but rebuild: chunk_06's `VecMulFix32` as `void` for the whole file changed the matched `ParticlesStep`, so its parked caller keeps an `__asm__` alias. |
+| `tools/sweep.py MODE NAME [FILE] [--keep DIR]` | Small rewrites of one function, each compiled and compared, best first: adjacent statements swapped (`swap`), one wrapped in `do { } while (0)` (`dowhile`), `x = a op b` split at the operator C applies last (`split`: `x = y - 1 - w` becomes `x = y - 1; x -= w`), callees' return types flipped (`ret`), or a spec's edits (`edits --spec`). Run greedily (keep the best, sweep again) it took wave 4's parked functions a long way: chunk_09's `MotoReset` from 18 off to matching with two swaps, chunk_04's `CollFacePushOut` from 123 to 25; group 2i's greedy pass on chunks 15-29, chunk_15's `MotoPoseParts` from 231 to 68 and chunk_17's `MotoUpdateObject` from 101 to 46, one `do { } while (0)` doing most of each; group 3l's on chunks 30-44, chunk_31's `func_8005044C` from 58 to 25 (two `do`s; three edits by hand then matched it, and the `do`s were no longer needed) and chunk_44's `HudFeedDraw` from 23 to 4 (a `do` around the last bump). Rerun it after each hand edit: what it finds changes with the code around it, and drop the `do`s and splits it kept before when a hand edit fixes something real: chunk_15's `func_8002FBA4` had a wrong field in its parked C (`m_490` where the original divides `m_29C`); with that fixed, its three `do`s and a split from earlier sweeps were in the way (73 off with them, 3 without), and it matched. `tools/sweep.py greedy NAME --keep DIR` runs the greedy loop itself (dowhile, swap, split and ret in turn, keeping the best of each, until a round finds nothing); read each kept rewrite against the asm before keeping the result. Score the sweep by an aligned count (difflib over the two instruction lists) as well as by position: group 2j's pass so ranked took chunk_16's `MotoTurn` from 446 to 268 aligned, chunk_18's `func_80036964` from 374 to 259 and chunk_29's `func_8004BA04` from 104 to 58, several of them more off by position (an instruction more or less shifts the rest). Ranked by position it kept, for chunk_17's `CockpitDraw`, variants that were worse aligned. Group 3l's aligned pass on chunks 30-44 took chunk_43's `func_80068900` from 33 to 17 aligned with one split (`bits &= 0x3F;` on a line of its own; still 63 by position), and hand edits then took it to 6. Its best swaps also moved a store across a call reading it (twice) and a call writing a local above the copy reading it: check each against the original's order. Run `ret` as well: it took chunk_18's `func_80036964` from 259 to 217 aligned (`VecShlTo` called through a `void` alias). A swap only moves code, and its dependency check is textual (two statements naming the same variable aren't swapped, but a store through a pointer and a read of a global are): check it means the same. Calls that take the same local's address aren't caught either: chunk_35's best swap (`func_80057D14`, 152 to 105) called `VecLength(&w)` before the `VecSubTo(&w, ...)` that sets `w`, the original's calls in the other order, so it was dropped. Group 1x's pass on chunks 02-14 took chunk_07's `ParticlesDraw` from 172 to 105 aligned (five `do`s) and chunk_13's `MotoGroundContacts` from 78 to 42 (its two vector helpers declared `void`). A `ret` win is better as the file's prototype when no call in the file uses the result, but rebuild: chunk_06's `VecMulFix32` as `void` for the whole file changed the matched `ParticlesStep`, so its parked caller keeps an `__asm__` alias. |
 | `tools/regprio.py NAME [FILE] [-D NON_MATCHING] [--local] [--keep DIR]` | Which pseudo got which register, and why: global alloc's order with each pseudo's weighted references, live length, priority and variable name (`--local`: also each block's local pseudos). For two registers swapped ("Register allocation" below). |
 | `m2c` | A first draft from the `.s` file. |
 | `tools/try_func.py NAME --cflags=-dL` | GCC's own account of its loop pass, in `gccdump.loop` in the current directory (`-dL`; other letters dump other passes). Says which invariants it hoisted (`moved to`) or didn't (`not desirable`), and which addresses it strength-reduced (`giv ... reduced`) or not (`not worth while`). The compiler runs in the repository's root, so the dumps land there whatever the current directory; add `-dumpbase /some/dir/f` to the flags to write them as `/some/dir/f.loop` instead. |
@@ -150,7 +150,7 @@ off to 92), and chunk_60 (`func_8008A518`'s constant 1 in `$a2`, 3 off to matchi
 chunk_64 takes it too: `PoseBlend`'s bitfield store masks stay in the
 loop without it (262 off; 9 with), and nothing else in the chunk changes. chunk_33 too: `func_800549EC` keeps
 the 0x42 its loop compares bikes' kinds with in a saved register.
-So does chunk_17: `func_80034D60`'s points loop stores a constant 1 from
+So does chunk_17: `CrashBodyStart`'s points loop stores a constant 1 from
 `$t3`, a reload register. Hoisted out of the loop by the flag, the 1 is a
 pseudo that gets no saved register (all nine are taken) and is reloaded
 at its use; without the flag it's loaded into `$v0` there, and every
@@ -1161,7 +1161,7 @@ the use, with no fourth saved register.
   `beq`s) three times. Written as a `static inline int` returning that
   condition, GCC makes the 0/1 value and tests it (nine more
   instructions); as a macro it branches as the original.
-- **`a && !b` is `sltiu`.** chunk_17's `func_80033E4C` sets a flag
+- **`a && !b` is `sltiu`.** chunk_17's `CockpitUpdate` sets a flag
   `k = m->m_2E8 && !(c < 3);` (`slti` then `sltiu $s0, $v0, 1`); as
   `k = 0; if (m->m_2E8) k = (c < 3) == 0;` combine folds the test into
   `xori`. Worth a try whenever one `xori`/`sltiu` differs on a flag.
@@ -1649,7 +1649,7 @@ $v1, 2` (chunk_70's `CardDrawGauge`, 121 aligned to 117).
   loop's end and makes up the first pass before the loop and the last
   after it. Written as `k = strlen(s) - 1; for (...; i++, k--)` it's one
   instruction, and the loop's registers shift (chunk_17's
-  `func_80033E4C`, 183 off to 66).
+  `CockpitUpdate`, 183 off to 66).
 - **A second induction variable, or one derived from the counter.**
   When the original sets up a value stepped with the counter (`y` by 10
   in `$s0`) *after* the loop's hoisted constants, it was derived from the
@@ -1931,14 +1931,14 @@ $v1, 2` (chunk_70's `CardDrawGauge`, 121 aligned to 117).
   knows `t` (and folds `pi * 2` into `lui`/`ori 0x6487E`) up to the loop's
   label, not past it, so the body keeps `x - t`. For the same reason the
   original's later loops have `negu` and `sll` of `pi`: past the first
-  loop's labels CSE no longer knows it (chunk_17's `func_80033720`).
+  loop's labels CSE no longer knows it (chunk_17's `MotoUpdateObject`).
   When the constant fits an immediate (a short angle's 2 pi, 0x6486), a
   `t` set before the loop is folded into an `addiu` all the same: write
   the product in the body instead (`b->m_72 -= sp * 2;`). The body's block
   doesn't know `sp`, loop.c hoists the product, and the CSE pass after the
   loop folds it to 0x6486 in the preheader, leaving the `subu` with its
   register (and, there, the angle reloaded at the loop's top as the
-  original does; chunk_17's `func_80033720`, 4 off to matching).
+  original does; chunk_17's `MotoUpdateObject`, 4 off to matching).
 
 **A pointer copied into another saved register before a loop** (`addu
 $s2, $s6, $zero` in the preheader, with `$s6` still used after the loop)
@@ -2057,7 +2057,7 @@ pointer bumped by 0x40 is set up before the loop's counter. chunk_31's
 value across the back edge in a register (`addu $v1, $v0` after the
 `sh`), where the original reloads it with `lhu` each time round. Written
 through a pointer to the field (`short *a = &b->m_72; while (*a > sp &&
-n < 100) *a -= t;`) the reload comes back. chunk_17's `func_80033720`
+n < 100) *a -= t;`) the reload comes back. chunk_17's `MotoUpdateObject`
 (34 to 20 off); the pointer's own register and a folded constant are
 left, so it's a step, not the original's form.
 
@@ -2467,7 +2467,7 @@ as its own statement each tie a different pair (chunk_63's
   dy * dy;` is a new pseudo that lives within one block, which
   local-alloc gives `$t1`, freeing `$v0` for the next test (4 off to 0).
 - **A pointer chosen by `if`/`else`, then one copy: two copies.**
-  chunk_17's `func_80033720` copies one of two vectors: the original
+  chunk_17's `MotoUpdateObject` copies one of two vectors: the original
   loads the first word through the bike (`lw $v1, 0x330($s0)`) and the
   pointer in each branch, then shares the rest after a `j`. That's two
   inline copies, `if (!b->m_58) VecCopy(d, &b->m_330); else VecCopy(d,
@@ -2619,7 +2619,7 @@ as its own statement each tie a different pair (chunk_63's
   an HImode register: where combine can fold the extension into the
   load it is `lh`, elsewhere it stays `lhu` and the extension joins the
   shift. `p->m[0][1] <<= 2;` gives `lhu`/`sll`/`sh` throughout. chunk_17's
-  `func_8003442C`, the nine elements of a matrix (226 to 195 by
+  `CockpitDraw`, the nine elements of a matrix (226 to 195 by
   position).
 - **A constant kept with its base: sum it in a local.** `x = g->m_04 + 2
   + i * g->m_08;` is reassociated by fold into `(m_04 + i * m_08) + 2`,
@@ -2935,7 +2935,7 @@ as its own statement each tie a different pair (chunk_63's
   function's locals are freed the same way, with the block the call is
   in: called inside a long-lived block, each inlined call takes new slots
   and a helper with its own matrix grows the frame. To keep one
-  local alive under later ones, as chunk_17's `func_80034D60` keeps its
+  local alive under later ones, as chunk_17's `CrashBodyStart` keeps its
   aim matrix at 0x10 while three later matrices reuse 0x40, nest the
   earlier blocks in a block that runs to the end and pass the later
   locals into inline helpers rather than declaring them there.
@@ -4119,7 +4119,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   function can be named for its symbol with `__asm__` (`void Draw(MATRIX
   *m) __asm__("AnimDrawKind1Lit");`), and `tab[1] = &Anim17::Draw;` gives the
   original's three stores (0, -1, the address). chunk_17's
-  `func_8003442C`.
+  `CockpitDraw`.
   When the original sets the argument (`addiu $a1, $sp, 0x10`) before
   the index's `blez` and puts `this` in the `jalr`'s delay slot, pass a
   pointer local (`MATRIX *po = &out; (a->*a->m_2C)(po);`): with `&out`
@@ -5002,7 +5002,7 @@ place of the parameters, the registers come right. chunk_18's
 Max18(acc.x, a.x)` with `Max18(m, v)` returning `Abs18(v) > Abs18(m) ? v :
 m` had the old maximum and the new value in each other's registers;
 `acc.x = Abs18(a.x) > Abs18(acc.x) ? a.x : acc.x;` matched. chunk_17's
-`func_80033720` (20 to 4 off): an inline scaling three fields by `k =
+`MotoUpdateObject` (20 to 4 off): an inline scaling three fields by `k =
 b->m_470` with a shift of 12, as three `MULSHIFT(b->m_10C, b->m_470,
 12)` lines (the field read in each, the shift a constant), gave the
 original's copy of the factor and its one register for the shift. Try
@@ -5504,11 +5504,11 @@ two (or two merged into one).
   `and` with the mask. In chunk_61's loop the local had to be declared
   inside the loop's body (GCC still computes it once, before the loop).
 - **A constant stored twice from one register.** chunk_17's
-  `func_8003491C` stores 0x1000 at the start and again in a branch from
+  `CockpitResetPose` stores 0x1000 at the start and again in a branch from
   the same register; `one = 0x1000;` used for both matched, with the
   branch's test also in a local (`z = !b->m_149;`). The scratchpad's
   address works the same way: `u8 *cells = (u8 *)0x1F800004;` kept in a
-  saved register, `cells[-4]` for the byte before (`func_80034A38`).
+  saved register, `cells[-4]` for the byte before (`TrackVisSectionCell`).
 - **The order of statements shows in relocations.** Two increments of gp
   globals the other way round give the same instructions with swapped
   `%gp_rel` relocations: `try_func` passes, `make` fails. Map the
@@ -5765,7 +5765,7 @@ two (or two merged into one).
   other way: the parameter is a pseudo, so that address is kept. So when
   the original recomputes some stack addresses and keeps others, the
   recomputed ones are an inline function's locals or uses, and the kept
-  ones its caller's or its parameters'. chunk_17's `func_8003425C` matched
+  ones its caller's or its parameters'. chunk_17's `CockpitPlaceCamera` matched
   with two inline helpers (a turn with its own matrices, the camera's
   offset with its own vectors), a caller-level matrix in a block passed
   into the first, and the translation passed through an inline accessor,
@@ -6723,7 +6723,7 @@ not the other points at a place where their sources differ.
 A partial twin counts too, across chunks. Rank every pair of parked
 functions by their longest common opcode run, then, for each run, count
 each side's wrong instructions inside it: a run that one build gets all
-right and the other all wrong is C to copy. chunk_17's `func_8003442C`
+right and the other all wrong is C to copy. chunk_17's `CockpitDraw`
 (117 aligned) shared a 37-opcode run with chunk_40's `BikeDraw` (4
 aligned) where 618BC's build was right: its subtraction (`VecSub40`, both
 vectors through pointers, all six reads first) fixed the run, and reading

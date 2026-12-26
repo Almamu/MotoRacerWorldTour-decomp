@@ -945,7 +945,7 @@ void MotoFrameEnd(CobjetMotoHumain *b) {
     b->m_nextState->m_backTravel = b->m_state->m_backTravel;
     VecCopy(&b->m_3DC, &b->m_frontWheel);
     VecCopy(&b->m_3E8, &b->m_rearWheel);
-    func_80033720(b);
+    MotoUpdateObject(b);
 }
 
 void MotoGravity(CobjetMotoHumain *b) {

@@ -266,8 +266,8 @@ extern int D_800D49F0;
 int func_8005E1D0(Race33 *o);
 void CanimGameClockUpdate(void);
 void func_8005663C(Race33 *o);
-extern void *D_800CAB68;
-int func_80034C0C(void *m, short *pos);
+extern void *gTrackVis;
+int TrackVisCell(void *m, short *pos);
 void func_80084B1C(int a, int b);
 int HudFeedAdd(void *p, int a, int b, int c, int d, int e, int f, int g);
 void func_8005CA00(Race33 *o);
@@ -462,7 +462,7 @@ void func_80053BF8(Race33 *o, Zone33 **z, int n) {
         Zone33 *e = *z;
         int k;
         Ent33 **q;
-        if (test && !func_80034C0C(D_800CAB68, e->m_00)) {
+        if (test && !TrackVisCell(gTrackVis, e->m_00)) {
             *z = 0;
             continue;
         }
@@ -541,7 +541,7 @@ static inline Bike33 *Bike33At(Run33 *r, int k) {
 }
 
 extern "C" {
-void func_80034AC0(void *m, int i);
+void TrackVisSetPlayer(void *m, int i);
 void func_800A7034(void *f, ...);
 void func_80079AE4(void *m, int scale);
 void func_80053F54(Race33 *o, int i);
@@ -571,7 +571,7 @@ void func_80053F54(Race33 *o, int i) {
     MATRIX t;
     MATRIX u;
 
-    func_80034AC0(D_800CAB68, i);
+    TrackVisSetPlayer(gTrackVis, i);
     {
         MATRIX m;
 
@@ -871,8 +871,8 @@ void func_80072ED4(void *a, void *c);
 void func_8008350C(void *p, int k);
 void func_80083B08(void *p, int k, Bike33 *b);
 void func_8006348C(State33 *s, int *a, int *b);
-void func_80034AC0(void *p, int a);
-void func_80034AC8(void *p, int a);
+void TrackVisSetPlayer(void *p, int a);
+void TrackVisFollow(void *p, int a);
 void func_80086424(Cam33 *c);
 void func_80085888(int *p, int t);
 void func_80085900(int *p, int t);
@@ -989,8 +989,8 @@ int func_800549EC(Race33 *o) {
 
                     if (b) {
                         func_8006348C(b->m_30, &a, &v);
-                        func_80034AC0(D_800CAB68, 1);
-                        func_80034AC8(D_800CAB68, v);
+                        TrackVisSetPlayer(gTrackVis, 1);
+                        TrackVisFollow(gTrackVis, v);
                     }
                 }
                 {
@@ -1001,8 +1001,8 @@ int func_800549EC(Race33 *o) {
                         if (a) {
                             v = 0;
                         }
-                        func_80034AC0(D_800CAB68, 0);
-                        func_80034AC8(D_800CAB68, v);
+                        TrackVisSetPlayer(gTrackVis, 0);
+                        TrackVisFollow(gTrackVis, v);
                     }
                 }
             }

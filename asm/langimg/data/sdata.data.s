@@ -785,11 +785,11 @@ dlabel _vt.16CobjetMotoHumain
     /* B3584 800C4D74 7C340680 */ .word func_8006347C
 enddlabel _vt.16CobjetMotoHumain
 
-nonmatching D_800C4D78
+nonmatching gCockpitBlink
 
-dlabel D_800C4D78
+dlabel gCockpitBlink
     /* B3588 800C4D78 00000000 */ .word 0x00000000
-enddlabel D_800C4D78
+enddlabel gCockpitBlink
 
 .align 2
 nonmatching D_800C4D7C

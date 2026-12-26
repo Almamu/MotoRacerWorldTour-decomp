@@ -1,6 +1,6 @@
-nonmatching func_8003442C, 0x4F0
+nonmatching CockpitDraw, 0x4F0
 
-glabel func_8003442C
+glabel CockpitDraw
     /* 22C3C 8003442C 30FFBD27 */  addiu      $sp, $sp, -0xD0
     /* 22C40 80034430 B800B2AF */  sw         $s2, 0xB8($sp)
     /* 22C44 80034434 21908000 */  addu       $s2, $a0, $zero
@@ -325,4 +325,4 @@ glabel func_8003442C
     /* 23120 80034910 B000B08F */  lw         $s0, 0xB0($sp)
     /* 23124 80034914 0800E003 */  jr         $ra
     /* 23128 80034918 D000BD27 */   addiu     $sp, $sp, 0xD0
-endlabel func_8003442C
+endlabel CockpitDraw

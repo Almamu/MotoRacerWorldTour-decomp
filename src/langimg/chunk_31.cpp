@@ -197,7 +197,7 @@ extern int *D_800C9EF0;
 extern Ent31 *D_800C9EE0;
 extern int gGamePoints; // a table of 5
 int func_80050EBC(int k);
-void func_80033E4C(int a, Bike31 *b);
+void CockpitUpdate(int a, Bike31 *b);
 void func_800505BC(Run31 *r);
 void func_8005108C(u8 *p, int v);
 void func_8004F828(int a, int b);
@@ -1125,7 +1125,7 @@ void func_800510B4(Bike31 *b, int k) {
 
 void func_80051114(Bike31 *b) {
     if (b->m_320) {
-        func_80033E4C(b->m_31C, b);
+        CockpitUpdate(b->m_31C, b);
     }
 }
 
