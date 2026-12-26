@@ -86,7 +86,9 @@ struct RaceEntry {
     s8 m_43;          // its index in the race
     s8 m_44;          // its player's index (chunk_42)
     s8 m_45;
-    u8 m_46[0xE];
+    u8 m_46[6];
+    int m_4C; // the name its record is made with (chunk_34)
+    u8 m_50[4];
     u8 m_54[0x74]; // chunk_39 passes it to func_80081F28
     u8 m_C8[0xBC]; // and this
     u8 m_184;
@@ -214,7 +216,10 @@ struct RaceSettings {
 };
 struct Race {
     int m_00; // flags
-    int m_laps;
+    union {
+        int m_laps;
+        s8 m_lapsB; // its low byte (chunk_34 compares an s8 lap with it)
+    };
     int m_08;
     u8 m_0C[4];
     RaceSettings *m_10;
@@ -224,7 +229,7 @@ struct Race {
     int m_byPlace[5];     // the entries by place
     int m_placeOf[5];     // the places by entry
     u32 m_lapTimes[5][8]; // 0x54: each entry's (chunk_24)
-    u8 m_F4[0xA0];
+    u32 m_F4[5][8];       // the lap times, kept at the race's end (chunk_34)
     int m_194[5];
     RaceSplit m_1A8[5][8]; // each entry's at each gate
     RaceEntry m_entries[5];
