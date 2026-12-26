@@ -210,29 +210,32 @@ def symbol_offsets(obj):
     return out
 
 
-def uncommon(obj, out):
-    """psyq-obj-parser puts an object's common symbols (PsyQ's XBSS, which
-    psylink allocates itself, apart from the object) in its .bss as weak
-    ones. Where that's all its .bss has, write a copy of the object to out
-    with them undefined and no .bss, so they're linked where the original
-    has them. Returns the object to link."""
+def link_copy(obj, out):
+    """Write the copy of an object that this build links to out, and return
+    it: its sections 4-byte aligned (psyq-obj-parser makes them 8; the
+    linker script's SUBALIGN(4) doesn't override that in every version of
+    ld). And psyq-obj-parser puts an object's common symbols (PsyQ's XBSS,
+    which psylink allocates itself, apart from the object) in its .bss as
+    weak ones: where that's all its .bss has, they're undefined in the
+    copy and the .bss is empty, so they're linked where the original has
+    them."""
     d, sections, _, _ = elf(obj)
-    if ".bss" not in sections or not sections[".bss"][1]:
-        return obj
-    bss = sections[".bss"][2]
+    b = bytearray(d)
+    shoff, = struct.unpack_from("<I", d, 0x20)
+    es, n, _ = struct.unpack_from("<HHH", d, 0x2E)
+    # Sections 4-byte aligned, as the asm's (the executables have them so)
+    for i in range(n):
+        if struct.unpack_from("<I", d, shoff + i * es + 32)[0] > 4:
+            struct.pack_into("<I", b, shoff + i * es + 32, 4)
+    bss = sections.get(".bss", (0, 0, None))[2]
     syms = symtab(d)
     mine = [e for e in syms if e[3] == bss and e[0] and e[0] != ".bss"]
-    if not mine or any(e[4] != 2 for e in mine):
-        return obj
     section_sym = {i for i, e in enumerate(syms) if e[3] == bss and e not in mine}
-    if any(si in section_sym for rel in relocations(d).values() for _, _, si in rel):
-        return obj
-    b = bytearray(d)
-    for name, val, size, shndx, bind, off, typ in mine:
-        struct.pack_into("<IIBBH", b, off + 4, 0, 0, (1 << 4) | typ, 0, 0)
-    shoff, = struct.unpack_from("<I", d, 0x20)
-    es, = struct.unpack_from("<H", d, 0x2E)
-    struct.pack_into("<I", b, shoff + bss * es + 20, 0)
+    if (bss is not None and mine and all(e[4] == 2 for e in mine)
+            and not any(si in section_sym for rel in relocations(d).values() for _, _, si in rel)):
+        for name, val, size, shndx, bind, off, typ in mine:
+            struct.pack_into("<IIBBH", b, off + 4, 0, 0, (1 << 4) | typ, 0, 0)
+        struct.pack_into("<I", b, shoff + bss * es + 20, 0)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_bytes(bytes(b))
     return out
@@ -461,7 +464,7 @@ def main():
         if a not in starts or not (a + o["size"] in starts or a + o["size"] == hi):
             continue
         obj = psyq / o["versions"][0] / o["lib"] / f"{o['module']}.o"
-        obj = uncommon(obj, outdir / "sdk" / o["versions"][0] / o["lib"] / f"{o['module']}.o")
+        obj = link_copy(obj, outdir / "sdk" / o["versions"][0] / o["lib"] / f"{o['module']}.o")
         layout, why = data_layout(obj, a, original, delta, gp)
         if layout is None:
             rejected[f"{o['lib']}/{o['module']}"] = why
