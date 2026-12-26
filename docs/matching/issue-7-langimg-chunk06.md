@@ -493,3 +493,21 @@ from->vx; ...`): 95, the same interleaving; `step` read before the
 difference 96; the difference through a pointer to `dir` 96; `step`'s
 read in a `do { } while (0)` 104. The spills (`&pos`, the kind's offset)
 are still what's left.
+
+## Group D36: `ParticlesEmit` (96 aligned, unchanged)
+
+- Why the first difference's loads are interleaved with its stores: the
+  `.lreg` dump shows the six loads in source order before local alloc,
+  and `update_equiv_regs` moving each (a register set once from memory
+  and used once) down to its use. `KEEP_LIVE` on the six loaded values
+  (a second use) keeps all six loads first, as the original: 98 aligned,
+  the registers then the other way round (`$v0`/`$v1`/`$a3` for the
+  original's `$t0`/`$t1`/`$v0`), and the kind's table address still after
+  them. One `KEEP_LIVE` alone: 96 to 99.
+- The `-dL` dump (the chunk has `-fmove-all-movables`): the sums' `&q`
+  (`sp + 0x70`) is one pseudo for both `VecAddTo`s (CSE shares it), so
+  loop moves it out (`$s7`, life 75); `&pos` is folded into the call's
+  argument and isn't. The original has them the other way round. A `do {
+  } while (0)` around either `VecAddTo` (137, 171), one `q` for both
+  sums at the body's top (96), `&pos` through a pointer set at the outer
+  loop's top (99): no better.

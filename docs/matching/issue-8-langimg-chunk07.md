@@ -755,3 +755,11 @@ the `m_16` load's temporary, as the original's `$t1` suggests (187 to 191).
 A script removed each `do { } while (0)`, register pin and `OPAQUE`/`DELAY_SLOT_BARRIER`/`CLOBBER_REG` from every parked function, one at a time, then every subset of a function's `do`s (six or fewer) and a greedy combination, measured with `tools/try_func.py --aligned`. Removals that leave the count where it was are dropped too: the plainer code is closer to the original's. Results here:
 
 `SkidMarksDrawSeen`: still 110 aligned, 190 to 170 by position, without the `do` around the FT4's `pk[10] = code`. Its other five `do`s and two pins are still needed.
+
+## Group D36: `ParticlesDraw` (98 aligned, unchanged)
+
+Chunk_58's `func_80085284` fixes tried here: the second sprite's `q`
+and its copy `q0` pinned to the original's `$t4`/`$t3` (147 to 180,
+316 to 317 built); `GTE_SET_ZSF` as two `GTE_CTC2`s (109 to 110; without
+the lens's `$a0` pin 104 to 109); `GTE_SWC2` through an `"=m"` operand
+(143) or `GTE_LWC2` through an `"m"` (98).
