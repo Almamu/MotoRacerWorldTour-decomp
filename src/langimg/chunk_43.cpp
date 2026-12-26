@@ -1,4 +1,5 @@
 #include "common.h"
+#include "match.h"
 #include "psyq.h"
 #include "langimg/vecmath.h"
 #include "langimg/timer.h"
@@ -400,12 +401,8 @@ static inline void Xf43(MATRIX *m, Vector3 *in, Vector3 *out) {
     VecAdd(out, (Vector3 *)m->t);
 }
 
-#ifdef NON_MATCHING
 /* Each bike of the run from this one: its lean from its turn, its drawn matrix and position, its
- * parts' angles, and whether it's slower than its section allows. 20 aligned, every opcode in
- * place: the last block's spilled track reloads after the lane's load (the original before), the
- * first row's element address and product take $v0/$v1 the other way round, and the second row's
- * speed is in $v1 where the original has $v0 (pinned there, other registers move: 29). */
+ * parts' angles, and whether it's slower than its section allows. */
 void func_800678C8(Model43 *m, Track *c) {
     RaceEntry *own = m->m_54;
 
@@ -561,32 +558,33 @@ void func_800678C8(Model43 *m, Track *c) {
         }
         m->m_14A = 0;
         {
-            // A workaround: the lane pinned to $v1 and the second speed to $t0, which puts the lane's
-            // load ahead of the row's address as in the original (as pseudos set once, sched1
-            // sinks both to just above their uses). m_468 is copied into b before the first test
-            // (then its load and m_46C's come first), r0 holds it and then the first speed, and the
-            // second row's speed is pinned to $v1 (as v its schedule and registers differ).
-            register int i asm("$3");
-            register int k asm("$8");
-            int r0, b, v;
+            // m_468 is copied into b before the first test (then its load and m_46C's come first,
+            // as the original's), and r0 holds it and then the first speed. A workaround: each
+            // row's element addressed as bytes, row + (pt << 5), which gives the original's addu
+            // operand order (row first) and the registers after it.
+            int k;
+            int r0, b, v, v2;
 
-            i = m->m_1B4.m_lane;
             r0 = m->m_468;
             k = m->m_46C;
-            v = c->m_lists[m->m_1B4.m_sec1].m_lines[i][m->m_1B4.m_pt1].m_0E << 11;
+            v = ((u8 *)c->m_lists[m->m_1B4.m_sec1].m_lines[m->m_1B4.m_lane] +
+                 (m->m_1B4.m_pt1 << 5))[0xE]
+                << 11;
             b = r0;
             if (b < v) {
                 v = (k * ((v - b) >> 2) >> 10) + b;
             }
+            // A workaround: $a0 clobbered while v is live, so global alloc doesn't give v the
+            // $a0 of the row's byte it is shifted from (the original's v is in $v1).
+            CLOBBER_REG("$4");
             r0 = v;
             if (m->m_3F0 == 7) {
                 r0 <<= 1;
             }
             {
-                register int v2 asm("$3"); // see above
-
-                v2 = c->m_lists[m->m_1B4.m_sec2].m_lines[i][m->m_1B4.m_pt2].m_0E;
-                v2 <<= 11;
+                v2 = ((u8 *)c->m_lists[m->m_1B4.m_sec2].m_lines[m->m_1B4.m_lane] +
+                      (m->m_1B4.m_pt2 << 5))[0xE]
+                     << 11;
                 if (b < v2) {
                     v2 = (k * ((v2 - b) >> 2) >> 10) + b;
                 }
@@ -602,9 +600,6 @@ void func_800678C8(Model43 *m, Track *c) {
         m = (Model43 *)m->m_1B4.m_next->m_bike;
     } while (KIND43(m->m_54->m_flags) == 2 && own != m->m_54);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_43", func_800678C8);
-#endif
 
 void func_80068038(Model43 *m, int len) {
     int top;

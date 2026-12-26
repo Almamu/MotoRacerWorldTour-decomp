@@ -2566,6 +2566,14 @@ there. When the original adds into the index's register (`addu $v0,
 $v0, $a1`, the base in `$a1`), cast the pointer to an integer and write
 the index first: `(u16 *)(e->unkE * 44 + (int)D_800C4744 + 4)`
 (`lib/sound` chunk_01's `func_80013764`, 3 off to matching).
+The other way round, an array index of 32-byte records (`row[pt]`, the
+`sll` by 5 then the `addu`) puts the shifted index first; where the
+original adds into the row's register (`addu $v1, $v1, $v0`, the row in
+`$v1`), address the field as bytes with the pointer first:
+`((u8 *)row + (pt << 5))[0xE]`. chunk_43's `func_800678C8` reads two
+such rows; that form in both gave the original's `addu`s and, with
+`CLOBBER_REG` (below) and nothing else, the match: the pins group D20c
+needed for the last block's loads were no longer needed (group D20d).
 
 **A variable stepped and masked in place.** `serial++; serial &=
 0x3FFFF; w->unk1CC8 = serial;` keeps the serial number in one register
@@ -7026,7 +7034,7 @@ two (or two merged into one).
 | `STORE_UNALIGNED(p, v)` | A store to an unaligned address through the assembler's `usw` macro: GCC sees one opaque instruction and can't schedule anything between or across it. | `LzssDecompress`: in C (a packed struct), GCC moves the loop counter's decrement before the store. The game's own LZ unpacker (chunk_71's `LzssDecompress`) is the same loop and matched the same way. |
 | `DELAY_SLOT_BARRIER()` | An empty `asm`: no instruction, but neither the scheduler nor reorg moves insns across it. | `RndFaceOnScreen` (chunk_65): the `return 1` after the last test stays in the `jr`'s slot, the branch's slot a `nop`, as the original's. `RndSplitEdge`, `RndSubdivTri`: the first statements stay after the prologue's stores; `RndSubdivQuad`: the last stores before the epilogue's loads. chunk_04's `CollPosMove` (group D23): the first call's arguments after all ten saves (7 to 4 aligned); the parameters' copies are emitted before the body, so they still move up among the saves, and copying them into locals after the barrier gives the original's prologue; matched (group D23b) with `t` copied behind `OPAQUE` and `v` pinned to the original's `$s5` with no `OPAQUE` (Register allocation, "A pinned copy of a parameter that doesn't take"). |
 | `OPAQUE(x)` | An empty `asm` that reads and writes `x`: GCC no longer knows what it holds. | chunk_55's `FontTextWidth`: the string's copy out of `$a1` at the entry (Register allocation, "A parameter copied out of its register at entry"); chunk_52's `func_80079DC0`: an insn of its own between two neighbours ("An insn between two neighbours"). |
-| `CLOBBER_REG(r)` | An empty `asm` that clobbers register `r`: GCC forgets what it held. | chunk_65's subdivisions: the original moves a parameter's copy into `$a3` (`$a2`) again for a call, where GCC sees the argument register still holds it and drops the move. |
+| `CLOBBER_REG(r)` | An empty `asm` that clobbers register `r`: GCC forgets what it held. | chunk_65's subdivisions: the original moves a parameter's copy into `$a3` (`$a2`) again for a call, where GCC sees the argument register still holds it and drops the move. chunk_43's `func_800678C8` (group D20d): a global pseudo that prefers `$a0` (it is shifted from a byte loaded into `$a0`) takes `$a0` where the original's takes `$v1`; `CLOBBER_REG("$4")` while it is live makes `$a0` conflict with it, and it takes `$v1`. |
 
 ### The GTE and other inline assembly
 
