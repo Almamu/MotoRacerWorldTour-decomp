@@ -66,7 +66,7 @@ global.
 | `MenuBdVitesseClose` | matches | the name copied to the drawing |
 | `MenuBdVitesseHandle` | matches | a call when there's a screen |
 | `MenuActionPignon` | matches | a part moved by a fraction |
-| `MenuBdVitesseDraw` | parked | the speed graph: a saved register more (188 off) |
+| `MenuBdVitesseDraw` | parked | the speed graph: the corners' copies (157 off, 122 aligned) |
 | `StandShowStats` | matches | a run's measures computed and shown (group C large functions) |
 | `StandShowPits` | matches | the view's four items shown or hidden |
 | `MenuStandHandle` | matches | the screen's requests handled |
@@ -339,3 +339,25 @@ Counted aligned.
   (`Rec69 *q = &o->m_A9C->m_08;`), CSE still rewrites `q->m_00`'s address
   as the header's 8 and keeps the header in a saved register (14 and
   about 70 off).
+
+## Group D26: `MenuBdVitesseDraw` (123 to 122 aligned, 235 to 157 by position)
+
+The original leaves the `stricmp` test's delay slot empty and sets the
+first `CobjetScreenPosition`'s `&c[0]` (`addiu $a2, $sp, 0x10`) after
+it; ours had the `addiu` in the slot, one instruction short (256 built).
+A `DELAY_SLOT_BARRIER()` after the test's `return` keeps reorg from
+taking it: 257 built, the rest of the function back in step. Group 2y's
+`do { } while (0)` around the first call did the same but took the
+second call's delay slot as well.
+
+Left: the corners. The original loads `x0`, `y0`, `x1`, `y1` (`$t5`,
+`$t3`, `$t4`, `$a3`), copies `x0` and `y0` (`$s2`, `$t9`), computes the
+width and height from the loaded values and the frame packet from the
+copies. Here CSE makes the copies `lx`/`ly` the heads, so the width uses
+`$s2`. Tried, each with the barrier: `lx`/`ly` behind `OPAQUE` (121:
+the copies and the width come out as the original's, but the frame then
+uses `x0` and the width's test loses its delay slot), the copies set
+after the width, between the width and its test, after both tests or
+before the curve's loop, the two tests as one `||`, `lx = x0 = c[0]`
+(122 to 157); each old `do { } while (0)` dropped (124 to 155); a greedy
+`tools/sweep.py` pass: nothing better.

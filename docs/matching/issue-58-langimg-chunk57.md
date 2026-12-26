@@ -848,3 +848,29 @@ Tried, none better:
 
 So the copy to `$v0` before the join's `+ 8` is still open. chunk_68 has
 the same copy-then-step (`STEP_FROM_COPY68`, an asm there).
+
+## Group D26: `func_80084720` (78 aligned, unchanged), the loop pass read again
+
+Why the original's `+0x10` pointer serves 0x28 and 0x33 and ours makes a
+pointer per field: egcs's `express_from` (used by `combine_givs`) gives
+up unless the first giv's add value is a constant. With the racers
+indexed (`&f->m_2E8[i]`) every field's address is `f + const + i *
+0x568`, an add value with a register in it, so nothing combines.
+- A pointer to the first racer's `m_10` behind `OPAQUE` and `q = pos + i
+  * sizeof(Rider57)` set at the top of the body (so the giv is
+  replaceable, set every iteration): `q` is a giv, but its add value is
+  `pos`, so the fields still don't combine (118 aligned).
+- With `r` a pointer stepped by the `for` (`r--`, `i` kept as the counter,
+  `m_14` through a second pointer stepped the same way) the fields are
+  givs of a biv with constant offsets, and the first loop pass does what
+  the original shows: `+0x38` and `+0x43` combined into the `+0x10` giv
+  (with `m_10` read after `m_38` and `m_43`, that giv comes first in the
+  list and takes the others). 255 instructions, the original's length.
+  But the second pass (`-frerun-loop-opt`) finds `+0x28` and `+0x33` as
+  givs of the new pointer and reduces them again, combined (a combined
+  giv's benefit and lifetime add up; alone each is "not worth while"):
+  `+0x33` becomes a pointer of its own with `m_38` at `-0xB` (167 aligned,
+  the registers all moved). A third pointer for `m_10` as its own biv:
+  the same.
+So the original's form keeps those two from being reduced in the second
+pass; not found.
