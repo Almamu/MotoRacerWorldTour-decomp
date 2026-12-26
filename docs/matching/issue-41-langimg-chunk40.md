@@ -77,7 +77,7 @@ globals.
 | `func_800614C0`, `func_80061510`, `func_80061540` | match | a bike's object's parts set from a list |
 | `AnimSolveChains` | matches | the parts' positions kept, their nodes updated |
 | `BikeDraw` | matches (group D6) | a bike drawn |
-| `func_80062098` | parked | a bike's crash steps: registers |
+| `func_80062098` | matches (group D25) | a bike's crash steps |
 | `func_800623DC` | matches | a bike reset |
 | `func_80062440` | parked | the bike back on the track: temporaries |
 | `func_800627B8`, `func_800627C0`, `func_800627D8`, `func_800627E4` | match | the waiting bits |
@@ -412,3 +412,20 @@ three loads of `w` before the first store, where the original stores
 built between. Tried for it, none better: the copy as a struct
 assignment (11), field by field (14), through a pointer local (8, same),
 the first store volatile (13).
+
+## Group D25: `func_80062098` matches (8 aligned before)
+
+The `do { } while (0)` around `VecAdd` (an early sweep's find) was what
+held the position copy. Its `NOTE_INSN_LOOP_END` makes the first insn
+after it a barrier in both schedulers, here the load of `w.vx`, so
+sched2 couldn't move `&p->m_328`'s `addiu` (the next call's `$a0`) into
+that load's delay slot, and the rest of the copy followed from the
+registers. Without the `do` the copy is the original's: `x` stored at
+`0x278($s4)` before `y` and `z` are loaded, `&m_278` in `$v0`. With it
+gone the matrix's address no longer needs its own `do` (or the `mt`
+local) either. Found on the way, with the `do` still there: `x`'s store
+volatile and `y`'s load volatile order the copy as the original, and
+`AnimSetAnglesListed`'s first argument pinned to `$4` (`register Anim
+*an asm("$4")`) gives the call's other arguments their registers; both
+were unnecessary once the `do` went.
+

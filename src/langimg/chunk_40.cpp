@@ -655,8 +655,11 @@ static inline void SetTrans40(Mat40 *m, Vector3 *v) {
     m->t.vz = z;
 }
 
-#ifdef NON_MATCHING
-// Scheduling only (10 off, 8 aligned): the copy from w with its three loads first (the original stores x before loading y and z, and builds &p->m_328 between). The crash state is re-read through its byte field (its sign extension), the shape's position copied field by field; VecAdd in a do { } while (0), the translation set through an inline taking the matrix (offsets from it in $s0), and the timeline's address in a local before the first call.
+/* A bike's crash steps. The crash state is re-read through its byte field (its sign extension),
+ * the shape's position copied field by field, the translation set through an inline taking the
+ * matrix (offsets from it in $s0), and the timeline's address in a local before the first call.
+ * No do { } while (0) around VecAdd: its loop note made the copy's first insn a barrier, so the
+ * load of w.vx couldn't take &p->m_328's addiu into its delay slot. */
 void func_80062098(Bike40 *p, int dt) {
     Vector3 t, u, w, y, x;
     Vector3 *py;
@@ -714,21 +717,10 @@ void func_80062098(Bike40 *p, int dt) {
                     py = &y;
                     VecNegTo(&x, &u);
                     VecAddTo(py, (Vector3 *)&x, (Vector3 *)&t);
-                    {
-                        Mat40 *mt;
-
-                        // Weighs the matrix's address one loop level more: &w then keeps $s1 and &x $s0.
-                        do {
-                            mt = &p->m_2A4;
-                        } while (0);
-
-                        VecRotate((MATRIX *)mt, &y, &w);
-                        do {
-                            VecAdd(&w, &p->m_2A4.t);
-                        } while (0);
-                        VecCopyL40(&p->m_278, &w);
-                        SetTrans40(mt, &p->m_278);
-                    }
+                    VecRotate((MATRIX *)&p->m_2A4, &y, &w);
+                    VecAdd(&w, &p->m_2A4.t);
+                    VecCopyL40(&p->m_278, &w);
+                    SetTrans40(&p->m_2A4, &p->m_278);
                     AnimSetAnglesListed((Anim *)p->m_328, (Pose *)p->m_3C4, 0x18, &D_800C7570);
                     VecSet40(&p->m_330->m_128, 0, 0, 0);
                 } else if (k >= 0) {
@@ -745,9 +737,6 @@ void func_80062098(Bike40 *p, int dt) {
         p->m_18A = 1;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_40", func_80062098);
-#endif
 
 void func_800623DC(Ply40 *p) {
     u8 *q;
