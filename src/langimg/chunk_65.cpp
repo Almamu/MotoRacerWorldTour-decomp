@@ -822,15 +822,20 @@ void RndProjectVertex(VtxP65 *v, Pt65 *p) {
 }
 
 #ifdef NON_MATCHING
-// The packets are the original's, the registers close (56 aligned, group
-// D23). The original copies the four vertices to $t7 and $s0-$s2 at the start:
-// pinned there, each through OPAQUE, as GCC otherwise folds a pinned copy back
-// into its argument register. With them pinned, the GT4's four colours read
-// into locals together give the screen positions $s3, $s4, $t6 and $t8; the
-// do { } while (0)s and the load order are a greedy sweep's (72 to 56). Left:
-// the texture words' registers; the reloaded packet pointer, which the original
-// keeps in $s5 (the frame is 0x18 either way, five saves rounded up) and copies
-// into $v0 to step it; and the FT4's order around its length byte.
+// The packets are the original's, the registers close (26 aligned, group
+// D23b; 56 in group D23). The original copies the four vertices to $t7 and
+// $s0-$s2 at the start: pinned there, each through OPAQUE, as GCC otherwise
+// folds a pinned copy back into its argument register. The reloaded packet
+// pointer is pinned to the original's $s5 (no OPAQUE: in this block it holds),
+// the ordering table's entry computed before it, and the pointer the inline
+// returns goes through OPAQUE so that it is copied into $v0 before it is
+// stepped, as the original's. With $s5 taken, the screen positions are pinned
+// to the original's $s3, $s4, $t6 and $t8, and the first packet pointer to
+// $v0 (pins, workarounds). The colours read in vertex order and the stores'
+// order are a greedy sweep's. Left: the texture words of c and d in each
+// other's register ($t4/$t5: pinned, the pins take the computations' temporaries
+// too), the link's temporaries ($v0/$a1/$a0/$v1 for $v1/$a0/$a2/$a1), and
+// where the scheduler puts a few stores and shifts.
 /* A quadrangle drawn: a, b, d, c as a textured packet (FT4) or a textured,
  * Gouraud-shaded one (GT4, by the state's flag at 0x1A), semi-transparent by
  * the flag at 0x1B, linked at the vertices' average depth (plus the state's
@@ -849,11 +854,15 @@ void RndDrawQuad(RenderVertex *a0, RenderVertex *b0, RenderVertex *c0, RenderVer
     register RenderVertex *b asm("$16") = b0;
     register RenderVertex *c asm("$17") = c0;
     register RenderVertex *d asm("$18") = d0;
-    int xy0, xy1, xy2, xy3;
+    // The screen positions and the first packet pointer in the original's registers (pins)
+    register int xy0 asm("$19");
+    register int xy1 asm("$20");
+    register int xy2 asm("$14");
+    register int xy3 asm("$24");
     int uv0, uv1, uv2, uv3;
     int code;
     int z;
-    u_long *p;
+    register u_long *p asm("$2");
     u8 *q;
 
     OPAQUE(a);
@@ -874,9 +883,9 @@ void RndDrawQuad(RenderVertex *a0, RenderVertex *b0, RenderVertex *c0, RenderVer
     xy0 = a->m_0C;
     xy1 = b->m_0C;
     GTE_AVSZ4();
-    uv3 = c->m_10;
     uv0 = a->m_10;
     uv1 = b->m_10;
+    uv3 = c->m_10;
     uv2 = d->m_10;
     xy3 = c->m_0C;
     xy2 = d->m_0C;
@@ -906,28 +915,41 @@ void RndDrawQuad(RenderVertex *a0, RenderVertex *b0, RenderVertex *c0, RenderVer
         } while (0);
         {
             int ca = a->m_08;
-            int cc = c->m_08;
             int cb = b->m_08;
+            int cc = c->m_08;
             int cd = d->m_08;
 
-            p[2] = xy0;
+            do {
+                p[2] = xy0;
+            } while (0);
+            ((u16 *)p)[18] = uv2;
             p[5] = xy1;
             p[8] = xy2;
             p[11] = xy3;
             p[3] = uv0;
             p[6] = uv1;
-            ((u16 *)p)[18] = uv2;
             ((u16 *)p)[24] = uv3;
-            p[1] = ca | (code << 24);
+            do {
+                p[1] = ca | (code << 24);
+            } while (0);
             p[4] = cb;
             p[7] = cd;
             p[10] = cc;
         }
-        q = AddPrim65(g_rnd65->m_ot + z, g_rnd65->m_packet) + 0x34;
+        {
+            u_long *ot = g_rnd65->m_ot + z;
+            register u8 *pk asm("$21") = g_rnd65->m_packet; // the original's $s5 (pin)
+
+            q = AddPrim65(ot, pk);
+            OPAQUE(q); // copied into $v0 before the step (workaround)
+            q += 0x34;
+        }
     } else {
-        p = (u_long *)g_rnd65->m_packet;
-        code |= 0x2C;
+        do {
+            p = (u_long *)g_rnd65->m_packet;
+        } while (0);
         ((u8 *)p)[3] = 9;
+        code |= 0x2C;
         p[2] = xy0;
         p[4] = xy1;
         p[6] = xy2;
@@ -943,7 +965,14 @@ void RndDrawQuad(RenderVertex *a0, RenderVertex *b0, RenderVertex *c0, RenderVer
             ((u16 *)p)[18] = uv3;
         } while (0);
         p[1] = a->m_08 | (code << 24);
-        q = AddPrim65(g_rnd65->m_ot + z, g_rnd65->m_packet) + 0x28;
+        {
+            u_long *ot = g_rnd65->m_ot + z;
+            register u8 *pk asm("$21") = g_rnd65->m_packet; // the original's $s5 (pin)
+
+            q = AddPrim65(ot, pk);
+            OPAQUE(q); // copied into $v0 before the step (workaround)
+            q += 0x28;
+        }
     }
     do {
         g_rnd65->m_packet = q;

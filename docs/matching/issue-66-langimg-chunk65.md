@@ -516,3 +516,26 @@ inside the inline, 78: the pin's register is reused for a screen
 position), and the FT4's order around its length byte. Clobbering the
 caller-saved registers in the link's `asm` (an experiment) put the
 pointer in `$t7`, not `$s5`.
+
+## Group D23b
+
+`RndDrawQuad` 56 to 26 aligned:
+
+- The reloaded packet pointer pinned to the original's `$s5`
+  (`register u8 *pk asm("$21") = g_rnd65->m_packet;`, no `OPAQUE`), with
+  the ordering table's entry (`u_long *ot = g_rnd65->m_ot + z;`) computed
+  before it so that it is read first, and the inline's result through
+  `OPAQUE` before the step (`q = AddPrim65(ot, pk); OPAQUE(q); q +=
+  0x34;`): the original's `addu $v0, $s5, $zero` and `addiu $v0, $v0,
+  0x34` (51). With `OPAQUE(pk)` after the pin, an extra `nop` (53).
+- With `$s5` taken the screen positions move; pinned to the original's
+  `$s3`, `$s4`, `$t6` and `$t8` (53, with the rest), and the first packet
+  pointer to `$v0` (32).
+- The GT4's colours read in vertex order (29), then a greedy sweep's
+  store orders and two `do { } while (0)`s (26).
+
+Left: the texture words of `c` and `d` in each other's register (`$t4`
+and `$t5`; pinned, the pins take the masks' temporaries too, 29), the
+link's temporaries, and where a few stores and shifts are scheduled.
+Every order of the texture-word loads (0123, 0132, 2013, 3012) gave the
+same registers.
