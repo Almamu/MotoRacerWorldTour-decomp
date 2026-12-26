@@ -116,11 +116,14 @@ void func_80085258(void) {
 }
 
 #ifdef NON_MATCHING
-// Registers (149 off of 385, the original's length, 73 aligned): the
-// original keeps &r in $s5 and the kind's mask (-16) in $t2, saved around
-// the calls (caller-saves); ours gives the mask $fp and spills &r. The lens
-// factors are chunk_52's DisplayDrawArea's (h in its own variable), &r2 a
-// pointer in the body's block (a permuter find, Group 5ae).
+// Registers (71 off of 385, the original's length, 38 aligned; 72 aligned before group D36).
+// &r and &r2 are pointers set at the loop's top and read by the rotation's asm through "m"
+// operands (five references each), so they outrank the kind's mask (-16), which then takes $t2
+// with caller-saves around the calls, as the original's; list is set after the first GTE moves
+// (a shorter life puts it above them); the IR moves are three asms; dx and dz are pinned. The
+// lens factors are chunk_52's DisplayDrawArea's (h in its own variable). Left: the original sets
+// list at the top, dy and the IR shifts take other registers, and the light matrix's pointer is
+// reloaded into b's $s1 (the original's $v0).
 // A marker on the map's edge (chunk_57's Mark57): its kind, where it is, its
 // distance and the next in the list
 struct Mark58 {
@@ -171,13 +174,16 @@ Mark58 *func_80085284(Mark58 *m, View58 *c, Body58b **bodies, int s);
                      : \
                      : "r"(m) \
                      : "$3", "$4")
+// The rotation set from a matrix's five words, read through "m" operands: each is a reference
+// to the matrix's pointer, which the original's priorities need (group D36)
 #define GTE_SET_ROT_V58(m) \
-    __asm__ volatile("lw $2, 0(%0)\n\tlw $3, 4(%0)\n\t" \
+    __asm__ volatile("lw $2, %0\n\tlw $3, %1\n\t" \
                      "ctc2 $2, $0\n\tctc2 $3, $1\n\t" \
-                     "lw $2, 8(%0)\n\tlw $3, 12(%0)\n\tctc2 $2, $2\n\t" \
-                     "lw $2, 16(%0)\n\tctc2 $3, $3\n\tctc2 $2, $4" \
+                     "lw $2, %2\n\tlw $3, %3\n\tctc2 $2, $2\n\t" \
+                     "lw $2, %4\n\tctc2 $3, $3\n\tctc2 $2, $4" \
                      : \
-                     : "r"(m) \
+                     : "m"(((int *)(m))[0]), "m"(((int *)(m))[1]), "m"(((int *)(m))[2]), \
+                       "m"(((int *)(m))[3]), "m"(((int *)(m))[4]) \
                      : "$2", "$3")
 // The light matrix times vector 1, plus the back colour
 #define GTE_MVMVA_LV1BK() __asm__ volatile("nop\n\tnop\n\t.word 0x4A4AA012")
@@ -205,7 +211,7 @@ static inline void VecCopyT58(Vector3 *d, MATRIX *m) {
  * position projected through the camera, clamped to the screen's bounds. */
 // Group X2: D_800C8B58 through a small one-element alias (73 -> 72 aligned).
 Mark58 *func_80085284(Mark58 *m, View58 *c, Body58b **bodies, int s) {
-    Mark58 *list = 0;
+    Mark58 *list;
     Body58b *b = *bodies++;
     int lim = 1 << D_800C8B58_s[s];
     MATRIX r;
@@ -217,12 +223,18 @@ Mark58 *func_80085284(Mark58 *m, View58 *c, Body58b **bodies, int s) {
     int d;
     int sxy, flag;
     int x, y;
-    int dx, dy, dz;
+    int dy;
+    // A workaround: dx and dz pinned to the original's $a3 and $a2 (41 to 38 aligned).
+    register int dx asm("$7");
+    register int dz asm("$6");
     Mark58 *q, *prev;
 
     GTE_MTC2(D_800C8B74[s], 2);
     GTE_MTC2(0, 3);
     GTE_CTC2(0, 13);
+    // list set here rather than at the top, where the original sets it: its shorter life puts
+    // it above &r's and &r2's pointers, and it takes the original's $s3.
+    list = 0;
     GTE_CTC2(D_800C8B90[s], 14);
     GTE_CTC2(0, 15);
     GTE_CTC2(0, 5);
@@ -249,16 +261,21 @@ Mark58 *func_80085284(Mark58 *m, View58 *c, Body58b **bodies, int s) {
     y0 = gScreen->m_top;
     y1 = gScreen->m_bottom;
     do {
-        if (b->m_34) {
-            MATRIX *pr2 = &r2;
+        // The matrices' pointers at the loop's top: loop moves them out, the original's copy of
+        // the scaling's $a0 into $s5 and &r2 in $s4.
+        MATRIX *pr = &r;
+        MATRIX *pr2 = &r2;
 
+        if (b->m_34) {
             VecCopyT58(&v, b->m_34);
             VecSub(&v, &c->m_F8);
             VecShr(&v, 5);
             dx = v.vx;
             dy = v.vy;
             dz = v.vz;
-            GTE_SET_IR(dx >> 4, dy >> 4, dz >> 4);
+            GTE_MTC2(dx >> 4, 9);
+            GTE_MTC2(dy >> 4, 10);
+            GTE_MTC2(dz >> 4, 11);
             GTE_SQR0();
             {
                 int sx, sy, sz;
@@ -270,7 +287,7 @@ Mark58 *func_80085284(Mark58 *m, View58 *c, Body58b **bodies, int s) {
             if (d < lim) {
                 GTE_SET_LIGHT_VA(b->m_34);
                 GTE_MVMVA_LV1BK();
-                GTE_SET_ROT_V58(&r);
+                GTE_SET_ROT_V58(pr);
                 {
                     int ix, iy, iz;
 
@@ -308,9 +325,7 @@ Mark58 *func_80085284(Mark58 *m, View58 *c, Body58b **bodies, int s) {
                 if (y > y1 - 15) {
                     m->kind = 3;
                 } else if (y < y0 + 15) {
-                    do {
-                        m->y = y0 + 15;
-                    } while (0);
+                    m->y = y0 + 15;
                 } else {
                     m->y = y;
                 }

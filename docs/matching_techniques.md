@@ -5844,6 +5844,23 @@ matters only for scheduling (other placements were one insn longer); no
 plain C was found that adds the reference (CSE folds copies and
 rewritten tests back to the same RTL).
 
+**An asm's address as memory operands: one reference per word.** An
+asm that reads five words off a pointer through one `"r"(m)` input
+counts as one reference to the pointer; the same asm with each word as an
+`"m"` operand (`"m"(((int *)(m))[0])` to `[4]`, printed `0($s5)` to
+`16($s5)`, the same instructions) counts five, and weighted by loop depth
+that moves the pointer up global alloc's order. chunk_58's
+`func_80085284` (group D36): the original keeps `&r` and `&r2` (the
+rotation's matrices, hoisted out of the loop) in `$s5`/`$s4` and gives the
+kind's mask (-16, also hoisted) no saved register: it takes `$t2` with
+caller-saves around the loop's two calls. With `"r"(m)` each pointer had
+3 references and priority 190 against the mask's 870, so the mask took
+the last saved register and the pointers the stack. With the `"m"`
+operands and the pointers set at the loop's top (`MATRIX *pr = &r;`; loop
+moves both out, `pr` as a copy of the scaling's `$a0`) they had 11 and
+the mask got the original's save and restore. The constraint is also the
+honest one: the asm reads memory the pointer points to.
+
 **An insn between two neighbours: local alloc's widened lives.** Under
 `INSN_SCHEDULING` local alloc first tries each block-local value with its
 life stretched over the insns next to it (so that sched2 has room), and

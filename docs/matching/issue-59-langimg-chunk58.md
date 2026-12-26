@@ -75,7 +75,7 @@ constants; the matched functions build the same with it).
 | Function | State | Notes |
 |---|---|---|
 | `func_80085258` | matches | five entries' flags set (the table declared small) |
-| `func_80085284` | parked | the bodies' markers on the map's edge, projected and sorted by distance (149 off, 73 aligned) |
+| `func_80085284` | parked | the bodies' markers on the map's edge, projected and sorted by distance (71 off, 38 aligned, group D36) |
 | `func_80085888` | matched | a settings block filled |
 | `func_80085900` | matched | the start's lights |
 | `func_80085C28` | parked | the start lights drawn: scheduling and registers (70 aligned, group D20e) |
@@ -677,3 +677,51 @@ aligned, 459 built):
   add in the RTL. A reload can't be placed that way, so the add would
   have to become a reload too, emitted after the copy.
 
+## Group D36: `func_80085284` (72 to 38 aligned, 146 to 71 off)
+
+The original's `&r` (a copy of the scaling inline's `$a0` into `$s5`)
+and `&r2` (`$s4`) are both hoisted before the loop, and the kind's mask
+(-16) has no saved register left: it is in `$t2`, saved and restored
+around `VecSub`/`VecShr` (caller-saves). `tools/regprio.py` showed why
+ours couldn't: a pointer read only by `GTE_SET_ROT_V58`'s one `"r"(m)`
+input has 3 references (priority about 190, under the mask's 870), so it
+lost its saved register to the mask whatever its place. Steps, each
+measured with `tools/try_func.py --aligned`:
+
+- `GTE_SET_ROT_V58` reading the five words through `"m"` operands (the
+  same instructions, `0($s5)` to `16($s5)`): each pointer then has 11
+  references. With `MATRIX *pr = &r; MATRIX *pr2 = &r2;` at the loop's
+  top (loop moves both out; `pr` is CSE'd to the inline's register, so
+  the move is the original's `addu $s5, $a0`) the mask takes `$t3` with
+  the original's save and restore at 0x78, 385 instructions (172 aligned:
+  every register after it is one off).
+- `list = 0;` after the first three GTE moves instead of at its
+  declaration: its shorter life (197) puts it above the pointers, and the
+  saved registers are the original's but for `bodies`/the y mask
+  (143 aligned). The original sets it at the top; there it falls under
+  the pointers (85 aligned).
+- `GTE_SET_IR` as three `GTE_MTC2`s (matching_techniques.md, "A
+  multi-operand GTE asm split into single moves"): the shifts' widened
+  lives no longer reach the MAC reads, `dx` no longer holds `$t2`, and
+  the mask takes `$t2` (52). `GTE_GET_MAC` split as well is worse (138).
+- `dx` and `dz` pinned to the original's `$a3`/`$a2` (49; `dy` pinned to
+  `$a1` as well: 135).
+- The old `do { } while (0)` around `m->y = y0 + 15;` dropped: `bodies`
+  and the y mask then take `$s7`/`$fp` (38).
+
+Tried and not kept: the pointers set before the loop behind `OPAQUE`
+(152 to 203), pinned to `$s5`/`$s4` (144 to 159), set in the body's
+block after the copy or the calls (88 to 154), `ScaleY58` returning the
+matrix's pointer (79), `bodies` copied into a variable pinned to `$s7`
+(45, but one instruction short: the first load folds into the copy),
+`KEEP_LIVE(b)` around the light matrix's read (394 built), the six-word
+`"r"` forms with the pointer copied behind `OPAQUE` (80 to 94). A greedy
+`tools/sweep.py` pass from the result found only a swap of two
+`GTE_MTC2`s (37), not kept.
+
+Left (71 off, 38 aligned): `list = 0` at the top as the original; the
+hoisted movables' order (`&v` first in the original); `dy` in `$t0` for
+`$a1` and the IR shifts in other registers (the original does the three
+shifts before the three moves, as one asm would); the light matrix's
+pointer reloaded into `b`'s dying `$s1` (the original's `$v0`); the
+screen position's `$a1` and the bounds' registers after it.
