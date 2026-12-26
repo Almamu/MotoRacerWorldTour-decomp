@@ -1,5 +1,6 @@
 #include "common.h"
 #include "psyq.h"
+#include "match.h"
 #include "langimg/vecmath.h"
 #include "langimg/timer.h"
 #include "langimg/race.h"
@@ -240,11 +241,13 @@ static inline void Clear48(Cand48 *c) {
 }
 
 #ifdef NON_MATCHING
-// 17 aligned (41 by position, the length the original's). The walkers set before the switch (as
-// here) share the init loop's array base; walking by an index (c[w].sec, w++) has strength
-// reduction set all three after the switch, as the original, but is two instructions short. The
-// original also loads x and a -1 before the init loop that nothing uses (spilled movables'
-// leftovers, by their reload registers); no source form found gives them.
+// 1 aligned (3 by position): the constant 1 for r is loaded before the prologue saves $fp, where
+// the original loads it after the copy of l into $fp (sched2's tie between the two; nothing in the
+// source found to move it). The walkers by an index (c[w].sec, w++, w = 0 just before the walk) are
+// strength-reduced givs set after the switch, as the original's, each from sp + 0x28 afresh (as
+// pointers set before the switch they share the init loop's base). The original's two loads before
+// the init loop that nothing reads (x into $t2, -1 into $v1) are kept by the KEEP_LIVEs below, the
+// -1 pinned to $v1 (unpinned it takes $t1); no plainer source found gives them (group D28b).
 int func_800716A0(TrackSections *l, short *sec, short *pt, int a, int *dist, int dir, int x) {
     int r = 1;
     int ends = 0;
@@ -253,14 +256,17 @@ int func_800716A0(TrackSections *l, short *sec, short *pt, int a, int *dist, int
     TrackSection *e = func_8007142C(l, *sec);
     TrackSection::TrackSectionLink *k;
     int i, best, min;
-    int *pd, *ps, *pp;
+    int w;
     int end;
     int step; // an int, narrowed at the call (the original's sll/sra of the -1 or 1)
 
+    // Workaround: the original's dead loads of x and -1 before the init loop
+    KEEP_LIVE(x);
+    {
+        register int m asm("$3") = -1;
+        KEEP_LIVE(m);
+    }
     Clear48(c);
-    pp = &c[0].pt;
-    ps = &c[0].sec;
-    pd = &c[0].dist;
     switch (dir) {
     case 0:
         k = &e->m_60;
@@ -269,6 +275,7 @@ int func_800716A0(TrackSections *l, short *sec, short *pt, int a, int *dist, int
         k = &e->m_58;
         break;
     }
+    w = 0;
     for (; k; k = k->m_00) {
         if (k->m_04) {
             TrackSection *n;
@@ -287,14 +294,12 @@ int func_800716A0(TrackSections *l, short *sec, short *pt, int a, int *dist, int
                 step = 1;
                 break;
             }
-            if (func_80071464(l, &cs, &cp, a, pd, step, x, 1, end)) {
-                *ps = cs;
-                *pp = cp;
+            if (func_80071464(l, &cs, &cp, a, &c[w].dist, step, x, 1, end)) {
+                c[w].sec = cs;
+                c[w].pt = cp;
                 ends = func_8007142C(l, cs)->m_02 != -1;
             }
-            pp += 3;
-            ps += 3;
-            pd += 3;
+            w++;
         }
     }
     best = -1;

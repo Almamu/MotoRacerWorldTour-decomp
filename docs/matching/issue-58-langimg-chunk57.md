@@ -909,3 +909,27 @@ inside the first (`do { 04; do { 10; } 18; do { 1C; } }`), `OPAQUE(w)`, a
 copy of `w`, and `w` pinned to `$t0` (where the original moves it) are
 all worse (17 to 60).
 
+
+## Group D28b
+
+`func_8008388C` (12 aligned), not changed. The `do { } while (0)`s are
+not loop.c's (`-dL`: every one is "phony"); what they do is in
+matching_techniques.md, "Stores through copies of one pointer" (now
+corrected): the inline parameters are set twice so CSE keeps each
+store's `h + 2i`, `reload_cse_regs` turns each into a copy of a register
+still holding it, and the loop notes are sched1's barriers, deciding
+which register that is. In the c arm the 0x10 parameter's sum (insn 220)
+comes after its value's load into `$a0` (216), so it copies `$a1`, and
+local alloc gives it `$v1` (the shift `tw >> 1` takes `$a3`); the
+original has `$a3` for the parameter and `$v0` for the shift. Tried:
+- the 0x10 store's pointer pinned to `$a3`, its value or the shift in a
+  pinned or plain local, a reversed-argument inline (`PutV57(v, d)`: no
+  change), `KEEP_LIVE` on the row or on `tw`, a row local declared at the
+  arm's top (CSE merges every store into it): 12 to 61;
+- the 0x10 pointer as a twice-set local `q = h + 2i; q += 8;` set in
+  the first `do` after the 0x08 store: the original's shape (the copy
+  right after the first load, 0x08 through the row and 0x10 through the
+  copy), but `q` gets `$t0` from local alloc, and `w`, `fh`, `i` and the
+  rest move one register up (55 aligned, 111 built); the value computed
+  next to `q`, before the first store or after the 0x04 store: 47 to
+  56.

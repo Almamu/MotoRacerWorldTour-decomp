@@ -577,3 +577,33 @@ with no register whose uses become the stack slot it's equivalent to);
 the next try is the register pressure in the walk, not the shape.
 `func_80071ED8` not tried.
 
+
+## Group D28b
+
+`func_800716A0` from 17 aligned (41 by position) to 1 (3), still parked:
+- The walk by an index again (`c[w].sec`, `c[w].pt`, `&c[w].dist`,
+  `w++`), with `w = 0;` just before the `for` rather than before the
+  switch: loop.c then knows the biv starts at 0 and sets the three givs
+  to `sp + 0x28`, `+ 0x2C`, `+ 0x30` afresh after the switch, in the
+  entry test's delay slot, as the original (with `w = 0` before the
+  switch it computed `0 + base`, and the pointers set before the switch
+  share the init loop's base in `$t1`). The `for` or an `if (k) { do
+  ... while ((k = k->m_00)); }` are the same.
+- The two dead loads before the init loop: `KEEP_LIVE(x);` before
+  `Clear48(c)` gives `lw $t2, 0x138($sp)` (the asm operand's reload, in
+  the original's register; 23 aligned with the old walkers, 2 with the
+  index). A -1 kept live the same way loads into `$t1`; pinned to `$3`
+  (`register int m asm("$3") = -1; KEEP_LIVE(m);`) it is the original's
+  `addiu $v1, $zero, -1`. A workaround, commented as one: no source
+  form found makes them (copies of `x` or of -1 in locals at the top
+  are propagated away; `best = -1` at its declaration spills `best`;
+  a `do { } while (0)` around the init loop and the walk changes
+  nothing; register pressure in the walk wasn't found to matter).
+- Left: the prologue's `addiu $t1, $zero, 1` (r's constant, stored to
+  its stack slot) comes before `sw $fp`, the original's after `addu
+  $fp, $a0`. sched2's ready lists are the same with or without the
+  KEEP_LIVEs (a tie the rank function breaks by the insns' relation to
+  the last scheduled one); it was there in every earlier version too.
+  `r` set later, `ends` declared first, or `r` set only on success: 2
+  to 52 aligned. `tools/sweep.py swap` and `dowhile` on this base: none
+  better.
