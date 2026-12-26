@@ -248,3 +248,19 @@ first and the index added after (`e = p->m_14; e += ...;`).
 
 - `MenuMotosOpen`: both `do { } while (0)` stay (without them, about 75
   off).
+
+## Group D33
+
+`CardDrawGauge` (103 aligned, unchanged), checked for chunk_65's
+`RndDrawQuad` pattern (an asm's temporaries one register off because the
+original has a value in the register skipped). The first and third links'
+temporaries are `$a0`/`$v1` for the original's `$a1`/`$a0`, but what
+skips `$v1` in the original is the packet pointer's copy (`addu $v1, $t5,
+$zero`) set just after the asm and then stepped in place (`addiu $v1,
+$v1, 0x1C`): the draw-mode block's own register, the GPU-packets case
+matching_techniques.md leaves unsolved, not a value to hold. Written as
+that section's pattern throughout (`p = gPacketNext; DrawMode70(p + 7);
+p += 7; ot = gOt + 1; gPacketNext = p; ADD_PRIM(ot, gPacketNext);`, the
+next primitive through `r = p; p += 2; gPacketNext = p; r[2] = tag;`):
+127 aligned, the stepped pointer still a register of its own (`$a1` from
+`$a3`) and the link reading the reloaded global from it.

@@ -627,3 +627,12 @@ and the grey bar's registers.
   original interleaves the matrix's translation stores with its
   diagonal and off-diagonal ones, and loads `m_06` and the screen before
   the first multiply) is still the larger part: 17 runs out of place.
+
+## Group D33
+
+Checked for chunk_65's `RndDrawQuad` pattern (an asm's temporaries one
+register off): `func_800865B4` (56 aligned) has its links' temporaries
+right already (the third link only scheduled differently);
+`func_80085C28` (61 aligned) differs at its links by the packet pointer's
+register (`$v1` for `$t3`) and an `addiu $v0, $v0, 4` the original does
+before the `lwl`, not by the temporaries. Nothing tried.
