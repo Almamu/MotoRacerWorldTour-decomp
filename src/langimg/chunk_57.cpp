@@ -423,11 +423,14 @@ void func_8008386C(Txt57 *t, int i) {
 // the row the original stores through (23 to 12 aligned). Left: the c
 // arm's 0x10 and the else arm's 0x18 go through a copy of another copy
 // where the original's is the row's own, made before the first store.
+// The c arm's half width in hw, set at the arm's top (group D54, 25 to
+// 16 off, 12 to 11 aligned): the 0x10 store then copies the row as the
+// original's; its shift is computed too early, in the copy's $a3.
 void func_8008388C(Hud57 *h, int i, int k, Box57 *w, int flags, int c) {
     u8 *f = D_800CC030[29];
     u8 *d = D_800CBD5Ca[0];
     u8 *t;
-    int fh, tw, th, y;
+    int fh, tw, th, y, hw;
 
     tw = 0;
     th = 0;
@@ -446,11 +449,12 @@ void func_8008388C(Hud57 *h, int i, int k, Box57 *w, int flags, int c) {
     }
     if (c) {
         do {
+            hw = tw >> 1;
             Put57((short *)((u8 *)h + (i << 1) + 0x08), w->m_24 - y - 10);
             Put57((short *)((u8 *)h + (i << 1) + 0x04), w->m_0C + 1);
         } while (0);
         do {
-            Put57((short *)((u8 *)h + (i << 1) + 0x10), w->m_28 - (tw >> 1));
+            Put57((short *)((u8 *)h + (i << 1) + 0x10), w->m_28 - hw);
             do {
                 Put57((short *)((u8 *)h + (i << 1) + 0x18), w->m_28 - (fh * 5 >> 1));
                 Put57((short *)((u8 *)h + (i << 1) + 0x1C), w->m_20 + 32);
