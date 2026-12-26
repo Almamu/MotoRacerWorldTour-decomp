@@ -82,15 +82,49 @@ void CanimMoveFacePath(CanimMove *o, MATRIX *out, Vector3 *a, Vector3 *b) {
     VecCopyL50(&o->m_dir, &d);
 }
 
-#ifdef NON_MATCHING
-// 98 off, 47 aligned since group 4z's greedy sweep (four `do { } while (0)`s and two swaps), from 63.
-// The position half matches; the turn's differs (116 off; 63 aligned, 13 instructions short):
-// the turn read into ints before the copy of the old turn, and the products' inputs as ints, give
-// the original's signed loads and sign extensions. Left: the original sign-extends each product
-// before storing it (`int r = (short)MULSHIFT(...)` gives that, 68 aligned, but its sums then
-// load the old turn unsigned), reads the copy's x once into a register and its y and z through a
-// pointer to the copy as lhu + sll/sra (each time, the add back too), and the turn's first read
-// isn't taken from the compare before it (ours loads a->x again in the compare's delay slot).
+// The angles' helpers, written as chunk_68's SVecAdd (each component read into an int first)
+static inline int SVecNe50(SVECTOR *a, SVECTOR *b) {
+    return a->vx != b->vx || a->vy != b->vy || a->vz != b->vz;
+}
+static inline SVECTOR *SVecSub50(SVECTOR *v, SVECTOR *a) {
+    int x = v->vx;
+    int y = v->vy;
+    int z = v->vz;
+
+    x -= a->vx;
+    y -= a->vy;
+    z -= a->vz;
+    v->vx = x;
+    v->vy = y;
+    v->vz = z;
+    return v;
+}
+static inline SVECTOR *SVecAdd50(SVECTOR *v, SVECTOR *a) {
+    int x = v->vx;
+    int y = v->vy;
+    int z = v->vz;
+
+    x += a->vx;
+    y += a->vy;
+    z += a->vz;
+    v->vx = x;
+    v->vy = y;
+    v->vz = z;
+    return v;
+}
+static inline SVECTOR *SVecAddTo50(SVECTOR *d, SVECTOR *a, SVECTOR *b) {
+    int x = a->vx;
+    int y = a->vy;
+    int z = a->vz;
+
+    x += b->vx;
+    y += b->vy;
+    z += b->vz;
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
+    return d;
+}
 /* Its position m_progress of the way from the step's start to v, and the same for its angles
  * to a (m_moveFlags and m_turnFlags marked). */
 void CanimMoveLine(CanimMove *o, Vector3 *v, SVECTOR *a) {
@@ -114,59 +148,31 @@ void CanimMoveLine(CanimMove *o, Vector3 *v, SVECTOR *a) {
         o->m_moveFlags = (o->m_moveFlags & 0xFFFF0FFF) | 0x1000;
     }
     if (!o->m_facePath) {
-        int ch = 0;
-        SVECTOR *c = &o->m_lastAng;
-
-        if (a->vx != c->vx || a->vy != c->vy || a->vz != c->vz) {
-            ch = 1;
-        }
-        if (ch) {
+        if (SVecNe50(a, &o->m_lastAng)) {
             SVECTOR t;
             SVECTOR r;
             SVECTOR u;
 
-            int x = a->vx;
-            int y = a->vy;
-            int z = a->vz;
-
             t = o->m_lastAng;
-            do {
-                x -= t.vx;
-            } while (0);
-            do {
-                y -= t.vy;
-            } while (0);
-            do {
-                z -= t.vz;
-            } while (0);
-            a->vx = x;
-            a->vy = y;
-            a->vz = z;
+            SVecSub50(a, &t);
             {
                 int k = o->m_progress;
+                short x, y, z;
 
-                r.vx = MULSHIFT(k, (int)a->vx, 16);
-                r.vy = MULSHIFT(k, (int)a->vy, 16);
-                r.vz = MULSHIFT(k, (int)a->vz, 16);
+                x = MULSHIFT(k, (int)a->vx, 16);
+                r.vx = x;
+                y = MULSHIFT(k, (int)a->vy, 16);
+                r.vy = y;
+                z = MULSHIFT(k, (int)a->vz, 16);
+                r.vz = z;
             }
-            do {
-                u.vy = c->vy + r.vy;
-            } while (0);
-            u.vz = c->vz + r.vz;
-            u.vx = c->vx + r.vx;
+            SVecAddTo50(&u, &o->m_lastAng, &r);
             o->m_ang = u;
-            do {
-                a->vx += t.vx;
-            } while (0);
-            a->vz += t.vz;
-            a->vy += t.vy;
+            SVecAdd50(a, &t);
             o->m_turnFlags = (o->m_turnFlags & 0xFF000000) | 1;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_50", CanimMoveLine);
-#endif
 
 /* The curve's tangents at the step's two ends: half the differences of the keys around them. */
 void CanimMoveTangents(CanimMove *o) {

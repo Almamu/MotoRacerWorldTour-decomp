@@ -6702,6 +6702,18 @@ chunk was cut at `CModuleMr3Attach` (chunk_27b, as chunk_54b). chunk_48 took
 matched functions (chunk_50's `-fno-gcse`, chunk_56's
 `-fno-rerun-cse-after-loop`, chunk_31's unsplit addresses) is left out.
 
+### Helpers the original inlined: write the matched function as an inline
+
+When a parked function does inline what a matched function does as a call
+(the same loads, op and stores, three times), make the matched function's
+body a `static inline` in the chunk and call it. chunk_50's
+`CanimMoveLine` turns its angles with code that reads like chunk_68's
+`SVecAdd`/`SVecSubTo`/`SVecAddTo`; written as those bodies inlined (and a
+`SVecNe` compare returning int, which gives the original's flag in a
+register) it went from 47 aligned, after several sweeps, to 35 at once,
+then matched once each product was kept in a `short` local before its
+store (group D2).
+
 ### Porting a sibling: written out, not through the inline
 
 A matched sibling's inline (chunk_40's and chunk_64's `VecSub`, taking the
