@@ -560,7 +560,9 @@ extern "C" {
 struct Snd35;
 extern Snd35 gParticles; // particle.h's, on this chunk's type
 extern int D_800C68BC;   // the skid's sound
-extern int D_800C68DC[]; // the engine's sound by the bike's kind
+// the engine's sound by the bike's kind, declared small: cc1 then keeps its address as one la
+// (not split), which the scheduler places after the index's sll, as the original
+extern int D_800C68DC_s asm("D_800C68DC");
 struct Pool35 {
     int m_00; // on
 };
@@ -575,12 +577,8 @@ int SkidMarksAdd(Pool35 *p, int h, MATRIX *m, Vector3 *pos, int c);
 void func_800583BC(CModuleMr3 *o);
 }
 
-#ifdef NON_MATCHING
 /* The bikes' sounds and smoke: a crash's sound, the skid when braking hard (by the race's kind),
- * the smoke behind, and the engine by its revs. 1 off in an aligned diff (2 insns swapped): the
- * kind's reload for the engine's table read sits after the table's lui where the original has it
- * before (the address is expanded before the index whatever the source's form: a pointer, an
- * inline, the index computed first, `*(T + kind)`). */
+ * the smoke behind, and the engine by its revs. */
 void VecNegToV(Vector3 *d, Vector3 *s) __asm__("VecNegTo");
 // d: (0, 0, -0x1000) turned by e into r, plus r's translation (zeroed). The two turns take
 // their slots from two forms: the first block's r and e at 0x48 and 0x68 with z (0x70) the
@@ -792,7 +790,7 @@ void func_800583BC(CModuleMr3 *o) {
                 case 4:
                 case 7:
                 case 8: {
-                    int id = D_800C68DC[kind];
+                    int id = (&D_800C68DC_s)[kind];
 
                     if (id < 0) {
                         continue;
@@ -806,9 +804,6 @@ void func_800583BC(CModuleMr3 *o) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_35", func_800583BC);
-#endif
 
 extern "C" {
 extern s8 D_800C5E09;

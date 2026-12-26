@@ -72,7 +72,7 @@ globals `D_800C68BC` and `D_800CB3C4`.
 | `func_80057FC4` | matches | a squared distance (wave 3) |
 | `func_80058070` | matches | the collisions (a fourth argument to func_80062828) |
 | `func_80058364` | matches | two bikes' models, in order |
-| `func_800583BC` | parked (wave 4) | the bikes' sounds and smoke: 10 aligned (wave 16), scheduling |
+| `func_800583BC` | matches (group D6b) | the bikes' sounds and smoke |
 | `func_800589B0` | matches | the race's frame of the bikes |
 | `func_80058FCC` | matches | the camera's bike's model |
 | `func_800591D4` | parked | the places: registers |
@@ -562,3 +562,15 @@ write-up).
   into `la $v1`. CSE and combine remove every copy of that kind found so
   far. The whole function with `-mno-split-addresses` is 28 aligned.
 
+## Group D6b
+
+- `func_800583BC` matches (1 aligned before). Group D6 found that only a
+  one-insn `la` of the engine's table lets sched2 put the kind's reload
+  above the address. Declaring the table small to cc1 gives that `la`
+  without reload: `extern int D_800C68DC_s asm("D_800C68DC");`, read as
+  `(&D_800C68DC_s)[kind]`. mips.md's `movsi` only splits an address that
+  `mips_check_split` accepts, and it refuses small-data symbols. The
+  chunk's `--small-externs=D_800C68BC,D_800CB3C4` keeps maspsx from
+  putting the alias in `$gp`, so the assembler expands the `la` to the
+  original's `lui`/`addiu` in `$v1`. The chunk's cc1 `-G` is unchanged
+  (the alias does it for this one table).
