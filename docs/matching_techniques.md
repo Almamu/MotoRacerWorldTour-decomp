@@ -6525,6 +6525,12 @@ two (or two merged into one).
   each through `OPAQUE` the four copies are the original's and the frame
   is too (96 to 86 aligned, then 56 with the rest of group D23's changes).
   The same `OPAQUE`s on plain (unpinned) copies were worse (108).
+  A pinned value copied into a fresh variable shows as the original's
+  `addu`: chunk_65's `RndDrawQuad` keeps the reloaded packet pointer in
+  `$s5` and copies it into `$v0` to step it; the pin (`register u8 *pk
+  asm("$21")`) and the inline's result through `OPAQUE` before the
+  `+= 0x34` give both (group D23b; without the `OPAQUE` the step goes
+  into `$s5` itself).
   In a function with calls the pin holds without one, and the `OPAQUE`
   can cost: chunk_04's `CollPosMove` copies its parameters after a
   `DELAY_SLOT_BARRIER` (to keep them after the prologue's saves, as the
