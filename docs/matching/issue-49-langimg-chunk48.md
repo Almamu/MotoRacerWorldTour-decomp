@@ -77,7 +77,7 @@ globals `D_800C8454` and `D_800C8458`.
 |---|---|---|
 | `func_8007142C` | matches | a section by index |
 | `func_80071464` | asm | 143 instructions |
-| `func_800716A0` | parked | the nearest point in the sections ahead or behind: registers (18 aligned) |
+| `func_800716A0` | matches | the nearest point in the sections ahead or behind (group D28c: `r` and `ends` declared after the first call) |
 | `func_80071994` | matches | a point found along the sections |
 | `func_80071BCC` | matches | the planes through two sections (wave 5) |
 | `func_80071E1C` | matches | an object reset (group 4, wave 4n: the identity row by row) |
@@ -607,3 +607,21 @@ the next try is the register pressure in the walk, not the shape.
   `r` set later, `ends` declared first, or `r` set only on success: 2
   to 52 aligned. `tools/sweep.py swap` and `dowhile` on this base: none
   better.
+
+## Group D28c
+
+`func_800716A0` matches (1 aligned before) with `r` and `ends` declared
+after the first call (`TrackSection *e = func_8007142C(l, *sec); int r
+= 1; int ends = 0;`). The prologue tie was sched2's luid rule: `t1 = 1`
+and `$fp = $a0` both ready, priority 1, and the later of the two in the
+stream goes later. That stream is sched1's output, where `r = 1` was at
+the block's top: `r` is set twice, so sched1 doesn't raise it (only
+pseudos set once are raised when ready), and declared first it has the
+lowest luid of the block, so it is picked last and placed first, above
+`l`'s copy (raised). Both `r` and `ends` cross later calls, so sched.c
+gives their sets no anti-dependence on the call before them (it only
+adds one for a pseudo that crosses no call): declared after it, they
+still go above the call in sched1 (stored to their slots before the
+`jal`, as the original), but with the highest luids they are placed
+after the copy, and sched2 then puts `r`'s 1 after the `addu`. Declared
+in the other order (`ends` first) the two stores swap (6 aligned).

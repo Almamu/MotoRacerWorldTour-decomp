@@ -1211,6 +1211,18 @@ hazard`). Group 3u's readings:
   with a computation and go up; among computations the hazard rule (a
   load wins) and then the luid decide. A variable set twice
   (`o = k << 2; o += T;`) loses the raise and floats up.
+  So a variable set twice and initialised at its declaration, before
+  the first call, has the lowest luid of the block and ends up at its
+  top, above the parameters' copies; sched2 then breaks its ties with
+  them by that order. chunk_48's `func_800716A0` (group D28c): the
+  original's `r = 1` (`addiu $t1, 1`, stored to `r`'s slot) comes after
+  the prologue's `addu $fp, $a0`, ours before `sw $fp`. Declared after
+  the first call it matched: a pseudo that crosses a call gets no
+  anti-dependence on the call before it (sched.c adds one only when
+  `REG_N_CALLS_CROSSED` is 0), so its set still goes above the `jal`,
+  now with the block's highest luid, below the copies. When a
+  variable's constant is too early in a prologue, declare it after the
+  first call.
 - chunk_28's `func_8004ADB0` (group D12): a load that must stay under a
   run of stores to other globals while the address arithmetic around it
   floats. alias.c sees differing symbols as bases and lets the load
