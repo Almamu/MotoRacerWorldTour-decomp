@@ -7615,6 +7615,12 @@ what still differs, and its `INCLUDE_ASM` under `#else`. Its `.s` stays.
 
 ## Pitfalls
 
+- **A match.h macro in a chunk that doesn't include it.** g++ 2.91
+  takes `DELAY_SLOT_BARRIER()` (or `OPAQUE(x)`) with no declaration as
+  an implicit call and only warns, so the build gets a `jal
+  DELAY_SLOT_BARRIER` and a call's worth of register changes. chunk_27
+  doesn't include `match.h` (group D24). When a macro's result looks
+  odd, grep the chunk for the include before reading the diff.
 - **A switch's jump table isn't compared by `tools/try_func.py`.** It
   compares instructions; the table is `.rodata`, and its entries are
   relocations. Swapped case labels give the same code, laid out in the

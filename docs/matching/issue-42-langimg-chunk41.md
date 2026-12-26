@@ -360,3 +360,18 @@ the test starting with `a0 = s1` (`t`, TrackGap's first argument).
   (the insn still lands before the first test), a `do` around `at` after
   `b` 23, no `at` (the loop's hoisted invariant, before the `j`) 23 with
   `o` and `t` swapped again.
+
+## Group D24
+
+`func_80063A68` (2 aligned, unchanged). With `DELAY_SLOT_BARRIER()`:
+
+- `at` set in the second test after a barrier, `({ int v;
+  DELAY_SLOT_BARRIER(); v = (int)o->m_1B4; at = &o->m_1B4; v; })`
+  (or with `at` before the load): the first `beqz` keeps its `nop` as
+  in the original. `at` then fills the second `beqz`'s slot and `a0 =
+  s1` the `j`'s, the original's two swapped (2 aligned, 126 built). With
+  the barrier after `at` instead (`at = ...; DELAY_SLOT_BARRIER();` in
+  the test, or before the tests), the build is 127 instructions, or the
+  same 2.
+- `at` inside the `if` with a barrier before or after it, or before `b`:
+  127 instructions (2-3 aligned, 67-81 by position).

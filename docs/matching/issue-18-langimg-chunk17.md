@@ -462,3 +462,21 @@ depends on `m[0][0]`'s store (`-dS`). The original loads `m[0][1]` and
 there, or `m[0][0]` went through the same base. Through `out.` for all
 nine: 114 aligned, with no `po` left in `$s0`. The natural order through
 `po`, or `m[0][0]` alone through `out`: 29.
+
+## Group D24
+
+`CockpitDraw` (27 aligned, unchanged).
+
+- `OPAQUE(po)` makes `m[0][0]` go through `po` as well, so the nine
+  share one base: 74 to 79 aligned, wherever it is placed. Other ways to
+  derive `po`, none better: `MATRIX *const`, `(char *)&out + 0`,
+  `&(&out)[0]` and `MatMul`'s argument as `&out` give 27; `po` set after
+  `MatMul` or just before `VecRotateGte`, 35.
+- The scaling written as the original's interleave of loads and stores,
+  in locals (`m00`, `m01`, `m02` read, `m00` and `m01` stored, `m11` and
+  `m10` read, ...): 31. The stores through `po` are scheduled freely
+  anyway (one base, different offsets), so only `m[0][0]`'s frame store
+  keeps its place. With `m[0][0]` read first, the first three loads take
+  `$v0`/`$v1`/`$a2` where the original has `$a2`/`$v0`/`$v1`, in every
+  order of the three reads (31 to 34). The natural `SHL2_17` order in
+  locals: 29.

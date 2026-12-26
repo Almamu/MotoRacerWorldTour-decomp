@@ -754,3 +754,20 @@ than the memset's arguments. Tried:
   off).
 - A `new` of a struct with an inline constructor (3 aligned), `(void)&c5`
   (`c5` stays in `$s3`, 79), `c5` from the constructor's return (111).
+
+## Group D24
+
+`CModuleMenuStart` (2 aligned, unchanged).
+
+- chunk_27 doesn't include `match.h`. Without the include this g++
+  takes `DELAY_SLOT_BARRIER()` as an implicit declaration and emits
+  `jal DELAY_SLOT_BARRIER` (only a warning). Check the include before
+  reading a barrier's result.
+- With the include, `c5 = p; DELAY_SLOT_BARRIER(); p->m_vtable = ...`
+  puts `c5`'s store and the memset's block in the original's order.
+  But sched1 then sinks `an1`'s and `c4`'s copies down to the barrier,
+  because a volatile asm depends on every insn before it. That is 7
+  aligned, 1136 built (group D20b's 3-4). A barrier after `c4`'s or
+  `an1`'s statement as well, or after all nine, makes it worse: 8 to 37.
+- `OPAQUE(c5)` after the copy, or `OPAQUE(p)` before it, with the
+  vtable stored through either: 111 aligned, 1133 built.

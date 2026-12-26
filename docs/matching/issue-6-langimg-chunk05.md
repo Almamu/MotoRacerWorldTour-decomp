@@ -513,3 +513,19 @@ choices (`tools/localalloc_trace.py`):
 `TrackSeek` (32 aligned, unchanged): `ns = s` and `np = p + 1` in one to
 four `do { } while (0)`s each, or both, and the wrap's `np = 0` the same
 way: none swaps `$s0`/`$s2` (32 to 48 aligned).
+
+## Group D24
+
+`TrackLinePos` (2 aligned, unchanged).
+
+- The shift pinned to `$s1` (`register int h asm("$17") = w1 << 9; w =
+  h - (w0 << 9);`) takes `$s1`, but local alloc ties the byte, which
+  dies in the shift, to the hard register (`lb $s1`). The table's base
+  then moves into the freed `$a1`: 20 aligned. `w` pinned instead is
+  also 20. Pinning the byte to `$a1` too loses sched1's raise for its
+  load, and the block is scheduled otherwise (50). Either pin followed
+  by `OPAQUE`: 28 and 67.
+- `(w1 - w0) << 9` shifts straight into `$s1` but subtracts first (4);
+  `-(w0 << 9) + (w1 << 9)` 3; `w1 * 512` and an unsigned shift change
+  nothing. An `OPAQUE` copy of `w` before the `if (dir)` (group D16b's
+  probe) makes `w`'s chain local, 36 to 39.

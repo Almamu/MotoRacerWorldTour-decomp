@@ -593,3 +593,16 @@ parked functions are compiled code and stay parked; none was added to
   global's load floats above the colour stores (81 aligned); a `do` around
   the first one to four colour stores, with `D_800CBCCC` read into a local
   inside or before it, 77-105.
+
+## Group D24
+
+`AnimDrawKind1` (10 aligned, unchanged). With the newer pins:
+
+- `model->m_shift` read into a block-local pinned to `$a2` and copied
+  to `sh`: no change. The copy is folded into `sh`'s global pseudo,
+  which still takes `$v0`. Through `OPAQUE`: 11. `a->m_count` pinned
+  to `$a0` for `i`'s sum: 24, 644 built.
+- The `0x3F0` store moved after `sc`'s `do`, with or without a
+  `DELAY_SLOT_BARRIER()` before it, or its value computed in place into
+  `col` and stored there: 25 and 45. A barrier just before or after the
+  store in place: 17 and 23.
