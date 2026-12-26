@@ -8,6 +8,7 @@
 #include "gte.h"
 #include "mulshift.h"
 #include "langimg/vecmath.h"
+#include "match.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses: SkidMarksDrawSeen alone,
  * cut from chunk_07 for its flags (docs/matching/issue-8-langimg-chunk07.md). */
@@ -46,10 +47,13 @@
  * shape). Group D50: the mark's coordinates shifted in place, the node's address after them,
  * its m_16 read into z1, and pins for the packet ($a2), z1 and the two corners: 62 aligned
  * (tp now in $fp and the z field's pointer spilled, as the original). 281 instructions to 282.
- * Left: the node's pointer takes $t0 for the original's $a3 (the n > 200 test's local holds $a3)
- * and xy0 $s0 for $t7, so n is in $s5 and -32000 in $s7 (the original's $s0 and $s5); 0x3E000000
- * gets no register (the original's $s7), and the two constants are set late in the mark's block
- * (loop's hoisting) where the original sets them first. */
+ * Group D53: the packet advanced before the count's test (the original's add is in its delay
+ * slot; the test's local then leaves $a3 to the node's pointer, and the packet takes $a2
+ * unpinned), n's test in a do { } while (0), the constants in variables (pinned or left without
+ * a register, see below) and size and xy0 pinned: 32 aligned, 282 instructions.
+ * Left: the two constants are set late in the mark's block where the original sets them first
+ * (sched; no barrier gives that without losing the delay slot before them), the node sums' temporaries ($a0 for $v1, xy0's own $t7 for the halves), lim
+ * in $a0 for $v0, a nop before rtpt, and size = 1 not in the size test's delay slot. */
 // The skid marks' sprite: uv0 and clut, uv1 and tpage, uv2, uv3
 struct SkidSprite {
     u32 m_00;
@@ -85,12 +89,14 @@ void SkidMarksDrawSeen(SkidMarks *p, u8 *seen_) {
     SkidMark *s;
     u32 tp;
     register u32 code asm("$25"); // pinned: $t9, as the original
-    // pinned: $a2, as the original (D50; free, the node block's locals and the comparison's
-    // pick other registers, and nd, next and the corners then the original's t registers)
-    register u_long *pk asm("$6");
+    u_long *pk; // $a2, as the original, once advanced before the count's test (D53)
     int n;
     int i;
     SkidSprite *spr;
+    // A workaround (D53): the first test's -32000 in a variable that gets no register, so
+    // reload loads it into the spill register $s6 at the test, as the original (likely a
+    // constant there that loop.c hoisted and global alloc left without a register)
+    int none0 = SKID_NONE;
 
     cx = cam->m_pos.vx;
     cy = cam->m_pos.vy;
@@ -130,14 +136,23 @@ void SkidMarksDrawSeen(SkidMarks *p, u8 *seen_) {
             s--;
             int next;
 
-            if (*(s8 *)seen != 0 && (next = s->m_first) != SKID_NONE) {
-                int size = 0;
-                u32 gt = 0x3E000000;
+            if (*(s8 *)seen != 0 && (next = s->m_first) != none0) {
+                // pinned (D53): size, the node loop's -32000 and the gouraud quad's colour in the
+                // original's $t0, $s5 and $s7 (free, size takes $t5 after next, x, y and z, and
+                // the two constants rank below the z field's pointer, which then keeps $s5 where
+                // the original's is spilled from $s6)
+                register int size asm("$8") = 0;
+                register int none asm("$21") = SKID_NONE;
+                register u32 gt asm("$23") = 0x3E000000;
+                // A workaround (D53): the two codes in variables that get no register, so they
+                // are loaded into the spill register $s6 at their stores, as the original
+                u32 c0 = 0xC000000;
+                u32 c1 = 0x9000000;
                 int x = s->m_10.x;
                 int y = s->m_10.y;
                 int z = s->m_10.z;
                 SkidNode *nd;
-                u32 xy0;
+                register u32 xy0 asm("$15"); // pinned (D53): the original's $t7 (free, $t8)
                 u32 xy1;
                 // pinned (D50): the original's $t1 (z1, also the m_16 loads' register), $s3 and
                 // $s4 (the corners, ahead of the constants and the z field's pointer for the s
@@ -178,14 +193,12 @@ void SkidMarksDrawSeen(SkidMarks *p, u8 *seen_) {
                     next = nd->m_next;
                     GTE_RTPT_B();
                     nd += next;
-                    if (next != SKID_NONE) {
+                    if (next != none) {
                         z1 = nd->m_16;
                         y += nd->m_0E;
                         x += nd->m_06;
                         z += z1;
-                        do {
-                            xy0 = (x & 0xFFFF) | (y << 16);
-                        } while (0);
+                        xy0 = (x & 0xFFFF) | (y << 16);
                         z1 = (s8)nd->m_1F + z;
                         xy1 = (((s8)nd->m_1E + x) & 0xFFFF) | (y << 16);
                     }
@@ -204,9 +217,9 @@ void SkidMarksDrawSeen(SkidMarks *p, u8 *seen_) {
 
                         GTE_AVSZ3();
                         lim = len - 5;
-                        if (next == SKID_NONE) {
+                        if (next == none) {
                             pk[3] = uv0;
-                            pk[0] = 0xC000000;
+                            pk[0] = c0;
                             pk[1] = gt;
                             pk[4] = gt;
                             pk[6] = tp;
@@ -220,11 +233,9 @@ void SkidMarksDrawSeen(SkidMarks *p, u8 *seen_) {
                             pk[8] = sx0;
                             pk[11] = sx1;
                         } else {
-                            pk[0] = 0x9000000;
+                            pk[0] = c1;
                             pk[1] = code;
-                            do {
-                                pk[5] = tp;
-                            } while (0);
+                            pk[5] = tp;
                             pk[3] = uv0;
                             pk[7] = uv2;
                             pk[9] = uv3;
@@ -238,18 +249,22 @@ void SkidMarksDrawSeen(SkidMarks *p, u8 *seen_) {
                         if (oz >= lim) {
                             oz = len - 6;
                         }
-                        do {
-                            ADD_PRIM(ot + oz, pk);
-                        } while (0);
-                        if (++n > 200) {
-                            goto done;
-                        }
+                        ADD_PRIM(ot + oz, pk);
+                        // Advanced before the test (D53): the original's add is in the test's
+                        // delay slot, so gPacketNext is past the last quad
                         pk = (u_long *)((u8 *)pk + size);
+                        // In a do { } while (0) (D53): n's references weigh more, so it ranks
+                        // above s and i and takes $s0, as the original
+                        do {
+                            if (++n > 200) {
+                                goto done;
+                            }
+                        } while (0);
                     }
                     GTE_MFC2(sx0, 12);
                     size = 1;
                     GTE_MFC2(sx1, 13);
-                } while (next != SKID_NONE);
+                } while (next != none);
             }
         }
         if (s == p->m_marks && p->m_nextMark != 0) {
