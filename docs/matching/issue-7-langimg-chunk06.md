@@ -580,3 +580,10 @@ Still parked (335 built for 336).
   adds the 0x2584 last, after the second sum. Taken late (before
   `p->m_def`), through an inline returning `&ps->m_items[k]`, or as
   `ps->m_items + k`: 68 to 169.
+- Then D55's lead (#1099): `gParticleDefs` through a small asm-label
+  alias (`extern int gParticleDefsSmall __asm__("gParticleDefs");`, used
+  as `&((ParticleDef *)&gParticleDefsSmall)[kind]` for `pd` and the loop's
+  `d`): its address is one `la` (`lui`/`addiu` into one register), as the
+  original's: 68 to 62 aligned, 336 built (the original's length). Only
+  `pd` aliased: 72; only `d`: 68. `gRandomFractions` the same way in
+  `Rand06` on top: no change (62), so it isn't kept.

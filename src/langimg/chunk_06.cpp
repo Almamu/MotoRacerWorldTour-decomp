@@ -953,8 +953,12 @@ static inline void VecCopyP06(Vector3 *d, Vector3 *s) {
 // Group D53: 68 aligned. The kind's entry taken first and step, len and n declared where set: the
 // spill slots in the original's order (0x80 the kind's offset). Left: the six loads first, the
 // table's address kept in $s4 from the top to the loop (cse2 copies it into the loop's), where the
-// original's is left without a register (rematerialized in $t5), and the +0x2584.
+// original's is left without a register (rematerialized in $t5), and the +0x2584. Then the table
+// through a small alias at both uses (D55's lead): 62 aligned, 336 instructions.
 // VecMulFix32 as this function's original saw it: returning nothing
+// gParticleDefs as a small object (D55's lead, group D53): its address is built with one la
+// (lui and addiu into one register) as the original's, where the array's split it in two
+extern int gParticleDefsSmall __asm__("gParticleDefs");
 void VecMulFix32V(Vector3 *v, int drag) __asm__("VecMulFix32");
 void ParticlesEmit(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 *vel,
                    int strength) {
@@ -962,7 +966,7 @@ void ParticlesEmit(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 
     // The kind's entry first and step, len and n declared where they are set (group D53): the
     // kind's offset is then a pseudo before theirs, and reload gives it the first spill slot
     // (0x80), then the step, len and n, as the original
-    ParticleDef *pd = &gParticleDefs[kind];
+    ParticleDef *pd = &((ParticleDef *)&gParticleDefsSmall)[kind];
     u32 t;
     int s;
 
@@ -994,7 +998,7 @@ void ParticlesEmit(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 
             int dt;
             int k;
             Particle *p;
-            ParticleDef *d = &gParticleDefs[kind];
+            ParticleDef *d = &((ParticleDef *)&gParticleDefsSmall)[kind];
 
             do {
                 k = ps->m_next;
