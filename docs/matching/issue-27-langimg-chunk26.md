@@ -58,7 +58,7 @@ globals `D_800CAE60`, `D_800CAE74`, `gModuleAdding`, `D_800CAE84` and
 
 | Function | State | Notes |
 |---|---|---|
-| `ModuleRunnerRunMessages` | parked | the message scheduler: one call's argument registers swapped (4 off) |
+| `ModuleRunnerRunMessages` | matched | the message scheduler; the owner's call's object read two `do { } while (0)`s deep (group D11b) |
 | `ModuleRunnerFrame` | matches | a frame of the named objects |
 | `ModuleRunnerAdd` | matches | an object added to the list |
 | `ModuleRunnerFind` | matches | the first of a kind and sub-kind |
@@ -298,3 +298,14 @@ or the delta live three insns longer. Making the delta a global pseudo
 (set twice: `int d = q->m_vtable[2].m_delta; d += (int)q;`, `d = (int)q
 + d;`, through the entry pointer) doesn't work either: combine folds the
 sum into the `$a0` move and the delta stays one block's (3 or 4 aligned).
+
+## Group D11b: `ModuleRunnerRunMessages` matches
+
+From D11's reading (the object needs four more weighted references than
+the delta in the call's block): the object's load and its vtable entry's
+address in two nested `do { } while (0)`s, the call through the entry
+(`e->m_func((char *)q + e->m_delta)`, the object added first now). Each
+level weighs their sets and uses more; the object then outranks the delta
+and takes `$a0`. One level around the object and the vtable: 3; two around
+the object alone: 4; two around both with the delta added first: 1 (the
+`addu` operands swapped); with the object first: a match.
