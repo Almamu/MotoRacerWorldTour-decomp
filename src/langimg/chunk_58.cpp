@@ -166,13 +166,16 @@ extern int D_800C8B58_s[1] asm("D_800C8B58");
 Mark58 *func_80085284(Mark58 *m, View58 *c, Body58b **bodies, int s);
 }
 
+// The light matrix set from five words, read through "m" operands as GTE_SET_ROT_V58 below: the
+// pointer then is a pseudo of its own, the original's $v0, not b's dying $s1 (group D36b)
 #define GTE_SET_LIGHT_VA(m) \
-    __asm__ volatile("lw $3, 0(%0)\n\tlw $4, 4(%0)\n\t" \
+    __asm__ volatile("lw $3, %0\n\tlw $4, %1\n\t" \
                      "ctc2 $3, $8\n\tctc2 $4, $9\n\t" \
-                     "lw $3, 8(%0)\n\tlw $4, 12(%0)\n\tctc2 $3, $10\n\t" \
-                     "lw $3, 16(%0)\n\tctc2 $4, $11\n\tctc2 $3, $12" \
+                     "lw $3, %2\n\tlw $4, %3\n\tctc2 $3, $10\n\t" \
+                     "lw $3, %4\n\tctc2 $4, $11\n\tctc2 $3, $12" \
                      : \
-                     : "r"(m) \
+                     : "m"(((int *)(m))[0]), "m"(((int *)(m))[1]), "m"(((int *)(m))[2]), \
+                       "m"(((int *)(m))[3]), "m"(((int *)(m))[4]) \
                      : "$3", "$4")
 // The rotation set from a matrix's five words, read through "m" operands: each is a reference
 // to the matrix's pointer, which the original's priorities need (group D36)
@@ -223,8 +226,9 @@ Mark58 *func_80085284(Mark58 *m, View58 *c, Body58b **bodies, int s) {
     int d;
     int sxy, flag;
     int x, y;
-    int dy;
-    // A workaround: dx and dz pinned to the original's $a3 and $a2 (41 to 38 aligned).
+    // A workaround: dx, dy and dz pinned to the original's $a3, $a1 and $a2 (41 to 38 aligned;
+    // dy, once the light matrix's pointer and the second flag were right, 24 to 17).
+    register int dy asm("$5");
     register int dx asm("$7");
     register int dz asm("$6");
     Mark58 *q, *prev;
@@ -263,13 +267,14 @@ Mark58 *func_80085284(Mark58 *m, View58 *c, Body58b **bodies, int s) {
     do {
         // The matrices' pointers at the loop's top: loop moves them out, the original's copy of
         // the scaling's $a0 into $s5 and &r2 in $s4.
+        Vector3 *pv = &v; // hoisted first, as the original's $t7 (group D36b)
         MATRIX *pr = &r;
         MATRIX *pr2 = &r2;
 
         if (b->m_34) {
             VecCopyT58(&v, b->m_34);
-            VecSub(&v, &c->m_F8);
-            VecShr(&v, 5);
+            VecSub(pv, &c->m_F8);
+            VecShr(pv, 5);
             dx = v.vx;
             dy = v.vy;
             dz = v.vz;
@@ -297,7 +302,7 @@ Mark58 *func_80085284(Mark58 *m, View58 *c, Body58b **bodies, int s) {
                     ix += dx;
                     iy += dy;
                     iz += dz;
-                    GTE_SET_V0((iy << 16) + (ix & 0xFFFF), iz);
+                    GTE_SET_V0((ix & 0xFFFF) + (iy << 16), iz);
                 }
                 GTE_RTPS();
                 GTE_MFC2(sxy, 14);
@@ -308,7 +313,13 @@ Mark58 *func_80085284(Mark58 *m, View58 *c, Body58b **bodies, int s) {
                         GTE_RTPS();
                         GTE_MFC2(sxy, 14);
                     }
-                    GTE_CFC2(flag, 31);
+                    {
+                        // The flag reread into a value of its own, which the original has in $v1
+                        // (as flag, its $v0 kept sxy out of $v1 and the bounds moved up one)
+                        int f2;
+
+                        GTE_CFC2(f2, 31);
+                    }
                     m->kind = 3;
                 }
                 x = (short)sxy;
