@@ -1318,6 +1318,20 @@ notes are there already. To see which test failed: under gdb, break on
 on the i386 cc1plus) and read its return; `reg_base_value[regno]` is the
 base it found.
 
+**`beqz` out with an empty slot, then `j` back with a store in its slot:
+a stack variable cleared at the loop's top.** A loop whose bottom is
+`beqz $v0, out; nop; j top; sw $zero, N($sp)` (rather than `bnez top`
+with something in its slot) comes from reorg's `relax_delay_slots`:
+`bnez top; j out` is inverted into `beqz out; j top` only while the
+conditional branch's slot is still empty, and it stays empty when the
+first insn at `top` is a store the exit path could see (reorg never takes
+a store from the target thread into a conditional branch's slot). The `j`
+then takes the store from its target. So the source clears a spilled
+variable as the loop body's first statement, and the store before the
+loop's label is the first iteration's. chunk_59's `ScreenListSetLayout`
+(mode 1's `rowfirst = 0;` at the top of each row; still parked, as that
+form gives `rowfirst` a register).
+
 **A global's load and its offset as two statements, between stores.**
 When the original loads a global pointer early, between two stores, and
 keeps it in a saved register to the end (one register more saved than

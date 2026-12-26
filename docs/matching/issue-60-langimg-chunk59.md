@@ -355,3 +355,28 @@ there (`x + 8` and `x` then at 0x30/0x34, in the other order).
   (the `do`s are scheduling barriers: 20 to 28 aligned), `int`/`short`
   temporaries for the quotient or for `k * 4`, the quotient into `k` in
   every `do` depth (29), and an inline `0x8000000 / x` helper (7 or 9).
+
+## Group D5f
+
+`ScreenListSetLayout`: 50 to 39 aligned (734 to 727 instructions, the
+original's 726). Mode 1's `rowfirst` cleared only after each row, not
+before the loop as well: `rowfirst` then loses its register and lives at
+0x2C as in the original, `x` keeps one. The original's own shape is
+different, though: its `rowfirst = 0` is at the top of each row (the
+initial store before the row loop's label, the `beqz` out with an empty
+slot, then the `j` back with the store in its slot: reorg's "reverse the
+condition and swap the targets" in `relax_delay_slots` only fires while the
+conditional branch's slot is still empty, and a stack store can't be taken
+from the target thread). Written that way (49 aligned) `rowfirst` takes
+`$fp` and `y` the stack: by the lreg dump `rowfirst` is 11 weighted refs
+over 184 insns, `y` 11 over 189, so global alloc ranks `rowfirst` first.
+The permuter (one run, -j3, from that shape) found the mode's inner loop
+wrapped in `do { } while (0)` (59 aligned, but the s6/s7 pair of `mode`
+and `w + 12` swaps all over the function, as the extra loop level weighs
+every inner use once more); not kept. Also tried, no change: `ScreenList
+*const g`, `rowfirst` declared in the row loop's block, the declarations of
+mode 1's variables in other orders. Left besides the mode 1 registers:
+mode 3's `row`/`rowfirst` pair ($s2/$s3 swapped), and mode 0's `i == 2`:
+the original keeps the 2 in `$s2`; here loop.c hoists one pseudo for the 2
+out of all three modes' loops (life 789), global alloc gives it nothing
+and reload loads it into `$t0` at each compare.
