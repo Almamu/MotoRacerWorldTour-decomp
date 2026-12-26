@@ -710,6 +710,16 @@ matched with its two zero stores moved between the first and second
 constant store, found by trying the constants' 120 orders with the zeros
 at each position.
 
+**Store order in the original is often the scheduler's, not the
+source's.** When a function stores many independent fields through one
+base (a matrix, a packet), GCC's scheduler reorders the stores freely,
+so the order the asm shows is a poor guide. Try the fields' natural
+order (the struct's or the array's) before anything else: chunk_67's
+`QuatMatrix` stalled at 30 aligned through several passes written in the
+asm's interleaved order (m01, m10, m00, m02, ...), and matched at once
+with the products in their `mult` order and the nine elements stored
+m00 to m22.
+
 - **One store, not one per branch.** `if (c) x |= 4; else x |= 2;` gives
   two identical stores that GCC merges into one only after scheduling,
   so nothing that follows can be scheduled above it; `x |= c ? 4 : 2;`
@@ -4800,6 +4810,11 @@ right after the store before it, one gave every register. Cross the
 assignments with the few placements of a load the original shows early;
 then sweep the remaining statements' placements alone, with the
 assignment fixed (3 to 2 there).
+chunk_68's `VecLengthSq` (4 aligned, every earlier sweep pairing the
+carries with the low words they are computed from) matched the same way
+in two rounds of a few hundred variants each: each carry in the *other*
+low word's variable (`l2 = s < l;`, then `l = tl < s;`), the third low
+word fresh. Don't fix a value to the variable its operands are in.
 Where it doesn't reach: chunk_07's `ParticlesDrawStreaks` (1153 variants),
 `ParticlesDrawLines` (756), chunk_05's `TrackLinePos` (201) and
 `TrackPlaceBike` (300) found nothing (group 1aj). What's left in them is

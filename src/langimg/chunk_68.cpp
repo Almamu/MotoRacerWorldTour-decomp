@@ -324,18 +324,15 @@ int VecLength64(Vector3 *v) {
     return r;
 }
 
-#ifdef NON_MATCHING
-// 4 off (from 8 aligned): the first two low words' registers. Written as
-// VecLength64 (the high sum into h, copied to h2, here in a do { } while
-// (0)), with the third square's high word in h and its low word in a
-// variable of its own. The result is a register variable in $a1 (as
-// VecLength's lzc copy, a workaround) copied right after the low sum,
-// with the high sum after it in do { } while (0): the copy before the
-// carry, as the original. Left: the original keeps the first low word in
-// $v1 and the second in $a1 (here $a1 and $a2).
+// Written as VecLengthSqShr, with the variables merged as the original's
+// registers: l2 the second low word and the first carry, l the first low
+// word and the second carry, the third low word in a variable of its own.
+// The result is a register variable in $a1 (as VecLength's lzc copy, a
+// workaround: unpinned, combine merges the copy into the sum), copied
+// right after the low sum, and both high sums in do { } while (0).
 /* The squared length, or 0xFFFFFFFF past 32 bits. */
 u32 VecLengthSq(Vector3 *v) {
-    u32 l, h, l2, h2, l3, c, s, tl, th;
+    u32 l, h, l2, h2, l3, s, tl;
     register u32 r asm("$5");
 
     SQR64(l, h, v->vx);
@@ -345,24 +342,21 @@ u32 VecLengthSq(Vector3 *v) {
         h += h2;
         h2 = h;
     } while (0);
-    l = s < l;
-    h2 += l;
+    l2 = s < l;
+    h2 += l2;
     SQR64(l3, h, v->vz);
     tl = s + l3;
     r = tl;
     do {
         h2 += h;
     } while (0);
-    c = tl < s;
-    th = h2 + c;
-    if (th) {
+    l = tl < s;
+    h2 += l;
+    if (h2) {
         r = -1;
     }
     return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_68", VecLengthSq);
-#endif
 
 // The variables merged as the original's registers: l the first and third
 // low words, r the second and the result, s the first low sum and the second
