@@ -439,3 +439,15 @@ better). Below 500 only invalid finds (`b = a` dropped, `b` overwritten
 before y's multiply) and one valid: the reciprocal's operand put in `b`
 (`b = MULSHIFT(a << 12, c, s); ... 0x80000000u / b`), 43 off and 61
 built but 37 aligned.
+
+## Group D2 (tries, nothing kept)
+
+- `MotorTorque` (34 aligned). The second shift's 12 is loaded in the
+  delay slot of the `peakRpm` branch, so it is a second variable set
+  before that `if` (`t = 12;` after `b = a;`): that gives the original's
+  `$t0` load in the slot, but 38 aligned overall. Spec sweeps over the
+  result's variable, the 0x1AC's place and the tail's split (456
+  variants): 28 aligned, more off by position. A 40-minute `-j4` permuter
+  run (stopped for the machine's load) suggested the second product into
+  the shift's variable (`s = MULSHIFT(b, k, t); y += s;`), not better by
+  `try_func`. Nothing kept.

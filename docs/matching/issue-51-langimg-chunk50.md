@@ -43,7 +43,7 @@ globals.
 |---|---|---|
 | `CanimMoveNewKey` | matches | an object allocated and constructed |
 | `CanimMoveFacePath` | matches | a look-at matrix |
-| `CanimMoveLine` | asm | 220 instructions |
+| `CanimMoveLine` | matches | its position and angles moved along the step |
 | `CanimMoveTangents` | matches | two directions along the track |
 | `CanimMoveAngleTangents` | matches | half the ends' differences |
 | `CanimMoveCurve` | asm | 490 instructions |
@@ -349,3 +349,20 @@ by registers (its MULSHIFT temporaries in `$s1`/`$s2`). The twelve
 position MULSHIFTs in the original's order (a, b, c, d, x y z each: the
 original's load order) give 314 aligned, the turn's in order too 366: the
 sweep's order stays.
+
+## Group D2
+
+- `CanimMoveLine` matches, from 47 aligned (98 by position). The turn
+  half is the position half's twin written with SVECTOR helpers that the
+  original inlined: `SVecNe50`, `SVecSub50`, `SVecAddTo50` and `SVecAdd50`
+  as static inlines in the shape of chunk_68's matched `SVecAdd` (each
+  component read into an `int`, the op, then the three stores). Written
+  that way (no `do { } while (0)`), the compare's flag in `$a0`, the copy's
+  `lhu` + `sll`/`sra` reads through `&t` and the reuse of `t.vx`'s register
+  come out as the original's: 35 aligned. The rest was the products: each
+  `MULSHIFT` result put in a `short` local and stored right away (`x =
+  MULSHIFT(k, (int)a->vx, 16); r.vx = x;`, the three in turn) sign-extends
+  it before the store, as the original does. With that it matches. The
+  sibling `CanimMoveCurve` (parked, not tried here) adds its angles the same
+  way and may take the same helpers.
+
