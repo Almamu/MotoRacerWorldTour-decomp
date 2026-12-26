@@ -482,3 +482,14 @@ tests the copy, 22-45), the row pinned (17-53), the columns' divisions
 in `do`s (33), `skip` or `p` pinned instead of `run` (11-29), `rp` pinned
 (33-71), a shared `t` (no change).
 
+
+## Group D26: `ParticlesEmit` (96 aligned, unchanged)
+
+The first difference: the original loads the six words (`to` and
+`from`) before any subtraction and stores, and computes `kind * 64` and
+the table's address first; ours loads, subtracts and stores `x` before
+`y`'s loads. Written as three plain statements (`dir.vx = to->vx -
+from->vx; ...`): 95, the same interleaving; `step` read before the
+difference 96; the difference through a pointer to `dir` 96; `step`'s
+read in a `do { } while (0)` 104. The spills (`&pos`, the kind's offset)
+are still what's left.

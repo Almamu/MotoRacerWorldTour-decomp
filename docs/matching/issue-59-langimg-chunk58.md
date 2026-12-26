@@ -525,3 +525,27 @@ the grey bar's registers (`p` in `$a3`, the width in `$t1`). ADD_PRIM
 with the packet as the asm's first input, the decrements, the step and
 the `D_800C885C` store in either order, and the step in a `do`: no
 change.
+
+## Group D26
+
+- `func_800865B4` (60 aligned, unchanged). The faces' loop still has
+  the ordering table and its length the other way round (`tools/regprio.py`:
+  the table's priority 3667, the length's 1519; the original's allocation
+  puts the length first). The table read after the length, the length
+  read first or the table assigned after the declarations: 60 to 64. The
+  end's draw mode with both words stored before the link (the original
+  builds `0xE1000200` first and stores both before `ADD_PRIM`): 86 to 90,
+  as each change after the loop moves the loop's registers; the
+  text's `x`/`y` computed before `gPacketNext = p` (the original loads
+  `gScreen` there): 59, not kept.
+- `func_80085284` (72 aligned, unchanged). The original keeps `&r` as the
+  scaling inline's `$a0` and copies it to `$s5` after it (`addu $s5,
+  $a0, $zero`), with `&r2` in `$s4` set right after, both before the loop;
+  the `-16` mask then has no saved register left and goes to `$t2` with
+  caller-saves. `MATRIX *pr = &r;` at the top (used for the scaling and
+  the loop's rotation) and `pr2 = &r2` moved from the body's block to
+  after the scaling: the mask in `$t2` with the original's save and
+  restore around `VecSub`/`VecShr`, but `pr` is the inline's register
+  itself (no copy), 386 built, 155 aligned. `pr` set after `ScaleY58(&r,
+  p)` (CSE then copies the inline's `$a0`) with `pr2` there too: 90 (387
+  built, `pr` spilled); `pr` alone so: 75.

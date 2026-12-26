@@ -2098,6 +2098,13 @@ $v1, 2` (chunk_70's `CardDrawGauge`, 121 aligned to 117).
   so each field gets a pointer of its own ("giv at 250 combined with giv
   at 254" lists the ones that did). chunk_57's `func_80084720` is the case
   (open: the original's three pointers, one serving three fields).
+  More exactly, `express_from` needs the first giv's add to be a
+  constant: any giv whose add holds a register (the array's base `f`,
+  or a pointer behind `OPAQUE` added to `i * size`) can't take another.
+  A racer pointer stepped by the `for` (`r--`) makes the fields `r +
+  const` and the first pass combines them as the original does (the
+  field read last takes the others), but in `func_80084720` the second
+  pass then reduces two of them again off the new pointer (group D26).
 - **A loop the loop pass never saw.** When the original recomputes
   `x + i * 16` and `&table[i]` from the counter on every pass, with
   nothing hoisted, although loop.c would strength-reduce them, the loop
