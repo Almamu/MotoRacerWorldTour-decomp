@@ -378,3 +378,9 @@ inline taking the 0x9E and the clut, the clut only, or the 0x9E only
   the two `%lo`s swapped. The ternary is now `p->m_304 ?
   &Anim::DrawKind1Lit : &Anim::DrawKind1`.
 
+`func_80062098` (9 aligned, unchanged). Looked at, not worked: the
+original's position copy stores `x` at `0x278($s4)` and `y`, `z` through
+`&m_278` in `$v0`, with `AnimSetAnglesListed`'s `&p->m_328` computed
+between. `VecNegTo`'s `$a1` is set before the `jal` (the slot holds the
+next block's `addiu`). The `do { } while (0)` around that call keeps
+the slot to its own block.

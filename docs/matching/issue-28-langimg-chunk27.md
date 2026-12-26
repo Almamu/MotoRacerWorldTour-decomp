@@ -521,3 +521,19 @@ favouring natural rewrites (chunk_40's write-up), base score 90, best 70:
 the state's `D_800C57ECs[r]` loaded into the dead `v` before the block
 that stores `D_800C57F8s[r]`. It scores lower but is 10 aligned (try_func),
 written plainly or as found; the two loads swapped in the block are 14.
+
+## Group D6
+
+`func_80048494` (`CModuleMenuFrame`, 6 aligned, unchanged). The
+original computes `D_800C57EC[r]`'s address first, keeping the shift
+live (`sll $v1, $v1, 2`, `la $v0` and the sum in `$v0`), then
+`D_800C57F8[r]`'s, the shift dying in that sum (`$v1`). It then loads
+`b` and `c`. Ours computes them in source order, `F8` first. Reading
+`c = D_800C57ECs[r];` before `b = D_800C57F8s[r];` (as declarations or
+statements) gives exactly that shape and the loads' registers. But `r`
+then lands in `$a1` where the original has `$v1`, from its three sets
+on (14 aligned). `F8`'s `la` takes `$v1` before the shift does, so the
+shift and `r` share `$a1`. In the original the shift ranks above
+`F8`'s `la`. Not it, with `c` first: `r <<= 2` or `r *= 4` with byte
+offsets (16), the offset in `v` (8), the call or `b`'s read in a `do {
+} while (0)` (7).

@@ -411,3 +411,20 @@ original, `m_46C` into `$t0`) still come in our order, and no
 declaration order of the four (48 variants, the lane in a local or not)
 moves them. An inline for the threshold, given `b` or `m->m_468` as its
 argument, with or without the doubling: 32 to 35.
+
+## Group D6
+
+`func_80068900` (6 aligned, unchanged), from local-alloc.c's
+`combine_regs`. Local alloc ties the shift's output to `n->m_210` (the
+input that dies there) whenever all three of these hold. If any one
+fails, the shift gets a quantity of its own, and the widened-lives
+model then gives the original's registers (Group 3x):
+- the input has a quantity: it is local (one block, one death);
+- the output has none yet: it is local, so `reg_qty == -2`;
+- the input dies in the insn.
+So the original had `n->m_210`'s value used again after the shift, or
+global, or the shift's result global. A variable `j` for the lane, set
+in both the `m_490 == 2/5` branch (`j = n->m_1B4.m_lane; k = j;`) and
+the bits block: 6, with the same registers (CSE uses the load's pseudo).
+A row pointer local with `j`: 6. `done` reused for the lane (global, so
+sched1 moves its load first): 16.
