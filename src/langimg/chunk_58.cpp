@@ -836,27 +836,13 @@ static inline void Ident58(MATRIX *m) {
 
 #define GTE_RTV0TR58() __asm__ volatile("nop\n\tnop\n\t.word 0x4A480012")
 
-#ifdef NON_MATCHING
 /* A model drawn flat, scaled to its box on the screen: its points turned
  * into the scratchpad, its faces into flat triangles and quads, then its
- * two lines of text. Parked, 6 aligned since group D45 (m_04 and m_06 read into the points'
- * mx and my, the scales' stores without the do and before the translation, the scales
- * pinned: the prologue is the original's; left: the text's four loads, vx/left and vy/top in
- * each other's registers, and the second FontDraw's m_34 read before gScreen). 31 aligned
- * since group D43 (the identity's store order, the
- * translation's three moves, ADD_PRIM_E and the faces' count pinned). 56 aligned since group D29: one scratchpad pointer d
- * for both loops (the points stepped through it, then set to the scratchpad again as the
- * faces' base), which takes the original's $t0 without the base's pin. 76 off (58 aligned)
- * since group X4 (60 in group D19, with
- * three register pins and the text's x and y sums written screen first; 103 off, 84 aligned
- * before; group X4 dropped the points' scratchpad pointer's pin). Earlier: 106 off (93 aligned), registers (each arm's
- * depth its own variable, as the original's $v0 and $v1): in the faces' loop the
- * ordering table should take $s0 and its length $t7 (GCC gives the length
- * $s0 and the table $t2, and the scratchpad's base $t6 for $t0), and
- * before it the second scale and its product other registers. The products
- * and the screen's origin are read before the matrix is filled (GCC can't
- * move the reads of o past its stores), the translation computed before
- * the rotation's moves. */
+ * two lines of text. Matched in group D47 (the text's fields read in the original's order); 6
+ * aligned in group D45 (m_04 and m_06 read into the points' mx and my, the scales' stores
+ * without the do and before the translation, the scales pinned), 31 in group D43 (the
+ * identity's store order, the translation's three moves, ADD_PRIM_E and the faces' count
+ * pinned), 56 in group D29 (one scratchpad pointer d for both loops). */
 extern "C" void func_800865B4(Mr3Pic *o) {
     // A workaround (group D45): the scales pinned to the original's $a2 and $a1 (local alloc
     // gives ty, ranked above both, $a1; 18 to 6 aligned)
@@ -953,8 +939,16 @@ extern "C" void func_800865B4(Mr3Pic *o) {
         p += 2;
         gPacketNext = (u8 *)p;
     }
-    x = gScreen->m_left + o->m_14.vx;
-    y = gScreen->m_top + o->m_14.vy;
+    {
+        // The fields read in this order, as the original's registers (vx $a0, left $a2, vy $v0,
+        // top $a1; group D47)
+        int l = gScreen->m_left;
+        int a = o->m_14.vx;
+        int t = gScreen->m_top;
+        int b = o->m_14.vy;
+        x = a + l;
+        y = b + t;
+    }
     if (gFontMode != 8 || gFontGrey != 0) {
         gFontMode = 8;
         gFontGrey = 0;
@@ -967,12 +961,14 @@ extern "C" void func_800865B4(Mr3Pic *o) {
     gFontFlags = 16;
     FontDraw((Font *)o->m_38, o->m_30, x, y, 0);
     gFontFlags = 0;
-    FontDraw((Font *)o->m_3C, o->m_34, o->m_14.vz + gScreen->m_left + o->m_2C,
-             o->m_14.pad + gScreen->m_top, 0);
+    {
+        // left read before the call: sched1 then places gScreen's load between m_3C's and
+        // m_34's, as the original (group D47)
+        int l = gScreen->m_left;
+        FontDraw((Font *)o->m_3C, o->m_34, o->m_14.vz + l + o->m_2C, o->m_14.pad + gScreen->m_top,
+                 0);
+    }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_58", func_800865B4);
-#endif
 
 void func_800869E4(void) {
     int *w = &D_800CBD30;

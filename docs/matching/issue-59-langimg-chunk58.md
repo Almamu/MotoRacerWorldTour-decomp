@@ -82,7 +82,7 @@ constants; the matched functions build the same with it).
 | `func_80086350` | matches | the camera set at a point |
 | `func_800863CC` | matches | the camera moved to a point over a time |
 | `func_80086424` | matched | the camera's interpolation (Group 5ad) |
-| `func_800865B4` | parked | a model drawn flat in a box, with two lines of text (6 aligned since group D45) |
+| `func_800865B4` | matches | a model drawn flat in a box, with two lines of text (group D47) |
 | `func_800869E4` | matches | globals reset |
 | `func_80086A38` | matches | a buffer's word |
 | `func_80086A50` | matches | a point and two values set |
@@ -954,3 +954,30 @@ copies of the reload (`$t2` where the original's are `$v1`), the links'
 temporaries one register off, and the last area's copy after the `gOt`
 load's delay slot.
 
+## Group D47: `func_800865B4` matches (6 aligned before)
+
+Both of the text's differences were the order the source reads its
+fields in:
+- **The first line's four loads in block-locals** (`int l =
+  gScreen->m_left; int a = o->m_14.vx; int t = gScreen->m_top; int b =
+  o->m_14.vy; x = a + l; y = b + t;`): `vx`/`left` and `vy`/`top` take
+  the original's registers (`$a0`/`$a2`, `$v0`/`$a1`). One of the 192
+  orders tried (the four reads in every order, each sum either way
+  round, `y` first or second) matched them; the rest gave 8 to 41
+  aligned. Local alloc's priorities tie among the four (two refs each),
+  so the order sched1 leaves them in decides.
+- **The second line's `left` read into a block-local before the call**
+  (`int l = gScreen->m_left;`, then `o->m_14.vz + l + o->m_2C`):
+  `gScreen`'s load is then placed between `m_3C`'s and `m_34`'s, as the
+  original's. sched1 (backward) takes the raised loads `top`, `left`,
+  `vz` in reverse source order. In the call's own expression `vz`'s load
+  comes first, so `left`'s is taken just before it and `gScreen`'s
+  (raised too) is ready at once and goes below `m_34`'s move; read
+  before, `left`'s load comes first and is taken last, and `gScreen`'s is
+  ready a cycle later, once `m_34`'s move has gone below it. Tried before it: the four arguments in locals in
+  every order (6), `gScreen` in a local set once (6) or set twice (the
+  load floats above the `gFontFlags` store: 8 to 35), `vz` into a
+  variable set twice (`m_34` then right, `vz` first: 2 to 18).
+
+No new workaround: the scales' and the counts' pins from groups D19,
+D43 and D45 stay.
