@@ -370,9 +370,14 @@ void func_80065954(Model42 *m, Game42 *g);
     }
 
 #ifdef NON_MATCHING
-// All its calls in the original's order, 654 of 662 instructions, the original's frame. Left:
-// the point stepped on (NEXT42) is laid out differently where it is repeated for mode 2 and in
-// the stop's search, and the registers that follow.
+// All its calls in the original's order, 654 of 662 instructions, the original's frame.
+// 150 aligned, from 177 (group D31): the point copied from p2 after mode 2's tests (the original
+// keeps p2 in $t1 and copies it to pt's $s3 in both arms' delay slots), and the sections' table
+// read after VecLength (the original reloads it there, into $t0, and steps on from s * 20 kept
+// from the gate's load). Left: the NEXT42s after the first keep s * 4 in a register of their own
+// (set to 0 with s) where the original recomputes s * 20 each time; with -fno-gcse that goes
+// but the rest is far off (271 aligned). The registers that follow: t and frac are $s4 and
+// $s6 in the original, here $s5 and $s7 (lane has the original's $fp).
 /* Each AI bike of the run from this one steered along its lane of the track: towards the
  * points ahead, its speed from their records, kept off the track's sides, then moved. */
 int VecAddI(Vector3 *v, Vector3 *a) __asm__("VecAdd");
@@ -392,7 +397,7 @@ void func_80065954(Model42 *m, Game42 *g) {
                 int p2 = m->m_200;
                 int lane = m->m_210;
                 int frac = m->m_1DC;
-                int pt = p2;
+                int pt; // copied from p2 after mode 2's tests (see above)
                 int s;
                 TrackGateList *secs;
                 int sn;
@@ -429,12 +434,13 @@ void func_80065954(Model42 *m, Game42 *g) {
                         m->m_44C = 2;
                     }
                 }
+                pt = p2;
                 s = m->m_1FC;
                 VecCopyL42(&b, &t->m_lists[s].m_gates[pt].m_pos);
                 VecCopyL42(pa, &t->m_lists[m->m_1F4].m_gates[m->m_1F8].m_pos);
                 VecSubToV(pd, pa, &b);
-                secs = t->m_lists;
                 VecLength(pd);
+                secs = t->m_lists;
                 NEXT42(secs, s, pt);
                 if (m->m_3F0 == 2) {
                     NEXT42(secs, s, pt);
