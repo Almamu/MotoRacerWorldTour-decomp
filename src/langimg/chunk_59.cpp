@@ -776,19 +776,13 @@ Screen *func_80088BBC(ScreenList *g, int i) {
 }
 
 /* The screens brought up to date, in two passes, unless skipped. */
-#ifdef NON_MATCHING
-// 8 off aligned (from 25), registers only: the update loops' count in $a1
-// where the original has $v1. GCSE's PRE gives every read of g->m_n one
-// reaching register (one pseudo over the whole function, global alloc's
-// $a1); the original's update loops have theirs apart. The search loops
-// are written with gotos, the count's test at the top and the jump back
-// to it (a for is rotated), and the second search's test through a
-// block-local (int b = m_3C && m_40; if (!b) need2 = 1;). The flags are
-// cleared at their declarations and again before each search, the "all"
-// case setting them in an else: CSE then finds need1 already 0 at the
-// second clear and makes it a copy of need2 (the original's addu $a0, $t0),
-// and with need1 = 1 in the else, jump doesn't hoist it above the test.
-// The declarations' order (r1, the flags, r2) gives the prologue's.
+// The search loops are written with gotos, the count's test at the top and the jump back to it (a
+// for is rotated), and the second search's test through a block-local (int b = m_3C && m_40; if
+// (!b) need2 = 1;). The flags are cleared at their declarations and again before each search, the
+// "all" case setting them in an else: CSE then finds need1 already 0 at the second clear and makes
+// it a copy of need2 (the original's addu $a0, $t0), and with need1 = 1 in the else, jump doesn't
+// hoist it above the test. The declarations' order (r1, the flags, r2) gives the prologue's. The
+// update loops keep the count in a local, read again after each call (which may change it).
 int func_80088D04(ScreenList *g, int all, int skip1, int skip2) {
     int r1 = 1;
     int need1 = 0;
@@ -822,9 +816,16 @@ int func_80088D04(ScreenList *g, int all, int skip1, int skip2) {
             r1 = 1;
             p = g->m_items;
             g->m_30 = 0;
-            for (i = 0; i < g->m_n; i++, p++) {
-                if ((*p)->m_48) {
-                    r1 &= ScreenPlace(*p);
+            {
+                // Read through a volatile cast so GCSE's PRE doesn't make it one pseudo with the search
+                // loops' counts (the original's update loops have theirs in $v1, the searches' in $a1).
+                int n = *(volatile int *)&g->m_n;
+
+                for (i = 0; i < n; i++, p++) {
+                    if ((*p)->m_48) {
+                        r1 &= ScreenPlace(*p);
+                        n = g->m_n;
+                    }
                 }
             }
         }
@@ -860,18 +861,20 @@ int func_80088D04(ScreenList *g, int all, int skip1, int skip2) {
             r2 = 1;
             p = g->m_items;
             g->m_30 = 0;
-            for (i = 0; i < g->m_n; i++, p++) {
-                if ((*p)->m_48) {
-                    r2 &= ScreenPlaceDepth(*p) && func_800958D8(*p);
+            {
+                int n = g->m_n;
+
+                for (i = 0; i < n; i++, p++) {
+                    if ((*p)->m_48) {
+                        r2 &= ScreenPlaceDepth(*p) && func_800958D8(*p);
+                        n = g->m_n;
+                    }
                 }
             }
         }
     }
     return r2 && r1;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_59", func_80088D04);
-#endif
 
 /* Each live screen's ordering tables told (their vtable's entry 4). */
 int func_80088F34(ScreenList *g) {

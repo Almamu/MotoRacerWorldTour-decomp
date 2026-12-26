@@ -64,7 +64,7 @@ globals.
 | `func_80088A08` | matches | the tiles resized |
 | `func_80088AA8` | matches | the tiles deleted |
 | `func_80088BBC` | matches | a tile made anew |
-| `func_80088D04` | parked | the tiles brought up to date: registers (8 off aligned) |
+| `func_80088D04` | matches | the tiles brought up to date |
 | `func_80088F34` | matches | each live tile's object told |
 | `func_80088FD4` | matches | the primitives linked |
 | `ScreenListGetAt`, `func_800891C8`, `ScreenListGet` | match | a tile at a row and column, or at an index |
@@ -389,3 +389,28 @@ modes 3 and 1, which each set it first. Declared in each case's block
 it is two pseudos, and it gives 27. The greedy pass with X1's
 transformations then joined mode 3's `first = 0; prev = 0;` into `first
 = prev = 0;` (26). Nothing else in either sweep helps.
+
+## Group D15
+
+- `func_80088D04` matches (8 aligned off). The update loops' count was
+  one PRE pseudo with the searches' (`$a1`). In the original each
+  update loop keeps the count in `$v1`, reloaded only after the call
+  (`lw $v1` before the join, the skipped path reusing it). Written so:
+  the count in a local, `n = g->m_n;` after each call, and the first
+  update loop's entry read through `*(volatile int *)&g->m_n` so PRE
+  doesn't take it for the searches' read. The cast on both entry reads
+  (also a match), on the second only (3 aligned) or on neither (3);
+  volatile reads at the loop's bottom instead put the load under the
+  increment (8 to 14).
+- `func_80087900` (2 aligned, unchanged). Group D7b's numbers checked
+  with `tools/regprio.py`: with the divisions in one `do` (loop weight
+  3, local alloc as the original's) global alloc has `i` (9 refs over
+  31: 8710), the constant (13 over 60: 6500), `i * 4` (7 over 22:
+  6364). The constant needs about 17 references for the original's
+  `$t0`, which only weight 4 on both divisions gives, and that loses the
+  quotient's `$a0`. Swept: `do` depths 0-3 around the block, each
+  division and each store (with and without temporaries for the
+  quotients: those are worse, 9 to 18, a `do` around a quotient's
+  temporary makes it global), the voice's load in `do`s, `Set59 *const
+  s`, nested `do`s around each statement: none better.
+
