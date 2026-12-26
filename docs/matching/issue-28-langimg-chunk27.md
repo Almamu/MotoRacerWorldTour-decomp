@@ -606,3 +606,37 @@ in every combination: 2 to 14 aligned, never better. What I found:
   `$a1`, the original the other way round): `k` set before `dst`, in the
   `for`'s init with `dst`, `dst` stepped by the `for`, and `k` declared in
   the loop's block. Each is worse (32) or unchanged.
+
+## Group D12
+
+`CModuleMenuFrame` stays at 1 aligned. Its constraints, read from
+sched.c, the `-dS` dumps and `tools/localalloc_trace.py`:
+- **sched2 needs the `sll` first in its input.** With the `sll` in its
+  register (`sll $v1, $v1, 2`), `D_800C57EC`'s `%lo`, and then its
+  `%hi`, become ready in the same cycle as the `sll`, when
+  `D_800C57EC`'s sum is placed. `D_800C57F8`'s sum writes `$v1`, which
+  the first sum reads, so it is always placed first. All three have
+  priority 1 and no unit, and the class rule sees cost 1 for each, so
+  the later luid is placed lower. For the `sll` to end up above them, it
+  must already be above them in sched1's output. That is also what local
+  alloc sees.
+- **Then local alloc gives `$v1` to the `la`.** The `sll` written first
+  (`(r << 2) + (char *)D_800C57EC`, no `do`) gives sched1 `sll`, `%hi`,
+  `%lo`, the first sum, the `la`, the second sum, `c`'s load, `b`'s load.
+  The index's quantity (5 references) lives [6,20): 2*5/14. That is
+  under the `la`'s 2*2/2, so the `la` is taken first and gets `$v1`.
+  For the original's registers, the index needs 7 references, or the
+  `la`'s life must be at least 4 halves. The `la` must also stay after
+  the first sum, or sched2 places it above that sum.
+- **Nothing can sit between the `la` and its sum.** The only candidate
+  is `c`'s load. sched1 raises every set of a once-set pseudo to the top
+  priority when it becomes ready, so `D_800C57F8`'s sum and `c`'s load
+  tie, and the load wins on the hazard rule and goes under the sum. The
+  load is ready in time because `c`'s copy to `$a0` is placed right after
+  `b`'s store, which wins the cycle before on the hazard rule.
+- Tried, none better than 1: the `la` taken into a pointer before the
+  store or after `c` (`int *pb = D_800C57F8s;`, 5 to 14); `b` read first
+  (6 or more); both tables split or small, in the `T[r]` and the
+  shift-first forms, with and without the `do` (32 combinations, 1 to
+  18, the 1 being the current form); a `do` around the reads, around `b`'s read, the store to
+  `D_800D5F68` or the call (15 to 18).

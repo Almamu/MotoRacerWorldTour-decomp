@@ -60,7 +60,7 @@ small globals.
 | `func_8004AB0C` | matches | the static pair stopped, a virtual call |
 | `func_8004AB7C` | matches | a save's settings copied out |
 | `func_8004AC78` | matches | a demo set up: the settings, three items |
-| `func_8004ADB0` | parked | the race's settings from the cards' block: the scheduler (11 off) |
+| `func_8004ADB0` | matches | the race's settings from the cards' block, the card set up by the state |
 | `func_8004AEDC`, `func_8004B480` | match | call chains |
 | `func_8004AF0C` | matches | the state from a key |
 | `func_8004AFBC` | matches | the race's settings by mode |
@@ -432,3 +432,35 @@ stores that free their registers (`$v0` after `D_800D5F30`, `$v1` after
 schedule, so the original had no barrier in that block. The blocker is
 the load's memory dependence on the stores (group D6b), not the
 address's split.
+
+## Group D12
+
+`func_8004ADB0` matches (4 aligned before). Two pieces:
+- The seven stores before the state's load, and the load itself, go
+  through `volatile` (`*(volatile int *)&D_800D5F30 = a;`, `gGameMode =
+  *(volatile int *)(...)`). sched.c never moves two volatile references
+  past each other (alias.c's `true_dependence` and `anti_dependence`
+  return 1 when both are volatile), so the load stays under the stores
+  and the stores keep their order, with no `do { } while (0)` barriers.
+  Every other insn floats, as in the original. With fewer than all seven
+  stores volatile (all 128 subsets tried), the stores or the load move.
+- The table is read as `*(volatile int *)((k << 2) + (char
+  *)D_800D48A8s)`, the index first, so the `sll` is expanded before the
+  table's `la`. After reload the `sll` writes `$v0`, which
+  `D_800D5F30`'s store reads, and the `la` writes `$v1`, which
+  `D_800D5F50`'s reads, so each has an anti-dependence on its store. In
+  sched2 the two become ready together after the `addu`, both priority 2
+  with no unit, and the tie goes to the later luid. With the `la`
+  expanded second it is placed lower, under `D_800D5F50`'s store, and
+  the `sll` goes up under `D_800D5F30`'s, as in the original. As
+  `D_800D48A8s[k]` it is 1 aligned (the two swapped).
+- Why the plain form can't do it. alias.c gives the load's address,
+  `(plus (reg sll) (reg la))`, the table's symbol as its base
+  (`find_base_value` takes a `SYMBOL_REF` operand first), and differing
+  symbols never alias. The base is lost only if the address register
+  has no symbol behind it: set twice from unrelated values, or first
+  set from the shift and then added to in place. `o = k << 2; o +=
+  (int)D_800D48A8s;` does make the load depend on every store (16
+  aligned, the rest unchanged), but no form of it is natural. So the
+  original may have read these globals as volatile, or through
+  something alias.c couldn't see; the casts reproduce that.

@@ -724,20 +724,17 @@ extern int D_800D48A8[];  // the state by player (Tab28's 0x0C)
 extern int gGameChamps[]; // the championships' progress, 20 bytes each
 extern "C" {}
 
-#ifdef NON_MATCHING
-// The loads, stores and calls are the original's. Left: GCC schedules the state's load from
-// D_800D48A8 (and the index's load from the block) first, above the zero stores, where the
-// original loads the five fields in their stores' order and the state after the store to
-// D_800D5F3C, as if that load could alias the stores. Reads in place, through the
-// block's address, a volatile load and a 15-minute permuter run didn't change it. Three stores
-// in do { } while (0) (tools/sweep.py dowhile, run three times) gave the five loads' registers
-// and the call's arguments (13 off, from 38). The state table declared 8 bytes long (-G8 small
-// data, the index added before the address as the original) and four stores in do { } while
-// (0)s (every combination of the eight tried): 11 off; left: the index's shift and the table's
-// address, which the original schedules among the stores.
 extern int D_800D48A8s[2] __asm__("D_800D48A8");
 /* The race's settings taken from the cards' block, then the card set up
- * by the state. */
+ * by the state. The seven stores and the state's load go through volatile:
+ * the original's load of the state stays below the stores (as a load that
+ * may alias them), while the index's shift and the table's address float
+ * among them. Two volatile references never pass each other in the
+ * schedulers; GCC's alias analysis gives the plain forms different symbols
+ * as bases, so they don't conflict. The index is added first, so its shift
+ * is expanded before the table's address: sched2 then keeps the two in that
+ * order, the shift after D_800D5F30's store and the address after
+ * D_800D5F50's (the stores that free their registers). */
 int func_8004ADB0(void) {
     Tab28 *t = (Tab28 *)&gGameSettingsSmall;
     int a = *(int *)((u8 *)t + 4);
@@ -746,23 +743,15 @@ int func_8004ADB0(void) {
     int d = *(int *)((u8 *)t + 0x38);
     int k = *(int *)((u8 *)t + 8);
 
-    D_800D5F6C = 0;
-    D_800D5F60 = 0;
-    do {
-        D_800D5F30 = a;
-    } while (0);
-    do {
-        D_800D5F50 = b;
-    } while (0);
-    do {
-        D_800D5F54_la = c;
-    } while (0);
-    do {
-        D_800D5F58 = d;
-    } while (0);
-    D_800D5F3C = k;
+    *(volatile int *)&D_800D5F6C = 0;
+    *(volatile int *)&D_800D5F60 = 0;
+    *(volatile int *)&D_800D5F30 = a;
+    *(volatile int *)&D_800D5F50 = b;
+    *(volatile int *)&D_800D5F54_la = c;
+    *(volatile int *)&D_800D5F58 = d;
+    *(volatile int *)&D_800D5F3C = k;
+    gGameMode = *(volatile int *)((k << 2) + (char *)D_800D48A8s);
     D_800D5F4C = 0;
-    gGameMode = D_800D48A8s[k];
     if (gGameMode == 4) {
         func_800A1110((GameState *)&gGameStateSmall);
     } else if (gGameMode == 8) {
@@ -778,9 +767,6 @@ int func_8004ADB0(void) {
     func_800A1268((GameState *)&gGameStateSmall);
     return 1;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_28", func_8004ADB0);
-#endif
 
 void func_8004AEDC(void) {
     if (func_8004ADB0()) {
