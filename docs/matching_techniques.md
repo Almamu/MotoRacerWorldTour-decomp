@@ -3444,6 +3444,14 @@ the `addiu` stays.
   `Pack64 z[2]` (8 bytes, aligned 4: `BLKmode` too) gave the original's
   frame and the match; any other declaration order or block didn't move
   it.
+  The other way round, chunk_56's `func_80081A78` has its colour (four
+  bytes, its address passed to four calls) at 0x40, above the calls'
+  returned 0x1C-byte temporary at 0x20; as `u8 col[4]` (`BLKmode`, its
+  slot at its declaration) it took 0x20 and moved every copy's offsets.
+  A struct of four `u8`s with `__attribute__((aligned(4)))` (`SImode`,
+  so an `ADDRESSOF` pseudo) goes after the temporary: 51 aligned to 15
+  (group D19; a plain four-`u8` struct is aligned 1 and `BLKmode`, which
+  is why group D3b's try didn't move). Then two register pins matched it.
 - **Locals in separate blocks share slots.** Variables declared in two
   sibling blocks can get the same stack slot; the original's frame shows
   where: `CobjetDrawTree`'s matrix and its two vectors, both at `0x10`.
