@@ -5899,6 +5899,26 @@ at the entry, as with the asm, and the two functions (with
 that's only tested and then walked, as `FontTextWidth`'s, is still
 coalesced with the parameter.
 
+**A pointer computed into one variable's register and copied to
+another's: the first behind `OPAQUE` before the copy.** Where the
+original computes an address into a register that a longer-lived
+variable holds elsewhere and copies it at once into the register the
+block then uses (`addiu $s5, $s4, 0x45C; addu $s1, $s5, $zero`, `$s5`
+dead after the copy), plain C gets one register: with `u = expr; n = u;`
+CSE makes `u` (live longer) the class's head and every read of `n`
+reads `u` (`make_regs_eqv`, above); with `u` used nowhere else, combine
+folds the dying `u` into the copy (`n = expr`); and a PRE copy of the
+expression (the -dG dump's "copying expression ... to reg") is undone by
+the next copy propagation. `u = expr; OPAQUE(u); n = u;` keeps both:
+the copy reads the asm's output, which combine can't fold into, and CSE
+no longer has `n` and `u` equal past it, so the block reads `n`, and
+`u`'s pseudo, set again after the join, gives the computation its saved
+register. `KEEP_LIVE(u)` instead of `OPAQUE` (no write) leaves CSE
+rewriting `n` to `u` (13 aligned); an `OPAQUE(n)` after the copy as
+well is 1 off, and the later uses written through `n` 14. **Case:** chunk_16's `MotoTurn` (group D41c), the spin
+arm's `&b->m_turnDir`: 2 aligned (1348 of 1349) to matching, its later
+uses written `&b->m_turnDir` (GCSE then gives them `n`'s register).
+
 **A copy and a step from it, back into the source's register: both
 pinned, the step behind `OPAQUE`.** Where the original copies a pointer
 and steps the pointer from the copy into the source's own register
