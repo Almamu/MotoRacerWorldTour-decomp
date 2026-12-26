@@ -1685,6 +1685,10 @@ at the cost of a second test.
   gives both. The same function wanted the distance taken in place
   (`pos -= start; f = (pos << 11) / (n - start);`) and the divisor of two
   divisions in a local (25 off to matching with those three).
+  Where the operands' registers are already right and only the loads are
+  swapped, the compare written the other way round is enough: chunk_13's
+  `MotoGroundContacts` tests `gy >= wy` loading the wheel first, which
+  `wy <= gy` gives (`slt` unchanged; group D24).
 - **An `else if` chain, not one `||`, for addresses built afresh.**
   chunk_41's `func_80063C60` sets a flag on any of three tests, the last
   a call on two stack vectors whose addresses the original builds again
