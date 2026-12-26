@@ -397,3 +397,18 @@ an asm. So in the original something of that kind stood between the
 move and the call, or the move wasn't a one-insn `move`. Dropping the
 `do` around the call, an address local for `&u`, or an empty `do`
 after it: 26 or 9.
+
+## Group D15
+
+`func_80062098`: 9 to 8 aligned. The original's `VecNegTo` slot holds
+`addiu $s2, $sp, 0x40`, the sum's `&y`: it was before the `jal` in
+sched2's output and reorg took the nearest insn, so the address was
+taken before the call. `py = &y;` before `VecNegTo(&x, &u);` (no `do`
+around that call any more) gives the slot. Then `&w` and `&x` swap
+`$s1`/`$s0`; the matrix's address set in a `do { } while (0)` (`mt`,
+one loop level more) swaps them back. Left: the position copy, all
+three loads of `w` before the first store, where the original stores
+`x` (`sw 0x278($s4)`) before loading `y` and `z`, with `&p->m_328`
+built between. Tried for it, none better: the copy as a struct
+assignment (11), field by field (14), through a pointer local (8, same),
+the first store volatile (13).

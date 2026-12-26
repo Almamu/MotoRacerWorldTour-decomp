@@ -656,9 +656,10 @@ static inline void SetTrans40(Mat40 *m, Vector3 *v) {
 }
 
 #ifdef NON_MATCHING
-// Scheduling only (12 off): VecNegTo's $a1 in its delay slot, and the copy from w with its three loads first (the original stores x before loading y and z). The crash state is re-read through its byte field (its sign extension), the shape's position copied field by field; two calls in do { } while (0), the translation set through an inline taking the matrix (offsets from it in $s0), and the timeline's address in a local before the first call.
+// Scheduling only (10 off, 8 aligned): the copy from w with its three loads first (the original stores x before loading y and z, and builds &p->m_328 between). The crash state is re-read through its byte field (its sign extension), the shape's position copied field by field; VecAdd in a do { } while (0), the translation set through an inline taking the matrix (offsets from it in $s0), and the timeline's address in a local before the first call.
 void func_80062098(Bike40 *p, int dt) {
     Vector3 t, u, w, y, x;
+    Vector3 *py;
     int done = 0;
 
     if (p->m_188) {
@@ -709,12 +710,17 @@ void func_80062098(Bike40 *p, int dt) {
                     p->m_3C4 = sq;
                     SVecToVec40(&w, sq->m_10 + 8);
                     VecShlTo(&u, &w, 12 - p->m_32C->m_1C);
-                    do {
-                        VecNegTo(&x, &u);
-                    } while (0);
-                    VecAddTo((Vector3 *)&y, (Vector3 *)&x, (Vector3 *)&t);
+                    // The sum's address taken before VecNegTo: the original's slot holds its addiu.
+                    py = &y;
+                    VecNegTo(&x, &u);
+                    VecAddTo(py, (Vector3 *)&x, (Vector3 *)&t);
                     {
-                        Mat40 *mt = &p->m_2A4;
+                        Mat40 *mt;
+
+                        // Weighs the matrix's address one loop level more: &w then keeps $s1 and &x $s0.
+                        do {
+                            mt = &p->m_2A4;
+                        } while (0);
 
                         VecRotate((MATRIX *)mt, &y, &w);
                         do {

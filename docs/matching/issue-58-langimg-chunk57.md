@@ -755,3 +755,9 @@ and again for `x`). A `u16` masks once, when it's read. `short x`: 164.
 A script applied each transformation that matched or moved a parked function since group X1 one at a time to every parked function, measured with `tools/try_func.py --aligned`, then greedily combined the ones that helped. The transformations were: a `void` alias for a callee whose value is dropped, header callees included (#940); a table read through a `const` array alias (#940); a small asm-label alias, or an unsized one that splits the address (#923, #904); per-block declarations (#936); pointer-stepped loops (#926); no local for a member pointer (#931); a constant set first and then or'd in (#946); an `&` argument passed through a block-local pointer (#944); the statement before an `if` moved into it (#934); and a pointer parameter declared `T *const` (#947). Moving a statement into an `if` only counted where the value isn't used when the `if` isn't taken. Results here:
 
 `func_80084E1C`: 164 to 163 aligned, with `list = 0;` as the first statement inside `if (show)`. Moving `x2 = x - 6;` into `if (bit & 2)` gave 162, but it's wrong. As an if/else or a ternary it gives 163.
+
+## Group D15 (tries, nothing kept)
+
+- `func_80083380` (3 aligned): `*const` on `t`, nested `do`s (2 and 3
+  deep) around each statement: none better. The `-0xFF` stays a local
+  quantity in `$v0`.
