@@ -638,30 +638,34 @@ int CollFaceInsideLocal(CollFace *g, SVECTOR *c, int *d) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_04", CollFaceInsideLocal);
 #endif
 
-#ifdef NON_MATCHING
-/* Scheduling and registers (20 off, 11 aligned; 28 off, 23 aligned before group 1x's greedy sweep;
- * a->vz in a local the permuter's find, group 1af): the operands loaded in another order
- * and d stored after the result */
 /* The distances of a and b from a plane (its angle in the low 12 bits,
  * its distance in the high 16), through the GTE; whether they're on
  * either side. */
+// A workaround: the table's word, the operands and the results pinned to the original's registers.
+// As pseudos, combine folds *(int *)b into GTE_SET_LIGHT's asm as a memory operand (loaded by
+// reload, in an address register), and local alloc and sched order the rest otherwise.
 int CollEdgeDistances(void *self, int *plane, SVECTOR *a, SVECTOR *b, long *d) {
     int p = *plane;
-    int sc = *(int *)gSinCosTable[p & 0xFFF];
+    register int sc asm("$4") = *(int *)gSinCosTable[p & 0xFFF];
     int dist = p >> 16;
     int zero = 0;
-    int da;
-    int db;
+    register int da asm("$3");
+    register int db asm("$4");
     int r;
-    int az;
+    register int az asm("$2");
 
     do {
         GTE_SET_V0((u32)sc >> 16, sc);
     } while (0);
     GTE_SET_BK(dist, zero, dist);
     do {
+        register int bw asm("$3");
+        int bz;
+
         az = (u16)a->vz;
-        GTE_SET_LIGHT(*(int *)a, az, zero, *(int *)b, (int)b->vz);
+        bw = *(int *)b;
+        bz = (int)b->vz;
+        GTE_SET_LIGHT(*(int *)a, az, zero, bw, bz);
     } while (0);
     GTE_MVMVA_LV0TR();
     GTE_GET_MAC13(da, db);
@@ -670,9 +674,6 @@ int CollEdgeDistances(void *self, int *plane, SVECTOR *a, SVECTOR *b, long *d) {
     d[1] = db;
     return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_04", CollEdgeDistances);
-#endif
 
 /* a over a - b, 4.12; 0 if they're equal. */
 int CollEdgeRatio(void *self, int a, int b) {
