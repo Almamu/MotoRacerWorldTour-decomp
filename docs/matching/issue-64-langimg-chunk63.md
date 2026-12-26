@@ -677,3 +677,14 @@ still parked.
   (`$a3`) and the bias and `m_10` into new registers; with `z` pinned
   the whole sum stays in `$a3`. `KEEP_LIVE(z)` after the index gives the
   new registers but moves the table loads (67); the sum unpinned, 64-67.
+
+## Group D40 (tries, nothing kept)
+
+`AnimDrawKind1` (10 aligned, unchanged). The original loads
+`a->m_count` and `model->m_shift` at the top block's start, into `$a0`
+and `$a2`, so they were read into block-locals pinned there (pinned
+loads aren't raised and float up), with `sh` and `i` set from them: the
+copy into `sh` stays (644 built). Over every combination of the pins
+(either or both), the two `do { } while (0)`s kept or dropped, the
+`0x3F0` store first or after `sc`, and `last` as `ng` then `-= 1` or
+`ng - 1`: 15-28 aligned, the shift's pin alone with both `do`s best.
