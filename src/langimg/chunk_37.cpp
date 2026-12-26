@@ -96,7 +96,7 @@ void func_8008422C(Pic37 *p);
 extern int D_800C6AB0[]; // "n_motoX"
 extern int D_800CB400;   // a table of ints, declared small
 extern int D_800CBD58[]; // the fonts
-extern u8 *D_800CC088;
+extern u8 *D_800CC088[];
 extern int D_800D49A4;
 extern int gGameMode;
 extern Snd37 gReplayPathPlayed;
@@ -682,29 +682,27 @@ int Mr3RaceInit(CModuleMr3 *o) {
 }
 
 #ifdef NON_MATCHING
-// The race display's layout, written in full: 7 off, 5 aligned, 231 instructions as the
-// original (group D3, from 27 aligned). The two non-split arms' z and x stores (vz = 0, vx =
+// The race display's layout, written in full: 2 off, 1 aligned, 231 instructions as the
+// original (group D3b, from 5 aligned). The two non-split arms' z and x stores (vz = 0, vx =
 // innerW / 2) after their if/else, once, so the 0x54 arm keeps its m_3B0 store last and jumps to
 // the shared z, and the 0x64 arm and the plain one end in the same y store, which jump2
 // cross-jumps; the plain arm stores its text height before its y and pad. The first font's
 // entry through a pointer to it (int *f = &D_800CBD58[k]), so the table's address is the one the
-// loops reuse. Left: D_800CC088's %hi in a register of its own ($v1, its value in $t0; ours
-// loads it as one lw into $t0) with 0x800000 in $a0, and the m_3DC reload scheduled after the
-// table's lui (the original reads it first, into $v1). Each title id's arm makes its own call
-// (cross-jumped into one jal, as the original's arms each set $a0 and $a1). One counter for
-// both loops, set to 2 for the second just after the m_3CC.vx call (the original's in its delay
-// slot): set at the loop, the counter's priority (20 refs over 64) beat o's and they swapped
-// $s1/$s2. The do around m_3B0 is the sweep's (tools/sweep.py greedy): without it the D_800CC088
-// load sinks below gGameMode's.
+// loops reuse. D_800CC088 read as a table's first entry: its address is computed, split into
+// %hi and %lo, and the %hi gets a register of its own as in the original (read as a plain
+// pointer, the load is one lw macro, both halves in $t0). Left: the m_3DC reload scheduled after the table's lui (the original reads it
+// first, into $v1): sched2 picks the load for its potential hazard, a tie the two have in any
+// spelling tried. Each title id's arm makes its own call (cross-jumped into one jal, as the
+// original's arms each set $a0 and $a1). One counter for both loops, set to 2 for the second just
+// after the m_3CC.vx call (the original's in its delay slot): set at the loop, the counter's
+// priority (20 refs over 64) beat o's and they swapped $s1/$s2.
 void Mr3PlacesLayout(CModuleMr3 *o) {
     int i, s;
     Screen *t =
         ScreenListGet(&DisplayTableGetDisplay(&gDisplayTable, o->m_display)->m_screens, o->m_C4[0]);
-    u8 *g = D_800CC088;
+    u8 *g = D_800CC088[0];
 
-    do {
-        o->m_3B0 = 0x800000;
-    } while (0);
+    o->m_3B0 = 0x800000;
     if (gGameMode == 4 || gGameMode == 2 || !gGameMode) {
         o->m_3B4 = 0x30;
     } else {

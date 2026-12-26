@@ -292,3 +292,24 @@ Left, two things:
   the table's `lui $s0`; ours has the `lui` first. The index read first
   in a local, the sum written with the index first (as ints too), the
   width in a local: the same code.
+
+## Group D3b
+
+`Mr3PlacesLayout` from 5 aligned to 1 (2 by position, still parked).
+`D_800CC088` declared as a table (`extern u8 *D_800CC088[];`) and read
+as `D_800CC088[0]`: the address is then computed and split, and its
+`%hi` gets a register of its own (`lui $v1`, `lw $t0, %lo($v1)`), with
+`0x800000` in `$a0` as in the original. Read as a plain pointer, it was
+one `lw` the assembler expanded into `$t0`. A pointer to it (`u8 **pg =
+&D_800CC088`) folds back. With that, the `do` around the `m_3B0` store
+(the sweep's) is in the way: dropped, 1 aligned.
+
+Left: after `Mr3Text`, the `m_3DC` reload (`lh $v1`) and the table's
+`lui $s0`. sched2 (the backward scheduler, `-dR` dump) has both ready at
+the same priority, and picks the load for its "greater potential
+hazard", so it lands below the `lui`. The original has it above. The
+pointer to the font written as `D_800CBD58 + k`, `k + D_800CBD58`, `(u8
+*)D_800CBD58 + k * 4`, `k << 2`, a `short` or `int` index local, the
+pointer declared before `Mr3Text`, the width in a local, the counter set
+earlier: the same code or worse. 30 minutes of permuter (-j3) found
+nothing.
