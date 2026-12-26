@@ -45,6 +45,22 @@ executables `OK` counts.
 | `m2c` | A first draft from the `.s` file. |
 | `tools/try_func.py NAME --cflags=-dL` | GCC's own account of its loop pass, in `gccdump.loop` in the current directory (`-dL`; other letters dump other passes). Says which invariants it hoisted (`moved to`) or didn't (`not desirable`), and which addresses it strength-reduced (`giv ... reduced`) or not (`not worth while`). The compiler runs in the repository's root, so the dumps land there whatever the current directory; add `-dumpbase /some/dir/f` to the flags to write them as `/some/dir/f.loop` instead. |
 
+Permuter weights for natural rewrites: a `[weight_overrides]` table in
+the directory's `settings.toml` sets each randomisation pass's weight
+(`permuter.py --help=randomization-passes` lists them). Group 3ak set to 0
+the passes whose finds are never natural C (`perm_add_mask`,
+`perm_xor_zero`, `perm_mult_zero`, `perm_factor_*`, `perm_dummy_comma_expr`,
+`perm_add_self_assignment`, `perm_duplicate_assignment`, `perm_remove_ast`,
+`perm_empty_stmt`, `perm_sameline`, `perm_float_literal`,
+`perm_var_cond_block`), raised the statement and declaration reorders (30,
+20), `perm_refer_to_var` (20), `perm_split_assignment` and
+`perm_ins_block` (15), and ran `-j4 --best-only --keep-prob 0.7` for 90
+minutes (70k to 140k iterations a function). It matched chunk_40's
+`func_80062FB4`; the other finds still needed checking (copies set on one
+path, a variable read before it is set). A permuter score under the base's
+can still be more off aligned: check every find with `tools/try_func.py
+--aligned` (chunk_27's `func_80048494`, score 90 to 70, 6 to 10 aligned).
+
 Keep a scratch copy of the chunk and try several versions of a function
 in a row (`tools/try_func.py NAME /tmp/x/chunk_00.cpp`): the file must
 have the chunk's name, so the right compile command is picked.

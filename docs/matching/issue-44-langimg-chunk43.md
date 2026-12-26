@@ -384,6 +384,12 @@ orders of the sets, and the mask in `bits`, `d` or `done`: 66 and then
 972 variants (`-j1`), none better. The matched reads of the same table
 (chunk_42's at line 834, this chunk's at 1223) are written as ours.
 
+## Group 3ak (long permuter run, `-j4`, 90 min)
+
+`func_80068900` (6 aligned, unchanged): 142k iterations with weights
+favouring natural rewrites (chunk_40's write-up), `--keep-prob 0.7`:
+nothing beat the base (score 30).
+
 ## Group D4
 
 `func_800678C8` (31 aligned): a 75-minute `-j4` permuter run with the

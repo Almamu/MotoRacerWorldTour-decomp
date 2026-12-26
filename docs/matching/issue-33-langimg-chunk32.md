@@ -391,3 +391,12 @@ position.
 score 1040, best 960. The 960 reads `o->m_378` into a local before the
 second HUD block (14 aligned); the 1020 reads `o->m_484` into a local
 before its test (15). Both worse on our count.
+
+## Group 3ak (long permuter run, `-j4`, 90 min)
+
+`func_8005215C` (12 aligned, unchanged): 98k iterations with weights
+favouring natural rewrites (chunk_40's write-up), base score 1040, best
+855: `o->m_378->m_00` read into a temp before its `& 0xA8` (an `unsigned
+long long` one), and the 1020 `o->m_484` in a local before its test.
+Both written plainly (the flags as `u32`, `int` or 64-bit, the pointer in
+a `void *`, alone or together): no better than 12.
