@@ -526,10 +526,13 @@ static inline void RotY48(MATRIX *r, int sn, int cs) {
     r->m[0][1] = r->m[1][0] = 0;
     r->m[1][2] = r->m[2][1] = 0;
     r->t[0] = r->t[1] = r->t[2] = 0;
+    // sn stored, then negated in place for m[2][0] after the cosine's stores: the original's
+    // one register for sn and -sn (group D49)
     r->m[0][2] = sn;
-    r->m[2][0] = -sn;
+    sn = -sn;
     r->m[2][2] = cs;
     r->m[0][0] = cs;
+    r->m[2][0] = sn;
 }
 
 static inline void RotZ48(MATRIX *r, int sn, int cs) {
@@ -550,15 +553,16 @@ static inline void MulRot48(MATRIX *o, MATRIX *r, MATRIX *m) {
 }
 
 // The same, giving m's translation a register of its own after the rotation and returning it, for
-// func_80071ED8's second product (group D46). A workaround: OPAQUE keeps the copy, which CSE
-// otherwise folds back into the frame address.
+// func_80071ED8's second product (group D46). A workaround: t pinned to the original's $s2 (group
+// D49). Unpinned, it was the block's busiest call-crossing local and took $s0, which pushed the
+// sine table and its + 2 to $s1 and $s2 (the original's $s0 and $s1); the pin also keeps the copy
+// that CSE otherwise folds back into the frame address (an OPAQUE did that before).
 static inline long *MulRot48a(MATRIX *o, MATRIX *r, MATRIX *m) {
-    long *t;
+    register long *t asm("$18");
 
     MatMul(o, r, m);
     VecRotateGte((Vector3 *)r->t, (Vector3 *)m->t);
     t = m->t;
-    OPAQUE(t);
     VecAdd((Vector3 *)t, (Vector3 *)o->t);
     *o = *m;
     return t;
@@ -600,11 +604,11 @@ static inline int WrapLo48(int d, int len, int half) {
  * and colour set from where it is, its speed eased toward its point's, then placed on the
  * track (a second point ahead when it's turning, the position eased between them) and its
  * matrix built from the direction, tilted by the turn. */
-#ifdef NON_MATCHING
-// Registers only, in the rotations (24 aligned since group D46: m.t in a saved register and r.t
-// computed at each use, as the original; left the table, its + 2 and m.t in $s1/$s2/$s0 for the
-// original's $s0/$s1/$s2, and the sines' and cosines' temporaries). &r through a local passed to both products (&m computed at each call, as the
-// original) took it from 77; the next point read in a variable of its own, from 90.
+// Matched in group D49 (24 aligned to 0): m.t pinned in MulRot48a, RotY48's sine negated in place,
+// and the second rotation's sine and cosine block locals of their own. Before, group D46: m.t in
+// a saved register and r.t computed at each use, as the original; &r through a local passed to
+// both products (&m computed at each call, as the original) took it from 77; the next point read
+// in a variable of its own, from 90.
 void func_80071ED8(Obj48 *o, Group48 *g, int c) {
     Track *tr = (Track *)c;
 
@@ -845,16 +849,19 @@ void func_80071ED8(Obj48 *o, Group48 *g, int c) {
             // the original's $s2 (group D46, 26 to 24 aligned with cs read first below)
             RotY48(&r, sn, cs);
             mt = MulRot48a(&o->m_14, &r, &m);
-            cs = gSinCosTable[a & 0xFFF][1];
-            sn = gSinCosTable[a & 0xFFF][0];
-            RotZ48(&r, sn, cs);
+            {
+                // Locals of their own, not the first rotation's cs and sn again (group D49, 13
+                // to 0 aligned): with one pseudo for both rotations' cosines the two swapped
+                // registers with the sines
+                int c2 = gSinCosTable[a & 0xFFF][1];
+                int s2 = gSinCosTable[a & 0xFFF][0];
+
+                RotZ48(&r, s2, c2);
+            }
             MulRot48m(&o->m_14, &r, &m, mt);
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_48", func_80071ED8);
-#endif
 
 void func_800728E0(Obj48 *o, Src48 *q, int unused, int k, Def48 *t, int a, int n, Obj48 **prev,
                    int id, int b, int c) {

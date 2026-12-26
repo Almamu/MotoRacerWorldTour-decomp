@@ -6794,6 +6794,22 @@ insn), the `sll` is first, as the original's. Either alone was worse
 
 ### Saved register order
 
+- **The other way round: one variable for two short uses, split.** Two
+  pairs of loads (a sine and a cosine for each of two rotations) written
+  into the same two variables are two pseudos with both uses' references
+  and lives, and local alloc ranks them by both: each pair took the
+  other's registers. Block locals for the second pair (`int c2 = ...;
+  int s2 = ...;` around its call) give each use its own priority.
+  chunk_48's `func_80071ED8` (group D49): its last 13 aligned to a match.
+- **A call-crossing local that outranks the original's first saved
+  register: pin it.** When `tools/regprio.py --local` shows a short,
+  busy local taking `$s0` ahead of longer-lived ones (a table's address
+  and its + 2) that hold `$s0` and `$s1` in the original, no rewrite of
+  the table's reads lifts their priority past it; `register long *t
+  asm("$18");` on the busy one gives the others the original's order.
+  chunk_48's `func_80071ED8` (group D49, 24 to 13 aligned): the pin is on
+  `m.t` inside the inline that sets it, and it replaced the `OPAQUE`
+  that had kept the copy from being folded into the frame address.
 - **A parameter reused as a later variable.** When a saved register
   holds a parameter and then another value that never overlaps it, and
   global alloc gives a higher-priority value that register instead (the
