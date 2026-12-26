@@ -382,13 +382,14 @@ void MenuActionPignon(Scene *o, int a, WidgetStepper *r) {
 }
 
 #ifdef NON_MATCHING
-// The speed graph: the frame, both rows of ticks and the curve with its draw modes in the original's order (60 off aligned, 256 built; group D54, from 122). The width and height are computed before the corners' copies, so CSE keeps the loaded x0/y0 as the heads, as the original; the rows' ticks count in x, the curve's variable, which the original keeps in $t0 for all three loops. Left: the frame's 0x55555555 is loaded first in the original (in $a1, so the packet takes $a2 and y1 $a3; here $a1 and $a2) and the switch's 1 is set in the frame's block, and the registers and schedule that follow.
+// The speed graph: the frame, both rows of ticks and the curve with its draw modes in the original's order (41 off aligned, 257 built; groups D54 and D66, from 122). The width and height are computed before the corners' copies, so CSE keeps the loaded x0/y0 as the heads, as the original; the rows' ticks count in x, the curve's variable, which the original keeps in $t0 for all three loops. The ticks' packets are block-locals and the switch's 1 a variable set among the frame's stores (group D66). Left: the frame's 0x55555555 is loaded first in the original (in $a1, with the packet in $a2 and the 1 in $a0; here the packet is $a1 and the 1 $a2), and the curve loop's registers (k, the table base, 0x01000000) and its draw mode's stores.
 void MenuBdVitesseDraw(Scene *o) {
     ScenePage *v = o->m_page;
     Scr69 *g = (Scr69 *)v->m_data;
     short c[4]; // the two corners' screen positions
     int x0, y0, x1, y1, lx, ly, w, h, n, x, y, d;
     u32 *p;
+    int one; // the switch's case 1 (below)
 
     if (stricmp(v->m_name, D_800C92CC)) {
         return;
@@ -413,12 +414,17 @@ void MenuBdVitesseDraw(Scene *o) {
     p[0] = 0x05000000;
     p[1] = 0x4800FF00;
     p[2] = XY69(x0, y1);
+    // A workaround: a 1 in a variable set among the frame's stores. CSE takes its register
+    // for the switch's case-1 compare, and as a set of a variable live past the link (the
+    // KEEP_LIVE: no code) it isn't raised to the compare, so it's set here, as the original.
+    one = 1;
     p[3] = XY69(x0, y0);
     p[4] = XY69(x1, y0);
     do {
         p[5] = 0x55555555;
     } while (0);
     ADD_PRIM69(gOt + 1, gPacketNext);
+    KEEP_LIVE(one);
     gPacketNext += 0x18;
     switch (g->m_14w) {
     case 0:
@@ -432,20 +438,22 @@ void MenuBdVitesseDraw(Scene *o) {
         break;
     }
     for (x = y1; x < y0; x += h / n) {
-        p = (u32 *)gPacketNext;
-        p[0] = 0x03000000;
-        p[1] = 0x4000FF00;
-        p[2] = XY69(x0 - 2, x);
-        p[3] = XY69(x0 + 2, x);
+        u32 *q = (u32 *)gPacketNext; // each row's tick in a block-local: the original's $a0
+
+        q[0] = 0x03000000;
+        q[1] = 0x4000FF00;
+        q[2] = XY69(x0 - 2, x);
+        q[3] = XY69(x0 + 2, x);
         ADD_PRIM69(gOt + 1, gPacketNext);
         gPacketNext += 0x10;
     }
     for (x = x0; x < x1; x += w / 5) {
-        p = (u32 *)gPacketNext;
-        p[0] = 0x03000000;
-        p[1] = 0x4000FF00;
-        p[2] = XY69(x, y0 - 2);
-        p[3] = XY69(x, y0 + 2);
+        u32 *q = (u32 *)gPacketNext; // each row's tick in a block-local: the original's $a0
+
+        q[0] = 0x03000000;
+        q[1] = 0x4000FF00;
+        q[2] = XY69(x, y0 - 2);
+        q[3] = XY69(x, y0 + 2);
         ADD_PRIM69(gOt + 1, gPacketNext);
         gPacketNext += 0x10;
     }

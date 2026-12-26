@@ -435,3 +435,34 @@ best; group 2x's `p[5]` before `p[4]` is now 62. Also tried on the new
 base, nothing better: the frame from `lx`/`ly` (62), the switch's arms
 reordered (64) or with a `default` (62), `p[0]` in a `do` (154).
 
+
+## Group D66: `MenuBdVitesseDraw` (60 to 41 aligned, 257 built)
+
+- The two rows' ticks write their packet through a block-local of each
+  loop body (`u32 *q = (u32 *)gPacketNext;`) instead of the shared `p`:
+  the original's `$a0` in both loops, and with `p` no longer live over
+  them `y1` takes the original's `$a3` (60 to 48).
+- The switch's `1`: the original sets it among the frame's stores
+  (`addiu $a0, $zero, 1` after `p[2]`'s), not at the compare. A
+  variable set to 1 in the frame's block (`one = 1;` before `p[3]`) is
+  CSE's register for the case-1 compare, so the compare has no `addiu`
+  of its own and the `lw`'s delay slot before the `beq` stays empty:
+  257 built, the original's length (48 to 41). It needs `KEEP_LIVE(one)`
+  after the link (or a second `one = 1;` there, the same 41): set only
+  before the link's asm, CSE never substitutes it (256 built). Placing
+  the set anywhere from `p[0]` to `p[5]` gives the same code; it lands
+  before `p[0]` in `$a2`, where the original has `$a0`.
+- `x = 1;` (the loop variable, set again by the loop) in the same place
+  does the same without `KEEP_LIVE`, but in `x`'s `$t0`: 47.
+- Not kept: the frame's packet in a variable of its own (`q`, the curve
+  keeps `p`): `y1` loses `$a3` (105, or 96 to 112 with the forms
+  below); the 0x55555555 in a local `m` set before the packet's load,
+  plain, in a `do`, set twice, behind `OPAQUE`, or pinned to `$a1`
+  (`register u32 m asm("$5")`): the constant comes first, as the
+  original, but the packet takes `$t0` and the corners shift a register
+  (95 to 162); the `1` pinned to `$a0` (CSE doesn't substitute a hard
+  register: 256 built, 102 to 112).
+- Left: the frame's 0x55555555 first in `$a1` with the packet in `$a2`
+  and the `1` in `$a0`; the curve loop's `k` (`$s1` here, `$t7` in the
+  original), the table base and the hoisted 0x01000000 (`$t6` here,
+  `$s1`), and the draw mode's stores around `p += 4`.
