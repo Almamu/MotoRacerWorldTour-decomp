@@ -983,6 +983,13 @@ hazard`). Group 3u's readings:
   `m_3B0`'s store is placed later and `z` ends up above it. Both must
   precede the load of `t->m_30`. For `z` to stay last, something has to
   give it a true dependence on an insn of priority 3 or more.
+- chunk_28's `func_80049C14` (group D5b): within a priority, stores (the
+  memory unit) go before register moves (no unit) every time, so a call's
+  argument moves among equal-priority stores end up at the block's top. A
+  move wins only in the cycles where every store is blocked, which is
+  right after a load has been placed (it holds the memory unit). So moves
+  found just above a load in the original point at a load in that block
+  at sched1 time, not only a reload.
 
 **A spill store after a loop guard's load: let PRE compute the value.**
 chunk_69's `BdVitesseUpdate` spills a loop-invariant pointer (`b`, `s +
@@ -6994,6 +7001,14 @@ the words at 8 and 12 in one asm.
   8-byte pointer (`r = (u32 *)d++;`, the matched `PoseBlend`'s and
   `AnimSetPoseListed`'s `move`/`addiu` from the copy) is the same code,
   as there the stepped pointer is a loop's global.
+  Group D5b: a function-scope `d` (global, and CSE's head) with the line
+  pointer separate (`d = p; l = d + 2;`) is the original's RTL exactly, but
+  global alloc gives `d` the dying `p`'s register and the copy goes (40
+  aligned); `d = p;` before `gPacketNext = (u8 *)p;` keeps the copy and
+  the step from it, `d` in `$t0` (36). A local `d` that CSE keeps as the
+  head always ties to `p` (local alloc); the one fit left is a local `d`
+  that already has a quantity at the copy. Details in
+  docs/matching/issue-69-langimg-chunk68.md.
 - **A pointer copied right after its load** (chunk_16's `func_80032A14`
   and `MotoTurn`): the original loads the motor (`lw $a0,
   0x5A0($s0)`), copies it (`addu $a2, $a0`) and reads one field through

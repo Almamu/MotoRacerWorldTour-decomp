@@ -287,3 +287,13 @@ all of them (`--fields`: `lhu 0x110` 1/0).
     permuter run (base score 825): nothing better. A 60-minute run on the
     old form found only an uninitialised `m` (its other idea, the reads
     through `b->m_motor`, is the change above).
+
+## Group D5b: `func_80032A14` (still 22 aligned)
+
+- The `m_58` choice after `lo` (0x266, 0x51E, 0x2E1, 0x400): the original
+  tests `m_58 != 0` first with the 0x266 arm falling through (`bnez`, `sw`
+  in its delay slot, `j` with 0x266 in its slot); ours branches straight to
+  the end with 0x266 in the delay slot (reorg's steal from the target, the
+  `sw` already scheduled into the load delay). Written with the 0 case
+  first or as `!b->m_58`: 22 still (537 instructions, reorg the same), 32 for the
+  `switch` (545 instructions).

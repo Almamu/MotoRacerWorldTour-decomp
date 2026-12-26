@@ -347,3 +347,25 @@ stores at priority 2. In the original they win after the last twelve
 stores, before `b`'s reload: so in the original's RTL something stops
 the first 39 stores' being ready (or raises the moves) at that point,
 which none of the earlier forms gives.
+
+## Group D5b: `func_80049C14` (still 7 aligned)
+
+The compiler's scheduler is sched.c, not haifa-sched.c (the dump's "insn N
+has a greater potential hazard" is sched.c's `schedule_select`), and it
+schedules each block backwards from its end. In a group of equal priority
+it takes the insn with the largest potential hazard, so the stores (the
+memory unit) always go before the argument moves (no unit), which end up
+at the top. The moves can only win while every store is blocked, which
+happens when a load has just been scheduled and holds the memory unit.
+In the original the moves sit right before `b`'s reload (`lw $t1,
+0x344($sp)`) and `&vars`, after the 39 `a`-based stores: the pattern a
+load in sched1's block would give. But `b` is a pseudo at sched1 (its slot
+is a spill), so sched1 sees no load there; sched2 sees the reload but the
+moves are already at the top, with the lowest luids. With
+`-fno-schedule-insns` (whole file, 390 aligned, so only as a probe)
+sched2 alone puts the moves around the reload, close to the original.
+So the original's sched1 most likely had a load in that block: `b` read from
+memory there rather than kept in a pseudo. `u8 *volatile b` (a load at
+each use, 754 instructions) puts the moves next to the call; a single
+load of `b` from its slot is what is needed and no natural form of it is
+found yet (an addressed `b` changes the frame).

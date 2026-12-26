@@ -408,3 +408,14 @@ swapped) changes that: 20-48 aligned. The width's product in two steps
 
 `func_8001B974`: 60 minutes at `-j4`, 67k iterations (base 915, best 805:
 `t` copied into a second pointer used for the reads after it, unnatural).
+
+## Group D5b: `TrackPlaceBike` (still 13 aligned)
+
+- The original's `$t2` across the rival block (the call's `addu $a0, $t2`
+  and `t->m_84 = -1` after the label with no reload) is what a value
+  CSE holds would give if `t` were read from memory there (a load CSE keeps
+  across the branch, the call then invalidating it, as the `lw $t1,
+  0x70($sp)` after the call is). Taking `t`'s address for the whole function
+  (an `asm` input `&t`) turns every use into a load: 722 instructions,
+  140 aligned, so `t` is a spilled pseudo everywhere else and the original
+  has a pseudo of its own in that block only.
