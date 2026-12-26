@@ -209,9 +209,21 @@ nothing of it is committed), checking everything against
    executables use libcd (its strings are there).
 2. `tools/psyq_link.py` rewrites the linker script: each library chunk
    becomes one object per function, and the functions that a matched
-   object without data of its own covers are replaced by that object's
-   `.text`. Symbols the objects need that this build doesn't define get
-   their addresses from the original executable's relocated instructions.
+   object covers are replaced by that object's `.text`. Symbols the
+   objects need that this build doesn't define get their addresses from
+   the original executable's relocated instructions.
+   An object with data of its own is linked whole: each of its sections
+   (`.data`, `.rdata`, `.bss`) is found where its code refers to it, every
+   byte equal but its relocations (data nothing refers to, a module's own
+   unused copy of a table, by its bytes, in link order), and cut out of
+   the disassembly there: `.rdata` out of its functions' read-only data
+   (splat puts some of the next module's with it; that stays asm), the
+   rest out of `asm/<target>/data/`, which this build assembles in pieces
+   around it. The labels cut out get their addresses. A label there that
+   other code uses, before any of the object's symbols, means the object
+   isn't alone there: it isn't linked. Its commons (PsyQ's `XBSS`, which
+   psylink allocates apart from the object, and psyq-obj-parser puts in
+   its `.bss`) are linked where the original has them.
 3. `tools/sdk_build.sh` assembles, links and compares the result
    (`build/sdk/*.bin`), and records the replaced functions, which
    `tools/chunks.py` then counts as done.
@@ -222,11 +234,20 @@ The normal build stays on the tracked asm, so it needs none of this.
 |---|---|---|
 | Library functions named | 194 of 325 | 213 of 339 |
 | SDK objects found whole | 103 (23 KB of 66 KB) | 122 (44 KB of 88 KB) |
-| Linked by `make sdk` | 76 objects, 8.2 KB, 80 functions | 88 objects, 21.9 KB, 97 functions |
+| Linked by `make sdk` | 101 objects (19 with data), 21.3 KB, 122 functions | 116 objects (24 with data), 39.9 KB, 137 functions |
 | SDK release | 4.3 (several objects are only in 4.3); one libpad object only in 4.7 | 4.4 (several only in 4.4); a libpad and a libsnd object only in 4.7 |
 
-The other found objects have data of their own, which is still in the data
-disassembly; they can be linked once the data is split by chunk (#101).
+The found objects not linked, and why (`make sdk` prints it):
+
+- libpad's `PDMAIINI` (4.7's): its `.data` is one word in the
+  executables, four in 4.7's object.
+- libpad's `PADPORTD`: libspu's `_SpuSetAnyVoice` uses a buffer inside
+  its `.bss`.
+- In the boot executable, libetc's `VSYNC`, libspu's `S_INI` and libc2's
+  `PUTS`: their version stamps (`Ps`, the version and a date) are another
+  build's; libsnd's `VM_F`: its `.bss` has its own variables mixed with
+  commons.
+
 The rest of the library code matches no release: libcd's `BIOS.OBJ`, for
 one, is 4.3/4.4's for its first 0x1100 bytes, but the game's `CD_init` has
 debug `printf` calls that no released version has, so the game linked a
