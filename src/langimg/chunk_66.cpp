@@ -512,8 +512,17 @@ int ScreenPlaceDepth(Screen *o) {
 /* Placed against its neighbours (m_54 left, m_58 right, m_5C above, m_60
  * below) or by its sizes and positions (0x7FFFFFFF when unset), then its
  * edges and centre; m_38 cleared if a neighbour isn't placed yet. */
-#ifdef NON_MATCHING
-// A size: absolute above 1.0 (16.16), else a fraction of the whole
+// A size: absolute above 1.0 (16.16), else a fraction of the whole, stored in *out. Storing in
+// each arm (not returning the value) makes a later read of the field a load: the original's
+// lhu after the join where the two stores were cross-jumped into one.
+static inline void SizeTo66(short *out, int v, int *whole, int d) {
+    if (v > 0x10000) {
+        *out = v >> 16;
+    } else {
+        *out = v * (*whole - d) >> 16;
+    }
+}
+// The same, returned
 static inline int Size66(int v, int *whole, int d) {
     if (v > 0x10000) {
         return v >> 16;
@@ -521,7 +530,9 @@ static inline int Size66(int v, int *whole, int d) {
     return v * (*whole - d) >> 16;
 }
 
-// The layout's branches are the original's, but the tails differ: GCC merges the branches' final +1 into one block (and keeps the width's rest inline) where the original repeats it in each branch's delay slot and shares the m_10 - m_78 - x tail, which shifts the rest (80 off aligned, from 86 with two stores in do { } while (0), a greedy sweep).
+// Each leaf stores rc.w (rc.h) itself: jump2 cross-jumps those stores into the shared one
+// the original's leaves jump to. A failed neighbour's block is the right (below) one's else, a
+// leaf without neighbours keeps its x (y) in an int.
 int ScreenPlace(Screen *o) {
     int r = 0;
     RECT rc;
@@ -550,39 +561,44 @@ int ScreenPlace(Screen *o) {
             }
         }
     } else {
-        b = o->m_nbRight;
-        if (b) {
-            if (!b->m_placed) {
-                goto fail_x;
-            }
-            e = b->x - o->m_gapRight;
-            if (o->m_width != 0x7FFFFFFF) {
-                rc.w = Size66(o->m_width, &o->m_areaW, 0);
-                rc.x = e - rc.w + 1;
-            } else if (o->m_posX != 0x7FFFFFFF) {
-                rc.x = Size66(o->m_posX, &o->m_areaW, 1);
-                rc.w = e - rc.x + 1;
+        Screen *c;
+
+        c = o->m_nbRight;
+
+        if (c) {
+            if (c->m_placed) {
+                e = c->x - o->m_gapRight;
+                if (o->m_width != 0x7FFFFFFF) {
+                    SizeTo66(&rc.w, o->m_width, &o->m_areaW, 0);
+                    rc.x = e - rc.w + 1;
+                } else if (o->m_posX != 0x7FFFFFFF) {
+                    SizeTo66(&rc.x, o->m_posX, &o->m_areaW, 1);
+                    rc.w = e - rc.x + 1;
+                } else {
+                    rc.x = o->m_gapLeft;
+                    rc.w = e - rc.x + 1;
+                }
             } else {
-                rc.x = o->m_gapLeft;
-                rc.w = e - rc.x + 1;
+            fail_x:
+                o->m_placed = 0;
             }
         } else {
-            if (o->m_posX == 0x7FFFFFFF) {
-                rc.x = o->m_gapLeft;
+            int x;
+
+            if (o->m_posX != 0x7FFFFFFF) {
+                x = Size66(o->m_posX, &o->m_areaW, 1);
             } else {
-                rc.x = Size66(o->m_posX, &o->m_areaW, 1);
+                x = o->m_gapLeft;
             }
+            rc.x = x;
             if (o->m_width != 0x7FFFFFFF) {
                 rc.w = Size66(o->m_width, &o->m_areaW, 0);
             } else {
-                rc.w = o->m_areaW - o->m_gapRight - rc.x;
+                rc.w = o->m_areaW - o->m_gapRight - x;
             }
         }
     }
-    goto y;
-fail_x:
-    o->m_placed = 0;
-y:
+
     if (o->m_placed) {
         a = o->m_nbAbove;
         if (a) {
@@ -605,59 +621,58 @@ y:
                 }
             }
         } else {
-            b = o->m_nbBelow;
-            if (b) {
-                int f;
+            Screen *c;
 
-                if (!b->m_placed) {
-                    goto fail_y;
-                }
-                f = b->y - o->m_gapBelow;
-                if (o->m_height != 0x7FFFFFFF) {
-                    rc.h = Size66(o->m_height, &o->m_areaH, 0);
-                    rc.y = f - rc.h + 1;
-                } else if (o->m_posY != 0x7FFFFFFF) {
-                    rc.y = Size66(o->m_posY, &o->m_areaH, 1);
-                    rc.h = f - rc.y + 1;
+            c = o->m_nbBelow;
+
+            if (c) {
+                if (c->m_placed) {
+                    int f = c->y - o->m_gapBelow;
+
+                    if (o->m_height != 0x7FFFFFFF) {
+                        SizeTo66(&rc.h, o->m_height, &o->m_areaH, 0);
+                        rc.y = f - rc.h + 1;
+                    } else if (o->m_posY != 0x7FFFFFFF) {
+                        SizeTo66(&rc.y, o->m_posY, &o->m_areaH, 1);
+                        rc.h = f - rc.y + 1;
+                    } else {
+                        rc.y = o->m_gapAbove;
+                        rc.h = f - rc.y;
+                    }
                 } else {
-                    rc.y = o->m_gapAbove;
-                    rc.h = f - rc.y;
+                fail_y:
+                    o->m_placed = 0;
                 }
             } else {
-                if (o->m_posY == 0x7FFFFFFF) {
-                    rc.y = o->m_gapAbove;
+                int y;
+
+                if (o->m_posY != 0x7FFFFFFF) {
+                    y = Size66(o->m_posY, &o->m_areaH, 1);
                 } else {
-                    rc.y = Size66(o->m_posY, &o->m_areaH, 1);
+                    y = o->m_gapAbove;
                 }
+                rc.y = y;
                 if (o->m_height != 0x7FFFFFFF) {
                     rc.h = Size66(o->m_height, &o->m_areaH, 0);
                 } else {
-                    rc.h = o->m_areaH - o->m_gapBelow - rc.y;
+                    rc.h = o->m_areaH - o->m_gapBelow - y;
                 }
             }
         }
-        goto done;
-    fail_y:
-        o->m_placed = 0;
     }
-done:
     if (o->m_placed) {
         r = 1;
         ScreenRectMin(&rc);
         o->x = rc.x;
         o->w = rc.w;
-        o->m_left = rc.x + o->m_marginLeft;
-        o->m_right = rc.x + rc.w - (o->m_marginRight + 1);
         o->y = rc.y;
         o->h = rc.h;
-        do {
-            o->m_top = rc.y + o->m_marginTop;
-        } while (0);
-        o->m_bottom = rc.y + rc.h - (o->m_marginBottom + 1);
-        o->m_F8 = o->m_FC = o->x + rc.w / 2;
-        do {
-            o->m_FA = o->m_FE = o->y + rc.h / 2;
-        } while (0);
+        o->m_left = rc.x + o->m_marginLeft;
+        o->m_right = rc.x + rc.w - 1 - o->m_marginRight;
+        o->m_top = rc.y + o->m_marginTop;
+        o->m_bottom = rc.y + rc.h - 1 - o->m_marginBottom;
+        o->m_FC = o->m_F8 = o->x + rc.w / 2;
+        o->m_FE = o->m_FA = o->y + rc.h / 2;
     } else {
         o->x = 0;
         o->y = 0;
@@ -674,9 +689,6 @@ done:
     o->m_innerH = o->m_bottom - o->m_top + 1;
     return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_66", ScreenPlace);
-#endif
 
 // The projection's derived values (chunk_65's LensUpdate, chunk_60's LensSetup)
 static inline void Proj66Set(CameraLens *p) {

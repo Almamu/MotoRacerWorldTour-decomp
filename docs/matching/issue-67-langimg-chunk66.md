@@ -34,7 +34,7 @@ with `lui`/`addiu`), divisions without checks, five small globals
 | Function | State | Notes |
 |---|---|---|
 | `RndFaceIsFront`, `WorldDraw` | match | a face's light test; the models drawn through chunk_65 (group 5, wave 2) |
-| `ScreenPlace` | parked | the layout against the neighbours: branch tails (334 off) |
+| `ScreenPlace` | matches | the layout against the neighbours (group D4) |
 | `WorldSetAnchor` | matches | a track point into the camera's frame (Group 5, wave 6) |
 | `func_800955C4` to `ScreenPlaceDepth` | match | a lookup by name, the constructor, setters, the placement |
 | `ScreenUpdateLens` | matches | a view's projection set (third pass) |
@@ -393,3 +393,32 @@ Workarounds in matched functions:
   that the 203 states expanded were all 3s and the slack never reached a
   4. The best-first search can't leave that plateau; group 2ah's
   committed form stays.
+
+## Group D4
+
+**`ScreenPlace` matches** (80 aligned before). Read against jump2's
+cross-jumping, which merges the insns before a jump with those falling
+into its label, the original's tails are each leaf storing `rc.w` (or
+`rc.h`) itself: the shared `sh` they jump to is the last leaf's. What it
+took, in the x half and the same in the y half:
+- the fail block (`o->m_placed = 0`) as the `else` of the right (below)
+  neighbour's `placed` test, labelled for the other branches' `goto`s:
+  that is where the original lays it out, between that neighbour's
+  leaves and the no-neighbour leaf;
+- the no-neighbour leaf's position as an `int x` (`lw` of `m_gapLeft`),
+  the size first (`if (o->m_posX != 0x7FFFFFFF) x = Size66(...); else x
+  = o->m_gapLeft;`), then `rc.x = x` and the width from `x`; its last
+  arm then matches the left-only leaf's for long enough to be its shared
+  tail;
+- the right (below) neighbour in a local of that branch (`Screen *c`):
+  `$v1` there, as the original's;
+- in that neighbour's leaves, the size stored through an inline taking
+  the field's address (`SizeTo66(&rc.w, ...)`, a store in each arm), so
+  the later `e - rc.w + 1` reads `rc.w` back (`lhu`) as the original
+  does after the join;
+- the done block: the edges written `rc.x + rc.w - 1 - o->m_marginRight`
+  (GCC folds that into the original's `m + 1` and subtraction; the
+  `- (m + 1)` form folded the other way), the centres' chained stores
+  as `o->m_FC = o->m_F8 = ...`, and the stores in the order x, w, y, h,
+  left, right, top, bottom (found by a sweep moving each statement to
+  each place); the two `do { } while (0)`s of the earlier sweep are gone.
