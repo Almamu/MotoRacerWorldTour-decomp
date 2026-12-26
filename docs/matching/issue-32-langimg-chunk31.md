@@ -408,3 +408,29 @@ the original's, but the reload registers are `$t3`/`$t4` for its
 `$t2`/`$t3` and the saved registers rotate (125); pins of `i` (`$s1`),
 the lap (`$s3`) and `pa` (`$s4`) on that base, alone or together,
 118-144.
+
+## Group D23b
+
+`func_8004FFE4` 80 to 14 aligned. The key was the last three loops: the
+original's index there is in `$s1`, `i`'s register, so it reuses `i`
+(`i = *p++ & 7;`) rather than a block local; `i` then outranks the lap
+and the first list's pointer and every saved register is the
+original's. With it:
+
+- `b[nb++]` for `*pb++` (the second list's address a hoisted invariant,
+  spilled at 0x70 after the givs, as the original's): 59, and the
+  `do { } while (0)` in the second loop dropped: 37.
+- The lap as one sum (`int lap = k->m_40 + 1;`): 24, with the loop's
+  steps `k` first (`k = ..., i++`): 16.
+- The segment's length read before the division's dividend, the first
+  list's pointer set in the loop's init (16, fewer runs out of place).
+- The point's `-1` test as `(short)n == -1`: with `n == -1`, CSE stores
+  the constant's register (`$t2`) into `m_10` on that path, not `n` as
+  the original (14).
+
+Left: the first list's pointer is set before the givs' inits (the
+original's after them), the point and the division's operands are in
+other temporaries (`$v1`/`$a1`/`$v1` for `$a1`/`$a2`/`$a3`), and mode
+3's shifted value is in `$v1` (the original's `$v0`; the shift written
+after the `if`, 19). `n + 1 == 0`, or `m_22` read again for the test or
+the store: no better.
