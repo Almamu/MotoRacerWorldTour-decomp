@@ -118,7 +118,7 @@ other functions are the same with it or without).
 | `RndSplitEdge` | matches | an edge split (wave 2) |
 | `RndMidVertex` | matches | an edge's middle vertex projected (group 5v) |
 | `RndProjectVertex` | matches | a vertex projected (wave 2) |
-| `RndDrawQuad` | parked | a quadrangle's packet: registers (132 off, 96 aligned) |
+| `RndDrawQuad` | matches (group D33) | a quadrangle's packet: the entry's offset pinned to `$a0`, the FT4's 9 held in `$v1` |
 | `WorldDrawObjects` | matched | the course drawn through the renderer (group 5u) |
 | `RndDrawEdge` | matches | an edge drawn as a quadrangle (wave 3) |
 | `RndDrawEdges` | matches | a polygon's edges drawn |
@@ -621,3 +621,38 @@ with `z` pinned to `$t1` as well, 21 (the GT4's `sll` lands in `$a2`,
 the asm being a barrier that keeps it above `ca`'s store), the
 `KEEP_LIVE` after the link 22, after the entry 25. Not kept.
 
+## Group D33: `RndDrawQuad` matches
+
+From 17 aligned (23 off). Group D31b's insight (an asm's temporaries one
+register off because the original has a value still in the register
+skipped) applied to the link: in the original `z * 4` is in `$a0` and
+dies at the entry's `addu`, three insns before the asm, inside the
+temporaries' widened range in local alloc, so they skip `$a0` and take
+`$a2`/`$a1`. The entry itself must be allocated before them to take
+`$v1`: with the offset's copy to `$a0` between the entry's add and the
+asm (a dying copy read after the asm by `KEEP_LIVE`, as in
+`FontDrawKerned`) the entry's life is one insn longer, its priority
+below the temporaries', and it took `$a2`.
+
+- `register int z4 asm("$4") = z * 4;` before the entry, the entry
+  `(u_long *)((u8 *)g_rnd65->m_ot + z4)`: GT4 right (11 aligned with the
+  FT4 as before). The `int z4` / `register int hold asm("$4") = z4` form
+  is the same code (combine folds the shift into the hard-register set).
+- The same in the FT4: 26. `z` then takes `$a0` (global alloc's copy
+  preference, `z` dies in both shifts) and the GT4's `sll` moves to the
+  top: sched1's `birthing_insn_p` treats a set of a register with
+  `REG_N_SETS == 1` specially, and a second set of `$a0` in the function
+  changes the GT4's schedule. A `DELAY_SLOT_BARRIER()` after the GT4's
+  `p[1]` store keeps the `sll` after it (7, and 4 with the FT4's colour
+  read after the `sb`).
+- The FT4: the packet pointer's `do` dropped and `ca` read after `code |=
+  0x2C` (3); `ca |= c24` before a `DELAY_SLOT_BARRIER()`, then `p[1] =
+  ca` (the `sll` between the `or` and the store, 2; with a barrier before
+  the `or` as well, same, so it is not kept); the two `do`s around
+  `p[3]`/`p[5]` no longer needed.
+- Left: the code's shift took `$v1` (the 9's, dead at the `sb`) where the
+  original's takes `$a0`. The 9 copied into `register int hold
+  asm("$3")` after the `sb`, `KEEP_LIVE(hold)` after the first position's
+  store (D31b's pattern): 0 off. With the `KEEP_LIVE` right after the
+  shift, sched2 puts the shift above the `sb` (6); after `p[2]`, `p[8]`,
+  `uv3` or the `or`, all 0.
