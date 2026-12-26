@@ -456,3 +456,14 @@ move it.
   indexes from the raw angle (`andi 0xFFF`, `sll 2`), and `r & 0xFFF`
   (the parked C's) indexes the table at the doubled angle, another entry.
   The `do { } while (0)` around the second plane's first store is gone.
+
+## Group D19
+
+`RndDrawQuad` (96 aligned, 127 built for 135): the four vertices
+pinned to `$t7`, `$s0`-`$s2` as the original copies them at the start
+(`register RenderVertex *a asm("$15") = a0;` ...): 96 aligned still;
+only `a` lands in `$t7`, `b` is copied to `$t6` and `c`, `d` stay in
+`$a2`/`$a3`, and the frame stays 8 bytes for the original's 0x18 (the
+original saves `$s0`-`$s5`). X2's
+greedy: every `do` as a plain block 93, then `z` as `s8` 89 (a narrower
+type, the pitfall). Not kept.

@@ -386,3 +386,14 @@ locals, and `d` and `t` declared in the loop's block don't change it.
 - A search of the six statements' orders with `int`/`signed char`
   offsets and the shifts split or not (3520 variants, then 500 with
   `found` after the call): nothing under 4.
+
+## Group D19
+
+`func_8004FFE4` (85 aligned): register pins for the original's saved
+registers (`i` in `$s1`, `lap` in `$s3`, `pa` in `$s4`), one at a time
+and together: `pa` alone 80 aligned (131 off by position, from 109),
+the others 103 to 145; not kept. The spill slots' order (the givs' at
+0x64-0x6C, the list's at 0x70) and the type of `m`'s later compare
+(`andi 0xFF` in the original where ours keeps a constant 3 in `$t2`)
+differ before the registers do. X2's sweeps again: only `u8 m` as
+`int` and `v` as `u16` (84, the masks the original doesn't have).

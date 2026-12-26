@@ -452,3 +452,27 @@ and both, all give the same code: the copies are folded. The whole area
 A script applied each transformation that matched or moved a parked function since group X1 one at a time to every parked function, measured with `tools/try_func.py --aligned`, then greedily combined the ones that helped. The transformations were: a `void` alias for a callee whose value is dropped, header callees included (#940); a table read through a `const` array alias (#940); a small asm-label alias, or an unsized one that splits the address (#923, #904); per-block declarations (#936); pointer-stepped loops (#926); no local for a member pointer (#931); a constant set first and then or'd in (#946); an `&` argument passed through a block-local pointer (#944); the statement before an `if` moved into it (#934); and a pointer parameter declared `T *const` (#947). Moving a statement into an `if` only counted where the value isn't used when the `if` isn't taken. Results here:
 
 `func_80085284`: 73 to 72 aligned, with `D_800C8B58` read through a small one-element alias.
+
+## Group D19
+
+- `func_800865B4` 84 to 60 aligned (103 to 76 off). Register pins: the
+  faces' loop's scratchpad base `sp` in `$t0` (65), the points loop's
+  pointer `d` and count `n` in `$t0` and `$t4` (62), and the text's
+  sums written screen first (`x = gScreen->m_left + o->m_14.vx;`, the
+  original's `addu` operand order, 60). Pinning the faces' loop's
+  ordering table to `$s0`, its length to `$t7` or its count to `$t4`
+  (the original's) is worse each time (68 to 104), as are the GTE
+  outputs `mx`/`my` in `$a3`/`$t3`. The two words of the end's draw
+  mode packet stored before `ADD_PRIM` without the `do`s: 67; the
+  products `sx * o->m_04` moved after the matrix (the reads into locals
+  first): no change. Left: the top block's schedule (the original loads
+  `m_04`, `m_06` and the screen before the first multiply), the faces'
+  loop's table and length (`$s0`/`$t7`), the packet's tail.
+- `func_80085284` (72 aligned): `&r` pinned to `$s5` (the original's
+  copy of the inline's `$a0`), declared before the copy, after the
+  scaling, before the screen's reads or in the body's block: 144 to
+  166, every saved register moves. The original's -16 mask is a pseudo
+  in `$t2` kept by caller-saves around the loop's calls, and its two
+  other masks are in `$s6`/`$fp`: global alloc's order, not one value
+  to pin. A pin in a caller-saved register isn't saved around calls,
+  so it can't give the original's save and restore.
