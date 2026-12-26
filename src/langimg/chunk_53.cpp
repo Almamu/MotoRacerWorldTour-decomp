@@ -948,22 +948,32 @@ void func_8007C4EC(FaceF53 *f, SVECTOR *v, int n) {
     }
 }
 
-#ifdef NON_MATCHING
-// The codes' pointer set earlier than the original's, which has it in the first call's delay
-// slot (4 off). The table's end is ot + (m * 4 - 1), so the count's register is the one stepped
-// back (34 off to 4).
-void func_8007C780(Obj53 *o) {
+// A workaround, with the two register variables below: the first cull call through an inline
+// that takes the codes' pointer as an argument and returns it. The original has the pointer's
+// addiu in the call's delay slot, after the call's argument moves; called directly, the moves
+// are emitted after every statement before the call, and the scheduler (all of priority 1, in
+// luid order) puts the pointer first. The inline's moves come out ahead of the pointer's set.
+static inline u16 *Begin53(Frustum *f, int n, u16 *r) {
+    FrustumCullBegin(f, n);
+    return r;
+}
+
+// The table's end is ot + (m * 4 - 1), so the count's register is the one stepped back.
+void func_8007C780(Obj53 *o0) {
+    // A workaround: the object's copy pinned to $v0 and the codes' pointer to $s2. Through the
+    // inline, the returned pointer is a pseudo of its own that the loop's pointer doesn't share
+    // (a saved register more), and the object's copy takes the pointer's register.
+    register Obj53 *o asm("$2") = o0;
     int z3, z4, a, b, sh, n, m, c, k;
     Desc53 *d;
-    u16 *p;
+    register u16 *p asm("$18");
     int *ot;
 
     GTE_GET_ZSF(z3, z4);
     d = o->m_04;
     a = d->m_1C;
     b = d->m_18;
-    p = o->m_10;
-    FrustumCullBegin((Frustum *)&gFrustumSmall, -1);
+    p = Begin53((Frustum *)&gFrustumSmall, -1, o->m_10);
     FrustumSpheresVisible((Frustum *)&gFrustumSmall, d->m_28->m_10, d->m_28->m_0B,
                           (void *)0x1F800008, 16);
     FrustumCullEnd((Frustum *)&gFrustumSmall);
@@ -1002,9 +1012,6 @@ void func_8007C780(Obj53 *o) {
     }
     GTE_SET_ZSF(z3, z4);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_53", func_8007C780);
-#endif
 
 /* A model's flat textured quads (POLY_FT4) seen from the camera's cell: a face
  * is drawn when its code's cell (its second byte) is visible in the

@@ -6385,6 +6385,17 @@ two (or two merged into one).
   `$a0` and nothing else moves (2 aligned to a match, group D18). When
   only one local is in the wrong register and the weights that fix the
   rest break it, pin it rather than trade one for the other.
+- **A call's argument moves ahead of a statement: the call through an
+  inline.** A call's moves into `$a0`-`$a3` are emitted after every
+  statement before it, so a statement the original's scheduler put after
+  them (and reorg then took for the call's delay slot) comes out first
+  when every insn has the same priority (luid order). Through an inline
+  that takes the statement's value as an argument and returns it, the
+  call's moves come out before the value's insn. chunk_53's
+  `func_8007C780` (group D18): `p = Begin53(&gFrustumSmall, -1,
+  o->m_10);`, plus register variables for the returned pointer and the
+  object's copy, which the inline's extra pseudo otherwise moves (2
+  aligned to a match).
 - **A `u16` local, sign-extended where it's used.** chunk_60's
   `func_8008A250` loads two `short` fields with `lhu` and sign-extends
   them (`sll`, `sra` 16) only where they're tested and divided by. A
