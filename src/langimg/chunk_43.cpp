@@ -825,11 +825,9 @@ void func_800681A4(Model43 *m, RaceEntry *b, void *o, Hold43 *h, Track *c) {
     } while (KIND43(m->m_54->m_flags) == 2 && own != m->m_54);
 }
 
-#ifdef NON_MATCHING
-// 6 off: the next model's mask is loaded with $a1 and $a0 for the table and the index where
-// the original has $a0 and $a2. The first test inverted (its done = 1 placed last, as the
-// original's), done = 1 before k = 0 (not cross-jumped with it), the bit tests as == 0 (not
-// xori; bit 0 tested as the while's entry, not in the if), and own on the left of the loop's test.
+// The first test inverted (its done = 1 placed last, as the original's), done = 1 before k = 0
+// (not cross-jumped with it), the bit tests as == 0 (not xori; bit 0 tested as the while's entry,
+// not in the if), and own on the left of the loop's test.
 void func_80068900(Model43 *m, Track *c) {
     RaceEntry *own = m->m_54;
 
@@ -864,8 +862,13 @@ void func_80068900(Model43 *m, Track *c) {
                 done = 1;
             }
             if (!done) {
-                int bits =
-                    c->m_lists[n->m_1B4.m_sec1].m_lines[n->m_1B4.m_lane][n->m_1B4.m_pt1].m_0F;
+                int j = n->m_1B4.m_lane;
+                // Workarounds for the next model's mask: the row's index pinned to $v1, and the
+                // lane kept live past its scaling, so local alloc doesn't tie the two (the
+                // original's lane in $a2, the table and the scaled lane in $a0).
+                register int p asm("$3") = n->m_1B4.m_pt1;
+                int bits = c->m_lists[n->m_1B4.m_sec1].m_lines[j][p].m_0F;
+                KEEP_LIVE(j);
                 bits &= 0x3F;
 
                 if (((bits >> k) & 1) == 0 && bits) {
@@ -879,9 +882,6 @@ void func_80068900(Model43 *m, Track *c) {
         m = (Model43 *)m->m_1B4.m_next->m_bike;
     } while ((int)(m->m_54->m_flags << 26) >> 27 == 2 && own != m->m_54);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_43", func_80068900);
-#endif
 
 // The floor's cells (56 bytes each)
 struct Cel43 {
