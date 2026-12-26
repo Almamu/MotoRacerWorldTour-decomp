@@ -231,6 +231,7 @@ void func_800574EC(CModuleMr3 *o, int k, RaceEntry *b) {
 
 #ifdef NON_MATCHING
 // Registers: the original keeps the racer at the other end of the gap in $a3 (where it also compares with -1) and the lap in $t2; GCC swaps them, and loads the hook before the place it passes (63 off).
+// Group D8: the race read as o->m_race at each use in the gap's block, no local (28 to 25 aligned).
 void func_80057814(CModuleMr3 *o, int k, RaceEntry *b, int g, int f) {
     Mr3Pair *gp;
     RaceSplit *e = &o->m_race->m_1A8[k][g];
@@ -313,10 +314,9 @@ void func_80057814(CModuleMr3 *o, int k, RaceEntry *b, int g, int f) {
                 gp->m_08 = x;
             }
             {
-                Race *r = o->m_race;
 
                 if (!o->m_304) {
-                    int p = r->m_placeOf[other];
+                    int p = o->m_race->m_placeOf[other];
 
                     if (D_800C89FC) {
                         func_80083380(D_800C89FC, who, dt, p + '1');
@@ -324,7 +324,7 @@ void func_80057814(CModuleMr3 *o, int k, RaceEntry *b, int g, int f) {
                 } else {
                     int x = 0;
 
-                    if ((u32)(r->m_10->m_state - 1) < 3 && gGameTrack != 14) {
+                    if ((u32)(o->m_race->m_10->m_state - 1) < 3 && gGameTrack != 14) {
                         x = gGameTrack != 15;
                     }
                     GameMenuShowCaption(o->m_B8, D_800C68AC, 5000, 1, (int)gp, 0, x);

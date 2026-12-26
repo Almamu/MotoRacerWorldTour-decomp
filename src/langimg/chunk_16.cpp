@@ -75,7 +75,8 @@ static inline void LinkCopy(RacePos *d, RacePos *s) {
  * blend, the clamp of the doubled speed ratio (the bound loaded into the
  * result first). Group 2o: the clamp's m_110 read through b->m_motor
  * again, so it is loaded again (lh) as in the original (252 to 244
- * aligned), and VecPerpY called through a void alias (241). */
+ * aligned), and VecPerpY called through a void alias (241). Group D8:
+ * the motor read through b->m_motor at every use, no local (205). */
 // A byte field read signed (lb), as the original's
 #define S8(f) (*(s8 *)&(f))
 #define CLAMP16(x, lo, hi) ((x) < (lo) ? (lo) : ((x) > (hi) ? (hi) : (x)))
@@ -97,7 +98,6 @@ void MotoTurn(CobjetMotoHumain *b) {
     int snd;
     Vector3 h, d, w, v, p50, p60, p70, p80, p90;
     int dot, q, lim, sc, f, force, e, a, c, ok;
-    Motor *m;
     Vector3 *u;
 
     t = r;
@@ -138,16 +138,15 @@ void MotoTurn(CobjetMotoHumain *b) {
     w.vy = 0;
     VecSetLength64(&w, 26);
 
-    m = b->m_motor;
     {
-        int p = m->m_124;
+        int p = b->m_motor->m_124;
 
         if (b->m_58 == 1 && b->m_4D9) {
             p = p * 3 / 2;
         }
-        q = m->m_126 + (p - m->m_126) * t / 4096;
+        q = b->m_motor->m_126 + (p - b->m_motor->m_126) * t / 4096;
     }
-    if ((m->m_20 & 1) && b->m_48C != 0 && b->m_48C != 3) {
+    if ((b->m_motor->m_20 & 1) && b->m_48C != 0 && b->m_48C != 3) {
         q = q * 0x4CC / 4096;
     } else {
         if (b->m_state->m_onGround == 0) {
@@ -262,9 +261,8 @@ void MotoTurn(CobjetMotoHumain *b) {
 
         k = CLAMP16(k, -0x1000, 0x1000);
         g = (0x1000 - k) / 2;
-        m = b->m_motor;
-        if (m->m_16C && b->m_58 == 2) {
-            int n = m->m_config.m_setups[m->m_setup].m_tyres;
+        if (b->m_motor->m_16C && b->m_58 == 2) {
+            int n = b->m_motor->m_config.m_setups[b->m_motor->m_setup].m_tyres;
 
             if (n == 1) {
                 g = g * 0x1333 / 4096;
@@ -344,22 +342,21 @@ void MotoTurn(CobjetMotoHumain *b) {
         }
     }
 
-    m = b->m_motor;
     v = w;
     {
-        int z = m->m_130;
+        int z = b->m_motor->m_130;
 
         if (z <= 0) {
             sc = r * 2;
-            sc = CLAMP16(sc, m->m_128, m->m_12C);
+            sc = CLAMP16(sc, b->m_motor->m_128, b->m_motor->m_12C);
             if (b->m_tyreGrip) {
                 sc += -b->m_tyreGrip * 61 / 4096;
                 sc = CLAMP16(sc, 0, 0xFD7);
             }
         } else {
-            int hi = m->m_12C;
-            int k = m->m_132;
-            int lo = m->m_128;
+            int hi = b->m_motor->m_12C;
+            int k = b->m_motor->m_132;
+            int lo = b->m_motor->m_128;
 
             if (b->m_tyreGrip) {
                 hi += -b->m_tyreGrip * 61 / 4096;
@@ -375,7 +372,7 @@ void MotoTurn(CobjetMotoHumain *b) {
         }
     }
     if (b->m_454) {
-        sc = m->m_134;
+        sc = b->m_motor->m_134;
     }
     VecMulFix(&w, sc);
     p50 = b->m_turnDir;
@@ -389,15 +386,14 @@ void MotoTurn(CobjetMotoHumain *b) {
         p60.vz = -v.vx;
         k = VecDotShift(&p60, &w, 26) >> 10;
         k = CLAMP16(k, -0x3333, 0x3333);
-        m = b->m_motor;
-        if (m->m_138) {
-            k = MULSHIFT(k, 0x1000 - m->m_138, 12);
+        if (b->m_motor->m_138) {
+            k = MULSHIFT(k, 0x1000 - b->m_motor->m_138, 12);
         }
         b->m_yawStep += k;
         if (b->m_58 == 1 && !b->m_4D9) {
             int x = MULSHIFT(k, b->m_speed, 16) * 1000 / b->m_frameMs;
 
-            if (abs(x) > m->m_4C) {
+            if (abs(x) > b->m_motor->m_4C) {
                 b->m_4D9 = 1;
             }
         }
@@ -409,9 +405,8 @@ void MotoTurn(CobjetMotoHumain *b) {
         p60.vy = 0;
         p60.vz = -b->m_turnDir.vx;
         k = VecDotShift(&w, &p60, 26) >> 14;
-        m = b->m_motor;
         rr = CLAMP16(r, 0x333, 0xF33);
-        z = m->m_144 * (0x1000 - rr) / 4096 + 0x1000;
+        z = b->m_motor->m_144 * (0x1000 - rr) / 4096 + 0x1000;
         k = MULSHIFT(k, z, 12);
         k = CLAMP16(k, -0x1000, 0x1000);
         if (b->m_58 == 0 && snd) {
@@ -420,7 +415,7 @@ void MotoTurn(CobjetMotoHumain *b) {
         if (b->m_spinTime) {
             k = k * (0x1000 - (b->m_spinTime << 12) / 1000) / 4096;
         }
-        y = -k * m->m_110 / 4096;
+        y = -k * b->m_motor->m_110 / 4096;
         if (b->m_spinTime) {
             y = (b->m_lean + y) / 2;
         }
@@ -434,7 +429,7 @@ void MotoTurn(CobjetMotoHumain *b) {
             y = y * b->m_speed / 40960;
         }
         y = CLAMP16(y, -b->m_motor->m_110, b->m_motor->m_110);
-        if (m->m_20 & 1) {
+        if (b->m_motor->m_20 & 1) {
             func_8006BBC4(&b->m_49C, b->m_frameMs);
             b->m_lean = y;
             if (b->m_49C.m_00) {
@@ -470,8 +465,7 @@ void MotoTurn(CobjetMotoHumain *b) {
             x = CLAMP16(x, -0x80, 0x80);
         }
         b->m_yaw += x * 16;
-        m = b->m_motor;
-        o = (b->m_steer << 12) / m->m_120;
+        o = (b->m_steer << 12) / b->m_motor->m_120;
         o = CLAMP16(o, -0x1000, 0x1000);
         {
             int z = 0x1000 - b->m_speed / 30;
@@ -495,7 +489,7 @@ void MotoTurn(CobjetMotoHumain *b) {
             o += n;
             o = CLAMP16(o, -0x1000, 0x1000);
         }
-        b->m_CC = (b->m_CC + m->m_100 * o / 4096) / 2;
+        b->m_CC = (b->m_CC + b->m_motor->m_100 * o / 4096) / 2;
     }
 }
 #else
@@ -503,35 +497,37 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_16", MotoTurn);
 #endif
 
 #ifdef NON_MATCHING
-/* 22 off aligned, 539 instructions as the original's. The clamps are nested
- * ?:s (the power into its own variable, the low end of hi through hi), the
- * three flag bytes read through S8() and the targets stored in each arm
- * (one store after cross-jumping). The m_58 == 1 arm reads the motor through
- * b->m_motor each time, with no local: GCSE's PRE then keeps the copy the
- * original makes in the m_16C test's delay slot. Left: in that arm the
- * original reads 0x13C through the copy ($t1) and 0x120 through the load
- * ($a0), here the other way round ($a2, $a0); the ratio's copy t in $t1 for
- * the original's $a2; the m_58 == 2 arm's copy; and the low gear's targets,
- * whose == 0 case the original lays out first. */
+/* 3 aligned off, 539 instructions as the original's (22 before group D8).
+ * The clamps are nested ?:s (the power into its own variable, the low end
+ * of hi through hi, the motor's bound compared as hi > bound), the three
+ * flag bytes read through S8() and the targets stored in each arm (one
+ * store after cross-jumping). Every arm reads the motor through b->m_motor
+ * each time, with no local: GCSE's PRE then keeps the copies the original
+ * makes in the m_16C tests' delay slots, and in arm 1 the copy reads 0x13C
+ * and the load 0x120, as the original. The ratio is copied back into s
+ * (s = r;) for the arm 1 term, which gives the original's registers at the
+ * top. Left: the low gear's targets, whose == 0 case the original lays out
+ * first (bnez, the m_04 store in its delay slot, then j with 0x266 in its
+ * slot); written == 0 first, in any order of the other tests, GCC branches
+ * to the join with 0x266 in the beqz's slot instead. */
 /* The engine sound channel's range from the speed and the motor, its
  * target set by the bike's state; the wheelie and slide flags at 0x4D8 and
  * 0x4D9, the flag 0x4DA when one ends. */
 int func_80032A14(CobjetMotoHumain *b) {
     int s = b->m_speed / (b->m_topSpeed / 4096);
     int r = s < 0 ? 0 : (s > 0x1000 ? 0x1000 : s);
-    int t = r;
     int lo, hi, f;
 
+    s = r;
     do {
         lo = 0;
     } while (0);
     hi = 0x1000;
     if (b->m_58 == 2) {
-        Motor *m = b->m_motor;
 
-        lo = m->m_13A;
-        if (m->m_16C) {
-            int k = m->m_config.m_setups[m->m_setup].m_tyres;
+        lo = b->m_motor->m_13A;
+        if (b->m_motor->m_16C) {
+            int k = b->m_motor->m_config.m_setups[b->m_motor->m_setup].m_tyres;
 
             if (k == 1) {
                 lo += 0x199;
@@ -539,7 +535,7 @@ int func_80032A14(CobjetMotoHumain *b) {
                 lo += 0x333;
             }
         }
-        hi = m->m_13C;
+        hi = b->m_motor->m_13C;
     } else if (b->m_58 == 1) {
         lo = b->m_motor->m_13A;
         if (b->m_motor->m_16C) {
@@ -552,7 +548,7 @@ int func_80032A14(CobjetMotoHumain *b) {
             }
         }
         if (!b->m_4D9) {
-            int d = (b->m_motor->m_13C - lo) * t / 4096;
+            int d = (b->m_motor->m_13C - lo) * s / 4096;
             int q = (b->m_steer << 12) / b->m_motor->m_120;
 
             int c = q < -0x1000 ? -0x1000 : (q > 0x1000 ? 0x1000 : q);
@@ -562,9 +558,8 @@ int func_80032A14(CobjetMotoHumain *b) {
         }
         hi = b->m_motor->m_13C;
     } else if (b->m_58 == 0) {
-        Motor *m = b->m_motor;
 
-        if (m->m_20 & 1) {
+        if (b->m_motor->m_20 & 1) {
             int tgt = 0;
             int st = (s8)b->m_48C;
 
@@ -590,12 +585,12 @@ int func_80032A14(CobjetMotoHumain *b) {
         } else {
             if ((b->m_offRoad & 2) || (b->m_offRoad & 1)) {
                 hi = r;
-                hi = hi < 0x800 ? 0x800 : (m->m_13C < hi ? m->m_13C : hi);
+                hi = hi < 0x800 ? 0x800 : (hi > b->m_motor->m_13C ? b->m_motor->m_13C : hi);
             } else if (gRace->m_race->m_10->m_state == 7 && b->m_spinTime > 0 && b->m_spin) {
                 hi = r;
-                hi = hi < 0x800 ? 0x800 : (m->m_13C < hi ? m->m_13C : hi);
+                hi = hi < 0x800 ? 0x800 : (hi > b->m_motor->m_13C ? b->m_motor->m_13C : hi);
             }
-            lo = m->m_13A;
+            lo = b->m_motor->m_13A;
         }
     }
     if ((b->m_motor->m_20 & 4) && r > 0x1000) {
@@ -655,12 +650,11 @@ int func_80032A14(CobjetMotoHumain *b) {
             }
         }
     } else if (b->m_58 != 1) {
-        MotoState *mo = b->m_state;
 
-        if (mo->m_onGround) {
+        if (b->m_state->m_onGround) {
             if (b->m_speed > 0x400 && b->m_boost && abs(b->m_lean) >= 0x334) {
                 b->m_4D8 = 1;
-            } else if (!(mo->m_00 & 0x80) || !b->m_throttleHeld) {
+            } else if (!(b->m_state->m_00 & 0x80) || !b->m_throttleHeld) {
                 if (S8(b->m_4D8)) {
                     b->m_4D8 = 0;
                 }

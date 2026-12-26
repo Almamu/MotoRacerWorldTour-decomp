@@ -574,3 +574,11 @@ write-up).
   putting the alias in `$gp`, so the assembler expands the `la` to the
   original's `lui`/`addiu` in `$v1`. The chunk's cc1 `-G` is unchanged
   (the alias does it for this one table).
+
+## Group D8
+
+- `func_80057814`: 28 -> 25 aligned. The gap's block read the race
+  through a local (`Race *r = o->m_race;`); written `o->m_race->...` at
+  both uses, as #916's `MotoPoseParts`. Group X1's sweep measured it
+  (docs/matching_techniques.md, "Pointers and locals") but left the
+  chunk to group D6b; applied here.
