@@ -840,3 +840,9 @@ values in each other's registers, the table's `la` before the first
 index's `andi`, the third table word in `$v1` (the original's `$v0`,
 loaded after the `and` that frees it) and the fourth plane's bit test in
 `$a2` (the original's `$v0`).
+
+## Group X4: the workarounds removed, one at a time
+
+A script removed each `do { } while (0)`, register pin and `OPAQUE`/`DELAY_SLOT_BARRIER`/`CLOBBER_REG` from every parked function, one at a time, then every subset of a function's `do`s (six or fewer) and a greedy combination, measured with `tools/try_func.py --aligned`. Removals that leave the count where it was are dropped too: the plainer code is closer to the original's. Results here:
+
+`CollFaceInsideLocal`: still 11 aligned (17 by position) without the `do` around `d[2] = z`. Each of its six pins is still needed (14 to 27 aligned without one).

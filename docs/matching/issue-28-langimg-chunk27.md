@@ -787,3 +787,9 @@ barrier after them, so their spill stores leave their own blocks:
 - a second barrier right after `c4`'s statement: `an1`'s and `c4`'s
   stores sink to it (8);
 - `an1` and `c4` constructed in place, no copies: 119.
+
+## Group X4: the workarounds removed, one at a time
+
+A script removed each `do { } while (0)`, register pin and `OPAQUE`/`DELAY_SLOT_BARRIER`/`CLOBBER_REG` from every parked function, one at a time, then every subset of a function's `do`s (six or fewer) and a greedy combination, measured with `tools/try_func.py --aligned`. Removals that leave the count where it was are dropped too: the plainer code is closer to the original's. Results here:
+
+`CModuleMenuStart`: still 2 aligned without the pins on the two loads around `func_800A1B54` (`$v0`, `$v1`). Since group D20, local alloc gives them those registers by itself. The `Lang27` pin is still needed.

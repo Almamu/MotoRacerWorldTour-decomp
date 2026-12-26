@@ -626,9 +626,7 @@ int CollFaceInsideLocal(CollFace *g, SVECTOR *c, int *d) {
     if (d) {
         d[0] = x;
         d[1] = y;
-        do {
-            d[2] = z;
-        } while (0);
+        d[2] = z;
     }
     GTE_MFC2(w, 25);
     r |= w;

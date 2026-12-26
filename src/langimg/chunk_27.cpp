@@ -173,9 +173,9 @@ static inline Cob27 *EnvMap27(Cob27 *p) {
 #ifdef NON_MATCHING
 /* The menus set up: the classes' vtables given to the menus' module, the
  * module loaded, the sounds' tables, the stage's tables. */
-// 7 off, 2 aligned since group D20 (4 before): Lang27's pointer, the track loop's counter and
-// the two loads around func_800A1B54 pinned to the original's registers, the track loop's offset
-// stepped by hand, the SDF's name and load written in each arm. Left: the stack array's address
+// 7 off, 2 aligned since group D20 (4 before): Lang27's pointer and the track loop's counter
+// pinned to the original's registers (the two loads around func_800A1B54 were too, no longer
+// needed since group X4), the track loop's offset stepped by hand, the SDF's name and load written in each arm. Left: the stack array's address
 // set before c5's store to its stack slot (the original stores c5 first; sched2 picks our spill
 // store, a memory-unit insn, as soon as it is ready, by its potential hazard: group D20b's notes).
 int CModuleMenuStart(CModuleMenu *o, int *a) {
@@ -250,15 +250,9 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
             o->m_A8 = (void *)SdfLoad(name, out, 15, syms.m_e, 10, 0, 0);
         }
     }
-    {
-        // The two loads around func_800A1B54 in the original's $v0 and $v1 (pinned: local alloc
-        // swaps them)
-        register int t asm("$2") = *(int *)o->m_9C;
-
-        D_800C8C0C = t;
-    }
+    D_800C8C0C = *(int *)o->m_9C;
     func_800A1B54();
-    register int b4 asm("$3") = o->m_B4;
+    int b4 = o->m_B4;
     if (b4) {
         u32 i;
         Snd27 *b = (Snd27 *)__builtin_new(0x144);

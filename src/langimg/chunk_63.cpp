@@ -329,10 +329,8 @@ void AnimDrawKind1(Anim *a, MATRIX *m) {
                 fl = (fl << 16) >> 23;
                 Tab63((s8 *)0x1F8003D0, fl);
                 GTE_CFC2(fl, 4);
-                do {
-                    fl >>= 7;
-                    Tab63((s8 *)0x1F8003D5, fl);
-                } while (0);
+                fl >>= 7;
+                Tab63((s8 *)0x1F8003D5, fl);
                 {
                     AnimPart *pt = c->m_part;
 

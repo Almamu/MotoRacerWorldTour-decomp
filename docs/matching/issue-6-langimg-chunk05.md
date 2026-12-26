@@ -577,3 +577,9 @@ with a hard register on one side it records a suggestion instead):
   $s1`), 20 aligned. With `OPAQUE` on the copy (so it stays) and the shift
   a pseudo, 22; `OPAQUE(w1)` after its load breaks the block's schedule
   (48-58, 185 built). The byte's copy pinned alone: unchanged (2).
+
+## Group X4: the workarounds removed, one at a time
+
+A script removed each `do { } while (0)`, register pin and `OPAQUE`/`DELAY_SLOT_BARRIER`/`CLOBBER_REG` from every parked function, one at a time, then every subset of a function's `do`s (six or fewer) and a greedy combination, measured with `tools/try_func.py --aligned`. Removals that leave the count where it was are dropped too: the plainer code is closer to the original's. Results here:
+
+`TrackLinePos`: still 2 aligned without the two nested `do`s around `VecMul(&r1, w)`.

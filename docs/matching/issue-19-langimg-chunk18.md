@@ -327,3 +327,9 @@ sp+0x20 from the fall's first call (`Fall18`'s `b`, the same slot as
 `e`): written as a block instead of the inline, that address is kept from
 there as the original's, but the block's slots move the matrices to 0x50
 (168-174).
+
+## Group X4: the workarounds removed, one at a time
+
+A script removed each `do { } while (0)`, register pin and `OPAQUE`/`DELAY_SLOT_BARRIER`/`CLOBBER_REG` from every parked function, one at a time, then every subset of a function's `do`s (six or fewer) and a greedy combination, measured with `tools/try_func.py --aligned`. Removals that leave the count where it was are dropped too: the plainer code is closer to the original's. Results here:
+
+`func_80036964`: still 143 aligned, 566 to 460 by position, without the `do` around `o->m_D4.vy -= 0x7F8`. The other `do` is still needed.
