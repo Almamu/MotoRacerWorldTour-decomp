@@ -6810,9 +6810,24 @@ two (or two merged into one).
   dependent on it, then the larger luid. After that ranking, a load
   that has "a greater potential hazard" (the memory unit) goes before a
   move ranked first. So a move and a load ready together end with the
-  load placed last in the block's order whichever is ranked first, and
-  only a priority difference changes it (chunk_03's `CobjetScreenPosition`:
+  load placed last in the block's order whichever is ranked first, unless
+  the load is blocked in the move's cycle (chunk_03's `CobjetScreenPosition`:
   the `sxy` copy before `pos.vx`'s load, group D25b).
+- **An `OPAQUE` on a value in a saved register: reload's copy and the
+  asm both go through sched2.** With the local in `$s1`, `OPAQUE(s)` on a
+  copy of a parameter becomes reload's `$s1 = $a2` and the asm on `$s1`
+  after it; the asm keeps the `REG_DEAD` note for `$a2`, which sched.c
+  reads as a use after reload, so it waits for the next `$a2` set like the
+  move. Scheduled backwards, the asm takes the first cycle in which the
+  load is blocked (after a store), and the move, ready only after the asm,
+  then loses to the load. Put the `OPAQUE` on a copy pinned to the
+  parameter's own register and copy that into the local (`register long
+  *t asm("$6") = sxy; OPAQUE(t); s = t;`): the asm needs no reload and the
+  move into `$s1` is an ordinary insn that takes the load's blocked cycle.
+  chunk_03's `CobjetScreenPosition` matched (group D25c). To read such a
+  choice: in `-fsched-verbose=5`'s sched2, a "greater potential hazard"
+  line right after a "blocking insn" line only means the first unblocked
+  insn was taken, by `luid`.
 - **A pin closes its register to the whole block's locals.** In
   chunk_65's `RndDrawQuad`, `z * 4` pinned to `$a0` is set and used
   only near the GT4 block's end. Even so, local alloc gave no local of
@@ -8240,8 +8255,8 @@ the words at 8 and 12 in one asm.
   `SfxFindBank` and `SfxLoadRace` may be worth a `-G` try.
 - **Stack addresses kept in registers**: largely solved, see "Stack
   addresses kept or recomputed: inline functions" under Register
-  allocation. Still parked: chunk_03's `CobjetScreenPosition`
-  (111); chunk_41's `func_800643E4`.
+  allocation. chunk_03's `CobjetScreenPosition` matches (group D25c).
+  Still parked: chunk_41's `func_800643E4`.
 - **A loaded value used through a copy** (chunk_67's `VecSetLength` and
   chunk_68's `VecSetLength64`, the same code, 4 off aligned; chunk_73's
   `CardDirRead`; chunk_72's `FindEntry`, now matching; chunk_68's
