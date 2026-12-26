@@ -43,11 +43,13 @@
  * chunk_07's unsplit addresses, hence this chunk of its own (group D22b). 190 aligned as D22
  * left it; next read before its test (next's own register, $t2, as the original) 187; a greedy
  * sweep's do { } while (0)s, a split and swaps 110 (they move loop weights, not the original's
- * shape). 284 instructions to 282.
- * Left: global alloc's choices in the loops. The original spills the z field's pointer and keeps
- * 0x3E000000 in $s7 and -32000 in $s5 (set per mark), the packet in $a2 and n in $s0; here the
- * packet takes $t0 (block-local temporaries of the node's sums hold $a2), the sprite's tpage is
- * spilled instead, and the node's sums and quad corners take other registers. */
+ * shape). Group D50: the mark's coordinates shifted in place, the node's address after them,
+ * its m_16 read into z1, and pins for the packet ($a2), z1 and the two corners: 62 aligned
+ * (tp now in $fp and the z field's pointer spilled, as the original). 281 instructions to 282.
+ * Left: the node's pointer takes $t0 for the original's $a3 (the n > 200 test's local holds $a3)
+ * and xy0 $s0 for $t7, so n is in $s5 and -32000 in $s7 (the original's $s0 and $s5); 0x3E000000
+ * gets no register (the original's $s7), and the two constants are set late in the mark's block
+ * (loop's hoisting) where the original sets them first. */
 // The skid marks' sprite: uv0 and clut, uv1 and tpage, uv2, uv3
 struct SkidSprite {
     u32 m_00;
@@ -83,7 +85,9 @@ void SkidMarksDrawSeen(SkidMarks *p, u8 *seen_) {
     SkidMark *s;
     u32 tp;
     register u32 code asm("$25"); // pinned: $t9, as the original
-    u_long *pk;
+    // pinned: $a2, as the original (D50; free, the node block's locals and the comparison's
+    // pick other registers, and nd, next and the corners then the original's t registers)
+    register u_long *pk asm("$6");
     int n;
     int i;
     SkidSprite *spr;
@@ -132,19 +136,28 @@ void SkidMarksDrawSeen(SkidMarks *p, u8 *seen_) {
                 int x = s->m_10.x;
                 int y = s->m_10.y;
                 int z = s->m_10.z;
-                SkidNode *nd = &p->m_nodes[next];
+                SkidNode *nd;
                 u32 xy0;
                 u32 xy1;
-                int z1;
-                u32 sx0;
-                u32 sx1;
+                // pinned (D50): the original's $t1 (z1, also the m_16 loads' register), $s3 and
+                // $s4 (the corners, ahead of the constants and the z field's pointer for the s
+                // registers, so tp takes $fp and the z field's pointer is spilled, as the original)
+                register int z1 asm("$9");
+                register u32 sx0 asm("$19");
+                register u32 sx1 asm("$20");
 
-                x = (x << 7) - cx;
-                z = (z << 7) - cz;
-                y = (y << 7) - cy;
+                // Shifted in place, then the node's address (D50: the original's order)
+                x <<= 7;
+                x -= cx;
+                y <<= 7;
+                y -= cy;
+                z <<= 7;
+                z -= cz;
+                nd = &p->m_nodes[next];
+                z1 = nd->m_16; // loaded into z1, as the original's $t1
                 x += nd->m_06;
                 y += nd->m_0E;
-                z += nd->m_16;
+                z += z1;
                 do {
                     xy0 = (x & 0xFFFF) | (y << 16);
                 } while (0);
@@ -166,9 +179,10 @@ void SkidMarksDrawSeen(SkidMarks *p, u8 *seen_) {
                     GTE_RTPT_B();
                     nd += next;
                     if (next != SKID_NONE) {
+                        z1 = nd->m_16;
                         y += nd->m_0E;
                         x += nd->m_06;
-                        z += nd->m_16;
+                        z += z1;
                         do {
                             xy0 = (x & 0xFFFF) | (y << 16);
                         } while (0);

@@ -793,3 +793,35 @@ register. The original keeps `tp` in `$fp` (`or $fp, $a0, $v1`),
 pointer (the giv off `s`, `0x28($sp)` through `$s6`); ours gives `$s7`
 and `$fp` to `sx0`/`sx1`. More weight on `tp` (`pk[6] = tp` in a `do`,
 or `pk[5]`'s `do` doubled) is much worse (157-159).
+
+## Group D50: `SkidMarksDrawSeen` (110 to 62 aligned)
+
+Still parked (281 built for 282). Each step measured on the one before:
+
+- The mark's coordinates shifted in place (`x <<= 7; x -= cx;`, then `y`,
+  then `z`, the original's order) instead of `x = (x << 7) - cx`: the
+  loaded value and the shifted one share a register, as the original's
+  `sll $t3, $t3, 7`: 105.
+- `pk` pinned to `$a2`, the original's: 89. Free, it took `$t0`, the node
+  block's locals holding `$a2`.
+- `sx0`/`sx1` pinned to `$s3`/`$s4`: 77. Ahead of the constants and the z
+  field's pointer for the saved registers, they leave `$s6` to the z
+  field's pointer, which reload then spills (the original's `0x28($sp)`),
+  and `tp` takes `$fp`. Either pin alone is worse (144).
+- `z1` pinned to `$t1`: 72. Then each node's `m_16` read into `z1` (`z1 =
+  nd->m_16; ... z += z1;`, before `z1` is set to the far corner's z): the
+  original loads it into `$t1` (`lh $t1, 0x16($a3)`) where ours used a
+  local in `$a2`/`$a3`: 70.
+- The node's address taken after the coordinates (`nd = &p->m_nodes[next];`
+  after `z -= cz`), as the original computes it: 62.
+
+Left: `nd` takes `$t0` (the original's `$a3`: the `++n > 200` test's local
+holds `$a3`, where the original's is in `$v0`), `xy0` `$s0` for `$t7`, so
+`n` and -32000 are in `$s5` and `$s7` for `$s0` and `$s5`; 0x3E000000 gets
+no register (the original's `$s7`), and the two constants are set late in
+the mark's block, where the original sets them first. Tried, none better:
+`nd` pinned to `$a3` (a copy into it, 70 at 283 built), `xy0`/`xy1`/`n`/
+`size`/`gt` pins (64-105), `-32000` as a block local set first (67), the
+`n > 200` test split, `>= 201`, `n++` before `ADD_PRIM`, `ADD_PRIM_E`
+(62-151), the node sums in each order (no change), each `do { } while (0)`
+removed (all still needed), and a greedy sweep (nothing).
