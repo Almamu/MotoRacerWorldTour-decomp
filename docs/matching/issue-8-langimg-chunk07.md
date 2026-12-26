@@ -932,6 +932,46 @@ Still parked, 282 instructions.
   doesn't; the original's may have been an asm whose text names `$t2`, or
   one with a `nop` of its own).
 
+## Group D64: `SkidMarksDrawSeen` (18 to 4 aligned)
+
+Still parked, 282 instructions. Each step measured on the one before:
+
+- **x's low half and `x1` kept live past their `or`s** (first node).
+  `xy0 = (x & 0xFFFF) | (y << 16)` goes into the pinned `$t7`: the
+  `andi`'s result dies in the `or` that sets `$t7`, so local alloc tries
+  `$t7` for it first, and it goes there; the original's is `$v1`. `u32 lo
+  = x & 0xFFFF; xy0 = lo | (y << 16); KEEP_LIVE(lo);` (an empty asm, no
+  code), and `KEEP_LIVE(x1)` after `xy1` (whose `andi` was tied to `x1`):
+  18 to 15.
+- **The node steps in variables set twice.** sched1 raises a load into a
+  pseudo set once (`7f000001` in `-fsched-verbose=5`) but not the pinned
+  `z1`'s, so `m_16` came first. With `dx = nd->m_06; x += dx;` and `dy =
+  nd->m_0E; y += dy;` at the first node and the same in the loop (`dx`
+  and `dy` declared once, so each is set twice), none of the three loads
+  is raised: they keep the source's order, the original's, into `$v1`,
+  `$t1` and `$v0`: 15 to 12. The loop's sums are now written as the first
+  node's (group D57's search had reordered them).
+- The loop's `xy0` the same way (`lo` in a block, `KEEP_LIVE(lo)`): 8.
+  Group D53's `do` around the first node's `xy0` dropped (a block
+  instead): 6, at 281 instructions.
+- **`rtpt` with one `nop` before it** (`GTE_RTPT_1()`, as chunk_54's
+  `GTE_RTPS_1`): the original's `nop` between `next`'s `lh` and the
+  `rtpt`. maspsx adds none before a `.word`, and ASPSX added none either
+  where the game has a load right before a command (chunk_54's
+  `func_8007D130`, chunk_65's `RndDrawQuad`: a maspsx rule adding one
+  broke both), so the `nop` was the macro's. The asm with `next` as an
+  input operand, or `%0` in its text's comment, adds nothing. 282
+  instructions again, 5; the loop's `x1` in a block with its
+  `KEEP_LIVE`, 4.
+- Left (4): x's low half in `$v0` where the original's is in `$v1`, at
+  the first node and in the loop. Local alloc finds `$v0` free over its
+  stretched life; in the original something else held it. Tried, none
+  better: `lo` or `x1` declared once for both places (global pseudos),
+  `lo` computed earlier among the sums, `hi = y << 16` in a variable,
+  the `or`'s operands swapped, `OPAQUE(lo)` or `KEEP_LIVE_G(lo)`, and
+  `xy0` unpinned (90 and over). Every pin and `OPAQUE` was removed one at
+  a time again: all are still needed (5 to 168).
+
 ## Group D54: `ParticlesDraw` (98 aligned, unchanged)
 
 Scripted searches (`tools/try_func.py --aligned`), nothing under 98:

@@ -1423,6 +1423,14 @@ hazard`). Group 3u's readings:
   `addiu $s1, $sp, 0x10` before the bias's `addiu`, as the original
   (set there without the asm: 19 aligned on the final source; with it
   7; set after the `ctc2`s, as before, its `addiu` came after them).
+  The other way round: loads into pseudos set once are raised (placed as
+  late as they can be), while a load into a pinned variable isn't, so
+  the pinned one goes first whatever the source order. chunk_07b's
+  `SkidMarksDrawSeen` (group D64) loads a node's three steps, `z1`'s
+  pinned to `$t1`. Read into variables set twice (`dx = nd->m_06; x +=
+  dx;` at the first node and again in the loop, `dy` the same), none of
+  the three is raised and they keep the source's order, the original's
+  (`m_06`, `m_16`, `m_0E`, into `$v1`, `$t1`, `$v0`): 15 to 12 aligned.
 - chunk_25's `GameMenuFillResultPages` (group D65): a split address's
   `lui` (the call's format, `$a3`) between the address of the stack
   argument's load and the load itself in the original, where ours had
@@ -7773,6 +7781,14 @@ two (or two merged into one).
   same pass's four-pin route (table, lane, scaled lane and row pointer,
   the row's sum as `o + (int)rows` so the scaled lane comes first as an
   array index's would) reached 1, the pinned loads in the wrong order.
+  The same holds for a hard register's suggestion: an `or` into a
+  pinned variable (`xy0 = lo | (y << 16);`, `xy0` pinned to `$t7`) where
+  its first operand dies makes local alloc try `$t7` for it first, and the
+  `andi` goes straight into `$t7`. With `KEEP_LIVE(lo)` after it the
+  suggestion fails and `lo` takes a register of its own, as the
+  original's (chunk_07b's `SkidMarksDrawSeen`, group D64, with the same
+  for `x1` and its `andi`: 18 to 15 aligned, 4 with the rest of the
+  group).
 - **A chain of ties into a dying pointer's register: one local worked
   on in place.** Where the original computes a whole expression in the
   register of the pointer its first load came from (`lbu $a1, 0xE($a1)`,
@@ -8425,6 +8441,18 @@ two (or two merged into one).
   them (both are `u32 *`, so the stores can't pass a later load), and a
   loop's count stepped before the last `mfc2` is `k--` written there,
   with `} while (k);` (it was 20 off as `while (--k)`).
+- **A `nop` between a load and a GTE command: a macro with one `nop`.**
+  maspsx adds a load-delay `nop` only when the next instruction names the
+  loaded register, and a command written as `.word` names none. ASPSX
+  didn't add one for a command either: chunk_54's `func_8007D130` has
+  `lw $a2, 0($sp)` right before an `rtpt` and chunk_65's `RndDrawQuad` an
+  `lw` before an `avsz4` (a maspsx rule putting a `nop` before every
+  command after a load breaks both). So where the original has a load,
+  a `nop` and a command, the `nop` was the macro's: chunk_07b's
+  `SkidMarksDrawSeen` (group D64) has `lh $t2` (the next node), `nop`,
+  `rtpt`, and takes a `GTE_RTPT_1()` (`"nop\n\t.word 0x4A280030"`, as
+  chunk_54's `GTE_RTPS_1` and `GTE_CC_1`). Its asm with `next` as an
+  input operand, or `%0` in a comment, adds nothing.
 - **The drawing loops are C, with a copy for the `swc2`s.** chunk_53's
   and chunk_54's model loops (24 functions marked hand-written) project
   faces with `lwc2`, `rtpt`, `nclip`, `avsz3` and `swc2` and no `nop`s
