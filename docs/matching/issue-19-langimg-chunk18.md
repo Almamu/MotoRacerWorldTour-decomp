@@ -375,3 +375,26 @@ in `$v1`, the sign in `$v0` and tests into `$a0`. Left: the copy of
 `sp` the original spills at 0xDC for the `else` branch (ours is copy
 propagated away), `&o->m_114` in `$s4` and `sp+0x30` spilled (ours the
 other way), and the abs tests' registers.
+
+## Group D34b
+
+`func_80036964` still 134 aligned (460 off by position, 611 built for
+609), still parked. Tried for the copy of `sp` that the original keeps for
+the `else` branch (no register: stored at 0xDC by `sw $s5` at 0x78, the
+`else` branch's four calls each reload it with `lw $a0, 0xDC($sp)`):
+
+- `OPAQUE(sp2)` after the copy, or before the first statement: the copy is
+  kept and spilled, but the asm needs it in a register, so a move comes
+  first (`addu $t2, $s5`) and the slot is 0xD0 (157, 612 built). Inside the
+  `else` branch: 143. `OPAQUE(sp)` before the copy: 162. `KEEP_LIVE(sp2)`
+  at the end: 169 (it doesn't stop copy propagation).
+- `Vector3 *volatile sp2`: 265 (a stack variable, stored and loaded at
+  every use); declared in the `else` branch, 141. `sp2 = &o->m_D4` (CSE
+  makes it the same copy): 134, no change.
+
+The original's spill is what reload does to a pseudo that got no register:
+the copy insn becomes the store from `$s5`, and each use a load. So the
+copy has to survive to global alloc as a plain `set` of a pseudo set once
+(no asm on it), and lose its register there. What keeps GCSE's copy
+propagation from replacing its uses in the original is still open: a source
+set again on some path would, but `sp` is set once.
