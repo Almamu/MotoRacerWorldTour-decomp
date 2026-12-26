@@ -30,16 +30,16 @@ globals.
 - **`delete` tested by hand.** The owner's destructor frees a ring of
   nodes with an explicit `if (n) delete n;` (GCC doesn't test for this
   type), and sets the ring's first node before testing it.
-- **A chained assignment's order.** `D_800CB874 = D_800CB870 = x;` stores
-  `D_800CB870` first. Written the other way round, the two stores
+- **A chained assignment's order.** `gCanimStepRun = gCanimStepNow = x;` stores
+  `gCanimStepNow` first. Written the other way round, the two stores
   swapped and the image differed by two bytes, which `try_func` doesn't
   see: it compares instructions, not their relocations.
-- **A loop's body moved out.** `func_80074924` steps `n` times from the
+- **A loop's body moved out.** `CanimNextKey` steps `n` times from the
   same link (`r = l->m_00` each time round), so GCC moves the load out
   and leaves an empty count-down. The game's own code, kept as it is.
 - **Bitfields in the flags word.** The word at 0xC holds a signed 4-bit
   direction (bits 0-3), a signed 4-bit index (bits 4-7) and two more
-  4-bit fields; `func_800746B0` matched with bitfields for them and the
+  4-bit fields; `CanimBaseStart` matched with bitfields for them and the
   direction's sign read from the whole word (`((u32)o->m_0C >> 3) & 1`).
 - **A constant in a local.** `func_8007356C`'s original keeps 0x14000 in
   a saved register set before its loop; a local set inside the loop
@@ -47,14 +47,14 @@ globals.
 - **A callee returns its vector.** `func_8007356C` then matched once
   `VecMul` (`v * k`) was declared returning its `Vec49 *`, as
   chunk_05 declares it (the permuter found it).
-- **A bitfield's store placed early.** The constructor (`func_80074534`)
+- **A bitfield's store placed early.** The constructor (`CanimBaseInit`)
   sets the direction bitfield right after `m_20`, before the other
   fields; written last with the other bitfields, GCC merged it into one
   store of the word. The permuter found the order.
 - **`-fmove-all-movables` (fifth pass).** The chunk is now built with it:
-  `func_80074AC8` keeps 2 and 1 in saved registers as the original does
+  `CanimBaseUpdate` keeps 2 and 1 in saved registers as the original does
   (139 off to 105), and every matched function still matches.
-- **Parked (fifth pass).** `func_80074AC8` (an object stepped along its
+- **Parked (fifth pass).** `CanimBaseUpdate` (an object stepped along its
   links by the time, two virtual calls): the next link and the direction
   in other registers (105 off). `func_80073C2C` (whether a stretch of track
   is free of the pool's objects and the racers): GCC hoists `lo - m` out of
@@ -73,24 +73,24 @@ globals.
 | `func_80073C2C` | matches | whether a stretch of track is free (group 4u) |
 | `func_800741D8` | parked | the entry nearest ahead: registers |
 | `func_80074270` | matches | the group's entries close ahead of a racer, sorted by distance |
-| `func_80074510` | matches | a base's fields set |
-| `func_80074534` | matches | the owner's constructor |
-| `func_800745AC` | matches | the owner's destructor |
-| `func_80074650`, `func_80074688` | match | timers saved |
-| `func_800746A8` | matches | returns 0 |
-| `func_800746B0` | matches | a time, a direction and a link set |
-| `func_800747A8` | matches | the current link set and stepped by time |
-| `func_80074924` | parked | a link `n` steps along: the flags word copied for the negation (4 off) |
+| `CanimKeyInit` | matches | a base's fields set |
+| `CanimBaseInit` | matches | the owner's constructor |
+| `CanimBaseDelete` | matches | the owner's destructor |
+| `CanimClocksUpdate`, `CanimGameClockUpdate` | match | timers saved |
+| `CanimBaseNewKey` | matches | returns 0 |
+| `CanimBaseStart` | matches | a time, a direction and a link set |
+| `CanimSeek` | matches | the current link set and stepped by time |
+| `CanimNextKey` | parked | a link `n` steps along: the flags word copied for the negation (4 off) |
 | `_._10CobjetLink` | matches | `CobjetLink`'s destructor |
-| `func_80074AC8` | matches | an object stepped along its links |
-| `func_80074D20`, `func_80074D28` | match | empty |
-| `func_80074D30`, `func_80074D78` | match | a constructor and a destructor |
-| `func_80074DA0` | parked | an object along keys: registers |
-| `func_80075058` | parked | the object moved along its keys: registers (82 off) |
+| `CanimBaseUpdate` | matches | an object stepped along its links |
+| `CanimBaseKeepState`, `CanimBaseApplyKey` | match | empty |
+| `CanimMoveKeyInit`, `_._9CanimMove` | match | a constructor and a destructor |
+| `CanimMoveStart` | parked | an object along keys: registers |
+| `CanimMoveUpdate` | parked | the object moved along its keys: registers (82 off) |
 
 ## Third pass
 
-- `func_800747A8` is written and parked (62 off): the current link set n
+- `CanimSeek` is written and parked (62 off): the current link set n
   links in, forwards from the start or backwards from the end of the
   first run of links, then stepped while the time covers each link's
   time. The original walks the backward count and the result in one
@@ -108,12 +108,12 @@ globals.
 
 ## Group B follow-up
 
-- `func_80074DA0` written and parked (45 off): a derived object's update
+- `CanimMoveStart` written and parked (45 off): a derived object's update
   (`Obj49k`): a virtual function by its fourth argument, the base update
-  `func_800746B0`, then the current key's angles eased into 0x74 (chunk_50's
-  `func_80076504`), its flag bits 8-9 and 10-11 set from a distance test
-  and an angle comparison, then chunk_50's `func_800758F4` and
-  `func_80075A1C`. The vtable call loads its offset and function in each
+  `CanimBaseStart`, then the current key's angles eased into 0x74 (chunk_50's
+  `CanimAngleNear`), its flag bits 8-9 and 10-11 set from a distance test
+  and an angle comparison, then chunk_50's `CanimMoveTangents` and
+  `CanimMoveAngleTangents`. The vtable call loads its offset and function in each
   branch into two locals and makes one call; the angle comparison is an
   inline function returning a flag through a pointer. Left: the object
   and the second argument in swapped saved registers, and the call's two
@@ -135,7 +135,7 @@ globals.
 
 ## Second wave, group 3
 
-- **`func_80075058`** (the object moved along its keys: to the next key's
+- **`CanimMoveUpdate`** (the object moved along its keys: to the next key's
   position and angles at once when it has no time or a single key, else
   eased towards them, along a curve for a key of kind 1; then what it
   drives at `gCobjetAnimated` given its matrix, or its angles and position) is
@@ -150,8 +150,8 @@ globals.
   variable for `&o->m_44` gives four saved registers but swaps the object
   and the pointer (174 off). `Obj49k` now has its position at 0x44 and
   its flags at 0x94 and 0x98 as bitfields.
-- `func_80074DA0` (parked at 45 off) is at 6 with a `do { } while (0)`
-  around its `func_800758F4` call, the permuter's find (a workaround in
+- `CanimMoveStart` (parked at 45 off) is at 6 with a `do { } while (0)`
+  around its `CanimMoveTangents` call, the permuter's find (a workaround in
   the parked C, commented there): the saved registers come out the
   original's. Left: the vtable call's delta and function are loaded into
   `$v1` and `$v0` where the original has `$a0` and `$v1`. The call written
@@ -174,21 +174,21 @@ globals.
 
 ## Third wave, group 3
 
-- **`func_80074DA0`** (an object's next link: a virtual call by `e`, the
+- **`CanimMoveStart`** (an object's next link: a virtual call by `e`, the
   links' turn and position copied) matches with the virtual call written
   whole in each branch (`if (e) { v = &vt[4]; v->m_func(o + v->m_delta); }
   else { v = &vt[5]; ... }`): GCC merges the two calls and the offset is
   loaded into `$a0`, as in the original. The `do { } while (0)` the
-  permuter had put around `func_800758F4` is no longer needed.
+  permuter had put around `CanimMoveTangents` is no longer needed.
 
 ## Fourth wave, group 4: a flag lead
 
 A sweep of the `-O2` passes' switches over the parked functions
 (`tools/try_func.py NAME -D NON_MATCHING --cflags=-fno-...`) moves three of
-this chunk's: with `-fno-rerun-cse-after-loop`, `func_80074AC8` goes from 105
-off to 31, `func_80074924` from 74 to 54 and `func_80075058` from 201 to 180.
-The flag changes most of the chunk's matched functions, `func_80074DA0` (between
-them) included, so it would take a cut on each side of `func_80074DA0` or C for
+this chunk's: with `-fno-rerun-cse-after-loop`, `CanimBaseUpdate` goes from 105
+off to 31, `CanimNextKey` from 74 to 54 and `CanimMoveUpdate` from 201 to 180.
+The flag changes most of the chunk's matched functions, `CanimMoveStart` (between
+them) included, so it would take a cut on each side of `CanimMoveStart` or C for
 it that matches both ways; not tried yet.
 
 ## Fifth wave, group 4: chunk_49b
@@ -196,26 +196,26 @@ it that matches both ways; not tried yet.
 The flag lead above, checked per function with every matched function's `.s`
 restored from git (`tools/try_func.py NAME -D NON_MATCHING
 --cflags=-fno-rerun-cse-after-loop`): the functions it changes are all before
-`func_80074510` (`func_8007345C`, `func_8007356C`, `func_800741D8` and
+`CanimKeyInit` (`func_8007345C`, `func_8007356C`, `func_800741D8` and
 `func_80074270` stop matching, `func_80073AA0` and `func_80073C2C` get worse),
-and from `func_80074510` on nothing that matches changes, `func_80074DA0`
+and from `CanimKeyInit` on nothing that matches changes, `CanimMoveStart`
 included (it changed with its earlier C). So one cut is enough: chunk_49 is cut
-at `func_80074510` into chunk_49b (`config/langimg.yaml`, the Makefile, splat run
+at `CanimKeyInit` into chunk_49b (`config/langimg.yaml`, the Makefile, splat run
 again), with `-fmove-all-movables -fno-rerun-cse-after-loop`.
 
-- `func_80074AC8` (the object stepped along its links) is at 31 off with no
+- `CanimBaseUpdate` (the object stepped along its links) is at 31 off with no
   change to its C (105 before). Left: the original sets the hoisted 2 before
   the 1 in its saved registers, loads 1 afresh for the compare of `m_08` (in
   GCC's loop dump that compare's 1 is one of the movables, matched with the
   `m_04 == 1` one), reads `m_24` before `m_14`, and has the link and the
   direction in each other's registers. A local for `m_14` (as the divisor
   too) puts it back to 105.
-- `func_80074924` (the link the direction steps to) is at 49 off (54 with the
+- `CanimNextKey` (the link the direction steps to) is at 49 off (54 with the
   flag, 74 before): its two walks are `do { } while (--n)`, as the original's
   empty count-down loops show (`n` isn't 0 there; the step, invariant, is
   hoisted in front). A `case 1: break;` gives the original's tree of mode
   tests (== 2, < 3, == 3) but two more copies of the direction (76 off).
-- `func_80075058` is at 180 off (201 before), registers as before.
+- `CanimMoveUpdate` is at 180 off (201 before), registers as before.
 
 ## Sixth wave, group 4
 
@@ -266,7 +266,7 @@ Left: the section, its first point and the next point in other `$t`
 registers, and the count's address built table first (the original shifts
 the index first, which the `const` array's indexing doesn't give).
 
-`func_800747A8` (chunk_49b) matches, from 62 off:
+`CanimSeek` (chunk_49b) matches, from 62 off:
 - **The forward walk's counter declared before the test** (`int k = n;
   if (p && k > 0) do ... while (--k);`): the copy of `n` is made before
   the branch, in its delay slot, as the original has.
@@ -299,7 +299,7 @@ it.
 
 ## Wave 4, group 4
 
-- `func_80074AC8` matches. The 1 compared with `m_08` is a local set
+- `CanimBaseUpdate` matches. The 1 compared with `m_08` is a local set
   before the test of `f` (`one = 1; if (f && o->m_08 == one)`): as a user
   variable set on a conditional path and used in another block, loop.c
   leaves it in the loop, and it lands in the test's delay slot as the
@@ -308,7 +308,7 @@ it.
   `m_24` before `m_14` and the division's register (alone it was 105 off),
   and the permuter's find, the direction read in each test rather than kept
   in `dir`, the link's and direction's registers.
-- `func_80074924` from 49 off to 18: the walk's link a copy of `r` in each
+- `CanimNextKey` from 49 off to 18: the walk's link a copy of `r` in each
   branch (`r = o->m_28; if (...) { Lnk49 *l = r; do r = l->m_00; ... }`),
   which lets the step load into `r`'s own register as the original's, and
   the count read on its own before the direction (`int n = o->m_0Cf.m_a; if
@@ -325,7 +325,7 @@ it.
   first section read before `*lo`'s store (the read can't move above the
   store, `lo` may alias the table), with `*lo`'s constant a local set at
   the top (`int m = 0x7FFFFFFF;`), so it is built first as the original's.
-- `func_80074924` from 18 off to 4: `int n = abs(o->m_0Cf.m_a);` with the
+- `CanimNextKey` from 18 off to 4: `int n = abs(o->m_0Cf.m_a);` with the
   mode read right after it (`int mode = o->m_08;`), a `case 1: break;`
   for the original's tree, and the case-2 tests reading the field again
   (`o->m_0Cf.m_a > 0`) instead of a `d`. Left: the negation's
@@ -336,7 +336,7 @@ it.
 
 ## Wave 6, group 4j
 
-- chunk_49b's `func_80074924` matches. The case-2 flip reads the flags
+- chunk_49b's `CanimNextKey` matches. The case-2 flip reads the flags
   word into a local at the top (`int w = o->m_0C;`) and stores `(w &
   ~0xF) | (-o->m_0Cf.m_a & 0xF)`: as `o->m_0Cf.m_a = -o->m_0Cf.m_a;`,
   CSE replaced the store's own load of the word with a copy of the top's
@@ -347,7 +347,7 @@ it.
 
 ## Group 4, wave 4o
 
-- `func_80075058` (chunk_49b) from 180 off (57 aligned) to 82 (25
+- `CanimMoveUpdate` (chunk_49b) from 180 off (57 aligned) to 82 (25
   aligned). `&o->m_44` goes through a pointer local `q` that is
   assigned in each branch, where the original computes `$s2` (`q =
   &o->m_44;` before the position's copy in the jump branch and before
@@ -398,7 +398,7 @@ it.
   direction it isn't hoisted (one `addiu` too many, 1 aligned); set in
   the `for`'s step, 21; the difference's calls through an inline taking
   `&d`, 63 aligned.
-- `func_80075058` (25 aligned): a block-local `Vec49 *w = q;` before the
+- `CanimMoveUpdate` (25 aligned): a block-local `Vec49 *w = q;` before the
   curve test, `now` read through it, is merged with `q` as before.
 
 ## Group 4, wave 4q
@@ -410,7 +410,7 @@ it.
   stay `sp + 0x38`. `pd` itself set at the same place is set twice in the
   function, so the loop can't move it (the one extra `addiu` of the last
   wave's "set after the direction").
-- `func_80075058` (chunk_49b) from 82 off (25 aligned) to 59 (23). The
+- `CanimMoveUpdate` (chunk_49b) from 82 off (25 aligned) to 59 (23). The
   moved flag of the last test read into a local first, `int ps =
   o->m_94f.m_pos; if (ps || o->m_98f.m_ang)`: the original extracts it
   (`sll 16; sra 28; bnez`), where the field tested in place folds into
@@ -424,7 +424,7 @@ it.
 
 ## Group 4, wave 4r
 
-- `func_80075058` (chunk_49b) from 23 to 18 aligned (54 off): the last
+- `CanimMoveUpdate` (chunk_49b) from 23 to 18 aligned (54 off): the last
   test of the angles' flag is `o->m_98 << 8` (the original's `sll $v0,
   $v0, 8` and `beqz`). As the 24-bit field it's an `and` with `0xFFFFFF`
   however it's read: unsigned or signed, in the test or in a local first.
@@ -437,7 +437,7 @@ it.
 
 ## Group 4, wave 5 (tries, nothing kept)
 
-- `func_80075058` (18 aligned). What's left, read off the dumps: the
+- `CanimMoveUpdate` (18 aligned). What's left, read off the dumps: the
   original reads `o->m_44`'s first word as `0x44($s0)` and the next two
   through the pointer in three places (after the eased-position call
   through `$s1`, a copy of `q` made in the curve test's delay slot; in

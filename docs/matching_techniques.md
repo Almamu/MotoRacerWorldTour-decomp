@@ -213,7 +213,7 @@ the second is a local set before that test: `one = 1; if (f && o->m_08 ==
 one)`. loop.c won't move a user variable's set that is conditionally
 executed and used outside its own block (scan_loop's three cases), so it
 stays in the loop and the delay slot filler takes it. chunk_49b's
-`func_80074AC8` (31 off to matching, with its divisor in a local read again
+`CanimBaseUpdate` (31 off to matching, with its divisor in a local read again
 after the calls and the direction read in the test at each use rather than
 kept in a local; found with the permuter).
 
@@ -511,12 +511,12 @@ or `int` set from the field gets a load of its own (`lb` for the `int`).
 short, to matching).
 
 `-fno-rerun-cse-after-loop` (the second CSE pass off) is the same kind of
-flag. **Case:** chunk_49's `func_80074AC8` from 105 off to 31 with no change
-to its C, `func_80074924` and `func_80075058` closer. To find where to cut,
+flag. **Case:** chunk_49's `CanimBaseUpdate` from 105 off to 31 with no change
+to its C, `CanimNextKey` and `CanimMoveUpdate` closer. To find where to cut,
 compile every function of the chunk with and without the flag, the matched
 ones' `.s` files restored from git for the test (`git log --diff-filter=D`
 on the chunk's `asm/` directory gives the commits that deleted them):
-every function it broke came before `func_80074510`, and from there on no
+every function it broke came before `CanimKeyInit`, and from there on no
 matched function changed, so one cut made chunk_49b
 (`-fmove-all-movables -fno-rerun-cse-after-loop`).
 
@@ -1507,7 +1507,7 @@ the use, with no fourth saved register.
   two calls into one `jalr` and the branches keep the loads, with the
   offset loaded straight into `$a0`. One call through an offset and a
   function chosen in the branches put them in `$v1` and `$v0`. chunk_49's
-  `func_80074DA0` (6 off to matching, wave 3; its `do { } while (0)`
+  `CanimMoveStart` (6 off to matching, wave 3; its `do { } while (0)`
   workaround went with it). A ternary in the argument (`VCALL1(p, 14, i ==
   2 ? 2 : a[i])`) loads the vtable once, before the branch; as two calls
   in an `if`/`else` chunk_27's `func_80048EC4` matched, and the object and
@@ -1737,8 +1737,8 @@ $v1, 2` (chunk_70's `CardDrawGauge`, 121 aligned to 117).
   element, steps down first and stores through `out[1]` (`out--; f(...);
   out[1].vx = x; out[1].vy = y; out[1].vz = z;`). No store is then at the
   pointer itself, and the loop pass reduces the fields as the original's.
-  chunk_51's `func_8007759C`, `func_80077844` (5 off to 0) and
-  `func_800776F0`, whose source side reads `from[1]` after `from--` in
+  chunk_51's `CanimVertexStart`, `CanimVertexKeepState` (5 off to 0) and
+  `CanimVertexApplyKey`, whose source side reads `from[1]` after `from--` in
   the call's arguments.
 
 - **A found case's return out of line.** chunk_31's `func_8005102C`
@@ -2011,7 +2011,7 @@ subtract them and store the result back into a short, the difference was
 an int: `t.x = c.x - a.x` is done in 16 bits from `lhu` loads. Read
 into an int variable first and the other value subtracted after (`int x1
 = c.x; ... x1 -= a.x;`), the loads are signed and come in the variables'
-order (chunk_50's `func_80075A1C`, 104 off to matching).
+order (chunk_50's `CanimMoveAngleTangents`, 104 off to matching).
 
 **One table read written three times, no local.** chunk_48's
 `func_800731EC` passes a kind's section (`kk`, read from a table by the
@@ -2179,7 +2179,7 @@ as its own statement each tie a different pair (chunk_63's
   sign-extends each operand (`sll`/`sra` 16 before every `addu`), the
   sum went through an int: `int x = a.x + b.x; s.x = x;`. A product
   stored to a short and read back for the next sum is then CSE'd from
-  its register, extended. chunk_50's `func_80075BEC` (33 pairs).
+  its register, extended. chunk_50's `CanimMoveCurve` (33 pairs).
 - **A constant minus a ternary is folded into both arms.** `x = 0x800 - (c
   ? a : b);` compiles as `c ? 0x800 - a : 0x800 - b`, the constant loaded
   in each arm; the original's `addiu $a0, $zero, 0x800` before the branch
@@ -2238,8 +2238,8 @@ as its own statement each tie a different pair (chunk_63's
   and computed `table + 0xD8` then added the index when the same read was
   a `MULSHIFT` operand (chunk_44's `MotorApplySetup`). For an array of words
   the index can also come first: `((u32 *)a)[k + 2]` gives `(k * 4 + 8) +
-  a`, `&a->m_08[k]` gives `(a + 8) + k * 4` (chunk_50's `func_80076E20`,
-  as its sibling `func_80076658`).
+  a`, `&a->m_08[k]` gives `(a + 8) + k * 4` (chunk_50's `CanimSideSetPrims`,
+  as its sibling `CanimSideStart`).
 - **A constant multiply spelled so GCC expands it the original's way.**
   `(x << 13) + (x << 12)` in the original is `x * 0x3000`, but GCC
   expands `x * 0x3000` as `(x * 3) << 12` and the two written shifts pick
@@ -2714,12 +2714,12 @@ as its own statement each tie a different pair (chunk_63's
   the source reads `((u8 *)&a->m_08[k])[j]`: the `+ 1` and `+ 2` fold
   into the field's offset and the `[0]` keeps the word's address.
   `a->m_08c[k][j]` on a byte array gives one pointer (chunk_50's
-  `func_8007702C`, 170 to 58 aligned).
+  `CanimSideBlendPrims`, 170 to 58 aligned).
 - **A tested value stored as read.** `if (a->m_18 == 0x40) p->m_12 =
   a->m_18;` stores a constant 0x40 (CSE knows the value on that path);
   when the original stores the loaded register (`lb $v1; bne $v1, $t8;
   sh $v1`), read it into a local first: `int c = a->m_18; if (c == 0x40)
-  p->m_12 = c;` (chunk_50's `func_8007702C`).
+  p->m_12 = c;` (chunk_50's `CanimSideBlendPrims`).
 - **The first word through the base, the others through a pointer: an
   inline's parameter.** When the original keeps `&o->m_C4` in a saved
   register but reads its first word as `0xC8($s3)` (the object) and the
@@ -3102,7 +3102,7 @@ as its own statement each tie a different pair (chunk_63's
   before the call in `$v0`) and chunk_06's `FrustumTransform` went from 48
   to 35 (wave 2). Read the callee's last instructions for an `addu $v0`.
   The other way round counts as much: chunk_40's `func_80063398` and
-  chunk_51's `func_8007792C` matched only with chunk_68's vector helpers
+  chunk_51's `CanimVertexUpdate` matched only with chunk_68's vector helpers
   (`VecShrTo`, `SVecAddTo`, which return their destination)
   called through `void` aliases. A script that flips each callee's return
   type in turn (an `__asm__`-labelled alias, non-`void` to `void` and
@@ -3272,7 +3272,7 @@ as its own statement each tie a different pair (chunk_63's
   The second through a volatile (`*(volatile int *)&b->m_5AC = t;`) keeps
   both; the first volatile instead reorders the whole function.
 - **A second pointer for a loop over one value.** chunk_50's
-  `func_80076504` steps `*a` down in a loop and tests it after. Through
+  `CanimAngleNear` steps `*a` down in a loop and tests it after. Through
   a copy of the pointer for the loop (`short *p = a;`), GCC keeps the
   value in a register through the loop and reads that register after it,
   as the original does. With one pointer, it reloads the value (wave 3).
@@ -3818,7 +3818,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   first one (a new pseudo, local to the store's block, which local alloc
   gives another register); through `w` the store uses the first pseudo.
   The field read stays a bitfield read (with `w << 28 >> 28` CSE reuses
-  the top's shift). chunk_49b's `func_80074924`, 4 off to matching.
+  the top's shift). chunk_49b's `CanimNextKey`, 4 off to matching.
 - **Two masks applied one after the other: bitfields.** chunk_70's
   `MenuStartHandle` sets a word with `and 0xFFF0FFFF; and 0xFFCFFFFF; or
   0x100000`. Written with masks, GCC folds the two `and`s; as bitfields
@@ -3877,7 +3877,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   original's `sra $a0`, `bgez $a0`, `addu $s0, $a0` (delay), `negu $s0,
   $s0`, with the field's value left in `$a0` for later reads of the field;
   `n = o->f.m_a; if (n < 0) n = -n;` puts the field in `n`'s register and
-  copies it (chunk_49b's `func_80074924`, 9 off to 4).
+  copies it (chunk_49b's `CanimNextKey`, 9 off to 4).
 - **Bitfields as the original reads them.** A signed bitfield compared
   with -1 is a mask test (`(x & 0xFFF000) == 0xFFF000`), and one read as a
   value is `sll`/`sra` (`SeqEntry`, `SeqStart`). Tested in place
@@ -3937,7 +3937,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   the store's base before the division ends, the expression was written
   out at the use (`p[j] = b[j] + (a[j] - b[j]) * t / 0x10000;`). In a loop
   the order of first use also sets the order of the loop's stepped
-  pointers, and with it their registers (chunk_50's `func_8007702C`, 58
+  pointers, and with it their registers (chunk_50's `CanimSideBlendPrims`, 58
   to 8 aligned, then matched with `b` declared and stepped first).
 - **Arguments set in the other order: the first one a variable.** GCC
   computes call arguments into their registers in order, so the first
@@ -5283,7 +5283,7 @@ its pointer is a new variable set after that value's last use (`r = h;`
 after `k = c - m;`), not the first walk's pointer set again or an
 inline's parameter. Set after the count dies, it can take the count's
 register; the copy then can't go into the branch's delay slot before it,
-and the original's `nop`s come back (chunk_49b's `func_800747A8`, 46 off
+and the original's `nop`s come back (chunk_49b's `CanimSeek`, 46 off
 to matching with the count's `n + 1` in a variable, so fold doesn't turn
 `c - (n + 1)` into `c - 1 - n`).
 
@@ -6732,7 +6732,7 @@ stored twice from one register, `&out` held in `$s0`) took it to 42 (group
 1al). Most long runs aren't worth it: when both builds already get the
 run right (chunk_27's `func_80046F2C` and chunk_28's `func_80049C14`, the
 same class-table idiom), or the far side is off only by registers chosen
-globally (chunk_55's `func_8007F948`, chunk_50's `func_80075BEC`), the twin
+globally (chunk_55's `func_8007F948`, chunk_50's `CanimMoveCurve`), the twin
 has nothing to lend. Nor does a fix that moved the twins' globally
 allocated registers when the third function's are wrong for another
 reason: chunk_07's `ParticlesDraw` shares the two twins' prologue, but

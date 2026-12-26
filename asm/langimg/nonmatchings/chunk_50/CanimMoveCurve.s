@@ -1,7 +1,7 @@
 /* Handwritten function */
-nonmatching func_80075BEC, 0x7A4
+nonmatching CanimMoveCurve, 0x7A4
 
-glabel func_80075BEC
+glabel CanimMoveCurve
     /* 643FC 80075BEC 10FFBD27 */  addiu      $sp, $sp, -0xF0
     /* 64400 80075BF0 E400B7AF */  sw         $s7, 0xE4($sp)
     /* 64404 80075BF4 21B88000 */  addu       $s7, $a0, $zero
@@ -492,4 +492,4 @@ glabel func_80075BEC
     /* 64B94 80076384 C800B08F */  lw         $s0, 0xC8($sp)
     /* 64B98 80076388 0800E003 */  jr         $ra
     /* 64B9C 8007638C F000BD27 */   addiu     $sp, $sp, 0xF0
-endlabel func_80075BEC
+endlabel CanimMoveCurve

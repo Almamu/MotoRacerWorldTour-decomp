@@ -133,10 +133,10 @@ void CobjetStopAnims(Cobjet *o, int id) {
     CobjetLink *l;
 
     for (l = o->m_links; l; l = l->m_next) {
-        CobjetLinked *e = gCobjetAnims->m_items[l->m_index];
+        CanimBase *e = gCobjetAnims->m_items[l->m_index];
 
         if (e && (id == -1 || e->m_id == id)) {
-            e->m_2C = 0;
+            e->m_nextKey = 0;
         }
     }
 }
@@ -146,12 +146,12 @@ void CobjetRestartAnims(Cobjet *o, int id) {
     CobjetLink *l;
 
     for (l = o->m_links; l; l = l->m_next) {
-        CobjetLinked *e = gCobjetAnims->m_items[l->m_index];
+        CanimBase *e = gCobjetAnims->m_items[l->m_index];
 
         if (e && (id == -1 || e->m_id == id)) {
-            func_800747A8(e, 0, 0, 0);
-            e->v20();
-            e->v30(0, 0, 1, -1);
+            CanimSeek(e, 0, 0, 0);
+            e->ApplyKey();
+            e->Start(0, 0, 1, -1);
         }
     }
 }
@@ -159,7 +159,7 @@ void CobjetRestartAnims(Cobjet *o, int id) {
 /* Applies a linked entry to the object once (flags 0xF000 force it, 0xF00
  * holds it back): for types 3 to 5, on an object without a matrix, its
  * position and func_80016998. */
-int CobjetApplyAnim(Cobjet *o, CobjetLinkedPos *e) {
+int CobjetApplyAnim(Cobjet *o, CanimMove *e) {
     int r = 0;
     int ok;
     int unused[8]; /* the frame's 0x20 bytes of locals */
@@ -170,7 +170,7 @@ int CobjetApplyAnim(Cobjet *o, CobjetLinkedPos *e) {
             o->m_flags |= 0x200;
             ok = 1;
         } else {
-            ok = e->v18();
+            ok = e->Update();
         }
         if (ok) {
             switch (e->m_id) {
@@ -178,16 +178,16 @@ int CobjetApplyAnim(Cobjet *o, CobjetLinkedPos *e) {
             case 4:
             case 5:
                 if (!o->m_matp) {
-                    Vector3 *p = &e->m_44;
+                    Vector3 *p = &e->m_pos;
 
-                    if ((e->m_94 << 16) >> 28) { /* bits 12-15, signed */
+                    if ((e->m_moveFlags << 16) >> 28) { /* bits 12-15, signed */
                         o->m_flags |= 0x200;
                         o->m_matp->t[0] = p->vx;
                         o->m_matp->t[1] = p->vy;
                         o->m_matp->t[2] = p->vz;
                     }
-                    if (e->m_98 << 8) { /* bits 0-23 */
-                        func_80016998(o, &e->m_74);
+                    if (e->m_turnFlags << 8) { /* bits 0-23 */
+                        func_80016998(o, &e->m_ang);
                         o->m_flags |= 0x200;
                     }
                 }
@@ -1101,7 +1101,7 @@ int SeqStart(Seq *s, int a, int back, int c) {
         int none = 0xFFF000;
         CobjetList *objs;
         Cobjet *o = 0;
-        CobjetLinkedPos *k;
+        CanimMove *k;
         CobjetLink *l;
         int dir;
 
@@ -1122,14 +1122,14 @@ int SeqStart(Seq *s, int a, int back, int c) {
         if ((*(int *)e & none) == none) {
             continue;
         }
-        k = (CobjetLinkedPos *)s->m_links->m_items[e->m_link];
+        k = (CanimMove *)s->m_links->m_items[e->m_link];
         k->m_flags &= ~0xF00;
         l = o->m_links;
         if (l) {
-            CobjetLinked *x = s->m_links->m_items[l->m_index];
+            CanimBase *x = s->m_links->m_items[l->m_index];
 
             if (x && x != k && x->m_id == k->m_id) {
-                x->m_2C = 0;
+                x->m_nextKey = 0;
             }
         }
         // The original only walks the rest of the list: its first entry is
@@ -1138,15 +1138,15 @@ int SeqStart(Seq *s, int a, int back, int c) {
             l = l->m_next;
         } while (l);
         if (!a && (u32)(k->m_id - 3) < 3) {
-            CobjetGetPosition(o, &k->m_44);
-            CobjetGetAngles(o, (SVECTOR *)&k->m_74);
+            CobjetGetPosition(o, &k->m_pos);
+            CobjetGetAngles(o, &k->m_ang);
         }
         dir = back ? -1 : 1;
-        if (k->m_04 == 2 && k->m_2C && !a && dir == ((k->m_flags << 28) >> 28)) {
+        if (k->m_play == 2 && k->m_nextKey && !a && dir == ((k->m_flags << 28) >> 28)) {
             continue;
         }
-        func_800747A8(k, back ? -1 : 1, &c, 0);
-        k->v30(1000, dir, a, c);
+        CanimSeek(k, back ? -1 : 1, &c, 0);
+        k->Start(1000, dir, a, c);
     }
     return s->m_entries != 0;
 }

@@ -549,34 +549,34 @@ nonmatching D_800CB860, 0x10
 dlabel D_800CB860
     /* 800CB860 */ .space 0x10
 
-nonmatching D_800CB870, 0x4
+nonmatching gCanimStepNow, 0x4
 
-dlabel D_800CB870
+dlabel gCanimStepNow
     /* 800CB870 */ .space 0x04
 
-nonmatching D_800CB874, 0x4
+nonmatching gCanimStepRun, 0x4
 
-dlabel D_800CB874
+dlabel gCanimStepRun
     /* 800CB874 */ .space 0x04
 
-nonmatching D_800CB878, 0x8
+nonmatching gCanimStepGame, 0x8
 
-dlabel D_800CB878
+dlabel gCanimStepGame
     /* 800CB878 */ .space 0x08
 
-nonmatching D_800CB880, 0x4
+nonmatching gCanimTimeNow, 0x4
 
-dlabel D_800CB880
+dlabel gCanimTimeNow
     /* 800CB880 */ .space 0x04
 
-nonmatching D_800CB884, 0x4
+nonmatching gCanimTimeRun, 0x4
 
-dlabel D_800CB884
+dlabel gCanimTimeRun
     /* 800CB884 */ .space 0x04
 
-nonmatching D_800CB888, 0x408
+nonmatching gCanimTimeGame, 0x408
 
-dlabel D_800CB888
+dlabel gCanimTimeGame
     /* 800CB888 */ .space 0x408
 
 nonmatching gDisplayTableRefs, 0x4

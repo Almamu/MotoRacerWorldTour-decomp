@@ -3,7 +3,7 @@
 C++ classes of the race's objects: one with a buffer at 0x28 and a part
 at 0x30 (its vtable at 0x68, `gDisplayBaseVtable`), a subclass of it
 (`gDisplayVtable`) made for mode 6, another with a vtable at 0x34
-(`D_800C8824`), an object's motion and matrices, a one-slot table with
+(`_vt.11CanimVertex`), an object's motion and matrices, a one-slot table with
 its users, and stubs. One file, `src/langimg/chunk_51.cpp`,
 0x800773E8-0x800792DC.
 
@@ -22,7 +22,7 @@ small globals (`langimg.chunk_51_*`), as the chunks around it.
 - **A field's object read once for two stores.** `DisplayHolderOpen` stores
   two fields through one load of `g->m_04`, then reloads it for the
   virtual call: a local for the stores, `g->m_04` for the call.
-- **`short` locals for a narrowing copy.** `func_80077BC8` copies a
+- **`short` locals for a narrowing copy.** `SVecFromVector3` copies a
   vector's `long`s into an `SVECTOR` with `lh` loads, all three first:
   `short x = s->vx;` and so on.
 - **A matrix transposed in place** (`func_800788D8`): three swaps through
@@ -36,7 +36,7 @@ small globals (`langimg.chunk_51_*`), as the chunks around it.
   `-fexceptions`, below).
 
 The functions still asm are 46 to 160 instructions:
-`func_8007759C`, `func_800776F0`, `func_80077844`, `func_8007792C`,
+`CanimVertexStart`, `CanimVertexApplyKey`, `CanimVertexKeepState`, `CanimVertexUpdate`,
 `func_80077BE4`, `func_80077EE0`, `func_80078280`, `func_80078458`,
 `func_8007857C`, `DisplayBaseSelectScreen` (the GTE's offsets), `DisplayInit`,
 `DisplaySetup`. Parked: `DisplayDefaults` (a reset: the constants'
@@ -46,7 +46,7 @@ stack argument's load scheduled earlier, 26 off).
 ## Second pass
 
 - `func_80078458` (an object's matrix turned to face a point) matches.
-- `func_80078280` (an object's defaults, through chunk_48's matrix and vector inline functions) is parked at 6 off (two constant stores swapped by the scheduler), `func_80077844` (a mesh's points placed) at 5 (the field pointers the loop walks).
+- `func_80078280` (an object's defaults, through chunk_48's matrix and vector inline functions) is parked at 6 off (two constant stores swapped by the scheduler), `CanimVertexKeepState` (a mesh's points placed) at 5 (the field pointers the loop walks).
 
 ## Third pass
 
@@ -60,8 +60,8 @@ stack argument's load scheduled earlier, 26 off).
   object's 0x6C to 0x14C now `DRAWENV m_draw[2]` and `DISPENV m_disp[2]`.
   It calls chunk_52's `DisplaySetCallbacks` with the object, which that function
   doesn't use.
-- `func_8007759C` (still asm) contains the same loop as the parked
-  `func_80077844` (the mesh's points), with the same pointers walked.
+- `CanimVertexStart` (still asm) contains the same loop as the parked
+  `CanimVertexKeepState` (the mesh's points), with the same pointers walked.
 
 ## Group B, more functions
 
@@ -75,7 +75,7 @@ stack argument's load scheduled earlier, 26 off).
 
 ## $fp pass
 
-- **`func_8007792C`** (a mesh's points set from its source, rotated and
+- **`CanimVertexUpdate`** (a mesh's points set from its source, rotated and
   normalised when it has an angle) is parked, 4 off. It has one exit
   through a result variable; both sources are read before they're tested;
   the copies go through short locals; the model's point table is read
@@ -95,9 +95,9 @@ stack argument's load scheduled earlier, 26 off).
   gCamera = c;`); stored straight from `s->m_9C`, GCC loaded it after
   the first store and moved the `0x8000` into the branch's delay slot.
   `Mesh51` now has its source at 0x28 and its vtable at 0x34.
-- **`func_8007759C`** (the mesh updated: its points placed from its
+- **`CanimVertexStart`** (the mesh updated: its points placed from its
   source, or its vtable's entry 4 called, then the base's update) is
-  parked, 5 off. Its loop is `func_80077844`'s, with the same difference:
+  parked, 5 off. Its loop is `CanimVertexKeepState`'s, with the same difference:
   the original walks the entries' `vy` and `vz` with two pointers and
   stores `vx` at `vy - 2`; GCC keeps the entry pointer for `vx` and one
   for `vz`. The loop pass (`-dL`) reduces the `vy` and `vz` addresses and
@@ -113,26 +113,26 @@ stack argument's load scheduled earlier, 26 off).
 
 ## Second wave, group 3
 
-- **`func_8007759C` and `func_80077844`** (the mesh's points placed) match.
+- **`CanimVertexStart` and `CanimVertexKeepState`** (the mesh's points placed) match.
   The output pointer starts at the last entry (not one past it), is
   stepped down before the call, and the copy stores through `out[1]`:
   `out--; SVecSubTo(&r, ...); out[1].vx = x; out[1].vy = y; out[1].vz
   = z;`. With every store at an offset from `out` (8, 10, 12), the loop
   pass no longer keeps `out` itself for the `vx` store: it reduces `vy` and
   `vz` and stores `vx` at `vy - 2`, as the original does.
-- **`func_800776F0`** (a mesh with a source: each point moved by its
+- **`CanimVertexApplyKey`** (a mesh with a source: each point moved by its
   offset through `SVecAddTo` into the model's points, and the source
   point kept in the mesh's) matches, written new. Both sides of its copy
   are read and written one past a stepped pointer: `SVecAddTo(&a,
   ..., from--); out--;` then `from[1]` into `out[1]`. With `from->` and
   `out->` it was 27 off for the same field pointers.
-- **`func_8007792C`** matches with `SVecAddTo` called through a `void`
+- **`CanimVertexUpdate`** matches with `SVecAddTo` called through a `void`
   alias (`SVecAddToV`, `__asm__("SVecAddTo")`): the vector
   helper returns its destination, but this file was built against a
   `void` declaration, and with the pointer return the first loop's copy
   loaded x and y into `$v0`/`$v1` the other way round. Found by a sweep
   flipping each callee's return type in every parked function
-  (non-`void` to `void`, `void` to `int`). `func_800776F0` uses the same
+  (non-`void` to `void`, `void` to `int`). `CanimVertexApplyKey` uses the same
   alias.
 
 ## Second wave, group 3, second batch

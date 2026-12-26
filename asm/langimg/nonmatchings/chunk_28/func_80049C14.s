@@ -41,27 +41,27 @@ glabel func_80049C14
     /* 384B8 80049CA8 4003A0AF */   sw        $zero, 0x340($sp)
     /* 384BC 80049CAC 709C020C */  jal        __builtin_new
     /* 384C0 80049CB0 4C000424 */   addiu     $a0, $zero, 0x4C
-    /* 384C4 80049CB4 39DD010C */  jal        func_800774E4
+    /* 384C4 80049CB4 39DD010C */  jal        __11CanimVertex
     /* 384C8 80049CB8 21204000 */   addu      $a0, $v0, $zero
     /* 384CC 80049CBC 9C000424 */  addiu      $a0, $zero, 0x9C
     /* 384D0 80049CC0 709C020C */  jal        __builtin_new
     /* 384D4 80049CC4 21F04000 */   addu      $fp, $v0, $zero
     /* 384D8 80049CC8 21A04000 */  addu       $s4, $v0, $zero
-    /* 384DC 80049CCC 4DD1010C */  jal        func_80074534
+    /* 384DC 80049CCC 4DD1010C */  jal        CanimBaseInit
     /* 384E0 80049CD0 21208002 */   addu      $a0, $s4, $zero
     /* 384E4 80049CD4 48000424 */  addiu      $a0, $zero, 0x48
-    /* 384E8 80049CD8 0D80023C */  lui        $v0, %hi(D_800C87B4)
-    /* 384EC 80049CDC B4874224 */  addiu      $v0, $v0, %lo(D_800C87B4)
+    /* 384E8 80049CD8 0D80023C */  lui        $v0, %hi(_vt.9CanimMove)
+    /* 384EC 80049CDC B4874224 */  addiu      $v0, $v0, %lo(_vt.9CanimMove)
     /* 384F0 80049CE0 4803B4AF */  sw         $s4, 0x348($sp)
     /* 384F4 80049CE4 340082AE */  sw         $v0, 0x34($s4)
     /* 384F8 80049CE8 709C020C */  jal        __builtin_new
     /* 384FC 80049CEC 940080A2 */   sb        $zero, 0x94($s4)
-    /* 38500 80049CF0 6DD9010C */  jal        func_800765B4
+    /* 38500 80049CF0 6DD9010C */  jal        __9CanimSide
     /* 38504 80049CF4 21204000 */   addu      $a0, $v0, $zero
     /* 38508 80049CF8 A0000424 */  addiu      $a0, $zero, 0xA0
     /* 3850C 80049CFC 709C020C */  jal        __builtin_new
     /* 38510 80049D00 21B04000 */   addu      $s6, $v0, $zero
-    /* 38514 80049D04 1AD9010C */  jal        func_80076468
+    /* 38514 80049D04 1AD9010C */  jal        __15CanimMoveCamera
     /* 38518 80049D08 21204000 */   addu      $a0, $v0, $zero
     /* 3851C 80049D0C 54000424 */  addiu      $a0, $zero, 0x54
     /* 38520 80049D10 709C020C */  jal        __builtin_new

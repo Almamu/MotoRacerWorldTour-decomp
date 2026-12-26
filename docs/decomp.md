@@ -333,7 +333,7 @@ few bits packed into words) and `scenesound.h` (chunks 45c-46's scene's sounds: 
 its players' sets, the sounds playing and their voices) and `bikesound.h` (chunks
 46-47's bikes' sounds: `BikeSound` and its two kinds, `gBikeSounds`) and `rumble.h`
 (chunk_44's pad vibration: `Rumble`, the pads' patterns and strengths, `RumbleUpdate`) and
-`racepanel.h` (chunk_56's race panel: `RacePanel`, the texts the race's HUD shows, `gRacePanel`). A caller
+`racepanel.h` (chunk_56's race panel: `RacePanel`, the texts the race's HUD shows, `gRacePanel`) and `canim.h` (chunks 49b-51's scene animations, what `gCobjetAnims` holds: `CanimBase`, their placeholder base, and the class table's `CanimMove`, `CanimMoveCamera`, `CanimSide` and `CanimVertex` on it, their rings of keys and clocks; cobjet.h includes it). A caller
 whose own struct embeds one of these uses the header's type (chunk_17's view
 holds an `Anim`, chunk_39's bike an `AnimTrackPlayer`); one that only passes
 a pointer casts it at the call.
@@ -364,6 +364,8 @@ header (the older chunks still have many, each with its comment):
 | `bike.h` | `MotoHumainInit`, `MotoHumainDelete`, `gMotoHumainVtable` | `CobjetMotoHumain`'s constructor, destructor and vtable, written as plain functions on a struct, under their mangled names (`__16CobjetMotoHumain`, `_._16CobjetMotoHumain`, `_vt.16CobjetMotoHumain`) |
 | chunk_28 | `gCobjetVFontsVtable`, `gCobjetHudVtable`, `gCobjet2dVFontsVtable` | cobjet.h's, declared again: the chunk's own declarations of cobjet.h's globals clash with the header |
 | chunks 28, 31 | `MotoHumainInit` | the constructor declared on the chunk's own type (`void *`, `Def31 *`) |
+| `canim.h` | `CanimVertexInit`, `CanimVertexDelete`, `gCanimVertexVtable`, and the same for `CanimSide` and `CanimMoveCamera`; `CanimMoveDelete`, `gCanimMoveVtable` | the scene's animations' constructors, destructors and vtables, plain functions under their mangled names (`__11CanimVertex`, `_._11CanimVertex`, `_vt.11CanimVertex`; `__9CanimSide`...; `__15CanimMoveCamera`...; `_._9CanimMove`, `_vt.9CanimMove`; CanimMove's constructor is inlined). The vtables are declared as `int`s, their addresses taken: as arrays, `CanimMoveCameraInit`'s loads are scheduled otherwise |
+| chunk_28 | `CanimVertexInit`, `CanimSideInit`, `CanimMoveCameraInit`, `gCanimMoveVtable` | canim.h's, declared again untyped: the chunk doesn't include cobjet.h, which brings canim.h |
 | `dashboard.h` | `gDashboardSmall`, `gDashboardDefSmall` | `gDashboard` and `gDashboardDef` declared small (an `int`), so each address is one `la` (chunks 57, 58) |
 | `hud.h` | `gHudTextsSmall`, `gHudSpritesSmall` | `gHudTexts` and `gHudSprites` declared small (an `int`), so each address is one `la` (chunks 44, 45) |
 | chunk_17 | `D_800CBCA0_spr` | cobjet.h's `D_800CBCA0` (an `int`) as the sprite chunk_17 fills (`Spr17`), next to its `D_800CBCA0_0` (its first word) |
@@ -454,5 +456,7 @@ original translation unit.
   splat's jump-table alignment hints are known so far.
 - **Class names.** `Cobjet` and its subclasses (`CobjetCameraMotion`,
   `CobjetLightMotion`, `CobjetInterface`, `CobjetVFonts`, ...) come from the
-  game's class table. `CName`, `CNamed`, `CobjetLink`, `CobjetModel` and
-  `CobjetLinked` are placeholders.
+  game's class table, and so do the animations' (`CanimVertex`, `CanimSide`,
+  `CanimMove`, `CanimMoveCamera`). `CName`, `CNamed`, `CobjetLink`,
+  `CobjetModel`, the animations' base `CanimBase` and their keys
+  (`CanimKey`...) are placeholders.

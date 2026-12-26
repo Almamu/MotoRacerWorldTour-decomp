@@ -16,7 +16,7 @@ struct SeqEntry {
 class Seq : public CName {
 public:
     CobjetList *m_objs;
-    CobjetLinkedTable *m_links;
+    CanimTable *m_links;
     Seq *m_next; // 0x0C
     SeqEntry *m_entries;
     int m_14;

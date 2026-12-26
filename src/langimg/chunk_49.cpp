@@ -83,94 +83,6 @@ struct Who49 {
     u8 m_34[0x155];
     s8 m_189;
 };
-struct Node49 {
-    Node49 *m_00;
-};
-struct Base49 {
-    int m_00;
-    int m_04;
-    int m_08;
-    int m_0C;
-    int m_10;
-};
-// A link: the next, the previous, two values by direction
-struct Flags49 {
-    unsigned m_lo : 8;
-    unsigned m_a : 2;
-    unsigned m_b : 2;
-};
-struct Ang49 {
-    short x, y, z, pad;
-};
-struct Lnk49 {
-    Lnk49 *m_00;
-    Lnk49 *m_04;
-    int m_08;
-    int m_0C[2];
-    struct Vector3 *m_14; // a key's position
-    Ang49 *m_18;          // and angles
-    union {
-        int m_1C;
-        Flags49 m_1Cf;
-    };
-};
-struct Obj49 {
-    int m_00;
-    int m_04;
-    int m_08;
-    union {
-        int m_0C;
-        struct {
-            int m_a : 4; // a direction
-            int m_b : 4; // which time
-            unsigned m_c : 4;
-            unsigned m_e : 4;
-            unsigned m_d : 16;
-        } m_0Cf;
-    };
-    int m_10;
-    int m_14;
-    int m_18;
-    union {
-        int *m_1C;
-        Flags49 m_1Cf;
-    };
-    Node49 *m_20;
-    int m_24;
-    struct Lnk49 *m_28;
-    struct Lnk49 *m_2C;
-    int m_30;
-    void *m_34; // the vtable
-};
-// An object moved along keys (derived from Obj49)
-struct Obj49k {
-    Obj49 m_base;
-    u8 m_38[0xC];
-    struct Vector3 m_44; // its position, eased towards the key's
-    struct Vector3 m_50;
-    u8 m_5C[0x18];
-    Ang49 m_74; // its angles, eased towards the key's
-    Ang49 m_7C; // last frame's
-    u8 m_84[0x10];
-    union {
-        s8 m_94; // set: its angles are left alone
-        struct {
-            int m_lo : 8;
-            int m_mat : 4; // its matrix was set
-            int m_pos : 4; // its position moved
-            int m_hi : 16;
-        } m_94f;
-    };
-    union {
-        int m_98;
-        struct {
-            unsigned m_ang : 24; // its angles changed
-            unsigned m_hi : 8;
-        } m_98f;
-    };
-};
-extern int D_800CB870, D_800CB874, D_800CB878, D_800CB880, D_800CB884, D_800CB888;
-extern int D_800C87B4, D_800C8744; // vtables
 // The track's tables by kind and section (indexed by bytes, as chunk_48's)
 // How many sections per kind (16 of them). Declared const, so the loop reads it once, and
 // with a size of 8 bytes or less, so GCC takes it for -G8 small data and adds the index
@@ -187,20 +99,6 @@ int func_800A6FA0(int a, int b, int c);
 void func_80072D80(Ent49 *o, int f);
 int func_80074270(Pool49 *g, Who49 *b, Track *c);
 Ent49 *func_800741D8(Pool49 *p, int *best, Who49 *w, Track *t);
-Base49 *func_80074510(Base49 *b);
-Obj49 *func_80074534(Obj49 *o);
-void func_800745AC(Obj49 *o, int f);
-void func_80074650(void);
-void func_80074688(void);
-int func_800746A8(void);
-void func_80074D20(void);
-void func_80074D28(void);
-Obj49 *func_80074D30(Obj49 *o);
-void func_80074D78(Obj49 *o, int f);
-Lnk49 *func_80074924(Obj49 *o);
-void func_800747A8(Obj49 *o, int dir, int *t, int n);
-int func_80074AC8(Obj49 *o);
-void func_800746B0(Obj49 *o, int dflt, int dir, int e, int sub);
 // a - b into out; declared returning nothing (as returning out, func_800736BC's registers differ)
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 void func_80073E54(Pool49 *p, Who49 *w, Track *t);
@@ -208,10 +106,6 @@ void func_80063C60(Pos49 *o, u8 *p, Vector3 *v, int a, int k, int b, int d);
 void func_8007356C(Pool49 *p, Pos49 *w, Track *t);
 int func_80073C2C(Pool49 *p, int lo, int hi, Track *t, int m, int racers, Ent49 *skip, int skipv,
                   int kind);
-void func_80076504(short *a, short b);
-void func_800758F4(Obj49k *o);
-void func_80075A1C(Obj49k *o);
-void func_80074DA0(Obj49k *o, int dflt, int dir, int e, int sub);
 }
 struct Ref49 {
     int m_00;
@@ -222,7 +116,6 @@ Ref49 *CobjetGetModel(void *o);
 void func_80062828(Who49 *w, Vector3 *at, Vector3 *push, int f);
 void func_800736BC(Pool49 *p, Who49 *w);
 }
-void CobjetLinkDtor49(Node49 *l, int f) asm("_._10CobjetLink");
 
 /* A free entry picked at random (the C library's rand), the next free one from there. */
 Ent49 *func_8007345C(Pool49 *p, Rng49 *r) {

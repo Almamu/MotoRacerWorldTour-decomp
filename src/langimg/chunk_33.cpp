@@ -269,7 +269,7 @@ char *func_8005C424(Race33 *o, int x);
 void func_80083E78(void *p, int a, Lap33 *l);
 extern int D_800D49F0;
 int func_8005E1D0(Race33 *o);
-void func_80074688(void);
+void CanimGameClockUpdate(void);
 void func_8005663C(Race33 *o);
 extern void *D_800CAB68;
 int func_80034C0C(void *m, short *pos);
@@ -1113,7 +1113,7 @@ int func_80055188(Race33 *o) {
             a = func_8005E1D0(o);
         }
         TimerEndFrame((Timer *)&gTimerSmall, a);
-        func_80074688();
+        CanimGameClockUpdate();
     }
     if (o->m_358) {
         func_80055320(o);

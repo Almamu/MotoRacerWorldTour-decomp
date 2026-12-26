@@ -1,7 +1,7 @@
 # The game's chunk_50: chunk_49's object's subclasses (#51)
 
 Subclasses of chunk_49's `Obj49`:
-- their constructors (`func_80074534` and the like called first, then
+- their constructors (`CanimBaseInit` and the like called first, then
   the vtable and their own fields) and destructors (an array freed);
 - a source's position and angles copied in, then a virtual call through
   the vtable's entry at 0x28 (GCC 2's `{delta, index, function}`
@@ -29,11 +29,11 @@ globals.
   middle class's vtable, then its own. Written one after the other, GCC
   dropped the first; with the middle class's field (`m_94 = 0`) between
   them, as an inlined middle constructor would have it, both stay.
-- **Stack vectors through pointers, again.** `func_80075468` keeps its
+- **Stack vectors through pointers, again.** `CanimMoveFacePath` keeps its
   two vectors' addresses in saved registers; with pointer locals
   (chunk_40's technique) for the calls, and the vector itself (not the
   pointer) for the two copies, it matched.
-- **An angle in a register.** `func_80076504` keeps the angle in a
+- **An angle in a register.** `CanimAngleNear` keeps the angle in a
   register through its loop; with `*a` in the loop GCC reloads it, and
   with a local, the loop's shape changed. Parked.
 
@@ -41,24 +41,24 @@ globals.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_80075440` | matches | an object allocated and constructed |
-| `func_80075468` | matches | a look-at matrix |
-| `func_80075588` | asm | 220 instructions |
-| `func_800758F4` | matches | two directions along the track |
-| `func_80075A1C` | matches | half the ends' differences |
-| `func_80075BEC` | asm | 490 instructions |
-| `func_80076390` | matches | a source copied in, a virtual call |
-| `func_80076420` | matches | the last position kept |
-| `func_80076468`, `func_80076588`, `func_800765B4` | match | constructors |
-| `func_800764BC` | matches | a value passed to a global, then a call |
-| `func_80076504` | parked | an angle within half a turn: the angle's register |
-| `func_80076568`, `func_80076600` | match | destructors |
-| `func_80076658`, `func_80076948` | match | a mesh's polygons copied to and from its primitives |
-| `func_80076BD8`, `func_80076E20`, `func_8007702C` | asm | 131 to 239 instructions (`func_8007702C` matches, group 4p) |
+| `CanimMoveNewKey` | matches | an object allocated and constructed |
+| `CanimMoveFacePath` | matches | a look-at matrix |
+| `CanimMoveLine` | asm | 220 instructions |
+| `CanimMoveTangents` | matches | two directions along the track |
+| `CanimMoveAngleTangents` | matches | half the ends' differences |
+| `CanimMoveCurve` | asm | 490 instructions |
+| `CanimMoveApplyKey` | matches | a source copied in, a virtual call |
+| `CanimMoveKeepState` | matches | the last position kept |
+| `__15CanimMoveCamera`, `CanimSideKeyInit`, `__9CanimSide` | match | constructors |
+| `CanimMoveCameraUpdate` | matches | a value passed to a global, then a call |
+| `CanimAngleNear` | parked | an angle within half a turn: the angle's register |
+| `_._15CanimMoveCamera`, `_._9CanimSide` | match | destructors |
+| `CanimSideStart`, `CanimSideApplyKey` | match | a mesh's polygons copied to and from its primitives |
+| `CanimSideKeepState`, `CanimSideSetPrims`, `CanimSideBlendPrims` | asm | 131 to 239 instructions (`CanimSideBlendPrims` matches, group 4p) |
 
 ## Fourth pass
 
-- `func_80075A1C` (half the differences between a segment's two track
+- `CanimMoveAngleTangents` (half the differences between a segment's two track
   nodes' neighbours, at 0x84 and 0x8C) is parked: the four short vectors
   copied to the stack (`lwl`/`lwr`) go through `$t4`/`$t5` in the original
   and `$t0`/`$t1` here, and the differences' loads come in another order
@@ -67,7 +67,7 @@ globals.
 
 ## $fp pass
 
-- **`func_80076658`** and **`func_80076948`** (a mesh's polygons copied
+- **`CanimSideStart`** and **`CanimSideApplyKey`** (a mesh's polygons copied
   back from, and out to, its model's primitives) match, and chunk_50 now
   builds with `-fmove-all-movables`: both hoist the inner loop's
   constants out of the outer loop, and every other function in the chunk
@@ -75,22 +75,22 @@ globals.
   no entry test; the 24-bit colour words are indexed as
   `((u32 *)poly)[k + 2]`, which gives the original's `k * 4 + 8` address;
   the colour bytes go through one pointer copied and then stepped by 4
-  (`cb = &poly->m_00[k]; ca = cb; cb += 4;`); `func_80076658` steps a
+  (`cb = &poly->m_00[k]; ca = cb; cb += 4;`); `CanimSideStart` steps a
   separate pointer to the first colour word, before the polygon; and
-  `func_80076948` takes the destination's address before the source's.
-- `func_8007702C` written and parked (236 off, a first draft): the
+  `CanimSideApplyKey` takes the destination's address before the source's.
+- `CanimSideBlendPrims` written and parked (236 off, a first draft): the
   model's primitives given colours between two polygon sets (`Lerp50`),
-  the sibling of `func_80076658`. Left: the loop optimiser's pointers
+  the sibling of `CanimSideStart`. Left: the loop optimiser's pointers
   into the two polygons (the original steps `a`, `a + 4`, `a + 0xA` and
   the same for `b`) and its stack slots.
 
 ## Group 3
 
-- **`func_80076E20`** (the model's primitives given a source's polygons'
-  colours and UVs: `func_80076658`'s loop without the blending) matches,
-  with the colour word read as `((u32 *)a)[k + 2]` as in `func_80076658`;
+- **`CanimSideSetPrims`** (the model's primitives given a source's polygons'
+  colours and UVs: `CanimSideStart`'s loop without the blending) matches,
+  with the colour word read as `((u32 *)a)[k + 2]` as in `CanimSideStart`;
   `a->m_08[k]` put the 8 before the index.
-- **`func_80076BD8`** (the mesh's polygons given its primitives' colours
+- **`CanimSideKeepState`** (the mesh's polygons given its primitives' colours
   and UVs, the other way round) is parked, 3 off. The loads before the
   loop come in the original's order with the polygon's colour pointer
   computed last, and `cb = &poly->m_04[k]; ca = &poly->m_00[k];` (in that
@@ -102,7 +102,7 @@ globals.
 
 ## Second wave, group 3
 
-- **`func_80075588`** (an object's next position and turn, `m_10` (16.16)
+- **`CanimMoveLine`** (an object's next position and turn, `m_10` (16.16)
   of the way to the ones given, the flags at 0x94 and 0x98 marked) is
   written and parked. The position half matches, with the object's
   `m_10` read once into a local for the three `MULSHIFT`s. The turn's
@@ -115,7 +115,7 @@ globals.
 
 ## Third wave, group 3
 
-- **`func_80076504`** (an angle brought within half a turn) matches. The
+- **`CanimAngleNear`** (an angle brought within half a turn) matches. The
   loop goes through a copy of the pointer (`short *p = a; while (b < *p)
   *p -= 0x1000;`) and the test after it reads through `a`, against the
   limit in a variable (`int h = 0x800; if (h < b - *a)`). The angle then
@@ -123,7 +123,7 @@ globals.
   one pointer, GCC reloads the angle after the loop. A `short` or `int`
   local for the angle made the loop a strength-reduced induction. The
   variable limit gives the original's `addiu`/`slt` instead of `slti`.
-- `func_80076BD8`: none of `(u8 *)poly + k + 4`, `(k + (u8 *)poly) + 4`,
+- `CanimSideKeepState`: none of `(u8 *)poly + k + 4`, `(k + (u8 *)poly) + 4`,
   casts through `int`, identity or adding inline functions, or `(u32)k`
   index gives the original's separate `(k + poly) + 4`; all of them share
   `poly + k` with `ca` (144 built). With `ca` assigned first, all the
@@ -131,7 +131,7 @@ globals.
 
 ## Fourth wave, group 4
 
-- **`func_80076BD8` matches.** The UV byte's address is `k + poly`, then
+- **`CanimSideKeepState` matches.** The UV byte's address is `k + poly`, then
   `+ 4`, in a pointer of its own: `cb = &((u8 *)k)[(int)poly]; cb += 4;`.
   Written from `poly` (`poly->m_00 + k; cb += 4`) the add has its operands
   the other way round (`addu $v1, $t3, $a2`, 2 off); every one-expression
@@ -139,7 +139,7 @@ globals.
 
 ## Group 4, wave 4
 
-`func_80075A1C` (half the differences between a segment's ends'
+`CanimMoveAngleTangents` (half the differences between a segment's ends'
 neighbours) matches, from 104 off. The original's loads of the copies are
 `lh` (and `lhu` with `sll`/`sra`), signed, and all six of the far ends'
 coordinates come first: the differences are ints, each read into its
@@ -151,9 +151,9 @@ registers (`$t4`/`$t5`) follow: `$t0` to `$t3` hold the far ends.
 `Halve50` reads the three coordinates into ints before it stores any
 (the original's three loads, then three stores).
 
-`func_80075588`'s turn half went from 115 off (aligned) to 87, its length
+`CanimMoveLine`'s turn half went from 115 off (aligned) to 87, its length
 from 201 instructions to 206 of the original's 219: `a`'s subtraction and
-addition of the stored turn written as `func_80075A1C`'s ints (`int x =
+addition of the stored turn written as `CanimMoveAngleTangents`'s ints (`int x =
 a->x; ... x -= t.x; a->x = x;`), and the products' inputs as `(int)a->x`
 (CSE then takes the value just stored, sign-extended, as the original's
 `sll`/`sra` before each `mult`). Left: the products' sign extension and
@@ -164,7 +164,7 @@ the whole function (177 to 208 aligned).
 
 ## Wave 4, group 4 (tries, nothing kept)
 
-- `func_80075588`'s turn half comes out in the original's shape with the
+- `CanimMoveLine`'s turn half comes out in the original's shape with the
   turn copy read through a pointer local (`SVec50 *pt = &t;`, `x -= pt->x`
   and the add back as ints through `pt`: the original's `lh` of `t.x` kept
   in `$t2` and `lhu` plus sign extension for `t.y`, `t.z`), the products
@@ -177,11 +177,11 @@ the whole function (177 to 208 aligned).
 
 ## Group 4, wave 4o (tries, nothing kept)
 
-- `func_80075588` (71 aligned): the turn copy read through `SVec50 *pt =
+- `CanimMoveLine` (71 aligned): the turn copy read through `SVec50 *pt =
   &t;` (copied before or after reading `a`; the add back through `t`,
   through `pt`, or as ints) is 105 to 131 aligned. The first half's
   registers move, as wave 4 found.
-- `func_8007702C` (170 aligned, a first draft), notes for whoever takes
+- `CanimSideBlendPrims` (170 aligned, a first draft), notes for whoever takes
   it. The original loads `0x20004`, `0x40`, `0x20000`, `0x18000000` and
   `0xFFFF` through `$t8`. `0x20004` is stored at entry to 0x18 and
   reloaded from there, and the index and primitive pointers live at
@@ -193,7 +193,7 @@ the whole function (177 to 208 aligned).
 
 ## Group 4, wave 4p
 
-- **`func_8007702C` matches** (170 aligned before), no workarounds. Five
+- **`CanimSideBlendPrims` matches** (170 aligned before), no workarounds. Five
   changes, each checked against the original:
   - the corners' colours read through their words' addresses,
     `((u8 *)&a->m_08[k])[j]` (and `b`'s), as the stores already were:
@@ -217,7 +217,7 @@ the whole function (177 to 208 aligned).
 
 ## Group 4, wave 4r
 
-- **`func_80075BEC` is compiled C** (490 instructions; written and parked,
+- **`CanimMoveCurve` is compiled C** (490 instructions; written and parked,
   371 off aligned, 33 instructions short). The `sub`s splat marks as
   hand-written are `MULSHIFT`'s (`include/mulshift.h`), the prologue and
   epilogue are GCC's, and its shift constants are reloaded at each use as
@@ -226,16 +226,16 @@ the whole function (177 to 208 aligned).
   `t = m_10` it makes the cubic Hermite weights in 27-bit fractions (`tt
   = t*t >> 2`, `ttt = t*tt >> 19`, `tt >>= 3`; `2ttt - 3tt + 1`, `3tt -
   2ttt`, `ttt - 2tt + t`, `ttt - tt`) and blends the two end positions
-  with the directions at them (`m_5C`, `m_68`, from `func_800758F4`):
+  with the directions at them (`m_5C`, `m_68`, from `CanimMoveTangents`):
   each scaled with `MULSHIFT(.., h, 27)`, summed with three
   `VecAddTo` calls into `m_44`. Unless `m_94`'s low byte is set it
   does the same for the turn (shorts; `m_84` and `m_8C`, from
-  `func_80075A1C`) into `m_74`, and marks the flags at 0x94 and 0x98 as
-  `func_80075588` does. It also copies the neighbouring nodes' position
+  `CanimMoveAngleTangents`) into `m_74`, and marks the flags at 0x94 and 0x98 as
+  `CanimMoveLine` does. It also copies the neighbouring nodes' position
   and turn to locals it never reads (the original does too).
 - Left: the turn's sums. The original sign-extends each product and each
   partial sum before adding (`sll`/`sra` pairs, 33 of them); here combine
-  drops them, as every result ends in a `sh`. `func_80075588`'s parked
+  drops them, as every result ends in a `sh`. `CanimMoveLine`'s parked
   turn has the same difference ("adds the three products, sign-extended").
   And from the first struct copy on, the short-lived temporaries take
   `$t6`/`$t7` where the original's take `$s1`/`$s2`; with that `o` and
@@ -247,7 +247,7 @@ the whole function (177 to 208 aligned).
 
 ## Group 4, wave 5
 
-- **`func_80075BEC`'s turn sums now extend each short** (371 to 363
+- **`CanimMoveCurve`'s turn sums now extend each short** (371 to 363
   aligned, 492 instructions of the original's 489): each partial sum
   computed into ints and stored from them (`int x = a.x + b.x; ... s1.x =
   x;`, and the same for `s2` and `s3`), and the turn's inputs as `(int)`.
@@ -260,7 +260,7 @@ the whole function (177 to 208 aligned).
   and `t`), keeps `a0` in `$fp` from the start, and spills the sums'
   address arguments; the register shift from the first struct copy on is
   as before.
-- `func_80075588` (71 to 63 aligned): the turn read into ints before the
+- `CanimMoveLine` (71 to 63 aligned): the turn read into ints before the
   copy of the old turn (`int x = a->x; ... t = o->m_7C; x -= t.x;`), as
   the original loads `a` first. Tried, no better: the products into
   `short` locals (assignment then sign-extends, which the original does
@@ -272,7 +272,7 @@ the whole function (177 to 208 aligned).
 
 ## Group 4t, wave 4
 
-- `func_80075588` (63 aligned), not moved. Tried:
+- `CanimMoveLine` (63 aligned), not moved. Tried:
   - the products as `int rx = (short)MULSHIFT(...)` stored to `r.x` and
     the old turn read into int locals before the sums (`int cx = c->x;
     u.x = cx + rx;`): the sums are then the original's (`lh` of the old
@@ -302,7 +302,7 @@ the whole function (177 to 208 aligned).
 
 ## Group 4w (tries, nothing kept)
 
-- `func_80075588` (63 aligned): the turn's difference and add-back as
+- `CanimMoveLine` (63 aligned): the turn's difference and add-back as
   inlines reading `a` into ints and the copy into `short` locals
   (`SSub50(a, &t)`, `SAdd50(a, &t)`) reproduces wave 4u's 134 aligned;
   no global is read in the turn half, so #664's struct-field alias has
@@ -310,7 +310,7 @@ the whole function (177 to 208 aligned).
 
 ## Group 4x
 
-- `func_80075BEC` (363 aligned, unchanged): all nine turn sums computed
+- `CanimMoveCurve` (363 aligned, unchanged): all nine turn sums computed
   into ints before any store (each partial sum read back as `(s16)`)
   gives the same code. The difference starts at the struct copies:
   `pb`'s words go through `$a0`/`$v1`/`$t0` in the original (ours
@@ -320,17 +320,17 @@ the whole function (177 to 208 aligned).
 
 ## Group 4z (greedy sweeps, aligned ranking)
 
-- `func_80075588` from 63 to 47 aligned (98 off): `do`s around the
+- `CanimMoveLine` from 63 to 47 aligned (98 off): `do`s around the
   three `-=`s of the turn and `a->x += t.x;`, and the `u` and `a` field
   writes reordered.
-- `func_80075BEC` from 363 to 290 aligned (404 off): the MULSHIFTs'
+- `CanimMoveCurve` from 363 to 290 aligned (404 off): the MULSHIFTs'
   order (each `.z` after the next vector's `.x`/`.y`), `r = s3;` before
   the copy into `m_44` (it only reads `s3`), three `do`s and `x`/`y`
   split.
 
 ## Group 4aa (hand edits on the swept source)
 
-- `func_80075588` (47 aligned, 211 built for 219): no change. Each of
+- `CanimMoveLine` (47 aligned, 211 built for 219): no change. Each of
   the five `do`s dropped is worse (47 to 53-75 aligned), and the turn
   written plainly in shorts (`a->x -= t.x; ... r.x = MULSHIFT(k, a->x,
   16); u.x = c->x + r.x; ... a->x += t.x;`) is 89-145. The original
@@ -342,7 +342,7 @@ the whole function (177 to 208 aligned).
 
 ## Group 1al
 
-`func_80075588` (47 aligned) and `func_80075BEC` (290) share a 37-opcode
+`CanimMoveLine` (47 aligned) and `CanimMoveCurve` (290) share a 37-opcode
 run (three MULSHIFTs and the `VecAddTo` sum: 5588's position, BEC's
 `d` and its first sum). 5588's build is right there; BEC's is wrong only
 by registers (its MULSHIFT temporaries in `$s1`/`$s2`). The twelve
