@@ -119,9 +119,11 @@ struct Bump38 {
 extern int D_800D5F6C, gGameTrack, D_800D5F44, gGameRaceFlags, D_800D5EC4;
 extern int D_800C4938, D_800CBE90, D_800CBE94;
 extern int gReplayPathPlayed, gReplayPathRecorded; // tables, each addressed as one la
-extern int D_800D5E70[];
-extern u8 gGameRecords[][0x98], D_800D53E0[][0x98];
-extern int D_800D4974[];
+extern int D_800D5E70;                             // a record table, addressed as one la
+// The records tables (0x98 bytes a track), declared small: each addressed as one la
+extern int gGameRecords, D_800D53E0;
+typedef u8 Rec38s[0x98];
+extern int D_800D4974;    // each player's automatic setting, declared small (one la)
 extern Name38 D_800C6AD4; // "n_curmotoX"
 int func_8004AB7C(struct Cfg38 *r);
 int func_80050E88(int a);
@@ -213,13 +215,6 @@ static inline void VecCopyL38(Vector3 *d, Vector3 *s) {
     d->vz = z;
 }
 
-// A colour's three bytes copied
-static inline void Rgb38(u8 *d, u8 *c) {
-    d[0] = c[0];
-    d[1] = c[1];
-    d[2] = c[2];
-}
-
 // The run's bike k, or 0
 static inline RaceEntry *Bike38At(Race *r, int k) {
     RaceEntry *b = 0;
@@ -231,11 +226,23 @@ static inline RaceEntry *Bike38At(Race *r, int k) {
 }
 
 #ifdef NON_MATCHING
-// Written in full: with the tables (gReplayPathPlayed, gReplayPathRecorded) declared as small objects their addresses are one `la` each, rebuilt for each call as the original's, and the size is the original's (614 instructions); left: the race and its argument in other saved registers from the start ($s4/$s1 against $s2/$s0) and the cameras' copy loop kept in other registers (504 off, from 529).
+// Written in full (17 aligned, from 242). What got it there: the background colour stored into
+// both drawing environments as direct fields (not through a pointer to each's r0), a loop counter
+// of its own in every loop, the loops over the bikes through a pointer set once before each, the
+// tables (gReplayPathPlayed, D_800D5E70, gGameRecords, D_800D53E0, D_800D4974) declared small so
+// each address is one `la`, and the m_1E39 test reading `D_800D5F6C` the right way round. Left:
+// the TrackHasGates loop's counter set after its 0x44 (the original sets it first), the ghost's
+// Mr3SetupBike call (the original sets `$a0` before the m_54 store and has the entry in `$a2`), the
+// bikes' loop's `n = 0` in a delay slot, and the off loop's 0x42 set later. Without the do-while
+// around Mr3SetupBike its block has the original's shape (36 aligned, the race in `$a2`); writing
+// the bikes' loop as `e = Bike38At(...); n = 0; i = 0; b = ...; motor = BIKE38(e)->m_motor;` gives
+// that block the original's shape too, with both only 4 opcode runs are out of place, but the
+// loop's counter then ranks just above `o` in global alloc (0.609 against 0.582: 7 refs over 23
+// insns) and takes `$s2` (111 aligned).
 int func_80044D0C__ret(CModuleMr3 *o, Arg38 *c) __asm__("CModuleKeepStart");
 int Mr3Start(CModuleMr3 *o, Arg38 *c) {
     int r = 1;
-    int i, n;
+    int n;
     Race *run;
 
     gRace = (CModuleMr3 *)gModuleAdding;
@@ -267,35 +274,41 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
     o->m_30C = -1;
     if (((Ghost38 *)o->m_464)->m_08) {
         MATRIX *src = ((Ghost38 *)o->m_464)->m_08->m_34;
-        Cam38 **pc = (Cam38 **)&o->m_444[2];
+        int k;
 
-        for (i = 2; i >= 0; i--, pc--) {
+        for (k = 2; k >= 0; k--) {
             Vector3 v;
+            int x, y, z;
 
-            (*pc)->m_00 = *src;
-            (*pc)->m_00.t[0] = (*pc)->m_00.t[1] = (*pc)->m_00.t[2] = 0;
-            VecCopyL38(&v, (Vector3 *)src->t);
-            VecCopyL38(&(*pc)->m_F8, &v);
+            ((Cam38 *)o->m_444[k])->m_00 = *src;
+            ((Cam38 *)o->m_444[k])->m_00.t[0] = ((Cam38 *)o->m_444[k])->m_00.t[1] =
+                ((Cam38 *)o->m_444[k])->m_00.t[2] = 0;
+            x = src->t[0];
+            y = src->t[1];
+            z = src->t[2];
+            v.vx = x;
+            v.vy = y;
+            v.vz = z;
+            VecCopyL38(&((Cam38 *)o->m_444[k])->m_F8, &v);
         }
     }
-    run = o->m_race;
+    o->m_race->m_1E39 = 0;
     o->m_race->m_1E3C = 0;
-    run->m_1E39 = 0;
     run = o->m_race;
     if (!(run->m_00 & 0xA8)) {
         if (run->m_00 & 0x103) {
-            run->m_1E3C = D_800D5E70;
+            run->m_1E3C = &D_800D5E70;
         } else {
             if (gGameMode == 4) {
-                run->m_1E3C = gGameRecords[gGameTrack];
+                run->m_1E3C = ((Rec38s *)&gGameRecords)[gGameTrack];
             } else {
-                run->m_1E3C = D_800D53E0[gGameTrack];
+                run->m_1E3C = ((Rec38s *)&D_800D53E0)[gGameTrack];
             }
             o->m_race->m_1E39 = 2;
         }
         run = o->m_race;
     }
-    if (!run->m_1E3C || !D_800D5F6C) {
+    if (!run->m_1E3C || D_800D5F6C) {
         run->m_1E39 = 0;
     }
     o->m_304 = 0;
@@ -307,25 +320,27 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
     }
     func_800505BC(o->m_race, c);
     if (!TrackHasGates(o->m_3EC)) {
+        int k = 0;
         RaceEntry *b = o->m_race->m_entries;
 
-        for (i = 0; i < 5; i++, b++) {
+        for (; k < 5; k++, b++) {
             if ((b->m_flags & 0x7E) == 0x44) {
                 b->m_flags &= ~0x40;
             }
         }
     }
     func_80050A4C(o->m_race);
-    for (i = 0; i < 5; i++) {
+    for (int i = 0; i < 5; i++) {
         Name38 name;
         void *x;
+        CobjetMotoHumain *m;
 
         name = D_800C6AD4;
         name.m_00[9] = '1' + i;
         x = CobjetListFind((CobjetList *)o->m_74, (const char *)&name, 10);
+        m = 0;
         if (x) {
             RaceEntry *b = Bike38At(o->m_race, i);
-            CobjetMotoHumain *m = 0;
 
             if (b && (((u32)b->m_flags >> 6) & 1)) {
                 m = BIKE38(b);
@@ -335,25 +350,34 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
             }
         }
     }
-    for (i = 0; i < 5; i++) {
-        if (((u32)o->m_race->m_entries[i].m_flags >> 6) & 1) {
-            Mr3ResetBike(o, i);
+    run = o->m_race;
+    {
+        RaceEntry *b = run->m_entries;
+
+        for (int i = 0; i < 5; i++, b++) {
+            if (((u32)b->m_flags >> 6) & 1) {
+                Mr3ResetBike(o, i);
+            }
         }
     }
-    run = o->m_race;
-    for (i = 0; i < 2; i++) {
-        RaceEntry *b = Bike38At(run, run->m_1E24[i]);
+    {
+        int i = 0;
 
-        if (b) {
-            CobjetMotoHumain *m = BIKE38(b);
+        run = o->m_race;
+        for (; i < 2; i++) {
+            RaceEntry *b = Bike38At(run, run->m_1E24[i]);
 
-            if ((u32)(run->m_10->m_state - 1) < 3 && gGameTrack != 16 && gGameTrack != 17 &&
-                gGameMode != 4) {
-                m->m_automatic = D_800D4974[i] == 0;
-            } else {
-                m->m_automatic = 1;
+            if (b) {
+                CobjetMotoHumain *m = BIKE38(b);
+
+                if ((u32)(run->m_10->m_state - 1) < 3 && gGameTrack != 16 && gGameTrack != 17 &&
+                    gGameMode != 4) {
+                    m->m_automatic = (&D_800D4974)[i] == 0;
+                } else {
+                    m->m_automatic = 1;
+                }
+                run = o->m_race;
             }
-            run = o->m_race;
         }
     }
     if (run->m_1F58) {
@@ -366,11 +390,15 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
         run = o->m_race;
     }
     {
-        Motor *motor = BIKE38(Bike38At(run, run->m_1E24[0]))->m_motor;
-        RaceEntry *b = run->m_entries;
+        int i;
+        Motor *motor;
+        RaceEntry *b;
 
         n = 0;
-        for (i = 0; i < 5; i++, b++) {
+        i = 0;
+        motor = BIKE38(Bike38At(run, run->m_1E24[0]))->m_motor;
+        b = run->m_entries;
+        for (; i < 5; i++, b++) {
             if ((b->m_flags & 0x7E) == 0x44) {
                 func_80064AA0(BIKE38(b), o, b, n);
                 n++;
@@ -384,44 +412,55 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
     }
     TrackGroupAi(o->m_3EC, o);
     o->m_344 = CobjetListFreeSlot((CobjetList *)o->m_74);
-    for (i = 0; i < 5; i++) {
-        CobjetMotoHumain *m = (CobjetMotoHumain *)o->m_race->m_entries[i].m_bike;
+    {
+        RaceEntry *b = o->m_race->m_entries;
 
-        if (m) {
-            CobjetListSet((CobjetList *)o->m_74, o->m_344, (Cobjet *)m);
-            o->m_344 = CobjetListFreeSlot((CobjetList *)o->m_74);
+        for (int i = 0; i < 5; i++, b++) {
+            if (b->m_bike) {
+                CobjetListSet((CobjetList *)o->m_74, o->m_344, (Cobjet *)b->m_bike);
+                o->m_344 = CobjetListFreeSlot((CobjetList *)o->m_74);
+            }
         }
     }
     if (o->m_race->m_1F58) {
         CobjetListSet((CobjetList *)o->m_74, o->m_344, (Cobjet *)o->m_race->m_1F58);
         o->m_344 = CobjetListFreeSlot((CobjetList *)o->m_74);
     }
-    for (i = 0; i < 5; i++) {
-        if (((u32)o->m_race->m_entries[i].m_flags >> 6) & 1) {
-            func_800614C0(o, i);
+    {
+        int i = 0;
+        RaceEntry *b = o->m_race->m_entries;
+
+        for (; i < 5; i++, b++) {
+            if (((u32)b->m_flags >> 6) & 1) {
+                func_800614C0(o, i);
+            }
         }
     }
     if (o->m_race->m_1F58) {
         func_80061510(o, (CobjetMotoHumain *)o->m_race->m_1F58);
     }
-    for (i = 0; i < 5; i++) {
-        do {
-            SfxBikeSetup(i, &o->m_race->m_entries[i]);
-        } while (0);
+    {
+        int i = 0;
+        RaceEntry *b = o->m_race->m_entries;
+
+        for (; i < 5; i++, b++) {
+            SfxBikeSetup(i, b);
+        }
     }
     func_800542A4(o);
     {
-        RaceEntry *b = o->m_race->m_entries;
+        int i = 0;
         int off = 0;
+        RaceEntry *b = o->m_race->m_entries;
 
-        for (i = 0; i < 5; i++, b++) {
+        for (; i < 5; i++, b++) {
             if ((b->m_flags & 0x7E) == 0x42) {
                 b->m_28 = (Ctl38 *)((u8 *)o->m_2F0 + off);
                 off += 0x330;
             }
         }
     }
-    for (i = 1; i >= 0; i--) {
+    for (int i = 1; i >= 0; i--) {
         o->m_470[i] = -1;
     }
     Mr3RaceInit(o);
@@ -433,15 +472,19 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
         col[0] = o->m_race->m_10->m_534[0];
         col[1] = o->m_race->m_10->m_534[1];
         col[2] = o->m_race->m_10->m_534[2];
-        Rgb38(&h->m_draw[0].r0, col);
-        do {
-            Rgb38(&h->m_draw[1].r0, col);
-        } while (0);
+        h->m_draw[0].r0 = col[0];
+        h->m_draw[0].g0 = col[1];
+        h->m_draw[0].b0 = col[2];
+        h->m_draw[1].r0 = col[0];
+        h->m_draw[1].g0 = col[1];
+        h->m_draw[1].b0 = col[2];
     }
-    for (i = 0; i < 5; i++) {
-        do {
-            func_80051060(&o->m_race->m_entries[i], o);
-        } while (0);
+    {
+        RaceEntry *b = o->m_race->m_entries;
+
+        for (int i = 0; i < 5; i++, b++) {
+            func_80051060(b, o);
+        }
     }
     func_800550C0(o);
     if (o->m_484) {
