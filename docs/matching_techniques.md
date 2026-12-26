@@ -5152,6 +5152,16 @@ original's `$a1`.
 
 ### Saved register order
 
+- **A parameter reused as a later variable.** When a saved register
+  holds a parameter and then another value that never overlaps it, and
+  global alloc gives a higher-priority value that register instead (the
+  second value, a separate pseudo, didn't conflict with it), try the
+  parameter itself as the second variable. chunk_47's `func_80070E40`:
+  `end`, the point before `pt`, is also the walks' previous point (`end
+  = cur;` in each walk); as one pseudo it outranks `pt` and conflicts
+  with it, so `pt` falls to the original's `$s7` (with its walks as
+  `for (;;)` loops whose -1 is hoisted). Look for it when the
+  original's register holds a parameter and a value of the same type.
 - **A result set inside the loop.** A result stored once after a search
   loop (`while (p->hash != hash) {...} found = p;`) has few references;
   set inside it (`for (;;) { if (hash == p->hash) { found = p; break; }

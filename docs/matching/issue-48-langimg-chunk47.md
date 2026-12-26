@@ -61,7 +61,7 @@ functions don't change with it).
 | `ReplayHistFromDiff`, `ReplayHistFromValue` | match | a history pushed, by sums or by differences |
 | `func_80070C10`, `func_80070CCC`, `func_80070D54` | match | points along an angle, a distance along it, its sine and cosine |
 | `func_80070D98` to `func_80070E20` | match | a list's elements, a key searched for |
-| `func_80070E40` | parked | a walk along a list's points to the one level with a position (19 off) |
+| `func_80070E40` | matches | a walk along a list's points to the one level with a position (group D4) |
 
 ## Group B large functions, third pass
 
@@ -303,3 +303,25 @@ angle's push, read and shift as inlines. Using the parameters directly is
 19 instructions short (111 aligned). With `p` and `a` copied as now, it is
 79 aligned. Opcode ranking puts the two at only 0.34 as wholes, so they
 are not twins. Kept as it was.
+
+## Group D4
+
+**`func_80070E40` matches** (17 aligned before). The original's `$s3`
+holds only `end` and the walks' previous point, and its `$s7` only `pt`
+and the walks' -1. With `prev` its own variable, global alloc took `pt`
+(priority 2241) before `end` (441) and gave it `$s3`, which `prev` held
+without conflicting with it; no priority change could fix that, because
+`pt` needed a conflicting value already in `$s3`. Two changes together
+match it:
+- **the parameter `end` is the walks' previous point** (no `prev`): `end
+  = cur; cur = func_80070D98(l, i); ...`. It is then one pseudo with 13
+  references, allocated before `pt` and conflicting with it, so it keeps
+  `$s3` and `pt` falls to `$s7`;
+- **the last three walks as `for (;;)` loops** like the first (the goto
+  label at the top and the `goto X_top;` at the bottom gone), comparing
+  `r` with a plain -1: `-fmove-all-movables` hoists each loop's -1 into a
+  pseudo of its own, which shares `pt`'s register as the original's do.
+  The `m` variable that stood for it is gone.
+Either change alone is 35 to 65 aligned; the loops with `m` kept, or with
+`pt = -1` reused for it, are 35 and 50. Found by a scripted grid (base x
+which walks are loops x how `r` is compared), 42 variants.
