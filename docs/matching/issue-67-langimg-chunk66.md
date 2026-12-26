@@ -40,7 +40,7 @@ with `lui`/`addiu`), divisions without checks, five small globals
 | `ScreenUpdateLens` | matches | a view's projection set (third pass) |
 | `ScreenAllocOt` | matches | the sub-object made and called (group 5, wave 3) |
 | `ScreenFreeOt` to `VrmFindChunk` | match | a virtual call, a rate, a lookup by id |
-| `VrmLoad` | parked | a pack loaded: the scheduler's order at the top (3 aligned) |
+| `VrmLoad` | matches | a pack loaded, its LPAL entries made absolute |
 | `VrmFree` | matches | the pack freed |
 | `CdReadVolume` | matches | the disc's sector 16 kept, the path reset (third pass) |
 | `CdShellOpen` to `CdReadRawRetry` | match | the CD's shell, sectors read, retried |
@@ -422,3 +422,26 @@ took, in the x half and the same in the y half:
   as `o->m_FC = o->m_F8 = ...`, and the stores in the order x, w, y, h,
   left, right, top, bottom (found by a sweep moving each statement to
   each place); the two `do { } while (0)`s of the earlier sweep are gone.
+
+## Group D12
+
+**`VrmLoad` matches** (3 aligned before). Read from the `-dS`
+dumps:
+- For GCC the loads through `h` never alias the `$gp` globals. `h` is
+  a copy of the call's `$v0`, so alias.c gives it the hard register as
+  its base, and a register base never conflicts with a symbol. So the
+  stores float free of `h[0]` and `h[1]`, while the original keeps the
+  count's store before `h[1]`'s load and the entries' store after it.
+  The two stores made volatile (`*(volatile int *)&gVrmChunkCount = n;`,
+  and the entries' stored after `k = h[1];`) keep that order. Any two of
+  the count's store, the entries' store and `h[1]`'s read made volatile
+  give the same, as long as the entries' store is one of them.
+- That left `DrawSync`'s `$a0 = 0` under the entries' pointer (`addiu
+  $v1, $s0, 8`). In sched2 the two tie at the top (priority 1, no
+  unit), and the later luid goes lower. In sched1 the pointer lost that
+  tie because its variable `e` was set twice (the entries, then the size
+  cut). sched1's `adjust_priority` only raises a pseudo that is set
+  once, so the pointer kept priority 1 and the move won on the hazard
+  rule. With the size cut written straight into `size` (`size = r -
+  t;`), `e` is set once: sched1 raises it and places it under the move,
+  sched2 keeps that order, and the result is the original's.
