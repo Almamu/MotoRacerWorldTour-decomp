@@ -1729,6 +1729,14 @@ $v1, 2` (chunk_70's `CardDrawGauge`, 121 aligned to 117).
 
 ### Loops
 
+- **A counter times the stride, for an offset set after the loop's
+  constants.** An offset stepped by a constant in the loop (`off +=
+  0x330`) is set to 0 with the code before the loop, ahead of the
+  invariants loop.c hoists. Written as a counter times the stride (`n *
+  0x330`, `n++`), loop.c makes the same running offset of it (a giv), but
+  sets the giv's 0 after the constants it hoisted. chunk_38's `Mr3Start`
+  (the off loop: `i = 0`, the 0x42, the race, then the offset's 0).
+
 - **Which giv the others combine into: the last one, twice.** loop.c
   runs twice (`-frerun-loop-opt`), and in each pass (`-dL`: "giv at N
   combined with giv at M") a loop's address givs are combined into the
