@@ -868,3 +868,31 @@ together with `p` and `p1` pinned to `$t2` and `$v1` gave 14-29. The
 values computed into locals in each of the six orders gave 5-15, the
 asm's operands reversed 13, and `s` reused for the third value 15.
 `*const` on each parameter: no change.
+
+## Group D25c: `CollFaceInsideLocal` (still 5 aligned)
+
+Read in sched1's dump and `tools/localalloc_trace.py`. The background
+colour's three `sra`s are quantities 89 (`p >> 16`, life [10,20)), 90 and
+91 (`p2 >> 16`, [18,20)). 91 is short, so it ranks above 89 and takes
+`$v0`. 89 comes last and gets `$t0`. For the original's registers, 91
+must be allocated once `$v0` (89), `$v1`, `$a2` and `$a3` are taken. That
+needs a life longer than 89's: `p2 >> 16` born first in sched1's order.
+- **The table's `la` after the first `andi`: an unsplit `la` gives the
+  order.** The table declared small through an asm label (`extern const
+  int gSinCos04s asm("gSinCosTable");`, every read as
+  `(&gSinCos04s)[k]`) makes the address one `la`. The order is then the
+  original's (0 opcode runs out of place); `*((p & 0xFFF) + gSinCos04)`
+  for the first read does the same. Both rotate every register (35
+  aligned): the first index's quantity (`andi`/`sll`/`addu`, life [22,30))
+  is now born right after the asm and takes `$v0` first. Its life
+  overlaps the widened range local alloc tries for 89 (birth - 3 to death
+  + 3), so 89 can't have `$v0`. In sched2 the `andi` and the `la` have
+  the same priority (both after the volatile asm), so their order is
+  sched1's `luid`. So an original with the `andi` first in sched2 had it
+  first in sched1 too, and 89 must have reached `$v0` another way.
+- Tried, none under 5: the three values as locals in all six orders,
+  combined with the parameters' load order (all six), the first read's
+  form (`k` in a block, `(k)[T]`, pointer arithmetic) and the unsplit
+  `la`; on top of the unsplit `la`, the values pinned to the original's
+  `$v0`/`$a3`/`$t0` (all eight subsets, 17-38); the values computed into
+  the already pinned `s2` (`$v0`) and `s` (`$t0`) (15-36).
