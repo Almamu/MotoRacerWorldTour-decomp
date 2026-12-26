@@ -65,7 +65,7 @@ globals `D_800C68BC` and `D_800CB3C4`.
 | Function | State | Notes |
 |---|---|---|
 | `func_800574EC` | matches (group D6) | the race restarted |
-| `func_80057814` | parked | a gate passed, the gap shown: registers |
+| `func_80057814` | matches (group D29) | a gate passed, the gap shown |
 | `func_80057B18` | matches | the bikes reset |
 | `func_80057CF4` | matches | a call passed through |
 | `func_80057D14` | matches | a bike's axes from its matrix |
@@ -582,3 +582,27 @@ write-up).
   both uses, as #916's `MotoPoseParts`. Group X1's sweep measured it
   (docs/matching_techniques.md, "Pointers and locals") but left the
   chunk to group D6b; applied here.
+
+## Group D29
+
+- `func_80057814` matches (25 aligned before). Two changes, then one
+  reuse of a variable:
+  - the `do { } while (0)` around `gp->m_01 = other;` (wave 8's sweep)
+    dropped: 25 aligned still, 4 runs out of place, one instruction
+    short;
+  - the place passed with its `'1'` added before the hook's test (`int p
+    = o->m_race->m_placeOf[other] + '1';`): the original adds it in the
+    test's delay slot. 21 aligned, 0 runs out of place, so registers
+    only: `other` in `$t1` where the original has `$a3`, the lap in
+    `$a3` for `$t2`;
+  - that sum written back into `other` (`other = ... + '1';`, passed as
+    the call's fourth argument). `other` then dies into the argument's
+    `$a3`, and global alloc gives it that preference of its own, so the
+    lower-priority `g * 8` and `who` (whose preferences for `$a3` and
+    `$a2` made pass 0 skip them, groups 2 and D5c) no longer keep it
+    out. With `other` in `$a3`, `j`/`w` take `$t1` and the lap `$t2`.
+  Writing the gate index `g` itself as `other` (its `$a3` from the
+  entry) gives `other` the register too, but the row offset `g * 8` then
+  takes `other`'s place in the preferences: 22 aligned with the offset
+  in a local of its own, 60 through a copy of `g`. The two placement blocks (`{ int p2 =
+  ...; gp->m_02 = p2; }`) stay: assigned directly, 4 runs out of place.

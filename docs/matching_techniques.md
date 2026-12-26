@@ -6914,6 +6914,19 @@ two (or two merged into one).
   operands (and the GTE results the macro reads out) in the original's
   registers, written in the original's order, the function matched
   (group D24).
+- **A local skipping the register it wants: reuse it for the call's
+  argument.** A pseudo that conflicts with lower-priority pseudos
+  preferring `$a2`/`$a3` skips both in global alloc's first pass
+  (`regs_someone_prefers`), however high its own priority. If the
+  original's value sits in an argument register and the function ends by
+  passing something derived from it, write that back into the same
+  variable and pass it: the variable then dies into the argument
+  register, which gives it a preference of its own. chunk_35's
+  `func_80057814` keeps `other` (the racer at the other end of a gap,
+  -1 when there is none) in `$a3`; `other = o->m_race->m_placeOf[other]
+  + '1';` before `func_80083380(..., other)` gave it `$a3` and moved
+  the two values it had pushed out (`$t1`, `$t2`) back: 21 aligned to a
+  match (group D29).
 - **A pin's register passed on through copies: pin the one that lost
   it.** Global alloc gives a pseudo copied from a pseudo that dies there
   the source's register preferences (global.c's copy preferences), and a
