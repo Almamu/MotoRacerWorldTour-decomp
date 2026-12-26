@@ -637,3 +637,28 @@ set at the top), then the particle's `+ 0x2584` after the second sum.
   around `k`'s read dropped, `k`'s `lh` moves to the original's place
   after the first spread's loads, but the build is 335 instructions
   (53). None kept.
+
+## Group D64: `ParticlesEmit` (48 to 41 aligned)
+
+Still parked, 336 instructions.
+
+- **The inner loop's `&pos` set first in its body** (`Vector3 *pp =
+  &pos;` before `d`, where it was set at the outer loop's top). Loop
+  hoists it to the inner loop's entry, and reload spills it there, after
+  the `beqz` (the original's `addiu $t5, $sp, 0x10` in its slot, then
+  `sw $t5, 0x90($sp)`). At the outer loop's top CSE had shared it with
+  the pos copy's `&pos`, set at the function's top. The copy now builds
+  its own `&pos` in `$v1`, as the original's: 48 to 41. After `d`'s
+  read, 46; `&pos` written in the call, 72; at the outer loop's top
+  with `KEEP_LIVE_G(pp)` (with `match.h`), 57.
+- Retried with `match.h` included (group D62 found the earlier `OPAQUE`
+  tries had compiled as calls): the clamp through a copy (`int c = s;`,
+  with `OPAQUE(c)`, `KEEP_LIVE(s)` before or after the test, an `else`,
+  a ternary): 42-46, the copy coalesced with `s` or one instruction
+  more; the pos copy as a struct assignment (`pos = *from;`): 72; through
+  a pointer with `OPAQUE` after its first store: 54.
+- Left: the clamp's copy (the original's abs is in `$v0` and the clamped
+  value in `$v1`, set in the branch's delay slot; ours computes it into
+  one register, and the pos copy's loads come after the abs where the
+  original interleaves them), then the particle's `+ 0x2584` after the
+  second sum.

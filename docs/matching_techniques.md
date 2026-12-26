@@ -1457,6 +1457,15 @@ hazard`). Group 3u's readings:
   Written as a fresh pointer (`it = pb + 0x2584`) the add stays below the
   call, but CSE then folds each `&it->field` into `pb + 0x2584 + off`,
   so `pb` stays live and `it` gets a register of its own.
+- **An invariant address set first in an inner loop's body is hoisted to
+  that loop's entry, after its test.** Set before the loop (at the outer
+  loop's top), `pp = &pos` was CSE'd with the function's earlier `&pos`
+  and set once at the top. chunk_06's `ParticlesEmit` (group D64): the
+  original spills its `&pos` right after the inner loop's `beqz` (`addiu
+  $t5, $sp, 0x10` in the slot, `sw $t5, 0x90($sp)`). `Vector3 *pp =
+  &pos;` as the inner loop body's first statement gives that, and the pos
+  copy above it builds its own `&pos` in `$v1`, as the original: 48 to 41
+  aligned (after the `ParticleDef *d` read instead: 46).
   A load the original leaves far above its use, next to the loads before
   it, where ours sits right above its use, points at a variable set
   twice. Look for one of the function's later values in the same
