@@ -1140,3 +1140,26 @@ where the original shifts).
 - The row copied into a pointer `r` for the 0x10 store (`u8 *r = (u8 *)h
   + (i << 1);`, behind `OPAQUE` once or twice, or plain), at the arm's
   top: 41 and up.
+
+## Group D68 (tries, nothing kept)
+
+`func_8008388C` (11 aligned, unchanged). Read from the `-dS -dR
+-fsched-verbose=5` dumps: the c arm is one basic block (the `do`s'
+notes sit inside it). In sched1's output `hw`'s shift (insn 157, raised
+to `7f000001`, set once) is placed last before the second `do`, right
+above that `do`'s first insn, the 0x28 load (219), which every later
+insn of the arm depends on. The 0x10 store's sum (223) depends on 219,
+so it can only come after the load into `$a0`, and `reload_cse_regs`
+then copies the row from `$a1` (the 0x04 store's copy). For the
+original's `addu $a3, $a0` the sum has to be in sched1's output before
+the 0x28 load, that is in the first `do`'s region, while the shift
+stays after the load (it is in the 0x10 statement in the original).
+
+- The 0x10 store's pointer as a local `q` set in the first `do` (set
+  twice `q = h + 2i; q += 8;` or `q = (short *)h; q += i; q += 8;`, once,
+  or once behind `OPAQUE`; plain or pinned to `$a3`; before the 0x08
+  store, after it or after the 0x04 store), the shift written in the
+  0x10 statement: 22 to 66 aligned. With `q` set before the 0x08 store,
+  its sum is the row itself (`addu $t0, $t2, $a3`) and the 0x08 store
+  goes through a copy of it; `q` lives to the 0x10 store, so local alloc
+  gives it `$t0` and `w`, `i` and the rest move a register.
