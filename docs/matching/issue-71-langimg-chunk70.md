@@ -264,3 +264,38 @@ p += 7; ot = gOt + 1; gPacketNext = p; ADD_PRIM(ot, gPacketNext);`, the
 next primitive through `r = p; p += 2; gPacketNext = p; r[2] = tag;`):
 127 aligned, the stepped pointer still a register of its own (`$a1` from
 `$a3`) and the link reading the reloaded global from it.
+
+## Group D35b
+
+`CardDrawGauge` from 78 to 23 aligned (90 to 28 off):
+
+- **The first draw mode's link.** Its temporaries were `$a2`/`$a0` where the
+  original has `$a3`/`$a2`. The original has the line's mode word
+  (`0x42008000`, `$a0`) set right after the link and `r`'s copy (`$a1`).
+  As a plain local `m`, set after `r = d;` and stored as `d[1] = m;`, its
+  life starts next to the asm. With that link written as `ADD_PRIM_E` (no
+  do-while: the loop weighting changed the priorities), the temporaries
+  skip `$a0`/`$a1`, and the five long-lived constants (`0xE1000220`,
+  `0x01000000`, the reloaded packet, two `XY`s) take the original's
+  `$t0`..`$t5`. Each piece is needed: without `m`, 73 aligned; without
+  `ADD_PRIM_E`, 32. When `m` was set before `r`'s copy, its `lui` came
+  first as in the original, but `r` moved out of the temporaries' widened
+  range and they took `$a1` (77 aligned).
+- **Both `r` unpinned, each behind `OPAQUE(r)`.** The second block's `r`
+  pinned to `$a1` was born right after its link and kept that link's
+  `lwl` temporary off `$a1`. Unpinned without `OPAQUE`, CSE folds it into
+  `d` (37). The first block's `r` unpinned changes the entry (the display
+  in `$v0` for `$t0`), but the aligned count stays the same and there are
+  fewer instructions off.
+- **The tail.** The last link as `ADD_PRIM_E` and `gPacketNext += 8;`
+  without its do-while put the epilogue's restores before the step, as
+  in the original. Dropping the do-while alone moved the tail's registers
+  (39).
+
+Left (all scheduling or the entry): the display's register and the
+parameter copies' order at the entry, the first packet pointer and x's
+low half in each other's registers, `0xE1000220`'s `lui`/`ori` after
+`d`'s copy instead of before, and `m`'s `ori` before `r`'s copy instead
+of after. Declaring `u_long c = 0xE1000220;` before `d`'s load fixes the
+entry's order and `0xE1000220`'s, but the first prim's link temporaries
+then take `$a0`/`$v1` (26 aligned, not kept).
