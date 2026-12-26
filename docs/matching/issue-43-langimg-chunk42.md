@@ -43,7 +43,7 @@ globals `D_800CB42C`, `D_800CB450`, `D_800CB454` and `D_800CB474`.
 | Function | State | Notes |
 |---|---|---|
 | `func_800653F4` | matched (group 3n) | each linked bike's target speed and speed |
-| `func_80065954` | parked (group 3i) | the AI bikes steered along their lanes: 654 of 662 built, the original's frame |
+| `func_80065954` | parked (group 3i) | the AI bikes steered along their lanes: 661 of 662 built (group D41), 96 aligned |
 | `func_800663AC` | matched (group 3ac) | the bikes' direction, velocity and matrix |
 | `func_800671EC` | matches | eight vectors cleared |
 | `func_80067230` | matches | the velocity and position set |
@@ -417,3 +417,35 @@ diff). The original computes each `NEXT42`'s `&secs[s]` from `s` again
 register of its own, zeroed with `s` (`addu $s3, $zero, $zero` beside `s =
 0`), so the stop's search and mode 2's steps are laid out 35 and 44
 instructions apart. That is the structure to fix before any pin.
+
+## Group D41: `func_80065954` (150 to 96 aligned)
+
+The structure the opcode diff showed, fixed in turn (661 of 662
+instructions built, from 655):
+
+- `NEXT42`'s steps through an inline taking the section, the index and the
+  point by pointer (`Next42(secs, &s, &pt)`): with the macro, `s << 2` was
+  one expression across all the steps and PRE kept it in a register of its
+  own, inserting `addu $s4, $zero, $zero` where `s = 0` (the `-dG` dump:
+  "PRE: end of bb N, copying expression"); through the inline each step's
+  `&secs[*s]` is computed afresh from `s` (`sll`, `addu`, `sll`, `addu`) as
+  the original's. `OPAQUE(s)` before each step was far worse (309).
+- The stop search as `if (!stop) do { step; } while (!stop);`: the
+  original tests before the loop and again at its bottom; the `while` was
+  entered with a `j` to its bottom test. The loop's test and step read
+  `t->m_lists` (the original copies the table into `$a2` before the loop:
+  a hoisted load made a copy, "A copy of a value in each loop's
+  preheader").
+- r1's and r2's stop flags read once into locals before mode 2's tests
+  (the original loads both `lbu 0xF` there and reuses them): 111 to 96.
+- The last step (on `sn`, `pn`) written out on `&secs[s]`: through the
+  inline on `sn` the section's address is `sn`'s (111 against 130).
+
+Tried: the inline returning `pt` (114; only in the loop 100); `OPAQUE(sn)`
+after `sn = s` (662 built but 104: the asm keeps `sn = s` out of the
+branch's slot); `sn = s` after the section's address (103); the line
+offsets read in other orders (107-119). Left: the last step's `s << 2`
+shared with `sn`'s (one `addu $a3, $zero, $zero` more), `s * 20` and `sn *
+20` in `$s2`/`$s5` the other way round, the original's copy of `pt` in
+`$a0` in the search's delay slots, and `t`/`frac` in `$s5`/`$s7` for
+`$s4`/`$s6`.

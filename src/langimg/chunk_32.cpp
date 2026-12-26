@@ -840,16 +840,22 @@ void func_80052720(void) {
     }
 }
 
-#ifdef NON_MATCHING
+static inline void VecCopyL32(Vector3 *d, Vector3 *s) {
+    int x = s->vx;
+    int y = s->vy;
+    int z = s->vz;
+
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
+}
+
 /* Each bike's detail level for each player's view (by its distance, 4 when unseen), then
  * the bikes drawn for each view at the level the two views agree on. Compiled, not
  * hand-written (docs/matching/issue-33-langimg-chunk32.md, wave 14): the `sub` is
- * MULSHIFT's, the $t1 saved around each call GCC's caller-save. 180 aligned (190 without
- * the three do-whiles, a greedy sweep's): the registers. The pointers stepped to the
- * views' slots and keys take enough of the race's references that it's caller-saved in
- * $t1, as the original's; but the count j still gets $s4 where the original spills it
- * (0x7C), so i, the 1 and the two hoisted constants (0x55555556, 0x1DFFF) are a
- * register off, and the view's pointer has its own slot. */
+ * MULSHIFT's, the $t1 saved around each call GCC's caller-save. The views' tables are
+ * indexed by j, not stepped through pointers: loop.c's givs are the original's stack
+ * slots (group D41). */
 void func_80052868(CModuleMr3 *o, Display *s) {
     int lv[2][5];
     Vector3 w;
@@ -859,14 +865,14 @@ void func_80052868(CModuleMr3 *o, Display *s) {
     int j;
     int n = o->m_488[0].b0 + o->m_488[1].b0;
 
-    Pl32 **pv = (Pl32 **)o->m_43C;
+    for (j = 0; j < 2; j++) {
+        Pl32 *p;
 
-    for (j = 0; j < 2; j++, pv++) {
-        if (o->m_488[j].b0 && *pv) {
+        if (o->m_488[j].b0 && (p = (Pl32 *)o->m_43C[j])) {
             int i;
             Bike32 *b = (Bike32 *)o->m_race->m_entries;
 
-            for (i = 0; i < 5; i++, b++) {
+            for (i = 0; i < 5; b++, i++) {
                 if ((b->m_00 >> 6) & 1) {
                     int l = 4;
                     int old;
@@ -876,15 +882,16 @@ void func_80052868(CModuleMr3 *o, Display *s) {
                                                   o->m_world->m_38, &depth);
 
                         if (hit || b->m_189) {
-                            int ax, ay, az, mx, m2, dist;
+                            int ax, ay, az, mx, dist;
+                            Vector3 *f = &p->m_F8;
 
                             if (hit) {
-                                w = b->m_30->m_64;
+                                VecCopyL32(&w, &b->m_30->m_64);
                             } else {
-                                t = b->m_2B8;
-                                w = t;
+                                VecCopyL32(&t, &b->m_2B8);
+                                VecCopyL32(&w, &t);
                             }
-                            VecSubTo(&d, &w, &(*pv)->m_F8);
+                            VecSubTo(&d, &w, f);
                             ax = d.vx;
                             ay = d.vy;
                             az = d.vz;
@@ -901,13 +908,10 @@ void func_80052868(CModuleMr3 *o, Display *s) {
                             if (mx < ay) {
                                 mx = ay;
                             }
-                            m2 = mx * 2;
                             if (mx < az) {
-                                m2 = az * 2;
+                                mx = az;
                             }
-                            do {
-                                dist = MULSHIFT((m2 + ax + ay + az) / 3, D_800CA948 * 16, 12);
-                            } while (0);
+                            dist = MULSHIFT((mx * 2 + ax + ay + az) / 3, D_800CA948 * 16, 12);
                             if (dist < 0xC000) {
                                 l = 2;
                                 if (n == 1) {
@@ -915,11 +919,15 @@ void func_80052868(CModuleMr3 *o, Display *s) {
                                 }
                             } else if (dist < 0xF000) {
                                 l = 2;
+                            } else if (dist < 0x1E000) {
+                                l = 1;
                             } else {
-                                l = dist < 0x1E000;
+                                l = 0;
                             }
-                            if ((o->m_race->m_1E08 == 4 && b->m_f.m_kind == 1) || b->m_189 ||
-                                (n == 1 && !gGameMode)) {
+                            // The kind as shifts, not m_f.m_kind: GCC folds the bitfield's
+                            // == 1 into andi 0x3E and a compare with 2
+                            if ((o->m_race->m_1E08 == 4 && (int)(b->m_00 << 26) >> 27 == 1) ||
+                                b->m_189 || (n == 1 && !gGameMode)) {
                                 l = 3;
                             }
                         }
@@ -937,29 +945,25 @@ void func_80052868(CModuleMr3 *o, Display *s) {
         }
     }
     {
-        int key = -1;
         Ob32 *obj = 0;
+        int key = -1;
         int i;
         Bike32 *b;
 
-        do {
-            o->m_394 = 0;
-        } while (0);
+        o->m_394 = 0;
         b = (Bike32 *)o->m_race->m_entries;
-        for (i = 0; i < 5; i++, b++) {
+        for (i = 0; i < 5; b++, i++) {
             if ((b->m_00 >> 6) & 1) {
                 void *prev = 0;
 
-                int *pk = o->m_BC;
-
-                for (j = 0; j < 2; j++, pk++) {
+                for (j = 0; j < 2; j++) {
                     if (o->m_488[j].b0) {
                         void *mdl;
 
-                        if (key != *pk) {
+                        if (key != o->m_BC[j]) {
                             DisplayVtEntry *e;
 
-                            key = *pk;
+                            key = o->m_BC[j];
                             e = &s->m_vt[14];
                             obj =
                                 ((Ob32 * (*)(void *, int)) e->m_func)((char *)s + e->m_delta, key);
@@ -968,9 +972,7 @@ void func_80052868(CModuleMr3 *o, Display *s) {
                         if (mdl) {
                             int z;
 
-                            do {
-                                func_8004F828((int)o, (int)o->m_43C[j]);
-                            } while (0);
+                            func_8004F828((int)o, (int)o->m_43C[j]);
                             if (j != 0 && (u32)(lv[j - 1][i] - 2) >= 2) {
                                 prev = 0;
                             }
@@ -998,9 +1000,6 @@ void func_80052868(CModuleMr3 *o, Display *s) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_32", func_80052868);
-#endif
 
 // The text's mode and colours. The font is read into a local between the colour's
 // stores, through an unsized alias: GCC then loads it after the second store, as the original.
