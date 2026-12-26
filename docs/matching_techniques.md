@@ -6428,6 +6428,14 @@ compiled with the chunks' own cc1plus flags:
   local (`grey = 0x808080`), which makes GCC load it before the code word
   as the original does. One pointer for both packets gave the first one
   the second's register.
+  chunk_57's `func_80083618` (16 aligned to matching, group D28) has the
+  same tail after a POLY_F4 and took the same three things: both links as
+  `ADD_PRIM_E`, `q` of its own copied from the reloaded global, `q += 2` in
+  a `do`. With them, two instructions earlier were left: the width's sum
+  and test read its copy `w` where the original reads `v` (`v = r[2]; w =
+  v;`), fixed by `OPAQUE(v)` after the copy. A parked function's old
+  workarounds for the tail (a `do` around the draw mode, `ot` in a `do`)
+  go once the tail has the matched sibling's shape.
   chunk_04's `DashboardDrawSprite` (30 off to matching) took all three links as
   `ADD_PRIM_E`: with the `do`s the ordering table outweighed the texture
   pointer (15 references against 8) and took its `$t1`. Its draw mode
