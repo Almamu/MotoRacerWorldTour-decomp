@@ -334,3 +334,35 @@ all of them (`--fields`: `lhu 0x110` 1/0).
 - `MotoTurn`: 241 -> 205 aligned. The six `m = b->m_motor;` assignments
   dropped and every read written `b->m_motor->...` (no `m` left). One at
   a time they give 219 to 241; all six together 205.
+
+## Group D5e
+
+`func_80032A14` stays at 3 aligned. What puts 0x266 in the `beqz`'s
+slot is not reorg but jump2 (the `-dJ` dump, after sched2). With `== 0`
+first, sched2 still has the original's layout: `bnez` to the other tests,
+then `v0 = 0x266`, the `m_08` store and a `j` to the join. jump2
+cross-jumps the store into the join. It then applies jump.c's "if (...) {
+x = a; goto l; } x = b;" rewrite (`jump_optimize`, just before "If we
+have if (...) x = exp;"): `v0 = 0x266` is the insn before the `goto`, and
+the next arm's first insn, `v0 = 2` for the `== 2` compare, sets the
+same hard register. So it moves `v0 = 0x266` above the `bnez`, inverts
+the `bnez` into a `beqz` to the join and deletes the `j`. reorg then
+fills the `beqz` from before it with `0x266`, and the `m_04` store is
+left in the `lb`'s load slot.
+
+The rewrite needs `temp`, the insn before `x = a`, to be the conditional
+jump. In the original it isn't fired, though every register matches
+(`$v0` for both the 0x266 and the 2), so something there broke one of its
+tests:
+- the insn before `x = a` isn't the conditional jump. With `m_04 = lo;`
+  written in each arm, the `m_04` store sits between them and the original's
+  `bnez` ... `j` with 0x266 in its slot appears (38 off, 6 aligned), but
+  the `bnez` then takes the next test's `v0 = 2` from its target and the
+  store stays in both arms;
+- `x = a`'s notes: only a lone REG_EQUAL/REG_EQUIV of its own value lets
+  the rewrite through (ours has REG_EQUIV 614);
+- `x = b` setting another register: with the targets in a variable `v`
+  stored once, `v` takes `$v1` and `m_58` `$a0`, so the rewrite is
+  blocked and the `bnez`/`j` shape appears (17 aligned), but those are not
+  the original's registers.
+`b->m_58 + 0x266` in the `== 0` arm folds back and changes nothing (3).

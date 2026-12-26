@@ -415,11 +415,12 @@ int func_80087A58(ScreenList *g, int a, int b, int c, int n, int w, int h, int k
 /* The screens laid out: all reset, the edges' set, then the rows by the mode
  * (from the arguments: a row, two sizes). */
 #ifdef NON_MATCHING
-// The original's shape, cases in its order (107 aligned, from 172). `h - (x + 8)` goes through
+// The original's shape, cases in its order (50 aligned, from 172). `h - (x + 8)` goes through
 // Sub59: written in place, fold makes it `(h - 8) - x`, where the original subtracts an `x + 8`
 // that loop.c hoists before each row's loop (with `y + 8` and `w + 12`; the sizes themselves stay
-// on the stack). Left: in mode 1 the original keeps `first` and `rowfirst` on the stack (0x28,
-// 0x2C) where the build keeps them in saved registers, and the registers that follow.
+// on the stack). Each case declares its own `first`, `rowfirst` and `prev`: shared, they were one
+// pseudo each across cases, which kept them in saved registers. Left: mode 1's `rowfirst`, which
+// the original keeps at 0x2C where the build spills `x` there, and the 8 instructions more.
 static inline int Sub59(int a, int b) {
     return a - b;
 }
@@ -427,7 +428,7 @@ static inline int Sub59(int a, int b) {
 int ScreenListSetLayout(ScreenList *g, int force, int mode, va_list ap) {
     int r = 0;
     int i, row, w, h;
-    Screen *t, *prev, *first, *rowfirst;
+    Screen *t, *prev;
 
     if (!g->m_items) {
         goto out;
@@ -473,6 +474,7 @@ int ScreenListSetLayout(ScreenList *g, int force, int mode, va_list ap) {
         }
         switch (mode) {
         case 3: {
+            Screen *first, *rowfirst, *prev;
             int x, y;
 
             va_arg(ap, int);
@@ -534,6 +536,7 @@ int ScreenListSetLayout(ScreenList *g, int force, int mode, va_list ap) {
             break;
         }
         case 1: {
+            Screen *first, *rowfirst;
             int x, y;
 
             va_arg(ap, int);
@@ -617,6 +620,7 @@ int ScreenListSetLayout(ScreenList *g, int force, int mode, va_list ap) {
             break;
         }
         case 0: {
+            Screen *prev, *rowfirst;
             int m, x, y;
 
             m = va_arg(ap, int);

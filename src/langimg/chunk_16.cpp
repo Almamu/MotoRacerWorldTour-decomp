@@ -509,7 +509,9 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_16", MotoTurn);
  * top. Left: the low gear's targets, whose == 0 case the original lays out
  * first (bnez, the m_04 store in its delay slot, then j with 0x266 in its
  * slot); written == 0 first, in any order of the other tests, GCC branches
- * to the join with 0x266 in the beqz's slot instead. */
+ * to the join with 0x266 in the beqz's slot instead: jump2's "x = a; goto l"
+ * rewrite moves the 0x266 above the test, as the next test's 2 is also $v0
+ * (docs/matching/issue-17-langimg-chunk16.md, Group D5e). */
 /* The engine sound channel's range from the speed and the motor, its
  * target set by the bike's state; the wheelie and slide flags at 0x4D8 and
  * 0x4D9, the flag 0x4DA when one ends. */
