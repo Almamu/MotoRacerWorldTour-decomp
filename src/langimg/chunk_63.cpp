@@ -554,7 +554,14 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_63", AnimDrawKind1);
  * 0x3E8 store everything floats up, 849 built but 81 aligned), the camera's
  * matrix built in $s4 (lui $s4, where the original loads through $v0), the
  * depth sum's last adds in $a3 where the original moves to $v1/$v0, and
- * AnimDrawKind1's s/bias order. The
+ * AnimDrawKind1's s/bias order. Group D39, 59 to 57 and 849 built (the
+ * original's count): D_800CBCCC read into a local before the colour stores,
+ * and the depth's last terms summed in the link's index ((z + b - m_10) &
+ * 0x1FF, b one shift statement). The sum still stays in $a3 where the
+ * original's goes to $v1/$v0 (KEEP_LIVE(z) after the link gives the new
+ * registers, but 67). At the top the original's sched2 floats each
+ * global's load up to its register's last use: its registers, more than
+ * its order, are what differ there. The
  * lens product, its quotients and the packet table are AnimDrawKind1's
  * C (the two originals are the same there). */
 /* The scratchpad's words in the loops, read and written through a pointer
@@ -612,13 +619,14 @@ void AnimDrawKind1Lit(Anim *a, MATRIX *m0) {
     GTE_CTC2(m->t[0], 13);
     GTE_CTC2(m->t[1], 14);
     GTE_CTC2(m->t[2], 15);
+    u16 ccc = D_800CBCCC;
     *(int *)0x1F8003F0 = a->m_color | 0x24000000;
     *(int *)0x1F8003F4 = a->m_color | 0x2C000000;
     *(int *)0x1F8003F8 = ((a->m_color & 0xFEFEFE) >> 1) | 0x26000000;
     *(int *)0x1F8003FC = ((a->m_color & 0xFEFEFE) >> 1) | 0x2E000000;
     *(short *)0x1F8003EE = D_800CBCA4->m_06 + 0x20;
     do {
-        *(short *)0x1F8003E8 = D_800CBCCC;
+        *(short *)0x1F8003E8 = ccc;
     } while (0);
     *(int *)0x1F8003DC = D_800CBCB8;
     *(int *)0x1F8003E0 = D_800CBCBC;
@@ -994,12 +1002,9 @@ void AnimDrawKind1Lit(Anim *a, MATRIX *m0) {
                 } while (0);
                 z += tab[(fl >> 14) & 7];
                 z += tab5[(fl >> 22) & 7];
-                b = (fl << 19) & 0xC0000000;
-                b >>= 27;
-                z += b;
-                z -= sub.m_10;
+                b = ((int)((fl << 19) & 0xC0000000)) >> 27;
                 {
-                    u_long *o = ot + (z & 0x1FF);
+                    u_long *o = ot + ((z + b - sub.m_10) & 0x1FF);
 
                     ADD_PRIM63(o, p);
                     p = (u_long *)((u8 *)p + size);

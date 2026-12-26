@@ -2854,6 +2854,22 @@ shows what was rolled.
   337 off by position, group D34), but hoist every address where the
   original hoists only some; which ones it keeps fresh is open.
 
+- **A per-row copy of a stepped value, spilled: a product the inner loop
+  hoists and the outer loop reduces.** When the original keeps an outer
+  loop's stepped offset in a saved register and also stores it to a stack
+  slot at the inner loop's entry, reloading the slot in the inner loop
+  (`sw $s7, 0x18($sp)` before the inner loop, `lw $s4, 0x18($sp)` at each
+  use), the copy is loop.c's: write the offset as the product, not a
+  stepped variable (`py = z->m_14 - h2 + y * h2;`, no `oy += h2`). The
+  inner loop is optimized first and hoists the invariant `y * h2` into a
+  pseudo of its own set before it; the outer loop then strength-reduces
+  that product into a giv (the saved register, stepped by `h2`) and the
+  hoisted pseudo becomes a copy of the giv, which global alloc leaves
+  without a register. Rows stepped by hand (`oy += h2`), `oy = y * h2` per
+  row, or a row-local copy (`int cy = oy;`) are all folded and keep no
+  copy. chunk_61b's `func_8008C884`, its fading grid (group D39, 101 to 86
+  aligned with a greedy sweep after it).
+
 ### Temporaries and folding
 
 - **A sum fold would reassociate, through an inline.** `h - (x + 8)`
