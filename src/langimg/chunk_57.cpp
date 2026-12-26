@@ -234,9 +234,6 @@ void func_800831BC(Txt57 *t, int i, int k, Box57 *w, int flags) {
 
 /* A time written into text i: a colour code, minutes, seconds and
  * hundredths (and a symbol when under a minute). */
-#ifdef NON_MATCHING
-// Registers only (3 off, from 72): the original stores the colour code -0xFF
-// through $t0, where GCC takes $v0.
 void func_80083380(Txt57 *t, int i, int v, int c) {
     char *p = t->m_18[i];
     int col;
@@ -261,7 +258,11 @@ void func_80083380(Txt57 *t, int i, int v, int c) {
             m = 59;
         }
         if (m == 0) {
-            ((UInt57 *)p)->v = -0xFF;
+            // A workaround: the colour code pinned to $t0, the original's (a global
+            // pseudo there, by its register; here a local quantity, which takes $v0).
+            register int w asm("$8") = -0xFF;
+
+            ((UInt57 *)p)->v = w;
             p += 4;
             *p++ = c;
             *p++ = ' ';
@@ -287,9 +288,6 @@ void func_80083380(Txt57 *t, int i, int v, int c) {
     }
     *p = 0;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_57", func_80083380);
-#endif
 
 /* Value i slid back, then forward, as its countdown runs. */
 void func_8008350C(Txt57 *t, int i) {
