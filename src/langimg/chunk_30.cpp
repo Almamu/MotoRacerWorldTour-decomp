@@ -654,10 +654,11 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_30", func_8004D734);
 
 #ifdef NON_MATCHING
 // Written in the shape of chunk_29's func_8004D068 (both turns in one inline, the eye through
-// Apply30), its calls in the original's order. Left (179 off, 111 aligned): the frame and its
-// slots (the original's is 0x10 bigger: it spills the race to its argument slot and the
-// bike's matrix's address to 0x100, and shares the vectors' slots differently) and the
-// registers that follow.
+// Apply30), its calls in the original's order. 27 off, 6 aligned since group D26 (179 and 111
+// before): the frame and its slots are the original's (the vectors declared where the original's
+// slots put them, the copies through VecCopyL30). Left: the scheduling of &x before the first
+// Apply30's VecRotate (the original's is in its delay slot), m_190's register and the last
+// copy of the tail's address.
 // in turned about y by the camera's first angle into o1, then about x by
 // the second into out, the translations carried along
 static inline void Turn2_30(Cam30 *p, MATRIX *in, MATRIX *o1, MATRIX *out) {
@@ -683,9 +684,14 @@ static inline void Turn2_30(Cam30 *p, MATRIX *in, MATRIX *o1, MATRIX *out) {
 /* The camera that follows a bike from behind: the bike's matrix turned by
  * the camera's two angles, the eye from its offset, eased towards it and
  * kept at its distance, then aimed above the bike. */
-int VecShrI(Vector3 *v, int k) __asm__("VecShr");
 void MatRotationYV(MATRIX *m, MATRIX *s) __asm__("MatRotationY");
 // Group X2: MatRotationY called as void (112 -> 111 aligned).
+// Group D26: the frame. The original's slots (0x130 bytes) put bp, op and l at 0x30-0x50 below
+// out, then o1 at 0x80, then a and x at 0x80/0x90 (declared after o1's block, which frees its
+// slot) and w, d, e above them; t2's block reuses w's. The vector copies are VecCopyL30's three
+// loads (a struct copy goes through $t registers), and the second turn's VecRotate/VecAdd are
+// written out (through Apply30, MatTrans30(&t2) was computed before the call and kept in a
+// saved register). 111 to 6 aligned with the two workarounds below.
 void func_8004E99C(CModuleMr3 *o, int i) {
     int k = o->m_470[i];
     Body30 *m = 0;
@@ -707,7 +713,7 @@ void func_8004E99C(CModuleMr3 *o, int i) {
             r = t;
         }
         {
-            Vector3 bp, op, a;
+            Vector3 bp, op, l;
             MATRIX out;
 
             bp = m->m_64;
@@ -719,53 +725,53 @@ void func_8004E99C(CModuleMr3 *o, int i) {
 
                 Turn2_30(p, &r, &o1, &out);
             }
+            Vector3 a, x;
             {
-                Vector3 x, w, d, e;
+                Vector3 w, d, e;
 
-                Apply30(&out, &p->m_148, MatTrans30(&out), &w);
+                // A workaround (group D26's greedy sweep): the turn in a do { } while (0), for the
+                // original's registers (p in $s1, the vectors' addresses after it; 37 to 8 aligned).
+                do {
+                    Apply30(&out, &p->m_148, MatTrans30(&out), &w);
+                } while (0);
                 VecAddTo(&x, &w, pos);
+                // &d through a pointer set before the copy: the original computes it before
+                // VecSubTo (8 to 6 aligned).
+                Vector3 *pd = &d;
+
                 VecCopyL30(&p->m_F8, &x);
                 VecSubTo(&e, &p->m_F8, old);
-                VecDivTo(&d, &e, p->m_188);
-                VecMulToK(&w, p->m_18C, &d);
+                VecDivTo(pd, &e, p->m_188);
+                VecMulToK(&w, p->m_18C, pd);
                 VecAddTo(&x, old, &w);
                 VecCopyL30(&p->m_F8, &x);
                 VecSubTo(&x, &p->m_F8, pos);
                 VecNormalize(&x);
                 VecMul(&x, -p->m_148.vz);
-                VecShrI(&x, 12);
+                VecShr(&x, 12);
                 p->m_F8.vx = pos->vx + x.vx;
-                p->m_F8.vz = pos->vz + x.vz;
+                p->m_F8.vz = bp.vz + x.vz;
             }
             {
                 MATRIX t2;
                 Vector3 c, up, h, f;
 
                 MatRotationYV(&t2, &r);
-                do {
-                    SetVec30(&up, 0, 0, 0x2000);
-                } while (0);
-                Apply30(&t2, &up, MatTrans30(&t2), &c);
-                // In a do (the sweep's; 116 to 111 aligned)
-                do {
-                    a = c;
-                } while (0);
+                SetVec30(&up, 0, 0, 0x2000);
+                VecRotate(&t2, &up, &c);
+                VecAdd(&c, MatTrans30(&t2));
+                VecCopyL30(&a, &c);
                 SetVec30(&h, 0, p->m_190, 0);
                 VecAddTo(&up, pos, &h);
-                do {
-                    VecAddTo(&c, &up, &a);
-                } while (0);
-                {
-                    Vector3 l = c;
-
-                    VecSubTo(&f, &l, &p->m_11C);
-                    VecMulToK(&h, 2, &f);
-                    VecDivTo(&up, &h, 3);
-                    VecAddTo(&c, &p->m_11C, &up);
-                    l = c;
-                    VecCopyL30(&p->m_11C, &c);
-                    func_80078458(p, &l);
-                }
+                VecAddTo(&c, &up, &a);
+                VecCopyL30(&l, &c);
+                VecSubTo(&f, &l, &p->m_11C);
+                VecMulToK(&h, 2, &f);
+                VecDivTo(&up, &h, 3);
+                VecAddTo(&c, &p->m_11C, &up);
+                VecCopyL30(&l, &c);
+                VecCopyL30(&p->m_11C, &l);
+                func_80078458(p, &l);
             }
         }
         p->m_140 = o->m_400[i];

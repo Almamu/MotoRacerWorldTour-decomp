@@ -57,7 +57,7 @@ globals.
 |---|---|---|
 | `func_8004D560` | matches | a camera from its bike |
 | `func_8004D734` | asm | 1185 instructions |
-| `func_8004E99C` | parked | the camera that follows a bike from behind: the frame (179 off, 111 aligned) |
+| `func_8004E99C` | parked | the camera that follows a bike from behind: scheduling (27 off, 6 aligned) |
 | `func_8004EE10` | matches | a camera along the path |
 | `func_8004F0C4` | matches | each camera by its mode |
 
@@ -229,3 +229,41 @@ declarations gives the same code (258): CSE places the `addiu`s itself.
 Tried next: one function-level pair of pointers, assigned in both blocks,
 so the spilled `&c->m_104` is one pseudo over the whole function. That is
 worse: 394 aligned with both blocks, 266 with only the second.
+
+## Group D26: `func_8004E99C` (111 to 6 aligned)
+
+The frame first. The original's 0x130 bytes, read from the calls'
+addresses: `r` at 0x10, the turned matrix `t` then `bp` at 0x30, `op`
+0x40, a vector at 0x50 (the one passed to `func_80078458`), `out` 0x60,
+`o1` 0x80 (with `Turn2_30`'s matrices and angles above it), then `a` at
+0x80 and `x` at 0x90 (so `o1`'s slot is free again), `w`, `d`, `e` at
+0xA0-0xC0, and in the last block `t2` at 0xA0 (`w`'s slot), `c`, `up`,
+`h`, `f` at 0xC0-0xF0, the spilled `&r` at 0x100. Written so: `l`
+declared with `bp` and `op`, `Vector3 a, x;` declared after `o1`'s block
+(a C++ declaration mid-block takes its slot there, matching_techniques.md,
+"A slot held below a later block"), and the `{ w, d, e }` block after it.
+The vector copies (`a = c`, `l = c`) as `VecCopyL30`: the original loads
+three words into `$v0`, `$v1`, `$a2`/`$a3`; a struct assignment goes
+through `$t3`, `$t0`, `$t1` (285 instructions, the original's length).
+Then the old `do { } while (0)`s around `SetVec30(&up, ...)` and
+`VecAddTo(&c, &up, &a)` were in the way (81 aligned with them, 42 without),
+and the second turn's `Apply30(&t2, &up, MatTrans30(&t2), &c)` written
+out as `VecRotate` and `VecAdd`: through the inline its third argument
+is evaluated before the call and kept in a saved register, where the
+original computes `sp + 0xB4` after it (37). `pos->vz` as `bp.vz` (the
+original reads it off `$sp`). A greedy `tools/sweep.py` pass then put
+the first `Apply30` in a `do { } while (0)` (8: `p` takes `$s1` and the
+three addresses after it `$s2`, as the original, where `p` had `$s2`;
+pinning `p` to `$s1` instead moved everything, 44), and `&d` through a
+pointer set before `VecCopyL30(&p->m_F8, &x)` (6: the original computes
+it before `VecSubTo`'s call). `VecShrI` (the `int`-returning alias) is no
+longer needed and went; `MatRotationYV` (the `void` alias) still is (14
+without it).
+
+Left (6): the original computes `&x` (`$s3`) in the first `VecRotate`'s
+delay slot, with `&w` set before the `jal`; ours fills the slot with
+`&w` and sets `&x` after `VecAdd` (a pointer to `x` set before the
+`do`: 9, inside it after the turn: 42); `m_190` loaded into `$v1` for
+the original's `$v0` (a `do` around its `SetVec30`: 16); and in the
+tail the copy of `o + i * 4` into `$s7` is scheduled after the second
+store (each of the three stores in a `do`: 60 to 67).

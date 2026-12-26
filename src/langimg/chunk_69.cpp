@@ -1,4 +1,5 @@
 #include "common.h"
+#include "match.h"
 #include "psyq.h"
 #include "langimg/frame.h"
 #include "langimg/display.h"
@@ -381,7 +382,7 @@ void MenuActionPignon(Scene *o, int a, WidgetStepper *r) {
 }
 
 #ifdef NON_MATCHING
-// The speed graph: the frame, both rows of ticks and the curve with its draw modes in the original's order; the original keeps the corners and the last point in temporaries after the two calls (a frame of 0x30), GCC one of them in a saved register more (0x38), which shifts everything (123 off aligned, from 173: six statements in do { } while (0) and p[5] stored before p[4], greedy sweeps).
+// The speed graph: the frame, both rows of ticks and the curve with its draw modes in the original's order (122 off aligned, 157 by position since group D26's barrier; from 173: six statements in do { } while (0) and p[5] stored before p[4], greedy sweeps). Left: the corners' copies (the original computes the width and height from the loaded x0/y0 and the frame from the copies lx/ly; here the copies are CSE's heads) and the registers and schedule that follow.
 void MenuBdVitesseDraw(Scene *o) {
     ScenePage *v = o->m_page;
     Scr69 *g = (Scr69 *)v->m_data;
@@ -392,6 +393,10 @@ void MenuBdVitesseDraw(Scene *o) {
     if (stricmp(v->m_name, D_800C92CC)) {
         return;
     }
+    // A workaround (group D26): the original leaves the test's delay slot empty (a nop) and
+    // computes &c[0] after it; the barrier keeps reorg from taking the addiu into the slot,
+    // which gives the original's length (257) and 235 to 157 off by position (123 to 122 aligned).
+    DELAY_SLOT_BARRIER();
     CobjetScreenPosition(&gCamera->m_view, (Cobjet *)g->m_9C, (long *)&c[0]);
     CobjetScreenPosition(&gCamera->m_view, (Cobjet *)g->m_A0, (long *)&c[2]);
     x0 = c[0];
