@@ -168,7 +168,7 @@ but not the order) and the two copies of `g + i * 4` with `$v0` and
 `func_8004BA04` (the course's records: five times with their names and the
 best lap, drawn between the display's virtual calls) is written and
 parked. The calls, the strings, the colour changes (an inline that sets
-`D_800C89D8` only when it differs) and the stack slots are the original's;
+`gFontColour` only when it differs) and the stack slots are the original's;
 the display's no-argument calls and its one call taking 0 need two vtable
 entry types. Left is the record loop: the original steps two pointers (the
 time at +4 and the name at +8, in `$s4` and `$s3`) and keeps `y` in `$s0`;
@@ -249,7 +249,7 @@ it is closer. Counts are position / aligned, before -> after.
 Swaps that moved a store or a read across a call it feeds were dropped
 (checked against the original's order).
 
-- `func_8004BA04`: 257/104 -> 271/58, the `func_80080F30(font,
+- `func_8004BA04`: 257/104 -> 271/58, the `FontDrawText(font,
   b->m_04[i].m_name, 0x1E, y)` call in a `do { } while (0)`.
 - `func_8004B4B0`: 100/79 -> 212/65: the `gGameSeats[i].m_00` store in a
   `do { } while (0)` and `n1 = 1` after `D_800CB2C8 = 1`.
@@ -375,7 +375,7 @@ Swaps that moved a store or a read across a call it feeds were dropped
   m_name[0]` or `(char *)&...m_time + 4`, the time through the name's
   pointer, sweep's swap/dowhile/split. Worse: the time as a stepped
   pointer too (6 aligned), the name's pointer set before the
-  `D_800C89D0` block (228), the `do { } while (0)` around the first
+  `gFontFlags` block (228), the `do { } while (0)` around the first
   call dropped (7 aligned).
 - Why the giv form loses: references are weighted by loop depth, and the
   names' giv is used in the first call, inside the `do { } while (0)`

@@ -1,6 +1,6 @@
-nonmatching func_80080040, 0x384
+nonmatching FontDraw, 0x384
 
-glabel func_80080040
+glabel FontDraw
     /* 6E850 80080040 B8FFBD27 */  addiu      $sp, $sp, -0x48
     /* 6E854 80080044 3800B6AF */  sw         $s6, 0x38($sp)
     /* 6E858 80080048 5800B68F */  lw         $s6, 0x58($sp)
@@ -21,12 +21,12 @@ glabel func_80080040
     /* 6E894 80080084 2188A000 */  addu       $s1, $a1, $zero
     /* 6E898 80080088 BB002012 */  beqz       $s1, .L80080378
     /* 6E89C 8008008C 21208002 */   addu      $a0, $s4, $zero
-    /* 6E8A0 80080090 E042908F */  lw         $s0, %gp_rel(D_800C89D0)($gp)
+    /* 6E8A0 80080090 E042908F */  lw         $s0, %gp_rel(gFontFlags)($gp)
     /* 6E8A4 80080094 00000000 */  nop
     /* 6E8A8 80080098 30000232 */  andi       $v0, $s0, 0x30
     /* 6E8AC 8008009C 0A004010 */  beqz       $v0, .L800800C8
     /* 6E8B0 800800A0 00030232 */   andi      $v0, $s0, 0x300
-    /* 6E8B4 800800A4 F100020C */  jal        func_800803C4
+    /* 6E8B4 800800A4 F100020C */  jal        FontTextWidth
     /* 6E8B8 800800A8 21206002 */   addu      $a0, $s3, $zero
     /* 6E8BC 800800AC 10000332 */  andi       $v1, $s0, 0x10
     /* 6E8C0 800800B0 02006010 */  beqz       $v1, .L800800BC
@@ -48,12 +48,12 @@ glabel func_80080040
     /* 6E8F0 800800E0 21C84002 */  addu       $t9, $s2, $zero
     /* 6E8F4 800800E4 18007E26 */  addiu      $fp, $s3, 0x18
     /* 6E8F8 800800E8 00240400 */  sll        $a0, $a0, 16
-    /* 6E8FC 800800EC EC428C8F */  lw         $t4, %gp_rel(D_800C89DC)($gp)
+    /* 6E8FC 800800EC EC428C8F */  lw         $t4, %gp_rel(gFontPrimColour)($gp)
     /* 6E900 800800F0 02006D92 */  lbu        $t5, 0x2($s3)
     /* 6E904 800800F4 01006292 */  lbu        $v0, 0x1($s3)
     /* 6E908 800800F8 06007092 */  lbu        $s0, 0x6($s3)
-    /* 6E90C 800800FC F042858F */  lw         $a1, %gp_rel(D_800C89E0)($gp)
-    /* 6E910 80080100 F4428387 */  lh         $v1, %gp_rel(D_800C89E4)($gp)
+    /* 6E90C 800800FC F042858F */  lw         $a1, %gp_rel(gFontSpacing)($gp)
+    /* 6E910 80080100 F4428387 */  lh         $v1, %gp_rel(gFontPalette)($gp)
     /* 6E914 80080104 1800A4AF */  sw         $a0, 0x18($sp)
     /* 6E918 80080108 2110A201 */  addu       $v0, $t5, $v0
     /* 6E91C 8008010C FFFF4224 */  addiu      $v0, $v0, -0x1
@@ -200,7 +200,7 @@ glabel func_80080040
     /* 6EB30 80080320 01003126 */   addiu     $s1, $s1, 0x1
     /* 6EB34 80080324 00E1053C */  lui        $a1, (0xE1000200 >> 16)
     /* 6EB38 80080328 0002A534 */  ori        $a1, $a1, (0xE1000200 & 0xFFFF)
-    /* 6EB3C 8008032C E4428493 */  lbu        $a0, %gp_rel(D_800C89D4)($gp)
+    /* 6EB3C 8008032C E4428493 */  lbu        $a0, %gp_rel(gFontMode)($gp)
     /* 6EB40 80080330 16006296 */  lhu        $v0, 0x16($s3)
     /* 6EB44 80080334 0001033C */  lui        $v1, (0x1000000 >> 16)
     /* 6EB48 80080338 000023AD */  sw         $v1, 0x0($t1)
@@ -241,4 +241,4 @@ glabel func_80080040
     /* 6EBC8 800803B8 2000B08F */  lw         $s0, 0x20($sp)
     /* 6EBCC 800803BC 0800E003 */  jr         $ra
     /* 6EBD0 800803C0 4800BD27 */   addiu     $sp, $sp, 0x48
-endlabel func_80080040
+endlabel FontDraw

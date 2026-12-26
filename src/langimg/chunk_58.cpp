@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/font.h"
 #include "psyq.h"
 #include "langimg/ui.h"
 #include "langimg/screen.h"
@@ -714,13 +715,7 @@ struct Model58 {
 };
 // A flat model shown on the screen, and its two lines of text (0x5C bytes,
 // chunk_32's Cam32)
-extern int D_800C89D0;
-extern u8 D_800C89D4, D_800C89D5;
-extern int D_800C89D8;
-extern "C" {
-void func_80080F8C(void);
-void func_80080040(void *font, char *text, int x, int y, int f);
-}
+extern "C" {}
 
 static inline void Ident58(MATRIX *m) {
     m->m[0][0] = 0x1000;
@@ -840,20 +835,20 @@ extern "C" void func_800865B4(Mr3Pic *o) {
     }
     x = o->m_14.vx + gScreen->m_left;
     y = o->m_14.vy + gScreen->m_top;
-    if (D_800C89D4 != 8 || D_800C89D5 != 0) {
-        D_800C89D4 = 8;
-        D_800C89D5 = 0;
-        func_80080F8C();
+    if (gFontMode != 8 || gFontGrey != 0) {
+        gFontMode = 8;
+        gFontGrey = 0;
+        FontSetColour();
     }
-    if (D_800C89D8 != 0x808080) {
-        D_800C89D8 = 0x808080;
-        func_80080F8C();
+    if (gFontColour != 0x808080) {
+        gFontColour = 0x808080;
+        FontSetColour();
     }
-    D_800C89D0 = 16;
-    func_80080040(o->m_38, o->m_30, x, y, 0);
-    D_800C89D0 = 0;
-    func_80080040(o->m_3C, o->m_34, o->m_14.vz + gScreen->m_left + o->m_2C,
-                  o->m_14.pad + gScreen->m_top, 0);
+    gFontFlags = 16;
+    FontDraw((Font *)o->m_38, o->m_30, x, y, 0);
+    gFontFlags = 0;
+    FontDraw((Font *)o->m_3C, o->m_34, o->m_14.vz + gScreen->m_left + o->m_2C,
+             o->m_14.pad + gScreen->m_top, 0);
 }
 #else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_58", func_800865B4);

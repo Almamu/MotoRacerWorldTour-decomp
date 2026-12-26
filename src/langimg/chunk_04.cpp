@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/font.h"
 #include "langimg/seq.h"
 #include "langimg/mr3.h"
 #include "langimg/ui.h"
@@ -11,18 +12,12 @@
 
 extern "C" {
 
-extern u8 D_800C885C;  // the text's mode
-extern u8 D_800C885D;  // its brightness
-extern int D_800C8860; // its colour
-extern int D_800C89D0;
-extern u8 D_800C89D4; // the font's size
-extern u8 D_800C89D5;
-extern int D_800C89D8;
+extern u8 D_800C885C;     // the text's mode
+extern u8 D_800C885D;     // its brightness
+extern int D_800C8860;    // its colour
 extern int D_800CBD58;    // the font
 extern char D_800C498C[]; // "%d"
 extern "C" int sprintf(char *buf, const char *fmt, ...);
-void func_80080F8C(void);
-void func_80080040(int font, char *s, int x, int y, int *h);
 extern u8 *D_800CC030[];        // the textures, by id
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 
@@ -289,21 +284,21 @@ void DashboardDraw(Dashboard *r, int wide) {
     D_800C885C = 4;
     D_800C885D = 0x80;
     D_800C8860 = 0xFFFFFF;
-    D_800C89D0 = 0;
-    if (D_800C89D4 != 8 || D_800C89D5) {
-        D_800C89D4 = 8;
-        D_800C89D5 = 0;
-        func_80080F8C();
+    gFontFlags = 0;
+    if (gFontMode != 8 || gFontGrey) {
+        gFontMode = 8;
+        gFontGrey = 0;
+        FontSetColour();
     }
-    if (D_800C89D8 != 0xFFFF) {
-        D_800C89D8 = 0xFFFF;
-        func_80080F8C();
+    if (gFontColour != 0xFFFF) {
+        gFontColour = 0xFFFF;
+        FontSetColour();
     }
     {
         /* the font through a pointer: the original reads it there */
         int *font = &D_800CBD58;
 
-        func_80080040(*font, buf, r->m_x + x - 2, r->m_y + y - 11, h);
+        FontDraw((Font *)*font, buf, r->m_x + x - 2, r->m_y + y - 11, (short *)h);
     }
     if (wide) {
         DashboardDrawSprite(r, 0x9B, 0x1B, 0x12, -1, 0x1000, 0x808080);

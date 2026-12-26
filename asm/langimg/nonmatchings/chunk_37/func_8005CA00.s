@@ -170,7 +170,7 @@ glabel func_8005CA00
     /* 4B480 8005CC70 80180300 */  sll        $v1, $v1, 2
     /* 4B484 8005CC74 21187000 */  addu       $v1, $v1, $s0
     /* 4B488 8005CC78 0000648C */  lw         $a0, 0x0($v1)
-    /* 4B48C 8005CC7C F100020C */  jal        func_800803C4
+    /* 4B48C 8005CC7C F100020C */  jal        FontTextWidth
     /* 4B490 8005CC80 02001224 */   addiu     $s2, $zero, 0x2
     /* 4B494 8005CC84 C6032696 */  lhu        $a2, 0x3C6($s1)
     /* 4B498 8005CC88 CA032396 */  lhu        $v1, 0x3CA($s1)

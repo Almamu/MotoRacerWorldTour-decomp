@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/font.h"
 #include "langimg/frame.h"
 #include "langimg/timer.h"
 #include "langimg/menu.h"
@@ -12,14 +13,10 @@ extern int gSceneKeyTakenArr[2] __asm__("gSceneKeyTaken");
 
 extern "C" {
 int sprintf(char *buf, const char *fmt, ...);
-extern int D_800C89D0;
-extern u8 D_800C89D4, D_800C89D5;
 extern u8 D_800C885C, D_800C885D;
 extern void *D_800C8C0C;
 void func_80077BE4(void *img, int a, int x, int y);
 void *func_80086A38(void *b, int id);
-void func_80080F30(void *font, void *t, int x, int y);
-void func_80080F8C(void);
 }
 
 // ui.h's ADD_PRIM: links packet p in at ordering table entry ot (lwl/swl on the links' 3 bytes)
@@ -695,11 +692,11 @@ void SceneDrawButtons(Scene *g) {
             } else {
                 v = g->m_page;
             }
-            D_800C89D0 = 0x100;
-            if (D_800C89D4 || D_800C89D5 != 0x80) {
-                D_800C89D4 = 0;
-                D_800C89D5 = 0x80;
-                func_80080F8C();
+            gFontFlags = 0x100;
+            if (gFontMode || gFontGrey != 0x80) {
+                gFontMode = 0;
+                gFontGrey = 0x80;
+                FontSetColour();
             }
             D_800C885C = 0;
             D_800C885D = 0x80;
@@ -707,7 +704,7 @@ void SceneDrawButtons(Scene *g) {
                 func_80077BE4(img, 0x120, g->m_C8, g->m_D4);
                 t = func_80086A38(D_800C8C0C, g->m_18);
                 if (t) {
-                    func_80080F30(font, t, g->m_C8 + 5, g->m_D4);
+                    FontDrawText(font, t, g->m_C8 + 5, g->m_D4);
                 }
             }
             found = 0;
@@ -724,7 +721,7 @@ void SceneDrawButtons(Scene *g) {
                 }
                 t = func_80086A38(D_800C8C0C, g->m_1C);
                 if (t) {
-                    func_80080F30(font, t, g->m_D0 + 5, g->m_D4);
+                    FontDrawText(font, t, g->m_D0 + 5, g->m_D4);
                 }
             }
             found2 = 0;
@@ -764,7 +761,7 @@ void SceneDrawButtons(Scene *g) {
                     t = func_80086A38(D_800C8C0C, g->m_20);
                 }
                 if (t) {
-                    func_80080F30(font, t, g->m_CC + 5, g->m_D4);
+                    FontDrawText(font, t, g->m_CC + 5, g->m_D4);
                 }
             }
             if (g->m_C4) {

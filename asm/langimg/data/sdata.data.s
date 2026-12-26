@@ -8455,81 +8455,81 @@ dlabel D_800C896C
     /* B71DC 800C89CC 00000000 */ .word 0x00000000
 enddlabel D_800C896C
 
-nonmatching D_800C89D0
+nonmatching gFontFlags
 
-dlabel D_800C89D0
+dlabel gFontFlags
     /* B71E0 800C89D0 00000000 */ .word 0x00000000
-enddlabel D_800C89D0
+enddlabel gFontFlags
 
-nonmatching D_800C89D4
+nonmatching gFontMode
 
-dlabel D_800C89D4
+dlabel gFontMode
     /* B71E4 800C89D4 */ .byte 0x00
-enddlabel D_800C89D4
+enddlabel gFontMode
 
-nonmatching D_800C89D5
+nonmatching gFontGrey
 
-dlabel D_800C89D5
+dlabel gFontGrey
     /* B71E5 800C89D5 */ .byte 0x00
     /* B71E6 800C89D6 */ .byte 0x00
     /* B71E7 800C89D7 */ .byte 0x00
-enddlabel D_800C89D5
+enddlabel gFontGrey
 
-nonmatching D_800C89D8
+nonmatching gFontColour
 
-dlabel D_800C89D8
+dlabel gFontColour
     /* B71E8 800C89D8 */ .byte 0x00
-enddlabel D_800C89D8
+enddlabel gFontColour
 
-nonmatching D_800C89D9
+nonmatching gFontColourG
 
-dlabel D_800C89D9
+dlabel gFontColourG
     /* B71E9 800C89D9 */ .byte 0x00
-enddlabel D_800C89D9
+enddlabel gFontColourG
 
-nonmatching D_800C89DA
+nonmatching gFontColourB
 
-dlabel D_800C89DA
+dlabel gFontColourB
     /* B71EA 800C89DA */ .byte 0x00
     /* B71EB 800C89DB */ .byte 0x00
-enddlabel D_800C89DA
+enddlabel gFontColourB
 
-nonmatching D_800C89DC
+nonmatching gFontPrimColour
 
-dlabel D_800C89DC
+dlabel gFontPrimColour
     /* B71EC 800C89DC 00000000 */ .word 0x00000000
-enddlabel D_800C89DC
+enddlabel gFontPrimColour
 
-nonmatching D_800C89E0
+nonmatching gFontSpacing
 
-dlabel D_800C89E0
+dlabel gFontSpacing
     /* B71F0 800C89E0 FFFFFFFF */ .word 0xFFFFFFFF
-enddlabel D_800C89E0
+enddlabel gFontSpacing
 
-nonmatching D_800C89E4
+nonmatching gFontPalette
 
-dlabel D_800C89E4
+dlabel gFontPalette
     /* B71F4 800C89E4 */ .short 0xFFFF
     /* B71F6 800C89E6 */ .short 0x0000
-enddlabel D_800C89E4
+enddlabel gFontPalette
 
-nonmatching D_800C89E8
+nonmatching gFontTable
 
-dlabel D_800C89E8
+dlabel gFontTable
     /* B71F8 800C89E8 00000000 */ .word 0x00000000
-enddlabel D_800C89E8
+enddlabel gFontTable
 
-nonmatching D_800C89EC
+nonmatching gFontBlink
 
-dlabel D_800C89EC
+dlabel gFontBlink
     /* B71FC 800C89EC 00000000 */ .word 0x00000000
-enddlabel D_800C89EC
+enddlabel gFontBlink
 
-nonmatching D_800C89F0
+nonmatching gFontBlinkFalling
 
-dlabel D_800C89F0
+dlabel gFontBlinkFalling
     /* B7200 800C89F0 00000000 */ .word 0x00000000
-enddlabel D_800C89F0
+enddlabel gFontBlinkFalling
 
 nonmatching gRacePanel
 
@@ -9079,11 +9079,11 @@ dlabel gSubdivQuadSplit
     /* B759B 800C8D8B */ .byte 0x00
 enddlabel gSubdivQuadSplit
 
-nonmatching D_800C8D8C
+nonmatching gKernTables
 
-dlabel D_800C8D8C
+dlabel gKernTables
     /* B759C 800C8D8C 00000000 */ .word 0x00000000
-enddlabel D_800C8D8C
+enddlabel gKernTables
 
 nonmatching gScreen
 

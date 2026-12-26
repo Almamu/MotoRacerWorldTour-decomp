@@ -57,7 +57,7 @@ struct HudItem {
     short m_sx, m_sy;           // 0x34: its place on the screen
     int m_colour;               // 0x38
     int m_align;                // 0x3C
-    short m_40, m_42;           // what the drawers keep at D_800C89D4-5 and D_800C885C-D
+    short m_40, m_42;           // what the drawers keep at gFontMode, gFontGrey and D_800C885C-D
     int m_mask; // 0x44: shown while the module running has one of these bits (its m_04)
 };
 

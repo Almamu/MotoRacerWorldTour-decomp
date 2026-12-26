@@ -440,9 +440,9 @@ void func_800481E0(CModuleMenu *o) {
         __builtin_delete(o->m_A0);
         o->m_A0 = 0;
     }
-    if (D_800C89E8) {
-        func_8008107C(D_800C89E8, 3);
-        D_800C89E8 = 0;
+    if (gFontTable) {
+        KeyTableDelete(gFontTable, 3);
+        gFontTable = 0;
     }
     if ((a = o->m_A4)) {
         if (a->m_sounds) {

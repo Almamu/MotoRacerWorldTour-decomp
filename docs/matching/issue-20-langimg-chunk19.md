@@ -7,7 +7,7 @@ kind, owner, name and values):
 - an entry's value refreshed from `ScriptEval`;
 - a choice moved up or down and shown, or cleared (`WidgetTextSelect`:
   the slot's letter set from the choice through chunk_55's
-  `func_800804B8`);
+  `FontToSymbol`);
 - a slot's letter stepped through `'A'`-`'g'`;
 - a table of menus walked for those of a kind.
 

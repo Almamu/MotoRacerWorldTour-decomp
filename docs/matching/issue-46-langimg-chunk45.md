@@ -139,7 +139,7 @@ both.
   (`o` to `$t1`, `dt` to `$a2`) because the target takes `$a0` (it
   conflicts with locals there, so `o`'s preference for `$a0` is dropped):
   GCC does that as written. The rest: the target read again before the
-  last test (`tgt = o->m_18;`, as `func_800806D4`'s flags) gives the
+  last test (`tgt = o->m_18;`, as `FontDrawEditing`'s flags) gives the
   original's copy of it into `$t2` in the first test's delay slot; the
   `MULSHIFT` and the division as two statements (`step = MULSHIFT(...);
   step /= (o->m_14 - tgt) * 38;`) the copy of the product into `$a0`; the

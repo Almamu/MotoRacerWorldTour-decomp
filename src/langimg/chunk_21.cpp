@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/font.h"
 #include "langimg/script.h"
 #include "langimg/cobjet.h"
 #include "langimg/seq.h"
@@ -319,7 +320,6 @@ void SceneSetLayer(Scene *s, int mode, SceneLayerSet *p) {
 // and item in each other's registers.
 extern "C" {
 void func_8008CE34(SceneLayer *z);
-void func_80080678(void);
 void CobjetAnglesClear(void);
 void func_8008C83C(SceneLayer *z, int *a, int *b, int *c, int *d);
 extern int gSceneKeyTaken;
@@ -397,7 +397,7 @@ void SceneFrame(Scene *s) {
     }
     k = &s->m_layer;
     func_8008CE34(k);
-    func_80080678();
+    FontBlinkUpdate();
     switch (s->m_state) {
     case 0:
     case 5:

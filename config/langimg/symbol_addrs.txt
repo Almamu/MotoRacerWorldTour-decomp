@@ -1542,6 +1542,53 @@ MatRotationSV_41 = 0x80064310; // type:func
 MatRotationSV_44 = 0x8006973C; // type:func
 PosFromVec_51 = 0x80077BC8; // type:func
 
+// The fonts and their texts (chunk_55, include/langimg/font.h; docs/formats/vrm.md,
+// "FNTS"): texts measured and drawn a sprite per glyph, kerned by the font's pairs
+// or table or by the language file's kerning tables (KernTableGet, chunk_56), in
+// the colour and alignment the gFont globals set; and the table of keys and values
+// (KeyTable, chunks 55-56) the menus keep their fonts in. Plain names: no class
+// is known
+FontSetKerning = 0x8007F2AC; // type:func
+FontKernPair = 0x8007F2C8; // type:func
+FontLineWidthKerned = 0x8007F33C; // type:func
+FontTextSizeKerned = 0x8007F5E8; // type:func
+FontDrawKerned = 0x8007F948; // type:func
+FontDraw = 0x80080040; // type:func
+FontTextWidth = 0x800803C4; // type:func
+FontToSymbol = 0x800804B8; // type:func
+FontFromSymbol = 0x80080598; // type:func
+FontBlinkUpdate = 0x80080678; // type:func
+FontDrawEditing = 0x800806D4; // type:func
+FontDrawText = 0x80080F30; // type:func
+FontSetColour = 0x80080F8C; // type:func
+KeyTableInit = 0x8008106C; // type:func
+KeyTableDelete = 0x8008107C; // type:func
+KeyTableFree = 0x800810C0; // type:func
+KeyTableAlloc = 0x80081154; // type:func
+KeyTableAdd = 0x800811C4; // type:func
+KeyTableRemoveAt = 0x8008123C; // type:func
+KeyTableFind = 0x80081270; // type:func
+KeyTableFirstFree = 0x800812C4; // type:func
+KeyTableKey = 0x80081318; // type:func
+KernTableGet = 0x80081330; // type:func
+gFontFlags = 0x800C89D0;
+gFontMode = 0x800C89D4;
+gFontGrey = 0x800C89D5;
+gFontColour = 0x800C89D8;
+gFontColourG = 0x800C89D9;
+gFontColourB = 0x800C89DA;
+gFontPrimColour = 0x800C89DC;
+gFontSpacing = 0x800C89E0;
+gFontPalette = 0x800C89E4;
+gFontTable = 0x800C89E8;
+gFontBlink = 0x800C89EC;
+gFontBlinkFalling = 0x800C89F0;
+gKernTables = 0x800C8D8C;
+gFontBoxX = 0x800CBCD8;
+gFontBoxY = 0x800CBCDA;
+gFontBoxW = 0x800CBCDC;
+gFontBoxH = 0x800CBCDE;
+
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),
 // the rest come from the psx_psyq_signatures database (tools/psyq_sigs.py).

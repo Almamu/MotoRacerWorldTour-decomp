@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/font.h"
 #include "langimg/frame.h"
 #include "langimg/display.h"
 #include "langimg/screen.h"
@@ -56,9 +57,6 @@ void *memset(void *d, int c, int n);
 void __builtin_delete(void *p);
 void __builtin_vec_delete(void *p);
 
-int func_80081270(List56 *l, int key);
-int func_800812C4(List56 *l);
-int func_80081318(List56 *l, int i);
 void *func_8008142C(void *p);
 Obj56 *func_800815B0(Obj56 *o);
 void func_800815D8(Obj56 *o);
@@ -186,11 +184,6 @@ struct Row56 {
     RaceEntry *m_04;
     int m_08;
 };
-// A span of a column: where it starts, and its value
-struct Span56 {
-    u8 m_00;
-    s8 m_01;
-};
 struct Map56 {
     void *m_00;
     void *m_04;
@@ -206,15 +199,12 @@ struct Map56 {
     void *m_24;
     void *m_28;
     void *m_2C;
-    u8 *m_30;      // each column's count
-    Span56 **m_34; // each column's spans
 };
 extern Row56 D_800CBD30;
 extern u32 D_800D49F0;
 extern int D_800D49A4;
 extern short D_800CBD48[4];
 void func_800826BC(u8 *o, CModuleMr3 *r);
-int func_80081330(Map56 *m, short x, short y);
 void func_8008145C(Map56 *m, int flags);
 // Twelve bytes, no constructor
 struct Pod12 {
@@ -265,17 +255,17 @@ static inline void VecCopy56(Vector3 *d, Vector3 *s) {
 }
 
 /* key's index in the list, or -1. */
-int func_80081270(List56 *l, int key) {
+int KeyTableFind(KeyTable *l, int key) {
     int r = -1;
     int i;
 
-    if (l->m_00) {
+    if (l->m_keys) {
         i = 0;
         while (r == -1) {
-            if (i >= l->m_08) {
+            if (i >= l->m_count) {
                 break;
             }
-            if (l->m_00[i] == key) {
+            if (l->m_keys[i] == key) {
                 r = i;
             }
             i++;
@@ -285,17 +275,17 @@ int func_80081270(List56 *l, int key) {
 }
 
 /* The list's first empty place, or -1. */
-int func_800812C4(List56 *l) {
+int KeyTableFirstFree(KeyTable *l) {
     int r = -1;
     int i;
 
-    if (l->m_00) {
+    if (l->m_keys) {
         i = 0;
         while (r == -1) {
-            if (i >= l->m_08) {
+            if (i >= l->m_count) {
                 break;
             }
-            if (!l->m_00[i]) {
+            if (!l->m_keys[i]) {
                 r = i;
             }
             i++;
@@ -304,13 +294,13 @@ int func_800812C4(List56 *l) {
     return r;
 }
 
-int func_80081318(List56 *l, int i) {
-    return l->m_00[i];
+int KeyTableKey(KeyTable *l, int i) {
+    return l->m_keys[i];
 }
 
 /* The value at (x, y): a binary search of x's spans for y. */
-int func_80081330(Map56 *m, short x, short y) {
-    Span56 *s;
+int KernTableGet(KernTable *m, short x, short y) {
+    KernSpan *s;
     int r = 0;
     int lo;
     int hi;
@@ -318,7 +308,7 @@ int func_80081330(Map56 *m, short x, short y) {
     int v;
 
     if (x >= 32 && y >= 32) {
-        s = m->m_34[x - 32];
+        s = m->m_spans[x - 32];
         if (s) {
             if (x > 224) {
                 return 3;
@@ -327,17 +317,17 @@ int func_80081330(Map56 *m, short x, short y) {
                 return 3;
             }
             lo = 0;
-            hi = m->m_30[x - 32] - 1;
-            if (y >= s[0].m_00 && s[hi].m_00 >= y) {
+            hi = m->m_counts[x - 32] - 1;
+            if (y >= s[0].m_char && s[hi].m_char >= y) {
                 do {
                     mid = (lo + hi) >> 1;
-                    v = s[mid].m_00;
+                    v = s[mid].m_char;
                     if (y < v) {
                         hi = mid - 1;
                     } else if (v < y) {
                         lo = mid + 1;
                     } else {
-                        r = s[mid].m_01 * 125 >> 5;
+                        r = s[mid].m_kern * 125 >> 5;
                         break;
                     }
                 } while (lo <= hi);

@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/font.h"
 #include "langimg/vrm.h"
 #include "langimg/cobjet.h"
 #include "gte.h"
@@ -29,18 +30,9 @@ extern u8 D_800C885D;
 extern int D_800C8860;
 int func_80077BE4(void *tex, int align, int x, int y);
 
-// The font state (chunk_55's): mode, its byte, flags, the colour
-extern int D_800C89D0;
-extern u8 D_800C89D4, D_800C89D5;
-extern int D_800C89D8;
-extern void *D_800C89E8; // the fonts
 extern void *D_800C8C0C; // the texts
 extern int D_800C4988;   // a blink timer
-void *func_80081318(void *fonts, int i);
 void *func_80086A38(void *texts, int id);
-int func_80080F30(u8 *font, void *text, int x, int y);
-void func_80080F8C(void);
-int func_800806D4(u8 *font, void *text, int x, int y, int n, u8 *a, int *b);
 }
 
 static inline Cobjet *Next(Cobjet *o) {
@@ -801,8 +793,8 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_03", CobjetScreenPosition);
 void CobjetTextDrawLetters(int *prim, int page, int x, int y) {
     int saved = gDisplay->m_screens.m_cur;
 
-    if (D_800C89E8) {
-        u8 *font = (u8 *)func_80081318(D_800C89E8, ((u32)prim[0] >> 8) & 7);
+    if (gFontTable) {
+        u8 *font = (u8 *)KeyTableKey(gFontTable, ((u32)prim[0] >> 8) & 7);
 
         if (font) {
             u8 *c = (u8 *)&page;
@@ -830,32 +822,33 @@ void CobjetTextDrawLetters(int *prim, int page, int x, int y) {
                     if (!(prim[0] & 0x400000)) {
                         int col;
 
-                        if (D_800C89D4 != 8 || D_800C89D5 != 0x80) {
-                            D_800C89D4 = 8;
-                            D_800C89D5 = 0x80;
-                            func_80080F8C();
+                        if (gFontMode != 8 || gFontGrey != 0x80) {
+                            gFontMode = 8;
+                            gFontGrey = 0x80;
+                            FontSetColour();
                         }
-                        D_800C89D0 = align;
+                        gFontFlags = align;
                         col = page & 0xFFFFFF;
-                        if (col != D_800C89D8) {
-                            D_800C89D8 = col;
-                            func_80080F8C();
+                        if (col != gFontColour) {
+                            gFontColour = col;
+                            FontSetColour();
                         }
                         switch (((u32)prim[0] >> 25) & 0xF) {
                         case 0:
                         case 2:
-                            func_80080F30(font, text, x, y);
+                            FontDrawText((Font *)font, (char *)text, x, y);
                             break;
                         case 1:
-                            func_80080F30(font, text, x, y);
-                            if (D_800C89D8) {
-                                D_800C89D8 = 0;
-                                func_80080F8C();
+                            FontDrawText((Font *)font, (char *)text, x, y);
+                            if (gFontColour) {
+                                gFontColour = 0;
+                                FontSetColour();
                             }
-                            func_80080F30(font, text, x + font[0] / 9, y + font[0] / 10);
+                            FontDrawText((Font *)font, (char *)text, x + font[0] / 9,
+                                         y + font[0] / 10);
                             break;
                         case 3: {
-                            int r = func_80080F30(font, text, x, y);
+                            int r = FontDrawText((Font *)font, (char *)text, x, y);
                             int x0 = x - 2;
                             int y0 = y + 1;
                             int w = r & 0xFFFF;
@@ -907,7 +900,7 @@ void CobjetTextDrawLetters(int *prim, int page, int x, int y) {
                         }
                         case 5:
                             if (D_800C4988 > 1000) {
-                                func_80080F30(font, text, x, y);
+                                FontDrawText((Font *)font, (char *)text, x, y);
                                 if (D_800C4988 > 2000) {
                                     D_800C4988 = 0;
                                 }
@@ -923,29 +916,29 @@ void CobjetTextDrawLetters(int *prim, int page, int x, int y) {
                         if (prim[0] & 0x800000) {
                             u8 m;
 
-                            D_800C89D0 = align | 0x8000;
+                            gFontFlags = align | 0x8000;
                             m = ((u8 *)prim)[0x13];
-                            if (D_800C89D4 != m || D_800C89D5 != 0x80) {
-                                D_800C89D4 = m;
-                                D_800C89D5 = 0x80;
-                                func_80080F8C();
+                            if (gFontMode != m || gFontGrey != 0x80) {
+                                gFontMode = m;
+                                gFontGrey = 0x80;
+                                FontSetColour();
                             }
                             n = ((u8 *)prim)[0x10];
                         } else {
-                            if (D_800C89D4 != 8 || D_800C89D5 != 0x80) {
-                                D_800C89D4 = 8;
-                                D_800C89D5 = 0x80;
-                                func_80080F8C();
+                            if (gFontMode != 8 || gFontGrey != 0x80) {
+                                gFontMode = 8;
+                                gFontGrey = 0x80;
+                                FontSetColour();
                             }
-                            D_800C89D0 = align;
-                            if (page != D_800C89D8) {
-                                D_800C89D8 = page;
-                                func_80080F8C();
+                            gFontFlags = align;
+                            if (page != gFontColour) {
+                                gFontColour = page;
+                                FontSetColour();
                             }
                             n = -1;
                         }
                         k = ((u8 *)prim)[0x11];
-                        func_800806D4(font, text, x, y, n, (u8 *)prim + 0x12, &k);
+                        FontDrawEditing((Font *)font, (char *)text, x, y, n, (s8 *)prim + 0x12, &k);
                         ((u8 *)prim)[0x11] = k;
                     }
                 }

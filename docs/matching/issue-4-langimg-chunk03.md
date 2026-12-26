@@ -56,7 +56,7 @@ case-folded `strncmp` that uses `$a2` as its length. So `Equals` is
 
 - `CobjetTextDrawLetters` (401 instructions, a prim's text drawn by its kind:
   plain, shadowed, boxed, blinking, or typed out through chunk_55's
-  `func_800806D4`) is written and parked, 53 off: `CobjetTextDrawItem`'s text
+  `FontDrawEditing`) is written and parked, 53 off: `CobjetTextDrawItem`'s text
   sibling, with the same box. The prim word's fields are shifted as
   unsigned (`srl`); the box's corners are computed into locals first and
   its second packet's pointer stored before its tag. Left: registers, the

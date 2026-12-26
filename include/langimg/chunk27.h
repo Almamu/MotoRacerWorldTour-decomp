@@ -5,6 +5,7 @@
 // unsplit addresses).
 
 #include "langimg/display.h"
+#include "langimg/font.h"
 #include "langimg/mr3.h"
 #include "langimg/scene.h"
 #include "langimg/vrm.h"
@@ -78,7 +79,6 @@ struct Snd27 {
 };
 extern Snd27 *D_800C9CEC;
 extern void *D_800C5868;
-extern int D_800C89E8;
 extern int D_800D5FCC[2]; // and D_800D5FD0
 extern int D_800C4938, D_800CBE90, D_800CBE94;
 extern char D_800C5BB8[], D_800C5BC8[];
@@ -88,7 +88,6 @@ void func_80086EC0(void *b);
 void func_80086E7C(void *b, int f);
 void __builtin_delete(void *p);
 void func_800AFC0C(int a, CModule *o);
-void func_8008107C(int a, int b);
 void func_8004BA04(int a);
 int func_80048EC4(CModuleMr3 *o);
 int func_800480EC(CModuleMenu *o);

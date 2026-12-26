@@ -1,6 +1,6 @@
-nonmatching func_8007F948, 0x6F8
+nonmatching FontDrawKerned, 0x6F8
 
-glabel func_8007F948
+glabel FontDrawKerned
     /* 6E158 8007F948 78FFBD27 */  addiu      $sp, $sp, -0x88
     /* 6E15C 8007F94C 7800B6AF */  sw         $s6, 0x78($sp)
     /* 6E160 8007F950 21B00000 */  addu       $s6, $zero, $zero
@@ -12,7 +12,7 @@ glabel func_8007F948
     /* 6E178 8007F968 21A8A000 */  addu       $s5, $a1, $zero
     /* 6E17C 8007F96C 6400B1AF */  sw         $s1, 0x64($sp)
     /* 6E180 8007F970 2188E000 */  addu       $s1, $a3, $zero
-    /* 6E184 8007F974 F4428387 */  lh         $v1, %gp_rel(D_800C89E4)($gp)
+    /* 6E184 8007F974 F4428387 */  lh         $v1, %gp_rel(gFontPalette)($gp)
     /* 6E188 8007F978 FFFF0224 */  addiu      $v0, $zero, -0x1
     /* 6E18C 8007F97C 8400BFAF */  sw         $ra, 0x84($sp)
     /* 6E190 8007F980 7C00B7AF */  sw         $s7, 0x7C($sp)
@@ -33,10 +33,10 @@ glabel func_8007F948
     /* 6E1C8 8007F9B8 00140200 */  sll        $v0, $v0, 16
     /* 6E1CC 8007F9BC 3C00A2AF */  sw         $v0, 0x3C($sp)
   .L8007F9C0:
-    /* 6E1D0 8007F9C0 EC42978F */  lw         $s7, %gp_rel(D_800C89DC)($gp)
-    /* 6E1D4 8007F9C4 E042888F */  lw         $t0, %gp_rel(D_800C89D0)($gp)
-    /* 6E1D8 8007F9C8 E4428993 */  lbu        $t1, %gp_rel(D_800C89D4)($gp)
-    /* 6E1DC 8007F9CC F042948F */  lw         $s4, %gp_rel(D_800C89E0)($gp)
+    /* 6E1D0 8007F9C0 EC42978F */  lw         $s7, %gp_rel(gFontPrimColour)($gp)
+    /* 6E1D4 8007F9C4 E042888F */  lw         $t0, %gp_rel(gFontFlags)($gp)
+    /* 6E1D8 8007F9C8 E4428993 */  lbu        $t1, %gp_rel(gFontMode)($gp)
+    /* 6E1DC 8007F9CC F042948F */  lw         $s4, %gp_rel(gFontSpacing)($gp)
     /* 6E1E0 8007F9D0 1800B5AF */  sw         $s5, 0x18($sp)
     /* 6E1E4 8007F9D4 4000A8AF */  sw         $t0, 0x40($sp)
     /* 6E1E8 8007F9D8 04000015 */  bnez       $t0, .L8007F9EC
@@ -48,7 +48,7 @@ glabel func_8007F948
     /* 6E1FC 8007F9EC 21206002 */  addu       $a0, $s3, $zero
     /* 6E200 8007F9F0 1400A627 */  addiu      $a2, $sp, 0x14
     /* 6E204 8007F9F4 1800A58F */  lw         $a1, 0x18($sp)
-    /* 6E208 8007F9F8 7AFD010C */  jal        func_8007F5E8
+    /* 6E208 8007F9F8 7AFD010C */  jal        FontTextSizeKerned
     /* 6E20C 8007F9FC 1000A727 */   addiu     $a3, $sp, 0x10
     /* 6E210 8007FA00 1400A38F */  lw         $v1, 0x14($sp)
     /* 6E214 8007FA04 4000A98F */  lw         $t1, 0x40($sp)
@@ -181,14 +181,14 @@ glabel func_8007F948
     /* 6E3E0 8007FBD0 10000924 */   addiu     $t1, $zero, 0x10
   .L8007FBD4:
     /* 6E3E4 8007FBD4 1800A58F */  lw         $a1, 0x18($sp)
-    /* 6E3E8 8007FBD8 CFFC010C */  jal        func_8007F33C
+    /* 6E3E8 8007FBD8 CFFC010C */  jal        FontLineWidthKerned
     /* 6E3EC 8007FBDC 21206002 */   addu      $a0, $s3, $zero
     /* 6E3F0 8007FBE0 4C00A98F */  lw         $t1, 0x4C($sp)
     /* 6E3F4 8007FBE4 FFFE0108 */  j          .L8007FBFC
     /* 6E3F8 8007FBE8 43100200 */   sra       $v0, $v0, 1
   .L8007FBEC:
     /* 6E3FC 8007FBEC 1800A58F */  lw         $a1, 0x18($sp)
-    /* 6E400 8007FBF0 CFFC010C */  jal        func_8007F33C
+    /* 6E400 8007FBF0 CFFC010C */  jal        FontLineWidthKerned
     /* 6E404 8007FBF4 21206002 */   addu      $a0, $s3, $zero
     /* 6E408 8007FBF8 2000A98F */  lw         $t1, 0x20($sp)
   .L8007FBFC:
@@ -316,7 +316,7 @@ glabel func_8007F948
     /* 6E5C0 8007FDB0 0500C012 */  beqz       $s6, .L8007FDC8
     /* 6E5C4 8007FDB4 21206002 */   addu      $a0, $s3, $zero
     /* 6E5C8 8007FDB8 2128C002 */  addu       $a1, $s6, $zero
-    /* 6E5CC 8007FDBC B2FC010C */  jal        func_8007F2C8
+    /* 6E5CC 8007FDBC B2FC010C */  jal        FontKernPair
     /* 6E5D0 8007FDC0 21308002 */   addu      $a2, $s4, $zero
     /* 6E5D4 8007FDC4 21800202 */  addu       $s0, $s0, $v0
   .L8007FDC8:
@@ -334,14 +334,14 @@ glabel func_8007F948
     /* 6E600 8007FDF0 80101100 */   sll       $v0, $s1, 2
     /* 6E604 8007FDF4 1700C012 */  beqz       $s6, .L8007FE54
     /* 6E608 8007FDF8 2128C002 */   addu      $a1, $s6, $zero
-    /* 6E60C 8007FDFC 0D80023C */  lui        $v0, %hi(D_800C8D8C)
-    /* 6E610 8007FE00 8C8D428C */  lw         $v0, %lo(D_800C8D8C)($v0)
+    /* 6E60C 8007FDFC 0D80023C */  lui        $v0, %hi(gKernTables)
+    /* 6E610 8007FE00 8C8D428C */  lw         $v0, %lo(gKernTables)($v0)
     /* 6E614 8007FE04 07006392 */  lbu        $v1, 0x7($s3)
     /* 6E618 8007FE08 0000468C */  lw         $a2, 0x0($v0)
     /* 6E61C 8007FE0C 80180300 */  sll        $v1, $v1, 2
     /* 6E620 8007FE10 21186600 */  addu       $v1, $v1, $a2
     /* 6E624 8007FE14 0000648C */  lw         $a0, 0x0($v1)
-    /* 6E628 8007FE18 CC04020C */  jal        func_80081330
+    /* 6E628 8007FE18 CC04020C */  jal        KernTableGet
     /* 6E62C 8007FE1C 21308002 */   addu      $a2, $s4, $zero
     /* 6E630 8007FE20 0B004010 */  beqz       $v0, .L8007FE50
     /* 6E634 8007FE24 00000000 */   nop
@@ -477,15 +477,15 @@ glabel func_8007F948
     /* 6E818 80080008 25102201 */  or         $v0, $t1, $v0
     /* 6E81C 8008000C 2800A88F */  lw         $t0, 0x28($sp)
     /* 6E820 80080010 2C00A98F */  lw         $t1, 0x2C($sp)
-    /* 6E824 80080014 E87588A7 */  sh         $t0, %gp_rel(D_800CBCD8)($gp)
+    /* 6E824 80080014 E87588A7 */  sh         $t0, %gp_rel(gFontBoxX)($gp)
     /* 6E828 80080018 2000A88F */  lw         $t0, 0x20($sp)
-    /* 6E82C 8008001C EA7589A7 */  sh         $t1, %gp_rel(D_800CBCDA)($gp)
+    /* 6E82C 8008001C EA7589A7 */  sh         $t1, %gp_rel(gFontBoxY)($gp)
     /* 6E830 80080020 2400A98F */  lw         $t1, 0x24($sp)
     /* 6E834 80080024 08008424 */  addiu      $a0, $a0, 0x8
     /* 6E838 80080028 0D80013C */  lui        $at, %hi(gPacketNext)
     /* 6E83C 8008002C 708C24AC */  sw         $a0, %lo(gPacketNext)($at)
-    /* 6E840 80080030 EC7588A7 */  sh         $t0, %gp_rel(D_800CBCDC)($gp)
-    /* 6E844 80080034 EE7589A7 */  sh         $t1, %gp_rel(D_800CBCDE)($gp)
+    /* 6E840 80080030 EC7588A7 */  sh         $t0, %gp_rel(gFontBoxW)($gp)
+    /* 6E844 80080034 EE7589A7 */  sh         $t1, %gp_rel(gFontBoxH)($gp)
     /* 6E848 80080038 0800E003 */  jr         $ra
     /* 6E84C 8008003C 8800BD27 */   addiu     $sp, $sp, 0x88
-endlabel func_8007F948
+endlabel FontDrawKerned

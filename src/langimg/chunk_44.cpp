@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/font.h"
 #include "gte.h"
 #include "mulshift.h"
 #include "langimg/motor.h"
@@ -26,11 +27,6 @@ extern int D_800C8860;
 extern int D_800CC030[];
 int func_80077BE4(int a, int b, int c, int d);
 
-extern int D_800C89D0;
-extern int D_800C89D8;
-extern u8 D_800C89D4, D_800C89D5;
-void func_80080F8C(void);
-void func_80080040(int font, char *s, int x, int y, short *h);
 void func_80079AE4(void *m, int scale);
 struct Shk44 {
     u8 m_00[0xC2];
@@ -577,17 +573,17 @@ int HudTextDrawAt(HudText *o, int a, short *h) {
     if (font) {
         r = 1;
         if (HudItemDraw(o, a)) {
-            D_800C89D0 = o->m_align;
-            if (o->m_colour != D_800C89D8) {
-                D_800C89D8 = o->m_colour;
-                func_80080F8C();
+            gFontFlags = o->m_align;
+            if (o->m_colour != gFontColour) {
+                gFontColour = o->m_colour;
+                FontSetColour();
             }
-            if (D_800C89D4 != (u16)o->m_40 || D_800C89D5 != (u16)o->m_42) {
-                D_800C89D4 = o->m_40;
-                D_800C89D5 = o->m_42;
-                func_80080F8C();
+            if (gFontMode != (u16)o->m_40 || gFontGrey != (u16)o->m_42) {
+                gFontMode = o->m_40;
+                gFontGrey = o->m_42;
+                FontSetColour();
             }
-            func_80080040(font, (char *)o->m_text, o->m_sx, o->m_sy, h);
+            FontDraw((Font *)font, (char *)o->m_text, o->m_sx, o->m_sy, h);
         }
     }
     return r;

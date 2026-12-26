@@ -145,7 +145,7 @@ nothing matched yet), and so do chunk_59, chunk_68, chunk_72 and chunk_74
 (chunk_72's `CdReadSectors` from 92 off to 2, chunk_59's `func_80088FD4`
 from 104 to 16), chunk_37 (its new `func_8005CDA4` keeps a loop's 4 in
 `$s7` with it, from 214 off to 134), chunk_55 (its string-width loop
-`func_8007F33C` keeps -1, -4, 0xFFFF and a base in saved registers: 169
+`FontLineWidthKerned` keeps -1, -4, 0xFFFF and a base in saved registers: 169
 off to 92), and chunk_60 (`func_8008A518`'s constant 1 in `$a2`, 3 off to matching).
 chunk_64 takes it too: `PoseBlend`'s bitfield store masks stay in the
 loop without it (262 off; 9 with), and nothing else in the chunk changes. chunk_33 too: `func_800549EC` keeps
@@ -1126,9 +1126,9 @@ the use, with no fourth saved register.
   0x1000` with `t` a copy of `u`). Where the outer test doesn't mention
   the target, the outer `?:` writes it straight and only the inner arms
   go through a temporary.
-- **A `?:` whose test is negated.** chunk_55's `func_8007F5E8` adds a
-  glyph's spacing, `D_800C89E0` unless it is -1, then the font's. The
-  original's branch has the `D_800C89E0` arm's add in its delay slot and
+- **A `?:` whose test is negated.** chunk_55's `FontTextSizeKerned` adds a
+  glyph's spacing, `gFontSpacing` unless it is -1, then the font's. The
+  original's branch has the `gFontSpacing` arm's add in its delay slot and
   goes straight to the join; the `f->m_04` arm follows with no jump.
   `x != -1 ? x : f->m_04`, or `x == -1 ? f->m_04 : x`, leave the slot a
   `nop` and end the first arm in a jump over the other;
@@ -1437,7 +1437,7 @@ the use, with no fourth saved register.
   them apart: `if (v != -1) { if (v != 0) { ... } else { c[0] = 0; } }
   else { c[0] = 0; }`, the two `else`s merged by cross-jumping.
 - **An unsigned index: three equality tests, no `slti`.** chunk_55's
-  `func_8007F948` switches over 0, 1 and 2 with `== 1`, `== 0`, `== 2`
+  `FontDrawKerned` switches over 0, 1 and 2 with `== 1`, `== 0`, `== 2`
   (`beq`, `beqz`, `beq`). On `flags & 0xF` (an `int`) GCC's tree tested
   `== 1`, then `< 2`, then each side; on `(u32)(flags & 0xF)` it knows
   nothing is below 0, and the `< 2` went (41 fewer instructions
@@ -1473,7 +1473,7 @@ the use, with no fourth saved register.
   result for kinds 1 and 8 to 10 and falls into kind 0's test; with a
   `break` the cases were laid out differently.
 - **Sometimes two returns.** Unlike `FindEntry`, chunk_56's
-  `func_80081330` returns 3 from two `if`s in a row (`if (x > 224) return
+  `KernTableGet` returns 3 from two `if`s in a row (`if (x > 224) return
   3; if (y > 224) return 3;`); `||` put the return's block elsewhere.
 
 - **Two copies of one statement, merged halfway.** When the original
@@ -1821,7 +1821,7 @@ $v1, 2` (chunk_70's `CardDrawGauge`, 121 aligned to 117).
   loop, it's no longer hoisted (the original keeps 0x64000000 in `$s6`);
   `static inline u32 K55(u32 k) { return k; }` called in its place fixes
   both: fold sees a call, and after inlining it's a constant's pseudo,
-  set once, which the loop pass hoists. chunk_55's `func_800806D4` (a
+  set once, which the loop pass hoists. chunk_55's `FontDrawEditing` (a
   sprite's colour written in eight places), from 388 off to 66 with the
   next one.
 - **`len > z` and `z < len` compile differently.** The ordering table's
@@ -1829,7 +1829,7 @@ $v1, 2` (chunk_70's `CardDrawGauge`, 121 aligned to 117).
   the original sets 1 in a register and compares it (`addiu $v1, $zero,
   1; slt $v0, $v1, $a0; bnez`), its `* 4` in each arm. Written `len > z`
   in an inline taking `z`, it matched everywhere (chunk_55's
-  `func_800806D4`: 319 off to 66). As a macro (fold sees the constant)
+  `FontDrawEditing`: 319 off to 66). As a macro (fold sees the constant)
   or with `z < len`, it didn't.
 - **A load the original never uses.** A `lw` whose register is
   overwritten before any use (chunk_46's `BikeSoundAUpdate` reads the bike's
@@ -2231,7 +2231,7 @@ as its own statement each tie a different pair (chunk_63's
   where every path needs it, a new pseudo. With `ot = gOt + 1;` the
   sum is computed at the load; with `gOt + 1` at each use, the
   stores through the packet pointer kill the load and it's done in the
-  loop (chunk_55's `func_8007F948`).
+  loop (chunk_55's `FontDrawKerned`).
 - **Where the constant offset goes in an address.** `lhu $v0, 0xD8($a0)`
   after `addu $a0, table, index` is the offset folded into the load; GCC
   did that for a scale read into a local first (`int sc = t->m_D8[c].a;`),
@@ -2574,7 +2574,7 @@ as its own statement each tie a different pair (chunk_63's
   (`beqz $s3, ...; lbu ...; addu $s1, $a1, $zero`), the source copies it
   there: `if (!f) return; h = f->m_00; s = str; if (s) ...`. The
   parameter's own pseudo, with no call before the copy, is given `$a1`
-  and its entry move is deleted. chunk_55's `func_80080040` (157 to 147
+  and its entry move is deleted. chunk_55's `FontDraw` (157 to 147
   aligned).
 - **Two block-local pointers' registers swapped: count their uses.** Local
   alloc orders a block's pseudos by uses over life (`regprio.py --local`
@@ -3060,8 +3060,8 @@ as its own statement each tie a different pair (chunk_63's
 - **Arguments passed through.** A result in `$t0`-`$t3` where GCC puts
   it in `$a0` can mean the function has parameters it hands on unchanged
   to a call, so `$a0`-`$a3` stay live until then: chunk_55's
-  `func_80080F30` was declared `(void)`, but chunk_22 calls it with four
-  arguments and it passes them to `func_8007F948` (whose asm reads all
+  `FontDrawText` was declared `(void)`, but chunk_22 calls it with four
+  arguments and it passes them to `FontDrawKerned` (whose asm reads all
   four). Declared with them and passing them on, it matched (from 3 off).
   Check other files' prototypes and call sites of a parked function, and
   the callee's first instructions for `$a0`-`$a3` reads.
@@ -4169,7 +4169,7 @@ EXCHANGE (0, 1); if (cmp (1, 2) > 0) EXCHANGE (2, 1); if (cmp (0, 1) >
 (2, 1, 0), (0, 1, 2) and (0, 2, 1). When the original's registers need
 another order, no priority change gives it. Add a quantity (a block-local
 variable for a value that was global, for instance) so the block is
-qsorted, then set the priorities. chunk_55's `func_80080F8C` (4 aligned
+qsorted, then set the priorities. chunk_55's `FontSetColour` (4 aligned
 to matching): the grey colour `(f << 16) | ((f << 8) | k) | f` with `k
 = 0x66000000` had quantities k, `f << 16` and `f << 8` (born in that
 order), and the original allocates `f << 8`, k, `f << 16` (v0, v1, a0),
@@ -4361,7 +4361,7 @@ alloc left on the stack get their slots first, in pseudo order, at
 reload's start; one that had a register and lost it to a reload register
 (`Register 89 now on stack` after `Spilling reg 23` in `-dg`) gets the
 next slot. So the declaration order doesn't swap them; global alloc's
-order does. In chunk_55's `func_80080040` the original's height's word
+order does. In chunk_55's `FontDraw` the original's height's word
 (0x18) had `$s7` and its last glyph (0x10) never had a register; the
 three loop values with two references each (height's word, glyph table,
 last glyph) are ordered only by live length, so setting the last glyph
@@ -4476,7 +4476,7 @@ tries registers in number order, and `$s0`-`$s7` (16-23) come before
 (a flags word dead by then) counts as used in the first pass, so the
 first pseudo allocated after `$t0`-`$t7` are taken gets it, and only
 later ones get `$t8` and `$t9`. Read the original's `$t4`..`$t9`, `$s0`
-assignments as an allocation order: in chunk_55's `func_80080040` the
+assignments as an allocation order: in chunk_55's `FontDraw` the
 colour, first glyph, spacing and `y << 16` take `$t4`-`$t7`, then the
 space's width `$s0`, then the palette `$t8` and `x0` `$t9`. Ours has the
 space's width before `y << 16` (661 against 259), so `x0` gets `$s0`.
@@ -4508,7 +4508,7 @@ slot, so the parameter is copied to `$t1` at the entry. chunk_52's
 parameter's register in the original while the parameter is live, and
 get that value computed there (statement order, a local, the right
 block). When that register instead holds a value live across the
-function (chunk_55's `func_800803C4` keeps its width in the string's
+function (chunk_55's `FontTextWidth` keeps its width in the string's
 `$a1`), the width has to prefer `$a1` or the string mustn't. No plain
 source does it (issue-56's write-up lists what was tried); an empty asm
 that reads and writes a copy of the parameter does: `u8 *s = str;
@@ -4524,10 +4524,10 @@ split off the `addu` has the index first; the original's `addu $v0,
 $t2, $v0` has the pointer first. The offset scaled in a local and added
 to a byte pointer (`int o = (c - first) * 4; w += ((Glyph55 *)((u8 *)gl
 + o))->m_02;`) gives two plain registers, the pointer first (chunk_55's
-`func_800803C4`'s last instruction). The other way round, `f->m_18[k]`
+`FontTextWidth`'s last instruction). The other way round, `f->m_18[k]`
 through a struct's array member adds the struct first; a pointer to
 the element in a variable (`g = &f->m_18[k]; wd = g->m_02;`) adds the
-index first (`func_800806D4`, where one `g` for the function, the loop's
+index first (`FontDrawEditing`, where one `g` for the function, the loop's
 glyph pointer too, also gave the load the original's `$a2`).
 A pointer argument that the original indexes with the base first
 (`addu $v0, $s4, $s0`) and reads at a constant past that sum (`lw
@@ -4587,11 +4587,11 @@ there (a workaround; the original's arms were presumably different in
 the source and became the same).
 
 **A global read again into the same variable gives a copy.** chunk_55's
-`func_800806D4` loads `D_800C89D0` into `$a0` for its first tests and
+`FontDrawEditing` loads `gFontFlags` into `$a0` for its first tests and
 copies it to `$a3` for a later one, the tests after that reading `$a0`
-again. `flags = D_800C89D0;` once, a second variable, or the global read
+again. `flags = gFontFlags;` once, a second variable, or the global read
 again in place all use one register; assigning `flags` again where the
-copy is read, `if ((flags = D_800C89D0) & 0x300)`, gives the copy: CSE
+copy is read, `if ((flags = gFontFlags) & 0x300)`, gives the copy: CSE
 turns the second read into a copy from the first load's register, and
 the later tests go back to that register (27 to 16 off). A field works
 the same: chunk_45's `func_8006BBC4` copies its target (`o->m_18`, in
@@ -4618,15 +4618,15 @@ and no rewrite moves it, insert `__asm__("" : "+r"(v));` after each
 statement in turn, for each of the function's variables, and compile each
 (a script around `tools/try_func.py`). Most placements change nothing or
 add a move; the one that helps shows which value is in the way: chunk_55's
-`func_8007F5E8` went from 37 to 3 aligned with `OPAQUE(s)` at the entry
+`FontTextSizeKerned` went from 37 to 3 aligned with `OPAQUE(s)` at the entry
 (the string no longer an equivalent of `$a1`, so the previous character,
 which wanted `$a1` for a call, took the original's `$t0`).
 Then look for the plain source that does what the `OPAQUE` did, and
 drop it: there it was a pointer walked in place of the parameter (`u8 *p
 = s; while ((c = *p++) != 0)`, `s` never read again). The parameter dies
 at the entry, as with the asm, and the two functions (with
-`func_8007F33C`, which then matched too) went without `OPAQUE`. A copy
-that's only tested and then walked, as `func_800803C4`'s, is still
+`FontLineWidthKerned`, which then matched too) went without `OPAQUE`. A copy
+that's only tested and then walked, as `FontTextWidth`'s, is still
 coalesced with the parameter.
 
 **A store made twice.** When the original stores the same field twice
@@ -4846,7 +4846,7 @@ that end alike may cross-jump. When the build is a few instructions
 longer than the original, or the aligned diff shows the same insns in
 another order around a `do`'s statement, drop the `do`s one at a time
 (`tools/sweep.py edits` with one variant per `do`) and take the
-position count: group 4aa's `func_80080040` (226 built to the
+position count: group 4aa's `FontDraw` (226 built to the
 original's 225, 141 off to 64), `func_80081FE0` (293 to 290: the next
 call's argument loads stayed below a struct copy), `func_80081A78`
 (281 to 276: a loop's increments left their load delays) and
@@ -4867,7 +4867,7 @@ distances (so x's distance becomes a global pseudo and stops losing
 0).
 
 The same skip can hold a pseudo off a register even when it outranks the
-one that prefers it: chunk_55's `func_800806D4` has its last entry's
+one that prefers it: chunk_55's `FontDrawEditing` has its last entry's
 index `z` prefer `$v1` (the shift `z << 2` is a block-local temporary,
 local-allocated first to `$v1`), so the length, which the original keeps
 in `$v1`, took `$a0` whatever its priority. Shifting the pseudo itself
@@ -5888,7 +5888,7 @@ two (or two merged into one).
 |---|---|---|
 | `STORE_UNALIGNED(p, v)` | A store to an unaligned address through the assembler's `usw` macro: GCC sees one opaque instruction and can't schedule anything between or across it. | `LzssDecompress`: in C (a packed struct), GCC moves the loop counter's decrement before the store. The game's own LZ unpacker (chunk_71's `LzssDecompress`) is the same loop and matched the same way. |
 | `DELAY_SLOT_BARRIER()` | An empty `asm`: no instruction, but neither the scheduler nor reorg moves insns across it. | `RndFaceOnScreen` (chunk_65): the `return 1` after the last test stays in the `jr`'s slot, the branch's slot a `nop`, as the original's. `RndSplitEdge`, `RndSubdivTri`: the first statements stay after the prologue's stores; `RndSubdivQuad`: the last stores before the epilogue's loads. |
-| `OPAQUE(x)` | An empty `asm` that reads and writes `x`: GCC no longer knows what it holds. | chunk_55's `func_800803C4`: the string's copy out of `$a1` at the entry (Register allocation, "A parameter copied out of its register at entry"); chunk_52's `func_80079DC0`: an insn of its own between two neighbours ("An insn between two neighbours"). |
+| `OPAQUE(x)` | An empty `asm` that reads and writes `x`: GCC no longer knows what it holds. | chunk_55's `FontTextWidth`: the string's copy out of `$a1` at the entry (Register allocation, "A parameter copied out of its register at entry"); chunk_52's `func_80079DC0`: an insn of its own between two neighbours ("An insn between two neighbours"). |
 | `CLOBBER_REG(r)` | An empty `asm` that clobbers register `r`: GCC forgets what it held. | chunk_65's subdivisions: the original moves a parameter's copy into `$a3` (`$a2`) again for a call, where GCC sees the argument register still holds it and drops the move. |
 
 ### The GTE and other inline assembly
@@ -6732,7 +6732,7 @@ stored twice from one register, `&out` held in `$s0`) took it to 42 (group
 1al). Most long runs aren't worth it: when both builds already get the
 run right (chunk_27's `func_80046F2C` and chunk_28's `func_80049C14`, the
 same class-table idiom), or the far side is off only by registers chosen
-globally (chunk_55's `func_8007F948`, chunk_50's `CanimMoveCurve`), the twin
+globally (chunk_55's `FontDrawKerned`, chunk_50's `CanimMoveCurve`), the twin
 has nothing to lend. Nor does a fix that moved the twins' globally
 allocated registers when the third function's are wrong for another
 reason: chunk_07's `ParticlesDraw` shares the two twins' prologue, but

@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/font.h"
 #include "match.h"
 #include "psyq.h"
 #include "langimg/ui.h"
@@ -94,7 +95,7 @@ extern int
     gGameSettingsSmall asm("gGameSettings"); // gGameState's m_settings, declared small (one la)
 extern int D_800C9EDC, D_800C9EE0, D_800C9EE4, D_800C9EEC, D_800C9EF0, D_800C9EF4, D_800C9EF8,
     D_800C9EFC;
-extern int D_800C8D8C, D_800C6710;
+extern int D_800C6710;
 extern Lvl71 *D_800C6710_ asm("D_800C6710");   // also read here as a pointer
 extern Lvl71 *D_800C6710a[] asm("D_800C6710"); // and as an array (loaded split)
 extern int *D_800C9EF0_ asm("D_800C9EF0");     // also read here as a pointer
@@ -737,7 +738,7 @@ int DbLoad(void) {
     t[5] = &D_800C9EF4;
     t[6] = &D_800C9EF8;
     t[7] = &D_800C9EFC;
-    t[8] = &D_800C8D8C;
+    t[8] = &gKernTables;
     t[9] = &D_800C6710;
     t[10] = &D_800C9EDC;
     DbFileName();
