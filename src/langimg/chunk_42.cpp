@@ -346,14 +346,13 @@ void func_80065954(Model42 *m, Game42 *g);
 // The point after (*s, *pt) on the track: the section's end goes back to its start, or from a
 // side section to where it joins the main one. An inline, not a macro: each step's section
 // address is then computed afresh from *s (sll, addu, sll, addu), where a macro's (s << 2) was
-// one expression that PRE kept in a register of its own, set to 0 with s
+// one expression that PRE kept in a register of its own, set to 0 with s. secs[*s] read with no
+// pointer to it: the address is then s * 20 + secs, as the original's (&secs[*s] gives secs first)
 static inline void Next42(TrackGateList *secs, int *s, int *pt) {
-    TrackGateList *e = &secs[*s];
-
-    if (++*pt >= e->m_count) {
+    if (++*pt >= secs[*s].m_count) {
         *pt = 0;
         if (*s) {
-            *pt = e->m_rejoin;
+            *pt = secs[*s].m_rejoin;
             *s = 0;
         }
     }
@@ -408,9 +407,14 @@ static inline void Next42c(TrackGateList *secs, int *s, int *pt) {
 // into d written on &d (the original's stores off $sp), which leaves pd fewer uses than frac,
 // so frac takes $s6 and pd $s7. Group D41c (45 aligned, 662 built): mode 2's bound in a
 // local worked on in place (matches), the search's step from a copy of pt (Next42c), frac
-// read before lane. Still left: the last step's s << 2 kept by PRE from the search (its
-// sll in the search's slots, an addu $a3, $zero, $zero where s = 0, and s * 20 / sn * 20
-// in each other's saved registers), and pa's copy into $t2 for the gates' copies.
+// read before lane. Group D44 (8 aligned, 662 built): the do { } while (0) around b's copy
+// dropped (inside a loop, its s * 20 counted twice and beat sn * 20 to $s2); the last step
+// through Next42 on (sn, pn); Next42 reading secs[*s] with no pointer (s * 20 + secs, the
+// original's operand order); sn's offset read before s's in the lane's height; p174 set after
+// the first VecLength; and VecShr in each arm (cross-jumped to one jal, each arm setting
+// $a0). Still left: the search's copy of pt (at the loop's bottom in the original, in both
+// branches' slots; Next42c's operand order there too), and pa's copy into $t2 for the gates'
+// copies (the original's first store at 0x10($sp)).
 /* Each AI bike of the run from this one steered along its lane of the track: towards the
  * points ahead, its speed from their records, kept off the track's sides, then moved. */
 int VecAddI(Vector3 *v, Vector3 *a) __asm__("VecAdd");
@@ -504,20 +508,8 @@ void func_80065954(Model42 *m, Game42 *g) {
                 }
                 sn = s;
                 pn = pt;
-                {
-                    TrackGateList *e_ = &secs[s]; // sn's section, by s
-
-                    if (++pn >= e_->m_count) {
-                        pn = 0;
-                        if (sn) {
-                            pn = e_->m_rejoin;
-                            sn = 0;
-                        }
-                    }
-                }
-                do {
-                    VecCopyL42(&b, &secs[s].m_gates[pt].m_pos);
-                } while (0);
+                Next42(secs, &sn, &pn);
+                VecCopyL42(&b, &secs[s].m_gates[pt].m_pos);
                 VecCopyL42(&c, &t->m_lists[sn].m_gates[pn].m_pos);
                 VecSub(pc, pb);
                 VecMul(pc, frac);
@@ -526,12 +518,13 @@ void func_80065954(Model42 *m, Game42 *g) {
                 if (!m->m_14D) {
                     int dot;
                     int h;
+                    int hn;
                     TrackGate *p;
                     int lo;
                     int hi;
                     Vector3 *p164;
                     Vector3 *p174;
-                    int k;
+                    int l;
 
                     VecCopyL42(&d, &t->m_lists[m->m_1FC].m_gates[m->m_200].m_pos);
                     VecSub(pd, &a);
@@ -543,9 +536,11 @@ void func_80065954(Model42 *m, Game42 *g) {
                     e.vz = -m->m_1C8;
                     VecSubToV(pf, &m->m_64, pd);
                     dot = VecDotFix(&e, pf);
+                    hn = t->m_lists[sn].m_lines[lane][pn].m_offset;
                     h = t->m_lists[s].m_lines[lane][pt].m_offset;
+                    hn <<= 9;
                     h <<= 9;
-                    h += ((t->m_lists[sn].m_lines[lane][pn].m_offset << 9) - h) * frac >> 12;
+                    h += (hn - h) * frac >> 12;
                     if (m->m_3F0 == 7) {
                         h = (h + m->m_348 * 7);
                         h >>= 3;
@@ -574,19 +569,17 @@ void func_80065954(Model42 *m, Game42 *g) {
                     VecMul(pe, m->m_170);
                     VecShr(pe, 12);
                     VecAddI(&b, pe);
-                    do {
-                        p164 = &m->m_164;
-                    } while (0);
+                    p164 = &m->m_164;
+                    l = VecLength(p164);
                     p174 = &m->m_174;
-                    if (VecLength(p164) < VecLength(p174)) {
+                    if (l < VecLength(p174)) {
                         VecAddI(p164, p174);
-                        k = 1;
+                        VecShr(p164, 1);
                     } else {
                         VecMul(p164, 7);
                         VecAddI(p164, p174);
-                        k = 3;
+                        VecShr(p164, 3);
                     }
-                    VecShr(p164, k);
                     VecAddI(&b, p164);
                 } else {
                     m->m_348 = 0;
