@@ -1160,9 +1160,9 @@ hazard`). Group 3u's readings:
   Group X4 removed every workaround from the 50 parked functions one at a
   time (147: 104 `do`s, 34 pins, 9 `OPAQUE`s and barriers). Most still earn
   their place: 90 of the `do`s, 31 of the pins and all of the barriers made
-  the function worse without them. Ten `do`s and three pins could go at no
-  cost, and were dropped. Only one of those removals helped: a `do` in
-  `func_8004D734`, 258 to 257. None of the functions matched. Rerun the sweep
+  the function worse without them. Eleven `do`s and four pins could go at no
+  cost, and were dropped. Two of those removals helped: a pin in
+  `func_800865B4` (60 to 58) and a `do` in `func_8004D734` (258 to 257). None of the functions matched. Rerun the sweep
   after a function's code changes, since hand edits made after a sweep can
   leave its workarounds unneeded.
 - chunk_28's `func_80049C14` (group D5b): within a priority, stores (the

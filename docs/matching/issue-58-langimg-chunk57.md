@@ -874,3 +874,9 @@ indexed (`&f->m_2E8[i]`) every field's address is `f + const + i *
   the same.
 So the original's form keeps those two from being reduced in the second
 pass; not found.
+
+## Group X4: the workarounds removed, one at a time
+
+A script removed each `do { } while (0)`, register pin and `OPAQUE`/`DELAY_SLOT_BARRIER`/`CLOBBER_REG` from every parked function, one at a time, then every subset of a function's `do`s (six or fewer) and a greedy combination, measured with `tools/try_func.py --aligned`. Removals that leave the count where it was are dropped too: the plainer code is closer to the original's. Results here:
+
+`func_80084720`: still 78 aligned without the `do` around the tile's `p[1] = col | 0x30000000`, its only one.

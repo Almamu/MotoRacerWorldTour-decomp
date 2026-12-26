@@ -549,3 +549,9 @@ change.
   itself (no copy), 386 built, 155 aligned. `pr` set after `ScaleY58(&r,
   p)` (CSE then copies the inline's `$a0`) with `pr2` there too: 90 (387
   built, `pr` spilled); `pr` alone so: 75.
+
+## Group X4: the workarounds removed, one at a time
+
+A script removed each `do { } while (0)`, register pin and `OPAQUE`/`DELAY_SLOT_BARRIER`/`CLOBBER_REG` from every parked function, one at a time, then every subset of a function's `do`s (six or fewer) and a greedy combination, measured with `tools/try_func.py --aligned`. Removals that leave the count where it was are dropped too: the plainer code is closer to the original's. Results here:
+
+`func_800865B4`: 60 to 58 aligned without the points' scratchpad pointer's `$t0` pin. The count's pin, the faces' scratchpad base pin and the three `do`s are still needed (61 to 83 without one). `func_80085284`'s and `func_80085C28`'s `do`s are still needed.
