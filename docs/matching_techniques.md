@@ -7161,7 +7161,22 @@ two (or two merged into one).
   after. `v` dies in the copy, so local alloc ties it to `$v0` and
   deletes the move (no instruction), its life and priority unchanged,
   and `$v0` is live across the asm (chunk_55's `FontDrawKerned`: the
-  last packet's mode word, 4 aligned to 0, group D31b).
+  last packet's mode word, 4 aligned to 0, group D31b). The register held
+  need not be live at the asm itself: local alloc widens each quantity's
+  range by a few insns, so a value dying just before the asm keeps the
+  temporaries out too. chunk_65's `RndDrawQuad` (group D33, 17 aligned to
+  0): the entry's offset `z * 4` pinned to the original's `$a0`, used by
+  the entry's add (`register int z4 asm("$4") = z * 4;`), no `KEEP_LIVE`:
+  a copy into `$a0` between the add and the asm made the entry's life
+  longer and its priority lower than the temporaries', and it took `$a2`
+  for `$v1`. The same function's FT4 held its 9 in `$v1` with the
+  dying-copy form, so the code's shift skipped `$v1` for `$a0`.
+- **A second set of a hard register moves the first one's insn.**
+  sched1 ranks a set of a register whose `REG_N_SETS` is 1 as a birth;
+  pinning a value to `$a0` in two branches makes it 2, and the first
+  branch's `sll` into `$a0` moved to the top of its block (chunk_65's
+  `RndDrawQuad`, group D33). A `DELAY_SLOT_BARRIER()` after the store it
+  followed in the original kept it there.
 - **A load and a constant at the same priority: a `do` around each.**
   Two block-local pseudos of equal priority go in the order they are
   first set, so a load set before a constant takes `$v0` first. A `do {

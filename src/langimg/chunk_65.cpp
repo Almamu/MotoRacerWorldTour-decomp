@@ -821,29 +821,26 @@ void RndProjectVertex(VtxP65 *v, Pt65 *p) {
     DELAY_SLOT_BARRIER();
 }
 
-#ifdef NON_MATCHING
-// The packets are the original's, the registers close (17 aligned, group
-// D23c; 26 in group D23b, 56 in group D23). The original copies the four vertices to
-// $t7 and $s0-$s2 at the start: pinned there, each through OPAQUE, as GCC otherwise
-// folds a pinned copy back into its argument register. The reloaded packet pointer is
-// pinned to the original's $s5 (no OPAQUE: in this block it holds), the ordering table's
-// entry computed before it, and the pointer the inline returns goes through OPAQUE so
-// that it is copied into $v0 before it is stepped, as the original's; that result is
-// pinned to $v0 too, which keeps the entry's address out of $v0 (the original's $v1).
-// With $s5 taken, the screen positions are pinned to the original's $s3, $s4 and $t8
-// (the third takes its $t6 unpinned, group X4), and the first packet pointer to $v0 (pins,
-// workarounds). The texture words: d's
-// computed before c's, and c's FT4 store in no do-while (which weighed its refs double
-// and gave c the first register; d's is $t4, c's $t5 as the original's). The code's
-// shift and the FT4's colour read into locals first. Left: the entry's offset (z * 4) is
-// computed after the colour stores (the original's before them, in $a0), so the link's
-// two temporaries are one register lower, and the FT4's first few insns are in another
-// order.
 /* A quadrangle drawn: a, b, d, c as a textured packet (FT4) or a textured,
  * Gouraud-shaded one (GT4, by the state's flag at 0x1A), semi-transparent by
  * the flag at 0x1B, linked at the vertices' average depth (plus the state's
  * bias, within the ordering table's 0 to 0x7FA). The texture coordinates are
  * the bytes 0 and 2 of each vertex's word at 0x10. */
+// The original copies the four vertices to $t7 and $s0-$s2 at the start: pinned there, each
+// through OPAQUE, as GCC otherwise folds a pinned copy back into its argument register. The
+// reloaded packet pointer is pinned to the original's $s5 (no OPAQUE: in this block it holds),
+// the ordering table's entry computed before it, and the pointer the inline returns goes through
+// OPAQUE so that it is copied into $v0 before it is stepped, as the original's; that result is
+// pinned to $v0 too, which keeps the entry's address out of $v0 (the original's $v1). With $s5
+// taken, the screen positions are pinned to the original's $s3, $s4 and $t8 (the third takes its
+// $t6 unpinned), and the first packet pointer to $v0 (pins, workarounds). The texture words: d's
+// computed before c's (d's is $t4, c's $t5 as the original's). The entry's offset (z * 4) in a
+// local pinned to the original's $a0: the asm's two temporaries then skip it and take $a2/$a1
+// (workaround); a DELAY_SLOT_BARRIER() after the colour word's store keeps its sll after that
+// store (a second set of $a0 in the function lets sched1 move it up). The FT4's 9 held in $v1 (a
+// register variable it dies into, read by KEEP_LIVE after the first store), so the code's shift
+// takes $a0, and its colour or-ed before a DELAY_SLOT_BARRIER(), the offset's sll between the
+// or and the store as the original's (workarounds).
 // The packet linked through an inline: the ordering table's entry is then read
 // before the packet pointer, as the original's.
 static inline u8 *AddPrim65(u_long *ot, u8 *p) {
@@ -930,12 +927,14 @@ void RndDrawQuad(RenderVertex *a0, RenderVertex *b0, RenderVertex *c0, RenderVer
             ((u16 *)p)[18] = uv2;
             ((u16 *)p)[24] = uv3;
             p[1] = ca | c24;
+            DELAY_SLOT_BARRIER(); // the offset's sll after this store (workaround)
             p[4] = cb;
             p[7] = cd;
             p[10] = cc;
         }
         {
-            u_long *ot = g_rnd65->m_ot + z;
+            register int z4 asm("$4") = z * 4; // the original's $a0 (pin, see above)
+            u_long *ot = (u_long *)((u8 *)g_rnd65->m_ot + z4);
             register u8 *pk asm("$21") = g_rnd65->m_packet; // the original's $s5 (pin)
 
             q = AddPrim65(ot, pk);
@@ -943,30 +942,31 @@ void RndDrawQuad(RenderVertex *a0, RenderVertex *b0, RenderVertex *c0, RenderVer
             q += 0x34;
         }
     } else {
-        int ca = a->m_08;
+        int ca;
         int c24;
+        int nine = 9;
 
-        do {
-            p = (u_long *)g_rnd65->m_packet;
-        } while (0);
-        ((u8 *)p)[3] = 9;
+        p = (u_long *)g_rnd65->m_packet;
+        ((u8 *)p)[3] = nine;
+        register int hold asm("$3") = nine; // $v1 held over the shift (workaround, see above)
         code |= 0x2C;
+        ca = a->m_08;
         c24 = code << 24;
         p[2] = xy0;
+        KEEP_LIVE(hold);
         p[4] = xy1;
         p[6] = xy2;
         p[8] = xy3;
-        do {
-            p[3] = uv0;
-        } while (0);
-        do {
-            p[5] = uv1;
-        } while (0);
+        p[3] = uv0;
+        p[5] = uv1;
         ((u16 *)p)[14] = uv2;
         ((u16 *)p)[18] = uv3;
-        p[1] = ca | c24;
+        ca |= c24;
+        DELAY_SLOT_BARRIER(); // the offset's sll after the or (workaround)
+        p[1] = ca;
         {
-            u_long *ot = g_rnd65->m_ot + z;
+            register int z4 asm("$4") = z * 4; // the original's $a0 (pin, see above)
+            u_long *ot = (u_long *)((u8 *)g_rnd65->m_ot + z4);
             register u8 *pk asm("$21") = g_rnd65->m_packet; // the original's $s5 (pin)
 
             q = AddPrim65(ot, pk);
@@ -978,9 +978,6 @@ void RndDrawQuad(RenderVertex *a0, RenderVertex *b0, RenderVertex *c0, RenderVer
         g_rnd65->m_packet = q;
     } while (0);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_65", RndDrawQuad);
-#endif
 
 extern "C" {
 // The course's faces and textures
