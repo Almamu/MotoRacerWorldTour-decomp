@@ -320,3 +320,35 @@ What's left:
 
 X1's greedy (`xform.py`), then `tools/sweep.py greedy`, from the
 block-free version: nothing better.
+
+## Group D9b
+
+`func_8004F908` (11 to 4 aligned, 332 built, the original's length).
+Both of D9's leftovers are fixed:
+
+- The race kind's flag is read from a `const` array
+  (`extern const signed char D_800C66FC_s[4] asm("D_800C66FC");`,
+  `D_800C66FC_s[gGameTrack]`). The `mem` of a `const` array's element is
+  unchanging (`/u`), and alias.c's `true_dependence` lets an unchanging
+  read pass any store. sched1 still puts the `lb` last, but sched2 now
+  lifts it between the spills as in the original, and the nop goes (11 to
+  8). `(&x)[i]` on a `const` scalar is an `INDIRECT_REF` with no `/u`,
+  which is why D9's `const` didn't help. The size keeps it small (one
+  `la`, as the scalar was).
+- `VecSubTo` called through a `void` alias. `tools/localalloc_trace.py`
+  showed `d.vz` (life [26,32), tried [23,35)) passing over `$v0`: the
+  `-dl` dump has `VecSubTo`'s `call_value` setting `$v0` right after
+  `d.vz`'s store, inside its widened range. Declared `void`, the call sets
+  nothing, and `d.vz` gets `$v0` and `d.vy` `$a3` (8 to 4).
+  `tools/sweep.py ret` didn't find it, since it only flips prototypes in
+  the file and `VecSubTo` is declared in `vecmath.h`.
+
+What's left is the order at the top of the second loop's body: the
+original sets `$a1` (`&d`) after `oz`'s `lb`, and stores `found` after
+`c`'s reload. Our sched1 (`-dS`) puts the three argument moves and
+`found = 1` first. They have priority 1, the lowest in the block, and the
+loads' chains are scheduled before them (backwards). The 30 orders of the
+six statements, `int` or `signed char` offsets, a pointer to `d` (set
+first or just before the call), `&c->m_08` in a local, the arguments in
+locals, and `d` and `t` declared in the loop's block don't change it.
+`tools/sweep.py greedy` finds nothing.

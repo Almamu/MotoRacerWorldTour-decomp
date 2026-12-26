@@ -1127,6 +1127,24 @@ hazard`). Group 3u's readings:
   rank's other rule, an insn data dependent on the last one placed going
   earlier, doesn't apply here either (the call's uses cost 1).
 
+**A load stuck behind spill stores: read it from a `const` array.** In
+sched2 a load depends on every earlier store it may alias, and a `char`
+read may alias anything (alias.c's `true_dependence` gives up on QImode,
+and a hard register's base value is unknown after reload), so a byte load
+that sched1 put last in a block can't move back over the spill stores
+reload put before it. `true_dependence` returns 0 first for a read whose
+`mem` is unchanging (`/u` in the dumps): an element of an array declared
+`const` (the decl's `mem` has the flag and the indexed `mem` keeps it),
+not a read through a pointer to `const`. chunk_31's `func_8004F908` reads
+the race kind's flag before its first loop; sched1 moves the `lb` last in
+the block (priority 2 from the `gGameTrack` load before it), then the
+loop's hoisted addresses are spilled through `$t6` ahead of it. With
+`extern const signed char D_800C66FC_s[4] asm("D_800C66FC");` (small, so
+its address stays one `la`, see "Small globals") read as
+`D_800C66FC_s[gGameTrack]`, sched2 lifts it among the spills as the
+original has it and the extra nop goes: 11 to 8 aligned (group D9b).
+`(&x)[i]` with `x` a `const` scalar has no `/u`: it is an `INDIRECT_REF`.
+
 **A spill store after a loop guard's load: let PRE compute the value.**
 chunk_69's `BdVitesseUpdate` spills a loop-invariant pointer (`b`, `s +
 0x3C`) in the delay slot of the loop's first test; ours stored it before
@@ -4377,7 +4395,16 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   `VecDivTo` and `VecSubTo` `void`: 16 off, registers only, to
   4 to 0, the copies after each call taking `$v0` first. The permuter
   found the first; on a function with many vector calls, run `ret`
-  before the permuter.
+  before the permuter. The sign can be a value computed before the
+  call: a call's `v0` set is a register born there, so local alloc
+  can't give `v0` to a value whose widened life reaches the call
+  (`tools/localalloc_trace.py`). chunk_31's `func_8004F908` stores a
+  vector just before `VecSubTo`, the last word in `$v0` in the
+  original; with `VecSubTo` returning its pointer that word's tried
+  range ran into the call and it took `$a3`, pushing the word before it
+  to `$t0`. Through a `void` alias it is `$v0`, `$a3` (8 to 4 aligned,
+  group D9b). `tools/sweep.py ret` flips only the file's own prototypes,
+  not a header's, so it missed this one.
   Virtual calls too: chunk_23's `CModuleGameMenuFrame` calls four methods whose
   result it drops through a `void` function pointer (`VCALL1V`); through
   an `int` one the function pointer took `$v0` and the vtable `$v1`, the

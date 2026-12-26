@@ -367,11 +367,15 @@ struct P31 {
 extern "C" {
 // The five probes' offsets, in 256ths: x, y and z by 3 bytes
 extern signed char D_800C66EC[], D_800C66ED, D_800C66EE[];
-extern signed char D_800C66FC;
+// The race kinds' flags, by track: const (its reads are unchanging, so sched2 may move them
+// over stores), small so its address is one la
+extern const signed char D_800C66FC_s[4] asm("D_800C66FC");
 extern int gGameTrack;
 int CollPosMove(Wk31 *w, Vector3 *v);
 int CollFaceHeight(char *g, Vector3 *v, int a);
 void func_80096E28(void *e, Vector3 *out, int shift);
+// VecSubTo (a - b) as this function saw it: returning nothing
+void VecSubTo31(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
 }
 
 static inline void WkCopy31(Wk31 *d, Wk31 *s) {
@@ -384,18 +388,18 @@ static inline void WkCopy31(Wk31 *d, Wk31 *s) {
 #ifdef NON_MATCHING
 /* v kept on the floor: five probes around it walked to their cells; bit 0 when the centre one
  * is under the floor (v raised to it), bit 1 when a side one hit a wall (v moved to the nearest,
- * n its plane). 11 instructions off (aligned), order and registers only. The race kind's flag
- * (D_800C66FC's byte): sched1 puts our load (latency 2, nothing using it in the block) after
- * every address the loops hoist, sched2 then can't lift it over their spills (a char load may
- * alias them) and fills its delay with a nop, one instruction longer; the original loads it
- * among them. The second loop computes d.vz in $a3 and d.vy in $t0 where the original has $v0
- * and $a3, and schedules its loads otherwise. With no do { } while (0) left (#920's sweep: 68 to
- * 12) and the two offsets read first (12 to 11). What got it there before: D_800C66ED and D_800C66FC
- * declared scalars (their addresses whole in one register, lui/addiu into $fp and $v1), the walkers' array a class
- * with its constructor and destructor (the loops are GCC's), the copies field by field (a block
- * move takes $t7-$t9 as spill registers, the original reloads everything through $t6), the
- * constant 1 tested (a pseudo that reload rematerialises), separate counters for the loops,
- * min and found declared in the second's block, the tables through three pointers. */
+ * n its plane). 4 instructions off (aligned), the order at the top of the second loop's body:
+ * the original sets &d's argument register after oz's byte load, and found's spill store after
+ * c's reload; sched1 puts both argument moves and found = 1 first (priority 1, lowest in the
+ * block). What got it there: the race kind's flag read from a const array (an unchanging read,
+ * which sched2 lifts over the spill stores; 11 to 8), VecSubTo declared void (its v0 set no
+ * longer blocks d.vz's register; 8 to 4), no do { } while (0) left (#920's sweep), the two
+ * offsets read first, D_800C66ED and the flags declared small (their addresses whole in one
+ * register), the walkers' array a class with its constructor and destructor (the loops are
+ * GCC's), the copies field by field (a block move takes $t7-$t9 as spill registers, the original
+ * reloads everything through $t6), the constant 1 tested (a pseudo that reload rematerialises),
+ * separate counters for the loops, min and found declared in the second's block, the tables
+ * through three pointers. */
 int func_8004F908(void *o, Vector3 *v, Wk31 *c, Vector3 *n) {
     int hit[5];
     P31 pos[5];
@@ -418,7 +422,7 @@ int func_8004F908(void *o, Vector3 *v, Wk31 *c, Vector3 *n) {
     pz = D_800C66EE;
     r = 0;
     one = 1;
-    on = (&D_800C66FC)[gGameTrack];
+    on = D_800C66FC_s[gGameTrack];
     for (i = 0; i < 5; i++) {
         int k;
 
@@ -460,7 +464,7 @@ int func_8004F908(void *o, Vector3 *v, Wk31 *c, Vector3 *n) {
                 d.vx = w[j].m_08.vx - (ox << 8);
                 d.vy = v->vy;
                 d.vz = w[j].m_08.vz - (oz << 8);
-                VecSubTo(&t, &d, &c->m_08);
+                VecSubTo31(&t, &d, &c->m_08);
                 l = VecLength64(&t);
                 if (l < min) {
                     min = l;
