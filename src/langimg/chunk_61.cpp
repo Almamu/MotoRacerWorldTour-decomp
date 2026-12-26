@@ -92,7 +92,7 @@ struct Pt61 {
     u8 m_00[0x10];
     u32 m_10;
 };
-// A track's section (0x68 bytes, chunk_48's Ent48): its points
+// A track's section (0x68 bytes, race.h's TrackSection): its points
 struct Sec61 {
     u8 m_00[0xC];
     Pt61 *m_0C;

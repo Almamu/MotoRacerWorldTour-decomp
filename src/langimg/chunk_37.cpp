@@ -125,9 +125,10 @@ void func_800634BC(Body37 *s, Grid37 *g);
 int CollSurfaceFindFace(Grid37 *g, Vec37 *v, int a, int b);
 void func_80061250(RaceEntry *b);
 void SfxBikeReset(int n, RaceEntry *b);
-Ent37 *func_8007142C(u8 *l, int i);
+Ent37 *func_8007142C(TrackSections *l, int i);
 void *func_80070D98(Ent37 *e, int i);
-int func_80071464(u8 *l, short *i, short *j, Vec37 *pos, int *dist, int b, int c, int d, void *e);
+int func_80071464(TrackSections *l, short *i, short *j, Vec37 *pos, int *dist, int b, int c, int d,
+                  void *e);
 Body37 *CobjetListFind(int l, const char *name, int len);
 void CobjetSetRotationZYX(Body37 *o, SVECTOR *rot, Vec37 *pos);
 int func_80050E88(int i);
@@ -280,7 +281,7 @@ void func_8005B8D0(CModuleMr3 *o, RaceEntry *b, int n, int k) {
     b->m_04 = -1;
     b->m_lap = -1;
     b->m_flags &= ~0x80;
-    b->m_42 = o->m_race->m_1F44;
+    b->m_42 = o->m_race->m_sections.m_104;
     b->m_10 = -3;
     b->m_14 = -1;
     b->m_18 = -1;
@@ -351,20 +352,20 @@ void func_8005BC94(CModuleMr3 *o, RaceEntry *b) {
     int done;
     void *e;
 
-    if (o->m_race->m_1F4A > 0) {
+    if (o->m_race->m_sections.m_count > 0) {
         done = 0;
         b->m_20 = -1;
         i = 0;
-        while (!done && i < o->m_race->m_1F4A) {
+        while (!done && i < o->m_race->m_sections.m_count) {
             b->m_22 = 1;
-            e = func_80070D98(func_8007142C(o->m_race->m_1E40, i), b->m_22 - 1);
-            if (func_80071464(o->m_race->m_1E40, &i, &b->m_22, &BIKE37(b)->m_64, &b->m_1C, 1,
+            e = func_80070D98(func_8007142C(&o->m_race->m_sections, i), b->m_22 - 1);
+            if (func_80071464(&o->m_race->m_sections, &i, &b->m_22, &BIKE37(b)->m_64, &b->m_1C, 1,
                               (b->m_20 << 16) | b->m_22, 1, e)) {
                 b->m_20 = i;
                 b->m_24 = i;
                 b->m_26 = b->m_22;
                 done = 1;
-                b->m_45 = func_8007142C(o->m_race->m_1E40, i)->m_02 == -1;
+                b->m_45 = func_8007142C(&o->m_race->m_sections, i)->m_02 == -1;
             }
             i++;
         }
@@ -675,8 +676,8 @@ int func_8005C648(CModuleMr3 *o) {
     }
     o->m_race->m_14 = 0;
     r = o->m_race;
-    if (r->m_1F4A > 0) {
-        Ent37 *h = func_8007142C(r->m_1E40, r->m_1F26);
+    if (r->m_sections.m_count > 0) {
+        Ent37 *h = func_8007142C(&r->m_sections, r->m_sections.m_gates[0].m_sec);
         Ent37 *e = h;
 
         do {

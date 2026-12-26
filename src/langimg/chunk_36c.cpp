@@ -36,7 +36,7 @@ struct Body36 {
     u8 m_00[0x34];
     Pose36 *m_34;
 };
-// A section of the track (chunk_48's Ent48)
+// A section of the track (race.h's TrackSection)
 struct Sec36 {
     short m_00;
     s8 m_02; // -1: the end of the track
