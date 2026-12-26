@@ -16,7 +16,7 @@ glabel func_8005215C
     /* 4099C 8005218C 80AE638C */  lw         $v1, %lo(gModuleAdding)($v1)
     /* 409A0 80052190 0C80013C */  lui        $at, %hi(gRace)
     /* 409A4 80052194 145E23AC */  sw         $v1, %lo(gRace)($at)
-    /* 409A8 80052198 6E13010C */  jal        func_80044DB8
+    /* 409A8 80052198 6E13010C */  jal        CModuleKeepDraw
     /* 409AC 8005219C 21908000 */   addu      $s2, $a0, $zero
     /* 409B0 800521A0 0D80023C */  lui        $v0, %hi(D_800C89FC)
     /* 409B4 800521A4 FC89428C */  lw         $v0, %lo(D_800C89FC)($v0)

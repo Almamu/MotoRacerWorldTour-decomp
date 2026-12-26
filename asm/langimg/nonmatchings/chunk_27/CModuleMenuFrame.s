@@ -1,11 +1,11 @@
-nonmatching func_80048494, 0x33C
+nonmatching CModuleMenuFrame, 0x33C
 
-glabel func_80048494
+glabel CModuleMenuFrame
     /* 36CA4 80048494 D0FFBD27 */  addiu      $sp, $sp, -0x30
     /* 36CA8 80048498 2000B0AF */  sw         $s0, 0x20($sp)
     /* 36CAC 8004849C 21808000 */  addu       $s0, $a0, $zero
     /* 36CB0 800484A0 2800BFAF */  sw         $ra, 0x28($sp)
-    /* 36CB4 800484A4 7F13010C */  jal        func_80044DFC
+    /* 36CB4 800484A4 7F13010C */  jal        CModuleKeepFrame
     /* 36CB8 800484A8 2400B1AF */   sw        $s1, 0x24($sp)
     /* 36CBC 800484AC A400048E */  lw         $a0, 0xA4($s0)
     /* 36CC0 800484B0 C3EF000C */  jal        SceneFrame
@@ -41,7 +41,7 @@ glabel func_80048494
     /* 36D30 80048520 E2210108 */  j          .L80048788
     /* 36D34 80048524 900A62AC */   sw        $v0, 0xA90($v1)
   .L80048528:
-    /* 36D38 80048528 F421010C */  jal        func_800487D0
+    /* 36D38 80048528 F421010C */  jal        CModuleMenuQuit
     /* 36D3C 8004852C 21200002 */   addu      $a0, $s0, $zero
     /* 36D40 80048530 0D80043C */  lui        $a0, %hi(D_800D5F64)
     /* 36D44 80048534 645F848C */  lw         $a0, %lo(D_800D5F64)($a0)
@@ -112,7 +112,7 @@ glabel func_80048494
     /* 36E3C 8004862C 00000000 */  nop
     /* 36E40 80048630 09F84000 */  jalr       $v0
     /* 36E44 80048634 2120C400 */   addu      $a0, $a2, $a0
-    /* 36E48 80048638 F421010C */  jal        func_800487D0
+    /* 36E48 80048638 F421010C */  jal        CModuleMenuQuit
     /* 36E4C 8004863C 21200002 */   addu      $a0, $s0, $zero
     /* 36E50 80048640 0D80043C */  lui        $a0, %hi(gModuleRunner)
     /* 36E54 80048644 C0AB8424 */  addiu      $a0, $a0, %lo(gModuleRunner)
@@ -137,7 +137,7 @@ glabel func_80048494
     /* 36EA0 80048690 E2210108 */  j          .L80048788
     /* 36EA4 80048694 00000000 */   nop
   .L80048698:
-    /* 36EA8 80048698 F421010C */  jal        func_800487D0
+    /* 36EA8 80048698 F421010C */  jal        CModuleMenuQuit
     /* 36EAC 8004869C 21200002 */   addu      $a0, $s0, $zero
     /* 36EB0 800486A0 0D80033C */  lui        $v1, %hi(D_800D49EC)
     /* 36EB4 800486A4 EC49638C */  lw         $v1, %lo(D_800D49EC)($v1)
@@ -172,7 +172,7 @@ glabel func_80048494
     /* 36F20 80048710 00000000 */  nop
     /* 36F24 80048714 0B008010 */  beqz       $a0, .L80048744
     /* 36F28 80048718 00000000 */   nop
-    /* 36F2C 8004871C F421010C */  jal        func_800487D0
+    /* 36F2C 8004871C F421010C */  jal        CModuleMenuQuit
     /* 36F30 80048720 21200002 */   addu      $a0, $s0, $zero
     /* 36F34 80048724 0D80033C */  lui        $v1, %hi(gGameFlagIndex)
     /* 36F38 80048728 E849638C */  lw         $v1, %lo(gGameFlagIndex)($v1)
@@ -184,7 +184,7 @@ glabel func_80048494
     /* 36F4C 8004873C E2210108 */  j          .L80048788
     /* 36F50 80048740 00000000 */   nop
   .L80048744:
-    /* 36F54 80048744 F421010C */  jal        func_800487D0
+    /* 36F54 80048744 F421010C */  jal        CModuleMenuQuit
     /* 36F58 80048748 21200002 */   addu      $a0, $s0, $zero
     /* 36F5C 8004874C 0D80043C */  lui        $a0, %hi(gModuleRunner)
     /* 36F60 80048750 C0AB8424 */  addiu      $a0, $a0, %lo(gModuleRunner)
@@ -221,4 +221,4 @@ glabel func_80048494
     /* 36FD4 800487C4 01000224 */  addiu      $v0, $zero, 0x1
     /* 36FD8 800487C8 0800E003 */  jr         $ra
     /* 36FDC 800487CC 3000BD27 */   addiu     $sp, $sp, 0x30
-endlabel func_80048494
+endlabel CModuleMenuFrame

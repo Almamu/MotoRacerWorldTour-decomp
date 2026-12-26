@@ -22,11 +22,14 @@
 // chunk_26 makes them by kind, all three on CModuleKeep: 0x10 CModuleMr3
 // (0xD0C bytes, the race's: mr3.h), 0x11 CModuleMenu (0xD4) and 0x12
 // CModuleGameMenu (0x174). Their vtables have 24 entries (CModuleGameMenu's
-// and CModuleMr3's add more): 1 the destructor; 2 the setup, given the
-// message's argument (a module that returns 0 is deleted); 4 and 5, drawn
-// and each frame; 6 before it's deleted; 18 and 19 when it's started on a
-// display and stopped (func_8003FD5C, func_8003FDD4); 22 and 23 SetActive
-// and SetVisible; 24 func_8003FE78.
+// and CModuleMr3's add more), named <Class><What> (CModuleMenuFrame): 1 the
+// destructor; 2 Create and 3 Start, given the message's argument (a module
+// that returns 0 is deleted); 4 Draw and 5 Frame; 6 Stop and 7 Destroy,
+// before it's deleted; 18 DisplayOn and 19 DisplayOff, when it's put on a
+// display and taken off (CModuleSetDisplay, CModuleClearDisplay); 20 Attach
+// and 21 Detach, its display's layout set and undone (18 calls 20, and
+// CModuleMenuAttach hooks the scene to the display); 22 and 23 SetActive and
+// SetVisible; 24 func_8003FE78; CModuleGameMenu's 25 its scene set up.
 
 extern "C" {
 // An entry of a module's vtable (GCC 2's: the adjustment of this, then the
@@ -88,13 +91,40 @@ struct Scene;
 // The race's module (mr3.h)
 struct CModuleMr3;
 
-// What a key starts (CModuleGameMenu's m_B0, by m_130)
+struct CModuleGameMenu;
+
+// A key's flags: chunk_25 sets them as bit-fields, chunk_23 tests them as a word
+struct GameMenuKeyBits {
+    u32 m_a : 2;
+    u32 m_b : 2;
+    u32 m_c : 2;
+    u32 m_d : 2;
+    int m_e : 2; // on
+    u32 m_f : 2;
+    int m_key : 20;
+};
+
+// What a key starts (GameMenuKeys' m_keys, by m_found)
 struct GameMenuKey {
-    int m_00; // a name
+    int m_00; // the page it opens (a ScenePage *), or 0
     int m_04;
-    int m_08;
+    int m_08; // the time left
     int m_0C; // a sound, or -1
-    int m_10; // flags
+    union {
+        int m_10; // flags
+        GameMenuKeyBits m_bits;
+    };
+};
+
+// The game menu's keys (0x90 bytes, CModuleGameMenu + 0xA8; chunk_25)
+struct GameMenuKeys {
+    int m_00;
+    int m_04;
+    GameMenuKey m_keys[6];
+    int m_count;              // 0x80
+    int m_current;            // 0x84: the key of the scene's page, or -1
+    int m_found;              // 0x88: the one found next, or -1
+    CModuleGameMenu *m_owner; // 0x8C
 };
 
 // The game menu's module (CModuleGameMenu, 0x174 bytes, kind 0x12: chunks
@@ -104,13 +134,8 @@ struct CModuleGameMenu : CModuleKeep {
     void *m_9C; // func_80078244's (0x194 bytes)
     Scene *m_A0;
     int m_A4;
-    u8 m_A8[4]; // a list (chunk_25's)
-    int m_AC;
-    GameMenuKey m_B0[4];
-    u8 m_100[0x30];
-    int m_130;
-    CModuleGameMenu *m_134;
-    CModuleMr3 *m_138; // the race's module
+    GameMenuKeys m_keys; // 0xA8
+    CModuleMr3 *m_138;   // the race's module
     int m_13C;
     s8 m_140;
     s8 m_141;
@@ -152,12 +177,12 @@ extern int D_800CAE60; // the next m_id
 CModule *CModuleInit(CModule *o) __asm__("__7CModule");
 void CModuleDelete(CModule *o, int flags) __asm__("_._7CModule");
 void CModuleSetName(CModule *o, const char *name) __asm__("SetName__7CModulePCc");
-int func_8003FD2C(CModule *o);
-int func_8003FD4C(CModule *o, int a);
-void func_8003FD54(CModule *o);
-int func_8003FD5C(CModule *o, int s);
-int func_8003FDD4(CModule *o);
-int func_8003FE1C(CModule *o);
+int CModuleCreate(CModule *o);
+int CModuleStart(CModule *o, int a);
+void CModuleDestroy(CModule *o);
+int CModuleSetDisplay(CModule *o, int s);
+int CModuleClearDisplay(CModule *o);
+int CModuleDisplayOff(CModule *o);
 void CModuleSetActive(CModule *o, int on) __asm__("SetActive__7CModulei");
 void func_8003FE78(CModule *o, int on);
 void CModuleSetVisible(CModule *o, int on) __asm__("SetVisible__7CModulei");
@@ -166,16 +191,25 @@ CModuleKeep *CModuleKeepInit(CModuleKeep *o);
 void CModuleKeepDelete(CModuleKeep *o, int flags);
 // Its vtable's entries 2 to 7 and 21 (chunk_25): each but 2 and 3 first puts
 // its five globals back (the models' among them)
-void func_80044D70(CModuleKeep *k);        // 2: they're cleared, then func_8003FD2C
-void func_80044D0C(CModuleKeep *k, int a); // 3: they're cleared, then func_8003FD4C
-int func_80044DB8(CModuleKeep *k);         // 4
-int func_80044DFC(CModuleKeep *k);         // 5: m_04 counted
-void func_80044E94(CModuleKeep *k);        // 6
-void func_80044ED8(CModuleKeep *k);        // 7: then func_8003FD54
-int func_80044F34(CModuleKeep *k);         // 21: 1
+void CModuleKeepCreate(CModuleKeep *k);       // 2: they're cleared, then CModuleCreate
+void CModuleKeepStart(CModuleKeep *k, int a); // 3: they're cleared, then CModuleStart
+int CModuleKeepDraw(CModuleKeep *k);          // 4
+int CModuleKeepFrame(CModuleKeep *k);         // 5: m_04 counted
+void CModuleKeepStop(CModuleKeep *k);         // 6
+void CModuleKeepDestroy(CModuleKeep *k);      // 7: then CModuleDestroy
+int CModuleKeepDetach(CModuleKeep *k);        // 21: 1
 // The layout of its display set (display.h's DisplaySetLayout)
-int func_80044F3C(CModuleKeep *k, int force, int mode, va_list ap);
-int func_80044F9C(CModuleKeep *k, int force, int mode, ...);
+int CModuleKeepSetLayoutV(CModuleKeep *k, int force, int mode, va_list ap);
+int CModuleKeepSetLayout(CModuleKeep *k, int force, int mode, ...);
+
+// The game menu's keys (chunk_25)
+void GameMenuKeysInit(GameMenuKeys *l);
+int GameMenuKeysAdd(GameMenuKeys *l, int key, void *a, int f, int b, int c, int x, int y, int z);
+int GameMenuKeysFindFrom(GameMenuKeys *l, int i);
+int GameMenuKeysFindNext(GameMenuKeys *l);
+int GameMenuKeysFindCurrent(GameMenuKeys *l);
+GameMenuKey *GameMenuKeysCurrent(GameMenuKeys *l);
+GameMenuKey *GameMenuKeysFind(GameMenuKeys *l, int key);
 
 // The modules' constructors, destructors and vtables, under their mangled
 // names

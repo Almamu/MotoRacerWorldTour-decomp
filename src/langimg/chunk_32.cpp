@@ -620,7 +620,7 @@ int func_80051EA4(Seq32 *s, CModuleMr3 *o) {
             r = func_80051AE0(s, o, s->m_04 + 1);
         }
         if (!r) {
-            o->m_B8->m_AC = -1;
+            o->m_B8->m_keys.m_04 = -1;
         }
     }
     return r;
@@ -637,7 +637,7 @@ Step32 *func_80052120(Seq32 *s) {
 
 #ifdef NON_MATCHING
 /* The race's draw: the HUD's two sets of lines, then each view's scene (func_80053F54), its
- * sprites, the map, the bikes' names, then the text. 14 off (17 with func_80044DB8 called as void): the flag passed to
+ * sprites, the map, the bikes' names, then the text. 14 off (17 with CModuleKeepDraw called as void): the flag passed to
  * func_8008388C (set only in two-player with D_800D49A4 == 1) is a store-flag (xori, sltiu)
  * where the original branches, and it and the hoisted 0x200 swap $s3 and $s4; the original's
  * jump pass didn't find the flag's 0 (setting it from a register CSE later finds is 0 gives
@@ -650,7 +650,7 @@ int func_8005215C(CModuleMr3 *o) {
     int i;
 
     gRace = (CModuleMr3 *)gModuleAdding;
-    func_80044DB8(o);
+    CModuleKeepDraw(o);
     if (D_800C89FC && !((s8 *)D_800C89FC)[2]) {
         int f;
 

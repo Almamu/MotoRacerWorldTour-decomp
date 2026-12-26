@@ -129,7 +129,7 @@ glabel ModuleRunnerRunMessages
     /* 33C4C 8004543C 00000000 */  nop
     /* 33C50 80045440 BD008010 */  beqz       $a0, .L80045738
     /* 33C54 80045444 00000000 */   nop
-    /* 33C58 80045448 75FF000C */  jal        func_8003FDD4
+    /* 33C58 80045448 75FF000C */  jal        CModuleClearDisplay
     /* 33C5C 8004544C 00000000 */   nop
     /* 33C60 80045450 1400058E */  lw         $a1, 0x14($s0)
     /* 33C64 80045454 00000000 */  nop
@@ -277,7 +277,7 @@ glabel ModuleRunnerRunMessages
     /* 33E70 80045660 2000028E */  lw         $v0, 0x20($s0)
     /* 33E74 80045664 00000000 */  nop
     /* 33E78 80045668 0000458C */  lw         $a1, 0x0($v0)
-    /* 33E7C 8004566C 57FF000C */  jal        func_8003FD5C
+    /* 33E7C 8004566C 57FF000C */  jal        CModuleSetDisplay
     /* 33E80 80045670 21204002 */   addu      $a0, $s2, $zero
     /* 33E84 80045674 06004010 */  beqz       $v0, .L80045690
     /* 33E88 80045678 21208002 */   addu      $a0, $s4, $zero
@@ -322,7 +322,7 @@ glabel ModuleRunnerRunMessages
   .L80045700:
     /* 33F10 80045700 1400048E */  lw         $a0, 0x14($s0)
     /* 33F14 80045704 2000058E */  lw         $a1, 0x20($s0)
-    /* 33F18 80045708 57FF000C */  jal        func_8003FD5C
+    /* 33F18 80045708 57FF000C */  jal        CModuleSetDisplay
     /* 33F1C 8004570C 00000000 */   nop
     /* 33F20 80045710 CE150108 */  j          .L80045738
     /* 33F24 80045714 00000000 */   nop
@@ -405,7 +405,7 @@ glabel ModuleRunnerRunMessages
     /* 34040 80045830 0000438C */  lw         $v1, 0x0($v0)
     /* 34044 80045834 0100B526 */  addiu      $s5, $s5, 0x1
     /* 34048 80045838 0000658C */  lw         $a1, 0x0($v1)
-    /* 3404C 8004583C 57FF000C */  jal        func_8003FD5C
+    /* 3404C 8004583C 57FF000C */  jal        CModuleSetDisplay
     /* 34050 80045840 21200002 */   addu      $a0, $s0, $zero
     /* 34054 80045844 09004010 */  beqz       $v0, .L8004586C
     /* 34058 80045848 00000000 */   nop
@@ -478,7 +478,7 @@ glabel ModuleRunnerRunMessages
     /* 3414C 8004593C 80801300 */  sll        $s0, $s3, 2
     /* 34150 80045940 21280502 */  addu       $a1, $s0, $a1
     /* 34154 80045944 0000A48C */  lw         $a0, 0x0($a1)
-    /* 34158 80045948 75FF000C */  jal        func_8003FDD4
+    /* 34158 80045948 75FF000C */  jal        CModuleClearDisplay
     /* 3415C 8004594C 01007326 */   addiu     $s3, $s3, 0x1
     /* 34160 80045950 8802838E */  lw         $v1, 0x288($s4)
     /* 34164 80045954 00000000 */  nop

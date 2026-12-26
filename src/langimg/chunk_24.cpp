@@ -150,36 +150,35 @@ int sprintf(char *buf, const char *fmt, ...);
 int func_800A0078(char *d, char *s);
 void SfxStopRace(void);
 Entry24 *func_800401FC(CModuleGameMenu *o, ScenePage *d, Entry24 *e, const char *s, ...);
-int func_80044AFC(void *p, int x);
 Entry24 *func_80040234(CModuleGameMenu *o, ScenePage *d, Entry24 *e, int x);
 void *memset(void *p, int c, unsigned int n);
 char *Mr3Text(CModuleMr3 *w, int x);
 void func_800402D0(CModuleGameMenu *o, ScenePage *d, const char *name, int x);
 
-int func_8004184C(void);
-int func_80041854(void);
-void func_8004185C(CModuleGameMenu *o, Race *r);
-void func_80041E10(CModuleGameMenu *o, Race *r);
-void func_80041F24(CModuleGameMenu *o, Race *r, ScenePage *d);
-void func_800424E0(CModuleGameMenu *o, Race *r, ScenePage *d);
-void func_80042944(CModuleGameMenu *o, Race *r, ScenePage *d);
-void func_80042A30(CModuleGameMenu *o, Race *r, ScenePage *d);
-void func_80042CF4(CModuleGameMenu *o, char *name, int idx);
-void func_80042FC0(CModuleGameMenu *o, char *name, int idx);
-void func_80042FF0(CModuleGameMenu *o, char *name, int x, int y, int e, int force, int g);
+int CModuleGameMenuAttach(void);
+int CModuleGameMenuDetach(void);
+void GameMenuShowResults(CModuleGameMenu *o, Race *r);
+void GameMenuFillScore(CModuleGameMenu *o, Race *r);
+void GameMenuFillResults(CModuleGameMenu *o, Race *r, ScenePage *d);
+void GameMenuFillEndRace(CModuleGameMenu *o, Race *r, ScenePage *d);
+void GameMenuFillTop5(CModuleGameMenu *o, Race *r, ScenePage *d);
+void GameMenuFillChamp(CModuleGameMenu *o, Race *r, ScenePage *d);
+void GameMenuOpenPage(CModuleGameMenu *o, char *name, int idx);
+void GameMenuOpenMenu(CModuleGameMenu *o, char *name, int idx);
+void GameMenuShowCaption(CModuleGameMenu *o, char *name, int x, int y, int e, int force, int g);
 int func_80043150(const void *a, const void *b);
 }
 
-int func_8004184C(void) {
+int CModuleGameMenuAttach(void) {
     return 1;
 }
 
-int func_80041854(void) {
+int CModuleGameMenuDetach(void) {
     return 1;
 }
 
 // The results screen: each line's place, name, flag and time, then the best lap's.
-void func_8004185C(CModuleGameMenu *o, Race *r) {
+void GameMenuShowResults(CModuleGameMenu *o, Race *r) {
     char buf[16];
     int mn, sec, cs;
     Scene *s;
@@ -190,7 +189,7 @@ void func_8004185C(CModuleGameMenu *o, Race *r) {
     SfxStopRace();
     gRumbleOn = 0;
     o->m_13C = 3;
-    if (func_80044AFC(o->m_A8, 0)) {
+    if (GameMenuKeysFindFrom(&o->m_keys, 0)) {
         s = o->m_A0;
         o->m_13C = 3;
         s->m_state = 0;
@@ -290,13 +289,13 @@ void func_8004185C(CModuleGameMenu *o, Race *r) {
                 d->m_state = 5;
             }
         }
-        func_80041E10(o, r);
+        GameMenuFillScore(o, r);
         return;
     }
     o->m_13C = 0;
 }
 
-void func_80041E10(CModuleGameMenu *o, Race *r) {
+void GameMenuFillScore(CModuleGameMenu *o, Race *r) {
     Scene *s = o->m_A0;
     ScenePage *d;
 
@@ -307,19 +306,19 @@ void func_80041E10(CModuleGameMenu *o, Race *r) {
     }
     if (d) {
         if (!strcmp(d->m_name, D_800C4FE8)) {
-            func_80041F24(o, r, d);
+            GameMenuFillResults(o, r, d);
         } else if (!strcmp(d->m_name, D_800C508C)) {
-            func_800424E0(o, r, d);
+            GameMenuFillEndRace(o, r, d);
         } else if (!strcmp(d->m_name, D_800C509C)) {
-            func_80042944(o, r, d);
+            GameMenuFillTop5(o, r, d);
         } else if (!strcmp(d->m_name, D_800C50A8)) {
-            func_80042A30(o, r, d);
+            GameMenuFillChamp(o, r, d);
         }
     }
 }
 
 // The race's summary: the place, the time and the best lap.
-void func_80041F24(CModuleGameMenu *o, Race *r, ScenePage *d) {
+void GameMenuFillResults(CModuleGameMenu *o, Race *r, ScenePage *d) {
     int f[3];
     char buf[16];
     Entry24 *pl, *tm, *bl, *pn, *tn, *bn;
@@ -424,7 +423,7 @@ void func_80041F24(CModuleGameMenu *o, Race *r, ScenePage *d) {
  * one test (`w->m_304 || state == 3`, the time chosen by a ternary on the same flag), the
  * states as an if/else chain, and the kind compared through a (short) cast (as an int
  * bitfield compare GCC masks it with andi; the original shifts it out). */
-void func_800424E0(CModuleGameMenu *o, Race *r, ScenePage *d) {
+void GameMenuFillEndRace(CModuleGameMenu *o, Race *r, ScenePage *d) {
     char buf[16];
     int i;
 
@@ -522,7 +521,7 @@ void func_800424E0(CModuleGameMenu *o, Race *r, ScenePage *d) {
     }
 }
 
-void func_80042944(CModuleGameMenu *o, Race *r, ScenePage *d) {
+void GameMenuFillTop5(CModuleGameMenu *o, Race *r, ScenePage *d) {
     char buf[16];
     Slot24 *base = (Slot24 *)r->m_1E3C;
     char *name = base->m_08;
@@ -544,7 +543,7 @@ void func_80042944(CModuleGameMenu *o, Race *r, ScenePage *d) {
 }
 
 // Each of the five places' lines: the bike's name, its place digit and its time. The kind's test picks between two identical calls: GCC cross-jumps them after reload and the test's sll/sra stay, as in the original.
-void func_80042A30(CModuleGameMenu *o, Race *r, ScenePage *d) {
+void GameMenuFillChamp(CModuleGameMenu *o, Race *r, ScenePage *d) {
     char buf[16];
     int i;
 
@@ -608,7 +607,7 @@ void func_80042A30(CModuleGameMenu *o, Race *r, ScenePage *d) {
     }
 }
 
-void func_80042CF4(CModuleGameMenu *o, char *name, int idx) {
+void GameMenuOpenPage(CModuleGameMenu *o, char *name, int idx) {
     ScenePage *d;
     Entry24 *a, *b;
     Scene *s;
@@ -685,14 +684,14 @@ void func_80042CF4(CModuleGameMenu *o, char *name, int idx) {
     ((void (*)(void *, int))v->m_func)((char *)o + v->m_delta, 1);
 }
 
-void func_80042FC0(CModuleGameMenu *o, char *name, int idx) {
-    func_80042CF4(o, name, idx);
+void GameMenuOpenMenu(CModuleGameMenu *o, char *name, int idx) {
+    GameMenuOpenPage(o, name, idx);
     o->m_13C = 1;
     SfxStopRace();
 }
 
-/* As func_80042CF4, from outside: skipped within 2000 of the last one (unless forced) or while busy. */
-void func_80042FF0(CModuleGameMenu *o, char *name, int x, int y, int e, int force, int g) {
+/* As GameMenuOpenPage, from outside: skipped within 2000 of the last one (unless forced) or while busy. */
+void GameMenuShowCaption(CModuleGameMenu *o, char *name, int x, int y, int e, int force, int g) {
     Scene *s;
     ModuleVtEntry *v;
     int f, b;

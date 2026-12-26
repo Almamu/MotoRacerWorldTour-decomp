@@ -867,7 +867,7 @@ int Mr3SetupRace(CModuleMr3 *o, Cfg37 *c) {
 }
 
 int Mr3Setup(CModuleMr3 *o) {
-    func_80044D70(o);
+    CModuleKeepCreate(o);
     D_800C8C0C = D_800C9EFC;
     return 1;
 }

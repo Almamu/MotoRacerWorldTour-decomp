@@ -39,31 +39,8 @@ struct Obj34 {
     int m_154;
 };
 #define CAM34(o, i) ((Obj34 *)(o)->m_43C[i])
-// A menu's entry's flags (chunk_25's Bits25)
-struct Bits34 {
-    u32 m_a : 2;
-    u32 m_b : 2;
-    u32 m_c : 2;
-    u32 m_d : 2;
-    int m_e : 2;
-    u32 m_f : 2;
-    int m_key : 20;
-};
-struct Elem34 {
-    int m_00;
-    int m_04;
-    int m_08;
-    int m_0C;
-    Bits34 m_10;
-};
-// A menu's entries (chunk_25's List25), the game menu's at its m_A8
-struct List34 {
-    int m_00;
-    int m_04;
-    Elem34 m_08[6];
-    int m_80; // how many
-};
-#define LIST34(n) ((List34 *)&(n)->m_A8)
+// module.h's GameMenuKeys, the game menu's at its m_keys
+#define LIST34(n) (&(n)->m_keys)
 // The race's records, the record to beat (race.h's m_1E3C)
 #define REC34(r) ((RecordTable *)(r)->m_1E3C)
 // A line of text (chunk_57's)
@@ -102,7 +79,7 @@ void *Mr3Text(CModuleMr3 *o, int x);
 void func_80054744(CModuleMr3 *o, void *s, int t, int i, int a, int c, int d);
 void func_8004FFE4(Race *r, int a);
 void func_800574EC(CModuleMr3 *o, int k, RaceEntry *b);
-void func_80042FF0(CModuleGameMenu *o, char *name, int x, int y, int e, int force, int g);
+void GameMenuShowCaption(CModuleGameMenu *o, char *name, int x, int y, int e, int force, int g);
 void func_80055650(CModuleMr3 *o, RaceEntry *b, int k);
 
 void func_800554E0(CModuleMr3 *o);
@@ -127,8 +104,7 @@ void func_800A6788(int a, int b);
 void func_80051AB0(void *s, int i, int kind, int a, int b, int c);
 void func_80051AE0(void *s, CModuleMr3 *o, int i);
 void func_8004C4E4(CModuleMr3 *o, int a, int b);
-Elem34 *func_80044C80(List34 *l, int key);
-void func_8004185C(CModuleGameMenu *n, Race *r);
+void GameMenuShowResults(CModuleGameMenu *n, Race *r);
 }
 
 // The run's bike k, or 0
@@ -456,8 +432,8 @@ void func_800557C4(CModuleMr3 *o) {
         }
         if (!o->m_304) {
             if (!D_800D5EC4) {
-                Elem34 *e;
-                u32 *w = (u32 *)&LIST34(o->m_B8)->m_08[0].m_10;
+                GameMenuKey *e;
+                u32 *w = (u32 *)&LIST34(o->m_B8)->m_keys[0].m_bits;
 
                 i = 6;
                 do {
@@ -466,58 +442,58 @@ void func_800557C4(CModuleMr3 *o) {
                     }
                     w += 5;
                 } while (--i);
-                e = func_80044C80(LIST34(o->m_B8), 1);
+                e = GameMenuKeysFind(LIST34(o->m_B8), 1);
                 e->m_0C = -1;
-                e->m_10.m_a = 0;
+                e->m_bits.m_a = 0;
                 e->m_04 = 3000;
-                e->m_10.m_b = 0;
-                e->m_10.m_c = 0;
+                e->m_bits.m_b = 0;
+                e->m_bits.m_c = 0;
                 do {
-                    e->m_10.m_d = 1;
+                    e->m_bits.m_d = 1;
                 } while (0);
             } else {
                 CModuleGameMenu *n;
-                Elem34 *e;
+                GameMenuKey *e;
 
                 func_80048CF4(o, D_800C6850, &D_800D5EF4, o->m_race->m_1E39);
                 n = o->m_B8;
-                if (LIST34(n)->m_80 > 0) {
+                if (LIST34(n)->m_count > 0) {
                     if (D_800D5FC8 != -1) {
-                        e = func_80044C80(LIST34(n), 4);
+                        e = GameMenuKeysFind(LIST34(n), 4);
                         if (e) {
-                            e->m_10.m_e = 0;
+                            e->m_bits.m_e = 0;
                         }
                     }
                     if (!(o->m_race->m_00 & 0xA8)) {
                         Race *q;
 
-                        e = func_80044C80(LIST34(o->m_B8), 2);
+                        e = GameMenuKeysFind(LIST34(o->m_B8), 2);
                         e->m_04 = 10000;
-                        e->m_10.m_d = 1;
+                        e->m_bits.m_d = 1;
                         q = o->m_race;
                         if (!Bike34At(q, q->m_1E24[0])->m_41 && q->m_00 != 0x10 && q->m_00 != 4) {
-                            Elem34 *f = func_80044C80(LIST34(o->m_B8), 1);
+                            GameMenuKey *f = GameMenuKeysFind(LIST34(o->m_B8), 1);
 
                             if (f) {
-                                f->m_10.m_e = 0;
+                                f->m_bits.m_e = 0;
                             }
                         }
                         e->m_0C = -1;
-                        e->m_10.m_a = 0;
-                        e->m_10.m_b = 0;
-                        e->m_10.m_c = 0;
+                        e->m_bits.m_a = 0;
+                        e->m_bits.m_b = 0;
+                        e->m_bits.m_c = 0;
                     }
-                    e = func_80044C80(LIST34(o->m_B8), 3);
+                    e = GameMenuKeysFind(LIST34(o->m_B8), 3);
                     if (e) {
-                        e->m_10.m_e = CountIn34(o->m_race) >= 2;
+                        e->m_bits.m_e = CountIn34(o->m_race) >= 2;
                     }
-                    e = func_80044C80(LIST34(o->m_B8), 5);
+                    e = GameMenuKeysFind(LIST34(o->m_B8), 5);
                     if (e) {
-                        e->m_10.m_e = o->m_race->m_1E39 == 1;
+                        e->m_bits.m_e = o->m_race->m_1E39 == 1;
                     }
                 }
             }
-            func_8004185C(o->m_B8, o->m_race);
+            GameMenuShowResults(o->m_B8, o->m_race);
             ((void (*)(void *, int))o->m_vtable[24].m_func)((u8 *)o + o->m_vtable[24].m_delta, 0);
         }
     } else {
@@ -545,9 +521,9 @@ int func_8005663C(CModuleMr3 *o) {
                 int x = o->m_498->m_seqs[k]->m_14;
 
                 if (k == 2) {
-                    func_80042FF0(o->m_B8, D_800C685C, x, 1, 0, 0, 1);
+                    GameMenuShowCaption(o->m_B8, D_800C685C, x, 1, 0, 0, 1);
                 } else if (k == 7) {
-                    func_80042FF0(o->m_B8, D_800C686C, x, 1, 0, 1, 1);
+                    GameMenuShowCaption(o->m_B8, D_800C686C, x, 1, 0, 1, 1);
                 }
             }
             o->m_438[0] = 2;
@@ -780,7 +756,7 @@ void func_80056F64(CModuleMr3 *o, int k, RaceEntry *b) {
                 i--;
             } while (i >= 0);
             if (o->m_race->m_lapTimes[k][b->m_lap] < best) {
-                func_80042FF0(o->m_B8, D_800C687C, 5000, 1, k, 0, 1);
+                GameMenuShowCaption(o->m_B8, D_800C687C, 5000, 1, k, 0, 1);
             }
         }
         {
@@ -822,9 +798,9 @@ void func_80056F64(CModuleMr3 *o, int k, RaceEntry *b) {
             }
             if (b->m_43 != -1) {
                 if (b->m_lap > 0 && ((u8)b->m_lap & 1)) {
-                    func_80042FF0(o->m_B8, D_800C688C, 7000, 0, b->m_lap, 0, 1);
+                    GameMenuShowCaption(o->m_B8, D_800C688C, 7000, 0, b->m_lap, 0, 1);
                 } else {
-                    func_80042FF0(o->m_B8, D_800C689C, 3000, 1, k, 0, 1);
+                    GameMenuShowCaption(o->m_B8, D_800C689C, 3000, 1, k, 0, 1);
                 }
             }
         }

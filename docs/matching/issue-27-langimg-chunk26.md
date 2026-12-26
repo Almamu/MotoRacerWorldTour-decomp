@@ -37,7 +37,7 @@ globals `D_800CAE60`, `D_800CAE74`, `gModuleAdding`, `D_800CAE84` and
   `memset`s it). Written by hand, the loop's registers differed; as `new
   Zero26[n]`, a struct whose inline constructor sets its one word to 0,
   it matched (chunk_44's and chunk_60's form).
-- **Two addresses, two calls.** `func_80046870` passes one of two names
+- **Two addresses, two calls.** `CModuleMenuLoad` passes one of two names
   to `VrmLoad`, each built in `$a0` in its own branch with the
   `lui` in a delay slot. `c ? a : b` loaded the first before the test;
   `if (c) f(a); else f(b);` matched, with the names declared as arrays
@@ -71,8 +71,8 @@ globals `D_800CAE60`, `D_800CAE74`, `gModuleAdding`, `D_800CAE84` and
 | `ModuleRunnerSetSlotsV` | matches | the values' arrays freed or made |
 | `ModuleRunnerRelease`, `ModuleRunnerAcquire` | match | a counter decremented and incremented |
 | `__11CModuleMenu`, `_._11CModuleMenu` | match | the constructor and destructor |
-| `func_80046870` | matches | a name passed on, the stage set up from the race's settings |
-| `func_80046A74` | matches | the stage given the race's settings |
+| `CModuleMenuLoad` | matches | a name passed on, the stage set up from the race's settings |
+| `CModuleMenuSetupScene` | matches | the stage given the race's settings |
 | `func_80046B78` | matches | a flag set from several globals |
 | `func_80046C40` | matches | the race's display set from the settings, a name shown |
 

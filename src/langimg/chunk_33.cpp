@@ -852,7 +852,7 @@ extern int gGameMode;
 extern void *D_800C89FC;
 extern int D_800CB374;
 extern int D_800CB368;
-int func_80044DFC(Race33 *o);
+int CModuleKeepFrame(Race33 *o);
 void HudListUpdate(int a, int b);
 void HudFeedUpdate(void *p);
 int func_80056874(Race33 *o);
@@ -877,7 +877,7 @@ void func_80086424(Cam33 *c);
 void func_80085888(int *p, int t);
 void func_80085900(int *p, int t);
 int func_800567CC(Race33 *o);
-void func_8004316C(void *a, Run33 *r);
+void GameMenuFillResultPages(void *a, Run33 *r);
 void func_8004C7EC(Race33 *o);
 void func_8004F76C(Race33 *o);
 void func_80057D14(Race33 *o, int all);
@@ -897,7 +897,7 @@ int func_800549EC(Race33 *o) {
         gRumbleOn = 0;
     }
     gRace = gModuleAdding;
-    func_80044DFC(o);
+    CModuleKeepFrame(o);
     o->m_348 = 0;
     func_80055410(o);
     SPAD_STACK(0x1F8003F8);
@@ -1039,7 +1039,7 @@ int func_800549EC(Race33 *o) {
     SPAD_STACK_END();
     if (!o->m_348) {
         if (o->m_304) {
-            func_8004316C(o->m_B8, o->m_378);
+            GameMenuFillResultPages(o->m_B8, o->m_378);
         }
         func_8004C7EC(o);
         SPAD_STACK(0x1F8003F8);

@@ -196,7 +196,7 @@ glabel func_80057814
     /* 46304 80057AF4 01000724 */  addiu      $a3, $zero, 0x1
     /* 46308 80057AF8 1000A8AF */  sw         $t0, 0x10($sp)
     /* 4630C 80057AFC 1400A0AF */  sw         $zero, 0x14($sp)
-    /* 46310 80057B00 FC0B010C */  jal        func_80042FF0
+    /* 46310 80057B00 FC0B010C */  jal        GameMenuShowCaption
     /* 46314 80057B04 1800A9AF */   sw        $t1, 0x18($sp)
   .L80057B08:
     /* 46318 80057B08 2000BF8F */  lw         $ra, 0x20($sp)

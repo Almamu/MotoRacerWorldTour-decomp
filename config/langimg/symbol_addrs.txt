@@ -1654,6 +1654,75 @@ Mr3ReplayPlay = 0x8005E1D0; // type:func
 Mr3ReplayCheck = 0x8005E2A8; // type:func
 RaceEntryHitWalls = 0x8005EE48; // type:func
 
+// The modules' virtual functions (chunks 23-27, include/langimg/module.h),
+// named by their vtable entries: 2 create, 3 start, 4 draw, 5 a frame, 6 stop,
+// 7 destroy, 18 and 19 on and off a display, 20 and 21 the display's layout
+// attached and detached, 25 the game menu's scene set up. Plain C names, not
+// methods.
+CModuleCreate = 0x8003FD2C; // type:func
+CModuleStart = 0x8003FD4C; // type:func
+CModuleDestroy = 0x8003FD54; // type:func
+CModuleSetDisplay = 0x8003FD5C; // type:func
+CModuleClearDisplay = 0x8003FDD4; // type:func
+CModuleDisplayOff = 0x8003FE1C; // type:func
+CModuleGameMenuCreate = 0x800406A4; // type:func
+CModuleGameMenuStart = 0x800406E0; // type:func
+CModuleGameMenuInitScene = 0x80040A24; // type:func
+CModuleGameMenuDisplayOn = 0x80040C34; // type:func
+CModuleGameMenuDisplayOff = 0x80040CC8; // type:func
+CModuleGameMenuDestroy = 0x80040D1C; // type:func
+CModuleGameMenuStop = 0x80040DB8; // type:func
+CModuleGameMenuDraw = 0x80040E50; // type:func
+CModuleGameMenuFrame = 0x80040E98; // type:func
+CModuleGameMenuAttach = 0x8004184C; // type:func
+CModuleGameMenuDetach = 0x80041854; // type:func
+CModuleKeepStart = 0x80044D0C; // type:func
+CModuleKeepCreate = 0x80044D70; // type:func
+CModuleKeepDraw = 0x80044DB8; // type:func
+CModuleKeepFrame = 0x80044DFC; // type:func
+CModuleKeepStop = 0x80044E94; // type:func
+CModuleKeepDestroy = 0x80044ED8; // type:func
+CModuleKeepDetach = 0x80044F34; // type:func
+CModuleKeepSetLayoutV = 0x80044F3C; // type:func
+CModuleKeepSetLayout = 0x80044F9C; // type:func
+CModuleMenuLoad = 0x80046870; // type:func
+CModuleMenuSetupScene = 0x80046A74; // type:func
+CModuleMenuStart = 0x80046F2C; // type:func
+CModuleMenuDisplayOn = 0x800480EC; // type:func
+CModuleMenuDisplayOff = 0x8004818C; // type:func
+CModuleMenuDestroy = 0x800481E0; // type:func
+CModuleMenuDraw = 0x8004845C; // type:func
+CModuleMenuFrame = 0x80048494; // type:func
+CModuleMenuQuit = 0x800487D0; // type:func
+CModuleMenuAttach = 0x80048824; // type:func
+CModuleMenuDetach = 0x80048980; // type:func
+CModuleMr3DisplayOn = 0x80048EC4; // type:func
+CModuleMr3DisplayOff = 0x800490C8; // type:func
+CModuleMr3Attach = 0x8004911C; // type:func
+
+// The game menu's pages and keys (chunks 24-25, include/langimg/module.h): the
+// race's score pages filled in by their names (SCORE_RESULTS, SCORE_ENDRACE,
+// SCORE_TOP5, SCORE_CHAMP), a page opened as a menu (the pauses) or as a timed
+// caption (the replays'), and the keys' list at CModuleGameMenu + 0xA8. Plain
+// names.
+GameMenuShowResults = 0x8004185C; // type:func
+GameMenuFillScore = 0x80041E10; // type:func
+GameMenuFillResults = 0x80041F24; // type:func
+GameMenuFillEndRace = 0x800424E0; // type:func
+GameMenuFillTop5 = 0x80042944; // type:func
+GameMenuFillChamp = 0x80042A30; // type:func
+GameMenuOpenPage = 0x80042CF4; // type:func
+GameMenuOpenMenu = 0x80042FC0; // type:func
+GameMenuShowCaption = 0x80042FF0; // type:func
+GameMenuFillResultPages = 0x8004316C; // type:func
+GameMenuKeysInit = 0x800449A8; // type:func
+GameMenuKeysAdd = 0x80044A14; // type:func
+GameMenuKeysFindFrom = 0x80044AFC; // type:func
+GameMenuKeysFindNext = 0x80044B88; // type:func
+GameMenuKeysFindCurrent = 0x80044BF8; // type:func
+GameMenuKeysCurrent = 0x80044C54; // type:func
+GameMenuKeysFind = 0x80044C80; // type:func
+
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),
 // the rest come from the psx_psyq_signatures database (tools/psyq_sigs.py).

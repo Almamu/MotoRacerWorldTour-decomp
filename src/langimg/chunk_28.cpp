@@ -232,7 +232,7 @@ extern int D_800D48C0;
 extern "C" {
 int sprintf(char *buf, const char *fmt, ...);
 int VSync(int mode);
-void func_80044F34(Game28 *g);
+void CModuleKeepDetach(Game28 *g);
 void func_80050CA4(void *p);
 int func_8004ADB0(void);
 int func_8004AFBC(void);
@@ -252,8 +252,8 @@ int func_8004AC78(int k);
 int ModuleRunnerPost(void *a, int b, int c, int d, ...);
 void func_800544A0(Game28 *g);
 void ReplayPathFree(void *p);
-void func_80044E94(Game28 *g);
-void func_80044ED8(Game28 *g);
+void CModuleKeepStop(Game28 *g);
+void CModuleKeepDestroy(Game28 *g);
 void func_800498E4(Game28 *g);
 int func_8004AB7C(Save28 *s);
 void func_8004AF0C(int k, int f);
@@ -281,7 +281,7 @@ void func_8004970C(Game28 *g) {
             g->m_310[i] = 0;
         }
     }
-    func_80044F34(g);
+    CModuleKeepDetach(g);
 }
 
 /* The game ended: its race and sounds released, its tables freed, the
@@ -304,7 +304,7 @@ void func_800497AC(Game28 *g) {
         g->m_C70->m_28 = 0;
     }
     g->m_68->m_D4((u8 *)g + g->m_68->m_D0);
-    func_80044E94(g);
+    CModuleKeepStop(g);
     gCobjetAnims = g->m_70;
     D_800C4938 = g->m_74;
     gModels = g->m_78;
@@ -332,7 +332,7 @@ void func_800498E4(Game28 *g) {
     gModels = g->m_78;
     D_800CBE90 = g->m_7C;
     D_800CBE94 = g->m_80;
-    func_80044ED8(g);
+    CModuleKeepDestroy(g);
 }
 
 void func_800499B8(Game28 *g) {

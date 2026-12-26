@@ -63,8 +63,8 @@ void func_80087900(struct Set27 *s, int a, int b);
 int func_800B5A1C(void);
 int printf(const char *fmt, ...);
 extern char D_800C5BDC[];
-int func_80048824(CModuleMenu *o);
-void func_800481E0(CModuleMenu *o);
+int CModuleMenuAttach(CModuleMenu *o);
+void CModuleMenuDestroy(CModuleMenu *o);
 struct Buf27; // chunk_58's buffer
 // What D_800C9CEC points at: a buffer at 0x120
 struct Snd27 {
@@ -89,17 +89,17 @@ void func_80086E7C(void *b, int f);
 void __builtin_delete(void *p);
 void func_800AFC0C(int a, CModule *o);
 void func_8004BA04(int a);
-int func_80048EC4(CModuleMr3 *o);
-int func_800480EC(CModuleMenu *o);
-int func_8004818C(CModuleMenu *o);
-int func_8004845C(CModuleMenu *o);
-void func_800487D0(CModuleMenu *o);
-void func_80048980(CModuleMenu *o);
+int CModuleMr3DisplayOn(CModuleMr3 *o);
+int CModuleMenuDisplayOn(CModuleMenu *o);
+int CModuleMenuDisplayOff(CModuleMenu *o);
+int CModuleMenuDraw(CModuleMenu *o);
+void CModuleMenuQuit(CModuleMenu *o);
+void CModuleMenuDetach(CModuleMenu *o);
 void func_800489E4(Obj27b *o, int f);
 void func_80048A04(Obj27b *o, int f);
 void func_80048CF4(int a, int b, int *p, int v);
 void func_80048CFC(CModuleMr3 *o);
-int func_800490C8(CModuleMr3 *o);
+int CModuleMr3DisplayOff(CModuleMr3 *o);
 extern int D_800D5F64, D_800D5F68, D_800D49EC, gGameFlagIndex;
 extern int D_800D496C, D_800D4970, D_800D5F50, D_800D5F54;
 extern int D_800C57EC[], D_800C57F8[];
@@ -107,7 +107,7 @@ extern int D_800CB2C0;
 int func_8004AC78(int a);
 void func_8004AEDC(void);
 int func_8004B480(void);
-int func_80048494(CModuleMenu *o);
+int CModuleMenuFrame(CModuleMenu *o);
 void *HudFeedInit(void *p);
 void HudFeedAlloc(void *o, int n);
 void HudFeedSetScreen(void *o, int a);
@@ -117,7 +117,7 @@ void BackdropSetView(void *v, int i, Screen *t, int a);
 void func_8008264C(void);
 extern s8 D_800C9D74;
 extern int D_800D49A0, D_800D49A4;
-int func_8004911C(CModuleMr3 *o, int f);
+int CModuleMr3Attach(CModuleMr3 *o, int f);
 }
 
 #endif

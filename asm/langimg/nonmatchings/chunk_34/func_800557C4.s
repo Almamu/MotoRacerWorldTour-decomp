@@ -807,7 +807,7 @@ glabel func_800557C4
     /* 44B60 80056350 14008424 */   addiu     $a0, $a0, 0x14
     /* 44B64 80056354 B800248E */  lw         $a0, 0xB8($s1)
     /* 44B68 80056358 01000524 */  addiu      $a1, $zero, 0x1
-    /* 44B6C 8005635C 2013010C */  jal        func_80044C80
+    /* 44B6C 8005635C 2013010C */  jal        GameMenuKeysFind
     /* 44B70 80056360 A8008424 */   addiu     $a0, $a0, 0xA8
     /* 44B74 80056364 FFFF0324 */  addiu      $v1, $zero, -0x1
     /* 44B78 80056368 B80B0524 */  addiu      $a1, $zero, 0xBB8
@@ -846,7 +846,7 @@ glabel func_800557C4
     /* 44BF8 800563E8 00000000 */  nop
     /* 44BFC 800563EC 0A006210 */  beq        $v1, $v0, .L80056418
     /* 44C00 800563F0 A8008424 */   addiu     $a0, $a0, 0xA8
-    /* 44C04 800563F4 2013010C */  jal        func_80044C80
+    /* 44C04 800563F4 2013010C */  jal        GameMenuKeysFind
     /* 44C08 800563F8 04000524 */   addiu     $a1, $zero, 0x4
     /* 44C0C 800563FC 21304000 */  addu       $a2, $v0, $zero
     /* 44C10 80056400 0500C010 */  beqz       $a2, .L80056418
@@ -864,7 +864,7 @@ glabel func_800557C4
     /* 44C3C 8005642C 3C004014 */  bnez       $v0, .L80056520
     /* 44C40 80056430 00000000 */   nop
     /* 44C44 80056434 A8008424 */  addiu      $a0, $a0, 0xA8
-    /* 44C48 80056438 2013010C */  jal        func_80044C80
+    /* 44C48 80056438 2013010C */  jal        GameMenuKeysFind
     /* 44C4C 8005643C 02000524 */   addiu     $a1, $zero, 0x2
     /* 44C50 80056440 21804000 */  addu       $s0, $v0, $zero
     /* 44C54 80056444 10270324 */  addiu      $v1, $zero, 0x2710
@@ -903,7 +903,7 @@ glabel func_800557C4
     /* 44CD4 800564C4 0B006210 */  beq        $v1, $v0, .L800564F4
     /* 44CD8 800564C8 01000524 */   addiu     $a1, $zero, 0x1
     /* 44CDC 800564CC B800248E */  lw         $a0, 0xB8($s1)
-    /* 44CE0 800564D0 2013010C */  jal        func_80044C80
+    /* 44CE0 800564D0 2013010C */  jal        GameMenuKeysFind
     /* 44CE4 800564D4 A8008424 */   addiu     $a0, $a0, 0xA8
     /* 44CE8 800564D8 21304000 */  addu       $a2, $v0, $zero
     /* 44CEC 800564DC 0500C010 */  beqz       $a2, .L800564F4
@@ -928,7 +928,7 @@ glabel func_800557C4
   .L80056520:
     /* 44D30 80056520 00000000 */  nop
     /* 44D34 80056524 A8008424 */  addiu      $a0, $a0, 0xA8
-    /* 44D38 80056528 2013010C */  jal        func_80044C80
+    /* 44D38 80056528 2013010C */  jal        GameMenuKeysFind
     /* 44D3C 8005652C 03000524 */   addiu     $a1, $zero, 0x3
     /* 44D40 80056530 21304000 */  addu       $a2, $v0, $zero
     /* 44D44 80056534 1600C010 */  beqz       $a2, .L80056590
@@ -959,7 +959,7 @@ glabel func_800557C4
   .L80056590:
     /* 44DA0 80056590 B800248E */  lw         $a0, 0xB8($s1)
     /* 44DA4 80056594 05000524 */  addiu      $a1, $zero, 0x5
-    /* 44DA8 80056598 2013010C */  jal        func_80044C80
+    /* 44DA8 80056598 2013010C */  jal        GameMenuKeysFind
     /* 44DAC 8005659C A8008424 */   addiu     $a0, $a0, 0xA8
     /* 44DB0 800565A0 21304000 */  addu       $a2, $v0, $zero
     /* 44DB4 800565A4 0A00C010 */  beqz       $a2, .L800565D0
@@ -977,7 +977,7 @@ glabel func_800557C4
     /* 44DE0 800565D0 B800248E */  lw         $a0, 0xB8($s1)
   .L800565D4:
     /* 44DE4 800565D4 7803258E */  lw         $a1, 0x378($s1)
-    /* 44DE8 800565D8 1706010C */  jal        func_8004185C
+    /* 44DE8 800565D8 1706010C */  jal        GameMenuShowResults
     /* 44DEC 800565DC 00000000 */   nop
     /* 44DF0 800565E0 6800228E */  lw         $v0, 0x68($s1)
     /* 44DF4 800565E4 21280000 */  addu       $a1, $zero, $zero

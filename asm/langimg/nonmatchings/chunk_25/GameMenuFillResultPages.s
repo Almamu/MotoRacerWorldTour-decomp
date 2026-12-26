@@ -1,6 +1,6 @@
-nonmatching func_8004316C, 0x183C
+nonmatching GameMenuFillResultPages, 0x183C
 
-glabel func_8004316C
+glabel GameMenuFillResultPages
     /* 3197C 8004316C C0FEBD27 */  addiu      $sp, $sp, -0x140
     /* 31980 80043170 3401B7AF */  sw         $s7, 0x134($sp)
     /* 31984 80043174 21B88000 */  addu       $s7, $a0, $zero
@@ -1645,4 +1645,4 @@ glabel func_8004316C
     /* 331AC 8004499C 1801B08F */  lw         $s0, 0x118($sp)
     /* 331B0 800449A0 0800E003 */  jr         $ra
     /* 331B4 800449A4 4001BD27 */   addiu     $sp, $sp, 0x140
-endlabel func_8004316C
+endlabel GameMenuFillResultPages

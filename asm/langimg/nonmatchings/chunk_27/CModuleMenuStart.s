@@ -1,6 +1,6 @@
-nonmatching func_80046F2C, 0x11C0
+nonmatching CModuleMenuStart, 0x11C0
 
-glabel func_80046F2C
+glabel CModuleMenuStart
     /* 3573C 80046F2C C8FCBD27 */  addiu      $sp, $sp, -0x338
     /* 35740 80046F30 1003B0AF */  sw         $s0, 0x310($sp)
     /* 35744 80046F34 2180A000 */  addu       $s0, $a1, $zero
@@ -22,7 +22,7 @@ glabel func_80046F2C
     /* 35784 80046F74 21208002 */  addu       $a0, $s4, $zero
     /* 35788 80046F78 0D80013C */  lui        $at, %hi(gDisplay)
     /* 3578C 80046F7C 6C8822AC */  sw         $v0, %lo(gDisplay)($at)
-    /* 35790 80046F80 4313010C */  jal        func_80044D0C
+    /* 35790 80046F80 4313010C */  jal        CModuleKeepStart
     /* 35794 80046F84 21280002 */   addu      $a1, $s0, $zero
     /* 35798 80046F88 DE1A010C */  jal        func_80046B78
     /* 3579C 80046F8C 21208002 */   addu      $a0, $s4, $zero
@@ -524,7 +524,7 @@ glabel func_80046F2C
     /* 35F30 80047720 21206402 */   addu      $a0, $s3, $a0
   .L80047724:
     /* 35F34 80047724 21208002 */  addu       $a0, $s4, $zero
-    /* 35F38 80047728 1C1A010C */  jal        func_80046870
+    /* 35F38 80047728 1C1A010C */  jal        CModuleMenuLoad
     /* 35F3C 8004772C 01000524 */   addiu     $a1, $zero, 0x1
     /* 35F40 80047730 F3B1010C */  jal        SfxLoadMenu
     /* 35F44 80047734 00000000 */   nop
@@ -853,7 +853,7 @@ glabel func_80046F2C
     /* 36414 80047C04 8000828E */  lw         $v0, 0x80($s4)
     /* 36418 80047C08 0D80013C */  lui        $at, %hi(D_800CBE94)
     /* 3641C 80047C0C 94BE22AC */  sw         $v0, %lo(D_800CBE94)($at)
-    /* 36420 80047C10 1C1A010C */  jal        func_80046870
+    /* 36420 80047C10 1C1A010C */  jal        CModuleMenuLoad
     /* 36424 80047C14 02000524 */   addiu     $a1, $zero, 0x2
     /* 36428 80047C18 9C00838E */  lw         $v1, 0x9C($s4)
     /* 3642C 80047C1C 0D80013C */  lui        $at, %hi(D_800C8C0C)
@@ -1172,4 +1172,4 @@ glabel func_80046F2C
     /* 368F0 800480E0 01000224 */  addiu      $v0, $zero, 0x1
     /* 368F4 800480E4 0800E003 */  jr         $ra
     /* 368F8 800480E8 3803BD27 */   addiu     $sp, $sp, 0x338
-endlabel func_80046F2C
+endlabel CModuleMenuStart

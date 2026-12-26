@@ -2,7 +2,7 @@
 #include "langimg/chunk27.h"
 
 /* The game's code built with GCC 2.91.66, unsplit addresses: chunk_27 cut at
- * func_8004911C (docs/matching/issue-28-langimg-chunk27.md). */
+ * CModuleMr3Attach (docs/matching/issue-28-langimg-chunk27.md). */
 
 // a / b, for constants the original divides at run time
 static inline int Ratio27(int a, int b) {
@@ -14,7 +14,7 @@ static inline int Ratio27(int a, int b) {
 // Matched in group 3ai by the cut: with the address of gFrustum as one `la` (unsplit
 // addresses) the rest of group 2o's C was the original's (19 aligned with split addresses).
 // Written in full, the calls and their arguments as the original's. Group 2o (116 to 56 aligned): `&o->m_BC` in a local (`bc`, the original's $fp) read in both loops, and the tiles' loop counted by a variable of its own (`n`), give the original's frame and spills (p, r and s); each id's base and constant summed in a local first (`b = m_04 + 2`, then `i * m_08 + b`), the five stored in the original's order; the fog's stage index read before the table, and its scaling as `fog <<= 13; fog /= 360;`. The ids' loop takes the grid as `&p->m_30` in its body: loop.c hoists it and CSE makes it a copy of g ($a1), so g itself is allocated late ($s7), as the original (19 aligned). Left: the first light's block has run and c in each other's registers ($a3/$t0; local-alloc ties them at the same priority), and its argument stores scheduled otherwise.
-int func_8004911C(CModuleMr3 *o, int f) {
+int CModuleMr3Attach(CModuleMr3 *o, int f) {
     int r = 0;
     Display *p = DisplayTableGetDisplay(&gDisplayTable, o->m_display);
     int k;
@@ -30,7 +30,7 @@ int func_8004911C(CModuleMr3 *o, int f) {
     } else {
         k = p->m_screens.m_layout;
     }
-    if (func_80044F9C(o, 1, k, 0, 1, 0x16, 0x10)) {
+    if (CModuleKeepSetLayout(o, 1, k, 0, 1, 0x16, 0x10)) {
         ScreenList *g = &p->m_screens;
         int s = g->m_layout;
         int *bc = o->m_BC;

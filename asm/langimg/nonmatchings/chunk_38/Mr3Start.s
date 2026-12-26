@@ -78,7 +78,7 @@ glabel Mr3Start
     /* 4BA8C 8005D27C F80240AE */  sw         $zero, 0x2F8($s2)
     /* 4BA90 8005D280 0D80013C */  lui        $at, %hi(D_800CBE94)
     /* 4BA94 8005D284 94BE26AC */  sw         $a2, %lo(D_800CBE94)($at)
-    /* 4BA98 8005D288 4313010C */  jal        func_80044D0C
+    /* 4BA98 8005D288 4313010C */  jal        CModuleKeepStart
     /* 4BA9C 8005D28C 21280002 */   addu      $a1, $s0, $zero
     /* 4BAA0 8005D290 7803438E */  lw         $v1, 0x378($s2)
     /* 4BAA4 8005D294 0800028E */  lw         $v0, 0x8($s0)
