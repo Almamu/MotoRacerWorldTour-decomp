@@ -415,6 +415,6 @@ fixed kind's `0x01000000` for the whole function.
 `func_8008C884` (86 aligned, unchanged). #1110's `const` alias lever on
 `gOt` (the function never writes it): `gOtArr61` declared `u_long *const
 gOtArr61[] asm("gOt");`, so its reads are unchanging loads: 159 aligned
-(360 built, fewer `gOt` loads than the original's six); only the fixed
+(360 built); only the fixed
 kind's two plain-`gOt` links through a `const` alias of the plain name,
 99 (363 built).
