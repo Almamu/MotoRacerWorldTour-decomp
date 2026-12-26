@@ -716,3 +716,29 @@ first, so every use of the load's pseudo becomes `q`.
   38 to 40; `gOt`'s read in the `do`: 58; the second branch's first
   link written the same way: 43 to 61; a `do` around the second link's
   `gOtBuffer` read on top: 80 to 84.
+
+## Group D68 (tries, nothing kept)
+
+`DisplayDrawArea` (32 aligned, unchanged). Read from
+`tools/localalloc_trace.py` on group D66's form (`gOtBuffer`'s read in
+a `do` before the barrier, 35): besides the high halves, each branch's
+first link has the asm's two temporaries the wrong way round. In the
+first branch the original's are `$t3`/`$t2` (`_l`/`_p`), ours
+`$t2`/`$a0`; in the second the original's are `$t2`/`$a0`, ours
+`$t3`/`$t2`. They are the block's last picks (one reference each), so
+they take what the widened lives leave: in the original's first branch
+`$a0` is taken over the asm, in ours it is free (the last value in
+`$a0`, the `m_margin` load, dies six insns before). `p` and `q` are global pseudos (each is
+set in both branches), so nothing global can hold `$a0` there for local
+alloc.
+
+- `p` and/or `q` declared in each branch (block-locals, so local alloc
+  places them), on D66's form: 44 (`p`), 53 (both), 60 (`q`, or only
+  the first branch's).
+- The first branch's end stored after its colour word (`q += 2; q[1] =
+  ...; gPacketNextArr[0] = (u8 *)q;`, the original's store order), the
+  second link reading the packet through a `const` alias (`extern u8
+  *const gPacketNextC[] asm("gPacketNext");`, so CSE doesn't take `q`)
+  or the plain array, with `gOtBuffer` read into a block-local or not,
+  and a `DELAY_SLOT_BARRIER()` or `KEEP_LIVE(q)` after the store or
+  neither: 43 to 87 (on the current source or on D66's form).

@@ -462,3 +462,25 @@ values read from the loaded value written before its copy is made):
   front spring through `b->m_motor` (or a block-local `Motor *n`): 150,
   the front spring then reads a third register (`$t1`), not the first
   load's.
+
+## Group D68 (tries, nothing kept)
+
+`MotoSuspensionPitch` (107 aligned, unchanged). Why `b` moves in
+#1100's form (`Motor *m0 = b->m_motor;`, `d` from `m0->m_14C`, then `m =
+m0;`), from `tools/regprio.py`: GCSE's copy propagation replaces `m` by
+`m0` in the later blocks, so `m` keeps 8 references over 41 insns
+(priority 5854) and is allocated before `b` (41 over 590, 3475). It
+takes `$t1`, `b` `$t2`, and every later pseudo moves. The original's copy
+(`$t5`) serves reads as far as the back spring, a long life and so a
+low priority, allocated after `b` and the first load.
+
+- The copy kept from copy propagation: `Motor *mc = m; OPAQUE(mc);`
+  (match.h), with `m` the first load, before or after `c`'s clamp or
+  after the next-state test, and the mass, `w`, the back spring's
+  `m_E4`/`m_EC`/`m_A8`/`m_16C` and the inner `MULSHIFT`'s `m_14E` read
+  through `mc` (the setups' through `m` or `mc`): the copy is then
+  `$t5`, as the original's, but PRE adds a second copy of the first
+  load (`addu $s0, $t2`, for the torque's and the front spring's
+  `b->m_motor`), `$s2` is saved, and the clamp's branches come out
+  differently: 125 to 128 aligned (434-436 built). Without the `OPAQUE`
+  every placement compiles to the current code (107).

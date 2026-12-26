@@ -466,3 +466,29 @@ reordered (64) or with a `default` (62), `p[0]` in a `do` (154).
   and the `1` in `$a0`; the curve loop's `k` (`$s1` here, `$t7` in the
   original), the table base and the hoisted 0x01000000 (`$t6` here,
   `$s1`), and the draw mode's stores around `p += 4`.
+
+## Group D68: `MenuBdVitesseDraw` (41 aligned, unchanged)
+
+Read from `tools/localalloc_trace.py` and `tools/regprio.py`. The frame
+block's locals can all be given the original's registers:
+
+- `u32 m = 0x55555555;` set before the packet's load and stored as
+  `p[5] = m;` (D66's form) puts the constant first, as the original.
+- `one = 1;` inside the `do` around `p[5]`, after the store (`do { p[5]
+  = m; one = 1; } while (0);`): set this late in sched1, its widened life
+  no longer touches the `sll` of `y0` (`$a0`), so it takes `$a0`.
+- The frame's link as a plain block (a copy of `ADD_PRIM69` without the
+  `do`): the macro's `do` weighs the asm's temporaries double (2
+  references over half an insn), so they were picked before `one` and
+  took `$a0`. Plain, they take the original's `$a2`/`$a1`.
+
+With all three the frame's constants, the `1` and the link's temporaries
+are the original's, but the count is 91 aligned: `p` (one global pseudo
+for the frame and the curve, the second pick of global alloc) can no
+longer take `$a1` and gets `$t0`, so `x` and the corners each move a
+register. The original's frame packet is `$a2`, a register that the
+curve's `d` (a local) holds inside `p`'s life there, and the original's
+curve packet is `$a1`: the frame's and the curve's packets look like
+two variables. A frame-only packet variable is a block-local, though,
+and local alloc gives it `$v1` (105). Each step alone: 95 (`m`), 95 (`m`
+and `one` in the `do`), 92-96 (the plain link).
