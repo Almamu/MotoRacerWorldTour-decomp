@@ -7089,6 +7089,23 @@ two (or two merged into one).
   `bne`'s slot with the then arm's copy. Unlike a barrier in the else arm,
   it leaves reorg free: `stop_search_p` stops at any asm insn, empty or
   not (chunk_32's `func_8005215C`, group D25c).
+- **A goto loop's body weighted as a loop's: a `do` in each arm.**
+  When a goto loop's values take the registers the original's would at
+  loop depth 2 (their uses in the loop counted twice), a `do { } while
+  (0)` in each arm of the body (and one around the test) gives them that
+  weight without the loop pass. Around the whole `if`/`else` chain the
+  jump pass can move the first arm out of it. One more reference where a
+  value is short of one: the index's `(c - first) * 4` in a `do` of its
+  own. chunk_55's `FontDraw`: six `do`s gave the loop's six values the
+  original's `$t5`-`$t9`/`$s0` (20 aligned to 0 with the two below, group
+  D29b).
+- **A load and a constant at the same priority: a `do` around each.**
+  Two block-local pseudos of equal priority go in the order they are
+  first set, so a load set before a constant takes `$v0` first. A `do {
+  } while (0)` around the constant's store reorders them (the barrier
+  changes the lives), and one around the load keeps the scheduler from
+  putting the load between an earlier constant's `lui` and `ori`
+  (chunk_55's `FontDraw`, the icon's closing packet, group D29b).
 - **A constant loaded in a branch's delay slot: set it in both arms.**
   When the original loads a constant in the delay slot of an `if`'s
   branch and both arms use it, setting it before the `if` puts it in the

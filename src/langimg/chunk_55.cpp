@@ -446,39 +446,19 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_55", FontDrawKerned);
 /* A text drawn at x, y (aligned by gFontFlags's flags): a sprite each glyph,
  * code 1 and three bytes its colour, code 2 and a byte an icon; the box it
  * took to r. */
-#ifdef NON_MATCHING
-// 20 off, 20 aligned since group D9b: code 1's colour set to 0x64000000 first and the bytes or'ed
-// in (the original builds the constant in col's own register; 29 to 27), and the icon's
-// closing packet with its constant and its masked tpage each in a local before the stores, in a
-// do { } while (0) (27 to 20). Left: the x0/first/space/ys rotation (15) and the closing packet's
-// gFontMode and tpage in each other's registers (5).
-// 29 off, 29 aligned since group X1: the icon's width without its `do` (46 to 34; with ADD_PRIM55
-// a plain block the `do` no longer helps) and the closing packet's colour word stored before its
-// tag (`p[1] = ...; p[0] = 0x01000000;`, 34 to 29: the original builds 0xE1000200 first). Left:
-// the x0/space/ys rotation below, and the icon's 0xE1000200 after its halfwords (stored the same
-// way there, the order is right but registers cost one more).
-// 50 off, 46 aligned since ADD_PRIM55 lost its do { } while (0) (group D4b). 60 off, 57
-// aligned, 225 instructions as the original since group 4aa: the glyph width's `do`
-// dropped (it made a block of its own, so the hy reload couldn't fill the load delay: one nop
-// more and every later instruction one along), the size stored x0 first, the icon's bottom read
-// before its top. Left: x0, space, ys and first take a rotation of $t5/$t7/$t9/$s0 (global
-// alloc's order: space's `do` gives it more weight than the original's), the image block's
-// stores and the 0xE1000200 constants scheduled after the halfwords.
-// 141 off, 54 aligned since group 4z's greedy sweep (seven `do`s, a split, two swaps), from 70.
-// Written in full; the loop as a goto (not one to GCC in the original: nothing hoisted, the test
-// at the bottom). The string copied to a local past the font's test (the parameter then stays in
-// $a1 and the copy is the original's `addu $s1, $a1`); the icon's four corner bytes read into
-// locals first (the original's four loads before the sums, which takes $t0 from the packet) and
-// `x += w + 1`; the spacing set from the font first and overridden after (its gFontSpacing test
-// last); the glyph's word an int (`sra`); the table's pointer set after the height's word: with
-// these the last glyph and the height's word are spilled through $s7 as in the original (0x48
-// frame). The last glyph set first and the height's word last: the height's word then takes $s7
-// in global alloc (spilled by reload, so its slot comes second, 0x18) and the last glyph is left
-// on the stack (0x10), as in the original. The spacing as the original's two loads: the font's
-// and gFontSpacing each in a local, then `sp = fs; if (e != -1) sp = e;`. Left (74 off, 70
-// aligned): x0 and the space's width swap $t9 and $s0 (y << 16 takes $t9 for $t7), the loop's
-// local registers, code 1's colour built in $t4 with `s += 3` in the jump's delay slot, and the
-// 0xE1000200 constants loaded before the halfwords.
+// The loop is a goto one (as a C loop, loop.c hoists the packets' constants), so the
+// do { } while (0)s stand in for its loop depth: global alloc weighs each reference by the depth
+// of the block it is in, and the original's registers for the loop's values ($t5-$t9 and $s0 by
+// priority: first, sp, ys, space, pal, x0) are that order with the glyph's body, the space's add,
+// code 1's colour, code 2's body and the test each one level down. The glyph's table offset
+// scaled in a `do` of its own gives first the one more reference it needs to pass sp (without
+// raising gl, which then took $t9 from x0), and through a byte pointer the table's base goes
+// first in the addu. The icon's closing packet: m_06's load in a `do` and the tag's store in
+// another put the load after the constant's lui/ori and the tag in $v0 (both are scheduling
+// barriers); the last packet's two halves in locals put the mode in $a0. The string copied to
+// a local past the font's test (the parameter stays in $a1); the icon's corner bytes read into
+// locals first; the spacing as two loads, then `sp = fs; if (e != -1) sp = e;`; the last glyph
+// set first and the height's word last (they are spilled in the original's slots).
 void FontDraw(Font *f, char *text, int x, int y, short *r) {
     u8 *str = (u8 *)text;
     int h;
@@ -529,29 +509,36 @@ void FontDraw(Font *f, char *text, int x, int y, short *r) {
         if (e != -1) {
             sp = e;
         }
-        do {
-            space += sp;
-        } while (0);
+        space += sp;
         ot = gOt;
         ot += 1;
         p = (u32 *)gPacketNext;
         goto next;
-    loop: {
+    loop:
         if (c >= first && c <= last) {
-            int g = *(int *)&gl[c - first];
-            int w;
+            do {
+                int g;
+                int w;
+                int i;
 
-            p[0] = 0x04000000;
-            p[1] = col;
-            p[2] = (x & 0xFFFF) | ys;
-            p[3] = (g & 0xFFFF) | pal;
-            w = (g >> 16) & 0xFF;
-            p[4] = w | hy;
-            ADD_PRIM55(ot, p);
-            p += 5;
-            x += w + sp;
+                do {
+                    i = (c - first) * 4;
+                } while (0);
+                g = *(int *)((u8 *)gl + i);
+                p[0] = 0x04000000;
+                p[1] = col;
+                p[2] = (x & 0xFFFF) | ys;
+                p[3] = (g & 0xFFFF) | pal;
+                w = (g >> 16) & 0xFF;
+                p[4] = w | hy;
+                ADD_PRIM55(ot, p);
+                p += 5;
+                x += w + sp;
+            } while (0);
         } else if (c == ' ') {
-            x += space;
+            do {
+                x += space;
+            } while (0);
         } else if (c == 1) {
             do {
                 col = 0x64000000;
@@ -559,42 +546,54 @@ void FontDraw(Font *f, char *text, int x, int y, short *r) {
             } while (0);
             s += 3;
         } else if (c == 2) {
-            Img55 *m = (Img55 *)D_800CC030[*s++];
+            do {
+                Img55 *m = (Img55 *)D_800CC030[*s++];
 
-            p[0] = 0x04000000;
-            if (m) {
-                int w, mh;
-                int r0 = m->m_04;
-                int l0 = m->m_00;
-                int b0 = m->m_09;
-                int t0 = m->m_01;
+                p[0] = 0x04000000;
+                if (m) {
+                    int w, mh;
+                    int r0 = m->m_04;
+                    int l0 = m->m_00;
+                    int b0 = m->m_09;
+                    int t0 = m->m_01;
+                    u32 t_;
+                    u32 u_;
 
-                p[1] = 0x64808080;
-                p[3] = *(u16 *)m | m->m_02 << 16;
-                w = r0 - l0 + 1;
-                mh = b0 - t0 + 1;
-                p[4] = (w & 0xFFFF) | mh << 16;
-                p[2] = (x & 0xFFFF) | (ys + ((f->m_height - mh) >> 1 << 16));
-                ADD_PRIM55(ot, p);
-                p += 5;
-                x += w + 1;
-                do {
-                    u32 t_ = 0xE1000200;
-                    u32 u_ = m->m_06 & 0x19F;
-
-                    p[0] = 0x01000000;
-                    p[1] = u_ | t_;
-                } while (0);
-                ADD_PRIM55(ot, p);
-                p += 2;
-            }
+                    p[1] = 0x64808080;
+                    p[3] = *(u16 *)m | m->m_02 << 16;
+                    w = r0 - l0 + 1;
+                    mh = b0 - t0 + 1;
+                    p[4] = (w & 0xFFFF) | mh << 16;
+                    p[2] = (x & 0xFFFF) | (ys + ((f->m_height - mh) >> 1 << 16));
+                    ADD_PRIM55(ot, p);
+                    p += 5;
+                    x += w + 1;
+                    t_ = 0xE1000200;
+                    do {
+                        u_ = m->m_06;
+                    } while (0);
+                    do {
+                        p[0] = 0x01000000;
+                    } while (0);
+                    p[1] = (u_ & 0x19F) | t_;
+                    ADD_PRIM55(ot, p);
+                    p += 2;
+                }
+            } while (0);
         }
-    }
     next:
-        if ((c = *s++) != 0) {
+        do {
+            c = *s++;
+        } while (0);
+        if (c != 0) {
             goto loop;
         }
-        p[1] = ((gFontMode & 3) << 5 | (f->m_tpage & 0x19F)) | 0xE1000200;
+        {
+            u32 md = (gFontMode & 3) << 5;
+            u32 tp = f->m_tpage & 0x19F;
+
+            p[1] = (tp | md) | 0xE1000200;
+        }
         p[0] = 0x01000000;
         ADD_PRIM55(ot, p);
         p += 2;
@@ -609,9 +608,6 @@ void FontDraw(Font *f, char *text, int x, int y, short *r) {
         r[3] = h;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_55", FontDraw);
-#endif
 
 /* A string's width: glyphs, spaces, a skipped code, icons. The string goes through OPAQUE first:
  * the original copies it out of $a1 at the entry and tests and walks the copy, the width in $a1.
