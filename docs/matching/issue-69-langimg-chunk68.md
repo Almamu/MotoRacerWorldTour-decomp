@@ -69,7 +69,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 | `func_8009A0B0` | parked | the players' HUD: registers (88 off) |
 | `func_8009A524`, `func_8009A61C`, `func_8009A740` to `func_8009A93C` | match | the menu's slots, callbacks and counters |
 | `func_8009A9A4` | matches | a cubic ease |
-| `func_8009AA2C` | parked | a lap's graph: the eased curve through its three points, the frame and the ticks (2 off: one register) |
+| `func_8009AA2C` | matches | a lap's graph: the eased curve through its three points, the frame and the ticks (the ticks' copy and step as asm) |
 
 ## Group 5, wave 4
 
@@ -661,3 +661,22 @@ stepped before the index (`for (i = 0, pb = s->m_B0; i < 2; pb++, i++)`;
 `i++, pb++` is 36), and the second arm's layout read through a `const`
 one-element alias (`D_800C9290__C[sel[i]]`, the mechanism of #940). Same
 length as the original (285); either change alone is 34 or 42.
+
+## Group D18
+
+- `func_8009AA2C` matches, from 2 aligned, with a workaround: each tick's
+  copy and step (`r = p; p += 2;`) as two asm statements, `move %0, %1`
+  (`"=r"(r) : "r"(p)`) and `addiu %0, %1, 8` (`"=r"(p) : "r"(r),
+  "0"(p)`), the file's `STEP_FROM_COPY68`. The move is not a copy insn,
+  so local alloc doesn't tie `r` to the dying `p` and CSE can't make `p`
+  the class's head; the step's `"0"` changes `p` in place, so `p` stays
+  one pseudo with one death (local) and keeps `$v1`. The move alone with
+  `p = r + 2` gives every instruction but `p` dies twice and goes to
+  global alloc (`$t0`, 52 aligned); the move with a separate stepped
+  pointer (`n = r + 2`) 84 (the links' asm temporaries outrank `p`, 3 refs
+  over 1 half against 14 over 16); weighting `p` with `do`s then takes
+  `$v1` but the stepped pointer's widened life overlaps `p`'s and it
+  gets `$a2` (60). The plain copy with only the step as asm: CSE puts `p`
+  back into the asm's input (2). The macro is a statement expression: in
+  a `do { } while (0)` it weighs `p`'s references a loop deeper (40 off).
+

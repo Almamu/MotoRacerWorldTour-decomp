@@ -5345,6 +5345,22 @@ at the entry, as with the asm, and the two functions (with
 that's only tested and then walked, as `FontTextWidth`'s, is still
 coalesced with the parameter.
 
+**A copy and a step from it, back into the source's register: two asm
+statements.** Where the original copies a pointer and steps the pointer
+from the copy into the source's own register (`addu $a2, $v1, $zero;
+addiu $v1, $a2, 8`), plain C can't: CSE keeps the source as the class's
+head and steps it from itself (`r = p; p += 2;`), and a `p = r + 2` that
+reads the copy kills `p` twice (at the copy, then at the end), so `p`
+goes to global alloc after the locals. An asm `move` for the copy
+(`__asm__("move %0, %1" : "=r"(r) : "r"(p))`: not a copy insn, so not
+tied to the dying source and not CSE's equivalent) and an asm step that
+changes `p` in place (`__asm__("addiu %0, %1, 8" : "=r"(p) : "r"(r),
+"0"(p))`: one pseudo, one death, local) give both registers. Keep the
+pair out of a `do { } while (0)`, which weighs the references a loop
+deeper (a statement expression does). **Case:** chunk_68's
+`func_8009AA2C` (group D18), 2 aligned to a match; the move alone 52,
+the step alone 2.
+
 **A store made twice.** When the original stores the same field twice
 with no read between (chunk_02a's `Cobjet::Init`: `m_38` and `m_3C`
 cleared before and after the flags), flow's life analysis deletes the
