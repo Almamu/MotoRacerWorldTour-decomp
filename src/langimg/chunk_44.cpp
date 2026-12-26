@@ -117,11 +117,16 @@ void func_800692EC(Bk44 *b);
 }
 
 #ifdef NON_MATCHING
-// Registers (82 off; the chunk's -fmove-all-movables gives the original's constants hoisted out of
-// the loop): the original clamps the turn into $v1 and copies it to $s0, keeps the speed in $a1 and
-// the state in $a2 (ours one register lower, from the spilled constant's reload on), sums the
-// first getter's value into $s0 and halves it in the next call's delay slot. The clamp through
-// a temporary gives its copy but one instruction more elsewhere (144 off).
+// Registers only (10 aligned; the chunk's -fmove-all-movables gives the original's constants
+// hoisted out of the loop): the turn `a` takes $v1 where the original has $a0 (pinned, its copy
+// for the quarter's division goes), and the lean's quotient by 25736 is built in $a1 for $v1.
+// The getter's call through Get44 sets its argument before the sum and the halving, as the
+// original; called directly, the move comes out last before the jal (30 to 13 aligned).
+static inline int Get44(Bk44 *b, int v, int *w) {
+    *w = func_8006343C(b);
+    return v;
+}
+
 /* The lean pass over the ring of bikes from b: each one's lean rate from its speed, and its three
  * lean targets eased in a quarter of the way (set at once when m_358 is). */
 void func_800692EC(Bk44 *b) {
@@ -172,11 +177,13 @@ void func_800692EC(Bk44 *b) {
                     if (b->m_434 - b->m_278 < 0) {
                         a = -a;
                     }
-                    v = a;
-                    v /= 4;
+                    v = a / 4;
                     {
-                        int n = -v;
-                        v = n < -0x1000 ? -0x1000 : n > 0x1000 ? 0x1000 : n;
+                        // A workaround: the negation pinned to $a0 and the clamp to $v1, copied
+                        // into v in the next test's delay slot (as pseudos both prefer $v1/$a1).
+                        register int n asm("$4") = -v;
+                        register int c asm("$3") = n < -0x1000 ? -0x1000 : n > 0x1000 ? 0x1000 : n;
+                        v = c;
                     }
                     if (st == 2) {
                         int f = 0x1000 - b->m_278 / 30;
@@ -186,16 +193,20 @@ void func_800692EC(Bk44 *b) {
                         }
                         v = v * f / 4096;
                     }
-                    v = (func_80063428(b) + v * 0xB33 / 4096);
-                    v /= 2;
-                    w = func_8006343C(b);
+                    v = Get44(b, (func_80063428(b) + v * 0xB33 / 4096) / 2, &w);
                     func_80063448(b, (v + w) / 2);
                     func_80063434(b, v);
-                    w = w < -0xB33 ? -0xB33 : w > 0xB33 ? 0xB33 : w;
-                    pt = &t;
-                    t.x = 0;
-                    pt->y = 0;
-                    pt->z = (w << 12) / 25736;
+                    {
+                        // A workaround: the clamp pinned to $v1 and its shift to $a0.
+                        register int c asm("$3") = w < -0xB33 ? -0xB33 : w > 0xB33 ? 0xB33 : w;
+                        pt = &t;
+                        t.x = 0;
+                        pt->y = 0;
+                        {
+                            register int q asm("$4") = c << 12;
+                            pt->z = q / 25736;
+                        }
+                    }
                     do {
                         b->m_54->m_330->m_94 = t;
                     } while (0);

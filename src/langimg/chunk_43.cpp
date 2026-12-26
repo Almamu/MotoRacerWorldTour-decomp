@@ -402,9 +402,10 @@ static inline void Xf43(MATRIX *m, Vector3 *in, Vector3 *out) {
 
 #ifdef NON_MATCHING
 /* Each bike of the run from this one: its lean from its turn, its drawn matrix and position, its
- * parts' angles, and whether it's slower than its section allows. 31 aligned (473 of the 476
- * instructions): the last block loads m_210 and m_46C after the row's pointer (the original loads
- * them first and keeps m_468 in two registers, $a1 then $a2), so three instructions fewer. */
+ * parts' angles, and whether it's slower than its section allows. 20 aligned, every opcode in
+ * place: the last block's spilled track reloads after the lane's load (the original before), the
+ * first row's element address and product take $v0/$v1 the other way round, and the second row's
+ * speed is in $v1 where the original has $v0 (pinned there, other registers move: 29). */
 void func_800678C8(Model43 *m, Track *c) {
     RaceEntry *own = m->m_54;
 
@@ -560,12 +561,20 @@ void func_800678C8(Model43 *m, Track *c) {
         }
         m->m_14A = 0;
         {
-            TrackLine **rows0 = c->m_lists[m->m_1B4.m_sec1].m_lines;
-            int b = m->m_468;
-            int k = m->m_46C;
-            int v = rows0[m->m_1B4.m_lane][m->m_1B4.m_pt1].m_0E << 11;
-            int r0, r1;
+            // A workaround: the lane pinned to $v1 and the second speed to $t0, which puts the lane's
+            // load ahead of the row's address as in the original (as pseudos set once, sched1
+            // sinks both to just above their uses). m_468 is copied into b before the first test
+            // (then its load and m_46C's come first), r0 holds it and then the first speed, and the
+            // second row's speed is pinned to $v1 (as v its schedule and registers differ).
+            register int i asm("$3");
+            register int k asm("$8");
+            int r0, b, v;
 
+            i = m->m_1B4.m_lane;
+            r0 = m->m_468;
+            k = m->m_46C;
+            v = c->m_lists[m->m_1B4.m_sec1].m_lines[i][m->m_1B4.m_pt1].m_0E << 11;
+            b = r0;
             if (b < v) {
                 v = (k * ((v - b) >> 2) >> 10) + b;
             }
@@ -573,17 +582,20 @@ void func_800678C8(Model43 *m, Track *c) {
             if (m->m_3F0 == 7) {
                 r0 <<= 1;
             }
-            v = c->m_lists[m->m_1B4.m_sec2].m_lines[m->m_1B4.m_lane][m->m_1B4.m_pt2].m_0E;
-            v <<= 11;
-            if (b < v) {
-                v = (k * ((v - b) >> 2) >> 10) + b;
-            }
-            r1 = v;
-            if (m->m_3F0 == 7) {
-                r1 <<= 1;
-            }
-            if (r1 < r0 && m->m_278 >= r0 - 0x14000) {
-                m->m_14A = 1;
+            {
+                register int v2 asm("$3"); // see above
+
+                v2 = c->m_lists[m->m_1B4.m_sec2].m_lines[i][m->m_1B4.m_pt2].m_0E;
+                v2 <<= 11;
+                if (b < v2) {
+                    v2 = (k * ((v2 - b) >> 2) >> 10) + b;
+                }
+                if (m->m_3F0 == 7) {
+                    v2 <<= 1;
+                }
+                if (v2 < r0 && m->m_278 >= r0 - 0x14000) {
+                    m->m_14A = 1;
+                }
             }
         }
         m->m_149 = m->m_14A == 0;

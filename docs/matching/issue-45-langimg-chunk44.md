@@ -344,3 +344,32 @@ through an inline clamp given `-v` or `-(a / 4)` (64 to 65), or an `if`
 chain on `v` or after `a /= 4` (no better), crossed with the getter's
 sum and halving as one statement or through a local for the getter's
 value (31): nothing at or under 30.
+
+## Group D20c
+
+`func_800692EC` from 30 to 10 aligned, every opcode in place (276
+instructions):
+
+- The getter's call through an inline that takes the halved sum as an
+  argument and returns it (`v = Get44(b, (func_80063428(b) + v * 0xB33 /
+  4096) / 2, &w);`, the inline storing `func_8006343C(b)` through `w`).
+  The `-dS` dump shows why: the block's insns all have priority 1, so
+  sched2 keeps their RTL order, and a direct call's `$a0` move comes out
+  last before the `jal`. Through the inline the move is emitted before
+  the sum and the halving; reorg then takes it into the rounding
+  branch's delay slot and the halving goes into the `jal`'s, as in the
+  original (the sum and halving in `$s0` in place, 30 to 13). The same
+  mechanism as chunk_53's `Begin53`.
+- The turn's quarter as `v = a / 4` (the division's copy into `$v0`)
+  with the negation pinned to `$a0` and the clamp to `$v1`, copied into
+  `v` in the `st == 2` test's delay slot: as pseudos both inherit `v`'s
+  `$v1`/`$a1` preference (Group 3w) and everything after moves a
+  register up. Without the inline the same pins gave 19.
+- The lean's clamp pinned to `$v1` and its shift to `$a0` (13 to 10).
+
+Left: `a` takes `$v1` where the original has `$a0` (five instructions;
+pinning it loses the division's copy, 29; `a` reused for the negation,
+an `OPAQUE` on it, a copy out of a pinned multiply, a ternary or a
+block-local multiply: no better), and the quotient by 25736 is built in
+`$a1` for `$v1` (five; the quotient pinned to `$v1` moves the
+schedule, 12-14; unpinning the clamp, 13-14).

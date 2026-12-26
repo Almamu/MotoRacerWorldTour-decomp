@@ -316,3 +316,10 @@ its slot where the original's takes the body's `addu $a0, $s0` (a
 it), the two pointer constants of the tune tables (0xCC0, 0xCCC) in the
 other saved registers, the gModuleRunner call's argument order, and the
 registers of the bike count loop.
+
+## Group D20c
+
+`func_8005A59C` (41 aligned, unchanged). The `ModuleRunnerFind` call's
+argument order (the original sets `$a1` before `gModuleRunner`'s `la`):
+through an inline taking the two constants or all three, the runner's
+address in a local, the kind in a local: all 41, the same code.

@@ -6487,6 +6487,24 @@ two (or two merged into one).
   o->m_10);`, plus register variables for the returned pointer and the
   object's copy, which the inline's extra pseudo otherwise moves (2
   aligned to a match).
+  It works for a whole computation too: chunk_44's `func_800692EC` sets
+  the next getter's `$a0` before a sum and a halving (reorg then takes
+  the move into the rounding branch's delay slot, the halving into the
+  `jal`'s). `v = Get44(b, (g + t) / 2, &w);`, the inline storing the call's
+  result through `w` and returning its argument, emits the move first
+  (30 to 13 aligned, group D20c). In the `-dS` dump the block's insns
+  all have priority 1, so sched2 keeps the RTL order.
+- **A load the scheduler sinks into a load delay: pinned.** A pseudo
+  loaded once is raised to the top priority by sched1 when it becomes
+  ready, so a value used only by a later block is loaded at the end of
+  its block, filling another load's delay. Where the original loads it
+  early (a `nop` in that delay), pin it: chunk_43's `func_800678C8`
+  has the lane and `m_46C` as `register int i asm("$3")` and `register
+  int k asm("$8")`, and its `m_468` through a variable set twice (31 to
+  26 aligned; with the copy for the second row made before the first
+  test and that row's speed pinned, 20, group D20c). The declarations' order doesn't move them,
+  and a `DELAY_SLOT_BARRIER()` after the loads changes the whole
+  allocation.
 - **A constant in a register no source shape gives: pinned at its
   use.** chunk_57's `func_80083380` stores `-0xFF` through `$t0`; as
   the only quantity of its block it is local alloc's and takes `$v0`,

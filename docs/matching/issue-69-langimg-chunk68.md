@@ -680,3 +680,21 @@ length as the original (285); either change alone is 34 or 42.
   back into the asm's input (2). The macro is a statement expression: in
   a `do { } while (0)` it weighs `p`'s references a loop deeper (40 off).
 
+
+## Group D20c
+
+`func_8009A0B0` (33 aligned, unchanged). With the labels' pointer back
+to `s->m_B0[i]` (a strength-reduced giv, as the original's `$s5`, set
+after the hoisted addresses), the prologue's order of the hoisted
+addresses is the original's (`0xB8`, `0xD8`, `0x60`, `0xCC`, then `$fp`,
+the counter and `0xB0`), but the stack slots aren't. The `-dL` dump
+shows the hoisted addresses are the giv add values loop.c computes in
+front of the loop (insns 1085-1094), in pseudos numbered 392 (`0xD8`),
+394 (`0x60`) and 400 (`0xB8`), and reload gives the spilled ones slots
+in pseudo order: `0xD8` at 0x14, `0x60` at 0x18, `0xB8` at 0x1C. The
+original's slots (`0x60`, `0xB8`, `0xD8`) are another pseudo order;
+what numbers those pseudos was not found (it isn't their insns' order).
+That form is 42 aligned with the first label's `do { } while (0)` and
+57 without, where the F4 and B0 pointers (`regprio`: 11 and 12 refs)
+then get the original's `$s4`/`$s5`; a greedy sweep from 57 found only
+the `do` again. Pinning the hold `h` to `$s4`: 69-70.
