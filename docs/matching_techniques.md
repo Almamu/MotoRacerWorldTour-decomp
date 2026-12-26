@@ -2660,6 +2660,17 @@ only a register variable gives: `register Seq *a asm("$4"); s = first; a
 = s; if (s) { do { f(a, -1); s = s->m_next; a = s; } while (s); }`.
 chunk_36c's `func_8005A59C` (`SeqResetLinks`, group D20e): 1148 built to
 1147, every instruction after it back in place.
+The same pin removes a copy after a counted loop when the next call
+takes the same argument: the original's `bgez` has the loop's copy of
+`o` in its slot and the call after the loop a `nop` in its own (it
+finds `o` already in `$a0`, the slot executing on the way out too);
+`for (i = 2; i >= 0; i--) f(o, i); g(o);` copies `o` into `$a0` again
+in `g`'s slot. `register T *a asm("$4"); a = o; for (...) { f(a, i); a
+= o; } g(a);` leaves `g` nothing to set. If the copy before the loop
+is then hoisted by the scheduler over a store whose pointer the
+original keeps in `$a0`, pin that pointer to `$a0` too (it ends the
+hard register's life before the copy): `func_8005A59C`'s
+`Mr3ClearPlace` loop (group D20g, 25 to 24 aligned).
 
 **A pointer sum's operand order: add as integers.** For `p + i` C puts
 the pointer first whichever way it's written (`i * 44 + p` too), and

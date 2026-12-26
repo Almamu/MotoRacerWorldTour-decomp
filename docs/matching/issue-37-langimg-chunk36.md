@@ -393,3 +393,33 @@ as well, 37-41); the Mr3ClearPlace loop as a `do`/`while`/`goto` (the
 OfKind36 counts as two statements, in the other order, one off a reload of
 `o->m_race`, or their end as `&r->m_entries[0]` or a byte offset (25-27).
 
+## Group D20g
+
+`func_8005A59C` from 25 to 22 aligned (39 off by position, from 44):
+
+- The `nop` after `Mr3ClearPlace`'s loop: the argument pinned as the
+  `SeqResetLinks` loop's (`register CModuleMr3 *a asm("$4"); a = o;`
+  before the loop, `a = o;` after each call, `func_80085258(a)` after),
+  so the call after the loop finds `o` in `$a0` from the `bgez`'s slot
+  and has nothing left for its own (28 alone: the scheduler then hoists
+  the copy above `m_498->m_lo`'s store, whose pointer takes `$a1`; that
+  pointer pinned to `$a0` as well, 24).
+- The third count (`OfKind36(r, 3)`) with its end pointer set first, as
+  `InRace36` (`OfKind36e`): 23.
+- The last loop's first entry set in the `for`'s init rather than at its
+  declaration (the `addiu` after the counter's clear): 22.
+
+Not moved: `*const` on `o` or on the inlines' `Race *` (the same code);
+the first two counts through an `OPAQUE` copy of `r` (`Race *q = r;
+OPAQUE(q);` and again between them, with the end first: the shape of the
+original's two loops off one register, but combine folds the copy into
+`o->m_race`'s load, 1146 built, 26; an `OPAQUE(r)` before the copy keeps
+it but the asm stops the scheduler moving the constants over it, 25;
+`q` pinned to `$a2`, the struct copies' registers shift, 86); the counts
+off `o->m_race` twice, as an inline of the two, off `r->m_entries`
+(25-26), or in a one-field struct (26); the tune's `a[k1]` through a
+pointer (`int *pa = a; pa[k1]`: the original's `addiu $v0, $sp, 0x28`
+base, but the stores still before the index's `sll`), with the stores at
+the join or from locals (25-32); `a[i] = i` before `Mr3ResetEntry`
+(31-32).
+
