@@ -209,3 +209,31 @@ after the slots' stores, the `TimeSplit` arm's `-0x800` rebuilt, the
 four `D_800C5274` calls' `lui` before the stack argument's `sw`, and
 from 0xA24 on the duel's arm with `gGameState` in `$s1` and the slot in
 `$s0` (the original's `$s0`/`$s2`), its `addu $s1, $v0` copy in `$a3`.
+
+## Group D61: `GameMenuFillResultPages` (101 to 56 aligned)
+
+Still parked, still 1551 instructions (the original's); by opcodes (the
+aligned diff with registers ignored) 5 left.
+
+- **The spill slots.** The laps arm's `first` declared where it's set,
+  after the first loop (`u32 first = -1;`): its pseudo comes after the
+  loop's three hoisted addresses, so its slot is 0xFC and theirs
+  0xF0-0xF8, as the original's (92).
+- **The four `D_800C5274` calls.** `BIKENAME25` reads the name and the
+  number into locals before the call: the format's `lui` and both loads
+  come before the stack stores, as the original's (85). Through casts
+  or an `int *` the loads stay where they were.
+- **The sprites' entries.** The duel arm's two sprite blocks and the
+  bike arm's one with their own `Entry25 *e`: those don't cross a call
+  and stay in `$a3` as the original's, while `e` (the names and the
+  time, which crosses `TimeSplit`) keeps its saved register; the `do`
+  around the first `func_80040344` call dropped, so the arm's argument
+  moves come before the slot's address (57). The bike arm's last
+  entries in their own `en` (56).
+- Left: the duel and bike arms have `$s0`/`$s1` swapped throughout (the
+  original's `b0` and `i` in `$s0`, the entries and slots in `$s1`); `e`
+  declared first or the bikes read later change nothing. The
+  `TimeSplit` arm's `-0x800` (CSE's path takes the `done[k]` arm where
+  the original takes the `else`), `n = 0` scheduled two insns early,
+  `D_800C5118`'s `lui`, and `-0x800` in `$s2`/`$s4` in the bike arm.
+
