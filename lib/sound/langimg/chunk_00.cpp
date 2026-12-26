@@ -277,10 +277,18 @@ int func_80011F84(void) {
 
 #ifdef NON_MATCHING
 /* Equivalent. A loop of gotos, which stmt.c doesn't roll: both bytes'
- * tests at its bottom and before it, as in the original. The original
- * loads each byte into a register of its own and copies it to ca or cb
- * (and tests that register after the loop): 14 off aligned,
- * docs/matching/issue-1-langimg-sound.md, group D1e. */
+ * tests at its bottom and before it, as in the original. Each byte is
+ * loaded into a variable of its own and copied to ca or cb, as the
+ * original's (t is tested after the loop): ca is a u8, so its copy is a
+ * zero extension GCSE's copy propagation leaves alone (combine makes it a
+ * plain move afterwards); as an int the copies are propagated away. The
+ * top's load and copy chained, the bottom's as two statements (chained
+ * there too: 14). 4
+ * aligned (group D27, 14 before): the original compares LOWER(ca) first;
+ * written so, cb's sign extension is computed once before its range test
+ * (a global pseudo, in ca's dead $a3), so the comparison is written the
+ * other way round, which computes cb's first (the registers of the two
+ * sll/addiu pairs swapped). docs/matching/issue-1-langimg-sound.md. */
 /* Compares a name with a directory entry's, ignoring case: 0 if equal.
  * The byte is range-checked unsigned, then compared sign-extended. */
 #define LOWER(c) ((u32)((c) - 'A') < 26 ? (s8)(c) + 0x20 : (s8)(c))
@@ -288,23 +296,35 @@ int func_80011FCC(const char *name, DirEntry *entry) {
     const u8 *a = (const u8 *)name;
     const s8 *b = (const s8 *)entry->name;
     int r = 1;
-    int ca;
+    int t;
+    u8 ca;
     int cb;
+    int c;
 
-    if ((ca = *a) == 0 || *b == 0) {
+    t = ca = *a;
+    if (t == 0) {
+        goto done;
+    }
+    cb = *(const u8 *)b;
+    if (*b == 0) {
         goto done;
     }
 loop:
-    cb = *(const u8 *)b;
-    if (LOWER(ca) == LOWER(cb)) {
+    if (LOWER(cb) == LOWER(ca)) {
         a++;
         b++;
-        if ((ca = *a) != 0 && *(const u8 *)b != 0) {
-            goto loop;
+        t = *a;
+        ca = t;
+        if (t != 0) {
+            c = *(const u8 *)b;
+            cb = c;
+            if (c != 0) {
+                goto loop;
+            }
         }
     }
 done:
-    if (ca == 0 && *b == 0) {
+    if (t == 0 && *b == 0) {
         r = 0;
     }
     return r;

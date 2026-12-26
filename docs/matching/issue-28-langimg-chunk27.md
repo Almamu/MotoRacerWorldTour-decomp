@@ -793,3 +793,24 @@ barrier after them, so their spill stores leave their own blocks:
 A script removed each `do { } while (0)`, register pin and `OPAQUE`/`DELAY_SLOT_BARRIER`/`CLOBBER_REG` from every parked function, one at a time, then every subset of a function's `do`s (six or fewer) and a greedy combination, measured with `tools/try_func.py --aligned`. Removals that leave the count where it was are dropped too: the plainer code is closer to the original's. Results here:
 
 `CModuleMenuStart`: still 2 aligned without the pins on the two loads around `func_800A1B54` (`$v0`, `$v1`). Since group D20, local alloc gives them those registers by itself. The `Lang27` pin is still needed.
+
+## Group D27 (tries, nothing kept)
+
+`CModuleMenuStart` (2 aligned, unchanged). sched2's `-dR` trace (with
+sched.c's source): at the step after the vtable store, the ready list
+holds the vtable's `lui`/`addiu`, the `memset`'s three arguments and
+`c5`'s spill store, all priority 1. `rank_for_schedule` sorts the spill
+last (an output dependence on the vtable store just scheduled, class
+2), but `schedule_select` then takes the first insn of the priority
+group with the largest `potential_hazard`, and only the store is on the
+memory unit (its cost scales with the memory insns of the whole block,
+which runs from the function's start across every call). So the store
+is placed as soon as it is ready, whatever its rank; for the original's
+order it must not be ready until the arguments are placed (an insn among
+them depending on it) or they must have a higher priority (a load of
+latency 2 behind them). Neither comes from the source as it is. Tried:
+the vtable for the tenth symbol taken from `D_800C5CB8` itself (172),
+`EnvMap27` written out with `c5` set from the `new` before or after the
+constructor (79; 2), and the declaration order of `c0`-`c5`, `an*`
+and `dbg` (eleven orders, 2 to 18: the spill slots and saved registers
+move, never the store).
