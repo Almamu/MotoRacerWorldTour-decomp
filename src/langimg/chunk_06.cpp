@@ -956,6 +956,9 @@ static inline void VecCopyP06(Vector3 *d, Vector3 *s) {
 // original's is left without a register (rematerialized in $t5), and the +0x2584. Then the table
 // through a small alias at both uses (D55's lead): 62 aligned, 336 instructions.
 // Group D57: the first difference set twice in VecSub06 (its loads first, as the original): 48.
+// Group D64: the inner loop's &pos through a pointer set first in its body: 41. Left: the clamp's
+// copy (the original's $v1, set in the branch's delay slot) and the pos copy's order, the
+// particle's +0x2584 after the second sum.
 // VecMulFix32 as this function's original saw it: returning nothing
 // gParticleDefs as a small object (D55's lead, group D53): its address is built with one la
 // (lui and addiu into one register) as the original's, where the array's split it in two
@@ -993,12 +996,15 @@ void ParticlesEmit(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 
     t = 0;
     do {
         int i;
-        Vector3 *pp = &pos; // the inner loop's &pos, hoisted and spilled as the original's
 
         for (i = n; i; i--) {
             int dt;
             int k;
             Particle *p;
+            // The second sum's &pos through a pointer set first in the inner loop (group D64): loop
+            // hoists it to the inner loop's entry, after its test, and reload spills it there (0x90),
+            // as the original; set at the outer loop's top, CSE shared it with the copy's &pos
+            Vector3 *pp = &pos;
             ParticleDef *d = &((ParticleDef *)&gParticleDefsSmall)[kind];
 
             do {
