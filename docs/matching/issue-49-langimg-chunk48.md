@@ -413,3 +413,10 @@ it) `func_800716A0` goes from 24 to 18 aligned and `func_80071ED8` stays at
 `make` still matches), so the chunk now builds with it. `func_800716A0`'s
 init loop written in the function rather than through `Clear48` is worse
 (47 aligned).
+
+## Group D5
+
+- `func_80071ED8` (26 aligned, unchanged): a 60-minute `-j4` permuter run
+  (base score 720, best 680): `RotZ48`'s sine passed straight from the
+  table (`RotZ48(&r, gSinCosTable[a & 0xFFF][0], cs)`), 34 aligned by
+  `tools/try_func.py`.

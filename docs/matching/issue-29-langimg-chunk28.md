@@ -334,3 +334,16 @@ validly (a fresh local or the dead `a`, or `b` once stored, set before
 each later do-block or the `D_800D5F3C` store): 4 to 18 aligned, never
 under the base's 4.
 
+## Group D5
+
+`func_80049C14` (7 aligned, unchanged), the scheduler read (`-dS -dR`,
+docs/matching_techniques.md, "Reading the scheduler's decisions"). In
+sched1's block from the vars' stores to the `memset` call, the three
+argument moves (`$a0`, `$a1`, `$a2`) are ready from `T-10` with
+priority 1, as are the 39 + 12 stores; each cycle the moves sort first
+(the highest luid) and lose to the next store (`insn N has a greater
+potential hazard`), so they go to the top. sched2 is the same with the
+stores at priority 2. In the original they win after the last twelve
+stores, before `b`'s reload: so in the original's RTL something stops
+the first 39 stores' being ready (or raises the moves) at that point,
+which none of the earlier forms gives.

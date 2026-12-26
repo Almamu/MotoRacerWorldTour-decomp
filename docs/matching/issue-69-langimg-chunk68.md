@@ -560,3 +560,33 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   and `$a1`: earlier sweeps had the carries the other way round. Without
   the `$a1` pin, or without either `do`, it is 2 to 21 off again.
 
+## Group D5
+
+- `func_8009AA2C` (2 off). The `-dl` dump of the committed form: the
+  copy `r = p` (insn 928) keeps `p` (312) as the head, so the step is `p
+  = p + 8` and local alloc ties it to `p`. What the original's registers
+  need is a copy local alloc refuses to tie although its source dies there
+  (`combine_regs` refuses only for a destination that isn't local alloc's
+  or already has a quantity), so a global `r`. Tried that way, with the
+  stepped pointer a variable of its own: `r` reused for the tick's line
+  (two lives) 52 aligned, one `r` across both loops 40, an `r` per loop
+  with a dead store after the loop 14; in each the global `r` takes the
+  dying `p`'s register by copy preference and the copy goes (466
+  instructions), because `p` and the stepped pointer don't share a register
+  once the line's references leave `p`.
+- A sweep of 336 forms of the draw mode's block, both loops alike (the
+  draw mode's pointer `p` or a `d` of its own; `ADD_PRIM68` given the
+  global or the pointer; the copy read from the pointer or `gPacketNext`;
+  the step from the copy, the pointer, `+= 2` or `gPacketNext += 8` read
+  back; the global's store before or after the tag; the tag through `*t`,
+  `r[2]` or the line; the `ot` block or a plain `gOt + 1`): seven tie at
+  2, the rest 18 or more.
+- The copy read back from the global (`r = (u32 *)gPacketNext;`) after
+  `ADD_PRIM68(ot, p)`: CSE forwards the store and the global's own store
+  is deleted (6 aligned, 466). With a `"memory"` clobber on that
+  `ADD_PRIM68` the load stays a load (`lw $a1, gPacketNext`; 114 aligned):
+  reload's CSE can't make it a move across the clobber.
+- The step as the post-increment of an 8-byte pointer (`r = (u32 *)d++;
+  p = (u32 *)d;`), the shape of the matched `PoseBlend` and
+  `AnimSetPoseListed`'s `move`/`addiu` from the copy: 2, the same code.
+  There the stepped pointer is a loop's (global), here a block's.
