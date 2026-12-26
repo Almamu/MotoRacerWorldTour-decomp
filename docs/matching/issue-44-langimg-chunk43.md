@@ -541,3 +541,31 @@ pinned load (a hard register's set, never raised by sched1) is placed
 above the loads before it, in every order of the declarations; the lane
 reused for the row's index (two sets) floats up the same way (16).
 
+
+## Group D34
+
+`func_80068B60` 157 to 158 aligned, but 443 to 337 off by position: it
+now builds 466 instructions with the original's frame (0x130) and every
+local in the original's slot, the base the hoisting work needs. Three
+changes, from group 3q's slot map: the turn's matrices written in place
+in a block of their own (`MATRIX q, r; SVECTOR e1; MATRIX t; SVECTOR e2;
+MATRIX s; SVECTOR e3;`, `Turn43` dropped), with `f` around it and `Vector3
+x, w` in a block after it (x 0x58, w 0x68, over the freed matrices); the
+first probe `v` in the loop body's scope (0x18 stays taken); the wall
+block's `Vector3 n, p` in that order with `n` passed by value itself (the
+copy at 0x48). The `SVECTOR`s as one-element arrays: the same code.
+
+Left: written in place, every stack address passed to a call is a pseudo
+hoisted out of the loop (`&r`, `&t`, `&q`, `&f`, `&s`, `q.t`, `f.t`, ...);
+the original hoists `q.t`, `f.t`, `x`, `w` and the wheels' `n` (0x78,
+0x98) and passes the turn's other addresses fresh, its `VecAdd`s taking
+the hoisted `q.t`/`f.t` and its `VecRotateGte`s fresh ones. With the turn
+as the inline again (its addresses substituted) or its products through
+chunk_43's `MulT43`, or its rotations through an inline, the layout moves
+(173-184). `0x1000` is hoisted (`-dL`: insn 99 moved, the wheels' copies
+matched to it) but gets no register, where the original gives it `$fp`
+and the `1` `$s7`; ours gives the `1` `$fp`. The first two floor blocks
+copy the cell into `$s2` (the third doesn't); one `c` for those two
+blocks gives the copy but a longer build (467, 156). `m_64.vy >
+m_324` in the ground test loads `vy` first, as the original (148), but
+adds an instruction; the height map's `if (p)` first, 161.

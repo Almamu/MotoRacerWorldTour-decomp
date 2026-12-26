@@ -365,3 +365,30 @@ the assembler's `sw sym` and `div` macros, `$k0`/`$k1`, a `jr` other than
 close to an `mfhi`/`mflo` or a branch into another function. The marked
 parked functions are compiled code and stay parked; none was added to
 `config/langimg/handwritten.txt`.
+
+## Group D34
+
+`PoseBlend4` (271 aligned, unchanged; nothing kept). Read against the
+original:
+
+- The third and fourth sources' tests are laid out inverted (`bnez`
+  into the else's shared tail) because the source steps their id
+  pointers first (`ic++; sc = pc++;`, from an earlier sweep): the true
+  arm's `sc = pc++` and the else's then cross-jump. Written as the first
+  two (`sc = pc++; ic++;`), all four tests take the original's layout
+  (`beqz`, the true arm, `j`, both copies), and the original's `ic` is a
+  spilled pseudo (0x3C) stepped in place. That's the shape to keep, but
+  the count goes up (282: the registers are further off), so it isn't
+  in yet.
+- The allocation is the rest: the original has `t` in `$t6`, the index
+  in `$t7`, `0x1000 - t` in `$t8` and `w` in `$fp`, leaves `$s0` and
+  `$t9` to reload (so `ic`, which had `$s0`, is spilled), and spills
+  `0x1000 - w` (0x10), the counts and flags (0x14-0x2C), `n` (0x38, its
+  slot reused for the destination's `+ 4` in the second loop) and `ic`.
+  Ours (`tools/regprio.py`): the index 3701, `0x1000 - t` 3378, the
+  second loop's pointers ~2500, `t` 2000 (30 references over 600
+  insns): `t` comes after every pointer and gets `$fp`, `w` is spilled.
+  For `t` to come first it needs more weight or a shorter life than the
+  index's; the six `do { } while (0)`s in every combination (64 builds),
+  a counter of its own for the second loop (285) and `0x1000 - t`
+  written at each use (325) don't give it.
