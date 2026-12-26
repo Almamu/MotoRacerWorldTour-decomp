@@ -436,3 +436,18 @@ init loop written in the function rather than through `Clear48` is worse
   the two stack addresses out of the walk. A `do { } while (0)` around the
   init loop and the walk, copies of x in the loop or at the top, and
   `best`/`min` set at the top don't bring them back.
+
+## Group D5c
+
+- `func_80071ED8` (26 aligned, unchanged). In the two rotations the
+  original computes `r.t` (`sp+0x94`) at each use, and `m.t` (`sp+0xB4`)
+  bare for the first `VecRotateGte`. It only keeps `m.t` in `$s2` from the
+  first `VecAdd` on. By "Stack addresses kept or recomputed" that is
+  `VecRotateGte` called inside an inline function and `VecAdd` called from
+  the caller, whose argument pseudo CSE then reuses for the second round.
+  Written that way (`MulRot48` doing only `MatMul` and `VecRotateGte`, with
+  the `VecAdd` and the matrix copy after each call), the build is 7 to 11
+  instructions longer and spills: 172 and 178 aligned, with `pr` and with
+  `&r`. These were also worse: `m.t` through a local in the inline, `m.t`
+  as a fifth parameter given a caller-level pointer, and `&m` through a
+  pointer local (181, 201).

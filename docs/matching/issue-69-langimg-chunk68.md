@@ -630,3 +630,12 @@ Read against GCC 2.95.2's own sources (local-alloc.c, cse.c, sched.c) and the
   to the block but already has a quantity at the copy (a `CLOBBER` before
   it, as `store_constructor` emits for a structure held in a register?)
   is the one way left that fits every register.
+
+## Group D5c
+
+- `func_8009A0B0` (43, unchanged). Besides the registers in the comment,
+  the spilled loop invariants have other stack slots. The original puts
+  `s + 0x60` at 0x14, `s + 0xB8` at 0x18 and `s + 0xD8` at 0x1C. Ours puts
+  them at 0x18, 0x1C and 0x14. The `$s4`/`$s5` pair (the hold `h`, then
+  `t->m_F4`, against the `m_B0` pointer) is swapped. Not tried further this
+  pass.
