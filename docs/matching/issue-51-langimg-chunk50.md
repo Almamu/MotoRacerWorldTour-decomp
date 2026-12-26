@@ -420,3 +420,29 @@ the assembler's `sw sym` and `div` macros, `$k0`/`$k1`, a `jr` other than
 close to an `mfhi`/`mflo` or a branch into another function. The marked
 parked functions are compiled code and stay parked; none was added to
 `config/langimg/handwritten.txt`.
+
+## Group D22
+
+`CanimMoveCurve` matches, from 162 aligned. The opcodes first (D5c's
+opdiff), then the registers:
+
+- The position's three sums with their addresses in locals, declared
+  `p1`, `p3`, `p2` (`Vector3 *p1 = &s1; Vector3 *p3 = &s3; Vector3 *p2 =
+  &s2;`) and passed to the three `VecAddTo`s: `&s2` is then set before the
+  first call, in `$s0`, and `&s1` and `&s3` are pseudos reload spills to
+  0xC4 and 0xC0, as the original's. With `&s1` and `&s3` written in place
+  GCC builds `&s3` again at the third call (162 to 37 aligned; the
+  declaration orders `p1 p2 p3`, `p2 p3 p1` and `p2 p1 p3` are 6 off).
+- `r` copied as ints after the sums (`VecCopyL50(&r, &s3)`) rather than as
+  a struct (`r = s3`): the BLKmode copy invalidated CSE's memory, so the
+  position's copy loaded `s3` again; as three ints the loads are shared,
+  and the copy's stores are scheduled after the flags (37 to 54 aligned but
+  489 instructions, as the original's, and 56 by position from 253).
+- The second key's position read into three ints (`int x = s->vx; ...;
+  pb.vx = x; ...`) rather than as a struct copy: the copy's temporaries had
+  taken `$s1`, `$s2` and `$t8`; with them `$a0`, `$v1`, `$t0`, and `o` and
+  `h11` back in `$s7` and `$s6` (54 to 1).
+
+No register pin was needed. The earlier note's reading (`a1` given a
+register first, then spilled) was the symptom: the two struct copies'
+extra pseudos were what pushed `a0` out of `$fp`.

@@ -455,3 +455,21 @@ the assembler's `sw sym` and `div` macros, `$k0`/`$k1`, a `jr` other than
 close to an `mfhi`/`mflo` or a branch into another function. The marked
 parked functions are compiled code and stay parked; none was added to
 `config/langimg/handwritten.txt`.
+
+## Group D22
+
+`func_80052868` (180 aligned, unchanged). Two opcode-level leads, not
+kept because the registers they move cost more than they gain:
+
+- The original tests the kind as a signed field (`sll 26`, `sra 27`, `beq`
+  with 1); `b->m_f.m_kind == 1` gives GCC's `andi 0x3E` and compare with 2.
+  `(int)(b->m_00 << 26) >> 27 == 1` gives the original's opcodes (187
+  aligned).
+- The original keeps `*pv` in a local spilled to 0x84 (`sw $t3, 0x84($sp)`
+  after the null test); `Pl32 *p = *pv;` in the block grows the frame by 8
+  and gives `p` `$fp` (203). Its `l = dist < 0x1E000` is `sltiu` of the
+  `slt` where GCC gives `xori`; `!(dist >= ...)`, `(... >= ...) == 0` and
+  `0x1DFFF >= dist` are all `xori`.
+
+The rest is spills: the original spills `j` (0x7C), the view's pointers
+(0xB4, 0xB8) and 0x49C (0xB0) where GCC keeps `j` in `$s4`.
