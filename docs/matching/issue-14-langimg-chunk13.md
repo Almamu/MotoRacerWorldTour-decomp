@@ -214,3 +214,19 @@ registers); not taken further.
 A script applied each transformation that matched or moved a parked function since group X1 one at a time to every parked function, measured with `tools/try_func.py --aligned`, then greedily combined the ones that helped. The transformations were: a `void` alias for a callee whose value is dropped, header callees included (#940); a table read through a `const` array alias (#940); a small asm-label alias, or an unsized one that splits the address (#923, #904); per-block declarations (#936); pointer-stepped loops (#926); no local for a member pointer (#931); a constant set first and then or'd in (#946); an `&` argument passed through a block-local pointer (#944); the statement before an `if` moved into it (#934); and a pointer parameter declared `T *const` (#947). Moving a statement into an `if` only counted where the value isn't used when the `if` isn't taken. Results here:
 
 `MotoGroundContacts`: 56 to 23 aligned. `VecNegTo`, `VecDivTo`, `VecSubTo` and `VecAddTo` are called through `void` aliases (`VecSubToV(...) __asm__("VecSubTo")`). Each alias alone gives 43 to 52. Then the greedy pass, with X1's transformations as well, found nothing more.
+
+## Group D20b
+
+`MotoGroundContacts`: 23 to 19 aligned. The original copies `a` (`|s|`)
+into `$a3` in the delay slot of `a > lim`'s branch. It compares the copy
+with `lim + 0x4CC` and subtracts `lim` from the copy in the other arm, but
+from `a` itself for the multiply. Written so (`int aa = a; OPAQUE(aa);`
+inside the `if`, `aa` in the test and the other arm's `aa - lim`), CSE
+can't merge the copy with `a`. `sign = 0` in a `do { } while (0)` after
+the copy keeps sched1 from scheduling it first. Otherwise the copy lands
+between it and the `bgez`, whose slot then gets a `nop`. Without the
+`OPAQUE`, CSE folds the copy (23). With `aa` pinned to `$a3`, the copy is
+placed right but the other arm's difference is computed in place, no
+longer hoisted into the `bne`'s slot (39). Left: the store to `0x424` and
+the vectors' addresses (`$s0` for `0xB8`, where the original sets `$a2`
+to `0x98`) around `VecMulToK`, and two `nop`s near the end.

@@ -449,3 +449,16 @@ Left:
   local don't change that order. Stored before the table's copy, the
   registers come out as the original's but the order is further off (31).
 - `tools/sweep.py greedy` finds nothing.
+
+## Group D20b
+
+`CockpitDraw` (27 aligned, unchanged). The scaling's schedule comes from
+sched1's dependences. `m[0][0]` is read and stored through the frame
+(`(plus $fp 16)`, CSE's fold of `po + 0`) and the other eight through
+`po` (`reg 109`, set from `$fp + 16` with no `REG_EQUAL` note). alias.c
+can't tell `po + 2` from `$fp + 16`, so every load after the first
+depends on `m[0][0]`'s store (`-dS`). The original loads `m[0][1]` and
+`m[0][2]` before that store. So either its `po` was known to be `&out`
+there, or `m[0][0]` went through the same base. Through `out.` for all
+nine: 114 aligned, with no `po` left in `$s0`. The natural order through
+`po`, or `m[0][0]` alone through `out`: 29.
