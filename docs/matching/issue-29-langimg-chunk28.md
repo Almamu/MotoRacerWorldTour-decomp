@@ -499,3 +499,23 @@ just before `b`'s reload. `match.h` is no longer included.
   between the `a` and the `b` elements.
 - With the pin and the barrier together: 5. A barrier after the pair's
   initializer instead: 7. `*const` on `l`, `a` or `b`: no change.
+
+## Group D25c: `func_80049C14` (still 4 aligned)
+
+Read in sched1's dump (`-fsched-verbose=5`). The pair's four `memset`
+argument moves have no predecessors, so they are ready from the first
+cycle (just above the call). They have priority 1, the same as the 51
+stores. Every cycle a store is ready, and stores win on potential hazard.
+After each store, its `addiu` (a pseudo set once) is raised to the top
+priority. The moves are only taken when nothing else is left, at the
+block's top. The pending-list flush at the 33rd store (element 32 depends
+on every earlier store, the later ones on it) doesn't leave a free cycle
+either: element 32 is ready as soon as the last later store is placed.
+For sched1 to leave the moves between element 38 and element 39, some
+cycle there must have no ready store and no raised `addiu`. That needs a
+latency the stores wait on, a load (2 cycles) that element 39 and later
+depend on. In the original that is probably the place of `b`'s spill
+reload, which sched1 doesn't see.
+- Tried: `b` through a copy pinned to `$t1` (the reload's register),
+  behind `OPAQUE`, or through a `volatile` copy, for the `b` elements
+  only: 34-213 aligned (the copy adds a register or a slot).
