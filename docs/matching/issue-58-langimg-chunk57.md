@@ -1055,3 +1055,15 @@ Each of the c arm's five stores written plainly (`*(short *)... = v;`) in
 place of `Put57`, every subset: 13 at best (the 0x1C store); a plain
 0x04 store narrows its load to `lhu` and the later rows reuse its
 pointer (42).
+
+## Group D43: `func_80084720` (78 aligned, unchanged)
+
+The lap's bit computed after the second position's test (`int b = -at;
+at = at2; if (at < 0) continue; bit = 1 << b;`, as the original's `sllv`
+in the `bltz`'s delay slot suggests): 83; the first position read into
+its own local and copied (`at = at1`, the original's `addu $v1, $v0,
+$zero`), the bit after the test or before it: 81 and 78. The original
+also builds the colour table's address and the `-1` inside the loop
+(`lui $s7`/`addiu $s7`, `addiu $t7, $zero, -1`) where GCC hoists them;
+with every saved register taken that is a register-pressure effect of
+the five reduced pointers (Group D26), not something to write.
