@@ -493,3 +493,38 @@ the stores.
   `VecLength64`, an inline for `d`'s three stores: 4 to 118.
 - `oz * 256`, `w[j].m_08.vz` in a local, `w[j]` through a pointer, the
   offsets read as `int`s already shifted: 4 to 17.
+
+## Group D58 (tries, nothing kept)
+
+`func_8004F908` (4 aligned, unchanged). D56's form (`oz` read from the
+`const` alias `D_800C66EE_c[j * 3]` in the second loop, `found = 1;`
+after the `VecSubTo31` call) with `pz` kept live after the second loop:
+
+- `KEEP_LIVE(pz)` (`"r"`) anywhere after the first loop: 6 to 10
+  aligned, 334 built. The first loop is then the original's, but reload
+  loads the symbol again for the asm's operand (`lui`/`addiu $t6`).
+- The same asm with `"g"` (or `"rX"`; `"X"` and `"m"` 137, `"i"` doesn't
+  compile) before `if (found)`, before `if (on)`, or at the loop's end:
+  4 aligned, 332 built, 6 off by position (11 committed). The first loop
+  and `found`'s spill store are the original's. Left: (1) the second
+  loop's `+3` giv starts from the symbol in `$v0`
+  (`lui`/`addiu $v0; addiu $s2, $v0, 3`) before `&t`'s spill store,
+  where the original reloads it through `$t6` after that store; (2)
+  `lw $a2` (`&c->m_08`'s reload) and `lb ox` swapped.
+- Why (1): in the `-dG`/`-dl` dumps the const read's address is split
+  at expand (`high`/`lo_sum` of `"*D_800C66EE"`, the asm alias's name),
+  and after loop its giv init is a block-local pseudo that local alloc
+  gives `$v0`. The original's `$t6` is a reload: its base is a spilled
+  pseudo with a constant equivalence, i.e. `pz` itself (a plain `pz[j *
+  3]` read gives exactly that init, but then `lb oz` can't pass the `d`
+  stores, D17). Declaring `D_800C66EE` itself `const` (one symbol name,
+  `pz = (signed char *)D_800C66EE;`): GCSE's PRE then finds the second
+  loop's `high` redundant with `pz`'s, but not its `lo_sum` (another
+  register until the next CPROP, and PRE runs once), so the same 4.
+- With the `"g"` asm: `oz` through `pz` (5), through `(const signed char
+  *)pz` or `pz` a `const signed char *` (5; a read through a pointer to
+  `const` isn't unchanging in 2.95), `found = 1;` back before the stores
+  (4), `OPAQUE` on `ox`/`oz` (7 to 20), `&c->m_08` or `&t` in locals
+  (before the loop or in a block at the call: 4 to 19), and 150 random
+  near orders of the body (ord.py, `K=3`, `const` read): 4 at best, none
+  with `lw $a2` after `lb ox`.

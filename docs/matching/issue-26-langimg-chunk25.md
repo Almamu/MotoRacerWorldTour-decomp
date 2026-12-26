@@ -199,3 +199,13 @@ bytes or less (`D_800C4FE0`, `D_800C5114`, `D_800C5274`, `D_800C5374`,
 `D_800C53A0`) sized alone, or in any combination with it: 101 to 174.
 Every string sized: 174. chunk_24's other use of the same string
 doesn't need the size.
+
+## Group D58 (read only)
+
+`GameMenuFillResultPages` (101 aligned, unchanged): read against the
+original only, within the time. The aligned diff has 70 hunks: the
+cards' four spill slots (`0xF0`-`0xFC`) rotated by one, `$fp`'s `0` set
+after the slots' stores, the `TimeSplit` arm's `-0x800` rebuilt, the
+four `D_800C5274` calls' `lui` before the stack argument's `sw`, and
+from 0xA24 on the duel's arm with `gGameState` in `$s1` and the slot in
+`$s0` (the original's `$s0`/`$s2`), its `addu $s1, $v0` copy in `$a3`.

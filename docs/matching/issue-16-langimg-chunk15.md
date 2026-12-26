@@ -410,3 +410,33 @@ both): 156 to 181 in D8's form, 107 to 116 in the parked one.
 original only (the difference's two loads swapped, `d` in `$a2` where
 ours is `$a0`, the motor's copy `$t5` where ours is `$t9`); no new form
 tried within the time.
+
+## Group D58 (tries, nothing kept)
+
+`MotoSuspensionPitch` (107 aligned, unchanged). Read from the `-dG`
+dump: the motor's copy (`$t9`, the original's `$t5`) and the next
+state's (`$t5`, the original's `$t7`) are GCSE's PRE reaching registers
+for `b->m_motor` and `b->m_nextState`, copied right after their first
+loads as in the original; the original uses the copy for the plain
+reads (mass, `m_14E`, `m_E4`/`m_EC`/`m_A8`/`m_16C`, the next state's
+flags) and the first load for `m_14C` and the setups (`m_170`), ours
+the other way round. The extra `lhu $s0, 0x14E` is PRE too: expression
+`(mem:HI (plus m 334))` of `w`'s read, redundant with the inner
+`MULSHIFT`'s `(int)m->m_14E`, the reaching register a halfword (hence
+`lhu` and the `sll`/`sra` before the outer `mult`).
+
+- The difference: `c = (front - rear) >> 5; d = (c << 12) / m->m_14C;`
+  gives the original's two loads (`$v1` first, 105 aligned) but the
+  shift in `c`'s `$a3`; `d` set twice in any split (`d = ...; d >>= 5;
+  ...`), its loads read first in a block, or `fy`/`ry` locals: 107.
+  `d` pinned to `$a2` (and `c` to `$a3`): 105 to 119 (the pin makes the
+  shift `sll $a2, $a2` where the original shifts into `$v0`).
+- Plain `b->m_motor->` reads for any of the first half's fields (the
+  setups, `m_14C`, the inner `m_14E`, `w`, the mass, the springs': 32
+  mixes), a `MotoState *n` local for the travels or the flags: 107 to
+  178; the inner `m_14E` plain removes the `lhu` (430 built), but CSE
+  merges the reads into one pseudo again and `$s1` is no longer saved,
+  which renames `b` (`$t2`) throughout (158).
+- The inner `m_14E` through a `volatile short *`: no PRE, but a `lhu`
+  and its `sll`/`sra` (volatile, combine leaves them) where the original
+  has `lh`: 117; `w`'s too: 130 to 170.
