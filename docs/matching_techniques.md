@@ -1234,6 +1234,14 @@ hazard`). Group 3u's readings:
   hard register only where it is live): the first table index there
   takes `$v0` right after the asm that reads the colour's pinned `$v0`,
   and keeps its source place (`andi` before the table's `la`).
+- Loads the original puts before stores that alias.c says don't conflict
+  with them (a global against a pointer it traces to another symbol:
+  the stores, with nothing after them, go first): the loads into pinned
+  locals, which aren't raised and so float up to the top of their
+  region, a `do { } while (0)` just above them to make that top, and a
+  second `do` after the stores the original keeps with them. chunk_00c's
+  `func_800133A0` (group D40, 9 aligned to 0, with the slot's address
+  through `OPAQUE` for its register).
 - A split constant's `lui` and `ori` that the original separates (`lui
   $a0`, another insn, `ori $a0`): their luids are adjacent, so no
   statement order separates them in a luid tie. Write the halves with an

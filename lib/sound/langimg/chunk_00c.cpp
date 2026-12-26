@@ -1,4 +1,5 @@
 #include "common.h"
+#include "match.h"
 #include "sound.h"
 
 int func_80012F40(u32 handle) {
@@ -143,11 +144,8 @@ SoundSlot *func_80013348(u32 handle) {
     return r;
 }
 
-#ifdef NON_MATCHING
-/* Equivalent; the original loads the serial number (and the flags) before
- * the slot's first stores, where this build reads it after them (9 off
- * aligned). id is passed on: the original leaves $a0 as it is. */
-/* Starts sound id in a free slot; returns its handle, or -1. */
+/* Starts sound id in a free slot; returns its handle, or -1. id is passed
+ * on: the original leaves $a0 as it is. */
 int func_800133A0(int id) {
     int h = -1;
     SoundSlot *slot;
@@ -156,16 +154,34 @@ int func_800133A0(int id) {
         h = func_80013108(id);
         if (h != -1) {
             slot = &D_800CA0F8[h];
-            slot->unk0 = id;
-            slot->unk4 = 0;
-            h = (h & 0x1F) | ((id & 0x3FF) << 5) | (D_800C9F4C << 16);
-            slot->unk2 = D_800C9F4C;
-            D_800C9F4C = (D_800C9F4C + 1) & 0xFFFF;
-            slot->unk6 |= 1;
+            // A workaround: the slot's address through an asm, so alias.c doesn't
+            // trace it to D_800CA0F8 in sched1 (its stores then conflict with no
+            // load and go first, group D40)
+            OPAQUE(slot);
+            h &= 0x1F;
+            h |= (id & 0x3FF) << 5;
+            // Workarounds: the serial number's and the flags' loads pinned to the
+            // original's $a2 and $v0; pinned sets aren't raised in sched1 and float
+            // up to the first loop note's barrier, after h's low bits and before the
+            // slot's stores; the second keeps those two stores before the rest
+            // (group D40)
+            do {
+            } while (0);
+            {
+                register int s asm("$6") = D_800C9F4C;
+                register int f asm("$2") = slot->unk6;
+
+                slot->unk0 = id;
+                slot->unk4 = 0;
+                do {
+                } while (0);
+                h |= s << 16;
+                slot->unk2 = s;
+                s = (s + 1) & 0xFFFF;
+                slot->unk6 = f | 1;
+                D_800C9F4C = s;
+            }
         }
     }
     return h;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_00c", func_800133A0);
-#endif
