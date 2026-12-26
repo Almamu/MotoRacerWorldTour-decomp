@@ -63,7 +63,7 @@ globals from `gFontFlags` on.
 | `FontLineWidthKerned` | matches | a string's width with its kerning (group 4, wave 4n) |
 | `FontTextSizeKerned` | matches | a text's size, every line (wave 4m: the spacing's test negated; wave 4n: a walked copy of the string in place of `OPAQUE`) |
 | `FontDrawKerned` | parked | a text drawn with kerning, aligned: saved registers (351 off) |
-| `FontDraw` | parked | a text drawn, a sprite each glyph: the frame and the loop's registers (209 off) |
+| `FontDraw` | matches (group D29b) | a text drawn, a sprite each glyph: the goto loop's body weighted by `do { } while (0)`s |
 | `FontTextWidth` | parked | a string's width: see above |
 | `FontToSymbol`, `FontFromSymbol` | match | characters to the font's symbols and back |
 | `FontBlinkUpdate` | matches | a value pulsed |
@@ -664,3 +664,37 @@ and `ys` alone 26. Nothing kept.
   original's `ys` > `space` > `pal` > `x0` needs at least one more
   reference on each of `ys` and `pal`, and `first` (4 over 123, 650)
   above `sp` (4 over 104 without the `do`, 769) one more.
+
+## Group D29b: `FontDraw` matches
+
+From 20 aligned (registers only). The original's order for the loop's
+values (`first` `$t5`, `sp` `$t6`, `ys` `$t7`, `space` `$s0`, `pal`
+`$t8`, `x0` `$t9`) is what global alloc gives when the loop's body is
+weighted as a loop's: `ys` and `pal` get their fourth and fifth
+references from their uses in the glyph's and the icon's packets, and
+`space` from `x += space`. The loop is a `goto` one, so a `do { }
+while (0)` stands in for the depth in each place:
+
+- around the glyph's body (inside its `if`: around the whole `if`/`else`
+  chain the jump pass moves the glyph's block, 7 runs out of place), the
+  space's `x += space`, code 1's colour (already there), code 2's body,
+  and the loop's `c = *s++` (to keep `s` above `x`); the old `do` around
+  `space += sp` dropped (it weighed `sp` too). With those the order is
+  `sp`, `ys`, `space`, `first`, `pal`, `x0` (27 aligned);
+- `first` needs one more reference to pass `sp` (813 against 962): the
+  table's offset `i = (c - first) * 4;` in a `do` of its own (14). Around
+  the glyph's load instead, `gl` gains a reference too and takes `$t9`
+  from `x0` (and the load moves, 12 runs out of place). Read through a
+  byte pointer (`*(int *)((u8 *)gl + i)`) the table's base goes first in
+  the `addu` (13);
+- the closing packet after the loop: the mode and the tpage each in a
+  local (`md`, `tp`; 13 to 8, the mode in `$a0`);
+- the icon's closing packet: the tag's `0x01000000` and m_06's load have
+  the same local-alloc priority and the load, set first, took `$v0`. Its
+  store in a `do` of its own (a scheduling barrier) gives the tag `$v0`
+  and the mask in `$v1` (8 to 2), but the load is then scheduled
+  between the constant's `lui` and `ori`; the load in a `do` of its own
+  as well keeps it after them (2 to 0).
+
+Each of the nine `do`s removed alone gives 2 to 38 aligned.
+
