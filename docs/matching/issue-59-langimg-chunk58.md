@@ -555,3 +555,26 @@ change.
 A script removed each `do { } while (0)`, register pin and `OPAQUE`/`DELAY_SLOT_BARRIER`/`CLOBBER_REG` from every parked function, one at a time, then every subset of a function's `do`s (six or fewer) and a greedy combination, measured with `tools/try_func.py --aligned`. Removals that leave the count where it was are dropped too: the plainer code is closer to the original's. Results here:
 
 `func_800865B4`: 60 to 58 aligned without the points' scratchpad pointer's `$t0` pin. The count's pin, the faces' scratchpad base pin and the three `do`s are still needed (61 to 83 without one). `func_80085284`'s and `func_80085C28`'s `do`s are still needed.
+
+## Group D20f
+
+`func_80085C28` from 70 to 61 aligned, 458 built as the original (460
+before). The first area's link: `ADD_PRIM(gOt + 1, gPacketNext)` passes
+the global as a memory operand of the asm (an `"r"` input that is a
+general operand stays a `mem` through expand, `-dS`), so reload loads it
+in front of the asm, after the table's `addiu`, and the reload becomes a
+copy of the packet's register: the copy after the `gOt` load's delay
+slot (a `nop` there). The table read into one local and the packet into
+another (`u_long *ot = gOt; u8 *pn = gPacketNext; ADD_PRIM(ot + 1,
+pn);`) puts the copy in the delay slot, as the original's. The same for
+the last area is worse (63-64), as is `({ u8 *q = gPacketNext; q; })` for
+the operand alone (62, the copy still after the add).
+
+Left: the link and the step share that copy (the original copies the
+packet twice, `$t3` and `$v1`; the step in a `do`, or `D_800C885C`'s
+store in the `do` with it: no change), the first area's `gPacketNext`
+load before the rectangle's two loads (sched1: the packet's load heads
+the longest chain, through its stores that may alias `r`), `h` loaded
+before `w` (`r.h--` first: 63, `h` then in `$v0`), the last area's copy,
+and the grey bar's registers.
+

@@ -376,6 +376,13 @@ with offsets, can't. chunk_58's `func_80085C28` (group D20e): each draw
 area's words stored through `struct Area58 { u_long m_00, m_04, m_08; }`
 (or as `q[1]`, `q[2]`), then `ADD_PRIM(gOt + 1, gPacketNext);
 gPacketNext += 12;` gave both copies (73 to 70 aligned).
+A global passed straight to an asm's `"r"` input stays a memory operand
+of the asm (`-dS`) and reload loads it right in front of the asm, after
+whatever the other inputs computed: there the link's copy came after
+`gOt`'s `addiu`, leaving the load's delay slot empty. Read into a local
+first (`u_long *ot = gOt; u8 *pn = gPacketNext; ADD_PRIM(ot + 1, pn);`),
+the copy sits between `gOt`'s load and its add, in the slot (70 to 61,
+group D20f).
 
 egcs's global CSE (`-fgcse`, on at `-O2`) can make two copies of a pointer
 one: after `r2 = r; ... p = r2;` it knows `p`, `r` and `r2` equal across the

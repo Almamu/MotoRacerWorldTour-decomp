@@ -519,15 +519,17 @@ struct Area58 {
     }
 // The start lights' packets and sprites in the original's order and shape, the constants in its
 // saved registers (88 aligned, group D4; 73 since group X1: SET_AREA58 a plain block rather than a
-// `do`, and the width's decrement without its `do`; 70 since group D20e, 460 built for 458).
+// `do`, and the width's decrement without its `do`; 70 since group D20e, 460 built for 458; 61
+// since group D20f, 458 built: the first area's link through locals).
 // gPacketNext through a one-field struct alias for the middle packets: GCC takes a plain scalar
 // global for one the packets' stores can't reach and keeps it in a register, the original reloads
 // it before each link. The two draw areas read the plain global for their links and steps: their
 // stores (a struct's fields, or offsets off the pointer) can't reach it, and GCSE turns the reads
 // into the copies of the packet pointer the original links and steps through. The images read
-// as an array field for the base-first address. Left: the copies and the global's loads are
-// scheduled elsewhere (two nops more), the rectangle's h and w loads, and the grey bar's
-// registers.
+// as an array field for the base-first address. Left: the first area's link and step share one
+// copy of the packet pointer (the original copies it twice), its gPacketNext load is before the
+// rectangle's loads, the rectangle's h and w loads, the last area's copy after the gOt load's
+// delay slot, and the grey bar's registers.
 struct Img58x {
     u8 pad[0xC];
     int m_img[3]; // m_0C, m_10, m_14
@@ -546,7 +548,16 @@ void func_80085C28(Set58 *o) {
         r.h--;
         p = (u_long *)gPacketNext;
         SET_AREA58S((Area58 *)p, r.x, r.y, r.w, r.h);
-        ADD_PRIM(gOt + 1, gPacketNext);
+        {
+            // The table read first and the packet read into a variable: passed as is, the global
+            // is a memory operand of ADD_PRIM's asm and reload copies it in front of the asm, after
+            // the table's add; read so, its copy comes between the table's load and add,
+            // in its delay slot as the original's
+            u_long *ot = gOt;
+            u8 *pn = gPacketNext;
+
+            ADD_PRIM(ot + 1, pn);
+        }
         D_800C885C = 5;
         gPacketNext += 12;
         D_800C885D = o->m_1E[3];
