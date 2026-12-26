@@ -240,10 +240,11 @@ static inline void Clear48(Cand48 *c) {
 }
 
 #ifdef NON_MATCHING
-// The candidates' first walker shares its address with the init loop's array base (the inline's
-// parameter) where the original computes it again, so the walkers' registers differ; the
-// original also loads x and a -1 before the init loop that nothing uses (24 aligned, the stack
-// slots, the calls and the length are the original's).
+// 17 aligned (41 by position, the length the original's). The walkers set before the switch (as
+// here) share the init loop's array base; walking by an index (c[w].sec, w++) has strength
+// reduction set all three after the switch, as the original, but is two instructions short. The
+// original also loads x and a -1 before the init loop that nothing uses (spilled movables'
+// leftovers, by their reload registers); no source form found gives them.
 int func_800716A0(TrackSections *l, short *sec, short *pt, int a, int *dist, int dir, int x) {
     int r = 1;
     int ends = 0;
@@ -257,6 +258,9 @@ int func_800716A0(TrackSections *l, short *sec, short *pt, int a, int *dist, int
     int step; // an int, narrowed at the call (the original's sll/sra of the -1 or 1)
 
     Clear48(c);
+    pp = &c[0].pt;
+    ps = &c[0].sec;
+    pd = &c[0].dist;
     switch (dir) {
     case 0:
         k = &e->m_60;
@@ -265,9 +269,6 @@ int func_800716A0(TrackSections *l, short *sec, short *pt, int a, int *dist, int
         k = &e->m_58;
         break;
     }
-    pp = &c[0].pt;
-    ps = &c[0].sec;
-    pd = &c[0].dist;
     for (; k; k = k->m_00) {
         if (k->m_04) {
             TrackSection *n;

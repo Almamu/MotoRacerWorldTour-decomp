@@ -679,3 +679,20 @@ the `ctc2`s.
 - `CollPosMove` (7 aligned, the prologue): the original's saves-first
   prologue is unique among the 3+-save functions of the built `langimg`
   (a scan of every prologue). No matched function shows how to get it.
+
+## Group D2b (tries, nothing kept)
+
+- `CollPosMove` (7 aligned, the prologue): no flag gives the saves-first
+  prologue (`-fargument-noalias`, `-fexceptions`, `-fno-sched-*`, the
+  usual ones). An `asm volatile("")` barrier at the body's start doesn't
+  either: the parameter copies come before it and are still scheduled
+  among the saves. The saves-first prologues in the build (`TrackPlaceBike`,
+  `AnimDrawKind0`, `func_800583BC`) all store their arguments to the stack
+  rather than copy them into saved registers.
+- `CollEdgeDistances` (11 aligned): the four loads as statements in all 24
+  orders, in a block or a `do`, times two tails (96 variants), 9 at best.
+  A `do` around the result's `xor` keeps `d`'s stores after it, as the
+  original, but the registers are then further off (21).
+- `CollFaceInsideLocal` (35 aligned): `GTE_SET_BK` first is needed for the
+  original's order (the asm is a barrier, and the table address comes
+  after it there), but it's 40 aligned. A greedy sweep from it reaches 37.

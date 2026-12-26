@@ -420,3 +420,19 @@ init loop written in the function rather than through `Clear48` is worse
   (base score 720, best 680): `RotZ48`'s sine passed straight from the
   table (`RotZ48(&r, gSinCosTable[a & 0xFFF][0], cs)`), 34 aligned by
   `tools/try_func.py`.
+
+## Group D2b
+
+- `func_800716A0` from 18 to 17 aligned (172 to 41 by position: the
+  original's length now). The walkers' three pointers set right after
+  `Clear48(c)`, before the switch on `dir`. Walking by an index instead
+  (`c[w].sec = cs; ... w++`) has strength reduction set the three walkers
+  after the switch, at the loop's start, as the original does, and leaves
+  only the two dead loads before the init loop (`lw $t2, 0x138($sp)` and
+  `addiu $v1, $zero, -1`) and the `$t1`/`$t2` reload registers they push
+  along (20 aligned, two instructions short). Those dead loads look like
+  movables hoisted out of the walk loop whose pseudos got no register: x
+  for the call and a -1. `gccdump.loop` shows ours hoists only the 1 and
+  the two stack addresses out of the walk. A `do { } while (0)` around the
+  init loop and the walk, copies of x in the loop or at the top, and
+  `best`/`min` set at the top don't bring them back.
