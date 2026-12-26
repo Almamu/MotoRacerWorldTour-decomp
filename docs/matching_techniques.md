@@ -1070,10 +1070,16 @@ hazard`). Group 3u's readings:
   one cycle after its `addiu`, which comes after the `sll`. So whenever
   the `lui` is ready the reload is too, and the load wins. Only a
   one-insn `la` can be placed right after the `sll` and above the reload.
-  In a split-address chunk, only reload makes one, when it puts a spilled
-  pseudo's `REG_EQUIV` constant back in. When the original has `lw`,
-  `lui`, `addiu` for an index's reload and an address, look for an
-  unsplit `la`.
+  When the original has `lw`, `lui`, `addiu` for an index's reload and
+  an address, look for an unsplit `la`. It matched (group D6b) with the
+  table declared small through an asm label (`extern int D_800C68DC_s
+  asm("D_800C68DC");`, read as `(&D_800C68DC_s)[kind]`): cc1 doesn't
+  split a small symbol's address (mips.md's `movsi` checks
+  `mips_check_split`, which refuses `SYMBOL_REF_FLAG` symbols), and the
+  chunk's `--small-externs` keeps maspsx from reaching it through `$gp`,
+  so the assembler expands the `la` to the same `lui`/`addiu`. ("Small
+  globals (`$gp`)" has the same alias for delay slots; a cc1-only `-G`
+  would do it for every array of the chunk up to that size.)
 - chunk_28's `func_80049C14` (group D5b): within a priority, stores (the
   memory unit) go before register moves (no unit) every time, so a call's
   argument moves among equal-priority stores end up at the block's top. A
@@ -5022,7 +5028,7 @@ short-lived values around them moves that. Use it when the registers
 that differ belong to values that could share a variable.
 Nor where the difference is only the order of a few
 instructions with every register already right (chunk_35's
-`func_800583BC`, a sched2 tie), or registers that come from the
+`func_800583BC`, a sched2 tie that a small alias fixed), or registers that come from the
 scheduling of loads and stores (chunk_28's `func_8004ADB0`). About 5400
 variants over six functions (group 3ah, written up in their chunks)
 found nothing there. The sweeps are cheap, though (a few minutes per
