@@ -713,3 +713,24 @@ after the `0x3EE` store says `m_02` was read there.
   `nrms`, or folded into one statement with the `- 12`: 44, its load
   stays in place; `e2` pinned to `$a3`: 48. And the camera's matrix still
   built in `$s4`.
+
+## Group D48
+
+`AnimDrawKind1` (10 aligned, 643 built, unchanged in count), still
+parked. The registers of the top block are now the original's: the
+shift is read into `k` (`k = model->m_shift; ... sc = 0x1000 << k;`,
+`k` later the clamped quotient's copy, in `$a2` there in both) and the
+count into `c` (`c = a->m_count; i = c + last;`, `c` later the
+division's constant and the packet table, in `$a0`). Group D40's pins
+gave the same registers but left a copy into `sh` (644 built); with the
+variables reused there is no copy, as in the original, which keeps one
+variable per register here. What is left is only the block's order: the
+original loads the count, the shift, the colour and the points before
+the `0x3F0` store and puts the store after `sc`'s `sllv`, where the two
+`do { } while (0)`s cut the block so that the store comes first. Tried
+with the new registers (`tools/try_func.py --aligned`): 750 random
+orders of the block's eleven statements (and of `bias`, `size` and the
+lens with them), each of the four `do`s on or off: none under 10 (17 at
+best); without any `do` the scale's copy stays but every load floats
+above the stores (52-62, 644-645 built); the `0x3F0` store in each
+place with the `do`s kept: 13-31.

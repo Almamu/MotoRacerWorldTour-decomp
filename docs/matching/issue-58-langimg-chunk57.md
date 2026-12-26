@@ -1067,3 +1067,17 @@ also builds the colour table's address and the `-1` inside the loop
 (`lui $s7`/`addiu $s7`, `addiu $t7, $zero, -1`) where GCC hoists them;
 with every saved register taken that is a register-pressure effect of
 the five reduced pointers (Group D26), not something to write.
+
+## Group D48 (tries, nothing kept)
+
+`func_8008388C` (12 aligned, unchanged). `-fno-gcse`,
+`-fno-cse-follow-jumps` and `-fno-strength-reduce` change nothing (12),
+so the copies are not GCSE's copy propagation (#1082's pin case does not
+apply: there is no pseudo-to-pseudo copy for cprop to remove; the copies
+are `reload_cse_regs`' and their place is sched1's). Tried for the 0x10
+sum's place: the 0x04 and 0x10 stores through one inline taking both
+pointers (`Two57(p04, v04, p10, v10)` or the pointers first), so both
+sums come before either store, in the second `do`, the first, or
+between them (33-51); the 0x10 store through an inline with its own
+`do` inside, so that its parameter is set before the loop note (41-53);
+a reversed-argument inline (12).
