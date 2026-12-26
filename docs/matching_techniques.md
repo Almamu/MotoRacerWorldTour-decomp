@@ -1141,6 +1141,39 @@ hazard`). Group 3u's readings:
   `lw a` and is taken past `lw a` and `lw b`. A priority adds 0
   for an ALU producer and 1 for a load, so `p` off the argument's copy
   stays at 1.
+- Before reload (sched1), `adjust_priority` raises an insn to the top
+  priority (`7f000001` in the dump) when it becomes ready if it sets a
+  pseudo that is set only once and live after it (`birthing_insn_p`).
+  Stores, moves into hard registers and sets of a pseudo set twice keep
+  their small static priority. So in sched1 the stores lose every tie
+  with a computation and go up; among computations the hazard rule (a
+  load wins) and then the luid decide. A variable set twice
+  (`o = k << 2; o += T;`) loses the raise and floats up.
+- chunk_28's `func_8004ADB0` (group D12): a load that must stay under a
+  run of stores to other globals while the address arithmetic around it
+  floats. alias.c sees differing symbols as bases and lets the load
+  pass, and `do { } while (0)` barriers pin the arithmetic too. Made
+  volatile (the stores and the load), the memory references keep their
+  order and nothing else is held. Then the order of two free insns that
+  become ready together in sched2 is their expansion order: the index
+  written first (`*(volatile int *)((k << 2) + (char *)T)`) put its
+  `sll` above the table's `la`, as the original.
+- chunk_27's `CModuleMenuFrame` (group D12): in sched2 the index's
+  `sll` and the table's `%lo` (then `%hi`) become ready in the same
+  cycle, when the table's sum is placed. The other table's sum is
+  anti-dependent on it, so it is always placed first. All three have
+  priority 1 and no unit, so the luid decides, and for the original's
+  `sll`-first order sched1's output (what local alloc sees) must already
+  have the `sll` above `%hi`/`%lo`. Then the index's quantity lives 14
+  halves with 5 references (`2*5/14`, below the second table's `la` at 2
+  over 2), so the `la` takes `$v1`. The original needs 7 references, or
+  the `la` born at least one insn before its sum. The only insn that
+  could sit between them is the first table's load, and sched1 always
+  places it under the sum (both raised, and the load wins on the hazard
+  rule). It is ready in time because its copy to `$a0` is placed right
+  after the second table's store, which wins the cycle before on the
+  hazard rule. Still 1 aligned.
+
 
 **A load stuck behind spill stores: read it from a `const` array.** In
 sched2 a load depends on every earlier store it may alias, and a `char`
