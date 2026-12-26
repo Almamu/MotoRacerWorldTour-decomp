@@ -1113,6 +1113,21 @@ the use, with no fourth saved register.
 
 ### Branches
 
+- **Leaves that jump to one store: read the tails against the
+  fall-through.** When an `if` tree's leaves each end with `j L` and the
+  last instruction (a `+ 1`, a shift) in the slot, with one shared store
+  at `L`, the store is each leaf's own: jump2's cross-jumping compares a
+  jump's preceding insns with those falling into its label, so every
+  leaf shares the store with the last leaf, and a leaf identical to the
+  last one for longer shares more (its whole tail). Write each leaf
+  with its own store, and order the leaves so the right one falls
+  through. Where a leaf rereads a field right after such a join (`sh`,
+  then `lhu` of it), the value was stored in each arm of an inline (an
+  inline taking the field's address: `SizeTo66(&rc.w, ...)`), so CSE
+  can't know it after the join. chunk_66's `ScreenPlace` (80 aligned to
+  matching, with the fail block as the right neighbour's `else`, and the
+  done block's stores in the original's order).
+
 - **A `?:` test kept in a variable, one branch for both arms.** When
   the original computes both arms' comparisons into one register (`blez
   v, L; slt $v0, l, v` in the slot, then `slt $v0, v, l`, `L: beqz $v0`)
