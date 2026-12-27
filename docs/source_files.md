@@ -184,5 +184,47 @@ The boot executable is GCC 2.91.66 throughout, with one set of flags (`-O2 -G0 -
 | 0x801365F8-0x80136B4C | the VLC decoder (GTE leading-zero counts) | `.data` 0x8019DB74-0x8019DC88 (the run/level table and its state) | hand-written and assembled: an object of its own (a `hasm` segment in config/sces.yaml) | asm/sces/vlc.s |
 | none | the language choice's sound bank and three pictures | `.data` 0x8019DC88-0x801BD884 | data only, after the decoder's | src/sces/resources.c |
 
+## What's left disassembled
+
+The game's code and data are C, except the hand-written parts below. All the
+rest is Sony's:
+
+**LANGIMG.DAT**
+
+- Sony's PsyQ libraries (lib_00 to lib_07): their functions
+  (`asm/langimg/nonmatchings/lib_*`) and their data, `.data`
+  (`data_800BCF5C`, libcard's `data_800C3C54`, `data_800C3C80` from libpad on,
+  and the 16 bytes at 0x800B8734 in `data.data.s`), `.sdata` (libgcc's
+  `__new_handler`, `sdata_800C9F40`), `.sbss` (`sbss_800CC4C0`: SNMAIN's and
+  lib_07's) and `.bss` (`bss_800D6150`, `bss_800DE378`, `bss_800DE420`,
+  `bss_800DE720`). `make sdk` links Sony's objects in their place. The two parts
+  that aren't Sony's, the developers' pad layer and the heap, are C
+  (docs/libraries.md, "Modules in C"), and SNMAIN's `__main` is Sony's assembly.
+- The constructor and destructor lists (`ctors.rodata.s`, `__CTOR_LIST__` and
+  `__DTOR_LIST__`). The linker built them in the original, and no linker script
+  makes them here (docs/decomp.md, "Linking").
+- The game's hand-written functions (config/langimg/handwritten.txt): chunk_61's
+  four strip drawers, chunk_65's `ClipPolygonPlane` and chunk_74c's six helpers.
+  The original assembled them, so they stay `INCLUDE_ASM` in their files. Also
+  `text_table.s`, the eight words at the start of `.text`: chunk_52's exception
+  regions (`DisplayInit`'s `.gcc_except_table`), written by hand relative to
+  `DisplayInit`.
+
+**SCES_030.37**
+
+- Sony's libraries (lib_00 to lib_10): their functions and data
+  (`data_801BD884`, `data_801BFE54`, `.sbss` `sbss` (SNMAIN's), `.bss` `bss`,
+  `bss_801CE780`, `bss_801CFDB8`). `make sdk` links them. The pad layer and the
+  heap are C here too.
+- `ctors.rodata.s` (one constructor, one destructor), as in the game.
+- The VLC decoder (`vlc.s`), hand-written and assembled in the original.
+
+The game's last strings that were `INCLUDE_RODATA` are C now: chunk_72c's
+`D_800B7B60` (with the empty string after it), chunk_73's `D_800B7BE8` and the
+boot executable's `D_8014C3C0`. Each is defined as a `char` array in `.rodata`
+under a name of its own (`_def`, labelled with the original's name). A `const`
+array would let GCC fold the text into each function that reads it as a literal
+of its own.
+
 The rows with "?" or "..." are still to be worked out; docs/data_map.md has
 the data of each region.

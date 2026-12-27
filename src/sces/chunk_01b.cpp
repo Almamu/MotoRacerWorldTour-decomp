@@ -523,7 +523,9 @@ void func_80135F10(void) {
     SsQuit();
 }
 
-INCLUDE_RODATA("asm/sces/nonmatchings/chunk_01b", D_8014C3C0);
+// The message the next function prints
+char D_8014C3C0_def[] asm("D_8014C3C0")
+    __attribute__((section(".rodata"))) = "VAB trans body failed\n";
 
 /* libsnd on, reverb off, and the menu sound bank's header opened. */
 int func_80135F84(void) {
