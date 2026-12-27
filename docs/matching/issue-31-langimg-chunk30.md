@@ -19,11 +19,12 @@ run's 0x1E24, when that bike is of kind 1 in the race:
   5 function tried until it gives a mode, then the camera's speed at 0xEC
   from its move unless it was cut (0x438), its mode changed or it moved
   too far;
-- `func_8004E99C` and the large `func_8004D734`, still asm.
+- the camera that follows a bike from behind (`func_8004E99C`) and the
+  camera that rides on the bike (`func_8004D734`).
 
 One file, `src/langimg/chunk_30.cpp`, 0x8004D560-0x8004F6C8.
 
-5 functions: 2 match, 1 is parked, 2 are still asm.
+5 functions, all matching (`func_8004D734` the last, group D80b).
 
 ## The settings
 
@@ -56,8 +57,8 @@ globals.
 | Function | State | Notes |
 |---|---|---|
 | `func_8004D560` | matches | a camera from its bike |
-| `func_8004D734` | parked | 1178 instructions, 93 aligned (group D71b) |
-| `func_8004E99C` | parked | the camera that follows a bike from behind: scheduling (27 off, 6 aligned) |
+| `func_8004D734` | matches | the camera that rides on the bike, 1178 instructions (group D80b) |
+| `func_8004E99C` | matches | the camera that follows a bike from behind (group D26b) |
 | `func_8004EE10` | matches | a camera along the path |
 | `func_8004F0C4` | matches | each camera by its mode |
 
@@ -529,3 +530,68 @@ ternary spelled out: no change (81). Also left are the kind arms' and the
   and is kept in `$s2`. `MATRIX rm;` declared first reads 82, and declared
   after `ang` 163. The kind arms' and the `m_3F4` block's vector
   addresses are as before.
+
+## Group D80b: `func_8004D734` matches (76 aligned to 0)
+
+The missing instruction was a stack-slot problem, and fixing the slots
+showed what else the original's source looked like.
+
+- **Why 0x90 stayed taken.** GCC 2.91.66 gives block locals temporary
+  slots (function.c's `assign_stack_temp`), and their bookkeeping decides
+  where a later block's locals go. A new slot records the size asked for
+  (12 for a `Vector3`), though it takes 16 bytes of frame. Freed slots
+  next to each other are combined, their sizes added. A request takes a
+  free slot of exactly its size first, else the smallest bigger one, and
+  splits it only if 8 or more bytes would be left (the part it takes
+  counts 16). The `m_3F5` block's `t`, `s`, `res` and `w` (32 + 12 + 12
+  + 12 = 68 over 80 bytes) left one free slot of size 68 at 0x50. The
+  `{prev}` block's four vectors took 16, 16, 16, and then `at` the whole
+  remaining 20, so `at` covered 0x80-0xA0 and the kind arms, the `{a}`
+  block, `dv` and `rm` were all 16 bytes higher than the original's.
+  `-g` and the `.def`/`.val` lines of `cc1plus -g`'s output give every
+  local's offset (`.val` plus the frame size). Those offsets showed this
+  in one compile, with no need to read the code.
+- **The original's sizes.** With `w` as the local of an inline
+  (`Fwd30(&t, &res)`), its slot is the inline's frame. That frame asks
+  for 16 bytes, not 12, so the total is 72: `at` then takes 16 and leaves
+  8 at 0x90. That is too small for `m_F0`'s `p2`, which stays at 0xA0,
+  as the original's. When `m_F0`'s block is freed, the 8 bytes combine
+  with its slots and the kind arms get 0x90. Declared `b, a` (the
+  division's result first) they are the original's 0x90 and 0xA0, and
+  the `{a}` block and `dv` take 0x90 too. With both of `res` and `w` in
+  the inline (32 bytes), 12 are left and `p2` takes 0x90.
+- **An unused `SVECTOR` after `rm`.** `rm` (32) split the 40 free bytes
+  at 0xA0 and left 8 at 0xC0, which `ang` (8 bytes, `BLKmode`) took
+  exactly. The original's `ang` is a new slot at 0xE0, so something took
+  those 8 bytes first: an unused `SVECTOR` declared between `rm` and
+  `ang`. An 8-aligned struct (`DImode`) for `ang` instead went to the end
+  of the frame (an `ADDRESSOF` pseudo given its slot last).
+- **`rm`'s address fresh at each call.** `MatRotationSV_31(&rm, ...)`
+  called directly made `&rm` a pseudo that CSE then shared with the
+  inlined `Apply30`'s uses (`$s2`). With every use inside one-call
+  inlines (`Rot30(&rm, &ang)` for the rotation and the zeroed
+  translation, `Apply30b(&rm, &v, &out)` taking the translation from `m`
+  after `VecRotate`), each call builds it again (`addiu $a0, $sp, 0xA0`),
+  and `&rm.t` is set just before `VecAdd`, as the original's. The same
+  `Apply30b` in `Fwd30` and the `m_3F4` block builds `&t.t` and `&mat.t`
+  fresh for their one `VecAdd`.
+- **Pointer locals in the original's order.** `pe = &eye` after the
+  rotation and `po3 = &o3` before the second turn (both `$s1`). In the
+  kind arms, `pat = &at; pb = &b;` declared in that order, so `pb` is
+  the last before the first call and goes into its delay slot. In the
+  `{a}` block, `pat`. In `m_F0`, `qat` before `q2`. In the `m_3F4`
+  block, `pr = &r` at the top and the three camera pointers set after
+  its `VecAddToV`. In the else arm of the `m_318` test, `pe = &e` before
+  the sum. In the last block's two arms, `pp`/`pr` set at the top
+  (`VecCopyL30(&c->m_128, &r)` in the first, so the first word is stored
+  off `c`).
+- **A `do` that kept a copy out of a call's arguments.** The `m_3F4`
+  block's `do { VecMulToK(&b, 10, &dir); } while (0);` (from group X2)
+  ended the basic block. Without it, the copy into `m_110` before it is
+  scheduled among that call's arguments, as the original's (5 left).
+  `f = 0` stays ahead of the block.
+- **The bike's index first** (`int id = o->m_470[i];` before the run's
+  pointer, as chunk_30's other functions do): the last 5.
+
+Still needed: D80's two `KEEP_LIVE`s (without them 28-31 aligned, the
+clamps' tails cross-jumped again) and D71c's `goto`.

@@ -4418,6 +4418,29 @@ D71d).
   two vectors) whose slot a quaternion and a vector at 0x40 and 0x48 then
   take, and an unused half step (`Half42`) whose vector the two matrices
   at 0x50 and 0x70 reuse above a vector kept from before them.
+- **How a freed slot is reused: sizes, not bytes (C++, GCC 2.91.66).**
+  Block locals are temporary slots (`assign_stack_temp` in function.c).
+  A new slot records the size asked for: 12 for a `Vector3`, though it
+  takes 16 bytes of frame. An inline's frame asks for its frame size,
+  which is already rounded (16 for one `Vector3`, 32 for two). Freed
+  slots next to each other are combined and their sizes added. A request
+  takes a free slot of exactly its size first, else the smallest bigger
+  one, and splits that only when 8 bytes or more would be left. The part
+  taken counts as 16 (rounded to 8), so the last vector put in a freed
+  region can take its whole remainder. chunk_30's `func_8004D734`: a block of
+  `MATRIX t; Vector3 s, res, w;` leaves 68 over 80 bytes, and the next
+  block's fourth vector got the last 20, 0x80-0xA0, which moved every
+  later block's locals up 16 bytes. With `w` an inline's local (16 bytes,
+  not 12) the total is 72, the fourth vector leaves 8 bytes at 0x90 (too
+  few for the next `Vector3`, enough once combined with the next block's
+  freed slots), and every slot came out as the original's. The other way
+  round, a remainder of exactly 8 is taken by the next 8-byte local
+  (an `SVECTOR`), and an unused `SVECTOR` declared before it keeps it at
+  the original's new slot past the region. To read the slots of a
+  compile, run `cc1plus` with `-g`: each local's `.def` line has its `.val`,
+  the offset from the frame's top (add the frame size for the `$sp`
+  offset), so a probe declaration (`Vector3 zz;`) placed anywhere shows
+  what is free there (group D80b).
 - **An inline's pointer to its own local never gets a register.** At
   integration, integrate.c records a pseudo set to a frame address
   inside the inline (`Vector3 *pb = &b;`) as a constant equivalence, and
