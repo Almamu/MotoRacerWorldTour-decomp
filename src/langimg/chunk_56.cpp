@@ -54,6 +54,31 @@ struct Lap56 {
 extern int D_800CC030[];
 extern int D_800CBD58, D_800CBD5C, D_800CBD60, D_800CBD64;
 extern int *D_800C89F8;
+
+/* The start of the file's .data (0x800C89F4), before its strings: the race
+ * panel's words (this file reads the first two with $gp), chunk_57's
+ * colours, two words chunk_36 reads and chunk_58's dashboard: 56/57/58
+ * interleave (chunk_57's data is at 0x800C8B44 too, chunk_58's at
+ * 0x800C8B58), one file? */
+RacePanel *gRacePanel = 0;
+int *D_800C89F8 = 0;
+void *D_800C89FC = 0;
+void *D_800C8A00 = 0;
+// clang-format off
+int D_800C8A04[23] = {
+    0x0000FF, 0x00FF00, 0xFF0000, 0xFFFF00, 0xFF00FF, 0x00FFFF, 0x000080, 0x008000,
+    0x800000, 0x808000, 0x800080, 0x008080, 0x0000C0, 0x00C000, 0xC00000, 0xC0C000,
+    0xC000C0, 0x00C0C0, 0xFFFFFF, 0xC0C0C0, 0x808080, 0x505050, 0x000000,
+};
+// clang-format on
+int D_800C8A60[4] = {0x808080, 0x00FFFF, 0x008080, 0xC0C000};
+int D_800C8A70[1] = {-1};
+int D_800C8A74[2] = {22, 23};
+int gDashboardDef_def[13] __asm__("gDashboardDef") = {
+    0x0001000C, 0x0A4F0009, 0x000F0000, 0x00020004, 0x00140008, 0x00000030, 0,
+    0,          0,          0x00FFFFFF, 0x00A0A0A0, 0x000000FF, 0x000000A0,
+};
+
 void *memset(void *d, int c, int n);
 void __builtin_delete(void *p);
 void __builtin_vec_delete(void *p);
