@@ -50,6 +50,57 @@ struct MeshQuadG {
     int m_18;
 };
 
+// The same four faces (0x1C bytes) as the old chunks 53-54's drawers (ModelDrawG4Semi on, and
+// the Env and Cell sets) read them: their UV words as ints, their flags unsigned. One layout each
+// with MeshTri, MeshTriG, MeshQuad and MeshQuadG, not merged with them yet (their fields' types
+// differ).
+// A triangle: its three points' indices, its packet's words, its flags
+struct FaceTri {
+    u32 m_00; // the first two points
+    u16 m_04; // the third
+    u16 m_06;
+    u32 m_08; // the colour and code
+    int m_0C; // the first UV and the CLUT
+    int m_10; // the second and the page
+    u16 m_14; // the third
+    u16 m_16;
+    u32 m_18; // flags: bits 11-12 the depth's bias, in 32 entries (signed), 30 two-sided
+};
+// A shaded triangle: its three colours (and the code) through a pointer
+struct FaceTriG {
+    u32 m_00;
+    u16 m_04;
+    u16 m_06;
+    u32 *m_08;
+    int m_0C;
+    int m_10;
+    u16 m_14;
+    u16 m_16;
+    u32 m_18;
+};
+// A quad: its four points' indices (in pairs), its packet's words, its flags
+struct FaceQuad {
+    u32 m_00; // the first two points
+    u32 m_04; // the last two
+    u32 m_08; // the colour and code
+    int m_0C; // the first UV and the CLUT
+    int m_10; // the second and the page
+    u16 m_14; // the fourth
+    u16 m_16; // the third
+    u32 m_18; // flags, as FaceTri's
+};
+// A shaded quad: its four colours (and the code) through a pointer
+struct FaceQuadG {
+    u32 m_00;
+    u32 m_04;
+    u32 *m_08;
+    int m_0C;
+    int m_10;
+    u16 m_14;
+    u16 m_16;
+    u32 m_18;
+};
+
 #ifdef __cplusplus
 }
 #endif
