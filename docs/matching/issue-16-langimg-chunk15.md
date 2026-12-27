@@ -484,3 +484,24 @@ low priority, allocated after `b` and the first load.
   `b->m_motor`), `$s2` is saved, and the clamp's branches come out
   differently: 125 to 128 aligned (434-436 built). Without the `OPAQUE`
   every placement compiles to the current code (107).
+
+## Group D74 (tries, nothing kept)
+
+`MotoSuspensionPitch` (107 aligned, unchanged). D68's lead, `m`'s
+priority under `b`'s in #1100's form (`Motor *m0 = b->m_motor;`, `d`
+from `m0->m_14C`, then `m = m0;`: 150 aligned, 433 built), with
+`KEEP_LIVE(m)` (match.h) to lengthen `m`'s life (copy propagation leaves
+it 8 references over 41 insns, 5854, over `b`'s 3475):
+
+- After `w`: 156 (432 built). After the back spring's damping add: 150
+  (437). At the end of the back spring's block, after it, or at the
+  function's end: 148 (435). There `m` has 10 references over 261 insns
+  (1149) and `b` takes `$t1`, the original's, but `m0` (1613) falls
+  behind a PRE temporary (1714) and takes `$s0` (so `$s2` is saved), `m`
+  `$t6`, and PRE still makes a second copy of `m0` (`$t3`) for the plain
+  `b->m_motor` reads: the original has one copy (`$t5`) and the first
+  load in `$t2`, which serves `m_14C`, the setups and (reloaded after
+  the damping store) the torque and the front spring.
+- Not tried within the time: `KEEP_LIVE` on `b` (it needs some 23 more
+  references, at loop depth 0, to pass 5854).
+
