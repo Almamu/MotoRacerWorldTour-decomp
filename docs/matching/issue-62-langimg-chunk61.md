@@ -13,7 +13,7 @@ What's here:
 Two files: `src/langimg/chunk_61.cpp` (0x8008B208-0x8008C500, built with
 `-fno-expensive-optimizations`) and `chunk_61b.cpp` (0x8008C500-0x8008D168).
 
-23 functions: 16 match, 1 is parked, 6 are still asm.
+23 functions: 19 match, 4 are hand-written and stay asm (chunk_61.cpp's first four).
 
 ## The settings
 
@@ -62,7 +62,7 @@ globals; chunk_61 also `-fno-expensive-optimizations` (Group 5, wave 6).
 | `func_8008C678` | matches | the nearest zone |
 | `func_8008C78C` | matches | seven counters stepped |
 | `func_8008C7E8`, `func_8008C808`, `func_8008C83C` | match | a layer's settings and colours |
-| `func_8008C884` | parked | a layer drawn: tiles or a grid of quads (86 aligned, group D39) |
+| `func_8008C884` | matches | a layer drawn: tiles or a grid of quads (group D93) |
 | `func_8008CE34` | matches | a layer's frame |
 | `func_8008CF58` | matches | the colours faded |
 | `func_8008D05C`, `func_8008D0A4` | match | a rectangle constructed and set |
@@ -617,3 +617,27 @@ scratch copy. D70's lead, the fixed kind's `py` (`$a1`, the original's
     (0x18, 0x20, 0x10), and loads `gPacketNext` before the row offset.
   Next: with `px`/`py` shared, rework the fading body's statement order
   until its block-locals take the original's registers.
+
+## Group D93 (82 aligned to matching)
+
+`func_8008C884` matches; chunk_61b has no parked function left. From
+D91's lead (`px`/`py` at function scope, `y2` moved), one step at a time:
+
+| Step | Aligned |
+|---|---|
+| D91's variant: `px`/`py` shared, `y2` after the first link | 103 |
+| `y2` after the second link instead (the original's `addu $a3, $t7, $s2` follows the second quad's `swl`s) | 68 |
+| `gOt + 1` at the fading kind's four links, not `gOtArr61[0] + 1` | 61 |
+| `KEEP_LIVE(nx)` after `h2` (nx over the giv's copy: `$fp`, the copy spilled to 0x18) | 52 |
+| the fading body rewritten plainly: each quad's six words in order, then its link and step; D39's four `do { } while (0)`s and two moved stores dropped | 20 |
+| the column offset `x * w2` in `px`, no stepped `ox` in this kind (its giv set after the hoisted constants, as the original's `$s1`) | 19 |
+| the fixed kind's `p` per block (the closing packet's its own, `$a0`) | 14 |
+| `p[0] = 0x04000000` out of its `do` (its references 6 to 5: the three colour constants then go `$s5`/`$s6`/`$s7` in the original's order) | 8 |
+| the row loop a `do { } while ((y += 2) < 6)` with `y = 0` at the tile's top (the original sets it first; `for (; y < 6;)` lost the constants' hoist) | 7 |
+| `oy` out of its `do` (`oy` `$t6`, `wh` `$t5`) | 2 |
+| `p[3]`, `p[4]`, then `p[2]` | 0 |
+
+The `KEEP_LIVE(nx)` and `nx`'s `s16` were no longer needed at the end
+(both 0 without), so chunk_61b doesn't include `match.h`; the virtual's
+pin to `$v0` (D79) is still needed (7 aligned without). With the fading
+kind on plain `gOt`, `gOtArr61` had no use left and is gone.
