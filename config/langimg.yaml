@@ -78,11 +78,10 @@ segments:
       - [0x1F74, cpp, chunk_01] # 80013764
       - [0x34C8, cpp, chunk_01b] # 80014CB8: the CD audio library (docs/libraries.md)
       - [0x3FA8, cpp, chunk_02] # 80015798: C, GCC 2.91.66, -G0
-      - [0x46BC, cpp, chunk_02a] # 80015EAC: C++, CName and Cobjet
-      - [0x4954, cpp, chunk_02b] # 80016144: C, GCC 2.91.66
+      - [0x46BC, cpp, chunk_02a] # 80015EAC: CName, Cobjet, the matrix stack (chunk_02a and chunk_02b; one file with 02c and 02d)
       - [0x50B8, cpp, chunk_02c] # 800168A8: split addresses
-      - [0x5124, cpp, chunk_02d] # 80016914
-      - [0x5FF8, cpp, chunk_03] # 800177E8
+      - [0x5124, cpp, chunk_02d] # 80016914: chunk_02d and chunk_03's head (to MatRotationSV, the file's deferred inline)
+      - [0x70DC, cpp, chunk_03] # 800188CC: the texts (from CobjetTextAlign)
       - [0x804C, cpp, chunk_04] # 8001983C
       - [0x9F88, cpp, chunk_05] # 8001B778
       - [0xBF70, cpp, chunk_06] # 8001D760
@@ -296,7 +295,7 @@ segments:
       # .sbss: each file's uninitialized globals in link order, then the libraries'
       # (docs/data_map.md, ".bss")
       - { start: 0xB8758, type: sbss, vram: 0x800C9F48, name: sbss_800C9F48 }
-      - { start: 0xB8758, type: .sbss, vram: 0x800CA350, name: chunk_03 }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CA350, name: chunk_02d }
       - { start: 0xB8758, type: .sbss, vram: 0x800CA7D0, name: chunk_06 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CA960, name: chunk_07c }
       - { start: 0xB8758, type: .sbss, vram: 0x800CAB68, name: chunk_24 }

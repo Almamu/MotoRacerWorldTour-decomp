@@ -1,9 +1,9 @@
 #include "common.h"
 #include "langimg/cobjet.h"
 
-/* chunk_02b's CobjetAnglesCache alone, built with split addresses: its tables'
+/* chunk_02a's CobjetAnglesCache alone, built with split addresses: its tables'
  * addresses are lui + addiu into a register then added to the index, which
- * the unsplit chunk_02b and chunk_02d fold into sym(reg) addressing
+ * the unsplit chunk_02a and chunk_02d fold into sym(reg) addressing
  * (docs/matching/issue-3-langimg-chunk02.md). */
 
 /* The angle table as a scalar (by its asm name): indexed from its address,

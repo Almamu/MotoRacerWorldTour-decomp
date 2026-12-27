@@ -61,9 +61,10 @@ changed.
     their data (chunk_02d's now, 0x800C493C-0x800C4988) ends with the vtables
     of chunk_03's CobjetInterface, CobjetCameraMotion and CobjetLightMotion
     (destructors up to `func_80018814`) and chunk_02a's Cobjet, so that file
-    ends inside chunk_03. `D_800C4988`, after the vtables, is the next file's:
-    chunk_03's text code from `MatRotationSV` on reads it (with $gp), and
-    defines it now. chunk_03 is two files;
+    ends inside chunk_03, with `MatRotationSV` (its deferred inline, called
+    from the old chunk_02b): chunk_03's head is chunk_02d's now. `D_800C4988`,
+    after the vtables, is the next file's: chunk_03's text code from
+    `CobjetTextAlign` on reads it (with $gp), and defines it;
   - chunk_09's vtable (CobjetMotoHumain's, its constructor and destructor
     chunk_09's) sits after chunk_14's data, a word nothing reads before it:
     09 to 14 look like one file; chunk_14 defines both;
@@ -313,7 +314,7 @@ data's labels with the objects whose code reads them (`runs` groups them).
 psylink laid it out as two sections, each in link order:
 
 - **`.sbss`, 0x800C9F48-0x800CC4CC**: the game's files in link order (the
-  sound engine's, chunk_02b-03's matrix stack, chunk_06's frustum, ...,
+  sound engine's, the Cobjet file's matrix stack, chunk_06's frustum, ...,
   chunk_71's), then the libraries' `.sbss`: SNMAIN's (`D_800CC4C0`, the
   return address its startup keeps; Sony's SNMAIN.OBJ has a 4-byte
   `.sbss`) and lib_07's. Everything `$gp` reaches in `.bss` is here
@@ -402,7 +403,7 @@ drawing code's file, which `func_8007F294` ends: its count `D_800CBC98`,
 the "unread" labels there were their padding and fourth words) and chunk_72
 (the loading screen's `D_800CC030`, 0x800CC030-0x800CC4C0: 292 pointers,
 `func_800A1B54` fills 163; one array fits the space with no padding, and
-other chunks' names for its entries are second names), chunk_03 (the matrix
+other chunks' names for its entries are second names), chunk_02d (the matrix
 stack's file, 0x800CA350-0x800CA7D0: `gCobjetMatrixStack`,
 `gCobjetAngleObjects`, ten pointers, the tenth what splat called `D_800CA774`,
 `D_800CA778`, the users count of `func_80018814`, the file's static
