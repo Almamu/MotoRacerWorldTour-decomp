@@ -90,13 +90,13 @@ changed.
     file: CModuleMenu's vtable, two small vtables and CModuleMenuInit's zero
     table (0x800C5CD8-0x800C5E0C, chunk_35's `D_800C5E09` a second name in its
     last bytes). The module runner before it (chunk_26 now) has no data;
-  - three words after that (0x800C5E0C: a word of chunk_28's, `gSkidMarks`,
-    `gRace`), before the colours at 0x800C5E18 that start chunk_28's file:
-    chunk_27b's (the only object linked between) defines them;
+  - three words after that (0x800C5E0C: a word the old chunk_28 reads,
+    `gSkidMarks`, `gRace`), before the colours at 0x800C5E18: CModuleMr3's
+    file (chunk_27a now) defines them, its first data;
   - two files from the colours (docs/source_files.md): CModuleMr3's
-    (chunk_27a, 27b and chunk_28, to `func_80049AE8`, its static
-    initializer), whose data is the colours, `D_800C5E2C` and CModuleMr3's
-    vtable, its end (0x800C5E18-0x800C5F28, chunk_28); then chunk_28's tail and
+    (chunk_27a: the old chunk_27a, 27b and chunk_28's head, to `func_80049AE8`,
+    its static initializer), whose data is the colours, `D_800C5E2C` and
+    CModuleMr3's vtable, its end (0x800C5E18-0x800C5F28); then chunk_28's tail and
     chunk_29's head (chunk_29 now): the scene's files, the class table's
     names, the screens' layouts, chunk_29's data (0x800C6444), then the vtables
     at 0x800C6488-0x800C6518, of chunk_28's tail's classes and chunk_29's;

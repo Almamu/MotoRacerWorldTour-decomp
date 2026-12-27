@@ -104,8 +104,6 @@ segments:
       - [0x337F8, cpp, chunk_26] # 80044FE8: the module runner (chunk_24's tail and chunk_26's head: one file)
       - [0x34FC8, cpp, chunk_27] # 800467B8: CModuleMenu (chunk_26's tail and chunk_27: one file)
       - [0x3723C, cpp, chunk_27a] # 80048A2C: CModuleMr3, the first part of its file (27a, 27b, 28)
-      - [0x3792C, cpp, chunk_27b] # 8004911C: unsplit addresses
-      - [0x37F1C, cpp, chunk_28] # 8004970C: CModuleMr3's file's end, its static initializer
       - [0x383AC, cpp, chunk_29] # 80049B9C: chunk_28's tail and chunk_29's head (one file)
       - [0x3A9CC, cpp, chunk_30] # 8004C1BC: chunk_29's tail, chunk_30 and chunk_31's head (one file)
       - [0x3E698, cpp, chunk_31] # 8004FE88: from func_8004FE88 (its head is chunk_30's file's end)
@@ -240,8 +238,7 @@ segments:
       - [0xB3664, .sdata, chunk_23] # 800C4E54
       - [0xB3780, .sdata, chunk_24] # 800C4F70
       - [0xB3EC0, .sdata, chunk_27] # 800C56B0
-      - [0xB461C, .sdata, chunk_27b] # 800C5E0C
-      - [0xB4628, .sdata, chunk_28] # 800C5E18
+      - [0xB461C, .sdata, chunk_27a] # 800C5E0C
       - [0xB4738, .sdata, chunk_29] # 800C5F28
       - [0xB4D28, .sdata, chunk_30] # 800C6518
       - [0xB4EFC, .sdata, chunk_30] # 800C66EC: the old chunk_31 head's data
@@ -290,7 +287,7 @@ segments:
       - { start: 0xB8758, type: .sbss, vram: 0x800CA960, name: chunk_07 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CAB68, name: chunk_24 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CABC0, name: chunk_26 }
-      - { start: 0xB8758, type: .sbss, vram: 0x800CAE90, name: chunk_28 }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CAE90, name: chunk_27a }
       - { start: 0xB8758, type: .sbss, vram: 0x800CB1C0, name: chunk_29 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CB2F0, name: chunk_30 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CB368, name: chunk_32 }
