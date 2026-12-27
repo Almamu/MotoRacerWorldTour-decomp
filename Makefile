@@ -596,13 +596,12 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/chunk_46b.o \
 	$(BUILD)/langimg/src/langimg/chunk_48.o \
 	$(BUILD)/langimg/src/langimg/canim.o \
-	$(BUILD)/langimg/asm/langimg/data/sbss_800CB88C.sbss.o \
 	$(BUILD)/langimg/src/langimg/chunk_51.o \
 	$(BUILD)/langimg/src/langimg/chunk_52.o \
 	$(BUILD)/langimg/src/langimg/chunk_52a.o \
 	$(BUILD)/langimg/src/langimg/chunk_54c.o \
-	$(BUILD)/langimg/asm/langimg/data/sbss_800CBC9C.sbss.o \
 	$(BUILD)/langimg/src/langimg/chunk_55.o \
+	$(BUILD)/langimg/asm/langimg/data/sbss_800CBCE0.sbss.o \
 	$(BUILD)/langimg/src/langimg/chunk_56.o \
 	$(BUILD)/langimg/src/langimg/chunk_57.o \
 	$(BUILD)/langimg/src/langimg/chunk_58.o \

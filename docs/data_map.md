@@ -433,14 +433,26 @@ paths and the pair of 0x74-byte objects, with their users counts:
 `func_80049AE8`'s), the race texts' (`func_80049B9C`'s buffer, words,
 `func_8004BEE0`'s users count and object) and the race players' words.
 
-Not yet, and why: 0x800CBF24-0x800CC030 is 0x10C bytes nothing reads
-(chunk_71's data loader's, whose code ends with `DbLoad`, or the loading
-screen's), and 0x800CB88C-0x800CBC90 0x404 more (the animations' file's,
-canim.cpp, or the display table's): their sizes and owners are guesses. The sound
-engine's (0x800C9F48-0x800CA350: chunk_00/00b/00c interleave, with long
-runs nothing reads) and
-0x800CBC9C-0x800CBDC8 (the fonts', the dashboard's, `gOt`...: chunks 55-63)
-need their files worked out first.
+0x800CB88C-0x800CBCE0 (once the files from chunk_51 to chunk_55 were cut): a
+word, then on 8 0x400 bytes nothing reads, defined by the display table's
+file (chunk_51) before `gDisplayTableRefs` and `gDisplayTable`. That owner is a
+guess, the animations' file before it being the other candidate; the word
+is the alignment of chunk_51's start, as at chunk_07c's. Then the drawing
+code's file (chunk_54c): its count `D_800CBC98`, then on 8 a sprite's state
+`D_800CBCA0` (0x18 bytes, chunk_38's Spr40; `D_800CBCA4` to `D_800CBCB4` are
+second names) and the lit drawing's words to 0x800CBCD8. These are read by
+chunk_54c and by other files' code, but not by the fonts after them. Then
+the fonts' box (chunk_55, `gFontBoxX` to `gFontBoxH`).
+
+Not yet, and why: 0x800CBF24-0x800CC030 is 0x10C bytes nothing reads. They
+belong to chunk_71 (the data loader, whose code ends with `DbLoad`) or to
+chunk_72, the loading screen; a 0x108-byte object on 8 fits before
+`D_800CC030` either way. The sound engine's run (0x800C9F48-0x800CA350:
+chunk_00/00b/00c interleave, with long runs nothing reads) is also left, and
+so is 0x800CBCE0-0x800CBDC8. That run is the dashboard's file's
+(chunk_57: `gDashboard` and the rest its static initializer constructs) and
+then chunk_58's (`gOt`, `gOtBuffer`, which the ordering tables' code sets).
+`D_800CBDB8`, read only by chunk_29, could be either file's.
 
 **What goes in `.bss`.** Not size alone (the game's `.bss` has 4-byte
 words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
