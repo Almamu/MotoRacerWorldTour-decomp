@@ -433,3 +433,18 @@ are `$s6`/`$s7` for `$t9`/`$s7`. Pins of the original's registers:
 a pinned variable keeps its register over its whole scope, so reload
 loses it and the spills move. The 3 that `pts` gives isn't worth the
 pin; not kept.
+
+## Group D71: `AnimDrawKind0` (notes, nothing kept, 249 aligned)
+
+Read as chunk_64's `PoseBlend4` was (group D71 there): reload's choice
+of spill registers is what differs. Reload takes the cheapest hard
+registers, a free one first: ours leaves `$s5` free (nothing allocated
+there), so reload takes it, and `len`, which crosses no call, sits in
+`$t9`. The original has the points in `$s5`, so reload takes `$t9`
+instead and the pseudo there is moved again (`len` to `$s6`). The root
+is then the channel count `nch`, the original's `$s4` (ours is spilled:
+8 references over 441 insns, priority 544, under `pts`' 1039, which
+takes `$s4`). Loading `nch` (or `pts`, or both) just before the loop
+instead of at the top: 270-276, `nch` still spilled. Lead: what raises
+`nch` above `pts` (or keeps `pts` off `$s4`); with that, `$s5` would no
+longer be free and reload's registers would follow.

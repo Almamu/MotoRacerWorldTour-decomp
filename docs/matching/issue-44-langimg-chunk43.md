@@ -720,3 +720,14 @@ wheel's `cell = 0` at the `x, w` block's top):
   `KEEP_LIVE_G(x)` (a struct) does not compile ("cannot reload integer
   constant operand"). `-fno-rerun-cse-after-loop`, `-fno-rerun-loop-opt`
   and `-fno-strength-reduce` leave `$s4` on `x` (102-107).
+
+## Group D71: `func_80068B60` (notes, nothing kept, 90 aligned)
+
+On the 90 build: a pointer to `x` for its last two uses (`VecSubTo`,
+`VecAddTo`), set before or after `VecRotate`, is folded by CSE (no
+change); `w` through a pointer for its three calls, 120. chunk_30's
+`func_8004D734` (group D71b there) found that the original used an
+enclosing block's vector as a product's temporary where the C had a
+block local, which put that address in a saved register and moved the
+slots. Not tried here: whether a temporary of this function (the
+wheels' or the turn's) is likewise one of an enclosing block's.
