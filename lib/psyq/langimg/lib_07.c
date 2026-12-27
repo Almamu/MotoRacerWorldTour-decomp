@@ -2,17 +2,13 @@
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", SpuSetReverbModeDepth);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", func_800B52C0);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", malloc);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", free);
+#include "heap/heap.c"
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", func_800B56B0);
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", func_800B5730);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", func_800B5990);
+#include "heap/calloc.c"
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", func_800B5A1C);
 
@@ -80,7 +76,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", firstfile);
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", firstfile2);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", func_800B5F20);
+INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", ReadInitPadFlag);
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", atoi);
 

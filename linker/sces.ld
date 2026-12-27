@@ -39,6 +39,7 @@ SECTIONS
         main_TEXT_END = .;
         main_TEXT_SIZE = ABSOLUTE(main_TEXT_END - main_TEXT_START);
         main_RODATA_START = .;
+        build/sces/asm/sces/data/ctors.rodata.o(.rodata);
         build/sces/src/sces/chunk_00.o(.rodata);
         build/sces/src/sces/chunk_01.o(.rodata);
         build/sces/asm/sces/vlc.o(.rodata);
