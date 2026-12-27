@@ -81,10 +81,10 @@ struct MotoBase {
     u8 m_148;
     s8 m_throttleHeld; // the throttle held, without the brake (chunk_11)
     s8 m_braking;
-    u8 m_14B;
+    s8 m_14B;
     s8 m_14C;
     s8 m_14D; // set: the AI's lean pass skips it (chunk_42)
-    u8 m_14E;
+    s8 m_14E;
     s8 m_offRoad; // the ground under it by its grip (MotoSurfaceGrip): 0 the road, 1-3 off it
     u8 m_150;
     u8 m_pad151[0x3];
@@ -246,7 +246,7 @@ void func_800672F0(MotoAi *m);
 void func_800673CC(MotoAi *m);
 void func_800673DC(MotoAi *m);
 void func_8006741C(MotoAi *m, Vector3 n);
-void func_80067650(MotoAi *d, MotoAi *s, int a);
+void func_80067650(MotoAi *d, MotoAi *s, CModuleMr3 *g);
 void func_800678C8(MotoAi *m, Track *c);
 void func_80068038(MotoAi *m, int len);
 void func_80068900(MotoAi *m, Track *c);

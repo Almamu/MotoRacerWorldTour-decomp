@@ -1548,7 +1548,6 @@ struct Ctr43 {
 extern int D_800CB448;
 extern int gGameCheats;
 void CobjetSetRotationXYZ_43(MotoAi *m, SVECTOR *r, Vector3 *v) __asm__("CobjetSetRotationXYZ");
-void func_80064608_43(MotoAi *m, int a) __asm__("func_80064608");
 
 extern int D_800CB434, D_800CB43C;
 extern int D_800CB42C, D_800CB430, D_800CB438, D_800CB440, D_800CB444, D_800CB458, D_800CB45C,
@@ -1661,7 +1660,7 @@ static inline void MatCopy43(MATRIX *d, MATRIX *s) {
     p[7] = x7;
 }
 
-void func_80067650(MotoAi *d, MotoAi *s, int a) {
+void func_80067650(MotoAi *d, MotoAi *s, CModuleMr3 *g) {
     Ctr43 *cs = (Ctr43 *)&s->m_1B4;
     Ctr43 *cd = (Ctr43 *)&d->m_1B4;
     int v;
@@ -1693,7 +1692,7 @@ void func_80067650(MotoAi *d, MotoAi *s, int a) {
     cd->m_38[12] = cs->m_38[12];
     CobjetSetRotationXYZ_43(d, (SVECTOR *)&d->m_rx, &d->m_pos);
     func_80063848(d, s);
-    func_80064608_43(d, a);
+    func_80064608(d, g);
     func_800643E4(d);
     MatCopy43(d->m_34, &d->m_2A4);
     v = s->m_10C;

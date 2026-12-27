@@ -12,6 +12,7 @@
 #include "langimg/font.h"
 #include "langimg/screen.h"
 #include "langimg/gamestate.h"
+#include "langimg/bike.h"
 #include "langimg/replay.h"
 
 /* chunk_36 from func_80059ECC on, with GCSE again (GCC 2.91.66, -G8, split addresses;
@@ -847,47 +848,13 @@ char D_800C6AB0[] = "n_motoX";
 /* chunk_37's head (docs/matching/issue-38-langimg-chunk37.md) */
 
 extern "C" {
-struct Vec37 {
-    int x;
-    int y;
-    int z;
-};
-struct Mat37 {
-    short m[3][3];
-    Vec37 t; // 0x14
-};
-// A bike's body (a Cobjet subclass)
-struct Body37 {
-    u8 m_00[0x34];
-    Mat37 *m_34;
-    u8 m_38[0x2C];
-    Vec37 m_64;   // where it is
-    SVECTOR m_70; // how it's turned
-    Vec37 m_78;
-    u8 m_84[0x19C];
-    struct Hist37 *m_220;
-};
-// A node of a grid, 0x38 bytes
-struct Node37 {
-    u8 m_00[0x38];
-};
-struct Grid37 {
-    u8 m_00[4];
-    Node37 *m_04;
-};
-// Where a body was: its node now and before, and its position
-struct Hist37 {
-    Node37 *m_00;
-    Node37 *m_04;
-    Vec37 m_08;
-};
 struct Name37 {
     int m_00;
     int m_04;
 };
 // A camera, 0x5C bytes (chunk_58's Cam58)
-// An entry's bike, as chunk_37 reads it (race.h's RaceEntry::m_bike is its base, RaceEntryX)
-#define BIKE37(e) ((Body37 *)(e)->m_bike)
+// An entry's bike, motobase.h's MotoBase (race.h types RaceEntry::m_bike as its view, RaceEntryX)
+#define BIKE37(e) ((MotoBase *)(e)->m_bike)
 // What HudListAddText_37 returns
 struct Spr37 {
     u8 m_00[4];
@@ -933,19 +900,13 @@ void HudListRemoveId(void *c, int id);
 Spr37 *HudListAddText_37(void *c, int a, int b, int d, int e, int f, int g) asm("HudListAddText");
 void func_8005108C(RaceEntry *b, int a);
 void func_80051094(RaceEntry *b);
-void MotoReset(Body37 *s);
-void func_80064608(Body37 *s, CModuleMr3 *o);
-void func_800634BC(Body37 *s, Grid37 *g);
-int CollSurfaceFindFace(Grid37 *g, Vec37 *v, int a, int b);
 void func_80061250(RaceEntry *b);
 void SfxBikeReset(int n, RaceEntry *b);
 // track.h's TrackSectionAt and TrackSectionPoint on this part's own view of a section (Ent37)
 Ent37 *TrackSectionAt37(TrackSections *l, int i) asm("TrackSectionAt");
 void *TrackSectionPoint37(Ent37 *e, int i) asm("TrackSectionPoint");
-int func_80071464(TrackSections *l, short *i, short *j, Vec37 *pos, int *dist, int b, int c, int d,
-                  void *e);
-Body37 *CobjetListFind_37(int l, const char *name, int len) asm("CobjetListFind");
-void CobjetSetRotationZYX_37(Body37 *o, SVECTOR *rot, Vec37 *pos) asm("CobjetSetRotationZYX");
+int func_80071464(TrackSections *l, short *i, short *j, Vector3 *pos, int *dist, int b, int c,
+                  int d, void *e);
 void func_8005B788(CModuleMr3 *o);
 void func_8005BC94(CModuleMr3 *o, RaceEntry *b);
 int Mr3Text(CModuleMr3 *o, int i);
@@ -1004,19 +965,19 @@ void func_8005B788(CModuleMr3 *o) {
     }
 }
 
-static inline void VecCopy37(Vec37 *d, Vec37 *s) {
-    int x = s->x;
-    int y = s->y;
-    int z = s->z;
+static inline void VecCopy37(Vector3 *d, Vector3 *s) {
+    int x = s->vx;
+    int y = s->vy;
+    int z = s->vz;
 
-    d->x = x;
-    d->y = y;
-    d->z = z;
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
 }
 
 // A matrix copied as three groups of words, each group loaded before it is stored: the
 // rotation in 3 and 2 words, the translation in 3
-static inline void MatCopy37(Mat37 *d, Mat37 *s) {
+static inline void MatCopy37(MATRIX *d, MATRIX *s) {
     int *dw = (int *)d;
     int *sw = (int *)s;
 
@@ -1048,7 +1009,7 @@ static inline void MatCopy37(Mat37 *d, Mat37 *s) {
 }
 
 void Mr3ResetEntry(CModuleMr3 *o, RaceEntry *b, int n, int k) {
-    Body37 *s;
+    MotoBase *s;
     int j;
 
     if ((((u32)b->m_flags >> 6) & 1) == 0) {
@@ -1074,9 +1035,9 @@ void Mr3ResetEntry(CModuleMr3 *o, RaceEntry *b, int n, int k) {
     s = BIKE37(b);
     Mr3PlaceOnGrid(o, b, n, k);
     if ((int)(b->m_flags << 26) >> 27 == 1) {
-        MotoReset(s);
+        MotoReset((CobjetMotoHumain *)s);
     } else if ((int)(b->m_flags << 26) >> 27 == 2) {
-        func_80064608(s, o);
+        func_80064608((MotoAi *)s, o);
     }
     Mr3PlaceBike(o, n);
     if (!(o->m_race->m_00 & 0x3C)) {
@@ -1084,21 +1045,21 @@ void Mr3ResetEntry(CModuleMr3 *o, RaceEntry *b, int n, int k) {
         b->m_3E = -0x7FFF;
         b->m_3C = 0;
     }
-    func_800634BC(s, (Grid37 *)o->m_C6C);
+    func_800634BC(s, (CollSurface *)o->m_C6C);
     if ((int)(b->m_flags << 26) >> 27 == 1) {
-        Node37 *nd = 0;
-        Vec37 v = s->m_64;
-        Grid37 *g = (Grid37 *)o->m_C6C;
-        Hist37 *h;
+        CollFace *nd = 0;
+        Vector3 v = s->m_pos;
+        CollSurface *g = (CollSurface *)o->m_C6C;
+        CollPos *h;
         int i = CollSurfaceFindFace(g, &v, 0, 0);
 
         if (i != -1) {
-            nd = &g->m_04[i];
+            nd = &g->m_faces[i];
         }
-        h = s->m_220;
-        h->m_04 = h->m_00;
-        h->m_00 = nd;
-        VecCopy37(&h->m_08, &v);
+        h = s->m_bodyColl;
+        h->m_04 = (int)h->m_face;
+        h->m_face = nd;
+        VecCopy37(&h->m_pos, &v);
     }
     func_80061250(b);
     SfxBikeReset(n, b);
@@ -1106,8 +1067,8 @@ void Mr3ResetEntry(CModuleMr3 *o, RaceEntry *b, int n, int k) {
 }
 
 void Mr3PlaceOnGrid(CModuleMr3 *o, RaceEntry *b, int n, int k) {
-    Body37 *s = BIKE37(b);
-    Body37 *f;
+    MotoBase *s = BIKE37(b);
+    MotoBase *f;
     char name[8];
 
     if (b->m_flags & 1) {
@@ -1115,15 +1076,15 @@ void Mr3PlaceOnGrid(CModuleMr3 *o, RaceEntry *b, int n, int k) {
         *(Name37 *)name = *(Name37 *)D_800C6AB0_37;
         name[6] = k + '0';
         name[7] = 0;
-        f = CobjetListFind_37(o->m_74, name, 7);
+        f = (MotoBase *)CobjetListFind((CobjetList *)o->m_74, name, 7);
         if (f) {
             MatCopy37(s->m_34, f->m_34);
         }
     }
-    VecCopy37(&s->m_64, &s->m_34->t);
-    s->m_70 = ((SVECTOR *)o->m_398)[k];
-    CobjetSetRotationZYX_37(s, &s->m_70, &s->m_64);
-    VecCopy37(&s->m_78, &s->m_64);
+    VecCopy37(&s->m_pos, (Vector3 *)s->m_34->t);
+    *(SVECTOR *)&s->m_rx = ((SVECTOR *)o->m_398)[k];
+    CobjetSetRotationZYX((Cobjet *)s, (SVECTOR *)&s->m_rx, &s->m_pos);
+    VecCopy37(&s->m_lastPos, &s->m_pos);
 }
 
 void func_8005BC94(CModuleMr3 *o, RaceEntry *b) {
@@ -1138,7 +1099,7 @@ void func_8005BC94(CModuleMr3 *o, RaceEntry *b) {
         while (!done && i < o->m_race->m_sections.m_count) {
             b->m_22 = 1;
             e = TrackSectionPoint37(TrackSectionAt37(&o->m_race->m_sections, i), b->m_22 - 1);
-            if (func_80071464(&o->m_race->m_sections, &i, &b->m_22, &BIKE37(b)->m_64, &b->m_1C, 1,
+            if (func_80071464(&o->m_race->m_sections, &i, &b->m_22, &BIKE37(b)->m_pos, &b->m_1C, 1,
                               (b->m_20 << 16) | b->m_22, 1, e)) {
                 b->m_20 = i;
                 b->m_24 = i;

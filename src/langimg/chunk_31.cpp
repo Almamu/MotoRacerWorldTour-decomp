@@ -5,6 +5,7 @@
 #include "langimg/vecmath.h"
 #include "langimg/frustum.h"
 #include "langimg/mr3.h"
+#include "langimg/motobase.h"
 #include "match.h"
 
 /* A bike's state, the race's bikes (docs/matching/issue-32-langimg-chunk31.md) */
@@ -23,7 +24,8 @@ struct VtEntry31 {
     short m_index;
     void *m_func;
 };
-// A bike's model, an object with a virtual destructor (its vtable at 0x50)
+// A bike, motobase.h's MotoBase as chunk_31 makes it: an object with a virtual destructor (its
+// vtable at 0x50)
 struct Def31 {
     u8 m_00[4];
     int m_04;
@@ -35,7 +37,7 @@ struct Def31 {
     Vector3 m_64;
     SVec31 m_70;
     u8 m_78[0x1A8];
-    void *m_220[5];
+    CollPos *m_220[5]; // MotoBase's m_bodyColl to m_rearColl
 };
 // A virtual destructor called with 3 (destroy and free)
 #define VDELETE31(p) \
@@ -165,11 +167,9 @@ struct Mob31 {
 };
 void func_8005044C(Trk31 *t, Mob31 *o, Seg31 *s, int d);
 Def31 *func_800508B4(void *a, const char *name, int kind);
-Def31 *func_80064340(void *p);
 Def31 *MotoHumainInit(void *p) __asm__("__16CobjetMotoHumain"); // bike.h's, on this chunk's type
 void CobjetSetLods(Def31 *o, Vector3 *v, SVec31 *r, int a);
 void CobjetSetRotationXYZ(Def31 *o, SVec31 *r, Vector3 *v);
-void *CollPosInit(void *p);
 // CName::Set(const char *)
 void CName_Set31(Def31 *o, const char *s) asm("Set__5CNamePCc");
 // The menu-like object of func_8004F76C
@@ -643,7 +643,7 @@ Def31 *func_800508B4(void *a, const char *name, int kind) {
     case 0:
         break;
     case 2:
-        o = func_80064340(operator new(0x49C));
+        o = (Def31 *)func_80064340((MotoAi *)operator new(0x49C));
         break;
     case 1:
     case 3:
@@ -656,11 +656,11 @@ Def31 *func_800508B4(void *a, const char *name, int kind) {
         o->m_70 = r;
         CobjetSetRotationXYZ(o, &o->m_70, &o->m_64);
         CName_Set31(o, name);
-        o->m_220[0] = CollPosInit(operator new(0x20));
-        o->m_220[1] = CollPosInit(operator new(0x20));
-        o->m_220[2] = CollPosInit(operator new(0x20));
-        o->m_220[3] = CollPosInit(operator new(0x20));
-        o->m_220[4] = CollPosInit(operator new(0x20));
+        o->m_220[0] = CollPosInit((CollPos *)operator new(0x20));
+        o->m_220[1] = CollPosInit((CollPos *)operator new(0x20));
+        o->m_220[2] = CollPosInit((CollPos *)operator new(0x20));
+        o->m_220[3] = CollPosInit((CollPos *)operator new(0x20));
+        o->m_220[4] = CollPosInit((CollPos *)operator new(0x20));
         o->m_04 = (o->m_04 | 0x10002) & ~4;
     }
     return o;
