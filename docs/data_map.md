@@ -28,8 +28,8 @@ Converting:
 
 ```sh
 tools/data_own.py dump 800C8388 800C8454        # a first draft of the C for a range
-tools/data_own.py literals src/langimg/chunk_70.cpp D_800C94D0 ...   # symbols -> literals
-tools/data_own.py segment chunk_70 800C94D0 800C9BF8   # the yaml segment and the flags
+tools/data_own.py literals src/langimg/chunk_69.cpp D_800C94D0 ...   # symbols -> literals
+tools/data_own.py segment chunk_69 800C94D0 800C9BF8   # the yaml segment and the flags
 ```
 
 `segment` writes the `[offset, .sdata, chunk]` entry into config/langimg.yaml
@@ -185,15 +185,18 @@ changed.
     data (0x800C885C) ends with `gDisplayBaseVtable`; the display's own
     vtable, `gDisplayVtable`, is `.rodata` (0x800B77E0), defined by the
     display's file (chunk_52, with chunk_51's old tail);
-  - 69/70 interleave: chunk_70's `gMenuBindings` and `gOptionBindings` (read
-    with $gp there) sit among chunk_69's tables, strings and cheats
-    (0x800C9330-0x800C94D0), defined by chunk_69;
+  - the old chunk_70's `gMenuBindings` and `gOptionBindings` (read with $gp
+    there) sit among chunk_69's tables, strings and cheats
+    (0x800C9330-0x800C94D0): chunk_69 and chunk_70's head, to
+    `MenuDataStaticInit`, are one file, chunk_69 now (docs/source_files.md);
   - 0x800C8DBC-0x800C8DD0, after chunk_67's data: a seed (chunk_36c,
     chunk_38), a word of chunk_71's, LIBSN's `_ramsize` (2 MB) and
     `_stacksize` (4 KB) (`D_800C8DC4`, `D_800C8DC8`: the startup and the
     heap read them; chunk_28 prints the free memory) and a word of chunk_27's
-    and chunk_70's. chunk_68 defines them before its layouts;
-  - 0x800C9CD8-0x800C9F38, after chunk_70's data (whose card words and
+    and chunk_70's. They're `main`'s file's (chunk_68b, the old chunk_68's
+    tail: `_ramsize` and `_stacksize` are a program's main file's), which
+    defines them before its layouts;
+  - 0x800C9CD8-0x800C9F38, after chunk_70b's data (whose card words and
     messages run to 0x800C9CD8): chunk_71's two files' data, the sound
     preview's (to 0x800C9D3C) then the game state's (words chunk_05, 26,
     27, 71, 72 read, the game modes' table and the tracks' short names'
@@ -386,8 +389,8 @@ stays a placeholder.
 Converted: chunk_42 (0x800CB428-0x800CB478, 20 words the old chunk_41-43 read,
 declared in race.h), canim (the animations' file: the clocks, 0x800CB870-0x800CB88C),
 chunk_62 (the animations' file: the default pose entries and their users, 0x800CBE58-0x800CBE6C),
-chunk_65 (the VRAM bank's entries, 0x800CBE80-0x800CBE90), chunk_70
-(`gMenuData` and its users count, 0x800CBE98-0x800CBF18), chunk_46
+chunk_65 (the VRAM bank's entries, 0x800CBE80-0x800CBE90), chunk_69 (the menus' file:
+`gMenuData` and its users count, 0x800CBE98-0x800CBF18), chunk_46
 (0x800CB5D0-0x800CB850: `gSfxRaceKind` and `gSfxTrack`, which sfx.h now
 declares first, the users counts, `gBikeSounds`, then `gSfxBike`, declared
 in bikesound.h after them: the race's bike, which picks the bikes' sounds),

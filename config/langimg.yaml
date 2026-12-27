@@ -145,10 +145,10 @@ segments:
       - [0x7AFF8, cpp, chunk_61c] # 8008C7E8: the layers, a rectangle, copies (chunk_61b's tail)
       - [0x7B978, cpp, chunk_62] # 8008D168: the animations' poses and drawing (chunk_62, 63, chunk_64's head: one file)
       - [0x81128, cpp, chunk_65] # 80092918: the backdrop, the renderer, the screens, VRAM, bit streams (chunk_64's tail and chunk_65: one file)
-      - [0x85938, cpp, chunk_67] # 80097128
-      - [0x878F8, cpp, chunk_68] # 800990E8
-      - [0x8998C, cpp, chunk_69] # 8009B17C
-      - [0x8B8F4, cpp, chunk_70] # 8009D0E4
+      - [0x85938, cpp, chunk_67] # 80097128: the script's evaluator, the math and the vectors' operators (chunk_67 and chunk_68's head: one file)
+      - [0x8873C, cpp, chunk_68b] # 80099F2C: main and the menus' code after it (chunk_68's tail)
+      - [0x8998C, cpp, chunk_69] # 8009B17C: the menus' pages and bindings, to MenuDataStaticInit (chunk_69 and chunk_70's head: one file)
+      - [0x8BFB0, cpp, chunk_70b] # 8009D7A0: the memory card's pages (chunk_70's tail)
       - [0x8D990, cpp, chunk_71] # 8009F180
       - [0x8ED68, cpp, chunk_71b] # 800A0558: the game state and the game's globals, a -G0 file (chunk_71's tail and chunk_72's head)
       - [0x8FE5C, cpp, chunk_72] # 800A164C: the loading screen and the start-up
@@ -196,7 +196,7 @@ segments:
       - [0xA610C, .rodata, chunk_65] # 800B78FC
       - [0xA6154, .rodata, chunk_67] # 800B7944
       - [0xA61A0, .rodata, chunk_69] # 800B7990
-      - [0xA61B4, .rodata, chunk_70] # 800B79A4
+      - [0xA61B4, .rodata, chunk_70b] # 800B79A4
       - [0xA6318, .rodata, chunk_71b] # 800B7B08
       - [0xA6330, .rodata, chunk_72d] # 800B7B20
       - [0xA6358, .rodata, chunk_72b] # 800B7B48
@@ -275,10 +275,11 @@ segments:
       - [0xB7544, .sdata, chunk_62] # 800C8D34
       - [0xB7554, .sdata, chunk_65] # 800C8D44
       - [0xB75A8, .sdata, chunk_67] # 800C8D98
-      - [0xB75CC, .sdata, chunk_68] # 800C8DBC
-      - [0xB7AC0, .sdata, chunk_68] # 800C92B0
+      - [0xB75CC, .sdata, chunk_68b] # 800C8DBC
+      - [0xB7AC0, .sdata, chunk_68b] # 800C92B0
       - [0xB7ADC, .sdata, chunk_69] # 800C92CC
-      - [0xB7CE0, .sdata, chunk_70] # 800C94D0
+      - [0xB7CE0, .sdata, chunk_69] # 800C94D0
+      - [0xB8408, .sdata, chunk_70b] # 800C9BF8: the card pages' words, the card task's messages
       - [0xB84E8, .sdata, chunk_71] # 800C9CD8
       - [0xB8724, .sdata, chunk_72] # 800C9F14
       - [0xB8748, .sdata, chunk_74] # 800C9F38
@@ -312,7 +313,7 @@ segments:
       - { start: 0xB8758, type: sbss, vram: 0x800CBE6C, name: sbss_800CBE6C }
       - { start: 0xB8758, type: .sbss, vram: 0x800CBE80, name: chunk_65 }
       - { start: 0xB8758, type: sbss, vram: 0x800CBE90, name: sbss_800CBE90 }
-      - { start: 0xB8758, type: .sbss, vram: 0x800CBE98, name: chunk_70 }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CBE98, name: chunk_69 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CBF18, name: chunk_71 }
       - { start: 0xB8758, type: sbss, vram: 0x800CBF24, name: sbss_800CBF24 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CC030, name: chunk_72 }
