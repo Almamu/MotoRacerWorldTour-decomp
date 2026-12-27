@@ -9937,7 +9937,17 @@ as done).
   its other data, as `{delta, index, function}` entries after an empty one.
   Until the classes are real, a vtable is a table of those structs in C,
   defined after the chunk's other data (chunk_60's `gOtBufferVtable`,
-  chunk_46's bike sounds').
+  chunk_46's bike sounds'). `include/langimg/vtable.h`'s `VtEntry` with
+  `VT_NONE` and `VT_FUNC(fn)` (the function as a `void *`) serves any class;
+  a mangled name goes in an asm label (`VtEntry gCobjetVtable[2]
+  __asm__("_vt.6Cobjet")`, chunk_02d).
+- **A symbol inside an array, read apart.** Where splat has labels inside one
+  object (`D_800C75F6` and `D_800C75F7` in chunk_38's 8-byte `D_800C75F4`,
+  which GCC aligns to 4 as an array, so they can't be arrays of their own),
+  the array is defined whole and the inner labels are second names,
+  `.globl` so a `$gp` access (`%gp_rel(D_800C75F6+0x7FF0)`) relocates
+  against the symbol: `__asm__(".globl D_800C75F6");
+  SECOND_NAME("D_800C75F6", "D_800C75F4 + 2");`.
 - **Short literals and small variables in the chunk's `.data`.** With
   `-G8`, GCC puts a literal of 8 bytes or less (`"%d KMH"`) and an
   initialized variable that small in `.sdata`, the rest in `.data`. The
