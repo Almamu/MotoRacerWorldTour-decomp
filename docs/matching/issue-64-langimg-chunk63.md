@@ -925,3 +925,50 @@ the rest are the original's. What is left is the top block's order
 The lead is still D67's: the original's top block has no region cut. Its
 reload rotation must come from sched1's own order of the `chans`, `ng`,
 `last` and `pts` sets.
+
+## Group D99 (tries, nothing kept)
+
+`AnimDrawKind1` (10 aligned, 643 built, unchanged). I read sched1's
+ready lists (`-dS -fsched-verbose=5`) for the forms without the `do`s.
+
+- **Births sink to the barrier.** sched1 gives a birth, an insn that
+  sets a pseudo set only once (`REG_N_SETS == 1`) and live after it,
+  the top priority (`7f000001`) as soon as it is ready. `chans`, `ng`,
+  `pts`, `last`, the `0x1000` and `sc` are births. `order`, `g`, `c`,
+  `k` and `i` are set more than once, so they keep their path
+  priorities. With no `do`, `chans` and `pts` have no use before the
+  `MULSHIFT` asm (volatile, so a barrier): they are scheduled first
+  after it, so they land at the bottom, and `ng` sinks to just above
+  `last`. The sets then come out as `ng`, `last`, `chans`, `pts`, and
+  reload rotates `$t8`, `$t9`, `$t5`, `$t8` over them, not the
+  original's `chans`, `ng`, `pts`, `last`.
+- **What would give the original's order.** If `i`, the only user of
+  `last`, were a birth too, the backward pass would schedule `i`, then
+  `last`, then `pts`, `ng` and `chans`. That is the original's order,
+  top-down. But `i` is the loop counter (`--i`). A counter set once
+  (`n = c + last;`, then `i = n;` in the `if`) is not tied to `i`. It
+  gets a stack slot instead: 644-646 built, 97-142 aligned.
+- **The `do` around `sc` sets the arguments' registers.** Without it,
+  `k` (global) loses the `do`'s doubled references. It drops below `c`
+  in global alloc: `k` `$a3`, `c` `$a1`, `spad` `$a0`, `sc` `$v1`
+  (644 built). With `k` pinned to `$a2` and `c` to `$a0`, the build is
+  643 again with only the `do` around `last` kept (32 aligned). With
+  both `do`s gone it is 644: the `0x3F0` store moves up above `k`'s load,
+  and the size's
+  load has a `nop` before the `mult` (no `negu` to fill it), 43 aligned.
+- **`MULSHIFT` as a plain (not volatile) asm** for the size: 57 aligned
+  with both `do`s, 91-101 without one or both.
+- **The `0x3F0` store moved next to the `0x3F4` one**: with the `do`
+  around `sc` kept, 42; with no `do`, 62 (645 built). With
+  `KEEP_LIVE(chans)` as well: 40 and 53.
+
+- **The plain forms (#1199's lead).** The two stores through constant
+  addresses (`*(int *)0x1F8003F0`): 13 aligned (644 built), 56 with no
+  `do`. Through `volatile int *`: 10 with the `do`s (the same code), 63
+  without. `k` and `c` dropped (`i = a->m_count + last;`, `sc = 0x1000
+  << model->m_shift;`), with no `do`: 38 (644 built); with the constant
+  or volatile stores as well, 38-41.
+
+Left: a shape where `last`'s only user in the block is a birth, or
+where `chans` and `pts` have a use above the barrier, with no extra
+instruction.
