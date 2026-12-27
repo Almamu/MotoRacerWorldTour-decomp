@@ -215,13 +215,13 @@ int func_8004FE38(void *a, Cam30 *c, void *p);
 #define CLAMP30(v, lo, hi) ((v) < (lo) ? (lo) : ((v) > (hi) ? (hi) : (v)))
 
 // All its calls in the original's order, 1174 of 1178 instructions; the frame the original's
-// 0x170. Left: f's first store before the m_3F4 block (the original's is after it), and the kind
-// arms' and the m_3F4 block's vector addresses set in other places.
+// 0x170. Left: c->m_158's load put in each of the chain's arms (the original's is one block they
+// all jump to), and the kind arms' and the m_3F4 block's vector addresses set in other places.
 // Group D71 (238 -> 163 aligned): every saved register now the original's (c $s5, m $s2, p128
 // $s3, slope $s4, i/d/pF8 $s6, p110 $s7, bk $fp, p104 spilled): the camera pointers one pseudo
 // each over both blocks, and block-local pointers where the original's addresses sit in saved
 // registers ahead of a call. Group D71b (163 -> 93): the frame's last spill (f) and the
-// constant 3's $s3.
+// constant 3's $s3. Group D71b, second pass (93 -> 85): f's store in the original's place.
 // Group D41 (257 -> 238 aligned): the matrix's translation read into three locals at its offsets
 // (the original's lw $t0, 0x1C($v0)), not through VecCopyL30's pointer; that pseudo in $t0 moves
 // every reload register of the function up by one, as the original's.
@@ -394,9 +394,6 @@ void func_8004D734(CModuleMr3 *const o, int i) {
             } else {
                 bk->m_318 = 0;
             }
-            // f set before the m_3F4 block (the original's store is after it): live over it, f
-            // ranks under d and spills (0x13C) as the original's, d taking $s6 (group D71b)
-            f = 0;
             if (m->m_3F4) {
                 Vector3 r, b, a, h;
 
@@ -443,6 +440,10 @@ void func_8004D734(CModuleMr3 *const o, int i) {
 
                 // Set again (the m_3F4 block sets them first): one pseudo each over both blocks,
                 // as the original's (p110 in $s7 in both, p104 spilled to one slot)
+                // f's 0 here, as the original's store: with the chain below in the original's
+                // shape, f's life is long enough that it ranks under d and spills (0x13C), d
+                // taking $s6 (group D71b)
+                f = 0;
                 p110 = &c->m_110;
                 prev = *p110;
                 p104 = &c->m_104;
@@ -450,8 +451,11 @@ void func_8004D734(CModuleMr3 *const o, int i) {
                 if (o->m_race->m_00 & 0xA8) {
                     f = !D_800D49A4;
                 }
-                k = 50;
+                // k = 50 in its own arm, not set ahead: each arm a block of its own that PRE can
+                // put c->m_158's load in (the original's lw $a2 before the f test), and the
+                // kind 0 arms' read of c->m_158 hoisted into h (the original's load before blez)
                 if (!turning) {
+                    k = 50;
                 } else if (speed <= 0x1000) {
                     k = -30;
                 } else if (kind == 1) {
@@ -460,21 +464,25 @@ void func_8004D734(CModuleMr3 *const o, int i) {
                 } else if (kind != 0) {
                     k = slope * 160 / 4096;
                     k = CLAMP30(k, -100, 200);
-                } else if (slope > 0) {
-                    int lim;
-
-                    k = slope * 24 / 4096;
-                    lim = 300 - c->m_158 * 200 / 4096;
-                    if (lim < k) {
-                        k = lim;
-                    }
                 } else {
-                    int lim;
+                    int h = c->m_158;
 
-                    k = slope / 512;
-                    lim = -(c->m_158 * 300 / 4096 + 100);
-                    if (k < lim) {
-                        k = lim;
+                    if (slope > 0) {
+                        int lim;
+
+                        k = slope * 24 / 4096;
+                        lim = 300 - h * 200 / 4096;
+                        if (lim < k) {
+                            k = lim;
+                        }
+                    } else {
+                        int lim;
+
+                        k = slope / 512;
+                        lim = -(h * 300 / 4096 + 100);
+                        if (k < lim) {
+                            k = lim;
+                        }
                     }
                 }
                 if (f) {

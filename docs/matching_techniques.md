@@ -417,6 +417,17 @@ an inline, the source address was the gate pointer's, in other registers
 had PRE keep `&a` in a pseudo of its own. chunk_42's `func_80065954`
 (group D44b): 4 aligned to a match.
 
+**PRE's load in the arms of a chain: each arm a block of its own.** When
+the original reads a field after an if/else-if chain only on the paths
+of the arms that didn't read it (the other arms jump past the load), PRE
+put the load in the arms' blocks. An arm with no code of its own (`k =
+50; if (!t) { } else if ...`) is an edge straight to the join, and PRE
+puts the load at the join instead, for every path. Setting the value in
+the arm (`if (!t) { k = 50; } else if ...`) gives it a block. chunk_30's
+`func_8004D734` (group D71b): with the kind 0 arms' reads of `c->m_158`
+hoisted into one local, the original's 1178 instructions (1173 before), and
+the variable whose life that lengthened then spilled as the original's.
+
 **A table's `%hi` shared by PRE across an `if`.** When a global array is
 read inside an `if` block and again after the join, PRE can hoist one
 `lui` above the test and keep it in a saved register for both. If the
@@ -7177,6 +7188,26 @@ insn), the `sll` is first, as the original's. Either alone was worse
   register the original gives to a parameter can be an indexed one
   (`ed[i]`): loop.c's givs for it rank low and spill, as the original's
   two steps do.
+- **Reload's spill registers: give the cheap register to the pseudo the
+  original spills.** Reload spills the hard registers whose pseudos have
+  the fewest references (a register nothing holds first; ties to the lower
+  number) and evicts those pseudos. When the original's reload registers
+  are `$t9`/`$s0` and ours `$s0`/`$s7` (ours has a pointer in `$t9`), the
+  original's global alloc had put something cheap in `$t9`: a pseudo the
+  original spills (here the loop counter, reloaded for its decrement).
+  Raise that one just above the pointers, with fewer references than the
+  other candidates' registers: chunk_64's `PoseBlend4` (group D71b, 236 to
+  189), the counter at 17 references through two `do { } while (0)`s took
+  `$t9`, the pointers `$s0`-`$s7` and reload `$t9`/`$s0` as the original's.
+  A variable that spans two loops where the original has one per loop
+  (the flags pointer) can rank above a parameter the original keeps.
+- **A count variable reused for a later loop.** When the original's saved
+  register for a count also holds a later loop's counter (`lhu $s4, ...`,
+  decremented in the same register), the source reused the variable: as
+  one pseudo it has both loops' references (the gap isn't counted) and
+  outranks pointers it otherwise sat under. chunk_62's `AnimDrawKind0`
+  (group D71b): the channel count reused for the model's faces, 8 to 16
+  references, `$s4` as the original's.
 - **A call-crossing local that outranks the original's first saved
   register: pin it.** When `tools/regprio.py --local` shows a short,
   busy local taking `$s0` ahead of longer-lived ones (a table's address
