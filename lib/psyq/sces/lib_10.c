@@ -6,11 +6,7 @@ INCLUDE_ASM("asm/sces/nonmatchings/lib_10", SpuIsTransferCompleted);
 
 #include "heap/heap.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", func_8014A7B8);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", func_8014A838);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", func_8014AA98);
+#include "heap/largest.c"
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_10", _exit);
 

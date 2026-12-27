@@ -9,7 +9,7 @@ code stays in `src/`.
 |---|---|---|---|
 | [`lib/sound/`](../lib/sound) | The game's sound engine: SPU voices, VAB banks, reverb, sound slots; and the 3D sounds' emitters and listeners | `LANGIMG.DAT` 0x80011820-0x80014CB8 (chunk_00 to chunk_00d, chunk_01) | GCC 2.91.66, `-mno-split-addresses`, cc1 with `-G1024` (maspsx `-G8`), `-fmove-all-movables`, divisions without checks; chunk_00b with split addresses, chunk_01 with `-G0` |
 | [`lib/cdaudio/`](../lib/cdaudio) | The game's CD audio: music tracks from the disc, fades, the drive's callback | `LANGIMG.DAT` 0x80014CB8-0x80015798 (chunk_01b) | GCC 2.91.66, `-G0`, split addresses, divisions with checks |
-| [`lib/psyq/`](../lib/psyq) | Sony's PsyQ runtime libraries, from the startup code on | `LANGIMG.DAT` 0x800A7084-0x800B71D8 (lib_00-lib_07), `SCES_030.37` 0x80136B4C-0x8014C224 (lib_00-lib_10) | Sony's objects where a release has them (`make sdk`); the rest is asm, or C built with Sony's GNU toolchain (cygnus-2.7.2-970404 and binutils 2.8's as, "Modules in C" below); the developers' pad layer among them with GCC 2.91.66 in the game and GCC 2.8.1 in the boot executable ("input" below), the heap with GCC 2.8.1's cc1 |
+| [`lib/psyq/`](../lib/psyq) | Sony's PsyQ runtime libraries, from the startup code on | `LANGIMG.DAT` 0x800A7084-0x800B71D8 (lib_00-lib_07), `SCES_030.37` 0x80136B4C-0x8014C224 (lib_00-lib_10) | Sony's objects where a release has them (`make sdk`); the rest is asm, or C built with Sony's GNU toolchain (cygnus-2.7.2-970404 and binutils 2.8's as, "Modules in C" below); the developers' pad layer among them with GCC 2.91.66 in the game and GCC 2.8.1 in the boot executable ("input" below), the heap with GCC 2.8.1's cc1 (its largest free block with 2.95.2's) |
 
 ## Layout
 
@@ -305,9 +305,8 @@ which `make sdk` can't link either, are all C now, "Modules in C" below):
 
 | Where | Game | Boot | Why |
 |---|---|---|---|
-| the developers' pad layer (after libgte's `PATCHGTE` and libcard's `END`) | 1 | `func_8013ED84`, `func_8013F188` | not Sony's code ("input" below): C that doesn't match yet |
-| the heap (after `malloc`, `free`) | `func_800B56B0`, `func_800B5730`, `func_800B5A1C` | `func_8014A7B8`, `func_8014A838`, `func_8014AA98` | realloc, its copy and the largest free block: near misses ("Modules in C") |
-| all | 4 of 327 | 5 of 340 | |
+| the developers' pad layer (after libgte's `PATCHGTE` and libcard's `END`) | 0 | `func_8013ED84`, `func_8013F188` | not Sony's code ("input" below): C that doesn't match yet |
+| all | 0 of 327 | 2 of 340 | |
 
 The runtime libraries 4.0 and 4.1 of the same collection add nothing
 (every object of theirs found here is 4.3's too), and it has no 4.2 or
@@ -390,8 +389,9 @@ used, with its copyright and licence, `lib/psyq/LICENSES/`):
 | libcd `BIOS`'s `getintr` | `func_80137494` | `func_800A7CA0` | psy-q-decomp `src/cd/bios.c` (VERSION 43) as it is; `lib/psyq/src/libcd/getintr.c` |
 | libcd `CDREAD`'s statics | `func_80139490`, `func_801394C4`, `func_80139738`, `func_80139808` | `func_800A9D24`, `func_800A9D58`, `func_800A9FCC`, `func_800AA09C` | psy-q-decomp `src/cd/cdread.c` (VERSION 40): this build keeps the read mode apart and a busy flag, and has a sync callback (`cb_sync`, the first) that puts the caller's back; `cd_read_retry` (the last) as below; `lib/psyq/src/libcd/cdread.c`, with the pre970318 cc1 |
 | libcd's `CdStatus`, `CdMode`, `CdLastPos`, `CdSetDebug` | `func_80136E28`, `func_80136E38`, `func_80136E48`, `func_80136E74` | `func_800A7614`, `func_800A7624`, `func_800A7660` (its `CdLastPos` `make sdk` links) | psy-q-decomp `src/cd/sys.c`; `CdStatus` reads its byte. Found in several places in the SDK objects, so `make sdk` can't place them |
-| the heap's InitHeap, `malloc`, `free` | `func_8014A3C8`, `func_8014A454`, `free` | `func_800B52C0`, `malloc`, `free` | no source: written here, `lib/psyq/src/heap/heap.c`, with GCC 2.8.1's cc1 (below) |
+| the heap's InitHeap, `malloc`, `free`, its copy and `realloc` | `func_8014A3C8`, `func_8014A454`, `free`, `func_8014A7B8`, `func_8014A838` | `func_800B52C0`, `malloc`, `free`, `func_800B56B0`, `func_800B5730` | no source: written here, `lib/psyq/src/heap/heap.c`, with GCC 2.8.1's cc1 (below) |
 | the heap's `calloc` | | `func_800B5990` | the same, `lib/psyq/src/heap/calloc.c` |
+| the heap's largest free block | `func_8014AA98` | `func_800B5A1C` | the same, `lib/psyq/src/heap/largest.c`, with GCC 2.95.2's cc1 and `-fno-schedule-insns2` (below) |
 
 CDREAD's last static, `cd_read_retry` (`func_800AA09C`, `func_80139808`),
 needed three changes to match:
@@ -421,8 +421,8 @@ has it: khasinski/crash-bandicoot-decomp's MIT `malloc.c` is another
 allocator, libapi/libc2's `malloc2`/`InitHeap2` too). A block is an 8-byte
 header, the block before it and its size with two flags (1 used, 2 the
 last), and the heap keeps statistics and their peaks. The two executables'
-code is byte for byte the same, so it was built once, and with neither
-executable's compiler nor Sony's: GCC 2.8.1 (decompals/old-gcc's
+code is byte for byte the same, so it was built once; all but the largest
+free block (below) with neither executable's compiler nor Sony's: GCC 2.8.1 (decompals/old-gcc's
 `gcc-2.8.1-psx`, `MODULE_CC1 := $(PSYQ_CC1_281)` on its objects; `make
 setup` fetches it). That cc1 splits `%hi`/`%lo` addresses itself, which
 cygnus-2.7.2's can't, and loop-optimizes like 2.7.2 (a pointer per offset,
@@ -440,22 +440,38 @@ instructions off in `malloc` (aligned). Two things made the rest match:
   HEAP_LAST) | HEAP_USED`), else loop optimization hoists `n | 1` out of the
   search.
 
-What stays asm, all near misses with this cc1:
+The copy and `realloc` needed more:
 
-- the largest free block (`func_800B5A1C`, `func_8014AA98`): one word, the
-  end of RAM computed `_ramsize + 0x80000000` with `addu` where 2.8.1
-  folds the constant into a `subu` (whatever the form; with 2.95.2 and
-  `-fno-schedule-insns2` it matches whole);
-- the copy (`func_800B56B0`, `func_8014A7B8`): `(size - 8) >> 2` and the
-  count's `>>= 2` stay two shifts in the original, 2.8.1 combines them;
-- `realloc` (`func_800B5730`, `func_8014A838`): 3 instructions off. The
-  request is copied first (`len = n`, which the last `malloc(len)` uses:
-  that puts it in `$a0` from the prologue on), the grown block's flags
-  reuse `flags`, and the next block is `b + total`; but where the original
-  keeps the next block's size in a register of its own (`and $v1`), this
-  computes it into `total` (`total = flags & ~3; total += size;`). With a
-  variable of its own, `total` and the needed size swap registers; the
-  permuter and the locals' order didn't help.
+- the copy counts the words in separate statements (`size -= 8; size
+  >>= 2; rest = size & 3; size >>= 2;`, the count shifted in place: from
+  `(size - 8) >> 2` the two shifts make one `srl 4`), and does it in both
+  arms of `if (dst != 0) { ... } else { ... }` (dst is never null): the
+  arms are merged only after register allocation, which leaves the
+  pointers in `$a0`/`$a1` (written once, each is copied and its `+12`
+  pointer takes the argument register). The words go through two locals,
+  two loads then two stores. The permuter found the arms;
+- `realloc` copies the request after the pointer (`b = p; len = n;`, the
+  other way round the copy isn't in `$a0` from the prologue on), puts the
+  grown block's size back into its argument (`if ((n = nsize + size) >=
+  need)`, the next block moved on inside that `if`, and `n == need` then):
+  with a variable of its own that size and the needed size swap `$a2` and
+  `$a3`, found by the permuter. The block returned when it moves is `nb`,
+  the variable of the split blocks, which keeps those in `$s0` too.
+
+**The largest free block is another object, built otherwise.** It
+matches with GCC 2.95.2's cc1 (the game's own compiler; the boot
+executable's copy is the same) and `-fno-schedule-insns2` (on the same GNU
+path, `largest.o`'s `MODULE_CC1` and `MODULE_CFLAGS`), and with nothing
+else: GCC 2.8.1 is one word off whatever the form (`_ramsize +
+0x80000000` folded into a `subu`, with `-fno-schedule-insns2` too),
+2.95.2 with scheduling 9 instructions off, 2.91.66 7, cygnus-2.7.2 5. The rest
+of the heap goes the other way: `heap.c` with 2.95.2 or 2.91.66 and
+`-fno-schedule-insns2` is about 80 instructions off, `calloc` 15. And the
+layout has it as an object of its own: the game has `calloc` between
+`realloc` and it, the boot executable (no `calloc`) has it right after
+`realloc`, which is what linking `heap.o`, `calloc.o` (the game only) and
+`largest.o` in that order gives. Its object has no data, and the objects
+are 4-byte aligned, so there's no padding to tell either way.
 
 No open-source decompilation with a licence has the rest of what `make
 sdk` doesn't link (the pad layer after libgte and libcard isn't Sony's,

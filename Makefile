@@ -108,6 +108,12 @@ $(HEAP_MODULES): $(PSYQ_CC1_281)
 INPUT_281 := $(filter-out $(INPUT_GNU),$(filter build/sces/%,$(INPUT_MODULES)))
 $(INPUT_281): MODULE_GCC := 2.8.1-psx
 $(INPUT_281): $(PSYQ_CC1_281)
+# But the largest free block, an object of its own, with GCC 2.95.2's cc1 and
+# -fno-schedule-insns2: 2.8.1 folds _ramsize + 0x80000000 into a subu.
+HEAP_LARGEST := build/langimg/lib/psyq/langimg/heap/largest.o build/sces/lib/psyq/sces/heap/largest.o
+$(HEAP_LARGEST): MODULE_CC1 := $(call gcc_dir,2.95.2-psx)/cc1
+$(HEAP_LARGEST): MODULE_CFLAGS := -fno-schedule-insns2
+$(HEAP_LARGEST): $(call gcc_dir,2.95.2-psx)/cc1
 
 # A chunk built unlike the rest of its library (another source file with
 # other options): <target>.<chunk>_GCC, _CFLAGS, _G and _MASPSXFLAGS replace

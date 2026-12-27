@@ -13,3 +13,6 @@
 #define HEAP_INIT func_8014A3C8
 #define HEAP_MALLOC func_8014A454
 #define HEAP_FREE free
+#define HEAP_LARGEST func_8014AA98
+#define HEAP_COPY func_8014A7B8
+#define HEAP_REALLOC func_8014A838
