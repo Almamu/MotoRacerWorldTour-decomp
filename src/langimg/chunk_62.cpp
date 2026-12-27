@@ -957,12 +957,10 @@ static inline void Tr62(Vector3 *v) {
  * remaining points projected there, and last the model's own faces from
  * those.
  *
- * NON_MATCHING: 790 instructions (the original's 791), 63 differ aligned: the
+ * NON_MATCHING: 790 instructions (the original's 791), 47 differ aligned: the
  * saved registers, the frame, the spills, the whole top block and the channel
- * face loop up to the quad arm's last words are the original's; left are the
- * triangle arm's z ($a0 for $a1), the quad arm's last block (the third word,
- * the bias and the second flag in $v0/$v1 swapped), the point block and the
- * model face loop's hoisted constants and address order. */
+ * face loop are the original's; left are the point block (n, the giv and x1)
+ * and the model face loop's hoisted constants and address order. */
 // Group X2: a declared Anim *const (251 -> 249 aligned).
 // Group D71c: nch reused for the faces, cnt's two dos, the GTE reads and
 // writes at the top in plain order (249 -> 170 aligned); the clamps on a copy
@@ -980,8 +978,9 @@ static inline void Tr62(Vector3 *v) {
 // Group D91: rtpt after one nop with the flags read after it (ff kept live),
 // one face pointer for both face loops, the triangle arm's q copy and loads,
 // the bias and second flag per arm (100 -> 76 aligned).
-// Group D93: ms and q per arm, the quad arm's words loaded before their stores
-// with its last swc2 after them, ff kept live twice (76 -> 63 aligned).
+// Group D93: ms, q and z per arm, the depth read into a block-local zt, the quad
+// arm's words loaded before their stores with its last swc2 after them, ff kept
+// live twice (76 -> 47 aligned; the channel face loop is the original's).
 void AnimDrawKind0(Anim *const a, MATRIX *m) {
     int zsf3, zsf4;
     AnimChannel *chans;
@@ -1162,7 +1161,7 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
                 u32 i2 = w1 & 0xFFFF;
                 u32 i3;
                 int ff;
-                int flag, z;
+                int flag;
 
                 // D71d: nf's weighted references raised (13 to 25) over the two
                 // address givs', so nf takes $t4 and the givs $t5/$t6 as the original's
@@ -1200,9 +1199,12 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
                     // D91: the bias and the second flag a pair per arm: block-local, the
                     // flag tried over the add before it takes the original's $v1
                     int b, fz;
-                    // D93: ms and q per arm, as the original's (this arm's ms
-                    // block-local in $v0, q $v1; the quad arm's ms $t0, q $a0)
-                    int ms;
+                    // D93: ms, q and z per arm, as the original's (this arm's ms
+                    // block-local in $v0, q $v1, z $a1; the quad arm's ms $t0, q
+                    // $a0, z $a0). The depth read into a block-local zt and z set
+                    // from it: local alloc gives zt the dead flag's $a1 (its life
+                    // stretched over e2's $a0), and z takes it as its preference
+                    int ms, z, zt;
                     u_long *q;
 
                     if (flag & 0x7E038000) {
@@ -1234,10 +1236,10 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
                         p[5] = e1;
                         ((u16 *)p)[14] = e2;
                     }
-                    GTE_MFC2(z, 7);
+                    GTE_MFC2(zt, 7);
                     b = (ff << 19) & 0xC0000000;
                     b >>= 27;
-                    z += b;
+                    z = zt + b;
                     // D71d: the second flag read in a variable of its own (the
                     // original's $v1, flag stays $a1), here and in the quad arm
                     GTE_CFC2(fz, 31);
@@ -1258,7 +1260,7 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
                 } else {
                     int f2;
                     int b, fz;
-                    int ms;
+                    int ms, z, zt;
                     u_long *q;
 
                     GTE_NCLIP();
@@ -1306,10 +1308,10 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
                         ((u16 *)p)[18] = uv;
                         ((u16 *)p)[14] = uv >> 16;
                     }
-                    GTE_MFC2(z, 7);
+                    GTE_MFC2(zt, 7);
                     b = (ff << 19) & 0xC0000000;
                     b >>= 27;
-                    z += b;
+                    z = zt + b;
                     GTE_CFC2(fz, 31);
                     if (!(fz & 0x12)) {
                         z -= sub.m_10;

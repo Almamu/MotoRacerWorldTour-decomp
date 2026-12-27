@@ -7598,6 +7598,15 @@ insn), the `sll` is first, as the original's. Either alone was worse
   loaded into locals first. That keeps `q` live over the second word's
   `$v1`, so `q` takes `$a0` and leaves `$a1` to `flag` (group D93, 76 to
   63 aligned, with a second `KEEP_LIVE(ff)`).
+- **A global's register picked through a block-local copy.** A global
+  pseudo can come out in a register other than the lowest free one: in
+  the same function the triangle arm's `z` is in `$a1`, a dead `flag`'s,
+  with `$a0` free. To get that, read the value into a block-local first
+  (`GTE_MFC2(zt, 7); ... z = zt + b;`). Local alloc places `zt`, here
+  in `$a1`, because its life is stretched over the neighbour that holds
+  `$a0`. `z` is set from `zt` where `zt` dies, so global alloc gives `z`
+  `zt`'s register as a preference. chunk_62's `AnimDrawKind0` (group
+  D93, 63 to 47 aligned; done in both arms, with `z` per arm).
 - **A macro's `do { } while (0)` weighs its temporaries.** GCC counts
   the `do` as a loop, so the references inside a macro written that way
   weigh as a loop's. chunk_55's `ADD_PRIM55` (the lwl/swl link, two

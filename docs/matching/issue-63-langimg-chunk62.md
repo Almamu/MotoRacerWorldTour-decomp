@@ -87,7 +87,7 @@ globals; `-fmove-all-movables` since group 5's wave 7 (`IkTurnTwoBones`).
 | `AnimSetAnglesListed` | matches | the channels listed, positions cleared |
 | `AnimEasePoseListed` | matches | the channels listed, eased where flagged |
 | `AnimSetModel` | matches | an animation given a model |
-| `AnimDrawKind0` | parked | the animation drawn unlit (791 instructions, 63 aligned, group D93) |
+| `AnimDrawKind0` | parked | the animation drawn unlit (791 instructions, 47 aligned, group D93) |
 
 ## Group C follow-up
 
@@ -758,7 +758,7 @@ through a `void` asm-label alias: none of them helped.
   `$t4`) and the model face loop's hoisted constants. The build is 790
   instructions (the original's 791).
 
-## Group D93: `AnimDrawKind0` (76 to 63 aligned, still parked)
+## Group D93: `AnimDrawKind0` (76 to 47 aligned, still parked)
 
 The channel faces' arms. The original's registers show that `ms` and `q`
 are separate variables in the two arms. In the triangle arm `ms` is
@@ -780,17 +780,26 @@ are separate variables in the two arms. In the triangle arm `ms` is
   9643) ranks above `ff` (27 over 120, 9000). A second
   `KEEP_LIVE(ff)` at the face's end raises `ff` to 9917, and then `ff`,
   `i2` and `ms` all get the original's registers (63).
-- `z` per arm too: no change (63), so it stays shared. Only `q` per
-  arm: 67. Only `ms` per arm: 148.
-- **Still off in the triangle arm**: `z` takes `$a0` where the original
-  has `$a1`, `flag`'s register once `flag` is dead. Reading `z` into
-  `flag` there gives 85.
-- **Still off in the quad arm's last block**: the third word `uv`,
-  the bias `b` and the second flag `fz` come out in `$v0`/`$v1`/`$v0`,
-  where the original has `$v1`/`$v0`/`$v1`. The trace shows local alloc
-  placing `uv` before `b`, and `uv`'s stretched life takes `$v0`.
-  Tried without effect (63 each): `b` built in three statements, the
-  `mfc2` moved into `uv`'s block, and `uv >>= 16` as its own statement.
+- Only `q` per arm: 67. Only `ms` per arm: 148.
+- **The depth through a block-local `zt`** (`GTE_MFC2(zt, 7); ... z =
+  zt + b;`), with `z` declared per arm as well: 47. That puts the channel
+  face loop in the original's registers to its end.
+  - In the triangle arm, the original's `z` is in `$a1`, the dead
+    `flag`'s register. Free, `z` (a global pseudo, 64615) took `$a0`.
+  - As a block-local, `zt` is local alloc's. Its life is stretched over
+    the `sh` of `e2` before it, which holds `$a0`, so it takes `$a1`.
+    `z = zt + b` then gives `z` a preference for `zt`'s register, and
+    global alloc honours it.
+  - In the quad arm the same shape gives `uv`, `b` and `fz` the
+    original's `$v1`/`$v0`/`$v1`. Only the triangle arm's `zt`, `z`
+    shared: 62, because the quad arm's `z` then took `$a1` too. Both
+    arms' `zt` but `z` shared: 51.
+  - Before that (63), tried without effect: reading `z` into `flag` in
+    the triangle arm (72; `flag` then outranks the quad arm's `q` and
+    takes `$a0`), and in the quad arm `b` built in three statements, the
+    `mfc2` moved into `uv`'s block, and `uv >>= 16` on its own (63 each).
+- With `zt`, one `KEEP_LIVE(ff)`: 61. The quad arm's plain stores (no
+  `e0`/`e1`): 49.
 - **The point block**: `n` reused as `n1` (`n >>= 8`, the original's
   `$t4` for both) gives 170, because `nf` and `p` swap in `$t3`/`$t4`.
   `n1` set after the first point loads: no change.
