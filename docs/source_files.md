@@ -121,6 +121,8 @@ parts' flags (`tools/flagtest.py`):
 | chunk_27b (`CModuleMr3Attach`) | unsplit addresses | chunk_27a, chunk_28 (CModuleMr3's file, from its colours to `func_80049AE8`) split | the C's form: matched split, one object (chunk_27a), `gFrustum` passed through its small alias (`(Frustum *)&gFrustumSmall`: one `la`) |
 | chunk_36b (`func_80059CD4`) | `-fno-gcse` | chunk_36's three functions and chunk_36c's change with it | the C's form if chunk_36 and 36b are the race places' file (they declare chunk_36c's strings); or chunk_34 to 36b are another file, which nothing marks. Still open: chunk_36 and 36b read none of the file's data (its `.rodata` jump tables, `.sdata` and `.sbss` are read by chunk_36c's functions only), so the data doesn't settle it |
 | chunk_54c (the old chunk_54c, 54b and chunk_55's head) | `-fno-gcse`, unsplit addresses | chunk_52a (split, GCSE on: nine of its functions change with `-fno-gcse`, 23 unsplit) | the C's form (one file, to `func_8007F294`). With chunk_52a's flags, six of chunk_54c's functions differ in their code (`func_8007D638`, `func_8007D8B4`, `func_8007DBB8`, `func_8007DE6C`, `func_8007E408`, `func_8007E9E4`: the double-drawn quads, where GCSE takes `p = r2` and `r = p + 10` as one value and steps from the wrong copy) and two need unsplit addresses (`func_8007ED28`, `func_8007F000`: the matrices' pointers as one `la`); the others only move |
+| chunk_36b (`func_80059CD4`) | `-fno-gcse` | chunk_36's three functions and chunk_36c's change with it | the C's form if chunk_36 and 36b are the race places' file (they declare chunk_36c's strings); or chunk_34 to 36b are another file, which nothing marks |
+| chunk_71 (`RecordTableInsert`, `RecordTableSetOne`, then `DbLoad`) | `-fno-cse-follow-jumps` | chunk_70b (the card pages: twelve functions change with it) | the C's form: the end of the card pages' file, from after the menus' static initializer to `DbLoad` |
 
 The others in these files took the file's flags with no change (chunk_09
 and the old chunk_10 and 12 were built unsplit: split addresses give the
@@ -161,8 +163,7 @@ Addresses are `.text`; data is the per-file `.sdata` unless said otherwise.
 | 0x80097128?-0x80099F2C | the script's evaluator (`ScriptEval`), 64-bit division and square roots, matrices, quaternions, the random numbers, the vectors' operators | 0x800C8D98-0x800C8DBC (the random seed); `.rodata` 0x800B7944-0x800B7990 (`ScriptEval`'s jump table) | the old chunk_67 and chunk_68's head are one family cut at 8 KB (`VecSetLength` ends chunk_67 and `VecSetLength64`, the same code for 64-bit lengths, starts chunk_68), with no marker between them; both build with no flags. It ends before `main`, whose file's data (the heap's sizes) follows the seed. Its start is open: its jump table is on 8 from chunk_65's first (0x48 bytes on) and its data follows chunk_65's | chunk_67 (was chunk_67 and chunk_68's head) |
 | 0x80099F2C-0x8009B17C | `main` (`func_80099F2C`, which LIBSN's startup calls), the settings copied out, the HUD's graphs, menu handlers (`func_8009A61C`, ..., `func_8009AA2C`, in the menus' tables) | 0x800C8DBC-0x800C92CC (a seed, a word of chunk_71's, `_ramsize` and `_stacksize`, a word chunk_27 reads, the layouts and their table, `D_800C92C4`, `"%d"`); .sbss 0x800CBE90-0x800CBE98 (two words the modules set and nothing reads; a guess) | `main` and the heap's sizes LIBSN reads (`D_800C8DC4`, `D_800C8DC8`) are a program's main file's. Flags don't tell it from the vectors' file: chunk_67 builds the same with `-fmove-all-movables -fwritable-strings`. Its end is open: its handlers are bound in the menus' tables like chunk_69's, and `"%d"` (0x800C92C8) is read by both | chunk_68b (was chunk_68's tail) |
 | 0x8009B17C-0x8009D7A0 | the menus' pages (gear ratios, the pit stand, the championship, the first page, the cheats), the start page, the menus' bindings and the settings' table | 0x800C92CC-0x800C9BF8 (chunk_69's tables and strings, `gMenuBindings` and `gOptionBindings` among them, then the bindings' names and the tables `gMenuHooks`, `gMenuActions`, `gMenuCallbacks`, the options', then `MenuDataStaticInit`'s strings); `.rodata` 0x800B7990-0x800B79A4 (`MenuStartCheatKey`'s jump table); .sbss 0x800CBE98-0x800CBF18 (`gMenuData`) | ends with `MenuDataStaticInit` (static initializer, sentry `gMenuDataRefs`); `gMenuBindings` and `gOptionBindings`, which chunk_70's binding functions read (with chunk_24 and chunk_27), are defined among chunk_69's data; both parts build with `-fmove-all-movables -fwritable-strings`. chunk_70's first jump table (0x800B79A4) is 4 bytes off 8 from chunk_69's, but it is the card pages' (`CardStartupUpdate`), after the static initializer | chunk_69 (was chunk_69 and chunk_70's head) |
-| 0x8009D7A0-0x8009F180 | the memory card's pages: the start-up demo, loading, saving, the gauge, the bikes' page | 0x800C9BF8-0x800C9CD8 (the card pages' words, `"MRWT"`, `"MOTOS"`, the card task's messages); `.rodata` 0x800B79A4-0x800B7B08 (five jump tables, all 4 off 8) | after the menus' static initializer. One file with chunk_71 or not: no marker between them, and chunk_71's `RecordTableInsert` and `RecordTableSetOne` need `-fno-cse-follow-jumps`, which changes twelve of these functions, so they would be two objects anyway | chunk_70b (was chunk_70's tail) |
-| 0x8009F180-0x800A0558 | the save and load pages, the screen position, the sound options and preview, the world pages, the records and the data file (`DbLoad`) | 0x800C9CD8-0x800C9F14 (the sound preview's, then the game modes' and tracks' tables, the game state's words, `gDbFileName`); .sbss 0x800CBF18-0x800CBF24 | ends before the game state's `-G0` file; built with `-fno-cse-follow-jumps` | chunk_71 |
+| 0x8009D7A0-0x800A0558 | the memory card's pages (the start-up demo, loading, saving, the gauge, the bikes' page), then the save and load pages, the screen position, the sound options and preview, the world pages, the records and the data file (`DbLoad`) | 0x800C9BF8-0x800C9F14 (the card pages' words, `"MRWT"`, `"MOTOS"`, the card task's messages; then the sound preview's, the game modes' and tracks' tables, the game state's words, `gDbFileName`); `.rodata` 0x800B79A4-0x800B7B08 (five jump tables, all 4 off 8); .sbss 0x800CBF18-0x800CBF24 | starts after the menus' static initializer; ends before the game state's `-G0` file. Each card page's step (`CardLoadUpdate`, `CardSaveUpdate`) is followed by its page's handlers (`MenuLoadOpen` to `MenuLoadDraw`; `MenuSaveOpen` to `MenuSaveDraw`, which is `MenuLoadDraw`'s code), and the save page's run across the old 8 KB cut at 0x8009F180 (`CardSaveUpdate` ended the old chunk_70b, `MenuSaveOpen` started chunk_71); nothing marks a file's end or start in between. Two objects: `RecordTableInsert` and `RecordTableSetOne` need `-fno-cse-follow-jumps`, which changes twelve of the card pages' functions; every other function builds with `-fmove-all-movables -fwritable-strings` | chunk_70b (was chunk_70's tail and chunk_71 to `func_800A0248`), chunk_71 (`RecordTableInsert`, `RecordTableSetOne`, `DbLoad`, the file's data and .sbss) |
 | 0x800A0558-0x800A164C | the game state (`-G0`) | `.data`, `.bss` | `-G0`, ends with `GameStateInit` | chunk_71b |
 | 0x800A164C-0x800A1BD0 | the loading screen (`LoadingSpinnerDraw`, `ShowPicture`), `GameInit`, the VRAM bank's table (`func_800A1B54`) | 0x800C9F14-0x800C9F38 (`gSpinnerSize`, `gDefaultPicture`, ...); .sbss 0x800CBF28-0x800CC4C0 (on 8: 0x108 bytes nothing reads, then `D_800CC030`) | `-G8` between two `-G0` files (docs/data_map.md, ".bss") | chunk_72 |
 | 0x800A1BD0-0x800A22F8 | the CD reader and the archive (`-G0`) | `.rodata` 0x800B7B20-0x800B7B48; `.data`, `.bss` `gCdReadHook` | `-G0`; `func_800A22F8` after it reads `D_800C9F34` with `$gp` | chunk_72d |
@@ -182,6 +183,48 @@ The boot executable is GCC 2.91.66 throughout, with one set of flags (`-O2 -G0 -
 | 0x801354FC-0x801365F8 | the CD, the archive (`LzssDecompress`, `LoadFile`, `FindEntry`, `OpenArchive`, `LoadEntry`), CRC-32, the sound bank, the display | `.rodata` 0x8014C398-0x8014C3F0; `.data` 0x8019D480-0x8019DB74 | starts after the static initializer; nothing inside it marks a boundary | chunk_01b |
 | 0x801365F8-0x80136B4C | the VLC decoder (GTE leading-zero counts) | `.data` 0x8019DB74-0x8019DC88 (the run/level table and its state) | hand-written and assembled: an object of its own (a `hasm` segment in config/sces.yaml) | asm/sces/vlc.s |
 | none | the language choice's sound bank and three pictures | `.data` 0x8019DC88-0x801BD884 | data only, after the decoder's | src/sces/resources.c |
+
+## What's left disassembled
+
+The game's code and data are C, except the hand-written parts below. All the
+rest is Sony's:
+
+**LANGIMG.DAT**
+
+- Sony's PsyQ libraries (lib_00 to lib_07): their functions
+  (`asm/langimg/nonmatchings/lib_*`) and their data, `.data`
+  (`data_800BCF5C`, libcard's `data_800C3C54`, `data_800C3C80` from libpad on,
+  and the 16 bytes at 0x800B8734 in `data.data.s`), `.sdata` (libgcc's
+  `__new_handler`, `sdata_800C9F40`), `.sbss` (`sbss_800CC4C0`: SNMAIN's and
+  lib_07's) and `.bss` (`bss_800D6150`, `bss_800DE378`, `bss_800DE420`,
+  `bss_800DE720`). `make sdk` links Sony's objects in their place. The two parts
+  that aren't Sony's, the developers' pad layer and the heap, are C
+  (docs/libraries.md, "Modules in C"), and SNMAIN's `__main` is Sony's assembly.
+- The constructor and destructor lists (`ctors.rodata.s`, `__CTOR_LIST__` and
+  `__DTOR_LIST__`). The linker built them in the original, and no linker script
+  makes them here (docs/decomp.md, "Linking").
+- The game's hand-written functions (config/langimg/handwritten.txt): chunk_61's
+  four strip drawers, chunk_65's `ClipPolygonPlane` and chunk_74c's six helpers.
+  The original assembled them, so they stay `INCLUDE_ASM` in their files. Also
+  `text_table.s`, the eight words at the start of `.text`: chunk_52's exception
+  regions (`DisplayInit`'s `.gcc_except_table`), written by hand relative to
+  `DisplayInit`.
+
+**SCES_030.37**
+
+- Sony's libraries (lib_00 to lib_10): their functions and data
+  (`data_801BD884`, `data_801BFE54`, `.sbss` `sbss` (SNMAIN's), `.bss` `bss`,
+  `bss_801CE780`, `bss_801CFDB8`). `make sdk` links them. The pad layer and the
+  heap are C here too.
+- `ctors.rodata.s` (one constructor, one destructor), as in the game.
+- The VLC decoder (`vlc.s`), hand-written and assembled in the original.
+
+The game's last strings that were `INCLUDE_RODATA` are C now: chunk_72c's
+`D_800B7B60` (with the empty string after it), chunk_73's `D_800B7BE8` and the
+boot executable's `D_8014C3C0`. Each is defined as a `char` array in `.rodata`
+under a name of its own (`_def`, labelled with the original's name). A `const`
+array would let GCC fold the text into each function that reads it as a literal
+of its own.
 
 The rows with "?" or "..." are still to be worked out; docs/data_map.md has
 the data of each region.

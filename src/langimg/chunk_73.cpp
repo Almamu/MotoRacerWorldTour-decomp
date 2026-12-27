@@ -186,7 +186,8 @@ extern "C" const char D_800B7BD4[8] __attribute__((section(".rodata"))) = "%s%s%
 // Unused (it follows the format above)
 extern "C" const char D_800B7BDC[] __attribute__((section(".rodata"))) = "bu%02x:%s";
 
-INCLUDE_RODATA("asm/langimg/nonmatchings/chunk_73", D_800B7BE8);
+// A card's root, the next functions' format
+extern "C" char D_800B7BE8_def[] asm("D_800B7BE8") __attribute__((section(".rodata"))) = "bu%02x:";
 
 extern "C" {
 CardFile *firstfile(char *name, CardFile *d);

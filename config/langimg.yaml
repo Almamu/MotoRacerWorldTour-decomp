@@ -132,8 +132,8 @@ segments:
       - [0x85938, cpp, chunk_67] # 80097128: the script's evaluator, the math and the vectors' operators (chunk_67 and chunk_68's head: one file)
       - [0x8873C, cpp, chunk_68b] # 80099F2C: main and the menus' code after it (chunk_68's tail)
       - [0x8998C, cpp, chunk_69] # 8009B17C: the menus' pages and bindings, to MenuDataStaticInit (chunk_69 and chunk_70's head: one file)
-      - [0x8BFB0, cpp, chunk_70b] # 8009D7A0: the memory card's pages (chunk_70's tail)
-      - [0x8D990, cpp, chunk_71] # 8009F180
+      - [0x8BFB0, cpp, chunk_70b] # 8009D7A0: the memory card's pages, the save and option pages (chunk_70's tail, chunk_71 to func_800A0248)
+      - [0x8EAAC, cpp, chunk_71] # 800A029C: the same file's end, -fno-cse-follow-jumps (RecordTableInsert to DbLoad)
       - [0x8ED68, cpp, chunk_71b] # 800A0558: the game state and the game's globals, a -G0 file (chunk_71's tail and chunk_72's head)
       - [0x8FE5C, cpp, chunk_72] # 800A164C: the loading screen and the start-up
       - [0x903E0, cpp, chunk_72d] # 800A1BD0: the CD reader and the archive, a -G0 file

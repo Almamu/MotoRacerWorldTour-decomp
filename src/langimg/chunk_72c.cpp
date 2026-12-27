@@ -218,7 +218,11 @@ int CardHwResult(void) {
     return gCardHwResult[0];
 }
 
-INCLUDE_RODATA("asm/langimg/nonmatchings/chunk_72c", D_800B7B60);
+// The card's paths' format (chunk_73 reads it), then an empty string nothing reads: this
+// file's last .rodata
+extern "C" char D_800B7B60_def[] asm("D_800B7B60")
+    __attribute__((section(".rodata"))) = "bu%02x:%s%s";
+extern "C" char D_800B7B6C[] __attribute__((section(".rodata"))) = "";
 
 extern "C" {
 extern char D_800B7B60[];

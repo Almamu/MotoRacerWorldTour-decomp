@@ -9899,6 +9899,13 @@ as done).
   the contents, not the array, and makes a fresh literal (in `.sdata`
   again): declare it `extern` before the function that reads it and
   define it after (chunk_65's `CdReadVolume`).
+  Where a function after the definition reads it, define the array
+  without `const` under a name of its own, labelled with the original's
+  (`char D_8014C3C0_def[] asm("D_8014C3C0") __attribute__((section(".rodata")))
+  = "...";`): the functions read the `extern` declaration, whose contents
+  GCC doesn't know (sces chunk_01b's `D_8014C3C0`, chunk_73's
+  `D_800B7BE8`; with `const` the boot executable's `.rodata` grew by a
+  second copy of the text).
 - **A local array's initializer is `.rodata`.** `int t[3] = {2, 1, 0};`
   is copied from an anonymous word triple in `.rodata` (three loads, three
   stores), which is what an unnamed `D_800B7B14` before a function is
