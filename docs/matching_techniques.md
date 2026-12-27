@@ -7680,11 +7680,13 @@ insn), the `sll` is first, as the original's. Either alone was worse
   Once a variable is pinned, values the original keeps in its register
   later can be written into it: `ParticlesDraw`'s product and half width
   into the pinned height (`h = scale * h; scale = h >> 15; h = w >> 1;`),
-  the screen position into the pinned ramp width (`GTE_MFC2(w, 14)`),
-  the depth into the OT depth's variable (set twice, so global). Each
-  write to a hard register also orders it after the reads of the old
-  value, which kept the half width's `sra` below the product's `mflo`
-  (group D98, 39 to 13 aligned).
+  the screen position into the ramp width `w`, the depth into the OT
+  depth's variable (set twice, so global). Each write to a hard register
+  also orders it after the reads of the old value, which kept the half
+  width's `sra` below the product's `mflo` (group D98, 39 to 13 aligned).
+  A reused variable that becomes global may no longer need its pin:
+  `w`, pinned to `$a3` before, kept `$a3` free, and a local's sign
+  extension then stopped taking the pin's register by suggestion (3 to 1).
 - **A macro's `do { } while (0)` weighs its temporaries.** GCC counts
   the `do` as a loop, so the references inside a macro written that way
   weigh as a loop's. chunk_55's `ADD_PRIM55` (the lwl/swl link, two

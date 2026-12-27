@@ -1258,10 +1258,10 @@ local-alloc.c.
 - The `MULSHIFT`'s step and shift read into locals before the height's
   load (the per-arm scale base): the same code (129).
 
-## Group D98: `ParticlesDraw` (45 to 11 aligned)
+## Group D98: `ParticlesDraw` (45 to 1 aligned)
 
-Still parked, 313 instructions. The loop body now matches except one
-temporary; what is left is in the prologue.
+Still parked, 313 instructions, 5 off by position: only the spilled `n`'s
+0 is stored in the wrong place. In order:
 
 - **The heights' `$v1`, from the second arm.** `h` is a global pseudo
   (set in both arms), so local alloc places each arm's `MULSHIFT`
@@ -1269,11 +1269,10 @@ temporary; what is left is in the prologue.
   `h` (live across the asm) then can't have. The original's second arm
   has the result in `$a0` and the temporary in `$a2`: `$v1` and `$a1`
   were taken there. `h` pinned to `$3` for the loop body (`register int
-  h asm("$3")`, the colour's `col` is `$3` too, their lives don't
-  overlap) takes `$v1` away from the asm's outputs: the result goes to
-  `$a0`, the temporary to `$a1` (reload then moves it, an earlyclobber
-  next to `age`'s `$a1`). Alone that reads 93: `e` takes `$a2`, which in
-  the original the temporary holds over `e`'s life.
+  h asm("$3")`; the colour's `col` is `$3` too, their lives don't
+  overlap) takes `$v1` away from the asm's outputs. Alone that reads 93:
+  `e` takes `$a2`, which in the original the temporary holds over `e`'s
+  life.
 - **The age past the middle a block-local** (`int a2 = age -
   d->m_mid;`, used by the arm's two `MULSHIFT`s): local alloc gives it
   `$a1`, so the earlyclobber temporary of the last `MULSHIFT` skips
@@ -1281,31 +1280,47 @@ temporary; what is left is in the prologue.
 - **The first arm's height loaded into `h`** (`h = d->m_b[0]; h +=
   MULSHIFT(...)`, the second arm's form): the result takes `$a0`, the
   original's `addu $v1, $v1, $a0` (39). Without the pin this was worse
-  (group D79/D84).
+  (groups D79, D84).
 - **The join's variables reused**, as the original's registers say: the
   product and the half width in `h` (`h = scale * h; scale = h >> 15; h
-  = w >> 1;`, the corners from `h`), so the half width's `sra` stays
-  after the product's `mflo` (it writes `$3`, which the `mult` reads) and
-  `ws` is gone (44 alone, the mfc2s still off); the screen position read
-  into the pinned `w` (`GTE_MFC2(w, 14)`, `$a3`, 29); the depth into
-  `z` (`GTE_MFC2(z, 19)`, `$a2`, the OT depth's register: one variable
-  set twice, a global pseudo, 19); and `x` as `w = (short)w;` (13). The
-  corners' `x1 = x + h` then ties to `h`'s `$v1`, the original's.
+  = w >> 1;`, the corners from `h`). The half width's `sra` then stays
+  after the product's `mflo`, because it writes `$3`, which the `mult`
+  reads. 44 alone, with the mfc2s still off. Then the screen position
+  read into `w` (`GTE_MFC2(w, 14)`, `$a3`, 29), the depth into `z`
+  (`GTE_MFC2(z, 19)`, `$a2`, the OT depth's register: one variable set
+  twice, a global pseudo, 19), and `x` as `w = (short)w;` (13). The
+  corners' `x1 = x + h` then ties to `h`'s `$v1`, as in the original.
 - **The loop's increments** as `e++, i--` (12): the pointers' `addiu`s
   before the counter's, the original's order.
 - **The colour's masks** (11): `fg`'s shift and `fr` in a `do { } while
   (0)` and `fg`'s mask after it, giving the original's `sra`, `sll`,
-  `andi` (fr), `andi` (fg). Other orders and splits: 12-14.
+  `andi` (fr), `andi` (fg). Other orders and splits read 12-14.
+- **The OT and packet loads out of their `do { } while (0)`** (group
+  D19's, 7): `gOtBuffer` is loaded into `$v0` first, then `cx`, `gOt`,
+  `gPacketNext`, as in the original. Of the 24 orders with and without
+  the `do`, the source order without it is best.
+- **The position's three loads first** (`int ax = e->m_pos.vx; ...; ax
+  -= cx; ...`, 6): `cx`'s reload then follows them.
+- **`lens` and the matrix address pinned to `$v0`** (3). Local alloc
+  first tries each quantity over a range two slots wider (the
+  `INSN_SCHEDULING` fake birth and death), and over that range the
+  matrix address still held `$v0`, so `lens` took `$a1`. Pinning `lens`
+  alone reads 9 (the matrix address moves). With the matrix address
+  pinned (`register MATRIX *mv asm("$2")`), group D73's `do` around the
+  rotation is no longer needed.
+- **`w` unpinned** (group D79's pin, 1). `w` is now also the screen
+  position, so it is a global pseudo, and `x`'s sign extension's
+  temporary (a local) doesn't tie to it. The temporary takes `$v0` and
+  `w` keeps `$a3`. Pinned, the temporary took the dying `$7` by
+  suggestion. `c`'s pin is still needed (9 without).
 - Removed: the `do { } while (0)` around `lens = cam->m_lens` (no change).
 
-Left: `x`'s sign extension (`sll $a3, $a3, 16` where the original's
-temporary is `$v0`: the temporary ties to the pinned `w`, which dies
-there); `lens` in `$a1` (the original's `$v0`: local alloc tries a range
-widened by two slots first, and over it the matrix address still holds
-`$v0`); `gOtBuffer`'s pointer in `$a0` with `cx`'s load after `gOt`'s and
-`gPacketNext`'s (the original loads the buffer into `$v0` first, then
-`cx`); the spilled `n`'s 0 stored before the loop's pointers; `cx`'s
-reload above `vy`/`vz`'s loads. Tried for the prologue on top, nothing
-kept: no `do` around the rotation (31), `lens` and `k` in a `do` (19,
-315 built), `gOtBuffer` through a block-local read before `cx` (99), or
-pinned to `$v0` (47), `lens` through a copy pinned to `$v0` (no change).
+Left: `n = 0`'s spill store, before `CTC2(0, 7)`, where the original
+stores it after the loop's pointers. Written after the CTC2s, the store
+goes where the original's is, but `n`'s life shrinks from 155 to 153
+insns. Its global-alloc priority (784) then passes `i`'s (778), and the
+two swap `$s3`/`$s4` (18-20 aligned). `i = 100` moved trades lives with
+`e` instead: after `e = ps->m_items` `i` is 177 (791, `e` 179). No
+other place between 178 and 179 was found. Also tried: `n` and `last`
+in one statement, `n` after `spr` or `last` (18-21), and `n = 0` in a
+`do` (66).
