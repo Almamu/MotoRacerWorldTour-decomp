@@ -486,3 +486,24 @@ loaded into `$v0` (the original's `$a2`; pinned there too, 84). chunk_57's
 `$s7`, `0x1000000` and `0xE1000200` one up, the tile pointer `$t7` for
 `$s2`), and the fading grid's `nx`, row copy and quads.
 
+
+## Group D81 (notes, nothing kept)
+
+`func_8008C884` (82 aligned, unchanged). chunk_61b doesn't include
+`match.h`, so `KEEP_LIVE` and the other macros compile there as calls (a
+`KEEP_LIVE(nx)` try came out 369 built). Include it before trying them.
+
+- **Why the fading grid's `nx` is spilled.** In the original, `nx` is in
+  `$fp`, the row offset's giv in `$s7` (copied to 0x18 at the inner
+  loop's entry), and `w` is a stack word reloaded through `$s4`. Ours
+  hoists the OT's address (`gOtArr61`, one `la`) into `$s7`. The giv
+  (priority 1429) then takes `$fp`, and `nx` (1101) is left on the stack
+  at 0x18. Without that hoist (plain `gOt` at the four links, the
+  original's `lui`/`lw` at each), `$s7` is free, but `w` (2773) takes
+  `$s4` and the giv is spilled instead (120 aligned, 367 built). So in
+  the original, `w` must have had no saved register left when global
+  alloc reached it, or `$s4` was busy over its life. The case-1
+  constants, also in saved registers, may be what keeps it busy.
+- `nx` as an `int` (no change), `nx = 0x200 / w2; nx++;` (93).
+
+Left: as D79.
