@@ -34,7 +34,7 @@ What git holds and what it doesn't:
 | Code                          | Compiler                           | Language |
 |-------------------------------|------------------------------------|----------|
 | `LANGIMG.DAT` (`src/langimg`) | GCC 2.95.2, PlayStation build      | C++      |
-| `LANGIMG.DAT`'s functions between the classes (`src/langimg` chunk_02 to chunk_12, chunk_13, chunk_14, chunk_15, chunk_16, chunk_17, chunk_18, chunk_19, chunk_20, chunk_21, chunk_22, chunk_23, chunk_24, chunk_26, chunk_27, chunk_28, chunk_29, chunk_30, chunk_31, chunk_32, chunk_33, chunk_34, chunk_35, chunk_36, chunk_37, chunk_38, chunk_39, chunk_40, chunk_41, chunk_42, chunk_43, chunk_44, chunk_45, chunk_45b, chunk_45c, chunk_46, chunk_47, chunk_48, chunk_49, chunk_50, chunk_51, chunk_52, chunk_53, chunk_54, chunk_55, chunk_56, chunk_57, chunk_58, chunk_59, chunk_60, chunk_61, chunk_62, chunk_63, chunk_64, chunk_65, chunk_66, chunk_67, chunk_68, chunk_69, chunk_70, chunk_71, chunk_72, chunk_73, chunk_74) | GCC 2.91.66, PlayStation build | C++ |
+| `LANGIMG.DAT`'s functions between the classes (`src/langimg` chunk_02 to chunk_12, chunk_13, chunk_14, chunk_15, chunk_16, chunk_17, chunk_18, chunk_19, chunk_20, chunk_21, chunk_22, chunk_23, chunk_24, chunk_26, chunk_27, chunk_28, chunk_29, chunk_30, chunk_31, chunk_32, chunk_33, chunk_34, chunk_35, chunk_36, chunk_37, chunk_38, chunk_39, chunk_40, chunk_41, chunk_42, chunk_43, chunk_44, chunk_45, chunk_45b, chunk_45c, chunk_46, chunk_48, chunk_49, chunk_50, chunk_51, chunk_52, chunk_53, chunk_54, chunk_55, chunk_56, chunk_57, chunk_58, chunk_59, chunk_60, chunk_61, chunk_62, chunk_63, chunk_64, chunk_65, chunk_66, chunk_67, chunk_68, chunk_69, chunk_70, chunk_71, chunk_72, chunk_73, chunk_74) | GCC 2.91.66, PlayStation build | C++ |
 | `LANGIMG.DAT`'s sound engine (`lib/sound`) | GCC 2.91.66, PlayStation build | C++ (or C) |
 | `SCES_030.37` (`src/sces`)    | GCC 2.91.66 (egcs 1.1.2), PlayStation build | C++      |
 | Sony's libraries in both (`lib/psyq`) | not identified yet ([libraries.md](libraries.md)) | C |
@@ -303,7 +303,7 @@ chunk_27's (`CModuleMenuStart`'s fourteen strings at 0x800C5994).
   that table's strings are named arrays defined before it (chunk_70's
   `gMenuHooks`, chunk_45c's sound names). Vtables are data too, written at
   the end of the file: a table of `{0, 0, fn}` entries in C (chunk_60,
-  chunk_47).
+  chunk_46).
 - **The map**, what's converted and what's left, and the tools that list
   who uses each label (`tools/data_map.py`) and draft and place a chunk's
   data (`tools/data_own.py`): [data_map.md](data_map.md).

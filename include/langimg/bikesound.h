@@ -68,7 +68,7 @@ extern BikeSoundVtEntry gBikeSoundVtable[], gBikeSoundAVtable[], gBikeSoundBVtab
 extern BikeSounds gBikeSounds[5]; // the race's bikes'
 extern int gBikeSoundsUsers;      // SfxStaticInit's count of gBikeSounds' users
 // gBikeSounds and the kinds' vtables declared small (an int), so each address
-// is one la (chunk_47)
+// is one la (chunk_46)
 extern int gBikeSoundsSmall asm("gBikeSounds");
 extern int gBikeSoundAVtableSmall asm("gBikeSoundAVtable");
 extern int gBikeSoundBVtableSmall asm("gBikeSoundBVtable");

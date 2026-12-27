@@ -228,7 +228,7 @@ void func_8006348C(Obj41 *o, int *a, int *b) {
     }
 }
 
-// A vector copied with all three loads first (chunk_47's VecCopyL)
+// A vector copied with all three loads first (chunk_46's VecCopyL)
 static inline void VecCopyL41(Vector3 *d, Vector3 *s) {
     int x = s->vx;
     int y = s->vy;

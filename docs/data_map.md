@@ -74,7 +74,8 @@ changed.
     and chunk_29's) end one file; chunk_27's data is interleaved before;
   - 26/27 interleave (26's strings, 27's words, 26, 27's strings, 26's vtable,
     27, 26); so do 28/29/37 and 38/39/27/40;
-  - 46/47 were one file (below);
+  - 46/47 were one file (below): one source now, chunk_46 (0x8006D388-0x8007142C;
+    chunk_47 is gone), its data 0x800C7F90-0x800C8454 one segment;
   - the trick names (0x800C72F0-0x800C751C, read by chunk_57's
     `func_80083D40`) sit between chunk_39's and chunk_40's data: defined in
     that file, not chunk_57's, so they wait for the 38/39/40 group;
@@ -121,15 +122,17 @@ changed.
     table's, since a named array is emitted at its definition and a literal
     when the table is: chunk_70's `gMenuHooks` and `gMenuActions`, chunk_45c's
     sound names, banks and bike sets. A table with no shared string takes
-    literals (chunk_70's `gMenuCallbacks`, chunk_47's `gSfxVolumeGroups`).
+    literals (chunk_70's `gMenuCallbacks`, chunk_46's `gSfxVolumeGroups`).
 - **Vtables are written at the end of the file** (GCC 2 emits them in
   `finish_file`), after all of the file's other data. As data they're plain
   tables in C: `{0, 0, 0}` then `{0, 0, fn}` per entry (chunk_60's
-  `gOtBufferBaseVtable`, chunk_47's bike sounds'). This is how 46/47 shows
+  `gOtBufferBaseVtable`, chunk_46's bike sounds'). This is how 46/47 shows
   as one file: chunk_46's tables, chunk_47's variables, then the vtables of
-  the bike sound classes, whose functions are all chunk_46's. The vtables
-  are defined in chunk_47 for now (the two objects are adjacent, so the bytes
-  are the same); merging the two sources is a cleanup.
+  the bike sound classes, whose functions are all chunk_46's. The two are one
+  source now (chunk_46): chunk_46 had no flags of its own and matches with
+  chunk_47's `-fmove-all-movables -fwritable-strings` (it has no literals);
+  the bike's structs the two declared (Ride46/Bike46, Mdl47/Bk47) are one
+  layout, and `gSinCosTable` one declaration.
 - **An unlabelled string is a string.** splat puts a string nothing reads
   under the label before it (`D_800C53D4: .asciz "f_oval%d (1)"`, `.asciz ""`
   at 0x800C53E4): in C it's an array of its own, not part of the first
@@ -142,7 +145,7 @@ changed.
   declaration the code had: `SceneHook gOptionHooks_def[] asm("gOptionHooks")
   = {...};` after `extern SceneHook gOptionHooks[];` (chunk_70), the same for
   a global declared as a scalar but defined as an array (chunk_45c's
-  `gSfxVolumes`, chunk_47's `D_800C838C`, chunk_56's `D_800C8AC4_la`,
+  `gSfxVolumes`, chunk_46's (was chunk_47's) `D_800C838C`, chunk_56's `D_800C8AC4_la`,
   chunk_35's tables).
 - **Words splat named as symbols.** splat writes a small number some code
   loads as an address as a symbol (`.word D_13`, in gSfxRaceNames): it's a
@@ -159,7 +162,7 @@ changed.
 | #1224 | chunk_00, 02, 02d, 06, 46, 48, 53, 55, 58 (0x800C8B58 tables), 65, 67 (tables and initialized globals) |
 | #1223 | chunk_70 (the menu bindings: 0x800C94D0-0x800C9BF8), chunk_45c (sound names, banks, reverbs and its globals: 0x800C7764-0x800C7F90), chunk_60 (packet globals, vtables, settings: 0x800C8C6C-0x800C8D34), chunk_47 (0x800C8388-0x800C8454) |
 | #1227 | chunk_21 (0x800C4D88-0x800C4E14), chunk_23 (0x800C4E54-0x800C4F70, with CModule's vtable), chunk_29 (its record formats, to 0x800C6488), chunk_34 (0x800C6818-0x800C68AC) |
-| this PR | chunk_24, the game menu's file (0x800C4F70-0x800C56B0: 22 strings read once as literals, the rest named, both vtables and `D_800C54B8`) |
+| #1229 | chunk_24, the game menu's file (0x800C4F70-0x800C56B0: 22 strings read once as literals, the rest named, both vtables and `D_800C54B8`) |
 
 ## Left in the per-file data
 
