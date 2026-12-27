@@ -290,8 +290,8 @@ extern "C" {
 // Two local statics' guards and the statics, the planes' normals (their constructors empty,
 // so only the guards are set). The normals are declared small, so their addresses are one la
 // each (with split addresses the second guard's delay slot takes the lui)
-extern int D_800C8454, D_800C8458;
-extern int D_800CB850, D_800CB860;
+extern int gTrackAroundGuard1, gTrackAroundGuard2;
+extern int gTrackAroundNormal1, gTrackAroundNormal2;
 }
 
 static inline Vector3 *SetVec48(Vector3 *v, int x, int y, int z) {
@@ -346,16 +346,16 @@ int TrackPointsAround(Vector3 p, TrackPathPoint *a, TrackPathPoint *b) {
 
             PlaneInit(&p1);
             PlaneInit(&p2);
-            if (!D_800C8454) {
-                D_800C8454 = 1;
+            if (!gTrackAroundGuard1) {
+                gTrackAroundGuard1 = 1;
             }
-            if (!D_800C8458) {
-                D_800C8458 = 1;
+            if (!gTrackAroundGuard2) {
+                gTrackAroundGuard2 = 1;
             }
-            p1.m_n = (Vector3 *)&D_800CB850;
+            p1.m_n = (Vector3 *)&gTrackAroundNormal1;
             PlaneSet(&p1, &n1, &f1);
             if (PlaneDistXZ(&p1, &p) <= 0) {
-                p2.m_n = (Vector3 *)&D_800CB860;
+                p2.m_n = (Vector3 *)&gTrackAroundNormal2;
                 PlaneSet(&p2, &n2, &b1);
                 r = PlaneDistXZ(&p2, &p) >= 0;
             }
@@ -1468,8 +1468,8 @@ int TrafficBrakeBehind(Traffic *g, RaceEntry *b, Track *c) {
 
 /* The AI's tables, this file's .data (0x800C8454): defined under second names, as the
  * functions read them through the one-int declarations above */
-int D_800C8454 = 0;
-int D_800C8458 = 0;
+int gTrackAroundGuard1 = 0;
+int gTrackAroundGuard2 = 0;
 int gTrafficPatternCarsDef[5] __asm__("gTrafficPatternCars") = {1, 1, 1, 2, 2};
 int gTrafficPatternLanesDef[5] __asm__("gTrafficPatternLanes") = {1, 2, 2, 2, 2};
 int gTrafficScriptLaneDef[6] __asm__("gTrafficScriptLane") = {0, 1, 0, 0, 0, 1};
@@ -1496,6 +1496,6 @@ int gTrafficLaneSpeedDef[4] __asm__("gTrafficLaneSpeed") = {0x1E000, 0x28000, 0x
  * 16 bytes (a Vector3 and a word), each on 8, under names of their own (the
  * code reads them through its int declarations above). */
 extern "C" {
-int D_800CB850_def[4] __asm__("D_800CB850");
-int D_800CB860_def[4] __asm__("D_800CB860");
+int gTrackAroundNormal1Def[4] __asm__("gTrackAroundNormal1");
+int gTrackAroundNormal2Def[4] __asm__("gTrackAroundNormal2");
 }

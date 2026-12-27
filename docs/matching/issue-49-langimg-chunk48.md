@@ -27,7 +27,7 @@ One file, `src/langimg/chunk_48.cpp`, 0x8007142C-0x8007345C.
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, small
-globals `D_800C8454` and `D_800C8458`.
+globals `gTrackAroundGuard1` and `gTrackAroundGuard2`.
 
 ## Notes
 
@@ -128,9 +128,9 @@ globals `D_800C8454` and `D_800C8458`.
     GCC returned a constant 0.
   - `VecShlTo` is declared `void`, which puts the copy after it in
     `$v0`, `$v1`.
-  - `D_800C8454` and `D_800C8458` are two local statics' guards (their
+  - `gTrackAroundGuard1` and `gTrackAroundGuard2` are two local statics' guards (their
     constructors are empty, so only the guards are set). The statics
-    themselves, `D_800CB850` and `D_800CB860`, are the planes' normals.
+    themselves, `gTrackAroundNormal1` and `gTrackAroundNormal2`, are the planes' normals.
     They are declared as small `int`s so that each address is one `la`.
     Split, the second guard's `bnez` delay slot took the `lui`.
     `-mno-split-addresses` does that too, but it breaks `TrafficCarSpawn`

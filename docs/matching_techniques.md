@@ -958,8 +958,8 @@ The sign of it can be a delay slot: with split addresses the filler puts a
 **Case:** chunk_48's `TrackPointsAround` sets two planes' normals to two
 statics' addresses after their guards (`if (!g) g = 1;`, a local static
 with an empty constructor); split, the second guard's slot took
-`lui %hi(D_800CB850)`. `extern int D_800CB850, D_800CB860;` (`(Vec48
-*)&D_800CB850`) matched it, where `-mno-split-addresses` broke three of
+`lui %hi(gTrackAroundNormal1)`. `extern int gTrackAroundNormal1, gTrackAroundNormal2;` (`(Vec48
+*)&gTrackAroundNormal1`) matched it, where `-mno-split-addresses` broke three of
 the chunk's other functions. An unconditional `j` does the same: chunk_61's
 `TrackCamUpdate` jumps to the end of its switch, where the first call passes
 the racer `gFrustum`; as `char gFrustum[]` the slot took its `lui`, as
