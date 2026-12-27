@@ -559,3 +559,41 @@ folds it into `q2 + 8`.
   itself moves to `$v0` (43). `q2` pinned to `$v1` instead: 257 built,
   the original's length, but its step `q2 += 4` then goes through a
   copy in `$v0` (32).
+
+## Group D76: `MenuBdVitesseDraw` (24 aligned, unchanged)
+
+The curve's last step (`addu $v0, $v1, $zero; addiu $v0, $v0, 8`, group
+D75's reload_cse copy) needs the step's load of `gPacketNext` to reach
+reload as a plain `(mem gPacketNext)`.
+
+- **cse2 is the pass that folds it.** With `-fno-rerun-cse-after-loop`
+  (a diagnostic, not a fix) the step comes out as the original's, copy
+  and all (98 off for the whole function, the rest moving). The
+  `ADD_PRIM69` `do { } while (0)` ends cse1's block at its
+  `NOTE_INSN_LOOP_END`, so cse1 never folds the load; cse2 runs with
+  `after_loop` set, ignores the loop notes, and replaces it with `q2`
+  (`(set 223 216)` in the `-dt` dump). A volatile asm between the link
+  and the step doesn't stop cse2 in this compiler: `KEEP_LIVE(x)`, a
+  bare `__asm__ volatile("")` and `__asm__ volatile("" : : )` all leave
+  the fold (24, or 37 with two `KEEP_LIVE`s; also checked on a small
+  test function).
+- **A `const` asm alias** (`extern u8 *const gPacketNextC
+  asm("gPacketNext");`, `gPacketNext = gPacketNextC + 8;`): the loop pass
+  hoists the unchanging load out of the loop (35; with a `KEEP_LIVE` 33;
+  set in a `do`, 61).
+- **A non-`const` asm alias**: the load survives CSE (another symbol),
+  but reload_cse doesn't see it as the stored `gPacketNext` either, so
+  it stays an `lw` (258 built, 25; with a `KEEP_LIVE` or a barrier before
+  it, 22).
+- **A volatile read** (`*(u8 *volatile *)&gPacketNext + 8`): an `lw`
+  too (reload_cse leaves volatile memory alone), 258 built, 25; through
+  `q2` (`q2 = *(u8 *volatile *)&gPacketNext; q2 += 2;`) 48.
+- **A memory clobber** (`__asm__ volatile("" : : : "memory")`, no
+  instruction) before the step: the load survives cse2 too, but the
+  clobber also empties reload_cse's table, so again an `lw` (22).
+- `u8 **pn = &gPacketNext;` at the top and the step through it: 48-52
+  (GCSE propagates the constant, and the rest moves).
+
+So the original's load survived cse2 with nothing in between that also
+flushes reload_cse: not a volatile asm, not a memory clobber, not
+another symbol. Left as D75 left it.
