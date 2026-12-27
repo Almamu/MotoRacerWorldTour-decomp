@@ -930,3 +930,37 @@ The original has `pa` in `$s1` ahead of the globals `d` and `k`, with
 runs first. Then the tie failed because `pa` already had a quantity, or
 because the chain's last temporary wasn't a local candidate. A shape
 with either, at no instruction cost, isn't found yet.
+
+## Group D99: `ParticlesEmit` (8 aligned, unchanged)
+
+Tries, nothing kept. Each one keeps the chain's last temporary out of
+`pa`'s quantity (#1194's lever for a sum tied to the operand that dies
+in it).
+
+- **`KEEP_LIVE` on the chain's value** (`int t96 = k * 96; pa = (u8
+  *)(t96 + (int)ps); KEEP_LIVE(t96);`): the tie is gone. The chain is
+  computed in `$v0` and the `addu` goes into `$s1` (`pa`), as in the
+  original. But the asm is a barrier, so the spread's tail (`mflo`, the
+  `sra`s) and the timer's load stay above the chain. And the spread's
+  counter moves from `$t0` to `$v1`, and `k`'s `sra` from `$v1` to
+  `$t0`: 40 aligned. `KEEP_LIVE(pa)`, `KEEP_LIVE(k)` or `KEEP_LIVE_G(pa)`
+  right after the sum also read 40, and `KEEP_LIVE(ps)` reads 60. With
+  `KEEP_LIVE(t96)` after `VecAddCopy06`, `t96` lives across the call
+  (339 built, 100).
+- **The chain's value pinned** (`register int t96 asm("$2") = k * 96;`):
+  the chain is in `$v0` and the `addu` in `$s1`, with no barrier. But
+  the timer's load then takes `$v1`, above the chain, and the spread's
+  counter and `k`'s `sra` swap `$t0`/`$v1` as above: 33 aligned. Pinned
+  to `$v1` or `$a0`: 31-34. With `k * 3` pinned instead, 34. With `dt`
+  moved after the sum, before `k`'s read or before the sum, 35 (the
+  loop's `la`/divisor constant swap of group D95 again). With `dt` after
+  `VecAddCopy06`, 140.
+- **The sum's operands swapped** (`(int)ps + k * 96`, or `(u8 *)ps + k *
+  96`): the same 8 aligned. The commuted operand is tied too, and the
+  `addu` reads `$t5, $s1` the other way round.
+
+So breaking the tie alone is not enough. Whenever the chain has a
+quantity of its own, the spread's counter takes `$v1`, where the
+original has it in `$t0`. In the original, `k`'s load and the chain sit
+inside the spread's tail (between its `sh`s). So the lives that local
+alloc sees there are not ours.
