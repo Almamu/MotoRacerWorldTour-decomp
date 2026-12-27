@@ -1221,3 +1221,11 @@ VtEntry gDisplayBaseVtable_def[15] __asm__("gDisplayBaseVtable") = {
     VT_FUNC(DisplayBaseFreePackets),
     VT_FUNC(DisplayBaseSelectScreen),
 };
+
+/* The end of the display table's file (DisplayTableStaticInit, its static
+ * initializer, ends it): its uninitialized globals, in this order, this file's
+ * .sbss (0x800CBC90; docs/data_map.md, ".bss"). */
+extern "C" {
+int gDisplayTableRefs_def asm("gDisplayTableRefs");
+DisplayTable gDisplayTable_def asm("gDisplayTable");
+}

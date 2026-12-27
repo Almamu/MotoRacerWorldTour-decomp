@@ -1,4 +1,5 @@
 #include "common.h"
+#include "match.h"
 #include "langimg/font.h"
 #include "langimg/cobjet.h"
 #include "mulshift.h"
@@ -279,3 +280,18 @@ void func_8006BB9C(AnimChan *c, int a) {
     c->m_08 = 0x3AE;
     c->m_0C = 0x333;
 }
+
+/* The end of the HUD's file (chunk_44c and this chunk up to HudStaticInit,
+ * its static initializer): its uninitialized globals, this file's .sbss
+ * (0x800CB478; docs/data_map.md, ".bss"), defined under names of their own so
+ * the order is theirs: gHudTexts and gHudSprites on 8 after a word. */
+extern "C" {
+HudList *gHud_def asm("gHud"); // the items shown
+HudTextPool gHudTexts_def asm("gHudTexts");
+int gHudSpriteUsers_def asm("gHudSpriteUsers");
+HudSprite gHudSprites_def[4] asm("gHudSprites");
+int gHudUsers_def asm("gHudUsers");
+}
+// gHudTexts' m_items, as chunks 44c and 45 read it
+__asm__(".globl gHudTextItems");
+SECOND_NAME("gHudTextItems", "gHudTexts + 4");

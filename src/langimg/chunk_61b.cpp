@@ -1,4 +1,5 @@
 #include "common.h"
+#include "match.h"
 #include "psyq.h"
 #include "langimg/frame.h"
 #include "langimg/display.h"
@@ -526,3 +527,44 @@ void func_8008D148(int *d, int n) {
         *d++ = 0;
     }
 }
+
+/* chunk_61's and this chunk's .sbss (0x800CBDC8), one file's: their words
+ * interleave, defined here, under names of their own so the order is theirs
+ * (docs/data_map.md, ".bss"). From 0x800CBDF8, six vectors of four words (x,
+ * y, z and a fourth nothing reads), each on 8; chunk_61 reads their x, y and
+ * z by names of their own. */
+extern "C" {
+short D_800CBDC8_def asm("D_800CBDC8");
+short D_800CBDCA_def asm("D_800CBDCA");
+int D_800CBDCC_def asm("D_800CBDCC");
+int D_800CBDD0_def asm("D_800CBDD0");
+int D_800CBDD4_def asm("D_800CBDD4");
+int D_800CBDD8_def asm("D_800CBDD8");
+int D_800CBDDC_def asm("D_800CBDDC");
+int D_800CBDE0_def asm("D_800CBDE0");
+int D_800CBDE4_def asm("D_800CBDE4");
+int D_800CBDE8_def asm("D_800CBDE8");
+int D_800CBDEC_def asm("D_800CBDEC");
+int D_800CBDF0_def asm("D_800CBDF0");
+int D_800CBDF4_def asm("D_800CBDF4");
+int D_800CBDF8_def[4] asm("D_800CBDF8");
+int D_800CBE08_def[4] asm("D_800CBE08");
+int D_800CBE18_def[4] asm("D_800CBE18");
+int D_800CBE28_def[4] asm("D_800CBE28");
+int D_800CBE38_def[4] asm("D_800CBE38");
+int D_800CBE48_def[4] asm("D_800CBE48");
+}
+__asm__(".globl D_800CBDFC, D_800CBE00, D_800CBE0C, D_800CBE10, D_800CBE1C, D_800CBE20, "
+        "D_800CBE2C, D_800CBE30, D_800CBE3C, D_800CBE40, D_800CBE4C, D_800CBE50");
+SECOND_NAME("D_800CBDFC", "D_800CBDF8 + 4");
+SECOND_NAME("D_800CBE00", "D_800CBDF8 + 8");
+SECOND_NAME("D_800CBE0C", "D_800CBE08 + 4");
+SECOND_NAME("D_800CBE10", "D_800CBE08 + 8");
+SECOND_NAME("D_800CBE1C", "D_800CBE18 + 4");
+SECOND_NAME("D_800CBE20", "D_800CBE18 + 8");
+SECOND_NAME("D_800CBE2C", "D_800CBE28 + 4");
+SECOND_NAME("D_800CBE30", "D_800CBE28 + 8");
+SECOND_NAME("D_800CBE3C", "D_800CBE38 + 4");
+SECOND_NAME("D_800CBE40", "D_800CBE38 + 8");
+SECOND_NAME("D_800CBE4C", "D_800CBE48 + 4");
+SECOND_NAME("D_800CBE50", "D_800CBE48 + 8");

@@ -305,11 +305,14 @@ segments:
       - { start: 0xB8758, type: .sbss, vram: 0x800CA960, name: chunk_07c }
       - { start: 0xB8758, type: sbss, vram: 0x800CAB68, name: sbss_800CAB68 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CB428, name: chunk_41 }
-      - { start: 0xB8758, type: sbss, vram: 0x800CB478, name: sbss_800CB478 }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CB478, name: chunk_45 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CB5D0, name: chunk_46 }
-      - { start: 0xB8758, type: sbss, vram: 0x800CB850, name: sbss_800CB850 }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CB850, name: chunk_48 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CB870, name: chunk_49b }
       - { start: 0xB8758, type: sbss, vram: 0x800CB88C, name: sbss_800CB88C }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CBC90, name: chunk_51 }
+      - { start: 0xB8758, type: sbss, vram: 0x800CBC98, name: sbss_800CBC98 }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CBDC8, name: chunk_61b }
       - { start: 0xB8758, type: .sbss, vram: 0x800CBE58, name: chunk_64 }
       - { start: 0xB8758, type: sbss, vram: 0x800CBE6C, name: sbss_800CBE6C }
       - { start: 0xB8758, type: .sbss, vram: 0x800CBE80, name: chunk_65 }
@@ -317,6 +320,8 @@ segments:
       - { start: 0xB8758, type: .sbss, vram: 0x800CBE98, name: chunk_70 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CBF18, name: chunk_71 }
       - { start: 0xB8758, type: sbss, vram: 0x800CBF24, name: sbss_800CBF24 }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CC030, name: chunk_72 }
+      - { start: 0xB8758, type: sbss, vram: 0x800CC4C0, name: sbss_800CC4C0 }
       # .bss: the CD audio library's (chunk_01b, linked early), the game's, the libraries'
       - { start: 0xB8758, type: .bss, vram: 0x800CC4CC, name: chunk_01b }
       - { start: 0xB8758, type: .bss, vram: 0x800CC698, name: chunk_07c }

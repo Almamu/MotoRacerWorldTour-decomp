@@ -375,14 +375,28 @@ chunk_65 (the VRAM bank's entries, 0x800CBE80-0x800CBE90), chunk_70
 declares first, the users counts, `gBikeSounds`, then `gSfxBike`, declared
 in bikesound.h after them: the race's bike, which picks the bikes' sounds),
 chunk_71 (0x800CBF18-0x800CBF24: `gSndPreviewVolume`, a short, then a word
-nothing reads, `D_800CBF1C`, then `D_800CBF20`).
+nothing reads, `D_800CBF1C`, then `D_800CBF20`), chunk_45 (the HUD's file,
+chunk_44c and chunk_45 up to its static initializer `HudStaticInit`:
+0x800CB478-0x800CB5D0, `gHud`, `gHudTexts` on 8, its `m_items` read as
+`gHudTextItems`, `gHudSpriteUsers`, `gHudSprites` on 8, `gHudUsers`),
+chunk_48 (0x800CB850-0x800CB870: two 16-byte normals only it reads), chunk_51
+(the display table's file, which `DisplayTableStaticInit` ends:
+`gDisplayTableRefs`, `gDisplayTable`, 0x800CBC90-0x800CBC98), chunk_61b
+(0x800CBDC8-0x800CBE58, chunk_61's and chunk_61b's interleaved words: from
+0x800CBDF8 six vectors of four words on 8, whose fourth words nothing reads:
+the "unread" labels there were their padding and fourth words) and chunk_72
+(the loading screen's `D_800CC030`, 0x800CC030-0x800CC4C0: 292 pointers,
+`func_800A1B54` fills 163; one array fits the space with no padding, and
+other chunks' names for its entries are second names).
 
 Not yet, and why: 0x800CBF24-0x800CC030 is 0x10C bytes nothing reads
 (chunk_71's data loader's, whose code ends with `DbLoad`, or the loading
-screen's); 0x800CC030-0x800CC4C0 is the loading screen's (chunk_72, from
-`func_800A164C`: its `func_800A1B54` fills `D_800CC030` with 163 pointers
-into the VRAM bank, 0x28C bytes, and chunks from 02 to 69 read entries of
-it by their own names), not converted yet.
+screen's), and 0x800CB88C-0x800CBC90 0x404 more (the animations' file's,
+chunk_49b-51, or chunk_50's): their sizes and owners are guesses. The sound
+engine's (0x800C9F48-0x800CA7D0: chunk_00/00b/00c interleave), the matrix
+stack's (chunk_02b-03), 0x800CAB68-0x800CB428 (chunks 23-38 interleaved) and
+0x800CBC98-0x800CBDC8 (the fonts', the dashboard's, `gOt`...: chunks 55-63)
+need their files worked out first.
 
 **What goes in `.bss`.** Not size alone (the game's `.bss` has 4-byte
 words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
