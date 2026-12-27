@@ -481,3 +481,26 @@ $v1, $zero`). Written as if/else instead, there's no cross-jump (1177
 built), but the shape is different (82). A temporary of its own, or the
 ternary spelled out: no change (81). Also left are the kind arms' and the
 `m_3F4` block's vector-address order.
+
+## Group D71d: `func_8004D734` (notes, nothing kept, 81 aligned)
+
+- **What jump2 merges.** After reload (`-dg`) the kind 1 arm's clamp reads
+  `v1 = 200` (hoisted above `slt 201`), `beqz` to the join, `v1 = a1`, a
+  jump to the join, the -150 block, then the join (`a1 = v1`, a jump to
+  the shared `m_158` block). The kind != 0 arm has the same layout. In
+  `-dJ` the kind 1 arm's `beqz` goes to the kind != 0 arm's `v1 = 200`
+  (label 3607), and its -150 block jumps to the kind != 0 arm's join. The
+  original keeps both arms whole, each ending `L: j lim; addu $a1, $v1,
+  $zero` with `v1 = -150` in the first branch's slot (dbr took it from the
+  target).
+- **Tried, per arm** (if/else into a temporary, the inner test as `k <=
+  200` / `k < 201` / `?:`, the default set first, the clamp around the
+  product): a temporary with if/else in the kind 1 arm reads 79 (1176
+  built), but its 200 test branches the other way (`bnez` with `v1 = a1`
+  falling through). In the kind != 0 arm it reads 80. With the clamp
+  written around the product (`k = CLAMP30(slope * 160 / 4096, -100,
+  200);`), or the kind != 0 arm as `if (k < -100) k = -100; else k = k >
+  200 ? 200 : k;`, it reads 83-88, and 498-505 by position (1175 built).
+  The kind 1 arm then has the original's code down to its last branch,
+  but its two-instruction tail still merges into the kind != 0 arm's
+  (`a1 = v1; j`). Nesting the two arms under `kind != 0` reads 100.

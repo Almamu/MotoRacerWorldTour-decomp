@@ -541,3 +541,8 @@ arms, the original's `$v0`/`$t0` and `$a1`/`$a0`: one variable per arm reads
 worse, 178-231); and the model face loop's hoisted constants and its address
 order (the original computes the four indices before the three additions;
 written so it reads 143). Without the four `KEEP_LIVE`s it reads 144.
+
+After #1152: moving the copy `q = p` above the `p[1]` store, where the
+original schedules it (in the `lw $t9`'s delay, before `sw $t9, -0x20`),
+reads 137 (792 built) with the store's `do` kept and 199-201 without it.
+In the quad arm alone it doesn't change anything (136).
