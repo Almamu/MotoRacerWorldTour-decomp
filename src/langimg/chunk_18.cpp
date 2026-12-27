@@ -2079,8 +2079,8 @@ void SceneSetLayer(Scene *s, int mode, SceneLayerSet *p) {
 }
 // and item in each other's registers.
 extern "C" {
-extern int gSceneKeyTaken[2]; // by player: its press or back key handled this frame
-extern int D_800CBCA8;        // the light's position (three words, to 0x800CBCB0)
+extern int gSceneKeyTaken[2];     // by player: its press or back key handled this frame
+extern int D_800CBCA8;            // the light's position (three words, to 0x800CBCB0)
 extern char gLightMotionName[];   // "LightMotion"
 extern char gHookCloseFormat[];   // "%sCLOSE"
 extern s8 gEmptyName[];           // ""

@@ -17,11 +17,8 @@
 #include "langimg/cobjet.h"
 #include "mulshift.h"
 #include "langimg/vtable.h"
-<<<<<<< HEAD
 #include "langimg/replay.h"
-=======
 #include "langimg/loading.h"
->>>>>>> 86dbd24 (gVrmTable: the VRAM bank's chunks by index, declared once in loading.h)
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses: the race module's start-up,
  * chunk_37's tail and chunk_38's head (docs/source_files.md; docs/matching/issue-38-langimg-chunk37.md,

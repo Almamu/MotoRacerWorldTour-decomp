@@ -34,7 +34,6 @@ void EnvMapSetMatrix(Spr17 *o);     // chunk_54c
 void MatRotationSV_17b(void *a, SVECTOR *v);
 // cobjet.h's D_800CBCA0 (an int there) as the sprite it is here
 extern Spr17 D_800CBCA0_spr __asm__("D_800CBCA0");
-// The clut, read as an array: its high half then has a register of its own (lui $v0, lw $a2)
 }
 
 static inline void VecCopyL17(Vector3 *d, Vector3 *s) {
