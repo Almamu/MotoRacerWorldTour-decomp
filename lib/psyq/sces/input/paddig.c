@@ -1,7 +1,7 @@
 /* The boot executable's copy of the developers' pad layer (docs/libraries.md):
  * port p's buttons, if its controller's type is one the modes taken allow
- * (the game's func_800B01A0). Not Sony's code; GCC 2.8.1, as the Makefile
- * says. */
+ * (the game's func_800B01A0), and both ports' together. Not Sony's code; GCC
+ * 2.8.1, as the Makefile says. */
 
 #include "input.h"
 
@@ -46,4 +46,22 @@ unsigned short *func_8013ECC8(int port, int digital) {
     lo = p->data[0];
     D_801CE6F8 = ~(hi | lo);
     return &D_801CE6F8;
+}
+
+/* Both ports' buttons: port 1's in the high half, port 0's in the low. */
+int func_8013ED84(void) {
+    unsigned short *p;
+    int bits;
+
+    p = func_8013ECC8(1, 0);
+    bits = 0;
+    if (p != 0) {
+        bits = *p;
+    }
+    bits <<= 16;
+    p = func_8013ECC8(0, 0);
+    if (p != 0) {
+        bits |= *p;
+    }
+    return bits;
 }
