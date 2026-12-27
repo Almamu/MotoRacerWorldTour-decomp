@@ -25,6 +25,10 @@ data, `.sbss`) and the evidence, and which source holds it now.
   0x40FF40, 0xA0A0A0`) starts some files' data, vtables end it; a file's
   literals and file-local tables are read by its own code (a global another
   file reads proves nothing). docs/data_map.md has the details.
+- **Jump tables** are on 8 within their file (GCC's `.align 3`), so two of
+  one file are a multiple of 8 bytes apart in `.rodata`; one 4 bytes off
+  from the table before it starts another object (splat prints these as
+  "jumptables that are not aligned properly file-wise": chunk_56/57).
 - **`-G0`** files (docs/data_map.md, ".bss"): code that doesn't change when
   built with `-G0` while its neighbours do.
 - **Flags**: the parts of one file must build with one set of flags. Where
@@ -96,8 +100,10 @@ Addresses are `.text`; data is the per-file `.sdata` unless said otherwise.
 | 0x80077BE4-0x80079078 | the display table | 0x800C885C-0x800C88FC (ends with `gDisplayBaseVtable`); .sbss 0x800CBC90-0x800CBC98 | ends with `DisplayTableStaticInit`; matches without `-fexceptions` | chunk_51 (was chunk_51's middle) |
 | 0x80079078-0x80079AE4 | the display (`gDisplayVtable`, `Display*`): its constructor, destructor, set-up, environments, callbacks and frame (`-G0`) | `gDisplayVtable`, `.rodata` 0x800B77E0-0x800B7858 (every other vtable is per-file data); `.data` 0x800B8868 | starts after `DisplayTableStaticInit`; the vtable names `DisplayDelete` and `DisplaySetup` with the old chunk_52's functions, and chunk_51's `.rodata` was only that vtable; `DisplayInit` to `DisplaySetup` come out the same at `-G0`, and chunk_52 the same with `-fexceptions` (`DisplayInit`'s cleanup needs it) | chunk_52 (was chunk_51's tail and chunk_52) |
 | 0x80079AE4-0x8007F2AC | the drawing code: meshes and faces through the GTE, by kind of primitive | 0x800C88FC-0x800C89D0 (the drawing loops by kind, the UVs' and colour's words); .sbss `D_800CBC98` (the static initializer's count) | `-G8` after the `-G0` file; ends with `func_8007F294`, a static initializer (was chunk_55's first function). No one set of flags builds it: the old chunk_53 and 54 change with `-fno-gcse`, which chunk_54c needs, and chunk_52a, 53 and 54 with unsplit addresses, which chunk_54b needs. Two objects: `-fmove-all-movables` for the first, `-fmove-all-movables -fno-gcse -mno-split-addresses` for the rest (neither of 54c and 54b changes with the other's flag) | chunk_52a (was chunk_52a, 52b, 53, 54) and chunk_54c (was chunk_54c, 54b and chunk_55's head) |
-| 0x8007F2AC-... | the fonts | 0x800C89D0-0x800C89F4 | after the static initializer | chunk_55 (without its first function now) |
-| ...-0x80086A38 | the race panel, the dashboard, ... | 0x800C89F4-... (interleaved: 56/57/58) | ends with `func_800869E4`, a static initializer | chunk_56, 57, 58's head |
+| 0x8007F2AC-0x80081270 | the fonts | 0x800C89D0-0x800C89F4 | after the static initializer; the race panel's data follows its own | chunk_55 (without its first function now) |
+| 0x80081270-0x800831BC | the race panel | 0x800C89F4-0x800C8B44 (`gRacePanel`, ..., `gDashboardDef`, `D_800C8AC4`, its strings: globals the next file reads too); `.rodata` 0x800B7858-0x800B789C | its `.rodata` ends where the next file's jump table starts, 4 bytes off 8: GCC puts each jump table on 8 within its file (splat's "not aligned properly file-wise" hint), so the two aren't one object, though the data interleaves | chunk_56 |
+| 0x800831BC-0x80086A38 | the dashboard and the map | 0x800C8B44-0x800C8C0C (its strings, then the distances' shifts and the map's tables, which only its code reads); `.rodata` 0x800B789C-0x800B78E8 | its jump tables are 0x20 apart; ends with `func_800869E4`, a static initializer; both parts build with the same flags | chunk_57 (was chunk_57 and chunk_58's head) |
+| 0x80086A38-... | the texts' lookup (`func_80086A38`, called from chunk_03, 22, 37), ... | 0x800C8C0C-0x800C8C60 (`D_800C8C0C`, the languages' names) | after the static initializer; where it ends (chunk_59?) unknown | chunk_58 (was chunk_58's tail) |
 | 0x8008B208-0x8008C7E8 | ? | .sbss 0x800CBDC8-0x800CBE58 (61's and 61b's interleaved) | ends with `func_8008C78C`, a static initializer | chunk_61, 61b's head |
 | ...-0x80092918 | the animations' drawing, poses | .sbss 0x800CBE58-0x800CBE6C | `PoseInitDefaults`, then `MatRotationSV_64` and `PosFromVec` (deferred inlines) | chunk_62?, 63, 64's head |
 | ...-0x8009D7A0 | the menus' pages | 0x800C92CC-0x800C94D0 (69's) and 0x800C94D0-0x800C9CD8 (70's) interleaved; .sbss 0x800CBE98-0x800CBF18 | ends with `MenuDataStaticInit` | chunk_69, chunk_70's head |
