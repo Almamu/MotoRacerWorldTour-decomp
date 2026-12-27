@@ -5,44 +5,10 @@
 #include "langimg/timer.h"
 #include "langimg/frustum.h"
 #include "langimg/mr3.h"
+#include "langimg/camera.h"
+#include "langimg/race.h"
+#include "langimg/trackcam.h"
 
-struct Plane61 {
-    u8 m_00[0xC];
-    Vector3 m_0C; // its position
-    u8 m_18[0x14];
-    Vector3 m_2C;
-    int m_38;
-    Vector3 m_3C;
-    int m_48;
-    u8 m_4C[8];
-    struct Plane61 *m_54; // the next
-    int m_58;             // flags: 1 easing in, 4 the bike's flag
-    int m_5C;             // who it doesn't apply to
-    short m_60;           // the camera's mode
-    short m_62;           // how long it eases in
-    short m_64;
-    short m_66;
-    short m_68; // the angle it got to
-    short m_6A, m_6C;
-    short m_6E; // the lens's limit
-    short m_70;
-    short m_72, m_74;
-    short m_76; // either plane will do
-};
-// A camera: its matrix and where it looks from (chunk_29's Ply29)
-struct Cam61 {
-    MATRIX m_00;
-    u8 m_20[0xD8];
-    Vector3 m_F8;
-};
-struct Bk61 {
-    u8 m_00[0x325];
-    u8 m_325;
-};
-
-extern short D_800CBDC8; // the lens's start
-extern short D_800CBDCA; // the lens
-extern int D_800CBDD0;   // frames since the camera changed
 // Vectors kept as three small words each (read through $gp one by one)
 extern int D_800CBDD8, D_800CBDDC, D_800CBDE0; // last frame's
 extern int D_800CBDF8, D_800CBDFC, D_800CBE00; // its move
@@ -57,9 +23,6 @@ extern int D_800CA940;
 
 extern "C" {
 int ratan2(long y, long x);
-void func_8008BA50(void *tex);
-void func_8008BCB0(Plane61 *o, Cam61 *c, void *m, Bk61 *b, Vector3 *v, CModuleMr3 *g);
-int func_8008B998(Plane61 *o, Vector3 *v);
 }
 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_61", func_8008B208);
@@ -147,13 +110,13 @@ void func_8008B7F8(View61 *v) {
 }
 
 /* Whether v is in front of both planes, or of either. */
-int func_8008B998(Plane61 *o, Vector3 *v) {
-    if (o->m_76 == 0) {
-        if (VecDotFix(&o->m_2C, v) + o->m_38 < 0 || VecDotFix(&o->m_3C, v) + o->m_48 < 0) {
+int TrackCamInZone(TrackCam *o, Vector3 *v) {
+    if (o->m_either == 0) {
+        if (VecDotFix(&o->m_n0, v) + o->m_d0 < 0 || VecDotFix(&o->m_n1, v) + o->m_d1 < 0) {
             return 0;
         }
     } else {
-        if (VecDotFix(&o->m_2C, v) + o->m_38 < 0 && VecDotFix(&o->m_3C, v) + o->m_48 < 0) {
+        if (VecDotFix(&o->m_n0, v) + o->m_d0 < 0 && VecDotFix(&o->m_n1, v) + o->m_d1 < 0) {
             return 0;
         }
     }
@@ -189,29 +152,28 @@ static inline void VecCopyL61(Vector3 *d, Vector3 *s) {
 
 /* A plane entered: its easing in set up from the camera's move and where it
  * looks from, or the camera put there at once. */
-void func_8008BA50(void *p) {
-    Plane61 *o = (Plane61 *)p;
+void TrackCamEnter(TrackCam *o) {
     Vector3 r;
 
-    D_800CBDD0 = 0;
-    D_800CBDC8 = D_800CBDCA;
-    if (o->m_58 & 1) {
+    gTrackCamFrames = 0;
+    gTrackCamLensFrom = gTrackCamLens;
+    if (o->m_flags & 1) {
         Vector3 b, a, c, d, e, f;
-        int n = o->m_62;
+        int n = o->m_easeTime;
         int n2 = n * n;
         int n3 = n2 * n;
         Vector3 *pb = &b;
 
-        o->m_58 |= 0x20;
+        o->m_flags |= 0x20;
         VecMulTo(&a, VEC61(D_800CBDF8), n);
         VecShlTo(&c, VEC61(D_800CBE48), 1);
         VecAddTo(pb, &a, &c);
-        VecShlTo(&d, &o->m_0C, 1);
+        VecShlTo(&d, &o->m_pos, 1);
         VecSubTo(&r, pb, &d);
         VecCopyL61(VEC61(D_800CBE08), &r);
         VecDiv(VEC61(D_800CBE08), n3 >> 8);
-        VecMulTo(&a, &o->m_0C, 3);
-        VecMulTo(&e, VEC61(D_800CBDF8), o->m_62);
+        VecMulTo(&a, &o->m_pos, 3);
+        VecMulTo(&e, VEC61(D_800CBDF8), o->m_easeTime);
         VecShlTo(&c, &e, 1);
         VecSubTo(pb, &a, &c);
         VecMulTo(&f, VEC61(D_800CBE48), 3);
@@ -222,10 +184,10 @@ void func_8008BA50(void *p) {
         VecCopyL61(VEC61(D_800CBE38), VEC61(D_800CBE48));
     } else {
         SetVec61(&r, 0, 0, 0);
-        D_800CBDCA = o->m_6E;
-        o->m_58 &= ~0x20;
+        gTrackCamLens = o->m_lensMax;
+        o->m_flags &= ~0x20;
         VecCopyL61(VEC61(D_800CBDF8), &r);
-        VecCopyL61(VEC61(D_800CBE48), &o->m_0C);
+        VecCopyL61(VEC61(D_800CBE48), &o->m_pos);
     }
 }
 
@@ -283,7 +245,7 @@ static inline void RotZ61(MATRIX *m, int a) {
 }
 
 // The camera turned by r: its matrix and translation
-static inline void Apply61(Cam61 *c, MATRIX *r) {
+static inline void Apply61(Camera *c, MATRIX *r) {
     MATRIX t;
 
     MatMul(r, &c->m_00, &t);
@@ -292,49 +254,49 @@ static inline void Apply61(Cam61 *c, MATRIX *r) {
     c->m_00 = t;
 }
 
-// For func_8008BCB0: the lean d of the way through the zone's turn, the turn's
+// For TrackCamUpdate: the lean d of the way through the zone's turn, the turn's
 // span, and the turn at a sine along it. As inlines GCC gives the original's
 // registers; written in place, 19 off.
-static inline int Lean61(Plane61 *o, int d, int span) {
-    return (o->m_74 - o->m_72) * d / span;
+static inline int Lean61(TrackCam *o, int d, int span) {
+    return (o->m_rollMax - o->m_rollMin) * d / span;
 }
 
-static inline int Span61(Plane61 *o) {
-    return o->m_6A - o->m_6C;
+static inline int Span61(TrackCam *o) {
+    return o->m_yawMax - o->m_yawMin;
 }
 
-static inline int Step61(Plane61 *o, int span, int s) {
-    return o->m_6C + (span * (s + 0x1000) >> 13);
+static inline int Step61(TrackCam *o, int span, int s) {
+    return o->m_yawMin + (span * (s + 0x1000) >> 13);
 }
 
 // The camera along its path (Group 5, wave 6; docs/matching/issue-62-langimg-chunk61.md)
-void func_8008BCB0(Plane61 *o, Cam61 *c, void *m, Bk61 *b, Vector3 *v, CModuleMr3 *g) {
+void TrackCamUpdate(TrackCam *o, Camera *c, void *m, RaceEntry *b, Vector3 *v, CModuleMr3 *g) {
     Vector3 old = *VEC61(D_800CBE48);
     int f;
 
-    SetLook61(&o->m_0C);
-    if (o->m_58 & 1) {
-        if (D_800CBDD0 < o->m_62) {
+    SetLook61(&o->m_pos);
+    if (o->m_flags & 1) {
+        if (gTrackCamFrames < o->m_easeTime) {
             Vector3 a, t;
-            int n2 = D_800CBDD0 * D_800CBDD0;
+            int n2 = gTrackCamFrames * gTrackCamFrames;
 
             a.vx = D_800CBE08;
             a.vy = D_800CBE0C;
             a.vz = D_800CBE10;
-            VecMul(&a, n2 * D_800CBDD0 >> 8);
+            VecMul(&a, n2 * gTrackCamFrames >> 8);
             VecMulTo(&t, VEC61(D_800CBE18), n2);
             VecAdd(&a, &t);
-            VecMulTo(&t, VEC61(D_800CBE28), D_800CBDD0);
+            VecMulTo(&t, VEC61(D_800CBE28), gTrackCamFrames);
             VecAdd(&a, &t);
             VecAdd(&a, VEC61(D_800CBE38));
             D_800CBE48 = a.vx;
             D_800CBE4C = a.vy;
             D_800CBE50 = a.vz;
         } else {
-            o->m_58 &= ~0x20;
+            o->m_flags &= ~0x20;
         }
     }
-    GetLook61((int *)&c->m_F8);
+    GetLook61((int *)&c->m_pos);
     D_800CBDF8 = D_800CBE48;
     D_800CBDFC = D_800CBE4C;
     D_800CBE00 = D_800CBE50;
@@ -342,39 +304,42 @@ void func_8008BCB0(Plane61 *o, Cam61 *c, void *m, Bk61 *b, Vector3 *v, CModuleMr
     D_800CBDD8 = D_800CBE48;
     D_800CBDDC = D_800CBE4C;
     D_800CBDE0 = D_800CBE50;
-    if (o->m_60 == 0 || o->m_60 == 4) {
+    if (o->m_mode == 0 || o->m_mode == 4) {
         Vector3 d = *v;
         int ang;
 
         VecSub(&d, VEC61(D_800CBE48));
         ang = ratan2(0x5000, VecLength(&d));
-        if (o->m_58 & 1) {
-            if (D_800CBDD0 < o->m_62) {
-                ang = (ang * D_800CBDD0 + D_800CBDCA * (o->m_62 - D_800CBDD0)) / o->m_62;
+        if (o->m_flags & 1) {
+            if (gTrackCamFrames < o->m_easeTime) {
+                ang = (ang * gTrackCamFrames + gTrackCamLens * (o->m_easeTime - gTrackCamFrames)) /
+                      o->m_easeTime;
             } else {
-                ang = D_800CBDCA;
+                ang = gTrackCamLens;
             }
-        } else if (o->m_60 == 4) {
-            ang = D_800CBDCA + (ang - D_800CBDCA) / o->m_66;
+        } else if (o->m_mode == 4) {
+            ang = gTrackCamLens + (ang - gTrackCamLens) / o->m_lensLag;
         }
-        if (o->m_6E < ang) {
-            D_800CBDCA = o->m_6E;
+        if (o->m_lensMax < ang) {
+            gTrackCamLens = o->m_lensMax;
         } else {
-            D_800CBDCA = ang;
+            gTrackCamLens = ang;
         }
-    } else if (o->m_58 & 1) {
-        if (D_800CBDCA > o->m_6E || o->m_62 < D_800CBDD0) {
-            D_800CBDCA = o->m_6E;
+    } else if (o->m_flags & 1) {
+        if (gTrackCamLens > o->m_lensMax || o->m_easeTime < gTrackCamFrames) {
+            gTrackCamLens = o->m_lensMax;
         } else {
-            D_800CBDCA = (o->m_6E * D_800CBDD0 + D_800CBDC8 * (o->m_62 - D_800CBDD0)) / o->m_62;
+            gTrackCamLens = (o->m_lensMax * gTrackCamFrames +
+                             gTrackCamLensFrom * (o->m_easeTime - gTrackCamFrames)) /
+                            o->m_easeTime;
         }
     } else {
-        D_800CBDCA = o->m_6E;
+        gTrackCamLens = o->m_lensMax;
     }
-    if (D_800CBDCA < 100) {
-        D_800CBDCA = 100;
+    if (gTrackCamLens < 100) {
+        gTrackCamLens = 100;
     }
-    switch (o->m_60) {
+    switch (o->m_mode) {
     case 0:
     case 1:
     case 4: {
@@ -382,7 +347,7 @@ void func_8008BCB0(Plane61 *o, Cam61 *c, void *m, Bk61 *b, Vector3 *v, CModuleMr
         Vector3 x, up, one;
 
         d.vy += 0x1000;
-        VecSub(&d, &c->m_F8);
+        VecSub(&d, &c->m_pos);
         SetVec61(&up, 0, 0x1000, 0);
         VecCrossFix(&x, &up, &d);
         VecCrossFix(&up, &d, &x);
@@ -416,22 +381,22 @@ void func_8008BCB0(Plane61 *o, Cam61 *c, void *m, Bk61 *b, Vector3 *v, CModuleMr
         int span, len;
 
         d.vy += 0x1000;
-        VecSub(&d, &c->m_F8);
+        VecSub(&d, &c->m_pos);
         VecNormalize(&d);
         span = Span61(o);
         len = MathSqrt(d.vx * d.vx + d.vz * d.vz);
         if (len) {
             int ang, y;
 
-            ang = Step61(o, span, gSinCosTable[(D_800CBDD0 * o->m_64) & 0xFFF][0]);
-            o->m_68 = ang & 0xFFF;
+            ang = Step61(o, span, gSinCosTable[(gTrackCamFrames * o->m_swing) & 0xFFF][0]);
+            o->m_yaw = ang & 0xFFF;
             RotY61(&c->m_00, ang & 0xFFF);
             RotX61(&r, len, d.vy);
             Apply61(c, &r);
             if (!span) {
-                y = o->m_74;
+                y = o->m_rollMax;
             } else {
-                y = Lean61(o, ang - o->m_6C, span) + o->m_72;
+                y = Lean61(o, ang - o->m_yawMin, span) + o->m_rollMin;
             }
             RotZ61(&r, y);
             Apply61(c, &r);
@@ -441,10 +406,10 @@ void func_8008BCB0(Plane61 *o, Cam61 *c, void *m, Bk61 *b, Vector3 *v, CModuleMr
     }
     c->m_00.t[0] = c->m_00.t[1] = c->m_00.t[2] = 0;
     f = D_800CA940 + D_800CA940 / 2;
-    FrustumSetView((Frustum *)&gFrustumSmall, f, D_800CBDCA, 0x800, 0);
-    FrustumSetView(gRace->m_49C, f, D_800CBDCA, 0x800, 0);
-    D_800CBDD0++;
-    if (o->m_58 & 4) {
+    FrustumSetView((Frustum *)&gFrustumSmall, f, gTrackCamLens, 0x800, 0);
+    FrustumSetView(gRace->m_49C, f, gTrackCamLens, 0x800, 0);
+    gTrackCamFrames++;
+    if (o->m_flags & 4) {
         b->m_325 = 1;
     } else {
         b->m_325 = 0;

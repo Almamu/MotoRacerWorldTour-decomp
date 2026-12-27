@@ -635,14 +635,14 @@ It is worth running over every parked function of a range, not only the
 close ones: over chunk_57 to chunk_74's 55 (twenty flags each, a loop of
 `tools/try_func.py NAME -D NON_MATCHING --cflags=$flag` under `xargs -P4`,
 about 25 minutes), the large wins were on far-off functions:
-chunk_61's `func_8008BCB0` from 368 off to 46 with
+chunk_61's `TrackCamUpdate` from 368 off to 46 with
 `-fno-expensive-optimizations`, chunk_60's `func_8008A70C` from 121 to 24
 with `-fno-rerun-cse-after-loop`, both with no change to their C; none of
 the 4-off ones moved. Both were then cut (Group 5, wave 6): chunk_60 on
 both sides of `func_8008A70C` (chunk_60b, `-fno-rerun-cse-after-loop`;
 chunk_60c after it, as the flag made the parked `func_8008A91C` much worse),
-chunk_61 at `func_8008C500` (chunk_61b), with the flag on chunk_61 itself,
-since the functions before `func_8008BCB0` it changed are none. With the
+chunk_61 at `TrackCamAtPoint` (chunk_61b), with the flag on chunk_61 itself,
+since the functions before `TrackCamUpdate` it changed are none. With the
 flag and their C revised, 14 and 19 off. **Sweep again after the C changes:** chunk_60b's
 flag stopped helping once `func_8008A70C`'s C was revised; dropped (Group
 5ad), the plain C matched, where with it the best was a workaround one
@@ -958,7 +958,7 @@ with an empty constructor); split, the second guard's slot took
 `lui %hi(D_800CB850)`. `extern int D_800CB850, D_800CB860;` (`(Vec48
 *)&D_800CB850`) matched it, where `-mno-split-addresses` broke three of
 the chunk's other functions. An unconditional `j` does the same: chunk_61's
-`func_8008BCB0` jumps to the end of its switch, where the first call passes
+`TrackCamUpdate` jumps to the end of its switch, where the first call passes
 the racer `gFrustum`; as `char gFrustum[]` the slot took its `lui`, as
 `extern int` (`&gFrustum`) it keeps the original's `nop`.
 
@@ -4717,7 +4717,7 @@ D71d).
   `m_6A` straight into the span's saved register (`lh $s0` ... `subu $s0,
   $s0, $v0`); through `Span61(o)` both loads go to temporaries (`lh $a1`,
   `lh $v1`, `subu $s0, $a1, $v1`), as the original's. chunk_61's
-  `func_8008BCB0` matched with three such inlines in one case (the span,
+  `TrackCamUpdate` matched with three such inlines in one case (the span,
   the turn `o->m_6C + (span * (s + 0x1000) >> 13)`, and the lean's
   quotient), from 19 off with the same code written in place; each
   inline moved a few registers, found one at a time after a permuter run
@@ -4900,7 +4900,7 @@ D71d).
   reuses a global's loaded value across such stores; after stores through
   a plain `int *` it reads the global again. When the original reloads a global
   right after copying it somewhere, write the copy's destination as an
-  `int *`: chunk_61's `func_8008BCB0` copies the camera's position
+  `int *`: chunk_61's `TrackCamUpdate` copies the camera's position
   (three small words) into the camera through `int *` and then reloads
   them as the original does. chunk_51's `func_80077BE4` updates a
   texture's page through `u16 *tp = &t->tpage;` for the same reason: the
@@ -8140,7 +8140,7 @@ two (or two merged into one).
     they get the registers but set up in the wrong order; plain `&out`
     expressions aren't hoisted at all (chunk_64's `AnimListDraw`). One
     such pointer can also swap two scratch vectors' registers into the
-    original's (chunk_61's `func_8008BA50`).
+    original's (chunk_61's `TrackCamEnter`).
   - *A loop invariant set inside an `if`.* `frame - 2` kept in `$fp` came
     from `if (e) { int old = frame - 2; do { ... } while (e); }`; with a
     `while` it's computed before the list's test (chunk_60's
@@ -8962,7 +8962,7 @@ two (or two merged into one).
   read a different field of the same packed word and the original keeps
   their code apart, read the word into a `u32` local in each branch and
   extract with shifts (`(int)(w << 10) >> 25`); as bitfields of one struct
-  GCC merged the two branches' identical tails (chunk_61's `func_8008C500`,
+  GCC merged the two branches' identical tails (chunk_61's `TrackCamAtPoint`,
   from 44 off to 0 with a shared `none:` exit for its two `return 0`s).
 - **Per-function aliases of a global.** When only one function wants a
   global accessed the other way, alias the symbol for that function with

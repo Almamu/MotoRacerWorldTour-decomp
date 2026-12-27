@@ -339,6 +339,20 @@ DrawStaticInit = 0x8007F294; // type:func
 gModelDrawByKind = 0x800C8908;
 gModelDrawByKindCell = 0x800C896C;
 
+// The track's cameras (chunks 61-61b, include/langimg/trackcam.h): the
+// cameras set along the track, the one for a bike's point of the track or the
+// nearest whose zone holds it, its easing in when it changes, and its view
+// moved each frame (where it looks from, the lens, mode 2's swing). Plain
+// names: no class is known.
+TrackCamInZone = 0x8008B998; // type:func
+TrackCamEnter = 0x8008BA50; // type:func
+TrackCamUpdate = 0x8008BCB0; // type:func
+TrackCamAtPoint = 0x8008C500; // type:func
+TrackCamNearest = 0x8008C678; // type:func
+gTrackCamLensFrom = 0x800CBDC8;
+gTrackCamLens = 0x800CBDCA;
+gTrackCamFrames = 0x800CBDD0;
+
 // The math library (chunks 67-68, include/langimg/vecmath.h): 64-bit
 // division and square roots, matrices (rotations, inverses, products through
 // the GTE), quaternions, random numbers, and the vectors' operators (Vector3,

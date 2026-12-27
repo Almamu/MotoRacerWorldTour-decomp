@@ -164,8 +164,8 @@ struct CModuleMr3 : CModuleKeep {
     void *m_444[3];
     int m_450;
     int m_454;
-    int m_458;
-    void *m_45C;  // chunk_30's camera path (Path30)
+    int m_458;    // the track's cameras (trackcam.h's TrackCamSet)
+    void *m_45C;  // the track camera in use (trackcam.h's TrackCam, chunk_30's Path30)
     int *m_460;   // chunk_34 reads its first
     void *m_464;  // an array, by player (chunk_30 reads ints)
     int m_468[2]; // by player: chunk_35 keeps the first player's place, chunk_29 clears them
