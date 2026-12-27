@@ -45,7 +45,6 @@
 #define GTE_AVSZ3_N() __asm__ volatile(".word 0x4B58002D")
 
 extern "C" {
-extern int D_800C88FC;
 void ModelDrawG3Env(FaceTriG *f, SVECTOR *v, int n);
 void ModelDrawG4Env(FaceQuadG *f, SVECTOR *v, int n);
 void ModelDrawGT4Env(FaceQuadG *f, SVECTOR *v, int n);
@@ -601,7 +600,7 @@ void ModelDrawFT3Env(FaceTri *f, SVECTOR *v, int n) {
             r[0] = 0x7000000;
             r[1] = col;
             {
-                int uv0 = D_800C88FC + f->m_0C;
+                int uv0 = gModelPalette + f->m_0C;
                 int uv1 = f->m_10;
                 u16 uv2 = f->m_14;
 
@@ -724,7 +723,7 @@ void ModelDrawFT4Env(FaceQuad *f, SVECTOR *v, int n) {
             GTE_LWC2(1, 4, e);
             GTE_RTPS();
             {
-                int uv0 = D_800C88FC + f->m_0C;
+                int uv0 = gModelPalette + f->m_0C;
                 int uv1 = f->m_10;
                 u16 uv2 = f->m_14;
                 u16 uv3 = f->m_16;
@@ -866,7 +865,7 @@ void ModelDrawGT3Env(FaceTriG *f, SVECTOR *v, int n) {
                 *(u16 *)((u8 *)p + 0xE) = clut;
                 *(u16 *)((u8 *)p + 0x16) = tp;
                 {
-                    int uv0 = D_800C88FC + f->m_0C;
+                    int uv0 = gModelPalette + f->m_0C;
                     int uv1 = f->m_10;
                     u16 uv2 = f->m_14;
 
@@ -966,7 +965,7 @@ void ModelDrawGT4Env(FaceQuadG *f, SVECTOR *v, int n) {
             k = f->m_18;
             p[10] = 0xC000000;
             {
-                int uv0 = D_800C88FC + f->m_0C;
+                int uv0 = gModelPalette + f->m_0C;
                 int uv1 = f->m_10;
                 u16 uv2 = f->m_14;
                 u16 uv3 = f->m_16;

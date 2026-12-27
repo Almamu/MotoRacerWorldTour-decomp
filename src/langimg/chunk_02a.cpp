@@ -13,6 +13,7 @@
 #include "langimg/screen.h"
 #include "langimg/display.h"
 #include "langimg/envmap.h"
+#include "langimg/mesh.h"
 
 /* The Cobjet file (docs/source_files.md): CName, Cobjet, the angle cache and the matrix stack,
  * to CobjetStaticInit (its static initializer) and MatRotationSV, its deferred inline. Once three
@@ -510,7 +511,7 @@ void CobjetDrawModel(CobjetModel *o, MATRIX *m) {
         lod = o->m_lodCount - 1;
     }
     o->m_lod = lod;
-    D_800C8900 = o->m_color;
+    gModelColour = o->m_color;
     {
         int *model = gModels->m_items[o->m_lods[lod]];
 
@@ -765,7 +766,7 @@ int CobjetDrawTree(CobjetModel *o, MATRIX *parent, int hidden) {
                         CobjetDrawModel(o, &gCamera->m_A0);
                     }
                 } else {
-                    D_800C88FC = o->m_palette << 24;
+                    gModelPalette = o->m_palette << 24;
                     CobjetDrawModel(o, mat);
                 }
             }
@@ -907,7 +908,7 @@ void CobjetListDraw(CobjetList *l, int start, int n) {
     Cobjet *o;
     int i;
 
-    D_800C8904 = 0;
+    gModelInScratch = 0;
     if (n > 0) {
         i = n;
         p = l->m_items + start;

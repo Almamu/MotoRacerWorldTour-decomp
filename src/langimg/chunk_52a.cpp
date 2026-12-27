@@ -1154,7 +1154,6 @@ extern "C" {
 struct Vec53 {
     int x, y, z;
 };
-extern int D_800C8904;
 void ModelEnvMapUVs(MATRIX *e, Vec53 *v, int a, int b, int c);
 void ModelSetMatrix(MATRIX *e, int a);
 int SetSp(int sp);
@@ -1217,7 +1216,6 @@ void ModelDrawFT4Cell(FaceQuad *f, SVECTOR *v, int n, s8 *c);
     })
 
 extern "C" {
-extern int D_800C88FC;
 void ModelDrawFT3(FaceTri *f, SVECTOR *v, int n);
 void ModelDrawGT3(FaceTriG *f, SVECTOR *v, int n);
 void ModelDrawFT3Cell(FaceTri *f, SVECTOR *v, int n, s8 *c);
@@ -1403,7 +1401,7 @@ void ModelDrawGT3(FaceTriG *f, SVECTOR *v, int n) {
             GTE_STSXY3(q, 8, 20, 32);
             GTE_AVSZ3_N();
             {
-                int uv0 = D_800C88FC + f->m_0C;
+                int uv0 = gModelPalette + f->m_0C;
                 int uv1 = f->m_10;
                 u16 uv2 = f->m_14;
                 int oz;
@@ -1492,7 +1490,7 @@ void ModelDrawGT4(FaceQuadG *f, SVECTOR *v, int n) {
             q = p;
             p[0] = 0xC000000;
             {
-                int uv0 = D_800C88FC + f->m_0C;
+                int uv0 = gModelPalette + f->m_0C;
                 int uv1 = f->m_10;
                 u16 uv3 = f->m_14;
                 u16 uv2 = f->m_16;
@@ -1593,7 +1591,7 @@ void ModelDrawFT3(FaceTri *f, SVECTOR *v, int n) {
             p[0] = 0x7000000;
             p[1] = col;
             {
-                int uv0 = D_800C88FC + f->m_0C;
+                int uv0 = gModelPalette + f->m_0C;
                 int uv1 = f->m_10;
                 u16 uv2 = f->m_14;
                 p[3] = uv0;
@@ -1695,7 +1693,7 @@ void ModelDrawFT4(FaceQuad *f, SVECTOR *v, int n) {
             GTE_LWC2(1, 4, e);
             GTE_RTPS();
             {
-                int uv0 = D_800C88FC + f->m_0C;
+                int uv0 = gModelPalette + f->m_0C;
                 int uv1 = f->m_10;
                 u16 uv3 = f->m_14;
                 u16 uv2 = f->m_16;
@@ -1764,12 +1762,12 @@ void ModelDrawFaces(Model *o) {
         int *t = (int *)0x1F800000;
         int nf;
 
-        same = D_800C8904 == (int)o;
+        same = gModelInScratch == (int)o;
         v = (SVECTOR *)0x1F800000;
         if (!same) {
             int i;
 
-            D_800C8904 = (int)o;
+            gModelInScratch = (int)o;
             i = nv;
             do {
                 int a = s[0];
@@ -1812,8 +1810,8 @@ void ModelDrawFaces(Model *o) {
         }
     }
     GTE_SET_ZSF(z3, z4);
-    if (D_800C8900 != 0x808080) {
-        ModelApplyColour(pk, D_800C8900);
+    if (gModelColour != 0x808080) {
+        ModelApplyColour(pk, gModelColour);
     }
 }
 
@@ -1894,7 +1892,7 @@ void ModelDraw(int *model, MATRIX *e) {
     ModelSetMatrix(e, o->m_08);
     sp = SetSp(0x1F8003F0);
     if (o->m_mesh->m_flags & 2) {
-        D_800C8904 = 0;
+        gModelInScratch = 0;
         ModelDrawCells(o);
     } else {
         ModelDrawFaces(o);
@@ -2696,9 +2694,9 @@ void ModelDrawGT4Env();
 void ModelDrawF4Cell();
 void ModelDrawGT4Cell();
 }
-int D_800C88FC = 0;
-int D_800C8900 = 0x808080;
-int D_800C8904 = 0;
+int gModelPalette = 0;
+int gModelColour = 0x808080;
+int gModelInScratch = 0;
 void *gModelDrawByKind_def[25] __asm__("gModelDrawByKind") = {0,
                                                               0,
                                                               0,

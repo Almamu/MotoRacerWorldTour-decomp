@@ -27,7 +27,7 @@ One file, `src/langimg/chunk_53.cpp`, 0x8007B3C0-0x8007D130.
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, `-fmove-all-movables` (second wave), divisions without checks, small
-globals `D_800C88FC`, `D_800C8900` and `D_800C8904`.
+globals `gModelPalette`, `gModelColour` and `gModelInScratch`.
 
 ## Notes
 
@@ -81,7 +81,7 @@ globals `D_800C88FC`, `D_800C8900` and `D_800C8904`.
 
 The "hand-written" loops of chunk_53 and chunk_54 (`ModelDrawG4Semi` to
 `ModelEnvMapUVs`, 24 of them) are GCC's code around GTE `asm`s: a
-gp-relative `D_800C88FC`, GCC's frame, its loop strength reduction
+gp-relative `gModelPalette`, GCC's frame, its loop strength reduction
 (the packet pointer and two pointers into it, all stepped together) and
 its delay-slot filling. What they share, from `ModelDrawFT3` (flat
 textured triangles):
@@ -161,7 +161,7 @@ The remaining loops of chunk_53 and chunk_54 should take the same three.
   the codes run through the table `gModelDrawByKind`. What it took:
   - the vertex copy reads both words into locals before storing them,
     and each copy loop counts with its own variable, set after the store
-    of `D_800C8904` (with the count set first, `$a0` was still `o`);
+    of `gModelInScratch` (with the count set first, `$a0` was still `o`);
   - the codes' pointer read early into one local and copied to the
     loop's pointer before the loop (`c = o->m_10; ... p = c;`), the
     original's `$t2` then `$s1`;

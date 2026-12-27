@@ -21,6 +21,7 @@
 #include "langimg/cockpit.h"
 #include "input.h"
 #include "langimg/rider.h"
+#include "langimg/mesh.h"
 
 // An entry's rider state (race.h types its first word, m_3EC)
 #define RIDER38(o) ((RiderState *)&(o)->m_3EC)
@@ -2891,13 +2892,13 @@ void BikeDraw(CModuleMr3 *p, int x, RaceEntry *b, MATRIX *eye, int noAnim, int m
             int c;
             Cobjet *o;
 
-            D_800C8904 = 0;
+            gModelInScratch = 0;
             i = lod * 2 + mode;
             c = Colour40(p, b);
             BIKE40(b)->m_color = c;
             BIKE40(b)->m_palette = f;
             o = BIKE40(b);
-            D_800C88FC = o->m_palette << 24;
+            gModelPalette = o->m_palette << 24;
             ModelDraw(gModels->m_items[o->m_lods[i]], o->m_matp);
         }
     }
