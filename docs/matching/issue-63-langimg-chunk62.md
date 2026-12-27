@@ -675,3 +675,46 @@ Re-measured on main after #1177 (the MULSHIFT header unchanged): 102.
   the second flag in `$v1`, and loads `f->m_uv1Page` and `m_uv23` before
   the `mfc2` of `z`. Not tried further.
 
+
+## Group D89: `AnimDrawKind0` (102 to 100 aligned, still parked)
+
+The top block now matches the original to its last instruction, the
+packet table's 0x200 included, with `ln`, `d` and `sh` no longer pinned
+(D88: their pins on `$a1` cost the 0x200 its scheduler boost). With the
+three pins dropped the build read 139; `tools/localalloc_trace.py` then
+showed where each value went wrong:
+
+- **`ln`** took `$a0`: local alloc tries its life stretched by an insn
+  each way first, and the stretch reached `GTE_SET_RT_V`'s clobber of
+  `$v1` right after `GTE_CTC2(ln, 30)`. A `DELAY_SLOT_BARRIER()` between
+  the two keeps the clobber out of it, and `ln` takes `$v1` (120). That
+  also lets `d` tie to `w * 3` again, as in the original (both `$a1`):
+  with `ln` pinned, the division's first operand was a hard register,
+  which gave `d` a quantity of its own before the tie could be made.
+- **`d`** (tied with `w * 3` and `w << 1`, 7 references over 18 insns)
+  outranked `mm` (2 over 6) and took `$a0`, `mm` `$a1`, and `l` and `sh`
+  were swapped in `$a1`/`$a2` with them. Two `KEEP_LIVE(mm)` right after
+  `mm`'s load rank `mm` first: `mm` `$a0`, `d` `$a1`, `l` `$a2`, `sh`
+  `$a1` (100). One `KEEP_LIVE` is not enough (120); after or just before
+  `GTE_SET_RT_V`, one or two, no change (120); one after the load and one
+  after `GTE_CTC2(d, 29)` 120.
+- Still needed: `size`'s pin (106 without), D80c's barrier after the
+  bias (123 without), the new barrier (139 without).
+
+Left: the channel face loop's temporaries (`ms`, `z`, `f`; the first
+difference is now at 0x598, the face pointer in `$v1` for the original's
+`$t0`) and the model face loop, as D88 left them.
+
+The sweep of D89 over the parked functions not owned elsewhere
+(`AnimDrawKind0`, chunk_63's `AnimDrawKind1`, chunk_27's
+`CModuleMenuStart`, chunk_28's `func_80049C14`, chunk_57's
+`func_8008388C`, chunk_61b's `func_8008C884`, chunk_07's
+`ParticlesDraw`) for calls whose non-void result is dropped, each called
+through a `void` asm-label alias: none of them helped.
+
+| Function | Dropped non-void results | Through a `void` alias |
+|---|---|---|
+| `AnimDrawKind0`, `AnimDrawKind1` | none (`ClearOTagR` already `void`; `void` -> `int` no change) | - |
+| `CModuleMenuStart` (2) | `CardSetup` (int), `CobjetCtor27` in `Fonts27`/`EnvMap27`, `memset`/`memcpy` in `SYM27`, `sprintf` in `LangPrint27` | 8, 2, 23 (`memset`) and 337 (`memcpy`), 2 aligned |
+| `func_80049C14` (4) | `VrmLoad` (int), `CobjetCtor28` twice, `ClearImage` (int) | 4, 4, 7 aligned (`memset` in `CLS28` is `void *` on purpose, D25b) |
+| `func_8008388C`, `func_8008C884`, `ParticlesDraw` | none (their callees and the virtual are `void`) | - |
