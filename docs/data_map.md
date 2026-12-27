@@ -57,7 +57,7 @@ changed.
   each file's strings, small and large initialized globals and vtables in one
   section, `.sdata` (hence maspsx_plus's `--data-as-sdata`). The order follows the
   chunks broadly, but the original files don't follow the chunks:
-  - chunk_00/00b interleave (the sound engine); 02a/02b/02d/03 interleave:
+  - the old chunk_00/00b interleave (the sound engine, chunk_00 now); 02a/02b/02d/03 interleave:
     their data (chunk_02d's now, 0x800C493C-0x800C4988) ends with the vtables
     of chunk_03's CobjetInterface, CobjetCameraMotion and CobjetLightMotion
     (destructors up to `func_80018814`) and chunk_02a's Cobjet, so that file
@@ -446,9 +446,10 @@ the fonts' box (chunk_55, `gFontBoxX` to `gFontBoxH`).
 
 The rest (the last disassembled runs, once every file was cut):
 
-- **The sound engine's** (0x800C9F48-0x800CA350): chunk_00's, 00b's and
-  00c's words interleave, so they are one file's, defined by chunk_00c (the
-  last of the three; the listener, chunk_00d, reads none of them): the four
+- **The sound engine's** (0x800C9F48-0x800CA350): the old chunk_00's, 00b's
+  and 00c's words interleave, so they are one file's (one object now,
+  chunk_00), defined after the old chunk_00c's code (the last of the three;
+  the listener, chunk_00d, reads none of them): the four
   masks and counts, the voices' last key status (24 bytes on 8), the 24
   voices (`Voice`, 16 bytes each), `D_800CA0F0`, then on 8 the 30 sound
   slots (`SoundSlot`, 20 bytes each). The word after `D_800CA0F0` is the

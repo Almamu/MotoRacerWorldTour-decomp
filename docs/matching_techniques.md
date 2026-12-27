@@ -104,9 +104,8 @@ settings
 | Code | Compiler | `-G` | Flags | maspsx |
 |---|---|---|---|---|
 | `LANGIMG.DAT` (`src/langimg`) | GCC 2.95.2 | 8 | `-mno-split-addresses` | `--expand-div` |
-| `lib/sound` chunk_00, chunk_00d (in `LANGIMG.DAT`) | GCC 2.91.66 | 8 | `-mno-split-addresses` | `--expand-div --div-no-checks` |
-| `lib/sound` chunk_00b | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks` |
-| `lib/sound` chunk_00c | GCC 2.91.66 | 8 | `-mno-split-addresses -fno-rerun-cse-after-loop` | `--expand-div --div-no-checks` |
+| `lib/sound` chunk_00 (in `LANGIMG.DAT`: the old chunk_00, 00b and 00c) | GCC 2.91.66 | 8 (cc1 `-G1024`) | (split addresses) | `--expand-div --div-no-checks` |
+| `lib/sound` chunk_00d | GCC 2.91.66 | 8 (cc1 `-G1024`) | `-mno-split-addresses` | `--expand-div --div-no-checks` |
 | `lib/sound` chunk_01 | GCC 2.91.66 | 0 | `-mno-split-addresses` | `--expand-div --div-no-checks` |
 | `lib/cdaudio` chunk_01b | GCC 2.91.66 | 0 | (split addresses) | `--expand-div` |
 | `src/langimg` chunk_02, chunk_03 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --small-externs=...` |
@@ -10189,7 +10188,10 @@ In `lib/sound` it was the files: cut at the ranges below into chunk_00b
 functions matched with their parked C, nothing else changing (group D1,
 libraries.md). The second flag turned out to be a stand-in: cc1's `-G1024`
 gives `func_80012F7C` its `la`s with the second CSE pass on, so chunk_00c
-now builds with the library's flags (group D1b). A flag that fixes one
+now builds with the library's flags (group D1b), and the first flag came
+out too: chunk_00, 00b and 00c are one object with split addresses, the one
+function that wanted an `la` (`func_800121C0`) given it by declaring its two
+tables small. A flag that fixes one
 function may be fixing it for the wrong reason: when one does, look for
 what else gives the same code. Test a
 flag on the whole library (`make`), never on the one function.
