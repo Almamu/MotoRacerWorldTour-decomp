@@ -73,12 +73,29 @@ changed.
   - chunk_28/29: the vtables at 0x800C6488-0x800C6518 (classes of chunk_28's
     and chunk_29's) end one file; chunk_27's data is interleaved before;
   - 26/27 interleave (26's strings, 27's words, 26, 27's strings, 26's vtable,
-    27, 26); so do 28/29/37 and 38/39/27/40;
+    27, 26); so do 28/29/37;
+  - 38/39/40 were one file: the colours at 0x800C6AE0 start it, then
+    chunk_38's tables, chunk_39's, chunk_27's `D_800C71BC`, chunk_38's second
+    tables (of chunk_39's functions), chunk_39's tricks, the trick names,
+    chunk_40's tables, then from 0x800C75F4 bytes of chunk_17's, 39's and
+    18's, a string of 39's and 40's tables again: a run neither 38/39 nor
+    39/40 can be cut in. One source now, chunk_38 (0x8005D15C-0x80063428;
+    chunk_39 and chunk_40 are gone, and 38 and 40 match with 39's
+    `-fmove-all-movables`), owning 0x800C6AE0-0x800C75F4 so far. Its file
+    goes on: 0x800C75F4-0x800C7684 is its too (globals chunk_17, chunk_18
+    and chunk_41 read; still disassembled), and CHudSprite's, CHudText's and
+    CHudItem's vtables at 0x800C769C-0x800C7764 (chunk_44's classes) look
+    like its end, so chunk_41 to chunk_44 may be the same file. The merge
+    had one snag: chunk_38 read `D_800CB410` with lui, chunk_39 with $gp
+    (its `--small-externs`), one symbol and one file. ASPSX reached a symbol
+    with lui until it knew its size, so it must have learned this one's
+    between the two parts (a definition there, `.comm` or `.lcomm`?).
+    maspsx's list is per file, so chunk_38's read goes through a second
+    name, `D_800CB410_lui` (a `.set` in a top-level asm);
   - 46/47 were one file (below): one source now, chunk_46 (0x8006D388-0x8007142C;
     chunk_47 is gone), its data 0x800C7F90-0x800C8454 one segment;
   - the trick names (0x800C72F0-0x800C751C, read by chunk_57's
-    `func_80083D40`) sit between chunk_39's and chunk_40's data: defined in
-    that file, not chunk_57's, so they wait for the 38/39/40 group;
+    `func_80083D40`) are chunk_38's file's (above), defined there;
   - the language names (an unreferenced table at 0x800C8C10-0x800C8C60, after
     `D_800C8C0C`, the texts) are chunk_58's file's (its `func_80086A38`
     reads the texts);
@@ -172,16 +189,17 @@ changed.
 | #1223 | chunk_70 (the menu bindings: 0x800C94D0-0x800C9BF8), chunk_45c (sound names, banks, reverbs and its globals: 0x800C7764-0x800C7F90), chunk_60 (packet globals, vtables, settings: 0x800C8C6C-0x800C8D34), chunk_47 (0x800C8388-0x800C8454) |
 | #1227 | chunk_21 (0x800C4D88-0x800C4E14), chunk_23 (0x800C4E54-0x800C4F70, with CModule's vtable), chunk_29 (its record formats, to 0x800C6488), chunk_34 (0x800C6818-0x800C68AC) |
 | #1229 | chunk_24, the game menu's file (0x800C4F70-0x800C56B0: 22 strings read once as literals, the rest named, both vtables and `D_800C54B8`) |
-| this PR | chunk_65 with the old chunk_66 (0x800C8D44-0x800C8D98: the colours and `gRndSplitLength` too) |
+| #1231 | chunk_65 with the old chunk_66 (0x800C8D44-0x800C8D98: the colours and `gRndSplitLength` too) |
+| this PR | chunk_38 with the old chunk_39 and chunk_40 (0x800C6AE0-0x800C75F4: chunk_27's `D_800C71BC`, the picks' and tricks' tables, the trick names and their table) |
 
 ## Left in the per-file data
 
 - Strings: chunk_36c's (0x800C690C-0x800C6AB0; several
   read more than once, and chunk_36/36b declare them too).
-- String tables: chunk_57's trick names (in the 38/39/40 group, above), the
+- String tables: the
   tail region's (chunk_05, chunk_28), chunk_58's language names.
 - Tables and initialized globals: chunk_00b (sound), 37 (0x800C6518-0x800C66D8),
-  38, 39, 40, 44, 51, many small shared words (gRace etc.).
+  chunk_38's file's tail (0x800C75F4-0x800C7684), 44, 51, many small shared words (gRace etc.).
 - Vtables: as tables in C (above), with the rest of their file's data.
 - chunk_71/72: their rodata-string tails must be split (or the strings given
   a `.rodata` section) first.

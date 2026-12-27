@@ -89,7 +89,7 @@ struct RaceEntry {
     u8 m_46[6];
     int m_4C; // the name its record is made with (chunk_34)
     u8 m_50[4];
-    u8 m_54[0x74]; // chunk_39 passes it to func_80081F28
+    u8 m_54[0x74]; // chunk_38 passes it to func_80081F28
     u8 m_C8[0xBC]; // and this
     u8 m_184;
     s8 m_185;
@@ -99,14 +99,14 @@ struct RaceEntry {
     s8 m_189;
     s8 m_18A;
     u8 m_18B[0x55];
-    Vector3 m_1E0; // the bike's velocity, kept (chunk_39)
+    Vector3 m_1E0; // the bike's velocity, kept (chunk_38)
     u8 m_1EC[0x8C];
     Vector3 m_278;
     u8 m_284[0x20];
-    MATRIX m_2A4; // chunk_40's BikeDraw draws with it
+    MATRIX m_2A4; // chunk_38's BikeDraw draws with it
     u8 m_2C4[0x34];
     int m_2F8;
-    s8 m_2FC; // picks the track chunk_39 starts
+    s8 m_2FC; // picks the track chunk_38 starts
     u8 m_2FD[7];
     SVECTOR m_304;
     Vector3 m_30C; // its place when m_187 or m_189 was set (chunk_30's camera looks there)
@@ -120,9 +120,9 @@ struct RaceEntry {
     u8 m_325;
     s8 m_326;
     s8 m_327;
-    // 0x328: its drawn model (chunk_40's BikeDraw draws it; chunk_43 writes its channels' angles)
+    // 0x328: its drawn model (chunk_38's BikeDraw draws it; chunk_43 writes its channels' angles)
     Anim m_anim;
-    AnimTrackPlayer m_player; // 0x360: plays the rider's tracks (chunk_39)
+    AnimTrackPlayer m_player; // 0x360: plays the rider's tracks (chunk_38)
     Pose m_pose;              // 0x3A8: the rider's pose (chunk_08's)
     Pose *m_curPose;          // 0x3C4: the pose m_anim is set to (m_pose, or the track's)
     u8 m_3C8[9];
@@ -130,12 +130,12 @@ struct RaceEntry {
     short m_3D2;
     u32 m_3D4;
     u32 m_3D8;
-    s8 m_3DC; // chunk_40 solves its chains when it's set
+    s8 m_3DC; // chunk_38 solves its chains when it's set
     s8 m_3DD;
     s8 m_3DE;
     u8 m_3DF;
     void **m_3E0; // the rider's tracks (AnimTrack *s)
-    void *m_3E4;  // a text shown (chunk_39's Text39)
+    void *m_3E4;  // a text shown (chunk_38's Text39)
     u8 m_3E8[4];
     int m_3EC; // 0x3EC-0x52F: the rider's state (chunk_08's RiderState), from its first word
     u8 m_3F0[4];

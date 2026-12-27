@@ -125,8 +125,6 @@ segments:
       - [0x486DC, cpp, chunk_36c] # 80059ECC
       - [0x49F98, cpp, chunk_37] # 8005B788
       - [0x4B96C, cpp, chunk_38] # 8005D15C
-      - [0x4DC74, cpp, chunk_39] # 8005F464
-      - [0x4FC94, cpp, chunk_40] # 80061484
       - [0x51C38, cpp, chunk_41] # 80063428
       - [0x53C04, cpp, chunk_42] # 800653F4
       - [0x55BDC, cpp, chunk_43] # 800673CC
@@ -262,9 +260,6 @@ segments:
       - [0xB511C, data, sdata_800C690C] # 800C690C
       - [0xB52D8, .data, chunk_37] # 800C6AC8
       - [0xB52F0, .data, chunk_38] # 800C6AE0
-      - [0xB57E8, .data, chunk_39] # 800C6FD8
-      - [0xB59CC, data, sdata_800C71BC] # 800C71BC
-      - [0xB5D2C, .data, chunk_40] # 800C751C
       - [0xB5E04, data, sdata_800C75F4] # 800C75F4
       - [0xB5F74, .data, chunk_45c] # 800C7764
       - [0xB67A0, .data, chunk_46] # 800C7F90

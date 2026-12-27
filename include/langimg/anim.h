@@ -106,7 +106,7 @@ typedef void (Anim::*AnimDraw)(MATRIX *m);
 struct Anim {
     s8 m_count; // how many channels
     u8 m_01;
-    u16 m_mask; // the channels' mask (chunk_40 sets the pass being drawn)
+    u16 m_mask; // the channels' mask (chunk_38 sets the pass being drawn)
     AnimModel *m_model;
     AnimChannel *m_chans;
     int m_mats;        // the channels' matrices (0x20 bytes each)
@@ -117,7 +117,7 @@ struct Anim {
     s8 m_clutAdd; // added to the CLUTs' high bytes
     u32 m_color;  // the colour
     AnimDraw m_draw;
-    s8 m_34; // drawn twice (chunk_40's BikeDraw)
+    s8 m_34; // drawn twice (chunk_38's BikeDraw)
     u8 m_35;
     short m_drawn; // how many faces were drawn
 
@@ -195,7 +195,7 @@ struct AnimTrack {
     int m_00;
     int m_keyCount;        // how many keys
     unsigned int m_length; // how long
-    u8 m_0C;               // a trick's sound (chunk_39)
+    u8 m_0C;               // a trick's sound (chunk_38)
     u8 m_0D[3];
     PoseKey *m_keys;
 };

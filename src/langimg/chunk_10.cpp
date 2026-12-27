@@ -418,8 +418,8 @@ void MotoSpinStep(CobjetMotoHumain *b) {
     b->m_yawStep += d;
 }
 
-/* The bike crashes (chunk_39, when its entry's m_187 is set): its entry's
- * m_188 starts the fall (chunk_40), with v's angles if given. */
+/* The bike crashes (chunk_38, when its entry's m_187 is set): its entry's
+ * m_188 starts the fall (chunk_38), with v's angles if given. */
 void MotoCrash(CobjetMotoHumain *b, SVECTOR *v) {
     b->m_54->m_188 = 1;
     b->m_3F5 = 1;
@@ -474,7 +474,7 @@ void MotoCrashedStep(CobjetMotoHumain *b) {
     b->m_43E = 0;
 }
 
-/* The bike put back on the track after a fall (chunk_40): placed, at the
+/* The bike put back on the track after a fall (chunk_38): placed, at the
  * engine's idle, in neutral, still. */
 void MotoPutBack(CobjetMotoHumain *b) {
     b->m_sinceCrash = 0;

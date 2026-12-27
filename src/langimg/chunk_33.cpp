@@ -86,7 +86,7 @@ struct Bike33 {
     Elems33 *m_55C;
     u8 m_560[8];
 };
-// The run (chunk_39's Run39)
+// The run (chunk_38's Run39)
 struct Run33 {
     int m_00;
     int m_04; // how many
@@ -158,7 +158,7 @@ struct Sel33b {
     u8 m_00[4];
     int m_04; // flags
 };
-// The race (chunk_39's Own39)
+// The race (chunk_38's Own39)
 struct Race33 {
     int m_00a : 1;
     u32 m_00b : 6;
