@@ -954,12 +954,15 @@ static inline void Tr62(Vector3 *v) {
  * remaining points projected there, and last the model's own faces from
  * those.
  *
- * NON_MATCHING: 790 instructions where the original has 791, 251 differ
- * aligned: a and the channel count are spilled where the original keeps
- * them in $s7 and $s4 (so reload's spills take saved registers), the
- * original spills the channel pointer (0x50) and reads it back for its part,
- * and schedules the loads at the top otherwise. */
+ * NON_MATCHING: 793 instructions where the original has 791, 160 differ
+ * aligned: the saved registers, the frame and the spills are the original's
+ * now; left are the top block's schedule (the original computes
+ * &chans[*order] early and reads the depth bias late), the face loops'
+ * address givs ($t4-$t6) and some temporaries. */
 // Group X2: a declared Anim *const (251 -> 249 aligned).
+// Group D71c: nch reused for the faces, cnt's two dos, the GTE reads and
+// writes at the top in plain order (249 -> 170 aligned); the clamps on a copy
+// of z and the second point loop's v++ dropped (160).
 void AnimDrawKind0(Anim *const a, MATRIX *m) {
     int zsf3, zsf4;
     AnimChannel *chans;
@@ -981,18 +984,16 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
     int len;
     int c; // the division's constant, then the packet table (as AnimDrawKind1)
 
+    GTE_CFC2(zsf3, 29);
     GTE_CFC2(zsf4, 30);
-    do {
-        GTE_CFC2(zsf3, 29);
-    } while (0);
-    GTE_CTC2(0, 28);
     GTE_CTC2(0, 27);
+    GTE_CTC2(0, 28);
     if (!m) {
         m = &gCamera->m_40;
     }
     GTE_SET_LIGHT_M(m);
-    GTE_CTC2(m->t[1], 14);
     GTE_CTC2(m->t[0], 13);
+    GTE_CTC2(m->t[1], 14);
     GTE_CTC2(m->t[2], 15);
     model = a->m_model;
     nch = (s8)a->m_count;
@@ -1141,10 +1142,14 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
                     if (!(flag & 0x12)) {
                         z -= sub.m_10;
                         if (!(z & 0x200)) {
-                            if (z >= len - 5) {
-                                z = len - 6;
+                            // D71c: the clamp on a copy of z (the original's copy in the
+                            // branch's delay slot), here and in the three other clamps
+                            int zc = z;
+
+                            if (zc >= len - 5) {
+                                zc = len - 6;
                             }
-                            ADD_PRIM62(ot + z, p);
+                            ADD_PRIM62(ot + zc, p);
                             p += 8;
                         }
                     }
@@ -1195,15 +1200,21 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
                     if (!(flag & 0x12)) {
                         z -= sub.m_10;
                         if (!(z & 0x200)) {
-                            if (z >= len - 5) {
-                                z = len - 6;
+                            int zc = z;
+
+                            if (zc >= len - 5) {
+                                zc = len - 6;
                             }
-                            ADD_PRIM62(ot + z, p);
+                            ADD_PRIM62(ot + zc, p);
                             p += 10;
                         }
                     }
                 }
-                cnt++;
+                // D71c: the do raises cnt's weighted references (12 to 16) over the
+                // channel pointer's, so cnt takes $t8 and the pointer is spilled (0x50)
+                do {
+                    cnt++;
+                } while (0);
             }
             {
                 int n = c->m_part->m_18;
@@ -1249,7 +1260,7 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
                         GTE_MTC2(x0, 0);
                         GTE_MTC2(z0_, 1);
                         GTE_RTPS();
-                        v++;
+                        // The original never steps v here: each point re-reads the same one
                         n1--;
                         x0 = v->m_00;
                         z0_ = v->m_04;
@@ -1263,10 +1274,12 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
     }
     {
         AnimModel *mo = a->m_model;
-        int nf = mo->m_faceCount;
-        AnimFace *f = mo->m_faces;
+        AnimFace *f;
 
-        for (; nf != 0; nf--, f++) {
+        // D71c: the channel count reused for the faces, as the original's $s4
+        nch = mo->m_faceCount;
+        f = mo->m_faces;
+        for (; nch != 0; nch--, f++) {
             u32 w0 = f->m_00;
             u32 w1 = f->m_04;
             u8 *vb = proj + (w0 >> 16);
@@ -1314,10 +1327,12 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
                 z += b;
                 z -= sub.m_10;
                 if (!(z & 0x200)) {
-                    if (z >= len - 5) {
-                        z = len - 6;
+                    int zc = z;
+
+                    if (zc >= len - 5) {
+                        zc = len - 6;
                     }
-                    ADD_PRIM62(ot + z, p);
+                    ADD_PRIM62(ot + zc, p);
                     p += 8;
                 }
             } else {
@@ -1370,14 +1385,18 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
                 z += b;
                 z -= sub.m_10;
                 if (!(z & 0x200)) {
-                    if (z >= len - 5) {
-                        z = len - 6;
+                    int zc = z;
+
+                    if (zc >= len - 5) {
+                        zc = len - 6;
                     }
-                    ADD_PRIM62(ot + z, p);
+                    ADD_PRIM62(ot + zc, p);
                     p += 10;
                 }
             }
-            cnt++;
+            do { // D71c: see the channel loop's cnt++
+                cnt++;
+            } while (0);
         }
     }
     gPacketNext = (u8 *)p;

@@ -7208,6 +7208,24 @@ insn), the `sll` is first, as the original's. Either alone was worse
   outranks pointers it otherwise sat under. chunk_62's `AnimDrawKind0`
   (group D71b): the channel count reused for the model's faces, 8 to 16
   references, `$s4` as the original's.
+- **A counter the original keeps, under a pointer it spills: a `do`
+  around the increment.** Flow weights each reference by its loop depth,
+  and a `do { } while (0)` is a loop to it. When a short-lived pointer
+  (the loop's current channel, 10 references) ranks above a function-long
+  counter (12) and takes the temporary the original gives the counter
+  (`$t8`), wrap each `cnt++` in a `do { } while (0)`: each inner-loop
+  increment gains weight, the counter goes over the pointer, takes
+  `$t8`, and the pointer takes the register reload then spills, as the
+  original's (spilled at 0x50, the frame size right). chunk_62's
+  `AnimDrawKind0` (group D71c, 284 to 179 aligned, 249 to 160 with the
+  rest).
+- **A copy of a value before a clamp.** When the original copies a
+  value in a branch's delay slot (`andi $v1, $v0, 0x200; bnez $v1, ...;
+  addu $v1, $v0, $zero`) and then clamps the copy (`slt $v0, $v1, $t4`,
+  `addiu $v1, $s6, -6`), the source clamped a second variable: `int zc =
+  z; if (zc >= len - 5) zc = len - 6;`. chunk_62's `AnimDrawKind0`
+  (group D71c, four clamps: 170 to 160, with a `v++` the original never
+  made dropped).
 - **A call-crossing local that outranks the original's first saved
   register: pin it.** When `tools/regprio.py --local` shows a short,
   busy local taking `$s0` ahead of longer-lived ones (a table's address
