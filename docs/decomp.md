@@ -251,6 +251,26 @@ chunk_27's (`CModuleMenuStart`'s fourteen strings at 0x800C5994).
 - **Initialized globals** are emitted where they're defined, between the
   literals of the functions around them, so a table goes before the first
   function after it in the data (chunk_56's `D_800C8AC4`).
+  A chunk with no literals of its own in the run defines its tables at the
+  end of the file, after the functions, which keep reading them through
+  their declarations. Where a function reads a table through a smaller
+  declaration (`extern int D_800C845C;`, for an unsplit `la`), the table
+  is defined under a second name, `int D_800C845C_tab[5]
+  __asm__("D_800C845C") = {...};` (chunks 48, 53, 58, 67); an unsized
+  `extern int x[];` can simply be completed (chunk_65's `gSubdiv*`).
+- **Who defines a global** is told by where it sits, not by who reads it:
+  the data between two of a chunk's own is that file's too. lib/sound's
+  engine globals (0x800C46F0-0x800C48E0, read by chunks 00, 00b and 01 in
+  no order) are chunk_00's; chunk_02b's and chunk_02d's words are chunk_02d's
+  (one file, docs/matching/issue-3-langimg-chunk02.md); the fonts' table
+  `gFontTable`, between chunk_55's font settings, is chunk_55's.
+- **A name inside a global** (`gFontColourG`, `gFontColour`'s second byte,
+  read alone through `$gp`) can't be defined in C beside the word: it's a
+  second name in `linker/langimg/undefined_syms_manual.txt`
+  (`gFontColourG = gFontColour + 1;`).
+- **A table of function pointers** (chunk_53's drawers) is `void *x[] =
+  {(void *)func_8007A6C4, ...}`, the functions declared `extern "C"` where
+  the file doesn't already.
 - **A string read twice but stored once** is one object, not two literals:
   a named `char x[] = "...";` (chunk_22's `gPageListName`, chunk_69's
   `D_800C92CC`), or a block-scope `static char` for the function that

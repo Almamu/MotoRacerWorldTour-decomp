@@ -26,6 +26,10 @@ _._4Wk31 = func_8001A63C;
  * the .bss splat calls D_800DE360. */
 D_800DE368 = D_800DE360 + 8;
 
+/* gFontColour's second and third bytes, read alone (chunk_55 defines the word). */
+gFontColourG = gFontColour + 1;
+gFontColourB = gFontColour + 2;
+
 /* The end of .bss, which the startup code (__SN_ENTRY_POINT) clears up to. */
 D_800DE7B0 = main_BSS_END;
 

@@ -140,6 +140,8 @@ void UiListDraw(UiList *l, int x, int y, int align) {
 /* A table declared as its first entry and indexed by bytes: the index's
  * shift then comes before the table's address (func_80015E04). */
 extern int D_800C4900;
+/* The table itself, this file's .data (0x800C4900) */
+int D_800C4900_tab[14] __asm__("D_800C4900") = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13};
 extern u8 *D_800CC030[];
 
 /* Resolves the type-2 entries of a list once: an id whose block is a

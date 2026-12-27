@@ -1212,3 +1212,15 @@ extern "C" void func_80086F64(Buf58 *bf, u_long *p, int w, int h) {
         ROW58(3, -1, 2, -2)
     } while (--h);
 }
+
+/* The distances' shifts and the other tables, this file's .data (0x800C8B58), under second names (the
+ * functions read them through the declarations above) */
+int D_800C8B58_tab[7] __asm__("D_800C8B58") = {0, 15, 14, 14, 15, 0, 0};
+int D_800C8B74_tab[7] __asm__("D_800C8B74") = {0x0,      0x730000, 0xC00000, 0x730000,
+                                               0x730000, 0x0,      0x0};
+int D_800C8B90_tab[7] __asm__("D_800C8B90") = {0x0, 0xC0, 0xC0, 0xC0, 0x8C, 0x0, 0x0};
+short D_800C8BAC_tab[12] __asm__("D_800C8BAC") = {250, 1000, 150, 1000, 150, 1000,
+                                                  150, 1000, 150, 1000, 250, 250};
+u32 D_800C8BC4_tab[18] __asm__("D_800C8BC4") = {
+    0x0,      0xD19D69, 0x0, 0x0, 0xFF8000, 0xFCAF7A, 0xB0A8A0, 0xC4AD8B, 0xCA8233,
+    0xBE844D, 0xBE844D, 0x0, 0x0, 0xC8975D, 0xF3C5A2, 0xB1A1A1, 0xB88048, 0xBE844D};

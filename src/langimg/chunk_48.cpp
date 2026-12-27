@@ -1125,3 +1125,28 @@ int func_800731EC(Group48 *g, int k, Def48 *t, int c, int side) {
     }
     return r;
 }
+
+/* The AI's tables, this file's .data (0x800C8454): defined under second names, as the
+ * functions read them through the one-int declarations above */
+int D_800C8454 = 0;
+int D_800C8458 = 0;
+int D_800C845C_tab[5] __asm__("D_800C845C") = {1, 1, 1, 2, 2};
+int D_800C8470_tab[5] __asm__("D_800C8470") = {1, 2, 2, 2, 2};
+int D_800C8484_tab[6] __asm__("D_800C8484") = {0, 1, 0, 0, 0, 1};
+int D_800C849C_tab[20] __asm__("D_800C849C") = {
+    0x0,    0xFFFF, 0xFFFF, 0xFFFF, 0x1,    0xFFFF, 0xFFFF, 0xFFFF, 0x2,    0xFFFF,
+    0xFFFF, 0xFFFF, 0x0,    0x3,    0xFFFF, 0xFFFF, 0x0,    0x4,    0xFFFF, 0xFFFF};
+int D_800C84EC_tab[6] __asm__("D_800C84EC") = {0, 1, 1, 1, 8, 1};
+int D_800C8504_tab[66] __asm__("D_800C8504") = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 6,
+                                                0, 0, 0, 0, 0, 0, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                                                2, 3, 4, 5, 6, 0, 0, 0, 0, 0, 0, 8, 3, 4, 5, 6, 0,
+                                                0, 2, 0, 0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+int D_800C860C_tab[66] __asm__("D_800C860C") = {
+    0x0,     0x0,      0x0,      0x0,     0x0,     0x0,     0x0,     0x0, 0x0,      0x0,     0x0,
+    0x96000, 0x0,      0x0,      0x0,     0x0,     0x32000, 0x64000, 0x0, 0x0,      0x0,     0x0,
+    0x96000, 0x0,      0x32000,  0x64000, 0x0,     0x0,     0x0,     0x0, 0x0,      0x0,     0x0,
+    0x2D000, -0x37000, -0x2D000, -0xF000, -0x5000, 0x5000,  0x23000, 0x0, 0x0,      0x0,     0x0,
+    0x2D000, -0x4B000, -0x28000, -0xF000, -0x5000, 0x5000,  0x23000, 0x0, -0x2D000, 0x0,     0x0,
+    0x64000, 0x0,      0x0,      0x0,     0x0,     0x0,     0x0,     0x0, 0x0,      0x32000, 0x0};
+int D_800C8714_tab[6] __asm__("D_800C8714") = {0x0, 0x28000, 0x1E000, 0x28000, 0x28000, 0x28000};
+int D_800C872C_tab[4] __asm__("D_800C872C") = {0x1E000, 0x28000, 0x0, 0x0};

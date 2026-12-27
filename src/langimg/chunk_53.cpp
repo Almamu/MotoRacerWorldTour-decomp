@@ -1348,3 +1348,78 @@ again:
     }
     gPacketNext = (u8 *)p;
 }
+
+/* The drawing functions by face kind and the UVs' and colour's words, this file's .data
+ * (0x800C88FC); the tables defined under second names, read through the one-int
+ * declarations above */
+extern "C" {
+void func_8007A6C4();
+void func_8007A884();
+void func_8007AA74();
+void func_8007AC90();
+void func_8007B164();
+void func_8007AED0();
+void func_8007D638();
+void func_8007DBB8();
+void func_8007D8B4();
+void func_8007DE6C();
+void func_8007E18C();
+void func_8007E744();
+void func_8007E408();
+void func_8007E9E4();
+void func_8007D434();
+void func_8007D130();
+}
+int D_800C88FC = 0;
+int D_800C8900 = 0x808080;
+int D_800C8904 = 0;
+void *D_800C8908_tab[25] __asm__("D_800C8908") = {0,
+                                                  0,
+                                                  0,
+                                                  0,
+                                                  0,
+                                                  (void *)func_8007A6C4,
+                                                  (void *)func_8007A884,
+                                                  (void *)func_8007AA74,
+                                                  (void *)func_8007AC90,
+                                                  (void *)func_8007B164,
+                                                  (void *)func_8007C4EC,
+                                                  (void *)func_8007AED0,
+                                                  (void *)func_8007B3C0,
+                                                  (void *)func_8007BB24,
+                                                  (void *)func_8007B664,
+                                                  (void *)func_8007BD1C,
+                                                  (void *)func_8007B870,
+                                                  (void *)func_8007D638,
+                                                  (void *)func_8007DBB8,
+                                                  (void *)func_8007D8B4,
+                                                  (void *)func_8007DE6C,
+                                                  (void *)func_8007E18C,
+                                                  (void *)func_8007E744,
+                                                  (void *)func_8007E408,
+                                                  (void *)func_8007E9E4};
+void *D_800C896C_tab[25] __asm__("D_800C896C") = {0,
+                                                  0,
+                                                  0,
+                                                  0,
+                                                  0,
+                                                  0,
+                                                  0,
+                                                  0,
+                                                  0,
+                                                  (void *)func_8007D434,
+                                                  0,
+                                                  0,
+                                                  0,
+                                                  (void *)func_8007CC3C,
+                                                  (void *)func_8007CEB4,
+                                                  (void *)func_8007C978,
+                                                  (void *)func_8007D130,
+                                                  0,
+                                                  0,
+                                                  0,
+                                                  0,
+                                                  0,
+                                                  0,
+                                                  0,
+                                                  0};
