@@ -10,6 +10,7 @@
 #include "langimg/camera.h"
 #include "langimg/cockpit.h"
 #include "langimg/sfx.h"
+#include "langimg/loading.h"
 
 /* The cockpit view (cockpit.h; docs/matching/issue-18-langimg-chunk17.md). */
 
@@ -34,7 +35,6 @@ void MatRotationSV_17b(void *a, SVECTOR *v);
 // cobjet.h's D_800CBCA0 (an int there) as the sprite it is here
 extern Spr17 D_800CBCA0_spr __asm__("D_800CBCA0");
 // The clut, read as an array: its high half then has a register of its own (lui $v0, lw $a2)
-extern int D_800CC2A8[];
 }
 
 static inline void VecCopyL17(Vector3 *d, Vector3 *s) {
@@ -364,7 +364,7 @@ void CockpitDraw(Cockpit *v, RaceEntry *r, Camera *e) {
         // above the pointer to member's stores, and a symbol other than the sprite's alias keeps
         // its own lui $at (through the alias it is a %lo off the sprite's address)
         ((Spr17 *)&D_800CBCA0)->m_00 = 0x9E;
-        D_800CBCA4 = D_800CC2A8[0];
+        D_800CBCA4 = (int)gVrmTable[158];
         sp->m_14 = &r1;
         EnvMapSetMatrix(sp);
         v->m_model.m_model->m_1E >>= 2;

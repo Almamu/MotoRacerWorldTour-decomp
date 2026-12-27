@@ -182,23 +182,10 @@ int D_800C9F34 = 1;
 
 /* This file's .sbss (0x800CC030; docs/data_map.md, ".bss"): the VRAM bank's
  * chunks by id (func_800A1B54 fills the first 163), 0x490 bytes, all that's
- * left before the libraries'. Other chunks read entries by names of their
- * own. */
+ * left before the libraries'. */
 /* Before it on 8 (the word at 0x800CBF24 is the alignment of this file's .sbss,
  * as at chunk_07c's start): 0x108 bytes nothing reads (docs/data_map.md, ".bss") */
 extern "C" {
 int D_800CBF28[66];
 void *gVrmTable[292];
 }
-__asm__(".globl D_800CC078, D_800CC07C, D_800CC084, D_800CC088, D_800CC0A4, D_800CC0C4, "
-        "D_800CC0E8, D_800CC1F0, D_800CC28C, D_800CC2A8");
-SECOND_NAME("D_800CC078", "gVrmTable + 0x48");
-SECOND_NAME("D_800CC07C", "gVrmTable + 0x4C");
-SECOND_NAME("D_800CC084", "gVrmTable + 0x54");
-SECOND_NAME("D_800CC088", "gVrmTable + 0x58");
-SECOND_NAME("D_800CC0A4", "gVrmTable + 0x74");
-SECOND_NAME("D_800CC0C4", "gVrmTable + 0x94");
-SECOND_NAME("D_800CC0E8", "gVrmTable + 0xB8");
-SECOND_NAME("D_800CC1F0", "gVrmTable + 0x1C0");
-SECOND_NAME("D_800CC28C", "gVrmTable + 0x25C");
-SECOND_NAME("D_800CC2A8", "gVrmTable + 0x278");

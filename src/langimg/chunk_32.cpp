@@ -13,6 +13,7 @@
 #include "langimg/mr3.h"
 #include "langimg/motobase.h"
 #include "langimg/racepanel.h"
+#include "langimg/loading.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-33-langimg-chunk32.md). */
@@ -182,10 +183,6 @@ extern int D_800CB410;
 extern void *gHud;
 extern int D_800CBD50;
 extern int D_800CBD64;
-extern int D_800CC07C;
-extern int D_800CC07C_a[] __asm__("D_800CC07C");
-extern int D_800CC084;
-extern int D_800CC084_a[] __asm__("D_800CC084"); // split, loaded where it is read
 extern char D_800D4798;
 extern int D_800D49A4;
 extern u32 D_800D49F0;
@@ -839,7 +836,7 @@ void func_80052720(void) {
             int x = gScreen->m_left + 0x1E;
             int y = gScreen->m_bottom;
 
-            FontDraw((Font *)D_800CC07C_a[0], &D_800D4798, x, y, 0);
+            FontDraw((Font *)gVrmTable[19], &D_800D4798, x, y, 0);
         }
     }
 }
@@ -1025,7 +1022,7 @@ void func_80052EB0(CModuleMr3 *o) {
 
         D_800C885C = 4;
         D_800C8860 = 0xFFFFFF;
-        f = D_800CC084_a[0];
+        f = (int)gVrmTable[21];
         D_800C885D = 0x80;
         func_80077BE4(f, 0x20, g->m_right, g->m_top);
     }

@@ -1502,7 +1502,7 @@ void SkidMarksCull(SkidMarks *p, u8 *seen) {
  * spill slots in the same places (0 to 0x28: the camera's position, len, the OT, the sprite's
  * three words, the two restart pointers, the z field's pointer) and its first 95 instructions
  * exactly, the $s6 spill register included, once built with split addresses: the original
- * splits D_800CC0E8's %hi and %lo into two registers, while SkidMarksCull before it needs
+ * splits gVrmTable[46]'s %hi and %lo into two registers, while SkidMarksCull before it needs
  * chunk_07's unsplit addresses, hence this chunk of its own (group D22b). 190 aligned as D22
  * left it; next read before its test (next's own register, $t2, as the original) 187; a greedy
  * sweep's do { } while (0)s, a split and swaps 110 (they move loop weights, not the original's
@@ -1532,7 +1532,6 @@ struct SkidSprite {
     u16 m_08;
     u16 m_0A;
 };
-extern "C" SkidSprite *D_800CC0E8[];
 // The pool and the count of quads SkidMarksDrawSeen leaves after it
 struct SkidMarksDrawn {
     SkidMarks m;
@@ -1590,7 +1589,7 @@ void SkidMarksDrawSeen(SkidMarks *p, u8 *seen_) {
         GTE_SET_ZSF(k / ((lens->m_14 << 12) + h), k / (lens->m_14 << 13));
     }
     code = 0x2E202020;
-    spr = D_800CC0E8[0];
+    spr = (SkidSprite *)gVrmTable[46];
     s = &p->m_marks[200];
     ot = gOt;
     seen += 200;

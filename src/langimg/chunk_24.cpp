@@ -369,8 +369,7 @@ int CModuleGameMenuInitScene(CModuleGameMenu *o, int *a) {
 void func_80040B04(CModuleGameMenu *o) {
     int v;
 
-    FontSetKerning((Font *)gVrmTable[17], (u16)func_800955C4((int)gKernTables, "CENTURGI"),
-                   0x15E);
+    FontSetKerning((Font *)gVrmTable[17], (u16)func_800955C4((int)gKernTables, "CENTURGI"), 0x15E);
     v = (u16)func_800955C4((int)gKernTables, "CENTURYG");
     FontSetKerning((Font *)gVrmTable[18], v, 1000);
     FontSetKerning((Font *)gVrmTable[19], v, 1000);

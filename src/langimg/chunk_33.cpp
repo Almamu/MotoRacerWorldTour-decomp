@@ -242,7 +242,6 @@ struct Img33 {
     u8 m_01[3];
     u8 m_04;
 };
-extern Img33 *D_800CC28C[];
 int func_80077EE0(Img33 *img, int a, int x, int y, int s, int w, int c);
 void func_80081F28(void *p, Vector3 *v);
 void func_8005114C(Bike33 *b, void *m, int n);
@@ -834,7 +833,7 @@ void func_800547FC(Race33 *o, Display *g, int i, int a) {
         w = (u * sc >> 12) + 0x666;
     }
     D_800C885D = 0x80;
-    img = D_800CC28C[0];
+    img = (Img33 *)gVrmTable[151];
     D_800C885C = 0;
     {
         int y = s->m_right - 1;

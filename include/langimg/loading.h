@@ -25,9 +25,7 @@ extern int D_800CBF28[66];
 // font's FNTS header, a palette's DPAL), found by the hashes of the level's
 // list, gVrmTableHashes (SDF root 14), or 0 where the bank has none.
 // func_800A1B54 fills the first 163 of 292; the fonts are 16-20. Its users read
-// an entry as the type it is, so it's declared untyped. Some read one entry as
-// an array of its own, by a second name (chunk_72's D_800CC078, ...): its
-// address built where it's read.
+// an entry as the type it is, so it's declared untyped.
 extern void *gVrmTable[292];
 extern int *gVrmTableHashes; // the hashes of gVrmTable's chunks (163)
 

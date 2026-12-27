@@ -409,7 +409,7 @@ drawing code's file, which `DrawStaticInit` ends: its count `D_800CBC98`,
 the "unread" labels there were their padding and fourth words) and chunk_72
 (the loading screen's `gVrmTable`, 0x800CC030-0x800CC4C0: 292 pointers,
 `func_800A1B54` fills 163; one array fits the space with no padding, and
-other chunks' names for its entries are second names), chunk_02d (the matrix
+every chunk reads its entries as `gVrmTable[n]`), chunk_02d (the matrix
 stack's file, 0x800CA350-0x800CA7D0: `gCobjetMatrixStack`,
 `gCobjetAngleObjects`, ten pointers, the tenth what splat called `D_800CA774`,
 `gCobjetRefs`, the users count of `CobjetStaticInit`, the file's static

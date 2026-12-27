@@ -15,6 +15,7 @@
 #include "langimg/memcard.h"
 #include "langimg/picture.h"
 #include "langimg/music.h"
+#include "langimg/loading.h"
 
 /* The menus' pages (the old chunk_69; docs/matching/issue-70-langimg-chunk69.md) and their
  * bindings (the old chunk_70's head, below): one file (docs/source_files.md). */
@@ -109,7 +110,6 @@ extern int gGameTrack;
 extern char D_800C9348[];
 extern char D_800C9354[];
 extern int D_800C94C8;
-extern int D_800CC1F0[];
 extern int gSpeedUnits; // the units: 0 kph, 1 mph
 
 // The camera, its view matrix at 0x60 (cobjet.h's Camera)
@@ -757,7 +757,7 @@ void MenuFirstPageOpen(Scene *o) {
 
 void MenuFirstPageDisp(Scene *o) {
     if (!o->m_state) {
-        int a = D_800CC1F0[0];
+        int a = (int)gVrmTable[112];
         char *p = new char[0x7000];
         WorkBuf b;
 

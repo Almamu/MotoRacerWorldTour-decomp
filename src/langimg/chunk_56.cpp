@@ -153,7 +153,6 @@ struct Tex56 {
     u8 m_0A, m_0B;
 };
 // An array alias: the original loads it split, its high half in another register
-extern Tex56 *D_800CC0C4[];
 Quad56 func_8008D05C(int a, u8 *col, int x, int y, int w, int h);
 int func_80081A78(Cam56 *c, Vector3 *p, int n);
 // The rotation matrix, as GTE_SET_ROT but through $v0 and $v1
@@ -641,7 +640,7 @@ int func_80081A78(Cam56 *c, Vector3 *p, int n) {
     c->m_5C[1] = func_8008D05C(0x51, (u8 *)&col, 1, 2, 5, 4);
     c->m_5C[2] = func_8008D05C(0x51, (u8 *)&col, 3, 4, 7, 6);
     c->m_5C[3] = func_8008D05C(0x51, (u8 *)&col, 4, 5, 8, 7);
-    t = D_800CC0C4[0];
+    t = (Tex56 *)gVrmTable[37];
     k = 0;
     w = ((t->m_0A - t->m_00 + 1) << 8) / 2;
     h = ((t->m_0B - t->m_01 + 1) << 8) / 2;

@@ -182,8 +182,8 @@ void CModuleMenuLoad(CModuleMenu *o, int f) {
         Scene *st;
 
         CModuleMenuSetupScene(o);
-        FontSetKerning((Font *)gVrmTable[48],
-                       (u16)func_800955C4((int)gKernTables, "CENTURGI"), 0x15E);
+        FontSetKerning((Font *)gVrmTable[48], (u16)func_800955C4((int)gKernTables, "CENTURGI"),
+                       0x15E);
         v = (u16)func_800955C4((int)gKernTables, "CENTURYG");
         FontSetKerning((Font *)gVrmTable[47], v, 1000);
         FontSetKerning((Font *)gVrmTable[49], v, 1000);

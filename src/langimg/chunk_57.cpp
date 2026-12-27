@@ -99,7 +99,6 @@ struct Gauge57 {
 extern int D_800CBD30[1]; // six settings words (declared with one, so reached through $gp)
 extern int D_800D49A4;
 extern Msg57 D_800C73F8[];
-extern int D_800CC078[];
 extern char D_800D4798;
 extern u8 *D_800CBD5C;
 // As an array element (func_8008388C): its load then stays before the
@@ -145,7 +144,6 @@ int func_80083E78(Hud57 *h, int i);
 char *Mr3Text(CModuleMr3 *g, int i);
 char *strcpy(char *d, const char *s);
 }
-extern u8 *D_800CC0A4[]; // the stars' image (an array: its address loaded split)
 
 // A name shown on its own line: its font, place, width and image
 struct Label57 {
@@ -651,7 +649,7 @@ int func_80083E78(Hud57 *h, int i) {
         }
         x = h->m_18[i];
         y = h->m_1C[i];
-        img = D_800CC0A4[0];
+        img = (u8 *)gVrmTable[29];
         n = h->m_24[i] * 5 >> 12;
         step = img[4] - img[0] + 3;
         for (k = 0; k < 5; k++) {
@@ -1182,7 +1180,7 @@ void func_80084D58(void) {
         int h[2];
 
         gFontFlags = 0x110;
-        font = D_800CC078[0];
+        font = (int)gVrmTable[18];
         if (gFontColour != 0xFFFF) {
             gFontColour = 0xFFFF;
             FontSetColour();

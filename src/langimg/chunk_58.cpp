@@ -54,7 +54,6 @@ struct Pt58 {
     int m_28;
 };
 
-
 extern "C" {
 void func_80086A50(Pt58 *c, int a, int b);
 }

@@ -23,7 +23,6 @@ struct Icon55 {
     u8 m_04;
 };
 
-
 // ui.h's ADD_PRIM: links packet p in at ordering table entry ot (lwl/swl on the links' 3 bytes).
 // A plain block, not a do { } while (0): GCC weighs a do's references as a loop's, which put
 // FontDrawEditing's last link's temporaries in the registers before the original's
