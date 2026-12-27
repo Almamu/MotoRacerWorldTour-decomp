@@ -19,6 +19,7 @@
 #include "langimg/vtable.h"
 #include "langimg/replay.h"
 #include "langimg/loading.h"
+#include "langimg/sfx.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses: the race module's start-up,
  * chunk_37's tail and chunk_38's head (docs/source_files.md; docs/matching/issue-38-langimg-chunk37.md,
@@ -643,12 +644,12 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
     if (!(run->m_00 & 0xA8)) {
         do {
             if (run->m_00 & 0x103) {
-                run->m_1E3C = &D_800D5E70;
+                run->m_1E3C = (RecordTable *)&D_800D5E70; // gGameState.m_15D8
             } else {
                 if (gGameMode == 4) {
-                    run->m_1E3C = ((Rec38s *)&gGameRecords)[gGameTrack];
+                    run->m_1E3C = (RecordTable *)((Rec38s *)&gGameRecords)[gGameTrack];
                 } else {
-                    run->m_1E3C = ((Rec38s *)&D_800D53E0)[gGameTrack];
+                    run->m_1E3C = (RecordTable *)((Rec38s *)&D_800D53E0)[gGameTrack];
                 }
                 o->m_race->m_1E39 = 2;
             }

@@ -12,6 +12,7 @@
 #include "langimg/bike.h"
 #include "langimg/bikesound.h"
 #include "langimg/gamestate.h"
+#include "langimg/traffic.h"
 
 /* The game's code built with GCC 2.91.66: more of the race
  * (docs/matching/issue-36-langimg-chunk35.md). */
@@ -26,10 +27,6 @@ struct Obj35 {
     Vector3 m_F8;
     u8 m_104[0x18];
     Vector3 m_11C;
-};
-struct Group35 {
-    u8 m_00[0x2C];
-    int m_2C;
 };
 
 extern int gReplayPathPlayed, gReplayPathRecorded; // tables, each addressed as one la
@@ -54,9 +51,6 @@ extern int gGameCheats;
 void func_80051AB0(void *s, int a, int b, int c, int d, int e);
 void func_80051AE0(void *s, CModuleMr3 *o, int a);
 void func_80054744(CModuleMr3 *o, void *s, int t, int i, int a, int c, int d);
-void TrafficCollide(Group35 *g, RaceEntry *b);
-void func_80062828(RaceEntry *b, Vector3 *p, Vector3 *v, MotoBase *m);
-void TrafficAvoid(Group35 *g, MotoBase *m, Track *c);
 void func_800681A4(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h, Track *c);
 
 int func_80057B18(CModuleMr3 *o);
@@ -448,7 +442,7 @@ void func_80058070(CModuleMr3 *o) {
     b = o->m_race->m_entries;
     for (i = 0; i < 5; i++, b++) {
         if (((u32)b->m_flags >> 6) & 1) {
-            TrafficCollide((Group35 *)o->m_3F4, b);
+            TrafficCollide((Traffic *)o->m_3F4, b);
         }
     }
     b = o->m_race->m_entries;
@@ -947,13 +941,13 @@ int func_80058FCC(CModuleMr3 *o) {
 
             func_80068900(m, c);
             func_80063A68((MotoBase *)c->m_74->m_bike, o);
-            if (((Group35 *)o->m_3F4)->m_2C) {
+            if (((Traffic *)o->m_3F4)->m_enabled) {
                 int i;
                 RaceEntry *p = o->m_race->m_entries;
 
                 for (i = 0; i < 5; i++, p++) {
                     if ((p->m_flags & 0x7E) == 0x44) {
-                        TrafficAvoid((Group35 *)o->m_3F4, p->m_bike, c);
+                        TrafficAvoid((Traffic *)o->m_3F4, p->m_bike, c);
                     }
                 }
             }

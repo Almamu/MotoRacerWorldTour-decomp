@@ -2604,7 +2604,7 @@ void func_800614C0(CModuleMr3 *o, int i) {
 }
 
 void func_80061510(CModuleMr3 *o, Cobjet *c) {
-    func_80061540(c, 2, (*(Model40 **)o->m_race->m_0C)->m_114);
+    func_80061540(c, 2, (*(Model40 **)&o->m_race->m_0C)->m_114);
 }
 
 /* An object's n parts set from a list. */
@@ -3143,7 +3143,6 @@ void VecAddToV(Vector3 *d, Vector3 *a,
                Vector3 *b) __asm__("VecAddTo"); // void, as the original was built
 // Codegen: bike.h's VecPerpY declared void, as the original was built
 void VecPerpYV(Vector3 *out, Vector3 *in) __asm__("VecPerpY");
-void func_80062828(RaceEntry *b, Vector3 *p, Vector3 *q, MotoBase *o);
 }
 
 /* Two bikes' models hitting: their speeds along the line between them traded (o, the other

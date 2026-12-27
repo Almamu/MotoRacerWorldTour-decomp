@@ -46,9 +46,9 @@ struct RacePos {
 // A point of an entry's path (32 bytes; chunks 31-33): where it goes and its times
 struct RacePathPoint {
     Vector3 m_pos;
-    u8 m_0C[8];
-    u16 m_14[4]; // chunk_32 reads the time limit from it, by D_800D5F30
-    int *m_1C;   // what shows it (chunk_33 sets and clears bit 1 of its second word)
+    SVECTOR m_angles; // the bike's there (chunk_32 puts it back with them)
+    u16 m_14[4];      // chunk_32 reads the time limit from it, by D_800D5F30
+    int *m_1C;        // what shows it (chunk_33 sets and clears bit 1 of its second word)
 };
 // An entry's path: its points (chunk_31 sets it)
 struct RacePath {
@@ -90,9 +90,10 @@ struct RaceEntry {
     s8 m_43;          // its index in the race
     s8 m_44;          // its player's index (chunk_42)
     s8 m_45;
-    u8 m_46[6];
-    int m_4C; // the name its record is made with (chunk_34)
-    u8 m_50[4];
+    u8 m_46[2];
+    int m_48;
+    int m_4C;             // the name its record is made with (chunk_34)
+    int m_50;             // its slot's (chunk_31's func_800510B4)
     u8 m_54[0x74];        // chunk_38 passes it to ShadowPlace
     u8 m_C8[0x74];        // and this
     Vector3 m_13C, m_148; // its rider's box (chunk_33), its low and high corners
@@ -105,7 +106,8 @@ struct RaceEntry {
     s8 m_188;
     s8 m_189;
     s8 m_18A;
-    u8 m_18B[5];
+    u8 m_18B;
+    u8 m_18C[4];
     CrashBody m_crash; // 0x190: its rider thrown off (crashbody.h)
     SVECTOR m_304;
     Vector3 m_30C; // its place when m_187 or m_189 was set (chunk_30's camera looks there)
@@ -124,7 +126,8 @@ struct RaceEntry {
     AnimTrackPlayer m_player; // 0x360: plays the rider's tracks (chunk_38)
     Pose m_pose;              // 0x3A8: the rider's pose (chunk_08's)
     Pose *m_curPose;          // 0x3C4: the pose m_anim is set to (m_pose, or the track's)
-    u8 m_3C8[9];
+    int m_3C8[2];             // by player: the detail it was last drawn at (chunk_32)
+    u8 m_3D0;
     s8 m_3D1;
     short m_3D2;
     u32 m_3D4;
@@ -147,11 +150,11 @@ struct RaceEntry {
     int m_538; // its smoke
     int m_53C;
     int m_540;
-    u8 m_544[4];
+    int m_544;
     Vector3 m_548;   // its start (chunk_38 puts it back there)
     SVECTOR m_554;   // and its angles
     RacePath *m_55C; // its path (chunk_31), m_540 the point it's at
-    u8 m_560[4];
+    int m_560;
     int m_564;
 };
 // A point of a section (0x14 bytes): where the track runs, its direction there and its width
@@ -188,7 +191,9 @@ struct TrackPoint {
 // the bikes are placed along, and the gates the laps are timed at, each a point of a section
 struct TrackSections {
     TrackSection *m_sections; // TrackSectionAt's
-    u8 m_04[0xC0];
+    u8 m_04[0x40];
+    int m_44[16]; // chunk_31 reads them by section
+    int m_84[16];
     s8 m_C4[8][4];         // per gate
     TrackPoint m_gates[8]; // 0xE4: the gates (0: the start line)
     u8 m_104;              // the gate an entry starts at (chunk_37)
@@ -233,7 +238,7 @@ struct Race {
         s8 m_lapsB; // its low byte (chunk_34 compares an s8 lap with it)
     };
     int m_08;
-    u8 m_0C[4];
+    int m_0C;
     RaceSettings *m_10;
     short m_14; // the laps to run (chunk_37)
     short m_16; // the entries racing
@@ -257,13 +262,15 @@ struct Race {
     s8 m_1E24[2]; // the bikes of mode 1 (chunk_31)
     s8 m_1E26[5]; // of mode 2
     s8 m_1E2B[1]; // of mode 3 (chunk_37 reads more)
-    u8 m_1E2C[0xC];
+    int m_1E2C;   // how many in m_1E24 (chunk_31)
+    int m_1E30;   // in m_1E2B
+    int m_1E34;   // in m_1E26
     s8 m_1E38;
     s8 m_1E39;
     short m_1E3A;
-    void *m_1E3C;
-    TrackSections m_sections; // 0x1E40
-    void *m_1F58;             // chunk_31's object, the ghost's bike (chunk_38)
+    struct RecordTable *m_1E3C; // the track's one record (gamestate.h; chunk_31)
+    TrackSections m_sections;   // 0x1E40
+    MotoBase *m_1F58;           // chunk_31's object, the ghost's bike (chunk_38)
 };
 // The race's module (mr3.h)
 struct CModuleMr3;
@@ -358,6 +365,11 @@ extern int D_800CB460, D_800CB464, D_800CB468, D_800CB46C, D_800CB470, D_800CB47
 int TrackGap(Track *t, RacePos *a, RacePos *b);
 void RacePosInit(RacePos *c);
 
+// An entry's box (m_13C, m_148) from its model's eight corners, in the frame of its forward and
+// up vectors, padded by pad; out gets that frame (chunk_31)
+void func_8005114C(RaceEntry *b, MATRIX *out, int pad);
+// An entry's bike pushed from at by push, other the bike it hit (chunk_38)
+void func_80062828(RaceEntry *w, Vector3 *at, Vector3 *push, MotoBase *other);
 // An entry's crash and its events (chunk_38, the old chunk_40): its crash's frame (dt is passed
 // on to CrashBodyStep), started and ended (the bike put back on the track), its waiting bits
 // cleared, set, tested and taken (the first, or -1); whether two entries are within w points of

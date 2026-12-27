@@ -1023,8 +1023,6 @@ extern "C" {
 // with a size of 8 bytes or less, so GCC takes it for -G8 small data and adds the index
 // before loading the table's address, as the original does (the address is still lui/addiu).
 extern const int gTrafficPatternCarsK[2] asm("gTrafficPatternCars");
-// chunk_38's (on its own view of the entry): a bike pushed from at by push
-void func_80062828(RaceEntry *w, Vector3 *at, Vector3 *push, MotoBase *other);
 }
 
 /* A free car picked at random (the C library's rand), the next free one from there. */

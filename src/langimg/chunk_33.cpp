@@ -53,11 +53,6 @@ struct Ent33b {
     u8 m_00[4];
     Ent33x *m_04;
 };
-struct Sel33 {
-    int m_00; // flags
-    u8 m_04[0x28];
-    Seq *m_2C;
-};
 // Two numbers to draw
 struct Lap33 {
     u8 m_00[0xC];
@@ -89,7 +84,6 @@ struct Img33 {
     u8 m_04;
 };
 void ShadowPlace(void *p, Vector3 *v);
-void func_8005114C(RaceEntry *b, void *m, int n);
 void ShadowUpdate(void *p, void *m, Vector3 *lo, Vector3 *hi);
 void ShadowDraw(void *p, int k);
 void ShadowInit(void *p, Vector3 *v, int n);
