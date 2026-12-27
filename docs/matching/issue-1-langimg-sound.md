@@ -52,7 +52,7 @@ Found in this order; each is a build setting, not source:
 | `SndSetFixedVoice` | matches | takes the handle |
 | `func_800130CC` | matches | takes the handle |
 | `SndSlotOf` | matches | 2.91.66 only |
-| `func_80013440`, `func_80013448`, `func_80013554` | match | empty |
+| `func_80013440`, `func_80013448`, `SndListenerFrame` | match | empty |
 | `SndInit` | matches | (second pass) |
 | `SndFreeAll` | matches | (group D1b) cc1's `-G1024`; `FreeSlot` |
 | `SndDirFind` | matches | a struct array and a plain `for` |
@@ -62,11 +62,11 @@ Found in this order; each is a build setting, not source:
 | `SndDirCompare` | matches | (group D27) a `goto` loop; each byte loaded into a variable of its own and copied to a `u8`; `OPAQUE(cb)` at the loop's top against GCSE's PRE |
 | `SndSlotsCollect` | matches | (group D1c) the slot a pointer stepped before the index |
 | `SndSlotKeyOff` | matches | (fourth pass) `u8 end = 0xFF` in the loop |
-| `func_80013450` | matches | (fourth pass) `CopyVector`; `x` divided first |
+| `SndListenerPlace` | matches | (fourth pass) `CopyVector`; `x` divided first |
 | `SndVoicesStatus` | matches | (fourth pass) `s8` status; zeroed after the call |
 | `SndPlaceFrom` | matches | (fourth pass) `-(angle + 0x400) + ratan2(...)` |
-| `func_8001355C` | matches | (fourth pass) the facing vector's address taken early |
-| `func_8001363C` | matches | (fourth pass) `CopyVector`; `VecShrTo` declared `void` |
+| `SndEmitterFacingVolume` | matches | (fourth pass) the facing vector's address taken early |
+| `SndEmitterPlace` | matches | (fourth pass) `CopyVector`; `VecShrTo` declared `void` |
 | `SndVoicesStop` | matches | (fourth pass) `VOICE(i)`; `-1` set in the loop |
 | `SndVoicesUpdate` | matches | (fourth pass) `VOICE(i)`; `-1` and `1` set in the loop |
 | `SndNotePlayStereo` | matches | (fourth pass) |
@@ -181,7 +181,7 @@ keeping:
   notes): the original keeps `0xFF` in a saved register and jumps back to
   the top of the outer loop; `while (1)`, `goto` and `do` forms all miss.
   (Matched in the fourth pass: the `0xFF` as a `u8` set in the loop.)
-- **`func_80013450`** (places the listener): struct copies of four
+- **`SndListenerPlace`** (places the listener): struct copies of four
   vectors, then an angle with `ratan2`; libgte's `copyVector` macro shape
   was further off than a plain struct assignment (56 of 65). (Matched in
   the fourth pass: an inline that copies a word at a time.)
@@ -216,7 +216,7 @@ parked. What did it:
   slot lookup.
 - **The 3D functions.** The vector copies are three loads then three
   stores (`CopyVector`), not a struct assignment. `ratan2`'s second
-  argument is divided first, through a variable. `func_8001363C` needs
+  argument is divided first, through a variable. `SndEmitterPlace` needs
   the shift function `VecShrTo` declared `void` (it returns its
   destination; with that declared, the registers after the call differ).
 - **The voice's owner.** A voice's 0xC field is the `SlotVoice` of the
@@ -265,7 +265,7 @@ added), matched or parked:
 | `SndNoteStartVoice` (parked) | the original's shape only without | either |
 | `SndSlotsFree` | needed | breaks it (it matches only without, with `ClearFlags`) |
 | `SndSlotOf` | needed | either |
-| `func_8001355C` | either | needed |
+| `SndEmitterFacingVolume` | either | needed |
 | every other matched function | either | either |
 
 So no one set of flags builds the whole chunk, but the conflicts fall in
@@ -301,7 +301,7 @@ another"):
 | Flags | Breaks | Parked functions it brings closer |
 |---|---|---|
 | split addresses | `SndVoicesStop`, `SndVoicesUpdate`, `SndVoicesStatus`, `SndSetOutput`, `SndSlotOf` | `SndVolumeAt` (7 to 0), `SndNoteFindVoice` (119 to 113) |
-| `-fno-rerun-cse-after-loop` | `SndVoicesStop`, `SndVoicesUpdate`, `SndDirFind`, `func_8001355C` | `SndSlotsFree` (6 to 0), `SndFreeAll` (16 to 12), `SndVoicesReset` (16 to 14) |
+| `-fno-rerun-cse-after-loop` | `SndVoicesStop`, `SndVoicesUpdate`, `SndDirFind`, `SndEmitterFacingVolume` | `SndSlotsFree` (6 to 0), `SndFreeAll` (16 to 12), `SndVoicesReset` (16 to 14) |
 | `-fmove-all-movables` | none | none |
 | `-fno-gcse` | `SndVoicesUpdate`, `SndSlotKeyOff` | `SndNoteFindVoice` (119 to 113) |
 

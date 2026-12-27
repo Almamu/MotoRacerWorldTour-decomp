@@ -873,7 +873,7 @@ tables (group X1).
 Whether a piece of code uses `$gp` at all tells its `-G`: the game's sound
 engine reads its small globals with `%gp_rel`, the next file (chunk_01)
 reads the same globals with `lui` + `lw`, so it was built with `-G0`
-(`func_80014C24` matched with `--cflags=-G0`).
+(`SndWorldNoteLoop` matched with `--cflags=-G0`).
 
 The game reaches every variable of 8 bytes or less through `$gp`
 (`%gp_rel`), from every file. maspsx alone only does that for the
@@ -2486,7 +2486,7 @@ at the cost of a second test.
   in its branch (the `lui` in a delay slot): `if (c) f(a); else f(b);`.
 - **Tests GCC would merge.** `(f & 0x400004) == 0x400004 && !(f & 2)`
   becomes one test of `f & 0x400006`; the original tests them apart, with
-  a load between: nested `if`s (`func_80013764`).
+  a load between: nested `if`s (`SndEmitterFrame`).
 - **One condition, not two returns.** `FindEntry` checks the hash range
   with one `if (hash >= first && last >= hash) { ... }`; two early
   `return`s gave the second exit its own copy of the return value.
@@ -3445,7 +3445,7 @@ invariant used once is only moved when `threshold * savings * lifetime`
 reaches the loop's count of real insns, `threshold` being about 28 for
 a loop with a call. So the loop's RTL was shorter in the original:
 `lib/sound` chunk_01's `SndWorldFrame` has two passes over the emitters,
-the first calling `func_80013764` for those with flag 0x10000, the
+the first calling `SndEmitterFrame` for those with flag 0x10000, the
 second for the others; written as two calls in an `if`/`else`, with
 `&w->emitters[i]` at each use, the inner loop was 39 insns and the
 address stayed in the store. One call under a ternary condition (`if
@@ -3484,7 +3484,7 @@ the `addu`'s result takes the first operand's register when both die
 there. When the original adds into the index's register (`addu $v0,
 $v0, $a1`, the base in `$a1`), cast the pointer to an integer and write
 the index first: `(u16 *)(e->unkE * sizeof(SndNote) + (int)gSndNotes + 4)`
-(`lib/sound` chunk_01's `func_80013764`, 3 off to matching).
+(`lib/sound` chunk_01's `SndEmitterFrame`, 3 off to matching).
 The other way round, an array index of 32-byte records (`row[pt]`, the
 `sll` by 5 then the `addu`) puts the shifted index first; where the
 original adds into the row's register (`addu $v1, $v1, $v0`, the row in
@@ -3834,7 +3834,7 @@ shows what was rolled.
 - **Which quotient first.** For `ratan2((z << 12) / len, (x << 12) / len)`
   GCC divides `z` first; the original divides `x` first. Assigning that
   one to a variable before the call orders them: `x = (x << 12) / len;
-  angle = ratan2((z << 12) / len, x) - 0x400;` (`func_80013450`,
+  angle = ratan2((z << 12) / len, x) - 0x400;` (`SndListenerPlace`,
   `SndPlaceFrom`).
 - **Keeping a sum apart from a call's result.** `f() - (angle + 0x400)`
   is reassociated to `f() - 0x400 - angle`; the original adds first and
@@ -4469,7 +4469,7 @@ D71d).
   `CdSearchFile` keeps `&file` in a saved register (`OpenArchive`). The
   same for an address the original computes once, early, and keeps:
   `facing = &l->unk14;` before the call that comes between
-  (`func_8001355C`), `pv = &v;` before the first call (`func_8001363C`,
+  (`SndEmitterFacingVolume`), `pv = &v;` before the first call (`SndEmitterPlace`,
   found by the permuter), `p = &d` for a vector filled and then passed
   (`SndPlaceFrom`).
 - **Initialise after the call.** Locals the original sets to 0 only
@@ -5384,8 +5384,8 @@ A struct assignment (`*d = *s`) copies a 12-byte vector with GCC's block
 move: the source's address in a register, the words through other
 registers than the original's. The sound engine's copies load the three
 words into locals and store them, which an inline function gives:
-`CopyVector(dst, src)` in `lib/sound/include/sound.h` (`func_80013450`,
-`func_8001363C`). libgte's `copyVector` macro shape and field-by-field
+`CopyVector(dst, src)` in `lib/sound/include/sound.h` (`SndListenerPlace`,
+`SndEmitterPlace`). libgte's `copyVector` macro shape and field-by-field
 assignments were further off.
 
 A struct copy is a block move to CSE: it forgets every memory value, so
@@ -5842,8 +5842,8 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   original leaves in `$v0` what its own callee returned, with no copy:
   its source had no `return` (GCC 2.9x accepts that in a non-void
   function). `SndWorldAddNote` (`short`, ends with the store of its
-  callee's result) and the sound engine's `func_8001355C`, whose caller
-  `func_80013764` reads the volume it computed. Written with `return n;`
+  callee's result) and the sound engine's `SndEmitterFacingVolume`, whose caller
+  `SndEmitterFrame` reads the volume it computed. Written with `return n;`
   GCC copies the value to another register first.
 - **`volatile` for state an interrupt changes.** Read again for every
   test, and its stores kept out of delay slots: the CD player's state
@@ -5855,7 +5855,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   (`sll`/`sra` by 16) to `SndSetCdVolume`, which takes `s8`s. That file
   had another declaration; call through a cast to that type
   (`SET_CD_VOLUME` in `lib/cdaudio`).
-- **A callee declared `void` that returns something.** `func_8001363C`
+- **A callee declared `void` that returns something.** `SndEmitterPlace`
   only matches with `VecShrTo` (a vector shift) declared `void`,
   although it returns its destination: with a pointer return the copy
   after the call gets other registers. The original's header declared it
@@ -10204,7 +10204,7 @@ parked function of `lib/sound` and broken a matched one:
 | Flag | Matches | Breaks |
 |---|---|---|
 | GCC's default split addresses (no `-mno-split-addresses`) | `SndVolumeAt` (the table address as `la` + `addu`) | `SndSetOutput` (a `lui` stolen into a branch delay slot) |
-| `-fno-rerun-cse-after-loop` | `SndSlotsFree` (with `ClearFlags`; each field's pointer from its own `la`) | `SndDirFind` (4 bytes longer), `SndVoicesStop`, `SndVoicesUpdate`, `func_8001355C` |
+| `-fno-rerun-cse-after-loop` | `SndSlotsFree` (with `ClearFlags`; each field's pointer from its own `la`) | `SndDirFind` (4 bytes longer), `SndVoicesStop`, `SndVoicesUpdate`, `SndEmitterFacingVolume` |
 
 Either the functions come from source files built with different flags,
 or there is a source shape that matches both ways; until one is shown,

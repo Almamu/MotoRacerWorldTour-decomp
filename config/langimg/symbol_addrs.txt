@@ -2420,6 +2420,13 @@ D_A000DFAC = 0xA000DFAC; // ignore:true
 // The sound engine's world (lib/sound chunk_01, lib/sound/include/sound.h):
 // its note map, its 64 emitters (handles), the sounds played on them, and
 // the bank loaded. Plain names: no class is known
+SndListenerPlace = 0x80013450; // type:func
+SndListenerFrame = 0x80013554; // type:func
+SndEmitterFacingVolume = 0x8001355C; // type:func
+SndEmitterPlace = 0x8001363C; // type:func
+SndEmitterFrame = 0x80013764; // type:func
+SndEmitterSetVolume = 0x80013BA0; // type:func
+SndEmitterSetParams = 0x80013BD4; // type:func
 SndWorldInit = 0x80013CFC; // type:func
 SndWorldClearNotes = 0x80013DB8; // type:func
 SndWorldAddNotes = 0x80013DE0; // type:func
@@ -2432,7 +2439,9 @@ SndWorldEmitter = 0x8001427C; // type:func
 SndWorldSetVolumePitch = 0x800142E0; // type:func
 SndWorldSetVolume = 0x80014368; // type:func
 SndWorldSetPitch = 0x800143E0; // type:func
+SndWorldSetLoop = 0x8001444C; // type:func
 SndWorldSetParams = 0x800144B8; // type:func
+SndWorldSetPlace = 0x80014530; // type:func
 SndWorldFreeAll = 0x800145A8; // type:func
 SndWorldWait = 0x80014634; // type:func
 SndWorldPlayPaired = 0x8001467C; // type:func
@@ -2442,11 +2451,13 @@ SndWorldFreeBank = 0x80014774; // type:func
 SndWorldNoteNumber = 0x800147A4; // type:func
 SndWorldAddNote = 0x800147C8; // type:func
 SndWorldQuit = 0x8001480C; // type:func
+SndWorldSetupNote = 0x8001483C; // type:func
 SndWorldSetupEmitter = 0x800148D8; // type:func
 SndWorldPlay = 0x80014A98; // type:func
 SndWorldRestart = 0x80014B18; // type:func
 SndWorldStop = 0x80014B74; // type:func
 SndWorldNoteName = 0x80014BB0; // type:func
+SndWorldNoteLoop = 0x80014C24; // type:func
 SndWorldNoteLength = 0x80014C70; // type:func
 
 // The CD audio player (lib/cdaudio chunk_01b, lib/cdaudio/include/cdaudio.h):

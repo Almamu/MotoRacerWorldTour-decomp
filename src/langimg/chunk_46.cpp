@@ -302,13 +302,13 @@ void BikeSoundBUpdate(BikeSoundB *s, RaceEntry *b) {
         } else {
             mode = 3;
         }
-        k = func_80014C24(&gSndWorld, 0x4A);
+        k = SndWorldNoteLoop(&gSndWorld, 0x4A);
         if (s->m_10[1] == -1) {
             int f = (r->m_59 != 0) << 8;
             int h = SndWorldPlay(&gSndWorld, 0x4A, f);
 
             s->m_10[1] = h;
-            func_8001444C(&gSndWorld, h, k);
+            SndWorldSetLoop(&gSndWorld, h, k);
             SndWorldRestart(&gSndWorld, s->m_10[1]);
             if (f) {
                 h = SndWorldPlayPaired(&gSndWorld, 0x68, 0x200, s->m_10[1]);
@@ -570,7 +570,7 @@ void BikeSoundAUpdate(BikeSoundA *s, RaceEntry *b) {
             h = SndWorldPlay(&gSndWorld, 0x4A, 0);
             s->m_10[1] = h;
             if (smp != -1) {
-                func_8001444C(&gSndWorld, h, smp);
+                SndWorldSetLoop(&gSndWorld, h, smp);
             }
             SndWorldRestart(&gSndWorld, s->m_10[1]);
         }
@@ -600,7 +600,7 @@ void BikeSoundAUpdate(BikeSoundA *s, RaceEntry *b) {
 
         s->m_10[3] = h;
         if (smp != -1) {
-            func_8001444C(&gSndWorld, h, smp);
+            SndWorldSetLoop(&gSndWorld, h, smp);
         }
         SndWorldRestart(&gSndWorld, s->m_10[3]);
     }
@@ -615,7 +615,7 @@ void BikeSoundAUpdate(BikeSoundA *s, RaceEntry *b) {
             h = SndWorldPlay(&gSndWorld, 0x4E, 0);
             s->m_10[2] = h;
             if (smp != -1) {
-                func_8001444C(&gSndWorld, h, smp);
+                SndWorldSetLoop(&gSndWorld, h, smp);
             }
             SndWorldRestart(&gSndWorld, s->m_10[2]);
             s->m_24 = gTimerNow.m_t;
@@ -893,7 +893,7 @@ void BikeSoundsUpdate(BikeSounds *e, RaceEntry *b) {
     }
     k = b->m_44;
     gSndWorld.m_1CFC = k;
-    func_8001483C(&gSndWorld, k, 0x20);
+    SndWorldSetupNote(&gSndWorld, k, 0x20);
     if ((u32)(((Mode47 *)b->m_2C)->m_3EC - 5) < 2) {
         int hard = (MotoBaseRearSurface(b->m_bike) & 7) >= 6;
 
@@ -957,7 +957,7 @@ void BikeSoundsUpdate(BikeSounds *e, RaceEntry *b) {
         m->m_5E = 0;
     }
     gSndWorld.m_1CF8 = 0x48E;
-    func_80014530(&gSndWorld, &b->m_crash.m_E8, &b->m_crash.m_moveVelocity);
+    SndWorldSetPlace(&gSndWorld, &b->m_crash.m_E8, &b->m_crash.m_moveVelocity);
     if (b->m_189) {
         if (b->m_crash.m_landed) {
             int d = b->m_crash.m_lastMoveVelocity.vy >> 6;
@@ -1062,7 +1062,7 @@ void SfxSetListener(int i, int a, int b, int d, int e) {
     SfxWorld *w = &gSndWorld;
     SfxListener *c = &w->m_1C0C[i];
 
-    func_80013450(c, a, b, d, e);
+    SndListenerPlace(c, a, b, d, e);
     w->m_1CD0 = c;
 }
 

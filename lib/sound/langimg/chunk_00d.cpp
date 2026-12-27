@@ -9,7 +9,7 @@ void func_80013448(SndListener *l) {
 
 /* Places the listener; its angle is the facing direction's (c) on the
  * ground. */
-void func_80013450(SndListener *l, SndVector *a, SndVector *b, SndVector *c, SndVector *d) {
+void SndListenerPlace(SndListener *l, SndVector *a, SndVector *b, SndVector *c, SndVector *d) {
     int x;
     int z;
     int len;
@@ -29,13 +29,13 @@ void func_80013450(SndListener *l, SndVector *a, SndVector *b, SndVector *c, Snd
     l->angle = ratan2((z << 12) / len, x) - 0x400;
 }
 
-void func_80013554(SndListener *l) {
+void SndListenerFrame(SndListener *l) {
 }
 
 /* An emitter's volume by where the listener faces and where the emitter
  * points: 0x1000 straight on. It has no return statement: callers read
- * the volume it leaves in $v0 (func_80013764). */
-int func_8001355C(SndEmitter *e, SndVector *pos, SndVector *dir) {
+ * the volume it leaves in $v0 (SndEmitterFrame). */
+int SndEmitterFacingVolume(SndEmitter *e, SndVector *pos, SndVector *dir) {
     SndVector v;
     SndVector *facing;
     int a, b;
@@ -50,7 +50,7 @@ int func_8001355C(SndEmitter *e, SndVector *pos, SndVector *dir) {
 
 /* Where an emitter is and which way its sound goes; a moving one's
  * direction is its velocity over dt. */
-void func_8001363C(SndEmitter *e, SndVector *pos, SndVector *dir, int dt) {
+void SndEmitterPlace(SndEmitter *e, SndVector *pos, SndVector *dir, int dt) {
     SndVector t;
     SndVector v;
     SndVector d;
