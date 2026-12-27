@@ -261,8 +261,6 @@ struct Tile61 {
                          : "=&r"(_l), "=&r"(_p) \
                          : "r"(ot), "r"(p)); \
     }
-// gOt read as a table: its high half then gets a register of its own (as chunk_52's gOtArr)
-extern u_long *gOtArr61[] asm("gOt");
 // The ordering table entry z, or the last one
 static inline int OtZ61(int z) {
     int n = gOtBuffer->m_len;
@@ -273,46 +271,41 @@ static inline int OtZ61(int z) {
     return z;
 }
 
-#ifdef NON_MATCHING
 /* A layer drawn: the scene told first (its fifteenth virtual, with the
  * layer's second word); fixed (1), its four tiles' images 5 by 3 times each
  * around the scroll, each tile then its texture page's mode; fading (2), a
- * grid of four-colour quads, 2 by 2 cells each, over the screen.
- * Parked, 272 off, 114 aligned since group X1 (ADD_PRIM61 a plain block
- * rather than a `do`: 135; the last step's `do` dropped: 124; gOt read as
- * a table, gOtArr61[0]: 119; nx a short: 114). Before, 255 off (145 aligned, from 176 with a greedy tools/sweep.py pass:
- * four do { } while (0), two stores after their links): registers and
- * scheduling throughout. Its constants are
- * hoisted into saved registers (the chunk's -fmove-all-movables), the
- * stack words are spilled pseudos reloaded through $s4 (w is one variable
- * for both kinds: its slot is shared), and the entry index for the tiles
- * comes from an inline function, its 1 not folded into the test as the
- * macro's was. Left: the constants and the tile pointer in other saved
- * registers, the colour's code ORed with the blue rather than the green,
- * and the fading kind's quads scheduled differently. */
+ * grid of four-colour quads, 2 by 2 cells each, over the screen. */
+// Matched in group D93 (82 aligned to 0):
+// - px and py at function scope, one pseudo each for both kinds: global pseudos, allocated after
+//   local alloc has filled $a0-$t6 with the fading body's block-locals, so py takes the original's
+//   $t7 (and px $t0) in both kinds, and the fixed kind's tile pointer and constants follow.
+// - The fading body written plainly (each quad's words in order, then its link; no do { } while
+//   (0)s), x2 after the first link and y2 after the second, as the original computes them; gOt + 1
+//   at its links (the original's lui/lw at each), so $s7 is free for the row offset's giv; the
+//   column offset x * w2 (strength-reduced into a giv set after the hoisted constants, as the
+//   original's $s1) rather than a stepped ox. nx then keeps $fp and the giv's copy is spilled.
+// - The fixed kind's packet p per block (the closing packet's p its own pseudo, $a0), 0x04000000's
+//   store out of its do, oy out of its do, the row loop a do { } while with y = 0 at the tile's top
+//   (the original sets it first), and the size word and tile word stored before p[2].
 // Group X2: p declared in each case that uses it (114 -> 108 aligned).
 // Group D21 (108 -> 104 aligned): the fixed kind's two links through plain gOt (the original's
 // lui/lw at each, where the table's address is hoisted), and the tile read as the layer's
 // tiles[i]: loop.c then strength-reduces it into a pointer set after the hoisted constants, as
-// the original's addiu $s2 is. Left: the hoisted constants and oy in other registers (pinning
-// them, or a case-local oy, is worse: 116-163).
-// Group D32 (104 -> 101 aligned, 285 -> 196 off): the colour word's high byte and code in locals
-// of each arm (b2, c), so the code is ORed with the green, as the original's, and the arms' tails
-// cross-jump from the OR on; the size word stored before the link.
+// the original's addiu $s2 is.
+// Group D32 (104 -> 101 aligned): the colour word's high byte and code in locals of each arm (b2,
+// c), so the code is ORed with the green, as the original's, and the arms' tails cross-jump from
+// the OR on.
 // Group D39 (101 -> 86 aligned): the fading grid's row offset written y * h2 in py, not a stepped
 // oy. The inner loop hoists the product, and the outer loop then strength-reduces it into a giv
 // and makes the hoisted value its copy: the original's oy in $s7 and its per-row copy on the stack
-// (sw $s7, 0x18($sp) at the inner loop's entry). x2 computed after the first link, and four do
-// { } while (0)s and two stores moved (a greedy tools/sweep.py pass) for the quads' schedule.
-// Left: nx spilled where the original keeps it in $fp (the copy outranks it, 1124 to 1111), and
-// gOt's address hoisted into $s7 (plain gOt at each link, as the original's lui/lw, makes reload
-// spill the giv instead of w: 124).
+// (sw $s7, 0x18($sp) at the inner loop's entry).
 // Group D79 (86 -> 82 aligned): the scene's virtual pinned to $v0, as the original's.
 void func_8008C884(Zone61 *z) {
     int i;
     int x, y;
     int w;
     int ox, oy;
+    int px, py;
 
     if (z->m_00 == 0) {
         return;
@@ -327,8 +320,6 @@ void func_8008C884(Zone61 *z) {
     }
     switch (z->m_00) {
     case 1: {
-        u32 *p;
-
         if (!z->m_60 || !z->m_64 || !z->m_68 || !z->m_6C) {
             break;
         }
@@ -336,21 +327,19 @@ void func_8008C884(Zone61 *z) {
             Tile61 *t = ((Tile61 **)&z->m_60)[i];
             u32 wh;
 
+            y = 0;
             ox = (i % 2) << 6;
-            do {
-                oy = (i / 2) << 6;
-            } while (0);
+            oy = (i / 2) << 6;
             w = t->m_04 - t->m_00 + 1;
             wh = (w & 0xFFFF) | (w << 16);
-            for (y = 0; y < 6; y += 2) {
+            do {
                 for (x = 0; x < 10; x += 2) {
-                    int px = z->m_10 + (x - 2) * 64 + ox;
-                    int py = z->m_14 + (y - 2) * 64 + oy;
+                    px = z->m_10 + (x - 2) * 64 + ox;
+                    py = z->m_14 + (y - 2) * 64 + oy;
 
-                    p = (u32 *)gPacketNext;
-                    do {
-                        p[0] = 0x04000000;
-                    } while (0);
+                    u32 *p = (u32 *)gPacketNext;
+
+                    p[0] = 0x04000000;
                     if (*(int *)z->m_5C & 4) {
                         u32 b2 = z->m_20[2] << 16;
                         u32 c = (z->m_20[1] << 8) | 0x66000000;
@@ -362,27 +351,29 @@ void func_8008C884(Zone61 *z) {
 
                         p[1] = b2 | c | z->m_20[0];
                     }
-                    p[2] = (px & 0xFFFF) | (py << 16);
                     p[3] = *(u16 *)&t->m_00 | (t->m_02 << 16);
                     p[4] = wh;
+                    p[2] = (px & 0xFFFF) | (py << 16);
                     ADD_PRIM61(gOt + OtZ61(1), gPacketNext);
                     gPacketNext += 0x14;
                 }
-            }
+            } while ((y += 2) < 6);
             t->m_06 &= ~0x60;
             t->m_06 |= (*(u16 *)z->m_5C & 3) << 5;
-            p = (u32 *)gPacketNext;
-            p[0] = 0x01000000;
-            p[1] = (t->m_06 & 0x1FF) | 0xE1000200;
-            ADD_PRIM61(gOt + OtZ61(1), gPacketNext);
-            gPacketNext += 8;
+            {
+                u32 *p = (u32 *)gPacketNext;
+
+                p[0] = 0x01000000;
+                p[1] = (t->m_06 & 0x1FF) | 0xE1000200;
+                ADD_PRIM61(gOt + OtZ61(1), gPacketNext);
+                gPacketNext += 8;
+            }
         }
         break;
     }
     case 2: {
         u32 *p;
-        int w2, ch, h2, ny;
-        s16 nx;
+        int w2, ch, h2, ny, nx;
 
         w = z->m_18;
         w2 = w * 2;
@@ -391,28 +382,24 @@ void func_8008C884(Zone61 *z) {
         h2 = z->m_1C * 20 / 16;
         ny = 0x100 / h2 + 2;
         for (y = 0; y < ny; y++) {
-            ox = 0;
             for (x = 0; x < nx; x++) {
-                int px = z->m_10 - w2 + ox;
-                int py = z->m_14 - h2 + y * h2;
+                px = z->m_10 - w2 + x * w2;
+                py = z->m_14 - h2 + y * h2;
                 u32 x0 = px & 0xFFFF;
                 u32 y0 = py << 16;
                 u32 x1 = (px + w) & 0xFFFF;
                 u32 y1 = (py + ch) << 16;
                 u32 x2;
-                u32 y2 = (py + h2);
-                y2 <<= 16;
+                u32 y2;
 
                 p = (u32 *)gPacketNext;
                 p[0] = 0x05000000;
                 p[1] = z->m_24[0].w | 0x28000000;
                 p[2] = x0 | y0;
                 p[3] = x1 | y0;
-                do {
-                    p[4] = x0 | y1;
-                } while (0);
+                p[4] = x0 | y1;
                 p[5] = x1 | y1;
-                ADD_PRIM61(gOtArr61[0] + 1, gPacketNext);
+                ADD_PRIM61(gOt + 1, gPacketNext);
                 gPacketNext += 0x18;
                 x2 = (px + w2) & 0xFFFF;
                 p = (u32 *)gPacketNext;
@@ -420,46 +407,35 @@ void func_8008C884(Zone61 *z) {
                 p[1] = z->m_24[1].w | 0x28000000;
                 p[2] = x1 | y0;
                 p[3] = x2 | y0;
-                ADD_PRIM61(gOtArr61[0] + 1, gPacketNext);
-                do {
-                    p[4] = x1 | y1;
-                } while (0);
+                p[4] = x1 | y1;
                 p[5] = x2 | y1;
+                ADD_PRIM61(gOt + 1, gPacketNext);
                 gPacketNext += 0x18;
+                y2 = (py + h2) << 16;
                 p = (u32 *)gPacketNext;
-                do {
-                    p[0] = 0x05000000;
-                } while (0);
-                do {
-                    p[1] = z->m_24[2].w | 0x28000000;
-                } while (0);
-                do {
-                    p[2] = x0 | y1;
-                } while (0);
+                p[0] = 0x05000000;
+                p[1] = z->m_24[2].w | 0x28000000;
+                p[2] = x0 | y1;
                 p[3] = x1 | y1;
                 p[4] = x0 | y2;
                 p[5] = x1 | y2;
-                ADD_PRIM61(gOtArr61[0] + 1, gPacketNext);
+                ADD_PRIM61(gOt + 1, gPacketNext);
                 gPacketNext += 0x18;
                 p = (u32 *)gPacketNext;
                 p[0] = 0x05000000;
                 p[1] = z->m_24[3].w | 0x28000000;
                 p[2] = x1 | y1;
+                p[3] = x2 | y1;
                 p[4] = x1 | y2;
                 p[5] = x2 | y2;
-                p[3] = x2 | y1;
-                ADD_PRIM61(gOtArr61[0] + 1, gPacketNext);
+                ADD_PRIM61(gOt + 1, gPacketNext);
                 gPacketNext += 0x18;
-                ox += w2;
             }
         }
         break;
     }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_61b", func_8008C884);
-#endif
 
 /* A frame: the colours faded, the scroll moved and wrapped. */
 void func_8008CE34(Zone61 *z) {

@@ -7539,6 +7539,20 @@ insn), the `sll` is first, as the original's. Either alone was worse
   loops shifted (73 off aligned). One pointer per packet, declared in the
   loop body (`u32 *q, *p, *r;`: the line, the draw mode on, the copy),
   makes them block locals and gives the original's registers (2 off).
+- **Two switch cases' coordinates as one variable: global after local
+  alloc.** When the original keeps a short value in the same temporary
+  in two kinds of a switch (`px` in `$t0`, `py` in `$t7`), and in one of
+  them that register is the only one left over a block full of locals
+  (`$a0`-`$t6`), the source had one variable for both: used in two cases,
+  it is a global pseudo, and global alloc places it after local alloc has
+  filled the block, so it takes what is left (block-local, it went in
+  first and took `$a3`). chunk_61b's `func_8008C884` (group D93, 82
+  aligned to matching): `int px, py;` at function scope moved the fixed
+  kind's registers and the chain after them (the tile pointer, two
+  constants) onto the original's. It only paid off once the fading
+  body's statements were back in plain order: the do-whiles and moved
+  stores that earlier greedy sweeps had kept for the old allocation were
+  then in the way (52 aligned with them, 20 without).
 - **A macro's `do { } while (0)` weighs its temporaries.** GCC counts
   the `do` as a loop, so the references inside a macro written that way
   weigh as a loop's. chunk_55's `ADD_PRIM55` (the lwl/swl link, two
