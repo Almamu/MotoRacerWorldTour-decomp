@@ -52,7 +52,7 @@ strength is the branch-free `(s ^ s >> 31) - (s >> 31)`.
 | `FrustumScanSpan` | matches (group D24c) | a triangle half's rows walked through a run-length table |
 | `FrustumStaticFini`, `FrustumStaticInit` | match | the static racer's last and first user |
 | `ParticlesReset` | matches | the particles reset |
-| `ParticlesEmit` | parked | particles of a kind along a segment: hoisting and spills (253 off) |
+| `ParticlesEmit` | parked | particles of a kind along a segment: 8 aligned (group D94) |
 | `ParticlesStep` | matches | the particles' frame |
 
 - **An undeclared clobber.** `FrustumCullBegin` loads the light matrix
@@ -855,3 +855,32 @@ Nothing better was found.
   blocks): `pa` as an `int` shared with the ramp block's `b` or `m`:
   93-96 aligned, 344 built. `pa` as an `int` alone gives the same code
   (10).
+
+## Group D94: `ParticlesEmit` (10 to 8 aligned)
+
+Still parked, 336 instructions (11 off by position).
+
+- **The second sum's tail.** The original loads `q.vx` (`lw $t1,
+  0x70($sp)`) and `d->m_02` (`lhu $v0`) before `addiu $s1, $s1,
+  0x2584` and the first store; ours added and stored `m_def` first. In
+  sched1, `m_02`'s load depends on the store to `p->m_def`: `p`'s base
+  is unknown to alias analysis (`pa = k * 96 + ps`: GCC 2.95's
+  `find_base_value` gives a `PLUS` of a register and the parameter's
+  `ADDRESS` no base), so a field load through `d` can't pass it. `q`'s
+  loads (a stack local) don't depend on it.
+- **Both read into locals first** (`int qx = q.vx; u16 m02 = d->m_02;`
+  before `pa += 0x2584`, `p->m_28 = m02`, and `VecCopyPX06(&p->m_pos,
+  qx, &q)`, VecCopyP06 with the first word passed in): the block is the
+  original's (10 to 8). `m02` first, then `qx`: 16 (`m02` takes `$a3`);
+  `short m02`: 9 (`lh`); `m02` alone (no `qx`): 16; the stores written
+  out instead of through the inline: 18-25, 335 built.
+- Tried on the new base for `k * 96`'s register, none better: `p =
+  (Particle *)(pa + 0x2584)` (44: CSE folds the 0x2584 into the
+  offsets), with `KEEP_LIVE(pa)` at the loop's end (64), `KEEP_LIVE(pa)`
+  alone (35), `p` set twice (32), the chain behind `KEEP_LIVE(m)` (40).
+  The parameter
+  copies of #1184 (`ps`, `to`, `from`, `vel`: `Particles *ps = ps0;`
+  and the like): the same code (10, on the old base).
+
+Left: the `k * 96` chain tied to `pa`'s `$s1` (group D81b), and the
+timer's load above it.

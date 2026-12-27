@@ -951,6 +951,13 @@ static inline void VecAddCopy06(Vector3 *d, Vector3 *a, Vector3 *b) {
     VecCopy06(d, &q);
 }
 
+// VecCopyP06 with the first word read by the caller (ParticlesEmit's position, group D94)
+static inline void VecCopyPX06(Vector3 *d, int x, Vector3 *s) {
+    d->vx = x;
+    d->vy = s->vy;
+    d->vz = s->vz;
+}
+
 static inline void VecCopyP06(Vector3 *d, Vector3 *s) {
     d->vx = s->vx;
     d->vy = s->vy;
@@ -992,6 +999,8 @@ static inline void VecCopyP06(Vector3 *d, Vector3 *s) {
 // slot's address as pa = k * 96 + ps, then pa += 0x2584 after the second sum (10). Left: k * 96
 // is computed in $s1 (pa's register) where the original's is in $v0, so sched2 raises the timer's
 // load above it; and after the second sum the original loads q.vx and m_02 before the add.
+// Group D94: 8 aligned. q.vx and m_02 read into locals before the stores (the add then goes
+// after them, as the original's). Left: k * 96 in $s1 and the timer's load above it.
 // The copy's x pinned to $v1 (group D79): free, it took $v0 (local alloc's first pick, ahead of
 // y); pinned, y takes $v0, z $a1 and &pos $v1 after x dies, as the original
 static inline void VecCopyX06(Vector3 *d, Vector3 *s) {
@@ -1077,11 +1086,17 @@ void ParticlesEmit(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 
                 Vector3 q;
 
                 VecAddTo(&q, &ow, pp);
+                // A workaround (group D94): q.vx and d->m_02 read before the stores, as the
+                // original's loads. p's base is unknown to alias analysis (pa's sum of the
+                // argument and k * 96 has none), so d's load can't pass the store to p->m_def; read
+                // first, the 0x2584's add (p, set once) is raised to just above that store
+                int qx = q.vx;
+                u16 m02 = d->m_02;
                 pa += 0x2584;
                 p = (Particle *)pa;
                 p->m_def = d;
-                p->m_28 = d->m_02;
-                VecCopyP06(&p->m_pos, &q);
+                p->m_28 = m02;
+                VecCopyPX06(&p->m_pos, qx, &q);
                 VecCopyP06(&p->m_vel, &v);
                 p->m_life = d->m_life[0] + (Rand06() * (d->m_life[1] - d->m_life[0]) >> 12);
                 VecCopy06(&w, &q);

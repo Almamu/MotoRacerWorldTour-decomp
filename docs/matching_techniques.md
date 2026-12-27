@@ -1194,6 +1194,17 @@ the top block took the original's place.
   different blocks (an `if` between), so it's a global pseudo, not one
   local quantity across the call, and it takes `$a0` in both, as the
   original's.
+- **A field's load the original has above a store through a pointer GCC
+  can't trace: read it into a local first.** GCC 2.95's
+  `find_base_value` gives a sum of a parameter and an index no base
+  (the parameter's base is an `ADDRESS`, and its `PLUS` case only picks
+  a constant, a symbol or a pointer-flagged register), so a store through
+  that pointer may alias any field load and the loads stay below it. When
+  the original loads the field first, the source read it first: chunk_06's
+  `ParticlesEmit` (group D94), `u16 m02 = d->m_02;` (and `q.vx`, in the
+  original's order) before `p->m_def = d;`. The stores then follow the
+  loads, and `p` (set once) is raised to just above its first store, as
+  the original's `addiu`.
 - **A global's load kept above a struct's stores: read it as a field.**
   The other way round, GCC 2.91's alias rules say a plain global (a
   fixed address, not in a struct) can't alias a field through a pointer
