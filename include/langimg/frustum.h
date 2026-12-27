@@ -26,20 +26,23 @@ struct Frustum {
     int m_28; // 0x28: counts FrustumScanSpan adds to
     int m_2C;
     int m_30;
-    Vector3 m_34; // 0x34: its frame's three axes and three points
-    Vector3 m_40;
-    Vector3 m_4C;
-    Vector3 m_58;
+    // 0x34: the three planes' normals in its own frame (the two sides at the field of view,
+    // and between them the eye's plane, facing back), which FrustumTransform turns into m_normals
+    Vector3 m_planeNormal0;
+    Vector3 m_planeNormal1;
+    Vector3 m_planeNormal2;
+    Vector3 m_58; // 0x58: two axes from the lens' angle (FrustumTransform)
     Vector3 m_64;
-    Vector3 m_70;
-    Vector3 m_7C;
-    Vector3 m_88;
+    // 0x70: a point of each plane in its own frame (0, at the eye), placed by FrustumTransform
+    Vector3 m_planePoint0;
+    Vector3 m_planePoint1;
+    Vector3 m_planePoint2;
     Vector3 m_normals[3]; // 0x94: the planes' normals
     Plane *m_planes;      // 0xB8: 3 planes
     u8 m_BC[4];
-    Vector3 m_C0;
+    Vector3 m_apex;       // 0xC0: where its sides meet, m_apexDist behind the eye, placed
     Vector3 m_outline[9]; // 0xCC: an outline on the ground (x, z)
-    int m_138;
+    int m_apexDist;       // 0x138: how far behind the eye its sides meet (m_eyeHalfWidth, the fov)
     int m_culling;
     int m_cullDist;
     int m_farHalfWidth; // 0x144: its half-width at m_far (FrustumSetView)
@@ -50,7 +53,7 @@ struct Frustum {
     int m_158;
     int m_far;
     u8 m_160[4];
-    int m_164;
+    int m_eyeHalfWidth; // 0x164: its half-width at the eye (FrustumSetup)
     int m_farMax;
     int m_baseFarHalfWidth; // 0x16C: m_farHalfWidth as FrustumSetup set it
     int m_170;

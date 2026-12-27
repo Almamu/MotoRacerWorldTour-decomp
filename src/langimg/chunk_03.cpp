@@ -2393,8 +2393,9 @@ void FrustumSetLens(Frustum *r, CameraLens *s) {
         s->m_34 = r->m_baseHalfFov * 2;
         r->m_lens->m_10 = r->m_halfFov * 2;
         r->m_lens->m_00 = r->m_far > 0x1000 ? r->m_far >> 12 : r->m_far;
-        r->m_lens->m_04 =
-            r->m_154 + r->m_164 > 0x1000 ? (r->m_154 + r->m_164) >> 12 : r->m_154 + r->m_164;
+        r->m_lens->m_04 = r->m_154 + r->m_eyeHalfWidth > 0x1000
+                              ? (r->m_154 + r->m_eyeHalfWidth) >> 12
+                              : r->m_154 + r->m_eyeHalfWidth;
     }
 }
 
@@ -2448,7 +2449,8 @@ void FrustumSetView(Frustum *r, int a, int b, int c, int d) {
             k = 0x100;
         }
         v = (a + MulDiv64(a, k, 0x100)) / 2;
-        v = CLAMP05(v, ((r->m_158 + r->m_164 * 3) << 12) + 0x14000, r->m_farMax + r->m_farMax / 2);
+        v = CLAMP05(v, ((r->m_158 + r->m_eyeHalfWidth * 3) << 12) + 0x14000,
+                    r->m_farMax + r->m_farMax / 2);
         m = r->m_farMax;
         if (gRace->m_304) {
             v = CLAMP05(v, m / 2, m + m / 2);
@@ -2496,17 +2498,17 @@ void FrustumSetView(Frustum *r, int a, int b, int c, int d) {
         }
     }
     f = r->m_far;
-    r->m_154 = f * r->m_baseNear / r->m_farMax - r->m_164;
-    r->m_138 = (r->m_164 << 13) / gSinCosTable[r->m_halfFov & 0xFFF][0];
-    VecSet05(&t, 0, 0, -r->m_138 << 12);
+    r->m_154 = f * r->m_baseNear / r->m_farMax - r->m_eyeHalfWidth;
+    r->m_apexDist = (r->m_eyeHalfWidth << 13) / gSinCosTable[r->m_halfFov & 0xFFF][0];
+    VecSet05(&t, 0, 0, -r->m_apexDist << 12);
     r->m_farHalfWidth = MULSHIFT(r->m_far, (int)gTanTable[b & 0xFFF], 12);
     r->m_midHalfWidth = MULSHIFT(f / 2, (int)gTanTable[b & 0xFFF], 12);
     r->m_14C = MULSHIFT(r->m_158 << 12, (int)gTanTable[b & 0xFFF], 12);
     r->m_170 = (gTanTable[b & 0xFFF] << 8) / gTanTable[r->m_baseHalfFov & 0xFFF] * r->m_farMax / v;
-    VecSet05(&r->m_34, -gSinCosTable[r->m_halfFov & 0xFFF][1] << 14, 0,
+    VecSet05(&r->m_planeNormal0, -gSinCosTable[r->m_halfFov & 0xFFF][1] << 14, 0,
              -gSinCosTable[r->m_halfFov & 0xFFF][0] << 14);
-    VecSet05(&r->m_40, 0, 0, -0x4000000);
-    VecSet05(&r->m_4C, gSinCosTable[r->m_halfFov & 0xFFF][1] << 14, 0,
+    VecSet05(&r->m_planeNormal1, 0, 0, -0x4000000);
+    VecSet05(&r->m_planeNormal2, gSinCosTable[r->m_halfFov & 0xFFF][1] << 14, 0,
              -gSinCosTable[r->m_halfFov & 0xFFF][0] << 14);
     if (r->m_lens) {
         if (!gRace || !D_800C9D74) {
@@ -2562,7 +2564,7 @@ void FrustumSetup(Frustum *r, int n0, int n1, int a, int b, int c, int d, int e,
     int i, j;
 
     r->m_farMax = a << 12;
-    r->m_164 = e;
+    r->m_eyeHalfWidth = e;
     r->m_158 = c;
     r->m_17C = c;
     r->m_154 = b - e;
@@ -2593,14 +2595,14 @@ void FrustumSetup(Frustum *r, int n0, int n1, int a, int b, int c, int d, int e,
     for (j = 0; j < 3; j++) {
         r->m_planes[j].m_n = &r->m_normals[j];
     }
-    VecSet(&r->m_34, -gSinCosTable[r->m_halfFov & 0xFFF][1] << 14, 0,
+    VecSet(&r->m_planeNormal0, -gSinCosTable[r->m_halfFov & 0xFFF][1] << 14, 0,
            -gSinCosTable[r->m_halfFov & 0xFFF][0] << 14);
-    VecSet(&r->m_40, 0, 0, -0x4000000);
-    VecSet(&r->m_4C, gSinCosTable[r->m_halfFov & 0xFFF][1] << 14, 0,
+    VecSet(&r->m_planeNormal1, 0, 0, -0x4000000);
+    VecSet(&r->m_planeNormal2, gSinCosTable[r->m_halfFov & 0xFFF][1] << 14, 0,
            -gSinCosTable[r->m_halfFov & 0xFFF][0] << 14);
-    VecSet(&r->m_70, 0, 0, 0);
-    VecSet(&r->m_7C, 0, 0, 0);
-    VecSet(&r->m_88, 0, 0, 0);
+    VecSet(&r->m_planePoint0, 0, 0, 0);
+    VecSet(&r->m_planePoint1, 0, 0, 0);
+    VecSet(&r->m_planePoint2, 0, 0, 0);
 }
 
 /* The frustum's arrays freed. */
@@ -2647,15 +2649,15 @@ void FrustumTransform(Frustum *r, MATRIX *m) {
     for (i = 0; i < 3; i++, pl++) {
         Vector3 *pp = &p;
 
-        VecRotateGte((Vector3 *)(&r->m_34 + i), pl->m_n);
-        VecRotateGte((Vector3 *)(&r->m_70 + i), pp);
+        VecRotateGte((Vector3 *)(&r->m_planeNormal0 + i), pl->m_n);
+        VecRotateGte((Vector3 *)(&r->m_planePoint0 + i), pp);
         VecAdd(pp, (Vector3 *)m->t);
         pl->m_d = -(MULSHIFT(pl->m_n->vx, p.vx, 26) + MULSHIFT(pl->m_n->vy, p.vy, 26) +
                     MULSHIFT(pl->m_n->vz, p.vz, 26));
     }
-    r->m_138 = (r->m_164 << 13) / gSinCosTable[r->m_halfFov & 0xFFF][0];
-    VecSet(&t, 0, 0, -r->m_138 << 12);
-    w = s = r->m_164 * 4096;
+    r->m_apexDist = (r->m_eyeHalfWidth << 13) / gSinCosTable[r->m_halfFov & 0xFFF][0];
+    VecSet(&t, 0, 0, -r->m_apexDist << 12);
+    w = s = r->m_eyeHalfWidth * 4096;
     if (gRace && !(gRace->m_race->m_00 & 0xA8) && gGameTrack != 0x10 && gGameTrack != 8) {
         w = s + (s >> 1);
     }
@@ -2676,8 +2678,8 @@ void FrustumTransform(Frustum *r, MATRIX *m) {
     g.vx = -h.vx;
     h.vy = g.vy = 0;
     h.vz = g.vz = r->m_158 * 3 << 10;
-    VecRotateGte(&t, &r->m_C0);
-    VecAdd(&r->m_C0, (Vector3 *)m->t);
+    VecRotateGte(&t, &r->m_apex);
+    VecAdd(&r->m_apex, (Vector3 *)m->t);
     VecRotateGte(&a, &r->m_outline[0]);
     VecAdd(&r->m_outline[0], (Vector3 *)m->t);
     VecRotateGte(&b, &r->m_outline[1]);
@@ -2791,42 +2793,42 @@ void FrustumScanGround(Frustum *r, int a, int b, int c, int *d, int *e, int *f) 
 
     while (i--) {
     }
-    t[0][0].vx = r->m_outline[4].vx / r->m_164;
-    t[0][0].vz = r->m_outline[4].vz / r->m_164;
-    t[0][1].vx = r->m_outline[8].vx / r->m_164;
-    t[0][1].vz = r->m_outline[8].vz / r->m_164;
-    t[0][2].vx = r->m_outline[5].vx / r->m_164;
-    t[0][2].vz = r->m_outline[5].vz / r->m_164;
-    t[1][0].vx = r->m_outline[4].vx / r->m_164;
-    t[1][0].vz = r->m_outline[4].vz / r->m_164;
-    t[1][1].vx = r->m_outline[7].vx / r->m_164;
-    t[1][1].vz = r->m_outline[7].vz / r->m_164;
-    t[1][2].vx = r->m_outline[8].vx / r->m_164;
-    t[1][2].vz = r->m_outline[8].vz / r->m_164;
-    t[2][0].vx = r->m_outline[1].vx / r->m_164;
-    t[2][0].vz = r->m_outline[1].vz / r->m_164;
-    t[2][1].vx = r->m_outline[8].vx / r->m_164;
-    t[2][1].vz = r->m_outline[8].vz / r->m_164;
-    t[2][2].vx = r->m_outline[7].vx / r->m_164;
-    t[2][2].vz = r->m_outline[7].vz / r->m_164;
-    t[3][0].vx = r->m_outline[1].vx / r->m_164;
-    t[3][0].vz = r->m_outline[1].vz / r->m_164;
-    t[3][1].vx = r->m_outline[7].vx / r->m_164;
-    t[3][1].vz = r->m_outline[7].vz / r->m_164;
-    t[3][2].vx = r->m_outline[0].vx / r->m_164;
-    t[3][2].vz = r->m_outline[0].vz / r->m_164;
-    t[4][0].vx = r->m_outline[1].vx / r->m_164;
-    t[4][0].vz = r->m_outline[1].vz / r->m_164;
-    t[4][1].vx = r->m_outline[0].vx / r->m_164;
-    t[4][1].vz = r->m_outline[0].vz / r->m_164;
-    t[4][2].vx = r->m_outline[2].vx / r->m_164;
-    t[4][2].vz = r->m_outline[2].vz / r->m_164;
-    t[5][0].vx = r->m_outline[1].vx / r->m_164;
-    t[5][0].vz = r->m_outline[1].vz / r->m_164;
-    t[5][1].vx = r->m_outline[2].vx / r->m_164;
-    t[5][1].vz = r->m_outline[2].vz / r->m_164;
-    t[5][2].vx = r->m_outline[3].vx / r->m_164;
-    t[5][2].vz = r->m_outline[3].vz / r->m_164;
+    t[0][0].vx = r->m_outline[4].vx / r->m_eyeHalfWidth;
+    t[0][0].vz = r->m_outline[4].vz / r->m_eyeHalfWidth;
+    t[0][1].vx = r->m_outline[8].vx / r->m_eyeHalfWidth;
+    t[0][1].vz = r->m_outline[8].vz / r->m_eyeHalfWidth;
+    t[0][2].vx = r->m_outline[5].vx / r->m_eyeHalfWidth;
+    t[0][2].vz = r->m_outline[5].vz / r->m_eyeHalfWidth;
+    t[1][0].vx = r->m_outline[4].vx / r->m_eyeHalfWidth;
+    t[1][0].vz = r->m_outline[4].vz / r->m_eyeHalfWidth;
+    t[1][1].vx = r->m_outline[7].vx / r->m_eyeHalfWidth;
+    t[1][1].vz = r->m_outline[7].vz / r->m_eyeHalfWidth;
+    t[1][2].vx = r->m_outline[8].vx / r->m_eyeHalfWidth;
+    t[1][2].vz = r->m_outline[8].vz / r->m_eyeHalfWidth;
+    t[2][0].vx = r->m_outline[1].vx / r->m_eyeHalfWidth;
+    t[2][0].vz = r->m_outline[1].vz / r->m_eyeHalfWidth;
+    t[2][1].vx = r->m_outline[8].vx / r->m_eyeHalfWidth;
+    t[2][1].vz = r->m_outline[8].vz / r->m_eyeHalfWidth;
+    t[2][2].vx = r->m_outline[7].vx / r->m_eyeHalfWidth;
+    t[2][2].vz = r->m_outline[7].vz / r->m_eyeHalfWidth;
+    t[3][0].vx = r->m_outline[1].vx / r->m_eyeHalfWidth;
+    t[3][0].vz = r->m_outline[1].vz / r->m_eyeHalfWidth;
+    t[3][1].vx = r->m_outline[7].vx / r->m_eyeHalfWidth;
+    t[3][1].vz = r->m_outline[7].vz / r->m_eyeHalfWidth;
+    t[3][2].vx = r->m_outline[0].vx / r->m_eyeHalfWidth;
+    t[3][2].vz = r->m_outline[0].vz / r->m_eyeHalfWidth;
+    t[4][0].vx = r->m_outline[1].vx / r->m_eyeHalfWidth;
+    t[4][0].vz = r->m_outline[1].vz / r->m_eyeHalfWidth;
+    t[4][1].vx = r->m_outline[0].vx / r->m_eyeHalfWidth;
+    t[4][1].vz = r->m_outline[0].vz / r->m_eyeHalfWidth;
+    t[4][2].vx = r->m_outline[2].vx / r->m_eyeHalfWidth;
+    t[4][2].vz = r->m_outline[2].vz / r->m_eyeHalfWidth;
+    t[5][0].vx = r->m_outline[1].vx / r->m_eyeHalfWidth;
+    t[5][0].vz = r->m_outline[1].vz / r->m_eyeHalfWidth;
+    t[5][1].vx = r->m_outline[2].vx / r->m_eyeHalfWidth;
+    t[5][1].vz = r->m_outline[2].vz / r->m_eyeHalfWidth;
+    t[5][2].vx = r->m_outline[3].vx / r->m_eyeHalfWidth;
+    t[5][2].vz = r->m_outline[3].vz / r->m_eyeHalfWidth;
     FrustumScanTriangles(r, a, b, c, d, e, f, &t[0][0], 6);
 }
 
@@ -2860,10 +2862,10 @@ int FrustumScanTriangles(Frustum *r, int a, int b, int c, int *pa, int *pb, int 
     s.m_nx = r->m_planes[1].m_n->vx >> 14;
     s.m_nz = r->m_planes[1].m_n->vz >> 14;
     s.m_d = r->m_planes[1].m_d;
-    s.m_k = r->m_164 * s.m_nx;
-    s.m_138 = r->m_138;
-    s.m_cx = r->m_C0.vx;
-    s.m_cz = r->m_C0.vz;
+    s.m_k = r->m_eyeHalfWidth * s.m_nx;
+    s.m_138 = r->m_apexDist;
+    s.m_cx = r->m_apex.vx;
+    s.m_cz = r->m_apex.vz;
     s.m_158 = r->m_158;
     s.m_154 = r->m_154;
     s.m_15C = r->m_far >> 12;
