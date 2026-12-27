@@ -33,12 +33,12 @@ done:
     VSync(30);
 }
 
-/* A field of a note's tone in the VAB: tone note[2] of program note[0]
+/* A field of a note's tone in the VAB: tone note->tone of program note->prog
  * (the tones follow the header and the 128 programs, 16 to a program). */
-u16 func_80011898(u8 *note) {
-    VagAtr *t = (VagAtr *)(D_800C4734 + (note[0] * 0x200 + 0x820));
+u16 func_80011898(SndNote *note) {
+    VagAtr *t = (VagAtr *)(D_800C4734 + (note->prog * 0x200 + 0x820));
 
-    t += note[2];
+    t += note->tone;
     return t->unkC;
 }
 
@@ -241,7 +241,7 @@ int func_80011E44(const char *name) {
     int off;
 
     D_800C46FC |= (dir->flags & 0x80) ? 4 : 2;
-    dir->notes += (u32)dir;
+    dir->notes = (SndNote *)((u8 *)dir->notes + (u32)dir);
     dir->entries = (DirEntry *)((u8 *)dir->entries + (u32)dir);
     dir->names = (DirName *)((u8 *)dir->names + (u32)dir);
     dir->records += (u32)dir;
@@ -264,7 +264,7 @@ int func_80011E44(const char *name) {
     SpuIsTransferCompleted(1);
     dir = func_800B5730(dir, dir->samples - (u8 *)dir);
     D_800C46F0 = dir;
-    D_800C4744 = dir->notes;
+    gSndNotes = dir->notes;
     D_800C4728 = dir->notes;
     D_800C472C = dir;
     return 1;
@@ -386,9 +386,9 @@ void func_800121C0(int mode) {
 /* Finds a voice (two neighbouring ones for a stereo note) for a note:
  * a free one, else the one with the lowest priority below level, taken
  * from its sound. Returns it (the higher of the two), or -1. */
-int func_800121F4(u8 *note, int level) {
+int func_800121F4(SndNote *note, int level) {
     int voice = -1;
-    u16 flags = *(u16 *)(note + 4);
+    u16 flags = note->flags;
     int n;
     int lfo;
     int stereo;
@@ -508,10 +508,10 @@ end:
  * through one (n), and r = 1 set after the key-on: r then outranks note for
  * $fp (note is spilled, as the original's), and the owner array's address
  * (D_800C9F70 + 12) and the voice's stay in registers. */
-s8 func_80012504(SlotVoice *sv, u8 *note, int pitch, int left, int right) {
+s8 func_80012504(SlotVoice *sv, SndNote *note, int pitch, int left, int right) {
     u8 *vab = D_800C4734;
-    u8 *prog = (u8 *)(note[0] * 16 + (int)vab);
-    VagAtr *t = (VagAtr *)(vab + (note[0] * 0x200 + 0x820)) + note[2];
+    u8 *prog = (u8 *)(note->prog * 16 + (int)vab);
+    VagAtr *t = (VagAtr *)(vab + (note->prog * 0x200 + 0x820)) + note->tone;
     int level = t->vol * prog[0x21] >> 7;
     SpuVoiceAttr attr;
     int r;
@@ -529,7 +529,7 @@ s8 func_80012504(SlotVoice *sv, u8 *note, int pitch, int left, int right) {
     attr.volume.right = rt;
     level = (ABS(l) + ABS(rt)) >> 1;
     again = sv->unk1;
-    flags = *(u16 *)(note + 4);
+    flags = note->flags;
     if (!again) {
         voice = func_800121F4(note, level);
     }
@@ -573,12 +573,12 @@ s8 func_80012504(SlotVoice *sv, u8 *note, int pitch, int left, int right) {
         SpuSetReverbVoice(on, bit);
         mask = SPU_VOICE_VOLL | SPU_VOICE_VOLR | SPU_VOICE_PITCH;
         if (!again) {
-            u16 start = *(u16 *)(note + 0xA);
+            u16 start = (u16)note->start;
 
             if (start != 0xFFFF) {
                 if (flags & 0x10) {
                     mask = SPU_VOICE_VOLL | SPU_VOICE_VOLR | SPU_VOICE_PITCH | SPU_VOICE_LSAX;
-                    attr.loop_addr = (addr + *(u16 *)(note + 6)) << 4;
+                    attr.loop_addr = (addr + note->loop) << 4;
                 }
                 addr += start << 4;
             }
@@ -656,7 +656,7 @@ u8 func_800128E8(int dist) {
 
 /* Plays a note on two voices, panned left and right, the second a little
  * higher; returns the voices started. Only in stereo. */
-int func_8001295C(u8 *note, int vol, int pitch, SlotVoice *sv) {
+int func_8001295C(SndNote *note, int vol, int pitch, SlotVoice *sv) {
     int r = 0;
 
     if (D_800C4700 == 1) {
@@ -671,7 +671,7 @@ int func_8001295C(u8 *note, int vol, int pitch, SlotVoice *sv) {
 }
 
 /* Plays with a volume and a pan (0 left, 127 right). */
-int func_80012A88(u8 *note, int vol, int pan, int c, SlotVoice *d) {
+int func_80012A88(SndNote *note, int vol, int pan, int c, SlotVoice *d) {
     int v = vol * D_800C4708;
 
     return func_80012504(d, note, c, v * D_800C46F4[127 - pan], v * D_800C46F4[pan]);
@@ -681,12 +681,12 @@ int func_80012A88(u8 *note, int vol, int pan, int c, SlotVoice *d) {
  * the volume falls with the distance, the pan follows the angle. The
  * scaled volume goes back into vol, and the master volume is read after
  * right's first product (else the scheduler interleaves the two). */
-int func_80012AF0(u8 *note, int vol, int pitch, int *place, SlotVoice *sv) {
+int func_80012AF0(SndNote *note, int vol, int pitch, int *place, SlotVoice *sv) {
     u8 *pans = D_800C46F4;
     int pan;
 
     vol = (u32)(vol * func_800128E8(place[1])) >> 7;
-    if (*(u16 *)(note + 4) & 0x200) {
+    if (note->flags & 0x200) {
         pan = 64;
     } else {
         pan = place[0] << 20 >> 20;
@@ -720,7 +720,7 @@ int func_80012C18(u32 handle, int vol, int pitch, SndVector *from, SndVector *at
 
     if (slot) {
         int place[2];
-        u8 *note = D_800C4744;
+        SndNote *note = gSndNotes;
         int i = slot->unk0;
         int again = slot->unk4 != 0;
 
@@ -728,15 +728,15 @@ int func_80012C18(u32 handle, int vol, int pitch, SndVector *from, SndVector *at
         do {
             SlotVoice *sv;
 
-            note += i * 44;
+            note += i;
             sv = &slot->voices[n];
             sv[0].unk1 = again;
             sv[1].unk1 = again;
-            *(short *)(note + 0xA) = unkA;
-            *(u16 *)(note + 4) |= flag;
+            note->start = unkA;
+            note->flags |= flag;
             n += func_80012AF0(note, vol, pitch, place, sv);
-            *(u16 *)(note + 4) &= ~flag;
-            i = note[3];
+            note->flags &= ~flag;
+            i = note->next;
         } while (i != 0xFF);
         slot->unk4 = n;
     }
@@ -752,7 +752,7 @@ int func_80012D38(u32 handle, int vol, int pan, int pitch, int unkA) {
     SoundSlot *slot = func_80013348(handle);
 
     if (slot) {
-        u8 *note = D_800C4744;
+        SndNote *note = gSndNotes;
         int again = slot->unk4 != 0;
         int i = slot->unk0;
 
@@ -760,19 +760,19 @@ int func_80012D38(u32 handle, int vol, int pan, int pitch, int unkA) {
             u8 end = 0xFF; /* in the loop: kept in a register */
             SlotVoice *sv;
 
-            note += i * 44;
+            note += i;
             sv = &slot->voices[n];
             sv[0].unk1 = again;
             sv[1].unk1 = again;
-            *(short *)(note + 0xA) = unkA;
-            if (*(u16 *)(note + 4) & 0x100) {
+            note->start = unkA;
+            if (note->flags & 0x100) {
                 if (!again) {
                     n += func_8001295C(note, vol, pitch, sv);
                 }
             } else {
                 n += func_80012A88(note, vol, pan, pitch, sv);
             }
-            i = note[3];
+            i = note->next;
             if (i == end) {
                 break;
             }
@@ -785,7 +785,7 @@ int func_80012D38(u32 handle, int vol, int pan, int pitch, int unkA) {
 /* Keys off the voices of a sound, and those of the notes chained after it
  * while they're marked to follow. */
 void func_80012E58(SoundSlot *slot) {
-    u8 *note = D_800C4744 + slot->unk0 * 44;
+    SndNote *note = gSndNotes + slot->unk0;
     int i;
 
     while (1) {
@@ -794,13 +794,13 @@ void func_80012E58(SoundSlot *slot) {
         for (i = 0; i < slot->unk4; i++) {
             func_80011924(slot->voices[i].voice);
         }
-        if (!(*(u16 *)(note + 4) & 1)) {
+        if (!(note->flags & 1)) {
             break;
         }
-        if (note[3] == end) {
+        if (note->next == end) {
             break;
         }
-        note += note[3] * 44;
+        note += note->next;
     }
 }
 
@@ -832,18 +832,18 @@ int func_80012F7C(void) {
 /* The longest of a chain of notes: each record gives the next one's
  * distance in records, 0xFF ends it. */
 u32 func_80012FEC(int first) {
-    u8 *p = D_800C4744;
+    SndNote *p = gSndNotes;
     u32 longest = 0;
     u32 len;
     int next = first;
 
     do {
-        p += next * 44;
-        len = (u32)(*(u16 *)(p + 8) * 28000) / func_80011898(p);
+        p += next;
+        len = (u32)(p->length * 28000) / func_80011898(p);
         if (longest < len) {
             longest = len;
         }
-        next = p[3];
+        next = p->next;
     } while (next != 0xFF);
     return longest;
 }
@@ -1020,7 +1020,7 @@ int D_800C4718 = 1;
 int D_800C471C = 0;
 int D_800C4720 = 0x40;
 int D_800C4724 = -1;
-u8 *D_800C4728 = 0;
+SndNote *D_800C4728 = 0;
 Dir *D_800C472C = 0;
 int D_800C4730 = 0;
 u8 *D_800C4734 = 0;
@@ -1029,7 +1029,7 @@ s8 D_800C473C = 0;
 s8 D_800C473D = 0;
 s8 D_800C473E = 0;
 int D_800C4740 = 0;
-u8 *D_800C4744 = 0;
+SndNote *gSndNotes = 0;
 int D_800C4748 = 24;
 int D_800C474C = 0;
 u8 D_800C4750[0x80] = {

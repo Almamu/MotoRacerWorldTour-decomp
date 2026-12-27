@@ -32,7 +32,7 @@ int func_80013764(SndEmitter *e, int dt) {
                 }
             }
             flags |= 0x100;
-            unkA = *(u16 *)(D_800C4744 + e->unkE * 44 + 6);
+            unkA = gSndNotes[e->unkE].loop;
         store:
             e->unk0 = h;
         }
@@ -41,10 +41,10 @@ int func_80013764(SndEmitter *e, int dt) {
         goto tail;
     }
     if (flags & 0x10000) {
-        *(u16 *)(D_800C4744 + e->unkE * 44 + 4) |= 0x400;
+        gSndNotes[e->unkE].flags |= 0x400;
     }
     if (flags & 0x20000) {
-        *(u16 *)(D_800C4744 + e->unkE * 44 + 4) |= 0x800;
+        gSndNotes[e->unkE].flags |= 0x800;
         func_80013098(e->link->unk0);
     }
     D_800C473E = (flags >> 19) & 1;
@@ -93,7 +93,8 @@ int func_80013764(SndEmitter *e, int dt) {
     }
     flags |= 4;
     if (flags & 0x30000) {
-        u16 *nf = (u16 *)(e->unkE * 44 + (int)D_800C4744 + 4);
+        // The note's flags by its offset added to the base (index first, as the original adds them)
+        u16 *nf = (u16 *)(e->unkE * sizeof(SndNote) + (int)gSndNotes + 4);
         u16 f = *nf;
 
         D_800C4724 = -1;
@@ -324,7 +325,7 @@ u32 SndWorldNewEmitter(SndWorld *w, int i) {
             e->unk4 = serial;
             e->unkE = note;
             old = e->flags;
-            if (*(u16 *)(D_800C4744 + note * 44 + 4) & 0x10) {
+            if (gSndNotes[note].flags & 0x10) {
                 flags = old | 0x400000;
             } else {
                 flags = old;
@@ -636,7 +637,7 @@ const char *SndWorldNoteName(SndWorld *w, int i) {
         int n = w->notes[i];
 
         if (n != -1) {
-            r = (const char *)(D_800C4744 + n * 44 + 0xC);
+            r = gSndNotes[n].name;
         }
         r = r ? r : "Unknow Id";
     }
@@ -651,7 +652,7 @@ u16 func_80014C24(SndWorld *w, int i) {
         int n = w->notes[i];
 
         if (n != -1) {
-            r = *(u16 *)(D_800C4744 + n * 44 + 6);
+            r = gSndNotes[n].loop;
         }
     }
     return r;
