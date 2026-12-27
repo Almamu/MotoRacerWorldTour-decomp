@@ -17,7 +17,7 @@
 
 One file, `src/langimg/chunk_18.cpp`, 0x80035518-0x8003762C.
 
-7 functions: 5 match, 2 are parked.
+7 functions: 6 match, 1 is parked.
 
 ## The settings
 
@@ -65,7 +65,7 @@ globals.
 | `func_80035904` | matches | the shape against the ground: by the points touching, turned about them (group D74b) |
 | `func_8003674C` | matches | a shape's points placed |
 | `func_80036850` | matches | a bike's channel and sound |
-| `func_80036964` | parked | the shape's flight frame: the `else` branch's spilled copy of `sp` and two schedule differences (12 aligned, group D78) |
+| `func_80036964` | matches | the shape's flight frame (group D78b) |
 | `MatRotationSV_18` | matches | a short vector passed on |
 | `ControlListStep` | matches | a menu cursor |
 
@@ -855,3 +855,42 @@ Still parked, 608 built for 609 (the one missing instruction is the
   no change.
 - Left: the copy of `sp`, `hit = 1`'s and `l - 10`'s places, and `m_D4.vy`'s
   `$v1` (the original's `$v0`) at the fall.
+
+## Group D78b: `func_80036964` (12 aligned to a match)
+
+- **The `else` branch's copy of `sp`.** In egcs 1.1.2's gcse.c the final
+  copy propagation replaces a use of PRE's register `R` (from `R = sp`,
+  inserted after `sp`'s set at the top) by `sp` when that copy is
+  available at the use's block: no block on any path in between sets `sp`
+  or `R`. The copy itself is propagated as a pattern copied into the set
+  table, so turning the set it came from into `sp = sp` doesn't stop it.
+  So `sp` has to be set on every path to the `else`, in a block before it,
+  by something that isn't a register copy: `OPAQUE(sp)` at the end of the
+  hit block, before the `m_16C` test, with the `else` written on
+  `&o->m_D4` (`sp2` dropped). The `else`'s reads are PRE's copy, which gets
+  no register: `sw $s5, 0xDC($sp)` at 0x78 and a reload at each of its
+  four calls, as the original's (`-dG`: "PRE: redundant insn ... reaching
+  reg is N", then no `COPY-PROP` into the else). A plain `sp = &o->m_D4;`
+  there instead becomes `sp = R`, which copy propagation then puts in the
+  turn's uses (the copy in `$s5`, `sp` spilled); `sp = sp2` the same.
+  Past the asm CSE no longer knows `sp`'s value, so the turn's
+  `VecCopyL18(&o->m_D4, &b)` became PRE's too; written out with the first
+  store on `o->m_D4.vx` and the others through `sp`, it is the original's.
+  12 to 6 aligned, 609 built.
+- **`hit = 1`.** After the call, inside the `do` (before its
+  `NOTE_INSN_LOOP_END`, which would make it a barrier): the scheduler moves
+  it above the call, between the argument moves and the address, as the
+  original's (6 to 5). Before the call, the `do`'s `NOTE_INSN_LOOP_BEG`
+  makes the insn after it a barrier and `hit = 1` stays first. Without the
+  `do`, `pn` and the hit block's `n` swap `$s1`/`$s2`.
+- **`l - 10`.** sched1 raised the subtraction (it sets `l`, which combine
+  leaves set once: the second `l = VecDotFix(sp, pn)` folds into its use),
+  so it was placed below `n`'s address; `OPAQUE(l)` after it sets `l` a
+  second time and it comes right after the call (5 to 3). Pinned to `$v0`
+  the same; `l` reused for the turn's `u`: the order, but `l` in `$a1`.
+- **The fall's `m_D4.vy` in `$v1`.** `VecMulTo`'s call set `$v0` (its
+  result, unused) inside the sum's lifetime as local alloc stretches it, so
+  the sum took `$v1`. Called as `void` (`VecMulToV`, an asm-label alias, as
+  `VecDivToV`): `$v0`, and the function matches.
+- `KEEP_LIVE(pb)` (group D78) is no longer needed; `pb` still is (608
+  built without it). The old pins (`m1`, the abs tests') still are.
