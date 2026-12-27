@@ -46,7 +46,10 @@ struct Obj27b {
 #define VCALL1(o, i, a) \
     (((int (*)(void *, int))(o)->m_vtable[i].m_func)((char *)(o) + (o)->m_vtable[i].m_delta, a))
 
-extern u8 D_800C5CC8[]; // vtables
+// The class table's CobjetVFonts and CobjetEnvMap (CModuleMenuStart makes one of each): their
+// vtables, a destructor each. CobjetVFonts' are this file's copies of chunk_28's
+// (_vt.12CobjetVFonts, _._12CobjetVFonts; docs/decomp.md, "A chunk's copy of a function")
+extern u8 gCobjetVFontsVtable_27[];
 extern int D_800D5F6C;
 extern int D_800D5FC8;
 void CobjetDtor27(void *o, int f) asm("_._6Cobjet");
@@ -92,8 +95,8 @@ int CModuleMenuDisplayOff(CModuleMenu *o);
 int CModuleMenuDraw(CModuleMenu *o);
 void CModuleMenuQuit(CModuleMenu *o);
 void CModuleMenuDetach(CModuleMenu *o);
-void func_800489E4(Obj27b *o, int f);
-void func_80048A04(Obj27b *o, int f);
+void CobjetEnvMapDelete(Obj27b *o, int f) __asm__("_._12CobjetEnvMap");
+void CobjetVFontsDelete_27(Obj27b *o, int f);
 void func_80048CF4(int a, int b, int *p, int v);
 void func_80048CFC(CModuleMr3 *o);
 int CModuleMr3DisplayOff(CModuleMr3 *o);

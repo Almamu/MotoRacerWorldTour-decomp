@@ -45,7 +45,7 @@ globals `D_800CAE60`, `D_800CAE74`, `gModuleAdding`, `D_800CAE84` and
 - **An object read once for an allocation.** The same function stores
   `__builtin_vec_new`'s result in the stage, reading `o->m_A4` once
   before the call: `st = o->m_A4; st->m_148 = ...(st->m_14C * 4);`.
-- **The zero case first.** `func_80046B78` sets a flag to 0 or 1; the
+- **The zero case first.** `CModuleMenuCheckRaceReturn` sets a flag to 0 or 1; the
   original lays out the 0 first, so its source is one condition for 0,
   `if (a || (b && ...)) o->m_B4 = 0; else o->m_B4 = 1;`.
 - **`void` virtual calls.** The calls at 0x30 and 0x38 and the deleting
@@ -73,12 +73,12 @@ globals `D_800CAE60`, `D_800CAE74`, `gModuleAdding`, `D_800CAE84` and
 | `__11CModuleMenu`, `_._11CModuleMenu` | match | the constructor and destructor |
 | `CModuleMenuLoad` | matches | a name passed on, the stage set up from the race's settings |
 | `CModuleMenuSetupScene` | matches | the stage given the race's settings |
-| `func_80046B78` | matches | a flag set from several globals |
-| `func_80046C40` | matches | the race's display set from the settings, a name shown |
+| `CModuleMenuCheckRaceReturn` | matches | a flag set from several globals |
+| `CModuleMenuShowRaceResult` | matches | the race's display set from the settings, a name shown |
 
 ## Group 2
 
-`func_80046C40` matches: three tables of names copied to the stack as
+`CModuleMenuShowRaceResult` matches: three tables of names copied to the stack as
 struct assignments (one of them never read), the display's settings
 stored through `&o->m_A4->m_A9C->m_08` (the pointer taken before the
 copies, as the original computes it first), then one of four names

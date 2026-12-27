@@ -60,7 +60,7 @@ global (`D_800C5868`).
 | `CModuleMenuQuit` | matches | an event sent, the stage told |
 | `CModuleMenuAttach` | matches | another object set up, a value from `func_800B5A1C` passed to it |
 | `CModuleMenuDetach` | matches | another object's fields set |
-| `func_800489E4`, `func_80048A04` | match | destructors of classes on `Cobjet` |
+| `CobjetEnvMapDelete`, `CobjetVFontsDelete_27` | match | destructors of classes on `Cobjet` |
 | `__10CModuleMr3` | matches | the constructor |
 | `func_80048CF4` | matches | a word stored |
 | `func_80048CFC` | matches | the race's mode checked |
@@ -809,7 +809,7 @@ is placed as soon as it is ready, whatever its rank; for the original's
 order it must not be ready until the arguments are placed (an insn among
 them depending on it) or they must have a higher priority (a load of
 latency 2 behind them). Neither comes from the source as it is. Tried:
-the vtable for the tenth symbol taken from `D_800C5CB8` itself (172),
+the vtable for the tenth symbol taken from `gCobjetEnvMapVtable` itself (172),
 `EnvMap27` written out with `c5` set from the `new` before or after the
 constructor (79; 2), and the declaration order of `c0`-`c5`, `an*`
 and `dbg` (eleven orders, 2 to 18: the spill slots and saved registers
@@ -822,7 +822,7 @@ variable's set gets a later luid when it is declared after the first
 call, and a pseudo crossing calls has no anti-dependence on the call
 before it) tried on `c5`, `c4` and `an1`: `c5` declared at its
 assignment, or (with no initializer) at the function's top, after
-`func_80046B78`, after `c0`'s or after `c3`'s statement: all 2;
+`CModuleMenuCheckRaceReturn`, after `c0`'s or after `c3`'s statement: all 2;
 `an1` declared at its assignment 16; `an1`, `c4` and `c5` there 13.
 The luid can't decide this one: in sched2's trace (block 2, `T-124`)
 the spill store (insn 296) is the only memory-unit insn of its priority
