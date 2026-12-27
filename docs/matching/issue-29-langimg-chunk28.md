@@ -579,3 +579,45 @@ The block-boundary reading in issue-28's group D98 applies here as
 well. The four `memset` arguments would sit where the original has
 them if a block began between elements 38 and 39, but an initializer
 has no place for one.
+
+## Group D104 (tries, nothing kept)
+
+`func_80049C14` (4 aligned, unchanged). The premise of D25c (a load
+between elements 38 and 39) tested, and other source shapes for the
+table and the pair:
+
+- **The table as 51 assignments** (`vars[0] = a + 0x74;` and so on)
+  builds the same code as the initializer: 728, 4 aligned. The
+  initializer's `(clobber (mem:BLK vars))` changes nothing, so the
+  original may have written either.
+- **A real load of `b` doesn't give the original's order.** With the
+  assignments (so the table is still built in place) and `b`'s address
+  kept by a use, sched1 sees `b`'s reads as a load. The `memset`
+  arguments still go to the top. The load and `b`'s five elements sink
+  below elements 44-50 instead (43 aligned, frame moved). A `(void)&b`
+  or an unused `u8 **pb = &b` is purged again (`purge_addressof`): `b`
+  stays a pseudo, only renumbered, so its spill slot moves (26-29). With
+  `u8 *const b` the address-taking does nothing at all (4).
+- **What the original's sched1 did:** with `-fno-schedule-insns` (a
+  probe for the whole file), sched2 alone puts `addiu e37`, `addiu e38`,
+  `&p` and the three moves next to the reload, with `sw e37`, `sw e38`
+  after them, as in the original. In that build the moves keep their
+  source luids (after every store). So the original's sched1 most likely
+  left the moves where expand put them, instead of hoisting them over
+  the stores. A block boundary between the table and the pair's
+  initializer, seen by sched1 but gone by sched2, would do that. A
+  barrier there (D25, a `do { } while (0)`, a `DELAY_SLOT_BARRIER()`)
+  is still there in sched2: 5-6 aligned. `find_basic_blocks` starts a
+  block only at a label, after a jump or barrier, or after a call in an
+  EH region (none under `-fno-exceptions`). So this would need a label
+  that jump2 deletes after reload, and no plain source form found gives
+  one.
+- The table as an anonymous `struct { void *a[39]; void *b[12]; }` (or
+  three parts): g++ clears it with a `memset` of 0xCC first (732 built,
+  12 aligned), so struct forms are out. The `b` part written through a
+  walking pointer (`*q++ = b + 0x78; ...`) or with `l->m_04` in a local
+  around it: 4. The pair declared before the table: 129.
+- The permuter for 60 minutes at `-j8`, with a `PERM_RANDOMIZE` over the
+  table, the pin and the pair, and a `PERM_GENERAL` on element 39 (`b +
+  0x78` or `l->m_04->m_04 + 0x78`): 395,000 iterations, base score 395,
+  nothing lower (116,000 ties, the rest worse or not compiling).

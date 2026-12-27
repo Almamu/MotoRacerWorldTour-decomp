@@ -940,3 +940,32 @@ asm that survives to sched2 is a volatile one, which sinks `an1`'s and
 - Plain forms (#1199's lead): `an1`, `c4` or `c5` built without their
   inlines read 79-106 aligned (1133 built). The track loop's `k` unpinned
   reads 16.
+
+## Group D104 (tries, nothing kept)
+
+`CModuleMenuStart` (2 aligned, unchanged). The original's asm around
+`c5`'s store read again, against the sched2 dump:
+
+- In sched2, every insn between `__6Cobjet`'s call (292) and the
+  `memset` depends on that call: `$s0`'s `addiu` (308) and the spill
+  store (296) through true dependences, and the argument moves and the
+  vtable's `lui`/`addiu` through anti dependences. All have priority 1.
+  The store also depends on `addu $s3, $v0` (284), which can only raise
+  its priority. So the store can't rank below the arguments, and as the
+  only memory-unit insn it is taken as soon as it is ready (D20b, D27).
+  For it to come first, an argument would need a latency-2 predecessor
+  (a load, which the original doesn't have there) or a block boundary.
+- The original has no branch target between `0x1A8` and the DEL27
+  tests (the disassembly's labels), so a boundary would have to be a
+  label with no jumps to it at sched2. Unused labels are deleted before
+  sched1 (D67), and a label kept by `&&` goes on `forced_labels` (D98).
+  `find_basic_blocks` starts no block after a call outside EH regions
+  (`-fno-exceptions`). No source form found gives one. `c5` as an
+  array element or struct member would be a memory store instead of a
+  spill. It then has an output dependence on the vtable's store, the same
+  as the spill, and lands in the same place.
+- The permuter for 60 minutes at `-j8`, with a `PERM_RANDOMIZE` over
+  the ten constructors (`an0` to `c5`) and a `PERM_GENERAL` over the
+  first symbol's clear (`memset`, the `void` alias, or `memset(&t, ...)`),
+  plus D54's `PERM_GENERAL` over `c5`'s statement: 134,000 iterations,
+  base score 65, nothing lower (20,000 ties, two at 70).
