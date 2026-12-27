@@ -93,6 +93,11 @@ gCobjetAngleObjects = 0x800CA750;
 gCobjetRefs = 0x800CA778;
 gCobjetAngles = 0x800CA780;
 
+// A model's faces' texture animation (chunk_38, include/langimg/faceanim.h):
+// frame f's texture coordinates set on the faces. Plain names
+FaceAnimSetFrame = 0x8006139C; // type:func
+FaceAnimSetFrames = 0x80061484; // type:func
+
 // Sizes splat gets wrong
 func_8004AF0C = 0x8004AF0C; // type:func size:0xB0 (switch cases end in jr $ra)
 
@@ -342,6 +347,10 @@ ModelApplyColour = 0x8007F21C; // type:func
 DrawStaticInit = 0x8007F294; // type:func
 gModelDrawByKind = 0x800C8908;
 gModelDrawByKindCell = 0x800C896C;
+gEnvMapIndex = 0x800CBCA0;
+gEnvMapTexture = 0x800CBCA4;
+gEnvMapLight = 0x800CBCA8;
+gEnvMapModel = 0x800CBCB4;
 
 // The track's cameras (chunks 61-61b, include/langimg/trackcam.h): the
 // cameras set along the track, the one for a bike's point of the track or the

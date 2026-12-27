@@ -160,7 +160,7 @@ original's (851 instructions of 849). In the order it mattered:
 Left: `m` and 0x07000000 swapped, the scratchpad's stores at the top in
 another order (the original keeps them in source order with the globals'
 loads moved up; `volatile`, plain or through the inlined accessors, keeps
-the order but loses the CSE of `D_800CBCA4` and the folded addresses, 862
+the order but loses the CSE of `gEnvMapTexture` and the folded addresses, 862
 instructions), `Mul63`'s loads in another order, the scale computed in
 `$a1` and copied to `$t1` there (`AnimDrawKind1` has the same copy; `scale
 = 0x1000; scale <<= sh;` and a temporary don't give it). `AnimDrawKind1`
@@ -211,7 +211,7 @@ original's), `AnimDrawKind1Lit` 243 to 241.
   every one is worse aligned in both functions (`AnimDrawKind1` 163 to
   164-205, `AnimDrawKind1Lit` 177 to 178-199), so they stay. `AnimDrawKind1Lit`
   is still 852 built for 849: the scratchpad stores at the top (the
-  original loads `D_800CBCA4`, `D_800CBCB8` and `D_800CBCBC` before the
+  original loads `gEnvMapTexture`, `D_800CBCB8` and `D_800CBCBC` before the
   first stores) and the `0x1F8003E8` store's place account for most of
   the count.
 
@@ -632,14 +632,14 @@ A script removed each `do { } while (0)`, register pin and `OPAQUE`/`DELAY_SLOT_
 original stores the top's scratchpad words in the source's order
 (`0x3F0`-`0x3FC`, `0x3EE`, `0x3E8`, `0x3DC`, `0x3E0`, `0x3EA`, `0x3E4`,
 `0x3EC`) and only then the `mtc2` of -1; it loads `D_800CBCCC` before
-the first colour store, `D_800CBCA4` just before the `0x3FC` store and
+the first colour store, `gEnvMapTexture` just before the `0x3FC` store and
 the other globals after it. Tried: the `0x3EC` store moved before
 `GTE_MTC2(-1, 6)` (66 aligned, 24 runs); `D_800CBCCC` read into a local
 (before the colour stores, or right after the translation's `ctc2`s)
 with the `do` around its store kept: 849 built, the original's count,
 59 aligned (23 runs with the `0x3EC` move); our build then loads
-`D_800CBCA4` early instead and `D_800CBCCC` after the `0x3FC` store.
-`D_800CBCA4` in a local for both of its reads: no change. Without the
+`gEnvMapTexture` early instead and `D_800CBCCC` after the `0x3FC` store.
+`gEnvMapTexture` in a local for both of its reads: no change. Without the
 `do` (81-82, 849 built) every global's load floats above the colour
 stores.
 
@@ -664,7 +664,7 @@ still parked.
 - The top block, read from the sched dumps: the original's stores are
   in source order and each global's load floats up to just after the
   last use of the register it got (`D_800CBCCC` in `$a2`, unused before,
-  goes to the top; `D_800CBCA4` into `$a1` after the mask's last `and`;
+  goes to the top; `gEnvMapTexture` into `$a1` after the mask's last `and`;
   the others into `$v1`/`$a0` after the `0x3FC` store). So the
   difference there is local alloc's registers in sched1's order, not the
   order itself. Without the `do` our sched1 keeps the stores in order
@@ -692,12 +692,12 @@ copy into `sh` stays (644 built). Over every combination of the pins
 ## Group D45
 
 `AnimDrawKind1Lit` 57 to 44 aligned, 849 built, still parked. The top
-block, read again: the stores' values that come through `D_800CBCA4`
+block, read again: the stores' values that come through `gEnvMapTexture`
 (`m_06` and `m_02`) are loads that may alias the scratchpad stores, so
 each one stays after the stores before it in the source; the plain
 globals' loads float freely. The original's `lhu $a3, 0x2($a1)` right
 after the `0x3EE` store says `m_02` was read there.
-- `u16 e2 = D_800CBCA4->m_02;` right after the `0x3EE` store, stored
+- `u16 e2 = gEnvMapTexture->m_02;` right after the `0x3EE` store, stored
   (`*(short *)0x1F8003EC = e2;`) before `GTE_MTC2(-1, 6)`, and the `do`
   around the `0x3E8` store dropped: 49. The `D_800CBCCC` local is no
   longer needed (44 with or without it, dropped).

@@ -145,7 +145,7 @@ still dropped. chunk_02a is done.
   maximum, the result passed through a variable, `d = n >= 2 ? CameraLod(&pos)
   : 0; lod = d;` (the permuter's idea), the scale `(m_14 << 13) + (m_14 <<
   12)` (written `* 0x3000` GCC multiplies by 3 first), and
-  `D_800CBCA4 = o->m_54;` before `D_800CBCA0 = -1;`, since the original
+  `gEnvMapTexture = o->m_54;` before `gEnvMapIndex = -1;`, since the original
   reads `m_54` before either store. Left: the sum and the lens fields in
   other registers.
 - **`CobjetDrawPrim`** projects a triangle and a point with the GTE.

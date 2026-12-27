@@ -2,10 +2,10 @@
 
 More of chunk_53's drawing through the GTE:
 - a sprite's matrix (`Spr54`, at 0x18) set to face the camera (its matrix
-  at 0x14): the camera's position minus `D_800CBCA8`, normalised, two cross products with the vertical (`VecCrossFix`,
+  at 0x14): the camera's position minus `gEnvMapLight`, normalised, two cross products with the vertical (`VecCrossFix`,
   `VecNormalize`) for the rows, the sprite's position through that
   matrix, then chunk_67's `MatMulGte` with the camera's matrix, the
-  first two rows scaled by the texture's width and height (`D_800CBCA4`'s
+  first two rows scaled by the texture's width and height (`gEnvMapTexture`'s
   corners at 0/0xA and 1/0xB) over 32, the translation set from the
   texture's centre (`EnvMapSetMatrix`);
 - the primitives from one to the end of the frame's (`gPacketNext`) given
@@ -20,7 +20,7 @@ Two files since the third wave: `src/langimg/chunk_54.cpp`, 0x8007D130-0x8007F00
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, small
-globals `D_800C88FC` and `D_800CBCA4`.
+globals `D_800C88FC` and `gEnvMapTexture`.
 
 ## Notes
 
@@ -41,7 +41,7 @@ globals `D_800C88FC` and `D_800CBCA4`.
 - **Parked.**
   - `EnvMapSetMatrix`: the first vector's copy (the camera's position) is
     scheduled differently: the original loads the camera pointer before
-    taking the copy's address and loads `D_800CBCA8`'s address after the
+    taking the copy's address and loads `gEnvMapLight`'s address after the
     three loads (6 off).
   - `ModelApplyColour`: registers. The original copies the primitive pointer
     to `$a2` and builds the colour in `$a0`, the pointer's argument
@@ -86,7 +86,7 @@ globals `D_800C88FC` and `D_800CBCA4`.
   chunk_53's macros (one GTE instruction per `asm`, the statement-expression
   `ADD_PRIM`) and not kept. Notes for the next pass:
   - they draw each face twice (a flat or textured triangle and a
-    semi-transparent `POLY_FT3` over it with `D_800CBCA4`'s CLUT and page,
+    semi-transparent `POLY_FT3` over it with `gEnvMapTexture`'s CLUT and page,
     the UVs from each vertex's `pad`), the depth clamp written twice (its
     test computed once);
   - the chunk takes `-fmove-all-movables` without changing `EnvMapSetMatrix`
@@ -121,7 +121,7 @@ globals `D_800C88FC` and `D_800CBCA4`.
   the mipmap. `rtps` there has one `nop` before it (`GTE_RTPS_1`).
 - **`ModelDrawFT3Env` matches.** Each face is drawn twice: its own `POLY_FT3` at
   `p + 8` and, linked first at the same depth, a semi-transparent `POLY_FT3` at
-  `p` (code 0x26, colour 0x808080) with `D_800CBCA4`'s CLUT and page and the UVs
+  `p` (code 0x26, colour 0x808080) with `gEnvMapTexture`'s CLUT and page and the UVs
   from the vertices' pad words. The depth clamp is written twice (`y = z; if (z
   >= len - 5) y = len - 6;` before each link), the test shared by CSE. With the
   flag the tag 0x7000000 stays in the loop as the original's (used twice, it is

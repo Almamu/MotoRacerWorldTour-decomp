@@ -16,6 +16,7 @@
 #include "langimg/frame.h"
 #include "langimg/loading.h"
 #include "langimg/picture.h"
+#include "langimg/envmap.h"
 
 /* The scene's file (docs/source_files.md), up to its records: the controls,
  * the widgets, the pages and the scene, from ControlListStep (after
@@ -2080,7 +2081,6 @@ void SceneSetLayer(Scene *s, int mode, SceneLayerSet *p) {
 // and item in each other's registers.
 extern "C" {
 extern int gSceneKeyTaken[2];     // by player: its press or back key handled this frame
-extern int D_800CBCA8;            // the light's position (three words, to 0x800CBCB0)
 extern char gLightMotionName[];   // "LightMotion"
 extern char gHookCloseFormat[];   // "%sCLOSE"
 extern s8 gEmptyName[];           // ""
@@ -2188,11 +2188,11 @@ void SceneFrame(Scene *s) {
         {
             int i = s->m_light;
 
-            D_800CBCA0 = i;
-            D_800CBCA4 = (int)gVrmTable[i];
+            gEnvMapIndex = i;
+            gEnvMapTexture = gVrmTable[i];
         }
         p = e->m_pos;
-        VecCopyL21((Vector3 *)&D_800CBCA8, &p);
+        VecCopyL21((Vector3 *)&gEnvMapLightSmall, &p);
     }
     cur = s->m_page;
     if (cur != s->m_prev || (s->m_flags & 0xC)) {

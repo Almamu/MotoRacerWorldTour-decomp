@@ -110,7 +110,7 @@ saved registers over its loop; the other functions don't change).
 
 `SceneFrame` (774 instructions, never written before) is now written and
 parked at 79 off. It is the scene's frame. It first steps the current item
-and copies its light's position out to `D_800CBCA8` (when `m_150` is set).
+and copies its light's position out to `gEnvMapLight` (when `m_150` is set).
 Then, if the current item differs from the next one or flags 4 or 8 are
 set, it advances the change by mode:
 
@@ -177,9 +177,9 @@ What's left:
   freed temporary, as the inline's frame did). The later cases keep the
   inline.
 - **The light's position copied with `VecCopyL21`** into the three words
-  at `D_800CBCA8` (`(Vector3 *)&D_800CBCA8`): its source pointer is a
+  at `gEnvMapLight` (`(Vector3 *)&gEnvMapLight`): its source pointer is a
   pseudo, so the first word is read at `0x18($sp)` and the others through
-  `$v1`, as in the original. Declaring `D_800CBCA8` as a `Vector3` made the
+  `$v1`, as in the original. Declaring `gEnvMapLight` as a `Vector3` made the
   build fail, so it stays an `int`.
 - **Case 1's item read through the macro.** `CUR21(s)` for the name and
   `s->m_A80` in the test and the call, not an `Item21 *c` local: CSE still

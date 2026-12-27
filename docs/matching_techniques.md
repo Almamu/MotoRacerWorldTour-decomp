@@ -218,8 +218,8 @@ the light colour matrix): its matrices' pointers only match with
 `-mno-split-addresses`, so chunk_54b started there. (They were one original
 file; it is two objects now, chunk_52a and chunk_54c, for these flags:
 docs/source_files.md.) Both later matched split, with the one pointer that
-differed, the light's position `D_800CBCA8` passed to `VecSubTo`, declared
-small (`extern int D_800CBCA8Small asm("D_800CBCA8");`, as `gFrustumSmall`):
+differed, the light's position `gEnvMapLight` passed to `VecSubTo`, declared
+small (`extern int D_800CBCA8Small asm("gEnvMapLight");`, as `gFrustumSmall`):
 cc1 then writes its address as one `la`, which maspsx expands to an adjacent
 `lui`/`addiu` where the original has them, instead of a `lui` the scheduler
 moves up.
@@ -931,8 +931,8 @@ asm("gPacketNext");`, read as `[0]`), 32 off to matching.
 chunk_38's `BikeDraw` has both kinds in four instructions: the clut
 loaded with `lui $v0` / `lw $v1, %lo(D_800CC2A8)($v0)` (`extern int
 D_800CC2A8[]`, read as `[0]`) and then the sprite's address kept in
-`$s4` as one `la` (`(Spr40 *)&D_800CBCA0` through cobjet.h's `extern
-int D_800CBCA0`, where a struct declaration split it).
+`$s4` as one `la` (`(EnvMap *)&gEnvMapIndex` through envmap.h's `extern
+int gEnvMapIndex`, where a struct declaration split it).
 
 A function that matches only with `-mno-split-addresses`, in a chunk where
 that flag breaks a matched function, often needs only one address unsplit:
@@ -1125,7 +1125,7 @@ independent of each other and of the plain globals' loads, but a load
 through a pointer may alias every one of them: it stays after the stores
 before it in the source. Where the original has such a load among the
 stores, read it into a local at that point. chunk_63's
-`AnimDrawKind1Lit` (group D45, 57 to 44 aligned): `D_800CBCA4->m_02`,
+`AnimDrawKind1Lit` (group D45, 57 to 44 aligned): `gEnvMapTexture->m_02`,
 stored last, is loaded right after the `0x3EE` store in the original;
 read into a local there (and the `do` that had kept the stores in order
 dropped), with the four global stores then tried in every order (one of
@@ -1212,7 +1212,7 @@ the top block took the original's place.
 - **A load before a store tells the source's order.** GCC never moves a
   load from a pointer above a store to a global (they may alias), so a
   field the original reads before a store was read first in the source:
-  `D_800CBCA4 = o->m_54;` before `D_800CBCA0 = -1;`, the two stores then
+  `gEnvMapTexture = o->m_54;` before `gEnvMapIndex = -1;`, the two stores then
   scheduled in either order (`CobjetDrawModel`).
 - **A load sched1 sinks below stores it doesn't depend on: one set.**
   sched1 (egcs 1.1.2's sched.c, backward) gives an insn that sets a
@@ -2801,7 +2801,7 @@ $v1, 2` (chunk_70's `CardDrawGauge`, 121 aligned to 117).
   makes one pointer serve three of the four offsets and gives the fourth
   its own: with each value's add in its read (`int u0 = u->m_02 + uv;`)
   the fourth read was left out, whichever field it was, and the adds were
-  then scheduled in another order. chunk_38's `func_8006139C` matched with
+  then scheduled in another order. chunk_38's `FaceAnimSetFrame` matched with
   the five reads into locals first, in the struct's order, and the adds
   after (`u0 += uv; ... c += clut;`): the original's `m_06` pointer for
   `m_02`-`m_06` and its own one for `m_08`.
@@ -7483,16 +7483,16 @@ extern PN58 gPN58 asm("gPacketNext");`) in that function it does too, and
 the build is the original's length (group D4, 101 to 88 aligned with another change).
 
 The same rule for a store, and the symbol it names. chunk_17's
-`CockpitDraw` (group D76) stores `0x9E` to `D_800CBCA0` (a sprite's
+`CockpitDraw` (group D76) stores `0x9E` to `gEnvMapIndex` (a sprite's
 first word) after a pointer-to-member copy into `v->m_model.m_draw`; the
 original keeps it after the copy's two stores and stores it with its own
 `lui $at` while `$a3` already holds the sprite's address. Through the
 chunk's `int` alias it moved above the copy (a scalar); through the
 sprite's struct alias it stayed in place but was stored at a `%lo` off
 the high half CSE shared with the sprite's address (`sw $v1, 0($a3)`).
-`((Spr17 *)&D_800CBCA0)->m_00 = 0x9E;`, through the plain C name, gives
+`((EnvMap *)&gEnvMapIndex)->m_index = 0x9E;`, through the plain C name, gives
 both: a field, so it stays ordered with the struct stores, and a symbol
-(`D_800CBCA0`) other than the alias's (`*D_800CBCA0`), so CSE shares
+(`gEnvMapIndex`) other than the alias's (`*gEnvMapIndex`), so CSE shares
 nothing with the sprite's address.
 
 **A permuter's copy (`t = x; ... use t`): look for a variable used twice.**
@@ -9572,7 +9572,7 @@ two (or two merged into one).
   constant turned into a multiply. chunk_67's `MathDiv64` and
   `MathSqrt64`, chunk_74's `TimeSplit`, `IntToStr` and
   `IntToStrPad` matched this way (from 75, 16, 24 and 16 off), and
-  chunk_38's `func_8006139C` (two loads between the `div` and its `mfhi`,
+  chunk_38's `FaceAnimSetFrame` (two loads between the `div` and its `mfhi`,
   then the `mflo`: the loads written in C between the `asm`s); maspsx
   adds the `nop`s before a `mult\t` after an `mflo` itself. A multiply with
   its `nop`s written before the moves (`multu; nop; nop; mflo; mfhi`) is

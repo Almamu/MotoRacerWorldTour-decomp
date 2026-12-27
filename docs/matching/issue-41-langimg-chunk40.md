@@ -73,7 +73,7 @@ globals.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_80061484` | matches | two animations' frames |
+| `FaceAnimSetFrames` | matches | two animations' frames |
 | `func_800614C0`, `func_80061510`, `func_80061540` | match | a bike's object's parts set from a list |
 | `AnimSolveChains` | matches | the parts' positions kept, their nodes updated |
 | `BikeDraw` | matches (group D6) | a bike drawn |
@@ -204,7 +204,7 @@ animation". From the first draft (476 off):
   small and emits one `lw` macro, the assembler using the destination
   for the `lui`; as an array the address is split and the `lui` goes in
   the branches' delay slots. The sprite's address the other way round:
-  `(Spr40 *)&D_800CBCA0`, the cobjet.h `int`, gives the unsplit `la`
+  `(Spr40 *)&gEnvMapIndex`, the cobjet.h `int`, gives the unsplit `la`
   (`lui`/`addiu` on `$s4` together) where the struct declaration split it
   (21 to 13);
 - `VecMulFix` declared returning `long *` (13 to 6; nothing in
@@ -297,7 +297,7 @@ before the value (2/6, its load placed before the 0x9E by sched1), so
 the 0x9E takes `$v1` and the value, stretched over both, `$a0`. The
 original's value in `$v1` and 0x9E in `$a0` need the value allocated
 first: the 0x9E born earlier in sched1's order (then it is 2/6 and the
-value 2/4). `D_800CBCA4 = ...` in a `do { } while (0)` gives exactly
+value 2/4). `gEnvMapTexture = ...` in a `do { } while (0)` gives exactly
 those registers, but its block boundary moves the stores (6 aligned).
 No order of the two statements, local for the value or the 0x9E, the
 colour in a local stored after them, or the 0x9E through `Spr40` moved

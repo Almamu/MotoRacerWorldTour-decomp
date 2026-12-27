@@ -78,7 +78,7 @@ small globals (`D_800C75F6`, `D_800C75F7`, `D_800CB410`).
 | `func_80060980` | matches (group 3m) | a bike's animation each frame |
 | `func_80061250` | matches | a bike's reset, then three of its fields |
 | `func_80061284` | matches | a bike's reset |
-| `func_8006139C` | matched (wave 14) | a sprite's frame on its primitives (the division by `asm` steps) |
+| `FaceAnimSetFrame` | matched (wave 14) | a sprite's frame on its primitives (the division by `asm` steps) |
 
 ## Inline helpers
 
@@ -128,7 +128,7 @@ small globals (`D_800C75F6`, `D_800C75F7`, `D_800CB410`).
   `lui` into the loop as the original's but 142 off elsewhere. Not it
   either: the table pointer declared at function scope, cast from the
   array, either operand order of the two adds.
-- `func_8006139C` (44 off): the original loads the frame's width
+- `FaceAnimSetFrame` (44 off): the original loads the frame's width
   (`$t7`) and both scales before the division's results. Locals for
   them, at the top or before the `if`, the quotient and remainder in
   locals in either order, the `|`'s operands swapped, `while (n--)`
@@ -189,7 +189,7 @@ it (the permuter found nothing in 4000 iterations).
 
 ## Wave 8 (group 3l)
 
-`func_8006139C`: 44 to 39 off (greedy: a `do` around the frame's uv,
+`FaceAnimSetFrame`: 44 to 39 off (greedy: a `do` around the frame's uv,
 the corners' `u2` and `u3` read in the other order). Left: the original
 issues the division with the frame size in `$t7` and loads the two
 cell sizes between the `div` and its `mfhi`/`mflo`; ours reads them
@@ -216,7 +216,7 @@ local (199 off), and a dowhile/swap/split sweep (none better).
 
 ## Wave 12 (group 3p)
 
-`func_8006139C` (39 off, 33 aligned): with the `u` reads in the
+`FaceAnimSetFrame` (39 off, 33 aligned): with the `u` reads in the
 struct's order (`u2` before `u3`) and the uv without its `do`, it is 30
 aligned (44 off by position, 56 instructions), and the loop body has the
 original's shape but not its registers. Not kept, since what's left is the division: the
@@ -230,7 +230,7 @@ parked.
 
 ## Wave 14 (group 3r)
 
-`func_8006139C` matches. Verdict on "probably written in `asm`": compiled
+`FaceAnimSetFrame` matches. Verdict on "probably written in `asm`": compiled
 C, with the division written as `asm` steps (chunk_74's `DIV74`/`MFHI74`/
 `MFLO74` recipe, docs/matching_techniques.md, "Divides and multiplies by
 hand"): `DIV39(f, a->m_00)`, the two scales read into locals, then

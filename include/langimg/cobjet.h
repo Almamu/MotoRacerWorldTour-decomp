@@ -304,8 +304,6 @@ extern ModelTable *gModels;
 // (chunk_03's FrustumSetView), as a CobjetList *; the modules keep and put it
 // back (module.h's CModuleKeep m_74) but nothing sets it but to 0
 extern int D_800C4938;
-extern int D_800CBCA0;
-extern int D_800CBCA4;
 void CobjetDrawModel(CobjetModel *o, MATRIX *m);
 void CobjetDrawPrim(CobjetModel *o, MATRIX *m);
 int CobjetDrawTree(CobjetModel *o, MATRIX *parent, int hidden); // whether it was drawn
