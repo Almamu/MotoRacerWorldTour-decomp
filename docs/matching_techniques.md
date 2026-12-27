@@ -8107,6 +8107,18 @@ two (or two merged into one).
   it, and the function matched (group D24). So when pins leave only an
   order wrong, fence the insn that sank with a barrier rather than give
   up the pins.
+- **A pin on an argument register costs that register's call setups
+  their boost.** The boost above is sched.c's `birthing_insn_p`: a set
+  of a register live after it whose `REG_N_SETS` is 1. That covers a
+  hard register too: a call's argument move (`$a1 = 0x200`) is boosted
+  only while no other insn in the function sets `$a1`. chunk_62's
+  `AnimDrawKind0` pins `d` and `sh` to `$a1` (D80, D80b); with the pins,
+  `ClearOTagR`'s 0x200 has priority 1, loses each tie to a load
+  ("greater potential hazard" in `-fsched-verbose=5`) and goes first
+  in its block, where the original has it after `gPacketNext`'s load.
+  Without the two pins it is in the original's place again, but the
+  registers they fixed move (group D88). Before pinning a value to
+  `$a0`-`$a3`, check the calls that take that register.
 - **A call's argument register used as a base before the call: pin the
   parameter's copy too.** When the original computes a call's argument
   straight into its argument register and stores through it first, while
