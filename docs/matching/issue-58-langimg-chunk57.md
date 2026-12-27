@@ -69,7 +69,7 @@ with it).
 | `func_800842E8` | matches | a screen's labels drawn (group 5, wave 4i) |
 | `func_800846AC` | matches | six globals set (two volatile stores, group 5, wave 4i) |
 | `func_800846FC` | matches | the globals cleared |
-| `func_80084720` | parked | the progress gauge: 49 off, 38 aligned (group D75) |
+| `func_80084720` | parked | the progress gauge: 32 off, 16 aligned (group D81) |
 | `func_80084B1C` | matches | the dashboard |
 | `func_80084D58` | matches | a text drawn while bit 8 of the clock is set |
 | `func_80084E1C` | matches | the map's edge markers (group D32) |
@@ -1300,3 +1300,26 @@ original's `lw`, `sra`, `subu` order there but moves more registers
 (46-51); `hw` passed in, 26-31; the inline without its own `do`, 13-23;
 called in the second `do`, 31; the parameter pinned to `$a3` inside the
 inline changes nothing.
+
+## Group D81: `func_80084720` (34 to 16 aligned)
+
+Still parked, 255 instructions (32 off by position).
+
+- **Each arm's packet pointer pinned to the original's register**, in a
+  block of its own (`register u32 *pp asm("$6") = (u32 *)gPacketNext;`
+  in the first arm, `$4` in the second). Free, the pointer took `$a1`
+  in both. In the first arm the halves are then computed around it as
+  in the original (34 to 27). In the second, `a` takes `$a1` and its
+  half is shifted in place (`sll $a1, $a1, 16`), as the original's
+  (27 to 16). Group D75's `CLOBBER_REG("$4")` in the second arm is no
+  longer needed (the same count without it, so it was dropped).
+- Tried on top, none better: the first arm's `a & 0xFFFF` in a
+  variable pinned to `$a1` (37), the halves computed before the pointer
+  (37-56), `p[2]` stored before `p[4]` (32), the second arm's `x` pinned
+  to `$t1` (20: `w` then takes it too), the first arm's `y` pinned to
+  `$a3` (121).
+
+Left: side's read (the original's before the colour's test), the first
+arm's `a & 0xFFFF` tied to `a`'s `$a0` (the original's in `$a1`, with
+`y << 16` in `$a0`) and so its two halves' registers and order, and the
+second arm's `x` (`$a2` for `$t1`) and the order of its last stores.
