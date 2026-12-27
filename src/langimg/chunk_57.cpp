@@ -958,6 +958,9 @@ extern "C" void func_800826BC(View57 *v, CModuleMr3 *g);
 // original reads it before the colour's test), each arm's stores scheduled with
 // the packet pointer loaded first (the original loads it after the halves, into
 // $a2 and $a0), and the second arm's a ($a2 for $a1) and x ($a0 for $t1).
+// Group D81: each arm's packet pointer pinned to the original's register ($a2, $a0):
+// 16 aligned. Left: side's read, the first arm's a & 0xFFFF into a's register (the
+// original's $a1) and its p[2]/p[4] halves, the second arm's x ($a2 for $t1).
 // Group D79: the vtable pinned to $v1 (34 aligned). Tried: side read before the
 // colour's test (side then outranks b, $t1 and $t2 swap: 40-41 with KEEP_LIVEs at
 // skip, after the clock's test or in either arm); the first arm's halves into
@@ -1072,23 +1075,26 @@ extern "C" void func_80084720(CModuleMr3 *g, View57 *v) {
                         }
                     }
                     KEEP_LIVE(w);
-                    p = (u32 *)gPacketNext;
-                    p[0] = 0x6000000;
-                    p[1] = col | 0x30000000;
-                    p[3] = col;
-                    p[5] = col;
-                    p[4] = XY57(a, y);
-                    p[2] = XY57(a, y0);
-                    p[6] = XY57(b, y0);
+                    // A workaround (group D81): the packet pointer pinned to the original's
+                    // $a2 (free, $a1, which the halves' registers then shift around: 34 to 27
+                    // aligned)
+                    {
+                        register u32 *pp asm("$6") = (u32 *)gPacketNext;
+
+                        pp[0] = 0x6000000;
+                        pp[1] = col | 0x30000000;
+                        pp[3] = col;
+                        pp[5] = col;
+                        pp[4] = XY57(a, y);
+                        pp[2] = XY57(a, y0);
+                        pp[6] = XY57(b, y0);
+                    }
                     ADD_PRIM57_E(gOt + 1, gPacketNext);
                     gPacketNext += 0x1C;
                 } else if (y0 != y1) {
                     int m = MULSHIFT(at, y1 - y0, 24);
                     int a = y1 - m;
                     int b = a - 20;
-                    // A workaround (group D75): $a0 clobbered here keeps a, which prefers
-                    // $a0 (its sll's), off it, so w no longer skips $a0 for a.
-                    CLOBBER_REG("$4");
                     int w = a - b;
                     // A workaround: as the first arm's, h then takes $v1 and b $a3 (group D73).
                     KEEP_LIVE(m);
@@ -1106,14 +1112,20 @@ extern "C" void func_80084720(CModuleMr3 *g, View57 *v) {
                     // A workaround (group D75): h kept live past x's arms conflicts with
                     // x, so h takes $v1 as the original's.
                     KEEP_LIVE(h);
-                    p = (u32 *)gPacketNext;
-                    p[1] = col | 0x30000000;
-                    p[0] = 0x6000000;
-                    p[3] = col;
-                    p[5] = col;
-                    p[4] = XY57(x, a);
-                    p[2] = XY57(x0, a);
-                    p[6] = XY57(x0, b);
+                    // A workaround (group D81): the packet pointer pinned to the original's
+                    // $a0; a then takes $a1 and its half is shifted in place, as the original's
+                    // (27 to 16 aligned; group D75's CLOBBER_REG("$4") is no longer needed)
+                    {
+                        register u32 *pp asm("$4") = (u32 *)gPacketNext;
+
+                        pp[1] = col | 0x30000000;
+                        pp[0] = 0x6000000;
+                        pp[3] = col;
+                        pp[5] = col;
+                        pp[4] = XY57(x, a);
+                        pp[2] = XY57(x0, a);
+                        pp[6] = XY57(x0, b);
+                    }
                     ADD_PRIM57_E(gOt + 1, gPacketNext);
                     gPacketNext += 0x1C;
                 }
