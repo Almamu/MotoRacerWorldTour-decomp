@@ -119,7 +119,7 @@ So its assembler was another one, or ASPSX with other options.
 `SndSetOutput` gets a `lui` in a branch delay slot the original doesn't
 have. But `SndVolumeAt` only matches with split addresses, and
 `SndSlotsFree` only with `-fno-rerun-cse-after-loop`, which breaks
-`SndDirFind`, `SndVoicesStop`, `SndVoicesUpdate` and `func_8001355C`: the
+`SndDirFind`, `SndVoicesStop`, `SndVoicesUpdate` and `SndEmitterFacingVolume`: the
 library may be several files built with different flags
 (matching_techniques.md, "When a flag fixes one function and breaks
 another"). Compiling every function both ways puts the conflicts in
@@ -150,7 +150,7 @@ function that needs a flag and the last before one that can't have it,
 except chunk_00b/chunk_00c: `SndSlotKeyOff` and `SndStop` match
 either way, and the cut is put before `SndStop`, the first that
 takes a slot's handle. chunk_00c ends before the empty `func_80013440`,
-where the listener's code starts (`func_8001355C` needs the second CSE
+where the listener's code starts (`SndEmitterFacingVolume` needs the second CSE
 pass).
 
 **The arrays are small data to cc1** (group D1b): the sound engine's
@@ -180,8 +180,8 @@ That it was built apart, with the compiler the boot executable uses,
 suggests a library Delphine kept and reused rather than code written for
 this game.
 
-**Its 3D part belongs to it.** `SndPlaceFrom`, `func_80013450` and
-`func_8001355C` place sounds around a listener with the game's vector
+**Its 3D part belongs to it.** `SndPlaceFrom`, `SndListenerPlace` and
+`SndEmitterFacingVolume` place sounds around a listener with the game's vector
 functions and libgte's `ratan2`; their divisions have no checks either,
 so they were assembled with the rest of the library, not with the game.
 

@@ -78,7 +78,7 @@ typedef struct {
 } SndVector;
 
 /* Copies a vector a word at a time: all three loads, then the stores
- * (a struct assignment uses other registers; func_80013450). */
+ * (a struct assignment uses other registers; SndListenerPlace). */
 static inline void CopyVector(SndVector *dst, SndVector *src) {
     long x = src->vx, y = src->vy, z = src->vz;
 
@@ -87,7 +87,7 @@ static inline void CopyVector(SndVector *dst, SndVector *src) {
     dst->vz = z;
 }
 
-/* Where sounds are heard from (func_80013450) */
+/* Where sounds are heard from (SndListenerPlace) */
 typedef struct {
     u8 unk0[8];
     SndVector unk8;
@@ -97,7 +97,7 @@ typedef struct {
     int angle; /* of unk20, 0x1000 a turn, 0 along z */
 } SndListener;
 
-/* Something that makes sounds in the world (func_8001355C, func_8001363C) */
+/* Something that makes sounds in the world (SndEmitterFacingVolume, SndEmitterPlace) */
 typedef struct SndEmitter {
     int unk0;
     int unk4; /* serial number (a handle's high bits) */
@@ -113,7 +113,7 @@ typedef struct SndEmitter {
     short unk1E;
     struct SndEmitter *link; /* its pair (SndWorldPlayPaired) */
     int unk24;
-    int unk28;
+    int unk28;  /* where its loop starts (SndWorldSetLoop; a restart takes the note's) */
     int volume; /* by where the listener faces */
     SndListener *listener;
     int unk34;
@@ -160,7 +160,7 @@ typedef struct {
     short index;
 } NoteDef;
 
-/* What func_80013BD4 sets on an emitter, each field when its bit is in
+/* What SndEmitterSetParams sets on an emitter, each field when its bit is in
  * mask */
 typedef struct {
     short mask;
@@ -297,7 +297,7 @@ void VecNormalize(SndVector *v);                                 /* normalises *
 int VecDotFix(SndVector *a, SndVector *b);                       /* the dot product */
 SndVector *VecMulTo(SndVector *dst, SndVector *v, int k);        /* v * k */
 /* v >> n. It returns dst, but this code was built with it declared void:
- * func_8001363C allocates its registers otherwise. */
+ * SndEmitterPlace allocates its registers otherwise. */
 void VecShrTo(SndVector *dst, SndVector *v, int n);
 
 /* The engine's uninitialized globals, in the order of its .sbss
@@ -373,7 +373,7 @@ int SndSlotsCollect(int a);
 int SndStart(int id);
 void strlwr(char *s);
 void SndPlaceFrom(SndVector *a, SndVector *b, int angle, int *out);
-void func_80013450(SndListener *l, SndVector *a, SndVector *b, SndVector *c, SndVector *d);
+void SndListenerPlace(SndListener *l, SndVector *a, SndVector *b, SndVector *c, SndVector *d);
 u8 SndVolumeAt(int dist);
 /* Starts a voice for a note; its number goes in sv->voice */
 s8 SndNoteStartVoice(SlotVoice *sv, SndNote *note, int pitch, int left, int right);
@@ -392,11 +392,11 @@ int func_800130CC(u32 handle);
 SoundSlot *SndSlotOf(u32 handle);
 void func_80013440(SndWorld *w);
 void func_80013448(SndListener *l);
-void func_80013554(SndListener *l);
+void SndListenerFrame(SndListener *l);
 
 /* chunk_01: the 3D sounds' emitters and listeners */
-void func_80013BA0(SndEmitter *e, int v);
-void func_80013BD4(SndEmitter *e, SndParams *p);
+void SndEmitterSetVolume(SndEmitter *e, int v);
+void SndEmitterSetParams(SndEmitter *e, SndParams *p);
 void SndWorldInit(SndWorld *w);
 void SndWorldClearNotes(SndWorld *w);
 int SndWorldAddNotes(SndWorld *w, int n, NoteDef *defs);
@@ -407,9 +407,9 @@ SndEmitter *SndWorldEmitter(SndWorld *w, u32 handle);
 short SndWorldNoteNumber(SndWorld *w, const char *name);
 short SndWorldAddNote(SndWorld *w, NoteDef *def);
 const char *SndWorldNoteName(SndWorld *w, int i);
-u16 func_80014C24(SndWorld *w, int i);
+u16 SndWorldNoteLoop(SndWorld *w, int i);
 void SndWorldFrame(SndWorld *w, int a);
-void func_80014530(SndWorld *w, SndVector *a, SndVector *b);
+void SndWorldSetPlace(SndWorld *w, SndVector *a, SndVector *b);
 int func_8001456C(SndWorld *w, u32 handle);
 int SndWorldFreeAll(SndWorld *w);
 void SndWorldWait(SndWorld *w);
@@ -421,19 +421,19 @@ void SndWorldStop(SndWorld *w, u32 handle);
 void SndWorldSetVolumePitch(SndWorld *w, u32 handle, int vol, int x);
 void SndWorldSetVolume(SndWorld *w, u32 handle, int vol);
 void SndWorldSetPitch(SndWorld *w, u32 handle, int x);
-void func_8001444C(SndWorld *w, u32 handle, int x);
+void SndWorldSetLoop(SndWorld *w, u32 handle, int x);
 void SndWorldSetParams(SndWorld *w, u32 handle, SndParams *p);
 u32 SndWorldPlayPaired(SndWorld *w, int a, int b, u32 other);
 u32 SndWorldPlay(SndWorld *w, int a, int b);
 u32 SndWorldNewEmitter(SndWorld *w, int i);
-void func_8001483C(SndWorld *w, int id, int flags);
+void SndWorldSetupNote(SndWorld *w, int id, int flags);
 void SndWorldSetupEmitter(SndWorld *w, SndEmitter *e, int flags);
 void SndWorldRestart(SndWorld *w, u32 handle);
 u32 SndWorldNoteLength(SndWorld *w, int i);
-int func_80013764(SndEmitter *e, int dt);
+int SndEmitterFrame(SndEmitter *e, int dt);
 int stricmp(const char *a, const char *b); /* strcmp */
-int func_8001355C(SndEmitter *e, SndVector *pos, SndVector *dir);
-void func_8001363C(SndEmitter *e, SndVector *pos, SndVector *dir, int dt);
+int SndEmitterFacingVolume(SndEmitter *e, SndVector *pos, SndVector *dir);
+void SndEmitterPlace(SndEmitter *e, SndVector *pos, SndVector *dir, int dt);
 
 #ifdef __cplusplus
 }

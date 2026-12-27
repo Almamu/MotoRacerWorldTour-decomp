@@ -106,7 +106,7 @@ void SndSetReverb(int type, int depth); // the reverb
 void SndSetGroupVolume(void *group, int vol);
 void SndSetOutput(int mode);
 void SpuSetCommonMasterVolume(short left, short right);
-void func_80013450(SfxListener *l, int a, int b, int d, int e);
+void SndListenerPlace(SfxListener *l, int a, int b, int d, int e);
 void SndWorldInit(SfxWorld *w); // the world's constructor
 void SndWorldAddNotes(SfxWorld *w, int n, SfxName *names);
 short SndWorldFindNote(SfxWorld *w, int name);
@@ -114,9 +114,9 @@ void SndWorldFrame(SfxWorld *w, int rate); // each frame
 void SndWorldSetVolumePitch(SfxWorld *w, int h, int vol, int pitch);
 void SndWorldSetVolume(SfxWorld *w, int h, int vol);
 void SndWorldSetPitch(SfxWorld *w, int h, int x);
-void func_8001444C(SfxWorld *w, int h, int x);
+void SndWorldSetLoop(SfxWorld *w, int h, int x);
 void SndWorldSetParams(SfxWorld *w, int h, SfxParams *p);
-void func_80014530(SfxWorld *w, Vector3 *a, Vector3 *b);
+void SndWorldSetPlace(SfxWorld *w, Vector3 *a, Vector3 *b);
 int func_8001456C(SfxWorld *w, int h);
 void SndWorldFreeAll(SfxWorld *w);
 int SndWorldPlayPaired(SfxWorld *w, int a, int b, int other);
@@ -124,11 +124,11 @@ void SndWorldInitSpu(SfxWorld *w);
 int SndWorldLoadBank(SfxWorld *w, char *name); // a bank loaded
 void SndWorldFreeBank(SfxWorld *w);            // and freed
 void SndWorldQuit(SfxWorld *w);
-void func_8001483C(SfxWorld *w, int k, int n);
+void SndWorldSetupNote(SfxWorld *w, int k, int n);
 int SndWorldPlay(SfxWorld *w, int id, int mode); // a sound's handle
 void SndWorldRestart(SfxWorld *w, int h);        // started
 void SndWorldStop(SfxWorld *w, int h);           // stopped
-u16 func_80014C24(SfxWorld *w, int i);
+u16 SndWorldNoteLoop(SfxWorld *w, int i);
 int SndWorldNoteLength(SfxWorld *w, int i);
 
 void SfxInit(void);

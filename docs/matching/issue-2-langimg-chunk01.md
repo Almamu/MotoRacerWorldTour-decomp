@@ -18,15 +18,15 @@ at 0x80014CB8 (docs/libraries.md):
    2.91.66 and is 30 instructions off with 2.95.2.
 2. **No `$gp`.** The functions read the sound engine's small globals
    (`gSndNotes`, `D_800C473D`) with `lui` + `lw`, where the engine itself
-   uses `%gp_rel`: this file was built with `-G0`. `func_80014C24`
+   uses `%gp_rel`: this file was built with `-G0`. `SndWorldNoteLoop`
    matched once compiled with `--cflags=-G0`.
 3. **Two files.** From `CdDaUpdate` on, the code has `lui` in branch
    delay slots (`CdDaSetFadeSteps`) and divisions with ASPSX's checks
    (`CdDaUpdate`): split addresses and the default assembler, unlike
    the first part. `CdDaEnded`, `CdDaSetVolume`, `CdDaSetFadeSteps` and
-   `CdDaSetWaitCallback` match only with split addresses; `func_80014C24` only
+   `CdDaSetWaitCallback` match only with split addresses; `SndWorldNoteLoop` only
    without. `SndWorldNoteLength` (the last of the first part) reads the same
-   note map as `func_80014C24`, so the cut is at 0x80014CB8, where the
+   note map as `SndWorldNoteLoop`, so the cut is at 0x80014CB8, where the
    chunk's `.rodata` (the CD strings) starts being used.
 
 The build then needed `-G` per library (`LIB_<name>_G`) and settings per
@@ -43,8 +43,8 @@ number (18).
 
 | Function | State | Notes |
 |---|---|---|
-| `func_80013764` | matches | (group D1) the note's address as an integer sum, index first |
-| `func_80013BA0`, `func_80013BD4`, `SndWorldInit` | match | |
+| `SndEmitterFrame` | matches | (group D1) the note's address as an integer sum, index first |
+| `SndEmitterSetVolume`, `SndEmitterSetParams`, `SndWorldInit` | match | |
 | `SndWorldClearNotes`, `SndWorldAddNotes` | match | |
 | `SndWorldFindNote` | matches | one counter for both loops, the first compared unsigned |
 | `SndWorldFrame` | matches | (group D1) one call for both passes, the emitter in a local, `n = 0` after the clearing loop |
@@ -53,19 +53,19 @@ number (18).
 | `SndWorldNewEmitter` | matches | (group D1) `serial++; serial &= 0x3FFFF;` |
 | `SndWorldEmitter` | matches | (group D1) the serial number `handle >> 14` in a local (decomp-permuter) |
 | `SndWorldSetVolumePitch` ... `SndWorldSetParams` | match | `Changed()`: the flags read into a local first |
-| `func_80014530` ... `SndWorldStop` | match | |
+| `SndWorldSetPlace` ... `SndWorldStop` | match | |
 | `SndWorldAddNote` | matches | no return statement |
 | `SndWorldLoadBank` | matches | `int r = 0` at its declaration |
 | `SndWorldSetupEmitter` | matches | |
 | `SndWorldPlay` | matches | one condition, `i != -1 && notes[i] != -1` |
-| `SndWorldNoteName`, `func_80014C24`, `SndWorldNoteLength` | match | |
+| `SndWorldNoteName`, `SndWorldNoteLoop`, `SndWorldNoteLength` | match | |
 
 - **Functions without a return statement.** `SndWorldAddNote` (puts a note
   in the map) is called for its result, and the original leaves in `$v0`
   what its callee returned: written with `return n;` GCC copies the value
   to another register first. Declared `short` with no `return`, it
-  matches. `func_80013764` uses the result of the sound engine's
-  `func_8001355C` the same way, which was declared `void` there (it
+  matches. `SndEmitterFrame` uses the result of the sound engine's
+  `SndEmitterFacingVolume` the same way, which was declared `void` there (it
   matched either way); both are now declared to return their value.
 - **The emitters.** `(&w->emitters[i])->flags = 1` (`SndWorldTakeEmitter`)
   rather than `w->emitters[i].flags`, as in the engine's voice loops; and
@@ -74,7 +74,7 @@ number (18).
 - **`Changed()`.** Five functions end with the same step (flag 0x100000 set
   or cleared by the world's `unk3`, then 0x100 or 0x140): an inline, which
   matched once it reads the flags into a local before testing.
-- **`func_80013764`** (an emitter's frame) is 3 instructions off, from 184:
+- **`SndEmitterFrame`** (an emitter's frame) is 3 instructions off, from 184:
   `(flags & 0x400004) == 0x400004` and `flags & 2` tested apart (GCC merges
   them into one mask otherwise), the flags `u32` (`srl`), the pan read once,
   the note's flags read into a local before `gSndFixedVoice = -1`, and the
@@ -89,7 +89,7 @@ number (18).
   serial &= 0x3FFFF;`). `SndWorldFrame` (the world's frame): `n = 0`
   set after the clearing loop (12 off from 44), then the loop shortened
   until loop.c hoists `done`'s address (matching_techniques.md, "A
-  stack array's address hoisted"): one call to `func_80013764` under
+  stack array's address hoisted"): one call to `SndEmitterFrame` under
   `!pass ? flags & 0x10000 : !(flags & 0x10000)`, and the emitter's
   address taken once.
 
@@ -138,7 +138,7 @@ A small CD player: a state (`gCdDaState`: 9 start, 11 playing, 10/13 fade,
   (matching_techniques.md, `tools/sweep.py ret`). A parked function is
   worth re-trying after its callees' declarations change.
 
-- **`func_80013764`** (group D1), 3 off to matching: the note's flags
+- **`SndEmitterFrame`** (group D1), 3 off to matching: the note's flags
   cleared at the end (`*nf = f & ~0xC00`) through `(u16 *)(e->unkE * 44
   + (int)gSndNotes + 4)`. As a pointer sum, `gSndNotes + e->unkE *
   44`, C puts the pointer first whichever way it's written, and the

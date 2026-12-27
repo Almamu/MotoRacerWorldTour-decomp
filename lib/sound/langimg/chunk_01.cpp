@@ -10,7 +10,7 @@ static int sColours[4] = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
  * once it's done. The note's address for clearing its 0xC00 flags is an
  * integer sum, the index first: as a pointer sum the base comes first
  * and the result takes the base's register. */
-int func_80013764(SndEmitter *e, int dt) {
+int SndEmitterFrame(SndEmitter *e, int dt) {
     int done = 0;
     u32 flags = e->flags;
     int unkA = e->unk28;
@@ -57,9 +57,9 @@ int func_80013764(SndEmitter *e, int dt) {
             int flag;
             int pan;
 
-            func_8001363C(e, &pos, &dir, dt);
+            SndEmitterPlace(e, &pos, &dir, dt);
             flag = 0;
-            pitch = func_8001355C(e, &pos, &dir) * pitch >> 12;
+            pitch = SndEmitterFacingVolume(e, &pos, &dir) * pitch >> 12;
             pan = e->unk16;
             D_800C471C = pan != 0x40;
             D_800C4720 = pan;
@@ -122,7 +122,7 @@ tail:
     return done;
 }
 
-void func_80013BA0(SndEmitter *e, int v) {
+void SndEmitterSetVolume(SndEmitter *e, int v) {
     if (e->flags & 0x4000) {
         v = v * e->unk1C >> 12;
     }
@@ -130,12 +130,12 @@ void func_80013BA0(SndEmitter *e, int v) {
     e->unk1A = v;
 }
 
-void func_80013BD4(SndEmitter *e, SndParams *p) {
+void SndEmitterSetParams(SndEmitter *e, SndParams *p) {
     int mask = p->mask;
     int flags = e->flags;
 
     if (mask & 1) {
-        func_80013BA0(e, p->unk2);
+        SndEmitterSetVolume(e, p->unk2);
     }
     if (mask & 2) {
         e->unk16 = p->unk4;
@@ -248,7 +248,7 @@ void SndWorldFrame(SndWorld *w, int dt) {
     int listeners = w->unk208;
 
     for (i = 0; i < listeners; i++) {
-        func_80013554(&w->listeners[i]);
+        SndListenerFrame(&w->listeners[i]);
     }
     for (i = 0; i < 64; i++) {
         (&w->emitters[i])->flags &= ~0x40000;
@@ -263,7 +263,7 @@ void SndWorldFrame(SndWorld *w, int dt) {
                 int r = 0;
 
                 if (!pass ? flags & 0x10000 : !(flags & 0x10000)) {
-                    r = func_80013764(e, dt);
+                    r = SndEmitterFrame(e, dt);
                 }
                 if (r) {
                     done[n++] = i;
@@ -376,7 +376,7 @@ void SndWorldSetVolumePitch(SndWorld *w, u32 handle, int vol, int x) {
     SndEmitter *e = SndWorldEmitter(w, handle);
 
     if (e) {
-        func_80013BA0(e, vol);
+        SndEmitterSetVolume(e, vol);
         e->unk24 = x;
         Changed(w, e, 0x100);
     }
@@ -387,7 +387,7 @@ void SndWorldSetVolume(SndWorld *w, u32 handle, int vol) {
     SndEmitter *e = SndWorldEmitter(w, handle);
 
     if (e) {
-        func_80013BA0(e, vol);
+        SndEmitterSetVolume(e, vol);
         Changed(w, e, 0x100);
     }
 }
@@ -401,7 +401,8 @@ void SndWorldSetPitch(SndWorld *w, u32 handle, int x) {
     }
 }
 
-void func_8001444C(SndWorld *w, u32 handle, int x) {
+/* Sets where an emitter's loop starts (as SndWorldNoteLoop gives). */
+void SndWorldSetLoop(SndWorld *w, u32 handle, int x) {
     SndEmitter *e = SndWorldEmitter(w, handle);
 
     if (e) {
@@ -410,18 +411,19 @@ void func_8001444C(SndWorld *w, u32 handle, int x) {
     }
 }
 
-/* Sets an emitter's parameters (func_80013BD4). */
+/* Sets an emitter's parameters (SndEmitterSetParams). */
 void SndWorldSetParams(SndWorld *w, u32 handle, SndParams *p) {
     SndEmitter *e = SndWorldEmitter(w, handle);
 
     if (e) {
-        func_80013BD4(e, p);
+        SndEmitterSetParams(e, p);
         Changed(w, e, 0x100);
     }
 }
 
-/* Sets the two vectors at 0x1CDC and 0x1CE8. */
-void func_80014530(SndWorld *w, SndVector *a, SndVector *b) {
+/* Sets the place (a position and a direction, 0x1CDC and 0x1CE8) that
+ * SndWorldSetupEmitter's flag 8 gives an emitter. */
+void SndWorldSetPlace(SndWorld *w, SndVector *a, SndVector *b) {
     CopyVector(&w->unk1CDC, a);
     CopyVector(&w->unk1CE8, b);
 }
@@ -522,7 +524,7 @@ void SndWorldQuit(SndWorld *w) {
 }
 
 /* SndWorldSetupEmitter on every emitter in use playing note id. */
-void func_8001483C(SndWorld *w, int id, int flags) {
+void SndWorldSetupNote(SndWorld *w, int id, int flags) {
     SndEmitter *e = w->emitters;
     int i;
 
@@ -585,7 +587,7 @@ void SndWorldSetupEmitter(SndWorld *w, SndEmitter *e, int flags) {
         }
         e->flags = f;
         if (flags & 1) {
-            func_80013BA0(e, 0x7F);
+            SndEmitterSetVolume(e, 0x7F);
             e->unk24 = 0x1000;
             e->unk16 = 0x40;
         }
@@ -644,8 +646,8 @@ const char *SndWorldNoteName(SndWorld *w, int i) {
     return r ? r : "Null Id";
 }
 
-/* A note's 0x6 field, through a table of note numbers; 0 for none. */
-u16 func_80014C24(SndWorld *w, int i) {
+/* A note's loop start, through a table of note numbers; 0 for none. */
+u16 SndWorldNoteLoop(SndWorld *w, int i) {
     u16 r = 0;
 
     if (i != -1) {
