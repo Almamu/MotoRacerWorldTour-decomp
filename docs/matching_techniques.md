@@ -428,6 +428,26 @@ the arm (`if (!t) { k = 50; } else if ...`) gives it a block. chunk_30's
 hoisted into one local, the original's 1178 instructions (1173 before), and
 the variable whose life that lengthened then spilled as the original's.
 
+**One load block that several arms jump to: a `goto` past it.** PRE here
+inserts a load at the end of each predecessor block and never splits an
+edge. When the original's arms of a chain all jump to one block holding
+the load, and the arms that already have the value jump past that block,
+write the block yourself: the value in one variable, set early in the
+arms that read it (ending in `goto join;`), and `h = c->m_158;` after
+the chain, just before `join:`. chunk_30's `func_8004D734` (group D71c):
+three copies of the load down to the original's one block (85 to 81 with
+`f`'s 0 moved).
+
+**A stepped pointer, not an index, when the original combines givs.**
+The loop.c here (egcs 1.1.2's) combines a giv into another only when the
+other one's add value is a constant. Stores through `ed[i].m_x`,
+`.m_y`, `.m_z` are three givs with register add values (`ed + 0/2/4`),
+so they never combine. Through a stepped `ed` (`ed->m_y = ...; ed++`) the
+pointer is a biv and the fields are givs with constant add values, which
+do combine (the original's `ed` and `ed + 4`, with `m_y` at -2). chunk_64's
+`PoseBlend4` (group D71c): 586 to 580 instructions built (577 original),
+though the registers then need redoing.
+
 **A table's `%hi` shared by PRE across an `if`.** When a global array is
 read inside an `if` block and again after the join, PRE can hoist one
 `lui` above the test and keep it in a saved register for both. If the

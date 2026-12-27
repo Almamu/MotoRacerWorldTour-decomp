@@ -214,9 +214,11 @@ int func_8004FE38(void *a, Cam30 *c, void *p);
 // v kept between lo and hi
 #define CLAMP30(v, lo, hi) ((v) < (lo) ? (lo) : ((v) > (hi) ? (hi) : (v)))
 
-// All its calls in the original's order, 1174 of 1178 instructions; the frame the original's
-// 0x170. Left: c->m_158's load put in each of the chain's arms (the original's is one block they
-// all jump to), and the kind arms' and the m_3F4 block's vector addresses set in other places.
+// All its calls in the original's order, 1173 of 1178 instructions; the frame the original's
+// 0x170. Left: the kind 1 arm's clamp cross-jumped into the next arm's (the original keeps both,
+// 5 instructions), and the kind arms' and the m_3F4 block's vector addresses set in other places.
+// Group D71c (85 -> 81 aligned): the chain's non-kind-0 arms share one load of c->m_158 (a goto
+// past it from the kind 0 arms), and f's 0 set ahead of the m_3F4 block.
 // Group D71 (238 -> 163 aligned): every saved register now the original's (c $s5, m $s2, p128
 // $s3, slope $s4, i/d/pF8 $s6, p110 $s7, bk $fp, p104 spilled): the camera pointers one pseudo
 // each over both blocks, and block-local pointers where the original's addresses sit in saved
@@ -394,6 +396,10 @@ void func_8004D734(CModuleMr3 *const o, int i) {
             } else {
                 bk->m_318 = 0;
             }
+            // f's 0 ahead of the m_3F4 block (the original stores it after): with the chain's
+            // shared load below, f's life is shorter, and set here it still ranks under d and
+            // spills (0x13C), d taking $s6 (group D71c)
+            f = 0;
             if (m->m_3F4) {
                 Vector3 r, b, a, h;
 
@@ -440,10 +446,10 @@ void func_8004D734(CModuleMr3 *const o, int i) {
 
                 // Set again (the m_3F4 block sets them first): one pseudo each over both blocks,
                 // as the original's (p110 in $s7 in both, p104 spilled to one slot)
-                // f's 0 here, as the original's store: with the chain below in the original's
-                // shape, f's life is long enough that it ranks under d and spills (0x13C), d
-                // taking $s6 (group D71b)
-                f = 0;
+                // c->m_158 for the step: read by the kind 0 arms, or once in the block the other
+                // arms share (group D71c)
+                int h;
+
                 p110 = &c->m_110;
                 prev = *p110;
                 p104 = &c->m_104;
@@ -465,7 +471,7 @@ void func_8004D734(CModuleMr3 *const o, int i) {
                     k = slope * 160 / 4096;
                     k = CLAMP30(k, -100, 200);
                 } else {
-                    int h = c->m_158;
+                    h = c->m_158;
 
                     if (slope > 0) {
                         int lim;
@@ -484,11 +490,16 @@ void func_8004D734(CModuleMr3 *const o, int i) {
                             k = lim;
                         }
                     }
+                    goto lim;
                 }
+                // One load for the other arms, which all jump here (the original's block before
+                // the f test); the kind 0 arms jump past it (group D71c)
+                h = c->m_158;
+            lim:
                 if (f) {
                     k /= 4;
                 }
-                c->m_158 += k;
+                c->m_158 = h + k;
                 c->m_158 = CLAMP30(c->m_158, 0, 0x1000);
                 d = c->m_158 - c->m_148.vz;
                 fw = mb->m_11C;

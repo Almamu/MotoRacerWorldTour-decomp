@@ -457,3 +457,27 @@ order.
   without a `goto` makes one. Tried: one `Vector3 u` of the enclosing
   block for the `kind` arms' `b` and the next block's `a` (the original's
   0x90 for both): 177-189, every register moves.
+
+## Group D71c: `func_8004D734` (85 to 81 aligned)
+
+- **The chain's shared load: a `goto`.** The original's non-kind-0 arms
+  all jump to one block that loads `c->m_158` (`lw $a2`) before the `f`
+  test, and the kind 0 arms (which read it into `h` up front) jump past
+  it. PRE in this compiler inserts at the end of predecessor blocks and
+  never splits an edge, so without a block between the arms and the join
+  it makes one copy per arm. Written with one `h` for the whole step: the
+  kind 0 arm sets `h = c->m_158` and ends in `goto lim;`, and `h =
+  c->m_158;` sits after the chain, ahead of `lim:`, with `c->m_158 = h +
+  k`. The block and its jumps come out as the original's (106 alone,
+  1170 built: `f`'s life got shorter and it took `$s6` over `d`).
+- **`f = 0` ahead of the `m_3F4` block** then gives `f` back its spill
+  (0x13C) and `d` `$s6`: 81, 1173 built. (Set at the declaration, 82;
+  after `prev = *p110`, 107.)
+
+Left: the kind 1 arm's `CLAMP30(k, -150, 200)` is cross-jumped into the
+kind != 0 arm's identical upper half (5 instructions short). The original
+keeps both, in the ternary's shape (`addu $v1, $a1, $zero; j; addu $a1,
+$v1, $zero`). Written as if/else instead, there's no cross-jump (1177
+built), but the shape is different (82). A temporary of its own, or the
+ternary spelled out: no change (81). Also left are the kind arms' and the
+`m_3F4` block's vector-address order.
