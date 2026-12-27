@@ -1414,13 +1414,6 @@ struct Pt58 {
     int m_28;
 };
 
-// A buffer: its memory, its size, whether it owns it
-struct Buf58 {
-    void *m_00;
-    int m_04;
-    int m_08;
-};
-
 struct Ent58 {
     int m_00;
     u8 m_04[0xC];
@@ -1442,13 +1435,7 @@ extern "C" {
 void func_80085258(void);
 void func_80085888(Set58 *c, int b);
 void func_800869E4(void);
-int TextsGet(Buf58 *b, int i);
 void func_80086A50(Pt58 *c, int a, int b);
-Buf58 *WorkBufInit(Buf58 *b);
-void WorkBufDelete(Buf58 *b, int f);
-void WorkBufFree(Buf58 *b);
-void WorkBufSet(Buf58 *b, void *p, int n);
-void WorkBufAlloc(Buf58 *b, int n);
 }
 
 void func_80085258(void) {

@@ -15,6 +15,7 @@
 #include "langimg/strutil.h"
 #include "langimg/camera.h"
 #include "langimg/frame.h"
+#include "langimg/picture.h"
 
 // gPacketNext as this part reads it (with lui: by a second name, not one of the
 // small globals; the ordering tables' code further on reads it with $gp)
@@ -85,13 +86,6 @@ struct Pt58 {
     int m_28;
 };
 
-// A buffer: its memory, its size, whether it owns it
-struct Buf58 {
-    void *m_00;
-    int m_04;
-    int m_08;
-};
-
 extern Cfg58 D_800CC030;
 // The steps' lengths (12), declared with one so they're reached through $gp.
 // An array: func_80085888's read may alias its stores into c and stays
@@ -100,17 +94,11 @@ extern int D_800CBD68; // five Ent58s, declared small: its address is one `la`
 
 extern "C" {
 void func_80085888(Set58 *c, int b);
-int TextsGet(Buf58 *b, int i);
 void func_80086A50(Pt58 *c, int a, int b);
-Buf58 *WorkBufInit(Buf58 *b);
-void WorkBufDelete(Buf58 *b, int f);
-void WorkBufFree(Buf58 *b);
-void WorkBufSet(Buf58 *b, void *p, int n);
-void WorkBufAlloc(Buf58 *b, int n);
 }
 
-int TextsGet(Buf58 *b, int i) {
-    return ((int *)b->m_08)[i];
+char *TextsGet(Texts *t, int id) {
+    return t->m_byId[id];
 }
 
 void func_80086A50(Pt58 *c, int a, int b) {
@@ -213,39 +201,39 @@ void func_80086A78(Map58 *m) {
     }
 }
 
-Buf58 *WorkBufInit(Buf58 *b) {
-    b->m_00 = 0;
-    b->m_04 = 0;
-    b->m_08 = 0;
+WorkBuf *WorkBufInit(WorkBuf *b) {
+    b->m_base = 0;
+    b->m_size = 0;
+    b->m_owned = 0;
     return b;
 }
 
-void WorkBufDelete(Buf58 *b, int f) {
+void WorkBufDelete(WorkBuf *b, int flags) {
     WorkBufFree(b);
-    if (f & 1) {
+    if (flags & 1) {
         operator delete(b);
     }
 }
 
 /* The memory freed if it's the buffer's own. */
-void WorkBufFree(Buf58 *b) {
-    if (b->m_08 && b->m_00) {
-        free(b->m_00);
-        b->m_00 = 0;
+void WorkBufFree(WorkBuf *b) {
+    if (b->m_owned && b->m_base) {
+        free(b->m_base);
+        b->m_base = 0;
     }
-    b->m_04 = 0;
-    b->m_08 = 0;
+    b->m_size = 0;
+    b->m_owned = 0;
 }
 
-void WorkBufSet(Buf58 *b, void *p, int n) {
-    b->m_00 = p;
-    b->m_04 = n;
+void WorkBufSet(WorkBuf *b, void *p, int n) {
+    b->m_base = p;
+    b->m_size = n;
 }
 
-void WorkBufAlloc(Buf58 *b, int n) {
-    b->m_00 = malloc(n);
-    b->m_04 = n;
-    b->m_08 = 1;
+void WorkBufAlloc(WorkBuf *b, int n) {
+    b->m_base = malloc(n);
+    b->m_size = n;
+    b->m_owned = 1;
 }
 
 // The GTE's ORGB: the colour of IR1-IR3, 5 bits each
@@ -289,7 +277,7 @@ void WorkBufAlloc(Buf58 *b, int n) {
 /* A decoded movie strip's 24-bit pixels made 15-bit in place, with a 4x4
  * ordered dither, through the GTE's IR and ORGB: each four rows copied to the
  * scratchpad first. */
-extern "C" void PictureRgb24To15(Buf58 *bf, u_long *p, int w, int h) {
+void PictureRgb24To15(WorkBuf *bf, u_long *p, int w, int h) {
     u16 *q = (u16 *)p;
     u32 *t = (u32 *)q;
     int n;
@@ -327,7 +315,7 @@ extern "C" void PictureRgb24To15(Buf58 *bf, u_long *p, int w, int h) {
  * TextsGet is given (chunk_03, 22, 27, 37 and 69 read it; chunk_27 and
  * chunk_37 set it), then the languages' names, in Latin-1, and their table,
  * which nothing reads. */
-void *gTexts = 0;
+Texts *gTexts = 0;
 char D_800C8C10[] = "English";
 char D_800C8C18[] = "Fran\347ais";
 char D_800C8C24[] = "Deutsch";
@@ -419,24 +407,6 @@ int func_80087A58(ScreenList *g, int a, int b, int c, int n, int w, int h, int k
 void *memset(void *p, int c, unsigned int n);
 }
 
-// A movie's decoder: the work buffer and its size in bytes
-struct Dec59 {
-    u_long *m_00;
-    int m_04;
-};
-// A movie frame: its size, then the strips' bitstreams (or one, without the tag)
-struct Mov59 {
-    u8 m_00[4];
-    u16 m_04; // width
-    u16 m_06; // height
-    u_long m_08[1];
-};
-// A frame's mask: a bit per pixel, rows from the bottom
-struct Msk59 {
-    u8 m_00[0x4E];
-    u16 m_4E[1];
-};
-
 extern "C" {
 void func_800AA524(int mode);  // DecDCTReset
 int func_800AA558(u_long *bs); // DecDCTBufSize
@@ -444,18 +414,17 @@ void func_800A6A4C(void);
 void func_800A6A98(u_long *bs, u_long *buf); // DecDCTvlc
 int func_800AA600(int mode);                 // DecDCToutSync
 void func_800AC0B0(RECT *r, u_long *p);      // LoadImage
-int PictureShow(Dec59 *d, Mov59 *h, int mode, int x, int y, Msk59 *mk);
 }
 
 /* A movie frame decoded and loaded: by strips (a bitstream each, with the
  * mask or colour key applied), or in one piece. */
-int PictureShow(Dec59 *d, Mov59 *h, int mode, int x, int y, Msk59 *mk) {
+int PictureShow(WorkBuf *d, BsPicture *h, int mode, int x, int y, PictureMask *mk) {
     int r = 0;
-    u_long *tab = h->m_08;
+    u_long *tab = h->m_data;
 
     if (!bcmp(tab, "MCOL", 4)) {
-        int n = h->m_04 >> 4;
-        u_long *bs = (u_long *)((u8 *)h->m_08 + n * 4 + 4);
+        int n = h->m_width >> 4;
+        u_long *bs = (u_long *)((u8 *)h->m_data + n * 4 + 4);
         int i;
 
         func_800AA524(0);
@@ -466,27 +435,27 @@ int PictureShow(Dec59 *d, Mov59 *h, int mode, int x, int y, Msk59 *mk) {
 
             do {
                 int sz = func_800AA558(bs) * 4;
-                int words = m2 * (h->m_06 << 2);
-                u_long *buf = d->m_00;
+                int words = m2 * (h->m_height << 2);
+                u_long *buf = (u_long *)d->m_base;
                 u_long *out = (u_long *)((u8 *)buf + sz) + 1;
 
-                if (sz + words * 4 < d->m_04) {
+                if (sz + words * 4 < d->m_size) {
                     RECT rc;
                     u16 *q;
 
-                    func_800A6A98(bs, d->m_00);
-                    DecDCTin(d->m_00, mode);
+                    func_800A6A98(bs, (u_long *)d->m_base);
+                    DecDCTin((u_long *)d->m_base, mode);
                     rc.w = 16;
                     rc.y = y;
                     rc.x = x + i * 16;
-                    rc.h = h->m_06;
+                    rc.h = h->m_height;
                     DecDCTout(out, words);
                     func_800AA600(0);
                     if (mode) {
-                        PictureRgb24To15((Buf58 *)d, out, 16, h->m_06);
+                        PictureRgb24To15(d, out, 16, h->m_height);
                     } else if (q = (u16 *)out, mk) {
-                        int w = h->m_04 >> 4;
-                        u16 *src = (u16 *)((u8 *)mk + (i * 2 + 0x34)) + (h->m_06 - 2) * w + 13;
+                        int w = h->m_width >> 4;
+                        u16 *src = (u16 *)((u8 *)mk + (i * 2 + 0x34)) + (h->m_height - 2) * w + 13;
                         int j;
 
                         for (j = 0; j < words / 8; j++) {
@@ -531,20 +500,20 @@ int PictureShow(Dec59 *d, Mov59 *h, int mode, int x, int y, Msk59 *mk) {
         return r;
     } else {
         int sz = func_800AA558(tab);
-        u_long *out = d->m_00 + sz + 1;
-        int words = h->m_06 * 8;
+        u_long *out = (u_long *)d->m_base + sz + 1;
+        int words = h->m_height * 8;
 
-        if (sz * 4 + h->m_06 * 32 < d->m_04) {
+        if (sz * 4 + h->m_height * 32 < d->m_size) {
             RECT rc;
 
             func_800AA524(0);
             func_800A6A4C();
-            func_800A6A98(tab, d->m_00);
-            DecDCTin(d->m_00, 0);
+            func_800A6A98(tab, (u_long *)d->m_base);
+            DecDCTin((u_long *)d->m_base, 0);
             rc.w = 16;
             rc.y = y;
-            rc.h = h->m_06;
-            for (rc.x = x; rc.x < x + h->m_04; rc.x += 16) {
+            rc.h = h->m_height;
+            for (rc.x = x; rc.x < x + h->m_width; rc.x += 16) {
                 DecDCTout(out, words);
                 func_800AA600(0);
                 func_800AC0B0(&rc, out);

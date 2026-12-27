@@ -33,16 +33,6 @@ int DisableEvent(int ev);
 int CloseEvent(int ev);
 int printf(const char *fmt, ...);
 void *malloc(unsigned int n);
-// A work buffer (chunk_58's Buf58)
-struct Buf72 {
-    void *m_00;
-    int m_04;
-    int m_08;
-};
-Buf72 *WorkBufInit(Buf72 *b);
-void WorkBufDelete(Buf72 *b, int f);
-void WorkBufSet(Buf72 *b, void *p, int n);
-int PictureShow(Buf72 *b, void *img, int c, int d, int e, int f);
 void func_80015678(void (*f)(void));
 // A three-point Gouraud line (LINE_G3) as words
 struct Line72 {

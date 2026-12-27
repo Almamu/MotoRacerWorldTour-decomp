@@ -72,7 +72,6 @@ void ScreenPosKeyDown(int *key, int x, ScenePlayer *p);
 void MenuScreenPosClose(Scene *m, int b);
 int func_800A0078(char *d, char *s);
 
-int PictureShow(void *a, int b, int c, int d, int e, int f);
 void *__builtin_vec_new(unsigned int n);
 extern char *gDbFileName;
 extern char gDbFileNameFormat[];
@@ -181,15 +180,6 @@ void qsort(void *base, int n, int size, int (*cmp)(int *, int *));
 int DisableEvent(int ev);
 int CloseEvent(int ev);
 int printf(const char *fmt, ...);
-// A work buffer (chunk_58's Buf58)
-struct Buf72 {
-    void *m_00;
-    int m_04;
-    int m_08;
-};
-Buf72 *WorkBufInit(Buf72 *b);
-void WorkBufDelete(Buf72 *b, int f);
-void WorkBufSet(Buf72 *b, void *p, int n);
 void func_80015678(void (*f)(void));
 // A three-point Gouraud line (LINE_G3) as words
 struct Line72 {
