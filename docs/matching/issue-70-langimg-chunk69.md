@@ -66,7 +66,7 @@ global.
 | `MenuBdVitesseClose` | matches | the name copied to the drawing |
 | `MenuBdVitesseHandle` | matches | a call when there's a screen |
 | `MenuActionPignon` | matches | a part moved by a fraction |
-| `MenuBdVitesseDraw` | parked | the speed graph: the frame's constant and the packet's register (217 off, 60 aligned) |
+| `MenuBdVitesseDraw` | parked | the speed graph: the frame packet's register and the draw mode's last copy (44 off, 24 aligned, group D73) |
 | `StandShowStats` | matches | a run's measures computed and shown (group C large functions) |
 | `StandShowPits` | matches | the view's four items shown or hidden |
 | `MenuStandHandle` | matches | the screen's requests handled |
@@ -492,3 +492,40 @@ curve packet is `$a1`: the frame's and the curve's packets look like
 two variables. A frame-only packet variable is a block-local, though,
 and local alloc gives it `$v1` (105). Each step alone: 95 (`m`), 95 (`m`
 and `one` in the `do`), 92-96 (the plain link).
+
+## Group D73: `MenuBdVitesseDraw` (41 to 24 aligned)
+
+Still parked, 256 built for 257, 44 off by position (61).
+
+The original's curve loop doesn't use the shared `p` either: its line
+packet is `$a1` and its draw mode's `$v1` (`addu $v1, $s4, $zero`, the
+reloaded `gPacketNext`), both block-local registers. So every packet is
+a block-local now (`pf` for the frame, `q` for each tick, `q1` and `q2`
+in the curve) and nothing is one global `p`:
+- with the frame in D68's form (`m`, `one` in the `do`, plain link) the
+  curve's line block is the original's, `k`, the table base and the
+  0x01000000 too (`$t7`/`$t6`/`$s1`), but the frame's packet is a local
+  in `$v1` (50); with D66's frame, 46;
+- the draw mode's two words written out, the first before the step and
+  the second through the stepped pointer (`q2[4] = 0x01000000; q2 += 4;
+  q2[1] = 0xE1000220;`, the original's `sw $s1, 0x10($v1); addiu $v1,
+  $v1, 0x10; sw $t1, 0x4($v1)`): through `SetDM69(q2 + 4, ...)` it was a
+  sum of its own (`addiu $a1, $v0, 0x10`). Plain 41, the step in a `do`
+  28, the first store in a `do` 34;
+- then the frame's link as a plain block (D68's third change, without
+  the other two): 24.
+
+Tried, for the frame packet's `$a2` (a global pseudo in the original,
+it seems: a local takes the first free register, `$a1` or `$v1`):
+`KEEP_LIVE(pf)` after the link (46 on the 50 form), after the switch
+(256 built, 48), in a case of the switch (case 0: `pf` takes `$a3`, `y1`
+`$t0`, 49; case 1 51; case 2 48; all three 63); with `m` or `one`
+moved, 31-42. For the draw mode's last step on a copy (`addu $v0, $v1,
+$zero; addiu $v0, $v0, 8`): `u32 *r = q2; OPAQUE(r); r += 2;` gives the
+copy (in `$a2`) but reorg then fills the `stricmp` test's delay slot,
+and the registers move (66); `OPAQUE(q2)` before the step, or `r = q2`
+after it: no copy (24); `KEEP_LIVE(q2)` after the store: 78.
+
+Left: the frame's packet register and constants, the last step's copy,
+and the first row's packet copy (`addu $v1, $s4, $zero`) placed before
+the divide, where the original has it after the `mflo`.
