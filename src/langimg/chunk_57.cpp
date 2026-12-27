@@ -949,12 +949,14 @@ extern short D_800CBD4E;
 extern u32 D_800C8A60[]; // the racers' colours
 extern "C" void func_800826BC(View57 *v, CModuleMr3 *g);
 #ifdef NON_MATCHING
-// Written in full; 151 off (55 aligned since group D70, 254 instructions for 255;
-// 78 aligned and 260 built before, five strength-reduced pointers). Now the
-// original's three racer pointers (+0, +0x10 with +0x38 and +0x43 off it, +0x14),
-// the side's half width shared as the original's, and its registers up to the
-// loop. Left: the lap's first position copied (addu $v1, $v0) before its test,
-// and the first arm's w, h, b and col one register off the original's.
+// Written in full; 50 off (46 aligned since group D73, the original's 255
+// instructions; 55 in group D70, 78 and 260 built before, five strength-reduced
+// pointers). Now the original's three racer pointers (+0, +0x10 with +0x38 and
+// +0x43 off it, +0x14), the side's half width shared as the original's, its
+// registers up to the loop, and the first arm's to its stores. Left: b and side
+// swapped ($t2/$t1 for $t1/$t2), each arm's stores scheduled with the packet
+// pointer loaded first (the original loads it after the halves, into $a2 and
+// $a0), and the second arm's a, w (swapped) and x ($a2 for $t1).
 /* The progress gauge: a line between its ends (along x or y, whichever
  * differ) and a mark for each racer in the race where it is along it, in
  * its colour (red for the others), shown while the clock has its lap's bit;
@@ -1008,10 +1010,15 @@ extern "C" void func_80084720(CModuleMr3 *g, View57 *v) {
                 if (r->m_43 != -1) {
                     col = 0xFF0000;
                 }
-                at = r->m_10;
+                int at1 = r->m_10;
                 int at2 = r->m_14;
+                // A workaround: the original loads the first position into $v0, copies it
+                // into the test's $v1 and negates the load (addu $v1, $v0, $zero); a plain
+                // copy is folded, and the negation then reads the copy (group D73).
+                at = at1;
+                OPAQUE(at);
                 if (at < 0) {
-                    bit = 1 << -at;
+                    bit = 1 << -at1;
                     at = at2;
                     if (at < 0) {
                         goto skip;
@@ -1021,7 +1028,8 @@ extern "C" void func_80084720(CModuleMr3 *g, View57 *v) {
                     goto skip;
                 }
                 if (x0 != x1) {
-                    int a = x0 + MULSHIFT(at, x1 - x0, 24);
+                    int m = MULSHIFT(at, x1 - x0, 24);
+                    int a = x0 + m;
                     int b = a + 20;
                     // A workaround: the original copies y0 for the side's three ends
                     // (addu $a1, $s1, $zero), and that copy holding $a1 moves w,
@@ -1031,6 +1039,12 @@ extern "C" void func_80084720(CModuleMr3 *g, View57 *v) {
 
                     OPAQUE(c);
                     int w = b - a;
+                    // Workarounds (group D73): m (the product's copy, in $v1) kept live
+                    // past b makes $v1 a hard conflict of b, so b's preference for it
+                    // (its andi's) is pruned and h, allocated first, takes $v1 as the
+                    // original's; w kept live past y's arms makes y conflict with w's
+                    // $a2, so y takes $a3 (55 to 46 aligned).
+                    KEEP_LIVE(m);
                     int y;
                     int h = w >> 1;
 
@@ -1042,6 +1056,7 @@ extern "C" void func_80084720(CModuleMr3 *g, View57 *v) {
                             y = c - h;
                         }
                     }
+                    KEEP_LIVE(w);
                     p = (u32 *)gPacketNext;
                     p[0] = 0x6000000;
                     p[1] = col | 0x30000000;
@@ -1053,9 +1068,12 @@ extern "C" void func_80084720(CModuleMr3 *g, View57 *v) {
                     ADD_PRIM57_E(gOt + 1, gPacketNext);
                     gPacketNext += 0x1C;
                 } else if (y0 != y1) {
-                    int a = y1 - MULSHIFT(at, y1 - y0, 24);
+                    int m = MULSHIFT(at, y1 - y0, 24);
+                    int a = y1 - m;
                     int b = a - 20;
                     int w = a - b;
+                    // A workaround: as the first arm's, h then takes $v1 and b $a3 (group D73).
+                    KEEP_LIVE(m);
                     int x;
                     int h = w >> 1;
 
