@@ -2,19 +2,13 @@
 
 #include "input/padana.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_04", func_800AF3A8);
-
 #include "input/padrel.c"
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_04", func_800AF700);
 
 #include "input/padsel.c"
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_04", func_800AFD38);
 
 #include "input/padtypes.c"
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_04", func_800B01A0);
 
 #include "input/padvib.c"
 

@@ -1,4 +1,4 @@
-/* The game's pad layer (its second object, lib/psyq/langimg/input/): the analog sticks: the buttons and the four axes, centred, past the dead zone and scaled.
+/* The game's pad layer (its second object, lib/psyq/langimg/input/): the analog sticks: the buttons and the four axes, centred, past the dead zone and scaled, and the digital buttons' presses and releases to a handler's callbacks.
  * Not Sony's code; GCC 2.91.66 (docs/libraries.md). */
 
 #include "pad2.h"
@@ -59,4 +59,71 @@ Ana *func_800AF110(int port) {
         return &D_800DE3D8;
     }
     return 0;
+}
+int func_800AF3A8(int port, H *h, int arg, int test) {
+    Ev ev;
+    int ret;
+    unsigned int i;
+    Cb *tbl;
+    unsigned short old;
+    unsigned short cur;
+    unsigned short *b;
+
+    ret = 0;
+    old = D_800C3C68[port];
+    b = func_800B01A0(port, 1);
+    cur = *b;
+    port &= 0xF;
+    ev.port = port;
+    ev.cur = cur;
+    ev.pressed = cur & (old ^ cur);
+    ev.released = old & (old ^ cur);
+    ev.old = old;
+    if (b != 0) {
+        if (!test) {
+            tbl = h->dig;
+            if (h->dig[14] != 0) {
+                h->dig[14](&ev, arg, h->id);
+            }
+        }
+        for (i = 0; i < 15; i++) {
+            if (!test) {
+                if (tbl[i] != 0) {
+                    if (cur & D_800C3BC4[i]) {
+                        if (old & D_800C3BC4[i]) {
+                            ev.val = 0xFE;
+                            tbl[i](&ev, arg, h->id);
+                            ret = 1;
+                            if (D_800C3BB8) {
+                                break;
+                            }
+                        } else {
+                            D_800C3C68[port] |= D_800C3BC4[i];
+                            ev.val = 0xFF;
+                            tbl[i](&ev, arg, h->id);
+                            ret = 1;
+                            if (D_800C3BB8) {
+                                break;
+                            }
+                        }
+                    } else if (old & D_800C3BC4[i]) {
+                        D_800C3C68[port] &= ~D_800C3BC4[i];
+                        ev.val = 0;
+                        tbl[i](&ev, arg, h->id);
+                        ret = 1;
+                        if (D_800C3BB8) {
+                            break;
+                        }
+                    }
+                } else {
+                    D_800C3C68[port] |= cur & D_800C3BC4[i];
+                }
+            } else if (cur & D_800C3BC4[i]) {
+                ret = 1;
+            }
+        }
+    } else {
+        D_800DE410 = func_800AE964(port);
+    }
+    return ret;
 }
