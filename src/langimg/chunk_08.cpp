@@ -5,6 +5,8 @@
 #include "langimg/vecmath.h"
 #include "langimg/timer.h"
 #include "langimg/ease.h"
+#include "langimg/bike.h"
+#include "langimg/rider.h"
 
 #define IABS(x) ((x) < 0 ? -(x) : (x))
 
@@ -24,76 +26,10 @@ static inline void VecCopy(Vector3 *d, Vector3 *s) {
  * (docs/matching/issue-9-langimg-chunk08.md). */
 
 extern "C" {
-// A rider's pose state (a RaceEntry's 0x3EC, as chunk_38 passes it)
-struct RiderState {
-    u8 m_00[0xC];
-    int m_0C; // 0x0C: holding
-    int m_10;
-    u32 m_14; // 0x14: until
-    Vector3 m_18;
-    Vector3 m_24;
-    int m_30;
-    Vector3 m_34;
-    Vector3 m_40;
-    int m_4C, m_50, m_54, m_58, m_5C, m_60;
-    int m_64;
-    Ease m_68, m_84, m_A0, m_BC, m_D8;
-    int m_F4, m_F8, m_FC, m_100, m_104, m_108;
-    s8 m_10C, m_10D;
-    short m_10E;
-    int m_110;
-    u8 m_114[4];
-    u16 m_118;
-    u8 m_11A[4];
-    short m_11E, m_120, m_122, m_124; // 0x11E: the lean's turns and shifts
-    short m_126, m_128, m_12A;        // 0x126: the joint's position's bounds
-    short m_12C, m_12E, m_130;
-    u16 m_132; // 0x132: the bounce's scale
-    u8 m_134[8];
-    u16 m_13C, m_13E; // 0x13C: the limits to hold at
-    u16 m_140;        // 0x140: how long
-    s8 m_142;
-};
 
-// What the pose follows (the bike), as chunk_08 reads an entry's m_bike
-#define BIKE08(e) ((PoseInput *)(e)->m_bike)
-struct PoseInput {
-    u8 m_00[0x58];
-    s8 m_58; // 0x58: 3 in some mode
-    s8 m_59;
-    u8 m_5A[0xA];
-    Vector3 m_64;
-    short m_70; // 0x70: three angles, the lean first
-    short m_72;
-    short m_74;
-    u8 m_76[0x86];
-    Vector3 m_FC;
-    u8 m_108[4];
-    int m_10C;
-    int m_110; // 0x110: the speed
-    u8 m_114[8];
-    Vector3 m_11C;
-    u8 m_128[0x21];
-    s8 m_149; // 0x149: in the air
-    u8 m_14A[2];
-    s8 m_14C;
-    u8 m_14D[7];
-    int m_154;
-    s8 m_158;
-    u8 m_159[0x2E7];
-    int m_440;
-    int m_444;
-    u8 m_448[0x91];
-    s8 m_4D9;
-    u8 m_4DA[0x5A];
-    int m_534;
-    u8 m_538[0x1C];
-    int m_554;
-};
+// What the pose follows: the entry's bike (race.h types RaceEntry::m_bike as its view)
+#define BIKE08(e) ((CobjetMotoHumain *)(e)->m_bike)
 
-void RiderAnimHold(RiderState *p, RaceEntry *o, Pose *a);
-int RiderReset(RiderState *p);
-void func_80022CCC(void);
 // This chunk's copies of cobjet.h's MatRotationSV and anim.h's PosFromVec (docs/decomp.md,
 // "Renaming")
 void MatRotationSV_08(MATRIX *a, SVECTOR *v);
@@ -188,9 +124,9 @@ void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag);
 void func_80051940(RaceEntry *o, int x);
 }
 
-static inline void Look08(PoseInput *in, Vector3 *v, MATRIX *m, Vector3 *rr) {
+static inline void Look08(CobjetMotoHumain *in, Vector3 *v, MATRIX *m, Vector3 *rr) {
     VecLoad08(v, &in->m_FC);
-    RotY08(m, -in->m_72);
+    RotY08(m, -in->m_ry);
     VecZero(rr);
     VecZero((Vector3 *)m->t);
     VecRotate(m, v, rr);
@@ -200,16 +136,16 @@ static inline void Look08(PoseInput *in, Vector3 *v, MATRIX *m, Vector3 *rr) {
 
 // The joint's position turned by the bike's angles (without the lean),
 // then back by all three
-static inline void Place08(RaceEntry *o, PoseInput *in, Vector3 *a, SVECTOR *s1, SVECTOR *s2,
+static inline void Place08(RaceEntry *o, CobjetMotoHumain *in, Vector3 *a, SVECTOR *s1, SVECTOR *s2,
                            Vector3 *bb, SVECTOR *sv, MATRIX *m1, MATRIX *m2, Vector3 *cc) {
     Vector3 *t;
     MATRIX *pm;
 
     SVecToVec08(a, (SVec08 *)&((JointPos08 *)o->m_pose.m_positions)->m_18);
-    SVecSet08(s1, 0, in->m_72, in->m_74);
-    SVecSet08(s2, in->m_70, in->m_72, in->m_74);
+    SVecSet08(s1, 0, in->m_ry, in->m_rz);
+    SVecSet08(s2, in->m_rx, in->m_ry, in->m_rz);
     MatRotationSV_08(m1, s1);
-    t = &in->m_64;
+    t = &in->m_pos;
     VecZero08((Vector3 *)m1->t);
     VecLoad08((Vector3 *)m1->t, t);
     MatRotationSV_08(m2, s2);
@@ -236,14 +172,14 @@ static inline void Place08(RaceEntry *o, PoseInput *in, Vector3 *a, SVECTOR *s1,
  * joint's x limit (the permuter's) gives its x/y clamps the original's
  * $a1/$a2. */
 void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag) {
-    PoseInput *in = BIKE08(o);
+    CobjetMotoHumain *in = BIKE08(o);
     Vector3 pos;
     Vector3 z;
     int dt = gTimerFrameMs;
     int speed = in->m_110;
-    int lean = in->m_70;
+    int lean = in->m_rx;
     int rot = (in->m_154 << 12) / 25736;
-    int steer = in->m_74;
+    int steer = in->m_rz;
     int air;
     int on;
     int x, x2, x3, x3b, x4, x5, x6, x7, y7, x8, x9, x10;
@@ -390,9 +326,9 @@ void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag) {
         }
         x2 = p->m_50;
         if (in->m_59) {
-            p->m_50 = x2 + (0x1000 - in->m_534);
+            p->m_50 = x2 + (0x1000 - in->m_534.m_value);
         } else {
-            p->m_50 = x2 + (0x1000 - in->m_440);
+            p->m_50 = x2 + (0x1000 - in->m_slide);
         }
         x3b = p->m_50;
         y3 = x3b < -0x1000 ? -0x1000 : x3b > 0 ? 0 : x3b;
@@ -473,7 +409,7 @@ void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag) {
         p->m_104 = -p->m_40.vy;
     }
     if (in->m_59) {
-        PoseInput *b = BIKE08(o);
+        CobjetMotoHumain *b = BIKE08(o);
 
         if (in->m_58 == 3) {
             p->m_104 -= b->m_554 / 2;
@@ -585,7 +521,7 @@ void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag) {
     hold = 0;
     if (in->m_59) {
         if (in->m_158 == 3 && as < p->m_13C && in->m_10C < p->m_13C && abs(rot) < p->m_13E) {
-            hold = !in->m_149;
+            hold = !in->m_throttleHeld;
         }
         if (BIKE08(o)->m_554) {
             hold = 0;
@@ -721,7 +657,7 @@ static inline void Mat08(MATRIX *m, SVECTOR *s) {
  * angles in the entry's pose (m_pose) are set from the input and its position moved by d,
  * clamped to m_126..m_130; the channel at 0xD8 then blends m_134 in. */
 void RiderAnimFromInput(RiderState *p, RaceEntry *o, Pose *an) {
-    PoseInput *in = BIKE08(o);
+    CobjetMotoHumain *in = BIKE08(o);
     SVECTOR ang;
     MATRIX m;
     MATRIX m2;
@@ -747,11 +683,11 @@ void RiderAnimFromInput(RiderState *p, RaceEntry *o, Pose *an) {
     k = abs(in->m_110);
     speed = k;
     k /= 24;
-    lean = in->m_70;
+    lean = in->m_rx;
     if (k > 0x1000) {
         k = 0x1000;
     }
-    if (in->m_149) {
+    if (in->m_throttleHeld) {
         p->m_68.m_target = k;
         p->m_68.m_rate = 0x3D7;
         p->m_68.m_lead = 0x333;
@@ -768,12 +704,12 @@ void RiderAnimFromInput(RiderState *p, RaceEntry *o, Pose *an) {
     if (w < 0) {
         w = 0;
     }
-    st = in->m_74;
+    st = in->m_rz;
     zz = (short)st;
-    SVecSet08(&ang, in->m_70, in->m_72, zz);
+    SVecSet08(&ang, in->m_rx, in->m_ry, zz);
     Mat08(&m, &ang);
     VecZero08((Vector3 *)m.t);
-    VecLoad08((Vector3 *)m.t, &in->m_64);
+    VecLoad08((Vector3 *)m.t, &in->m_pos);
     m2 = m;
     MatInvert(&m2);
     Xform08(&m2, &p->m_18, &a);
@@ -848,7 +784,7 @@ void RiderAnimFromInput(RiderState *p, RaceEntry *o, Pose *an) {
     ((JointPos08 *)o->m_pose.m_positions)->m_18 = x;
     ((JointPos08 *)o->m_pose.m_positions)->m_1A = y;
     ((JointPos08 *)o->m_pose.m_positions)->m_1C = zz;
-    if (speed < 0x1000 && !in->m_149) {
+    if (speed < 0x1000 && !in->m_throttleHeld) {
         p->m_D8.m_target = 0;
         p->m_D8.m_rate = 0x4CC;
         {
@@ -867,9 +803,9 @@ void RiderAnimFromInput(RiderState *p, RaceEntry *o, Pose *an) {
 /* Holds a pose while the input stays small, for m_140; or blends
  * towards the side the input leans to. */
 void RiderAnimHold(RiderState *p, RaceEntry *o, Pose *a) {
-    PoseInput *in = BIKE08(o);
+    CobjetMotoHumain *in = BIKE08(o);
     int x = in->m_110;
-    int y = in->m_70;
+    int y = in->m_rx;
 
     if (p->m_0C || (IABS(x) < p->m_13C && IABS(y) < p->m_13E)) {
         if (!p->m_0C) {
@@ -882,7 +818,7 @@ void RiderAnimHold(RiderState *p, RaceEntry *o, Pose *a) {
         }
         PoseCopy(&o->m_pose, &a[7]);
     } else {
-        int lean = in->m_74;
+        int lean = in->m_rz;
         int t = (abs(lean) << 12) / p->m_118;
 
         if (t > 0x1000) {
@@ -938,7 +874,7 @@ int RiderReset(RiderState *p) {
     return 1;
 }
 
-void func_80022CCC(void) {
+void func_80022CCC(RiderState *p, int v) {
 }
 
 void MatRotationSV_08(MATRIX *a, SVECTOR *v) {
