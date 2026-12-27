@@ -908,3 +908,11 @@ built with 2.91.66.
   `asm("" : : "i"(&&l27))` at the function's top, the label splits the
   block, but CSE and the allocation change across it: 229 aligned,
   1133 built.
+
+## Group D83 (read only)
+
+`CModuleMenuStart` (2 aligned, unchanged). #1163's `OPAQUE` lever
+doesn't reach it: the non-volatile asm is deleted by flow before reload,
+so it is gone by sched2, where `c5`'s spill store is placed (D27). An
+asm that survives to sched2 is a volatile one, which sinks `an1`'s and
+`c4`'s copies in sched1 (D24).

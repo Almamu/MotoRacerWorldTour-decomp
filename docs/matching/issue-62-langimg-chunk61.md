@@ -507,3 +507,12 @@ loaded into `$v0` (the original's `$a2`; pinned there too, 84). chunk_57's
 - `nx` as an `int` (no change), `nx = 0x200 / w2; nx++;` (93).
 
 Left: as D79.
+
+## Group D83 (read only)
+
+`func_8008C884` (82 aligned, unchanged). #1163's `OPAQUE` lever (a
+global's load that CSE folds where the original keeps a load or a
+reload_cse copy) has nothing to work on: every `gPacketNext`, `gOt`
+and `gOtBuffer` load of the original is in ours, the steps are
+`gPacketNext += N` on the global, and the only extra loads are the
+spilled `nx`'s stack reloads (D81).

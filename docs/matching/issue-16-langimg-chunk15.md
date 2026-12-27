@@ -545,3 +545,18 @@ asm's place (after `d`, after the clamp) by which of the four groups
 go through `b->m_motor` (16 variants) ranged from 112 to 180. The
 torque's `m_14E` through `m` as well: 175-180. None got back to 107.
 
+
+## Group D83 (tries, nothing kept)
+
+`MotoSuspensionPitch` (107 aligned, unchanged). #1163's lever (an
+`OPAQUE` that makes CSE forget a register's equivalence with a load, so
+a later read of the same memory stays a load). The original reads
+`m_14E` again in the back spring's outer `MULSHIFT` (`lh $v1,
+0x14E($t5)`). Ours keeps it from the top in `$s0` (`lhu $s0`, sign
+extended at the use). Tried with match.h included: the read for `w`
+in a block-local behind `OPAQUE` (`int s = m->m_14E; OPAQUE(s); w = s *
+1000;`) 119; `OPAQUE(w)` after `w`'s first set 110, after the division
+109 (432 built, the original's count, and 164 off by position for 401,
+but the `lhu $s0` is still there, so it isn't CSE's); `OPAQUE(m)` before
+the back spring, before its outer `MULSHIFT` or after `x`, with or
+without `OPAQUE(w)`: 114-163.
