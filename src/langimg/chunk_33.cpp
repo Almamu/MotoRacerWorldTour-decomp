@@ -552,7 +552,7 @@ static inline Bike33 *Bike33At(Run33 *r, int k) {
 
 extern "C" {
 void TrackVisSetPlayer(void *m, int i);
-void func_800A7034(void *f, ...);
+void SpadStackCall(void *f, ...);
 void GteSetViewMatrix(void *m, int scale);
 void func_80053F54(Race33 *o, int i);
 void func_8008A220(void *s);
@@ -598,7 +598,7 @@ void func_80053F54(Race33 *o, int i) {
     if ((f >> 3) & 1) {
         int sp, sp2, j;
 
-        func_800A7034((void *)func_80053E44, o);
+        SpadStackCall((void *)func_80053E44, o);
         GteSetViewMatrix(0, o->m_C68);
         func_8008A220(&((Snd33 *)&D_800CAFB8)[i]);
         sp = SetSp(0x1F8003F0);
@@ -621,7 +621,7 @@ void func_80053F54(Race33 *o, int i) {
         Vector3 v;
 
         CobjetGetPosition((Cobjet *)Bike33At(o->m_378, o->m_470[i])->m_30, &v);
-        func_800A7034((void *)BackdropDraw, o->m_C60, i, 0);
+        SpadStackCall((void *)BackdropDraw, o->m_C60, i, 0);
     }
 }
 

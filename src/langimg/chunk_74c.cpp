@@ -559,17 +559,17 @@ int KeySeqFeed(int key, KeySeq *s, int n, int unused) {
     return r;
 }
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_74c", func_800A6A4C);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_74c", VlcTableLoad);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_74c", func_800A6A98);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_74c", VlcDecode);
 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_74c", func_800A6BD8);
 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_74c", func_800A6D54);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_74c", func_800A6FA0);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_74c", MulDiv64);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_74c", func_800A7034);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_74c", SpadStackCall);
 
 /* Their data, .data after the timer's (0x800BC93C), and .bss (0x800D6148), in this order
  * (docs/data_map.md, ".bss"). */
@@ -633,7 +633,7 @@ unsigned int *gCrcTable_def[1] asm("gCrcTable") = {gCrcTableData_def};
 unsigned int D_800BCE40_def asm("D_800BCE40") = 0xEF5E4084;
 
 /* chunk_74 */
-unsigned char D_800BCE44_def[0xD8] asm("D_800BCE44") = {
+unsigned char D_800BCE44_def[0xD8] asm("gVlcTable") = {
     0x07, 0x01, 0x06, 0x01, 0x01, 0x02, 0x05, 0x01, 0x02, 0x02, 0x09, 0x01, 0x00, 0x04, 0x08, 0x01,
     0x10, 0x01, 0x05, 0x02, 0x00, 0x07, 0x02, 0x03, 0x01, 0x04, 0x0F, 0x01, 0x0E, 0x01, 0x04, 0x02,
     0x00, 0x0B, 0x08, 0x02, 0x04, 0x03, 0x00, 0x0A, 0x02, 0x04, 0x07, 0x02, 0x15, 0x01, 0x14, 0x01,
@@ -653,7 +653,7 @@ int D_800BCF1C_def asm("D_800BCF1C") = 0x00FFFFFF;
 int D_800BCF20_def[13] asm("D_800BCF20") = {0};
 
 /* spadstack.h: $sp while on the scratchpad's stack; the second word, an
- * address inside func_800A6FA0, isn't read */
+ * address inside MulDiv64, isn't read */
 int D_800BCF54_def[2] asm("D_800BCF54") = {2, 0x800A6FD4};
 
 int gMusicTracks_def[2] asm("gMusicTracks");

@@ -17,10 +17,10 @@ small globals.
 ## Hand-written
 
 `config/langimg/handwritten.txt` (new) lists the game's hand-written
-functions, which count as done: `func_800A6A4C` (a table into the scratchpad), `func_800A6A98`,
+functions, which count as done: `VlcTableLoad` (a table into the scratchpad), `VlcDecode`,
 `func_800A6BD8` and `func_800A6D54` (a bitstream decoder in pieces that
-jump into each other), `func_800A6FA0` (a 64-bit multiply and divide),
-`func_800A7034` (a call on a stack in the scratchpad). Each has
+jump into each other), `MulDiv64` (a 64-bit multiply and divide),
+`SpadStackCall` (a call on a stack in the scratchpad). Each has
 instructions GCC doesn't emit (`neg`, `add`, `addi`) or handles `$sp` and
 `$ra` itself.
 
@@ -79,7 +79,7 @@ instructions GCC doesn't emit (`neg`, `add`, `addi`) or handles `$sp` and
 | `MusicPlay`, `MusicStop`, `MusicEnded` | match | small wrappers around `CdMusicStop`, `CdMusicPlay` and `func_800151F0` |
 | `SpeedInUnits` | matches | a value scaled one of two ways by a flag |
 | `KeySeqFeed` | matches | cheat-code sequences (Group 5, wave 4j) |
-| `func_800A6A4C`, `func_800A6A98`, `func_800A6BD8`, `func_800A6D54`, `func_800A6FA0`, `func_800A7034` | hand-written | |
+| `VlcTableLoad`, `VlcDecode`, `func_800A6BD8`, `func_800A6D54`, `MulDiv64`, `SpadStackCall` | hand-written | |
 
 ## Second pass
 
@@ -155,10 +155,10 @@ so the loop pass keeps a pointer to each field as the original (13 off);
 
 ## Group 5q: the hand-written ones checked again
 
-- The six stay hand-written: `func_800A6A4C` steps with `addi` and
-  `neg`s a value; `func_800A6A98`, `func_800A6BD8` and `func_800A6D54`
+- The six stay hand-written: `VlcTableLoad` steps with `addi` and
+  `neg`s a value; `VlcDecode`, `func_800A6BD8` and `func_800A6D54`
   make a 4-byte frame with `addi $sp` and keep thirteen values in
-  registers including `$ra`; `func_800A6FA0` has `neg`, `add`, `addi` and
-  a `j` to the next instruction; `func_800A7034` saves `$ra` and `$sp` in
+  registers including `$ra`; `MulDiv64` has `neg`, `add`, `addi` and
+  a `j` to the next instruction; `SpadStackCall` saves `$ra` and `$sp` in
   a global and runs its callee on a stack in the scratchpad. None is GCC
   output.

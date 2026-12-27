@@ -70,7 +70,7 @@ ring's first), a racer and its slot, a camera's state.
 ## Wave 2, group 1: `FrustumSetView`
 
 Matches. A racer's (a view's) setup from a distance, an angle and two
-values passed on: the distance eased through `func_800A6FA0` by the
+values passed on: the distance eased through `MulDiv64` by the
 screen's larger side (`D_800CB088`, `D_800CB014`: 0x80 for 0x119, else
 0x10000 over it within 0x40..0x200, 0x100 for 0), averaged with the one
 asked for and clamped (by the racer's range, then by the game's mode:

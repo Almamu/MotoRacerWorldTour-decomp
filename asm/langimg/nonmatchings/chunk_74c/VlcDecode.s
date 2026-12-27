@@ -1,7 +1,7 @@
 /* Handwritten function */
-nonmatching func_800A6A98, 0x140
+nonmatching VlcDecode, 0x140
 
-glabel func_800A6A98
+glabel VlcDecode
     /* 952A8 800A6A98 FCFFBD23 */  addi       $sp, $sp, -0x4 /* handwritten instruction */
     /* 952AC 800A6A9C 0000BFAF */  sw         $ra, 0x0($sp)
     /* 952B0 800A6AA0 0C800E3C */  lui        $t6, %hi(D_800BCF1C)
@@ -86,4 +86,4 @@ glabel func_800A6A98
     /* 953DC 800A6BCC 02002104 */  bgez       $at, func_800A6BD8
     /* 953E0 800A6BD0 01000834 */   ori       $t0, $zero, 0x1
     /* 953E4 800A6BD4 FF030834 */  ori        $t0, $zero, 0x3FF
-endlabel func_800A6A98
+endlabel VlcDecode

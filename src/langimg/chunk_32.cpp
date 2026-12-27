@@ -203,7 +203,7 @@ void func_80052868(CModuleMr3 *o, Display *s);
 extern int D_800CA948;
 void CockpitDraw(int a, Bike32 *b, void *m);
 void BikeDraw(CModuleMr3 *o, int i, Bike32 *b, void *m, void *prev, int l, int z);
-void func_800A7034(void *f, ...);
+void SpadStackCall(void *f, ...);
 void func_800544A8(CModuleMr3 *o);
 void func_8004F828(int a, int b);
 void ParticlesDraw(int *p);
@@ -693,7 +693,7 @@ int func_8005215C(CModuleMr3 *o) {
         } while (--i >= 0);
     }
     func_80052868(o, gDisplay);
-    func_800A7034((void *)func_800544A8, o);
+    SpadStackCall((void *)func_800544A8, o);
     RacePanelUpdateRow(gRacePanel, -1, o);
     {
         int j;
