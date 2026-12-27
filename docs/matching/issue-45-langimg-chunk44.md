@@ -194,7 +194,7 @@ against 0x252/0x253: same members, different bases. Also tried: the
 second counters through their own base (`int *st2 = st + 2;`): 68 aligned,
 but 181 by position and 204 instructions built, so it was dropped.
 
-`func_800692EC`: `v = func_80063428(b) + (v = v * 0xB33 / 4096);` puts
+`func_800692EC`: `v = MotoBaseGetSteerAngle(b) + (v = v * 0xB33 / 4096);` puts
 the sum's operands in the original's order (30 to 28 aligned), but it
 isn't kept. What's left there is the next call's argument being set
 early (`addu $a0, $s2` in the rounding branch's delay slot) and the
@@ -219,7 +219,7 @@ halving in place, and it is worse overall, so it isn't kept.
 expression, through a temporary for the getter's value, `v = (g + v) /
 2`), the clamp (as now, through a temporary, as `if`s) and the quarter
 (`v = a; v /= 4;` or `v = a / 4`): none under 28 aligned (the known
-`v = func_80063428(b) + (v = v * 0xB33 / 4096)`, 58 by position), the
+`v = MotoBaseGetSteerAngle(b) + (v = v * 0xB33 / 4096)`, 58 by position), the
 clamp through a temporary 32-34, `v = a / 4` 52.
 
 ## Wave 12 (group 3p)
@@ -314,7 +314,7 @@ differences are the temporaries of the distance's scaling.
 $a0` then `sra $s0`), but the speed (`m_278`, read once) then takes `$a2`
 over the state (`tools/regprio.py`: 13043 to `st`'s 10588) and every
 register after shifts one up (57 aligned). `c` declared before `n`, the
-call's sum written `v * 0xB33 / 4096 + func_80063428(b)` or through a
+call's sum written `v * 0xB33 / 4096 + MotoBaseGetSteerAngle(b)` or through a
 local, the speed in a local: no better.
 
 ## Group D3c
@@ -332,7 +332,7 @@ original has `$a3`), 58 aligned. In the original the clamp takes `$v1`
 and the negation `$a0`; ours gives the negation `$v1`, so `c` takes
 `$a1` and pushes the speed and the state up a register. The clamp written
 without `n`, as an `if` chain, or on `c` itself: 58-59 aligned. The
-sum and halving after `func_80063428` (the original computes it all in
+sum and halving after `MotoBaseGetSteerAngle` (the original computes it all in
 `$s0` and halves in the next call's delay slot) written in four other
 ways: 57-68 aligned.
 
@@ -351,8 +351,8 @@ value (31): nothing at or under 30.
 instructions):
 
 - The getter's call through an inline that takes the halved sum as an
-  argument and returns it (`v = Get44(b, (func_80063428(b) + v * 0xB33 /
-  4096) / 2, &w);`, the inline storing `func_8006343C(b)` through `w`).
+  argument and returns it (`v = Get44(b, (MotoBaseGetSteerAngle(b) + v * 0xB33 /
+  4096) / 2, &w);`, the inline storing `MotoBaseGetBarAngle(b)` through `w`).
   The `-dS` dump shows why: the block's insns all have priority 1, so
   sched2 keeps their RTL order, and a direct call's `$a0` move comes out
   last before the `jal`. Through the inline the move is emitted before

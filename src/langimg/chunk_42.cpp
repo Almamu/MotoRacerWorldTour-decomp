@@ -2598,13 +2598,13 @@ struct Turn44 {
 // The getter's call through Get44 sets its argument before the sum and the halving, as the
 // original; called directly, the move comes out last before the jal.
 static inline int Get44(MotoAi *b, int v, int *w) {
-    *w = func_8006343C(b);
+    *w = MotoBaseGetBarAngle(b);
     return v;
 }
 
 /* The lean pass over the ring of the AI's bikes from b: each one's wheels turned by its speed
- * (m_frontWheelRate, m_frontWheelAngle by m_454), its model's channel's z angle from m_D0 (a
- * quarter of the turn eased in, func_80063428-80063448), and its three lean targets eased in a
+ * (m_frontWheelRate, m_frontWheelAngle by m_454), its model's channel's z angle from m_barAngle (a
+ * quarter of the turn eased in, MotoBaseGetSteerAngle to MotoBaseSetBarAngle), and its three lean targets eased in a
  * quarter of the way (set at once when m_358 is). */
 void func_800692EC(MotoAi *b) {
     RaceEntry *first = b->m_54;
@@ -2682,9 +2682,9 @@ void func_800692EC(MotoAi *b) {
                         }
                         v = v * f / 4096;
                     }
-                    v = Get44(b, (func_80063428(b) + v * 0xB33 / 4096) / 2, &w);
-                    func_80063448(b, (v + w) / 2);
-                    func_80063434(b, v);
+                    v = Get44(b, (MotoBaseGetSteerAngle(b) + v * 0xB33 / 4096) / 2, &w);
+                    MotoBaseSetBarAngle(b, (v + w) / 2);
+                    MotoBaseSetSteerAngle(b, v);
                     {
                         // A workaround: the clamp and the quotient pinned to $v1, the shift left a
                         // pseudo. Local alloc gives the quotient a register free one insn either side

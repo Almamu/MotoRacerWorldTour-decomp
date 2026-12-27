@@ -166,15 +166,15 @@ void func_800630D8(MotoBase *o) {
     o++;
     o--;
     o->m_12E = 0x199;
-    o->m_130 = o->m_134 = 0x199;
+    o->m_revsShown = o->m_134 = 0x199;
     o->m_158 = 3;
     o->m_128 = 0;
     o->m_accel = 0;
     o->m_offRoad = 0;
     o->m_12C = 0;
     o->m_154 = 0;
-    o->m_CC = 0;
-    o->m_D0 = 0;
+    o->m_steerAngle = 0;
+    o->m_barAngle = 0;
     o->m_F8 = 0;
     o->m_throttleHeld = 0;
     o->m_148 = 0;
@@ -198,7 +198,7 @@ void func_800631A4(MotoBase *o) {
     o->m_14B = o->m_braking;
     o->m_159 = o->m_158;
     if (o->m_rearColl && o->m_rearColl->m_face) {
-        o->m_150 = func_80063A30(o);
+        o->m_150 = MotoBaseRearSurface(o);
     } else {
         o->m_150 = 0;
     }
@@ -238,8 +238,8 @@ void func_80063250(MotoBase *o) {
     }
     o->m_12C = i;
     s = v * *t / 4096;
-    o->m_130 = s;
-    o->m_132 = o->m_130 = o->m_12E + (0x1000 - o->m_12E) * o->m_130 / 4096;
+    o->m_revsShown = s;
+    o->m_revs = o->m_revsShown = o->m_12E + (0x1000 - o->m_12E) * o->m_revsShown / 4096;
 }
 
 // VecShrTo returns its destination, but this caller was built against a void declaration
@@ -260,25 +260,25 @@ void func_80063398(MotoBase *o) {
     VecCopyL40(&o->m_84, &c);
 }
 
-int func_80063428(MotoBase *o) {
-    return o->m_CC;
+int MotoBaseGetSteerAngle(MotoBase *o) {
+    return o->m_steerAngle;
 }
 
-void func_80063434(MotoBase *o, int v) {
-    o->m_CC = v;
+void MotoBaseSetSteerAngle(MotoBase *o, int v) {
+    o->m_steerAngle = v;
 }
 
-int func_8006343C(MotoBase *o) {
-    return o->m_D0;
+int MotoBaseGetBarAngle(MotoBase *o) {
+    return o->m_barAngle;
 }
 
-void func_80063448(MotoBase *o, int v) {
-    o->m_D0 = v;
+void MotoBaseSetBarAngle(MotoBase *o, int v) {
+    o->m_barAngle = v;
 }
 
 /* The angle in 4096ths of a turn. */
-int func_80063450(MotoBase *o) {
-    return (o->m_D0 << 12) / 25736;
+int MotoBaseBarTurn(MotoBase *o) {
+    return (o->m_barAngle << 12) / 25736;
 }
 
 // An empty method in two vtables: its vector, passed by value in $a1-$a3,
@@ -428,7 +428,7 @@ void func_80063848(MotoBase *d, MotoBase *s) {
     StCopy41(d->m_frontColl, s->m_frontColl);
 }
 
-int func_80063A04(MotoBase *o) {
+int MotoBaseFrontSurface(MotoBase *o) {
     int r = 0;
 
     if (o->m_frontColl && o->m_frontColl->m_face) {
@@ -437,7 +437,7 @@ int func_80063A04(MotoBase *o) {
     return r;
 }
 
-int func_80063A30(MotoBase *o) {
+int MotoBaseRearSurface(MotoBase *o) {
     int r = 0;
 
     if (o->m_rearColl && o->m_rearColl->m_face) {

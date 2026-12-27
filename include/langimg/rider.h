@@ -20,32 +20,43 @@ struct Pose;
 // A rider's pose state (RaceEntry::m_3EC to 0x52F, as chunk_38 passes it)
 struct RiderState {
     u8 m_00[0xC];
-    int m_0C; // 0x0C: holding
+    int m_holding; // RiderAnimHold: holding the pose, until m_holdUntil
     int m_10;
-    u32 m_14; // 0x14: until
-    Vector3 m_18;
-    Vector3 m_24;
-    int m_30;
-    Vector3 m_34;
-    Vector3 m_40;
-    int m_4C, m_50, m_54, m_58, m_5C, m_60;
-    int m_64;
-    Ease m_68, m_84, m_A0, m_BC, m_D8;
-    int m_F4, m_F8, m_FC, m_100, m_104, m_108;
+    u32 m_holdUntil;
+    Vector3 m_lastBikePos; // RiderAnimFromInput: the bike's position in the last frame
+    Vector3 m_lastMove;    // and its move then, in the bike's axes
+    int m_stillTime;       // ms the bike has stayed slow (the rider looks back after a while)
+    Vector3 m_bounce;      // .vy: the rider's height, sprung after the bike's (RiderAnimRide)
+    Vector3 m_bounceSpeed; // .vy: its speed (-0x1000 to 0)
+    int m_4C;
+    int m_crouch;    // -0x1000 to 0: the crouch, by the jumps and the landings
+    int m_lastLean;  // the bike's lean in the last frame
+    int m_lastSteer; // and its steering
+    int m_twist;     // the joint's z turn from the steering (+-0x555)
+    int m_60;
+    int m_jumpState; // the crouch's state: 1 pushed by m_60, 2 eased back (m_crouchChan), 3 done
+    Ease m_throttleChan; // RiderAnimFromInput: the throttle's blend, to the speed / 24
+    Ease m_crouchChan;   // the crouch eased back after a landing
+    Ease m_leanChan;     // follows the steering: blends the turning animations
+    Ease m_BC, m_D8;
+    int m_shake; // the road's shake: random, by the speed on the ground
+    int m_F8, m_FC, m_100;
+    int m_crouchWeight; // the crouch's blend (0 to 0x1000)
+    int m_108;
     s8 m_10C, m_10D;
-    short m_10E;
+    short m_lookBlend; // 0x1000 looking ahead, down to 0 looking back
     int m_110;
     u8 m_114[4];
-    u16 m_118;
+    u16 m_leanRange; // RiderAnimHold: the lean that blends a side's pose whole
     u8 m_11A[4];
-    short m_11E, m_120, m_122, m_124; // 0x11E: the lean's turns and shifts
-    short m_126, m_128, m_12A;        // 0x126: the joint's position's bounds
-    short m_12C, m_12E, m_130;
-    u16 m_132; // 0x132: the bounce's scale
+    short m_11E, m_120, m_122, m_124;            // the lean's turns and shifts
+    short m_jointMaxX, m_jointMaxY, m_jointMaxZ; // the joint's position's bounds
+    short m_jointMinX, m_jointMinY, m_jointMinZ;
+    u16 m_bounceScale; // the bounce's scale
     u8 m_134[8];
-    u16 m_13C, m_13E; // 0x13C: the limits to hold at
-    u16 m_140;        // 0x140: how long
-    s8 m_142;
+    u16 m_holdSpeed, m_13E; // the limits to hold at (the speed, the turn)
+    u16 m_holdMs;           // how long
+    s8 m_lookSide;          // the side the rider looks back to (-1, 1; 0 not chosen)
 };
 
 // The pose while riding (flag: chunk_38 passes a test of the game mode)

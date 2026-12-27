@@ -565,7 +565,7 @@ void func_800583BC(CModuleMr3 *o) {
         if (((u32)b->m_flags >> 6) & 1) {
             m = b->m_bike;
             mat = m->m_34;
-            kind = func_80063A30(m) & 7;
+            kind = MotoBaseRearSurface(m) & 7;
             if (b->m_188) {
                 int id;
 
