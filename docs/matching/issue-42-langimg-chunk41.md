@@ -47,13 +47,13 @@ small globals.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_80063428` to `func_80063448` | match | getters and setters |
-| `func_80063450` | matches | the angle in 4096ths of a turn |
+| `MotoBaseGetSteerAngle` to `MotoBaseSetBarAngle` | match | getters and setters |
+| `MotoBaseBarTurn` | matches | the angle in 4096ths of a turn |
 | `func_8006347C` | matches | an empty method taking a vector by value |
 | `func_8006348C` | matches | two values into out-parameters |
 | `func_800634BC` | matches (wave 16) | the cells under the object and to either side |
 | `func_80063848` | matches | the states copied |
-| `func_80063A04`, `func_80063A30`, `func_80063A5C` | match | a state's kind, a value |
+| `MotoBaseFrontSurface`, `MotoBaseRearSurface`, `func_80063A5C` | match | a state's kind, a value |
 | `func_80063A68` | matches (group D24c) | the bikes ahead and behind passed to `func_80063C60` |
 | `func_80063C60` | matches (group 3z) | another bike's push and the speed limit behind it |
 | `func_800642D0` | matches | a counter up to 16, two bits shifted in |

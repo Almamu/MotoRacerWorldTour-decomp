@@ -2727,7 +2727,7 @@ static inline int Colour40(CModuleMr3 *p, RaceEntry *b) {
     int c = 0x808080;
 
     if ((unsigned int)(p->m_race->m_08 - 5) < 2) {
-        int k = func_80063A30((MotoBase *)b->m_bike) & 7;
+        int k = MotoBaseRearSurface((MotoBase *)b->m_bike) & 7;
 
         switch (k) {
         case 7:

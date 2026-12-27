@@ -1125,7 +1125,7 @@ void func_80084B1C(int x, int y) {
         a = (int)(r->m_flags << 26) >> 27 == 1;
         b = (CobjetMotoHumain *)r->m_bike; // kind 1: the human's
         DashboardSetPosition((Dashboard *)&gDashboardSmall, x - 0x56, y - 0x2C);
-        DashboardSetRevs((Dashboard *)&gDashboardSmall, b->m_130);
+        DashboardSetRevs((Dashboard *)&gDashboardSmall, b->m_revsShown);
         if (a) {
             int t = w[5];
             int warn = 0;

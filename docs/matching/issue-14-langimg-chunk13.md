@@ -87,7 +87,7 @@ called from chunk_38 with the front and back contacts' points and
 normals). Each normal pointing up is taken, with its point's height
 (0x24C, 0x250). On a bike (kinds 1 and 2) moving or on the ground with
 the front down, the slope across the bike makes a wheelie or stoppie
-(0x424, cut by the ramp flag 0x40D from `func_80063A04`) that tilts the
+(0x424, cut by the ramp flag 0x40D from `MotoBaseFrontSurface`) that tilts the
 front point, which `MotoGroundAt` puts back on the ground. Kind 3 (the
 quad?) finds a step too high for a wheel (0x114 front, 0x118 back, by the
 speed `st`) and bounces the velocity off it, and holds a wheel at a wall

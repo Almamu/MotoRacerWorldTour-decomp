@@ -110,7 +110,7 @@ void BikeSoundUpdate(BikeSound *s, RaceEntry *b) {
     }
     s->m_09 = s->m_08;
     {
-        int n = func_80063A30(r);
+        int n = MotoBaseRearSurface(r);
 
         s->m_08 = n;
         sp = r->m_110;
@@ -219,7 +219,7 @@ void BikeSoundBUpdate(BikeSoundB *s, RaceEntry *b) {
 
     BikeSoundUpdate(s, b);
     r = b->m_bike;
-    rpm = r->m_132;
+    rpm = r->m_revs;
     sp = r->m_110;
     c149 = r->m_throttleHeld;
     c148 = r->m_148;
@@ -468,7 +468,7 @@ void BikeSoundAUpdate(BikeSoundA *s, RaceEntry *b) {
         air = r->m_158;
 
         c149 = r->m_throttleHeld;
-        rpm = r->m_132;
+        rpm = r->m_revs;
         sp = r->m_110;
         p = r->m_pos;
         q = r->m_11C;
@@ -895,7 +895,7 @@ void BikeSoundsUpdate(BikeSounds *e, RaceEntry *b) {
     gSndWorld.m_1CFC = k;
     func_8001483C(&gSndWorld, k, 0x20);
     if ((u32)(((Mode47 *)b->m_2C)->m_3EC - 5) < 2) {
-        int hard = (func_80063A30(b->m_bike) & 7) >= 6;
+        int hard = (MotoBaseRearSurface(b->m_bike) & 7) >= 6;
 
         if (hard) {
             gSndWorld.m_03 = 1;

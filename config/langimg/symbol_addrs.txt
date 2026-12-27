@@ -2120,6 +2120,15 @@ ShadowUpdate = 0x80081FE0; // type:func
 ShadowFitGround = 0x80082468; // type:func
 ShadowDraw = 0x8008259C; // type:func
 
+// A bike's base class (motobase.h, chunk_41)
+MotoBaseGetSteerAngle = 0x80063428; // type:func
+MotoBaseSetSteerAngle = 0x80063434; // type:func
+MotoBaseGetBarAngle = 0x8006343C; // type:func
+MotoBaseSetBarAngle = 0x80063448; // type:func
+MotoBaseBarTurn = 0x80063450; // type:func
+MotoBaseFrontSurface = 0x80063A04; // type:func
+MotoBaseRearSurface = 0x80063A30; // type:func
+
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),
 // the rest come from the psx_psyq_signatures database (tools/psyq_sigs.py).

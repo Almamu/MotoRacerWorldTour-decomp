@@ -3,8 +3,8 @@
 
 // chunk_17's cockpit view: a racer's first-person view (RaceEntry::m_31C, the
 // level's root 10 in docs/formats/sdf.md). Its model is the bodywork, the
-// handlebar, the needles, the levers and the hands. Each frame the needles
-// turn with the revs and the speed, the speed is written in three digits, the
+// handlebar, the needles, the levers and the hands. Each frame the handlebar
+// turns with the steering and the needle with the revs, the speed is written in three digits, the
 // heat shows on a gauge and the overheat on a blinking light (with the
 // alarm), and the levers and hands blend to the pose the controls ask for
 // (the throttle, the brake, a gear change). The race's camera in this mode
@@ -28,12 +28,12 @@ struct Cockpit {
     int m_on;
     int m_eyeY, m_eyeZ; // 0x04: the eye's offset, turned by the bike's matrix
     int m_pitch;        // 0x0C: the view's pitch
-    short m_speedGain;  // 0x10: the speed needle's angle per speed
+    short m_revGain;    // 0x10: the rev needle's angle per rev
     u8 m_12[6];
-    Vector3 m_revAxis;   // 0x18: the axes the rev and speed needles turn about
-    Vector3 m_speedAxis; // 0x24
+    Vector3 m_barAxis; // 0x18: the axes the handlebar and the rev needle turn about
+    Vector3 m_revAxis; // 0x24
     u8 m_30[0xC];
-    short m_revAngle; // 0x3C: the rev needle's angle, smoothed
+    short m_barAngle; // 0x3C: the handlebar's angle, smoothed
     u8 m_3E[2];
     Anim m_model;     // 0x40: the cockpit's model
     Pose m_poses[5];  // 0x78: its poses: none, the throttle, the brake, then a gear change's two
@@ -43,7 +43,7 @@ struct Cockpit {
     int m_blendT;     // 0x128: 0x1000 once there
     int m_shiftSteps; // 0x12C: a gear change's poses left (3, 2, 1)
     int m_gear;       // 0x130: the gear shown when it last changed
-    // 0x134: the model's channels 3, 5 and 7: the rev and speed needles, and one more
+    // 0x134: the model's channels 3, 5 and 7: the handlebar, the rev needle, and one more
     MATRIX m_mats[3];
     SVECTOR m_angles;          // 0x194: the model's angles, from the bike's (CockpitAngles)
     FaceAnim *m_digits;        // 0x19C: the speed's three digits

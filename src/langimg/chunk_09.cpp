@@ -1722,7 +1722,7 @@ void MotoCrash(CobjetMotoHumain *b, SVECTOR *v) {
 }
 
 /* Each frame of its fall (chunk_35, while its entry's m_189 is set): the
- * engine cools, m_130 and m_132 ease down to m_12E, m_134 to 0. */
+ * engine cools, m_revsShown and m_revs ease down to m_12E, m_134 to 0. */
 void MotoCrashedStep(CobjetMotoHumain *b) {
     int v, w;
 
@@ -1732,16 +1732,16 @@ void MotoCrashedStep(CobjetMotoHumain *b) {
             b->m_heat = 0x333;
         }
     }
-    if (b->m_130 > b->m_12E) {
-        b->m_130 -= 0x80;
-        if (b->m_130 < b->m_12E) {
-            b->m_130 = b->m_12E;
+    if (b->m_revsShown > b->m_12E) {
+        b->m_revsShown -= 0x80;
+        if (b->m_revsShown < b->m_12E) {
+            b->m_revsShown = b->m_12E;
         }
     }
-    if (b->m_132 > b->m_12E) {
-        b->m_132 -= 0x80;
-        if (b->m_132 < b->m_12E) {
-            b->m_132 = b->m_12E;
+    if (b->m_revs > b->m_12E) {
+        b->m_revs -= 0x80;
+        if (b->m_revs < b->m_12E) {
+            b->m_revs = b->m_12E;
         }
     }
     w = b->m_134;
@@ -4022,7 +4022,7 @@ void MotoGroundContacts(CobjetMotoHumain *b, Vector3 *p0, Vector3 *n0, Vector3 *
             }
             b->m_40E = b->m_40D;
             {
-                int r = func_80063A04(b);
+                int r = MotoBaseFrontSurface(b);
 
                 a = s >= 0 ? s : -s;
                 if (r == 1) {
@@ -4822,7 +4822,7 @@ void MotoLanding(CobjetMotoHumain *b, int a1, int a2) {
     if (!b->m_58) {
         int s;
 
-        if ((s = func_80063A04(b)) < 4 && s > 0) {
+        if ((s = MotoBaseFrontSurface(b)) < 4 && s > 0) {
             if (b->m_3A8 < 301) {
                 b->m_3A5 = 1;
             } else {
@@ -4982,7 +4982,7 @@ void MotoLanding(CobjetMotoHumain *b, int a1, int a2) {
                 (b->m_frontWheel.vy < 0x3333 || b->m_rearWheel.vy < 0x3333) && b->m_airTime > 180) {
                 on = 1;
                 k = VecDotShift(&b->m_velocity, &b->m_heading, 26) > 0 ? -1 : -2;
-                if (!b->m_52A || (func_80063A04(b) != 6 && func_80063A30(b) != 6) ||
+                if (!b->m_52A || (MotoBaseFrontSurface(b) != 6 && MotoBaseRearSurface(b) != 6) ||
                     func_80051578(b->m_54)) {
                     on = 0;
                 }
@@ -5183,8 +5183,8 @@ void MotoSetForwardSpeed(CobjetMotoHumain *b, int v) {
 
 void func_8002E7EC(CobjetMotoHumain *b) {
     VecCopyL_14(&b->m_354, &b->m_heading);
-    if ((u32)((u8)b->m_58 - 1) < 2 && b->m_CC) {
-        VecTurnSide(&b->m_354, 26, b->m_CC, 12);
+    if ((u32)((u8)b->m_58 - 1) < 2 && b->m_steerAngle) {
+        VecTurnSide(&b->m_354, 26, b->m_steerAngle, 12);
     }
 }
 
@@ -5798,7 +5798,7 @@ void MotoPitchStep(CobjetMotoHumain *b) {
     MotoLeanStep(b);
     i = 0;
     pi = 0x3243F;
-    b->m_3FC = (b->m_CC + b->m_3FC) / 2;
+    b->m_3FC = (b->m_steerAngle + b->m_3FC) / 2;
     while (b->m_yaw > pi && i < 100) {
         b->m_yaw -= pi * 2;
         i++;
@@ -5900,7 +5900,7 @@ void MotoSurfaceGrip(CobjetMotoHumain *b) {
     int k = b->m_58;
 
     if (k == 0) {
-        int r = func_80063A30(b);
+        int r = MotoBaseRearSurface(b);
         int g = 0x1000;
 
         switch (r) {
@@ -5930,8 +5930,8 @@ void MotoSurfaceGrip(CobjetMotoHumain *b) {
         }
         b->m_tractionLimit = MULSHIFT(b->m_motor->m_150 * g / 4096, b->m_motor->m_mass * 10, 12);
     } else if (k == 3) {
-        int r1 = func_80063A04(b);
-        int r2 = func_80063A30(b);
+        int r1 = MotoBaseFrontSurface(b);
+        int r2 = MotoBaseRearSurface(b);
 
         b->m_offRoad = 0;
         b->m_529 = 0;
@@ -5946,7 +5946,7 @@ void MotoSurfaceGrip(CobjetMotoHumain *b) {
             }
         }
     } else {
-        int r = func_80063A04(b);
+        int r = MotoBaseFrontSurface(b);
 
         b->m_528 = 1;
         b->m_40F = 0;
@@ -6381,7 +6381,7 @@ static inline void LinkCopy(RacePos *d, RacePos *s) {
  * the wobble's), the velocity's direction moved towards it by the grip
  * (less with worn tyres, m_tyreGrip), and from that m_yawStep, the lean,
  * the slide across the heading (a crash when it's too big at speed),
- * m_yaw and m_CC. An impact's spin (m_spin) keeps the turn its way. */
+ * m_yaw and m_steerAngle. An impact's spin (m_spin) keeps the turn its way. */
 void MotoTurn(CobjetMotoHumain *b) {
     int t = b->m_speed / (b->m_topSpeed / 4096);
     int r = t < 0 ? 0 : (t > 0x1000 ? 0x1000 : t);
@@ -6788,7 +6788,7 @@ void MotoTurn(CobjetMotoHumain *b) {
             o += n;
             o = CLAMP16(o, -0x1000, 0x1000);
         }
-        b->m_CC = (b->m_CC + b->m_motor->m_100 * o / 4096) / 2;
+        b->m_steerAngle = (b->m_steerAngle + b->m_motor->m_100 * o / 4096) / 2;
     }
 }
 
@@ -7203,8 +7203,8 @@ void MotoUpdateObject(CobjetMotoHumain *b) {
             s += rand() * 122 >> 15;
         }
     }
-    b->m_132 = s;
-    b->m_130 = (b->m_130 + s) / 2;
+    b->m_revs = s;
+    b->m_revsShown = (b->m_revsShown + s) / 2;
     if (b->m_58 != 1 && b->m_158 == 3) {
         b->m_134 = b->m_110;
     } else {
@@ -7213,7 +7213,7 @@ void MotoUpdateObject(CobjetMotoHumain *b) {
     if (b->m_motor->m_112) {
         b->m_134 = b->m_134 * (b->m_motor->m_112 + 1) / (b->m_topSpeed * 36 / 40960);
     }
-    b->m_D0 = b->m_3FC;
+    b->m_barAngle = b->m_3FC;
     b->m_108 = 1;
     b->m_rz = ((b->m_lean + b->m_444) << 12) / 25736;
     b->m_rx = (b->m_pitch << 12) / 25736;

@@ -50,8 +50,8 @@ struct MotoBase {
     Vector3 m_A8;
     Vector3 m_B4;
     Vector3 m_C0;
-    int m_CC;
-    int m_D0;
+    int m_steerAngle; // the handlebar's angle (radians, 4.12): the motor's m_100 at full lock
+    int m_barAngle;   // and as the model shows it, eased after it (its channel, the cockpit's bar)
     int m_frontWheelAngle; // the wheels' turns, the model's wheels spun by them (MotoPoseParts)
     int m_frontWheelRate;  // the forward speed over the front wheel's radius
     int m_rearWheelAngle;
@@ -74,8 +74,8 @@ struct MotoBase {
     s8 m_12C; // its gear, as the dashboard shows it (chunk_57)
     u8 m_12D;
     short m_12E;
-    short m_130;
-    short m_132;
+    short m_revsShown; // the revs on the dashboard and the cockpit's needle (4.12), eased
+    short m_revs;      // the revs (4.12; the engine's sound)
     int m_134;
     Vector3 m_138;
     int m_144;
@@ -123,17 +123,17 @@ void func_800630D8(MotoBase *o);
 void func_800631A4(MotoBase *o);
 void func_80063250(MotoBase *o);
 void func_80063398(MotoBase *o);
-int func_80063428(MotoBase *o);
-void func_80063434(MotoBase *o, int v);
-int func_8006343C(MotoBase *o);
-void func_80063448(MotoBase *o, int v);
-int func_80063450(MotoBase *o);             // m_D0 in 4096ths of a turn (cockpit.cpp's rev needle)
-void func_8006347C(MotoBase *o, Vector3 v); // empty (a vtable entry)
+int MotoBaseGetSteerAngle(MotoBase *o);
+void MotoBaseSetSteerAngle(MotoBase *o, int v);
+int MotoBaseGetBarAngle(MotoBase *o);
+void MotoBaseSetBarAngle(MotoBase *o, int v);
+int MotoBaseBarTurn(MotoBase *o); // m_barAngle in 4096ths of a turn (the cockpit's handlebar)
+void func_8006347C(MotoBase *o, Vector3 v);         // empty (a vtable entry)
 void func_8006348C(MotoBase *o, int *sec, int *pt); // its place's section and point
 void func_800634BC(MotoBase *o, CollSurface *s);
 void func_80063848(MotoBase *d, MotoBase *s);
-int func_80063A04(MotoBase *o); // the surface under the front wheel
-int func_80063A30(MotoBase *o); // and the back
+int MotoBaseFrontSurface(MotoBase *o); // the surface under the front wheel
+int MotoBaseRearSurface(MotoBase *o);  // and the back
 int func_80063A5C(MotoBase *o);
 void func_80063A68(MotoBase *o, CModuleMr3 *g);
 void func_80063C60(MotoBase *o, int *p, u8 *q, int a, int k, MotoBase *other, int d);
