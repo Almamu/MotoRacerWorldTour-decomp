@@ -955,11 +955,11 @@ static inline void Tr62(Vector3 *v) {
  * remaining points projected there, and last the model's own faces from
  * those.
  *
- * NON_MATCHING: 791 instructions as the original's, 104 differ aligned: the
+ * NON_MATCHING: 791 instructions as the original's, 102 differ aligned: the
  * saved registers, the frame and the spills are the original's; left are
- * the top block's schedule (s = &sub's addiu, the packet table's 0x200, the
- * first channel's addu operands), the channel face loop's temporaries (ms,
- * z, f) and the model face loop's hoisted constants and address order. */
+ * the top block's packet table (the 0x200 first), the channel face loop's
+ * temporaries (ms, z, f) and the model face loop's hoisted constants and
+ * address order. */
 // Group X2: a declared Anim *const (251 -> 249 aligned).
 // Group D71c: nch reused for the faces, cnt's two dos, the GTE reads and
 // writes at the top in plain order (249 -> 170 aligned); the clamps on a copy
@@ -970,6 +970,8 @@ static inline void Tr62(Vector3 *v) {
 // Group D80: the bias negated into a variable set once, the shift read into
 // k, the first matrix read before the ctc2s, d and size pinned (136 -> 107).
 // Group D80b: the shift a local shifting sh (pinned $a1), fl an int (107 -> 104).
+// Group D80c: s = &sub before a barrier with ln pinned, c0 as an integer sum
+// (104 -> 102).
 void AnimDrawKind0(Anim *const a, MATRIX *m) {
     int zsf3, zsf4;
     AnimChannel *chans;
@@ -981,7 +983,10 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
     AnimModel *model;
     u8 *pts;
     u8 *proj;
-    int scale, w, bias, sz, otz, z0, r, k, k2, near, ln;
+    int scale, w, bias, sz, otz, z0, r, k, k2, near;
+    // D80c: pinned. With s = &sub before the barrier, local alloc gives ln $a0
+    // and mm $a2 (the original's $v1 and $a0)
+    register int ln asm("$3");
     // D80: pinned. Local alloc ranks d's quotient (tied to w * 3) over the
     // matrix pointer mm, so d took $a0 and mm $a1; the original has mm $a0
     // and d $a1 (125 -> 113 aligned). Global alloc ranks scale (3 references)
@@ -1029,7 +1034,9 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
     chans = a->m_chans;
     // D71d: the first channel's address early, as the original's $a3 (its
     // instruction count with it, 791)
-    c0 = &chans[*order];
+    // D80c: as an integer sum, the scaled index first: the original's `addu $a3,
+    // $a3, $s7` (&chans[*order] adds the other way round, 103 -> 102)
+    c0 = (AnimChannel *)((*order << 7) + (u32)chans);
     // D71d: sh copied into scale just before w, as the original's `addu $t2,
     // $a1, $zero`
     // D80: the negated bias in a variable set once, so sched1 sinks its load
@@ -1045,14 +1052,18 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
     // The lens product, its quotients and the packet table as AnimDrawKind1's
     ln = l->m_1C << 16;
     d = ln / (w * 3);
+    // D80c: a workaround. s's addiu right after d's quotient, the bias after it,
+    // as the original's: sched1 moves neither across the barrier (104 -> 103,
+    // with ln pinned)
+    s = &sub;
     bias = nb - 16;
+    DELAY_SLOT_BARRIER();
     ln = ln / (w * 4);
     // D80: the first channel's matrix read before the ctc2s, as the
     // original's `lw $a0, 0x10($a3)` (no nop before its first lw)
     mm = (MATRIX *)c0->m_mat;
     GTE_CTC2(d, 29);
     GTE_CTC2(ln, 30);
-    s = &sub;
     GTE_SET_RT_V(mm);
     GTE_MTC2(0, 0);
     GTE_MTC2(0, 1);
