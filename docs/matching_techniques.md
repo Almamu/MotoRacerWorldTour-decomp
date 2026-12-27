@@ -1205,6 +1205,29 @@ the top block took the original's place.
   original's order) before `p->m_def = d;`. The stores then follow the
   loads, and `p` (set once) is raised to just above its first store, as
   the original's `addiu`.
+- **A field load free of a global's stores only when it comes first.**
+  egcs 1.1.2 (`alias.c`) applies the struct/scalar rule (a field through a
+  pointer, `MEM_IN_STRUCT_P` at a varying address, can't alias a plain
+  global at a fixed one) in `anti_dependence` and `output_dependence` but
+  not in `true_dependence` (`flag_structure_noalias`, off by default). So a
+  field load written after a global's store depends on it (the dump shows
+  `insn_list` to the store), and written before it it is free of it. When
+  the original's load sits between the stores, or far from them, read it
+  before them. chunk_06's `ParticlesEmit` (group D102): `k = ps->m_next;`
+  before the spread's three `gRandomFractionNext++`, where read after the
+  first value it was tied to that store, which raised `k * 96`'s priority
+  above the store it must follow in sched1; sched2 then put the `lh`
+  between the stores, as the original.
+- **A sum kept above a load by setting its variable twice.** A set-once
+  pseudo live after its insn is a birth (`7f000001`), which sched1 sinks to
+  just above its use; written after a timer's load in the source, the sum
+  of ParticlesEmit's slot address went below the load, its operand's
+  `$v0` overlapped the load's value, and the load took another register.
+  `p = (Particle *)(k * 96 + (int)ps); ... p = (Particle *)((u8 *)p +
+  0x2584);` (one variable, set twice) keeps the sum's own priority, and
+  sched1 left it above the load with the stores between (group D102). The
+  second set is an in-place add after a call, which sched1 may raise above
+  that call when the pseudo crosses it; here it stayed below.
 - **A global's load kept above a struct's stores: read it as a field.**
   The other way round, GCC 2.91's alias rules say a plain global (a
   fixed address, not in a struct) can't alias a field through a pointer
