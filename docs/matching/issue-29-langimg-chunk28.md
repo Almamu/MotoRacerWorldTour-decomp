@@ -564,3 +564,18 @@ aligned, and before `o11`'s constructor 4 (as it is).
 nothing to work on: no global load is folded (every load and store
 count matches the original's). What is left is the `memset`
 arguments' place among the table's stores (D25c).
+
+## Group D98 (tries, nothing kept)
+
+`func_80049C14` (4 aligned, unchanged). Plain forms (#1199's lead):
+
+- `pv` unpinned: 7 aligned. With no `pv` at all: 9.
+- `b` declared `u8 *volatile`, so sched1 sees its reads as loads: every
+  element then loads it again (754 built).
+- `l` read through a `volatile` copy, with `b` set from it just before
+  the table: 262.
+
+The block-boundary reading in issue-28's group D98 applies here as
+well. The four `memset` arguments would sit where the original has
+them if a block began between elements 38 and 39, but an initializer
+has no place for one.

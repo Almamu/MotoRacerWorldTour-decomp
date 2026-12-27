@@ -44,7 +44,13 @@ void PosFromVec_07(SVECTOR *out, Vector3 *in); // this chunk's copy of anim.h's 
     GTE_CTC2(0, 7)
 
 #ifdef NON_MATCHING
-/* Registers (45 aligned since group D81: the tag and the second sprite's 0x200000 in
+/* Registers (3 aligned since group D98: the height pinned to $v1 and loaded into it in
+ * both arms, the second arm's age a block-local, the join's values written into the
+ * pinned h, w and z, lens and the matrix address pinned to $v0, the OT and packet loads
+ * out of their do, w no longer pinned, five older workarounds dropped. Left: the spilled n's 0 stored before the CTC2s
+ * (after them, n's shorter life puts it ahead of i in global alloc's order and the two
+ * swap $s3/$s4).
+ * 45 aligned since group D81: the tag and the second sprite's 0x200000 in
  * variables of their own, m and the Z scale's h pinned, the second arm's height summed
  * into its load's variable and scaled into scale; see the write-up. 59 aligned since group D79: the ramps' c and w pinned to $a3, so d takes
  * $a2, and the colour a variable of its own pinned to $v1. Left there: the height's
@@ -55,15 +61,9 @@ void PosFromVec_07(SVECTOR *out, Vector3 *in); // this chunk's copy of anim.h's 
  * q0 a register of its own, the saved registers in the original's order; 98 and 147 since group D19,
  * the Z scale factors in ParticlesDrawStreaks' shape and a pin; 104 and 153
  * before; 105 and 269, one instruction long, before group 1z; 172 aligned before
- * group 1x's greedy sweep). The len's do-while holds the reads of cx, the OT and
- * the prims with it (alone it held back len's load, a nop more). The particles
- * have the original's $fp, cz is spilled and len and the OT have $t8/$t9 as
- * there. Left: d in $a3 where the original has $a2, the spilled n's 0 stored
- * before the loop's pointers are set up (n = 0 after the CTC2s puts it there but
- * gives n $s3 before i), the lens in $a1 (the original's $v0, which the matrix
- * address now takes), the colour's c and the ramps' w and h a register off
- * (w and d swapped) and the MULSHIFTs' reloads (docs/matching/
- * issue-8-langimg-chunk07.md, groups 1s, D70 and D73). */
+ * group 1x's greedy sweep). The particles have the original's $fp, cz is spilled and
+ * len and the OT have $t8/$t9 as there (docs/matching/issue-8-langimg-chunk07.md,
+ * groups 1s, D70, D73 and D98). */
 extern "C" u8 *D_800CC030[]; // the sprites: uv0 and clut, uv1 and tpage, uv2, uv3
 
 #define GTE_DPCS() __asm__ volatile("nop\n\tnop\n\t.word 0x4A780010")
@@ -84,7 +84,10 @@ static inline int OtZ07(int z, int lim, int len) {
 
 void ParticlesDraw(Particles *ps) {
     Camera *cam;
-    CameraLens *lens;
+    // Pinned to the original's $v0, with the matrix address below (a workaround, group D98:
+    // local alloc tries a range two slots wider first, over which the matrix address still
+    // holds $v0, and lens took $a1)
+    register CameraLens *lens asm("$2");
     int k;
     u_long *ot;
     u_long *p;
@@ -107,31 +110,27 @@ void ParticlesDraw(Particles *ps) {
     }
     e = ps->m_items;
     cam = gCamera;
-    // Workarounds (group D73): the rotation's load in a do { } while (0), and the
-    // sprite's tag and the far colour's load below; the matrix address then takes the
-    // original's $v0 (89 to 81 aligned with the other two).
-    do {
-        GTE_SET_ROT_VA(&cam->m_view);
-    } while (0);
-    do {
-        lens = cam->m_lens;
-    } while (0);
+    // The matrix address pinned to $v0 as well (group D98; the do { } while (0) group D73
+    // had around the rotation is no longer needed)
+    {
+        register MATRIX *mv asm("$2") = &cam->m_view;
+
+        GTE_SET_ROT_VA(mv);
+    }
+    lens = cam->m_lens;
     k = lens->m_1C << 16;
     {
-        // The Z scale factors in ParticlesDrawStreaks' shape (the `<< 11` first), with a
-        // workaround: the lens's m_14 pinned to $a0, the original's (104 to 98 aligned, group D19).
-        register int w asm("$4") = lens->m_14;
-        // h pinned to the original's $a1 (a workaround, group D81: free it takes $a3)
-        register int h asm("$5") = w << 11;
+        // The Z scale factors in ParticlesDrawStreaks' shape (the `<< 11` first; groups D19 and
+        // D81's pins on w and h are no longer needed since group D98)
+        int w = lens->m_14;
+        int h = w << 11;
 
         GTE_SET_ZSF(k / ((w << 12) + h), k / (w << 13));
     }
-    do {
-        len = gOtBuffer->m_len;
-        cx = cam->m_pos.vx;
-        ot = gOt;
-        p = (u_long *)gPacketNext;
-    } while (0);
+    len = gOtBuffer->m_len;
+    cx = cam->m_pos.vx;
+    ot = gOt;
+    p = (u_long *)gPacketNext;
     cy = cam->m_pos.vy;
     cz = cam->m_pos.vz;
     ot -= 50;
@@ -145,16 +144,19 @@ void ParticlesDraw(Particles *ps) {
     GTE_CTC2(0, 28);
     spr = D_800CC030;
     last = 0;
-    for (; i != 0; i--, e++) {
+    for (; i != 0; e++, i--) {
         ParticleDef *d;
         int dbl;
         u_long *q, *p0, *q0;
-        int ws, scale, flag, age, h, sxy, sz, x, y, z, lim;
-        // Workarounds (group D79): the ramps' c and w pinned to the original's $a3. Free,
-        // w prefers $a2 (its sra's) and d, which conflicts with it, skipped $a2 for $a3
-        // (prune_preferences); with both pinned d takes the original's $a2 (81 to 66
-        // aligned, w alone 92)
-        register int w asm("$7");
+        int scale, flag, age, y, z, lim;
+        // The height pinned to the original's $v1 (a workaround, group D98): with $v1 taken
+        // over the second arm's MULSHIFT, its result and temporary take the original's
+        // $a0/$a2, and e (which the temporary's $a2 conflicts with) the original's $t0
+        register int h asm("$3");
+        // A workaround (group D79): the ramps' c pinned to the original's $a3, so d takes
+        // the original's $a2. w was pinned too until group D98: free again (it is also the
+        // screen position, global), x's sign extension's temporary no longer ties to it
+        int w;
         register int c asm("$7");
 
         if (!e->m_life) {
@@ -168,9 +170,15 @@ void ParticlesDraw(Particles *ps) {
         // would fold it back into q (98 to 89 aligned, group D70).
         OPAQUE(q0);
         {
-            int ax = e->m_pos.vx - cx;
-            int ay = e->m_pos.vy - cy;
-            int az = e->m_pos.vz - cz;
+            // The position's three loads first (group D98): cx's reload then follows them, as
+            // the original's
+            int ax = e->m_pos.vx;
+            int ay = e->m_pos.vy;
+            int az = e->m_pos.vz;
+
+            ax -= cx;
+            ay -= cy;
+            az -= cz;
 
             ax >>= 5;
             ay >>= 5;
@@ -202,9 +210,7 @@ void ParticlesDraw(Particles *ps) {
         // tag takes the original's $v0 and the 0x200000 $t7, and the second sprite's tag is
         // stored before the sum (free, the constant took $v0 and the tag $t7; 59 to 47 aligned)
         int tag = 0x9000000;
-        do {
-            p[0] = tag;
-        } while (0);
+        p[0] = tag;
         p[3] = uv0;
         p[5] = tp;
         p[7] = uv2;
@@ -226,14 +232,19 @@ void ParticlesDraw(Particles *ps) {
         // The colour a variable of its own, in the original's $v1 (a workaround, group D79:
         // pinned, 62 to 59 aligned with the shifts in this order; free it takes $v0)
         register int col asm("$3") = d->m_38;
-        do {
-            GTE_LWC2(6, 0x34, d);
-        } while (0);
+        GTE_LWC2(6, 0x34, d);
         {
             int fb = (col >> 12) & 0xFF0;
-            int fg = (col >> 4) & 0xFF0;
-            int fr = (col << 4) & 0xFF0;
+            int fg;
+            int fr;
 
+            // A workaround (group D98): fg's shift and fr in a do { } while (0) and fg's
+            // mask after it, for the original's order (sra, sll, and fr's mask first)
+            do {
+                fg = col >> 4;
+                fr = col << 4 & 0xFF0;
+            } while (0);
+            fg &= 0xFF0;
             GTE_CTC2(fr, 21);
             GTE_CTC2(fg, 22);
             GTE_CTC2(fb, 23);
@@ -241,9 +252,7 @@ void ParticlesDraw(Particles *ps) {
         GTE_MTC2((u16)e->m_alpha, 8);
         GTE_DPCS();
         GTE_SWC2(22, 4, p0);
-        do {
-            lim = len - 5;
-        } while (0);
+        lim = len - 5;
         if (dbl) {
             GTE_SWC2(22, 4, q0);
         }
@@ -251,30 +260,41 @@ void ParticlesDraw(Particles *ps) {
         if (age < d->m_mid) {
             c = MULSHIFT(e->m_a.m_step[0], age, e->m_a.m_shift[0]);
             w = scale * (d->m_a[0] + c) >> 15;
-            h = d->m_b[0] + MULSHIFT(e->m_b.m_step[0], age, e->m_b.m_shift[0]);
+            // loaded into the pinned h, so the MULSHIFT's result takes $a0 (group D98)
+            h = d->m_b[0];
+            h += MULSHIFT(e->m_b.m_step[0], age, e->m_b.m_shift[0]);
         } else {
-            age -= d->m_mid;
-            c = MULSHIFT(e->m_a.m_step[1], age, e->m_a.m_shift[1]);
+            // The age past the middle a block-local (group D98): local alloc gives it
+            // $a1, so the last MULSHIFT's temporary (an earlyclobber, a1 an input dying
+            // there) skips $a1 for the original's $a2
+            int a2 = age - d->m_mid;
+
+            c = MULSHIFT(e->m_a.m_step[1], a2, e->m_a.m_shift[1]);
             w = scale * (d->m_a[1] + c) >> 15;
             // the sum into the load's variable, and the scaled height into scale (group D81): the
             // step and shift take the original's $t7 and $s1, the scaled value scale's $t2
             h = d->m_b[1];
-            h += MULSHIFT(e->m_b.m_step[1], age, e->m_b.m_shift[1]);
+            h += MULSHIFT(e->m_b.m_step[1], a2, e->m_b.m_shift[1]);
         }
-        scale = scale * h >> 15;
-        ws = w >> 1;
-        GTE_MFC2(sxy, 14);
-        GTE_MFC2(sz, 19);
-        y = sxy >> 16;
-        GTE_MTC2(sz, 17);
-        GTE_MTC2(sz, 18);
-        x = (short)sxy;
+        // The variables reused (group D98), as the original's registers show: the product
+        // and the half width in the pinned h ($v1), the screen position and its x in w
+        // ($a3, global: x's temporary then takes $v0), the depth in z ($a2, where the OT's
+        // z goes)
+        h = scale * h;
+        scale = h >> 15;
+        h = w >> 1;
+        GTE_MFC2(w, 14);
+        GTE_MFC2(z, 19);
+        y = w >> 16;
+        GTE_MTC2(z, 17);
+        GTE_MTC2(z, 18);
+        w = (short)w;
         GTE_AVSZ3();
         {
-            int x0 = (x - ws) & 0xFFFF;
+            int x0 = (w - h) & 0xFFFF;
             int y0 = (y - scale) << 16;
             int a = x0 | y0;
-            int x1 = (x + ws) & 0xFFFF;
+            int x1 = (w + h) & 0xFFFF;
             int b = x1 | y0;
             int y1 = y << 16;
             int cc = x1 | y1;
