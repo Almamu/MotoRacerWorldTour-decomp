@@ -908,40 +908,13 @@ void func_80096E28(void *e, Vector3 *out, int shift);
 // chunk_44's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
 void MatRotationSV_44(MATRIX *m, SVECTOR *a);
 void func_80068B60(Model43 *m, Grid43 *g, Own43 *o);
+// VecAddTo as a void function (D88): declared returning its pointer, the call sets $v0, which
+// keeps x, w's first copy's pointer out of $v0 in local alloc (the original's $v0)
+void VecAddTo43(Vector3 *d, Vector3 *a, Vector3 *b) asm("VecAddTo");
 }
 
-#ifdef NON_MATCHING
-// 157 aligned (group D14, from 162: the height map read through a pointer to the position). Left:
-// the original hoists five stack addresses out of the loop and spills them (0xF0-0x104), reads
-// the cell's kind with lb, and copies the cell into a second register (docs/matching).
-// Group D34 (158 aligned, 443 -> 337 off by position, 466 built as the original): the frame and
-// every slot the original's. The turn's matrices written in place (as Turn43, the inline, their
-// slots were right but the blocks around them weren't), the first probe v in the loop body's
-// scope, the wall's n, p declared in that order and n passed by value itself, and the wheels'
-// x, w in a block after the turn. Left: in place, every stack address passed to a call is
-// hoisted (the original hoists q.t, f.t, x, w and the wheels' n, and passes the rest fresh),
-// 0x1000 is hoisted but loses its register ($fp) to the 1, and the cell's copy.
-// Group D44 (158 -> 135 aligned, 464 built): f's block opened before the m_44C block, with
-// f.t's pointer ft set there and passed to both VecAdds (see there). The other hoisted
-// addresses are still ours, not the original's.
-// Group D59 (135 -> 101 aligned, 465 built): the wheels' two blocks inside the x, w block, the
-// second nested in the first, with n declared before v (n 0x78, v 0x88, n 0x98, v 0xA8: the
-// original's slots), their n.vy stored through a pointer (the original's hoisted &n, spilled to
-// 0x100 and 0x104), and both products through MulR43, so &r, &t, &q, &s, &f there are passed
-// fresh and 0x1000 gets $fp. Left: &r, &t, &s and &q are still hoisted for the MatRotationSV_44s
-// and the VecAdds (through RotSV43-style inlines too they're fresh, but the registers move,
-// 133-157), and ft is no longer hoisted (the original's 0xF8). Then 101 -> 90 aligned (466
-// built, the original's length): the ground test as m_64.vy > m_324, so vy is loaded first.
-// Group D80b (90 -> 82 aligned): the translations through an accessor (MatT43), r.t inside AddT43,
-// x's first two calls through XfT43 and its last two through px, w.vz through pw: x and w get
-// the original's registers and slot (w $s4). Left: ft in $s0 (the original spills it to 0xF8)
-// and &t, &s hoisted for their rotations (the original's are fresh), see docs/matching.
-// Group D80c (82 -> 46 -> 52 aligned, 465 -> 466 built, 332 -> 134 off by position): the
-// rotations through TRot43, f.t through MatT43 at both VecAdds (no variable), the floor's and
-// first wheel's copy one c, the first wheel's cell set at f's top, the kind read first: every
-// saved register and spill slot the original's. Left: pos's register for the height map (the
-// original's $s2), the first wheel's cell = 0 (the original's at the turn's end) and its copy,
-// the m_44C block's and the rotations' store order, and the x, w block's scheduling.
+// Matched in group D88 from D80c's 52 aligned; the shapes each pass found are in docs/matching
+// (issue-44-langimg-chunk43.md, groups D14 to D88).
 
 // A product and its translation's rotation, as an inline: the matrices' addresses passed in are
 // substituted at each use, so each call gets them fresh (the original's), not one pseudo per
@@ -1056,19 +1029,23 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o) {
                 m->m_36C = 0;
             }
             // The cell's kind read into a variable first (D80c): the original's lb, before the
-            // height map's pointer (without the do, 464 built)
+            // height map's pointer
             kind = m->m_220->m_00->m_04;
-            do {
-                h = o->m_C64;
-            } while (0);
+            h = o->m_C64;
             p = h->m_00[h->m_20[kind & 7] & 7];
+            // pos set before the branch (D88): CSE folds vx's read into 0x64($s1), but vz's stays
+            // through pos (in another block, combine can't fold it), the original's $s2, set in
+            // the bnez's slot
+            Vector3 *pos = &m->m_64;
             if (!p) {
                 d = 0;
             } else {
-                Vector3 *pos = &m->m_64;
-
                 do {
-                    d = (p[((pos->vx >> 9) & 0x3F) + ((pos->vz >> 3) & 0xFC0)] - 0x80) << 2;
+                    // x first, then z + x: the sum takes z's register, as the original's (D88)
+                    int x = (pos->vx >> 9) & 0x3F;
+                    int z = (pos->vz >> 3) & 0xFC0;
+
+                    d = (p[z + x] - 0x80) << 2;
                 } while (0);
             }
             m->m_64.vy += d;
@@ -1091,10 +1068,10 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o) {
         }
         {
             MATRIX f;
-            // The first wheel's cell, set here (D80c): live across the turn, it ranks under the
-            // copy and the wheel's other pseudos and takes the original's $s3, which moves w, v, g,
-            // the 1 and 0x1000 to the original's $s4-$fp
-            Cel43 *cell = 0;
+            // The first wheel's cell, set at the turn's end (D80c, D88): live across x, w's block,
+            // it ranks under the copy and the wheel's other pseudos and takes the original's $s3,
+            // which moves w, v, g, the 1 and 0x1000 to the original's $s4-$fp
+            Cel43 *cell;
             {
                 int a = m->m_44C;
                 int prev = m->m_440;
@@ -1120,15 +1097,18 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o) {
                     MATRIX s;
                     SVECTOR e3;
 
-                    e1.vx = 0;
+                    // Each angle read before its vector's stores (D88): sched1 then has it, and the
+                    // rotation's &r, ahead of the m_44C block's and the zeros' stores (the original's)
                     {
                         int y = m->m_29C;
 
+                        e1.vx = 0;
                         e1.vy = y;
+                        e1.vz = 0;
                     }
-                    e1.vz = 0;
                     TRot43(&r, &e1);
-                    r.t[2] = r.t[1] = r.t[0] = 0;
+                    // t[2] stored first, as the original's (D88)
+                    r.t[0] = r.t[1] = r.t[2] = 0;
                     {
                         int x = m->m_298;
 
@@ -1137,24 +1117,29 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o) {
                     e2.vy = 0;
                     e2.vz = 0;
                     TRot43(&t, &e2);
-                    t.t[2] = t.t[1] = t.t[0] = 0;
+                    t.t[0] = t.t[1] = t.t[2] = 0;
                     MulR43(&r, &t, &q);
                     AddT43(MatT43(&q), &r);
-                    e3.vx = 0;
-                    e3.vy = 0;
                     {
                         int z = m->m_2A0;
 
+                        e3.vx = 0;
+                        e3.vy = 0;
                         e3.vz = -z;
                     }
                     TRot43(&s, &e3);
-                    s.t[2] = s.t[1] = s.t[0] = 0;
+                    s.t[0] = s.t[1] = s.t[2] = 0;
                     MulR43(&q, &s, &f);
                     // f.t through the accessor at both of its VecAdds, no variable (D80c): loop.c
                     // hoists and matches the two (the original's 0x3C spilled at 0xF8, its pseudo
                     // made after q.t's, so its slot is after q.t's 0xF4), and the VecRotateGte's
                     // f.t before them stays fresh
+                    // The first wheel's cell = 0 here, kept there by an empty asm (D88): sched1 would
+                    // sink it past x, w's last use of &m_64 ($s2), and the cell would take $s2; the
+                    // original's is in VecAdd's delay slot, in $s3
+                    cell = 0;
                     VecAdd(MatT43(&f), MatT43(&q));
+                    DELAY_SLOT_BARRIER();
                 }
                 {
                     Vector3 x, w;
@@ -1168,9 +1153,10 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o) {
                     XfT43(&f, &w, &x, MatT43(&f));
                     px = &x;
                     VecSubTo(&w, &m->m_64, px);
-                    VecCopy43(&m->m_234, &w);
-                    VecAddTo(&w, &m->m_64, px);
-                    VecCopy43(&m->m_240, &w);
+                    // Both copies load x, y, z before their stores (D88), the original's
+                    VecCopyL43(&m->m_234, &w);
+                    VecAddTo43(&w, &m->m_64, px);
+                    VecCopyL43(&m->m_240, &w);
                     // The wheels' floors in x, w's block, the second wheel's nested in the first's,
                     // n before v: their locals then take the original's slots (0x78-0xB4)
                     {
@@ -1183,6 +1169,9 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o) {
                             cell = &g->m_04[k];
                         }
                         c = cell;
+                        // The copy kept (D88): CSE would replace c with cell, and the original
+                        // keeps both ($s3, $s2)
+                        OPAQUE(c);
                         if (!c) {
                             // n.vy through a pointer: the original's hoisted &n
                             Vector3 *pn = &n;
@@ -1241,9 +1230,6 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o) {
         m = (Model43 *)m->m_1B4.m_next->m_bike;
     } while (KIND43(m->m_54->m_flags) == 2 && own != m->m_54);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_43", func_80068B60);
-#endif
 
 int func_800692A8(Model43 *m, Track *t) {
     return t->m_lists[m->m_1B4.m_sec1].m_lines[m->m_1B4.m_lane][m->m_1B4.m_pt1].m_0F != 0;

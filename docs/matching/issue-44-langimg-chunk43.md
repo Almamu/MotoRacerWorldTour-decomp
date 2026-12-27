@@ -829,3 +829,46 @@ after the `m_44C` block: the original's six hoisted addresses, 119):
   copy (`cell` and `c` share `$s3`), the `m_44C` block's and the
   rotations' store order, and the `x, w` block's scheduling around
   `VecAddTo`.
+
+## Group D88: `func_80068B60` (52 aligned to a match)
+
+From D80c's 52 (466 built, every saved register and spill slot the
+original's), each step measured alone and kept in this order:
+
+- **The height map's `pos` (52 to 38).** The original reads `vx` at
+  `0x64($s1)` and `vz` through `$s2`, set in the `bnez`'s slot. In ours
+  CSE folded `vx`'s read (a bare register address) and combine then
+  folded `vz`'s, the pointer's only use left, into its set. `Vector3 *pos
+  = &m->m_64;` before `if (!p)`, in the block that ends with the branch,
+  keeps it: combine doesn't cross blocks. The `bnez` round the `j` then
+  comes out as the original's (with the set in its slot, reorg no longer
+  inverts it into a `beqz`), and `h = o->m_C64;` loses its `do` (with
+  it, 469 built). A `register ... asm("$18")` pin changes nothing;
+  `OPAQUE(pos)` keeps it but the reads are scheduled apart (52-62).
+- **The index's sum (38 to 35).** `x` and `z` as locals, in that order,
+  summed `z + x`: the original's `addu $v1, $v1, $v0` (the sum in `z`'s
+  register). Written `z_part + x_part` inline, `z` is loaded first.
+- **The translations' clears (35 to 29).** `r.t[0] = r.t[1] = r.t[2] =
+  0;` (so `t[2]` first), for all three matrices.
+- **The first wheel's copy (29 to 26).** `OPAQUE(c)` after `c = cell;`:
+  CSE replaced `c` with `cell` in the wheel's block (both `$s3`); the
+  original keeps the copy in `$s2`.
+- **The first wheel's `cell = 0` (26 to 23).** Set just before the turn's
+  last `VecAdd`, as the original's (in its delay slot), with `Cel43 *cell;`
+  still declared at `f`'s top. Alone that's 96-101: sched1 sinks the set
+  to after the `x, w` block's last use of `&m->m_64` (`$s2`), and the
+  cell takes `$s2`. `DELAY_SLOT_BARRIER()` right after the `VecAdd` keeps
+  the set above the call, and reorg still puts it in the call's slot.
+- **The wheels' copies (23 to 21).** `VecCopyL43` (all three loads, then
+  the stores) for `m_234` and `m_240`, where `VecCopy43` interleaved
+  them. With both, the first copy's pointer took `$v1` (the original's
+  `$v0`) and the second copy's values moved one register up: `VecAddTo`
+  is declared returning `Vector3 *`, so its call sets `$v0`, and local
+  alloc's stretched lifetime for the pointer reaches it. `VecAddTo43`, a
+  `void` alias of it (`asm("VecAddTo")`), 21 to 8. `VecSubTo` as `void`
+  too changes nothing.
+- **The angles read first (8 to 0).** `{ int z = m->m_2A0; e3.vx = 0;
+  e3.vy = 0; e3.vz = -z; }` and the same for `e1` (the `y` block around
+  all three stores): sched1 has the load, and `&r`'s `$a0`, above the
+  `m_44C` block's stores, as the original's (`y` in `$a2`). Without the
+  block (`e3.vz = -m->m_2A0;`) it's as before.

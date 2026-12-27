@@ -4044,6 +4044,20 @@ D71d).
   address in a pseudo, which then shares the register. Read the asm for
   which uses come from the register and which are built in place.
 
+- **A field pointer that keeps a register for its later reads, folded
+  for its first: set it in the block before.** chunk_43's
+  `func_80068B60` (group D88) reads a position's `vx` at `0x64($s1)` but
+  its `vz` at `0x8($s2)`, with `$s2 = &m->m_64` in the `bnez`'s slot.
+  CSE folds the first read through a pointer (a bare register address)
+  into the base and offset; the second, `pos + 8`, is then the pointer's
+  only use, and combine folds it too when the pointer's set is in the
+  same block. Set before the `if (!p)` (in the block that ends with the
+  branch), the pointer survives: combine works within a block. The
+  `bnez` then keeps the set in its slot and stays a `bnez` round a `j`
+  (the `d = 0` arm first), where the folded form's empty slot let reorg
+  invert it into a `beqz`. A `register ... asm` pin alone changes
+  nothing (CSE still folds the hard register's reads); `OPAQUE` keeps it
+  but costs the reads' scheduling.
 - **A pointer copied right after its load: read the member at every
   use, no local.** When the original loads a member pointer (`lw $a2,
   0x5A0($s0)`), copies it at once (`addu $a1, $a2`) and reads one field
@@ -5903,6 +5917,29 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
 ## Register allocation
 
 What's left once the instructions are right is usually register choice.
+
+**A call that returns a value nobody reads still sets `$v0`.** Declared
+returning a pointer (`Vector3 *VecAddTo(...)`), a call's RTL is `(set
+(reg v0) (call ...))`, so `$v0` is born at the call even when the result
+is dropped. With sched2 on, local alloc tries each quantity over a
+lifetime stretched by one insn each way, so a value that dies just
+before the call can't have `$v0`. chunk_43's `func_80068B60` (group
+D88): the copy before `VecAddTo` kept its pointer in `$v1` (the
+original's `$v0`), and the next copy's values each moved one register up.
+A local alias declared `void` (`void VecAddTo43(Vector3 *, Vector3 *,
+Vector3 *) asm("VecAddTo");`, as chunk_28's `func_800499DC_3`) gave the
+original's registers, 21 aligned to 8.
+
+**A set sched1 sinks to the end of its block: an empty asm after the
+next call.** A pseudo set to a constant with nothing after it in its
+block depending on it is placed as late as its block allows, and its
+life (and so its priority and register) shrinks with it. chunk_43's
+`func_80068B60`: the first wheel's `cell = 0`, in the original in the
+delay slot of the turn's last `VecAdd` and so live across the next
+block's use of `&m->m_64` (`$s2`), went past that use, and took `$s2`.
+`cell = 0; VecAdd(...); DELAY_SLOT_BARRIER();` keeps it above the call,
+and reorg still takes it for the call's slot (the barrier only stops
+reorg looking past it, after the call).
 
 **An asm's temporaries one register up: give it an unused output.**
 Local alloc hands an asm's early-clobber outputs the lowest registers
