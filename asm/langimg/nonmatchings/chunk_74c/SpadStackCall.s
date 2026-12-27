@@ -1,6 +1,6 @@
-nonmatching func_800A7034, 0x50
+nonmatching SpadStackCall, 0x50
 
-glabel func_800A7034
+glabel SpadStackCall
     /* 95844 800A7034 21108000 */  addu       $v0, $a0, $zero
     /* 95848 800A7038 2120A000 */  addu       $a0, $a1, $zero
     /* 9584C 800A703C 2128C000 */  addu       $a1, $a2, $zero
@@ -21,4 +21,4 @@ glabel func_800A7034
     /* 95888 800A7078 00000000 */  nop
     /* 9588C 800A707C 0800E003 */  jr         $ra
     /* 95890 800A7080 00000000 */   nop
-endlabel func_800A7034
+endlabel SpadStackCall

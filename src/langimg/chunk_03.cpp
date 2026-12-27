@@ -2412,7 +2412,7 @@ extern u16 D_800CB014;
 extern int D_800D49A4;
 extern s8 D_800C9D74;
 extern short gTanTable[]; // tangents by angle
-int func_800A6FA0(int a, int b, int c);
+int MulDiv64(int a, int b, int c);
 }
 
 static inline void VecSet05(Vector3 *v, int x, int y, int z) {
@@ -2452,7 +2452,7 @@ void FrustumSetView(Frustum *r, int a, int b, int c, int d) {
         } else {
             k = 0x100;
         }
-        v = (a + func_800A6FA0(a, k, 0x100)) / 2;
+        v = (a + MulDiv64(a, k, 0x100)) / 2;
         v = CLAMP05(v, ((r->m_158 + r->m_164 * 3) << 12) + 0x14000, r->m_farMax + r->m_farMax / 2);
         m = r->m_farMax;
         if (gRace->m_304) {

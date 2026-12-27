@@ -1222,7 +1222,6 @@ extern int D_800C860C; // each point's distance, 11 per section
 void func_80073AA0(void *g, int k, int *lo, int *hi);
 Ent49 *func_8007345C(Pool49 *p, Rng49 *r);
 int func_8007351C(Pool49 *p);
-int func_800A6FA0(int a, int b, int c);
 // func_80072D80 (above) as this part calls it
 void func_80072D80_49(Ent49 *o, int f) asm("func_80072D80");
 int func_80074270(Pool49 *g, Who49 *b, Track *c);
@@ -1395,9 +1394,9 @@ void func_800736BC(Pool49 *p, Who49 *w) {
                     dir.vz = em->m[2][2];
                     VecMul(&dir, e->m_34);
                     VecShr(&dir, 12);
-                    func_800A6FA0(d1.vx, 0x1000, dist);
-                    func_800A6FA0(d1.vy, 0x1000, dist);
-                    func_800A6FA0(d1.vz, 0x1000, dist);
+                    MulDiv64(d1.vx, 0x1000, dist);
+                    MulDiv64(d1.vy, 0x1000, dist);
+                    MulDiv64(d1.vz, 0x1000, dist);
                     VecAdd(&dir, &d1);
                     if (!w->m_189) {
                         func_80062828(w, &pos, &dir, 0);
@@ -1643,7 +1642,7 @@ int func_80074270(Pool49 *g, Who49 *b, Track *c) {
                 continue;
             }
             {
-                int k = func_800A6FA0(e->m_34, e->m_34, 0x1E000) << 1;
+                int k = MulDiv64(e->m_34, e->m_34, 0x1E000) << 1;
                 int t = pos - e->m_38;
 
                 if (t < 0) {

@@ -381,12 +381,10 @@ void *memset(void *p, int c, unsigned int n);
 }
 
 extern "C" {
-void func_800AA524(int mode);  // DecDCTReset
-int func_800AA558(u_long *bs); // DecDCTBufSize
-void func_800A6A4C(void);
-void func_800A6A98(u_long *bs, u_long *buf); // DecDCTvlc
-int func_800AA600(int mode);                 // DecDCToutSync
-void func_800AC0B0(RECT *r, u_long *p);      // LoadImage
+void func_800AA524(int mode);           // DecDCTReset
+int func_800AA558(u_long *bs);          // DecDCTBufSize
+int func_800AA600(int mode);            // DecDCToutSync
+void func_800AC0B0(RECT *r, u_long *p); // LoadImage
 }
 
 /* A movie frame decoded and loaded: by strips (a bitstream each, with the
@@ -401,7 +399,7 @@ int PictureShow(WorkBuf *d, BsPicture *h, int mode, int x, int y, PictureMask *m
         int i;
 
         func_800AA524(0);
-        func_800A6A4C();
+        VlcTableLoad();
         i = 0;
         if (n) {
             int m2 = mode + 2;
@@ -416,7 +414,7 @@ int PictureShow(WorkBuf *d, BsPicture *h, int mode, int x, int y, PictureMask *m
                     RECT rc;
                     u16 *q;
 
-                    func_800A6A98(bs, (u_long *)d->m_base);
+                    VlcDecode(bs, (u_long *)d->m_base);
                     DecDCTin((u_long *)d->m_base, mode);
                     rc.w = 16;
                     rc.y = y;
@@ -480,8 +478,8 @@ int PictureShow(WorkBuf *d, BsPicture *h, int mode, int x, int y, PictureMask *m
             RECT rc;
 
             func_800AA524(0);
-            func_800A6A4C();
-            func_800A6A98(tab, (u_long *)d->m_base);
+            VlcTableLoad();
+            VlcDecode(tab, (u_long *)d->m_base);
             DecDCTin((u_long *)d->m_base, 0);
             rc.w = 16;
             rc.y = y;

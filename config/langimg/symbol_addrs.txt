@@ -431,7 +431,9 @@ SVecSubTo = 0x80099EF4; // type:func
 // keyseq.h): strings compared through a case-folding table, numbers and
 // times as text, a small vsprintf, CRC-32 (its table copied to the
 // scratchpad), a fill, the speeds in the units chosen and the button
-// sequences (the cheats). printf is the game's own, empty.
+// sequences (the cheats). printf is the game's own, empty. Hand-written:
+// MulDiv64, SpadStackCall (spadstack.h) and the VLC decoder PictureShow uses
+// (VlcTableLoad, gVlcTable, VlcDecode; picture.h).
 MemFill = 0x800A2304; // type:func
 TimeSplit = 0x800A5CD0; // type:func
 printf = 0x800A5DA4; // type:func
@@ -452,9 +454,14 @@ CrcTableReset = 0x800A6448; // type:func
 Crc32 = 0x800A645C; // type:func
 SpeedInUnits = 0x800A6850; // type:func
 KeySeqFeed = 0x800A68BC; // type:func
+VlcTableLoad = 0x800A6A4C; // type:func
+VlcDecode = 0x800A6A98; // type:func
+MulDiv64 = 0x800A6FA0; // type:func
+SpadStackCall = 0x800A7034; // type:func
 gCaseFold = 0x800BC93C;
 gCrcTableData = 0x800BCA3C;
 gCrcTable = 0x800BCE3C;
+gVlcTable = 0x800BCE44;
 gCheatSeqs = 0x800C9364;
 gCheatSeqCount = 0x800C94C4;
 gSpeedUnits = 0x800D49A8;

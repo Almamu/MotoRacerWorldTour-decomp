@@ -1,10 +1,10 @@
 /* Handwritten function */
-nonmatching func_800A6A4C, 0x4C
+nonmatching VlcTableLoad, 0x4C
 
-glabel func_800A6A4C
+glabel VlcTableLoad
     /* 9525C 800A6A4C 801F043C */  lui        $a0, (0x1F800004 >> 16)
-    /* 95260 800A6A50 0C80053C */  lui        $a1, %hi(D_800BCE44)
-    /* 95264 800A6A54 44CEA524 */  addiu      $a1, $a1, %lo(D_800BCE44)
+    /* 95260 800A6A50 0C80053C */  lui        $a1, %hi(gVlcTable)
+    /* 95264 800A6A54 44CEA524 */  addiu      $a1, $a1, %lo(gVlcTable)
     /* 95268 800A6A58 D6000834 */  ori        $t0, $zero, 0xD6
   .L800A6A5C:
     /* 9526C 800A6A5C 0000A990 */  lbu        $t1, 0x0($a1)
@@ -22,4 +22,4 @@ glabel func_800A6A4C
     /* 9529C 800A6A8C FEFF0821 */   addi      $t0, $t0, -0x2 /* handwritten instruction */
     /* 952A0 800A6A90 0800E003 */  jr         $ra
     /* 952A4 800A6A94 00000000 */   nop
-endlabel func_800A6A4C
+endlabel VlcTableLoad

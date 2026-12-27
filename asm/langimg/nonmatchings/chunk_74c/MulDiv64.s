@@ -1,7 +1,7 @@
 /* Handwritten function */
-nonmatching func_800A6FA0, 0x94
+nonmatching MulDiv64, 0x94
 
-glabel func_800A6FA0
+glabel MulDiv64
     /* 957B0 800A6FA0 C2470400 */  srl        $t0, $a0, 31
     /* 957B4 800A6FA4 02000011 */  beqz       $t0, .L800A6FB0
     /* 957B8 800A6FA8 C24F0600 */   srl       $t1, $a2, 31
@@ -43,4 +43,4 @@ glabel func_800A6FA0
   .L800A702C:
     /* 9583C 800A702C 0800E003 */  jr         $ra
     /* 95840 800A7030 00000000 */   nop
-endlabel func_800A6FA0
+endlabel MulDiv64

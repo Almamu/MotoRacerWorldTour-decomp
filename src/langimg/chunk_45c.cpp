@@ -1143,7 +1143,7 @@ struct Game46 {
     Racer46 *m_378;
 };
 extern Game46 *gRace46 asm("gRace"); // mr3.h's, as this part reads it
-int func_800A6FA0(int a, int b, int c);
+int MulDiv64(int a, int b, int c);
 }
 
 // Sounds heard from p, facing nowhere
@@ -1214,7 +1214,7 @@ void SceneSoundVoiceUpdate(SceneSoundVoice *v, int on, Vector3 *pos, u8 *who) {
                         ph = 0x800;
                     }
                     vol += (d->m_tremDepth *
-                            gSinCosTable[(ph + func_800A6FA0(el, 0x1000, per)) & 0xFFF].m_00) >>
+                            gSinCosTable[(ph + MulDiv64(el, 0x1000, per)) & 0xFFF].m_00) >>
                            12;
                 }
             }
