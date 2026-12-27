@@ -2,8 +2,7 @@
 
 A chunk (a splat c/cpp segment) is written in src/<target>/<chunk>.c(pp),
 unless it belongs to a library: then it is lib/<library>/<target>/<chunk>.c(pp)
-(docs/libraries.md). splat's linker script names src/<target>/<chunk>.o;
-tools/chunks.py relink points it at the library's object after each split.
+(docs/libraries.md). The Makefile's <target>_OBJECTS names the object.
 """
 import re
 from pathlib import Path
@@ -34,7 +33,7 @@ def library_sources(target):
 
 
 def chunk_object(target, chunk):
-    """The object a chunk builds to, as the linker script names it."""
+    """The object a chunk builds to, as the Makefile's list names it."""
     src = chunk_source(target, chunk)
     return f"build/{target}/{src.relative_to(ROOT).with_suffix('.o').as_posix()}"
 
@@ -77,6 +76,6 @@ def make_var(name):
 def link_objects(target):
     """The objects a target links, in link order, for a target linked without
     a linker script (the Makefile's <target>_OBJECTS, docs/decomp.md
-    "Linking"); None for one still linked with splat's (linker/<target>.ld)."""
+    "Linking"); None if the Makefile has no list for it."""
     v = make_var(f"{target}_OBJECTS")
     return v.split() if v is not None else None

@@ -13,9 +13,8 @@ What git holds and what it doesn't:
   visible in the tree (a function is done when its `.s` file is gone and
   its chunk's source has C for it); splat's disassembly of the data
   (`asm/*/data/`) and the hand-written text table of the game
-  (`asm/langimg/text_table.s`); and, for the game
-  only, splat's linker script and symbol lists (`linker/`; the boot
-  executable links without one, "Linking"). `make` builds both executables
+  (`asm/langimg/text_table.s`). Neither executable links with a linker
+  script ("Linking"). `make` builds both executables
   from the repository alone and checks them against
   `config/checksums.sha1`.
 - **Not tracked:** the disc (`iso/`) and the files extracted from it
@@ -24,8 +23,7 @@ What git holds and what it doesn't:
 - **Re-splitting** (after changing `config/<target>.yaml` or
   `config/<target>/symbol_addrs.txt`) needs your copy of the game in
   `extracted/`: `make split` (or `make`) runs splat then, rewrites `asm/`
-  (and the game's `linker/`) and stamps `asm/sces.stamp` or
-  `linker/langimg.stamp`; commit what changed.
+  and stamps `asm/<target>.stamp`; commit what changed.
   Without the originals the tracked outputs are used as they are, and
   `tools/chunks.py check` fails until someone re-splits.
 
@@ -387,13 +385,13 @@ the section of the nearest symbol below, which is often the wrong one).
 It replaces the word (a member access `D_800D6124.m_t`, a cast or an asm
 string included, but not a piece of a mangled name like `_vt.6Cobjet`;
 `tools/rename.py selftest` checks these) in the target's sources and headers, in
-`handwritten.txt`, in `docs/`, in `asm/` and `linker/` (what splat
+`handwritten.txt`, in `docs/`, in `asm/` (what splat
 regenerates), and in the Makefile, and moves a function's `.s` file. The Makefile matters: each chunk's
 `--small-externs` list names the globals it reaches through `$gp`, and a
 renamed global missing from its list is reached with `lui` instead, which
 changes the size of the code (#767 was 0x18 bytes off). Then `make`: with
 the game in `extracted/` it re-splits, which should change nothing but
-`linker/<target>.stamp`; commit that too.
+`asm/<target>.stamp`; commit that too.
 
 A **field** rename (lines of `FILE STRUCT OLD NEW`) goes through clangd,
 so only `STRUCT`'s member changes, not every other `m_04`. `FILE` is
@@ -536,17 +534,21 @@ header (the older chunks still have many, each with its comment):
 
 ## Linking
 
-The goal is to link as the original was linked: the objects in link order
-on `ld`'s command line, with `ld`'s own default script (only options such
-as `-Ttext`, `-e`), no linker script of ours and no symbol given an
-address by hand. The boot executable links so; the game still links with
-splat's script (below).
-
-**SCES_030.37.** The Makefile lists its objects in link order
-(`sces_OBJECTS`; `tools/chunks.py check` checks it has every chunk, in
-`config/sces.yaml`'s order) and links them with
+Both executables link as the originals were linked: the objects in link
+order on `ld`'s command line, with `ld`'s own default script (only options
+such as `-Ttext`, `-e`), no linker script of ours and no symbol given an
+address by hand. The Makefile lists each one's objects in link order
+(`langimg_OBJECTS`, `sces_OBJECTS`; `tools/chunks.py check` checks each
+list has every chunk, in `config/<target>.yaml`'s order) and links them with
 
 ```sh
+# LANGIMG.DAT
+mipsel-unknown-linux-gnu-ld -EL -N -Ttext=0x80011800 -e __SN_ENTRY_POINT --no-warn-rwx-segments \
+    -Map build/langimg.map -o build/langimg.elf <langimg_OBJECTS>
+mipsel-unknown-linux-gnu-objcopy -O binary -j .text -j .rodata -j .data -j .sdata build/langimg.elf build/langimg.img
+tools/exe_header.py dat build/langimg.elf build/langimg.img build/langimg.bin --word 0x0009F720
+
+# SCES_030.37
 mipsel-unknown-linux-gnu-ld -EL -N -Ttext=0x80133334 -e __SN_ENTRY_POINT --no-warn-rwx-segments \
     -Map build/sces.map -o build/sces.elf <sces_OBJECTS>
 mipsel-unknown-linux-gnu-objcopy -O binary -j .text -j .rodata -j .data build/sces.elf build/sces.img
@@ -554,118 +556,87 @@ tools/exe_header.py psx-exe build/sces.elf build/sces.img build/sces.bin \
     --stack 0x801FFFF0 --marker 'Sony Computer Entertainment Inc. for Europe area'
 ```
 
-- `ld` lays out each output section (`.text`, `.rodata`, `.data`, `.bss`)
-  from the objects in command-line order, so an object with only data goes
-  where its data belongs: `ctors.rodata.o` first (`__CTOR_LIST__` starts
+- `ld` lays out each output section (`.text`, `.rodata`, `.data`, `.sdata`,
+  `.bss`) from the objects in command-line order, so the objects with more
+  than one non-empty section are in the same order in each, and an object
+  with only data goes where its data belongs. The game's list is its
+  objects in `.text` order (`asm/langimg/text_table.o` first), each
+  data-only object right after the one whose data comes before it in its
+  section (`ctors.rodata.o` before chunk_01b, the first other `.rodata`;
+  `sdata_<address>.sdata.o` after the chunk before it; `bss.bss.o` last).
+  The boot executable's has `ctors.rodata.o` first (`__CTOR_LIST__` starts
   `.rodata`), the data and bss disassembly last. `-N` keeps `.data` right
   after `.rodata` (no page alignment).
 - `objcopy -j` keeps what's loaded: the ELF also has `.MIPS.abiflags`,
   `.reginfo`, `.pdr` and `.gnu.attributes`, which aren't.
-- The PS-X EXE header isn't linked: `tools/exe_header.py` writes it from
-  the ELF (the entry point, the address of `.text`, the size in whole 2 KB
-  sectors). splat's config has `[0x0, pad, header]` for it.
+- The headers aren't linked: `tools/exe_header.py` writes them from the
+  ELF (the entry point, the address of `.text`, the size in whole 2 KB
+  sectors; the game's 16-byte header ends with a word whose meaning isn't
+  known). splat's configs have `[0x0, pad, header]` for them.
 - Every name the code uses is defined by an object: the end of `.bss` the
-  startup code clears up to is `ld`'s `_end`; `$gp`, which the startup code
-  sets but nothing uses, is `D_801C0A58 - 4` in its asm (`ld`'s own `_gp`
-  is elsewhere); the BIOS's low memory (`0x80000004`) and `__main`'s
-  constructor count (1) are numbers in the startup asm, and 0x1 is
-  `ignore:true` in `symbol_addrs.txt` so splat doesn't make it a symbol in
-  the data either.
-- splat still writes its linker script on `make split`, to
-  `build/sces.splat.ld`, where nothing uses it.
+  startup code clears up to is `ld`'s `_end`; second names come from
+  `SECOND_NAME`, the pad layer's `D_800DE368` is a label of the `.bss`;
+  the BIOS's low memory (`0x80000004`) and `__main`'s constructor count
+  (1) are numbers in the startup asm, and 0x1 is `ignore:true` in the boot
+  executable's `symbol_addrs.txt` so splat doesn't make it a symbol in the
+  data either. The game's INCLUDE_ASM dependencies come from `as`, and
+  chunk_51's `.gcc_except_table` is removed from its object (the
+  Makefile's `OBJ_REMOVE`): `ld`'s own script would put it between
+  `.rodata` and `.data`, and the original's copy is in `text_table.s`.
+- splat still writes its linker scripts on `make split`, to
+  `build/<target>.splat.ld`, where nothing uses them; `make split` stamps
+  `asm/<target>.stamp`.
 
-`make sdk` links it the same way: `tools/psyq_link.py` works on the script
-splat would write for those objects and puts the result back in
-command-line order (`build/sdk/sces/sces.objects`), the SDK objects'
-`.rdata` renamed `.rodata` and the addresses read back from the original
-given with `--defsym`.
+**`$gp`.** The boot executable sets `$gp` but never uses it
+(`D_801C0A58 - 4` in its startup asm; `ld`'s own `_gp` is elsewhere). The
+game does, and the two linkers put it in different places:
 
-**LANGIMG.DAT** still links with splat's `linker/langimg.ld`, with `-e
-__SN_ENTRY_POINT`, and `linker/langimg/undefined_syms_manual.txt`, which
-now has only `_end = main_BSS_END;` (`ld`'s own script defines `_end`,
-splat's doesn't). Its header is written from the ELF like the boot
-executable's (`tools/exe_header.py dat`, from `objcopy -j .main`), every
-other name is an object's (second names with `SECOND_NAME`, the pad
-layer's `D_800DE368` a label of the `.bss`, numbers as numbers), its
-INCLUDE_ASM dependencies come from `as`, and chunk_51's
-`.gcc_except_table` is removed from its object (the Makefile's
-`OBJ_REMOVE`), as `ld`'s own script would put it between `.rodata` and
-`.data`. To link it as the boot executable is linked, it still needs:
+- **psylink**: `$gp` is the start of the small data. LIBSN's startup
+  (`SNMAIN.OBJ`, `__SN_ENTRY_POINT`) loads it with `la $gp,
+  __psyq_sdata.start` and clears from `__psyq_sbss.start` to
+  `__psyq_bss.end`. That gives the original's groups: `.data` 0x800B8734
+  to 0x800C46F0 (the head of `.data`, chunk_01b, globals.c and the PsyQ
+  libraries' data), `.sdata` 0x800C46F0 to 0x800C9F48 (the per-file data),
+  `.sbss` from 0x800C9F48, then `.bss`. Every `$gp`-relative access in the
+  game's code has an offset from 0 to 0x7830, never a negative one.
+- **`ld`**: every MIPS emulation of binutils 2.46 (`ld -V`: `elf32ltsmip`,
+  `elf32btsmip`, the n32 and 64-bit ones) sets `HIDDEN(_gp = ALIGN(16) +
+  0x7FF0)` after `.data` and `.data1`, before `.got` and `.sdata`. GPREL
+  relocations are worked out against that `_gp`. Neither a `--defsym
+  _gp=`, nor a `_gp` defined in an object, nor an implicit script given as
+  an input file overrides it: the default script's assignment comes last.
+  `-G`/`--gpsize` change only `.scommon`. With the psylink layout, `ld`'s
+  `_gp` is 0x800CC6E0, the original's `$gp` plus 0x7FF0.
+- So the build translates psylink's convention to `ld`'s: the small data
+  is addressed from `_gp - 0x7FF0`. The Makefile's `langimg_MASPSXFLAGS`
+  give every game object maspsx_plus.py's `--gp-bias=0x7FF0`, which writes
+  `%gp_rel(sym+0x7FF0)` where maspsx writes `%gp_rel(sym)`; the startup
+  (`asm/langimg/nonmatchings/lib_00/__SN_ENTRY_POINT.s`, `extract:False` in
+  `symbol_addrs.txt` so splat leaves the edit alone) loads `la $gp, _gp -
+  0x7FF0`. No `.s` file in `asm/` or `lib/` has a `$gp`-relative access, so
+  those are the only places. The addend is in the instruction (REL
+  relocations), so it has to stay under 0x8000: every access is to a global
+  symbol plus at most 8, and a static small variable (relocated against its
+  section) would be a relocation overflow from `as`. The base follows the
+  data in a shifted link too. (The other way, making `ld`'s rule land on
+  0x800C46F0, needs `.data` to end at 0x800BC700, inside `gTanTable`
+  (0x800BA884 to 0x800BC884, `src/langimg/globals.c`): the table cut in
+  two, a sign the original wasn't laid out that way.)
+- The per-file data is `.sdata`: maspsx_plus.py's `--data-as-sdata` (in
+  `langimg_MASPSXFLAGS` too, but for globals.c and chunk_01b, whose data
+  comes before `$gp`) writes each file's data, GCC's `.sdata` and `.data`,
+  as one `.sdata` section, and splat's segments from 0x800C46F0 are
+  `.sdata` (a chunk's) and `sdata` (the disassembly). `.bss` is one object;
+  there's no `.sbss`: where psylink's ended isn't known, and no address
+  depends on it.
 
-1. **`_gp`.** The two linkers put `$gp` in different places.
-   - **psylink**: `$gp` is the start of the small data. LIBSN's startup
-     (`SNMAIN.OBJ`, `__SN_ENTRY_POINT`) loads it with `la $gp,
-     __psyq_sdata.start` and clears from `__psyq_sbss.start` to
-     `__psyq_bss.end`. That gives the original's groups: `.data`
-     0x800B8734 to 0x800C46F0 (the head of `.data`, chunk_01b, globals.c and
-     the PsyQ libraries' data), `.sdata` 0x800C46F0 to 0x800C9F48 (the
-     per-file data), `.sbss` from 0x800C9F48, then `.bss`. Every
-     `$gp`-relative access in the game's code has an offset from 0 to 0x7830,
-     never a negative one.
-   - **`ld`**: every MIPS emulation of binutils 2.46 (`ld -V`: `elf32ltsmip`,
-     `elf32btsmip`, the n32 and 64-bit ones) sets `HIDDEN(_gp = ALIGN(16) +
-     0x7FF0)` after `.data` and `.data1`, before `.got` and `.sdata`. GPREL
-     relocations are worked out against that `_gp`. Neither a `--defsym
-     _gp=`, nor a `_gp` defined in an object, nor an implicit script given
-     as an input file overrides it: the default script's assignment comes
-     last. `-G`/`--gpsize` change only `.scommon`.
-   - So with the psylink layout (each per-file object's data in `.sdata`,
-     the other data in `.data`), `ld`'s `_gp` is 0x800CC6E0, the
-     original's `$gp` plus 0x7FF0. Tried with today's objects (per-file
-     `.data` renamed `.sdata`, `-N -Ttext=0x80011800 -e __SN_ENTRY_POINT`, no
-     script): every section is at the original's address and the image is
-     the same size. Only 661 words differ: 659 `$gp`-relative accesses, each
-     off by 0x7FF0, and the startup's `la $gp, _gp`.
-   - That leaves two ways to get the original's `$gp`. One is to address the
-     small data from `_gp - 0x7FF0`: the startup loads `la $gp, _gp - 0x7FF0`
-     (it's hand-written asm), and maspsx writes `%gp_rel(sym + 0x7FF0)`
-     where it writes `%gp_rel(sym)`. No `.s` file in `asm/` or `lib/` has a
-     `$gp`-relative access, so maspsx and the startup are the only places.
-     The base then follows `.data`'s end in a shifted link too. The other is
-     to make `ld`'s rule land on 0x800C46F0: `.data` ending at 0x800BC700 and
-     everything after it in `.sdata`. 0x800BC700 is inside `gTanTable`
-     (0x800BA884 to 0x800BC884, `src/langimg/globals.c`), so the table
-     would have to be cut in two, a sign the original wasn't laid out that way.
-   - The build takes the first: the Makefile's `langimg_MASPSXFLAGS` give
-     every game object maspsx_plus.py's `--gp-bias=0x7FF0` (`%gp_rel(sym +
-     0x7FF0)`; the addend is in the instruction, REL, so it must stay under
-     0x8000: every access is to a global symbol plus at most 8), the
-     startup (`asm/langimg/nonmatchings/lib_00/__SN_ENTRY_POINT.s`,
-     `extract:False` in `symbol_addrs.txt` so splat leaves it) loads `la
-     $gp, _gp - 0x7FF0`, and splat's script defines `_gp` as `D_800C46F0 +
-     0x7FF0`, where `ld`'s own will. `make sdk` links Sony's SNMAIN, which
-     loads `__psyq_sdata.start`, read back from the original (0x800C46F0).
-   - The per-file data is `.sdata`: maspsx_plus.py's `--data-as-sdata`
-     (`langimg_MASPSXFLAGS` too, but globals.c and chunk_01b), and splat's
-     `.sdata`/`sdata` segments from 0x800C46F0. `.bss` stays one object;
-     there's no `.sbss`: where psylink's ended isn't known, and nothing
-     depends on it.
-2. **One command-line order.** `ld` lays out each output section in
-   command-line order, so the objects with more than one non-empty section
-   have to be in the same order in each. Before chunk_01b's data moved to
-   0x800B8744 (#1221) the splat script's order fitted one command line,
-   and a link with `ld`'s own script (`-N -Ttext=0x80011800`) put
-   `.rodata`, `.data` and `.bss` at the original's addresses (the image
-   the same size; what differed was the `$gp`-relative accesses, `_gp`
-   being 0x800D1F40). Now chunk_01b's `.data` comes before chunk_00's and
-   chunk_01's, its `.text` after theirs. With the per-file data in
-   `.sdata` that's `.data` against `.sdata`, so it's no longer a conflict.
-   The last one was chunk_36's `.data` (`D_800C8A70`, `D_800C8A74`,
-   0x800C8A70), after chunk_37's though its `.text` is before: those words
-   are another file's (docs/data_map.md), and back in the disassembly.
-3. **Then the switch:** `langimg_LOAD := 0x80011800`, `langimg_OBJECTS` in
-   that order (`asm/langimg/text_table.o` first, the data-only objects
-   where their data goes), linked as `sces.elf` is, `objcopy -O binary
-   -j .text -j .rodata -j .data -j .sdata` (dropping `.MIPS.abiflags`,
-   `.reginfo`, `.pdr`, `.gnu.attributes`), `tools/exe_header.py dat`;
-   `config/langimg.yaml`'s `ld_script_path` to `build/`,
-   `ld_gp_expression` gone, the stamp to `asm/langimg.stamp`
-   (`tools/chunks.py` picks it once `langimg_OBJECTS` exists), and
-   `linker/` deleted. `tools/shift_test.py`, `psyq_link.py` and
-   `sdk_build.sh` follow the Makefile's list already; they'll need
-   `.sdata` (and `.sbss`) where they name `.data` and `.bss`
-   (`psyq_link.SECTIONS`, `sdk_build.sh`'s `objcopy -j`, the shift test's
-   `layout`).
+`make sdk` links both the same way: `tools/psyq_link.py` works on the
+script splat would write for the Makefile's objects (each in `.text`,
+`.rodata` and the data sections it has) and puts the result back in
+command-line order (`build/sdk/<target>/<target>.objects`), the SDK
+objects' `.rdata` renamed `.rodata` and the addresses read back from the
+original given with `--defsym`. The game's SDK build links Sony's SNMAIN,
+which loads `$gp` from `__psyq_sdata.start`, read back as 0x800C46F0.
 
 ## Shifting
 
@@ -676,14 +647,12 @@ number, so that it follows. `make shift` (`tools/shift_test.py`, after a
 build) checks it: it links each executable again three times, with padding
 inserted early in `.text` (after its first object), at the start of
 `.data` and at the start of `.bss`, and compares each with the normal
-build. The boot executable is linked as the Makefile does with a padding
-object in the list (after the first object with `.text`, before the first
-with `.data` or `.bss`); the game with a copy of splat's script with
-`. += PAD;` there. An address at or past the padding should move by its size;
+build. Each is linked as the Makefile does with a padding object in the
+list (after the first object with `.text`, before the first with `.data`
+or `.bss`). An address at or past the padding should move by its size;
 it lists every one that didn't:
 
-- `symbol`: a symbol that stayed put, a fixed address in a linker script
-  (`_gp`, `undefined_syms_*.txt`);
+- `symbol`: a symbol that stayed put (a `--defsym`, a second name);
 - `word` / `word?`: a word of data equal to an address that didn't move, a
   pointer splat left as a number (`word?` when it points inside an object,
   which may be bytes that only look like an address);
@@ -704,9 +673,9 @@ the first two change every moved address's `%hi`, the last stays within
 `$gp`'s reach of the small `.bss`). It exits 1 while anything is reported;
 CI doesn't run it.
 
-For it to pass, the game's `_gp` is a symbol (`ld_gp_expression` in
-`config/langimg.yaml`: the first word of its small data), every name is an
-object's (above; `_end` is `main_BSS_END`), and a pointer in
+For it to pass, the game's `$gp` follows its small data (`_gp - 0x7FF0`,
+"Linking"; the tool takes the bias from `langimg_MASPSXFLAGS`), every name
+is an object's or `ld`'s (above), and a pointer in
 data has to be a symbol: where splat left one as a number (a table of
 pointers into strings it has no labels for, a word at an odd offset), a
 `symbol_addrs.txt` entry for the address it points at gives it one. A
@@ -725,9 +694,7 @@ padding.
 | Path                           | What                                                  |
 |--------------------------------|-------------------------------------------------------|
 | `config/<target>.yaml`         | splat config: the chunks, the `.rodata` split, the data |
-| `linker/`                      | the game's: splat's linker script, symbol lists and the stamp of the config they came from |
-| `linker/langimg/undefined_syms_manual.txt` | `_end`, which splat's linker script doesn't define ("Linking") |
-| `asm/sces.stamp`               | the boot executable's config its tracked `asm/` came from (it has no `linker/`) |
+| `asm/<target>.stamp`           | the config (yaml and `symbol_addrs.txt`) the tracked `asm/` came from |
 | `config/<target>/symbol_addrs.txt` | known symbols                                     |
 | `config/checksums.sha1`        | SHA-1 of the originals, checked against `build/*.bin` |
 | `src/<target>/`                | one source file per chunk of the executable's own code |

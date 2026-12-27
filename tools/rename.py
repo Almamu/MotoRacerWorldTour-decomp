@@ -18,12 +18,12 @@ starts a comment). For each symbol it:
   in the target's sources and headers (src/, include/, lib/; INCLUDE_ASM
   lines included), in config/<target>/handwritten.txt, in the Makefile (the `--small-externs` lists: a small
   global missing from its chunk's list is reached with lui, not $gp, and the
-  build is off by bytes), in asm/<target>/ and linker/<target>* (what the
-  next split regenerates, so the build links without one), and in docs/;
+  build is off by bytes), in asm/<target>/ (what the next split
+  regenerates, so the build links without one), and in docs/;
 - moves a function's .s file under asm/<target>/nonmatchings/.
 
 Then run `make`: with the original in extracted/, it re-splits (the
-symbols changed); commit asm/, linker/ and linker/<target>.stamp. A
+symbols changed); commit asm/ and asm/<target>.stamp. A
 re-split that changes more than the textual rename did means something the
 rename missed. Without the game, tools/chunks.py check reports the stamp as
 out of date until someone re-splits.
@@ -175,8 +175,6 @@ def target_files(target):
     yield ROOT / "Makefile"
     yield ROOT / "config" / target / "handwritten.txt"
     yield from (p for p in (ROOT / "asm" / target).rglob("*.s"))
-    yield from (p for p in (ROOT / "linker").glob(f"{target}*") if p.is_file())
-    yield from (p for p in (ROOT / "linker" / target).glob("*") if p.is_file())
     yield from (p for p in (ROOT / "docs").rglob("*.md"))
     yield ROOT / "CONTRIBUTING.md"
     yield ROOT / "README.md"
@@ -280,7 +278,7 @@ def rename_symbols(target, renames, section):
         for t in TARGETS:
             if t != target and any((ROOT / "asm" / t).rglob(f"{old}.s")):
                 print(f"warning: {t} has a {old} too: check the docs/ changes")
-    print("now run `make` (it re-splits with the game in extracted/) and commit asm/ and linker/")
+    print("now run `make` (it re-splits with the game in extracted/) and commit asm/")
 
 
 def read_map(path, width):

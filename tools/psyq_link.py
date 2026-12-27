@@ -27,14 +27,15 @@ address the original has, the data staying in the disassembly. So are the
 functions of objects not found whole that are found alone
 (psyq_match.function_matches), each run of them cut out of its object.
 
-A target linked without a linker script (the Makefile's <target>_OBJECTS,
-docs/decomp.md "Linking") is worked on as the script splat would write for
-its objects (script_of), and the result put back in command-line order.
+Both targets link without a linker script (the Makefile's <target>_OBJECTS,
+docs/decomp.md "Linking"): each is worked on as the script splat would
+write for its objects (script_of), and the result put back in command-line
+order.
 
 Writes, under OUTDIR:
-  <target>.ld          the linker script, from linker/<target>.ld
-  <target>.objects     for a target linked without one: the objects in link
-                       order, for ld's own script (command_line)
+  <target>.ld          that script, with the SDK objects in
+  <target>.objects     the objects in link order, for ld's own script
+                       (command_line)
   <target>_syms.ld     the addresses of symbols the SDK objects refer to by
                        names this build doesn't define, read back from the
                        original executable at their relocations, and of
@@ -626,21 +627,25 @@ def code_labels(path):
     return out
 
 
-SECTIONS = (".text", ".rodata", ".data", ".bss")
+SECTIONS = (".text", ".rodata", ".data", ".sdata", ".sbss", ".bss")
 
 
 def script_of(target):
-    """linker/<target>.ld, or for a target linked without a linker script
-    the lines splat's would have for its objects: each in every section, but
-    the data disassembly (asm/<target>/data/<name>.<section>.o) in its own."""
+    """The lines splat's linker script would have for the Makefile's
+    objects: each in .text and .rodata and in the data sections it has
+    (an empty one would tie its order to the others' for nothing: the game's
+    per-file data is .sdata, after the libraries' .data), but the data
+    disassembly (asm/<target>/data/<name>.<section>.o) in its own."""
     objects = paths.link_objects(target)
-    if objects is None:
-        return (ROOT / "linker" / f"{target}.ld").read_text()
     lines = []
     for sec in SECTIONS:
         for o in objects:
             own = re.search(r"/asm/[^/]+/data/.*(\.\w+)\.o$", o)
-            if not own or own.group(1) == sec:
+            if own:
+                keep = own.group(1) == sec
+            else:
+                keep = sec in (".text", ".rodata") or elf(ROOT / o)[1].get(sec, (0, 0))[1] > 0
+            if keep:
                 lines.append(f"        {o}({sec});")
     return "\n".join(lines) + "\n"
 
@@ -668,13 +673,6 @@ def command_line(script):
         order.append(o)
         done.add(o)
     return order
-
-
-def gp_value(target):
-    if paths.link_objects(target) is not None:
-        return None
-    m = re.search(r"_gp = (0x[0-9A-Fa-f]+);", (ROOT / "linker" / f"{target}.ld").read_text())
-    return int(m.group(1), 16) if m else None
 
 
 def references(target, names):
@@ -714,7 +712,7 @@ def main():
     target, match_json, outdir = sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3])
     path, delta, lo, hi = psyq_match.TARGETS[target]
     original = psyq_match.image(target, path)
-    gp = gp_value(target)
+    gp = None  # $gp-relative references in an SDK object: none has any (-G0)
     found = json.loads(match_json.read_text())[target]
     psyq = ROOT / "tools" / "psyq" / "elf"
 
@@ -1021,8 +1019,7 @@ def main():
             ld = ld.replace(line, "\n".join(out).lstrip())
     outdir.mkdir(parents=True, exist_ok=True)
     (outdir / f"{target}.ld").write_text(ld)
-    if paths.link_objects(target) is not None:
-        (outdir / f"{target}.objects").write_text("".join(f"{o}\n" for o in command_line(ld)))
+    (outdir / f"{target}.objects").write_text("".join(f"{o}\n" for o in command_line(ld)))
 
     # Symbols: the skipped functions' and cut labels' names at their
     # addresses (other code refers to them by those: the jump tables left
