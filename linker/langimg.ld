@@ -372,7 +372,7 @@ SECTIONS
         build/langimg/src/langimg/chunk_56.o(.data);
         build/langimg/src/langimg/chunk_57.o(.data);
         build/langimg/src/langimg/chunk_58.o(.data);
-        build/langimg/asm/langimg/data/sdata_800C8B58.data.o(.data);
+        build/langimg/asm/langimg/data/sdata_800C8C0C.data.o(.data);
         build/langimg/src/langimg/chunk_59.o(.data);
         build/langimg/src/langimg/chunk_60.o(.data);
         build/langimg/src/langimg/chunk_60b.o(.data);
