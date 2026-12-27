@@ -798,6 +798,11 @@ gTrackVis = 0x800CAB68;
 CrashBodyStep = 0x80034D14; // type:func
 CrashBodyStart = 0x80034D60; // type:func
 CrashBodyMatrix = 0x800354D0; // type:func
+CrashBodyCollide = 0x80035518; // type:func
+CrashBodyContact = 0x80035904; // type:func
+CrashBodyPlace = 0x8003674C; // type:func
+CrashBodyEnd = 0x80036850; // type:func
+CrashBodyMove = 0x80036964; // type:func
 
 // The game state (chunks 71-72, include/langimg/gamestate.h): gGameState
 // (0x1744 bytes), its settings and championships' progress (the 0x154 bytes

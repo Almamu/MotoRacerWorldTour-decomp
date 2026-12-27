@@ -2828,7 +2828,7 @@ void func_80061510(Ply40 *p, Cobjet *o);
 void func_80061540(Cobjet *o, int n, int *parts);
 void func_800623DC(Ply40 *p);
 extern short gAcosTable[]; // angles by cosine
-void func_80036850(void *a);
+void CrashBodyEnd(void *a);
 // VecSubTo returns its destination; func_80062440 was built against a void declaration
 void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
 void MotoPutBack(Obj40 *o);
@@ -3328,7 +3328,7 @@ void func_80062440(Ply40 *b) {
     b->m_318 = 0;
     b->m_320 = b->m_321;
     b->m_322 = b->m_323;
-    func_80036850(b->m_190);
+    CrashBodyEnd(b->m_190);
     m = b->m_30;
     if (*(s8 *)&m->m_59) {
         CModuleMr3 *g = gRace;

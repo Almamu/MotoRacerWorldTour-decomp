@@ -86,7 +86,7 @@ small globals (`D_800C75F6`, `D_800C75F7`, `D_800CB410`).
   inline function whose own local is the model's position (`Cams39`), so
   its address is computed again for each of the two calls (#289's
   finding), and the channel at 0x100 reached through an inline accessor
-  (`Chan39Of`), as chunk_18's `func_80036850`.
+  (`Chan39Of`), as chunk_18's `CrashBodyEnd`.
 
 ## Group 3, wave 4
 
