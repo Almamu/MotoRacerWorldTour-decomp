@@ -50,7 +50,7 @@ the first field, and a second pointer to `h` did not change it.
 
 | Function | State | Notes |
 |---|---|---|
-| `ParticlesDraw` | parked | the particles drawn as sprites: registers (172 aligned, group 1s) |
+| `ParticlesDraw` | parked | the particles drawn as sprites: registers (81 aligned, group D73) |
 | `ParticlesDrawStreaks` | matches | the particles drawn as lines from their last position (group 1ak: written as its twin, the rotation and translation as one asm per instruction) |
 | `ParticlesDrawLines` | matches | the frame's queued lines drawn the same way (group 1ak, as `ParticlesDrawStreaks`) |
 | `func_800200E4` to `SkidMarksFreeNode` | match | a node's links, a slot's first, the pool reset and given memory, a slot emptied, a node taken out |
@@ -1082,3 +1082,29 @@ before the loop's pointers where the original stores it after them
 (`n = 0` after the `CTC2`s puts the store there, but loses `i`'s `$s3`),
 the camera's matrix address in `$a1` (`$v0`), the prologue's
 `gOtBuffer`/`m_F8` load order, and the `MULSHIFT`s' reload registers.
+
+## Group D73: `ParticlesDraw` (89 to 81 aligned, 108 to 95 by position)
+
+- The second sprite's corners stored in the original's order (`q0[2]`
+  first, then `q0[4]`, `q0[8]`, `q0[6]`): 108 to 105 by position.
+- `GTE_SET_ROT_VA(&cam->m_view)` in a `do { } while (0)`: the matrix
+  address takes the original's `$v0` (88). The lens then takes `$a1`
+  (the original's `$v0`): in local alloc's block 2 the address (`do`
+  weighted, priority 40000) is picked first, and the lens's widened life
+  touches the asm. Without the `do` over the lens, or both in one `do`,
+  nested: the same 88.
+- `tools/sweep.py dowhile` from there: `p[0] = 0x9000000;` in a `do`
+  (82), then `GTE_LWC2(6, 0x34, d)` in one (81). Swaps find nothing.
+- Tried, nothing kept: the colour (`d->m_38`) in a variable of its own,
+  apart from the ramp's `c` (the original's `$v1` for the colour, `$a3`
+  for the ramp; 88, the colour's shifts come out in another order); the
+  scaled height stored back into `scale` (`scale = scale * h >> 15;`, the
+  original's `sra $t2, $v1, 15`): `scale` is then the original's, but `d`
+  and the particles' `$t0` pointer swap (99); `ws` before the height's
+  multiply, after the `MFC2`s or in a `do`, and the height's multiply in a
+  `do`: 88; `dbl` or `d` in a `do`: 90-108.
+
+Left: the lens in `$a1`, `d` in `$a3` (the ramps' `w` prefers `$a2`,
+its `sra`'s, and `d` skips it), the colour and the ramps' `c`, `w` and
+`h` one register off, the spilled `n`'s store, the prologue's load order
+and the `MULSHIFT`s' reload registers.

@@ -44,8 +44,9 @@ void PosFromVec_07(SVECTOR *out, Vector3 *in); // this chunk's copy of anim.h's 
     GTE_CTC2(0, 7)
 
 #ifdef NON_MATCHING
-/* Registers (89 aligned, 108 by position since group D70: q0 a register of its
- * own, the saved registers in the original's order; 98 and 147 since group D19,
+/* Registers (81 aligned, 95 by position since group D73: three more do-whiles and
+ * the second sprite's corners in the original's order; 89 and 108 since group D70:
+ * q0 a register of its own, the saved registers in the original's order; 98 and 147 since group D19,
  * the Z scale factors in ParticlesDrawStreaks' shape and a pin; 104 and 153
  * before; 105 and 269, one instruction long, before group 1z; 172 aligned before
  * group 1x's greedy sweep). The len's do-while holds the reads of cx, the OT and
@@ -53,8 +54,10 @@ void PosFromVec_07(SVECTOR *out, Vector3 *in); // this chunk's copy of anim.h's 
  * have the original's $fp, cz is spilled and len and the OT have $t8/$t9 as
  * there. Left: d in $a3 where the original has $a2, the spilled n's 0 stored
  * before the loop's pointers are set up (n = 0 after the CTC2s puts it there but
- * gives n $s3 before i), the camera's matrix address in $a1, and the MULSHIFTs'
- * reloads (docs/matching/issue-8-langimg-chunk07.md, groups 1s and D70). */
+ * gives n $s3 before i), the lens in $a1 (the original's $v0, which the matrix
+ * address now takes), the colour's c and the ramps' w and h a register off
+ * (w and d swapped) and the MULSHIFTs' reloads (docs/matching/
+ * issue-8-langimg-chunk07.md, groups 1s, D70 and D73). */
 extern "C" u8 *D_800CC030[]; // the sprites: uv0 and clut, uv1 and tpage, uv2, uv3
 
 #define GTE_DPCS() __asm__ volatile("nop\n\tnop\n\t.word 0x4A780010")
@@ -98,7 +101,12 @@ void ParticlesDraw(Particles *ps) {
     }
     e = ps->m_items;
     cam = gCamera;
-    GTE_SET_ROT_VA(&cam->m_view);
+    // Workarounds (group D73): the rotation's load in a do { } while (0), and the
+    // sprite's tag and the far colour's load below; the matrix address then takes the
+    // original's $v0 (89 to 81 aligned with the other two).
+    do {
+        GTE_SET_ROT_VA(&cam->m_view);
+    } while (0);
     do {
         lens = cam->m_lens;
     } while (0);
@@ -175,7 +183,9 @@ void ParticlesDraw(Particles *ps) {
             uv3 = ((u16 *)s)[5];
             tp |= m;
         }
-        p[0] = 0x9000000;
+        do {
+            p[0] = 0x9000000;
+        } while (0);
         p[3] = uv0;
         p[5] = tp;
         p[7] = uv2;
@@ -193,7 +203,9 @@ void ParticlesDraw(Particles *ps) {
         }
         GTE_MFC2(scale, 8);
         c = d->m_38;
-        GTE_LWC2(6, 0x34, d);
+        do {
+            GTE_LWC2(6, 0x34, d);
+        } while (0);
         {
             int fb = (c >> 12) & 0xFF0;
             int fr = (c << 4) & 0xFF0;
@@ -247,10 +259,10 @@ void ParticlesDraw(Particles *ps) {
             p[8] = cc;
             p[6] = dd;
             if (dbl) {
+                q0[2] = a;
                 q0[4] = b;
                 q0[8] = cc;
                 q0[6] = dd;
-                q0[2] = a;
             }
         }
         GTE_MFC2(z, 7);
