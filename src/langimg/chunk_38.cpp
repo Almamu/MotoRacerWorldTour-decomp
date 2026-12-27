@@ -18,6 +18,7 @@
 #include "langimg/loading.h"
 #include "langimg/envmap.h"
 #include "langimg/faceanim.h"
+#include "langimg/cockpit.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-39-langimg-chunk38.md). */
@@ -1327,7 +1328,6 @@ short D_800C6FD8[218] = {
 };
 extern int D_800C6FD8_s asm("D_800C6FD8");
 void func_80073E54(int a, RaceEntry *b, Track *c);
-void CockpitReset(void *a, RaceEntry *b);
 void RiderReset(int *p);
 void func_80081F28(void *c, Vector3 *v);
 void func_80060340(int *st, CModuleMr3 *o, int *i);
@@ -2327,7 +2327,7 @@ void func_80061284(RaceEntry *o) {
     o->m_530 = -10000;
     o->m_534 = 0;
     if (o->m_31C) {
-        CockpitReset(o->m_31C, o);
+        CockpitReset((Cockpit *)o->m_31C, o);
     }
     RiderReset(&o->m_3EC);
     o->m_3F4 = 0;
