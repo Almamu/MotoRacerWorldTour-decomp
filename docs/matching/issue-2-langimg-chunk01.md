@@ -14,7 +14,7 @@ at 0x80014CB8 (docs/libraries.md):
 
 ## How the settings were found
 
-1. **The compiler.** `func_80013CFC` (sets a world up) matches with
+1. **The compiler.** `SndWorldInit` (sets a world up) matches with
    2.91.66 and is 30 instructions off with 2.95.2.
 2. **No `$gp`.** The functions read the sound engine's small globals
    (`D_800C4744`, `D_800C473D`) with `lui` + `lw`, where the engine itself
@@ -25,7 +25,7 @@ at 0x80014CB8 (docs/libraries.md):
    (`func_80014CB8`): split addresses and the default assembler, unlike
    the first part. `func_800151F0`, `func_800153FC`, `func_80015438` and
    `func_80015678` match only with split addresses; `func_80014C24` only
-   without. `func_80014C70` (the last of the first part) reads the same
+   without. `SndWorldNoteLength` (the last of the first part) reads the same
    note map as `func_80014C24`, so the cut is at 0x80014CB8, where the
    chunk's `.rodata` (the CD strings) starts being used.
 
@@ -44,32 +44,32 @@ number (18).
 | Function | State | Notes |
 |---|---|---|
 | `func_80013764` | matches | (group D1) the note's address as an integer sum, index first |
-| `func_80013BA0`, `func_80013BD4`, `func_80013CFC` | match | |
-| `func_80013DB8`, `func_80013DE0` | match | |
-| `func_80013E64` | matches | one counter for both loops, the first compared unsigned |
-| `func_80013F38` | matches | (group D1) one call for both passes, the emitter in a local, `n = 0` after the clearing loop |
-| `func_800140CC` | matches | `(&w->emitters[i])->flags` |
-| `func_80014130` | matches | an inline taking the emitter (`ClearEmitterFlags`) |
-| `func_80014188` | matches | (group D1) `serial++; serial &= 0x3FFFF;` |
-| `func_8001427C` | matches | (group D1) the serial number `handle >> 14` in a local (decomp-permuter) |
-| `func_800142E0` ... `func_800144B8` | match | `Changed()`: the flags read into a local first |
-| `func_80014530` ... `func_80014B74` | match | |
-| `func_800147C8` | matches | no return statement |
-| `func_80014724` | matches | `int r = 0` at its declaration |
-| `func_800148D8` | matches | |
-| `func_80014A98` | matches | one condition, `i != -1 && notes[i] != -1` |
-| `func_80014BB0`, `func_80014C24`, `func_80014C70` | match | |
+| `func_80013BA0`, `func_80013BD4`, `SndWorldInit` | match | |
+| `SndWorldClearNotes`, `SndWorldAddNotes` | match | |
+| `SndWorldFindNote` | matches | one counter for both loops, the first compared unsigned |
+| `SndWorldFrame` | matches | (group D1) one call for both passes, the emitter in a local, `n = 0` after the clearing loop |
+| `SndWorldTakeEmitter` | matches | `(&w->emitters[i])->flags` |
+| `SndWorldGiveEmitter` | matches | an inline taking the emitter (`ClearEmitterFlags`) |
+| `SndWorldNewEmitter` | matches | (group D1) `serial++; serial &= 0x3FFFF;` |
+| `SndWorldEmitter` | matches | (group D1) the serial number `handle >> 14` in a local (decomp-permuter) |
+| `SndWorldSetVolumePitch` ... `SndWorldSetParams` | match | `Changed()`: the flags read into a local first |
+| `func_80014530` ... `SndWorldStop` | match | |
+| `SndWorldAddNote` | matches | no return statement |
+| `SndWorldLoadBank` | matches | `int r = 0` at its declaration |
+| `SndWorldSetupEmitter` | matches | |
+| `SndWorldPlay` | matches | one condition, `i != -1 && notes[i] != -1` |
+| `SndWorldNoteName`, `func_80014C24`, `SndWorldNoteLength` | match | |
 
-- **Functions without a return statement.** `func_800147C8` (puts a note
+- **Functions without a return statement.** `SndWorldAddNote` (puts a note
   in the map) is called for its result, and the original leaves in `$v0`
   what its callee returned: written with `return n;` GCC copies the value
   to another register first. Declared `short` with no `return`, it
   matches. `func_80013764` uses the result of the sound engine's
   `func_8001355C` the same way, which was declared `void` there (it
   matched either way); both are now declared to return their value.
-- **The emitters.** `(&w->emitters[i])->flags = 1` (`func_800140CC`)
+- **The emitters.** `(&w->emitters[i])->flags = 1` (`SndWorldTakeEmitter`)
   rather than `w->emitters[i].flags`, as in the engine's voice loops; and
-  `func_80014130` clears the flag through an inline that takes the
+  `SndWorldGiveEmitter` clears the flag through an inline that takes the
   emitter, so the emitter's address is computed before its field's.
 - **`Changed()`.** Five functions end with the same step (flag 0x100000 set
   or cleared by the world's `unk3`, then 0x100 or 0x140): an inline, which
@@ -80,13 +80,13 @@ number (18).
   the note's flags read into a local before `D_800C4724 = -1`, and the
   values of the 0x8000 case read before storing.
 
-- **Group D1.** `func_8001427C` (an emitter by its handle) matched with
+- **Group D1.** `SndWorldEmitter` (an emitter by its handle) matched with
   `handle >> 14` in a local before the test (`u32 serial = handle >>
   14;`), found by decomp-permuter in a minute: the shift is then done
   into the handle's register in the branch's delay slot, and the id's
-  mask stays next to its shift. `func_80014188` (takes an emitter) with
+  mask stays next to its shift. `SndWorldNewEmitter` (takes an emitter) with
   the serial number stepped and masked in its own variable (`serial++;
-  serial &= 0x3FFFF;`). `func_80013F38` (the world's frame): `n = 0`
+  serial &= 0x3FFFF;`). `SndWorldFrame` (the world's frame): `n = 0`
   set after the clearing loop (12 off from 44), then the loop shortened
   until loop.c hoists `done`'s address (matching_techniques.md, "A
   stack array's address hoisted"): one call to `func_80013764` under

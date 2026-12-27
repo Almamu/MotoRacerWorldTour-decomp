@@ -2072,3 +2072,33 @@ D_80000000 = 0x80000000; // ignore:true
 D_80000004 = 0x80000004; // ignore:true
 D_A000DF80 = 0xA000DF80; // ignore:true
 D_A000DFAC = 0xA000DFAC; // ignore:true
+
+// The sound engine's world (lib/sound chunk_01, lib/sound/include/sound.h):
+// its note map, its 64 emitters (handles), the sounds played on them, and
+// the bank loaded. Plain names: no class is known
+SndWorldInit = 0x80013CFC; // type:func
+SndWorldClearNotes = 0x80013DB8; // type:func
+SndWorldAddNotes = 0x80013DE0; // type:func
+SndWorldFindNote = 0x80013E64; // type:func
+SndWorldFrame = 0x80013F38; // type:func
+SndWorldTakeEmitter = 0x800140CC; // type:func
+SndWorldGiveEmitter = 0x80014130; // type:func
+SndWorldNewEmitter = 0x80014188; // type:func
+SndWorldEmitter = 0x8001427C; // type:func
+SndWorldSetVolumePitch = 0x800142E0; // type:func
+SndWorldSetVolume = 0x80014368; // type:func
+SndWorldSetPitch = 0x800143E0; // type:func
+SndWorldSetParams = 0x800144B8; // type:func
+SndWorldFreeAll = 0x800145A8; // type:func
+SndWorldWait = 0x80014634; // type:func
+SndWorldPlayPaired = 0x8001467C; // type:func
+SndWorldInitSpu = 0x800146EC; // type:func
+SndWorldLoadBank = 0x80014724; // type:func
+SndWorldNoteNumber = 0x800147A4; // type:func
+SndWorldAddNote = 0x800147C8; // type:func
+SndWorldSetupEmitter = 0x800148D8; // type:func
+SndWorldPlay = 0x80014A98; // type:func
+SndWorldRestart = 0x80014B18; // type:func
+SndWorldStop = 0x80014B74; // type:func
+SndWorldNoteName = 0x80014BB0; // type:func
+SndWorldNoteLength = 0x80014C70; // type:func

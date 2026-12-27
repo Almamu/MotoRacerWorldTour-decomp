@@ -3070,7 +3070,7 @@ $v1, 2` (chunk_70's `CardDrawGauge`, 121 aligned to 117).
   a pointer stepped by the element size, as in the original
   (`func_80011A68`, `func_80011960`; `VOICE(i)` in
   `lib/sound/include/sound.h`). Outside loops too, it changes the order
-  of the address's terms: `(&w->emitters[i])->flags = 1` (`func_800140CC`). `--cflags=-dL` shows which case you're in
+  of the address's terms: `(&w->emitters[i])->flags = 1` (`SndWorldTakeEmitter`). `--cflags=-dL` shows which case you're in
   (`not desirable` / `not worth while`).
 - **A constant set before the loop, a pointer walking it.** chunk_31's
   `func_80050A4C` sets -1 before the pointer for a one-element loop
@@ -3441,7 +3441,7 @@ loop (`addiu $s5, $sp, 0x10` before it, `addu $v0, $s5, $s4; sb ...,
 invariant used once is only moved when `threshold * savings * lifetime`
 reaches the loop's count of real insns, `threshold` being about 28 for
 a loop with a call. So the loop's RTL was shorter in the original:
-`lib/sound` chunk_01's `func_80013F38` has two passes over the emitters,
+`lib/sound` chunk_01's `SndWorldFrame` has two passes over the emitters,
 the first calling `func_80013764` for those with flag 0x10000, the
 second for the others; written as two calls in an `if`/`else`, with
 `&w->emitters[i]` at each use, the inner loop was 39 insns and the
@@ -3494,7 +3494,7 @@ needed for the last block's loads were no longer needed (group D20d).
 **A variable stepped and masked in place.** `serial++; serial &=
 0x3FFFF; w->unk1CC8 = serial;` keeps the serial number in one register
 for its handle's shift and the stored value (chunk_01's
-`func_80014188`, 18 off to matching); `w->unk1CC8 = (serial + 1) &
+`SndWorldNewEmitter`, 18 off to matching); `w->unk1CC8 = (serial + 1) &
 0x3FFFF` or `serial = (serial + 1) & 0x3FFFF` give the masked value a
 register of its own and the registers around it change.
 
@@ -3859,11 +3859,11 @@ shows what was rolled.
 - **An inline that takes the struct.** `w->emitters[i].flags &= ~1` folds
   the field's offset into the emitter's (`0x21C`); the original computes
   the emitter's address (`0x20C`) and reads the field through it, which an
-  inline taking the emitter gives (`ClearEmitterFlags`, `func_80014130`).
+  inline taking the emitter gives (`ClearEmitterFlags`, `SndWorldGiveEmitter`).
 - **Read the field into a local first.** A flag word updated by a
   condition, `f = e->flags; if (c) f |= X; else f &= ~X; e->flags = f;`,
   loads once before the test where the inline form loads in each branch
-  (`Changed()` in `lib/sound` chunk_01; `func_80014188` with
+  (`Changed()` in `lib/sound` chunk_01; `SndWorldNewEmitter` with
   `old = e->flags`).
 - **An inline function and egcs's global CSE.** 2.91.66 runs a global
   CSE with partial redundancy elimination (`-fgcse`): a field read before
@@ -4476,7 +4476,7 @@ D71d).
   original zeroes before a call is declared before it, `int n = 0;
   SoundSlot *slot = f(handle);` (`func_80012C18`), and a result set to 0
   at its declaration stays in a saved register across a call where `r = 0`
-  after it doesn't (`func_80014724`).
+  after it doesn't (`SndWorldLoadBank`).
 - **Declaration order sets stack slots.** GCC 2.91.66 gives locals stack
   slots in their declaration order, so two locals swapped in the frame are
   declared the other way round: `CobjetGetAngles`'s `b`, then `a`.
@@ -5838,7 +5838,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
 - **No return statement.** A function called for its result whose
   original leaves in `$v0` what its own callee returned, with no copy:
   its source had no `return` (GCC 2.9x accepts that in a non-void
-  function). `func_800147C8` (`short`, ends with the store of its
+  function). `SndWorldAddNote` (`short`, ends with the store of its
   callee's result) and the sound engine's `func_8001355C`, whose caller
   `func_80013764` reads the volume it computed. Written with `return n;`
   GCC copies the value to another register first.

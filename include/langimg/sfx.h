@@ -98,29 +98,29 @@ void func_80011DA8(int type, int depth); // the reverb
 void func_80012120(void *group, int vol);
 void func_800121C0(int mode);
 void func_80013450(SfxListener *l, int a, int b, int d, int e);
-void func_80013CFC(SfxWorld *w); // the world's constructor
-void func_80013DE0(SfxWorld *w, int n, SfxName *names);
-short func_80013E64(SfxWorld *w, int name);
-void func_80013F38(SfxWorld *w, int rate); // each frame
-void func_800142E0(SfxWorld *w, int h, int vol, int pitch);
-void func_80014368(SfxWorld *w, int h, int vol);
-void func_800143E0(SfxWorld *w, int h, int x);
+void SndWorldInit(SfxWorld *w); // the world's constructor
+void SndWorldAddNotes(SfxWorld *w, int n, SfxName *names);
+short SndWorldFindNote(SfxWorld *w, int name);
+void SndWorldFrame(SfxWorld *w, int rate); // each frame
+void SndWorldSetVolumePitch(SfxWorld *w, int h, int vol, int pitch);
+void SndWorldSetVolume(SfxWorld *w, int h, int vol);
+void SndWorldSetPitch(SfxWorld *w, int h, int x);
 void func_8001444C(SfxWorld *w, int h, int x);
-void func_800144B8(SfxWorld *w, int h, SfxParams *p);
+void SndWorldSetParams(SfxWorld *w, int h, SfxParams *p);
 void func_80014530(SfxWorld *w, Vector3 *a, Vector3 *b);
 int func_8001456C(SfxWorld *w, int h);
-void func_800145A8(SfxWorld *w);
-int func_8001467C(SfxWorld *w, int a, int b, int other);
-void func_800146EC(SfxWorld *w);
-int func_80014724(SfxWorld *w, char *name); // a bank loaded
-void func_80014774(SfxWorld *w);            // and freed
+void SndWorldFreeAll(SfxWorld *w);
+int SndWorldPlayPaired(SfxWorld *w, int a, int b, int other);
+void SndWorldInitSpu(SfxWorld *w);
+int SndWorldLoadBank(SfxWorld *w, char *name); // a bank loaded
+void func_80014774(SfxWorld *w);               // and freed
 void func_8001480C(SfxWorld *w);
 void func_8001483C(SfxWorld *w, int k, int n);
-int func_80014A98(SfxWorld *w, int id, int mode); // a sound's handle
-void func_80014B18(SfxWorld *w, int h);           // started
-void func_80014B74(SfxWorld *w, int h);           // stopped
+int SndWorldPlay(SfxWorld *w, int id, int mode); // a sound's handle
+void SndWorldRestart(SfxWorld *w, int h);        // started
+void SndWorldStop(SfxWorld *w, int h);           // stopped
 u16 func_80014C24(SfxWorld *w, int i);
-int func_80014C70(SfxWorld *w, int i);
+int SndWorldNoteLength(SfxWorld *w, int i);
 
 void SfxInit(void);
 void SfxQuit(void);
