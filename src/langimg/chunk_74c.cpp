@@ -8,6 +8,7 @@
 #include "langimg/timer.h"
 #include "langimg/archive.h"
 #include "langimg/sdf.h"
+#include "langimg/music.h"
 
 // Divisions with HI and LO driven by hand: the divide in one asm statement,
 // each result moved out in its own, so GCC schedules other work between them
@@ -26,19 +27,14 @@
 
 extern "C" {
 
-int func_800A22D0(int a);
-int func_800A22B0(int a);
 int func_800151F0(void);
 void func_80015200(int a);
 
 // Read as an array, as chunk_52 does: its address's high half built apart (lui, lw)
 extern Display *gDisplayArr[] asm("gDisplay");
-extern int D_800D6148[];
 // Read as an array: its address's high half built apart (lui, lw)
 extern int gSpeedUnitsArr[] asm("gSpeedUnits");
-void func_800A2290(int *p, int a, int b);
 
-void func_800A6788(int a, int b);
 void func_800156DC(void);
 void SfxQuit(void);
 void func_800AEC38(void);
@@ -47,10 +43,8 @@ void FlushCache(void);
 void func_800AEBF0(int a, int b);
 void func_80015684(int a);
 void SfxInit(void);
-void func_800A63D4(void);
-void func_800A63DC(void);
-void func_800A67E8(int a);
-int func_800A6818(void);
+void ThrowStub(void);
+void TerminateStub(void);
 }
 
 // The game's printf, empty: the libraries' messages and the game's own go nowhere
@@ -327,10 +321,10 @@ char *strlwr(char *s) {
     return s;
 }
 
-void func_800A63D4(void) {
+void ThrowStub(void) {
 }
 
-void func_800A63DC(void) {
+void TerminateStub(void) {
 }
 
 u16 Swap16(u16 x) {
@@ -443,7 +437,7 @@ void DxrRun(char *name) {
     u8 *code;
     Display *g;
 
-    func_800A22B0(1);
+    CdMusicStop(1);
     ov = (u32 *)LoadFile(name, 0, 0);
     code = (u8 *)(ov + 2);
     g = gDisplayArr[0];
@@ -471,19 +465,19 @@ void DxrRun(char *name) {
     SfxInit();
 }
 
-void func_800A6788(int a, int b) {
+void MusicPlay(int a, int b) {
     func_800A22D0(2);
-    func_800A22B0(0);
-    D_800D6148[0] = a + 1;
-    func_800A2290(D_800D6148, 1, b ? 0x101 : 0);
+    CdMusicStop(0);
+    gMusicTracks[0] = a + 1;
+    CdMusicPlay(gMusicTracks, 1, b ? 0x101 : 0);
 }
 
-void func_800A67E8(int a) {
+void MusicStop(int a) {
     func_800A22D0(2);
-    func_800A22B0(a);
+    CdMusicStop(a);
 }
 
-int func_800A6818(void) {
+int MusicEnded(void) {
     int r = func_800151F0();
 
     if (r) {
@@ -662,5 +656,5 @@ int D_800BCF20_def[13] asm("D_800BCF20") = {0};
  * address inside func_800A6FA0, isn't read */
 int D_800BCF54_def[2] asm("D_800BCF54") = {2, 0x800A6FD4};
 
-int D_800D6148_def[2] asm("D_800D6148");
+int gMusicTracks_def[2] asm("gMusicTracks");
 }

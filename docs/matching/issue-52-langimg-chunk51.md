@@ -31,7 +31,7 @@ small globals (`langimg.chunk_51_*`), as the chunks around it.
   `DisplayTableFind` loop over an array of one: GCC still emits the loops,
   counting down in the first.
 - `DisplayInit`, the subclass's constructor, holds an unreachable
-  exception-cleanup block (`func_800A63D4`, `func_800A63DC`) that
+  exception-cleanup block (`ThrowStub`, `TerminateStub`) that
   `-fno-exceptions` doesn't emit; it stayed asm (matched later with
   `-fexceptions`, below).
 
@@ -194,8 +194,8 @@ stack argument's load scheduled earlier, 26 off).
   from `A51c`, whose constructor and destructor are `DisplayBaseInit` and
   `DisplayBaseDelete`) with the chunk built with `-fexceptions`. Its unreachable
   block is egcs's cleanup for a throw from the settings' call
-  (`DisplayDefaults`): the base destroyed, `__throw` (`func_800A63D4`, empty in
-  chunk_74) to rethrow, `terminate` (`func_800A63DC`) if that throws. The
+  (`DisplayDefaults`): the base destroyed, `__throw` (`ThrowStub`, empty in
+  chunk_74) to rethrow, `terminate` (`TerminateStub`) if that throws. The
   exception table is the 8 words at the start of the game's `.text`
   (`text_table`: 0x8007908C to 0x800790A0 cleaned up at 0x800790B0, and
   0x800790B0 to 0x800790C4 at 0x800790C4). No other function of the chunk

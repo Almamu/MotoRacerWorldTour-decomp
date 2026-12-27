@@ -463,9 +463,9 @@ struct Keys23 {
 extern "C" {
 void SfxStopRace(void);
 void SfxRestartRace(void);
-int func_800A6818(void);
-void func_800A6788(int a, int b);
-void func_800A67E8(int a);
+int MusicEnded(void);
+void MusicPlay(int a, int b);
+void MusicStop(int a);
 void func_80048CFC(CModuleMr3 *w);
 void func_80051A84(int a, CModuleMr3 *w);
 int strncmp(const char *a, const char *b, unsigned int n);
@@ -564,9 +564,9 @@ int CModuleGameMenuFrame(CModuleGameMenu *o) {
             }
             if (r->m_10 & 3) {
                 if (r->m_0C == -1) {
-                    func_800A67E8(0);
+                    MusicStop(0);
                 } else {
-                    func_800A6788(r->m_0C, 1);
+                    MusicPlay(r->m_0C, 1);
                 }
             }
             o->m_keys.m_found = -1;
@@ -582,7 +582,7 @@ int CModuleGameMenuFrame(CModuleGameMenu *o) {
                     c->m_08 -= gTimerElapsed;
                     end = c->m_08 < 0;
                 }
-                if ((f & 0x30) && func_800A6818()) {
+                if ((f & 0x30) && MusicEnded()) {
                     end = 1;
                 }
                 if (end && !GameMenuKeysFindNext(l)) {

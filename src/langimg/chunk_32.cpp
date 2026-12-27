@@ -239,7 +239,7 @@ int func_800846AC(Race *r, Bike32 *b, int k, Screen *s, int i, int f);
 void func_800846FC(void);
 void func_80084720(CModuleMr3 *o, Display *s);
 void func_80085C28(int *a);
-void func_800A6788(int a, int b);
+void MusicPlay(int a, int b);
 
 int func_800514F4(Bike32 *b, CModuleMr3 *o);
 int func_80051578(Bike32 *b);
@@ -448,7 +448,7 @@ int func_80051AE0(Seq32 *s, CModuleMr3 *o, int i) {
                         Body32 *nb, *old;
 
                         if (kind == 2) {
-                            func_800A6788(14, 0);
+                            MusicPlay(14, 0);
                         }
                         old = b->m_30;
                         nb = (Body32 *)o->m_race->m_1F58;

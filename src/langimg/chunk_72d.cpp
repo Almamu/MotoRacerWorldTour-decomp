@@ -6,13 +6,15 @@
 #include "langimg/vrm.h"
 #include "langimg/loading.h"
 #include "langimg/gamestate.h"
+#include "langimg/music.h"
 
 /* The CD reader and MR3.DAT (-G0; archive.h) (docs/source_files.md;
  * docs/matching/issue-73-langimg-chunk72.md) */
 
 extern "C" {
-void func_80015210(void);
-void func_800152E4(void);
+// cdaudio.h's (its other declarations clash with this file's)
+int func_80015210(int *tracks, int count, int mode);
+int func_800152E4(int wait);
 void func_80014CB8(void);
 int CdInit(void);
 void func_800A7660(int a);
@@ -21,10 +23,6 @@ int func_80015650(void);
 int printf(const char *fmt, ...);
 void *malloc(unsigned int n);
 void *func_800B5730(void *p, int size);
-void func_800A2290(void);
-void func_800A22B0(void);
-int func_800A22D0(void);
-void func_800A22D8(void);
 }
 void CdReadingBegin(void) {
     gCdReading[0] = 1;
@@ -304,19 +302,19 @@ void *LoadEntry(Archive *h, char *name, void *buf, int *out) {
     return buf;
 }
 
-void func_800A2290(void) {
-    func_80015210();
+int CdMusicPlay(int *tracks, int count, int mode) {
+    return func_80015210(tracks, count, mode);
 }
 
-void func_800A22B0(void) {
-    func_800152E4();
+int CdMusicStop(int wait) {
+    return func_800152E4(wait);
 }
 
-int func_800A22D0(void) {
+int func_800A22D0(int a) {
     return 1;
 }
 
-void func_800A22D8(void) {
+void CdMusicUpdate(void) {
     func_80014CB8();
 }
 

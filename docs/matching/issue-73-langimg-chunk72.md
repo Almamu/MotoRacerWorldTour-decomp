@@ -51,7 +51,7 @@ macro.
 | `FindEntry` | matches | a block by its name's hash |
 | `OpenArchive` | matches | a file's header, its entries' positions |
 | `LoadEntryData`, `LoadEntry` | match | a block read with a CRC check; a block by name |
-| `func_800A2290` to `MemFill` | match | wrappers, a fast fill |
+| `CdMusicPlay` to `MemFill` | match | wrappers, a fast fill |
 | `CharToSjis` | matches | a character's glyph (chunk_72b, with its own flags; wave 7) |
 | `CardSwOnIoe` to `CardEventsClear` | match | the card events' handlers and counters |
 | `CardEventsOpen` | matches | the card's events opened |

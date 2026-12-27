@@ -108,7 +108,7 @@ void WorkBufInit(void *b);
 void WorkBufAlloc(void *b, int n);
 void func_80099F88(void *p);
 void func_800AFB98(int n);
-void func_800A6788(int a, int b);
+void MusicPlay(int a, int b);
 void *__builtin_vec_new(unsigned int n);
 int CModuleMenuStart(CModuleMenu *o, int *a);
 }
@@ -308,7 +308,7 @@ struct Word26 {
 };
 extern Word26 D_800D5F0C_s asm("D_800D5F0C");
 extern int D_800D5F08, D_800D5F10, D_800D5F1C, D_800D5F20, gGameCurChamp;
-void func_800A6788(int a, int b);
+void MusicPlay(int a, int b);
 // scene.h's SceneOpenPage declared int: $v1 for the 1 after it
 int SceneOpenPageI(Scene *s, char *name, int a) asm("SceneOpenPage");
 }
@@ -343,14 +343,14 @@ void func_80046C40(CModuleMenu *o) {
                 o->m_B8 = 1;
             }
             if (((u32)gGameRaceFlags >> 2) & 1) {
-                func_800A6788(16, 0);
+                MusicPlay(16, 0);
                 SceneOpenPageI(o->m_A4, D_800C5930, 0);
                 o->m_B8 = 1;
             } else if (D_800D5F1C && D_800D5F08 < 3 && D_800D5F08 >= 0) {
-                func_800A6788(16, 0);
+                MusicPlay(16, 0);
                 SceneOpenPageI(o->m_A4, b.m[D_800D5F08], 0);
             } else if (D_800D5F20 && D_800D5F08 < 3) {
-                func_800A6788(16, 0);
+                MusicPlay(16, 0);
                 SceneOpenPageI(o->m_A4, d.m[k], 0);
             } else if (D_800D5F0C != -1) {
                 SceneOpenPageI(o->m_A4, a.m[D_800D5F0C], 0);
@@ -595,7 +595,7 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
         }
         SceneBegin(o->m_A4, &gGameSettings, 0x154, o->m_B4);
         if (o->m_B4) {
-            func_800A6788(11, 1);
+            MusicPlay(11, 1);
         }
         goto done;
     } else {
@@ -629,7 +629,7 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
     }
 end:
     if (o->m_B4) {
-        func_800A6788(0x13, 0);
+        MusicPlay(0x13, 0);
     }
 done:
     return 1;
@@ -660,7 +660,7 @@ void CModuleMenuDestroy(CModuleMenu *o) {
     Snd27 *b;
     Scene *a;
 
-    func_800A67E8(0);
+    MusicStop(0);
     SfxUnloadMenu();
     if ((b = D_800C9CEC)) {
         WorkBufFree(b->m_120);

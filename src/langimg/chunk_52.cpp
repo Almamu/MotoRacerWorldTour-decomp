@@ -10,6 +10,7 @@
 #include "langimg/screen.h"
 #include "langimg/vecmath.h"
 #include "langimg/vtable.h"
+#include "langimg/music.h"
 
 /* The display (gDisplayVtable, Display*): its constructor, set-up, environments, the vsync and
  * drawsync callbacks, its frame. One original file (docs/source_files.md), -G0: chunk_51's tail
@@ -24,7 +25,6 @@ extern int D_800B8870[];
 extern VSyncHook gVSyncHook[]; // a callback each vsync
 extern int gVSyncHookArg[];    // and its argument
 void func_80088FD4(void *o);
-void func_800A22D8(void);
 int func_800794B4(void);
 int func_80078B90(void);
 int func_80078B98(void);
@@ -60,13 +60,13 @@ int func_800AC110(RECT *r, int x, int y);
 /* The subclass's constructor as C++, the one function of the game with an exception
  * cleanup: the file is built with -fexceptions (its other functions come out the same), so
  * a throw from the settings' call destroys the base again (_._4A51c, DisplayBaseDelete) and
- * rethrows (__throw, func_800A63D4); terminate (func_800A63DC) if that throws. The table
+ * rethrows (__throw, ThrowStub); terminate (TerminateStub) if that throws. The table
  * of the two regions is the 8 words at the start of .text (text_table); the frame info
  * GCC adds is dropped (maspsx_plus.py --no-frame-info). The names GCC calls them by are
  * second names for the game's. */
 SECOND_NAME("_._4A51c", "DisplayBaseDelete");
-SECOND_NAME("__throw", "func_800A63D4");
-SECOND_NAME("terminate__Fv", "func_800A63DC");
+SECOND_NAME("__throw", "ThrowStub");
+SECOND_NAME("terminate__Fv", "TerminateStub");
 struct A51c {
     Display m_a;
 
@@ -179,7 +179,7 @@ int DisplayClose(Display *o) {
 
 /* Each vsync: the frame's work, then the user's callback. */
 void DisplayOnVSync(void) {
-    func_800A22D8();
+    CdMusicUpdate();
     if (gVSyncHook[0]) {
         gVSyncHook[0](gVSyncHookArg[0]);
     }

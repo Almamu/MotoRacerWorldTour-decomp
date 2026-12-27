@@ -322,7 +322,7 @@ void func_8004B4B0_28(void) asm("func_8004B4B0");
 void func_8004BA04(int a);
 void SfxUnloadRace(void);
 void func_8008A1D0(Snd28 *s);
-void func_800A67E8(int a);
+void MusicStop(int a);
 int func_8004AC78(int k);
 int ModuleRunnerPost_28(void *a, int b, int c, int d, ...) asm("ModuleRunnerPost");
 int func_8004AB7C(Save28 *s);
@@ -604,7 +604,7 @@ int func_8004A774(Mem28 *o) {
 }
 
 int func_8004AACC(Buf28 *b) {
-    func_800A67E8(0);
+    MusicStop(0);
     free(b->m_00);
     SfxUnloadRace();
     return 1;
