@@ -557,3 +557,10 @@ equivalently (after the deletions, before the pair, before the
 `ClearImage` test or `SdfLoad`, after the class table): 7 to 37
 aligned, and before `o11`'s constructor 4 (as it is).
 
+
+## Group D83 (read only)
+
+`func_80049C14` (4 aligned, unchanged). #1163's `OPAQUE` lever has
+nothing to work on: no global load is folded (every load and store
+count matches the original's). What is left is the `memset`
+arguments' place among the table's stores (D25c).

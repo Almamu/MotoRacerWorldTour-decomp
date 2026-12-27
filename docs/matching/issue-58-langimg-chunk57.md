@@ -1372,3 +1372,43 @@ Still parked, 255 instructions (15 off by position, 2 runs out of place).
     `KEEP_LIVE`: no change.
   - the second arm's `x` pinned to `$t1`: 20 (the arm's locals follow the
     pin's suggestion).
+
+## Group D83 (tries, nothing kept)
+
+`func_8008388C` (11 aligned, unchanged). D82's lead: the second `do`'s
+loop note makes the c arm's 0x28 load a sched barrier, so the 0x10
+store's sum can't come before it. Tried: the 0x10 store through a
+pointer set in the first `do`, between the 0x08 and 0x04 stores (`q =
+(short *)((u8 *)h + (i << 1)); q += 8;`, `q` declared at the arm's
+top), then `DELAY_SLOT_BARRIER()` (match.h) where the second `do` began,
+and the 0x10, 0x18 and 0x1C stores after it with no `do`. The barrier
+keeps `q`'s sum above the 0x28 load, so `reload_cse_regs` copies the
+row into `$a3` right after its first load (`addu $a3, $a0, $zero` in
+the original's place, the 0x10 store through it), and the 0x04 copy is
+the original's too: the c arm's shape is the original's. But local
+alloc gives the row `$a1`, and `y` (global) then gets `$a0`, the
+original's other way round, and after the barrier the shift and
+`fh * 5` are scheduled above the 0x28 load: 20 aligned (base 11).
+`tools/localalloc_trace.py`: the row's quantity skips `$a0` because
+the 0x04 copy's quantity, allocated first (shorter life), took it over
+the row's stretched (`fake_birth`) lifetime.
+- The same with `q` set before the 0x08 store (29), after the 0x04
+  store (30), at the arm's top (29), once as `h + 2i + 0x10` (42-44),
+  as `(short *)h + i` or `(short *)h; += i` (31), with the inner `do
+  {18; 1C}` kept (31), `KEEP_LIVE(q)` or `OPAQUE(q)` for the barrier
+  (31-32), an empty `do { } while (0)` for it (33), a `do` instead of
+  the barrier (47-55), the 0x28 value in a block-local (20). `y`
+  pinned to `$a1` (the original's register in both arms): 111 built,
+  52-58 (17 on the current code).
+- The else arm the same way (the 0x18 store through `q = row; q += 12;`
+  set between the 0x08 and 0x04 stores in a `do`, a barrier, then the
+  0x18 and 0x1C stores): the original's early 0x18 copy (`addu $a3,
+  $v1`) comes out and the count stays 11 aligned (15 off by position,
+  16 before). What is left there is local alloc too: the row takes
+  `$a1`, the 0x08 value `$v1` and the 0x04 copy `$a0` (the original's
+  `$v1`, `$a0`, `$a1`). The value's quantity (life 4) outranks the
+  row's (life 6). With the value read before a barrier the row gets
+  `$v1`, but the load can't then be scheduled under the row's sum (14).
+  Other forms (`q` set at the `do`'s start 16, after the 0x04 store 15,
+  through an `r` row pointer 16-20, `OPAQUE(q)` 15-22): none under 11.
+  Not kept, since neither arm got below 11; both arms together 20.

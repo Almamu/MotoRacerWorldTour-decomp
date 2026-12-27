@@ -891,3 +891,10 @@ own: 26 aligned) and split a shift (`(uv >> 15) >> 1`, noise).
   emitted order among them, each with either `do` on or off (120
   variants, `--aligned`). Best: the current form, 10. Every form without
   the `do` around `sc` is 644 built and 13-20 aligned, or worse.
+
+## Group D83 (read only)
+
+`AnimDrawKind1` (10 aligned, unchanged). #1163's `OPAQUE` lever has
+nothing to work on: our loads and stores of `gPacketNext`, `gOt` and
+the rest are the original's. What is left is the top block's order
+(D67) and one `addiu $s1, $sp, 0x10` placed after the GTE writes.
