@@ -1245,61 +1245,11 @@ struct Src68 {
     u8 m_00[8];
     Pair68 m_08;
 };
-// What func_800AE8A8 returns
-struct Opt68 {
-    int m_00;
-    s8 m_04[2];
-};
 // The callback's key: a slot, 1 or 2, and the menu
 struct Key68b {
     int m_00;
     struct Menu68 *m_04;
 };
-// The same object as Snd68, as func_8009A0B0 draws it: a player's HUD
-struct Flag68 {
-    u8 m_00[4];
-    int m_04;
-};
-struct Val68 {
-    u8 m_00[8];
-    int m_08;
-};
-struct Lbl68 {
-    u8 m_00[8];
-    short m_08;
-};
-struct Txt68 {
-    u8 m_00[0xC];
-    char *m_0C;
-};
-struct Cnt68 {
-    u8 m_00[0x48];
-    int *m_48;
-};
-struct Flags68 {
-    Flag68 *m_00;
-    Flag68 *m_04;
-};
-struct Hud68 {
-    int m_00[14];
-    u8 m_38[0x18];
-    int m_50;
-    int m_54;
-    int m_58;
-    int m_5C;
-    Val68 *m_60[20]; // ten per player
-    Lbl68 *m_B0[2];
-    Txt68 *m_B8[2];
-    Flag68 *m_C0[2];
-    Flags68 m_C8[2];
-    Cnt68 *m_D8[2];
-    int m_E0[2];
-    int m_E8;
-    int m_EC;
-    int m_F0;
-    int m_F4[2];
-};
-// Which of the HUD's values goes in each of its ten slots
 
 struct Hold68 {
     char *m_00; // a name
@@ -1317,12 +1267,7 @@ struct Menu68 {
     Src68 *m_A9C;
 };
 
-void func_8009A0B0(Hud68 *s, Menu68 *m);
-// The layouts, read as a const array (func_8009A0B0: a load sched2 may move over the stores
-// before it, the mechanism of #940)
-
 typedef void (*Cb68)(int *v, int a, Key68b *k);
-Opt68 *func_800AE8A8(void);
 }
 
 // A square's 64 bits, as the game's asm macro: two nops before the mflo

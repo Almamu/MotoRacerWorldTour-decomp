@@ -15,10 +15,6 @@
  * file's (docs/matching/issue-61-langimg-chunk60.md). */
 
 extern "C" {
-// A GCC 2 vtable entry
-
-// Something with eight halfwords at 0x5C
-// An entry of a list, with flags for each parity of the frame
 // A pool of 0x68-byte items
 struct Pool60 {
     int m_00;
@@ -83,7 +79,6 @@ struct Pieces60 {
     u8 *m_items; // 0x0C
 };
 
-// Indices handed out (0x20 bytes)
 // An id's references and its item
 struct Ref60 {
     short m_n;
@@ -101,7 +96,6 @@ struct T36 {
     }
 };
 
-// Indices handed out (0x20 bytes)
 // An id's description (12 bytes)
 struct Desc60 {
     short m_x, m_y;
@@ -110,6 +104,7 @@ struct Desc60 {
     u8 m_08[4];
 };
 
+// Indices handed out (0x20 bytes)
 struct Ids60 {
     u8 *m_00; // 8 bytes for each
     Desc60 *m_04;
@@ -120,7 +115,6 @@ struct Ids60 {
     short m_18, m_1A, m_1C;
 };
 
-// What holds four of the pieces
 // What a holder is set up for
 struct Cfg60 {
     u8 m_00[0x18];
@@ -164,6 +158,7 @@ struct Want60 {
     short m_0A;
 };
 
+// What holds four of the pieces
 struct Hold60 {
     int m_00;
     Cfg60 *m_04;

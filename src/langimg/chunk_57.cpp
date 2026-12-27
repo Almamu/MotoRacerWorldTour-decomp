@@ -1357,8 +1357,6 @@ extern "C" void func_80084E1C(Field57 *f, int a, Rider57 *me, int s) {
 /* Was chunk_58's head: the map, its markers, the start's lights
  * (docs/matching/issue-59-langimg-chunk58.md) */
 
-// Four shorts (2-byte aligned: copied with lwl/lwr)
-
 // The game's settings (chunk_23's Config)
 struct Cfg58 {
     u8 m_00[0x84];
@@ -1369,8 +1367,6 @@ struct Cfg58 {
     int m_280;
     int m_284;
 };
-
-// A camera's target
 
 // The start's lights (0x34 bytes): their centre, corner and size, the
 // lamps' kinds and levels, the step, its progress, start and length
@@ -1389,29 +1385,6 @@ struct Set58 {
     int m_28;
     int m_2C;
     int m_30;
-};
-// An image on the map: its texture page coordinates, its CLUT and page
-struct Img58 {
-    u8 m_00, m_01;
-    u16 m_02; // the CLUT
-    u8 m_04[2];
-    u16 m_06; // the page
-};
-// The map: where it's drawn, how the track is turned onto it, its images
-struct Map58 {
-    short m_00, m_02;
-    MATRIX m_04;
-    Img58 *m_24; // the bikes' dot
-    Img58 *m_28; // the map
-};
-
-// A point and two values
-struct Pt58 {
-    short m_00;
-    short m_02;
-    u8 m_04[0x20];
-    int m_24;
-    int m_28;
 };
 
 struct Ent58 {
@@ -1435,7 +1408,6 @@ extern "C" {
 void func_80085258(void);
 void func_80085888(Set58 *c, int b);
 void func_800869E4(void);
-void func_80086A50(Pt58 *c, int a, int b);
 }
 
 void func_80085258(void) {

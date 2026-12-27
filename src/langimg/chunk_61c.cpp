@@ -51,37 +51,6 @@ struct Rect61 {
     int m_18;
 };
 
-// A section's point (20 bytes): at 0x10 the ids of its two textures, 7 signed
-// bits each, read as shifts: bits 15-21 for even laps, 22-28 for odd ones
-// (0x3F: none)
-struct Pt61 {
-    u8 m_00[0x10];
-    u32 m_10;
-};
-// A track's section (0x68 bytes, race.h's TrackSection): its points
-struct Sec61 {
-    u8 m_00[0xC];
-    Pt61 *m_0C;
-    u8 m_10[0x58];
-};
-struct Track61 {
-    Sec61 *m_00;
-};
-// A bike as func_8008C500 reads it (chunk_29's Bk29)
-struct Rider61 {
-    u8 m_00[0x20];
-    short m_20; // its section, or -1
-    short m_22; // its point
-    u8 m_24[0x1C];
-    u8 m_40; // its lap
-};
-// The textures loaded: the current one at 8, the table at 0xC
-struct Tex61 {
-    u8 m_00[8];
-    void *m_08;
-    void **m_0C;
-};
-
 // Six bytes in eight
 struct Six61 {
     int m_00;
@@ -90,7 +59,6 @@ struct Six61 {
 };
 
 extern "C" {
-void *func_8008C500(Tex61 *o, int a, int b, Rider61 *r, Track61 *t);
 void func_8008CE34(Zone61 *z);
 void func_8008CF58(Zone61 *z);
 void func_8008C7E8(Zone61 *z, int a, int b, int c, int d);

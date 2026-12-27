@@ -11,10 +11,6 @@
  * chunk_60b and chunk_61, built without -fno-expensive-optimizations
  * (docs/matching/issue-62-langimg-chunk61.md). */
 
-// A colour, or its word
-
-// A layer: its scroll, and four colours faded from one set to another
-
 struct Plane61 {
     u8 m_00[0xC];
     Vector3 m_0C; // its position
@@ -43,8 +39,6 @@ struct List61 {
     u8 m_00[4];
     Plane61 *m_04;
 };
-
-// A rectangle and its flags
 
 // A section's point (20 bytes): at 0x10 the ids of its two textures, 7 signed
 // bits each, read as shifts: bits 15-21 for even laps, 22-28 for odd ones
@@ -76,8 +70,6 @@ struct Tex61 {
     void *m_08;
     void **m_0C;
 };
-
-// Six bytes in eight
 
 extern int D_800CBDCC;
 extern int D_800CBDD4;

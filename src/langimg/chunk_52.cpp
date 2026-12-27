@@ -55,9 +55,6 @@ int func_800AC110(RECT *r, int x, int y);
                          : "r"(m) \
                          : "$2", "$3"); \
     } while (0)
-extern MATRIX *D_800C8868; // the camera
-void func_80079AE4(MATRIX *m, int scale);
-void func_80079C50(MeshQuad *q, SVECTOR *v, u_long code);
 }
 
 /* The subclass's constructor as C++, the one function of the game with an exception

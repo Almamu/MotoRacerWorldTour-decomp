@@ -20,28 +20,11 @@
  * (docs/matching/issue-53-langimg-chunk52.md) */
 
 extern "C" {
-// Read split: arrays of unknown size, used as x[0]
-extern int gDrawTime[]; // the last frame's length
-extern int D_800B8870[];
-extern VSyncHook gVSyncHook[]; // a callback each vsync
-extern int gVSyncHookArg[];    // and its argument
-void func_80088FD4(void *o);
-void func_800A22D8(void);
-int func_800794B4(void);
-// The display read as an array (see gPacketNextArr)
-extern Display *gDisplayArr[] asm("gDisplay");
-// The same two read as arrays: GCC then builds each one's high half in a register of its own
-// and loads through %lo (lui, lui, lw, lw) where a plain global is loaded as one lw macro
-extern u8 *gPacketStartArr[] asm("gPacketStart");
-extern u8 *gPacketNextArr[] asm("gPacketNext");
-// The frame's globals as arrays, for DisplayDrawArea's high halves (see gPacketNextArr)
-extern s8 gDrawBufferArr[] asm("gDrawBuffer");
+// The frame's globals read as arrays, for DisplayDrawArea's high halves: GCC then builds each
+// one's high half in a register of its own and loads through %lo (lui, lui, lw, lw) where a
+// plain global is loaded as one lw macro
 extern u_long *gOtArr[] asm("gOt");
 extern OtBuffer *gOtBufferArr[] asm("gOtBuffer");
-void *malloc(int n);
-int func_80088F34(u8 *p);
-int func_800AC110(RECT *r, int x, int y);
-// A matrix and its translation
 // The rotation matrix, as GTE_SET_ROT but through $v0 and $v1 (chunk_56's). The do { } while (0)
 // (a macro's usual wrapper) moves func_80079DC0's registers to the original's.
 #define GTE_SET_ROT_V(m) \

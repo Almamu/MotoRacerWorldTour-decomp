@@ -6,35 +6,6 @@
 #include "langimg/frustum.h"
 #include "langimg/mr3.h"
 
-// A colour, or its word
-union Col61 {
-    int w;
-    u8 c[4];
-};
-
-// A layer: its scroll, and four colours faded from one set to another
-struct Zone61 {
-    int m_00; // 0 off, 1 fixed, or fading
-    u8 m_04[4];
-    int m_08;
-    int m_0C;
-    int m_10;
-    int m_14;
-    int m_18;
-    int m_1C;
-    u8 m_20[4];
-    Col61 m_24[4]; // the colours
-    Col61 m_34[4]; // from
-    Col61 m_44[4]; // to
-    int m_54;      // how long
-    int m_58;      // how far, 16.16
-    u8 m_5C[4];
-    int m_60;
-    int m_64;
-    int m_68;
-    int m_6C;
-};
-
 struct Plane61 {
     u8 m_00[0xC];
     Vector3 m_0C; // its position
@@ -69,68 +40,6 @@ struct Bk61 {
     u8 m_325;
 };
 
-struct List61 {
-    u8 m_00[4];
-    Plane61 *m_04;
-};
-
-// A rectangle and its flags
-struct Rect61 {
-    u16 m_00;
-    u16 m_02;
-    u16 m_04;
-    u16 m_06;
-    int m_08;
-    u8 m_0C[0xC];
-    int m_18;
-};
-
-// A section's point (20 bytes): at 0x10 the ids of its two textures, 7 signed
-// bits each, read as shifts: bits 15-21 for even laps, 22-28 for odd ones
-// (0x3F: none)
-struct Pt61 {
-    u8 m_00[0x10];
-    u32 m_10;
-};
-// A track's section (0x68 bytes, race.h's TrackSection): its points
-struct Sec61 {
-    u8 m_00[0xC];
-    Pt61 *m_0C;
-    u8 m_10[0x58];
-};
-struct Track61 {
-    Sec61 *m_00;
-};
-// A bike as func_8008C500 reads it (chunk_29's Bk29)
-struct Rider61 {
-    u8 m_00[0x20];
-    short m_20; // its section, or -1
-    short m_22; // its point
-    u8 m_24[0x1C];
-    u8 m_40; // its lap
-};
-// The textures loaded: the current one at 8, the table at 0xC
-struct Tex61 {
-    u8 m_00[8];
-    void *m_08;
-    void **m_0C;
-};
-
-// Six bytes in eight
-struct Six61 {
-    int m_00;
-    u16 m_04;
-    u16 m_06;
-};
-
-extern int D_800CBDCC;
-extern int D_800CBDD4;
-extern int D_800CBDE4;
-extern int D_800CBDE8;
-extern int D_800CBDEC;
-extern int D_800CBDF0;
-extern int D_800CBDF4;
-
 extern short D_800CBDC8; // the lens's start
 extern short D_800CBDCA; // the lens
 extern int D_800CBDD0;   // frames since the camera changed
@@ -149,23 +58,8 @@ extern int D_800CA940;
 extern "C" {
 int ratan2(long y, long x);
 void func_8008BA50(void *tex);
-void *func_8008C500(Tex61 *o, int a, int b, Rider61 *r, Track61 *t);
 void func_8008BCB0(Plane61 *o, Cam61 *c, void *m, Bk61 *b, Vector3 *v, CModuleMr3 *g);
 int func_8008B998(Plane61 *o, Vector3 *v);
-Plane61 *func_8008C678(List61 *l, int a, Vector3 *v, int b);
-void func_8008CE34(Zone61 *z);
-void func_8008CF58(Zone61 *z);
-void func_8008C78C(void);
-void func_8008C7E8(Zone61 *z, int a, int b, int c, int d);
-void func_8008C808(Zone61 *z, int a, int *b, int *c, int *d, int *e);
-void func_8008C83C(Zone61 *z, int *a, int *b, int *c, int *d);
-void func_8008C884(Zone61 *z);
-Rect61 *func_8008D05C(Rect61 *r, int a, int *b, u16 x, u16 y, u16 w, u16 h);
-void func_8008D0A4(Rect61 *r, u16 x, u16 y, u16 w, u16 h);
-void func_8008D0CC(Six61 *d, Six61 *s, int n);
-void func_8008D0FC(Six61 *d, int n);
-void func_8008D120(int *d, int *s, int n);
-void func_8008D148(int *d, int n);
 }
 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_61", func_8008B208);

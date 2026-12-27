@@ -26,7 +26,6 @@
 
 extern "C" {
 
-void __builtin_delete(void *p);
 int func_800A22D0(int a);
 int func_800A22B0(int a);
 int func_800151F0(void);
@@ -39,9 +38,7 @@ extern int D_800D6148[];
 extern int gSpeedUnitsArr[] asm("gSpeedUnits");
 void func_800A2290(int *p, int a, int b);
 
-void func_800A54F0(void);
 void func_800A6788(int a, int b);
-void *memset(void *d, int c, int n);
 void func_800156DC(void);
 void SfxQuit(void);
 void func_800AEC38(void);
@@ -50,8 +47,6 @@ void FlushCache(void);
 void func_800AEBF0(int a, int b);
 void func_80015684(int a);
 void SfxInit(void);
-int bcmp(const void *a, const void *b, int n);
-void *func_800B5730(void *p, int size);
 void func_800A63D4(void);
 void func_800A63DC(void);
 void func_800A67E8(int a);
