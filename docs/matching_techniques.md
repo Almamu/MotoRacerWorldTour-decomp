@@ -113,7 +113,7 @@ settings
 | `src/langimg` chunk_04, chunk_05 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=` |
 | `src/langimg` chunk_23 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks` |
 | `src/langimg` chunk_45, chunk_45c (2.91.66 code); chunk_45b with `-fno-gcse` | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` (eleven) |
-| `src/langimg` chunk_06, chunk_07 (the particles' file: the old chunk_06's tail, chunk_07, 07b and 07c), chunk_08b, chunk_09 and chunk_12c (the bike file; chunk_12b with `-fno-gcse` too), cockpit, chunk_17b, chunk_18, chunk_19, chunk_20, chunk_21, chunk_22, chunk_22b, chunk_24 (with chunk_23's `--small-externs=D_800CABB7,D_800CABB8`), chunk_26, chunk_27, chunk_27a (CModuleMr3's file: the old chunk_27a, 27b and chunk_28's head), chunk_29, chunk_30, chunk_31, chunk_32, chunk_33, chunk_34, chunk_35, chunk_36, chunk_36b, chunk_37b, chunk_38, chunk_41, chunk_42, chunk_43, chunk_44, chunk_46, chunk_48, chunk_49, canim, chunk_51, chunk_52, chunk_52a, chunk_54c, chunk_55, chunk_56, chunk_57, chunk_58, chunk_59, chunk_60, chunk_61, chunk_62, chunk_63, chunk_64, chunk_65, chunk_67, chunk_68, chunk_69, chunk_70, chunk_71, chunk_72, chunk_73, chunk_74 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` |
+| `src/langimg` chunk_06, chunk_07 (the particles' file: the old chunk_06's tail, chunk_07, 07b and 07c), chunk_08b, chunk_09 (the bike file: the old chunk_09, 12b and 12c), cockpit, chunk_17b, chunk_18, chunk_19, chunk_20, chunk_21, chunk_22, chunk_22b, chunk_24 (with chunk_23's `--small-externs=D_800CABB7,D_800CABB8`), chunk_26, chunk_27, chunk_27a (CModuleMr3's file: the old chunk_27a, 27b and chunk_28's head), chunk_29, chunk_30, chunk_31, chunk_32, chunk_33, chunk_34, chunk_35, chunk_36, chunk_36b, chunk_37b, chunk_38, chunk_41, chunk_42, chunk_43, chunk_44, chunk_46, chunk_48, chunk_49, canim, chunk_51, chunk_52, chunk_52a, chunk_54c, chunk_55, chunk_56, chunk_57, chunk_58, chunk_59, chunk_60, chunk_61, chunk_62, chunk_63, chunk_64, chunk_65, chunk_67, chunk_68, chunk_69, chunk_70, chunk_71, chunk_72, chunk_73, chunk_74 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` |
 | `src/langimg` chunk_02a (with the old chunk_02b), chunk_02d (with chunk_03's head): the Cobjet file | GCC 2.91.66 | 8 | `-mno-split-addresses -fmove-all-movables -fwritable-strings` | `--expand-div --div-no-checks --small-externs=...` |
 | `src/langimg` chunk_02c (`CobjetAnglesCache` alone) | GCC 2.91.66 | 8 | `-msplit-addresses` | `--expand-div --div-no-checks --small-externs=gCobjetAngleLast` |
 | `SCES_030.37` (`src/sces`) | GCC 2.91.66 | 0 | `-fsigned-char` | `--expand-div` |
@@ -383,6 +383,21 @@ inline returning the wrapped value is copied back and forth).
 
 ### Global CSE off (`-fno-gcse`)
 
+**Reloads PRE would share: a fresh base, or a store before the read.** A
+part that matches only with `-fno-gcse` inside a file built with GCSE
+(docs/source_files.md) is often a load the original repeats where PRE
+(egcs's GCSE, the `-dG` dump's "PRE: redundant insn") deletes it as
+available on every path. Two shapes keep the original's loads with GCSE
+on. A field read again through its base read again (`b->m_motor->m_20`,
+not `mo->m_20`): PRE turns the second `b->m_motor` into a copy of `mo`,
+but the field's load has another base pseudo during that one pass, so it
+stays, from `mo`'s register once copies are propagated. And a store
+before the read in its block (`b->m_29A = 0;` before `Motor *m2 =
+b->m_motor;`, not after): egcs's GCSE treats any store as killing every
+load, so the read isn't redundant at the block's start; the scheduler then
+lifts the load above the store anyway. chunk_12b's `MotoGroundDrag` (both;
+now in chunk_09, with the bike file's flags).
+
 **A macro's index shift shared by PRE across its uses: an inline taking
 pointers.** A step written as a macro on a variable (`NEXT42(secs, s,
 pt)`: `e = &secs[s]; if (++pt >= e->m_count) { pt = 0; if (s) { pt =
@@ -574,7 +589,9 @@ few registers, which statement order then gave. chunk_12's `MotoGroundDrag` read
 flags twice, in two tests on paths that join (`if (f & 1 && x) ... else
 if (~f & 1 ...)`), where GCSE keeps the first load's register for the
 second: with the flag 290 to 130 off, its size right; cut into chunk_12b
-(only `MotoMove` after it changed, so chunk_12c goes on without it). Their matched neighbours
+(only `MotoMove` after it changed, so chunk_12c goes on without it). It
+matched later with the flag and then with the bike file's GCSE on (now in
+chunk_09): see "Reloads PRE would share" below. Their matched neighbours
 `func_8007D130` and `func_8007D434` change with the flag, so the chunk was cut
 at `func_8007D638` into chunk_54c (`-fmove-all-movables -fno-gcse`). chunk_36
 was cut the same way at `func_80059CD4` into chunk_36b (`-fno-gcse`): its
