@@ -1,33 +1,823 @@
-/* The game's .data before the libraries' (0x800B8788-0x800BCF5C): globals
- * of many chunks, which the chunks' own data (from 0x800C46F0) doesn't hold.
- * They aren't in the chunks' order (chunk_72's gCdReading, then the math
- * tables, then chunk_71's gGameStatePtr, then chunks 72-74 mixed), so no
- * chunk can own them as its .data run, and they're one object here, linked
- * between the CD audio library's (chunk_01b's) .data and the PsyQ
- * libraries'. Every one is initialized, zeros included, as GCC 2.x put
- * those in .data; -G0 keeps the small ones out of .sdata, in source order
- * (docs/decomp.md, "Data"). Their users declare them in their headers and
- * chunks; the types here follow those. */
+#include "common.h"
+#include "langimg/font.h"
+#include "match.h"
+#include "psyq.h"
+#include "langimg/ui.h"
+#include "langimg/display.h"
+#include "langimg/camera.h"
+#include "langimg/strutil.h"
+#include "langimg/archive.h"
+#include "langimg/memcard.h"
+#include "langimg/sdf.h"
+#include "langimg/gamestate.h"
+#include "langimg/scene.h"
+#include "langimg/menu.h"
+#include "langimg/menupages.h"
 
-/* rumble.h: the patterns' first motor's values by step (chunk_44) */
-int gRumblePatterns[7][8] = {
-    {0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 1, 0}, {0, 1, 1, 0, 0, 1, 0, 0},
-    {0, 1, 0, 0, 0, 1, 0, 1}, {1, 1, 0, 1, 0, 1, 0, 1}, {0, 1, 1, 1, 0, 0, 0, 1},
-    {1, 1, 1, 1, 1, 1, 1, 1},
+/* The memory card menus, the data file, the archive and the game state's
+ * records, settings and championships (gamestate.h;
+ * docs/matching/issue-72-langimg-chunk71.md) */
+
+extern "C" {
+
+// The WORLD pages' data (and the SR pages', the DRAGSTER, TRIAL and TRAFFIC
+// pages'): images drawn in pairs of frames
+struct Spr71 {
+    int m_a[18]; // 0x00
+    int m_c[18]; // 0x48
+    int m_b[18]; // 0x90
+    int m_d[18]; // 0xD8
+    u8 m_120[0xC];
+    int m_12C, m_130, m_134, m_138;
+    int m_13C; // the frame drawn
+    int m_140; // the frame to draw
 };
 
-/* frame.h, chunk_52: the display's state */
-signed char gDrawBuffer = 0;      /* the buffer drawn into, 0 or 1 */
-int gDrawTime[1] = {0};           /* the last frame's length */
-int D_800B8870[1] = {0};          /* when the last frame started */
-void (*gVSyncHook[1])(int) = {0}; /* a callback each vsync */
-int gVSyncHookArg[1] = {0};       /* and its argument */
+// A track (chunk_69's)
+struct Trk71 {
+    u8 m_00[0x18];
+    int m_18;
+};
+struct Lvl71 {
+    int m_00; // how many tracks
+    Trk71 *m_04;
+};
 
-/* archive.h: a CD read is going on (chunk_72) */
-int gCdReading[2] = {0, 0};
+extern int gSndPreview;
+extern s8 gSndPreviewOn;
+extern s8 gSndPreviewMaster;
+extern short gSndPreviewVolume;
+extern int D_800CBF1C; // after it in this file's .sbss; nothing reads it
+void SfxStop(int id);
+void SndPreviewUpdate(void);
+
+void MenuSaveHandle(Scene *m);
+void MenuSaveDraw(Scene *m);
+void MenuActionSndMasterCb(Scene *s, int why, Widget *w);
+void MenuActionSndCb(Scene *s, int why, Widget *w);
+void SndPreviewStop(void);
+void MenuSoundHandle(Scene *m);
+void MenuSoundClose(Scene *m, int b);
+void MenuOptionHandle(Scene *m);
+char *func_800A006C(char *p);
+extern char D_800C9CD8[];
+int func_800AFB98(int a);
+
+void MenuSaveOpen(Scene *m);
+void MenuSaveClose(Scene *m);
+void ScreenPosKeyLeft(int *key, int x, ScenePlayer *p);
+void ScreenPosKeyRight(int *key, int x, ScenePlayer *p);
+void ScreenPosKeyUp(int *key, int x, ScenePlayer *p);
+void ScreenPosKeyDown(int *key, int x, ScenePlayer *p);
+void MenuScreenPosClose(Scene *m, int b);
+int func_800A0078(char *d, char *s);
+
+int func_80087468(void *a, int b, int c, int d, int e, int f);
+void *__builtin_vec_new(unsigned int n);
+extern char *gDbFileName;
+extern char gDbFileNameFormat[];
+struct Sig71 {
+    int m_00; // 0x12345670
+    u8 m_04;
+};
+extern Sig71 *D_800BC888;
+extern u8 D_800C9D40;
+
+void MenuDragsterOpen(Scene *m);
+void MenuTrialOpen(Scene *m);
+void MenuTrafficOpen(Scene *m);
+void MenuScreenPosStart(Scene *m);
+extern int D_800D5F10[];
+char *DbFileName(void);
+void MenuWorldDisp(Scene *m);
+extern int
+    gGameSoundSmall asm("gGameSound"); // gGameState's m_settings.m_sound, declared small (one la)
+extern int
+    gGameSettingsSmall asm("gGameSettings"); // gGameState's m_settings, declared small (one la)
+extern int D_800C9EDC, D_800C9EE0, D_800C9EE4, D_800C9EF0, D_800C9EF4, D_800C9EF8, D_800C9EFC;
+extern int D_800C6710;
+extern Lvl71 *D_800C6710_ asm("D_800C6710");   // also read here as a pointer
+extern Lvl71 *D_800C6710a[] asm("D_800C6710"); // and as an array (loaded split)
+extern int *D_800C9EF0_ asm("D_800C9EF0");     // also read here as a pointer
+extern int D_800C8DC0, D_800D5FC8, D_800D5F6C, D_800CBF20;
+extern void *gHud;
+extern u8 gHudTexts[], gModuleRunner[];
+void *__builtin_new(unsigned int n);
+void SfxInit(void);
+void CobjetAnglesClear(void);
+void *HudListInit(void *p);
+void HudListAlloc(void *c, int n);
+void HudTextPoolAlloc(void *t, int n, short m);
+int ModuleRunnerPost(void *a, int b, int c, int d, ...);
+int func_8009FE70(void);
+
+void MenuSrDisp(Scene *m);
+void MenuOptionClose(Scene *m, int b);
+int DbLoad(void);
+// A frame counter in the low 30 bits
+struct Clock71 {
+    int m_t : 30;
+};
+extern Clock71 gTimerNow;
+extern int gSndPreviewStopTime;
+extern int gSndWorld[];
+void SfxSetVolume(int a, int b);
+int SfxPlay(int id, int a);
+void func_80014368(int *a, int h, int b);
+// A named list's entry (its 32-byte names)
+struct Item32 {
+    u8 m_00[32];
+};
+extern char D_800C9D1C[], D_800C9D28[];
+extern char D_800C9CF0[], D_800C9CF8[], D_800C9D00[], D_800C9D08[], D_800C9D14[];
+void MenuWorldEndDraw(Scene *m);
+
+void SndPreviewUpdate(void);
+void MenuWorldOpen(Scene *m);
+void SfxSetOutput(int a);
+int func_800B5A1C(void);
+void *func_800B5730(void *p, int size);
+void *malloc(int size);
+}
+
+#include "common.h"
+#include "psyq.h"
+#include "langimg/display.h"
+#include "langimg/strutil.h"
+#include "langimg/archive.h"
+#include "langimg/vrm.h"
+#include "langimg/loading.h"
+#include "langimg/gamestate.h"
+
+/* The game state's functions (gamestate.h), the start-up and the loading
+ * screens, the CD reader (docs/matching/issue-73-langimg-chunk72.md) */
+
+extern "C" {
+
+extern int D_800C9F34;
+extern int gGameCurChamp[];         // not one of the small globals
+extern ChampProgress gGameChamps[]; // gGameState's m_settings.m_champ
+void func_80015210(void);
+void func_800152E4(void);
+void func_80014CB8(void);
+int _card_chan(void);
+extern int D_800C9D60[];
+extern int *D_800C9EEC[]; // an array: its address is taken apart (lui, then lw %lo)
+extern int D_800BC88C[];  // where m_flagPtrs[0] and [3] point
+extern int D_800D4958[];  // gGameState's m_settings.m_flags[4]
+
+int TestEvent(int ev);
+int CdInit(void);
+void func_800A7660(int a);
+void func_80015684(int a);
+int func_80015650(void);
+extern int *D_800C9F30;
+extern char *D_800CC030[];
+
+void func_800A1B54(void);
+extern int D_800D4790[];
+void qsort(void *base, int n, int size, int (*cmp)(int *, int *));
+
+int DisableEvent(int ev);
+int CloseEvent(int ev);
+int printf(const char *fmt, ...);
+// A work buffer (chunk_58's Buf58)
+struct Buf72 {
+    void *m_00;
+    int m_04;
+    int m_08;
+};
+Buf72 *func_80086E68(Buf72 *b);
+void func_80086E7C(Buf72 *b, int f);
+void func_80086F14(Buf72 *b, void *p, int n);
+void func_80015678(void (*f)(void));
+// A three-point Gouraud line (LINE_G3) as words
+struct Line72 {
+    u32 m_tag;
+    u32 m_c0;
+    u32 m_xy0;
+    u32 m_c1;
+    u32 m_xy1;
+    u32 m_c2;
+    u32 m_xy2;
+};
+extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
+void DrawPrim(void *p);
+void *func_800B5730(void *p, int size);
+
+void *__builtin_new(unsigned int n);
+void func_8009793C(void);
+void func_800AEBF0(int a, int b);
+void func_800AFB8C(int a);
+void func_800B0258(int a);
+void ModuleRunnerTick(char *s, int a);
+// It ends with func_80087A58's call, whose result it leaves in $v0
+int func_80078C78(Display *o, int a, int b, int c, int e, int f, int g, int h, int i, ...);
+extern s8 D_800C9D3C;
+
+void func_800A1B4C(void);
+void func_800A2290(void);
+void func_800A22B0(void);
+int func_800A22D0(void);
+void func_800A22D8(void);
+void func_800A22F8(int a);
+}
+/* n bytes copied backwards. */
+void MemCopyBack(u8 *d, u8 *s, int n) {
+    d += n;
+    s += n;
+    while (n) {
+        *--d = *--s;
+        n--;
+    }
+}
+
+/* LZ data unpacked: 8 flags to a byte, a literal byte or a 12-bit distance
+ * and a 4-bit length (+3). */
+void LzssDecompress(u8 *src, u8 *dst) {
+    int bits = 0;
+    int flags = 0;
+    int dist;
+
+    do {
+        flags >>= 1;
+        if (!bits) {
+            bits = 8;
+            flags = *src++;
+        }
+        bits--;
+        if (flags & 1) {
+            *dst++ = *src++;
+            dist = 1;
+        } else {
+            int w = src[0] | (src[1] << 8);
+            u8 *from;
+            int k;
+
+            dist = w & 0xFFF;
+            src += 2;
+            if (!dist) {
+                return;
+            }
+            w = (w >> 12) + 3;
+            from = dst - dist;
+            k = (u32)from & 3;
+            if (k) {
+                k = 4 - k;
+                w -= k;
+                do {
+                    *dst++ = *from++;
+                } while (--k);
+            }
+            k = w;
+            if (dist >= 5) {
+                k &= 3;
+                w >>= 2;
+                while (w) {
+                    u32 t = *(u32 *)from;
+
+                    from += 4;
+                    // in C, GCC decrements w before the store
+                    STORE_UNALIGNED(dst, t);
+                    dst += 4;
+                    w--;
+                }
+            }
+            while (k) {
+                *dst++ = *from++;
+                k--;
+            }
+        }
+    } while (dist);
+}
+
+void OpenMainArchive(void) {
+    gArchive[0] = OpenArchive("\\MR3.DAT;1", 0);
+}
+
+void *LoadFile(char *name, void *buf, int *size) {
+    u8 *res;
+    int len = FindEntry(gArchive[0], name)->m_size;
+    int own = 0;
+
+    if (!buf) {
+        int avail;
+
+        own = 1;
+        avail = func_800B5A1C() - 16;
+        res = (u8 *)malloc(avail);
+        buf = (void *)((u32)(res + avail - len - 0x800) & ~3);
+    }
+    LoadEntry(gArchive[0], name, buf, 0);
+    if (*(int *)buf == 0x53535A4C) {
+        if (own) {
+            len = ((int *)buf)[1];
+            LzssDecompress((u8 *)buf + 8, res);
+        } else {
+            int n = ((int *)buf)[1];
+            int k = len - 0x1400;
+            u8 *d = (u8 *)buf + ((n - k) & ~3);
+
+            MemCopyBack(d, (u8 *)buf, len);
+            LzssDecompress(d + 8, (u8 *)buf);
+            len = n;
+        }
+    } else if (own) {
+        memcpy(res, buf, len);
+    }
+    if (own) {
+        res = (u8 *)func_800B5730(res, len);
+    }
+    if (size) {
+        *size = len;
+    }
+    return res;
+}
+
+ChampProgress *ChampProgressInit(ChampProgress *p) {
+    ChampProgressClear(p);
+    return p;
+}
+
+void ChampProgressClear(ChampProgress *p) {
+    p->m_stage = 0;
+    p->m_race = 0;
+    p->m_place[0] = 0;
+    p->m_place[1] = 0;
+    p->m_place[2] = 0;
+}
+
+Seat *SeatInit(Seat *p) {
+    SeatClear(p);
+    return p;
+}
+
+void SeatClear(Seat *p) {
+    p->m_01 = 0;
+    p->m_kind = 0;
+    p->m_02 = 0;
+}
+
+/* The sound's settings applied: a mode, then six volumes in percent. */
+void SoundSettingsApply(SoundSettings *s) {
+    SfxSetOutput(s->m_mode);
+    SfxSetVolume(5, s->m_volume[0] * 63 / 100);
+    SfxSetVolume(0, s->m_volume[1] * 63 / 100);
+    SfxSetVolume(2, s->m_volume[3] * 63 / 100);
+    SfxSetVolume(3, s->m_volume[4] * 63 / 100);
+    SfxSetVolume(1, s->m_volume[2] * 63 / 100);
+    SfxSetVolume(6, s->m_volume[5] * 63 / 100);
+}
+
+/* The player's setup saved for the current cell, or 0 (when racing, or past the 11th row). */
+MotorSetup *GameStateCurrentSetup(GameState *c) {
+    MotorSetup *r;
+    int k;
+
+    if (c->m_16A4 == 1) {
+        goto none;
+    }
+    k = c->m_track;
+    if (k >= 11) {
+        return 0;
+    }
+    if (!c->m_settings.m_150 || c->m_mode == 4) {
+    none:
+        return 0;
+    }
+    if (c->m_settings.m_byTrack) {
+        r = &c->m_trackSetups[k][c->m_16B8 + c->m_169C * 8];
+    } else {
+        int t[3] = {2, 1, 0};
+        int j = t[D_800C6710a[0]->m_04[k].m_18 - 1];
+
+        r = &c->m_setups[c->m_16B8 + c->m_169C * 8 + j * 16];
+    }
+    return r;
+}
+
+/* The settings' defaults: words of the block from 0 to 0x150 (the championships' progress, past the first 15), the three blocks of five reset between them. */
+void GameSettingsDefaults(GameSettings *t) {
+    int *w = (int *)t;
+    unsigned int i;
+
+    w[0] = 0;
+    w[1] = 2;
+    w[2] = 0;
+    w[3] = 7;
+    w[4] = 7;
+    w[5] = 0;
+    w[6] = 0;
+    w[7] = 16;
+    w[9] = 14;
+    w[8] = 11;
+    w[10] = 0;
+    w[12] = 0;
+    w[11] = 0;
+    w[13] = 0;
+    w[14] = 0;
+    for (i = 0; i < 3; i++) {
+        ChampProgressClear(&t->m_champ[i]);
+    }
+    w[31] = 0;
+    w[30] = 0;
+    w[32] = 0;
+    w[33] = 1;
+    w[34] = 1;
+    w[35] = 0;
+    w[36] = 0;
+    w[37] = 1;
+    w[38] = 1;
+    w[39] = 0;
+    w[40] = 0;
+    w[41] = 0;
+    w[42] = 0;
+    w[43] = 0;
+    w[44] = 0;
+    w[45] = 0;
+    w[46] = 0;
+    w[47] = 0;
+    w[48] = 0;
+    w[49] = 0;
+    w[50] = 0;
+    w[51] = 0;
+    w[52] = 0;
+    w[53] = 0;
+    w[54] = 0;
+    w[55] = 0;
+    w[56] = 1;
+    w[57] = 100;
+    w[58] = 60;
+    w[59] = 100;
+    w[60] = 100;
+    w[61] = 100;
+    w[62] = 100;
+    w[63] = 0;
+    w[64] = 14;
+    w[65] = 1;
+    w[66] = 0;
+    w[67] = 1;
+    w[68] = 1;
+    w[69] = -1;
+    w[70] = -1;
+    w[71] = -1;
+    w[72] = -1;
+    w[73] = 0;
+    w[74] = 0;
+    w[83] = -1;
+    w[84] = 0;
+}
+
+GameSettings *GameSettingsInit(GameSettings *t) {
+    int i;
+    ChampProgress *p = t->m_champ;
+
+    for (i = 2; i != -1; i--) {
+        ChampProgressInit(p);
+        p++;
+    }
+    GameSettingsDefaults(t);
+    return t;
+}
+
+int func_800A0CBC(GameState *c) {
+    return 1;
+}
+
+void GameStateReset(GameState *c) {
+    c->m_b2 = 0;
+    c->m_b1 = 1;
+    c->m_b0 = 0;
+    c->m_b3 = 0;
+    c->m_b5 = 0;
+    c->m_b4 = 0;
+    GameSettingsDefaults(&c->m_settings);
+    RecordTableClear(&c->m_15D8);
+    c->m_00 = 0x18;
+    c->m_16CC = 0;
+    c->m_16D4 = 0;
+    c->m_15AC = 0;
+    c->m_cheats = 0;
+    c->m_1740 = 0;
+}
+
+int GameStateRaceDone(GameState *c) {
+    int r = 0;
+
+    func_800A164C(&c->m_raceFlags);
+    if (c->m_mode == 8 || c->m_1730 != -1) {
+        r = GameStateChampRaceDone(c);
+    } else if (c->m_mode == 4) {
+        r = func_800A1170(c);
+    }
+    return r;
+}
+
+/* A directory chosen, if it has that file. */
+int GameStateChampChoose(GameState *c, int a, int b) {
+    int r = 0;
+    GameSettings *t = &c->m_settings;
+    ChampProgress *p;
+
+    ChampionshipGet(a);
+    p = ChampProgressGet(a);
+    if (p->m_place[b] >= 0) {
+        t->m_curChamp = a;
+        p->m_stage = b;
+        p->m_race = 0;
+        GameStateClearPoints(c);
+        r = 1;
+    }
+    return r;
+}
+
+int GameStateChampRaceDone(GameState *c) {
+    GameSettings *t = &c->m_settings;
+    int fd;
+
+    c->m_settings.m_150 = 2;
+    if (c->m_settings.m_flagIndex != -1) {
+        *c->m_flagPtrs[c->m_settings.m_flagIndex] = 1;
+    }
+    fd = c->m_1730;
+    if (fd != -1) {
+        c->m_1730 = -1;
+        c->m_mode = 8;
+    } else if (c->m_162C) {
+        int dir = t->m_curChamp;
+        Championship *d = ChampionshipGet(dir);
+        ChampProgress *p = ChampProgressGet(dir);
+        int k = p->m_stage;
+
+        if (ChampAtLastRace(d, p)) {
+            int r = GameStateRankOf(c, 0);
+
+            if (r < 3) {
+                c->m_raceFlags |= 1;
+                p->m_place[k] = r + 1;
+                if (k < 2 && p->m_place[k + 1] == fd) {
+                    p->m_place[k + 1] = 0;
+                }
+                if (ChampAtLastStage(p)) {
+                    ChampProgress *a, *b, *e;
+
+                    c->m_raceFlags |= 8;
+                    a = ChampProgressGet(0);
+                    b = ChampProgressGet(1);
+                    e = ChampProgressGet(2);
+                    if (a->m_place[0] > 0 && a->m_place[1] > 0 && a->m_place[2] > 0 &&
+                        b->m_place[0] > 0 && b->m_place[1] > 0 && b->m_place[2] > 0 &&
+                        !c->m_settings.m_thirdChamp) {
+                        c->m_settings.m_thirdChamp = 1;
+                        if (e->m_place[0] == -1) {
+                            e->m_place[0] = 0;
+                        }
+                    }
+                }
+            } else {
+                c->m_raceFlags |= 2;
+                GameStateChampChoose(c, t->m_curChamp, k);
+            }
+            if ((c->m_raceFlags >> 1) & 1) {
+            } else if (k < 2) {
+                GameStateChampChoose(c, t->m_curChamp, k + 1);
+            }
+        } else {
+            p->m_race++;
+            c->m_settings.m_150 = 5;
+        }
+    }
+    GameStateRankOf(c, 0);
+    if (c->m_162C && !c->m_settings.m_tracks[c->m_track]) {
+        D_800D5F10[0] = c->m_track;
+        c->m_settings.m_tracks[c->m_track] = 1;
+    }
+    return 0;
+}
+
+/* The file to start at: the one asked for, within the directory. */
+int func_800A1110(GameState *c) {
+    c->m_1694 = 0;
+    if (D_800C9D60[0] != -1) {
+        int v = 0;
+
+        if (D_800C9D60[0] >= 0) {
+            int m = *D_800C9EEC[0] - 1;
+
+            if (!(m < D_800C9D60[0])) {
+                v = D_800C9D60[0];
+            } else {
+                v = m;
+            }
+        }
+        c->m_1694 = v;
+    }
+    c->m_16C8 = 0;
+    return 1;
+}
+
+/* On to the next file; past the last, every flag set. */
+int func_800A1170(GameState *c) {
+    int r = 0;
+
+    if (c->m_mode == 4) {
+        if (c->m_162C) {
+            int n = c->m_1694;
+
+            if (n >= *D_800C9EEC[0] - 1) {
+                c->m_settings.m_tracks[0] = 1;
+                c->m_settings.m_tracks[1] = 1;
+                c->m_settings.m_tracks[2] = 1;
+                c->m_settings.m_tracks[3] = 1;
+                c->m_settings.m_tracks[4] = 1;
+                c->m_settings.m_tracks[5] = 1;
+                c->m_settings.m_tracks[6] = 1;
+                c->m_settings.m_tracks[7] = 1;
+                c->m_settings.m_tracks[8] = 1;
+                c->m_settings.m_tracks[9] = 1;
+                c->m_settings.m_tracks[10] = 1;
+                c->m_raceFlags |= 4;
+            } else {
+                c->m_1694 = n + 1;
+                r = 1;
+            }
+        } else {
+            func_800A1110(c);
+        }
+    }
+    return r;
+}
+
+void GameStateClearPoints(GameState *c) {
+    int i;
+
+    for (i = 4; i >= 0; i--) {
+        c->m_points[i] = 0;
+    }
+}
+
+void func_800A1248(GameState *c) {
+    int i;
+
+    for (i = 1; i >= 0; i--) {
+        c->m_1728[i] = 0;
+    }
+}
+
+void func_800A1268(GameState *c) {
+    int i;
+
+    for (i = 4; i >= 0; i--) {
+        c->m_16EC = -1;
+    }
+}
+
+/* A sort's comparison, ignoring the low 4 bits. */
+int RankCompare(int *a, int *b) {
+    int x = *a & ~15;
+    int y = *b & ~15;
+
+    return y - x;
+}
+
+void GameStateClearRanks(GameState *c) {
+    int i;
+
+    for (i = 4; i >= 0; i--) {
+        c->m_ranks[i] = -1;
+    }
+}
+
+/* The slots with a card, by their counts. */
+void GameStateRank(GameState *c) {
+    int n = 0;
+    int i;
+
+    GameStateClearRanks(c);
+    for (i = 4; i >= 0; i--) {
+        if (c->m_seats[i].m_02) {
+            c->m_ranks[n++] = i | (c->m_points[i] << 8);
+        }
+    }
+    if (n >= 2) {
+        qsort(c->m_ranks, n, 4, RankCompare);
+    }
+    for (i = n - 1; i >= 0; i--) {
+        c->m_ranks[i] &= 0xF;
+    }
+}
+
+int GameStateRankOf(GameState *c, int x) {
+    int i = 4;
+    int *p = &c->m_ranks[4];
+
+    do {
+        if (*p-- == x) {
+            return i;
+        }
+    } while (--i >= 0);
+    return -1;
+}
+
+void GameStateSetFlagPtrs(GameState *c) {
+    c->m_flagPtrs[0] = D_800BC88C;
+    c->m_flagPtrs[1] = &c->m_settings.m_flags[7];
+    c->m_flagPtrs[2] = &c->m_settings.m_flags[5];
+    c->m_flagPtrs[3] = D_800BC88C;
+    c->m_flagPtrs[4] = &c->m_settings.m_flags[8];
+    c->m_flagPtrs[5] = &c->m_settings.m_flags[2];
+    c->m_flagPtrs[6] = &c->m_settings.m_flags[3];
+    c->m_flagPtrs[7] = &c->m_settings.m_flags[0];
+    c->m_flagPtrs[8] = &c->m_settings.m_flags[6];
+    c->m_flagPtrs[9] = D_800D4958;
+    c->m_flagPtrs[10] = D_800D4958 - 3;
+}
+
+/* The current file's number, at the directory's last file. */
+int GameStateFinalStage(GameState *c) {
+    int r = -1;
+
+    if (c->m_mode == 8) {
+        Championship *d = ChampionshipCurrent();
+        ChampProgress *p = ChampProgressCurrent();
+
+        if (p->m_race >= d->m_stages[p->m_stage].m_races - 1) {
+            r = c->m_settings.m_curChamp * 3 + p->m_stage;
+        }
+    }
+    return r;
+}
+
+Championship *ChampionshipGet(int i) {
+    return &gChampionships[0][i];
+}
+
+Championship *ChampionshipCurrent(void) {
+    return &gChampionships[0][gGameCurChamp[0]];
+}
+
+ChampProgress *ChampProgressGet(int i) {
+    return &gGameChamps[i];
+}
+
+ChampProgress *ChampProgressCurrent(void) {
+    return &gGameState.m_settings.m_champ[gGameState.m_settings.m_curChamp];
+}
+
+/* At the directory's last file. */
+int ChampAtLastRace(Championship *d, ChampProgress *p) {
+    return p->m_race >= d->m_stages[p->m_stage].m_races - 1;
+}
+
+int ChampCurrentAtLastRace(void) {
+    ChampProgress *p = ChampProgressCurrent();
+
+    return ChampAtLastRace(ChampionshipCurrent(), p);
+}
+
+int ChampAtLastStage(ChampProgress *p) {
+    return p->m_stage >= 2;
+}
+
+/* The state set up, by its first user: the settings, the records, the seats. */
+void GameStateInit(void) {
+    int i;
+    int j;
+    TrackRecords *p;
+    Seat *s;
+
+    if (++D_800D4790[0] == 1) {
+        GameState *c = &gGameState;
+
+        GameSettingsInit(&c->m_settings);
+        p = c->m_records;
+        for (i = 17; i != -1; i--) {
+            RecordTableInit(&p->m_a);
+            RecordTableInit(&p->m_b);
+            p++;
+        }
+        s = c->m_seats;
+        for (j = 4; j != -1; j--) {
+            SeatInit(s);
+            s++;
+        }
+        RecordTableInit(&c->m_15D8);
+    }
+}
+
+/* The end of the game state's file, built with -G0 as the original was (no
+ * $gp in its code), so its data is .data before the libraries' (0x800B887C)
+ * and its uninitialized globals .bss (0x800D4788), in this order
+ * (docs/data_map.md, ".bss"; definitions under their own names, so the order
+ * is theirs, not the headers'). gGameState, 0x1744 bytes, is the users count
+ * D_800D4790's (GameStateInit); the words nothing reads keep placeholders.
+ * The names other chunks read gGameState's fields by are second names. */
+extern "C" {
+// archive.h: a CD read is going on (chunk_72d)
+int gCdReading_def[2] asm("gCdReading") = {0, 0};
 
 /* An arc cosine table (chunks 40, 42, 43, 62, 67) */
-short gAcosTable[4096] = {
+short gAcosTable_def[4096] asm("gAcosTable") = {
     2048, 2027, 2019, 2012, 2007, 2002, 1998, 1994, 1990, 1986, 1983, 1980, 1977, 1974, 1971, 1969,
     1966, 1963, 1961, 1959, 1956, 1954, 1952, 1950, 1948, 1946, 1944, 1942, 1940, 1938, 1936, 1934,
     1932, 1930, 1929, 1927, 1925, 1923, 1922, 1920, 1918, 1917, 1915, 1914, 1912, 1911, 1909, 1908,
@@ -287,7 +1077,7 @@ short gAcosTable[4096] = {
 };
 
 /* Tangents by angle (chunks 05, 60, 65, 66) */
-short gTanTable[4096] = {
+short gTanTable_def[4096] asm("gTanTable") = {
     0,      6,      12,     18,     25,     31,     37,     43,     50,     56,     62,     69,
     75,     81,     87,     94,     100,    106,    113,    119,    125,    131,    138,    144,
     150,    157,    163,    169,    176,    182,    188,    194,    201,    207,    213,    220,
@@ -633,113 +1423,106 @@ short gTanTable[4096] = {
 };
 
 /* gamestate.h: the game state, handed to the memory card's menus (chunks 14, 38, 58, 69-71) */
-extern struct GameState gGameState;
-void *gGameStatePtr = &gGameState;
-void *D_800BC888 = (void *)0x80010000; /* chunks 27, 71 */
-int D_800BC88C[3] = {1, 0, 1};         /* chunk_72: where a card's m_flagPtrs[0] and [3] point */
+void *gGameStatePtr_def asm("gGameStatePtr") = &gGameState;
+void *D_800BC888_def asm("D_800BC888") = (void *)0x80010000; /* chunks 27, 71 */
+int D_800BC88C_def[3] asm("D_800BC88C") = {
+    1, 0, 1}; /* chunk_72: where a card's m_flagPtrs[0] and [3] point */
 
-/* memcard.h: the memory card (chunks 72b-73) */
-int gCardGameOnly[1] = {0}; /* list only the game's files */
-/* The cards' ports, printed as "bu%02x" (memcard.h's gCardNames) */
-int gCardNames[8] = {0x00, 0x01, 0x02, 0x03, 0x10, 0x11, 0x12, 0x13};
-/* The ranges of characters with Shift-JIS glyphs: their first glyph, their first character */
-unsigned short gSjisRanges[3][2] = {
-    {0x824F, 0x0030},
-    {0x8260, 0x0041},
-    {0x8281, 0x0061},
-};
-/* The punctuation's glyphs */
-unsigned short gSjisPunct[52] = {
-    0x8140, 0x8149, 0x8168, 0x8194, 0x8190, 0x8193, 0x8195, 0x8166, 0x8169, 0x816A, 0x8196,
-    0x817B, 0x8143, 0x817C, 0x8144, 0x815E, 0x8146, 0x8147, 0x8171, 0x8181, 0x8172, 0x8148,
-    0x8197, 0x816D, 0x818F, 0x816E, 0x814F, 0x8151, 0x8165, 0x816F, 0x8162, 0x8170, 0x8150,
-    0x0000, 0x2120, 0x2322, 0x2524, 0x2726, 0x2928, 0x2B2A, 0x2D2C, 0x2F2E, 0x3B3A, 0x3D3C,
-    0x3F3E, 0x5B40, 0x5D5C, 0x5F5E, 0x7B60, 0x7D7C, 0x007E, 0x0000,
-};
-int D_800BC930[1] = {0};      /* the last error (chunk_73) */
-int gCardPollFrames[1] = {0}; /* frames since the card's status was asked */
-
-/* timer.h: the clock (chunk_74) */
-int gClockMs[1] = {0};
-
-/* strutil.h (chunk_74): each character's folded case */
-unsigned char gCaseFold[256] = {
-    0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F,
-    0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1A, 0x1B, 0x1C, 0x1D, 0x1E, 0x1F,
-    0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x2A, 0x2B, 0x2C, 0x2D, 0x2E, 0x2F,
-    0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x3A, 0x3B, 0x3C, 0x3D, 0x3E, 0x3F,
-    0x40, 0x61, 0x62, 0x63, 0x64, 0x65, 0x66, 0x67, 0x68, 0x69, 0x6A, 0x6B, 0x6C, 0x6D, 0x6E, 0x6F,
-    0x70, 0x71, 0x72, 0x73, 0x74, 0x75, 0x76, 0x77, 0x78, 0x79, 0x7A, 0x5B, 0x5C, 0x5D, 0x5E, 0x5F,
-    0x60, 0x61, 0x62, 0x63, 0x64, 0x65, 0x66, 0x67, 0x68, 0x69, 0x6A, 0x6B, 0x6C, 0x6D, 0x6E, 0x6F,
-    0x70, 0x71, 0x72, 0x73, 0x74, 0x75, 0x76, 0x77, 0x78, 0x79, 0x7A, 0x7B, 0x7C, 0x7D, 0x7E, 0x7F,
-    0x80, 0x81, 0x82, 0x83, 0x84, 0x85, 0x86, 0x87, 0x88, 0x89, 0x8A, 0x8B, 0x8C, 0x8D, 0x8E, 0x8F,
-    0x90, 0x91, 0x92, 0x93, 0x94, 0x95, 0x96, 0x97, 0x98, 0x99, 0x9A, 0x9B, 0x9C, 0x9D, 0x9E, 0x9F,
-    0xA0, 0xA1, 0xA2, 0xA3, 0xA4, 0xA5, 0xA6, 0xA7, 0xA8, 0xA9, 0xAA, 0xAB, 0xAC, 0xAD, 0xAE, 0xAF,
-    0xB0, 0xB1, 0xB2, 0xB3, 0xB4, 0xB5, 0xB6, 0xB7, 0xB8, 0xB9, 0xBA, 0xBB, 0xBC, 0xBD, 0xBE, 0xBF,
-    0xC0, 0xE1, 0xE2, 0xE3, 0xE4, 0xE5, 0xE6, 0xE7, 0xE8, 0xE9, 0xEA, 0xEB, 0xEC, 0xED, 0xEE, 0xEF,
-    0xF0, 0xF1, 0xF2, 0xF3, 0xF4, 0xF5, 0xF6, 0xF7, 0xF8, 0xF9, 0xFA, 0xDB, 0xDC, 0xDD, 0xDE, 0xDF,
-    0xE0, 0xE1, 0xE2, 0xE3, 0xE4, 0xE5, 0xE6, 0xE7, 0xE8, 0xE9, 0xEA, 0xEB, 0xEC, 0xED, 0xEE, 0xEF,
-    0xF0, 0xF1, 0xF2, 0xF3, 0xF4, 0xF5, 0xF6, 0xF7, 0xF8, 0xF9, 0xFA, 0xFB, 0xFC, 0xFD, 0xFE, 0xFF,
-};
-/* The CRC-32 table */
-unsigned int gCrcTableData[256] = {
-    0x00000000, 0x77073096, 0xEE0E612C, 0x990951BA, 0x076DC419, 0x706AF48F, 0xE963A535, 0x9E6495A3,
-    0x0EDB8832, 0x79DCB8A4, 0xE0D5E91E, 0x97D2D988, 0x09B64C2B, 0x7EB17CBD, 0xE7B82D07, 0x90BF1D91,
-    0x1DB71064, 0x6AB020F2, 0xF3B97148, 0x84BE41DE, 0x1ADAD47D, 0x6DDDE4EB, 0xF4D4B551, 0x83D385C7,
-    0x136C9856, 0x646BA8C0, 0xFD62F97A, 0x8A65C9EC, 0x14015C4F, 0x63066CD9, 0xFA0F3D63, 0x8D080DF5,
-    0x3B6E20C8, 0x4C69105E, 0xD56041E4, 0xA2677172, 0x3C03E4D1, 0x4B04D447, 0xD20D85FD, 0xA50AB56B,
-    0x35B5A8FA, 0x42B2986C, 0xDBBBC9D6, 0xACBCF940, 0x32D86CE3, 0x45DF5C75, 0xDCD60DCF, 0xABD13D59,
-    0x26D930AC, 0x51DE003A, 0xC8D75180, 0xBFD06116, 0x21B4F4B5, 0x56B3C423, 0xCFBA9599, 0xB8BDA50F,
-    0x2802B89E, 0x5F058808, 0xC60CD9B2, 0xB10BE924, 0x2F6F7C87, 0x58684C11, 0xC1611DAB, 0xB6662D3D,
-    0x76DC4190, 0x01DB7106, 0x98D220BC, 0xEFD5102A, 0x71B18589, 0x06B6B51F, 0x9FBFE4A5, 0xE8B8D433,
-    0x7807C9A2, 0x0F00F934, 0x9609A88E, 0xE10E9818, 0x7F6A0DBB, 0x086D3D2D, 0x91646C97, 0xE6635C01,
-    0x6B6B51F4, 0x1C6C6162, 0x856530D8, 0xF262004E, 0x6C0695ED, 0x1B01A57B, 0x8208F4C1, 0xF50FC457,
-    0x65B0D9C6, 0x12B7E950, 0x8BBEB8EA, 0xFCB9887C, 0x62DD1DDF, 0x15DA2D49, 0x8CD37CF3, 0xFBD44C65,
-    0x4DB26158, 0x3AB551CE, 0xA3BC0074, 0xD4BB30E2, 0x4ADFA541, 0x3DD895D7, 0xA4D1C46D, 0xD3D6F4FB,
-    0x4369E96A, 0x346ED9FC, 0xAD678846, 0xDA60B8D0, 0x44042D73, 0x33031DE5, 0xAA0A4C5F, 0xDD0D7CC9,
-    0x5005713C, 0x270241AA, 0xBE0B1010, 0xC90C2086, 0x5768B525, 0x206F85B3, 0xB966D409, 0xCE61E49F,
-    0x5EDEF90E, 0x29D9C998, 0xB0D09822, 0xC7D7A8B4, 0x59B33D17, 0x2EB40D81, 0xB7BD5C3B, 0xC0BA6CAD,
-    0xEDB88320, 0x9ABFB3B6, 0x03B6E20C, 0x74B1D29A, 0xEAD54739, 0x9DD277AF, 0x04DB2615, 0x73DC1683,
-    0xE3630B12, 0x94643B84, 0x0D6D6A3E, 0x7A6A5AA8, 0xE40ECF0B, 0x9309FF9D, 0x0A00AE27, 0x7D079EB1,
-    0xF00F9344, 0x8708A3D2, 0x1E01F268, 0x6906C2FE, 0xF762575D, 0x806567CB, 0x196C3671, 0x6E6B06E7,
-    0xFED41B76, 0x89D32BE0, 0x10DA7A5A, 0x67DD4ACC, 0xF9B9DF6F, 0x8EBEEFF9, 0x17B7BE43, 0x60B08ED5,
-    0xD6D6A3E8, 0xA1D1937E, 0x38D8C2C4, 0x4FDFF252, 0xD1BB67F1, 0xA6BC5767, 0x3FB506DD, 0x48B2364B,
-    0xD80D2BDA, 0xAF0A1B4C, 0x36034AF6, 0x41047A60, 0xDF60EFC3, 0xA867DF55, 0x316E8EEF, 0x4669BE79,
-    0xCB61B38C, 0xBC66831A, 0x256FD2A0, 0x5268E236, 0xCC0C7795, 0xBB0B4703, 0x220216B9, 0x5505262F,
-    0xC5BA3BBE, 0xB2BD0B28, 0x2BB45A92, 0x5CB36A04, 0xC2D7FFA7, 0xB5D0CF31, 0x2CD99E8B, 0x5BDEAE1D,
-    0x9B64C2B0, 0xEC63F226, 0x756AA39C, 0x026D930A, 0x9C0906A9, 0xEB0E363F, 0x72076785, 0x05005713,
-    0x95BF4A82, 0xE2B87A14, 0x7BB12BAE, 0x0CB61B38, 0x92D28E9B, 0xE5D5BE0D, 0x7CDCEFB7, 0x0BDBDF21,
-    0x86D3D2D4, 0xF1D4E242, 0x68DDB3F8, 0x1FDA836E, 0x81BE16CD, 0xF6B9265B, 0x6FB077E1, 0x18B74777,
-    0x88085AE6, 0xFF0F6A70, 0x66063BCA, 0x11010B5C, 0x8F659EFF, 0xF862AE69, 0x616BFFD3, 0x166CCF45,
-    0xA00AE278, 0xD70DD2EE, 0x4E048354, 0x3903B3C2, 0xA7672661, 0xD06016F7, 0x4969474D, 0x3E6E77DB,
-    0xAED16A4A, 0xD9D65ADC, 0x40DF0B66, 0x37D83BF0, 0xA9BCAE53, 0xDEBB9EC5, 0x47B2CF7F, 0x30B5FFE9,
-    0xBDBDF21C, 0xCABAC28A, 0x53B39330, 0x24B4A3A6, 0xBAD03605, 0xCDD70693, 0x54DE5729, 0x23D967BF,
-    0xB3667A2E, 0xC4614AB8, 0x5D681B02, 0x2A6F2B94, 0xB40BBE37, 0xC30C8EA1, 0x5A05DF1B, 0x2D02EF8D,
-};
-/* The table in use: gCrcTableData, or its copy in the scratchpad */
-unsigned int *gCrcTable[1] = {gCrcTableData};
-unsigned int D_800BCE40 = 0xEF5E4084;
-
-/* chunk_74 */
-unsigned char D_800BCE44[0xD8] = {
-    0x07, 0x01, 0x06, 0x01, 0x01, 0x02, 0x05, 0x01, 0x02, 0x02, 0x09, 0x01, 0x00, 0x04, 0x08, 0x01,
-    0x10, 0x01, 0x05, 0x02, 0x00, 0x07, 0x02, 0x03, 0x01, 0x04, 0x0F, 0x01, 0x0E, 0x01, 0x04, 0x02,
-    0x00, 0x0B, 0x08, 0x02, 0x04, 0x03, 0x00, 0x0A, 0x02, 0x04, 0x07, 0x02, 0x15, 0x01, 0x14, 0x01,
-    0x00, 0x09, 0x13, 0x01, 0x12, 0x01, 0x01, 0x05, 0x03, 0x03, 0x00, 0x08, 0x06, 0x02, 0x11, 0x01,
-    0x0A, 0x02, 0x09, 0x02, 0x05, 0x03, 0x03, 0x04, 0x02, 0x05, 0x01, 0x07, 0x01, 0x06, 0x00, 0x0F,
-    0x00, 0x0E, 0x00, 0x0D, 0x00, 0x0C, 0x1A, 0x01, 0x19, 0x01, 0x18, 0x01, 0x17, 0x01, 0x16, 0x01,
-    0x00, 0x1F, 0x00, 0x1E, 0x00, 0x1D, 0x00, 0x1C, 0x00, 0x1B, 0x00, 0x1A, 0x00, 0x19, 0x00, 0x18,
-    0x00, 0x17, 0x00, 0x16, 0x00, 0x15, 0x00, 0x14, 0x00, 0x13, 0x00, 0x12, 0x00, 0x11, 0x00, 0x10,
-    0x00, 0x28, 0x00, 0x27, 0x00, 0x26, 0x00, 0x25, 0x00, 0x24, 0x00, 0x23, 0x00, 0x22, 0x00, 0x21,
-    0x00, 0x20, 0x01, 0x0E, 0x01, 0x0D, 0x01, 0x0C, 0x01, 0x0B, 0x01, 0x0A, 0x01, 0x09, 0x01, 0x08,
-    0x01, 0x12, 0x01, 0x11, 0x01, 0x10, 0x01, 0x0F, 0x06, 0x03, 0x10, 0x02, 0x0F, 0x02, 0x0E, 0x02,
-    0x0D, 0x02, 0x0C, 0x02, 0x0B, 0x02, 0x1F, 0x01, 0x1E, 0x01, 0x1D, 0x01, 0x1C, 0x01, 0x1B, 0x01,
-    0x0D, 0x01, 0x00, 0x06, 0x0C, 0x01, 0x0B, 0x01, 0x03, 0x02, 0x01, 0x03, 0x00, 0x05, 0x0A, 0x01,
-    0x00, 0x03, 0x04, 0x01, 0x03, 0x01, 0x00, 0x00,
-};
-int D_800BCF1C = 0x00FFFFFF;
-int D_800BCF20[13] = {0};
-
-/* spadstack.h: $sp while on the scratchpad's stack; the second word, an
- * address inside func_800A6FA0, isn't read */
-int D_800BCF54[2] = {2, 0x800A6FD4};
+Archive *gArchive_def[1] asm("gArchive");     // MR3.DAT
+int D_800D478C;                               // nothing reads it
+int D_800D4790_def asm("D_800D4790");         // gGameState's users (GameStateInit)
+char D_800D4798_def[0x100] asm("D_800D4798"); // a text built to be drawn (chunks 11-57)
+GameState gGameState_def asm("gGameState");
+int D_800D5FDC; // nothing reads them
+int D_800D5FE0[8];
+}
+__asm__(".globl D_800D4799, gGameSettings, D_800D48A8, D_800D48B0, D_800D48B8, D_800D48BC, "
+        "D_800D48C0, gGameChamps, gGameCurChamp, D_800D4948, D_800D4950, D_800D4954, D_800D4958, "
+        "D_800D495C, D_800D496C, D_800D4970, D_800D4974, gGameSound, D_800D49A0, D_800D49A4, "
+        "gSpeedUnits, gGameFlagIndex, D_800D49EC, D_800D49F0, gGameSetups, gGameTrackSetups, "
+        "gGameRecords, D_800D53E0, gGameSeats, D_800D5E4C, D_800D5E68, D_800D5E69, D_800D5E6C, "
+        "D_800D5E70, gGameRaceFlags, D_800D5EC4, gGameFlagPtrs, D_800D5EF4, D_800D5EF8, "
+        "D_800D5EFC, D_800D5F00, D_800D5F04, D_800D5F08, D_800D5F0C, D_800D5F10, D_800D5F14, "
+        "D_800D5F18, D_800D5F1C, D_800D5F20, D_800D5F24, D_800D5F28, D_800D5F2C, D_800D5F30, "
+        "D_800D5F34, gGameTrack, D_800D5F3C, gGameMode, D_800D5F44, D_800D5F48, D_800D5F4C, "
+        "D_800D5F50, D_800D5F54, D_800D5F58, D_800D5F5C, D_800D5F60, D_800D5F64, D_800D5F68, "
+        "D_800D5F6C, D_800D5F70, D_800D5F84, gGamePoints, D_800D5FC0, D_800D5FC4, D_800D5FC8, "
+        "D_800D5FCC, D_800D5FD0, gGameCheats, D_800D5FD8");
+SECOND_NAME("D_800D4799", "D_800D4798 + 1");
+SECOND_NAME("gGameSettings", "gGameState + 0x4");
+SECOND_NAME("D_800D48A8", "gGameState + 0x10");
+SECOND_NAME("D_800D48B0", "gGameState + 0x18");
+SECOND_NAME("D_800D48B8", "gGameState + 0x20");
+SECOND_NAME("D_800D48BC", "gGameState + 0x24");
+SECOND_NAME("D_800D48C0", "gGameState + 0x28");
+SECOND_NAME("gGameChamps", "gGameState + 0x40");
+SECOND_NAME("gGameCurChamp", "gGameState + 0x7C");
+SECOND_NAME("D_800D4948", "gGameState + 0xB0");
+SECOND_NAME("D_800D4950", "gGameState + 0xB8");
+SECOND_NAME("D_800D4954", "gGameState + 0xBC");
+SECOND_NAME("D_800D4958", "gGameState + 0xC0");
+SECOND_NAME("D_800D495C", "gGameState + 0xC4");
+SECOND_NAME("D_800D496C", "gGameState + 0xD4");
+SECOND_NAME("D_800D4970", "gGameState + 0xD8");
+SECOND_NAME("D_800D4974", "gGameState + 0xDC");
+SECOND_NAME("gGameSound", "gGameState + 0xE4");
+SECOND_NAME("D_800D49A0", "gGameState + 0x108");
+SECOND_NAME("D_800D49A4", "gGameState + 0x10C");
+SECOND_NAME("gSpeedUnits", "gGameState + 0x110");
+SECOND_NAME("gGameFlagIndex", "gGameState + 0x150");
+SECOND_NAME("D_800D49EC", "gGameState + 0x154");
+SECOND_NAME("D_800D49F0", "gGameState + 0x158");
+SECOND_NAME("gGameSetups", "gGameState + 0x15C");
+SECOND_NAME("gGameTrackSetups", "gGameState + 0x36C");
+SECOND_NAME("gGameRecords", "gGameState + 0xAFC");
+SECOND_NAME("D_800D53E0", "gGameState + 0xB48");
+SECOND_NAME("gGameSeats", "gGameState + 0x15B0");
+SECOND_NAME("D_800D5E4C", "gGameState + 0x15B4");
+SECOND_NAME("D_800D5E68", "gGameState + 0x15D0");
+SECOND_NAME("D_800D5E69", "gGameState + 0x15D1");
+SECOND_NAME("D_800D5E6C", "gGameState + 0x15D4");
+SECOND_NAME("D_800D5E70", "gGameState + 0x15D8");
+SECOND_NAME("gGameRaceFlags", "gGameState + 0x1628");
+SECOND_NAME("D_800D5EC4", "gGameState + 0x162C");
+SECOND_NAME("gGameFlagPtrs", "gGameState + 0x1630");
+SECOND_NAME("D_800D5EF4", "gGameState + 0x165C");
+SECOND_NAME("D_800D5EF8", "gGameState + 0x1660");
+SECOND_NAME("D_800D5EFC", "gGameState + 0x1664");
+SECOND_NAME("D_800D5F00", "gGameState + 0x1668");
+SECOND_NAME("D_800D5F04", "gGameState + 0x166C");
+SECOND_NAME("D_800D5F08", "gGameState + 0x1670");
+SECOND_NAME("D_800D5F0C", "gGameState + 0x1674");
+SECOND_NAME("D_800D5F10", "gGameState + 0x1678");
+SECOND_NAME("D_800D5F14", "gGameState + 0x167C");
+SECOND_NAME("D_800D5F18", "gGameState + 0x1680");
+SECOND_NAME("D_800D5F1C", "gGameState + 0x1684");
+SECOND_NAME("D_800D5F20", "gGameState + 0x1688");
+SECOND_NAME("D_800D5F24", "gGameState + 0x168C");
+SECOND_NAME("D_800D5F28", "gGameState + 0x1690");
+SECOND_NAME("D_800D5F2C", "gGameState + 0x1694");
+SECOND_NAME("D_800D5F30", "gGameState + 0x1698");
+SECOND_NAME("D_800D5F34", "gGameState + 0x169C");
+SECOND_NAME("gGameTrack", "gGameState + 0x16A0");
+SECOND_NAME("D_800D5F3C", "gGameState + 0x16A4");
+SECOND_NAME("gGameMode", "gGameState + 0x16A8");
+SECOND_NAME("D_800D5F44", "gGameState + 0x16AC");
+SECOND_NAME("D_800D5F48", "gGameState + 0x16B0");
+SECOND_NAME("D_800D5F4C", "gGameState + 0x16B4");
+SECOND_NAME("D_800D5F50", "gGameState + 0x16B8");
+SECOND_NAME("D_800D5F54", "gGameState + 0x16BC");
+SECOND_NAME("D_800D5F58", "gGameState + 0x16C0");
+SECOND_NAME("D_800D5F5C", "gGameState + 0x16C4");
+SECOND_NAME("D_800D5F60", "gGameState + 0x16C8");
+SECOND_NAME("D_800D5F64", "gGameState + 0x16CC");
+SECOND_NAME("D_800D5F68", "gGameState + 0x16D0");
+SECOND_NAME("D_800D5F6C", "gGameState + 0x16D4");
+SECOND_NAME("D_800D5F70", "gGameState + 0x16D8");
+SECOND_NAME("D_800D5F84", "gGameState + 0x16EC");
+SECOND_NAME("gGamePoints", "gGameState + 0x1714");
+SECOND_NAME("D_800D5FC0", "gGameState + 0x1728");
+SECOND_NAME("D_800D5FC4", "gGameState + 0x172C");
+SECOND_NAME("D_800D5FC8", "gGameState + 0x1730");
+SECOND_NAME("D_800D5FCC", "gGameState + 0x1734");
+SECOND_NAME("D_800D5FD0", "gGameState + 0x1738");
+SECOND_NAME("gGameCheats", "gGameState + 0x173C");
+SECOND_NAME("D_800D5FD8", "gGameState + 0x1740");

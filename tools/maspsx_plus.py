@@ -49,8 +49,8 @@ Takes maspsx's arguments, and these:
   written as .sdata. The named small variables stay small data for the
   $gp test, within --small-externs if given; GCC's literals ($LC) don't:
   the original reaches them with lui/addiu. The game's objects all take
-  it (the Makefile's langimg_MASPSXFLAGS) but the two whose data is before
-  the small data, globals.c and chunk_01b.
+  it (the Makefile's langimg_MASPSXFLAGS) but those whose data is before
+  the small data, chunk_01b and the -G0 files (--space-to-bss).
 
 - Uninitialized globals in .sbss (with --data-as-sdata). GCC writes a
   C++ global without an initializer (`int x;`) as data, `.space` and no

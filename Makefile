@@ -45,15 +45,17 @@ sces_G      := 0
 # maspsx's flags for every object of a target compiled with it, after the
 # object's own (tools/maspsx_plus.py; docs/decomp.md, "Linking"). The game:
 # $gp at the start of its small data, 0x7FF0 below ld's _gp, and each
-# file's data in the small data (.sdata), but globals.c's and the CD audio
-# library's, which come before it (.data).
+# file's data in the small data (.sdata), but the CD audio library's and the
+# -G0 files', which come before it (.data).
 langimg_MASPSXFLAGS := --gp-bias=0x7FF0 --data-as-sdata
-build/langimg/src/langimg/globals.o build/langimg/lib/cdaudio/langimg/chunk_01b.o: langimg_MASPSXFLAGS := --gp-bias=0x7FF0
-# The game's -G0 files (no $gp in their code): their data .data too, in link
-# order before the libraries', their uninitialized globals .bss
-# (docs/data_map.md, ".bss").
-langimg_G0_FILES :=
+build/langimg/lib/cdaudio/langimg/chunk_01b.o: langimg_MASPSXFLAGS := --gp-bias=0x7FF0
+# The game's -G0 files (no $gp in their code: the rumble's, the frame's, the
+# game state's, the CD reader's, the memory card's, the timer's): their data
+# .data, in link order before the libraries', their uninitialized globals
+# .bss (docs/data_map.md, ".bss").
+langimg_G0_FILES := chunk_44b chunk_52 chunk_71b chunk_72d chunk_72b chunk_72c chunk_73 chunk_74b
 $(foreach c,$(langimg_G0_FILES),build/langimg/src/langimg/$(c).o): langimg_MASPSXFLAGS := --gp-bias=0x7FF0 --space-to-bss
+$(foreach c,$(langimg_G0_FILES),$(eval langimg.$(c)_G := 0))
 
 # Per-target compiler flags. The boot executable's compiler had signed plain
 # char (the MIPS default); decompals' builds default to unsigned.
@@ -204,6 +206,12 @@ langimg.chunk_45c_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=g
 langimg.chunk_72_GCC  := 2.91.66-psx
 langimg.chunk_72_CFLAGS := -fmove-all-movables
 langimg.chunk_72_MASPSXFLAGS = $(MASPSXFLAGS) --small-externs=gSpinnerSize,gSpinnerStep,D_800C9F30,D_800C9F34
+langimg.chunk_72d_GCC  := 2.91.66-psx
+langimg.chunk_72d_CFLAGS := -fmove-all-movables
+langimg.chunk_72d_MASPSXFLAGS = $(MASPSXFLAGS)
+langimg.chunk_72e_GCC  := 2.91.66-psx
+langimg.chunk_72e_CFLAGS := -fmove-all-movables
+langimg.chunk_72e_MASPSXFLAGS = $(MASPSXFLAGS) --small-externs=D_800C9F34
 langimg.chunk_72b_GCC  := 2.91.66-psx
 langimg.chunk_72b_CFLAGS := -fmove-all-movables -fno-cse-follow-jumps -fno-cse-skip-blocks
 langimg.chunk_72b_MASPSXFLAGS = $(MASPSXFLAGS) --small-externs=gSpinnerSize,gSpinnerStep,D_800C9F30,D_800C9F34
@@ -213,6 +221,9 @@ langimg.chunk_72c_MASPSXFLAGS = $(MASPSXFLAGS) --small-externs=gSpinnerSize,gSpi
 langimg.chunk_71_GCC  := 2.91.66-psx
 langimg.chunk_71_CFLAGS := -fno-cse-follow-jumps
 langimg.chunk_71_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gSndPreview,gSndPreviewStopTime,gSndPreviewOn,gSndPreviewMaster,gDbFileName,gSndPreviewVolume,D_800CBF20
+langimg.chunk_71b_GCC  := 2.91.66-psx
+langimg.chunk_71b_CFLAGS := -fno-cse-follow-jumps -fmove-all-movables
+langimg.chunk_71b_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks
 langimg.chunk_60_GCC  := 2.91.66-psx
 langimg.chunk_60_CFLAGS := -fmove-all-movables -fwritable-strings
 langimg.chunk_60_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gPacketStart,gPacketNext,D_800C8C74,gPacketSize,D_800C8D2C,D_800C8D30,D_800C8D31
@@ -233,6 +244,12 @@ build/langimg/src/langimg/chunk_51.o: OBJ_REMOVE := --remove-section=.gcc_except
 langimg.chunk_44_GCC  := 2.91.66-psx
 langimg.chunk_44_CFLAGS := -fmove-all-movables
 langimg.chunk_44_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gHudTextItems
+langimg.chunk_44b_GCC  := 2.91.66-psx
+langimg.chunk_44b_CFLAGS := -fmove-all-movables
+langimg.chunk_44b_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks
+langimg.chunk_44c_GCC  := 2.91.66-psx
+langimg.chunk_44c_CFLAGS := -fmove-all-movables
+langimg.chunk_44c_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gHudTextItems
 langimg.chunk_68_GCC  := 2.91.66-psx
 langimg.chunk_68_CFLAGS := -fmove-all-movables -fwritable-strings
 langimg.chunk_68_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
@@ -242,6 +259,9 @@ langimg.chunk_70_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gM
 langimg.chunk_74_GCC  := 2.91.66-psx
 langimg.chunk_74_CFLAGS := -fmove-all-movables -fwritable-strings
 langimg.chunk_74_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
+langimg.chunk_74b_GCC  := 2.91.66-psx
+langimg.chunk_74b_CFLAGS := -fmove-all-movables -fwritable-strings
+langimg.chunk_74b_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks
 langimg.chunk_46_GCC  := 2.91.66-psx
 langimg.chunk_46_CFLAGS := -fmove-all-movables -fwritable-strings
 langimg.chunk_46_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gSceneSounds,gSceneSoundPlayer,gSfxRaceKind,gSfxBike,D_800C7F2C,D_800C7F2D,D_800C7F2E,D_800C8388,gSndWorldUsers,gBikeSoundsUsers
@@ -256,7 +276,10 @@ langimg.chunk_29_CFLAGS := -fmove-all-movables -fwritable-strings
 langimg.chunk_29_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800CB2C0,D_800CB2C4,D_800CB2C8,D_800CB2CC,D_800CB2D0,D_800CB2D8,D_800CB2DC,D_800CB2E0,D_800CB2E4,D_800CB2F4,D_800CB2F8
 langimg.chunk_52_GCC  := 2.91.66-psx
 langimg.chunk_52_CFLAGS :=
-langimg.chunk_52_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
+langimg.chunk_52_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks
+langimg.chunk_52a_GCC  := 2.91.66-psx
+langimg.chunk_52a_CFLAGS :=
+langimg.chunk_52a_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
 langimg.chunk_52b_GCC  := 2.91.66-psx
 langimg.chunk_52b_CFLAGS := -fmove-all-movables
 langimg.chunk_52b_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
@@ -410,9 +433,7 @@ langimg.chunk_54b_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D
 langimg.chunk_13_GCC  := 2.91.66-psx
 langimg.chunk_13_CFLAGS :=
 langimg.chunk_13_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
-# The globals of src/langimg/globals.c: .data, small ones included, in order.
-langimg.globals_G := 0
-CHUNK_SETTINGS := langimg.chunk_00 langimg.chunk_00b langimg.chunk_00c langimg.chunk_01 langimg.chunk_02 langimg.chunk_02b langimg.chunk_02c langimg.chunk_02d langimg.chunk_03 langimg.chunk_04 langimg.chunk_05 langimg.chunk_06 langimg.chunk_07 langimg.chunk_07b langimg.chunk_07c langimg.chunk_08 langimg.chunk_09 langimg.chunk_10 langimg.chunk_11 langimg.chunk_12 langimg.chunk_12b langimg.chunk_12c langimg.chunk_23 langimg.chunk_45 langimg.chunk_45b langimg.chunk_45c langimg.chunk_72 langimg.chunk_72b langimg.chunk_72c langimg.chunk_71 langimg.chunk_60 langimg.chunk_60b langimg.chunk_60c langimg.chunk_51 langimg.chunk_44 langimg.chunk_68 langimg.chunk_70 langimg.chunk_74 langimg.chunk_46 langimg.chunk_56 langimg.chunk_31 langimg.chunk_29 langimg.chunk_52 langimg.chunk_52b langimg.chunk_41 langimg.chunk_67 langimg.chunk_49 langimg.chunk_49b langimg.chunk_73 langimg.chunk_58 langimg.chunk_69 langimg.chunk_61 langimg.chunk_61b langimg.chunk_55 langimg.chunk_22 langimg.chunk_22b langimg.chunk_57 langimg.chunk_50 langimg.chunk_28 langimg.chunk_19 langimg.chunk_59 langimg.chunk_27 langimg.chunk_27b langimg.chunk_26 langimg.chunk_21 langimg.chunk_17 langimg.chunk_64 langimg.chunk_33 langimg.chunk_37 langimg.chunk_20 langimg.chunk_38 langimg.chunk_32 langimg.chunk_65 langimg.chunk_15 langimg.chunk_62 langimg.chunk_24 langimg.chunk_48 langimg.chunk_36 langimg.chunk_36b langimg.chunk_36c langimg.chunk_14 langimg.chunk_63 langimg.chunk_34 langimg.chunk_35 langimg.chunk_43 langimg.chunk_16 langimg.chunk_18 langimg.chunk_53 langimg.chunk_42 langimg.chunk_30 langimg.chunk_54 langimg.chunk_54c langimg.chunk_54b langimg.chunk_13 langimg.globals
+CHUNK_SETTINGS := langimg.chunk_00 langimg.chunk_00b langimg.chunk_00c langimg.chunk_01 langimg.chunk_02 langimg.chunk_02b langimg.chunk_02c langimg.chunk_02d langimg.chunk_03 langimg.chunk_04 langimg.chunk_05 langimg.chunk_06 langimg.chunk_07 langimg.chunk_07b langimg.chunk_07c langimg.chunk_08 langimg.chunk_09 langimg.chunk_10 langimg.chunk_11 langimg.chunk_12 langimg.chunk_12b langimg.chunk_12c langimg.chunk_23 langimg.chunk_45 langimg.chunk_45b langimg.chunk_45c langimg.chunk_72 langimg.chunk_72d langimg.chunk_72e langimg.chunk_72b langimg.chunk_72c langimg.chunk_71 langimg.chunk_71b langimg.chunk_60 langimg.chunk_60b langimg.chunk_60c langimg.chunk_51 langimg.chunk_44 langimg.chunk_44b langimg.chunk_44c langimg.chunk_68 langimg.chunk_70 langimg.chunk_74 langimg.chunk_74b langimg.chunk_46 langimg.chunk_56 langimg.chunk_31 langimg.chunk_29 langimg.chunk_52 langimg.chunk_52a langimg.chunk_52b langimg.chunk_41 langimg.chunk_67 langimg.chunk_49 langimg.chunk_49b langimg.chunk_73 langimg.chunk_58 langimg.chunk_69 langimg.chunk_61 langimg.chunk_61b langimg.chunk_55 langimg.chunk_22 langimg.chunk_22b langimg.chunk_57 langimg.chunk_50 langimg.chunk_28 langimg.chunk_19 langimg.chunk_59 langimg.chunk_27 langimg.chunk_27b langimg.chunk_26 langimg.chunk_21 langimg.chunk_17 langimg.chunk_64 langimg.chunk_33 langimg.chunk_37 langimg.chunk_20 langimg.chunk_38 langimg.chunk_32 langimg.chunk_65 langimg.chunk_15 langimg.chunk_62 langimg.chunk_24 langimg.chunk_48 langimg.chunk_36 langimg.chunk_36b langimg.chunk_36c langimg.chunk_14 langimg.chunk_63 langimg.chunk_34 langimg.chunk_35 langimg.chunk_43 langimg.chunk_16 langimg.chunk_18 langimg.chunk_53 langimg.chunk_42 langimg.chunk_30 langimg.chunk_54 langimg.chunk_54c langimg.chunk_54b langimg.chunk_13
 
 # -O2; the C++ has no exceptions (but chunk_51, whose CFLAGS come after) and no RTTI.
 CC1FLAGS    := -O2 -quiet
@@ -511,7 +532,7 @@ sces_MARKER  := Sony Computer Entertainment Inc. for Europe area
 # the one whose data comes before it in its section (tools/chunks.py check
 # checks the chunks are all there, in config/langimg.yaml's order). The
 # per-file data (from 0x800C46F0, $gp) is .sdata, the rest .data: text_table's
-# data, splat's head, chunk_01b, globals.c and the PsyQ libraries'
+# data, splat's head, chunk_01b, the -G0 files' and the PsyQ libraries'
 # (data_800BCF5C), before every .sdata.
 langimg_LOAD    := 0x80011800
 langimg_ENTRY   := __SN_ENTRY_POINT
@@ -538,7 +559,6 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/chunk_07.o \
 	$(BUILD)/langimg/src/langimg/chunk_07b.o \
 	$(BUILD)/langimg/src/langimg/chunk_07c.o \
-	$(BUILD)/langimg/asm/langimg/data/bss_800D11A8.bss.o \
 	$(BUILD)/langimg/src/langimg/chunk_08.o \
 	$(BUILD)/langimg/src/langimg/chunk_09.o \
 	$(BUILD)/langimg/src/langimg/chunk_10.o \
@@ -581,6 +601,8 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/chunk_42.o \
 	$(BUILD)/langimg/src/langimg/chunk_43.o \
 	$(BUILD)/langimg/src/langimg/chunk_44.o \
+	$(BUILD)/langimg/src/langimg/chunk_44b.o \
+	$(BUILD)/langimg/src/langimg/chunk_44c.o \
 	$(BUILD)/langimg/src/langimg/chunk_45.o \
 	$(BUILD)/langimg/src/langimg/chunk_45b.o \
 	$(BUILD)/langimg/src/langimg/chunk_45c.o \
@@ -593,7 +615,7 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/chunk_50.o \
 	$(BUILD)/langimg/src/langimg/chunk_51.o \
 	$(BUILD)/langimg/src/langimg/chunk_52.o \
-	$(BUILD)/langimg/src/langimg/globals.o \
+	$(BUILD)/langimg/src/langimg/chunk_52a.o \
 	$(BUILD)/langimg/src/langimg/chunk_52b.o \
 	$(BUILD)/langimg/src/langimg/chunk_53.o \
 	$(BUILD)/langimg/src/langimg/chunk_54.o \
@@ -615,18 +637,22 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/asm/langimg/data/sbss_800CBE6C.sbss.o \
 	$(BUILD)/langimg/src/langimg/chunk_65.o \
 	$(BUILD)/langimg/asm/langimg/data/sbss_800CBE90.sbss.o \
-	$(BUILD)/langimg/asm/langimg/data/bss_800D4788.bss.o \
 	$(BUILD)/langimg/src/langimg/chunk_67.o \
 	$(BUILD)/langimg/src/langimg/chunk_68.o \
 	$(BUILD)/langimg/src/langimg/chunk_69.o \
 	$(BUILD)/langimg/src/langimg/chunk_70.o \
 	$(BUILD)/langimg/src/langimg/chunk_71.o \
+	$(BUILD)/langimg/src/langimg/chunk_71b.o \
 	$(BUILD)/langimg/asm/langimg/data/sbss_800CBF24.sbss.o \
 	$(BUILD)/langimg/src/langimg/chunk_72.o \
+	$(BUILD)/langimg/src/langimg/chunk_72d.o \
+	$(BUILD)/langimg/src/langimg/chunk_72e.o \
 	$(BUILD)/langimg/src/langimg/chunk_72b.o \
 	$(BUILD)/langimg/src/langimg/chunk_72c.o \
 	$(BUILD)/langimg/src/langimg/chunk_73.o \
 	$(BUILD)/langimg/src/langimg/chunk_74.o \
+	$(BUILD)/langimg/src/langimg/chunk_74b.o \
+	$(BUILD)/langimg/asm/langimg/data/bss_800D6150.bss.o \
 	$(BUILD)/langimg/asm/langimg/data/sdata_800C9F40.sdata.o \
 	$(BUILD)/langimg/asm/langimg/data/data_800BCF5C.data.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_00.o \

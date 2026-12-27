@@ -1,0 +1,324 @@
+#include "common.h"
+#include "psyq.h"
+#include "gte.h"
+#include "mulshift.h"
+#include "match.h"
+#include "langimg/display.h"
+#include "langimg/frame.h"
+#include "langimg/mesh.h"
+#include "langimg/camera.h"
+#include "langimg/screen.h"
+#include "langimg/vecmath.h"
+
+/* The display: its environments, the vsync and drawsync callbacks (docs/matching/issue-53-langimg-chunk52.md) */
+
+extern "C" {
+// Read split: arrays of unknown size, used as x[0]
+extern int gDrawTime[]; // the last frame's length
+extern int D_800B8870[];
+extern VSyncHook gVSyncHook[]; // a callback each vsync
+extern int gVSyncHookArg[];    // and its argument
+void func_80088FD4(void *o);
+void func_800A22D8(void);
+int func_800794B4(void);
+// The display read as an array (see gPacketNextArr)
+extern Display *gDisplayArr[] asm("gDisplay");
+// The same two read as arrays: GCC then builds each one's high half in a register of its own
+// and loads through %lo (lui, lui, lw, lw) where a plain global is loaded as one lw macro
+extern u8 *gPacketStartArr[] asm("gPacketStart");
+extern u8 *gPacketNextArr[] asm("gPacketNext");
+// The frame's globals as arrays, for DisplayDrawArea's high halves (see gPacketNextArr)
+extern s8 gDrawBufferArr[] asm("gDrawBuffer");
+extern u_long *gOtArr[] asm("gOt");
+extern OtBuffer *gOtBufferArr[] asm("gOtBuffer");
+void *malloc(int n);
+int func_80088F34(u8 *p);
+int func_800AC110(RECT *r, int x, int y);
+// A matrix and its translation
+// The rotation matrix, as GTE_SET_ROT but through $v0 and $v1 (chunk_56's). The do { } while (0)
+// (a macro's usual wrapper) moves func_80079DC0's registers to the original's.
+#define GTE_SET_ROT_V(m) \
+    do { \
+        __asm__ volatile("lw $2, 0(%0)\n\tlw $3, 4(%0)\n\t" \
+                         "ctc2 $2, $0\n\tctc2 $3, $1\n\t" \
+                         "lw $2, 8(%0)\n\tlw $3, 12(%0)\n\tctc2 $2, $2\n\t" \
+                         "lw $2, 16(%0)\n\tctc2 $3, $3\n\tctc2 $2, $4" \
+                         : \
+                         : "r"(m) \
+                         : "$2", "$3"); \
+    } while (0)
+extern MATRIX *D_800C8868; // the camera
+void func_80079AE4(MATRIX *m, int scale);
+void func_80079C50(MeshQuad *q, SVECTOR *v, u_long code);
+}
+
+// Links packet p in at ordering table entry ot (ui.h's ADD_PRIM)
+#define ADD_PRIM52(ot, p) \
+    { \
+        u_long _l, _p; \
+        __asm__ volatile("lwl %0, 2(%2)\n\tsll %1, %3, 8\n\tswl %0, 2(%3)\n\tswl %1, 2(%2)" \
+                         : "=&r"(_l), "=&r"(_p) \
+                         : "r"(ot), "r"(p)); \
+    }
+// Entry z of ordering table ot. Through an inline, z is computed before it's scaled (written
+// out, GCC folds the -1 into the address)
+static inline u_long *OtAt52(u_long *ot, int z) {
+    return ot + z;
+}
+#define OT_LAST52 OtAt52(gOtArr[0], gOtBufferArr[0]->m_len + gOtBufferArr[0]->m_margin - 1)
+
+// The camera times m (its translation through the camera first) as an inline taking the camera,
+// with `s = &t` after it: the parameter's copy to $a0 goes in the first call's delay slot.
+static inline void Comp52(MATRIX *c, MATRIX *m, MATRIX *s) {
+    VecRotate(c, (Vector3 *)m->t, (Vector3 *)s->t);
+    VecAdd((Vector3 *)s->t, (Vector3 *)c->t);
+    MatMulGte(m, s);
+}
+
+/* The GTE's matrix: the camera's, or m's through it; the translation scaled (1.0 is 0x100000). */
+void func_80079AE4(MATRIX *m, int scale) {
+    MATRIX t;
+    MATRIX *s;
+    int x;
+    int y;
+    int z;
+
+    if (m) {
+        Comp52(D_800C8868, m, &t);
+        s = &t;
+    } else {
+        s = D_800C8868;
+        GTE_SET_ROT_V(s);
+    }
+    if (scale == 0x100000) {
+        x = s->t[0] >> 4;
+        y = s->t[1] >> 4;
+        z = s->t[2] >> 4;
+    } else {
+        x = MULSHIFT(s->t[0], scale, 24);
+        y = MULSHIFT(s->t[1], scale, 24);
+        z = MULSHIFT(s->t[2], scale, 24);
+    }
+    GTE_SET_TRANS(x, y, z);
+}
+
+/* A textured quad (POLY_FT4) drawn with the given colour code: its points projected, the
+ * quad dropped when the GTE flags an error, linked at its average depth (biased by the
+ * quad's bits 11-12, kept below the table's last five entries). */
+void func_80079C50(MeshQuad *q, SVECTOR *v, u_long code) {
+    int mask = 0x7FC7E000;
+    u_long *p = (u_long *)gPacketNext;
+    u_long *ot = gOt;
+    SVECTOR *v0 = &v[q->m_00 & 0xFFFF];
+    SVECTOR *v1 = &v[q->m_00 >> 16];
+    SVECTOR *v2 = &v[q->m_04 & 0xFFFF];
+    SVECTOR *v3 = &v[q->m_04 >> 16];
+    int n = gOtBuffer->m_len;
+    u_long *s;
+    int flags;
+    int flag;
+    int z;
+
+    GTE_LWC2(0, 0, v0);
+    GTE_LWC2(1, 4, v0);
+    GTE_LWC2(2, 0, v1);
+    GTE_LWC2(3, 4, v1);
+    GTE_LWC2(4, 0, v3);
+    GTE_LWC2(5, 4, v3);
+    GTE_RTPT();
+    flags = q->m_18;
+    s = p;
+    p[0] = 0x09000000;
+    p[1] = code;
+    GTE_CFC2(flag, 31);
+    if (!(flag & mask)) {
+        GTE_SWC2(12, 8, s);
+        GTE_SWC2(13, 16, s);
+        GTE_SWC2(14, 24, s);
+        GTE_LWC2(0, 0, v2);
+        GTE_LWC2(1, 4, v2);
+        GTE_RTPS();
+        {
+            u_long a = q->m_10;
+            u_long b = q->m_0C;
+            u16 c = q->m_14;
+            u16 d = q->m_16;
+
+            p[5] = a;
+            p[3] = b;
+            ((u16 *)p)[18] = c;
+            ((u16 *)p)[14] = d;
+            ((u16 *)p)[11] += 0x20;
+        }
+        GTE_CFC2(flag, 31);
+        if (!(flag & mask)) {
+            int otz;
+            int bias;
+
+            GTE_SWC2(14, 32, s);
+            GTE_AVSZ4();
+            bias = flags << 19;
+            bias &= 0xC0000000;
+            bias >>= 25;
+            GTE_MFC2(otz, 7);
+            z = bias + otz;
+            if (z >= n - 5) {
+                z = n - 6;
+            }
+            ADD_PRIM52(ot + z, p);
+            p += 10;
+        }
+    }
+    gPacketNext = (u8 *)p;
+}
+
+// A model's shape: its points and its quad
+struct Shp52 {
+    u8 m_00[0x18];
+    SVECTOR *m_18;
+    MeshQuad *m_1C;
+};
+struct Mdl52 {
+    u8 m_00[4];
+    Shp52 *m_04;
+};
+extern "C" {
+extern short gSinCosTable[][2]; // cosines and sines by angle (4.12)
+void func_80079DC0(Mdl52 *o, MATRIX *m);
+}
+
+static inline int Sin52(int a) {
+    return gSinCosTable[a][1];
+}
+
+static inline int Cos52(int a) {
+    return gSinCosTable[a][0];
+}
+
+// The matrix's second row and translation scaled by the lens (chunk_51's func_8007857C)
+static inline void ScaleRow52(MATRIX *m, CameraLens *l) {
+    m->m[1][0] = MULSHIFT((int)m->m[1][0], l->m_40, 12);
+    m->m[1][1] = MULSHIFT((int)m->m[1][1], l->m_40, 12);
+    m->m[1][2] = MULSHIFT((int)m->m[1][2], l->m_40, 12);
+    m->t[1] = MULSHIFT(m->t[1], l->m_40, 12);
+}
+
+// The numerator read into a local before the first shifted denominator, and the screen position
+// sign-extended in a statement of its own, gave most registers (38 off before); the angle kept in
+// the screen position's variable (`ofx >>= 16; sxy = ((sxy - ofx) << 2) & 0xFFF;`) its $a1, and
+// MAC1-3 read and set one register at a time (GTE_MFC2 and GTE_CTC2, not GTE_GET_MAC and
+// GTE_SET_TRANS) their $v1, $a0, $v0. The OPAQUE(k) before GTE_SET_ROT_VA is an insn of its own
+// between the last MULSHIFT and the rotation: local alloc widens a value's life by its neighbours
+// (room for sched2), and without it the MULSHIFT's unused temporary reached GTE_SET_ROT_VA's
+// clobbers ($v1, $a0) and took $a3 for the original's $v1.
+/* A sprite in 3D: the model's quad drawn facing the camera at m's position, turned by where it
+ * lands on the screen, as bright as m faces the camera (nothing when it faces away). */
+void func_80079DC0(Mdl52 *o, MATRIX *m) {
+    int za, zb;
+    Camera *c;
+    MATRIX *ci;
+    SVECTOR d;
+    Vector3 n;
+    Vector3 a;
+    Vector3 b;
+    MATRIX r;
+    u8 col[4];
+    int k;
+
+    GTE_GET_ZSF(za, zb);
+    c = gCamera;
+    d.vx = (m->t[0] - c->m_pos.vx) >> 5;
+    d.vy = (m->t[1] - c->m_pos.vy) >> 5;
+    d.vz = (m->t[2] - c->m_pos.vz) >> 5;
+    n.vx = d.vx;
+    n.vy = d.vy;
+    n.vz = d.vz;
+    ci = (MATRIX *)&c->m_20;
+    VecNormalize(&n);
+    {
+        int x = m->m[0][2];
+        int y = m->m[1][2];
+        int z = m->m[2][2];
+
+        a.vx = x;
+        a.vy = y;
+        a.vz = z;
+    }
+    {
+        int x = ci->m[0][2];
+        int y = ci->m[1][2];
+        int z = ci->m[2][2];
+
+        b.vx = x;
+        b.vy = y;
+        b.vz = z;
+    }
+    k = ((n.vx * a.vx + n.vy * a.vy + n.vz * a.vz) >> 16) - 40;
+    if (k < 0) {
+        GTE_SET_ZSF(za, zb);
+        return;
+    }
+    if (k >= 0x100) {
+        k = 0xFF;
+    }
+    {
+        CameraLens *l = gCamera->m_lens;
+        int num = l->m_1C << 16;
+        int h = l->m_14 << 11;
+        int z3 = num / ((l->m_14 << 12) + h);
+        int z4 = num / (l->m_14 << 13);
+        int flag;
+        int sxy, ofx;
+        int x, y, z;
+
+        GTE_CTC2(z3, 29);
+        GTE_CTC2(z4, 30);
+        GTE_SET_ROT_V(&gCamera->m_40);
+        GTE_CTC2(0, 5);
+        GTE_CTC2(0, 6);
+        GTE_CTC2(0, 7);
+        GTE_LWC2(0, 0, &d);
+        GTE_LWC2(1, 4, &d);
+        GTE_RTPS();
+        GTE_CFC2(flag, 31);
+        if (flag & 0x7FC7E000) {
+            GTE_SET_ZSF(za, zb);
+            return;
+        }
+        GTE_MFC2(sxy, 14);
+        GTE_CFC2(ofx, 24);
+        ofx >>= 16;
+        sxy = (short)sxy;
+        sxy = ((sxy - ofx) << 2) & 0xFFF;
+        GTE_MFC2(x, 25);
+        GTE_MFC2(y, 26);
+        GTE_MFC2(z, 27);
+        GTE_CTC2(x, 5);
+        GTE_CTC2(y, 6);
+        GTE_CTC2(z, 7);
+        r.m[0][0] = Sin52(sxy);
+        r.m[0][1] = Cos52(sxy);
+        r.m[0][2] = 0;
+        r.m[1][0] = Cos52(sxy);
+        r.m[1][1] = -Sin52(sxy);
+        r.m[1][2] = 0;
+        r.m[2][0] = 0;
+        r.m[2][1] = 0;
+        r.m[2][2] = 0x1000;
+        ScaleRow52(&r, l);
+        OPAQUE(k);
+        GTE_SET_ROT_VA(&r);
+        {
+            u8 *pc = col;
+            u8 v;
+
+            pc[3] = 0x2E;
+            v = k;
+            pc[0] = v;
+            pc[1] = v;
+            pc[2] = v;
+        }
+        func_80079C50(o->m_04->m_1C, o->m_04->m_18, *(u_long *)col);
+    }
+    GTE_SET_ZSF(za, zb);
+}

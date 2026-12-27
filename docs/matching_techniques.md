@@ -10032,6 +10032,17 @@ as done).
   `SECOND_NAME` (chunk_06's `gFrustumFar`, `gFrustum + 0x15C`). One of 8
   bytes or more is aligned to 8, as ASPSX did, so a word nothing reads
   before it is padding, not a variable (chunk_06's after `gFrustumRefs`).
+- **Finding a `-G0` file: compile it both ways.** A `-G8` file's function
+  that reads a global GCC knows is small builds its address in one `la`;
+  compiled with `-G0` it builds it in two halves, scheduled apart, and the
+  function changes. A `-G0` file's code is the same either way. So
+  building a chunk again with `-G0` (and `--space-to-bss` for
+  `--data-as-sdata`) and comparing each function with the normal object
+  (relocations and branch targets ignored) shows the `-G0` runs exactly:
+  chunk_52's `DisplayApplySettings` to `DisplayDrawArea` and not
+  `func_80079AE4` after them; chunk_71 from `MemCopyBack` and chunk_72 up
+  to `GameStateInit`. The data then confirms it (docs/data_map.md,
+  ".bss").
   docs/data_map.md, ".bss".
 
 ## NON_MATCHING
