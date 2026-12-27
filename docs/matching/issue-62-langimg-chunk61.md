@@ -418,3 +418,24 @@ gOtArr61[] asm("gOt");`, so its reads are unchanging loads: 159 aligned
 (360 built); only the fixed
 kind's two plain-`gOt` links through a `const` alias of the plain name,
 99 (363 built).
+
+## Group D70 (notes, nothing kept)
+
+`func_8008C884` (86 aligned, unchanged). Why the fixed kind's `py` gets
+`$a1` (the original's `$t7`), from `tools/regprio.py`: `py` (8
+references, 26 long, priority 9231) is the eighth pseudo global alloc
+takes, after `z`'s copies, `p` (`$a2`) and `t` (`$a3`) and before `px`
+(8889), the column's offset giv (7759), `x`, `y`, `i`, `oy` (1892) and
+`wh` (1846); it takes the lowest free register, `$a1`. The original's
+`$t7` is above all of those (`px` `$t0`, the giv `$t1`, `i` `$t3`, the
+row's giv `$t4`, `wh` `$t5`, `oy` `$t6`), so there `py` is allocated after
+them, or every one of `$a1` to `$t6` is busy over its life; `$a1` is
+free over `py`'s life in the original's final code (its `lhu $a1` comes
+after `py`'s last use), so sched1's order, which allocation sees, may
+have had the `p[3]` loads before `py`'s shift. The original has `py` in
+`$t7` and `px` in `$t0` in the fading kind as well.
+- `px`/`py` at function scope (one pseudo each for both kinds): `px`
+  91, `py` 97, both 104; `py`'s priority goes up (18605: the fading
+  kind's references add, its life only to 43).
+- `py` pinned to `$t7` in the fixed kind: 114 (`p` then takes `$a1`,
+  everything below moves); in both kinds 130.

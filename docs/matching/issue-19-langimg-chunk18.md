@@ -615,3 +615,21 @@ pseudo for sp+0x20, serving as the fall's `b` and the aim's `e`.
   while the frame stays the original's, the `else` branch's spilled
   copy of `sp` (`sw $s5, 0xDC($sp)` in the `m_189` test's delay slot),
   and the aim's registers.
+
+## Group D70 (notes, nothing kept)
+
+`func_80035904` (111 aligned, unchanged). Which priority swaps D57's
+`dv` and `c` (`$s1`/`$s0` against the original's `$s0`/`$s1`):
+`tools/regprio.py --local` shows case 0's pointers are local alloc's
+(block 27, they live in one basic block): `c` 2308 (3 references, 13
+long), `r.t`'s `t` 1364, `dv` 1333 (2 references, 15 long), each taking
+the lowest free saved register in that order. `dv`'s set is hoisted by
+sched1 (which runs before local alloc) into `MatRotationSV_18`'s
+arguments, so it lives from before that call; even at the original's
+place (just before `VecRotate`, 9 long) two references give 2222, under
+`c`'s 2308, so the original's `dv` has more references than ours.
+- `VecCopyL18(t, *dv)` as well (D57's 109): `dv` 4 references, 3478,
+  ahead of `c`: `dv` `$s0`, `c` `$s1`, `t` `$s2`, all three the
+  original's, 109 aligned. Not kept: 915 built for 914, and the copy's
+  second and third loads go through `$s0` (`lw $v1, 0x4($s0)`) where the
+  original's are all `sp`-relative (the first one CSE folds).

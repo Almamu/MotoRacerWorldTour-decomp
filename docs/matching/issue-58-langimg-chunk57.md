@@ -69,7 +69,7 @@ with it).
 | `func_800842E8` | matches | a screen's labels drawn (group 5, wave 4i) |
 | `func_800846AC` | matches | six globals set (two volatile stores, group 5, wave 4i) |
 | `func_800846FC` | matches | the globals cleared |
-| `func_80084720` | parked | the progress gauge: 180 off, 78 aligned |
+| `func_80084720` | parked | the progress gauge: 151 off, 55 aligned (group D70) |
 | `func_80084B1C` | matches | the dashboard |
 | `func_80084D58` | matches | a text drawn while bit 8 of the clock is set |
 | `func_80084E1C` | matches | the map's edge markers (group D32) |
@@ -1163,3 +1163,56 @@ stays after the load (it is in the 0x10 statement in the original).
   its sum is the row itself (`addu $t0, $t2, $a3`) and the 0x08 store
   goes through a copy of it; `q` lives to the 0x10 store, so local alloc
   gives it `$t0` and `w`, `i` and the rest move a register.
+
+## Group D70: `func_80084720` (78 to 55 aligned)
+
+Still parked, 254 instructions for 255 (260 before), 151 off by position.
+
+**Why the second loop pass reduced `+0x28`/`+0x33` again (group D26),
+read from `-dL` and loop.c.** With the racer as a pointer stepped by the
+`for` (`r--`), the first pass combines `m_38` and `m_43` into `m_10`'s
+giv (benefit 3 each, combined 9, lifetime 3), as the original. In the
+second pass the new pointer is a biv and `+0x28`/`+0x33` are givs of it
+(benefit 3, lifetime 1 each); combined, 6 and 2. strength_reduce takes
+`add_cost` (4) off a giv's benefit for each increment of its biv
+(`benefit -= add_cost * bl->biv_count`) and reduces it if `lifetime *
+threshold * benefit >= insn_count` (threshold 62 here): alone each is
+`-62 vs 132` (not worth while), combined `2 * 62 * 2 = 248` (reduced),
+so `+0x33` becomes a pointer of its own.
+
+With the racer's pointer stepped in **two** places, `biv_count` is 2:
+the first pass's combined giv is `3 * 62 * (9 - 8) = 186 >= 134`,
+reduced, and the second pass's `2 * 62 * (6 - 8) = -248`, left alone. The
+loop's tail is cross-jumped back into one, so the original shows one
+step per pointer. Written as the racer drawn going through
+`skip: r--; continue;` (the two early outs `goto skip`) and an `r--`
+after the `if` for the racer not in the race: the original's three
+pointers (`f + 0x1888` for `m_00`, `+0x189C` for `m_14`, `+0x1898` with
+`m_38` at `0x28` and `m_43` at `0x33` off it), set up in the original's
+order. `m_14` read through `r` keeps its own pointer (it isn't combined
+into `m_10`'s); through `f->m_2E8[i]` it is an index giv (the `0x15A0`
+offset and an `addu` at each read). With three steps (`r--` at each of
+the three early outs and at the end) nothing is reduced (`-558 vs 136`).
+156 aligned at first (251 built): every register had moved.
+
+Then the registers, from `tools/regprio.py`:
+- the side's half width as a variable set before the side test (`int h
+  = w >> 1;`, the original's `sra $v1` in the `0x100` test's delay slot)
+  and the `0x200` arm as `y = y0 + h; if (!(side & 0x200)) y = y0 - h;`
+  (the original's `bnez` with the `addu` in its slot): 131, in both arms;
+- the original copies `y0` into `$a1` (`addu $a1, $s1, $zero`) between
+  `b` and `w` in the first arm, and computes the three ends from the
+  copy. `int c = y0; OPAQUE(c);` there (a plain copy is folded by CSE):
+  `c` takes `$a1`, and the first arm's `w`, `y` and the rest move to the
+  original's registers; every saved register, the loop's constants, the
+  spilled `x0 & 0xFFFF` (0x10) and the colour table's and `-1`'s
+  rematerialisation in the loop are the original's (131 to 55). Set
+  after `w` instead: 129.
+
+Left: the lap's first position: the original loads it into `$v0`,
+copies it to `$v1` for the test and negates `$v0` (`int at1 = r->m_10;
+at = at1;`, `bit = 1 << -at1`: no change, CSE folds the copy), the one
+instruction short; and in the first arm `w` (`$a1`, the original's
+`$a2`), `c` (`$a2`/`$a1`), `h` (`$t0`/`$v1`), `b` (`$v1`/`$t1`) and
+`col` (`$t1`/`$t0`): global alloc takes `w` (24000) before `c` (21818).
+`c`'s copy before `a` or with `w` declared apart: 55.
