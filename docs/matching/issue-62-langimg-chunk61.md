@@ -571,3 +571,49 @@ original has `$t7`.
 - `KEEP_LIVE(py)` after `p[4]`: 88.
 - No call in the function drops a non-void result (the virtual is
   `void`), so the `void` alias lever has nothing to work on.
+
+## Group D91 (tries, nothing kept)
+
+`func_8008C884` (82 aligned, unchanged), with `match.h` included in a
+scratch copy. D70's lead, the fixed kind's `py` (`$a1`, the original's
+`$t7`):
+
+- **What `py` in `$t7` would fix.** With `py` forced off the temporaries
+  (case-scope `py = 0`, `KEEP_LIVE(py)` at the tile loop's top and
+  `CLOBBER_REG("$5")` before `p[2]`; 85 aligned, not kept), the tile
+  pointer (the one in `$t7` now) takes the original's `$s2`, and
+  `0x01000000` (`$fp`) and `0xE1000200` (`$s3`) are the original's too:
+  D85's chain starts at `py`. Left then: `0x04000000`, `0x66000000` and
+  `0x64000000` in `$s5`/`$s7`/`$s6` (the original's `$s7`/`$s6`/`$s5`).
+- **`py` needs a low priority and `$a1` busy.** In the original's code
+  `$a1` is free over `py`'s life, and `px` (`$t0`), the giv (`$t1`), `i`,
+  the row giv, `wh` and `oy` (`$t3`-`$t6`) all come before it. `py` at the
+  case's scope, kept live at the end of the tile loop or after it: life 83
+  to 107, priority 3084-3614, still over `oy` (1892) and `wh` (1846); 96-108
+  aligned. The references are weighted by the loop depth (each one in the
+  column loop counts 4), so its life would have to be about 160 insns.
+- **The lead: `px` and `py` shared with the fading kind, over the fading
+  kind's block-locals.** The original has `px` in `$t0` and `py` in `$t7`
+  in both kinds. The fading kind's column body is one block, so its own
+  `px`/`py` are block-locals; at function scope (one pseudo each for both
+  kinds) they are global, and global alloc places them after local alloc
+  has placed the fading body's block-locals. The original's fading body has
+  those in every register from `$a0` to `$t6` (`p` `$a0`, the links'
+  `$a1`/`$a2`, `y0` `$a3`, `y1` `$t1`, `x1` `$t2`, `x0` `$t3`, `x1|y0`
+  `$t4`, `x1|y1` `$t5`, `x0|y1` `$t6`), so a shared `py` living over them
+  can only take `$t7`, which is free in the fixed kind too. (The same
+  lever as chunk_62's `AnimDrawKind0` in group D91: one face pointer for
+  two loops took the original's `$t0`.) Tried:
+  - `px`/`py` at function scope: 100 aligned (`py` 18605, `$t1`).
+  - With that, the fading kind's `y2 = (py + h2) << 16` moved after the
+    first link, where the original computes it (`addu $a3, $t7, $s2`
+    after the first `swl`s): `py` lives to there (life 54) and takes
+    `$t3`, and the fixed kind's tile pointer, `0x01000000` and
+    `0xE1000200` are the original's; 103 aligned, as the fading body's
+    locals are not in the original's registers yet. `y2` moved with `px`
+    and `py` per kind: 98.
+  - Left in that body: the original computes `y1 = (py + ch) << 16` after
+    `p[3]`'s store, reloads the row offset, `w` and `ch` through `$s4`
+    (0x18, 0x20, 0x10), and loads `gPacketNext` before the row offset.
+  Next: with `px`/`py` shared, rework the fading body's statement order
+  until its block-locals take the original's registers.
