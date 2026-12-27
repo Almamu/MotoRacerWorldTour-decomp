@@ -1129,3 +1129,35 @@ Left: the height's load and sum in `$v1` (ours `$a0`/`$a2`) and its scaled
 value in `scale`'s `$t2`, the first arm's last `MULSHIFT`'s registers, `m`'s
 `$v0`, the 0x9000000 constant's register, the spilled `n`'s store and the
 prologue's load order.
+
+## Group D81: `ParticlesDraw` (59 to 45 aligned)
+
+Still parked, 313 instructions.
+
+- **The second arm's height summed into its load's variable** (`h =
+  d->m_b[1]; h += MULSHIFT(...)`) **and scaled into `scale`** (`scale =
+  scale * h >> 15`, the corners' `y0` from `scale`): the step and shift
+  take the original's `$t7`/`$s1` and the scaled value scale's `$t2`
+  (59 to 55). Each alone, or the first arm written the same way, was
+  worse (56-83, and 203 with both arms split and the scale).
+- **`m` pinned to `$v0`** (free, it took `$a0`, freed by `last`'s
+  store): 52.
+- **The tag and the second sprite's 0x200000 as variables** (`int tag
+  = 0x9000000;` stored to `p[0]` and `q[0]`, and `int k2 = 0x200000;`
+  first in the `dbl` block): the tag takes `$v0` and the constant `$t7`,
+  so the second sprite's tag is stored before the sum, as the original
+  (47). The tag pinned to `$v0` as well is no better; without its
+  variable, 59; with the sum first in the block or in a variable of its
+  own, 58-60.
+- **The Z scale's `w << 11` pinned to `$a1`** (free `$a3`): 45.
+- Tried, nothing kept: `lens` pinned to `$v0` (48: the matrix address
+  then takes `$a1`), `gOtBuffer` through a local, pinned or not
+  (47-48), the height pinned to `$v1` for the function (102) or in a
+  block of each arm (87-207), the colour's masks as separate statements
+  (45-46).
+
+Left: `lens` in `$a1` (the original's `$v0`) and `gOtBuffer`'s pointer in
+`$a0` (`$v0`, with `cx`'s load before `gOt`'s), the spilled `n`'s 0 stored
+before the loop's pointers, the heights' `$v1` (ours `$a0`/`$a2`) and the
+product's `mflo` into it, `ws` computed after the scale, the screen
+coordinates' registers (`sxy` `$a3`, `sz` `$a2`) and the colour's mask order.
