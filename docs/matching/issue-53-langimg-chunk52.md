@@ -14,7 +14,7 @@ The display's object (`Gfx52`) and the graphics system around it:
 
 One file, `src/langimg/chunk_52.cpp`, 0x800792DC-0x8007B3C0.
 
-27 functions: 14 match, 4 are parked, 9 are still asm.
+27 functions, all matching since group D82 (14 matched, 4 parked and 9 still asm at first; the last seven are chunk_52b's, `src/langimg/chunk_52b.cpp`).
 
 ## The settings
 
@@ -52,15 +52,15 @@ globals.
 | `DisplaySelectScreen`, `func_800794B4`, `DisplayEndFrame` | match | a wrapper, a return of 1, a reset |
 | `DisplayClear` | matches | the screen cleared (and the line at 510 moved to 511) |
 | `DisplayAllocPackets`, `DisplayFreePackets` | match | the buffer allocated and freed |
-| `DisplaySetVSyncHook` | parked | the user's callback set: two `%hi` registers swap (4 off) |
+| `DisplaySetVSyncHook` | matches | the user's callback set |
 | `DisplayFlip` | matches | the frame swapped |
 | `DisplayDrawAreas` | matches | the entries drawn |
-| `DisplayDrawArea` | parked | the drawing area: addresses |
+| `DisplayDrawArea` | matches | the drawing area's two packets (group D82) |
 | `func_80079AE4` | matches | the GTE's matrix (group 4u: the camera's product as an inline) |
-| `func_80079C50` | asm | a GTE primitive (93 instructions) |
+| `func_80079C50` | matches | a textured quad (`POLY_FT4`) |
 | `func_80079DC0` | matches | a sprite in 3D (wave 4m: an `OPAQUE` between the scaling and the rotation) |
-| `func_8007A198` | asm | 332 instructions |
-| `func_8007A6C4`, `func_8007A884`, `func_8007AA74`, `func_8007AC90`, `func_8007AED0`, `func_8007B164` | asm | 113 to 166 instructions |
+| `func_8007A198` | matches | a mesh with lighting (chunk_52b) |
+| `func_8007A6C4`, `func_8007A884`, `func_8007AA74`, `func_8007AC90`, `func_8007AED0`, `func_8007B164` | match | chunk_52b |
 
 ## Second pass
 
@@ -809,3 +809,30 @@ The second branch's last step, as chunk_69's (issue-70, group D76):
 - the step through the plain `gPacketNext` (the chunk's other accesses
   go through the `gPacketNextArr` asm alias, so another symbol to CSE):
   an `lw` too, 124 built, 31.
+
+## Group D82 (`DisplayDrawArea`, 28 aligned to matching)
+
+chunk_69's lever (issue-70, group D82): in each branch the second packet
+is written as `q[2] = tag; q += 2; q[1] = ...;`, then the end stored
+(`gPacketNextArr[0] = (u8 *)q;`, D60's order), then `OPAQUE(q);`. CSE
+sees `q` set again, so the memory is no longer in `q`'s class: the
+second link's input stays a `(mem)` and the last `+= 8` a load. Nothing
+reads `q` after the asm, so flow deletes it before reload, and
+reload_cse makes both loads copies: the second branch's `addu $t6, $a1,
+$zero` (the end's register) and in both the step's `addu $v1, $t6,
+$zero`. In the first branch the end's `$a0` is overwritten by `gOt`'s
+load before the link, so its input stays the original's `lw $t6`.
+
+- With `OPAQUE` in the second branch alone: its step is the copy, but
+  the link takes `q`'s `$t2` directly (121 built, 32 aligned). The
+  second packet's pointer as a block-local of each branch (`q1`, `q2`;
+  D72's 86 without the asm): it is `$a0`/`$a1` as the original's, the
+  link's `_p` takes `$a1` and reload copies the input to `$t6` (47; both
+  branches 48, every register after the prologue one along).
+- Then the older workarounds removed, one at a time: without
+  `KEEP_LIVE(ob)` it matches. The `DELAY_SLOT_BARRIER()`, the second
+  branch's `tag2` pin to `$a3` and the `ob`/`ot` block-locals of the
+  first branch's links are no longer needed either (each removal and all
+  of them together still match). The first branch's `tag` pin to `$a2`
+  stays (without it 34 aligned).
+
