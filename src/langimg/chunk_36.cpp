@@ -3,6 +3,7 @@
 #include "langimg/race.h"
 #include "langimg/track.h"
 #include "langimg/mr3.h"
+#include "langimg/motobase.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-37-langimg-chunk36.md). */
@@ -11,22 +12,8 @@ extern "C" {
 struct Vec36 {
     int x, y, z;
 };
-struct Pose36 {
-    u8 m_00[4];
-    short m_04;
-    u8 m_06[4];
-    short m_0A;
-    u8 m_0C[4];
-    short m_10;
-    u8 m_12[2];
-    Vec36 m_14; // the translation
-};
-struct Body36 {
-    u8 m_00[0x34];
-    Pose36 *m_34;
-};
-// An entry's bike, as chunk_36 reads it (race.h's RaceEntry::m_bike is its base, RaceEntryX)
-#define BIKE36(e) ((Body36 *)(e)->m_bike)
+// An entry's bike, motobase.h's MotoBase (race.h types RaceEntry::m_bike as its view, RaceEntryX)
+#define BIKE36(e) ((MotoBase *)(e)->m_bike)
 // An entry of D_800C9EE0's table (20 bytes)
 struct Rec36 {
     u8 m_00[8];
@@ -38,7 +25,6 @@ extern int D_800C8A70[];
 extern void *gHud;
 extern Rec36 *D_800C9EE0;
 extern int D_800C8A74[]; // not small: its address split, as the original loads it
-int func_80063A5C(Body36 *b);
 
 int HudListAdd(void *c, int a, Mr3Part *s, short b);
 void func_800557C4(CModuleMr3 *o);
@@ -59,10 +45,10 @@ int func_800593CC(CModuleMr3 *o, int x, RaceEntry *b) {
 
         found = 0;
         {
-            Pose36 *ps = BIKE36(b)->m_34;
-            int px = ps->m_14.x;
-            int py = ps->m_14.y;
-            int pz = ps->m_14.z;
+            MATRIX *ps = BIKE36(b)->m_34;
+            int px = ps->t[0];
+            int py = ps->t[1];
+            int pz = ps->t[2];
 
             b->m_26 = b->m_22;
             b->m_24 = b->m_20;
@@ -193,9 +179,9 @@ void func_80059960(CModuleMr3 *o, int x, RaceEntry *b, TrackSection *l) {
 
             if (e && BIKE36(b)) {
                 Vector3 v, d;
-                Pose36 *p = BIKE36(b)->m_34;
+                MATRIX *p = BIKE36(b)->m_34;
 
-                SetVec36(&v, p->m_04, p->m_0A, p->m_10);
+                SetVec36(&v, p->m[0][2], p->m[1][2], p->m[2][2]);
                 TrackPointDir(e, &d);
                 ahead = (u32)Dot36(&d, &v) >> 31;
             }

@@ -11,6 +11,7 @@
 #include "langimg/timer.h"
 #include "langimg/frustum.h"
 #include "langimg/mr3.h"
+#include "langimg/motobase.h"
 #include "langimg/racepanel.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
@@ -226,7 +227,6 @@ void MotoPlaceFrom(Body32 *a, Body32 *b, CModuleMr3 *o);
 void func_800536F4(CModuleMr3 *o, int i, Spr32 *s);
 void func_80053738(CModuleMr3 *o, int i);
 void func_800537FC(CModuleMr3 *o, int i, Bike32 *b);
-void func_80067650(Body32 *a, Body32 *b, CModuleMr3 *o);
 int HudListHasId(void *c, int id);
 void SfxPlay(int a, int b);
 void SfxStopRace(void);
@@ -457,7 +457,7 @@ int func_80051AE0(Seq32 *s, CModuleMr3 *o, int i) {
                         b->m_30 = nb;
                         b->m_00 = (b->m_00 & ~0x3E) | 4;
                         nb->m_54 = b;
-                        func_80067650(nb, old, o);
+                        func_80067650((MotoAi *)nb, (MotoAi *)old, o);
                         p->m_04 = p->m_08;
                         r = 1;
                     }

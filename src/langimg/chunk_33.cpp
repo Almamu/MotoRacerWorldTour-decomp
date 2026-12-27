@@ -13,6 +13,7 @@
 #include "langimg/vecmath.h"
 #include "langimg/strutil.h"
 #include "langimg/timer.h"
+#include "langimg/motobase.h"
 #include "langimg/rumble.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
@@ -36,7 +37,8 @@ struct Elems33 {
     int m_00; // how many
     Elem33 *m_04;
 };
-// A bike's state (chunk_10's)
+// The bike, bike.h's CobjetMotoHumain as chunk_33 reads it (bike.h brings mr3.h, which clashes
+// with the chunk's own view of the race module, Race33)
 struct State33 {
     u8 m_00[8];
     Vector3 m_08; // its position
@@ -880,7 +882,6 @@ int func_80051EA4(void *s, Race33 *o);
 void func_80072ED4(void *a, void *c);
 void func_8008350C(void *p, int k);
 void func_80083B08(void *p, int k, Bike33 *b);
-void func_8006348C(State33 *s, int *a, int *b);
 void TrackVisSetPlayer(void *p, int a);
 void TrackVisFollow(void *p, int a);
 void func_80086424(Cam33 *c);
@@ -998,7 +999,7 @@ int func_800549EC(Race33 *o) {
                     Bike33 *b = Bike33At(o->m_378, o->m_470[1]);
 
                     if (b) {
-                        func_8006348C(b->m_30, &a, &v);
+                        func_8006348C((MotoBase *)b->m_30, &a, &v);
                         TrackVisSetPlayer(gTrackVis, 1);
                         TrackVisFollow(gTrackVis, v);
                     }
@@ -1007,7 +1008,7 @@ int func_800549EC(Race33 *o) {
                     Bike33 *b = Bike33At(o->m_378, o->m_470[0]);
 
                     if (b) {
-                        func_8006348C(b->m_30, &a, &v);
+                        func_8006348C((MotoBase *)b->m_30, &a, &v);
                         if (a) {
                             v = 0;
                         }

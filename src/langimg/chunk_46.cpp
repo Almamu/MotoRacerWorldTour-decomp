@@ -8,6 +8,7 @@
 #include "psyq.h"
 #include "gte.h"
 #include "langimg/replay.h"
+#include "langimg/motobase.h"
 #include "cdaudio.h"
 #include "match.h"
 
@@ -37,36 +38,6 @@ struct SinCos47 {
     short m_02;
 };
 // A bike's model, as its sounds read it
-struct Mdl47 {
-    u8 m_00[0x59];
-    s8 m_59; // the player's
-    u8 m_5A[2];
-    u8 m_5C; // a bump's strength; bit 7: a hard one
-    u8 m_5D;
-    u8 m_5E;
-    u8 m_5F[5];
-    Vector3 m_64;
-    u8 m_70[0x14];
-    Vector3 m_84;
-    u8 m_90[0x54];
-    int m_E4;
-    u8 m_E8[0x28];
-    int m_110; // the speed
-    u8 m_114[8];
-    Vector3 m_11C;
-    int m_128;
-    s8 m_12C; // the gear
-    s8 m_12D; // last time's
-    short m_12E;
-    u8 m_130[2];
-    short m_132; // the engine's speed
-    u8 m_134[0x14];
-    s8 m_148;
-    s8 m_149;
-    s8 m_14A;
-    u8 m_14B[0xD];
-    s8 m_158;
-};
 struct Mode47 {
     u8 m_00[0x3EC];
     int m_3EC; // the game mode
@@ -75,7 +46,7 @@ struct Mode47 {
 struct Bk47 {
     u8 m_00[0x2C];
     Mode47 *m_2C;
-    Mdl47 *m_30;
+    MotoBase *m_30;
     u8 m_34[0x10];
     s8 m_44;
     u8 m_45[0x143];
@@ -99,7 +70,6 @@ struct Bk47 {
 };
 extern SinCos47 gSinCosTable[]; // sines and cosines by angle (4.12)
 extern short D_800C8330[], D_800C8340[], D_800C8350[];
-int func_80063A30(Mdl47 *r);
 void BikeSoundUpdate(BikeSound *s, Bk47 *b);
 int func_800B6318(void); // rand
 }
@@ -158,7 +128,7 @@ extern short D_800C8340s asm("D_800C8340");
 extern short D_800C8330s asm("D_800C8330");
 /* The engine's sound: by the gear, its volume from the speed. */
 void BikeSoundUpdate(BikeSound *s, Bk47 *b) {
-    Mdl47 *r = b->m_30;
+    MotoBase *r = b->m_30;
     short *t;
     int k;
     int sp;
@@ -267,7 +237,7 @@ static inline int Rand46(int n) {
  * engine's speed against the gear's, a rumble toggled at random, and the skid's by the
  * wheel's slip. */
 void BikeSoundBUpdate(BikeSoundB *s, Bk47 *b) {
-    Mdl47 *r;
+    MotoBase *r;
     int rpm;
     int sp;
     s8 c149, c148, c14A;
@@ -284,11 +254,11 @@ void BikeSoundBUpdate(BikeSoundB *s, Bk47 *b) {
     r = b->m_30;
     rpm = r->m_132;
     sp = r->m_110;
-    c149 = r->m_149;
+    c149 = r->m_throttleHeld;
     c148 = r->m_148;
-    c14A = r->m_14A;
+    c14A = r->m_braking;
     e4 = r->m_E4;
-    p = r->m_64;
+    p = r->m_pos;
     q = r->m_11C;
     gear = (s8)s->m_08;
     if (sp < 0) {
@@ -517,7 +487,7 @@ static inline int Next46(Smp46 *l, s8 *ix) {
 /* The first kind's sound: the engine's (from the base's), a landing's, the engine's samples by
  * gear and speed, the skid's and the idle's. */
 void BikeSoundAUpdate(BikeSoundA *s, Bk47 *b) {
-    Mdl47 *r;
+    MotoBase *r;
     int air, c149, rpm, sp, shift, bk, eng;
     int idle, run, skid;
     Vector3 p, q;
@@ -532,10 +502,10 @@ void BikeSoundAUpdate(BikeSoundA *s, Bk47 *b) {
 
         air = r->m_158;
 
-        c149 = r->m_149;
+        c149 = r->m_throttleHeld;
         rpm = r->m_132;
         sp = r->m_110;
-        p = r->m_64;
+        p = r->m_pos;
         q = r->m_11C;
         if (sp < 0) {
             sp = 0;
@@ -952,7 +922,7 @@ static inline void Play47(SfxWorld *w, int id) {
  * skids and the wind. */
 void BikeSoundsUpdate(BikeSounds *e, Bk47 *b) {
     SfxWorld *w = &gSndWorld;
-    Mdl47 *m;
+    MotoBase *m;
     int k;
 
     w->m_1CF8 = 0x24E6;
@@ -963,10 +933,10 @@ void BikeSoundsUpdate(BikeSounds *e, Bk47 *b) {
         w->m_1CD4 = &cam->m_08;
         w->m_1CD8 = &cam->m_14;
     } else {
-        Mdl47 *p = b->m_30;
+        MotoBase *p = b->m_30;
 
         w->m_1CF6 = 0xCCC;
-        w->m_1CD4 = &p->m_64;
+        w->m_1CD4 = &p->m_pos;
         w->m_1CD8 = &p->m_84;
     }
     k = b->m_44;
