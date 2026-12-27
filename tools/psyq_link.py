@@ -955,10 +955,11 @@ def main():
             out.append(f"        {o}({sec});")
         return out
 
-    text_lines, rodata_lines = {}, {}
+    text_lines, rodata_lines, data_of = {}, {}, {}
     used, skipped = [], {}
     for chunk in chunks:
         text, ro_lines = [], []
+        data_of[chunk] = {".data": [], ".bss": []}
         for kind, folder, name in entries[chunk]:
             w = wrap / chunk / f"{name}.s"
             o = f"{outdir}/obj/{chunk}/{name}.o"
@@ -971,6 +972,9 @@ def main():
                     sys.exit(f"{rel(name)} is C for code an SDK object has: drop one")
                 text.append(f"        {folder}(.text);")
                 ro_lines.append(f"        {folder}(.rodata);")
+                for sec in data_of[chunk]:  # the data it defines (the pad layer's, the heap's)
+                    if elf(ROOT / folder)[1].get(sec, (0, 0))[1] > 0:
+                        data_of[chunk][sec].append(f"        {folder}({sec});")
                 continue
             if kind == "RODATA":
                 if name in cuts_by:
@@ -1006,12 +1010,15 @@ def main():
         text_lines[chunk], rodata_lines[chunk] = text, ro_lines
 
     # Rewrite the linker script: each lib chunk's .text and .rodata become
-    # its pieces; its (empty) .data and .bss go.
+    # its pieces, its .data and .bss its C modules' (the rest is the data
+    # disassembly's).
     for chunk in chunks:
         base = paths.chunk_object(target, chunk)
         ld = ld.replace(f"        {base}(.text);", "\n".join(text_lines[chunk]))
         ld = ld.replace(f"        {base}(.rodata);", "\n".join(rodata_lines[chunk]))
-        ld = re.sub(rf"\n\s*{re.escape(base)}\((\.data|\.bss)\);", "", ld)
+        for sec, lines in data_of[chunk].items():
+            ld = ld.replace(f"        {base}({sec});", "\n".join(lines))
+        ld = re.sub(r"\n\s*\n", "\n", ld)
     # The data disassembly, cut around the objects' data.
     for line, src, sec in data_lines:
         if line in cuts_by:

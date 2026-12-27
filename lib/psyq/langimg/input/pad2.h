@@ -46,11 +46,6 @@ extern int D_800C3C74;
 extern void *D_800C3C78;
 extern int D_800C3C7C;
 extern PadBuf D_800DE2F8[];
-typedef struct PadSys {
-    int n;
-    signed char type[4];
-    int state[2];
-} PadSys;
 extern PadSys D_800DE340;
 extern signed char D_800DE344[];
 extern int D_800DE348[];

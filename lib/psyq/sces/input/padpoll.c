@@ -6,12 +6,6 @@
 
 #include "pad2.h"
 
-typedef struct PadSys {
-    int n;
-    signed char type[4];
-    int state[2];
-} PadSys;
-
 extern unsigned char D_801BFDA4[]; /* the actuators' alignment */
 extern int D_801BFE2C[];           /* each port's mode */
 extern int D_801BFE34[];           /* each port's main mode to set, or -1 */

@@ -18,6 +18,14 @@ typedef struct {
     char type[2];
 } PadTypes;
 
+/* The controllers found, as the poll keeps them: how many, each port's
+ * type and its state (PadTypes is its start). */
+typedef struct PadSys {
+    int n;
+    signed char type[4];
+    int state[2];
+} PadSys;
+
 /* The two ports' numbers for libpad (0x00 and 0x10). */
 typedef struct {
     int port[2];

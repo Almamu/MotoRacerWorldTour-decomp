@@ -3,6 +3,8 @@
 #define HEAP_MODE D_801CFD80
 #define HEAP_FAILED D_801CFD84
 #define HEAP_FIRST D_801CFD88
+#define HEAP_UNUSED1 D_801CFD8C
+#define HEAP_UNUSED2 D_801CFDB4
 #define HEAP_STATS D_801CFD90
 #define __heapbase D_801BD888
 #define __heapsize D_801BD88C
