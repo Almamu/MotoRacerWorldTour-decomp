@@ -378,6 +378,13 @@ int sprintf(char *buf, const char *fmt, ...);
 void func_8004BA04(int a);
 }
 
+// The records' formats, named: func_8004BA04 reads two of them twice, and the
+// data has each once (the file's literals aren't merged)
+char D_800C6454[] = "%02d:%02d:%02d";
+char D_800C6464[] = "       %02d";
+char D_800C6470[] = "--:--:--";
+char D_800C647C[] = "       --";
+
 // The text's colour, set if it changed
 static inline void Colour29(int c) {
     if (gFontColour != c) {

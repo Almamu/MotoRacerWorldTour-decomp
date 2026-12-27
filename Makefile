@@ -179,8 +179,8 @@ langimg.chunk_12b_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
 langimg.chunk_12c_GCC  := 2.91.66-psx
 langimg.chunk_12c_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
 langimg.chunk_23_GCC  := 2.91.66-psx
-langimg.chunk_23_CFLAGS :=
-langimg.chunk_23_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800CABB7,D_800CABB8
+langimg.chunk_23_CFLAGS := -fwritable-strings
+langimg.chunk_23_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800CABB7,D_800CABB8 --sdata-as-data
 langimg.chunk_45_GCC  := 2.91.66-psx
 langimg.chunk_45_CFLAGS :=
 langimg.chunk_45_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gReplayDesyncs,gSceneSounds,D_800C7F2C,D_800C7F2D,D_800C7F2E,gHudTextItems,gHudSpriteUsers,gHudUsers,gSfxRaceKind,gSfxTrack,gSfxBike
@@ -325,8 +325,8 @@ langimg.chunk_26_GCC  := 2.91.66-psx
 langimg.chunk_26_CFLAGS := -fwritable-strings
 langimg.chunk_26_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800CAE60,D_800CAE74,gModuleAdding,D_800CAE84,gModuleRunnerUsers --sdata-as-data
 langimg.chunk_21_GCC  := 2.91.66-psx
-langimg.chunk_21_CFLAGS := -fmove-all-movables
-langimg.chunk_21_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C4D88,gSceneKeyTaken,D_800C4D9C
+langimg.chunk_21_CFLAGS := -fmove-all-movables -fwritable-strings
+langimg.chunk_21_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C4D88,gSceneKeyTaken,D_800C4D9C --sdata-as-data
 langimg.chunk_17_GCC  := 2.91.66-psx
 langimg.chunk_17_CFLAGS := -fmove-all-movables
 langimg.chunk_17_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gCockpitBlink
@@ -379,8 +379,8 @@ langimg.chunk_63_GCC  := 2.91.66-psx
 langimg.chunk_63_CFLAGS := -fmove-all-movables
 langimg.chunk_63_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
 langimg.chunk_34_GCC  := 2.91.66-psx
-langimg.chunk_34_CFLAGS := -fmove-all-movables
-langimg.chunk_34_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
+langimg.chunk_34_CFLAGS := -fmove-all-movables -fwritable-strings
+langimg.chunk_34_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs= --sdata-as-data
 langimg.chunk_35_GCC  := 2.91.66-psx
 langimg.chunk_35_CFLAGS := -fmove-all-movables -fwritable-strings
 langimg.chunk_35_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C68BC,D_800CB3C4 --sdata-as-data

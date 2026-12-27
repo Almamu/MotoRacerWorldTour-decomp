@@ -117,6 +117,13 @@ static inline void VecCopyL21(Vector3 *d, Vector3 *s) {
     d->vz = z;
 }
 
+// The file's data, each piece before the first function that reads it. The
+// strings are named: SceneFrame reads "" and "NULL" twice each, and the data
+// has them once (the file's literals aren't merged). The extern declarations
+// above come first, so GCC doesn't take the short ones for small data.
+int D_800C4D88 = 1;
+char gCamMotionName[] = "CamMotion";
+
 void SceneDraw(Scene *s, int state) {
     Display *ot;
 
@@ -371,6 +378,16 @@ static inline int ZoneOf21(ScenePage *t) {
 
 // The scene's frame: the light's motion, then the items' change (close the
 // next, open the current, start it) and the current item's hooks and sequences
+int gSceneKeyTaken = 0;
+int D_800C4D9C = 0;
+char gLightMotionName[] = "LightMotion";
+char gHookCloseFormat[] = "%sCLOSE";
+s8 D_800C4DB4[] = "";
+char D_800C4DB8[] = "NULL";
+char gHookPreOpenFormat[] = "%sPREOPEN";
+char gHookOpenFormat[] = "%sOPEN";
+char gHookStartFormat[] = "%sSTART";
+
 void SceneFrame(Scene *s) {
     ScenePage *it;
     SceneLayer *k;
@@ -672,6 +689,9 @@ ScenePage *SceneFindPage(Scene *s, const char *name) {
 }
 
 /* An item made current by name; two names go back instead. */
+char gEndMenuName[] = "EndMenu"; // chunk_23's too
+char gGoBackName[] = "GoBack";
+
 ScenePage *SceneOpenPage(Scene *s, const char *name, int dec) {
     ScenePage *r = 0;
 
@@ -741,6 +761,10 @@ void SceneBackOne(Scene *s) {
 }
 
 // The value named name, or 0
+char gCurALSelectName[] = "_CurALSelect";
+char gCurALUnSelectName[] = "_CurALUnSelect";
+char D_800C4E0C[] = "%s@%s";
+
 static inline int *Find21(ScriptVars *t, const char *name) {
     int *r = 0;
     int i;

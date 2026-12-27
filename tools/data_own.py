@@ -48,6 +48,8 @@ def segment(chunk, start, end):
     nxt = ent[last + 1][1] if last + 1 < len(ent) else None
     if nxt is not None and re_ > nxt:
         sys.exit(f'{end:08X} is past the next entry ({ent[last + 1][3]})')
+    if ent[first][1] == rs and first > 0 and ent[first - 1][2:4] == ('.data', chunk):
+        first -= 1  # the chunk's segment ends where the range starts: grow it
     if ent[first][2] == '.data' and ent[first][1] < rs:
         rs = ent[first][1]  # extending the chunk's segment forward
     tail_type = ent[last][2]
@@ -153,9 +155,8 @@ def literals(src, syms):
                 m = re.match(r'(\s*extern\s+[\w\s]+?)\s*((?:\*?\s*\w+(?:\[\w*\])*\s*,\s*)*\*?\s*\w+(?:\[\w*\])*)\s*;\s*$',
                              code)
                 if not m:
-                    print('cannot parse', line.strip())
-                    out.append(line)
-                    continue
+                    sys.exit(f'cannot parse {line.strip()!r} (a declaration over several lines?): '
+                             'nothing written, edit it by hand')
                 names = [n.strip() for n in m.group(2).split(',')]
                 rest = [n for n in names if re.sub(r'\[\w*\]|\*|\s', '', n) != sym]
                 if rest:
