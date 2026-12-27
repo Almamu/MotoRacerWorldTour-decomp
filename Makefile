@@ -67,12 +67,18 @@ LIB_cdaudio_G      := 0
 # are built with the GNU toolchain Sony built them with, cygnus-2.7.2-970404's
 # cpp and cc1 and binutils 2.8's as, without maspsx (that as filled the delay
 # slots itself). PSYQ_CFLAGS are cc1's; a module's own go in its object's
-# MODULE_CFLAGS (build/<target>/lib/psyq/<target>/<library>/<module>.o: MODULE_CFLAGS := ...).
+# MODULE_CFLAGS (build/<target>/lib/psyq/<target>/<library>/<module>.o: MODULE_CFLAGS := ...),
+# and one built with the tarball's other cc1 (PSYQ_CC1_PRE) names it in MODULE_CC1.
 PSYQ_GNU    := tools/gcc-psyq-gnu
 PSYQ_CPP    := $(PSYQ_GNU)/gcc-cygnus-2.7.2-970404/cpp
 PSYQ_CC1    := $(PSYQ_GNU)/gcc-cygnus-2.7.2-970404/cc1
+PSYQ_CC1_PRE := $(PSYQ_GNU)/gcc-cygnus-2.7.2-pre970318/cc1
 PSYQ_AS     := $(PSYQ_GNU)/binutils-2.8-970404-elf/as
 PSYQ_CFLAGS := -O2 -G0 -fsigned-char
+# libcd's CDREAD with cygnus-2.7.2-pre970318's cc1, as psy-q-decomp builds 4.3's
+# libcd BIOS, SYS, EVENT and CDREAD2 with: 970404's copies the first of
+# CdControl(CdlPause, NULL, NULL)'s zeros into the second (cd_read_retry).
+build/langimg/lib/psyq/langimg/libcd/cdread.o build/sces/lib/psyq/sces/libcd/cdread.o: MODULE_CC1 := $(PSYQ_CC1_PRE)
 
 # A chunk built unlike the rest of its library (another source file with
 # other options): <target>.<chunk>_GCC, _CFLAGS, _G and _MASPSXFLAGS replace
@@ -532,7 +538,7 @@ $(foreach t,$(TARGETS),$(eval $(call target_rules,$(t))))
 define module_rules
 $(filter $(BUILD)/$(1)/%,$(LIB_MODULES)): $(BUILD)/$(1)/%.o: %.c $(PSYQ_CC1) $(FLAGS_STAMP)
 	@mkdir -p $$(dir $$@)
-	$(PSYQ_CPP) $(CPPFLAGS) -D__GNUC_MINOR__=7 -MD $$(@:.o=.d) $$< | $(PSYQ_CC1) -quiet $(PSYQ_CFLAGS) $$(MODULE_CFLAGS) | $(PSYQ_AS) -EL -G 0 -I include -o $$@
+	$(PSYQ_CPP) $(CPPFLAGS) -D__GNUC_MINOR__=7 -MD $$(@:.o=.d) $$< | $$(or $$(MODULE_CC1),$(PSYQ_CC1)) -quiet $(PSYQ_CFLAGS) $$(MODULE_CFLAGS) | $(PSYQ_AS) -EL -G 0 -I include -o $$@
 	$(OBJCOPY) -R .mdebug --set-section-alignment .rdata=4 $$@
 	$(ALIGN4) $$@
 	@sed -i 's|^[^:]*:|$$@:|' $$(@:.o=.d)
