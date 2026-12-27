@@ -481,7 +481,8 @@ original translation unit.
 |-----------------------|-------------|---------------------------------------------|
 | –                     | 0x0         | PS-X EXE header                             |
 | 0x80133334–0x80136B4C | 0x800       | boot code (`chunk_00`, `chunk_01`)          |
-| 0x80136B4C–0x8014C22C | 0x4018      | startup code and libraries (`lib_00`–`lib_10`) |
+| 0x80136B4C–0x8014C224 | 0x4018      | startup code and libraries (`lib_00`–`lib_10`) |
+| 0x8014C224–0x8014C22C | 0x196F0     | `__CTOR_LIST__`, `__DTOR_LIST__` (`ctors`: one constructor, one destructor) |
 | 0x8014C22C–0x8014D0C0 | 0x196F8     | `.rodata`, split by chunk                   |
 | 0x8014D0C0–           | 0x1A58C     | data                                        |
 

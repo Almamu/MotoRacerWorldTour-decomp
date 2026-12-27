@@ -93,6 +93,14 @@ $(INPUT_MODULES): MODULE_CFLAGS := -G0 -fsigned-char
 INPUT_GNU := build/langimg/lib/psyq/langimg/input/padcom.o build/sces/lib/psyq/sces/input/padcom.o build/sces/lib/psyq/sces/input/padmode.o
 $(INPUT_GNU): MODULE_GCC :=
 $(INPUT_GNU): MODULE_CFLAGS :=
+# The heap (InitHeap, malloc, free, ...; no SDK release has it) with GCC 2.8.1's
+# cc1: split addresses, which 2.7.2 hasn't, and 2.7.2's loop optimizer, which
+# 2.9x's isn't (docs/libraries.md).
+PSYQ_CC1_281 := tools/gcc-2.8.1-psx/cc1
+HEAP_MODULES := build/langimg/lib/psyq/langimg/heap/heap.o build/langimg/lib/psyq/langimg/heap/calloc.o \
+                build/sces/lib/psyq/sces/heap/heap.o
+$(HEAP_MODULES): MODULE_CC1 := $(PSYQ_CC1_281)
+$(HEAP_MODULES): $(PSYQ_CC1_281)
 
 # A chunk built unlike the rest of its library (another source file with
 # other options): <target>.<chunk>_GCC, _CFLAGS, _G and _MASPSXFLAGS replace
@@ -433,7 +441,7 @@ $(shell mkdir -p $(BUILD); echo '$(FLAGS_NOW)' | cmp -s - $(FLAGS_STAMP) || echo
 
 COMPILERS := $(sort $(foreach t,$(TARGETS),$($(t)_GCC)))
 
-setup: $(foreach v,$(COMPILERS),$(call gcc_dir,$(v))/cc1) $(PSYQ_CC1) tools/maspsx/maspsx.py
+setup: $(foreach v,$(COMPILERS),$(call gcc_dir,$(v))/cc1) $(PSYQ_CC1) $(PSYQ_CC1_281) tools/maspsx/maspsx.py
 
 $(PSYQ_CC1):
 	tools/get_compiler.sh psyq-gnu $(PSYQ_GNU)

@@ -1909,6 +1909,7 @@ SysDeqIntRP = 0x800B5C50; // type:func size:0x10 LIBAPI.LIB/L03.OBJ exact 430 44
 ChangeClearRCnt = 0x800B5C60; // type:func size:0x10 LIBAPI.LIB/L10.OBJ exact 430 440 470
 firstfile = 0x800B5C70; // type:func size:0x2A0 LIBAPI.LIB/FIRST.OBJ exact 430 440 470
 firstfile2 = 0x800B5F10; // type:func size:0x10 LIBAPI.LIB/A66.OBJ exact 430 440 470
+ReadInitPadFlag = 0x800B5F20; // type:func size:0x10 LIBAPI.LIB/PAD.OBJ, its only function here (libcard's InitCARD calls it)
 atoi = 0x800B5F30; // type:func LIBC2.LIB/ATOI.OBJ 410-450
 bzero = 0x800B605C; // type:func size:0x30 LIBC2.LIB/BZERO.OBJ exact 430 440 470
 tolower = 0x800B608C; // type:func referred to by an SDK object

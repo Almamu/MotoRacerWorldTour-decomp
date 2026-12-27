@@ -9,7 +9,7 @@ code stays in `src/`.
 |---|---|---|---|
 | [`lib/sound/`](../lib/sound) | The game's sound engine: SPU voices, VAB banks, reverb, sound slots; and the 3D sounds' emitters and listeners | `LANGIMG.DAT` 0x80011820-0x80014CB8 (chunk_00 to chunk_00d, chunk_01) | GCC 2.91.66, `-mno-split-addresses`, cc1 with `-G1024` (maspsx `-G8`), `-fmove-all-movables`, divisions without checks; chunk_00b with split addresses, chunk_01 with `-G0` |
 | [`lib/cdaudio/`](../lib/cdaudio) | The game's CD audio: music tracks from the disc, fades, the drive's callback | `LANGIMG.DAT` 0x80014CB8-0x80015798 (chunk_01b) | GCC 2.91.66, `-G0`, split addresses, divisions with checks |
-| [`lib/psyq/`](../lib/psyq) | Sony's PsyQ runtime libraries, from the startup code on | `LANGIMG.DAT` 0x800A7084-0x800B71D8 (lib_00-lib_07), `SCES_030.37` 0x80136B4C-0x8014C22C (lib_00-lib_10) | Sony's objects where a release has them (`make sdk`); the rest is asm, or C built with Sony's GNU toolchain (cygnus-2.7.2-970404 and binutils 2.8's as, "Modules in C" below); the developers' pad layer among them with GCC 2.91.66 ("input" below) |
+| [`lib/psyq/`](../lib/psyq) | Sony's PsyQ runtime libraries, from the startup code on | `LANGIMG.DAT` 0x800A7084-0x800B71D8 (lib_00-lib_07), `SCES_030.37` 0x80136B4C-0x8014C224 (lib_00-lib_10) | Sony's objects where a release has them (`make sdk`); the rest is asm, or C built with Sony's GNU toolchain (cygnus-2.7.2-970404 and binutils 2.8's as, "Modules in C" below); the developers' pad layer among them with GCC 2.91.66 ("input" below), the heap with GCC 2.8.1's cc1 |
 
 ## Layout
 
@@ -284,15 +284,17 @@ The normal build stays on the tracked asm, so it needs none of this.
 | | Game | Boot executable |
 |---|---|---|
 | SDK objects found whole | 118 (25 KB of 66 KB) | 134 (46 KB of 88 KB) |
-| Functions of the others found alone | 82, in 44 runs (29 KB) | 83, in 52 runs (32 KB) |
-| Linked by `make sdk` | 162 objects and runs (20 objects with data), 54 KB, 282 of 327 functions | 186 objects and runs (28 with data), 78 KB, 299 of 341 functions |
+| Functions of the others found alone | 83, in 45 runs (29 KB) | 83, in 52 runs (32 KB) |
+| Linked by `make sdk` | 163 objects and runs (20 objects with data), 54 KB, 283 of 327 functions | 186 objects and runs (28 with data), 78 KB, 299 of 340 functions |
 | SDK release | 4.3 (several objects are only in 4.3); one libpad object only in 4.7; libcd's smallest modules (`S_0xx`, `SYS`, `BIOS_2`, `BIOS_3`) and libc2's `ATOI_0`, `CTYPE_2` only in 4.6 | 4.4 (several only in 4.4); a libpad object only in 4.7; libcd's smallest modules and libsnd's `UT_REV` only in 4.6 (and 4.7) |
 
 Most modules that no release has whole are a release's but for a
 function or two: libpad's `PADCMD` is 4.3's (4.4's in the boot
 executable) without `_padSetCmd`; libsn's `SNMAIN` has its
 `__SN_ENTRY_POINT` but not `__do_global_dtors`, and its `__main` has
-`addiu $t0, $zero, 1` where the releases' has `ori`; libgpu's `SYS`,
+`addiu $t0, $zero, 1` where the releases' has `ori` (SNMAIN is Sony's
+assembly, so `__main` is in `config/<target>/handwritten.txt`, the game's
+as `func_800A712C`); libgpu's `SYS`,
 libetc's `INTR`, libspu's `SPU`, libcd's `BIOS` and `SYS` and libpress
 are releases' function by function (but for a few of libcd's). `make
 sdk` lists the runs in `build/sdk/match.txt`.
@@ -303,11 +305,9 @@ which `make sdk` can't link either, are all C now, "Modules in C" below):
 
 | Where | Game | Boot | Why |
 |---|---|---|---|
-| libsn `SNMAIN` | `__main` | `__main` | one word differs (above) |
 | the developers' pad layer (after libgte's `PATCHGTE` and libcard's `END`) | 1 | 17 | not Sony's code ("input" below): C that doesn't match yet |
-| `malloc`, `free` and what's around them | 7 | 6 | no object or signature matches them (they're named from the SDK objects' calls) |
-| libapi `A66`, libc2 `PUTS` (after them) | 1 | 1 | a 16-byte function found in several places; 8 bytes no release has |
-| all | 10 of 327 | 25 of 341 | |
+| the heap (after `malloc`, `free`) | `func_800B56B0`, `func_800B5730`, `func_800B5A1C` | `func_8014A7B8`, `func_8014A838`, `func_8014AA98` | realloc, its copy and the largest free block: near misses ("Modules in C") |
+| all | 4 of 327 | 20 of 340 | |
 
 The runtime libraries 4.0 and 4.1 of the same collection add nothing
 (every object of theirs found here is 4.3's too), and it has no 4.2 or
@@ -390,6 +390,8 @@ used, with its copyright and licence, `lib/psyq/LICENSES/`):
 | libcd `BIOS`'s `getintr` | `func_80137494` | `func_800A7CA0` | psy-q-decomp `src/cd/bios.c` (VERSION 43) as it is; `lib/psyq/src/libcd/getintr.c` |
 | libcd `CDREAD`'s statics | `func_80139490`, `func_801394C4`, `func_80139738`, `func_80139808` | `func_800A9D24`, `func_800A9D58`, `func_800A9FCC`, `func_800AA09C` | psy-q-decomp `src/cd/cdread.c` (VERSION 40): this build keeps the read mode apart and a busy flag, and has a sync callback (`cb_sync`, the first) that puts the caller's back; `cd_read_retry` (the last) as below; `lib/psyq/src/libcd/cdread.c`, with the pre970318 cc1 |
 | libcd's `CdStatus`, `CdMode`, `CdLastPos`, `CdSetDebug` | `func_80136E28`, `func_80136E38`, `func_80136E48`, `func_80136E74` | `func_800A7614`, `func_800A7624`, `func_800A7660` (its `CdLastPos` `make sdk` links) | psy-q-decomp `src/cd/sys.c`; `CdStatus` reads its byte. Found in several places in the SDK objects, so `make sdk` can't place them |
+| the heap's InitHeap, `malloc`, `free` | `func_8014A3C8`, `func_8014A454`, `free` | `func_800B52C0`, `malloc`, `free` | no source: written here, `lib/psyq/src/heap/heap.c`, with GCC 2.8.1's cc1 (below) |
+| the heap's `calloc` | | `func_800B5990` | the same, `lib/psyq/src/heap/calloc.c` |
 
 CDREAD's last static, `cd_read_retry` (`func_800AA09C`, `func_80139808`),
 needed three changes to match:
@@ -410,11 +412,63 @@ to 16 as in the SDK's object. The module's object doesn't have them, so
 each chunk keeps them as an `INCLUDE_RODATA` after the module
 (`D_800B81C8`, `D_8014C8B4`).
 
+**The heap** (InitHeap, `malloc`, `free`, a static word copy, `realloc`,
+`calloc` in the game only, and the largest free block's size) is no
+release's: SNMAIN's `__SN_ENTRY_POINT` calls its InitHeap, which reads
+libsn's `__heapbase`/`__heapsize` itself, and libsnd's and libspu's objects
+call its `malloc` and `free` (no signature, no open-source decompilation
+has it: khasinski/crash-bandicoot-decomp's MIT `malloc.c` is another
+allocator, libapi/libc2's `malloc2`/`InitHeap2` too). A block is an 8-byte
+header, the block before it and its size with two flags (1 used, 2 the
+last), and the heap keeps statistics and their peaks. The two executables'
+code is byte for byte the same, so it was built once, and with neither
+executable's compiler nor Sony's: GCC 2.8.1 (decompals/old-gcc's
+`gcc-2.8.1-psx`, `MODULE_CC1 := $(PSYQ_CC1_281)` on its objects; `make
+setup` fetches it). That cc1 splits `%hi`/`%lo` addresses itself, which
+cygnus-2.7.2's can't, and loop-optimizes like 2.7.2 (a pointer per offset,
+`p+12`, in an unrolled loop), which 2.9x doesn't; with it InitHeap matched
+as first written, where 2.91.66, 2.95.2 and cygnus-2.7.2 were 20 to 90
+instructions off in `malloc` (aligned). Two things made the rest match:
+
+- the peaks are updated in a plain `{ }` block, `peak = peak > now ? peak :
+  now`: in `do { } while (0)` (a loop to GCC 2.8.1) the registers are
+  allocated otherwise, and the other forms of the maximum load the two
+  words the other way round;
+- `free` and `realloc` step their argument back to the header in place
+  (`b = p; if (b != 0) { b--;`), which keeps it in its register; `malloc`'s
+  split from the end names the new block's flags first (`bits = (flags &
+  HEAP_LAST) | HEAP_USED`), else loop optimization hoists `n | 1` out of the
+  search.
+
+What stays asm, all near misses with this cc1:
+
+- the largest free block (`func_800B5A1C`, `func_8014AA98`): one word, the
+  end of RAM computed `_ramsize + 0x80000000` with `addu` where 2.8.1
+  folds the constant into a `subu` (whatever the form; with 2.95.2 and
+  `-fno-schedule-insns2` it matches whole);
+- the copy (`func_800B56B0`, `func_8014A7B8`): `(size - 8) >> 2` and the
+  count's `>>= 2` stay two shifts in the original, 2.8.1 combines them;
+- `realloc` (`func_800B5730`, `func_8014A838`): 3 instructions off. The
+  request is copied first (`len = n`, which the last `malloc(len)` uses:
+  that puts it in `$a0` from the prologue on), the grown block's flags
+  reuse `flags`, and the next block is `b + total`; but where the original
+  keeps the next block's size in a register of its own (`and $v1`), this
+  computes it into `total` (`total = flags & ~3; total += size;`). With a
+  variable of its own, `total` and the needed size swap registers; the
+  permuter and the locals' order didn't help.
+
 No open-source decompilation with a licence has the rest of what `make
-sdk` doesn't link: the heap functions around `malloc`/`free` (a free list
-with flag bits in each block's size word; khasinski/crash-bandicoot-decomp's
-MIT `malloc.c` is another allocator, LuizORAS/fft-decomp's MIT libapi has
-`InitHeap` but not these), SNMAIN's `__main`.
+sdk` doesn't link (the pad layer after libgte and libcard isn't Sony's,
+"input" below).
+SNMAIN's `__main` is Sony's assembly (above). The 16-byte function after
+libapi's `A66` is libapi `PAD`'s `ReadInitPadFlag` (libcard's `InitCARD`
+calls it; it returns the first word of PAD's `.data`, `D_800C4620`, with
+PAD's 0x1F801040 and 0x1F801070 after it): named, `make sdk` links it from
+PAD alone. The boot executable's 8
+bytes after libc2's `PUTS` (and `SETJMP`) were its `__CTOR_LIST__` and
+`__DTOR_LIST__` (a constructor and a destructor), split as a function:
+they're the `ctors` segment now, as in the game, and the library code ends
+before them (`tools/psyq_match.py`).
 
 ### input: the developers' pad layer
 

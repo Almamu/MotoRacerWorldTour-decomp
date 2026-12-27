@@ -1,2 +1,3 @@
 # Functions written in assembly in the original, which stay asm (they aren't
 # decompiled; tools/chunks.py counts them as done). One name per line.
+__main  # libsn SNMAIN's: Sony's assembly (its __SN_ENTRY_POINT make sdk links); addiu $t0, $zero, 1 where the SDK releases' have ori

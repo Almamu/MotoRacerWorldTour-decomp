@@ -4,11 +4,7 @@ INCLUDE_ASM("asm/sces/nonmatchings/lib_10", SsVabTransCompleted);
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_10", SpuIsTransferCompleted);
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", func_8014A3C8);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", func_8014A454);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", free);
+#include "heap/heap.c"
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_10", func_8014A7B8);
 
@@ -97,5 +93,3 @@ INCLUDE_ASM("asm/sces/nonmatchings/lib_10", memmove);
 INCLUDE_ASM("asm/sces/nonmatchings/lib_10", puts);
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_10", func_8014C1E8);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", func_8014C224);

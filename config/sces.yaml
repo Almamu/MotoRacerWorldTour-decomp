@@ -79,6 +79,7 @@ segments:
       - [0x13734, c, lib_08] # 80146268
       - [0x157E4, c, lib_09] # 80148318
       - [0x177B4, c, lib_10] # 8014A2E8
+      - [0x196F0, rodata, ctors] # __CTOR_LIST__ / __DTOR_LIST__ (8014C224)
       # .rodata, each piece with the chunk whose functions use it
       - [0x196F8, .rodata, chunk_00] # 8014C22C
       - [0x19864, .rodata, chunk_01] # 8014C398

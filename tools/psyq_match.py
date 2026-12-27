@@ -41,7 +41,7 @@ def image(target, path):
 
 TARGETS = {
     "langimg": ("extracted/mr3dat/data/LANGIMG.DAT", -0x800117F0, 0x800A7084, 0x800B716C),
-    "sces": ("extracted/disc/SCES_030.37", 0x800 - 0x80133334, 0x80136B4C, 0x8014C22C),
+    "sces": ("extracted/disc/SCES_030.37", 0x800 - 0x80133334, 0x80136B4C, 0x8014C224),
 }
 # Libraries that carry copies of other libraries' code under other names
 # (libds's DsMix is libcd's CdMix, ...). Both executables use libcd (its

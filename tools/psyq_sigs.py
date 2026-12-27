@@ -55,7 +55,7 @@ IMAGE_END = {"langimg": 0x800DE7B0, "sces": 0x801CFDD8}
 # catch library code linked before it.
 TARGETS = {
     "langimg": ("extracted/mr3dat/data/LANGIMG.DAT", -0x800117F0, 0x800A5000, 0x800B716C),
-    "sces": ("extracted/disc/SCES_030.37", 0x800 - 0x80133334, 0x80135000, 0x8014C22C),
+    "sces": ("extracted/disc/SCES_030.37", 0x800 - 0x80133334, 0x80135000, 0x8014C224),
 }
 
 

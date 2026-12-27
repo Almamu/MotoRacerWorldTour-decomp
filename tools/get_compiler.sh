@@ -1,6 +1,6 @@
 #!/bin/sh
 # Fetch one of the compilers:
-# - GCC 2.95.2 or 2.91.66 built for the PlayStation by decompals/old-gcc
+# - GCC 2.95.2, 2.91.66 or 2.8.1 built for the PlayStation by decompals/old-gcc
 #   (static Linux binaries cpp, cc1, cc1plus, gcc, g++);
 # - psyq-gnu: the GNU toolchain Sony built the PsyQ libraries of the time
 #   with (cygnus-2.7.2-970404's cpp and cc1, binutils 2.8's as), built from

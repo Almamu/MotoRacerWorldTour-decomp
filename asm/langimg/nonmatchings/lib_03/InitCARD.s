@@ -9,7 +9,7 @@ glabel InitCARD
     /* 9D4B8 800AECA8 21200000 */   addu      $a0, $zero, $zero
     /* 9D4BC 800AECAC E0D6020C */  jal        EnterCriticalSection
     /* 9D4C0 800AECB0 00000000 */   nop
-    /* 9D4C4 800AECB4 C8D7020C */  jal        func_800B5F20
+    /* 9D4C4 800AECB4 C8D7020C */  jal        ReadInitPadFlag
     /* 9D4C8 800AECB8 00000000 */   nop
     /* 9D4CC 800AECBC 02004014 */  bnez       $v0, .L800AECC8
     /* 9D4D0 800AECC0 00000000 */   nop
