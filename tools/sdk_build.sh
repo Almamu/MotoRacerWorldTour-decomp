@@ -34,7 +34,6 @@ for t in langimg sces; do
     fi
     $LD -EL --no-check-sections --no-warn-rwx-segments -Map "$d/$t.map" \
         -T "$d/${t}_syms.ld" -T "$d/$t.ld" \
-        -T "linker/$t/undefined_syms_auto.txt" -T "linker/$t/undefined_funcs_auto.txt" \
         "${manual[@]}" -o "$d/$t.elf"
     $OBJCOPY -O binary "$d/$t.elf" "$OUT/$t.bin"
 done

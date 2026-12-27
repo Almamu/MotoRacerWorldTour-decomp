@@ -113,7 +113,7 @@ def shifted_script(src, kind, pad):
 def link(target, script, out):
     t = os.path.join("linker", target)
     cmd = [binutil("ld"), "-EL", "--no-check-sections", "--no-warn-rwx-segments", "-Map", out[:-4] + ".map",
-           "-T", script, "-T", f"{t}/undefined_syms_auto.txt", "-T", f"{t}/undefined_funcs_auto.txt"]
+           "-T", script]
     if os.path.exists(f"{t}/undefined_syms_manual.txt"):
         cmd += ["-T", f"{t}/undefined_syms_manual.txt"]
     r = subprocess.run(cmd + ["-o", out], cwd=ROOT, capture_output=True, text=True)

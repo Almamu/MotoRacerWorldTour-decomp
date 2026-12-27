@@ -1,21 +1,41 @@
+/* Names the objects don't define, hand-written (splat's undefined_*_auto.txt
+ * are off). Each is relative to a real symbol, so it moves with it (make
+ * shift, docs/decomp.md "Shifting"), but for the fixed addresses at the end.
+ */
+
 /* Second names for addresses a chunk needs both as one of its small ($gp)
  * globals and not (see docs/matching_techniques.md, "A second linker symbol").
  */
-D_800C5E2C_far = 0x800C5E2C;
-gPacketNext_far = 0x800C8C70;
-D_800CBD58_far = 0x800CBD58;
+D_800C5E2C_far = D_800C5E2C;
+gPacketNext_far = gPacketNext;
+D_800CBD58_far = D_800CBD58;
 
 /* The names GCC gives the calls of chunk_51's exception cleanup (DisplayInit):
  * the base's destructor, the rethrow and terminate. */
-_._4A51c = 0x80078A34;
-__throw = 0x800A63D4;
-terminate__Fv = 0x800A63DC;
+_._4A51c = DisplayBaseDelete;
+__throw = func_800A63D4;
+terminate__Fv = func_800A63DC;
 
 /* chunk_31's walker class (Wk31, chunk_04's Walk04): its destructor as GCC names
  * it, for the array of five in func_8004F908. */
-_._4Wk31 = 0x8001A63C;
+_._4Wk31 = func_8001A63C;
 
 /* The pad layer's controller types as the handlers were last told (lib/psyq/langimg/
  * input/): a PadTypes like D_800DE340, of which only type[] (D_800DE36C) is
- * used; the boot executable reads it as D_801CE6E8 + 4. */
-D_800DE368 = 0x800DE368;
+ * used; the boot executable reads it as D_801CE6E8 + 4. It starts 8 bytes into
+ * the .bss splat calls D_800DE360. */
+D_800DE368 = D_800DE360 + 8;
+
+/* The end of .bss, which the startup code (__SN_ENTRY_POINT) clears up to. */
+D_800DE7B0 = main_BSS_END;
+
+/* Fixed addresses: the BIOS's low memory (KSEG0, below the image) and KSEG1,
+ * which the startup code and the libraries read. */
+D_80000000 = 0x80000000;
+D_80000004 = 0x80000004;
+D_A000DF80 = 0xA000DF80;
+D_A000DFAC = 0xA000DFAC;
+
+/* Not an address: the 0x13 splat took for one (func_800A712C's la, a .word in
+ * sdata_b). */
+D_13 = 0x13;

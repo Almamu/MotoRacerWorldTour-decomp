@@ -8170,7 +8170,7 @@ two (or two merged into one).
   `lw`/`sw` (or the `lui $at` store form), the chunk holds code from two
   original files that declared it differently. An `__asm__` alias doesn't
   help (maspsx decides by the symbol's name, which stays the same); a
-  second name does: `D_800C5E2C_far = 0x800C5E2C;` in
+  second name does: `D_800C5E2C_far = D_800C5E2C;` in
   `linker/langimg/undefined_syms_manual.txt`, `extern int D_800C5E2C_far;`
   in the chunk, used by those functions. chunk_28's `func_80049B9C` (6 off
   to 0) and `func_8004AFBC` (316 instructions, matched with it, small
