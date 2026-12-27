@@ -604,3 +604,26 @@ block, the 18 statements after `VecRotateGte`.
   load stays a separate `movhi`.
 - Left: an order sched1 doesn't bunch (D60's natural orders are 29-31),
   or a reason it keeps the original's.
+
+## Group D72 (tries, nothing kept)
+
+`CockpitDraw` (22 aligned, unchanged). The scaling's nine elements in
+natural orders, measured again: each read and stored in row order 29,
+one element read ahead 28, two ahead 31, a row read then stored 31,
+`<<= 2` in place 32 (313 built).
+
+- **What a row at a time shows.** With a row read and then stored, the
+  shape is the original's (`lh`, `lhu`, `lhu`, the shifts, the stores,
+  then the next row's loads). The registers are rotated, though: ours
+  are `$v0`/`$v1`/`$a2` for the original's `$a2`/`$a3`/`$v1` on row 0.
+  In the original, the `sra 14` of `m[0][1]` and `m[1][0]` writes a
+  register other than its `sll 16`'s (`sll $v0, $v0, 16; sra $a3, $v0,
+  14`). Ours ties the two (`combine_regs`: the input dies there). Untied,
+  the `lhu` pseudos are short and take `$v0`/`$v1` first, so `m[0][0]`
+  gets `$a2`.
+- **`KEEP_LIVE` doesn't work here.** A `KEEP_LIVE` of the previous
+  element after each read is 53 (323 built). The empty volatile asm is
+  a barrier for both schedulers, and the `short`'s `"r"` operand needs
+  its own sign-extension.
+- Left: something that breaks the `sll`/`sra` tie without a volatile asm
+  in the block.

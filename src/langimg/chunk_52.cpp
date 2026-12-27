@@ -266,6 +266,15 @@ static inline u_long *OtAt52(u_long *ot, int z) {
 /* The drawing area set: its corners (in the buffer drawn to, unless 0x15C is set) as two
  * packets at the ordering table's end. */
 #ifdef NON_MATCHING
+// Group D72 (32 -> 28 aligned, 46 -> 32 off by position, 4 runs out of place): the first link's
+// gOtBuffer read into a block-local ob, kept live past the link (KEEP_LIVE, no instruction). ob
+// holds $a0 over the asm, so its temporaries take the original's $t3/$t2 instead of $t2/$a0
+// (without the KEEP_LIVE, 46). The second branch's second packet written as the first's (q
+// read, q[2], the end stored, then q[1]): its link's temporaries and the tail's order are then
+// the original's. Left: the high halves swapped in both branches (gOtBuffer's/gOt's $t1/$t0 in
+// the first, gPacketNext's $a1 for $a2 and gOt's $a2 for $t1 in the second), q one global pseudo
+// in $t2 (the original's are $a0 and $a1: q declared in each branch is 86), and the first
+// branch's second link's order.
 // 90 off, 48 aligned, 6 runs out of place (from 12) since group D29: the second packet of each
 // branch through a pointer of its own (q). With one p for both, p is a global pseudo with the
 // highest priority and takes $t2, and x and y move along; with two, p gets the original's $t0,
@@ -311,7 +320,12 @@ void DisplayDrawArea(Display *g, int x, int y, int w, int h) {
         p[0] = tag;
         p[1] = 0xE3000000 | (((y + (buf << 8)) & 0x3FF) << 10) | (x & 0x3FF);
         DELAY_SLOT_BARRIER();
-        ADD_PRIM52(OT_LAST52, gPacketNextArr[0]);
+        {
+            OtBuffer *ob = gOtBufferArr[0];
+
+            ADD_PRIM52(OtAt52(gOtArr[0], ob->m_len + ob->m_margin - 1), gPacketNextArr[0]);
+            KEEP_LIVE(ob);
+        }
         q = (u_long *)gPacketNextArr[0];
         q[2] = tag;
         gPacketNextArr[0] = (u8 *)(q += 2);
@@ -329,8 +343,9 @@ void DisplayDrawArea(Display *g, int x, int y, int w, int h) {
         p[0] = tag2;
         p[1] = 0xE3000000 | ((y & 0x3FF) << 10) | (x & 0x3FF);
         ADD_PRIM52(OT_LAST52, gPacketNextArr[0]);
-        q = (u_long *)(gPacketNextArr[0] += 8);
-        q[0] = tag2;
+        q = (u_long *)gPacketNextArr[0];
+        q[2] = tag2;
+        gPacketNextArr[0] = (u8 *)(q += 2);
         q[1] = 0xE4000000 | ((y1 & 0x3FF) << 10) | (x1 & 0x3FF);
         ADD_PRIM52(OT_LAST52, gPacketNextArr[0]);
         gPacketNextArr[0] += 8;

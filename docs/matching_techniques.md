@@ -7873,6 +7873,20 @@ two (or two merged into one).
   Check global alloc's order with `tools/regprio.py`. With `KEEP_LIVE`
   after the `or`, `dy`'s life is longer, its priority drops below the
   temporary's, and the two swap registers.
+- **An asm's temporaries skipping a free register: a block-local kept
+  live across the asm (`KEEP_LIVE`).** This is the same lever as the
+  previous one, for local pseudos. An asm's early-clobber outputs have
+  one reference each, so they are local alloc's last picks and take the
+  lowest registers still free over the asm. When the original's skip
+  one that ours take (`$a0`), find the value that held it just before.
+  Read it into a block-local and add `KEEP_LIVE` on it after the asm
+  (no instruction). It keeps that register over the asm, and the
+  temporaries move one up. chunk_52's `DisplayDrawArea` (group D72):
+  the first link's `gOtBuffer` as `ob`, with `KEEP_LIVE(ob)` after
+  `ADD_PRIM52`, gives `$t3`/`$t2` for `$t2`/`$a0`, 32 to 28 aligned.
+  The local alone is no help. Inside a block that sched1 or sched2
+  reorders, the volatile asm is a barrier: in chunk_17's `CockpitDraw`
+  scaling, `KEEP_LIVE`s between the elements were 22 to 53 aligned.
 - **A chain of ties into a dying pointer's register: one local worked
   on in place.** Where the original computes a whole expression in the
   register of the pointer its first load came from (`lbu $a1, 0xE($a1)`,

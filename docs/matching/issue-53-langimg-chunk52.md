@@ -742,3 +742,36 @@ alloc.
   or the plain array, with `gOtBuffer` read into a block-local or not,
   and a `DELAY_SLOT_BARRIER()` or `KEEP_LIVE(q)` after the store or
   neither: 43 to 87 (on the current source or on D66's form).
+
+## Group D72
+
+`DisplayDrawArea` 32 to 28 aligned (46 to 32 off by position, 8 to 4
+runs out of place), still parked, 122 instructions.
+
+- **The first link's temporaries.** In the first branch the original's
+  asm temporaries are `$t3`/`$t2` (`_l`/`_p`), ours were `$t2`/`$a0`:
+  they are local alloc's last picks, and `$a0` was free over the asm (the
+  `m_margin` load's base died before it). The first link's `gOtBuffer`
+  read into a block-local `ob` and kept live past the link with
+  `KEEP_LIVE(ob)` (no instruction): `ob` keeps `$a0` across the asm, so
+  `_p` takes `$t2` and `_l` `$t3`, as in the original. Without the
+  `KEEP_LIVE`, `ob` changes nothing (32 aligned with it alone; with
+  the second-branch change below, 46).
+- **The second branch's second packet written as the first's:** `q =
+  gPacketNext; q[2] = tag2; gPacketNext = q += 2; q[1] = ...;` (it was
+  `q = (gPacketNext += 8); q[0] = tag2; ...`). On its own this was 28
+  aligned too, but it took the position count from 42 to 32. Its first
+  link's `_p` is now the original's `$a0`, and the tail's order is the
+  original's. Written with the end stored after `q[1]` (D60's form):
+  32, 120 built.
+- `q` declared in each branch (block-locals), or a second `q2` for the
+  second branch: 86. Then `q` is local, `buf` loses `$a1` and the
+  prologue moves. In the original the first branch's `q` is `$a0` and
+  the second's `$a1`. One global `q` here is `$t2`, the first pick in
+  global alloc (12 references).
+- Left: the high halves (`gOtBuffer`'s/`gOt`'s `$t1`/`$t0` in the first
+  branch for the original's `$t0`/`$t1`; in the second `gPacketNext`'s
+  `$a1` for `$a2` and `gOt`'s `$a2` for `$t1`, which also leaves that
+  link's `_l` in `$t1` for `$t2`), `q`'s register, and the first branch's
+  second-link order (the original stores `q[1]`, loads `gOtBuffer` into
+  `$a2`, then stores the end).
