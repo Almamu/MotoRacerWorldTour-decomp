@@ -116,12 +116,18 @@ struct CModuleMr3 : CModuleKeep {
     int m_2F4;
     int m_2F8; // how many times the race was started (chunk_36c)
     int m_2FC;
-    u8 m_300[4];
+    int m_300; // the frame ran unpaused: its controls recorded and checked (chunk_33)
     int m_304;
     struct ReplayInput *m_308; // its recorder of the controls (replay.h)
     int m_30C;
     void *m_310[2];
-    u8 m_318[0x2C];
+    int m_318; // chunk_33's copies of the race's flags, kind and laps
+    int m_31C;
+    int m_320;
+    int m_324; // the entries racing
+    int m_328; // the players' (kind 1) racing
+    int m_32C; // the screens: 2 with two players (the race's flags & 0xA8)
+    u8 m_330[0x14];
     int m_344;
     int m_348;
     int m_34C;
@@ -139,7 +145,8 @@ struct CModuleMr3 : CModuleKeep {
     int m_38C;
     void *m_390; // by bike, 0x34 bytes each (chunk_41's Mot41)
     int m_394, m_398;
-    u8 m_39C[0x10];
+    int m_39C[2]; // by player: chunk_33's gauge's flash, from 0x1000 down
+    int m_3A4[2]; // its last value
     int m_3AC;
     int m_3B0, m_3B4;
     Mr3Pic *m_3B8; // an array, by entry

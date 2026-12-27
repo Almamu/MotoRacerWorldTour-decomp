@@ -43,6 +43,19 @@ struct RacePos {
     int m_placed;    // set once its gates are found
 };
 
+// A point of an entry's path (32 bytes; chunks 31-33): where it goes and its times
+struct RacePathPoint {
+    Vector3 m_pos;
+    u8 m_0C[8];
+    u16 m_14[4]; // chunk_32 reads the time limit from it, by D_800D5F30
+    int *m_1C;   // what shows it (chunk_33 sets and clears bit 1 of its second word)
+};
+// An entry's path: its points (chunk_31 sets it)
+struct RacePath {
+    int m_count;
+    RacePathPoint *m_points;
+};
+
 struct RaceEntry {
     union {
         int m_flags; // & 0x7E: its kind
@@ -80,9 +93,12 @@ struct RaceEntry {
     u8 m_46[6];
     int m_4C; // the name its record is made with (chunk_34)
     u8 m_50[4];
-    u8 m_54[0x74]; // chunk_38 passes it to ShadowPlace
-    u8 m_C8[0xBC]; // and this
-    u8 m_184;
+    u8 m_54[0x74];        // chunk_38 passes it to ShadowPlace
+    u8 m_C8[0x74];        // and this
+    Vector3 m_13C, m_148; // its rider's box (chunk_33), its low and high corners
+    Vector3 m_154, m_160; // its bike's
+    Vector3 m_16C, m_178; // its model's first subtree's
+    s8 m_184;             // read signed (chunk_33)
     s8 m_185;
     u8 m_186;
     s8 m_187;
@@ -100,7 +116,7 @@ struct RaceEntry {
     s8 m_322;
     u8 m_323;
     s8 m_324; // read signed (chunk_46)
-    u8 m_325;
+    s8 m_325; // and this (chunk_33)
     s8 m_326;
     s8 m_327;
     // 0x328: its drawn model (chunk_38's BikeDraw draws it; chunk_43 writes its channels' angles)
@@ -132,9 +148,10 @@ struct RaceEntry {
     int m_53C;
     int m_540;
     u8 m_544[4];
-    Vector3 m_548; // its start (chunk_38 puts it back there)
-    SVECTOR m_554; // and its angles
-    u8 m_55C[8];
+    Vector3 m_548;   // its start (chunk_38 puts it back there)
+    SVECTOR m_554;   // and its angles
+    RacePath *m_55C; // its path (chunk_31), m_540 the point it's at
+    u8 m_560[4];
     int m_564;
 };
 // A point of a section (0x14 bytes): where the track runs, its direction there and its width
