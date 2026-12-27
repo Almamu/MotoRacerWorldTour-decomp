@@ -811,6 +811,9 @@ FrustumStaticInit = 0x8001F0CC; // type:func
 gFrustumRefs = 0x800CA7D0;
 gFrustum = 0x800CA7D8;
 gFrustumFar = 0x800CA934;
+gFrustumFarMax = 0x800CA940;
+gFrustumDistScale = 0x800CA948;
+gFrustumBaseHalfFov = 0x800CA94C;
 
 // The track's gates and the race's places (race.h)
 TrackGroupAi = 0x8001B6B4; // type:func

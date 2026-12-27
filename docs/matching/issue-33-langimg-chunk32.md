@@ -281,7 +281,7 @@ pointer in `$t1` and stores it to 0xC0 before each call (in the `jal`'s
 slot) and reloads it after; `$t2`/`$t3` are reload registers for spilled
 pseudos (`lw $t3, 0xB8($sp)`). The splitter's "handwritten instruction"
 is the `sub` of `include/mulshift.h`'s `MULSHIFT` (the distance times
-`D_800CA948 * 16`, shifted by 12).
+`gFrustumDistScale * 16`, shifted by 12).
 
 ## Wave 15 (group 3r)
 

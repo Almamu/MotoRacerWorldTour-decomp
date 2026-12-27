@@ -116,7 +116,7 @@ extern int gParticles[];
 void func_800831BC(int t, int i, int k, void *w, int flags);
 void func_8008388C(void *h, int i, int k, void *w, int flags, int c);
 void func_80052868(CModuleMr3 *o, Display *s);
-extern int D_800CA948;
+extern int gFrustumDistScale;
 void CockpitDraw(int a, RaceEntry *b, void *m);
 void BikeDraw(CModuleMr3 *o, int i, RaceEntry *b, void *m, void *prev, int l, int z);
 void func_800544A8(CModuleMr3 *o);
@@ -828,7 +828,8 @@ void func_80052868(CModuleMr3 *o, Display *s) {
                             if (mx < az) {
                                 mx = az;
                             }
-                            dist = MULSHIFT((mx * 2 + ax + ay + az) / 3, D_800CA948 * 16, 12);
+                            dist =
+                                MULSHIFT((mx * 2 + ax + ay + az) / 3, gFrustumDistScale * 16, 12);
                             if (dist < 0xC000) {
                                 l = 2;
                                 if (n == 1) {

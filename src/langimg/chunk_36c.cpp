@@ -342,8 +342,8 @@ extern Tab36_5 D_800C6A80;
 extern Tab36_5 D_800C6A94;
 extern int D_800D5F70[];
 extern Mark36 D_800D5E68[];
-extern int D_800CA940;
-extern int D_800CA94C;
+extern int gFrustumFarMax;
+extern int gFrustumBaseHalfFov;
 extern void *D_800C89FC;
 extern void *D_800C8A00;
 extern int D_800C6770[2];
@@ -723,7 +723,7 @@ void func_8005A59C(CModuleMr3 *o) {
                 }
             }
         }
-        FrustumSetView((Frustum *)&gFrustumSmall, D_800CA940, D_800CA94C, 0x800, 0);
+        FrustumSetView((Frustum *)&gFrustumSmall, gFrustumFarMax, gFrustumBaseHalfFov, 0x800, 0);
         for (i = 1; i >= 0; i--) {
             FrustumSetView(&o->m_49C[i], o->m_49C[i].m_farMax, o->m_49C[i].m_baseHalfFov, 0x800, 0);
         }

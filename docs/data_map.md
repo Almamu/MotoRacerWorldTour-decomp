@@ -590,8 +590,8 @@ words nothing reads keep placeholders), chunk_07 (`gParticles`,
 two inner names `SECOND_NAME`s), chunk_65 (the CD volume,
 0x800D2ED0-0x800D4788, file statics, its root record
 `gCdVolume + 0x9C`). And `.sbss`: chunk_03, the frustum's file (0x800CA7D0-0x800CA960:
-`gFrustumRefs`, `gFrustum` on 8; `gFrustumFar`, `D_800CA940`, `D_800CA948`
-and `D_800CA94C`, which other chunks read, are four of its words,
+`gFrustumRefs`, `gFrustum` on 8; `gFrustumFar`, `gFrustumFarMax`, `gFrustumDistScale`
+and `gFrustumBaseHalfFov`, which other chunks read, are four of its words,
 `SECOND_NAME`s), chunk_07 (0x800CA960-0x800CAB68: `gRandomFractionsRefs`,
 `gRandomFractions` on 8).
 
