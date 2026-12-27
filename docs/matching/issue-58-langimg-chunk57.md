@@ -1529,3 +1529,43 @@ swapped).
 - With `OPAQUE(cc)` in place of the barrier: 8; the barrier without
   `hd`: 6; `hd` without the barrier: 1. Each of D87b's three pins is
   still needed (without `al`'s 15, `a`'s 5, `col`'s 8).
+
+## Group D96 (tries, nothing kept)
+
+`func_8008388C` (11 aligned, unchanged). Measured on D83's c-arm form
+(the 0x10 store through `q`, set in the first `do`, then
+`DELAY_SLOT_BARRIER()` and the 0x10, 0x18 and 0x1C stores with no
+`do`: 20 aligned, the row and `y` in `$a1`/`$a0` where the original has
+`$a0`/`$a1`):
+
+- **What differs is where the later stores go.** In the original the
+  row dies at the 0x04 store's copy (`addu $a1, $a0`; `$a0` is reused
+  for the 0x28 load right after), and the 0x18 store and the 0x1C
+  store's copy (`addu $a2, $a1`) go through that copy, so the copy
+  lives to the arm's end and the row's quantity is the shorter one. In
+  ours the 0x18 and 0x1C stores go through the row, the 0x04 copy dies
+  at its store, and local alloc gives that short quantity `$a0` first.
+  The else arm has the same pattern (0x1C through `$a2`, a copy of the
+  0x04 store's `$a1`).
+- **Pointers shared by both arms** (#1176's lever: `short *p, *q, *r;`
+  before the `if`, `p = row` for the 0x04 store and the ones after it,
+  `q` for the 0x10 (c) / 0x18 (else) store, `r = p` for the 0x1C):
+  CSE folds the copies into the row's expressions and the function
+  comes out shorter (107-109 built, 40-51 aligned). With `p` set in
+  the c arm only and the 0x04 and 0x18 stores through it, the c arm's
+  row takes `$a0`, the 0x04 copy `$a1` and the 0x18 store goes through
+  it, as in the original. But the 0x1C copy and `w`'s copy into `$t0`
+  disappear (40).
+- **Parameter copies** (#1184) on this base, all 63 subsets of `h, i,
+  k, w, flags, c`: none under 20. `y` copied into the arm
+  (`int yy = y;`): 20.
+- **The row in a block-local** (`u8 *rw = (u8 *)h + (i << 1);`, every
+  store through it), with `KEEP_LIVE(rw)` at the top, after either
+  store, after the barrier, before the 0x1C store or at the end: the
+  loops' copies go and the arm is shorter (39-42).
+
+Lead: the 0x18 and 0x1C stores have to address the 0x04 store's copy,
+not the row, while the copy itself survives. That points at the giv
+the first `do` reduces (Group D28) being used past the loop. A `p` that
+is set in the loop and used after it gave the right registers, but CSE
+removed the copies.
