@@ -607,7 +607,7 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/chunk_69.o \
 	$(BUILD)/langimg/src/langimg/chunk_70.o \
 	$(BUILD)/langimg/asm/langimg/data/sbss_800CBF18.sbss.o \
-	$(BUILD)/langimg/asm/langimg/data/sdata_800C9BF8.sdata.o \
+	$(BUILD)/langimg/asm/langimg/data/sdata_800C9CD8.sdata.o \
 	$(BUILD)/langimg/src/langimg/chunk_71.o \
 	$(BUILD)/langimg/src/langimg/chunk_72.o \
 	$(BUILD)/langimg/src/langimg/chunk_72b.o \
