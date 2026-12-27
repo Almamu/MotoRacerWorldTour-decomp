@@ -236,7 +236,7 @@ segments:
       - [0xA6F54, .data, chunk_01b] # 800B8744: the CD audio library's
       - [0xA6F98, .data, globals] # 800B8788: globals of many chunks (src/langimg/globals.c)
       - [0xAB76C, data, data_800BCF5C] # 800BCF5C: the PsyQ libraries'
-      - [0xB2F00, data, sdata] # 800C46F0 = $gp
+      - [0xB2F00, .data, chunk_00] # 800C46F0 = $gp
       - [0xB30F0, .data, chunk_01] # 800C48E0
       - [0xB3104, data, sdata_800C48F4] # 800C48F4
       - [0xB3110, .data, chunk_02] # 800C4900
