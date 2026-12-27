@@ -222,15 +222,11 @@ langimg.chunk_71_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gS
 langimg.chunk_71b_GCC  := 2.91.66-psx
 langimg.chunk_71b_CFLAGS := -fno-cse-follow-jumps -fmove-all-movables
 langimg.chunk_71b_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks
-langimg.chunk_60_GCC  := 2.91.66-psx
-langimg.chunk_60_CFLAGS := -fmove-all-movables -fwritable-strings
-langimg.chunk_60_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gPacketStart,gPacketNext,D_800C8C74,gPacketSize,D_800C8D2C,D_800C8D30,D_800C8D31
+# The views (chunk_60's tail, chunk_60b and chunk_60c): the first object of the
+# file chunk_61 and chunk_61b end, which need flags of their own.
 langimg.chunk_60b_GCC  := 2.91.66-psx
-langimg.chunk_60b_CFLAGS := -fmove-all-movables
+langimg.chunk_60b_CFLAGS := -fmove-all-movables -fwritable-strings
 langimg.chunk_60b_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gPacketStart,gPacketNext,D_800C8C74,gPacketSize,D_800C8D2C,D_800C8D30,D_800C8D31
-langimg.chunk_60c_GCC  := 2.91.66-psx
-langimg.chunk_60c_CFLAGS := -fmove-all-movables
-langimg.chunk_60c_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gPacketStart,gPacketNext,D_800C8C74,gPacketSize,D_800C8D2C,D_800C8D30,D_800C8D31
 langimg.chunk_51_GCC  := 2.91.66-psx
 langimg.chunk_51_CFLAGS :=
 langimg.chunk_51_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C885C,D_800C885D,D_800C8860,D_800C8861,D_800C8862,D_800C8868,D_800C8870,gDisplayTableRefs
@@ -306,9 +302,11 @@ langimg.canim_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gCani
 langimg.chunk_73_GCC  := 2.91.66-psx
 langimg.chunk_73_CFLAGS :=
 langimg.chunk_73_MASPSXFLAGS = $(MASPSXFLAGS) --small-externs= --jtbl-bias=4
+# The texts' lookup, the screens' list and the ordering tables (chunk_58's tail,
+# chunk_59 and chunk_60's head: one file, each part built with these flags).
 langimg.chunk_58_GCC  := 2.91.66-psx
 langimg.chunk_58_CFLAGS := -fmove-all-movables -fwritable-strings
-langimg.chunk_58_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C8BAC,D_800CBD30,D_800CBD34,D_800CBD3C,D_800CBD44
+langimg.chunk_58_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C8BAC,D_800CBD30,D_800CBD34,D_800CBD3C,D_800CBD44,gPacketStart,gPacketNext,D_800C8C74,gPacketSize
 langimg.chunk_69_GCC  := 2.91.66-psx
 langimg.chunk_69_CFLAGS := -fwritable-strings
 langimg.chunk_69_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gCheatSeqCount
@@ -318,6 +316,9 @@ langimg.chunk_61_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_
 langimg.chunk_61b_GCC  := 2.91.66-psx
 langimg.chunk_61b_CFLAGS := -fmove-all-movables
 langimg.chunk_61b_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800CBDC8,D_800CBDCA,D_800CBDCC,D_800CBDD0,D_800CBDD4,D_800CBDD8,D_800CBDDC,D_800CBDE0,D_800CBDE4,D_800CBDE8,D_800CBDEC,D_800CBDF0,D_800CBDF4,D_800CBDF8,D_800CBDFC,D_800CBE00,D_800CBE08,D_800CBE0C,D_800CBE10,D_800CBE18,D_800CBE1C,D_800CBE20,D_800CBE28,D_800CBE2C,D_800CBE30,D_800CBE38,D_800CBE3C,D_800CBE40,D_800CBE48,D_800CBE4C,D_800CBE50
+langimg.chunk_61c_GCC  := 2.91.66-psx
+langimg.chunk_61c_CFLAGS := -fmove-all-movables
+langimg.chunk_61c_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800CBDC8,D_800CBDCA,D_800CBDCC,D_800CBDD0,D_800CBDD4,D_800CBDD8,D_800CBDDC,D_800CBDE0,D_800CBDE4,D_800CBDE8,D_800CBDEC,D_800CBDF0,D_800CBDF4,D_800CBDF8,D_800CBDFC,D_800CBE00,D_800CBE08,D_800CBE0C,D_800CBE10,D_800CBE18,D_800CBE1C,D_800CBE20,D_800CBE28,D_800CBE2C,D_800CBE30,D_800CBE38,D_800CBE3C,D_800CBE40,D_800CBE48,D_800CBE4C,D_800CBE50
 langimg.chunk_55_GCC  := 2.91.66-psx
 langimg.chunk_55_CFLAGS := -fmove-all-movables
 langimg.chunk_55_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gFontFlags,gFontMode,gFontGrey,gFontColour,gFontColourG,gFontColourB,gFontPrimColour,gFontSpacing,gFontPalette,gFontBlink,gFontBlinkFalling,gFontBoxX,gFontBoxY,gFontBoxW,gFontBoxH
@@ -338,9 +339,6 @@ langimg.chunk_28_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_
 langimg.chunk_19_GCC  := 2.91.66-psx
 langimg.chunk_19_CFLAGS := -fmove-all-movables -fwritable-strings
 langimg.chunk_19_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
-langimg.chunk_59_GCC  := 2.91.66-psx
-langimg.chunk_59_CFLAGS := -fmove-all-movables -fwritable-strings
-langimg.chunk_59_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
 langimg.chunk_27_GCC  := 2.91.66-psx
 langimg.chunk_27_CFLAGS := -fmove-all-movables -fwritable-strings
 langimg.chunk_27_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C5868
@@ -362,9 +360,6 @@ langimg.cockpit_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gCo
 langimg.chunk_17b_GCC  := 2.91.66-psx
 langimg.chunk_17b_CFLAGS := -fmove-all-movables -fwritable-strings
 langimg.chunk_17b_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
-langimg.chunk_64_GCC  := 2.91.66-psx
-langimg.chunk_64_CFLAGS := -fmove-all-movables
-langimg.chunk_64_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gPoseDefaultPositionRefs,gPoseDefaultAnglesRefs,gPoseDefaultAngles
 langimg.chunk_33_GCC  := 2.91.66-psx
 langimg.chunk_33_CFLAGS := -fmove-all-movables -fwritable-strings
 langimg.chunk_33_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C679C,D_800C67A0,D_800C67A4,D_800C67A8 --jtbl-align=2
@@ -380,12 +375,16 @@ langimg.chunk_38_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_
 langimg.chunk_32_GCC  := 2.91.66-psx
 langimg.chunk_32_CFLAGS := -fmove-all-movables
 langimg.chunk_32_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C676C,D_800CB374
+# The backdrop, the renderer, the screens, VRAM and bit streams (chunk_64's
+# tail, after its deferred inlines, and chunk_65, whose colours start the data).
 langimg.chunk_65_GCC  := 2.91.66-psx
 langimg.chunk_65_CFLAGS := -fmove-all-movables
 langimg.chunk_65_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gRndSplitLength,gVrm,gVrmChunks,gVrmData,gVrmChunkCount
+# The animations' poses and drawing (chunk_62, chunk_63 and chunk_64's head, to
+# the deferred inlines MatRotationSV_64 and PosFromVec).
 langimg.chunk_62_GCC  := 2.91.66-psx
 langimg.chunk_62_CFLAGS := -fmove-all-movables
-langimg.chunk_62_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
+langimg.chunk_62_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gPoseDefaultPositionRefs,gPoseDefaultAnglesRefs,gPoseDefaultAngles
 langimg.chunk_24_GCC  := 2.91.66-psx
 langimg.chunk_24_CFLAGS := -fmove-all-movables -fwritable-strings
 langimg.chunk_24_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800CABB7,D_800CABB8
@@ -401,9 +400,6 @@ langimg.chunk_36b_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D
 langimg.chunk_36c_GCC  := 2.91.66-psx
 langimg.chunk_36c_CFLAGS := -fmove-all-movables -fwritable-strings
 langimg.chunk_36c_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800CB3A0,D_800CB3BC,D_800CB3C4,D_800CB3C0
-langimg.chunk_63_GCC  := 2.91.66-psx
-langimg.chunk_63_CFLAGS := -fmove-all-movables
-langimg.chunk_63_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
 langimg.chunk_34_GCC  := 2.91.66-psx
 langimg.chunk_34_CFLAGS := -fmove-all-movables -fwritable-strings
 langimg.chunk_34_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
@@ -425,7 +421,7 @@ langimg.chunk_54c_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D
 langimg.chunk_13_GCC  := 2.91.66-psx
 langimg.chunk_13_CFLAGS :=
 langimg.chunk_13_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
-CHUNK_SETTINGS := langimg.chunk_00 langimg.chunk_00b langimg.chunk_00c langimg.chunk_01 langimg.chunk_02 langimg.chunk_02a langimg.chunk_02c langimg.chunk_02d langimg.chunk_03 langimg.chunk_04 langimg.chunk_05 langimg.chunk_06 langimg.chunk_07 langimg.chunk_07b langimg.chunk_07c langimg.chunk_08 langimg.chunk_08b langimg.chunk_09 langimg.chunk_12b langimg.chunk_12c langimg.chunk_23 langimg.chunk_45b langimg.chunk_45c langimg.chunk_72 langimg.chunk_72d langimg.chunk_72e langimg.chunk_72b langimg.chunk_72c langimg.chunk_71 langimg.chunk_71b langimg.chunk_60 langimg.chunk_60b langimg.chunk_60c langimg.chunk_51 langimg.chunk_44 langimg.chunk_44b langimg.hud langimg.chunk_68 langimg.chunk_70 langimg.chunk_74 langimg.chunk_74b langimg.chunk_74c langimg.chunk_46 langimg.chunk_46b langimg.chunk_56 langimg.chunk_31 langimg.chunk_29 langimg.chunk_52 langimg.chunk_52a langimg.chunk_41 langimg.chunk_67 langimg.canim langimg.chunk_73 langimg.chunk_58 langimg.chunk_69 langimg.chunk_61 langimg.chunk_61b langimg.chunk_55 langimg.chunk_22 langimg.chunk_22b langimg.chunk_57 langimg.chunk_28 langimg.chunk_19 langimg.chunk_59 langimg.chunk_27 langimg.chunk_27a langimg.chunk_27b langimg.chunk_26 langimg.chunk_21 langimg.cockpit langimg.chunk_17b langimg.chunk_64 langimg.chunk_33 langimg.chunk_37b langimg.chunk_20 langimg.chunk_38 langimg.chunk_32 langimg.chunk_65 langimg.chunk_62 langimg.chunk_24 langimg.chunk_48 langimg.chunk_36 langimg.chunk_36b langimg.chunk_36c langimg.chunk_63 langimg.chunk_34 langimg.chunk_35 langimg.chunk_18 langimg.chunk_42 langimg.chunk_30 langimg.chunk_54c
+CHUNK_SETTINGS := langimg.chunk_00 langimg.chunk_00b langimg.chunk_00c langimg.chunk_01 langimg.chunk_02 langimg.chunk_02a langimg.chunk_02c langimg.chunk_02d langimg.chunk_03 langimg.chunk_04 langimg.chunk_05 langimg.chunk_06 langimg.chunk_07 langimg.chunk_07b langimg.chunk_07c langimg.chunk_08 langimg.chunk_08b langimg.chunk_09 langimg.chunk_12b langimg.chunk_12c langimg.chunk_23 langimg.chunk_45b langimg.chunk_45c langimg.chunk_72 langimg.chunk_72d langimg.chunk_72e langimg.chunk_72b langimg.chunk_72c langimg.chunk_71 langimg.chunk_71b langimg.chunk_60b langimg.chunk_51 langimg.chunk_44 langimg.chunk_44b langimg.hud langimg.chunk_68 langimg.chunk_70 langimg.chunk_74 langimg.chunk_74b langimg.chunk_74c langimg.chunk_46 langimg.chunk_46b langimg.chunk_56 langimg.chunk_31 langimg.chunk_29 langimg.chunk_52 langimg.chunk_52a langimg.chunk_41 langimg.chunk_67 langimg.canim langimg.chunk_73 langimg.chunk_58 langimg.chunk_69 langimg.chunk_61 langimg.chunk_61b langimg.chunk_61c langimg.chunk_55 langimg.chunk_22 langimg.chunk_22b langimg.chunk_57 langimg.chunk_28 langimg.chunk_19 langimg.chunk_27 langimg.chunk_27a langimg.chunk_27b langimg.chunk_26 langimg.chunk_21 langimg.cockpit langimg.chunk_17b langimg.chunk_33 langimg.chunk_37b langimg.chunk_20 langimg.chunk_38 langimg.chunk_32 langimg.chunk_65 langimg.chunk_62 langimg.chunk_24 langimg.chunk_48 langimg.chunk_36 langimg.chunk_36b langimg.chunk_36c langimg.chunk_34 langimg.chunk_35 langimg.chunk_18 langimg.chunk_42 langimg.chunk_30 langimg.chunk_54c
 
 # -O2; the C++ has no exceptions (but chunk_52, whose CFLAGS come after) and no RTTI.
 CC1FLAGS    := -O2 -quiet
@@ -603,15 +599,11 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/chunk_56.o \
 	$(BUILD)/langimg/src/langimg/chunk_57.o \
 	$(BUILD)/langimg/src/langimg/chunk_58.o \
-	$(BUILD)/langimg/src/langimg/chunk_59.o \
-	$(BUILD)/langimg/src/langimg/chunk_60.o \
 	$(BUILD)/langimg/src/langimg/chunk_60b.o \
-	$(BUILD)/langimg/src/langimg/chunk_60c.o \
 	$(BUILD)/langimg/src/langimg/chunk_61.o \
 	$(BUILD)/langimg/src/langimg/chunk_61b.o \
+	$(BUILD)/langimg/src/langimg/chunk_61c.o \
 	$(BUILD)/langimg/src/langimg/chunk_62.o \
-	$(BUILD)/langimg/src/langimg/chunk_63.o \
-	$(BUILD)/langimg/src/langimg/chunk_64.o \
 	$(BUILD)/langimg/asm/langimg/data/sbss_800CBE6C.sbss.o \
 	$(BUILD)/langimg/src/langimg/chunk_65.o \
 	$(BUILD)/langimg/asm/langimg/data/sbss_800CBE90.sbss.o \

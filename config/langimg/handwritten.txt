@@ -10,5 +10,5 @@ func_8008B208  # chunk_61: a strip's shaded textured triangles from the scratchp
 func_8008B364  # chunk_61: the same for shaded textured quads (addi)
 func_8008B500  # chunk_61: the same for flat textured triangles (addi)
 func_8008B65C  # chunk_61: the same for flat textured quads (addi)
-ClipPolygonPlane  # chunk_64: a polygon clipped against the near plane (GTE intpl, dpcs): its mflo scheduled past GTE moves, the quotient rounded by the dividend's sign
+ClipPolygonPlane  # chunk_65 (was chunk_64): a polygon clipped against the near plane (GTE intpl, dpcs): its mflo scheduled past GTE moves, the quotient rounded by the dividend's sign
 func_800A712C  # libsn SNMAIN's __main: Sony's assembly (its __SN_ENTRY_POINT make sdk links); addiu $t0, $zero, 1 where the SDK releases' have ori

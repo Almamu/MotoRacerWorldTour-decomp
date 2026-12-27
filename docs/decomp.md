@@ -32,7 +32,7 @@ What git holds and what it doesn't:
 | Code                          | Compiler                           | Language |
 |-------------------------------|------------------------------------|----------|
 | `LANGIMG.DAT` (`src/langimg`) | GCC 2.95.2, PlayStation build      | C++      |
-| `LANGIMG.DAT`'s functions between the classes (`src/langimg` chunk_02 to chunk_09, chunk_12b, chunk_12c, cockpit, chunk_17b, chunk_18, chunk_19, chunk_20, chunk_21, chunk_22, chunk_23, chunk_24, chunk_26, chunk_27, chunk_28, chunk_29, chunk_30, chunk_31, chunk_32, chunk_33, chunk_34, chunk_35, chunk_36, chunk_37b, chunk_38, chunk_41, chunk_42, chunk_43, chunk_44, chunk_45, chunk_45b, chunk_45c, chunk_46, chunk_48, canim, chunk_51, chunk_52, chunk_52a, chunk_54c, chunk_55, chunk_56, chunk_57, chunk_58, chunk_59, chunk_60, chunk_61, chunk_62, chunk_63, chunk_64, chunk_65, chunk_67, chunk_68, chunk_69, chunk_70, chunk_71, chunk_72, chunk_73, chunk_74) | GCC 2.91.66, PlayStation build | C++ |
+| `LANGIMG.DAT`'s functions between the classes (`src/langimg` chunk_02 to chunk_09, chunk_12b, chunk_12c, cockpit, chunk_17b, chunk_18, chunk_19, chunk_20, chunk_21, chunk_22, chunk_23, chunk_24, chunk_26, chunk_27, chunk_28, chunk_29, chunk_30, chunk_31, chunk_32, chunk_33, chunk_34, chunk_35, chunk_36, chunk_37b, chunk_38, chunk_41, chunk_42, chunk_43, chunk_44, chunk_45, chunk_45b, chunk_45c, chunk_46, chunk_48, canim, chunk_51, chunk_52, chunk_52a, chunk_54c, chunk_55, chunk_56, chunk_57, chunk_58, chunk_60b, chunk_61, chunk_61b, chunk_61c, chunk_62, chunk_65, chunk_67, chunk_68, chunk_69, chunk_70, chunk_71, chunk_72, chunk_73, chunk_74) | GCC 2.91.66, PlayStation build | C++ |
 | `LANGIMG.DAT`'s sound engine (`lib/sound`) | GCC 2.91.66, PlayStation build | C++ (or C) |
 | `SCES_030.37` (`src/sces`)    | GCC 2.91.66 (egcs 1.1.2), PlayStation build | C++      |
 | Sony's libraries in both (`lib/psyq`) | not identified yet ([libraries.md](libraries.md)) | C |
@@ -291,7 +291,7 @@ original's bytes there, in order. The first was chunk_27's
   sColours[4]` first. The others say the same for files not yet split
   so: chunk_46's run starts at 0x800C7F90 with `gSceneSoundPlayer`, which
   by the colours at 0x800C7F94 is the last global of the file before
-  (chunk_45c's, whose run ends there); chunk_60's `D_800C8D0C` is the
+  (chunk_45c's, whose run ends there); chunk_60b's `D_800C8D0C` (chunk_60's then) is the
   colours, so the next file starts there; `gRace` (0x800C5E14) is the last global of
   its file; one starts at 0x800C675C (chunk_32's word after it); and
   0x800C8D44 starts a file that holds `gRndSplitLength`,
@@ -313,7 +313,7 @@ original's bytes there, in order. The first was chunk_27's
   it, but a string in a table twice, or in two tables, is one object there:
   that table's strings are named arrays defined before it (chunk_70's
   `gMenuHooks`, chunk_45c's sound names). Vtables are data too, written at
-  the end of the file: a table of `{0, 0, fn}` entries in C (chunk_60,
+  the end of the file: a table of `{0, 0, fn}` entries in C (chunk_58,
   chunk_46).
 - **The map**, what's converted and what's left, and the tools that list
   who uses each label (`tools/data_map.py`) and draft and place a chunk's

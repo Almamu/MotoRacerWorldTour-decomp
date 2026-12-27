@@ -144,8 +144,11 @@ changed.
   - the trick names (0x800C72F0-0x800C751C, read by chunk_57's
     `func_80083D40`) are chunk_38's file's (above), defined there;
   - the language names (an unreferenced table at 0x800C8C10-0x800C8C60, after
-    `D_800C8C0C`, the texts) are chunk_58's file's (its `func_80086A38`
-    reads the texts), defined there (Latin-1: `"Fran\347ais"`);
+    `D_800C8C0C`, the texts) are chunk_58's file's (the first data after
+    the dashboard's file's, which its static initializer ends; that file
+    holds the old chunk_59 and chunk_60's head too, and the ordering tables'
+    vtables end its data at 0x800C8D0C, where the next file's colours
+    start), defined there (Latin-1: `"Fran\347ais"`);
   - chunk_36c's strings (0x800C690C-0x800C6AB8), chunk_36 and chunk_36b
     declaring the first twelve as well (36/36b/36c one file?), end with
     `"n_motoX"`, which chunk_37 reads: then the colours at 0x800C6AB8 start
@@ -236,7 +239,7 @@ changed.
     literals (chunk_70's `gMenuCallbacks`, chunk_46's `gSfxVolumeGroups`).
 - **Vtables are written at the end of the file** (GCC 2 emits them in
   `finish_file`), after all of the file's other data. As data they're plain
-  tables in C: `{0, 0, 0}` then `{0, 0, fn}` per entry (chunk_60's
+  tables in C: `{0, 0, 0}` then `{0, 0, fn}` per entry (chunk_58's
   `gOtBufferBaseVtable`, chunk_46's bike sounds'). This is how the bike sounds show
   as one file: chunk_46's tables, chunk_47's variables, then the vtables of
   the bike sound classes, whose functions are all chunk_46's. The two are one
@@ -382,7 +385,7 @@ stays a placeholder.
 
 Converted: chunk_42 (0x800CB428-0x800CB478, 20 words the old chunk_41-43 read,
 declared in race.h), canim (the animations' file: the clocks, 0x800CB870-0x800CB88C),
-chunk_64 (the default pose entries and their users, 0x800CBE58-0x800CBE6C),
+chunk_62 (the animations' file: the default pose entries and their users, 0x800CBE58-0x800CBE6C),
 chunk_65 (the VRAM bank's entries, 0x800CBE80-0x800CBE90), chunk_70
 (`gMenuData` and its users count, 0x800CBE98-0x800CBF18), chunk_46
 (0x800CB5D0-0x800CB850: `gSfxRaceKind` and `gSfxTrack`, which sfx.h now
