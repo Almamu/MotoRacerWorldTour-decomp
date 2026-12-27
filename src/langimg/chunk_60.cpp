@@ -1,4 +1,5 @@
 #include "common.h"
+#include "match.h"
 #include "langimg/camera.h"
 #include "langimg/frame.h"
 #include "langimg/screen.h"
@@ -204,6 +205,7 @@ void *func_800B5990(int n, int size);
 void ClearOTagR(u_long *ot, int n);
 void *memset(void *p, int c, size_t n);
 extern int gPacketNext_far; // gPacketNext by its second name, not one of the small globals
+SECOND_NAME("gPacketNext_far", "gPacketNext");
 
 void func_80089AA4(Pieces60 *o);
 Hold60 *func_8008A06C(Hold60 *h);

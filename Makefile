@@ -217,6 +217,11 @@ langimg.chunk_60c_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=g
 langimg.chunk_51_GCC  := 2.91.66-psx
 langimg.chunk_51_CFLAGS := -fexceptions
 langimg.chunk_51_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --no-frame-info --small-externs=D_800C885C,D_800C885D,D_800C8860,D_800C8861,D_800C8862,D_800C8868,D_800C8870,gDisplayTableRefs
+# Its exception table (.gcc_except_table) isn't linked: the original's copy is
+# the 8 words at the start of .text (asm/langimg/text_table.s). It goes from
+# the object (OBJ_REMOVE: objcopy options), as ld's own script would put it
+# between .rodata and .data.
+build/langimg/src/langimg/chunk_51.o: OBJ_REMOVE := --remove-section=.gcc_except_table
 langimg.chunk_44_GCC  := 2.91.66-psx
 langimg.chunk_44_CFLAGS := -fmove-all-movables
 langimg.chunk_44_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gHudTextItems
@@ -488,6 +493,12 @@ sces_OBJECTS := \
 sces_STACK   := 0x801FFFF0
 sces_MARKER  := Sony Computer Entertainment Inc. for Europe area
 
+# LANGIMG.DAT still links with splat's linker script (docs/decomp.md,
+# "Linking", has what it needs to link as sces does). Its 16-byte header
+# (tools/exe_header.py) ends with a word whose meaning isn't known.
+langimg_ENTRY := __SN_ENTRY_POINT
+langimg_WORD  := 0x0009F720
+
 # Objects are rebuilt when the compile flags change (NON_MATCHING=1 and back).
 FLAGS_STAMP := $(BUILD)/flags.txt
 FLAGS_NOW   := $(CPPFLAGS) $(CC1FLAGS) $(PSYQ_CFLAGS) $(CXXFLAGS) $(MASPSXFLAGS) $(langimg_G) $(sces_G) $(langimg_CFLAGS) $(sces_CFLAGS) $(foreach l,$(LIBS),$(l):$(LIB_$(l)_GCC):$(LIB_$(l)_CFLAGS):$(LIB_$(l)_G):$(LIB_$(l)_MASPSXFLAGS)) $(foreach c,$(CHUNK_SETTINGS),$(c):$($(c)_GCC):$($(c)_CFLAGS):$($(c)_G):$($(c)_MASPSXFLAGS))
@@ -572,13 +583,13 @@ $(BUILD)/sces.elf: $(sces_OBJECTS)
 # re-evaluated after the script is (re)generated.
 .SECONDEXPANSION:
 $(BUILD)/langimg.elf: linker/langimg.ld $$(call ld_objects,linker/langimg.ld)
-	$(LD) $(LDFLAGS) -Map $(BUILD)/langimg.map -T $< $(addprefix -T ,$(wildcard linker/langimg/undefined_syms_manual.txt)) -o $@
+	$(LD) $(LDFLAGS) -e $(langimg_ENTRY) -Map $(BUILD)/langimg.map -T $< $(addprefix -T ,$(wildcard linker/langimg/undefined_syms_manual.txt)) -o $@
 
-# LANGIMG.DAT: the 16-byte header plus the image, padded to whole 2 KB
-# sectors (not counting the header).
-$(BUILD)/langimg.bin: $(BUILD)/langimg.elf
-	$(OBJCOPY) -O binary $< $@
-	$(PYTHON) -c "import sys; p=sys.argv[1]; d=open(p,'rb').read(); n=-(len(d)-16)%2048; open(p,'ab').write(bytes(n))" $@
+# LANGIMG.DAT: the 16-byte header, written from the ELF (it isn't linked),
+# then the image (splat's .main) in whole 2 KB sectors.
+$(BUILD)/langimg.bin: $(BUILD)/langimg.elf tools/exe_header.py
+	$(OBJCOPY) -O binary -j .main $< $(@:.bin=.img)
+	$(PYTHON) tools/exe_header.py dat $< $(@:.bin=.img) $@ --word $(langimg_WORD)
 
 # SCES_030.37: the PS-X EXE header, written from the ELF (it isn't linked),
 # then the image: what ld loads (.text, .rodata, .data), in whole 2 KB sectors.
@@ -618,7 +629,7 @@ $(BUILD)/$(1)/%.o: %.cpp $(call gcc_dir,$($(1)_GCC))/cc1 $(FLAGS_STAMP)
 	@mkdir -p $$(dir $$@)
 	$$(call gcc_dir,$$(OBJ_GCC))/cpp $(CPPFLAGS) $$(call gcc_minor,$$(OBJ_GCC)) -MD $$(@:.o=.d) -lang-c++ -D__cplusplus -D__GNUG__=2 -D_LANGUAGE_C_PLUS_PLUS $$< | $$(call gcc_dir,$$(OBJ_GCC))/cc1plus $(CC1FLAGS) -G$$(OBJ_G) $(CXXFLAGS) $$(OBJ_CFLAGS) | $(MASPSX) $$(OBJ_MASPSXFLAGS) -G$$(OBJ_G) | $(AS) $(ASFLAGS) $$(call AS_MD,$$@) -o $$@
 	@$$(call as_deps,$$@)
-	$(ALIGN4) $$@
+	$(ALIGN4) $$(OBJ_REMOVE) $$@
 	@sed -i 's|^[^:]*:|$$@:|' $$(@:.o=.d)
 
 $(BUILD)/$(1)/%.o: %.c $(call gcc_dir,$($(1)_GCC))/cc1 $(FLAGS_STAMP)

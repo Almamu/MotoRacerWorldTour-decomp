@@ -45,17 +45,12 @@ for t in langimg sces; do
             --stack "$(mkvar ${t}_STACK)" --marker "$(mkvar ${t}_MARKER)"
         continue
     fi
-    # The hand-written second names, as in the Makefile, where there are any
-    manual=()
-    if [ -f "linker/$t/undefined_syms_manual.txt" ]; then
-        manual=(-T "linker/$t/undefined_syms_manual.txt")
-    fi
-    $LD -EL --no-check-sections --no-warn-rwx-segments -Map "$d/$t.map" \
-        -T "$d/${t}_syms.ld" -T "$d/$t.ld" \
-        "${manual[@]}" -o "$d/$t.elf"
-    $OBJCOPY -O binary "$d/$t.elf" "$OUT/$t.bin"
+    # LANGIMG.DAT, with splat's linker script (and _end), as in the Makefile
+    $LD -EL --no-check-sections --no-warn-rwx-segments -e "$(mkvar ${t}_ENTRY)" -Map "$d/$t.map" \
+        -T "$d/${t}_syms.ld" -T "$d/$t.ld" -T "linker/$t/undefined_syms_manual.txt" -o "$d/$t.elf"
+    $OBJCOPY -O binary -j .main "$d/$t.elf" "$d/$t.img"
+    python3 tools/exe_header.py dat "$d/$t.elf" "$d/$t.img" "$OUT/$t.bin" --word "$(mkvar ${t}_WORD)"
 done
-python3 -c "import sys; p=sys.argv[1]; d=open(p,'rb').read(); n=-(len(d)-16)%2048; open(p,'ab').write(bytes(n))" "$OUT/langimg.bin"
 if ! sed "s| build/| $OUT/|" config/checksums.sha1 | sha1sum -c; then
     # Where they differ (file offsets, from 1), against the normal build
     for t in langimg sces; do cmp -l "build/$t.bin" "$OUT/$t.bin" | head -20 | sed "s|^|$t: |"; done

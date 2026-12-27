@@ -1995,3 +1995,18 @@ D_800C6AF4 = 0x800C6AF4; // pointed at from D_800C7200 (splat drops the label on
 D_800C7E9C = 0x800C7E9C; // a table of pointers after D_800C7E9A's two bytes
 __new_handler = 0x800C9F40; // referred to by an SDK object (data)
 _spu_RQ = 0x800DE6C8; // referred to by an SDK object (data)
+
+// The pad layer's controller types as the handlers were last told (lib/psyq/
+// langimg/input/): a PadTypes like D_800DE340, of which only type[]
+// (D_800DE36C) is used, 8 bytes into what was D_800DE360.
+D_800DE368 = 0x800DE368; // size:0x4
+
+// Numbers, not addresses: the constructor count __main loads (0x13, also a
+// word in the data), the BIOS's low memory (KSEG0, below the image) and
+// KSEG1, which the startup code and the libraries use as numbers. Never a
+// symbol, so splat writes them as numbers.
+D_13 = 0x13; // ignore:true
+D_80000000 = 0x80000000; // ignore:true
+D_80000004 = 0x80000004; // ignore:true
+D_A000DF80 = 0xA000DF80; // ignore:true
+D_A000DFAC = 0xA000DFAC; // ignore:true

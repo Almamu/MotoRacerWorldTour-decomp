@@ -12,6 +12,14 @@
  * (LzssDecompress). */
 #define STORE_UNALIGNED(p, v) __asm__ volatile("usw %0, 0(%1)" : : "r"(v), "r"(p))
 
+/* A second name for a symbol another object defines (the assembler's .set,
+ * at file scope), so the link needs no linker script for it: references to
+ * name are relocations against symbol. For a global one chunk needs both as
+ * one of its small ($gp) externs and not (maspsx goes by the name:
+ * D_800C5E2C_far in chunk_28), and for the names GCC gives a call where the
+ * function has another (a destructor, the exception runtime's __throw). */
+#define SECOND_NAME(name, symbol) __asm__(".set " name ", " symbol)
+
 /* An empty asm statement: no instruction, but neither the scheduler nor the
  * delay slot filler (reorg) moves insns across it (RndSubdivTri's first
  * store after the prologue's, RndSubdivQuad's last before the epilogue's).

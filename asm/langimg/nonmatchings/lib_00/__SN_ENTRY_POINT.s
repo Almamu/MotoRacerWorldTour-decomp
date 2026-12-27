@@ -4,8 +4,8 @@ nonmatching __SN_ENTRY_POINT, 0xA8
 glabel __SN_ENTRY_POINT
     /* 95894 800A7084 0D80023C */  lui        $v0, %hi(D_800C9F48)
     /* 95898 800A7088 489F4224 */  addiu      $v0, $v0, %lo(D_800C9F48)
-    /* 9589C 800A708C 0E80033C */  lui        $v1, %hi(D_800DE7B0)
-    /* 958A0 800A7090 B0E76324 */  addiu      $v1, $v1, %lo(D_800DE7B0)
+    /* 9589C 800A708C 0E80033C */  lui        $v1, %hi(_end)
+    /* 958A0 800A7090 B0E76324 */  addiu      $v1, $v1, %lo(_end)
   .L800A7094:
     /* 958A4 800A7094 000040AC */  sw         $zero, 0x0($v0)
     /* 958A8 800A7098 04004224 */  addiu      $v0, $v0, 0x4
@@ -16,10 +16,10 @@ glabel __SN_ENTRY_POINT
     /* 958BC 800A70AC C48D428C */  lw         $v0, %lo(D_800C8DC4)($v0)
     /* 958C0 800A70B0 00000000 */  nop
     /* 958C4 800A70B4 F8FF4220 */  addi       $v0, $v0, -0x8 /* handwritten instruction */
-    /* 958C8 800A70B8 0080083C */  lui        $t0, %hi(D_80000004)
+    /* 958C8 800A70B8 0080083C */  lui        $t0, %hi(0x80000004)
     /* 958CC 800A70BC 25E84800 */  or         $sp, $v0, $t0
-    /* 958D0 800A70C0 0E80043C */  lui        $a0, %hi(D_800DE7B0)
-    /* 958D4 800A70C4 B0E78424 */  addiu      $a0, $a0, %lo(D_800DE7B0)
+    /* 958D0 800A70C0 0E80043C */  lui        $a0, %hi(_end)
+    /* 958D4 800A70C4 B0E78424 */  addiu      $a0, $a0, %lo(_end)
     /* 958D8 800A70C8 C0200400 */  sll        $a0, $a0, 3
     /* 958DC 800A70CC C2200400 */  srl        $a0, $a0, 3
     /* 958E0 800A70D0 0D80033C */  lui        $v1, %hi(D_800C8DC8)
@@ -38,7 +38,7 @@ glabel __SN_ENTRY_POINT
     /* 95914 800A7104 F0469C27 */  addiu      $gp, $gp, %lo(_gp)
     /* 95918 800A7108 21F0A003 */  addu       $fp, $sp, $zero
     /* 9591C 800A710C B0D4020C */  jal        func_800B52C0
-    /* 95920 800A7110 04008420 */   addi      $a0, $a0, %lo(D_80000004) /* handwritten instruction */
+    /* 95920 800A7110 04008420 */   addi      $a0, $a0, %lo(0x80000004) /* handwritten instruction */
     /* 95924 800A7114 0D801F3C */  lui        $ra, %hi(D_800CC4C0)
     /* 95928 800A7118 C0C4FF8F */  lw         $ra, %lo(D_800CC4C0)($ra)
     /* 9592C 800A711C 00000000 */  nop

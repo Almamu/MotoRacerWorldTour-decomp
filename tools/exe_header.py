@@ -6,8 +6,8 @@
 
 IMAGE is the loaded part of ELF (objcopy -O binary). The header isn't linked:
 it is written here from what ld put in the ELF, the entry point (ld -e) and
-the address of .text (the load address, ld -Ttext), so it follows the code
-(docs/decomp.md, "Shifting"). The image is padded to whole 2 KB sectors, the
+the load address (the lowest of its loaded sections, .text with ld -Ttext),
+so it follows the code (docs/decomp.md, "Shifting"). The image is padded to whole 2 KB sectors, the
 size the header gives.
 
 psx-exe  SCES_030.37: the 2 KB PS-X EXE header (magic, entry, load address,
@@ -22,19 +22,18 @@ import struct
 SECTOR = 0x800
 
 
-def elf_entry_and_text(path):
-    """The ELF's entry point and the address of its .text section."""
+def elf_entry_and_load(path):
+    """The ELF's entry point and load address: the lowest address of the
+    sections with contents that are loaded (SHF_ALLOC, SHT_PROGBITS)."""
     d = open(path, "rb").read()
     entry, = struct.unpack_from("<I", d, 0x18)
     shoff, = struct.unpack_from("<I", d, 0x20)
-    shentsize, shnum, shstrndx = struct.unpack_from("<HHH", d, 0x2E)
+    shentsize, shnum = struct.unpack_from("<HH", d, 0x2E)
     sections = [struct.unpack_from("<IIIIII", d, shoff + i * shentsize) for i in range(shnum)]
-    names = sections[shstrndx][4]
-    for s in sections:
-        name = d[names + s[0]:d.index(b"\0", names + s[0])]
-        if name == b".text":
-            return entry, s[3]
-    raise SystemExit(f"{path}: no .text section")
+    loaded = [s[3] for s in sections if s[1] == 1 and s[2] & 2 and s[5]]
+    if not loaded:
+        raise SystemExit(f"{path}: nothing loaded")
+    return entry, min(loaded)
 
 
 def main():
@@ -49,7 +48,7 @@ def main():
     ap.add_argument("--word", type=num, help="dat: the header's fourth word")
     args = ap.parse_args()
 
-    entry, load = elf_entry_and_text(args.elf)
+    entry, load = elf_entry_and_load(args.elf)
     image = open(args.image, "rb").read()
     image += bytes(-len(image) % SECTOR)
     if args.format == "psx-exe":

@@ -12,8 +12,8 @@ What git holds and what it doesn't:
   (`asm/<target>/nonmatchings/<chunk>/<function>.s`), so what's left is
   visible in the tree (a function is done when its `.s` file is gone and
   its chunk's source has C for it); splat's disassembly of the data
-  (`asm/*/data/`) and the hand-written header and text table of the game
-  (`asm/langimg/header.s`, `asm/langimg/text_table.s`); and, for the game
+  (`asm/*/data/`) and the hand-written text table of the game
+  (`asm/langimg/text_table.s`); and, for the game
   only, splat's linker script and symbol lists (`linker/`; the boot
   executable links without one, "Linking"). `make` builds both executables
   from the repository alone and checks them against
@@ -306,19 +306,20 @@ original files, which didn't always declare a global the same way: one
 read it through `$gp`, another as a plain global. When one chunk needs the
 same global both ways (it's one of the chunk's `--small-externs` for most
 functions, but one reads it with `lui`/`lw`), the second form goes through
-a second name for the same address, defined in
-`linker/<target>/undefined_syms_manual.txt` (tracked, hand-written; the
-link reads it after splat's linker script): for example
-`D_800C5E2C_far = D_800C5E2C;`, declared `extern int D_800C5E2C_far;` in
-chunk_28 for the functions that need it. splat's files under `linker/` are
-regenerated; this one isn't. Everything in it is defined relative to a real
-symbol (`D_800DE368 = D_800DE360 + 8;`, the end of `.bss` as
-`main_BSS_END`), so it moves with the code (see "Shifting"); only fixed
-addresses outside the image (the BIOS's low memory, KSEG1) are numbers.
+a second name for the same address, given in the chunk's source with
+`include/match.h`'s `SECOND_NAME` (the assembler's `.set`, so references
+to it are relocations against the real symbol and the link needs no
+script for it): `extern int D_800C5E2C_far;` and
+`SECOND_NAME("D_800C5E2C_far", "D_800C5E2C");` in chunk_28 for the
+functions that need it. The same gives the names GCC calls a function by
+where it has another (chunk_51's `__throw`, chunk_31's `_._4Wk31`) and a
+byte inside a word (chunk_55's `gFontColourG`, `"gFontColour + 1"`).
 splat's own lists of the names it saw referenced but not defined
 (`undefined_syms_auto.txt`, `undefined_funcs_auto.txt`) are turned off
 (`create_undefined_*_auto: False`): they pinned at fixed addresses symbols
-the objects define, overriding them.
+the objects define, overriding them. A number splat would take for an
+address (a count, the BIOS's low memory) is `ignore:true` in
+`symbol_addrs.txt`, and a number in the asm kept by hand.
 
 ### C++ names
 
@@ -546,9 +547,53 @@ command-line order (`build/sdk/sces/sces.objects`), the SDK objects'
 `.rdata` renamed `.rodata` and the addresses read back from the original
 given with `--defsym`.
 
-**LANGIMG.DAT** still links with splat's `linker/langimg.ld` and
-`linker/langimg/undefined_syms_manual.txt`; what it needs to link the
-same way is listed below.
+**LANGIMG.DAT** still links with splat's `linker/langimg.ld`, with `-e
+__SN_ENTRY_POINT`, and `linker/langimg/undefined_syms_manual.txt`, which
+now has only `_end = main_BSS_END;` (`ld`'s own script defines `_end`,
+splat's doesn't). Its header is written from the ELF like the boot
+executable's (`tools/exe_header.py dat`, from `objcopy -j .main`), every
+other name is an object's (second names with `SECOND_NAME`, the pad
+layer's `D_800DE368` a label of the `.bss`, numbers as numbers), its
+INCLUDE_ASM dependencies come from `as`, and chunk_51's
+`.gcc_except_table` is removed from its object (the Makefile's
+`OBJ_REMOVE`), as `ld`'s own script would put it between `.rodata` and
+`.data`. To link it as the boot executable is linked, it still needs:
+
+1. **`_gp`.** `ld`'s own script sets `_gp = ALIGN(16) + 0x7FF0` at the end
+   of `.data` (and `.data1`), before `.sdata`, and a `--defsym` doesn't
+   override it. For the original's 0x800C46F0, `.data` has to end at
+   0x800BC700, and everything from there to the end of the data
+   (0x800BC700 to 0x800C9F48) has to be in `.sdata` input sections: the
+   data disassembly split at 0x800BC700 (today 0x800BC700 falls inside
+   `src/langimg/globals.c`'s data, 0x800B8788 to 0x800BCF5C, so its
+   variables from 0x800BC700 on go in `.sdata`), and the chunks whose data
+   sits in the small data (from 0x800C46F0: chunk_00, chunk_01, chunk_02,
+   chunk_04, ...) writing all of it as `.sdata` instead of `.data`
+   (maspsx_plus.py's `--sdata-as-data` does the opposite now). `.sbss`, if
+   any, goes before `.bss`, which stays one object.
+2. **One command-line order.** `ld` lays out each output section in
+   command-line order, so the objects with more than one non-empty section
+   have to be in the same order in each. Before chunk_01b's data moved to
+   0x800B8744 (#1221) the splat script's order fitted one command line,
+   and a link with `ld`'s own script (`-N -Ttext=0x80011800`) put
+   `.rodata`, `.data` and `.bss` at the original's addresses (the image
+   the same size; what differed was the `$gp`-relative accesses, `_gp`
+   being 0x800D1F40). Now chunk_01b's `.data` comes before chunk_00's and
+   chunk_01's, its `.text` after theirs; with 1. done that's `.data`
+   against `.sdata` and no longer a conflict.
+3. **Then the switch:** `langimg_LOAD := 0x80011800`, `langimg_OBJECTS` in
+   that order (`asm/langimg/text_table.o` first, the data-only objects
+   where their data goes), linked as `sces.elf` is, `objcopy -O binary
+   -j .text -j .rodata -j .data -j .sdata` (dropping `.MIPS.abiflags`,
+   `.reginfo`, `.pdr`, `.gnu.attributes`), `tools/exe_header.py dat`;
+   `config/langimg.yaml`'s `ld_script_path` to `build/`,
+   `ld_gp_expression` gone, the stamp to `asm/langimg.stamp`
+   (`tools/chunks.py` picks it once `langimg_OBJECTS` exists), and
+   `linker/` deleted. `tools/shift_test.py`, `psyq_link.py` and
+   `sdk_build.sh` follow the Makefile's list already; they'll need
+   `.sdata` (and `.sbss`) where they name `.data` and `.bss`
+   (`psyq_link.SECTIONS`, `sdk_build.sh`'s `objcopy -j`, the shift test's
+   `layout`).
 
 ## Shifting
 
@@ -588,19 +633,17 @@ the first two change every moved address's `%hi`, the last stays within
 CI doesn't run it.
 
 For it to pass, the game's `_gp` is a symbol (`ld_gp_expression` in
-`config/langimg.yaml`: the first word of its small data), the names its
-objects don't define are symbol-relative
-(`linker/langimg/undefined_syms_manual.txt`, above), and a pointer in
+`config/langimg.yaml`: the first word of its small data), every name is an
+object's (above; `_end` is `main_BSS_END`), and a pointer in
 data has to be a symbol: where splat left one as a number (a table of
 pointers into strings it has no labels for, a word at an odd offset), a
 `symbol_addrs.txt` entry for the address it points at gives it one. A
 pointer into a library's `.rodata` needs a `dlabel` in that function's
 `.s` as well: splat doesn't rewrite the `.s` files of the chunks in `lib/`
 (it looks for their source in `src/`), so those files are kept by hand.
-The game's header (`asm/langimg/header.s`) and exception regions at the
-start of `.text` (`asm/langimg/text_table.s`) are hand-written (splat's
-`hasm`) from symbols, the size computed in `undefined_syms_manual.txt`;
-the boot executable's header is written from the ELF ("Linking"). Words that only look like addresses (packed
+The game's exception regions at the start of `.text`
+(`asm/langimg/text_table.s`) are hand-written (splat's `hasm`) from
+symbols; the headers are written from the ELF ("Linking"). Words that only look like addresses (packed
 tables, storage whose initial value happens to be one) are listed, with
 why, in the tool's `NOT_POINTERS`. Both executables pass, with any
 padding.
@@ -611,7 +654,7 @@ padding.
 |--------------------------------|-------------------------------------------------------|
 | `config/<target>.yaml`         | splat config: the chunks, the `.rodata` split, the data |
 | `linker/`                      | the game's: splat's linker script, symbol lists and the stamp of the config they came from |
-| `linker/langimg/undefined_syms_manual.txt` | second names for addresses a chunk needs both as a small global and not, names splat has no label for, and the fixed addresses outside the image (hand-written, symbol-relative) |
+| `linker/langimg/undefined_syms_manual.txt` | `_end`, which splat's linker script doesn't define ("Linking") |
 | `asm/sces.stamp`               | the boot executable's config its tracked `asm/` came from (it has no `linker/`) |
 | `config/<target>/symbol_addrs.txt` | known symbols                                     |
 | `config/checksums.sha1`        | SHA-1 of the originals, checked against `build/*.bin` |
@@ -643,7 +686,7 @@ same with `cc1`. Each object's compiler and flags can differ
 
 | Address               | File offset | Contents                                              |
 |-----------------------|-------------|-------------------------------------------------------|
-| –                     | 0x0         | 16-byte header (`asm/langimg/header.s`, from symbols) |
+| –                     | 0x0         | 16-byte header (`tools/exe_header.py`, from the ELF) |
 | 0x80011800–0x80011820 | 0x10        | 8 words of data at the start of `.text`               |
 | 0x80011820–0x800A7084 | 0x30        | game code (`chunk_00`–`chunk_74`)                     |
 | 0x800A7084–0x800B716C | 0x95894     | PsyQ startup code and libraries (`lib_00`–`lib_07`)   |
@@ -653,7 +696,7 @@ same with `cc1`. Each object's compiler and flags can differ
 | 0x800BCF5C–0x800C46F0 | 0xAB76C     | the PsyQ libraries' data                              |
 | 0x800C46F0–0x800C9F48 | 0xB2F00     | small data (`$gp` = 0x800C46F0)                       |
 | 0x800C9F48–0x800DE7B0 | –           | bss (cleared by the entry point)                      |
-| –                     | 0xB8758     | zeros to the end of the 2 KB sector (added by the Makefile) |
+| –                     | 0xB8758     | zeros to the end of the 2 KB sector (added by `tools/exe_header.py`) |
 
 Each constructor-list entry is a `_GLOBAL_.I.*` static initialiser. GCC
 emits it at the end of its source file, so each one marks the end of an

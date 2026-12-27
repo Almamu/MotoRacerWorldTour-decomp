@@ -2064,10 +2064,15 @@ nonmatching D_800DE358, 0x8
 dlabel D_800DE358
     /* 800DE358 */ .space 0x08
 
-nonmatching D_800DE360, 0xC
+nonmatching D_800DE360, 0x8
 
 dlabel D_800DE360
-    /* 800DE360 */ .space 0x0C
+    /* 800DE360 */ .space 0x08
+
+nonmatching D_800DE368, 0x4
+
+dlabel D_800DE368
+    /* 800DE368 */ .space 0x04
 
 nonmatching D_800DE36C, 0xC
 

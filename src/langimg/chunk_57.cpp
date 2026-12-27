@@ -730,6 +730,7 @@ extern Scr57 *D_800CBD3C;
 extern int D_800CBD40;
 extern int D_800C8A04;
 extern int D_800CBD58_far[] __asm__("D_800CBD58_far");
+SECOND_NAME("D_800CBD58_far", "D_800CBD58");
 extern "C" void func_800842E8(LblList57 *l, int first, int last, int stored);
 
 /* Labels first to last of the list drawn: placed by their parents and

@@ -16,7 +16,7 @@ glabel __SN_ENTRY_POINT
     /* 4040 80136B74 78D4428C */  lw         $v0, %lo(D_8014D478)($v0)
     /* 4044 80136B78 00000000 */  nop
     /* 4048 80136B7C F8FF4220 */  addi       $v0, $v0, -0x8 /* handwritten instruction */
-    /* 404C 80136B80 0080083C */  lui        $t0, 0x8000
+    /* 404C 80136B80 0080083C */  lui        $t0, %hi(0x80000004)
     /* 4050 80136B84 25E84800 */  or         $sp, $v0, $t0
     /* 4054 80136B88 1D80043C */  lui        $a0, %hi(_end)
     /* 4058 80136B8C D8FD8424 */  addiu      $a0, $a0, %lo(_end)
@@ -38,7 +38,7 @@ glabel __SN_ENTRY_POINT
     /* 4098 80136BCC 540A9C27 */  addiu      $gp, $gp, %lo(D_801C0A58 - 4)
     /* 409C 80136BD0 21F0A003 */  addu       $fp, $sp, $zero
     /* 40A0 80136BD4 F228050C */  jal        func_8014A3C8
-    /* 40A4 80136BD8 04008420 */   addi      $a0, $a0, 0x4 /* handwritten instruction */
+    /* 40A4 80136BD8 04008420 */   addi      $a0, $a0, %lo(0x80000004) /* handwritten instruction */
     /* 40A8 80136BDC 1C801F3C */  lui        $ra, %hi(D_801C0A58)
     /* 40AC 80136BE0 580AFF8F */  lw         $ra, %lo(D_801C0A58)($ra)
     /* 40B0 80136BE4 00000000 */  nop

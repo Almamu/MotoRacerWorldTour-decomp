@@ -1,4 +1,5 @@
 #include "common.h"
+#include "match.h"
 #include "langimg/display.h"
 #include "langimg/sdf.h"
 #include "langimg/timer.h"
@@ -98,9 +99,10 @@ extern int gReplayPathRecorded;
 extern char *D_800C9E94; // names, by number
 extern int D_800C5E2C;
 extern int D_800C5E2C_w[] asm("D_800C5E2C"); // the same word, read the other way
-// The same word again under a second linker symbol (linker/langimg/undefined_syms_manual.txt):
-// not one of the chunk's small globals, so maspsx reads it with lui/lw, as func_80049B9C does
+// The same word again under a second name: not one of the chunk's small globals, so maspsx
+// reads it with lui/lw, as func_80049B9C does
 extern int D_800C5E2C_far;
+SECOND_NAME("D_800C5E2C_far", "D_800C5E2C");
 extern char D_800C5E3C[];
 extern char D_800C5F2C[];
 extern char D_800C5F48[];

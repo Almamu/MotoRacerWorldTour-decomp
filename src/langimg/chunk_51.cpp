@@ -1,4 +1,5 @@
 #include "common.h"
+#include "match.h"
 #include "psyq.h"
 #include "langimg/cobjet.h"
 #include "langimg/canim.h"
@@ -1042,7 +1043,11 @@ void DisplayTableStaticInit(void) {
  * a throw from the settings' call destroys the base again (_._4A51c, DisplayBaseDelete) and
  * rethrows (__throw, func_800A63D4); terminate (func_800A63DC) if that throws. The table
  * of the two regions is the 8 words at the start of .text (text_table); the frame info
- * GCC adds is dropped (maspsx_plus.py --no-frame-info). */
+ * GCC adds is dropped (maspsx_plus.py --no-frame-info). The names GCC calls them by are
+ * second names for the game's. */
+SECOND_NAME("_._4A51c", "DisplayBaseDelete");
+SECOND_NAME("__throw", "func_800A63D4");
+SECOND_NAME("terminate__Fv", "func_800A63DC");
 struct A51c {
     Display m_a;
 

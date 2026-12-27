@@ -352,10 +352,11 @@ struct Wk31 {
     Vector3 m_14; // the cell's side plane hit
 
     Wk31() asm("func_8001A62C");
-    // _._4Wk31, func_8001A63C (undefined_syms_manual.txt): with an asm label GCC 2.91 drops the
+    // _._4Wk31, func_8001A63C (its second name, below): with an asm label GCC 2.91 drops the
     // destructor's calls from an array's cleanup loop
     ~Wk31();
 };
+SECOND_NAME("_._4Wk31", "func_8001A63C");
 // A point, with an empty constructor
 struct P31 {
     Vector3 v;
