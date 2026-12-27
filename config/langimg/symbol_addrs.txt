@@ -1443,6 +1443,10 @@ TrackWalkTo = 0x80071464; // type:func
 TrackWalkToNext = 0x800716A0; // type:func
 TrackFindPointBehind = 0x80071994; // type:func
 TrackPointsAround = 0x80071BCC; // type:func
+gTrackAroundGuard1 = 0x800C8454;
+gTrackAroundGuard2 = 0x800C8458;
+gTrackAroundNormal1 = 0x800CB850;
+gTrackAroundNormal2 = 0x800CB860;
 
 // The scene's sounds (chunks 45c-46, include/langimg/scenesound.h): sounds the
 // scene's data defines (gSceneSounds), started for an object (its m_3F) or on
