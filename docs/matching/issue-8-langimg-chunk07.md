@@ -1224,3 +1224,36 @@ parameter copy (Group D90 there). Nothing kept.
 Left as D84: the first arm's `MULSHIFT` result takes `$v1` ahead of the
 height's load, and that keeps `h` off `$v1` in both arms. `sxy`/`sz`
 follow `w`'s pin.
+
+## Group D95: `ParticlesDraw` (45 aligned, unchanged)
+
+Notes only. Why the first arm's `MULSHIFT` result takes `$v1`, read from
+local-alloc.c.
+
+- **The priorities can't change.** `QTY_CMP_PRI` is `floor_log2(refs) *
+  refs / life`. The result (reg 182) has 4 refs over a life of 2, so 4.
+  The height's load (reg 184) has 4 refs over a life of 4, so 2.
+  `MULSHIFT` is a volatile asm, which sched1 treats as a barrier: it
+  depends on every earlier insn and every later insn depends on it. So
+  the load, written first, always comes before the asm, and its life is
+  at least 2 longer than the result's. The original has the same order
+  (`lh $v1, 0x22` before the asm's `mult`), so its load can't have won
+  on priority either.
+- **What can make the load win.** `block_alloc` first places every
+  quantity that has a suggested hard register (`qty_phys_sugg`, set by
+  `combine_regs` when one side of a tie is a hard register), before it
+  sorts the rest by priority. The other way is for `$v1` to be taken
+  over the result's whole life. Both need a hard register near the
+  height. The load pinned to `$v1` in a block of the first arm, with
+  the colour's `$3` pin scoped to its own block so the two don't
+  overlap: 198. The register pressure changes, there is no spill, and
+  the frame is 0x50. With the colour's block alone: the same code
+  (45).
+- **The scale in each arm**, to test whether jump2's cross-jumping made
+  the tail the original shares (`scale = scale * h >> 15` in both arms,
+  `ws` after the join). The first arm's sum then goes in place, `addu
+  $a0, $a0, $v1`, the original's form with the registers the other way
+  round. But the globals all move: 129. With `ws` in the arms too: 142.
+  With `h` a block-local in each arm (`int h1 = ...`): 129-199.
+- The `MULSHIFT`'s step and shift read into locals before the height's
+  load (the per-arm scale base): the same code (129).
