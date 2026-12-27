@@ -10,6 +10,7 @@
 #include "langimg/rumble.h"
 #include "langimg/mr3.h"
 #include "langimg/bike.h"
+#include "langimg/bikesound.h"
 
 /* The game's code built with GCC 2.91.66: more of the race
  * (docs/matching/issue-36-langimg-chunk35.md). */
@@ -34,11 +35,9 @@ extern int gReplayPathPlayed, gReplayPathRecorded; // tables, each addressed as 
 void func_8005108C(RaceEntry *b, int a);
 void SfxSetListener(int i, Vector3 *pos, Vector3 *a, Vector3 *b, Vector3 *c);
 void SceneSoundUpdate(int i, Obj35 *o);
-void SfxBikeUpdate(int i, RaceEntry *b, int d);
 void func_80057D14(CModuleMr3 *o, int all);
 void ReplayPathRewind(void *a);
 void ReplayPathClear(void *a);
-void SfxRestartRace(void *a);
 extern int D_800CB3C4;
 extern int gGameTrack;
 extern void *D_800C89FC;
@@ -306,7 +305,7 @@ int func_80057B18(CModuleMr3 *o) {
 }
 
 void func_80057CF4(void *a) {
-    SfxRestartRace(a);
+    SfxRestartRace();
 }
 
 static inline void SetVec35(Vector3 *v, int x, int y, int z) {

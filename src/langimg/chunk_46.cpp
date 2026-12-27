@@ -37,40 +37,13 @@ struct SinCos47 {
     short m_00;
     short m_02;
 };
-// A bike's model, as its sounds read it
+// An entry's mode, as its sounds read it (race.h leaves RaceEntry::m_2C untyped)
 struct Mode47 {
     u8 m_00[0x3EC];
     int m_3EC; // the game mode
 };
-// A bike, as its sounds read it
-struct Bk47 {
-    u8 m_00[0x2C];
-    Mode47 *m_2C;
-    MotoBase *m_30;
-    u8 m_34[0x10];
-    s8 m_44;
-    u8 m_45[0x143];
-    s8 m_188;
-    s8 m_189;
-    u8 m_18A[0xD2];
-    int m_25C;
-    u8 m_260[4];
-    Vector3 m_264;
-    u8 m_270[4];
-    int m_274;
-    Vector3 m_278;
-    u8 m_284[0x7C];
-    u8 m_300;
-    u8 m_301;
-    u8 m_302;
-    u8 m_303;
-    u8 m_304[0x1C];
-    u32 m_320;
-    s8 m_324;
-};
 extern SinCos47 gSinCosTable[]; // sines and cosines by angle (4.12)
 extern short D_800C8330[], D_800C8340[], D_800C8350[];
-void BikeSoundUpdate(BikeSound *s, Bk47 *b);
 int func_800B6318(void); // rand
 }
 
@@ -127,8 +100,8 @@ extern short D_800C8350s asm("D_800C8350");
 extern short D_800C8340s asm("D_800C8340");
 extern short D_800C8330s asm("D_800C8330");
 /* The engine's sound: by the gear, its volume from the speed. */
-void BikeSoundUpdate(BikeSound *s, Bk47 *b) {
-    MotoBase *r = b->m_30;
+void BikeSoundUpdate(BikeSound *s, RaceEntry *b) {
+    MotoBase *r = b->m_bike;
     short *t;
     int k;
     int sp;
@@ -214,7 +187,6 @@ extern "C" {
 // The gears' sounds, declared small (a table of shorts): its address is one unsplit la, which
 // can't go in a delay slot, as the original's lui/addiu after the m_189 test
 extern short D_800C8368;
-void BikeSoundBUpdate(BikeSoundB *s, Bk47 *b);
 }
 
 // A random number below n. The do { } while (0) keeps n's constant set before the call (in a
@@ -236,7 +208,7 @@ static inline int Rand46(int n) {
 /* The second kind's sound: the engine's (from the base's), its pitch and volume from the
  * engine's speed against the gear's, a rumble toggled at random, and the skid's by the
  * wheel's slip. */
-void BikeSoundBUpdate(BikeSoundB *s, Bk47 *b) {
+void BikeSoundBUpdate(BikeSoundB *s, RaceEntry *b) {
     MotoBase *r;
     int rpm;
     int sp;
@@ -251,7 +223,7 @@ void BikeSoundBUpdate(BikeSoundB *s, Bk47 *b) {
     int e; // the curved engine speed again, for the comparisons (the original's copy in $a2)
 
     BikeSoundUpdate(s, b);
-    r = b->m_30;
+    r = b->m_bike;
     rpm = r->m_132;
     sp = r->m_110;
     c149 = r->m_throttleHeld;
@@ -464,7 +436,6 @@ extern int D_800D5F34;
 // The sets by mode and bike (Set46 [4][2]), declared 8 bytes long: GCC takes it for -G8 small
 // data and so loads its address after the bike's index, as the original does
 extern u8 D_800C81B0[8];
-void BikeSoundAUpdate(BikeSoundA *s, Bk47 *b);
 }
 
 // A list's next sample (-1 when empty), the index stepped round
@@ -486,7 +457,7 @@ static inline int Next46(Smp46 *l, s8 *ix) {
 
 /* The first kind's sound: the engine's (from the base's), a landing's, the engine's samples by
  * gear and speed, the skid's and the idle's. */
-void BikeSoundAUpdate(BikeSoundA *s, Bk47 *b) {
+void BikeSoundAUpdate(BikeSoundA *s, RaceEntry *b) {
     MotoBase *r;
     int air, c149, rpm, sp, shift, bk, eng;
     int idle, run, skid;
@@ -495,7 +466,7 @@ void BikeSoundAUpdate(BikeSoundA *s, Bk47 *b) {
     int k;
 
     BikeSoundUpdate(s, b);
-    r = b->m_30;
+    r = b->m_bike;
     {
         s8 g1 = r->m_12D;
         s8 g0 = r->m_12C;
@@ -797,19 +768,9 @@ extern short D_800D2EC4[];
 extern s8 D_800C7F2D;
 extern s8 D_800C8388;
 #define ENTS47 ((BikeSounds *)&gBikeSoundsSmall)
-void SfxStopRace(void);
-void SceneSoundSetupAll(void);
-void SceneSoundStopAll(void);
 
-void SfxStopRace(void);
-void SfxBikeUpdate(int i, u8 *x, int d);
-void BikeSoundsUpdate(BikeSounds *e, Bk47 *b);
 extern s8 D_800C7F2C;
 extern s8 D_800C7F2E;
-
-void SfxRestartRace(void);
-void SfxBikeSetup(int i);
-void SfxBikeReset(int i, void *x);
 }
 
 // The sine and cosine tables' lookups (a 12-bit angle)
@@ -920,20 +881,21 @@ static inline void Play47(SfxWorld *w, int id) {
 
 /* A bike's sounds each frame: the listener, the engine, the bumps, the
  * skids and the wind. */
-void BikeSoundsUpdate(BikeSounds *e, Bk47 *b) {
+void BikeSoundsUpdate(BikeSounds *e, RaceEntry *b) {
     SfxWorld *w = &gSndWorld;
     MotoBase *m;
     int k;
 
     w->m_1CF8 = 0x24E6;
-    if (b->m_320 & 0xFF00FF) {
+    // m_320 and m_322 tested together, as one word
+    if (*(u32 *)&b->m_320 & 0xFF00FF) {
         SfxListener *cam = w->m_1CD0;
 
         w->m_1CF6 = 0x1000;
         w->m_1CD4 = &cam->m_08;
         w->m_1CD8 = &cam->m_14;
     } else {
-        MotoBase *p = b->m_30;
+        MotoBase *p = b->m_bike;
 
         w->m_1CF6 = 0xCCC;
         w->m_1CD4 = &p->m_pos;
@@ -942,8 +904,8 @@ void BikeSoundsUpdate(BikeSounds *e, Bk47 *b) {
     k = b->m_44;
     gSndWorld.m_1CFC = k;
     func_8001483C(&gSndWorld, k, 0x20);
-    if ((u32)(b->m_2C->m_3EC - 5) < 2) {
-        int hard = (func_80063A30(b->m_30) & 7) >= 6;
+    if ((u32)(((Mode47 *)b->m_2C)->m_3EC - 5) < 2) {
+        int hard = (func_80063A30(b->m_bike) & 7) >= 6;
 
         if (hard) {
             gSndWorld.m_03 = 1;
@@ -955,7 +917,7 @@ void BikeSoundsUpdate(BikeSounds *e, Bk47 *b) {
         }
         BikeSoundAUpdate(&e->m_00, b);
     }
-    m = b->m_30;
+    m = b->m_bike;
     if (m->m_59) {
         s8 f = m->m_158;
 
@@ -1005,13 +967,13 @@ void BikeSoundsUpdate(BikeSounds *e, Bk47 *b) {
         m->m_5E = 0;
     }
     gSndWorld.m_1CF8 = 0x48E;
-    func_80014530(&gSndWorld, &b->m_278, &b->m_264);
+    func_80014530(&gSndWorld, &b->m_crash.m_E8, &b->m_crash.m_D4);
     if (b->m_189) {
-        if (b->m_301) {
-            int d = b->m_25C >> 6;
+        if (b->m_crash.m_171) {
+            int d = b->m_crash.m_C8.vy >> 6;
             int v;
 
-            d = (d ^ (b->m_25C >> 31)) - (b->m_25C >> 31);
+            d = (d ^ (b->m_crash.m_C8.vy >> 31)) - (b->m_crash.m_C8.vy >> 31);
             if (d > 0x60) {
                 if (d < 0x380) {
                     v = (d - 0x60) * 255 / 800;
@@ -1021,11 +983,11 @@ void BikeSoundsUpdate(BikeSounds *e, Bk47 *b) {
             } else {
                 v = 0;
             }
-            if (b->m_300 < 4) {
+            if (b->m_crash.m_170 < 4) {
                 SfxPlayRandom(v, 0x6D, -1, -1, -1, -1);
             }
         }
-        if (b->m_303 >= 3) {
+        if (b->m_crash.m_173 >= 3) {
             int cur = e->m_78;
             int s, vol;
 
@@ -1039,7 +1001,7 @@ void BikeSoundsUpdate(BikeSounds *e, Bk47 *b) {
                     goto done;
                 }
             }
-            s = b->m_274;
+            s = b->m_crash.m_E4;
             if (s > 0x666) {
                 if (s < 0x1999) {
                     vol = (s - 0x666) * 127 / 0x1333;
@@ -1083,23 +1045,23 @@ void SfxBikeSetup(int i) {
     BikeSoundsSetup(&ENTS47[i]);
 }
 
-void SfxBikeReset(int i, void *x) {
+void SfxBikeReset(int i, RaceEntry *x) {
     // x goes on in $a1 untouched
     ((void (*)(BikeSounds *, void *))BikeSoundsReset)(&ENTS47[i], x);
 }
 
-void SfxBikeUpdate(int i, u8 *x, int d) {
+void SfxBikeUpdate(int i, RaceEntry *x, int d) {
     int v = 0x40;
 
     if (D_800C7F2D) {
         v = *(int *)((i << 2) + (u8 *)&D_800C838C);
     }
     D_800D2EC4[0] = v;
-    if (((s8 *)x)[0x185]) {
+    if (x->m_185) {
         SfxBikeReset(i, x);
     }
     if (d <= 0x95FFF && !D_800C8388) {
-        BikeSoundsUpdate(&ENTS47[i], (Bk47 *)x);
+        BikeSoundsUpdate(&ENTS47[i], x);
     } else {
         BikeSoundsStop(&ENTS47[i]);
     }
