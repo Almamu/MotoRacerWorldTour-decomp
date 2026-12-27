@@ -63,6 +63,7 @@ CobjetInterfaceInsert = 0x80018224; // type:func
 CobjetInterfaceRemove = 0x800184A4; // type:func
 CobjetListSetFlags = 0x800185F0; // type:func
 CobjetListResolveTextures = 0x8001865C; // type:func
+CobjetStaticInit = 0x80018814; // type:func
 _._18CobjetCameraMotion = 0x8001885C; // type:func
 _._17CobjetLightMotion = 0x8001887C; // type:func
 MatRotationSV = 0x8001889C; // type:func
@@ -88,6 +89,7 @@ gCobjetAnims = 0x800C873C;
 gCobjetAnimated = 0x800C8740;
 gCobjetMatrixStack = 0x800CA350;
 gCobjetAngleObjects = 0x800CA750;
+gCobjetRefs = 0x800CA778;
 gCobjetAngles = 0x800CA780;
 
 // Sizes splat gets wrong
@@ -746,6 +748,7 @@ MotoGroundAxes = 0x8002E85C; // type:func
 MotoVelocityStep = 0x8002EBC0; // type:func
 MotoAccelPitch = 0x8002F328; // type:func
 MotoSuspensionPitch = 0x8002F4E4; // type:func
+MotoLeanStep = 0x8002FBA4; // type:func
 MotoPitchStep = 0x8002FF3C; // type:func
 MotoLimitStep = 0x8003031C; // type:func
 MotoSurfaceGrip = 0x80030458; // type:func
@@ -758,6 +761,7 @@ MotoWobble = 0x80030D70; // type:func
 MotoSteerAnalog = 0x80031078; // type:func
 MotoSteerDigital = 0x80031138; // type:func
 MotoTurn = 0x80031500; // type:func
+MotoEngineSoundRange = 0x80032A14; // type:func
 MotoTyreWear = 0x80033280; // type:func
 MotoPlaceAt = 0x800333F8; // type:func
 MotoShouldShiftUp = 0x800334B0; // type:func
@@ -1427,6 +1431,8 @@ gRumbleStep = 0x800D11C8;
 // on a face's edges, the floor's height and normal, a position pushed back
 // onto the floor, and a position walked from face to face (walls clamp it).
 // Plain names: no class is known
+CollPosInit = 0x8001A62C; // type:func
+CollPosDelete = 0x8001A63C; // type:func
 CollFaceContains = 0x8001A664; // type:func
 CollSurfaceFindFace = 0x8001A6AC; // type:func
 CollFacesFind = 0x8001A7F4; // type:func

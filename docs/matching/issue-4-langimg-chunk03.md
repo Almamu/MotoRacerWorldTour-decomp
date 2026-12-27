@@ -22,7 +22,7 @@ GCC 2.91.66, `-G8`, split addresses (no `-mno-split-addresses`),
    the load (`lw $3,$L146($2)`), and only 2.91.66 with split addresses
    matched it (2.8.0, 2.8.1 and 2.95.2 didn't). But with `-G0` and split
    addresses, five functions with global loads stopped matching.
-4. **`-G8` with limited small externs.** `func_80018814` reaches
+4. **`-G8` with limited small externs.** `CobjetStaticInit` reaches
    `D_800CA778` through `$gp`, and `CobjetTextDrawLetters` `D_800C4988`, which a
    `-G0` file can't. With `-G8`, GCC emits a global it might reach through
    `$gp` as a single `lw` macro, whatever the address mode, so the loads
@@ -78,7 +78,7 @@ case-folded `strncmp` that uses `$a2` as its length. So `Equals` is
 | `CobjetInterfaceInsert`, `CobjetInterfaceRemove` | match | an object put into the tree and taken out (`Next`, `NextOf`) |
 | `CobjetListSetFlags` | matches | flags on a range of the list |
 | `CobjetListResolveTextures` | matches | textures resolved; its body inside `do { } while (0)` (the permuter) |
-| `func_80018814` | matches | a wait: `i = 10; while (i--);` |
+| `CobjetStaticInit` | matches | a wait: `i = 10; while (i--);` |
 | `MatRotationSV`, `CobjetTextAlign` | match | a rotation; the alignment table (split addresses) |
 | `CobjetScreenPosition` | matches | a position on screen; pins and `OPAQUE`s hold sched1's and sched2's order (groups D25b, D25c) |
 | `CobjetTextDrawLetters` | matches | the text drawer: plain, shadowed, boxed, blinking or typed out |

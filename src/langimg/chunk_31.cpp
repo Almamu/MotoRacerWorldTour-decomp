@@ -169,7 +169,7 @@ Def31 *func_80064340(void *p);
 Def31 *MotoHumainInit(void *p) __asm__("__16CobjetMotoHumain"); // bike.h's, on this chunk's type
 void CobjetSetLods(Def31 *o, Vector3 *v, SVec31 *r, int a);
 void CobjetSetRotationXYZ(Def31 *o, SVec31 *r, Vector3 *v);
-void *func_8001A62C(void *p);
+void *CollPosInit(void *p);
 // CName::Set(const char *)
 void CName_Set31(Def31 *o, const char *s) asm("Set__5CNamePCc");
 // The menu-like object of func_8004F76C
@@ -656,11 +656,11 @@ Def31 *func_800508B4(void *a, const char *name, int kind) {
         o->m_70 = r;
         CobjetSetRotationXYZ(o, &o->m_70, &o->m_64);
         CName_Set31(o, name);
-        o->m_220[0] = func_8001A62C(operator new(0x20));
-        o->m_220[1] = func_8001A62C(operator new(0x20));
-        o->m_220[2] = func_8001A62C(operator new(0x20));
-        o->m_220[3] = func_8001A62C(operator new(0x20));
-        o->m_220[4] = func_8001A62C(operator new(0x20));
+        o->m_220[0] = CollPosInit(operator new(0x20));
+        o->m_220[1] = CollPosInit(operator new(0x20));
+        o->m_220[2] = CollPosInit(operator new(0x20));
+        o->m_220[3] = CollPosInit(operator new(0x20));
+        o->m_220[4] = CollPosInit(operator new(0x20));
         o->m_04 = (o->m_04 | 0x10002) & ~4;
     }
     return o;

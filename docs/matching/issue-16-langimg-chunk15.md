@@ -4,7 +4,7 @@ More methods of the bike (`Bike`, `include/langimg/bike.h`, chunk_09
 on):
 - a state at 0x48C (its last value at 0x48D, the frames spent in it at
   0x48E) stepped by the time at 0x490, the angle at 0x39C and the speed,
-  easing the channel at 0x49C to set targets (`func_8002FBA4`);
+  easing the channel at 0x49C to set targets (`MotoLeanStep`);
 - the angle at 0x394 brought back within ±0x3243F, the value at 0x400
   integrated from the x of the vectors at 0x30C and 0x318 and clamped,
   the one at 0x3B0 limited by the motor's kind (flags at 0x52C and 0x52D
@@ -74,7 +74,7 @@ globals.
     first and tests the old one's last (5 off). Its angle's wrap matched
     with `pi` in a local (`negu` for `-pi`, the `2 * pi` folded), and the
     clamps as `?:`s stored once.
-  - `func_8002FBA4`: the bike and the state in swapped registers
+  - `MotoLeanStep`: the bike and the state in swapped registers
     throughout, and the time reloaded for the division (172 off). The
     state is tested through its copy at 0x48D (`b->m_48D = b->m_48C;`
     then `b->m_48D` in the tests), which gave the `lbu` and the later
@@ -103,7 +103,7 @@ globals.
 | Function | State | Notes |
 |---|---|---|
 | `MotoSuspensionPitch` | parked | the suspension's pitch and springs: a first draft (wave 2) |
-| `func_8002FBA4` | matches | a state stepped (group 2k) |
+| `MotoLeanStep` | matches | a state stepped (group 2k) |
 | `func_8002FF34` | matches | empty |
 | `MotoPitchStep` | matches | the angle and its rate integrated |
 | `MotoLimitStep` | matches | the motion pulled back |
@@ -168,7 +168,7 @@ spec of fourteen equivalent conditions.
 A greedy `tools/sweep.py` pass (keep the best variant, sweep again):
 `MotoPoseParts` from 231 to 68 off (`SetSV15(&s, 0, 0, a)` in a
 `do { } while (0)`, the 0xA94 store after the motor's read, `e`'s shift
-split off) and `func_8002FBA4` from 172 to 143 (three stores in
+split off) and `MotoLeanStep` from 172 to 143 (three stores in
 `do { } while (0)`s). Both still parked.
 
 
@@ -186,7 +186,7 @@ Swaps that moved a store or a read across a call it feeds were dropped
   (0)` (`f = g * (t + 0x1000) / 4096 << 12`, `f += x`, `kd += 100`, the
   clamp of `c`) and two splits (`w = m->m_14E * 1000; w /= b->m_298;`,
   `f = -(...); f <<= 12;`).
-- `func_8002FBA4`: 143/106 -> 100/48, one split: `h = b->m_498; h /= 2;`.
+- `MotoLeanStep`: 143/106 -> 100/48, one split: `h = b->m_498; h /= 2;`.
 - `MotoPoseParts`: a swap and a `do { } while (0)` took it from 54 to 51
   aligned but 68 to 227 by position (one instruction more); not kept.
 
@@ -198,7 +198,7 @@ Swaps that moved a store or a read across a call it feeds were dropped
 
 ## Group 2k
 
-`func_8002FBA4` matches (100/34 -> 0). Read against the asm, the parked C
+`MotoLeanStep` matches (100/34 -> 0). Read against the asm, the parked C
 had a wrong field: the lean's share divides `m_29C` (the speed loaded into
 `$v1` for the `> 0x1E000` test just above, and still there at the `div`),
 not `m_490` (34 -> 27 aligned). Then, in the original's order:
@@ -219,7 +219,7 @@ not `m_490` (34 -> 27 aligned). Then, in the original's order:
 dropped too, 68/35 -> 61/33. Left: its three clamps put the negated bound
 in a scratch register and copy it, where the original negates straight
 into the result's register; the clamp forms that matched
-`func_8002FBA4` don't help here (44 aligned), and the motor's copy into
+`MotoLeanStep` don't help here (44 aligned), and the motor's copy into
 `$a1` for the `m_D8` read is the open problem (matching_techniques.md).
 
 ### Second batch

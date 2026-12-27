@@ -292,7 +292,7 @@ extern "C" {
 Obj40 *func_80062E40_40(Obj40 *o) __asm__("func_80062E40");
 void func_80062EEC_40(Obj40 *o, int f) __asm__("func_80062EEC");
 int func_80063A30_40(Obj40 *o) __asm__("func_80063A30");
-void func_8001A63C(struct CollPos *p, int flags); // collision.h's
+void CollPosDelete(struct CollPos *p, int flags); // collision.h's
 void func_80062FB4(Obj40 *o);
 void func_800630D8(Obj40 *o);
 void func_800631A4(Obj40 *o);
@@ -356,23 +356,23 @@ Obj40 *func_80062E40_40(Obj40 *o) {
 void func_80062EEC_40(Obj40 *o, int f) {
     o->m_50 = &D_800C766C;
     if (o->m_220) {
-        func_8001A63C((CollPos *)o->m_220, 3);
+        CollPosDelete((CollPos *)o->m_220, 3);
         o->m_220 = 0;
     }
     if (o->m_224) {
-        func_8001A63C((CollPos *)o->m_224, 3);
+        CollPosDelete((CollPos *)o->m_224, 3);
         o->m_224 = 0;
     }
     if (o->m_228) {
-        func_8001A63C((CollPos *)o->m_228, 3);
+        CollPosDelete((CollPos *)o->m_228, 3);
         o->m_228 = 0;
     }
     if (o->m_22C) {
-        func_8001A63C((CollPos *)o->m_22C, 3);
+        CollPosDelete((CollPos *)o->m_22C, 3);
         o->m_22C = 0;
     }
     if (o->m_230) {
-        func_8001A63C((CollPos *)o->m_230, 3);
+        CollPosDelete((CollPos *)o->m_230, 3);
         o->m_230 = 0;
     }
     CobjetDtor40((Cobjet *)o, f);
