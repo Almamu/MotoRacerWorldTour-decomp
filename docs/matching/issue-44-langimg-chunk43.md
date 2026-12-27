@@ -76,7 +76,7 @@ globals `D_800CB42C` to `D_800CB460` (twelve of them).
 | `func_80068038` | matches | the value at 0x33C |
 | `func_800681A4` | matches | the bikes' chase states and flags |
 | `func_80068900` | matches (group D28) | the linked models: their gaps and lanes |
-| `func_80068B60` | parked (wave 5) | each linked bike's floors, ground state and wheels: 465 built, 82 aligned (group D80b) |
+| `func_80068B60` | parked (wave 5) | each linked bike's floors, ground state and wheels: 466 built, 52 aligned (group D80c) |
 | `func_800692A8` | matches | a table row's flag |
 
 ## Second pass
@@ -787,3 +787,45 @@ wheels' or the turn's) is likewise one of an enclosing block's.
   and/or `s` only: 107-133. `ft` moved without `TRot43`: 102 (469
   built). What's left is to get `ft`'s priority under the five others
   without moving its set.
+
+## Group D80c: `func_80068B60` (82 to 52 aligned, 466 built, 332 to 134 off by position)
+
+From D80b's lead (the three rotations through `TRot43`, `ft = MatT43(&f)`
+after the `m_44C` block: the original's six hoisted addresses, 119):
+
+- **Why `ft` outranked the others.** `regprio` gave `ft` 7 weighted
+  references (prio 390, over `0x1000`'s 367). The third use was CSE's:
+  with `ft` set in the same extended block as the second product,
+  `MulR43`'s `VecRotateGte(&s.t, &f.t)` took `ft` for `&f.t`, where the
+  original passes it fresh (`addiu $a1, $sp, 0x3C`). Set after that
+  product, `ft` has 5 (prio 279) and is spilled (124), but then the `-1`
+  of the `k != -1` tests takes `$fp`: the original has one more saved
+  register in use than ours.
+- **The extra register is the first wheel's cell.** The original's first
+  two floor blocks copy the cell (`cell` `$s0`, `c` `$s2`; the wheel's
+  `cell` `$s3`), the third doesn't. `Cel43 *c` declared once in the loop
+  body for the floor's block and the first wheel's (D34's "one `c` for
+  those two blocks") gives the floor's copy; the first wheel's `Cel43
+  *cell = 0;` declared at `f`'s top (before the `m_44C` block) gives it a
+  life across the turn, so it ranks under the wheel's `&v` pointer and
+  the copy and takes `$s3`. `pw` then gets `$s4`, `&v` `$s5`, `g` `$s6`,
+  the 1 `$s7` and `0x1000` `$fp`, the original's (124 to 52; the cell's
+  declaration in the `x, w` block or just set there, 115-124).
+- **`f.t` with no variable.** `VecAdd(MatT43(&f), MatT43(&q))` and
+  `XfT43(&f, &w, &x, MatT43(&f))`: loop.c hoists the two sets and
+  matches them into one pseudo, created after `q.t`'s, so its spill slot
+  (0xF8) follows `q.t`'s (0xF4) as the original's. As a variable, its
+  pseudo is made where it's declared (at `f`'s top, before `q.t`'s), and
+  the two slots were swapped (52 to 46). `TRot43` is still needed
+  (without it 103-157).
+- **The kind read first.** `kind = m->m_220->m_00->m_04;` before the
+  height map's `do { h = o->m_C64; } while (0);`: the original's `lb` and
+  load order, and the build is the original's 466 instructions (46 to 52
+  aligned, the kind's `$v0`/`$v1` swapped, but 294 to 134 off by
+  position). Without the `do`, 464 built; masking the kind early, 468.
+- Left: the height map's `pos` (the original's `addiu $s2, $s1, 0x64` in
+  the `bnez`'s slot, `vz` read through it), the first wheel's `cell = 0`
+  (the original sets it at the turn's end, ours at `f`'s top) and its
+  copy (`cell` and `c` share `$s3`), the `m_44C` block's and the
+  rotations' store order, and the `x, w` block's scheduling around
+  `VecAddTo`.
