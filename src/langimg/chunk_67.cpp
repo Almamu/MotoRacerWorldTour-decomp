@@ -3,8 +3,18 @@
 #include "langimg/vecmath.h"
 #include "langimg/script.h"
 #include "langimg/timer.h"
+#include "match.h"
+#include "psyq.h"
+#include "langimg/frame.h"
+#include "langimg/display.h"
+#include "langimg/camera.h"
+#include "mulshift.h"
+#include "langimg/strutil.h"
+#include "langimg/loading.h"
 
-/* Matrices and vectors: transposes, inverses, angles, minima (docs/matching/issue-68-langimg-chunk67.md) */
+/* The script's evaluator, the math, matrices and vectors: the old chunk_67 (transposes, inverses,
+ * angles, minima; docs/matching/issue-68-langimg-chunk67.md) and chunk_68's head, the vectors'
+ * operators to SVecSubTo (docs/matching/issue-69-langimg-chunk68.md). */
 
 extern "C" {
 // A sine and cosine pair
@@ -1182,3 +1192,641 @@ int D_800C8D98_tab[9] __asm__("D_800C8D98") = {
     (int)0x89696798, (int)0xBADEBEAF, 0x39859835, 0x33243094, 0x1A3D5E7F,
     0x45F8A6C1,      0x12345678,      0x25DF9E00, 0x45AC895F,
 };
+
+extern "C" {
+// Something with a table of states at 0xF4
+struct Laps68 {
+    u8 m_00[0xC0];
+    int m_C0;
+};
+struct Sub68 {
+    u8 m_00[0x18F];
+    u8 m_18F;
+    u8 m_190[4];
+    Laps68 *m_194;
+};
+struct Tab68 {
+    u8 m_00[0x48];
+    int *m_48;
+    u8 m_4C[4];
+    int m_50;
+};
+struct Obj68 {
+    u8 m_00[0x50];
+    int m_50;
+};
+struct Snd68 {
+    u8 m_00[4];
+    Sub68 *m_04;
+    u8 m_08[0xA0];
+    int m_A8;
+    int m_AC;
+    int m_B0;
+    int m_B4;
+    u8 m_B8[0x20];
+    Obj68 *m_D8[2];
+    int m_E0[2];
+    u8 m_E8[0xC];
+    int m_F4[9];
+    u8 m_118[0x2048];
+    Tab68 *m_2160;
+};
+struct Dst68 {
+    u8 m_00[0x114];
+    int m_114[2];
+    int m_11C[2];
+    int m_124[2];
+};
+struct Pair68 {
+    u8 m_00[0x18];
+    int m_18[2];
+};
+struct Src68 {
+    u8 m_00[8];
+    Pair68 m_08;
+};
+// What func_800AE8A8 returns
+struct Opt68 {
+    int m_00;
+    s8 m_04[2];
+};
+// The callback's key: a slot, 1 or 2, and the menu
+struct Key68b {
+    int m_00;
+    struct Menu68 *m_04;
+};
+// The same object as Snd68, as func_8009A0B0 draws it: a player's HUD
+struct Flag68 {
+    u8 m_00[4];
+    int m_04;
+};
+struct Val68 {
+    u8 m_00[8];
+    int m_08;
+};
+struct Lbl68 {
+    u8 m_00[8];
+    short m_08;
+};
+struct Txt68 {
+    u8 m_00[0xC];
+    char *m_0C;
+};
+struct Cnt68 {
+    u8 m_00[0x48];
+    int *m_48;
+};
+struct Flags68 {
+    Flag68 *m_00;
+    Flag68 *m_04;
+};
+struct Hud68 {
+    int m_00[14];
+    u8 m_38[0x18];
+    int m_50;
+    int m_54;
+    int m_58;
+    int m_5C;
+    Val68 *m_60[20]; // ten per player
+    Lbl68 *m_B0[2];
+    Txt68 *m_B8[2];
+    Flag68 *m_C0[2];
+    Flags68 m_C8[2];
+    Cnt68 *m_D8[2];
+    int m_E0[2];
+    int m_E8;
+    int m_EC;
+    int m_F0;
+    int m_F4[2];
+};
+// Which of the HUD's values goes in each of its ten slots
+
+struct Hold68 {
+    char *m_00; // a name
+    u8 m_04[0x5C];
+    Snd68 *m_60;
+};
+struct Menu68 {
+    u8 m_00[0xA80];
+    Hold68 *m_A80;
+    Hold68 *m_A84;
+    u8 m_A88[8];
+    int m_A90;
+    u8 m_A94[4];
+    Dst68 *m_A98;
+    Src68 *m_A9C;
+};
+
+void func_8009A0B0(Hud68 *s, Menu68 *m);
+// The layouts, read as a const array (func_8009A0B0: a load sched2 may move over the stores
+// before it, the mechanism of #940)
+
+typedef void (*Cb68)(int *v, int a, Key68b *k);
+Opt68 *func_800AE8A8(void);
+}
+
+// A square's 64 bits, as the game's asm macro: two nops before the mflo
+#define SQR64(lo, hi, x) \
+    __asm__ volatile("mult %2, %2\n\t" \
+                     "nop\n\t" \
+                     "nop\n\t" \
+                     "mflo %0\n\t" \
+                     "mfhi %1" \
+                     : "=r"(lo), "=r"(hi) \
+                     : "r"(x))
+
+// The GTE's count of leading zeros (or ones)
+#define GTE_LZC(r, x) \
+    __asm__ volatile("mtc2 %1, $30\n\t" \
+                     "nop\n\t" \
+                     "nop\n\t" \
+                     "mfc2 %0, $31" \
+                     : "=r"(r) \
+                     : "r"(x))
+
+// The game's abs, as a macro: sra, xor, subu where GCC's builtin branches
+#define ABS(x) (((x) ^ ((x) >> 31)) - ((x) >> 31))
+
+// As chunk_67's VecSetLength (the same code). The original loads each value
+// into one register and copies it into another ($a1) before its abs, taken in
+// the load's register: the next value read before the previous store into a
+// variable of its own, copied into x and its abs back into that variable (a,
+// b, c). The halving into the function's r, b and a keeps vz's copy, and the
+// call's result through a (r = a = ...) keeps vx's.
+/* The vector scaled to a length of 1 << sh, each component shifted left by
+ * sh and divided by the length (through MathShlDiv when the shift would
+ * overflow). */
+void VecSetLength64(Vector3 *v, int sh) {
+    int n = VecLength64(v);
+    int lim;
+    int x;
+    int r, a, b, c;
+
+    if (n < 0) {
+        n = (u32)n >> 1;
+        r = v->vx >> 1;
+        b = v->vy >> 1;
+        a = v->vz >> 1;
+        v->vx = r;
+        v->vy = b;
+        v->vz = a;
+    }
+    if (n) {
+        lim = 1 << (30 - sh);
+        a = v->vx;
+        x = a;
+        a = ABS(x);
+        if (a < lim) {
+            r = (x << sh) / n;
+        } else {
+            r = a = MathShlDiv(x, sh, n);
+        }
+        b = v->vy;
+        v->vx = r;
+        x = b;
+        b = ABS(x);
+        if (b < lim) {
+            r = (x << sh) / n;
+        } else {
+            r = a = MathShlDiv(x, sh, n);
+        }
+        c = v->vz;
+        v->vy = r;
+        x = c;
+        c = ABS(x);
+        if (c < lim) {
+            r = (x << sh) / n;
+        } else {
+            r = a = MathShlDiv(x, sh, n);
+        }
+        v->vz = r;
+    }
+}
+
+// The high word's copy for the lzc (`addu $v1, $a3, $zero` in the beqz's
+// delay slot) is a register variable in $v1, reused for 33 - z: as a pseudo
+// CSE folds the copy into b (in or before the if, through an inline, OPAQUE).
+// Each other variable is one of the original's registers: l0 the first and
+// third squares' low words and the first carry ($v0), c the second's low word
+// and the low sum ($a2), s0 the first low sum and the second carry ($a1), b
+// the first and third high words and the high sum ($a3), h1 and hs ($v1). The
+// three do { } while (0) give local alloc the original's order (a sweep of
+// all 256 subsets); without any of them it's 12 to 16 off.
+/* The length: a 32-bit square root, the square shifted down to fit. */
+int VecLength(Vector3 *v) {
+    u32 n = 0;
+    int z;
+    u32 l0, h1, s0, k0, hs, b, c;
+
+    SQR64(l0, b, v->vx);
+    SQR64(c, h1, v->vy);
+    s0 = l0 + c;
+    hs = b + h1;
+    do {
+        k0 = s0 < l0;
+    } while (0);
+    do {
+        hs += k0;
+    } while (0);
+    SQR64(l0, b, v->vz);
+    do {
+        c = s0 + l0;
+    } while (0);
+    hs += b;
+    s0 = c < s0;
+    b = hs + s0;
+    if (b) {
+        register u32 t asm("$3") = b;
+
+        GTE_LZC(z, t);
+        t = 33 - z;
+        n = t & ~1;
+        c = (c >> n) | (b << (32 - n));
+        n >>= 1;
+    }
+    return MathSqrt(c) << n;
+}
+
+/* The length: the square root of the 64-bit square. */
+int VecLength64(Vector3 *v) {
+    u32 l, h, l2, h2, h3, s;
+    u32 tl, th;
+    int r;
+
+    SQR64(l, h, v->vx);
+    SQR64(l2, h2, v->vy);
+    s = l + l2;
+    h += h2;
+    h2 = h;
+    l = s < l;
+    h2 += l;
+    SQR64(l, h3, v->vz);
+    tl = s + l;
+    do {
+        h2 += h3;
+    } while (0);
+    s = tl < s;
+    th = h2 + s;
+    if (th) {
+        r = MathSqrt64(tl, th);
+    } else {
+        r = MathSqrt(tl);
+    }
+    return r;
+}
+
+// Written as VecLengthSqShr, with the variables merged as the original's
+// registers: l2 the second low word and the first carry, l the first low
+// word and the second carry, the third low word in a variable of its own.
+// The result is a register variable in $a1 (as VecLength's lzc copy, a
+// workaround: unpinned, combine merges the copy into the sum), copied
+// right after the low sum, and both high sums in do { } while (0).
+/* The squared length, or 0xFFFFFFFF past 32 bits. */
+u32 VecLengthSq(Vector3 *v) {
+    u32 l, h, l2, h2, l3, s, tl;
+    register u32 r asm("$5");
+
+    SQR64(l, h, v->vx);
+    SQR64(l2, h2, v->vy);
+    s = l + l2;
+    do {
+        h += h2;
+        h2 = h;
+    } while (0);
+    l2 = s < l;
+    h2 += l2;
+    SQR64(l3, h, v->vz);
+    tl = s + l3;
+    r = tl;
+    do {
+        h2 += h;
+    } while (0);
+    l = tl < s;
+    h2 += l;
+    if (h2) {
+        r = -1;
+    }
+    return r;
+}
+
+// The variables merged as the original's registers: l the first and third
+// low words, r the second and the result, s the first low sum and the second
+// carry; the third's high word added in do { } while (0).
+/* The squared length shifted right by n, or 0xFFFFFFFF past 32 bits. */
+u32 VecLengthSqShr(Vector3 *v, int n) {
+    u32 l, h0, r, h1, s, hs, k, c;
+
+    SQR64(l, h0, v->vx);
+    SQR64(r, h1, v->vy);
+    s = l + r;
+    hs = h0 + h1;
+    k = s < l;
+    hs += k;
+    SQR64(l, h0, v->vz);
+    c = s + l;
+    do {
+        hs += h0;
+    } while (0);
+    s = c < s;
+    hs += s;
+    r = (c >> n) | (hs << (32 - n));
+    hs >>= n;
+    if (hs) {
+        r = -1;
+    }
+    return r;
+}
+
+Vector3 *VecMulShift(Vector3 *v, int k, int sh) {
+    v->vx = MULSHIFT(v->vx, k, sh);
+    v->vy = MULSHIFT(v->vy, k, sh);
+    v->vz = MULSHIFT(v->vz, k, sh);
+    return v;
+}
+
+Vector3 *VecMulFix32(Vector3 *v, int k) {
+    v->vx = (v->vx * k) >> 12;
+    v->vy = (v->vy * k) >> 12;
+    v->vz = (v->vz * k) >> 12;
+    return v;
+}
+
+Vector3 *VecMulFix(Vector3 *v, int k) {
+    v->vx = MULSHIFT(v->vx, k, 12);
+    v->vy = MULSHIFT(v->vy, k, 12);
+    v->vz = MULSHIFT(v->vz, k, 12);
+    return v;
+}
+
+Vector3 *VecMul(Vector3 *v, int k) {
+    v->vx *= k;
+    v->vy *= k;
+    v->vz *= k;
+    return v;
+}
+
+Vector3 *VecDiv(Vector3 *v, int k) {
+    int x = v->vx / k;
+    int y = v->vy / k;
+    int z = v->vz / k;
+
+    v->vx = x;
+    v->vy = y;
+    v->vz = z;
+    return v;
+}
+
+Vector3 *VecMulToK(Vector3 *d, int k, Vector3 *s) {
+    d->vx = k * s->vx;
+    d->vy = k * s->vy;
+    d->vz = k * s->vz;
+    return d;
+}
+
+Vector3 *VecMulTo(Vector3 *d, Vector3 *s, int k) {
+    d->vx = k * s->vx;
+    d->vy = k * s->vy;
+    d->vz = k * s->vz;
+    return d;
+}
+
+Vector3 *VecDivTo(Vector3 *d, Vector3 *s, int k) {
+    d->vx = s->vx / k;
+    d->vy = s->vy / k;
+    d->vz = s->vz / k;
+    return d;
+}
+
+Vector3 *VecNegTo(Vector3 *d, Vector3 *s) {
+    long x = s->vx;
+    long y = s->vy;
+    long z = s->vz;
+
+    x = -x;
+    y = -y;
+    z = -z;
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
+    return d;
+}
+
+Vector3 *VecAdd(Vector3 *v, Vector3 *a) {
+    long x = v->vx;
+    long y = v->vy;
+    long z = v->vz;
+
+    x += a->vx;
+    y += a->vy;
+    z += a->vz;
+    v->vx = x;
+    v->vy = y;
+    v->vz = z;
+    return v;
+}
+
+Vector3 *VecAddScalar(Vector3 *v, int k) {
+    int x = v->vx + k;
+    int y = v->vy + k;
+    int z = v->vz + k;
+
+    v->vx = x;
+    v->vy = y;
+    v->vz = z;
+    return v;
+}
+
+Vector3 *VecSub(Vector3 *v, Vector3 *a) {
+    long x = v->vx;
+    long y = v->vy;
+    long z = v->vz;
+
+    x -= a->vx;
+    y -= a->vy;
+    z -= a->vz;
+    v->vx = x;
+    v->vy = y;
+    v->vz = z;
+    return v;
+}
+
+Vector3 *VecSubScalar(Vector3 *v, int k) {
+    int x = v->vx - k;
+    int y = v->vy - k;
+    int z = v->vz - k;
+
+    v->vx = x;
+    v->vy = y;
+    v->vz = z;
+    return v;
+}
+
+Vector3 *VecAddTo(Vector3 *d, Vector3 *a, Vector3 *b) {
+    long x = a->vx;
+    long y = a->vy;
+    long z = a->vz;
+
+    x += b->vx;
+    y += b->vy;
+    z += b->vz;
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
+    return d;
+}
+
+Vector3 *VecSubTo(Vector3 *d, Vector3 *a, Vector3 *b) {
+    long x = a->vx;
+    long y = a->vy;
+    long z = a->vz;
+
+    x -= b->vx;
+    y -= b->vy;
+    z -= b->vz;
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
+    return d;
+}
+
+/* The cross product (4.12). */
+Vector3 *VecCrossFix(Vector3 *d, Vector3 *a, Vector3 *b) {
+    d->vx = MULSHIFT(a->vy, b->vz, 12) - MULSHIFT(a->vz, b->vy, 12);
+    d->vy = MULSHIFT(a->vz, b->vx, 12) - MULSHIFT(a->vx, b->vz, 12);
+    d->vz = MULSHIFT(a->vx, b->vy, 12) - MULSHIFT(a->vy, b->vx, 12);
+    return d;
+}
+
+/* The cross product, with sh bits of fraction. */
+Vector3 *VecCrossShift(Vector3 *d, Vector3 *a, Vector3 *b, int sh) {
+    d->vx = MULSHIFT(a->vy, b->vz, sh) - MULSHIFT(a->vz, b->vy, sh);
+    d->vy = MULSHIFT(a->vz, b->vx, sh) - MULSHIFT(a->vx, b->vz, sh);
+    d->vz = MULSHIFT(a->vx, b->vy, sh) - MULSHIFT(a->vy, b->vx, sh);
+    return d;
+}
+
+Vector3 *VecCrossShiftCall(Vector3 *d, Vector3 *a, Vector3 *b, int sh) {
+    VecCrossShift(d, a, b, sh);
+    return d;
+}
+
+/* The dot product (4.12). */
+int VecDotFix(Vector3 *a, Vector3 *b) {
+    int r = MULSHIFT(a->vx, b->vx, 12) + MULSHIFT(a->vy, b->vy, 12);
+
+    r += MULSHIFT(a->vz, b->vz, 12);
+    return r;
+}
+
+/* The dot product, with sh bits of fraction. */
+int VecDotShift(Vector3 *a, Vector3 *b, int sh) {
+    return MULSHIFT(a->vx, b->vx, sh) + MULSHIFT(a->vy, b->vy, sh) + MULSHIFT(a->vz, b->vz, sh);
+}
+
+/* The cross product. */
+Vector3 *VecCross(Vector3 *d, Vector3 *a, Vector3 *b) {
+    d->vx = a->vy * b->vz - a->vz * b->vy;
+    d->vy = a->vz * b->vx - a->vx * b->vz;
+    d->vz = a->vx * b->vy - a->vy * b->vx;
+    return d;
+}
+
+Vector3 *VecShr(Vector3 *v, int k) {
+    int x = v->vx >> k;
+    int y = v->vy >> k;
+    int z = v->vz >> k;
+
+    v->vx = x;
+    v->vy = y;
+    v->vz = z;
+    return v;
+}
+
+Vector3 *VecShl(Vector3 *v, int k) {
+    int x = v->vx << k;
+    int y = v->vy << k;
+    int z = v->vz << k;
+
+    v->vx = x;
+    v->vy = y;
+    v->vz = z;
+    return v;
+}
+
+Vector3 *VecShlTo(Vector3 *d, Vector3 *s, int k) {
+    long x = s->vx;
+    long y = s->vy;
+    long z = s->vz;
+
+    x <<= k;
+    y <<= k;
+    z <<= k;
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
+    return d;
+}
+
+Vector3 *VecShrTo(Vector3 *d, Vector3 *s, int k) {
+    long x = s->vx;
+    long y = s->vy;
+    long z = s->vz;
+
+    x >>= k;
+    y >>= k;
+    z >>= k;
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
+    return d;
+}
+
+int VecEqual(Vector3 *a, Vector3 *b) {
+    return a->vx == b->vx && a->vy == b->vy && a->vz == b->vz;
+}
+
+int VecNotEqual(Vector3 *a, Vector3 *b) {
+    return a->vx != b->vx || a->vy != b->vy || a->vz != b->vz;
+}
+
+SVECTOR *SVecAdd(SVECTOR *v, SVECTOR *a) {
+    int x = v->vx;
+    int y = v->vy;
+    int z = v->vz;
+
+    x += a->vx;
+    y += a->vy;
+    z += a->vz;
+    v->vx = x;
+    v->vy = y;
+    v->vz = z;
+    return v;
+}
+
+SVECTOR *SVecAddTo(SVECTOR *d, SVECTOR *a, SVECTOR *b) {
+    int x = a->vx;
+    int y = a->vy;
+    int z = a->vz;
+
+    x += b->vx;
+    y += b->vy;
+    z += b->vz;
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
+    return d;
+}
+
+SVECTOR *SVecSubTo(SVECTOR *d, SVECTOR *a, SVECTOR *b) {
+    int x = a->vx;
+    int y = a->vy;
+    int z = a->vz;
+
+    x -= b->vx;
+    y -= b->vy;
+    z -= b->vz;
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
+    return d;
+}
