@@ -43,27 +43,11 @@ void PosFromVec_07(SVECTOR *out, Vector3 *in); // this chunk's copy of anim.h's 
     GTE_CTC2(0, 6); \
     GTE_CTC2(0, 7)
 
-#ifdef NON_MATCHING
-/* Registers (3 aligned since group D98: the height pinned to $v1 and loaded into it in
- * both arms, the second arm's age a block-local, the join's values written into the
- * pinned h, w and z, lens and the matrix address pinned to $v0, the OT and packet loads
- * out of their do, w no longer pinned, five older workarounds dropped. Left: the spilled n's 0 stored before the CTC2s
- * (after them, n's shorter life puts it ahead of i in global alloc's order and the two
- * swap $s3/$s4).
- * 45 aligned since group D81: the tag and the second sprite's 0x200000 in
- * variables of their own, m and the Z scale's h pinned, the second arm's height summed
- * into its load's variable and scaled into scale; see the write-up. 59 aligned since group D79: the ramps' c and w pinned to $a3, so d takes
- * $a2, and the colour a variable of its own pinned to $v1. Left there: the height's
- * d->m_b load and sum in $v1 (ours $a0/$a2) and its scaled value in scale's $t2, the
- * first arm's last MULSHIFT's registers, m's $v0 and the 0x9000000 constant's.
- * 81 aligned, 95 by position since group D73: three more do-whiles and
- * the second sprite's corners in the original's order; 89 and 108 since group D70:
- * q0 a register of its own, the saved registers in the original's order; 98 and 147 since group D19,
- * the Z scale factors in ParticlesDrawStreaks' shape and a pin; 104 and 153
- * before; 105 and 269, one instruction long, before group 1z; 172 aligned before
- * group 1x's greedy sweep). The particles have the original's $fp, cz is spilled and
- * len and the OT have $t8/$t9 as there (docs/matching/issue-8-langimg-chunk07.md,
- * groups 1s, D70, D73 and D98). */
+/* Matched in group D103 after many rounds of register work (groups 1p-1am, D19-D98 in
+ * docs/matching/issue-8-langimg-chunk07.md): the pins, do-whiles and reused variables
+ * below each give one of the original's registers or orders; each comment names its
+ * group. The particles have the original's $fp, cz and n are spilled and len and the OT
+ * have $t8/$t9 as there. */
 extern "C" u8 *D_800CC030[]; // the sprites: uv0 and clut, uv1 and tpage, uv2, uv3
 
 #define GTE_DPCS() __asm__ volatile("nop\n\tnop\n\t.word 0x4A780010")
@@ -103,11 +87,13 @@ void ParticlesDraw(Particles *ps) {
     u8 **spr;
 
     ParticlesDrawLines(ps);
-    i = 100;
     if (ps->m_streaks) {
         ParticlesDrawStreaks(ps);
         return;
     }
+    // After the if (group D103): i's life one insn shorter (179), so with n's 154 it stays
+    // ahead of n in global alloc's order. reorg still moves it into the branch's delay slot.
+    i = 100;
     e = ps->m_items;
     cam = gCamera;
     // The matrix address pinned to $v0 as well (group D98; the do { } while (0) group D73
@@ -136,12 +122,12 @@ void ParticlesDraw(Particles *ps) {
     ot -= 50;
     GTE_CTC2(0, 5);
     GTE_CTC2(0, 6);
-    // Here rather than after the CTC2s: n's longer life puts it after i in global
-    // alloc's order, so i takes $s3 and the sprite's words $s5-$s7 as in the
-    // original (group D70).
-    n = 0;
     GTE_CTC2(0, 7);
     GTE_CTC2(0, 28);
+    // After the CTC2s, where the original stores the spilled n's 0. Its life (154 insns with
+    // the barrier after the loop) keeps it after i in global alloc's order, so i takes $s3
+    // and the sprite's words $s5-$s7 as in the original (groups D70, D98 and D103).
+    n = 0;
     spr = D_800CC030;
     last = 0;
     for (; i != 0; e++, i--) {
@@ -320,12 +306,12 @@ void ParticlesDraw(Particles *ps) {
         }
         n++;
     }
+    // A workaround (group D103): an empty asm, which emits nothing, makes n's life one insn
+    // longer (153 to 154), so its global-alloc priority (779) stays below i's (782)
+    DELAY_SLOT_BARRIER();
     gPacketNext = (u8 *)p;
     ps->m_drawn = n;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_07", ParticlesDraw);
-#endif
 
 /* The particles drawn as lines (LINE_F2, white) from their position to
  * their last one, through the camera; the count drawn in m_drawn. Written

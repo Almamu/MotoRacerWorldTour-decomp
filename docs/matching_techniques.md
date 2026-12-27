@@ -7855,6 +7855,16 @@ compiled with the chunks' own cc1plus flags:
   last use comes first gets `$s0`. Defining a value later (reading a field
   into its local just before it's needed rather than at the top) moves it
   up.
+- **A one-insn live-length window: an empty asm.** When a statement must
+  stay where it is (its store's place) and the priority is off by a
+  hair, `DELAY_SLOT_BARRIER()` (match.h's empty `__asm__ volatile("")`,
+  no code) where the value is live adds one RTL insn to its life.
+  chunk_07's `ParticlesDraw` (group D103): the spilled `n`'s `n = 0`
+  after the CTC2s (the original's store) gave it 153 insns, priority
+  `2*6/153` above `i`'s `2*7/180`; `i = 100` after the `if` (179, reorg
+  still puts it in the branch's delay slot) and one barrier after the
+  loop (n 154: 779 below i's 782) matched. Work out the window from the
+  integer lives first (`tools/regprio.py`): here it was one insn wide.
 - **A second loop's variables of its own.** chunk_33's `func_800544A8`
   walks the bikes twice with one `b` and one `i`; each then lives across
   both loops and their saved registers came in another order. The inner
