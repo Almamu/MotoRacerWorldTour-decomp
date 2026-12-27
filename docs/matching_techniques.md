@@ -7665,6 +7665,26 @@ insn), the `sll` is first, as the original's. Either alone was worse
   (`zc = f->m_uv23; ... zc = (u32)zc >> 16;`, `zc` being the clamp's
   `$v1`), the value is allocated with the global, after local alloc.
   chunk_62's `AnimDrawKind0` (group D97, 4 aligned to matching).
+- **A global kept off the asm outputs' register: pin it.** A variable
+  set in both arms of an `if` and read after the join is a global
+  pseudo, so local alloc places each arm's asm outputs (a `MULSHIFT`'s
+  result and temporary) first, in the lowest free registers, and the
+  variable can't have those over its life. When the original keeps it
+  in the register an arm's asm output would take, pin it (`register int
+  h asm("$3")`): the asm's outputs then skip it. A block-local for an
+  asm input in that arm (`int a2 = age - d->m_mid;`) makes local alloc
+  give the input a register of its own, and an earlyclobber output
+  skips that one too. chunk_07's `ParticlesDraw` (group D98, 45 to 39
+  aligned with both).
+- **Reuse a pinned variable where the original's register says so.**
+  Once a variable is pinned, values the original keeps in its register
+  later can be written into it: `ParticlesDraw`'s product and half width
+  into the pinned height (`h = scale * h; scale = h >> 15; h = w >> 1;`),
+  the screen position into the pinned ramp width (`GTE_MFC2(w, 14)`),
+  the depth into the OT depth's variable (set twice, so global). Each
+  write to a hard register also orders it after the reads of the old
+  value, which kept the half width's `sra` below the product's `mflo`
+  (group D98, 39 to 13 aligned).
 - **A macro's `do { } while (0)` weighs its temporaries.** GCC counts
   the `do` as a loop, so the references inside a macro written that way
   weigh as a loop's. chunk_55's `ADD_PRIM55` (the lwl/swl link, two

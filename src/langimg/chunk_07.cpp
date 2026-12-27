@@ -44,7 +44,11 @@ void PosFromVec_07(SVECTOR *out, Vector3 *in); // this chunk's copy of anim.h's 
     GTE_CTC2(0, 7)
 
 #ifdef NON_MATCHING
-/* Registers (45 aligned since group D81: the tag and the second sprite's 0x200000 in
+/* Registers (39 aligned since group D98: the height pinned to $v1 and loaded into it in
+ * both arms, the second arm's age a block-local; both arms then match, and what is left
+ * is the join's ws in $a3 (tied to the pinned w; the original's $v1, after the scale's
+ * mflo) and sxy/sz after it, the prologue's lens/gOtBuffer registers and n's store.
+ * 45 aligned since group D81: the tag and the second sprite's 0x200000 in
  * variables of their own, m and the Z scale's h pinned, the second arm's height summed
  * into its load's variable and scaled into scale; see the write-up. 59 aligned since group D79: the ramps' c and w pinned to $a3, so d takes
  * $a2, and the colour a variable of its own pinned to $v1. Left there: the height's
@@ -113,9 +117,7 @@ void ParticlesDraw(Particles *ps) {
     do {
         GTE_SET_ROT_VA(&cam->m_view);
     } while (0);
-    do {
-        lens = cam->m_lens;
-    } while (0);
+    lens = cam->m_lens;
     k = lens->m_1C << 16;
     {
         // The Z scale factors in ParticlesDrawStreaks' shape (the `<< 11` first), with a
@@ -145,11 +147,15 @@ void ParticlesDraw(Particles *ps) {
     GTE_CTC2(0, 28);
     spr = D_800CC030;
     last = 0;
-    for (; i != 0; i--, e++) {
+    for (; i != 0; e++, i--) {
         ParticleDef *d;
         int dbl;
         u_long *q, *p0, *q0;
-        int ws, scale, flag, age, h, sxy, sz, x, y, z, lim;
+        int scale, flag, age, y, z, lim;
+        // The height pinned to the original's $v1 (a workaround, group D98): with $v1 taken
+        // over the second arm's MULSHIFT, its result and temporary take the original's
+        // $a0/$a2, and e (which the temporary's $a2 conflicts with) the original's $t0
+        register int h asm("$3");
         // Workarounds (group D79): the ramps' c and w pinned to the original's $a3. Free,
         // w prefers $a2 (its sra's) and d, which conflicts with it, skipped $a2 for $a3
         // (prune_preferences); with both pinned d takes the original's $a2 (81 to 66
@@ -231,9 +237,16 @@ void ParticlesDraw(Particles *ps) {
         } while (0);
         {
             int fb = (col >> 12) & 0xFF0;
-            int fg = (col >> 4) & 0xFF0;
-            int fr = (col << 4) & 0xFF0;
+            int fg;
+            int fr;
 
+            // A workaround (group D98): fg's shift and fr in a do { } while (0) and fg's
+            // mask after it, for the original's order (sra, sll, and fr's mask first)
+            do {
+                fg = col >> 4;
+                fr = col << 4 & 0xFF0;
+            } while (0);
+            fg &= 0xFF0;
             GTE_CTC2(fr, 21);
             GTE_CTC2(fg, 22);
             GTE_CTC2(fb, 23);
@@ -251,30 +264,40 @@ void ParticlesDraw(Particles *ps) {
         if (age < d->m_mid) {
             c = MULSHIFT(e->m_a.m_step[0], age, e->m_a.m_shift[0]);
             w = scale * (d->m_a[0] + c) >> 15;
-            h = d->m_b[0] + MULSHIFT(e->m_b.m_step[0], age, e->m_b.m_shift[0]);
+            // loaded into the pinned h, so the MULSHIFT's result takes $a0 (group D98)
+            h = d->m_b[0];
+            h += MULSHIFT(e->m_b.m_step[0], age, e->m_b.m_shift[0]);
         } else {
-            age -= d->m_mid;
-            c = MULSHIFT(e->m_a.m_step[1], age, e->m_a.m_shift[1]);
+            // The age past the middle a block-local (group D98): local alloc gives it
+            // $a1, so the last MULSHIFT's temporary (an earlyclobber, a1 an input dying
+            // there) skips $a1 for the original's $a2
+            int a2 = age - d->m_mid;
+
+            c = MULSHIFT(e->m_a.m_step[1], a2, e->m_a.m_shift[1]);
             w = scale * (d->m_a[1] + c) >> 15;
             // the sum into the load's variable, and the scaled height into scale (group D81): the
             // step and shift take the original's $t7 and $s1, the scaled value scale's $t2
             h = d->m_b[1];
-            h += MULSHIFT(e->m_b.m_step[1], age, e->m_b.m_shift[1]);
+            h += MULSHIFT(e->m_b.m_step[1], a2, e->m_b.m_shift[1]);
         }
-        scale = scale * h >> 15;
-        ws = w >> 1;
-        GTE_MFC2(sxy, 14);
-        GTE_MFC2(sz, 19);
-        y = sxy >> 16;
-        GTE_MTC2(sz, 17);
-        GTE_MTC2(sz, 18);
-        x = (short)sxy;
+        // The variables reused (group D98), as the original's registers show: the product
+        // and the half width in the pinned h ($v1), the screen position and its x in w
+        // ($a3), the depth in z ($a2, where the OT's z goes)
+        h = scale * h;
+        scale = h >> 15;
+        h = w >> 1;
+        GTE_MFC2(w, 14);
+        GTE_MFC2(z, 19);
+        y = w >> 16;
+        GTE_MTC2(z, 17);
+        GTE_MTC2(z, 18);
+        w = (short)w;
         GTE_AVSZ3();
         {
-            int x0 = (x - ws) & 0xFFFF;
+            int x0 = (w - h) & 0xFFFF;
             int y0 = (y - scale) << 16;
             int a = x0 | y0;
-            int x1 = (x + ws) & 0xFFFF;
+            int x1 = (w + h) & 0xFFFF;
             int b = x1 | y0;
             int y1 = y << 16;
             int cc = x1 | y1;
