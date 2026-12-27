@@ -145,10 +145,6 @@ $(HEAP_LARGEST): $(call gcc_dir,2.95.2-psx)/cc1
 # _CFLAGS, _G and _MASPSXFLAGS replace its library's or target's, the same way.
 # The game's files all take langimg_CFLAGS (the -G0 ones langimg_G0_CFLAGS) but
 # these (docs/source_files.md, "One command line", has the survey):
-# - the Cobjet file (chunk_02a, 02d) with unsplit addresses (its middle,
-#   chunk_02c, doesn't match unsplit yet);
-langimg.chunk_02a_CFLAGS := $(langimg_CFLAGS) -mno-split-addresses
-langimg.chunk_02d_CFLAGS := $(langimg_CFLAGS) -mno-split-addresses
 # - without GCSE: SceneBindPages (chunk_22b, in the scene's file, chunk_18),
 #   func_80059CD4 (chunk_36b), the eased value (chunk_45b, a file of its own)
 #   and the drawing code's tail (chunk_54c, in chunk_52a's file);
@@ -186,9 +182,7 @@ langimg.chunk_33_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=$(
 # The externs each file of the game reaches through $gp (maspsx's --small-externs:
 # ASPSX knew their sizes, maspsx is told; docs/decomp.md, "Linking"). Not compiler flags.
 # A file not listed reaches none.
-langimg.chunk_02a_SMALL := gCobjetAngleLast,gCobjetMatrixDepth
-langimg.chunk_02c_SMALL := gCobjetAngleLast
-langimg.chunk_02d_SMALL := gCobjetAngleLast,gCobjetMatrixDepth,D_800CA778
+langimg.chunk_02a_SMALL := gCobjetAngleLast,gCobjetMatrixDepth,D_800CA778
 langimg.chunk_03_SMALL := D_800C4988,gFrustumRefs
 langimg.chunk_07_SMALL := gRandomFractionNext,gRandomFractionsRefs
 langimg.chunk_18_SMALL := D_800C4D88,gSceneKeyTaken,D_800C4D9C
@@ -349,8 +343,6 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/lib/cdaudio/langimg/chunk_01b.o \
 	$(BUILD)/langimg/src/langimg/chunk_02.o \
 	$(BUILD)/langimg/src/langimg/chunk_02a.o \
-	$(BUILD)/langimg/src/langimg/chunk_02c.o \
-	$(BUILD)/langimg/src/langimg/chunk_02d.o \
 	$(BUILD)/langimg/src/langimg/chunk_03.o \
 	$(BUILD)/langimg/src/langimg/chunk_07.o \
 	$(BUILD)/langimg/src/langimg/chunk_08.o \

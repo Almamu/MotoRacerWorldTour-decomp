@@ -98,7 +98,6 @@ What's left, each a `<chunk>_CFLAGS` line on top of the default:
 
 | Source | Its flags | Why |
 | --- | --- | --- |
-| chunk_02a, chunk_02d (the Cobjet file) | `-mno-split-addresses` | `CobjetAnglesClear`, `CobjetAnglesCached`, `CobjetDrawTree` change split; the file's middle, chunk_02c, matches split but not yet unsplit (below) |
 | chunk_22b (`SceneBindPages`) | `-fno-gcse` | part of the scene's file, chunk_18 (below) |
 | chunk_36b (`func_80059CD4`) | `-fno-gcse` | chunk_34 to 36c's files aren't bounded yet |
 | chunk_45b (the eased value) | `-fno-gcse` | `func_8006BBC4` changes with GCSE; a file of three functions |
@@ -115,7 +114,7 @@ aligned by hand (their `.rodata` starts 4 bytes off 8). Each file's
 is per file too: ASPSX learnt a symbol's size as it went, and one list for the
 whole game changes 35 objects.
 
-The survey (`tools/flagtest.py` on every source, before chunk_71 joined chunk_70b and chunk_54c matched with split addresses):
+The survey (`tools/flagtest.py` on every source, before chunk_71 joined chunk_70b, chunk_02c and 02d joined chunk_02a and chunk_54c matched with split addresses):
 
 | File | none | M | W | M W | +`-fno-gcse` | +`-mno-split-addresses` | +`-fno-expensive-optimizations` | +`-fno-cse-follow-jumps` | +`-G1024` |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -196,8 +195,7 @@ The survey (`tools/flagtest.py` on every source, before chunk_71 joined chunk_70
 
 Every game chunk here is GCC 2.91.66, built with the game's flags ("One
 command line" above). A part that needs
-other flags is a separate object: `-mno-split-addresses` (chunk_02a, 02d),
-`-fno-gcse` (22b, 36b). A file's code reads its own
+other flags is a separate object: `-fno-gcse` (22b, 36b). A file's code reads its own
 literals and tables (tools: the functions reading each data address, from
 the linked ELF's `lui` pairs and `$gp` offsets), and a `.rodata` run used by
 two chunks' functions joins them.
@@ -208,7 +206,7 @@ two chunks' functions joins them.
 | 0x80013764-0x80014CB8 | the sound's handles | 0x800C48D0-0x800C4900 (the colours, `"Null handle"`) | colours | lib/sound chunk_01 (`-G0`) |
 | 0x80014CB8-0x80015798 | the CD audio library | `.data`, `.bss` | a library (docs/libraries.md) | lib/cdaudio chunk_01b |
 | 0x80015798-0x80015EAC | UiList | 0x800C4900-0x800C493C (`D_800C4938` in it) | before the Cobjet file's data, without colours: its own file or that file's head | chunk_02 |
-| 0x80015EAC-0x800188CC | CName, Cobjet and the matrix stack | 0x800C493C-0x800C4988 (the angles, the vtables of CobjetInterface, CobjetCameraMotion, CobjetLightMotion and Cobjet); .sbss 0x800CA350-0x800CA7D0 | the vtables; `func_80018814` (static initializer), the two destructors they point at, then `MatRotationSV`, a deferred inline (called only from 0x800162CC-0x800166A8, the old chunk_02b) | chunk_02a (was chunk_02a, GCC 2.95.2 before, and chunk_02b), chunk_02c (split addresses: its one function changes without them) and chunk_02d (was chunk_02d and chunk_03's head): 02a and 02d with GCC 2.91.66 `-mno-split-addresses -fmove-all-movables -fwritable-strings` |
+| 0x80015EAC-0x800188CC | CName, Cobjet and the matrix stack | 0x800C493C-0x800C4988 (the angles, the vtables of CobjetInterface, CobjetCameraMotion, CobjetLightMotion and Cobjet); .sbss 0x800CA350-0x800CA7D0 | the vtables; `func_80018814` (static initializer), the two destructors they point at, then `MatRotationSV`, a deferred inline (called only from 0x800162CC-0x800166A8, the old chunk_02b) | chunk_02a (was chunk_02a, GCC 2.95.2 before, chunk_02b, chunk_02c, chunk_02d and chunk_03's head) |
 | 0x800188CC-0x8001F10C | the texts, sequences, dashboard, collisions, track, frustum | `.rodata` 0x800B7298-0x800B72D8 (chunk_03's jump tables); 0x800C4988 (03), 0x800C498C (04); .sbss 0x800CA7D0-0x800CA960 | `FrustumStaticInit` ends the file; nothing before it marks a file's end or start (no static initializer, inline copy or colours, and none of chunk_03 to 05 has `.sbss` of its own), and each family runs across the old 8 KB cuts: `SeqStart` ends chunk_03 and `SeqStep` starts chunk_04, `TrackHasGates` ends chunk_04 and `TrackReset` starts chunk_05, `FrustumSetView` ends chunk_05 and `FrustumSetup` starts chunk_06. All four build with `-fmove-all-movables -fwritable-strings` (chunk_05 and 06 had only the first: the second changes nothing there). One file, as the old chunk_58 to 60 are | chunk_03 (was chunk_03's tail, from `CobjetTextAlign`, chunk_04, chunk_05 and chunk_06's head) |
 | 0x8001F10C-0x80021154 | particles and skid marks | 0x800C4994-0x800C4D18; .sbss 0x800CA960-0x800CAB68 | `RandomFractionsInit`, then `PosFromVec_07` (a deferred inline) | chunk_07 (was chunk_06's tail, chunk_07, 07b and 07c), split addresses and `-fmove-all-movables` |
 | 0x80021154-0x80022D20 | the rider's animation | none | ends with `MatRotationSV_08` and `PosFromVec_08`, deferred inlines called from 0x80022338-0x80022564 | chunk_08 (was chunk_08's head; split addresses: `RiderAnimRide` changes without them) |
@@ -243,8 +241,8 @@ parts' flags (`tools/flagtest.py`):
 
 | Part | Its flags | The file's others | Which it looks like |
 | --- | --- | --- | --- |
-| chunk_02c (`CobjetAnglesCache`) | split addresses | chunk_02a and 02d unsplit (they change with split addresses: `CobjetAnglesClear`, `CobjetAnglesCached`, `CobjetDrawTree`) | the C's form: inside the Cobjet file (between the old chunk_02b, which calls the file's `MatRotationSV`, and chunk_02d); it reaches the angle table through a scalar alias already. Not matched unsplit yet: there both tables' addresses fold into `sym(reg)` stores (combine puts a symbol used once into its one use: the struct copy and the store), where the original builds each with `la` and `addu`. Returning the angle slot (`return a;`, a second use) gives the first; the objects' only came with a dead `p = &gCobjetAngleObjects[gCobjetAngleLast];` before the `if` (the symbol's register then lives across the branch), which isn't the original's form either |
-| chunk_02 (UiList) | split addresses (`func_80015E04` changes without) | the Cobjet file unsplit | another file: its data (0x800C4900-0x800C493C) comes before the Cobjet file's, without colours, and its flags differ |
+| chunk_02c (`CobjetAnglesCache`) | split addresses | chunk_02a and 02d unsplit (they changed with split addresses: `CobjetAnglesClear`, `CobjetAnglesCached`, `CobjetDrawTree`) | the C's form: matched the other way, the whole file with split addresses, one object (chunk_02a). The three functions that wanted unsplit addresses reach the angle cache's tables and the matrix stack through small declarations of them (`gCobjetAngleObjectsSmall`, `gCobjetAnglesSmall`, `gCobjetMatrixStackSmall` in cobjet.h, as `CobjetAnglesCache` already reached the angles): an entry's address is then one `la` after the index's load, as the original has it |
+| chunk_02 (UiList) | split addresses (`func_80015E04` changes without) | the Cobjet file unsplit (split since) | another file: its data (0x800C4900-0x800C493C) comes before the Cobjet file's, without colours |
 | chunk_06's tail (the particles: `ParticlesReset`, `ParticlesEmit`, `ParticlesStep`) | split addresses | chunk_07 and 07c unsplit (`SkidMarksCull`, `RandomFractionsInit` change with split) | the C's form: matched split, one object (chunk_07). `SkidMarksCull`'s racer and `RandomFractionsInit`'s table are declared small (`gFrustumSmall`, the particles' `gRandomFractionsSmall`), so each address is one `la` |
 | chunk_07b (`SkidMarksDrawSeen`) | split addresses, no `-fmove-all-movables` | chunk_07, 07c | the C's form: matched with the flag, its restart a loop made of a `goto` (loop.c hoisted `&p->m_marks` out of the `for (;;)`), one `do { } while (0)` fewer |
 | chunk_12b (`MotoGroundDrag`) | `-fno-gcse` | the bike file: six of chunk_09's functions, 13 of the old chunk_10's, ... change with it | the C's form: matched with GCSE on, one object (chunk_09). The second test's flags read through `b->m_motor` again (PRE copies `mo` for it, the field's load stays), and `still`'s `b->m_29A = 0` before its read of the motor (a store kills the load for PRE) |
