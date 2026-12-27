@@ -311,9 +311,9 @@ void CobjetDrawPrim(CobjetModel *o, MATRIX *m);
 int CobjetDrawTree(CobjetModel *o, MATRIX *parent, int hidden); // whether it was drawn
 void CobjetListDraw(CobjetList *l, int start, int n);
 void CobjetScreenPosition(MATRIX *view, Cobjet *o, long *sxy);
-void func_8007C354(int *model, MATRIX *m);
-void func_80079DC0(int *model, MATRIX *m);
-void func_8007A198(int *model, MATRIX *m);
+void ModelDraw(int *model, MATRIX *m);
+void ModelDrawSprite(int *model, MATRIX *m);
+void ModelDrawCopies(int *model, MATRIX *m);
 // A text's (CobjetText, as words): drawn at (x, y) when on screen, in the
 // colour page (halved), as letters (kind 1: plain, shadowed, boxed, blinking,
 // or typed out) or as its item (a sprite, framed for its kind 6, or a list of

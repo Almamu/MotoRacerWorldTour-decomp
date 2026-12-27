@@ -206,13 +206,13 @@ are shared).
 The flag can apply to part of a chunk only: chunk_52's mesh drawers keep
 their packet tags and masks in saved registers (with the flag all six
 matched), but the flag breaks chunk_52's matched `DisplayDrawAreas`, whose
-`%hi` it hoists. The chunk was cut at `func_8007A198`, the first of them,
+`%hi` it hoists. The chunk was cut at `ModelDrawCopies`, the first of them,
 into chunk_52b with the flag (`config/langimg.yaml`, the Makefile), as
 chunk_02 was cut for its compiler.
-chunk_54 was cut the same way at `func_8007F000` into chunk_54b: its drawing
+chunk_54 was cut the same way at `EnvMapSetMatrix` into chunk_54b: its drawing
 loops need split addresses and the flag (without the flag a mask the original
 keeps in a register is folded away; without split addresses a scratchpad
-constant is folded into an address), and `func_8007F000` needs unsplit
+constant is folded into an address), and `EnvMapSetMatrix` needs unsplit
 addresses. So does `ModelEnvMapUVs` before it (the same sprite matrix, made
 the light colour matrix): its matrices' pointers only match with
 `-mno-split-addresses`, so chunk_54b started there. (They were one original
@@ -3598,7 +3598,7 @@ shows what was rolled.
   = (m->m_2A0 * 2 + v) / 3;` (chunk_42's `func_800663AC`, 29 to 8
   aligned; `* 8` in the read's statement, 11; `v * 8` in the sum, 23).
 - **A value split into more statements to raise its priority.**
-  chunk_52b's `func_8007A198` computes each position's offset from the
+  chunk_52b's `ModelDrawCopies` computes each position's offset from the
   camera, `(pp->vx - cx) >> 5`, for the next copy while the GTE turns
   this one, so `x`, `y` and `z` live across the whole loop. As one
   expression each, global alloc gives the loop's pointers the low
@@ -4027,7 +4027,7 @@ shows what was rolled.
   each in a `do`: 34 to 31 aligned).
   When the original's last argument of the first call is a global's copy
   (`addu $a0, $s0, $zero` in the delay slot) and ours sets it first, pass
-  the global as the inline's parameter: chunk_52's `func_80079AE4`
+  the global as the inline's parameter: chunk_52's `GteSetViewMatrix`
   matched with the three calls as `Comp52(D_800C8868, m, &t); s = &t;`
   (5 off to 0), where a local read of the camera before them, in a
   `do { } while (0)` or not, scheduled `$a0` ahead of the other arguments.
@@ -4082,7 +4082,7 @@ shows what was rolled.
   otherwise right, one more use of the other pseudo flips them; for a
   pointer only read by an asm, splitting the asm in two (the same
   instructions, the operand in each) is that use. chunk_52b's
-  `func_8007A198`'s light matrix (a workaround, commented: 10 off to
+  `ModelDrawCopies`'s light matrix (a workaround, commented: 10 off to
   matching).
 - **How a subtraction is associated.** `x - 10 - y` folds to
   `x - (y + 10)`; `x - (10 + y)` gives the original's `addiu -10`, `subu`
@@ -4234,7 +4234,7 @@ D71d).
   stack slot that takes a register's value at a loop's exit (`sw $t6,
   0x48($sp)` after the loop, the loop stepping `$t6`) is a variable
   assigned the loop's pointer there, not the pointer itself: a spilled
-  pseudo has no register anywhere. chunk_52b's `func_8007A198` fills the
+  pseudo has no register anywhere. chunk_52b's `ModelDrawCopies` fills the
   scratchpad in two loops and keeps the end in that slot; written with
   one `d` through both loops, `d` took a saved register for the whole
   function (226 off). With `e` for the first loop, `d = e;`, `f = d` for
@@ -4968,7 +4968,7 @@ D71d).
 - **A macro's `do { } while (0)`.** A bare `asm` macro turned into
   `do { asm(...); } while (0)` moves registers the way the permuter's
   `do { } while (0)` finds do. chunk_52's `GTE_SET_ROT_V` wrapped like
-  that put `func_80079DC0`'s camera in the original's register (38 to 16
+  that put `ModelDrawSprite`'s camera in the original's register (38 to 16
   off with the rest, wave 3). Try it on a parked function's `asm` macros
   first.
 - **Keep an address out of a branch's delay slot.** The first scheduling
@@ -6558,7 +6558,7 @@ three first. Moving the three reads into the same `do` (after the ctc2s)
 gave the original's order, 126 instructions again and 22 by position (group
 1y). The same function's lens took `$v0` only with the Z scale's 1.5 half
 in a variable of its own (`int h = l->m_14 << 14; zsf3 = num / ((l->m_14 <<
-15) + h);`, as chunk_52b's matched `func_8007A198`). A `* 0x1800` that
+15) + h);`, as chunk_52b's matched `ModelDrawCopies`). A `* 0x1800` that
 GCC builds as `(x * 3) << 11` where the original has `sll 12`, `sll 11`,
 `addu` is the same pattern: `int h = p->m_14 << 11; a = num / ((p->m_14 <<
 12) + h);` (chunk_58's `func_80085284`, from chunk_52's `DisplayDrawArea`;
@@ -6967,7 +6967,7 @@ chunk_43's `func_80068B60`, chunk_06's `ParticlesEmit`, chunk_16's
 life stretched over the insns next to it (so that sched2 has room), and
 gives it a register none of them use. A value with one reference (an
 asm's unused output, a remainder) goes last, so it takes what its
-neighbours leave: chunk_52's `func_80079DC0` has its last `MULSHIFT`
+neighbours leave: chunk_52's `ModelDrawSprite` has its last `MULSHIFT`
 right before `GTE_SET_ROT_VA`, whose `$v1`/`$a0` clobbers then reached the
 `MULSHIFT`'s unused temporary, which took `$a3` for the original's `$v1`
 (found by clobbering one register at a time: with `$4` alone it took
@@ -8061,7 +8061,7 @@ compiled with the chunks' own cc1plus flags:
 - **Local alloc uses the same priority.** Two values that live within one
   basic block are local alloc's, not global's, and it orders them by the
   same `floor_log2(refs) * refs / length` (the `-dl` dump's "in block N"
-  pseudos). chunk_52's `func_80079AE4` had the camera (3 references over
+  pseudos). chunk_52's `GteSetViewMatrix` had the camera (3 references over
   8 insns) behind the translation's address (3 over 4), which took `$s0`;
   the camera read in a `do { } while (0)` counts its set twice (4 over 9)
   and takes `$s0` (9 off to 5).
@@ -9284,7 +9284,7 @@ two (or two merged into one).
 |---|---|---|
 | `STORE_UNALIGNED(p, v)` | A store to an unaligned address through the assembler's `usw` macro: GCC sees one opaque instruction and can't schedule anything between or across it. | `LzssDecompress`: in C (a packed struct), GCC moves the loop counter's decrement before the store. The game's own LZ unpacker (chunk_71's `LzssDecompress`) is the same loop and matched the same way. |
 | `DELAY_SLOT_BARRIER()` | An empty `asm`: no instruction, but neither the scheduler nor reorg moves insns across it. | `RndFaceOnScreen` (chunk_65): the `return 1` after the last test stays in the `jr`'s slot, the branch's slot a `nop`, as the original's. `RndSplitEdge`, `RndSubdivTri`: the first statements stay after the prologue's stores; `RndSubdivQuad`: the last stores before the epilogue's loads. chunk_04's `CollPosMove` (group D23): the first call's arguments after all ten saves (7 to 4 aligned); the parameters' copies are emitted before the body, so they still move up among the saves, and copying them into locals after the barrier gives the original's prologue; matched (group D23b) with `t` copied behind `OPAQUE` and `v` pinned to the original's `$s5` with no `OPAQUE` (Register allocation, "A pinned copy of a parameter that doesn't take"). |
-| `OPAQUE(x)` | An empty `asm` that reads and writes `x`: GCC no longer knows what it holds. | chunk_55's `FontTextWidth`: the string's copy out of `$a1` at the entry (Register allocation, "A parameter copied out of its register at entry"); chunk_52's `func_80079DC0`: an insn of its own between two neighbours ("An insn between two neighbours"). |
+| `OPAQUE(x)` | An empty `asm` that reads and writes `x`: GCC no longer knows what it holds. | chunk_55's `FontTextWidth`: the string's copy out of `$a1` at the entry (Register allocation, "A parameter copied out of its register at entry"); chunk_52's `ModelDrawSprite`: an insn of its own between two neighbours ("An insn between two neighbours"). |
 | `CLOBBER_REG(r)` | An empty `asm` that clobbers register `r`: GCC forgets what it held. | chunk_65's subdivisions: the original moves a parameter's copy into `$a3` (`$a2`) again for a call, where GCC sees the argument register still holds it and drops the move. chunk_43's `func_800678C8` (group D20d): a global pseudo that prefers `$a0` (it is shifted from a byte loaded into `$a0`) takes `$a0` where the original's takes `$v1`; `CLOBBER_REG("$4")` while it is live makes `$a0` conflict with it, and it takes `$v1`. chunk_34's `func_800557C4` (group D34b): the race pointer, kept from `$a0` the same way, takes the original's `$t0` ("A global pseudo kept off a register"). |
 | `KEEP_LIVE(x)` | An empty volatile `asm` that reads `x`: no instruction, `x` stays live up to it. | chunk_43's `func_80068900` (group D28): the lane index read again after its `<< 2`, so local alloc doesn't tie the two (Register allocation, "A local tied to what it's computed into"). |
 | `KEEP_LIVE_G(x)` | `KEEP_LIVE` with a `"g"` operand: reload may give the asm `x`'s stack slot, or for a pseudo set once to a symbol the symbol itself, so it never loads `x` for it: no instruction where `KEEP_LIVE` costs a `lui`/`addiu`. | chunk_31's `func_8004F908` (group D60): the four table pointers kept live past the second loop, so loop.c builds both loops' givs from them and reload rematerialises them through `$t6` ("Keeping a constant pointer live without a load"). |
@@ -9398,7 +9398,7 @@ two (or two merged into one).
   `$s2` and `$s3` across a call; two `GTE_CFC2`s, or one statement with
   its outputs in order, swapped them. `GTE_GET_ZSF(a, b)` reads both in
   one statement with `b`'s output listed first, which gave the original's.
-- **Three values moved one statement each.** chunk_52's `func_80079DC0`
+- **Three values moved one statement each.** chunk_52's `ModelDrawSprite`
   reads MAC1-3 and sets them as the translation: with `GTE_GET_MAC(x, y,
   z); GTE_SET_TRANS(x, y, z);` (three outputs born in one insn, three
   inputs dying in one) local alloc gave them `$a1`, `$a0`, `$v1`, with any
@@ -9550,7 +9550,7 @@ two (or two merged into one).
   `include/mulshift.h`, a chunk's own `GTE_` defines, `ADD_PRIM`),
   preprocess the base against empty stand-ins for those headers, so the
   macros stay calls, and prepend the real headers and defines to
-  `compile.sh` (the second wave's group 3 did chunk_52's `func_80079DC0`
+  `compile.sh` (the second wave's group 3 did chunk_52's `ModelDrawSprite`
   and chunk_51's `func_80077BE4` so).
 - **`abs` as a macro.** `sra`, `xor`, `subu` is `((x ^ (x >> 31)) - (x
   >> 31))`; GCC's `abs()` branches (chunk_68's `ABS`).
@@ -10095,7 +10095,7 @@ as done).
   `--data-as-sdata`) and comparing each function with the normal object
   (relocations and branch targets ignored) shows the `-G0` runs exactly:
   chunk_52's `DisplayApplySettings` to `DisplayDrawArea` and not
-  `func_80079AE4` after them; chunk_71 from `MemCopyBack` and chunk_72 up
+  `GteSetViewMatrix` after them; chunk_71 from `MemCopyBack` and chunk_72 up
   to `GameStateInit`. The data then confirms it (docs/data_map.md,
   ".bss").
   docs/data_map.md, ".bss".

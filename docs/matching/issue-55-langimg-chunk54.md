@@ -7,13 +7,13 @@ More of chunk_53's drawing through the GTE:
   matrix, then chunk_67's `MatMulGte` with the camera's matrix, the
   first two rows scaled by the texture's width and height (`D_800CBCA4`'s
   corners at 0/0xA and 1/0xB) over 32, the translation set from the
-  texture's centre (`func_8007F000`);
+  texture's centre (`EnvMapSetMatrix`);
 - the primitives from one to the end of the frame's (`gPacketNext`) given
   a colour through the GTE's depth cueing (`dpcl`, IR0 cleared, the colour
   packed in 15 bits into register 28), each primitive's length from its
   byte at 3 (`ModelApplyColour`, parked).
 
-Two files since the third wave: `src/langimg/chunk_54.cpp`, 0x8007D130-0x8007F000 (the drawing loops), and `src/langimg/chunk_54b.cpp`, 0x8007F000-0x8007F290 (`func_8007F000`, `ModelApplyColour`).
+Two files since the third wave: `src/langimg/chunk_54.cpp`, 0x8007D130-0x8007F000 (the drawing loops), and `src/langimg/chunk_54b.cpp`, 0x8007F000-0x8007F290 (`EnvMapSetMatrix`, `ModelApplyColour`).
 
 13 functions: 5 match, 1 is parked, 7 are still asm.
 
@@ -24,7 +24,7 @@ globals `D_800C88FC` and `D_800CBCA4`.
 
 ## Notes
 
-- **A callee that returns its output.** `func_8007F000` ignores chunk_67's
+- **A callee that returns its output.** `EnvMapSetMatrix` ignores chunk_67's
   `MatMulGte`'s result, but the callee leaves its output pointer in
   `$v0`; declared `MATRIX *` (as chunk_18's `CollPosMove`), the code
   around the call matched, from 21 off to 6 (the permuter's find, checked
@@ -39,7 +39,7 @@ globals `D_800C88FC` and `D_800CBCA4`.
   `include/gte.h`: the loop, the GTE sequence and its `nop`s come out as
   the original's.
 - **Parked.**
-  - `func_8007F000`: the first vector's copy (the camera's position) is
+  - `EnvMapSetMatrix`: the first vector's copy (the camera's position) is
     scheduled differently: the original loads the camera pointer before
     taking the copy's address and loads `D_800CBCA8`'s address after the
     three loads (6 off).
@@ -65,12 +65,12 @@ globals `D_800C88FC` and `D_800CBCA4`.
 | `ModelDrawGT3Env` | asm | 169 instructions (GTE) |
 | `ModelDrawGT4Env` | asm | 210 instructions (GTE) |
 | `ModelEnvMapUVs` | asm | 183 instructions (GTE) |
-| `func_8007F000` | matches | a sprite facing the camera |
+| `EnvMapSetMatrix` | matches | a sprite facing the camera |
 | `ModelApplyColour` | matches | the primitives' colours (second wave: a do { } while (0)) |
 
 ## Second pass
 
-- `func_8007F000` matches with the chunk built with `-mno-split-addresses`
+- `EnvMapSetMatrix` matches with the chunk built with `-mno-split-addresses`
   (the Makefile's `langimg.chunk_54_CFLAGS`): its addresses are unsplit
   `la`s, so the scheduler can't move the `lui`s. `ModelApplyColour` is
   unchanged by it, so the whole chunk takes the flag.
@@ -89,7 +89,7 @@ globals `D_800C88FC` and `D_800CBCA4`.
     semi-transparent `POLY_FT3` over it with `D_800CBCA4`'s CLUT and page,
     the UVs from each vertex's `pad`), the depth clamp written twice (its
     test computed once);
-  - the chunk takes `-fmove-all-movables` without changing `func_8007F000`
+  - the chunk takes `-fmove-all-movables` without changing `EnvMapSetMatrix`
     or `ModelApplyColour`, but `ModelDrawFT3Env` keeps `0x7000000` in the loop
     (`lui $t8` before its two stores) while other constants are hoisted,
     which looks like the default hoisting with its register-pressure limit;
@@ -103,8 +103,8 @@ globals `D_800C88FC` and `D_800CBCA4`.
 
 ## Third wave: the chunk cut, four loops
 
-- **The chunk is cut at `func_8007F000`** into chunk_54b (`config/langimg.yaml`,
-  the Makefile), as chunk_52 was: `func_8007F000` needs `-mno-split-addresses`
+- **The chunk is cut at `EnvMapSetMatrix`** into chunk_54b (`config/langimg.yaml`,
+  the Makefile), as chunk_52 was: `EnvMapSetMatrix` needs `-mno-split-addresses`
   (second pass), and the drawing loops need split addresses and
   `-fmove-all-movables`. With unsplit addresses GCC folds the scratchpad table's
   constant into the first test's address (`lui $at; addu; lb 8($at)`), and
@@ -210,7 +210,7 @@ Still asm in chunk_54c: `ModelEnvMapUVs` (the GTE colour loop chunk_53's
 ## Fourth wave, third PR: `ModelEnvMapUVs`, chunk_54b moved
 
 **`ModelEnvMapUVs` matches** (the last of chunk_54c's asm), and it takes
-chunk_54b's flags: `func_8007F000`'s sprite matrix (the camera's direction
+chunk_54b's flags: `EnvMapSetMatrix`'s sprite matrix (the camera's direction
 crossed with up, through the overlay's texture corners) made the GTE's light
 colour matrix (`$16`-`$20`, `GTE_SET_LCM_V`), the corners' sums the background
 colour, then each vertex's packed normal (three signed bytes, `<< 2`) through
@@ -224,6 +224,6 @@ What it took:
   set in one asm (`GTE_SET_IR`): written `(int)(k << 24) >> 22` each, the
   shifts interleave;
 - the matrix and its translation through pointers (`rp = &r; tp = (Vec54
-  *)r.t;`), as `func_8007F000`;
+  *)r.t;`), as `EnvMapSetMatrix`;
 - `MatMulGte(e, rp)` in a `do { } while (0)` (a sweep's find; without it
   `rp` and `tp` swap `$s0` and `$s1`, 10 off).

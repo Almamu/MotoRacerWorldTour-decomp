@@ -553,7 +553,7 @@ static inline Bike33 *Bike33At(Run33 *r, int k) {
 extern "C" {
 void TrackVisSetPlayer(void *m, int i);
 void func_800A7034(void *f, ...);
-void func_80079AE4(void *m, int scale);
+void GteSetViewMatrix(void *m, int scale);
 void func_80053F54(Race33 *o, int i);
 void func_8008A220(void *s);
 void func_8008A250(void *s);
@@ -599,7 +599,7 @@ void func_80053F54(Race33 *o, int i) {
         int sp, sp2, j;
 
         func_800A7034((void *)func_80053E44, o);
-        func_80079AE4(0, o->m_C68);
+        GteSetViewMatrix(0, o->m_C68);
         func_8008A220(&((Snd33 *)&D_800CAFB8)[i]);
         sp = SetSp(0x1F8003F0);
         func_80053BF8(o, (Zone33 **)o->m_C70->m_30, o->m_C70->m_20);

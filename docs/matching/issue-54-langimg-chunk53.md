@@ -1,13 +1,13 @@
 # The game's chunk_53: drawing models through the GTE (#54)
 
 Code that draws a model (`Obj53`: its description at 4, its codes at 0x10)
-with a matrix, called from chunk_02b's `func_8007C354(model, m)`; most of
+with a matrix, called from chunk_02b's `ModelDraw(model, m)`; most of
 it is GTE code that splat marks hand-written:
 - a model drawn: `ModelEnvMapUVs` with the matrix's translation when the
   description's flag 4 is set, the GTE's matrices set (`ModelSetMatrix`),
   the stack moved to the scratchpad (`SetSp(0x1F8003F0)`), then
   `ModelDrawCells` (flag 2) or `ModelDrawFaces`, and the stack put back
-  (`func_8007C354`);
+  (`ModelDraw`);
 - the GTE's rotation and translation from the camera's view times the
   matrix (into the scratchpad at 0x1F8003E0), the translation scaled by the
   second argument through `MULSHIFT` unless it's 0x80000 (`ModelSetMatrix`,
@@ -31,7 +31,7 @@ globals `D_800C88FC`, `D_800C8900` and `D_800C8904`.
 
 ## Notes
 
-- **A vector copied field by field.** `func_8007C354` copies the matrix's
+- **A vector copied field by field.** `ModelDraw` copies the matrix's
   translation to a local with three loads into `$v0`-`$a0` (`v.x =
   e->t[0]; ...`); as a struct copy GCC used `$t0`-`$t2`.
 - **Reading the Z scale factors in one statement** (`GTE_GET_ZSF`, new in
@@ -69,7 +69,7 @@ globals `D_800C88FC`, `D_800C8900` and `D_800C8904`.
 | `ModelDrawFT4` | matches | flat textured quads (third wave: the mask in two asms) |
 | `ModelDrawFaces` | matches | the model's codes run from the scratchpad (second wave) |
 | `ModelSetMatrix` | matches | the GTE's matrices |
-| `func_8007C354` | matches | a model drawn |
+| `ModelDraw` | matches | a model drawn |
 | `ModelDrawFT4Faces` | matches | the same with the Z scale factors |
 | `ModelDrawF4Semi` | matches | flat quads behind a draw mode (third wave: the mask in two asms) |
 | `ModelDrawCells` | matches | the model's codes run (the first cull call through an inline, two register variables) |
@@ -131,7 +131,7 @@ they were found:
    has it, and the mask (declared first in the block) lands before the
    face pointer's copy. That put the instructions in order (0 runs out of
    place, 23 off) and took `ModelDrawGT3` from 127 off to the same 28 as
-   `ModelDrawFT3`. The chunk's matched functions (`func_8007C354`,
+   `ModelDrawFT3`. The chunk's matched functions (`ModelDraw`,
    `ModelDrawFT4Faces`) don't change with it; the parked `ModelSetMatrix` and
    `ModelDrawCells` stay where they were (68, 76).
 2. **`ADD_PRIM53` as a statement expression** (ui.h's `ADD_PRIM_E`):

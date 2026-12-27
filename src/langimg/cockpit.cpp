@@ -17,7 +17,7 @@ extern "C" {
 /* The overheat light's frames (cockpit.h), the file's data (0x800C4D78) */
 int gCockpitBlink = 0;
 
-// The sprite drawn at the rider's matrix (chunk_54c's func_8007F000)
+// The sprite drawn at the rider's matrix (chunk_54c's EnvMapSetMatrix)
 struct Spr17 {
     int m_00;
     int m_04;
@@ -29,7 +29,7 @@ struct Spr17 {
 void func_8006139C(void *a, int f);     // chunk_38: an image's frame set
 int func_80063450(CobjetMotoHumain *b); // chunk_41: the revs as an angle
 int func_80063A30(CobjetMotoHumain *b); // chunk_41
-void func_8007F000(Spr17 *o);           // chunk_54c
+void EnvMapSetMatrix(Spr17 *o);         // chunk_54c
 
 // this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
 void MatRotationSV_17b(void *a, SVECTOR *v);
@@ -368,7 +368,7 @@ void CockpitDraw(Cockpit *v, RaceEntry *r, Camera *e) {
         ((Spr17 *)&D_800CBCA0)->m_00 = 0x9E;
         D_800CBCA4 = D_800CC2A8[0];
         sp->m_14 = &r1;
-        func_8007F000(sp);
+        EnvMapSetMatrix(sp);
         v->m_model.m_model->m_1E >>= 2;
         v->m_model.m_model->m_shift += 2;
         {

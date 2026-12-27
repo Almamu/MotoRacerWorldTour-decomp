@@ -31,7 +31,7 @@ extern int D_800C8860;
 extern int D_800CC030[];
 int func_80077BE4(int a, int b, int c, int d);
 
-void func_80079AE4(void *m, int scale);
+void GteSetViewMatrix(void *m, int scale);
 // ui.h's ADD_PRIM_E: links packet p in at ordering table entry ot (lwl/swl on the links' 3
 // bytes), as a statement expression (HudFeedDraw's link registers need it)
 #define ADD_PRIM44_E(ot, p) \
@@ -536,7 +536,7 @@ void HudListDraw(HudList *c, int id) {
                 void *v;
 
                 if (!set) {
-                    func_80079AE4(0, 0x80000);
+                    GteSetViewMatrix(0, 0x80000);
                     set = 1;
                 }
                 if (cam != id) {

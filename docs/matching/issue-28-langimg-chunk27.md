@@ -499,7 +499,7 @@ matched function, `CModuleMenuDestroy`, whose `%lo(D_800C5BB8)` sits in a
 `jal`'s delay slot (split addresses). So the two come from code built
 differently, and chunk_27 is cut at `CModuleMr3Attach` into chunk_27b
 (`-mno-split-addresses -fmove-all-movables`), as chunk_54 was for
-`func_8007F000`. The functions between `CModuleMenuDestroy` and `CModuleMr3Attach`
+`EnvMapSetMatrix`. The functions between `CModuleMenuDestroy` and `CModuleMr3Attach`
 build the same either way, so the cut could lie anywhere in that range; it
 sits at the function that needs it. The chunk's types moved to
 `include/langimg/chunk27.h`, shared by both files.

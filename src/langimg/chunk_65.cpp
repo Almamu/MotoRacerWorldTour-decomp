@@ -485,7 +485,7 @@ struct Mdls65 {
     Mdl65 **m_00;
 };
 void SetDrawOffset(void *p, u_short *ofs);
-void func_80079AE4(MATRIX *m, int scale);
+void GteSetViewMatrix(MATRIX *m, int scale);
 }
 
 // a * b with b's translation turned by a added to a's (CompMatrix's steps)
@@ -530,7 +530,7 @@ void BackdropDraw(Backdrop *o, int i, int half) {
         ADD_PRIM_E(gOt + 0x8BB, gPacketNext);
         gPacketNext += 0xC;
         BackdropMatrix(o, &mat);
-        func_80079AE4(&mat, o->m_scale);
+        GteSetViewMatrix(&mat, o->m_scale);
         {
             CModuleMr3 *g = gRace;
             Race *hd;

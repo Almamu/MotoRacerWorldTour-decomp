@@ -517,7 +517,7 @@ void CobjetDrawModel(CobjetModel *o, MATRIX *m) {
             D_800CBCA4 = o->m_54;
             D_800CBCA0 = -1;
         }
-        func_8007C354(model, m);
+        ModelDraw(model, m);
     }
 }
 
@@ -732,7 +732,7 @@ int CobjetDrawTree(CobjetModel *o, MATRIX *parent, int hidden) {
                         int lod = o->m_lodCount > 0 ? 0 : o->m_lodCount - 1;
 
                         o->m_lod = lod;
-                        func_80079DC0(gModels->m_items[o->m_lods[lod]], mat);
+                        ModelDrawSprite(gModels->m_items[o->m_lods[lod]], mat);
                     } else if (flags & 0x400) {
                         {
                             long x = mat->t[0];
@@ -749,7 +749,7 @@ int CobjetDrawTree(CobjetModel *o, MATRIX *parent, int hidden) {
                         int lod = o->m_lodCount > 0 ? 0 : o->m_lodCount - 1;
 
                         o->m_lod = lod;
-                        func_8007A198(gModels->m_items[o->m_lods[lod]], &gCamera->m_C0);
+                        ModelDrawCopies(gModels->m_items[o->m_lods[lod]], &gCamera->m_C0);
                     } else {
                         {
                             long x = mat->t[0];

@@ -44,7 +44,7 @@ int func_80088F34(u8 *p);
 int func_800AC110(RECT *r, int x, int y);
 // A matrix and its translation
 // The rotation matrix, as GTE_SET_ROT but through $v0 and $v1 (chunk_56's). The do { } while (0)
-// (a macro's usual wrapper) moves func_80079DC0's registers to the original's.
+// (a macro's usual wrapper) moves ModelDrawSprite's registers to the original's.
 #define GTE_SET_ROT_V(m) \
     do { \
         __asm__ volatile("lw $2, 0(%0)\n\tlw $3, 4(%0)\n\t" \
@@ -408,7 +408,7 @@ void DisplayDrawArea(Display *g, int x, int y, int w, int h) {
 }
 
 /* The display's frame is a -G0 file, as the original was (no $gp in its
- * code; func_80079AE4 on, chunk_52a, isn't), so its initialized globals are
+ * code; GteSetViewMatrix on, chunk_52a, isn't), so its initialized globals are
  * .data before the libraries' (0x800B8868), not the per-file small data
  * (docs/data_map.md, ".bss"). */
 extern "C" {
