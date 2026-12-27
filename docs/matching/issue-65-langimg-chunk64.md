@@ -615,3 +615,40 @@ header stays. In `PoseBlend4` the original never puts an output in an
 input's register (no copy after any `MULSHIFT`), so the four-reload-
 register idea of D85 doesn't come from that; chunk_15's fix (the output
 written into the input's variable) has no place here.
+
+## Group D86b (measured, nothing kept, 189 aligned)
+
+`PoseBlend4`, after chunk_15's `MotoSuspensionPitch` matched with an
+asm output written into its input's variable (issue-16, Group D86/D86b):
+
+- **No asm in the original has its output in its input's variable.** In
+  a register, that shape leaves a copy out of a spill register after the
+  asm. On the stack, it leaves a store of the result back into the
+  input's slot. The original has neither. Its `MULSHIFT`s write fresh
+  registers (`or $t1`, `or $a1`, ...), the sums are added into those, and
+  the GTE reads (`mfc2`) write the next block's temporaries. Its only
+  stores after an asm are to `ed`'s fields.
+- **Measured anyway**, with a chunk-local `MULSHIFT_TO64` (the header's
+  instructions and constraints, the result written into `d`), on the
+  three position fields: the outer `w` product in place (`u = A + B;
+  MULSHIFT_TO64(u, u, w, 12)`) 344; the outer `uw` one 404; both 423;
+  the four inner ones in place (each source's field in a local) 296; all
+  six 433 (581-599 built). Every form adds a copy after each in-place
+  asm, so this isn't the original's shape.
+- **Why two spilled hard registers can be left unused (a reading, not
+  measured on the original).** This reload chooses each insn's spill
+  registers by spill cost, the references of the pseudos that live there
+  at that insn. On a tie it takes a call-used register first, then the
+  lowest number. Ours needs two at insn 1124 (the `uw` `MULSHIFT`: `uw`
+  from the stack and the shift constant). It spills `$t9` (evicting `c`)
+  and then `$s0` (`ic`, `je`), and every later need ties at cost 0
+  between those two. So a hard register spilled in an earlier pass is
+  never picked again once `$t9` and `$s0` cost nothing, which fits D85's
+  reading of the original's `f`/`fl` and `n`/giv pairs (evicted, with no
+  reload through their registers). In this reload a spill only evicts
+  the pseudos live at the insn that needs the register. The register can
+  then still hold other pseudos elsewhere, so the original using every
+  register in its code doesn't rule this out. Still open: which insn of
+  the original needed the two extra registers. The `-dg` dump's `Need N
+  regs ... (for insn I)` lines give ours, and a source shape that raises
+  one insn's need to 4 is the next thing to look for.
