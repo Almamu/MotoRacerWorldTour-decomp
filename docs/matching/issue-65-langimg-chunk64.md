@@ -568,3 +568,21 @@ Lead: what makes reload spill more registers in the original. It isn't
 only two. The pairs say which pseudos global alloc put together: `f` with
 `fl`, and `n` with the `ed + 4` giv. Ours gives `f` `$fp`, which keeps it
 off reload's list.
+
+## Group D85 (notes, nothing kept, 189 aligned)
+
+`PoseBlend4`: the original's reloads read against its spill slots.
+Every reload register in the final code is `$t9` or `$s0` (the shift
+constants alternate between them), and the evicted pairs are reloaded
+through those two as well (`f` at 0x14 through `$t9` in the first loop,
+`fl` through `$s0` in the second; `n`/the `ed + 4` giv at 0x38 through
+both). So the hard registers that held `f`/`fl` and `n`/the giv were
+spilled by reload and then left unused: an earlier pass of reload counted
+more reload registers for some insn than the final code needs. A
+`MULSHIFT` asm can need four (the constant shift, `uw` from the stack, and
+both early-clobber outputs when global alloc has given an output the
+register of an input that dies there, which reload then has to move:
+chunk_15's `MotoSuspensionPitch` has that copy, Group D85 there). Ours
+spills only `$t9` and `$s0` (`Spilling reg 25`/`16` in the `-dg` dump,
+twice each). Not tried within the time: making the outputs global (so
+local alloc's widened lives don't keep them off the inputs' registers).
