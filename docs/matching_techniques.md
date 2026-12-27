@@ -139,8 +139,9 @@ with a real base class whose destructor has GCC's mangled name (an asm
 label on the destructor loses the cleanup; the name goes in
 `linker/langimg/undefined_syms_manual.txt`, with `__throw` and
 `terminate__Fv`). The regions' table (three words each, ended by -1, -1)
-is the 8 words at the start of the game's `.text` (`text_table`, kept as
-data; the object's `.gcc_except_table` is discarded by the linker script).
+is the 8 words at the start of the game's `.text` (`asm/langimg/text_table.s`,
+hand-written relative to `DisplayInit`; the object's `.gcc_except_table` is
+discarded by the linker script).
 GCC also writes DWARF frame info for every function at the end of `.data`,
 which the game doesn't have: `maspsx_plus.py --no-frame-info` drops it.
 With `-fexceptions` no other function of chunk_51 changed, so the whole

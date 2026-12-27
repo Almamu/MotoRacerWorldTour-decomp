@@ -12,3 +12,7 @@ D_80000004 = 0x80000004;
 
 /* Not an address: the 1 splat took for one (__main's la, a .word in .data). */
 D_1 = 0x1;
+
+/* The size of .text in the PS-X EXE header (asm/sces/header.s): .main in
+ * whole 2 KB sectors. */
+sces_SIZE = ALIGN(SIZEOF(.main), 0x800);

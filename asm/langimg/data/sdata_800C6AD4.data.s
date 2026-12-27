@@ -21,8 +21,13 @@ nonmatching D_800C6AF0
 
 dlabel D_800C6AF0
     /* B5300 800C6AF0 00000000 */ .word 0x00000000
-    /* B5304 800C6AF4 01000000 */ .word 0x00000001
 enddlabel D_800C6AF0
+
+nonmatching D_800C6AF4
+
+dlabel D_800C6AF4
+    /* B5304 800C6AF4 01000000 */ .word 0x00000001
+enddlabel D_800C6AF4
 
 nonmatching D_800C6AF8
 

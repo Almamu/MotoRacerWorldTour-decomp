@@ -58,9 +58,14 @@ options:
   generate_asm_macros_files: False
 
 segments:
+  # The PS-X EXE header: hand-written (asm/sces/header.s), from the symbols,
+  # so it follows the code
   - name: header
-    type: header
+    type: code
     start: 0x0
+    vram: 0x80132B34 # the 2 KB before the load address, as in the file
+    subsegments:
+      - [0x0, hasm, header]
 
   - name: main
     type: code

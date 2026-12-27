@@ -20,6 +20,7 @@ dlabel D_8014C9CC
     /* 00000000 */
 .align 2
 .align 2
+dlabel D_8014C9E0
     /* 19EAC 8014C9E0 */ .asciz "0123456789ABCDEF"
     /* 3031323334353637383941424344454600000000 */
 .align 2
