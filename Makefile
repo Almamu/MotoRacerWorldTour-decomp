@@ -218,7 +218,7 @@ langimg.chunk_60c_GCC  := 2.91.66-psx
 langimg.chunk_60c_CFLAGS := -fmove-all-movables
 langimg.chunk_60c_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gPacketStart,gPacketNext,D_800C8C74,gPacketSize,D_800C8D2C,D_800C8D30,D_800C8D31
 langimg.chunk_51_GCC  := 2.91.66-psx
-langimg.chunk_51_CFLAGS := -fexceptions
+langimg.chunk_51_CFLAGS := -fexceptions -fwritable-strings
 langimg.chunk_51_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --no-frame-info --small-externs=D_800C885C,D_800C885D,D_800C8860,D_800C8861,D_800C8862,D_800C8868,D_800C8870,gDisplayTableRefs
 # Its exception table (.gcc_except_table) isn't linked: the original's copy is
 # the 8 words at the start of .text (asm/langimg/text_table.s). It goes from
@@ -575,13 +575,11 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/chunk_45c.o \
 	$(BUILD)/langimg/src/langimg/chunk_46.o \
 	$(BUILD)/langimg/src/langimg/chunk_48.o \
-	$(BUILD)/langimg/asm/langimg/data/sdata_800C873C.sdata.o \
 	$(BUILD)/langimg/src/langimg/chunk_49.o \
 	$(BUILD)/langimg/src/langimg/chunk_49b.o \
 	$(BUILD)/langimg/asm/langimg/data/sbss_800CB88C.sbss.o \
 	$(BUILD)/langimg/src/langimg/chunk_50.o \
 	$(BUILD)/langimg/src/langimg/chunk_51.o \
-	$(BUILD)/langimg/asm/langimg/data/sdata_800C8874.sdata.o \
 	$(BUILD)/langimg/src/langimg/chunk_52.o \
 	$(BUILD)/langimg/src/langimg/chunk_52b.o \
 	$(BUILD)/langimg/src/langimg/chunk_53.o \

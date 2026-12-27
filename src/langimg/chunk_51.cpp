@@ -10,6 +10,7 @@
 #include "gte.h"
 #include "mulshift.h"
 #include "langimg/vecmath.h"
+#include "langimg/vtable.h"
 
 void VecMulToV(Vector3 *d, Vector3 *s, int k) __asm__("VecMulTo");
 
@@ -1131,6 +1132,37 @@ int DisplaySetup(Display *o, int a, int w, int h, int e) {
 
 INCLUDE_RODATA("asm/langimg/nonmatchings/chunk_51", gDisplayVtable);
 
+/* The animations' file's data (0x800C873C): the animation table and the
+ * object animated, then the vtables of its classes, CanimBase (chunk_49b),
+ * CanimMoveCamera, CanimMove, CanimSide (chunk_50) and CanimVertex, whose
+ * code starts this chunk (CanimVertexStart, 0x8007759C): that file ends
+ * inside chunk_51, and the display code after it is another file, whose data
+ * follows. */
+CanimTable *gCobjetAnims = 0;
+Cobjet *gCobjetAnimated = 0;
+#define VT51(fn) VT_FUNC(fn)
+VtEntry gCanimBaseVtable_def[7] __asm__("gCanimBaseVtable") = {
+    VT_NONE,           VT51(CanimBaseDelete),    VT51(CanimBaseNewKey), VT51(CanimBaseUpdate),
+    VT51(CanimBaseApplyKey), VT51(CanimBaseKeepState), VT51(CanimBaseStart),
+};
+VtEntry gCanimMoveCameraVtable_def[7] __asm__("_vt.15CanimMoveCamera") = {
+    VT_NONE,           VT51(CanimMoveCameraDelete), VT51(CanimMoveNewKey), VT51(CanimMoveCameraUpdate),
+    VT51(CanimMoveApplyKey), VT51(CanimMoveKeepState),    VT51(CanimMoveStart),
+};
+VtEntry gCanimMoveVtable_def[7] __asm__("_vt.9CanimMove") = {
+    VT_NONE,           VT51(CanimMoveDelete),    VT51(CanimMoveNewKey), VT51(CanimMoveUpdate),
+    VT51(CanimMoveApplyKey), VT51(CanimMoveKeepState), VT51(CanimMoveStart),
+};
+VtEntry gCanimSideVtable_def[7] __asm__("_vt.9CanimSide") = {
+    VT_NONE,           VT51(CanimSideDelete),    VT51(CanimSideNewKey), VT51(CanimSideUpdate),
+    VT51(CanimSideApplyKey), VT51(CanimSideKeepState), VT51(CanimSideStart),
+};
+VtEntry gCanimVertexVtable_def[7] __asm__("_vt.11CanimVertex") = {
+    VT_NONE,           VT51(CanimVertexDelete),    VT51(CanimVertexNewKey), VT51(CanimVertexUpdate),
+    VT51(CanimVertexApplyKey), VT51(CanimVertexKeepState), VT51(CanimVertexStart),
+};
+#undef VT51
+
 /* The text's mode, brightness and colour, the camera, view matrix and display in use,
  * this file's .data (0x800C885C); D_800C885E and D_800C885F aren't read. */
 u8 D_800C885C = 0;
@@ -1144,3 +1176,27 @@ Camera *gCamera = 0;
 MATRIX *D_800C8868 = 0;
 Display *gDisplay = 0;
 int D_800C8870 = 0;
+
+/* Two strings nothing reads, then the display base class's vtable, the end of
+ * this file's .data (0x800C8874) */
+char D_800C8874[] = "ERROR X%x";
+char D_800C8880[] = "";
+#define VT51(fn) VT_FUNC(fn)
+VtEntry gDisplayBaseVtable_def[15] __asm__("gDisplayBaseVtable") = {
+    VT_NONE,
+    VT51(DisplayBaseDelete),
+    VT51(DisplayBaseSetup),
+    VT51(DisplayBaseClose),
+    VT51(DisplayBaseClear),
+    VT51(DisplayBaseBeginFrame),
+    VT51(DisplayBaseEndFrame),
+    VT51(func_80078B78),
+    VT51(DisplayBaseFlip),
+    VT51(func_80078B90),
+    VT51(func_80078B98),
+    VT51(func_80078C6C),
+    VT51(DisplayBaseAllocPackets),
+    VT51(DisplayBaseFreePackets),
+    VT51(DisplayBaseSelectScreen),
+};
+#undef VT51
