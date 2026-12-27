@@ -802,13 +802,28 @@ static inline void TAddO18(Vector3 *nt, Vector3 *mt, Shape18 *o) {
     VecAdd(nt, (Vector3 *)o->m_80.t);
 }
 
-// The fall's step; &o->m_E8 taken at the add, where the original computes it (and spills it)
-static inline void Fall18(Shape18 *o, Vector3 *sp) {
+// The fall's step; &o->m_E8 taken at the add, where the original computes it (and spills it).
+// Group D74: b's address set through *pb, the caller's pointer (as a pointer of the inline's own,
+// integrate puts the constant address in at each use), so it is one pseudo in $s3 for both
+// calls, kept for the aim's e (the same slot; the caller sets it again to &e).
+static inline void Fall18(Shape18 *o, Vector3 *sp, Vector3 **pb) {
     Vector3 a, b;
 
-    VecMulTo(&b, sp, 0xCC);
-    VecShrTo(&a, &b, 12);
+    *pb = &b;
+    VecMulTo(*pb, sp, 0xCC);
+    VecShrTo(&a, *pb, 12);
     VecAdd(&o->m_E8, &a);
+}
+
+// m's translation set to v. Group D74: through the matrix's address, so the stores are 0x14($s4)..
+// off &o->m_114 (kept for the aim's Apply18), as the original's; VecCopyL18 into m_114.t keeps
+// that address apart (a spilled pointer, reloaded for the copy).
+static inline void SetT18(MATRIX *m, Vector3 *v) {
+    int x = v->vx, y = v->vy, z = v->vz;
+
+    m->t[0] = x;
+    m->t[1] = y;
+    m->t[2] = z;
 }
 
 static inline void Aim18(Shape18 *o, Vector3 *pos, Vector3 *e, Vector3 *a, SVECTOR *u, Vector3 *b,
@@ -843,7 +858,7 @@ static inline void Aim18(Shape18 *o, Vector3 *pos, Vector3 *e, Vector3 *a, SVECT
     VecCopyL18(e, pg);
     Apply18(pg, m, e);
     VecAdd(pg, pf);
-    VecCopyL18((Vector3 *)o->m_114.t, pe);
+    SetT18(&o->m_114, pe);
     Apply18(pos, &o->m_114, &g);
 }
 
@@ -869,9 +884,14 @@ void VecDivToV(Vector3 *d, Vector3 *s, int k) __asm__("VecDivTo");
 // inlines (RotSV18, TAddO18), and the turn's b declared before a. Left: sp+0x20 in $s3 from the
 // fall's first call, the else branch's spilled copy of sp, and the aim's registers.
 // Group D63 (104 -> 99 aligned): the landing's test as two empty arms and an else.
+// Group D74 (99 -> 67 aligned, 609 built): sp+0x20 through p20 from the fall to the aim, and
+// m_114's translation set through SetT18. Left: the else branch's spilled copy of sp (CSE follows
+// the jumps to the else and replaces sp2 by sp; the original's is stored at 0x78 and loaded at
+// each of its four calls), which moves the fall's first set out of the first branch's delay slot.
 void func_80036964(Shape18 *o) {
     Vector3 *sp = &o->m_D4;
     Vector3 *sp2 = sp;
+    Vector3 *p20;
     int hit;
 
     o->m_171 = 0;
@@ -883,7 +903,7 @@ void func_80036964(Shape18 *o) {
         o->m_D4.vz = 0;
     }
     o->m_D4.vy -= 0x7F8;
-    Fall18(o, sp);
+    Fall18(o, sp, &p20);
     {
         MATRIX n, m;
 
@@ -927,8 +947,9 @@ void func_80036964(Shape18 *o) {
             pm = &m;
         }
         hit = 0;
-        Vector3 *pe = &e;
-        Aim18(o, &pos, pe, &a, &u, &b, &c, &d, r, pm, &o->m_E8);
+        // sp+0x20 again: CSE keeps p20 in $s3 from the fall (group D74)
+        p20 = &e;
+        Aim18(o, &pos, p20, &a, &u, &b, &c, &d, r, pm, &o->m_E8);
     }
     Vector3 last = pos;
     VecCopyL18(&o->m_15C, &pos);
@@ -1048,7 +1069,7 @@ void func_80036964(Shape18 *o) {
         o->m_D4.vz >>= 12;
     }
     o->m_E4 = VecLength(sp);
-    VecCopyL18((Vector3 *)o->m_114.t, &o->m_E8);
+    SetT18(&o->m_114, &o->m_E8);
 }
 #else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_18", func_80036964);
