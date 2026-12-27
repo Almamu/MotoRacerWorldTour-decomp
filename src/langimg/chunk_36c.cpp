@@ -378,7 +378,7 @@ void func_80050850(Race *r, int a);
 void func_800507B0(Race *r);
 void ParticlesReset(int *a);
 void SkidMarksReset(void *a);
-void func_80072DA0(void *a, Race *r);
+void TrafficReset(void *a, Race *r);
 void func_80057CF4(CModuleMr3 *o);
 void func_8005A59C(CModuleMr3 *o);
 }
@@ -778,7 +778,7 @@ void func_8005A59C(CModuleMr3 *o) {
         SkidMarksReset(gSkidMarks);
         o->m_2F8++;
         if (Bike36At(o->m_race, o->m_race->m_1E24[0])) {
-            func_80072DA0((void *)o->m_3F4, o->m_race);
+            TrafficReset((void *)o->m_3F4, o->m_race);
         }
         func_80057CF4(o);
         if (o->m_race->m_00 & 0x30) {
@@ -903,8 +903,8 @@ void func_80061250(RaceEntry *b);
 // track.h's TrackSectionAt and TrackSectionPoint on this part's own view of a section (Ent37)
 Ent37 *TrackSectionAt37(TrackSections *l, int i) asm("TrackSectionAt");
 void *TrackSectionPoint37(Ent37 *e, int i) asm("TrackSectionPoint");
-int func_80071464(TrackSections *l, short *i, short *j, Vector3 *pos, int *dist, int b, int c,
-                  int d, void *e);
+int TrackWalkTo(TrackSections *l, short *i, short *j, Vector3 *pos, int *dist, int b, int c, int d,
+                void *e);
 void func_8005B788(CModuleMr3 *o);
 void func_8005BC94(CModuleMr3 *o, RaceEntry *b);
 int Mr3Text(CModuleMr3 *o, int i);
@@ -1097,8 +1097,8 @@ void func_8005BC94(CModuleMr3 *o, RaceEntry *b) {
         while (!done && i < o->m_race->m_sections.m_count) {
             b->m_22 = 1;
             e = TrackSectionPoint37(TrackSectionAt37(&o->m_race->m_sections, i), b->m_22 - 1);
-            if (func_80071464(&o->m_race->m_sections, &i, &b->m_22, &b->m_bike->m_pos, &b->m_1C, 1,
-                              (b->m_20 << 16) | b->m_22, 1, e)) {
+            if (TrackWalkTo(&o->m_race->m_sections, &i, &b->m_22, &b->m_bike->m_pos, &b->m_1C, 1,
+                            (b->m_20 << 16) | b->m_22, 1, e)) {
                 b->m_20 = i;
                 b->m_24 = i;
                 b->m_26 = b->m_22;
