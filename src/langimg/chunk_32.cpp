@@ -17,6 +17,7 @@
 #include "langimg/sprite.h"
 #include "langimg/gamestate.h"
 #include "langimg/bike.h"
+#include "langimg/cockpit.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-33-langimg-chunk32.md). */
@@ -117,7 +118,6 @@ void func_800831BC(int t, int i, int k, void *w, int flags);
 void func_8008388C(void *h, int i, int k, void *w, int flags, int c);
 void func_80052868(CModuleMr3 *o, Display *s);
 extern int gFrustumDistScale;
-void CockpitDraw(int a, RaceEntry *b, void *m);
 void BikeDraw(CModuleMr3 *o, int i, RaceEntry *b, void *m, void *prev, int l, int z);
 void func_800544A8(CModuleMr3 *o);
 void func_8004F828(int a, int b);
@@ -900,7 +900,7 @@ void func_80052868(CModuleMr3 *o, Display *s) {
                                     goto next;
                                 }
                                 if (b->m_320) {
-                                    CockpitDraw(b->m_31C, b, mdl);
+                                    CockpitDraw((Cockpit *)b->m_31C, b, (Camera *)mdl);
                                     BikeDraw(o, i, b, mdl, prev, 3, 0);
                                     goto next;
                                 }
