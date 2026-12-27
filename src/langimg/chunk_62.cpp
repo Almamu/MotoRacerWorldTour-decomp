@@ -946,7 +946,7 @@ static inline void Tr62(Vector3 *v) {
 }
 
 /* gAnimDrawByKind[0]: a kind 0 model drawn in its flat colour (chunk_63's
- * AnimDrawKind1 and AnimDrawKind1Lit draw kind 1, flat and lit; chunk_40
+ * AnimDrawKind1 and AnimDrawKind1Lit draw kind 1, flat and lit; chunk_38
  * calls AnimDrawKind1 DrawShadow, picked when its m_304 is set, but nothing
  * in the drawing itself says shadow): the Z scale factors from
  * the model's size and depth, an ordering table of its own linked into the

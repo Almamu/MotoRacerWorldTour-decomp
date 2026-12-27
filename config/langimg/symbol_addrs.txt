@@ -95,7 +95,7 @@ func_8004AF0C = 0x8004AF0C; // type:func size:0xB0 (switch cases end in jr $ra)
 // The animated models: their channels, poses, tracks, bounds and drawing
 // (chunks 62-64). Plain names: the draw functions are methods (called through
 // the pointer-to-member table gAnimDrawByKind) of a class whose name isn't
-// known yet, so they get their mangled names once it is. chunk_40's two
+// known yet, so they get their mangled names once it is. chunk_38's two
 // callers first.
 AnimSolveChains = 0x800615C4; // type:func
 BikeDraw = 0x800618BC; // type:func
@@ -1480,7 +1480,7 @@ RacePanelUpdateRow = 0x80083078; // type:func
 gRacePanel = 0x800C89F4;
 
 // The rider's animation and the bike's vector helpers (chunk_08): the rider's
-// pose while riding, from the input, or held (chunk_39 runs them on the bike's
+// pose while riding, from the input, or held (chunk_38 runs them on the bike's
 // pose at 0x3EC), and the vector functions the bike's physics (chunks 09-16)
 // share: a vector turned a quarter about y, nudged to its side or turned by a
 // limited angle, the y of a cross product, a vector's y on a plane through 0

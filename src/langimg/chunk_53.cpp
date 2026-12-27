@@ -763,7 +763,7 @@ void func_8007BFB0(Obj53 *o) {
 // The scratchpad's matrix: the camera's view times a model's
 #define SCRATCH_MAT53 ((MATRIX *)0x1F8003E0)
 
-// Matched in group 3ai by porting chunk_40's/chunk_64's eye-relative translation (VecSub40,
+// Matched in group 3ai by porting chunk_38's/chunk_64's eye-relative translation (VecSub40,
 // VecSub64): pointer locals to the two translations and the six loads first, written out in
 // the block (through an inline taking &d, &d stays in a register). The rotation from the
 // scratchpad: each `lw` an asm of its own with the address as a constant operand (reload

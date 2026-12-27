@@ -11,7 +11,7 @@ void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
 // Codegen: these match only declared void (their results unused;
 // vecmath.h returns the vector)
 
-/* An object on chunk_40's class (docs/matching/issue-42-langimg-chunk41.md) */
+/* An object on chunk_38's class (docs/matching/issue-42-langimg-chunk41.md) */
 
 extern "C" {
 struct Kind41 {

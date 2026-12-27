@@ -468,7 +468,7 @@ void CockpitDraw(Cockpit *v, RaceEntry *r, Camera *e) {
             }
             m6 = e->m_view;
             MatMul(&m6, &r1, po);
-            // chunk_40's VecSub40, the same code in BikeDraw
+            // chunk_38's VecSub40, the same code in BikeDraw
             {
                 Vector3 *mt = (Vector3 *)r1.t, *et = (Vector3 *)m6.t;
                 long ax = mt->vx, ay = mt->vy, az = mt->vz;

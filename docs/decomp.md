@@ -34,7 +34,7 @@ What git holds and what it doesn't:
 | Code                          | Compiler                           | Language |
 |-------------------------------|------------------------------------|----------|
 | `LANGIMG.DAT` (`src/langimg`) | GCC 2.95.2, PlayStation build      | C++      |
-| `LANGIMG.DAT`'s functions between the classes (`src/langimg` chunk_02 to chunk_12, chunk_13, chunk_14, chunk_15, chunk_16, chunk_17, chunk_18, chunk_19, chunk_20, chunk_21, chunk_22, chunk_23, chunk_24, chunk_26, chunk_27, chunk_28, chunk_29, chunk_30, chunk_31, chunk_32, chunk_33, chunk_34, chunk_35, chunk_36, chunk_37, chunk_38, chunk_39, chunk_40, chunk_41, chunk_42, chunk_43, chunk_44, chunk_45, chunk_45b, chunk_45c, chunk_46, chunk_48, chunk_49, chunk_50, chunk_51, chunk_52, chunk_53, chunk_54, chunk_55, chunk_56, chunk_57, chunk_58, chunk_59, chunk_60, chunk_61, chunk_62, chunk_63, chunk_64, chunk_65, chunk_67, chunk_68, chunk_69, chunk_70, chunk_71, chunk_72, chunk_73, chunk_74) | GCC 2.91.66, PlayStation build | C++ |
+| `LANGIMG.DAT`'s functions between the classes (`src/langimg` chunk_02 to chunk_12, chunk_13, chunk_14, chunk_15, chunk_16, chunk_17, chunk_18, chunk_19, chunk_20, chunk_21, chunk_22, chunk_23, chunk_24, chunk_26, chunk_27, chunk_28, chunk_29, chunk_30, chunk_31, chunk_32, chunk_33, chunk_34, chunk_35, chunk_36, chunk_37, chunk_38, chunk_41, chunk_42, chunk_43, chunk_44, chunk_45, chunk_45b, chunk_45c, chunk_46, chunk_48, chunk_49, chunk_50, chunk_51, chunk_52, chunk_53, chunk_54, chunk_55, chunk_56, chunk_57, chunk_58, chunk_59, chunk_60, chunk_61, chunk_62, chunk_63, chunk_64, chunk_65, chunk_67, chunk_68, chunk_69, chunk_70, chunk_71, chunk_72, chunk_73, chunk_74) | GCC 2.91.66, PlayStation build | C++ |
 | `LANGIMG.DAT`'s sound engine (`lib/sound`) | GCC 2.91.66, PlayStation build | C++ (or C) |
 | `SCES_030.37` (`src/sces`)    | GCC 2.91.66 (egcs 1.1.2), PlayStation build | C++      |
 | Sony's libraries in both (`lib/psyq`) | not identified yet ([libraries.md](libraries.md)) | C |
@@ -310,7 +310,7 @@ chunk_27's (`CModuleMenuStart`'s fourteen strings at 0x800C5994).
 - **What a segment can't cover.** An object's `.data` is one run, so a
   chunk owns one contiguous range; data of another chunk inside it (the
   original files don't follow the chunks: chunk_26 and chunk_27 interleave,
-  and so do chunk_38 and chunk_39), vtables (`#pragma interface`) and
+  and so did chunk_38 and chunk_39, one file now), vtables (`#pragma interface`) and
   strings nothing reads stay in the disassembly around it.
 - **The data before the libraries'** (0x800B8734-0x800BCF5C) isn't the
   chunks' per-file data: it's small and large globals of chunks 01b, 44,
@@ -480,7 +480,7 @@ its players' sets, the sounds playing and their voices) and `bikesound.h` (chunk
 (chunk_44's pad vibration: `Rumble`, the pads' patterns and strengths, `RumbleUpdate`) and
 `racepanel.h` (chunk_56's race panel: `RacePanel`, the texts the race's HUD shows, `gRacePanel`) and `cockpit.h` (chunk_17's cockpit view: `Cockpit`, a racer's first-person view, its model's needles, digits, gauge and poses, and the camera at its eye) and `trackvis.h` (chunk_17's track visibility: `TrackVis`, each player's sections by the track's progress, their grids of cells, `gTrackVis`) and and `canim.h` (chunks 49b-51's scene animations, what `gCobjetAnims` holds: `CanimBase`, their placeholder base, and the class table's `CanimMove`, `CanimMoveCamera`, `CanimSide` and `CanimVertex` on it, their rings of keys and clocks; cobjet.h includes it) and `font.h` (chunk_55's fonts: `Font`, its texts measured and drawn with their kerning, the colour and alignment the `gFont` globals set, chunk_56's kerning tables of the language's file, `gKernTables`, and the table of keys and values the fonts are kept in, `KeyTable`, `gFontTable`). A caller
 whose own struct embeds one of these uses the header's type (chunk_17's view
-holds an `Anim`, chunk_39's bike an `AnimTrackPlayer`); one that only passes
+holds an `Anim`, chunk_38's bike an `AnimTrackPlayer`); one that only passes
 a pointer casts it at the call.
 
 A declaration under a second name, with `__asm__("realname")`, is kept only

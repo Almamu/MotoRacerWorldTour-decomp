@@ -33,7 +33,7 @@ struct AnimChan {
     u8 m_14[8];
 };
 
-// A rider's pose state (a RaceEntry's 0x3EC, as chunk_39 passes it)
+// A rider's pose state (a RaceEntry's 0x3EC, as chunk_38 passes it)
 struct RiderState {
     u8 m_00[0xC];
     int m_0C; // 0x0C: holding

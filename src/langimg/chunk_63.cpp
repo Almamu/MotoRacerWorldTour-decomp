@@ -170,7 +170,7 @@ static inline void Tr63(Vector3 *v) {
     GTE_CTC2(z, 7);
 }
 
-/* gAnimDrawByKind[1]: a kind 1 model in its flat colour (chunk_40's
+/* gAnimDrawByKind[1]: a kind 1 model in its flat colour (chunk_38's
  * DrawShadow): the channels' faces and the model's grouped faces
  * projected with the light matrix times each channel's matrix as the
  * rotation, into an ordering table of their own linked into the main one at

@@ -664,7 +664,7 @@ static inline int Speed15(CobjetMotoHumain *b) {
     return b->m_speed;
 }
 
-/* A bike hitting another (chunk_40's two bikes' models): its velocity
+/* A bike hitting another (chunk_38's two bikes' models): its velocity
  * set to p, its position this frame redone from it, an impact's spin
  * started; m_5B and m_5D the impact and the speed it lost (0-255, the
  * pad's vibration); with f, its entry's m_187 set (it crashes). */
