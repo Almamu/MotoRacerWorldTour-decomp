@@ -4,7 +4,7 @@ The racer's arrays and planes, a visibility test through the GTE, the
 static racer's reference count, and a pool of 100 particles. One file,
 `src/langimg/chunk_06.cpp`, 0x8001D760-0x8001F7E4.
 
-17 functions: 14 match, 2 are parked, 1 is still asm.
+17 functions: all 17 match (the last, `ParticlesEmit`, in group D102).
 
 ## The settings
 
@@ -30,12 +30,8 @@ table). Each particle gets its two ramps' steps, 16.16 over each part of
 its life; each step is stored twice (first the difference, then the step),
 as the original does.
 
-`ParticlesEmit` is written and parked (253 off): the structure and the
-body match, but GCC hoists the sum's stack address into `$s7`, where the
-original keeps the constant 16 and the distance travelled in `$fp`, and
-spills `&pos` and the kind's offset (0x90, 0x80). The two sums at 0x70
-are in their own blocks (the original shares one slot); the absolute
-strength is the branch-free `(s ^ s >> 31) - (s >> 31)`.
+`ParticlesEmit` matches (group D102), after a long run of groups below;
+the absolute strength is the branch-free `(s ^ s >> 31) - (s >> 31)`.
 
 ## The functions
 
@@ -52,7 +48,7 @@ strength is the branch-free `(s ^ s >> 31) - (s >> 31)`.
 | `FrustumScanSpan` | matches (group D24c) | a triangle half's rows walked through a run-length table |
 | `FrustumStaticFini`, `FrustumStaticInit` | match | the static racer's last and first user |
 | `ParticlesReset` | matches | the particles reset |
-| `ParticlesEmit` | parked | particles of a kind along a segment: 8 aligned (group D94) |
+| `ParticlesEmit` | matches (group D102) | particles of a kind along a segment |
 | `ParticlesStep` | matches | the particles' frame |
 
 - **An undeclared clobber.** `FrustumCullBegin` loads the light matrix
@@ -973,3 +969,39 @@ unpinned 15, the spread's third value unpinned 21, `qx`/`m02` read at
 their stores 10, `a` unpinned 16, and `p = &ps->m_items[k]` in place of
 `pa` 129 (337 built). Every one reads worse, so each still earns its
 place.
+
+## Group D102: `ParticlesEmit` (8 aligned to a match)
+
+Three changes together; each alone leaves it parked. The sched1 dumps
+(`-fsched-verbose=5`) and `tools/localalloc_trace.py` showed why.
+
+- **`k` read before the spread.** Read after the first value (#1174's
+  lead from the original's `lh`, between the first and second
+  `gRandomFractionNext` stores), the load depends on the first store:
+  egcs 1.1.2's `true_dependence` keeps a field load through a pointer
+  after a plain global's store (`flag_structure_noalias` is off), so the
+  load and `k * 96` get priority 2 and 3. Read before the spread, the
+  load only has an anti-dependence on the stores, and `anti_dependence`
+  lets a varying struct reference pass a fixed scalar one, so neither
+  waits for them. sched2 then puts the `lh` between the stores, as the
+  original. Read after the whole spread: 35 aligned.
+- **`p` set twice, no `pa`.** `p = (Particle *)(k * 96 + (int)ps);`
+  before the call and `p = (Particle *)((u8 *)p + 0x2584);` after the
+  second sum. Set once, the sum is a birth: sched1 sinks it to just
+  above the call, below the timer's load, so `k * 96`'s `$v0` overlaps
+  the timer's life and the timer takes another register. Set twice it
+  keeps its own priority; with the other two changes it is placed above
+  two stores and the timer's load, and the chain is no longer tied to
+  `$s1`. The in-place add stays below the call. `p = (Particle *)((u8
+  *)ps + k * 96)` is 1 off and `p = &ps->m_items[k]` 61.
+- **`VecAddTo` called as `void` in `VecAddCopy06`** (`VecAddToV`, an
+  asm-label alias, group D78b's lever). dt's sign (`sra 31`) dies in the
+  call's delay slot; local alloc stretches its life an insn past its end,
+  and the call's unused `$v0` result blocked `$v0` there, so the timer
+  took `$t0`. As `void`: the original's `$v0`. Without it: 70 aligned.
+
+With these the first spread's two pins (`Spread06A`'s third value in
+`$a3`, and a scale pin tried on the way) are not needed: both spreads go
+through the plain `Spread06`. The rest stay: without `KEEP_LIVE(strength)`
+6 off, without the clamp's `OPAQUE` 25, the copy's `x` unpinned 7, `a`
+unpinned 8, `qx`/`m02` at their stores 3.

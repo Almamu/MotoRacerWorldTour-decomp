@@ -912,19 +912,6 @@ static inline void Spread06(Vector3 *v, short k) {
     v->vz = z;
 }
 
-// ParticlesEmit's first spread (group D81): its third value pinned to $a3, as the original; free,
-// it took $t0 and the gRandomFractionNext counter $a3 (the original's other way round)
-static inline void Spread06A(Vector3 *v, short k) {
-    int x = (Rand06() * k >> 12) - k / 2;
-    int y = (Rand06() * k >> 12) - k / 2;
-    register int r asm("$7") = Rand06();
-    int z = (r * k >> 12) - k / 2;
-
-    v->vx = x;
-    v->vy = y;
-    v->vz = z;
-}
-
 // Each difference in a's own variable, set twice (ParticlesEmit's dir, group D57): set once, the
 // six loads and three subtractions were births sched1 raised to just above their uses, between the
 // stores; set twice they stay above them, all six loads first, as the original
@@ -943,11 +930,14 @@ static inline void VecSub06(Vector3 *d, Vector3 *a, Vector3 *b) {
 
 // d = a + b through a sum of its own (ParticlesEmit's speed, group D50: through the inline the
 // call builds &q in a0; written in the loop's body, CSE gives it and the second sum's &q one
-// pseudo, which loop hoists into a saved register)
+// pseudo, which loop hoists into a saved register). VecAddTo called as void (ParticlesEmit, group
+// D102): its unused result no longer sets $v0, so dt's sign (sra 31), which dies in the call's
+// delay slot, can take $v0 as the original's (local alloc stretches a life an insn past its end)
+void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
 static inline void VecAddCopy06(Vector3 *d, Vector3 *a, Vector3 *b) {
     Vector3 q;
 
-    VecAddTo(&q, a, b);
+    VecAddToV(&q, a, b);
     VecCopy06(d, &q);
 }
 
@@ -964,43 +954,6 @@ static inline void VecCopyP06(Vector3 *d, Vector3 *s) {
     d->vz = s->vz;
 }
 
-/* Particles of a kind along a segment: a step apart, as many a step as
- * the strength gives, spread around it and moving at a velocity. */
-#ifdef NON_MATCHING
-// 245 off, 96 aligned (group D3: each ramp's step stored as the difference, then its shift, then the step divided, as the original keeps both step stores; with the shift stored first flow deletes the first as dead, and --fields showed 0x2C, 0x3C and 0x40 stored once; then a greedy sweep: `k = ps->m_next` and the second ramp's difference in dos, m_def stored before m_28). 324 off, 100 aligned before (137 before group 1x's greedy sweep), the shape is right: the sum's address (sp+0x70) is hoisted into $s7 where the original keeps the constant 16 there and the distance in $fp (ours spills it); the original hoists &pos into a spill slot (0x90) and keeps the kind's offset at 0x80; the first difference's loads are interleaved with its stores where the original loads all six first.
-// Group D50: 75 aligned (335 built for 336). The speed's sum through an inline (its &q no longer
-// hoisted: 16 takes $s7 and t $fp, as the original's), the inner loop's &pos through a pointer set
-// at the outer loop's top (hoisted and spilled), the ramps in two variables (a pinned to $a0), each
-// difference split (no dos), the second divisor in two statements. Left: the kind's offset and
-// address computed first and the first difference's six loads first, as the original, the spill
-// slots' order (0x80 is the kind's offset there), &pos set at the top rather than in the outer loop
-// (CSE shares it with the copy's), and the particle's address (+0x2584 added after the sum).
-// Group D53: 68 aligned. The kind's entry taken first and step, len and n declared where set: the
-// spill slots in the original's order (0x80 the kind's offset). Left: the six loads first, the
-// table's address kept in $s4 from the top to the loop (cse2 copies it into the loop's), where the
-// original's is left without a register (rematerialized in $t5), and the +0x2584. Then the table
-// through a small alias at both uses (D55's lead): 62 aligned, 336 instructions.
-// Group D57: the first difference set twice in VecSub06 (its loads first, as the original): 48.
-// Group D64: the inner loop's &pos through a pointer set first in its body: 41. Left: the clamp's
-// copy (the original's $v1, set in the branch's delay slot) and the pos copy's order, the
-// particle's +0x2584 after the second sum.
-// Group D79: 27 aligned (336 built). The top block matches: the abs in three variables set once
-// (sched1 sinks them below the pos copy, as the original), the clamp into a variable of its own
-// as an if/else with OPAQUE in the constant's arm (the copy goes in bnez's slot), the copy's x
-// pinned to $v1, strength with a KEEP_LIVE (one more reference: strength $s2, pd $s3). In the
-// loop, dt computed before the first spread and k read after it, the table as a small alias.
-// Left: the counter of gRandomFractionNext ($a3 where the original's is $t0, the third value
-// swapped with it), ps's reload and k's load after the spread's third value, and the particle's
-// address: the original adds k * 96 to ps early and the 0x2584 in place just before the first
-// store (two set-once pseudos, the second tied to the first; through a variable of its own CSE
-// folds 0x2584 into the stores' offsets, and through one variable set twice it isn't sunk: 39).
-// Group D81: 10 aligned. The first spread's third value pinned to $a3 (Spread06A): the counter
-// takes $t0, and ps's reload and k's load follow the third value, as the original (16). The
-// slot's address as pa = k * 96 + ps, then pa += 0x2584 after the second sum (10). Left: k * 96
-// is computed in $s1 (pa's register) where the original's is in $v0, so sched2 raises the timer's
-// load above it; and after the second sum the original loads q.vx and m_02 before the add.
-// Group D94: 8 aligned. q.vx and m_02 read into locals before the stores (the add then goes
-// after them, as the original's). Left: k * 96 in $s1 and the timer's load above it.
 // The copy's x pinned to $v1 (group D79): free, it took $v0 (local alloc's first pick, ahead of
 // y); pinned, y takes $v0, z $a1 and &pos $v1 after x dies, as the original
 static inline void VecCopyX06(Vector3 *d, Vector3 *s) {
@@ -1016,6 +969,8 @@ static inline void VecCopyX06(Vector3 *d, Vector3 *s) {
 // (lui and addiu into one register) as the original's, where the array's split it in two
 extern int gParticleDefsSmall __asm__("gParticleDefs");
 void VecMulFix32V(Vector3 *v, int drag) __asm__("VecMulFix32");
+/* Particles of a kind along a segment: a step apart, as many a step as
+ * the strength gives, spread around it and moving at a velocity. */
 void ParticlesEmit(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 *vel,
                    int strength) {
     Vector3 pos, dir, v, o, w, ow;
@@ -1061,24 +1016,26 @@ void ParticlesEmit(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 
         for (i = n; i; i--) {
             int dt;
             int k;
+            // The slot's address in two steps (groups D81, D102): k * 96 + ps (an int sum, the
+            // index first), then the 0x2584 added in place after the second sum, as the original's.
+            // p set twice: CSE can't fold the 0x2584 into the stores' offsets, and the sum isn't a
+            // birth (a set-once value sched1 sinks to its use), so it stays above the timer's load
+            // and k * 96 in $v0 dies before the timer takes $v0
             Particle *p;
-            // The slot's address in two steps (group D81): k * 96 + ps (an int sum, the index
-            // first) after k's read, and the 0x2584 added after the second sum, in place, as the
-            // original's. pa set twice: CSE can't fold the 0x2584 back into the stores' offsets
-            // (pa's old value is gone), and p, a copy set after the call, keeps it below the call
-            u8 *pa;
             // The second sum's &pos through a pointer set first in the inner loop (group D64): loop
             // hoists it to the inner loop's entry, after its test, and reload spills it there (0x90),
             // as the original; set at the outer loop's top, CSE shared it with the copy's &pos
             Vector3 *pp = &pos;
             ParticleDef *d = &((ParticleDef *)&gParticleDefsSmall)[kind];
 
-            // dt first (its divisor's constant is hoisted before the table's) and k read after the
-            // spread, as the original's
+            // dt first (its divisor's constant is hoisted before the table's), then k read before
+            // the spread (group D102): egcs's anti_dependence lets a field load through a pointer
+            // pass a plain global's store, so neither the load nor k * 96 waits for the spread's
+            // gRandomFractionNext stores (read after one, true_dependence ties it to it)
             dt = (gTimerFrameMs << 12) / 1000;
-            Spread06A(&o, d->m_spread);
             k = ps->m_next;
-            pa = (u8 *)(k * 96 + (int)ps);
+            Spread06(&o, d->m_spread);
+            p = (Particle *)(k * 96 + (int)ps);
             VecAddCopy06(&v, vel, &o);
             VecMulShift(&v, dt * d->m_speed, 24);
             Spread06(&ow, d->m_posSpread);
@@ -1087,13 +1044,11 @@ void ParticlesEmit(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 
 
                 VecAddTo(&q, &ow, pp);
                 // A workaround (group D94): q.vx and d->m_02 read before the stores, as the
-                // original's loads. p's base is unknown to alias analysis (pa's sum of the
-                // argument and k * 96 has none), so d's load can't pass the store to p->m_def; read
-                // first, the 0x2584's add (p, set once) is raised to just above that store
+                // original's loads. p's base is unknown to alias analysis (the sum of the
+                // argument and k * 96 has none), so d's load can't pass the store to p->m_def
                 int qx = q.vx;
                 u16 m02 = d->m_02;
-                pa += 0x2584;
-                p = (Particle *)pa;
+                p = (Particle *)((u8 *)p + 0x2584);
                 p->m_def = d;
                 p->m_28 = m02;
                 VecCopyPX06(&p->m_pos, qx, &q);
@@ -1144,9 +1099,6 @@ void ParticlesEmit(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 
         t += step;
     } while (t < (u32)len);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_06", ParticlesEmit);
-#endif
 
 /* The particles' frame: moved, slowed, aged and faded; the live ones
  * counted. */
