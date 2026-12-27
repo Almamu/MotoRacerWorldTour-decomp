@@ -4,22 +4,11 @@
 #include "common.h"
 #include "psyq.h"
 #include "langimg/frame.h"
+#include "langimg/vrm.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-// A sprite's texture: the UVs, CLUT and texture page of a textured quad
-struct UiTexture {
-    u8 u0, v0;
-    u16 clut;
-    u8 u1, v1;
-    u16 tpage;
-    u8 u2, v2;
-    u16 pad0;
-    u8 u3, v3;
-    u16 pad1;
-};
 
 // A 2D item: a flat or gouraud quad, or a sprite
 struct UiItem {
@@ -35,7 +24,7 @@ struct UiItem {
             short h;
         } size; // quads
         int id; // sprites: the texture's block, then its address
-        UiTexture *tex;
+        VrmTexture *tex;
     };
     int color1; // 0x14: the other corners' (gouraud)
     int color3;

@@ -941,7 +941,7 @@ void func_80052EB0(CModuleMr3 *o) {
         gSpriteColour = 0xFFFFFF;
         f = (int)gVrmTable[21];
         gSpriteLevel = 0x80;
-        SpriteDraw((UiTexture *)f, 0x20, g->m_right, g->m_top);
+        SpriteDraw((VrmTexture *)f, 0x20, g->m_right, g->m_top);
     }
     t = -(o->m_00 & 1);
     if (t && (u32)(o->m_race->m_1DF4 + 5499) < 7000 && D_800CB374) {

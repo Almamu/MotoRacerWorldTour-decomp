@@ -52,9 +52,9 @@ Display *DisplayInit(void *p); // chunk_52's
 
 // A sprite of texture t at (x, y), placed by align (0x10/0x20 centred/right, 0x100/0x200
 // middle/bottom), drawn in the text's mode and colour, then its texture page
-int SpriteDraw(UiTexture *t, int align, int x, int y) {
-    int w = t->u1 - t->u0 + 1;
-    int h = t->v2 - t->v0 + 1;
+int SpriteDraw(VrmTexture *t, int align, int x, int y) {
+    int w = t->m_u1 - t->m_u0 + 1;
+    int h = t->m_v2 - t->m_v0 + 1;
     u_long *p;
 
     switch (align & 0xF0) {
@@ -105,8 +105,8 @@ int SpriteDraw(UiTexture *t, int align, int x, int y) {
         }
     }
     {
-        u16 uv = *(u16 *)&t->u0;
-        u16 c = t->clut;
+        u16 uv = *(u16 *)&t->m_u0;
+        u16 c = t->m_clut;
 
         p[4] = XY(w, h);
         p[2] = XY(x, y);
@@ -123,7 +123,7 @@ int SpriteDraw(UiTexture *t, int align, int x, int y) {
     }
     gPacketNext += 0x14;
     {
-        u16 *tp = &t->tpage;
+        u16 *tp = &t->m_tpage;
 
         *tp &= ~0x60;
         *tp |= (gSpriteMode & 3) << 5;
@@ -132,7 +132,7 @@ int SpriteDraw(UiTexture *t, int align, int x, int y) {
         u_long *q = (u_long *)gPacketNext;
 
         q[0] = 0x01000000;
-        q[1] = (t->tpage & 0x1FF) | 0xE1000200;
+        q[1] = (t->m_tpage & 0x1FF) | 0xE1000200;
     }
     {
         int z = 1;
@@ -150,8 +150,8 @@ int SpriteDraw(UiTexture *t, int align, int x, int y) {
 // A sprite of texture t at (x, y), its size scaled by sx and sy (4.12; their
 // inverse when scaled), placed by align (0x10/0x20 centred/right, 0x100/0x200
 // middle/bottom), drawn in the text's mode and colour
-// (The texture's fourth UV pair is read at 0xA, not UiTexture's 0xC.)
-int SpriteDrawScaled(UiTexture *t, int align, int x, int y, int sx, int sy, int scaled) {
+// (The texture's fourth UV pair is read at 0xA, not VrmTexture's 0xC.)
+int SpriteDrawScaled(VrmTexture *t, int align, int x, int y, int sx, int sy, int scaled) {
     int w, h, x1;
     u_long *p;
 
@@ -162,11 +162,11 @@ int SpriteDrawScaled(UiTexture *t, int align, int x, int y, int sx, int sy, int 
         if (!sy) {
             sy = 1;
         }
-        w = ((t->u1 - t->u0 + 1) << 12) / sx;
-        h = ((t->v2 - t->v0 + 1) << 12) / sy;
+        w = ((t->m_u1 - t->m_u0 + 1) << 12) / sx;
+        h = ((t->m_v2 - t->m_v0 + 1) << 12) / sy;
     } else {
-        w = (t->u1 - t->u0 + 1) * sx / 4096;
-        h = (t->v2 - t->v0 + 1) * sy / 4096;
+        w = (t->m_u1 - t->m_u0 + 1) * sx / 4096;
+        h = (t->m_v2 - t->m_v0 + 1) * sy / 4096;
     }
     switch (align & 0xF0) {
     case 0x10:
@@ -184,8 +184,8 @@ int SpriteDrawScaled(UiTexture *t, int align, int x, int y, int sx, int sy, int 
         y -= h;
         break;
     }
-    t->tpage &= ~0x60;
-    t->tpage |= (gSpriteMode & 3) << 5;
+    t->m_tpage &= ~0x60;
+    t->m_tpage |= (gSpriteMode & 3) << 5;
     p = (u_long *)gPacketNext;
     p[0] = 0x09000000;
     if (gSpriteMode & 8) {
@@ -217,9 +217,9 @@ int SpriteDrawScaled(UiTexture *t, int align, int x, int y, int sx, int sy, int 
             break;
         }
     }
-    p[3] = *(u16 *)&t->u0 | (t->clut << 16);
-    p[5] = *(u16 *)&t->u1 | (t->tpage << 16);
-    p[7] = *(u16 *)&t->u2;
+    p[3] = *(u16 *)&t->m_u0 | (t->m_clut << 16);
+    p[5] = *(u16 *)&t->m_u1 | (t->m_tpage << 16);
+    p[7] = *(u16 *)&t->m_u2;
     x1 = x + w - 1;
     {
         u16 uv3 = *(u16 *)((u8 *)t + 0xA);

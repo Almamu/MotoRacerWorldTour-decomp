@@ -108,28 +108,28 @@ void UiListDraw(UiList *l, int x, int y, int align) {
             u_long *p = (u_long *)gPacketNext;
             int abe = (it->semi != 0) << 1;
             int color = it->color & 0xFFFFFF;
-            UiTexture *t = it->tex;
+            VrmTexture *t = it->tex;
             int x0 = it->x + x;
             int y0 = it->y + y;
-            int w = t->u1 - t->u0 + 1;
-            int h = t->v2 - t->v0 + 1;
+            int w = t->m_u1 - t->m_u0 + 1;
+            int h = t->m_v2 - t->m_v0 + 1;
 
             p[0] = 0x04000000;
             p[1] = color | (abe ? 0x66000000 : 0x64000000);
-            p[3] = *(u16 *)t | (t->clut << 16);
+            p[3] = *(u16 *)t | (t->m_clut << 16);
             p[4] = XY(w, h);
             p[2] = XY(x0, y0);
             ADD_PRIM_E(gOt + OT_Z02(1), gPacketNext);
             gPacketNext += 0x14;
-            t->tpage &= ~0x60;
+            t->m_tpage &= ~0x60;
             if (abe) {
-                t->tpage |= ((it->semi - 1) & 3) << 5;
+                t->m_tpage |= ((it->semi - 1) & 3) << 5;
             }
             {
                 u_long *q = (u_long *)gPacketNext;
 
                 q[0] = 0x01000000;
-                q[1] = 0xE1000200 | (t->tpage & 0x1FF);
+                q[1] = 0xE1000200 | (t->m_tpage & 0x1FF);
             }
             ADD_PRIM_E(gOt + OT_Z02(1), gPacketNext);
             gPacketNext += 8;
@@ -187,12 +187,12 @@ void FaceSetTexturePage(BackdropFace *f) {
         // The table first, so its lui fills the test's delay slot; the slots'
         // table read by bytes from its first entry, so the index's shift
         // comes before its la (docs/matching/issue-3-langimg-chunk02.md)
-        UiTexture **tab = (UiTexture **)gVrmTable;
+        VrmTexture **tab = (VrmTexture **)gVrmTable;
         int i = *(int *)((u8 *)&gFaceTextures + (v << 2));
-        UiTexture *e = tab[i];
+        VrmTexture *e = tab[i];
 
         if (e) {
-            f->m_tpage = e->tpage + (flags & 0x60);
+            f->m_tpage = e->m_tpage + (flags & 0x60);
         }
     }
 }

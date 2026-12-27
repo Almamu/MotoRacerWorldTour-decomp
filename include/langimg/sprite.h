@@ -1,7 +1,7 @@
 #ifndef LANGIMG_SPRITE_H
 #define LANGIMG_SPRITE_H
 
-// chunk_51's sprites: a texture (ui.h's UiTexture, a BLKS descriptor of the
+// chunk_51's sprites: a texture (ui.h's VrmTexture, a BLKS descriptor of the
 // VRAM bank) drawn at a place on the screen, aligned, at its size or scaled,
 // in the mode, brightness and colour the callers set in the gSprite globals
 // before each. The HUD, the menus' buttons, the race's panels. Plain names: no
@@ -27,9 +27,9 @@ extern int gSpriteColour asm("gSpriteRed");
 // Placing: align's 0x10 centred and 0x20 right of x, 0x100 middle and 0x200
 // above y. Each returns 1.
 // Texture t at (x, y), at its size
-int SpriteDraw(UiTexture *t, int align, int x, int y);
+int SpriteDraw(VrmTexture *t, int align, int x, int y);
 // Texture t at (x, y), its size scaled by sx and sy (4.12; by their inverse when scaled)
-int SpriteDrawScaled(UiTexture *t, int align, int x, int y, int sx, int sy, int scaled);
+int SpriteDrawScaled(VrmTexture *t, int align, int x, int y, int sx, int sy, int scaled);
 
 #ifdef __cplusplus
 }

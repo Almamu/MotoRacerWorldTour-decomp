@@ -270,7 +270,7 @@ void func_800539DC(CModuleMr3 *o, int i) {
                 int *e = D_800C677C[n];
                 int tx = *e++ - 0x20;
                 int ty = *e + 0x20;
-                SpriteDraw((UiTexture *)*p--, 0, x + tx, y + ty);
+                SpriteDraw((VrmTexture *)*p--, 0, x + tx, y + ty);
             } while (--n >= 0);
         } else {
             D_800C6770[i] = 0;
@@ -670,7 +670,7 @@ void func_800547FC(CModuleMr3 *o, Display *g, int i, int a) {
     if (!i && a) {
         x = s->m_left;
     }
-    SpriteDrawScaled((UiTexture *)img, 0x220, x + 0x21, s->m_top + o->m_3AC, 0x1000, w, 0);
+    SpriteDrawScaled((VrmTexture *)img, 0x220, x + 0x21, s->m_top + o->m_3AC, 0x1000, w, 0);
 }
 
 extern "C" {

@@ -343,7 +343,7 @@ void func_80083618(Label57 *l, int i) {
             gSpriteMode = 4;
             gSpriteLevel = 0x80;
             gSpriteColour = 0xFFFFFF;
-            SpriteDraw((UiTexture *)l->m_5C[i], 0x200, x, y);
+            SpriteDraw((VrmTexture *)l->m_5C[i], 0x200, x, y);
         }
         gFontFlags = 0;
         if (gFontMode != 8 || gFontGrey) {
@@ -642,7 +642,7 @@ int func_80083E78(Hud57 *h, int i) {
             }
             gSpriteMode = 0;
             gSpriteLevel = 0x80;
-            SpriteDraw((UiTexture *)h->m_84[i], 0, x, y);
+            SpriteDraw((VrmTexture *)h->m_84[i], 0, x, y);
         }
         x = h->m_18[i];
         y = h->m_1C[i];
@@ -657,7 +657,7 @@ int func_80083E78(Hud57 *h, int i) {
                 gSpriteMode = 4;
                 gSpriteLevel = 0x80;
             }
-            SpriteDraw((UiTexture *)img, 0, x, y);
+            SpriteDraw((VrmTexture *)img, 0, x, y);
             x += step;
         }
     }
@@ -1907,44 +1907,44 @@ void func_80085C28(Set58 *o) {
             gPacketNext += 12;
         }
         gSpriteLevel = o->m_1E[3];
-        SpriteDraw((UiTexture *)((Img58x *)o)->m_img[o->m_18[3]], 0x10, o->m_00 - 0x20,
+        SpriteDraw((VrmTexture *)((Img58x *)o)->m_img[o->m_18[3]], 0x10, o->m_00 - 0x20,
                    o->m_02 - 1);
         gSpriteMode = 5;
         gSpriteLevel = o->m_1E[4];
-        SpriteDraw((UiTexture *)((Img58x *)o)->m_img[o->m_18[4]], 0x10, o->m_00, o->m_02 - 1);
+        SpriteDraw((VrmTexture *)((Img58x *)o)->m_img[o->m_18[4]], 0x10, o->m_00, o->m_02 - 1);
         gSpriteMode = 5;
         gSpriteLevel = o->m_1E[5];
-        SpriteDraw((UiTexture *)((Img58x *)o)->m_img[o->m_18[5]], 0x10, o->m_00 + 0x20,
+        SpriteDraw((VrmTexture *)((Img58x *)o)->m_img[o->m_18[5]], 0x10, o->m_00 + 0x20,
                    o->m_02 - 1);
         gSpriteMode = 0;
         gSpriteLevel = 0xFF - o->m_1E[3];
-        SpriteDraw((UiTexture *)o->m_0C, 0x10, o->m_00 - 0x20, o->m_02 - 1);
+        SpriteDraw((VrmTexture *)o->m_0C, 0x10, o->m_00 - 0x20, o->m_02 - 1);
         gSpriteMode = 0;
         gSpriteLevel = 0xFF - o->m_1E[4];
-        SpriteDraw((UiTexture *)o->m_0C, 0x10, o->m_00, o->m_02 - 1);
+        SpriteDraw((VrmTexture *)o->m_0C, 0x10, o->m_00, o->m_02 - 1);
         gSpriteMode = 0;
         gSpriteLevel = 0xFF - o->m_1E[5];
-        SpriteDraw((UiTexture *)o->m_0C, 0x10, o->m_00 + 0x20, o->m_02 - 1);
+        SpriteDraw((VrmTexture *)o->m_0C, 0x10, o->m_00 + 0x20, o->m_02 - 1);
         gSpriteMode = 5;
         gSpriteLevel = o->m_1E[0];
-        SpriteDraw((UiTexture *)((Img58x *)o)->m_img[o->m_18[0]], 0x210, o->m_00 - 0x20,
+        SpriteDraw((VrmTexture *)((Img58x *)o)->m_img[o->m_18[0]], 0x210, o->m_00 - 0x20,
                    o->m_02 + 1);
         gSpriteMode = 5;
         gSpriteLevel = o->m_1E[1];
-        SpriteDraw((UiTexture *)((Img58x *)o)->m_img[o->m_18[1]], 0x210, o->m_00, o->m_02 + 1);
+        SpriteDraw((VrmTexture *)((Img58x *)o)->m_img[o->m_18[1]], 0x210, o->m_00, o->m_02 + 1);
         gSpriteMode = 5;
         gSpriteLevel = o->m_1E[2];
-        SpriteDraw((UiTexture *)((Img58x *)o)->m_img[o->m_18[2]], 0x210, o->m_00 + 0x20,
+        SpriteDraw((VrmTexture *)((Img58x *)o)->m_img[o->m_18[2]], 0x210, o->m_00 + 0x20,
                    o->m_02 + 1);
         gSpriteMode = 0;
         gSpriteLevel = 0xFF - o->m_1E[0];
-        SpriteDraw((UiTexture *)o->m_0C, 0x210, o->m_00 - 0x20, o->m_02 + 1);
+        SpriteDraw((VrmTexture *)o->m_0C, 0x210, o->m_00 - 0x20, o->m_02 + 1);
         gSpriteMode = 0;
         gSpriteLevel = 0xFF - o->m_1E[1];
-        SpriteDraw((UiTexture *)o->m_0C, 0x210, o->m_00, o->m_02 + 1);
+        SpriteDraw((VrmTexture *)o->m_0C, 0x210, o->m_00, o->m_02 + 1);
         gSpriteMode = 0;
         gSpriteLevel = 0xFF - o->m_1E[2];
-        SpriteDraw((UiTexture *)o->m_0C, 0x210, o->m_00 + 0x20, o->m_02 + 1);
+        SpriteDraw((VrmTexture *)o->m_0C, 0x210, o->m_00 + 0x20, o->m_02 + 1);
 
         // A grey bar over the lights
         {
