@@ -1470,3 +1470,35 @@ Still parked, 255 instructions (11 off by position, 2 runs out of place).
   `$a3`: 13; `px` to `$t1` as well: 38; the first's `c` shared with
   the second's `a`: 108 (the prologue's registers move); the first's
   `a` shared with the second's `w`: 24.
+
+## Group D87b: `func_80084720` (6 to 1 aligned)
+
+Still parked, 255 instructions (2 off by position: two instructions
+swapped).
+
+- **The first arm's `p[2]` before `p[4]`** gives the original's halves
+  (0 runs out of place) but 20 aligned: `a`/`c` swap `$a0`/`$a1` and
+  `py`/`col` swap `$a3`/`$t0` (group D87).
+- **`col` pinned to `$t0`** on top: only `a`/`c` left, 8 aligned, 0 runs
+  out of place.
+- **`a` pinned to `$a0`** on top: `c` takes `$a1`, but `a & 0xFFFF` is
+  then made in place in `$a0` (the hard register is the `andi`'s
+  suggestion) and `py << 16` takes `$a1`: 5.
+- **`a & 0xFFFF` in a variable pinned to `$a1`** (`register int al
+  asm("$5") = a & 0xFFFF;`, used by `p[2]` and `p[4]`): the registers
+  are all the original's, 1 aligned. Each of the three pins is still
+  needed (without `col`'s 15, without `a`'s 8, without `al`'s 5).
+- Left: the `andi` into `$a1` is scheduled before the colour's `or $v0,
+  $t0, $s5`; the original has it after. Through a pseudo (the
+  permuter's `p[2] = al; p[2] = p[2] | (y0 << 16);`, which drops the
+  pin's effect) the `andi` goes after the `or`, as the original's, but
+  into `$a0` again (5). Tried, none better: `al` declared first, after
+  `p[5]`, or before the pointer; `p[1]` before `p[0]` or through a
+  variable (6); `0x30000000 | col`; `(y0 << 16) | al` (2); `py << 16`
+  pinned to `$a0` instead of `a` (9-11); `c` pinned to `$a1` or
+  `KEEP_LIVE(a)` after the stores (106-108: the prologue's registers
+  move).
+- `tools/permuter_setup.py` missed a register-asm declaration right
+  after another one (or right after any statement it had just hidden):
+  it went on from after the `;` it had handled, so the next
+  statement's `;` check was skipped. It now looks again from that `;`.

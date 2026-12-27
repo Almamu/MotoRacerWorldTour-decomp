@@ -967,6 +967,9 @@ extern "C" void func_800826BC(View57 *v, CModuleMr3 *g);
 // Group D87: 6 aligned. The marker's other corner in two variables shared by both arms (px,
 // py); the second arm is then the original's, with three of its workarounds dropped. Left:
 // the first arm's a & 0xFFFF and py << 16 ($a0/$a1 swapped, and their order).
+// Group D87b: 1 aligned. The first arm's p[2] before p[4], with the colour, a and a & 0xFFFF pinned
+// ($t0, $a0, $a1). Left: the andi of a & 0xFFFF is scheduled before the colour's or (the
+// pinned half is a hard register's set; through a pseudo it goes after, but takes $a0).
 // Group D79: the vtable pinned to $v1 (34 aligned). Tried: side read before the
 // colour's test (side then outranks b, $t1 and $t2 swap: 40-41 with KEEP_LIVEs at
 // skip, after the clock's test or in either arm); the first arm's halves into
@@ -1021,7 +1024,9 @@ extern "C" void func_80084720(CModuleMr3 *g, View57 *v) {
         Rider57 *r = &f->m_2E8[4];
         for (i = 4; i >= 0; i--) {
             if ((r->m_00 >> 6) & 1) {
-                u32 col = D_800C8A60[(int)(r->m_00 << 26) >> 27];
+                // A workaround (group D87b): the colour pinned to the original's $t0 (free, with
+                // the first arm's halves as the original's, it swaps $t0/$a3 with py)
+                register u32 col asm("$8") = D_800C8A60[(int)(r->m_00 << 26) >> 27];
                 // A workaround (group D81b): side pinned to the original's $t2, which lets it be
                 // read before the colour's test as the original's (free, read there, it outranks
                 // b and the two swap $t1/$t2; group D75)
@@ -1057,7 +1062,9 @@ extern "C" void func_80084720(CModuleMr3 *g, View57 *v) {
                 }
                 if (x0 != x1) {
                     int m = MULSHIFT(at, x1 - x0, 24);
-                    int a = x0 + m;
+                    // A workaround (group D87b): a pinned to the original's $a0 (free, it swaps
+                    // $a0/$a1 with c)
+                    register int a asm("$4") = x0 + m;
                     px = a + 20;
                     // A workaround: the original copies y0 for the side's three ends
                     // (addu $a1, $s1, $zero), and that copy holding $a1 moves w,
@@ -1087,13 +1094,17 @@ extern "C" void func_80084720(CModuleMr3 *g, View57 *v) {
                     // aligned)
                     {
                         register u32 *pp asm("$6") = (u32 *)gPacketNext;
+                        // A workaround (group D87b): a's low half pinned to the original's $a1
+                        // (free, with a pinned, it is made in place in a's $a0 and py << 16 takes
+                        // $a1)
+                        register int al asm("$5") = a & 0xFFFF;
 
                         pp[0] = 0x6000000;
                         pp[1] = col | 0x30000000;
                         pp[3] = col;
                         pp[5] = col;
-                        pp[4] = XY57(a, py);
-                        pp[2] = XY57(a, y0);
+                        pp[2] = al | (y0 << 16);
+                        pp[4] = al | (py << 16);
                         pp[6] = XY57(px, y0);
                     }
                     ADD_PRIM57_E(gOt + 1, gPacketNext);
