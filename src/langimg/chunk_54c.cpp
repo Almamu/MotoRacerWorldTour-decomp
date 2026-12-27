@@ -7,9 +7,9 @@
 
 /* The drawing code's end (docs/source_files.md; its start is chunk_52a): the double-drawn loops
  * (the old chunk_54c), the lit sprites (the old chunk_54b) and func_8007F294, the file's static
- * initializer (was chunk_55's first function). Built with GCC 2.91.66, -fmove-all-movables,
- * -fno-gcse and unsplit addresses: the old chunk_54c needs -fno-gcse, chunk_54b unsplit
- * addresses, and neither changes the other. Its .sbss is the initializer's count.
+ * initializer (was chunk_55's first function). Built with the game's flags and -fno-gcse,
+ * which the old chunk_54c needs (chunk_52a changes with it). Its .sbss is the initializer's
+ * count.
  * (docs/matching/issue-55-langimg-chunk54.md) */
 
 // The GTE's operations as chunk_53's drawing loops issue them (chunk_53.cpp):
@@ -1098,7 +1098,8 @@ void func_8007E9E4(FaceGQ54 *f, SVECTOR *v, int n) {
 
 /* Was chunk_54b */
 
-/* The lit sprites, which need unsplit addresses (docs/matching/issue-55-langimg-chunk54.md). */
+/* The lit sprites (docs/matching/issue-55-langimg-chunk54.md): they matched with unsplit
+ * addresses first; split, their light's position is declared small (one la). */
 
 extern "C" {
 // A texture's corners (u and v at 0 and 1, 0xA and 0xB)
@@ -1116,6 +1117,8 @@ struct Spr54 {
 
 extern Tex54 *D_800CBCA4_54b asm("D_800CBCA4");
 extern Vector3 D_800CBCA8;
+// D_800CBCA8 declared small (an int), so its address is one la, as the original has it
+extern int D_800CBCA8Small asm("D_800CBCA8");
 
 void func_8007ED28(MATRIX *e, Vector3 *v, SVECTOR *a, u32 *b, int n);
 void func_8007F000(Spr54 *o);
@@ -1162,7 +1165,7 @@ void func_8007ED28(MATRIX *e, Vector3 *v, SVECTOR *a, u32 *b, int n) {
     Vector3 *tp;
     MATRIX *rp;
 
-    VecSubTo(&w, v, &D_800CBCA8);
+    VecSubTo(&w, v, (Vector3 *)&D_800CBCA8Small);
     VecCopyL54(&c, &w);
     VecSetLength64(&c, 12);
     SetVec54(&w, 0, -0x1000, 0);
@@ -1259,7 +1262,7 @@ void func_8007F000(Spr54 *o) {
             a.vy = y;
             a.vz = z;
         }
-        VecSubTo(&b, &a, &D_800CBCA8);
+        VecSubTo(&b, &a, (Vector3 *)&D_800CBCA8Small);
         VecCopyL54(&c, &b);
         VecSetLength64(&c, 12);
         SetVec54(&b, 0, -0x1000, 0);
