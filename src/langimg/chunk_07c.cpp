@@ -9,6 +9,15 @@ void PosFromVec_07(SVECTOR *out, Vector3 *in); // chunk_07's copy of anim.h's Po
 int func_800B6318(void);                       // rand
 }
 
+/* particle.h's: the end of the particles' and skid marks' file (from chunk_06's
+ * ParticlesReset), which RandomFractionsInit ends, so its uninitialized globals
+ * (docs/data_map.md, ".bss"): in .sbss, in this order (nothing reads D_800CA964);
+ * gParticles, over SBSS_MAX bytes, in .bss. */
+int gRandomFractionsRefs;
+int D_800CA964;
+short gRandomFractions[256];
+Particles gParticles;
+
 /* The random table, made by its first user. */
 void RandomFractionsInit(void) {
     u32 i;

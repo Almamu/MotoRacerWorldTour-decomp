@@ -58,19 +58,10 @@ void *LoadEntryData(Archive *a, ArchiveEntry *e, void *buf, int *out);
 void *LoadEntry(Archive *a, char *name, void *buf, int *out);
 
 // chunk_65's direct reads of the CD's sectors (CdControlB), and its volume
-// descriptor (ISO 9660: sector 16), read once at start-up (chunk_72)
+// descriptor (ISO 9660: sector 16), read once at start-up (chunk_72), kept in
+// chunk_65's file statics
 
-// A sector (alignment unknown, so copied as bytes)
-struct CdSector {
-    u8 m_00[0x800];
-};
-
-extern CdSector gCdVolumeSectors; // sectors 16 and 17 read (0x1000 bytes), then the root's
-                                  // directory record (0x35 bytes)
-extern CdSector gCdVolume;        // the volume descriptor kept
-extern s8 gCdVolumeRoot[];        // its root's directory record (gCdVolume + 0x9C)
-extern char gCdPath[];            // the path, after the directory record
-extern const char gCdRootPath[];  // "\\"
+extern const char gCdRootPath[]; // "\\"
 
 // The volume descriptor read and kept; the path reset to the root's
 int CdReadVolume(void);
