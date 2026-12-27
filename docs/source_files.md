@@ -98,13 +98,13 @@ What's left, each a `<chunk>_CFLAGS` line on top of the default:
 
 | Source | Its flags | Why |
 | --- | --- | --- |
-| chunk_22b (`SceneBindPages`) | `-fno-gcse` | part of the scene's file, chunk_18 (below) |
-| chunk_36b (`func_80059CD4`) | `-fno-gcse` | chunk_34 to 36c's files aren't bounded yet |
-| chunk_45b (the eased value) | `-fno-gcse` | `func_8006BBC4` changes with GCSE; a file of three functions |
-| chunk_54c (the drawing code's tail) | `-fno-gcse` | part of chunk_52a's file (below) |
-| chunk_61 (`func_8008BCB0`) | `-fno-expensive-optimizations` | part of the views' file with chunk_60b and 61b (below) |
-| chunk_52 (the display, `-G0`) | `-fexceptions`, no M | `DisplayInit`'s cleanup; `DisplayDrawAreas` and `DisplayDrawArea` change with M |
-| chunk_72b (the memory card's glyph, `-G0`) | `-fno-cse-follow-jumps -fno-cse-skip-blocks` | the rest of the card's file (chunk_72c, 73) changes with them |
+| chunk_22b (`SceneBindPages`) | `-fno-gcse` | part of the scene's file, chunk_18 (below). With GCSE, PRE hoists the load of `s->m_pages` from `if (e)`'s store above the test (the `sprintf` after it reads it too); the original loads it in each place |
+| chunk_36b (`func_80059CD4`) | `-fno-gcse` | chunk_34 to 36c's files aren't bounded yet. With GCSE, the search's second read of the list (`run`'s 0x1E3C, after the first search's loop, no store between) reuses the first |
+| chunk_45b (the eased value) | `-fno-gcse` | a file of three functions; with GCSE, `func_8006BBC4` reuses `tg - cur` from its first use and `cur + step` across its last tests, which the original computes again |
+| chunk_54c (the drawing code's tail) | `-fno-gcse` | part of chunk_52a's file (below); with GCSE six double-drawn quad loops allocate their packet pointers otherwise |
+| chunk_61 (`func_8008BCB0`) | `-fno-expensive-optimizations` | part of the views' file with chunk_60b and 61b (below); with the flag on, `ang` takes `$a2` instead of `$a1`, and its store then shares a tail with another branch's |
+| chunk_52 (the display, `-G0`) | `-fexceptions`, no M | `DisplayInit`'s cleanup; M hoists `DisplayDrawAreas`'s `%hi(gDisplay)` out of its loop (at `-G0` no small declaration helps) |
+| chunk_72b (the memory card's glyph, `-G0`) | `-fno-cse-follow-jumps -fno-cse-skip-blocks` | the rest of the card's file (chunk_72c, 73) changes with them. `CharToSjis` sets `range = 0` at its start and again for a digit; CSE following the jumps drops the second, the original keeps it |
 
 And two settings of maspsx's that aren't the compiler's: the memory card's
 file (chunk_72b, 72c, 73) has ASPSX's division checks where the rest of the
