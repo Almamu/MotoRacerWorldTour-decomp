@@ -128,7 +128,6 @@ extern int D_800C8DBC;
 
 void func_800643E4(CobjetMotoHumain *s);
 void MotoPlace(CobjetMotoHumain *s);
-void MotoReset(CobjetMotoHumain *s);
 void MotoSetMotor(CobjetMotoHumain *s);
 void MotoSetFrameTime(CobjetMotoHumain *s, short t);
 int ReplayInputSetControls(void *m, int a, Ctl38 *c);
@@ -458,13 +457,11 @@ void func_80051884(RaceEntry *b);
 void MotoFrameStart(CobjetMotoHumain *m);
 void MotoDriveStep(CobjetMotoHumain *m, int a, int b);
 void MotoGravity(CobjetMotoHumain *m);
-void MotoSteer(CobjetMotoHumain *m, int a, int b);
 void MotoGroundForce(CobjetMotoHumain *m);
 void MotoAirDrag(CobjetMotoHumain *m);
 void MotoSprings(CobjetMotoHumain *m);
 void MotoGroundDrag(CobjetMotoHumain *m);
 void func_8002E7EC(CobjetMotoHumain *m);
-void func_8002A260(CobjetMotoHumain *m);
 void MotoSpinStep(CobjetMotoHumain *m);
 void MotoVelocityStep(CobjetMotoHumain *m);
 void MotoMove(CobjetMotoHumain *m);
@@ -473,7 +470,6 @@ void MotoAccelPitch(CobjetMotoHumain *m);
 void func_800634BC(CobjetMotoHumain *m, int a);
 void MotoGroundContacts(CobjetMotoHumain *m, Vector3 *a, Vector3 *na, Vector3 *b, Vector3 *nb);
 void MotoSuspensionPitch(CobjetMotoHumain *m);
-void func_8002FF34(CobjetMotoHumain *m);
 void MotoPitchStep(CobjetMotoHumain *m);
 void MotoLanding(CobjetMotoHumain *m, int a, int b);
 void MotoLimitStep(CobjetMotoHumain *m);
@@ -1414,7 +1410,6 @@ extern Trick39 D_800C72C0[];
 extern char D_800C7638[];
 void func_80060980(RaceEntry *o, u8 *p);
 void func_80022CCC(int *p, int v);
-void MotoCrash(Def39 *d, void *v);
 void func_800673CC(Def39 *d);
 void func_80083D40(void *h, int i, int k);
 void func_80083E14(void *h, int i, int a, int t, int v);
@@ -2123,7 +2118,7 @@ void func_80060980(RaceEntry *o, u8 *p) {
         o->m_187 = 0;
         v = d->m_11C;
         if (d->m_59) {
-            MotoCrash(d, 0);
+            MotoCrash((CobjetMotoHumain *)d, 0);
         } else {
             func_800673CC(d);
         }
@@ -2172,7 +2167,7 @@ void func_80060980(RaceEntry *o, u8 *p) {
                 d = BIKE39(o);
                 o->m_187 = 0;
                 if (d->m_59) {
-                    MotoCrash(d, 0);
+                    MotoCrash((CobjetMotoHumain *)d, 0);
                 } else {
                     func_800673CC(d);
                 }
@@ -2831,7 +2826,6 @@ extern short gAcosTable[]; // angles by cosine
 void CrashBodyEnd(void *a);
 // VecSubTo returns its destination; func_80062440 was built against a void declaration
 void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
-void MotoPutBack(Obj40 *o);
 void func_800673DC(Obj40 *o);
 void func_800672F0(Obj40 *o);
 void func_80062440(Ply40 *p);
@@ -3390,7 +3384,7 @@ void func_80062440(Ply40 *b) {
                 }
             }
         }
-        MotoPutBack(m);
+        MotoPutBack((CobjetMotoHumain *)m);
         if (ok && gRace) {
             b->m_30->m_61 = 1;
         }
@@ -3438,9 +3432,9 @@ struct Mode40 {
 };
 void VecAddToV(Vector3 *d, Vector3 *a,
                Vector3 *b) __asm__("VecAddTo"); // void, as the original was built
-void VecPerpY(Vector3 *a, Vector3 *b);
+// Codegen: bike.h's VecPerpY declared void, as the original was built
+void VecPerpYV(Vector3 *out, Vector3 *in) __asm__("VecPerpY");
 void func_80067230(Obj40 *o, Vector3 *v, int f);
-void MotoSetHitVelocity(Obj40 *o, Vector3 *v, int f);
 void func_80062828(Bike40 *b, Vector3 *p, Vector3 *q, Obj40 *o);
 }
 
@@ -3474,7 +3468,7 @@ void func_80062828(Bike40 *b, Vector3 *p, Vector3 *q, Obj40 *o) {
     hit = 0;
     VecCopyL40(&c, &a);
     VecCopyL40(&d, &a);
-    VecPerpY(&a, &d);
+    VecPerpYV(&a, &d);
     VecCopyL40(&d, &a);
     VecNormalize(&d);
     k = VecDotShift(&u, &d, 12);
@@ -3544,13 +3538,13 @@ void func_80062828(Bike40 *b, Vector3 *p, Vector3 *q, Obj40 *o) {
     if (*(s8 *)&m->m_59 == 0) {
         func_80067230(m, &a, hit);
     } else {
-        MotoSetHitVelocity(m, &a, hit);
+        MotoSetHitVelocity((CobjetMotoHumain *)m, &a, hit);
     }
     if (o) {
         if (*(s8 *)&o->m_59 == 0) {
             func_80067230(o, &h, hit2);
         } else {
-            MotoSetHitVelocity(o, &h, hit2);
+            MotoSetHitVelocity((CobjetMotoHumain *)o, &h, hit2);
         }
     }
 }

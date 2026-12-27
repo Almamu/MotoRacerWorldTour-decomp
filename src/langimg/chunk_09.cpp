@@ -65,7 +65,6 @@ struct PoseInput {
 // "Renaming")
 void MatRotationSV_08(MATRIX *a, SVECTOR *v);
 void PosFromVec_08(SVECTOR *out, Vector3 *in);
-Vector3 *VecPerpY(Vector3 *out, Vector3 *in);
 }
 
 // What a pose's angles (anim.h's Pose::m_angles) point at, for RiderAnimFromInput: its
@@ -366,15 +365,14 @@ u32 MotorTorque(Motor *m, int x) {
 extern "C" {
 int ratan2(long y, long x);
 void func_80062FB4(CobjetMotoHumain *b);
-void MotoReset(CobjetMotoHumain *b);
 void MotoPlaceWheels_own(CobjetMotoHumain *b, MotoState *m) asm("MotoPlaceWheels");
 // chunk_17's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
 void MatRotationSV_17_own(MATRIX *m, SVECTOR *rot) asm("MatRotationSV_17");
-// The same, declared void where MotoMatrixFromAngles calls it (as its caller saw it)
-void func_80022D20_void(Vector3 *out, Vector3 *in) __asm__("VecPerpY");
+// Codegen: bike.h's VecPerpY declared void, as this file's original saw it (it returns out);
+// declared so, its callers' registers change
+void VecPerpYV(Vector3 *out, Vector3 *in) __asm__("VecPerpY");
 void VecCrossShiftCallV(Vector3 *out, Vector3 *a, Vector3 *b,
                         int shift) __asm__("VecCrossShiftCall");
-Vector3 *VecPerpY(Vector3 *out, Vector3 *in);
 }
 
 #define IABS(x) ((x) < 0 ? -(x) : (x))
@@ -819,7 +817,7 @@ void MotoMatrixFromAngles(CobjetMotoHumain *b) {
         VecCopy(&b->m_330, &w);
         VecCopy(&b->m_33C, &b->m_330);
         VecCopy(&b->m_moveDir, &b->m_33C);
-        func_80022D20_void(&u, &b->m_33C);
+        VecPerpYV(&u, &b->m_33C);
         VecNegTo(&w, &u);
         VecCrossShiftCallV(&u, &w, &b->m_33C, 26);
         VecCopy(&b->m_348, &u);
@@ -1338,8 +1336,6 @@ struct Placed {
 
 int MotoHitWall(CobjetMotoHumain *b, int front, int back, Vector3 n0, Vector3 n1, Vector3 p0,
                 Vector3 p1, int k);
-void MotoCrash(CobjetMotoHumain *b, SVECTOR *v);
-void MotoPutBack(CobjetMotoHumain *b);
 void MotoPlaceWheels(CobjetMotoHumain *b, Placed *p);
 int MotoForwardSpeed_own(CobjetMotoHumain *b, int a) asm("MotoForwardSpeed");
 void func_800630D8(CobjetMotoHumain *b);
@@ -3085,11 +3081,6 @@ void MotoAirDrag(CobjetMotoHumain *b) {
 
 extern "C" {
 int abs(int x);
-// VecSubTo (a - b) as this file's original saw it: returning nothing.
-// The definition (chunk_68) returns d; declared so, MotoMove's last
-// copy gets its registers swapped.
-void VecPerpY_12(Vector3 *out, Vector3 *in) asm(
-    "VecPerpY"); // returns out (chunk_08), declared void as this file saw it
 }
 
 #define IABS(x) ((x) < 0 ? -(x) : (x))
@@ -3150,14 +3141,7 @@ void MotoSlipstream(CobjetMotoHumain *b, CobjetMotoHumain *o, int again) {
  * reads of the motor are written as the original's (below). */
 
 extern "C" {
-void func_8002A260(void);
 int MotoForwardSpeed_12b(CobjetMotoHumain *b, MotoState *m) asm("MotoForwardSpeed");
-void MotoSteer(CobjetMotoHumain *b);
-// VecSubTo (a - b) as this file's original saw it: returning nothing.
-// The definition (chunk_68) returns d; declared so, MotoMove's last
-// copy gets its registers swapped.
-void VecPerpY_12b(Vector3 *out, Vector3 *in) asm(
-    "VecPerpY"); // returns out (chunk_08), declared void as this file saw it
 }
 
 #define IABS(x) ((x) < 0 ? -(x) : (x))
@@ -3360,13 +3344,6 @@ done:
 
 extern "C" {
 void MotoPlaceWheels_12c(CobjetMotoHumain *b, MotoState *m) asm("MotoPlaceWheels");
-void MotoSteerAnalog_own(CobjetMotoHumain *b) asm("MotoSteerAnalog");
-void MotoSteerDigital_own(CobjetMotoHumain *b) asm("MotoSteerDigital");
-// VecSubTo (a - b) as this file's original saw it: returning nothing.
-// The definition (chunk_68) returns d; declared so, MotoMove's last
-// copy gets its registers swapped.
-void VecPerpY_12c(Vector3 *out, Vector3 *in) asm(
-    "VecPerpY"); // returns out (chunk_08), declared void as this file saw it
 }
 
 #define IABS(x) ((x) < 0 ? -(x) : (x))
@@ -3387,7 +3364,7 @@ static inline void VecCopyL_12c(Vector3 *d, Vector3 *s) {
     d->vz = z;
 }
 
-void func_8002A260(void) {
+void func_8002A260(CobjetMotoHumain *b) {
 }
 
 /* The frame's move v turned by half the frame's turn (m_yawStep) when the
@@ -3408,7 +3385,7 @@ void MotoTurnMove(CobjetMotoHumain *b, Vector3 *v) {
             int l = VecLength(v);
             Vector3 t, w;
 
-            VecPerpY_12c(&t, v);
+            VecPerpYV(&t, v);
             a = MULSHIFT(a, l, 20);
             w = *v;
             if (a) {
@@ -3423,12 +3400,12 @@ void MotoTurnMove(CobjetMotoHumain *b, Vector3 *v) {
 
 // The steering (RaceEntryStep): the stick's or the buttons' by the motor's
 // flag 2, then the turn it makes
-void MotoSteer(CobjetMotoHumain *b) {
+void MotoSteer(CobjetMotoHumain *b, int x, int f) {
     b->m_yawStep = 0;
     if (b->m_motor->m_20 & 2) {
-        MotoSteerAnalog_own(b);
+        MotoSteerAnalog(b, x, f);
     } else {
-        MotoSteerDigital_own(b);
+        MotoSteerDigital(b, x, f);
     }
     MotoTurn(b);
 }
@@ -4733,7 +4710,6 @@ void func_8002D3C0(CobjetMotoHumain *b, int a, int c) {
  * (docs/matching/issue-15-langimg-chunk14.md). */
 
 extern "C" {
-Vector3 *VecPerpY_14(Vector3 *out, Vector3 *in) asm("VecPerpY");
 void HudListRemoveId(void *c, int id);
 // A line of text shown for a while (chunk_44's)
 struct Text14 {
@@ -5232,7 +5208,7 @@ void MotoGroundAxes(CobjetMotoHumain *b, Vector3 *a, Vector3 *c) {
 
         h = b->m_330;
         VecCopyL_14(a, &h);
-        VecPerpY_14(pw, a);
+        VecPerpY(pw, a);
         VecNegTo(pu, pw);
         VecSetLength64(pu, 26);
         VecCrossShiftCall(pw, pu, a, 26);
@@ -5503,9 +5479,6 @@ VtEntry gMotoHumainVtable_def[3] __asm__("_vt.16CobjetMotoHumain") = {
 extern "C" {
 extern int gGameTrack;
 void MotoImpactSpin_12c(CobjetMotoHumain *b, int a, int c) asm("MotoImpactSpin");
-
-void func_8002FF34(void);
-void MotoSetHitVelocity(CobjetMotoHumain *b, Vector3 *p, int f);
 }
 
 // The rider's model: its parts' angles and the body's offset
@@ -5822,7 +5795,7 @@ void MotoLeanStep(CobjetMotoHumain *b) {
     }
 }
 
-void func_8002FF34(void) {
+void func_8002FF34(CobjetMotoHumain *b) {
 }
 
 // The rate stops at 0 when its sign changes: written as "one of them is negative and one positive", the branches
@@ -6417,7 +6390,6 @@ static inline void LinkCopy(RacePos *d, RacePos *s) {
 /* The bike's velocity blended toward its heading and slowed, then the
  * values at 0x39C, m_yawStep, m_yaw and 0xCC set from the speed, the slide
  * and the motor's tables. */
-void func_80022D20_void(Vector3 *out, Vector3 *in) __asm__("VecPerpY_12c");
 /* The turn (MotoSteer): m_turnDir turned by the steering's force (the
  * motor's m_124/m_126 by the speed, less in the air or on one wheel, and
  * the wobble's), the velocity's direction moved towards it by the grip
@@ -6522,7 +6494,7 @@ void MotoTurn(CobjetMotoHumain *b) {
             VecScaleToLength(&v, 0x4000000, 17);
             if (b->m_518 == 0) {
                 b->m_steer = -b->m_steer;
-                func_80022D20_void(&p50, &b->m_velocity);
+                VecPerpYV(&p50, &b->m_velocity);
                 if (VecDotShift(&p50, &h, 26) > 0) {
                     VecNegToV(&p60, &p50);
                     VecCopyL_16(&p50, &p60);
