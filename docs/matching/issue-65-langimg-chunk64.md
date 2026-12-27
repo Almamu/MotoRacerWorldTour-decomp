@@ -652,3 +652,40 @@ asm output written into its input's variable (issue-16, Group D86/D86b):
   the original needed the two extra registers. The `-dg` dump's `Need N
   regs ... (for insn I)` lines give ours, and a source shape that raises
   one insn's need to 4 is the next thing to look for.
+
+## Group D90: `PoseBlend4` (189 to 65 aligned)
+
+- **No insn needed four reload registers.** The paired spill slots
+  (D71d, D80) come from two spilled registers, not four: each pair was
+  in `$t9` or `$s0` in global alloc. In this reload, a register spilled
+  in one pass and not needed in a later one is never used (reload sets
+  `n_spills` back to 0 each pass and refills it from the front of
+  `potential_reload_regs`), but the round-robin in `allocate_reload_reg`
+  would have used any final spill register, and every reload in the
+  original goes through `$t9` or `$s0`. With one flags pointer for both
+  loops (one pseudo, never allocated: slot 0x14), the counter without
+  D71b's `do`s (never allocated: 0x18) and `ed` stepped (`ed->m_x = ...;
+  ed++;`, two givs as D71c read), global alloc puts `n` and `ed`'s `+ 4`
+  giv in `$t9` and `ic` and `je` in `$s0`. Reload spills those two, as in
+  the original: 0x38 and 0x3C (244 aligned, 581 built).
+- **The parameters' REG_EQUIV.** `w` (16 refs over the whole function)
+  ranked under `ed`, `f`, `c` and `uw`, all of which the original leaves
+  unallocated, so in the original `w` must outrank them. A register
+  parameter with a stack home gets a REG_EQUIV note to it, and
+  local-alloc doubles the live length of every pseudo with one. Copied
+  into locals (`int t = t0;`, `int w = w0;`, the parameters renamed),
+  `t` goes from 2006 to 4027 and takes `$t6` without D71's pin (the index
+  `$t7`, `ut` `$t8`). `w` goes to 2155, just under `ed`'s 2162. With `w`
+  declared after `ut` (a few insns shorter), it takes `$fp` and `ed` is
+  left unallocated (0x30): 577 built, 107 aligned. `f` declared ahead of
+  `c` and `da`-`dd` puts the slots in the original's order (uw 0x10, f
+  0x14, c 0x18, da-dd 0x1C-0x28, the mask 0x2C, ed 0x30): 83.
+- **The second angle block**: `qe`'s fields read into locals before the
+  `mfc2`s (`ex = qe.m_x; ...`; the original extracts all six fields
+  first): 65 aligned, 578 built. The same for `qa` in the first block, in
+  any order, reads 67 with it and 85 without. Dropping the older `do`s
+  (around `y = qb.m_y`, the `m_y` `mtc2` and `k`'s set) reads 86-102.
+- Left: the prologue's schedule (the original's `addu $fp, $a2` and
+  `0x1000 - w` sit lower, after the first `lbu`s) and the first angle
+  block's (the original loads `qb` through `$a0` and extracts all six
+  fields before the first `mtc2`).
