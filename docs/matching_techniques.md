@@ -6216,6 +6216,23 @@ the `sb`). With the flag first, the owner fields went back to
 (with the flag outside the branch), where a separate array symbol kept
 only its `%hi` there.
 
+**A parameter copied into a local: no REG_EQUIV, twice the priority.**
+`assign_parms` gives a register parameter that has a stack home (on
+MIPS, `$a0`-`$a3` all do) a `REG_EQUIV` note to that home, and
+local-alloc's `update_equiv_regs` doubles `REG_LIVE_LENGTH` for every
+pseudo with a REG_EQUIV note, which halves its global priority (the
+`.lreg` dump's "across N insns" is already doubled; regprio prints it
+so). Copied into a local (`int t = t0;` with the parameter renamed), the
+copy is set from a register, gets no note, and ranks at its real
+length; the parameter's own pseudo dies at the copy. Unallocated, it
+still lives in its incoming slot, so a parameter the original keeps on
+the stack should stay a parameter. chunk_64's `PoseBlend4` (group D90,
+189 to 65 aligned): `t` (30 refs) jumped from 2006 to 4027 and took the
+original's `$t6` without the pin it had, and `w` from about 1070 to
+2155, then (declared after `ut`, a few insns shorter) above `ed`'s 2162,
+taking the original's `$fp`. When a parameter ranks far below what the
+original gives it, try the copy before counting references.
+
 **Two quotients of one dividend: the dividend in a block-local
 variable.** Local alloc ties a `div`'s quotient to its dividend when the
 dividend dies there, which for the last of two divisions of one value

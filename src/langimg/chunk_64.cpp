@@ -242,32 +242,33 @@ void PoseCopy(void *dp, void *sp) {
 #define GTE_GPL() __asm__ volatile("nop\n\tnop\n\t.word 0x4BA8003E")
 
 #ifdef NON_MATCHING
-// Group D71b (236 -> 189): the counter ranked above the second loop's pointers, which then take
-// the original's $s1-$s7 (ea $s7), reload $t9 and $s0; the flags pointer split per loop. Left:
-// w spilled where the original has it in $fp (a giv of ed's, uw and both flags pointers rank
-// above it; the original makes two givs for ed, ours three), and n in $a3 (the original's spills
-// to 0x38).
-// Registers and spills (236 aligned, 586 built for 577; group D71): t pinned to the original's
-// $t6, so the index takes $t7, 0x1000 - t $t8 and the eight pointers of each loop $s1-$s7 as
-// the original's, with $s0 left to reload; the frame is the original's 0x68. Left: the original
-// keeps w in $fp and spills the loop counter, which ours keeps in $fp (w, 16 references over the
-// whole function, ranks below it); and reload uses $s7 where the original's ea is (ours has ea
-// in $t9). The shape is PoseBlend's with four sources: the first source of each pair (q, r) is
-// the interpolation's MAC, its fields in the variables the result comes back in.
+// Group D90 (189 -> 65 aligned, 578 built for 577): t and w copied out of their parameters, so
+// neither carries the parameter's REG_EQUIV (its stack home), which doubles a pseudo's live length
+// in local-alloc and halves its global priority. t then ranks first and takes the original's $t6
+// with no pin (the index $t7, 0x1000 - t $t8), and w takes $fp (declared after ut, a shorter
+// life; right after t it ranks 2155 to ed's 2162). With one flags pointer for both loops, the
+// counter without do { } while (0)s and ed stepped, global alloc leaves uw, f, c, da-dd, the mask
+// and ed without a register and puts n and ed's giv in $t9 and ic and je in $s0; reload spills
+// those two (as in the original, which needs no more reload registers), so every spill slot is
+// the original's.
+// Left: scheduling of the prologue and of the first angle block (the original extracts qa's
+// fields before the first mtc2).
 /* Four poses blended into d by t and w (12 bits): p and q by t, r and s by t,
  * then the two by w (p weighs t * w, q (1 - t) * w, r (1 - t) * (1 - w), s
  * t * (1 - w)); angles through the GTE's interpolation, positions with
  * MULSHIFT. */
-void PoseBlend4(Pose *d, int t0, int w, Pose *p, Pose *q, Pose *r, Pose *s) {
-    // Pinned to the original's $t6 (group D71): as a pseudo t (30 references over the whole
-    // function) ranks after the index and every pointer and takes $fp, the index $t6
-    register int t asm("$14") = t0;
+void PoseBlend4(Pose *d, int t0, int w0, Pose *p, Pose *q, Pose *r, Pose *s) {
+    // Copies of the parameters (group D90): without the parameter's REG_EQUIV t ranks first ($t6)
+    // and w above ed ($fp); the declaration order is the original's spill slots' (uw, f, c, da-dd)
+    int t = t0;
+    int ut = 0x1000 - t;
+    int w = w0;
+    int uw = 0x1000 - w;
+    s8 *f;
     int m, n, i, k, c;
     int da, db, dc, dd;
-    int ut = 0x1000 - t;
-    int uw = 0x1000 - w;
     PoseAngles *pd, *pa, *pb, *pc, *pe;
-    s8 *ia, *ib, *ic, *ie, *f;
+    s8 *ia, *ib, *ic, *ie;
     PoseAngles z[2]; // only the first used
     PosePosition e;
     int k2;
@@ -287,12 +288,7 @@ void PoseBlend4(Pose *d, int t0, int w, Pose *p, Pose *q, Pose *r, Pose *s) {
         return;
     }
     i = 0;
-    // The counter's set and the first loop's step in do { } while (0)s (group D71b): 17
-    // references, c ranks just above the second loop's pointers and takes $t9 (reload's, as the
-    // original's, so c spills to 0x18); the pointers then take $s0 and $s1-$s7 as the original's
-    do {
-        c = n;
-    } while (0);
+    c = n;
     da = p->m_direct;
     db = q->m_direct;
     dc = r->m_direct;
@@ -375,10 +371,14 @@ void PoseBlend4(Pose *d, int t0, int w, Pose *p, Pose *q, Pose *r, Pose *s) {
             {
                 PoseAngles qc = *(PoseAngles *)sc;
                 PoseAngles qe = *(PoseAngles *)se;
+                int ex, ey, ez;
 
                 cx = qc.m_x;
                 cz = qc.m_z;
                 cy = qc.m_y;
+                ex = qe.m_x;
+                ey = qe.m_y;
+                ez = qe.m_z;
                 GTE_MFC2(x, 9);
                 GTE_MFC2(y, 10);
                 GTE_MFC2(v, 11);
@@ -386,9 +386,9 @@ void PoseBlend4(Pose *d, int t0, int w, Pose *p, Pose *q, Pose *r, Pose *s) {
                 GTE_MTC2(cx, 25);
                 GTE_MTC2(cy, 26);
                 GTE_MTC2(cz, 27);
-                GTE_MTC2(qe.m_x - cx, 9);
-                GTE_MTC2(qe.m_y - cy, 10);
-                GTE_MTC2(qe.m_z - cz, 11);
+                GTE_MTC2(ex - cx, 9);
+                GTE_MTC2(ey - cy, 10);
+                GTE_MTC2(ez - cz, 11);
                 GTE_GPL();
             }
             GTE_MFC2(cx, 9);
@@ -411,9 +411,7 @@ void PoseBlend4(Pose *d, int t0, int w, Pose *p, Pose *q, Pose *r, Pose *s) {
         }
         pd++;
         i++;
-        do {
-            c--;
-        } while (0);
+        c--;
     } while (c);
     {
         PosePosition *ea = p->m_positions;
@@ -425,10 +423,8 @@ void PoseBlend4(Pose *d, int t0, int w, Pose *p, Pose *q, Pose *r, Pose *s) {
         s8 *jb = q->m_posIds;
         s8 *jc = r->m_posIds;
         s8 *je = s->m_posIds;
-        // The second loop's flags pointer a variable of its own (group D71b): one f for both
-        // loops (14 references) ranked above w and took $fp
-        s8 *fl = d->m_flags;
 
+        f = d->m_flags;
         i = 0;
         c = n;
         e.m_x = 0;
@@ -474,28 +470,27 @@ void PoseBlend4(Pose *d, int t0, int w, Pose *p, Pose *q, Pose *r, Pose *s) {
                     je++;
                 }
             }
-            g = *fl++;
+            g = *f++;
             if (g & 1) {
                 if (g & 4) {
-                    // Indexed, not stepped: loop.c's givs for the address (the original's two
-                    // spilled steps, 0x30 and 0x38) rank below w, where a stepped ed took $fp
-                    ed[i].m_x =
+                    ed->m_x =
                         MULSHIFT(MULSHIFT((int)sa->m_x, t, 12) + MULSHIFT((int)sb->m_x, ut, 12), w,
                                  12) +
                         MULSHIFT(MULSHIFT((int)sc->m_x, ut, 12) + MULSHIFT((int)se->m_x, t, 12), uw,
                                  12);
-                    ed[i].m_y =
+                    ed->m_y =
                         MULSHIFT(MULSHIFT((int)sa->m_y, t, 12) + MULSHIFT((int)sb->m_y, ut, 12), w,
                                  12) +
                         MULSHIFT(MULSHIFT((int)sc->m_y, ut, 12) + MULSHIFT((int)se->m_y, t, 12), uw,
                                  12);
-                    ed[i].m_z =
+                    ed->m_z =
                         MULSHIFT(MULSHIFT((int)sa->m_z, t, 12) + MULSHIFT((int)sb->m_z, ut, 12), w,
                                  12) +
                         MULSHIFT(MULSHIFT((int)sc->m_z, ut, 12) + MULSHIFT((int)se->m_z, t, 12), uw,
                                  12);
                 }
             }
+            ed++;
             i++;
         } while (--c);
     }
