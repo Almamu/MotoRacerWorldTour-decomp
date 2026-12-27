@@ -101,6 +101,11 @@ tools/chunks.py check        # every INCLUDE_ASM has its .s, no stale .s, asm/ u
 tools/chunks.py status
 ```
 
+`tools/verify.sh` runs all of it from clean (with `make sdk` and `make
+shift`), one line per check. For cleanup work, `tools/dropunused.py FILE`
+drops the declarations a file makes and never uses, and `tools/tick.py
+ISSUE` ticks a cleanup follow-up's functions that have names on `main`.
+
 `make` must end with `build/langimg.bin: OK` and `build/sces.bin: OK`
 (`sha1sum` translates the "OK" in other locales). `status` should show
 your functions as done. If you touched the library code or its names,
