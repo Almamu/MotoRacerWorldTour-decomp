@@ -961,6 +961,9 @@ extern "C" void func_800826BC(View57 *v, CModuleMr3 *g);
 // Group D81: each arm's packet pointer pinned to the original's register ($a2, $a0):
 // 16 aligned. Left: side's read, the first arm's a & 0xFFFF into a's register (the
 // original's $a1) and its p[2]/p[4] halves, the second arm's x ($a2 for $t1).
+// Group D81b: 10 aligned. side pinned to $t2 and read before the colour's test, and the
+// second arm's p[2] stored before p[4] (the halves then take the original's registers). Left:
+// the first arm's a & 0xFFFF and y << 16 ($a0/$a1 swapped) and the second arm's x ($a2 for $t1).
 // Group D79: the vtable pinned to $v1 (34 aligned). Tried: side read before the
 // colour's test (side then outranks b, $t1 and $t2 swap: 40-41 with KEEP_LIVEs at
 // skip, after the clock's test or in either arm); the first arm's halves into
@@ -1016,18 +1019,17 @@ extern "C" void func_80084720(CModuleMr3 *g, View57 *v) {
         for (i = 4; i >= 0; i--) {
             if ((r->m_00 >> 6) & 1) {
                 u32 col = D_800C8A60[(int)(r->m_00 << 26) >> 27];
-                int side;
+                // A workaround (group D81b): side pinned to the original's $t2, which lets it be
+                // read before the colour's test as the original's (free, read there, it outranks
+                // b and the two swap $t1/$t2; group D75)
+                register int side asm("$10");
                 int bit = 0x7FFFFFFF;
                 int at;
 
+                side = r->m_38;
                 if (r->m_43 != -1) {
                     col = 0xFF0000;
                 }
-                // A workaround (group D75): side is read after the colour's test, its
-                // life (with the KEEP_LIVE at skip) long enough to put it below b and
-                // above the racer's pointer in global alloc: b $t1, side $t2 as the
-                // original (which reads it before the test's branch).
-                side = r->m_38;
                 int at1 = r->m_10;
                 int at2 = r->m_14;
                 // A workaround: the original loads the first position into $v0, copies it
@@ -1122,15 +1124,16 @@ extern "C" void func_80084720(CModuleMr3 *g, View57 *v) {
                         pp[0] = 0x6000000;
                         pp[3] = col;
                         pp[5] = col;
-                        pp[4] = XY57(x, a);
                         pp[2] = XY57(x0, a);
+                        pp[4] = XY57(x, a);
                         pp[6] = XY57(x0, b);
                     }
                     ADD_PRIM57_E(gOt + 1, gPacketNext);
                     gPacketNext += 0x1C;
                 }
             skip:
-                KEEP_LIVE(side); // its life to here (group D75, above)
+                // side's life to here (group D75; still needed with the pin: 14 without)
+                KEEP_LIVE(side);
                 r--;
                 continue;
             }

@@ -1343,3 +1343,32 @@ the original's early copy of the row. chunk_69's and chunk_52's matches
 round: removing a `do` cleared it. Here the `do`s are what make loop.c's
 row copies.
 
+## Group D81b: `func_80084720` (16 to 10 aligned)
+
+Still parked, 255 instructions (15 off by position, 2 runs out of place).
+
+- **The second arm's `p[2]` stored before `p[4]`** (found by
+  `tools/sweep.py greedy`'s swap): `x0 | a << 16`'s half is then the
+  shorter-lived local, and the arm's halves and stores are the
+  original's (16 to 12).
+- **`side` pinned to `$t2` and read before the colour's test**, as the
+  original (`lw $t2, 0x28($t3)` before the `beq`): read there free, it
+  outranks `b` in global alloc and the two swap `$t1`/`$t2` (group D75);
+  pinned, `b` keeps `$t1` and the read goes back into the block
+  (12 to 10). `KEEP_LIVE(side)` at `skip:` is still needed (14 without).
+- Tried on top, none kept:
+  - the first arm's `p[2]` before `p[4]` as well (15 aligned, 0 runs out
+    of place): the final block is then the original's, `a & 0xFFFF` in
+    `$a1` and `y << 16` in `$a0`, but `a` (which now prefers that local's
+    `$a1`) moves the arm's globals round by one: `a` `$a1`, `c` `$a2`,
+    `w` `$a3`, `y` `$a0` for the original's `$a0`, `$a1`, `$a2`, `$a3`.
+    `c` skips `$a0`/`$a1` in find_reg's pass 0 because `y` (via
+    `y << 16`'s `$a0`) and `a` (via `$a1`) prefer them. `c` pinned to
+    `$a1` on top: 11 (`y` takes its preferred `$a0`, `a` `$a3`: in the
+    original `a` must be allocated before `y`, prio 10435 against 16000
+    here). `a` pinned to `$a0` as well: 10, the halves swap again (the
+    hard register becomes `a & 0xFFFF`'s suggestion). `y` pinned to
+    `$a3`: 12. The halves as variables in either order, with or without
+    `KEEP_LIVE`: no change.
+  - the second arm's `x` pinned to `$t1`: 20 (the arm's locals follow the
+    pin's suggestion).

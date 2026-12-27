@@ -1161,3 +1161,15 @@ Left: `lens` in `$a1` (the original's `$v0`) and `gOtBuffer`'s pointer in
 before the loop's pointers, the heights' `$v1` (ours `$a0`/`$a2`) and the
 product's `mflo` into it, `ws` computed after the scale, the screen
 coordinates' registers (`sxy` `$a3`, `sz` `$a2`) and the colour's mask order.
+
+## Group D81b: `ParticlesDraw` (45 aligned, unchanged)
+
+The first arm's height, from `tools/localalloc_trace.py`: the load
+(`d->m_b[0]`, reg 184, life 4) and the `MULSHIFT`'s result (182, life
+2) are locals that both die into the sum `h` (global). The result's
+shorter life puts it first, and with `$v0` busy it takes `$v1`, the
+load `$a0` and `h` (by preference for the load's register) `$a2`. The
+original has the load in `$v1` and the result in `$a0`, so its load had
+the higher priority or the result skipped `$v1`. The `MULSHIFT` in a
+variable before the load (`int t = MULSHIFT(...); h = d->m_b[0] + t;`)
+in the first arm, the second or both: 74-79 (the globals all move).
