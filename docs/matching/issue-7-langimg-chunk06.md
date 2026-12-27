@@ -837,3 +837,21 @@ None kept.
 Left: a shape that gives `pa` its own register without a second life
 (or a chain that lives past the sum), and sched1 placing the chain
 before the timer's load.
+
+## Group D87: `ParticlesEmit` (10 aligned, unchanged)
+
+The permuter on the parked C, about 45 minutes at `-j4`, base score 585.
+Nothing better was found.
+
+- With PERM macros around #1174's spots (`PERM_LINESWAP` over `dt`, the
+  first spread, k's read and `pa`'s sum; `PERM_GENERAL` on `dt`'s
+  chain, k's read, the sum's operand order and the `+ 0x2584`;
+  `PERM_RANDOMIZE` over the inner loop's body), 16 minutes: best 550, k
+  read and the sum made before `dt` and the spread (group D81's "k read
+  before the spread", 16 aligned).
+- Plain randomization over the whole function, 30 minutes: best 565,
+  `p->m_28` stored before `m_def` (D81: 16).
+- By hand, group D87's chunk_57 idea (one variable shared by two
+  blocks): `pa` as an `int` shared with the ramp block's `b` or `m`:
+  93-96 aligned, 344 built. `pa` as an `int` alone gives the same code
+  (10).

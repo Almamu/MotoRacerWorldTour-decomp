@@ -400,7 +400,9 @@ def statement_asm(body):
                 else:  # a declaration: register int sp __asm__("$29");
                     new = perm("PRETEND", plain(stmt)) + " " + perm("IGNORE", stmt)
                 out.append(body[last:a] + new)
-                last = i = j + 1
+                # from its ; again, so a declaration right after this one is seen too
+                last = j + 1
+                i = j
                 continue
         i += 1
     out.append(body[last:])
