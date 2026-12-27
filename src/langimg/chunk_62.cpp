@@ -8,6 +8,7 @@
 #include "langimg/vecmath.h"
 #include "langimg/ui.h"
 #include "langimg/backdrop.h"
+#include "langimg/envmap.h"
 
 /* The animations' poses and drawing: one file (docs/source_files.md), the old chunk_62, chunk_63
  * and chunk_64's head, to the deferred inlines MatRotationSV_64 and PosFromVec that end it. Its
@@ -1556,7 +1557,6 @@ struct Tex63 {
     u8 m_04[2];
     u16 m_06;
 };
-extern Tex63 *D_800CBCA4;
 extern int D_800CBCB8;
 extern int D_800CBCBC;
 extern int D_800CBCC0;
@@ -2146,10 +2146,10 @@ void AnimDrawKind1Lit(Anim *a, MATRIX *m0) {
     *(int *)0x1F8003F4 = a->m_color | 0x2C000000;
     *(int *)0x1F8003F8 = ((a->m_color & 0xFEFEFE) >> 1) | 0x26000000;
     *(int *)0x1F8003FC = ((a->m_color & 0xFEFEFE) >> 1) | 0x2E000000;
-    *(short *)0x1F8003EE = D_800CBCA4->m_06 + 0x20;
+    *(short *)0x1F8003EE = ((Tex63 *)gEnvMapTexture)->m_06 + 0x20;
     // Read here, after the 0x3EE store (the pointer may alias it) and before the others, as the
     // original's (group D45)
-    u16 e2 = D_800CBCA4->m_02;
+    u16 e2 = ((Tex63 *)gEnvMapTexture)->m_02;
     *(short *)0x1F8003E8 = D_800CBCCC;
     // Before the 0x3DC and 0x3E0 stores: the four then come out in the original's order
     *(short *)0x1F8003EA = D_800CBCD0;

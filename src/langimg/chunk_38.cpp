@@ -16,6 +16,9 @@
 #include "langimg/race.h"
 #include "langimg/vtable.h"
 #include "langimg/loading.h"
+#include "langimg/envmap.h"
+#include "langimg/faceanim.h"
+#include "langimg/cockpit.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-39-langimg-chunk38.md). */
@@ -1285,33 +1288,6 @@ struct Pad39 {
     u16 m_0C;
     u16 m_0E;
 };
-// A sprite's frames
-struct Prim39 {
-    u8 m_00[0xC];
-    u16 m_0C;
-    u16 m_0E;
-    u16 m_10;
-    u8 m_12[2];
-    u16 m_14;
-    u16 m_16;
-};
-struct Uv39 {
-    u16 m_00;
-    u16 m_02;
-    u16 m_04;
-    u16 m_06;
-    u16 m_08;
-};
-struct Anim39 {
-    u8 m_00; // frames a row
-    u8 m_01; // a frame's width
-    u8 m_02; // its height
-    u8 m_03; // how many prims
-    s8 m_04; // the clut moves too
-    u8 m_05[3];
-    Prim39 **m_08;
-    Uv39 *m_0C;
-};
 void func_80061284(RaceEntry *o);
 void func_8005F464(Ent39 *e);
 void func_8005F480(Ent39 *e, int bits, int st);
@@ -1352,14 +1328,12 @@ short D_800C6FD8[218] = {
 };
 extern int D_800C6FD8_s asm("D_800C6FD8");
 void func_80073E54(int a, RaceEntry *b, Track *c);
-void CockpitReset(void *a, RaceEntry *b);
 void RiderReset(int *p);
 void func_80081F28(void *c, Vector3 *v);
 void func_80060340(int *st, CModuleMr3 *o, int *i);
 void func_800604D0(int *st, CModuleMr3 *o, int *i);
 void func_8005FAB8(Ent39 *e, Pad39 *p);
 void func_8005F514(Ent39 *e, int key, int st);
-void func_8006139C(Anim39 *a, int f);
 extern int D_800D5F6C;
 void func_80048CFC(CModuleMr3 *o);
 void func_8005F638(Ent39 *e);
@@ -2353,7 +2327,7 @@ void func_80061284(RaceEntry *o) {
     o->m_530 = -10000;
     o->m_534 = 0;
     if (o->m_31C) {
-        CockpitReset(o->m_31C, o);
+        CockpitReset((Cockpit *)o->m_31C, o);
     }
     RiderReset(&o->m_3EC);
     o->m_3F4 = 0;
@@ -2392,48 +2366,48 @@ void func_80061284(RaceEntry *o) {
 /* Frame f's texture coordinates (and clut row) set on the prims. The coordinates are read
  * first and added after: with the add in each read, the m_06 or m_08 giv is the one left
  * out of the combined pointer, and the adds go in another order. */
-void func_8006139C(Anim39 *a, int f) {
-    int n = a->m_03;
+void FaceAnimSetFrame(FaceAnim *a, int f) {
+    int n = a->m_count;
 
     if (n) {
         int clut = 0;
         int uv;
-        Prim39 **p;
-        Uv39 *u;
+        FaceAnimFace **p;
+        FaceAnimUv *u;
 
-        if (a->m_04) {
+        if (a->m_clutMoves) {
             clut = ((f >> 2) << 6) | (f & 3);
         }
         {
             int q, r, w, h;
 
-            DIV39(f, a->m_00);
-            w = a->m_01;
-            h = a->m_02;
+            DIV39(f, a->m_perRow);
+            w = a->m_width;
+            h = a->m_height;
             MFHI39(r);
             MFLO39(q);
             uv = (r * w) | ((q * h) << 8);
         }
-        u = a->m_0C;
-        p = a->m_08;
+        u = a->m_uvs;
+        p = a->m_faces;
         for (; n != 0; n--) {
-            Prim39 *q = *p++;
-            int u0 = u->m_02;
-            int u1 = u->m_04;
-            int u2 = u->m_06;
-            int u3 = u->m_08;
-            int c = u->m_00;
+            FaceAnimFace *q = *p++;
+            int u0 = u->m_uv0;
+            int u1 = u->m_uv1;
+            int u2 = u->m_uv3;
+            int u3 = u->m_uv2;
+            int c = u->m_clut;
 
             u0 += uv;
             u1 += uv;
             u2 += uv;
             u3 += uv;
             c += clut;
-            q->m_0E = c;
-            q->m_0C = u0;
-            q->m_10 = u1;
-            q->m_14 = u2;
-            q->m_16 = u3;
+            q->m_clut = c;
+            q->m_uv0 = u0;
+            q->m_uv1 = u1;
+            q->m_uv3 = u2;
+            q->m_uv2 = u3;
             u++;
         }
     }
@@ -2568,11 +2542,6 @@ int D_800C7518 = 24; // the count
 // vecmath.h returns the vector)
 void VecDivToV(Vector3 *d, Vector3 *s, int k) __asm__("VecDivTo");
 
-// A frame's texture coordinates (the old chunk_39's Anim39)
-struct Anim40 {
-    u8 m_00[0x10];
-};
-
 // What a player's m_0C points to
 struct Model40 {
     u8 m_00[0x114];
@@ -2686,7 +2655,6 @@ int func_8006095C(int *a, int *b);
 int func_80062CF4(Ply40 *a, Ply40 *b, Track *t, int w);
 void func_80062DB4(void);
 void CrashBodyStart(u8 *a, u8 *b, int c, int d, Ply40 *p, u8 *e);
-void func_80061484(Anim40 *a, int f, int g);
 void func_800614C0(Ply40 *p, int i);
 void func_80061510(Ply40 *p, Cobjet *o);
 void func_80061540(Cobjet *o, int n, int *parts);
@@ -2735,9 +2703,9 @@ static inline void VecCopyL40(Vector3 *d, Vector3 *s) {
 }
 
 /* Two animations' frames set. */
-void func_80061484(Anim40 *a, int f, int g) {
-    func_8006139C((Anim39 *)a, f);
-    func_8006139C((Anim39 *)(a + 1), g);
+void FaceAnimSetFrames(FaceAnim *a, int f, int g) {
+    FaceAnimSetFrame(a, f);
+    FaceAnimSetFrame(a + 1, g);
 }
 
 void func_800614C0(Ply40 *p, int i) {
@@ -2824,24 +2792,16 @@ void AnimSolveChains(void *x, Holder40 *o, int f) {
 struct Lod40 {
     u8 m_00[0x290];
     int m_290[1][2];
-    Anim40 m_298[2][2];
+    FaceAnim m_298[2][2];
 };
 // An entry's bike as BikeDraw reads it, a Cobjet (its matrix, models, palette and colour; race.h
 // types RaceEntry::m_bike as its view, RaceEntryX), and the module's models by detail (mr3.h's
 // CModuleMr3::m_3E4)
 #define BIKE40(e) ((Cobjet *)(e)->m_bike)
 #define LOD40(o) ((Lod40 *)(o)->m_3E4)
-struct Spr40 {
-    int m_00;
-    int m_04;
-    u8 m_08[0xC];
-    MATRIX *m_14;
-};
 extern "C" {
-extern MATRIX *D_800CBCB4; // its matrix, stored directly
 extern int gReplayPathPlayed;
 int ReplayPathHasFrames(int *t);
-void EnvMapSetMatrix(Spr40 *s);
 void BikeDraw(CModuleMr3 *p, int x, RaceEntry *b, MATRIX *eye, int noAnim, int mode, int draw);
 }
 
@@ -2908,7 +2868,7 @@ static inline Vector3 *VecSub40(Vector3 *d, Vector3 *a, Vector3 *b) {
     return d;
 }
 
-static inline Anim40 *Anims40(Anim40 (*a)[2], int s) {
+static inline FaceAnim *Anims40(FaceAnim (*a)[2], int s) {
     return a[s];
 }
 
@@ -2967,7 +2927,7 @@ void BikeDraw(CModuleMr3 *p, int x, RaceEntry *b, MATRIX *eye, int noAnim, int m
             int sel = mode == 2;
 
             AnimSetModel(a, (AnimModel *)LOD40(p)->m_290[lod][sel]);
-            func_80061484(Anims40(LOD40(p)->m_298, sel), n, f);
+            FaceAnimSetFrames(Anims40(LOD40(p)->m_298, sel), n, f);
             a->m_clutAdd = f;
             IdentMat40(&r1);
             AnimPoseMatrices(a, &r1);
@@ -2978,7 +2938,7 @@ void BikeDraw(CModuleMr3 *p, int x, RaceEntry *b, MATRIX *eye, int noAnim, int m
                 }
             }
             if (draw) {
-                Spr40 *spr;
+                EnvMap *spr;
 
                 int v;
 
@@ -2993,11 +2953,11 @@ void BikeDraw(CModuleMr3 *p, int x, RaceEntry *b, MATRIX *eye, int noAnim, int m
                         v = (int)gVrmTable[158];
                     } while (0);
                 } while (0);
-                D_800CBCA0 = 0x9E;
-                D_800CBCA4 = v;
-                spr = (Spr40 *)&D_800CBCA0;
+                gEnvMapIndex = 0x9E;
+                gEnvMapTexture = (void *)v;
+                spr = (EnvMap *)&gEnvMapIndex;
                 if (p->m_304) {
-                    D_800CBCB4 = BIKE40(b)->m_matp;
+                    gEnvMapModel = BIKE40(b)->m_matp;
                     EnvMapSetMatrix(spr);
                 }
                 if (a->m_34) {
@@ -3022,7 +2982,7 @@ void BikeDraw(CModuleMr3 *p, int x, RaceEntry *b, MATRIX *eye, int noAnim, int m
                         VecRotateGte(&d, (Vector3 *)po->t);
                         VecMulFix((Vector3 *)po->t, 0x100);
                         if (p->m_304) {
-                            spr->m_14 = &r1;
+                            spr->m_model = &r1;
                             EnvMapSetMatrix(spr);
                         }
                         a->m_mask = 2;

@@ -5,6 +5,7 @@
 #include "langimg/frame.h"
 #include "langimg/vecmath.h"
 #include "langimg/mesh.h"
+#include "langimg/envmap.h"
 
 /* The drawing code's end (docs/source_files.md; its start is chunk_52a): the double-drawn loops
  * (the old chunk_54c), the lit sprites (the old chunk_54b) and DrawStaticInit, the file's static
@@ -44,7 +45,7 @@
 #define GTE_AVSZ3_N() __asm__ volatile(".word 0x4B58002D")
 
 extern "C" {
-// The overlay's texture (D_800CBCA4): its CLUT at 2, its page at 6
+// The overlay's texture (gEnvMapTexture): its CLUT at 2, its page at 6
 struct Tex54b {
     u8 m_00[2];
     u16 m_02;
@@ -52,7 +53,6 @@ struct Tex54b {
     u16 m_06;
 };
 extern int D_800C88FC;
-extern Tex54b *D_800CBCA4;
 void ModelDrawG3Env(FaceTriG *f, SVECTOR *v, int n);
 void ModelDrawG4Env(FaceQuadG *f, SVECTOR *v, int n);
 void ModelDrawGT4Env(FaceQuadG *f, SVECTOR *v, int n);
@@ -75,7 +75,7 @@ void ModelDrawF3Env(FaceTri *f, SVECTOR *v, int n) {
         int mask = 0x7FC7E000;
         FaceTri *g = f;
         u32 i;
-        Tex54b *t = D_800CBCA4;
+        Tex54b *t = (Tex54b *)gEnvMapTexture;
         int len = gOtBuffer->m_len;
         u_long *ot = gOt;
         SVECTOR *a = v + (g->m_00 & 0xFFFF);
@@ -182,7 +182,7 @@ void ModelDrawF4Env(FaceQuad *f, SVECTOR *v, int n) {
         FaceQuad *g = f;
         u32 i;
         u32 j;
-        Tex54b *t = D_800CBCA4;
+        Tex54b *t = (Tex54b *)gEnvMapTexture;
         int len = gOtBuffer->m_len;
         u_long *ot = gOt;
         SVECTOR *a = v + (g->m_00 & 0xFFFF);
@@ -313,7 +313,7 @@ void ModelDrawG3Env(FaceTriG *f, SVECTOR *v, int n) {
         int mask = 0x7FC7E000;
         FaceTriG *g = f;
         u32 i;
-        Tex54b *t = D_800CBCA4;
+        Tex54b *t = (Tex54b *)gEnvMapTexture;
         int len = gOtBuffer->m_len;
         u_long *ot = gOt;
         SVECTOR *a = v + (g->m_00 & 0xFFFF);
@@ -426,7 +426,7 @@ void ModelDrawG4Env(FaceQuadG *f, SVECTOR *v, int n) {
         FaceQuadG *g = f;
         u32 i;
         u32 j;
-        Tex54b *t = D_800CBCA4;
+        Tex54b *t = (Tex54b *)gEnvMapTexture;
         int len = gOtBuffer->m_len;
         u_long *ot = gOt;
         SVECTOR *a = v + (g->m_00 & 0xFFFF);
@@ -552,7 +552,7 @@ void ModelDrawG4Env(FaceQuadG *f, SVECTOR *v, int n) {
 
 /* A model's flat textured triangles (POLY_FT3), each drawn twice: the face's
  * own packet (culled when it faces away, unless two-sided) and under it a
- * semi-transparent POLY_FT3 with D_800CBCA4's CLUT and page, its UVs from the
+ * semi-transparent POLY_FT3 with gEnvMapTexture's CLUT and page, its UVs from the
  * vertices' pad words, both at the same clamped depth. */
 void ModelDrawFT3Env(FaceTri *f, SVECTOR *v, int n) {
     u32 *p0 = (u32 *)gPacketNext;
@@ -563,7 +563,7 @@ void ModelDrawFT3Env(FaceTri *f, SVECTOR *v, int n) {
         int mask = 0x7FC7E000;
         FaceTri *g = f;
         u32 i;
-        Tex54b *t = D_800CBCA4;
+        Tex54b *t = (Tex54b *)gEnvMapTexture;
         int len = gOtBuffer->m_len;
         u_long *ot = gOt;
         SVECTOR *a = v + (g->m_00 & 0xFFFF);
@@ -671,7 +671,7 @@ void ModelDrawFT4Env(FaceQuad *f, SVECTOR *v, int n) {
         FaceQuad *g = f;
         u32 i;
         u32 j;
-        Tex54b *t = D_800CBCA4;
+        Tex54b *t = (Tex54b *)gEnvMapTexture;
         int len = gOtBuffer->m_len;
         u_long *ot = gOt;
         SVECTOR *a = v + (g->m_00 & 0xFFFF);
@@ -803,7 +803,7 @@ void ModelDrawGT3Env(FaceTriG *f, SVECTOR *v, int n) {
         int mask = 0x7FC7E000;
         FaceTriG *g = f;
         u32 i;
-        Tex54b *t = D_800CBCA4;
+        Tex54b *t = (Tex54b *)gEnvMapTexture;
         int len = gOtBuffer->m_len;
         u_long *ot = gOt;
         SVECTOR *a = v + (g->m_00 & 0xFFFF);
@@ -920,7 +920,7 @@ void ModelDrawGT4Env(FaceQuadG *f, SVECTOR *v, int n) {
         FaceQuadG *g = f;
         u32 i;
         u32 j;
-        Tex54b *t = D_800CBCA4;
+        Tex54b *t = (Tex54b *)gEnvMapTexture;
         int len = gOtBuffer->m_len;
         u_long *ot = gOt;
         SVECTOR *a = v + (g->m_00 & 0xFFFF);
@@ -1062,20 +1062,8 @@ struct Tex54 {
     u8 m_02[8];
     u8 m_0A, m_0B;
 };
-// A sprite facing the camera: its matrix at 0x18
-struct Spr54 {
-    u8 m_00[0x14];
-    MATRIX *m_14; // the camera's
-    MATRIX m_18;
-};
-
-extern Tex54 *D_800CBCA4_54b asm("D_800CBCA4");
-extern Vector3 D_800CBCA8;
-// D_800CBCA8 declared small (an int), so its address is one la, as the original has it
-extern int D_800CBCA8Small asm("D_800CBCA8");
 
 void ModelEnvMapUVs(MATRIX *e, Vector3 *v, SVECTOR *a, u32 *b, int n);
-void EnvMapSetMatrix(Spr54 *o);
 void ModelApplyColour(u8 *p, u32 c);
 }
 
@@ -1111,7 +1099,7 @@ static inline void SetVec54(Vector3 *v, int x, int y, int z) {
  * overlay's texture corners) as the light colour matrix, each vertex's packed
  * normal (three signed bytes) through cc, the colour in its pad. */
 void ModelEnvMapUVs(MATRIX *e, Vector3 *v, SVECTOR *a, u32 *b, int n) {
-    Tex54 *t = D_800CBCA4_54b;
+    Tex54 *t = (Tex54 *)gEnvMapTexture;
     MATRIX r;
     MATRIX m;
     Vector3 d, f, c, w;
@@ -1119,7 +1107,7 @@ void ModelEnvMapUVs(MATRIX *e, Vector3 *v, SVECTOR *a, u32 *b, int n) {
     Vector3 *tp;
     MATRIX *rp;
 
-    VecSubTo(&w, v, (Vector3 *)&D_800CBCA8Small);
+    VecSubTo(&w, v, (Vector3 *)&gEnvMapLightSmall);
     VecCopyL54(&c, &w);
     VecSetLength64(&c, 12);
     SetVec54(&w, 0, -0x1000, 0);
@@ -1196,8 +1184,8 @@ void ModelEnvMapUVs(MATRIX *e, Vector3 *v, SVECTOR *a, u32 *b, int n) {
     }
 }
 
-void EnvMapSetMatrix(Spr54 *o) {
-    Tex54 *t = D_800CBCA4_54b;
+void EnvMapSetMatrix(EnvMap *o) {
+    Tex54 *t = (Tex54 *)gEnvMapTexture;
 
     if (t) {
         MATRIX m;
@@ -1208,15 +1196,15 @@ void EnvMapSetMatrix(Spr54 *o) {
         MATRIX *r;
 
         {
-            int x = o->m_14->t[0];
-            int y = o->m_14->t[1];
-            int z = o->m_14->t[2];
+            int x = o->m_model->t[0];
+            int y = o->m_model->t[1];
+            int z = o->m_model->t[2];
 
             a.vx = x;
             a.vy = y;
             a.vz = z;
         }
-        VecSubTo(&b, &a, (Vector3 *)&D_800CBCA8Small);
+        VecSubTo(&b, &a, (Vector3 *)&gEnvMapLightSmall);
         VecCopyL54(&c, &b);
         VecSetLength64(&c, 12);
         SetVec54(&b, 0, -0x1000, 0);
@@ -1232,26 +1220,26 @@ void EnvMapSetMatrix(Spr54 *o) {
         m.m[2][0] = 0;
         m.m[2][1] = 0;
         m.m[2][2] = 0;
-        cam = o->m_14;
-        tp = (Vector3 *)o->m_18.t;
-        r = &o->m_18;
+        cam = o->m_model;
+        tp = (Vector3 *)o->m_uv.t;
+        r = &o->m_uv;
         VecRotate(&m, (Vector3 *)cam->t, tp);
         VecAdd(tp, (Vector3 *)m.t);
         MatMulGte(cam, r);
         du = t->m_0A - t->m_00;
-        x0 = o->m_18.m[0][0] * du;
-        x1 = o->m_18.m[0][1] * du;
-        x2 = o->m_18.m[0][2] * du;
+        x0 = o->m_uv.m[0][0] * du;
+        x1 = o->m_uv.m[0][1] * du;
+        x2 = o->m_uv.m[0][2] * du;
         dv = t->m_0B - t->m_01;
-        y0 = o->m_18.m[1][0] * dv;
-        y1 = o->m_18.m[1][1] * dv;
-        y2 = o->m_18.m[1][2] * dv;
-        o->m_18.m[0][0] = x0 >> 5;
-        o->m_18.m[0][1] = x1 >> 5;
-        o->m_18.m[0][2] = x2 >> 5;
-        o->m_18.m[1][0] = y0 >> 5;
-        o->m_18.m[1][1] = y1 >> 5;
-        o->m_18.m[1][2] = y2 >> 5;
+        y0 = o->m_uv.m[1][0] * dv;
+        y1 = o->m_uv.m[1][1] * dv;
+        y2 = o->m_uv.m[1][2] * dv;
+        o->m_uv.m[0][0] = x0 >> 5;
+        o->m_uv.m[0][1] = x1 >> 5;
+        o->m_uv.m[0][2] = x2 >> 5;
+        o->m_uv.m[1][0] = y0 >> 5;
+        o->m_uv.m[1][1] = y1 >> 5;
+        o->m_uv.m[1][2] = y2 >> 5;
         {
             int u0 = t->m_00;
             int u1 = t->m_0A;
@@ -1310,23 +1298,21 @@ void DrawStaticInit(void) {
     D_800CBC98++;
 }
 
-/* The file's .sbss (0x800CBC98-0x800CBCD8; docs/data_map.md, ".bss"): the count, then on 8 a
- * sprite's state (0x18 bytes: chunk_38's Spr40, passed to EnvMapSetMatrix; its texture
- * D_800CBCA4, its position D_800CBCA8 and its matrix D_800CBCB4 are read by names of their own)
- * and the words the lit drawing reads (chunk_62's AnimDrawKind1Lit). Read by this file's code and
+/* The file's .sbss (0x800CBC98-0x800CBCD8; docs/data_map.md, ".bss"): the count, then on 8 the
+ * environment map (envmap.h's EnvMap, 0x38 bytes: its texture gEnvMapTexture, its light
+ * gEnvMapLight and its model's matrix gEnvMapModel are read by names of their own, and its m_uv
+ * by the words the lit drawing reads, chunk_62's AnimDrawKind1Lit). Read by this file's code and
  * by others', not the fonts' after it. */
 int D_800CBC98;
 extern "C" {
-int D_800CBCA0_def[6] asm("D_800CBCA0");
+int D_800CBCA0_def[6] asm("gEnvMapIndex");
 int D_800CBCB8_def asm("D_800CBCB8");
 int D_800CBCBC_def asm("D_800CBCBC");
 int D_800CBCC0_def[3] asm("D_800CBCC0");
 u16 D_800CBCCC_def asm("D_800CBCCC");
 u16 D_800CBCD0_def[4] asm("D_800CBCD0");
 }
-__asm__(".globl D_800CBCA4, D_800CBCA8, D_800CBCAC, D_800CBCB0, D_800CBCB4");
-SECOND_NAME("D_800CBCA4", "D_800CBCA0 + 4");
-SECOND_NAME("D_800CBCA8", "D_800CBCA0 + 8");
-SECOND_NAME("D_800CBCAC", "D_800CBCA0 + 0xC");
-SECOND_NAME("D_800CBCB0", "D_800CBCA0 + 0x10");
-SECOND_NAME("D_800CBCB4", "D_800CBCA0 + 0x14");
+__asm__(".globl gEnvMapTexture, gEnvMapLight, gEnvMapModel");
+SECOND_NAME("gEnvMapTexture", "gEnvMapIndex + 4");
+SECOND_NAME("gEnvMapLight", "gEnvMapIndex + 8");
+SECOND_NAME("gEnvMapModel", "gEnvMapIndex + 0x14");

@@ -11,6 +11,8 @@
 #include "langimg/cockpit.h"
 #include "langimg/sfx.h"
 #include "langimg/loading.h"
+#include "langimg/envmap.h"
+#include "langimg/faceanim.h"
 
 /* The cockpit view (cockpit.h; docs/matching/issue-18-langimg-chunk17.md). */
 
@@ -18,22 +20,10 @@ extern "C" {
 /* The overheat light's frames (cockpit.h), the file's data (0x800C4D78) */
 int gCockpitBlink = 0;
 
-// The sprite drawn at the rider's matrix (chunk_54c's EnvMapSetMatrix)
-struct Spr17 {
-    int m_00;
-    int m_04;
-    u8 m_08[0xC];
-    MATRIX *m_14;
-};
-
-// Other files' functions, not in a header yet
-void func_8006139C(void *a, int f); // chunk_38: an image's frame set
-void EnvMapSetMatrix(Spr17 *o);     // chunk_54c
-
 // this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
 void MatRotationSV_17b(void *a, SVECTOR *v);
-// cobjet.h's D_800CBCA0 (an int there) as the sprite it is here
-extern Spr17 D_800CBCA0_spr __asm__("D_800CBCA0");
+// envmap.h's gEnvMapIndex (an int there) as the map it starts
+extern EnvMap gEnvMap17 __asm__("gEnvMapIndex");
 }
 
 static inline void VecCopyL17(Vector3 *d, Vector3 *s) {
@@ -100,12 +90,12 @@ void CockpitUpdate(Cockpit *v, RaceEntry *r) {
         k = strlen((char *)str);
         for (; i < 3; i++) {
             k--;
-            func_8006139C(&v->m_digits[i], k >= 0 ? str[k] - '0' : 0);
+            FaceAnimSetFrame(&v->m_digits[i], k >= 0 ? str[k] - '0' : 0);
         }
-        func_8006139C(v->m_units, gSpeedUnits == 0);
+        FaceAnimSetFrame(v->m_units, gSpeedUnits == 0);
         me = Racer17At(gRace->m_race, gRace->m_470[0]);
         m = CockpitBike(me);
-        func_8006139C(v->m_heatGauge, m->m_heat * 10 / 4097);
+        FaceAnimSetFrame(v->m_heatGauge, m->m_heat * 10 / 4097);
         c = (gCockpitBlink + 1) & 7;
         gCockpitBlink = c;
         k = m->m_overheated && !(c < 3);
@@ -116,7 +106,7 @@ void CockpitUpdate(Cockpit *v, RaceEntry *r) {
         if (beep) {
             SfxPlay(0x44, 0x7F);
         }
-        func_8006139C(v->m_overheatLight, k);
+        FaceAnimSetFrame(v->m_overheatLight, k);
         {
             Quaternion q, q2;
 
@@ -358,13 +348,13 @@ void CockpitDraw(Cockpit *v, RaceEntry *r, Camera *e) {
         v->m_model.m_draw = gAnimDrawByKind[an->m_model->m_kind];
         // A workaround: the sprite's address pinned to the original's $a3 (local alloc gives it
         // $a2, the clut's register)
-        register Spr17 *sp asm("$7") = &D_800CBCA0_spr;
+        register EnvMap *sp asm("$7") = &gEnvMap17;
         // Through the plain symbol, as a struct's field: a field (not a scalar) can't be moved
         // above the pointer to member's stores, and a symbol other than the sprite's alias keeps
         // its own lui $at (through the alias it is a %lo off the sprite's address)
-        ((Spr17 *)&D_800CBCA0)->m_00 = 0x9E;
-        D_800CBCA4 = (int)gVrmTable[158];
-        sp->m_14 = &r1;
+        ((EnvMap *)&gEnvMapIndex)->m_index = 0x9E;
+        gEnvMapTexture = gVrmTable[158];
+        sp->m_model = &r1;
         EnvMapSetMatrix(sp);
         v->m_model.m_model->m_1E >>= 2;
         v->m_model.m_model->m_shift += 2;

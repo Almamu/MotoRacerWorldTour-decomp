@@ -14,6 +14,7 @@
 #include "psyq.h"
 #include "langimg/vector.h"
 #include "langimg/anim.h"
+#include "langimg/faceanim.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -21,11 +22,6 @@ extern "C" {
 
 struct RaceEntry;
 struct Camera;
-
-// A digit's display (16 bytes)
-struct CockpitDigit {
-    u8 m_00[0x10];
-};
 
 // The cockpit view (0x1AC bytes)
 struct Cockpit {
@@ -49,11 +45,11 @@ struct Cockpit {
     int m_gear;       // 0x130: the gear shown when it last changed
     // 0x134: the model's channels 3, 5 and 7: the rev and speed needles, and one more
     MATRIX m_mats[3];
-    SVECTOR m_angles;       // 0x194: the model's angles, from the bike's (CockpitAngles)
-    CockpitDigit *m_digits; // 0x19C: the speed's three digits
-    void *m_heatGauge;      // 0x1A0: the heat, 10 steps
-    void *m_overheatLight;  // 0x1A4
-    void *m_units;          // 0x1A8: km/h or mph
+    SVECTOR m_angles;          // 0x194: the model's angles, from the bike's (CockpitAngles)
+    FaceAnim *m_digits;        // 0x19C: the speed's three digits
+    FaceAnim *m_heatGauge;     // 0x1A0: the heat, 10 steps
+    FaceAnim *m_overheatLight; // 0x1A4
+    FaceAnim *m_units;         // 0x1A8: km/h or mph
 };
 
 void CockpitReset(Cockpit *v, RaceEntry *r);

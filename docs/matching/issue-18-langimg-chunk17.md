@@ -231,8 +231,8 @@ Swaps that moved a store or a read across a call it feeds were dropped
 
 - `CockpitDraw`: 225/140 -> 226/138: `d.vx`/`d.vy` in the other order,
   `out.m[0][0] <<= 2` and `gAnimDrawByKind[1] = &Anim17::Draw` in `do { }
-  while (0)`s. The sweep's best swap put `D_800CBCA0.m_14 = &r1` after
-  `EnvMapSetMatrix(&D_800CBCA0)` (5 fewer aligned), but the original stores
+  while (0)`s. The sweep's best swap put `gEnvMapIndex.m_14 = &r1` after
+  `EnvMapSetMatrix(&gEnvMapIndex)` (5 fewer aligned), but the original stores
   it before the call: dropped. Moving that store among the three before
   the call changes nothing.
 - `MotoUpdateObject`: no variant better (46/37).
@@ -351,7 +351,7 @@ propagation removes the copy again (193 aligned, the frame 8 bytes
 larger). With the copy's references gone `a` would have fewer than `v`
 (9 over 169, `floor_log2(n) * n / live` 0.16 against `v`'s 0.17) and
 the two would take the original's `$s3`/`$s2`, so the copy is what sets
-the registers here. A `swap` sweep's best (112) moves `D_800CBCA0.m_14 =
+the registers here. A `swap` sweep's best (112) moves `gEnvMapIndex.m_14 =
 &r1` after the `EnvMapSetMatrix` call that reads it: dropped.
 
 ## Group 3aj
@@ -386,7 +386,7 @@ instruction of it right in 618BC's build and wrong in ours. Taken from
 
 Left: `r->m_08 & 7` read as `lbu` (the original's `lhu`), the scaling's
 nine elements in another schedule (all read first, or two ahead: worse),
-and `an->m_04`/`&D_800CBCA0` in each other's registers around the
+and `an->m_04`/`&gEnvMapIndex` in each other's registers around the
 sprite's call (the four statements in any order give the same).
 
 ## Group D3
@@ -405,7 +405,7 @@ temporary, `<<= 2`, `*= 4`, through a `short *`, reversed or through
 on the same 0x9E / `D_800CC2A8` block. The clut was declared as an array
 and read as `D_800CC2A8[0]` (the original's `lui $v0`, `lw $a2,
 %lo($v0)`), and its read was put with the `m_draw` copy in two nested
-`do { } while (0)`s, the sprite's `m_14` stored before `D_800CBCA4`.
+`do { } while (0)`s, the sprite's `m_14` stored before `gEnvMapTexture`.
 This gives the original's order there: the `m_draw` words, the clut
 read, 0x9E, `m_14`, the clut store. But the registers differ: the clut
 is in `$a1` (original `$a2`), the 0x9E in `$a2` (`$v1`), and the
@@ -580,7 +580,7 @@ the original loads `an->m_model` into `$v1` and stores `0x9E` after the
 `m_draw` copy and the `D_800CC2A8` load; ours loads it into `$a2` and
 stores `0x9E` between the `m_kind` load and the copy. Tried, 22 every
 time: the four statements (the `m_draw` copy, the `0x9E` store,
-`D_800CBCA4`'s and `m_14`'s) in all 24 orders, `D_800CC2A8` read into a
+`gEnvMapTexture`'s and `m_14`'s) in all 24 orders, `D_800CC2A8` read into a
 local at each place (24 more), the kind in a local, `v->m_model` for
 `an`, and `0x9E` in a local. Through a pointer to the sprite, 29. No
 order of the statements changes the code, so the tail likely follows
@@ -641,8 +641,8 @@ The chunk is now complete (18 of 18). In the order taken:
   `x << 2` 116 (int) or 31 (short), each row read into three `int`s then
   stored shifted 31, `= (int)m * 4` 29.
 - **The `0x9E` store through the plain symbol as a struct's field**
-  (`((Spr17 *)&D_800CBCA0)->m_00 = 0x9E;`) and the clut read as an array
-  (`extern int D_800CC2A8[];`, `D_800CBCA4 = D_800CC2A8[0];`): the store
+  (`((Spr17 *)&gEnvMapIndex)->m_00 = 0x9E;`) and the clut read as an array
+  (`extern int D_800CC2A8[];`, `gEnvMapTexture = D_800CC2A8[0];`): the store
   stays after the pointer-to-member copy's stores (a scalar, through the
   old `int` alias, moved above them; matching_techniques.md, "A scalar
   global's read moves past struct stores"), with its own `lui $at` (the

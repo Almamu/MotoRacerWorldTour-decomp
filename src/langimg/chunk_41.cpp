@@ -8,6 +8,7 @@
 #include "langimg/cobjet.h"
 #include "langimg/vtable.h"
 #include "langimg/motobase.h"
+#include "langimg/bike.h"
 
 /* The game's code built with GCC 2.91.66: a bike's model object's base class, the class
  * CobjetMotoHumain derives from (docs/source_files.md). One original file: the old chunk_38's
@@ -542,10 +543,6 @@ void func_80063A68(MotoBase *o, CModuleMr3 *g) {
         }
         o = BIKE41(o->m_1B4.m_next);
     } while (((o->m_54->m_flags << 26) >> 27) == 2 && self != o->m_54);
-}
-
-extern "C" {
-Vector3 *VecPerpY(Vector3 *out, Vector3 *in);
 }
 
 // A vector copied field by field
