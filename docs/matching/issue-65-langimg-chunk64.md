@@ -506,3 +506,31 @@ it to 0x38.
   is what keeps `ed` off `$fp`.
 - Tried: `w` (and `uw`) copied into locals of the second loop's block
   (`int w2 = w;`): the copy ranks first and takes a temporary, 298-361.
+
+## Group D71d: `PoseBlend4` (notes, nothing kept, 189 aligned)
+
+- **The original's shared stack slots.** Several of its spill slots hold
+  two variables: 0x14 the first loop's flags pointer and the second's,
+  0x38 `n` (at the top) and the `ed + 4` giv, and 0x3C `ic` and `je`. `ed`
+  (0x30) and `c` (0x18) have a slot each. Reload in this compiler gives the
+  pseudos it evicts from one hard register that register's spill slot
+  (`spill_stack_slot` in `alter_reg`), so each pair was allocated to the
+  same hard register by global alloc and then evicted by reload. Unallocated
+  pseudos would get a slot each. That makes `ed` either never allocated or
+  evicted alone, while `w` keeps `$fp`: global alloc ranked `w` over `ed`.
+- **`w` pinned to `$fp`** (`register int w asm("$fp") = w0;`, the
+  parameter renamed): `$fp` is not reserved for it, and global alloc still
+  gives it to `je`. 299 on the stepped form without D71b's `do`s, 274 on the
+  file's indexed form, 253 stepped with them.
+- **`ed++` at the top of the loop body**, storing through `ed[-1]`: `ed`'s
+  biv goes and only givs are left (580 built). It reads 220 aligned on the
+  stepped form without the `do`s, but now `c` takes `$fp` (1561 over `w`'s
+  1067). With D71b's `do`s it reads 266: `c` is on the stack, and `ea` takes
+  `$fp`.
+- No change (238 stepped): stores through a block-local copy
+  (`PosePosition *o = ed;`, one to three fields), `ed` loaded first in the
+  block, the second loop's `fl` set later. One flags pointer for both loops
+  reads 244.
+
+Left as D71c: what puts `ed` under `w`. `w` would need about 32 weighted
+references to beat `ed`'s 2162 over its 598-insn life.

@@ -6187,6 +6187,17 @@ three loop values with two references each (height's word, glyph table,
 last glyph) are ordered only by live length, so setting the last glyph
 first and the height's word last gave the original's slots.
 
+**One spill slot for two variables: both evicted from one register.**
+When reload takes a hard register away, the pseudos it evicts from that
+register get the register's spill slot (`spill_stack_slot` in reload1.c's
+`alter_reg`), so two variables with disjoint lives can share a word. A
+pseudo global alloc gave no register gets a word of its own. So when one
+of the original's slots holds two variables, global alloc gave both the
+same hard register, and reload evicted both. chunk_64's `PoseBlend4`
+shares 0x14 between its two loops' flags pointers, 0x38 between `n` and a
+giv, and 0x3C between `ic` and `je`. Its `ed` has 0x30 alone, so global
+alloc ranked `w` (the original's `$fp`) over `ed` (group D71d).
+
 **A `do { } while (0)` that adds an instruction: look at what it holds
 back.** The greedy sweeps rank by aligned count, so a `do` that costs an
 instruction can win there and wreck the positional count. chunk_02d's
