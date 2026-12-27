@@ -43,8 +43,8 @@ mode (its `lui` before the call, `addiu` in the delay slot).
 | `HudFeedSlotShown` to `HudFeedClear`, `HudFeedFirstFree`, `HudStaticFini` | match | a slot finished, added, unlinked; virtual calls; the first free slot; the bank's last user |
 | `HudTextFirstUnused` | parked | the first object whose virtual call fails: the call as the loop's test, registers (8 off) |
 | `HudStaticInit` | matches | the bank's first user |
-| `HudSpriteIsUsed` to `func_8006BB9C` | match | flags; an animation channel's constructor |
-| `func_8006BBC4` | matches | a value eased towards its target (chunk_45b, `-fno-gcse`; group 4u) |
+| `HudSpriteIsUsed` to `EaseReset` | match | flags; an animation channel's constructor |
+| `EaseStep` | matches | a value eased towards its target (chunk_45b, `-fno-gcse`; group 4u) |
 | `ReplayEventSet` to `func_8006C064` | match | a word packed through bitfields, the table's destructor, reset, cursor and entries |
 | `ReplayInputSetControls` | matches | the settings set from a description |
 | `ReplayInputRecord` to `SfxUpdate` | match | the settings written to and read from the stream, a parity, the channel set |
@@ -135,7 +135,7 @@ both.
 
 ## Wave 4, group 4k
 
-- `func_8006BBC4` from 81 to 25 off. Its start copies both parameters
+- `EaseStep` from 81 to 25 off. Its start copies both parameters
   (`o` to `$t1`, `dt` to `$a2`) because the target takes `$a0` (it
   conflicts with locals there, so `o`'s preference for `$a0` is dropped):
   GCC does that as written. The rest: the target read again before the
@@ -152,7 +152,7 @@ both.
 
 ## Group 4, wave 4l
 
-- `func_8006BBC4` (25 off, unchanged): the target's second name for the
+- `EaseStep` (25 off, unchanged): the target's second name for the
   last test, used in each of its five places in every combination (32
   variants), all give the same code (CSE canonicalises them); a copy of
   the target through an empty asm (`__asm__("" : "+r"(t2))`), early or
@@ -162,7 +162,7 @@ both.
 
 ## Group 4, wave 4n
 
-- `func_8006BBC4` from 13 to 3 aligned (25 to 29 off by position, two
+- `EaseStep` from 13 to 3 aligned (25 to 29 off by position, two
   instructions longer). The target read again into a variable of its own
   (`int t2 = o->m_18;`) used in all but the last test's first comparison
   and the step (`step = tgt - cur`): every comparison and the step then
@@ -180,7 +180,7 @@ both.
 
 ## Group 4, wave 4o (tries, nothing kept)
 
-- `func_8006BBC4` (3 aligned): with the `||` form of the last test,
+- `EaseStep` (3 aligned): with the `||` form of the last test,
   sixteen ways of writing the step (`tgt - cur`, `-(cur - tgt)`, `step =
   tgt; step -= cur;`, `(tgt - cur) * 1`) and the sum (`cur + step`,
   `step + cur`, `cur += step`, `v = cur; v += step;`) all fold to the
@@ -189,7 +189,7 @@ both.
 
 ## Group 4u
 
-- **`func_8006BBC4` matches, cut into chunk_45b (`-fno-gcse`).** With the
+- **`EaseStep` matches, cut into chunk_45b (`-fno-gcse`).** With the
   `||` form of the last test and `-fno-gcse` the shape is the original's:
   GCSE was what merged the test's `cur + step` with the sum after the
   join (and so folded `cur + (tgt - cur)` to `tgt`); CSE's switches had

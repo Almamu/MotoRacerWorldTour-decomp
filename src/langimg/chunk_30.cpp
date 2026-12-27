@@ -7,6 +7,7 @@
 #include "langimg/vecmath.h"
 #include "langimg/display.h"
 #include "langimg/timer.h"
+#include "langimg/ease.h"
 #include "langimg/frustum.h"
 #include "langimg/mr3.h"
 #include "langimg/font.h"
@@ -73,14 +74,9 @@ struct Cam30 {
     Vector3 m_148; // its offset (vz at 0x150)
     u8 m_154[4];
     int m_158;
-    int m_15C; // its mode
-    struct AnimChan30 {
-        int m_00; // the value
-        int m_04; // the target
-        int m_08;
-        int m_0C;
-    } m_160;
-    u8 m_170[0x18];
+    int m_15C;  // its mode
+    Ease m_160; // its swing
+    u8 m_17C[0xC];
     int m_188; // how fast it follows
     int m_18C;
     int m_190; // its height
@@ -990,8 +986,6 @@ extern int gGameTrack;
 extern int gGameMode;
 extern int D_800D49A4;
 extern int D_800CB2F0;
-int func_8006BBC4(Cam30::AnimChan30 *c, int dt);
-void func_8006BB9C(Cam30::AnimChan30 *c, int v);
 int func_8004FE38_30(void *a, Cam30 *c, void *p) asm("func_8004FE38");
 }
 
@@ -1082,60 +1076,60 @@ void func_8004D734(CModuleMr3 *const o, int i) {
                 r = o->m_304 != 0;
             }
             if (r) {
-                c->m_160.m_04 = speed >= 0x3000 ? 0x199 : 0x2AA;
-                c->m_160.m_08 = 0x28F;
-                c->m_160.m_0C = 0x88;
-                func_8006BBC4(&c->m_160, gTimerFrameMs);
+                c->m_160.m_target = speed >= 0x3000 ? 0x199 : 0x2AA;
+                c->m_160.m_rate = 0x28F;
+                c->m_160.m_lead = 0x88;
+                EaseStep(&c->m_160, gTimerFrameMs);
             } else {
                 switch (c->m_15C) {
                 case 4:
-                    c->m_160.m_04 = m->m_41C;
-                    c->m_160.m_08 = 0x3D7;
-                    c->m_160.m_0C = 0xCC;
-                    func_8006BBC4(&c->m_160, gTimerFrameMs);
+                    c->m_160.m_target = m->m_41C;
+                    c->m_160.m_rate = 0x3D7;
+                    c->m_160.m_lead = 0xCC;
+                    EaseStep(&c->m_160, gTimerFrameMs);
                     break;
                 case 3:
-                    c->m_160.m_04 = m->m_418;
-                    c->m_160.m_08 = 0x47A;
-                    c->m_160.m_0C = 0x200;
-                    func_8006BBC4(&c->m_160, gTimerFrameMs);
+                    c->m_160.m_target = m->m_418;
+                    c->m_160.m_rate = 0x47A;
+                    c->m_160.m_lead = 0x200;
+                    EaseStep(&c->m_160, gTimerFrameMs);
                     break;
                 case 5:
-                    c->m_160.m_04 = 0;
-                    c->m_160.m_08 = 0x28F;
-                    c->m_160.m_0C = 0xCC;
-                    func_8006BBC4(&c->m_160, gTimerFrameMs);
-                    if (abs(c->m_160.m_00) < 8) {
-                        func_8006BB9C(&c->m_160, 0);
+                    c->m_160.m_target = 0;
+                    c->m_160.m_rate = 0x28F;
+                    c->m_160.m_lead = 0xCC;
+                    EaseStep(&c->m_160, gTimerFrameMs);
+                    if (abs(c->m_160.m_value) < 8) {
+                        EaseReset(&c->m_160, 0);
                         c->m_15C = 0;
                     }
                     break;
                 case 1:
-                    c->m_160.m_04 = 0x400;
-                    c->m_160.m_08 = 0x451;
-                    c->m_160.m_0C = 0x800;
-                    func_8006BBC4(&c->m_160, gTimerFrameMs);
-                    if (turning || c->m_160.m_00 >= c->m_160.m_04) {
+                    c->m_160.m_target = 0x400;
+                    c->m_160.m_rate = 0x451;
+                    c->m_160.m_lead = 0x800;
+                    EaseStep(&c->m_160, gTimerFrameMs);
+                    if (turning || c->m_160.m_value >= c->m_160.m_target) {
                         c->m_15C = 2;
                     }
                     break;
                 case 2:
-                    c->m_160.m_04 = 0;
-                    c->m_160.m_08 = 0x28F;
-                    c->m_160.m_0C = 0x100;
-                    func_8006BBC4(&c->m_160, gTimerFrameMs);
-                    if (c->m_160.m_00 < 8) {
-                        func_8006BB9C(&c->m_160, 0);
+                    c->m_160.m_target = 0;
+                    c->m_160.m_rate = 0x28F;
+                    c->m_160.m_lead = 0x100;
+                    EaseStep(&c->m_160, gTimerFrameMs);
+                    if (c->m_160.m_value < 8) {
+                        EaseReset(&c->m_160, 0);
                         c->m_15C = 0;
                     }
                     break;
                 case 6:
-                    c->m_160.m_04 = 0x1000;
-                    c->m_160.m_08 = 0x199;
-                    c->m_160.m_0C = 0x100;
-                    func_8006BBC4(&c->m_160, gTimerFrameMs);
-                    if (c->m_160.m_00 >= 0x1000) {
-                        func_8006BB9C(&c->m_160, 0);
+                    c->m_160.m_target = 0x1000;
+                    c->m_160.m_rate = 0x199;
+                    c->m_160.m_lead = 0x100;
+                    EaseStep(&c->m_160, gTimerFrameMs);
+                    if (c->m_160.m_value >= 0x1000) {
+                        EaseReset(&c->m_160, 0);
                         c->m_15C = 0;
                     }
                     break;
@@ -1206,7 +1200,7 @@ void func_8004D734(CModuleMr3 *const o, int i) {
                 m->m_3F4 = 0;
                 SetVec30(p110, 0, 0, 0);
                 c->m_15C = 0;
-                func_8006BB9C(&c->m_160, 0);
+                EaseReset(&c->m_160, 0);
                 o->m_438[i] = 1;
                 if (!bk->m_44 && gGameTrack == 3 && (o->m_race->m_00 & 0xA8) && !D_800D49A4) {
                     c->m_104.vy += 0x1333;
@@ -1437,7 +1431,7 @@ void func_8004D734(CModuleMr3 *const o, int i) {
                 }
                 VecAddToV(&at, &pos, p110);
                 c->m_F8.vy += c->m_190;
-                if (c->m_144 || c->m_160.m_00) {
+                if (c->m_144 || c->m_160.m_value) {
                     Vector3 dv;
                     MATRIX rm;
                     // Unused: it takes the 8 bytes left after rm (0xC0), so ang is a new slot at
@@ -1454,7 +1448,7 @@ void func_8004D734(CModuleMr3 *const o, int i) {
                     Vector3 *po3;
 
                     VecSubToV(&dv, pF8, &pos);
-                    SetSv30(&ang, 0, c->m_144 + c->m_160.m_00, 0);
+                    SetSv30(&ang, 0, c->m_144 + c->m_160.m_value, 0);
                     Rot30(&rm, &ang);
                     pe = &eye;
                     Apply30b(&rm, &dv, &o1);

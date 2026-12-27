@@ -10,6 +10,7 @@
 #include "gte.h"
 #include "mulshift.h"
 #include "langimg/vecmath.h"
+#include "langimg/ease.h"
 #include "langimg/vtable.h"
 
 /* The display table's file (docs/source_files.md): textured sprites, a camera's motion, the
@@ -36,7 +37,7 @@ struct C51 {
     int m_144;
     int m_148, m_14C;
     int m_150, m_154, m_158, m_15C;
-    u8 m_160[0x1C];
+    Ease m_160;
     int m_17C, m_180, m_184, m_188, m_18C, m_190;
 };
 
@@ -46,10 +47,8 @@ void *__builtin_new(unsigned int n);
 void __builtin_delete(void *p);
 void func_80088FD4(void *p);
 void func_80088A08(void *p, int a, int b);
-void func_8006BB70(void *p);
 void func_80078280(C51 *o);
 void func_80078458(C51 *o, Vector3 *at);
-void func_8006BB9C(void *c, int a);
 void func_800783A8(C51 *o, int *src, int *t1, int *t2, int i);
 void func_800788D8(Camera *o);
 
@@ -273,7 +272,7 @@ int func_80077EE0(UiTexture *t, int align, int x, int y, int sx, int sy, int sca
 }
 
 C51 *func_80078244(C51 *o) {
-    func_8006BB70(o->m_160);
+    EaseInit(&o->m_160);
     func_80078280(o);
     o->m_154 = 3;
     return o;
@@ -322,7 +321,7 @@ void func_80078280(C51 *o) {
     o->m_190 = 0x1800;
     o->m_158 = 0;
     o->m_15C = 0;
-    func_8006BB9C(o->m_160, 0);
+    EaseReset(&o->m_160, 0);
     o->m_13C = 0;
 }
 
@@ -346,7 +345,7 @@ void func_800783A8(C51 *o, int *src, int *t1, int *t2, int i) {
     o->m_150 = -t2[i];
     o->m_158 = 0;
     o->m_15C = 0;
-    func_8006BB9C(o->m_160, 0);
+    EaseReset(&o->m_160, 0);
 }
 
 /* The object's matrix turned to face a point: the direction from its position at 0xF8,

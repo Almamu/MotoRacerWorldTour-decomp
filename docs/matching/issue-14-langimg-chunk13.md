@@ -16,7 +16,7 @@ three called from chunk_14's `MotoLanding`:
 - the same with the dot product's sign, the race state 6, the motor's
   gear table at 0x185 and a scale passed in (`MotoFollowGround`, parked);
 - the channel at 0x534 stepped through the states at 0x550 (0 to 3) with
-  `func_8006BBC4`, its rate of change kept at 0x554 and 0x55C
+  `EaseStep`, its rate of change kept at 0x554 and 0x55C
   (`func_8002D3C0`, parked).
 
 One file, `src/langimg/chunk_13.cpp`, 0x8002B800-0x8002D700. Named in

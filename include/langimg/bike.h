@@ -6,6 +6,7 @@
 #include "langimg/mr3.h"
 #include "langimg/motor.h"
 #include "langimg/collision.h"
+#include "langimg/ease.h"
 
 /* The human player's bike, CobjetMotoHumain (chunks 09-16; its name from the
  * game's class table, chunk_28), generated field by field from what the code
@@ -28,15 +29,6 @@ struct MotoState {
     Vector3 m_pos;
     int m_onGround, m_frontDown, m_backDown; // a wheel down, the front, the back
     int m_frontTravel, m_backTravel;         // the suspension's travel
-};
-
-// An animation channel (0x1C bytes)
-struct AnimChan {
-    int m_00; // the value
-    int m_04; // the target
-    int m_08;
-    int m_0C;
-    u8 m_10[0xC];
 };
 
 // CobjetMotoHumain (0x5D4 bytes); its base class is func_80062E40's (not named)
@@ -170,7 +162,7 @@ struct CobjetMotoHumain {
     Vector3 m_354;
     Vector3 m_moveDir;
     Vector3 m_step;
-    AnimChan m_steerChan;
+    Ease m_steerChan;
     int m_yaw; // its heading's angle (radians, 16 fraction bits; m_ry from it)
     int m_lastYaw;
     int m_lean;
@@ -245,15 +237,15 @@ struct CobjetMotoHumain {
     int m_490;
     int m_494;
     int m_498;
-    AnimChan m_49C;
-    AnimChan m_4B8;
+    Ease m_49C;
+    Ease m_4B8;
     int m_4D4;
     u8 m_4D8;
     s8 m_4D9;
     u8 m_4DA;
     u8 m_4DB;
     int m_4DC;
-    AnimChan m_wobble;
+    Ease m_wobble;
     int m_wobbleTime;
     int m_tyreGrip; // -0x1000 to 0x1000, by the tyres and the time (MotoTyreWear)
     int m_tyreTime; // ms ridden faster than 3 m/s
@@ -270,7 +262,7 @@ struct CobjetMotoHumain {
     s8 m_52C
         [4]; // 0x52C/0x52D: a fall on the front/back wheel's landing; 0x52E/0x52F: held at a wall
     int m_530;
-    AnimChan m_534;
+    Ease m_534;
     int m_550; // the channel's state
     int m_554;
     int m_558;
@@ -308,7 +300,6 @@ void MotoFrameEnd(CobjetMotoHumain *b);
 void MotoGravity(CobjetMotoHumain *b);
 void func_80062E40(CobjetMotoHumain *b);
 void func_80062EEC(CobjetMotoHumain *b, int flags);
-AnimChan *func_8006BB70(AnimChan *c);
 // chunk_17: the object's fields from the frame's physics: its position, speeds, gear and revs
 // shown, its angles (wrapped to +-pi) and its model's matrix
 void MotoUpdateObject(CobjetMotoHumain *b);

@@ -1,0 +1,36 @@
+#ifndef LANGIMG_EASE_H
+#define LANGIMG_EASE_H
+
+// chunk_45b's eased value: a value moved each frame towards its target, at a
+// rate, slowing as it nears it (EaseStep). Each new target starts an ease from
+// the value, or from a little behind it (m_lead) so it doesn't start at rest.
+// The bike's steering, lean and wobble (bike.h), the rider's pose (chunk_08)
+// and the race camera's swing (chunk_30) are eased. Plain names: no class is
+// known.
+
+#include "common.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+// An eased value (0x1C bytes); the values are in 4096ths
+struct Ease {
+    int m_value;      // within -0x1000..0x1000
+    int m_target;     // what it's moved towards
+    int m_rate;       // how fast
+    int m_lead;       // how far behind the value a new ease starts, of the way to go (/4096)
+    int m_lastTarget; // the target the ease was started for
+    int m_from;       // the ease's start
+    int m_to;         // its end
+};
+
+Ease *EaseInit(Ease *e);        // the constructor: EaseReset to 0
+void EaseReset(Ease *e, int v); // the value, its target, at v; the default rate and lead
+int EaseStep(Ease *e, int dt);  // the value moved towards its target for dt ms; the new value
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif
