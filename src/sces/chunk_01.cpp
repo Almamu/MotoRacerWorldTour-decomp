@@ -93,7 +93,7 @@ int main(void) {
     func_80136028();
     SsSetSerialAttr(0, 0, 1);
     D_8014D3F8.Set((int)D_8014D480, 0x50000);
-    func_80134948(&D_8014D3F8, D_801A0514, 1, 0, 0);
+    func_80134948(&D_8014D3F8, gPresentsBs + 4, 1, 0, 0);
     VSync(250);
     func_80136450();
     func_801364D4();
@@ -110,8 +110,8 @@ int main(void) {
     func_80136130(0, 14, 512, 256, 1, 0x2800, 1, 1);
     func_80136450();
     SetDispMask(0);
-    func_80134948(&D_8014D3F8, D_801B1310, 1, 0, 0);
-    func_80134948(&D_8014D3F8, D_801B1310, 1, 0, 256);
+    func_80134948(&D_8014D3F8, gTitleBs + 4, 1, 0, 0);
+    func_80134948(&D_8014D3F8, gTitleBs + 4, 1, 0, 256);
     func_80136450();
     SetDispMask(1);
     func_801364D4();

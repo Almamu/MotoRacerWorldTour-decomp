@@ -79,7 +79,6 @@ extern "C" {
 
 extern CPair D_8014D3F8;
 extern short D_8019D990;        /* the menu sound bank's VAB id */
-extern u_char D_8019E8AC[];     /* its VAB body */
 extern const char D_8014C3C0[]; /* "VAB trans body failed\n" */
 extern int D_8019DA50;
 extern int D_8019DA54;
@@ -96,8 +95,15 @@ extern void (**D_8019D48C)(void *buf); /* a hook on what func_80135780 reads */
 extern int D_8019DB60;                 /* 1: interlaced (h > 256) */
 extern int D_8019DB6C;                 /* the ordering table's size */
 extern void *D_8019DA70;
-extern char D_8019D994[];   /* the libsnd sequence table */
-extern u_char D_8019DC88[]; /* the menu sound bank's VAB header */
+extern char D_8019D994[]; /* the libsnd sequence table */
+/* src/sces/resources.c: the language choice's sound bank (a VAB's header
+ * and body) and the pictures, BSx0 files: func_80134948 is given what
+ * follows the magic. */
+extern u_char gMenuVh[];
+extern u_char gMenuVb[];
+extern u8 gPresentsBs[];
+extern u8 gLanguageBs[];
+extern u8 gTitleBs[];
 
 extern u32 Crc32Table[256];
 
@@ -143,8 +149,6 @@ int func_8013FA3C(PadHandler *h, void *arg); /* returns a value (the movie loop 
 int func_80134948(CPair *buf, void *image, int mode, int x, int y); /* shows a BS picture */
 extern u8 D_8014D480[];
 extern u8 D_80175480[];
-extern u8 D_801A0514[]; /* the first picture */
-extern u8 D_801B1310[]; /* the last one */
 /* The game's entry point: LANGIMG.DAT's first word. The game loads at a
  * fixed address and main reads it through a literal pointer (a declared
  * symbol puts the address in another register). */
@@ -155,7 +159,6 @@ void func_8013EB24(int a);                           /* libpad */
 void func_8013F908(int a);                           /* libpad */
 void func_8013F1D0(void);                            /* libpad */
 int func_8013B35C(void);                             /* libetc */
-extern u8 D_801A6C10[];                              /* the language choice picture */
 extern PadHandler D_8014D35C;                        /* the language choice's */
 extern u32 *D_8014D3F4;
 int func_80136130(int x, int y, int w, int h, int mode, int otSize, int primCount, int clear);

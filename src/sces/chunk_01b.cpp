@@ -535,7 +535,7 @@ int func_80135F84(void) {
     SsSetTableSize(D_8019D994, 1, 1);
     SsSetTickMode(1);
     SsStart();
-    D_8019D990 = SsVabOpenHead(D_8019DC88, -1);
+    D_8019D990 = SsVabOpenHead(gMenuVh, -1);
     if (D_8019D990 == -1) {
         printf("VAB header open failed\n");
         return -1;
@@ -573,7 +573,7 @@ int func_801360CC(void) {
     if (D_8019D990 == -1) {
         return -1;
     }
-    if (SsVabTransBody(D_8019E8AC, D_8019D990) == D_8019D990) {
+    if (SsVabTransBody(gMenuVb, D_8019D990) == D_8019D990) {
         SsVabTransCompleted(1);
         return 0;
     }

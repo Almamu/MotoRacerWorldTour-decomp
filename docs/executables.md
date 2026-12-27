@@ -29,11 +29,11 @@ then loads `data\LANGIMG.DAT` into low RAM.
 | 0x80135514 | `LzssDecompress(src, dest)`                                            |
 | 0x8013C5D8 | called during startup with a RECT (0, 0, 640, 256)                    |
 
-Its data (from 0x8014D0C0): the boot code's globals (from C), two 160 KB
-buffers for the movies' VLC data, the VLC decoder's tables, the menu's
-sound bank (a VAB: the language choice's beeps), three pictures (shown
-before the intro movie, the language choice, and as the game starts; MDEC
-columns, decoded by `func_80134948`), then the libraries' data. The map:
+Its data (from 0x8014D0C0): the boot code's globals, two 160 KB buffers
+for the movies' VLC data, the VLC decoder's tables, the language choice's
+sound bank (a VAB) and three BSx0 pictures ("Sony Computer Entertainment
+Europe Presents", the language choice, the title; `src/sces/data/`,
+decoded by `func_80134948`), then the libraries' data. The map:
 [data_map.md](data_map.md) ("SCES_030.37's data map").
 
 ## data\LANGIMG.DAT (game code)

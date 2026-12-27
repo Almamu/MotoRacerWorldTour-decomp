@@ -463,6 +463,7 @@ sces_OBJECTS := \
 	$(BUILD)/sces/src/sces/chunk_01.o \
 	$(BUILD)/sces/src/sces/chunk_01b.o \
 	$(BUILD)/sces/asm/sces/vlc.o \
+	$(BUILD)/sces/src/sces/resources.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_00.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_01.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_02.o \
@@ -474,8 +475,16 @@ sces_OBJECTS := \
 	$(BUILD)/sces/lib/psyq/sces/lib_08.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_09.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_10.o \
-	$(BUILD)/sces/asm/sces/data/data_8019DB74.data.o \
+	$(BUILD)/sces/asm/sces/data/data_801BD884.data.o \
 	$(BUILD)/sces/asm/sces/data/bss.bss.o
+# Its resources: the files in src/sces/data/ as array initialisers
+# (tools/bin2c.py), which src/sces/resources.c includes.
+sces_RESOURCES := $(patsubst %,$(BUILD)/sces/%.inc,$(wildcard src/sces/data/*))
+$(BUILD)/sces/src/sces/data/%.inc: src/sces/data/% tools/bin2c.py
+	@mkdir -p $(dir $@)
+	$(PYTHON) tools/bin2c.py $< $@
+$(BUILD)/sces/src/sces/resources.o: $(sces_RESOURCES)
+$(BUILD)/sces/src/sces/resources.o: OBJ_CPPFLAGS := -I $(BUILD)/sces/src/sces
 # The PS-X EXE header (tools/exe_header.py): the initial $sp and the region
 # marker.
 sces_STACK   := 0x801FFFF0
@@ -738,7 +747,7 @@ as_deps = { cat $(1:.o=.as); tr -s ' \\' '\n\n' < $(1:.o=.as) | grep . | tail -n
 
 # Objects of each target live under build/<target>/ (splat's build_path).
 # OBJ_GCC, OBJ_CFLAGS, OBJ_G and OBJ_MASPSXFLAGS are each object's compiler
-# and flags: its target's, its library's (LIB_<name>_*) or its chunk's
+# and flags (OBJ_CPPFLAGS: a C object's own include paths, set on it alone): its target's, its library's (LIB_<name>_*) or its chunk's
 # (<target>.<chunk>_*).
 define target_rules
 $(BUILD)/$(1)/%.o: OBJ_GCC = $($(1)_GCC)
@@ -764,7 +773,7 @@ $(BUILD)/$(1)/%.o: %.cpp $(call gcc_dir,$($(1)_GCC))/cc1 $(FLAGS_STAMP)
 
 $(BUILD)/$(1)/%.o: %.c $(call gcc_dir,$($(1)_GCC))/cc1 $(FLAGS_STAMP)
 	@mkdir -p $$(dir $$@)
-	$$(call gcc_dir,$$(OBJ_GCC))/cpp $(CPPFLAGS) $$(call gcc_minor,$$(OBJ_GCC)) -MD $$(@:.o=.d) $$< | $$(call gcc_dir,$$(OBJ_GCC))/cc1 $(CC1FLAGS) -G$$(OBJ_G) $$(OBJ_CFLAGS) | $(MASPSX) $$(OBJ_MASPSXFLAGS) $$($(1)_MASPSXFLAGS) -G$$(OBJ_G) | $(AS) $(ASFLAGS) $$(call AS_MD,$$@) -o $$@
+	$$(call gcc_dir,$$(OBJ_GCC))/cpp $(CPPFLAGS) $$(OBJ_CPPFLAGS) $$(call gcc_minor,$$(OBJ_GCC)) -MD $$(@:.o=.d) $$< | $$(call gcc_dir,$$(OBJ_GCC))/cc1 $(CC1FLAGS) -G$$(OBJ_G) $$(OBJ_CFLAGS) | $(MASPSX) $$(OBJ_MASPSXFLAGS) $$($(1)_MASPSXFLAGS) -G$$(OBJ_G) | $(AS) $(ASFLAGS) $$(call AS_MD,$$@) -o $$@
 	@$$(call as_deps,$$@)
 	$(ALIGN4) $$@
 	@sed -i 's|^[^:]*:|$$@:|' $$(@:.o=.d)
