@@ -105,7 +105,7 @@ extern char D_800D4798;
 extern u8 *gRaceFont1;
 // As an array element (func_8008388C): its load then stays before the
 // stores into the HUD, as the original's (a scalar's moves past them).
-extern u8 *D_800CBD5Ca[1] asm("gRaceFont1");
+extern u8 *gRaceFont1a[1] asm("gRaceFont1");
 extern int gRaceFont0; // the font
 
 // A box on screen
@@ -415,7 +415,7 @@ void func_8008386C(Txt57 *t, int i) {
  * the row (group D100). */
 void func_8008388C(Hud57 *h, int i, int k, volatile Box57 *w, int flags, int c) {
     u8 *f = (u8 *)gVrmTable[29];
-    u8 *d = D_800CBD5Ca[0];
+    u8 *d = gRaceFont1a[0];
     u8 *t;
     int fh, tw, th, y;
 

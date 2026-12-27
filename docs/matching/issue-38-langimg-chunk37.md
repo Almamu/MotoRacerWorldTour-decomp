@@ -358,8 +358,8 @@ sched2). No source form has given one yet.
 font table's `lui $s0` above the `m_3DC` reload, the sched2 tie described
 above (both priority 1, the load wins). The missing dependence wasn't
 needed: with the table declared small to cc1 through an asm label
-(`extern int D_800CBD58_s asm("gRaceFont0");`, every font read in the
-function as `(&D_800CBD58_s)[k]`), cc1 keeps the address as one `la`
+(`extern int gRaceFont0_s asm("gRaceFont0");`, every font read in the
+function as `(&gRaceFont0_s)[k]`), cc1 keeps the address as one `la`
 (`mips_check_split` refuses `SYMBOL_REF_FLAG` symbols, chunk_35's
 `func_800583BC`, group D6b). That one insn isn't tied with the `lh`, which
 then goes first as in the original; the assembler expands the `la` to the
