@@ -286,6 +286,8 @@ segments:
       - { start: 0xB8758, type: sbss, vram: 0x800C9F48, name: sbss_800C9F48 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CB428, name: chunk_41 }
       - { start: 0xB8758, type: sbss, vram: 0x800CB478, name: sbss_800CB478 }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CB5D0, name: chunk_46 }
+      - { start: 0xB8758, type: sbss, vram: 0x800CB850, name: sbss_800CB850 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CB870, name: chunk_49b }
       - { start: 0xB8758, type: sbss, vram: 0x800CB88C, name: sbss_800CB88C }
       - { start: 0xB8758, type: .sbss, vram: 0x800CBE58, name: chunk_64 }
@@ -293,7 +295,8 @@ segments:
       - { start: 0xB8758, type: .sbss, vram: 0x800CBE80, name: chunk_65 }
       - { start: 0xB8758, type: sbss, vram: 0x800CBE90, name: sbss_800CBE90 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CBE98, name: chunk_70 }
-      - { start: 0xB8758, type: sbss, vram: 0x800CBF18, name: sbss_800CBF18 }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CBF18, name: chunk_71 }
+      - { start: 0xB8758, type: sbss, vram: 0x800CBF24, name: sbss_800CBF24 }
       # .bss: the CD audio library's (chunk_01b, linked early), the game's, the libraries'
       - { start: 0xB8758, type: bss, vram: 0x800CC4CC, name: bss }
   # 0xB8758-0xB8810: zeros up to the end of the 2 KB sector, added by the Makefile

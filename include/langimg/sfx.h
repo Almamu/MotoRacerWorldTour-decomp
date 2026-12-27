@@ -78,15 +78,14 @@ struct SfxParams {
     u8 m_1C[0x1C];
 };
 
+extern int gSfxRaceKind; // the race's, as SfxLoadRace was given them
+extern int gSfxTrack;
 extern SfxWorld gSndWorld;
 extern int gSndWorldUsers; // SfxStaticInit's count of gSndWorld's users
 extern SfxName gSfxMenuNames[13];
 extern SfxName gSfxRaceNames[94]; // the names every race's bank adds
 extern SfxBank gSfxBanks[11];
 extern SfxReverb gSfxReverbs[10];
-extern int gSfxRaceKind; // the race's, as SfxLoadRace was given them
-extern int gSfxBike;
-extern int gSfxTrack;
 // The volumes (0-63) by channel: MOTO, AMBIANCE, EFFECT, VOICE, SPECIAL, the
 // master's and the CD's. Declared a scalar, as the groups' names: chunk_46
 // reads them with the index's shift before the address's lui.

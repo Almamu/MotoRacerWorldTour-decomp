@@ -47,6 +47,7 @@ extern int gSndPreview;
 extern s8 gSndPreviewOn;
 extern s8 gSndPreviewMaster;
 extern short gSndPreviewVolume;
+extern int D_800CBF1C; // after it in this file's .sbss; nothing reads it
 void SfxStop(int id);
 void SndPreviewUpdate(void);
 
@@ -100,6 +101,10 @@ extern Lvl71 *D_800C6710_ asm("D_800C6710");   // also read here as a pointer
 extern Lvl71 *D_800C6710a[] asm("D_800C6710"); // and as an array (loaded split)
 extern int *D_800C9EF0_ asm("D_800C9EF0");     // also read here as a pointer
 extern int D_800C8DC0, D_800D5FC8, D_800D5F6C, D_800CBF20;
+// (uninitialized: this file's .sbss, in this order, docs/data_map.md ".bss")
+short gSndPreviewVolume;
+int D_800CBF1C;
+int D_800CBF20;
 extern void *gHud;
 extern u8 gHudTexts[], gModuleRunner[];
 void *__builtin_new(unsigned int n);

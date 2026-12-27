@@ -65,8 +65,10 @@ struct BikeSounds {
 };
 
 extern BikeSoundVtEntry gBikeSoundVtable[], gBikeSoundAVtable[], gBikeSoundBVtable[];
-extern BikeSounds gBikeSounds[5]; // the race's bikes'
+// chunk_46's .sbss, in this order (docs/data_map.md, ".bss")
 extern int gBikeSoundsUsers;      // SfxStaticInit's count of gBikeSounds' users
+extern BikeSounds gBikeSounds[5]; // the race's bikes'
+extern int gSfxBike;              // the race's bike, as SfxLoadRace was given it
 // gBikeSounds and the kinds' vtables declared small (an int), so each address
 // is one la (chunk_46)
 extern int gBikeSoundsSmall asm("gBikeSounds");

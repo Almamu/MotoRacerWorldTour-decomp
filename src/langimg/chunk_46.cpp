@@ -14,6 +14,15 @@
 
 extern "C" {
 
+// sfx.h's and bikesound.h's (uninitialized: this file's .sbss, in their headers' order,
+// docs/data_map.md ".bss")
+int gSfxRaceKind;
+int gSfxTrack;
+int gSndWorldUsers;
+int gBikeSoundsUsers;
+BikeSounds gBikeSounds[5];
+int gSfxBike;
+
 struct SinCos47 {
     short m_00;
     short m_02;

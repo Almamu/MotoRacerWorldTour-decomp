@@ -2,13 +2,13 @@
 """The shift test: does everything follow when code or data moves?
 
 Links each executable again with padding inserted early in .text, early in
-.data and early in .bss, then compares the shifted image with the normal one
+.data, early in .sbss and early in .bss, then compares the shifted image with the normal one
 (build/<target>.elf, so run make first; `make shift` does both). Nothing is
 compiled again and the shifted builds don't boot: it's only about the link.
 
 Each is linked as the Makefile does (its <target>_OBJECTS, docs/decomp.md
 "Linking") with a padding object in the list: after the first object with
-.text, before the first with .data, before the first with .bss.
+.text, before the first with .data, .sbss or .bss.
 
 An address at or after the padding should move by PAD in the shifted build.
 What it reports is what didn't:
@@ -30,12 +30,13 @@ What it reports is what didn't:
 Addresses below the padding, and outside the image (the scratchpad,
 hardware registers, KSEG1), are expected to stay and aren't reported.
 
-  tools/shift_test.py [TARGET...] [--only text|data|bss] [--limit N]
-  tools/shift_test.py --pad-text 0x10000 --pad-data 0x10000 --pad-bss 0x100
+  tools/shift_test.py [TARGET...] [--only text|data|sbss|bss] [--limit N]
+  tools/shift_test.py --pad-text 0x10000 --pad-data 0x10000 --pad-sbss 0x100 --pad-bss 0x100
 
 The .text and .data pads default to 0x10000, so every moved address gets a
-new %hi; the .bss pad is small (0x100), as the first .bss is in reach of
-$gp. Exits 1 if anything is reported.
+new %hi; the .sbss and .bss pads are small (0x100), as the small .bss is
+reached through $gp and the first .bss is in reach of it. A target with no
+.sbss skips that one. Exits 1 if anything is reported.
 """
 
 import argparse
@@ -120,11 +121,11 @@ class Elf:
         return next((s for s in self.sections if s["name"] == name), None)
 
 
-SECTION_OF = {"text": ".text", "data": ".data", "bss": ".bss"}
+SECTION_OF = {"text": ".text", "data": ".data", "sbss": ".sbss", "bss": ".bss"}
 
 
 def pad_object(kind, pad):
-    """build/shift/pad.<kind>.o: PAD bytes of .text, .data or .bss, its
+    """build/shift/pad.<kind>.o: PAD bytes of .text, .data, .sbss or .bss, its
     sections aligned to 4 as the Makefile aligns every object's (as's 16
     would move what follows by more than PAD)."""
     src = os.path.join(ROOT, "build", "shift", f"pad.{kind}.s")
@@ -143,8 +144,8 @@ def has_section(obj, name):
 
 def link_objects(target, objects, kind, pad, out):
     """The Makefile's link (ld's own script) with a padding object in the
-    list: after the first object with .text, or before the first with .data
-    or .bss."""
+    list: after the first object with .text, or before the first with .data,
+    .sbss or .bss."""
     sec = SECTION_OF[kind]
     i = next(i for i, o in enumerate(objects) if has_section(o, sec))
     objects = list(objects)
@@ -184,9 +185,11 @@ def layout(elf):
     """(image start, image end, .text start, .text end, {kind: section
     start}), from ld's sections (.data's start: the small data, .sdata,
     comes after it)."""
-    text, bss = elf.section(".text"), elf.section(".bss")
-    return (text["addr"], bss["addr"] + bss["size"], text["addr"], text["addr"] + text["size"],
-            {"data": elf.section(".data")["addr"], "bss": bss["addr"]})
+    text, sbss, bss = elf.section(".text"), elf.section(".sbss"), elf.section(".bss")
+    starts = {"data": elf.section(".data")["addr"], "bss": bss["addr"]}
+    if sbss is not None and sbss["size"]:
+        starts["sbss"] = sbss["addr"]
+    return (text["addr"], bss["addr"] + bss["size"], text["addr"], text["addr"] + text["size"], starts)
 
 
 LO_OPS = {0x09, 0x0D, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x28, 0x29, 0x2A, 0x2B, 0x2E, 0x32, 0x3A}
@@ -349,14 +352,15 @@ def compare(target, old, new, kind, pad, limit):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("targets", nargs="*", default=TARGETS)
-    ap.add_argument("--only", choices=["text", "data", "bss"], action="append")
+    ap.add_argument("--only", choices=["text", "data", "sbss", "bss"], action="append")
     ap.add_argument("--pad-text", type=lambda s: int(s, 0), default=0x10000)
     ap.add_argument("--pad-data", type=lambda s: int(s, 0), default=0x10000)
+    ap.add_argument("--pad-sbss", type=lambda s: int(s, 0), default=0x100)
     ap.add_argument("--pad-bss", type=lambda s: int(s, 0), default=0x100)
     ap.add_argument("--limit", type=int, default=40, help="lines per category and shift (0: all)")
     args = ap.parse_args()
-    kinds = args.only or ["text", "data", "bss"]
-    pads = {"text": args.pad_text, "data": args.pad_data, "bss": args.pad_bss}
+    kinds = args.only or ["text", "data", "sbss", "bss"]
+    pads = {"text": args.pad_text, "data": args.pad_data, "sbss": args.pad_sbss, "bss": args.pad_bss}
 
     total = 0
     os.makedirs(os.path.join(ROOT, "build", "shift"), exist_ok=True)
@@ -367,6 +371,8 @@ def main():
         old = Elf(elf)
         objects = paths.link_objects(t)
         for kind in kinds:
+            if kind == "sbss" and "sbss" not in layout(old)[4]:
+                continue
             pad = pads[kind]
             out = os.path.join("build", "shift", f"{t}.{kind}.elf")
             ok, err = link_objects(t, objects, kind, pad, out)
