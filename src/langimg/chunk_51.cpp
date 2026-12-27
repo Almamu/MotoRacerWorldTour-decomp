@@ -1140,28 +1140,51 @@ INCLUDE_RODATA("asm/langimg/nonmatchings/chunk_51", gDisplayVtable);
  * follows. */
 CanimTable *gCobjetAnims = 0;
 Cobjet *gCobjetAnimated = 0;
-#define VT51(fn) VT_FUNC(fn)
 VtEntry gCanimBaseVtable_def[7] __asm__("gCanimBaseVtable") = {
-    VT_NONE,           VT51(CanimBaseDelete),    VT51(CanimBaseNewKey), VT51(CanimBaseUpdate),
-    VT51(CanimBaseApplyKey), VT51(CanimBaseKeepState), VT51(CanimBaseStart),
+    VT_NONE,
+    VT_FUNC(CanimBaseDelete),
+    VT_FUNC(CanimBaseNewKey),
+    VT_FUNC(CanimBaseUpdate),
+    VT_FUNC(CanimBaseApplyKey),
+    VT_FUNC(CanimBaseKeepState),
+    VT_FUNC(CanimBaseStart),
 };
 VtEntry gCanimMoveCameraVtable_def[7] __asm__("_vt.15CanimMoveCamera") = {
-    VT_NONE,           VT51(CanimMoveCameraDelete), VT51(CanimMoveNewKey), VT51(CanimMoveCameraUpdate),
-    VT51(CanimMoveApplyKey), VT51(CanimMoveKeepState),    VT51(CanimMoveStart),
+    VT_NONE,
+    VT_FUNC(CanimMoveCameraDelete),
+    VT_FUNC(CanimMoveNewKey),
+    VT_FUNC(CanimMoveCameraUpdate),
+    VT_FUNC(CanimMoveApplyKey),
+    VT_FUNC(CanimMoveKeepState),
+    VT_FUNC(CanimMoveStart),
 };
 VtEntry gCanimMoveVtable_def[7] __asm__("_vt.9CanimMove") = {
-    VT_NONE,           VT51(CanimMoveDelete),    VT51(CanimMoveNewKey), VT51(CanimMoveUpdate),
-    VT51(CanimMoveApplyKey), VT51(CanimMoveKeepState), VT51(CanimMoveStart),
+    VT_NONE,
+    VT_FUNC(CanimMoveDelete),
+    VT_FUNC(CanimMoveNewKey),
+    VT_FUNC(CanimMoveUpdate),
+    VT_FUNC(CanimMoveApplyKey),
+    VT_FUNC(CanimMoveKeepState),
+    VT_FUNC(CanimMoveStart),
 };
 VtEntry gCanimSideVtable_def[7] __asm__("_vt.9CanimSide") = {
-    VT_NONE,           VT51(CanimSideDelete),    VT51(CanimSideNewKey), VT51(CanimSideUpdate),
-    VT51(CanimSideApplyKey), VT51(CanimSideKeepState), VT51(CanimSideStart),
+    VT_NONE,
+    VT_FUNC(CanimSideDelete),
+    VT_FUNC(CanimSideNewKey),
+    VT_FUNC(CanimSideUpdate),
+    VT_FUNC(CanimSideApplyKey),
+    VT_FUNC(CanimSideKeepState),
+    VT_FUNC(CanimSideStart),
 };
 VtEntry gCanimVertexVtable_def[7] __asm__("_vt.11CanimVertex") = {
-    VT_NONE,           VT51(CanimVertexDelete),    VT51(CanimVertexNewKey), VT51(CanimVertexUpdate),
-    VT51(CanimVertexApplyKey), VT51(CanimVertexKeepState), VT51(CanimVertexStart),
+    VT_NONE,
+    VT_FUNC(CanimVertexDelete),
+    VT_FUNC(CanimVertexNewKey),
+    VT_FUNC(CanimVertexUpdate),
+    VT_FUNC(CanimVertexApplyKey),
+    VT_FUNC(CanimVertexKeepState),
+    VT_FUNC(CanimVertexStart),
 };
-#undef VT51
 
 /* The text's mode, brightness and colour, the camera, view matrix and display in use,
  * this file's .data (0x800C885C); D_800C885E and D_800C885F aren't read. */
@@ -1181,22 +1204,20 @@ int D_800C8870 = 0;
  * this file's .data (0x800C8874) */
 char D_800C8874[] = "ERROR X%x";
 char D_800C8880[] = "";
-#define VT51(fn) VT_FUNC(fn)
 VtEntry gDisplayBaseVtable_def[15] __asm__("gDisplayBaseVtable") = {
     VT_NONE,
-    VT51(DisplayBaseDelete),
-    VT51(DisplayBaseSetup),
-    VT51(DisplayBaseClose),
-    VT51(DisplayBaseClear),
-    VT51(DisplayBaseBeginFrame),
-    VT51(DisplayBaseEndFrame),
-    VT51(func_80078B78),
-    VT51(DisplayBaseFlip),
-    VT51(func_80078B90),
-    VT51(func_80078B98),
-    VT51(func_80078C6C),
-    VT51(DisplayBaseAllocPackets),
-    VT51(DisplayBaseFreePackets),
-    VT51(DisplayBaseSelectScreen),
+    VT_FUNC(DisplayBaseDelete),
+    VT_FUNC(DisplayBaseSetup),
+    VT_FUNC(DisplayBaseClose),
+    VT_FUNC(DisplayBaseClear),
+    VT_FUNC(DisplayBaseBeginFrame),
+    VT_FUNC(DisplayBaseEndFrame),
+    VT_FUNC(func_80078B78),
+    VT_FUNC(DisplayBaseFlip),
+    VT_FUNC(func_80078B90),
+    VT_FUNC(func_80078B98),
+    VT_FUNC(func_80078C6C),
+    VT_FUNC(DisplayBaseAllocPackets),
+    VT_FUNC(DisplayBaseFreePackets),
+    VT_FUNC(DisplayBaseSelectScreen),
 };
-#undef VT51
