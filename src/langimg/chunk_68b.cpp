@@ -1,6 +1,7 @@
 #include "common.h"
 #include "match.h"
 #include "psyq.h"
+#include "input.h"
 #include "langimg/frame.h"
 #include "langimg/display.h"
 #include "langimg/camera.h"
@@ -63,11 +64,6 @@ struct Pair68 {
 struct Src68 {
     u8 m_00[8];
     Pair68 m_08;
-};
-// What InputFindPads returns
-struct Opt68 {
-    int m_00;
-    s8 m_04[2];
 };
 // The callback's key: a slot, 1 or 2, and the menu
 struct Key68b {
@@ -147,8 +143,6 @@ struct Key68 {
 };
 
 void func_8009A0B0(Hud68 *s, Menu68 *m);
-int InputRumble(int i, int c);
-int InputCanRumble(int i);
 int sprintf(char *buf, const char *fmt, ...);
 // The layouts, read as a const array (func_8009A0B0: a load sched2 may move over the stores
 // before it, the mechanism of #940)
@@ -238,7 +232,6 @@ int func_8009A9A4(int a, int b, int c, int d, int e);
 void func_80099F2C(void);
 typedef void (*Cb68)(int *v, int a, Key68b *k);
 void SceneSetPadTypeKey(Menu68 *m, int a, Cb68 cb);
-Opt68 *InputFindPads(void);
 void func_80099F88(int *d);
 void func_8009A524(int *v, int a, Key68b *k);
 void func_8009A61C(Menu68 *m);
@@ -439,8 +432,9 @@ void func_8009A61C(Menu68 *m) {
     Src68 *src = m->m_A9C;
     Snd68 *s = m->m_A80->m_60;
     Pair68 *q = &src->m_08;
-    Opt68 *o = InputFindPads();
-    int n = o->m_00;
+    // the types read signed (lb): input.h's are plain chars, unsigned here
+    PadTypes *o = InputFindPads();
+    int n = o->n;
     int i;
 
     if (n >= 3) {
@@ -449,8 +443,8 @@ void func_8009A61C(Menu68 *m) {
     q->m_18[0] = d->m_114[0];
     q->m_18[1] = d->m_114[1];
     for (i = 0; i < n; i++) {
-        s->m_E0[i] = o->m_04[i];
-        if (o->m_04[i] != 7) {
+        s->m_E0[i] = (s8)o->type[i];
+        if ((s8)o->type[i] != 7) {
             src->m_08.m_18[i] = d->m_114[i];
         } else {
             src->m_08.m_18[i] = d->m_11C[i];
