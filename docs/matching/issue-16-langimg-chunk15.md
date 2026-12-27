@@ -649,3 +649,41 @@ spill register). Measured against the alternatives:
   `f += ka` scheduled before the damping's loads where the original has
   it after the product's `mult` (after the product, the inner `MULSHIFT`
   or the damping: 15, 80, 163).
+
+## Group D86b (15 to 0 aligned, matched)
+
+`MotoSuspensionPitch` matches. The two things D86 left:
+
+- **The back spring's `f += ka` after the damping's `mult`.** Not
+  sched1's order (it puts the add at the block's top in every form,
+  priority 1) but sched2's: in the original the add sinks into the
+  `mult`'s latency because none of the three loads before it is in
+  `ka`'s `$a1`. Ours gave the third load `$a1`: the product, tied to the
+  `negu`'s result, takes `$v0` first over its stretched life
+  (`tools/localalloc_trace.py`: `tried=[9,25)`), and the state pointer,
+  which died right before the `negu`, overlapped it there and took
+  `$v1`, leaving the travel `$a1`. With the change of travel read into a
+  variable before the add (`int v = ns - st; f += ka; int p = -kd * v;`)
+  sched1 reads the state pointer first and puts the other load between
+  its death and the `negu`; the pointer gets `$v0`, the travel `$v1`, and
+  sched2 does the rest (15 to 9). A `DELAY_SLOT_BARRIER()` before the add
+  gave the same, written plainly it isn't needed.
+- **`d` in `$a2`.** The quotient of a division is always a new pseudo
+  (expand_divmod), and CSE keeps it as the head of `d`'s class because
+  `d` dies within the CSE block; the subtraction and shifts before it
+  are then block-locals tied to the loads' `$v1`. The original's
+  subtraction, shift and quotient share `$a2`, so they are one global
+  pseudo: a variable that lives on. `t` (the pitch asked for, set to 0
+  further down) computed as `t = a - b; t >>= 5; t = (t << 12) / n;` (9
+  to 4; `kd` reused the same way gives the same, `ka`, `x`, `k`, `w`, `g`
+  are worse, 16 to 72), and the clamp's `do { } while (0)` (a greedy find
+  for the old shape) removed: in the loop the compare's references count
+  twice, and local alloc gave it `$v0` before the shift's temporary,
+  which then took `$v1` (4 to 0).
+
+Tried on the way, not kept: `d` pinned to `$a2` (`register int d
+asm("$6")`, 6 to 8: local alloc's copy suggestions put the loads in it),
+the shift's temporary pinned to `$v0` as well (6), `OPAQUE(d)` after any
+of the steps (9 to 15), the computation inside the clamp's `do` or with
+the `do` around part of it (9 to 13), the damping's product in a
+function-wide `p` (62 to 85).

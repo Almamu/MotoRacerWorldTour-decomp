@@ -402,6 +402,28 @@ in the way, see "A macro's `do { } while (0)` is a loop"), and from
 there the last step through the same inline as the others (`sn = s; pn =
 pt; Next42(secs, &sn, &pn);`) matched it (group D44, 8 aligned in all).
 
+**A quotient in its variable's register: a variable that lives on.**
+A division's quotient is always a new pseudo (expand_divmod's
+`gen_reg_rtx`), copied into the variable; CSE keeps the quotient as the
+class's head, and the variable's reads become reads of it, unless the
+variable lives past the CSE block (`make_regs_eqv`, above). So `d = (x
+<< 12) / n;` with `d` read only in the next few blocks leaves `d` a
+block-local pseudo (the subtraction and shift before it tied to the
+loads' register by local alloc) and the quotient a global one. Where the
+original keeps the subtraction, the shift and the quotient in one
+register that none of them would get as block-locals (`subu $a2, $v1,
+$v0; sra $a2; sll $v0, $a2, 12; div $v0, $a0; mflo $a2`), compute them in
+a variable that is set again much later: chunk_15's `MotoSuspensionPitch`
+reuses `t` (the pitch asked for, set to 0 further down) as `t = a - b; t
+>>= 5; t = (t << 12) / n;` (one statement each: with `t = (a - b) >> 5;`
+the subtraction is a temporary again). The variable is then one global
+pseudo across all three, and the combined live range (with the
+remainder's register, set by the same `div`) puts it in the original's
+`$a2`. A `do { } while (0)` around the clamp after it had to go as well:
+the clamp's compare in the loop counts its references twice, and local
+alloc gave it `$v0` before the shift's temporary (group D86b, 4 to 0
+aligned).
+
 **`&a[i]` and `a[i].f`: the add's operand order.** A pointer to an array
 element (`T *e = &secs[*s]; e->m_count`) adds the index's product to the
 base as `addu $v0, $t0, $v0` (base first); the member read with no pointer
@@ -8093,6 +8115,24 @@ two (or two merged into one).
   `$v1`. The callee called as `void` through an asm-label alias (`void
   VecMulToV(...) __asm__("VecMulTo");`) gave the original's `$v0` (group
   D78b).
+- **An add sched2 leaves above three loads: two insns between a
+  pointer's last use and the next value in its register.** chunk_15's
+  `MotoSuspensionPitch` has the back spring's `f += ka` after the
+  damping's `mult` (`lw $v0, state; lw $a0; lw $v1, 0x20($v0); negu $v0;
+  subu; mult; addu $t0, $t0, $a1`); ours had it first and the third load
+  in `$a1`. sched1 puts the add (priority 1, nothing in the block reads
+  it) at the block's top either way, so `ka` dies there; what decides is
+  whether the loads keep out of `$a1`. The product (tied to the `negu`'s
+  result) takes `$v0` first, over a life stretched by one and a half insns
+  each side; the state pointer only gets `$v0` too when it dies at least
+  two insns before the `negu`, and the travel read from it then gets
+  `$v1`, which leaves `$a1` alone and lets sched2 sink the add into the
+  `mult`'s latency. Reading the travel's change into a variable before
+  the add, `int v = ns->m_backTravel - st->m_backTravel; f += ka; int p =
+  -kd * v;`, gives sched1 that order (15 to 9 aligned with the rest of
+  the function as it was; a `DELAY_SLOT_BARRIER()` before the add did the
+  same, but isn't needed). `tools/localalloc_trace.py`'s `tried=` ranges
+  show the overlap (group D86b).
 - **What a pin costs: the scheduler's boost for a pseudo set once.**
   sched1 raises a pseudo set once to the top priority when it becomes
   ready, scheduling it just above its use; a pinned value is a hard
@@ -9197,8 +9237,8 @@ two (or two merged into one).
   block-local (the macro's own `r_` is another pseudo, and local alloc
   keeps it off the input's register). The constraints don't matter here:
   without the `&` the code is the same. chunk_15's `MotoSuspensionPitch`
-  (107 to 15 aligned, group D86); the constraints measured on every
-  parked `MULSHIFT` user are in issue-65's Group D86.
+  (107 to 15 aligned, group D86; matched in D86b); the constraints
+  measured on every parked `MULSHIFT` user are in issue-65's Group D86.
 - **A 64-bit square as an `asm` macro, its sum in C.** chunk_68's
   squared lengths do `mult x, x; nop; nop; mflo; mfhi` (the two `nop`s
   before `mflo`, not after: not GCC's `long long` multiply), then add the
