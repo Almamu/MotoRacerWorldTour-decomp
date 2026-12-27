@@ -15,7 +15,7 @@
 // it, chunk_23 binds the script's functions, the modules (chunks 23-27) make and
 // draw it. No class is known, so the names are plain.
 
-struct Frustum; // frustum.h: what the scene culls its objects with (m_38)
+struct Frustum; // frustum.h: what the scene culls its objects with (m_frustum)
 struct Widget;
 struct WidgetGroup;
 struct Scene;
@@ -89,7 +89,7 @@ struct SceneBindings {
 };
 
 // What a page's layer mode sets the scene's layer from (ScenePage::m_layerSet):
-// its scroll, and four colours (indices into Scene::m_148, or values)
+// its scroll, and four colours (indices into Scene::m_colours, or values)
 struct SceneLayerSet {
     int m_00, m_04, m_08, m_0C;
     int m_10, m_14, m_18, m_1C;
@@ -111,7 +111,7 @@ struct ScenePage {
     unsigned m_30_0 : 4;   // 0x30: its caller's name taken from the widget's list
     unsigned m_layer : 4;  // the layer's mode (Scene::m_layer)
     unsigned m_noBack : 1; // no back button (Scene::m_flags' 0x200)
-    unsigned m_30_9 : 1;   // its title is the scene's m_20
+    unsigned m_30_9 : 1;   // its back button's text is the scene's m_backText, not m_title
     unsigned m_title : 16; // its title's text id
     unsigned m_30_26 : 6;
     SceneLayerSet *m_layerSet;     // 0x34
@@ -157,16 +157,19 @@ struct ScenePlayer {
     int m_bit; // 1 or 2 (a widget list's players are a mask of these)
     Scene *m_scene;
 };
-// A key handler: the key, and the player's context
+// A key handler: the pad layer's event (its first word the key's value), the
+// module, and the player's context
 typedef void (*SceneKeyFn)(int *key, int x, ScenePlayer *p);
-// A player's key handlers (0x98 bytes, Scene::m_keys): its context, then the
-// handlers by key, twice (from 0x08 and from 0x44)
+// A player's key handlers (0x98 bytes, Scene::m_keys): the game's pad layer's
+// table of handlers for a port (lib/psyq/langimg/input/pad2.h's H), which it
+// calls with the module (CModule::m_60 is the module's two)
 struct SceneKeys {
-    int m_00;
-    int m_04;
-    int m_08, m_0C, m_10, m_14, m_18, m_1C, m_20, m_24, m_28, m_2C, m_30, m_34, m_38, m_3C, m_40,
-        m_44, m_48, m_4C, m_50, m_54, m_58, m_5C, m_60, m_64, m_68, m_6C, m_70, m_74, m_78, m_7C,
-        m_80, m_84, m_88, m_8C, m_90, m_94;
+    ScenePlayer *m_player;    // 0x00: passed to each handler
+    SceneKeyFn m_padType;     // 0x04: called when the pad's type changes
+    SceneKeyFn m_digital[15]; // 0x08: by button, for a digital pad
+    SceneKeyFn m_analog[16];  // 0x44: the same, for an analog pad
+    SceneKeyFn m_axes[4];     // 0x84: an analog pad's sticks
+    SceneKeyFn m_analogAny;   // 0x94: any of an analog pad's buttons
 };
 
 // Where the scene starts (Scene::m_starts): the first whose condition holds
@@ -181,13 +184,18 @@ struct SceneStart {
 // The scene (at least 0xAC0 bytes)
 struct Scene {
     u8 m_00[4];
-    int m_04;             // 0 while the time limit runs
-    int m_screen;         // 0x08: the screen it's drawn to
-    int m_fog;            // 0x0C: the fog's distance
-    int m_10, m_14;       // timers
-    int m_18, m_1C, m_20; // text ids: the OK button's, the next one's, the back button's
+    int m_04;     // 0 while the time limit runs
+    int m_screen; // 0x08: the screen it's drawn to
+    int m_fog;    // 0x0C: the fog's distance
+    // While typing (state 5), a key held up or down: how long since it was pressed
+    // (its letter repeats once 800 ms have passed), then the time to the next step
+    int m_holdTime;   // 0x10
+    int m_repeatTime; // 0x14: steps every 100 ms
+    int m_okText;     // 0x18: text ids: the OK button's,
+    int m_nextText;   // 0x1C: the next one's (shown when a list has the focus)
+    int m_backText;   // 0x20: and the back button's (unless the page has its own)
     u8 m_24[0x14];
-    Frustum *m_38;            // 0x38: its view frustum (made by SceneInit)
+    Frustum *m_frustum;       // 0x38: its view frustum (made by SceneInit)
     ScenePlayer m_players[2]; // 0x3C
     u8 m_4C[0x10];
     SceneBindings *m_bindings; // 0x5C
@@ -198,13 +206,15 @@ struct Scene {
     void *m_font;              // 0xB8
     int m_BC;
     int *m_C0;
-    int m_C4;             // a band drawn under the buttons
-    int m_C8, m_CC, m_D0; // the buttons' x's
-    int m_D4;             // and y
-    SceneLayer m_layer;   // 0xD8
-    int *m_148;           // a table of colours (SceneLayerSet's indices)
-    int m_14C;            // its size
-    int m_light;          // 0x150: a light's index, or -1
+    int m_buttonBand;   // 0xC4: a band drawn under the buttons
+    int m_okX;          // 0xC8: the buttons' x's
+    int m_backX;        // 0xCC
+    int m_nextX;        // 0xD0
+    int m_buttonY;      // 0xD4: and their y
+    SceneLayer m_layer; // 0xD8
+    int *m_colours;     // 0x148: a table of colours (SceneLayerSet's indices)
+    int m_colourCount;  // 0x14C: its size
+    int m_light;        // 0x150: a light's index, or -1
     u8 m_154[8];
     int *m_sounds;      // 0x15C: by a widget's sound (ScenePlaySound)
     int *m_eventSounds; // 0x160: by the event, for a widget's sound of -1
@@ -253,7 +263,8 @@ SceneList *PageFindList(ScenePage *p, const char *name);
 void PageGroupsInit(ScenePage *p);
 PageEvent *PageFindEvent(ScenePage *p, int kind, const s8 *name);
 PageEvent *PageFindEventSeq(ScenePage *p, const char *name);
-void func_8003B47C(Scene *s); // empty
+// Empty: the modules call it once their scene is set up (chunks 24, 27)
+void SceneSetupEnd(Scene *s);
 void SceneInit(Scene *s, SceneKeys *keys, SceneBindings *b, int *src, unsigned int size, int reuse);
 void SceneBegin(Scene *s, int *src, unsigned int size, int c);
 
@@ -293,7 +304,8 @@ void SceneKeyDown(int *key, int x, ScenePlayer *p);
 void SceneKeysInit(Scene *s);
 void SceneSetButtonImage(Scene *s);
 void SceneDrawButtons(Scene *s);
-void func_8003EC6C(Scene *s, int i, int v);
+// The handler called when the player's pad type changes (chunk_68b's settings page)
+void SceneSetPadTypeKey(Scene *s, int player, SceneKeyFn f);
 void SceneSetKey(Scene *s, int key, int player, SceneKeyFn f);
 int SceneGetKey(Scene *s, int key, int player);
 

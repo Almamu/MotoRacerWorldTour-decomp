@@ -14,6 +14,8 @@
 #include "langimg/display.h"
 #include "langimg/screen.h"
 #include "langimg/frame.h"
+#include "langimg/loading.h"
+#include "langimg/picture.h"
 
 /* The scene's file (docs/source_files.md), up to its records: the controls,
  * the widgets, the pages and the scene, from ControlListStep (after
@@ -30,7 +32,7 @@ void ControlListStep(WidgetControl *o, ScenePage *s, int dir, Widget *it) {
     int back = 0;
 
     if (dir) {
-        SceneList *p = PageFindList(s, o->m_0C);
+        SceneList *p = PageFindList(s, o->m_name);
 
         if (p) {
             if (o->m_own) {
@@ -53,14 +55,14 @@ void ControlListStep(WidgetControl *o, ScenePage *s, int dir, Widget *it) {
                     }
                     break;
                 }
-                if (o->m_31) {
+                if (o->m_scrollIsIndex) {
                     int d = o->m_prevIndex;
 
-                    if (d != -1 && o->m_32) {
+                    if (d != -1 && o->m_backwards) {
                         o->m_index = d;
                     }
                 }
-                o->m_32 = 0;
+                o->m_backwards = 0;
                 last = p->m_n.m_count - 1;
                 if (last < o->m_index) {
                     if (o->m_listWrap) {
@@ -93,15 +95,15 @@ void ControlListStep(WidgetControl *o, ScenePage *s, int dir, Widget *it) {
                         break;
                     }
                 }
-                if (o->m_31) {
+                if (o->m_scrollIsIndex) {
                     int d = o->m_prevIndex;
 
                     back = 1;
-                    if (d != -1 && !o->m_32) {
+                    if (d != -1 && !o->m_backwards) {
                         o->m_index = d;
                     }
                 }
-                o->m_32 = 1;
+                o->m_backwards = 1;
                 if (o->m_index < 0) {
                     switch (o->m_listWrap) {
                     case -1: // an empty case for the compare tree: 0 first, then 1 and 2
@@ -155,11 +157,11 @@ void WidgetControlsPress(Widget *n, ScenePage *x, WidgetList *r, int a) {
         switch (it->m_type) {
         case 1:
             if (n->m_object->m_flags & 0x40) {
-                ((CobjetVFonts *)n->m_object)->m_colour = it->m_0Ci[0];
+                ((CobjetVFonts *)n->m_object)->m_colour = it->m_col.m_value;
             }
             break;
         case 2: {
-            Cobjet *h = CobjetListFind(x->m_objects, it->m_0C, strlen(it->m_0C));
+            Cobjet *h = CobjetListFind(x->m_objects, it->m_name, strlen(it->m_name));
 
             CobjetInterfaceRemove(x->m_objects, (CobjetInterface *)h);
             CobjetInterfaceInsert(x->m_objects, (CobjetInterface *)h, n->m_object);
@@ -170,10 +172,10 @@ void WidgetControlsPress(Widget *n, ScenePage *x, WidgetList *r, int a) {
             ControlListStep(it, x, a, n);
             break;
         case 5: {
-            WidgetList *g = x->m_groups[it->m_0Ci[1]].m_lists;
+            WidgetList *g = x->m_groups[it->m_forward[1]].m_lists;
 
             if (g) {
-                WidgetList *e = &g[it->m_0Ci[0]];
+                WidgetList *e = &g[it->m_forward[0]];
 
                 WidgetControlsPress(e->m_widgets[r->m_focus], x, e, a);
             }
@@ -239,7 +241,7 @@ int WidgetControlsFocus(Widget *n, ScenePage *x, WidgetList *r, int a, int b) {
                 found = 1;
                 break;
             }
-            h = CobjetListFind(x->m_objects, it->m_0C, strlen(it->m_0C));
+            h = CobjetListFind(x->m_objects, it->m_name, strlen(it->m_name));
             CobjetInterfaceRemove(x->m_objects, (CobjetInterface *)h);
             CobjetInterfaceInsert(x->m_objects, (CobjetInterface *)h, n->m_object);
             CobjetRestartAnims(h, -1);
@@ -332,7 +334,7 @@ int WidgetSelected(Widget *m) {
 
     for (p = m->m_controls; p; p = p->m_next) {
         if (p->m_trigger == 0 && p->m_type == 3) {
-            if (p->m_31) {
+            if (p->m_scrollIsIndex) {
                 r = p->m_scroll;
             } else {
                 r = p->m_index;
@@ -362,7 +364,7 @@ int WidgetSetSelected(Widget *m, int v) {
 
     for (; p; p = p->m_next) {
         if (p->m_trigger == 0 && p->m_type == 3) {
-            if (p->m_31) {
+            if (p->m_scrollIsIndex) {
                 p->m_scroll = v;
             } else {
                 p->m_index = v;
@@ -380,7 +382,7 @@ char *WidgetSelectedName(Widget *m, ScenePage *v) {
 
     for (p = m->m_controls; p; p = p->m_next) {
         if (p->m_trigger == 0 && p->m_type == 3) {
-            SceneList *x = PageFindList(v, p->m_0C);
+            SceneList *x = PageFindList(v, p->m_name);
 
             if (x) {
                 r = (char *)x->m_data + p->m_index * 32;
@@ -439,7 +441,7 @@ void WidgetControlsLeave(Widget *n, ScenePage *x, WidgetList *r, int a) {
             }
             case 2:
                 if (a) {
-                    Cobjet *h = CobjetListFind(x->m_objects, it->m_0C, strlen(it->m_0C));
+                    Cobjet *h = CobjetListFind(x->m_objects, it->m_name, strlen(it->m_name));
 
                     CobjetInterfaceRemove(x->m_objects, (CobjetInterface *)h);
                 }
@@ -451,7 +453,7 @@ void WidgetControlsLeave(Widget *n, ScenePage *x, WidgetList *r, int a) {
                 if (it->m_own) {
                     ControlListStep(it, x, a, n);
                 } else {
-                    SceneList *pg = PageFindList(x, it->m_0C);
+                    SceneList *pg = PageFindList(x, it->m_name);
 
                     if (pg && first->m_index != -1) {
                         PageEvent *e = PageFindEventSeq(
@@ -486,12 +488,12 @@ void WidgetSelectInit(Widget *m, int k) {
             if (!p->m_init) {
                 return;
             }
-            if (p->m_31) {
+            if (p->m_scrollIsIndex) {
                 int v = ScriptEval(p->m_init);
 
                 p->m_scroll = v;
                 p->m_index = v;
-                p->m_32 = 1;
+                p->m_backwards = 1;
             } else {
                 p->m_index = ScriptEval(p->m_init);
             }
@@ -983,7 +985,7 @@ void memcpy20(void *d, const void *s, unsigned int n) asm("memcpy");
 int atoi(const char *s);
 }
 
-static inline void func_800394D8_find(SceneBindings *t, const char *name, SceneAction **f) {
+static inline void ActionFind20(SceneBindings *t, const char *name, SceneAction **f) {
     int j;
 
     for (j = 0; j < t->m_actionCount; j++) {
@@ -1064,7 +1066,7 @@ void WidgetListFocusPrev(WidgetList *p, Scene *s) {
 
         ScenePlaySound(s, 7, p->m_widgets[p->m_focus]->m_sounds[7]);
         f = 0;
-        func_800394D8_find(s->m_bindings, p->m_widgets[start]->m_name, &f);
+        ActionFind20(s->m_bindings, p->m_widgets[start]->m_name, &f);
         if (f && f->m_fn) {
             f->m_fn(s, 1, p->m_widgets[start]);
         }
@@ -1077,7 +1079,7 @@ void WidgetListFocusPrev(WidgetList *p, Scene *s) {
         p->m_focus = cur;
         items = p->m_widgets;
         f = 0;
-        func_800394D8_find(s->m_bindings, items[cur]->m_name, &f);
+        ActionFind20(s->m_bindings, items[cur]->m_name, &f);
         if (f && f->m_fn) {
             f->m_fn(s, 0, p->m_widgets[p->m_focus]);
         }
@@ -1111,7 +1113,7 @@ void WidgetListShow(WidgetList *p, ScenePage *s, int a, int b, int c, int d, int
         if (o->m_action == 4) {
             SceneAction *f = 0;
 
-            func_800394D8_find(s->m_scene->m_bindings, ((WidgetStepper *)o)->m_fn, &f);
+            ActionFind20(s->m_scene->m_bindings, ((WidgetStepper *)o)->m_fn, &f);
             if (f && f->m_fn) {
                 f->m_fn(s->m_scene, 3, o);
             }
@@ -1739,7 +1741,7 @@ PageEvent *PageFindEventSeq(ScenePage *s, const char *name) {
     return r;
 }
 
-void func_8003B47C(Scene *s) {
+void SceneSetupEnd(Scene *s) {
 }
 
 void SceneInit(Scene *s, SceneKeys *keys, SceneBindings *b, int *src, unsigned int size,
@@ -1748,8 +1750,8 @@ void SceneInit(Scene *s, SceneKeys *keys, SceneBindings *b, int *src, unsigned i
     s->m_bindings = b;
     s->m_sharedSrc = src;
     SceneSetState(s, src, size, 0, reuse, 0);
-    s->m_38 = FrustumInit((Frustum *)__builtin_new(0x184));
-    FrustumSetup(s->m_38, 0, 0, s->m_fog, s->m_fog, 0, 0x50, 0, 0, 0, 0);
+    s->m_frustum = FrustumInit((Frustum *)__builtin_new(0x184));
+    FrustumSetup(s->m_frustum, 0, 0, s->m_fog, s->m_fog, 0, 0x50, 0, 0, 0, 0);
 }
 
 void SceneBegin(Scene *s, int *src, unsigned int size, int c) {
@@ -1787,21 +1789,17 @@ struct Ref21 {
 };
 void *__builtin_vec_new(unsigned int n);
 void __builtin_vec_delete(void *p);
-void *memset(void *p, int c, unsigned int n);
 void *memcpy(void *d, const void *s, unsigned int n);
 extern char gCurALSelectName[], gCurALUnSelectName[];
 char *strcpy(char *d, const char *s);
-extern char D_800C4E0C[];
-void func_800A22F8(int a);
+extern char gPageCallerFormat[];
 int sprintf(char *s, const char *f, ...);
-unsigned int strlen(const char *s);
 
 extern char gCamMotionName[];
-extern int D_800C4D88;
+extern int gSceneOverlayOn;
 extern int D_800C4988;
 void func_8007857C(Camera *v);
 void func_800788D8(Camera *v);
-void CobjetListSetFlags(CobjetList *l, int a, int b, int c, int d);
 void func_8008C884(SceneLayer *z);
 void func_8008C7E8(SceneLayer *c, int a, int b, int d, int e);
 void func_8008C808(SceneLayer *c, int mode, int *a, int *b, int *d, int *e);
@@ -1834,13 +1832,13 @@ void SceneFree(Scene *s, int a, int copy) {
         if (copy) {
             SceneSaveState(s);
         }
-        if (s->m_148) {
-            __builtin_vec_delete(s->m_148);
-            s->m_148 = 0;
+        if (s->m_colours) {
+            __builtin_vec_delete(s->m_colours);
+            s->m_colours = 0;
         }
-        if (s->m_38) {
-            FrustumDelete(s->m_38, 3);
-            s->m_38 = 0;
+        if (s->m_frustum) {
+            FrustumDelete(s->m_frustum, 3);
+            s->m_frustum = 0;
         }
     }
 }
@@ -1879,7 +1877,7 @@ static inline void VecCopyL21(Vector3 *d, Vector3 *s) {
 // strings are named: SceneFrame reads "" and "NULL" twice each, and the data
 // has them once (the file's literals aren't merged). The extern declarations
 // above come first, so GCC doesn't take the short ones for small data.
-int D_800C4D88 = 1;
+int gSceneOverlayOn = 1;
 char gCamMotionName[] = "CamMotion";
 
 void SceneDraw(Scene *s, int state) {
@@ -1907,9 +1905,9 @@ void SceneDraw(Scene *s, int state) {
             Vector3 *fp;
             int d;
 
-            FrustumSetLens(s->m_38, &cam->m_lens);
+            FrustumSetLens(s->m_frustum, &cam->m_lens);
             q = p;
-            FrustumSetView(s->m_38, s->m_fog << 12, p->m_54 * 326 / 4096, 0x800, 0);
+            FrustumSetView(s->m_frustum, s->m_fog << 12, p->m_54 * 326 / 4096, 0x800, 0);
             ScreenUpdateLens(cam);
             if (p->m_matp) {
                 Vector3 t;
@@ -1943,7 +1941,7 @@ void SceneDraw(Scene *s, int state) {
                 MATRIX m = v->m_20;
 
                 VecCopyL21((Vector3 *)m.t, &v->m_pos);
-                FrustumTransform(s->m_38, &m);
+                FrustumTransform(s->m_frustum, &m);
             }
             if (it->m_onDraw) {
                 it->m_onDraw(s);
@@ -1983,8 +1981,8 @@ void SceneDraw(Scene *s, int state) {
                                     Vector3 pos = o->m_pos;
                                     int depth;
 
-                                    if (!FrustumContains(s->m_38, &pos, m->m_14, s->m_fog << 12,
-                                                         &depth)) {
+                                    if (!FrustumContains(s->m_frustum, &pos, m->m_14,
+                                                         s->m_fog << 12, &depth)) {
                                         o->m_flags &= ~0x10;
                                         goto next;
                                     }
@@ -2004,7 +2002,7 @@ void SceneDraw(Scene *s, int state) {
             if (it->m_onEndDraw) {
                 it->m_onEndDraw(s);
             }
-            if (s->m_overlay && D_800C4D88 && s->m_overlay->m_count) {
+            if (s->m_overlay && gSceneOverlayOn && s->m_overlay->m_count) {
                 CobjetListSetFlags(s->m_overlay, 0x10, 0, 0, 0x10000);
                 CobjetListDraw(s->m_overlay, 0, s->m_overlay->m_count);
             }
@@ -2025,23 +2023,23 @@ void SceneSetLayer(Scene *s, int mode, SceneLayerSet *p) {
         s->m_layer.m_00 = 0;
         break;
     case 1:
-        if (s->m_148) {
+        if (s->m_colours) {
             int a = 0;
             int b = 0;
             int c = 0;
             int d = 0;
 
-            if (p->m_10 >= 0 && p->m_10 < s->m_14C) {
-                a = s->m_148[p->m_10];
+            if (p->m_10 >= 0 && p->m_10 < s->m_colourCount) {
+                a = s->m_colours[p->m_10];
             }
-            if (p->m_14 >= 0 && p->m_14 < s->m_14C) {
-                b = s->m_148[p->m_14];
+            if (p->m_14 >= 0 && p->m_14 < s->m_colourCount) {
+                b = s->m_colours[p->m_14];
             }
-            if (p->m_18 >= 0 && p->m_18 < s->m_14C) {
-                c = s->m_148[p->m_18];
+            if (p->m_18 >= 0 && p->m_18 < s->m_colourCount) {
+                c = s->m_colours[p->m_18];
             }
-            if (p->m_1C >= 0 && p->m_1C < s->m_14C) {
-                d = s->m_148[p->m_1C];
+            if (p->m_1C >= 0 && p->m_1C < s->m_colourCount) {
+                d = s->m_colours[p->m_1C];
             }
             k = &s->m_layer;
             func_8008C7E8(k, a, b, c, d);
@@ -2085,18 +2083,14 @@ void SceneSetLayer(Scene *s, int mode, SceneLayerSet *p) {
 // and item in each other's registers.
 extern "C" {
 void func_8008CE34(SceneLayer *z);
-void CobjetAnglesClear(void);
 void func_8008C83C(SceneLayer *z, int *a, int *b, int *c, int *d);
-extern int gSceneKeyTaken;
-extern int D_800C4D9C; // gSceneKeyTaken[1]
-extern int D_800CBCA0;
-extern int D_800CBCA4;
-extern int D_800CBCA8; // the light's position (three words, to 0x800CBCB0)
+extern int gSceneKeyTaken[2]; // by player: its press or back key handled this frame
+extern int D_800CBCA8;        // the light's position (three words, to 0x800CBCB0)
 extern int D_800CC030[];
 extern char gLightMotionName[];   // "LightMotion"
 extern char gHookCloseFormat[];   // "%sCLOSE"
-extern s8 D_800C4DB4[];           // ""
-extern char D_800C4DB8[];         // "NULL"
+extern s8 gEmptyName[];           // ""
+extern char gNullSeqName[];       // "NULL"
 extern char gHookPreOpenFormat[]; // "%sPREOPEN"
 extern char gHookOpenFormat[];    // "%sOPEN"
 extern char gHookStartFormat[];   // "%sSTART"
@@ -2136,12 +2130,11 @@ static inline int ZoneOf21(ScenePage *t) {
 
 // The scene's frame: the light's motion, then the items' change (close the
 // next, open the current, start it) and the current item's hooks and sequences
-int gSceneKeyTaken = 0;
-int D_800C4D9C = 0;
+int gSceneKeyTaken[2] = {0, 0};
 char gLightMotionName[] = "LightMotion";
 char gHookCloseFormat[] = "%sCLOSE";
-s8 D_800C4DB4[] = "";
-char D_800C4DB8[] = "NULL";
+s8 gEmptyName[] = "";
+char gNullSeqName[] = "NULL";
 char gHookPreOpenFormat[] = "%sPREOPEN";
 char gHookOpenFormat[] = "%sOPEN";
 char gHookStartFormat[] = "%sSTART";
@@ -2165,8 +2158,8 @@ void SceneFrame(Scene *s) {
         PageRunRules(s->m_page, 0);
     }
     PageShowSteppers(s->m_page, s);
-    gSceneKeyTaken = 0;
-    D_800C4D9C = 0;
+    gSceneKeyTaken[0] = 0;
+    gSceneKeyTaken[1] = 0;
     if (*s->m_sharedSrc != *s->m_shared) {
         *s->m_sharedSrc = *s->m_shared;
     }
@@ -2238,10 +2231,10 @@ void SceneFrame(Scene *s) {
                 }
                 el = PageFindEvent(s->m_prev, kind, name);
                 if (!el) {
-                    el = PageFindEvent(s->m_prev, kind, D_800C4DB4);
+                    el = PageFindEvent(s->m_prev, kind, gEmptyName);
                 }
                 s->m_flags &= ~0x20;
-                if (el && stricmp(el->m_seq->Get(), D_800C4DB8)) {
+                if (el && stricmp(el->m_seq->Get(), gNullSeqName)) {
                     SeqSetStart(&NEXT21(s)->m_seqs, el->m_seq, el->m_cont, el->m_back, -1);
                     started = 1;
                     SeqStep(el->m_seq);
@@ -2328,10 +2321,10 @@ void SceneFrame(Scene *s) {
                     el = PageFindEvent(s->m_page, kind, name);
                 }
                 if (!el) {
-                    el = PageFindEvent(s->m_page, kind, D_800C4DB4);
+                    el = PageFindEvent(s->m_page, kind, gEmptyName);
                 }
                 s->m_flags &= ~0x20;
-                if (el && stricmp(el->m_seq->Get(), D_800C4DB8)) {
+                if (el && stricmp(el->m_seq->Get(), gNullSeqName)) {
                     SeqSetStart(&CUR21(s)->m_seqs, el->m_seq, el->m_cont, el->m_back, -1);
                     opened = 1;
                     SeqStep(el->m_seq);
@@ -2521,7 +2514,7 @@ void SceneBackOne(Scene *s) {
 // The value named name, or 0
 char gCurALSelectName[] = "_CurALSelect";
 char gCurALUnSelectName[] = "_CurALUnSelect";
-char D_800C4E0C[] = "%s@%s";
+char gPageCallerFormat[] = "%s@%s";
 
 static inline int *Find21(ScriptVars *t, const char *name) {
     int *r = 0;
@@ -2618,7 +2611,7 @@ void ScenePress(Scene *s, WidgetList *e) {
                     break;
                 }
             }
-            sprintf(buf, D_800C4E0C, ((WidgetPage *)m)->m_page, cur->m_caller + i + 1);
+            sprintf(buf, gPageCallerFormat, ((WidgetPage *)m)->m_page, cur->m_caller + i + 1);
             SceneOpenPage(s, buf, ((WidgetPage *)m)->m_replace);
         } else {
             SceneOpenPage(s, ((WidgetPage *)m)->m_page, ((WidgetPage *)m)->m_replace);
@@ -2685,17 +2678,13 @@ extern "C" const int D_800B73DC __attribute__((section(".rodata"))) = 0;
 /* The old chunk_22, from SceneDisp, to the scene's records (chunk_22b, -fno-gcse)
  * (docs/matching/issue-23-langimg-chunk22.md). */
 extern int gSceneKeyTaken_22[] asm(
-    "gSceneKeyTaken"); // by player: its press or back key handled this frame
-// The same table declared 8 bytes long: as -G8 small data, GCC adds the index
-// before loading its address, as the original
-extern int gSceneKeyTakenArr[2] __asm__("gSceneKeyTaken");
+    "gSceneKeyTaken"); // gSceneKeyTaken without its size, not small data: SceneKeyClear
+                       // builds its address with lui
 
 extern "C" {
 int sprintf(char *buf, const char *fmt, ...);
 extern u8 D_800C885C, D_800C885D;
-extern void *gTexts;
 void func_80077BE4(void *img, int a, int x, int y);
-void *TextsGet(void *b, int id);
 }
 
 // ui.h's ADD_PRIM: links packet p in at ordering table entry ot (lwl/swl on the links' 3 bytes)
@@ -2883,7 +2872,7 @@ void SceneKeyPress(int *p, int x, ScenePlayer *c) {
         v = g->m_page;
     }
     i = 0;
-    if (gSceneKeyTakenArr[cc->m_bit - 1]) {
+    if (gSceneKeyTaken[cc->m_bit - 1]) {
         return;
     }
     f = g->m_flags;
@@ -2923,7 +2912,7 @@ void SceneKeyPress(int *p, int x, ScenePlayer *c) {
         }
     }
     SceneSetButtonImage(g);
-    gSceneKeyTakenArr[cc->m_bit - 1] = 1;
+    gSceneKeyTaken[cc->m_bit - 1] = 1;
 }
 
 /* As SceneKeyPress, unless the flag 0x200 is set: the letters stepped
@@ -2947,7 +2936,7 @@ void SceneKeyBack(int *p, int x, ScenePlayer *c) {
     if (f & 0x200) {
         return;
     }
-    if (gSceneKeyTakenArr[c->m_bit - 1]) {
+    if (gSceneKeyTaken[c->m_bit - 1]) {
         return;
     }
     if (f & 0x80) {
@@ -2992,7 +2981,7 @@ void SceneKeyBack(int *p, int x, ScenePlayer *c) {
         }
     }
     SceneSetButtonImage(g);
-    gSceneKeyTakenArr[c->m_bit - 1] = 1;
+    gSceneKeyTaken[c->m_bit - 1] = 1;
 }
 
 void SceneKeyLeft(int *p, int x, ScenePlayer *c) {
@@ -3118,29 +3107,29 @@ void SceneKeyUp(int *p, int x, ScenePlayer *c) {
             switch (k) {
             case 0xFF:
                 go = 1;
-                g->m_10 = gTimerElapsed;
+                g->m_holdTime = gTimerElapsed;
                 break;
             case 0xFE:
-                if (!g->m_10 || g->m_10 > 800) {
-                    int t = g->m_14;
+                if (!g->m_holdTime || g->m_holdTime > 800) {
+                    int t = g->m_repeatTime;
 
                     if (t > 100) {
-                        g->m_14 = 0;
+                        g->m_repeatTime = 0;
                         go = 1;
                         t = 0;
                     }
                     {
                         int n = t + gTimerElapsed;
 
-                        g->m_10 = 0;
-                        g->m_14 = n;
+                        g->m_holdTime = 0;
+                        g->m_repeatTime = n;
                     }
                 } else {
-                    g->m_10 += gTimerElapsed;
+                    g->m_holdTime += gTimerElapsed;
                 }
                 break;
             case 0:
-                g->m_10 = 0;
+                g->m_holdTime = 0;
                 break;
             }
             if (go) {
@@ -3208,29 +3197,29 @@ void SceneKeyDown(int *p, int x, ScenePlayer *c) {
             switch (k) {
             case 0xFF:
                 go = 1;
-                g->m_10 = gTimerElapsed;
+                g->m_holdTime = gTimerElapsed;
                 break;
             case 0xFE:
-                if (!g->m_10 || g->m_10 > 800) {
-                    int t = g->m_14;
+                if (!g->m_holdTime || g->m_holdTime > 800) {
+                    int t = g->m_repeatTime;
 
                     if (t > 100) {
-                        g->m_14 = 0;
+                        g->m_repeatTime = 0;
                         go = 1;
                         t = 0;
                     }
                     {
                         int n = t + gTimerElapsed;
 
-                        g->m_10 = 0;
-                        g->m_14 = n;
+                        g->m_holdTime = 0;
+                        g->m_repeatTime = n;
                     }
                 } else {
-                    g->m_10 += gTimerElapsed;
+                    g->m_holdTime += gTimerElapsed;
                 }
                 break;
             case 0:
-                g->m_10 = 0;
+                g->m_holdTime = 0;
                 break;
             }
             if (go) {
@@ -3267,7 +3256,7 @@ void SceneKeysInit(Scene *g) {
     SceneSetKey(g, 0, 0, 0);
     g->m_players[0].m_bit = 1;
     g->m_players[0].m_scene = g;
-    g->m_keys[0].m_00 = (int)&g->m_players[0];
+    g->m_keys[0].m_player = &g->m_players[0];
     SceneSetKey(g, 1, 0, SceneKeyUp);
     SceneSetKey(g, 2, 0, SceneKeyDown);
     SceneSetKey(g, 4, 0, SceneKeyLeft);
@@ -3278,7 +3267,7 @@ void SceneKeysInit(Scene *g) {
     SceneSetKey(g, 0, 1, 0);
     g->m_players[1].m_bit = 2;
     g->m_players[1].m_scene = g;
-    g->m_keys[1].m_00 = (int)&g->m_players[1];
+    g->m_keys[1].m_player = &g->m_players[1];
     SceneSetKey(g, 1, 1, SceneKeyUp);
     SceneSetKey(g, 2, 1, SceneKeyDown);
     SceneSetKey(g, 4, 1, SceneKeyLeft);
@@ -3359,7 +3348,7 @@ void SceneDrawButtons(Scene *g) {
         font = g->m_font;
         if (font) {
             ScenePage *v;
-            void *t;
+            char *t;
             int found, i, found2;
 
             if (mode == 1 || mode == 4) {
@@ -3376,10 +3365,10 @@ void SceneDrawButtons(Scene *g) {
             D_800C885C = 0;
             D_800C885D = 0x80;
             if (img) {
-                func_80077BE4(img, 0x120, g->m_C8, g->m_D4);
-                t = TextsGet(gTexts, g->m_18);
+                func_80077BE4(img, 0x120, g->m_okX, g->m_buttonY);
+                t = TextsGet(gTexts, g->m_okText);
                 if (t) {
-                    FontDrawText(font, t, g->m_C8 + 5, g->m_D4);
+                    FontDrawText(font, t, g->m_okX + 5, g->m_buttonY);
                 }
             }
             found = 0;
@@ -3392,11 +3381,11 @@ void SceneDrawButtons(Scene *g) {
             }
             if (found) {
                 if (g->m_images[8]) {
-                    func_80077BE4(g->m_images[8], 0x120, g->m_D0, g->m_D4);
+                    func_80077BE4(g->m_images[8], 0x120, g->m_nextX, g->m_buttonY);
                 }
-                t = TextsGet(gTexts, g->m_1C);
+                t = TextsGet(gTexts, g->m_nextText);
                 if (t) {
-                    FontDrawText(font, t, g->m_D0 + 5, g->m_D4);
+                    FontDrawText(font, t, g->m_nextX + 5, g->m_buttonY);
                 }
             }
             found2 = 0;
@@ -3428,28 +3417,28 @@ void SceneDrawButtons(Scene *g) {
             }
             if ((g->m_depth != 1 || found2) && !(g->m_flags & 0x200)) {
                 if (g->m_images[9]) {
-                    func_80077BE4(g->m_images[9], 0x120, g->m_CC, g->m_D4);
+                    func_80077BE4(g->m_images[9], 0x120, g->m_backX, g->m_buttonY);
                 }
                 if (!v->m_30_9) {
                     t = TextsGet(gTexts, v->m_title);
                 } else {
-                    t = TextsGet(gTexts, g->m_20);
+                    t = TextsGet(gTexts, g->m_backText);
                 }
                 if (t) {
-                    FontDrawText(font, t, g->m_CC + 5, g->m_D4);
+                    FontDrawText(font, t, g->m_backX + 5, g->m_buttonY);
                 }
             }
-            if (g->m_C4) {
+            if (g->m_buttonBand) {
                 u32 *q = (u32 *)gPacketNext;
                 u32 *p;
 
                 q[0] = 0x05000000;
                 q[1] = 0x2A101010;
-                q[2] = XY22(0, g->m_D4 - 7);
-                q[3] = XY22(0x200, g->m_D4 - 7);
-                q[4] = XY22(0, g->m_D4 + 7);
+                q[2] = XY22(0, g->m_buttonY - 7);
+                q[3] = XY22(0x200, g->m_buttonY - 7);
+                q[4] = XY22(0, g->m_buttonY + 7);
                 do {
-                    q[5] = XY22(0x200, g->m_D4 + 7);
+                    q[5] = XY22(0x200, g->m_buttonY + 7);
                 } while (0);
                 ADD_PRIM22E(gOt + 1, gPacketNext);
                 // The mode packet as chunk_44's HudFeedDraw writes it: the pointer copied from the
@@ -3469,90 +3458,90 @@ void SceneDrawButtons(Scene *g) {
     }
 }
 
-void func_8003EC6C(Scene *g, int i, int v) {
-    g->m_keys[i].m_04 = v;
+void SceneSetPadTypeKey(Scene *g, int player, SceneKeyFn f) {
+    g->m_keys[player].m_padType = f;
 }
 
 void SceneSetKey(Scene *g, int i, int set, SceneKeyFn f) {
     switch (i) {
     case 0:
-        g->m_keys[set].m_08 = (int)f;
-        g->m_keys[set].m_44 = (int)f;
-        g->m_keys[set].m_0C = (int)f;
-        g->m_keys[set].m_48 = (int)f;
-        g->m_keys[set].m_10 = (int)f;
-        g->m_keys[set].m_4C = (int)f;
-        g->m_keys[set].m_14 = (int)f;
-        g->m_keys[set].m_50 = (int)f;
-        g->m_keys[set].m_1C = (int)f;
-        g->m_keys[set].m_58 = (int)f;
-        g->m_keys[set].m_18 = (int)f;
-        g->m_keys[set].m_54 = (int)f;
-        g->m_keys[set].m_20 = (int)f;
-        g->m_keys[set].m_5C = (int)f;
-        g->m_keys[set].m_24 = (int)f;
-        g->m_keys[set].m_60 = (int)f;
-        g->m_keys[set].m_3C = (int)f;
-        g->m_keys[set].m_78 = (int)f;
-        g->m_keys[set].m_28 = (int)f;
-        g->m_keys[set].m_64 = (int)f;
-        g->m_keys[set].m_38 = (int)f;
-        g->m_keys[set].m_74 = (int)f;
-        g->m_keys[set].m_40 = (int)f;
-        g->m_keys[set].m_94 = (int)f;
+        g->m_keys[set].m_digital[0] = f;
+        g->m_keys[set].m_analog[0] = f;
+        g->m_keys[set].m_digital[1] = f;
+        g->m_keys[set].m_analog[1] = f;
+        g->m_keys[set].m_digital[2] = f;
+        g->m_keys[set].m_analog[2] = f;
+        g->m_keys[set].m_digital[3] = f;
+        g->m_keys[set].m_analog[3] = f;
+        g->m_keys[set].m_digital[5] = f;
+        g->m_keys[set].m_analog[5] = f;
+        g->m_keys[set].m_digital[4] = f;
+        g->m_keys[set].m_analog[4] = f;
+        g->m_keys[set].m_digital[6] = f;
+        g->m_keys[set].m_analog[6] = f;
+        g->m_keys[set].m_digital[7] = f;
+        g->m_keys[set].m_analog[7] = f;
+        g->m_keys[set].m_digital[13] = f;
+        g->m_keys[set].m_analog[13] = f;
+        g->m_keys[set].m_digital[8] = f;
+        g->m_keys[set].m_analog[8] = f;
+        g->m_keys[set].m_digital[12] = f;
+        g->m_keys[set].m_analog[12] = f;
+        g->m_keys[set].m_digital[14] = f;
+        g->m_keys[set].m_analogAny = f;
         break;
     case 21:
-        g->m_keys[set].m_40 = (int)f;
-        g->m_keys[set].m_94 = (int)f;
+        g->m_keys[set].m_digital[14] = f;
+        g->m_keys[set].m_analogAny = f;
         break;
     case 1:
-        g->m_keys[set].m_08 = (int)f;
-        g->m_keys[set].m_44 = (int)f;
+        g->m_keys[set].m_digital[0] = f;
+        g->m_keys[set].m_analog[0] = f;
         break;
     case 2:
-        g->m_keys[set].m_0C = (int)f;
-        g->m_keys[set].m_48 = (int)f;
+        g->m_keys[set].m_digital[1] = f;
+        g->m_keys[set].m_analog[1] = f;
         break;
     case 3:
-        g->m_keys[set].m_14 = (int)f;
-        g->m_keys[set].m_50 = (int)f;
+        g->m_keys[set].m_digital[3] = f;
+        g->m_keys[set].m_analog[3] = f;
         break;
     case 4:
-        g->m_keys[set].m_10 = (int)f;
-        g->m_keys[set].m_4C = (int)f;
+        g->m_keys[set].m_digital[2] = f;
+        g->m_keys[set].m_analog[2] = f;
         break;
     case 5:
-        g->m_keys[set].m_1C = (int)f;
-        g->m_keys[set].m_58 = (int)f;
+        g->m_keys[set].m_digital[5] = f;
+        g->m_keys[set].m_analog[5] = f;
         break;
     case 6:
-        g->m_keys[set].m_18 = (int)f;
-        g->m_keys[set].m_54 = (int)f;
+        g->m_keys[set].m_digital[4] = f;
+        g->m_keys[set].m_analog[4] = f;
         break;
     case 7:
-        g->m_keys[set].m_20 = (int)f;
-        g->m_keys[set].m_5C = (int)f;
+        g->m_keys[set].m_digital[6] = f;
+        g->m_keys[set].m_analog[6] = f;
         break;
     case 8:
-        g->m_keys[set].m_24 = (int)f;
-        g->m_keys[set].m_60 = (int)f;
+        g->m_keys[set].m_digital[7] = f;
+        g->m_keys[set].m_analog[7] = f;
         break;
     case 10:
-        g->m_keys[set].m_28 = (int)f;
-        g->m_keys[set].m_64 = (int)f;
+        g->m_keys[set].m_digital[8] = f;
+        g->m_keys[set].m_analog[8] = f;
         break;
     case 11:
-        g->m_keys[set].m_30 = (int)f;
-        g->m_keys[set].m_6C = (int)f;
+        g->m_keys[set].m_digital[10] = f;
+        g->m_keys[set].m_analog[10] = f;
         break;
     case 12:
-        g->m_keys[set].m_38 = (int)f;
-        g->m_keys[set].m_74 = (int)f;
+        g->m_keys[set].m_digital[12] = f;
+        g->m_keys[set].m_analog[12] = f;
         break;
     case 9:
     case 13:
-        g->m_keys[set].m_3C = (int)f;
-        g->m_keys[set].m_78 = (int)f;
+        g->m_keys[set].m_digital[13] = f;
+        g->m_keys[set].m_analog[13] = f;
         break;
     }
 }
@@ -3562,41 +3551,41 @@ int SceneGetKey(Scene *g, int kind, int set) {
 
     switch (kind) {
     case 1:
-        r = g->m_keys[set].m_08;
+        r = (int)g->m_keys[set].m_digital[0];
         break;
     case 2:
-        r = g->m_keys[set].m_0C;
+        r = (int)g->m_keys[set].m_digital[1];
         break;
     case 3:
-        r = g->m_keys[set].m_14;
+        r = (int)g->m_keys[set].m_digital[3];
         break;
     case 4:
-        r = g->m_keys[set].m_10;
+        r = (int)g->m_keys[set].m_digital[2];
         break;
     case 5:
-        r = g->m_keys[set].m_1C;
+        r = (int)g->m_keys[set].m_digital[5];
         break;
     case 6:
-        r = g->m_keys[set].m_18;
+        r = (int)g->m_keys[set].m_digital[4];
         break;
     case 7:
-        r = g->m_keys[set].m_20;
+        r = (int)g->m_keys[set].m_digital[6];
         break;
     case 8:
-        r = g->m_keys[set].m_24;
+        r = (int)g->m_keys[set].m_digital[7];
         break;
     case 10:
-        r = g->m_keys[set].m_28;
+        r = (int)g->m_keys[set].m_digital[8];
         break;
     case 11:
-        r = g->m_keys[set].m_30;
+        r = (int)g->m_keys[set].m_digital[10];
         break;
     case 12:
-        r = g->m_keys[set].m_38;
+        r = (int)g->m_keys[set].m_digital[12];
         break;
     case 9:
     case 13:
-        r = g->m_keys[set].m_3C;
+        r = (int)g->m_keys[set].m_digital[13];
         break;
     }
     return r;

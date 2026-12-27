@@ -188,7 +188,7 @@ langimg.chunk_33_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=$(
 langimg.chunk_02a_SMALL := gCobjetAngleLast,gCobjetMatrixDepth,D_800CA778
 langimg.chunk_03_SMALL := D_800C4988,gFrustumRefs
 langimg.chunk_07_SMALL := gRandomFractionNext,gRandomFractionsRefs
-langimg.chunk_18_SMALL := D_800C4D88,gSceneKeyTaken,D_800C4D9C
+langimg.chunk_18_SMALL := gSceneOverlayOn,gSceneKeyTaken
 langimg.chunk_24_SMALL := D_800CABB7,D_800CABB8
 langimg.chunk_26_SMALL := D_800CAE60,D_800CAE74,gModuleAdding,D_800CAE84,gModuleRunnerUsers
 langimg.chunk_27_SMALL := D_800C5868

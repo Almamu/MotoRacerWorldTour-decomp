@@ -117,7 +117,7 @@ globals.
 | `SceneKeysInit` | matches | the handlers registered |
 | `SceneSetButtonImage` | matches | the state from the pairs |
 | `SceneDrawButtons` | matches | the HUD labels by mode and a highlight box |
-| `func_8003EC6C` | matches | a slot's value |
+| `SceneSetPadTypeKey` | matches | a slot's value |
 | `SceneSetKey` | matches | a handler stored by kind |
 | `SceneGetKey` | matches | a handler read by kind |
 | `SceneBindPages` | matches | the records' five values by name (chunk_22b, `-fno-gcse`) |
