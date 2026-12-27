@@ -44,7 +44,9 @@ void PosFromVec_07(SVECTOR *out, Vector3 *in); // this chunk's copy of anim.h's 
     GTE_CTC2(0, 7)
 
 #ifdef NON_MATCHING
-/* Registers (59 aligned since group D79: the ramps' c and w pinned to $a3, so d takes
+/* Registers (45 aligned since group D81: the tag and the second sprite's 0x200000 in
+ * variables of their own, m and the Z scale's h pinned, the second arm's height summed
+ * into its load's variable and scaled into scale; see the write-up. 59 aligned since group D79: the ramps' c and w pinned to $a3, so d takes
  * $a2, and the colour a variable of its own pinned to $v1. Left there: the height's
  * d->m_b load and sum in $v1 (ours $a0/$a2) and its scaled value in scale's $t2, the
  * first arm's last MULSHIFT's registers, m's $v0 and the 0x9000000 constant's.
@@ -119,7 +121,8 @@ void ParticlesDraw(Particles *ps) {
         // The Z scale factors in ParticlesDrawStreaks' shape (the `<< 11` first), with a
         // workaround: the lens's m_14 pinned to $a0, the original's (104 to 98 aligned, group D19).
         register int w asm("$4") = lens->m_14;
-        int h = w << 11;
+        // h pinned to the original's $a1 (a workaround, group D81: free it takes $a3)
+        register int h asm("$5") = w << 11;
 
         GTE_SET_ZSF(k / ((w << 12) + h), k / (w << 13));
     }
@@ -186,24 +189,32 @@ void ParticlesDraw(Particles *ps) {
             do {
                 last = e->m_28;
             } while (0);
-            int m = d->m_04 << 21;
+            // m pinned to the original's $v0 (a workaround, group D81: free it takes $a0, last's
+            // register, after last's store)
+            register int m asm("$2") = d->m_04 << 21;
             uv0 = ((int *)s)[0];
             tp = ((int *)s)[1];
             uv2 = ((u16 *)s)[4];
             uv3 = ((u16 *)s)[5];
             tp |= m;
         }
+        // The tag a variable of its own and the second sprite's 0x200000 too (group D81): the
+        // tag takes the original's $v0 and the 0x200000 $t7, and the second sprite's tag is
+        // stored before the sum (free, the constant took $v0 and the tag $t7; 59 to 47 aligned)
+        int tag = 0x9000000;
         do {
-            p[0] = 0x9000000;
+            p[0] = tag;
         } while (0);
         p[3] = uv0;
         p[5] = tp;
         p[7] = uv2;
         p[9] = uv3;
         if (dbl) {
-            q[0] = 0x9000000;
+            int k2 = 0x200000;
+
+            q[0] = tag;
             q[3] = uv0;
-            q[5] = tp + 0x200000;
+            q[5] = tp + k2;
             q[7] = uv2;
             q[9] = uv3;
         }
@@ -245,9 +256,12 @@ void ParticlesDraw(Particles *ps) {
             age -= d->m_mid;
             c = MULSHIFT(e->m_a.m_step[1], age, e->m_a.m_shift[1]);
             w = scale * (d->m_a[1] + c) >> 15;
-            h = d->m_b[1] + MULSHIFT(e->m_b.m_step[1], age, e->m_b.m_shift[1]);
+            // the sum into the load's variable, and the scaled height into scale (group D81): the
+            // step and shift take the original's $t7 and $s1, the scaled value scale's $t2
+            h = d->m_b[1];
+            h += MULSHIFT(e->m_b.m_step[1], age, e->m_b.m_shift[1]);
         }
-        h = scale * h >> 15;
+        scale = scale * h >> 15;
         ws = w >> 1;
         GTE_MFC2(sxy, 14);
         GTE_MFC2(sz, 19);
@@ -258,7 +272,7 @@ void ParticlesDraw(Particles *ps) {
         GTE_AVSZ3();
         {
             int x0 = (x - ws) & 0xFFFF;
-            int y0 = (y - h) << 16;
+            int y0 = (y - scale) << 16;
             int a = x0 | y0;
             int x1 = (x + ws) & 0xFFFF;
             int b = x1 | y0;
