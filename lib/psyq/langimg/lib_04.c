@@ -6,7 +6,7 @@
 
 #include "input/padsel.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_04", func_800AFD38);
+#include "input/padpoll.c"
 
 #include "input/padtypes.c"
 

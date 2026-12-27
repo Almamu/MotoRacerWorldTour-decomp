@@ -57,7 +57,7 @@ extern int D_800DE348[];
 extern short D_800DE350[];
 extern int D_800DE358[];
 extern int D_800DE360;
-extern signed char D_800DE36C[];
+extern PadTypes D_800DE368; /* the types the handlers were last told (n unused) */
 extern int D_800DE398[][4];
 extern int D_800DE3B8[][4];
 extern Ana D_800DE3D8;

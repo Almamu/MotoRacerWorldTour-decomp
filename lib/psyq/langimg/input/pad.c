@@ -13,8 +13,8 @@ extern PadBuf *D_800DE33C;
 extern PadTypes D_800DE340;
 extern unsigned char D_800DE350[2][2];
 extern PadPorts D_800DE358;
-extern int D_800DE360; /* ports in use */
-extern char D_800DE36C[2];
+extern int D_800DE360;      /* ports in use */
+extern PadTypes D_800DE368; /* the types the handlers were last told */
 extern PadTypes *D_800DE410;
 
 void func_800B043C(void);
@@ -51,7 +51,7 @@ PadTypes *func_800AE8A8(void) {
     D_800DE340.n = 0;
     for (i = 0; i < 2; i++) {
         D_800DE340.type[i] = 0;
-        D_800DE36C[i] = 0;
+        D_800DE368.type[i] = 0;
     }
     if (D_800DE2F8[0].status == 0) {
         D_800DE340.n++;
