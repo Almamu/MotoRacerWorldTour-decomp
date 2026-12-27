@@ -86,7 +86,7 @@ def chunks(target):
     """[(name, ext, start vram, end vram)] of the code subsegments, in order."""
     cfg = yaml.safe_load((ROOT / "config" / f"{target}.yaml").read_text())
     for seg in cfg["segments"]:
-        if isinstance(seg, dict) and seg.get("type") == "code":
+        if isinstance(seg, dict) and seg.get("type") == "code" and seg.get("name") == "main":  # not the header
             break
     base = seg["vram"] - seg["start"]
     subs = []
