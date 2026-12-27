@@ -304,6 +304,48 @@ void LensSetup(CameraLens *p) {
     p->m_48 = (gTanTable[(p->m_30 / 2) & 0xFFF] << 8) / gTanTable[(p->m_34 / 2) & 0xFFF];
 }
 
+/* The file's data: the packets' buffer, the two vtables, the display's
+   settings. */
+u8 *gPacketStart = 0;
+u8 *gPacketNext = 0;
+int D_800C8C74 = 0;
+int gPacketSize = 0;
+
+// clang-format off
+#define VT60(fn) {0, 0, (u_long * (*)(void *)) fn}
+OtBufferVtEntry gOtBufferBaseVtable[9] = {
+    {0, 0, 0},
+    VT60(OtBufferBaseDelete),
+    VT60(OtBufferBaseSetSize),
+    VT60(OtBufferFree),
+    VT60(OtBufferBaseClear),
+    VT60(OtBufferOt),
+    VT60(OtBufferFrame),
+    VT60(OtBufferLast),
+    VT60(OtBufferEntry),
+};
+OtBufferVtEntry gOtBufferVtable[9] = {
+    {0, 0, 0},
+    VT60(OtBufferDelete),
+    VT60(OtBufferSetSize),
+    VT60(OtBufferFree),
+    VT60(OtBufferClear),
+    VT60(OtBufferOt),
+    VT60(OtBufferFrame),
+    VT60(OtBufferLast),
+    VT60(OtBufferEntry),
+};
+#undef VT60
+// clang-format on
+
+// Four colours nothing reads, and the author's name
+int D_800C8D0C[4] = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
+char *D_800C8D28 = "C.LOISEL";
+
+int D_800C8D2C = 858;
+s8 D_800C8D30 = 3;
+s8 D_800C8D31 = 3;
+
 OtBuffer *OtBufferBaseInit(OtBuffer *b) {
     b->m_vt = gOtBufferBaseVtable;
     gPacketStart = 0;

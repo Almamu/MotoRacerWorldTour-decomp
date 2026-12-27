@@ -9926,6 +9926,20 @@ as done).
   are block-scope `static char fmt[] = "...";` (emitted where declared,
   so in order with the literals). A `const char *` local for it is
   hoisted instead, and an inline taking it changes the branches.
+- **A table's shared strings are named.** `-fwritable-strings` doesn't
+  merge identical literals even inside one initializer, and a table's
+  literals are written out just before the table. Where the data has a
+  string once but a table holds it twice (chunk_70's `gMenuHooks`,
+  "STANDOPEN"), or two tables share it (`gOptionActions` has two of
+  `gMenuActions`' names), the strings were named arrays: all of that table's
+  are `char D_800C9564[] = "STANDOPEN";` defined before it, in order (a named
+  array is emitted at its definition, so mixing in literals would put them
+  after). A table with no shared string takes literals.
+- **Vtables as tables.** GCC 2 writes a file's vtables at its end, after all
+  its other data, as `{delta, index, function}` entries after an empty one.
+  Until the classes are real, a vtable is a table of those structs in C,
+  defined after the chunk's other data (chunk_60's `gOtBufferVtable`,
+  chunk_47's bike sounds').
 - **Short literals and small variables in the chunk's `.data`.** With
   `-G8`, GCC puts a literal of 8 bytes or less (`"%d KMH"`) and an
   initialized variable that small in `.sdata`, which the link discards

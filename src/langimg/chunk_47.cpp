@@ -141,6 +141,45 @@ int func_80071BCC(Pos47 p, Elem47 *a, Elem47 *b);
 }
 
 // The sine and cosine tables' lookups (a 12-bit angle)
+/* The file's data. The bike sounds' vtables come last, as GCC writes a
+   file's vtables at its end: their functions are chunk_46's, so chunk_46 and
+   this chunk were one file (docs/data_map.md). */
+s8 D_800C8388 = 0;
+// Declared an int (indexed from its address)
+int D_800C838C_def[2] asm("D_800C838C") = {14, 114};
+// The volume groups' names (SfxSetVolume), declared an int
+char *gSfxVolumeGroups_def[6] asm("gSfxVolumeGroups") = {
+    "MOTO", "AMBIANCE", "EFFECT", "VOICE", "SPECIAL", 0,
+};
+
+extern "C" void BikeSoundUpdate(void *s, Bk47 *b);
+// clang-format off
+#define VT47(fn) {0, 0, (void (*)(void *))fn}
+BikeSoundVtEntry gBikeSoundAVtable[5] = {
+    {0, 0, 0},
+    VT47(BikeSoundASetup),
+    VT47(BikeSoundAReset),
+    VT47(BikeSoundAStop),
+    VT47(BikeSoundAUpdate),
+};
+BikeSoundVtEntry gBikeSoundBVtable[5] = {
+    {0, 0, 0},
+    VT47(BikeSoundBSetup),
+    VT47(BikeSoundBReset),
+    VT47(BikeSoundBStop),
+    VT47(BikeSoundBUpdate),
+};
+BikeSoundVtEntry gBikeSoundVtable[5] = {
+    {0, 0, 0},
+    VT47(BikeSoundSetup),
+    VT47(BikeSoundReset),
+    VT47(BikeSoundStop),
+    VT47(BikeSoundUpdate),
+};
+#undef VT47
+// clang-format on
+int D_800C8450 = 0;
+
 static inline short Sin47(int a) {
     return gSinCosTable[a & 0xFFF].m_02;
 }

@@ -1,0 +1,164 @@
+# langimg's data map
+
+Where langimg's initialized data comes from, and how much of it the C owns.
+The goal is a build that doesn't need splat's disassembled data
+(`asm/langimg/data/*.s`): every byte of `.data` emitted by the object that
+owned it in the original link. docs/decomp.md ("Data") has the mechanics of
+a chunk owning its `.data`; this file is the map and the state.
+
+## Tools
+
+After a `make`:
+
+```sh
+tools/data_map.py labels                 # every label: address, size, kind, referrers
+tools/data_map.py runs --start 0x800C46F0   # the per-file data grouped by owning chunk
+tools/data_map.py uses 800C9500 800C9B6C    # labels in a range, and how often each source names them
+```
+
+A label's referrers are the objects whose code refers to it; a label only
+reached through other data (a string in a pointer table) gets the referrers
+of the table, marked `*` (`@LABEL` when nothing's code reaches the table).
+`runs` flags `OUT OF ORDER` where the data doesn't follow the chunks' link
+order: interleaved files, or a global defined in one file and used by
+another. `uses` counts names in the sources: 2 or more in one chunk for a
+string stored once is a string read twice (see "Strings" below).
+
+Converting:
+
+```sh
+tools/data_own.py dump 800C8388 800C8454        # a first draft of the C for a range
+tools/data_own.py literals src/langimg/chunk_70.cpp D_800C94D0 ...   # symbols -> literals
+tools/data_own.py segment chunk_70 800C94D0 800C9BF8   # the yaml segment and the flags
+```
+
+`segment` writes the `[offset, .data, chunk]` entry into config/langimg.yaml
+(cutting the disassembled block around it, or growing the chunk's segment)
+and adds `-fwritable-strings` and `--sdata-as-data` to the chunk's flags.
+`make` then re-runs splat and must print OK for both. When it doesn't, the
+link map's `chunk_X.o(.data)` size against the range says whether the data
+is too long or short; `tools/diff_func.py` shows a function the definitions
+changed.
+
+## Layout
+
+- **0x800B8734-0x800BCF5C**: 16 bytes still disassembled, then lib/cdaudio's
+  chunk_01b (0x800B8744) and, from 0x800B8788, globals of many chunks in no
+  chunk order (gRumblePatterns, gDrawBuffer, gAcosTable, gTanTable,
+  gGameStatePtr, the card names, SJIS tables, gCaseFold, gCrcTable...): one
+  object of its own, src/langimg/globals.c (#1221).
+- **0x800BCF5C-0x800C46F0**: the PsyQ libraries' `.data` (lib_00 to lib_07 in
+  order), with libgte's 16 KB table at 0x800BF3A0 (read by many game chunks).
+- **0x800C46F0 ($gp)-0x800C9F48**: the game's per-file data, in link order:
+  each file's strings, small and large initialized globals and vtables in one
+  section (hence maspsx_plus's `--sdata-as-data`). The order follows the
+  chunks broadly, but the original files don't follow the chunks:
+  - chunk_00/00b interleave (the sound engine); 02a/02b/02d/03 interleave;
+    chunk_09's vtable sits after chunk_14's data;
+  - 23/24/25 look like one file (strings of 23, 24 and 25, then 23's vtable
+    and table, 25's vtable);
+  - 26/27 interleave (26's strings, 27's words, 26, 27's strings, 26's vtable,
+    27, 26); so do 28/29/37 and 38/39/27/40;
+  - 46/47 were one file (below);
+  - the trick names (0x800C72F0-0x800C751C, read by chunk_57's
+    `func_80083D40`) sit between chunk_39's and chunk_40's data: defined in
+    that file, not chunk_57's, so they wait for the 38/39/40 group;
+  - the language names (an unreferenced table at 0x800C8C10-0x800C8C60, after
+    `D_800C8C0C`, the texts) are chunk_58's file's (its `func_80086A38`
+    reads the texts);
+  - shared small globals (gModels, gScreen, gKernTables, ...) sit in the file
+    that defines them, not in their users';
+  - 0x800C9D3C-0x800C9F38, after chunk_71's and chunk_72's data: words and
+    tables used by chunks 05, 26, 27, 28, 29, 31, 34, 36, 37, 66 and 71/72,
+    and two string tables nothing's code reads (the game modes'
+    `D_800C9DE8`). Which objects these are is open: chunk_71's and chunk_72's
+    tails are a different, rodata-strings file (below).
+- `.bss` (0x800C9F48-) isn't mapped yet.
+
+## Findings
+
+- **-fwritable-strings**: every game chunk's strings are in the per-file data
+  except the memory card code's: chunk_72c, chunk_73, and the tails of
+  chunk_71 (`"\\MR3.DAT;1"`) and chunk_72 (strings in `.rodata`). So the flag
+  is per chunk (the chunk's `_CFLAGS` replace the target's anyway); a global
+  flag would need those four excluded and chunk_71/72 split.
+- **Short literals and variables** (8 bytes or less) go to `.sdata` with
+  `-G8`; the original has them in `.data` in order: `--sdata-as-data`
+  (literals keep `lui`/`addiu`; named variables stay `$gp`-eligible).
+- **Initialized globals** are emitted where they're defined, in order with the
+  literals of the functions around them.
+- **Strings.** Identical literals aren't merged under `-fwritable-strings`,
+  not even in one initializer (checked with cc1plus 2.91.66: `{"aaa", 1},
+  {"aaa", 3}` gives two copies). So a string the data has once but that's read
+  twice is one object:
+  - read twice by code: a named global (chunk_22's gPageListName, chunk_69's
+    `D_800C92CC`), a block-scope `static char`, or an inline function's
+    literal (shared by all its inlined copies: chunk_69's `Time69`);
+  - in a table twice, or in two tables: the strings are named arrays defined
+    before the table (`char D_800C9564[] = "STANDOPEN";`), all of that
+    table's, since a named array is emitted at its definition and a literal
+    when the table is: chunk_70's `gMenuHooks` and `gMenuActions`, chunk_45c's
+    sound names, banks and bike sets. A table with no shared string takes
+    literals (chunk_70's `gMenuCallbacks`, chunk_47's `gSfxVolumeGroups`).
+- **Vtables are written at the end of the file** (GCC 2 emits them in
+  `finish_file`), after all of the file's other data. As data they're plain
+  tables in C: `{0, 0, 0}` then `{0, 0, fn}` per entry (chunk_60's
+  `gOtBufferBaseVtable`, chunk_47's bike sounds'). This is how 46/47 shows
+  as one file: chunk_46's tables, chunk_47's variables, then the vtables of
+  the bike sound classes, whose functions are all chunk_46's. The vtables
+  are defined in chunk_47 for now (the two objects are adjacent, so the bytes
+  are the same); merging the two sources is a cleanup.
+- **A table defined in the chunk but declared small.** Once defined, a table
+  of 8 bytes or less is small data to GCC and its address loads change; one
+  over 8 bytes that the code read through a small `asm` alias isn't. Define
+  it under another name with the symbol as its asm name, and keep the
+  declaration the code had: `SceneHook gOptionHooks_def[] asm("gOptionHooks")
+  = {...};` after `extern SceneHook gOptionHooks[];` (chunk_70), the same for
+  a global declared as a scalar but defined as an array (chunk_45c's
+  `gSfxVolumes`, chunk_47's `D_800C838C`, chunk_56's `D_800C8AC4_la`,
+  chunk_35's tables).
+- **Words splat named as symbols.** splat writes a small number some code
+  loads as an address as a symbol (`.word D_13`, in gSfxRaceNames): it's a
+  number. `data_own.py dump` prints it as one.
+
+## Converted (own .data segment)
+
+| PR | Chunks |
+| --- | --- |
+| #1207 | chunk_27 |
+| #1218 | lib/sound chunk_01, chunk_04, 11, 14, 19, 22, 22b, 33, 37, 39, 45c (literals), 56 (and its table), 57 (literals), 59, 68 |
+| #1220 | chunk_26 (5 strings), 29 (2), 31 (2), 35 (2 strings, 2 tables), 69 (10), 70 (15), 74 (1) |
+| #1221 | globals.c and lib/cdaudio's chunk_01b (0x800B8744-0x800BCF5C) |
+| #1224 | chunk_00, 02, 02d, 06, 46, 48, 53, 55, 58 (0x800C8B58 tables), 65, 67 (tables and initialized globals) |
+| this PR | chunk_70 (the menu bindings: 0x800C94D0-0x800C9BF8), chunk_45c (sound names, banks, reverbs and its globals: 0x800C7764-0x800C7F90), chunk_60 (packet globals, vtables, settings: 0x800C8C6C-0x800C8D34), chunk_47 (0x800C8388-0x800C8454) |
+
+## Left in the per-file data
+
+- Strings needing named or inline handling: chunk_21 (`""` and `"NULL"` read
+  twice in one function: an inline helper probably), chunk_24/25 (strings
+  shared across 24 and 25: one original file), chunk_29 0x800C6454-0x800C6488
+  (time formats used twice: an inline helper), chunk_36c, chunk_34 (3 strings
+  shared with 36c), chunk_23.
+- String tables: chunk_57's trick names (in the 38/39/40 group, above), the
+  tail region's (chunk_05, chunk_28), chunk_58's language names.
+- Tables and initialized globals: chunk_00b (sound), 37 (0x800C6518-0x800C66D8),
+  38, 39, 40, 44, 51, many small shared words (gRace etc.).
+- Vtables: as tables in C (above), with the rest of their file's data.
+- chunk_71/72: their rodata-string tails must be split (or the strings given
+  a `.rodata` section) first.
+- The PsyQ libraries' data (0x800BCF5C-0x800C46F0) and `.bss`: not started.
+
+## The .data/.sdata boundary for a link with ld's default script
+
+langimg's `_gp` needs `.data` to end at 0x800BC700, everything from 0x800BC700
+to 0x800C9F48 in `.sdata` (and the `$gp`-reached `.bss` in `.sbss`):
+
+- `.data` side (0x800B8734-0x800BC700): the start of the globals: D_800B8734,
+  gRumblePatterns, gDrawBuffer .. gCdReading, gAcosTable, and most of
+  gTanTable (0x800BA884-0x800BC884; the boundary falls inside it).
+- `.sdata` side: the rest of the globals (gTanTable's tail, gGameStatePtr
+  0x800BC884 .. 0x800BCF5C), the PsyQ libraries' data (0x800BCF5C-0x800C46F0)
+  and all of the per-file data, so every chunk segment so far (all at
+  0x800C48E0 or later). For those the natural end state is the inverse of
+  today's `--sdata-as-data`: GCC's `.data` written as `.sdata` too (one
+  section per object either way, so only the section's name changes).
