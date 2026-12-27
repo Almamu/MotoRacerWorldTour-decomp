@@ -529,3 +529,33 @@ after it: no copy (24); `KEEP_LIVE(q2)` after the store: 78.
 Left: the frame's packet register and constants, the last step's copy,
 and the first row's packet copy (`addu $v1, $s4, $zero`) placed before
 the divide, where the original has it after the `mflo`.
+
+## Group D75: `MenuBdVitesseDraw` (24 aligned, unchanged)
+
+Where the copies come from. Every `addu $vX, $s4, $zero` before a
+packet step (`gPacketNext += 0x18` after the frame's link, and so on) is
+made after reload: the link's asm takes `gPacketNext` as a `(mem)`
+input, reload loads it into its spill register (`$s4`, "Spilling reg
+20" in the `.greg` dump), and reload_cse then replaces the step's own
+load of `gPacketNext` with a copy of `$s4` (insn 235, `(set $v0 $s4)`
+with a `REG_EQUIV` of the mem). So the original's last step (`addu $v0,
+$v1, $zero; addiu $v0, $v0, 8`) is a load of `gPacketNext` that
+survived both CSE passes, which reload_cse turned into a copy of `$v1`
+(the end just stored, the link's input). Ours never has that load: CSE
+folds it into `q2 + 8`.
+
+- `gPacketNext += 8;` in place of `q2 += 2; gPacketNext = (u8 *)q2;`:
+  24, plain, after `lx = x`, or in a `do` (26).
+- With `KEEP_LIVE` (of `ot`, `x`, `q2` or `y`) between the link and the
+  step, the load survives cse1 (`-ds` dump) but cse2 still replaces it
+  with `q2` (`-dt`: `(set 223 216)`) and combine folds the add: 24
+  (`KEEP_LIVE(k)` or `(x0)` 44-46).
+- `u32 *r = q2; OPAQUE(r); r += 2;` (D73's), or `u8 *r = gPacketNext;
+  OPAQUE(r); gPacketNext = r + 8;`: the copy, but `r` takes `$a2` and
+  `y` moves to `$a3`, so `$a2` is no longer live at the return label and
+  reorg fills the `stricmp` test's slot (66): the slot is a symptom of
+  `y`'s register, not of the asm.
+- The copy pinned (`register u32 *r asm("$2") = q2; r += 2;`): `q2`
+  itself moves to `$v0` (43). `q2` pinned to `$v1` instead: 257 built,
+  the original's length, but its step `q2 += 4` then goes through a
+  copy in `$v0` (32).

@@ -775,3 +775,23 @@ runs out of place), still parked, 122 instructions.
   link's `_l` in `$t1` for `$t2`), `q`'s register, and the first branch's
   second-link order (the original stores `q[1]`, loads `gOtBuffer` into
   `$a2`, then stores the end).
+
+## Group D75 (`DisplayDrawArea`, 28 aligned, unchanged)
+
+- **The copies are reload_cse's.** The original's `addu $a0, $t6,
+  $zero` (the first branch's `q`) and, in the second branch, `addu $t6,
+  $a1, $zero` (the second link's input as a copy of the end just
+  stored) are made after reload, as chunk_69's (issue-70, group D75):
+  the link's `(mem)` input is reloaded into `$t6` and reload_cse turns
+  the following loads of `gPacketNext` into copies of whichever register
+  holds it. The second needs the end stored after `q[1]` (no store
+  through `q` after the store of the end, D60's form) and the link's
+  input still a `(mem)` at reload. D60's form plain: 120 built (CSE
+  gives the asm `q` itself, 32 aligned). With a `KEEP_LIVE` (of `tag2`,
+  `q` or `x1`) between the store and the second link, the asm keeps its
+  `(mem)` input and reload_cse makes the copy (`addu $t6, $t2, $zero`,
+  121 built, 36-37 aligned), but cse1 has already folded the last `+= 8`
+  into `q + 8` (`addiu $v0, $t2, 8`), where the original copies `$t6`
+  and adds; a second `KEEP_LIVE` after the link doesn't stop that (37).
+- The first link's `gOt` read into a local before or after `ob`: no
+  change (28).

@@ -7995,6 +7995,17 @@ two (or two merged into one).
   7692 to 3830, below `b` (4286) but also below the racer pointer
   (3879); read after the colour's test, 4000, and `b`, `side` and the
   pointer take the original's `$t1`, `$t2`, `$t3` (46 to 40 aligned).
+- **A copy before a packet step after a link: reload_cse's.** The
+  `addu $v1, $s4, $zero; addiu $v1, $v1, N` after an `ADD_PRIM`-style
+  asm whose input is a global (`gPacketNext`) is no copy in the RTL:
+  the asm's `(mem)` input is reloaded into a spill register, and
+  reload_cse turns the step's own load of the global into a copy of it.
+  Where the original copies from a register that held a value just
+  stored to the global, its load survived both CSE passes; ours folds
+  it (`q + 8`). A `KEEP_LIVE` between the store and the load keeps the
+  load through cse1, not always through cse2 (chunk_69's
+  `MenuBdVitesseDraw`, chunk_52's `DisplayDrawArea`, group D75, both
+  still open).
 - **A chain of ties into a dying pointer's register: one local worked
   on in place.** Where the original computes a whole expression in the
   register of the pointer its first load came from (`lbu $a1, 0xE($a1)`,
