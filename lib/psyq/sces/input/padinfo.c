@@ -1,5 +1,5 @@
 /* The boot executable's copy of the developers' pad layer (docs/libraries.md):
- * port p's controller mode (the game's func_800AE7C8). Not Sony's code; GCC 2.8.1, as the Makefile says.
+ * port p's controller mode (the game's InputPortMode). Not Sony's code; GCC 2.8.1, as the Makefile says.
  *
  * The layer was one object here, and its data is defined here, the first of
  * its modules, in the original's order: its .data (0x801BFD98-0x801BFE54),

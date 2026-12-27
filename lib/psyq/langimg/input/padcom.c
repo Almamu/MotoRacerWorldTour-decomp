@@ -3,10 +3,10 @@
 
 #include "pad2.h"
 
-void func_800B043C(void) {
+void InputStartCom(void) {
     PadStartCom();
 }
 
-void func_800B045C(void) {
+void InputStopCom(void) {
     PadStopCom();
 }

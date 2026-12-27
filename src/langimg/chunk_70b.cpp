@@ -997,7 +997,7 @@ void MenuSoundClose(Scene *m, int b);
 void MenuOptionHandle(Scene *m);
 char *RecordNameInit(char *p);
 extern char D_800C9CD8[];
-int func_800AFB98(int a);
+int InputSetPortCount(int a);
 
 void MenuSaveOpen(Scene *m);
 void MenuSaveClose(Scene *m);
@@ -1178,7 +1178,7 @@ void MenuScreenPosStart(Scene *m) {
     SceneSetKey(m, 4, 0, ScreenPosKeyLeft);
     SceneSetKey(m, 3, 0, ScreenPosKeyRight);
     m->m_image = 1;
-    func_800AFB98(1);
+    InputSetPortCount(1);
     m->m_light = 0x85;
 }
 
@@ -1196,7 +1196,7 @@ void MenuScreenPosClose(Scene *m, int b) {
     g->m_x = o->m_screenX;
     g->m_y = o->m_screenY;
     DisplayApplySettings(g);
-    func_800AFB98(2);
+    InputSetPortCount(2);
 }
 
 void MenuActionSndMasterCb(Scene *s, int why, Widget *w) {

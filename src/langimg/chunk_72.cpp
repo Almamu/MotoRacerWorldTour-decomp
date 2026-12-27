@@ -30,9 +30,9 @@ extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 void DrawPrim(void *p);
 void *__builtin_new(unsigned int n);
 void GameInitHook(void);
-void func_800AEBF0(int a, int b);
-void func_800AFB8C(int a);
-void func_800B0258(int a);
+void InputInit(int a, int b);
+void InputSetModes(int a);
+void InputSetRumbleModes(int a);
 void ModuleRunnerTick(char *s, int a);
 // It ends with func_80087A58's call, whose result it leaves in $v0
 int DisplayMakeScreens(Display *o, int a, int b, int c, int e, int f, int g, int h, int i, ...);
@@ -134,9 +134,9 @@ int GameInit(void) {
     GameStateReset((GameState *)&gGameStateSmall);
     ResetCallback();
     InitGeom();
-    func_800AEBF0(0, 2);
-    func_800AFB8C(0x16);
-    func_800B0258(1);
+    InputInit(0, 2);
+    InputSetModes(0x16);
+    InputSetRumbleModes(1);
     CdStart(0);
     func_80015678(LoadingSpinnerDraw);
     D_800C9D3C = on;

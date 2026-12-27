@@ -37,10 +37,10 @@ extern int gSpeedUnitsArr[] asm("gSpeedUnits");
 
 void func_800156DC(void);
 void SfxQuit(void);
-void func_800AEC38(void);
+void InputStop(void);
 void func_800AADA4(void);
 void FlushCache(void);
-void func_800AEBF0(int a, int b);
+void InputInit(int a, int b);
 void func_80015684(int a);
 void SfxInit(void);
 void ThrowStub(void);
@@ -444,7 +444,7 @@ void DxrRun(char *name) {
     DxrRelocate(code, (u32 *)(code + (ov[0] >> 2 << 2)));
     func_800156DC();
     SfxQuit();
-    func_800AEC38();
+    InputStop();
     DisplayClearCallbacks(g);
     func_800AADA4();
     FlushCache();
@@ -455,7 +455,7 @@ void DxrRun(char *name) {
     if (ov) {
         free(ov);
     }
-    func_800AEBF0(0, 2);
+    InputInit(0, 2);
     CdInit();
     func_80015684(0);
     SetDispMask(0);

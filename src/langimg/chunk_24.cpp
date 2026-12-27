@@ -109,7 +109,6 @@ void func_800405A0(CModuleGameMenu *o);
 void func_80040B04(CModuleGameMenu *o);
 int NameListFind(int a, const char *name);
 extern int D_800C54B8[]; // unsized, so its address is split as the original
-void func_800AFC0C(int a, CModuleGameMenu *o);
 unsigned int strlen(const char *s);
 MenuEntry *func_800401FC(CModuleGameMenu *o, ScenePage *d, MenuEntry *e, const char *fmt, ...);
 MenuEntry *func_8004009C(CModuleGameMenu *o, ScenePage *d, MenuEntry *e, const char *fmt, char *ap);
@@ -425,7 +424,7 @@ void CModuleGameMenuDestroy(CModuleGameMenu *o) {
 }
 
 void CModuleGameMenuStop(CModuleGameMenu *o) {
-    func_800AFC0C(o->m_60, o);
+    InputReleaseAll(o->m_60, o);
     OptionBindingsFree();
     func_80040E18(o);
     if (gFontTable) {
@@ -596,7 +595,7 @@ int CModuleGameMenuFrame(CModuleGameMenu *o) {
         break;
     }
     case 4:
-        func_800AFC0C(o->m_60, o);
+        InputReleaseAll(o->m_60, o);
         SceneKeysInit(o->m_A0);
         o->m_A0->m_state = 3;
         if (o->m_160) {

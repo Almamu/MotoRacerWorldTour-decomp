@@ -1,6 +1,6 @@
 /* The boot executable's copy of the developers' pad layer (docs/libraries.md):
  * the analog sticks: the buttons and the four axes, centred, past the dead
- * zone and scaled (the game's func_800AF110). Not Sony's code; GCC 2.8.1, as
+ * zone and scaled (the game's InputReadAnalog). Not Sony's code; GCC 2.8.1, as
  * the Makefile says. */
 
 #include "pad2.h"

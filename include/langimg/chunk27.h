@@ -86,7 +86,6 @@ void SfxUnloadMenu(void);
 void WorkBufFree(void *b);
 void WorkBufDelete(void *b, int f);
 void __builtin_delete(void *p);
-void func_800AFC0C(int a, CModule *o);
 void func_8004BA04(int a);
 int CModuleMr3DisplayOn(CModuleMr3 *o);
 int CModuleMenuDisplayOn(CModuleMenu *o);

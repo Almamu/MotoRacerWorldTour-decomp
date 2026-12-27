@@ -19,6 +19,7 @@
 #include "langimg/envmap.h"
 #include "langimg/faceanim.h"
 #include "langimg/cockpit.h"
+#include "input.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-39-langimg-chunk38.md). */
@@ -173,7 +174,6 @@ struct Opts38 {
 extern Pick38 *D_800C6FB8; // the picks by index (indexed by bytes)
 extern Set38 D_800C71C4, D_800C725C;
 extern Rider38 D_800C7200, D_800C7298;
-void func_800AFB98(int n);
 void func_8005F0D4(void);
 void VecFromAngle(void *e, Vector3 *out, int shift);
 int MotoHitWall(CobjetMotoHumain *m, int front, int back, Vector3 n0, Vector3 n1, Vector3 p0,
@@ -785,7 +785,7 @@ void func_8005F0D4(void) {
 
             *d = Pick38At(((Opts38 *)gGameStatePtr)->m_124)->m_44;
         }
-        func_800AFB98(2);
+        InputSetPortCount(2);
     } else {
         if (((Opts38 *)gGameStatePtr)->m_11C != -1) {
             memset(&D_800C725C, 0, sizeof(Set38));
@@ -793,7 +793,7 @@ void func_8005F0D4(void) {
         if (((Opts38 *)gGameStatePtr)->m_124 != -1) {
             memset(&D_800C7298, 0, sizeof(Rider38));
         }
-        func_800AFB98(1);
+        InputSetPortCount(1);
     }
 }
 

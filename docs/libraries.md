@@ -516,8 +516,8 @@ before them (`tools/psyq_match.py`).
 
 What the tables above counted as libgte's `PATCHGTE` and libcard's `END`
 "and what follows" isn't Sony's: it's the developers' own pad and memory
-card layer, which the game's code calls (`func_800AFC0C`, `func_800AFD38`,
-`func_800B031C`, ...), linked as a library after libgte and libcard and
+card layer, which the game's code calls (`InputReleaseAll`, `InputPoll`,
+`InputRumble`, ...), linked as a library after libgte and libcard and
 before libpad. It starts the pads (`PadInitDirect`, `PadSetAct`) and, in
 the game, the memory cards (`InitCARD`, `StartCARD`, `_bu_init`); reads
 each port's buffer (`PadBuf`, 34 bytes) and type; scales the analog sticks
@@ -528,7 +528,7 @@ the vibration motors. In the game it's two objects (9 functions after
 an older version without the memory cards).
 
 The game's copy is C built with **GCC 2.91.66, `-G0`, signed char and
-maspsx**, the boot executable's settings: the game's `func_800AE800` and `func_800AEA30` come
+maspsx**, the boot executable's settings: the game's `InputSetMainMode` and `InputPortBuf` come
 out as written with it, 2.95.2 and Sony's GNU toolchain are tens of
 instructions off. The modules are in `lib/psyq/<target>/input/`, and the
 Makefile builds them with `MODULE_GCC` (the compiler, `tools/gcc-<this>`)
@@ -555,7 +555,7 @@ callers leave `$a3` as it is), set the event's value before updating the
 port's buttons, and read the handler's table into a local first;
 `func_8013E9A8` has its loop's bound 2 in a variable. The last two,
 `func_8013ED84` (both ports' buttons, in `paddig.c`; the game has none)
-and `func_8013F188` (the game's `func_800AEBF0`, in `padquit.c`), each
+and `func_8013F188` (the game's `InputInit`, in `padquit.c`), each
 copy a constant from a register that already holds it: 2.91.66 never did,
 2.8.1 does as written.
 

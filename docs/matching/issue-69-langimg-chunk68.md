@@ -43,7 +43,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   both paths (division or `MathShlDiv`): an inline helper,
   `ScaleDiv`. The registers are still off (parked).
 - **The players' HUD.** `func_8009A0B0` prints each player's label, calls
-  `func_800B031C` with a value times `0xFF01` while a counter runs down,
+  `InputRumble` with a value times `0xFF01` while a counter runs down,
   and fills ten value slots from a layout table.
   Keeping pointers to the field arrays (`int *sel =
   m->m_A9C->m_08.m_18;`) brought it from 266 to 88 off; the rest is

@@ -1,6 +1,6 @@
 /* The boot executable's copy of the developers' pad layer (docs/libraries.md):
  * the analog sticks' scale, centre and dead zone for every port (the game's
- * func_800AEFE4, func_800AF048, func_800AF0AC). Not Sony's code; GCC 2.8.1,
+ * InputSetAnalogScale, InputSetAnalogCentre, InputSetDeadZone). Not Sony's code; GCC 2.8.1,
  * as the Makefile says. */
 
 #include "input.h"

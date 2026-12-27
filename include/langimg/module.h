@@ -45,7 +45,7 @@ struct ModuleVtEntry {
 struct CModuleFlags {
     int m_active : 1;  // bit 0: called each frame (virtual call 5)
     int m_visible : 1; // bit 1: drawn (virtual call 4)
-    int m_b2 : 1;      // m_64 read from m_60 (func_800AFD38) while set
+    int m_b2 : 1;      // m_64 read from m_60 (InputPoll) while set
     int m_b3 : 1;      // given to the highest-numbered (m_id) with bit 4
     int m_b4 : 1;
     int m_b5 : 1;
@@ -330,6 +330,13 @@ void ModuleRunnerSetSlots(ModuleRunner *o, ModuleSlotsOwner *owner, ...);
 void ModuleRunnerSetSlotsV(ModuleRunner *o, ModuleSlotsOwner *owner, int n, int *kinds);
 void ModuleRunnerRelease(void);
 void ModuleRunnerAcquire(void);
+
+// The pad layer's poll as the modules call it (lib/psyq/langimg/input/, pad2.h): the module's
+// pad handlers (m_60) and the module, which the callbacks are passed; its events, nothing held,
+// and every button released when the handlers change
+int InputPoll(void *handlers, CModule *o);
+int InputNoneHeld(void);
+void InputReleaseAll(void *handlers, CModule *o);
 }
 
 #endif

@@ -3,33 +3,33 @@
 
 #include "pad2.h"
 
-int func_800B0064(void) {
+int InputNoneHeld(void) {
     int i;
     int ret;
 
     ret = 0;
-    if (D_800C3C64 == 0) {
+    if (gInputReady == 0) {
         return 0;
     }
-    for (i = 0; i < D_800DE360; i++) {
-        if ((D_800C3C70 >> i) & 1) {
-            switch (D_800DE340.type[i]) {
+    for (i = 0; i < gInputPortCount; i++) {
+        if ((gInputPollMask >> i) & 1) {
+            switch (gInputPads.type[i]) {
             case 4:
-                if (D_800C3C74 & 4) {
-                    if (func_800AF3A8(i, 0, 0, 1)) {
+                if (gInputModes & 4) {
+                    if (InputDigitalEvents(i, 0, 0, 1)) {
                         ret = 1;
                     }
                 }
                 break;
             case 7:
-                if (D_800C3C74 & 0x10) {
-                    if (func_800AF700(i, 0, 0, 1)) {
+                if (gInputModes & 0x10) {
+                    if (InputAnalogEvents(i, 0, 0, 1)) {
                         ret = 1;
                     }
                 }
                 break;
             default:
-                D_800DE410 = func_800AE964(i);
+                gInputLastPads = InputCheckPort(i);
                 break;
             }
         }
@@ -37,7 +37,7 @@ int func_800B0064(void) {
     return ret ^ 1;
 }
 
-unsigned short *func_800B01A0(int port, int digital) {
+unsigned short *InputButtons(int port, int digital) {
     PadBuf *p;
     int type;
     int flags;
@@ -45,12 +45,12 @@ unsigned short *func_800B01A0(int port, int digital) {
     int hi;
     int lo;
 
-    p = func_800AEA30(port);
+    p = InputPortBuf(port);
     if (p == 0) {
         return 0;
     }
     type = p->type >> 4;
-    flags = D_800C3C74;
+    flags = gInputModes;
     if (digital) {
         if (type != 4) {
             return 0;
@@ -68,6 +68,6 @@ unsigned short *func_800B01A0(int port, int digital) {
     }
     hi = p->data[1] << 8;
     lo = p->data[0];
-    D_800DE418 = ~(hi | lo);
-    return &D_800DE418;
+    gInputButtonsRead = ~(hi | lo);
+    return &gInputButtonsRead;
 }

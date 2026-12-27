@@ -32,40 +32,49 @@ typedef struct Ana {
     int x10;
 } Ana;
 
-extern int D_800C3BB0;
-extern int D_800C3BB8;
-extern unsigned char D_800C3BBC[];
-extern int D_800C3BC4[];
-extern int D_800C3C44[];
-extern int D_800C3C4C[];
-extern int D_800C3C64;
-extern unsigned short D_800C3C68[];
-extern unsigned short D_800C3C6C[];
-extern unsigned char D_800C3C70;
-extern int D_800C3C74;
-extern void *D_800C3C78;
-extern int D_800C3C7C;
-extern PadBuf D_800DE2F8[];
-extern PadSys D_800DE340;
-extern short D_800DE350[];
-extern int D_800DE358[];
-extern int D_800DE360;
-extern PadTypes D_800DE368; /* the types the handlers were last told (n unused) */
-extern int D_800DE398[][4];
-extern int D_800DE3B8[][4];
-extern Ana D_800DE3D8;
+extern int gInputStarted;
+extern int gInputStopAtFirst;
+extern unsigned char gInputActAlign[];
+extern int gInputButtonBits[];
+extern int gInputPortModes[];
+extern int gInputMainModes[];
+extern int gInputReady;
+extern unsigned short gInputDigital[];
+extern unsigned short gInputAnalog[];
+extern unsigned char gInputPollMask;
+extern int gInputModes;
+extern void *gInputHandlers;
+extern int gInputRumbleModes;
+extern PadBuf gInputBufs[];
+extern PadSys gInputPads;
+extern short gInputMotors[];
+extern int gInputPorts[];
+extern int gInputPortCount;
+extern PadTypes gInputToldTypes; /* the types the handlers were last told (n unused) */
+extern int gInputDeadZone[][4];
+extern int gInputScale[][4];
+extern Ana gInputAnalogState;
 extern int D_800DE3EC;
-extern int D_800DE3F0[][4];
-extern int D_800DE410;
-extern int D_800DE414;
-extern unsigned short D_800DE418;
+extern int gInputCentre[][4];
+extern int gInputLastPads;
+extern int gInputHandlerArg;
+extern unsigned short gInputButtonsRead;
 extern unsigned short D_800DE41A[3];
 
-PadBuf *func_800AEA30(int port);
-int func_800AE964(int port);
-int func_800AE7C8(int port);
-int func_800AE800(int port, int mode);
-unsigned short *func_800B01A0(int port, int digital);
+PadBuf *InputPortBuf(int port);
+int InputCheckPort(int port);
+int InputPortMode(int port);
+int InputSetMainMode(int port, int mode);
+unsigned short *InputButtons(int port, int digital);
+/* The handlers' events (padana.c, padrel.c, padsel.c): a port's digital or
+ * analog buttons to its handler's callbacks (test: only whether one is held),
+ * all of them released, and every port's released when the handlers change */
+Ana *InputReadAnalog(int port);
+int InputDigitalEvents(int port, H *h, int arg, int test);
+void InputDigitalRelease(int port, H *h, int arg);
+int InputAnalogEvents(int port, H *h, int arg, int test);
+void InputAnalogRelease(int port, H *h, int arg);
+void InputReleaseAll(H *h, int arg);
 int PadGetState(int port);
 int PadSetActAlign(int port, unsigned char *data);
 

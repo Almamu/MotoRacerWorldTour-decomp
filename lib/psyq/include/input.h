@@ -45,8 +45,21 @@ void InitCARD(long val);
 long StartCARD(void);
 long StopCARD(void);
 void _bu_init(void);
-/* A port's vibration: its motors' levels, the first in the low byte (padvib.c) */
-int func_800B031C(int port, int level);
+
+/* The layer as the game calls it: started (the pads and the memory cards) and
+ * stopped, the controllers found and counted, the modes taken and the ports
+ * used (padsel.c), which controllers vibrate, whether a port's can, and its
+ * motors' levels, the first in the low byte (padvib.c). The handlers' poll is
+ * module.h's, as the modules call it. */
+int InputInit(int a, int n);
+int InputStop(void);
+PadTypes *InputFindPads(void);
+int InputCountPads(void);
+void InputSetModes(int flags);
+int InputSetPortCount(int n);
+void InputSetRumbleModes(int flags);
+int InputCanRumble(int port);
+int InputRumble(int port, int level);
 
 #ifdef __cplusplus
 }

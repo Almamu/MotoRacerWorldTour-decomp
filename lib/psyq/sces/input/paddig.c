@@ -1,6 +1,6 @@
 /* The boot executable's copy of the developers' pad layer (docs/libraries.md):
  * port p's buttons, if its controller's type is one the modes taken allow
- * (the game's func_800B01A0), and both ports' together. Not Sony's code; GCC
+ * (the game's InputButtons), and both ports' together. Not Sony's code; GCC
  * 2.8.1, as the Makefile says. */
 
 #include "input.h"

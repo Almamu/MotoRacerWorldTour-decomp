@@ -12,6 +12,7 @@
 #include "langimg/gamestate.h"
 #include "langimg/vtable.h"
 #include "langimg/loading.h"
+#include "input.h"
 
 // memcard.h's gCardSlots as a plain pointer: chunk_27 allocates and frees
 // it, and its code differs with the header's array
@@ -106,7 +107,6 @@ void func_800A1B54(void);
 void WorkBufInit(void *b);
 void WorkBufAlloc(void *b, int n);
 void func_80099F88(void *p);
-void func_800AFB98(int n);
 void MusicPlay(int a, int b);
 void *__builtin_vec_new(unsigned int n);
 int CModuleMenuStart(CModuleMenu *o, int *a);
@@ -577,7 +577,7 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
     o->m_A4->m_eventSounds[8] = -1;
     SoundSettingsApply((SoundSettings *)&gGameSound);
     gCardSlotsPtr = __builtin_new(0x46CC);
-    func_800AFB98(2);
+    InputSetPortCount(2);
     if (dbg) {
         if (D_800D49EC == 10) {
             goto end;
@@ -657,7 +657,7 @@ void CModuleMenuDestroy(CModuleMenu *o) {
         __builtin_delete(b);
         D_800C9CEC = 0;
     }
-    func_800AFC0C(o->m_60, o);
+    InputReleaseAll(o->m_60, o);
     if (D_800C5868) {
         __builtin_vec_delete(D_800C5868);
         D_800C5868 = 0;
@@ -737,7 +737,7 @@ int CModuleMenuFrame(CModuleMenu *o) {
     }
     switch (s) {
     case 4:
-        func_800AFC0C(o->m_60, o);
+        InputReleaseAll(o->m_60, o);
         SceneKeysInit(o->m_A4);
         o->m_A4->m_state = 3;
         break;

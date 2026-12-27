@@ -102,10 +102,10 @@ shown. Two things it needed:
 `ModuleRunnerFrame` (319 instructions, called each frame from chunk_68 with
 `&gModuleRunner`) matches. It takes the owner's timed-out objects out of its
 list, then walks every named object (`D_800CAE74`, a list of nodes like
-the owner's) four times: a value from `func_800AFD38` while bit 2 is
+the owner's) four times: a value from `InputPoll` while bit 2 is
 set; bit 3 moved to the highest-numbered object with bit 4; each object
-against every other with bit 3 (`func_800B0064`, bit 2 then copied from
-bit 5 and every bit 4 cleared; `func_800AFC0C` and bit 2 cleared); the
+against every other with bit 3 (`InputNoneHeld`, bit 2 then copied from
+bit 5 and every bit 4 cleared; `InputReleaseAll` and bit 2 cleared); the
 virtual call at 5 of those with bit 0. Then the screen's object (the
 entry of `gDisplayTable`) is given the objects from the list's last back.
 What made it match:

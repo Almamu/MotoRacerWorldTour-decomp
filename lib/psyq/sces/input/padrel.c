@@ -1,5 +1,5 @@
 /* The boot executable's copy of the developers' pad layer (docs/libraries.md):
- * the digital buttons all released to a handler (the game's func_800AF608).
+ * the digital buttons all released to a handler (the game's InputDigitalRelease).
  * Not Sony's code; GCC 2.8.1, as the Makefile says. */
 
 #include "pad2.h"
