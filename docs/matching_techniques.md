@@ -7978,7 +7978,23 @@ two (or two merged into one).
   the product's copy (`int m = MULSHIFT(...)`, local, in `$v1`) behind
   `KEEP_LIVE(m)` after `w = b - a` makes `$v1` a conflict of `b`, and `h`
   takes `$v1` as the original's (with a `KEEP_LIVE(w)` making `y` skip
-  `w`'s `$a2`: 52 to 46 aligned).
+  `w`'s `$a2`: 52 to 46 aligned). With no block local at hand,
+  `CLOBBER_REG` of the preferred register while the lower pseudo is
+  live does the same: its second arm's `a` prefers `$a0` (its `sll`'s),
+  and `CLOBBER_REG("$4")` after `b = a - 20` gives `w` the original's
+  `$a0` (group D75).
+- **Two globals swapped: move one between its neighbours' priorities
+  with its life.** When the original's order of two globals is the
+  reverse of ours, the one allocated first can be pushed below the
+  other with a `KEEP_LIVE` that lengthens its life (priority is
+  `floor_log2(refs) * refs / live`). Each `KEEP_LIVE` in a loop adds two
+  references, so it may overshoot the next pseudo down as well; moving
+  the variable's first read one block later (after an `if`) shortens the
+  life by the few insns needed. chunk_57's `func_80084720` (group D75):
+  `side` with `KEEP_LIVE(side)` at the arms' join (`skip:`) fell from
+  7692 to 3830, below `b` (4286) but also below the racer pointer
+  (3879); read after the colour's test, 4000, and `b`, `side` and the
+  pointer take the original's `$t1`, `$t2`, `$t3` (46 to 40 aligned).
 - **A chain of ties into a dying pointer's register: one local worked
   on in place.** Where the original computes a whole expression in the
   register of the pointer its first load came from (`lbu $a1, 0xE($a1)`,

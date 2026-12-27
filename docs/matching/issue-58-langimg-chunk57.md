@@ -69,7 +69,7 @@ with it).
 | `func_800842E8` | matches | a screen's labels drawn (group 5, wave 4i) |
 | `func_800846AC` | matches | six globals set (two volatile stores, group 5, wave 4i) |
 | `func_800846FC` | matches | the globals cleared |
-| `func_80084720` | parked | the progress gauge: 50 off, 46 aligned (group D73) |
+| `func_80084720` | parked | the progress gauge: 49 off, 38 aligned (group D75) |
 | `func_80084B1C` | matches | the dashboard |
 | `func_80084D58` | matches | a text drawn while bit 8 of the clock is set |
 | `func_80084E1C` | matches | the map's edge markers (group D32) |
@@ -1251,3 +1251,36 @@ original after the halves (`$a2` in the first arm, `$a0` in the
 second), so the halves' registers differ; the second arm's `a` and `w`
 (`$a0`/`$a1` for `$a1`/`$a0`: `a` prefers `$a0`, its `sll`'s, and `w`
 skips it) and `x` (`$a2` for `$t1`).
+
+## Group D75: `func_80084720` (46 to 38 aligned)
+
+Still parked, 255 instructions, 49 off by position (50).
+
+- **`b` and `side`.** From `tools/regprio.py`: `side` (prio 7692) is
+  allocated before the first arm's `b` (4286) and takes `$t1`. For the
+  original's `b` `$t1`, `side` `$t2`, `side` must sit between `b` and
+  the racer's `+0x10` pointer (3879-3913, `$t3`). `KEEP_LIVE(side)` at
+  `skip:` makes it live over both arms (12 refs, 94 insns: 3830, just
+  below the pointer, so `side` gets `$t3`, 47 aligned); read after the
+  colour's `if (r->m_43 != -1)` instead of before it, its life is 90
+  (4000) and the three take the original's registers (40). The read is
+  then one block late (the original's `lw $t2, 0x28($t3)` before the
+  `beq`). Tried: a second `KEEP_LIVE(side)` after the clock test or the
+  lap test (14 refs: 4421, above `b`), at the end of either arm or both
+  (5122-7826), `c43 = r->m_43` read first (94); where the read sits in
+  its block makes no difference (sched1 places it).
+- **The second arm's `w`.** `a` prefers `$a0` (its `sll` into `$a0`), so
+  `w`, allocated first, skips it. `CLOBBER_REG("$4")` right after `b =
+  a - 20` makes `$a0` a hard conflict of `a`, which prunes the
+  preference: `w` takes `$a0` (39). `a` then takes `$a2` (the original
+  `$a1`, which the shared packet pointer `p` holds there).
+- **The second arm's `h`.** `KEEP_LIVE(h)` after `x`'s arms (`h` then
+  conflicts with `x`): `h` takes `$v1` (38), `x` `$a0` (the original
+  `$t1`). The packet as a block-local `q` in that arm changes nothing
+  (local alloc gives it `$a1`).
+- Tried for the first arm's stores: the three halves computed into
+  locals before the packet's load (49), `p[2]` before `p[4]` (64): the
+  load stays first (sched1).
+
+Left: `side`'s read placement, each arm's stores (packet pointer loaded
+first), the second arm's `a` and `x`.

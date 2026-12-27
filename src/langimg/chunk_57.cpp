@@ -949,14 +949,15 @@ extern short D_800CBD4E;
 extern u32 D_800C8A60[]; // the racers' colours
 extern "C" void func_800826BC(View57 *v, CModuleMr3 *g);
 #ifdef NON_MATCHING
-// Written in full; 50 off (46 aligned since group D73, the original's 255
-// instructions; 55 in group D70, 78 and 260 built before, five strength-reduced
-// pointers). Now the original's three racer pointers (+0, +0x10 with +0x38 and
-// +0x43 off it, +0x14), the side's half width shared as the original's, its
-// registers up to the loop, and the first arm's to its stores. Left: b and side
-// swapped ($t2/$t1 for $t1/$t2), each arm's stores scheduled with the packet
-// pointer loaded first (the original loads it after the halves, into $a2 and
-// $a0), and the second arm's a, w (swapped) and x ($a2 for $t1).
+// Written in full; 49 off (38 aligned since group D75, the original's 255
+// instructions; 46 in group D73, 55 in group D70, 78 and 260 built before, five
+// strength-reduced pointers). Now the original's three racer pointers (+0, +0x10
+// with +0x38 and +0x43 off it, +0x14), the side's half width shared as the
+// original's, its registers up to the loop, b and side, the first arm's registers
+// to its stores and the second arm's w and h. Left: side read one block late (the
+// original reads it before the colour's test), each arm's stores scheduled with
+// the packet pointer loaded first (the original loads it after the halves, into
+// $a2 and $a0), and the second arm's a ($a2 for $a1) and x ($a0 for $t1).
 /* The progress gauge: a line between its ends (along x or y, whichever
  * differ) and a mark for each racer in the race where it is along it, in
  * its colour (red for the others), shown while the clock has its lap's bit;
@@ -1003,13 +1004,18 @@ extern "C" void func_80084720(CModuleMr3 *g, View57 *v) {
         for (i = 4; i >= 0; i--) {
             if ((r->m_00 >> 6) & 1) {
                 u32 col = D_800C8A60[(int)(r->m_00 << 26) >> 27];
-                int side = r->m_38;
+                int side;
                 int bit = 0x7FFFFFFF;
                 int at;
 
                 if (r->m_43 != -1) {
                     col = 0xFF0000;
                 }
+                // A workaround (group D75): side is read after the colour's test, its
+                // life (with the KEEP_LIVE at skip) long enough to put it below b and
+                // above the racer's pointer in global alloc: b $t1, side $t2 as the
+                // original (which reads it before the test's branch).
+                side = r->m_38;
                 int at1 = r->m_10;
                 int at2 = r->m_14;
                 // A workaround: the original loads the first position into $v0, copies it
@@ -1071,6 +1077,9 @@ extern "C" void func_80084720(CModuleMr3 *g, View57 *v) {
                     int m = MULSHIFT(at, y1 - y0, 24);
                     int a = y1 - m;
                     int b = a - 20;
+                    // A workaround (group D75): $a0 clobbered here keeps a, which prefers
+                    // $a0 (its sll's), off it, so w no longer skips $a0 for a.
+                    CLOBBER_REG("$4");
                     int w = a - b;
                     // A workaround: as the first arm's, h then takes $v1 and b $a3 (group D73).
                     KEEP_LIVE(m);
@@ -1085,6 +1094,9 @@ extern "C" void func_80084720(CModuleMr3 *g, View57 *v) {
                             x = x0 - h;
                         }
                     }
+                    // A workaround (group D75): h kept live past x's arms conflicts with
+                    // x, so h takes $v1 as the original's.
+                    KEEP_LIVE(h);
                     p = (u32 *)gPacketNext;
                     p[1] = col | 0x30000000;
                     p[0] = 0x6000000;
@@ -1097,6 +1109,7 @@ extern "C" void func_80084720(CModuleMr3 *g, View57 *v) {
                     gPacketNext += 0x1C;
                 }
             skip:
+                KEEP_LIVE(side); // its life to here (group D75, above)
                 r--;
                 continue;
             }
