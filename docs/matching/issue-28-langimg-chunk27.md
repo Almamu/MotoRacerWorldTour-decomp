@@ -1002,3 +1002,28 @@ asm that survives to sched2 is a volatile one, which sinks `an1`'s and
 - So the function is done once chunk_27's literals can be its own data
   (its strings `D_800C5994` to `D_800C5A68` are consecutive, in source
   order).
+
+## Group D106: CModuleMenuStart matches
+
+`CModuleMenuStart` matches (the chunk's last function, and the game's).
+- **The chunk owns its literals.** langimg's game code was built with
+  `-fwritable-strings`: its strings are `.data` (even "Cobjet" through
+  `lui`/`addiu`), and identical literals in one file aren't merged (`"%d"`
+  twice at 0x800C92C0). chunk_27 now has that flag (Makefile), and
+  `config/langimg.yaml` has a `.data` subsegment for it at 0x800C5994
+  (0xB41A4), between the disassembled `sdata` and a new `sdata_b` (from
+  0x800C5A80). Its `.data` is exactly the fourteen strings from
+  `D_800C5994` to `D_800C5A68`, in source order: the card's two names,
+  the ten class names and the two SDF formats. The word tables from
+  `D_800C5A80` stay disassembled. No other chunk_27 function has
+  literals.
+- **The class table is D105's initializer**, `SdfClass syms[10] =
+  {{"CanimVertex", (int)an0->m_vtable}, ...}`, passed to `SdfLoad`
+  (`Syms27`, `SYM27` and the string externs are gone).
+- **Each SDF format is one object read twice.** With the literal written
+  in `LangPrint27`'s two `sprintf`s, writable strings give two copies.
+  A `const char *` local is hoisted above the `if` (the address set
+  once), and an inline function taking the format changes the branches.
+  A block-scope `static char fmt[] = "data\\final\\Menu_%d.Sdf";` in each
+  arm is emitted where it's declared, after the class names, and
+  matches.

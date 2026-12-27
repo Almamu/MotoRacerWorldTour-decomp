@@ -136,12 +136,6 @@ SECTIONS
         main_TEXT_END = .;
         main_TEXT_SIZE = ABSOLUTE(main_TEXT_END - main_TEXT_START);
         main_RODATA_START = .;
-        build/langimg/asm/langimg/data/text_table.o(.rodata);
-        build/langimg/lib/sound/langimg/chunk_00.o(.rodata);
-        build/langimg/lib/sound/langimg/chunk_00b.o(.rodata);
-        build/langimg/lib/sound/langimg/chunk_00c.o(.rodata);
-        build/langimg/lib/sound/langimg/chunk_00d.o(.rodata);
-        build/langimg/lib/sound/langimg/chunk_01.o(.rodata);
         build/langimg/asm/langimg/data/ctors.rodata.o(.rodata);
         build/langimg/lib/cdaudio/langimg/chunk_01b.o(.rodata);
         build/langimg/src/langimg/chunk_02.o(.rodata);
@@ -248,6 +242,12 @@ SECTIONS
         build/langimg/lib/psyq/langimg/lib_05.o(.rodata);
         build/langimg/lib/psyq/langimg/lib_06.o(.rodata);
         build/langimg/lib/psyq/langimg/lib_07.o(.rodata);
+        build/langimg/asm/langimg/data/text_table.o(.rodata);
+        build/langimg/lib/sound/langimg/chunk_00.o(.rodata);
+        build/langimg/lib/sound/langimg/chunk_00b.o(.rodata);
+        build/langimg/lib/sound/langimg/chunk_00c.o(.rodata);
+        build/langimg/lib/sound/langimg/chunk_00d.o(.rodata);
+        build/langimg/lib/sound/langimg/chunk_01.o(.rodata);
         main_RODATA_END = .;
         main_RODATA_SIZE = ABSOLUTE(main_RODATA_END - main_RODATA_START);
         main_DATA_START = .;
@@ -292,6 +292,8 @@ SECTIONS
         build/langimg/src/langimg/chunk_24.o(.data);
         build/langimg/src/langimg/chunk_25.o(.data);
         build/langimg/src/langimg/chunk_26.o(.data);
+        build/langimg/asm/langimg/data/data.data.o(.data);
+        build/langimg/asm/langimg/data/sdata.data.o(.data);
         build/langimg/src/langimg/chunk_27.o(.data);
         build/langimg/src/langimg/chunk_27b.o(.data);
         build/langimg/src/langimg/chunk_28.o(.data);
@@ -362,8 +364,7 @@ SECTIONS
         build/langimg/lib/psyq/langimg/lib_05.o(.data);
         build/langimg/lib/psyq/langimg/lib_06.o(.data);
         build/langimg/lib/psyq/langimg/lib_07.o(.data);
-        build/langimg/asm/langimg/data/data.data.o(.data);
-        build/langimg/asm/langimg/data/sdata.data.o(.data);
+        build/langimg/asm/langimg/data/sdata_b.data.o(.data);
         main_DATA_END = .;
         main_DATA_SIZE = ABSOLUTE(main_DATA_END - main_DATA_START);
     }

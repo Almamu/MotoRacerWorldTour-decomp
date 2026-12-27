@@ -9883,7 +9883,8 @@ as done).
   asm("retryMsg") = "Retry \n";`. The loads are the same `%hi`/`%lo`
   pair as a literal's. A workaround: comment it.
 - **A `char[]` initialized from a string in `.data`.** langimg's literals
-  are all in the disassembled `.data`, so a local `char name[0x20] =
+  are in the disassembled `.data`, so until the chunk owns that `.data`
+  (see "A chunk's literals as its own `.data`") a local `char name[0x20] =
   "CanimVertex";` can't be written as such. GCC copies the literal's
   bytes (`lwl`/`lwr` pairs, then `lb`/`sb` for the rest) and clears the
   tail with `memset`. The same comes from a copy of a byte-aligned struct
@@ -9909,11 +9910,21 @@ as done).
   a callee takes a pointer and a count (`SdfLoad`'s lists), a count of 1
   is a hint the argument is an array of one: chunk_28's `func_80049C14`
   matched from 4 aligned with `Pair28 p[1] = {{x, y}};` for `Pair28 p =
-  {x, y};`. chunk_27's `CModuleMenuStart` (2 aligned) needs the same
-  clobber from its class table's initializer, `SdfClass syms[10] =
-  {{"CanimVertex", ...}, ...}`, which can't be written until its literals
-  are the chunk's own data; `__asm__("" : "=m"(t))` gives the clobber
-  but is a workaround (issue-28's group D105).
+  {x, y};`. chunk_27's `CModuleMenuStart` matched from 2 aligned with the
+  same clobber from its class table's initializer, `SdfClass syms[10] =
+  {{"CanimVertex", ...}, ...}`, once its literals were its own data (next
+  bullet).
+- **A chunk's literals as its own `.data`.** langimg's game code was built
+  with `-fwritable-strings`: its literals are `.data` (lui/addiu, even
+  the short ones), and two identical literals in one file are two copies
+  (`"%d"` twice at 0x800C92C0). A chunk given that flag emits its literals
+  into its `.data` in source order, and a `.data` subsegment for it in the
+  splat config places them (chunk_27, docs/decomp.md "Data"). A string
+  used twice but stored once was then one object, not a literal written
+  twice: `CModuleMenuStart`'s SDF formats, each read by two `sprintf`s,
+  are block-scope `static char fmt[] = "...";` (emitted where declared,
+  so in order with the literals). A `const char *` local for it is
+  hoisted instead, and an inline taking it changes the branches.
 - **A table built in a temporary and copied is one initializer.** When
   an array's initializer reads memory through pointers and the array's
   address is taken, GCC builds it in a stack temporary and copies it in
