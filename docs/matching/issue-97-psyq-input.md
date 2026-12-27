@@ -43,20 +43,35 @@ so the code is in modules under `lib/psyq/<target>/input/`, built with
   (`func_800B0264`, `func_800B031C`); `func_800AFB98` clears
   `D_800C3C68[i]` before `D_800C3C6C[i]` (a comparison that ignores
   relocations doesn't see the two swapped; the build does).
+- `func_800B01A0` (`padtypes.c`): the type tests leave a flag that one
+  `if (!ok) return 0` tests (`ok = flags & 4` for a digital pad, and
+  `type == 4 && (ok = flags & 4)` and so on for the analog types, so a set
+  flag jumps straight past the test); `if (p == 0) return 0` first. Its
+  last two instructions (`nor $a1, $a1, $a0`) need the two bytes in
+  locals, the high one already shifted: `hi = data[1] << 8; lo = data[0];
+  D_800DE418 = ~(hi | lo);` (`~(data[0] | data[1] << 8)`, a `u16`
+  temporary, `^ 0xFFFF`, `~(a + b)` and a local pointer to the data all
+  give `nor $a0, $a0, $a1`).
+- `func_800AF3A8`, `func_800AF700` (`padana.c`, `padrel.c`: the digital
+  and analog buttons' events to a handler's callbacks): the loop has three
+  variables, the mask pointer (the exit test), the callback pointer and an
+  offset `i * 4` that only the path without a callback uses. Indexing
+  everything with `i` keeps `&D_800C3BC4` in a register and the offset for
+  the callbacks (119 off); what matches is a local for the table,
+  `tbl = h->dig;` set inside `if (!test) { ... }` before the call of the
+  handler's own callback (set before the loop, the `addiu` lands one slot
+  off; set before the `if`, 33 off). Around it: `if (b != 0) { ... } else
+  D_800DE410 = ...;`, `if (!test) { if (tbl[i] != 0) { ... } else { ... }
+  } else ...` in the loop, and `ret = 1; if (D_800C3BB8) break;` after
+  each of the three calls (in `func_800AF700` a `goto` to the final
+  `return ret`, past the axes' calls). `func_800AF700` needs `int old`
+  (with `unsigned short old` its `xor`s take their operands the other way
+  round) and `ev.port = port` last among the event's fields.
 
 ## What's left
 
 Game:
 
-- `func_800B01A0`: 2 instructions, `D_800DE418 = ~(data[0] | data[1] << 8)`
-  gives `nor $a0, $a0, $a1` where the original has `nor $a1, $a1, $a0`.
-  Swapping the operands, a `u16` temporary, `^ 0xFFFF` and `~a & ~b` change
-  nothing. A permuter candidate.
-- `func_800AF3A8`, `func_800AF700` (the digital and analog buttons'
-  events to a handler's callbacks): the shape is right, but the original
-  keeps two loop variables (the mask pointer, and an offset `i * 4` that
-  only the path without a callback uses) and has the three callback paths
-  share one test of `D_800C3BB8`.
 - `func_800AFD38` (the frame's poll): `&D_800DE36C[i]` is a loop variable
   spilled to the stack, and `&D_800DE348[i]` is computed from
   `&D_800DE344[i] + 4`, which suggests one struct at `D_800DE340`; two struct
@@ -64,7 +79,20 @@ Game:
 
 Boot executable: 17 functions, drafted in C. `func_8013ED84` (the second
 call passes `$a0`'s zero copied to `$a1`) and `func_8013F188` (the 1 for
-`D_801BFE3C` copied from `$v0`) are 1 instruction off; `func_8013EC5C`,
+`D_801BFE3C` copied from `$v0`) are 1 instruction off, both a constant
+taken from a register that already holds it, as a later reload pass would
+(`p = func_8013ECC8(1, 0); bits = 0; if (p) bits = *p; bits <<= 16; ...`
+and `D_801CE778 = func_8013EB30(); return D_801BFE3C = 1;`). A variable
+for the zero, a `ret` for the 1, a loop, an inline helper and 2.91.66's
+optimisation flags (`-O3`, `-g`, `-fno-gcse`, `-fno-regmove`,
+`-fno-expensive-optimizations` and others) change nothing; Sony's GNU
+toolchain gives both copies but `$at` addresses and its own epilogue in
+`func_8013F188`, and the load delay's `nop` before the label instead of
+after it in `func_8013ED84`; cygnus-2.7.2 or 2.7.2 with maspsx is a few
+instructions off. The permuter (about an hour each) found nothing for
+`func_8013F188`, and for `func_8013ED84` only a zero in a variable set in
+the `if (p != 0)` branch alone (uninitialised otherwise), which copies it;
+setting it on both paths, or before the `if`, makes it a constant again; `func_8013EC5C`,
 `func_8013EBF4` and `func_8013EB30` hold the started flag in `$v0` where
 this gives `$v1` (the game's copies match with `$v1`), which suggests
 another build of the library; the three per-port setters (`func_8013EDE4`

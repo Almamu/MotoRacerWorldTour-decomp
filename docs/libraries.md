@@ -304,10 +304,10 @@ which `make sdk` can't link either, are all C now, "Modules in C" below):
 | Where | Game | Boot | Why |
 |---|---|---|---|
 | libsn `SNMAIN` | `__main` | `__main` | one word differs (above) |
-| the developers' pad layer (after libgte's `PATCHGTE` and libcard's `END`) | 4 | 17 | not Sony's code ("input" below): C that doesn't match yet |
+| the developers' pad layer (after libgte's `PATCHGTE` and libcard's `END`) | 1 | 17 | not Sony's code ("input" below): C that doesn't match yet |
 | `malloc`, `free` and what's around them | 7 | 6 | no object or signature matches them (they're named from the SDK objects' calls) |
 | libapi `A66`, libc2 `PUTS` (after them) | 1 | 1 | a 16-byte function found in several places; 8 bytes no release has |
-| all | 13 of 327 | 25 of 341 | |
+| all | 10 of 327 | 25 of 341 | |
 
 The runtime libraries 4.0 and 4.1 of the same collection add nothing
 (every object of theirs found here is 4.3's too), and it has no 4.2 or
@@ -447,8 +447,8 @@ have their flag in another register.
 
 | | Game | Boot |
 |---|---|---|
-| Matching | 24 of 28: `pad.c` (9), `padact.c` (3), `padana.c`, `padrel.c`, `padsel.c` (4), `padtypes.c`, `padvib.c` (3), `padcom.c` (2) | 8 of 25: `padinfo.c`, `padmode.c`, `padstop.c` (2), `padquit.c`, `padmask.c`, `padcom.c` (2) |
-| Left | `func_800AF3A8`, `func_800AF700` (the digital and analog buttons' events: the original keeps a second loop variable, an offset only the path without a callback uses), `func_800AFD38` (the frame's poll: register allocation far off), `func_800B01A0` (2 instructions: `nor $a1, $a1, $a0` where this gives `nor $a0, $a0, $a1`) | 17, from 1 instruction off (`func_8013ED84`, `func_8013F188`) to most of them (the event functions) |
+| Matching | 27 of 28: `pad.c` (9), `padact.c` (3), `padana.c` (2), `padrel.c` (2), `padsel.c` (4), `padtypes.c` (2), `padvib.c` (3), `padcom.c` (2) | 8 of 25: `padinfo.c`, `padmode.c`, `padstop.c` (2), `padquit.c`, `padmask.c`, `padcom.c` (2) |
+| Left | `func_800AFD38` (the frame's poll: register allocation far off) | 17, from 1 instruction off (`func_8013ED84`, `func_8013F188`) to most of them (the event functions) |
 
 How they matched, and what was tried on the rest: [docs/matching/issue-97-psyq-input.md](matching/issue-97-psyq-input.md).
 
