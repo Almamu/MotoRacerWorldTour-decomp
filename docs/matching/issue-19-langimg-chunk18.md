@@ -17,7 +17,7 @@
 
 One file, `src/langimg/chunk_18.cpp`, 0x80035518-0x8003762C.
 
-7 functions: 4 match, 1 is parked, 2 are still asm.
+7 functions: 5 match, 2 are parked.
 
 ## The settings
 
@@ -62,7 +62,7 @@ globals.
 | Function | State | Notes |
 |---|---|---|
 | `func_80035518` | parked | a shape out of the ground: two registers of the max-abs helper (18 off) |
-| `func_80035904` | parked | the shape against the ground: by the points touching, turned about them (115 aligned, group D32) |
+| `func_80035904` | matches | the shape against the ground: by the points touching, turned about them (group D74b) |
 | `func_8003674C` | matches | a shape's points placed |
 | `func_80036850` | matches | a bike's channel and sound |
 | `func_80036964` | parked | the shape's flight frame: registers and spills (588 off, the frame laid out as the original's) |
@@ -700,3 +700,34 @@ Still parked, now 609 built for 609.
   copy (the original stores it at 0x78, in the first branch's delay
   slot, where ours has the fall's `addiu $s3, $sp, 0x20`) and a few
   schedule differences in the collision and hit blocks.
+
+## Group D74b: `func_80035904` (72 to 0 aligned, matched)
+
+- **Cases 1 and 2's pivot as the default case's.** `PivS18(&r, pts, &d,
+  rc, dw)` (VecRotate, VecAdd into r.t, VecSubTo, the copy, returning
+  r.t; SpinM18 has already zeroed r.t) and `PivB18` in a second block,
+  with `dw = &d` set in the case: d and n share a slot, d's address and
+  r.t's in saved registers. The contact point is written `&p[0]->m_10` at
+  each use inside the inline, so it's read again from `pts[0]`, as the
+  original's (a `Vector3 *c` parameter is kept in a register). Case 1:
+  72 to 63.
+- **Case 2's addresses.** The original keeps `&r` (QuatMatrix to MatMul)
+  and `&rc` in saved registers: the kick called through a block-local
+  `MATRIX *pr = &r` (as case 1 already was) and `rc` passed as a pointer
+  set in the case (`pc = &rc`, after `dw`). With both, case 2 matches;
+  either alone 15 or 8.
+- **The angles' registers.** Case 1: `k /= pts[0]->m_28; k = (k << 12) /
+  12868;` (63 to 51). Case 2: `k = dot * 0x66 >> 12 << 12;` with the rest
+  in QuatFromAxis's argument (`0x1000 - ((k / s << 12) / 12868 & 0xFFF)`),
+  so the final value is no longer `k` (51 to 39); splitting the steps
+  differently, or the subtraction into `k`, didn't.
+- **The spin's sum (`Kick18`).** Through `SAdd18(&o->m_08, &d)` the
+  inline's `b` was a pseudo for d's address, and CSE reused it for the
+  pivot's d (the same slot), whose saved register was then set in the
+  kick (`OPAQUE`/`KEEP_LIVE` on `dw` changed nothing: it was the earlier
+  pseudo). Written in `Kick18` with `MatAnglesXYZ(m, &w)`, then `a =
+  &o->m_08; x = a->vx; y = a->vy; d = w;` in that block, and `z = a->vz;`
+  first after it, then the three adds and stores: x and y load ahead of
+  the copy, as the original's (39 to 15). With `a` set before the call
+  it's a saved register; `z = a->vz + d.vz` with the adds: 37.
+

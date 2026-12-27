@@ -268,43 +268,8 @@ void func_80035518(Shape18 *o) {
     }
 }
 
-#ifdef NON_MATCHING
-// 563 off, 47 opcode runs out of place (the same 0x180 frame, every stack
-// slot the original's): registers and which stack addresses are kept in
-// saved registers. The original keeps &d, the pivot and r.t in saved
-// registers where this has &r and &rc (case 0, the default); in cases 1
-// and 2 it keeps the turn matrix's address (shared by the quaternion's
-// matrix and the spin's, the same slot) where this recomputes it. The spin's
-// sum loads the old spin's x and y before the angles' copy and stores after
-// all three adds. The struct copies take $t2-$t5 where this has $t1-$t4.
-// What placed the frame: the spin as an inline writing through a pointer
-// (SpinM18: its frame, then one copy into r), the pivot's two blocks as a
-// macro (so d and n share a slot), the angles returned by value, and the
-// angle's divisor by hand (k * 2500 / 25 with k = 2500 first).
 extern "C" {
 void func_80035904(Shape18 *o);
-}
-
-// a += b
-static inline void SAdd18(SVECTOR *a, SVECTOR *b) {
-    int x = a->vx + b->vx;
-    int y = a->vy + b->vy;
-    int z = a->vz + b->vz;
-
-    a->vx = x;
-    a->vy = y;
-    a->vz = z;
-}
-
-// out = m v, without and with its translation
-static inline Vector3 *Apply18v(Vector3 *out, MATRIX *m, Vector3 *v) {
-    VecRotate(m, v, out);
-    return out;
-}
-
-static inline Vector3 *ApplyR18(Vector3 *out, MATRIX *m, Vector3 *v) {
-    VecAdd(Apply18v(out, m, v), (Vector3 *)m->t);
-    return out;
 }
 
 // The shape's spin as a rotation into r. Group D74: as an inline, &r is built again at the call
@@ -338,24 +303,6 @@ static inline void Turn0_18(Shape18 *o, MATRIX *r, Vector3 *d, Vector3 *rc, Vect
     o->m_60 = n;
 }
 
-// The shape turned by r about c (a macro: its blocks' locals are freed
-// and reused as the original's)
-#define PIVOT18(o, r, c) \
-    { \
-        Vector3 d, rc; \
-\
-        VecSubTo(&d, c, ApplyR18(&rc, &r, c)); \
-        VecCopyL18((Vector3 *)r.t, &d); \
-    } \
-    { \
-        MATRIX n; \
-\
-        MatMul(&r, &o->m_60, &n); \
-        VecRotateGte((Vector3 *)o->m_60.t, (Vector3 *)n.t); \
-        VecAdd((Vector3 *)n.t, (Vector3 *)r.t); \
-        o->m_60 = n; \
-    }
-
 // The shape's spin as a matrix
 static inline void SpinM18(MATRIX *d, Shape18 *o) {
     MATRIX r;
@@ -365,24 +312,38 @@ static inline void SpinM18(MATRIX *d, Shape18 *o) {
     *d = r;
 }
 
-// The angles of a turn
-static inline SVECTOR Angles18(MATRIX *m) {
-    SVECTOR w;
-
-    MatAnglesXYZ(m, &w);
-    return w;
-}
-
 // The shape's spin given a turn by q
 static inline void Kick18(Shape18 *o, Quaternion *q, MATRIX *m) {
     QuatMatrix(q, m);
     o->m_08.vx *= 3;
     o->m_08.vy *= 3;
     o->m_08.vz *= 3;
+    // The angles added in. Group D74b: the spin's x and y read through a (set after the call)
+    // between the call and the angles' copy, z first after it: the original's loads, ahead of the
+    // copy, and its stores after all three adds. Through an a += b inline taking &d, d's address
+    // was that inline's argument copy, and CSE reused it for the pivot's d (the same slot), whose
+    // saved register then was set here.
     {
-        SVECTOR d = Angles18(m);
+        SVECTOR d;
+        SVECTOR *a;
+        int x, y, z;
 
-        SAdd18(&o->m_08, &d);
+        {
+            SVECTOR w;
+
+            MatAnglesXYZ(m, &w);
+            a = &o->m_08;
+            x = a->vx;
+            y = a->vy;
+            d = w;
+        }
+        z = a->vz;
+        x += d.vx;
+        y += d.vy;
+        z += d.vz;
+        a->vx = x;
+        a->vy = y;
+        a->vz = z;
     }
     o->m_08.vx = o->m_08.vx >> 2;
     o->m_08.vy = o->m_08.vy >> 2;
@@ -392,7 +353,7 @@ static inline void Kick18(Shape18 *o, Quaternion *q, MATRIX *m) {
 // The pivot's two halves (the default case's): r.t = c - (r c), returning &r.t; then the shape
 // turned by r. Group D74: called in two blocks of the case, so d and n share a slot, with d's
 // address passed again as dv and r.t's kept from the first to the second (both in saved
-// registers, as the original's; through the PIVOT18 macro neither is).
+// registers, as the original's; through a macro neither is).
 static inline Vector3 *PivA18(MATRIX *r, Vector3 *c, Vector3 *d, Vector3 *rc, Vector3 *dv) {
     Vector3 *t;
 
@@ -412,6 +373,20 @@ static inline void PivB18(Shape18 *o, MATRIX *r, MATRIX *n, Vector3 *t) {
     o->m_60 = *n;
 }
 
+// The first half of the pivot about pts[0]'s contact point (cases 1 and 2, r.t already zeroed by
+// SpinM18). Group D74b: the point's address written at each use, so it's read again from pts[0]
+// each time, as the original's (a parameter of its own is kept in a register).
+static inline Vector3 *PivS18(MATRIX *r, Pt18 **p, Vector3 *d, Vector3 *rc, Vector3 *dv) {
+    Vector3 *t;
+
+    VecRotate(r, &p[0]->m_10, rc);
+    t = (Vector3 *)r->t;
+    VecAdd(rc, t);
+    VecSubTo(dv, &p[0]->m_10, rc);
+    VecCopyL18(t, d);
+    return t;
+}
+
 // One frame of the shape's flight against the ground its points touch
 // Group X2: the kick's matrix and the friction vector passed through block-local pointers (131 ->
 // 123 aligned).
@@ -426,6 +401,11 @@ static inline void PivB18(Shape18 *o, MATRIX *r, MATRIX *n, Vector3 *t) {
 // case's pivot through PivA18/PivB18; the product k * 2500 kept in k; the tail's four vector
 // addresses through pointers set at its top and the translation's copies through &o->m_60 (all
 // in saved registers, as the original's). Left: cases 1 and 2.
+// Group D74b (72 -> 0 aligned, matched): cases 1 and 2's pivot through PivS18/PivB18 in two blocks
+// (d's and rc's addresses set in the case: in saved registers, as the original's), case 2's kick
+// through a block-local pointer to r (r's address kept from QuatMatrix to MatMul), the spin's sum
+// as Kick18's comment says, and each angle's last steps in one expression (case 2's in the call's
+// argument, case 1's divisor after the product's shift): their registers.
 void func_80035904(Shape18 *o) {
     Pt18 *pts[20];
     Vector3 nrm;
@@ -527,16 +507,34 @@ void func_80035904(Shape18 *o) {
 
                 VecCrossFix(&f, &e, &a);
                 VecNormalize(&f);
-                k = VecDotFix(&f, &vel) * 0x66 >> 12;
-                k <<= 12;
-                k = (k / ((pts[0]->m_28 + pts[1]->m_28) >> 1) << 12) / 12868;
-                QuatFromAxis(&q, &e, (short)(0x1000 - (k & 0xFFF)));
+                k = VecDotFix(&f, &vel) * 0x66 >> 12 << 12;
+                QuatFromAxis(
+                    &q, &e,
+                    (short)(0x1000 -
+                            ((k / ((pts[0]->m_28 + pts[1]->m_28) >> 1) << 12) / 12868 & 0xFFF)));
                 {
                     MATRIX r;
+                    Vector3 *t;
 
-                    Kick18(o, &q, &r);
+                    {
+                        MATRIX *pr = &r;
+
+                        Kick18(o, &q, pr);
+                    }
                     SpinM18(&r, o);
-                    PIVOT18(o, r, &pts[0]->m_10);
+                    {
+                        Vector3 d, rc;
+
+                        Vector3 *dw = &d;
+                        Vector3 *pc = &rc;
+
+                        t = PivS18(&r, pts, &d, pc, dw);
+                    }
+                    {
+                        MATRIX n;
+
+                        PivB18(o, &r, &n, t);
+                    }
                 }
                 pts[0]->m_00 = 0;
                 pts[1]->m_00 = 0;
@@ -563,13 +561,15 @@ void func_80035904(Shape18 *o) {
         VecNormalize(&t);
         sp = &o->m_50;
         k = VecDotFix(sp, &t) * 0x66 >> 12 << 12;
-        k = (k / pts[0]->m_28 << 12) / 12868;
+        k /= pts[0]->m_28;
+        k = (k << 12) / 12868;
         if (k > 0x1000) {
             k = 0x1000;
         }
         QuatFromAxis(&q, &ax, (short)k);
         {
             MATRIX r;
+            Vector3 *t;
 
             {
                 MATRIX *pr = &r;
@@ -577,7 +577,18 @@ void func_80035904(Shape18 *o) {
                 Kick18(o, &q, pr);
             }
             SpinM18(&r, o);
-            PIVOT18(o, r, &pts[0]->m_10);
+            {
+                Vector3 d, rc;
+
+                Vector3 *dw = &d;
+
+                t = PivS18(&r, pts, &d, &rc, dw);
+            }
+            {
+                MATRIX n;
+
+                PivB18(o, &r, &n, t);
+            }
         }
         pts[0]->m_00 = 0;
         break;
@@ -696,9 +707,6 @@ void func_80035904(Shape18 *o) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_18", func_80035904);
-#endif
 
 void func_8003674C(Shape18 *o) {
     Vector3 t;
