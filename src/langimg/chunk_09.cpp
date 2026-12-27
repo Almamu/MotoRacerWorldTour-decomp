@@ -66,12 +66,6 @@ struct PoseInput {
 void MatRotationSV_08(MATRIX *a, SVECTOR *v);
 void PosFromVec_08(SVECTOR *out, Vector3 *in);
 Vector3 *VecPerpY(Vector3 *out, Vector3 *in);
-void VecTurnSide(Vector3 *v, int shift, int a, int b);
-void VecTurnLimited(Vector3 *v, int shift, int a, int as, int b, int bs, int c, int cs);
-int VecCrossYShift(Vector3 *a, Vector3 *b, int s);
-void PlaneY(Vector3 *v, Vector3 n);
-void PlaneY26(Vector3 *v, Vector3 n);
-void VecScaleToLength(Vector3 *v, int len, int shift);
 }
 
 // What a pose's angles (anim.h's Pose::m_angles) point at, for RiderAnimFromInput: its
@@ -129,8 +123,6 @@ static inline void VecLoad08(Vector3 *d, Vector3 *s) {
     d->vy = y;
     d->vz = z;
 }
-
-extern "C" {}
 
 // The joint's position turned by the bike's angles (without the lean),
 // then back by all three
@@ -373,18 +365,9 @@ u32 MotorTorque(Motor *m, int x) {
 
 extern "C" {
 int ratan2(long y, long x);
-void MotoMatrixFromAngles(CobjetMotoHumain *b);
-void MotoFrameStart(CobjetMotoHumain *b);
-void MotoUpdateAngles(CobjetMotoHumain *b);
-void MotoTurnReset(CobjetMotoHumain *b);
 void func_80062FB4(CobjetMotoHumain *b);
-void MotoSetForwardSpeed(CobjetMotoHumain *b, int v);
 void MotoReset(CobjetMotoHumain *b);
 void MotoPlaceWheels_own(CobjetMotoHumain *b, MotoState *m) asm("MotoPlaceWheels");
-void MotoResetSuspension(CobjetMotoHumain *b);
-void MotoControlsStep(CobjetMotoHumain *b);
-void MotoUpdateAngles(CobjetMotoHumain *b);
-void MotoTyreWear(CobjetMotoHumain *b);
 // chunk_17's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
 void MatRotationSV_17_own(MATRIX *m, SVECTOR *rot) asm("MatRotationSV_17");
 // The same, declared void where MotoMatrixFromAngles calls it (as its caller saw it)
@@ -1355,28 +1338,10 @@ struct Placed {
 
 int MotoHitWall(CobjetMotoHumain *b, int front, int back, Vector3 n0, Vector3 n1, Vector3 p0,
                 Vector3 p1, int k);
-void MotoSpinStep(CobjetMotoHumain *b);
 void MotoCrash(CobjetMotoHumain *b, SVECTOR *v);
-void MotoCrashedStep(CobjetMotoHumain *b);
 void MotoPutBack(CobjetMotoHumain *b);
 void MotoPlaceWheels(CobjetMotoHumain *b, Placed *p);
-int MotoDriveForce(CobjetMotoHumain *b);
-int MotoEngineTorque(CobjetMotoHumain *b, int x);
-int MotoEngineSpeedAt(CobjetMotoHumain *b, int x);
-int MotoWheelSpeedAt(CobjetMotoHumain *b, int x);
-void MotoClutchStep(CobjetMotoHumain *b);
-void MotoGearboxStep(CobjetMotoHumain *b);
-void MotoLimitDrive(CobjetMotoHumain *b, short *ratio);
-void MotoEngineSpeedStep(CobjetMotoHumain *b);
-int MotoShiftUp(CobjetMotoHumain *b);
-int MotoShiftDown(CobjetMotoHumain *b);
-int MotoInNeutral(CobjetMotoHumain *b);
-void MotoEngageClutch(CobjetMotoHumain *b);
-void MotoMatchEngineSpeed(CobjetMotoHumain *b);
 int MotoForwardSpeed_own(CobjetMotoHumain *b, int a) asm("MotoForwardSpeed");
-void MotoImpactSpin(CobjetMotoHumain *b, Vector3 *dir, int turn);
-int VecCrossYShift(Vector3 *a, Vector3 *b, int s);
-void MotoUpdateSpeed(CobjetMotoHumain *b);
 void func_800630D8(CobjetMotoHumain *b);
 // d = s / k (returns d; declared void as this file saw it)
 // VecSubTo (a - b) as this file's original saw it: returning nothing
@@ -2298,34 +2263,14 @@ void MotoLimitDrive(CobjetMotoHumain *b, short *ratio) {
  * (docs/matching/issue-12-langimg-chunk11.md). */
 
 extern "C" {
-void MotoAirDrag(CobjetMotoHumain *b);
-void MotoControlsStep(CobjetMotoHumain *b);
 extern int gGameMode;
 extern int D_800D5F30;
-void MotoSimpleDrive(CobjetMotoHumain *b, int x, int y);
 int MotoForwardSpeed_11(CobjetMotoHumain *b, MotoState *m) asm("MotoForwardSpeed");
-int MotoWheelSpeedAt(CobjetMotoHumain *b, int x);
-int MotoShiftUp(CobjetMotoHumain *b);
-int MotoShiftDown(CobjetMotoHumain *b);
-void MotoMatchEngineSpeed(CobjetMotoHumain *b);
-void MotoGearbox(CobjetMotoHumain *b);
-void PlaneY(Vector3 *v, Vector3 n);
-void VecScaleToLength(Vector3 *v, int len, int shift);
-void MotoSpeedTimers(CobjetMotoHumain *b);
 void *memcpy(void *d, const void *s, unsigned int n);
 extern int D_800D4798_la __asm__(
     "D_800D4798"); // the text shown, declared small: its address built at each use
 void func_80054744(CModuleMr3 *g, char *s, int t, int i, int a, int c, int d);
 char *strcpy(char *d, const char *s);
-void MotoDriveStep(CobjetMotoHumain *b, int x, int y);
-void MotoGearboxStep(CobjetMotoHumain *b);
-void MotoEngineSpeedStep(CobjetMotoHumain *b);
-void MotoClutchStep(CobjetMotoHumain *b);
-int MotoInNeutral(CobjetMotoHumain *b);
-void MotoEngageClutch(CobjetMotoHumain *b);
-int MotoDriveForce(CobjetMotoHumain *b);
-void MotoLimitDrive(CobjetMotoHumain *b, short *ratio);
-void PlaneY26(Vector3 *v, Vector3 n);
 int sprintf(char *s, const char *f, ...);
 }
 
@@ -3139,19 +3084,12 @@ void MotoAirDrag(CobjetMotoHumain *b) {
  * (docs/matching/issue-13-langimg-chunk12.md). */
 
 extern "C" {
-void MotoSlipstream(CobjetMotoHumain *b, CobjetMotoHumain *o, int again);
 int abs(int x);
-void MotoMove(CobjetMotoHumain *b);
-extern int gGameMode;
-extern int D_800D5F30;
-void MotoResetSuspension(CobjetMotoHumain *b);
 // VecSubTo (a - b) as this file's original saw it: returning nothing.
 // The definition (chunk_68) returns d; declared so, MotoMove's last
 // copy gets its registers swapped.
-void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
 void VecPerpY_12(Vector3 *out, Vector3 *in) asm(
     "VecPerpY"); // returns out (chunk_08), declared void as this file saw it
-void VecScaleToLength(Vector3 *v, int len, int shift);
 }
 
 #define IABS(x) ((x) < 0 ? -(x) : (x))
@@ -3212,29 +3150,14 @@ void MotoSlipstream(CobjetMotoHumain *b, CobjetMotoHumain *o, int again) {
  * reads of the motor are written as the original's (below). */
 
 extern "C" {
-void MotoSlipstream(CobjetMotoHumain *b, CobjetMotoHumain *o, int again);
-void MotoGroundDrag(CobjetMotoHumain *b);
 void func_8002A260(void);
 int MotoForwardSpeed_12b(CobjetMotoHumain *b, MotoState *m) asm("MotoForwardSpeed");
-int abs(int x);
-void MotoTurnMove(CobjetMotoHumain *b, Vector3 *v);
-void MotoMove(CobjetMotoHumain *b);
-void MotoAirPitch(CobjetMotoHumain *b, int steer, int f);
-void MotoSprings(CobjetMotoHumain *b);
-void MotoSuspensionTravel(CobjetMotoHumain *b, int front);
-extern int gGameMode;
-extern int D_800D5F30;
 void MotoSteer(CobjetMotoHumain *b);
-void MotoResetSuspension(CobjetMotoHumain *b);
-void MotoGroundForce(CobjetMotoHumain *b);
-void MotoTurn(CobjetMotoHumain *b);
 // VecSubTo (a - b) as this file's original saw it: returning nothing.
 // The definition (chunk_68) returns d; declared so, MotoMove's last
 // copy gets its registers swapped.
-void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
 void VecPerpY_12b(Vector3 *out, Vector3 *in) asm(
     "VecPerpY"); // returns out (chunk_08), declared void as this file saw it
-void VecScaleToLength(Vector3 *v, int len, int shift);
 }
 
 #define IABS(x) ((x) < 0 ? -(x) : (x))
@@ -3433,39 +3356,17 @@ done:
 
 /* The old chunk_12c (to chunk_17's head) */
 
-// Codegen: these match only declared void (their results unused;
-// vecmath.h returns the vector)
-void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
-
 /* chunk_12 from func_8002A260 on (docs/matching/issue-13-langimg-chunk12.md). */
 
 extern "C" {
-void MotoSlipstream(CobjetMotoHumain *b, CobjetMotoHumain *o, int again);
-void MotoGroundDrag(CobjetMotoHumain *b);
-void func_8002A260(void);
-int MotoForwardSpeed(CobjetMotoHumain *b, MotoState *m);
-int abs(int x);
-void MotoTurnMove(CobjetMotoHumain *b, Vector3 *v);
-void MotoMove(CobjetMotoHumain *b);
-void MotoAirPitch(CobjetMotoHumain *b, int steer, int f);
-void MotoSprings(CobjetMotoHumain *b);
-void MotoSuspensionTravel(CobjetMotoHumain *b, int front);
-extern int gGameMode;
-extern int D_800D5F30;
 void MotoPlaceWheels_12c(CobjetMotoHumain *b, MotoState *m) asm("MotoPlaceWheels");
-void MotoSteer(CobjetMotoHumain *b);
-void MotoResetSuspension(CobjetMotoHumain *b);
-void MotoGroundForce(CobjetMotoHumain *b);
 void MotoSteerAnalog_own(CobjetMotoHumain *b) asm("MotoSteerAnalog");
 void MotoSteerDigital_own(CobjetMotoHumain *b) asm("MotoSteerDigital");
-void MotoTurn(CobjetMotoHumain *b);
 // VecSubTo (a - b) as this file's original saw it: returning nothing.
 // The definition (chunk_68) returns d; declared so, MotoMove's last
 // copy gets its registers swapped.
-void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
 void VecPerpY_12c(Vector3 *out, Vector3 *in) asm(
     "VecPerpY"); // returns out (chunk_08), declared void as this file saw it
-void VecScaleToLength(Vector3 *v, int len, int shift);
 }
 
 #define IABS(x) ((x) < 0 ? -(x) : (x))
@@ -3983,17 +3884,8 @@ void MotoSuspensionTravel(CobjetMotoHumain *b, int front) {
  * (docs/matching/issue-14-langimg-chunk13.md). */
 
 extern "C" {
-void VecScaleToLength(Vector3 *v, int len, int shift);
 
-int MotoFollowGround(CobjetMotoHumain *b, Vector3 *v, Vector3 n, int k, int f);
-int MotoGroundAt(CobjetMotoHumain *b, CollPos *g, Vector3 *p, Vector3 *n, int y, int f);
-int MotoFollowGround1(CobjetMotoHumain *b, Vector3 *v, Vector3 n);
-void func_8002D3C0(CobjetMotoHumain *b, int a, int c);
-void MotoGroundContacts(CobjetMotoHumain *b, Vector3 *p0, Vector3 *n0, Vector3 *p1, Vector3 *n1);
 int func_80063A04(CobjetMotoHumain *b);
-int MotoForwardSpeed(CobjetMotoHumain *b, MotoState *m);
-void MotoUpdateSpeed(CobjetMotoHumain *b);
-void MotoSuspensionTravel(CobjetMotoHumain *b, int front);
 }
 
 static inline void VecCopyL_13(Vector3 *d, Vector3 *s) {
@@ -4040,9 +3932,6 @@ int MotoGroundAt(CobjetMotoHumain *b, CollPos *g, Vector3 *p, Vector3 *n, int y,
 
 // Called for their side effect; declared void so $v0 is free around them
 void VecNegToV(Vector3 *d, Vector3 *s) __asm__("VecNegTo");
-void VecDivToV(Vector3 *d, Vector3 *s, int k) __asm__("VecDivTo");
-void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
-void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
 /* The bike's wheels on the ground (from chunk_38): the front and back
  * contacts' points (pf, pb) and normals (nf, nb), each taken when its
  * normal points up. On a bike (not kind 3) moving or on the ground with
@@ -4840,20 +4729,11 @@ void func_8002D3C0(CobjetMotoHumain *b, int a, int c) {
 
 /* The old chunk_14 (docs/source_files.md) */
 
-// Codegen: these match only declared void (their results unused;
-// vecmath.h returns the vector)
-void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
-
 /* The game's code built with GCC 2.91.66: more of the bike
  * (docs/matching/issue-15-langimg-chunk14.md). */
 
 extern "C" {
-void VecScaleToLength(Vector3 *v, int len, int shift);
-void PlaneY(Vector3 *v, Vector3 n);
 Vector3 *VecPerpY_14(Vector3 *out, Vector3 *in) asm("VecPerpY");
-void VecTurnSide(Vector3 *v, int shift, int a, int b);
-int abs(int x);
-int sprintf(char *s, const char *f, ...);
 void HudListRemoveId(void *c, int id);
 // A line of text shown for a while (chunk_44's)
 struct Text14 {
@@ -4874,26 +4754,10 @@ struct Opts14 {
 };
 extern Opts14 *gGameStatePtr;
 extern void *gHud;
-extern int gGameMode;
 extern char D_800D4798; // the sign, then the text
 
-void MotoShowLandingSpeed(CobjetMotoHumain *b, int v);
-void MotoLanding(CobjetMotoHumain *b, int a1, int a2);
-void MotoUpdateSpeed(CobjetMotoHumain *b);
-int MotoFollowGround(CobjetMotoHumain *b, Vector3 *v, Vector3 n, int k, int f);
-int MotoFollowGround1(CobjetMotoHumain *b, Vector3 *v, Vector3 n);
-void func_8002D3C0(CobjetMotoHumain *b, int a, int c);
-int func_80063A04(CobjetMotoHumain *b);
 int func_80063A30(CobjetMotoHumain *b);
 int func_80051578(RaceEntry *o);
-extern int D_800D5F30;
-int MotoForwardSpeed(CobjetMotoHumain *b, MotoState *m);
-void MotoSetForwardSpeed(CobjetMotoHumain *b, int v);
-void func_8002E7EC(CobjetMotoHumain *b);
-void MotoGroundAxes(CobjetMotoHumain *b, Vector3 *a, Vector3 *c);
-void func_8002E984(CobjetMotoHumain *b, int *p, int k);
-void MotoVelocityStep(CobjetMotoHumain *b);
-void MotoAccelPitch(CobjetMotoHumain *b);
 }
 
 static inline void VecCopyL_14(Vector3 *d, Vector3 *s) {
@@ -5633,35 +5497,15 @@ VtEntry gMotoHumainVtable_def[3] __asm__("_vt.16CobjetMotoHumain") = {
 
 /* The old chunk_15 (docs/source_files.md) */
 
-// Codegen: these match only declared void (their results unused;
-// vecmath.h returns the vector)
-void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
-
 /* The game's code built with GCC 2.91.66: more of the bike
  * (docs/matching/issue-16-langimg-chunk15.md). */
 
 extern "C" {
-void VecScaleToLength(Vector3 *v, int len, int shift);
-void MotoUpdateSpeed(CobjetMotoHumain *b);
-int func_80063A04(CobjetMotoHumain *b);
-int func_80063A30(CobjetMotoHumain *b);
 extern int gGameTrack;
-int abs(int x);
 void MotoImpactSpin_12c(CobjetMotoHumain *b, int a, int c) asm("MotoImpactSpin");
 
-void MotoSuspensionPitch(CobjetMotoHumain *b);
 void func_8002FF34(void);
-void MotoSurfaceGrip(CobjetMotoHumain *b);
-void MotoSteerAnalog(CobjetMotoHumain *b, int x, int f);
-int MotoWobble(CobjetMotoHumain *b);
-void MotoSteerDigital(CobjetMotoHumain *b, int x, int f);
-void MotoLeanStep(CobjetMotoHumain *b);
-void MotoPitchStep(CobjetMotoHumain *b);
-void MotoLimitStep(CobjetMotoHumain *b);
 void MotoSetHitVelocity(CobjetMotoHumain *b, Vector3 *p, int f);
-void MotoSetFrameTime(CobjetMotoHumain *b, short v);
-int MotoOffRoad(CobjetMotoHumain *b);
-void MotoTurnReset(CobjetMotoHumain *b);
 }
 
 // The rider's model: its parts' angles and the body's offset
@@ -5684,7 +5528,6 @@ struct Rider15 {
 
 extern "C" {
 void MotoPoseParts(CobjetMotoHumain *b, Rider15 *r, int draw);
-int MotoForwardSpeed(CobjetMotoHumain *b, MotoState *m);
 }
 
 // Radians in 4.12 to the game's angle units
@@ -6521,20 +6364,7 @@ void MotoSteerDigital(CobjetMotoHumain *b, int x, int f) {
  * (docs/matching/issue-17-langimg-chunk16.md). */
 
 extern "C" {
-void MotoUpdateSpeed(CobjetMotoHumain *b);
-void func_800630D8(CobjetMotoHumain *b);
 void func_80063848(CobjetMotoHumain *b, CobjetMotoHumain *s);
-
-int abs(int x);
-int MotoEngineSoundRange(CobjetMotoHumain *b);
-int MotoWobble(CobjetMotoHumain *b);
-void MotoTurn(CobjetMotoHumain *b);
-void VecTurnSide(Vector3 *v, int shift, int a, int b);
-void VecScaleToLength(Vector3 *v, int len, int shift);
-void MotoTyreWear(CobjetMotoHumain *b);
-void MotoPlaceAt(CobjetMotoHumain *b, Vector3 *p, SVECTOR *r);
-int MotoShouldShiftUp(CobjetMotoHumain *b);
-void MotoPlaceFrom(CobjetMotoHumain *b, CobjetMotoHumain *s);
 }
 
 static inline void VecCopyL_16(Vector3 *d, Vector3 *s) {
@@ -6587,7 +6417,6 @@ static inline void LinkCopy(RacePos *d, RacePos *s) {
 /* The bike's velocity blended toward its heading and slowed, then the
  * values at 0x39C, m_yawStep, m_yaw and 0xCC set from the speed, the slide
  * and the motor's tables. */
-void VecNegToV(Vector3 *d, Vector3 *s) __asm__("VecNegTo");
 void func_80022D20_void(Vector3 *out, Vector3 *in) __asm__("VecPerpY_12c");
 /* The turn (MotoSteer): m_turnDir turned by the steering's force (the
  * motor's m_124/m_126 by the speed, less in the air or on one wheel, and
@@ -7306,28 +7135,12 @@ void MotoPlaceFrom(CobjetMotoHumain *b, CobjetMotoHumain *s) {
 
 /* chunk_17's head, to MatRotationSV_17, this file's deferred inline (docs/source_files.md) */
 
-// Codegen: CrashBodyStart matches only with this declared void (its result
-// unused; vecmath.h's returns m)
-
-/* The bike's object updated from its physics (bike.h), the cockpit view (cockpit.h), the
- * track's visibility sections (trackvis.h) and the crash's body set up on chunk_18's shapes
- * (docs/matching/issue-18-langimg-chunk17.md). */
+/* The bike's object updated from its physics (bike.h;
+ * docs/matching/issue-18-langimg-chunk17.md). */
 
 extern "C" {
-/* The overheat light's frames (cockpit.h), the file's data (0x800C4D78) */
-
-// Two words copied together
-
-// Eight words copied together
-
-// A pointer to member's three parts
-
 // this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
 void MatRotationSV_17(void *a, SVECTOR *v);
-// this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
-int func_80063A30(CobjetMotoHumain *b);
-// cobjet.h's D_800CBCA0 (an int there) as the sprite it is here
-// The clut, read as an array: its high half then has a register of its own (lui $v0, lw $a2)
 }
 
 static inline void VecCopyL17(Vector3 *d, Vector3 *s) {
@@ -7338,11 +7151,6 @@ static inline void VecCopyL17(Vector3 *d, Vector3 *s) {
     d->vx = x;
     d->vy = y;
     d->vz = z;
-}
-
-// A racer's bike, the cockpit's
-static inline CobjetMotoHumain *CockpitBike(RaceEntry *e) {
-    return (CobjetMotoHumain *)e->m_bike;
 }
 
 extern "C" {
