@@ -525,3 +525,23 @@ references so it ranks over the PRE temporary.
 - The back spring's setups read through `m0` (`m0->m_config.m_setups[
   m0->m_setup]`, with `m_16C` through `m` or `m0`): no change (148). Copy
   propagation has already made them the same pseudo.
+
+## Group D82 (tries, nothing kept)
+
+`MotoSuspensionPitch` (107 aligned, unchanged). #1158's lever (an
+`OPAQUE` on the PRE source, so copy propagation can't fold PRE's copy
+back into it): `Motor *m = b->m_motor;`, `d` from `m->m_14C`, then
+`OPAQUE(m);` (match.h; chunk_15 doesn't include it yet), and the reads
+the original makes through the copy (the mass, `w`'s `m_14E`, the back
+spring's `m_E4`/`m_EC`/`m_A8`/`m_16C`, the inner `MULSHIFT`'s `m_14E`)
+written as `b->m_motor->`. With the asm after the clamp (before the
+next-state test) and all four groups, the top is the original's: the
+load in one register, PRE's copy made in the clamp test's delay slot
+(`addu $t5, $t0, $zero`), and the mass and `w` read through the copy.
+But the load is `$t0` (the original's `$t2`), `b` is `$t2` (the
+original's `$t1`), only `$s0` is saved (the original also saves `$s1`),
+and the function is 430 built for 432: 159 aligned. A grid of the
+asm's place (after `d`, after the clamp) by which of the four groups
+go through `b->m_motor` (16 variants) ranged from 112 to 180. The
+torque's `m_14E` through `m` as well: 175-180. None got back to 107.
+

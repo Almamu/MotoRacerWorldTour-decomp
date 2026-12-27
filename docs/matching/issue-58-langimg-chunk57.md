@@ -1323,3 +1323,23 @@ Left: side's read (the original's before the colour's test), the first
 arm's `a & 0xFFFF` tied to `a`'s `$a0` (the original's in `$a1`, with
 `y << 16` in `$a0`) and so its two halves' registers and order, and the
 second arm's `x` (`$a2` for `$t1`) and the order of its last stores.
+
+## Group D82 (tries, nothing kept)
+
+`func_8008388C` (11 aligned, unchanged). #1158's `OPAQUE` on the c arm's
+half width, to keep its shift out of the first `do` (D68: sched1 puts the
+set-once shift last before the second `do`):
+- `hw = tw; OPAQUE(hw);` in the first `do` and `w->m_28 - (hw >> 1)` in
+  the 0x10 store: 19 aligned, 113 built.
+- The same two lines in the second `do`, right before the 0x10 store:
+  14 aligned, 111 built.
+- `hw = tw >> 1; OPAQUE(hw);` in its current place: 47.
+
+What blocks it is still D68's: the second `do`'s loop note makes the
+0x28 load (the first insn after the note) a sched barrier. The 0x10
+store's sum can't be scheduled above that load, so it can't come out as
+the original's early copy of the row. chunk_69's and chunk_52's matches
+(issue-70, issue-53, group D82) used the same barrier fact the other way
+round: removing a `do` cleared it. Here the `do`s are what make loop.c's
+row copies.
+
