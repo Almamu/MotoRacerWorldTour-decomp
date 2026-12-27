@@ -898,3 +898,30 @@ own: 26 aligned) and split a shift (`(uv >> 15) >> 1`, noise).
 nothing to work on: our loads and stores of `gPacketNext`, `gOt` and
 the rest are the original's. What is left is the top block's order
 (D67) and one `addiu $s1, $sp, 0x10` placed after the GTE writes.
+
+## Group D97 (tries, nothing kept)
+
+`AnimDrawKind1` (10 aligned, 643 built, unchanged). I tried
+`AnimDrawKind0`'s top-block recipes here (chunk_62 groups D80-D97):
+
+- **`AnimDrawKind0`'s shift** (`sc = 0x1000; sc <<= k;`, or through a
+  block-local `ks`) in place of the `do` around `sc`: 644-645 built
+  (43-57 aligned), with or without the `do` around `last = ng`. `k` then
+  takes `$a3` and `c` takes `$a1` (the original's `$a2` and `$a0`).
+- **The `0x3F0` store moved after the `do`**, so that it sits in sched1's
+  second region with the statements the original schedules before it.
+  After `last -= 1;`, reload's rotation is the original's (`chans` `$t8`,
+  `ng` `$t9`, `pts` `$t5`, `last` `$t8`). But `ng`'s load then has a
+  `nop` before its spill store, and `last`'s `addiu` and `i`'s `addu`
+  stay below the store: 644 built, 13 aligned. After `i = c + last;`:
+  16 aligned. Just before the `0x3F4` store: 37 aligned (644 built each).
+- **`chans` held at the top of the block.** `KEEP_LIVE(chans)` right after
+  its load, with the `do` around `last = ng` dropped, is a barrier: sched1
+  keeps `chans` first, as the original does (643 built). But `last` then
+  takes `$t5` and `pts` takes `$t8`, swapped (18 aligned). It stays 18 with
+  `pts` loaded before `ng` and with `last = ng - 1;` in one statement. A
+  `do` around the `chans` load instead: 644 built (30-32 aligned).
+
+The lead is still D67's: the original's top block has no region cut. Its
+reload rotation must come from sched1's own order of the `chans`, `ng`,
+`last` and `pts` sets.
