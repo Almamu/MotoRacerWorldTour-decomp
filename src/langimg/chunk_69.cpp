@@ -891,12 +891,12 @@ void MenuStartCheatKey(Key69 *it, Who69 *w, ScenePlayer *c) {
         int hi = 0xFFFFFF;
         SceneLayer *f = &o->m_layer;
 
-        o->m_layer.m_from[1] = hi;
-        o->m_layer.m_from[2] = hi;
-        o->m_layer.m_from[0] = lo;
-        o->m_layer.m_from[3] = lo;
-        f->m_54 = 500;
-        f->m_58 = 0;
+        o->m_layer.m_from[1].w = hi;
+        o->m_layer.m_from[2].w = hi;
+        o->m_layer.m_from[0].w = lo;
+        o->m_layer.m_from[3].w = lo;
+        f->m_fadeTime = 500;
+        f->m_fade = 0;
         SfxPlay(6, 127);
     }
 }

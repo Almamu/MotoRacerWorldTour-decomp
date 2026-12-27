@@ -2708,13 +2708,6 @@ void AnimChannelBounds(Anim *a, int i, Vector3 *lo, Vector3 *hi, int pose) {
 
 /* Animation tables and their channels (docs/matching/issue-65-langimg-chunk64.md). */
 
-extern "C" {
-void func_8008D0CC(PosePosition *d, PosePosition *s, int n);
-void func_8008D0FC(PosePosition *d, int n);
-void func_8008D120(PoseAngles *d, PoseAngles *s, int n);
-void func_8008D148(PoseAngles *d, int n);
-}
-
 /* The channels posed in the model's order under a root matrix: each one's
  * matrix from its part (or its own at 0x10), placed by its parent's. */
 // A part's rotation: the four loads first, then the three sums (the scratch
@@ -2910,7 +2903,7 @@ void PoseCopy(void *dp, void *sp) {
     int i;
 
     if (s->m_posCount == -1) {
-        func_8008D0CC(d->m_positions, s->m_positions, (s8)s->m_count);
+        PosePositionsCopy(d->m_positions, s->m_positions, (s8)s->m_count);
     } else {
         for (i = 0; i < (s8)s->m_count; i++) {
             PosePosition *e = PoseGetPosition(s, i);
@@ -2925,15 +2918,15 @@ void PoseCopy(void *dp, void *sp) {
         }
     }
     if (s->m_angleCount == -1) {
-        func_8008D120(d->m_angles, s->m_angles, (s8)s->m_count);
+        PoseAnglesCopy(d->m_angles, s->m_angles, (s8)s->m_count);
     } else {
         for (i = 0; i < (s8)s->m_count; i++) {
             d->m_angles[i] = *PoseGetAngles(s, i);
         }
     }
     if ((s8)d->m_count != (s8)s->m_count) {
-        func_8008D0FC(d->m_positions + (s8)s->m_count, (s8)d->m_count - (s8)s->m_count);
-        func_8008D148(d->m_angles + (s8)s->m_count, (s8)d->m_count - (s8)s->m_count);
+        PosePositionsClear(d->m_positions + (s8)s->m_count, (s8)d->m_count - (s8)s->m_count);
+        PoseAnglesClear(d->m_angles + (s8)s->m_count, (s8)d->m_count - (s8)s->m_count);
     }
 }
 

@@ -133,23 +133,32 @@ struct ScenePage {
 // of m_flat compiles to a mask, and the original shifts
 #define PAGE_WORD_2C(p) (((u32 *)&(p)->m_fog)[1])
 
-// chunk_61's layer (its Zone61, 0x70 bytes): its scroll, and four colours faded
-// from one set to another
+// A colour of the layer: its word (a GPU packet's) or its bytes
+union SceneLayerColour {
+    int w;
+    u8 c[4];
+};
+
+// The scene's layer behind it (0x70 bytes; chunk_61c's functions): four tiled
+// images scrolled (mode 1), or a grid of quads in four colours faded from one
+// set to another (2 and 3), and the scroll
 struct SceneLayer {
-    int m_00; // 0 off, 1 fixed, or fading
-    int m_04;
-    int m_08, m_0C;
-    u8 m_10[8];
-    int m_18, m_1C;
-    u8 m_20[0x14]; // the colours at 0x24
-    int m_from[4]; // 0x34: the colours faded from (chunk_69's flash sets them)
-    int m_to[4];   // 0x44: and to
-    int m_54;      // how long
+    int m_mode; // 0 off, 1 the tiles, 2 or 3 the colours
+    int m_04;   // passed to the display's fifteenth virtual before it's drawn
+    int m_speedX, m_speedY;
+    int m_scrollX, m_scrollY; // 0x10
+    int m_cellW, m_cellH;     // 0x18: the colours' grid
+    u8 m_tint[4];             // 0x20: the tiles' colour
+    SceneLayerColour m_colours[4];
+    SceneLayerColour m_from[4]; // 0x34: the colours faded from (chunk_69's flash sets them)
+    SceneLayerColour m_to[4];   // 0x44: and to
+    int m_fadeTime;             // 0x54: how long
     union {
-        int m_58;       // how far, 16.16
-        short m_58h[2]; // [1]: its whole part
+        int m_fade;       // 0x58: how far, 16.16
+        short m_fadeH[2]; // [1]: its whole part
     };
-    u8 m_5C[0x14];
+    int m_blend;    // 0x5C: & 3 the tiles' blending, & 4 semi-transparent
+    int m_tiles[4]; // 0x60: the tiles' images (where in VRAM, chunk_61c's Tile61)
 };
 
 // A player's context for its keys' handlers (Scene::m_players)
@@ -275,6 +284,18 @@ void SceneSaveState(Scene *s);
 SceneList *SceneFindList(Scene *s, const char *name);
 void SceneDraw(Scene *s, int display);
 void SceneSetLayer(Scene *s, int mode, SceneLayerSet *p);
+// chunk_61c: the layer. Its four tiles' images (mode 1)
+void SceneLayerSetTiles(SceneLayer *z, int a, int b, int c, int d);
+// Its mode and four colours
+void SceneLayerSetColours(SceneLayer *z, int mode, int *a, int *b, int *c, int *d);
+// A fade from its colours to these started (m_fadeTime and m_fade set by the caller)
+void SceneLayerFadeTo(SceneLayer *z, int *a, int *b, int *c, int *d);
+// Drawn: the tiles 5 by 3 around the scroll, or the grid of colours
+void SceneLayerDraw(SceneLayer *z);
+// A frame: the colours faded, the scroll moved and wrapped
+void SceneLayerUpdate(SceneLayer *z);
+// The colours faded a frame's step towards m_to
+void SceneLayerFade(SceneLayer *z);
 void SceneFrame(Scene *s);
 ScenePage *SceneFindPage(Scene *s, const char *name);
 ScenePage *SceneOpenPage(Scene *s, const char *name, int dec);

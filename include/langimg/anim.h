@@ -259,6 +259,11 @@ void AnimLinkParents(Anim *a);
 PosePosition *PoseGetPosition(Pose *p, int id);
 PoseAngles *PoseGetAngles(Pose *p, int id);
 void PoseCopy(void *d, void *s);
+// chunk_61c's: n entries copied or cleared
+void PosePositionsCopy(PosePosition *d, PosePosition *s, int n);
+void PosePositionsClear(PosePosition *d, int n);
+void PoseAnglesCopy(PoseAngles *d, PoseAngles *s, int n);
+void PoseAnglesClear(PoseAngles *d, int n);
 void PoseBlend4(Pose *d, int t, int w, Pose *p, Pose *q, Pose *r, Pose *s);
 void PoseBlend(Pose *d, unsigned int t, Pose *a, Pose *b);
 int TrackFindKey(AnimTrack *t, int i, unsigned int time);
