@@ -231,13 +231,8 @@ langimg.chunk_60c_GCC  := 2.91.66-psx
 langimg.chunk_60c_CFLAGS := -fmove-all-movables
 langimg.chunk_60c_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gPacketStart,gPacketNext,D_800C8C74,gPacketSize,D_800C8D2C,D_800C8D30,D_800C8D31
 langimg.chunk_51_GCC  := 2.91.66-psx
-langimg.chunk_51_CFLAGS := -fexceptions
-langimg.chunk_51_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --no-frame-info --small-externs=D_800C885C,D_800C885D,D_800C8860,D_800C8861,D_800C8862,D_800C8868,D_800C8870,gDisplayTableRefs
-# Its exception table (.gcc_except_table) isn't linked: the original's copy is
-# the 8 words at the start of .text (asm/langimg/text_table.s). It goes from
-# the object (OBJ_REMOVE: objcopy options), as ld's own script would put it
-# between .rodata and .data.
-build/langimg/src/langimg/chunk_51.o: OBJ_REMOVE := --remove-section=.gcc_except_table
+langimg.chunk_51_CFLAGS :=
+langimg.chunk_51_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C885C,D_800C885D,D_800C8860,D_800C8861,D_800C8862,D_800C8868,D_800C8870,gDisplayTableRefs
 langimg.chunk_44_GCC  := 2.91.66-psx
 langimg.chunk_44_CFLAGS := -fmove-all-movables
 langimg.chunk_44_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gHudTextItems
@@ -274,9 +269,16 @@ langimg.chunk_31_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
 langimg.chunk_29_GCC  := 2.91.66-psx
 langimg.chunk_29_CFLAGS := -fmove-all-movables -fwritable-strings
 langimg.chunk_29_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C5E2C,D_800CAFA8,D_800CAFAC,D_800CB1BC,D_800CB2C0,D_800CB2C4,D_800CB2C8,D_800CB2CC,D_800CB2D0,D_800CB2D8,D_800CB2DC,D_800CB2E0,D_800CB2E4,D_800CB2F4,D_800CB2F8
+# The display and its frame: -fexceptions for DisplayInit's cleanup (its other
+# functions come out the same), the frame info it adds to .data dropped.
 langimg.chunk_52_GCC  := 2.91.66-psx
-langimg.chunk_52_CFLAGS :=
-langimg.chunk_52_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks
+langimg.chunk_52_CFLAGS := -fexceptions
+langimg.chunk_52_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --no-frame-info
+# Its exception table (.gcc_except_table) isn't linked: the original's copy is
+# the 8 words at the start of .text (asm/langimg/text_table.s). It goes from
+# the object (OBJ_REMOVE: objcopy options), as ld's own script would put it
+# between .rodata and .data.
+build/langimg/src/langimg/chunk_52.o: OBJ_REMOVE := --remove-section=.gcc_except_table
 langimg.chunk_52a_GCC  := 2.91.66-psx
 langimg.chunk_52a_CFLAGS :=
 langimg.chunk_52a_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
@@ -289,12 +291,11 @@ langimg.chunk_41_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_
 langimg.chunk_67_GCC  := 2.91.66-psx
 langimg.chunk_67_CFLAGS :=
 langimg.chunk_67_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
-langimg.chunk_49_GCC  := 2.91.66-psx
-langimg.chunk_49_CFLAGS := -fmove-all-movables
-langimg.chunk_49_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gCanimStepNow,gCanimStepRun,gCanimStepGame,gCanimTimeNow,gCanimTimeRun,gCanimTimeGame
-langimg.chunk_49b_GCC  := 2.91.66-psx
-langimg.chunk_49b_CFLAGS := -fmove-all-movables -fno-rerun-cse-after-loop
-langimg.chunk_49b_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gCanimStepNow,gCanimStepRun,gCanimStepGame,gCanimTimeNow,gCanimTimeRun,gCanimTimeGame
+# The animations' file (the old chunk_49b, chunk_50 and chunk_51's head): each
+# part matches with chunk_50's flags.
+langimg.canim_GCC  := 2.91.66-psx
+langimg.canim_CFLAGS := -fmove-all-movables
+langimg.canim_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gCanimStepNow,gCanimStepRun,gCanimStepGame,gCanimTimeNow,gCanimTimeRun,gCanimTimeGame
 langimg.chunk_73_GCC  := 2.91.66-psx
 langimg.chunk_73_CFLAGS :=
 langimg.chunk_73_MASPSXFLAGS = $(MASPSXFLAGS) --small-externs= --jtbl-bias=4
@@ -322,9 +323,6 @@ langimg.chunk_22b_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
 langimg.chunk_57_GCC  := 2.91.66-psx
 langimg.chunk_57_CFLAGS := -fmove-all-movables -fwritable-strings
 langimg.chunk_57_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gDashboardBar,gDashboardGear,gDashboardWarn,gDashboardShift,D_800CBD30,D_800CBD3C,D_800CBD40,D_800CBD48,D_800CBD4A,D_800CBD4C,D_800CBD4E,D_800CBD58,D_800CBD5C
-langimg.chunk_50_GCC  := 2.91.66-psx
-langimg.chunk_50_CFLAGS := -fmove-all-movables
-langimg.chunk_50_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
 langimg.chunk_28_GCC  := 2.91.66-psx
 langimg.chunk_28_CFLAGS := -fmove-all-movables -fwritable-strings
 langimg.chunk_28_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C5E2C,D_800CAFA8,D_800CAFAC,D_800CB1BC
@@ -384,7 +382,7 @@ langimg.chunk_24_CFLAGS := -fmove-all-movables -fwritable-strings
 langimg.chunk_24_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800CABB7,D_800CABB8
 langimg.chunk_48_GCC  := 2.91.66-psx
 langimg.chunk_48_CFLAGS := -fmove-all-movables
-langimg.chunk_48_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C8454,D_800C8458
+langimg.chunk_48_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C8454,D_800C8458,gCanimStepNow,gCanimStepRun,gCanimStepGame,gCanimTimeNow,gCanimTimeRun,gCanimTimeGame
 langimg.chunk_36_GCC  := 2.91.66-psx
 langimg.chunk_36_CFLAGS :=
 langimg.chunk_36_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800CB3A0,D_800CB3BC,D_800CB3C4
@@ -433,9 +431,9 @@ langimg.chunk_54b_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D
 langimg.chunk_13_GCC  := 2.91.66-psx
 langimg.chunk_13_CFLAGS :=
 langimg.chunk_13_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
-CHUNK_SETTINGS := langimg.chunk_00 langimg.chunk_00b langimg.chunk_00c langimg.chunk_01 langimg.chunk_02 langimg.chunk_02b langimg.chunk_02c langimg.chunk_02d langimg.chunk_03 langimg.chunk_04 langimg.chunk_05 langimg.chunk_06 langimg.chunk_07 langimg.chunk_07b langimg.chunk_07c langimg.chunk_08 langimg.chunk_09 langimg.chunk_10 langimg.chunk_11 langimg.chunk_12 langimg.chunk_12b langimg.chunk_12c langimg.chunk_23 langimg.chunk_45b langimg.chunk_45c langimg.chunk_72 langimg.chunk_72d langimg.chunk_72e langimg.chunk_72b langimg.chunk_72c langimg.chunk_71 langimg.chunk_71b langimg.chunk_60 langimg.chunk_60b langimg.chunk_60c langimg.chunk_51 langimg.chunk_44 langimg.chunk_44b langimg.hud langimg.chunk_68 langimg.chunk_70 langimg.chunk_74 langimg.chunk_74b langimg.chunk_46 langimg.chunk_46b langimg.chunk_56 langimg.chunk_31 langimg.chunk_29 langimg.chunk_52 langimg.chunk_52a langimg.chunk_52b langimg.chunk_41 langimg.chunk_67 langimg.chunk_49 langimg.chunk_49b langimg.chunk_73 langimg.chunk_58 langimg.chunk_69 langimg.chunk_61 langimg.chunk_61b langimg.chunk_55 langimg.chunk_22 langimg.chunk_22b langimg.chunk_57 langimg.chunk_50 langimg.chunk_28 langimg.chunk_19 langimg.chunk_59 langimg.chunk_27 langimg.chunk_27a langimg.chunk_27b langimg.chunk_26 langimg.chunk_21 langimg.chunk_17 langimg.chunk_64 langimg.chunk_33 langimg.chunk_37 langimg.chunk_20 langimg.chunk_38 langimg.chunk_32 langimg.chunk_65 langimg.chunk_15 langimg.chunk_62 langimg.chunk_24 langimg.chunk_48 langimg.chunk_36 langimg.chunk_36b langimg.chunk_36c langimg.chunk_14 langimg.chunk_63 langimg.chunk_34 langimg.chunk_35 langimg.chunk_16 langimg.chunk_18 langimg.chunk_53 langimg.chunk_42 langimg.chunk_30 langimg.chunk_54 langimg.chunk_54c langimg.chunk_54b langimg.chunk_13
+CHUNK_SETTINGS := langimg.chunk_00 langimg.chunk_00b langimg.chunk_00c langimg.chunk_01 langimg.chunk_02 langimg.chunk_02b langimg.chunk_02c langimg.chunk_02d langimg.chunk_03 langimg.chunk_04 langimg.chunk_05 langimg.chunk_06 langimg.chunk_07 langimg.chunk_07b langimg.chunk_07c langimg.chunk_08 langimg.chunk_09 langimg.chunk_10 langimg.chunk_11 langimg.chunk_12 langimg.chunk_12b langimg.chunk_12c langimg.chunk_23 langimg.chunk_45b langimg.chunk_45c langimg.chunk_72 langimg.chunk_72d langimg.chunk_72e langimg.chunk_72b langimg.chunk_72c langimg.chunk_71 langimg.chunk_71b langimg.chunk_60 langimg.chunk_60b langimg.chunk_60c langimg.chunk_51 langimg.chunk_44 langimg.chunk_44b langimg.hud langimg.chunk_68 langimg.chunk_70 langimg.chunk_74 langimg.chunk_74b langimg.chunk_46 langimg.chunk_46b langimg.chunk_56 langimg.chunk_31 langimg.chunk_29 langimg.chunk_52 langimg.chunk_52a langimg.chunk_52b langimg.chunk_41 langimg.chunk_67 langimg.canim langimg.chunk_73 langimg.chunk_58 langimg.chunk_69 langimg.chunk_61 langimg.chunk_61b langimg.chunk_55 langimg.chunk_22 langimg.chunk_22b langimg.chunk_57 langimg.chunk_28 langimg.chunk_19 langimg.chunk_59 langimg.chunk_27 langimg.chunk_27a langimg.chunk_27b langimg.chunk_26 langimg.chunk_21 langimg.chunk_17 langimg.chunk_64 langimg.chunk_33 langimg.chunk_37 langimg.chunk_20 langimg.chunk_38 langimg.chunk_32 langimg.chunk_65 langimg.chunk_15 langimg.chunk_62 langimg.chunk_24 langimg.chunk_48 langimg.chunk_36 langimg.chunk_36b langimg.chunk_36c langimg.chunk_14 langimg.chunk_63 langimg.chunk_34 langimg.chunk_35 langimg.chunk_16 langimg.chunk_18 langimg.chunk_53 langimg.chunk_42 langimg.chunk_30 langimg.chunk_54 langimg.chunk_54c langimg.chunk_54b langimg.chunk_13
 
-# -O2; the C++ has no exceptions (but chunk_51, whose CFLAGS come after) and no RTTI.
+# -O2; the C++ has no exceptions (but chunk_52, whose CFLAGS come after) and no RTTI.
 CC1FLAGS    := -O2 -quiet
 CXXFLAGS    := -fno-exceptions -fno-rtti
 CPPFLAGS    := -nostdinc -D__GNUC__=2 -Dmips -D__mips__ -I include -I src $(patsubst %,-I %,$(wildcard lib/*/include))
@@ -607,10 +605,8 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/chunk_46.o \
 	$(BUILD)/langimg/src/langimg/chunk_46b.o \
 	$(BUILD)/langimg/src/langimg/chunk_48.o \
-	$(BUILD)/langimg/src/langimg/chunk_49.o \
-	$(BUILD)/langimg/src/langimg/chunk_49b.o \
+	$(BUILD)/langimg/src/langimg/canim.o \
 	$(BUILD)/langimg/asm/langimg/data/sbss_800CB88C.sbss.o \
-	$(BUILD)/langimg/src/langimg/chunk_50.o \
 	$(BUILD)/langimg/src/langimg/chunk_51.o \
 	$(BUILD)/langimg/asm/langimg/data/sbss_800CBC98.sbss.o \
 	$(BUILD)/langimg/src/langimg/chunk_52.o \

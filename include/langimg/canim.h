@@ -8,7 +8,7 @@
 // The vtables live in the disassembled data (docs/decomp.md, "Data sections")
 #pragma interface
 
-// The scene's animations (chunks 49b-51), what an object's links (Cobjet::m_links)
+// The scene's animations (canim.cpp), what an object's links (Cobjet::m_links)
 // index in gCobjetAnims. CanimVertex, CanimSide, CanimMove and CanimMoveCamera are
 // the game's names (its class table, chunks 27-28); their base, CanimBase, and the
 // keys are placeholders (the base isn't in the table).
@@ -182,7 +182,7 @@ struct CanimTable {
 
 extern "C" {
 // The clocks an animation runs on (CanimBits::m_clock), set each frame, and their steps. In
-// this order, the order chunk_49b defines them in (its .sbss follows the declarations); nothing
+// this order, the order canim.cpp defines them in (its .sbss follows the declarations); nothing
 // reads D_800CB87C.
 extern int gCanimStepNow, gCanimStepRun, gCanimStepGame, D_800CB87C;
 extern int gCanimTimeNow, gCanimTimeRun, gCanimTimeGame;

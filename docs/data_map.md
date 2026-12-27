@@ -172,11 +172,12 @@ changed.
     (one file?). chunk_56 defines the run, at the top of its source;
   - the animations' data (0x800C873C: `gCobjetAnims`, `gCobjetAnimated`,
     then the vtables of CanimBase, CanimMoveCamera, CanimMove, CanimSide and
-    CanimVertex) ends a file of chunk_49b, chunk_50 and the start of
-    chunk_51: CanimVertex's code (to `CanimVertexStart`, 0x8007759C) is
-    chunk_51's first. The display code after it is another file, whose data
-    (0x800C885C) ends with `gDisplayBaseVtable`. chunk_51 is two files and
-    defines both runs;
+    CanimVertex) ends the animations' file, the old chunk_49b, chunk_50 and
+    the start of chunk_51 (CanimVertex's code), one source now, canim.cpp.
+    The display table's code after it (chunk_51 now) is another file, whose
+    data (0x800C885C) ends with `gDisplayBaseVtable`; the display's own
+    vtable, `gDisplayVtable`, is `.rodata` (0x800B77E0), defined by the
+    display's file (chunk_52, with chunk_51's old tail);
   - 69/70 interleave: chunk_70's `gMenuBindings` and `gOptionBindings` (read
     with $gp there) sit among chunk_69's tables, strings and cheats
     (0x800C9330-0x800C94D0), defined by chunk_69;
@@ -341,7 +342,7 @@ So a chunk owns its part of `.sbss` with plain definitions,
 // canim.h, in the order of the original's .sbss
 extern int gCanimStepNow, gCanimStepRun, gCanimStepGame, D_800CB87C;
 extern int gCanimTimeNow, gCanimTimeRun, gCanimTimeGame;
-// chunk_49b.cpp
+// canim.cpp
 int gCanimStepNow, gCanimStepRun, gCanimStepGame, D_800CB87C;
 int gCanimTimeNow, gCanimTimeRun, gCanimTimeGame;
 ```
@@ -376,7 +377,7 @@ a word that only pads the end of one (the CD audio library's `D_800CC694`)
 stays a placeholder.
 
 Converted: chunk_42 (0x800CB428-0x800CB478, 20 words the old chunk_41-43 read,
-declared in race.h), chunk_49b (the animation clocks, 0x800CB870-0x800CB88C),
+declared in race.h), canim (the animations' file: the clocks, 0x800CB870-0x800CB88C),
 chunk_64 (the default pose entries and their users, 0x800CBE58-0x800CBE6C),
 chunk_65 (the VRAM bank's entries, 0x800CBE80-0x800CBE90), chunk_70
 (`gMenuData` and its users count, 0x800CBE98-0x800CBF18), chunk_46
@@ -414,7 +415,7 @@ paths and the pair of 0x74-byte objects, with their users counts:
 Not yet, and why: 0x800CBF24-0x800CC030 is 0x10C bytes nothing reads
 (chunk_71's data loader's, whose code ends with `DbLoad`, or the loading
 screen's), and 0x800CB88C-0x800CBC90 0x404 more (the animations' file's,
-chunk_49b-51, or chunk_50's): their sizes and owners are guesses. The sound
+canim.cpp, or the display table's): their sizes and owners are guesses. The sound
 engine's (0x800C9F48-0x800CA350: chunk_00/00b/00c interleave, with long
 runs nothing reads), 0x800CB368-0x800CB428 (chunks 32-38 interleaved) and
 0x800CBC98-0x800CBDC8 (the fonts', the dashboard's, `gOt`...: chunks 55-63)
