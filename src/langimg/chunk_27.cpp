@@ -792,7 +792,7 @@ int CModuleMenuFrame(CModuleMenu *o) {
     case 6:
         if (o->m_B4) {
             if (o->m_BC[0]) {
-                if (o->m_A4->m_layer.m_58h[1] >= o->m_A4->m_layer.m_54) {
+                if (o->m_A4->m_layer.m_fadeH[1] >= o->m_A4->m_layer.m_fadeTime) {
                     VCALLD1(gDisplay, 4, 0);
                     CModuleMenuQuit(o);
                     o->m_B8 = 1;

@@ -87,8 +87,8 @@ globals `gPoseDefaultPositionRefs`, `gPoseDefaultAnglesRefs` and `gPoseDefaultAn
 
 - `PoseCopy`: a table's entries copied into another's (all at once
   when a count is -1, else one by one by id through `PoseGetPosition` and
-  `PoseGetAngles`), the rest set to the defaults (`func_8008D0FC`,
-  `func_8008D148`). The 8-byte entries are copied with the table's base
+  `PoseGetAngles`), the rest set to the defaults (`PosePositionsClear`,
+  `PoseAnglesClear`). The 8-byte entries are copied with the table's base
   read into a local and indexed (`Ent64 *o = d->m_10; ... o[i].m_00 =
   x;`), the three values loaded first; through `&d->m_10[i]` the address
   came out before the loads.

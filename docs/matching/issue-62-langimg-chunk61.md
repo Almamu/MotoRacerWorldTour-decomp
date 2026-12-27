@@ -29,7 +29,7 @@ globals; chunk_61 also `-fno-expensive-optimizations` (Group 5, wave 6).
 - **A colour as a word or four bytes.** The layer's colours are copied as
   words (`lw`/`sw`) and faded byte by byte (`lbu`/`sb`). A union of an
   `int` and `u8[4]` serves both.
-- **Both fields read first.** `func_8008D0CC` copies 6-byte entries,
+- **Both fields read first.** `PosePositionsCopy` copies 6-byte entries,
   loading the word and the halfword before storing either; locals for
   both (the `VecCopyL` pattern) matched.
 - **A store's order before a call.** `func_8008D05C` matched once its two
@@ -41,7 +41,7 @@ globals; chunk_61 also `-fno-expensive-optimizations` (Group 5, wave 6).
   with that local declared inside the loop's body (GCC still computes it
   once, before the loop); declared before the loop, the registers
   differed. The permuter found where.
-- **Two sums the other way round.** `func_8008CE34`'s scroll step adds to
+- **Two sums the other way round.** `SceneLayerUpdate`'s scroll step adds to
   `m_10` before `m_14`, though it stores `m_14` first; written in the
   store order, the registers differed (the permuter).
 - **A clean build that wasn't.** One `make clean && make` here linked the
@@ -61,13 +61,13 @@ globals; chunk_61 also `-fno-expensive-optimizations` (Group 5, wave 6).
 | `TrackCamAtPoint` | matches | the camera of a bike's track point by the lap (the "texture" of earlier notes) |
 | `TrackCamNearest` | matches | the nearest zone |
 | `func_8008C78C` | matches | seven counters stepped |
-| `func_8008C7E8`, `func_8008C808`, `func_8008C83C` | match | a layer's settings and colours |
-| `func_8008C884` | matches | a layer drawn: tiles or a grid of quads (group D93) |
-| `func_8008CE34` | matches | a layer's frame |
-| `func_8008CF58` | matches | the colours faded |
+| `SceneLayerSetTiles`, `SceneLayerSetColours`, `SceneLayerFadeTo` | match | a layer's settings and colours |
+| `SceneLayerDraw` | matches | a layer drawn: tiles or a grid of quads (group D93) |
+| `SceneLayerUpdate` | matches | a layer's frame |
+| `SceneLayerFade` | matches | the colours faded |
 | `func_8008D05C`, `func_8008D0A4` | match | a rectangle constructed and set |
-| `func_8008D0CC`, `func_8008D0FC` | match | pairs copied and cleared |
-| `func_8008D120`, `func_8008D148` | match | words copied and cleared |
+| `PosePositionsCopy`, `PosePositionsClear` | match | pairs copied and cleared |
+| `PoseAnglesCopy`, `PoseAnglesClear` | match | words copied and cleared |
 
 ## Group C large functions, continued
 
@@ -154,7 +154,7 @@ original's `$s4` and `$s5`.
 
 ## Group 5, wave 4
 
-- `func_8008C884` (364 instructions) is written and parked, 276 off. It
+- `SceneLayerDraw` (364 instructions) is written and parked, 276 off. It
   draws a layer (chunk_21 calls it for its scene's): after telling the
   scene (its fifteenth virtual, with the layer's second word), a fixed
   layer (kind 1) draws each of its four tiles' images 5 by 3 times around
@@ -182,7 +182,7 @@ original's `$s4` and `$s5`.
   `a.z`, `ang = (...) + o->m_6C`, and `gTrackCamLens > o->m_6E`). Left: in
   case 2 the span and the angle swap `$s0` and `$s1`, and the `j` to the
   end fills its delay slot from the target. The flag changes the matched
-  `TrackCamAtPoint` and `func_8008CF58` after it, and none of those before
+  `TrackCamAtPoint` and `SceneLayerFade` after it, and none of those before
   (`func_8008B7F8` to `TrackCamEnter`): a match would make
   `TrackCamUpdate` a chunk of its own (cut before it and at
   `TrackCamAtPoint`). The source stays the flagless version.
@@ -192,7 +192,7 @@ original's `$s4` and `$s5`.
 - Cut at `TrackCamAtPoint` into chunk_61b, and chunk_61 built with
   `-fno-expensive-optimizations`. The chunk compiled with and without the
   flag, each function's words compared (relocations masked), changes only
-  `TrackCamAtPoint` and `func_8008CF58` among the matched ones, both after
+  `TrackCamAtPoint` and `SceneLayerFade` among the matched ones, both after
   `TrackCamUpdate`; the matched ones before it are the same either way and
   the others there are still asm, so one cut is enough.
 - `TrackCamUpdate` from 38 off (wave 5's three changes) to 19:
@@ -223,14 +223,14 @@ original's `$s4` and `$s5`.
 
 ## Group 5, wave 7
 
-- `func_8008C884` (276 off): the per-function flag sweep (#428's method:
+- `SceneLayerDraw` (276 off): the per-function flag sweep (#428's method:
   about thirty `-f` flags, `-O1`, `-mno-split-addresses` and GCC 2.95.2)
   gives no drop worth a cut (the best, `-fno-omit-frame-pointer`, 260); most
   flags make it worse.
 
 ## Group 5v
 
-- `func_8008C884` from 176 aligned to 145 (276 to 255 off), a greedy
+- `SceneLayerDraw` from 176 aligned to 145 (276 to 255 off), a greedy
   `tools/sweep.py` pass: four `do { } while (0)` (the tile's `oy`, both
   packets' tag words, the grid's last bump), the tile packet's size and
   the grid's last corner stored after their links, the tile pointer
@@ -238,7 +238,7 @@ original's `$s4` and `$s5`.
 
 ## Group 5af: siblings
 
-- `func_8008C884` (145 aligned): its fixed kind draws chunk_51's
+- `SceneLayerDraw` (145 aligned): its fixed kind draws chunk_51's
   `func_80077BE4` (a sprite, then its texture page's draw mode) 15 times
   per tile, so that matched function is the sibling. Written in its shape
   (`p[1] = 0x66000000 | (b2 << 16) | (b1 << 8) | b0`; the image's two
@@ -261,17 +261,17 @@ original's `$s4` and `$s5`.
 
 A script applied each of the day's transformations (a macro's or a sweep's `do { } while (0)` as a plain block or dropped, struct-order stores, chained assignments split or joined, a global read as a one-element table or through a one-field struct alias, each local's type) one at a time to every parked function, then greedily combined the ones that helped. Here:
 
-`func_8008C884`: 145 to 114 aligned: `ADD_PRIM61` a plain block (135), the last step's `do` dropped (124), `gOt` read as a table (`gOtArr61[0]`, 119), the fading grid's column count `nx` a `short` (114).
+`SceneLayerDraw`: 145 to 114 aligned: `ADD_PRIM61` a plain block (135), the last step's `do` dropped (124), `gOt` read as a table (`gOtArr61[0]`, 119), the fading grid's column count `nx` a `short` (114).
 
 ## Group X2: the newer techniques, swept over the parked functions
 
 A script applied each transformation that matched or moved a parked function since group X1 one at a time to every parked function, measured with `tools/try_func.py --aligned`, then greedily combined the ones that helped. The transformations were: a `void` alias for a callee whose value is dropped, header callees included (#940); a table read through a `const` array alias (#940); a small asm-label alias, or an unsized one that splits the address (#923, #904); per-block declarations (#936); pointer-stepped loops (#926); no local for a member pointer (#931); a constant set first and then or'd in (#946); an `&` argument passed through a block-local pointer (#944); the statement before an `if` moved into it (#934); and a pointer parameter declared `T *const` (#947). Moving a statement into an `if` only counted where the value isn't used when the `if` isn't taken. Results here:
 
-`func_8008C884` (chunk_61b): 114 to 108 aligned, with `p` declared in each case that uses it. The closing packet's `p[1] = 0xE1000200; p[1] |= ...;` changes only the position count (302 to 284), so it isn't kept.
+`SceneLayerDraw` (chunk_61b): 114 to 108 aligned, with `p` declared in each case that uses it. The closing packet's `p[1] = 0xE1000200; p[1] |= ...;` changes only the position count (302 to 284), so it isn't kept.
 
 ## Group D21: register pins
 
-`func_8008C884` 108 to 104 aligned (302 to 285 off), still parked.
+`SceneLayerDraw` 108 to 104 aligned (302 to 285 off), still parked.
 
 - The tile pointer pinned to `$s2` gives its register but not its place:
   the original sets it after the hoisted constants, where the build sets it
@@ -290,7 +290,7 @@ A script applied each transformation that matched or moved a parked function sin
 
 ## Group D32
 
-`func_8008C884` 104 to 101 aligned (285 to 196 off by position), still
+`SceneLayerDraw` 104 to 101 aligned (285 to 196 off by position), still
 parked.
 
 - The fixed kind's colour word with its high byte and code in locals of
@@ -318,7 +318,7 @@ them, `$t8`/`$t9` in both).
 
 ## Group D39
 
-`func_8008C884` 101 to 86 aligned (196 to 177 off by position), still
+`SceneLayerDraw` 101 to 86 aligned (196 to 177 off by position), still
 parked.
 
 - **The row's offset as `y * h2`** (`int py = z->m_14 - h2 + y * h2;`,
@@ -346,7 +346,7 @@ parked.
 
 ## Group D45 (tries, nothing kept)
 
-`func_8008C884` (86 aligned, unchanged). Read against the original's
+`SceneLayerDraw` (86 aligned, unchanged). Read against the original's
 saved registers: the two cases' allocations are one swap apart. The
 original's `$fp` holds the fixed kind's hoisted `0x01000000` and the
 fading kind's `nx`, its `$s7` the fading kind's `oy` giv (with its
@@ -358,7 +358,7 @@ function scope: 88-106.
 
 ## Group D47 (tries, nothing kept)
 
-`func_8008C884` (86 aligned, unchanged). The fixed kind's saved
+`SceneLayerDraw` (86 aligned, unchanged). The fixed kind's saved
 registers, read against the original's: its `$s7` holds `0x04000000`,
 `$fp` `0x01000000`, `$s3` `0xE1000200` and `$s2` the tiles' pointer
 (`addiu $s2, $s0, 0x60`); ours has `$s3`, `$s7`, `$s2`, and the pointer
@@ -380,7 +380,7 @@ the table, 130-138 with plain `gOt`; `w` a block-local in either case
 
 ## Group D52 (tries, nothing kept)
 
-`func_8008C884` (86 aligned, unchanged).
+`SceneLayerDraw` (86 aligned, unchanged).
 
 - The fixed kind's quad in every order of its statements: `px`, `py`
   and the packet's load in all 6 orders, then `p[0]` (with and without
@@ -399,7 +399,7 @@ the table, 130-138 with plain `gOt`; `w` a block-local in either case
 
 ## Group D56 (tries, nothing kept)
 
-`func_8008C884` (86 aligned, unchanged). The fading kind's four links
+`SceneLayerDraw` (86 aligned, unchanged). The fading kind's four links
 with plain `gOt` read in other forms, after #1095's operands as
 statements: `{ u_long *o = gOt; ADD_PRIM61(o + 1, gPacketNext); }`, the
 same with `o = gOt + 1`, `gOtArr61[0] + 1` in a block-local: 124 with
@@ -412,7 +412,7 @@ fixed kind's `0x01000000` for the whole function.
 
 ## Group D62 (tries, nothing kept)
 
-`func_8008C884` (86 aligned, unchanged). #1110's `const` alias lever on
+`SceneLayerDraw` (86 aligned, unchanged). #1110's `const` alias lever on
 `gOt` (the function never writes it): `gOtArr61` declared `u_long *const
 gOtArr61[] asm("gOt");`, so its reads are unchanging loads: 159 aligned
 (360 built); only the fixed
@@ -421,7 +421,7 @@ kind's two plain-`gOt` links through a `const` alias of the plain name,
 
 ## Group D70 (notes, nothing kept)
 
-`func_8008C884` (86 aligned, unchanged). Why the fixed kind's `py` gets
+`SceneLayerDraw` (86 aligned, unchanged). Why the fixed kind's `py` gets
 `$a1` (the original's `$t7`), from `tools/regprio.py`: `py` (8
 references, 26 long, priority 9231) is the eighth pseudo global alloc
 takes, after `z`'s copies, `p` (`$a2`) and `t` (`$a3`) and before `px`
@@ -442,7 +442,7 @@ have had the `p[3]` loads before `py`'s shift. The original has `py` in
 
 ## Group D74 (tries, nothing kept)
 
-`func_8008C884` (86 aligned, unchanged). D70's lead, `py` (8
+`SceneLayerDraw` (86 aligned, unchanged). D70's lead, `py` (8
 references, 26 long, 9231) allocated after `$t0` to `$t6`'s pseudos:
 
 - **The tile word's loads before `p[2]`.** `u32 tw = *(u16 *)&t->m_00 |
@@ -461,7 +461,7 @@ references, 26 long, 9231) allocated after `$t0` to `$t6`'s pseudos:
 
 ## Group D77 (tries, nothing kept)
 
-`func_8008C884` (86 aligned, unchanged). D74's lead, `py` ranked under
+`SceneLayerDraw` (86 aligned, unchanged). D74's lead, `py` ranked under
 `oy` and `wh` (or `$a1` busy over its life, as a local of the `p[3]`
 loads would make it in sched1's order):
 
@@ -476,7 +476,7 @@ loads would make it in sched1's order):
 
 ## Group D79 (86 to 82 aligned)
 
-`func_8008C884`: the scene's fifteenth virtual read into a variable pinned
+`SceneLayerDraw`: the scene's fifteenth virtual read into a variable pinned
 to `$v0` (`register void (*fn)(void *, int) asm("$2") = ...m_func;`). Free,
 the vtable's pointer took `$v0` and the function `$v1`, the original's
 other way round. The pointer pinned to `$v1` instead: 88, `gDisplay` then
@@ -489,7 +489,7 @@ loaded into `$v0` (the original's `$a2`; pinned there too, 84). chunk_57's
 
 ## Group D81 (notes, nothing kept)
 
-`func_8008C884` (82 aligned, unchanged). chunk_61b doesn't include
+`SceneLayerDraw` (82 aligned, unchanged). chunk_61b doesn't include
 `match.h`, so `KEEP_LIVE` and the other macros compile there as calls (a
 `KEEP_LIVE(nx)` try came out 369 built). Include it before trying them.
 
@@ -510,7 +510,7 @@ Left: as D79.
 
 ## Group D83 (read only)
 
-`func_8008C884` (82 aligned, unchanged). #1163's `OPAQUE` lever (a
+`SceneLayerDraw` (82 aligned, unchanged). #1163's `OPAQUE` lever (a
 global's load that CSE folds where the original keeps a load or a
 reload_cse copy) has nothing to work on: every `gPacketNext`, `gOt`
 and `gOtBuffer` load of the original is in ours, the steps are
@@ -519,7 +519,7 @@ spilled `nx`'s stack reloads (D81).
 
 ## Group D85 (tries, nothing kept)
 
-`func_8008C884` (82 aligned, unchanged), with `match.h` included in a
+`SceneLayerDraw` (82 aligned, unchanged), with `match.h` included in a
 scratch copy.
 
 - **Why reload spills the giv and not `w`.** With plain `gOt` at the
@@ -553,7 +553,7 @@ scratch copy.
 
 ## Group D89 (tries, nothing kept)
 
-`func_8008C884` (82 aligned, unchanged), with `match.h` included in a
+`SceneLayerDraw` (82 aligned, unchanged), with `match.h` included in a
 scratch copy. The lever that unpinned chunk_62's `AnimDrawKind0` (more
 references through `KEEP_LIVE`, which ranks a value earlier in
 allocation) applied to D70's lead: the fixed kind's `py` (9231) is taken
@@ -574,7 +574,7 @@ original has `$t7`.
 
 ## Group D91 (tries, nothing kept)
 
-`func_8008C884` (82 aligned, unchanged), with `match.h` included in a
+`SceneLayerDraw` (82 aligned, unchanged), with `match.h` included in a
 scratch copy. D70's lead, the fixed kind's `py` (`$a1`, the original's
 `$t7`):
 
@@ -620,7 +620,7 @@ scratch copy. D70's lead, the fixed kind's `py` (`$a1`, the original's
 
 ## Group D93 (82 aligned to matching)
 
-`func_8008C884` matches; chunk_61b has no parked function left. From
+`SceneLayerDraw` matches; chunk_61b has no parked function left. From
 D91's lead (`px`/`py` at function scope, `y2` moved), one step at a time:
 
 | Step | Aligned |

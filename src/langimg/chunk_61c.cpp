@@ -6,39 +6,12 @@
 #include "gte.h"
 #include "langimg/vecmath.h"
 #include "langimg/timer.h"
+#include "langimg/scene.h"
+#include "langimg/anim.h"
 
 /* What follows the static initializer that ends chunk_61b's file: the layers (called from the
  * scene's code), a rectangle and the copies the poses use (the old chunk_61b's tail;
  * docs/matching/issue-62-langimg-chunk61.md). Nothing marks where its file ends. */
-
-// A colour, or its word
-union Col61 {
-    int w;
-    u8 c[4];
-};
-
-// A layer: its scroll, and four colours faded from one set to another
-struct Zone61 {
-    int m_00; // 0 off, 1 fixed, or fading
-    u8 m_04[4];
-    int m_08;
-    int m_0C;
-    int m_10;
-    int m_14;
-    int m_18;
-    int m_1C;
-    u8 m_20[4];
-    Col61 m_24[4]; // the colours
-    Col61 m_34[4]; // from
-    Col61 m_44[4]; // to
-    int m_54;      // how long
-    int m_58;      // how far, 16.16
-    u8 m_5C[4];
-    int m_60;
-    int m_64;
-    int m_68;
-    int m_6C;
-};
 
 // A rectangle and its flags
 struct Rect61 {
@@ -51,52 +24,35 @@ struct Rect61 {
     int m_18;
 };
 
-// Six bytes in eight
-struct Six61 {
-    int m_00;
-    u16 m_04;
-    u16 m_06;
-};
-
 extern "C" {
-void func_8008CE34(Zone61 *z);
-void func_8008CF58(Zone61 *z);
-void func_8008C7E8(Zone61 *z, int a, int b, int c, int d);
-void func_8008C808(Zone61 *z, int a, int *b, int *c, int *d, int *e);
-void func_8008C83C(Zone61 *z, int *a, int *b, int *c, int *d);
-void func_8008C884(Zone61 *z);
 Rect61 *func_8008D05C(Rect61 *r, int a, int *b, u16 x, u16 y, u16 w, u16 h);
 void func_8008D0A4(Rect61 *r, u16 x, u16 y, u16 w, u16 h);
-void func_8008D0CC(Six61 *d, Six61 *s, int n);
-void func_8008D0FC(Six61 *d, int n);
-void func_8008D120(int *d, int *s, int n);
-void func_8008D148(int *d, int n);
 }
-void func_8008C7E8(Zone61 *z, int a, int b, int c, int d) {
-    z->m_60 = a;
-    z->m_64 = b;
-    z->m_68 = c;
-    z->m_00 = 1;
-    z->m_6C = d;
+void SceneLayerSetTiles(SceneLayer *z, int a, int b, int c, int d) {
+    z->m_tiles[0] = a;
+    z->m_tiles[1] = b;
+    z->m_tiles[2] = c;
+    z->m_mode = 1;
+    z->m_tiles[3] = d;
 }
 
-void func_8008C808(Zone61 *z, int a, int *b, int *c, int *d, int *e) {
-    z->m_24[0].w = *b;
-    z->m_24[1].w = *c;
-    z->m_24[2].w = *d;
-    z->m_24[3].w = *e;
-    z->m_00 = a;
+void SceneLayerSetColours(SceneLayer *z, int a, int *b, int *c, int *d, int *e) {
+    z->m_colours[0].w = *b;
+    z->m_colours[1].w = *c;
+    z->m_colours[2].w = *d;
+    z->m_colours[3].w = *e;
+    z->m_mode = a;
 }
 
-void func_8008C83C(Zone61 *z, int *a, int *b, int *c, int *d) {
-    z->m_44[0].w = *a;
-    z->m_44[1].w = *b;
-    z->m_44[2].w = *c;
-    z->m_44[3].w = *d;
-    z->m_34[0].w = z->m_24[0].w;
-    z->m_34[1].w = z->m_24[1].w;
-    z->m_34[2].w = z->m_24[2].w;
-    z->m_34[3].w = z->m_24[3].w;
+void SceneLayerFadeTo(SceneLayer *z, int *a, int *b, int *c, int *d) {
+    z->m_to[0].w = *a;
+    z->m_to[1].w = *b;
+    z->m_to[2].w = *c;
+    z->m_to[3].w = *d;
+    z->m_from[0].w = z->m_colours[0].w;
+    z->m_from[1].w = z->m_colours[1].w;
+    z->m_from[2].w = z->m_colours[2].w;
+    z->m_from[3].w = z->m_colours[3].w;
 }
 
 // A tile's image: its first texel, palette, last texel and page
@@ -154,14 +110,14 @@ static inline int OtZ61(int z) {
 // and makes the hoisted value its copy: the original's oy in $s7 and its per-row copy on the stack
 // (sw $s7, 0x18($sp) at the inner loop's entry).
 // Group D79 (86 -> 82 aligned): the scene's virtual pinned to $v0, as the original's.
-void func_8008C884(Zone61 *z) {
+void SceneLayerDraw(SceneLayer *z) {
     int i;
     int x, y;
     int w;
     int ox, oy;
     int px, py;
 
-    if (z->m_00 == 0) {
+    if (z->m_mode == 0) {
         return;
     }
     {
@@ -170,15 +126,15 @@ void func_8008C884(Zone61 *z) {
         register void (*fn)(void *, int) asm("$2") =
             (void (*)(void *, int))gDisplay->m_vt[14].m_func;
 
-        fn((u8 *)gDisplay + gDisplay->m_vt[14].m_delta, *(int *)z->m_04);
+        fn((u8 *)gDisplay + gDisplay->m_vt[14].m_delta, z->m_04);
     }
-    switch (z->m_00) {
+    switch (z->m_mode) {
     case 1: {
-        if (!z->m_60 || !z->m_64 || !z->m_68 || !z->m_6C) {
+        if (!z->m_tiles[0] || !z->m_tiles[1] || !z->m_tiles[2] || !z->m_tiles[3]) {
             break;
         }
         for (i = 0; i < 4; i++) {
-            Tile61 *t = ((Tile61 **)&z->m_60)[i];
+            Tile61 *t = ((Tile61 **)z->m_tiles)[i];
             u32 wh;
 
             y = 0;
@@ -188,22 +144,22 @@ void func_8008C884(Zone61 *z) {
             wh = (w & 0xFFFF) | (w << 16);
             do {
                 for (x = 0; x < 10; x += 2) {
-                    px = z->m_10 + (x - 2) * 64 + ox;
-                    py = z->m_14 + (y - 2) * 64 + oy;
+                    px = z->m_scrollX + (x - 2) * 64 + ox;
+                    py = z->m_scrollY + (y - 2) * 64 + oy;
 
                     u32 *p = (u32 *)gPacketNext;
 
                     p[0] = 0x04000000;
-                    if (*(int *)z->m_5C & 4) {
-                        u32 b2 = z->m_20[2] << 16;
-                        u32 c = (z->m_20[1] << 8) | 0x66000000;
+                    if (z->m_blend & 4) {
+                        u32 b2 = z->m_tint[2] << 16;
+                        u32 c = (z->m_tint[1] << 8) | 0x66000000;
 
-                        p[1] = b2 | c | z->m_20[0];
+                        p[1] = b2 | c | z->m_tint[0];
                     } else {
-                        u32 b2 = z->m_20[2] << 16;
-                        u32 c = (z->m_20[1] << 8) | 0x64000000;
+                        u32 b2 = z->m_tint[2] << 16;
+                        u32 c = (z->m_tint[1] << 8) | 0x64000000;
 
-                        p[1] = b2 | c | z->m_20[0];
+                        p[1] = b2 | c | z->m_tint[0];
                     }
                     p[3] = *(u16 *)&t->m_00 | (t->m_02 << 16);
                     p[4] = wh;
@@ -213,7 +169,7 @@ void func_8008C884(Zone61 *z) {
                 }
             } while ((y += 2) < 6);
             t->m_06 &= ~0x60;
-            t->m_06 |= (*(u16 *)z->m_5C & 3) << 5;
+            t->m_06 |= (*(u16 *)&z->m_blend & 3) << 5;
             {
                 u32 *p = (u32 *)gPacketNext;
 
@@ -229,16 +185,16 @@ void func_8008C884(Zone61 *z) {
         u32 *p;
         int w2, ch, h2, ny, nx;
 
-        w = z->m_18;
+        w = z->m_cellW;
         w2 = w * 2;
         nx = 0x200 / w2 + 1;
-        ch = z->m_1C * 10 >> 4;
-        h2 = z->m_1C * 20 / 16;
+        ch = z->m_cellH * 10 >> 4;
+        h2 = z->m_cellH * 20 / 16;
         ny = 0x100 / h2 + 2;
         for (y = 0; y < ny; y++) {
             for (x = 0; x < nx; x++) {
-                px = z->m_10 - w2 + x * w2;
-                py = z->m_14 - h2 + y * h2;
+                px = z->m_scrollX - w2 + x * w2;
+                py = z->m_scrollY - h2 + y * h2;
                 u32 x0 = px & 0xFFFF;
                 u32 y0 = py << 16;
                 u32 x1 = (px + w) & 0xFFFF;
@@ -248,7 +204,7 @@ void func_8008C884(Zone61 *z) {
 
                 p = (u32 *)gPacketNext;
                 p[0] = 0x05000000;
-                p[1] = z->m_24[0].w | 0x28000000;
+                p[1] = z->m_colours[0].w | 0x28000000;
                 p[2] = x0 | y0;
                 p[3] = x1 | y0;
                 p[4] = x0 | y1;
@@ -258,7 +214,7 @@ void func_8008C884(Zone61 *z) {
                 x2 = (px + w2) & 0xFFFF;
                 p = (u32 *)gPacketNext;
                 p[0] = 0x05000000;
-                p[1] = z->m_24[1].w | 0x28000000;
+                p[1] = z->m_colours[1].w | 0x28000000;
                 p[2] = x1 | y0;
                 p[3] = x2 | y0;
                 p[4] = x1 | y1;
@@ -268,7 +224,7 @@ void func_8008C884(Zone61 *z) {
                 y2 = (py + h2) << 16;
                 p = (u32 *)gPacketNext;
                 p[0] = 0x05000000;
-                p[1] = z->m_24[2].w | 0x28000000;
+                p[1] = z->m_colours[2].w | 0x28000000;
                 p[2] = x0 | y1;
                 p[3] = x1 | y1;
                 p[4] = x0 | y2;
@@ -277,7 +233,7 @@ void func_8008C884(Zone61 *z) {
                 gPacketNext += 0x18;
                 p = (u32 *)gPacketNext;
                 p[0] = 0x05000000;
-                p[1] = z->m_24[3].w | 0x28000000;
+                p[1] = z->m_colours[3].w | 0x28000000;
                 p[2] = x1 | y1;
                 p[3] = x2 | y1;
                 p[4] = x1 | y2;
@@ -292,45 +248,48 @@ void func_8008C884(Zone61 *z) {
 }
 
 /* A frame: the colours faded, the scroll moved and wrapped. */
-void func_8008CE34(Zone61 *z) {
+void SceneLayerUpdate(SceneLayer *z) {
     int w;
     int h;
     int s;
 
-    if (z->m_00 == 0) {
+    if (z->m_mode == 0) {
         return;
     }
-    if (z->m_00 == 1) {
-        if (!z->m_60 || !z->m_64 || !z->m_68 || !z->m_6C) {
+    if (z->m_mode == 1) {
+        if (!z->m_tiles[0] || !z->m_tiles[1] || !z->m_tiles[2] || !z->m_tiles[3]) {
             return;
         }
         w = 0x80;
         h = 0x80;
     } else {
-        func_8008CF58(z);
-        w = z->m_18 * 2;
-        h = z->m_1C * 20 / 16;
+        SceneLayerFade(z);
+        w = z->m_cellW * 2;
+        h = z->m_cellH * 20 / 16;
     }
     s = 16 / (gTimerFps / 60);
-    z->m_10 += z->m_08 << s;
-    z->m_14 += z->m_0C << s;
-    z->m_10 &= w - 1;
-    z->m_14 %= h;
+    z->m_scrollX += z->m_speedX << s;
+    z->m_scrollY += z->m_speedY << s;
+    z->m_scrollX &= w - 1;
+    z->m_scrollY %= h;
 }
 
 /* The colours faded from one set to the other. */
-void func_8008CF58(Zone61 *z) {
+void SceneLayerFade(SceneLayer *z) {
     int i;
     int f;
 
-    if ((z->m_58 >> 16) < z->m_54) {
-        f = z->m_58 / z->m_54;
+    if ((z->m_fade >> 16) < z->m_fadeTime) {
+        f = z->m_fade / z->m_fadeTime;
         for (i = 0; i < 4; i++) {
-            z->m_24[i].c[0] = z->m_34[i].c[0] + ((z->m_44[i].c[0] - z->m_34[i].c[0]) * f >> 16);
-            z->m_24[i].c[1] = z->m_34[i].c[1] + ((z->m_44[i].c[1] - z->m_34[i].c[1]) * f >> 16);
-            z->m_24[i].c[2] = z->m_34[i].c[2] + ((z->m_44[i].c[2] - z->m_34[i].c[2]) * f >> 16);
+            z->m_colours[i].c[0] =
+                z->m_from[i].c[0] + ((z->m_to[i].c[0] - z->m_from[i].c[0]) * f >> 16);
+            z->m_colours[i].c[1] =
+                z->m_from[i].c[1] + ((z->m_to[i].c[1] - z->m_from[i].c[1]) * f >> 16);
+            z->m_colours[i].c[2] =
+                z->m_from[i].c[2] + ((z->m_to[i].c[2] - z->m_from[i].c[2]) * f >> 16);
         }
-        z->m_58 += gTimerElapsed << 16;
+        z->m_fade += gTimerElapsed << 16;
     }
 }
 
@@ -349,34 +308,35 @@ void func_8008D0A4(Rect61 *r, u16 x, u16 y, u16 w, u16 h) {
     r->m_18 |= 0x18000000;
 }
 
-void func_8008D0CC(Six61 *d, Six61 *s, int n) {
+// x and y copied as one word
+void PosePositionsCopy(PosePosition *d, PosePosition *s, int n) {
     for (; n != 0; n--) {
-        int w = s->m_00;
-        u16 h = s->m_04;
+        int w = *(int *)&s->m_x;
+        u16 h = s->m_z;
 
-        d->m_00 = w;
-        d->m_04 = h;
+        *(int *)&d->m_x = w;
+        d->m_z = h;
         d++;
         s++;
     }
 }
 
-void func_8008D0FC(Six61 *d, int n) {
+void PosePositionsClear(PosePosition *d, int n) {
     for (; n != 0; n--) {
-        d->m_00 = 0;
-        d->m_04 = 0;
+        *(int *)&d->m_x = 0;
+        d->m_z = 0;
         d++;
     }
 }
 
-void func_8008D120(int *d, int *s, int n) {
+void PoseAnglesCopy(PoseAngles *d, PoseAngles *s, int n) {
     for (; n != 0; n--) {
         *d++ = *s++;
     }
 }
 
-void func_8008D148(int *d, int n) {
+void PoseAnglesClear(PoseAngles *d, int n) {
     for (; n != 0; n--) {
-        *d++ = 0;
+        *(int *)d++ = 0;
     }
 }

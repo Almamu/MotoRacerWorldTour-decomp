@@ -1800,9 +1800,6 @@ extern int gSceneOverlayOn;
 extern int D_800C4988;
 void func_8007857C(Camera *v);
 void func_800788D8(Camera *v);
-void func_8008C884(SceneLayer *z);
-void func_8008C7E8(SceneLayer *c, int a, int b, int d, int e);
-void func_8008C808(SceneLayer *c, int mode, int *a, int *b, int *d, int *e);
 }
 
 void SceneSetState(Scene *s, int *src, unsigned int size, unsigned int size2, int reuse, int copy) {
@@ -2008,7 +2005,7 @@ void SceneDraw(Scene *s, int state) {
             }
         }
     }
-    func_8008C884(&s->m_layer);
+    SceneLayerDraw(&s->m_layer);
     VCALL21(ot, 14, 0);
     SceneDrawButtons(s);
     D_800C4988 += gTimerElapsed;
@@ -2020,7 +2017,7 @@ void SceneSetLayer(Scene *s, int mode, SceneLayerSet *p) {
 
     switch (mode) {
     case 0:
-        s->m_layer.m_00 = 0;
+        s->m_layer.m_mode = 0;
         break;
     case 1:
         if (s->m_colours) {
@@ -2042,13 +2039,13 @@ void SceneSetLayer(Scene *s, int mode, SceneLayerSet *p) {
                 d = s->m_colours[p->m_1C];
             }
             k = &s->m_layer;
-            func_8008C7E8(k, a, b, c, d);
+            SceneLayerSetTiles(k, a, b, c, d);
             {
                 int x = p->m_00;
                 int y = p->m_04;
 
-                k->m_08 = x;
-                k->m_0C = y;
+                k->m_speedX = x;
+                k->m_speedY = y;
             }
         }
         break;
@@ -2061,19 +2058,19 @@ void SceneSetLayer(Scene *s, int mode, SceneLayerSet *p) {
         v[2] = p->m_18;
         v[3] = p->m_1C;
         k = &s->m_layer;
-        func_8008C808(k, mode, &v[0], &v[1], &v[2], &v[3]);
+        SceneLayerSetColours(k, mode, &v[0], &v[1], &v[2], &v[3]);
         {
             int a = p->m_00;
             int b = p->m_04;
 
-            k->m_08 = a;
-            k->m_0C = b;
+            k->m_speedX = a;
+            k->m_speedY = b;
             {
                 int x = p->m_08;
                 int y = p->m_0C;
 
-                k->m_18 = x;
-                k->m_1C = y;
+                k->m_cellW = x;
+                k->m_cellH = y;
             }
         }
         break;
@@ -2082,8 +2079,6 @@ void SceneSetLayer(Scene *s, int mode, SceneLayerSet *p) {
 }
 // and item in each other's registers.
 extern "C" {
-void func_8008CE34(SceneLayer *z);
-void func_8008C83C(SceneLayer *z, int *a, int *b, int *c, int *d);
 extern int gSceneKeyTaken[2]; // by player: its press or back key handled this frame
 extern int D_800CBCA8;        // the light's position (three words, to 0x800CBCB0)
 extern int D_800CC030[];
@@ -2164,7 +2159,7 @@ void SceneFrame(Scene *s) {
         *s->m_sharedSrc = *s->m_shared;
     }
     k = &s->m_layer;
-    func_8008CE34(k);
+    SceneLayerUpdate(k);
     FontBlinkUpdate();
     switch (s->m_state) {
     case 0:
@@ -2243,13 +2238,13 @@ void SceneFrame(Scene *s) {
                 if ((u32)(NEXT21(s)->m_layer - 2) < 2 && el) {
                     int a, b, c, d;
 
-                    k->m_54 = el->m_seq->m_14;
-                    k->m_58 = 0;
+                    k->m_fadeTime = el->m_seq->m_14;
+                    k->m_fade = 0;
                     a = NEXT21(s)->m_layerSet->m_10;
                     b = NEXT21(s)->m_layerSet->m_14;
                     c = NEXT21(s)->m_layerSet->m_18;
                     d = NEXT21(s)->m_layerSet->m_1C;
-                    func_8008C83C(k, &a, &b, &c, &d);
+                    SceneLayerFadeTo(k, &a, &b, &c, &d);
                 }
                 if (s->m_prev && !ZoneOf21(NEXT21(s))) {
                     SceneSetLayer(s, 0, NEXT21(s)->m_layerSet);
@@ -2335,13 +2330,13 @@ void SceneFrame(Scene *s) {
             if (s->m_page && (u32)(CUR21(s)->m_layer - 2) < 2 && el) {
                 int a, b, c, d;
 
-                k->m_54 = el->m_seq->m_14;
-                k->m_58 = 0;
+                k->m_fadeTime = el->m_seq->m_14;
+                k->m_fade = 0;
                 a = CUR21(s)->m_layerSet->m_10;
                 b = CUR21(s)->m_layerSet->m_14;
                 c = CUR21(s)->m_layerSet->m_18;
                 d = CUR21(s)->m_layerSet->m_1C;
-                func_8008C83C(k, &a, &b, &c, &d);
+                SceneLayerFadeTo(k, &a, &b, &c, &d);
             }
             if (!ZoneOf21(CUR21(s))) {
                 SceneSetLayer(s, 0, CUR21(s)->m_layerSet);
