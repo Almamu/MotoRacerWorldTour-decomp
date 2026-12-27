@@ -982,11 +982,11 @@ extern int gGameMode;
 extern Snd37 gReplayPathPlayed_37 asm("gReplayPathPlayed");
 extern Snd37 gReplayPathRecorded_37 asm("gReplayPathRecorded");
 extern void *gHud;
-extern int D_800C8C0C;
+extern int gTexts;
 extern int gGameTrack;
 extern int D_800D5F70_37 asm("D_800D5F70"); // four ints, declared small
 
-int func_80086A38(int b, int i);
+int TextsGet(int b, int i);
 int ReplayPathHasRoom(Snd37 *s);
 Snd37 *ReplayPathCopy(Snd37 *s, Snd37 *src);
 void HudListRemoveId(void *c, int id);
@@ -1350,7 +1350,7 @@ int Mr3Text(CModuleMr3 *o, int i) {
     int r = 0;
 
     if (i != -1) {
-        r = func_80086A38(D_800C8C0C, ((u16 *)o->m_37C)[i]);
+        r = TextsGet(gTexts, ((u16 *)o->m_37C)[i]);
     }
     return r;
 }

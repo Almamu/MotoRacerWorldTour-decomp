@@ -2693,9 +2693,9 @@ extern int gSceneKeyTakenArr[2] __asm__("gSceneKeyTaken");
 extern "C" {
 int sprintf(char *buf, const char *fmt, ...);
 extern u8 D_800C885C, D_800C885D;
-extern void *D_800C8C0C;
+extern void *gTexts;
 void func_80077BE4(void *img, int a, int x, int y);
-void *func_80086A38(void *b, int id);
+void *TextsGet(void *b, int id);
 }
 
 // ui.h's ADD_PRIM: links packet p in at ordering table entry ot (lwl/swl on the links' 3 bytes)
@@ -3377,7 +3377,7 @@ void SceneDrawButtons(Scene *g) {
             D_800C885D = 0x80;
             if (img) {
                 func_80077BE4(img, 0x120, g->m_C8, g->m_D4);
-                t = func_80086A38(D_800C8C0C, g->m_18);
+                t = TextsGet(gTexts, g->m_18);
                 if (t) {
                     FontDrawText(font, t, g->m_C8 + 5, g->m_D4);
                 }
@@ -3394,7 +3394,7 @@ void SceneDrawButtons(Scene *g) {
                 if (g->m_images[8]) {
                     func_80077BE4(g->m_images[8], 0x120, g->m_D0, g->m_D4);
                 }
-                t = func_80086A38(D_800C8C0C, g->m_1C);
+                t = TextsGet(gTexts, g->m_1C);
                 if (t) {
                     FontDrawText(font, t, g->m_D0 + 5, g->m_D4);
                 }
@@ -3431,9 +3431,9 @@ void SceneDrawButtons(Scene *g) {
                     func_80077BE4(g->m_images[9], 0x120, g->m_CC, g->m_D4);
                 }
                 if (!v->m_30_9) {
-                    t = func_80086A38(D_800C8C0C, v->m_title);
+                    t = TextsGet(gTexts, v->m_title);
                 } else {
-                    t = func_80086A38(D_800C8C0C, g->m_20);
+                    t = TextsGet(gTexts, g->m_20);
                 }
                 if (t) {
                     FontDrawText(font, t, g->m_CC + 5, g->m_D4);

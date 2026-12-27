@@ -1010,7 +1010,7 @@ void ScreenPosKeyDown(int *key, int x, ScenePlayer *p);
 void MenuScreenPosClose(Scene *m, int b);
 int func_800A0078(char *d, char *s);
 
-int func_80087468(void *a, int b, int c, int d, int e, int f);
+int PictureShow(void *a, int b, int c, int d, int e, int f);
 extern char *gDbFileName;
 extern char gDbFileNameFormat[];
 struct Sig71 {
@@ -1368,7 +1368,7 @@ void MenuWorldDisp(Scene *m) {
         int i = s->m_140;
 
         if (i != s->m_13C) {
-            func_80087468(s->m_120, s->m_a[i], 0, s->m_12C, s->m_130, s->m_b[i]);
+            PictureShow(s->m_120, s->m_a[i], 0, s->m_12C, s->m_130, s->m_b[i]);
             s->m_13C = i;
         }
     }
@@ -1389,7 +1389,7 @@ void MenuSrDisp(Scene *m) {
         int i = s->m_140;
 
         if (i != s->m_13C) {
-            func_80087468(s->m_120, s->m_c[i], 0, s->m_12C, s->m_130, s->m_d[i]);
+            PictureShow(s->m_120, s->m_c[i], 0, s->m_12C, s->m_130, s->m_d[i]);
             s->m_13C = i;
         }
     }
@@ -1425,24 +1425,24 @@ void MenuDragsterOpen(Scene *m) {
     Spr71 *s = (Spr71 *)m->m_page->m_data;
 
     DrawSync(0);
-    func_80087468(s->m_120, s->m_c[17], 1, s->m_12C, s->m_130, s->m_d[17]);
-    func_80087468(s->m_120, s->m_c[16], 1, s->m_134, s->m_138, s->m_d[16]);
+    PictureShow(s->m_120, s->m_c[17], 1, s->m_12C, s->m_130, s->m_d[17]);
+    PictureShow(s->m_120, s->m_c[16], 1, s->m_134, s->m_138, s->m_d[16]);
 }
 
 void MenuTrialOpen(Scene *m) {
     Spr71 *s = (Spr71 *)m->m_page->m_data;
 
     DrawSync(0);
-    func_80087468(s->m_120, s->m_c[12], 1, s->m_12C, s->m_130, s->m_d[12]);
-    func_80087468(s->m_120, s->m_c[11], 1, s->m_134, s->m_138, s->m_d[11]);
+    PictureShow(s->m_120, s->m_c[12], 1, s->m_12C, s->m_130, s->m_d[12]);
+    PictureShow(s->m_120, s->m_c[11], 1, s->m_134, s->m_138, s->m_d[11]);
 }
 
 void MenuTrafficOpen(Scene *m) {
     Spr71 *s = (Spr71 *)m->m_page->m_data;
 
     DrawSync(0);
-    func_80087468(s->m_120, s->m_c[15], 1, s->m_12C, s->m_130, s->m_d[15]);
-    func_80087468(s->m_120, s->m_c[14], 1, s->m_134, s->m_138, s->m_d[14]);
+    PictureShow(s->m_120, s->m_c[15], 1, s->m_12C, s->m_130, s->m_d[15]);
+    PictureShow(s->m_120, s->m_c[14], 1, s->m_134, s->m_138, s->m_d[14]);
 }
 
 /* The game's state set up once: counters, the cards, the tracks' laps. */

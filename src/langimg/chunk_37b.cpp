@@ -105,7 +105,7 @@ extern int D_800D49A4;
 extern int gGameMode;
 extern Snd37 gReplayPathPlayed;
 extern Snd37 gReplayPathRecorded;
-extern int D_800C8C0C;
+extern int gTexts;
 extern int D_800C9EFC;
 extern int D_800D5F34;
 extern int gGameTrack;
@@ -631,7 +631,7 @@ int Mr3SetupRace(CModuleMr3 *o, Cfg37 *c) {
 
 int Mr3Setup(CModuleMr3 *o) {
     CModuleKeepCreate(o);
-    D_800C8C0C = D_800C9EFC;
+    gTexts = D_800C9EFC;
     return 1;
 }
 int Mr3Start(CModuleMr3 *o, Arg38 *c) {

@@ -115,7 +115,7 @@ extern char D_800C9354[];
 extern int D_800C94C8;
 extern int D_800CC1F0[];
 extern int gSpeedUnits; // the units: 0 kph, 1 mph
-extern int D_800C8C0C;
+extern int gTexts;
 
 // The camera, its view matrix at 0x60 (cobjet.h's Camera)
 extern char D_800C92C8[];
@@ -140,10 +140,10 @@ extern char D_800C92C8[];
     }
 
 extern "C" {
-Buf69 *func_80086E68(Buf69 *b);
-void func_80086E7C(Buf69 *b, int f);
-void func_80086F14(Buf69 *b, void *p, int n);
-void func_80087468(Buf69 *b, int a, int c, int d, int e, int f);
+Buf69 *WorkBufInit(Buf69 *b);
+void WorkBufDelete(Buf69 *b, int f);
+void WorkBufSet(Buf69 *b, void *p, int n);
+void PictureShow(Buf69 *b, int a, int c, int d, int e, int f);
 void BdVitesseUpdate(Scr69 *s, Scene *o);
 void func_8004ADB0(void);
 void func_8004AFBC(void);
@@ -153,7 +153,7 @@ void func_800A6788(int a, int b);
 void MenuStandClose(Scene *o, int f);
 void MenuBdVitesseDraw(Scene *o);
 void StandShowStats(Scene *o);
-char *func_80086A38(int b, int i);
+char *TextsGet(int b, int i);
 void MenuStandOpen(Scene *o);
 int sprintf(char *buf, const char *fmt, ...);
 void MenuStandHandle(Scene *o);
@@ -540,28 +540,28 @@ void StandShowStats(Scene *o) {
     r->m_topSpeedTime /= 10;
     r->m_rangeTime /= 10;
     sprintf(s->m_2180[8]->m_letters, D_800C92D8, r->m_speed1,
-            func_80086A38(D_800C8C0C, s->m_21AC[!gSpeedUnits]));
+            TextsGet(gTexts, s->m_21AC[!gSpeedUnits]));
     Time69(s, 0, r->m_speed1Time);
     sprintf(s->m_2180[9]->m_letters, D_800C92D8, r->m_speed2,
-            func_80086A38(D_800C8C0C, s->m_21AC[!gSpeedUnits]));
+            TextsGet(gTexts, s->m_21AC[!gSpeedUnits]));
     Time69(s, 1, r->m_speed2Time);
     Time69(s, 2, r->m_dist1Time);
     Time69(s, 3, r->m_dist2Time);
     sprintf(s->m_2180[10]->m_letters, "%d - %d %s", r->m_rangeLo, r->m_rangeHi,
-            func_80086A38(D_800C8C0C, s->m_21AC[!gSpeedUnits]));
+            TextsGet(gTexts, s->m_21AC[!gSpeedUnits]));
     Time69(s, 4, r->m_rangeTime);
     sprintf(s->m_2180[5]->m_letters, "%d %02s", SpeedInUnits(r->m_topSpeed),
-            func_80086A38(D_800C8C0C, s->m_21AC[!gSpeedUnits]));
+            TextsGet(gTexts, s->m_21AC[!gSpeedUnits]));
     if (r->m_topSpeedTime) {
-        a = func_80086A38(D_800C8C0C, s->m_21B4);
+        a = TextsGet(gTexts, s->m_21B4);
         sprintf(s->m_2180[6]->m_letters, "%s %d.%02ds", a, r->m_topSpeedTime / 100,
                 r->m_topSpeedTime % 100);
     } else {
-        sprintf(s->m_2180[6]->m_letters, "%s -.-", func_80086A38(D_800C8C0C, s->m_21B4));
+        sprintf(s->m_2180[6]->m_letters, "%s -.-", TextsGet(gTexts, s->m_21B4));
     }
     n = SpeedInUnits(r->m_dist1Speed);
-    sprintf(s->m_2180[7]->m_letters, "%s %d %s", func_80086A38(D_800C8C0C, s->m_21BC), n,
-            func_80086A38(D_800C8C0C, s->m_21AC[!gSpeedUnits]));
+    sprintf(s->m_2180[7]->m_letters, "%s %d %s", TextsGet(gTexts, s->m_21BC), n,
+            TextsGet(gTexts, s->m_21AC[!gSpeedUnits]));
 }
 
 /* The view's four items shown (flag 2) or hidden, and its layout's two
@@ -773,13 +773,13 @@ void MenuFirstPageDisp(Scene *o) {
         char *p = new char[0x7000];
         Buf69 b;
 
-        func_80086E68(&b);
-        func_80086F14(&b, p, 0x7000);
-        func_80087468(&b, a, 1, 0, gDrawBuffer << 8, 0);
+        WorkBufInit(&b);
+        WorkBufSet(&b, p, 0x7000);
+        PictureShow(&b, a, 1, 0, gDrawBuffer << 8, 0);
         if (p) {
             delete[] p;
         }
-        func_80086E7C(&b, 2);
+        WorkBufDelete(&b, 2);
     }
     SceneClearHistory(o);
 }

@@ -144,7 +144,7 @@ changed.
   - the trick names (0x800C72F0-0x800C751C, read by chunk_57's
     `func_80083D40`) are chunk_38's file's (above), defined there;
   - the language names (an unreferenced table at 0x800C8C10-0x800C8C60, after
-    `D_800C8C0C`, the texts) are chunk_58's file's (the first data after
+    `gTexts`, the texts) are chunk_58's file's (the first data after
     the dashboard's file's, which its static initializer ends; that file
     holds the old chunk_59 and chunk_60's head too, and the ordering tables'
     vtables end its data at 0x800C8D0C, where the next file's colours

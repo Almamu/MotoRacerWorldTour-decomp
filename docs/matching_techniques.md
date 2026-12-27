@@ -7448,7 +7448,7 @@ the block) gives exactly the original's registers, though there it also
 changes the schedule. `tools/regprio.py --local` lists each block's local
 pseudos with the registers they got.
 
-**An index bumped in a variable of its own.** chunk_59's `func_80087468`
+**An index bumped in a variable of its own.** chunk_59's `PictureShow`
 ended its strip loop with `bs += tab[++i] >> 2;`, and loop.c made
 `&tab[i]` a giv stepped by 4 and the mask's row (`(u8 *)mk + i * 2 + 0x34`
 inside the loop) another, both spilled: four instructions too many. The
@@ -9298,7 +9298,7 @@ two (or two merged into one).
   instruction per `asm` statement, with registers GCC chooses, as the
   original's are.
 - **One `mtc2` per `asm` orders the values' registers.** chunk_58's
-  `func_80086F64` sets IR1-IR3 from a pixel's red, green and blue and reads
+  `PictureRgb24To15` sets IR1-IR3 from a pixel's red, green and blue and reads
   ORGB back; with the three moves in one `asm` (three inputs) all three
   values die at it, red (loaded first) lives longest and global alloc gives
   it the last of the three registers (`$a1`, the original's `$v1`). As

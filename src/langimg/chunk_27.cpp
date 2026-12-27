@@ -80,7 +80,7 @@ extern int D_800C5A80, D_800C5AC8, D_800C5B10, D_800C5B58; // declared small: on
 extern Pair27b gMenuData[];
 extern void *D_800C9C08, *D_800C9C0C, *D_800C9BF8, *D_800C9C18, *D_800C8DCC, *D_800C92C4;
 extern void *D_800C9F30;
-extern int D_800C8C0C;
+extern int gTexts;
 extern int gGameSettings;
 extern int gGameSound;
 extern int gGameTrack;
@@ -104,8 +104,8 @@ int sprintf(char *b, const char *fmt, ...);
 void SfxLoadMenu(void);
 void *func_80078244(void *p);
 void func_800A1B54(void);
-void func_80086E68(void *b);
-void func_80086F20(void *b, int n);
+void WorkBufInit(void *b);
+void WorkBufAlloc(void *b, int n);
 void func_80099F88(void *p);
 void func_800AFB98(int n);
 void func_800A6788(int a, int b);
@@ -481,14 +481,14 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
             o->m_A8 = (void *)SdfLoad(name, out, 15, syms, 10, 0, 0);
         }
     }
-    D_800C8C0C = *(int *)o->m_9C;
+    gTexts = *(int *)o->m_9C;
     func_800A1B54();
     int b4 = o->m_B4;
     if (b4) {
         u32 i;
         Snd27 *b = (Snd27 *)__builtin_new(0x144);
 
-        func_80086E68(b->m_120);
+        WorkBufInit(b->m_120);
         b->m_13C = -1;
         D_800C9CEC = b;
         for (i = 0; i < 18; i++) {
@@ -513,7 +513,7 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
             t = (Tex27 *)D_800CC030[0x83];
             D_800C9CEC->m_134 = ((t->m_06 << 6) & 0x3FF) + t->m_00;
             D_800C9CEC->m_138 = ((t->m_06 << 4) & 0x100) + t->m_01;
-            func_80086F20(D_800C9CEC->m_120, 0x2400);
+            WorkBufAlloc(D_800C9CEC->m_120, 0x2400);
         }
         func_80099F88(D_800C8DCC);
         gMenuData[0].m_04 = D_800C9C08;
@@ -553,7 +553,7 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
     D_800CBE90 = o->m_7C;
     D_800CBE94 = o->m_80;
     CModuleMenuLoad(o, 2);
-    D_800C8C0C = *(int *)o->m_9C;
+    gTexts = *(int *)o->m_9C;
     func_80046C40(o);
     o->m_A4->m_sounds = new int[21];
     o->m_A4->m_sounds[1] = 1;
@@ -663,8 +663,8 @@ void CModuleMenuDestroy(CModuleMenu *o) {
     func_800A67E8(0);
     SfxUnloadMenu();
     if ((b = D_800C9CEC)) {
-        func_80086EC0(b->m_120);
-        func_80086E7C(b->m_120, 2);
+        WorkBufFree(b->m_120);
+        WorkBufDelete(b->m_120, 2);
         __builtin_delete(b);
         D_800C9CEC = 0;
     }

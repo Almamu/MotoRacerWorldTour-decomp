@@ -285,7 +285,7 @@ Swaps that moved a store or a read across a call it feeds were dropped
 - `CModuleMr3Attach`: 354/146 -> 354/130: the table's stores in another
   order (`m_D4` before `m_CC`, `m_DC` after `m_BC`), two in `do { }
   while (0)`s, and `r = 1` after the `DisplaySetVSyncHook` call.
-- `CModuleMenuStart`: the one better variant moved the `D_800C8C0C` store
+- `CModuleMenuStart`: the one better variant moved the `gTexts` store
   after `func_800A1B54()`; the original stores it before: dropped.
 - `CModuleMenuFrame`: no variant better (8/9).
 
@@ -302,7 +302,7 @@ Swaps that moved a store or a read across a call it feeds were dropped
   - the test inverted;
   - a macro.
 
-  `tools/sweep.py greedy`'s only find moves `D_800C8C0C`'s store across
+  `tools/sweep.py greedy`'s only find moves `gTexts`'s store across
   `func_800A1B54()`, so it is not kept.
 - `CModuleMenuFrame` (6 aligned): the tables read through pointers, through a
   byte offset or through the global again change nothing. A permuter run's
@@ -672,7 +672,7 @@ register pins (group D18's technique):
   that order before a `for (; k < 11; k++)`, and `k` pinned to `$a1`.
   Without the pin local alloc rotates the three registers; with the
   plain `m_04[k]` the giv took `$a1` and `k` `$a2`. 13 to 8.
-- The two loads around `func_800A1B54()` (`D_800C8C0C = *(int
+- The two loads around `func_800A1B54()` (`gTexts = *(int
   *)o->m_9C;` and the `o->m_B4` test after the call) pinned to the
   original's `$v0` and `$v1`; local alloc swapped them. Either pin alone
   is 6. 8 to 4.

@@ -40,12 +40,12 @@ extern u8 D_800C885D;
 extern int D_800C8860;
 int func_80077BE4(void *tex, int align, int x, int y);
 
-extern void *D_800C8C0C; // the texts
+extern void *gTexts; // the texts
 /* A blink timer: the first of this file's data (0x800C4988). The vtables of
  * the classes before func_80018814 come before it and end their file, so
  * the text code from CobjetTextAlign on is another file's, and this its. */
 int D_800C4988 = 1;
-void *func_80086A38(void *texts, int id);
+void *TextsGet(void *texts, int id);
 }
 
 /* An item's alignment flags (UiListDraw's), from its bits 11-14. */
@@ -215,7 +215,7 @@ void CobjetTextDrawLetters(int *prim, int page, int x, int y) {
 
                 if (prim[0] & 0x40000) {
                     if (((short *)prim)[4] != -1) {
-                        text = func_80086A38(D_800C8C0C, ((short *)prim)[4]);
+                        text = TextsGet(gTexts, ((short *)prim)[4]);
                     }
                 } else {
                     text = (void *)prim[3];
