@@ -1108,3 +1108,24 @@ Left: the lens in `$a1`, `d` in `$a3` (the ramps' `w` prefers `$a2`,
 its `sra`'s, and `d` skips it), the colour and the ramps' `c`, `w` and
 `h` one register off, the spilled `n`'s store, the prologue's load order
 and the `MULSHIFT`s' reload registers.
+
+## Group D79: `ParticlesDraw` (81 to 59 aligned)
+
+- `d` took `$a3` because `w` (lower priority, conflicting) prefers `$a2`
+  (its `sra`'s) and `c` (higher priority) had already taken `$a2`. A
+  `CLOBBER_REG("$6")` anywhere in `w`'s life is a barrier inside the
+  ramps' block, which sched1 reorders: 183-197. Pinning `w` alone to the
+  original's `$a3`: 92. Pinning both `c` and `w` to `$a3`: `d` takes `$a2`,
+  66.
+- With `c` pinned, the colour is a variable of its own (`col`): 62, and
+  pinned to the original's `$v1` with the shifts in the order `fb`, `fg`,
+  `fr`: 59 (the other five orders 63-64, free 62-65).
+- Tried on top, nothing kept: the height as `h = d->m_b[0]; h +=
+  MULSHIFT(...)` (73) or with the operands swapped (66), `h` pinned to
+  `$v1` (93-206), `scale = scale * h >> 15` (85-89), the ramps' `c` local
+  to each arm (no change from 81).
+
+Left: the height's load and sum in `$v1` (ours `$a0`/`$a2`) and its scaled
+value in `scale`'s `$t2`, the first arm's last `MULSHIFT`'s registers, `m`'s
+`$v0`, the 0x9000000 constant's register, the spilled `n`'s store and the
+prologue's load order.
