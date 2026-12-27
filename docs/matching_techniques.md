@@ -4943,7 +4943,14 @@ and a variable set after the loop at 0xFC, and ours puts the variable at
 0xF0 and the addresses after it, the variable was declared at the arm's
 top: declared where it is first set, after the loop (`u32 first = -1;`),
 it comes after them (chunk_25's `GameMenuFillResultPages`, 101 to 92
-aligned, group D61).
+aligned, group D61). A hoisted address needs no variable at all: the same
+accessor at each use (`VecAdd(MatT43(&f), ...)` twice) is hoisted by
+loop.c and matched into one pseudo, numbered where the first use is
+expanded. chunk_43's `func_80068B60` (group D80c) had `f.t`'s pointer
+declared at its block's top, before `q.t`'s pseudo, and the two spill
+slots swapped; through the accessor alone they are the original's. The
+variable had also given CSE a register to put in place of a third,
+fresh `&f.t`, one more reference and a saved register it shouldn't have.
 
 **An entry in `$a3` between calls, another in a saved register: two
 variables.** One variable assigned several times takes a saved register
