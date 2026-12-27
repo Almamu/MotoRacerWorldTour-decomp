@@ -759,3 +759,37 @@ Still parked, 336 instructions, 15 off by position.
   it (the original loads it after the `addu`). After the second sum
   the original loads `q.vx` and `m_02` before the `addiu $s1, $s1,
   0x2584`; ours adds first.
+
+## Group D81b: `ParticlesEmit` (10 aligned, unchanged)
+
+Why `k * 96` is in `$s1`, read from the `.lreg` dump and
+`tools/localalloc_trace.py`: `pa` (reg 122) is local to the loop's
+first block (it dies at the `+ 0x2584`, which CSE turns into `p = pa +
+0x2584`), so when its `addu` is reached, the `* 96` chain (`sll`,
+`addu`, `sll`: 202-204) dies into a register with no quantity yet and
+local alloc ties all four into one quantity (`combine_regs`), which
+crosses the calls and gets `$s1`. In the original the chain has its own
+register (`$v0`), so either `pa` wasn't local alloc's (it lives in more
+than one block or dies twice) or the chain didn't die at the `addu`.
+
+- **`pa` made global** (`KEEP_LIVE(pa)` after the stores, or `p` itself
+  set twice: `p = (Particle *)(k * 96 + (int)ps); ... p = (Particle
+  *)((u8 *)p + 0x2584);`): the chain takes `$v0` and the `addu` is the
+  original's, but 35 aligned. The `+ 0x2584` is then an in-place add on
+  a pseudo that crosses calls, and sched1 raises it above the
+  `VecAddTo` call (sched only keeps an insn below a call when a pseudo
+  it uses crosses none: `REG_N_CALLS_CROSSED == 0`); and the chain,
+  now feeding it, is scheduled straight after k's load, inside the
+  spread's lifetimes, so its `$t0`/`$v1` counter and scale swap (local
+  alloc's priorities: the scale's life 70 to 78). A
+  `DELAY_SLOT_BARRIER()` after the call, before it or after the
+  chain: 34-41.
+- **The chain kept alive past the `addu`** (`int m = k * 96; pa = (u8
+  *)(m + (int)ps); KEEP_LIVE(m);`, or `KEEP_LIVE(k)`): the chain gets
+  `$v0` too, but the volatile asm fixes sched1's order around it: 42.
+- `pa = (u8 *)ps + k * 96`, `(int)ps + k * 96`, `pa = (u8 *)ps; pa +=
+  k * 96;`: the same code (10).
+
+So the original's `p` is most likely set from the sum by a pseudo that
+crosses no call (as ours: CSE's `p = pa + 0x2584`) while the sum itself
+was global or its chain lived on; neither shape is found yet.
