@@ -298,19 +298,17 @@ are releases' function by function (but for a few of libcd's). `make
 sdk` lists the runs in `build/sdk/match.txt`.
 
 What's left (`build/sdk/<target>.sdk_functions.txt` has what's linked;
-the functions without a name counted with the module before them):
+the functions without a name counted with the module before them; libcd's,
+which `make sdk` can't link either, are all C now, "Modules in C" below):
 
 | Where | Game | Boot | Why |
 |---|---|---|---|
 | libsn `SNMAIN` | `__main` | `__main` | one word differs (above) |
-| libcd `EVENT`, `SYS` | 3 | 4 | 12- to 20-byte functions without a name, found in several places |
-| libcd `SYS` | `func_800A7CA0` | `func_80137494` | no release's function is close |
-| libcd `ISO9660` (after it) | 4 | 4 | statics no release has (closest: 6 words of 13 differ) |
 | libgte `PATCHGTE` (after it) | 9 | 25 | code no release or signature knows |
 | libcard `END` (after it) | 19 | | the same (two 32-byte ones found in several places) |
 | `malloc`, `free` and what's around them | 7 | 6 | no object or signature matches them (they're named from the SDK objects' calls) |
 | libapi `A66`, libc2 `PUTS` (after them) | 1 | 1 | a 16-byte function found in several places; 8 bytes no release has |
-| all | 45 of 327 | 42 of 341 | |
+| all | 37 of 327 | 33 of 341 | |
 
 The runtime libraries 4.0 and 4.1 of the same collection add nothing
 (every object of theirs found here is 4.3's too), and it has no 4.2 or
