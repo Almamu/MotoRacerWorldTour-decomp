@@ -27,9 +27,6 @@ struct Cob27 {
     int m_54;
     int m_58;
 };
-struct Syms27 {
-    SdfClass m_e[10];
-};
 // A record with an 11-byte name at 0x17C
 struct Name27 {
     char m_c[11];
@@ -92,11 +89,7 @@ extern int gGameSetups;      // the player's setups (48), declared small: one la
 extern int gGameTrackSetups; // the setups by track (11 by 16), declared small
 extern Big27 *D_800C9EDC;
 extern int gGameRecords; // declared small
-extern char D_800C5994[], D_800C59A4[];
 extern int D_800C56B0, D_800C56CC;
-extern char D_800C59BC[], D_800C59C8[], D_800C59D4[], D_800C59E4[], D_800C59F0[];
-extern char D_800C59F8[], D_800C5A0C[], D_800C5A20[], D_800C5A30[], D_800C5A40[];
-extern char D_800C5A50[], D_800C5A68[];
 extern VtEntry27 D_800C5CB8[];
 void func_80046B78(CModuleMenu *o);
 void CModuleMenuLoad(CModuleMenu *o, int f);
@@ -104,9 +97,6 @@ void func_80046C40(CModuleMenu *o);
 Cob27 *CobjetCtor27(void *o) asm("__6Cobjet");
 Cob27 *
 CobjetInterfaceInit27(void *p) asm("__15CobjetInterface"); // cobjet.h's, on this chunk's type
-void *memset(void *p, int c, unsigned int n);
-void Clear27(void *p, int c, unsigned int n) asm("memset");
-void *memcpy(void *d, const void *s, unsigned int n);
 int sprintf(char *b, const char *fmt, ...);
 void SfxLoadMenu(void);
 void *func_80078244(void *p);
@@ -126,13 +116,6 @@ int CModuleMenuStart(CModuleMenu *o, int *a);
         ((void (*)(void *, int))(p)->m_vtable[1].m_func)((char *)(p) + (p)->m_vtable[1].m_delta, \
                                                          3); \
     }
-
-// An SDF class initialised: its name from the data, the rest cleared
-#define SYM27(e, n, len, v) \
-    memset(&(e), 0, sizeof(SdfClass)); \
-    memcpy((e).m_name, n, len); \
-    Clear27((e).m_name + (len), 0, 0x20 - (len)); \
-    (e).m_vtable = (int)(v)
 
 // The classes' constructors, inlined
 static inline Anim27 *Move27(Anim27 *p) {
@@ -170,19 +153,15 @@ static inline Cob27 *EnvMap27(Cob27 *p) {
         } \
     }
 
-#ifdef NON_MATCHING
 /* The menus set up: the classes' vtables given to the menus' module, the
  * module loaded, the sounds' tables, the stage's tables. */
-// 7 off, 2 aligned since group D20 (4 before): Lang27's pointer and the track loop's counter
-// pinned to the original's registers (the two loads around func_800A1B54 were too, no longer
-// needed since group X4), the track loop's offset stepped by hand, the SDF's name and load written in each arm. Left: the stack array's address
-// set before c5's store to its stack slot (the original stores c5 first; sched2 picks our spill
-// store, a memory-unit insn, as soon as it is ready, by its potential hazard: group D20b's notes).
-// The original wrote the table as an initializer (SdfClass syms[10] = {{"CanimVertex", ...}}),
-// whose clobber of the temporary puts that store first; it matches with literals, which would
-// have to be this chunk's own data (group D105).
+// Lang27's pointer and the track loop's counter pinned to the original's registers, the track
+// loop's offset stepped by hand, the SDF's name and load written in each arm. The class table is
+// an initializer: GCC builds it in a temporary and copies it in, and the initializer's clobber of
+// the temporary is what puts c5's store to its stack slot before the vtable's (issue-28's D105).
+// The chunk is built with -fwritable-strings (langimg's literals are .data, none merged), so its
+// literals are its own .data, at 0x800C5994 in config/langimg.yaml.
 int CModuleMenuStart(CModuleMenu *o, int *a) {
-    Syms27 syms;
     int dbg;
     Anim27 *an0, *an1, *an2, *an3;
     Cob27 *c0, *c1, *c2, *c3, *c4, *c5;
@@ -197,7 +176,7 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
         o->m_C4[1] = (int)&D_800C56CC;
         o->m_CC[0] = (int)&D_800C56CC;
         o->m_CC[1] = (int)&D_800C56CC;
-        CardSetup((CardIcon *)&o->m_BC[1], D_800C5994, D_800C59A4);
+        CardSetup((CardIcon *)&o->m_BC[1], "BESCES-03037O", "Moto Racer World Tour");
     }
     an0 = (Anim27 *)CanimVertexInit((CanimVertex *)__builtin_new(0x4C));
     an1 = Move27((Anim27 *)__builtin_new(0x9C));
@@ -209,21 +188,16 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
     c3 = CobjetInterfaceInit27(__builtin_new(0x74));
     c4 = Fonts27((Cob27 *)__builtin_new(0x5C));
     c5 = EnvMap27((Cob27 *)__builtin_new(0x58));
-    {
-        Syms27 t;
-
-        SYM27(t.m_e[0], D_800C59BC, 12, an0->m_vtable);
-        SYM27(t.m_e[1], D_800C59C8, 10, an1->m_vtable);
-        SYM27(t.m_e[2], D_800C59D4, 16, an2->m_vtable);
-        SYM27(t.m_e[3], D_800C59E4, 10, an3->m_vtable);
-        SYM27(t.m_e[4], D_800C59F0, 7, c0->m_vtable);
-        SYM27(t.m_e[5], D_800C59F8, 19, c1->m_vtable);
-        SYM27(t.m_e[6], D_800C5A0C, 18, c2->m_vtable);
-        SYM27(t.m_e[7], D_800C5A20, 16, c3->m_vtable);
-        SYM27(t.m_e[8], D_800C5A30, 13, c4->m_vtable);
-        SYM27(t.m_e[9], D_800C5A40, 13, c5->m_vtable);
-        syms = t;
-    }
+    SdfClass syms[10] = {{"CanimVertex", (int)an0->m_vtable},
+                         {"CanimMove", (int)an1->m_vtable},
+                         {"CanimMoveCamera", (int)an2->m_vtable},
+                         {"CanimSide", (int)an3->m_vtable},
+                         {"Cobjet", (int)c0->m_vtable},
+                         {"CobjetCameraMotion", (int)c1->m_vtable},
+                         {"CobjetLightMotion", (int)c2->m_vtable},
+                         {"CobjetInterface", (int)c3->m_vtable},
+                         {"CobjetVFonts", (int)c4->m_vtable},
+                         {"CobjetEnvMap", (int)c5->m_vtable}};
     DEL27(an0);
     DEL27(an1);
     DEL27(an2);
@@ -245,12 +219,17 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
 
         // The load in each arm too: through one after the if, jump threading sends the first
         // arm's jumps past it, and cross-jumping merges only the last call
+        // Each format a static array: one copy for both sprintfs (writable literals aren't merged)
         if (o->m_B4) {
-            LangPrint27(name, D_800C5A50);
-            o->m_A8 = (void *)SdfLoad(name, out, 15, syms.m_e, 10, 0, 0);
+            static char fmt[] = "data\\final\\Menu_%d.Sdf";
+
+            LangPrint27(name, fmt);
+            o->m_A8 = (void *)SdfLoad(name, out, 15, syms, 10, 0, 0);
         } else {
-            LangPrint27(name, D_800C5A68);
-            o->m_A8 = (void *)SdfLoad(name, out, 15, syms.m_e, 10, 0, 0);
+            static char fmt[] = "data\\final\\EndM_%d.Sdf";
+
+            LangPrint27(name, fmt);
+            o->m_A8 = (void *)SdfLoad(name, out, 15, syms, 10, 0, 0);
         }
     }
     D_800C8C0C = *(int *)o->m_9C;
@@ -406,9 +385,6 @@ end:
 done:
     return 1;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_27", CModuleMenuStart);
-#endif
 
 int CModuleMenuDisplayOn(CModuleMenu *o) {
     Display *p = DisplayTableGetDisplay(&gDisplayTable, o->m_display);

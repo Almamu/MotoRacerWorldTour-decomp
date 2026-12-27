@@ -224,6 +224,15 @@ a global by the symbol splat gave it (`extern u32 D_800C4A10;`, or a name
 from `symbol_addrs.txt`), declared in a header with its real type (a small
 one is then reached through `$gp`).
 
+The exception is a chunk whose own literals it needs written as literals:
+langimg's game code was built with `-fwritable-strings` (its strings are
+`.data`, and identical ones within a file aren't merged), so a chunk built
+with that flag emits its literals into its own `.data`, and a `.data`
+subsegment in `config/<target>.yaml` (`[offset, .data, chunk_27]`, between
+the disassembled blocks) links them at the original's address. The chunk's
+`.data` then has to be exactly the original's bytes there, in order; the
+first is chunk_27's (`CModuleMenuStart`'s fourteen strings at 0x800C5994).
+
 A chunk is an 8 KB split, so one chunk can hold the code of several
 original files, which didn't always declare a global the same way: one
 read it through `$gp`, another as a plain global. When one chunk needs the

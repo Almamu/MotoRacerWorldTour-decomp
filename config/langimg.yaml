@@ -221,6 +221,9 @@ segments:
       - [0xA6E54, .rodata, lib_07] # 800B8644
       - [0xA6F44, data, data] # 800B8734
       - [0xB2F00, data, sdata] # 800C46F0 = $gp
+      # chunk_27's literals (-fwritable-strings: langimg's strings are .data)
+      - [0xB41A4, .data, chunk_27] # 800C5994
+      - [0xB4290, data, sdata_b] # 800C5A80
       - { start: 0xB8758, type: bss, vram: 0x800C9F48, name: bss }
   # 0xB8758-0xB8810: zeros up to the end of the 2 KB sector, added by the Makefile
   - [0xB8758]
