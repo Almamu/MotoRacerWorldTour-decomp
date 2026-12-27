@@ -147,7 +147,7 @@ langimg.chunk_05_CFLAGS := -fmove-all-movables
 langimg.chunk_05_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
 langimg.chunk_06_GCC  := 2.91.66-psx
 langimg.chunk_06_CFLAGS := -fmove-all-movables
-langimg.chunk_06_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gRandomFractionNext,gFrustumRefs
+langimg.chunk_06_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gRandomFractionNext,gFrustumRefs --sdata-as-data
 langimg.chunk_07_GCC  := 2.91.66-psx
 langimg.chunk_07_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
 langimg.chunk_07b_GCC  := 2.91.66-psx

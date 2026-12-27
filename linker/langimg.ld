@@ -296,7 +296,6 @@ SECTIONS
         build/langimg/src/langimg/chunk_08.o(.data);
         build/langimg/src/langimg/chunk_09.o(.data);
         build/langimg/src/langimg/chunk_10.o(.data);
-        build/langimg/asm/langimg/data/sdata_800C4994.data.o(.data);
         build/langimg/src/langimg/chunk_11.o(.data);
         build/langimg/src/langimg/chunk_12.o(.data);
         build/langimg/src/langimg/chunk_12b.o(.data);

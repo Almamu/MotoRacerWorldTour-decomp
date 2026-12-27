@@ -240,7 +240,7 @@ segments:
       - [0xB30F0, .data, chunk_01] # 800C48E0
       - [0xB3104, data, sdata_800C48F4] # 800C48F4
       - [0xB319C, .data, chunk_04] # 800C498C
-      - [0xB31A4, data, sdata_800C4994] # 800C4994
+      - [0xB31A4, .data, chunk_06] # 800C4994
       - [0xB3528, .data, chunk_11] # 800C4D18
       - [0xB355C, .data, chunk_14] # 800C4D4C
       - [0xB356C, data, sdata_800C4D5C] # 800C4D5C
