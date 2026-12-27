@@ -473,3 +473,16 @@ loads would make it in sched1's order):
 - `oy` without its `do { } while (0)` (the original has `wh` in `$t5`
   and `oy` in `$t6`, ours the other way round): 90, with `p[4]` stored
   first as well: 90.
+
+## Group D79 (86 to 82 aligned)
+
+`func_8008C884`: the scene's fifteenth virtual read into a variable pinned
+to `$v0` (`register void (*fn)(void *, int) asm("$2") = ...m_func;`). Free,
+the vtable's pointer took `$v0` and the function `$v1`, the original's
+other way round. The pointer pinned to `$v1` instead: 88, `gDisplay` then
+loaded into `$v0` (the original's `$a2`; pinned there too, 84). chunk_57's
+`func_80084720` has the same call, and pinning there took it from 38 to
+34. Left: the hoisted constants' saved registers (`0x4000000` in `$s3` for
+`$s7`, `0x1000000` and `0xE1000200` one up, the tile pointer `$t7` for
+`$s2`), and the fading grid's `nx`, row copy and quads.
+

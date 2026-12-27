@@ -8080,7 +8080,12 @@ two (or two merged into one).
   `CLOBBER_REG` of the preferred register while the lower pseudo is
   live does the same: its second arm's `a` prefers `$a0` (its `sll`'s),
   and `CLOBBER_REG("$4")` after `b = a - 20` gives `w` the original's
-  `$a0` (group D75).
+  `$a0` (group D75). Where a barrier in that pseudo's life would reorder its
+  block, pin it (and the higher-priority value that took the register
+  first) to the original's register instead: chunk_07's `ParticlesDraw`
+  pinned the ramps' `c` and `w` (which prefers `$a2`) to `$a3`, and `d`
+  took the original's `$a2` (81 to 66 aligned; `CLOBBER_REG("$6")` in
+  `w`'s life 183-197, group D79).
 - **Two globals swapped: move one between its neighbours' priorities
   with its life.** When the original's order of two globals is the
   reverse of ours, the one allocated first can be pushed below the

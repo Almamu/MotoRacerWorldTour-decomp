@@ -44,7 +44,11 @@ void PosFromVec_07(SVECTOR *out, Vector3 *in); // this chunk's copy of anim.h's 
     GTE_CTC2(0, 7)
 
 #ifdef NON_MATCHING
-/* Registers (81 aligned, 95 by position since group D73: three more do-whiles and
+/* Registers (59 aligned since group D79: the ramps' c and w pinned to $a3, so d takes
+ * $a2, and the colour a variable of its own pinned to $v1. Left there: the height's
+ * d->m_b load and sum in $v1 (ours $a0/$a2) and its scaled value in scale's $t2, the
+ * first arm's last MULSHIFT's registers, m's $v0 and the 0x9000000 constant's.
+ * 81 aligned, 95 by position since group D73: three more do-whiles and
  * the second sprite's corners in the original's order; 89 and 108 since group D70:
  * q0 a register of its own, the saved registers in the original's order; 98 and 147 since group D19,
  * the Z scale factors in ParticlesDrawStreaks' shape and a pin; 104 and 153
@@ -142,7 +146,13 @@ void ParticlesDraw(Particles *ps) {
         ParticleDef *d;
         int dbl;
         u_long *q, *p0, *q0;
-        int ws, scale, flag, c, age, w, h, sxy, sz, x, y, z, lim;
+        int ws, scale, flag, age, h, sxy, sz, x, y, z, lim;
+        // Workarounds (group D79): the ramps' c and w pinned to the original's $a3. Free,
+        // w prefers $a2 (its sra's) and d, which conflicts with it, skipped $a2 for $a3
+        // (prune_preferences); with both pinned d takes the original's $a2 (81 to 66
+        // aligned, w alone 92)
+        register int w asm("$7");
+        register int c asm("$7");
 
         if (!e->m_life) {
             continue;
@@ -202,14 +212,16 @@ void ParticlesDraw(Particles *ps) {
             continue;
         }
         GTE_MFC2(scale, 8);
-        c = d->m_38;
+        // The colour a variable of its own, in the original's $v1 (a workaround, group D79:
+        // pinned, 62 to 59 aligned with the shifts in this order; free it takes $v0)
+        register int col asm("$3") = d->m_38;
         do {
             GTE_LWC2(6, 0x34, d);
         } while (0);
         {
-            int fb = (c >> 12) & 0xFF0;
-            int fr = (c << 4) & 0xFF0;
-            int fg = (c >> 4) & 0xFF0;
+            int fb = (col >> 12) & 0xFF0;
+            int fg = (col >> 4) & 0xFF0;
+            int fr = (col << 4) & 0xFF0;
 
             GTE_CTC2(fr, 21);
             GTE_CTC2(fg, 22);

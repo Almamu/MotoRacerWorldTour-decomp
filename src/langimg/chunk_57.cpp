@@ -958,6 +958,12 @@ extern "C" void func_800826BC(View57 *v, CModuleMr3 *g);
 // original reads it before the colour's test), each arm's stores scheduled with
 // the packet pointer loaded first (the original loads it after the halves, into
 // $a2 and $a0), and the second arm's a ($a2 for $a1) and x ($a0 for $t1).
+// Group D79: the vtable pinned to $v1 (34 aligned). Tried: side read before the
+// colour's test (side then outranks b, $t1 and $t2 swap: 40-41 with KEEP_LIVEs at
+// skip, after the clock's test or in either arm); the first arm's halves into
+// variables before the packet pointer, y << 16 in place, the stores in the
+// original's order (p[1], p[0], ..., p[2] before p[4]): 42-60, sched1 still loads
+// the pointer first.
 /* The progress gauge: a line between its ends (along x or y, whichever
  * differ) and a mark for each racer in the race where it is along it, in
  * its colour (red for the others), shown while the clock has its lap's bit;
@@ -969,7 +975,10 @@ extern "C" void func_80084720(CModuleMr3 *g, View57 *v) {
     int y1 = D_800CBD4E;
 
     if (x0 != x1 || y0 != y1) {
-        VtEntry57 *e = &v->m_68[14];
+        // A workaround (group D79): the vtable pinned to the original's $v1; free, it
+        // took $v0 and the entry's function $v1 (38 to 34 aligned)
+        register VtEntry57 *t asm("$3") = v->m_68;
+        VtEntry57 *e = &t[14];
         Field57 *f;
         u32 *p;
         int i;
