@@ -96,7 +96,7 @@ struct Seat29 {
 extern Seat29 gGameSeats[1]; // 5 of them, declared 8 bytes long (-G8: the index added first)
 extern u8 D_800D5F50[8];     // a colour by seat, 4 bytes each, declared 8 bytes long
 extern int D_800CB2C4, D_800CB2C8, D_800CB2CC;
-extern int D_800D5F34, gGameTrack, D_800D5F3C, gGameMode, D_800D5F44, D_800D5F48;
+extern int D_800D5F3C, D_800D5F44, D_800D5F48;
 int func_80050E88(int i);
 int func_8004B4B0(void);
 }
@@ -203,10 +203,7 @@ extern int D_800CB2C0; // small
 extern int D_800CB2D8;
 extern int gModuleRunner_28 asm("gModuleRunner");
 extern int D_800D5F30;
-extern int D_800D5F34;
-extern int gGameTrack;
 extern int D_800D5F3C;
-extern int gGameMode; // the mode (8 a championship)
 extern int D_800D5F44;
 extern int D_800D5F4C;
 extern int D_800D5F50_28 asm("D_800D5F50");
@@ -629,7 +626,7 @@ int func_8004AB7C(Save28 *s) {
     if (s) {
         D_800D5F44 = s->m_12C;
         gGameTrack = s->m_E0;
-        D_800D5F34 = s->m_11C;
+        gGameBike = s->m_11C;
         gGameMode = s->m_E4;
         D_800D5F3C = s->m_EC;
         r = 1;
@@ -648,7 +645,7 @@ int func_8004AC78(int k) {
     gGameTrack = k;
     D_800D5F6C = 2;
     D_800D5F44 = 1;
-    D_800D5F34 = 0;
+    gGameBike = 0;
     gGameMode = 7;
     D_800D5F3C = 0;
     D_800D5F30 = 0;
@@ -770,7 +767,7 @@ int func_8004AFBC(void) {
 
         if (D_800D5FC8 == -1) {
             gGameTrack = e->m_0C[c->m_04];
-            D_800D5F34 = l->m_00[c->m_00].m_14;
+            gGameBike = l->m_00[c->m_00].m_14;
             D_800D5F50_28 = D_800D5F58;
             D_800D5F4C = e->m_00[D_800D5F30][c->m_04];
         } else {
@@ -800,7 +797,7 @@ int func_8004AFBC(void) {
             func_8004AF0C(gGameTrack, 0);
             D_800D5F50_28 = 0;
             D_800D5F58 = 0;
-            D_800D5F34 = 0;
+            gGameBike = 0;
             D_800D5F4C = 0;
         }
         D_800D5F44 = D_800C6710->m_04[gGameTrack].m_14;
@@ -808,7 +805,7 @@ int func_8004AFBC(void) {
         Car28 *k = &D_800C9EEC->m_04[D_800D5F2C];
 
         gGameTrack = k->m_04;
-        D_800D5F34 = k->m_00;
+        gGameBike = k->m_00;
         D_800D5F58 = D_800D5F50_28 = k->m_0C;
         D_800D5F44 = k->m_10;
         D_800D5F48 = k->m_08;
@@ -841,7 +838,7 @@ int func_8004AFBC(void) {
             gGameTrack == 5 || gGameTrack == 11 || gGameTrack == 12 || gGameTrack == 13) {
             i = 1;
         }
-        D_800D5F34 = t->m_28[D_800D5F3C][i];
+        gGameBike = t->m_28[D_800D5F3C][i];
         if (gGameMode == 9) {
             D_800D5F44 = 1;
         } else {
@@ -868,11 +865,11 @@ int func_8004AFBC(void) {
         }
         D_800D5F44 = r;
     }
-    if ((u32)(gGameTrack - 11) < 7 && D_800D5F34 == 1) {
-        D_800D5F34 = 0;
+    if ((u32)(gGameTrack - 11) < 7 && gGameBike == 1) {
+        gGameBike = 0;
     }
     if (ok) {
-        D_800C5E2C_far = (int)(D_800D5F34 == 1 ? D_800C6440 : D_800C5F4C);
+        D_800C5E2C_far = (int)(gGameBike == 1 ? D_800C6440 : D_800C5F4C);
     }
     return 1;
 }
@@ -956,7 +953,7 @@ char D_800C6440[] = "b";
 // The race's seats from the mode. The 1 is a local (one) set before func_80050E88 and stored
 // by the first switch's case 0, so the compare with 1 takes its saved register. The colours'
 // loop has a counter of its own (j): with i's pseudo the three pointers' registers were
-// the other way round. The original loads D_800D5F34 again in each pass of that loop, as if
+// the other way round. The original loads gGameBike again in each pass of that loop, as if
 // the byte store could alias it; read through a volatile (a workaround, the source's form not
 // found: GCC hoists the product otherwise).
 int func_8004B4B0(void) {
@@ -1073,7 +1070,7 @@ int func_8004B4B0(void) {
         int j = 0;
 
         do {
-            gGameSeats[j].m_00 = ((u8(*)[4])D_800D5F50)[j][0] + m * *(volatile int *)&D_800D5F34;
+            gGameSeats[j].m_00 = ((u8(*)[4])D_800D5F50)[j][0] + m * *(volatile int *)&gGameBike;
             j++;
         } while (j < n1);
     }
@@ -1141,7 +1138,6 @@ extern "C" {
 extern Best29 gGameRecords[], D_800D53E0[];
 extern int gGameRecordsSmall asm("gGameRecords");
 extern int D_800D53E0s asm("D_800D53E0");
-extern int gGameMode;
 extern char D_800C6454[], D_800C6464[], D_800C6470[], D_800C647C[];
 int sprintf(char *buf, const char *fmt, ...);
 void func_8004BA04(int a);

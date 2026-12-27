@@ -79,6 +79,14 @@ struct SfxParams {
 };
 
 extern int gSfxRaceKind; // the race's, as SfxLoadRace was given them
+// Set by SfxLoadRace: the reverb found for the race's track or kind (its m_00), which
+// SfxBikeUpdate passes on to the bikes' sounds; tracks 14 and 15 (SfxBikeUpdate plays
+// sound 0x67 there when an entry asks)
+extern s8 D_800C7F2E;
+extern s8 D_800C7F2C;
+// func_8006CA78's: the bikes' volumes by player (D_800C838C) instead of 0x40
+extern s8 D_800C7F2D;
+void func_8006CA78(u8 c); // sets D_800C7F2D
 extern int gSfxTrack;
 extern SfxWorld gSndWorld;
 extern int gSndWorldUsers; // SfxStaticInit's count of gSndWorld's users

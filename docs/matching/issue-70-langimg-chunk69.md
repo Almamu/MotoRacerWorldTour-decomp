@@ -91,7 +91,7 @@ global.
   Matched as written once `View69` and `Scr69` had the fields.
 - `MenuStandOpen`: the record (0x198 bytes, `Draw69`) for the mode, the
   track's laps (`D_800C9330`'s table copied to the stack) and the player,
-  named from the saved name. `D_800D5F34` is also read as a number here
+  named from the saved name. `gGameBike` is also read as a number here
   (an `asm` alias, as in chunk_71), and the scene's words at 0x14 and
   0x21D0 are written as words.
 

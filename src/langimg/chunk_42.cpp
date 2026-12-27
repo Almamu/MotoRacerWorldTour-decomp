@@ -55,7 +55,6 @@ struct Mot41 {
 };
 extern int D_800D5F30;
 extern int D_800D5F4C;
-extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 }
 
 // A vector copied with all three loads first (chunk_46's VecCopyL)
@@ -1040,8 +1039,7 @@ void func_80065954(MotoAi *m, CModuleMr3 *g) {
 extern "C" {
 // A rotation as a quaternion (chunk_67's Quat67)
 
-extern short gAcosTable[];      // angles by cosine
-extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
+extern short gAcosTable[]; // angles by cosine
 extern short D_800BF3A2[][2];
 }
 
@@ -1707,8 +1705,7 @@ void func_80067650(MotoAi *d, MotoAi *s, CModuleMr3 *g) {
 
 extern "C" {
 extern int D_800CB44C;
-extern short gAcosTable[];      // angles by cosine
-extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
+extern short gAcosTable[]; // angles by cosine
 }
 
 // r turned about y (the 0x1000 stored through r)

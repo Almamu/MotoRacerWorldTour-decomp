@@ -258,8 +258,7 @@ void IkSolveTwoBones(AnimChannel *o, int k) {
 }
 
 extern "C" {
-extern u16 gAcosTable[];     // the arc cosines, by cosine
-extern short gSinCosTable[]; // sines and cosines by angle (4.12), in pairs
+extern u16 gAcosTable[]; // the arc cosines, by cosine
 void IkTurnTwoBones(AnimChannel *o, int k);
 }
 

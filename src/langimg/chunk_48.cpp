@@ -408,10 +408,6 @@ static inline void VecCopyL48(Vector3 *d, Vector3 *s) {
     d->vz = z;
 }
 
-extern "C" {
-extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
-}
-
 static inline int Enter48(TrafficCar *o) {
     if (o->m_step == 3) {
         o->m_lane++;
@@ -1027,7 +1023,6 @@ extern "C" {
 // with a size of 8 bytes or less, so GCC takes it for -G8 small data and adds the index
 // before loading the table's address, as the original does (the address is still lui/addiu).
 extern const int gTrafficPatternCarsK[2] asm("gTrafficPatternCars");
-extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 // chunk_38's (on its own view of the entry): a bike pushed from at by push
 void func_80062828(RaceEntry *w, Vector3 *at, Vector3 *push, MotoBase *other);
 }

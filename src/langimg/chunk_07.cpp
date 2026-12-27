@@ -1794,7 +1794,6 @@ done:
 
 extern "C" {
 void PosFromVec_07(SVECTOR *out, Vector3 *in); // chunk_07's copy of anim.h's PosFromVec
-int func_800B6318(void);                       // rand
 }
 
 /* particle.h's: the end of the particles' and skid marks' file (from chunk_06's
@@ -1812,7 +1811,7 @@ void RandomFractionsInit(void) {
 
     if (++gRandomFractionsRefs == 1) {
         for (i = 0; i < 256; i++) {
-            (&gRandomFractionsSmall)[i] = (func_800B6318() << 12) / 32767;
+            (&gRandomFractionsSmall)[i] = (rand() << 12) / 32767;
         }
     }
 }

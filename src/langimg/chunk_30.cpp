@@ -97,8 +97,6 @@ struct Path30 {
 
 void CockpitAngles(SVECTOR *a, SVECTOR *b, short *c);
 
-extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
-
 int func_8004C9D0(CModuleMr3 *o, int i);
 int func_8004CB5C(CModuleMr3 *o, int i);
 void func_8004CD5C(CModuleMr3 *o, int i);
@@ -231,7 +229,7 @@ struct Seat29 {
 };
 extern Seat29 gGameSeats[1]; // 5 of them, declared 8 bytes long (-G8: the index added first)
 extern u8 D_800D5F50[8];     // a colour by seat, 4 bytes each, declared 8 bytes long
-extern int D_800D5F34, gGameTrack, D_800D5F3C, gGameMode, D_800D5F44, D_800D5F48;
+extern int D_800D5F3C, D_800D5F44, D_800D5F48;
 }
 
 extern "C" {
@@ -983,8 +981,6 @@ static inline void Fwd30(MATRIX *t, Vector3 *out) {
 }
 
 extern "C" {
-extern int gGameTrack;
-extern int gGameMode;
 extern int D_800D49A4;
 extern int D_800CB2F0;
 int func_8004FE38_30(void *a, Cam30 *c, void *p) asm("func_8004FE38");
@@ -2066,7 +2062,6 @@ SECOND_NAME("D_800C66EE", "D_800C66EC + 2");
 signed char D_800C66FC_def[20] asm("D_800C66FC") = {0, 0, 0, 0, 1, 1, 0, 1, 1, 1,
                                                     1, 1, 1, 1, 1, 1, 1, 1, 0, 0};
 int D_800C6710 = 0;
-extern int gGameTrack;
 int CollPosMove(Wk31 *w, Vector3 *v);
 int CollFaceHeight(char *g, Vector3 *v, int a);
 void VecFromAngle(void *e, Vector3 *out, int shift);

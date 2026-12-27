@@ -6242,11 +6242,11 @@ twice, no REG_EQUIV) keeps it global and live from the top: chunk_56's
 way, though not the original's placement (group D7b).
 The other way round: a divisor the original sets before a call (`jal`
 to rand with `addiu $s0, $zero, 500` in its slot, `div $zero, $v0, $s0`
-after) is an inline's parameter (`Rand46(500)`, `return func_800B6318()
+after) is an inline's parameter (`Rand46(500)`, `return rand()
 % n;`), which integrate.c copies into a pseudo at the inline's start.
 Plain, that pseudo is set once and used once, and its set moves to the
 division, after the call. With the body in a `do { } while (0)` (`do { r
-= func_800B6318() % n; } while (0); return r;`) the use weighs 2 and the
+= rand() % n; } while (0); return r;`) the use weighs 2 and the
 set stays, in a saved register: chunk_46's `BikeSoundBUpdate` (17 aligned
 to 6, then a match, group D13).
 

@@ -18,10 +18,6 @@
 
 extern "C" {
 // A sine and cosine pair
-struct SinCos67 {
-    short s;
-    short c;
-};
 #define ABS67(a) (((a) ^ ((a) >> 31)) - ((a) >> 31))
 #define MIN67(a, b) ((a) < (b) ? (a) : (b))
 #define MAX67(a, b) ((a) > (b) ? (a) : (b))
@@ -38,8 +34,7 @@ struct SinCos67 {
     __asm__ volatile("multu %2, %2\n\tnop\n\tnop\n\tmflo %0\n\tmfhi %1" \
                      : "=r"(lo), "=r"(hi) \
                      : "r"(x))
-extern int D_800C8D98; // a table
-extern SinCos67 gSinCosTable[];
+extern int D_800C8D98;   // a table
 extern u16 gAcosTable[]; // an arc cosine table
 int ratan2(long y, long x);
 void GameInitHook(void);
@@ -482,21 +477,21 @@ MATRIX *MatLookAt(MATRIX *m, Vector3 *a, Vector3 *b) {
 void MatRotation(MATRIX *m, int ax, int ay, int az) {
     int r4;
     int r5;
-    SinCos67 *t = gSinCosTable;
-    SinCos67 *e;
+    short (*t)[2] = gSinCosTable;
+    short *e;
     int sx, cx, sy, cy, sz, cz;
     int v, w;
     u32 p;
 
-    e = &t[ax & 0xFFF];
-    cx = e->c;
-    sx = e->s;
-    e = &t[ay & 0xFFF];
-    cy = e->c;
-    sy = e->s;
-    e = &t[az & 0xFFF];
-    cz = e->c;
-    sz = e->s;
+    e = t[ax & 0xFFF];
+    cx = e[1];
+    sx = e[0];
+    e = t[ay & 0xFFF];
+    cy = e[1];
+    sy = e[0];
+    e = t[az & 0xFFF];
+    cz = e[1];
+    sz = e[0];
     MULT67(sx, sy);
     GTE_MTC2(cy, 8);
     GTE_MTC2(cz, 9);
@@ -546,8 +541,8 @@ void MatRotation(MATRIX *m, int ax, int ay, int az) {
 void MatRotationV(MATRIX *m, SVECTOR *r) {
     int r4;
     int r5;
-    SinCos67 *t = gSinCosTable;
-    SinCos67 *e;
+    short (*t)[2] = gSinCosTable;
+    short *e;
     int sx, cx, sy, cy, sz, cz;
     int x, y;
     int v, w;
@@ -555,16 +550,16 @@ void MatRotationV(MATRIX *m, SVECTOR *r) {
 
     x = r->vx;
     y = r->vy;
-    e = &t[x & 0xFFF];
-    cx = e->c;
-    sx = e->s;
-    e = &t[y & 0xFFF];
-    cy = e->c;
-    sy = e->s;
+    e = t[x & 0xFFF];
+    cx = e[1];
+    sx = e[0];
+    e = t[y & 0xFFF];
+    cy = e[1];
+    sy = e[0];
     x = r->vz;
-    e = &t[x & 0xFFF];
-    cz = e->c;
-    sz = e->s;
+    e = t[x & 0xFFF];
+    cz = e[1];
+    sz = e[0];
     MULT67(sx, sy);
     GTE_MTC2(cx, 8);
     GTE_MTC2(sy, 9);
@@ -1005,12 +1000,12 @@ Vector3 *VecRotateGte(Vector3 *v, Vector3 *out) {
 /* The rotation by a about axis v (4.12): v times the sine of half a, the
  * cosine of half a in w. */
 Quaternion *QuatFromAxis(Quaternion *d, Vector3 *v, int a) {
-    int sn = gSinCosTable[(a >> 1) & 0xFFF].s;
+    int sn = gSinCosTable[(a >> 1) & 0xFFF][0];
 
     d->x = v->vx * sn >> 12;
     d->y = v->vy * sn >> 12;
     d->z = v->vz * sn >> 12;
-    d->w = gSinCosTable[(a >> 1) & 0xFFF].c;
+    d->w = gSinCosTable[(a >> 1) & 0xFFF][1];
     return d;
 }
 

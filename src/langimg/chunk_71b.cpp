@@ -240,12 +240,12 @@ MotorSetup *GameStateCurrentSetup(GameState *c) {
         return 0;
     }
     if (c->m_settings.m_byTrack) {
-        r = &c->m_trackSetups[k][c->m_16B8 + c->m_169C * 8];
+        r = &c->m_trackSetups[k][c->m_16B8 + c->m_bike * 8];
     } else {
         int t[3] = {2, 1, 0};
         int j = t[D_800C6710a[0]->m_04[k].m_18 - 1];
 
-        r = &c->m_setups[c->m_16B8 + c->m_169C * 8 + j * 16];
+        r = &c->m_setups[c->m_16B8 + c->m_bike * 8 + j * 16];
     }
     return r;
 }
@@ -1294,7 +1294,7 @@ __asm__(".globl D_800D4799, gGameSettings, D_800D48A8, D_800D48B0, D_800D48B8, D
         "D_800D5E70, gGameRaceFlags, D_800D5EC4, gGameFlagPtrs, D_800D5EF4, D_800D5EF8, "
         "D_800D5EFC, D_800D5F00, D_800D5F04, D_800D5F08, D_800D5F0C, D_800D5F10, D_800D5F14, "
         "D_800D5F18, D_800D5F1C, D_800D5F20, D_800D5F24, D_800D5F28, D_800D5F2C, D_800D5F30, "
-        "D_800D5F34, gGameTrack, D_800D5F3C, gGameMode, D_800D5F44, D_800D5F48, D_800D5F4C, "
+        "gGameBike, gGameTrack, D_800D5F3C, gGameMode, D_800D5F44, D_800D5F48, D_800D5F4C, "
         "D_800D5F50, D_800D5F54, D_800D5F58, D_800D5F5C, D_800D5F60, D_800D5F64, D_800D5F68, "
         "D_800D5F6C, D_800D5F70, D_800D5F84, gGamePoints, D_800D5FC0, D_800D5FC4, D_800D5FC8, "
         "D_800D5FCC, D_800D5FD0, gGameCheats, D_800D5FD8");
@@ -1351,7 +1351,7 @@ SECOND_NAME("D_800D5F24", "gGameState + 0x168C");
 SECOND_NAME("D_800D5F28", "gGameState + 0x1690");
 SECOND_NAME("D_800D5F2C", "gGameState + 0x1694");
 SECOND_NAME("D_800D5F30", "gGameState + 0x1698");
-SECOND_NAME("D_800D5F34", "gGameState + 0x169C");
+SECOND_NAME("gGameBike", "gGameState + 0x169C");
 SECOND_NAME("gGameTrack", "gGameState + 0x16A0");
 SECOND_NAME("D_800D5F3C", "gGameState + 0x16A4");
 SECOND_NAME("gGameMode", "gGameState + 0x16A8");

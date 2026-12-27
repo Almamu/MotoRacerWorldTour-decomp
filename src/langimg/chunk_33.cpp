@@ -18,6 +18,7 @@
 #include "langimg/loading.h"
 #include "langimg/sprite.h"
 #include "langimg/camera.h"
+#include "langimg/gamestate.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-34-langimg-chunk33.md). */
@@ -231,7 +232,6 @@ struct Race33 {
 };
 
 extern int D_800C6804[];
-extern int gGameTrack;
 // The display's vtable entry (DisplayVtEntry) as returning a screen (entry 14)
 struct VtEntry33s {
     short m_delta;
@@ -854,7 +854,6 @@ extern void *gModuleAdding;
 extern void *gRace;
 extern int gHud;
 extern int gParticles[];
-extern int gGameMode;
 extern void *D_800C89FC;
 extern int D_800CB374;
 extern int D_800CB368;

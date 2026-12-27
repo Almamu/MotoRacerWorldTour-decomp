@@ -74,11 +74,8 @@ extern int D_800CB400;                     // a table of ints, declared small
 extern int D_800CBD58[];                   // the fonts
 extern int D_800CBD58_s asm("D_800CBD58"); // the same, small to cc1: one la
 extern int D_800D49A4;
-extern int gGameMode;
 extern int gTexts;
 extern int D_800C9EFC;
-extern int D_800D5F34;
-extern int gGameTrack;
 extern int D_800D5F70; // four ints, declared small
 
 Spr37 *HudListAddText(void *c, int a, int b, int d, int e, int f, int g);
@@ -117,7 +114,6 @@ extern int D_800C6518[], D_800C6534[], D_800C6550[], D_800C656C[], D_800C6588[],
 C37 *CameraInit(C37 *o);
 void CameraSetMotion(C37 *o, int *src, int *t1, int *t2, int i);
 int SkidMarksAlloc(void *p, void *mem, u32 size);
-void func_8006CA78(int a);
 int Mr3SetupRace(CModuleMr3 *o, Cfg37 *c);
 }
 
@@ -218,7 +214,7 @@ struct Arg38 {
 };
 // The track's bump maps by surface
 
-extern int D_800D5F6C, gGameTrack, D_800D5F44, gGameRaceFlags, D_800D5EC4;
+extern int D_800D5F6C, D_800D5F44, gGameRaceFlags, D_800D5EC4;
 extern int D_800C4938, D_800CBE90, D_800CBE94;
 // tables, each addressed as one la
 extern int D_800D5E70; // a record table, addressed as one la
@@ -240,7 +236,6 @@ void SceneSoundResolve(void);
 int Mr3Start(CModuleMr3 *o, Arg38 *c);
 extern int D_800CB3C8;
 extern int D_800CB3D0;
-extern int gGameMode;
 
 void func_8008788C(int *a, int b);
 void func_8008784C(int *a);
@@ -302,7 +297,7 @@ int func_80044D0C__ret(CModuleMr3 *o, Arg38 *c) __asm__("CModuleKeepStart");
 // (use) marker for `m`'s $a1; reorg's liveness then counts $a1 live after the TrackHasGates loop,
 
 void RaceLoadSounds(void) {
-    SfxLoadRace(func_80050E88(gGameTrack), D_800D5F34, gGameTrack);
+    SfxLoadRace(func_80050E88(gGameTrack), gGameBike, gGameTrack);
 }
 
 // The laps to run times the riders (one fewer when a rider is out)

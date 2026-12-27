@@ -19,7 +19,6 @@ extern int gTrackCamLinearX, gTrackCamLinearY, gTrackCamLinearZ;
 extern int gTrackCamStartX, gTrackCamStartY, gTrackCamStartZ;
 extern int gTrackCamEyeX, gTrackCamEyeY, gTrackCamEyeZ; // where the camera looks from
 #define VEC61(a) ((Vector3 *)&a)
-extern short gSinCosTable[][2];
 extern int D_800CA940;
 
 extern "C" {

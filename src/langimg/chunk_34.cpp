@@ -54,7 +54,6 @@ struct Text34 {
 
 extern int D_800D5F6C;
 extern int D_800D5F68;
-extern int gGameMode;
 void func_80057B18(CModuleMr3 *o);
 void func_8005108C(RaceEntry *b, int a);
 extern int D_800D5FC0; // a count per racer

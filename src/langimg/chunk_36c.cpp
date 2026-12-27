@@ -62,7 +62,6 @@ extern void *gHud;
 extern int D_800D5F6C;
 extern Rec36 *D_800C9EE0;
 extern int D_800C8A74[]; // not small: its address split, as the original loads it
-extern int gGameMode;
 extern int D_800D5FC0;
 extern int D_800D5FC4;
 extern char D_800C690C[];
@@ -334,7 +333,6 @@ extern int D_800D5F24;
 extern int D_800D5EFC;
 extern int D_800D5F04;
 extern int D_800D5F30;
-extern int gGameTrack;
 extern int D_800CB3A0;
 extern Lvl36 *D_800C6710;
 extern Tab36_3 D_800C6A5C;
@@ -361,7 +359,6 @@ extern void *gSkidMarks;
 void func_8004FE88(Race *r);
 void func_800A0248_36(List36 *l) asm("RecordTableClearRacers");
 void func_80048CF4(CModuleMr3 *o, char *name, int *v, int a);
-int func_800B6318(void);
 void MusicPlay(int a, int b);
 void HudFeedClear(void *a);
 void HudListUpdate(void *a, int b);
@@ -553,10 +550,10 @@ void func_8005A59C(CModuleMr3 *o) {
             Tab36_3 e = D_800C6A5C;
 
             if (D_800D5F6C) {
-                if (func_800B6318() * 2 / 32767 == 1) {
-                    music = e.m_00[func_800B6318() * 2 / 32767];
+                if (rand() * 2 / 32767 == 1) {
+                    music = e.m_00[rand() * 2 / 32767];
                 } else {
-                    int k = func_800B6318() * 4 / 32767;
+                    int k = rand() * 4 / 32767;
 
                     if (KIND36(kind)) {
                         music = d.m_00[k];
@@ -565,7 +562,7 @@ void func_8005A59C(CModuleMr3 *o) {
                     }
                 }
             } else {
-                int k = func_800B6318() * 2 / 32767;
+                int k = rand() * 2 / 32767;
 
                 if (KIND36(kind)) {
                     music = b.m_00[k];
@@ -888,10 +885,8 @@ extern int D_800C6AB0_37[] asm("D_800C6AB0"); // "n_motoX"
 extern int D_800CB400;                        // a table of ints, declared small
 extern int D_800CBD58[];                      // the fonts
 extern int D_800CBD58_s asm("D_800CBD58");    // the same, small to cc1: one la
-extern int gGameMode;
 extern void *gHud;
 extern int gTexts;
-extern int gGameTrack;
 extern int D_800D5F70_37 asm("D_800D5F70"); // four ints, declared small
 
 int TextsGet(int b, int i);

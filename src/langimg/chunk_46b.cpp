@@ -17,15 +17,6 @@
  * (SfxStaticInit), the old chunk_46's (and chunk_47's) tail. No data of its own.
  * (docs/matching/issue-48-langimg-chunk47.md) */
 
-extern "C" {
-
-struct SinCos47 {
-    short m_00;
-    short m_02;
-};
-extern SinCos47 gSinCosTable[]; // sines and cosines by angle (4.12)
-int func_800B6318(void);        // rand
-}
 /* Was chunk_47 (docs/matching/issue-48-langimg-chunk47.md) */
 
 void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
@@ -46,11 +37,11 @@ void SfxStopRace(void);
 int D_800C8450 = 0;
 
 static inline short Sin47(int a) {
-    return gSinCosTable[a & 0xFFF].m_02;
+    return gSinCosTable[a & 0xFFF][1];
 }
 
 static inline short Cos47(int a) {
-    return gSinCosTable[a & 0xFFF].m_00;
+    return gSinCosTable[a & 0xFFF][0];
 }
 
 static inline void VecZero(Vector3 *v) {
@@ -541,17 +532,17 @@ void TrackPointEdges(TrackPathPoint *a, Vector3 *f, Vector3 *b) {
 int TrackPointAhead(TrackPathPoint *a, Vector3 *p) {
     int dx = p->vx - a->m_x;
     int dz = p->vz - a->m_z;
-    int s = gSinCosTable[a->m_angle & 0xFFF].m_02;
-    int c = gSinCosTable[a->m_angle & 0xFFF].m_00;
+    int s = gSinCosTable[a->m_angle & 0xFFF][1];
+    int c = gSinCosTable[a->m_angle & 0xFFF][0];
 
     return MULSHIFT(dx, s, 12) + MULSHIFT(dz, c, 12);
 }
 
 /* The angle's sine and cosine, and 0 between. */
 void TrackPointDir(TrackPathPoint *a, Vector3 *out) {
-    out->vx = gSinCosTable[a->m_angle & 0xFFF].m_02;
+    out->vx = gSinCosTable[a->m_angle & 0xFFF][1];
     out->vy = 0;
-    out->vz = gSinCosTable[a->m_angle & 0xFFF].m_00;
+    out->vz = gSinCosTable[a->m_angle & 0xFFF][0];
 }
 
 TrackPathPoint *TrackSectionPoint(TrackSection *l, int i) {

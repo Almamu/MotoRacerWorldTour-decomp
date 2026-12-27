@@ -216,7 +216,7 @@ The permuter from the 11-off base found nothing better in 3700
 iterations.
 
 `func_800583BC`: `VecNegTo` called as returning `void` and a `do`
-around `func_800B6318()` (183 to 170 aligned).
+around `rand()` (183 to 170 aligned).
 
 ### Wave 8 (group 3l), third batch
 
@@ -312,7 +312,7 @@ now the original's.
   ...`. The original tests `m_58` twice (`beqz` with the 6 in its slot,
   then a `bnez` with the 5): the second test is the `||`'s (to 88).
 - The dead `andi $v0, $v0, 0x3` after the skid's `rand()`: two identical
-  arms, `if (func_800B6318() & 3) { call; } else { call; }` (to 81; a
+  arms, `if (rand() & 3) { call; } else { call; }` (to 81; a
   workaround, commented).
 - The smoke: `b->m_53C` and `m->m_34` in locals before the tests (the
   original loads both before `m_14B`'s), the `m_14B && m_538 != -1` case

@@ -88,7 +88,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", memset);
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", qsort);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", func_800B6318);
+INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", rand);
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", strcat);
 

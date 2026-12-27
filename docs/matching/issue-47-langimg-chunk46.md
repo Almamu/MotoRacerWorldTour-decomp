@@ -25,7 +25,7 @@ globals.
   voice in turn, unrolled in the original: an inline (`StopVoice46`) per
   field matched.
 - **A voice's setup.** `SceneSoundVoiceSetup` takes the bank's next definition
-  and spreads its values with `rand() % spread` (`func_800B6318`); the
+  and spreads its values with `rand() % spread` (`rand`); the
   time comes from `gTimerNow`'s 30-bit field (as in chunk_71).
 
 ## The functions
@@ -321,7 +321,7 @@ and the abs's temporaries take the original's `$a0`/`$v1`. Dropping
   divisor before the call (in `$s0`, the call's delay slot), which the
   inline's parameter pseudo does, but plain it's set once and used once
   and `update_equiv_regs` moves it after the call (6). `do { r =
-  func_800B6318(); } while (0); return r % n;` matches too.
+  rand(); } while (0); return r % n;` matches too.
 - The gears' table declared small (`extern short D_800C8368;`, one `la`
   that can't go into the `m_189` test's delay slot, so it stays after it
   with a nop, as the original's) and indexed with the index first

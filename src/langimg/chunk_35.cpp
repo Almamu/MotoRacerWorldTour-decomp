@@ -11,6 +11,7 @@
 #include "langimg/mr3.h"
 #include "langimg/bike.h"
 #include "langimg/bikesound.h"
+#include "langimg/gamestate.h"
 
 /* The game's code built with GCC 2.91.66: more of the race
  * (docs/matching/issue-36-langimg-chunk35.md). */
@@ -39,7 +40,6 @@ void func_80057D14(CModuleMr3 *o, int all);
 void ReplayPathRewind(void *a);
 void ReplayPathClear(void *a);
 extern int D_800CB3C4;
-extern int gGameTrack;
 extern void *D_800C89FC;
 void func_80083380(void *h, int who, u32 dt, int place);
 void func_80057814(CModuleMr3 *o, int k, RaceEntry *b, int g, int f);
@@ -501,7 +501,6 @@ extern Pool35 *gSkidMarks; // the particles
 void ParticlesEmit(Snd35 *s, int id, Vector3 *pos, Vector3 *vel, Vector3 *dir, int pitch);
 // chunk_37's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
 void MatRotationSV_37(MATRIX *m, SVECTOR *a);
-int func_800B6318(void); // rand
 int SkidMarksStart(Pool35 *p, MATRIX *m, Vector3 *pos, int c);
 int SkidMarksAdd(Pool35 *p, int h, MATRIX *m, Vector3 *pos, int c);
 void func_800583BC(CModuleMr3 *o);
@@ -629,7 +628,7 @@ void func_800583BC(CModuleMr3 *o) {
                         // The original's dead `andi $v0, $v0, 0x3` after the call: two
                         // identical arms that jump2 cross-jumps (a workaround; the source's
                         // arms presumably differed).
-                        if (func_800B6318() & 3) {
+                        if (rand() & 3) {
                             ParticlesEmit(&gParticles, s, pos, vel, &c, rev);
                         } else {
                             ParticlesEmit(&gParticles, s, pos, vel, &c, rev);
@@ -725,7 +724,7 @@ void func_800583BC(CModuleMr3 *o) {
                     if (id < 0) {
                         continue;
                     }
-                    s = (func_800B6318() & 0xFFF) + 0x800;
+                    s = (rand() & 0xFFF) + 0x800;
                     ParticlesEmit(&gParticles, id, pos, vel, &h, s);
                     break;
                 }
