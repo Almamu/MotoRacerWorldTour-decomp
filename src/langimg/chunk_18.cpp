@@ -752,21 +752,6 @@ void func_80036850(Own18 *o) {
     o->m_16F[4] = 0;
 }
 
-#ifdef NON_MATCHING
-// 588 off (the same length, 605 to the original's 609 instructions):
-// registers rotated almost everywhere ($s5 holds the shape where the
-// original has $s6) and two spill slots fewer. The frame is the original's:
-// the first step is an inline function, so its frame is one 32-byte slot
-// the turn's product reuses; the bike's four vectors' scratch vectors (0x80
-// to 0xB0) are freed for Aim18's frame while the aim matrix, after them at
-// 0xB0, stays. Only declaring the matrix in the scratch vectors' block and
-// using it through a pointer after it gave that (pm: not the original's
-// form). The original also keeps a second copy of &o->m_D4 on the stack
-// (0xDC, for the else branch), sp+0x30 from the turn to the first vector
-// sum, and the abs tests are the branchless macro.
-// Group 2n: the two packed vectors' fields read into locals first (x, y, z, then each times 4):
-// the original extracts all three before it scales them, 172 to 156 aligned.
-// Group 2o: VecDivTo declared void here (only this function's C calls it), 154.
 extern "C" {
 extern s8 D_800C75FC[];
 extern s8 D_800C7601[];
@@ -822,11 +807,14 @@ static inline void TAddO18(Vector3 *nt, Vector3 *mt, Shape18 *o) {
 // Group D74: b's address set through *pb, the caller's pointer (as a pointer of the inline's own,
 // integrate puts the constant address in at each use), so it is one pseudo in $s3 for both
 // calls, kept for the aim's e (the same slot; the caller sets it again to &e).
+// VecMulTo called as void: with its $v0 result, the call's set of $v0 is in the m_D4.vy sum's
+// stretched lifetime and local alloc gives the sum $v1 (the original's $v0) (group D78b).
+void VecMulToV(Vector3 *d, Vector3 *s, int k) __asm__("VecMulTo");
 static inline void Fall18(Shape18 *o, Vector3 *sp, Vector3 **pb) {
     Vector3 a, b;
 
     *pb = &b;
-    VecMulTo(*pb, sp, 0xCC);
+    VecMulToV(*pb, sp, 0xCC);
     VecShrTo(&a, *pb, 12);
     VecAdd(&o->m_E8, &a);
 }
@@ -894,35 +882,11 @@ static inline void Aim18(Shape18 *o, Vector3 *pos, Vector3 *e, Vector3 *a, SVECT
 // One frame of the shape's flight: moved by its speed, turned, and landed
 void VecShlToV(Vector3 *d, Vector3 *s, int k) __asm__("VecShlTo");
 void VecDivToV(Vector3 *d, Vector3 *s, int k) __asm__("VecDivTo");
-// Group X2: VecDivTo called as void and the damped speed passed through a block-local pointer (156
-// -> 151 aligned). Group D23 (143 aligned, the frame now the original's 0x108): the aim's two
-// sums (Aim18's f and g) and the caller's e through pointer locals, which the original keeps in
-// $s1, $s0 and $s3, and the angle's rotation without its do { } while (0). That spills four values
-// as the original does, at 0xD0-0xDC, but not the same ones: the original keeps &o->m_114 in $s4
-// and spills &a (sp+0x30, set after the matrix copy) and sp's copy; ours keeps &a in $s4 from the
-// rotation's call and spills &o->m_114. The original's $s3 is sp+0x20 from the fall's first call
-// on (Fall18's b, the same slot as e); as an inline that address is built at each call.
-// Group D34 (143 -> 134 aligned): the rotation matrix's translation zeroed as one chained
-// assignment (the original stores t[2], t[1], t[0]), and Fall18 taking o, so &o->m_E8 is made at
-// the add, after VecShrTo, and the m_D4.vy store goes in VecMulTo's delay slot. Fall18 taking b
-// from the caller keeps sp+0x20 in $s3 from the first call, as the original's, but needs the
-// caller's e at function scope, which moves the frame (214).
-// Group D61 (134 -> 104 aligned, 610 built): the rotation and the translation's turn through
-// inlines (RotSV18, TAddO18), and the turn's b declared before a. Left: sp+0x20 in $s3 from the
-// fall's first call, the else branch's spilled copy of sp, and the aim's registers.
-// Group D63 (104 -> 99 aligned): the landing's test as two empty arms and an else.
-// Group D74 (99 -> 67 aligned, 609 built): sp+0x20 through p20 from the fall to the aim, and
-// m_114's translation set through SetT18. Left: the else branch's spilled copy of sp (CSE follows
-// the jumps to the else and replaces sp2 by sp; the original's is stored at 0x78 and loaded at
-// each of its four calls), which moves the fall's first set out of the first branch's delay slot.
-// Group D77 (67 -> 58 aligned): &e passed to Aim18 as a constant, m_148 through one pointer pn,
-// and the turn's copy into &o->m_D4.
-// Group D78 (58 -> 12 aligned, 608 built): m.t zeroed through offset-0 pointers, the -1 and the abs
-// tests pinned, b read by name past VecDivTo. Left: the else branch's spilled copy of sp (the one
-// missing instruction), hit = 1's place in the else arm and l - 10's.
+// Matched over groups X2-D78b (docs/matching/issue-19-langimg-chunk18.md). The original keeps a
+// second copy of &o->m_D4 in a spill slot (0xDC) for the else branch's four calls: GCSE's PRE copy
+// of sp, kept apart by the OPAQUE(sp) below (group D78b).
 void func_80036964(Shape18 *o) {
     Vector3 *sp = &o->m_D4;
-    Vector3 *sp2 = sp;
     Vector3 *p20;
     Vector3 *pn;
     int hit;
@@ -1005,9 +969,12 @@ void func_80036964(Shape18 *o) {
                 hit = 2;
             }
         } else {
-            hit = 1;
+            // hit = 1 after the call: the scheduler moves it above the call, between the argument
+            // moves and the address, as the original's. The do keeps pn's references weighted, so
+            // it takes $s1 and the hit block's n $s2 (group D78b)
             do {
                 func_80096E28((char *)o->m_134.m_00 + (r * 4 + 0x1C), pn, 14);
+                hit = 1;
             } while (0);
         }
     }
@@ -1018,6 +985,10 @@ void func_80036964(Shape18 *o) {
         d = last;
         VecSub(&d, &pos);
         l = VecDotFix(&d, pn) - 10;
+        // A workaround: l set a second time, so sched1 doesn't raise the - 10 (a pseudo set once
+        // is a "birth" and is placed late), which then comes right after the call, as the
+        // original's, above n's address (group D78b)
+        OPAQUE(l);
         n = o->m_148;
         VecMul(&n, l >> 2);
         VecShr(&n, 14);
@@ -1041,6 +1012,13 @@ void func_80036964(Shape18 *o) {
         }
         VecMul(&n, l >> 2);
         VecShr(&n, 14);
+        // A workaround: sp set here (an empty asm) on every path to the else, which reads
+        // &o->m_D4 afresh. GCSE's PRE replaces those reads with a copy of sp made after sp's set
+        // at the top, and the final copy propagation can't fold the copy back into sp past this
+        // set: the copy gets no register and is spilled at 0xDC, stored at 0x78 and reloaded at
+        // each of the else's calls, as the original's. A plain sp = &o->m_D4 here becomes a copy
+        // of PRE's register, which copy propagation then puts in the turn's uses (group D78b).
+        OPAQUE(sp);
         if ((u8)(o->m_16C - 4) < 2) {
             int u;
 
@@ -1064,15 +1042,22 @@ void func_80036964(Shape18 *o) {
                 Vector3 b, a;
 
                 // b's address set before VecMulTo (its 0xF33 then comes before the call, its set
-                // in the call's delay slot), kept live past VecDivTo in $s0 by a KEEP_LIVE, while
-                // the copy reads b itself: 0x60($sp)..0x68($sp), as the original's (group D78)
+                // in the call's delay slot), kept past VecDivTo in $s0, while the copy reads b
+                // itself: 0x60($sp)..0x68($sp), as the original's (group D78)
                 Vector3 *pb = &b;
 
                 VecMulTo(&a, sp, 0xF33);
 
                 VecDivToV(pb, &a, 0x1000);
-                KEEP_LIVE(pb);
-                VecCopyL18(&o->m_D4, &b);
+                // The first store off o (0xD4($s6)), the others through sp ($s5): CSE no longer
+                // knows sp's value past the OPAQUE (group D78b)
+                {
+                    int x = b.vx, y = b.vy, z = b.vz;
+
+                    o->m_D4.vx = x;
+                    sp->vy = y;
+                    sp->vz = z;
+                }
             }
             if (hit == 1 && o->m_168 && !ABSLT18(o->m_D4.vx, 3001) && !ABSLT18(o->m_D4.vz, 3001) &&
                 *o->m_168 != -1 && o->m_154->m_189 == -2) {
@@ -1084,11 +1069,12 @@ void func_80036964(Shape18 *o) {
                 o->m_16D = 1;
             }
         } else {
-            VecSub(sp2, &n);
+            // &o->m_D4, not sp: PRE's copy (see the OPAQUE above)
+            VecSub(&o->m_D4, &n);
             VecShrTo(&e, &n, 1);
-            VecSub(sp2, &e);
-            VecMul(sp2, 0xDAC);
-            VecShr(sp2, 12);
+            VecSub(&o->m_D4, &e);
+            VecMul(&o->m_D4, 0xDAC);
+            VecShr(&o->m_D4, 12);
         }
         if (o->m_154->m_189 >= 0) {
             int c = o->m_16C;
@@ -1123,9 +1109,6 @@ void func_80036964(Shape18 *o) {
     o->m_E4 = VecLength(sp);
     SetT18(&o->m_114, &o->m_E8);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_18", func_80036964);
-#endif
 
 void MatRotationSV_18(void *a, SVECTOR *v) {
     MatRotation(a, v->vx, v->vy, v->vz);

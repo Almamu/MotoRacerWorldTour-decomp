@@ -448,6 +448,24 @@ do combine (the original's `ed` and `ed + 4`, with `m_y` at -2). chunk_64's
 `PoseBlend4` (group D71c): 586 to 580 instructions built (577 original),
 though the registers then need redoing.
 
+**A pointer's spilled copy for one branch: PRE's, kept by a set on the
+way.** When the original stores a pointer kept in a saved register to a
+spill slot right after its set (`sw $s5, 0xDC($sp)`, the last spill slot,
+so a late pseudo) and reloads it only in one branch's calls, that branch
+read the same address afresh (`&o->m_D4`, where `sp = &o->m_D4` at the
+top): PRE replaces the reads with a copy `R = sp` made after `sp`'s set.
+gcse's final copy propagation folds `R` back into `sp` whenever the copy is
+available at the branch, i.e. unless some block on every path between sets
+`sp` or `R`. A register copy into `sp` there doesn't do (`sp = &o->m_D4`
+becomes `sp = R`, `sp = sp2` stays a copy, and copy propagation then puts
+`R` in every later use of `sp`); `OPAQUE(sp)` does: a set that is not a
+copy, in a block before the branch, on every path to it, with the branch
+written on `&o->m_D4`. The copy then gets no register and is spilled.
+After the asm, CSE doesn't know `sp`'s value, so later `o->m_D4` accesses
+through an inline's pointer become PRE's copy too: write those through `sp`
+(and the offset-0 field on `o`). chunk_18's `func_80036964` (group D78b,
+12 to 6 aligned, then a match).
+
 **A table's `%hi` shared by PRE across an `if`.** When a global array is
 read inside an `if` block and again after the join, PRE can hoist one
 `lui` above the test and keep it in a saved register for both. If the
@@ -1448,6 +1466,11 @@ hazard`). Group 3u's readings:
   elsewhere, or set it twice (`OPAQUE` twice on a copy). chunk_70's
   `CardDrawGauge` (group D35c): the method pinned to `$v0` put its load
   above the adjustment, and the display, live over both, took `$t0`.
+  A set that combine leaves single counts as one: chunk_18's
+  `func_80036964` set `l` twice, but the second (`l = VecDotFix(..);
+  VecMul(&n, l >> 2);`) folds into its use, so `l = VecDotFix(..) - 10`
+  was raised and placed below the next statement's address. `OPAQUE(l)`
+  right after it put the `addiu` back right after the call (group D78b).
   A constant pinned to a saved register that the original sets first in
   its block, where ours is raised to the block's end: `OPAQUE(c)` on the
   pin (its second set, no code) unraises it. Put the `OPAQUE` where it
@@ -7939,6 +7962,13 @@ two (or two merged into one).
   next block's pointer load after it. The quotient pinned to `$v1` too
   (`register int z asm("$3") = q / 25736`), with the shift left a pseudo
   (pinned to `$a0` it moved the schedule), matched (group D20d).
+  A call returning a value sets `$v0` even when the result is unused, and
+  that set blocks `$v0` for a value whose stretched life reaches the call:
+  chunk_18's `func_80036964` loads, adds and stores `o->m_D4.vy` just
+  before `VecMulTo`'s call (the store in its delay slot), and the sum took
+  `$v1`. The callee called as `void` through an asm-label alias (`void
+  VecMulToV(...) __asm__("VecMulTo");`) gave the original's `$v0` (group
+  D78b).
 - **What a pin costs: the scheduler's boost for a pseudo set once.**
   sched1 raises a pseudo set once to the top priority when it becomes
   ready, scheduling it just above its use; a pinned value is a hard
