@@ -1079,15 +1079,15 @@ void SfxSetOutput(int mode) {
     switch (mode) {
     case 0:
         CdDaMono();
-        func_800121C0(0);
+        SndSetOutput(0);
         break;
     case 1:
         CdDaStereo();
-        func_800121C0(1);
+        SndSetOutput(1);
         break;
     case 2:
         CdDaStereo();
-        func_800121C0(1);
+        SndSetOutput(1);
         break;
     }
 }
@@ -1111,7 +1111,7 @@ void SfxSetVolume(int ch, int vol) {
     } else if (ch == 6) {
         CdDaSetVolume(v * 2);
     } else {
-        func_80012120(*(void **)((ch << 2) + (u8 *)&gSfxVolumeGroups), v * 2);
+        SndSetGroupVolume(*(void **)((ch << 2) + (u8 *)&gSfxVolumeGroups), v * 2);
     }
     *(short *)((ch << 1) + (u8 *)&gSfxVolumes) = v;
 }
@@ -1128,7 +1128,7 @@ short SfxAddVolume(int a, int b) {
 
 void SfxStaticFini(void) {
     if (--gSndWorldUsers == 0) {
-        func_8001480C(&gSndWorld);
+        SndWorldQuit(&gSndWorld);
     }
 }
 

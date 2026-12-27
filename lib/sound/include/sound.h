@@ -5,8 +5,8 @@
 #include "psyq.h"
 
 /* The game's sound code (chunk_00): the SPU, the voices, the VAB banks.
- * The functions keep their placeholder names, so they're declared with C
- * linkage: as C++ they'd get mangled symbols. */
+ * Plain names (Snd..., SndWorld...), declared with C linkage: no class is
+ * known, and as C++ they'd get mangled symbols. Some keep placeholders. */
 
 /* A voice a sound plays on */
 typedef struct {
@@ -14,7 +14,7 @@ typedef struct {
     u8 unk1;
 } SlotVoice;
 
-/* One of the 24 voices' bookkeeping (D_800C9F70) */
+/* One of the 24 voices' bookkeeping (gSndVoices) */
 typedef struct {
     int unk0;
     int unk4;
@@ -47,7 +47,7 @@ typedef struct {
     short reserved[4];
 } VagAtr;
 
-/* A playing sound (D_800CA0F8, 30 of them, 20 bytes each). A handle is
+/* A playing sound (gSndSlots, 30 of them, 20 bytes each). A handle is
  * the slot number in its low 5 bits, the sound in the next 10 and a
  * serial number in the high 16. */
 typedef struct {
@@ -59,13 +59,13 @@ typedef struct {
 } SoundSlot;
 
 /* Clears bits of a slot's flags; through an inline the original's ~bits
- * stays in a register (decomp-permuter's idea for func_80012F7C). */
+ * stays in a register (decomp-permuter's idea for SndSlotsFree). */
 static inline void ClearFlags(u16 *flags, int bits) {
     *flags &= ~bits;
 }
 
-/* Frees a sound slot: no voices, no sound, not kept (func_80011D10,
- * func_80012F7C, func_80013108). */
+/* Frees a sound slot: no voices, no sound, not kept (SndFreeAll,
+ * SndSlotsFree, SndSlotsCollect). */
 static inline void FreeSlot(SoundSlot *s) {
     s->unk4 = 0;
     s->unk0 = -1;
@@ -176,7 +176,7 @@ typedef struct {
     SndVector unk28; /* 0x40 */
 } SndParams;
 
-/* The sound bank's directory (D_800C472C) */
+/* The sound bank's directory (gSndDir) */
 typedef struct {
     char name[0x20];
     int value;
@@ -203,15 +203,15 @@ typedef struct {
     u16 flags;   /* 1 keyed off with the one before, 0x10 looped, 0x100 stereo,
                     0x200 not panned (in 3D) */
     u16 loop;    /* where the loop starts, in 16-byte blocks */
-    u16 length;  /* func_80012FEC: its length, by its tone's rate */
+    u16 length;  /* SndNoteChainLength: its length, by its tone's rate */
     short start; /* where it starts, in 16-byte blocks; -1 at the sample's start */
     char name[0x20];
 } SndNote;
 
 /* The bank file starts with it; its pointers are offsets in the file
- * until func_80011E44 relocates them. */
+ * until SndLoadBank relocates them. */
 typedef struct {
-    u8 flags; /* 0x80: (D_800C46FC 4, else 2) */
+    u8 flags; /* 0x80: (gSndSpuState 4, else 2) */
     u8 unk1[3];
     u32 count; /* entries */
     int nNames;
@@ -302,94 +302,94 @@ void VecShrTo(SndVector *dst, SndVector *v, int n);
 
 /* The engine's uninitialized globals, in the order of its .sbss
  * (0x800C9F48-0x800CA350, defined by chunk_00c: docs/data_map.md, ".bss") */
-extern int D_800C9F48;    /* the voices keyed on (a bit each) */
-extern int D_800C9F4C;    /* the next sound's serial number */
-extern int D_800C9F50;    /* voices reserved (func_800118C4) */
-extern int D_800C9F54;    /* voices to key off (a bit each) */
-extern s8 D_800C9F58[24]; /* each voice's last key status */
-extern Voice D_800C9F70[24];
-extern int D_800CA0F0; /* voices playing */
-extern SoundSlot D_800CA0F8[30];
+extern int gSndVoicesOn;       /* the voices keyed on (a bit each) */
+extern int gSndSerial;         /* the next sound's serial number */
+extern int gSndVoicesReserved; /* voices reserved (SndVoicesReset) */
+extern int gSndKeyOff;         /* voices to key off (a bit each) */
+extern s8 gSndKeyStatus[24];   /* each voice's last key status */
+extern Voice gSndVoices[24];
+extern int gSndVoicesPlaying; /* voices playing */
+extern SoundSlot gSndSlots[30];
 
-extern u8 *D_800C4734; /* the VAB header in memory */
-extern int D_800C4748; /* 24 minus the voices reserved */
-extern int D_800C4738; /* voices to key on (a bit each) */
+extern u8 *gSndVab;        /* the VAB header in memory */
+extern int gSndVoiceCount; /* 24 minus the voices reserved */
+extern int gSndKeyOn;      /* voices to key on (a bit each) */
 extern s8 D_800C473C;
-extern int D_800C46FC; /* the SPU is set up */
+extern int gSndSpuState; /* the SPU is set up */
 extern int D_800C46F8;
-extern u8 *D_800C46F4; /* volume by pan (128) */
+extern u8 *gSndPanVolume; /* volume by pan (128) */
 extern u8 D_800C4750[];
 extern u8 D_800C47D0[];
-extern int D_800C4724;  /* the voice for notes that take a fixed one (0x800) */
-extern int D_800C474C;  /* counts the notes started */
-extern Dir *D_800C46F0; /* the bank, freed at shutdown */
+extern int gSndFixedVoice;   /* the voice for notes that take a fixed one (0x800) */
+extern int gSndNotesStarted; /* counts the notes started */
+extern Dir *gSndBank;        /* the bank, freed at shutdown */
 extern s8 D_800C473D;
 extern s8 D_800C473E;
 extern int D_800C4740;
-extern int D_800C470C;  /* distance where the volume starts to fall */
-extern int D_800C4710;  /* and where it reaches 0 */
-extern u8 D_800C4850[]; /* volume by distance (128) */
-extern int D_800C4708;  /* the master volume */
-extern int D_800C4700;  /* 1: stereo */
+extern int gSndNearDist;     /* distance where the volume starts to fall */
+extern int gSndFarDist;      /* and where it reaches 0 */
+extern u8 gSndDistVolume[];  /* volume by distance (128) */
+extern int gSndMasterVolume; /* the master volume */
+extern int gSndStereo;       /* 1: stereo */
 extern int D_800C4704;
 extern int D_800C4714;
 extern int D_800C4718;
 extern int D_800C471C;
 extern int D_800C4720;
-extern Dir *D_800C472C;     /* the sound bank's directory */
+extern Dir *gSndDir;        /* the sound bank's directory */
 extern SndNote *gSndNotes;  /* the bank's notes */
 extern SndNote *D_800C4728; /* the same, never read */
 
 /* A voice's bookkeeping. The loops over the voices only compile like the
- * original's through this form, (&D_800C9F70[i])->field; with
- * D_800C9F70[i].field GCC keeps one address and doesn't strength-reduce
- * them (func_80011A68). */
-#define VOICE(i) (&D_800C9F70[i])
+ * original's through this form, (&gSndVoices[i])->field; with
+ * gSndVoices[i].field GCC keeps one address and doesn't strength-reduce
+ * them (SndVoicesUpdate). */
+#define VOICE(i) (&gSndVoices[i])
 
 /* |x| without a branch, as the sound engine computes it */
 #define ABS(x) (((x) ^ ((x) >> 31)) - ((x) >> 31))
 
-void func_80011820(int unused, s8 left, s8 right);
-void func_8001184C(void);
-u16 func_80011898(SndNote *note);
-void func_800118C4(int reserved);
-int func_80011924(int voice);
-int func_80011BA4(void);
-int func_80011E08(void);
-int func_80011E44(const char *name);
-int func_80011F84(void);
-int func_80011960(void);
-void func_80011A68(void);
-void func_800131D0(int playing);
-void func_80011DA8(int type, int depth);
-int func_80011C5C(int nearDist, int farDist, int reserved);
-void func_80011D10(void);
-int func_80011FCC(const char *name, DirEntry *entry);
-int func_80012080(const char *name);
-void func_80012120(const char *name, int value);
-int func_800121F4(SndNote *note, int level);
-u32 func_80012FEC(int first);
-int func_80013108(int a);
-int func_800133A0(int id);
+void SndSetCdVolume(int unused, s8 left, s8 right);
+void SndWaitQuiet(void);
+u16 SndNoteRate(SndNote *note);
+void SndVoicesReset(int reserved);
+int SndVoiceKeyOff(int voice);
+int SndVoicesStatus(void);
+int SndQuit(void);
+int SndLoadBank(const char *name);
+int SndFreeBank(void);
+int SndVoicesStop(void);
+void SndVoicesUpdate(void);
+void SndVoicesCollect(int playing);
+void SndSetReverb(int type, int depth);
+int SndInit(int nearDist, int farDist, int reserved);
+void SndFreeAll(void);
+int SndDirCompare(const char *name, DirEntry *entry);
+int SndDirFind(const char *name);
+void SndSetGroupVolume(const char *name, int value);
+int SndNoteFindVoice(SndNote *note, int level);
+u32 SndNoteChainLength(int first);
+int SndSlotsCollect(int a);
+int SndStart(int id);
 void strlwr(char *s);
-void func_8001280C(SndVector *a, SndVector *b, int angle, int *out);
+void SndPlaceFrom(SndVector *a, SndVector *b, int angle, int *out);
 void func_80013450(SndListener *l, SndVector *a, SndVector *b, SndVector *c, SndVector *d);
-u8 func_800128E8(int dist);
+u8 SndVolumeAt(int dist);
 /* Starts a voice for a note; its number goes in sv->voice */
-s8 func_80012504(SlotVoice *sv, SndNote *note, int pitch, int left, int right);
-int func_8001295C(SndNote *note, int vol, int pitch, SlotVoice *sv);
-int func_80012AF0(SndNote *note, int vol, int pitch, int *place, SlotVoice *sv);
-int func_80012C18(u32 handle, int vol, int pitch, SndVector *from, SndVector *at, int angle,
-                  int unkA, int flag);
-int func_80012A88(SndNote *note, int vol, int pan, int c, SlotVoice *d);
-int func_80012D38(u32 handle, int vol, int pan, int pitch, int unkA);
-int func_80012F7C(void);
-void func_800121C0(int mode);
-void func_80012E58(SoundSlot *slot);
-int func_80012F40(u32 handle);
-void func_80013098(u32 handle);
+s8 SndNoteStartVoice(SlotVoice *sv, SndNote *note, int pitch, int left, int right);
+int SndNotePlayStereo(SndNote *note, int vol, int pitch, SlotVoice *sv);
+int SndNotePlay3D(SndNote *note, int vol, int pitch, int *place, SlotVoice *sv);
+int SndPlay3D(u32 handle, int vol, int pitch, SndVector *from, SndVector *at, int angle, int unkA,
+              int flag);
+int SndNotePlayPanned(SndNote *note, int vol, int pan, int c, SlotVoice *d);
+int SndPlay(u32 handle, int vol, int pan, int pitch, int unkA);
+int SndSlotsFree(void);
+void SndSetOutput(int mode);
+void SndSlotKeyOff(SoundSlot *slot);
+int SndStop(u32 handle);
+void SndSetFixedVoice(u32 handle);
 int func_800130CC(u32 handle);
-SoundSlot *func_80013348(u32 handle);
+SoundSlot *SndSlotOf(u32 handle);
 void func_80013440(SndWorld *w);
 void func_80013448(SndListener *l);
 void func_80013554(SndListener *l);
@@ -415,8 +415,8 @@ int SndWorldFreeAll(SndWorld *w);
 void SndWorldWait(SndWorld *w);
 void SndWorldInitSpu(SndWorld *w);
 int SndWorldLoadBank(SndWorld *w, const char *name);
-void func_80014774(SndWorld *w);
-void func_8001480C(SndWorld *w);
+void SndWorldFreeBank(SndWorld *w);
+void SndWorldQuit(SndWorld *w);
 void SndWorldStop(SndWorld *w, u32 handle);
 void SndWorldSetVolumePitch(SndWorld *w, u32 handle, int vol, int x);
 void SndWorldSetVolume(SndWorld *w, u32 handle, int vol);

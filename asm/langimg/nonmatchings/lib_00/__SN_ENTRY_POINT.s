@@ -2,8 +2,8 @@
 nonmatching __SN_ENTRY_POINT, 0xA8
 
 glabel __SN_ENTRY_POINT
-    /* 95894 800A7084 0D80023C */  lui        $v0, %hi(D_800C9F48)
-    /* 95898 800A7088 489F4224 */  addiu      $v0, $v0, %lo(D_800C9F48)
+    /* 95894 800A7084 0D80023C */  lui        $v0, %hi(gSndVoicesOn)
+    /* 95898 800A7088 489F4224 */  addiu      $v0, $v0, %lo(gSndVoicesOn)
     /* 9589C 800A708C 0E80033C */  lui        $v1, %hi(_end)
     /* 958A0 800A7090 B0E76324 */  addiu      $v1, $v1, %lo(_end)
   .L800A7094:

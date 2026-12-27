@@ -77,7 +77,7 @@ number (18).
 - **`func_80013764`** (an emitter's frame) is 3 instructions off, from 184:
   `(flags & 0x400004) == 0x400004` and `flags & 2` tested apart (GCC merges
   them into one mask otherwise), the flags `u32` (`srl`), the pan read once,
-  the note's flags read into a local before `D_800C4724 = -1`, and the
+  the note's flags read into a local before `gSndFixedVoice = -1`, and the
   values of the 0x8000 case read before storing.
 
 - **Group D1.** `SndWorldEmitter` (an emitter by its handle) matched with
@@ -107,7 +107,7 @@ A small CD player: a state (`gCdDaState`: 9 start, 11 playing, 10/13 fade,
 | `CdDaSetEnded` | matches | `gCdDaEndedFlag` volatile |
 | `CdDaPlay` | matches | (group D1) as parked, once `EnterCriticalSection` returned `int` |
 | `CdDaStop` | matches | (group D1) as parked, once `EnterCriticalSection` returned `int` |
-| `CdDaSetVolume` | matches | `func_80011820` called with `short`s |
+| `CdDaSetVolume` | matches | `SndSetCdVolume` called with `short`s |
 | `CdDaPoll`, `CdDaStart`, `CdDaEnd` | match | |
 | `CdDaWait` | matches | `gCdDaState` volatile |
 | `CdDaRecover` | matches | |
@@ -119,7 +119,7 @@ A small CD player: a state (`gCdDaState`: 9 start, 11 playing, 10/13 fade,
   `gCdDaEndedFlag` too, which keeps `CdDaSetEnded`'s store out of the return's
   delay slot.
 - **Another file's prototype.** `CdDaSetVolume` and `CdDaUpdate` call
-  the sound engine's `func_80011820` with `short` arguments (the caller
+  the sound engine's `SndSetCdVolume` with `short` arguments (the caller
   extends them to 16 bits), where the engine declares them `s8`: this file
   had another declaration. Called through a cast (`SET_CD_VOLUME`).
 - **Orphan strings.** The chunk's `.rodata` has strings no function uses

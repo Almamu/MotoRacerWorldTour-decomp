@@ -94,9 +94,9 @@ extern int gSfxVolumeGroups; // the five groups' names
 
 // The sound engine's functions (lib/sound), as the game calls them (its own
 // header's declarations clash with vecmath.h's)
-void func_80011DA8(int type, int depth); // the reverb
-void func_80012120(void *group, int vol);
-void func_800121C0(int mode);
+void SndSetReverb(int type, int depth); // the reverb
+void SndSetGroupVolume(void *group, int vol);
+void SndSetOutput(int mode);
 void SpuSetCommonMasterVolume(short left, short right);
 void func_80013450(SfxListener *l, int a, int b, int d, int e);
 void SndWorldInit(SfxWorld *w); // the world's constructor
@@ -114,8 +114,8 @@ void SndWorldFreeAll(SfxWorld *w);
 int SndWorldPlayPaired(SfxWorld *w, int a, int b, int other);
 void SndWorldInitSpu(SfxWorld *w);
 int SndWorldLoadBank(SfxWorld *w, char *name); // a bank loaded
-void func_80014774(SfxWorld *w);               // and freed
-void func_8001480C(SfxWorld *w);
+void SndWorldFreeBank(SfxWorld *w);            // and freed
+void SndWorldQuit(SfxWorld *w);
 void func_8001483C(SfxWorld *w, int k, int n);
 int SndWorldPlay(SfxWorld *w, int id, int mode); // a sound's handle
 void SndWorldRestart(SfxWorld *w, int h);        // started

@@ -202,7 +202,7 @@ two chunks' functions joins them.
 
 | Code | What | Data, .sbss | Evidence | Source |
 | --- | --- | --- | --- | --- |
-| 0x80011820-0x80013764 | the sound engine | 0x800C46F0-0x800C48D0; .sbss 0x800C9F48-0x800CA350 (the three old chunks' words interleave: one file's, defined after the old chunk_00c's code) | chunk_01's colours start the next file; 00d (the listener) reads none of this data, so its place is a guess | lib/sound chunk_00 (was chunk_00, 00b and 00c, built with split addresses: `func_800121C0` takes its two tables small, so each address is one `la`), 00d |
+| 0x80011820-0x80013764 | the sound engine | 0x800C46F0-0x800C48D0; .sbss 0x800C9F48-0x800CA350 (the three old chunks' words interleave: one file's, defined after the old chunk_00c's code) | chunk_01's colours start the next file; 00d (the listener) reads none of this data, so its place is a guess | lib/sound chunk_00 (was chunk_00, 00b and 00c, built with split addresses: `SndSetOutput` takes its two tables small, so each address is one `la`), 00d |
 | 0x80013764-0x80014CB8 | the sound's handles | 0x800C48D0-0x800C4900 (the colours, `"Null handle"`) | colours | lib/sound chunk_01 (`-G0`) |
 | 0x80014CB8-0x80015798 | the CD audio library | `.data`, `.bss` | a library (docs/libraries.md) | lib/cdaudio chunk_01b |
 | 0x80015798-0x80015EAC | UiList | 0x800C4900-0x800C493C (`gFaceTextures`, then `D_800C4938`) | before the Cobjet file's data, without colours: its own file or that file's head | chunk_02 |

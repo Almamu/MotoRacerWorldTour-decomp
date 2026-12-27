@@ -7,9 +7,9 @@ int CdShellOpen(void);             /* the game's (archive.h) */
 int CD_sync(int mode, u8 *result); /* libcd's */
 }
 
-/* This file saw func_80011820 (the CD volume) with short parameters, the
+/* This file saw SndSetCdVolume (the CD volume) with short parameters, the
  * sound engine's with s8 ones: callers extend to 16 bits. */
-#define SET_CD_VOLUME(v) ((void (*)(int, short, short))func_80011820)(0, v, v)
+#define SET_CD_VOLUME(v) ((void (*)(int, short, short))SndSetCdVolume)(0, v, v)
 
 /* The player's state, this file's .data (0x800B8744): no $gp, so the small
  * globals are .data, in order; the words nobody reads keep placeholders. */

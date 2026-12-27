@@ -592,7 +592,7 @@ void SfxInit(void) {
 }
 
 void SfxQuit(void) {
-    func_8001480C(&gSndWorld);
+    SndWorldQuit(&gSndWorld);
 }
 
 void SfxUpdate(void) {
@@ -605,13 +605,13 @@ extern int gSfxMenuNamesSmall __asm__("gSfxMenuNames");
 void SfxLoadMenu(void) {
     if (SndWorldLoadBank(&gSndWorld, "data\\sounds\\menu.snd")) {
         SndWorldAddNotes(&gSndWorld, 13, (SfxName *)&gSfxMenuNamesSmall);
-        func_80011DA8(4, 40);
+        SndSetReverb(4, 40);
         gSndWorld.m_03 = 1;
     }
 }
 
 void SfxUnloadMenu(void) {
-    func_80014774(&gSndWorld);
+    SndWorldFreeBank(&gSndWorld);
     gSndWorld.m_03 = 0;
 }
 
@@ -658,7 +658,7 @@ void SfxLoadRace(int a, int b, int c) {
     for (i = 0; i < 10; i++) {
         if (c == REVERBS45[i].m_track || a == REVERBS45[i].m_kind) {
             D_800C7F2E = REVERBS45[i].m_00;
-            func_80011DA8(REVERBS45[i].m_type, REVERBS45[i].m_depth);
+            SndSetReverb(REVERBS45[i].m_type, REVERBS45[i].m_depth);
             break;
         }
     }
@@ -679,7 +679,7 @@ SfxReverb gSfxReverbs[10] = {
 
 void SfxUnloadRace(void) {
     gSceneSounds = 0;
-    func_80014774(&gSndWorld);
+    SndWorldFreeBank(&gSndWorld);
 }
 
 void func_8006CA78(u8 c) {
