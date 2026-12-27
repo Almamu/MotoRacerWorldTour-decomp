@@ -271,6 +271,14 @@ barrier sched1 doesn't cross. chunk_63's `AnimDrawKind1`: `pts =
 model->m_14;` written after the `do { last = ng; } while (0);` but
 above `last -= 1;` gave `pts` `$t5` and `last` `$t8`, as the original's;
 a sweep of the block's statement orders from there went 14 to 13.
+Without a barrier: a value computed into a variable set twice (`bias =
+-a->m_depthBias; ... bias -= 16;`) isn't raised in sched1, so it and its
+load stay at the top of the block; into a variable set once (`nb =
+-a->m_depthBias; ... bias = nb - 16;`) its `neg` is raised and sinks to the
+block's end with its load, after the other reloads. chunk_62's
+`AnimDrawKind0` (group D80): `a` is then reloaded a second time, as the
+original, and the MULSHIFT constants after it get `$s7`/`$t9` (136 to 130
+aligned).
 
 **A pointer hoisted into another's register: a second local, set once.**
 When the original keeps a stack object's address in a saved register for
