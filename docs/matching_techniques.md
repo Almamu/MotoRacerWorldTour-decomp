@@ -6232,6 +6232,30 @@ original's `$t6` without the pin it had, and `w` from about 1070 to
 2155, then (declared after `ut`, a few insns shorter) above `ed`'s 2162,
 taking the original's `$fp`. When a parameter ranks far below what the
 original gives it, try the copy before counting references.
+Group D92 tried it on every other parked function (each parameter, then
+every combination): nothing moved closer (issue-65's Group D92 table).
+
+**A bit-field read's copy, kept when no loop note ends the CSE block.**
+`x = s.m_f;` expands into a temporary and a copy into `x`. CSE makes `x`
+the canonical register of the two (so later reads use `x`, and combine
+folds the copy into the `sra`) only when `x` lives past the CSE block's
+end, and a `do { } while (0)` (its loop notes) ends the block. With a
+`do` between the read and the last use, the copy goes; without one,
+later reads use the temporary and the copy stays (`addu $t3, $v0` after
+the `sra $v0`). chunk_64's `PoseBlend4` (group D92) lost the original's
+copy to a sweep's `do` around a later `mtc2`.
+
+**Reads before a volatile asm: their order is local alloc's.** A volatile
+`asm` (every `GTE_MTC2`) is a barrier to the scheduler, so values read
+above it stay above it, and sched1 orders them among themselves as
+written. That order is what local alloc and global alloc's conflicts
+see: chunk_64's `PoseBlend4` (group D92) reads six bit-fields of two
+words before its first `mtc2`; with two of the second word's fields read
+before the first word's, those fields take the original's `$a1`/`$a2`,
+which keeps the next source's pointer off them (`$t2`) and puts the two
+words' pointers in the original's `$v1`/`$a0` (50 to 14 aligned). When
+the reads' registers are off, sweep the reads' order (720 orders
+compile in a few minutes).
 
 **Two quotients of one dividend: the dividend in a block-local
 variable.** Local alloc ties a `div`'s quotient to its dividend when the
