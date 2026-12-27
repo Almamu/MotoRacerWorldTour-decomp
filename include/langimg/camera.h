@@ -4,6 +4,7 @@
 #include "common.h"
 #include "psyq.h"
 #include "langimg/vector.h"
+#include "langimg/ease.h"
 
 // The camera's projection (LensUpdate derives 0x14-0x4C from the rest)
 struct CameraLens {
@@ -29,19 +30,30 @@ struct CameraLens {
     int m_4C;
 };
 
-// The camera
+// The camera (0x194 bytes; chunk_51's CameraInit). The view matrices are CameraSetView's, the
+// two at 0xA0 CameraSetLook's; from 0x140 its motion (CameraSetMotion, from a table's entry)
 struct Camera {
-    MATRIX m_00;
-    MATRIX m_20;
-    MATRIX m_40;
-    MATRIX m_view; // 0x60
-    u8 m_80[0x20];
+    MATRIX m_00;   // its matrix
+    MATRIX m_20;   // its inverse
+    MATRIX m_40;   // the view (the one in use)
+    MATRIX m_view; // 0x60: the view with the position as translation
+    MATRIX m_80;   // the inverse, scaled the other way
     MATRIX m_A0;
     MATRIX m_C0;
-    u8 m_E0[0x18];
+    Vector3 m_E0, m_EC;
     Vector3 m_pos; // 0xF8
-    u8 m_104[0x38];
+    Vector3 m_104, m_110;
+    u8 m_11C[0xC];
+    Vector3 m_128;
+    int m_134, m_138;
     CameraLens *m_lens; // 0x13C
+    int m_140;
+    int m_144;
+    int m_148, m_14C, m_150; // a vector (0, 0, 0x7000 by default): ints, as the code reads them
+    int m_154;               // 3 when made
+    int m_158, m_15C;
+    Ease m_160;
+    int m_17C, m_180, m_184, m_188, m_18C, m_190;
 };
 
 extern "C" {
@@ -50,8 +62,7 @@ extern Camera *gCamera; // the camera in use
 void LensUpdate(CameraLens *p);
 // chunk_51's: the view matrices from m_00, m_pos and the lens: m_20 the inverse, m_40 the view
 // (the position turned as its translation, y scaled by the lens and negated; made the one in
-// use), m_view with the position, m_80 the inverse scaled the other way (chunk_51 reads it as
-// its own view of the camera, C51)
+// use), m_view with the position, m_80 the inverse scaled the other way
 void CameraSetView(Camera *c);
 // chunk_51's: m_A0 and m_C0 from m_00 (MatLookAlong, and MatRotationY transposed)
 void CameraSetLook(Camera *c);

@@ -24,33 +24,16 @@ void VecNegToV(Vector3 *d, Vector3 *s) __asm__("VecNegTo");
 
 extern "C" {
 
-// An object with an animation channel at 0x160
-struct C51 {
-    MATRIX m_00; // its matrix
-    MATRIX m_20; // its inverse
-    MATRIX m_40, m_60, m_80;
-    u8 m_A0[0x40];
-    Vector3 m_E0, m_EC, m_F8, m_104, m_110;
-    u8 m_11C[0xC];
-    Vector3 m_128;
-    int m_134, m_138, m_13C;
-    int m_140;
-    int m_144;
-    int m_148, m_14C;
-    int m_150, m_154, m_158, m_15C;
-    Ease m_160;
-    int m_17C, m_180, m_184, m_188, m_18C, m_190;
-};
-
 void *__builtin_new(unsigned int n);
 void __builtin_delete(void *p);
 void func_80088FD4(void *p);
 void func_80088A08(void *p, int a, int b);
-void CameraDefaults(C51 *o);
-void CameraLookAt(C51 *o, Vector3 *at);
-void CameraSetMotion(C51 *o, int *src, int *t1, int *t2, int i);
-
-C51 *CameraInit(C51 *o);
+// The camera's own (camera.h's Camera), declared here: chunks 24 and 30 declare them on their own
+// views of it, and include camera.h
+Camera *CameraInit(Camera *o);
+void CameraDefaults(Camera *o);
+void CameraSetMotion(Camera *o, int *src, int *t1, int *t2, int i);
+void CameraLookAt(Camera *o, Vector3 *at);
 int DisplayBaseEntry7(void);
 int DisplayBaseEntry9(void);
 int DisplayBaseEntry10(void);
@@ -260,7 +243,7 @@ int SpriteDrawScaled(UiTexture *t, int align, int x, int y, int sx, int sy, int 
     return 1;
 }
 
-C51 *CameraInit(C51 *o) {
+Camera *CameraInit(Camera *o) {
     EaseInit(&o->m_160);
     CameraDefaults(o);
     o->m_154 = 3;
@@ -289,9 +272,9 @@ static inline void SetVec51(Vector3 *v, int x, int y, int z) {
 
 /* An object's defaults: its matrix the identity, its vectors cleared, its settings set and
  * its channel at 0x160 reset. */
-void CameraDefaults(C51 *o) {
+void CameraDefaults(Camera *o) {
     IdentMat51(&o->m_00);
-    ZeroVec51(&o->m_F8);
+    ZeroVec51(&o->m_pos);
     ZeroVec51(&o->m_E0);
     ZeroVec51(&o->m_EC);
     ZeroVec51(&o->m_104);
@@ -311,11 +294,11 @@ void CameraDefaults(C51 *o) {
     o->m_158 = 0;
     o->m_15C = 0;
     EaseReset(&o->m_160, 0);
-    o->m_13C = 0;
+    o->m_lens = 0;
 }
 
 /* A motion set from a table entry (src) and two per-step tables at step i; its channel reset. */
-void CameraSetMotion(C51 *o, int *src, int *t1, int *t2, int i) {
+void CameraSetMotion(Camera *o, int *src, int *t1, int *t2, int i) {
     int e;
 
     o->m_17C = src[0];
@@ -339,11 +322,11 @@ void CameraSetMotion(C51 *o, int *src, int *t1, int *t2, int i) {
 
 /* The object's matrix turned to face a point: the direction from its position at 0xF8,
  * normalised, gives the turn about y (from x and z) and the tilt (y); the translation cleared. */
-void CameraLookAt(C51 *o, Vector3 *at) {
+void CameraLookAt(Camera *o, Vector3 *at) {
     Vector3 d;
     int l;
 
-    VecSubTo(&d, at, (Vector3 *)&o->m_F8);
+    VecSubTo(&d, at, &o->m_pos);
     VecNormalize(&d);
     l = MathSqrt(d.vx * d.vx + d.vz * d.vz);
     if (l) {
@@ -364,11 +347,6 @@ void CameraLookAt(C51 *o, Vector3 *at) {
     }
 }
 
-// What CameraSetView scales by: its 0x40
-struct Lens51 {
-    u8 m_00[0x40];
-    int m_40;
-};
 extern "C" {
 extern MATRIX *D_800C8868; // the view matrix in use
 }
@@ -389,7 +367,7 @@ static inline void SetTrans51(MATRIX *m, Vector3 *v) {
  * (made the one in use); 0x60 that with the position as translation; 0x80 the inverse with its
  * second column scaled the other way and negated, the position as translation. */
 void CameraSetView(Camera *c) {
-    C51 *o = (C51 *)c; // chunk_51's view of the camera
+    Camera *o = c;
 
     {
         MATRIX inv;
@@ -401,7 +379,7 @@ void CameraSetView(Camera *c) {
     {
         Vector3 v, w;
 
-        SetTrans51(&o->m_40, &o->m_F8);
+        SetTrans51(&o->m_40, &o->m_pos);
         VecRotate(&o->m_40, (Vector3 *)o->m_40.t, &v);
         VecNegToV(&w, &v);
         SetTrans51(&o->m_40, &w);
@@ -409,8 +387,8 @@ void CameraSetView(Camera *c) {
         v.vy = w.vy;
         v.vz = w.vz;
     }
-    if (o->m_13C) {
-        Lens51 *l = (Lens51 *)o->m_13C;
+    if (o->m_lens) {
+        CameraLens *l = o->m_lens;
         MATRIX *m = &o->m_40;
 
         m->m[1][0] = MULSHIFT((int)m->m[1][0], l->m_40, 12);
@@ -422,14 +400,14 @@ void CameraSetView(Camera *c) {
     o->m_40.m[1][1] = -o->m_40.m[1][1];
     o->m_40.m[1][2] = -o->m_40.m[1][2];
     o->m_40.t[1] = -o->m_40.t[1];
-    o->m_60 = o->m_40;
-    SetTrans51(&o->m_60, &o->m_F8);
+    o->m_view = o->m_40;
+    SetTrans51(&o->m_view, &o->m_pos);
     o->m_80 = o->m_20;
     {
         MATRIX *m = &o->m_80;
 
-        if (o->m_13C) {
-            Lens51 *l = (Lens51 *)o->m_13C;
+        if (o->m_lens) {
+            CameraLens *l = o->m_lens;
 
             m->m[0][1] = MathShlDiv(m->m[0][1], 12, l->m_40);
             m->m[1][1] = MathShlDiv(m->m[1][1], 12, l->m_40);
@@ -438,7 +416,7 @@ void CameraSetView(Camera *c) {
         o->m_80.m[0][1] = -o->m_80.m[0][1];
         o->m_80.m[1][1] = -o->m_80.m[1][1];
         o->m_80.m[2][1] = -o->m_80.m[2][1];
-        SetTrans51(m, &o->m_F8);
+        SetTrans51(m, &o->m_pos);
         D_800C8868 = &o->m_40;
     }
 }
