@@ -301,6 +301,7 @@ segments:
       # .sbss: each file's uninitialized globals in link order, then the libraries'
       # (docs/data_map.md, ".bss")
       - { start: 0xB8758, type: sbss, vram: 0x800C9F48, name: sbss_800C9F48 }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CA350, name: chunk_03 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CA7D0, name: chunk_06 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CA960, name: chunk_07c }
       - { start: 0xB8758, type: sbss, vram: 0x800CAB68, name: sbss_800CAB68 }

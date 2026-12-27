@@ -63,28 +63,3 @@ nonmatching D_800CA0FE, 0x252
 
 dlabel D_800CA0FE
     /* 800CA0FE */ .space 0x252
-
-nonmatching gCobjetMatrixStack, 0x400
-
-dlabel gCobjetMatrixStack
-    /* 800CA350 */ .space 0x400
-
-nonmatching gCobjetAngleObjects, 0x24
-
-dlabel gCobjetAngleObjects
-    /* 800CA750 */ .space 0x24
-
-nonmatching D_800CA774, 0x4
-
-dlabel D_800CA774
-    /* 800CA774 */ .space 0x04
-
-nonmatching D_800CA778, 0x8
-
-dlabel D_800CA778
-    /* 800CA778 */ .space 0x08
-
-nonmatching gCobjetAngles, 0x50
-
-dlabel gCobjetAngles
-    /* 800CA780 */ .space 0x50

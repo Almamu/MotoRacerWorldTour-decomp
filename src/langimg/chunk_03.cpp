@@ -1151,3 +1151,14 @@ int SeqStart(Seq *s, int a, int back, int c) {
     }
     return s->m_entries != 0;
 }
+
+/* The .sbss of the matrix stack's file (chunk_02a, 02b, 02d and this chunk up
+ * to CobjetLightMotionDelete, after func_80018814, its static initializer,
+ * whose users count is D_800CA778): 0x800CA350, in this order, under names of
+ * their own so the order is theirs (docs/data_map.md, ".bss"). */
+extern "C" {
+MATRIX gCobjetMatrixStack_def[32] asm("gCobjetMatrixStack");
+Cobjet *gCobjetAngleObjects_def[10] asm("gCobjetAngleObjects");
+int D_800CA778_def asm("D_800CA778");
+SVECTOR gCobjetAngles_def[10] asm("gCobjetAngles");
+}
