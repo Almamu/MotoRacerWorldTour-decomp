@@ -485,3 +485,24 @@ at -2 off the second), `uw` and `fl` rank above it, and one giv takes
 `$fp`. The stores written through `(&ed[i].m_z)[-1]` and the like fold
 to the same three givs (189). `n` is in `$a3` where the original spills
 it to 0x38.
+
+## Group D71c: `PoseBlend4` (notes, nothing kept, 189 aligned)
+
+- **Why ours has three givs for `ed` and the original two.** This
+  compiler's loop.c (its dump messages are egcs 1.1.2's) combines a giv
+  into another only when the first one's add value is a constant
+  (`express_from`). With `ed[i]` the givs are `8 * i + ed`, `+ 2`, `+ 4`:
+  the add values are registers, so nothing combines (three givs). The
+  original's two, `ed` (0x30) and `ed + 4` (0x38, with `m_y` at -2), are
+  what a stepped `ed` gives: `ed` is then a biv, `&ed->m_z` a giv with
+  add value 4, and `&ed->m_y` (add value 2) combines into it. So the
+  original stepped `ed` (`ed->m_x = ...; ... ed++;`): 580 instructions
+  built (586 indexed, 577 original), but 263 aligned. Without D71b's two
+  `do`s on `c` the pointers come out as the original's `$s1`-`$s7` in
+  both loops (238): the giv takes `$t9`, `je` `$s0` (both evicted by
+  reload, as the original's), but `ed` (8 references over 111 insns,
+  priority 2162) takes `$fp` over `w` (16 over 598, 1070). In the
+  original `ed` is spilled (0x30) and `w` keeps `$fp`. The open question
+  is what keeps `ed` off `$fp`.
+- Tried: `w` (and `uw`) copied into locals of the second loop's block
+  (`int w2 = w;`): the copy ranks first and takes a temporary, 298-361.
