@@ -19,20 +19,6 @@
  * docs/matching/issue-72-langimg-chunk71.md) */
 
 extern "C" {
-
-// The WORLD pages' data (and the SR pages', the DRAGSTER, TRIAL and TRAFFIC
-// pages'): images drawn in pairs of frames
-struct Spr71 {
-    int m_a[18]; // 0x00
-    int m_c[18]; // 0x48
-    int m_b[18]; // 0x90
-    int m_d[18]; // 0xD8
-    u8 m_120[0xC];
-    int m_12C, m_130, m_134, m_138;
-    int m_13C; // the frame drawn
-    int m_140; // the frame to draw
-};
-
 // A track (chunk_69's)
 struct Trk71 {
     u8 m_00[0x18];
@@ -42,53 +28,13 @@ struct Lvl71 {
     int m_00; // how many tracks
     Trk71 *m_04;
 };
-
-extern int gSndPreview;
-extern s8 gSndPreviewOn;
-extern s8 gSndPreviewMaster;
-extern short gSndPreviewVolume;
-extern int D_800CBF1C; // after it in this file's .sbss; nothing reads it
-void SfxStop(int id);
 void SndPreviewUpdate(void);
-
-void MenuSaveHandle(Scene *m);
-void MenuSaveDraw(Scene *m);
-void MenuActionSndMasterCb(Scene *s, int why, Widget *w);
-void MenuActionSndCb(Scene *s, int why, Widget *w);
-void SndPreviewStop(void);
-void MenuSoundHandle(Scene *m);
-void MenuSoundClose(Scene *m, int b);
-void MenuOptionHandle(Scene *m);
-char *func_800A006C(char *p);
-extern char D_800C9CD8[];
-int func_800AFB98(int a);
-
-void MenuSaveOpen(Scene *m);
-void MenuSaveClose(Scene *m);
-void ScreenPosKeyLeft(int *key, int x, ScenePlayer *p);
-void ScreenPosKeyRight(int *key, int x, ScenePlayer *p);
-void ScreenPosKeyUp(int *key, int x, ScenePlayer *p);
-void ScreenPosKeyDown(int *key, int x, ScenePlayer *p);
-void MenuScreenPosClose(Scene *m, int b);
-int func_800A0078(char *d, char *s);
-
-void *__builtin_vec_new(unsigned int n);
-extern char *gDbFileName;
-extern char gDbFileNameFormat[];
 struct Sig71 {
     int m_00; // 0x12345670
     u8 m_04;
 };
 extern Sig71 *D_800BC888;
-extern u8 D_800C9D40;
-
-void MenuDragsterOpen(Scene *m);
-void MenuTrialOpen(Scene *m);
-void MenuTrafficOpen(Scene *m);
-void MenuScreenPosStart(Scene *m);
 extern int D_800D5F10[];
-char *DbFileName(void);
-void MenuWorldDisp(Scene *m);
 extern int
     gGameSoundSmall asm("gGameSound"); // gGameState's m_settings.m_sound, declared small (one la)
 extern int
@@ -99,40 +45,12 @@ extern Lvl71 *D_800C6710_ asm("D_800C6710");   // also read here as a pointer
 extern Lvl71 *D_800C6710a[] asm("D_800C6710"); // and as an array (loaded split)
 extern int *D_800C9EF0_ asm("D_800C9EF0");     // also read here as a pointer
 extern int D_800C8DC0, D_800D5FC8, D_800D5F6C, D_800CBF20;
-extern void *gHud;
-extern u8 gHudTexts[], gModuleRunner[];
 void *__builtin_new(unsigned int n);
-void SfxInit(void);
-void CobjetAnglesClear(void);
-void *HudListInit(void *p);
-void HudListAlloc(void *c, int n);
-void HudTextPoolAlloc(void *t, int n, short m);
-int ModuleRunnerPost(void *a, int b, int c, int d, ...);
-int func_8009FE70(void);
-
-void MenuSrDisp(Scene *m);
-void MenuOptionClose(Scene *m, int b);
-int DbLoad(void);
 // A frame counter in the low 30 bits
 struct Clock71 {
     int m_t : 30;
 };
-extern Clock71 gTimerNow;
-extern int gSndPreviewStopTime;
-extern int gSndWorld[];
 void SfxSetVolume(int a, int b);
-int SfxPlay(int id, int a);
-void func_80014368(int *a, int h, int b);
-// A named list's entry (its 32-byte names)
-struct Item32 {
-    u8 m_00[32];
-};
-extern char D_800C9D1C[], D_800C9D28[];
-extern char D_800C9CF0[], D_800C9CF8[], D_800C9D00[], D_800C9D08[], D_800C9D14[];
-void MenuWorldEndDraw(Scene *m);
-
-void SndPreviewUpdate(void);
-void MenuWorldOpen(Scene *m);
 void SfxSetOutput(int a);
 int func_800B5A1C(void);
 void *func_800B5730(void *p, int size);
@@ -148,69 +66,15 @@ void *malloc(int size);
 #include "langimg/loading.h"
 #include "langimg/gamestate.h"
 
-/* The game state's functions (gamestate.h), the start-up and the loading
- * screens, the CD reader (docs/matching/issue-73-langimg-chunk72.md) */
-
 extern "C" {
-
-extern int D_800C9F34;
 extern int gGameCurChamp[];         // not one of the small globals
 extern ChampProgress gGameChamps[]; // gGameState's m_settings.m_champ
-void func_80015210(void);
-void func_800152E4(void);
-void func_80014CB8(void);
-int _card_chan(void);
 extern int D_800C9D60[];
 extern int *D_800C9EEC[]; // an array: its address is taken apart (lui, then lw %lo)
 extern int D_800BC88C[];  // where m_flagPtrs[0] and [3] point
 extern int D_800D4958[];  // gGameState's m_settings.m_flags[4]
-
-int TestEvent(int ev);
-int CdInit(void);
-void func_800A7660(int a);
-void func_80015684(int a);
-int func_80015650(void);
-extern int *D_800C9F30;
-extern char *D_800CC030[];
-
-void func_800A1B54(void);
 extern int D_800D4790[];
 void qsort(void *base, int n, int size, int (*cmp)(int *, int *));
-
-int DisableEvent(int ev);
-int CloseEvent(int ev);
-int printf(const char *fmt, ...);
-void func_80015678(void (*f)(void));
-// A three-point Gouraud line (LINE_G3) as words
-struct Line72 {
-    u32 m_tag;
-    u32 m_c0;
-    u32 m_xy0;
-    u32 m_c1;
-    u32 m_xy1;
-    u32 m_c2;
-    u32 m_xy2;
-};
-extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
-void DrawPrim(void *p);
-void *func_800B5730(void *p, int size);
-
-void *__builtin_new(unsigned int n);
-void func_8009793C(void);
-void func_800AEBF0(int a, int b);
-void func_800AFB8C(int a);
-void func_800B0258(int a);
-void ModuleRunnerTick(char *s, int a);
-// It ends with func_80087A58's call, whose result it leaves in $v0
-int func_80078C78(Display *o, int a, int b, int c, int e, int f, int g, int h, int i, ...);
-extern s8 D_800C9D3C;
-
-void func_800A1B4C(void);
-void func_800A2290(void);
-void func_800A22B0(void);
-int func_800A22D0(void);
-void func_800A22D8(void);
-void func_800A22F8(int a);
 }
 /* n bytes copied backwards. */
 void MemCopyBack(u8 *d, u8 *s, int n) {
@@ -805,7 +669,6 @@ void GameStateInit(void) {
 extern "C" {
 // archive.h: a CD read is going on (chunk_72d)
 int gCdReading_def[2] asm("gCdReading") = {0, 0};
-
 /* An arc cosine table (chunks 40, 42, 43, 62, 67) */
 short gAcosTable_def[4096] asm("gAcosTable") = {
     2048, 2027, 2019, 2012, 2007, 2002, 1998, 1994, 1990, 1986, 1983, 1980, 1977, 1974, 1971, 1969,
@@ -1065,7 +928,6 @@ short gAcosTable_def[4096] asm("gAcosTable") = {
     115,  113,  111,  109,  107,  105,  103,  101,  99,   97,   95,   93,   91,   88,   86,   84,
     81,   78,   76,   73,   70,   67,   64,   61,   57,   53,   49,   45,   40,   35,   28,   20,
 };
-
 /* Tangents by angle (chunks 05, 60, 65, 66) */
 short gTanTable_def[4096] asm("gTanTable") = {
     0,      6,      12,     18,     25,     31,     37,     43,     50,     56,     62,     69,
@@ -1411,16 +1273,14 @@ short gTanTable_def[4096] asm("gTanTable") = {
     -100,   -94,    -87,    -81,    -75,    -69,    -62,    -56,    -50,    -43,    -37,    -31,
     -25,    -18,    -12,    -6,
 };
-
 /* gamestate.h: the game state, handed to the memory card's menus (chunks 14, 38, 58, 69-71) */
 void *gGameStatePtr_def asm("gGameStatePtr") = &gGameState;
 void *D_800BC888_def asm("D_800BC888") = (void *)0x80010000; /* chunks 27, 71 */
 int D_800BC88C_def[3] asm("D_800BC88C") = {
-    1, 0, 1}; /* chunk_72: where a card's m_flagPtrs[0] and [3] point */
-
-Archive *gArchive_def[1] asm("gArchive");     // MR3.DAT
-int D_800D478C;                               // nothing reads it
-int D_800D4790_def asm("D_800D4790");         // gGameState's users (GameStateInit)
+    1, 0, 1};                             /* chunk_72: where a card's m_flagPtrs[0] and [3] point */
+Archive *gArchive_def[1] asm("gArchive"); // MR3.DAT
+int D_800D478C;                           // nothing reads it
+int D_800D4790_def asm("D_800D4790");     // gGameState's users (GameStateInit)
 char D_800D4798_def[0x100] asm("D_800D4798"); // a text built to be drawn (chunks 11-57)
 GameState gGameState_def asm("gGameState");
 int D_800D5FDC; // nothing reads them

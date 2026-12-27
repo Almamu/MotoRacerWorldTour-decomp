@@ -14,6 +14,7 @@ extern "C" {
 extern int gSpinnerSize;       // 0 to 5, back and forth
 extern int gSpinnerStep;       // +1 or -1
 extern char gDefaultPicture[]; // shown when a picture can't be loaded
+extern int D_800C9F34;         // set by func_800A22F8; nothing reads it
 
 // The game started: its state reset (gGameState), the GTE, the CD and its audio
 // (the spinner drawn while it waits), the display, MR3.DAT
@@ -24,6 +25,13 @@ int CdStart(int a);
 void LoadingSpinnerDraw(void);
 // A picture (name, else gDefaultPicture) shown full screen
 void ShowPicture(int x, char *name);
+// Empty (the main loop calls it)
+void func_800A1B4C(void);
+// The VRAM bank's chunks found by their ids (chunk_72's D_800C9F30) into D_800CC030, 0
+// for those not in the bank
+void func_800A1B54(void);
+// D_800C9F34 set (chunk_72e; the scene's ScenePress sets 2)
+void func_800A22F8(int a);
 
 #ifdef __cplusplus
 }

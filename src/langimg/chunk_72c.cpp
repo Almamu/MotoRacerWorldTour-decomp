@@ -12,59 +12,10 @@
  * CharToSjis (chunk_72b, docs/matching/issue-73-langimg-chunk72.md). */
 
 extern "C" {
-
-extern int D_800C9F34;
-void func_80015210(void);
-void func_800152E4(void);
-void func_80014CB8(void);
 int _card_chan(void);
-
 int TestEvent(int ev);
-int CdInit(void);
-void func_800A7660(int a);
-void func_80015684(int a);
-int func_80015650(void);
-extern int *D_800C9F30;
-extern char *D_800CC030[];
-
-void func_800A1B54(void);
-
 int DisableEvent(int ev);
 int CloseEvent(int ev);
-int printf(const char *fmt, ...);
-void *malloc(unsigned int n);
-void func_80015678(void (*f)(void));
-// A three-point Gouraud line (LINE_G3) as words
-struct Line72 {
-    u32 m_tag;
-    u32 m_c0;
-    u32 m_xy0;
-    u32 m_c1;
-    u32 m_xy1;
-    u32 m_c2;
-    u32 m_xy2;
-};
-extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
-void DrawPrim(void *p);
-void *func_800B5730(void *p, int size);
-
-void *__builtin_new(unsigned int n);
-void func_8009793C(void);
-void func_800AEBF0(int a, int b);
-void func_800AFB8C(int a);
-void func_800B0258(int a);
-void ModuleRunnerTick(char *s, int a);
-// It ends with func_80087A58's call, whose result it leaves in $v0
-int func_80078C78(Display *o, int a, int b, int c, int e, int f, int g, int h, int i, ...);
-extern s8 D_800C9D3C;
-extern char gModuleRunner[];
-
-void func_800A1B4C(void);
-void func_800A2290(void);
-void func_800A22B0(void);
-int func_800A22D0(void);
-void func_800A22D8(void);
-void func_800A22F8(int a);
 }
 
 void CardSwOnIoe(void) {
