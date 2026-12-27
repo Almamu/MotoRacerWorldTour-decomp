@@ -7607,6 +7607,30 @@ insn), the `sll` is first, as the original's. Either alone was worse
   `$a0`. `z` is set from `zt` where `zt` dies, so global alloc gives `z`
   `zt`'s register as a preference. chunk_62's `AnimDrawKind0` (group
   D93, 63 to 47 aligned; done in both arms, with `z` per arm).
+- **Hoisted constants ranked by their stores' `do`s.** The constants a
+  loop hoists are global pseudos ranked by `floor_log2(refs) * refs /
+  live`. A plain constant has a REG_EQUIV note, so its live length counts
+  double, while a computed one (`colw | 0x24000000`) counts once. A `do
+  { } while (0)` around a store of one weighs its use as a loop's and
+  raises it over the others. When the original's registers put the
+  constants in another order, try the stores without their `do`s first.
+  chunk_62's `AnimDrawKind0` (group D97): with the model loop's three
+  `do`s dropped, its five packet constants fall in the original's order
+  (33 to 24 aligned).
+- **A sum's temporary tied to the operand that dies in it.** Local alloc
+  ties an insn's output to an input that dies there (`combine_regs`,
+  trying each input in turn), so `b = z + b - m` puts `z + b` in `z`'s
+  register. When the original reads `z` into one register and sums into
+  another (`addu $v0, $a1, $v0`), `z` didn't die there. `KEEP_LIVE(z)`
+  after the sum gives the sum a quantity of its own, and `z`'s longer
+  life moves it off its neighbours' registers. chunk_62's `AnimDrawKind0`
+  (group D97, 10 to 4 aligned, in both arms of its model faces).
+- **A block's value read into a global of the arm to get its register.**
+  A block-local that takes `$v0`, where the original has `$v1`, can be the
+  arm's global used for something else later. Read into that variable
+  (`zc = f->m_uv23; ... zc = (u32)zc >> 16;`, `zc` being the clamp's
+  `$v1`), the value is allocated with the global, after local alloc.
+  chunk_62's `AnimDrawKind0` (group D97, 4 aligned to matching).
 - **A macro's `do { } while (0)` weighs its temporaries.** GCC counts
   the `do` as a loop, so the references inside a macro written that way
   weigh as a loop's. chunk_55's `ADD_PRIM55` (the lwl/swl link, two

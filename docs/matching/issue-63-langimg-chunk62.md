@@ -87,7 +87,7 @@ globals; `-fmove-all-movables` since group 5's wave 7 (`IkTurnTwoBones`).
 | `AnimSetAnglesListed` | matches | the channels listed, positions cleared |
 | `AnimEasePoseListed` | matches | the channels listed, eased where flagged |
 | `AnimSetModel` | matches | an animation given a model |
-| `AnimDrawKind0` | parked | the animation drawn unlit (791 instructions, 47 aligned, group D93) |
+| `AnimDrawKind0` | matches | the animation drawn unlit (group D97) |
 
 ## Group C follow-up
 
@@ -803,3 +803,81 @@ are separate variables in the two arms. In the triangle arm `ms` is
 - **The point block**: `n` reused as `n1` (`n >>= 8`, the original's
   `$t4` for both) gives 170, because `nf` and `p` swap in `$t3`/`$t4`.
   `n1` set after the first point loads: no change.
+
+## Group D97: `AnimDrawKind0` (47 aligned to matching)
+
+The point block and the model face loop, one root at a time:
+
+- **The second point loop steps `v`.** In the original, the `while (n1)`
+  loop has `addiu $v1, $v1, 0x8` before it reloads the point. D71c had
+  dropped the `v++` when the build was off elsewhere. With it back, the
+  build has the original's 791 instructions (46 aligned).
+- **The point counts in `nf`.** The original's `$t4` holds the channel
+  faces' count, then `n` and `n >> 8` (`sra $t4, $t4, 8`). This is one
+  variable, as D71b found for `nch`. Written `nf = c->m_part->m_18; if
+  (nf) { int n3 = nf & 0xFF; ... nf >>= 8; ... while (nf) { ... nf--;
+  } }`, `nf` has more references than before. It then ranks over the face
+  loop's address givs with no help, and D71d's four `KEEP_LIVE(nf)` have
+  to go: with them `nf` ranks over `p` and the two swap in `$t3`/`$t4`
+  (84 aligned). Without them, and with `nf >>= 8` set before the point
+  loads, as the original's `sra` is: 42. D93's `n >>= 8` without `nf`
+  gives `n` `$a1` (94). `n1` set after the first loop gives `n` `$t4`
+  but moves the `sra` (51).
+- **The first loop's words.** The `v + 8` giv (16154) ranked over `x1`
+  and `z0_` (15000 each), so it took `$a1` and `x1` took `$a3`. The
+  original has `z1` `$a0`, `x1` `$a1`, `z0_` `$a2` and the giv `$a3`. A
+  workaround: `KEEP_LIVE(x1)` twice, `KEEP_LIVE(z0_)` once and
+  `KEEP_LIVE(z1)` once in the loop body rank the four in that order. This
+  also puts `n3--` right after the three pointer steps, as the
+  original's: 35. Dropping any one of them: 18-21.
+- **The model face loop as the channel loop.** The four indices are
+  computed first (`u32 i0 = w0 & 0xFFFF; ...`), the loads go through
+  `proj + i0`, and `ms`, `z`, `b` and `q` are declared in each arm. That
+  gives the original's address order (`addu` before each pair of
+  `lwc2`s): 33, with every instruction in place.
+- **The hoisted constants.** In the model loop the original keeps
+  0xC0000000, `colw | 0x2C000000`, `colw | 0x24000000`, 0x09000000 and
+  0x07000000 in `$t5`, `$t6`, `$t7`, `$s0` and `$s1`. Global alloc took
+  them by priority. The three plain constants have REG_EQUIV notes, so
+  their live lengths count double (about 230 insns, the two `colw` sums
+  about 115). The `do { } while (0)`s around `p[0] = 0x07000000`,
+  `p[0] = 0x09000000` and `p[1] = colw | 0x2C000000` weighted their
+  references as a loop's (4 instead of 2 or 3), which put
+  `colw | 0x2C000000` first and 0x07000000 over `colw | 0x24000000`.
+  With the three stores plain, the priorities fall in the original's
+  order (435, 268, 256, 90, 86): 24.
+- **The depth test's temporary in `zc`.** `if (!(b & 0x200)) { int zc
+  = b; ...` made `b & 0x200` a block-local temporary. Local alloc gave it
+  `$v0`. `b` (global, live into the clamp) then couldn't have `$v0`, so it
+  took `$a1`, and the shifts used `$v0` as a temporary. The original
+  tests in `$v1` and copies `b` into `$v1` in the branch's delay slot.
+  `zc` declared per arm, then `zc = b & 0x200; if (!zc) { zc = b; ...`
+  makes the test's register the global `zc` (`$v1`), and `b` gets `$v0`:
+  10. The copy `zc = b` before the `if` (with `b` tested) lets `b` and `zc`
+  share `$v1` and drops the copy (16, 789 built).
+
+- **The depth sums: `z` kept live past them.** In the triangle arm the
+  original reads `z` into `$a1` and sums into `$v0` (`addu $v0, $a1,
+  $v0`), with the `sub.m_10` load in `$a0`. Ours had `z` in `$v1`: `z`
+  dies in the sum, so local alloc tied the sum's temporary to `z`'s
+  quantity. That quantity took `$v1`, because the shift temporary held
+  `$v0`. A workaround: `KEEP_LIVE(z)` after the sum, in both arms. The
+  sum then has a quantity of its own in `$v0`. `z`, stretched over `e1`'s
+  `$v1` and `e2`'s `$a0`, takes `$a1`. The test's temporary goes to `$v1`,
+  so the `sub.m_10` load takes `$a0`. With the plain `if (!(b & 0x200)) {
+  zc = b;` back (`zc` per arm), this gives 4: only the quad arm's `uv` is
+  left. With D97's `zc = b & 0x200` kept, the load took `$v1` (10).
+- **The quad arm's `uv` in `zc`.** The original loads the uv words into
+  `$v1` and shifts them in place. As a block-local, `uv` (tied with its
+  shift) took `$v0`. Read into the arm's `zc` instead (`zc =
+  f->m_uv23; ((u16 *)p)[18] = zc; zc = (u32)zc >> 16; ((u16 *)p)[14] =
+  zc;`), it belongs to a global pseudo. Global alloc gives that pseudo
+  `$v1` (the clamp's register), and the function matches. Also tried:
+  `KEEP_LIVE(uv)` (3, the shift into a register of its own and the stores
+  swapped); `uv >>= 16` in place (4); `ms` for `uv` (4).
+
+Workarounds kept: `KEEP_LIVE(x1)` twice, `KEEP_LIVE(z0_)` and
+`KEEP_LIVE(z1)` in the first point loop, `KEEP_LIVE(z)` after the model
+faces' two sums, and those from earlier groups (`size`'s pin, the two
+`DELAY_SLOT_BARRIER()`s, two `KEEP_LIVE(mm)`, two `KEEP_LIVE(ff)`, the
+`do`s around `cnt++`).
