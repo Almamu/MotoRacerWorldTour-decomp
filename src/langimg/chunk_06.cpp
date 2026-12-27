@@ -912,6 +912,19 @@ static inline void Spread06(Vector3 *v, short k) {
     v->vz = z;
 }
 
+// ParticlesEmit's first spread (group D81): its third value pinned to $a3, as the original; free,
+// it took $t0 and the gRandomFractionNext counter $a3 (the original's other way round)
+static inline void Spread06A(Vector3 *v, short k) {
+    int x = (Rand06() * k >> 12) - k / 2;
+    int y = (Rand06() * k >> 12) - k / 2;
+    register int r asm("$7") = Rand06();
+    int z = (r * k >> 12) - k / 2;
+
+    v->vx = x;
+    v->vy = y;
+    v->vz = z;
+}
+
 // Each difference in a's own variable, set twice (ParticlesEmit's dir, group D57): set once, the
 // six loads and three subtractions were births sched1 raised to just above their uses, between the
 // stores; set twice they stay above them, all six loads first, as the original
@@ -974,6 +987,11 @@ static inline void VecCopyP06(Vector3 *d, Vector3 *s) {
 // address: the original adds k * 96 to ps early and the 0x2584 in place just before the first
 // store (two set-once pseudos, the second tied to the first; through a variable of its own CSE
 // folds 0x2584 into the stores' offsets, and through one variable set twice it isn't sunk: 39).
+// Group D81: 10 aligned. The first spread's third value pinned to $a3 (Spread06A): the counter
+// takes $t0, and ps's reload and k's load follow the third value, as the original (16). The
+// slot's address as pa = k * 96 + ps, then pa += 0x2584 after the second sum (10). Left: k * 96
+// is computed in $s1 (pa's register) where the original's is in $v0, so sched2 raises the timer's
+// load above it; and after the second sum the original loads q.vx and m_02 before the add.
 // The copy's x pinned to $v1 (group D79): free, it took $v0 (local alloc's first pick, ahead of
 // y); pinned, y takes $v0, z $a1 and &pos $v1 after x dies, as the original
 static inline void VecCopyX06(Vector3 *d, Vector3 *s) {
@@ -1035,6 +1053,11 @@ void ParticlesEmit(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 
             int dt;
             int k;
             Particle *p;
+            // The slot's address in two steps (group D81): k * 96 + ps (an int sum, the index
+            // first) after k's read, and the 0x2584 added after the second sum, in place, as the
+            // original's. pa set twice: CSE can't fold the 0x2584 back into the stores' offsets
+            // (pa's old value is gone), and p, a copy set after the call, keeps it below the call
+            u8 *pa;
             // The second sum's &pos through a pointer set first in the inner loop (group D64): loop
             // hoists it to the inner loop's entry, after its test, and reload spills it there (0x90),
             // as the original; set at the outer loop's top, CSE shared it with the copy's &pos
@@ -1044,9 +1067,9 @@ void ParticlesEmit(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 
             // dt first (its divisor's constant is hoisted before the table's) and k read after the
             // spread, as the original's
             dt = (gTimerFrameMs << 12) / 1000;
-            Spread06(&o, d->m_spread);
+            Spread06A(&o, d->m_spread);
             k = ps->m_next;
-            p = &ps->m_items[k];
+            pa = (u8 *)(k * 96 + (int)ps);
             VecAddCopy06(&v, vel, &o);
             VecMulShift(&v, dt * d->m_speed, 24);
             Spread06(&ow, d->m_posSpread);
@@ -1054,6 +1077,8 @@ void ParticlesEmit(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 
                 Vector3 q;
 
                 VecAddTo(&q, &ow, pp);
+                pa += 0x2584;
+                p = (Particle *)pa;
                 p->m_def = d;
                 p->m_28 = d->m_02;
                 VecCopyP06(&p->m_pos, &q);

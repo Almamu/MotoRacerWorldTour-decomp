@@ -724,3 +724,38 @@ scratch copy for these. Nothing kept.
   (`x` and `pc` share `$3`), not kept.
 - Left as before: the clamp's copy in the delay slot needs `&pos` in
   `$v1` and the slt after it, then the `+ 0x2584`.
+
+## Group D81: `ParticlesEmit` (27 to 10 aligned)
+
+Still parked, 336 instructions, 15 off by position.
+
+- **The first spread's third value pinned to `$a3`** (a copy of
+  `Spread06`, `Spread06A`, for the first spread only: the second's
+  registers already match). Free, it took `$t0` and the
+  gRandomFractionNext counter `$a3`; pinned, the counter takes `$t0`,
+  and ps's reload and k's `lh` follow the third value as in the
+  original (27 to 16).
+- **The slot's address in two steps, the second through a variable
+  set twice.** `pa = (u8 *)(k * 96 + (int)ps);` after k's read (the
+  int sum with the index first gives the original's `addu` operand
+  order), then after the second `VecAddTo`: `pa += 0x2584; p =
+  (Particle *)pa;`. With `p = (Particle *)(pa + 0x2584)` and pa set
+  once (group D79's two pseudos), CSE folds the 0x2584 back into the
+  stores' offsets (`sw $s2, 0x2584($s1)`: pa's value is still in the
+  table). Setting pa again kills that value, so CSE can't, and p, a
+  copy set after the call, isn't raised above it (16 to 10). A dead
+  reassignment instead (`pa = 0;`, `pa = (u8 *)ps;`) also stops the
+  fold but loses pa's base for alias analysis: the q loads no longer
+  pass the stores to p (36, 339 built). An `OPAQUE(p)` the same (60).
+- Tried, none better: `k * 96` in a block variable, or behind
+  `OPAQUE` (32); pinned to `$v0` (35: the pin's range moves the
+  spread's registers); `dt` after k's read (38: the divisor's
+  constant is hoisted after the table's), between k's read and pa
+  (22, same); k read before the spread (16); `p->m_28` stored before
+  `m_def` (16); the `swap` and `dowhile` sweeps (none better).
+- Left: `k * 96` is computed in `$s1` (pa's register) where the
+  original computes it in `$v0` and adds ps into `$s1`; with no
+  anti-dependence on `$v0`, sched2 raises gTimerFrameMs's load above
+  it (the original loads it after the `addu`). After the second sum
+  the original loads `q.vx` and `m_02` before the `addiu $s1, $s1,
+  0x2584`; ours adds first.

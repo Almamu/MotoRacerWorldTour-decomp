@@ -3638,6 +3638,19 @@ shows what was rolled.
   index; inline, GCC folds it into the load's offset (`0x82C(...)`). Then
   `t += i; return t->field;` (rather than `t[i].field`) adds the index
   into the pointer's register (`func_80011898`).
+- **A constant added in place, late: the base variable set again.**
+  When the original computes a base early (`addu $s1, $v0, $t5`, live
+  across calls) and adds a struct's offset to it in place just before
+  the stores (`addiu $s1, $s1, 0x2584`, then `sw ..., 0($s1)`), a
+  second pointer set from it (`p = base + 0x2584`) gets folded back by
+  CSE into the stores' offsets (`0x2584($s1)`), as the base's value is
+  still in its table. Add the constant to the base variable itself and
+  copy it after: `pa += 0x2584; p = (Particle *)pa;`. The old value is
+  gone, so CSE can't fold, and the copy, set after the call and not
+  crossing one, isn't raised above it. chunk_06's `ParticlesEmit`
+  (group D81, 16 to 10 aligned). A dead reassignment of the base
+  (`pa = 0;`) stops the fold as well but loses its base for alias
+  analysis: loads of the stack no longer pass the stores.
 - **A block-local temporary keeps a subexpression apart.** `LoadFile`'s
   `{ u32 margin = size - 0x1400; d = dest + ((unpacked - margin) & ~3); }`:
   written inline, GCC reassociates it to `unpacked + 0x1400 - size`; the
