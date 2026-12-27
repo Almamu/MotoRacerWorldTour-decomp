@@ -519,21 +519,21 @@ void ParticlesEmit(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 
                 Vector3 q;
 
                 VecAddTo(&q, &ow, pp);
-                // A workaround (group D94): q.vx and d->m_02 read before the stores, as the
+                // A workaround (group D94): q.vx and d->m_sprite read before the stores, as the
                 // original's loads. p's base is unknown to alias analysis (the sum of the
                 // argument and k * 96 has none), so d's load can't pass the store to p->m_def
                 int qx = q.vx;
-                u16 m02 = d->m_02;
+                u16 m02 = d->m_sprite;
                 p = (Particle *)((u8 *)p + 0x2584);
                 p->m_def = d;
-                p->m_28 = m02;
+                p->m_sprite = m02;
                 VecCopyPX06(&p->m_pos, qx, &q);
                 VecCopyP06(&p->m_vel, &v);
                 p->m_life = d->m_life[0] + (Rand06() * (d->m_life[1] - d->m_life[0]) >> 12);
                 VecCopy06(&w, &q);
             }
-            p->m_58 = d->m_18 + (Rand06() * (d->m_1A - d->m_18) >> 12);
-            p->m_5C = d->m_34;
+            p->m_scale = d->m_scaleMin + (Rand06() * (d->m_scaleMax - d->m_scaleMin) >> 12);
+            p->m_colour = d->m_colour;
             p->m_fade = 0x40000 / p->m_life;
             {
                 int m = d->m_mid ? d->m_mid : 1;
@@ -668,8 +668,8 @@ extern "C" u8 *D_800CC030[]; // the sprites: uv0 and clut, uv1 and tpage, uv2, u
 #define GTE_DPCS() __asm__ volatile("nop\n\tnop\n\t.word 0x4A780010")
 
 /* The particles drawn as sprites (POLY_FT4, 9 words), through the camera:
- * the particle's sprite (D_800CC030, by m_28), sized by the depth cue
- * (m_58 the scale, IR0 after rtps) and its two ramps, coloured by depth
+ * the particle's sprite (D_800CC030, by m_sprite), sized by the depth cue
+ * (m_scale, IR0 after rtps) and its two ramps, coloured by depth
  * cueing its colour towards its far colour by its age. Drawn twice for
  * the particles that ask for it, the second with the next blend mode.
  * Lines (ParticlesDrawStreaks) if m_streaks is set; the count drawn in m_drawn. */
@@ -787,19 +787,19 @@ void ParticlesDraw(Particles *ps) {
             GTE_MTC2(XY(ax, ay), 0);
             GTE_MTC2(az, 1);
         }
-        GTE_CTC2((u16)e->m_58, 27);
+        GTE_CTC2((u16)e->m_scale, 27);
         GTE_RTPS();
         d = e->m_def;
-        dbl = d->m_05;
-        if (last != e->m_28) {
-            u8 *s = spr[e->m_28];
+        dbl = d->m_double;
+        if (last != e->m_sprite) {
+            u8 *s = spr[e->m_sprite];
 
             do {
-                last = e->m_28;
+                last = e->m_sprite;
             } while (0);
             // m pinned to the original's $v0 (a workaround, group D81: free it takes $a0, last's
             // register, after last's store)
-            register int m asm("$2") = d->m_04 << 21;
+            register int m asm("$2") = d->m_blend << 21;
             uv0 = ((int *)s)[0];
             tp = ((int *)s)[1];
             uv2 = ((u16 *)s)[4];
@@ -831,7 +831,7 @@ void ParticlesDraw(Particles *ps) {
         GTE_MFC2(scale, 8);
         // The colour a variable of its own, in the original's $v1 (a workaround, group D79:
         // pinned, 62 to 59 aligned with the shifts in this order; free it takes $v0)
-        register int col asm("$3") = d->m_38;
+        register int col asm("$3") = d->m_farColour;
         GTE_LWC2(6, 0x34, d);
         {
             int fb = (col >> 12) & 0xFF0;
