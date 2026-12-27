@@ -550,3 +550,24 @@ scratch copy.
   (`$t7`), 81 aligned (from 82) with the table and 119 with plain `gOt`;
   with `py` pinned to `$t7` as well, 109 and 147. Not kept: a pin for one
   aligned.
+
+## Group D89 (tries, nothing kept)
+
+`func_8008C884` (82 aligned, unchanged), with `match.h` included in a
+scratch copy. The lever that unpinned chunk_62's `AnimDrawKind0` (more
+references through `KEEP_LIVE`, which ranks a value earlier in
+allocation) applied to D70's lead: the fixed kind's `py` (9231) is taken
+before `oy` (1892), `wh` (1846), `i` and `px`, so it gets `$a1` where the
+original has `$t7`.
+
+- `KEEP_LIVE` of `oy`, `wh`, `i` or `px` in the inner loop (after `p[4]`;
+  no longer lives, only more references): 96-104. The asm is volatile,
+  and the loop's schedule moves around it.
+- The same at the row loop's level (its top or after the column loop),
+  once or twice each: 89-92. Twice each, `wh` and `oy` rise to 5217 and
+  5000, still under `py`, and the loop weights make every reference
+  there count 3, so getting all of them over `py` would take many more.
+  That's unlikely to be how the original got its order.
+- `KEEP_LIVE(py)` after `p[4]`: 88.
+- No call in the function drops a non-void result (the virtual is
+  `void`), so the `void` alias lever has nothing to work on.
