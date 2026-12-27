@@ -280,7 +280,6 @@ int HudFeedAdd(void *p, int a, int b, int c, int d, int e, int f, int g);
 void Mr3PlacesLayout(Race33 *o);
 void Mr3ReplayRecord(Race33 *o);
 void Mr3ReplayCheck(Race33 *o);
-void func_80062440(Bike33 *b);
 void func_8005A59C(Race33 *o);
 void func_800536F4(Race33 *o);
 void func_80053738(Race33 *o, int i);
@@ -1177,7 +1176,7 @@ int func_80055410(Race33 *o) {
                 b->m_188 = 0;
                 b->m_18A = 0;
                 b->m_185 = 1;
-                func_80062440(b);
+                func_80062440((RaceEntry *)b);
             }
         }
         func_8005A59C(o);

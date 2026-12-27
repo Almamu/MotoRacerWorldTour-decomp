@@ -1463,12 +1463,12 @@ void func_8004D734(CModuleMr3 *const o, int i) {
                 }
                 VecCopyL30(&c->m_11C, &at);
                 if (bk->m_189) {
-                    VecCopyL30(&at, &bk->m_278);
+                    VecCopyL30(&at, &bk->m_crash.m_E8);
                 }
                 if (kind != 3) {
                     p128 = &c->m_128;
                     if (bk->m_189) {
-                        func_8004FE38_30(&D_800CB2F0, c, bk->m_2C4);
+                        func_8004FE38_30(&D_800CB2F0, c, &bk->m_crash.m_ground);
                         p128->vx = p128->vy = p128->vz = 0;
                     } else {
                         Vector3 e;

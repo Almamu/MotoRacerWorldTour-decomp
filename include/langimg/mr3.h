@@ -225,6 +225,10 @@ int Mr3ReplayRecord(CModuleMr3 *o); // the player's controls recorded for the fr
 int Mr3ReplayPlay(CModuleMr3 *o);   // and played back: the frame's event, or -1
 void Mr3ReplayCheck(CModuleMr3 *o); // the bike's position checked against the recording's
 int RaceEntryHitWalls(CModuleMr3 *o, RaceEntry *b);
+// An entry's bike's model parts, or an object's, set from the race's m_0C (chunk_38)
+struct Cobjet;
+void func_800614C0(CModuleMr3 *o, int i);
+void func_80061510(CModuleMr3 *o, Cobjet *c);
 }
 
 #endif

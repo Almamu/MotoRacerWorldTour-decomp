@@ -2,7 +2,7 @@
 #define LANGIMG_CRASHBODY_H
 
 // chunk_17b's crash body: when a racer falls, its rider flies off as a rigid
-// body of a few points (RaceEntry's m_190, chunk_38). CrashBodyStart places it
+// body of a few points (RaceEntry's m_crash, chunk_38). CrashBodyStart places it
 // at the bike's matrix, hooks its matrix to the rider's model's channel 2 and
 // gives it a speed and a spin by the kind of fall (m_16C); each frame
 // CrashBodyStep moves it (CrashBodyMove), pushes its points out of the ground
@@ -13,12 +13,15 @@
 #include "common.h"
 #include "psyq.h"
 #include "langimg/vector.h"
-#include "langimg/collision.h"
-#include "langimg/race.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+// What it points at, declared so race.h can embed it (race.h includes it)
+struct RaceEntry;
+struct CollFace;
+struct CollPos;
 
 // Where a point is on the ground: a CollPos's face and position (collision.h;
 // CollPosMove keeps those), then the ground's normal under it
@@ -78,7 +81,8 @@ struct CrashBody {
     Vector3 m_15C;
     s8 *m_168;
     s8 m_16C; // the kind of fall
-    u8 m_16D, m_16E, m_16F;
+    s8 m_16D; // set on a hit (chunk_17b): chunk_38 moves to the next step
+    u8 m_16E, m_16F;
     u8 m_170, m_171, m_172, m_173;
 };
 
