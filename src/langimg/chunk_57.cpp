@@ -964,6 +964,9 @@ extern "C" void func_800826BC(View57 *v, CModuleMr3 *g);
 // Group D81b: 10 aligned. side pinned to $t2 and read before the colour's test, and the
 // second arm's p[2] stored before p[4] (the halves then take the original's registers). Left:
 // the first arm's a & 0xFFFF and y << 16 ($a0/$a1 swapped) and the second arm's x ($a2 for $t1).
+// Group D87: 6 aligned. The marker's other corner in two variables shared by both arms (px,
+// py); the second arm is then the original's, with three of its workarounds dropped. Left:
+// the first arm's a & 0xFFFF and py << 16 ($a0/$a1 swapped, and their order).
 // Group D79: the vtable pinned to $v1 (34 aligned). Tried: side read before the
 // colour's test (side then outranks b, $t1 and $t2 swap: 40-41 with KEEP_LIVEs at
 // skip, after the clock's test or in either arm); the first arm's halves into
@@ -1025,6 +1028,11 @@ extern "C" void func_80084720(CModuleMr3 *g, View57 *v) {
                 register int side asm("$10");
                 int bit = 0x7FFFFFFF;
                 int at;
+                // The marker's other corner, shared by both arms (the first's far end x and
+                // tip y, the second's tip x and far end y): one variable each across the
+                // arms, global alloc gives the second arm's tip x the original's $t1
+                // (10 to 6 aligned, group D87)
+                int px, py;
 
                 side = r->m_38;
                 if (r->m_43 != -1) {
@@ -1050,33 +1058,30 @@ extern "C" void func_80084720(CModuleMr3 *g, View57 *v) {
                 if (x0 != x1) {
                     int m = MULSHIFT(at, x1 - x0, 24);
                     int a = x0 + m;
-                    int b = a + 20;
+                    px = a + 20;
                     // A workaround: the original copies y0 for the side's three ends
                     // (addu $a1, $s1, $zero), and that copy holding $a1 moves w,
-                    // h, b and col to the original's registers (131 to 55 aligned,
+                    // h, px and col to the original's registers (131 to 55 aligned,
                     // group D70); CSE folds a plain copy.
                     int c = y0;
 
                     OPAQUE(c);
-                    int w = b - a;
-                    // Workarounds (group D73): m (the product's copy, in $v1) kept live
-                    // past b makes $v1 a hard conflict of b, so b's preference for it
+                    int w = px - a;
+                    // A workaround (group D73): m (the product's copy, in $v1) kept live
+                    // past px makes $v1 a hard conflict of px, so px's preference for it
                     // (its andi's) is pruned and h, allocated first, takes $v1 as the
-                    // original's; w kept live past y's arms makes y conflict with w's
-                    // $a2, so y takes $a3 (55 to 46 aligned).
+                    // original's.
                     KEEP_LIVE(m);
-                    int y;
                     int h = w >> 1;
 
                     if (side & 0x100) {
-                        y = c - (w >> 2);
+                        py = c - (w >> 2);
                     } else {
-                        y = c + h;
+                        py = c + h;
                         if (!(side & 0x200)) {
-                            y = c - h;
+                            py = c - h;
                         }
                     }
-                    KEEP_LIVE(w);
                     // A workaround (group D81): the packet pointer pinned to the original's
                     // $a2 (free, $a1, which the halves' registers then shift around: 34 to 27
                     // aligned)
@@ -1087,46 +1092,39 @@ extern "C" void func_80084720(CModuleMr3 *g, View57 *v) {
                         pp[1] = col | 0x30000000;
                         pp[3] = col;
                         pp[5] = col;
-                        pp[4] = XY57(a, y);
+                        pp[4] = XY57(a, py);
                         pp[2] = XY57(a, y0);
-                        pp[6] = XY57(b, y0);
+                        pp[6] = XY57(px, y0);
                     }
                     ADD_PRIM57_E(gOt + 1, gPacketNext);
                     gPacketNext += 0x1C;
                 } else if (y0 != y1) {
                     int m = MULSHIFT(at, y1 - y0, 24);
                     int a = y1 - m;
-                    int b = a - 20;
-                    int w = a - b;
-                    // A workaround: as the first arm's, h then takes $v1 and b $a3 (group D73).
+                    py = a - 20;
+                    int w = a - py;
+                    // A workaround: as the first arm's, h then takes $v1 (group D73).
                     KEEP_LIVE(m);
-                    int x;
                     int h = w >> 1;
 
                     if (side & 0x10) {
-                        x = x0 + (w >> 2);
+                        px = x0 + (w >> 2);
                     } else {
-                        x = x0 + h;
+                        px = x0 + h;
                         if (!(side & 0x20)) {
-                            x = x0 - h;
+                            px = x0 - h;
                         }
                     }
-                    // A workaround (group D75): h kept live past x's arms conflicts with
-                    // x, so h takes $v1 as the original's.
-                    KEEP_LIVE(h);
-                    // A workaround (group D81): the packet pointer pinned to the original's
-                    // $a0; a then takes $a1 and its half is shifted in place, as the original's
-                    // (27 to 16 aligned; group D75's CLOBBER_REG("$4") is no longer needed)
                     {
-                        register u32 *pp asm("$4") = (u32 *)gPacketNext;
+                        u32 *pp = (u32 *)gPacketNext;
 
                         pp[1] = col | 0x30000000;
                         pp[0] = 0x6000000;
                         pp[3] = col;
                         pp[5] = col;
                         pp[2] = XY57(x0, a);
-                        pp[4] = XY57(x, a);
-                        pp[6] = XY57(x0, b);
+                        pp[4] = XY57(px, a);
+                        pp[6] = XY57(x0, py);
                     }
                     ADD_PRIM57_E(gOt + 1, gPacketNext);
                     gPacketNext += 0x1C;
