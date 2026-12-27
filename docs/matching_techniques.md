@@ -7109,6 +7109,22 @@ insn), the `sll` is first, as the original's. Either alone was worse
   `GameMenuFillResultPages` (group D63, 56 to 15 aligned): four arms'
   `e` made one. Entries used only between two calls (the sprites',
   in `$a3`) keep their block locals.
+- **A pointer set in two blocks, in one register (or one spill slot) in
+  both: one variable, set twice.** A block-local pointer is local
+  alloc's, and its hard register conflicts with every longer-lived pseudo
+  across the block, which then skips it. When the original has the same
+  pointer in the same saved register (or the same spill slot) in two
+  blocks, with the register used for other things in between, declare it
+  once above both and set it in each: one global pseudo, dead in the gap
+  (global alloc doesn't count the gap, so its priority is high for its
+  references). chunk_30's `func_8004D734` (group D71, 238 to 163
+  aligned): three camera pointers so, the earlier block's locals down to
+  the original's two, and the bike pointer back in `$s2`. It read worse
+  alone (327); the other registers it moved then came back one at a time
+  (block-local pointers for addresses the original sets ahead of a call,
+  and copies written through the struct so that one pointer lost the
+  references that put it ahead of another). Follow the registers, not the
+  count, while doing this.
 - **The other way round: one variable for two short uses, split.** Two
   pairs of loads (a sine and a cosine for each of two rotations) written
   into the same two variables are two pseudos with both uses' references

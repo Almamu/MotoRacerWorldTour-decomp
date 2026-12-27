@@ -56,7 +56,7 @@ globals.
 | Function | State | Notes |
 |---|---|---|
 | `func_8004D560` | matches | a camera from its bike |
-| `func_8004D734` | parked | 1178 instructions, 238 aligned (group D41) |
+| `func_8004D734` | parked | 1178 instructions, 163 aligned (group D71) |
 | `func_8004E99C` | parked | the camera that follows a bike from behind: scheduling (27 off, 6 aligned) |
 | `func_8004EE10` | matches | a camera along the path |
 | `func_8004F0C4` | matches | each camera by its mode |
@@ -356,3 +356,51 @@ blocks) tried as written, every combination of the three:
 Every one of these moves the registers of the whole function (the
 smallest change is ~90 aligned), so the allocation isn't reachable one
 pointer at a time from here.
+
+## Group D71: `func_8004D734` (238 to 163 aligned)
+
+Fixed one register at a time, each from the pseudo furthest from the
+original's order in `tools/regprio.py` (read against the original's
+registers by aligning opcodes), the build re-read after each. Each step
+alone could read worse aligned than the one before it (step 1 did); the
+registers are what was followed.
+
+1. **The camera pointers (the root).** D44's reading held: the `m_3F4`
+   block's three pointers were that block's locals (`$s1`-`$s4` with a
+   temporary), so `m` conflicted with `$s0`-`$s4` and fell to `$s6`. The
+   original sets `p110` in `$s7` and `p104` to the 0x140 slot in both
+   blocks, and `p128` in `$s3` in the `m_3F4` block and again in the
+   `kind != 3` block, with `$s3` used for other things in between: one
+   variable each, set twice. Declared once in the `!o->m_35C` block and
+   set in the `m_3F4` block (after its `Apply30`, where the original's
+   `addiu`s are) and again where the later blocks start, they are global
+   pseudos, the `m_3F4` block's locals are the original's two (`$s0`,
+   `$s1`), `m` takes `$s2` and `p104` spills. Alone this read 327 aligned
+   (D59 saw the same, 325-362): `c` fell to `$s4`.
+2. **`c` in `$s5`.** The original's `m_F0` block has `w` `$s0`, `&p1`/`&p3`
+   `$s1`, `&p4` `$s2`, `&p2` `$s3` and `&at` `$s4`, the last two set before
+   the first call: block locals that conflict with `c` there, so `c` skips
+   `$s4`. Pointer locals for `&p2` and `&at` at the block's top and `&p4`
+   set before the second `VecMulToK` give those five registers, and `c`
+   `$s5` (245).
+3. **`p128` `$s3`, `m` `$s2`.** As one pseudo `p128` (15 references over a
+   short life, the gap between its sets not counted) outranks `m` and took
+   `$s2`. The original's clamp branch holds `&p`, `&r`, `&q` in `$s1`,
+   `$s2`, `$s0`, all set before its first call, with `p128` live across
+   them: as pointer locals, set after the clamps, they keep `p128` off
+   `$s0`-`$s2`, so it takes `$s3` and `m` `$s2` (196). Set at the block's
+   top instead (before the clamps), 208.
+4. **`p110` `$s7`, `pF8` `$s6`.** `p110` (17 references, priority 1535)
+   ranked ahead of `pF8` (1157) and took `$s6`. The original stores the
+   first word of three copies into `m_110` off `c` (`sw $v0,
+   0x110($s5)`; D14's lead): written `VecCopyL30(&c->m_110, ...)` there
+   (the `m_F0` arms and the `m_189` copy), `p110` has 14 references (948),
+   `pF8` goes first and takes `$s6`, `p110` `$s7`, and `d` and `i` share
+   `$s6` as the original's (167). The two `kind` arms' copies into `m_104`
+   the same way (163).
+
+Every saved register now matches. Left: the original spills `f` (0x13C,
+the frame's missing 8 bytes), though `$s3` and `$s6` look free over its
+life (an `f` live from earlier, or from the entry, would explain it;
+nothing in the C reads it there), and a few vector addresses are set in
+other places (the `m_3F4` block's `&b`/`&r`, the `kind` arms').
