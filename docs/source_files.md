@@ -18,6 +18,10 @@ data, `.sbss`) and the evidence, and which source holds it now.
   `HudStaticInit`. Two copies of one inline are two files: `MatRotationSV_41`
   (called from 0x80063584) ends one at 0x80064340, `MatRotationSV_44`
   (called from 0x80064428 and 0x80068F98) the next at 0x8006976C.
+- **Finding the copies**: functions with the same bytes at two addresses
+  (a script over the linked ELF) are the copies of one inline: every
+  `MatRotationSV_NN` and `PosFromVec_NN` came out that way, and the calls to
+  each copy show the file it ends.
 - **Static initializers** (the constructor list at 0x800B716C:
   `_GLOBAL_.I.*`, with `-fconserve-space`'s `if (++sentry == 1)`) are a
   file's last function but its deferred inlines.
@@ -33,6 +37,27 @@ data, `.sbss`) and the evidence, and which source holds it now.
   built with `-G0` while its neighbours do.
 - **Flags**: the parts of one file must build with one set of flags. Where
   they can't (yet), they stay separate objects, recorded below.
+
+## Tools
+
+All run from the repo root in the devshell, on a build:
+
+- `tools/inline_copies.py LO HI`: functions with the same bytes at two
+  addresses or more, in `.text` LO-HI: the copies of one inline, each the
+  end of a file.
+- `tools/data_xref.py START END [--byfunc]`: the functions (and objects)
+  that read each data address in START-END, from the linked ELF's `lui`
+  pairs and `$gp` offsets.
+- `tools/flagtest.py CHUNK " FLAGS" [--gcc VER] [--G N]`: compiles a source
+  with other cc1 flags (a leading space before them) and lists the functions
+  whose code changes.
+- `tools/srcmerge.py`: joins sources. `cut SRC FUNC` gives the line where a
+  function starts; `append DST SRC [A B]` moves SRC (or its lines A-B) to
+  DST's end after a marker, its includes merged; `fix OBJ DST` compiles and
+  gives each declaration that conflicts with an earlier one a second name
+  (renamed in its part, an asm label with the original name; a static inline
+  defined again is renamed); `prune DST` drops each part's declarations
+  nothing uses (`tools/srcprune.py`, on any line range).
 
 ## langimg, from chunk_00 to chunk_36c
 
@@ -56,8 +81,12 @@ two chunks' functions joins them.
 | 0x80015EAC-0x800188CC | CName, Cobjet and the matrix stack | 0x800C493C-0x800C4988 (the angles, the vtables of CobjetInterface, CobjetCameraMotion, CobjetLightMotion and Cobjet); .sbss 0x800CA350-0x800CA7D0 | the vtables; `func_80018814` (static initializer), the two destructors they point at, then `MatRotationSV`, a deferred inline (called only from 0x800162CC-0x800166A8, the old chunk_02b) | chunk_02a (was chunk_02a, GCC 2.95.2 before, and chunk_02b), chunk_02c (split addresses: its one function changes without them) and chunk_02d (was chunk_02d and chunk_03's head): 02a and 02d with GCC 2.91.66 `-mno-split-addresses -fmove-all-movables -fwritable-strings` |
 | 0x800188CC-0x8001F10C | the texts, sequences, dashboard, collisions, track, frustum | `.rodata` 0x800B7298-0x800B72D8 (chunk_03's jump tables); 0x800C4988 (03), 0x800C498C (04); .sbss 0x800CA7D0-0x800CA960 | `FrustumStaticInit` ends the frustum's file; the files before it have no data to mark them | chunk_03 (was chunk_03's tail, from `CobjetTextAlign`), 04, 05, chunk_06's head |
 | 0x8001F10C-0x80021154 | particles and skid marks | 0x800C4994-0x800C4D18; .sbss 0x800CA960-0x800CAB68 | `RandomFractionsInit`, then `PosFromVec_07` (a deferred inline) | chunk_06's tail, 07 (no split), 07b, 07c (no split) |
-| 0x800236F0-... | the bike (CobjetMotoHumain) | 0x800C4D18-0x800C4D78 (CobjetMotoHumain's vtable last) | the vtable (its constructor and destructor chunk_09's) after chunk_14's data; 08, 15 and 16 have no data to tell | chunk_09 to 14 (12b `-fno-gcse`), maybe 08, 15, 16 |
-| 0x80033720-0x8003F6B8 | the cockpit, widgets, pages, the scene | 0x800C4D78-0x800C4E54 | not worked out | chunk_17 to 22b |
+| 0x80021154-0x80022D20 | the rider's animation | none | ends with `MatRotationSV_08` and `PosFromVec_08`, deferred inlines called from 0x80022338-0x80022564 | chunk_08 (was chunk_08's head; split addresses: `RiderAnimRide` changes without them) |
+| 0x80022D20-0x800236F0 | vectors (`VecPerpY`, ..., `VecScaleToLength`) and the motor (`MotorInit`, `MotorWheelForce`, `MotorTorque`) | none | after the deferred inlines before; no marker up to the bike file's end, so the bike file's head or a file of its own (the motor's functions go on in chunk_09) | chunk_08b (was chunk_08's tail) |
+| 0x800236F0-0x80033D4C | the bike (CobjetMotoHumain) | `.rodata` 0x800B72D8-0x800B72F0 (chunk_15's); 0x800C4D18-0x800C4D78 (chunk_11's tables, chunk_14's, CobjetMotoHumain's vtable last) | the vtable (its constructor and destructor chunk_09's) after chunk_14's data; ends with `MatRotationSV_17`, a deferred inline called from 0x80024380-0x80024400 (the old chunk_10) | chunk_09 (was chunk_09 to chunk_12), chunk_12b (`-fno-gcse`: without it `MotoGroundDrag` changes, with it six of chunk_09's functions), chunk_12c (was chunk_12c to chunk_16 and chunk_17's head, `MotoUpdateObject`); all with split addresses and `-fmove-all-movables -fwritable-strings` |
+| 0x80033D4C-0x80034A38 | the cockpit | 0x800C4D78 (`gCockpitBlink`) | after `MatRotationSV_17`; ends with `MatRotationSV_17b`, called from 0x800342F4 | cockpit (was chunk_17's middle) |
+| 0x80034A38-0x80037318 | the track's visibility (TrackVis), crashed bodies, chunk_18's head | none | after `MatRotationSV_17b`; ends with `MatRotationSV_18`, called from 0x80035AA0-0x80036A30 | chunk_17b (was chunk_17's tail and chunk_18's head; chunk_18 matches with chunk_17's `-fwritable-strings`) |
+| 0x80037318-0x8003F6B8 | controls, widgets, pages, the scene | 0x800C4D7C-0x800C4E54 | no deferred inline or static initializer; chunk_21, 22, 22b and 23 read one another's data (0x800C4D98, 0x800C4DDC): the scene's file may run from chunk_21 to chunk_23 | chunk_18 (its tail), 19 to 22b |
 | 0x8003F6B8-0x8003FF70 | the scene's script bindings and CModule | 0x800C4E54-0x800C4F70 (CModule's vtable last) | the vtable | chunk_23 |
 | 0x8003FF70-0x80044FE8 | the game menu | 0x800C4F70-0x800C56B0 (two vtables last); .sbss 0x800CAB68-0x800CABC0 | the vtables; CModuleKeep's methods end it | chunk_24 |
 | 0x80044FE8-0x800467B8 | the module runner | `.rodata` 0x800B748C-0x800B74D8 (two jump tables); no data; .sbss 0x800CABC0-0x800CAE90 | `ModuleRunnerAcquire` (sentry `gModuleRunnerUsers`); the `.rodata` run joins chunk_24's last five functions to chunk_26's | chunk_26 (was chunk_24's tail and chunk_26's head) |
@@ -65,8 +94,8 @@ two chunks' functions joins them.
 | ? | | 0x800C5E0C-0x800C5E18 (a word chunk_29 reads, `gSkidMarks`, `gRace`) | between CModuleMenu's vtables and CModuleMr3's colours: not explained | chunk_27b defines it |
 | 0x80048A2C-0x80049B9C | CModuleMr3 | 0x800C5E18-0x800C5F28 (the colours, a word, CModuleMr3's vtable); .sbss 0x800CAE90-0x800CB1C0 (the replay paths, a pair of objects, their sentries) | colours; the vtable ends the data, `func_80049AE8` (static initializer) the code | chunk_27a (was chunk_27's tail), chunk_27b (`-mno-split-addresses`), chunk_28 (its head) |
 | 0x80049B9C-0x8004C1BC | the race's texts and scales | `.rodata` 0x800B74D8-0x800B7570; 0x800C5F28-0x800C6518; .sbss 0x800CB1C0-0x800CB2F0 | the vtables at 0x800C6488 hold functions of chunk_28's tail and of chunk_29; `func_8004BEE0` (static initializer), then the inline methods and destructors they point at | chunk_29 (was chunk_28's tail and chunk_29's head) |
-| 0x8004C1BC-0x8004F6C8 | the race's players | `.rodata` 0x800B7570-0x800B75B0; 0x800C6518-0x800C66EC; .sbss 0x800CB2F0-0x800CB368 | chunk_29's tail reads chunk_30's `"NOTHING TO TRACK"`; chunk_31 may be in it too (its data follows, without colours) | chunk_30 (was chunk_29's tail and chunk_30) |
-| 0x8004F6C8-0x800514F4 | ? | 0x800C66EC-0x800C675C | ends before chunk_32's colours | chunk_31 |
+| 0x8004C1BC-0x8004FE88 | the race's players | `.rodata` 0x800B7570-0x800B75B0; 0x800C6518-0x800C6714 (to the probes' offsets, the race kinds' flags and `D_800C6710`, which chunk_31's head reads); .sbss 0x800CB2F0-0x800CB368 | chunk_29's tail reads chunk_30's `"NOTHING TO TRACK"`; ends with `MatRotationSV_31`, a deferred inline called only from chunk_30's code (0x8004CF8C-0x8004EB4C) | chunk_30 (was chunk_29's tail, chunk_30 and chunk_31's head) |
+| 0x8004FE88-0x800514F4 | ? | `.rodata` 0x800B75B0-0x800B75E8; 0x800C6714-0x800C675C | after `MatRotationSV_31`; ends before chunk_32's colours | chunk_31 (was chunk_31's tail) |
 | 0x800514F4-0x800536F4 | ? | 0x800C675C-0x800C6770 (the colours, `D_800C676C`); .sbss 0x800CB368-0x800CB3A0 (the start lights' state, a Set58 of 0x34 bytes: `D_800CB374` is its `m_0C`) | the colours | chunk_32 |
 | 0x800536F4-... | ? | 0x800C6770-0x800C6818 | not one file with chunk_32, though both read 0x800CB368-0x800CB3A0 with `$gp`: built as one object, chunk_32's jump tables need 8-byte alignment from its `.rodata`'s start (0x800B75E8) and chunk_33's sit 4 bytes off that grid (its `--jtbl-align=2`), so their `.rodata` had two starts | chunk_33 |
 | 0x800554E0-0x800593CC | ? | 0x800C6818-0x800C690C | not worked out | chunk_34, chunk_35 |
@@ -76,6 +105,30 @@ Where two files' .sbss interleave (the sound engine's chunks), the object of
 the last of them defines the run. 0x800CB368-0x800CB428 doesn't interleave once
 the files are cut: `D_800CB400`, which the file above reads (`Mr3ShowPlace`), is
 written by the next one's `Mr3PlacesLayout` and sits in its run.
+
+### Parts built with other flags
+
+One original file was compiled with one command line. Where a part of a
+file (bounded by the markers above) needs a flag the rest can't take, either
+it is another file or its C isn't the original's form (a declaration, a
+temporary, an access written another way). Every part tested with the other
+parts' flags (`tools/flagtest.py`):
+
+| Part | Its flags | The file's others | Which it looks like |
+| --- | --- | --- | --- |
+| chunk_02c (`CobjetAnglesCache`) | split addresses | chunk_02a and 02d unsplit (they change with split addresses: `CobjetAnglesClear`, `CobjetAnglesCached`, `CobjetDrawTree`) | the C's form: inside the Cobjet file (between the old chunk_02b, which calls the file's `MatRotationSV`, and chunk_02d); it reaches the angle table through a scalar alias already |
+| chunk_02 (UiList) | split addresses (`func_80015E04` changes without) | the Cobjet file unsplit | another file: its data (0x800C4900-0x800C493C) comes before the Cobjet file's, without colours, and its flags differ |
+| chunk_06's tail (the particles: `ParticlesReset`, `ParticlesEmit`, `ParticlesStep`) | split addresses | chunk_07 and 07c unsplit (`SkidMarksCull`, `RandomFractionsInit` change with split) | the C's form: one file, from after `FrustumStaticInit` to `PosFromVec_07`, with `RandomFractionsInit`, its static initializer, in chunk_07c |
+| chunk_07b (`SkidMarksDrawSeen`) | split addresses, no `-fmove-all-movables` | chunk_07, 07c | the C's form (same file) |
+| chunk_12b (`MotoGroundDrag`) | `-fno-gcse` | the bike file: six of chunk_09's functions, 13 of the old chunk_10's, ... change with it | the C's form: inside the bike file, which `MatRotationSV_17` ends |
+| chunk_22b (`SceneBindPages`) | `-fno-gcse` | chunk_21, 22, 23 change with it | undecided: the scene's file isn't bounded yet (no marker from 0x80037318 to 0x8003F6B8) |
+| chunk_27b | unsplit addresses | chunk_27a, chunk_28 (CModuleMr3's file, from its colours to `func_80049AE8`) split | the C's form (same file) |
+| chunk_36b (`func_80059CD4`) | `-fno-gcse` | chunk_36's three functions and chunk_36c's change with it | the C's form if chunk_36 and 36b are the race places' file (they declare chunk_36c's strings); or chunk_34 to 36b are another file, which nothing marks |
+
+The others in these files took the file's flags with no change (chunk_09
+and the old chunk_10 and 12 were built unsplit: split addresses give the
+same code; chunk_08 and the old chunk_11, 13 to 16 had no
+`-fmove-all-movables` or `-fwritable-strings`, which change nothing there).
 
 ## langimg, from chunk_37b to chunk_74
 
