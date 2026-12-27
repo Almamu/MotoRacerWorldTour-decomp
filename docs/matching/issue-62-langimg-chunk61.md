@@ -516,3 +516,37 @@ reload_cse copy) has nothing to work on: every `gPacketNext`, `gOt`
 and `gOtBuffer` load of the original is in ours, the steps are
 `gPacketNext += N` on the global, and the only extra loads are the
 spilled `nx`'s stack reloads (D81).
+
+## Group D85 (tries, nothing kept)
+
+`func_8008C884` (82 aligned, unchanged), with `match.h` included in a
+scratch copy.
+
+- **Why reload spills the giv and not `w`.** With plain `gOt` at the
+  fading kind's four links (D81: 120 aligned, 367 built), global alloc
+  gives `w` `$s4` and the row offset's giv `$s7`, as the original's, and
+  reload then evicts `$s7` (the giv) where the original evicts `$s4`
+  (`w`). Ours makes the fixed kind's `0x01000000` again through `$s7`
+  (`lui $s7, 0x100` at the tiles' closing packet): a constant left
+  without a register, or evicted with the giv, and nothing else of the
+  fixed kind's in `$s7`, so `$s7` is the cheap register. In the original
+  that constant is in `$fp`, which reload never takes, and `$s7` holds
+  the fixed kind's `0x04000000` as well as the giv, so `$s4` (`w` alone)
+  is the cheapest. So the fading kind's spill follows from the fixed
+  kind's allocation (D47's chain: `py`'s register, then the tile pointer,
+  `0xE1000200`, `0x04000000`, `0x01000000`).
+- `KEEP_LIVE(w)` (match.h) after the row loop, after the column loop, in
+  it, or at the function's end: 120-140.
+- The fixed kind's `w` a local of its own (the fading kind's `w` then 5
+  references, 862): 363 built (the original 364) and 22 opcode runs out of
+  place, the fewest yet, but `w` is never allocated, so its slot is 0x10
+  (the original's 0x20, reload's eviction slot), reload takes `$s7` and
+  the constants and giv move one register down: 140 aligned. The original
+  stores the fixed kind's `w` to 0x20 too, so it is one variable there.
+- Pins (`register ... asm`) of the fixed kind's constants to the
+  original's `$s7`, `$fp`, `$s3`, `$s6`, `$s5` (in five combinations):
+  117-164. The tile pointer as a pinned `Tile61 **` stepped by hand
+  (`$s2`): `i` takes the original's `$t3` and `0xE1000200` a temporary
+  (`$t7`), 81 aligned (from 82) with the table and 119 with plain `gOt`;
+  with `py` pinned to `$t7` as well, 109 and 147. Not kept: a pin for one
+  aligned.

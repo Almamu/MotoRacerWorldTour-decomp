@@ -560,3 +560,55 @@ in a block-local behind `OPAQUE` (`int s = m->m_14E; OPAQUE(s); w = s *
 but the `lhu $s0` is still there, so it isn't CSE's); `OPAQUE(m)` before
 the back spring, before its outer `MULSHIFT` or after `x`, with or
 without `OPAQUE(w)`: 114-163.
+
+## Group D85 (tries, nothing kept)
+
+`MotoSuspensionPitch` (107 aligned, unchanged). Read the original's
+motor and next-state registers against D83's `OPAQUE(w)` form (109
+aligned, 432 built), with an opcode-only count (registers masked,
+aligned): that form is 32 opcodes off; the forms below get to 17, but
+their registers come out further from the original's, so the aligned
+count goes up (155-171). They are written down as the likely source
+shape, not kept.
+
+- **Where the original reads the motor.** The first load (`$t2`) serves
+  `m_14C` and both springs' setups (`m_170`); PRE's copy (`$t5`) serves
+  the mass, `w`'s `m_14E`, the back spring's `m_E4`/`m_EC`/`m_A8`/`m_16C`
+  and its inner `MULSHIFT`'s `m_14E`. After the back spring the motor is
+  loaded again into the same `$t2` (hoisted over the damping store by
+  sched2) and that serves the first torque's `m_14E` and the whole front
+  spring; the front spring's inner `MULSHIFT` and the last torque load it
+  once more. That is one `Motor *m` set twice (`m = b->m_motor;` at the
+  top and again just before the first torque, `MULSHIFT(f, m->m_14E,
+  24)`, the front spring through it), with the reads PRE's copy serves
+  written `b->m_motor->...`. A set-twice `m` isn't PRE's reaching
+  register, so PRE makes its own copy, as the original's `$t5`, and the
+  `lhu $s0` of `m_14E` goes. 430 built, 21 opcodes off (171 aligned).
+- **`ka *= x;`** (the back spring) and **`ka = -ka * x;`** (the front),
+  with `f + ka`/`f += ka` after: the product goes in `ka`'s register (the
+  original's `mflo $a1` with `x` in `$a3`), 21 opcodes off, 165 aligned.
+- **`f += ka;` without its `do { } while (0)`**: sched1 puts the add
+  after the damping's `mult`, as the original's: 17 opcodes off (429
+  built, 160 aligned). Moved after the damping statement instead, `$s1`
+  is saved as in the original (431 built, 171 aligned), but the add
+  comes at the end of the block.
+- **What is left by opcodes**: the original's `$s1` save and restore, and
+  a copy after each spring's inner `MULSHIFT` (`addu $v0, $s0, $zero`,
+  `addu $v1, $s0, $zero`). The original's inner result is in `$s0` and
+  the product it multiplies is in `$v0`: the asm's `"=&r"` output was
+  given the register of the input that dies there (`$v0`), and reload
+  then puts the output in a spill register (`$s0`) and copies it back.
+  That is also why it has two spill registers: the shift 13 goes in
+  `$s1` while `$s0` holds the output, 29 in `$s0`, the torques' 24 in
+  `$s1`. Ours never gives the output the input's register:
+  `tools/localalloc_trace.py` shows the inner result (`r_`, block-local)
+  tried over a widened life (sched2's `fake_birth`/`fake_death`) that
+  overlaps the product's, so `$v0` is skipped and it takes `$a1`. In the
+  original the result, or the product, is probably a global-alloc pseudo
+  (global alloc doesn't see the earlyclobber conflict either, and doesn't
+  widen lives).
+- Tried for that, on the 17-opcode form, none giving the copy: the
+  product in a variable (`kd = -kd * (...)`), with `f += ka` before,
+  after or in a `do` (159-181); the inner result in a block-local, `kd`,
+  `x`, `ka` (152-192); the result set in a `do`, or `KEEP_LIVE`/`OPAQUE`
+  on it after (match.h; 148-164).
