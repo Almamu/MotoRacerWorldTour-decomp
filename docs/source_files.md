@@ -55,9 +55,12 @@ All run from the repo root in the devshell, on a build:
   function starts; `append DST SRC [A B]` moves SRC (or its lines A-B) to
   DST's end after a marker, its includes merged; `fix OBJ DST` compiles and
   gives each declaration that conflicts with an earlier one a second name
-  (renamed in its part, an asm label with the original name; a static inline
-  defined again is renamed); `prune DST` drops each part's declarations
-  nothing uses (`tools/srcprune.py`, on any line range).
+  (renamed in its part's code, not inside an `asm("...")` label, a string or
+  a comment; the declaration, even one wrapped over lines, gets an asm label
+  with the original name, and a line declaring several names is split first;
+  a static inline defined again is renamed); `prune DST` drops each part's
+  declarations nothing uses (`tools/srcprune.py`, on any line range);
+  `selftest` checks the renaming.
 
 ## One command line
 
