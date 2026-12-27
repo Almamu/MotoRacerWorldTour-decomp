@@ -886,7 +886,7 @@ Not every file was assembled that way. The 2.91.66 helpers in chunk_02b
 reach most of the game's small globals with `lui` + `lw`, although they
 are in `.sdata` and the file is `-G8`, and only two (`gCobjetAngleLast`,
 `gCobjetMatrixDepth`) with `%gp_rel`: their assembler knew only the sizes of what
-the file defined. chunk_03 is the same with `D_800C4988` and `D_800CA778`.
+the file defined. chunk_03 is the same with `D_800C4988` and `gCobjetRefs`.
 `-G8` matters even where nothing is small: GCC then emits a global it
 might reach through `$gp` as one `lw` macro, so the loads look unsplit
 whatever the address mode, and only `-G8` with split addresses matched

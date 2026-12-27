@@ -412,7 +412,7 @@ the "unread" labels there were their padding and fourth words) and chunk_72
 other chunks' names for its entries are second names), chunk_02d (the matrix
 stack's file, 0x800CA350-0x800CA7D0: `gCobjetMatrixStack`,
 `gCobjetAngleObjects`, ten pointers, the tenth what splat called `D_800CA774`,
-`D_800CA778`, the users count of `CobjetStaticInit`, the file's static
+`gCobjetRefs`, the users count of `CobjetStaticInit`, the file's static
 initializer, then `gCobjetAngles` on 8).
 
 chunk_32, 36c, 37b and 38 (0x800CB368-0x800CB428, once chunk_37 was cut at

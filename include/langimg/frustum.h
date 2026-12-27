@@ -42,8 +42,8 @@ struct Frustum {
     int m_138;
     int m_culling;
     int m_cullDist;
-    int m_144;
-    int m_148;
+    int m_farHalfWidth; // 0x144: its half-width at m_far (FrustumSetView)
+    int m_midHalfWidth; // 0x148: and at half of m_far
     int m_14C;
     int m_halfFov;
     int m_154;
@@ -52,10 +52,10 @@ struct Frustum {
     u8 m_160[4];
     int m_164;
     int m_farMax;
-    int m_16C;
+    int m_baseFarHalfWidth; // 0x16C: m_farHalfWidth as FrustumSetup set it
     int m_170;
     int m_baseHalfFov;
-    int m_178;
+    int m_baseNear; // 0x178: the near distance at m_farMax (FrustumSetup), scaled with m_far
     int m_17C;
     CameraLens *m_lens;
 };

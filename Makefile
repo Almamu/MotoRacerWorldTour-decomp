@@ -185,7 +185,7 @@ langimg.chunk_33_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=$(
 # The externs each file of the game reaches through $gp (maspsx's --small-externs:
 # ASPSX knew their sizes, maspsx is told; docs/decomp.md, "Linking"). Not compiler flags.
 # A file not listed reaches none.
-langimg.chunk_02a_SMALL := gCobjetAngleLast,gCobjetMatrixDepth,D_800CA778
+langimg.chunk_02a_SMALL := gCobjetAngleLast,gCobjetMatrixDepth,gCobjetRefs
 langimg.chunk_03_SMALL := D_800C4988,gFrustumRefs
 langimg.chunk_07_SMALL := gRandomFractionNext,gRandomFractionsRefs
 langimg.chunk_18_SMALL := gSceneOverlayOn,gSceneKeyTaken
