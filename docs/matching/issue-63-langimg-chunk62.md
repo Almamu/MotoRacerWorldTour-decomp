@@ -499,3 +499,45 @@ makes (`addu $t2, $a1, $zero`), the face loops' address givs (ours
 right after `v += 3`; moving it there reads 172). Tried and not kept: the
 channel loop as a `goto` loop (no loop notes, so every weight changes:
 315-391); `len` loaded at other places (263-304).
+
+## Group D71d: `AnimDrawKind0` (160 to 136 aligned, still parked)
+
+The cascade went on from D71c's leftovers, one root at a time:
+- **The first channel's address early.** `c0 = &chans[*order]` right after
+  `chans` is loaded, with `GTE_SET_RT_V` reading `c0->m_mat`. The original
+  keeps the address in `$a3` and loads `m_mat` late. This gives the
+  original's 791 instructions, its spill slots (every `sw`/`lw` on the
+  stack at the original's offsets), and 328 differing by position (731
+  before). Aligned it reads 171, because the face loop's registers move
+  with it. The two `GTE_MTC2(0, ...)` are written in the original's order
+  (`$0` then `$1`, 2 fewer).
+- **nf under the face loop's givs.** The face loop's count `nf` (13
+  weighted references, priority 2438) ranked under its two address givs
+  (`p + 0x1C` 5634, `f + 0x14` 2937), so they took `$t4`/`$t5` and nf
+  `$t6`; the original has nf in `$t4`, `p + 0x1C` in `$t5`, `f + 0x14` in
+  `$t6`. Four `KEEP_LIVE(nf)` at the top of the loop body (3 references
+  each) take nf to 25 (6098), over both. Then `ff` (24 references, live 75,
+  12800) still ranked over the `p + 0x24` giv (36, 144, 12500), the two
+  swapped in `$a2`/`$a3`; `ff = f->m_flags` above `GTE_RTPT()` makes ff live
+  longer and puts it under the giv (165).
+- **The second flag read.** In both arms the original reads the flag
+  register again into `$v1` while `flag` is `$a1`: it is a variable of its
+  own (`fz`), 163.
+- **The scale copy.** The original shifts into the register that held
+  0x1000 (`$a1`) and copies it into `scale` (`$t2`) just before `w`.
+  `sh = 0x1000 << sh;` with `scale = sh;` just before `w` gives the copy, and
+  with it the top block's `model` `$v1`, `c0` `$a3` and `bias` `$t0` (148).
+  Copying from `w`, `d`, `size`, `r`, `k`, `ln` or `z0` reads 154-172.
+- **The model faces' depth.** In the last loop the original sums into
+  `$v0`, b's register (`addu $v0, $a1, $v0`, then `subu $v0, $v0, $a0`):
+  `b = z + b - sub.m_10;` with `b` tested and clamped (138). `b += z; b -=
+  sub.m_10;` reads 150.
+- The two face loops' `for` steps written `f++, nf--` (`nch` too): 136.
+
+Left: the top block's MULSHIFT constants (0x1199 and 12 in `$t9`/`$s7`
+where the original has `$s7`/`$t9`), `d` and the lens one register off; the
+channel face loop's `f` (`$v1` for `$t0`), `ms` and `z` (ours `$a0` in both
+arms, the original's `$v0`/`$t0` and `$a1`/`$a0`: one variable per arm reads
+worse, 178-231); and the model face loop's hoisted constants and its address
+order (the original computes the four indices before the three additions;
+written so it reads 143). Without the four `KEEP_LIVE`s it reads 144.

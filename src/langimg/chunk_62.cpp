@@ -1,4 +1,5 @@
 #include "common.h"
+#include "match.h"
 #include "psyq.h"
 #include "gte.h"
 #include "mulshift.h"
@@ -954,15 +955,18 @@ static inline void Tr62(Vector3 *v) {
  * remaining points projected there, and last the model's own faces from
  * those.
  *
- * NON_MATCHING: 793 instructions where the original has 791, 160 differ
- * aligned: the saved registers, the frame and the spills are the original's
- * now; left are the top block's schedule (the original computes
- * &chans[*order] early and reads the depth bias late), the face loops'
- * address givs ($t4-$t6) and some temporaries. */
+ * NON_MATCHING: 791 instructions as the original's, 136 differ aligned: the
+ * saved registers, the frame and the spills are the original's; left are
+ * the top block's temporaries (the MULSHIFT constants' $s7/$t9, d and the
+ * lens), the channel face loop's temporaries (ms, z, f) and the model face
+ * loop's hoisted constants and address order. */
 // Group X2: a declared Anim *const (251 -> 249 aligned).
 // Group D71c: nch reused for the faces, cnt's two dos, the GTE reads and
 // writes at the top in plain order (249 -> 170 aligned); the clamps on a copy
 // of z and the second point loop's v++ dropped (160).
+// Group D71d: the first channel's address early (c0), the scale shifted in
+// sh and copied, the second flag reads in a variable of their own, the model
+// faces' depth summed into b, and nf pinned (160 -> 136 aligned).
 void AnimDrawKind0(Anim *const a, MATRIX *m) {
     int zsf3, zsf4;
     AnimChannel *chans;
@@ -982,6 +986,7 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
     u_long *p;
     int cnt;
     int len;
+    AnimChannel *c0;
     int c; // the division's constant, then the packet table (as AnimDrawKind1)
 
     GTE_CFC2(zsf3, 29);
@@ -1000,13 +1005,18 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
     order = model->m_order;
     sh = model->m_shift;
     chans = a->m_chans;
-    scale = 0x1000;
-    scale <<= sh;
+    // D71d: the first channel's address early, as the original's $a3 (its
+    // instruction count with it, 791)
+    c0 = &chans[*order];
+    // D71d: shifted in sh and copied into scale just before w, as the
+    // original's `addu $t2, $a1, $zero`
+    sh = 0x1000 << sh;
     bias = -a->m_depthBias;
     pts = (u8 *)model->m_points;
     proj = (u8 *)model->m_projected;
     size = MULSHIFT(model->m_size, 0x1199, 12);
     l = gCamera->m_lens;
+    scale = sh;
     w = (scale >> 8) * l->m_14;
     // The lens product, its quotients and the packet table as AnimDrawKind1's
     ln = l->m_1C << 16;
@@ -1016,9 +1026,9 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
     GTE_CTC2(d, 29);
     GTE_CTC2(ln, 30);
     s = &sub;
-    GTE_SET_RT_V((MATRIX *)chans[*order].m_mat);
-    GTE_MTC2(0, 1);
+    GTE_SET_RT_V((MATRIX *)c0->m_mat);
     GTE_MTC2(0, 0);
+    GTE_MTC2(0, 1);
     GTE_RTPS();
     GTE_MFC2(sz, 19);
     GTE_MTC2(sz, 17);
@@ -1080,15 +1090,21 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
             nf = c->m_part->m_faceCount;
             w0 = f->m_00;
             w1 = f->m_04;
-            for (; nf != 0; nf--, f++) {
+            for (; nf != 0; f++, nf--) {
                 u32 i0 = w0 & 0xFFFF;
                 u32 i1 = w0 >> 16;
                 u32 i2 = w1 & 0xFFFF;
                 u32 i3;
                 int ff;
-                int flag, ms, z, b;
+                int flag, ms, z, b, fz;
                 u_long *q;
 
+                // D71d: nf's weighted references raised (13 to 25) over the two
+                // address givs', so nf takes $t4 and the givs $t5/$t6 as the original's
+                KEEP_LIVE(nf);
+                KEEP_LIVE(nf);
+                KEEP_LIVE(nf);
+                KEEP_LIVE(nf);
                 GTE_LWC2(0, 0, pts + i0);
                 GTE_LWC2(1, 4, pts + i0);
                 GTE_LWC2(2, 0, pts + i1);
@@ -1096,8 +1112,8 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
                 GTE_LWC2(4, 0, pts + i2);
                 GTE_LWC2(5, 4, pts + i2);
                 i3 = w1 >> 16;
-                GTE_RTPT();
                 ff = f->m_flags;
+                GTE_RTPT();
                 w0 = f[1].m_00;
                 w1 = f[1].m_04;
                 if (ff & 0x40000) {
@@ -1137,9 +1153,11 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
                     b = (ff << 19) & 0xC0000000;
                     GTE_MFC2(z, 7);
                     b >>= 27;
-                    GTE_CFC2(flag, 31);
+                    // D71d: the second flag read in a variable of its own (the
+                    // original's $v1, flag stays $a1), here and in the quad arm
+                    GTE_CFC2(fz, 31);
                     z += b;
-                    if (!(flag & 0x12)) {
+                    if (!(fz & 0x12)) {
                         z -= sub.m_10;
                         if (!(z & 0x200)) {
                             // D71c: the clamp on a copy of z (the original's copy in the
@@ -1196,8 +1214,8 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
                     b = (ff << 19) & 0xC0000000;
                     b >>= 27;
                     z += b;
-                    GTE_CFC2(flag, 31);
-                    if (!(flag & 0x12)) {
+                    GTE_CFC2(fz, 31);
+                    if (!(fz & 0x12)) {
                         z -= sub.m_10;
                         if (!(z & 0x200)) {
                             int zc = z;
@@ -1279,7 +1297,7 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
         // D71c: the channel count reused for the faces, as the original's $s4
         nch = mo->m_faceCount;
         f = mo->m_faces;
-        for (; nch != 0; nch--, f++) {
+        for (; nch != 0; f++, nch--) {
             u32 w0 = f->m_00;
             u32 w1 = f->m_04;
             u8 *vb = proj + (w0 >> 16);
@@ -1324,10 +1342,10 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
                 GTE_MFC2(z, 7);
                 b = (b << 19) & 0xC0000000;
                 b >>= 27;
-                z += b;
-                z -= sub.m_10;
-                if (!(z & 0x200)) {
-                    int zc = z;
+                // D71d: the sum in b, as the original's ($v0, z stays $a1)
+                b = z + b - sub.m_10;
+                if (!(b & 0x200)) {
+                    int zc = b;
 
                     if (zc >= len - 5) {
                         zc = len - 6;
@@ -1382,10 +1400,9 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
                 GTE_MFC2(z, 7);
                 b = (b << 19) & 0xC0000000;
                 b >>= 27;
-                z += b;
-                z -= sub.m_10;
-                if (!(z & 0x200)) {
-                    int zc = z;
+                b = z + b - sub.m_10;
+                if (!(b & 0x200)) {
+                    int zc = b;
 
                     if (zc >= len - 5) {
                         zc = len - 6;
