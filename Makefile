@@ -155,18 +155,10 @@ langimg.chunk_02c_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=g
 langimg.chunk_02d_GCC := 2.91.66-psx
 langimg.chunk_02d_CFLAGS := -mno-split-addresses -fmove-all-movables -fwritable-strings
 langimg.chunk_02d_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gCobjetAngleLast,gCobjetMatrixDepth,D_800CA778
+# The file of the texts, sequences, dashboard, collisions, track and frustum (chunk_03 to 06: docs/source_files.md).
 langimg.chunk_03_GCC  := 2.91.66-psx
 langimg.chunk_03_CFLAGS := -fmove-all-movables -fwritable-strings
-langimg.chunk_03_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C4988
-langimg.chunk_04_GCC  := 2.91.66-psx
-langimg.chunk_04_CFLAGS := -fmove-all-movables -fwritable-strings
-langimg.chunk_04_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
-langimg.chunk_05_GCC  := 2.91.66-psx
-langimg.chunk_05_CFLAGS := -fmove-all-movables
-langimg.chunk_05_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
-langimg.chunk_06_GCC  := 2.91.66-psx
-langimg.chunk_06_CFLAGS := -fmove-all-movables
-langimg.chunk_06_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gFrustumRefs
+langimg.chunk_03_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C4988,gFrustumRefs
 # The particles' and skid marks' file (chunk_06's tail, chunk_07, 07b and 07c: docs/source_files.md).
 langimg.chunk_07_GCC  := 2.91.66-psx
 langimg.chunk_07_CFLAGS := -fmove-all-movables
@@ -175,10 +167,7 @@ langimg.chunk_08_GCC  := 2.91.66-psx
 # chunk_08 with split addresses: RiderAnimRide loads gSinCosTable as lui %hi and addiu %lo apart.
 langimg.chunk_08_CFLAGS :=
 langimg.chunk_08_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
-langimg.chunk_08b_GCC  := 2.91.66-psx
-langimg.chunk_08b_CFLAGS := -fmove-all-movables -fwritable-strings
-langimg.chunk_08b_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
-# The bike file (chunk_09: the old chunk_09 to chunk_17's head): split addresses (chunk_11's
+# The bike file (chunk_09: the old chunk_08b and chunk_09 to chunk_17's head): split addresses (chunk_11's
 # MotoSpeedTimers has a lui %hi into $v0 and its addiu %lo apart).
 langimg.chunk_09_GCC  := 2.91.66-psx
 langimg.chunk_09_CFLAGS := -fmove-all-movables -fwritable-strings
@@ -320,9 +309,6 @@ langimg.chunk_61c_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D
 langimg.chunk_55_GCC  := 2.91.66-psx
 langimg.chunk_55_CFLAGS := -fmove-all-movables
 langimg.chunk_55_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gFontFlags,gFontMode,gFontGrey,gFontColour,gFontColourG,gFontColourB,gFontPrimColour,gFontSpacing,gFontPalette,gFontBlink,gFontBlinkFalling,gFontBoxX,gFontBoxY,gFontBoxW,gFontBoxH
-langimg.chunk_22_GCC  := 2.91.66-psx
-langimg.chunk_22_CFLAGS := -fmove-all-movables -fwritable-strings
-langimg.chunk_22_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
 langimg.chunk_22b_GCC  := 2.91.66-psx
 langimg.chunk_22b_CFLAGS := -fmove-all-movables -fno-gcse -fwritable-strings
 langimg.chunk_22b_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
@@ -331,9 +317,6 @@ langimg.chunk_22b_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
 langimg.chunk_57_GCC  := 2.91.66-psx
 langimg.chunk_57_CFLAGS := -fmove-all-movables -fwritable-strings
 langimg.chunk_57_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gDashboardBar,gDashboardGear,gDashboardWarn,gDashboardShift,D_800CBD30,D_800CBD3C,D_800CBD40,D_800CBD48,D_800CBD4A,D_800CBD4C,D_800CBD4E,D_800CBD58,D_800CBD5C,D_800C8BAC,D_800CBD34,D_800CBD44
-langimg.chunk_19_GCC  := 2.91.66-psx
-langimg.chunk_19_CFLAGS := -fmove-all-movables -fwritable-strings
-langimg.chunk_19_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
 langimg.chunk_27_GCC  := 2.91.66-psx
 langimg.chunk_27_CFLAGS := -fmove-all-movables -fwritable-strings
 langimg.chunk_27_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C5868
@@ -344,9 +327,6 @@ langimg.chunk_27a_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D
 langimg.chunk_26_GCC  := 2.91.66-psx
 langimg.chunk_26_CFLAGS := -fmove-all-movables -fwritable-strings
 langimg.chunk_26_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800CAE60,D_800CAE74,gModuleAdding,D_800CAE84,gModuleRunnerUsers
-langimg.chunk_21_GCC  := 2.91.66-psx
-langimg.chunk_21_CFLAGS := -fmove-all-movables -fwritable-strings
-langimg.chunk_21_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C4D88,gSceneKeyTaken,D_800C4D9C
 langimg.cockpit_GCC  := 2.91.66-psx
 langimg.cockpit_CFLAGS := -fmove-all-movables -fwritable-strings
 langimg.cockpit_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gCockpitBlink
@@ -359,9 +339,6 @@ langimg.chunk_33_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_
 langimg.chunk_37b_GCC  := 2.91.66-psx
 langimg.chunk_37b_CFLAGS := -fmove-all-movables -fwritable-strings
 langimg.chunk_37b_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800CB3C8
-langimg.chunk_20_GCC  := 2.91.66-psx
-langimg.chunk_20_CFLAGS := -fmove-all-movables
-langimg.chunk_20_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
 langimg.chunk_38_GCC  := 2.91.66-psx
 langimg.chunk_38_CFLAGS := -fmove-all-movables -fwritable-strings
 langimg.chunk_38_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C75F6,D_800C75F7,D_800CB410,D_800CB418,D_800CB420
@@ -399,9 +376,10 @@ langimg.chunk_34_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
 langimg.chunk_35_GCC  := 2.91.66-psx
 langimg.chunk_35_CFLAGS := -fmove-all-movables -fwritable-strings
 langimg.chunk_35_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C68BC,D_800CB3C4
+# The scene's file, up to the records (chunk_18 to 22; chunk_22b and 23 are its other objects: docs/source_files.md).
 langimg.chunk_18_GCC  := 2.91.66-psx
-langimg.chunk_18_CFLAGS := -fmove-all-movables
-langimg.chunk_18_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
+langimg.chunk_18_CFLAGS := -fmove-all-movables -fwritable-strings
+langimg.chunk_18_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C4D88,gSceneKeyTaken,D_800C4D9C
 langimg.chunk_42_GCC  := 2.91.66-psx
 langimg.chunk_42_CFLAGS := -fmove-all-movables
 langimg.chunk_42_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800CB428,D_800CB42C,D_800CB430,D_800CB434,D_800CB438,D_800CB43C,D_800CB440,D_800CB444,D_800CB448,D_800CB44C,D_800CB450,D_800CB454,D_800CB458,D_800CB45C,D_800CB460,D_800CB464,D_800CB468,D_800CB46C,D_800CB470,D_800CB474
@@ -414,7 +392,7 @@ langimg.chunk_54c_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D
 langimg.chunk_13_GCC  := 2.91.66-psx
 langimg.chunk_13_CFLAGS :=
 langimg.chunk_13_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
-CHUNK_SETTINGS := langimg.chunk_00 langimg.chunk_01 langimg.chunk_02 langimg.chunk_02a langimg.chunk_02c langimg.chunk_02d langimg.chunk_03 langimg.chunk_04 langimg.chunk_05 langimg.chunk_06 langimg.chunk_07 langimg.chunk_08 langimg.chunk_08b langimg.chunk_09 langimg.chunk_23 langimg.chunk_45b langimg.chunk_45c langimg.chunk_72 langimg.chunk_72d langimg.chunk_72e langimg.chunk_72b langimg.chunk_72c langimg.chunk_71 langimg.chunk_71b langimg.chunk_60b langimg.chunk_51 langimg.chunk_44 langimg.chunk_44b langimg.hud langimg.chunk_68b langimg.chunk_70b langimg.chunk_74 langimg.chunk_74b langimg.chunk_74c langimg.chunk_46 langimg.chunk_46b langimg.chunk_56 langimg.chunk_31 langimg.chunk_29 langimg.chunk_52 langimg.chunk_52a langimg.chunk_41 langimg.chunk_67 langimg.canim langimg.chunk_73 langimg.chunk_58 langimg.chunk_69 langimg.chunk_61 langimg.chunk_61b langimg.chunk_61c langimg.chunk_55 langimg.chunk_22 langimg.chunk_22b langimg.chunk_57 langimg.chunk_19 langimg.chunk_27 langimg.chunk_27a langimg.chunk_26 langimg.chunk_21 langimg.cockpit langimg.chunk_17b langimg.chunk_33 langimg.chunk_37b langimg.chunk_20 langimg.chunk_38 langimg.chunk_32 langimg.chunk_65 langimg.chunk_62 langimg.chunk_24 langimg.chunk_48 langimg.chunk_36 langimg.chunk_36b langimg.chunk_36c langimg.chunk_34 langimg.chunk_35 langimg.chunk_18 langimg.chunk_42 langimg.chunk_30 langimg.chunk_54c
+CHUNK_SETTINGS := langimg.chunk_00 langimg.chunk_01 langimg.chunk_02 langimg.chunk_02a langimg.chunk_02c langimg.chunk_02d langimg.chunk_03 langimg.chunk_07 langimg.chunk_08 langimg.chunk_09 langimg.chunk_23 langimg.chunk_45b langimg.chunk_45c langimg.chunk_72 langimg.chunk_72d langimg.chunk_72e langimg.chunk_72b langimg.chunk_72c langimg.chunk_71 langimg.chunk_71b langimg.chunk_60b langimg.chunk_51 langimg.chunk_44 langimg.chunk_44b langimg.hud langimg.chunk_68b langimg.chunk_70b langimg.chunk_74 langimg.chunk_74b langimg.chunk_74c langimg.chunk_46 langimg.chunk_46b langimg.chunk_56 langimg.chunk_31 langimg.chunk_29 langimg.chunk_52 langimg.chunk_52a langimg.chunk_41 langimg.chunk_67 langimg.canim langimg.chunk_73 langimg.chunk_58 langimg.chunk_69 langimg.chunk_61 langimg.chunk_61b langimg.chunk_61c langimg.chunk_55 langimg.chunk_22b langimg.chunk_57 langimg.chunk_27 langimg.chunk_27a langimg.chunk_26 langimg.cockpit langimg.chunk_17b langimg.chunk_33 langimg.chunk_37b langimg.chunk_38 langimg.chunk_32 langimg.chunk_65 langimg.chunk_62 langimg.chunk_24 langimg.chunk_48 langimg.chunk_36 langimg.chunk_36b langimg.chunk_36c langimg.chunk_34 langimg.chunk_35 langimg.chunk_18 langimg.chunk_42 langimg.chunk_30 langimg.chunk_54c
 
 # -O2; the C++ has no exceptions (but chunk_52, whose CFLAGS come after) and no RTTI.
 CC1FLAGS    := -O2 -quiet
@@ -530,20 +508,12 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/chunk_02c.o \
 	$(BUILD)/langimg/src/langimg/chunk_02d.o \
 	$(BUILD)/langimg/src/langimg/chunk_03.o \
-	$(BUILD)/langimg/src/langimg/chunk_04.o \
-	$(BUILD)/langimg/src/langimg/chunk_05.o \
-	$(BUILD)/langimg/src/langimg/chunk_06.o \
 	$(BUILD)/langimg/src/langimg/chunk_07.o \
 	$(BUILD)/langimg/src/langimg/chunk_08.o \
-	$(BUILD)/langimg/src/langimg/chunk_08b.o \
 	$(BUILD)/langimg/src/langimg/chunk_09.o \
 	$(BUILD)/langimg/src/langimg/cockpit.o \
 	$(BUILD)/langimg/src/langimg/chunk_17b.o \
 	$(BUILD)/langimg/src/langimg/chunk_18.o \
-	$(BUILD)/langimg/src/langimg/chunk_19.o \
-	$(BUILD)/langimg/src/langimg/chunk_20.o \
-	$(BUILD)/langimg/src/langimg/chunk_21.o \
-	$(BUILD)/langimg/src/langimg/chunk_22.o \
 	$(BUILD)/langimg/src/langimg/chunk_22b.o \
 	$(BUILD)/langimg/src/langimg/chunk_23.o \
 	$(BUILD)/langimg/src/langimg/chunk_24.o \

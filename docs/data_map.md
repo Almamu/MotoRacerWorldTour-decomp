@@ -579,7 +579,7 @@ when the definitions are in the file that had them first.
 
 **A file's end owns them.** GCC writes them at the end of the file, after
 its static initializer, so the chunk holding the end of the original file
-defines them: chunk_06's frustum file ends with `FrustumStaticInit`, the
+defines them: the frustum's file (chunk_03, from the texts to the frustum) ends with `FrustumStaticInit`, the
 particles' and skid marks' file (chunk_07: from the old chunk_06's `ParticlesReset`
 through the old chunk_07 and 07b) with the old chunk_07c's `RandomFractionsInit`.
 
@@ -588,7 +588,7 @@ words nothing reads keep placeholders), chunk_07 (`gParticles`,
 0x800CC698-0x800D11A8), chunk_46 (`gSndWorld`, 0x800D11D0-0x800D2ED0, its
 two inner names `SECOND_NAME`s), chunk_65 (the CD volume,
 0x800D2ED0-0x800D4788, file statics, its root record
-`gCdVolume + 0x9C`). And `.sbss`: chunk_06 (0x800CA7D0-0x800CA960:
+`gCdVolume + 0x9C`). And `.sbss`: chunk_03, the frustum's file (0x800CA7D0-0x800CA960:
 `gFrustumRefs`, `gFrustum` on 8; `gFrustumFar`, `D_800CA940`, `D_800CA948`
 and `D_800CA94C`, which other chunks read, are four of its words,
 `SECOND_NAME`s), chunk_07 (0x800CA960-0x800CAB68: `gRandomFractionsRefs`,

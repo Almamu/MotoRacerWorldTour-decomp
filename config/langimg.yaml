@@ -79,21 +79,13 @@ segments:
       - [0x46BC, cpp, chunk_02a] # 80015EAC: CName, Cobjet, the matrix stack (chunk_02a and chunk_02b; one file with 02c and 02d)
       - [0x50B8, cpp, chunk_02c] # 800168A8: split addresses
       - [0x5124, cpp, chunk_02d] # 80016914: chunk_02d and chunk_03's head (to MatRotationSV, the file's deferred inline)
-      - [0x70DC, cpp, chunk_03] # 800188CC: the texts (from CobjetTextAlign)
-      - [0x804C, cpp, chunk_04] # 8001983C
-      - [0x9F88, cpp, chunk_05] # 8001B778
-      - [0xBF70, cpp, chunk_06] # 8001D760: the frustum, to FrustumStaticInit
+      - [0x70DC, cpp, chunk_03] # 800188CC: the texts, sequences, dashboard, collisions, track and frustum (chunk_03 from CobjetTextAlign to chunk_06), to FrustumStaticInit
       - [0xD91C, cpp, chunk_07] # 8001F10C: particles and skid marks (chunk_06's tail, chunk_07, 07b, 07c), to PosFromVec_07
       - [0xF964, cpp, chunk_08] # 80021154: the rider's animation, to MatRotationSV_08 and PosFromVec_08 (deferred inlines)
-      - [0x11530, cpp, chunk_08b] # 80022D20: vectors and the motor (chunk_08's tail): the bike file's head or a file of its own
-      - [0x11F00, cpp, chunk_09] # 800236F0: the bike (CobjetMotoHumain): chunk_09 to chunk_17's head (MatRotationSV_17)
+      - [0x11530, cpp, chunk_09] # 80022D20: the bike file: vectors and the motor (chunk_08's tail), the bike (CobjetMotoHumain): chunk_09 to chunk_17's head (MatRotationSV_17)
       - [0x2255C, cpp, cockpit] # 80033D4C: the cockpit (chunk_17's middle, to MatRotationSV_17b)
       - [0x23248, cpp, chunk_17b] # 80034A38: the track's visibility, crashed bodies (chunk_17's tail) and chunk_18's head, to MatRotationSV_18
-      - [0x25B28, cpp, chunk_18] # 80037318
-      - [0x25E3C, cpp, chunk_19] # 8003762C
-      - [0x27CE8, cpp, chunk_20] # 800394D8
-      - [0x29E10, cpp, chunk_21] # 8003B600
-      - [0x2BE1C, cpp, chunk_22] # 8003D60C
+      - [0x25B28, cpp, chunk_18] # 80037318: the controls, widgets, pages and the scene (chunk_18 to 22), the scene's file up to its records
       - [0x2DB24, cpp, chunk_22b] # 8003F314: the scene's records, -fmove-all-movables -fno-gcse
       - [0x2DEC8, cpp, chunk_23] # 8003F6B8
       - [0x2E780, cpp, chunk_24] # 8003FF70: the game menu (chunk_23's tail, chunk_24, chunk_25: one file)
@@ -165,10 +157,7 @@ segments:
       - [0xA59E8, .rodata, chunk_01b] # 800B71D8
       - [0xA5AA8, .rodata, chunk_03] # 800B7298
       - [0xA5AE8, .rodata, chunk_09] # 800B72D8
-      - [0xA5B00, .rodata, chunk_19] # 800B72F0
-      - [0xA5B18, .rodata, chunk_20] # 800B7308
-      - [0xA5BD8, .rodata, chunk_21] # 800B73C8
-      - [0xA5BF0, .rodata, chunk_22] # 800B73E0
+      - [0xA5B00, .rodata, chunk_18] # 800B72F0
       - [0xA5C9C, .rodata, chunk_26] # 800B748C
       - [0xA5CE8, .rodata, chunk_29] # 800B74D8
       - [0xA5D80, .rodata, chunk_30] # 800B7570
@@ -222,13 +211,10 @@ segments:
       - [0xB3110, .sdata, chunk_02] # 800C4900
       - [0xB314C, .sdata, chunk_02d] # 800C493C
       - [0xB3198, .sdata, chunk_03] # 800C4988
-      - [0xB319C, .sdata, chunk_04] # 800C498C
       - [0xB31A4, .sdata, chunk_07] # 800C4994
       - [0xB3528, .sdata, chunk_09] # 800C4D18
       - [0xB3588, .sdata, cockpit] # 800C4D78
-      - [0xB358C, .sdata, chunk_19] # 800C4D7C
-      - [0xB3598, .sdata, chunk_21] # 800C4D88
-      - [0xB3624, .sdata, chunk_22] # 800C4E14
+      - [0xB358C, .sdata, chunk_18] # 800C4D7C
       - [0xB363C, .sdata, chunk_22b] # 800C4E2C
       - [0xB3664, .sdata, chunk_23] # 800C4E54
       - [0xB3780, .sdata, chunk_24] # 800C4F70
@@ -278,7 +264,7 @@ segments:
       # (docs/data_map.md, ".bss")
       - { start: 0xB8758, type: .sbss, vram: 0x800C9F48, name: chunk_00 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CA350, name: chunk_02d }
-      - { start: 0xB8758, type: .sbss, vram: 0x800CA7D0, name: chunk_06 }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CA7D0, name: chunk_03 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CA960, name: chunk_07 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CAB68, name: chunk_24 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CABC0, name: chunk_26 }

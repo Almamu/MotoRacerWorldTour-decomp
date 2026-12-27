@@ -66,7 +66,7 @@ struct Sphere {
     int m_radius;
 };
 
-// chunk_06's .sbss, in this order (gFrustum aligned to 8)
+// The frustum's file's .sbss (chunk_03), in this order (gFrustum aligned to 8)
 extern int gFrustumRefs; // FrustumStaticInit's users
 extern Frustum gFrustum; // the world's
 // gFrustum's m_15C, m_far, m_168 and m_baseHalfFov, as other chunks read them
