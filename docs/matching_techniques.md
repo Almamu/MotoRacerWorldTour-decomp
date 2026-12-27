@@ -135,12 +135,11 @@ exception rethrown (`__throw`), `terminate()` if that throws. Only
 `extern "C"` function can't throw, so declare the callee again with an
 asm label: `void Settings51(F51c *o) asm("DisplayDefaults");`), and only
 with a real base class whose destructor has GCC's mangled name (an asm
-label on the destructor loses the cleanup; the name goes in
-`linker/langimg/undefined_syms_manual.txt`, with `__throw` and
-`terminate__Fv`). The regions' table (three words each, ended by -1, -1)
+label on the destructor loses the cleanup; the name is a second name of
+the function, `SECOND_NAME`, as are `__throw` and `terminate__Fv`). The regions' table (three words each, ended by -1, -1)
 is the 8 words at the start of the game's `.text` (`asm/langimg/text_table.s`,
 hand-written relative to `DisplayInit`; the object's `.gcc_except_table` is
-discarded by the linker script).
+removed from the object, the Makefile's `OBJ_REMOVE`).
 GCC also writes DWARF frame info for every function at the end of `.data`,
 which the game doesn't have: `maspsx_plus.py --no-frame-info` drops it.
 With `-fexceptions` no other function of chunk_51 changed, so the whole
@@ -5440,8 +5439,8 @@ the stack gives GCC's loops: the constructor called counting down to -1,
 the destructor (with 2) from the end down. The constructor can take an
 asm label (`Wk31() asm("func_8001A62C");`); a destructor with one is
 dropped from the cleanup loop by GCC 2.91, so it keeps its mangled name
-(`~Wk31()`, `_._4Wk31`) and linker/langimg/undefined_syms_manual.txt
-gives that name the function's address (chunk_31's `func_8004F908`).
+(`~Wk31()`, `_._4Wk31`) and a `SECOND_NAME` gives that name the
+function's address (chunk_31's `func_8004F908`).
 
 A test of a constant (`addiu $t6, $zero, 1; beqz $t6`) in the middle of
 a function is a local set to it once and never changed: CSE doesn't fold

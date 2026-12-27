@@ -14,9 +14,10 @@ options:
   src_path: src/langimg
   asset_path: assets/langimg
   build_path: build/langimg
-  # splat's outputs for the link are tracked (linker/), so the build needs no
-  # copy of the game; make re-splits when the game files are in extracted/
-  ld_script_path: linker/langimg.ld
+  # The build links without a linker script (the Makefile lists the objects
+  # in link order, docs/decomp.md "Linking"): splat's goes to build/, unused.
+  # make re-splits when the game files are in extracted/.
+  ld_script_path: build/langimg.splat.ld
   ld_dependencies: False
   # C files are written by hand (src/, lib/), never generated: a chunk moved
   # to lib/ mustn't come back as a stub in src/.
@@ -25,11 +26,9 @@ options:
   create_asm_dependencies: False
 
   find_file_boundaries: True
+  # $gp: the start of the small data. ld's _gp is 0x7FF0 above it; the startup
+  # loads _gp - 0x7FF0 and maspsx biases %gp_rel (docs/decomp.md, "Linking").
   gp_value: 0x800C46F0
-  # $gp follows the data it points at (the first word of the small data), so the build still links
-  # when something moves (docs/decomp.md, "Shifting"). _gp is where ld's default script puts it,
-  # 0x7FF0 above: the startup loads _gp - 0x7FF0, maspsx biases %gp_rel (docs/decomp.md, "Linking").
-  ld_gp_expression: "D_800C46F0 + 0x7FF0"
 
   o_as_suffix: True
   use_legacy_include_asm: False
@@ -43,8 +42,8 @@ options:
   symbol_addrs_path:
     - config/langimg/symbol_addrs.txt
   # No undefined_*_auto.txt: splat would pin there, at fixed addresses,
-  # symbols the objects define. Every name the code uses is an object's, but
-  # _end (linker/langimg/undefined_syms_manual.txt).
+  # symbols the objects define. Every name the code uses is defined by an
+  # object (or is ld's: _end, _gp).
   create_undefined_funcs_auto: False
   create_undefined_syms_auto: False
 

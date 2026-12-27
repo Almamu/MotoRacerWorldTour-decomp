@@ -6,19 +6,15 @@ Links each executable again with padding inserted early in .text, early in
 (build/<target>.elf, so run make first; `make shift` does both). Nothing is
 compiled again and the shifted builds don't boot: it's only about the link.
 
-A target linked without a linker script (the Makefile's <target>_OBJECTS,
-docs/decomp.md "Linking") is linked as the Makefile does with a padding
-object in the list: after the first object with .text, before the first
-with .data, before the first with .bss. One still linked with splat's
-script gets a copy of linker/<target>.ld with `. += PAD;` after
-main_TEXT_START's first object, after main_DATA_START and after
-main_BSS_START.
+Each is linked as the Makefile does (its <target>_OBJECTS, docs/decomp.md
+"Linking") with a padding object in the list: after the first object with
+.text, before the first with .data, before the first with .bss.
 
 An address at or after the padding should move by PAD in the shifted build.
 What it reports is what didn't:
 
   symbol   a symbol whose value stayed put (a fixed address: --defsym, a
-           linker script's undefined_syms_*.txt or _gp, a second name)
+           second name)
   word     a word of data equal to a symbol's address that should have
            moved but didn't (a pointer splat left as a number, a header field)
   word?    the same, for a value inside an object: a pointer into a table or
@@ -123,28 +119,6 @@ class Elf:
         return next((s for s in self.sections if s["name"] == name), None)
 
 
-def shifted_script(src, kind, pad):
-    """linker/<target>.ld with `. += pad;` at the start of .text (after its
-    first object), .data or .bss."""
-    lines = open(src).read().split("\n")
-    marker = {"text": "main_TEXT_START = .;", "data": "main_DATA_START = .;", "bss": "main_BSS_START = .;"}[kind]
-    i = next(i for i, l in enumerate(lines) if l.strip() == marker)
-    if kind == "text":
-        i += 1  # the first object stays where it is
-    lines.insert(i + 1, "        . += 0x%X; /* shift test */" % pad)
-    return "\n".join(lines)
-
-
-def link(target, script, out):
-    t = os.path.join("linker", target)
-    cmd = [binutil("ld"), "-EL", "--no-check-sections", "--no-warn-rwx-segments", "-Map", out[:-4] + ".map",
-           "-T", script]
-    if os.path.exists(f"{t}/undefined_syms_manual.txt"):
-        cmd += ["-T", f"{t}/undefined_syms_manual.txt"]
-    r = subprocess.run(cmd + ["-o", out], cwd=ROOT, capture_output=True, text=True)
-    return r.returncode == 0, r.stderr
-
-
 SECTION_OF = {"text": ".text", "data": ".data", "bss": ".bss"}
 
 
@@ -207,14 +181,8 @@ def marker_name(n):
 
 def layout(elf):
     """(image start, image end, .text start, .text end, {kind: section
-    start}): from splat's .main and markers, or ld's own sections."""
-    syms = unique(elf.symbols)
-    s_main = elf.section(".main")
-    if s_main:
-        s_bss = elf.section(".main_bss")
-        hi = (s_bss["addr"] + s_bss["size"]) if s_bss else s_main["addr"] + s_main["size"]
-        return (s_main["addr"], hi, syms["main_TEXT_START"][0], syms["main_TEXT_END"][0],
-                {"data": syms["main_DATA_START"][0], "bss": syms["main_BSS_START"][0]})
+    start}), from ld's sections (.data's start: the small data, .sdata,
+    comes after it)."""
     text, bss = elf.section(".text"), elf.section(".bss")
     return (text["addr"], bss["addr"] + bss["size"], text["addr"], text["addr"] + text["size"],
             {"data": elf.section(".data")["addr"], "bss": bss["addr"]})
@@ -400,13 +368,7 @@ def main():
         for kind in kinds:
             pad = pads[kind]
             out = os.path.join("build", "shift", f"{t}.{kind}.elf")
-            if objects is not None:
-                ok, err = link_objects(t, objects, kind, pad, out)
-            else:
-                script = os.path.join("build", "shift", f"{t}.{kind}.ld")
-                open(os.path.join(ROOT, script), "w").write(
-                    shifted_script(os.path.join(ROOT, "linker", t + ".ld"), kind, pad))
-                ok, err = link(t, script, out)
+            ok, err = link_objects(t, objects, kind, pad, out)
             if not ok:
                 lines = err.strip().split("\n")
                 print(f"{t}, .{kind} + 0x{pad:X}: the link fails ({len(lines)} lines)")

@@ -24,13 +24,10 @@ was in `src/langimg/`, with the same issue, asm folder
 (`asm/langimg/nonmatchings/chunk_00/`) and `INCLUDE_ASM` paths. Only its
 source moved. Every tool finds it there (`tools/paths.py`).
 
-splat still names every chunk's object after `src/` in the game's linker
-script. `tools/chunks.py relink langimg` points those of the chunks in
-`lib/` at their real objects (`build/langimg/lib/sound/langimg/chunk_00.o`);
-`make` runs it after every split, and `tools/chunks.py check` fails if the
-linker script doesn't link what's in `lib/`. The boot executable's objects
-are listed in the Makefile (`sces_OBJECTS`, docs/decomp.md "Linking"), with
-the `lib/` paths. splat never writes C files
+Both executables' objects are listed in the Makefile (`langimg_OBJECTS`,
+`sces_OBJECTS`, docs/decomp.md "Linking"), with the `lib/` paths
+(`build/langimg/lib/sound/langimg/chunk_00.o`); `tools/chunks.py check`
+fails if the list doesn't link a chunk's object. splat never writes C files
 (`create_c_files: False`), so a re-split doesn't bring a moved chunk back
 as a stub in `src/`.
 
@@ -70,7 +67,7 @@ it, and no matched function that stops matching.
 ```sh
 mkdir -p lib/<name>/<target>
 git mv src/<target>/<chunk>.cpp lib/<name>/<target>/
-tools/chunks.py relink <target>     # the linker script links the new object
+# in the Makefile's <target>_OBJECTS: build/<target>/src/... -> build/<target>/lib/<name>/...
 make                                # still OK
 tools/chunks.py check
 ```
@@ -246,9 +243,9 @@ nothing of it is committed), checking everything against
    each such expression an undefined symbol named after it
    (`__psyq_ctors.end_minus_ctors.start_div_4`), given the original's
    value like any other.
-2. `tools/psyq_link.py` rewrites the linker script (for the boot
-   executable, the one splat would write for its objects, then put back in
-   command-line order for `ld`'s own script): each library chunk
+2. `tools/psyq_link.py` rewrites the linker script splat would write for
+   the Makefile's objects, then puts it back in command-line order for
+   `ld`'s own script: each library chunk
    becomes one object per function, and the functions that a matched
    object covers are replaced by that object's `.text`. Symbols the
    objects need that this build doesn't define get their addresses from
@@ -363,8 +360,8 @@ That `as` can't assemble splat's asm (it has no register names), so a
 module is its own object (`build/<target>/lib/psyq/<target>/<library>/<module>.o`),
 and `tools/lib_chunk.py` builds a chunk that includes modules from the
 asm between them (compiled as any chunk) and the modules' objects, joined
-in order with `ld -r`: the chunk is still one object, as the linker script
-has it. A module is all C (a function that doesn't match stays an
+in order with `ld -r`: the chunk is still one object, as the Makefile's
+list has it. A module is all C (a function that doesn't match stays an
 `INCLUDE_ASM` in the chunk, between two modules' files). Its data stays in
 the data disassembly (`extern`s to its labels); its read-only data (strings,
 jump tables) is its own, where the functions' `.s` files had theirs. `make

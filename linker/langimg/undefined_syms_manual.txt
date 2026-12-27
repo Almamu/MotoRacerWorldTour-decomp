@@ -1,9 +1,0 @@
-/* What the link with splat's linker script needs that the objects don't
- * define, hand-written (splat's undefined_*_auto.txt are off). Every other
- * name is an object's (docs/decomp.md, "Linking").
- */
-
-/* The end of .bss, which the startup code (__SN_ENTRY_POINT) clears up to: ld's
- * own script defines _end, splat's doesn't. Goes when the game links without
- * it. */
-_end = main_BSS_END;

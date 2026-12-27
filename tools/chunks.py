@@ -18,14 +18,13 @@ The function list comes from build/<target>.elf, so build first (make).
   tools/chunks.py issues DIR              write each chunk's issue (title + body) to DIR
   tools/chunks.py issues DIR --create     ...and open them on GitHub (gh)
   tools/chunks.py sync [--dry-run]        tick done functions in the open chunk issues
-  tools/chunks.py stamp TARGET            record the config splat's tracked outputs came from,
-                                          and relink (make does it after splitting)
-  tools/chunks.py relink TARGET           point linker/TARGET.ld at the chunks that live in lib/
+  tools/chunks.py stamp TARGET            record the config splat's tracked outputs came from
+                                          (make does it after splitting)
   tools/chunks.py check                   the tree's bookkeeping (needs no build): every
                                           INCLUDE_ASM/INCLUDE_RODATA has its .s, every .s under
                                           asm/*/nonmatchings/ is included, handwritten.txt agrees,
-                                          no file has a path into this checkout, linker/ is
-                                          up to date with config/
+                                          no file has a path into this checkout, asm/ is
+                                          up to date with config/, the Makefile links every chunk
   tools/chunks.py cleanup-issues DIR --naming N --headers N [--create]
                                           a blocked cleanup follow-up per game chunk
 """
@@ -593,33 +592,10 @@ def config_hash(target):
 
 
 def stamp_path(target):
-    """asm/<target>.stamp; linker/<target>.stamp for a target still linked
-    with splat's linker script."""
-    if paths.link_objects(target) is not None:
-        return ROOT / "asm" / f"{target}.stamp"
-    return ROOT / "linker" / f"{target}.stamp"
-
-
-def relink(target):
-    """Point the linker script at the objects of the chunks in lib/: splat
-    names every chunk's object after src/<target>/. (A target linked without
-    one lists its objects in the Makefile.)"""
-    if paths.link_objects(target) is not None:
-        return
-    ld = ROOT / "linker" / f"{target}.ld"
-    text = ld.read_text()
-    for chunk in paths.library_sources(target):
-        text = text.replace(f"build/{target}/src/{target}/{chunk}.o(",
-                            f"{paths.chunk_object(target, chunk)}(")
-    ld.write_text(text)
-
-
-def cmd_relink(args):
-    relink(args.target)
+    return ROOT / "asm" / f"{target}.stamp"
 
 
 def cmd_stamp(args):
-    relink(args.target)
     stamp_path(args.target).write_text(config_hash(args.target) + "\n")
 
 
@@ -643,29 +619,21 @@ def cmd_check(args):
             if name not in names:
                 errors.append(f"config/{target}/handwritten.txt: {name} has no INCLUDE_ASM")
     for target in TARGETS:
-        objects = paths.link_objects(target)
-        if objects is not None:
-            # Linked without a linker script: the Makefile's list has every
-            # chunk's object, in the config's order.
-            at = [objects.index(o) if o in objects else None
-                  for o in (paths.chunk_object(target, c[0]) for c in chunks(target))]
-            for (chunk, *_), i in zip(chunks(target), at):
-                if i is None:
-                    errors.append(f"Makefile: {target}_OBJECTS doesn't link {chunk} "
-                                  f"({paths.chunk_object(target, chunk)})")
-            found = [i for i in at if i is not None]
-            if found != sorted(found):
-                errors.append(f"Makefile: {target}_OBJECTS doesn't list the chunks in "
-                              f"config/{target}.yaml's order")
-            for stale in (ROOT / "linker" / f"{target}.ld", ROOT / "linker" / target):
-                if stale.exists():
-                    errors.append(f"{stale.relative_to(ROOT)}: {target} links without it")
+        # The Makefile's list (<target>_OBJECTS) has every chunk's object, in
+        # the config's order.
+        objects = paths.link_objects(target) or []
+        at = [objects.index(o) if o in objects else None
+              for o in (paths.chunk_object(target, c[0]) for c in chunks(target))]
+        for (chunk, *_), i in zip(chunks(target), at):
+            if i is None:
+                errors.append(f"Makefile: {target}_OBJECTS doesn't link {chunk} "
+                              f"({paths.chunk_object(target, chunk)})")
+        found = [i for i in at if i is not None]
+        if found != sorted(found):
+            errors.append(f"Makefile: {target}_OBJECTS doesn't list the chunks in "
+                          f"config/{target}.yaml's order")
         for chunk, src in paths.library_sources(target).items():
             rel = src.relative_to(ROOT)
-            if objects is None and f"{paths.chunk_object(target, chunk)}(" not in (
-                    ROOT / "linker" / f"{target}.ld").read_text():
-                errors.append(f"linker/{target}.ld: doesn't link {rel}: run "
-                              f"`tools/chunks.py relink {target}`")
             for ext in ("c", "cpp"):
                 dup = ROOT / "src" / target / f"{chunk}.{ext}"
                 if dup.exists():
@@ -675,10 +643,10 @@ def cmd_check(args):
         if not st.exists() or st.read_text().strip() != config_hash(target):
             errors.append(f"{st.relative_to(ROOT)}: config/{target}.yaml or its symbol_addrs.txt "
                           "changed since the last split: run `make split` with the game in "
-                          "extracted/ and commit asm/ and linker/")
+                          "extracted/ and commit asm/")
     # Paths into one machine's checkout (a tool run with an absolute path
     # writes them) break the build everywhere else.
-    for d in paths.SOURCE_DIRS + ("config", "asm", "linker"):
+    for d in paths.SOURCE_DIRS + ("config", "asm"):
         for path in sorted((ROOT / d).rglob("*")):
             if path.is_file() and str(ROOT) in path.read_text(errors="ignore"):
                 errors.append(f"{path.relative_to(ROOT)}: contains the path {ROOT}")
@@ -706,8 +674,6 @@ def main():
     p.add_argument("file")
     p = sub.add_parser("stamp")
     p.add_argument("target", choices=sorted(TARGETS))
-    p = sub.add_parser("relink")
-    p.add_argument("target", choices=sorted(TARGETS))
     p = sub.add_parser("cleanup-issues")
     p.add_argument("dir")
     p.add_argument("--naming", type=int, required=True, help="the naming tracking issue")
@@ -715,7 +681,7 @@ def main():
     p.add_argument("--create", action="store_true")
     args = ap.parse_args()
     {"status": cmd_status, "badges": cmd_badges, "report": cmd_report, "issues": cmd_issues, "sync": cmd_sync, "check": cmd_check,
-     "stamp": cmd_stamp, "relink": cmd_relink,
+     "stamp": cmd_stamp,
      "cleanup-issues": cmd_cleanup_issues}[args.cmd](args)
 
 

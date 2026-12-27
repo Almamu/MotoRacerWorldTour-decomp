@@ -418,12 +418,11 @@ CPPFLAGS    += -DNON_MATCHING
 endif
 MASPSXFLAGS := --aspsx-version=2.79 --expand-div
 ASFLAGS     := -EL -march=r3000 -mtune=r3000 -mabi=32 -no-pad-sections -O1 -G0 -I include
-# Every object's sections get 4-byte alignment (what the linker script's
-# SUBALIGN(4) means anyway). MIPS gas marks them 2**4, and some versions of
-# ld (2.42, say) then start an output section such as .bss on a 16-byte
-# boundary, which moves everything in it.
-ALIGN4      = $(OBJCOPY) $(foreach s,.text .data .bss .rodata,--set-section-alignment $(s)=4)
-LDFLAGS     := -EL --no-check-sections --no-warn-rwx-segments
+# Every object's sections get 4-byte alignment, as the original's are laid
+# out. MIPS gas marks them 2**4, and some versions of ld (2.42, say) then
+# start an output section such as .bss on a 16-byte boundary, which moves
+# everything in it.
+ALIGN4      = $(OBJCOPY) $(foreach s,.text .data .sdata .bss .rodata,--set-section-alignment $(s)=4)
 
 #### Files ####
 
@@ -432,15 +431,14 @@ TARGETS  := langimg sces
 
 # langimg: data\LANGIMG.DAT (the game), sces: SCES_030.37 (the boot
 # executable). Everything the build needs is in the repository: the sources
-# and the disassembly splat wrote (asm/), and for langimg still splat's linker
-# script and symbol lists (linker/). Only re-splitting needs the originals in
-# extracted/.
+# and the disassembly splat wrote (asm/). Only re-splitting needs the
+# originals in extracted/.
 langimg_ORIGINAL := extracted/mr3dat/data/LANGIMG.DAT
 sces_ORIGINAL    := extracted/disc/SCES_030.37
 
-# What make split remakes (with the originals): splat's linker script for a
-# target that still links with it, else the stamp (tools/chunks.py stamp).
-langimg_SPLIT := linker/langimg.ld
+# What make split remakes (with the originals): the stamp of the config the
+# tracked asm/ came from (tools/chunks.py stamp).
+langimg_SPLIT := asm/langimg.stamp
 sces_SPLIT    := asm/sces.stamp
 
 define target_vars
@@ -449,16 +447,14 @@ $(1)_BIN      := $(BUILD)/$(1).bin
 endef
 $(foreach t,$(TARGETS),$(eval $(call target_vars,$(t))))
 
-# Every object the linker script names (asm/, src/ and lib/).
-ld_objects = $(shell grep -o 'build/[A-Za-z0-9_/.-]*\.o' $(1) 2>/dev/null | sort -u)
-
-# SCES_030.37 links as the original did, without a linker script of ours: its
-# objects in link order on ld's command line, with ld's own script, .text at
-# the load address (-Ttext) and the entry point (-e). ld lays out each output
-# section (.text, .rodata, .data, .bss) from the objects in command-line
-# order, so an object with only data goes where its data belongs:
-# ctors.rodata.o first, for __CTOR_LIST__ at the start of .rodata, and the
-# data disassembly after every chunk's .data and .bss.
+# Both executables link as the originals did, without a linker script of
+# ours (docs/decomp.md, "Linking"): their objects in link order on ld's
+# command line, with ld's own script, .text at the load address (-Ttext) and
+# the entry point (-e). ld lays out each output section (.text, .rodata,
+# .data, .sdata, .bss) from the objects in command-line order, so an object
+# with only data goes where its data belongs: here ctors.rodata.o first, for
+# __CTOR_LIST__ at the start of .rodata, and the data disassembly after
+# every chunk's .data and .bss.
 sces_LOAD    := 0x80133334
 sces_ENTRY   := __SN_ENTRY_POINT
 sces_OBJECTS := \
@@ -484,11 +480,152 @@ sces_OBJECTS := \
 sces_STACK   := 0x801FFFF0
 sces_MARKER  := Sony Computer Entertainment Inc. for Europe area
 
-# LANGIMG.DAT still links with splat's linker script (docs/decomp.md,
-# "Linking", has what it needs to link as sces does). Its 16-byte header
-# (tools/exe_header.py) ends with a word whose meaning isn't known.
-langimg_ENTRY := __SN_ENTRY_POINT
-langimg_WORD  := 0x0009F720
+# LANGIMG.DAT: the objects in .text order, each object with only data after
+# the one whose data comes before it in its section (tools/chunks.py check
+# checks the chunks are all there, in config/langimg.yaml's order). The
+# per-file data (from 0x800C46F0, $gp) is .sdata, the rest .data: text_table's
+# data, splat's head, chunk_01b, globals.c and the PsyQ libraries'
+# (data_800BCF5C), before every .sdata.
+langimg_LOAD    := 0x80011800
+langimg_ENTRY   := __SN_ENTRY_POINT
+langimg_OBJECTS := \
+	$(BUILD)/langimg/asm/langimg/text_table.o \
+	$(BUILD)/langimg/lib/sound/langimg/chunk_00.o \
+	$(BUILD)/langimg/lib/sound/langimg/chunk_00b.o \
+	$(BUILD)/langimg/lib/sound/langimg/chunk_00c.o \
+	$(BUILD)/langimg/lib/sound/langimg/chunk_00d.o \
+	$(BUILD)/langimg/lib/sound/langimg/chunk_01.o \
+	$(BUILD)/langimg/asm/langimg/data/sdata_800C48F4.sdata.o \
+	$(BUILD)/langimg/asm/langimg/data/ctors.rodata.o \
+	$(BUILD)/langimg/asm/langimg/data/data.data.o \
+	$(BUILD)/langimg/lib/cdaudio/langimg/chunk_01b.o \
+	$(BUILD)/langimg/src/langimg/globals.o \
+	$(BUILD)/langimg/asm/langimg/data/data_800BCF5C.data.o \
+	$(BUILD)/langimg/src/langimg/chunk_02.o \
+	$(BUILD)/langimg/asm/langimg/data/sdata_800C4938.sdata.o \
+	$(BUILD)/langimg/src/langimg/chunk_02a.o \
+	$(BUILD)/langimg/src/langimg/chunk_02b.o \
+	$(BUILD)/langimg/src/langimg/chunk_02c.o \
+	$(BUILD)/langimg/src/langimg/chunk_02d.o \
+	$(BUILD)/langimg/asm/langimg/data/sdata_800C4948.sdata.o \
+	$(BUILD)/langimg/src/langimg/chunk_03.o \
+	$(BUILD)/langimg/src/langimg/chunk_04.o \
+	$(BUILD)/langimg/src/langimg/chunk_05.o \
+	$(BUILD)/langimg/src/langimg/chunk_06.o \
+	$(BUILD)/langimg/src/langimg/chunk_07.o \
+	$(BUILD)/langimg/src/langimg/chunk_07b.o \
+	$(BUILD)/langimg/src/langimg/chunk_07c.o \
+	$(BUILD)/langimg/src/langimg/chunk_08.o \
+	$(BUILD)/langimg/src/langimg/chunk_09.o \
+	$(BUILD)/langimg/src/langimg/chunk_10.o \
+	$(BUILD)/langimg/src/langimg/chunk_11.o \
+	$(BUILD)/langimg/src/langimg/chunk_12.o \
+	$(BUILD)/langimg/src/langimg/chunk_12b.o \
+	$(BUILD)/langimg/src/langimg/chunk_12c.o \
+	$(BUILD)/langimg/src/langimg/chunk_13.o \
+	$(BUILD)/langimg/src/langimg/chunk_14.o \
+	$(BUILD)/langimg/asm/langimg/data/sdata_800C4D5C.sdata.o \
+	$(BUILD)/langimg/src/langimg/chunk_15.o \
+	$(BUILD)/langimg/src/langimg/chunk_16.o \
+	$(BUILD)/langimg/src/langimg/chunk_17.o \
+	$(BUILD)/langimg/src/langimg/chunk_18.o \
+	$(BUILD)/langimg/src/langimg/chunk_19.o \
+	$(BUILD)/langimg/src/langimg/chunk_20.o \
+	$(BUILD)/langimg/src/langimg/chunk_21.o \
+	$(BUILD)/langimg/src/langimg/chunk_22.o \
+	$(BUILD)/langimg/src/langimg/chunk_22b.o \
+	$(BUILD)/langimg/src/langimg/chunk_23.o \
+	$(BUILD)/langimg/src/langimg/chunk_24.o \
+	$(BUILD)/langimg/asm/langimg/data/sdata_800C56B0.sdata.o \
+	$(BUILD)/langimg/src/langimg/chunk_26.o \
+	$(BUILD)/langimg/asm/langimg/data/sdata_800C5868.sdata.o \
+	$(BUILD)/langimg/src/langimg/chunk_27.o \
+	$(BUILD)/langimg/asm/langimg/data/sdata_b.sdata.o \
+	$(BUILD)/langimg/src/langimg/chunk_27b.o \
+	$(BUILD)/langimg/src/langimg/chunk_28.o \
+	$(BUILD)/langimg/src/langimg/chunk_29.o \
+	$(BUILD)/langimg/asm/langimg/data/sdata_800C6488.sdata.o \
+	$(BUILD)/langimg/src/langimg/chunk_30.o \
+	$(BUILD)/langimg/src/langimg/chunk_31.o \
+	$(BUILD)/langimg/asm/langimg/data/sdata_800C6724.sdata.o \
+	$(BUILD)/langimg/src/langimg/chunk_32.o \
+	$(BUILD)/langimg/src/langimg/chunk_33.o \
+	$(BUILD)/langimg/asm/langimg/data/sdata_800C6804.sdata.o \
+	$(BUILD)/langimg/src/langimg/chunk_34.o \
+	$(BUILD)/langimg/src/langimg/chunk_35.o \
+	$(BUILD)/langimg/asm/langimg/data/sdata_800C690C.sdata.o \
+	$(BUILD)/langimg/src/langimg/chunk_36.o \
+	$(BUILD)/langimg/src/langimg/chunk_36b.o \
+	$(BUILD)/langimg/src/langimg/chunk_36c.o \
+	$(BUILD)/langimg/src/langimg/chunk_37.o \
+	$(BUILD)/langimg/src/langimg/chunk_38.o \
+	$(BUILD)/langimg/asm/langimg/data/sdata_800C75F4.sdata.o \
+	$(BUILD)/langimg/src/langimg/chunk_41.o \
+	$(BUILD)/langimg/src/langimg/chunk_42.o \
+	$(BUILD)/langimg/src/langimg/chunk_43.o \
+	$(BUILD)/langimg/src/langimg/chunk_44.o \
+	$(BUILD)/langimg/src/langimg/chunk_45.o \
+	$(BUILD)/langimg/src/langimg/chunk_45b.o \
+	$(BUILD)/langimg/src/langimg/chunk_45c.o \
+	$(BUILD)/langimg/src/langimg/chunk_46.o \
+	$(BUILD)/langimg/src/langimg/chunk_48.o \
+	$(BUILD)/langimg/asm/langimg/data/sdata_800C873C.sdata.o \
+	$(BUILD)/langimg/src/langimg/chunk_49.o \
+	$(BUILD)/langimg/src/langimg/chunk_49b.o \
+	$(BUILD)/langimg/src/langimg/chunk_50.o \
+	$(BUILD)/langimg/src/langimg/chunk_51.o \
+	$(BUILD)/langimg/asm/langimg/data/sdata_800C8874.sdata.o \
+	$(BUILD)/langimg/src/langimg/chunk_52.o \
+	$(BUILD)/langimg/src/langimg/chunk_52b.o \
+	$(BUILD)/langimg/src/langimg/chunk_53.o \
+	$(BUILD)/langimg/src/langimg/chunk_54.o \
+	$(BUILD)/langimg/src/langimg/chunk_54c.o \
+	$(BUILD)/langimg/src/langimg/chunk_54b.o \
+	$(BUILD)/langimg/src/langimg/chunk_55.o \
+	$(BUILD)/langimg/asm/langimg/data/sdata_800C89F4.sdata.o \
+	$(BUILD)/langimg/asm/langimg/data/sdata_800C8A7C.sdata.o \
+	$(BUILD)/langimg/src/langimg/chunk_56.o \
+	$(BUILD)/langimg/src/langimg/chunk_57.o \
+	$(BUILD)/langimg/src/langimg/chunk_58.o \
+	$(BUILD)/langimg/asm/langimg/data/sdata_800C8C0C.sdata.o \
+	$(BUILD)/langimg/src/langimg/chunk_59.o \
+	$(BUILD)/langimg/asm/langimg/data/sdata_800C8C68.sdata.o \
+	$(BUILD)/langimg/src/langimg/chunk_60.o \
+	$(BUILD)/langimg/src/langimg/chunk_60b.o \
+	$(BUILD)/langimg/src/langimg/chunk_60c.o \
+	$(BUILD)/langimg/src/langimg/chunk_61.o \
+	$(BUILD)/langimg/src/langimg/chunk_61b.o \
+	$(BUILD)/langimg/src/langimg/chunk_62.o \
+	$(BUILD)/langimg/src/langimg/chunk_63.o \
+	$(BUILD)/langimg/src/langimg/chunk_64.o \
+	$(BUILD)/langimg/src/langimg/chunk_65.o \
+	$(BUILD)/langimg/src/langimg/chunk_67.o \
+	$(BUILD)/langimg/asm/langimg/data/sdata_800C8DBC.sdata.o \
+	$(BUILD)/langimg/src/langimg/chunk_68.o \
+	$(BUILD)/langimg/asm/langimg/data/sdata_800C92C4.sdata.o \
+	$(BUILD)/langimg/src/langimg/chunk_69.o \
+	$(BUILD)/langimg/asm/langimg/data/sdata_800C9330.sdata.o \
+	$(BUILD)/langimg/src/langimg/chunk_70.o \
+	$(BUILD)/langimg/asm/langimg/data/sdata_800C9BF8.sdata.o \
+	$(BUILD)/langimg/src/langimg/chunk_71.o \
+	$(BUILD)/langimg/src/langimg/chunk_72.o \
+	$(BUILD)/langimg/src/langimg/chunk_72b.o \
+	$(BUILD)/langimg/src/langimg/chunk_72c.o \
+	$(BUILD)/langimg/src/langimg/chunk_73.o \
+	$(BUILD)/langimg/src/langimg/chunk_74.o \
+	$(BUILD)/langimg/asm/langimg/data/sdata_800C9F40.sdata.o \
+	$(BUILD)/langimg/lib/psyq/langimg/lib_00.o \
+	$(BUILD)/langimg/lib/psyq/langimg/lib_01.o \
+	$(BUILD)/langimg/lib/psyq/langimg/lib_02.o \
+	$(BUILD)/langimg/lib/psyq/langimg/lib_03.o \
+	$(BUILD)/langimg/lib/psyq/langimg/lib_04.o \
+	$(BUILD)/langimg/lib/psyq/langimg/lib_05.o \
+	$(BUILD)/langimg/lib/psyq/langimg/lib_06.o \
+	$(BUILD)/langimg/lib/psyq/langimg/lib_07.o \
+	$(BUILD)/langimg/asm/langimg/data/bss.bss.o
+# Its 16-byte header (tools/exe_header.py) ends with a word whose meaning
+# isn't known.
+langimg_WORD    := 0x0009F720
 
 # Objects are rebuilt when the compile flags change (NON_MATCHING=1 and back).
 FLAGS_STAMP := $(BUILD)/flags.txt
@@ -516,9 +653,9 @@ split: $(foreach t,$(TARGETS),$($(t)_SPLIT))
 
 # splat runs again when a target's config or symbols change, if the original
 # is in extracted/ (without it, the tracked outputs are used as they are, and
-# tools/chunks.py check reports them as out of date). It rewrites asm/ (and
-# langimg's linker/); commit what changes, with the stamp (asm/sces.stamp,
-# linker/langimg.stamp).
+# tools/chunks.py check reports them as out of date). It rewrites asm/;
+# commit what changes, with the stamp (asm/<target>.stamp). Its linker
+# scripts go to build/, where nothing uses them.
 define split_rule
 ifneq ($$(wildcard $$($(1)_ORIGINAL)),)
 $$($(1)_SPLIT): config/$(1).yaml config/$(1)/symbol_addrs.txt
@@ -528,8 +665,7 @@ endif
 endef
 $(foreach t,$(TARGETS),$(eval $(call split_rule,$(t))))
 
-# The ELF rules read their object lists from the linker scripts, so the
-# scripts are (re)generated first and the build runs in a second make.
+# splat runs first (it rewrites asm/), then the build in a second make.
 compare: split
 	$(MAKE) build
 	sha1sum -c config/checksums.sha1
@@ -556,8 +692,6 @@ sdk: compare
 shift: build
 	CROSS=$(CROSS) $(PYTHON) tools/shift_test.py
 
-# The whole build, splat's linker scripts included, so the next make
-# re-splits.
 clean:
 	rm -rf $(BUILD)
 
@@ -565,21 +699,19 @@ clean:
 # tools/chunks.py read them) and the objects make sdk links again.
 .SECONDARY:
 
-# SCES_030.37: the objects in link order, with ld's default script (see
-# sces_OBJECTS).
+# Each executable: the objects in link order, with ld's default script (see
+# sces_OBJECTS). -N keeps .data right after .rodata (no page alignment).
+$(BUILD)/langimg.elf: $(langimg_OBJECTS)
+	$(LD) -EL -N -Ttext=$(langimg_LOAD) -e $(langimg_ENTRY) --no-warn-rwx-segments -Map $(@:.elf=.map) -o $@ $(langimg_OBJECTS)
+
 $(BUILD)/sces.elf: $(sces_OBJECTS)
 	$(LD) -EL -N -Ttext=$(sces_LOAD) -e $(sces_ENTRY) --no-warn-rwx-segments -Map $(@:.elf=.map) -o $@ $(sces_OBJECTS)
 
-# LANGIMG.DAT's ELF links whatever objects splat's linker script lists; it is
-# re-evaluated after the script is (re)generated.
-.SECONDEXPANSION:
-$(BUILD)/langimg.elf: linker/langimg.ld $$(call ld_objects,linker/langimg.ld)
-	$(LD) $(LDFLAGS) -e $(langimg_ENTRY) -Map $(BUILD)/langimg.map -T $< $(addprefix -T ,$(wildcard linker/langimg/undefined_syms_manual.txt)) -o $@
-
 # LANGIMG.DAT: the 16-byte header, written from the ELF (it isn't linked),
-# then the image (splat's .main) in whole 2 KB sectors.
+# then the image: what ld loads (.text, .rodata, .data, .sdata), in whole
+# 2 KB sectors.
 $(BUILD)/langimg.bin: $(BUILD)/langimg.elf tools/exe_header.py
-	$(OBJCOPY) -O binary -j .main $< $(@:.bin=.img)
+	$(OBJCOPY) -O binary -j .text -j .rodata -j .data -j .sdata $< $(@:.bin=.img)
 	$(PYTHON) tools/exe_header.py dat $< $(@:.bin=.img) $@ --word $(langimg_WORD)
 
 # SCES_030.37: the PS-X EXE header, written from the ELF (it isn't linked),

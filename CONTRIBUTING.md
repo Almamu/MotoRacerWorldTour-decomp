@@ -97,7 +97,7 @@ every PR, from clean:
 make clean && make
 make NON_MATCHING=1 build    # parked C has to keep building and linking
 tools/format.py --check      # clang-format (tools/format.py fixes it)
-tools/chunks.py check        # every INCLUDE_ASM has its .s, no stale .s, linker/ up to date
+tools/chunks.py check        # every INCLUDE_ASM has its .s, no stale .s, asm/ up to date
 tools/chunks.py status
 ```
 
@@ -143,7 +143,7 @@ no secrets and no copy of the game:
 Don't merge a PR with a red check (GitHub can't enforce it on this
 private repository's plan, so it's on the reviewer). Changes to `config/<target>.yaml` or the
 symbols need a re-split with your copy of the game (docs/decomp.md);
-`tools/chunks.py check` fails until the regenerated `asm/` and `linker/`
+`tools/chunks.py check` fails until the regenerated `asm/` and its stamp
 are committed.
 
 ## Opening the PR
