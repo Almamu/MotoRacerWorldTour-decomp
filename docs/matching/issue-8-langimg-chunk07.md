@@ -1173,3 +1173,19 @@ original has the load in `$v1` and the result in `$a0`, so its load had
 the higher priority or the result skipped `$v1`. The `MULSHIFT` in a
 variable before the load (`int t = MULSHIFT(...); h = d->m_b[0] + t;`)
 in the first arm, the second or both: 74-79 (the globals all move).
+
+## Group D84: `ParticlesDraw` (45 aligned, unchanged)
+
+Tries on the heights. None kept.
+
+- The original's `h` is in `$v1` in both arms (the load's register, by
+  preference: `addu $v1, $v1, $a0`), and the scaled product's `mflo`
+  goes into it too. Ours has `h` in `$a2`. In the second arm that moves
+  the `MULSHIFT`'s temporaries off the original's `$a2`/`$a0`.
+- The sum's operands swapped (`MULSHIFT(...) + d->m_b[0]`): first arm
+  79, both arms 80. The second arm's sum in one statement (`h =
+  d->m_b[1] + MULSHIFT(...)`, the first arm's form): 74.
+- The load pinned to `$v1` in a block of its own (`register int hl
+  asm("$3") = d->m_b[0]; h = hl + MULSHIFT(...)`): 85 in the second
+  arm, 197-198 in the first or both (the colour is pinned to `$3` as
+  well).
