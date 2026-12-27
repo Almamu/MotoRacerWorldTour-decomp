@@ -71,7 +71,6 @@ extern Snd25 *D_800C9EE4;
 #define VCALL1V(o, i, a) \
     (((void (*)(void *, int))(o)->m_vtable[i].m_func)((char *)(o) + (o)->m_vtable[i].m_delta, a))
 
-extern int D_800CAE6C;
 void __builtin_delete(void *p);
 
 extern char gEndMenuName[]; // chunk_21's
@@ -824,15 +823,6 @@ struct Result24 {
     ResultLine24 m_lines[6];
 };
 // Names copied whole to the stack
-struct Str9_24 {
-    int m_00;
-    int m_04;
-    char m_08;
-};
-struct Str8_24 {
-    int m_00;
-    int m_04;
-};
 struct Pair24 {
     s8 m_00[8];
 };
@@ -2303,124 +2293,6 @@ void CModuleKeepDelete(CModuleKeep *k, int flags) {
     CModuleDelete(k, flags);
 }
 
-ModuleRunner *ModuleRunnerInit(ModuleRunner *o) {
-    ModuleMsg *t = o->m_msgs;
-    int i = 7;
-
-    do {
-        ModuleMsgInit(t);
-        t++;
-    } while (--i != -1);
-    ModuleSlotsInit(&o->m_slots);
-    o->m_2A4 = -1;
-    o->m_2A8 = -1;
-    o->m_2AC = -1;
-    o->m_2B0 = -1;
-    o->m_2A0 = 0;
-    o->m_list = 0;
-    o->m_29C = 0;
-    return o;
-}
-
-void ModuleRunnerDelete(ModuleRunner *o, int flags) {
-    ModuleRunnerRemoveKind(o, 0x13);
-    ModuleSlotsDelete(&o->m_slots, 2);
-    if (flags & 1) {
-        __builtin_delete(o);
-    }
-}
-
-/* The timer ticked, and the frame's time and the first kept. */
-void ModuleRunnerTick(ModuleRunner *o, int a) {
-    int t;
-
-    if (a) {
-        TimerStart((Timer *)&gTimerSmall);
-    } else {
-        TimerUpdate((Timer *)&gTimerSmall);
-    }
-    t = o->m_2AC;
-    o->m_2A8 = t;
-    o->m_2AC = gTimerNow.m_t;
-    if (t == -1) {
-        o->m_2A8 = o->m_2AC;
-    }
-    o->m_2A4 = o->m_2AC - o->m_2A8;
-    if (o->m_2B0 == -1) {
-        o->m_2B0 = o->m_2AC;
-    }
-}
-
-ModuleMsg *ModuleMsgInit(ModuleMsg *t) {
-    t->m_24 = 0;
-    t->m_00 = 1;
-    return t;
-}
-
-/* The first free item of eight, set up: its values by its kind follow. */
-ModuleMsg *ModuleRunnerPost(ModuleMsg *p, int a, int b, int kind, ...) {
-    ModuleMsg *t = 0;
-    va_list ap;
-    int i = 0;
-    int x;
-
-    while (!t) {
-        if (i >= 8) {
-            break;
-        }
-        if (p->m_00 == 1) {
-            t = p;
-        }
-        p++;
-        i++;
-    }
-    va_start(ap, kind);
-    if (t) {
-        t->m_00 = 0;
-        t->m_0C = kind;
-        t->m_04 = b;
-        t->m_10 = a;
-        t->m_08 = gTimerNow.m_t;
-        switch (kind) {
-        case 0:
-            break;
-        case 1:
-            t->m_14 = (CModule *)va_arg(ap, int);
-            break;
-        case 2:
-            t->m_18 = va_arg(ap, int);
-            t->m_1C = va_arg(ap, int);
-            t->m_20 = (int *)va_arg(ap, int);
-            t->m_24 = va_arg(ap, int);
-            break;
-        case 3:
-        case 4:
-        case 5:
-            t->m_14 = (CModule *)va_arg(ap, int);
-            t->m_20 = (int *)va_arg(ap, int);
-            break;
-        case 8:
-            t->m_28 = (ModuleSlotsOwner *)va_arg(ap, int);
-            t->m_2C = 0;
-            if (t->m_28) {
-                int *q = t->m_30;
-
-            more:
-                x = va_arg(ap, int);
-                if (x) {
-                    *(int *)((char *)q + (t->m_2C++ << 2)) = x;
-                    goto more;
-                }
-            }
-            break;
-        }
-    }
-    return t;
-}
-
-// The word after its jump table, the end of this file's .rodata
-extern "C" const int D_800B74B0 __attribute__((section(".rodata"))) = 0;
-
 // An empty string after the others, which nothing reads (splat joins it to D_800C53D4)
 char D_800C53E4[] = "";
 
@@ -2486,3 +2358,14 @@ ModuleVtEntry gCModuleKeepVtable[25] = {
 };
 #undef VT24
 // clang-format on
+
+/* The .sbss of the game menu's file (0x800CAB68-0x800CABC0; docs/data_map.md,
+ * ".bss"), in this order, under names of their own so the order is theirs:
+ * gTrackVis (which chunk_29 and chunk_33 read), a 63-byte buffer and the byte
+ * after it (func_8004009C), and two words (CModuleGameMenuFrame). */
+extern "C" {
+int gTrackVis_def[4] asm("gTrackVis");
+char D_800CAB78_def[0x3F] asm("D_800CAB78");
+char D_800CABB7_def asm("D_800CABB7");
+int D_800CABB8_def[2] asm("D_800CABB8");
+}
