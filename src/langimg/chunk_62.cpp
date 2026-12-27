@@ -849,6 +849,8 @@ void AnimSetModel(Anim *o, AnimModel *m) {
 #define GTE_AVSZ3_W() __asm__ volatile("nop\n\tnop\n\t.word 0x4B58002D")
 #define GTE_NCLIP_W() __asm__ volatile("nop\n\tnop\n\t.word 0x4B400006")
 #define GTE_RTPT_N() __asm__ volatile(".word 0x4A280030")
+// rtpt after one nop, as chunk_07b's GTE_RTPT_1: AnimDrawKind0's channel faces
+#define GTE_RTPT_1() __asm__ volatile("nop\n\t.word 0x4A280030")
 #define ADD_PRIM62(ot, p) \
     ({ \
         u32 _l, _p; \
@@ -955,11 +957,11 @@ static inline void Tr62(Vector3 *v) {
  * remaining points projected there, and last the model's own faces from
  * those.
  *
- * NON_MATCHING: 791 instructions as the original's, 100 differ aligned: the
- * saved registers, the frame, the spills and the whole top block (the packet
- * table's 0x200 included) are the original's; left are the channel face
- * loop's temporaries (ms, z, f) and the model face loop's hoisted constants
- * and address order. */
+ * NON_MATCHING: 790 instructions (the original's 791), 76 differ aligned: the
+ * saved registers, the frame, the spills, the whole top block and the channel
+ * face loop's head and triangle arm's schedule are the original's; left are
+ * the triangle arm's z/ms registers, the quad arm's schedule, the point
+ * block and the model face loop's hoisted constants and address order. */
 // Group X2: a declared Anim *const (251 -> 249 aligned).
 // Group D71c: nch reused for the faces, cnt's two dos, the GTE reads and
 // writes at the top in plain order (249 -> 170 aligned); the clamps on a copy
@@ -974,6 +976,9 @@ static inline void Tr62(Vector3 *v) {
 // (104 -> 102).
 // Group D89: ln, d and sh unpinned, a barrier after ln's ctc2 and two
 // KEEP_LIVE(mm)s (102 -> 100; the 0x200 in the original's place).
+// Group D91: rtpt after one nop with the flags read after it (ff kept live),
+// one face pointer for both face loops, the triangle arm's q copy and loads,
+// the bias and second flag per arm (100 -> 76 aligned).
 void AnimDrawKind0(Anim *const a, MATRIX *m) {
     int zsf3, zsf4;
     AnimChannel *chans;
@@ -993,6 +998,10 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
     // barrier after GTE_CTC2(ln, 30) and the KEEP_LIVEs on mm below
     int ln;
     int d;
+    // D91: one face pointer for the channels' faces and the model's, as the
+    // original's (one pseudo with a long life, so it is allocated after the
+    // loop's temporaries and takes $t0 for both; one per loop took $v1)
+    AnimFace *f;
     // D80: pinned. Global alloc ranks scale (3 references) over size (2), the
     // two swapped in $t1/$t2 (113 -> 107)
     register int size asm("$9");
@@ -1130,7 +1139,6 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
             // D80b: an int, so the mask test is the original's `and $v0, $a0, $v1`
             int fl = c->m_flags;
             int nf;
-            AnimFace *f;
             u32 w0, w1;
 
             if (fl & 0x30) {
@@ -1151,7 +1159,7 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
                 u32 i2 = w1 & 0xFFFF;
                 u32 i3;
                 int ff;
-                int flag, ms, z, b, fz;
+                int flag, ms, z;
                 u_long *q;
 
                 // D71d: nf's weighted references raised (13 to 25) over the two
@@ -1167,9 +1175,11 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
                 GTE_LWC2(4, 0, pts + i2);
                 GTE_LWC2(5, 4, pts + i2);
                 i3 = w1 >> 16;
-                ff = f->m_flags;
-                GTE_RTPT();
+                // D91: rtpt after one nop, and the flags read after it between the
+                // next face's two words, as the original's (with KEEP_LIVE(ff) below)
+                GTE_RTPT_1();
                 w0 = f[1].m_00;
+                ff = f->m_flags;
                 w1 = f[1].m_04;
                 if (ff & 0x40000) {
                     GTE_SWC2(12, 0, proj + i0);
@@ -1185,15 +1195,19 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
                 }
                 GTE_CFC2(flag, 31);
                 if (i3 == 0xFFFF) {
+                    // D91: the bias and the second flag a pair per arm: block-local, the
+                    // flag tried over the add before it takes the original's $v1
+                    int b, fz;
+
                     if (flag & 0x7E038000) {
                         continue;
                     }
                     GTE_NCLIP();
-                    do {
-                        p[1] = colw | 0x24000000;
-                    } while (0);
-                    GTE_MFC2(ms, 24);
+                    // D91: q copied before the mfc2, as the original's (in the
+                    // lw's delay, not the branch's)
+                    p[1] = colw | 0x24000000;
                     q = p;
+                    GTE_MFC2(ms, 24);
                     if (ms <= 0) {
                         continue;
                     }
@@ -1202,16 +1216,25 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
                     GTE_SWC2(14, 24, q);
                     p[0] = 0x07000000;
                     GTE_AVSZ3();
-                    p[3] = f->m_uv0Clut + col;
-                    p[5] = f->m_uv1Page;
-                    ((u16 *)p)[14] = f->m_uv23;
-                    b = (ff << 19) & 0xC0000000;
+                    // D91: the three words loaded before the stores, and the depth's
+                    // bias after its mfc2, as the model's faces below
+                    {
+                        int e0 = f->m_uv0Clut;
+                        int e1 = f->m_uv1Page;
+                        u16 e2 = f->m_uv23;
+
+                        e0 += col;
+                        p[3] = e0;
+                        p[5] = e1;
+                        ((u16 *)p)[14] = e2;
+                    }
                     GTE_MFC2(z, 7);
+                    b = (ff << 19) & 0xC0000000;
                     b >>= 27;
+                    z += b;
                     // D71d: the second flag read in a variable of its own (the
                     // original's $v1, flag stays $a1), here and in the quad arm
                     GTE_CFC2(fz, 31);
-                    z += b;
                     if (!(fz & 0x12)) {
                         z -= sub.m_10;
                         if (!(z & 0x200)) {
@@ -1228,6 +1251,7 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
                     }
                 } else {
                     int f2;
+                    int b, fz;
 
                     GTE_NCLIP();
                     p[1] = colw | 0x2C000000;
@@ -1283,6 +1307,11 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
                         }
                     }
                 }
+                // D91: a workaround. ff kept live to the face's end: its priority
+                // (24 references over 75 insns) went over the packet's 0x24 giv
+                // (12500) once its load moved after the rtpt, and the two swapped
+                // in $a2/$a3 (164 aligned without)
+                KEEP_LIVE(ff);
                 // D71c: the do raises cnt's weighted references (12 to 16) over the
                 // channel pointer's, so cnt takes $t8 and the pointer is spilled (0x50)
                 do {
@@ -1347,7 +1376,6 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
     }
     {
         AnimModel *mo = a->m_model;
-        AnimFace *f;
 
         // D71c: the channel count reused for the faces, as the original's $s4
         nch = mo->m_faceCount;
