@@ -262,14 +262,33 @@ chunk_27's (`CModuleMenuStart`'s fourteen strings at 0x800C5994).
   `extern int x[];` can simply be completed (chunk_65's `gSubdiv*`).
 - **Who defines a global** is told by where it sits, not by who reads it:
   the data between two of a chunk's own is that file's too. lib/sound's
-  engine globals (0x800C46F0-0x800C48E0, read by chunks 00, 00b and 01 in
+  engine globals (0x800C46F0-0x800C48D0, read by chunks 00, 00b and 01 in
   no order) are chunk_00's; chunk_02b's and chunk_02d's words are chunk_02d's
   (one file, docs/matching/issue-3-langimg-chunk02.md); the fonts' table
   `gFontTable`, between chunk_55's font settings, is chunk_55's.
+- **Four colours mark where a file's data starts.** The words `0xFF4040,
+  0x4040FF, 0x40FF40, 0xA0A0A0` appear eight times in the small data
+  (0x800C48D0, 0x800C5E18, 0x800C675C, 0x800C6AB8, 0x800C6AE0,
+  0x800C7F94, 0x800C8D0C, 0x800C8D44) and nothing reads them: a header's
+  `static` table, which GCC 2.91 writes out even unused, where it's
+  defined, so before anything of the file's own (chunk_62's test: an
+  unused static emitted in place). Each copy is the start of an object:
+  what precedes it is the previous file's (its last globals, then its
+  vtables, as GCC writes those at the end). So chunk_01's data starts at
+  0x800C48D0 (the colours, then its strings), chunk_38's at 0x800C6AE0
+  (its name, `D_800C6AD4`, ends chunk_37's); each defines `static int
+  sColours[4]` first. The others say the same for files not yet split
+  so: chunk_46's run starts at 0x800C7F90 with `gSceneSoundPlayer`, which
+  by the colours at 0x800C7F94 is the last global of the file before
+  (chunk_45c's, whose run ends there); chunk_60's `D_800C8D0C` is the
+  colours, so the next file starts there; `gRace` (0x800C5E14) is the last global of
+  its file; one starts at 0x800C675C (chunk_32's word after it); and
+  0x800C8D44 starts a file that holds chunk_66's `gRndSplitLength`,
+  chunk_65's tables and chunk_66's `gScreen` and `gVrm` (so chunks 65 and
+  66 look like one file, though they're built with different flags).
 - **A name inside a global** (`gFontColourG`, `gFontColour`'s second byte,
   read alone through `$gp`) can't be defined in C beside the word: it's a
-  second name in `linker/langimg/undefined_syms_manual.txt`
-  (`gFontColourG = gFontColour + 1;`).
+  second name, `SECOND_NAME("gFontColourG", "gFontColour + 1")` (match.h).
 - **A table of function pointers** (chunk_53's drawers) is `void *x[] =
   {(void *)func_8007A6C4, ...}`, the functions declared `extern "C"` where
   the file doesn't already.
@@ -575,7 +594,10 @@ INCLUDE_ASM dependencies come from `as`, and chunk_51's
    (0x800BC700 to 0x800C9F48) has to be in `.sdata` input sections: the
    data disassembly split at 0x800BC700 (today 0x800BC700 falls inside
    `src/langimg/globals.c`'s data, 0x800B8788 to 0x800BCF5C, so its
-   variables from 0x800BC700 on go in `.sdata`), and the chunks whose data
+   variables from 0x800BC700 on go in `.sdata`; but 0x800BC700 is inside
+   one of them, `gTanTable` (0x800BA884 to 0x800BC884), so that's only
+   possible with the table cut in two, its last 0x184 bytes a second array
+   in `.sdata`: a sign the original wasn't linked this way), and the chunks whose data
    sits in the small data (from 0x800C46F0: chunk_00, chunk_01, chunk_02,
    chunk_04, ...) writing all of it as `.sdata` instead of `.data`
    (maspsx_plus.py's `--sdata-as-data` does the opposite now). `.sbss`, if
