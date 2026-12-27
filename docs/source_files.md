@@ -59,13 +59,142 @@ All run from the repo root in the devshell, on a build:
   defined again is renamed); `prune DST` drops each part's declarations
   nothing uses (`tools/srcprune.py`, on any line range).
 
+## One command line
+
+The original was most likely built from a makefile with one command line for
+the game's code, and few exceptions. Every source of the game (and the sound
+engine's, `lib/sound`) was built under candidate project-wide flag sets with
+`tools/flagtest.py` (GCC 2.91.66, `-O2`, the file's `-G`, split addresses but
+where the set says otherwise), and compared with the normal build: "yes" is
+the same object (code and data), a number the functions whose code differs
+("data": the `.sdata`, `.rodata` or `.sbss` differ, `-fwritable-strings`
+moving the strings). M is `-fmove-all-movables`, W `-fwritable-strings`; the
+columns with a `+` are M W and that flag.
+
+Every source matches with GCC 2.91.66; 2.95.2 doesn't fit (chunk_02, 02a and
+02d, tried again with it: every function of chunk_02, 8 of chunk_02a's 18 and
+29 of chunk_02d's 39 differ). The game's compiler is 2.91.66 throughout, as
+is the boot executable's.
+
+The result, the Makefile's defaults (`langimg_CFLAGS`, `langimg_G0_CFLAGS`):
+
+- **`-O2 -G8 -fmove-all-movables -fwritable-strings`**, split addresses:
+  the game's code. M W matches 56 of the 71 sources; with fewer flags a
+  source gives the same code only when it has no loop invariant or string
+  the flag moves (19 match with none).
+- **`-O2 -G0 -fmove-all-movables`**: the `-G0` files (the rumble's, the game
+  state's, the CD reader's, the memory card's, the timer's), a second command
+  line. All but two match it, and W changes the strings of four of them
+  (chunk_71b, 72b, 72d, 73): their literals are `.rodata`, not data.
+- The sound engine (`lib/sound`), a library of its own: the game's flags and
+  `-G1024` to cc1 (maspsx keeps `-G8`, its handles' file `-G0`), with which
+  both its sources match split. The CD audio library (`lib/cdaudio`) keeps
+  its own (none).
+
+What's left, each a `<chunk>_CFLAGS` line on top of the default:
+
+| Source | Its flags | Why |
+| --- | --- | --- |
+| chunk_02a, chunk_02d (the Cobjet file) | `-mno-split-addresses` | `CobjetAnglesClear`, `CobjetAnglesCached`, `CobjetDrawTree` change split; the file's middle, chunk_02c, matches split but not yet unsplit (below) |
+| chunk_22b (`SceneBindPages`) | `-fno-gcse` | part of the scene's file, chunk_18 (below) |
+| chunk_36b (`func_80059CD4`) | `-fno-gcse` | chunk_34 to 36c's files aren't bounded yet |
+| chunk_45b (the eased value) | `-fno-gcse` | `func_8006BBC4` changes with GCSE; a file of three functions |
+| chunk_54c (the drawing code's tail) | `-fno-gcse -mno-split-addresses` | part of chunk_52a's file (below) |
+| chunk_61 (`func_8008BCB0`) | `-fno-expensive-optimizations` | part of the views' file with chunk_60b and 61b (below) |
+| chunk_71 (`RecordTableInsert`, `RecordTableSetOne`, `DbLoad`) | `-fno-cse-follow-jumps` | the end of the card pages' file, chunk_70b (below) |
+| chunk_52 (the display, `-G0`) | `-fexceptions`, no M | `DisplayInit`'s cleanup; `DisplayDrawAreas` and `DisplayDrawArea` change with M |
+| chunk_72b (the memory card's glyph, `-G0`) | `-fno-cse-follow-jumps -fno-cse-skip-blocks` | the rest of the card's file (chunk_72c, 73) changes with them |
+
+And two settings of maspsx's that aren't the compiler's: the memory card's
+file (chunk_72b, 72c, 73) has ASPSX's division checks where the rest of the
+game has none (`--div-no-checks`), and chunk_33's and 73's jump tables are
+aligned by hand (their `.rodata` starts 4 bytes off 8). Each file's
+`--small-externs` (the externs it reaches through `$gp`, `langimg.<chunk>_SMALL`)
+is per file too: ASPSX learnt a symbol's size as it went, and one list for the
+whole game changes 35 objects.
+
+The survey (`tools/flagtest.py` on every source):
+
+| File | none | M | W | M W | +`-fno-gcse` | +`-mno-split-addresses` | +`-fno-expensive-optimizations` | +`-fno-cse-follow-jumps` | +`-G1024` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| lib/sound chunk_00 | 30 | 30 | 30 | 30 | 27 | 30 | 31 | 30 | yes |
+| lib/sound chunk_01 (-G0) | 5 + data | 5 + data | 5 | 5 | 31 | yes | 31 | 5 | yes |
+| chunk_02 | 3 | yes | 3 | yes | 2 | 1 | 1 | yes | yes |
+| chunk_02a | 1 | 1 | 1 | 1 | 7 | yes | 1 | 1 | yes |
+| chunk_02c | yes | yes | yes | yes | yes | 1 | yes | yes | yes |
+| chunk_02d | 2 | 2 | 2 | 2 | 28 | yes | 4 | 25 | 1 |
+| chunk_03 | 53 | yes | 53 | yes | 54 | 52 + data | 57 + data | 27 | yes |
+| chunk_07 | 19 | yes | 19 | yes | 19 | 1 | 9 | yes | yes |
+| chunk_08 | yes | yes | yes | yes | 3 | 1 | 3 | 3 | yes |
+| chunk_09 | 67 + data | 3 + data | 67 + data | yes | 63 + data | 15 | 75 + data | 65 + data | yes |
+| chunk_17b | 6 | yes | 6 | yes | 9 | 6 | 10 | 9 | yes |
+| chunk_18 | 72 + data | 4 + data | 72 + data | yes | 72 + data | 64 + data | 44 + data | 72 + data | 16 + data |
+| chunk_22b | 1 + data | 1 + data | 1 | 1 | yes | 1 | 1 | 1 | 1 |
+| chunk_23 | 2 + data | 2 + data | yes | yes | 5 | 5 | yes | yes | yes |
+| chunk_24 | 19 + data | 8 + data | 15 | yes | 19 | 33 | 9 | 18 | 26 |
+| chunk_26 | yes | yes | yes | yes | 13 | 14 + data | yes | yes | yes |
+| chunk_27 | 3 + data | 3 + data | 1 | yes | 9 | 13 | 1 | yes | 12 |
+| chunk_27a | 4 | yes | 4 | yes | 9 | 1 | 11 | yes | yes |
+| chunk_29 | 2 + data | 1 + data | 1 | yes | 13 + data | 15 + data | 12 + data | 10 + data | 1 |
+| chunk_30 | 1 | yes | 1 | yes | 19 + data | 7 + data | 6 | 1 | yes |
+| chunk_31 | 18 + data | yes | 18 + data | yes | 18 + data | 17 + data | 3 | 15 + data | yes |
+| chunk_32 | 7 | yes | 7 | yes | 11 + data | 11 + data | 8 | 2 | yes |
+| chunk_33 | 7 + data | 2 + data | 6 + data | yes | 12 + data | 16 + data | 1 | yes | yes |
+| chunk_34 | 7 | yes | 7 | yes | 8 | 8 | 7 | 8 | yes |
+| chunk_35 | 10 + data | 3 + data | 9 + data | yes | 11 + data | 4 + data | 2 | 4 | yes |
+| chunk_36 | yes | yes | yes | yes | 3 | 3 | 3 | 1 | yes |
+| chunk_36b | 1 | 1 | 1 | 1 | yes | 1 | 1 | 1 | 1 |
+| chunk_36c | 10 + data | yes | 10 + data | yes | 15 + data | 16 + data | 16 + data | 15 + data | 1 |
+| chunk_37b | 6 + data | 1 + data | 6 | yes | 5 | 5 | 3 | 5 | 1 |
+| chunk_38 | 33 + data | 1 + data | 33 | yes | 45 + data | 41 + data | 42 | 17 | 1 |
+| chunk_41 | 3 + data | yes | 3 + data | yes | yes | 3 + data | 7 + data | yes | yes |
+| chunk_42 | 12 + data | yes | 12 + data | yes | 16 + data | 13 + data | 15 + data | 16 + data | yes |
+| chunk_44 | yes | yes | yes | yes | yes | yes | 1 | yes | yes |
+| chunk_44b (-G0) | yes | yes | yes | yes | 2 | 5 | yes | yes | 5 + data |
+| chunk_45b | 1 | 1 | 1 | 1 | yes | 1 | 1 | 1 | 1 |
+| chunk_45c | 2 + data | 2 + data | yes | yes | 35 | 35 | 31 | 1 | yes |
+| chunk_46 | data | data | yes | yes | 11 | 16 | 13 | 7 | yes |
+| chunk_46b | 1 | yes | 1 | yes | 6 | 5 | 6 | yes | yes |
+| chunk_48 | 19 + data | yes | 19 + data | yes | 19 + data | 16 + data | 9 | 20 + data | yes |
+| chunk_51 | yes | yes | yes | yes | 12 | yes | 19 | yes | yes |
+| chunk_52 (-G0) | 10 | 10 | 10 | 10 | 10 | 13 | 10 | 10 | 11 + data |
+| chunk_52a | 22 | yes | 22 | yes | 9 | 23 | 20 | 1 | yes |
+| chunk_54c | 11 | 11 | 11 | 11 | 2 | 11 | 11 | 11 | 11 |
+| chunk_55 | 16 | yes | 16 | yes | 16 | 13 | 16 | yes | yes |
+| chunk_56 | 7 + data | 1 + data | 7 | yes | 25 + data | 20 + data | 5 | 18 | 1 |
+| chunk_57 | 14 + data | 4 + data | 12 + data | yes | 21 + data | 22 + data | 22 + data | 13 + data | 5 + data |
+| chunk_58 | 27 + data | yes | 27 + data | yes | 22 + data | 20 + data | 23 + data | yes | 1 |
+| chunk_60b | 2 + data | data | 2 | yes | 21 | yes | 15 | yes | yes |
+| chunk_61 | 1 | 1 | 1 | 1 | 2 | 1 | yes | 1 | 1 |
+| chunk_61b | yes | yes | yes | yes | 2 | yes | 1 | yes | yes |
+| chunk_61c | 7 | yes | 7 | yes | yes | yes | 6 | yes | yes |
+| chunk_62 | 30 | yes | 30 | yes | 23 | 30 | 31 | 11 | yes |
+| chunk_65 | 46 + data | yes | 46 + data | yes | 46 + data | 47 + data | 49 + data | 36 | 1 |
+| chunk_67 | yes | yes | yes | yes | 21 + data | 24 + data | 23 | 21 + data | yes |
+| chunk_68b | 9 + data | 1 + data | 9 | yes | 9 | 10 | 7 | 9 | yes |
+| chunk_69 | 6 + data | 6 + data | yes | yes | 26 + data | 29 + data | 27 + data | 6 | 27 + data |
+| chunk_70b | yes | yes | yes | yes | 2 + data | 35 + data | 21 + data | 34 + data | yes |
+| chunk_71 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | yes | 2 |
+| chunk_71b (-G0) | yes | yes | 2 + data | 2 + data | 2 + data | 21 + data | 19 + data | 2 + data | 36 + data |
+| chunk_72 | yes | yes | yes | yes | yes | 4 | yes | yes | yes |
+| chunk_72b (-G0) | 1 | 1 | 1 + data | 1 + data | 1 + data | 1 + data | 1 + data | 1 + data | 1 + data |
+| chunk_72c (-G0) | yes | yes | yes | yes | 2 + data | 17 + data | 2 + data | 2 + data | yes |
+| chunk_72d (-G0) | 5 | yes | 5 + data | 1 + data | 2 + data | 10 + data | 2 + data | 1 + data | 14 + data |
+| chunk_72e | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| chunk_73 (-G0) | yes | yes | 1 + data | 1 + data | 11 + data | 15 + data | 13 + data | 11 + data | 17 + data |
+| chunk_74 | yes | yes | yes | yes | 1 | yes | yes | 1 | yes |
+| chunk_74b (-G0) | yes | yes | yes | yes | 1 | 8 | 1 | yes | 11 + data |
+| chunk_74c (-G0) | 16 | yes | 16 | yes | 1 | 16 | 11 | 1 | 29 + data |
+| canim | 21 | yes | 21 | yes | 23 | 25 | 18 | 23 | yes |
+| cockpit | yes | yes | yes | yes | 3 | 7 | 5 | 6 | yes |
+| hud | yes | yes | yes | yes | 22 | 32 | 36 | yes | yes |
+| matches (of 71) | 19 | 42 | 21 | 56 | 9 | 10 | 8 | 23 | 44 |
+
 ## langimg, from chunk_00 to chunk_36c
 
-Every game chunk here is GCC 2.91.66, and most match with
-`-fmove-all-movables -fwritable-strings` and split addresses (a chunk built
-with fewer flags gives the same code with them: it has no loop or literal the
-flag changes), which is what a merged file is built with. A part that needs
-other flags is a separate object: `-mno-split-addresses` (chunk_02b, 02d),
+Every game chunk here is GCC 2.91.66, built with the game's flags ("One
+command line" above). A part that needs
+other flags is a separate object: `-mno-split-addresses` (chunk_02a, 02d),
 `-fno-gcse` (22b, 36b). A file's code reads its own
 literals and tables (tools: the functions reading each data address, from
 the linked ELF's `lui` pairs and `$gp` offsets), and a `.rodata` run used by

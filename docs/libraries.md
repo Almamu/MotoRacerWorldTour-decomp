@@ -7,7 +7,7 @@ code stays in `src/`.
 
 | Library | What | Where | Compiler and flags |
 |---|---|---|---|
-| [`lib/sound/`](../lib/sound) | The game's sound engine: SPU voices, VAB banks, reverb, sound slots; and the 3D sounds' emitters and listeners | `LANGIMG.DAT` 0x80011820-0x80014CB8 (chunk_00 to chunk_00d, chunk_01) | GCC 2.91.66, `-mno-split-addresses`, cc1 with `-G1024` (maspsx `-G8`), `-fmove-all-movables`, divisions without checks; chunk_00b with split addresses, chunk_01 with `-G0` |
+| [`lib/sound/`](../lib/sound) | The game's sound engine: SPU voices, VAB banks, reverb, sound slots; and the 3D sounds' emitters and listeners | `LANGIMG.DAT` 0x80011820-0x80014CB8 (chunk_00 to chunk_00d, chunk_01) | GCC 2.91.66, the game's flags (`-fmove-all-movables -fwritable-strings`, split addresses), cc1 with `-G1024` (maspsx `-G8`), divisions without checks; chunk_01 with `-G0` |
 | [`lib/cdaudio/`](../lib/cdaudio) | The game's CD audio: music tracks from the disc, fades, the drive's callback | `LANGIMG.DAT` 0x80014CB8-0x80015798 (chunk_01b) | GCC 2.91.66, `-G0`, split addresses, divisions with checks |
 | [`lib/psyq/`](../lib/psyq) | Sony's PsyQ runtime libraries, from the startup code on | `LANGIMG.DAT` 0x800A7084-0x800B71D8 (lib_00-lib_07), `SCES_030.37` 0x80136B4C-0x8014C224 (lib_00-lib_10) | Sony's objects where a release has them (`make sdk`); the rest is asm, or C built with Sony's GNU toolchain (cygnus-2.7.2-970404 and binutils 2.8's as, "Modules in C" below); the developers' pad layer among them with GCC 2.91.66 in the game and GCC 2.8.1 in the boot executable ("input" below), the heap with GCC 2.8.1's cc1 (its largest free block with 2.95.2's) |
 
@@ -37,8 +37,8 @@ The Makefile gives a library its own settings with four variables, each
 optional (the executable's apply otherwise):
 
 ```make
-LIB_sound_GCC         := 2.91.66-psx                           # tools/gcc-<this>
-LIB_sound_CFLAGS      := -mno-split-addresses -G1024 -fmove-all-movables  # cc1/cc1plus flags
+LIB_cdaudio_GCC       := 2.91.66-psx                           # tools/gcc-<this>
+LIB_sound_CFLAGS      := $(langimg_CFLAGS) -G1024              # cc1/cc1plus flags
 LIB_sound_MASPSXFLAGS  = $(MASPSXFLAGS) --div-no-checks        # maspsx's
 LIB_cdaudio_G         := 0                                     # -G, for cc1 and maspsx
 ```

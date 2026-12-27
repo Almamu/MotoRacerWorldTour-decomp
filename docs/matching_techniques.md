@@ -91,30 +91,21 @@ matched with the second form tried
 ([issue-1-langimg-sound.md](matching/issue-1-langimg-sound.md)). Such code
 goes in `lib/` with its own settings ([libraries.md](libraries.md)).
 
-The game itself comes from two compilers: its classes are 2.95.2's, and
-the plain functions between them 2.91.66's (C++ too: they use `new[]`
-and call methods). **Case:** in chunk_02,
-`CName::Equals` only matches with 2.95.2, and the functions after the
-classes (`CobjetAnglesCached`, `CobjetSetTop`) only with 2.91.66. A run of
-plain functions next to class methods is a reason to try the other
-compiler; the chunk is cut where the compiler changes and gets per-chunk
-settings
-([issue-3-langimg-chunk02.md](matching/issue-3-langimg-chunk02.md)).
+The game was once thought to come from two compilers, its classes 2.95.2's
+and the plain functions between them 2.91.66's (`CName::Equals` matched
+with 2.95.2 first, [issue-3-langimg-chunk02.md](matching/issue-3-langimg-chunk02.md)).
+Every source of the game now matches with 2.91.66 (2.95.2 changes chunk_02,
+02a and 02d throughout):
+one compiler, and one set of flags but for a few files
+([source_files.md](source_files.md), "One command line", has the survey and
+the exceptions; the Makefile's `langimg_CFLAGS`).
 
 | Code | Compiler | `-G` | Flags | maspsx |
 |---|---|---|---|---|
-| `LANGIMG.DAT` (`src/langimg`) | GCC 2.95.2 | 8 | `-mno-split-addresses` | `--expand-div` |
-| `lib/sound` chunk_00 (in `LANGIMG.DAT`: the old chunk_00, 00b and 00c) | GCC 2.91.66 | 8 (cc1 `-G1024`) | (split addresses) | `--expand-div --div-no-checks` |
-| `lib/sound` chunk_00d | GCC 2.91.66 | 8 (cc1 `-G1024`) | `-mno-split-addresses` | `--expand-div --div-no-checks` |
-| `lib/sound` chunk_01 | GCC 2.91.66 | 0 | `-mno-split-addresses` | `--expand-div --div-no-checks` |
+| `LANGIMG.DAT` (`src/langimg`) | GCC 2.91.66 | 8 | `-fmove-all-movables -fwritable-strings` (split addresses) | `--expand-div --div-no-checks --small-externs=...` (each file's) |
+| `LANGIMG.DAT`'s `-G0` files (chunk_44b, 52, 71b, 72d, 72b, 72c, 73, 74b, 74c) | GCC 2.91.66 | 0 | `-fmove-all-movables` | `--expand-div --div-no-checks` (the memory card's chunk_72b, 72c and 73 without `--div-no-checks`) |
+| `lib/sound` (in `LANGIMG.DAT`) | GCC 2.91.66 | 8 (cc1 `-G1024`), chunk_01 0 | `-fmove-all-movables -fwritable-strings` (split addresses) | `--expand-div --div-no-checks` |
 | `lib/cdaudio` chunk_01b | GCC 2.91.66 | 0 | (split addresses) | `--expand-div` |
-| `src/langimg` chunk_02, chunk_03 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --small-externs=...` |
-| `src/langimg` chunk_04, chunk_05 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=` |
-| `src/langimg` chunk_23 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks` |
-| `src/langimg` chunk_45, chunk_45c (2.91.66 code); chunk_45b with `-fno-gcse` | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` (eleven) |
-| `src/langimg` chunk_06, chunk_07 (the particles' file: the old chunk_06's tail, chunk_07, 07b and 07c), chunk_08b, chunk_09 (the bike file: the old chunk_09, 12b and 12c), cockpit, chunk_17b, chunk_18, chunk_19, chunk_20, chunk_21, chunk_22, chunk_22b, chunk_24 (with chunk_23's `--small-externs=D_800CABB7,D_800CABB8`), chunk_26, chunk_27, chunk_27a (CModuleMr3's file: the old chunk_27a, 27b and chunk_28's head), chunk_29, chunk_30, chunk_31, chunk_32, chunk_33, chunk_34, chunk_35, chunk_36, chunk_36b, chunk_37b, chunk_38, chunk_41, chunk_42, chunk_43, chunk_44, chunk_46, chunk_48, chunk_49, canim, chunk_51, chunk_52, chunk_52a, chunk_54c, chunk_55, chunk_56, chunk_57, chunk_58, chunk_59, chunk_60, chunk_61, chunk_62, chunk_63, chunk_64, chunk_65, chunk_67, chunk_68, chunk_69, chunk_70, chunk_71, chunk_72, chunk_73, chunk_74 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` |
-| `src/langimg` chunk_02a (with the old chunk_02b), chunk_02d (with chunk_03's head): the Cobjet file | GCC 2.91.66 | 8 | `-mno-split-addresses -fmove-all-movables -fwritable-strings` | `--expand-div --div-no-checks --small-externs=...` |
-| `src/langimg` chunk_02c (`CobjetAnglesCache` alone) | GCC 2.91.66 | 8 | `-msplit-addresses` | `--expand-div --div-no-checks --small-externs=gCobjetAngleLast` |
 | `SCES_030.37` (`src/sces`) | GCC 2.91.66 | 0 | `-fsigned-char` | `--expand-div` |
 
 All at `-O2`, C++ with `-fno-exceptions -fno-rtti` (chunk_52 with
