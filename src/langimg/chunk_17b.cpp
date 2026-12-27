@@ -10,6 +10,7 @@
 #include "langimg/camera.h"
 #include "langimg/cockpit.h"
 #include "langimg/trackvis.h"
+#include "langimg/crashbody.h"
 #include "langimg/seq.h"
 #include "langimg/menu.h"
 #include "match.h"
@@ -18,59 +19,8 @@
 // unused; vecmath.h's returns m)
 void MatRotationYV(MATRIX *m, MATRIX *s) __asm__("MatRotationY");
 
-/* The bike's object updated from its physics (bike.h), the cockpit view (cockpit.h), the
- * track's visibility sections (trackvis.h) and the crash's body set up on chunk_18's shapes
+/* The track's visibility sections (trackvis.h) and the crash body (crashbody.h)
  * (docs/matching/issue-18-langimg-chunk17.md). */
-
-extern "C" {
-/* The overheat light's frames (cockpit.h), the file's data (0x800C4D78) */
-extern int gCockpitBlink;
-
-// Two words copied together
-struct Pair17 {
-    int m_00, m_04;
-};
-
-// Eight words copied together
-struct Eight17 {
-    int m_00[8];
-};
-
-// A pointer to member's three parts
-struct Pmf17 {
-    short m_delta;
-    short m_index;
-    void *m_pfn;
-};
-struct Spr17 {
-    int m_00;
-    int m_04;
-    u8 m_08[0xC];
-    MATRIX *m_14;
-};
-
-void func_8006139C(void *a, int f);
-int SfxPlay(int id, int a);
-
-int func_80063450(CobjetMotoHumain *b);
-void func_80036964_own(void *o) asm("func_80036964");
-void func_80035518_own(void *o, int a) asm("func_80035518");
-void func_80035904_own(void *o) asm("func_80035904");
-void func_8003674C_own(void *o) asm("func_8003674C");
-
-// this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
-void MatRotationSV_17(void *a, SVECTOR *v);
-// this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
-void MatRotationSV_17b(void *a, SVECTOR *v);
-void CrashBodyStep(void *o, int a);
-int func_80063A30(CobjetMotoHumain *b);
-void func_8007F000(Spr17 *o);
-// cobjet.h's D_800CBCA0 (an int there) as the sprite it is here
-extern Spr17 D_800CBCA0_spr __asm__("D_800CBCA0");
-extern int D_800CBCA4;
-// The clut, read as an array: its high half then has a register of its own (lui $v0, lw $a2)
-extern int D_800CC2A8[];
-}
 
 static inline void VecCopyL17(Vector3 *d, Vector3 *s) {
     int x = s->vx;
@@ -82,33 +32,9 @@ static inline void VecCopyL17(Vector3 *d, Vector3 *s) {
     d->vz = z;
 }
 
-// A racer's bike, the cockpit's
-static inline CobjetMotoHumain *CockpitBike(RaceEntry *e) {
+// A racer's bike
+static inline CobjetMotoHumain *RacerBike(RaceEntry *e) {
     return (CobjetMotoHumain *)e->m_bike;
-}
-
-extern "C" {
-void MotoShouldShiftUp(CobjetMotoHumain *b);
-void func_800631A4(CobjetMotoHumain *b);
-void func_80063398(CobjetMotoHumain *b);
-int MotoForwardSpeed(CobjetMotoHumain *b, void *m);
-int func_800B6318(void);
-}
-
-static inline void SetT17(MATRIX *m, Vector3 *s) {
-    int x = s->vx;
-    int y = s->vy;
-    int z = s->vz;
-
-    m->t[0] = x;
-    m->t[1] = y;
-    m->t[2] = z;
-}
-
-static inline void SetSV17(SVECTOR *v, int x, int y, int z) {
-    v->vx = x;
-    v->vy = y;
-    v->vz = z;
 }
 
 /* A map's cell at a position; its row is unpacked into the scratchpad
@@ -207,114 +133,17 @@ void TrackVisUnpackRow(TrackVisGrid *r, int row, u8 *out) {
     }
 }
 
-void CrashBodyStep(void *o, int a) {
-    func_80036964_own(o);
-    func_80035518_own(o, a);
-    func_80035904_own(o);
-    func_8003674C_own(o);
+/* One frame of the body: moved, its points pushed out of the ground, turned
+ * about those that touch, and placed again. */
+void CrashBodyStep(CrashBody *o, int a) {
+    CrashBodyMove(o);
+    CrashBodyCollide(o, a);
+    CrashBodyContact(o);
+    CrashBodyPlace(o);
 }
 
-// A shape's point (chunk_18's Pt18, 0x54 bytes)
-struct Pt17 {
-    int m_00; // touches
-    Vector3 m_04;
-    Vector3 m_10; // placed
-    u8 m_1C[0x14];
-    int m_30;
-    Pair17 m_34; // its ground
-    Vector3 m_3C;
-    u8 m_48[0xC];
-};
-struct Chan17 {
-    u8 m_00[0xC];
-    MATRIX *m_0C;
-    u8 m_10[0x26];
-    u16 m_36;
-};
-struct Anim17b {
-    u8 m_00[0x100];
-    Chan17 m_100;
-};
-struct Gear17 {
-    u8 m_00[0x1C];
-    short m_1C;
-};
-struct Slot17 {
-    u8 m_00[4];
-    Gear17 *m_04;
-    Anim17b *m_08;
-    u8 m_0C[0x28];
-    u8 m_34;
-};
-struct Body17 {
-    u8 m_00[0x34];
-    MATRIX *m_34;
-    u8 m_38[0x2C];
-    Vector3 m_64;
-    SVECTOR m_70;
-};
-struct Pose17 {
-    u8 m_00[0x10];
-    SVECTOR m_10;
-};
-// The bike the shape is of
-struct Owner17b {
-    u8 m_00[0x30];
-    Body17 *m_30;
-    u8 m_34[0x2F4];
-    Slot17 m_328;
-    u8 m_360[0x20];
-    Pose17 *m_380;
-    u8 m_384[0x40];
-    int m_3C4;
-    u8 m_3C8[0x16];
-    s8 m_3DE;
-    u8 m_3DF;
-    int *m_3E0;
-};
-// A shape placed by its matrix (chunk_18's Shape18)
-struct Shape17 {
-    Pt17 *m_00;
-    s8 m_04; // how many points
-    u8 m_05;
-    u8 m_06, m_07;
-    SVECTOR m_08;
-    SVECTOR m_10;
-    Vector3 m_18;
-    Vector3 m_24;
-    SVECTOR m_30;
-    Vector3 m_38;
-    Vector3 m_44;
-    Vector3 m_50;
-    int m_5C;
-    MATRIX m_60;
-    MATRIX m_80;
-    u8 m_A0[0x20];
-    u8 m_C0, m_C1, m_C2, m_C3;
-    int m_C4;
-    Vector3 m_C8;
-    Vector3 m_D4;
-    int m_E0;
-    int m_E4;
-    Vector3 m_E8;
-    MATRIX m_F4;
-    MATRIX m_114;
-    Pair17 m_134;
-    Vector3 m_13C;
-    u8 m_148[0xC];
-    Owner17b *m_154;
-    Pair17 *m_158;
-    u8 m_15C[0xC];
-    int m_168;
-    s8 m_16C;
-    u8 m_16D, m_16E, m_16F;
-    u8 m_170, m_171, m_172, m_173;
-};
 extern "C" {
-extern s8 D_800C75F4[];
-void CrashBodyMatrix(Shape17 *o, Eight17 *out);
-void CrashBodyStart(Shape17 *o, int unused, Pair17 *ground, int touch, Owner17b *bike,
-                    SVECTOR *rot);
+extern s8 D_800C75F4[]; // the tracks of the rider's falls, by kind (chunk_38's data)
 }
 
 static inline void VecZero17(Vector3 *v) {
@@ -364,8 +193,8 @@ static inline void Rel17(SVECTOR *out, MATRIX *a, MATRIX *b, MATRIX *m, MATRIX *
     MatAnglesXYZ(a, out);
 }
 
-static inline void Flag17(Chan17 *c) {
-    c->m_36 |= 0x1000;
+static inline void Flag17(AnimChannel *c) {
+    c->m_flags |= 0x1000;
 }
 
 static inline void Identity17(MATRIX *m) {
@@ -384,16 +213,16 @@ static inline void Identity17(MATRIX *m) {
 }
 
 // The shape set up on its bike: placed at the bike's matrix, its points with it
-void CrashBodyStart(Shape17 *o, int unused, Pair17 *ground, int touch, Owner17b *bike,
+void CrashBodyStart(CrashBody *o, int unused, CollPos *ground, int touch, RaceEntry *bike,
                     SVECTOR *rot) {
     int i;
 
     o->m_168 = 0;
-    o->m_158 = ground;
-    o->m_154 = bike;
-    VecCopyL17(&o->m_24, &bike->m_30->m_64);
-    o->m_30 = o->m_154->m_30->m_70;
-    o->m_60 = *o->m_154->m_30->m_34;
+    o->m_ownerGround = ground;
+    o->m_owner = bike;
+    VecCopyL17(&o->m_24, &bike->m_bike->m_64);
+    o->m_30 = *(SVECTOR *)&RacerBike(o->m_owner)->m_rx;
+    o->m_60 = *RacerBike(o->m_owner)->m_34;
     o->m_C0 = 0;
     o->m_5C = o->m_60.t[1];
     VecCopyL17(&o->m_D4, &o->m_50);
@@ -415,7 +244,7 @@ void CrashBodyStart(Shape17 *o, int unused, Pair17 *ground, int touch, Owner17b 
         VecCopyL17(&o->m_44, &t);
         o->m_C1 = touch;
         for (i = 0; i < o->m_04; i++) {
-            Pt17 *p = &o->m_00[i];
+            CrashPoint *p = &o->m_00[i];
 
             VecRotate(&o->m_60, &p->m_04, &t);
             VecAdd(&t, (Vector3 *)o->m_60.t);
@@ -425,16 +254,16 @@ void CrashBodyStart(Shape17 *o, int unused, Pair17 *ground, int touch, Owner17b 
             } else {
                 p->m_00 = 0;
             }
-            p->m_34.m_00 = ground->m_00;
-            p->m_34.m_04 = ground->m_04;
-            VecCopyL17(&p->m_3C, &p->m_10);
+            p->m_ground.m_face = ground->m_face;
+            p->m_ground.m_04 = ground->m_04;
+            VecCopyL17(&p->m_ground.m_pos, &p->m_10);
         }
     }
     {
-        Slot17 *s = &o->m_154->m_328;
+        Anim *s = &o->m_owner->m_anim;
 
-        s->m_08->m_100.m_0C = &o->m_F4;
-        Flag17(&s->m_08->m_100);
+        s->m_chans[2].m_parentMat = &o->m_F4;
+        Flag17(&s->m_chans[2]);
         s->m_34 = 1;
     }
     Identity17(&o->m_F4);
@@ -443,8 +272,8 @@ void CrashBodyStart(Shape17 *o, int unused, Pair17 *ground, int touch, Owner17b 
         int x, y;
         {
             Vector3 r, d, v;
-            VecFromS17(&v, &bike->m_380->m_10);
-            VecShlTo(&d, &v, 12 - o->m_154->m_328.m_04->m_1C);
+            VecFromS17(&v, (SVECTOR *)&bike->m_player.m_pose.m_positions[2]);
+            VecShlTo(&d, &v, 12 - o->m_owner->m_anim.m_model->m_shift);
             sign = 0x1000;
             VecCopyL17(&r, &d);
             VecRotate(&o->m_60, &r, &o->m_E8);
@@ -496,8 +325,8 @@ void CrashBodyStart(Shape17 *o, int unused, Pair17 *ground, int touch, Owner17b 
             }
             if (bike->m_3DE) {
                 o->m_C4 = D_800C75F4[o->m_16C];
-                TrackStart((AnimTrackPlayer *)bike->m_360, (AnimTrack *)bike->m_3E0[o->m_C4],
-                           gTimerGameTime, o->m_154->m_3C4);
+                TrackStart(&bike->m_player, (AnimTrack *)bike->m_3E0[o->m_C4], gTimerGameTime,
+                           (int)o->m_owner->m_curPose);
             }
             {
                 MATRIX m;
@@ -518,10 +347,10 @@ void CrashBodyStart(Shape17 *o, int unused, Pair17 *ground, int touch, Owner17b 
                 Vector3 t;
 
                 GetT17(&t, &o->m_60);
-                VecCopyL17(&o->m_13C, &t);
+                VecCopyL17(&o->m_ground.m_pos, &t);
             }
-            o->m_134.m_00 = ground->m_00;
-            o->m_134.m_04 = ground->m_04;
+            o->m_ground.m_face = ground->m_face;
+            o->m_ground.m_04 = ground->m_04;
             o->m_114 = o->m_60;
             o->m_C2 = 0;
             o->m_C3 = 0;
@@ -540,9 +369,8 @@ void CrashBodyStart(Shape17 *o, int unused, Pair17 *ground, int touch, Owner17b 
     }
 }
 
-// The body's matrix (0x20 bytes) copied out, to the bike's model's
-void CrashBodyMatrix(Shape17 *o, Eight17 *out) {
-    *out = *(Eight17 *)&o->m_60;
+void CrashBodyMatrix(CrashBody *o, MATRIX *out) {
+    *out = o->m_60;
 }
 
 /* chunk_18's head, to MatRotationSV_18, this file's deferred inline (docs/source_files.md) */
@@ -550,145 +378,7 @@ void CrashBodyMatrix(Shape17 *o, Eight17 *out) {
 /* The game's code built with GCC 2.91.66 (docs/matching/issue-19-langimg-chunk18.md). */
 
 extern "C" {
-struct Sound18 {
-    void *m_00;
-};
-// A point of a shape (0x54 bytes)
-struct Pt18 {
-    int m_00;
-    Vector3 m_04; // in the shape
-    Vector3 m_10; // placed
-    Vector3 m_1C;
-    int m_28;
-    u8 m_2C[4];
-    int m_30;
-    struct Sound18 m_34; // its ground
-    u8 m_38[0x10];
-    Vector3 m_48; // the ground's normal
-};
-// A shape placed by its matrix
-struct Shape18 {
-    Pt18 *m_00;
-    s8 m_04; // how many points
-    u8 m_05;
-    s8 m_06; // how many touched last frame
-    u8 m_07;
-    SVECTOR m_08; // its spin
-    SVECTOR m_10;
-    Vector3 m_18;
-    u8 m_24[0x14];
-    Vector3 m_38; // last frame's position
-    Vector3 m_44; // its centre
-    Vector3 m_50; // its speed
-    u8 m_5C[4];
-    MATRIX m_60;
-    MATRIX m_80;
-    u8 m_A0[0x21];
-    s8 m_C1;
-    s8 m_C2; // touching
-    s8 m_C3; // touching more points than last frame
-    u8 m_C4[4];
-    Vector3 m_C8;
-    Vector3 m_D4; // its speed
-    int m_E0;
-    int m_E4;
-    Vector3 m_E8;
-    MATRIX m_F4;
-    MATRIX m_114;
-    Sound18 m_134;
-    u8 m_138[0x10];
-    Vector3 m_148; // the ground's normal
-    struct Bike18 *m_154;
-    Sound18 *m_158;
-    Vector3 m_15C;
-    s8 *m_168;
-    s8 m_16C;
-    u8 m_16D, m_16E, m_16F;
-    u8 m_170, m_171, m_172, m_173;
-};
-struct Ref18 {
-    u8 m_00[0x10];
-    int m_10;
-};
-struct Chan18 {
-    u8 m_00[4];
-    Ref18 *m_04;
-    u8 m_08[4];
-    int m_0C;
-    u8 m_10[0x26];
-    u16 m_36;
-};
-struct Anim18 {
-    u8 m_00[0x100];
-    Chan18 m_100;
-    u8 m_138[4];
-    Vector3 *m_13C;
-    u8 m_140[0x7C];
-    Vector3 *m_1BC;
-};
-struct Lim18 {
-    u8 m_00[0x1C];
-    s16 m_1C;
-};
-// Three signed 10-bit values in a word
-struct Pack18 {
-    int x : 10;
-    int y : 10;
-    int z : 10;
-};
-struct Bits18 {
-    u8 m_00[8];
-    Pack18 m_08;
-    Pack18 m_0C;
-};
-struct Pose18 {
-    u8 m_00[0x10];
-    SVECTOR m_10;
-    SVECTOR m_18;
-};
-struct Rig18 {
-    u8 m_00[4];
-    Bits18 *m_04;
-    u8 m_08[8];
-    Pose18 *m_10;
-};
-struct Slot18 {
-    u8 m_00[4];
-    Lim18 *m_04;
-    Anim18 *m_08;
-    u8 m_0C[0x28];
-    u8 m_34;
-};
-struct Body18 {
-    u8 m_00[0x64];
-    Vector3 m_64;
-};
-struct Bike18 {
-    u8 m_00[0x30];
-    Body18 *m_30;
-    u8 m_34[0x155];
-    s8 m_189;
-    u8 m_18A[0x19E];
-    Slot18 m_328;
-    u8 m_360[0x10];
-    Rig18 m_370;
-};
-
-struct Own18 {
-    u8 m_00[0x154];
-    Bike18 *m_154;
-    Sound18 *m_158;
-    u8 m_15C[0x13];
-    u8 m_16F[5];
-};
-
-int CollPosMove_18(Sound18 *s, Vector3 *v) asm("CollPosMove");
-int CollFaceHeight_18(void *s, Vector3 *v, Vector3 *n) asm("CollFaceHeight");
-void func_80096E28(void *e, Vector3 *out, int shift);
-void func_80035518(Shape18 *o);
-
-void func_8003674C(Shape18 *o);
-void func_80036850(Own18 *o);
+void func_80096E28(void *e, Vector3 *out, int shift); // not in a header yet
 // this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
 void MatRotationSV_18(void *a, SVECTOR *v);
 }
@@ -712,11 +402,11 @@ static inline int Abs18(int x) {
 // and the hit flag is set after its call. Each axis of the push keeps the
 // larger in size of the old and the new, written out (as an inline taking
 // both the registers of the old and the new were swapped).
-void func_80035518(Shape18 *o) {
+void CrashBodyCollide(CrashBody *o, int dt) {
     MATRIX *m = &o->m_60;
     Vector3 pos, acc, a, b, c, d;
     int moved, iter;
-    Pt18 *p;
+    CrashPoint *p;
     int i;
 
     {
@@ -755,17 +445,18 @@ void func_80035518(Shape18 *o) {
                     b.vy = y;
                     b.vz = z;
                 }
-                r = CollPosMove_18(&p->m_34, &a);
+                r = CollPosMove((CollPos *)&p->m_ground, &a);
                 if (r == -1) {
-                    int h = CollFaceHeight_18(p->m_34.m_00, &a, &p->m_48);
+                    int h = CollFaceHeight(p->m_ground.m_face, &a, &p->m_ground.m_normal);
 
-                    VecShr(&p->m_48, 12);
+                    VecShr(&p->m_ground.m_normal, 12);
                     if (a.vy < h) {
                         hit = 2;
                         a.vy = h;
                     }
                 } else {
-                    func_80096E28((char *)p->m_34.m_00 + (r * 4 + 0x1C), &p->m_48, 14);
+                    func_80096E28((char *)p->m_ground.m_face + (r * 4 + 0x1C),
+                                  &p->m_ground.m_normal, 14);
                     hit = 1;
                 }
                 VecSubTo(&c, &b, &a);
@@ -774,7 +465,7 @@ void func_80035518(Shape18 *o) {
             if (hit) {
                 int l;
 
-                VecShrTo(&c, &p->m_48, 2);
+                VecShrTo(&c, &p->m_ground.m_normal, 2);
                 VecCopyL18(&p->m_1C, &c);
                 VecSubTo(&c, &b, &a);
                 l = VecDotFix(&c, &p->m_1C) - 10;
@@ -811,23 +502,23 @@ void func_80035518(Shape18 *o) {
 }
 
 extern "C" {
-void func_80035904(Shape18 *o);
+void CrashBodyContact(CrashBody *o);
 }
 
 // The shape's spin as a rotation into r. Group D74: as an inline, &r is built again at the call
 // (written in the case, CSE keeps it in a saved register for the inline's uses as well).
-static inline void Rot0_18(MATRIX *r, Shape18 *o) {
+static inline void Rot0_18(MATRIX *r, CrashBody *o) {
     MatRotationSV_18(r, &o->m_08);
 }
 
-// The shape turned by its spin about its centre (func_80035904's case 0), r, d and rc the
+// The shape turned by its spin about its centre (CrashBodyContact's case 0), r, d and rc the
 // case's. Group D53: as an inline, &r and &rc are built again at each call and c and r.t kept in
 // saved registers, as the original's (written in the case, CSE gives &r's uses one pseudo); r, d
 // and rc passed in keep the original's frame and slots (as the inline's own, the frame is 8
 // bytes smaller), n the inline's own. Group D74: the spin's rotation called first, from the
 // case, and d's address passed again as dv (set in the case after that call, so it doesn't
 // cross it): d's address in a saved register for the VecSubTo, as the original's.
-static inline void Turn0_18(Shape18 *o, MATRIX *r, Vector3 *d, Vector3 *rc, Vector3 *dv) {
+static inline void Turn0_18(CrashBody *o, MATRIX *r, Vector3 *d, Vector3 *rc, Vector3 *dv) {
     MATRIX n;
     Vector3 *c;
     Vector3 *t;
@@ -846,7 +537,7 @@ static inline void Turn0_18(Shape18 *o, MATRIX *r, Vector3 *d, Vector3 *rc, Vect
 }
 
 // The shape's spin as a matrix
-static inline void SpinM18(MATRIX *d, Shape18 *o) {
+static inline void SpinM18(MATRIX *d, CrashBody *o) {
     MATRIX r;
 
     MatRotationSV_18(&r, &o->m_08);
@@ -855,7 +546,7 @@ static inline void SpinM18(MATRIX *d, Shape18 *o) {
 }
 
 // The shape's spin given a turn by q
-static inline void Kick18(Shape18 *o, Quaternion *q, MATRIX *m) {
+static inline void Kick18(CrashBody *o, Quaternion *q, MATRIX *m) {
     QuatMatrix(q, m);
     o->m_08.vx *= 3;
     o->m_08.vy *= 3;
@@ -908,7 +599,7 @@ static inline Vector3 *PivA18(MATRIX *r, Vector3 *c, Vector3 *d, Vector3 *rc, Ve
     return t;
 }
 
-static inline void PivB18(Shape18 *o, MATRIX *r, MATRIX *n, Vector3 *t) {
+static inline void PivB18(CrashBody *o, MATRIX *r, MATRIX *n, Vector3 *t) {
     MatMul(r, &o->m_60, n);
     VecRotateGte((Vector3 *)o->m_60.t, (Vector3 *)n->t);
     VecAdd((Vector3 *)n->t, t);
@@ -918,7 +609,7 @@ static inline void PivB18(Shape18 *o, MATRIX *r, MATRIX *n, Vector3 *t) {
 // The first half of the pivot about pts[0]'s contact point (cases 1 and 2, r.t already zeroed by
 // SpinM18). Group D74b: the point's address written at each use, so it's read again from pts[0]
 // each time, as the original's (a parameter of its own is kept in a register).
-static inline Vector3 *PivS18(MATRIX *r, Pt18 **p, Vector3 *d, Vector3 *rc, Vector3 *dv) {
+static inline Vector3 *PivS18(MATRIX *r, CrashPoint **p, Vector3 *d, Vector3 *rc, Vector3 *dv) {
     Vector3 *t;
 
     VecRotate(r, &p[0]->m_10, rc);
@@ -948,8 +639,8 @@ static inline Vector3 *PivS18(MATRIX *r, Pt18 **p, Vector3 *d, Vector3 *rc, Vect
 // through a block-local pointer to r (r's address kept from QuatMatrix to MatMul), the spin's sum
 // as Kick18's comment says, and each angle's last steps in one expression (case 2's in the call's
 // argument, case 1's divisor after the product's shift): their registers.
-void func_80035904(Shape18 *o) {
-    Pt18 *pts[20];
+void CrashBodyContact(CrashBody *o) {
+    CrashPoint *pts[20];
     Vector3 nrm;
     Vector3 vel;
     Vector3 *sp;
@@ -961,8 +652,8 @@ void func_80035904(Shape18 *o) {
     i = 0;
     n = 0;
     {
-        Pt18 *p;
-        Pt18 **q;
+        CrashPoint *p;
+        CrashPoint **q;
 
         if (i < o->m_04) {
             p = o->m_00;
@@ -1250,12 +941,12 @@ void func_80035904(Shape18 *o) {
     }
 }
 
-void func_8003674C(Shape18 *o) {
+void CrashBodyPlace(CrashBody *o) {
     Vector3 t;
     int i;
 
     for (i = 0; i < o->m_04; i++) {
-        Pt18 *p = &o->m_00[i];
+        CrashPoint *p = &o->m_00[i];
 
         VecRotate(&o->m_60, &p->m_04, &t);
         VecAdd(&t, (Vector3 *)o->m_60.t);
@@ -1266,37 +957,38 @@ void func_8003674C(Shape18 *o) {
     VecCopyL18(&o->m_44, &t);
 }
 
-static inline Chan18 *Chan18Of(Slot18 *a) {
-    return &a->m_08->m_100;
+static inline AnimChannel *Chan18Of(Anim *a) {
+    return &a->m_chans[2];
 }
 
-void func_80036850(Own18 *o) {
-    Slot18 *a = &o->m_154->m_328;
-    Chan18 *c;
+/* The body let go: the rider's channel 2 hooked to its parent's matrix again,
+ * and the bike put on its ground. */
+void CrashBodyEnd(CrashBody *o) {
+    Anim *a = &o->m_owner->m_anim;
+    AnimChannel *c;
 
-    Chan18Of(a)->m_36 &= ~0x1000;
+    Chan18Of(a)->m_flags &= ~0x1000;
     c = Chan18Of(a);
-    if (!(c->m_36 & 0x1000)) {
-        c->m_0C = c->m_04 ? c->m_04->m_10 : 0;
+    if (!(c->m_flags & 0x1000)) {
+        c->m_parentMat = c->m_parent ? c->m_parent->m_mat : 0;
     }
     a->m_34 = 0;
-    if (o->m_158->m_00) {
-        Vector3 v = o->m_154->m_30->m_64;
+    if (o->m_ownerGround->m_face) {
+        Vector3 v = o->m_owner->m_bike->m_64;
 
-        CollPosMove_18(o->m_158, &v);
-        o->m_154->m_30->m_64.vy = CollFaceHeight_18(o->m_158->m_00, &v, 0);
+        CollPosMove(o->m_ownerGround, &v);
+        o->m_owner->m_bike->m_64.vy = CollFaceHeight(o->m_ownerGround->m_face, &v, 0);
     }
-    o->m_16F[0] = 0;
-    o->m_16F[1] = 0;
-    o->m_16F[2] = 0;
-    o->m_16F[3] = 0;
-    o->m_16F[4] = 0;
+    o->m_16F = 0;
+    o->m_170 = 0;
+    o->m_171 = 0;
+    o->m_172 = 0;
+    o->m_173 = 0;
 }
 
 extern "C" {
-extern s8 D_800C75FC[];
+extern s8 D_800C75FC[]; // the bodies' rows (chunk_38's data, two 5-byte halves each)
 extern s8 D_800C7601[];
-void func_80036964(Shape18 *o);
 }
 
 static inline void VecFromS18(Vector3 *d, SVECTOR *s) {
@@ -1339,7 +1031,7 @@ static inline void RotSV18(MATRIX *m, SVECTOR *a) {
 
 // The product's translation turned and moved by the shape's: nt and m_80.t passed fresh, as the
 // original's; mt (o->m_114.t) the caller's, kept in a spill slot (group D61)
-static inline void TAddO18(Vector3 *nt, Vector3 *mt, Shape18 *o) {
+static inline void TAddO18(Vector3 *nt, Vector3 *mt, CrashBody *o) {
     VecRotateGte(mt, nt);
     VecAdd(nt, (Vector3 *)o->m_80.t);
 }
@@ -1351,7 +1043,7 @@ static inline void TAddO18(Vector3 *nt, Vector3 *mt, Shape18 *o) {
 // VecMulTo called as void: with its $v0 result, the call's set of $v0 is in the m_D4.vy sum's
 // stretched lifetime and local alloc gives the sum $v1 (the original's $v0) (group D78b).
 void VecMulToV(Vector3 *d, Vector3 *s, int k) __asm__("VecMulTo");
-static inline void Fall18(Shape18 *o, Vector3 *sp, Vector3 **pb) {
+static inline void Fall18(CrashBody *o, Vector3 *sp, Vector3 **pb) {
     Vector3 a, b;
 
     *pb = &b;
@@ -1371,22 +1063,22 @@ static inline void SetT18(MATRIX *m, Vector3 *v) {
     m->t[2] = z;
 }
 
-static inline void Aim18(Shape18 *o, Vector3 *pos, Vector3 *e, Vector3 *a, SVECTOR *u, Vector3 *b,
-                         Vector3 *c, Vector3 *d, Rig18 *r, MATRIX *m, Vector3 *pe) {
+static inline void Aim18(CrashBody *o, Vector3 *pos, Vector3 *e, Vector3 *a, SVECTOR *u, Vector3 *b,
+                         Vector3 *c, Vector3 *d, Pose *r, MATRIX *m, Vector3 *pe) {
     SVECTOR w;
     Vector3 f, g;
 
     {
-        Pack18 p = r->m_04->m_08;
-        int x = p.x, y = p.y, z = p.z;
+        PoseAngles p = r->m_angles[2];
+        int x = p.m_x, y = p.m_y, z = p.m_z;
 
         u->vx = x * 4;
         u->vy = y * 4;
         u->vz = z * 4;
     }
     {
-        Pack18 p = r->m_04->m_0C;
-        int x = p.x, y = p.y, z = p.z;
+        PoseAngles p = r->m_angles[3];
+        int x = p.m_x, y = p.m_y, z = p.m_z;
 
         w.vx = x * 4;
         w.vy = y * 4;
@@ -1426,7 +1118,7 @@ void VecDivToV(Vector3 *d, Vector3 *s, int k) __asm__("VecDivTo");
 // Matched over groups X2-D78b (docs/matching/issue-19-langimg-chunk18.md). The original keeps a
 // second copy of &o->m_D4 in a spill slot (0xDC) for the else branch's four calls: GCSE's PRE copy
 // of sp, kept apart by the OPAQUE(sp) below (group D78b).
-void func_80036964(Shape18 *o) {
+void CrashBodyMove(CrashBody *o) {
     Vector3 *sp = &o->m_D4;
     Vector3 *p20;
     Vector3 *pn;
@@ -1436,7 +1128,7 @@ void func_80036964(Shape18 *o) {
     o->m_172 = o->m_173;
     VecCopyL18(&o->m_C8, sp);
     o->m_E0 = o->m_E4;
-    if (o->m_154->m_189 < -2) {
+    if (o->m_owner->m_189 < -2) {
         o->m_D4.vx = 0;
         o->m_D4.vz = 0;
     }
@@ -1465,21 +1157,21 @@ void func_80036964(Shape18 *o) {
         SVECTOR u;
         MATRIX *pm;
         Vector3 c, b, d;
-        Bike18 *bk = o->m_154;
-        int k = 12 - bk->m_328.m_04->m_1C;
-        Rig18 *r = &bk->m_370;
+        RaceEntry *bk = o->m_owner;
+        int k = 12 - bk->m_anim.m_model->m_shift;
+        Pose *r = &bk->m_player.m_pose;
         if (1) {
             Vector3 t, v, w;
 
-            VecFromS18(&v, &r->m_10->m_18);
+            VecFromS18(&v, (SVECTOR *)&r->m_positions[3]);
             VecShlToV(&t, &v, k);
             VecCopyL18(&a, &t);
-            VecFromS18(&w, &r->m_10->m_10);
+            VecFromS18(&w, (SVECTOR *)&r->m_positions[2]);
             VecShlToV(&t, &w, k);
             VecCopyL18(&b, &t);
-            VecShlToV(&t, o->m_154->m_328.m_08->m_1BC, k);
+            VecShlToV(&t, &o->m_owner->m_anim.m_chans[3].m_part->m_pos, k);
             VecCopyL18(&c, &t);
-            VecShlToV(&t, o->m_154->m_328.m_08->m_13C, k);
+            VecShlToV(&t, &o->m_owner->m_anim.m_chans[2].m_part->m_pos, k);
             VecCopyL18(&d, &t);
             MATRIX m;
             pm = &m;
@@ -1492,17 +1184,17 @@ void func_80036964(Shape18 *o) {
     Vector3 last = pos;
     VecCopyL18(&o->m_15C, &pos);
     {
-        int r = CollPosMove_18(&o->m_134, &pos);
-        // One pointer for &o->m_148 from here to the hit block, set before the test (the original's
+        int r = CollPosMove((CollPos *)&o->m_ground, &pos);
+        // One pointer for &o->m_ground.m_normal from here to the hit block, set before the test (the original's
         // is in the bne's delay slot, common to both arms) (group D77)
-        pn = &o->m_148;
+        pn = &o->m_ground.m_normal;
 
-        // A workaround: the -1 pinned to $v1, so r keeps CollPosMove_18's $v0 into the else, as the
+        // A workaround: the -1 pinned to $v1, so r keeps CollPosMove's $v0 into the else, as the
         // original's (local alloc gave the -1 $v0 first, and r a copy in $a0) (group D78)
         register int m1 asm("$3") = -1;
 
         if (r == m1) {
-            int h = CollFaceHeight_18(o->m_134.m_00, &pos, pn) + 0x333;
+            int h = CollFaceHeight(o->m_ground.m_face, &pos, pn) + 0x333;
 
             VecShr(pn, 12);
             if (pos.vy < h) {
@@ -1514,7 +1206,7 @@ void func_80036964(Shape18 *o) {
             // moves and the address, as the original's. The do keeps pn's references weighted, so
             // it takes $s1 and the hit block's n $s2 (group D78b)
             do {
-                func_80096E28((char *)o->m_134.m_00 + (r * 4 + 0x1C), pn, 14);
+                func_80096E28((char *)o->m_ground.m_face + (r * 4 + 0x1C), pn, 14);
                 hit = 1;
             } while (0);
         }
@@ -1530,7 +1222,7 @@ void func_80036964(Shape18 *o) {
         // is a "birth" and is placed late), which then comes right after the call, as the
         // original's, above n's address (group D78b)
         OPAQUE(l);
-        n = o->m_148;
+        n = o->m_ground.m_normal;
         VecMul(&n, l >> 2);
         VecShr(&n, 14);
         VecSub(&d, &n);
@@ -1545,7 +1237,7 @@ void func_80036964(Shape18 *o) {
         // the original's (group D77)
         // The first load off o, the others through pn, as the original's (0x148($s6), 0x4($s1)..)
         {
-            int x = o->m_148.vx, y = pn->vy, z = pn->vz;
+            int x = o->m_ground.m_normal.vx, y = pn->vy, z = pn->vz;
 
             n.vx = x;
             n.vy = y;
@@ -1601,7 +1293,7 @@ void func_80036964(Shape18 *o) {
                 }
             }
             if (hit == 1 && o->m_168 && !ABSLT18(o->m_D4.vx, 3001) && !ABSLT18(o->m_D4.vz, 3001) &&
-                *o->m_168 != -1 && o->m_154->m_189 == -2) {
+                *o->m_168 != -1 && o->m_owner->m_189 == -2) {
                 o->m_16D = hit;
                 o->m_168 = D_800C7601 + o->m_16C * 10;
             }
@@ -1617,7 +1309,7 @@ void func_80036964(Shape18 *o) {
             VecMul(&o->m_D4, 0xDAC);
             VecShr(&o->m_D4, 12);
         }
-        if (o->m_154->m_189 >= 0) {
+        if (o->m_owner->m_189 >= 0) {
             int c = o->m_16C;
 
             // Two empty arms, then the landing: the 2 is kept in $a1 for both its tests and
@@ -1630,7 +1322,7 @@ void func_80036964(Shape18 *o) {
                 } else {
                     o->m_168 = D_800C7601 + c * 10;
                 }
-                o->m_154->m_189 = -1;
+                o->m_owner->m_189 = -1;
             }
         }
         if (!o->m_172) {

@@ -9,24 +9,15 @@
 #include "langimg/racepanel.h"
 #include "langimg/camera.h"
 #include "langimg/cockpit.h"
-#include "langimg/trackvis.h"
+#include "langimg/sfx.h"
 
-// Codegen: CrashBodyStart matches only with this declared void (its result
-// unused; vecmath.h's returns m)
-
-/* The bike's object updated from its physics (bike.h), the cockpit view (cockpit.h), the
- * track's visibility sections (trackvis.h) and the crash's body set up on chunk_18's shapes
- * (docs/matching/issue-18-langimg-chunk17.md). */
+/* The cockpit view (cockpit.h; docs/matching/issue-18-langimg-chunk17.md). */
 
 extern "C" {
 /* The overheat light's frames (cockpit.h), the file's data (0x800C4D78) */
 int gCockpitBlink = 0;
 
-// Two words copied together
-
-// Eight words copied together
-
-// A pointer to member's three parts
+// The sprite drawn at the rider's matrix (chunk_54c's func_8007F000)
 struct Spr17 {
     int m_00;
     int m_04;
@@ -34,19 +25,16 @@ struct Spr17 {
     MATRIX *m_14;
 };
 
-void func_8006139C(void *a, int f);
-int SfxPlay(int id, int a);
+// Other files' functions, not in a header yet
+void func_8006139C(void *a, int f);     // chunk_38: an image's frame set
+int func_80063450(CobjetMotoHumain *b); // chunk_41: the revs as an angle
+int func_80063A30(CobjetMotoHumain *b); // chunk_41
+void func_8007F000(Spr17 *o);           // chunk_54c
 
-int func_80063450(CobjetMotoHumain *b);
-
-// this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
 // this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
 void MatRotationSV_17b(void *a, SVECTOR *v);
-int func_80063A30(CobjetMotoHumain *b);
-void func_8007F000(Spr17 *o);
 // cobjet.h's D_800CBCA0 (an int there) as the sprite it is here
 extern Spr17 D_800CBCA0_spr __asm__("D_800CBCA0");
-extern int D_800CBCA4;
 // The clut, read as an array: its high half then has a register of its own (lui $v0, lw $a2)
 extern int D_800CC2A8[];
 }
@@ -65,8 +53,6 @@ static inline void VecCopyL17(Vector3 *d, Vector3 *s) {
 static inline CobjetMotoHumain *CockpitBike(RaceEntry *e) {
     return (CobjetMotoHumain *)e->m_bike;
 }
-
-extern "C" {}
 
 static inline void Identity17b(MATRIX *m) {
     m->m[0][0] = 0x1000;
