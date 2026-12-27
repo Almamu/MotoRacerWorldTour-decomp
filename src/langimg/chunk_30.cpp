@@ -1899,7 +1899,6 @@ struct Def31 {
 // A segment
 // What moves along it
 Def31 *MotoHumainInit(void *p) __asm__("__16CobjetMotoHumain"); // bike.h's, on this chunk's type
-void *CollPosInit(void *p);
 // CName::Set(const char *)
 // The menu-like object of func_8004F76C
 struct Two31 {
@@ -2059,8 +2058,10 @@ SECOND_NAME("D_800C66EE", "D_800C66EC + 2");
 signed char D_800C66FC_def[20] asm("D_800C66FC") = {0, 0, 0, 0, 1, 1, 0, 1, 1, 1,
                                                     1, 1, 1, 1, 1, 1, 1, 1, 0, 0};
 int D_800C6710 = 0;
-int CollPosMove(Wk31 *w, Vector3 *v);
-int CollFaceHeight(char *g, Vector3 *v, int a);
+// collision.h's, on the walker (a CollPos with its constructor and destructor as methods) and its
+// face as the char * it's read through
+int CollPosMove30(Wk31 *w, Vector3 *v) asm("CollPosMove");
+int CollFaceHeight30(char *g, Vector3 *v, int a) asm("CollFaceHeight");
 void VecFromAngle(void *e, Vector3 *out, int shift);
 // VecSubTo (a - b) as this function saw it: returning nothing
 void VecSubTo31(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
@@ -2119,7 +2120,7 @@ int func_8004F908(void *o, Vector3 *v, Wk31 *c, Vector3 *n) {
         pos[i].v.vy += py[i * 3] << 8;
         pos[i].v.vz += pz[i * 3] << 8;
         WkCopy31(&w[i], c);
-        k = CollPosMove(&w[i], &pos[i].v);
+        k = CollPosMove30(&w[i], &pos[i].v);
         hit[i] = k >= 0;
         if (k >= 0) {
             VecFromAngle(w[i].m_00 + (k * 4 + 0x1C), &w[i].m_14, 12);
@@ -2129,7 +2130,7 @@ int func_8004F908(void *o, Vector3 *v, Wk31 *c, Vector3 *n) {
         int h;
 
         y = pos[0].v.vy;
-        h = CollFaceHeight(w[0].m_00, &w[0].m_08, 0);
+        h = CollFaceHeight30(w[0].m_00, &w[0].m_08, 0);
         if (y < h) {
             r = 1;
             v->vy += h - y;
