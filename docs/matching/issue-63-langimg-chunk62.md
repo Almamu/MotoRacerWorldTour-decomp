@@ -719,7 +719,7 @@ through a `void` asm-label alias: none of them helped.
 | `func_80049C14` (4) | `VrmLoad` (int), `CobjetCtor28` twice, `ClearImage` (int) | 4, 4, 7 aligned (`memset` in `CLS28` is `void *` on purpose, D25b) |
 | `func_8008388C`, `func_8008C884`, `ParticlesDraw` | none (their callees and the virtual are `void`) | - |
 
-## Group D91: `AnimDrawKind0` (100 to 77 aligned, still parked)
+## Group D91: `AnimDrawKind0` (100 to 76 aligned, still parked)
 
 - **The rtpt.** The original has one `nop` before the channel faces' `rtpt`
   (`srl $t2, $s1, 16; nop; rtpt`), where `GTE_RTPT()` gives two; with
@@ -741,9 +741,18 @@ through a `void` asm-label alias: none of them helped.
   original's (80; with the `do` kept 82, 791 built). The three face words
   read into locals before the stores (as the model loop's `e0`-`e2`), then
   `GTE_MFC2(z, 7)`, the bias, `z += b` and the second flag read: the arm's
-  opcodes are the original's (77). Left there: `ms` in `$a0` for `$v0`, `z`
-  in `$a0` for `$a1`, `fz` in `$v0` for `$v1`. `z`, `ms` or all four
-  declared per arm: 77-140.
+  opcodes are the original's (77).
+- **The second flag** (`fz`, `$v0` for the original's `$v1`): `b` and `fz`
+  declared in each arm, not for the whole face, are block-local; local
+  alloc tries `fz`'s life stretched by an insn, over `z += b`, so it
+  can't share `b`'s `$v0` and takes `$v1` (76). Left there: `ms` in `$a0`
+  for `$v0` and `z` in `$a0` for `$a1`. `ms` per arm too: the quad arm's
+  `ms` ranks lower and `flag` takes its `$a0`, which moves the 0x24 giv to
+  `$a1` (137, with the quad arm's `q` per arm as well 137); `z` per arm
+  (76), `z` read into the dead `flag` in the triangle arm (80).
+- **The quad arm's `swc2 $14, 0x18`** comes after `p[3]` and `p[5]` in the
+  original; moved there in the source (with the two words in locals or
+  not), every register from the 0x24 giv on moves (148-149).
 - Left: the triangle arm's registers above, the quad arm's schedule after
   its `rtps`, the point block after the channel faces (`n` in `$v1` for
   `$t4`) and the model face loop's hoisted constants. The build is 790

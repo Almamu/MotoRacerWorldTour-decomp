@@ -957,10 +957,10 @@ static inline void Tr62(Vector3 *v) {
  * remaining points projected there, and last the model's own faces from
  * those.
  *
- * NON_MATCHING: 790 instructions (the original's 791), 77 differ aligned: the
+ * NON_MATCHING: 790 instructions (the original's 791), 76 differ aligned: the
  * saved registers, the frame, the spills, the whole top block and the channel
  * face loop's head and triangle arm's schedule are the original's; left are
- * the triangle arm's z/ms/fz registers, the quad arm's schedule, the point
+ * the triangle arm's z/ms registers, the quad arm's schedule, the point
  * block and the model face loop's hoisted constants and address order. */
 // Group X2: a declared Anim *const (251 -> 249 aligned).
 // Group D71c: nch reused for the faces, cnt's two dos, the GTE reads and
@@ -977,8 +977,8 @@ static inline void Tr62(Vector3 *v) {
 // Group D89: ln, d and sh unpinned, a barrier after ln's ctc2 and two
 // KEEP_LIVE(mm)s (102 -> 100; the 0x200 in the original's place).
 // Group D91: rtpt after one nop with the flags read after it (ff kept live),
-// one face pointer for both face loops, the triangle arm's q copy and loads
-// (100 -> 77 aligned).
+// one face pointer for both face loops, the triangle arm's q copy and loads,
+// the bias and second flag per arm (100 -> 76 aligned).
 void AnimDrawKind0(Anim *const a, MATRIX *m) {
     int zsf3, zsf4;
     AnimChannel *chans;
@@ -1159,7 +1159,7 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
                 u32 i2 = w1 & 0xFFFF;
                 u32 i3;
                 int ff;
-                int flag, ms, z, b, fz;
+                int flag, ms, z;
                 u_long *q;
 
                 // D71d: nf's weighted references raised (13 to 25) over the two
@@ -1195,6 +1195,10 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
                 }
                 GTE_CFC2(flag, 31);
                 if (i3 == 0xFFFF) {
+                    // D91: the bias and the second flag a pair per arm: block-local, the
+                    // flag tried over the add before it takes the original's $v1
+                    int b, fz;
+
                     if (flag & 0x7E038000) {
                         continue;
                     }
@@ -1247,6 +1251,7 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
                     }
                 } else {
                     int f2;
+                    int b, fz;
 
                     GTE_NCLIP();
                     p[1] = colw | 0x2C000000;
