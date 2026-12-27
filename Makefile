@@ -31,9 +31,9 @@ PYTHON   := python3
 MASPSX   := $(PYTHON) tools/maspsx_plus.py
 SPLAT    := $(PYTHON) -m splat split
 
-# Each executable has its own compiler (docs/decomp.md): the game GCC 2.95.2,
-# the boot executable GCC 2.91.66 (egcs 1.1.2), both PlayStation builds.
-langimg_GCC := 2.95.2-psx
+# Both executables were built with GCC 2.91.66 (egcs 1.1.2), PlayStation
+# builds (docs/decomp.md).
+langimg_GCC := 2.91.66-psx
 sces_GCC    := 2.91.66-psx
 gcc_dir      = tools/gcc-$(1)
 
@@ -57,23 +57,32 @@ langimg_G0_FILES := chunk_44b chunk_52 chunk_71b chunk_72d chunk_72b chunk_72c c
 $(foreach c,$(langimg_G0_FILES),build/langimg/src/langimg/$(c).o): langimg_MASPSXFLAGS := --gp-bias=0x7FF0 --space-to-bss
 $(foreach c,$(langimg_G0_FILES),$(eval langimg.$(c)_G := 0))
 
-# Per-target compiler flags. The boot executable's compiler had signed plain
-# char (the MIPS default); decompals' builds default to unsigned.
-langimg_CFLAGS := -mno-split-addresses
-sces_CFLAGS    := -fsigned-char
+# Per-target compiler flags (after -O2 and -G). The game's code was built with
+# one command line (docs/source_files.md, "One command line"): GCC's default
+# split addresses, every loop invariant hoisted, string literals in the file's
+# data; its -G0 files with another, without -fwritable-strings. The few files
+# built otherwise are listed below. The boot executable's compiler had signed
+# plain char (the MIPS default); decompals' builds default to unsigned.
+langimg_CFLAGS    := -fmove-all-movables -fwritable-strings
+langimg_G0_CFLAGS := -fmove-all-movables
+$(foreach c,$(langimg_G0_FILES),$(eval langimg.$(c)_CFLAGS := $(langimg_G0_CFLAGS)))
+sces_CFLAGS       := -fsigned-char
+# maspsx for the game's code: divisions without ASPSX's checks, and the
+# externs each file reaches through $gp (langimg.<chunk>_SMALL, below).
+build/langimg/src/%.o: OBJ_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=$(langimg.$(notdir $*)_SMALL)
 
 # Libraries (lib/<name>/<target>/, docs/libraries.md) built with another
 # compiler or flags than the rest of their target (a setting that's set,
 # even to nothing, replaces the target's): LIB_<name>_GCC, LIB_<name>_CFLAGS,
 # LIB_<name>_G (-G), and maspsx's flags from LIB_<name>_MASPSXFLAGS.
 LIBS             := $(notdir $(wildcard lib/*))
-# The game's sound engine: GCC 2.91.66, divisions without checks, and its
-# arrays small data to cc1 (-G1024 there; maspsx keeps -G8): an la then costs
-# what an addiu does, so CSE leaves each field's address its own la; and every
-# loop invariant hoisted (-fmove-all-movables, func_800131D0).
-LIB_sound_GCC    := 2.91.66-psx
-LIB_sound_CFLAGS := -mno-split-addresses -G1024 -fmove-all-movables
+# The game's sound engine: the game's flags, divisions without checks, and its
+# arrays small data to cc1 (-G1024 there; maspsx keeps -G8, -G0 for the
+# handles' file, chunk_01): an la then costs what an addiu does, so CSE leaves
+# each field's address its own la.
+LIB_sound_CFLAGS := $(langimg_CFLAGS) -G1024
 LIB_sound_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks
+langimg.chunk_01_G := 0
 # The game's CD audio: GCC 2.91.66, split addresses, no $gp.
 LIB_cdaudio_GCC    := 2.91.66-psx
 LIB_cdaudio_CFLAGS :=
@@ -132,125 +141,32 @@ $(HEAP_LARGEST): MODULE_CC1 := $(call gcc_dir,2.95.2-psx)/cc1
 $(HEAP_LARGEST): MODULE_CFLAGS := -fno-schedule-insns2
 $(HEAP_LARGEST): $(call gcc_dir,2.95.2-psx)/cc1
 
-# A chunk built unlike the rest of its library (another source file with
-# other options): <target>.<chunk>_GCC, _CFLAGS, _G and _MASPSXFLAGS replace
-# its library's or target's, the same way.
-# The sound engine (chunk_00: the old chunk_00, 00b and 00c, one file) with split addresses
-# (docs/libraries.md, docs/source_files.md).
-langimg.chunk_00_CFLAGS := -G1024 -fmove-all-movables
-langimg.chunk_01_G := 0
-langimg.chunk_01_CFLAGS := $(LIB_sound_CFLAGS) -fwritable-strings
-langimg.chunk_01_MASPSXFLAGS = $(LIB_sound_MASPSXFLAGS)
-# The game's code built with GCC 2.91.66 (its classes are 2.95.2's).
-langimg.chunk_02_GCC  := 2.91.66-psx
-langimg.chunk_02_CFLAGS := -fmove-all-movables -fwritable-strings
-langimg.chunk_02_MASPSXFLAGS = $(MASPSXFLAGS) --small-externs=
-# The Cobjet file (chunk_02a, 02c, 02d: docs/source_files.md), unsplit addresses but chunk_02c
-langimg.chunk_02a_GCC := 2.91.66-psx
-langimg.chunk_02a_CFLAGS := -mno-split-addresses -fmove-all-movables -fwritable-strings
-langimg.chunk_02a_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gCobjetAngleLast,gCobjetMatrixDepth
-langimg.chunk_02c_GCC := 2.91.66-psx
-langimg.chunk_02c_CFLAGS := -msplit-addresses
-langimg.chunk_02c_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gCobjetAngleLast
-langimg.chunk_02d_GCC := 2.91.66-psx
-langimg.chunk_02d_CFLAGS := -mno-split-addresses -fmove-all-movables -fwritable-strings
-langimg.chunk_02d_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gCobjetAngleLast,gCobjetMatrixDepth,D_800CA778
-# The file of the texts, sequences, dashboard, collisions, track and frustum (chunk_03 to 06: docs/source_files.md).
-langimg.chunk_03_GCC  := 2.91.66-psx
-langimg.chunk_03_CFLAGS := -fmove-all-movables -fwritable-strings
-langimg.chunk_03_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C4988,gFrustumRefs
-# The particles' and skid marks' file (chunk_06's tail, chunk_07, 07b and 07c: docs/source_files.md).
-langimg.chunk_07_GCC  := 2.91.66-psx
-langimg.chunk_07_CFLAGS := -fmove-all-movables
-langimg.chunk_07_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gRandomFractionNext,gRandomFractionsRefs
-langimg.chunk_08_GCC  := 2.91.66-psx
-# chunk_08 with split addresses: RiderAnimRide loads gSinCosTable as lui %hi and addiu %lo apart.
-langimg.chunk_08_CFLAGS :=
-langimg.chunk_08_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
-# The bike file (chunk_09: the old chunk_08b and chunk_09 to chunk_17's head): split addresses (chunk_11's
-# MotoSpeedTimers has a lui %hi into $v0 and its addiu %lo apart).
-langimg.chunk_09_GCC  := 2.91.66-psx
-langimg.chunk_09_CFLAGS := -fmove-all-movables -fwritable-strings
-langimg.chunk_09_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
-langimg.chunk_23_GCC  := 2.91.66-psx
-langimg.chunk_23_CFLAGS := -fwritable-strings
-langimg.chunk_23_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
-langimg.chunk_45b_GCC  := 2.91.66-psx
-langimg.chunk_45b_CFLAGS := -fno-gcse
-langimg.chunk_45b_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gReplayDesyncs,gSceneSounds,D_800C7F2C,D_800C7F2D,D_800C7F2E,gHudTextItems,gHudSpriteUsers,gHudUsers,gSfxRaceKind,gSfxTrack,gSfxBike
-langimg.chunk_45c_GCC  := 2.91.66-psx
-langimg.chunk_45c_CFLAGS := -fmove-all-movables -fwritable-strings
-langimg.chunk_45c_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gReplayDesyncs,gSceneSounds,D_800C7F2C,D_800C7F2D,D_800C7F2E,gHudTextItems,gHudSpriteUsers,gHudUsers,gSfxRaceKind,gSfxTrack,gSfxBike,gSceneSoundPlayer,D_800C8388,gSndWorldUsers,gBikeSoundsUsers
-langimg.chunk_72_GCC  := 2.91.66-psx
-langimg.chunk_72_CFLAGS := -fmove-all-movables
-langimg.chunk_72_MASPSXFLAGS = $(MASPSXFLAGS) --small-externs=gSpinnerSize,gSpinnerStep,D_800C9F30,D_800C9F34
-langimg.chunk_72d_GCC  := 2.91.66-psx
-langimg.chunk_72d_CFLAGS := -fmove-all-movables
-langimg.chunk_72d_MASPSXFLAGS = $(MASPSXFLAGS)
-langimg.chunk_72e_GCC  := 2.91.66-psx
-langimg.chunk_72e_CFLAGS := -fmove-all-movables
-langimg.chunk_72e_MASPSXFLAGS = $(MASPSXFLAGS) --small-externs=D_800C9F34
-langimg.chunk_72b_GCC  := 2.91.66-psx
-langimg.chunk_72b_CFLAGS := -fmove-all-movables -fno-cse-follow-jumps -fno-cse-skip-blocks
-langimg.chunk_72b_MASPSXFLAGS = $(MASPSXFLAGS) --small-externs=gSpinnerSize,gSpinnerStep,D_800C9F30,D_800C9F34
-langimg.chunk_72c_GCC  := 2.91.66-psx
-langimg.chunk_72c_CFLAGS := -fmove-all-movables
-langimg.chunk_72c_MASPSXFLAGS = $(MASPSXFLAGS) --small-externs=gSpinnerSize,gSpinnerStep,D_800C9F30,D_800C9F34
-langimg.chunk_71_GCC  := 2.91.66-psx
-langimg.chunk_71_CFLAGS := -fno-cse-follow-jumps
-langimg.chunk_71_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gSndPreview,gSndPreviewStopTime,gSndPreviewOn,gSndPreviewMaster,gDbFileName,gSndPreviewVolume,D_800CBF20
-langimg.chunk_71b_GCC  := 2.91.66-psx
-langimg.chunk_71b_CFLAGS := -fno-cse-follow-jumps -fmove-all-movables
-langimg.chunk_71b_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks
-# The views (chunk_60's tail, chunk_60b and chunk_60c): the first object of the
-# file chunk_61 and chunk_61b end, which need flags of their own.
-langimg.chunk_60b_GCC  := 2.91.66-psx
-langimg.chunk_60b_CFLAGS := -fmove-all-movables -fwritable-strings
-langimg.chunk_60b_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gPacketStart,gPacketNext,D_800C8C74,gPacketSize,D_800C8D2C,D_800C8D30,D_800C8D31
-langimg.chunk_51_GCC  := 2.91.66-psx
-langimg.chunk_51_CFLAGS :=
-langimg.chunk_51_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C885C,D_800C885D,D_800C8860,D_800C8861,D_800C8862,D_800C8868,D_800C8870,gDisplayTableRefs
-langimg.chunk_44_GCC  := 2.91.66-psx
-langimg.chunk_44_CFLAGS := -fmove-all-movables
-langimg.chunk_44_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gHudTextItems
-langimg.chunk_44b_GCC  := 2.91.66-psx
-langimg.chunk_44b_CFLAGS := -fmove-all-movables
-langimg.chunk_44b_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks
-langimg.hud_GCC  := 2.91.66-psx
-langimg.hud_CFLAGS := -fmove-all-movables
-langimg.hud_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gReplayDesyncs,gSceneSounds,D_800C7F2C,D_800C7F2D,D_800C7F2E,gHudTextItems,gHudSpriteUsers,gHudUsers,gSfxRaceKind,gSfxTrack,gSfxBike
-# main and the menus' code after it (chunk_68's tail, which needs
-# -fmove-all-movables; the vectors' operators before it are chunk_67's file).
-langimg.chunk_68b_GCC  := 2.91.66-psx
-langimg.chunk_68b_CFLAGS := -fmove-all-movables -fwritable-strings
-langimg.chunk_68b_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
-langimg.chunk_74_GCC  := 2.91.66-psx
-langimg.chunk_74_CFLAGS := -fmove-all-movables -fwritable-strings
-langimg.chunk_74_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
-langimg.chunk_74b_GCC  := 2.91.66-psx
-langimg.chunk_74b_CFLAGS := -fmove-all-movables -fwritable-strings
-langimg.chunk_74b_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks
-langimg.chunk_74c_GCC  := 2.91.66-psx
-langimg.chunk_74c_CFLAGS := -fmove-all-movables -fwritable-strings
-langimg.chunk_74c_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks
-langimg.chunk_46_GCC  := 2.91.66-psx
-langimg.chunk_46_CFLAGS := -fmove-all-movables -fwritable-strings
-langimg.chunk_46_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gSceneSounds,gSceneSoundPlayer,gSfxRaceKind,gSfxBike,D_800C7F2C,D_800C7F2D,D_800C7F2E,D_800C8388,gSndWorldUsers,gBikeSoundsUsers
-langimg.chunk_46b_GCC  := 2.91.66-psx
-langimg.chunk_46b_CFLAGS := -fmove-all-movables -fwritable-strings
-langimg.chunk_46b_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gSceneSounds,gSceneSoundPlayer,gSfxRaceKind,gSfxBike,D_800C7F2C,D_800C7F2D,D_800C7F2E,D_800C8388,gSndWorldUsers,gBikeSoundsUsers
-langimg.chunk_56_GCC  := 2.91.66-psx
-langimg.chunk_56_CFLAGS := -fmove-all-movables -fwritable-strings
-langimg.chunk_56_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gRacePanel,D_800C89F8,D_800CBD48,D_800CBD58,D_800CBD5C,D_800CBD60,D_800CBD64
-langimg.chunk_31_GCC  := 2.91.66-psx
-langimg.chunk_31_CFLAGS := -fmove-all-movables -fwritable-strings
-langimg.chunk_31_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
-langimg.chunk_29_GCC  := 2.91.66-psx
-langimg.chunk_29_CFLAGS := -fmove-all-movables -fwritable-strings
-langimg.chunk_29_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C5E2C,D_800CAFA8,D_800CAFAC,D_800CB1BC,D_800CB2C0,D_800CB2C4,D_800CB2C8,D_800CB2CC,D_800CB2D0,D_800CB2D8,D_800CB2DC,D_800CB2E0,D_800CB2E4,D_800CB2F4,D_800CB2F8
-# The display and its frame: -fexceptions for DisplayInit's cleanup (its other
-# functions come out the same), the frame info it adds to .data dropped.
-langimg.chunk_52_GCC  := 2.91.66-psx
+# A source file built unlike the rest of its library or target: <target>.<chunk>_GCC,
+# _CFLAGS, _G and _MASPSXFLAGS replace its library's or target's, the same way.
+# The game's files all take langimg_CFLAGS (the -G0 ones langimg_G0_CFLAGS) but
+# these (docs/source_files.md, "One command line", has the survey):
+# - the Cobjet file (chunk_02a, 02d) with unsplit addresses (its middle,
+#   chunk_02c, doesn't match unsplit yet);
+langimg.chunk_02a_CFLAGS := $(langimg_CFLAGS) -mno-split-addresses
+langimg.chunk_02d_CFLAGS := $(langimg_CFLAGS) -mno-split-addresses
+# - without GCSE: SceneBindPages (chunk_22b, in the scene's file, chunk_18),
+#   func_80059CD4 (chunk_36b), the eased value (chunk_45b, a file of its own)
+#   and the drawing code's tail (chunk_54c, in chunk_52a's file; unsplit
+#   addresses too);
+langimg.chunk_22b_CFLAGS := $(langimg_CFLAGS) -fno-gcse
+langimg.chunk_36b_CFLAGS := $(langimg_CFLAGS) -fno-gcse
+langimg.chunk_45b_CFLAGS := $(langimg_CFLAGS) -fno-gcse
+langimg.chunk_54c_CFLAGS := $(langimg_CFLAGS) -fno-gcse -mno-split-addresses
+# - the views' func_8008BCB0 (chunk_61, in chunk_60b's file) without
+#   -fexpensive-optimizations;
+langimg.chunk_61_CFLAGS := $(langimg_CFLAGS) -fno-expensive-optimizations
+# - the end of the card pages' file (chunk_71, chunk_70b's) without
+#   -fcse-follow-jumps;
+langimg.chunk_71_CFLAGS := $(langimg_CFLAGS) -fno-cse-follow-jumps
+# - the display and its frame (chunk_52, -G0): -fexceptions for DisplayInit's
+#   cleanup (its other functions come out the same), and no
+#   -fmove-all-movables (two of its functions change with it); the frame info
+#   the exceptions add to .data dropped;
 langimg.chunk_52_CFLAGS := -fexceptions
 langimg.chunk_52_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --no-frame-info
 # Its exception table (.gcc_except_table) isn't linked: the original's copy is
@@ -258,141 +174,74 @@ langimg.chunk_52_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --no-frame-info
 # the object (OBJ_REMOVE: objcopy options), as ld's own script would put it
 # between .rodata and .data.
 build/langimg/src/langimg/chunk_52.o: OBJ_REMOVE := --remove-section=.gcc_except_table
-# The drawing code (func_80079AE4 to its static initializer func_8007F294): one
-# file, two objects for their flags. Its first part (the old chunk_52a, 52b, 53
-# and 54) matches with -fmove-all-movables, but the old chunk_53 and chunk_54
-# change with -fno-gcse, which the rest (chunk_54c: the old chunk_54c and 54b)
-# needs, and the old chunk_54b needs unsplit addresses, which chunk_52a, 53 and
-# 54 don't build with.
-langimg.chunk_52a_GCC  := 2.91.66-psx
-langimg.chunk_52a_CFLAGS := -fmove-all-movables
-langimg.chunk_52a_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C88FC,D_800C8900,D_800C8904,D_800CBCA4
-langimg.chunk_41_GCC  := 2.91.66-psx
-langimg.chunk_41_CFLAGS := -fmove-all-movables
-langimg.chunk_41_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800CB428,D_800CB42C,D_800CB430,D_800CB434,D_800CB438,D_800CB43C,D_800CB440,D_800CB444,D_800CB448,D_800CB44C,D_800CB450,D_800CB454,D_800CB458,D_800CB45C,D_800CB460,D_800CB464,D_800CB468,D_800CB46C,D_800CB470,D_800CB474
-# The script's evaluator, the math and the vectors' operators (chunk_67 and
-# chunk_68's head, to SVecSubTo: both build with no flags).
-langimg.chunk_67_GCC  := 2.91.66-psx
-langimg.chunk_67_CFLAGS :=
-langimg.chunk_67_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
-# The animations' file (the old chunk_49b, chunk_50 and chunk_51's head): each
-# part matches with chunk_50's flags.
-langimg.canim_GCC  := 2.91.66-psx
-langimg.canim_CFLAGS := -fmove-all-movables
-langimg.canim_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gCanimStepNow,gCanimStepRun,gCanimStepGame,gCanimTimeNow,gCanimTimeRun,gCanimTimeGame
-langimg.chunk_73_GCC  := 2.91.66-psx
-langimg.chunk_73_CFLAGS :=
-langimg.chunk_73_MASPSXFLAGS = $(MASPSXFLAGS) --small-externs= --jtbl-bias=4
-# The texts' lookup, the screens' list and the ordering tables (chunk_58's tail,
-# chunk_59 and chunk_60's head: one file, each part built with these flags).
-langimg.chunk_58_GCC  := 2.91.66-psx
-langimg.chunk_58_CFLAGS := -fmove-all-movables -fwritable-strings
-langimg.chunk_58_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C8BAC,D_800CBD30,D_800CBD34,D_800CBD3C,D_800CBD44,gPacketStart,gPacketNext,D_800C8C74,gPacketSize
-# The menus' pages and bindings (chunk_69 and chunk_70's head, to its static
-# initializer MenuDataStaticInit: one file, both parts built with these flags).
-langimg.chunk_69_GCC  := 2.91.66-psx
-langimg.chunk_69_CFLAGS := -fmove-all-movables -fwritable-strings
-langimg.chunk_69_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gCheatSeqCount,gMenuBindings,gOptionBindings,D_800C9C04,gMenuDataRefs
-# The memory card's pages (chunk_70's tail, after MenuDataStaticInit).
-langimg.chunk_70b_GCC  := 2.91.66-psx
-langimg.chunk_70b_CFLAGS := -fmove-all-movables -fwritable-strings
-langimg.chunk_70b_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gMenuBindings,gOptionBindings,D_800C9C04,gMenuDataRefs,gSndPreview,gSndPreviewStopTime,gSndPreviewOn,gSndPreviewMaster,gDbFileName,gSndPreviewVolume,D_800CBF20
-langimg.chunk_61_GCC  := 2.91.66-psx
-langimg.chunk_61_CFLAGS := -fmove-all-movables -fno-expensive-optimizations
-langimg.chunk_61_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800CBDC8,D_800CBDCA,D_800CBDCC,D_800CBDD0,D_800CBDD4,D_800CBDD8,D_800CBDDC,D_800CBDE0,D_800CBDE4,D_800CBDE8,D_800CBDEC,D_800CBDF0,D_800CBDF4,D_800CBDF8,D_800CBDFC,D_800CBE00,D_800CBE08,D_800CBE0C,D_800CBE10,D_800CBE18,D_800CBE1C,D_800CBE20,D_800CBE28,D_800CBE2C,D_800CBE30,D_800CBE38,D_800CBE3C,D_800CBE40,D_800CBE48,D_800CBE4C,D_800CBE50
-langimg.chunk_61b_GCC  := 2.91.66-psx
-langimg.chunk_61b_CFLAGS := -fmove-all-movables
-langimg.chunk_61b_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800CBDC8,D_800CBDCA,D_800CBDCC,D_800CBDD0,D_800CBDD4,D_800CBDD8,D_800CBDDC,D_800CBDE0,D_800CBDE4,D_800CBDE8,D_800CBDEC,D_800CBDF0,D_800CBDF4,D_800CBDF8,D_800CBDFC,D_800CBE00,D_800CBE08,D_800CBE0C,D_800CBE10,D_800CBE18,D_800CBE1C,D_800CBE20,D_800CBE28,D_800CBE2C,D_800CBE30,D_800CBE38,D_800CBE3C,D_800CBE40,D_800CBE48,D_800CBE4C,D_800CBE50
-langimg.chunk_61c_GCC  := 2.91.66-psx
-langimg.chunk_61c_CFLAGS := -fmove-all-movables
-langimg.chunk_61c_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800CBDC8,D_800CBDCA,D_800CBDCC,D_800CBDD0,D_800CBDD4,D_800CBDD8,D_800CBDDC,D_800CBDE0,D_800CBDE4,D_800CBDE8,D_800CBDEC,D_800CBDF0,D_800CBDF4,D_800CBDF8,D_800CBDFC,D_800CBE00,D_800CBE08,D_800CBE0C,D_800CBE10,D_800CBE18,D_800CBE1C,D_800CBE20,D_800CBE28,D_800CBE2C,D_800CBE30,D_800CBE38,D_800CBE3C,D_800CBE40,D_800CBE48,D_800CBE4C,D_800CBE50
-langimg.chunk_55_GCC  := 2.91.66-psx
-langimg.chunk_55_CFLAGS := -fmove-all-movables
-langimg.chunk_55_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gFontFlags,gFontMode,gFontGrey,gFontColour,gFontColourG,gFontColourB,gFontPrimColour,gFontSpacing,gFontPalette,gFontBlink,gFontBlinkFalling,gFontBoxX,gFontBoxY,gFontBoxW,gFontBoxH
-langimg.chunk_22b_GCC  := 2.91.66-psx
-langimg.chunk_22b_CFLAGS := -fmove-all-movables -fno-gcse -fwritable-strings
-langimg.chunk_22b_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
-# The dashboard and the map (the old chunk_57 and chunk_58's head, both built
-# with these flags; its .rodata isn't on 8 from the race panel's, chunk_56).
-langimg.chunk_57_GCC  := 2.91.66-psx
-langimg.chunk_57_CFLAGS := -fmove-all-movables -fwritable-strings
-langimg.chunk_57_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gDashboardBar,gDashboardGear,gDashboardWarn,gDashboardShift,D_800CBD30,D_800CBD3C,D_800CBD40,D_800CBD48,D_800CBD4A,D_800CBD4C,D_800CBD4E,D_800CBD58,D_800CBD5C,D_800C8BAC,D_800CBD34,D_800CBD44
-langimg.chunk_27_GCC  := 2.91.66-psx
-langimg.chunk_27_CFLAGS := -fmove-all-movables -fwritable-strings
-langimg.chunk_27_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C5868
-# CModuleMr3's file (the old chunk_27a, 27b and chunk_28's head: docs/source_files.md).
-langimg.chunk_27a_GCC  := 2.91.66-psx
-langimg.chunk_27a_CFLAGS := -fmove-all-movables -fwritable-strings
-langimg.chunk_27a_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C5868,D_800C5E2C,D_800CAFA8,D_800CAFAC,D_800CB1BC
-langimg.chunk_26_GCC  := 2.91.66-psx
-langimg.chunk_26_CFLAGS := -fmove-all-movables -fwritable-strings
-langimg.chunk_26_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800CAE60,D_800CAE74,gModuleAdding,D_800CAE84,gModuleRunnerUsers
-langimg.cockpit_GCC  := 2.91.66-psx
-langimg.cockpit_CFLAGS := -fmove-all-movables -fwritable-strings
-langimg.cockpit_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gCockpitBlink
-langimg.chunk_17b_GCC  := 2.91.66-psx
-langimg.chunk_17b_CFLAGS := -fmove-all-movables -fwritable-strings
-langimg.chunk_17b_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
-langimg.chunk_33_GCC  := 2.91.66-psx
-langimg.chunk_33_CFLAGS := -fmove-all-movables -fwritable-strings
-langimg.chunk_33_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C679C,D_800C67A0,D_800C67A4,D_800C67A8 --jtbl-align=2
-langimg.chunk_37b_GCC  := 2.91.66-psx
-langimg.chunk_37b_CFLAGS := -fmove-all-movables -fwritable-strings
-langimg.chunk_37b_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800CB3C8
-langimg.chunk_38_GCC  := 2.91.66-psx
-langimg.chunk_38_CFLAGS := -fmove-all-movables -fwritable-strings
-langimg.chunk_38_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C75F6,D_800C75F7,D_800CB410,D_800CB418,D_800CB420
-langimg.chunk_32_GCC  := 2.91.66-psx
-langimg.chunk_32_CFLAGS := -fmove-all-movables
-langimg.chunk_32_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C676C,D_800CB374
-# The backdrop, the renderer, the screens, VRAM and bit streams (chunk_64's
-# tail, after its deferred inlines, and chunk_65, whose colours start the data).
-langimg.chunk_65_GCC  := 2.91.66-psx
-langimg.chunk_65_CFLAGS := -fmove-all-movables
-langimg.chunk_65_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gRndSplitLength,gVrm,gVrmChunks,gVrmData,gVrmChunkCount
-# The animations' poses and drawing (chunk_62, chunk_63 and chunk_64's head, to
-# the deferred inlines MatRotationSV_64 and PosFromVec).
-langimg.chunk_62_GCC  := 2.91.66-psx
-langimg.chunk_62_CFLAGS := -fmove-all-movables
-langimg.chunk_62_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gPoseDefaultPositionRefs,gPoseDefaultAnglesRefs,gPoseDefaultAngles
-langimg.chunk_24_GCC  := 2.91.66-psx
-langimg.chunk_24_CFLAGS := -fmove-all-movables -fwritable-strings
-langimg.chunk_24_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800CABB7,D_800CABB8
-langimg.chunk_48_GCC  := 2.91.66-psx
-langimg.chunk_48_CFLAGS := -fmove-all-movables
-langimg.chunk_48_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C8454,D_800C8458,gCanimStepNow,gCanimStepRun,gCanimStepGame,gCanimTimeNow,gCanimTimeRun,gCanimTimeGame
-langimg.chunk_36_GCC  := 2.91.66-psx
-langimg.chunk_36_CFLAGS :=
-langimg.chunk_36_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800CB3A0,D_800CB3BC,D_800CB3C4
-langimg.chunk_36b_GCC  := 2.91.66-psx
-langimg.chunk_36b_CFLAGS := -fno-gcse
-langimg.chunk_36b_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800CB3A0,D_800CB3BC,D_800CB3C4
-langimg.chunk_36c_GCC  := 2.91.66-psx
-langimg.chunk_36c_CFLAGS := -fmove-all-movables -fwritable-strings
-langimg.chunk_36c_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800CB3A0,D_800CB3BC,D_800CB3C4,D_800CB3C0
-langimg.chunk_34_GCC  := 2.91.66-psx
-langimg.chunk_34_CFLAGS := -fmove-all-movables -fwritable-strings
-langimg.chunk_34_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
-langimg.chunk_35_GCC  := 2.91.66-psx
-langimg.chunk_35_CFLAGS := -fmove-all-movables -fwritable-strings
-langimg.chunk_35_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C68BC,D_800CB3C4
-# The scene's file, up to the records (chunk_18 to 22; chunk_22b and 23 are its other objects: docs/source_files.md).
-langimg.chunk_18_GCC  := 2.91.66-psx
-langimg.chunk_18_CFLAGS := -fmove-all-movables -fwritable-strings
-langimg.chunk_18_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C4D88,gSceneKeyTaken,D_800C4D9C
-langimg.chunk_42_GCC  := 2.91.66-psx
-langimg.chunk_42_CFLAGS := -fmove-all-movables
-langimg.chunk_42_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800CB428,D_800CB42C,D_800CB430,D_800CB434,D_800CB438,D_800CB43C,D_800CB440,D_800CB444,D_800CB448,D_800CB44C,D_800CB450,D_800CB454,D_800CB458,D_800CB45C,D_800CB460,D_800CB464,D_800CB468,D_800CB46C,D_800CB470,D_800CB474
-langimg.chunk_30_GCC  := 2.91.66-psx
-langimg.chunk_30_CFLAGS := -fmove-all-movables -fwritable-strings
-langimg.chunk_30_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800CB2C0,D_800CB2C4,D_800CB2C8,D_800CB2CC,D_800CB2D0,D_800CB2D8,D_800CB2DC,D_800CB2E0,D_800CB2E4,D_800CB2F4,D_800CB2F8
-langimg.chunk_54c_GCC  := 2.91.66-psx
-langimg.chunk_54c_CFLAGS := -fmove-all-movables -fno-gcse -mno-split-addresses
-langimg.chunk_54c_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C88FC,D_800CBCA4,D_800CBC98
-langimg.chunk_13_GCC  := 2.91.66-psx
-langimg.chunk_13_CFLAGS :=
-langimg.chunk_13_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
-CHUNK_SETTINGS := langimg.chunk_00 langimg.chunk_01 langimg.chunk_02 langimg.chunk_02a langimg.chunk_02c langimg.chunk_02d langimg.chunk_03 langimg.chunk_07 langimg.chunk_08 langimg.chunk_09 langimg.chunk_23 langimg.chunk_45b langimg.chunk_45c langimg.chunk_72 langimg.chunk_72d langimg.chunk_72e langimg.chunk_72b langimg.chunk_72c langimg.chunk_71 langimg.chunk_71b langimg.chunk_60b langimg.chunk_51 langimg.chunk_44 langimg.chunk_44b langimg.hud langimg.chunk_68b langimg.chunk_70b langimg.chunk_74 langimg.chunk_74b langimg.chunk_74c langimg.chunk_46 langimg.chunk_46b langimg.chunk_56 langimg.chunk_31 langimg.chunk_29 langimg.chunk_52 langimg.chunk_52a langimg.chunk_41 langimg.chunk_67 langimg.canim langimg.chunk_73 langimg.chunk_58 langimg.chunk_69 langimg.chunk_61 langimg.chunk_61b langimg.chunk_61c langimg.chunk_55 langimg.chunk_22b langimg.chunk_57 langimg.chunk_27 langimg.chunk_27a langimg.chunk_26 langimg.cockpit langimg.chunk_17b langimg.chunk_33 langimg.chunk_37b langimg.chunk_38 langimg.chunk_32 langimg.chunk_65 langimg.chunk_62 langimg.chunk_24 langimg.chunk_48 langimg.chunk_36 langimg.chunk_36b langimg.chunk_36c langimg.chunk_34 langimg.chunk_35 langimg.chunk_18 langimg.chunk_42 langimg.chunk_30 langimg.chunk_54c
+# - the memory card's file (chunk_72b, 72c, 73; -G0): its divisions with
+#   ASPSX's checks; its first part (chunk_72b, a character's glyph) without
+#   -fcse-follow-jumps and -fcse-skip-blocks, which the rest changes with;
+#   chunk_73's .rodata starts 4 bytes off 8 within the file's, so its jump
+#   tables are aligned by hand (tools/maspsx_plus.py);
+langimg.chunk_72b_CFLAGS := $(langimg_G0_CFLAGS) -fno-cse-follow-jumps -fno-cse-skip-blocks
+langimg.chunk_72b_MASPSXFLAGS = $(MASPSXFLAGS)
+langimg.chunk_72c_MASPSXFLAGS = $(MASPSXFLAGS)
+langimg.chunk_73_MASPSXFLAGS = $(MASPSXFLAGS) --jtbl-bias=4
+# - and chunk_33, whose .rodata starts 4 bytes off 8 too, not one object with
+#   chunk_32's (docs/source_files.md).
+langimg.chunk_33_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=$(langimg.chunk_33_SMALL) --jtbl-align=2
+
+# The externs each file of the game reaches through $gp (maspsx's --small-externs:
+# ASPSX knew their sizes, maspsx is told; docs/decomp.md, "Linking"). Not compiler flags.
+# A file not listed reaches none.
+langimg.chunk_02a_SMALL := gCobjetAngleLast,gCobjetMatrixDepth
+langimg.chunk_02c_SMALL := gCobjetAngleLast
+langimg.chunk_02d_SMALL := gCobjetAngleLast,gCobjetMatrixDepth,D_800CA778
+langimg.chunk_03_SMALL := D_800C4988,gFrustumRefs
+langimg.chunk_07_SMALL := gRandomFractionNext,gRandomFractionsRefs
+langimg.chunk_18_SMALL := D_800C4D88,gSceneKeyTaken,D_800C4D9C
+langimg.chunk_24_SMALL := D_800CABB7,D_800CABB8
+langimg.chunk_26_SMALL := D_800CAE60,D_800CAE74,gModuleAdding,D_800CAE84,gModuleRunnerUsers
+langimg.chunk_27_SMALL := D_800C5868
+langimg.chunk_27a_SMALL := D_800C5868,D_800C5E2C,D_800CAFA8,D_800CAFAC,D_800CB1BC
+langimg.chunk_29_SMALL := D_800C5E2C,D_800CAFA8,D_800CAFAC,D_800CB1BC,D_800CB2C0,D_800CB2C4,D_800CB2C8,D_800CB2CC,D_800CB2D0,D_800CB2D8,D_800CB2DC,D_800CB2E0,D_800CB2E4,D_800CB2F4,D_800CB2F8
+langimg.chunk_30_SMALL := D_800CB2C0,D_800CB2C4,D_800CB2C8,D_800CB2CC,D_800CB2D0,D_800CB2D8,D_800CB2DC,D_800CB2E0,D_800CB2E4,D_800CB2F4,D_800CB2F8
+langimg.chunk_32_SMALL := D_800C676C,D_800CB374
+langimg.chunk_33_SMALL := D_800C679C,D_800C67A0,D_800C67A4,D_800C67A8
+langimg.chunk_35_SMALL := D_800C68BC,D_800CB3C4
+langimg.chunk_36_SMALL := D_800CB3A0,D_800CB3BC,D_800CB3C4
+langimg.chunk_36b_SMALL := D_800CB3A0,D_800CB3BC,D_800CB3C4
+langimg.chunk_36c_SMALL := D_800CB3A0,D_800CB3BC,D_800CB3C4,D_800CB3C0
+langimg.chunk_37b_SMALL := D_800CB3C8
+langimg.chunk_38_SMALL := D_800C75F6,D_800C75F7,D_800CB410,D_800CB418,D_800CB420
+langimg.chunk_41_SMALL := D_800CB428,D_800CB42C,D_800CB430,D_800CB434,D_800CB438,D_800CB43C,D_800CB440,D_800CB444,D_800CB448,D_800CB44C,D_800CB450,D_800CB454,D_800CB458,D_800CB45C,D_800CB460,D_800CB464,D_800CB468,D_800CB46C,D_800CB470,D_800CB474
+langimg.chunk_42_SMALL := D_800CB428,D_800CB42C,D_800CB430,D_800CB434,D_800CB438,D_800CB43C,D_800CB440,D_800CB444,D_800CB448,D_800CB44C,D_800CB450,D_800CB454,D_800CB458,D_800CB45C,D_800CB460,D_800CB464,D_800CB468,D_800CB46C,D_800CB470,D_800CB474
+langimg.chunk_44_SMALL := gHudTextItems
+langimg.chunk_45b_SMALL := gReplayDesyncs,gSceneSounds,D_800C7F2C,D_800C7F2D,D_800C7F2E,gHudTextItems,gHudSpriteUsers,gHudUsers,gSfxRaceKind,gSfxTrack,gSfxBike
+langimg.chunk_45c_SMALL := gReplayDesyncs,gSceneSounds,D_800C7F2C,D_800C7F2D,D_800C7F2E,gHudTextItems,gHudSpriteUsers,gHudUsers,gSfxRaceKind,gSfxTrack,gSfxBike,gSceneSoundPlayer,D_800C8388,gSndWorldUsers,gBikeSoundsUsers
+langimg.chunk_46_SMALL := gSceneSounds,gSceneSoundPlayer,gSfxRaceKind,gSfxBike,D_800C7F2C,D_800C7F2D,D_800C7F2E,D_800C8388,gSndWorldUsers,gBikeSoundsUsers
+langimg.chunk_46b_SMALL := gSceneSounds,gSceneSoundPlayer,gSfxRaceKind,gSfxBike,D_800C7F2C,D_800C7F2D,D_800C7F2E,D_800C8388,gSndWorldUsers,gBikeSoundsUsers
+langimg.chunk_48_SMALL := D_800C8454,D_800C8458,gCanimStepNow,gCanimStepRun,gCanimStepGame,gCanimTimeNow,gCanimTimeRun,gCanimTimeGame
+langimg.chunk_51_SMALL := D_800C885C,D_800C885D,D_800C8860,D_800C8861,D_800C8862,D_800C8868,D_800C8870,gDisplayTableRefs
+langimg.chunk_52a_SMALL := D_800C88FC,D_800C8900,D_800C8904,D_800CBCA4
+langimg.chunk_54c_SMALL := D_800C88FC,D_800CBCA4,D_800CBC98
+langimg.chunk_55_SMALL := gFontFlags,gFontMode,gFontGrey,gFontColour,gFontColourG,gFontColourB,gFontPrimColour,gFontSpacing,gFontPalette,gFontBlink,gFontBlinkFalling,gFontBoxX,gFontBoxY,gFontBoxW,gFontBoxH
+langimg.chunk_56_SMALL := gRacePanel,D_800C89F8,D_800CBD48,D_800CBD58,D_800CBD5C,D_800CBD60,D_800CBD64
+langimg.chunk_57_SMALL := gDashboardBar,gDashboardGear,gDashboardWarn,gDashboardShift,D_800CBD30,D_800CBD3C,D_800CBD40,D_800CBD48,D_800CBD4A,D_800CBD4C,D_800CBD4E,D_800CBD58,D_800CBD5C,D_800C8BAC,D_800CBD34,D_800CBD44
+langimg.chunk_58_SMALL := D_800C8BAC,D_800CBD30,D_800CBD34,D_800CBD3C,D_800CBD44,gPacketStart,gPacketNext,D_800C8C74,gPacketSize
+langimg.chunk_60b_SMALL := gPacketStart,gPacketNext,D_800C8C74,gPacketSize,D_800C8D2C,D_800C8D30,D_800C8D31
+langimg.chunk_61_SMALL := D_800CBDC8,D_800CBDCA,D_800CBDCC,D_800CBDD0,D_800CBDD4,D_800CBDD8,D_800CBDDC,D_800CBDE0,D_800CBDE4,D_800CBDE8,D_800CBDEC,D_800CBDF0,D_800CBDF4,D_800CBDF8,D_800CBDFC,D_800CBE00,D_800CBE08,D_800CBE0C,D_800CBE10,D_800CBE18,D_800CBE1C,D_800CBE20,D_800CBE28,D_800CBE2C,D_800CBE30,D_800CBE38,D_800CBE3C,D_800CBE40,D_800CBE48,D_800CBE4C,D_800CBE50
+langimg.chunk_61b_SMALL := D_800CBDC8,D_800CBDCA,D_800CBDCC,D_800CBDD0,D_800CBDD4,D_800CBDD8,D_800CBDDC,D_800CBDE0,D_800CBDE4,D_800CBDE8,D_800CBDEC,D_800CBDF0,D_800CBDF4,D_800CBDF8,D_800CBDFC,D_800CBE00,D_800CBE08,D_800CBE0C,D_800CBE10,D_800CBE18,D_800CBE1C,D_800CBE20,D_800CBE28,D_800CBE2C,D_800CBE30,D_800CBE38,D_800CBE3C,D_800CBE40,D_800CBE48,D_800CBE4C,D_800CBE50
+langimg.chunk_61c_SMALL := D_800CBDC8,D_800CBDCA,D_800CBDCC,D_800CBDD0,D_800CBDD4,D_800CBDD8,D_800CBDDC,D_800CBDE0,D_800CBDE4,D_800CBDE8,D_800CBDEC,D_800CBDF0,D_800CBDF4,D_800CBDF8,D_800CBDFC,D_800CBE00,D_800CBE08,D_800CBE0C,D_800CBE10,D_800CBE18,D_800CBE1C,D_800CBE20,D_800CBE28,D_800CBE2C,D_800CBE30,D_800CBE38,D_800CBE3C,D_800CBE40,D_800CBE48,D_800CBE4C,D_800CBE50
+langimg.chunk_62_SMALL := gPoseDefaultPositionRefs,gPoseDefaultAnglesRefs,gPoseDefaultAngles
+langimg.chunk_65_SMALL := gRndSplitLength,gVrm,gVrmChunks,gVrmData,gVrmChunkCount
+langimg.chunk_69_SMALL := gCheatSeqCount,gMenuBindings,gOptionBindings,D_800C9C04,gMenuDataRefs
+langimg.chunk_70b_SMALL := gMenuBindings,gOptionBindings,D_800C9C04,gMenuDataRefs,gSndPreview,gSndPreviewStopTime,gSndPreviewOn,gSndPreviewMaster,gDbFileName,gSndPreviewVolume,D_800CBF20
+langimg.chunk_71_SMALL := gSndPreview,gSndPreviewStopTime,gSndPreviewOn,gSndPreviewMaster,gDbFileName,gSndPreviewVolume,D_800CBF20
+langimg.chunk_72_SMALL := gSpinnerSize,gSpinnerStep,D_800C9F30,D_800C9F34
+langimg.chunk_72b_SMALL := gSpinnerSize,gSpinnerStep,D_800C9F30,D_800C9F34
+langimg.chunk_72c_SMALL := gSpinnerSize,gSpinnerStep,D_800C9F30,D_800C9F34
+langimg.chunk_72e_SMALL := D_800C9F34
+langimg.canim_SMALL := gCanimStepNow,gCanimStepRun,gCanimStepGame,gCanimTimeNow,gCanimTimeRun,gCanimTimeGame
+langimg.cockpit_SMALL := gCockpitBlink
+langimg.hud_SMALL := gReplayDesyncs,gSceneSounds,D_800C7F2C,D_800C7F2D,D_800C7F2E,gHudTextItems,gHudSpriteUsers,gHudUsers,gSfxRaceKind,gSfxTrack,gSfxBike
+CHUNK_SETTINGS = $(foreach t,$(TARGETS),$(addprefix $(t).,$(basename $(notdir $(wildcard src/$(t)/*.c src/$(t)/*.cpp lib/*/$(t)/*.c lib/*/$(t)/*.cpp)))))
 
 # -O2; the C++ has no exceptions (but chunk_52, whose CFLAGS come after) and no RTTI.
 CC1FLAGS    := -O2 -quiet
@@ -595,7 +444,7 @@ langimg_WORD    := 0x0009F720
 
 # Objects are rebuilt when the compile flags change (NON_MATCHING=1 and back).
 FLAGS_STAMP := $(BUILD)/flags.txt
-FLAGS_NOW   := $(CPPFLAGS) $(CC1FLAGS) $(PSYQ_CFLAGS) $(CXXFLAGS) $(MASPSXFLAGS) $(langimg_G) $(sces_G) $(langimg_MASPSXFLAGS) $(sces_MASPSXFLAGS) $(langimg_CFLAGS) $(sces_CFLAGS) $(foreach l,$(LIBS),$(l):$(LIB_$(l)_GCC):$(LIB_$(l)_CFLAGS):$(LIB_$(l)_G):$(LIB_$(l)_MASPSXFLAGS)) $(foreach c,$(CHUNK_SETTINGS),$(c):$($(c)_GCC):$($(c)_CFLAGS):$($(c)_G):$($(c)_MASPSXFLAGS))
+FLAGS_NOW   := $(CPPFLAGS) $(CC1FLAGS) $(PSYQ_CFLAGS) $(CXXFLAGS) $(MASPSXFLAGS) $(langimg_G) $(sces_G) $(langimg_MASPSXFLAGS) $(sces_MASPSXFLAGS) $(langimg_CFLAGS) $(langimg_G0_CFLAGS) $(sces_CFLAGS) $(foreach l,$(LIBS),$(l):$(LIB_$(l)_GCC):$(LIB_$(l)_CFLAGS):$(LIB_$(l)_G):$(LIB_$(l)_MASPSXFLAGS)) $(foreach c,$(CHUNK_SETTINGS),$(c):$($(c)_GCC):$($(c)_CFLAGS):$($(c)_G):$($(c)_MASPSXFLAGS):$($(c)_SMALL))
 $(shell mkdir -p $(BUILD); echo '$(FLAGS_NOW)' | cmp -s - $(FLAGS_STAMP) || echo '$(FLAGS_NOW)' > $(FLAGS_STAMP))
 
 #### Rules ####

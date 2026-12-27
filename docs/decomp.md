@@ -31,8 +31,7 @@ What git holds and what it doesn't:
 
 | Code                          | Compiler                           | Language |
 |-------------------------------|------------------------------------|----------|
-| `LANGIMG.DAT` (`src/langimg`) | GCC 2.95.2, PlayStation build      | C++      |
-| `LANGIMG.DAT`'s functions between the classes (`src/langimg` chunk_02 to chunk_09, cockpit, chunk_17b, chunk_18, chunk_22b, chunk_23, chunk_24, chunk_26, chunk_27, chunk_27a, chunk_29, chunk_30, chunk_31, chunk_32, chunk_33, chunk_34, chunk_35, chunk_36, chunk_37b, chunk_38, chunk_41, chunk_42, chunk_43, chunk_44, chunk_45, chunk_45b, chunk_45c, chunk_46, chunk_48, canim, chunk_51, chunk_52, chunk_52a, chunk_54c, chunk_55, chunk_56, chunk_57, chunk_58, chunk_60b, chunk_61, chunk_61b, chunk_61c, chunk_62, chunk_65, chunk_67, chunk_68b, chunk_69, chunk_70b, chunk_71, chunk_72, chunk_73, chunk_74) | GCC 2.91.66, PlayStation build | C++ |
+| `LANGIMG.DAT` (`src/langimg`) | GCC 2.91.66, PlayStation build | C++ |
 | `LANGIMG.DAT`'s sound engine (`lib/sound`) | GCC 2.91.66, PlayStation build | C++ (or C) |
 | `SCES_030.37` (`src/sces`)    | GCC 2.91.66 (egcs 1.1.2), PlayStation build | C++      |
 | Sony's libraries in both (`lib/psyq`) | not identified yet ([libraries.md](libraries.md)) | C |
@@ -41,15 +40,18 @@ Both compilers are the `-psx` builds from
 [decompals/old-gcc](https://github.com/decompals/old-gcc), run at `-O2`,
 and PsyQ's assembler behaviour is emulated by
 [maspsx](https://github.com/mkst/maspsx) (through `tools/maspsx_plus.py`).
-The game uses `-G8` and `-mno-split-addresses`; the boot executable `-G0`
-and GCC's default split addresses: it never addresses anything through
+Both use GCC's default split addresses. The game uses `-G8` and
+`-fmove-all-movables -fwritable-strings` (its `-G0` files
+`-fmove-all-movables`), with a few exceptions
+([source_files.md](source_files.md), "One command line"); the boot
+executable `-G0` and `-fsigned-char`: it never addresses anything through
 `$gp`, and with `-G8` its global loads come out as single assembler
 macros instead of the split `%hi`/`%lo` pairs it has. The full table of
 settings, and the evidence for each, is in
 [matching_techniques.md](matching_techniques.md), "Compilers and flags";
 the libraries' own settings in [libraries.md](libraries.md).
 
-### The game: GCC 2.95.2
+### The game: GCC 2.91.66
 
 - **GCC 2.x C++.** Vtables use GCC 2.x's layout without thunks: 8-byte
   entries `{s16 delta, s16 index, void *pfn}`, with a null first entry
@@ -57,24 +59,16 @@ the libraries' own settings in [libraries.md](libraries.md).
   class (`Cobjet` + 0x50). A destructor takes GCC 2.x's hidden "in charge"
   argument and calls `__builtin_delete` when bit 0 is set.
 - **No exceptions, no RTTI.** Constructors have no exception-region cleanup
-  code and vtables have no type_info entry.
-- **2.95.2, not older.** The same C++ source for `Cobjet`'s constructor and
-  destructor and its base-class constructor was compiled with every PS1
-  candidate (2.7.2, 2.8.0, 2.8.1, 2.91.66, 2.95.2):
-  - 2.7.2 and 2.8.x restore `$ra` after the body's last instructions; the
-    game, 2.91.66 and 2.95.2 schedule the `lw $ra` first.
-  - 2.91.66 differs from the game in register choice and order; 2.95.2
-    matches the game exactly (vtable address in `$v1`, `Init()` call order).
-  - Plain (non-PSX) 2.95.2 targets MIPS Linux and emits PIC code, so only
-    the `-psx` build fits.
+  code and vtables have no type_info entry (but chunk_52's `DisplayInit`).
+- **2.91.66.** `Cobjet`'s constructor and destructor were first matched with
+  2.95.2 (2.7.2 and 2.8.x restore `$ra` after the body's last instructions,
+  the game schedules the `lw $ra` first), which led to the game being taken
+  for 2.95.2's, its plain functions for 2.91.66's. Every source of the game
+  now matches with 2.91.66, the classes included; 2.95.2 changes chunk_02,
+  02a and 02d throughout
+  (docs/source_files.md, "One command line").
 - **Small data.** Small globals are `$gp`-relative (`$gp` = 0x800C46F0, set
   by the entry point), so the default `-G8` is used.
-
-`src/langimg/chunk_02.cpp` has the proof: eight functions of `CName`,
-`CNamed` and `Cobjet` give the original bytes, `CName::Set` included. That
-one only matched once the library names were known: the call it makes is to
-`strncpy`, not `memcpy`, and the `char *` return type changes the register
-allocation.
 
 ### The boot executable: GCC 2.91.66
 
