@@ -9,7 +9,7 @@
 #include "langimg/race.h"
 #include "langimg/trackcam.h"
 
-/* chunk_61 from TrackCamAtPoint to func_8008C78C, the static initializer that ends the file of
+/* chunk_61 from TrackCamAtPoint to WorldViewStaticInit, the static initializer that ends the file of
  * chunk_60b and chunk_61, built without -fno-expensive-optimizations
  * (docs/matching/issue-62-langimg-chunk61.md). */
 
@@ -22,7 +22,7 @@ extern int D_800CBDF0;
 extern int D_800CBDF4;
 
 extern "C" {
-void func_8008C78C(void);
+void WorldViewStaticInit(void);
 }
 
 TrackCam *TrackCamAtPoint(TrackCamSet *o, CModuleMr3 *g, int time, RaceEntry *r, TrackSections *t) {
@@ -89,7 +89,7 @@ TrackCam *TrackCamNearest(TrackCamSet *l, CModuleMr3 *g, Vector3 *v, int b) {
     return r;
 }
 
-void func_8008C78C(void) {
+void WorldViewStaticInit(void) {
     D_800CBDD4++;
     D_800CBDF4++;
     D_800CBDCC++;
@@ -110,32 +110,34 @@ short D_800CBDCA_def asm("gTrackCamLens");
 int D_800CBDCC_def asm("D_800CBDCC");
 int D_800CBDD0_def asm("gTrackCamFrames");
 int D_800CBDD4_def asm("D_800CBDD4");
-int D_800CBDD8_def asm("D_800CBDD8");
-int D_800CBDDC_def asm("D_800CBDDC");
-int D_800CBDE0_def asm("D_800CBDE0");
+int D_800CBDD8_def asm("gTrackCamLastX");
+int D_800CBDDC_def asm("gTrackCamLastY");
+int D_800CBDE0_def asm("gTrackCamLastZ");
 int D_800CBDE4_def asm("D_800CBDE4");
 int D_800CBDE8_def asm("D_800CBDE8");
 int D_800CBDEC_def asm("D_800CBDEC");
 int D_800CBDF0_def asm("D_800CBDF0");
 int D_800CBDF4_def asm("D_800CBDF4");
-int D_800CBDF8_def[4] asm("D_800CBDF8");
-int D_800CBE08_def[4] asm("D_800CBE08");
-int D_800CBE18_def[4] asm("D_800CBE18");
-int D_800CBE28_def[4] asm("D_800CBE28");
-int D_800CBE38_def[4] asm("D_800CBE38");
-int D_800CBE48_def[4] asm("D_800CBE48");
+int D_800CBDF8_def[4] asm("gTrackCamMoveX");
+int D_800CBE08_def[4] asm("gTrackCamCubicX");
+int D_800CBE18_def[4] asm("gTrackCamQuadX");
+int D_800CBE28_def[4] asm("gTrackCamLinearX");
+int D_800CBE38_def[4] asm("gTrackCamStartX");
+int D_800CBE48_def[4] asm("gTrackCamEyeX");
 }
-__asm__(".globl D_800CBDFC, D_800CBE00, D_800CBE0C, D_800CBE10, D_800CBE1C, D_800CBE20, "
-        "D_800CBE2C, D_800CBE30, D_800CBE3C, D_800CBE40, D_800CBE4C, D_800CBE50");
-SECOND_NAME("D_800CBDFC", "D_800CBDF8 + 4");
-SECOND_NAME("D_800CBE00", "D_800CBDF8 + 8");
-SECOND_NAME("D_800CBE0C", "D_800CBE08 + 4");
-SECOND_NAME("D_800CBE10", "D_800CBE08 + 8");
-SECOND_NAME("D_800CBE1C", "D_800CBE18 + 4");
-SECOND_NAME("D_800CBE20", "D_800CBE18 + 8");
-SECOND_NAME("D_800CBE2C", "D_800CBE28 + 4");
-SECOND_NAME("D_800CBE30", "D_800CBE28 + 8");
-SECOND_NAME("D_800CBE3C", "D_800CBE38 + 4");
-SECOND_NAME("D_800CBE40", "D_800CBE38 + 8");
-SECOND_NAME("D_800CBE4C", "D_800CBE48 + 4");
-SECOND_NAME("D_800CBE50", "D_800CBE48 + 8");
+__asm__(".globl gTrackCamMoveY, gTrackCamMoveZ, gTrackCamCubicY, gTrackCamCubicZ, gTrackCamQuadY, "
+        "gTrackCamQuadZ, "
+        "gTrackCamLinearY, gTrackCamLinearZ, gTrackCamStartY, gTrackCamStartZ, gTrackCamEyeY, "
+        "gTrackCamEyeZ");
+SECOND_NAME("gTrackCamMoveY", "gTrackCamMoveX + 4");
+SECOND_NAME("gTrackCamMoveZ", "gTrackCamMoveX + 8");
+SECOND_NAME("gTrackCamCubicY", "gTrackCamCubicX + 4");
+SECOND_NAME("gTrackCamCubicZ", "gTrackCamCubicX + 8");
+SECOND_NAME("gTrackCamQuadY", "gTrackCamQuadX + 4");
+SECOND_NAME("gTrackCamQuadZ", "gTrackCamQuadX + 8");
+SECOND_NAME("gTrackCamLinearY", "gTrackCamLinearX + 4");
+SECOND_NAME("gTrackCamLinearZ", "gTrackCamLinearX + 8");
+SECOND_NAME("gTrackCamStartY", "gTrackCamStartX + 4");
+SECOND_NAME("gTrackCamStartZ", "gTrackCamStartX + 8");
+SECOND_NAME("gTrackCamEyeY", "gTrackCamEyeX + 4");
+SECOND_NAME("gTrackCamEyeZ", "gTrackCamEyeX + 8");

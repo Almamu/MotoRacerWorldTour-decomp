@@ -22,7 +22,7 @@ globals; chunk_61 also `-fno-expensive-optimizations` (Group 5, wave 6).
 
 ## Notes
 
-- **The order of increments shows in the relocations.** `func_8008C78C`
+- **The order of increments shows in the relocations.** `WorldViewStaticInit`
   steps seven gp globals. With two of them the other way round, every
   instruction matched (so `try_func` was happy) but `make` failed. The
   differing bytes were the two globals' `%gp_rel` relocations.
@@ -53,14 +53,14 @@ globals; chunk_61 also `-fno-expensive-optimizations` (Group 5, wave 6).
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8008B208`, `func_8008B364`, `func_8008B500`, `func_8008B65C` | hand-written | a strip's triangles and quads from the scratchpad's vertices (`addi`) |
-| `func_8008B7F8` | matches | a view's strips drawn |
+| `WorldViewDrawGT3`, `WorldViewDrawGT4`, `WorldViewDrawFT3`, `WorldViewDrawFT4` | hand-written | a strip's triangles and quads from the scratchpad's vertices (`addi`) |
+| `WorldViewDrawSectors` | matches | a view's strips drawn |
 | `TrackCamInZone` | matches | a point against a zone's planes |
 | `TrackCamEnter` | matches | a camera entered: its easing in set up, or the view put there |
 | `TrackCamUpdate` | matches | the camera along its path (Group 5, wave 6, with `-fno-expensive-optimizations`) |
 | `TrackCamAtPoint` | matches | the camera of a bike's track point by the lap (the "texture" of earlier notes) |
 | `TrackCamNearest` | matches | the nearest zone |
-| `func_8008C78C` | matches | seven counters stepped |
+| `WorldViewStaticInit` | matches | seven counters stepped |
 | `SceneLayerSetTiles`, `SceneLayerSetColours`, `SceneLayerFadeTo` | match | a layer's settings and colours |
 | `SceneLayerDraw` | matches | a layer drawn: tiles or a grid of quads (group D93) |
 | `SceneLayerUpdate` | matches | a layer's frame |
@@ -83,12 +83,12 @@ order, which shifts the middle by one instruction, the struct copies use
 
 What got it there:
 - **Vectors kept as three small words.** The camera's vectors
-  (`D_800CBE48` and the others) are read and written through `$gp` word by
+  (`gTrackCamEyeX` and the others) are read and written through `$gp` word by
   word, so they're declared as three `int`s each, with `(Vec61 *)&` where
   an address is passed; declared as `Vec61` globals, their fields came out
   as `lui`/`addiu` addresses.
 - **An `int *` store makes GCC reload them.** The original reads
-  `D_800CBE48` again after copying it into the camera; with the copy's
+  `gTrackCamEyeX` again after copying it into the camera; with the copy's
   destination a `Vec61 *` (a struct field) GCC reused the loaded words,
   through an `int *` it reloads them (451 off to 368).
 - **The blocks' order sets the stack slots.** The original's slots show
@@ -126,16 +126,16 @@ original's `$s4` and `$s5`.
 
 ## Group 4: the strips
 
-- `func_8008B7F8` matches: for each strip of the view (`View61`'s list at
+- `WorldViewDrawSectors` matches: for each strip of the view (`View61`'s list at
   0x2C) shown in this view and on this frame's parity, the GTE's
-  translation set from its part, chunk_60's `func_8008B168`, then its four
+  translation set from its part, chunk_60's `WorldViewProject`, then its four
   lists drawn by the four functions below; around it the Z averages'
   scale factors are set from the far plane (`gFrustumFar >> 12`, times 3
   for ZSF3) and put back. The two quotients go through locals and two
   `GTE_CTC2`s: as one `GTE_SET_ZSF` with the divisions inside, or two
   moves of the expressions, `$v1` and `$a0` were swapped
   (docs/matching_techniques.md).
-- `func_8008B208`, `func_8008B364`, `func_8008B500` and `func_8008B65C`
+- `WorldViewDrawGT3`, `WorldViewDrawGT4`, `WorldViewDrawFT3` and `WorldViewDrawFT4`
   are listed in `config/langimg/handwritten.txt`: each holds an `addi
   $reg, $zero, -0x10` (a mask), which GCC never emits (it loads constants
   with `addiu`/`li`), and their GTE sequences are scheduled by hand (loads
@@ -183,7 +183,7 @@ original's `$s4` and `$s5`.
   case 2 the span and the angle swap `$s0` and `$s1`, and the `j` to the
   end fills its delay slot from the target. The flag changes the matched
   `TrackCamAtPoint` and `SceneLayerFade` after it, and none of those before
-  (`func_8008B7F8` to `TrackCamEnter`): a match would make
+  (`WorldViewDrawSectors` to `TrackCamEnter`): a match would make
   `TrackCamUpdate` a chunk of its own (cut before it and at
   `TrackCamAtPoint`). The source stays the flagless version.
 

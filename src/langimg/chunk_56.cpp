@@ -1207,7 +1207,7 @@ void RacePanelSetSpeed(RacePanel *g, int row, RaceEntry *w, int mode) {
     int v = 0;
 
     if ((u32)(mode - 1) < 2) {
-        int t = SpeedInUnits(func_80063A5C((MotoBase *)w->m_bike));
+        int t = SpeedInUnits(func_80063A5C(w->m_bike));
 
         v = (t ^ (t >> 31)) - (t >> 31);
     }

@@ -21,7 +21,7 @@ dlabel D_800B716C
     /* A59A8 800B7198 38900780 */ .word DisplayTableStaticInit
     /* A59AC 800B719C 94F20780 */ .word DrawStaticInit
     /* A59B0 800B71A0 E4690880 */ .word func_800869E4
-    /* A59B4 800B71A4 8CC70880 */ .word func_8008C78C
+    /* A59B4 800B71A4 8CC70880 */ .word WorldViewStaticInit
     /* A59B8 800B71A8 24280980 */ .word PoseInitDefaults
     /* A59BC 800B71AC 10D40980 */ .word MenuDataStaticInit
     /* A59C0 800B71B0 A0150A80 */ .word GameStateInit

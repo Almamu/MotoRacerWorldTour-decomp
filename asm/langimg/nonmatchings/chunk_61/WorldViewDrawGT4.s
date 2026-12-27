@@ -1,7 +1,7 @@
 /* Handwritten function */
-nonmatching func_8008B364, 0x19C
+nonmatching WorldViewDrawGT4, 0x19C
 
-glabel func_8008B364
+glabel WorldViewDrawGT4
     /* 79B74 8008B364 2158A000 */  addu       $t3, $a1, $zero
     /* 79B78 8008B368 801F0D3C */  lui        $t5, (0x1F800000 >> 16)
     /* 79B7C 8008B36C F0F01834 */  ori        $t8, $zero, 0xF0F0
@@ -109,4 +109,4 @@ glabel func_8008B364
     /* 79D04 8008B4F4 00000000 */   nop
     /* 79D08 8008B4F8 0800E003 */  jr         $ra
     /* 79D0C 8008B4FC 00000000 */   nop
-endlabel func_8008B364
+endlabel WorldViewDrawGT4

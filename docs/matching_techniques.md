@@ -154,7 +154,7 @@ nothing matched yet), and so do chunk_59, chunk_68, chunk_72 and chunk_74
 from 104 to 16), chunk_37 (its new `Mr3SetupRace` keeps a loop's 4 in
 `$s7` with it, from 214 off to 134), chunk_55 (its string-width loop
 `FontLineWidthKerned` keeps -1, -4, 0xFFFF and a base in saved registers: 169
-off to 92), and chunk_60 (`func_8008A518`'s constant 1 in `$a2`, 3 off to matching).
+off to 92), and chunk_60 (`WorldViewReleaseOld`'s constant 1 in `$a2`, 3 off to matching).
 chunk_64 takes it too: `PoseBlend`'s bitfield store masks stay in the
 loop without it (262 off; 9 with), and nothing else in the chunk changes. chunk_33 too: `func_800549EC` keeps
 the 0x42 its loop compares bikes' kinds with in a saved register.
@@ -636,15 +636,15 @@ close ones: over chunk_57 to chunk_74's 55 (twenty flags each, a loop of
 `tools/try_func.py NAME -D NON_MATCHING --cflags=$flag` under `xargs -P4`,
 about 25 minutes), the large wins were on far-off functions:
 chunk_61's `TrackCamUpdate` from 368 off to 46 with
-`-fno-expensive-optimizations`, chunk_60's `func_8008A70C` from 121 to 24
+`-fno-expensive-optimizations`, chunk_60's `WorldViewAddSector` from 121 to 24
 with `-fno-rerun-cse-after-loop`, both with no change to their C; none of
 the 4-off ones moved. Both were then cut (Group 5, wave 6): chunk_60 on
-both sides of `func_8008A70C` (chunk_60b, `-fno-rerun-cse-after-loop`;
-chunk_60c after it, as the flag made the parked `func_8008A91C` much worse),
+both sides of `WorldViewAddSector` (chunk_60b, `-fno-rerun-cse-after-loop`;
+chunk_60c after it, as the flag made the parked `WorldViewMakePackets` much worse),
 chunk_61 at `TrackCamAtPoint` (chunk_61b), with the flag on chunk_61 itself,
 since the functions before `TrackCamUpdate` it changed are none. With the
 flag and their C revised, 14 and 19 off. **Sweep again after the C changes:** chunk_60b's
-flag stopped helping once `func_8008A70C`'s C was revised; dropped (Group
+flag stopped helping once `WorldViewAddSector`'s C was revised; dropped (Group
 5ad), the plain C matched, where with it the best was a workaround one
 instruction short. A flag found on old C is a guess about that C. The same sweep over chunk_02d
 to chunk_14's twenty parked functions (group 1r, nineteen switches, one
@@ -704,7 +704,7 @@ base pointer (`g = h;` ... `g->m_00`): GCSE doesn't take `g->m_00` for
 `h->m_00`, so that read is reloaded on every path, with no copy of the
 earlier load. A permuter find, and a workaround (comment it); it helps
 only when the original reloads there too. **Case:** chunk_60b's
-`func_8008A70C` (12 off aligned to 5, but one instruction short: the
+`WorldViewAddSector` (12 off aligned to 5, but one instruction short: the
 original reuses the earlier load on one path, without PRE's copy).
 
 PRE's reaching register can also make every read of one field a single
@@ -776,7 +776,7 @@ and gives the original's `sll 1`, `andi 0x3FFC`. **Case:** chunk_65's
 already matched elsewhere in the game: its shape is often the answer.
 
 **A junk assignment from the permuter can point at a statement split.**
-In chunk_60c's `func_8008A91C` the permuter's best, `pk[1] = par = c0 |
+In chunk_60c's `WorldViewMakePackets` the permuter's best, `pk[1] = par = c0 |
 code << 24` (an unrelated variable), only made the or's value a pseudo of
 its own; `c0 |= code << 24;` as its own statement after `c0 = c[0];`, then
 `pk[1] = c0;`, matched (50 aligned to 0, Group 5ad).
@@ -4341,7 +4341,7 @@ D71d).
   `func_80059960` reads a slot's vtable as `(o->m_C74 + k)->m_0C[5]`
   (offset plus object); `o->m_C74[k].m_0C[5]` added them the other way.
   When no pointer form puts the offset first, an integer sum does:
-  chunk_60's `func_80089CF4` takes a reference's address as
+  chunk_60's `IdTableRef` takes a reference's address as
   `(Ref60 *)(i * 4 + (int)o->m_08)` (`addu $a2, $a3, $v0`); `i + o->m_08`,
   `&o->m_08[i]`, `&i[o->m_08]` and a `u8 *` sum all gave the array first.
 - **The address summed again for the return.** The same function returns
@@ -5931,7 +5931,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
 - **`new T[n]` with an empty constructor.** After `__builtin_vec_new`,
   a loop that counts down to -1 and does nothing is GCC's construction
   of the elements when `T` has a constructor with an empty body
-  (chunk_60's `func_80089B6C`, `T36() {}`). With a constructor that does
+  (chunk_60's `IdTableAlloc`, `T36() {}`). With a constructor that does
   something, the loop calls it on each element: `i = n - 1; if (i >= 0)
   do { ctor(p++); } while (--i != -1);` (chunk_44's `HudTextPoolAlloc`).
 - **Inline constructors and destructors for calls by placeholder
@@ -7432,7 +7432,7 @@ the loop; the original has a different register there (`$a1`, the loop's
 is `$t0`). A block-local `MATRIX *t = c->m_10;` is a pseudo of its own
 (local alloc gives it `$a1`): 16 to 9.
 
-**An or after an if/else that loads.** chunk_60c's `func_8008A91C` loads a
+**An or after an if/else that loads.** chunk_60c's `WorldViewMakePackets` loads a
 colour in one of two arms and ors a shifted code into it; the original's
 `or $a2, $a2, $v0` has the load's register. `c0 = f->m_08 | (code << 24);`
 in each arm (or `code <<= 24;` first, see above) gave the `or` the
@@ -7445,7 +7445,7 @@ the join keeps `c0` one pseudo, set by the loads and then or-ed in place
 global alloc, so a value whose whole life is one basic block gets the
 first free register before any pseudo that crosses a branch is
 considered. When the original's register for such a value is one a
-global pseudo has (`func_8008A91C`'s shaded cases: `c0 = c[0]` in `$a0`,
+global pseudo has (`WorldViewMakePackets`'s shaded cases: `c0 = c[0]` in `$a0`,
 the mask, used after two `if`s, in `$v1`, ours with `c0` in `$v1`), the
 original's value was global: a `do { } while (0)` around it (which splits
 the block) gives exactly the original's registers, though there it also
@@ -8148,7 +8148,7 @@ two (or two merged into one).
   - *A loop invariant set inside an `if`.* `frame - 2` kept in `$fp` came
     from `if (e) { int old = frame - 2; do { ... } while (e); }`; with a
     `while` it's computed before the list's test (chunk_60's
-    `func_8008A518`).
+    `WorldViewReleaseOld`).
   - *A counter split.* A short loop's counter shared with a long one's
     takes a saved register; one of its own stays in `$a2` (chunk_74's
     `SdfLoad`). In the same function, indexing (`imp[i]`) where the
@@ -8807,7 +8807,7 @@ two (or two merged into one).
   a pointer local to the loop body (`int *sh = &D_800C8B58[s];`) put it
   back (group D32).
 - **A `u16` local, sign-extended where it's used.** chunk_60's
-  `func_8008A250` loads two `short` fields with `lhu` and sign-extends
+  `WorldViewDraw` loads two `short` fields with `lhu` and sign-extends
   them (`sll`, `sra` 16) only where they're tested and divided by. A
   `short` local gives `lh` (MIPS promotes it at the load), and a test of
   `(short)h` is folded into a test of `h`; a `u16` local, extended into
@@ -9101,7 +9101,7 @@ two (or two merged into one).
   pointer only read before them). One variable for both put it in a saved
   register on both paths; one declared in each branch left the freeing
   path's in `$a1`.
-  chunk_60's `func_8008A91C` is the same with a `switch`: its four cases
+  chunk_60's `WorldViewMakePackets` is the same with a `switch`: its four cases
   each fill a packet, and their values declared once for the whole loop
   were long-lived pseudos that spilled; declared in each case's block they
   took the original's temporaries (312 off to 111).
@@ -9110,7 +9110,7 @@ two (or two merged into one).
   local (and `$t9` again for constants, `addiu $t9, $zero, 7`) is reload
   at work: `$t9` is the register it took, the values are pseudos with no
   register, and the stack words zeroed at the top are their spill slots.
-  `func_8008A91C`'s four list heads and tails looked like two arrays at
+  `WorldViewMakePackets`'s four list heads and tails looked like two arrays at
   `0($sp)` and `0x10($sp)`; they are eight scalars (`Prim60 *h0 = 0, ...`).
   Hoisted constants that get no register are reloaded the same way.
 - **A constant argument through an inline function isn't folded.** GCC
@@ -9393,7 +9393,7 @@ two (or two merged into one).
   written after the test, the delay slot filler still moves it into the
   slot and every register matches.
 - **Two values set from locals, one move each.** chunk_61's
-  `func_8008B7F8` sets the Z averages' scale factors from two divisions:
+  `WorldViewDrawSectors` sets the Z averages' scale factors from two divisions:
   `GTE_SET_ZSF(a / x, b / y)` (one statement) or two `GTE_CTC2`s of the
   expressions swapped `$v1` and `$a0`; the quotients in locals first,
   then `GTE_CTC2(a, 29); GTE_CTC2(b, 30);`, matched.
@@ -9884,7 +9884,7 @@ caller's `register ... asm("$25")`, not a sign: the matched functions of
 that chunk read it the same way.
 
 **Check "hand-written" GTE loops for GCC's tells first.** chunk_60c's
-`func_8008B168` was listed as a loop software-pipelined by hand and
+`WorldViewProject` was listed as a loop software-pipelined by hand and
 entered in its middle. It's a `do { } while` entered by a `goto` to the
 middle of its body. Its second `swc2` goes through `addiu $v0, $v1, 4`
 (an `asm` taking `q + 1` as a register, where hand-written code would
@@ -10437,7 +10437,7 @@ the words at 8 and 12 in one asm.
   keeps the later copy and loses the earlier; found by a sweep over the
   choices (`tools/sweep.py edits` with a generated spec), not by hand.
 
-  **Solved case** (chunk_60's `func_8008A250`, a maximum taken against a
+  **Solved case** (chunk_60's `WorldViewDraw`, a maximum taken against a
   copy, `addu $a0, $a2, $zero` after a division): `k = s; if (u < k) u =
   k; o->m_5C = u; k = 0;`. The dead `k = 0;` (removed by flow, after CSE)
   makes the copy live past the end of the CSE block and longer than `s`

@@ -9,14 +9,15 @@
 #include "langimg/race.h"
 #include "langimg/trackcam.h"
 
-// Vectors kept as three small words each (read through $gp one by one)
-extern int D_800CBDD8, D_800CBDDC, D_800CBDE0; // last frame's
-extern int D_800CBDF8, D_800CBDFC, D_800CBE00; // its move
-extern int D_800CBE08, D_800CBE0C, D_800CBE10;
-extern int D_800CBE18, D_800CBE1C, D_800CBE20;
-extern int D_800CBE28, D_800CBE2C, D_800CBE30;
-extern int D_800CBE38, D_800CBE3C, D_800CBE40;
-extern int D_800CBE48, D_800CBE4C, D_800CBE50; // where the camera looks from
+// Vectors kept as three small words each (read through $gp one by one): the eye's easing in is
+// the cubic Cubic t^3 + Quad t^2 + Linear t + Start, t the frames since it began
+extern int gTrackCamLastX, gTrackCamLastY, gTrackCamLastZ; // last frame's
+extern int gTrackCamMoveX, gTrackCamMoveY, gTrackCamMoveZ; // its move
+extern int gTrackCamCubicX, gTrackCamCubicY, gTrackCamCubicZ;
+extern int gTrackCamQuadX, gTrackCamQuadY, gTrackCamQuadZ;
+extern int gTrackCamLinearX, gTrackCamLinearY, gTrackCamLinearZ;
+extern int gTrackCamStartX, gTrackCamStartY, gTrackCamStartZ;
+extern int gTrackCamEyeX, gTrackCamEyeY, gTrackCamEyeZ; // where the camera looks from
 #define VEC61(a) ((Vector3 *)&a)
 extern short gSinCosTable[][2];
 extern int D_800CA940;
@@ -25,15 +26,15 @@ extern "C" {
 int ratan2(long y, long x);
 }
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_61", func_8008B208);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_61", WorldViewDrawGT3);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_61", func_8008B364);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_61", WorldViewDrawGT4);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_61", func_8008B500);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_61", WorldViewDrawFT3);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_61", func_8008B65C);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_61", WorldViewDrawFT4);
 
-// What func_8008B7F8 draws a strip's parts with
+// What WorldViewDrawSectors draws a strip's parts with
 struct Strip61 {
     u8 m_00[8];
     void *m_08;
@@ -63,16 +64,16 @@ struct View61 {
     Part61 *m_2C;
 };
 extern "C" {
-void func_8008B168(void *a, int b, int c);
-void func_8008B208(View61 *v, void *p);
-void func_8008B364(View61 *v, void *p);
-void func_8008B500(View61 *v, void *p);
-void func_8008B65C(View61 *v, void *p);
-void func_8008B7F8(View61 *v);
+void WorldViewProject(void *a, int b, int c);
+void WorldViewDrawGT3(View61 *v, void *p);
+void WorldViewDrawGT4(View61 *v, void *p);
+void WorldViewDrawFT3(View61 *v, void *p);
+void WorldViewDrawFT4(View61 *v, void *p);
+void WorldViewDrawSectors(View61 *v);
 }
 
 /* A view's strips drawn, with the Z averages' scales set from the far plane. */
-void func_8008B7F8(View61 *v) {
+void WorldViewDrawSectors(View61 *v) {
     int zsf3, zsf4;
     int far, a, b;
     int odd;
@@ -91,18 +92,18 @@ void func_8008B7F8(View61 *v) {
             GTE_CTC2(s->m_18, 5);
             GTE_CTC2(s->m_1C, 6);
             GTE_CTC2(s->m_20, 7);
-            func_8008B168(s->m_08, p->m_30, p->m_34);
+            WorldViewProject(s->m_08, p->m_30, p->m_34);
             if (p->m_0C[odd]) {
-                func_8008B500(v, p->m_0C[odd]);
+                WorldViewDrawFT3(v, p->m_0C[odd]);
             }
             if (p->m_14[odd]) {
-                func_8008B65C(v, p->m_14[odd]);
+                WorldViewDrawFT4(v, p->m_14[odd]);
             }
             if (p->m_1C[odd]) {
-                func_8008B208(v, p->m_1C[odd]);
+                WorldViewDrawGT3(v, p->m_1C[odd]);
             }
             if (p->m_24[odd]) {
-                func_8008B364(v, p->m_24[odd]);
+                WorldViewDrawGT4(v, p->m_24[odd]);
             }
         }
     }
@@ -135,9 +136,9 @@ static inline void SetLook61(Vector3 *s) {
     int y = s->vy;
     int z = s->vz;
 
-    D_800CBE48 = x;
-    D_800CBE4C = y;
-    D_800CBE50 = z;
+    gTrackCamEyeX = x;
+    gTrackCamEyeY = y;
+    gTrackCamEyeZ = z;
 }
 
 static inline void VecCopyL61(Vector3 *d, Vector3 *s) {
@@ -165,37 +166,37 @@ void TrackCamEnter(TrackCam *o) {
         Vector3 *pb = &b;
 
         o->m_flags |= 0x20;
-        VecMulTo(&a, VEC61(D_800CBDF8), n);
-        VecShlTo(&c, VEC61(D_800CBE48), 1);
+        VecMulTo(&a, VEC61(gTrackCamMoveX), n);
+        VecShlTo(&c, VEC61(gTrackCamEyeX), 1);
         VecAddTo(pb, &a, &c);
         VecShlTo(&d, &o->m_pos, 1);
         VecSubTo(&r, pb, &d);
-        VecCopyL61(VEC61(D_800CBE08), &r);
-        VecDiv(VEC61(D_800CBE08), n3 >> 8);
+        VecCopyL61(VEC61(gTrackCamCubicX), &r);
+        VecDiv(VEC61(gTrackCamCubicX), n3 >> 8);
         VecMulTo(&a, &o->m_pos, 3);
-        VecMulTo(&e, VEC61(D_800CBDF8), o->m_easeTime);
+        VecMulTo(&e, VEC61(gTrackCamMoveX), o->m_easeTime);
         VecShlTo(&c, &e, 1);
         VecSubTo(pb, &a, &c);
-        VecMulTo(&f, VEC61(D_800CBE48), 3);
+        VecMulTo(&f, VEC61(gTrackCamEyeX), 3);
         VecSubTo(&r, pb, &f);
-        VecCopyL61(VEC61(D_800CBE18), &r);
-        VecDiv(VEC61(D_800CBE18), n2);
-        VecCopyL61(VEC61(D_800CBE28), VEC61(D_800CBDF8));
-        VecCopyL61(VEC61(D_800CBE38), VEC61(D_800CBE48));
+        VecCopyL61(VEC61(gTrackCamQuadX), &r);
+        VecDiv(VEC61(gTrackCamQuadX), n2);
+        VecCopyL61(VEC61(gTrackCamLinearX), VEC61(gTrackCamMoveX));
+        VecCopyL61(VEC61(gTrackCamStartX), VEC61(gTrackCamEyeX));
     } else {
         SetVec61(&r, 0, 0, 0);
         gTrackCamLens = o->m_lensMax;
         o->m_flags &= ~0x20;
-        VecCopyL61(VEC61(D_800CBDF8), &r);
-        VecCopyL61(VEC61(D_800CBE48), &o->m_pos);
+        VecCopyL61(VEC61(gTrackCamMoveX), &r);
+        VecCopyL61(VEC61(gTrackCamEyeX), &o->m_pos);
     }
 }
 
 // And read
 static inline void GetLook61(int *d) {
-    int x = D_800CBE48;
-    int y = D_800CBE4C;
-    int z = D_800CBE50;
+    int x = gTrackCamEyeX;
+    int y = gTrackCamEyeY;
+    int z = gTrackCamEyeZ;
 
     d[0] = x;
     d[1] = y;
@@ -271,7 +272,7 @@ static inline int Step61(TrackCam *o, int span, int s) {
 
 // The camera along its path (Group 5, wave 6; docs/matching/issue-62-langimg-chunk61.md)
 void TrackCamUpdate(TrackCam *o, Camera *c, void *m, RaceEntry *b, Vector3 *v, CModuleMr3 *g) {
-    Vector3 old = *VEC61(D_800CBE48);
+    Vector3 old = *VEC61(gTrackCamEyeX);
     int f;
 
     SetLook61(&o->m_pos);
@@ -280,35 +281,35 @@ void TrackCamUpdate(TrackCam *o, Camera *c, void *m, RaceEntry *b, Vector3 *v, C
             Vector3 a, t;
             int n2 = gTrackCamFrames * gTrackCamFrames;
 
-            a.vx = D_800CBE08;
-            a.vy = D_800CBE0C;
-            a.vz = D_800CBE10;
+            a.vx = gTrackCamCubicX;
+            a.vy = gTrackCamCubicY;
+            a.vz = gTrackCamCubicZ;
             VecMul(&a, n2 * gTrackCamFrames >> 8);
-            VecMulTo(&t, VEC61(D_800CBE18), n2);
+            VecMulTo(&t, VEC61(gTrackCamQuadX), n2);
             VecAdd(&a, &t);
-            VecMulTo(&t, VEC61(D_800CBE28), gTrackCamFrames);
+            VecMulTo(&t, VEC61(gTrackCamLinearX), gTrackCamFrames);
             VecAdd(&a, &t);
-            VecAdd(&a, VEC61(D_800CBE38));
-            D_800CBE48 = a.vx;
-            D_800CBE4C = a.vy;
-            D_800CBE50 = a.vz;
+            VecAdd(&a, VEC61(gTrackCamStartX));
+            gTrackCamEyeX = a.vx;
+            gTrackCamEyeY = a.vy;
+            gTrackCamEyeZ = a.vz;
         } else {
             o->m_flags &= ~0x20;
         }
     }
     GetLook61((int *)&c->m_pos);
-    D_800CBDF8 = D_800CBE48;
-    D_800CBDFC = D_800CBE4C;
-    D_800CBE00 = D_800CBE50;
-    VecSub(VEC61(D_800CBDF8), VEC61(D_800CBDD8));
-    D_800CBDD8 = D_800CBE48;
-    D_800CBDDC = D_800CBE4C;
-    D_800CBDE0 = D_800CBE50;
+    gTrackCamMoveX = gTrackCamEyeX;
+    gTrackCamMoveY = gTrackCamEyeY;
+    gTrackCamMoveZ = gTrackCamEyeZ;
+    VecSub(VEC61(gTrackCamMoveX), VEC61(gTrackCamLastX));
+    gTrackCamLastX = gTrackCamEyeX;
+    gTrackCamLastY = gTrackCamEyeY;
+    gTrackCamLastZ = gTrackCamEyeZ;
     if (o->m_mode == 0 || o->m_mode == 4) {
         Vector3 d = *v;
         int ang;
 
-        VecSub(&d, VEC61(D_800CBE48));
+        VecSub(&d, VEC61(gTrackCamEyeX));
         ang = ratan2(0x5000, VecLength(&d));
         if (o->m_flags & 1) {
             if (gTrackCamFrames < o->m_easeTime) {
