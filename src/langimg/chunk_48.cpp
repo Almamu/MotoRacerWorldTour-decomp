@@ -1150,3 +1150,11 @@ int D_800C860C_tab[66] __asm__("D_800C860C") = {
     0x64000, 0x0,      0x0,      0x0,     0x0,     0x0,     0x0,     0x0, 0x0,      0x32000, 0x0};
 int D_800C8714_tab[6] __asm__("D_800C8714") = {0x0, 0x28000, 0x1E000, 0x28000, 0x28000, 0x28000};
 int D_800C872C_tab[4] __asm__("D_800C872C") = {0x1E000, 0x28000, 0x0, 0x0};
+
+/* This file's .sbss (0x800CB850; docs/data_map.md, ".bss"): two normals of
+ * 16 bytes (a Vector3 and a word), each on 8, under names of their own (the
+ * code reads them through its int declarations above). */
+extern "C" {
+int D_800CB850_def[4] __asm__("D_800CB850");
+int D_800CB860_def[4] __asm__("D_800CB860");
+}

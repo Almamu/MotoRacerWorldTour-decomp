@@ -1,4 +1,5 @@
 #include "common.h"
+#include "match.h"
 #include "psyq.h"
 #include "langimg/display.h"
 #include "langimg/strutil.h"
@@ -223,3 +224,23 @@ int gSpinnerStep = 1;
 char gDefaultPicture[] = "data\\Final\\fl256.bs";
 int *D_800C9F30 = 0;
 int D_800C9F34 = 1;
+
+/* This file's .sbss (0x800CC030; docs/data_map.md, ".bss"): the VRAM bank's
+ * chunks by id (func_800A1B54 fills the first 163), 0x490 bytes, all that's
+ * left before the libraries'. Other chunks read entries by names of their
+ * own. */
+extern "C" {
+char *D_800CC030_def[292] asm("D_800CC030");
+}
+__asm__(".globl D_800CC078, D_800CC07C, D_800CC084, D_800CC088, D_800CC0A4, D_800CC0C4, "
+        "D_800CC0E8, D_800CC1F0, D_800CC28C, D_800CC2A8");
+SECOND_NAME("D_800CC078", "D_800CC030 + 0x48");
+SECOND_NAME("D_800CC07C", "D_800CC030 + 0x4C");
+SECOND_NAME("D_800CC084", "D_800CC030 + 0x54");
+SECOND_NAME("D_800CC088", "D_800CC030 + 0x58");
+SECOND_NAME("D_800CC0A4", "D_800CC030 + 0x74");
+SECOND_NAME("D_800CC0C4", "D_800CC030 + 0x94");
+SECOND_NAME("D_800CC0E8", "D_800CC030 + 0xB8");
+SECOND_NAME("D_800CC1F0", "D_800CC030 + 0x1C0");
+SECOND_NAME("D_800CC28C", "D_800CC030 + 0x25C");
+SECOND_NAME("D_800CC2A8", "D_800CC030 + 0x278");
