@@ -18,9 +18,10 @@
 extern "C" {
 struct MotoBase {
     u8 m_pad0[0x4];
-    int m_flags; // Cobjet's (cobjet.h's CNamed::m_flags)
-    u8 m_pad8[0x2C];
-    MATRIX *m_34; // its model's matrix
+    int m_flags;  // Cobjet's (cobjet.h's CNamed::m_flags)
+    Vector3 m_08; // Cobjet's m_pos
+    u8 m_pad14[0x20];
+    MATRIX *m_34; // its model's matrix (Cobjet's m_matp)
     u8 m_pad38[0xB];
     s8 m_43; // its index in the race
     u8 m_pad44[0xC];
