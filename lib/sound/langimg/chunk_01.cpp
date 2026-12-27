@@ -16,17 +16,17 @@ int func_80013764(SndEmitter *e, int dt) {
     int unkA = e->unk28;
 
     if ((flags & 0x1040) == 0x40) {
-        e->unk0 = func_800133A0(e->unkE);
+        e->unk0 = SndStart(e->unkE);
     }
     if ((flags & 0x400004) == 0x400004) {
         u32 h = e->unk0;
 
         if (!(flags & 2)) {
-            if (!func_80013348(h)) {
+            if (!SndSlotOf(h)) {
                 h = -1;
             }
             if (h == -1) {
-                h = func_800133A0(e->unkE);
+                h = SndStart(e->unkE);
                 if (h == -1) {
                     goto store;
                 }
@@ -45,7 +45,7 @@ int func_80013764(SndEmitter *e, int dt) {
     }
     if (flags & 0x20000) {
         gSndNotes[e->unkE].flags |= 0x800;
-        func_80013098(e->link->unk0);
+        SndSetFixedVoice(e->link->unk0);
     }
     D_800C473E = (flags >> 19) & 1;
     D_800C473D = (flags >> 20) & 1;
@@ -67,17 +67,17 @@ int func_80013764(SndEmitter *e, int dt) {
                 int near = e->unk34;
                 int far = e->unk38;
 
-                D_800C470C = near;
-                D_800C4710 = far;
+                gSndNearDist = near;
+                gSndFarDist = far;
             }
             if (flags & 0x200000) {
                 flag = 0x200;
             }
-            func_80012C18(e->unk0, e->unk1A, pitch, &e->listener->unk8, &pos, e->listener->angle,
-                          unkA, flag);
+            SndPlay3D(e->unk0, e->unk1A, pitch, &e->listener->unk8, &pos, e->listener->angle, unkA,
+                      flag);
             flags &= ~0x40;
-            D_800C470C = D_800C4714;
-            D_800C4710 = D_800C4718;
+            gSndNearDist = D_800C4714;
+            gSndFarDist = D_800C4718;
             e->unk28 = -1;
             if (!(flags & 0x800)) {
                 flags &= ~0x100;
@@ -87,7 +87,7 @@ int func_80013764(SndEmitter *e, int dt) {
             CopyVector(&e->unk44, e->unk3C);
         }
     } else {
-        func_80012D38(e->unk0, e->unk1A, e->unk16, e->unk24, unkA);
+        SndPlay(e->unk0, e->unk1A, e->unk16, e->unk24, unkA);
         flags &= ~0x140;
         e->unk28 = -1;
     }
@@ -97,7 +97,7 @@ int func_80013764(SndEmitter *e, int dt) {
         u16 *nf = (u16 *)(e->unkE * sizeof(SndNote) + (int)gSndNotes + 4);
         u16 f = *nf;
 
-        D_800C4724 = -1;
+        gSndFixedVoice = -1;
         *nf = f & ~0xC00;
     }
     e->unk1A += (e->unk14 - e->unk1A) / 2;
@@ -109,7 +109,7 @@ tail:
     }
     if (flags & 0x80) {
         flags |= 0x2000;
-        func_80012F40(e->unk0);
+        SndStop(e->unk0);
         flags &= ~0x400080;
     }
     if (!(flags & 0x400002)) {
@@ -274,7 +274,7 @@ void SndWorldFrame(SndWorld *w, int dt) {
     for (i = 0; i < n; i++) {
         SndWorldGiveEmitter(w, done[i]);
     }
-    func_80011A68();
+    SndVoicesUpdate();
     D_800C473D = 0;
 }
 
@@ -482,7 +482,7 @@ u32 SndWorldPlayPaired(SndWorld *w, int a, int b, u32 other) {
 
 /* Sets up the SPU. */
 void SndWorldInitSpu(SndWorld *w) {
-    w->on = func_80011C5C(0x1000, 0x12C000, 24);
+    w->on = SndInit(0x1000, 0x12C000, 24);
 }
 
 /* Loads a sound bank, with a clear note map. */
@@ -491,21 +491,21 @@ int SndWorldLoadBank(SndWorld *w, const char *name) {
 
     SndWorldClearNotes(w);
     if (w->on) {
-        r = func_80011E44(name);
+        r = SndLoadBank(name);
     }
     return r;
 }
 
-void func_80014774(SndWorld *w) {
+void SndWorldFreeBank(SndWorld *w) {
     if (w->on) {
         SndWorldWait(w);
-        func_80011F84();
+        SndFreeBank();
     }
 }
 
 /* A note's number by name. */
 short SndWorldNoteNumber(SndWorld *w, const char *name) {
-    return func_80012080(name);
+    return SndDirFind(name);
 }
 
 /* Puts a note in the map by name. It has no return statement: callers use
@@ -514,10 +514,10 @@ short SndWorldAddNote(SndWorld *w, NoteDef *def) {
     w->notes[def->index] = SndWorldNoteNumber(w, def->name);
 }
 
-void func_8001480C(SndWorld *w) {
+void SndWorldQuit(SndWorld *w) {
     if (w->on) {
-        func_80011F84();
-        func_80011E08();
+        SndFreeBank();
+        SndQuit();
     }
 }
 
@@ -658,7 +658,7 @@ u16 func_80014C24(SndWorld *w, int i) {
     return r;
 }
 
-/* The length of the note at i of the map (func_80012FEC), 0 for none. */
+/* The length of the note at i of the map (SndNoteChainLength), 0 for none. */
 u32 SndWorldNoteLength(SndWorld *w, int i) {
     u32 r = 0;
 
@@ -666,7 +666,7 @@ u32 SndWorldNoteLength(SndWorld *w, int i) {
         int n = w->notes[i];
 
         if (n != -1) {
-            r = func_80012FEC(n);
+            r = SndNoteChainLength(n);
         }
     }
     return r;
