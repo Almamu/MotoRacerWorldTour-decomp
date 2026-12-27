@@ -73,7 +73,7 @@ struct CModule {
     ModuleVtEntry *m_vtable; // 0x68
 };
 
-// chunk_25's class on CModule (its vtable gCModuleKeepVtable; no name is
+// chunk_24's class on CModule (its vtable gCModuleKeepVtable; no name is
 // known): it keeps its own copies of five globals (the models' among them)
 // and puts them back when it runs
 struct CModuleKeep : CModule {
@@ -93,7 +93,7 @@ struct CModuleMr3;
 
 struct CModuleGameMenu;
 
-// A key's flags: chunk_25 sets them as bit-fields, chunk_23 tests them as a word
+// A key's flags: GameMenuKeysAdd sets them as bit-fields, CModuleGameMenuFrame tests them as a word
 struct GameMenuKeyBits {
     u32 m_a : 2;
     u32 m_b : 2;
@@ -116,7 +116,7 @@ struct GameMenuKey {
     };
 };
 
-// The game menu's keys (0x90 bytes, CModuleGameMenu + 0xA8; chunk_25)
+// The game menu's keys (0x90 bytes, CModuleGameMenu + 0xA8; chunk_24)
 struct GameMenuKeys {
     int m_00;
     int m_04;
@@ -189,7 +189,7 @@ void CModuleSetVisible(CModule *o, int on) __asm__("SetVisible__7CModulei");
 
 CModuleKeep *CModuleKeepInit(CModuleKeep *o);
 void CModuleKeepDelete(CModuleKeep *o, int flags);
-// Its vtable's entries 2 to 7 and 21 (chunk_25): each but 2 and 3 first puts
+// Its vtable's entries 2 to 7 and 21 (chunk_24): each but 2 and 3 first puts
 // its five globals back (the models' among them)
 void CModuleKeepCreate(CModuleKeep *k);       // 2: they're cleared, then CModuleCreate
 void CModuleKeepStart(CModuleKeep *k, int a); // 3: they're cleared, then CModuleStart
@@ -202,7 +202,7 @@ int CModuleKeepDetach(CModuleKeep *k);        // 21: 1
 int CModuleKeepSetLayoutV(CModuleKeep *k, int force, int mode, va_list ap);
 int CModuleKeepSetLayout(CModuleKeep *k, int force, int mode, ...);
 
-// The game menu's keys (chunk_25)
+// The game menu's keys (chunk_24)
 void GameMenuKeysInit(GameMenuKeys *l);
 int GameMenuKeysAdd(GameMenuKeys *l, int key, void *a, int f, int b, int c, int x, int y, int z);
 int GameMenuKeysFindFrom(GameMenuKeys *l, int i);

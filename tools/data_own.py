@@ -128,7 +128,14 @@ def dump(start, end):
             continue
         kinds = {k for k, _ in vals}
         if kinds == {'asciz'}:
-            print(f'char {name}[] = {" ".join(v for _, v in vals)};')
+            # strings after the first are unlabelled ones nothing reads: separate arrays, not one
+            # string ("a" "" would join them)
+            addr = a
+            for k, (_, v) in enumerate(vals):
+                n = name if k == 0 else f'D_{addr:08X}'
+                print(f'char {n}[] = {v};' + ('' if k == 0 else ' // unlabelled: nothing reads it'))
+                size = len(v[1:-1].encode().decode('unicode_escape').encode('latin-1')) + 1
+                addr += (size + 3) & ~3
             continue
         if len(kinds) > 1:
             print(f'// {name}: ' + ', '.join(f'.{k} {v}' for k, v in vals))
