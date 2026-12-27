@@ -715,6 +715,6 @@ through a `void` asm-label alias: none of them helped.
 | Function | Dropped non-void results | Through a `void` alias |
 |---|---|---|
 | `AnimDrawKind0`, `AnimDrawKind1` | none (`ClearOTagR` already `void`; `void` -> `int` no change) | - |
-| `CModuleMenuStart` (2) | `CardSetup` (int), `CobjetCtor27` in `Fonts27`/`EnvMap27`, `memset`/`memcpy` in `SYM27`, `sprintf` in `LangPrint27` | 2, 2, 2, 23, 337, 2 aligned |
+| `CModuleMenuStart` (2) | `CardSetup` (int), `CobjetCtor27` in `Fonts27`/`EnvMap27`, `memset`/`memcpy` in `SYM27`, `sprintf` in `LangPrint27` | 8, 2, 23 (`memset`) and 337 (`memcpy`), 2 aligned |
 | `func_80049C14` (4) | `VrmLoad` (int), `CobjetCtor28` twice, `ClearImage` (int) | 4, 4, 7 aligned (`memset` in `CLS28` is `void *` on purpose, D25b) |
 | `func_8008388C`, `func_8008C884`, `ParticlesDraw` | none (their callees and the virtual are `void`) | - |
