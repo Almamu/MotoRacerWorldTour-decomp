@@ -63,8 +63,8 @@ struct Bike31 {
     int m_48;
     void *m_4C;
     int m_50;
-    u8 m_54[0x74]; // freed by func_80081EC8
-    u8 m_C8[0xC3]; // freed by func_80081EC8
+    u8 m_54[0x74]; // freed by ShadowFree
+    u8 m_C8[0xC3]; // freed by ShadowFree
     u8 m_18B;
     u8 m_18C[0x18C];
     int m_318;
@@ -206,7 +206,7 @@ void func_80051114(Bike31 *b);
 void func_800510B4(Bike31 *b, int k);
 void func_80050850(Run31 *r, int load);
 void func_8005148C(Bike31 *b, int v);
-void func_80081EC8(void *p);
+void ShadowFree(void *p);
 int func_80050EBC(int k);
 void func_8004F76C(Two31 *o);
 void func_80050F5C(Run31 *r);
@@ -731,8 +731,8 @@ void func_80050CA4(Run31 *r) {
             VDELETE31(b->m_30);
             b->m_30 = 0;
         }
-        func_80081EC8(b->m_54);
-        func_80081EC8(b->m_C8);
+        ShadowFree(b->m_54);
+        ShadowFree(b->m_C8);
         i++;
         b++;
     }

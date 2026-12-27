@@ -1178,7 +1178,6 @@ struct Face28 {
 };
 void ClearOTagR(int *ot, int n);
 
-void ModelDrawFT4Faces(ModelMesh *o, MATRIX *e, int d);
 void ModelDrawFT4Cell(FaceQuad *f, SVECTOR *v, int n, s8 *c);
 }
 

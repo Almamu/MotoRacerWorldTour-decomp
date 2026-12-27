@@ -244,11 +244,11 @@ struct Img33 {
     u8 m_01[3];
     u8 m_04;
 };
-void func_80081F28(void *p, Vector3 *v);
+void ShadowPlace(void *p, Vector3 *v);
 void func_8005114C(Bike33 *b, void *m, int n);
-void func_80081FE0(void *p, void *m, Vector3 *lo, Vector3 *hi);
-void func_8008259C(void *p, int k);
-void func_80081A78(void *p, Vector3 *v, int n);
+void ShadowUpdate(void *p, void *m, Vector3 *lo, Vector3 *hi);
+void ShadowDraw(void *p, int k);
+void ShadowInit(void *p, Vector3 *v, int n);
 extern int D_800C679C, D_800C67A0, D_800C67A4, D_800C67A8; // four images
 extern int D_800C6770[2];
 extern short D_800C6778[2];
@@ -635,9 +635,9 @@ void func_800542A4(Race33 *o) {
             do {
                 v = b->m_30->m_08;
                 b->m_184 = 0;
-                func_80081A78(b->m_54, &v, 0x20);
+                ShadowInit(b->m_54, &v, 0x20);
             } while (0);
-            func_80081A78(b->m_C8, &v, 0x20);
+            ShadowInit(b->m_C8, &v, 0x20);
             b->m_16C.vz = 0x7FFFFFFF;
             b->m_16C.vy = 0x7FFFFFFF;
             b->m_16C.vx = 0x7FFFFFFF;
@@ -700,14 +700,14 @@ void func_800544A8(Race33 *o) {
                         v.vy = y;
                         v.vz = z;
                     }
-                    func_80081F28(b->m_C8, &v);
+                    ShadowPlace(b->m_C8, &v);
                 }
                 func_8005114C(b, &m, 0x4CC);
-                func_80081FE0(b->m_54, b->m_30->m_34, &b->m_154, &b->m_160);
-                func_80081FE0(b->m_C8, &m, &b->m_13C, &b->m_148);
+                ShadowUpdate(b->m_54, b->m_30->m_34, &b->m_154, &b->m_160);
+                ShadowUpdate(b->m_C8, &m, &b->m_13C, &b->m_148);
             } else {
                 b->m_184 = 0;
-                func_80081FE0(b->m_54, b->m_30->m_34, &b->m_16C, &b->m_178);
+                ShadowUpdate(b->m_54, b->m_30->m_34, &b->m_16C, &b->m_178);
             }
         }
     }
@@ -720,9 +720,9 @@ void func_800544A8(Race33 *o) {
 
             for (i = 0; i < 5; b++, i++) {
                 if ((b->m_00 >> 6) & 1 && !b->m_325) {
-                    func_8008259C(b->m_54, j);
+                    ShadowDraw(b->m_54, j);
                     if (b->m_184) {
-                        func_8008259C(b->m_C8, j);
+                        ShadowDraw(b->m_C8, j);
                     }
                 }
             }

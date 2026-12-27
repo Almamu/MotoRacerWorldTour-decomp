@@ -8,27 +8,12 @@
 #include "langimg/timer.h"
 #include "langimg/scene.h"
 #include "langimg/anim.h"
-#include "langimg/vrm.h"
+#include "langimg/mesh.h"
 
 /* What follows the static initializer that ends chunk_61b's file: the layers (called from the
  * scene's code), a rectangle and the copies the poses use (the old chunk_61b's tail;
  * docs/matching/issue-62-langimg-chunk61.md). Nothing marks where its file ends. */
 
-// A rectangle and its flags
-struct Rect61 {
-    u16 m_00;
-    u16 m_02;
-    u16 m_04;
-    u16 m_06;
-    int m_08;
-    u8 m_0C[0xC];
-    int m_18;
-};
-
-extern "C" {
-Rect61 *func_8008D05C(Rect61 *r, int a, int *b, u16 x, u16 y, u16 w, u16 h);
-void func_8008D0A4(Rect61 *r, u16 x, u16 y, u16 w, u16 h);
-}
 void SceneLayerSetTiles(SceneLayer *z, int a, int b, int c, int d) {
     z->m_tiles[0] = a;
     z->m_tiles[1] = b;
@@ -286,19 +271,19 @@ void SceneLayerFade(SceneLayer *z) {
     }
 }
 
-Rect61 *func_8008D05C(Rect61 *r, int a, int *b, u16 x, u16 y, u16 w, u16 h) {
-    r->m_08 = *b;
-    r->m_18 = a;
-    func_8008D0A4(r, x, y, w, h);
+MeshFace *MeshFaceInit(MeshFace *r, int a, int *b, u16 x, u16 y, u16 w, u16 h) {
+    r->m_colour = *b;
+    r->m_flags = a;
+    MeshFaceSetPoints(r, x, y, w, h);
     return r;
 }
 
-void func_8008D0A4(Rect61 *r, u16 x, u16 y, u16 w, u16 h) {
-    r->m_00 = x;
-    r->m_02 = y;
-    r->m_04 = w;
-    r->m_06 = h;
-    r->m_18 |= 0x18000000;
+void MeshFaceSetPoints(MeshFace *r, u16 x, u16 y, u16 w, u16 h) {
+    r->m_points[0] = x;
+    r->m_points[1] = y;
+    r->m_points[2] = w;
+    r->m_points[3] = h;
+    r->m_flags |= 0x18000000;
 }
 
 // x and y copied as one word

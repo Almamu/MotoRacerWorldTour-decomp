@@ -32,7 +32,7 @@ globals; chunk_61 also `-fno-expensive-optimizations` (Group 5, wave 6).
 - **Both fields read first.** `PosePositionsCopy` copies 6-byte entries,
   loading the word and the halfword before storing either; locals for
   both (the `VecCopyL` pattern) matched.
-- **A store's order before a call.** `func_8008D05C` matched once its two
+- **A store's order before a call.** `MeshFaceInit` matched once its two
   stores were swapped. The original reads the last stack argument first,
   and that read follows the store order. The permuter found it.
 - **A mask in a local.** `TrackCamNearest` tests a bit `1 << b` in each
@@ -65,7 +65,7 @@ globals; chunk_61 also `-fno-expensive-optimizations` (Group 5, wave 6).
 | `SceneLayerDraw` | matches | a layer drawn: tiles or a grid of quads (group D93) |
 | `SceneLayerUpdate` | matches | a layer's frame |
 | `SceneLayerFade` | matches | the colours faded |
-| `func_8008D05C`, `func_8008D0A4` | match | a rectangle constructed and set |
+| `MeshFaceInit`, `MeshFaceSetPoints` | match | a rectangle constructed and set |
 | `PosePositionsCopy`, `PosePositionsClear` | match | pairs copied and cleared |
 | `PoseAnglesCopy`, `PoseAnglesClear` | match | words copied and cleared |
 

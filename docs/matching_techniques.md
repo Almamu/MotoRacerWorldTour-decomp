@@ -4502,7 +4502,7 @@ D71d).
   `Pack64 z[2]` (8 bytes, aligned 4: `BLKmode` too) gave the original's
   frame and the match; any other declaration order or block didn't move
   it.
-  The other way round, chunk_56's `func_80081A78` has its colour (four
+  The other way round, chunk_56's `ShadowInit` has its colour (four
   bytes, its address passed to four calls) at 0x40, above the calls'
   returned 0x1C-byte temporary at 0x20; as `u8 col[4]` (`BLKmode`, its
   slot at its declaration) it took 0x20 and moved every copy's offsets.
@@ -7213,8 +7213,8 @@ longer than the original, or the aligned diff shows the same insns in
 another order around a `do`'s statement, drop the `do`s one at a time
 (`tools/sweep.py edits` with one variant per `do`) and take the
 position count: group 4aa's `FontDraw` (226 built to the
-original's 225, 141 off to 64), `func_80081FE0` (293 to 290: the next
-call's argument loads stayed below a struct copy), `func_80081A78`
+original's 225, 141 off to 64), `ShadowUpdate` (293 to 290: the next
+call's argument loads stayed below a struct copy), `ShadowInit`
 (281 to 276: a loop's increments left their load delays) and
 `DisplayDrawArea` (124 to 122: the tails merged). The aligned count can
 rise a little as the registers the `do`s bought go.
@@ -8292,7 +8292,7 @@ two (or two merged into one).
   call (group D7b). `register int w asm("$8") = -0xFF;` right before
   the store, nothing else moved (3 aligned to a match, group D18).
 - **Pins one at a time, re-measuring after each.** chunk_56's
-  `func_80081FE0` (51 aligned after many sweeps and a permuter run) had
+  `ShadowUpdate` (51 aligned after many sweeps and a permuter run) had
   its wrong registers in four places, and a pin at the first cause moved
   the rest: `&r` pinned to `$s0` (`register MATRIX *pr asm("$16") =
   &r;`, used for the calls and the GTE's rotation) put the box's two
@@ -9418,7 +9418,7 @@ two (or two merged into one).
 - **Fixed sequences** where the original's registers never change:
   `GTE_SET_ROT` loads the matrix through `$a1` and `$a2` in pairs;
   `GTE_SET_TRANS` and `GTE_SET_ZSF` move several values in one statement.
-  chunk_56's `func_80082468` loads the matrix the same way through `$v0`
+  chunk_56's `ShadowFitGround` loads the matrix the same way through `$v0`
   and `$v1` (`GTE_SET_ROT_V`), then the translation shifted right by 4,
   alternating `$v0`, `$v1`, `$v0` with `$a0` free, which GCC doesn't do:
   `GTE_SET_TRANS_V` is that sequence as one `asm` (an assumption: a
@@ -10147,7 +10147,7 @@ what still differs, and its `INCLUDE_ASM` under `#else`. Its `.s` stays.
 - **A sweep's narrower type that the original doesn't mask.** An
   `int` local made `u16` can drop the aligned count only because it
   reshuffles the registers, while it adds `andi 0xFFFF`s the original
-  doesn't have. #920's leads for chunk_56's `func_80081FE0` (51 to 31),
+  doesn't have. #920's leads for chunk_56's `ShadowUpdate` (51 to 31),
   chunk_08's `MotorTorque` (34 to 30), chunk_32's `func_80052868` (180
   to 172) and chunk_57's `func_80084E1C` (164 to 154) were all this
   (Group D9). Before keeping a type, grep the original for the masks and

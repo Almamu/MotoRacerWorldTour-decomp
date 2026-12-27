@@ -80,7 +80,7 @@ struct RaceEntry {
     u8 m_46[6];
     int m_4C; // the name its record is made with (chunk_34)
     u8 m_50[4];
-    u8 m_54[0x74]; // chunk_38 passes it to func_80081F28
+    u8 m_54[0x74]; // chunk_38 passes it to ShadowPlace
     u8 m_C8[0xBC]; // and this
     u8 m_184;
     s8 m_185;
