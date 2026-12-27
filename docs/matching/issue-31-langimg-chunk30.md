@@ -56,7 +56,7 @@ globals.
 | Function | State | Notes |
 |---|---|---|
 | `func_8004D560` | matches | a camera from its bike |
-| `func_8004D734` | parked | 1178 instructions, 163 aligned (group D71) |
+| `func_8004D734` | parked | 1178 instructions, 93 aligned (group D71b) |
 | `func_8004E99C` | parked | the camera that follows a bike from behind: scheduling (27 off, 6 aligned) |
 | `func_8004EE10` | matches | a camera along the path |
 | `func_8004F0C4` | matches | each camera by its mode |
@@ -404,3 +404,31 @@ the frame's missing 8 bytes), though `$s3` and `$s6` look free over its
 life (an `f` live from earlier, or from the entry, would explain it;
 nothing in the C reads it there), and a few vector addresses are set in
 other places (the `m_3F4` block's `&b`/`&r`, the `kind` arms').
+
+## Group D71b: `func_8004D734` (163 to 93 aligned)
+
+- **Why `f` spills.** `f` is read twice, the second time (`if (f)
+  t.vy += ...`) after the `a`/`q` block, so it is live across that
+  block, where the original holds the constant 3 of the `kind == 3`
+  tests in `$s3` (across the scale-then-divide pair's calls), and across
+  `d` (`$s6`): with `$s0`/`$s1` that pair's two addresses, nothing is
+  left, and `f` spills. Ours had the 3 in `$s1` and the pair's `&u` in
+  `$s0` (at 0xA0, the original's 0x80). The original's temporary there
+  is `at` (0x80), not a block local: `VecMulToK(pu, a + v, &fw);
+  VecDivToV(pt, pu, 0x1000);` with `pu = &at`, `pt = &t` set before the
+  call gives `$s1`/`$s0`, the 3 in `$s3`, and the frame the original's
+  0x170 (117). `f` and `d` then had nearly equal priorities (494 and
+  490) and `f` took `$s6`.
+- **`f = 0` before the `m_3F4` block** (it was after): `f` is live over
+  that block too, ranks under `d` (309) and spills, `d` takes `$s6` (93).
+  The original stores the 0 after the block, so its `f` ranks low for
+  another reason; placed at the declaration, before `r = 0` or before
+  the `m_3F5` test, 94.
+- Tried: `Vector3 *pat = &at` in the `kind` arms (the original's
+  `addiu $s2, $sp, 0x80` before the first call), with `a, b` either way
+  round or `&a` through a pointer too: 103-104.
+
+Left (39 opcode runs out of place, most one or two instructions): `f`'s
+store, the `kind` arms' `&at` and `b`'s slot (0x90 in the original, a
+variable of the enclosing block's), and the `m_3F4` block's argument
+order.

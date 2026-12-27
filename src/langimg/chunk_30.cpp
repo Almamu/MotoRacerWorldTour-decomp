@@ -214,14 +214,14 @@ int func_8004FE38(void *a, Cam30 *c, void *p);
 // v kept between lo and hi
 #define CLAMP30(v, lo, hi) ((v) < (lo) ? (lo) : ((v) > (hi) ? (hi) : (v)))
 
-// All its calls in the original's order, 1168 of 1178 instructions; the frame 0x168 (the
-// original's 0x170). Left: the original also spills f (0x13C: it has $s3 and $s6 free over f's
-// life, so something there conflicts that ours doesn't), and the kind arms' and the m_3F4
-// block's vector addresses are set in other places.
+// All its calls in the original's order, 1174 of 1178 instructions; the frame the original's
+// 0x170. Left: f's first store before the m_3F4 block (the original's is after it), and the kind
+// arms' and the m_3F4 block's vector addresses set in other places.
 // Group D71 (238 -> 163 aligned): every saved register now the original's (c $s5, m $s2, p128
 // $s3, slope $s4, i/d/pF8 $s6, p110 $s7, bk $fp, p104 spilled): the camera pointers one pseudo
 // each over both blocks, and block-local pointers where the original's addresses sit in saved
-// registers ahead of a call.
+// registers ahead of a call. Group D71b (163 -> 93): the frame's last spill (f) and the
+// constant 3's $s3.
 // Group D41 (257 -> 238 aligned): the matrix's translation read into three locals at its offsets
 // (the original's lw $t0, 0x1C($v0)), not through VecCopyL30's pointer; that pseudo in $t0 moves
 // every reload register of the function up by one, as the original's.
@@ -394,6 +394,9 @@ void func_8004D734(CModuleMr3 *const o, int i) {
             } else {
                 bk->m_318 = 0;
             }
+            // f set before the m_3F4 block (the original's store is after it): live over it, f
+            // ranks under d and spills (0x13C) as the original's, d taking $s6 (group D71b)
+            f = 0;
             if (m->m_3F4) {
                 Vector3 r, b, a, h;
 
@@ -431,7 +434,6 @@ void func_8004D734(CModuleMr3 *const o, int i) {
                     c->m_104.vy += 0x1999;
                 }
             }
-            f = 0;
             {
                 Vector3 prev;
                 Vector3 fw;
@@ -514,10 +516,14 @@ void func_8004D734(CModuleMr3 *const o, int i) {
                         v = 0x400;
                     }
                     {
-                        Vector3 u;
+                        // at as the product's temporary (the original's 0x80), its address and
+                        // t's in saved registers set before the call ($s1, $s0): the constant 3
+                        // after them takes $s3, as the original's (group D71b)
+                        Vector3 *pu = &at;
+                        Vector3 *pt = &t;
 
-                        VecMulToK(&u, a + v, &fw);
-                        VecDivToV(&t, &u, 0x1000);
+                        VecMulToK(pu, a + v, &fw);
+                        VecDivToV(pt, pu, 0x1000);
                     }
                 }
                 if (f) {
