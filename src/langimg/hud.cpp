@@ -23,9 +23,6 @@ extern "C" {
 void __builtin_delete(void *p);
 void __builtin_vec_delete(void *p);
 
-// this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
-void MatRotationSV_44(int a, short *v);
-void func_800B031C(int a, int b);
 void *__builtin_vec_new(unsigned int n);
 void *memset(void *p, int c, unsigned int n);
 
@@ -35,21 +32,6 @@ extern int D_800CC030[];
 int func_80077BE4(int a, int b, int c, int d);
 
 void func_80079AE4(void *m, int scale);
-struct Shk44 {
-    u8 m_00[0xC2];
-    s8 m_C2; // a strong shake
-    s8 m_C3; // a long one
-};
-// A player's racer as the pad's vibration reads it
-struct Ply44 {
-    u8 m_00[0x30];
-    CobjetMotoHumain *m_30;
-    u8 m_34[0x155];
-    s8 m_189; // racing
-    u8 m_18A[0x6];
-    Shk44 m_190;
-};
-int MotoOffRoad(CobjetMotoHumain *b);
 // ui.h's ADD_PRIM_E: links packet p in at ordering table entry ot (lwl/swl on the links' 3
 // bytes), as a statement expression (HudFeedDraw's link registers need it)
 #define ADD_PRIM44_E(ot, p) \
@@ -61,70 +43,6 @@ int MotoOffRoad(CobjetMotoHumain *b);
     })
 }
 
-extern "C" {
-// A short vector (SVECTOR)
-struct SVec44 {
-    short x, y, z, pad;
-};
-// What a bike's owner turns (its m_330)
-struct Turn44 {
-    u8 m_00[0x94];
-    SVec44 m_94;
-};
-// A bike's owner: its kind in bits 1-5 of the first word
-struct BOwn44 {
-    int m_00;
-    u8 m_04[0x32C];
-    Turn44 *m_330;
-};
-struct BLnk44;
-// The bike as the lean pass reads it
-struct Bk44 {
-    u8 m_00[0x54];
-    BOwn44 *m_54;
-    u8 m_58[0x7C];
-    int m_D4; // the lean, with its rate at 0xD8
-    int m_D8;
-    u8 m_DC[0x71];
-    s8 m_14D; // set: skipped
-    u8 m_14E[0xA];
-    s8 m_158; // on the ground
-    u8 m_159[0x5B];
-    BLnk44 *m_1B4;
-    u8 m_1B8[0xC0];
-    int m_278; // its speed
-    u8 m_27C[0x24];
-    int m_2A0;
-    u8 m_2A4[0x44];
-    int m_2E8;
-    u8 m_2EC[8];
-    int m_2F4;
-    u8 m_2F8[0x60];
-    int m_358;
-    u8 m_35C[0x94];
-    int m_3F0; // its state
-    int m_3F4, m_3F8;
-    u8 m_3FC[0x24];
-    int m_420;
-    u8 m_424[0x10];
-    int m_434;
-    u8 m_438[0x1C];
-    int m_454;
-};
-// The next bike in the ring
-struct BLnk44 {
-    u8 m_00[0x30];
-    Bk44 *m_30;
-};
-int func_80063428(Bk44 *b);
-void func_80063434(Bk44 *b, int v);
-int func_8006343C(Bk44 *b);
-void func_80063448(Bk44 *b, int v);
-void func_800692EC(Bk44 *b);
-}
-
-// The getter's call through Get44 sets its argument before the sum and the halving, as the
-// original; called directly, the move comes out last before the jal.
 HudItem *HudItemInit(HudItem *o) {
     o->m_vt = gHudItemVtable;
     HudItemReset(o);
