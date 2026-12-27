@@ -689,3 +689,57 @@ asm output written into its input's variable (issue-16, Group D86/D86b):
   `0x1000 - w` sit lower, after the first `lbu`s) and the first angle
   block's (the original loads `qb` through `$a0` and extracts all six
   fields before the first `mtc2`).
+
+## Group D92: `PoseBlend4` (65 to 14 aligned)
+
+All by plain source changes, each measured on the one before
+(aligned, `-D NON_MATCHING`):
+
+- **The first angle block's six fields read before the first `mtc2`**
+  (`ax = qa.m_x; ...` into locals, then `x = qb.m_x; ...`): every
+  `mtc2` is a volatile asm, which this scheduler treats as a barrier, so
+  the original's extractions above them are the source's. The order
+  decides registers, because sched1's order is what local alloc sees:
+  with qb's fields first (any order) the sources' pointers come out
+  swapped (`sa` `$a0`, `sb` `$v1`), and qa's fields take `$v0`/`$a0`
+  and `sc` `$a1`. With two of qa's fields before qb's `m_x` (48 of the
+  1440 orders of the six reads, times qa or qb declared first, all 14),
+  qa's fields get `$a1`/`$a2`, `sc` `$t2`, `sa` `$v1` and `sb` `$a0`,
+  all the original's. 65 to 50 on the way (`y` read first), 14 at the end.
+- **x's copy (`addu $t3, $v0`).** Expand reads a bit-field into a
+  temporary and copies it into the variable. CSE makes the variable the
+  class's canonical register only when it lives past the CSE block's
+  end, and a `do { } while (0)` (a loop note) ends the block: with the
+  old `do` around the `m_y` `mtc2`, `x` lived past it and the `sra`
+  went straight into `$t3`. Without it the temporary stays canonical,
+  `ax - x` reads it, and the original's copy is back (the second
+  block's `cx` has had it all along).
+- **`ed` loaded before `ea`** (declared first): the second loop's
+  pointer loads in the original's order (50 to 32).
+- **The prologue: no `do` around `k`'s set.** The compare then takes
+  `$a0` (`d`'s register, dead after its store) as the original's, so
+  `0x1000 - w` and its store can sit lower (under the `lbu`, in the
+  branch's slot), and the prologue matches (32 to 25, 578 built).
+- **`i = 0` after `z`'s stores** (the last statement before the loop):
+  25 to 20, 577 built.
+
+Left (14): sched2 places qa's extractions above qb's, where the original
+has qb's first with the same registers; and the second loop's fourth
+source, where the original's `je++` is in the `bne`'s delay slot (ours
+`nop`; `je++` written first cross-jumps the arm's tail, 23).
+
+Group D92's sweep of #1184's lever (each parameter copied into a local,
+alone and in every combination; aligned before / best):
+
+| function | parameters tried | before | best |
+|---|---|---|---|
+| chunk_27 `CModuleMenuStart` | `o`, `a`, both | 2 | 2 |
+| chunk_28 `func_80049C14` | `l` (at the top: 54; after `ok`: 4) | 4 | 4 |
+| chunk_57 `func_8008388C` | all 63 subsets of `h, i, k, w, flags, c` | 11 | 11 (`c` alone 56) |
+| chunk_63 `AnimDrawKind1` | `a`, `m`, both | 10 | 10 |
+| chunk_64 `PoseBlend4` | `d, p, q, r, s`, alone and pairs | 65 | 65 (`s` alone 222) |
+
+None of the parked functions copies a parameter into a local apart from
+`PoseBlend4`'s `t`/`w` (#1184), so the reverse didn't apply.
+`func_80084720` (D87's, changed by #1183) and `ParticlesDraw` (`ps`
+already in the original's `$fp`, #1187) weren't measured.

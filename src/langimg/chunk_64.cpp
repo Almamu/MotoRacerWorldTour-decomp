@@ -251,8 +251,13 @@ void PoseCopy(void *dp, void *sp) {
 // and ed without a register and puts n and ed's giv in $t9 and ic and je in $s0; reload spills
 // those two (as in the original, which needs no more reload registers), so every spill slot is
 // the original's.
-// Left: scheduling of the prologue and of the first angle block (the original extracts qa's
-// fields before the first mtc2).
+// Group D92 (65 -> 14 aligned, 577 built): the do { } while (0)s on k, y and the m_y mtc2 gone
+// (the prologue's then the original's: the compare in $a0, 0x1000 - w under the lbu), i = 0
+// after z's stores, ed loaded before ea, and the first block's six fields read before the first
+// mtc2, qa's first (local alloc then gives qa's fields $a1/$a2, sc $t2 and sa/sb $v1/$a0 as the
+// original; without the do on the m_y mtc2, CSE keeps x's temporary and the original's copy into
+// $t3 appears). Left: sched2 puts qa's extractions above qb's where the original has qb's
+// first, and the fourth source's je++ (the original's is in the bne's delay slot).
 /* Four poses blended into d by t and w (12 bits): p and q by t, r and s by t,
  * then the two by w (p weighs t * w, q (1 - t) * w, r (1 - t) * (1 - w), s
  * t * (1 - w)); angles through the GTE's interpolation, positions with
@@ -274,9 +279,7 @@ void PoseBlend4(Pose *d, int t0, int w0, Pose *p, Pose *q, Pose *r, Pose *s) {
     int k2;
 
     m = q->m_count << 24;
-    do {
-        k = d->m_count << 24;
-    } while (0);
+    k = d->m_count << 24;
     if (k < m) {
         m = k;
     }
@@ -287,7 +290,6 @@ void PoseBlend4(Pose *d, int t0, int w0, Pose *p, Pose *q, Pose *r, Pose *s) {
     if (n == 0) {
         return;
     }
-    i = 0;
     c = n;
     da = p->m_direct;
     db = q->m_direct;
@@ -306,6 +308,7 @@ void PoseBlend4(Pose *d, int t0, int w0, Pose *p, Pose *q, Pose *r, Pose *s) {
     z[0].m_x = 0;
     z[0].m_y = 0;
     z[0].m_z = 0;
+    i = 0;
     do {
         PoseAngles *sa, *sb, *sc, *se;
 
@@ -351,21 +354,21 @@ void PoseBlend4(Pose *d, int t0, int w0, Pose *p, Pose *q, Pose *r, Pose *s) {
             {
                 PoseAngles qb = *(PoseAngles *)sb;
                 PoseAngles qa = *(PoseAngles *)sa;
+                int ax, ay, az;
 
+                ax = qa.m_x;
+                ay = qa.m_y;
+                az = qa.m_z;
                 x = qb.m_x;
-                do {
-                    y = qb.m_y;
-                } while (0);
+                y = qb.m_y;
                 v = qb.m_z;
                 GTE_MTC2(t, 8);
                 GTE_MTC2(x, 25);
                 GTE_MTC2(y, 26);
                 GTE_MTC2(v, 27);
-                GTE_MTC2(qa.m_x - x, 9);
-                do {
-                    GTE_MTC2(qa.m_y - y, 10);
-                } while (0);
-                GTE_MTC2(qa.m_z - v, 11);
+                GTE_MTC2(ax - x, 9);
+                GTE_MTC2(ay - y, 10);
+                GTE_MTC2(az - v, 11);
                 GTE_GPL();
             }
             {
@@ -414,8 +417,8 @@ void PoseBlend4(Pose *d, int t0, int w0, Pose *p, Pose *q, Pose *r, Pose *s) {
         c--;
     } while (c);
     {
-        PosePosition *ea = p->m_positions;
         PosePosition *ed = d->m_positions;
+        PosePosition *ea = p->m_positions;
         PosePosition *eb = q->m_positions;
         PosePosition *ec = r->m_positions;
         PosePosition *ee = s->m_positions;
