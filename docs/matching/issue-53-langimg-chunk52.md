@@ -795,3 +795,17 @@ runs out of place), still parked, 122 instructions.
   and adds; a second `KEEP_LIVE` after the link doesn't stop that (37).
 - The first link's `gOt` read into a local before or after `ob`: no
   change (28).
+
+## Group D76 (`DisplayDrawArea`, 28 aligned, unchanged)
+
+The second branch's last step, as chunk_69's (issue-70, group D76):
+- in D60's form (the end stored after `q[1]`, `KEEP_LIVE(tag2)` before
+  the link, 36) the step is folded by cse1 here (no `do` around
+  `ADD_PRIM52`, so nothing ends cse1's block): `-fno-rerun-cse-after-loop`
+  and `-fno-gcse` change nothing (36-37). The link in a `do { } while
+  (0)` to end cse1's block there: 52-57;
+- the step as a volatile read (`*(u8 *volatile *)gPacketNextArr + 8`):
+  an `lw`, 123 built, 30 (on D60's form also 30);
+- the step through the plain `gPacketNext` (the chunk's other accesses
+  go through the `gPacketNextArr` asm alias, so another symbol to CSE):
+  an `lw` too, 124 built, 31.

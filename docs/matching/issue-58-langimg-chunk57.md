@@ -1284,3 +1284,19 @@ Still parked, 255 instructions, 49 off by position (50).
 
 Left: `side`'s read placement, each arm's stores (packet pointer loaded
 first), the second arm's `a` and `x`.
+
+## Group D76: `func_8008388C` (11 aligned, unchanged)
+
+The c arm's 0x10 store through an inline that takes the row's pointer
+and computes the value inside its own `do { } while (0)`
+(`PutL57(short *d, Box57 *w, int tw) { do { Put57(d, w->m_28 - (tw >>
+1)); } while (0); }`), called in the first `do` after the 0x04 store:
+the parameter's sum is then set before the second region's 0x28 load,
+and the original's copies come out (`addu` of the row right after the
+first load, the 0x10 store through it), but `y`, `i` and `tw` move a
+register and the 0x28 load's delay slot stays empty: 111 built, 39
+aligned. Its value as `int v = w->m_28; int s = tw >> 1;` gives the
+original's `lw`, `sra`, `subu` order there but moves more registers
+(46-51); `hw` passed in, 26-31; the inline without its own `do`, 13-23;
+called in the second `do`, 31; the parameter pinned to `$a3` inside the
+inline changes nothing.

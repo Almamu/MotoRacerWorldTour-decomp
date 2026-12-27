@@ -8056,7 +8056,13 @@ two (or two merged into one).
   it (`q + 8`). A `KEEP_LIVE` between the store and the load keeps the
   load through cse1, not always through cse2 (chunk_69's
   `MenuBdVitesseDraw`, chunk_52's `DisplayDrawArea`, group D75, both
-  still open).
+  still open). In chunk_69 the folding pass is cse2: a `do { } while
+  (0)` around the link ends cse1's block at its loop note, cse2 ignores
+  loop notes, and in GCC 2.91.66 no volatile asm between the link and the
+  step stops it. A `const` asm alias for the step is hoisted out of the
+  loop, and a non-`const` alias, a volatile read or a `"memory"` clobber
+  keep the load but leave it an `lw`, since reload_cse then has nothing
+  to copy (group D76).
 - **A chain of ties into a dying pointer's register: one local worked
   on in place.** Where the original computes a whole expression in the
   register of the pointer its first load came from (`lbu $a1, 0xE($a1)`,
