@@ -293,6 +293,7 @@ CobjetMotoHumain *MotoHumainInit(CobjetMotoHumain *b) __asm__("__16CobjetMotoHum
 void MotoSetMotor(CobjetMotoHumain *b);
 void MotoHumainDelete(CobjetMotoHumain *b, int flags) __asm__("_._16CobjetMotoHumain");
 void MotoPlace(CobjetMotoHumain *b);
+void MotoReset(CobjetMotoHumain *b);
 void MotoStateClear(CobjetMotoHumain *b, MotoState *m);
 void MotoSaveWheelColl(CobjetMotoHumain *b);
 void MotoYawFromHeading(CobjetMotoHumain *b);
@@ -306,10 +307,7 @@ void MotoUpdateObject(CobjetMotoHumain *b);
 // chunk_09: off the road (RumbleUpdate shakes the pad by the speed there)
 int MotoOffRoad(CobjetMotoHumain *b);
 
-// The rest of the bike file's functions (chunk_09), in their order. MotoReset,
-// MotoCrash, MotoPutBack, MotoSteer, MotoSetHitVelocity, VecPerpY and two empty
-// ones stay declared in chunk_09: chunks 37b and 38 declare them on their own
-// types, which a declaration here would clash with
+// The rest of the bike file's functions (chunk_09), in their order
 void MotoMatrixFromAngles(CobjetMotoHumain *b);
 void MotoUpdateAngles(CobjetMotoHumain *b);
 void MotoFrameStart(CobjetMotoHumain *b);
@@ -317,7 +315,9 @@ int MotoHitWall(CobjetMotoHumain *b, int front, int back, Vector3 n0, Vector3 n1
                 Vector3 p1, int k);
 void MotoImpactSpin(CobjetMotoHumain *b, Vector3 *dir, int turn);
 void MotoSpinStep(CobjetMotoHumain *b);
+void MotoCrash(CobjetMotoHumain *b, SVECTOR *v);
 void MotoCrashedStep(CobjetMotoHumain *b);
+void MotoPutBack(CobjetMotoHumain *b);
 int MotoDriveForce(CobjetMotoHumain *b);
 int MotoEngineTorque(CobjetMotoHumain *b, int x);
 int MotoEngineSpeedAt(CobjetMotoHumain *b, int x);
@@ -339,7 +339,11 @@ void MotoSimpleDrive(CobjetMotoHumain *b, int x, int y);
 void MotoAirDrag(CobjetMotoHumain *b);
 void MotoSlipstream(CobjetMotoHumain *b, CobjetMotoHumain *o, int again);
 void MotoGroundDrag(CobjetMotoHumain *b);
+// Empty, a step of the frame's physics (after func_8002E7EC, RaceEntryStep)
+void func_8002A260(CobjetMotoHumain *b);
 void MotoTurnMove(CobjetMotoHumain *b, Vector3 *v);
+// The steering (RaceEntryStep): the stick's or the buttons' (x, f), then the turn it makes
+void MotoSteer(CobjetMotoHumain *b, int x, int f);
 void MotoMove(CobjetMotoHumain *b);
 void MotoAirPitch(CobjetMotoHumain *b, int steer, int f);
 void MotoGroundForce(CobjetMotoHumain *b);
@@ -363,9 +367,12 @@ void MotoVelocityStep(CobjetMotoHumain *b);
 void MotoAccelPitch(CobjetMotoHumain *b);
 void MotoSuspensionPitch(CobjetMotoHumain *b);
 void MotoLeanStep(CobjetMotoHumain *b);
+// Empty, a step of the frame's physics (before MotoPitchStep, RaceEntryStep)
+void func_8002FF34(CobjetMotoHumain *b);
 void MotoPitchStep(CobjetMotoHumain *b);
 void MotoLimitStep(CobjetMotoHumain *b);
 void MotoSurfaceGrip(CobjetMotoHumain *b);
+void MotoSetHitVelocity(CobjetMotoHumain *b, Vector3 *p, int f);
 void MotoSetFrameTime(CobjetMotoHumain *b, short v);
 void MotoTurnReset(CobjetMotoHumain *b);
 int MotoWobble(CobjetMotoHumain *b);
@@ -380,6 +387,7 @@ void MotoPlaceFrom(CobjetMotoHumain *b, CobjetMotoHumain *s);
 
 // The bike file's vector helpers (chunk_09's head): a perpendicular in the
 // ground's plane, turns to the side, a vector's length set, a plane's y
+Vector3 *VecPerpY(Vector3 *out, Vector3 *in);
 void VecTurnSide(Vector3 *v, int shift, int a, int b);
 void VecTurnLimited(Vector3 *v, int shift, int a, int as, int b, int bs, int c, int cs);
 int VecCrossYShift(Vector3 *a, Vector3 *b, int s);
