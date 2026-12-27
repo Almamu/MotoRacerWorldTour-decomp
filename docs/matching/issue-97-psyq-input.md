@@ -82,27 +82,32 @@ so the code is in modules under `lib/psyq/<target>/input/`, built with
 
 ## What's left
 
-Game: nothing.
+Nothing: the game's 28 functions and the boot executable's 25 match.
 
-Boot executable: 2 functions. `func_8013ED84` (the second
-call passes `$a0`'s zero copied to `$a1`) and `func_8013F188` (the 1 for
-`D_801BFE3C` copied from `$v0`) are 1 instruction off, both a constant
-taken from a register that already holds it, as a later reload pass would
-(`p = func_8013ECC8(1, 0); bits = 0; if (p) bits = *p; bits <<= 16; ...`
-and `D_801CE778 = func_8013EB30(); return D_801BFE3C = 1;`). A variable
-for the zero, a `ret` for the 1, a loop, an inline helper and 2.91.66's
-optimisation flags (`-O3`, `-g`, `-fno-gcse`, `-fno-regmove`,
-`-fno-expensive-optimizations` and others) change nothing; Sony's GNU
-toolchain gives both copies but `$at` addresses and its own epilogue in
-`func_8013F188`, and the load delay's `nop` before the label instead of
-after it in `func_8013ED84`; cygnus-2.7.2 or 2.7.2 with maspsx is a few
-instructions off. The permuter (about an hour each) found nothing for
-`func_8013F188`, and for `func_8013ED84` only a zero in a variable set in
-the `if (p != 0)` branch alone (uninitialised otherwise), which copies it;
-setting it on both paths, or before the `if`, makes it a constant again. Both were tried with 2.91.66 only: the rest of the
-boot executable's copy matched with GCC 2.8.1 and maspsx (below), whose
-symptoms these are (a constant from a register, the `nop` after the label),
-so they're the first thing to try with it.
+The boot executable's last two, `func_8013ED84` and `func_8013F188`,
+were 1 instruction off with 2.91.66, both a constant taken from a register
+that already holds it (the second call's 0 copied from `$a0` to `$a1`;
+the 1 for `D_801BFE3C` copied from `$v0`). A variable for the zero, a
+`ret` for the 1, a loop, an inline helper, 2.91.66's optimisation flags and
+an hour of the permuter each changed nothing; Sony's GNU toolchain gave
+both copies but its `$at` addresses, its own epilogue and the load delay's
+`nop` before the label. With 2.8.1 and maspsx (below) the plain C matches
+as written:
+
+```c
+p = func_8013ECC8(1, 0);
+bits = 0;
+if (p != 0) bits = *p;
+bits <<= 16;
+p = func_8013ECC8(0, 0);
+if (p != 0) bits |= *p;
+return bits;
+```
+
+and `if (func_8013E9A8(a, n) == 0) return 0; D_801CE778 =
+func_8013EB30(); D_801BFE3C = 1; return 1;` (the game's `func_800AEBF0`).
+They're in `paddig.c` and `padquit.c`, after and before the function next
+to them by address.
 
 ## The boot executable's copy: GCC 2.8.1
 

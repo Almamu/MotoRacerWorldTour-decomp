@@ -14,13 +14,9 @@ INCLUDE_ASM("asm/sces/nonmatchings/lib_04", _patch_gte);
 
 #include "input/paddig.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_04", func_8013ED84);
-
 #include "input/padact.c"
 
 #include "input/padana.c"
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_04", func_8013F188);
 
 #include "input/padquit.c"
 

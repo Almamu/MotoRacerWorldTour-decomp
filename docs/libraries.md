@@ -299,14 +299,11 @@ libetc's `INTR`, libspu's `SPU`, libcd's `BIOS` and `SYS` and libpress
 are releases' function by function (but for a few of libcd's). `make
 sdk` lists the runs in `build/sdk/match.txt`.
 
-What's left (`build/sdk/<target>.sdk_functions.txt` has what's linked;
-the functions without a name counted with the module before them; libcd's,
-which `make sdk` can't link either, are all C now, "Modules in C" below):
-
-| Where | Game | Boot | Why |
-|---|---|---|---|
-| the developers' pad layer (after libgte's `PATCHGTE` and libcard's `END`) | 0 | `func_8013ED84`, `func_8013F188` | not Sony's code ("input" below): C that doesn't match yet |
-| all | 0 of 327 | 2 of 340 | |
+What's left: nothing (0 of 327 functions in the game, 0 of 340 in the boot
+executable). Every `INCLUDE_ASM` in `lib/psyq/<target>/lib_*.c` is linked
+by `make sdk` (`build/sdk/<target>.sdk_functions.txt`) but SNMAIN's
+hand-written `__main`; what it can't link (libcd's, the developers' pad
+layer, the heap) is C, "Modules in C" below.
 
 The runtime libraries 4.0 and 4.1 of the same collection add nothing
 (every object of theirs found here is 4.3's too), and it has no 4.2 or
@@ -506,7 +503,7 @@ maspsx**, the boot executable's settings: the game's `func_800AE800` and `func_8
 out as written with it, 2.95.2 and Sony's GNU toolchain are tens of
 instructions off. The modules are in `lib/psyq/<target>/input/`, and the
 Makefile builds them with `MODULE_GCC` (the compiler, `tools/gcc-<this>`)
-and `MODULE_CFLAGS` instead of the GNU toolchain. Three modules are the
+and `MODULE_CFLAGS` instead of the GNU toolchain. Two modules are the
 exception, with Sony's GNU toolchain: the wrappers of `PadStartCom` and
 `PadStopCom` in both executables (`padcom.c`: 2.91.66 and 2.8.1 put
 their `addiu $sp` in the `jr`'s delay slot, that `as` before the `jr`).
@@ -527,14 +524,18 @@ original (maspsx) after it. A few differ from the game's: the event
 functions `func_8013F204` and `func_8013F4E0` take no test flag (their
 callers leave `$a3` as it is), set the event's value before updating the
 port's buttons, and read the handler's table into a local first;
-`func_8013E9A8` has its loop's bound 2 in a variable.
+`func_8013E9A8` has its loop's bound 2 in a variable. The last two,
+`func_8013ED84` (both ports' buttons, in `paddig.c`; the game has none)
+and `func_8013F188` (the game's `func_800AEBF0`, in `padquit.c`), each
+copy a constant from a register that already holds it: 2.91.66 never did,
+2.8.1 does as written.
 
 | | Game | Boot |
 |---|---|---|
-| Matching | 28 of 28: `pad.c` (9), `padact.c` (3), `padana.c` (2), `padrel.c` (2), `padsel.c` (4), `padpoll.c`, `padtypes.c` (2), `padvib.c` (3), `padcom.c` (2) | 23 of 25: `padinfo.c`, `padmode.c`, `padinit.c`, `padstop.c` (2), `padport.c` (3), `paddig.c`, `padact.c` (3), `padana.c`, `padquit.c`, `paddev.c`, `padrel.c`, `padaev.c`, `padarel.c`, `padmask.c`, `padsel.c`, `padpoll.c`, `padcom.c` (2) |
-| Left | none | `func_8013ED84`, `func_8013F188` (1 instruction off with 2.91.66; not retried with 2.8.1 here) |
+| Matching | 28 of 28: `pad.c` (9), `padact.c` (3), `padana.c` (2), `padrel.c` (2), `padsel.c` (4), `padpoll.c`, `padtypes.c` (2), `padvib.c` (3), `padcom.c` (2) | 25 of 25: `padinfo.c`, `padmode.c`, `padinit.c`, `padstop.c` (2), `padport.c` (3), `paddig.c` (2), `padact.c` (3), `padana.c`, `padquit.c` (2), `paddev.c`, `padrel.c`, `padaev.c`, `padarel.c`, `padmask.c`, `padsel.c`, `padpoll.c`, `padcom.c` (2) |
+| Left | none | none |
 
-How they matched, and what was tried on the rest: [docs/matching/issue-97-psyq-input.md](matching/issue-97-psyq-input.md).
+How they matched: [docs/matching/issue-97-psyq-input.md](matching/issue-97-psyq-input.md).
 
 Splat finds the library functions' boundaries itself; `symbol_addrs.txt`
 gives sizes only for one-function objects (the BIOS call stubs, which
