@@ -20,16 +20,16 @@ nonmatching D_801BD88C
 
 dlabel D_801BD88C
     /* 8AD58 801BD88C 00000000 */ .word 0x00000000
-    /* 8AD5C 801BD890 34331380 */ .word func_80133334
+    /* 8AD5C 801BD890 34331380 */ .word MoviePlay
     /* 8AD60 801BD894 F08E0100 */ .word 0x00018EF0
-    /* 8AD64 801BD898 C0D01480 */ .word D_8014D0C0
+    /* 8AD64 801BD898 C0D01480 */ .word gMovieVlcBuf0
     /* 8AD68 801BD89C 94390700 */ .word 0x00073994
 enddlabel D_801BD88C
 
 nonmatching D_801BD8A0
 
 dlabel D_801BD8A0
-    /* 8AD6C 801BD8A0 600A1C80 */ .word D_801C0A60
+    /* 8AD6C 801BD8A0 600A1C80 */ .word gSliceBuf
 enddlabel D_801BD8A0
 
 nonmatching D_801BD8A4

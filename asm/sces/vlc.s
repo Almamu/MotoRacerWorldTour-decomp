@@ -9,12 +9,12 @@
  * data below. */
 
 /* Handwritten function */
-nonmatching func_801365F8, 0x4C
+nonmatching VlcInit, 0x4C
 
-glabel func_801365F8
+glabel VlcInit
     /* 3AC4 801365F8 801F043C */  lui        $a0, (0x1F800004 >> 16)
-    /* 3AC8 801365FC 1A80053C */  lui        $a1, %hi(D_8019DB74)
-    /* 3ACC 80136600 74DBA524 */  addiu      $a1, $a1, %lo(D_8019DB74)
+    /* 3AC8 801365FC 1A80053C */  lui        $a1, %hi(gVlcTable)
+    /* 3ACC 80136600 74DBA524 */  addiu      $a1, $a1, %lo(gVlcTable)
     /* 3AD0 80136604 D6000834 */  ori        $t0, $zero, 0xD6
   .L80136608:
     /* 3AD4 80136608 0000A990 */  lbu        $t1, 0x0($a1)
@@ -32,12 +32,12 @@ glabel func_801365F8
     /* 3B04 80136638 FEFF0821 */   addi      $t0, $t0, -0x2 /* handwritten instruction */
     /* 3B08 8013663C 0800E003 */  jr         $ra
     /* 3B0C 80136640 00000000 */   nop
-endlabel func_801365F8
+endlabel VlcInit
 
 /* Handwritten function */
-nonmatching func_80136644, 0x140
+nonmatching VlcDecode, 0x140
 
-glabel func_80136644
+glabel VlcDecode
     /* 3B10 80136644 FCFFBD23 */  addi       $sp, $sp, -0x4 /* handwritten instruction */
     /* 3B14 80136648 0000BFAF */  sw         $ra, 0x0($sp)
     /* 3B18 8013664C 1A800E3C */  lui        $t6, %hi(D_8019DC4C)
@@ -46,8 +46,8 @@ glabel func_80136644
     /* 3B24 80136658 801F073C */  lui        $a3, (0x1F800000 >> 16)
     /* 3B28 8013665C 15008014 */  bnez       $a0, .L801366B4
     /* 3B2C 80136660 40600C00 */   sll       $t4, $t4, 1
-    /* 3B30 80136664 1A800E3C */  lui        $t6, %hi(D_8019DC50)
-    /* 3B34 80136668 50DCCE25 */  addiu      $t6, $t6, %lo(D_8019DC50)
+    /* 3B30 80136664 1A800E3C */  lui        $t6, %hi(gVlcState)
+    /* 3B34 80136668 50DCCE25 */  addiu      $t6, $t6, %lo(gVlcState)
     /* 3B38 8013666C 0000C28D */  lw         $v0, 0x0($t6)
     /* 3B3C 80136670 0400C38D */  lw         $v1, 0x4($t6)
     /* 3B40 80136674 0800C88D */  lw         $t0, 0x8($t6)
@@ -122,7 +122,7 @@ glabel func_80136644
     /* 3C44 80136778 02002104 */  bgez       $at, func_80136784
     /* 3C48 8013677C 01000834 */   ori       $t0, $zero, 0x1
     /* 3C4C 80136780 FF030834 */  ori        $t0, $zero, 0x3FF
-endlabel func_80136644
+endlabel VlcDecode
 
 /* Handwritten function */
 nonmatching func_80136784, 0x17C
@@ -388,8 +388,8 @@ glabel func_80136900
   .L80136B00:
     /* 3FCC 80136B00 0000BF8F */  lw         $ra, 0x0($sp)
     /* 3FD0 80136B04 0400BD23 */  addi       $sp, $sp, 0x4 /* handwritten instruction */
-    /* 3FD4 80136B08 1A800E3C */  lui        $t6, %hi(D_8019DC50)
-    /* 3FD8 80136B0C 50DCCE25 */  addiu      $t6, $t6, %lo(D_8019DC50)
+    /* 3FD4 80136B08 1A800E3C */  lui        $t6, %hi(gVlcState)
+    /* 3FD8 80136B0C 50DCCE25 */  addiu      $t6, $t6, %lo(gVlcState)
     /* 3FDC 80136B10 0000C2AD */  sw         $v0, 0x0($t6)
     /* 3FE0 80136B14 0400C3AD */  sw         $v1, 0x4($t6)
     /* 3FE4 80136B18 0800C8AD */  sw         $t0, 0x8($t6)
@@ -410,8 +410,8 @@ endlabel func_80136900
 .section .data, "wa"
 
 /* The decoder's data, after chunk_01b's. The VLC table: 108 (run, level)
- * pairs, which func_801365F8 unpacks to the scratchpad as halfwords. */
-dlabel D_8019DB74
+ * pairs, which VlcInit unpacks to the scratchpad as halfwords. */
+dlabel gVlcTable
     .byte 0x07, 0x01, 0x06, 0x01, 0x01, 0x02, 0x05, 0x01, 0x02, 0x02, 0x09, 0x01, 0x00, 0x04, 0x08, 0x01
     .byte 0x10, 0x01, 0x05, 0x02, 0x00, 0x07, 0x02, 0x03, 0x01, 0x04, 0x0F, 0x01, 0x0E, 0x01, 0x04, 0x02
     .byte 0x00, 0x0B, 0x08, 0x02, 0x04, 0x03, 0x00, 0x0A, 0x02, 0x04, 0x07, 0x02, 0x15, 0x01, 0x14, 0x01
@@ -426,14 +426,14 @@ dlabel D_8019DB74
     .byte 0x0D, 0x02, 0x0C, 0x02, 0x0B, 0x02, 0x1F, 0x01, 0x1E, 0x01, 0x1D, 0x01, 0x1C, 0x01, 0x1B, 0x01
     .byte 0x0D, 0x01, 0x00, 0x06, 0x0C, 0x01, 0x0B, 0x01, 0x03, 0x02, 0x01, 0x03, 0x00, 0x05, 0x0A, 0x01
     .byte 0x00, 0x03, 0x04, 0x01, 0x03, 0x01, 0x00, 0x00
-enddlabel D_8019DB74
+enddlabel gVlcTable
 
 dlabel D_8019DC4C
     .word 0x00FFFFFF
 enddlabel D_8019DC4C
 
-/* The decoder's state: func_80136644 loads 13 words from it and
+/* The decoder's state: VlcDecode loads 13 words from it and
  * func_80136900 stores them back (and a word nothing reads). */
-dlabel D_8019DC50
+dlabel gVlcState
     .space 0x38
-enddlabel D_8019DC50
+enddlabel gVlcState

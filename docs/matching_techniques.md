@@ -1355,7 +1355,7 @@ the top block took the original's place.
   written after the first call, not at its declaration.
   The same when the counter is set before the call but its block's first
   instruction should be the call's argument: the boot executable's
-  `func_80134948` has `addu $a0, $zero, $zero` (`DecDCTReset(0)`) in the
+  `PictureShow` has `addu $a0, $zero, $zero` (`DecDCTReset(0)`) in the
   delay slot of the branch after `bcmp` and `i = 0` after the next load.
   Written before the call, `i = 0` came first in the block (the delay
   slot); written after `DecDCTReset(0);`, sched2 still moves it above the
@@ -2842,7 +2842,7 @@ $v1, 2` (chunk_70's `CardDrawGauge`, 121 aligned to 117).
   was written with a label and a `goto` (`if (n) { next: ...; if (++i <
   n) goto next; }`): without the loop notes loop.c skips it, and its
   references aren't weighted by loop depth either, which moves the saved
-  registers too. The boot executable's `func_80134948` (BS pictures):
+  registers too. The boot executable's `PictureShow` (BS pictures):
   128 aligned to 91 with that alone (32 now); its inner `for` loop stays
   a loop, strength-reduced like the original's.
 - **A counter decremented at the top of the body.** When the original
@@ -5731,7 +5731,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   as the original does (`SeqSetStep`, `SeqStep`;
   `CobjetApplyAnim` still has the shifts written by hand).
 - **Signed compares need signed types.** `slti` vs `sltiu`: the movie
-  loop's frame counter is compared as `(int)D_8014D0D4 > 60`.
+  loop's frame counter is compared as `(int)gMovieFrame > 60`.
 - **A struct for data read from a file.** The movie loop reads the DPS
   header through a `DPSHEADER *` (`hdr->width`), which the original keeps
   in a register; as an array of halfwords it didn't.
@@ -6596,7 +6596,7 @@ That raised the model's pointer too (its list address now computed inside
 the `do`), past the planes' constant 1. A copy of the pointer for the loop,
 set before the `do` (`m2 = mdl;`), took the extra reference off it and
 matched the function. The same `do` gives a `goto` loop a C loop's
-weights without the loop pass: the boot executable's `func_80134948`
+weights without the loop pass: the boot executable's `PictureShow`
 loops over its columns with a `goto` (as a C loop, the loop pass hoists
 `(mode + 2) * 4` and strength-reduces `x + i * 16`, which the original
 doesn't), but its `i`, `buf` and `image` take `$s3`-`$s5` in the order
@@ -7885,7 +7885,7 @@ insn), the `sll` is first, as the original's. Either alone was worse
   one loaded first lives longest and comes last in global alloc's order.
   Three `GTE_MTC2`s, each channel dying one instruction after the last,
   give them equal live lengths, and the tie goes by declaration order
-  (`$v1`, `$a0`, `$a1`: the boot executable's `func_80134444`, which
+  (`$v1`, `$a0`, `$a1`: the boot executable's `Rgb24To15`, which
   `config/sces/handwritten.txt` had as hand-written; it's C with GTE
   moves).
 - **A callee's ignored result.** A call declared `void` leaves `$v0`
@@ -9927,7 +9927,7 @@ as done).
   (chunk_71's `GameStateCurrentName`).
 - **A string later in `.rodata` than its code.** GCC 2.91 writes a
   literal out when it expands it, so the strings follow the source order.
-  The boot executable's movie loop (`func_80133334`) has `"Retry \n"`
+  The boot executable's movie loop (`MoviePlay`) has `"Retry \n"`
   after the DPS check's strings though the retry code comes first (a
   loop's rotation would explain it, but a real loop weighs the references
   double and the registers come out wrong). A block-scope static array is
@@ -10038,10 +10038,10 @@ as done).
 - **Static object init/fini** (GCC's `_GLOBAL_.I`/`.D` functions) come at
   the end of the file that defines the object; inside a chunk they're
   written as plain functions that construct or destroy it. The boot
-  executable's are still (`func_801354B0`, `func_801354D4`, the end of
+  executable's are still (`PictureBufStaticInit`, `PictureBufStaticFini`, the end of
   `chunk_01`): GCC 2.91.66 writes `_GLOBAL_.D` before `_GLOBAL_.I`, the
   original has them the other way round, so `chunk_01` defines the object
-  as plain storage (`int D_8014D3F8_storage[2] asm("D_8014D3F8")`).
+  as plain storage (`int gPictureBufStorage[2] asm("gPictureBuf")`).
 - **A jump table 4 bytes late: `--jtbl-align=2`.** GCC puts a jump table
   in `.rdata` with `.align 3`, and the assembler aligns it from the start
   of the object's `.rodata`. When the chunk's `.rodata` starts 4 bytes off

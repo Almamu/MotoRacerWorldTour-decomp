@@ -7,58 +7,58 @@
  * global here has an initialiser: GCC writes one without it at the end of
  * the file's data, and the handlers' tables, which have callbacks, come
  * between them. The words nothing reads are named by their address. */
-u_long *D_8014D0C0 = 0;
-u_long *D_8014D0C4 = 0;
-int D_8014D0C8 = 0;
-int D_8014D0CC = 0;
-int D_8014D0D0 = 0;
-u_long D_8014D0D4 = 0;
+u_long *gMovieVlcBuf0 = 0;
+u_long *gMovieVlcBuf1 = 0;
+int gMovieWidth = 0;
+int gMovieHeight = 0;
+int gMovieFramesShown = 0;
+u_long gMovieFrame = 0;
 int D_8014D0D8 = 1500;
 int D_8014D0DC = 0;
 int D_8014D0E0 = 0;
-u_long D_8014D0E4 = 0;
+u_long gMovieMaxFrame = 0;
 int D_8014D0E8 = 0;
 int D_8014D0EC = 0;
-int D_8014D0F0 = 0;
-int D_8014D0F4 = 0;
+int gMovieStopped = 0;
+int gMovieSkipped = 0;
 /* The movie's handlers: two buttons (digital and analog 5 and 12) end it,
- * through func_80134424 and func_80134404. The second port has none. */
-PadHandler D_8014D0F8[2] = {
+ * through MovieKeyStop and MovieKeySkip. The second port has none. */
+PadHandler gMoviePads[2] = {
     {0,
      0,
-     {0, 0, 0, 0, 0, (PadCallback)func_80134424, 0, 0, 0, 0, 0, 0, (PadCallback)func_80134404},
-     {0, 0, 0, 0, 0, (PadCallback)func_80134424, 0, 0, 0, 0, 0, 0, (PadCallback)func_80134404}},
+     {0, 0, 0, 0, 0, (PadCallback)MovieKeyStop, 0, 0, 0, 0, 0, 0, (PadCallback)MovieKeySkip},
+     {0, 0, 0, 0, 0, (PadCallback)MovieKeyStop, 0, 0, 0, 0, 0, 0, (PadCallback)MovieKeySkip}},
 };
-u_long *D_8014D228 = 0;
-DECENV D_8014D22C = {0};
-CdlLOC D_8014D25C = {0};
-DISPENV D_8014D260[2] = {0};
-DRAWENV D_8014D288[2] = {0};
-int D_8014D340 = 0;
+u_long *gMovieRing = 0;
+DECENV gMovieDec = {0};
+CdlLOC gMovieLoc = {0};
+DISPENV gMovieDisp[2] = {0};
+DRAWENV gMovieDraw[2] = {0};
+int gMovieEnding = 0;
 int D_8014D344 = 0;
-int D_8014D348 = 0;
-int D_8014D34C = 0;
-MovieEntry *D_8014D350 = 0;
-u_long D_8014D354 = 0;
-int D_8014D358 = 0;
-/* The language choice's handler: four buttons move (func_80135024...),
- * one takes the language (func_801351D4). */
-PadHandler D_8014D35C = {
+int gMovieShown = 0;
+int gMovieVolume = 0;
+MovieEntry *gMovieTable = 0;
+u_long gMovieLastFrame = 0;
+int gMovieId = 0;
+/* The language choice's handler: four buttons move (LanguageDown...),
+ * one takes the language (LanguageSelect). */
+PadHandler gLanguagePad = {
     0,
     0,
-    {(PadCallback)func_80135090, (PadCallback)func_80135024, (PadCallback)func_80135168,
-     (PadCallback)func_801350FC, 0, (PadCallback)func_801351D4},
-    {(PadCallback)func_80135090, (PadCallback)func_80135024, (PadCallback)func_80135168,
-     (PadCallback)func_801350FC, 0, (PadCallback)func_801351D4},
+    {(PadCallback)LanguageUp, (PadCallback)LanguageDown, (PadCallback)LanguageLeft,
+     (PadCallback)LanguageRight, 0, (PadCallback)LanguageSelect},
+    {(PadCallback)LanguageUp, (PadCallback)LanguageDown, (PadCallback)LanguageLeft,
+     (PadCallback)LanguageRight, 0, (PadCallback)LanguageSelect},
 };
-u32 *D_8014D3F4 = 0;
+u32 *gLanguageOut = 0;
 
 /* The decoded slice buffer (strSetDefDecEnv; 16 pixels by 480 lines of
  * 24-bit), the file's .bss: a file static (.lcomm), the first of .bss
  * (0x801C0A60), after SNMAIN's .sbss. SNMAIN's table of the sections reads
  * its address as the start of .bss, so its name is made global. */
-static u_short sliceBuf[0x2D00] asm("D_801C0A60");
-asm(".globl D_801C0A60");
+static u_short sliceBuf[0x2D00] asm("gSliceBuf");
+asm(".globl gSliceBuf");
 
 /* Stops feeding the decoder: no more MDEC or CD callbacks. */
 static inline void StopCallbacks(void) {
@@ -71,7 +71,7 @@ static inline void StopCallbacks(void) {
 static inline void FadeOut(void) {
     int v;
 
-    for (v = D_8014D34C >> 15; v >= 0; v--) {
+    for (v = gMovieVolume >> 15; v >= 0; v--) {
         SsSetMVol(v, v);
     }
 }
@@ -89,7 +89,7 @@ extern const char retryMsg[];
  * pad cut it short or the stream says so, 0 when it ran to its end and -1
  * when it couldn't be played. It starts over when a frame doesn't come.
  * Unless keepScreen, it sets up the movie screen first. */
-int func_80133334(int id, void *movies, int unused, int keepScreen) {
+int MoviePlay(int id, void *movies, int unused, int keepScreen) {
     CdlFILE file;
     u_long buf[0x200];
     DPSHEADER *hdr;
@@ -99,13 +99,13 @@ int func_80133334(int id, void *movies, int unused, int keepScreen) {
     int r;
     int v;
 
-    D_8014D0F0 = 0;
-    D_8014D0F4 = 0;
-    D_8014D358 = id;
-    D_8014D350 = (MovieEntry *)movies;
-    D_8014D228 = (u_long *)func_8014A454(0x10000);
-    if (D_8014D228 == 0) {
-        printf("No Memory to play movie %s \n", D_8014D350[id].name);
+    gMovieStopped = 0;
+    gMovieSkipped = 0;
+    gMovieId = id;
+    gMovieTable = (MovieEntry *)movies;
+    gMovieRing = (u_long *)func_8014A454(0x10000);
+    if (gMovieRing == 0) {
+        printf("No Memory to play movie %s \n", gMovieTable[id].name);
         return -1;
     }
     goto start;
@@ -117,15 +117,15 @@ retry:
     CdControlB(0x09, 0, 0);
     printf(retryMsg);
 start:
-    D_8014D34C = 0x4D0000;
+    gMovieVolume = 0x4D0000;
     SsSetSerialVol(0, 0x9A, 0x9A);
-    D_8014D0E4 = 0;
-    sprintf(path, "\\CINE\\%s", D_8014D350[id].name);
+    gMovieMaxFrame = 0;
+    sprintf(path, "\\CINE\\%s", gMovieTable[id].name);
     StrUpper(path);
     strcat(path, ";1");
     if (CdSearchFile(&file, path) == 0) {
-        printf("Error to open a file %s on CD \n", D_8014D350[id].name);
-        free(D_8014D228);
+        printf("Error to open a file %s on CD \n", gMovieTable[id].name);
+        free(gMovieRing);
         return -1;
     }
     CdControlB(0x15, (u_char *)&file, 0);
@@ -136,7 +136,7 @@ start:
     if (hdr->id != 0x5044 && hdr->type != 0x53) {
         printf("%s is not Dps File\n", path);
         printf("ID %04x Type %04x\n", hdr->id, hdr->type);
-        free(D_8014D228);
+        free(gMovieRing);
         return -1;
     }
     {
@@ -145,23 +145,22 @@ start:
     }
     CdIntToPos(CdPosToInt(&file.pos) + 5, &file.pos);
     VSync(0);
-    D_8014D354 = hdr->frames;
-    D_8014D25C.minute = file.pos.minute;
-    D_8014D25C.second = file.pos.second;
-    D_8014D25C.sector = file.pos.sector;
+    gMovieLastFrame = hdr->frames;
+    gMovieLoc.minute = file.pos.minute;
+    gMovieLoc.second = file.pos.second;
+    gMovieLoc.sector = file.pos.sector;
     if (keepScreen == 0) {
-        func_80133AE4(320, 256);
+        MovieScreenInit(320, 256);
     }
-    strSetDefDecEnv(&D_8014D22C,
-                    (D_8014D288[0].clip.w >> 1) + D_8014D288[0].ofs[0] - hdr->width / 2,
-                    (D_8014D288[0].clip.h >> 1) + D_8014D288[0].ofs[1] - hdr->height / 2,
-                    (D_8014D288[1].clip.w >> 1) + D_8014D288[1].ofs[0] - hdr->width / 2,
-                    (D_8014D288[1].clip.h >> 1) + D_8014D288[1].ofs[1] - hdr->height / 2,
+    strSetDefDecEnv(&gMovieDec, (gMovieDraw[0].clip.w >> 1) + gMovieDraw[0].ofs[0] - hdr->width / 2,
+                    (gMovieDraw[0].clip.h >> 1) + gMovieDraw[0].ofs[1] - hdr->height / 2,
+                    (gMovieDraw[1].clip.w >> 1) + gMovieDraw[1].ofs[0] - hdr->width / 2,
+                    (gMovieDraw[1].clip.h >> 1) + gMovieDraw[1].ofs[1] - hdr->height / 2,
                     hdr->width, hdr->height);
-    strInit(&D_8014D25C, D_8014D354, strCallback, D_8014D350[id].unk10);
-    D_8014D0D0 = 0;
-    D_8014D0D4 = 0;
-    r = strNextVlc(&D_8014D22C);
+    strInit(&gMovieLoc, gMovieLastFrame, strCallback, gMovieTable[id].unk10);
+    gMovieFramesShown = 0;
+    gMovieFrame = 0;
+    r = strNextVlc(&gMovieDec);
     if (r == -2) {
         skipped = 1;
     }
@@ -171,9 +170,9 @@ start:
     SetDispMask(1);
     if (r == 0) {
         for (;;) {
-            DecDCTin(D_8014D22C.vlcbuf[D_8014D22C.vlcid], 3);
-            DecDCTout((u_long *)D_8014D22C.imgbuf, D_8014D22C.slice.w * D_8014D22C.slice.h / 2);
-            r = strNextVlc(&D_8014D22C);
+            DecDCTin(gMovieDec.vlcbuf[gMovieDec.vlcid], 3);
+            DecDCTout((u_long *)gMovieDec.imgbuf, gMovieDec.slice.w * gMovieDec.slice.h / 2);
+            r = strNextVlc(&gMovieDec);
             if (r == -1) {
                 goto retry;
             }
@@ -184,21 +183,21 @@ start:
             if (r == -3) {
                 break;
             }
-            strSync(&D_8014D22C, 0);
+            strSync(&gMovieDec, 0);
             VSync(0);
-            D_8014D348 = D_8014D22C.rectid ^ 1;
-            func_801343A0(D_8014D348);
-            func_8013FA3C(D_8014D0F8, 0);
-            if (D_8014D350[id].unk14) {
-                if ((int)D_8014D0D4 > 60) {
-                    if (D_8014D0F4) {
+            gMovieShown = gMovieDec.rectid ^ 1;
+            MovieShowBuffer(gMovieShown);
+            func_8013FA3C(gMoviePads, 0);
+            if (gMovieTable[id].unk14) {
+                if ((int)gMovieFrame > 60) {
+                    if (gMovieSkipped) {
                         StopCallbacks();
                         FadeOut();
                         printf("Out by Keyh\n");
                         skipped = 1;
                         break;
                     }
-                    if (D_8014D0F0) {
+                    if (gMovieStopped) {
                         StopCallbacks();
                         FadeOut();
                         printf("Out by KeyRdown");
@@ -207,41 +206,41 @@ start:
                 }
             } else {
                 func_8013ED84();
-                if (D_8014D0F4) {
+                if (gMovieSkipped) {
                     StopCallbacks();
                     FadeOut();
                     printf("Out by Keyh\n");
                     skipped = 1;
                     break;
                 }
-                if (D_8014D0F0) {
+                if (gMovieStopped) {
                     StopCallbacks();
                     FadeOut();
                     printf("Out by KeyRdown");
                     break;
                 }
             }
-            if (D_8014D340 == 1) {
+            if (gMovieEnding == 1) {
                 StopCallbacks();
                 param[0] = 0x48;
                 CdControlB(0x0E, param, 0);
                 printf("Wait END\n");
-                if (D_8014D350[id].unk10 == 1) {
+                if (gMovieTable[id].unk10 == 1) {
                     do {
                         CdReady(0, 0);
-                        CdGetSector(D_8014D228, 0x200);
-                        hdr = (DPSHEADER *)D_8014D228;
+                        CdGetSector(gMovieRing, 0x200);
+                        hdr = (DPSHEADER *)gMovieRing;
                     } while (hdr->width != 0x4E45 || hdr->height != 0x44);
                 }
                 printf("Out cine sound\n");
                 SsSetMVol(0, 0);
-                for (v = D_8014D34C >> 15; v >= 0; v--) {
+                for (v = gMovieVolume >> 15; v >= 0; v--) {
                     SsSetSerialVol(0, v, v);
                 }
                 printf("Out end scene\n");
                 break;
             }
-            D_8014D0D0++;
+            gMovieFramesShown++;
         }
     }
     SsSetSerialVol(0, 0, 0);
@@ -249,38 +248,38 @@ start:
     CdControlB(0x0E, param, 0);
     CdControlB(0x09, 0, 0);
     SsSetMVol(127, 127);
-    free(D_8014D228);
+    free(gMovieRing);
     return skipped;
 }
 
 /* The screen for movies: 24-bit display, two w x h buffers one above the
  * other, both cleared. */
-void func_80133AE4(int w, int h) {
+void MovieScreenInit(int w, int h) {
     RECT rect;
     DRAWENV *draw;
 
     ResetGraph(3);
     SetGraphDebug(0);
-    SetDefDispEnv(&D_8014D260[0], 0, 0, w, h);
-    SetDefDispEnv(&D_8014D260[1], 0, 256, w, h);
+    SetDefDispEnv(&gMovieDisp[0], 0, 0, w, h);
+    SetDefDispEnv(&gMovieDisp[1], 0, 256, w, h);
     SetVideoMode(1);
-    D_8014D260[0].screen.x = D_8014D260[1].screen.x = 0;
-    D_8014D260[0].screen.y = D_8014D260[1].screen.y = 14;
-    SetDefDrawEnv(&D_8014D288[0], 0, 0, w, h);
-    draw = &D_8014D288[1];
+    gMovieDisp[0].screen.x = gMovieDisp[1].screen.x = 0;
+    gMovieDisp[0].screen.y = gMovieDisp[1].screen.y = 14;
+    SetDefDrawEnv(&gMovieDraw[0], 0, 0, w, h);
+    draw = &gMovieDraw[1];
     SetDefDrawEnv(draw, 0, 256, w, h);
-    D_8014D260[0].screen.w = D_8014D260[1].screen.w = 256;
-    D_8014D260[0].screen.h = D_8014D260[1].screen.h = 256;
-    D_8014D288[0].isbg = D_8014D288[1].isbg = 0;
-    D_8014D288[0].dtd = D_8014D288[1].dtd = 0;
-    D_8014D288[0].r0 = 0;
-    D_8014D288[0].g0 = 0;
-    D_8014D288[0].b0 = 0;
+    gMovieDisp[0].screen.w = gMovieDisp[1].screen.w = 256;
+    gMovieDisp[0].screen.h = gMovieDisp[1].screen.h = 256;
+    gMovieDraw[0].isbg = gMovieDraw[1].isbg = 0;
+    gMovieDraw[0].dtd = gMovieDraw[1].dtd = 0;
+    gMovieDraw[0].r0 = 0;
+    gMovieDraw[0].g0 = 0;
+    gMovieDraw[0].b0 = 0;
     draw->r0 = 0;
     draw->g0 = 0;
     draw->b0 = 0;
-    D_8014D260[0].isrgb24 = 1;
-    D_8014D260[1].isrgb24 = 1;
+    gMovieDisp[0].isrgb24 = 1;
+    gMovieDisp[1].isrgb24 = 1;
     rect.x = 0;
     rect.y = 0;
     rect.w = 480;
@@ -295,8 +294,8 @@ void func_80133AE4(int w, int h) {
     DrawSync(0);
     ClearImage(&rect, 0, 0, 0);
     DrawSync(0);
-    PutDispEnv(&D_8014D260[D_8014D348]);
-    PutDrawEnv(&D_8014D288[D_8014D348 ^ 1]);
+    PutDispEnv(&gMovieDisp[gMovieShown]);
+    PutDrawEnv(&gMovieDraw[gMovieShown ^ 1]);
     VSync(0);
 }
 
@@ -308,17 +307,17 @@ void strCallback(void) {
         D_801C646C = 0;
     }
     DrawSync(0);
-    LoadImage(&D_8014D22C.slice, (u_long *)D_8014D22C.imgbuf);
+    LoadImage(&gMovieDec.slice, (u_long *)gMovieDec.imgbuf);
     DrawSync(0);
-    D_8014D22C.slice.x += D_8014D22C.slice.w;
-    if (D_8014D22C.slice.x <
-        D_8014D22C.rect[D_8014D22C.rectid].x + D_8014D22C.rect[D_8014D22C.rectid].w) {
-        DecDCTout((u_long *)D_8014D22C.imgbuf, D_8014D22C.slice.w * D_8014D22C.slice.h / 2);
+    gMovieDec.slice.x += gMovieDec.slice.w;
+    if (gMovieDec.slice.x <
+        gMovieDec.rect[gMovieDec.rectid].x + gMovieDec.rect[gMovieDec.rectid].w) {
+        DecDCTout((u_long *)gMovieDec.imgbuf, gMovieDec.slice.w * gMovieDec.slice.h / 2);
     } else {
-        D_8014D22C.isdone = 1;
-        D_8014D22C.rectid ^= 1;
-        D_8014D22C.slice.x = D_8014D22C.rect[D_8014D22C.rectid].x;
-        D_8014D22C.slice.y = D_8014D22C.rect[D_8014D22C.rectid].y;
+        gMovieDec.isdone = 1;
+        gMovieDec.rectid ^= 1;
+        gMovieDec.slice.x = gMovieDec.rect[gMovieDec.rectid].x;
+        gMovieDec.slice.y = gMovieDec.rect[gMovieDec.rectid].y;
     }
 }
 
@@ -336,23 +335,23 @@ u_long *strNext(DECENV *dec) {
             return 0;
         }
     }
-    max = D_8014D0E4;
+    max = gMovieMaxFrame;
     if (max < sector->frameCount) {
         max = sector->frameCount;
     }
-    D_8014D0E4 = max;
-    D_8014D0D4 = sector->frameCount;
-    if (D_8014D350[D_8014D358].unk10 == 1) {
-        if (sector->frameCount >= D_8014D354 - 5) {
-            D_8014D340 = 1;
+    gMovieMaxFrame = max;
+    gMovieFrame = sector->frameCount;
+    if (gMovieTable[gMovieId].unk10 == 1) {
+        if (sector->frameCount >= gMovieLastFrame - 5) {
+            gMovieEnding = 1;
         }
     } else {
-        if (sector->frameCount >= D_8014D354 - 5) {
-            D_8014D340 = 1;
+        if (sector->frameCount >= gMovieLastFrame - 5) {
+            gMovieEnding = 1;
         }
-        if (sector->frameCount >= D_8014D354 - 11) {
-            D_8014D34C -= 0xCC000;
-            SsSetSerialVol(0, (D_8014D34C * 2) >> 16, (D_8014D34C * 2) >> 16);
+        if (sector->frameCount >= gMovieLastFrame - 11) {
+            gMovieVolume -= 0xCC000;
+            SsSetSerialVol(0, (gMovieVolume * 2) >> 16, (gMovieVolume * 2) >> 16);
         }
     }
     if (sector->type != 0x8001) {
@@ -364,19 +363,19 @@ u_long *strNext(DECENV *dec) {
         printf("header is wrong!\n");
         return 0;
     }
-    if (D_8014D0C8 != sector->width || D_8014D0CC != sector->height) {
-        D_8014D0C8 = sector->width;
-        D_8014D0CC = sector->height;
+    if (gMovieWidth != sector->width || gMovieHeight != sector->height) {
+        gMovieWidth = sector->width;
+        gMovieHeight = sector->height;
         dec->rect[0].x =
-            D_8014D288[0].ofs[0] + (D_8014D288[0].clip.w * 3 / 2 >> 1) - (D_8014D0C8 * 3 / 2 >> 1);
-        dec->rect[0].y = D_8014D288[0].ofs[1] + (D_8014D288[0].clip.h >> 1) - (D_8014D0CC >> 1);
+            gMovieDraw[0].ofs[0] + (gMovieDraw[0].clip.w * 3 / 2 >> 1) - (gMovieWidth * 3 / 2 >> 1);
+        dec->rect[0].y = gMovieDraw[0].ofs[1] + (gMovieDraw[0].clip.h >> 1) - (gMovieHeight >> 1);
         dec->rect[1].x =
-            D_8014D288[1].ofs[0] + (D_8014D288[1].clip.w * 3 / 2 >> 1) - (D_8014D0C8 * 3 / 2 >> 1);
-        dec->rect[1].y = D_8014D288[1].ofs[1] + (D_8014D288[1].clip.h >> 1) - (D_8014D0CC >> 1);
+            gMovieDraw[1].ofs[0] + (gMovieDraw[1].clip.w * 3 / 2 >> 1) - (gMovieWidth * 3 / 2 >> 1);
+        dec->rect[1].y = gMovieDraw[1].ofs[1] + (gMovieDraw[1].clip.h >> 1) - (gMovieHeight >> 1);
     }
-    dec->rect[0].w = dec->rect[1].w = D_8014D0C8 * 3 / 2;
-    dec->rect[0].h = dec->rect[1].h = D_8014D0CC;
-    dec->slice.h = D_8014D0CC;
+    dec->rect[0].w = dec->rect[1].w = gMovieWidth * 3 / 2;
+    dec->rect[0].h = dec->rect[1].h = gMovieHeight;
+    dec->slice.h = gMovieHeight;
     return addr;
 }
 
@@ -427,17 +426,17 @@ int strNextVlc(DECENV *dec) {
         }
     }
     dec->vlcid ^= 1;
-    func_80136644(next, dec->vlcbuf[dec->vlcid]);
+    VlcDecode(next, dec->vlcbuf[dec->vlcid]);
     StFreeRing(next);
     return 0;
 }
 
 void strInit(CdlLOC *loc, int unused, StrCallback callback, int mode) {
     DecDCTReset(0); /* DecDCTReset(0) in the sample */
-    func_801365F8();
-    D_8014D340 = 0;
+    VlcInit();
+    gMovieEnding = 0;
     DecDCToutCallback(callback);
-    StSetRing(D_8014D228, 32);
+    StSetRing(gMovieRing, 32);
     StSetStream(1, 1, 0xFFFFFFFF, 0, 0);
     strKickCD(loc, mode);
 }
@@ -449,11 +448,11 @@ void strSetDefDecEnv(DECENV *dec, int x0, int y0, int x1, int y1, int w, int h) 
     dec->isdone = 0;
     dec->rect[0].x = x0;
     dec->rect[0].y = y0;
-    dec->imgbuf = D_801C0A60;
+    dec->imgbuf = gSliceBuf;
     dec->rect[1].x = x1;
     dec->slice.x = x0;
-    dec->vlcbuf[0] = D_8014D0C0;
-    dec->vlcbuf[1] = D_8014D0C4;
+    dec->vlcbuf[0] = gMovieVlcBuf0;
+    dec->vlcbuf[1] = gMovieVlcBuf1;
     dec->slice.y = y0;
     dec->rect[0].w = w * 3;
     dec->rect[0].h = h;
@@ -465,20 +464,20 @@ void strSetDefDecEnv(DECENV *dec, int x0, int y0, int x1, int y1, int w, int h) 
 }
 
 /* Shows buffer id and draws into the other one. */
-void func_801343A0(int id) {
-    PutDispEnv(&D_8014D260[id]);
-    PutDrawEnv(&D_8014D288[id ^ 1]);
+void MovieShowBuffer(int id) {
+    PutDispEnv(&gMovieDisp[id]);
+    PutDrawEnv(&gMovieDraw[id ^ 1]);
 }
 
-void func_80134404(int *key) {
+void MovieKeySkip(int *key) {
     if (*key == 0xFF) {
-        D_8014D0F4 = 1;
+        gMovieSkipped = 1;
     }
 }
 
-void func_80134424(int *key) {
+void MovieKeyStop(int *key) {
     if (*key == 0xFF) {
-        D_8014D0F0 = 1;
+        gMovieStopped = 1;
     }
 }
 
@@ -529,7 +528,7 @@ void func_80134424(int *key) {
 /* Turns the MDEC's 24-bit output at out (w by h pixels) into 15-bit in
  * place, 4 rows at a time: copied to the scratchpad, then each pixel
  * through the GTE's IR-to-ORGB conversion with a 4x4 ordered dither. */
-void func_80134444(CPair *buf, u_long *out, int w, int h) {
+void Rgb24To15(CPair *buf, u_long *out, int w, int h) {
     u16 *q = (u16 *)out;
     u_long *s = (u_long *)q;
     u_long *sp;
@@ -582,7 +581,7 @@ void func_80134444(CPair *buf, u_long *out, int w, int h) {
  * size) as scratch: 16 pixels wide strips; an "MCOL" picture is a table of
  * separately coded strips. In 16-bit mode near-black pixels become 0
  * (transparent). Returns 1 if anything was shown. */
-int func_80134948(CPair *buf, void *image_, int mode, int x, int y) {
+int PictureShow(CPair *buf, void *image_, int mode, int x, int y) {
     u8 *image = (u8 *)image_;
     RECT rect;
     int ok = 0;
@@ -611,16 +610,16 @@ int func_80134948(CPair *buf, void *image_, int mode, int x, int y) {
         col = (u8 *)(cols * 4 + (u32)image + 0xC);
         DecDCTReset(0);
         i = 0;
-        func_801365F8();
+        VlcInit();
         if (cols != 0) {
         next:
             do { /* a loop's weights for the register allocator (above) */
                 sz = DecDCTBufSize((u_long *)col) * 4;
                 nw = (mode + 2) * (*(u16 *)(image + 6) << 2);
-                o = (u_long *)(buf->m_00 + sz + 4);
-                if (sz + nw * 4 < buf->m_04) {
-                    func_80136644((u_long *)col, (u_long *)buf->m_00);
-                    DecDCTin((u_long *)buf->m_00, mode);
+                o = (u_long *)(buf->m_base + sz + 4);
+                if (sz + nw * 4 < buf->m_size) {
+                    VlcDecode((u_long *)col, (u_long *)buf->m_base);
+                    DecDCTin((u_long *)buf->m_base, mode);
                     rect.w = 16;
                     rect.y = y;
                     rect.x = x + i * 16;
@@ -628,7 +627,7 @@ int func_80134948(CPair *buf, void *image_, int mode, int x, int y) {
                     DecDCTout(o, nw);
                     DecDCToutSync(0);
                     if (mode) {
-                        func_80134444(buf, o, 16, *(u16 *)(image + 6));
+                        Rgb24To15(buf, o, 16, *(u16 *)(image + 6));
                     } else {
                         p = (short *)o;
                         n = nw * 2;
@@ -658,13 +657,13 @@ int func_80134948(CPair *buf, void *image_, int mode, int x, int y) {
         }
     } else {
         size = DecDCTBufSize((u_long *)data);
-        out = (u_long *)(buf->m_00 + size * 4 + 4);
+        out = (u_long *)(buf->m_base + size * 4 + 4);
         words = *(u16 *)(image + 6) * 8;
-        if (size * 4 + *(u16 *)(image + 6) * 32 < buf->m_04) {
+        if (size * 4 + *(u16 *)(image + 6) * 32 < buf->m_size) {
             DecDCTReset(0);
-            func_801365F8();
-            func_80136644((u_long *)data, (u_long *)buf->m_00);
-            DecDCTin((u_long *)buf->m_00, 0);
+            VlcInit();
+            VlcDecode((u_long *)data, (u_long *)buf->m_base);
+            DecDCTin((u_long *)buf->m_base, 0);
             rect.w = 16;
             rect.y = y;
             rect.h = *(u16 *)(image + 6);
@@ -683,21 +682,21 @@ int func_80134948(CPair *buf, void *image_, int mode, int x, int y) {
 }
 
 void CPair::Set(int a, int b) {
-    m_00 = a;
-    m_04 = b;
+    m_base = a;
+    m_size = b;
 }
 
 CPair::~CPair() {
 }
 
 CPair::CPair() {
-    m_00 = 0;
-    m_04 = 0;
+    m_base = 0;
+    m_size = 0;
 }
 
 /* A bevelled frame, 3 pixels wide, around the 128x43 box at x, y: four
  * flat quads drawn at once. */
-void func_80134CA0(int x, int y, int color) {
+void LanguageFrameDraw(int x, int y, int color) {
     POLY_F4 p;
     char c = color;
 
@@ -769,32 +768,32 @@ void Startup(void) {
     u32 size;
     int count = 1000;
 
-    func_80135D34(0);
-    D_8019D480 = OpenArchive("\\MR3.DAT;1", (void *)0x80010008);
+    CdStart(0);
+    gArchive = OpenArchive("\\MR3.DAT;1", (void *)0x80010008);
     LoadFile("data\\LANGIMG.DAT", (u8 *)0x800117F0, &size);
-    func_80134948(&D_8014D3F8, gLanguageBs + 4, 1, 0, 0);
+    PictureShow(&gPictureBuf, gLanguageBs + 4, 1, 0, 0);
     rect.x = 0;
     rect.y = 0;
     rect.w = 640;
     rect.h = 256;
-    StoreImage(&rect, (u_long *)D_8014D480);
+    StoreImage(&rect, (u_long *)gWorkBuf0);
     *(u32 *)0x80010000 = 0x12345670;
-    D_8014D3F4 = (u32 *)0x80010004;
+    gLanguageOut = (u32 *)0x80010004;
     do {
-        func_8013FA3C(&D_8014D35C, &choice);
+        func_8013FA3C(&gLanguagePad, &choice);
         DrawSync(0);
-        rect.y = (D_8019DA5C ^ 1) << 8;
-        LoadImage(&rect, (u_long *)D_8014D480);
+        rect.y = (gBufferId ^ 1) << 8;
+        LoadImage(&rect, (u_long *)gWorkBuf0);
         DrawSync(0);
         count -= 2;
-        func_80134CA0(choice.col * 160 + 96, choice.row * 77 + 68, (D_8019DA5C << 7) | 0x40);
+        LanguageFrameDraw(choice.col * 160 + 96, choice.row * 77 + 68, (gBufferId << 7) | 0x40);
         VSync(2);
-        func_80136450();
+        GraphicsFlip();
         if (count < 0) {
-            SsUtKeyOn(D_8019D990, 0, 0, 0x71, 0, 0x7F, 0x7F);
+            SsUtKeyOn(gMenuVab, 0, 0, 0x71, 0, 0x7F, 0x7F);
             break;
         }
     } while (choice.done == 0);
-    func_80136540();
-    *D_8014D3F4 = choice.col + choice.row * 3;
+    VramClear();
+    *gLanguageOut = choice.col + choice.row * 3;
 }
