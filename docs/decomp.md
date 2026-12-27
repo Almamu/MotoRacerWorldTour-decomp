@@ -587,21 +587,44 @@ INCLUDE_ASM dependencies come from `as`, and chunk_51's
 `OBJ_REMOVE`), as `ld`'s own script would put it between `.rodata` and
 `.data`. To link it as the boot executable is linked, it still needs:
 
-1. **`_gp`.** `ld`'s own script sets `_gp = ALIGN(16) + 0x7FF0` at the end
-   of `.data` (and `.data1`), before `.sdata`, and a `--defsym` doesn't
-   override it. For the original's 0x800C46F0, `.data` has to end at
-   0x800BC700, and everything from there to the end of the data
-   (0x800BC700 to 0x800C9F48) has to be in `.sdata` input sections: the
-   data disassembly split at 0x800BC700 (today 0x800BC700 falls inside
-   `src/langimg/globals.c`'s data, 0x800B8788 to 0x800BCF5C, so its
-   variables from 0x800BC700 on go in `.sdata`; but 0x800BC700 is inside
-   one of them, `gTanTable` (0x800BA884 to 0x800BC884), so that's only
-   possible with the table cut in two, its last 0x184 bytes a second array
-   in `.sdata`: a sign the original wasn't linked this way), and the chunks whose data
-   sits in the small data (from 0x800C46F0: chunk_00, chunk_01, chunk_02,
-   chunk_04, ...) writing all of it as `.sdata` instead of `.data`
-   (maspsx_plus.py's `--sdata-as-data` does the opposite now). `.sbss`, if
-   any, goes before `.bss`, which stays one object.
+1. **`_gp`.** The two linkers put `$gp` in different places.
+   - **psylink**: `$gp` is the start of the small data. LIBSN's startup
+     (`SNMAIN.OBJ`, `__SN_ENTRY_POINT`) loads it with `la $gp,
+     __psyq_sdata.start` and clears from `__psyq_sbss.start` to
+     `__psyq_bss.end`. That gives the original's groups: `.data`
+     0x800B8734 to 0x800C46F0 (the head of `.data`, chunk_01b, globals.c and
+     the PsyQ libraries' data), `.sdata` 0x800C46F0 to 0x800C9F48 (the
+     per-file data), `.sbss` from 0x800C9F48, then `.bss`. Every
+     `$gp`-relative access in the game's code has an offset from 0 to 0x7830,
+     never a negative one.
+   - **`ld`**: every MIPS emulation of binutils 2.46 (`ld -V`: `elf32ltsmip`,
+     `elf32btsmip`, the n32 and 64-bit ones) sets `HIDDEN(_gp = ALIGN(16) +
+     0x7FF0)` after `.data` and `.data1`, before `.got` and `.sdata`. GPREL
+     relocations are worked out against that `_gp`. Neither a `--defsym
+     _gp=`, nor a `_gp` defined in an object, nor an implicit script given
+     as an input file overrides it: the default script's assignment comes
+     last. `-G`/`--gpsize` change only `.scommon`.
+   - So with the psylink layout (each per-file object's data in `.sdata`,
+     the other data in `.data`), `ld`'s `_gp` is 0x800CC6E0, the
+     original's `$gp` plus 0x7FF0. Tried with today's objects (per-file
+     `.data` renamed `.sdata`, `-N -Ttext=0x80011800 -e __SN_ENTRY_POINT`, no
+     script): every section is at the original's address and the image is
+     the same size. Only 661 words differ: 659 `$gp`-relative accesses, each
+     off by 0x7FF0, and the startup's `la $gp, _gp`.
+   - That leaves two ways to get the original's `$gp`. One is to address the
+     small data from `_gp - 0x7FF0`: the startup loads `la $gp, _gp - 0x7FF0`
+     (it's hand-written asm), and maspsx writes `%gp_rel(sym + 0x7FF0)`
+     where it writes `%gp_rel(sym)`. No `.s` file in `asm/` or `lib/` has a
+     `$gp`-relative access, so maspsx and the startup are the only places.
+     The base then follows `.data`'s end in a shifted link too. The other is
+     to make `ld`'s rule land on 0x800C46F0: `.data` ending at 0x800BC700 and
+     everything after it in `.sdata`. 0x800BC700 is inside `gTanTable`
+     (0x800BA884 to 0x800BC884, `src/langimg/globals.c`), so the table
+     would have to be cut in two, a sign the original wasn't laid out that way.
+   - Either way, the chunks whose data is in the small data (from 0x800C46F0:
+     chunk_00, chunk_01, chunk_02, chunk_04, ...) write it as `.sdata`
+     instead of `.data`. maspsx_plus.py's `--sdata-as-data` does the opposite
+     now. `.sbss`, if any, goes before `.bss`, which stays one object.
 2. **One command-line order.** `ld` lays out each output section in
    command-line order, so the objects with more than one non-empty section
    have to be in the same order in each. Before chunk_01b's data moved to
@@ -610,8 +633,12 @@ INCLUDE_ASM dependencies come from `as`, and chunk_51's
    `.rodata`, `.data` and `.bss` at the original's addresses (the image
    the same size; what differed was the `$gp`-relative accesses, `_gp`
    being 0x800D1F40). Now chunk_01b's `.data` comes before chunk_00's and
-   chunk_01's, its `.text` after theirs; with 1. done that's `.data`
-   against `.sdata` and no longer a conflict.
+   chunk_01's, its `.text` after theirs. With the per-file data in
+   `.sdata` that's `.data` against `.sdata`, so it's no longer a conflict.
+   One conflict is left: chunk_36's `.data` (`D_800C8A70`, `D_800C8A74`,
+   0x800C8A70) comes after chunk_37's (0x800C6AC8), but its `.text` comes
+   before. Either those words are another file's, or the two files' order
+   isn't the chunks' order.
 3. **Then the switch:** `langimg_LOAD := 0x80011800`, `langimg_OBJECTS` in
    that order (`asm/langimg/text_table.o` first, the data-only objects
    where their data goes), linked as `sces.elf` is, `objcopy -O binary
