@@ -15,6 +15,7 @@
 #include "langimg/timer.h"
 #include "langimg/motobase.h"
 #include "langimg/rumble.h"
+#include "langimg/loading.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-34-langimg-chunk33.md). */
@@ -248,7 +249,6 @@ void func_8005114C(Bike33 *b, void *m, int n);
 void func_80081FE0(void *p, void *m, Vector3 *lo, Vector3 *hi);
 void func_8008259C(void *p, int k);
 void func_80081A78(void *p, Vector3 *v, int n);
-extern int D_800CC030[];
 extern int D_800C679C, D_800C67A0, D_800C67A4, D_800C67A8; // four images
 extern int D_800C6770[2];
 extern short D_800C6778[2];
@@ -398,10 +398,10 @@ void func_800539DC(Race33 *o, int i) {
         return;
     }
     if (!D_800C679C) {
-        int a = D_800CC030[27];
-        int b = D_800CC030[26];
-        int c = D_800CC030[25];
-        int d = D_800CC030[24];
+        int a = (int)gVrmTable[27];
+        int b = (int)gVrmTable[26];
+        int c = (int)gVrmTable[25];
+        int d = (int)gVrmTable[24];
         D_800C679C = a;
         D_800C67A0 = b;
         D_800C67A4 = c;

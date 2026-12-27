@@ -11,6 +11,7 @@
 #include "langimg/rumble.h"
 #include "langimg/gamestate.h"
 #include "stdarg.h"
+#include "langimg/loading.h"
 
 /* The game menu's module: CModuleGameMenu, its entries' texts, the results
  * pages, and CModuleKeep, its base. One file of the original (docs/data_map.md):
@@ -94,14 +95,6 @@ struct Seven {
 };
 extern int gGameSound; // a Seven, declared small so its address is one la
 
-// The race's settings
-struct Config {
-    u8 m_00[0x40];
-    int m_40, m_44, m_48, m_4C, m_50;
-    u8 m_54[0x94];
-    int m_E8[9]; // 0xE8
-};
-extern Config D_800CC030;
 extern int gGameSettings;
 extern int D_800C4938, D_800CBE90, D_800CBE94;
 extern char D_800CAB78[]; // a text buffer of 64
@@ -283,18 +276,18 @@ void CModuleGameMenuDelete(CModuleGameMenu *o, int flags) {
 
 void func_800405A0(CModuleGameMenu *o) {
     o->m_A0->m_images[0] = 0;
-    o->m_A0->m_images[1] = (void *)D_800CC030.m_E8[0];
-    o->m_A0->m_images[2] = (void *)D_800CC030.m_E8[1];
-    o->m_A0->m_images[3] = (void *)D_800CC030.m_E8[2];
-    o->m_A0->m_images[4] = (void *)D_800CC030.m_E8[3];
-    o->m_A0->m_images[5] = (void *)D_800CC030.m_E8[4];
-    o->m_A0->m_images[6] = (void *)D_800CC030.m_E8[5];
-    o->m_A0->m_images[7] = (void *)D_800CC030.m_E8[6];
-    o->m_A0->m_images[8] = (void *)D_800CC030.m_E8[7];
-    o->m_A0->m_images[9] = (void *)D_800CC030.m_E8[8];
+    o->m_A0->m_images[1] = gVrmTable[58];
+    o->m_A0->m_images[2] = gVrmTable[59];
+    o->m_A0->m_images[3] = gVrmTable[60];
+    o->m_A0->m_images[4] = gVrmTable[61];
+    o->m_A0->m_images[5] = gVrmTable[62];
+    o->m_A0->m_images[6] = gVrmTable[63];
+    o->m_A0->m_images[7] = gVrmTable[64];
+    o->m_A0->m_images[8] = gVrmTable[65];
+    o->m_A0->m_images[9] = gVrmTable[66];
     o->m_A0->m_C0 = &gGameSettings;
-    o->m_A0->m_BC = D_800CC030.m_40;
-    o->m_A0->m_font = (void *)D_800CC030.m_4C;
+    o->m_A0->m_BC = (int)gVrmTable[16];
+    o->m_A0->m_font = gVrmTable[19];
     o->m_A0->m_okX = 0x5A;
     o->m_A0->m_backX = 0x109;
     o->m_A0->m_nextX = 0x19A;
@@ -376,18 +369,18 @@ int CModuleGameMenuInitScene(CModuleGameMenu *o, int *a) {
 void func_80040B04(CModuleGameMenu *o) {
     int v;
 
-    FontSetKerning((Font *)D_800CC030.m_44, (u16)func_800955C4((int)gKernTables, "CENTURGI"),
+    FontSetKerning((Font *)gVrmTable[17], (u16)func_800955C4((int)gKernTables, "CENTURGI"),
                    0x15E);
     v = (u16)func_800955C4((int)gKernTables, "CENTURYG");
-    FontSetKerning((Font *)D_800CC030.m_48, v, 1000);
-    FontSetKerning((Font *)D_800CC030.m_4C, v, 1000);
+    FontSetKerning((Font *)gVrmTable[18], v, 1000);
+    FontSetKerning((Font *)gVrmTable[19], v, 1000);
     gFontTable = KeyTableInit((KeyTable *)__builtin_new(0xC));
     KeyTableAlloc(gFontTable, 5);
-    KeyTableAdd(gFontTable, D_800CC030.m_44, 0);
-    KeyTableAdd(gFontTable, D_800CC030.m_48, 0);
-    KeyTableAdd(gFontTable, D_800CC030.m_4C, 0);
-    KeyTableAdd(gFontTable, D_800CC030.m_40, 0);
-    KeyTableAdd(gFontTable, D_800CC030.m_50, 0);
+    KeyTableAdd(gFontTable, (int)gVrmTable[17], 0);
+    KeyTableAdd(gFontTable, (int)gVrmTable[18], 0);
+    KeyTableAdd(gFontTable, (int)gVrmTable[19], 0);
+    KeyTableAdd(gFontTable, (int)gVrmTable[16], 0);
+    KeyTableAdd(gFontTable, (int)gVrmTable[20], 0);
     SceneSetupEnd(o->m_A0);
     func_800405A0(o);
 }

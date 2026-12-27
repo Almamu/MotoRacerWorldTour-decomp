@@ -11,6 +11,7 @@
 #include "match.h"
 #include "langimg/cobjet.h"
 #include "langimg/skidmark.h"
+#include "langimg/loading.h"
 
 /* The particles' and skid marks' file (docs/source_files.md), GCC 2.91.66, -G8, split
  * addresses, -fmove-all-movables: from chunk_06's ParticlesReset to PosFromVec_07, its
@@ -663,12 +664,11 @@ void PosFromVec_07(SVECTOR *out, Vector3 *in); // this chunk's copy of anim.h's 
  * below each give one of the original's registers or orders; each comment names its
  * group. The particles have the original's $fp, cz and n are spilled and len and the OT
  * have $t8/$t9 as there. */
-extern "C" u8 *D_800CC030[]; // the sprites: uv0 and clut, uv1 and tpage, uv2, uv3
 
 #define GTE_DPCS() __asm__ volatile("nop\n\tnop\n\t.word 0x4A780010")
 
 /* The particles drawn as sprites (POLY_FT4, 9 words), through the camera:
- * the particle's sprite (D_800CC030, by m_sprite), sized by the depth cue
+ * the particle's sprite (gVrmTable, by m_sprite), sized by the depth cue
  * (m_scale, IR0 after rtps) and its two ramps, coloured by depth
  * cueing its colour towards its far colour by its age. Drawn twice for
  * the particles that ask for it, the second with the next blend mode.
@@ -742,7 +742,7 @@ void ParticlesDraw(Particles *ps) {
     // the barrier after the loop) keeps it after i in global alloc's order, so i takes $s3
     // and the sprite's words $s5-$s7 as in the original (groups D70, D98 and D103).
     n = 0;
-    spr = D_800CC030;
+    spr = (u8 **)gVrmTable;
     last = 0;
     for (; i != 0; e++, i--) {
         ParticleDef *d;

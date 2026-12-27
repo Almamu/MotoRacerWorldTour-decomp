@@ -64,13 +64,13 @@ struct HudItem {
 // A text (0x50 bytes, gHudTextVtable)
 struct HudText : HudItem {
     short m_slot; // 0x48: its string's index in gHudTexts, or -1
-    short m_font; // 0x4A: its font (D_800CC030's index)
+    short m_font; // 0x4A: its font (gVrmTable's index)
     int m_text;   // 0x4C: its string, in gHudTexts' buffer
 };
 
 // A sprite (0x4C bytes, gHudSpriteVtable)
 struct HudSprite : HudItem {
-    int m_image; // 0x48: D_800CC030's index, or -1
+    int m_image; // 0x48: gVrmTable's index, or -1
 };
 
 // The texts' strings (gHudTexts): its texts, and a buffer the strings are

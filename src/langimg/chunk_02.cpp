@@ -4,6 +4,7 @@
 #include "langimg/ui.h"
 #include "langimg/screen.h"
 #include "langimg/backdrop.h"
+#include "langimg/loading.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-3-langimg-chunk02.md, issue-4-langimg-chunk03.md). */
@@ -145,7 +146,6 @@ int gFaceTexturesTab[14] __asm__("gFaceTextures") = {0, 1, 2, 3, 4, 5, 6, 7, 8, 
 int D_800C4938 = 0; // cobjet.h
 // The textures, by id (the start of the game's settings; read with as many
 // types as files read it, so not in a header yet)
-extern UiTexture *D_800CC030[];
 
 /* Resolves the type-2 entries of a list once: an id whose block is a
  * "BLKS" becomes an address. */
@@ -187,7 +187,7 @@ void FaceSetTexturePage(BackdropFace *f) {
         // The table first, so its lui fills the test's delay slot; the slots'
         // table read by bytes from its first entry, so the index's shift
         // comes before its la (docs/matching/issue-3-langimg-chunk02.md)
-        UiTexture **tab = D_800CC030;
+        UiTexture **tab = (UiTexture **)gVrmTable;
         int i = *(int *)((u8 *)&gFaceTextures + (v << 2));
         UiTexture *e = tab[i];
 

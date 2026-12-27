@@ -2,6 +2,7 @@
 #include "match.h"
 #include "langimg/font.h"
 #include "langimg/frame.h"
+#include "langimg/loading.h"
 
 // An icon's image: its corners in its page, and the page
 struct Img55 {
@@ -22,7 +23,6 @@ struct Icon55 {
     u8 m_04;
 };
 
-extern Icon55 *D_800CC030[];
 
 // ui.h's ADD_PRIM: links packet p in at ordering table entry ot (lwl/swl on the links' 3 bytes).
 // A plain block, not a do { } while (0): GCC weighs a do's references as a loop's, which put
@@ -552,7 +552,7 @@ void FontDraw(Font *f, char *text, int x, int y, short *r) {
             s += 3;
         } else if (c == 2) {
             do {
-                Img55 *m = (Img55 *)D_800CC030[*s++];
+                Img55 *m = (Img55 *)gVrmTable[*s++];
 
                 p[0] = 0x04000000;
                 if (m) {
@@ -662,7 +662,7 @@ loop:
     } else if (c == 1) {
         s += 3;
     } else if (c == 2) {
-        Icon55 *i = D_800CC030[*s++];
+        Icon55 *i = (Icon55 *)gVrmTable[*s++];
 
         w++;
         w += i->m_04 - i->m_00;

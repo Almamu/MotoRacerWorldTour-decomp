@@ -214,7 +214,7 @@ the language's number, and fills the sounds' and the stage's tables.
   one `la` each (`lui $t3; addiu $t3, $t3`, one register), which GCC
   emits for a global it thinks small: `extern int D_800C5A80;` used as
   `(&D_800C5A80)[i]`, `extern int gGameSetups;` as `((Name27
-  *)&gGameSetups)[i]` (116 to 77 off). The strings and `D_800CC030` stay
+  *)&gGameSetups)[i]` (116 to 77 off). The strings and `gVrmTable` stay
   arrays: their `%hi` goes through another register.
 - **One `memset` returning nothing.** With both `memset`s declared
   returning `void *`, the string's `%hi` took `$v1`; with both `void`, the

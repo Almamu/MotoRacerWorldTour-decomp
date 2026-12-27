@@ -407,7 +407,7 @@ drawing code's file, which `DrawStaticInit` ends: its count `D_800CBC98`,
 (0x800CBDC8-0x800CBE58, chunk_61's and chunk_61b's interleaved words: from
 0x800CBDF8 six vectors of four words on 8, whose fourth words nothing reads:
 the "unread" labels there were their padding and fourth words) and chunk_72
-(the loading screen's `D_800CC030`, 0x800CC030-0x800CC4C0: 292 pointers,
+(the loading screen's `gVrmTable`, 0x800CC030-0x800CC4C0: 292 pointers,
 `func_800A1B54` fills 163; one array fits the space with no padding, and
 other chunks' names for its entries are second names), chunk_02d (the matrix
 stack's file, 0x800CA350-0x800CA7D0: `gCobjetMatrixStack`,
@@ -484,9 +484,9 @@ The rest (the last disassembled runs, once every file was cut):
   word chunk_27 reads, defines them (a guess).
 - **0x800CBF24-0x800CC030**: 0x10C bytes nothing reads, after chunk_71's
   run. The loading screen's file (chunk_72) defines a 0x108-byte array on 8
-  (`D_800CBF28`) before `D_800CC030`: its `.sbss` is aligned to 8, so the
+  (`D_800CBF28`) before `gVrmTable`: its `.sbss` is aligned to 8, so the
   word at 0x800CBF24 is that alignment, as at chunk_07c's start, and the
-  array ends exactly at `D_800CC030`. Given to chunk_71 (the data loader)
+  array ends exactly at `gVrmTable`. Given to chunk_71 (the data loader)
   instead, the word would have to be a variable of its own; that is the
   only reason for the choice.
 
@@ -550,7 +550,7 @@ words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
   1`, the file's static initializer and its last function), `gGameStatePtr`
   in the same file's `.data` points at it. So nothing in `.bss` needed
   another rule; `0x800CC030-0x800CC4C0` isn't this file's (it has no `.sbss`
-  at `-G0`): `D_800CC030` is the loading screen's table of 163 pointers
+  at `-G0`): `gVrmTable` is the loading screen's table of 163 pointers
   into the VRAM bank (`func_800A1B54`), the `-G8` file after it (chunk_72).
 - **File statics over 8 bytes.** GCC writes a static without an
   initializer as `.lcomm`, which maspsx puts in `.bss` over -G: chunk_65's

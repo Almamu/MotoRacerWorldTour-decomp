@@ -725,6 +725,8 @@ CdStart = 0x800A1C10; // type:func
 gSpinnerSize = 0x800C9F14;
 gSpinnerStep = 0x800C9F18;
 gDefaultPicture = 0x800C9F1C;
+gVrmTableHashes = 0x800C9F30;
+gVrmTable = 0x800CC030;
 
 // The motor: its torque curve, gears and setup (motor.h)
 MotorInit = 0x8002320C; // type:func

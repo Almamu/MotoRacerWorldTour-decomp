@@ -10,6 +10,7 @@
 #include "langimg/mr3.h"
 #include "match.h"
 #include "langimg/racepanel.h"
+#include "langimg/loading.h"
 
 /* Tables, a character grid, a list's lookups (docs/matching/issue-57-langimg-chunk56.md) */
 
@@ -51,7 +52,6 @@ struct Lap56 {
     int m_40;
 };
 
-extern int D_800CC030[];
 extern int D_800CBD58, D_800CBD5C, D_800CBD60, D_800CBD64;
 extern int *D_800C89F8;
 
@@ -931,10 +931,10 @@ void func_8008259C(Draw56 *d, int i) {
 }
 
 void func_8008264C(void) {
-    D_800CBD58 = D_800CC030[19];
-    D_800CBD5C = D_800CC030[18];
-    D_800CBD60 = D_800CC030[17];
-    D_800CBD64 = D_800CC030[20];
+    D_800CBD58 = (int)gVrmTable[19];
+    D_800CBD5C = (int)gVrmTable[18];
+    D_800CBD60 = (int)gVrmTable[17];
+    D_800CBD64 = (int)gVrmTable[20];
 }
 
 void RacePanelSetUnits(int i) {

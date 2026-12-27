@@ -4439,7 +4439,7 @@ D71d).
   chunk_02's `FaceSetTexturePage` too (`extern int gFaceTextures;`, read
   `*(int *)((u8 *)&gFaceTextures + (v << 2))`); there the next table's
   address, wanted first, is taken into a local before that read
-  (`u8 **tab = D_800CC030;`, then `tab[i]`).
+  (`u8 **tab = gVrmTable;`, then `tab[i]`).
 - **Tables named for their last entry.** chunk_31 walks the five bikes
   from the last, and the tables beside them too, so splat named those
   tables for the fifth entry (three fields of one 8-byte table:

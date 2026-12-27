@@ -11,6 +11,7 @@
 #include "langimg/sdf.h"
 #include "langimg/gamestate.h"
 #include "langimg/vtable.h"
+#include "langimg/loading.h"
 
 // memcard.h's gCardSlots as a plain pointer: chunk_27 allocates and frees
 // it, and its code differs with the header's array
@@ -75,11 +76,9 @@ struct Words27 {
 struct Big27 {
     int m_00[0xAB0 / 4];
 };
-extern void *D_800CC030[];
 extern int D_800C5A80, D_800C5AC8, D_800C5B10, D_800C5B58; // declared small: one la each
 extern Pair27b gMenuData[];
 extern void *D_800C9C08, *D_800C9C0C, *D_800C9BF8, *D_800C9C18, *D_800C8DCC, *D_800C92C4;
-extern void *D_800C9F30;
 extern int gTexts;
 extern int gGameSettings;
 extern int gGameSound;
@@ -138,16 +137,6 @@ int D_800C57F8_def[3] __asm__("D_800C57F8") = {60000, 60000, 60000};
 
 // chunk_26's tail's declarations (CModuleMenu's constructor and first methods)
 extern "C" {
-// The loading screen's table (chunk_72's D_800CC030) as the menu reads it: the
-// fonts and the pictures it loaded
-struct Config26 {
-    u8 m_00[0xBC];
-    int m_BC, m_C0, m_C4, m_C8;
-    int m_CC[6];
-    u8 m_E4[4];
-    int m_E8[9];
-};
-extern Config26 D_800CC030_cfg asm("D_800CC030");
 extern u8 D_800C5CD8[];
 void CModuleMenuSetupScene(CModuleMenu *o);
 int func_800955C4(int a, const char *name);
@@ -193,26 +182,26 @@ void CModuleMenuLoad(CModuleMenu *o, int f) {
         Scene *st;
 
         CModuleMenuSetupScene(o);
-        FontSetKerning((Font *)D_800CC030_cfg.m_C0,
+        FontSetKerning((Font *)gVrmTable[48],
                        (u16)func_800955C4((int)gKernTables, "CENTURGI"), 0x15E);
         v = (u16)func_800955C4((int)gKernTables, "CENTURYG");
-        FontSetKerning((Font *)D_800CC030_cfg.m_BC, v, 1000);
-        FontSetKerning((Font *)D_800CC030_cfg.m_C4, v, 1000);
+        FontSetKerning((Font *)gVrmTable[47], v, 1000);
+        FontSetKerning((Font *)gVrmTable[49], v, 1000);
         gFontTable = KeyTableInit((KeyTable *)__builtin_new(0xC));
         KeyTableAlloc(gFontTable, 4);
-        KeyTableAdd(gFontTable, D_800CC030_cfg.m_C0, 0);
-        KeyTableAdd(gFontTable, D_800CC030_cfg.m_BC, 0);
-        KeyTableAdd(gFontTable, D_800CC030_cfg.m_C4, 0);
-        KeyTableAdd(gFontTable, D_800CC030_cfg.m_C8, 0);
+        KeyTableAdd(gFontTable, (int)gVrmTable[48], 0);
+        KeyTableAdd(gFontTable, (int)gVrmTable[47], 0);
+        KeyTableAdd(gFontTable, (int)gVrmTable[49], 0);
+        KeyTableAdd(gFontTable, (int)gVrmTable[50], 0);
         o->m_A4->m_colourCount = 6;
         st = o->m_A4;
         st->m_colours = (int *)__builtin_vec_new(st->m_colourCount * 4);
-        o->m_A4->m_colours[0] = D_800CC030_cfg.m_CC[0];
-        o->m_A4->m_colours[1] = D_800CC030_cfg.m_CC[1];
-        o->m_A4->m_colours[2] = D_800CC030_cfg.m_CC[2];
-        o->m_A4->m_colours[3] = D_800CC030_cfg.m_CC[3];
-        o->m_A4->m_colours[4] = D_800CC030_cfg.m_CC[4];
-        o->m_A4->m_colours[5] = D_800CC030_cfg.m_CC[5];
+        o->m_A4->m_colours[0] = (int)gVrmTable[51];
+        o->m_A4->m_colours[1] = (int)gVrmTable[52];
+        o->m_A4->m_colours[2] = (int)gVrmTable[53];
+        o->m_A4->m_colours[3] = (int)gVrmTable[54];
+        o->m_A4->m_colours[4] = (int)gVrmTable[55];
+        o->m_A4->m_colours[5] = (int)gVrmTable[56];
         o->m_A4->m_light = 0x84;
         SceneSetupEnd(o->m_A4);
     }
@@ -221,17 +210,17 @@ void CModuleMenuLoad(CModuleMenu *o, int f) {
 /* The stage given the race's settings. */
 void CModuleMenuSetupScene(CModuleMenu *o) {
     o->m_A4->m_images[0] = 0;
-    o->m_A4->m_images[1] = (void *)D_800CC030_cfg.m_E8[0];
-    o->m_A4->m_images[2] = (void *)D_800CC030_cfg.m_E8[1];
-    o->m_A4->m_images[3] = (void *)D_800CC030_cfg.m_E8[2];
-    o->m_A4->m_images[4] = (void *)D_800CC030_cfg.m_E8[3];
-    o->m_A4->m_images[5] = (void *)D_800CC030_cfg.m_E8[4];
-    o->m_A4->m_images[6] = (void *)D_800CC030_cfg.m_E8[5];
-    o->m_A4->m_images[7] = (void *)D_800CC030_cfg.m_E8[6];
-    o->m_A4->m_images[8] = (void *)D_800CC030_cfg.m_E8[7];
-    o->m_A4->m_images[9] = (void *)D_800CC030_cfg.m_E8[8];
-    o->m_A4->m_font = (void *)D_800CC030_cfg.m_C4;
-    o->m_A4->m_BC = D_800CC030_cfg.m_C8;
+    o->m_A4->m_images[1] = gVrmTable[58];
+    o->m_A4->m_images[2] = gVrmTable[59];
+    o->m_A4->m_images[3] = gVrmTable[60];
+    o->m_A4->m_images[4] = gVrmTable[61];
+    o->m_A4->m_images[5] = gVrmTable[62];
+    o->m_A4->m_images[6] = gVrmTable[63];
+    o->m_A4->m_images[7] = gVrmTable[64];
+    o->m_A4->m_images[8] = gVrmTable[65];
+    o->m_A4->m_images[9] = gVrmTable[66];
+    o->m_A4->m_font = gVrmTable[49];
+    o->m_A4->m_BC = (int)gVrmTable[50];
     o->m_A4->m_C0 = &gGameSettings;
     o->m_A4->m_okX = 50;
     o->m_A4->m_backX = 240;
@@ -462,7 +451,7 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
     o->m_A0 = func_80078244(__builtin_new(0x194));
     void *out[15] = {&o->m_A4,    &o->m_78,    &o->m_70,    &o->m_7C,    &o->m_80,
                      &o->m_B0,    &o->m_AC,    &D_800C9C08, &D_800C9C0C, &D_800C9BF8,
-                     &D_800C9C18, &D_800C8DCC, &D_800C92C4, &o->m_9C,    &D_800C9F30};
+                     &D_800C9C18, &D_800C8DCC, &D_800C92C4, &o->m_9C,    &gVrmTableHashes};
     {
         char name[0x20];
 
@@ -492,25 +481,25 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
         b->m_13C = -1;
         D_800C9CEC = b;
         for (i = 0; i < 18; i++) {
-            D_800C9CEC->m_00[i] = D_800CC030[(&D_800C5A80)[i]];
-            D_800C9CEC->m_48[i] = D_800CC030[(&D_800C5AC8)[i]];
+            D_800C9CEC->m_00[i] = gVrmTable[(&D_800C5A80)[i]];
+            D_800C9CEC->m_48[i] = gVrmTable[(&D_800C5AC8)[i]];
             if ((&D_800C5B10)[i] == -1) {
                 D_800C9CEC->m_90[i] = 0;
             } else {
-                D_800C9CEC->m_90[i] = D_800CC030[(&D_800C5B10)[i]];
+                D_800C9CEC->m_90[i] = gVrmTable[(&D_800C5B10)[i]];
             }
             if ((&D_800C5B58)[i] == -1) {
                 D_800C9CEC->m_D8[i] = 0;
             } else {
-                D_800C9CEC->m_D8[i] = D_800CC030[(&D_800C5B58)[i]];
+                D_800C9CEC->m_D8[i] = gVrmTable[(&D_800C5B58)[i]];
             }
         }
         {
-            Tex27 *t = (Tex27 *)D_800CC030[0x82];
+            Tex27 *t = (Tex27 *)gVrmTable[0x82];
 
             D_800C9CEC->m_12C = ((t->m_06 << 6) & 0x3FF) + t->m_00;
             D_800C9CEC->m_130 = ((t->m_06 << 4) & 0x100) + t->m_01;
-            t = (Tex27 *)D_800CC030[0x83];
+            t = (Tex27 *)gVrmTable[0x83];
             D_800C9CEC->m_134 = ((t->m_06 << 6) & 0x3FF) + t->m_00;
             D_800C9CEC->m_138 = ((t->m_06 << 4) & 0x100) + t->m_01;
             WorkBufAlloc(D_800C9CEC->m_120, 0x2400);

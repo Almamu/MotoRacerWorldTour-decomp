@@ -292,7 +292,7 @@ From 10 off, two things. The index table declared as its first entry
 (`extern int gFaceTextures;`) and read by bytes, `*(int *)((u8 *)&gFaceTextures
 + (v << 2))`: the index's shift then comes before the table's `la`, as
 the original's, and `v` takes `$v1` (5 off). Then the object table's
-address in a local before that read (`u8 **tab = D_800CC030;` then
+address in a local before that read (`u8 **tab = gVrmTable;` then
 `tab[i]`), which schedules its `lui` first, into the range test's delay
 slot. Read in one expression, or by bytes too, it stayed after.
 
