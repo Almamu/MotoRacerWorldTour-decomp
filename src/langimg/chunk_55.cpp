@@ -23,7 +23,6 @@ struct Icon55 {
 };
 
 extern Icon55 *D_800CC030[];
-extern int D_800CBC98;
 
 // ui.h's ADD_PRIM: links packet p in at ordering table entry ot (lwl/swl on the links' 3 bytes).
 // A plain block, not a do { } while (0): GCC weighs a do's references as a loop's, which put
@@ -35,14 +34,6 @@ extern int D_800CBC98;
                          : "=&r"(_l), "=&r"(_p) \
                          : "r"(ot), "r"(p)); \
     }
-
-extern "C" {
-void func_8007F294(void);
-}
-
-void func_8007F294(void) {
-    D_800CBC98++;
-}
 
 void FontSetKerning(Font *p, u16 a, u16 b) {
     if (p) {

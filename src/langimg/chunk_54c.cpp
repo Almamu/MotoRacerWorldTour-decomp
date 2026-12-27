@@ -2,10 +2,14 @@
 #include "psyq.h"
 #include "gte.h"
 #include "langimg/frame.h"
+#include "langimg/vecmath.h"
 
-/* The game's code built with GCC 2.91.66, -fmove-all-movables and -fno-gcse:
- * chunk_54's double-drawn loops, cut at func_8007D638
- * (docs/matching/issue-55-langimg-chunk54.md). */
+/* The drawing code's end (docs/source_files.md; its start is chunk_52a): the double-drawn loops
+ * (the old chunk_54c), the lit sprites (the old chunk_54b) and func_8007F294, the file's static
+ * initializer (was chunk_55's first function). Built with GCC 2.91.66, -fmove-all-movables,
+ * -fno-gcse and unsplit addresses: the old chunk_54c needs -fno-gcse, chunk_54b unsplit
+ * addresses, and neither changes the other. Its .sbss is the initializer's count.
+ * (docs/matching/issue-55-langimg-chunk54.md) */
 
 // The GTE's operations as chunk_53's drawing loops issue them (chunk_53.cpp):
 // one instruction per asm, no nops before rtpt, one before rtps
@@ -1090,3 +1094,263 @@ void func_8007E9E4(FaceGQ54 *f, SVECTOR *v, int n) {
         gPacketNext = (u8 *)p;
     }
 }
+
+/* Was chunk_54b */
+
+/* The lit sprites, which need unsplit addresses (docs/matching/issue-55-langimg-chunk54.md). */
+
+extern "C" {
+// A texture's corners (u and v at 0 and 1, 0xA and 0xB)
+struct Tex54 {
+    u8 m_00, m_01;
+    u8 m_02[8];
+    u8 m_0A, m_0B;
+};
+// A sprite facing the camera: its matrix at 0x18
+struct Spr54 {
+    u8 m_00[0x14];
+    MATRIX *m_14; // the camera's
+    MATRIX m_18;
+};
+
+extern Tex54 *D_800CBCA4_54b asm("D_800CBCA4");
+extern Vector3 D_800CBCA8;
+
+void func_8007ED28(MATRIX *e, Vector3 *v, SVECTOR *a, u32 *b, int n);
+void func_8007F000(Spr54 *o);
+void func_8007F21C(u8 *p, u32 c);
+}
+
+static inline void VecCopyL54(Vector3 *d, Vector3 *s) {
+    int x = s->vx;
+    int y = s->vy;
+    int z = s->vz;
+
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
+}
+
+static inline void SetVec54(Vector3 *v, int x, int y, int z) {
+    v->vx = x;
+    v->vy = y;
+    v->vz = z;
+}
+
+// The light colour matrix, from a matrix's first 5 words (through $v0 and $v1)
+#define GTE_SET_LCM_V(m) \
+    __asm__ volatile("lw $2, 0(%0)\n\tlw $3, 4(%0)\n\t" \
+                     "ctc2 $2, $16\n\tctc2 $3, $17\n\t" \
+                     "lw $2, 8(%0)\n\tlw $3, 12(%0)\n\tctc2 $2, $18\n\t" \
+                     "lw $2, 16(%0)\n\tctc2 $3, $19\n\tctc2 $2, $20" \
+                     : \
+                     : "r"(m) \
+                     : "$2", "$3")
+// cc, one nop before it
+#define GTE_CC_1() __asm__ volatile("nop\n\t.word 0x4B38041C")
+
+/* A model's vertices lit facing the camera: func_8007F000's sprite matrix (the
+ * overlay's texture corners) as the light colour matrix, each vertex's packed
+ * normal (three signed bytes) through cc, the colour in its pad. */
+void func_8007ED28(MATRIX *e, Vector3 *v, SVECTOR *a, u32 *b, int n) {
+    Tex54 *t = D_800CBCA4_54b;
+    MATRIX r;
+    MATRIX m;
+    Vector3 d, f, c, w;
+    int du, dv, x0, x1, x2, y0, y1, y2;
+    Vector3 *tp;
+    MATRIX *rp;
+
+    VecSubTo(&w, v, &D_800CBCA8);
+    VecCopyL54(&c, &w);
+    VecSetLength64(&c, 12);
+    SetVec54(&w, 0, -0x1000, 0);
+    VecCrossFix(&d, &w, &c);
+    VecNormalize(&d);
+    VecCrossFix(&f, &c, &d);
+    m.m[0][0] = d.vx;
+    m.m[0][1] = d.vy;
+    m.m[0][2] = d.vz;
+    m.m[1][0] = f.vx;
+    m.m[1][1] = f.vy;
+    m.m[1][2] = f.vz;
+    m.m[2][0] = 0;
+    m.m[2][1] = 0;
+    m.m[2][2] = 0;
+    rp = &r;
+    tp = (Vector3 *)r.t;
+    VecRotate(&m, (Vector3 *)e->t, tp);
+    VecAdd(tp, (Vector3 *)m.t);
+    // the call in a block of its own, for the matrices' pointers' registers
+    do {
+        MatMulGte(e, rp);
+    } while (0);
+    du = t->m_0A - t->m_00;
+    x0 = r.m[0][0] * du;
+    x1 = r.m[0][1] * du;
+    x2 = r.m[0][2] * du;
+    dv = t->m_0B - t->m_01;
+    y0 = r.m[1][0] * dv;
+    y1 = r.m[1][1] * dv;
+    y2 = r.m[1][2] * dv;
+    r.m[0][0] = x0 >> 5;
+    r.m[0][1] = x1 >> 5;
+    r.m[0][2] = x2 >> 5;
+    r.m[1][0] = y0 >> 5;
+    r.m[1][1] = y1 >> 5;
+    r.m[1][2] = y2 >> 5;
+    {
+        int u = (t->m_00 + t->m_0A) * 8;
+        int w2 = (t->m_01 + t->m_0B) * 8;
+        u32 k;
+        int x, y, z;
+
+        GTE_SET_LCM_V(rp);
+        GTE_CTC2(u, 13);
+        GTE_CTC2(w2, 14);
+        GTE_CTC2(0, 15);
+        GTE_MTC2(-1, 6);
+        k = *b++;
+        x = k << 24;
+        y = (k << 16) & 0xFF000000;
+        z = (k << 8) & 0xFF000000;
+        x >>= 22;
+        y >>= 22;
+        z >>= 22;
+        GTE_SET_IR(x, y, z);
+        a--;
+        do {
+            int col;
+
+            GTE_CC_1();
+            k = *b++;
+            a++;
+            x = k << 24;
+            y = (k << 16) & 0xFF000000;
+            z = (k << 8) & 0xFF000000;
+            x >>= 22;
+            y >>= 22;
+            z >>= 22;
+            GTE_MFC2(col, 22);
+            GTE_SET_IR(x, y, z);
+            a->pad = col;
+        } while (--n);
+    }
+}
+
+void func_8007F000(Spr54 *o) {
+    Tex54 *t = D_800CBCA4_54b;
+
+    if (t) {
+        MATRIX m;
+        Vector3 d, e, c, a, b;
+        MATRIX *cam;
+        int du, dv, x0, x1, x2, y0, y1, y2;
+        Vector3 *tp;
+        MATRIX *r;
+
+        {
+            int x = o->m_14->t[0];
+            int y = o->m_14->t[1];
+            int z = o->m_14->t[2];
+
+            a.vx = x;
+            a.vy = y;
+            a.vz = z;
+        }
+        VecSubTo(&b, &a, &D_800CBCA8);
+        VecCopyL54(&c, &b);
+        VecSetLength64(&c, 12);
+        SetVec54(&b, 0, -0x1000, 0);
+        VecCrossFix(&d, &b, &c);
+        VecNormalize(&d);
+        VecCrossFix(&e, &c, &d);
+        m.m[0][0] = d.vx;
+        m.m[0][1] = d.vy;
+        m.m[0][2] = d.vz;
+        m.m[1][0] = e.vx;
+        m.m[1][1] = e.vy;
+        m.m[1][2] = e.vz;
+        m.m[2][0] = 0;
+        m.m[2][1] = 0;
+        m.m[2][2] = 0;
+        cam = o->m_14;
+        tp = (Vector3 *)o->m_18.t;
+        r = &o->m_18;
+        VecRotate(&m, (Vector3 *)cam->t, tp);
+        VecAdd(tp, (Vector3 *)m.t);
+        MatMulGte(cam, r);
+        du = t->m_0A - t->m_00;
+        x0 = o->m_18.m[0][0] * du;
+        x1 = o->m_18.m[0][1] * du;
+        x2 = o->m_18.m[0][2] * du;
+        dv = t->m_0B - t->m_01;
+        y0 = o->m_18.m[1][0] * dv;
+        y1 = o->m_18.m[1][1] * dv;
+        y2 = o->m_18.m[1][2] * dv;
+        o->m_18.m[0][0] = x0 >> 5;
+        o->m_18.m[0][1] = x1 >> 5;
+        o->m_18.m[0][2] = x2 >> 5;
+        o->m_18.m[1][0] = y0 >> 5;
+        o->m_18.m[1][1] = y1 >> 5;
+        o->m_18.m[1][2] = y2 >> 5;
+        {
+            int u0 = t->m_00;
+            int u1 = t->m_0A;
+            int v0 = t->m_01;
+            int v1 = t->m_0B;
+
+            r->t[2] = 0;
+            r->t[0] = (u0 + u1) * 8;
+            r->t[1] = (v0 + v1) * 8;
+        }
+    }
+}
+
+/* The model's colour applied to the packets drawn since prim: each packet's
+ * first colour depth-cued (DPCL, IR0 0) towards it, as 15 bits. */
+void func_8007F21C(u8 *prim, u32 c) {
+    u8 *p = prim;
+    u8 *end = gPacketNext;
+    int z = 0;
+    u32 k;
+
+    GTE_MTC2(z, 8);
+    {
+        u32 r = (c >> 2) & 0x1F;
+        u32 g = (c >> 5) & 0x3E0;
+
+        // the last steps in a do { } while (0), as a macro's: it weighs
+        // their registers for the allocator (the result in $a0, the blue
+        // in the colour's own register)
+        do {
+            c >>= 8;
+            c &= 0x7C00;
+            k = r | g;
+            k |= c;
+        } while (0);
+    }
+    while (p < end) {
+        int n = ((s8 *)p)[3];
+
+        GTE_LWC2(6, 4, p);
+        GTE_MTC2(k, 28);
+        GTE_DPCL();
+        GTE_SWC2(22, 4, p);
+        p += n * 4 + 4;
+    }
+}
+
+/* The drawing code's static initializer, its last function: a sentry's count kept, with
+ * nothing to construct (was chunk_55's first function) */
+extern "C" {
+void func_8007F294(void);
+extern int D_800CBC98;
+}
+
+void func_8007F294(void) {
+    D_800CBC98++;
+}
+
+/* The file's .sbss (0x800CBC98; docs/data_map.md, ".bss"): the count */
+int D_800CBC98;

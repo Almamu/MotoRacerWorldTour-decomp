@@ -139,13 +139,9 @@ segments:
       - [0x62D20, cpp, canim] # 80074510: the animations (the old chunk_49b, chunk_50 and chunk_51's head: one file)
       - [0x663F4, cpp, chunk_51] # 80077BE4: the display table (chunk_51's middle)
       - [0x67888, cpp, chunk_52] # 80079078: the display and its frame, a -G0 file (chunk_51's tail and chunk_52: one file)
-      - [0x682F4, cpp, chunk_52a] # 80079AE4
-      - [0x689A8, cpp, chunk_52b] # 8007A198: the mesh drawers, -fmove-all-movables
-      - [0x69BD0, cpp, chunk_53] # 8007B3C0
-      - [0x6B940, cpp, chunk_54] # 8007D130: the drawing loops, -fmove-all-movables
-      - [0x6BE48, cpp, chunk_54c] # 8007D638: the double-drawn loops, -fmove-all-movables -fno-gcse
-      - [0x6D538, cpp, chunk_54b] # 8007ED28: unsplit addresses
-      - [0x6DAA4, cpp, chunk_55] # 8007F294
+      - [0x682F4, cpp, chunk_52a] # 80079AE4: the drawing code, -fmove-all-movables (the old chunk_52a, 52b, 53 and 54)
+      - [0x6BE48, cpp, chunk_54c] # 8007D638: the drawing code's end, -fmove-all-movables -fno-gcse, unsplit addresses (the old chunk_54c, 54b and chunk_55's head)
+      - [0x6DABC, cpp, chunk_55] # 8007F2AC: the fonts
       - [0x6FA80, cpp, chunk_56] # 80081270
       - [0x719CC, cpp, chunk_57] # 800831BC
       - [0x73A68, cpp, chunk_58] # 80085258
@@ -172,7 +168,8 @@ segments:
       - [0x90CA0, cpp, chunk_72c] # 800A2490
       - [0x91AB0, cpp, chunk_73] # 800A32A0
       - [0x93D00, cpp, chunk_74] # 800A54F0: SDF files
-      - [0x93FF4, cpp, chunk_74b] # 800A57E4: the timer, strings, CRC-32 and more, -G0
+      - [0x93FF4, cpp, chunk_74b] # 800A57E4: the timer, -G0 (to TimerAcquire, its static initializer)
+      - [0x945B4, cpp, chunk_74c] # 800A5DA4: strings, CRC-32, overlays and more, -G0
       - [0x95894, c, lib_00] # 800A7084
       - [0x978F4, c, lib_01] # 800A90E4
       - [0x998B4, c, lib_02] # 800AB0A4
@@ -230,7 +227,8 @@ segments:
       - [0xA7078, .data, chunk_52] # 800B8868: the display's frame
       - [0xA708C, .data, chunk_71b] # 800B887C: gCdReading, the math tables, gGameStatePtr
       - [0xAB0A8, .data, chunk_73] # 800BC898: the memory card's
-      - [0xAB148, .data, chunk_74b] # 800BC938: the timer's, gCaseFold, the CRC table...
+      - [0xAB148, .data, chunk_74b] # 800BC938: the timer's gClockMs
+      - [0xAB14C, .data, chunk_74c] # 800BC93C: gCaseFold, the CRC table...
       # the PsyQ libraries', but the developers' pad layer's (lib/psyq/langimg/input:
       # its first object's in lib_03, its second's in lib_04, libcard's between)
       - [0xAB76C, data, data_800BCF5C] # 800BCF5C
@@ -277,7 +275,7 @@ segments:
       - [0xB6C64, .sdata, chunk_48] # 800C8454
       - [0xB6F4C, .sdata, canim] # 800C873C
       - [0xB706C, .sdata, chunk_51] # 800C885C
-      - [0xB710C, .sdata, chunk_53] # 800C88FC
+      - [0xB710C, .sdata, chunk_52a] # 800C88FC
       - [0xB71E0, .sdata, chunk_55] # 800C89D0
       - [0xB7204, .sdata, chunk_56] # 800C89F4
       - [0xB72C0, .sdata, chunk_56] # 800C8AB0
@@ -318,7 +316,8 @@ segments:
       - { start: 0xB8758, type: .sbss, vram: 0x800CB870, name: canim }
       - { start: 0xB8758, type: sbss, vram: 0x800CB88C, name: sbss_800CB88C }
       - { start: 0xB8758, type: .sbss, vram: 0x800CBC90, name: chunk_51 }
-      - { start: 0xB8758, type: sbss, vram: 0x800CBC98, name: sbss_800CBC98 }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CBC98, name: chunk_54c }
+      - { start: 0xB8758, type: sbss, vram: 0x800CBC9C, name: sbss_800CBC9C }
       - { start: 0xB8758, type: .sbss, vram: 0x800CBDC8, name: chunk_61b }
       - { start: 0xB8758, type: .sbss, vram: 0x800CBE58, name: chunk_64 }
       - { start: 0xB8758, type: sbss, vram: 0x800CBE6C, name: sbss_800CBE6C }
@@ -339,6 +338,7 @@ segments:
       - { start: 0xB8758, type: .bss, vram: 0x800D6000, name: chunk_72d }
       - { start: 0xB8758, type: .bss, vram: 0x800D6008, name: chunk_73 }
       - { start: 0xB8758, type: .bss, vram: 0x800D60E0, name: chunk_74b }
+      - { start: 0xB8758, type: .bss, vram: 0x800D6148, name: chunk_74c }
       - { start: 0xB8758, type: bss, vram: 0x800D6150, name: bss_800D6150 }
       # the developers' pad layer's (lib_03, lib_04: lib/psyq/langimg/input), the
       # heap's (lib_07, lib/psyq/src/heap)
