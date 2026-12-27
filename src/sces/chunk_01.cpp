@@ -95,7 +95,7 @@ int main(void) {
     SoundVolumeMax();
     SsSetSerialAttr(0, 0, 1);
     gPictureBuf.Set((int)gWorkBuf0, 0x50000);
-    PictureShow(&gPictureBuf, gPresentsBs + 4, 1, 0, 0);
+    PictureShow(&gPictureBuf, (BsPicture *)(gPresentsBs + 4), 1, 0, 0);
     VSync(250);
     GraphicsFlip();
     GraphicsEnd();
@@ -112,8 +112,8 @@ int main(void) {
     GraphicsInit(0, 14, 512, 256, 1, 0x2800, 1, 1);
     GraphicsFlip();
     SetDispMask(0);
-    PictureShow(&gPictureBuf, gTitleBs + 4, 1, 0, 0);
-    PictureShow(&gPictureBuf, gTitleBs + 4, 1, 0, 256);
+    PictureShow(&gPictureBuf, (BsPicture *)(gTitleBs + 4), 1, 0, 0);
+    PictureShow(&gPictureBuf, (BsPicture *)(gTitleBs + 4), 1, 0, 256);
     GraphicsFlip();
     SetDispMask(1);
     GraphicsEnd();
