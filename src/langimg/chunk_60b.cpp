@@ -171,6 +171,7 @@ struct Hold60 {
 };
 
 void __builtin_delete(void *p);
+void *__builtin_vec_new(unsigned int n);
 void func_80089A3C(void *p);
 void func_80089BF8(void *p);
 void func_80089FB4(void *p);

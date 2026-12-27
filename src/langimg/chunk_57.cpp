@@ -5,6 +5,7 @@
 #include "langimg/bike.h"
 #include "langimg/dashboard.h"
 #include "langimg/display.h"
+#include "langimg/sfx.h"
 #include "langimg/mr3.h"
 #include "langimg/screen.h"
 #include "langimg/strutil.h"
@@ -1380,7 +1381,6 @@ struct Ent58 {
 // An array: func_80085888's read may alias its stores into c and stays
 // between them, as the original's (a scalar's moves above them).
 extern short D_800C8BAC[1];
-extern "C" int SfxPlay(int id, int a);
 extern int D_800CBD30_58 asm("D_800CBD30");
 extern int D_800CBD34;
 extern int D_800CBD3C_58 asm("D_800CBD3C");

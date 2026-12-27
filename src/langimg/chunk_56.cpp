@@ -8,6 +8,7 @@
 #include "langimg/strutil.h"
 #include "langimg/frustum.h"
 #include "langimg/mr3.h"
+#include "langimg/motobase.h"
 #include "match.h"
 #include "langimg/racepanel.h"
 #include "langimg/loading.h"
@@ -99,6 +100,7 @@ struct Str4 {
     char c[4];
 };
 // A matrix and its translation, then a part of the camera's
+// collision.h's CollPos, as this file reads it
 struct Sub56 {
     int m_00;
     int m_04;
@@ -176,12 +178,9 @@ int func_80081A78(Cam56 *c, Vector3 *p, int n);
 #define GTE_LOAD_V0(p) __asm__ volatile("lwc2 $0, 0(%0)\n\tlwc2 $1, 4(%0)" : : "r"(p))
 // The rotation times V0, plus the translation (mvmva 1, 0, 0, 0, 0)
 #define GTE_MVMVA_RV0TR() __asm__ volatile("nop\n\tnop\n\t.word 0x4A480012")
-void CollPosMove(Sub56 *s, int *v);
-int CollFaceHeight(int a, int *v, int b);
 void func_80082468(Cam56 *c);
 extern int gGameTrack;
 extern int gGameMode;
-int func_80063A5C(void *p);
 void func_800816F8(Obj56 *o, int a, int b);
 void func_80081628(Obj56 *o);
 void func_80081F28(Cam56 *c, Vector3 *p);
@@ -909,9 +908,9 @@ void func_80082468(Cam56 *c) {
         v[0] = x;
         v[1] = y;
         v[2] = z;
-        CollPosMove(g, v);
+        CollPosMove((CollPos *)g, (Vector3 *)v);
         if (g->m_00) {
-            p->y = (CollFaceHeight(g->m_00, v, 0) - c->m_00.t[1]) >> 4;
+            p->y = (CollFaceHeight((CollFace *)g->m_00, (Vector3 *)v, 0) - c->m_00.t[1]) >> 4;
         } else {
             p->y = 0;
         }
@@ -1208,7 +1207,7 @@ void RacePanelSetSpeed(RacePanel *g, int row, RaceEntry *w, int mode) {
     int v = 0;
 
     if ((u32)(mode - 1) < 2) {
-        int t = SpeedInUnits(func_80063A5C(w->m_bike));
+        int t = SpeedInUnits(func_80063A5C((MotoBase *)w->m_bike));
 
         v = (t ^ (t >> 31)) - (t >> 31);
     }

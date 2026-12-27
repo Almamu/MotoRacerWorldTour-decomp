@@ -6,6 +6,7 @@
 #include "langimg/race.h"
 #include "langimg/plane.h"
 #include "langimg/mr3.h"
+#include "langimg/motobase.h"
 
 // Codegen: these match only declared void (their results unused;
 // vecmath.h returns the vector)
@@ -58,7 +59,7 @@ struct Obj48 {
     Flag48 *m_8C;
     Flag48 *m_90;
     u8 m_94[0x18];
-    struct Pt48 *m_AC; // the point it's on
+    struct Pt48 *m_AC; // the point it's on (0xAC to 0xCC: collision.h's CollPos)
     struct Pt48 *m_B0;
     Vector3 m_B4;
     u8 m_C0[0xC];
@@ -515,7 +516,6 @@ static inline void VecCopyL48(Vector3 *d, Vector3 *s) {
 
 extern "C" {
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
-int CollPosMove(Pt48 **p, Vector3 *v);
 }
 
 static inline int Enter48(Obj48 *o) {
@@ -773,7 +773,7 @@ void func_80071ED8(Obj48 *o, Group48 *g, int c) {
             o->m_3C = 0;
             break;
         }
-        CollPosMove(&o->m_AC, (Vector3 *)&p);
+        CollPosMove((CollPos *)&o->m_AC, (Vector3 *)&p);
         switch ((u32)o->m_AC->m_04 & 7) {
         case 7:
             col = 0x6A797E;
@@ -1229,7 +1229,6 @@ Ent49 *func_800741D8(Pool49 *p, int *best, Who49 *w, Track *t);
 // a - b into out; declared returning nothing (as returning out, func_800736BC's registers differ)
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 void func_80073E54(Pool49 *p, Who49 *w, Track *t);
-void func_80063C60(Pos49 *o, u8 *p, Vector3 *v, int a, int k, int b, int d);
 void func_8007356C(Pool49 *p, Pos49 *w, Track *t);
 int func_80073C2C(Pool49 *p, int lo, int hi, Track *t, int m, int racers, Ent49 *skip, int skipv,
                   int kind);
@@ -1311,7 +1310,7 @@ void func_8007356C(Pool49 *p, Pos49 *w, Track *t) {
                 v.vz = m[8];
                 VecMul(&v, k);
                 VecShr(&v, 12);
-                func_80063C60(w, e->m_08, &v, k, speed, 0, d);
+                func_80063C60((MotoBase *)w, (int *)e->m_08, (u8 *)&v, k, speed, 0, d);
             }
         }
     }
