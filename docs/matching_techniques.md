@@ -4300,6 +4300,31 @@ the `addiu` stays.
   past `d`. A helper whose two blocks share a slot (`{ Vec d, rc; ... }
   { MATRIX n; ... }`, `n` over `d`) is a macro: as an inline its blocks
   take separate slots. chunk_18's `func_80035904`.
+- **An inline's arguments are set before its body: a pointer meant to be
+  set after the inline's first call.** Integrating an inline copies each
+  argument into a pseudo ahead of the body, and an argument that isn't a
+  constant address (a caller's `dv = &d`, or `*pdv = d` through a
+  `Vector3 **`) keeps that copy: it is set before the body's first call
+  and crosses it, so sched and reorg put it in that call's delay slot.
+  Where the original sets it after the call, make the call from the
+  caller through a one-call inline (`Rot0_18(&r, o);`, so `&r` is still
+  built fresh), set the pointer after it, and pass it in. Its shorter life
+  also raised its local-alloc priority over the neighbour it was swapped
+  with (chunk_18's `func_80035904`, case 0's `dv` and `c`, group D74). The
+  same block's helper split in two inlines called in two blocks (`{ Vec
+  d, rc; t = PivA(&r, &c, &d, &rc, dv); } { MATRIX n; PivB(o, &r, &n, t);
+  }`) shares the slot as a macro does while keeping `t` and `dv` in saved
+  registers.
+- **Addresses held in registers of their own: pointers set at a block's
+  top.** Where the original keeps four stack vectors' addresses in four
+  saved registers through a chain of calls (`VecMulTo(&a, ..)`,
+  `VecShrTo(&b, &a, ..)`, ...), ours reused two registers, each address
+  set before its first call. `Vector3 *pd = &d, *pc = &c, ...` declared at
+  the block's top (in the order that gives the original's registers) sets
+  them all there and the chain uses them. chunk_18's `func_80035904` tail,
+  with `MATRIX *m = &o->m_60` for the translation's copies as field
+  stores through `m` (the original's `0x14($s5)`); with the default case's
+  pivot split (alone 215: `o`'s register moved), 105 to 75 aligned.
 - **An inline's parameters take its frame when one is a struct.** With a
   by-value `MATRIX` among its parameters, all of an inline's parameters
   are laid out in its frame as their incoming argument words, pointers
