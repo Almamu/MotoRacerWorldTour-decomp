@@ -23,7 +23,9 @@ file format worked out so far.
 
 The game code (`LANGIMG.DAT`, C++, GCC 2.91.66) and the boot executable
 (`SCES_030.37`, C++, GCC 2.91.66) rebuild byte for byte from this repository
-alone: `make setup`, then `make`. Almost all of
+alone: `make setup`, then `make`. With your copy of the game in `iso/`,
+`make disc` builds the whole disc image around them, identical to the
+original ([docs/disc.md](docs/disc.md#building-the-disc)). Almost all of
 the code is still assembly (`tools/chunks.py status` has the numbers).
 
 > **Want to help? Read [CONTRIBUTING.md](CONTRIBUTING.md) first.** The code

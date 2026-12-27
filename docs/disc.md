@@ -66,3 +66,45 @@ payloads. They're STR movies with a header sector, see
 - The game opens `\MR3.DAT;1` and the movies with `CdSearchFile`, i.e.
   through the directory, so a moved file is found at its new position.
   (Not tested on hardware or in an emulator yet.)
+
+## Building the disc
+
+`make disc` builds the whole disc image around the two executables built
+from this repository, and checks it against the original:
+
+```sh
+make disc                        # your copy of the game in iso/ (its .cue and .bin files)
+make disc DISC=path/to/game.cue  # or anywhere else (a .cue, or a directory holding one)
+```
+
+It runs `make` first, then `tools/build_disc.py`, which writes
+`build/disc/disc.cue` and `build/disc/track01.bin` … `track23.bin` (and the
+`MR3.DAT` that went in), and compares every track with
+`config/disc.sha1`, one `OK` per track. Nothing of the game is in the
+repository: everything that isn't built here is read from your disc at
+build time, and only the tracks' SHA-1s are committed. `make` and CI don't
+need the disc; `make disc` stops with a message if it isn't there.
+
+| Part of the image | Where it comes from |
+|-------------------|---------------------|
+| `SCES_030.37` | `build/sces.bin` |
+| `MR3.DAT` | your disc's, with its `data\LANGIMG.DAT` entry replaced by `build/langimg.bin`, LZSS-compressed as the original (`mr3dat.py replace`; the encoder reproduces the original entry byte for byte, [formats/mr3dat.md](formats/mr3dat.md#the-original-encoder)) |
+| `SYSTEM.CNF`, `CINE/*.DPS`, the other 149 `MR3.DAT` entries | your disc's |
+| Sectors of every file | written again from the file's contents (`disc.py`): headers, subheaders, EDC/ECC |
+| System area (sectors 0–15, licence data), volume descriptors, path tables, directories, the 150-sector gap at the end | your disc's, as they are (directory records and the volume size are updated only if a file moves) |
+| Audio tracks 02–23 | copies of yours |
+| `disc.cue` | yours, with the new file names |
+
+Everything is written in place at the original's addresses while it fits;
+a file that grows past its sectors (`MR3.DAT`, when the game's code
+compresses to more sectors than the original's) moves to the end of the
+data track, as with `disc.py replace` above. With unchanged sources all 23
+tracks are identical to the original's; `tools/build_disc.py` also says
+whether Track 01 is identical to your disc's own, which tells a change in
+the build apart from a different dump. `config/disc.sha1` has the SHA-1s
+of the original's tracks as dumped with the cue sheet above (Track 01:
+`aee54c028803d97460814d3fe6d43cb795d00829`).
+
+The other `MR3.DAT` entries and the movies come from your disc as they are,
+even though tools here can rebuild them (`tools/workspace.py`): building
+them from the extracted assets is a later step.

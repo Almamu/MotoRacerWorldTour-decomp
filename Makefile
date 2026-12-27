@@ -9,6 +9,9 @@
 #                 match, and compare that (needs tools/fetch_psyq.sh first)
 #   make shift    link again with padding early in .text, .data and .bss and
 #                 report every address that didn't move (tools/shift_test.py)
+#   make disc     build the disc image with the executables built here, the rest
+#                 from your copy of the game (DISC=, default iso/), and compare
+#                 it (docs/disc.md, "Building the disc")
 
 .DEFAULT_GOAL := compare
 
@@ -492,6 +495,16 @@ sdk: compare
 # padding inserted and lists what still sits at a fixed address.
 shift: build
 	CROSS=$(CROSS) $(PYTHON) tools/shift_test.py
+
+# The disc image (docs/disc.md, "Building the disc"): the two executables
+# built here, every other file and sector taken from your copy of the game
+# (DISC: its .cue, or a directory holding one), then the tracks compared with
+# the original's. Not part of the default goal: nothing else needs the disc.
+DISC ?= iso
+.PHONY: disc
+disc: compare
+	$(PYTHON) tools/build_disc.py '$(DISC)' $(BUILD)/disc $(BUILD)/sces.bin $(BUILD)/langimg.bin
+	sha1sum -c config/disc.sha1
 
 clean:
 	rm -rf $(BUILD)
