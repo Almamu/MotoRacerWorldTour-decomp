@@ -23,10 +23,11 @@ struct Rumble {
     int m_fade[2];  // the steps of a landing's fading jolt, up to 5
 };
 
-// The pads' arrays declared unsized: sized, chunk_44 reaches them through $gp
+// chunk_44b's .bss, in this order (gRumbleEnabled and gRumblePattern on 8),
+// then its .data. The pads' arrays declared unsized
+extern int gRumbleStrength[];    // each pad's strength, the motor's second byte (2)
 extern int gRumbleOn;            // the motors run (else they're stopped)
 extern int gRumbleEnabled[];     // each pad's vibration on (2)
-extern int gRumbleStrength[];    // each pad's strength, the motor's second byte (2)
 extern int gRumblePattern[];     // each pad's pattern (2; 0: none, 1-6 by the speed)
 extern int gRumbleStep;          // the patterns' step, counting to 8
 extern int gRumblePatterns[][8]; // the patterns' first motor's values by step

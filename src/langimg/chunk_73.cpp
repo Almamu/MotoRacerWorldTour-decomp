@@ -755,3 +755,76 @@ int CardUpdate(int n, int *out) {
     }
     return r;
 }
+
+/* The memory card's file (chunk_72b, chunk_72c and this chunk: one file, its
+ * words interleaved, but built with different flags, so three objects), built
+ * with -G0 as the original was (no $gp in its code): its initialized data
+ * .data before the libraries' (0x800BC898), its uninitialized globals .bss
+ * (0x800D6008), in this order (docs/data_map.md, ".bss"; the definitions
+ * under names of their own, as words, so the order is theirs). */
+extern "C" {
+int gCardGameOnly_def[1] asm("gCardGameOnly") = {0}; /* list only the game's files */
+/* The cards' ports, printed as "bu%02x" (memcard.h's gCardNames) */
+int gCardNames_def[8] asm("gCardNames") = {0x00, 0x01, 0x02, 0x03, 0x10, 0x11, 0x12, 0x13};
+/* The ranges of characters with Shift-JIS glyphs: their first glyph, their first character */
+unsigned short gSjisRanges_def[3][2] asm("gSjisRanges") = {
+    {0x824F, 0x0030},
+    {0x8260, 0x0041},
+    {0x8281, 0x0061},
+};
+/* The punctuation's glyphs */
+unsigned short gSjisPunct_def[52] asm("gSjisPunct") = {
+    0x8140, 0x8149, 0x8168, 0x8194, 0x8190, 0x8193, 0x8195, 0x8166, 0x8169, 0x816A, 0x8196,
+    0x817B, 0x8143, 0x817C, 0x8144, 0x815E, 0x8146, 0x8147, 0x8171, 0x8181, 0x8172, 0x8148,
+    0x8197, 0x816D, 0x818F, 0x816E, 0x814F, 0x8151, 0x8165, 0x816F, 0x8162, 0x8170, 0x8150,
+    0x0000, 0x2120, 0x2322, 0x2524, 0x2726, 0x2928, 0x2B2A, 0x2D2C, 0x2F2E, 0x3B3A, 0x3D3C,
+    0x3F3E, 0x5B40, 0x5D5C, 0x5F5E, 0x7B60, 0x7D7C, 0x007E, 0x0000,
+};
+int D_800BC930_def[1] asm("D_800BC930") = {0}; /* the last error (chunk_73) */
+int gCardPollFrames_def[1] asm("gCardPollFrames") = {
+    0}; /* frames since the card's status was asked */
+
+int gCardRdFd_def asm("gCardRdFd");
+int gCardRdPos_def asm("gCardRdPos");
+int gCardRdLeft_def asm("gCardRdLeft");
+int gCardRdTries_def asm("gCardRdTries");
+int gCardRdEvents_def asm("gCardRdEvents");
+int gCardRdBuf_def asm("gCardRdBuf");
+int gCardRdStart_def asm("gCardRdStart");
+int gCardWrFd_def asm("gCardWrFd");
+int gCardWrPos_def asm("gCardWrPos");
+int gCardWrLeft_def asm("gCardWrLeft");
+int gCardWrTries_def asm("gCardWrTries");
+int gCardWrCheck_def asm("gCardWrCheck");
+int gCardWrEvents_def asm("gCardWrEvents");
+int gCardWrSrc_def asm("gCardWrSrc");
+int gCardWrStart_def asm("gCardWrStart");
+int gCardAllFd_def asm("gCardAllFd");
+int gCardAllSize_def asm("gCardAllSize");
+int gCardAllTries_def asm("gCardAllTries");
+int gCardAllEvents_def asm("gCardAllEvents");
+int gCardAllBuf_def asm("gCardAllBuf");
+int gCardDirIndex_def[2] asm("gCardDirIndex");
+int gCardDirPath_def[2] asm("gCardDirPath");
+int gCardDirCount_def asm("gCardDirCount");
+int gCardIcon_def asm("gCardIcon");
+int gCardChan_def asm("gCardChan");
+int gCardHwEvTimeout_def asm("gCardHwEvTimeout");
+int gCardSwEvTimeout_def asm("gCardSwEvTimeout");
+int gCardHwEvIoe_def asm("gCardHwEvIoe");
+int gCardSwEvIoe_def asm("gCardSwEvIoe");
+int gCardHwEvNewCard_def asm("gCardHwEvNewCard");
+int gCardSwEvNewCard_def asm("gCardSwEvNewCard");
+int gCardTitle_def asm("gCardTitle");
+int gCardInfoTries_def asm("gCardInfoTries");
+int gCardSwResult_def asm("gCardSwResult");
+int gCardSlots_def[2] asm("gCardSlots");
+int gCardSwCounts_def[4] asm("gCardSwCounts");
+int gCardHwEvError_def asm("gCardHwEvError");
+int gCardSum_def asm("gCardSum");
+int gCardSwEvError_def asm("gCardSwEvError");
+int D_800D60BC_def asm("D_800D60BC");
+int gCardHwResult_def[2] asm("gCardHwResult");
+int gCardHwCounts_def[4] asm("gCardHwCounts");
+int gCardPrefix_def[2] asm("gCardPrefix");
+}

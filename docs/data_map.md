@@ -44,10 +44,13 @@ changed.
 ## Layout
 
 - **0x800B8734-0x800BCF5C**: 16 bytes still disassembled, then lib/cdaudio's
-  chunk_01b (0x800B8744) and, from 0x800B8788, globals of many chunks in no
-  chunk order (gRumblePatterns, gDrawBuffer, gAcosTable, gTanTable,
-  gGameStatePtr, the card names, SJIS tables, gCaseFold, gCrcTable...): one
-  object of its own, src/langimg/globals.c (#1221).
+  chunk_01b (0x800B8744) and, from 0x800B8788, the `.data` of the game's
+  `-G0` files in link order (".bss", below): the rumble's patterns
+  (chunk_44b), the display's frame (chunk_52), `gCdReading`, the math
+  tables and `gGameStatePtr` (the game state's file, chunk_71b), the memory
+  card's (chunk_73) and the timer's file's (`gClockMs`, `gCaseFold`, the
+  CRC table, ...: chunk_74b). It was one object, globals.c (#1221), until
+  the files were cut out of the chunks.
 - **0x800BCF5C-0x800C46F0**: the PsyQ libraries' `.data` (lib_00 to lib_07 in
   order), with libgte's 16 KB table at 0x800BF3A0 (read by many game chunks).
 - **0x800C46F0 ($gp)-0x800C9F48**: the game's per-file data, in link order:
@@ -253,6 +256,7 @@ changed.
 | #1218 | lib/sound chunk_01, chunk_04, 11, 14, 19, 22, 22b, 33, 37, 39, 45c (literals), 56 (and its table), 57 (literals), 59, 68 |
 | #1220 | chunk_26 (5 strings), 29 (2), 31 (2), 35 (2 strings, 2 tables), 69 (10), 70 (15), 74 (1) |
 | #1221 | globals.c and lib/cdaudio's chunk_01b (0x800B8744-0x800BCF5C) |
+| this PR | globals.c split by file: chunk_44b, 52, 71b, 73, 74b (0x800B8788-0x800BCF5C) |
 | #1224 | chunk_00, 02, 02d, 06, 46, 48, 53, 55, 58 (0x800C8B58 tables), 65, 67 (tables and initialized globals) |
 | #1223 | chunk_70 (the menu bindings: 0x800C94D0-0x800C9BF8), chunk_45c (sound names, banks, reverbs and its globals: 0x800C7764-0x800C7F90), chunk_60 (packet globals, vtables, settings: 0x800C8C6C-0x800C8D34), chunk_47 (0x800C8388-0x800C8454) |
 | #1227 | chunk_21 (0x800C4D88-0x800C4E14), chunk_23 (0x800C4E54-0x800C4F70, with CModule's vtable), chunk_29 (its record formats, to 0x800C6488), chunk_34 (0x800C6818-0x800C68AC) |
@@ -284,7 +288,7 @@ changed.
 
 As psylink grouped them, which the build follows (docs/decomp.md,
 "Linking"): `.data` from 0x800B8734 to 0x800C46F0 (the head, chunk_01b,
-globals.c and the PsyQ libraries' data), `.sdata` from 0x800C46F0 ($gp) to
+the `-G0` files' data and the PsyQ libraries'), `.sdata` from 0x800C46F0 ($gp) to
 0x800C9F48 (all of the per-file data: the chunks' `.sdata` segments and
 the disassembled `sdata_<address>` blocks, segment type `sdata`), then
 `.bss`.
@@ -374,23 +378,67 @@ chunk_71 (0x800CBF18-0x800CBF24: `gSndPreviewVolume`, a short, then a word
 nothing reads, `D_800CBF1C`, then `D_800CBF20`).
 
 Not yet, and why: 0x800CBF24-0x800CC030 is 0x10C bytes nothing reads
-(chunk_71's, or the next file's first); 0x800CC030-0x800CC4C0, after
-chunk_71's, is words that chunks from 07b to 69 read, each one or two:
-another file's (chunk_71's game state file, whose data is 0x800C9D3C-0x800C9F14?), not theirs.
+(chunk_71's data loader's, whose code ends with `DbLoad`, or the loading
+screen's); 0x800CC030-0x800CC4C0 is the loading screen's (chunk_72, from
+`func_800A164C`: its `func_800A1B54` fills `D_800CC030` with 163 pointers
+into the VRAM bank, 0x28C bytes, and chunks from 02 to 69 read entries of
+it by their own names), not converted yet.
 
 **What goes in `.bss`.** Not size alone (the game's `.bss` has 4-byte
 words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
 
-- **A `-G0` file's uninitialized globals.** The CD audio library's
-  (chunk_01b, `LIB_cdaudio_G`), and very likely the memory card's
-  (chunk_72c/73, interleaved: one file) and the timer's (chunk_74), whose
-  code never uses `$gp`, and the rumble's words (`gRumble*`, chunk_44, read
-  with `lui` by chunk_24, 33 and 38 too, never with `$gp`). Their
-  initialized data is in `.data`, not the per-file `.sdata`: the globals
-  before the libraries' data (`src/langimg/globals.c`, 0x800B8788) are,
-  in order, the rumble's patterns (chunk_44), the frame's (chunk_52),
-  `gCdReading`, the math tables, `gGameStatePtr`, the memory card's and
-  the timer's: `-G0` objects' `.data` in link order, it seems.
+- **A `-G0` file's uninitialized globals**, and its initialized data in
+  `.data` before the libraries', not in the per-file `.sdata`. The CD audio
+  library's (chunk_01b, `LIB_cdaudio_G`) and six of the game's files
+  (below). Which code is `-G0`: compiled with `-G0` (and no
+  `--data-as-sdata`), a function of a `-G8` file changes as soon as it reads
+  a small global (GCC builds the address of one it knows is small in one
+  `la`, of any other in two halves, scheduled apart), and a `-G0` file's
+  doesn't. Every chunk from 44 to 74 compiled both ways, function by
+  function, gives exact runs:
+
+  | `-G0` (same code) | `-G8` (differs at `-G0`) |
+  | --- | --- |
+  | chunk_44's `RumbleInit` to `RumbleUpdate` | `MotorApplySetup` before is either; the HUD after (`HudItemMoveTo` on) |
+  | chunk_52's `DisplayApplySettings` to `DisplayDrawArea` | `func_80079AE4` to `func_80079DC0` (it reads chunk_51's `D_800C8868` in one `la`) |
+  | chunk_71's `MemCopyBack` to the end, chunk_72's start to `GameStateInit` | chunk_71 up to `DbLoad`; chunk_72's `LoadingSpinnerDraw`, `GameInit`, `func_800A1B54` |
+  | chunk_72's `CdReadingBegin` to `func_800A22D8`, and `MemFill` | `func_800A22F8` (`$gp`: `D_800C9F34`) |
+  | chunk_72b, 72c, 73, 74: all | chunk_74's SDF functions are either, but their `"SDF0"` is `.sdata` (0x800C9F38) |
+
+  and the `.data` run and the `.bss` follow those runs in link order, each
+  file's in its order: the rumble's (`gRumblePatterns`; `gRumble*` at
+  0x800D11A8), the frame's (`gDrawBuffer`, `gDrawTime`, `gVSyncHook`: only
+  chunk_52 reads the last three), the game state's (`gCdReading`, the math
+  tables, `gGameStatePtr`, `D_800BC888`, `D_800BC88C`; `gArchive`, the users
+  count `D_800D4790`, `D_800D4798`, `gGameState` at 0x800D4788), the CD
+  reader's (`gCdReadHook`, 0x800D6000), the memory card's (`gCardGameOnly`
+  to `gCardPollFrames`; `gCardRdFd` to `gCardPrefix`, 0x800D6008) and the
+  timer's (`gClockMs` to `D_800BCF54`; `gTimerRefs`, `gTimer`,
+  `D_800D6148`, 0x800D60E0). The files' strings are `.rodata` too (no
+  `-fwritable-strings`: the archive's CRC message, `"\\MR3.DAT;1"`, the
+  memory card's), unlike every `-G8` file's. Each is a source now, built with
+  `-G0` and maspsx_plus.py's `--space-to-bss` (the Makefile's
+  `langimg_G0_FILES`): chunk_44b (the rumble), chunk_52 (the frame; its
+  `-G8` tail is chunk_52a), chunk_71b (the game state: chunk_71's tail and
+  chunk_72's head, one source; it matches with both chunks' flags,
+  `-fno-cse-follow-jumps -fmove-all-movables`), chunk_72d (the CD reader
+  and the archive; `func_800A22F8` and `MemFill` are chunk_72e, `-G8`, as
+  `func_800A22F8` uses `$gp`), chunk_72b/72c/73 (the memory card: one file,
+  three objects for their flags, the data defined by chunk_73) and chunk_74b
+  (the timer, the strings, CRC-32 and the rest of chunk_74; its SDF reader,
+  with `"SDF0"` in `.sdata`, stays chunk_74). `D_800D11CC` (the rumble's)
+  and `D_800D6004` (the CD reader's) only pad their file's `.bss` to 8 and
+  stay placeholders ("Alignment", above).
+- **The game state is large.** `gGameState` (0x800D4898) is one struct of
+  0x1744 bytes (gamestate.h), over `SBSS_MAX`: the "4-byte words many chunks
+  read" (`gGameTrack`, `gGameMode`, `D_800D5F30`, ...) are its fields, read
+  by names of their own (second names now), and its file is `-G0` anyway.
+  `D_800D4790` is its users count (`GameStateInit`'s `++D_800D4790[0] ==
+  1`, the file's static initializer and its last function), `gGameStatePtr`
+  in the same file's `.data` points at it. So nothing in `.bss` needed
+  another rule; `0x800CC030-0x800CC4C0` isn't this file's (it has no `.sbss`
+  at `-G0`): `D_800CC030` is the loading screen's table of 163 pointers
+  into the VRAM bank (`func_800A1B54`), the `-G8` file after it (chunk_72).
 - **File statics over 8 bytes.** GCC writes a static without an
   initializer as `.lcomm`, which maspsx puts in `.bss` over -G: chunk_65's
   CD volume (`gCdVolume`, the sectors read, `gCdPath`), chunk_01b's.
@@ -433,24 +481,8 @@ and `D_800CA94C`, which other chunks read, are four of its words,
 `SECOND_NAME`s), chunk_07c (0x800CA960-0x800CAB68: `gRandomFractionsRefs`,
 `gRandomFractions` on 8).
 
-Not yet, and why:
-
-- the rumble's (0x800D11A8-0x800D11D0): chunk_44's rumble functions
-  (`RumbleInit` to `RumbleUpdate`, between `MotorApplySetup` and the HUD's)
-  would be a `-G0` source of their own, with `gRumblePatterns` from
-  globals.c as its `.data`, which globals.c (one object) can't give up
-  until it's split by file;
-- chunk_72c/73 (one file: their words interleave) and chunk_74 (to
-  0x800D6150): the same, `-G0` sources (chunk_72c and 73 merged), their
-  `.data` out of globals.c;
-- the archive's and the game state's (0x800D4788-0x800D6008: `gArchive`,
-  `D_800D4790`, `gGame*`, `gCdReadHook`): open. They're 4-byte words (and
-  tables) that many chunks read with `lui`, of chunk_71's and chunk_72's
-  tails, the files with their strings in `.rodata`; but the game state's
-  file has per-file `.sdata` (0x800C9D3C-0x800C9F14) and reads
-  `gDbFileName` with `$gp`, so it isn't `-G0`, and its words aren't large
-  or static. `0x800CC030-0x800CC4C0`, after chunk_71's `.sbss`, may be the
-  same file's `.sbss`.
+The game's `.bss` is all from C now (0x800CC4CC-0x800D6150); the
+libraries' follows.
 
 # SCES_030.37's data map
 

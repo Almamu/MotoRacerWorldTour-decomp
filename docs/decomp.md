@@ -239,8 +239,8 @@ subsegment in `config/<target>.yaml` (`[offset, .sdata, chunk_27]`, between
 the disassembled blocks, which are named `sdata_<address>` after where
 they start, segment type `sdata`) links them at the original's address.
 The per-file data is the small data, `.sdata`, from 0x800C46F0 ($gp;
-"Linking"); what comes before it (globals.c, chunk_01b, the PsyQ
-libraries') is `.data`. The chunk's data then has to be exactly the
+"Linking"); what comes before it (chunk_01b, the game's `-G0` files', the
+PsyQ libraries') is `.data`. The chunk's data then has to be exactly the
 original's bytes there, in order. The first was chunk_27's
 (`CModuleMenuStart`'s fourteen strings at 0x800C5994).
 
@@ -250,7 +250,7 @@ original's bytes there, in order. The first was chunk_27's
   in one section, small and large in source order (chunk_14's `"%d KMH"`
   among the longer strings): maspsx_plus.py's `--data-as-sdata`, which
   every game object takes (the Makefile's `langimg_MASPSXFLAGS`; not
-  globals.c and chunk_01b), writes GCC's `.data` as `.sdata`. A named
+  chunk_01b and the `-G0` files), writes GCC's `.data` as `.sdata`. A named
   small variable stays small data for the `$gp` test (subject to
   `--small-externs`), a literal doesn't (the original reaches them with
   `lui`/`addiu`). Not every chunk: chunk_72c
@@ -321,21 +321,14 @@ original's bytes there, in order. The first was chunk_27's
   and so did chunk_38 and chunk_39, one file now), vtables (`#pragma interface`) and
   strings nothing reads stay in the disassembly around it.
 - **The data before the libraries'** (0x800B8734-0x800BCF5C) isn't the
-  chunks' per-file data: it's small and large globals of chunks 01b, 44,
-  52, 71-74 and the math tables, every one initialized (zeros too: GCC 2.x
-  puts those in `.data`), and none of them `$gp`-relative. The CD audio
-  library's own come first (0x800B8744-0x800B8788, defined in
-  lib/cdaudio's chunk_01b, which has no `$gp`, so they're `.data` in
-  order). The rest aren't in the chunks' order (chunk_72's `gCdReading`,
-  the arc cosine and tangent tables, chunk_71's `gGameStatePtr`, then
-  chunks 72, 73, 72b, 73 and 74), so no chunk can own them as its run:
-  they're one object, `src/langimg/globals.c` (a `.data` segment named
-  `globals`, built with `-G0` so the small ones stay `.data`, in source
-  order). The memory card's and the CD audio's files have their strings
-  in `.rodata` (no `-fwritable-strings`) and their globals here, so this
-  may be the `.data` of the files built that way more than one file of
-  globals; until more is known, it's one. Only 0x800B8734's 16 bytes
-  (the libraries') are left before it.
+  chunks' per-file data: it's the `.data` of the files built with `-G0`
+  (no `$gp` in their code, their strings in `.rodata`), in link order: the
+  CD audio library's (lib/cdaudio's chunk_01b), then the game's rumble
+  (chunk_44b), display frame (chunk_52), game state (chunk_71b), memory
+  card (chunk_73) and timer (chunk_74b). Each is built with `-G0` and
+  maspsx_plus.py's `--space-to-bss`, its `.data` a segment of its own
+  (docs/data_map.md, ".bss", has how the files were found). Only
+  0x800B8734's 16 bytes (the libraries') are left before them.
 
 A chunk is an 8 KB split, so one chunk can hold the code of several
 original files, which didn't always declare a global the same way: one
@@ -606,7 +599,7 @@ game does, and the two linkers put it in different places:
   (`SNMAIN.OBJ`, `__SN_ENTRY_POINT`) loads it with `la $gp,
   __psyq_sdata.start` and clears from `__psyq_sbss.start` to
   `__psyq_bss.end`. That gives the original's groups: `.data` 0x800B8734
-  to 0x800C46F0 (the head of `.data`, chunk_01b, globals.c and the PsyQ
+  to 0x800C46F0 (the head of `.data`, chunk_01b, the `-G0` files' and the PsyQ
   libraries' data), `.sdata` 0x800C46F0 to 0x800C9F48 (the per-file data),
   `.sbss` from 0x800C9F48, then `.bss`. Every `$gp`-relative access in the
   game's code has an offset from 0 to 0x7830, never a negative one.
@@ -631,10 +624,10 @@ game does, and the two linkers put it in different places:
   section) would be a relocation overflow from `as`. The base follows the
   data in a shifted link too. (The other way, making `ld`'s rule land on
   0x800C46F0, needs `.data` to end at 0x800BC700, inside `gTanTable`
-  (0x800BA884 to 0x800BC884, `src/langimg/globals.c`): the table cut in
+  (0x800BA884 to 0x800BC884, chunk_71b): the table cut in
   two, a sign the original wasn't laid out that way.)
 - The per-file data is `.sdata`: maspsx_plus.py's `--data-as-sdata` (in
-  `langimg_MASPSXFLAGS` too, but for globals.c and chunk_01b, whose data
+  `langimg_MASPSXFLAGS` too, but for chunk_01b and the `-G0` files, whose data
   comes before `$gp`) writes each file's data, GCC's `.sdata` and `.data`,
   as one `.sdata` section, and splat's segments from 0x800C46F0 are
   `.sdata` (a chunk's) and `sdata` (the disassembly).
@@ -748,7 +741,7 @@ same with `cc1`. Each object's compiler and flags can differ
 | 0x800A7084–0x800B716C | 0x95894     | PsyQ startup code and libraries (`lib_00`–`lib_07`)   |
 | 0x800B716C–0x800B71D8 | 0xA597C     | constructor list (20 static initialisers) and destructor list (8) |
 | 0x800B71D8–0x800B8734 | 0xA59E8     | `.rodata`: strings and jump tables, split by chunk    |
-| 0x800B8734–0x800BCF5C | 0xA6F44     | data: lib/cdaudio's chunk_01b, then `src/langimg/globals.c` |
+| 0x800B8734–0x800BCF5C | 0xA6F44     | data: lib/cdaudio's chunk_01b, then the game's `-G0` files' (chunk_44b, 52, 71b, 73, 74b) |
 | 0x800BCF5C–0x800C46F0 | 0xAB76C     | the PsyQ libraries' data                              |
 | 0x800C46F0–0x800C9F48 | 0xB2F00     | small data (`$gp` = 0x800C46F0)                       |
 | 0x800C9F48–0x800CC4CC | –           | small bss (`.sbss`, cleared by the entry point)       |

@@ -129,6 +129,8 @@ segments:
       - [0x53C04, cpp, chunk_42] # 800653F4
       - [0x55BDC, cpp, chunk_43] # 800673CC
       - [0x57AFC, cpp, chunk_44] # 800692EC
+      - [0x58238, cpp, chunk_44b] # 80069A28: the rumble, a -G0 file (docs/data_map.md, ".bss")
+      - [0x58760, cpp, chunk_44c] # 80069F50: the HUD
       - [0x59BC0, cpp, chunk_45] # 8006B3B0
       - [0x5A3D4, cpp, chunk_45b] # 8006BBC4: -fno-gcse
       - [0x5A588, cpp, chunk_45c] # 8006BD78
@@ -138,7 +140,8 @@ segments:
       - [0x62D20, cpp, chunk_49b] # 80074510: the objects and links, -fno-rerun-cse-after-loop
       - [0x63C50, cpp, chunk_50] # 80075440
       - [0x65BF8, cpp, chunk_51] # 800773E8
-      - [0x67AEC, cpp, chunk_52] # 800792DC
+      - [0x67AEC, cpp, chunk_52] # 800792DC: the display's frame, a -G0 file
+      - [0x682F4, cpp, chunk_52a] # 80079AE4
       - [0x689A8, cpp, chunk_52b] # 8007A198: the mesh drawers, -fmove-all-movables
       - [0x69BD0, cpp, chunk_53] # 8007B3C0
       - [0x6B940, cpp, chunk_54] # 8007D130: the drawing loops, -fmove-all-movables
@@ -163,11 +166,15 @@ segments:
       - [0x8998C, cpp, chunk_69] # 8009B17C
       - [0x8B8F4, cpp, chunk_70] # 8009D0E4
       - [0x8D990, cpp, chunk_71] # 8009F180
-      - [0x8F920, cpp, chunk_72] # 800A1110
+      - [0x8ED68, cpp, chunk_71b] # 800A0558: the game state and the game's globals, a -G0 file (chunk_71's tail and chunk_72's head)
+      - [0x8FE5C, cpp, chunk_72] # 800A164C: the loading screen and the start-up
+      - [0x903E0, cpp, chunk_72d] # 800A1BD0: the CD reader and the archive, a -G0 file
+      - [0x90B08, cpp, chunk_72e] # 800A22F8
       - [0x90B90, cpp, chunk_72b] # 800A2380: a character's glyph, -fmove-all-movables -fno-cse-follow-jumps -fno-cse-skip-blocks
       - [0x90CA0, cpp, chunk_72c] # 800A2490
       - [0x91AB0, cpp, chunk_73] # 800A32A0
-      - [0x93D00, cpp, chunk_74] # 800A54F0
+      - [0x93D00, cpp, chunk_74] # 800A54F0: SDF files
+      - [0x93FF4, cpp, chunk_74b] # 800A57E4: the timer, strings, CRC-32 and more, -G0
       - [0x95894, c, lib_00] # 800A7084
       - [0x978F4, c, lib_01] # 800A90E4
       - [0x998B4, c, lib_02] # 800AB0A4
@@ -209,8 +216,8 @@ segments:
       - [0xA6154, .rodata, chunk_67] # 800B7944
       - [0xA61A0, .rodata, chunk_69] # 800B7990
       - [0xA61B4, .rodata, chunk_70] # 800B79A4
-      - [0xA6318, .rodata, chunk_71] # 800B7B08
-      - [0xA6330, .rodata, chunk_72] # 800B7B20
+      - [0xA6318, .rodata, chunk_71b] # 800B7B08
+      - [0xA6330, .rodata, chunk_72d] # 800B7B20
       - [0xA6358, .rodata, chunk_72b] # 800B7B48
       - [0xA6370, .rodata, chunk_72c] # 800B7B60
       - [0xA63AC, .rodata, chunk_73] # 800B7B9C
@@ -223,7 +230,12 @@ segments:
       - [0xA6E54, .rodata, lib_07] # 800B8644
       - [0xA6F44, data, data] # 800B8734
       - [0xA6F54, .data, chunk_01b] # 800B8744: the CD audio library's
-      - [0xA6F98, .data, globals] # 800B8788: globals of many chunks (src/langimg/globals.c)
+      # the -G0 files' .data, in link order (docs/data_map.md, ".bss")
+      - [0xA6F98, .data, chunk_44b] # 800B8788: the rumble's patterns
+      - [0xA7078, .data, chunk_52] # 800B8868: the display's frame
+      - [0xA708C, .data, chunk_71b] # 800B887C: gCdReading, the math tables, gGameStatePtr
+      - [0xAB0A8, .data, chunk_73] # 800BC898: the memory card's
+      - [0xAB148, .data, chunk_74b] # 800BC938: the timer's, gCaseFold, the CRC table...
       # the PsyQ libraries', but the developers' pad layer's (lib/psyq/langimg/input:
       # its first object's in lib_03, its second's in lib_04, libcard's between)
       - [0xAB76C, data, data_800BCF5C] # 800BCF5C
@@ -308,10 +320,14 @@ segments:
       # .bss: the CD audio library's (chunk_01b, linked early), the game's, the libraries'
       - { start: 0xB8758, type: .bss, vram: 0x800CC4CC, name: chunk_01b }
       - { start: 0xB8758, type: .bss, vram: 0x800CC698, name: chunk_07c }
-      - { start: 0xB8758, type: bss, vram: 0x800D11A8, name: bss_800D11A8 }
+      - { start: 0xB8758, type: .bss, vram: 0x800D11A8, name: chunk_44b }
       - { start: 0xB8758, type: .bss, vram: 0x800D11D0, name: chunk_46 }
       - { start: 0xB8758, type: .bss, vram: 0x800D2ED0, name: chunk_65 }
-      - { start: 0xB8758, type: bss, vram: 0x800D4788, name: bss_800D4788 }
+      - { start: 0xB8758, type: .bss, vram: 0x800D4788, name: chunk_71b }
+      - { start: 0xB8758, type: .bss, vram: 0x800D6000, name: chunk_72d }
+      - { start: 0xB8758, type: .bss, vram: 0x800D6008, name: chunk_73 }
+      - { start: 0xB8758, type: .bss, vram: 0x800D60E0, name: chunk_74b }
+      - { start: 0xB8758, type: bss, vram: 0x800D6150, name: bss_800D6150 }
       # the developers' pad layer's (lib_03, lib_04: lib/psyq/langimg/input), the
       # heap's (lib_07, lib/psyq/src/heap)
       - { start: 0xB8758, type: .bss, vram: 0x800DE2F8, name: lib_03 }
