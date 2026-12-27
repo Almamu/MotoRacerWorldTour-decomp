@@ -16,6 +16,7 @@
 #include "langimg/gamestate.h"
 #include "langimg/cobjet.h"
 #include "langimg/vtable.h"
+#include "mulshift.h"
 
 /* The game's code built with GCC 2.91.66: the race's cameras
  * (docs/matching/issue-31-langimg-chunk30.md). */
@@ -111,7 +112,7 @@ void func_8004D734(CModuleMr3 *o, int i);
 void func_8004E99C(CModuleMr3 *o, int i);
 void CockpitPlaceCamera(void *v, RaceEntry *b, Cam30 *c);
 // chunk_31's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
-void MatRotationSV_31(MATRIX *m, short *a);
+void MatRotationSV_31_30(MATRIX *m, short *a) asm("MatRotationSV_31");
 void func_80078458(Cam30 *c, Vector3 *at);
 
 void func_8004D560(CModuleMr3 *o, int i);
@@ -960,7 +961,7 @@ static inline void SetSv30(SVECTOR *v, int x, int y, int z) {
 // use of the matrix's address is an inline's and is built fresh at each call (addiu $a0, $sp,
 // 0xA0), as the original's; a direct call made it one pseudo kept in a saved register (D80b)
 static inline void Rot30(MATRIX *m, SVECTOR *a) {
-    MatRotationSV_31(m, &a->vx);
+    MatRotationSV_31_30(m, &a->vx);
     m->t[0] = m->t[1] = m->t[2] = 0;
 }
 // Apply30 with the translation taken from m inside: &m->t is formed after VecRotate, just before
@@ -991,7 +992,7 @@ extern int D_800D49A4;
 extern int D_800CB2F0;
 int func_8006BBC4(Cam30::AnimChan30 *c, int dt);
 void func_8006BB9C(Cam30::AnimChan30 *c, int v);
-int func_8004FE38(void *a, Cam30 *c, void *p);
+int func_8004FE38_30(void *a, Cam30 *c, void *p) asm("func_8004FE38");
 }
 
 // v kept between lo and hi
@@ -1472,14 +1473,14 @@ void func_8004D734(CModuleMr3 *const o, int i) {
                 if (kind != 3) {
                     p128 = &c->m_128;
                     if (bk->m_189) {
-                        func_8004FE38(&D_800CB2F0, c, bk->m_2C4);
+                        func_8004FE38_30(&D_800CB2F0, c, bk->m_2C4);
                         p128->vx = p128->vy = p128->vz = 0;
                     } else {
                         Vector3 e;
 
                         VecAdd(p104, p128);
                         e = c->m_F8;
-                        if (func_8004FE38(&D_800CB2F0, c, BIKE30(bk)->m_220)) {
+                        if (func_8004FE38_30(&D_800CB2F0, c, BIKE30(bk)->m_220)) {
                             Vector3 dd, r, q, p;
                             // The three addresses set before the first call (the original's
                             // $s1, $s2, $s0): block locals that keep p128 off $s0-$s2, so it
@@ -1529,13 +1530,13 @@ static inline void Turn2_30(Cam30 *p, MATRIX *in, MATRIX *o1, MATRIX *out) {
     SVECTOR s2;
 
     SetSv30(&s1, 0, p->m_144, 0);
-    MatRotationSV_31(&r1, &s1.vx);
+    MatRotationSV_31_30(&r1, &s1.vx);
     r1.t[0] = r1.t[1] = r1.t[2] = 0;
     MatMul(in, &r1, o1);
     VecRotateGte((Vector3 *)r1.t, (Vector3 *)o1->t);
     VecAdd(MatTrans30(o1), MatTrans30(in));
     SetSv30(&s2, p->m_140, 0, 0);
-    MatRotationSV_31(&r2, &s2.vx);
+    MatRotationSV_31_30(&r2, &s2.vx);
     r2.t[0] = r2.t[1] = r2.t[2] = 0;
     MatMul(o1, &r2, out);
     VecRotateGte((Vector3 *)r2.t, (Vector3 *)out->t);
@@ -1868,4 +1869,337 @@ extern "C" {
 int D_800CB2F0_def asm("D_800CB2F0");
 int D_800CB2F4_def asm("D_800CB2F4");
 char D_800CB2F8_def[0x70] asm("D_800CB2F8");
+}
+
+/* chunk_31's head, to MatRotationSV_31, this file's deferred inline (docs/source_files.md) */
+
+/* A bike's state, the race's bikes (docs/matching/issue-32-langimg-chunk31.md) */
+
+extern "C" {
+// Four shorts, 2-aligned
+struct SVec31 {
+    short x;
+    short y;
+    short z;
+    short pad;
+};
+// A vtable's entry
+struct VtEntry31 {
+    short m_delta;
+    short m_index;
+    void *m_func;
+};
+// A bike's model, an object with a virtual destructor (its vtable at 0x50)
+struct Def31 {
+    u8 m_00[4];
+    int m_04;
+    u8 m_08[0x3C];
+    u8 m_44;
+    u8 m_45[0xB];
+    VtEntry31 *m_50;
+    u8 m_54[0x10];
+    Vector3 m_64;
+    SVec31 m_70;
+    u8 m_78[0x1A8];
+    void *m_220[5];
+};
+// A virtual destructor called with 3 (destroy and free)
+// A matrix: 3x3 shorts and a translation
+// A bike, 0x568 bytes
+// The race's lap data
+// The track: its segments' starts and lengths
+// A segment
+// What moves along it
+Def31 *MotoHumainInit(void *p) __asm__("__16CobjetMotoHumain"); // bike.h's, on this chunk's type
+void *func_8001A62C(void *p);
+// CName::Set(const char *)
+// The menu-like object of func_8004F76C
+struct Two31 {
+    u8 m_00[0xBC];
+    int m_BC[2];
+    u8 m_C4[0x3C4];
+    int m_488[2];
+    u8 m_490[0xC];
+    u8 m_49C[2][0x184];
+};
+// An entry of D_800C9EE0's table
+struct Ent31 {
+    int m_00;
+    u8 m_04[4];
+    u8 m_08[0xC];
+};
+extern int D_800C8868;
+extern Ent31 *D_800C9EE0;
+extern int gGamePoints; // a table of 5
+int func_80050EBC(int k);
+void func_8004F828(int a, int b);
+void func_8004FE38(void *a, u8 *b, int c);
+// this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
+void MatRotationSV_31(void *a, short *v);
+void func_800788D8(Camera *p);
+void func_8007857C(Camera *p);
+int func_80050EBC(int k);
+void func_8004F6C8(Two31 *o, Camera *p, void *m);
+void func_8004F76C(Two31 *o);
+// Eight bytes a bike
+// Both named for their fifth entry (the bikes are walked from the last)
+struct Wk31;
+int func_8004F908(void *o, Vector3 *v, struct Wk31 *c, Vector3 *n);
+// A model's animation: its channels (0x80 bytes each)
+// A bike's model and its box
+extern short
+    D_800C6724; // the channels at the box's corners (eight; a scalar for its address in one register)
+int func_8004F83C(void *o, Vector3 *v, int c);
+}
+
+// A matrix's translation set, all three loads first
+static inline void SetTrans31(MATRIX *m, Vector3 *v) {
+    int x = v->vx;
+    int y = v->vy;
+    int z = v->vz;
+
+    m->t[0] = x;
+    m->t[1] = y;
+    m->t[2] = z;
+}
+
+static inline void VecCopyL31(Vector3 *d, Vector3 *s) {
+    int x = s->vx;
+    int y = s->vy;
+    int z = s->vz;
+
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
+}
+
+/* A matrix from p's rotation and position, passed to FrustumTransform. */
+void func_8004F6C8(Two31 *o, Camera *p, void *m) {
+    MATRIX t;
+
+    func_800788D8(p);
+    func_8007857C(p);
+    t = p->m_20;
+    SetTrans31(&t, &p->m_pos);
+    FrustumTransform((Frustum *)m, &t);
+}
+
+void func_8004F76C(Two31 *o) {
+    int i = 0;
+    u8 *m = o->m_49C[0];
+    int *id = o->m_BC;
+    int *f = o->m_488;
+
+    for (; i < 2; i++) {
+        if (*f & 1) {
+            DisplayVtEntry *e = &gDisplay->m_vt[14];
+            Screen *g = ((Screen * (*)(void *, int)) e->m_func)((char *)gDisplay + e->m_delta, *id);
+
+            if (g->m_camera) {
+                func_8004F6C8(o, g->m_camera, m);
+            }
+        }
+        m += 0x184;
+        id++;
+        f++;
+    }
+}
+
+void func_8004F828(int a, int b) {
+    D_800C8868 = b + 0x40;
+}
+
+/* v moved by func_8004F908; when it hit (bit 1), pushed back out along the normal, flat. */
+int func_8004F83C(void *o, Vector3 *v, int c) {
+    Vector3 d;
+    Vector3 n;
+    Vector3 a;
+    Vector3 b;
+    Vector3 *pn = &n;
+    Vector3 *pa;
+    Vector3 *pb;
+    int r;
+
+    d = *v;
+    r = func_8004F908(o, &d, (Wk31 *)c, pn);
+    if (r & 2) {
+        VecSub(&d, v);
+        pa = &a;
+        pb = &b;
+        VecMulToK(pb, VecDotFix(&d, pn), pn);
+        VecDivTo(pa, pb, 0x1000);
+        a.vy = 0;
+        VecAdd(v, pa);
+    }
+    return r;
+}
+
+// A walker on the floor's grids (chunk_04's Walk04): its cell, and where it is
+struct Wk31 {
+    char *m_00;
+    int m_04;
+    Vector3 m_08;
+    Vector3 m_14; // the cell's side plane hit
+
+    Wk31() asm("func_8001A62C");
+    // _._4Wk31, func_8001A63C (its second name, below): with an asm label GCC 2.91 drops the
+    // destructor's calls from an array's cleanup loop
+    ~Wk31();
+};
+SECOND_NAME("_._4Wk31", "func_8001A63C");
+// A point, with an empty constructor
+struct P31 {
+    Vector3 v;
+
+    P31() {
+    }
+};
+extern "C" {
+// The five probes' offsets, in 256ths: x, y and z by 3 bytes
+extern signed char D_800C66EC[], D_800C66ED, D_800C66EE[];
+// The race kinds' flags, by track: const (its reads are unchanging, so sched2 may move them
+// over stores), small so its address is one la
+extern const signed char D_800C66FC_s[4] asm("D_800C66FC");
+// The x and z offsets again, const (their reads unchanging), for the second loop
+extern const signed char D_800C66EC_c[] asm("D_800C66EC");
+extern const signed char D_800C66EE_c[] asm("D_800C66EE");
+/* The start of the file's .data (0x800C66EC): the probes' offsets (one array,
+ * D_800C66ED and D_800C66EE second names), the race kinds' flags and a level
+ * pointer chunk_27, 28, 36c, 69 and 71 read */
+signed char D_800C66EC_def[16] asm("D_800C66EC") = {0, -11, 0, 8,  0, 8, -8, 0,
+                                                    8, -8,  0, -8, 8, 0, -8, 0};
+SECOND_NAME("D_800C66ED", "D_800C66EC + 1");
+SECOND_NAME("D_800C66EE", "D_800C66EC + 2");
+signed char D_800C66FC_def[20] asm("D_800C66FC") = {0, 0, 0, 0, 1, 1, 0, 1, 1, 1,
+                                                    1, 1, 1, 1, 1, 1, 1, 1, 0, 0};
+int D_800C6710 = 0;
+extern int gGameTrack;
+int CollPosMove(Wk31 *w, Vector3 *v);
+int CollFaceHeight(char *g, Vector3 *v, int a);
+void func_80096E28(void *e, Vector3 *out, int shift);
+// VecSubTo (a - b) as this function saw it: returning nothing
+void VecSubTo31(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
+}
+
+static inline void WkCopy31(Wk31 *d, Wk31 *s) {
+    d->m_00 = s->m_00;
+    d->m_04 = s->m_04;
+    VecCopyL31(&d->m_08, &s->m_08);
+    VecCopyL31(&d->m_14, &s->m_14);
+}
+
+/* v kept on the floor: five probes around it walked to their cells; bit 0 when the centre one
+ * is under the floor (v raised to it), bit 1 when a side one hit a wall (v moved to the nearest,
+ * n its plane). What makes it match: the race kind's flag read from a const array (an unchanging
+ * read, which sched2 lifts over the spill stores), VecSubTo declared void (its v0 set no longer
+ * blocks d.vz's register), D_800C66ED and the flags declared small (their addresses whole in one
+ * register), the walkers' array a class with its constructor and destructor (the loops are
+ * GCC's), the copies field by field (a block move takes $t7-$t9 as spill registers, the original
+ * reloads everything through $t6), the constant 1 tested (a pseudo that reload rematerialises),
+ * separate counters for the loops, min and found declared in the second's block, the tables
+ * through pointers. The second loop reads the x and z offsets from const aliases of the tables
+ * (unchanging reads: sched2 may move the byte loads over d's and found's stores, which a read
+ * through a pointer conflicts with) and its own pointers to them, set from the same aliases (the
+ * same symbol name, so CSE gives the loop's givs the pointers as their base) and, like the first
+ * loop's px and pz, kept live past it by KEEP_LIVE_G: spilled pseudos set to a symbol, which
+ * reload rematerialises through $t6 for the givs as the original does. */
+int func_8004F908(void *o, Vector3 *v, Wk31 *c, Vector3 *n) {
+    int hit[5];
+    P31 pos[5];
+    Wk31 w[5];
+    Vector3 best;
+    Vector3 d;
+    Vector3 t;
+    int on;
+    int r;
+    int i;
+    int y;
+    int one;
+    signed char *px;
+    signed char *py;
+    signed char *pz;
+    int j;
+
+    px = D_800C66EC;
+    py = &D_800C66ED;
+    pz = D_800C66EE;
+    r = 0;
+    one = 1;
+    on = D_800C66FC_s[gGameTrack];
+    for (i = 0; i < 5; i++) {
+        int k;
+
+        VecCopyL31(&pos[i].v, v);
+        pos[i].v.vx += px[i * 3] << 8;
+        pos[i].v.vy += py[i * 3] << 8;
+        pos[i].v.vz += pz[i * 3] << 8;
+        WkCopy31(&w[i], c);
+        k = CollPosMove(&w[i], &pos[i].v);
+        hit[i] = k >= 0;
+        if (k >= 0) {
+            func_80096E28(w[i].m_00 + (k * 4 + 0x1C), &w[i].m_14, 12);
+        }
+    }
+    if (one) {
+        int h;
+
+        y = pos[0].v.vy;
+        h = CollFaceHeight(w[0].m_00, &w[0].m_08, 0);
+        if (y < h) {
+            r = 1;
+            v->vy += h - y;
+        }
+    }
+
+    if (on) {
+        u32 min;
+        int found;
+        signed char *qz;
+        signed char *qx;
+
+        qz = (signed char *)D_800C66EE_c;
+        qx = (signed char *)D_800C66EC_c;
+        min = -1;
+        found = 0;
+        for (j = 1; j < 5; j++) {
+            if (hit[j]) {
+                u32 l;
+                signed char ox = D_800C66EC_c[j * 3];
+                signed char oz = D_800C66EE_c[j * 3];
+
+                found = 1;
+                d.vx = w[j].m_08.vx - (ox << 8);
+                d.vy = v->vy;
+                d.vz = w[j].m_08.vz - (oz << 8);
+                VecSubTo31(&t, &d, &c->m_08);
+                l = VecLength64(&t);
+                if (l < min) {
+                    min = l;
+                    VecCopyL31(&best, &d);
+                    if (n) {
+                        VecCopyL31(n, &w[j].m_14);
+                    }
+                }
+            }
+        }
+        // The four table pointers live up to here, without a load (see above)
+        KEEP_LIVE_G(pz);
+        KEEP_LIVE_G(qz);
+        KEEP_LIVE_G(qx);
+        KEEP_LIVE_G(px);
+        if (found) {
+            r |= 2;
+            v->vx = best.vx;
+            v->vz = best.vz;
+        }
+    }
+    return r;
+}
+
+void func_8004FE38(void *a, u8 *b, int c) {
+    func_8004F83C(a, (Vector3 *)(b + 0xF8), c);
+}
+
+void MatRotationSV_31(void *a, short *v) {
+    MatRotation(a, v[0], v[1], v[2]);
 }

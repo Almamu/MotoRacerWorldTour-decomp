@@ -88,19 +88,14 @@ segments:
       - [0xDFF4, cpp, chunk_07] # 8001F7E4
       - [0xF458, cpp, chunk_07b] # 80020C48: SkidMarksDrawSeen, split addresses
       - [0xF8C0, cpp, chunk_07c] # 800210B0
-      - [0xF964, cpp, chunk_08] # 80021154
-      - [0x11F00, cpp, chunk_09] # 800236F0
-      - [0x13E24, cpp, chunk_10] # 80025614
-      - [0x15E24, cpp, chunk_11] # 80027614
-      - [0x17FC4, cpp, chunk_12] # 800297B4
-      - [0x1814C, cpp, chunk_12b] # 8002993C: the bike's drag, -fno-gcse
-      - [0x18A70, cpp, chunk_12c] # 8002A260
-      - [0x1A010, cpp, chunk_13] # 8002B800
-      - [0x1BF10, cpp, chunk_14] # 8002D700
-      - [0x1DCF4, cpp, chunk_15] # 8002F4E4
-      - [0x1FD10, cpp, chunk_16] # 80031500
-      - [0x21F30, cpp, chunk_17] # 80033720
-      - [0x23D28, cpp, chunk_18] # 80035518
+      - [0xF964, cpp, chunk_08] # 80021154: the rider's animation, to MatRotationSV_08 and PosFromVec_08 (deferred inlines)
+      - [0x11530, cpp, chunk_08b] # 80022D20: vectors and the motor (chunk_08's tail): the bike file's head or a file of its own
+      - [0x11F00, cpp, chunk_09] # 800236F0: the bike (CobjetMotoHumain): chunk_09 to chunk_12
+      - [0x1814C, cpp, chunk_12b] # 8002993C: the bike's drag, -fno-gcse (the bike file's)
+      - [0x18A70, cpp, chunk_12c] # 8002A260: the bike file's end: chunk_12c to chunk_17's head (MatRotationSV_17)
+      - [0x2255C, cpp, cockpit] # 80033D4C: the cockpit (chunk_17's middle, to MatRotationSV_17b)
+      - [0x23248, cpp, chunk_17b] # 80034A38: the track's visibility, crashed bodies (chunk_17's tail) and chunk_18's head, to MatRotationSV_18
+      - [0x25B28, cpp, chunk_18] # 80037318
       - [0x25E3C, cpp, chunk_19] # 8003762C
       - [0x27CE8, cpp, chunk_20] # 800394D8
       - [0x29E10, cpp, chunk_21] # 8003B600
@@ -114,8 +109,8 @@ segments:
       - [0x3792C, cpp, chunk_27b] # 8004911C: unsplit addresses
       - [0x37F1C, cpp, chunk_28] # 8004970C: CModuleMr3's file's end, its static initializer
       - [0x383AC, cpp, chunk_29] # 80049B9C: chunk_28's tail and chunk_29's head (one file)
-      - [0x3A9CC, cpp, chunk_30] # 8004C1BC: chunk_29's tail and chunk_30 (one file)
-      - [0x3DED8, cpp, chunk_31] # 8004F6C8
+      - [0x3A9CC, cpp, chunk_30] # 8004C1BC: chunk_29's tail, chunk_30 and chunk_31's head (one file)
+      - [0x3E698, cpp, chunk_31] # 8004FE88: from func_8004FE88 (its head is chunk_30's file's end)
       - [0x3FD04, cpp, chunk_32] # 800514F4
       - [0x41F04, cpp, chunk_33] # 800536F4
       - [0x43CF0, cpp, chunk_34] # 800554E0
@@ -181,7 +176,7 @@ segments:
       # .rodata, each piece with the chunk whose functions use it
       - [0xA59E8, .rodata, chunk_01b] # 800B71D8
       - [0xA5AA8, .rodata, chunk_03] # 800B7298
-      - [0xA5AE8, .rodata, chunk_15] # 800B72D8
+      - [0xA5AE8, .rodata, chunk_12c] # 800B72D8
       - [0xA5B00, .rodata, chunk_19] # 800B72F0
       - [0xA5B18, .rodata, chunk_20] # 800B7308
       - [0xA5BD8, .rodata, chunk_21] # 800B73C8
@@ -241,9 +236,9 @@ segments:
       - [0xB3198, .sdata, chunk_03] # 800C4988
       - [0xB319C, .sdata, chunk_04] # 800C498C
       - [0xB31A4, .sdata, chunk_06] # 800C4994
-      - [0xB3528, .sdata, chunk_11] # 800C4D18
-      - [0xB355C, .sdata, chunk_14] # 800C4D4C
-      - [0xB3588, .sdata, chunk_17] # 800C4D78
+      - [0xB3528, .sdata, chunk_09] # 800C4D18
+      - [0xB355C, .sdata, chunk_12c] # 800C4D4C
+      - [0xB3588, .sdata, cockpit] # 800C4D78
       - [0xB358C, .sdata, chunk_19] # 800C4D7C
       - [0xB3598, .sdata, chunk_21] # 800C4D88
       - [0xB3624, .sdata, chunk_22] # 800C4E14
@@ -255,7 +250,8 @@ segments:
       - [0xB4628, .sdata, chunk_28] # 800C5E18
       - [0xB4738, .sdata, chunk_29] # 800C5F28
       - [0xB4D28, .sdata, chunk_30] # 800C6518
-      - [0xB4EFC, .sdata, chunk_31] # 800C66EC
+      - [0xB4EFC, .sdata, chunk_30] # 800C66EC: the old chunk_31 head's data
+      - [0xB4F24, .sdata, chunk_31] # 800C6714
       - [0xB4F6C, .sdata, chunk_32] # 800C675C
       - [0xB4F80, .sdata, chunk_33] # 800C6770
       - [0xB5028, .sdata, chunk_34] # 800C6818
