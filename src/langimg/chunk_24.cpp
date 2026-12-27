@@ -860,7 +860,7 @@ void GameMenuFillChamp(CModuleGameMenu *o, Race *r, ScenePage *d);
 void GameMenuOpenPage(CModuleGameMenu *o, char *name, int idx);
 void GameMenuOpenMenu(CModuleGameMenu *o, char *name, int idx);
 void GameMenuShowCaption(CModuleGameMenu *o, char *name, int x, int y, int e, int force, int g);
-int func_80043150(const void *a, const void *b);
+int GameMenuCompareTotals(const void *a, const void *b);
 }
 
 int CModuleGameMenuAttach(void) {
@@ -1456,7 +1456,8 @@ void GameMenuShowCaption(CModuleGameMenu *o, char *name, int x, int y, int e, in
     o->m_158 = g;
 }
 
-int func_80043150(const void *a, const void *b) {
+// qsort's comparison of two riders' words, (total time << 8) | index (GameMenuFillResultPages)
+int GameMenuCompareTotals(const void *a, const void *b) {
     return (*(int *)a & ~7) - (*(int *)b & ~7);
 }
 
@@ -1474,7 +1475,7 @@ extern int gCModuleKeepVtableS __asm__("gCModuleKeepVtable");
 void __builtin_delete(void *p);
 void CobjetAnglesClear(void);
 
-int func_80044CBC(void);
+int CModuleGameMenuEntry13(void);
 }
 
 // The five globals set from the object's copies
@@ -1568,7 +1569,6 @@ int strcmp(const char *a, const char *b);
 char *strcpy(char *d, const char *s);
 int sprintf(char *buf, const char *fmt, ...);
 void qsort(void *b, int n, int size, int (*cmp)(const void *, const void *));
-int func_80043150(const void *a, const void *b);
 void GameMenuFillResultPages(CModuleGameMenu *o, Run25 *r);
 }
 
@@ -1796,7 +1796,7 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Run25 *r) {
             }
         }
         if (n >= 2) {
-            qsort(list, n, 4, func_80043150);
+            qsort(list, n, 4, GameMenuCompareTotals);
         }
         if (n > 0) {
             for (i = 0; i < n; i++) {
@@ -2212,7 +2212,8 @@ found:
     return e - 1;
 }
 
-int func_80044CBC(void) {
+// CModule's entry 13 (CModuleEntry13, 0), 1 for the game menu
+int CModuleGameMenuEntry13(void) {
     return 1;
 }
 
@@ -2301,7 +2302,7 @@ ModuleVtEntry gCModuleGameMenuVtable[26] = {
     VT24(CModuleEntry10),
     VT24(CModuleEntry11),
     VT24(CModuleEntry12),
-    VT24(func_80044CBC),
+    VT24(CModuleGameMenuEntry13),
     VT24(CModuleEntry14),
     VT24(CModuleEntry15),
     VT24(CModuleEntry16),
