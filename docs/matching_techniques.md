@@ -3480,7 +3480,7 @@ the pointer first whichever way it's written (`i * 44 + p` too), and
 the `addu`'s result takes the first operand's register when both die
 there. When the original adds into the index's register (`addu $v0,
 $v0, $a1`, the base in `$a1`), cast the pointer to an integer and write
-the index first: `(u16 *)(e->unkE * 44 + (int)D_800C4744 + 4)`
+the index first: `(u16 *)(e->unkE * sizeof(SndNote) + (int)gSndNotes + 4)`
 (`lib/sound` chunk_01's `func_80013764`, 3 off to matching).
 The other way round, an array index of 32-byte records (`row[pt]`, the
 `sll` by 5 then the `addu`) puts the shifted index first; where the

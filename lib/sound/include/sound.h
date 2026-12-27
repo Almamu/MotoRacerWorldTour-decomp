@@ -193,6 +193,21 @@ typedef struct {
     u8 unk2[0xE];
 } DirRecord;
 
+/* A note of the bank (44 bytes, gSndNotes): a tone of the VAB, and the
+ * next note of its sound */
+typedef struct {
+    u8 prog; /* its VAB program */
+    u8 unk1;
+    u8 tone;     /* and the tone in it */
+    u8 next;     /* the sound's next note, in notes from this one; 0xFF ends it */
+    u16 flags;   /* 1 keyed off with the one before, 0x10 looped, 0x100 stereo,
+                    0x200 not panned (in 3D) */
+    u16 loop;    /* where the loop starts, in 16-byte blocks */
+    u16 length;  /* func_80012FEC: its length, by its tone's rate */
+    short start; /* where it starts, in 16-byte blocks; -1 at the sample's start */
+    char name[0x20];
+} SndNote;
+
 /* The bank file starts with it; its pointers are offsets in the file
  * until func_80011E44 relocates them. */
 typedef struct {
@@ -200,7 +215,7 @@ typedef struct {
     u8 unk1[3];
     u32 count; /* entries */
     int nNames;
-    u8 *notes; /* 44 bytes each (D_800C4744) */
+    SndNote *notes; /* gSndNotes */
     DirEntry *entries;
     DirName *names;
     u8 *records; /* a VAB header, then a DirRecord per name */
@@ -321,9 +336,9 @@ extern int D_800C4714;
 extern int D_800C4718;
 extern int D_800C471C;
 extern int D_800C4720;
-extern Dir *D_800C472C; /* the sound bank's directory */
-extern u8 *D_800C4744;  /* the bank's note records, 44 bytes each */
-extern u8 *D_800C4728;
+extern Dir *D_800C472C;     /* the sound bank's directory */
+extern SndNote *gSndNotes;  /* the bank's notes */
+extern SndNote *D_800C4728; /* the same, never read */
 
 /* A voice's bookkeeping. The loops over the voices only compile like the
  * original's through this form, (&D_800C9F70[i])->field; with
@@ -336,7 +351,7 @@ extern u8 *D_800C4728;
 
 void func_80011820(int unused, s8 left, s8 right);
 void func_8001184C(void);
-u16 func_80011898(u8 *note);
+u16 func_80011898(SndNote *note);
 void func_800118C4(int reserved);
 int func_80011924(int voice);
 int func_80011BA4(void);
@@ -352,7 +367,7 @@ void func_80011D10(void);
 int func_80011FCC(const char *name, DirEntry *entry);
 int func_80012080(const char *name);
 void func_80012120(const char *name, int value);
-int func_800121F4(u8 *note, int level);
+int func_800121F4(SndNote *note, int level);
 u32 func_80012FEC(int first);
 int func_80013108(int a);
 int func_800133A0(int id);
@@ -361,12 +376,12 @@ void func_8001280C(SndVector *a, SndVector *b, int angle, int *out);
 void func_80013450(SndListener *l, SndVector *a, SndVector *b, SndVector *c, SndVector *d);
 u8 func_800128E8(int dist);
 /* Starts a voice for a note; its number goes in sv->voice */
-s8 func_80012504(SlotVoice *sv, u8 *note, int pitch, int left, int right);
-int func_8001295C(u8 *note, int vol, int pitch, SlotVoice *sv);
-int func_80012AF0(u8 *note, int vol, int pitch, int *place, SlotVoice *sv);
+s8 func_80012504(SlotVoice *sv, SndNote *note, int pitch, int left, int right);
+int func_8001295C(SndNote *note, int vol, int pitch, SlotVoice *sv);
+int func_80012AF0(SndNote *note, int vol, int pitch, int *place, SlotVoice *sv);
 int func_80012C18(u32 handle, int vol, int pitch, SndVector *from, SndVector *at, int angle,
                   int unkA, int flag);
-int func_80012A88(u8 *note, int vol, int pan, int c, SlotVoice *d);
+int func_80012A88(SndNote *note, int vol, int pan, int c, SlotVoice *d);
 int func_80012D38(u32 handle, int vol, int pan, int pitch, int unkA);
 int func_80012F7C(void);
 void func_800121C0(int mode);

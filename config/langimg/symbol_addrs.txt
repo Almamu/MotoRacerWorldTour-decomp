@@ -2188,3 +2188,6 @@ SndWorldRestart = 0x80014B18; // type:func
 SndWorldStop = 0x80014B74; // type:func
 SndWorldNoteName = 0x80014BB0; // type:func
 SndWorldNoteLength = 0x80014C70; // type:func
+
+// The sound engine's bank (lib/sound chunk_00): its notes (SndNote)
+gSndNotes = 0x800C4744;

@@ -17,7 +17,7 @@ at 0x80014CB8 (docs/libraries.md):
 1. **The compiler.** `SndWorldInit` (sets a world up) matches with
    2.91.66 and is 30 instructions off with 2.95.2.
 2. **No `$gp`.** The functions read the sound engine's small globals
-   (`D_800C4744`, `D_800C473D`) with `lui` + `lw`, where the engine itself
+   (`gSndNotes`, `D_800C473D`) with `lui` + `lw`, where the engine itself
    uses `%gp_rel`: this file was built with `-G0`. `func_80014C24`
    matched once compiled with `--cflags=-G0`.
 3. **Two files.** From `func_80014CB8` on, the code has `lui` in branch
@@ -140,7 +140,7 @@ A small CD player: a state (`D_800B8744`: 9 start, 11 playing, 10/13 fade,
 
 - **`func_80013764`** (group D1), 3 off to matching: the note's flags
   cleared at the end (`*nf = f & ~0xC00`) through `(u16 *)(e->unkE * 44
-  + (int)D_800C4744 + 4)`. As a pointer sum, `D_800C4744 + e->unkE *
+  + (int)gSndNotes + 4)`. As a pointer sum, `gSndNotes + e->unkE *
   44`, C puts the pointer first whichever way it's written, and the
   `addu` took the base's register for its result
   (`addu $a1, $a1, $v0`); with integers the index stays first and
