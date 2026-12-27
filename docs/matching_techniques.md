@@ -113,7 +113,7 @@ settings
 | `src/langimg` chunk_04, chunk_05 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=` |
 | `src/langimg` chunk_23 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks` |
 | `src/langimg` chunk_45, chunk_45c (2.91.66 code); chunk_45b with `-fno-gcse` | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` (eleven) |
-| `src/langimg` chunk_06, chunk_07 (the particles' file: the old chunk_06's tail, chunk_07, 07b and 07c), chunk_08b, chunk_09 and chunk_12c (the bike file; chunk_12b with `-fno-gcse` too), cockpit, chunk_17b, chunk_18, chunk_19, chunk_20, chunk_21, chunk_22, chunk_22b, chunk_24 (with chunk_23's `--small-externs=D_800CABB7,D_800CABB8`), chunk_26, chunk_27, chunk_28, chunk_29, chunk_30, chunk_31, chunk_32, chunk_33, chunk_34, chunk_35, chunk_36, chunk_36b, chunk_37b, chunk_38, chunk_41, chunk_42, chunk_43, chunk_44, chunk_46, chunk_48, chunk_49, canim, chunk_51, chunk_52, chunk_52a, chunk_54c, chunk_55, chunk_56, chunk_57, chunk_58, chunk_59, chunk_60, chunk_61, chunk_62, chunk_63, chunk_64, chunk_65, chunk_67, chunk_68, chunk_69, chunk_70, chunk_71, chunk_72, chunk_73, chunk_74 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` |
+| `src/langimg` chunk_06, chunk_07 (the particles' file: the old chunk_06's tail, chunk_07, 07b and 07c), chunk_08b, chunk_09 and chunk_12c (the bike file; chunk_12b with `-fno-gcse` too), cockpit, chunk_17b, chunk_18, chunk_19, chunk_20, chunk_21, chunk_22, chunk_22b, chunk_24 (with chunk_23's `--small-externs=D_800CABB7,D_800CABB8`), chunk_26, chunk_27, chunk_27a (CModuleMr3's file: the old chunk_27a, 27b and chunk_28's head), chunk_29, chunk_30, chunk_31, chunk_32, chunk_33, chunk_34, chunk_35, chunk_36, chunk_36b, chunk_37b, chunk_38, chunk_41, chunk_42, chunk_43, chunk_44, chunk_46, chunk_48, chunk_49, canim, chunk_51, chunk_52, chunk_52a, chunk_54c, chunk_55, chunk_56, chunk_57, chunk_58, chunk_59, chunk_60, chunk_61, chunk_62, chunk_63, chunk_64, chunk_65, chunk_67, chunk_68, chunk_69, chunk_70, chunk_71, chunk_72, chunk_73, chunk_74 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` |
 | `src/langimg` chunk_02a (with the old chunk_02b), chunk_02d (with chunk_03's head): the Cobjet file | GCC 2.91.66 | 8 | `-mno-split-addresses -fmove-all-movables -fwritable-strings` | `--expand-div --div-no-checks --small-externs=...` |
 | `src/langimg` chunk_02c (`CobjetAnglesCache` alone) | GCC 2.91.66 | 8 | `-msplit-addresses` | `--expand-div --div-no-checks --small-externs=gCobjetAngleLast` |
 | `SCES_030.37` (`src/sces`) | GCC 2.91.66 | 0 | `-fsigned-char` | `--expand-div` |
@@ -10197,7 +10197,8 @@ Group 3ai swept chunks 15 to 56 the same way, adding `-mno-split-addresses`
 addresses) to the flags tried. chunk_27's `CModuleMr3Attach` matched with it
 as it was (19 aligned: an `la` kept whole); the flag changed one matched
 function of the chunk (`CModuleMenuDestroy`, a `%lo` in a delay slot), so the
-chunk was cut at `CModuleMr3Attach` (chunk_27b, as chunk_54b). chunk_48 took
+chunk was cut at `CModuleMr3Attach` (chunk_27b, as chunk_54b; joined again
+with split addresses and `gFrustum` through its small alias, now in chunk_27a). chunk_48 took
 `-fmove-all-movables` (no matched function changes; `func_800716A0` 24 to
 18 aligned). A flag that only helps parked code a little but changes
 matched functions (chunk_50's `-fno-gcse`, chunk_56's

@@ -1,8 +1,7 @@
 #ifndef LANGIMG_CHUNK27_H
 #define LANGIMG_CHUNK27_H
 
-// chunk_27's types and declarations, shared with chunk_27b (cut off for its
-// unsplit addresses).
+// chunk_27's types and declarations, shared with CModuleMr3's file (chunk_27a).
 
 #include "langimg/display.h"
 #include "langimg/font.h"

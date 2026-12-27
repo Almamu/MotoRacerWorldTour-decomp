@@ -66,7 +66,7 @@ Every game chunk here is GCC 2.91.66, and most match with
 with fewer flags gives the same code with them: it has no loop or literal the
 flag changes), which is what a merged file is built with. A part that needs
 other flags is a separate object: `-mno-split-addresses` (chunk_02b, 02d,
-27b, the sound engine but 00b), `-fno-gcse` (12b, 22b, 36b). A file's code reads its own
+the sound engine but 00b), `-fno-gcse` (12b, 22b, 36b). A file's code reads its own
 literals and tables (tools: the functions reading each data address, from
 the linked ELF's `lui` pairs and `$gp` offsets), and a `.rodata` run used by
 two chunks' functions joins them.
@@ -90,8 +90,7 @@ two chunks' functions joins them.
 | 0x8003FF70-0x80044FE8 | the game menu | 0x800C4F70-0x800C56B0 (two vtables last); .sbss 0x800CAB68-0x800CABC0 | the vtables; CModuleKeep's methods end it | chunk_24 |
 | 0x80044FE8-0x800467B8 | the module runner | `.rodata` 0x800B748C-0x800B74D8 (two jump tables); no data; .sbss 0x800CABC0-0x800CAE90 | `ModuleRunnerAcquire` (sentry `gModuleRunnerUsers`); the `.rodata` run joins chunk_24's last five functions to chunk_26's | chunk_26 (was chunk_24's tail and chunk_26's head) |
 | 0x800467B8-0x80048A2C | CModuleMenu | 0x800C56B0-0x800C5E0C | its constructor (chunk_26's tail) reads the data's first tables; CModuleMenu's vtable and two small ones end it | chunk_27 (was chunk_26's tail and chunk_27's head) |
-| ? | | 0x800C5E0C-0x800C5E18 (a word chunk_29 reads, `gSkidMarks`, `gRace`) | between CModuleMenu's vtables and CModuleMr3's colours: not explained | chunk_27b defines it |
-| 0x80048A2C-0x80049B9C | CModuleMr3 | 0x800C5E18-0x800C5F28 (the colours, a word, CModuleMr3's vtable); .sbss 0x800CAE90-0x800CB1C0 (the replay paths, a pair of objects, their sentries) | colours; the vtable ends the data, `func_80049AE8` (static initializer) the code | chunk_27a (was chunk_27's tail), chunk_27b (`-mno-split-addresses`), chunk_28 (its head) |
+| 0x80048A2C-0x80049B9C | CModuleMr3 | 0x800C5E0C-0x800C5F28 (a word chunk_29 reads, `gSkidMarks` and `gRace` before the colours, then a word, CModuleMr3's vtable); .sbss 0x800CAE90-0x800CB1C0 (the replay paths, a pair of objects, their sentries) | colours; the vtable ends the data, `func_80049AE8` (static initializer) the code | chunk_27a (was chunk_27's tail, chunk_27b and chunk_28's head), split addresses and `-fmove-all-movables -fwritable-strings`; the three words before the colours are this file's (its first data, as the old chunk_27b defined them) |
 | 0x80049B9C-0x8004C1BC | the race's texts and scales | `.rodata` 0x800B74D8-0x800B7570; 0x800C5F28-0x800C6518; .sbss 0x800CB1C0-0x800CB2F0 | the vtables at 0x800C6488 hold functions of chunk_28's tail and of chunk_29; `func_8004BEE0` (static initializer), then the inline methods and destructors they point at | chunk_29 (was chunk_28's tail and chunk_29's head) |
 | 0x8004C1BC-0x8004FE88 | the race's players | `.rodata` 0x800B7570-0x800B75B0; 0x800C6518-0x800C6714 (to the probes' offsets, the race kinds' flags and `D_800C6710`, which chunk_31's head reads); .sbss 0x800CB2F0-0x800CB368 | chunk_29's tail reads chunk_30's `"NOTHING TO TRACK"`; ends with `MatRotationSV_31`, a deferred inline called only from chunk_30's code (0x8004CF8C-0x8004EB4C) | chunk_30 (was chunk_29's tail, chunk_30 and chunk_31's head) |
 | 0x8004FE88-0x800514F4 | ? | `.rodata` 0x800B75B0-0x800B75E8; 0x800C6714-0x800C675C | after `MatRotationSV_31`; ends before chunk_32's colours | chunk_31 (was chunk_31's tail) |
@@ -121,7 +120,7 @@ parts' flags (`tools/flagtest.py`):
 | chunk_07b (`SkidMarksDrawSeen`) | split addresses, no `-fmove-all-movables` | chunk_07, 07c | the C's form: matched with the flag, its restart a loop made of a `goto` (loop.c hoisted `&p->m_marks` out of the `for (;;)`), one `do { } while (0)` fewer |
 | chunk_12b (`MotoGroundDrag`) | `-fno-gcse` | the bike file: six of chunk_09's functions, 13 of the old chunk_10's, ... change with it | the C's form: inside the bike file, which `MatRotationSV_17` ends |
 | chunk_22b (`SceneBindPages`) | `-fno-gcse` | chunk_21, 22, 23 change with it | undecided: the scene's file isn't bounded yet (no marker from 0x80037318 to 0x8003F6B8) |
-| chunk_27b | unsplit addresses | chunk_27a, chunk_28 (CModuleMr3's file, from its colours to `func_80049AE8`) split | the C's form (same file) |
+| chunk_27b (`CModuleMr3Attach`) | unsplit addresses | chunk_27a, chunk_28 (CModuleMr3's file, from its colours to `func_80049AE8`) split | the C's form: matched split, one object (chunk_27a), `gFrustum` passed through its small alias (`(Frustum *)&gFrustumSmall`: one `la`) |
 | chunk_36b (`func_80059CD4`) | `-fno-gcse` | chunk_36's three functions and chunk_36c's change with it | the C's form if chunk_36 and 36b are the race places' file (they declare chunk_36c's strings); or chunk_34 to 36b are another file, which nothing marks |
 
 The others in these files took the file's flags with no change (chunk_09
