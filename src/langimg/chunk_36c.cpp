@@ -15,6 +15,8 @@
 #include "langimg/bike.h"
 #include "langimg/replay.h"
 #include "langimg/bikesound.h"
+#include "langimg/scene.h"
+#include "langimg/picture.h"
 
 /* chunk_36 from func_80059ECC on, with GCSE again (GCC 2.91.66, -G8, split addresses;
  * docs/matching/issue-37-langimg-chunk36.md): func_8005A148 matches only with it. */
@@ -87,11 +89,7 @@ int ChampAtLastRace_36(int a, int b) asm("ChampAtLastRace");
 int ChampAtLastStage_36(int a) asm("ChampAtLastStage");
 int func_8005A148(CModuleMr3 *o);
 
-int sprintf(char *buf, const char *fmt, ...);
-void *SceneFindPage(void *s, const char *name);
-void *func_80040178(CModuleGameMenu *o, void *h, const char *name, ...);
 void func_80048CFC(CModuleMr3 *o);
-void GameMenuOpenMenu(CModuleGameMenu *o, const char *name, int idx, int x);
 void HudListRemoveId(void *c, int id);
 
 int func_80059CD4(CModuleMr3 *o);
@@ -123,7 +121,7 @@ int func_80059FAC(CModuleMr3 *o) {
 
             if (o->m_race->m_00 & 0xA8) {
                 char buf[32];
-                void *h = SceneFindPage(o->m_B8->m_A0, D_800C690C);
+                ScenePage *h = SceneFindPage(o->m_B8->m_A0, D_800C690C);
 
                 sprintf(buf, D_800C691C, D_800D5FC0);
                 func_80040178(o->m_B8, h, D_800C6920, buf);
@@ -209,7 +207,7 @@ int func_8005A148(CModuleMr3 *o) {
             default:
                 if (o->m_race->m_00 & 0xA8) {
                     char buf[32];
-                    void *h = SceneFindPage(o->m_B8->m_A0, D_800C690C);
+                    ScenePage *h = SceneFindPage(o->m_B8->m_A0, D_800C690C);
                     Race *run;
                     RaceEntry *p, *q;
 
@@ -369,7 +367,6 @@ void func_8004C38C(CModuleMr3 *o);
 void func_8005148C(RaceEntry *b, void *e);
 void func_8008386C(void *t, int i);
 void func_80083A44(void *t, int i);
-void *memset(void *d, int c, unsigned n);
 void func_80085258(CModuleMr3 *o);
 void func_80050850(Race *r, int a);
 void func_800507B0(Race *r);
@@ -886,10 +883,8 @@ extern int D_800CB400;                        // a table of ints, declared small
 extern int D_800CBD58[];                      // the fonts
 extern int D_800CBD58_s asm("D_800CBD58");    // the same, small to cc1: one la
 extern void *gHud;
-extern int gTexts;
 extern int D_800D5F70_37 asm("D_800D5F70"); // four ints, declared small
 
-int TextsGet(int b, int i);
 void HudListRemoveId(void *c, int id);
 Spr37 *HudListAddText_37(void *c, int a, int b, int d, int e, int f, int g) asm("HudListAddText");
 void func_8005108C(RaceEntry *b, int a);
@@ -902,7 +897,6 @@ int TrackWalkTo(TrackSections *l, short *i, short *j, Vector3 *pos, int *dist, i
                 void *e);
 void func_8005B788(CModuleMr3 *o);
 void func_8005BC94(CModuleMr3 *o, RaceEntry *b);
-int Mr3Text(CModuleMr3 *o, int i);
 void func_8005C594(void);
 // this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
 void MatRotationSV_37(CModuleMr3 *o, short *v);
@@ -1167,7 +1161,7 @@ int Mr3ShowFinish(CModuleMr3 *o, RaceEntry *e) {
         int j = e->m_41;
 
         if (t == 4) {
-            int a = Mr3Text(o, 6);
+            char *a = Mr3Text(o, 6);
             Spr37 *p;
 
             HudListRemoveId(gHud, k + 3);
@@ -1243,8 +1237,8 @@ void Mr3ClearPlace(CModuleMr3 *o, int i) {
     o->m_3B8[i].m_5A = -1;
 }
 
-int Mr3Text(CModuleMr3 *o, int i) {
-    int r = 0;
+char *Mr3Text(CModuleMr3 *o, int i) {
+    char *r = 0;
 
     if (i != -1) {
         r = TextsGet(gTexts, ((u16 *)o->m_37C)[i]);
@@ -1252,8 +1246,8 @@ int Mr3Text(CModuleMr3 *o, int i) {
     return r;
 }
 
-int Mr3TrackName(CModuleMr3 *o, int i) {
-    int r = 0;
+char *Mr3TrackName(CModuleMr3 *o, int i) {
+    char *r = 0;
 
     switch (i) {
     case 0:

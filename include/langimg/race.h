@@ -91,9 +91,9 @@ struct RaceEntry {
     s8 m_44;          // its player's index (chunk_42)
     s8 m_45;
     u8 m_46[2];
-    int m_48;
+    char *m_48;           // its name (chunk_24)
     int m_4C;             // the name its record is made with (chunk_34)
-    int m_50;             // its slot's (chunk_31's func_800510B4)
+    int m_50;             // its slot's (chunk_31's func_800510B4); its team, or -1 (chunk_24)
     u8 m_54[0x74];        // chunk_38 passes it to ShadowPlace
     u8 m_C8[0x74];        // and this
     Vector3 m_13C, m_148; // its rider's box (chunk_33), its low and high corners
@@ -229,7 +229,10 @@ struct RaceSettings {
     int m_558;
     u8 m_55C[8];
     int m_564[4]; // the time limits, in seconds (chunk_36c)
-    int m_574;
+    char *m_574;  // the track's name (chunk_37b), then three more texts (chunk_24)
+    char *m_578;
+    char *m_57C;
+    char *m_580;
 };
 struct Race {
     int m_00; // flags
@@ -252,7 +255,7 @@ struct Race {
     RaceEntry m_entries[5];
     int m_1DF0; // its time limit, in ms (chunk_36c)
     int m_1DF4;
-    u8 m_1DF8[0xC];
+    u8 m_1DF8[0xC]; // the race's best lap, a Record (gamestate.h): its time first, or -1
     int m_1E04;
     int m_1E08; // the race's kind (chunk_31)
     int m_1E0C; // the replay's flags (chunk_38)

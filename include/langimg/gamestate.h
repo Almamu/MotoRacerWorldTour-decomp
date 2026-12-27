@@ -184,6 +184,8 @@ void RecordTableClearRacers(RecordTable *t);
 int RecordTableInsert(RecordTable *t, u32 value, char *name, int a, int b);
 // The one record set, if it's empty or the value goes the table's way
 int RecordTableSetOne(RecordTable *t, u32 value, char *name, int a, int b);
+// A record's initials set from s, if it's one to three characters (chunk_70b)
+int RecordNameSet(char *d, char *s);
 
 // The settings and the seats (chunk_71)
 ChampProgress *ChampProgressInit(ChampProgress *p);

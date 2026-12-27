@@ -21,6 +21,7 @@ size_t strlen(const char *s);
 void *memcpy(void *dst, const void *src, size_t n);
 int strcmp(const char *a, const char *b);
 char *strncpy(char *dst, const char *src, size_t n);
+int strncmp(const char *a, const char *b, size_t n);
 int rand(void); // 0 to 0x7FFF
 
 #ifdef __cplusplus

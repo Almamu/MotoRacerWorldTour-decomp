@@ -689,7 +689,7 @@ void func_800510B4(RaceEntry *b, int k) {
         b->m_48 = 0;
         b->m_4C = 0;
     } else {
-        b->m_48 = D_800C9EE0[k].m_00;
+        b->m_48 = (char *)D_800C9EE0[k].m_00;
         b->m_4C = D_800C9EE0[k].m_08;
     }
 }

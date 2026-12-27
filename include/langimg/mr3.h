@@ -223,7 +223,8 @@ void Mr3ShowPlace(CModuleMr3 *o, u32 i, int k); // box i on player k's screen
 void Mr3HidePlace(CModuleMr3 *o, u32 i);
 void Mr3HidePlaces(CModuleMr3 *o);
 void Mr3ClearPlace(CModuleMr3 *o, int i);
-int Mr3TrackName(CModuleMr3 *o, int track); // the track's name (its text)
+char *Mr3Text(CModuleMr3 *o, int i);          // its text i (gTexts, by the module's table at m_37C)
+char *Mr3TrackName(CModuleMr3 *o, int track); // the track's name (its text)
 void RaceLoadSounds(void);
 void Mr3ResetBike(CModuleMr3 *o, int k);
 int Mr3SetupBike(CModuleMr3 *o, CobjetMotoHumain *s, int kind, int k); // by kind: 1 a player's

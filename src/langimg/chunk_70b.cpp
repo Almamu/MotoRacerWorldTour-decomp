@@ -1006,7 +1006,6 @@ void ScreenPosKeyRight(int *key, int x, ScenePlayer *p);
 void ScreenPosKeyUp(int *key, int x, ScenePlayer *p);
 void ScreenPosKeyDown(int *key, int x, ScenePlayer *p);
 void MenuScreenPosClose(Scene *m, int b);
-int RecordNameSet(char *d, char *s);
 
 int PictureShow(void *a, int b, int c, int d, int e, int f);
 extern char *gDbFileName;
