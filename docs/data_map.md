@@ -277,7 +277,17 @@ variable of its own (`D_800CB87C`).
 
 Converted: chunk_41 (0x800CB428-0x800CB478, 20 words chunk_41-43 read,
 declared in race.h), chunk_49b (the animation clocks, 0x800CB870-0x800CB88C),
-chunk_64 (the default pose entries and their users, 0x800CBE58-0x800CBE6C).
+chunk_64 (the default pose entries and their users, 0x800CBE58-0x800CBE6C),
+chunk_65 (the VRAM bank's entries, 0x800CBE80-0x800CBE90), chunk_70
+(`gMenuData` and its users count, 0x800CBE98-0x800CBF18).
+
+Not yet, and why: chunk_46's (0x800CB5D0-0x800CB850: `gSfxRaceKind`,
+`gSfxTrack`, the users counts, `gBikeSounds`, then `gSfxBike`) needs
+`gSfxBike` declared after `gBikeSounds`, which sfx.h (included first)
+doesn't; chunk_71's `gSndPreviewVolume` (a short) is followed by 6 bytes
+nothing reads before `D_800CBF20`; 0x800CC030-0x800CC4C0, after chunk_71's,
+is words that chunks from 07b to 69 read, each one or two: another file's
+(the one whose data is 0x800C9D3C-0x800C9F38?), not theirs.
 
 **Open: what goes in `.bss`.** Not size: the game's `.bss` has 4-byte
 words (`gTimer*`, `gCard*`, `gGame*`, the rumble's) and its `.sbss` 0x400-byte

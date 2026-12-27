@@ -80,8 +80,12 @@ extern int D_800D5F0C;
 extern int gGameCheats;
 extern char D_800C9BFC[];
 extern int D_800C9C04;
+// (uninitialized: this file's .sbss, in this order, docs/data_map.md ".bss"; nothing reads
+// D_800CBE9C)
+extern int gMenuDataRefs, D_800CBE9C;
 extern SceneNamed gMenuData[15];
-extern int gMenuDataRefs;
+int gMenuDataRefs, D_800CBE9C;
+SceneNamed gMenuData[15];
 extern int D_800C9C08, D_800C9C0C, D_800C9CEC, D_800C9BF8, D_800C9C18, D_800C8DCC, D_800C92C4;
 extern char D_800C9C10[];
 extern char D_800C9C1C[], D_800C9C2C[], D_800C9C3C[], D_800C9C48[], D_800C9C54[], D_800C9C60[];

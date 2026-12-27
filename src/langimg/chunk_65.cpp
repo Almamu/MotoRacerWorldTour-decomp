@@ -20,6 +20,12 @@
 #include "langimg/plane.h"
 #include "langimg/vrm.h"
 
+// vrm.h's (uninitialized: this file's .sbss, docs/data_map.md ".bss")
+VrmChunk *gVrmChunks;
+char *gVrmData;
+int gVrmChunkCount;
+int D_800CBE8C;
+
 /* The world's drawing and the render state (chunk_65), the VRM banks, the CD and the screen
  * (was chunk_66): one file of the original. Its data starts with the four colours a header's
  * unused table gives each file that includes it, then gRndSplitLength, which only the old
