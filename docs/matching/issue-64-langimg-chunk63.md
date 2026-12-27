@@ -21,7 +21,7 @@ of a tree, a child at 0 and a sibling at 8):
 
 One file, `src/langimg/chunk_63.cpp`, 0x8008F368-0x800910EC.
 
-8 functions: 7 match, 1 is parked.
+8 functions, all matching.
 
 ## The settings
 
@@ -56,15 +56,15 @@ loop constants; the other six match either way).
 - **Chained assignments** (chunk_48's note) gave the boxes' corners set
   to `0x7FFFFFFF` and `0x80000000` and the identity's rows, through inline
   functions; the corners zeroed one statement at a time.
-- **The drawing functions.** `AnimDrawKind1` (644 instructions, parked)
-  and `AnimDrawKind1Lit` (849, matched in group D64), marked hand-written
+- **The drawing functions.** `AnimDrawKind1` (643 instructions, matched
+  in group D101) and `AnimDrawKind1Lit` (849, matched in group D64), marked hand-written
   by splat, are compiled GTE code (group 5q), written in group 5r (below).
 
 ## The functions
 
 | Function | State | Notes |
 |---|---|---|
-| `AnimDrawKind1` | parked | the shadow; size and frame right, 10 aligned |
+| `AnimDrawKind1` | matches | the shadow (group D101) |
 | `AnimDrawKind1Lit` | matches | the lit draw (group D64) |
 | `AnimUseScratchMatrices` | matches | the channels' values saved |
 | `AnimRestoreMatrices` | matches | the channels' values put back |
@@ -972,3 +972,35 @@ ready lists (`-dS -fsched-verbose=5`) for the forms without the `do`s.
 Left: a shape where `last`'s only user in the block is a birth, or
 where `chans` and `pts` have a use above the barrier, with no extra
 instruction.
+
+## Group D101
+
+`AnimDrawKind1` 10 aligned to a match (643 instructions).
+
+- **Plain-pointer loads.** `chans`, `pts` and the shift are read as
+  `*(AnimChannel **)((u8 *)a + 8)`, `*(SVECTOR **)((u8 *)model + 0x14)`
+  and `*(short *)((u8 *)model + 0x1C)`. As fields (`MEM_IN_STRUCT_P`)
+  egcs's `anti_dependence` lets them pass the scalar stores at the
+  scratchpad's fixed `0x3F0`/`0x3F4`, so sched1 sank `chans` and `pts`
+  (D99's births) to the barrier. As plain loads they may alias the
+  stores, so sched1 keeps them above, and the spill stores, so sched2
+  keeps each after the spills before it. With both `do`s gone, reload's
+  rotation is the original's.
+- **The count and the shift in variables of their own** (`cc`, `ks`, each
+  set once; `k` stays the quotient's copy and `c` the division's
+  constant). `cc`'s load is a birth, sunk to just above `i = cc + last;`,
+  after `ng`'s load and spill (the original's `lb` after `sw $t9`).
+  `c` stays pinned to `$a0`: unpinned it takes `$a1` (644 built).
+- **`s`'s address** as in `AnimDrawKind1Lit` (group D62): `s = &sub;`
+  before the quotients with `KEEP_LIVE_G(s);` after the `ctc2`s, and the
+  bias as `nb = -a->m_depthBias; ... bias = nb - 12;` (the negation set
+  once): `s`'s `addiu` is then before the bias's.
+- Removed one at a time from the match: `chans` as a field, 644 built
+  (17 aligned); `pts` as a field, 644 (11); the shift as a field, 3;
+  `c` unpinned, 644 (9); the count back in `c`, 4; the shift back in
+  `k`, 2; no `KEEP_LIVE_G(s)`, 21; `bias -= 12` on the bias itself, 33.
+  `ng` read as a field or through a pointer, `last = ng - 1;` in one
+  statement or two, and `sc`/`ks` pinned or not all match.
+- Found by sweeping the block's statement orders (12,600 orders under
+  the data dependences, 2,000 sampled per form): with the forms above, 13
+  orders of the 1,500 measured matched up to `s`.

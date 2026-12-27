@@ -1194,6 +1194,24 @@ the top block took the original's place.
   different blocks (an `if` between), so it's a global pseudo, not one
   local quantity across the call, and it takes `$a0` in both, as the
   original's.
+- **A birth held above a store: load it through a plain pointer, not a
+  field.** egcs 1.1.2's `anti_dependence` says a field's load
+  (`MEM_IN_STRUCT_P`, address in a register) can't alias a scalar store
+  at a fixed address (the scratchpad's `*(int *)(spad + 0x3F0)`, `spad`
+  a constant), unless the load is `QImode`. So a birth with no use in
+  the block (a pointer only the loop reads) sinks under such stores to
+  the block's end, whatever the source's order, and a `do { } while
+  (0)` that holds it in place also cuts sched2's region. Read it as
+  `*(T **)((u8 *)p + off)` instead (a scalar `MEM`): it may then alias
+  the store, sched1 keeps it above, and after reload it may alias the
+  spill stores too, so sched2 keeps it after the spills before it. No
+  instruction changes, only the order. (`*(T **)&p->field` folds back to
+  the field.) chunk_63's `AnimDrawKind1` (group D101 of issue-64, 10
+  aligned to a match): `chans`, `pts` and the shift read so, with no
+  `do`s; reload's spill registers then rotate as the original's (`chans`
+  `$t8`, `ng` `$t9`, `pts` `$t5`, `last` `$t8`). The count, a birth in a
+  variable of its own (`cc`), sinks to just above `i = cc + last;`,
+  after `ng`'s load and so after its spill store, as the original's `lb`.
 - **A field's load the original has above a store through a pointer GCC
   can't trace: read it into a local first.** GCC 2.95's
   `find_base_value` gives a sum of a parameter and an index no base
