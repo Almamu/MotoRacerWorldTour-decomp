@@ -27,6 +27,7 @@ extern void *gVrm;           // the bank loaded, cut to its descriptors
 extern VrmChunk *gVrmChunks; // its chunks' entries
 extern char *gVrmData;       // its descriptors
 extern int gVrmChunkCount;   // the entries
+extern int D_800CBE8C;       // after them in chunk_65's .sbss; nothing reads it
 
 VrmChunk *VrmFindChunk(int hash); // the chunk with this hash, or 0
 int VrmLoad(char *name);          // a bank loaded (LoadFile), its image sent to VRAM
