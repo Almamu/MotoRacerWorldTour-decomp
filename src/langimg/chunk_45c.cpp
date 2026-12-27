@@ -7,6 +7,7 @@
 #include "langimg/bike.h"
 #include "langimg/replay.h"
 #include "langimg/scenesound.h"
+#include "langimg/bikesound.h"
 #include "cdaudio.h"
 
 /* (docs/matching/issue-46-langimg-chunk45.md) */

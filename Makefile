@@ -574,6 +574,7 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/chunk_45b.o \
 	$(BUILD)/langimg/src/langimg/chunk_45c.o \
 	$(BUILD)/langimg/src/langimg/chunk_46.o \
+	$(BUILD)/langimg/asm/langimg/data/sbss_800CB850.sbss.o \
 	$(BUILD)/langimg/src/langimg/chunk_48.o \
 	$(BUILD)/langimg/src/langimg/chunk_49.o \
 	$(BUILD)/langimg/src/langimg/chunk_49b.o \
@@ -606,8 +607,8 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/chunk_68.o \
 	$(BUILD)/langimg/src/langimg/chunk_69.o \
 	$(BUILD)/langimg/src/langimg/chunk_70.o \
-	$(BUILD)/langimg/asm/langimg/data/sbss_800CBF18.sbss.o \
 	$(BUILD)/langimg/src/langimg/chunk_71.o \
+	$(BUILD)/langimg/asm/langimg/data/sbss_800CBF24.sbss.o \
 	$(BUILD)/langimg/src/langimg/chunk_72.o \
 	$(BUILD)/langimg/src/langimg/chunk_72b.o \
 	$(BUILD)/langimg/src/langimg/chunk_72c.o \

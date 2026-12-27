@@ -656,12 +656,12 @@ The build matches only where everything sits at the original's address, but
 it should still link when something moves: a function that grows, data
 added to a chunk. Every reference then has to be to a symbol, not to a
 number, so that it follows. `make shift` (`tools/shift_test.py`, after a
-build) checks it: it links each executable again three times, with padding
-inserted early in `.text` (after its first object), at the start of
-`.data` and at the start of `.bss`, and compares each with the normal
-build. Each is linked as the Makefile does with a padding object in the
-list (after the first object with `.text`, before the first with `.data`
-or `.bss`). An address at or past the padding should move by its size;
+build) checks it: it links each executable again, with padding inserted
+early in `.text` (after its first object), at the start of `.data`, at the
+start of `.sbss` and at the
+start of `.bss`, and compares each with the normal build. Each is linked as
+the Makefile does with a padding object in the list (after the first object
+with `.text`, before the first with `.data`, `.sbss` or `.bss`). An address at or past the padding should move by its size;
 it lists every one that didn't:
 
 - `symbol`: a symbol that stayed put (a `--defsym`, a second name);
@@ -679,10 +679,10 @@ The scratchpad, hardware registers and KSEG1 addresses are fixed and aren't
 reported, nor is anything below the padding. It doesn't compile anything
 again, takes about a second, and the shifted ELFs (`build/shift/`) don't
 boot. `tools/shift_test.py langimg --only text --limit 0` narrows it to one
-target and shift and lists everything; `--pad-text`, `--pad-data` and
-`--pad-bss` change the padding (0x10000, 0x10000 and 0x100 by default:
-the first two change every moved address's `%hi`, the last stays within
-`$gp`'s reach of the small `.bss`). It exits 1 while anything is reported;
+target and shift and lists everything; `--pad-text`, `--pad-data`,
+`--pad-sbss` and `--pad-bss` change the padding (0x10000, 0x10000, 0x100
+and 0x100 by default: the first two change every moved address's `%hi`,
+the last two stay within `$gp`'s reach of the small `.bss`). It exits 1 while anything is reported;
 CI doesn't run it.
 
 For it to pass, the game's `$gp` follows its small data (`_gp - 0x7FF0`,
