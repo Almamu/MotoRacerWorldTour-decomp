@@ -10,6 +10,7 @@
 // bike. Plain names: no class is known, and the kinds' meaning isn't.
 
 #include "common.h"
+#include "langimg/race.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -88,10 +89,19 @@ void BikeSoundBStop(BikeSoundB *s);
 void BikeSoundsSetup(BikeSounds *e);
 void BikeSoundsStop(BikeSounds *e);
 void BikeSoundsReset(BikeSounds *e);
+// Their frames, by the entry's bike (vtable entry 4, and the set's)
+void BikeSoundUpdate(BikeSound *s, RaceEntry *b);
+void BikeSoundAUpdate(BikeSoundA *s, RaceEntry *b);
+void BikeSoundBUpdate(BikeSoundB *s, RaceEntry *b);
+void BikeSoundsUpdate(BikeSounds *e, RaceEntry *b);
 
 void SfxRestartRace(void);
 void SfxStopRace(void);
 void SfxBikeSetup(int i);
+// Bike i's sounds reset (BikeSoundsReset), and its frame: d, its distance from the listener,
+// stops them past 0x96000
+void SfxBikeReset(int i, RaceEntry *b);
+void SfxBikeUpdate(int i, RaceEntry *b, int d);
 
 #ifdef __cplusplus
 }

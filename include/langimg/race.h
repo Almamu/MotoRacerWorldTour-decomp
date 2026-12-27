@@ -99,7 +99,7 @@ struct RaceEntry {
     u8 m_321;
     s8 m_322;
     u8 m_323;
-    u8 m_324;
+    s8 m_324; // read signed (chunk_46)
     u8 m_325;
     s8 m_326;
     s8 m_327;

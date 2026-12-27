@@ -14,6 +14,7 @@
 #include "langimg/gamestate.h"
 #include "langimg/bike.h"
 #include "langimg/replay.h"
+#include "langimg/bikesound.h"
 
 /* chunk_36 from func_80059ECC on, with GCSE again (GCC 2.91.66, -G8, split addresses;
  * docs/matching/issue-37-langimg-chunk36.md): func_8005A148 matches only with it. */
@@ -899,7 +900,6 @@ Spr37 *HudListAddText_37(void *c, int a, int b, int d, int e, int f, int g) asm(
 void func_8005108C(RaceEntry *b, int a);
 void func_80051094(RaceEntry *b);
 void func_80061250(RaceEntry *b);
-void SfxBikeReset(int n, RaceEntry *b);
 // track.h's TrackSectionAt and TrackSectionPoint on this part's own view of a section (Ent37)
 Ent37 *TrackSectionAt37(TrackSections *l, int i) asm("TrackSectionAt");
 void *TrackSectionPoint37(Ent37 *e, int i) asm("TrackSectionPoint");
