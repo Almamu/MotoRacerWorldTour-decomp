@@ -8159,6 +8159,28 @@ two (or two merged into one).
   Without the two pins it is in the original's place again, but the
   registers they fixed move (group D88). Before pinning a value to
   `$a0`-`$a3`, check the calls that take that register.
+- **Replacing the pins: local alloc's order and its stretched lives.**
+  `AnimDrawKind0`'s three pins (`ln` `$v1`, `d` and `sh` `$a1`) went
+  once each pinned value got its register from local alloc instead
+  (group D89, 102 to 100 aligned, the 0x200 back in place). Read
+  `tools/localalloc_trace.py` with the pins dropped, and fix each
+  quantity where it goes wrong:
+  - `ln` took `$a0`: its stretched life (`tried=`) reached the
+    `GTE_SET_RT_V` after its last read, which clobbers `$v1`. A
+    `DELAY_SLOT_BARRIER()` between the two is one more insn and keeps the
+    clobber outside the stretch: `$v1`. Unpinned, `ln` also lets `d`
+    tie to `w * 3` again (the division's first operand, a hard register
+    when pinned, gave `d` a quantity of its own first).
+  - `d`'s quantity (`d`, `w * 3`, `w << 1`: 7 references over 18 insns)
+    outranked the matrix pointer `mm` (2 over 6) and took `$a0`, the
+    original's `mm`'s. Two `KEEP_LIVE(mm)` right after its load (no
+    instruction; one is not enough, and placed after its use they stretch
+    its life instead) rank `mm` first: `mm` `$a0`, `d` `$a1`, and `l` and
+    `sh` moved back to the original's with them.
+
+  The priority is `floor_log2(refs) * refs / life`, so a reference more
+  on a short-lived value outranks a long one; `KEEP_LIVE` is the
+  reference that costs nothing.
 - **A call's argument register used as a base before the call: pin the
   parameter's copy too.** When the original computes a call's argument
   straight into its argument register and stores through it first, while
