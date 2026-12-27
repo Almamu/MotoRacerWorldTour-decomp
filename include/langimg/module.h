@@ -173,6 +173,9 @@ struct CModuleMenu : CModuleKeep {
 extern ModuleVtEntry gCModuleVtable[] __asm__("_vt.7CModule");
 extern ModuleVtEntry gCModuleKeepVtable[];
 extern int D_800CAE60; // the next m_id
+// gModuleRunner's m_2AC (the time; chunk_26 defines both names), declared
+// small (an int): CModuleCreate reads it $gp-relative
+extern int D_800CAE6C;
 
 CModule *CModuleInit(CModule *o) __asm__("__7CModule");
 void CModuleDelete(CModule *o, int flags) __asm__("_._7CModule");
@@ -183,6 +186,25 @@ void CModuleDestroy(CModule *o);
 int CModuleSetDisplay(CModule *o, int s);
 int CModuleClearDisplay(CModule *o);
 int CModuleDisplayOff(CModule *o);
+// Its other virtual functions, by entry: each returns 1 or 0 or does nothing.
+// CModuleEntry8 to 17 are entries the game's modules don't override (but the
+// game menu's 13, which returns 1) and whose use isn't known.
+int CModuleDraw(CModule *o);    // 4: 1
+int CModuleFrame(CModule *o);   // 5: m_04 counted
+void CModuleStop(CModule *o);   // 6
+int CModuleEntry8(CModule *o);  // 1
+int CModuleEntry9(CModule *o);  // 1
+int CModuleEntry10(CModule *o); // 1
+int CModuleEntry11(CModule *o); // 1
+int CModuleEntry12(CModule *o); // 1
+int CModuleEntry13(CModule *o); // 0
+int CModuleEntry14(CModule *o); // 0
+void CModuleEntry15(CModule *o);
+void CModuleEntry16(CModule *o);
+void CModuleEntry17(CModule *o);
+int CModuleDisplayOn(CModule *o); // 18: 1
+int CModuleAttach(CModule *o);    // 20: 1
+int CModuleDetach(CModule *o);    // 21: 1
 void CModuleSetActive(CModule *o, int on) __asm__("SetActive__7CModulei");
 void func_8003FE78(CModule *o, int on);
 void CModuleSetVisible(CModule *o, int on) __asm__("SetVisible__7CModulei");

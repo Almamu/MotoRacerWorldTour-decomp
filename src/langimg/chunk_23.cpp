@@ -8,38 +8,16 @@
 #include "langimg/screen.h"
 #include "langimg/strutil.h"
 #include "langimg/timer.h"
+#include "langimg/sfx.h"
 /* The scene's script bindings and CModule, the modules' base (module.h): one
  * file of the original, ending with CModule's vtable. The game menu's module
  * that followed it is chunk_24's (docs/data_map.md;
  * docs/matching/issue-24-langimg-chunk23.md). */
 
-extern "C" {
 #define VCALL(o, i) ((o)->m_vtable[i].m_func((char *)(o) + (o)->m_vtable[i].m_delta))
 
-extern int D_800CAE6C;
-void SfxPlay(int a, int b);
-void __builtin_delete(void *p);
-
-extern char gEndMenuName[]; // chunk_21's
-int func_8003FEE4(CModuleGameMenu *o);
-int func_8003FEEC(CModuleGameMenu *o);
-int func_8003FEF4(CModuleGameMenu *o);
-int func_8003FF24(CModuleGameMenu *o);
-int func_8003FF2C(CModuleGameMenu *o);
-int func_8003FF34(CModuleGameMenu *o);
-int func_8003FF3C(CModuleGameMenu *o);
-int func_8003FF44(CModuleGameMenu *o);
-int func_8003FF68(CModuleGameMenu *o);
-void func_8003FEFC(CModuleGameMenu *o);
-void func_8003FF04(CModuleGameMenu *o);
-void func_8003FF0C(CModuleGameMenu *o);
-void func_8003FF4C(CModuleGameMenu *o);
-int func_8003FF14(CModuleGameMenu *o);
-int func_8003FF1C(CModuleGameMenu *o);
-int func_8003FF54(CModuleGameMenu *o);
-}
-
-void func_8003F6B8(Scene *s) {
+/* Its pages' object lists: their trees' tops found, their textures resolved. */
+void SceneResolveObjects(Scene *s) {
     int i;
 
     for (i = 0; i < s->m_pageCount; i++) {
@@ -68,7 +46,7 @@ static inline ScriptFn *Find23(ScriptVars *t, const char *name) {
 }
 
 /* Eight of the script's handlers, found by name, given their functions and
- * the scene; then func_8003F6B8 on the items, SceneBindPages, chunk_22's
+ * the scene; then SceneResolveObjects, SceneBindPages, chunk_22's
  * SceneKeysInit and SceneSetLayer with two of the view's values. */
 void SceneBindScript(Scene *s) {
     ScriptFn *h;
@@ -97,7 +75,7 @@ void SceneBindScript(Scene *s) {
     h = Find23(&s->m_vars, "CondPlaySnd");
     h->m_fn = (int (*)(void *, int *, int))ScriptCondPlaySnd;
     h->m_ctx = s;
-    func_8003F6B8(s);
+    SceneResolveObjects(s);
     SceneBindPages(s);
     SceneKeysInit(s);
     SceneSetLayer(s, s->m_page->m_layer, s->m_page->m_layerSet);
@@ -207,64 +185,64 @@ void CModuleSetVisible(CModule *o, int on) {
     o->m_f.m_visible = on;
 }
 
-int func_8003FEE4(CModuleGameMenu *o) {
+int CModuleDetach(CModule *o) {
     return 1;
 }
 
-int func_8003FEEC(CModuleGameMenu *o) {
+int CModuleAttach(CModule *o) {
     return 1;
 }
 
-int func_8003FEF4(CModuleGameMenu *o) {
+int CModuleDisplayOn(CModule *o) {
     return 1;
 }
 
-void func_8003FEFC(CModuleGameMenu *o) {
+void CModuleEntry17(CModule *o) {
 }
 
-void func_8003FF04(CModuleGameMenu *o) {
+void CModuleEntry16(CModule *o) {
 }
 
-void func_8003FF0C(CModuleGameMenu *o) {
+void CModuleEntry15(CModule *o) {
 }
 
-int func_8003FF14(CModuleGameMenu *o) {
+int CModuleEntry14(CModule *o) {
     return 0;
 }
 
-int func_8003FF1C(CModuleGameMenu *o) {
+int CModuleEntry13(CModule *o) {
     return 0;
 }
 
-int func_8003FF24(CModuleGameMenu *o) {
+int CModuleEntry12(CModule *o) {
     return 1;
 }
 
-int func_8003FF2C(CModuleGameMenu *o) {
+int CModuleEntry11(CModule *o) {
     return 1;
 }
 
-int func_8003FF34(CModuleGameMenu *o) {
+int CModuleEntry10(CModule *o) {
     return 1;
 }
 
-int func_8003FF3C(CModuleGameMenu *o) {
+int CModuleEntry9(CModule *o) {
     return 1;
 }
 
-int func_8003FF44(CModuleGameMenu *o) {
+int CModuleEntry8(CModule *o) {
     return 1;
 }
 
-void func_8003FF4C(CModuleGameMenu *o) {
+void CModuleStop(CModule *o) {
 }
 
-int func_8003FF54(CModuleGameMenu *o) {
+int CModuleFrame(CModule *o) {
     o->m_04++;
     return 1;
 }
 
-int func_8003FF68(CModuleGameMenu *o) {
+int CModuleDraw(CModule *o) {
     return 1;
 }
 
@@ -278,24 +256,24 @@ ModuleVtEntry gCModuleVtable[25] = {
     VT23(CModuleDelete),
     VT23(CModuleCreate),
     VT23(CModuleStart),
-    VT23(func_8003FF68),
-    VT23(func_8003FF54),
-    VT23(func_8003FF4C),
+    VT23(CModuleDraw),
+    VT23(CModuleFrame),
+    VT23(CModuleStop),
     VT23(CModuleDestroy),
-    VT23(func_8003FF44),
-    VT23(func_8003FF3C),
-    VT23(func_8003FF34),
-    VT23(func_8003FF2C),
-    VT23(func_8003FF24),
-    VT23(func_8003FF1C),
-    VT23(func_8003FF14),
-    VT23(func_8003FF0C),
-    VT23(func_8003FF04),
-    VT23(func_8003FEFC),
-    VT23(func_8003FEF4),
+    VT23(CModuleEntry8),
+    VT23(CModuleEntry9),
+    VT23(CModuleEntry10),
+    VT23(CModuleEntry11),
+    VT23(CModuleEntry12),
+    VT23(CModuleEntry13),
+    VT23(CModuleEntry14),
+    VT23(CModuleEntry15),
+    VT23(CModuleEntry16),
+    VT23(CModuleEntry17),
+    VT23(CModuleDisplayOn),
     VT23(CModuleDisplayOff),
-    VT23(func_8003FEEC),
-    VT23(func_8003FEE4),
+    VT23(CModuleAttach),
+    VT23(CModuleDetach),
     VT23(CModuleSetActive),
     VT23(CModuleSetVisible),
     VT23(func_8003FE78),

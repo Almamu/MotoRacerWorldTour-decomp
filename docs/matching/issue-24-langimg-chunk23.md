@@ -30,12 +30,12 @@ return 0 or 1, or nothing.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8003F6B8` | matches | a scene's items' object lists |
+| `SceneResolveObjects` | matches | a scene's items' object lists |
 | `SceneBindScript` | matches | eight script handlers set by name |
 | `CModuleGameMenuFrame` | matches | the menu's frame by mode: the scene's pointer read before a store, the void method calls (Group 2d, wave 4) |
 | `ScenePlaySound` | matches | a sound from one of two tables |
 | `__7CModule` | matches | the constructor: its zeros as one chained assignment (found with the permuter, during #46) |
-| `_._7CModule` to `func_8003FF68` | match | the destructor, the states, the name, flags, the default virtuals |
+| `_._7CModule` to `CModuleDraw` | match | the destructor, the states, the name, flags, the default virtuals |
 | `func_8003FF70` | matches | a scene event: a name compared, two lists started |
 | `func_80040034`, `func_80040178` to `func_8004047C`, `_._15CModuleGameMenu` | match | entries by name, their text and flags, varargs wrappers, a subclass's destructor |
 | `func_8004009C` | matches | an entry's text from a format, cut to its room |

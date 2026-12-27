@@ -73,7 +73,6 @@ extern Snd25 *D_800C9EE4;
 
 void __builtin_delete(void *p);
 
-extern char gEndMenuName[]; // chunk_21's
 int CModuleGameMenuDisplayOff(CModuleGameMenu *o);
 void func_8004047C(CModuleGameMenu *o, ScenePage *h, const char *name);
 void func_8004041C(CModuleGameMenu *o, ScenePage *h, const char *name);
@@ -119,18 +118,6 @@ int func_800955C4(int a, const char *name);
 extern int D_800C54B8[]; // unsized, so its address is split as the original
 void func_800AFC0C(int a, CModuleGameMenu *o);
 unsigned int strlen(const char *s);
-int func_8003FEEC(CModuleGameMenu *o);
-int func_8003FEF4(CModuleGameMenu *o);
-int func_8003FF24(CModuleGameMenu *o);
-int func_8003FF2C(CModuleGameMenu *o);
-int func_8003FF34(CModuleGameMenu *o);
-int func_8003FF3C(CModuleGameMenu *o);
-int func_8003FF44(CModuleGameMenu *o);
-void func_8003FEFC(CModuleGameMenu *o);
-void func_8003FF04(CModuleGameMenu *o);
-void func_8003FF0C(CModuleGameMenu *o);
-int func_8003FF14(CModuleGameMenu *o);
-int func_8003FF1C(CModuleGameMenu *o);
 MenuEntry *func_800401FC(CModuleGameMenu *o, ScenePage *d, MenuEntry *e, const char *fmt, ...);
 MenuEntry *func_8004009C(CModuleGameMenu *o, ScenePage *d, MenuEntry *e, const char *fmt, char *ap);
 void func_80040E18(CModuleGameMenu *o);
@@ -2309,16 +2296,16 @@ ModuleVtEntry gCModuleGameMenuVtable[26] = {
     VT24(CModuleGameMenuFrame),
     VT24(CModuleGameMenuStop),
     VT24(CModuleGameMenuDestroy),
-    VT24(func_8003FF44),
-    VT24(func_8003FF3C),
-    VT24(func_8003FF34),
-    VT24(func_8003FF2C),
-    VT24(func_8003FF24),
+    VT24(CModuleEntry8),
+    VT24(CModuleEntry9),
+    VT24(CModuleEntry10),
+    VT24(CModuleEntry11),
+    VT24(CModuleEntry12),
     VT24(func_80044CBC),
-    VT24(func_8003FF14),
-    VT24(func_8003FF0C),
-    VT24(func_8003FF04),
-    VT24(func_8003FEFC),
+    VT24(CModuleEntry14),
+    VT24(CModuleEntry15),
+    VT24(CModuleEntry16),
+    VT24(CModuleEntry17),
     VT24(CModuleGameMenuDisplayOn),
     VT24(CModuleGameMenuDisplayOff),
     VT24(CModuleGameMenuAttach),
@@ -2338,19 +2325,19 @@ ModuleVtEntry gCModuleKeepVtable[25] = {
     VT24(CModuleKeepFrame),
     VT24(CModuleKeepStop),
     VT24(CModuleKeepDestroy),
-    VT24(func_8003FF44),
-    VT24(func_8003FF3C),
-    VT24(func_8003FF34),
-    VT24(func_8003FF2C),
-    VT24(func_8003FF24),
-    VT24(func_8003FF1C),
-    VT24(func_8003FF14),
-    VT24(func_8003FF0C),
-    VT24(func_8003FF04),
-    VT24(func_8003FEFC),
-    VT24(func_8003FEF4),
+    VT24(CModuleEntry8),
+    VT24(CModuleEntry9),
+    VT24(CModuleEntry10),
+    VT24(CModuleEntry11),
+    VT24(CModuleEntry12),
+    VT24(CModuleEntry13),
+    VT24(CModuleEntry14),
+    VT24(CModuleEntry15),
+    VT24(CModuleEntry16),
+    VT24(CModuleEntry17),
+    VT24(CModuleDisplayOn),
     VT24(CModuleDisplayOff),
-    VT24(func_8003FEEC),
+    VT24(CModuleAttach),
     VT24(CModuleKeepDetach),
     VT24(CModuleSetActive),
     VT24(CModuleSetVisible),

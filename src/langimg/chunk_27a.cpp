@@ -669,8 +669,7 @@ char D_800C5E3C[] = "Data\\Final\\%s%s.Vrm";
 extern "C" {
 void Vt28Mr3Delete() __asm__("_._10CModuleMr3");
 void Mr3Start(), func_8005215C(), func_800549EC();
-void func_8003FF44(), func_8003FF3C(), func_8003FF34(), func_8003FF2C(), func_8003FF24();
-void func_8003FF1C(), func_8003FF14(), func_800547F4(), func_8003FF04(), func_8003FEFC();
+void func_800547F4();
 void Vt28SetActive() __asm__("SetActive__7CModulei");
 void Vt28SetVisible() __asm__("SetVisible__7CModulei");
 void func_8003FE78(), Mr3SetupRace();
@@ -683,16 +682,16 @@ VtEntry gCModuleMr3Vtable_def[27] __asm__("_vt.10CModuleMr3") = {
     VT_FUNC(func_800549EC),
     VT_FUNC(func_800497AC),
     VT_FUNC(func_800498E4),
-    VT_FUNC(func_8003FF44),
-    VT_FUNC(func_8003FF3C),
-    VT_FUNC(func_8003FF34),
-    VT_FUNC(func_8003FF2C),
-    VT_FUNC(func_8003FF24),
-    VT_FUNC(func_8003FF1C),
-    VT_FUNC(func_8003FF14),
+    VT_FUNC(CModuleEntry8),
+    VT_FUNC(CModuleEntry9),
+    VT_FUNC(CModuleEntry10),
+    VT_FUNC(CModuleEntry11),
+    VT_FUNC(CModuleEntry12),
+    VT_FUNC(CModuleEntry13),
+    VT_FUNC(CModuleEntry14),
     VT_FUNC(func_800547F4),
-    VT_FUNC(func_8003FF04),
-    VT_FUNC(func_8003FEFC),
+    VT_FUNC(CModuleEntry16),
+    VT_FUNC(CModuleEntry17),
     VT_FUNC(CModuleMr3DisplayOn),
     VT_FUNC(CModuleMr3DisplayOff),
     VT_FUNC(CModuleMr3Attach),

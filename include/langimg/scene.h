@@ -297,9 +297,12 @@ void func_8003EC6C(Scene *s, int i, int v);
 void SceneSetKey(Scene *s, int key, int player, SceneKeyFn f);
 int SceneGetKey(Scene *s, int key, int player);
 
+// The script's names of its functions EndMenu and GoBack (chunk_18)
+extern char gEndMenuName[], gGoBackName[];
+
 // chunk_22b, chunk_23
 void SceneBindPages(Scene *s);
-void func_8003F6B8(Scene *s);
+void SceneResolveObjects(Scene *s);
 void SceneBindScript(Scene *s);
 void ScenePlaySound(Scene *s, int i, int j);
 }
