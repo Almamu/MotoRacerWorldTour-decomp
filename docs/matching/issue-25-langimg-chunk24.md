@@ -21,7 +21,7 @@ vtable at 0x68):
   the lines for the run's bikes by place (`GameMenuFillChamp`,
   `GameMenuFillEndRace`: their names, place, time from `TimeSplit` or a
   state's text, and colour by kind);
-- `func_80043150`, a comparison of two words without their low three bits
+- `GameMenuCompareTotals`, a comparison of two words without their low three bits
   (passed as a function by chunk_25), and two functions returning 1.
 
 One file, `src/langimg/chunk_24.cpp`, 0x8004184C-0x8004316C.
@@ -103,7 +103,7 @@ globals.
 | `GameMenuOpenPage` | matches | a definition set up |
 | `GameMenuOpenMenu` | matches | the same, then busy |
 | `GameMenuShowCaption` | matches | the same from outside |
-| `func_80043150` | matches | two words compared |
+| `GameMenuCompareTotals` | matches | two words compared |
 
 ## Group 2, wave 2
 

@@ -45,7 +45,7 @@ still matches with it).
 | `GameMenuKeysFindFrom` | matches | entries searched |
 | `GameMenuKeysFindCurrent`, `GameMenuKeysFind` | match | entries searched |
 | `GameMenuKeysFindNext`, `GameMenuKeysCurrent` | match | the next entry, the current one |
-| `func_80044CBC`, `CModuleKeepDetach` | match | return 1 |
+| `CModuleGameMenuEntry13`, `CModuleKeepDetach` | match | return 1 |
 | `CModuleKeepInit` | matches | the class's constructor |
 | `CModuleKeepStart` | matches | the globals cleared, then the base's calls |
 | `CModuleKeepCreate` to `CModuleKeepDestroy` | match | the five globals cleared or set back, around the base's calls |
@@ -84,7 +84,7 @@ two plain stores at every place (90 orders) found the one.
 differ, 25 short runs out of place. It fills one of seven results'
 screens, chosen by `strcmp` of the shown definition's name: the player's
 best lap and place, a race's places and total times (sorted with `qsort`
-and chunk_24's `func_80043150`), a duel's two bikes and time, a bike's
+and chunk_24's `GameMenuCompareTotals`), a duel's two bikes and time, a bike's
 best lap, team and place, the run's best lap and course, a bike's best
 lap of the first eight, and the five racers' names. The types are
 chunk_24's (`Named24`, `Run24`, `Bike24`, `Entry24`), again with a 25.

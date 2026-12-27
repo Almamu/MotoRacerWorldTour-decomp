@@ -1868,6 +1868,7 @@ GameMenuFillChamp = 0x80042A30; // type:func
 GameMenuOpenPage = 0x80042CF4; // type:func
 GameMenuOpenMenu = 0x80042FC0; // type:func
 GameMenuShowCaption = 0x80042FF0; // type:func
+GameMenuCompareTotals = 0x80043150; // type:func
 GameMenuFillResultPages = 0x8004316C; // type:func
 GameMenuKeysInit = 0x800449A8; // type:func
 GameMenuKeysAdd = 0x80044A14; // type:func
@@ -1876,6 +1877,7 @@ GameMenuKeysFindNext = 0x80044B88; // type:func
 GameMenuKeysFindCurrent = 0x80044BF8; // type:func
 GameMenuKeysCurrent = 0x80044C54; // type:func
 GameMenuKeysFind = 0x80044C80; // type:func
+CModuleGameMenuEntry13 = 0x80044CBC; // type:func
 
 // The texts' lookup, the pictures' work buffer and decoder (chunk_58)
 TextsGet = 0x80086A38; // type:func
