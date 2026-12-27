@@ -7,23 +7,6 @@
  * docs/matching/issue-37-langimg-chunk36.md); chunk_36c goes on from func_80059ECC. */
 
 extern "C" {
-struct Vec36 {
-    int x, y, z;
-};
-struct Pose36 {
-    u8 m_00[4];
-    short m_04;
-    u8 m_06[4];
-    short m_0A;
-    u8 m_0C[4];
-    short m_10;
-    u8 m_12[2];
-    Vec36 m_14; // the translation
-};
-struct Body36 {
-    u8 m_00[0x34];
-    Pose36 *m_34;
-};
 // An entry of the run's list at 0x1E3C (12 bytes)
 struct Ent36 {
     int m_00;
@@ -48,59 +31,18 @@ struct Step36 {
     int m_04;
 };
 
-extern int D_800C8A70[];
 extern void *gHud;
-extern int D_800D5F6C;
 extern Rec36 *D_800C9EE0;
 extern int D_800C8A74[]; // not small: its address split, as the original loads it
-int func_80063A5C(Body36 *b);
-extern int gGameMode;
-extern int D_800D5FC0;
-extern int D_800D5FC4;
-extern char D_800C690C[];
-extern char D_800C691C[];
-extern char D_800C6920[];
-extern char D_800C692C[];
-extern char D_800C6938[];
-extern char D_800C6948[];
-extern char D_800C695C[];
-extern char D_800C696C[];
-extern char D_800C6980[];
-extern char D_800C6988[];
-extern char D_800C6990[];
-extern char D_800C6998[];
-extern int D_800D5FC8;
-extern int gGameFlagIndex;
-extern int D_800D5F2C;
-extern int *D_800C9EEC;
-int func_8005102C(Race *r, int a);
-int ChampionshipCurrent(void);
-int ChampProgressCurrent(void);
-int ChampAtLastRace(int a, int b);
-int ChampAtLastStage(int a);
-int func_8005A148(CModuleMr3 *o);
 
-int sprintf(char *buf, const char *fmt, ...);
-int HudListAdd(void *c, int a, Mr3Part *s, short b);
-void func_800557C4(CModuleMr3 *o);
-void *SceneFindPage(void *s, const char *name);
-void *func_80040178(CModuleGameMenu *o, void *h, const char *name, ...);
-void func_80048CFC(CModuleMr3 *o);
-void GameMenuOpenMenu(CModuleGameMenu *o, const char *name, int idx, int x);
 void func_8004FFE4(Race *r, int a);
 void GameMenuFillScore(CModuleGameMenu *o, Race *r);
 Step36 *func_80052120(void *s);
 int func_80051EA4(void *s, CModuleMr3 *o);
 void HudListRemoveId(void *c, int id);
 
-int func_800593CC(CModuleMr3 *o, int x, RaceEntry *b);
-void func_80059960(CModuleMr3 *o, int x, RaceEntry *b, TrackSection *l);
-void func_80059B54(CModuleMr3 *o, int i, int s, int a);
-int func_80059BE8(CModuleMr3 *o);
 int func_80059CD4(CModuleMr3 *o);
 int func_80059ECC(CModuleMr3 *o);
-int func_80059FAC(CModuleMr3 *o);
-int func_8005A594(void);
 }
 
 /* The run's list searched for each player's entry (the first entry tested, then the other four

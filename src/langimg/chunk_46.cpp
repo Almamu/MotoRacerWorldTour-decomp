@@ -821,12 +821,6 @@ short D_800C8368_tab[16] __asm__("D_800C8368") = {85, 86, 86, 86, 85, 85, 85, 85
 
 /* Was chunk_47 (docs/matching/issue-48-langimg-chunk47.md) */
 
-void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
-
-// Codegen: these match only declared void (their results unused;
-// vecmath.h returns the vector)
-void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
-
 extern "C" {
 extern int D_800C838C;
 extern short D_800D2EC4[];
@@ -836,12 +830,9 @@ extern s8 D_800C8388;
 void SfxStopRace(void);
 void SceneSoundSetupAll(void);
 void SceneSoundStopAll(void);
-void __builtin_delete(void *p);
 
 void SfxStopRace(void);
 void SfxBikeUpdate(int i, u8 *x, int d);
-// The bit stream at an object's 0x08: a bit written or read, then a value
-// in one of the widths listed (the list ends 0x20, -1)
 void BikeSoundsUpdate(BikeSounds *e, Bk47 *b);
 extern s8 D_800C7F2C;
 extern s8 D_800C7F2E;
@@ -849,7 +840,6 @@ extern s8 D_800C7F2E;
 void SfxRestartRace(void);
 void SfxBikeSetup(int i);
 void SfxBikeReset(int i, void *x);
-void func_8006FE5C(int *p);
 }
 
 // The sine and cosine tables' lookups (a 12-bit angle)

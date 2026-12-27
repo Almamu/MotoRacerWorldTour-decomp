@@ -23,23 +23,6 @@ struct VtEntry36 {
     short m_index;
     void *m_func;
 };
-struct Vec36 {
-    int x, y, z;
-};
-struct Pose36 {
-    u8 m_00[4];
-    short m_04;
-    u8 m_06[4];
-    short m_0A;
-    u8 m_0C[4];
-    short m_10;
-    u8 m_12[2];
-    Vec36 m_14; // the translation
-};
-struct Body36 {
-    u8 m_00[0x34];
-    Pose36 *m_34;
-};
 // An entry of the run's list at 0x1E3C (12 bytes)
 struct Ent36 {
     int m_00;
@@ -57,10 +40,6 @@ struct Rec36 {
     int m_08;
     u8 m_0C[8];
 };
-struct Step36 {
-    int m_00;
-    int m_04;
-};
 // A slot of the race's (0x4C bytes), an object with a vtable at 0xC
 struct Slot36 {
     u8 m_00[4];
@@ -76,12 +55,10 @@ struct Slot36 {
     int m_48;
 };
 
-extern int D_800C8A70[];
 extern void *gHud;
 extern int D_800D5F6C;
 extern Rec36 *D_800C9EE0;
 extern int D_800C8A74[]; // not small: its address split, as the original loads it
-int func_80063A5C(Body36 *b);
 extern int gGameMode;
 extern int D_800D5FC0;
 extern int D_800D5FC4;
@@ -109,22 +86,12 @@ int ChampAtLastStage_36(int a) asm("ChampAtLastStage");
 int func_8005A148(CModuleMr3 *o);
 
 int sprintf(char *buf, const char *fmt, ...);
-int HudListAdd(void *c, int a, Slot36 *s, short b);
-void func_800557C4(CModuleMr3 *o);
 void *SceneFindPage(void *s, const char *name);
 void *func_80040178(CModuleGameMenu *o, void *h, const char *name, ...);
 void func_80048CFC(CModuleMr3 *o);
 void GameMenuOpenMenu(CModuleGameMenu *o, const char *name, int idx, int x);
-void func_8004FFE4(Race *r, int a);
-void GameMenuFillScore(CModuleGameMenu *o, Race *r);
-Step36 *func_80052120(void *s);
-int func_80051EA4(void *s, CModuleMr3 *o);
 void HudListRemoveId(void *c, int id);
 
-int func_800593CC(CModuleMr3 *o, int x, RaceEntry *b);
-void func_80059960(CModuleMr3 *o, int x, RaceEntry *b, TrackSection *l);
-void func_80059B54(CModuleMr3 *o, int i, int s, int a);
-int func_80059BE8(CModuleMr3 *o);
 int func_80059CD4(CModuleMr3 *o);
 int func_80059ECC(CModuleMr3 *o);
 int func_80059FAC(CModuleMr3 *o);
@@ -957,7 +924,6 @@ struct Pic37 {
     u16 m_0C;
 };
 extern int D_800D5F6C;
-void func_80048CF4_37(CModuleMr3 *o, void *a, void *b, int c) asm("func_80048CF4");
 Pic37 *func_8008280C(int l, int a, int b, int c);
 extern int D_800C6AB0_37[] asm("D_800C6AB0"); // "n_motoX"
 extern int D_800CB400;                        // a table of ints, declared small

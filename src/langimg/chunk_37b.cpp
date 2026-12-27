@@ -31,31 +31,6 @@ struct Vec37 {
     int y;
     int z;
 };
-struct Mat37 {
-    short m[3][3];
-    Vec37 t; // 0x14
-};
-// A bike's body (a Cobjet subclass)
-struct Body37 {
-    u8 m_00[0x34];
-    Mat37 *m_34;
-    u8 m_38[0x2C];
-    Vec37 m_64;   // where it is
-    SVECTOR m_70; // how it's turned
-    Vec37 m_78;
-    u8 m_84[0x19C];
-    struct Hist37 *m_220;
-};
-// A node of a grid, 0x38 bytes
-struct Node37 {
-    u8 m_00[0x38];
-};
-// Where a body was: its node now and before, and its position
-struct Hist37 {
-    Node37 *m_00;
-    Node37 *m_04;
-    Vec37 m_08;
-};
 // A camera, 0x5C bytes (chunk_58's Cam58)
 // An entry's bike, as chunk_37 reads it (race.h's RaceEntry::m_bike is its base, RaceEntryX)
 // What HudListAddText returns
@@ -113,16 +88,13 @@ extern int D_800D5F70; // four ints, declared small
 
 Spr37 *HudListAddText(void *c, int a, int b, int d, int e, int f, int g);
 void func_8005108C(RaceEntry *b, int a);
-void MotoReset(Body37 *s);
 Ent37 *TrackSectionAt(TrackSections *l, int i);
 int func_80071464(TrackSections *l, short *i, short *j, Vec37 *pos, int *dist, int b, int c, int d,
                   void *e);
-Body37 *CobjetListFind_37(int l, const char *name, int len) asm("CobjetListFind");
 int func_80050E88(int i);
 void SfxLoadRace(int a, int b, int c);
 void func_8005B788(CModuleMr3 *o);
 int Mr3Text(CModuleMr3 *o, int i);
-// this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
 void func_8005CD9C(CModuleMr3 *o);
 // The race's settings (what Mr3SetupRace is given)
 struct Cfg37 {
@@ -287,7 +259,6 @@ extern int gGameMode;
 
 void func_8008788C(int *a, int b);
 void func_8008784C(int *a);
-void MotoReset_38(CobjetMotoHumain *s) asm("MotoReset");
 void func_8005108C(RaceEntry *b, int a);
 void func_8005DAF4(void);
 void func_8005DB30(void);

@@ -36,8 +36,6 @@ extern u8 D_800C7F2C;
 int sprintf(char *s, const char *f, ...);
 void func_8005F380(ReplayControls *d);
 
-extern int D_800CC030[];
-
 extern u8 D_800C7F2D;
 
 int func_8006C064(ReplayInput *t, short s);
@@ -962,72 +960,8 @@ struct SinCos47 {
     short m_00;
     short m_02;
 };
-// A bike's model, as its sounds read it
-struct Mdl47 {
-    u8 m_00[0x59];
-    s8 m_59; // the player's
-    u8 m_5A[2];
-    u8 m_5C; // a bump's strength; bit 7: a hard one
-    u8 m_5D;
-    u8 m_5E;
-    u8 m_5F[5];
-    Vector3 m_64;
-    u8 m_70[0x14];
-    Vector3 m_84;
-    u8 m_90[0x54];
-    int m_E4;
-    u8 m_E8[0x28];
-    int m_110; // the speed
-    u8 m_114[8];
-    Vector3 m_11C;
-    int m_128;
-    s8 m_12C; // the gear
-    s8 m_12D; // last time's
-    short m_12E;
-    u8 m_130[2];
-    short m_132; // the engine's speed
-    u8 m_134[0x14];
-    s8 m_148;
-    s8 m_149;
-    s8 m_14A;
-    u8 m_14B[0xD];
-    s8 m_158;
-};
-struct Mode47 {
-    u8 m_00[0x3EC];
-    int m_3EC; // the game mode
-};
-// A bike, as its sounds read it
-struct Bk47 {
-    u8 m_00[0x2C];
-    Mode47 *m_2C;
-    Mdl47 *m_30;
-    u8 m_34[0x10];
-    s8 m_44;
-    u8 m_45[0x143];
-    s8 m_188;
-    s8 m_189;
-    u8 m_18A[0xD2];
-    int m_25C;
-    u8 m_260[4];
-    Vector3 m_264;
-    u8 m_270[4];
-    int m_274;
-    Vector3 m_278;
-    u8 m_284[0x7C];
-    u8 m_300;
-    u8 m_301;
-    u8 m_302;
-    u8 m_303;
-    u8 m_304[0x1C];
-    u32 m_320;
-    s8 m_324;
-};
 extern SinCos47 gSinCosTable[]; // sines and cosines by angle (4.12)
-extern short D_800C8330[], D_800C8340[], D_800C8350[];
-int func_80063A30(Mdl47 *r);
-void BikeSoundUpdate(BikeSound *s, Bk47 *b);
-int func_800B6318(void); // rand
+int func_800B6318(void);        // rand
 }
 
 static inline void VecZero46(Vector3 *v) {
