@@ -15,6 +15,7 @@
 #include "langimg/ui.h"
 #include "langimg/loading.h"
 #include "langimg/sprite.h"
+#include "langimg/camera.h"
 
 /* The game's code built with GCC 2.91.66: the HUD, its items, texts, sprites and feed. One
  * original file (docs/source_files.md): the old chunk_44c and chunk_45 up to HudStaticInit, its
@@ -27,8 +28,6 @@ void __builtin_delete(void *p);
 void __builtin_vec_delete(void *p);
 
 void *__builtin_vec_new(unsigned int n);
-
-void GteSetViewMatrix(void *m, int scale);
 }
 
 HudItem *HudItemInit(HudItem *o) {

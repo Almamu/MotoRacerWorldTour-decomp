@@ -17,6 +17,7 @@
 #include "langimg/rumble.h"
 #include "langimg/loading.h"
 #include "langimg/sprite.h"
+#include "langimg/camera.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-34-langimg-chunk33.md). */
@@ -549,7 +550,6 @@ static inline Bike33 *Bike33At(Run33 *r, int k) {
 extern "C" {
 void TrackVisSetPlayer(void *m, int i);
 void SpadStackCall(void *f, ...);
-void GteSetViewMatrix(void *m, int scale);
 void func_80053F54(Race33 *o, int i);
 void WorldViewBeginFrame(void *s);
 void WorldViewDraw(void *s);
