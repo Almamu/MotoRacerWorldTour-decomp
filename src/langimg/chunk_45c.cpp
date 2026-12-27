@@ -39,6 +39,8 @@ int func_8006C064(ReplayInput *t, short s);
 void func_8006CA78(u8 c);
 }
 
+int gReplayDesyncs = 0;
+
 /* Three values packed into a word: 13 bits, 5 and 14 (-1 is 0x3FFF). */
 int ReplayEventSet(ReplayEvent *out, u32 a, u32 b, u32 c) {
     int r = 0;
@@ -304,6 +306,283 @@ int ReplayInputCheckParity(ReplayInput *t, CobjetMotoHumain *s) {
     return r;
 }
 
+/* The sound effects' names by bank: the names every race adds, the bikes'
+   two sets, the menu's, and the banks. The strings are named, each defined
+   before its table: some are in several tables (gSfxMenuNames has most of
+   gSfxRaceNames' first names, the bike sets share "accel" and "decel") or
+   twice in one (gSfxBanks' "traffic"), and the file's literals aren't merged
+   (-fwritable-strings). */
+char D_800C7768[] = "back";
+char D_800C7770[] = "cancel";
+char D_800C7778[] = "clack";
+char D_800C7780[] = "continue";
+char D_800C778C[] = "deplett";
+char D_800C7794[] = "focus";
+char D_800C779C[] = "select";
+char D_800C77A4[] = "tictic";
+char D_800C77AC[] = "land1";
+char D_800C77B4[] = "land2";
+char D_800C77BC[] = "choc1";
+char D_800C77C4[] = "choc2";
+char D_800C77CC[] = "choc_grave";
+char D_800C77D8[] = "rouleman";
+char D_800C77E4[] = "derap";
+char D_800C77EC[] = "crash";
+char D_800C77F4[] = "wheel";
+char D_800C77FC[] = "wheel2";
+char D_800C7804[] = "wheel3";
+char D_800C780C[] = "brake1";
+char D_800C7814[] = "brake2";
+char D_800C781C[] = "herbe";
+char D_800C7824[] = "vibre";
+char D_800C782C[] = "terre";
+char D_800C7834[] = "pont_bois";
+char D_800C7840[] = "criss";
+char D_800C7848[] = "horn";
+char D_800C7850[] = "lfo";
+char D_800C7854[] = "cri1";
+char D_800C785C[] = "cri2";
+char D_800C7864[] = "cri3";
+char D_800C786C[] = "cri4";
+char D_800C7874[] = "chute_pilote";
+char D_800C7884[] = "glisse";
+char D_800C788C[] = "start";
+char D_800C7894[] = "start2";
+char D_800C789C[] = "alarm";
+char D_800C78A4[] = "checkpoint";
+char D_800C78B0[] = "finish";
+char D_800C78B8[] = "idle";
+char D_800C78C0[] = "idle2";
+char D_800C78C8[] = "b18";
+char D_800C78CC[] = "b19";
+char D_800C78D0[] = "b20";
+char D_800C78D4[] = "b21";
+char D_800C78D8[] = "b22";
+char D_800C78DC[] = "b23";
+char D_800C78E0[] = "b24";
+char D_800C78E4[] = "b25";
+char D_800C78E8[] = "b26";
+char D_800C78EC[] = "b27";
+char D_800C78F0[] = "b28";
+char D_800C78F4[] = "b29";
+char D_800C78F8[] = "b30";
+char D_800C78FC[] = "b31";
+char D_800C7900[] = "b32";
+char D_800C7904[] = "b33";
+char D_800C7908[] = "b34";
+char D_800C790C[] = "b35";
+char D_800C7910[] = "b36";
+char D_800C7914[] = "b37";
+char D_800C7918[] = "b38";
+char D_800C791C[] = "b39";
+char D_800C7920[] = "b40";
+char D_800C7924[] = "b41";
+char D_800C7928[] = "three";
+char D_800C7930[] = "two";
+char D_800C7934[] = "one";
+char D_800C7938[] = "go";
+char D_800C793C[] = "timeout";
+char D_800C7944[] = "tryagain";
+char D_800C7950[] = "wrongway";
+char D_800C795C[] = "racecompleted";
+char D_800C796C[] = "raceover";
+char D_800C7978[] = "bestlap";
+char D_800C7980[] = "finallap";
+char D_800C798C[] = "gameover";
+char D_800C7998[] = "newrecord";
+char D_800C79A4[] = "youwin";
+char D_800C79AC[] = "youlose";
+char D_800C79B4[] = "winner";
+char D_800C79BC[] = "topspeed";
+char D_800C79C8[] = "a6";
+char D_800C79CC[] = "a47";
+char D_800C79D0[] = "a17";
+char D_800C79D4[] = "a45";
+char D_800C79D8[] = "a46";
+char D_800C79DC[] = "a54";
+char D_800C79E0[] = "a60";
+char D_800C79E4[] = "a58";
+char D_800C79E8[] = "a57";
+char D_800C79EC[] = "a56";
+char D_800C79F0[] = "a55";
+char D_800C79F4[] = "a59";
+// clang-format off
+SfxName gSfxRaceNames[94] = {
+    {D_800C7768, 0},
+    {D_800C7770, 1},
+    {D_800C7778, 2},
+    {D_800C7780, 3},
+    {D_800C778C, 4},
+    {D_800C7794, 5},
+    {D_800C779C, 7},
+    {D_800C77A4, 10},
+    {D_800C77AC, 96},
+    {D_800C77B4, 97},
+    {D_800C77BC, 92},
+    {D_800C77C4, 93},
+    {D_800C77CC, 94},
+    {D_800C77D8, 95},
+    {D_800C77E4, 84},
+    {D_800C77EC, 87},
+    {D_800C77F4, 88},
+    {D_800C77FC, 89},
+    {D_800C7804, 90},
+    {D_800C780C, 85},
+    {D_800C7814, 86},
+    {D_800C781C, 98},
+    {D_800C7824, 100},
+    {D_800C782C, 101},
+    {D_800C7834, 102},
+    {D_800C7840, 99},
+    {D_800C7848, 103},
+    {D_800C7850, 104},
+    {D_800C7854, 105},
+    {D_800C785C, 106},
+    {D_800C7864, 107},
+    {D_800C786C, 108},
+    {D_800C7874, 109},
+    {D_800C7884, 110},
+    {D_800C788C, 66},
+    {D_800C7894, 67},
+    {D_800C789C, 68},
+    {D_800C78A4, 69},
+    {D_800C78B0, 65606},
+    {D_800C78B8, 72},
+    {D_800C78C0, 73},
+    {D_800C78C8, 13},
+    {D_800C78CC, 14},
+    {D_800C78D0, 15},
+    {D_800C78D4, 16},
+    {D_800C78D8, 17},
+    {D_800C78DC, 18},
+    {D_800C78E0, 19},
+    {D_800C78E4, 20},
+    {D_800C78E8, 21},
+    {D_800C78EC, 22},
+    {D_800C78F0, 23},
+    {D_800C78F4, 24},
+    {D_800C78F8, 25},
+    {D_800C78FC, 26},
+    {D_800C7900, 27},
+    {D_800C7904, 28},
+    {D_800C7908, 29},
+    {D_800C790C, 30},
+    {D_800C7910, 31},
+    {D_800C7914, 32},
+    {D_800C7918, 33},
+    {D_800C791C, 34},
+    {D_800C7920, 35},
+    {D_800C7924, 36},
+    {D_800C7928, 37},
+    {D_800C7930, 38},
+    {D_800C7934, 39},
+    {D_800C7938, 40},
+    {D_800C793C, 41},
+    {D_800C7944, 42},
+    {D_800C7950, 43},
+    {D_800C795C, 47},
+    {D_800C796C, 48},
+    {D_800C7978, 52},
+    {D_800C7980, 56},
+    {D_800C798C, 57},
+    {D_800C7998, 58},
+    {D_800C79A4, 53},
+    {D_800C79AC, 54},
+    {D_800C79B4, 45},
+    {D_800C79BC, 44},
+    {D_800C79C8, 55},
+    {D_800C79CC, 51},
+    {D_800C79D0, 46},
+    {D_800C79D4, 49},
+    {D_800C79D8, 50},
+    {D_800C79DC, 63},
+    {D_800C79E0, 59},
+    {D_800C79E4, 60},
+    {D_800C79E8, 61},
+    {D_800C79EC, 62},
+    {D_800C79F0, 64},
+    {D_800C79F4, 65},
+};
+char D_800C7CE8[] = "accel";
+char D_800C7CF0[] = "decel";
+char D_800C7CF8[] = "accel2";
+char D_800C7D00[] = "decel2";
+char D_800C7D08[] = "freeWheel";
+SfxName D_800C7D14[5] = {
+    {D_800C7CE8, 74},
+    {D_800C7CF0, 78},
+    {D_800C7CF8, 75},
+    {D_800C7D00, 79},
+    {D_800C7D08, 83},
+};
+char D_800C7D3C[] = "acc2";
+char D_800C7D44[] = "acc3";
+char D_800C7D4C[] = "acc4";
+char D_800C7D54[] = "dec2";
+char D_800C7D5C[] = "dec3";
+char D_800C7D64[] = "dec4";
+SfxName D_800C7D6C[8] = {
+    {D_800C7CE8, 74},
+    {D_800C7D3C, 75},
+    {D_800C7D44, 76},
+    {D_800C7D4C, 77},
+    {D_800C7CF0, 78},
+    {D_800C7D54, 79},
+    {D_800C7D5C, 80},
+    {D_800C7D64, 81},
+};
+char D_800C7DAC[] = "glassbrk";
+char D_800C7DB8[] = "select2";
+char D_800C7DC0[] = "title";
+char D_800C7DC8[] = "vent1";
+char D_800C7DD0[] = "mrwt";
+SfxName gSfxMenuNames[13] = {
+    {D_800C7768, 0},
+    {D_800C7770, 1},
+    {D_800C7778, 2},
+    {D_800C7780, 3},
+    {D_800C778C, 4},
+    {D_800C7794, 5},
+    {D_800C7DAC, 6},
+    {D_800C779C, 7},
+    {D_800C7DB8, 11},
+    {D_800C7DC0, 8},
+    {D_800C7DC8, 9},
+    {D_800C77A4, 10},
+    {D_800C7DD0, 12},
+};
+char D_800C7E40[] = "traffic";
+char D_800C7E48[] = "cross1";
+char D_800C7E50[] = "cross2";
+char D_800C7E58[] = "scross1";
+char D_800C7E60[] = "scross2";
+char D_800C7E68[] = "fstyle";
+char D_800C7E70[] = "trial";
+char D_800C7E78[] = "speed1";
+char D_800C7E80[] = "speed2";
+char D_800C7E88[] = "dragster";
+SfxBank gSfxBanks[11] = {
+    {(int)D_800C7E40, 5, 0, 14, 8, D_800C7D6C},
+    {(int)D_800C7E40, 5, 0, 15, 8, D_800C7D6C},
+    {(int)D_800C7E48, 1, 0, -1, 5, D_800C7D14},
+    {(int)D_800C7E50, 1, 1, -1, 5, D_800C7D14},
+    {(int)D_800C7E58, 2, 0, -1, 5, D_800C7D14},
+    {(int)D_800C7E60, 2, 1, -1, 5, D_800C7D14},
+    {(int)D_800C7E68, 4, 0, -1, 5, D_800C7D14},
+    {(int)D_800C7E70, 3, 0, -1, 5, D_800C7D14},
+    {(int)D_800C7E78, 5, 0, -1, 8, D_800C7D6C},
+    {(int)D_800C7E80, 5, 1, -1, 8, D_800C7D6C},
+    {(int)D_800C7E88, 6, 0, -1, 8, D_800C7D6C},
+};
+// clang-format on
+
+// Declared a short (chunk_47 indexes it from there)
+short gSfxVolumes_def[8] asm("gSfxVolumes") = {0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0};
+SceneSounds *gSceneSounds = 0;
+u8 D_800C7F2C = 0;
+u8 D_800C7F2D = 0;
+u8 D_800C7F2E = 0;
+
 void SfxInit(void) {
     func_800146EC(&gSndWorld);
     func_80015438(5);
@@ -386,6 +665,14 @@ void SfxLoadRace(int a, int b, int c) {
     D_800C7F2C = (u32)(c - 14) < 2;
 }
 #undef REVERBS45
+
+// The reverb by race kind or track (SfxLoadRace)
+// clang-format off
+SfxReverb gSfxReverbs[10] = {
+    {1, 0, 0, 3, 20}, {1, 0, 2, 3, 40}, {1, 0, 3, 3, 40}, {1, 0, 4, 2, 10}, {0, 0, 5, 0, 10},
+    {1, 0, 11, 3, 20}, {1, 0, 12, 3, 40}, {1, 0, 13, 3, 15}, {0, 5, -1, 4, 60}, {0, 6, -1, 4, 60},
+};
+// clang-format on
 
 void SfxUnloadRace(void) {
     gSceneSounds = 0;

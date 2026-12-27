@@ -279,6 +279,15 @@ chunk_27's (`CModuleMenuStart`'s fourteen strings at 0x800C5994).
   reads it. A literal in an inline function is one object for all its
   inlined copies, written out at the first (chunk_69's `Time69`, four
   calls, its two formats once each).
+- **Strings in tables.** A table's literals are written out just before
+  it, but a string in a table twice, or in two tables, is one object there:
+  that table's strings are named arrays defined before it (chunk_70's
+  `gMenuHooks`, chunk_45c's sound names). Vtables are data too, written at
+  the end of the file: a table of `{0, 0, fn}` entries in C (chunk_60,
+  chunk_47).
+- **The map**, what's converted and what's left, and the tools that list
+  who uses each label (`tools/data_map.py`) and draft and place a chunk's
+  data (`tools/data_own.py`): [data_map.md](data_map.md).
 - **What a segment can't cover.** An object's `.data` is one run, so a
   chunk owns one contiguous range; data of another chunk inside it (the
   original files don't follow the chunks: chunk_26 and chunk_27 interleave,

@@ -206,8 +206,8 @@ langimg.chunk_71_GCC  := 2.91.66-psx
 langimg.chunk_71_CFLAGS := -fno-cse-follow-jumps
 langimg.chunk_71_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gSndPreview,gSndPreviewStopTime,gSndPreviewOn,gSndPreviewMaster,gDbFileName,gSndPreviewVolume,D_800CBF20
 langimg.chunk_60_GCC  := 2.91.66-psx
-langimg.chunk_60_CFLAGS := -fmove-all-movables
-langimg.chunk_60_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gPacketStart,gPacketNext,D_800C8C74,gPacketSize,D_800C8D2C,D_800C8D30,D_800C8D31
+langimg.chunk_60_CFLAGS := -fmove-all-movables -fwritable-strings
+langimg.chunk_60_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gPacketStart,gPacketNext,D_800C8C74,gPacketSize,D_800C8D2C,D_800C8D30,D_800C8D31 --sdata-as-data
 langimg.chunk_60b_GCC  := 2.91.66-psx
 langimg.chunk_60b_CFLAGS := -fmove-all-movables
 langimg.chunk_60b_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gPacketStart,gPacketNext,D_800C8C74,gPacketSize,D_800C8D2C,D_800C8D30,D_800C8D31
@@ -235,8 +235,8 @@ langimg.chunk_74_GCC  := 2.91.66-psx
 langimg.chunk_74_CFLAGS := -fmove-all-movables -fwritable-strings
 langimg.chunk_74_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs= --sdata-as-data
 langimg.chunk_47_GCC  := 2.91.66-psx
-langimg.chunk_47_CFLAGS := -fmove-all-movables
-langimg.chunk_47_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C7F2C,D_800C7F2D,D_800C7F2E,D_800C8388,gSndWorldUsers,gBikeSoundsUsers
+langimg.chunk_47_CFLAGS := -fmove-all-movables -fwritable-strings
+langimg.chunk_47_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C7F2C,D_800C7F2D,D_800C7F2E,D_800C8388,gSndWorldUsers,gBikeSoundsUsers --sdata-as-data
 langimg.chunk_46_GCC  := 2.91.66-psx
 langimg.chunk_46_CFLAGS :=
 langimg.chunk_46_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gSceneSounds,gSceneSoundPlayer,gSfxRaceKind,gSfxBike --sdata-as-data
