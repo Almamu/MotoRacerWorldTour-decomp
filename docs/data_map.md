@@ -307,3 +307,48 @@ arrays. What's known:
   71) don't, unless their readers are one file or they're defined in a
   `-G0` one; the rumble's words (chunk_44, read by chunk_24, 33 and 38 too)
   neither.
+
+# SCES_030.37's data map
+
+The boot executable's data, 0x8014D0C0 to the end of the file (0x801C0B34),
+is all `.data` (it's built with `-G0`, no small data). `tools/data_map.py
+--target sces` maps it like the game's.
+
+## Layout
+
+| Address | What | Source |
+| --- | --- | --- |
+| 0x8014D0C0-0x8014D3F8 | chunk_00's file: the movie player's globals, the pad handlers of the movie and of the language choice | `src/sces/chunk_00.cpp` |
+| 0x8014D3F8-0x8019D480 | chunk_01's file (main): the global CPair, the movie table, `_ramsize` and `_stacksize`, then the two VLC buffers (0x28000 bytes each) | `src/sces/chunk_01.cpp` |
+| 0x8019D480-0x8019DB74 | chunk_01b's file: the archive, a lower-casing table nothing reads, `Crc32Table`, libsnd's sequence table, the display's globals | `src/sces/chunk_01b.cpp` |
+| 0x8019DB74-0x8019DC88 | the VLC decoder's tables (`vlc`, hand-written) | disassembled |
+| 0x8019DC88-0x801A050C | the menu's sound bank, a VAB (header `D_8019DC88`, body `D_8019E8AC`) | disassembled |
+| 0x801A050C-0x801BD884 | three pictures, each `BSx0`, its size, then 640x256 or 512x256 MDEC columns (`MCOL`): shown first (`D_801A0514`), the language choice's (`D_801A6C10`), shown last (`D_801B1310`) | disassembled |
+| 0x801BD884-0x801C0A58 | the libraries' data (lib_00 to lib_10), the developers' pad layer's among it | disassembled |
+| 0x801C0A58-0x801C0B34 | zeros: `.bss` in the original (the startup clears from 0x801C0A58), in the file up to the end of its 2 KB sector | disassembled |
+
+## Findings
+
+- **What GCC 2.91.66's C++ front end writes where.** A global with an
+  initialiser (or of a class with a constructor) is written where it's
+  defined; one without, at the end of the file's `.data` (as `.space`, not
+  `.comm`: C++), in the order the names were first declared, which is the
+  headers' order, not the definitions'; a `static` one without, in `.bss`
+  (`.lcomm`). So a run of zeros before an initialised table is initialised
+  globals (chunk_00's: every global there has an initialiser), and
+  zeros after a file's last initialised data can be either.
+- **chunk_01 was two files.** Its data is the movie table, `_ramsize` and
+  `_stacksize`, then the VLC buffers, then the archive's pointer and two
+  more words (0, 1) and the tables: uninitialised buffers come at the end
+  of a file's data, so a file ends after them, and the CPair's
+  initialiser and finaliser (the last functions before `func_801354FC`)
+  end a file too. `chunk_01` is that file now (0x80135024-0x801354FC: the
+  language choice's callbacks, `main`, the CPair's init and fini), with
+  `D_8014C38C` (the unreferenced `"\\MR3.DAT;1"`, which `chunk_00` had
+  spelled out) as its `.rodata`; `chunk_01b` the rest (0x801354FC-0x801365F8:
+  LZSS, the archive, CRC-32, sound and display), its data the next.
+- **`_ramsize` and `_stacksize`** (2 MB, 4 KB) are the program's: PsyQ's
+  startup (`__SN_ENTRY_POINT`) reads them, and `main`'s file defines them.
+- **The pad handlers** (`PadHandler`, the pad layer's `H`) are 0x98 bytes, one
+  per port: the movie's table has two (`D_8014D0F8`, the second empty), the
+  language choice's one (`D_8014D35C`).

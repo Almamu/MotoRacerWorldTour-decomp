@@ -71,14 +71,15 @@ extern int D_8014D0CC;    /* and height */
 extern int D_8014D34C;    /* the CD audio volume, 16.16 */
 extern u_long D_8014D354; /* the movie's last frame */
 extern MovieEntry *D_8014D350;
-extern int D_8014D358; /* the movie being played */
+extern int D_8014D358;          /* the movie being played */
+extern MovieEntry D_8014D400[]; /* the movies, the intro first */
 extern int D_8014D0F0;
 extern int D_8014D348; /* the buffer being shown during a movie */
 extern int D_8014D0F4;
-extern int D_8014D0D0;    /* frames shown */
-extern CdlLOC D_8014D25C; /* where the movie's frames start */
-extern Choice D_8014D0F8; /* the pad, read during a movie */
-int func_8013ED84(void);  /* returns the pad bits (the movie loop ignores them) */
+extern int D_8014D0D0;           /* frames shown */
+extern CdlLOC D_8014D25C;        /* where the movie's frames start */
+extern PadHandler D_8014D0F8[2]; /* the pads' during a movie */
+int func_8013ED84(void);         /* returns the pad bits (the movie loop ignores them) */
 
 void strKickCD(CdlLOC *loc, int mode);
 void strSync(DECENV *dec, int mode);

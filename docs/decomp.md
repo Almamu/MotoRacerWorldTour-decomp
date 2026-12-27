@@ -78,7 +78,7 @@ allocation.
 
 ### The boot executable: GCC 2.91.66
 
-`Crc32` (`src/sces/chunk_01.c`) compiles to the original instructions,
+`Crc32` (`src/sces/chunk_01b.cpp`) compiles to the original instructions,
 registers included, only with 2.91.66. With the same source, 2.95.2 adds
 two instructions and picks other registers, and 2.7.2 and 2.8.x differ
 throughout. (`StrUpper`, tried first, compiles the same way
@@ -88,7 +88,10 @@ boot executable wasn't simply linked from the game's objects.
 
 It's C++ too: a global object (`D_8014D3F8`, placeholder class `CPair`)
 is built and destroyed by the initialiser and finaliser GCC writes for
-static objects, and its destructor takes the in-charge flag. The free
+static objects, and its destructor takes the in-charge flag. GCC 2.91.66
+writes the finaliser first, the original has the initialiser first
+(`func_801354B0`, then `func_801354D4`, the end of `chunk_01`), so the two
+are spelled out and the object is defined as plain storage. The free
 functions are declared `extern "C"` in `include/sces/*.h` only to keep
 their placeholder names plain.
 
@@ -141,7 +144,8 @@ files: those boundaries only matter for the cleanup phase, once the code
 is decompiled.
 
 - `chunk_NN` is the executable's own code: `src/langimg/chunk_00.cpp` to
-  `chunk_74.cpp`, `src/sces/chunk_00.cpp` and `chunk_01.cpp` (all C++).
+  `chunk_74.cpp`, `src/sces/chunk_00.cpp`, `chunk_01.cpp` and `chunk_01b.cpp`
+  (all C++).
 - `lib_NN` is the library code after it: `src/langimg/lib_00.c` to
   `lib_07.c`, `src/sces/lib_00.c` to `lib_10.c`.
 - The chunk list is the subsegment list in `config/<target>.yaml`. Each
@@ -753,11 +757,12 @@ original translation unit.
 | Address               | File offset | Contents                                    |
 |-----------------------|-------------|---------------------------------------------|
 | –                     | 0x0         | PS-X EXE header (`tools/exe_header.py`, from the ELF) |
-| 0x80133334–0x80136B4C | 0x800       | boot code (`chunk_00`, `chunk_01`)          |
+| 0x80133334–0x80136B4C | 0x800       | boot code (`chunk_00`, `chunk_01`, `chunk_01b`, `vlc`) |
 | 0x80136B4C–0x8014C224 | 0x4018      | startup code and libraries (`lib_00`–`lib_10`) |
 | 0x8014C224–0x8014C22C | 0x196F0     | `__CTOR_LIST__`, `__DTOR_LIST__` (`ctors`: one constructor, one destructor) |
 | 0x8014C22C–0x8014D0C0 | 0x196F8     | `.rodata`, split by chunk                   |
-| 0x8014D0C0–           | 0x1A58C     | data                                        |
+| 0x8014D0C0–0x8019DB74 | 0x1A58C     | data of `chunk_00`, `chunk_01`, `chunk_01b` (from C, [data_map.md](data_map.md)) |
+| 0x8019DB74–0x801C0B34 | 0x6B040     | data: the VLC tables, the menu's sound bank, three pictures, the libraries' |
 
 ## Open questions
 

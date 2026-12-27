@@ -461,6 +461,7 @@ sces_OBJECTS := \
 	$(BUILD)/sces/asm/sces/data/ctors.rodata.o \
 	$(BUILD)/sces/src/sces/chunk_00.o \
 	$(BUILD)/sces/src/sces/chunk_01.o \
+	$(BUILD)/sces/src/sces/chunk_01b.o \
 	$(BUILD)/sces/asm/sces/vlc.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_00.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_01.o \
@@ -473,7 +474,7 @@ sces_OBJECTS := \
 	$(BUILD)/sces/lib/psyq/sces/lib_08.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_09.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_10.o \
-	$(BUILD)/sces/asm/sces/data/data.data.o \
+	$(BUILD)/sces/asm/sces/data/data_8019DB74.data.o \
 	$(BUILD)/sces/asm/sces/data/bss.bss.o
 # The PS-X EXE header (tools/exe_header.py): the initial $sp and the region
 # marker.
