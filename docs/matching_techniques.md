@@ -7088,6 +7088,19 @@ stores; through a one-field struct alias (`struct PN58 { u8 *m_next; };
 extern PN58 gPN58 asm("gPacketNext");`) in that function it does too, and
 the build is the original's length (group D4, 101 to 88 aligned with another change).
 
+The same rule for a store, and the symbol it names. chunk_17's
+`CockpitDraw` (group D76) stores `0x9E` to `D_800CBCA0` (a sprite's
+first word) after a pointer-to-member copy into `v->m_model.m_draw`; the
+original keeps it after the copy's two stores and stores it with its own
+`lui $at` while `$a3` already holds the sprite's address. Through the
+chunk's `int` alias it moved above the copy (a scalar); through the
+sprite's struct alias it stayed in place but was stored at a `%lo` off
+the high half CSE shared with the sprite's address (`sw $v1, 0($a3)`).
+`((Spr17 *)&D_800CBCA0)->m_00 = 0x9E;`, through the plain C name, gives
+both: a field, so it stays ordered with the struct stores, and a symbol
+(`D_800CBCA0`) other than the alias's (`*D_800CBCA0`), so CSE shares
+nothing with the sprite's address.
+
 **A permuter's copy (`t = x; ... use t`): look for a variable used twice.**
 When the permuter wins with a fresh copy of a block-local value, what the
 copy changes is often only that the value now lives in a pseudo set in two
@@ -8056,6 +8069,17 @@ two (or two merged into one).
   `func_80065954` (group D41c), mode 2's bound: 64 to 47 aligned, the
   block matching; written as one expression, or split but not in place,
   62-73.
+- **One register per column of a matrix: one `int` per column, reused
+  for every row and shifted in place.** chunk_17's `CockpitDraw` scales
+  `out`'s nine `short`s by 4 with `$a2`, `$a3` and `$v1` holding columns
+  0, 1 and 2 of every row (`lh`/`lhu`, `sll 16`, `sra 14` into the
+  column's register). `int c0, c1, c2;` set from a row, `c0 <<= 2; c1 <<=
+  2; c2 <<= 2;`, then stored, three times: each column is one variable
+  set six times, its `sra 14` writes the column's register instead of
+  being tied to the `sll`'s temporary, and sched1 no longer bunches the
+  loads (group D76, 22 to 8 aligned, the scaling matching). Eighteen `short` locals in any order
+  (1200 random orders and a hill climb, group D52), the same columns as
+  `short`s (31-32) or as `x << 2` in the stores (116): 22 at best.
 - **PRE across a wrap: `OPAQUE` the index where only one path leaves
   it alone.** chunk_05's `TrackSeek` reads `t->m_lists[ns]` for a count
   test, sets `ns = 0` on one path, and reads `tab[ns]` again after the
