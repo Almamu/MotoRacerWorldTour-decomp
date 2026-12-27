@@ -254,7 +254,7 @@ void CobjetRotateZ(Cobjet *o, int angle);
 // What CobjetApplyAnim gives an animation's vector at 0x74 to: empty
 void func_80016998(Cobjet *o, SVECTOR *v);
 
-// A cache of the angles of the last 10 objects animated (chunk_49b's), the
+// A cache of the angles of the last 10 objects animated (canim.cpp's), the
 // oldest overwritten
 extern Cobjet *gCobjetAngleObjects[10]; // objects whose angles are cached
 extern SVECTOR gCobjetAngles[10];       // and their angles

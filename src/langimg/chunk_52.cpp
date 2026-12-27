@@ -9,8 +9,13 @@
 #include "langimg/camera.h"
 #include "langimg/screen.h"
 #include "langimg/vecmath.h"
+#include "langimg/vtable.h"
 
-/* The display: its environments, the vsync and drawsync callbacks (docs/matching/issue-53-langimg-chunk52.md) */
+/* The display (gDisplayVtable, Display*): its constructor, set-up, environments, the vsync and
+ * drawsync callbacks, its frame. One original file (docs/source_files.md), -G0: chunk_51's tail
+ * (DisplayInit to DisplaySetup) and the old chunk_52. Its data: gDisplayVtable (.rodata) and the
+ * frame's globals (.data). (docs/matching/issue-52-langimg-chunk51.md,
+ * docs/matching/issue-53-langimg-chunk52.md) */
 
 extern "C" {
 // Read split: arrays of unknown size, used as x[0]
@@ -21,6 +26,9 @@ extern int gVSyncHookArg[];    // and its argument
 void func_80088FD4(void *o);
 void func_800A22D8(void);
 int func_800794B4(void);
+int func_80078B90(void);
+int func_80078B98(void);
+int func_80078C6C(Display *o);
 // The display read as an array (see gPacketNextArr)
 extern Display *gDisplayArr[] asm("gDisplay");
 // The same two read as arrays: GCC then builds each one's high half in a register of its own
@@ -50,6 +58,97 @@ int func_800AC110(RECT *r, int x, int y);
 extern MATRIX *D_800C8868; // the camera
 void func_80079AE4(MATRIX *m, int scale);
 void func_80079C50(MeshQuad *q, SVECTOR *v, u_long code);
+}
+
+/* The subclass's constructor as C++, the one function of the game with an exception
+ * cleanup: the file is built with -fexceptions (its other functions come out the same), so
+ * a throw from the settings' call destroys the base again (_._4A51c, DisplayBaseDelete) and
+ * rethrows (__throw, func_800A63D4); terminate (func_800A63DC) if that throws. The table
+ * of the two regions is the 8 words at the start of .text (text_table); the frame info
+ * GCC adds is dropped (maspsx_plus.py --no-frame-info). The names GCC calls them by are
+ * second names for the game's. */
+SECOND_NAME("_._4A51c", "DisplayBaseDelete");
+SECOND_NAME("__throw", "func_800A63D4");
+SECOND_NAME("terminate__Fv", "func_800A63DC");
+struct A51c {
+    Display m_a;
+
+    A51c() asm("DisplayBaseInit");
+    ~A51c();
+};
+struct F51c : A51c {
+    F51c() asm("DisplayInit");
+};
+// As C++ (a C function can't throw, so no cleanup would be kept)
+void Settings51(F51c *o) asm("DisplayDefaults");
+
+F51c::F51c() {
+    m_a.m_vt = gDisplayVtable;
+    Settings51(this);
+}
+
+void DisplayDelete(Display *o, int flags) {
+    o->m_vt = gDisplayVtable;
+    DisplayClose(o);
+    DisplayBaseDelete(o, flags);
+}
+
+/* The settings' defaults. The constants go through one variable: the
+ * original loads each just before its store, in the same register. */
+void DisplayDefaults(Display *o) {
+    int v;
+
+    v = 6;
+    o->m_08 = v;
+    v = 14;
+    o->m_y = v;
+    v = 1;
+    o->m_17C = v;
+    o->m_front = 0;
+    o->m_x = 0;
+    o->m_bg[0] = 0;
+    o->m_bg[1] = 0;
+    o->m_bg[2] = 0;
+    o->m_168 = 0;
+    o->m_hook = 0;
+    o->m_frameLen = 0;
+    o->m_vsync = 0;
+    o->m_drawTime = 0;
+    v = 2;
+    o->m_wait = v;
+    o->m_180 = 0;
+}
+
+/* The display set up for w by h: two drawing and two display buffers, one
+ * above the other up to 256 lines high, in the same place above that
+ * (interlaced, 0x15C set). */
+int DisplaySetup(Display *o, int a, int w, int h, int e) {
+    int r = DisplayBaseSetup((Display *)o, a, w, h, e);
+
+    ResetGraph(3);
+    SetGraphDebug(0);
+    DisplaySetCallbacks(o);
+    if (h <= 256) {
+        SetDefDrawEnv(&o->m_draw[0], 0, 0, w, h);
+        SetDefDrawEnv(&o->m_draw[1], 0, 256, w, h);
+        SetDefDispEnv(&o->m_disp[0], 0, 256, w, h);
+        SetDefDispEnv(&o->m_disp[1], 0, 0, w, h);
+        o->m_front = 0;
+    } else {
+        SetDefDrawEnv(&o->m_draw[0], 0, 0, w, h);
+        SetDefDrawEnv(&o->m_draw[1], 0, 0, w, h);
+        SetDefDispEnv(&o->m_disp[0], 0, 0, w, h);
+        SetDefDispEnv(&o->m_disp[1], 0, 0, w, h);
+        o->m_front = 1;
+    }
+    SetVideoMode(1);
+    o->m_disp[1].screen.w = 256;
+    o->m_disp[0].screen.w = 256;
+    o->m_disp[1].screen.h = 256;
+    o->m_disp[0].screen.h = 256;
+    DisplayApplySettings(o);
+    o->m_1C = r;
+    return r;
 }
 
 /* The draw area's and the display area's origin and colour from the settings. */
@@ -321,4 +420,26 @@ int gDrawTime_def[1] asm("gDrawTime") = {0};         // the last frame's length
 int D_800B8870_def[1] asm("D_800B8870") = {0};       // when the last frame started
 VSyncHook gVSyncHook_def[1] asm("gVSyncHook") = {0}; // a callback each vsync
 int gVSyncHookArg_def[1] asm("gVSyncHookArg") = {0}; // and its argument
+}
+
+/* The display's vtable, read-only data (.rodata, 0x800B77E0), unlike the
+ * vtables of the -G8 files' per-file data. */
+extern "C" {
+const VtEntry gDisplayVtable_def[15] asm("gDisplayVtable") = {
+    VT_NONE,
+    VT_FUNC(DisplayDelete),
+    VT_FUNC(DisplaySetup),
+    VT_FUNC(DisplayClose),
+    VT_FUNC(DisplayClear),
+    VT_FUNC(DisplayBeginFrame),
+    VT_FUNC(DisplayEndFrame),
+    VT_FUNC(func_800794B4),
+    VT_FUNC(DisplayFlip),
+    VT_FUNC(func_80078B90),
+    VT_FUNC(func_80078B98),
+    VT_FUNC(func_80078C6C),
+    VT_FUNC(DisplayAllocPackets),
+    VT_FUNC(DisplayFreePackets),
+    VT_FUNC(DisplaySelectScreen),
+};
 }

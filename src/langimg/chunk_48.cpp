@@ -11,8 +11,10 @@
 // vecmath.h returns the vector)
 void VecShlToV(Vector3 *d, Vector3 *s, int k) __asm__("VecShlTo");
 
-/* The game's code built with GCC 2.91.66, -G8, split addresses
- * (docs/matching/issue-49-langimg-chunk48.md). */
+/* The game's code built with GCC 2.91.66, -G8, split addresses: the AI's groups along the track
+ * and their pool of entries. One original file (docs/source_files.md): the old chunk_48 and
+ * chunk_49, which reads chunk_48's tables; its data is those tables, its .sbss two normals.
+ * (docs/matching/issue-49-langimg-chunk48.md, docs/matching/issue-50-langimg-chunk49.md) */
 
 extern "C" {
 // An entry's flags
@@ -133,15 +135,18 @@ void func_80071E1C(Obj48 *o);
 void func_800728E0(Obj48 *o, Src48 *q, int unused, int k, Def48 *t, int a, int n, Obj48 **prev,
                    int id, int b, int c);
 void func_80072A3C(Obj48 *o, int k, int a, int n, Obj48 **prev, Src48 *q, int c);
-int func_8007351C(Group48 *g, int k);
-void func_80073AA0(Group48 *g, int k, int *x, int *y);
-int func_80073C2C(Group48 *g, int x, int y, int c, int a, int b, int d, int e, int f);
-Obj48 *func_8007345C(Group48 *g, Group48 *h);
+// The pool's functions (the old chunk_49's, below) as this part calls them, under second
+// names: their definitions take the pool's types (docs/decomp.md, "Renaming")
+int func_8007351C_48(Group48 *g, int k) asm("func_8007351C");
+void func_80073AA0_48(Group48 *g, int k, int *x, int *y) asm("func_80073AA0");
+int func_80073C2C_48(Group48 *g, int x, int y, int c, int a, int b, int d, int e,
+                     int f) asm("func_80073C2C");
+Obj48 *func_8007345C_48(Group48 *g, Group48 *h) asm("func_8007345C");
 int func_800731EC(Group48 *g, int k, Def48 *t, int c, int side);
 int func_80071994(void *o, int deep, TrackSection **pe, int *pi, Vector3 *x, int *pr, int *pflag);
 void func_80072D00(Obj48 *o);
 void func_80071ED8(Obj48 *o, Group48 *g, int c);
-int func_80074270(Group48 *g, RaceEntry *b, int c);
+int func_80074270_48(Group48 *g, RaceEntry *b, int c) asm("func_80074270");
 void func_80072ED4(Group48 *g, int c);
 void func_80072D80(Obj48 *o);
 void func_80072DA0(Group48 *g, Race *r);
@@ -1048,7 +1053,7 @@ void func_80072ED4(Group48 *g, int c) {
             keep = 1;
         }
         for (i = 0; i < g->m_0C; i++) {
-            if (func_80074270(g, g->m_14[i], c) && k == i) {
+            if (func_80074270_48(g, g->m_14[i], c) && k == i) {
                 keep = 0;
             }
         }
@@ -1080,7 +1085,7 @@ int func_800731EC(Group48 *g, int k, Def48 *t, int c, int side) {
     int r = 0;
 
     if (g->m_2C) {
-        int ok = func_8007351C(g, k);
+        int ok = func_8007351C_48(g, k);
         int n = *(int *)((u8 *)&D_800C845C + (k << 2));
 
         if (ok >= 2) {
@@ -1092,11 +1097,11 @@ int func_800731EC(Group48 *g, int k, Def48 *t, int c, int side) {
             } else {
                 g->m_50 = g->m_44 - 0x3C000;
             }
-            func_80073AA0(g, k, &x, &y);
+            func_80073AA0_48(g, k, &x, &y);
             base = t->m_208 + g->m_50;
             y += base;
             x += base;
-            if (func_80073C2C(g, x, y, c, g->m_40, 1, 0, -1, -1)) {
+            if (func_80073C2C_48(g, x, y, c, g->m_40, 1, 0, -1, -1)) {
                 int v, i, span;
                 Obj48 *buf[4];
                 int *delay;
@@ -1110,7 +1115,7 @@ int func_800731EC(Group48 *g, int k, Def48 *t, int c, int side) {
                 g->m_04 = (g->m_04 * 214013 + 2531011) ^ seed;
                 v = abs(g->m_04) % span + g->m_3C;
                 for (i = 0; i < n; i++) {
-                    Obj48 *o = func_8007345C(g, g);
+                    Obj48 *o = func_8007345C_48(g, g);
                     u8 *ofs;
 
                     buf[i] = o;
@@ -1124,6 +1129,570 @@ int func_800731EC(Group48 *g, int k, Def48 *t, int c, int side) {
         }
     }
     return r;
+}
+
+/* Was chunk_49: a pool of entries placed along the track, which reads the tables below */
+
+void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
+
+// Codegen: these match only declared void (their results unused;
+// vecmath.h returns the vector)
+
+/* A pool of entries and its owner (docs/matching/issue-50-langimg-chunk49.md) */
+
+extern "C" {
+// A rotation and a translation (GTE MATRIX)
+// An entry, 0xCC bytes
+struct Ent49 {
+    int m_00;
+    int m_04;     // its kind
+    u8 m_08[0xC]; // its position
+    union {
+        short m_14[0x10]; // its matrix
+        MATRIX m_mat;
+    };
+    int m_34;
+    int m_38; // where it is along the track
+    u8 m_3C[4];
+    int m_40;
+    u8 m_44[0x34];
+    int m_78;
+    u8 m_7C[4];
+    int m_80; // bit 0: in use
+    void *m_84;
+    u8 m_88[0xC];
+    int m_94; // its box: the largest x
+    int m_98;
+    int m_9C; // its speed; the largest z
+    int m_A0; // the smallest x
+    int m_A4;
+    int m_A8; // the smallest z
+    u8 m_AC[0x20];
+};
+struct Who49;
+struct Pool49 {
+    u8 m_00[0xC];
+    int m_0C; // how many racers
+    u8 m_10[4];
+    struct Who49 *m_14[6]; // the racers
+    int m_2C;
+    int m_30; // how many
+    Ent49 *m_34;
+    int m_38; // how many rows
+    int m_3C; // the first row
+    u8 m_40[0xC];
+    int m_4C; // the nearest an entry may be
+};
+struct Rng49 {
+    int m_00;
+    int m_04; // the seed
+};
+// Where a racer is on the track (at its model's 0x1B4)
+struct Lnk49p {
+    u8 m_00[0x40];
+    int m_40; // its section
+    int m_44; // its point
+    u8 m_48[0xC];
+};
+struct Pos49 {
+    u8 m_00[0x59];
+    s8 m_59;
+    u8 m_5A[0xA];
+    int m_64[3]; // its position
+    u8 m_70[0x9C];
+    int m_10C; // its lap's length
+    u8 m_110[0xA4];
+    Lnk49p m_1B4; // where it is on the track
+    int m_208;
+    u8 m_20C[0x284];
+    int m_490;
+};
+struct Who49 {
+    u8 m_00[0x30];
+    Pos49 *m_30;
+    u8 m_34[0x155];
+    s8 m_189;
+};
+// The track's tables by kind and section (indexed by bytes, as chunk_48's)
+// How many sections per kind (16 of them). Declared const, so the loop reads it once, and
+// with a size of 8 bytes or less, so GCC takes it for -G8 small data and adds the index
+// before loading the table's address, as the original does (the address is still lui/addiu).
+extern const int D_800C845C_49[2] asm("D_800C845C");
+extern int D_800C849C; // the sections per kind, 4 each
+extern int D_800C84EC; // each section's first point
+extern int D_800C8504; // each point's next, 11 per section
+extern int D_800C860C; // each point's distance, 11 per section
+void func_80073AA0(void *g, int k, int *lo, int *hi);
+Ent49 *func_8007345C(Pool49 *p, Rng49 *r);
+int func_8007351C(Pool49 *p);
+int func_800A6FA0(int a, int b, int c);
+// func_80072D80 (above) as this part calls it
+void func_80072D80_49(Ent49 *o, int f) asm("func_80072D80");
+int func_80074270(Pool49 *g, Who49 *b, Track *c);
+Ent49 *func_800741D8(Pool49 *p, int *best, Who49 *w, Track *t);
+// a - b into out; declared returning nothing (as returning out, func_800736BC's registers differ)
+extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
+void func_80073E54(Pool49 *p, Who49 *w, Track *t);
+void func_80063C60(Pos49 *o, u8 *p, Vector3 *v, int a, int k, int b, int d);
+void func_8007356C(Pool49 *p, Pos49 *w, Track *t);
+int func_80073C2C(Pool49 *p, int lo, int hi, Track *t, int m, int racers, Ent49 *skip, int skipv,
+                  int kind);
+}
+struct Ref49 {
+    int m_00;
+    u8 *m_04;
+};
+extern "C" {
+Ref49 *CobjetGetModel(void *o);
+void func_80062828(Who49 *w, Vector3 *at, Vector3 *push, int f);
+void func_800736BC(Pool49 *p, Who49 *w);
+}
+
+/* A free entry picked at random (the C library's rand), the next free one from there. */
+Ent49 *func_8007345C(Pool49 *p, Rng49 *r) {
+    int n;
+    int start;
+    int i;
+    Ent49 *b;
+
+    r->m_04 = r->m_04 * 214013 + 2531011;
+    start = (r->m_04 >> 16) & 0x7FFF;
+    start = start % p->m_30;
+    n = p->m_30;
+    b = p->m_34;
+    i = start;
+    do {
+        if ((&b[i])->m_80 & 1) {
+            i++;
+            if (i == n) {
+                i = 0;
+            }
+        } else {
+            return &b[i];
+        }
+    } while (start != i);
+    return 0;
+}
+
+/* How many entries are free. */
+int func_8007351C(Pool49 *p) {
+    int i;
+    int n = 0;
+
+    for (i = 0; i < p->m_30; i++) {
+        if (p->m_34[i].m_80 & 1) {
+            continue;
+        }
+        n++;
+    }
+    return n;
+}
+
+/* Each entry in use ahead of w within the track: its heading passed to func_80063C60. */
+void func_8007356C(Pool49 *p, Pos49 *w, Track *t) {
+    int i;
+
+    for (i = 0; i < p->m_30; i++) {
+        Ent49 *e = &p->m_34[i];
+
+        if (e->m_80 & 1) {
+            int d = e->m_38 + e->m_9C * 2 - w->m_208;
+
+            if (d < 0) {
+                d += t->m_lapLength;
+            }
+            if (d >= t->m_lapLength) {
+                d -= t->m_lapLength;
+            }
+            if (d > 0) {
+                int speed = 0x14000;
+                Vector3 v;
+                short *m = e->m_14;
+                int k = e->m_34;
+
+                v.vx = m[2];
+                v.vy = m[5];
+                v.vz = m[8];
+                VecMul(&v, k);
+                VecShr(&v, 12);
+                func_80063C60(w, e->m_08, &v, k, speed, 0, d);
+            }
+        }
+    }
+}
+
+static inline void Copy49(Vector3 *d, Vector3 *s) {
+    d->vx = s->vx;
+    d->vy = s->vy;
+    d->vz = s->vz;
+}
+static inline void Copy49b(Vector3 *d, Ent49 *e) {
+    d->vx = e->m_mat.t[0];
+    d->vy = e->m_mat.t[1];
+    d->vz = e->m_mat.t[2];
+}
+
+// Where ref's point is, by m
+static inline void Place49(MATRIX *m, u8 *ref, Vector3 *v) {
+    VecRotate(m, (Vector3 *)(ref + 8), v);
+    VecAdd(v, (Vector3 *)m->t);
+}
+
+// Each entry in use near w: within its box, w is pushed away; ahead within reach, w's 0x490 set to 8.
+void func_800736BC(Pool49 *p, Who49 *w) {
+    int lim = 0x19000;
+    int i;
+
+    for (i = 0; i < p->m_30; i++) {
+        Ent49 *e = &p->m_34[i];
+
+        if (e->m_80 & 1) {
+            u8 *ref = CobjetGetModel(e->m_84)->m_04;
+            Vector3 pos, d1, d2;
+            MATRIX mat;
+            Vector3 v, dir;
+            MATRIX *em;
+            Pos49 *m;
+            int dist;
+
+            pos.vx = e->m_mat.t[0];
+            pos.vy = e->m_mat.t[1];
+            pos.vz = e->m_mat.t[2];
+            m = w->m_30;
+            VecSubToV(&d1, (Vector3 *)m->m_64, &pos);
+            VecSubToV(&d2, (Vector3 *)m->m_64, &pos);
+            dist = VecLength(&d2);
+            if (dist < lim) {
+                mat = e->m_mat;
+                MatInvert(&mat);
+                VecRotate(&mat, (Vector3 *)m->m_64, &d2);
+                VecAdd(&d2, (Vector3 *)mat.t);
+                em = &e->m_mat;
+                Place49(em, ref, &v);
+                if (!m->m_59) {
+                    int hi = 0x400;
+                    int lo = 0x400;
+                    int ahead, c, lim2;
+
+                    switch (e->m_78) {
+                    case 3:
+                        hi = 0x3000;
+                        lo = -0x1000;
+                        break;
+                    case 6:
+                        hi = -0x1000;
+                        lo = 0x3000;
+                        break;
+                    }
+                    ahead = m->m_10C - e->m_34;
+                    c = ahead * 25 / 30 - e->m_A8;
+                    lim2 = c < -e->m_A8 ? -e->m_A8 : c > 0x19000 ? 0x19000 : c;
+                    if (ahead > 0 && d2.vz >= -lim2 && d2.vz <= e->m_9C && d2.vx <= e->m_94 + lo &&
+                        d2.vx >= e->m_A0 - hi) {
+                        m->m_490 = 8;
+                    }
+                }
+                if (d2.vx <= e->m_94 && d2.vx >= e->m_A0 && d2.vz <= e->m_9C && d2.vz >= e->m_A8) {
+                    dir.vx = em->m[0][2];
+                    dir.vy = em->m[1][2];
+                    dir.vz = em->m[2][2];
+                    VecMul(&dir, e->m_34);
+                    VecShr(&dir, 12);
+                    func_800A6FA0(d1.vx, 0x1000, dist);
+                    func_800A6FA0(d1.vy, 0x1000, dist);
+                    func_800A6FA0(d1.vz, 0x1000, dist);
+                    VecAdd(&dir, &d1);
+                    if (!w->m_189) {
+                        func_80062828(w, &pos, &dir, 0);
+                    }
+                }
+            }
+        }
+    }
+}
+
+#define TAB49(t, i) (*(int *)((u8 *)&(t) + ((i) << 2)))
+
+/* A kind's lowest and highest distance along the track, over its sections' points (the
+ * sections' count read once: see its declaration; *lo's constant set before the first
+ * section's read, which comes before the store) */
+void func_80073AA0(void *g, int k, int *lo, int *hi) {
+    int *ids;
+    int s;
+    int base;
+    int i;
+    int j;
+
+    int m = 0x7FFFFFFF;
+    ids = (int *)((u8 *)&D_800C849C + (k << 4));
+    s = ids[0];
+    *lo = m;
+    j = TAB49(D_800C84EC, s);
+    base = TAB49(D_800C860C, s * 11 + j);
+    *hi = 0x80000000;
+    if (*hi < base) {
+        *hi = base;
+    }
+    if (base < *lo) {
+        *lo = base;
+    }
+    for (i = 1; i < D_800C845C_49[k]; i++) {
+        int nx, w;
+
+        s = *++ids;
+        j = TAB49(D_800C84EC, s);
+        nx = *(int *)((u8 *)&D_800C8504 + ((j << 2) + (s * 11 << 2)));
+        do {
+            w = base + *(int *)((u8 *)&D_800C860C + ((j << 2) + (s * 11 << 2)));
+            if (*hi < w) {
+                *hi = w;
+            }
+            if (w < *lo) {
+                *lo = w;
+            }
+            j = nx;
+            nx = *(int *)((u8 *)&D_800C8504 + ((j << 2) + (s * 11 << 2)));
+        } while (j != nx);
+        w += 0x19000;
+        if (*hi < w) {
+            *hi = w;
+        }
+    }
+}
+
+// A distance along the track brought within half its length
+
+// Whether the stretch from lo - m to hi + m is free of the pool's entries
+// (but skip, those with skipv at 0x40 and, unless kind is -1, of other kinds)
+// and, with racers, of the racers within 0x32000
+// Each wrap written out on a variable set twice (a = lo - m; a -= e->m_38;), so loop.c leaves the
+// sums in the loop; the length read again at each use, so it hoists those reads to a copy of the
+// first (the original's len in $t2 and $t0) and the entries' count with them.
+/* Whether the track from lo - m to hi + m is clear (distances wrapped around the lap's length) of
+ * the pool's entries but skip, and with racers of every racer within 0x32000; 1 if so. */
+int func_80073C2C(Pool49 *p, int lo, int hi, Track *t, int m, int racers, Ent49 *skip, int skipv,
+                  int kind) {
+    int half = t->m_lapLength >> 1;
+    int i;
+
+    for (i = 0; i < p->m_30; i++) {
+        Ent49 *e = &p->m_34[i];
+
+        if (e != skip && e->m_40 != skipv && (kind == -1 || e->m_04 == kind) && (e->m_80 & 1)) {
+            int a = lo - m;
+            int b;
+
+            a -= e->m_38;
+            if (half < a) {
+                a -= t->m_lapLength;
+            }
+            if (a < -half) {
+                a += t->m_lapLength;
+            }
+            b = hi + m;
+            b -= e->m_38;
+            if (half < b) {
+                b -= t->m_lapLength;
+            }
+            if (b < -half) {
+                b += t->m_lapLength;
+            }
+
+            if (a < 0 && b > 0) {
+                return 0;
+            }
+        }
+    }
+    if (racers) {
+        for (i = 0; i < p->m_0C; i++) {
+            int pos = p->m_14[i]->m_30->m_208;
+            int a = lo - pos - 0x32000;
+            int b;
+
+            if (half < a) {
+                a -= t->m_lapLength;
+            }
+            if (a < -half) {
+                a += t->m_lapLength;
+            }
+            b = hi - pos + 0x32000;
+            if (half < b) {
+                b -= t->m_lapLength;
+            }
+            if (b < -half) {
+                b += t->m_lapLength;
+            }
+
+            if (b > 0 && a < 0) {
+                return 0;
+            }
+        }
+    }
+    return 1;
+}
+
+// The point l is at on its section into v, and its direction (scaled by row k's byte) into d,
+// added to v
+static inline void Dir49(Track *t, Lnk49p *l, Vector3 *v, Vector3 *d, int k) {
+    // The section as an int sum, the scaled index first: the original adds the table's base to
+    // the index's register (&t->m_28[...] adds it the other way and moves five registers)
+    TrackGateList *sec = (TrackGateList *)(l->m_40 * 20 + (int)t->m_lists);
+    int j = l->m_44;
+    {
+        int x = sec->m_gates[j].m_pos.vx;
+        int y = sec->m_gates[j].m_pos.vy;
+        int z = sec->m_gates[j].m_pos.vz;
+
+        v->vx = x;
+        v->vy = y;
+        v->vz = z;
+    }
+    d->vx = gSinCosTable[(sec->m_gates[j].m_heading - 0x400) & 0xFFF][1];
+    d->vy = 0;
+    d->vz = gSinCosTable[(sec->m_gates[j].m_heading - 0x400) & 0xFFF][0];
+    VecMul(d, sec->m_lines[k][j].m_offset << 9);
+    VecShr(d, 12);
+    VecAdd(v, d);
+}
+
+void func_80073E54(Pool49 *p, Who49 *w, Track *t) {
+    int best;
+    Ent49 *e;
+
+    if (p->m_2C && (e = func_800741D8(p, &best, w, t)) && !e->m_78 && !(e->m_80 & 4) &&
+        func_80073C2C(p, e->m_38, e->m_38, t, 0x1E000, 0, e, -1, -1)) {
+        Pos49 *m = w->m_30;
+        Lnk49p *l = &m->m_1B4;
+        int *pos = m->m_64;
+        Vector3 v, d;
+        Vector3 *pd;
+        int len;
+        int i;
+
+        Dir49(t, l, &v, &d, e->m_04);
+        pd = &d;
+        VecSubToV(pd, &v, (Vector3 *)pos);
+        len = VecLength(pd);
+        for (i = 0; i < p->m_38; i++) {
+            if (i == e->m_04) {
+                continue;
+            }
+            Dir49(t, l, &v, &d, p->m_3C + i);
+            {
+                // Its own pointer, set once in the loop: hoisted into pd's $s0 while the
+                // direction's &d stay sp + 0x38 (pd itself set here, set twice, stayed in the loop)
+                Vector3 *q = &d;
+
+                VecSubToV(q, &v, (Vector3 *)pos);
+                if (VecLength(q) < len) {
+                    break;
+                }
+            }
+        }
+        if (i == p->m_38 && best < p->m_4C) {
+            e->m_80 |= 0xC;
+        }
+    }
+}
+
+/* The entry in use nearest ahead of w along the track, its distance in *best. */
+Ent49 *func_800741D8(Pool49 *p, int *best, Who49 *w, Track *t) {
+    int i;
+    Ent49 *r = 0;
+    int len;
+
+    *best = 0x7FFFFFFF;
+    len = t->m_lapLength;
+    for (i = 0; i < p->m_30; i++) {
+        Ent49 *e = &p->m_34[i];
+
+        if (e->m_80 & 1) {
+            int d = e->m_38;
+
+            d -= w->m_30->m_208;
+
+            if (d < 0) {
+                d += len;
+            }
+            if (d < *best) {
+                r = e;
+                *best = d;
+            }
+        }
+    }
+    return r;
+}
+
+int func_80074270(Pool49 *g, Who49 *b, Track *c) {
+    Pos49 *m = b->m_30;
+    int ok = 0;
+    int i, n, len, pos;
+    s8 ids[24];
+    int w[20];
+    int d[20];
+
+    if (b->m_189 || m->m_10C <= 0x1DFFF) {
+        ok = 1;
+    }
+    if (!ok) {
+        return 0;
+    }
+    len = c->m_lapLength;
+    pos = m->m_208;
+    n = 0;
+    {
+        Ent49 *e = g->m_34;
+
+        for (i = 0; i < g->m_30; i++, e++) {
+            if (!(e->m_80 & 1)) {
+                continue;
+            }
+            {
+                int k = func_800A6FA0(e->m_34, e->m_34, 0x1E000) << 1;
+                int t = pos - e->m_38;
+
+                if (t < 0) {
+                    t += len;
+                }
+                if (t < k + 0xFA000) {
+                    ids[n] = i;
+                    w[n] = k;
+                    d[n] = t;
+                    n++;
+                }
+            }
+        }
+    }
+    {
+        int a;
+
+        for (a = 0; a < n - 1; a++) {
+            for (i = a + 1; i < n; i++) {
+                if (d[a] > d[i]) {
+                    int t = d[i];
+                    s8 y = ids[i];
+                    int z = w[i];
+
+                    ids[i] = ids[a];
+                    w[i] = w[a];
+                    d[i] = d[a];
+                    ids[a] = y;
+                    w[a] = z;
+                    d[a] = t;
+                }
+            }
+        }
+    }
+    {
+        int k = 0x7000;
+
+        for (i = 0; i < n; k += 0xA000, i++) {
+            if (w[i] >= d[i] - k) {
+                func_80072D80_49(&g->m_34[ids[i]], 0);
+            }
+        }
+    }
+    return n >= 4;
 }
 
 /* The AI's tables, this file's .data (0x800C8454): defined under second names, as the

@@ -113,14 +113,14 @@ settings
 | `src/langimg` chunk_04, chunk_05 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=` |
 | `src/langimg` chunk_23 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks` |
 | `src/langimg` chunk_45, chunk_45c (2.91.66 code); chunk_45b with `-fno-gcse` | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` (eleven) |
-| `src/langimg` chunk_06, chunk_11, chunk_13, chunk_14, chunk_15, chunk_16, chunk_17, chunk_18, chunk_19, chunk_20, chunk_21, chunk_22, chunk_22b, chunk_24 (with chunk_23's `--small-externs=D_800CABB7,D_800CABB8`), chunk_26, chunk_27, chunk_28, chunk_29, chunk_30, chunk_31, chunk_32, chunk_33, chunk_34, chunk_35, chunk_36, chunk_36b, chunk_37, chunk_38, chunk_41, chunk_42, chunk_43, chunk_44, chunk_46, chunk_48, chunk_49, chunk_49b, chunk_50, chunk_51, chunk_52, chunk_52b, chunk_53, chunk_54, chunk_54c, chunk_55, chunk_56, chunk_57, chunk_58, chunk_59, chunk_60, chunk_61, chunk_62, chunk_63, chunk_64, chunk_65, chunk_67, chunk_68, chunk_69, chunk_70, chunk_71, chunk_72, chunk_73, chunk_74 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` |
+| `src/langimg` chunk_06, chunk_11, chunk_13, chunk_14, chunk_15, chunk_16, chunk_17, chunk_18, chunk_19, chunk_20, chunk_21, chunk_22, chunk_22b, chunk_24 (with chunk_23's `--small-externs=D_800CABB7,D_800CABB8`), chunk_26, chunk_27, chunk_28, chunk_29, chunk_30, chunk_31, chunk_32, chunk_33, chunk_34, chunk_35, chunk_36, chunk_36b, chunk_37, chunk_38, chunk_41, chunk_42, chunk_43, chunk_44, chunk_46, chunk_48, chunk_49, canim, chunk_51, chunk_52, chunk_52b, chunk_53, chunk_54, chunk_54c, chunk_55, chunk_56, chunk_57, chunk_58, chunk_59, chunk_60, chunk_61, chunk_62, chunk_63, chunk_64, chunk_65, chunk_67, chunk_68, chunk_69, chunk_70, chunk_71, chunk_72, chunk_73, chunk_74 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` |
 | `src/langimg` chunk_07, chunk_07c to chunk_10, chunk_12, chunk_12c (2.91.66 code); chunk_12b with `-fno-gcse` | GCC 2.91.66 | 8 | `-mno-split-addresses` | `--expand-div --div-no-checks --small-externs=...` |
 | `src/langimg` chunk_02b, chunk_02d (2.91.66 code) | GCC 2.91.66 | 8 | `-mno-split-addresses` | `--expand-div --div-no-checks --small-externs=...` |
 | `src/langimg` chunk_02c (`CobjetAnglesCache` alone) | GCC 2.91.66 | 8 | `-msplit-addresses` | `--expand-div --div-no-checks --small-externs=gCobjetAngleLast` |
 | `src/langimg` chunk_07b (`SkidMarksDrawSeen` alone) | GCC 2.91.66 | 8 | `-msplit-addresses` | `--expand-div --div-no-checks --small-externs=` |
 | `SCES_030.37` (`src/sces`) | GCC 2.91.66 | 0 | `-fsigned-char` | `--expand-div` |
 
-All at `-O2`, C++ with `-fno-exceptions -fno-rtti` (chunk_51 with
+All at `-O2`, C++ with `-fno-exceptions -fno-rtti` (chunk_52 with
 `-fexceptions`, below), through maspsx (`--aspsx-version=2.79`) and
 `tools/maspsx_plus.py`.
 
@@ -128,7 +128,7 @@ All at `-O2`, C++ with `-fno-exceptions -fno-rtti` (chunk_51 with
 
 A constructor whose asm ends with a block no branch reaches, `jal` to an
 empty function, the base's destructor with 0, a `j` back, and another
-`jal` (chunk_51's `DisplayInit`), is egcs's exception cleanup: if a call
+`jal` (`DisplayInit`, chunk_51's then, chunk_52's now), is egcs's exception cleanup: if a call
 after the base's constructor throws, the base is destroyed and the
 exception rethrown (`__throw`), `terminate()` if that throws. Only
 `-fexceptions` emits it, and only for C++ callees (GCC assumes an
@@ -143,7 +143,8 @@ removed from the object, the Makefile's `OBJ_REMOVE`).
 GCC also writes DWARF frame info for every function at the end of `.data`,
 which the game doesn't have: `maspsx_plus.py --no-frame-info` drops it.
 With `-fexceptions` no other function of chunk_51 changed, so the whole
-chunk takes it.
+chunk took it; now DisplayInit is in the display's file (chunk_52, whose
+other functions don't change either), and chunk_51 is built without it.
 
 ### Loop constants in saved registers (`-fmove-all-movables`)
 

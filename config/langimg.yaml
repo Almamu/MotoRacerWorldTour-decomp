@@ -135,12 +135,10 @@ segments:
       - [0x5A588, cpp, chunk_45c] # 8006BD78: replay input, the sound effects, the scene's sounds (chunk_45c and chunk_46's head: one file)
       - [0x5C864, cpp, chunk_46] # 8006E054: the bike sounds (the old chunk_46 and chunk_47's middle: one file)
       - [0x5E480, cpp, chunk_46b] # 8006FC70: the replay paths (the old chunk_47's tail)
-      - [0x5FC3C, cpp, chunk_48] # 8007142C
-      - [0x61C6C, cpp, chunk_49] # 8007345C
-      - [0x62D20, cpp, chunk_49b] # 80074510: the objects and links, -fno-rerun-cse-after-loop
-      - [0x63C50, cpp, chunk_50] # 80075440
-      - [0x65BF8, cpp, chunk_51] # 800773E8
-      - [0x67AEC, cpp, chunk_52] # 800792DC: the display's frame, a -G0 file
+      - [0x5FC3C, cpp, chunk_48] # 8007142C: the AI and a pool along the track (chunk_48 and chunk_49: one file)
+      - [0x62D20, cpp, canim] # 80074510: the animations (the old chunk_49b, chunk_50 and chunk_51's head: one file)
+      - [0x663F4, cpp, chunk_51] # 80077BE4: the display table (chunk_51's middle)
+      - [0x67888, cpp, chunk_52] # 80079078: the display and its frame, a -G0 file (chunk_51's tail and chunk_52: one file)
       - [0x682F4, cpp, chunk_52a] # 80079AE4
       - [0x689A8, cpp, chunk_52b] # 8007A198: the mesh drawers, -fmove-all-movables
       - [0x69BD0, cpp, chunk_53] # 8007B3C0
@@ -205,7 +203,7 @@ segments:
       - [0xA5F6C, .rodata, chunk_41] # 800B775C
       - [0xA5F8C, .rodata, chunk_42] # 800B777C
       - [0xA5FC4, .rodata, chunk_48] # 800B77B4
-      - [0xA5FF0, .rodata, chunk_51] # 800B77E0
+      - [0xA5FF0, .rodata, chunk_52] # 800B77E0: gDisplayVtable
       - [0xA6068, .rodata, chunk_56] # 800B7858
       - [0xA60AC, .rodata, chunk_57] # 800B789C
       - [0xA60CC, .rodata, chunk_58] # 800B78BC
@@ -278,7 +276,8 @@ segments:
       - [0xB67A4, .sdata, chunk_46] # 800C7F94
       - [0xB6C60, .sdata, chunk_46b] # 800C8450: a word nothing reads, after the vtables that end chunk_46's
       - [0xB6C64, .sdata, chunk_48] # 800C8454
-      - [0xB6F4C, .sdata, chunk_51] # 800C873C
+      - [0xB6F4C, .sdata, canim] # 800C873C
+      - [0xB706C, .sdata, chunk_51] # 800C885C
       - [0xB710C, .sdata, chunk_53] # 800C88FC
       - [0xB71E0, .sdata, chunk_55] # 800C89D0
       - [0xB7204, .sdata, chunk_56] # 800C89F4
@@ -314,7 +313,7 @@ segments:
       - { start: 0xB8758, type: .sbss, vram: 0x800CB478, name: hud }
       - { start: 0xB8758, type: .sbss, vram: 0x800CB5D0, name: chunk_46 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CB850, name: chunk_48 }
-      - { start: 0xB8758, type: .sbss, vram: 0x800CB870, name: chunk_49b }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CB870, name: canim }
       - { start: 0xB8758, type: sbss, vram: 0x800CB88C, name: sbss_800CB88C }
       - { start: 0xB8758, type: .sbss, vram: 0x800CBC90, name: chunk_51 }
       - { start: 0xB8758, type: sbss, vram: 0x800CBC98, name: sbss_800CBC98 }

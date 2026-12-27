@@ -1,6 +1,6 @@
 /* The 8 words at the start of the game's .text (hand-written, splat's hasm:
- * it doesn't overwrite this file). They're chunk_51's exception regions, the
- * .gcc_except_table of DisplayInit (chunk_51 is built with -fexceptions; docs/matching_techniques.md):
+ * it doesn't overwrite this file). They're chunk_52's exception regions, the
+ * .gcc_except_table of DisplayInit (chunk_52 is built with -fexceptions; docs/matching_techniques.md):
  * a region's start, end and handler, then -1, -1. Written relative to
  * DisplayInit so they move with it (docs/decomp.md, "Shifting"). */
 

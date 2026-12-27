@@ -84,7 +84,7 @@ Takes maspsx's arguments, and these:
   as relocates against its section, would be a relocation overflow error.
 
 - --no-frame-info: the frame info a -fexceptions build adds to .data is
-  dropped; the game was linked without it (chunk_51's func_80079078, its
+  dropped; the game was linked without it (chunk_52's DisplayInit, its
   one function with an exception cleanup). The exception table, in its own
   section, is removed from the object (the Makefile's OBJ_REMOVE).
 
