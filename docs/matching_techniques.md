@@ -7899,6 +7899,22 @@ two (or two merged into one).
   The local alone is no help. Inside a block that sched1 or sched2
   reorders, the volatile asm is a barrier: in chunk_17's `CockpitDraw`
   scaling, `KEEP_LIVE`s between the elements were 22 to 53 aligned.
+- **A free register skipped because a lower pseudo prefers it: give that
+  pseudo a hard conflict there (`KEEP_LIVE` on a local).** Global alloc's
+  pass 0 leaves out of a pseudo's choice every register that a
+  conflicting pseudo of lower priority prefers (prune_preferences'
+  `regs_someone_prefers`). A preference comes from an insn's first
+  operand (`andi $v1, b, 0xFFFF` gives `b` a preference for `$v1`), and
+  prune_preferences drops it when the register is a hard conflict of
+  the pseudo. So when the original's high-priority value takes a free
+  register that ours skips, find who prefers it (`;; N preferences:` in
+  the `.greg` dump of `tools/regprio.py --keep`), and keep a block local
+  that sits in that register live over part of its life. chunk_57's
+  `func_80084720` (group D73): the half width `h` skipped `$v1` for `b`;
+  the product's copy (`int m = MULSHIFT(...)`, local, in `$v1`) behind
+  `KEEP_LIVE(m)` after `w = b - a` makes `$v1` a conflict of `b`, and `h`
+  takes `$v1` as the original's (with a `KEEP_LIVE(w)` making `y` skip
+  `w`'s `$a2`: 52 to 46 aligned).
 - **A chain of ties into a dying pointer's register: one local worked
   on in place.** Where the original computes a whole expression in the
   register of the pointer its first load came from (`lbu $a1, 0xE($a1)`,

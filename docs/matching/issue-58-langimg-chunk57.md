@@ -69,7 +69,7 @@ with it).
 | `func_800842E8` | matches | a screen's labels drawn (group 5, wave 4i) |
 | `func_800846AC` | matches | six globals set (two volatile stores, group 5, wave 4i) |
 | `func_800846FC` | matches | the globals cleared |
-| `func_80084720` | parked | the progress gauge: 151 off, 55 aligned (group D70) |
+| `func_80084720` | parked | the progress gauge: 50 off, 46 aligned (group D73) |
 | `func_80084B1C` | matches | the dashboard |
 | `func_80084D58` | matches | a text drawn while bit 8 of the clock is set |
 | `func_80084E1C` | matches | the map's edge markers (group D32) |
@@ -1216,3 +1216,38 @@ instruction short; and in the first arm `w` (`$a1`, the original's
 `$a2`), `c` (`$a2`/`$a1`), `h` (`$t0`/`$v1`), `b` (`$v1`/`$t1`) and
 `col` (`$t1`/`$t0`): global alloc takes `w` (24000) before `c` (21818).
 `c`'s copy before `a` or with `w` declared apart: 55.
+
+## Group D73: `func_80084720` (55 to 46 aligned)
+
+Still parked, now the original's 255 instructions (254 before), 50 off
+by position (151).
+
+- **The lap's first position copied.** `int at1 = r->m_10; ... at =
+  at1; OPAQUE(at);` with the bit `1 << -at1`: the original's `addu $v1,
+  $v0, $zero` before the `bgez`, the `negu` of the load in its slot.
+  `OPAQUE(at1)` before the copy (#1071's form) changes nothing (CSE
+  still folds the copy), nor does `KEEP_LIVE(at1)` (60). The copy behind
+  `OPAQUE` is the one that stays (55 to 52 aligned).
+- **The first arm's `h`, `b`, `y`, `c`, `w` and `col`.** From the
+  `.greg` dump: `h` (17143) is allocated before `b` (4615) but skips
+  `$v1`, as `b` prefers `$v1` (its `andi` into `$v1`) and conflicts with
+  `h`: pass 0 of `find_reg` leaves out the registers a lower-priority
+  conflicting pseudo prefers (`regs_someone_prefers`, prune_preferences).
+  The product's copy as a variable (`int m = MULSHIFT(...); int a = x0 +
+  m;`) kept live past `w` (`KEEP_LIVE(m)`) makes `$v1` a hard conflict
+  of `b`, and prune_preferences drops `b`'s preference for it. `c`, `w`
+  and `col` then take the original's `$a1`, `$a2`, `$t0` (51), and
+  `KEEP_LIVE(w)` after the side's arms (so `y` conflicts with `w`'s
+  `$a2`) gives `h` `$v1` and `y` `$a3` (47). The same `KEEP_LIVE(m)` in
+  the second arm gives its `h` `$v1` and `b` `$a3` (46). `KEEP_LIVE(m)`
+  right after `b` instead: 131 (the frame changes); `h` declared before
+  `y`: 126 (one saved register fewer).
+- Tried, no change: a block-local packet pointer in either arm or both
+  (`u32 *q = (u32 *)gPacketNext;`): local alloc still gives it `$a1`.
+
+Left: `b` and `side` swapped (`$t2`/`$t1` for `$t1`/`$t2`); each arm's
+stores, where ours loads the packet pointer first (into `$a1`) and the
+original after the halves (`$a2` in the first arm, `$a0` in the
+second), so the halves' registers differ; the second arm's `a` and `w`
+(`$a0`/`$a1` for `$a1`/`$a0`: `a` prefers `$a0`, its `sll`'s, and `w`
+skips it) and `x` (`$a2` for `$t1`).
