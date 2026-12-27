@@ -645,3 +645,33 @@ and of `AnimDrawKind0` and chunk_43's `func_80068B60`, are the original's:
 the same frame size and every offset accessed the same number of times.
 None of them is off by a slot, so the frame isn't a lever for any of
 them.
+
+## Group D88: `AnimDrawKind0` (notes, nothing kept, 102 aligned)
+
+Re-measured on main after #1177 (the MULSHIFT header unchanged): 102.
+
+- **Why the 0x200 goes first.** In `-fsched-verbose=5` the 0x200's set
+  (`$a1`, insn 382) has priority 1, and each time it ties with a load,
+  the load wins ("greater potential hazard"). So it is placed above the
+  0x100, the 0x80 and `gPacketNext`'s load. In the build without pins it
+  is printed `(7f000001)`, the top priority sched.c's `birthing_insn_p`
+  gives a set of a register that is set once in the whole function
+  (`REG_N_SETS == 1`), and it comes out in the original's place. The `d`
+  and `sh` pins (D80, D80b) are more sets of `$a1`, so the boost is lost.
+  Which pins were dropped, and the 0x200:
+  - all four (`ln`, `d`, `size`, `sh`): the original's place, 142
+    aligned;
+  - `d` and `sh`: the original's place, 138 (792 built: the top block's
+    registers move back, the 0x1000 in `$a3`);
+  - `d` alone (133) or `sh` alone (108): still first;
+  - `ln` or `size` or both: still first (108-125).
+  So the 0x200 needs `d` and `sh` in `$a1` without a pin there. Tried
+  without the two pins: `mm` pinned to `$a0` (136, 793 built; with `ln`
+  free too, 136, 792); `KEEP_LIVE(mm)` once or twice, before or after
+  `GTE_SET_RT_V` (no change, 138).
+- **The triangle arm.** Its schedule from the `nclip` is off as a block.
+  The original copies `q = p` right after the `nclip` and stores `p[1]`
+  from `$t9` with no reload there. It keeps `ms` in `$v0`, `z` in `$a1` and
+  the second flag in `$v1`, and loads `f->m_uv1Page` and `m_uv23` before
+  the `mfc2` of `z`. Not tried further.
+
