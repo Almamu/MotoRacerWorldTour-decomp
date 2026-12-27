@@ -12,6 +12,7 @@
 #include "langimg/font.h"
 #include "langimg/screen.h"
 #include "langimg/gamestate.h"
+#include "langimg/replay.h"
 
 /* chunk_36 from func_80059ECC on, with GCSE again (GCC 2.91.66, -G8, split addresses;
  * docs/matching/issue-37-langimg-chunk36.md): func_8005A148 matches only with it. */
@@ -302,7 +303,6 @@ extern int D_800C8DBC;
 extern int D_800CB3BC;
 extern int D_800CB3C4;
 extern int D_800CB410;
-extern int gReplayPathPlayed;
 extern char D_800C69A4[];
 extern char D_800C69B0[];
 extern char D_800C69C0[];
@@ -364,8 +364,6 @@ void MusicPlay(int a, int b);
 void HudFeedClear(void *a);
 void HudListUpdate(void *a, int b);
 Txt36 *HudListAddText(void *c, int a, char *s, int d, int e, int f, int g);
-void ReplayInputRewind(void *a);
-void ReplayInputClear(void *a);
 void func_8005F380(Ctl36 *c);
 void func_8004C1BC(CModuleMr3 *o, int a, int b);
 void func_8004C38C(CModuleMr3 *o);
@@ -458,7 +456,7 @@ void func_8005A59C(CModuleMr3 *o) {
         D_800CB3C4 = -1;
         D_800CB410 = 0;
         if (o->m_race->m_00 == 2) {
-            ReplayPathClearWritten(&gReplayPathPlayed);
+            ReplayPathClearWritten(&gReplayPathPlayedSmall);
         }
         Mr3KeepGhost(o);
         func_8004FE88(o->m_race);
@@ -911,10 +909,6 @@ struct Ent37 {
     u8 m_0A[0x46];
     Ent37 *m_50; // the next
 };
-struct Snd37 {
-    int m_00;
-};
-
 extern int D_800CB3C0;
 // What func_8008280C returns: its flags, and the same as a word
 struct Pic37 {
@@ -929,16 +923,12 @@ extern int D_800CB400;                        // a table of ints, declared small
 extern int D_800CBD58[];                      // the fonts
 extern int D_800CBD58_s asm("D_800CBD58");    // the same, small to cc1: one la
 extern int gGameMode;
-extern Snd37 gReplayPathPlayed_37 asm("gReplayPathPlayed");
-extern Snd37 gReplayPathRecorded_37 asm("gReplayPathRecorded");
 extern void *gHud;
 extern int gTexts;
 extern int gGameTrack;
 extern int D_800D5F70_37 asm("D_800D5F70"); // four ints, declared small
 
 int TextsGet(int b, int i);
-int ReplayPathHasRoom(Snd37 *s);
-Snd37 *ReplayPathCopy(Snd37 *s, Snd37 *src);
 void HudListRemoveId(void *c, int id);
 Spr37 *HudListAddText_37(void *c, int a, int b, int d, int e, int f, int g) asm("HudListAddText");
 void func_8005108C(RaceEntry *b, int a);
@@ -1173,8 +1163,10 @@ void Mr3KeepGhost(CModuleMr3 *o) {
         }
         k = r->m_placeOf[r->m_1E2B[0]];
         if (b->m_flagBytes[1] == 3) {
-            if (!gReplayPathPlayed_37.m_00 || ReplayPathHasRoom(&gReplayPathPlayed_37) || k > 0) {
-                ReplayPathCopy(&gReplayPathPlayed_37, &gReplayPathRecorded_37);
+            if (!gReplayPathPlayedSmall ||
+                ReplayPathHasRoom((ReplayPath *)&gReplayPathPlayedSmall) || k > 0) {
+                ReplayPathCopy((ReplayPath *)&gReplayPathPlayedSmall,
+                               (ReplayPath *)&gReplayPathRecordedSmall);
             }
         }
     }
@@ -1194,7 +1186,7 @@ void Mr3ShowGhost(CModuleMr3 *o) {
     RaceEntry *b;
 
     if (o->m_race->m_00 & 0x102) {
-        if (gReplayPathPlayed_37.m_00) {
+        if (gReplayPathPlayedSmall) {
             for (i = 0; i < 1; i++) {
                 b = Bike37At(o->m_race, o->m_race->m_1E2B[i]);
                 b->m_flags |= 0x40;

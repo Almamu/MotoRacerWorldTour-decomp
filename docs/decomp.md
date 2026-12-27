@@ -513,6 +513,7 @@ header (the older chunks still have many, each with its comment):
 | chunk_28 | `CanimVertexInit`, `CanimSideInit`, `CanimMoveCameraInit`, `gCanimMoveVtable` | canim.h's, declared again untyped: the chunk doesn't include cobjet.h, which brings canim.h |
 | `dashboard.h` | `gDashboardSmall`, `gDashboardDefSmall` | `gDashboard` and `gDashboardDef` declared small (an `int`), so each address is one `la` (chunks 57, 58) |
 | `hud.h` | `gHudTextsSmall`, `gHudSpritesSmall` | `gHudTexts` and `gHudSprites` declared small (an `int`), so each address is one `la` (chunks 44, 45) |
+| `replay.h` | `gReplayPathPlayedSmall`, `gReplayPathRecordedSmall` | `gReplayPathPlayed` and `gReplayPathRecorded` declared small (an `int`), so each address is one `la` (chunks 36c, 37b; as `ReplayPath`s, chunk_36c's `Mr3KeepGhost` keeps an address in a register) |
 | chunk_17 | `D_800CBCA0_spr` | cobjet.h's `D_800CBCA0` (an `int`) as the sprite chunk_17 fills (`Spr17`), next to its `D_800CBCA0_0` (its first word) |
 | chunk_45c | `gSfxMenuNamesSmall`, `gSfxBanksSmall`, `gSfxRaceNamesSmall`, `gSfxReverbsSmall` | sfx.h's tables declared small (an `int`), so each address is one `la` |
 | chunk_46 | `gSndWorldB` | `gSndWorld` under a second name in the parked `BikeSoundUpdate`, so CSE doesn't keep its address's high half across the calls |

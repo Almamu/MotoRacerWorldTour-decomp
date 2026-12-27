@@ -97,6 +97,7 @@ extern int gSfxVolumeGroups; // the five groups' names
 void func_80011DA8(int type, int depth); // the reverb
 void func_80012120(void *group, int vol);
 void func_800121C0(int mode);
+void SpuSetCommonMasterVolume(short left, short right);
 void func_80013450(SfxListener *l, int a, int b, int d, int e);
 void SndWorldInit(SfxWorld *w); // the world's constructor
 void SndWorldAddNotes(SfxWorld *w, int n, SfxName *names);
