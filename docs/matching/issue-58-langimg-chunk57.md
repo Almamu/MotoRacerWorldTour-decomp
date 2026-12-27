@@ -1440,3 +1440,33 @@ Tries on the first arm's halves and the second arm's `x`. None kept.
   and `y` `$a3`, `c` must not exclude `$a1`, and `a` must also prefer
   `$a0` (or `y` must not prefer it). The C hasn't produced those
   preferences yet.
+
+## Group D87: `func_80084720` (10 to 6 aligned)
+
+Still parked, 255 instructions (11 off by position, 2 runs out of place).
+
+- **The marker's other corner in two variables shared by both arms**
+  (`int px, py;` at the racer's block, before the arms): the first
+  arm's far end `b` and the second's tip `x` are now `px`, the first
+  arm's tip `y` and the second's far end `b` are `py`. Each is one
+  allocno across both arms, so the conflicts of one arm count in the
+  other. The original's registers fit that: `$t1` for the first arm's
+  `b` and the second's `x`, `$a3` for the first arm's `y` and the
+  second's `b`. `px` alone shared: 9; `py` alone: 10; both: 6. Sharing
+  the arms' other locals as well (the first's `a` with the second's
+  `w`, both `$a0`; the first's `c` with the second's `a`, both `$a1`):
+  still 6, so they stay separate.
+- The second arm is then the original's. Three of its workarounds are
+  no longer needed and were dropped: `KEEP_LIVE(w)` in the first arm
+  (group D73), `KEEP_LIVE(h)` in the second (D75) and the second arm's
+  packet pointer pinned to `$a0` (D81). The others are still needed:
+  without `OPAQUE(c)` 24, the first arm's `KEEP_LIVE(m)` 24, the
+  second's 11, the first arm's pointer pin 13, `KEEP_LIVE(side)` 10.
+- Left: the first arm's `a & 0xFFFF` and `py << 16` (`$a0`/`$a1`
+  swapped, and their order). The first arm's `p[2]` before `p[4]`
+  (also the permuter's best on this base) gives the original's halves
+  and 0 runs out of place, but 20 aligned: `a`/`c` swap `$a0`/`$a1`
+  and `py`/`col` swap `$a3`/`$t0`. On top of that, `py` pinned to
+  `$a3`: 13; `px` to `$t1` as well: 38; the first's `c` shared with
+  the second's `a`: 108 (the prologue's registers move); the first's
+  `a` shared with the second's `w`: 24.
