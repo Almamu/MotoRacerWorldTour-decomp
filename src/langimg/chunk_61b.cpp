@@ -307,6 +307,7 @@ static inline int OtZ61(int z) {
 // Left: nx spilled where the original keeps it in $fp (the copy outranks it, 1124 to 1111), and
 // gOt's address hoisted into $s7 (plain gOt at each link, as the original's lui/lw, makes reload
 // spill the giv instead of w: 124).
+// Group D79 (86 -> 82 aligned): the scene's virtual pinned to $v0, as the original's.
 void func_8008C884(Zone61 *z) {
     int i;
     int x, y;
@@ -316,8 +317,14 @@ void func_8008C884(Zone61 *z) {
     if (z->m_00 == 0) {
         return;
     }
-    ((void (*)(void *, int))gDisplay->m_vt[14].m_func)((u8 *)gDisplay + gDisplay->m_vt[14].m_delta,
-                                                       *(int *)z->m_04);
+    {
+        // A workaround (group D79): the virtual pinned to the original's $v0; free, the
+        // vtable took $v0 and the function $v1 (86 to 82 aligned)
+        register void (*fn)(void *, int) asm("$2") =
+            (void (*)(void *, int))gDisplay->m_vt[14].m_func;
+
+        fn((u8 *)gDisplay + gDisplay->m_vt[14].m_delta, *(int *)z->m_04);
+    }
     switch (z->m_00) {
     case 1: {
         u32 *p;
