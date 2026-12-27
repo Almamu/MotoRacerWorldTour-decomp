@@ -8,6 +8,7 @@
 #include "langimg/vrm.h"
 #include "langimg/loading.h"
 #include "langimg/gamestate.h"
+#include "cdaudio.h"
 
 /* The loading screen's file (loading.h): the spinner, a picture shown full
  * screen, GameInit and the VRAM bank's table (docs/source_files.md;
@@ -15,7 +16,6 @@
 
 extern "C" {
 void *malloc(unsigned int n);
-void func_80015678(void (*f)(void));
 // A three-point Gouraud line (LINE_G3) as words
 struct Line72 {
     u32 m_tag;
@@ -114,7 +114,7 @@ void ShowPicture(int x, char *name) {
         if (img) {
             free(img);
         }
-        func_80015678(LoadingSpinnerDraw);
+        CdDaSetWaitCallback((void (*)(int))LoadingSpinnerDraw);
         if (work) {
             free(work);
         }
@@ -138,7 +138,7 @@ int GameInit(void) {
     InputSetModes(0x16);
     InputSetRumbleModes(1);
     CdStart(0);
-    func_80015678(LoadingSpinnerDraw);
+    CdDaSetWaitCallback((void (*)(int))LoadingSpinnerDraw);
     D_800C9D3C = on;
     ModuleRunnerTick(gModuleRunner, 1);
     g = DisplayHolderInit((DisplayHolder *)__builtin_new(0x20), -1, -1, 0x200, 0x100, 6);

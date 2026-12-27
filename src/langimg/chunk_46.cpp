@@ -1116,15 +1116,15 @@ void SfxSetListener(int i, int a, int b, int d, int e) {
 void SfxSetOutput(int mode) {
     switch (mode) {
     case 0:
-        func_80015730();
+        CdDaMono();
         func_800121C0(0);
         break;
     case 1:
-        func_80015764();
+        CdDaStereo();
         func_800121C0(1);
         break;
     case 2:
-        func_80015764();
+        CdDaStereo();
         func_800121C0(1);
         break;
     }
@@ -1147,7 +1147,7 @@ void SfxSetVolume(int ch, int vol) {
     if (ch == 5) {
         SpuSetCommonMasterVolume((short)(v << 6), (short)(v << 6));
     } else if (ch == 6) {
-        func_800153FC(v * 2);
+        CdDaSetVolume(v * 2);
     } else {
         func_80012120(*(void **)((ch << 2) + (u8 *)&gSfxVolumeGroups), v * 2);
     }

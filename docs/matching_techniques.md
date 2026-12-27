@@ -5847,11 +5847,11 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   GCC copies the value to another register first.
 - **`volatile` for state an interrupt changes.** Read again for every
   test, and its stores kept out of delay slots: the CD player's state
-  (`func_800154D4`, whose first read and loop reads are separate) and
-  `D_800B8778` (`func_80015200`, the store before `jr` with a `nop` in
+  (`CdDaWait`, whose first read and loop reads are separate) and
+  `gCdDaEndedFlag` (`CdDaSetEnded`, the store before `jr` with a `nop` in
   the slot).
 - **Another file's prototype.** A caller can extend arguments a way the
-  callee's own declaration doesn't explain: `func_800153FC` passes `short`s
+  callee's own declaration doesn't explain: `CdDaSetVolume` passes `short`s
   (`sll`/`sra` by 16) to `func_80011820`, which takes `s8`s. That file
   had another declaration; call through a cast to that type
   (`SET_CD_VOLUME` in `lib/cdaudio`).

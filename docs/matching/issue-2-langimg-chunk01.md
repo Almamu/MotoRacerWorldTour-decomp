@@ -20,11 +20,11 @@ at 0x80014CB8 (docs/libraries.md):
    (`gSndNotes`, `D_800C473D`) with `lui` + `lw`, where the engine itself
    uses `%gp_rel`: this file was built with `-G0`. `func_80014C24`
    matched once compiled with `--cflags=-G0`.
-3. **Two files.** From `func_80014CB8` on, the code has `lui` in branch
-   delay slots (`func_80015438`) and divisions with ASPSX's checks
-   (`func_80014CB8`): split addresses and the default assembler, unlike
-   the first part. `func_800151F0`, `func_800153FC`, `func_80015438` and
-   `func_80015678` match only with split addresses; `func_80014C24` only
+3. **Two files.** From `CdDaUpdate` on, the code has `lui` in branch
+   delay slots (`CdDaSetFadeSteps`) and divisions with ASPSX's checks
+   (`CdDaUpdate`): split addresses and the default assembler, unlike
+   the first part. `CdDaEnded`, `CdDaSetVolume`, `CdDaSetFadeSteps` and
+   `CdDaSetWaitCallback` match only with split addresses; `func_80014C24` only
    without. `SndWorldNoteLength` (the last of the first part) reads the same
    note map as `func_80014C24`, so the cut is at 0x80014CB8, where the
    chunk's `.rodata` (the CD strings) starts being used.
@@ -95,30 +95,30 @@ number (18).
 
 ## lib/cdaudio: chunk_01b
 
-A small CD player: a state (`D_800B8744`: 9 start, 11 playing, 10/13 fade,
-7 stop, 12/15 go on) run once a frame by `func_80014CB8`, a ready callback
-(`func_800150E4`) that moves to the next track, and start/stop functions.
+A small CD player: a state (`gCdDaState`: 9 start, 11 playing, 10/13 fade,
+7 stop, 12/15 go on) run once a frame by `CdDaUpdate`, a ready callback
+(`CdDaReady`) that moves to the next track, and start/stop functions.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_80014CB8` | matches | (group D1) the fades' step subtracted in one statement |
-| `func_800150E4` | matches | the drive's callback |
-| `func_800151F0`, `func_80015438`, `func_80015650`, `func_80015678` | match | split addresses |
-| `func_80015200` | matches | `D_800B8778` volatile |
-| `func_80015210` | matches | (group D1) as parked, once `EnterCriticalSection` returned `int` |
-| `func_800152E4` | matches | (group D1) as parked, once `EnterCriticalSection` returned `int` |
-| `func_800153FC` | matches | `func_80011820` called with `short`s |
-| `func_80015458`, `func_80015684`, `func_800156DC` | match | |
-| `func_800154D4` | matches | `D_800B8744` volatile |
-| `func_800155CC` | matches | |
-| `func_80015730`, `func_80015764` | match | `CdMix` |
+| `CdDaUpdate` | matches | (group D1) the fades' step subtracted in one statement |
+| `CdDaReady` | matches | the drive's callback |
+| `CdDaEnded`, `CdDaSetFadeSteps`, `CdDaReadToc`, `CdDaSetWaitCallback` | match | split addresses |
+| `CdDaSetEnded` | matches | `gCdDaEndedFlag` volatile |
+| `CdDaPlay` | matches | (group D1) as parked, once `EnterCriticalSection` returned `int` |
+| `CdDaStop` | matches | (group D1) as parked, once `EnterCriticalSection` returned `int` |
+| `CdDaSetVolume` | matches | `func_80011820` called with `short`s |
+| `CdDaPoll`, `CdDaStart`, `CdDaEnd` | match | |
+| `CdDaWait` | matches | `gCdDaState` volatile |
+| `CdDaRecover` | matches | |
+| `CdDaMono`, `CdDaStereo` | match | `CdMix` |
 
 - **Volatile state.** The drive's callback changes the player's state, and
-  the code reloads it for every test. `D_800B8744` declared `volatile`
-  made `func_800154D4` match (its first read and the loop's are separate);
-  `D_800B8778` too, which keeps `func_80015200`'s store out of the return's
+  the code reloads it for every test. `gCdDaState` declared `volatile`
+  made `CdDaWait` match (its first read and the loop's are separate);
+  `gCdDaEndedFlag` too, which keeps `CdDaSetEnded`'s store out of the return's
   delay slot.
-- **Another file's prototype.** `func_800153FC` and `func_80014CB8` call
+- **Another file's prototype.** `CdDaSetVolume` and `CdDaUpdate` call
   the sound engine's `func_80011820` with `short` arguments (the caller
   extends them to 16 bits), where the engine declares them `s8`: this file
   had another declaration. Called through a cast (`SET_CD_VOLUME`).
@@ -128,8 +128,8 @@ A small CD player: a state (`D_800B8744`: 9 start, 11 playing, 10/13 fade,
   follow; while that function is parked, inside its `NON_MATCHING` block,
   since its `.s` file carries them.
 
-- **Matched without a change** (group D1). `func_80015210` and
-  `func_800152E4` were parked for scheduling (the first stores' order,
+- **Matched without a change** (group D1). `CdDaPlay` and
+  `CdDaStop` were parked for scheduling (the first stores' order,
   the wait test's delay slot), and their parked C compiled to the
   original's words when tried again. Since they were parked, psyq.h has
   come to declare `EnterCriticalSection` as returning `int` where it was
@@ -145,11 +145,11 @@ A small CD player: a state (`D_800B8744`: 9 start, 11 playing, 10/13 fade,
   `addu` took the base's register for its result
   (`addu $a1, $a1, $v0`); with integers the index stays first and
   takes it (`addu $v0, $v0, $a1`), as the original.
-- **`func_80014CB8`** (group D1), 48 aligned to matching: each fade
-  ended `step = (D_800B8780 << 16) / D_800B877C; D_800CC4EC++;
-  D_800CC4D8 -= step;`, and the original reads `D_800CC4EC` only after
-  the division, reloading just `D_800B877C` in the branch before it.
-  `D_800CC4D8 -= (D_800B8780 << 16) / D_800B877C; D_800CC4EC++;`
+- **`CdDaUpdate`** (group D1), 48 aligned to matching: each fade
+  ended `step = (gCdDaVolume << 16) / gCdDaFadeSteps; gCdDaFadeStep++;
+  gCdDaFadeVolume -= step;`, and the original reads `gCdDaFadeStep` only after
+  the division, reloading just `gCdDaFadeSteps` in the branch before it.
+  `gCdDaFadeVolume -= (gCdDaVolume << 16) / gCdDaFadeSteps; gCdDaFadeStep++;`
   matches (found with `tools/sweep.py edits`): the count is then read
   after the division, as in the original, and not again in the branch
   before it. The parked comment blamed the `%hi` parts' saved
