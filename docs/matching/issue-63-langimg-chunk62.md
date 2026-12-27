@@ -87,7 +87,7 @@ globals; `-fmove-all-movables` since group 5's wave 7 (`IkTurnTwoBones`).
 | `AnimSetAnglesListed` | matches | the channels listed, positions cleared |
 | `AnimEasePoseListed` | matches | the channels listed, eased where flagged |
 | `AnimSetModel` | matches | an animation given a model |
-| `AnimDrawKind0` | parked | the animation drawn unlit (795 of 791, 268 aligned) |
+| `AnimDrawKind0` | parked | the animation drawn unlit (793 of 791, 160 aligned) |
 
 ## Group C follow-up
 
@@ -467,3 +467,35 @@ references (still under `pts`), 272-291. Moving `len`'s load: to the top
 it crosses calls and spills (260); next to `s = &sub` 286 (791
 instructions, the original's count); after `cnt = 0` 291. Lead: `len`
 under the constants, keeping the face count's `nch`.
+
+## Group D71c: `AnimDrawKind0` (249 to 160 aligned, still parked)
+
+The cascade, one root at a time (`regprio.py`, `regmap.py`):
+- D71b's face-count `nch` kept (`nch = mo->m_faceCount`): `nch` `$s4`,
+  `pts` `$s5` (284 alone).
+- Next root: the channel pointer `c` (10 references, priority 1095)
+  ranked above `cnt` (12, 769), so `c` took `$t8` and `cnt` went to the
+  stack, with the frame 8 bytes short. In the original `cnt` is `$t8` and
+  `c` is spilled to 0x50 (it took `$t9`, then reload spilled `$t9`).
+  A `do { } while (0)` around each `cnt++` (one inside each face loop)
+  raises `cnt` to 16 references (1368), over `c`: `c` spilled at 0x50,
+  `cnt` `$t8`, the frame 0x80 as the original's, and with `len` back at
+  its load after `col` it takes `$s6` (D71b's root, gone with this one).
+  The GTE control-word reads and writes at the top went back to plain
+  order (`cfc2 $29` then `$30`, 27 then 28, `t[0]` before `t[1]`; the
+  earlier `do` around `cfc2 $29` dropped): 170.
+- Then structure: the original's second point loop (`while (n1)`) never
+  steps `v` (it reloads the same point each time; no `addiu` on it), so
+  the `v++` is gone. Each of the four clamps works on a copy of `z` (`int
+  zc = z; if (zc >= len - 5) zc = len - 6;`): the original's copy in the
+  `bnez`'s delay slot. 160, 793 instructions for 791.
+
+Left: the top block's schedule (the original computes `&chans[*order]`
+early into `$a3` and reads the depth bias late with `a` reloaded;
+`AnimChannel *c0 = &chans[*order]` anywhere before `GTE_SET_RT_V` gives
+418 differing but 185 aligned, 788 built), the scale copy the original
+makes (`addu $t2, $a1, $zero`), the face loops' address givs (ours
+`$t4`-`$t6` one off), and the n-block's `n3--` (the original decrements
+right after `v += 3`; moving it there reads 172). Tried and not kept: the
+channel loop as a `goto` loop (no loop notes, so every weight changes:
+315-391); `len` loaded at other places (263-304).
