@@ -242,6 +242,11 @@ void PoseCopy(void *dp, void *sp) {
 #define GTE_GPL() __asm__ volatile("nop\n\tnop\n\t.word 0x4BA8003E")
 
 #ifdef NON_MATCHING
+// Group D71b (236 -> 189): the counter ranked above the second loop's pointers, which then take
+// the original's $s1-$s7 (ea $s7), reload $t9 and $s0; the flags pointer split per loop. Left:
+// w spilled where the original has it in $fp (a giv of ed's, uw and both flags pointers rank
+// above it; the original makes two givs for ed, ours three), and n in $a3 (the original's spills
+// to 0x38).
 // Registers and spills (236 aligned, 586 built for 577; group D71): t pinned to the original's
 // $t6, so the index takes $t7, 0x1000 - t $t8 and the eight pointers of each loop $s1-$s7 as
 // the original's, with $s0 left to reload; the frame is the original's 0x68. Left: the original
@@ -282,7 +287,12 @@ void PoseBlend4(Pose *d, int t0, int w, Pose *p, Pose *q, Pose *r, Pose *s) {
         return;
     }
     i = 0;
-    c = n;
+    // The counter's set and the first loop's step in do { } while (0)s (group D71b): 17
+    // references, c ranks just above the second loop's pointers and takes $t9 (reload's, as the
+    // original's, so c spills to 0x18); the pointers then take $s0 and $s1-$s7 as the original's
+    do {
+        c = n;
+    } while (0);
     da = p->m_direct;
     db = q->m_direct;
     dc = r->m_direct;
@@ -401,7 +411,10 @@ void PoseBlend4(Pose *d, int t0, int w, Pose *p, Pose *q, Pose *r, Pose *s) {
         }
         pd++;
         i++;
-    } while (--c);
+        do {
+            c--;
+        } while (0);
+    } while (c);
     {
         PosePosition *ea = p->m_positions;
         PosePosition *ed = d->m_positions;
@@ -412,8 +425,10 @@ void PoseBlend4(Pose *d, int t0, int w, Pose *p, Pose *q, Pose *r, Pose *s) {
         s8 *jb = q->m_posIds;
         s8 *jc = r->m_posIds;
         s8 *je = s->m_posIds;
+        // The second loop's flags pointer a variable of its own (group D71b): one f for both
+        // loops (14 references) ranked above w and took $fp
+        s8 *fl = d->m_flags;
 
-        f = d->m_flags;
         i = 0;
         c = n;
         e.m_x = 0;
@@ -424,9 +439,7 @@ void PoseBlend4(Pose *d, int t0, int w, Pose *p, Pose *q, Pose *r, Pose *s) {
             int g;
 
             if (da) {
-                do {
-                    sa = ea++;
-                } while (0);
+                sa = ea++;
             } else {
                 sa = &e;
                 if (ja && *ja == i) {
@@ -461,7 +474,7 @@ void PoseBlend4(Pose *d, int t0, int w, Pose *p, Pose *q, Pose *r, Pose *s) {
                     je++;
                 }
             }
-            g = *f++;
+            g = *fl++;
             if (g & 1) {
                 if (g & 4) {
                     // Indexed, not stepped: loop.c's givs for the address (the original's two

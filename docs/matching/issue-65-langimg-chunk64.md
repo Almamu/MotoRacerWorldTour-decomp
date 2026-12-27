@@ -453,3 +453,35 @@ function, 1060). Splitting `c` (and the flags pointer `f`) per loop moves
 be raised by `do`s (each adds one). Reload also takes `$s7` where the
 original's `ea` is (ours `ea` `$t9`, the original's other reload
 register).
+
+## Group D71b: `PoseBlend4` (236 to 189 aligned)
+
+Followed reload's spill registers, as D71 did for `t`. The original's
+second loop has its pointers in `$s1`-`$s7` (`ea` `$s7`) with `$t9` and
+`$s0` reload's; ours had `ea` in `$t9` and reload in `$s0`/`$s7`. Reload
+spills the hard registers with the fewest references (a free one first),
+and evicts what global alloc put there: in the original that is the
+counter `c` (spilled to 0x18, reloaded into `$s0` for its decrement) and
+`je`/`ic`. For that, global alloc has to give `c` `$t9` before the second
+loop's pointers are allocated: `c` above `je` (2500), but with fewer
+references than `$s0`'s two pointers (18), so reload takes `$t9` first.
+
+1. **`c` at 17 references.** The first loop's step as `do { c--; } while
+   (0); } while (c);` (+2) and its `c = n` in a `do` (+1): priority 2509,
+   just over `je`'s 2500. `c` takes `$t9`, `je` `$s0` and `jc` to `ea`
+   `$s1`-`$s7` (the first loop's the same way, `pd` `$s7`); reload spills
+   `$t9` and `$s0`, as the original's (229). With the
+   step in a `do` in both loops (18 references) `c` ties `$s0` and `$s1`,
+   and reload takes those (273); the first loop's `c = n` set later
+   instead (a shorter life): 259-263. The sweep's `do` around the second
+   loop's `sa = ea++` is dropped: it kept `ea` above the other pointers.
+2. **The second loop's flags pointer a variable of its own** (`s8 *fl`
+   in that block): one `f` over both loops (14 references) ranked above
+   `w` and took `$fp`; split, each half is under `w` or spilled (189).
+
+Left: `w` is still spilled (the original's `$fp`): a giv of `ed`'s
+(the first of three; the original has two, `ed` and `ed + 4` with `m_y`
+at -2 off the second), `uw` and `fl` rank above it, and one giv takes
+`$fp`. The stores written through `(&ed[i].m_z)[-1]` and the like fold
+to the same three givs (189). `n` is in `$a3` where the original spills
+it to 0x38.

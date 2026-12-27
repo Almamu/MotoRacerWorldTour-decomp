@@ -432,3 +432,28 @@ Left (39 opcode runs out of place, most one or two instructions): `f`'s
 store, the `kind` arms' `&at` and `b`'s slot (0x90 in the original, a
 variable of the enclosing block's), and the `m_3F4` block's argument
 order.
+
+## Group D71b, second pass: `func_8004D734` (93 to 85 aligned)
+
+- **`f = 0` where the original stores it** (at the top of the block after
+  the `m_3F4` block) is now also the allocation the original has: `f`
+  spills and `d` takes `$s6`. What was missing was `f`'s life: the pitch
+  step's chain (`k`) was 5 instructions short of the original's, and with
+  it in the original's shape `f` lives 3 insns longer and ranks under `d`
+  (482 to 488) without being set early. The chain, read against the
+  original: the kind 0 arms read `c->m_158` once, before `blez $s4`
+  (`int h = c->m_158;` at the top of an `else` holding both, 91), and the
+  `+= k` after the chain reads it again only on the other arms' paths (PRE:
+  the load is in each of them, `lw $a2` with the lim arms jumping past
+  it). PRE can only put the load in an arm that is a block of its own:
+  `k = 50;` ahead of the chain made the `!turning` edge go straight to the
+  join, and PRE put the load there, ahead of the `f` test, for every path.
+  `if (!turning) { k = 50; } else if ...` gives the original's 1178
+  instructions (86), and `f = 0` after the `m_3F4` block then 85.
+- Left in the chain: the original's non-lim arms all jump to one block
+  holding the load (`L048`), ours have one load each (three copies, and
+  the kind 1 arm laid out around its own). A block of its own between
+  the non-lim arms and the join would give that; nothing in plain C
+  without a `goto` makes one. Tried: one `Vector3 u` of the enclosing
+  block for the `kind` arms' `b` and the next block's `a` (the original's
+  0x90 for both): 177-189, every register moves.

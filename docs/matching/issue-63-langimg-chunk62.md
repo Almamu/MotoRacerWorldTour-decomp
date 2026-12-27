@@ -448,3 +448,22 @@ takes `$s4`). Loading `nch` (or `pts`, or both) just before the loop
 instead of at the top: 270-276, `nch` still spilled. Lead: what raises
 `nch` above `pts` (or keeps `pts` off `$s4`); with that, `$s5` would no
 longer be free and reload's registers would follow.
+
+## Group D71b: `AnimDrawKind0` (notes, nothing kept, 249 aligned)
+
+D71's root, `nch` under `pts`, has a plain-C fix: the original's `$s4`
+also holds the model's face count for the last loop (`lhu $s4, 0x40($v0)`
+and its decrement): the same variable. `nch = mo->m_faceCount; for (;
+nch != 0; nch--, f++)` gives `nch` 16 references (priority 1141, over
+`pts`' 1039) at no cost: `nch` `$s4`, `pts` `$s5` as the original's. It
+reads 284 aligned, as the next root is then exposed: reload's spills.
+Ours spills `$s6` and `$s7`, which hold two hoisted constants (0x200000
+and 0xC0000000, 8 references each), and `len` stays in `$t9`; the
+original spills `$s7` and `$t9` and has `len` in `$s6`, so before reload
+its `len` was in `$s6` and the constants in `$s7`/`$t9`: global alloc took
+the constants (839, 822) before `len` (921 here), which then found `$t9`
+taken. `KEEP_LIVE(nch)` in the loops instead raises `nch` to 13
+references (still under `pts`), 272-291. Moving `len`'s load: to the top
+it crosses calls and spills (260); next to `s = &sub` 286 (791
+instructions, the original's count); after `cnt = 0` 291. Lead: `len`
+under the constants, keeping the face count's `nch`.
