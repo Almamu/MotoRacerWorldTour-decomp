@@ -362,10 +362,27 @@ and `tools/lib_chunk.py` builds a chunk that includes modules from the
 asm between them (compiled as any chunk) and the modules' objects, joined
 in order with `ld -r`: the chunk is still one object, as the Makefile's
 list has it. A module is all C (a function that doesn't match stays an
-`INCLUDE_ASM` in the chunk, between two modules' files). Its data stays in
-the data disassembly (`extern`s to its labels); its read-only data (strings,
-jump tables) is its own, where the functions' `.s` files had theirs. `make
-sdk` links the module's object where the chunk has it (`tools/psyq_link.py`).
+`INCLUDE_ASM` in the chunk, between two modules' files). A Sony module's
+data stays in the data disassembly (`extern`s to its labels: `make sdk`
+links Sony's); its read-only data (strings, jump tables) is its own, where
+the functions' `.s` files had theirs. `make sdk` links the module's object
+where the chunk has it (`tools/psyq_link.py`), its `.data` and `.bss` too.
+
+The two modules that aren't Sony's define their data in C: the developers'
+pad layer (below) and the heap. The chunk's object then has `.data` or
+`.bss`, which `ld` lays out where the chunk is in the Makefile's list, so the
+libraries' data disassembly is cut around it in `config/<target>.yaml` (a
+`[.data, lib_NN]` or `{type: .bss, name: lib_NN}` segment between two
+disassembled ones), and the piece before it is linked before the chunk, the
+rest after: the boot executable's `data_801BD884`, `bss` before lib_04 (the
+pad layer's `.data` and `.bss`), `data_801BFE54` and `bss_801CE780` after it,
+`bss_801CFDB8` after lib_10 (the heap's `.bss`); the game's `bss_800D4788` before
+lib_07 (the heap's) and `bss_800DE720` after it. The heap's globals are in
+`.bss` by a section attribute (`HEAP_DATA`, `lib/psyq/src/heap/heap.h`):
+GCC 2.8.1 writes a global without an initializer as a common symbol, which
+`ld` allocates in `.sbss` (up to 8 bytes) or after every object's `.bss`, and
+the pad layer's (built with maspsx, which writes a common symbol as `.bss`
+where the file ends) don't need one.
 
 `tools/try_func.py NAME` compiles the module a function is in, with its
 own command, while its `.s` file is still there (with a name both

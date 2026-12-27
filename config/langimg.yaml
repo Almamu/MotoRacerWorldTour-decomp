@@ -306,5 +306,8 @@ segments:
       - { start: 0xB8758, type: .bss, vram: 0x800D11D0, name: chunk_46 }
       - { start: 0xB8758, type: .bss, vram: 0x800D2ED0, name: chunk_65 }
       - { start: 0xB8758, type: bss, vram: 0x800D4788, name: bss_800D4788 }
+      # the heap's (lib_07, lib/psyq/src/heap)
+      - { start: 0xB8758, type: .bss, vram: 0x800DE6E8, name: lib_07 }
+      - { start: 0xB8758, type: bss, vram: 0x800DE720, name: bss_800DE720 }
   # 0xB8758-0xB8810: zeros up to the end of the 2 KB sector, added by the Makefile
   - [0xB8758]

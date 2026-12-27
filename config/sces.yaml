@@ -108,10 +108,18 @@ segments:
       - [0x6A94C, .data, chunk_01b] # 8019D480
       - [0x6B040, .data, vlc] # 8019DB74: the VLC decoder's tables (asm/sces/vlc.s)
       - [0x6B154, .data, resources] # 8019DC88: the sound bank and the pictures (src/sces/resources.c)
-      - [0x8AD50, data, data_801BD884] # 801BD884: the libraries'
-      # .sbss (SNMAIN's), then .bss: chunk_00's, the libraries' (docs/data_map.md)
+      # the libraries', but the developers' pad layer's (lib_04's input modules)
+      - [0x8AD50, data, data_801BD884] # 801BD884
+      - [0x8D264, .data, lib_04] # 801BFD98: the pad layer's (lib/psyq/sces/input)
+      - [0x8D320, data, data_801BFE54] # 801BFE54: libpad's on
+      # .sbss (SNMAIN's), then .bss: chunk_00's, the libraries' (docs/data_map.md),
+      # but the pad layer's (lib_04) and the heap's (lib_10)
       - { start: 0x8DF24, type: sbss, vram: 0x801C0A58, name: sbss }
       - { start: 0x8DF24, type: .bss, vram: 0x801C0A60, name: chunk_00 }
       - { start: 0x8DF24, type: bss, vram: 0x801C6460, name: bss }
+      - { start: 0x8DF24, type: .bss, vram: 0x801CE678, name: lib_04 }
+      - { start: 0x8DF24, type: bss, vram: 0x801CE780, name: bss_801CE780 }
+      - { start: 0x8DF24, type: .bss, vram: 0x801CFD80, name: lib_10 }
+      - { start: 0x8DF24, type: bss, vram: 0x801CFDB8, name: bss_801CFDB8 }
   # 0x8DF24-0x8E000: zeros up to the end of the 2 KB sector, added by the Makefile
   - [0x8DF24]

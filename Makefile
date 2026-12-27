@@ -454,7 +454,9 @@ $(foreach t,$(TARGETS),$(eval $(call target_vars,$(t))))
 # .data, .sdata, .bss) from the objects in command-line order, so an object
 # with only data goes where its data belongs: here ctors.rodata.o first, for
 # __CTOR_LIST__ at the start of .rodata, resources.o after the VLC decoder,
-# and the libraries' data, .sbss and .bss disassembly after every chunk's.
+# and the libraries' data, .sbss and .bss disassembly around the two modules
+# of theirs that define their own (the pad layer's in lib_04, the heap's in
+# lib_10): the pieces before each linked before its chunk, the rest after.
 sces_LOAD    := 0x80133334
 sces_ENTRY   := __SN_ENTRY_POINT
 sces_OBJECTS := \
@@ -468,16 +470,19 @@ sces_OBJECTS := \
 	$(BUILD)/sces/lib/psyq/sces/lib_01.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_02.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_03.o \
+	$(BUILD)/sces/asm/sces/data/data_801BD884.data.o \
+	$(BUILD)/sces/asm/sces/data/sbss.sbss.o \
+	$(BUILD)/sces/asm/sces/data/bss.bss.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_04.o \
+	$(BUILD)/sces/asm/sces/data/data_801BFE54.data.o \
+	$(BUILD)/sces/asm/sces/data/bss_801CE780.bss.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_05.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_06.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_07.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_08.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_09.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_10.o \
-	$(BUILD)/sces/asm/sces/data/data_801BD884.data.o \
-	$(BUILD)/sces/asm/sces/data/sbss.sbss.o \
-	$(BUILD)/sces/asm/sces/data/bss.bss.o
+	$(BUILD)/sces/asm/sces/data/bss_801CFDB8.bss.o
 # Its resources: the files in src/sces/data/ as array initialisers
 # (tools/bin2c.py), which src/sces/resources.c includes.
 sces_RESOURCES := $(patsubst %,$(BUILD)/sces/%.inc,$(wildcard src/sces/data/*))
@@ -620,7 +625,8 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_04.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_05.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_06.o \
-	$(BUILD)/langimg/lib/psyq/langimg/lib_07.o
+	$(BUILD)/langimg/lib/psyq/langimg/lib_07.o \
+	$(BUILD)/langimg/asm/langimg/data/bss_800DE720.bss.o
 # Its 16-byte header (tools/exe_header.py) ends with a word whose meaning
 # isn't known.
 langimg_WORD    := 0x0009F720

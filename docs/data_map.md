@@ -444,10 +444,16 @@ built with `-G0`, no small data), then `.sbss` and `.bss` to 0x801CFDD8.
 | 0x8019DB74-0x8019DC88 | the VLC decoder's table (108 run/level pairs) and state | `asm/sces/vlc.s` (hand-kept, `hasm`) |
 | 0x8019DC88-0x801A050C | the language choice's sound bank, a VAB: header `gMenuVh` (0xC20 bytes), body `gMenuVb` (0x1C60) | `src/sces/resources.c` (`src/sces/data/menu.vh`, `menu.vb`) |
 | 0x801A0510-0x801BD884 | three BSx0 pictures ([formats/bs.md](formats/bs.md)): "Sony Computer Entertainment Europe Presents" (`gPresentsBs`, 640x256), the language choice (`gLanguageBs`, 640x256), the title and copyright (`gTitleBs`, 512x256) | `src/sces/resources.c` (`src/sces/data/presents.bs`, `language.bs`, `title.bs`) |
-| 0x801BD884-0x801C0A58 | the libraries' data (lib_00 to lib_10), the developers' pad layer's among it | disassembled |
+| 0x801BD884-0x801BFD98 | the libraries' data (lib_00 to lib_04) | disassembled (`data_801BD884`) |
+| 0x801BFD98-0x801BFE54 | the developers' pad layer's data (lib_04) | `lib/psyq/sces/input/padinfo.c` |
+| 0x801BFE54-0x801C0A58 | the libraries' data (libpad's on) | disassembled (`data_801BFE54`) |
 | 0x801C0A58-0x801C0A60 | `.sbss`: SNMAIN's (the saved `$ra`, `D_801C0A58`) | disassembled (`sbss`) |
 | 0x801C0A60-0x801C6460 | `.bss`: chunk_00's slice buffer (`D_801C0A60`, 0x5A00 bytes) | `src/sces/chunk_00.cpp` |
-| 0x801C6460-0x801CFDD8 | `.bss`: the libraries' (the pad layer's from 0x801CE668, the heap's at the end) | disassembled |
+| 0x801C6460-0x801CE678 | `.bss`: the libraries' (lib_00 to lib_04's libgte) | disassembled (`bss`) |
+| 0x801CE678-0x801CE780 | `.bss`: the pad layer's | `lib/psyq/sces/input/padinfo.c` |
+| 0x801CE780-0x801CFD80 | `.bss`: the libraries' (libpad's on) | disassembled (`bss_801CE780`) |
+| 0x801CFD80-0x801CFDB8 | `.bss`: the heap's (lib_10) | `lib/psyq/src/heap/heap.h`, `heap.c` |
+| 0x801CFDB8-0x801CFDD8 | `.bss`: libc2's `_putchar` buffer | disassembled (`bss_801CFDB8`) |
 
 The file ends at 0x801C0A58; the zeros after it up to its 2 KB sector
 (0x801C0B34) are `tools/exe_header.py`'s, as in the game.
@@ -511,11 +517,8 @@ The file ends at 0x801C0A58; the zeros after it up to its 2 KB sector
 ## Left
 
 - The libraries' data and `.bss` stay disassembled: Sony's come from the
-  SDK (`make sdk`). Two parts aren't Sony's: the developers' pad layer
-  (lib_04's `input` modules, docs/libraries.md; its `.data` from about
-  0x801BFD98, its `.bss` from 0x801CE668) and the heap (lib_10's;
-  `HEAP_*`, `__heapbase`...). Their modules are joined into their chunk's
-  object, linked before the disassembled data, so defining their globals in
-  C would put them before all of the libraries' data; the disassembly
-  before them would have to become objects of their own, linked before
-  lib_04 (and lib_10), first.
+  SDK (`make sdk`). The two parts that aren't Sony's are C: the developers'
+  pad layer's (one object in the original, so its data is all defined in its
+  first module, `padinfo.c`) and the heap's (docs/libraries.md, "Modules in
+  C": the disassembly is cut around them, the pieces linked before and after
+  their chunks).

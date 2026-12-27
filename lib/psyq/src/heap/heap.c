@@ -4,6 +4,7 @@
  * with GCC 2.8.1's cc1 (Makefile); calloc and the largest free block's size
  * are objects of their own. */
 
+#define HEAP_DEFINE /* its data (heap.h) */
 #include "heap.h"
 
 void HEAP_INIT(void) {

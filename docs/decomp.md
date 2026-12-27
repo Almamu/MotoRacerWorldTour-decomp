@@ -568,11 +568,15 @@ tools/exe_header.py psx-exe build/sces.elf build/sces.img build/sces.bin \
   objects in `.text` order (`asm/langimg/text_table.o` first), each
   data-only object right after the one whose data comes before it in its
   section (`ctors.rodata.o` before chunk_01b, the first other `.rodata`;
-  `sdata_<address>.sdata.o` and `sbss_<address>.sbss.o` after the chunk
-  before it; `bss.bss.o` last).
+  `sdata_<address>.sdata.o`, `sbss_<address>.sbss.o` and
+  `bss_<address>.bss.o` after the chunk before it; the libraries' `.bss`
+  disassembly around lib_07, whose heap has `.bss` of its own,
+  `bss_800DE720` last).
   The boot executable's has `ctors.rodata.o` first (`__CTOR_LIST__` starts
   `.rodata`), its resources (`resources.o`, data only) after the VLC
-  decoder, and the libraries' data, `.sbss` and `.bss` disassembly last. `-N` keeps `.data` right
+  decoder, and the libraries' data, `.sbss` and `.bss` disassembly around
+  the lib chunks that define data of their own (lib_04's pad layer, lib_10's
+  heap; docs/libraries.md, "Modules in C"). `-N` keeps `.data` right
   after `.rodata` (no page alignment).
 - `objcopy -j` keeps what's loaded: the ELF also has `.MIPS.abiflags`,
   `.reginfo`, `.pdr` and `.gnu.attributes`, which aren't.

@@ -24,10 +24,24 @@ typedef struct {
     unsigned int max_allocs;
 } HeapStats;
 
-extern int HEAP_MODE;
-extern void (*HEAP_FAILED)(void);
-extern HeapBlock *HEAP_FIRST;
-extern HeapStats HEAP_STATS;
+/* The heap's data, in .bss in this order (the boot executable's
+ * 0x801CFD80-0x801CFDB8, the game's 0x800DE6E8-0x800DE720), which heap.c
+ * defines (HEAP_DEFINE). HEAP_FIRST and HEAP_STATS are each followed by a word
+ * nothing reads. GCC 2.8.1 writes a global without an initializer as a
+ * common symbol, which ld allocates elsewhere (in .sbss up to 8 bytes, else
+ * after every object's .bss); in .bss, each is where it's defined. GCC 2.8.1
+ * takes the section only from a variable's first declaration. */
+#ifdef HEAP_DEFINE
+#define HEAP_DATA(decl) decl __attribute__((section(".bss")))
+#else
+#define HEAP_DATA(decl) extern decl
+#endif
+HEAP_DATA(int HEAP_MODE);
+HEAP_DATA(void (*HEAP_FAILED)(void));
+HEAP_DATA(HeapBlock *HEAP_FIRST);
+HEAP_DATA(int HEAP_UNUSED1);
+HEAP_DATA(HeapStats HEAP_STATS);
+HEAP_DATA(int HEAP_UNUSED2);
 
 extern HeapBlock *__heapbase;
 extern unsigned int __heapsize;
