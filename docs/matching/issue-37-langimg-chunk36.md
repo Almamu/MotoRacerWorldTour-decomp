@@ -81,7 +81,7 @@ globals `D_800CB3A0`, `D_800CB3BC` and `D_800CB3C4`.
 ## Large functions
 
 - `func_800593CC` (357 instructions) matches: a bike in the race found on
-  the track again (chunk_48's `TrackSectionAt` and `func_80071994` from its
+  the track again (chunk_48's `TrackSectionAt` and `TrackFindPointBehind` from its
   model's position), its wrong-way bit set from the points it moved
   through (`TrackSectionIsBehind`, a fifth and four fifths of the sections), its
   slot handled (`func_80059960`), and its distance from the start line at

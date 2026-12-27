@@ -7,150 +7,44 @@
 #include "langimg/plane.h"
 #include "langimg/mr3.h"
 #include "langimg/motobase.h"
+#include "langimg/mesh.h"
+#include "langimg/track.h"
+#include "langimg/traffic.h"
 
 // Codegen: these match only declared void (their results unused;
 // vecmath.h returns the vector)
 void VecShlToV(Vector3 *d, Vector3 *s, int k) __asm__("VecShlTo");
 
-/* The game's code built with GCC 2.91.66, -G8, split addresses: the AI's groups along the track
- * and their pool of entries. One original file (docs/source_files.md): the old chunk_48 and
- * chunk_49, which reads chunk_48's tables; its data is those tables, its .sbss two normals.
+/* The game's code built with GCC 2.91.66, -G8, split addresses: the track's walks to a place and
+ * the Traffic mode's cars (traffic.h). One original file (docs/source_files.md): the old chunk_48
+ * and chunk_49, which reads chunk_48's tables; its data is those tables, its .sbss two normals.
  * (docs/matching/issue-49-langimg-chunk48.md, docs/matching/issue-50-langimg-chunk49.md) */
 
 extern "C" {
-// An entry's flags
-struct Flag48 {
-    int m_00;
-    int m_04;
-    u8 m_08[0x2C];
-    MATRIX *m_34; // its place
-    u8 m_38[0xF];
-    s8 m_47;  // a colour, 0 to 2
-    int m_48; // its colour, RGB
-};
-// A track's point: its kind in the low 3 bits at 4
-struct Pt48 {
-    int m_00;
-    s8 m_04;
-};
-// A track's object, 0xCC bytes
 // A vector with its padding, 16 bytes
 struct Vec4_48 {
     long vx, vy, vz, pad;
 };
-struct Obj48 {
-    int m_00;
-    int m_04;
-    Vector3 m_08;
-    MATRIX m_14;
-    int m_34;
-    int m_38;
-    int m_3C;
-    int m_40;
-    int m_44;
-    int m_48;
-    int m_4C[10]; // the time to each point
-    int m_74;
-    int m_78;
-    int m_7C;
-    int m_80;
-    Flag48 *m_84;
-    Flag48 *m_88;
-    Flag48 *m_8C;
-    Flag48 *m_90;
-    u8 m_94[0x18];
-    struct Pt48 *m_AC; // the point it's on (0xAC to 0xCC: collision.h's CollPos)
-    struct Pt48 *m_B0;
-    Vector3 m_B4;
-    u8 m_C0[0xC];
-};
-// A bike, 0x568 bytes (chunk_38's Bike38)
-struct Def48;
-// What an object is set up from
-struct Src48 {
-    u8 m_00[0x3C];
-    int m_3C;
-    u8 m_40[0x10];
-    int m_50;
-};
-struct Def48 {
-    u8 m_00[0x10C];
-    int m_10C;
-    u8 m_110[0xE4];
-    int m_1F4;
-    int m_1F8;
-    u8 m_1FC[0xC];
-    int m_208;
-};
-// A group of the run's bikes and its objects
-struct Group48 {
-    int m_00;
-    int m_04; // a random seed
-    int m_08;
-    int m_0C; // how many bikes
-    int m_10;
-    RaceEntry *m_14[5];
-    int m_28;
-    int m_2C;
-    int m_30; // how many objects
-    Obj48 *m_34;
-    int m_38;
-    int m_3C;
-    int m_40;
-    int m_44;
-    int m_48;
-    u8 m_4C[4];
-    int m_50;
-};
 
-// The time read as a struct's field: func_80072A3C's load then may alias the object's stores and
+// The time read as a struct's field: TrafficCarStart's load then may alias the car's stores and
 // stays above them, as the original's (read as a plain int, GCC schedules it after them).
 struct Box48 {
     int m_00;
 };
 extern Box48 gTimerGameTimeBox __asm__("gTimerGameTime");
-extern int D_800C872C; // tables, declared small (chunk_37's case)
-extern int D_800C84EC;
-extern int D_800C860C;
-extern int D_800C845C;
-extern int D_800C8470;
-extern int D_800C849C;
-extern int D_800C8714;
-extern int D_800C8484;
-extern int D_800C8504; // each point's next, 11 per kind
-void *TrackSectionPoint(TrackSection *e, int i);
-int TrackPointAhead(void *a, Vector3 *p);
+// The scripts' and patterns' tables (traffic.h; defined below), declared as one int each: small,
+// so GCC adds the index before loading the table's address, as the original (chunk_37's case)
+extern int gTrafficLaneSpeed;
+extern int gTrafficScriptFirst;
+extern int gTrafficScriptDist;
+extern int gTrafficPatternCars;
+extern int gTrafficPatternLanes;
+extern int gTrafficPatternScripts;
+extern int gTrafficScriptSpeed;
+extern int gTrafficScriptLane;
+extern int gTrafficScriptNext;
 
-void *memset(void *d, int c, unsigned int n);
 int abs(int x);
-
-TrackSection *TrackSectionAt(TrackSections *l, int i);
-int TrackSectionFirst(TrackSection *e);
-int TrackSectionLast(TrackSection *e);
-int func_80071464(TrackSections *l, short *sec, short *pt, int a, int *dist, s8 step, int x, int f,
-                  int end);
-int TrackSectionWalk(TrackSection *e, int pt, int a, int *dist, int step, int f, int end, int hi,
-                     int lo);
-int func_800716A0(TrackSections *l, short *sec, short *pt, int a, int *dist, int dir, int x);
-void func_80071E1C(Obj48 *o);
-void func_800728E0(Obj48 *o, Src48 *q, int unused, int k, Def48 *t, int a, int n, Obj48 **prev,
-                   int id, int b, int c);
-void func_80072A3C(Obj48 *o, int k, int a, int n, Obj48 **prev, Src48 *q, int c);
-// The pool's functions (the old chunk_49's, below) as this part calls them, under second
-// names: their definitions take the pool's types (docs/decomp.md, "Renaming")
-int func_8007351C_48(Group48 *g, int k) asm("func_8007351C");
-void func_80073AA0_48(Group48 *g, int k, int *x, int *y) asm("func_80073AA0");
-int func_80073C2C_48(Group48 *g, int x, int y, int c, int a, int b, int d, int e,
-                     int f) asm("func_80073C2C");
-Obj48 *func_8007345C_48(Group48 *g, Group48 *h) asm("func_8007345C");
-int func_800731EC(Group48 *g, int k, Def48 *t, int c, int side);
-int func_80071994(void *o, int deep, TrackSection **pe, int *pi, Vector3 *x, int *pr, int *pflag);
-void func_80072D00(Obj48 *o);
-void func_80071ED8(Obj48 *o, Group48 *g, int c);
-int func_80074270_48(Group48 *g, RaceEntry *b, int c) asm("func_80074270");
-void func_80072ED4(Group48 *g, int c);
-void func_80072D80(Obj48 *o);
-void func_80072DA0(Group48 *g, Race *r);
 }
 
 TrackSection *TrackSectionAt(TrackSections *l, int i) {
@@ -164,10 +58,10 @@ TrackSection *TrackSectionAt(TrackSections *l, int i) {
 }
 
 /* A walk of step points from point *pt of section *sec, through TrackSectionWalk, into the next
- * or previous sections when it runs off one end (func_800716A0); *sec and *pt updated. 0 (and
+ * or previous sections when it runs off one end (TrackWalkToNext); *sec and *pt updated. 0 (and
  * *dist the largest) when it ends nowhere. */
-int func_80071464(TrackSections *l, short *sec, short *pt, int a, int *dist, s8 step, int x, int f,
-                  int end) {
+int TrackWalkTo(TrackSections *l, short *sec, short *pt, Vector3 *pos, int *dist, s8 step, int x,
+                int f, TrackPathPoint *end) {
     int r = 0;
     int lo = -1;
     int hi = -1;
@@ -181,13 +75,13 @@ int func_80071464(TrackSections *l, short *sec, short *pt, int a, int *dist, s8 
         int k = *pt;
 
         if (e) {
-            k = TrackSectionWalk(e, k, a, dist, step, f, end, hi, lo);
+            k = TrackSectionWalk(e, k, pos, dist, step, f, end, hi, lo);
 
             if (k != -1) {
                 if (k == 0) {
                     if (step <= 0) {
                         *pt = 0;
-                        if (func_800716A0(l, sec, pt, a, dist, 0, x)) {
+                        if (TrackWalkToNext(l, sec, pt, pos, dist, 0, x)) {
                             r = 1;
                         } else {
                             r = *dist > 0;
@@ -198,7 +92,7 @@ int func_80071464(TrackSections *l, short *sec, short *pt, int a, int *dist, s8 
                     }
                 } else if (k == e->m_08 - 1 && step >= 0) {
                     *pt = k;
-                    if (func_800716A0(l, sec, pt, a, dist, 1, x)) {
+                    if (TrackWalkToNext(l, sec, pt, pos, dist, 1, x)) {
                         r = 1;
                     } else {
                         short *n = &e->m_58.m_section->m_id;
@@ -207,7 +101,7 @@ int func_80071464(TrackSections *l, short *sec, short *pt, int a, int *dist, s8 
                         cp = 0;
                         cs = *n;
                         if (n) {
-                            if (func_800716A0(l, &cs, &cp, a, dist, 0, x) && *dist >= 0) {
+                            if (TrackWalkToNext(l, &cs, &cp, pos, dist, 0, x) && *dist >= 0) {
                                 *pt = cp;
                                 *sec = cs;
                                 r = 1;
@@ -252,7 +146,8 @@ static inline void Clear48(Cand48 *c) {
 // at the block's top (group D28c). The original's two loads before the init loop that nothing
 // reads (x into $t2, -1 into $v1) are kept by the KEEP_LIVEs below, the -1 pinned to $v1
 // (unpinned it takes $t1); no plainer source found gives them (group D28b).
-int func_800716A0(TrackSections *l, short *sec, short *pt, int a, int *dist, int dir, int x) {
+int TrackWalkToNext(TrackSections *l, short *sec, short *pt, Vector3 *pos, int *dist, int dir,
+                    int x) {
     Cand48 c[16];
     short cs, cp;
     TrackSection *e = TrackSectionAt(l, *sec);
@@ -261,7 +156,7 @@ int func_800716A0(TrackSections *l, short *sec, short *pt, int a, int *dist, int
     TrackSection::TrackSectionLink *k;
     int i, best, min;
     int w;
-    int end;
+    TrackPathPoint *end;
     int step; // an int, narrowed at the call (the original's sll/sra of the -1 or 1)
 
     // Workaround: the original's dead loads of x and -1 before the init loop
@@ -298,7 +193,7 @@ int func_800716A0(TrackSections *l, short *sec, short *pt, int a, int *dist, int
                 step = 1;
                 break;
             }
-            if (func_80071464(l, &cs, &cp, a, &c[w].dist, step, x, 1, end)) {
+            if (TrackWalkTo(l, &cs, &cp, pos, &c[w].dist, step, x, 1, end)) {
                 c[w].sec = cs;
                 c[w].pt = cp;
                 ends = TrackSectionAt(l, cs)->m_02 != -1;
@@ -326,7 +221,8 @@ int func_800716A0(TrackSections *l, short *sec, short *pt, int a, int *dist, int
     return r;
 }
 
-int func_80071994(void *o, int deep, TrackSection **pe, int *pi, Vector3 *x, int *pr, int *pflag) {
+int TrackFindPointBehind(void *o, int deep, TrackSection **pe, int *pi, Vector3 *x, int *pr,
+                         int *pflag) {
     int found = 0;
     int last = 0;
     TrackSection *e = *pe;
@@ -354,7 +250,7 @@ int func_80071994(void *o, int deep, TrackSection **pe, int *pi, Vector3 *x, int
                 TrackSection *p = e->m_54;
                 int n = p->m_08 - 1;
 
-                if (func_80071994(o, 0, &p, &n, x, pr, pflag)) {
+                if (TrackFindPointBehind(o, 0, &p, &n, x, pr, pflag)) {
                     e = p;
                     found = 1;
                     *pi = n;
@@ -378,7 +274,7 @@ int func_80071994(void *o, int deep, TrackSection **pe, int *pi, Vector3 *x, int
             int n = 0;
             int save = *pr;
 
-            if (func_80071994(o, 0, &p, &n, x, pr, pflag)) {
+            if (TrackFindPointBehind(o, 0, &p, &n, x, pr, pflag)) {
                 e = p;
                 *pi = n;
             } else {
@@ -391,13 +287,11 @@ int func_80071994(void *o, int deep, TrackSection **pe, int *pi, Vector3 *x, int
 }
 
 extern "C" {
-void TrackPointEdges(void *a, Vector3 *f, Vector3 *b);
 // Two local statics' guards and the statics, the planes' normals (their constructors empty,
 // so only the guards are set). The normals are declared small, so their addresses are one la
 // each (with split addresses the second guard's delay slot takes the lui)
 extern int D_800C8454, D_800C8458;
 extern int D_800CB850, D_800CB860;
-int TrackPointsAround(Vector3 p, void *a, void *b);
 }
 
 static inline Vector3 *SetVec48(Vector3 *v, int x, int y, int z) {
@@ -419,7 +313,7 @@ static inline void CopyVec48(Vector3 *d, Vector3 *s) {
 
 /* Whether p lies between two sections a and b: in front of a's start and behind b's, and
  * inside the planes through their front and back points, upright along the sections. */
-int TrackPointsAround(Vector3 p, void *a, void *b) {
+int TrackPointsAround(Vector3 p, TrackPathPoint *a, TrackPathPoint *b) {
     Vector3 f1, b1, f2, b2;
     Vector3 d1, d2, n1, n2;
     int r = 0;
@@ -486,22 +380,22 @@ static inline void IdentMat48(MATRIX *m) {
 
 // Each row of the identity set in turn: with the three 0x1000s first, local alloc gave the 0x1000
 // the register the original keeps 0xCDCDCDCD in.
-void func_80071E1C(Obj48 *o) {
-    ZeroVec48(&o->m_08);
-    o->m_00 = 0xCDCDCDCD;
-    o->m_04 = 0xCDCDCDCD;
-    IdentMat48(&o->m_14);
-    o->m_34 = 0xCDCDCDCD;
-    o->m_38 = 0xCDCDCDCD;
-    o->m_3C = 0xCDCDCDCD;
-    o->m_48 = 0xCDCDCDCD;
-    o->m_44 = 0xCDCDCDCD;
-    memset(o->m_4C, 0xCD, 0x2C);
-    o->m_78 = 0xCDCD;
-    o->m_7C = 7;
-    o->m_80 = 0;
-    o->m_40 = 0;
-    func_80072D00(o);
+void TrafficCarReset(TrafficCar *o) {
+    ZeroVec48(&o->m_pos);
+    o->m_point = 0xCDCDCDCD;
+    o->m_lane = 0xCDCDCDCD;
+    IdentMat48(&o->m_mat);
+    o->m_speed = 0xCDCDCDCD;
+    o->m_dist = 0xCDCDCDCD;
+    o->m_shift = 0xCDCDCDCD;
+    o->m_stepEnd = 0xCDCDCDCD;
+    o->m_stepStart = 0xCDCDCDCD;
+    memset(o->m_stepTimes, 0xCD, 0x2C);
+    o->m_step = 0xCDCD;
+    o->m_script = 7;
+    o->m_flags = 0;
+    o->m_wave = 0;
+    TrafficCarHide(o);
 }
 
 static inline void VecCopyL48(Vector3 *d, Vector3 *s) {
@@ -518,9 +412,9 @@ extern "C" {
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 }
 
-static inline int Enter48(Obj48 *o) {
-    if (o->m_78 == 3) {
-        o->m_04++;
+static inline int Enter48(TrafficCar *o) {
+    if (o->m_step == 3) {
+        o->m_lane++;
         return 1;
     }
     return 1;
@@ -558,7 +452,7 @@ static inline void MulRot48(MATRIX *o, MATRIX *r, MATRIX *m) {
 }
 
 // The same, giving m's translation a register of its own after the rotation and returning it, for
-// func_80071ED8's second product (group D46). A workaround: t pinned to the original's $s2 (group
+// TrafficCarUpdate's second product (group D46). A workaround: t pinned to the original's $s2 (group
 // D49). Unpinned, it was the block's busiest call-crossing local and took $s0, which pushed the
 // sine table and its + 2 to $s1 and $s2 (the original's $s0 and $s1); the pin also keeps the copy
 // that CSE otherwise folds back into the frame address (an OPAQUE did that before).
@@ -591,33 +485,19 @@ static inline void SetT48(MATRIX *m, Vector3 *v) {
     m->t[2] = z;
 }
 
-static inline int WrapHi48(int d, int len, int half) {
-    while (half < d) {
-        d -= len;
-    }
-    return d;
-}
-
-static inline int WrapLo48(int d, int len, int half) {
-    while (d < -half) {
-        d += len;
-    }
-    return d;
-}
-
-/* An object each frame: its run along the points' times stepped to now, its flags' visibility
- * and colour set from where it is, its speed eased toward its point's, then placed on the
- * track (a second point ahead when it's turning, the position eased between them) and its
- * matrix built from the direction, tilted by the turn. */
+/* A car each frame: moved aside when asked (its script restarted, 1 or 2 by its lane), kept
+ * while a racer is within reach, its script's steps stepped to now, its lights lit by the step
+ * (the indicators blinking), its speed eased toward its lane's (braking lights it), then placed
+ * on the track (changing lanes, a point on the next lane too, the position eased between them),
+ * shaded by the ground under it, and its matrix built from the direction, tilted by the turn. */
 // Matched in group D49 (24 aligned to 0): m.t pinned in MulRot48a, RotY48's sine negated in place,
 // and the second rotation's sine and cosine block locals of their own. Before, group D46: m.t in
 // a saved register and r.t computed at each use, as the original; &r through a local passed to
 // both products (&m computed at each call, as the original) took it from 77; the next point read
 // in a variable of its own, from 90.
-void func_80071ED8(Obj48 *o, Group48 *g, int c) {
-    Track *tr = (Track *)c;
+void TrafficCarUpdate(TrafficCar *o, Traffic *g, Track *tr) {
 
-    if (!(o->m_80 & 1)) {
+    if (!(o->m_flags & 1)) {
         return;
     }
     {
@@ -628,33 +508,34 @@ void func_80071ED8(Obj48 *o, Group48 *g, int c) {
         int z;
         int *tab;
 
-        if (o->m_80 & 8) {
-            o->m_80 &= ~8;
-            if (o->m_04 - g->m_3C > 0) {
-                func_80072A3C(o, 1, 0x78000, 0, 0, (Src48 *)g, c);
+        if (o->m_flags & 8) {
+            o->m_flags &= ~8;
+            if (o->m_lane - g->m_firstLane > 0) {
+                TrafficCarStart(o, 1, 0x78000, 0, 0, g, tr);
             } else {
-                func_80072A3C(o, 2, 0x78000, 0, 0, (Src48 *)g, c);
+                TrafficCarStart(o, 2, 0x78000, 0, 0, g, tr);
             }
             {
-                int nx = *(int *)((u8 *)&D_800C8504 + ((o->m_7C * 11 + o->m_78) << 2));
+                int nx =
+                    *(int *)((u8 *)&gTrafficScriptNext + ((o->m_script * 11 + o->m_step) << 2));
 
-                o->m_48 = gTimerGameTime;
-                o->m_78 = nx;
+                o->m_stepEnd = gTimerGameTime;
+                o->m_step = nx;
             }
         }
-        if (o->m_90) {
-            o->m_90->m_04 &= ~2;
+        if (o->m_brakeLight) {
+            o->m_brakeLight->m_flags &= ~2;
         }
-        if (o->m_8C) {
-            o->m_8C->m_04 &= ~2;
+        if (o->m_signal2) {
+            o->m_signal2->m_flags &= ~2;
         }
-        if (o->m_88) {
-            o->m_88->m_04 &= ~2;
+        if (o->m_signal1) {
+            o->m_signal1->m_flags &= ~2;
         }
-        o->m_84->m_04 |= 2;
-        for (i = 0; i < g->m_0C; i++) {
+        o->m_body->m_flags |= 2;
+        for (i = 0; i < g->m_racerCount; i++) {
             int half = tr->m_lapLength >> 1;
-            int dd = o->m_38 - ((Def48 *)g->m_14[i]->m_bike)->m_208;
+            int dd = o->m_dist - g->m_racers[i]->m_bike->m_1B4.m_dist;
 
             while (half < dd) {
                 dd -= tr->m_lapLength;
@@ -663,95 +544,95 @@ void func_80071ED8(Obj48 *o, Group48 *g, int c) {
                 dd += tr->m_lapLength;
             }
 
-            if (dd < g->m_44 && g->m_48 < dd) {
-                o->m_80 &= ~2;
+            if (dd < g->m_reachAhead && g->m_reachBehind < dd) {
+                o->m_flags &= ~2;
             }
         }
-        while (o->m_48 < now) {
+        while (o->m_stepEnd < now) {
             int t;
             int ok;
 
-            if (o->m_48 == -1) {
+            if (o->m_stepEnd == -1) {
                 break;
             }
             if (!Enter48(o)) {
                 break;
             }
-            o->m_44 = now;
-            t = o->m_4C[o->m_78];
-            o->m_48 = t != -1 ? now + t : t;
-            o->m_78 = *(int *)((u8 *)&D_800C8504 + ((o->m_7C * 11 + o->m_78) << 2));
-            if (o->m_78 == 6 || o->m_78 == 9) {
-                o->m_04--;
+            o->m_stepStart = now;
+            t = o->m_stepTimes[o->m_step];
+            o->m_stepEnd = t != -1 ? now + t : t;
+            o->m_step = *(int *)((u8 *)&gTrafficScriptNext + ((o->m_script * 11 + o->m_step) << 2));
+            if (o->m_step == 6 || o->m_step == 9) {
+                o->m_lane--;
             }
         }
-        switch ((u32)o->m_78) {
+        switch ((u32)o->m_step) {
         case 0:
-            o->m_80 &= ~4;
+            o->m_flags &= ~4;
             break;
         case 8:
-            if (o->m_90) {
-                o->m_90->m_04 |= 2;
+            if (o->m_brakeLight) {
+                o->m_brakeLight->m_flags |= 2;
             }
             break;
         case 2:
         case 3:
         case 4:
-            if (o->m_88) {
-                o->m_88->m_04 |= 2;
+            if (o->m_signal1) {
+                o->m_signal1->m_flags |= 2;
             }
             break;
         case 10:
-            if (o->m_90) {
-                o->m_90->m_04 |= 2;
+            if (o->m_brakeLight) {
+                o->m_brakeLight->m_flags |= 2;
             }
         case 9:
-            if (o->m_88) {
-                o->m_88->m_04 |= 2;
+            if (o->m_signal1) {
+                o->m_signal1->m_flags |= 2;
             }
         case 5:
         case 6:
-            if (o->m_8C) {
-                o->m_8C->m_04 |= 2;
+            if (o->m_signal2) {
+                o->m_signal2->m_flags |= 2;
             }
             break;
         }
         if (now & 0x100) {
-            if (o->m_8C) {
-                o->m_8C->m_04 &= ~2;
+            if (o->m_signal2) {
+                o->m_signal2->m_flags &= ~2;
             }
-            if (o->m_88) {
-                o->m_88->m_04 &= ~2;
+            if (o->m_signal1) {
+                o->m_signal1->m_flags &= ~2;
             }
         }
-        tab = &D_800C872C;
-        if (o->m_78 == 0) {
-            int t = tab[o->m_04 - g->m_3C];
-            int v = o->m_34;
-            int step = (g->m_00 * 0x7000) >> 12;
+        tab = &gTrafficLaneSpeed;
+        if (o->m_step == 0) {
+            int t = tab[o->m_lane - g->m_firstLane];
+            int v = o->m_speed;
+            int step = (g->m_dt * 0x7000) >> 12;
 
             if (t < v) {
                 if (step < v - t) {
-                    o->m_34 = v - step;
-                    if (o->m_90) {
-                        o->m_90->m_04 |= 2;
+                    o->m_speed = v - step;
+                    if (o->m_brakeLight) {
+                        o->m_brakeLight->m_flags |= 2;
                     }
                 } else {
-                    o->m_34 = t;
+                    o->m_speed = t;
                 }
             } else if (step < t - v) {
-                o->m_34 = v + step;
+                o->m_speed = v + step;
             } else {
-                o->m_34 = t;
+                o->m_speed = t;
             }
-        } else if (o->m_78 == 10) {
-            o->m_34 -= (g->m_00 * 0x1E000) >> 12;
-            if (o->m_34 < 0) {
-                o->m_34 = 0;
+        } else if (o->m_step == 10) {
+            o->m_speed -= (g->m_dt * 0x1E000) >> 12;
+            if (o->m_speed < 0) {
+                o->m_speed = 0;
             }
         }
-        pos = o->m_38;
-        pos += (o->m_34 * g->m_00) >> 12;
+        pos = o->m_dist;
+        pos += (o->m_speed * g->m_dt) >> 12;
         if (pos < 0) {
             pos += tr->m_lapLength;
         }
@@ -759,22 +640,22 @@ void func_80071ED8(Obj48 *o, Group48 *g, int c) {
             pos -= tr->m_lapLength;
         }
         z = 0;
-        TrackSeek(tr, o->m_38, pos, (Vector3 *)&p, (Vector3 *)&d, &z, (int *)o, o->m_04);
-        o->m_38 = pos;
-        switch (o->m_78) {
+        TrackSeek(tr, o->m_dist, pos, (Vector3 *)&p, (Vector3 *)&d, &z, (int *)o, o->m_lane);
+        o->m_dist = pos;
+        switch (o->m_step) {
         case 3:
-            o->m_3C = ((now - o->m_44) << 12) / (o->m_48 - o->m_44);
+            o->m_shift = ((now - o->m_stepStart) << 12) / (o->m_stepEnd - o->m_stepStart);
             break;
         case 6:
         case 9:
-            o->m_3C = ((o->m_48 - now) << 12) / (o->m_48 - o->m_44);
+            o->m_shift = ((o->m_stepEnd - now) << 12) / (o->m_stepEnd - o->m_stepStart);
             break;
         default:
-            o->m_3C = 0;
+            o->m_shift = 0;
             break;
         }
-        CollPosMove((CollPos *)&o->m_AC, (Vector3 *)&p);
-        switch ((u32)o->m_AC->m_04 & 7) {
+        CollPosMove(&o->m_coll, (Vector3 *)&p);
+        switch ((u32)o->m_coll.m_face->m_surface & 7) {
         case 7:
             col = 0x6A797E;
             break;
@@ -785,63 +666,64 @@ void func_80071ED8(Obj48 *o, Group48 *g, int c) {
             col = 0x808080;
             break;
         }
-        o->m_84->m_48 = col;
-        if (o->m_88) {
-            o->m_88->m_48 = col;
+        o->m_body->m_color = col;
+        if (o->m_signal1) {
+            o->m_signal1->m_color = col;
         }
-        if (o->m_8C) {
-            o->m_8C->m_48 = col;
+        if (o->m_signal2) {
+            o->m_signal2->m_color = col;
         }
-        if (o->m_90) {
-            o->m_90->m_48 = col;
+        if (o->m_brakeLight) {
+            o->m_brakeLight->m_color = col;
         }
         a = 0;
         b = 0;
-        if (o->m_3C) {
-            int sn = gSinCosTable[(o->m_3C >> 1) & 0xFFF][0];
+        if (o->m_shift) {
+            int sn = gSinCosTable[(o->m_shift >> 1) & 0xFFF][0];
 
             a = (sn * 17) >> 11;
             b = (sn * 81) >> 12;
-            if (o->m_78 == 3) {
+            if (o->m_step == 3) {
                 a = -a;
                 b = -b;
             }
-            o->m_3C = (0x1000 - gSinCosTable[(o->m_3C >> 1) & 0xFFF][1]) >> 1;
-            if (o->m_3C > 0x1000) {
-                o->m_3C = 0x1000;
-            } else if (o->m_3C < 0) {
-                o->m_3C = 0;
+            o->m_shift = (0x1000 - gSinCosTable[(o->m_shift >> 1) & 0xFFF][1]) >> 1;
+            if (o->m_shift > 0x1000) {
+                o->m_shift = 0x1000;
+            } else if (o->m_shift < 0) {
+                o->m_shift = 0;
             }
-            TrackSeek(tr, o->m_38, pos, (Vector3 *)&q, (Vector3 *)&s, &z, (int *)o, o->m_04 + 1);
+            TrackSeek(tr, o->m_dist, pos, (Vector3 *)&q, (Vector3 *)&s, &z, (int *)o,
+                      o->m_lane + 1);
             VecSub((Vector3 *)&q, (Vector3 *)&p);
-            VecMul((Vector3 *)&q, o->m_3C);
+            VecMul((Vector3 *)&q, o->m_shift);
             VecShr((Vector3 *)&q, 12);
             VecAdd((Vector3 *)&p, (Vector3 *)&q);
         }
-        o->m_14.m[0][2] = d.vx;
-        o->m_14.m[1][2] = d.vy;
-        o->m_14.m[2][2] = d.vz;
+        o->m_mat.m[0][2] = d.vx;
+        o->m_mat.m[1][2] = d.vy;
+        o->m_mat.m[2][2] = d.vz;
         q.vx = d.vz;
         q.vy = 0;
         q.vz = -d.vx;
         VecNormalize((Vector3 *)&q);
-        o->m_14.m[0][0] = q.vx;
-        o->m_14.m[1][0] = q.vy;
-        o->m_14.m[2][0] = q.vz;
+        o->m_mat.m[0][0] = q.vx;
+        o->m_mat.m[1][0] = q.vy;
+        o->m_mat.m[2][0] = q.vz;
         VecCrossFix((Vector3 *)&x, (Vector3 *)&d, (Vector3 *)&q);
         VecNormalize((Vector3 *)&x);
-        o->m_14.m[0][1] = x.vx;
-        o->m_14.m[1][1] = x.vy;
-        o->m_14.m[2][1] = x.vz;
-        SetT48(&o->m_14, (Vector3 *)&p);
-        VecCopyL48(&o->m_08, (Vector3 *)&p);
+        o->m_mat.m[0][1] = x.vx;
+        o->m_mat.m[1][1] = x.vy;
+        o->m_mat.m[2][1] = x.vz;
+        SetT48(&o->m_mat, (Vector3 *)&p);
+        VecCopyL48(&o->m_pos, (Vector3 *)&p);
         {
-            Flag48 *f = o->m_84;
-            Vector3 *v = &o->m_08;
+            Cobjet *f = o->m_body;
+            Vector3 *v = &o->m_pos;
 
-            f->m_34->t[0] = v->vx;
-            f->m_34->t[1] = v->vy;
-            f->m_34->t[2] = v->vz;
+            f->m_matp->t[0] = v->vx;
+            f->m_matp->t[1] = v->vy;
+            f->m_matp->t[2] = v->vz;
         }
         if (b) {
             int cs = gSinCosTable[b & 0xFFF][1];
@@ -853,7 +735,7 @@ void func_80071ED8(Obj48 *o, Group48 *g, int c) {
             // register, one too many for m.t's); m.t in a register from the first VecAdd on, as
             // the original's $s2 (group D46, 26 to 24 aligned with cs read first below)
             RotY48(&r, sn, cs);
-            mt = MulRot48a(&o->m_14, &r, &m);
+            mt = MulRot48a(&o->m_mat, &r, &m);
             {
                 // Locals of their own, not the first rotation's cs and sn again (group D49, 13
                 // to 0 aligned): with one pseudo for both rotations' cosines the two swapped
@@ -863,79 +745,81 @@ void func_80071ED8(Obj48 *o, Group48 *g, int c) {
 
                 RotZ48(&r, s2, c2);
             }
-            MulRot48m(&o->m_14, &r, &m, mt);
+            MulRot48m(&o->m_mat, &r, &m, mt);
         }
     }
 }
 
-void func_800728E0(Obj48 *o, Src48 *q, int unused, int k, Def48 *t, int a, int n, Obj48 **prev,
-                   int id, int b, int c) {
+void TrafficCarSpawn(TrafficCar *o, Traffic *q, int unused, int k, MotoBase *t, int a, int n,
+                     TrafficCar **prev, int id, int b, Track *c) {
     int tab;
     int base;
 
-    o->m_80 &= ~4;
-    o->m_40 = b;
-    base = t->m_1F8;
-    o->m_04 = id;
-    o->m_3C = 0;
-    o->m_00 = base;
+    o->m_flags &= ~4;
+    o->m_wave = b;
+    base = t->m_1B4.m_pt1;
+    o->m_lane = id;
+    o->m_shift = 0;
+    o->m_point = base;
     if (k >= 0 && (k < 3 || k == 5)) {
-        o->m_34 = *(int *)((u8 *)&D_800C872C + ((id - q->m_3C) << 2));
+        o->m_speed = *(int *)((u8 *)&gTrafficLaneSpeed + ((id - q->m_firstLane) << 2));
     } else {
-        o->m_34 = a;
+        o->m_speed = a;
     }
-    tab = *(int *)((u8 *)&D_800C84EC + (k << 2));
+    tab = *(int *)((u8 *)&gTrafficScriptFirst + (k << 2));
     if (!n) {
-        o->m_38 = t->m_208 + *(int *)((u8 *)&D_800C860C + ((k * 11 + tab) << 2)) + q->m_50;
+        o->m_dist = t->m_1B4.m_dist + *(int *)((u8 *)&gTrafficScriptDist + ((k * 11 + tab) << 2)) +
+                    q->m_spawnAt;
     } else {
-        o->m_38 = prev[n - 1]->m_38 + *(int *)((u8 *)&D_800C860C + ((k * 11 + tab) << 2));
+        o->m_dist =
+            prev[n - 1]->m_dist + *(int *)((u8 *)&gTrafficScriptDist + ((k * 11 + tab) << 2));
     }
-    func_80072A3C(o, k, t->m_10C, n, prev, q, c);
+    TrafficCarStart(o, k, t->m_10C, n, prev, q, c);
 }
 
-/* An object's run along its kind's points timed: the time to each point by
- * the distances and the span, its first one from now; placed on the track
- * with prev, given a random colour. */
-void func_80072A3C(Obj48 *o, int k, int a, int n, Obj48 **prev, Src48 *q, int c) {
+/* A car's script started: the time to each step by the distances and its speed (over the car
+ * before it, prev[n - 1]), its first one from now; with prev, placed on the track and given a
+ * random colour. */
+void TrafficCarStart(TrafficCar *o, int k, int a, int n, TrafficCar **prev, Traffic *q, Track *c) {
     int now = gTimerGameTimeBox.m_00;
     int span;
     int i, j;
     int *t;
 
-    o->m_78 = *(int *)((u8 *)&D_800C84EC + (k << 2));
-    o->m_7C = k;
-    o->m_80 |= 1;
+    o->m_step = *(int *)((u8 *)&gTrafficScriptFirst + (k << 2));
+    o->m_script = k;
+    o->m_flags |= 1;
     if (!n) {
-        span = o->m_34;
+        span = o->m_speed;
     } else {
-        span = o->m_34 - prev[n - 1]->m_34;
+        span = o->m_speed - prev[n - 1]->m_speed;
     }
     if (span <= 0) {
         span = 1;
     }
-    i = o->m_78;
-    j = *(int *)((u8 *)&D_800C8504 + ((i << 2) + ((k * 11) << 2)));
-    t = o->m_4C;
+    i = o->m_step;
+    j = *(int *)((u8 *)&gTrafficScriptNext + ((i << 2) + ((k * 11) << 2)));
+    t = o->m_stepTimes;
     if (j != i) {
         int jj;
         do {
             jj = j;
-            int d = *(int *)((u8 *)&D_800C860C + ((jj << 2) + ((k * 11) << 2))) -
-                    *(int *)((u8 *)&D_800C860C + ((i << 2) + ((k * 11) << 2)));
+            int d = *(int *)((u8 *)&gTrafficScriptDist + ((jj << 2) + ((k * 11) << 2))) -
+                    *(int *)((u8 *)&gTrafficScriptDist + ((i << 2) + ((k * 11) << 2)));
             // the times' base read again: its copy in the preheader, as the original's
-            int *u = o->m_4C;
-            j = *(int *)((u8 *)&D_800C8504 + ((jj << 2) + ((k * 11) << 2)));
+            int *u = o->m_stepTimes;
+            j = *(int *)((u8 *)&gTrafficScriptNext + ((jj << 2) + ((k * 11) << 2)));
             *(int *)((u8 *)u + (i << 2)) = d * 1000 / span;
             i = jj;
         } while (j != jj);
     }
     *(int *)((u8 *)t + (j << 2)) = -1;
-    o->m_44 = now;
-    o->m_48 = now + *(int *)((u8 *)t + (o->m_78 << 2));
+    o->m_stepStart = now;
+    o->m_stepEnd = now + *(int *)((u8 *)t + (o->m_step << 2));
     if (prev) {
-        Track *tr = (Track *)c;
-        Group48 *g = (Group48 *)q;
-        int pos = o->m_38;
+        Track *tr = c;
+        Traffic *g = (Traffic *)q;
+        int pos = o->m_dist;
         int z = 0;
         Vector3 v;
         MATRIX m;
@@ -947,46 +831,46 @@ void func_80072A3C(Obj48 *o, int k, int a, int n, Obj48 **prev, Src48 *q, int c)
         if (tr->m_lapLength < pos) {
             pos -= tr->m_lapLength;
         }
-        TrackSeek(tr, pos, pos, &v, (Vector3 *)&m, &z, (int *)o, o->m_04);
-        o->m_B0 = o->m_AC;
-        o->m_AC = 0;
-        VecCopyL48(&o->m_B4, &v);
-        g->m_04 = g->m_04 * 214013 + 2531011;
-        col = ((g->m_04 >> 16) & 0x7FFF) % 3;
-        o->m_84->m_47 = col;
-        if (o->m_88) {
-            o->m_88->m_47 = col;
+        TrackSeek(tr, pos, pos, &v, (Vector3 *)&m, &z, (int *)o, o->m_lane);
+        o->m_coll.m_lastFace = (int)o->m_coll.m_face;
+        o->m_coll.m_face = 0;
+        VecCopyL48(&o->m_coll.m_pos, &v);
+        g->m_seed = g->m_seed * 214013 + 2531011;
+        col = ((g->m_seed >> 16) & 0x7FFF) % 3;
+        o->m_body->m_palette = col;
+        if (o->m_signal1) {
+            o->m_signal1->m_palette = col;
         }
-        if (o->m_8C) {
-            o->m_8C->m_47 = col;
+        if (o->m_signal2) {
+            o->m_signal2->m_palette = col;
         }
-        if (o->m_90) {
-            o->m_90->m_47 = col;
+        if (o->m_brakeLight) {
+            o->m_brakeLight->m_palette = col;
         }
     }
-    o->m_84->m_04 |= 2;
+    o->m_body->m_flags |= 2;
 }
 
-void func_80072D00(Obj48 *o) {
-    o->m_84->m_04 &= ~6;
-    if (o->m_88) {
-        o->m_88->m_04 &= ~6;
+void TrafficCarHide(TrafficCar *o) {
+    o->m_body->m_flags &= ~6;
+    if (o->m_signal1) {
+        o->m_signal1->m_flags &= ~6;
     }
-    if (o->m_8C) {
-        o->m_8C->m_04 &= ~6;
+    if (o->m_signal2) {
+        o->m_signal2->m_flags &= ~6;
     }
-    if (o->m_90) {
-        o->m_90->m_04 &= ~6;
+    if (o->m_brakeLight) {
+        o->m_brakeLight->m_flags &= ~6;
     }
 }
 
-void func_80072D80(Obj48 *o) {
-    o->m_78 = 10;
-    o->m_74 = 1000;
-    o->m_48 = gTimerGameTime;
+void TrafficCarBrake(TrafficCar *o, int unused) {
+    o->m_step = 10;
+    o->m_stepTimes[10] = 1000;
+    o->m_stepEnd = gTimerGameTime;
 }
 
-static inline RaceEntry *func_80072DA0_bike(Race *r, int k) {
+static inline RaceEntry *TrafficResetEntry(Race *r, int k) {
     RaceEntry *b = 0;
 
     if (k >= 0) {
@@ -995,17 +879,17 @@ static inline RaceEntry *func_80072DA0_bike(Race *r, int k) {
     return b;
 }
 
-void func_80072DA0(Group48 *g, Race *r) {
-    if (g->m_2C) {
+void TrafficReset(Traffic *g, Race *r) {
+    if (g->m_enabled) {
         int n, i, k;
         RaceEntry *b, *first;
 
-        g->m_04 = 0x12345678;
+        g->m_seed = 0x12345678;
         n = 0;
-        g->m_00 = 0;
+        g->m_dt = 0;
         g->m_08 = 1;
         first = r->m_entries;
-        g->m_10 = 6;
+        g->m_pattern = 6;
         b = &r->m_entries[4];
         do {
             // The flags' bit 6 read unsigned (srl): this chunk's original has them as a u32
@@ -1015,115 +899,116 @@ void func_80072DA0(Group48 *g, Race *r) {
         } while (b-- != first);
         i = 0;
         k = 0;
-        g->m_0C = n;
-        g->m_28 = 1;
+        g->m_racerCount = n;
+        g->m_wave = 1;
         if (n) {
-            RaceEntry **p = g->m_14;
+            RaceEntry **p = g->m_racers;
 
             do {
-                b = func_80072DA0_bike(r, k++);
+                b = TrafficResetEntry(r, k++);
                 if (((u32)b->m_flags >> 6) & 1) {
                     *p++ = b;
                     i++;
                 }
-            } while (i != g->m_0C);
+            } while (i != g->m_racerCount);
         }
-        for (i = 0; i < g->m_30; i++) {
-            func_80071E1C(&g->m_34[i]);
+        for (i = 0; i < g->m_carCount; i++) {
+            TrafficCarReset(&g->m_cars[i]);
         }
     }
 }
 
-/* A group each frame: its objects marked, one of its bikes picked at random
- * and objects spawned for it, the objects moved, those done reset. */
-void func_80072ED4(Group48 *g, int c) {
-    if (g->m_2C && gRace->m_race->m_1E08 != 2) {
+/* The pool each frame: its cars marked, one of its racers picked at random and a pattern spawned
+ * near it (behind it unless it's fast, or cars behind it are braking), the cars moved, those out
+ * of every racer's reach freed. */
+void TrafficUpdate(Traffic *g, Track *c) {
+    if (g->m_enabled && gRace->m_race->m_1E08 != 2) {
         int i, k, keep;
-        Def48 *d;
+        MotoBase *d;
 
-        g->m_00 = (gTimerFrameMs << 12) / 1000;
-        for (i = 0; i < g->m_30; i++) {
-            g->m_34[i].m_80 |= 2;
+        g->m_dt = (gTimerFrameMs << 12) / 1000;
+        for (i = 0; i < g->m_carCount; i++) {
+            g->m_cars[i].m_flags |= 2;
         }
-        g->m_04 = g->m_04 * 214013 + 2531011;
-        k = ((g->m_04 >> 16) & 0x7FFF) % g->m_0C;
-        d = (Def48 *)g->m_14[k]->m_bike;
+        g->m_seed = g->m_seed * 214013 + 2531011;
+        k = ((g->m_seed >> 16) & 0x7FFF) % g->m_racerCount;
+        d = (MotoBase *)g->m_racers[k]->m_bike;
         keep = 0;
-        if (d->m_10C <= D_800C872C || (g->m_14[k]->m_flagBytes[0] >> 7)) {
+        if (d->m_10C <= gTrafficLaneSpeed || (g->m_racers[k]->m_flagBytes[0] >> 7)) {
             keep = 1;
         }
-        for (i = 0; i < g->m_0C; i++) {
-            if (func_80074270_48(g, g->m_14[i], c) && k == i) {
+        for (i = 0; i < g->m_racerCount; i++) {
+            if (TrafficBrakeBehind(g, g->m_racers[i], c) && k == i) {
                 keep = 0;
             }
         }
-        if (!d->m_1F4) {
-            if (g->m_10 == 6) {
-                g->m_04 = g->m_04 * 214013 + 2531011;
-                g->m_10 = ((g->m_04 >> 16) & 0x7FFF) % 5;
+        if (!d->m_1B4.m_sec1) {
+            if (g->m_pattern == 6) {
+                g->m_seed = g->m_seed * 214013 + 2531011;
+                g->m_pattern = ((g->m_seed >> 16) & 0x7FFF) % 5;
             }
-            if (func_800731EC(g, g->m_10, d, c, keep)) {
-                g->m_10 = 6;
+            if (TrafficSpawn(g, g->m_pattern, d, c, keep)) {
+                g->m_pattern = 6;
             }
         }
-        for (i = 0; i < g->m_30; i++) {
-            func_80071ED8(&g->m_34[i], g, c);
+        for (i = 0; i < g->m_carCount; i++) {
+            TrafficCarUpdate(&g->m_cars[i], g, c);
         }
-        for (i = 0; i < g->m_30; i++) {
-            if ((g->m_34[i].m_80 & 3) == 3) {
-                g->m_34[i].m_80 &= ~3;
-                func_80072D00(&g->m_34[i]);
+        for (i = 0; i < g->m_carCount; i++) {
+            if ((g->m_cars[i].m_flags & 3) == 3) {
+                g->m_cars[i].m_flags &= ~3;
+                TrafficCarHide(&g->m_cars[i]);
             }
         }
     }
 }
 
-// A kind's i-th section (the kinds' table by bytes, its row and column added first)
-#define KIND48(k, i) (*(int *)((u8 *)&D_800C849C + (((k) << 4) + ((i) << 2))))
+// A pattern's i-th car's script (the table by bytes, its row and column added first)
+#define KIND48(k, i) (*(int *)((u8 *)&gTrafficPatternScripts + (((k) << 4) + ((i) << 2))))
 
-int func_800731EC(Group48 *g, int k, Def48 *t, int c, int side) {
+int TrafficSpawn(Traffic *g, int k, MotoBase *t, Track *c, int side) {
     int r = 0;
 
-    if (g->m_2C) {
-        int ok = func_8007351C_48(g, k);
-        int n = *(int *)((u8 *)&D_800C845C + (k << 2));
+    if (g->m_enabled) {
+        int ok = TrafficFreeCount(g, k);
+        int n = *(int *)((u8 *)&gTrafficPatternCars + (k << 2));
 
         if (ok >= 2) {
             int seed = t->m_10C;
             int x, y, base;
 
             if (side) {
-                g->m_50 = g->m_48 + 0x3C000;
+                g->m_spawnAt = g->m_reachBehind + 0x3C000;
             } else {
-                g->m_50 = g->m_44 - 0x3C000;
+                g->m_spawnAt = g->m_reachAhead - 0x3C000;
             }
-            func_80073AA0_48(g, k, &x, &y);
-            base = t->m_208 + g->m_50;
+            TrafficPatternSpan(g, k, &x, &y);
+            base = t->m_1B4.m_dist + g->m_spawnAt;
             y += base;
             x += base;
-            if (func_80073C2C_48(g, x, y, c, g->m_40, 1, 0, -1, -1)) {
+            if (TrafficIsClear(g, x, y, c, g->m_gap, 1, 0, -1, -1)) {
                 int v, i, span;
-                Obj48 *buf[4];
+                TrafficCar *buf[4];
                 int *delay;
 
                 {
-                    int d = *(int *)((u8 *)&D_800C8470 + (k << 2)) - 1;
+                    int d = *(int *)((u8 *)&gTrafficPatternLanes + (k << 2)) - 1;
 
-                    span = g->m_38 - d;
+                    span = g->m_laneCount - d;
                 }
-                delay = &D_800C8714;
-                g->m_04 = (g->m_04 * 214013 + 2531011) ^ seed;
-                v = abs(g->m_04) % span + g->m_3C;
+                delay = &gTrafficScriptSpeed;
+                g->m_seed = (g->m_seed * 214013 + 2531011) ^ seed;
+                v = abs(g->m_seed) % span + g->m_firstLane;
                 for (i = 0; i < n; i++) {
-                    Obj48 *o = func_8007345C_48(g, g);
+                    TrafficCar *o = TrafficFreeCar(g, g);
                     u8 *ofs;
 
                     buf[i] = o;
-                    ofs = (u8 *)&D_800C8484;
-                    func_800728E0(o, (Src48 *)g, k, KIND48(k, i), t, delay[KIND48(k, i)], i, buf,
-                                  v + *(int *)(ofs + (KIND48(k, i) << 2)), g->m_28, c);
+                    ofs = (u8 *)&gTrafficScriptLane;
+                    TrafficCarSpawn(o, g, k, KIND48(k, i), t, delay[KIND48(k, i)], i, buf,
+                                    v + *(int *)(ofs + (KIND48(k, i) << 2)), g->m_wave, c);
                 }
-                g->m_28++;
+                g->m_wave++;
                 r = 1;
             }
         }
@@ -1131,133 +1016,37 @@ int func_800731EC(Group48 *g, int k, Def48 *t, int c, int side) {
     return r;
 }
 
-/* Was chunk_49: a pool of entries placed along the track, which reads the tables below */
+/* Was chunk_49: the cars and the racers, which reads the tables below
+ * (docs/matching/issue-50-langimg-chunk49.md) */
 
+// a - b into out; declared returning nothing (as returning out, TrafficCollide's registers differ)
 void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
 
-/* A pool of entries and its owner (docs/matching/issue-50-langimg-chunk49.md) */
-
 extern "C" {
-// A rotation and a translation (GTE MATRIX)
-// An entry, 0xCC bytes
-struct Ent49 {
-    int m_00;
-    int m_04;     // its kind
-    u8 m_08[0xC]; // its position
-    union {
-        short m_14[0x10]; // its matrix
-        MATRIX m_mat;
-    };
-    int m_34;
-    int m_38; // where it is along the track
-    u8 m_3C[4];
-    int m_40;
-    u8 m_44[0x34];
-    int m_78;
-    u8 m_7C[4];
-    int m_80; // bit 0: in use
-    void *m_84;
-    u8 m_88[0xC];
-    int m_94; // its box: the largest x
-    int m_98;
-    int m_9C; // its speed; the largest z
-    int m_A0; // the smallest x
-    int m_A4;
-    int m_A8; // the smallest z
-    u8 m_AC[0x20];
-};
-struct Who49;
-struct Pool49 {
-    u8 m_00[0xC];
-    int m_0C; // how many racers
-    u8 m_10[4];
-    struct Who49 *m_14[6]; // the racers
-    int m_2C;
-    int m_30; // how many
-    Ent49 *m_34;
-    int m_38; // how many rows
-    int m_3C; // the first row
-    u8 m_40[0xC];
-    int m_4C; // the nearest an entry may be
-};
-struct Rng49 {
-    int m_00;
-    int m_04; // the seed
-};
-// Where a racer is on the track (at its model's 0x1B4)
-struct Lnk49p {
-    u8 m_00[0x40];
-    int m_40; // its section
-    int m_44; // its point
-    u8 m_48[0xC];
-};
-struct Pos49 {
-    u8 m_00[0x59];
-    s8 m_59;
-    u8 m_5A[0xA];
-    int m_64[3]; // its position
-    u8 m_70[0x9C];
-    int m_10C; // its lap's length
-    u8 m_110[0xA4];
-    Lnk49p m_1B4; // where it is on the track
-    int m_208;
-    u8 m_20C[0x284];
-    int m_490;
-};
-struct Who49 {
-    u8 m_00[0x30];
-    Pos49 *m_30;
-    u8 m_34[0x155];
-    s8 m_189;
-};
-// The track's tables by kind and section (indexed by bytes, as chunk_48's)
-// How many sections per kind (16 of them). Declared const, so the loop reads it once, and
+// How many cars per pattern (gTrafficPatternCars). Declared const, so the loop reads it once, and
 // with a size of 8 bytes or less, so GCC takes it for -G8 small data and adds the index
 // before loading the table's address, as the original does (the address is still lui/addiu).
-extern const int D_800C845C_49[2] asm("D_800C845C");
-extern int D_800C849C; // the sections per kind, 4 each
-extern int D_800C84EC; // each section's first point
-extern int D_800C8504; // each point's next, 11 per section
-extern int D_800C860C; // each point's distance, 11 per section
-void func_80073AA0(void *g, int k, int *lo, int *hi);
-Ent49 *func_8007345C(Pool49 *p, Rng49 *r);
-int func_8007351C(Pool49 *p);
-// func_80072D80 (above) as this part calls it
-void func_80072D80_49(Ent49 *o, int f) asm("func_80072D80");
-int func_80074270(Pool49 *g, Who49 *b, Track *c);
-Ent49 *func_800741D8(Pool49 *p, int *best, Who49 *w, Track *t);
-// a - b into out; declared returning nothing (as returning out, func_800736BC's registers differ)
+extern const int gTrafficPatternCarsK[2] asm("gTrafficPatternCars");
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
-void func_80073E54(Pool49 *p, Who49 *w, Track *t);
-void func_8007356C(Pool49 *p, Pos49 *w, Track *t);
-int func_80073C2C(Pool49 *p, int lo, int hi, Track *t, int m, int racers, Ent49 *skip, int skipv,
-                  int kind);
-}
-struct Ref49 {
-    int m_00;
-    u8 *m_04;
-};
-extern "C" {
-Ref49 *CobjetGetModel(void *o);
-void func_80062828(Who49 *w, Vector3 *at, Vector3 *push, int f);
-void func_800736BC(Pool49 *p, Who49 *w);
+// chunk_38's (on its own view of the entry): a bike pushed from at by push
+void func_80062828(RaceEntry *w, Vector3 *at, Vector3 *push, MotoBase *other);
 }
 
-/* A free entry picked at random (the C library's rand), the next free one from there. */
-Ent49 *func_8007345C(Pool49 *p, Rng49 *r) {
+/* A free car picked at random (the C library's rand), the next free one from there. */
+TrafficCar *TrafficFreeCar(Traffic *p, Traffic *r) {
     int n;
     int start;
     int i;
-    Ent49 *b;
+    TrafficCar *b;
 
-    r->m_04 = r->m_04 * 214013 + 2531011;
-    start = (r->m_04 >> 16) & 0x7FFF;
-    start = start % p->m_30;
-    n = p->m_30;
-    b = p->m_34;
+    r->m_seed = r->m_seed * 214013 + 2531011;
+    start = (r->m_seed >> 16) & 0x7FFF;
+    start = start % p->m_carCount;
+    n = p->m_carCount;
+    b = p->m_cars;
     i = start;
     do {
-        if ((&b[i])->m_80 & 1) {
+        if ((&b[i])->m_flags & 1) {
             i++;
             if (i == n) {
                 i = 0;
@@ -1269,13 +1058,13 @@ Ent49 *func_8007345C(Pool49 *p, Rng49 *r) {
     return 0;
 }
 
-/* How many entries are free. */
-int func_8007351C(Pool49 *p) {
+/* How many cars are free. */
+int TrafficFreeCount(Traffic *p, int unused) {
     int i;
     int n = 0;
 
-    for (i = 0; i < p->m_30; i++) {
-        if (p->m_34[i].m_80 & 1) {
+    for (i = 0; i < p->m_carCount; i++) {
+        if (p->m_cars[i].m_flags & 1) {
             continue;
         }
         n++;
@@ -1283,15 +1072,16 @@ int func_8007351C(Pool49 *p) {
     return n;
 }
 
-/* Each entry in use ahead of w within the track: its heading passed to func_80063C60. */
-void func_8007356C(Pool49 *p, Pos49 *w, Track *t) {
+/* Each car in use ahead of w along the track: its velocity passed to func_80063C60 (the AI's
+ * steering around what's ahead). */
+void TrafficAvoid(Traffic *p, MotoBase *w, Track *t) {
     int i;
 
-    for (i = 0; i < p->m_30; i++) {
-        Ent49 *e = &p->m_34[i];
+    for (i = 0; i < p->m_carCount; i++) {
+        TrafficCar *e = &p->m_cars[i];
 
-        if (e->m_80 & 1) {
-            int d = e->m_38 + e->m_9C * 2 - w->m_208;
+        if (e->m_flags & 1) {
+            int d = e->m_dist + e->m_maxZ * 2 - w->m_1B4.m_dist;
 
             if (d < 0) {
                 d += t->m_lapLength;
@@ -1302,29 +1092,18 @@ void func_8007356C(Pool49 *p, Pos49 *w, Track *t) {
             if (d > 0) {
                 int speed = 0x14000;
                 Vector3 v;
-                short *m = e->m_14;
-                int k = e->m_34;
+                short *m = e->m_mat.m[0];
+                int k = e->m_speed;
 
                 v.vx = m[2];
                 v.vy = m[5];
                 v.vz = m[8];
                 VecMul(&v, k);
                 VecShr(&v, 12);
-                func_80063C60((MotoBase *)w, (int *)e->m_08, (u8 *)&v, k, speed, 0, d);
+                func_80063C60(w, (int *)&e->m_pos, (u8 *)&v, k, speed, 0, d);
             }
         }
     }
-}
-
-static inline void Copy49(Vector3 *d, Vector3 *s) {
-    d->vx = s->vx;
-    d->vy = s->vy;
-    d->vz = s->vz;
-}
-static inline void Copy49b(Vector3 *d, Ent49 *e) {
-    d->vx = e->m_mat.t[0];
-    d->vy = e->m_mat.t[1];
-    d->vz = e->m_mat.t[2];
 }
 
 // Where ref's point is, by m
@@ -1333,34 +1112,34 @@ static inline void Place49(MATRIX *m, u8 *ref, Vector3 *v) {
     VecAdd(v, (Vector3 *)m->t);
 }
 
-// Each entry in use near w: within its box, w is pushed away; ahead within reach, w's 0x490 set to 8.
-void func_800736BC(Pool49 *p, Who49 *w) {
+// Each car in use near w: within its box, w is pushed away; ahead within reach, w's 0x490 set to 8.
+void TrafficCollide(Traffic *p, RaceEntry *w) {
     int lim = 0x19000;
     int i;
 
-    for (i = 0; i < p->m_30; i++) {
-        Ent49 *e = &p->m_34[i];
+    for (i = 0; i < p->m_carCount; i++) {
+        TrafficCar *e = &p->m_cars[i];
 
-        if (e->m_80 & 1) {
-            u8 *ref = CobjetGetModel(e->m_84)->m_04;
+        if (e->m_flags & 1) {
+            u8 *ref = (u8 *)((Model *)CobjetGetModel(e->m_body))->m_mesh;
             Vector3 pos, d1, d2;
             MATRIX mat;
             Vector3 v, dir;
             MATRIX *em;
-            Pos49 *m;
+            MotoBase *m;
             int dist;
 
             pos.vx = e->m_mat.t[0];
             pos.vy = e->m_mat.t[1];
             pos.vz = e->m_mat.t[2];
-            m = w->m_30;
-            VecSubToV(&d1, (Vector3 *)m->m_64, &pos);
-            VecSubToV(&d2, (Vector3 *)m->m_64, &pos);
+            m = w->m_bike;
+            VecSubToV(&d1, &m->m_pos, &pos);
+            VecSubToV(&d2, &m->m_pos, &pos);
             dist = VecLength(&d2);
             if (dist < lim) {
                 mat = e->m_mat;
                 MatInvert(&mat);
-                VecRotate(&mat, (Vector3 *)m->m_64, &d2);
+                VecRotate(&mat, &m->m_pos, &d2);
                 VecAdd(&d2, (Vector3 *)mat.t);
                 em = &e->m_mat;
                 Place49(em, ref, &v);
@@ -1369,7 +1148,7 @@ void func_800736BC(Pool49 *p, Who49 *w) {
                     int lo = 0x400;
                     int ahead, c, lim2;
 
-                    switch (e->m_78) {
+                    switch (e->m_step) {
                     case 3:
                         hi = 0x3000;
                         lo = -0x1000;
@@ -1379,19 +1158,20 @@ void func_800736BC(Pool49 *p, Who49 *w) {
                         lo = 0x3000;
                         break;
                     }
-                    ahead = m->m_10C - e->m_34;
-                    c = ahead * 25 / 30 - e->m_A8;
-                    lim2 = c < -e->m_A8 ? -e->m_A8 : c > 0x19000 ? 0x19000 : c;
-                    if (ahead > 0 && d2.vz >= -lim2 && d2.vz <= e->m_9C && d2.vx <= e->m_94 + lo &&
-                        d2.vx >= e->m_A0 - hi) {
-                        m->m_490 = 8;
+                    ahead = m->m_10C - e->m_speed;
+                    c = ahead * 25 / 30 - e->m_minZ;
+                    lim2 = c < -e->m_minZ ? -e->m_minZ : c > 0x19000 ? 0x19000 : c;
+                    if (ahead > 0 && d2.vz >= -lim2 && d2.vz <= e->m_maxZ &&
+                        d2.vx <= e->m_maxX + lo && d2.vx >= e->m_minX - hi) {
+                        ((MotoAi *)m)->m_490 = 8; // an AI bike (m_59 clear)
                     }
                 }
-                if (d2.vx <= e->m_94 && d2.vx >= e->m_A0 && d2.vz <= e->m_9C && d2.vz >= e->m_A8) {
+                if (d2.vx <= e->m_maxX && d2.vx >= e->m_minX && d2.vz <= e->m_maxZ &&
+                    d2.vz >= e->m_minZ) {
                     dir.vx = em->m[0][2];
                     dir.vy = em->m[1][2];
                     dir.vz = em->m[2][2];
-                    VecMul(&dir, e->m_34);
+                    VecMul(&dir, e->m_speed);
                     VecShr(&dir, 12);
                     MulDiv64(d1.vx, 0x1000, dist);
                     MulDiv64(d1.vy, 0x1000, dist);
@@ -1411,7 +1191,7 @@ void func_800736BC(Pool49 *p, Who49 *w) {
 /* A kind's lowest and highest distance along the track, over its sections' points (the
  * sections' count read once: see its declaration; *lo's constant set before the first
  * section's read, which comes before the store) */
-void func_80073AA0(void *g, int k, int *lo, int *hi) {
+void TrafficPatternSpan(Traffic *g, int k, int *lo, int *hi) {
     int *ids;
     int s;
     int base;
@@ -1419,11 +1199,11 @@ void func_80073AA0(void *g, int k, int *lo, int *hi) {
     int j;
 
     int m = 0x7FFFFFFF;
-    ids = (int *)((u8 *)&D_800C849C + (k << 4));
+    ids = (int *)((u8 *)&gTrafficPatternScripts + (k << 4));
     s = ids[0];
     *lo = m;
-    j = TAB49(D_800C84EC, s);
-    base = TAB49(D_800C860C, s * 11 + j);
+    j = TAB49(gTrafficScriptFirst, s);
+    base = TAB49(gTrafficScriptDist, s * 11 + j);
     *hi = 0x80000000;
     if (*hi < base) {
         *hi = base;
@@ -1431,14 +1211,14 @@ void func_80073AA0(void *g, int k, int *lo, int *hi) {
     if (base < *lo) {
         *lo = base;
     }
-    for (i = 1; i < D_800C845C_49[k]; i++) {
+    for (i = 1; i < gTrafficPatternCarsK[k]; i++) {
         int nx, w;
 
         s = *++ids;
-        j = TAB49(D_800C84EC, s);
-        nx = *(int *)((u8 *)&D_800C8504 + ((j << 2) + (s * 11 << 2)));
+        j = TAB49(gTrafficScriptFirst, s);
+        nx = *(int *)((u8 *)&gTrafficScriptNext + ((j << 2) + (s * 11 << 2)));
         do {
-            w = base + *(int *)((u8 *)&D_800C860C + ((j << 2) + (s * 11 << 2)));
+            w = base + *(int *)((u8 *)&gTrafficScriptDist + ((j << 2) + (s * 11 << 2)));
             if (*hi < w) {
                 *hi = w;
             }
@@ -1446,7 +1226,7 @@ void func_80073AA0(void *g, int k, int *lo, int *hi) {
                 *lo = w;
             }
             j = nx;
-            nx = *(int *)((u8 *)&D_800C8504 + ((j << 2) + (s * 11 << 2)));
+            nx = *(int *)((u8 *)&gTrafficScriptNext + ((j << 2) + (s * 11 << 2)));
         } while (j != nx);
         w += 0x19000;
         if (*hi < w) {
@@ -1455,27 +1235,28 @@ void func_80073AA0(void *g, int k, int *lo, int *hi) {
     }
 }
 
-// Whether the stretch from lo - m to hi + m is free of the pool's entries
-// (but skip, those with skipv at 0x40 and, unless kind is -1, of other kinds)
+// Whether the stretch from lo - m to hi + m is free of the pool's cars
+// (but skip, those of wave skipv and, unless lane is -1, of other lanes)
 // and, with racers, of the racers within 0x32000
-// Each wrap written out on a variable set twice (a = lo - m; a -= e->m_38;), so loop.c leaves the
+// Each wrap written out on a variable set twice (a = lo - m; a -= e->m_dist;), so loop.c leaves the
 // sums in the loop; the length read again at each use, so it hoists those reads to a copy of the
-// first (the original's len in $t2 and $t0) and the entries' count with them.
+// first (the original's len in $t2 and $t0) and the cars' count with them.
 /* Whether the track from lo - m to hi + m is clear (distances wrapped around the lap's length) of
- * the pool's entries but skip, and with racers of every racer within 0x32000; 1 if so. */
-int func_80073C2C(Pool49 *p, int lo, int hi, Track *t, int m, int racers, Ent49 *skip, int skipv,
-                  int kind) {
+ * the pool's cars but skip, and with racers of every racer within 0x32000; 1 if so. */
+int TrafficIsClear(Traffic *p, int lo, int hi, Track *t, int m, int racers, TrafficCar *skip,
+                   int skipv, int kind) {
     int half = t->m_lapLength >> 1;
     int i;
 
-    for (i = 0; i < p->m_30; i++) {
-        Ent49 *e = &p->m_34[i];
+    for (i = 0; i < p->m_carCount; i++) {
+        TrafficCar *e = &p->m_cars[i];
 
-        if (e != skip && e->m_40 != skipv && (kind == -1 || e->m_04 == kind) && (e->m_80 & 1)) {
+        if (e != skip && e->m_wave != skipv && (kind == -1 || e->m_lane == kind) &&
+            (e->m_flags & 1)) {
             int a = lo - m;
             int b;
 
-            a -= e->m_38;
+            a -= e->m_dist;
             if (half < a) {
                 a -= t->m_lapLength;
             }
@@ -1483,7 +1264,7 @@ int func_80073C2C(Pool49 *p, int lo, int hi, Track *t, int m, int racers, Ent49 
                 a += t->m_lapLength;
             }
             b = hi + m;
-            b -= e->m_38;
+            b -= e->m_dist;
             if (half < b) {
                 b -= t->m_lapLength;
             }
@@ -1497,8 +1278,8 @@ int func_80073C2C(Pool49 *p, int lo, int hi, Track *t, int m, int racers, Ent49 
         }
     }
     if (racers) {
-        for (i = 0; i < p->m_0C; i++) {
-            int pos = p->m_14[i]->m_30->m_208;
+        for (i = 0; i < p->m_racerCount; i++) {
+            int pos = p->m_racers[i]->m_bike->m_1B4.m_dist;
             int a = lo - pos - 0x32000;
             int b;
 
@@ -1526,11 +1307,11 @@ int func_80073C2C(Pool49 *p, int lo, int hi, Track *t, int m, int racers, Ent49 
 
 // The point l is at on its section into v, and its direction (scaled by row k's byte) into d,
 // added to v
-static inline void Dir49(Track *t, Lnk49p *l, Vector3 *v, Vector3 *d, int k) {
+static inline void Dir49(Track *t, RacePos *l, Vector3 *v, Vector3 *d, int k) {
     // The section as an int sum, the scaled index first: the original adds the table's base to
     // the index's register (&t->m_28[...] adds it the other way and moves five registers)
-    TrackGateList *sec = (TrackGateList *)(l->m_40 * 20 + (int)t->m_lists);
-    int j = l->m_44;
+    TrackGateList *sec = (TrackGateList *)(l->m_sec1 * 20 + (int)t->m_lists);
+    int j = l->m_pt1;
     {
         int x = sec->m_gates[j].m_pos.vx;
         int y = sec->m_gates[j].m_pos.vy;
@@ -1548,29 +1329,31 @@ static inline void Dir49(Track *t, Lnk49p *l, Vector3 *v, Vector3 *d, int k) {
     VecAdd(v, d);
 }
 
-void func_80073E54(Pool49 *p, Who49 *w, Track *t) {
+/* The car nearest ahead of w moved aside (flags 8, once: 4) when it's cruising, has room around it,
+ * w is nearer its lane than any other and it's within m_nearest (w's button 0x100, chunk_38). */
+void TrafficMakeWay(Traffic *p, RaceEntry *w, Track *t) {
     int best;
-    Ent49 *e;
+    TrafficCar *e;
 
-    if (p->m_2C && (e = func_800741D8(p, &best, w, t)) && !e->m_78 && !(e->m_80 & 4) &&
-        func_80073C2C(p, e->m_38, e->m_38, t, 0x1E000, 0, e, -1, -1)) {
-        Pos49 *m = w->m_30;
-        Lnk49p *l = &m->m_1B4;
-        int *pos = m->m_64;
+    if (p->m_enabled && (e = TrafficNearestAhead(p, &best, w, t)) && !e->m_step &&
+        !(e->m_flags & 4) && TrafficIsClear(p, e->m_dist, e->m_dist, t, 0x1E000, 0, e, -1, -1)) {
+        MotoBase *m = w->m_bike;
+        RacePos *l = &m->m_1B4;
+        Vector3 *pos = &m->m_pos;
         Vector3 v, d;
         Vector3 *pd;
         int len;
         int i;
 
-        Dir49(t, l, &v, &d, e->m_04);
+        Dir49(t, l, &v, &d, e->m_lane);
         pd = &d;
         VecSubToV(pd, &v, (Vector3 *)pos);
         len = VecLength(pd);
-        for (i = 0; i < p->m_38; i++) {
-            if (i == e->m_04) {
+        for (i = 0; i < p->m_laneCount; i++) {
+            if (i == e->m_lane) {
                 continue;
             }
-            Dir49(t, l, &v, &d, p->m_3C + i);
+            Dir49(t, l, &v, &d, p->m_firstLane + i);
             {
                 // Its own pointer, set once in the loop: hoisted into pd's $s0 while the
                 // direction's &d stay sp + 0x38 (pd itself set here, set twice, stayed in the loop)
@@ -1582,27 +1365,27 @@ void func_80073E54(Pool49 *p, Who49 *w, Track *t) {
                 }
             }
         }
-        if (i == p->m_38 && best < p->m_4C) {
-            e->m_80 |= 0xC;
+        if (i == p->m_laneCount && best < p->m_nearest) {
+            e->m_flags |= 0xC;
         }
     }
 }
 
-/* The entry in use nearest ahead of w along the track, its distance in *best. */
-Ent49 *func_800741D8(Pool49 *p, int *best, Who49 *w, Track *t) {
+/* The car in use nearest ahead of w along the track, its distance in *best. */
+TrafficCar *TrafficNearestAhead(Traffic *p, int *best, RaceEntry *w, Track *t) {
     int i;
-    Ent49 *r = 0;
+    TrafficCar *r = 0;
     int len;
 
     *best = 0x7FFFFFFF;
     len = t->m_lapLength;
-    for (i = 0; i < p->m_30; i++) {
-        Ent49 *e = &p->m_34[i];
+    for (i = 0; i < p->m_carCount; i++) {
+        TrafficCar *e = &p->m_cars[i];
 
-        if (e->m_80 & 1) {
-            int d = e->m_38;
+        if (e->m_flags & 1) {
+            int d = e->m_dist;
 
-            d -= w->m_30->m_208;
+            d -= w->m_bike->m_1B4.m_dist;
 
             if (d < 0) {
                 d += len;
@@ -1616,8 +1399,8 @@ Ent49 *func_800741D8(Pool49 *p, int *best, Who49 *w, Track *t) {
     return r;
 }
 
-int func_80074270(Pool49 *g, Who49 *b, Track *c) {
-    Pos49 *m = b->m_30;
+int TrafficBrakeBehind(Traffic *g, RaceEntry *b, Track *c) {
+    MotoBase *m = b->m_bike;
     int ok = 0;
     int i, n, len, pos;
     s8 ids[24];
@@ -1631,18 +1414,18 @@ int func_80074270(Pool49 *g, Who49 *b, Track *c) {
         return 0;
     }
     len = c->m_lapLength;
-    pos = m->m_208;
+    pos = m->m_1B4.m_dist;
     n = 0;
     {
-        Ent49 *e = g->m_34;
+        TrafficCar *e = g->m_cars;
 
-        for (i = 0; i < g->m_30; i++, e++) {
-            if (!(e->m_80 & 1)) {
+        for (i = 0; i < g->m_carCount; i++, e++) {
+            if (!(e->m_flags & 1)) {
                 continue;
             }
             {
-                int k = MulDiv64(e->m_34, e->m_34, 0x1E000) << 1;
-                int t = pos - e->m_38;
+                int k = MulDiv64(e->m_speed, e->m_speed, 0x1E000) << 1;
+                int t = pos - e->m_dist;
 
                 if (t < 0) {
                     t += len;
@@ -1681,7 +1464,7 @@ int func_80074270(Pool49 *g, Who49 *b, Track *c) {
 
         for (i = 0; i < n; k += 0xA000, i++) {
             if (w[i] >= d[i] - k) {
-                func_80072D80_49(&g->m_34[ids[i]], 0);
+                TrafficCarBrake(&g->m_cars[ids[i]], 0);
             }
         }
     }
@@ -1692,26 +1475,27 @@ int func_80074270(Pool49 *g, Who49 *b, Track *c) {
  * functions read them through the one-int declarations above */
 int D_800C8454 = 0;
 int D_800C8458 = 0;
-int D_800C845C_tab[5] __asm__("D_800C845C") = {1, 1, 1, 2, 2};
-int D_800C8470_tab[5] __asm__("D_800C8470") = {1, 2, 2, 2, 2};
-int D_800C8484_tab[6] __asm__("D_800C8484") = {0, 1, 0, 0, 0, 1};
-int D_800C849C_tab[20] __asm__("D_800C849C") = {
+int gTrafficPatternCarsDef[5] __asm__("gTrafficPatternCars") = {1, 1, 1, 2, 2};
+int gTrafficPatternLanesDef[5] __asm__("gTrafficPatternLanes") = {1, 2, 2, 2, 2};
+int gTrafficScriptLaneDef[6] __asm__("gTrafficScriptLane") = {0, 1, 0, 0, 0, 1};
+int gTrafficPatternScriptsDef[20] __asm__("gTrafficPatternScripts") = {
     0x0,    0xFFFF, 0xFFFF, 0xFFFF, 0x1,    0xFFFF, 0xFFFF, 0xFFFF, 0x2,    0xFFFF,
     0xFFFF, 0xFFFF, 0x0,    0x3,    0xFFFF, 0xFFFF, 0x0,    0x4,    0xFFFF, 0xFFFF};
-int D_800C84EC_tab[6] __asm__("D_800C84EC") = {0, 1, 1, 1, 8, 1};
-int D_800C8504_tab[66] __asm__("D_800C8504") = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 6,
-                                                0, 0, 0, 0, 0, 0, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-                                                2, 3, 4, 5, 6, 0, 0, 0, 0, 0, 0, 8, 3, 4, 5, 6, 0,
-                                                0, 2, 0, 0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-int D_800C860C_tab[66] __asm__("D_800C860C") = {
+int gTrafficScriptFirstDef[6] __asm__("gTrafficScriptFirst") = {0, 1, 1, 1, 8, 1};
+int gTrafficScriptNextDef[66] __asm__("gTrafficScriptNext") = {
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 6, 0, 0, 0, 0, 0,
+    0, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 3, 4, 5, 6, 0, 0, 0, 0, 0,
+    0, 8, 3, 4, 5, 6, 0, 0, 2, 0, 0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+int gTrafficScriptDistDef[66] __asm__("gTrafficScriptDist") = {
     0x0,     0x0,      0x0,      0x0,     0x0,     0x0,     0x0,     0x0, 0x0,      0x0,     0x0,
     0x96000, 0x0,      0x0,      0x0,     0x0,     0x32000, 0x64000, 0x0, 0x0,      0x0,     0x0,
     0x96000, 0x0,      0x32000,  0x64000, 0x0,     0x0,     0x0,     0x0, 0x0,      0x0,     0x0,
     0x2D000, -0x37000, -0x2D000, -0xF000, -0x5000, 0x5000,  0x23000, 0x0, 0x0,      0x0,     0x0,
     0x2D000, -0x4B000, -0x28000, -0xF000, -0x5000, 0x5000,  0x23000, 0x0, -0x2D000, 0x0,     0x0,
     0x64000, 0x0,      0x0,      0x0,     0x0,     0x0,     0x0,     0x0, 0x0,      0x32000, 0x0};
-int D_800C8714_tab[6] __asm__("D_800C8714") = {0x0, 0x28000, 0x1E000, 0x28000, 0x28000, 0x28000};
-int D_800C872C_tab[4] __asm__("D_800C872C") = {0x1E000, 0x28000, 0x0, 0x0};
+int gTrafficScriptSpeedDef[6] __asm__("gTrafficScriptSpeed") = {0x0,     0x28000, 0x1E000,
+                                                                0x28000, 0x28000, 0x28000};
+int gTrafficLaneSpeedDef[4] __asm__("gTrafficLaneSpeed") = {0x1E000, 0x28000, 0x0, 0x0};
 
 /* This file's .sbss (0x800CB850; docs/data_map.md, ".bss"): two normals of
  * 16 bytes (a Vector3 and a word), each on 8, under names of their own (the

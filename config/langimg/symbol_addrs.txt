@@ -1438,6 +1438,9 @@ TrackLinkFind = 0x80070DF4; // type:func
 TrackSectionIsBehind = 0x80070E20; // type:func
 TrackSectionWalk = 0x80070E40; // type:func
 TrackSectionAt = 0x8007142C; // type:func
+TrackWalkTo = 0x80071464; // type:func
+TrackWalkToNext = 0x800716A0; // type:func
+TrackFindPointBehind = 0x80071994; // type:func
 TrackPointsAround = 0x80071BCC; // type:func
 
 // The scene's sounds (chunks 45c-46, include/langimg/scenesound.h): sounds the
@@ -2066,6 +2069,37 @@ gInputCentre = 0x800DE3F0;
 gInputLastPads = 0x800DE410;
 gInputHandlerArg = 0x800DE414;
 gInputButtonsRead = 0x800DE418;
+// The Traffic mode's cars (chunk_48, include/langimg/traffic.h): a pool of cars
+// on the track's lanes near the racers, each following a script of steps
+// (cruise, change lanes, brake), spawned in patterns. Plain names: no class
+// is known
+TrafficCarReset = 0x80071E1C; // type:func
+TrafficCarUpdate = 0x80071ED8; // type:func
+TrafficCarSpawn = 0x800728E0; // type:func
+TrafficCarStart = 0x80072A3C; // type:func
+TrafficCarHide = 0x80072D00; // type:func
+TrafficCarBrake = 0x80072D80; // type:func
+TrafficReset = 0x80072DA0; // type:func
+TrafficUpdate = 0x80072ED4; // type:func
+TrafficSpawn = 0x800731EC; // type:func
+TrafficFreeCar = 0x8007345C; // type:func
+TrafficFreeCount = 0x8007351C; // type:func
+TrafficAvoid = 0x8007356C; // type:func
+TrafficCollide = 0x800736BC; // type:func
+TrafficPatternSpan = 0x80073AA0; // type:func
+TrafficIsClear = 0x80073C2C; // type:func
+TrafficMakeWay = 0x80073E54; // type:func
+TrafficNearestAhead = 0x800741D8; // type:func
+TrafficBrakeBehind = 0x80074270; // type:func
+gTrafficPatternCars = 0x800C845C;
+gTrafficPatternLanes = 0x800C8470;
+gTrafficScriptLane = 0x800C8484;
+gTrafficPatternScripts = 0x800C849C;
+gTrafficScriptFirst = 0x800C84EC;
+gTrafficScriptNext = 0x800C8504;
+gTrafficScriptDist = 0x800C860C;
+gTrafficScriptSpeed = 0x800C8714;
+gTrafficLaneSpeed = 0x800C872C;
 
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),

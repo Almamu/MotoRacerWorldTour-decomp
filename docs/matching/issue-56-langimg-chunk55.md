@@ -426,13 +426,13 @@ Two of the functions with nine saved registers, both parked:
 
 - The sort of three checked on the range's register-only near misses
   (chunk_46's `BikeSoundUpdate`, chunk_47's `TrackSectionWalk`, chunk_48's
-  `func_800716A0` and `func_80071ED8`, chunk_49b's `CanimMoveUpdate`,
+  `TrackWalkToNext` and `TrafficCarUpdate`, chunk_49b's `CanimMoveUpdate`,
   chunk_53's `ModelDrawCells`, this chunk's `FontDrawEditing`, chunk_56's
   `func_800826BC`, `RacePanelSetLapTimes` and `RacePanelSetLapTime`): none of them
   differs in a block with two or three local quantities. The differences
   are in global alloc (saved registers, or values spanning a branch), in
   scheduling (`ModelDrawCells`), or in blocks of four or more locals
-  (`func_800826BC`'s first rectangle, `func_80071ED8`'s rotations), so
+  (`func_800826BC`'s first rectangle, `TrafficCarUpdate`'s rotations), so
   the finding helped none of them.
 - `FontDrawEditing` (12 aligned): the last entry's index written in place,
   `z = 1; if (gOtBuffer->m_04 <= z) { z = gOtBuffer->m_04 - 1; }`, gives

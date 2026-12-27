@@ -7,18 +7,18 @@ in the race, objects of 0xCC bytes with a matrix at 0x14, a random seed
 at 4):
 - a section by index, or 0 (`TrackSectionAt`);
 - a point found along the sections from a position, going back or on
-  to the neighbouring section (`func_80071994`, recursive), and three
-  more functions on the sections (`func_80071464`, `func_800716A0`,
+  to the neighbouring section (`TrackFindPointBehind`, recursive), and three
+  more functions on the sections (`TrackWalkTo`, `TrackWalkToNext`,
   `TrackPointsAround`, still asm);
 - a group set up: its bikes in the race listed, its objects reset
-  (`func_80072DA0`); an object reset to its defaults, 0xCD filled, its
-  matrix the identity (`func_80071E1C`); its four entries' flags cleared
-  (bits 1 and 2, `func_80072D00`); an object placed from its kind's tables
-  (`func_800728E0`, then `func_80072A3C`, still asm); a group's objects
-  spawned with the seed (`func_800731EC`: `seed * 214013 + 2531011`,
+  (`TrafficReset`); an object reset to its defaults, 0xCD filled, its
+  matrix the identity (`TrafficCarReset`); its four entries' flags cleared
+  (bits 1 and 2, `TrafficCarHide`); an object placed from its kind's tables
+  (`TrafficCarSpawn`, then `TrafficCarStart`, still asm); a group's objects
+  spawned with the seed (`TrafficSpawn`: `seed * 214013 + 2531011`,
   xored with the definition's value at 0x10C);
 - an object's values at 0x74 and 0x78 set and the time stored at 0x48
-  (`func_80072D80`).
+  (`TrafficCarBrake`).
 
 One file, `src/langimg/chunk_48.cpp`, 0x8007142C-0x8007345C.
 
@@ -31,42 +31,42 @@ globals `D_800C8454` and `D_800C8458`.
 
 ## Notes
 
-- **A `goto` into the other branch.** `func_80071994`'s loop leaves
+- **A `goto` into the other branch.** `TrackFindPointBehind`'s loop leaves
   straight for the "went back" branch when the distance is negative, and
   otherwise tests the value it re-read at the bottom: `if (r < 0) goto
   back; ... t = *pr; } while (t >= 0 && ...); if (t < 0) { back: ...`.
   A `break` with `t = r` cost a copy.
-- **The loop's end in a local.** `func_80072DA0` counts the bikes from
+- **The loop's end in a local.** `TrafficReset` counts the bikes from
   the last to the first with a pointer, against the first's address in a
   local set between two stores (`first = r->m_2E8;`); written in the
   `while`, the two addresses came out in the other order (the
   permuter's find).
 - **A shared counter.** The same function's second loop counts with the
   variable the third loop uses (one saved register for both).
-- **Tables indexed by bytes** (chunk_37's case): `func_800728E0` reads
+- **Tables indexed by bytes** (chunk_37's case): `TrafficCarSpawn` reads
   three tables with the index shifted before the table's `lui`:
   `*(int *)((u8 *)&D + (i << 2))`, the tables declared `extern int`.
 - **A field read before two stores.** The same function reads the
   definition's value at 0x1F8 before storing two of the object's fields
   (`base = t->m_1F8;`), which put its stack arguments' loads where the
   original has them (the permuter's find).
-- **Chained assignments store the last first.** `func_80071E1C` zeroes a
+- **Chained assignments store the last first.** `TrafficCarReset` zeroes a
   vector with `v->vx = v->vy = v->vz = 0` and each matrix row with
   `m[r][a] = m[r][b] = t[r] = 0` through inline functions taking
   pointers, as the original's stores (`vz` first, through the vector's
   address).
 - **Parked.**
-  - `func_80071E1C` (an object reset): registers only; the 0xCDCDCDCD,
+  - `TrafficCarReset` (an object reset): registers only; the 0xCDCDCDCD,
     0x1000 and `memset` arguments in other registers (25 off).
-  - `func_800731EC` (a group's objects spawned): two pointers in
+  - `TrafficSpawn` (a group's objects spawned): two pointers in
     swapped saved registers (57 off then, 9 after the seventh wave).
-- **Still asm.** `func_80071464` (143 instructions), `func_800716A0`
-  (189), `TrackPointsAround` (148), `func_80071ED8` (654), `func_80072A3C`
-  (177) and `func_80072ED4` (198), not tried.
-- **`func_80072ED4` (fifth pass)** matched as written, with the bikes'
-  definition test written `d->m_10C <= D_800C872C` (the original keeps 1
+- **Still asm.** `TrackWalkTo` (143 instructions), `TrackWalkToNext`
+  (189), `TrackPointsAround` (148), `TrafficCarUpdate` (654), `TrafficCarStart`
+  (177) and `TrafficUpdate` (198), not tried.
+- **`TrafficUpdate` (fifth pass)** matched as written, with the bikes'
+  definition test written `d->m_10C <= gTrafficLaneSpeed` (the original keeps 1
   when the definition's value isn't above the global).
-- **`func_80072A3C` (fifth pass), parked.** The original loads the frame's
+- **`TrafficCarStart` (fifth pass), parked.** The original loads the frame's
   time first and walks the points' tables with the row's byte offset added
   to the point's; GCC loads the time late and folds the offsets otherwise
   (63 off; the tables as `[k][11]` arrays came out worse).
@@ -76,23 +76,23 @@ globals `D_800C8454` and `D_800C8458`.
 | Function | State | Notes |
 |---|---|---|
 | `TrackSectionAt` | matches | a section by index |
-| `func_80071464` | asm | 143 instructions |
-| `func_800716A0` | matches | the nearest point in the sections ahead or behind (group D28c: `r` and `ends` declared after the first call) |
-| `func_80071994` | matches | a point found along the sections |
+| `TrackWalkTo` | asm | 143 instructions |
+| `TrackWalkToNext` | matches | the nearest point in the sections ahead or behind (group D28c: `r` and `ends` declared after the first call) |
+| `TrackFindPointBehind` | matches | a point found along the sections |
 | `TrackPointsAround` | matches | the planes through two sections (wave 5) |
-| `func_80071E1C` | matches | an object reset (group 4, wave 4n: the identity row by row) |
-| `func_80071ED8` | matches | an object each frame: its run timed, flags, speed, place and matrix (group D49: `m.t` pinned to `$s2`, the first sine negated in place, the second rotation's sine and cosine locals of their own) |
-| `func_800728E0` | matches | an object placed from its kind's tables |
-| `func_80072A3C` | matches | an object's run timed (group 4v: the time read as a struct's field) |
-| `func_80072D00` | matches | an object's four entries' flags cleared |
-| `func_80072D80` | matches | an object's values and the time |
-| `func_80072DA0` | matches | a group set up |
-| `func_80072ED4` | matches | a group each frame |
-| `func_800731EC` | matches | a group's objects spawned |
+| `TrafficCarReset` | matches | an object reset (group 4, wave 4n: the identity row by row) |
+| `TrafficCarUpdate` | matches | an object each frame: its run timed, flags, speed, place and matrix (group D49: `m.t` pinned to `$s2`, the first sine negated in place, the second rotation's sine and cosine locals of their own) |
+| `TrafficCarSpawn` | matches | an object placed from its kind's tables |
+| `TrafficCarStart` | matches | an object's run timed (group 4v: the time read as a struct's field) |
+| `TrafficCarHide` | matches | an object's four entries' flags cleared |
+| `TrafficCarBrake` | matches | an object's values and the time |
+| `TrafficReset` | matches | a group set up |
+| `TrafficUpdate` | matches | a group each frame |
+| `TrafficSpawn` | matches | a group's objects spawned |
 
 ## Group B, more $fp functions
 
-- `func_800716A0` (the nearest point searched in the sections linked ahead
+- `TrackWalkToNext` (the nearest point searched in the sections linked ahead
   or behind) is parked at 171 off with the original's stack slots and
   calls. The candidates' table is cleared in an inline helper (as #289's
   rule says for the recomputed address), but our first walker still shares
@@ -101,9 +101,9 @@ globals `D_800C8454` and `D_800C8458`.
 
 ## Group 3
 
-- **`func_80071464`** (a walk of `step` points from point `*pt` of section
+- **`TrackWalkTo`** (a walk of `step` points from point `*pt` of section
   `*sec` through `TrackSectionWalk`, into the sections ahead or behind through
-  `func_800716A0` when it runs off an end; 0 and the largest distance when
+  `TrackWalkToNext` when it runs off an end; 0 and the largest distance when
   it ends nowhere) matches. Its step is an `s8` (read with `lb` from the
   stack); the point read after the section lookup is kept in the variable
   that then takes `TrackSectionWalk`'s result (`int k = *pt; if (e) { k =
@@ -133,12 +133,12 @@ globals `D_800C8454` and `D_800C8458`.
     themselves, `D_800CB850` and `D_800CB860`, are the planes' normals.
     They are declared as small `int`s so that each address is one `la`.
     Split, the second guard's `bnez` delay slot took the `lui`.
-    `-mno-split-addresses` does that too, but it breaks `func_800728E0`
-    and worsens `func_80072A3C` and `func_800731EC`.
+    `-mno-split-addresses` does that too, but it breaks `TrafficCarSpawn`
+    and worsens `TrafficCarStart` and `TrafficSpawn`.
 
 ## Seventh wave, group 4
 
-- **`func_80071ED8`** (an object each frame) written and parked, 530 off
+- **`TrafficCarUpdate`** (an object each frame) written and parked, 530 off
   with only 11 instructions out of place. It steps the object's run along
   its kind's points to the frame's time, sets its flags' visibility and
   colour (by the kind of the track point it is on), eases its speed toward
@@ -146,7 +146,7 @@ globals `D_800C8454` and `D_800C8458`.
   toward, while it turns) and builds its matrix from the direction, tilted
   by the turn with two rotations. What brought it close:
   - The callees' real types first. `TrackSeek`'s fifth argument is a
-    direction vector (the parked `func_80072A3C` passes a `MATRIX`); the
+    direction vector (the parked `TrafficCarStart` passes a `MATRIX`); the
     vectors are 16 bytes (`Vec4_48`: the frame is 0xF0 only with the pad);
     `Flag48`'s word at 0x34 is a `MATRIX *` (its translation at 0x14) and
     0x48 its colour; the object's 0xAC a pointer to a track point.
@@ -176,7 +176,7 @@ globals `D_800C8454` and `D_800C8458`.
 
 ## Seventh wave, group 4, second pass
 
-`func_80071ED8` went from 530 off to 90. Only registers are left, in the
+`TrafficCarUpdate` went from 530 off to 90. Only registers are left, in the
 rotations at the end. What helped:
 - **The wrap loops written out, reading the length each time.** Both
   loops read `tr->m_2C` themselves (`while (half < dd) dd -= tr->m_2C;`)
@@ -188,7 +188,7 @@ rotations at the end. What helped:
   kind and the table row after the store. The `if` that adds `now` to `t`
   kept them in registers.
 - **A table's address in a local set before the test.** `tab =
-  &D_800C872C;` before `if (o->m_78 == 0)` loads the address first, as
+  &gTrafficLaneSpeed;` before `if (o->m_78 == 0)` loads the address first, as
   the original does.
 - The sine's index written into both reads, and in the rotations the
   sine read before the cosine for the second matrix (the permuter's
@@ -196,7 +196,7 @@ rotations at the end. What helped:
 
 ## Seventh wave, group 4, third pass
 
-`func_800731EC` (a group's objects spawned) went from 57 off to 9. Only
+`TrafficSpawn` (a group's objects spawned) went from 57 off to 9. Only
 two pointers in swapped saved registers and one add's operand order are
 left. What helped:
 - **The span through a block-local.** The original keeps the span and
@@ -204,7 +204,7 @@ left. What helped:
   `{ int d = tab[k] - 1; span = g->m_38 - d; }`, a variable of its own,
   not the result reused. That put the group back in `$s3` and the
   result in `$s2` (78 off to 20 with the steps below).
-- **The kinds read by index.** `(*(int (*)[][4])&D_800C849C)[k][i]` in
+- **The kinds read by index.** `(*(int (*)[][4])&gTrafficPatternScripts)[k][i]` in
   the loop, rather than a pointer stepped by hand. The loop pass then
   builds its own pointer after the count's test, as the original does
   (71 to 40).
@@ -215,7 +215,7 @@ left. What helped:
 
 ## Group 4, wave 4
 
-`func_800731EC` (a group's objects spawned) matches. The last 9 off:
+`TrafficSpawn` (a group's objects spawned) matches. The last 9 off:
 - **The delays' table indexed as an array** (`delay[kk]`, not by bytes):
   the add's operands come in the original's order (9 off to 8).
 - **The kind's section read three times, no local.** The call's fourth
@@ -228,7 +228,7 @@ left. What helped:
   run found the idea (the expression written in place of `kk` in the call);
   the byte form came from a sweep of the ways to write it.
 
-`func_80072A3C` (63 off) in the same wave: the points' loop written
+`TrafficCarStart` (63 off) in the same wave: the points' loop written
 with the next point read after the difference and stored before the time
 (`int nx = NEXT(j); t[i] = d * 1000 / span; i = j; j = nx;`, the tables by
 bytes, `(j << 2) + row`) comes closer in shape (45 aligned differences to
@@ -240,14 +240,14 @@ so the scheduler or register allocation moves it, not the source.
 
 ## Group 4, wave 4g
 
-- `func_80071E1C` from 25 to 16 off: the `m_34` store before `IdentMat48`
+- `TrafficCarReset` from 25 to 16 off: the `m_34` store before `IdentMat48`
   (`tools/sweep.py swap`). The rest is local alloc in its one block: the
   original has 0xCDCDCDCD in `$v1` and 0x1000 in `$a1` (then memset's
   0xCD), ours 0xCDCDCDCD in `$a2` and 0x1000 in `$v1`.
 
 ## Group 4, wave 4g, second batch
 
-- `func_80071ED8` from 90 to 77 off. `tools/regprio.py` showed the racers
+- `TrafficCarUpdate` from 90 to 77 off. `tools/regprio.py` showed the racers
   loop's `i` as one long value (9 references over 43 insns) because the
   run's reset also read its next point into `i`; the original has that
   read in `$a1` and the loop's counter after the loop's pointers. The
@@ -255,7 +255,7 @@ so the scheduler or register allocation moves it, not the source.
   the rotations at the end (the original keeps `&m.t` and `&o->m_14.t`
   in saved registers and uses nine of them; writing `&m` at both calls
   in place of `pm` makes it 4 instructions short).
-- `func_80072A3C` from 63 to 49 off: the tables' offsets as the point's
+- `TrafficCarStart` from 63 to 49 off: the tables' offsets as the point's
   `i << 2` plus the row's `(k * 11) << 2` (the original's addu order),
   and the times addressed in bytes from `t` (`*(int *)((u8 *)t + (i <<
   2))`; the original adds `t` first). Left: the frame's time loaded first
@@ -264,7 +264,7 @@ so the scheduler or register allocation moves it, not the source.
 
 ## Group 4, wave 4n
 
-- `func_80071E1C` matches (from 16 off). The identity set row by row
+- `TrafficCarReset` matches (from 16 off). The identity set row by row
   (`m[0][0] = 0x1000; m[0][1] = m[0][2] = t[0] = 0; m[1][1] = 0x1000;
   ...`) where the inline had the three `0x1000`s first: the 0x1000 then
   has its references spread over the stores, which lowers its local-alloc
@@ -272,14 +272,14 @@ so the scheduler or register allocation moves it, not the source.
   the 0x1000 `$a1` (memset's 0xCD after it). With that, the `m_34` store
   goes back after the matrix, the original's place (wave 4g had moved it
   before for 25 to 16).
-- `func_80072A3C` (49 off): the frame's time read anywhere among the
+- `TrafficCarStart` (49 off): the frame's time read anywhere among the
   first statements compiles the same (its load still after the stack
   arguments'); a greedy sweep found only a swap of the first two stores
   (47 off, no better aligned). Not kept.
 
 ## Group 4, wave 4o
 
-- `func_80071ED8` from 77 off (643 instructions for 642, 27 aligned) to
+- `TrafficCarUpdate` from 77 off (643 instructions for 642, 27 aligned) to
   29 (642, 26 aligned). The rotations' `&r` goes through a local, `MATRIX
   *pr = &r;`, passed to both `MulRot48`s with `&m` (the turns `RotY48(&r,
   ...)`, `RotZ48(&r, ...)` still take `&r`). The original then gets `&m`
@@ -297,7 +297,7 @@ so the scheduler or register allocation moves it, not the source.
 
 ## Group 4, wave 4o, third batch (tries, nothing kept)
 
-- `func_80071ED8` (26 aligned): `m.t` through a pointer local set after
+- `TrafficCarUpdate` (26 aligned): `m.t` through a pointer local set after
   the first `VecRotateGte`, as the original's `$s2` (`long *mt = m.t;`),
   only goes through without `MulRot48`. Both versions tried compile to
   651 instructions (200 aligned) with an 8-byte larger frame, and the
@@ -309,8 +309,8 @@ so the scheduler or register allocation moves it, not the source.
 
 ## Group 4, wave 4p
 
-- `func_800716A0` from 33 aligned (186 instructions for 189) to 24 (189).
-  The step is an `int` local, not an `s8`: `func_80071464` takes an `s8`,
+- `TrackWalkToNext` from 33 aligned (186 instructions for 189) to 24 (189).
+  The step is an `int` local, not an `s8`: `TrackWalkTo` takes an `s8`,
   and the original narrows the step at the call (`lui $v1, 0xFF00` or
   `0x0100` in the switch's arms, `sra $v0, $v1, 24` before the store). An
   `s8` local is known to be extended and is passed as it is. Left: the
@@ -322,13 +322,13 @@ so the scheduler or register allocation moves it, not the source.
 
 ## Group 4, wave 4q
 
-- `func_800716A0` (24 aligned): the two loads before the init loop
+- `TrackWalkToNext` (24 aligned): the two loads before the init loop
   (`x` into `$t2`, a -1 into `$v1`) aren't the clear's unused parameters
   (`Clear48(c, x, -1)` with neither read: 24), a volatile read of `x`
   (35), a copy of `x` passed to the call (24), nor `-fmove-all-movables`
   (18 aligned but 172 off). `int step = -1;` at its declaration is 91
   off for 120 but 25 aligned.
-- `func_80071ED8` (26 aligned): the original computes `r.t` at each use
+- `TrafficCarUpdate` (26 aligned): the original computes `r.t` at each use
   and sets `m.t`'s register after the first product's
   `VecRotateGte(r.t, m.t)` (that call takes both fresh). `m.t` passed to
   the inline (24 aligned, 36 off), the translation calls through an
@@ -340,8 +340,8 @@ so the scheduler or register allocation moves it, not the source.
 
 - `-fmove-all-movables` on the whole chunk changes no matched function
   (the objects compared function by function), and takes
-  `func_800716A0` from 24 to 18 aligned (172 off by position, the two
-  dead loads still missing); `func_80071ED8` and `func_80072A3C` don't
+  `TrackWalkToNext` from 24 to 18 aligned (172 off by position, the two
+  dead loads still missing); `TrafficCarUpdate` and `TrafficCarStart` don't
   move. With the flag, `Clear48(c, x, -1)` with its unused parameters (or
   read as the -1s), `x` and -1 copied into block locals, and `step = -1;`
   set before the init loop leave it at 18: the original's dead `lw $t2,
@@ -349,9 +349,9 @@ so the scheduler or register allocation moves it, not the source.
   invariants (the walk passes `x` and tests `!= -1`), but every loop's
   preheader in ours is after the switch. Not kept, as it's worse by
   position.
-- `func_80072A3C` (22 aligned), a lead from chunk_49's `func_80073C2C`:
+- `TrafficCarStart` (22 aligned), a lead from chunk_49's `TrafficIsClear`:
   the original's walk has three copies in its preheader (`addu $t5, $t3`
-  for `t`, `addu $t6, $a1` for `&D_800C8504`, `$t2` for the row's
+  for `t`, `addu $t6, $a1` for `&gTrafficScriptNext`, `$t2` for the row's
   offset) and the next index loaded into `$v1` and copied to `$t0` at the
   loop's top. The times' store through a block-local `int *u =
   o->m_4C;` (not `t`) gives all of the preheader's copies (15 aligned,
@@ -363,7 +363,7 @@ so the scheduler or register allocation moves it, not the source.
   branch's delay slot (22 aligned, 131 by position). Not kept. The head
   (the frame's time loaded first, before the stack arguments) is as
   before.
-- `func_80071ED8` (26 aligned): `MulRot48` split into two one-call-pair
+- `TrafficCarUpdate` (26 aligned): `MulRot48` split into two one-call-pair
   inlines with `m.t` set between them (#639's `Mul41`/`Add41` shape:
   `Mul48(&o->m_14, &r, &m); mt = m.t; Add48(mt, &o->m_14);`, `mt` set
   once or before each, `&r` or `pr`, the copy in the second inline or
@@ -372,15 +372,15 @@ so the scheduler or register allocation moves it, not the source.
 
 ## Group 4v
 
-- **`func_80072A3C` matches** (22 aligned before). Three changes:
+- **`TrafficCarStart` matches** (22 aligned before). Three changes:
   - the walk is an `if (j != i) { do { ... } while (j != jj); }` with
     `jj = j;` at the top (the original's copy `addu $t0, $v1` there), the
     next index read before the time's store and `i = jj;` after it: the
     store then follows the load and the delay slot filler takes it, and
     the test compares the next index with `jj`, which keeps `j` and `jj`
     apart (in a `while (j != i)` they coalesce);
-  - `int *u = o->m_4C;` declared between the two `D_800C860C` reads and
-    the `D_800C8504` read, so the preheader's copies come out in the
+  - `int *u = o->m_4C;` declared between the two `gTrafficScriptDist` reads and
+    the `gTrafficScriptNext` read, so the preheader's copies come out in the
     original's order (`t2`, `t4`, `t5`, `t6`: loop.c moves the movables in
     the order of their first use);
   - the frame's time read as a struct's field (`gTimerGameTimeBox.m_00`, an
@@ -391,7 +391,7 @@ so the scheduler or register allocation moves it, not the source.
     loads; as a field it may alias them, stays above them, and lands
     after the table's address as the original's. No position of the
     plain read in the source changed that (14 off).
-- `func_800716A0` (24 aligned; the lead from `-fmove-all-movables`):
+- `TrackWalkToNext` (24 aligned; the lead from `-fmove-all-movables`):
   not applied. With the flag it's 188 instructions for 189, and so is
   `-fno-rerun-loop-opt` alone (24 aligned); the 172 by position is the
   missing instruction shifting the rest. A `do { } while (0)` around the
@@ -403,27 +403,27 @@ so the scheduler or register allocation moves it, not the source.
 
 ## Group 4z (greedy sweeps, aligned ranking)
 
-- `func_800716A0` (24 aligned) and `func_80071ED8` (26): nothing better.
+- `TrackWalkToNext` (24 aligned) and `TrafficCarUpdate` (26): nothing better.
 
 ## Group 3ai: -fmove-all-movables
 
 A flag re-sweep: with `-fmove-all-movables` (most of chunks 15 to 56 have
-it) `func_800716A0` goes from 24 to 18 aligned and `func_80071ED8` stays at
+it) `TrackWalkToNext` goes from 24 to 18 aligned and `TrafficCarUpdate` stays at
 26; compiled with it, every matched function's words stay the same (and
-`make` still matches), so the chunk now builds with it. `func_800716A0`'s
+`make` still matches), so the chunk now builds with it. `TrackWalkToNext`'s
 init loop written in the function rather than through `Clear48` is worse
 (47 aligned).
 
 ## Group D5
 
-- `func_80071ED8` (26 aligned, unchanged): a 60-minute `-j4` permuter run
+- `TrafficCarUpdate` (26 aligned, unchanged): a 60-minute `-j4` permuter run
   (base score 720, best 680): `RotZ48`'s sine passed straight from the
   table (`RotZ48(&r, gSinCosTable[a & 0xFFF][0], cs)`), 34 aligned by
   `tools/try_func.py`.
 
 ## Group D2b
 
-- `func_800716A0` from 18 to 17 aligned (172 to 41 by position: the
+- `TrackWalkToNext` from 18 to 17 aligned (172 to 41 by position: the
   original's length now). The walkers' three pointers set right after
   `Clear48(c)`, before the switch on `dir`. Walking by an index instead
   (`c[w].sec = cs; ... w++`) has strength reduction set the three walkers
@@ -439,7 +439,7 @@ init loop written in the function rather than through `Clear48` is worse
 
 ## Group D5c
 
-- `func_80071ED8` (26 aligned, unchanged). In the two rotations the
+- `TrafficCarUpdate` (26 aligned, unchanged). In the two rotations the
   original computes `r.t` (`sp+0x94`) at each use, and `m.t` (`sp+0xB4`)
   bare for the first `VecRotateGte`. It only keeps `m.t` in `$s2` from the
   first `VecAdd` on. By "Stack addresses kept or recomputed" that is
@@ -454,7 +454,7 @@ init loop written in the function rather than through `Clear48` is worse
 
 ## Group D11b (tries, nothing kept)
 
-`func_800716A0` (17 aligned). `Clear48` in a `do { } while (0)` (alone
+`TrackWalkToNext` (17 aligned). `Clear48` in a `do { } while (0)` (alone
 or in two), `x` copied into a local at the top, `step = -1` at its
 declaration: 17, 17, 17, 18 (168 by position). The `do` around
 `Clear48` and the three walkers' pointers: 27. `const` on each parameter:
@@ -465,7 +465,7 @@ found.
 
 ## Group D13
 
-`func_80071ED8` (26 aligned, unchanged). Read off the dumps, an address
+`TrafficCarUpdate` (26 aligned, unchanged). Read off the dumps, an address
 argument stays a fresh `addiu` when the call is given a frame address
 directly (an inline's parameter given `&m` takes it as a constant
 equivalence, so `m->t` is `sp + 0xB4` again at each use), and is kept in
@@ -482,7 +482,7 @@ needed.
 
 ## Group D20
 
-`func_80071ED8` (26 aligned, unchanged). Its differences are which saved
+`TrafficCarUpdate` (26 aligned, unchanged). Its differences are which saved
 register holds which address (`&r`, `&gSinCosTable[0][1]`, 0x1000,
 `m.t`, `o->m_14.t`). Pinning `pr` to `$s3`, or `m.t` and `o->t` to `$s2`
 and `$s4` inside `MulRot48`: 153 to 167 aligned, 7 to 11 instructions
@@ -490,7 +490,7 @@ longer. Pins on saved registers change the allocation wholesale.
 
 ## Group D23b
 
-`func_80071ED8` stays at 26 aligned. The rotations' addresses: the
+`TrafficCarUpdate` stays at 26 aligned. The rotations' addresses: the
 original keeps `&r` (`$s3`) and `&m.t` (`$s2`, from the first `VecAdd`
 on) and builds `r.t` and `&m` at each call; ours keeps `&r` and `r.t`
 (the inline's `r->t` off `pr` is one pseudo for both products) and
@@ -511,7 +511,7 @@ builds `m.t`. Tried:
 
 ## Group D24b (tries, nothing kept)
 
-`func_800716A0` (17 aligned). The two dead loads written as pinned
+`TrackWalkToNext` (17 aligned). The two dead loads written as pinned
 locals before the init loop (`register int xd asm("$10") = x;` and a -1
 in `$3`, each kept by an empty `asm` reading it; a probe only) give the
 loads in the original's place, but the init loop keeps sharing its base
@@ -524,7 +524,7 @@ down and runs before the first call (34, 38).
 
 ## Group D23c
 
-`func_80071ED8` stays at 26 aligned. Tried: the two products written out
+`TrafficCarUpdate` stays at 26 aligned. Tried: the two products written out
 in the caller with a `Vector3 *mt = (Vector3 *)m.t;` set after the first
 rotation (as the original's `$s2` from the first `VecAdd` on), with and
 without `OPAQUE(mt)` (chunk_48 doesn't include `match.h`; added for the
@@ -536,7 +536,7 @@ given up in the same change, which no shape so far does.
 
 ## Group D23d
 
-`func_80071ED8` stays at 26 aligned. `tools/regprio.py --local` shows
+`TrafficCarUpdate` stays at 26 aligned. `tools/regprio.py --local` shows
 the rotations' pointers are locals of one block that cross calls (block
 102, not global alloc). Ours, highest priority first:
 
@@ -568,19 +568,19 @@ allocation.
 
 ## Group D28
 
-`func_800716A0` (17 aligned), read again, not changed: the original's
+`TrackWalkToNext` (17 aligned), read again, not changed: the original's
 `lw $t2, 0x138($sp)` before the init loop is dead, `$t2` being loaded
 again from 0x134 before its first use (0x800717B0's `beq $t2, $t1`), and
 so is the -1 in `$v1`. So they are the sets of two movables hoisted out
 of the walk whose uses went, presumably left by reload (a pseudo
 with no register whose uses become the stack slot it's equivalent to);
 the next try is the register pressure in the walk, not the shape.
-`func_80071ED8` not tried.
+`TrafficCarUpdate` not tried.
 
 
 ## Group D28b
 
-`func_800716A0` from 17 aligned (41 by position) to 1 (3), still parked:
+`TrackWalkToNext` from 17 aligned (41 by position) to 1 (3), still parked:
 - The walk by an index again (`c[w].sec`, `c[w].pt`, `&c[w].dist`,
   `w++`), with `w = 0;` just before the `for` rather than before the
   switch: loop.c then knows the biv starts at 0 and sets the three givs
@@ -610,7 +610,7 @@ the next try is the register pressure in the walk, not the shape.
 
 ## Group D28c
 
-`func_800716A0` matches (1 aligned before) with `r` and `ends` declared
+`TrackWalkToNext` matches (1 aligned before) with `r` and `ends` declared
 after the first call (`TrackSection *e = TrackSectionAt(l, *sec); int r
 = 1; int ends = 0;`). The prologue tie was sched2's luid rule: `t1 = 1`
 and `$fp = $a0` both ready, priority 1, and the later of the two in the
@@ -626,17 +626,17 @@ still go above the call in sched1 (stored to their slots before the
 after the copy, and sched2 then puts `r`'s 1 after the `addu`. Declared
 in the other order (`ends` first) the two stores swap (6 aligned).
 
-`func_80071ED8` (26 aligned) not tried this pass: its differences are
+`TrafficCarUpdate` (26 aligned) not tried this pass: its differences are
 the block-local saved registers' priorities (group D23d), which the
 luid finding above doesn't reach.
 
 ## Group D38
 
-`func_80071ED8` (26 aligned) read again, not tried this pass.
+`TrafficCarUpdate` (26 aligned) read again, not tried this pass.
 
 ## Group D42 (tries, nothing kept)
 
-`func_80071ED8` stays at 26 aligned. The original's rotations read again:
+`TrafficCarUpdate` stays at 26 aligned. The original's rotations read again:
 `b` is in `$s2` until the first table index (`andi $v0, $s2, 0xFFF`),
 and `m.t`'s `addiu $s2, $sp, 0xB4` comes right after the first
 `VecRotateGte` (whose two arguments are computed fresh), so `m.t` takes
@@ -654,7 +654,7 @@ a pin doesn't change that.
 
 ## Group D46
 
-`func_80071ED8` from 26 to 24 aligned (29 to 24 off), the original's shape in the rotations. Why `m.t` couldn't have a pseudo
+`TrafficCarUpdate` from 26 to 24 aligned (29 to 24 off), the original's shape in the rotations. Why `m.t` couldn't have a pseudo
 without growing the frame: ours keeps `r.t` (`$sp + 0x94`) in a saved
 register, as GCSE's expression for `pr->t` (the same `pr` in both
 products); the original computes `r.t` fresh at both rotations. A
@@ -683,7 +683,7 @@ rotation's reads swapped too, 27; an `OPAQUE(mt)` at the call as well,
 
 ## Group D49
 
-`func_80071ED8` matches (24 aligned to 0), in three steps:
+`TrafficCarUpdate` matches (24 aligned to 0), in three steps:
 
 - **`m.t` pinned to the original's `$s2`** (`register long *t asm("$18");`
   in `MulRot48a`, its `OPAQUE` dropped): 24 to 13. `tools/regprio.py

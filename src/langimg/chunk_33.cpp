@@ -873,7 +873,7 @@ void func_8005108C(Bike33 *b, int m);
 void func_8004FFE4(Run33 *r, int a);
 void func_80055650(Race33 *o, Bike33 *b, int i);
 int func_80051EA4(void *s, Race33 *o);
-void func_80072ED4(void *a, void *c);
+void TrafficUpdate(void *a, void *c);
 void func_8008350C(void *p, int k);
 void func_80083B08(void *p, int k, Bike33 *b);
 void TrackVisSetPlayer(void *p, int a);
@@ -971,7 +971,7 @@ int func_800549EC(Race33 *o) {
                 }
                 AnimListUpdate((AnimList *)o->m_3E0, gTimerGameTime);
                 SPAD_STACK(0x1F8003F8);
-                func_80072ED4(o->m_3F4, o->m_3EC);
+                TrafficUpdate(o->m_3F4, o->m_3EC);
                 SPAD_STACK_END();
                 if (D_800C89FC) {
                     int k;

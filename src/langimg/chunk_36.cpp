@@ -27,7 +27,6 @@ extern int D_800C8A74[]; // not small: its address split, as the original loads 
 int HudListAdd(void *c, int a, Mr3Part *s, short b);
 void func_800557C4(CModuleMr3 *o);
 
-int func_80071994(void *track, int deep, TrackSection **pe, int *pi, Vec36 *x, int *pr, int *pflag);
 int func_800593CC(CModuleMr3 *o, int x, RaceEntry *b);
 void func_80059960(CModuleMr3 *o, int x, RaceEntry *b, TrackSection *l);
 void func_80059B54(CModuleMr3 *o, int i, int s, int a);
@@ -57,7 +56,8 @@ int func_800593CC(CModuleMr3 *o, int x, RaceEntry *b) {
         }
         sec = TrackSectionAt(&o->m_race->m_sections, b->m_20);
         k = b->m_45;
-        if (func_80071994(&o->m_race->m_sections, 1, &sec, &pt, &pos, &found, &k)) {
+        if (TrackFindPointBehind(&o->m_race->m_sections, 1, &sec, &pt, (Vector3 *)&pos, &found,
+                                 &k)) {
             b->m_1C = found;
             b->m_20 = sec->m_id;
             b->m_22 = pt;

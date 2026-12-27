@@ -84,8 +84,8 @@ extern int D_800D5F70; // four ints, declared small
 Spr37 *HudListAddText(void *c, int a, int b, int d, int e, int f, int g);
 void func_8005108C(RaceEntry *b, int a);
 Ent37 *TrackSectionAt(TrackSections *l, int i);
-int func_80071464(TrackSections *l, short *i, short *j, Vec37 *pos, int *dist, int b, int c, int d,
-                  void *e);
+int TrackWalkTo(TrackSections *l, short *i, short *j, Vec37 *pos, int *dist, int b, int c, int d,
+                void *e);
 int func_80050E88(int i);
 void SfxLoadRace(int a, int b, int c);
 void func_8005B788(CModuleMr3 *o);

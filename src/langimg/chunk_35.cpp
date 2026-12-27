@@ -54,9 +54,9 @@ extern int gGameCheats;
 void func_80051AB0(void *s, int a, int b, int c, int d, int e);
 void func_80051AE0(void *s, CModuleMr3 *o, int a);
 void func_80054744(CModuleMr3 *o, void *s, int t, int i, int a, int c, int d);
-void func_800736BC(Group35 *g, RaceEntry *b);
+void TrafficCollide(Group35 *g, RaceEntry *b);
 void func_80062828(RaceEntry *b, Vector3 *p, Vector3 *v, MotoBase *m);
-void func_8007356C(Group35 *g, MotoBase *m, Track *c);
+void TrafficAvoid(Group35 *g, MotoBase *m, Track *c);
 void func_800681A4(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h, Track *c);
 
 int func_80057B18(CModuleMr3 *o);
@@ -448,7 +448,7 @@ void func_80058070(CModuleMr3 *o) {
     b = o->m_race->m_entries;
     for (i = 0; i < 5; i++, b++) {
         if (((u32)b->m_flags >> 6) & 1) {
-            func_800736BC((Group35 *)o->m_3F4, b);
+            TrafficCollide((Group35 *)o->m_3F4, b);
         }
     }
     b = o->m_race->m_entries;
@@ -954,7 +954,7 @@ int func_80058FCC(CModuleMr3 *o) {
 
                 for (i = 0; i < 5; i++, p++) {
                     if ((p->m_flags & 0x7E) == 0x44) {
-                        func_8007356C((Group35 *)o->m_3F4, p->m_bike, c);
+                        TrafficAvoid((Group35 *)o->m_3F4, p->m_bike, c);
                     }
                 }
             }

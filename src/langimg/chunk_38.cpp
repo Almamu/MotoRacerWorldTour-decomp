@@ -1325,7 +1325,7 @@ short D_800C6FD8[218] = {
     0x80, 0x10, 0x10, 0x80, 0x40, 0x0,  0x0,  0x0,  0x18, 0x0,
 };
 extern int D_800C6FD8_s asm("D_800C6FD8");
-void func_80073E54(int a, RaceEntry *b, Track *c);
+void TrafficMakeWay(int a, RaceEntry *b, Track *c);
 void func_80081F28(void *c, Vector3 *v);
 void func_80060340(int *st, CModuleMr3 *o, int *i);
 void func_800604D0(int *st, CModuleMr3 *o, int *i);
@@ -1842,7 +1842,7 @@ void func_80060340(int *st, CModuleMr3 *o, int *i) {
                 b = &r->m_entries[k];
             }
             b->m_324 = 1;
-            func_80073E54(o->m_3F4, b, o->m_3EC);
+            TrafficMakeWay(o->m_3F4, b, o->m_3EC);
         }
     }
 }
