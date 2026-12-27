@@ -458,3 +458,18 @@ references, 26 long, 9231) allocated after `$t0` to `$t6`'s pseudos:
 - Left: as D70. In the original `wh` is `$t5` and `oy` `$t6`, ours the
   other way round, so `wh` is also ahead of `oy` there.
 
+
+## Group D77 (tries, nothing kept)
+
+`func_8008C884` (86 aligned, unchanged). D74's lead, `py` ranked under
+`oy` and `wh` (or `$a1` busy over its life, as a local of the `p[3]`
+loads would make it in sched1's order):
+
+- The tile word's loads moved ahead: `u32 tw` read before `p[0]` (live
+  across the colour's branch): 110; the low half alone in a local after
+  `py`: 107; both halves in locals in a block with `p[2]`, `p[3]`: 92.
+- `oy` added at `p[2]` (`py` without it, so it ends one add earlier):
+  92.
+- `oy` without its `do { } while (0)` (the original has `wh` in `$t5`
+  and `oy` in `$t6`, ours the other way round): 90, with `p[4]` stored
+  first as well: 90.

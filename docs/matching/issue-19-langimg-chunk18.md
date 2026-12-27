@@ -752,3 +752,51 @@ and loads it at each of the else's four calls):
   name for the same address: every plain form is one pseudo after CSE
   and GCSE's copy propagation.
 
+
+## Group D77: `func_80036964` (67 to 58 aligned)
+
+Still parked, 609 built for 609.
+
+- **Field stores off a pointer that CSE knows.** In this function a
+  pointer pseudo whose value CSE knows is `sp+N` (or `o+N`) gets only its
+  offset-0 access folded (`find_best_addr` takes the costlier equivalent
+  of a bare register); `(plus reg 4)` keeps the register, the costs being
+  equal. So where the original stores `0x24($sp)`, `0xC4($sp)`.. the inline
+  was given a constant address (integrate substitutes it), and where it has
+  `0x148($s6)`, then `0x4($s1)`, `0x8($s1)`, it reads through a pointer.
+- **The aim's `e`.** `Aim18(.., &e, ..)` instead of `p20 = &e` and
+  `p20`: the copies into `e` fold to `0x20($sp)`..`0x28($sp)`, and the
+  calls still take `$s3` (CSE replaces the constant by `p20`, set in the
+  fall and holding the same value): 67 to 63.
+- **`&o->m_148`.** `pn = &o->m_148` after `CollPosMove`, used by both arms
+  and the hit block's two `VecDotFix`, the second copy
+  `VecCopyL18(&n, pn)` (the first stays `n = o->m_148`, the block copy):
+  `&o->m_148` and the hit block's `n` now take the original's `$s1` and
+  `$s2` (63 to 59). The set in the `if`'s condition: the same. Before
+  `CollPosMove`: 64-82; set again in the hit block: 75-83.
+- **The turn's copy.** `VecCopyL18(&o->m_D4, pb)`: the first store folds
+  to `0xD4($s6)` and the others use `sp`'s `$s5`, as the original's (59 to
+  58). `VecDivToV(&b, ..)` with the copy from `&b` (the original reads
+  `0x60($sp)`..`0x68($sp)` but keeps `&b` in `$s0` across `VecDivTo`):
+  62-63, `&b` is then built in `$a0` and `&a` moves to `$s0`.
+- **The aim's matrix.** The original zeroes `m.t` as `0xC4($sp)`.. and
+  keeps `&m` in `$s2` for `MatRotation` and `VecRotate` (ours `$s1`, with
+  the stores through it). Passing `&m` itself needs the call inside the
+  scratch block: with `MATRIX *mr = pm` for `Rot18` as well, the stores
+  fold, `&m` takes `$s2` and the aim's `f` `$s1` (the original's), but
+  `t`, `v`, `w` are still live, so Aim18's frame no longer reuses them
+  (frame 0x130, 98); with them in a nested block, `m` reuses their slot
+  (0x80, 104). Through a wrapper inline holding the scratch block
+  (`AimB18`, `*ppm = &m` and a local `pl = &m` passed on): the frame
+  stays, but `pl` is not substituted (the stores still go through a
+  register) and the scratch's `&t` is no longer one register (96, or with
+  `*ppt = &t` for its calls, 96).
+- **`r`'s register.** The original keeps `CollPosMove`'s result in `$v0`
+  into the `else` (`sll $a0, $v0, 2`) and the `-1` in `$v1`; ours has `r`
+  in `$a0`: the `-1` is local to the test's block, so local alloc gives it
+  `$v0` before global alloc sees `r`. `hit = 1` after the call, the offset
+  in a local, `r = r * 4 + 0x1C`, the operands swapped: no change or
+  worse.
+- Left: `r`'s register, the aim's matrix, the `else` branch's spilled
+  copy of `sp`, `&b` across `VecDivTo`, and a few schedule differences
+  (`l - 10`, the `0xF33` load).
