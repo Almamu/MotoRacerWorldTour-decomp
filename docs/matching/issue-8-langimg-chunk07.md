@@ -1189,3 +1189,38 @@ Tries on the heights. None kept.
   asm("$3") = d->m_b[0]; h = hl + MULSHIFT(...)`): 85 in the second
   arm, 197-198 in the first or both (the colour is pinned to `$3` as
   well).
+
+## Group D90: `ParticlesDraw` (45 aligned, unchanged)
+
+Tries after chunk_15's variable-reuse lever (#1180) and chunk_64's
+parameter copy (Group D90 there). Nothing kept.
+
+- **The parameter copy doesn't apply.** `ps` is the only parameter. It
+  is already in the original's `$fp`, so its REG_EQUIV costs nothing.
+- **The heights' `$v1`.** The original's `h` is `$v1` in both arms, and
+  the scaled product's `mflo` goes into it as well. Reusing `h` for the
+  product (`h = scale * h; scale = h >> 15;`) changes the whole
+  allocation: no spill, a 0x50 frame, 308 built, 126 aligned. Also
+  reusing it for `ws` (`h = w >> 1`, the corners from `h`): 57. With
+  `ws` computed before the scale: 45. The load in a block-local (`int hl
+  = d->m_b[k]; h = hl + MULSHIFT(...)`) reads 45 in the first arm and 74
+  in the second or both. With the load one or two `do`s deep, to raise
+  its local priority over the `MULSHIFT`'s result: 48 in the first arm,
+  75-76 elsewhere. The result still takes `$v1`, because the `MULSHIFT`
+  output's two-insn life ranks above any load's.
+- **`n`'s store.** Reload evicts `n` from `$s4`. Together with the
+  pseudos it evicts from `$t7` and `$s1`, that needs three reload
+  registers (`Need 3`, insn 629). With `n = 0` moved after `last = 0` or
+  into the `for`, the two stores come out in the original's place but
+  in the order `last`, `n`, and `i` loses `$s3` to `n` (65). `n = 0`
+  before `spr` or `last` (the original's store order) reads 61, and 71
+  with `i = 100` in a `do`. At the top of the function it reads 108.
+- **`lens`.** The `do { } while (0)` around `lens = cam->m_lens` (group
+  D73) makes no difference now: 45 without it, and 45 two `do`s deep.
+  Putting `k`'s set in it as well, or in a `do` of its own, reads 53.
+- **`sxy`/`sz`** through the pinned `w`/`c` variables, to get the
+  original's `$a3` and `$a2`: 56-57. Only `sz` through `c`: 48.
+
+Left as D84: the first arm's `MULSHIFT` result takes `$v1` ahead of the
+height's load, and that keeps `h` off `$v1` in both arms. `sxy`/`sz`
+follow `w`'s pin.
