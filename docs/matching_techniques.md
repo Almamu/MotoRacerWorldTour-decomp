@@ -619,7 +619,7 @@ branch (into the found entry's load delay slot, one instruction early to
 the end: 194 off); with the flag it matched, the record written in place
 (`s->m_A7C[i].m_60 = e->m_04;`, not through a pointer local). The other
 functions of chunk_22 are further off with it. And chunk_45 at
-`func_8006BBC4` into chunk_45b (`-fno-gcse`, that function alone): a test
+`EaseStep` into chunk_45b (`-fno-gcse`, that function alone): a test
 `(a && t2 < cur + step) || (t2 < cur && cur + step < t2)` followed by
 `v = cur + step` after the join, where GCSE reuses the test's sum for `v`
 and then folds the taken branch's `cur + (tgt - cur)` to `tgt`; the
@@ -6782,7 +6782,7 @@ again in place all use one register; assigning `flags` again where the
 copy is read, `if ((flags = gFontFlags) & 0x300)`, gives the copy: CSE
 turns the second read into a copy from the first load's register, and
 the later tests go back to that register (27 to 16 off). A field works
-the same: chunk_45's `func_8006BBC4` copies its target (`o->m_18`, in
+the same: chunk_45's `EaseStep` copies its target (`o->m_18`, in
 `$t0`) into `$t2` right after the load, and `tgt = o->m_18;` written
 again before the last test gives that copy (with two more changes, 81 to
 25 off).
@@ -9592,7 +9592,7 @@ two (or two merged into one).
 - **A callee's return type.** A call to a function declared `void` and
   one declared to return something compile differently around the call,
   even when the result is unused: `$v0` is live afterwards in the second.
-  `VecShr` (a vector shifted right) and `func_8006BB70` (a
+  `VecShr` (a vector shifted right) and `EaseInit` (a
   constructor) return their first argument, and `MotoPlaceWheels` and
   `__16CobjetMotoHumain` match only with that; `VecAddTo` must stay `void`
   for `MotoPlaceWheels`. The permuter finds these by changing declarations.

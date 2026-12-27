@@ -4,6 +4,7 @@
 #include "mulshift.h"
 #include "langimg/vecmath.h"
 #include "langimg/timer.h"
+#include "langimg/ease.h"
 
 #define IABS(x) ((x) < 0 ? -(x) : (x))
 
@@ -23,16 +24,6 @@ static inline void VecCopy(Vector3 *d, Vector3 *s) {
  * (docs/matching/issue-9-langimg-chunk08.md). */
 
 extern "C" {
-// An animation channel (0x1C bytes)
-struct AnimChan {
-    int m_00; // the value
-    int m_04; // the target
-    int m_08;
-    int m_0C;
-    int m_10;
-    u8 m_14[8];
-};
-
 // A rider's pose state (a RaceEntry's 0x3EC, as chunk_38 passes it)
 struct RiderState {
     u8 m_00[0xC];
@@ -46,7 +37,7 @@ struct RiderState {
     Vector3 m_40;
     int m_4C, m_50, m_54, m_58, m_5C, m_60;
     int m_64;
-    AnimChan m_68, m_84, m_A0, m_BC, m_D8;
+    Ease m_68, m_84, m_A0, m_BC, m_D8;
     int m_F4, m_F8, m_FC, m_100, m_104, m_108;
     s8 m_10C, m_10D;
     short m_10E;
@@ -102,7 +93,6 @@ struct PoseInput {
 
 void RiderAnimHold(RiderState *p, RaceEntry *o, Pose *a);
 int RiderReset(RiderState *p);
-void func_8006BB9C(AnimChan *c, int a);
 void func_80022CCC(void);
 // This chunk's copies of cobjet.h's MatRotationSV and anim.h's PosFromVec (docs/decomp.md,
 // "Renaming")
@@ -194,7 +184,6 @@ static inline void VecLoad08(Vector3 *d, Vector3 *s) {
 }
 
 extern "C" {
-int func_8006BBC4(AnimChan *c, int dt);
 void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag);
 void func_80051940(RaceEntry *o, int x);
 }
@@ -288,20 +277,20 @@ void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag) {
         on = 1;
     }
     if (!on || abs(steer) < 0x80) {
-        p->m_A0.m_08 = 0x47A;
-        p->m_A0.m_0C = 0x555;
-        p->m_A0.m_04 = 0;
-        func_8006BBC4(&p->m_A0, dt);
+        p->m_A0.m_rate = 0x47A;
+        p->m_A0.m_lead = 0x555;
+        p->m_A0.m_target = 0;
+        EaseStep(&p->m_A0, dt);
     } else if (steer > 0x80) {
-        p->m_A0.m_08 = 0x47A;
-        p->m_A0.m_04 = 0x1000;
-        func_8006BBC4(&p->m_A0, dt);
+        p->m_A0.m_rate = 0x47A;
+        p->m_A0.m_target = 0x1000;
+        EaseStep(&p->m_A0, dt);
     } else if (steer < -0x80) {
-        p->m_A0.m_08 = 0x47A;
-        p->m_A0.m_04 = -0x1000;
-        func_8006BBC4(&p->m_A0, dt);
+        p->m_A0.m_rate = 0x47A;
+        p->m_A0.m_target = -0x1000;
+        EaseStep(&p->m_A0, dt);
     }
-    x = p->m_A0.m_00;
+    x = p->m_A0.m_value;
     k = abs(x);
     if (k > 0x1000) {
         k = 0x1000;
@@ -346,7 +335,7 @@ void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag) {
                     }
                 }
             } else {
-                p->m_50 = func_8006BBC4(&p->m_84, dt);
+                p->m_50 = EaseStep(&p->m_84, dt);
             }
             if (p->m_64 == 1) {
                 if (p->m_60 >= 0) {
@@ -361,13 +350,13 @@ void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag) {
                     p->m_64 = 2;
                 }
                 if (p->m_64 == 2) {
-                    func_8006BB9C(&p->m_84, p->m_50);
-                    p->m_84.m_04 = 0;
+                    EaseReset(&p->m_84, p->m_50);
+                    p->m_84.m_target = 0;
                     x2 = 0x555;
-                    p->m_84.m_0C = x2;
-                    p->m_84.m_08 = 0x5C2;
+                    p->m_84.m_lead = x2;
+                    p->m_84.m_rate = 0x5C2;
                     if (!in->m_158) {
-                        p->m_84.m_08 = 0x666;
+                        p->m_84.m_rate = 0x666;
                     }
                 }
             } else if (p->m_64 == 2) {
@@ -711,7 +700,6 @@ void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag) {
  * blocks, so global alloc places it after the block's locals. */
 extern "C" {
 void RiderAnimFromInput(RiderState *p, RaceEntry *o, Pose *an);
-int func_8006BBC4(AnimChan *c, int dt);
 }
 
 // A point turned by a matrix and moved by its translation (as Look08)
@@ -764,16 +752,16 @@ void RiderAnimFromInput(RiderState *p, RaceEntry *o, Pose *an) {
         k = 0x1000;
     }
     if (in->m_149) {
-        p->m_68.m_04 = k;
-        p->m_68.m_08 = 0x3D7;
-        p->m_68.m_0C = 0x333;
+        p->m_68.m_target = k;
+        p->m_68.m_rate = 0x3D7;
+        p->m_68.m_lead = 0x333;
     } else {
-        p->m_68.m_04 = 0;
-        p->m_68.m_08 = 0x666;
-        p->m_68.m_0C = 0x800;
+        p->m_68.m_target = 0;
+        p->m_68.m_rate = 0x666;
+        p->m_68.m_lead = 0x800;
     }
-    func_8006BBC4(&p->m_68, gTimerFrameMs);
-    w = p->m_68.m_00;
+    EaseStep(&p->m_68, gTimerFrameMs);
+    w = p->m_68.m_value;
     if (w > 0x1000) {
         w = 0x1000;
     }
@@ -861,19 +849,19 @@ void RiderAnimFromInput(RiderState *p, RaceEntry *o, Pose *an) {
     ((JointPos08 *)o->m_pose.m_positions)->m_1A = y;
     ((JointPos08 *)o->m_pose.m_positions)->m_1C = zz;
     if (speed < 0x1000 && !in->m_149) {
-        p->m_D8.m_04 = 0;
-        p->m_D8.m_08 = 0x4CC;
+        p->m_D8.m_target = 0;
+        p->m_D8.m_rate = 0x4CC;
         {
             int t = gTimerFrameMs;
             p->m_30 += t;
         }
     } else {
-        p->m_D8.m_04 = 0x1000;
-        p->m_D8.m_08 = 0x266;
+        p->m_D8.m_target = 0x1000;
+        p->m_D8.m_rate = 0x266;
         p->m_30 = 0;
     }
-    func_8006BBC4(&p->m_D8, dt);
-    PoseBlend(&o->m_pose, p->m_D8.m_00, &an[11], &o->m_pose);
+    EaseStep(&p->m_D8, dt);
+    PoseBlend(&o->m_pose, p->m_D8.m_value, &an[11], &o->m_pose);
 }
 
 /* Holds a pose while the input stays small, for m_140; or blends
@@ -930,11 +918,11 @@ int RiderReset(RiderState *p) {
     p->m_5C = 0;
     p->m_60 = 0;
     p->m_64 = 2;
-    func_8006BB9C(&p->m_A0, 0);
-    func_8006BB9C(&p->m_BC, 0);
-    func_8006BB9C(&p->m_D8, 0);
-    func_8006BB9C(&p->m_84, 0);
-    func_8006BB9C(&p->m_68, 0);
+    EaseReset(&p->m_A0, 0);
+    EaseReset(&p->m_BC, 0);
+    EaseReset(&p->m_D8, 0);
+    EaseReset(&p->m_84, 0);
+    EaseReset(&p->m_68, 0);
     p->m_F4 = 0;
     p->m_F8 = 0;
     p->m_FC = 0;

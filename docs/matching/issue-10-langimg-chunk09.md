@@ -62,7 +62,7 @@ chunk_08.
 ## Fifth pass
 
 - `MotoReset` (the bike reset: about 150 fields cleared or set, its
-  vectors zeroed, its four channels reset through `func_8006BB9C`, its
+  vectors zeroed, its four channels reset through `EaseReset`, its
   three motions through `MotoStateClear`) is written and parked, 18 off.
   Its fields are now named in `include/langimg/bike.h`. What's left is
   scheduling: the original stores the speed (50) and its fractions 0xCC
@@ -101,7 +101,7 @@ permuter can't parse the `__asm__` declarations, so it can't run on it.
 | `MotorSetUpshifts` | matches | the upshift points: the gears' pointer set after the loop's first test (wave 3) |
 | `MotorRunStats` | matches | a run's measures |
 | `MotorSimAccel` | matches | the speed over time through the gears |
-| `__16CobjetMotoHumain` | matches | the constructor; it matched once `func_8006BB70`, the animation channel's constructor, was declared to return its object (the permuter's finding) |
+| `__16CobjetMotoHumain` | matches | the constructor; it matched once `EaseInit`, the animation channel's constructor, was declared to return its object (the permuter's finding) |
 | `MotoSetMotor` | matches | the top engine speed and the gearing from the motor |
 | `_._16CobjetMotoHumain` | matches | the destructor |
 | `MotoMatrixFromAngles` | matches | the bike's matrix from its angles (wave 2: `VecRotate` returns its output) |
