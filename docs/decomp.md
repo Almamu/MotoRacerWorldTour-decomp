@@ -240,10 +240,17 @@ same global both ways (it's one of the chunk's `--small-externs` for most
 functions, but one reads it with `lui`/`lw`), the second form goes through
 a second name for the same address, defined in
 `linker/<target>/undefined_syms_manual.txt` (tracked, hand-written; the
-link reads it after splat's `undefined_syms_auto.txt`): for example
-`D_800C5E2C_far = 0x800C5E2C;`, declared `extern int D_800C5E2C_far;` in
+link reads it after splat's linker script): for example
+`D_800C5E2C_far = D_800C5E2C;`, declared `extern int D_800C5E2C_far;` in
 chunk_28 for the functions that need it. splat's files under `linker/` are
-regenerated; this one isn't.
+regenerated; this one isn't. Everything in it is defined relative to a real
+symbol (`D_800DE368 = D_800DE360 + 8;`, the end of `.bss` as
+`main_BSS_END`), so it moves with the code (see "Shifting"); only fixed
+addresses outside the image (the BIOS's low memory, KSEG1) are numbers.
+splat's own lists of the names it saw referenced but not defined
+(`undefined_syms_auto.txt`, `undefined_funcs_auto.txt`) are turned off
+(`create_undefined_*_auto: False`): they pinned at fixed addresses symbols
+the objects define, overriding them.
 
 ### C++ names
 
@@ -459,13 +466,21 @@ the first two change every moved address's `%hi`, the last stays within
 `$gp`'s reach of the small `.bss`). It exits 1 while anything is reported;
 CI doesn't run it.
 
+For it to pass, `_gp` is a symbol (`ld_gp_expression` in
+`config/<target>.yaml`: the first word of the game's small data), the
+names the objects don't define are symbol-relative
+(`linker/<target>/undefined_syms_manual.txt`, above), and a pointer in
+data has to be a symbol: where splat left one as a number (a table of
+pointers into strings it has no labels for, a word at an odd offset), a
+`symbol_addrs.txt` entry for the address it points at gives it one.
+
 ## Layout
 
 | Path                           | What                                                  |
 |--------------------------------|-------------------------------------------------------|
 | `config/<target>.yaml`         | splat config: the chunks, the `.rodata` split, the data |
 | `linker/`                      | splat's linker script, symbol lists and the stamp of the config they came from |
-| `linker/<target>/undefined_syms_manual.txt` | second names for addresses a chunk needs both as a small global and not, and names splat has no label for (hand-written) |
+| `linker/<target>/undefined_syms_manual.txt` | second names for addresses a chunk needs both as a small global and not, names splat has no label for, and the fixed addresses outside the image (hand-written, symbol-relative) |
 | `config/<target>/symbol_addrs.txt` | known symbols                                     |
 | `config/checksums.sha1`        | SHA-1 of the originals, checked against `build/*.bin` |
 | `src/<target>/`                | one source file per chunk of the executable's own code |

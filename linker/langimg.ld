@@ -1,7 +1,7 @@
 SECTIONS
 {
     HIDDEN(__romPos = 0);
-    _gp = 0x800C46F0;
+    _gp = D_800C46F0;
     header_ROM_START = __romPos;
     header_VRAM = ADDR(.header);
     .header : AT(header_ROM_START) SUBALIGN(4)

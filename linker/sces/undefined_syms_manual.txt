@@ -1,0 +1,14 @@
+/* Names the objects don't define, hand-written (splat's undefined_*_auto.txt
+ * are off). Each is relative to a real symbol, so it moves with it (make
+ * shift, docs/decomp.md "Shifting"), but for the fixed address and the
+ * constant at the end.
+ */
+
+/* The end of .bss, which the startup code (__SN_ENTRY_POINT) clears up to. */
+D_801CFDD8 = main_BSS_END;
+
+/* A fixed address: the BIOS's low memory (KSEG0, below the image). */
+D_80000004 = 0x80000004;
+
+/* Not an address: the 1 splat took for one (__main's la, a .word in .data). */
+D_1 = 0x1;

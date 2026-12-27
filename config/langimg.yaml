@@ -25,7 +25,9 @@ options:
 
   find_file_boundaries: True
   gp_value: 0x800C46F0
-  ld_gp_expression: "0x800C46F0"
+  # $gp follows the data it points at (the first word of the small data), so the build still links
+  # when something moves (docs/decomp.md, "Shifting").
+  ld_gp_expression: "D_800C46F0"
 
   o_as_suffix: True
   use_legacy_include_asm: False
@@ -38,8 +40,12 @@ options:
 
   symbol_addrs_path:
     - config/langimg/symbol_addrs.txt
-  undefined_funcs_auto_path: linker/langimg/undefined_funcs_auto.txt
-  undefined_syms_auto_path: linker/langimg/undefined_syms_auto.txt
+  # No undefined_*_auto.txt: splat would pin there, at fixed addresses,
+  # symbols the objects define; the few names nothing defines are in
+  # linker/langimg/undefined_syms_manual.txt, relative to real symbols where they
+  # point into the image.
+  create_undefined_funcs_auto: False
+  create_undefined_syms_auto: False
 
   subalign: 4
 
