@@ -131,6 +131,8 @@ void ReplayPathFree(ReplayPath *o);
 int ReplayPathHasRoom(ReplayPath *o);
 int ReplayPathHasFrames(int *q);
 ReplayPath *ReplayPathCopy(ReplayPath *o, ReplayPath *src);
+// A path's m_written cleared (its first word: the callers pass the small-declared gReplayPathPlayed)
+void ReplayPathClearWritten(int *q);
 void ReplayPathReset(ReplayPath *o, int all);
 void ReplayPathClear(ReplayPath *o);
 void ReplayPathRewind(ReplayPath *o);

@@ -238,7 +238,6 @@ extern Name38 D_800C6AD4_38 asm("D_800C6AD4"); // "n_curmotoX"
 int func_8004AB7C(struct Cfg38 *r);
 int func_80050E88(int a);
 void ReplayPathAlloc(int *a);
-void func_8006FE5C(int *a);
 void ReplayPathClear(int *a);
 void func_800505BC(Race *r, Arg38 *c);
 void func_80050A4C(Race *r);
@@ -681,7 +680,7 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
     o->m_304 = 0;
     if (o->m_race->m_00 & 0x102) {
         ReplayPathAlloc(&gReplayPathPlayed_38);
-        func_8006FE5C(&gReplayPathPlayed_38);
+        ReplayPathClearWritten(&gReplayPathPlayed_38);
         ReplayPathAlloc(&gReplayPathRecorded_38);
         ReplayPathClear(&gReplayPathRecorded_38);
     }

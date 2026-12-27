@@ -1252,6 +1252,7 @@ ReplayPathFree = 0x8006FD40; // type:func
 ReplayPathHasRoom = 0x8006FD78; // type:func
 ReplayPathHasFrames = 0x8006FD98; // type:func
 ReplayPathCopy = 0x8006FDAC; // type:func
+ReplayPathClearWritten = 0x8006FE5C; // type:func
 ReplayPathReset = 0x8006FE64; // type:func
 ReplayPathClear = 0x8006FF0C; // type:func
 ReplayPathRewind = 0x8006FF44; // type:func
