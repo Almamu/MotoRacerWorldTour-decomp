@@ -29,7 +29,7 @@ GCC 2.91.66, `-G8`, split addresses (no `-mno-split-addresses`),
    came out as before; and with only those two taken as small, everything
    else stays `lui`. All 29 match this way, `CobjetTextAlign` included.
 5. **chunk_02 too.** chunk_02 builds the same way with no small externs,
-   every function still matching, and its parked `func_80015E04` now gets
+   every function still matching, and its parked `FaceSetTexturePage` now gets
    its table addresses right. chunk_02b doesn't: one of its matched
    functions breaks with split addresses.
 

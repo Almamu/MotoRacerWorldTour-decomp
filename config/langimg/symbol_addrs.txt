@@ -9,6 +9,7 @@
 // and 2D items they draw, and the lists of 2D items (include/langimg/ui.h)
 UiListDraw = 0x80015798; // type:func
 UiListResolve = 0x80015CF4; // type:func
+FaceSetTexturePage = 0x80015E04; // type:func
 __5CName = 0x80015EAC; // type:func
 _._5CName = 0x80015EB8; // type:func
 Set__5CNamePCc = 0x80015F10; // type:func
@@ -186,6 +187,7 @@ gDrawBuffer = 0x800B8868;
 gAcosTable = 0x800B8884;
 gTanTable = 0x800BA884;
 gSinCosTable = 0x800BF3A0;
+gFaceTextures = 0x800C4900;
 gRace = 0x800C5E14;
 gCamera = 0x800C8864;
 gModels = 0x800C8C68;
