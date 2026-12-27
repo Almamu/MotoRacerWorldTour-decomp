@@ -529,6 +529,13 @@ header (the older chunks still have many, each with its comment):
 | chunks 30, 42 | `VecShrI`, `VecAddI` | `VecShr` and `VecAdd` declared returning `int`, for the functions whose comments say why |
 | chunks 09, 38 | `VecPerpYV` | bike.h's `VecPerpY` declared `void` (it returns `out`): these callers match only with the call declared so |
 
+`tools/unused_decls.py FILE...` lists the declarations a file no longer uses once its
+declarations have moved to headers: one-line prototypes and externs whose name the file doesn't
+use anywhere else, and struct definitions only they name (`--fix` deletes them). It matches
+words, not C, so build afterwards and read the "implicit declaration" warnings: a call left
+undeclared returns `int`, which can change its caller's registers (chunk_38's
+`CrashBodyMatrix`, #1307).
+
 ## Linking
 
 Both executables link as the originals were linked: the objects in link
