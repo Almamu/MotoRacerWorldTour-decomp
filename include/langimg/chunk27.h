@@ -81,7 +81,7 @@ extern void *D_800C5868;
 extern int D_800D5FCC[2]; // and D_800D5FD0
 extern int D_800C4938, D_800CBE90, D_800CBE94;
 extern char D_800C5BB8[], D_800C5BC8[];
-void func_800A67E8(int a);
+void MusicStop(int a);
 void SfxUnloadMenu(void);
 void WorkBufFree(void *b);
 void WorkBufDelete(void *b, int f);

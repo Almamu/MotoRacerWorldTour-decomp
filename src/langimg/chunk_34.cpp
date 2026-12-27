@@ -101,7 +101,7 @@ extern char D_800C6818[], D_800C6828[], D_800C6838[], D_800C6848[], D_800C6850[]
 void func_80048CF4(CModuleMr3 *o, char *name, int *v, int a);
 void func_80050F5C(Race *r);
 int func_8005102C(Race *r, int a);
-void func_800A6788(int a, int b);
+void MusicPlay(int a, int b);
 void func_80051AB0(void *s, int i, int kind, int a, int b, int c);
 void func_80051AE0(void *s, CModuleMr3 *o, int i);
 void func_8004C4E4(CModuleMr3 *o, int a, int b);
@@ -454,7 +454,7 @@ void func_800557C4(CModuleMr3 *o) {
         int i;
 
         if (!o->m_304 && !D_800D5EC4) {
-            func_800A6788(0x11, 0);
+            MusicPlay(0x11, 0);
         }
         i = 0;
         if (o->m_304) {

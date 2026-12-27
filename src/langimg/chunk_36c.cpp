@@ -360,7 +360,7 @@ void func_8004FE88(Race *r);
 void func_800A0248_36(List36 *l) asm("func_800A0248");
 void func_80048CF4(CModuleMr3 *o, char *name, int *v, int a);
 int func_800B6318(void);
-void func_800A6788(int a, int b);
+void MusicPlay(int a, int b);
 void HudFeedClear(void *a);
 void HudListUpdate(void *a, int b);
 Txt36 *HudListAddText(void *c, int a, char *s, int d, int e, int f, int g);
@@ -574,7 +574,7 @@ void func_8005A59C(CModuleMr3 *o) {
                 }
             }
         }
-        func_800A6788(music, 1);
+        MusicPlay(music, 1);
         {
             // A pin: the original loads m_498 into $a0 for the first bitfield clear (ours $a2)
             register Mr3Step *mb asm("$4") = o->m_498;

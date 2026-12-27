@@ -14,6 +14,7 @@
 #include "langimg/ui.h"
 #include "langimg/memcard.h"
 #include "langimg/picture.h"
+#include "langimg/music.h"
 
 /* The menus' pages (the old chunk_69; docs/matching/issue-70-langimg-chunk69.md) and their
  * bindings (the old chunk_70's head, below): one file (docs/source_files.md). */
@@ -139,7 +140,6 @@ void func_8004ADB0(void);
 void func_8004AFBC(void);
 int SfxPlay(int id, int a); // returns a handle (chunk_71)
 void StandShowPits(ScenePage *v, int a);
-void func_800A6788(int a, int b);
 void MenuStandClose(Scene *o, int f);
 void MenuBdVitesseDraw(Scene *o);
 void StandShowStats(Scene *o);
@@ -149,7 +149,6 @@ void MenuStandHandle(Scene *o);
 void MenuSrChampPreOpen(Scene *o);
 void MenuSrSinglePreOpen(Scene *o);
 void MenuLectureClose(Scene *o);
-void func_800A67E8(int a);
 void MenuBdVitesseClose(Scene *o, int f);
 void MenuBdVitesseHandle(Scene *o);
 void MenuActionPignon(Scene *o, int a, WidgetStepper *r);
@@ -627,7 +626,7 @@ void MenuStandOpen(Scene *o) {
         d->m_config.m_setups[1] = *GameStateCurrentSetup((GameState *)&gGameStateSmall);
         q->m_44 = (u8)s->m_04->m_config.m_setups[1].m_tyres;
         q->m_48 = (u8)s->m_04->m_config.m_setups[1].m_suspension;
-        func_800A6788(3, 1);
+        MusicPlay(3, 1);
         d->m_setup = 1;
         *(int *)&s->m_21D0 = v->m_groups[1].m_lists->m_count;
     }
@@ -660,7 +659,7 @@ void MenuStandClose(Scene *o, int f) {
         d = GameStateCurrentSetup((GameState *)&gGameStateSmall);
         *d = sc->m_04->m_config.m_setups[1];
         sc->m_04 = 0;
-        func_800A6788(11, 1);
+        MusicPlay(11, 1);
     }
 }
 
@@ -777,7 +776,7 @@ void MenuFirstPageClose(Scene *o) {
     SceneSaveState(o);
     o->m_timeLimit = -1;
     o->m_time = 0;
-    func_800A67E8(1);
+    MusicStop(1);
 }
 
 void MenuLectureOpen(Scene *o) {
@@ -813,7 +812,7 @@ void MenuLectureClose(Scene *o) {
     CardStartupEnd(sc);
     p->m_114[8] = 0;
     p->m_114[6] = 0;
-    func_800A6788(11, 1);
+    MusicPlay(11, 1);
     SceneClearHistory(o);
     o->m_flags |= 0x40;
     SfxPlay(12, 0x7F);
@@ -1014,7 +1013,7 @@ void MenuScOpen(void) {
     } else {
         k = 0x12;
     }
-    func_800A6788(k, 0);
+    MusicPlay(k, 0);
 }
 
 void MenuTimeAttackOpen(Scene *m) {

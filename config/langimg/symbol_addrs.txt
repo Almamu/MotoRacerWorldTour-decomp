@@ -425,6 +425,8 @@ strnicmp = 0x800A6100; // type:func
 StrFormatV = 0x800A6168; // type:func
 strupr = 0x800A6344; // type:func
 strlwr = 0x800A638C; // type:func
+ThrowStub = 0x800A63D4; // type:func
+TerminateStub = 0x800A63DC; // type:func
 Swap16 = 0x800A63E4; // type:func
 CrcTableToScratchpad = 0x800A63FC; // type:func
 CrcTableReset = 0x800A6448; // type:func
@@ -525,6 +527,19 @@ LoadEntry = 0x800A2234; // type:func
 gCdReading = 0x800B887C;
 gArchive = 0x800D4788;
 gCdReadHook = 0x800D6000;
+
+// The music (chunks 72d and 74c, include/langimg/music.h): the game's
+// wrappers of lib/cdaudio's player, a list of CD tracks played and stopped
+// and the player run once a frame (CdMusicPlay, CdMusicStop, CdMusicUpdate),
+// and on them one track played, looped or not (MusicPlay, from gMusicTracks),
+// stopped, and whether it has ended (MusicEnded, which clears the flag).
+CdMusicPlay = 0x800A2290; // type:func
+CdMusicStop = 0x800A22B0; // type:func
+CdMusicUpdate = 0x800A22D8; // type:func
+MusicPlay = 0x800A6788; // type:func
+MusicStop = 0x800A67E8; // type:func
+MusicEnded = 0x800A6818; // type:func
+gMusicTracks = 0x800D6148;
 
 // The memory card (chunks 72b-73, include/langimg/memcard.h): the card's
 // software and hardware events (their handlers count them by kind), files

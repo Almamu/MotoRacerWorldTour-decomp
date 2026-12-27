@@ -32,8 +32,8 @@ instructions GCC doesn't emit (`neg`, `add`, `addi`) or handles `$sp` and
   pointers to both folded characters and loads them again for the
   result; `strnicmp` (`strnicmp`) matched with its character a
   `short` (the permuter).
-- **Callees' return types again.** `func_800A6788` matched once
-  `func_800A22B0` (which passes on its callee's result) was declared
+- **Callees' return types again.** `MusicPlay` matched once
+  `CdMusicStop` (which passes on its callee's result) was declared
   `int`; `DxrRun`'s two virtual calls are declared returning `int`,
   one taking only `this`.
 - **Masks that store twice.** The timer object's word at 0x3C is a 30-bit
@@ -70,13 +70,13 @@ instructions GCC doesn't emit (`neg`, `add`, `addi`) or handles `$sp` and
 | `stricmp`, `strnicmp` | match | `stricmp`, `strnicmp` |
 | `StrFormatV` | matches | `vsprintf` (`%d`, `%s`, widths) (group 5, wave 2) |
 | `strupr`, `strlwr` | match | `strupr`, `strlwr` |
-| `func_800A63D4`, `func_800A63DC` | match | empty |
+| `ThrowStub`, `TerminateStub` | match | empty |
 | `Swap16` | matches | a halfword's bytes swapped |
 | `CrcTableToScratchpad` | matches | the CRC table copied to the scratchpad |
 | `CrcTableReset`, `Crc32` | match | the CRC table set, CRC-32 |
 | `DxrRelocate` | matches | code relocation |
 | `DxrRun` | matches | an overlay run |
-| `func_800A6788`, `func_800A67E8`, `func_800A6818` | match | small wrappers around `func_800A22B0`, `func_800A2290` and `func_800151F0` |
+| `MusicPlay`, `MusicStop`, `MusicEnded` | match | small wrappers around `CdMusicStop`, `CdMusicPlay` and `func_800151F0` |
 | `SpeedInUnits` | matches | a value scaled one of two ways by a flag |
 | `KeySeqFeed` | matches | cheat-code sequences (Group 5, wave 4j) |
 | `func_800A6A4C`, `func_800A6A98`, `func_800A6BD8`, `func_800A6D54`, `func_800A6FA0`, `func_800A7034` | hand-written | |
