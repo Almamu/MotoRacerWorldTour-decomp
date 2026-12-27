@@ -1,4 +1,5 @@
 #include "common.h"
+#include "match.h"
 #include "langimg/cobjet.h"
 #include "langimg/anim.h"
 #include "mulshift.h"
@@ -1211,3 +1212,22 @@ void func_80063398(Obj40 *o) {
     VecShrToV(&c, pb, 6);
     VecCopyL40(&o->m_84, &c);
 }
+
+/* The lists of indices (AnimSetAnglesListed's), this file's .data (0x800C751C), and the lists with
+ * their lengths, sorted by qsort; D_800C75D8, each length, is a second name for D_800C75D4 + 4 */
+int D_800C751C[6] = {0, 1, 21, 22, 23, 24};
+int D_800C7534[15] = {3, 10, 2, 8, 9, 4, 5, 6, 7, 11, 12, 13, 14, 15, 16};
+int D_800C7570_tab[24] __asm__("D_800C7570") = {0,  19, 20, 17, 18, 2, 3, 8, 9,  10, 11, 13,
+                                                12, 14, 15, 16, 4,  6, 5, 7, 27, 28, 29, 30};
+int D_800C75D0[1] = {1};
+struct List40 {
+    int *m_list;
+    int m_n;
+};
+List40 D_800C75D4_tab[4] __asm__("D_800C75D4") = {
+    {D_800C751C, 6},
+    {D_800C7534, 15},
+    {D_800C7570_tab, 24},
+    {D_800C75D0, 1},
+};
+SECOND_NAME("D_800C75D8", "D_800C75D4 + 4");

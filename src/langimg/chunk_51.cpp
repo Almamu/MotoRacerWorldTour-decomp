@@ -1130,3 +1130,17 @@ int DisplaySetup(Display *o, int a, int w, int h, int e) {
 }
 
 INCLUDE_RODATA("asm/langimg/nonmatchings/chunk_51", gDisplayVtable);
+
+/* The text's mode, brightness and colour, the camera, view matrix and display in use,
+ * this file's .data (0x800C885C); D_800C885E and D_800C885F aren't read. */
+u8 D_800C885C = 0;
+u8 D_800C885D = 0x80;
+u8 D_800C885E = 0;
+u8 D_800C885F = 0;
+u8 D_800C8860 = 0;
+u8 D_800C8861 = 0;
+u8 D_800C8862 = 0;
+Camera *gCamera = 0;
+MATRIX *D_800C8868 = 0;
+Display *gDisplay = 0;
+int D_800C8870 = 0;

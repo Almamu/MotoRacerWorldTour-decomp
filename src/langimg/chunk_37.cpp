@@ -866,3 +866,6 @@ int Mr3Setup(CModuleMr3 *o) {
     D_800C8C0C = D_800C9EFC;
     return 1;
 }
+
+/* chunk_38's name, the last of this file's .data (0x800C6AD4): its 11 bytes copied as a block */
+char D_800C6AD4[11] = "n_curmotoX";

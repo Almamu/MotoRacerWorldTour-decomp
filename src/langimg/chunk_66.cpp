@@ -1240,3 +1240,8 @@ int PlaneDist(Plane *p, Vector3 *v) {
     }
     return MULSHIFT(vx, x, 26) + MULSHIFT(vy, y, 26) + MULSHIFT(vz, z, 26) + p->m_d;
 }
+
+/* The kerning tables, the screen drawn to and the texture bank, this file's .data (0x800C8D8C) */
+struct KernTables *gKernTables = 0;
+Screen *gScreen = 0;
+void *gVrm = 0;

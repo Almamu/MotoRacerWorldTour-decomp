@@ -1536,3 +1536,6 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
     GTE_CTC2(zsf3, 29);
     GTE_CTC2(zsf4, 30);
 }
+
+/* How each kind of model is drawn, this file's .data (0x800C8D34) */
+AnimDraw gAnimDrawByKind[2] = {&Anim::DrawKind0, &Anim::DrawKind1};

@@ -2,6 +2,10 @@
 #include "psyq.h"
 #include "sound.h"
 
+/* Four colours that start the data of several files (a header's static table, unused;
+ * docs/decomp.md, "Data"): this file's .data starts with them (0x800C48D0) */
+static int sColours[4] = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
+
 /* An emitter's frame: (re)starts its sound, places it, and returns 1
  * once it's done. The note's address for clearing its 0xC00 flags is an
  * integer sum, the index first: as a pointer sum the base comes first
