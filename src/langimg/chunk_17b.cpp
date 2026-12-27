@@ -142,10 +142,6 @@ void CrashBodyStep(CrashBody *o, int a) {
     CrashBodyPlace(o);
 }
 
-extern "C" {
-extern s8 D_800C75F4[]; // the tracks of the rider's falls, by kind (chunk_38's data)
-}
-
 static inline void VecZero17(Vector3 *v) {
     v->vx = 0;
     v->vy = 0;
@@ -220,11 +216,11 @@ void CrashBodyStart(CrashBody *o, int unused, CollPos *ground, int touch, RaceEn
     o->m_168 = 0;
     o->m_ownerGround = ground;
     o->m_owner = bike;
-    VecCopyL17(&o->m_24, &bike->m_bike->m_pos);
-    o->m_30 = *(SVECTOR *)&RacerBike(o->m_owner)->m_rx;
+    VecCopyL17(&o->m_startPos, &bike->m_bike->m_pos);
+    o->m_startAngles = *(SVECTOR *)&RacerBike(o->m_owner)->m_rx;
     o->m_matrix = *RacerBike(o->m_owner)->m_34;
     o->m_C0 = 0;
-    o->m_5C = o->m_matrix.t[1];
+    o->m_startY = o->m_matrix.t[1];
     VecCopyL17(&o->m_moveVelocity, &o->m_velocity);
     o->m_velocity.vy = 0;
     o->m_spin = *rot;
@@ -324,9 +320,9 @@ void CrashBodyStart(CrashBody *o, int unused, CollPos *ground, int touch, RaceEn
                 VecCopyL17(&o->m_moveVelocity, &w);
             }
             if (bike->m_3DE) {
-                o->m_C4 = D_800C75F4[o->m_fall];
-                TrackStart(&bike->m_player, (AnimTrack *)bike->m_3E0[o->m_C4], gTimerGameTime,
-                           (int)o->m_owner->m_curPose);
+                o->m_fallTrack = gCrashFallTrack[o->m_fall];
+                TrackStart(&bike->m_player, (AnimTrack *)bike->m_3E0[o->m_fallTrack],
+                           gTimerGameTime, (int)o->m_owner->m_curPose);
             }
             {
                 MATRIX m;
@@ -356,15 +352,15 @@ void CrashBodyStart(CrashBody *o, int unused, CollPos *ground, int touch, RaceEn
             o->m_touchingMore = 0;
             o->m_hit = 0;
             o->m_16F = 0;
-            o->m_170 = 0;
-            o->m_171 = 0;
-            o->m_173 = 0;
-            o->m_E4 = VecLength(&o->m_moveVelocity);
+            o->m_bounces = 0;
+            o->m_landed = 0;
+            o->m_groundFrames = 0;
+            o->m_speed = VecLength(&o->m_moveVelocity);
             VecZero17(&o->m_lastPos);
-            o->m_07 = 0;
-            o->m_172 = o->m_173;
-            VecCopyL17(&o->m_C8, &o->m_moveVelocity);
-            o->m_E0 = o->m_E4;
+            o->m_still = 0;
+            o->m_lastGroundFrames = o->m_groundFrames;
+            VecCopyL17(&o->m_lastMoveVelocity, &o->m_moveVelocity);
+            o->m_lastSpeed = o->m_speed;
         }
     }
 }
@@ -926,7 +922,7 @@ void CrashBodyContact(CrashBody *o) {
         m->t[2] = pos.vz;
         VecSubTo(&d, &o->m_lastPos, &pos);
         if ((u32)VecLength(&d) < 1000) {
-            o->m_07 = 1;
+            o->m_still = 1;
         }
         VecCopyL18(&o->m_lastPos, &pos);
         if (o->m_touching || (u32)VecLength(sp) < 1000) {
@@ -980,10 +976,10 @@ void CrashBodyEnd(CrashBody *o) {
         o->m_owner->m_bike->m_pos.vy = CollFaceHeight(o->m_ownerGround->m_face, &v, 0);
     }
     o->m_16F = 0;
-    o->m_170 = 0;
-    o->m_171 = 0;
-    o->m_172 = 0;
-    o->m_173 = 0;
+    o->m_bounces = 0;
+    o->m_landed = 0;
+    o->m_lastGroundFrames = 0;
+    o->m_groundFrames = 0;
 }
 
 extern "C" {
@@ -1124,10 +1120,10 @@ void CrashBodyMove(CrashBody *o) {
     Vector3 *pn;
     int hit;
 
-    o->m_171 = 0;
-    o->m_172 = o->m_173;
-    VecCopyL18(&o->m_C8, sp);
-    o->m_E0 = o->m_E4;
+    o->m_landed = 0;
+    o->m_lastGroundFrames = o->m_groundFrames;
+    VecCopyL18(&o->m_lastMoveVelocity, sp);
+    o->m_lastSpeed = o->m_speed;
     if (o->m_owner->m_189 < -2) {
         o->m_moveVelocity.vx = 0;
         o->m_moveVelocity.vz = 0;
@@ -1326,21 +1322,21 @@ void CrashBodyMove(CrashBody *o) {
                 o->m_owner->m_189 = -1;
             }
         }
-        if (!o->m_172) {
-            o->m_171 = 1;
-            o->m_170++;
+        if (!o->m_lastGroundFrames) {
+            o->m_landed = 1;
+            o->m_bounces++;
         }
-        if (o->m_173 < 0xFF) {
-            o->m_173++;
+        if (o->m_groundFrames < 0xFF) {
+            o->m_groundFrames++;
         }
     } else {
-        o->m_173 = 0;
+        o->m_groundFrames = 0;
         o->m_moveVelocity.vx *= 0xFD2;
         o->m_moveVelocity.vz *= 0xFD2;
         o->m_moveVelocity.vx >>= 12;
         o->m_moveVelocity.vz >>= 12;
     }
-    o->m_E4 = VecLength(sp);
+    o->m_speed = VecLength(sp);
     SetT18(&o->m_114, &o->m_E8);
 }
 
