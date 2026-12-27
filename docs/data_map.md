@@ -123,7 +123,7 @@ changed.
     are the next file's, chunk_41 (a bike model's base class, from
     `func_80062E40`: only its `func_80063250` reads the tables), the next
     vtable (0x800C7684) chunk_42's (the derived class: chunk_41's tail to
-    chunk_44's head), then the HUD's three, which chunk_44c defines
+    chunk_44's head), then the HUD's three, which its file defines (`hud.cpp`)
     (docs/source_files.md: deferred inlines end those files). The merge
     had one snag: chunk_38 read `D_800CB410` with lui, chunk_39 with $gp
     (its `--small-externs`), one symbol and one file. ASPSX reached a symbol
@@ -377,7 +377,7 @@ chunk_65 (the VRAM bank's entries, 0x800CBE80-0x800CBE90), chunk_70
 declares first, the users counts, `gBikeSounds`, then `gSfxBike`, declared
 in bikesound.h after them: the race's bike, which picks the bikes' sounds),
 chunk_71 (0x800CBF18-0x800CBF24: `gSndPreviewVolume`, a short, then a word
-nothing reads, `D_800CBF1C`, then `D_800CBF20`), chunk_45 (the HUD's file,
+nothing reads, `D_800CBF1C`, then `D_800CBF20`), the HUD's file (`hud.cpp`, the old
 chunk_44c and chunk_45 up to its static initializer `HudStaticInit`:
 0x800CB478-0x800CB5D0, `gHud`, `gHudTexts` on 8, its `m_items` read as
 `gHudTextItems`, `gHudSpriteUsers`, `gHudSprites` on 8, `gHudUsers`),

@@ -129,9 +129,8 @@ segments:
       - [0x52B50, cpp, chunk_42] # 80064340: its derived class (chunk_41's tail, chunk_42, chunk_43, chunk_44's head: one file)
       - [0x57F7C, cpp, chunk_44] # 8006976C: MotorApplySetup
       - [0x58238, cpp, chunk_44b] # 80069A28: the rumble, a -G0 file (docs/data_map.md, ".bss")
-      - [0x58760, cpp, chunk_44c] # 80069F50: the HUD
-      - [0x59BC0, cpp, chunk_45] # 8006B3B0
-      - [0x5A3D4, cpp, chunk_45b] # 8006BBC4: -fno-gcse
+      - [0x58760, cpp, hud] # 80069F50: the HUD (chunk_44c and chunk_45's head: one file)
+      - [0x5A380, cpp, chunk_45b] # 8006BB70: an eased value (chunk_45's tail and chunk_45b: one file), -fno-gcse
       - [0x5A588, cpp, chunk_45c] # 8006BD78
       - [0x5BB98, cpp, chunk_46] # 8006D388: the sound entries and the bike sounds (chunk_46 and chunk_47: one file)
       - [0x5FC3C, cpp, chunk_48] # 8007142C
@@ -276,7 +275,7 @@ segments:
       - [0xB52F0, .sdata, chunk_38] # 800C6AE0
       - [0xB5E54, .sdata, chunk_41] # 800C7644
       - [0xB5E94, .sdata, chunk_42] # 800C7684
-      - [0xB5EAC, .sdata, chunk_44c] # 800C769C: the HUD items' vtables
+      - [0xB5EAC, .sdata, hud] # 800C769C: the HUD items' vtables
       - [0xB5F74, .sdata, chunk_45c] # 800C7764
       - [0xB67A0, .sdata, chunk_46] # 800C7F90
       - [0xB6C64, .sdata, chunk_48] # 800C8454
@@ -308,7 +307,7 @@ segments:
       - { start: 0xB8758, type: .sbss, vram: 0x800CA960, name: chunk_07c }
       - { start: 0xB8758, type: sbss, vram: 0x800CAB68, name: sbss_800CAB68 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CB428, name: chunk_42 }
-      - { start: 0xB8758, type: .sbss, vram: 0x800CB478, name: chunk_45 }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CB478, name: hud }
       - { start: 0xB8758, type: .sbss, vram: 0x800CB5D0, name: chunk_46 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CB850, name: chunk_48 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CB870, name: chunk_49b }

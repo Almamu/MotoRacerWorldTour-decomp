@@ -3,7 +3,41 @@
 #include "mulshift.h"
 #include "langimg/timer.h"
 
-/* (docs/matching/issue-46-langimg-chunk45.md) */
+/* The game's code built with GCC 2.91.66: a value eased towards a target (an animation
+ * channel): its constructor, its set-up and its step, called from many files. One original file
+ * (docs/source_files.md): it follows the HUD's file (whose last functions are its items'
+ * IsUsed, inlines written at the end) and comes before the replay's; the old chunk_45's tail and
+ * chunk_45b. Built with -fno-gcse, which func_8006BBC4 needs and the other two don't mind.
+ * (docs/matching/issue-46-langimg-chunk45.md) */
+
+extern "C" {
+// An animation channel (0x1C bytes)
+struct AnimChan {
+    int m_00, m_04;
+    int m_08, m_0C; // 0x3AE, 0x333 to start with
+    int m_10;
+    int m_14, m_18;
+};
+
+AnimChan *func_8006BB70(AnimChan *c);
+void func_8006BB9C(AnimChan *c, int a);
+}
+
+/* The channel's constructor. */
+AnimChan *func_8006BB70(AnimChan *c) {
+    func_8006BB9C(c, 0);
+    return c;
+}
+
+void func_8006BB9C(AnimChan *c, int a) {
+    c->m_00 = a;
+    c->m_04 = a;
+    c->m_10 = a;
+    c->m_14 = 0;
+    c->m_18 = 0;
+    c->m_08 = 0x3AE;
+    c->m_0C = 0x333;
+}
 
 extern "C" {
 // A value eased towards a target
