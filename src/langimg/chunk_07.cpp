@@ -47,7 +47,7 @@ void PosFromVec_07(SVECTOR *out, Vector3 *in); // this chunk's copy of anim.h's 
 /* Registers (3 aligned since group D98: the height pinned to $v1 and loaded into it in
  * both arms, the second arm's age a block-local, the join's values written into the
  * pinned h, w and z, lens and the matrix address pinned to $v0, the OT and packet loads
- * out of their do, w no longer pinned. Left: the spilled n's 0 stored before the CTC2s
+ * out of their do, w no longer pinned, five older workarounds dropped. Left: the spilled n's 0 stored before the CTC2s
  * (after them, n's shorter life puts it ahead of i in global alloc's order and the two
  * swap $s3/$s4).
  * 45 aligned since group D81: the tag and the second sprite's 0x200000 in
@@ -120,11 +120,10 @@ void ParticlesDraw(Particles *ps) {
     lens = cam->m_lens;
     k = lens->m_1C << 16;
     {
-        // The Z scale factors in ParticlesDrawStreaks' shape (the `<< 11` first), with a
-        // workaround: the lens's m_14 pinned to $a0, the original's (104 to 98 aligned, group D19).
-        register int w asm("$4") = lens->m_14;
-        // h pinned to the original's $a1 (a workaround, group D81: free it takes $a3)
-        register int h asm("$5") = w << 11;
+        // The Z scale factors in ParticlesDrawStreaks' shape (the `<< 11` first; groups D19 and
+        // D81's pins on w and h are no longer needed since group D98)
+        int w = lens->m_14;
+        int h = w << 11;
 
         GTE_SET_ZSF(k / ((w << 12) + h), k / (w << 13));
     }
@@ -211,9 +210,7 @@ void ParticlesDraw(Particles *ps) {
         // tag takes the original's $v0 and the 0x200000 $t7, and the second sprite's tag is
         // stored before the sum (free, the constant took $v0 and the tag $t7; 59 to 47 aligned)
         int tag = 0x9000000;
-        do {
-            p[0] = tag;
-        } while (0);
+        p[0] = tag;
         p[3] = uv0;
         p[5] = tp;
         p[7] = uv2;
@@ -235,9 +232,7 @@ void ParticlesDraw(Particles *ps) {
         // The colour a variable of its own, in the original's $v1 (a workaround, group D79:
         // pinned, 62 to 59 aligned with the shifts in this order; free it takes $v0)
         register int col asm("$3") = d->m_38;
-        do {
-            GTE_LWC2(6, 0x34, d);
-        } while (0);
+        GTE_LWC2(6, 0x34, d);
         {
             int fb = (col >> 12) & 0xFF0;
             int fg;
@@ -257,9 +252,7 @@ void ParticlesDraw(Particles *ps) {
         GTE_MTC2((u16)e->m_alpha, 8);
         GTE_DPCS();
         GTE_SWC2(22, 4, p0);
-        do {
-            lim = len - 5;
-        } while (0);
+        lim = len - 5;
         if (dbl) {
             GTE_SWC2(22, 4, q0);
         }

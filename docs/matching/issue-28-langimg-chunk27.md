@@ -916,3 +916,27 @@ doesn't reach it: the non-volatile asm is deleted by flow before reload,
 so it is gone by sched2, where `c5`'s spill store is placed (D27). An
 asm that survives to sched2 is a volatile one, which sinks `an1`'s and
 `c4`'s copies in sched1 (D24).
+
+## Group D98 (tries, nothing kept)
+
+`CModuleMenuStart` (2 aligned, unchanged).
+
+- **A real block boundary gives the original's order.** I wrote `c5 =
+  p;` before the vtable's store with a label between them, kept alive by
+  a static initializer (`static void *keep27 = &&l27;`), so there is no
+  asm and no barrier. sched2 then puts `c5`'s spill store first after
+  `__6Cobjet` and the vtable's store in `memset`'s delay slot, as in the
+  original, and `an1`'s and `c4`'s copies stay where they are. But the
+  label goes on `forced_labels`, and flow treats a forced label as
+  reachable from every block. Every variable is then live everywhere
+  (live lengths about 700), and the allocation moves (187-261 aligned,
+  1146-1148 built).
+- CSE also stops at the label, so after it `c5` is no longer known to
+  equal `p`. Writing the later uses through `p` by hand fixes that part,
+  but not the liveness.
+- A label kept by a jump has the same CSE cut and leaves a branch. A
+  branch that the compiler deletes only after sched2 would need dead
+  code, so I didn't try it.
+- Plain forms (#1199's lead): `an1`, `c4` or `c5` built without their
+  inlines read 79-106 aligned (1133 built). The track loop's `k` unpinned
+  reads 16.

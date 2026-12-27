@@ -1313,7 +1313,13 @@ Still parked, 313 instructions, 5 off by position: only the spilled `n`'s
   temporary (a local) doesn't tie to it. The temporary takes `$v0` and
   `w` keeps `$a3`. Pinned, the temporary took the dying `$7` by
   suggestion. `c`'s pin is still needed (9 without).
-- Removed: the `do { } while (0)` around `lens = cam->m_lens` (no change).
+- Removed with no change, each one measured alone and then all together
+  (#1199's lead: the plainest form): the `do { } while (0)` around
+  `lens = cam->m_lens`, the tag's store, the far colour's `LWC2` and
+  `lim`, and group D19's and D81's pins on the Z scale's `w` and `h`.
+  Still needed: `last`'s `do` (61 without), `OPAQUE(q0)` (136), the
+  pins on `m` (4), `col` (8) and `c` (9), and the `k2` variable (12).
+  `n` or `i` as `short`/`u16`/`u32`: 4-23.
 
 Left: `n = 0`'s spill store, before `CTC2(0, 7)`, where the original
 stores it after the loop's pointers. Written after the CTC2s, the store
