@@ -612,3 +612,40 @@ shape, not kept.
   after or in a `do` (159-181); the inner result in a block-local, `kd`,
   `x`, `ka` (152-192); the result set in a `do`, or `KEEP_LIVE`/`OPAQUE`
   on it after (match.h; 148-164).
+
+## Group D86 (107 to 15 aligned, kept)
+
+`MotoSuspensionPitch`: D85's missing copy after each spring's inner
+`MULSHIFT` (`or $s0, ...; addu $v0, $s0, $zero`) is the asm's output
+given the same pseudo as its input: `MULSHIFT_TO15(p, p, w, 13)`, a
+chunk-local form of the macro that writes its result into `p` (the same
+instructions and constraints). With one pseudo for the product and the
+`"=&r"` output, both get one register, and reload has to move the output
+through a spill register and copy it back, which is the original's code;
+it is also why the original saves `$s1` (the shift 13 takes the second
+spill register). Measured against the alternatives:
+
+- **The constraints aren't it.** `r_` as plain `"=r"` (it may share `a`
+  or `b`, which `mult` has read before `mfhi` writes it; not `s`, which
+  `srlv` reads after), both outputs `"=r"`, `t_` alone `"=r"`, the
+  outputs or inputs in another order: the same code for this function
+  (107), so ours never wanted to give `r_` the product's register.
+  `s` tied to a third output (`"=r"(s_)` with `"2"(s)`, the only way to
+  keep the outputs off `s` without `&`, and correct for every use) is
+  worse everywhere (an extra copy of each shift). The table is in
+  issue-65's Group D86.
+- **`p = MULSHIFT(p, w, 13)`** (the header's macro): with `p` global
+  (`kd`, `x`) it gives the copy (133 from the 160 of D85's 17-opcode
+  form), but `r_` is still a pseudo of its own, and with `p` block-local
+  local alloc keeps `r_` off `p`'s register (160, no copy). The output
+  written straight into `p`: 68, block-local.
+- Then `x = ...; x >>= 5;` for both springs and `f = ...; f <<= 12;` for
+  the front force (42, 432 built), and `tools/sweep.py greedy`: the clamp
+  of `d` in a `do { } while (0)`, the front spring's `kd` read after `x`,
+  the back spring's setup read through `b->m_motor` (the motor, PRE's
+  copy and `t` take the original's `$t2`, `$t5`, `$t3`): 15.
+- Left: `d` in `$v1` (the original's `$a2`; `d = ... >> 5; d = (d << 12)
+  / ...` and the other splits change nothing), and the back spring's
+  `f += ka` scheduled before the damping's loads where the original has
+  it after the product's `mult` (after the product, the inner `MULSHIFT`
+  or the damping: 15, 80, 163).

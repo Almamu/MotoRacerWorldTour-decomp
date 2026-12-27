@@ -9137,6 +9137,19 @@ two (or two merged into one).
   for the first two and again for the third (`PlaneSetPoint`); a sum built
   with `d = ...; d += ...;` keeps it in the result's register
   (`PlaneDistXZ`, chunk_66).
+- **A copy out of a spill register after an asm: its output is its
+  input's variable.** When the original's asm result lands in a spill
+  register (`$s0`, saved but otherwise unused) and is copied straight
+  back into an input's register (`or $s0, ...; addu $v0, $s0, $zero`),
+  the asm's early-clobber output and that input were one pseudo: they
+  get one register, and reload moves the output through a spare one.
+  A macro writing its result into a variable, used as `MULSHIFT_TO15(p,
+  p, w, 13)`, gives it; `p = MULSHIFT(p, w, 13)` doesn't when `p` is
+  block-local (the macro's own `r_` is another pseudo, and local alloc
+  keeps it off the input's register). The constraints don't matter here:
+  without the `&` the code is the same. chunk_15's `MotoSuspensionPitch`
+  (107 to 15 aligned, group D86); the constraints measured on every
+  parked `MULSHIFT` user are in issue-65's Group D86.
 - **A 64-bit square as an `asm` macro, its sum in C.** chunk_68's
   squared lengths do `mult x, x; nop; nop; mflo; mfhi` (the two `nop`s
   before `mflo`, not after: not GCC's `long long` multiply), then add the
