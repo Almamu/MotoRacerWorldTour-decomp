@@ -1,0 +1,78 @@
+#ifndef LANGIMG_TRACKCAM_H
+#define LANGIMG_TRACKCAM_H
+
+/* The track's cameras (chunks 61 and 61b, in the views' file): the cameras
+ * set along the track, each where it looks from and the zone, between two
+ * planes, where it applies. chunk_30 picks one for each player by the point
+ * of the track the bike is on (TrackCamAtPoint) or, on a track without
+ * sections, the nearest (TrackCamNearest), and moves its view
+ * (TrackCamUpdate). Plain names: no class is known. */
+
+#include "common.h"
+#include "langimg/vector.h"
+
+struct Camera;
+struct CModuleMr3;
+struct RaceEntry;
+struct TrackSections;
+
+// A camera of the track
+struct TrackCam {
+    u8 m_00[0xC];
+    Vector3 m_pos; // 0x0C: where it looks from
+    u8 m_18[0x14];
+    Vector3 m_n0; // 0x2C: the zone's two planes, their normals and distances
+    int m_d0;
+    Vector3 m_n1;
+    int m_d1;
+    u8 m_4C[8];
+    TrackCam *m_next; // 0x54
+    int m_flags;      // 0x58: 1 eases in, 0x20 easing in, 4 sets the bike's m_325
+    int m_skip;       // 0x5C: the players (bits) it doesn't apply to
+    short m_mode;     // 0x60: 0 and 4 the lens follows the distance (4 lagging), 2 swings
+    short m_easeTime; // 0x62: how many frames it eases in
+    short m_swing;    // 0x64: mode 2's swing, a step of the sine each frame
+    short m_lensLag;  // 0x66: mode 4's lens, the divisor it lags by
+    short m_yaw;      // 0x68: the angle mode 2 got to
+    short m_yawMax;   // 0x6A: and the two it swings between
+    short m_yawMin;
+    short m_lensMax; // 0x6E: the lens's angle at most
+    short m_70;
+    short m_rollMin, m_rollMax; // 0x72: mode 2's roll at each end
+    short m_either;             // 0x76: in front of either plane will do (else both)
+};
+
+// The track's cameras (CModuleMr3's m_458): their list, the one in use, and
+// by number (TrackPathPoint's m_cams)
+struct TrackCamSet {
+    u8 m_00[4];
+    TrackCam *m_list;
+    TrackCam *m_current;
+    TrackCam **m_byId;
+};
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+extern short gTrackCamLensFrom; // the lens when the camera changed, eased from
+extern short gTrackCamLens;     // the lens's angle (FrustumSetView's)
+extern int gTrackCamFrames;     // frames since the camera changed
+
+// Whether v is in c's zone: in front of both its planes, or of either
+int TrackCamInZone(TrackCam *c, Vector3 *v);
+// c entered: its easing in set up from the view's move, or the view put there
+void TrackCamEnter(TrackCam *c);
+// The view of the camera c moved for a frame, looking at v (b's bike)
+void TrackCamUpdate(TrackCam *c, Camera *view, void *body, RaceEntry *b, Vector3 *v, CModuleMr3 *g);
+// The camera for the point of the track b is on, by its lap's parity (entered
+// when it changes), or 0
+TrackCam *TrackCamAtPoint(TrackCamSet *s, CModuleMr3 *g, int time, RaceEntry *e, TrackSections *t);
+// The nearest camera whose zone holds v and applies to player n, else the nearest
+TrackCam *TrackCamNearest(TrackCamSet *s, CModuleMr3 *g, Vector3 *v, int n);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

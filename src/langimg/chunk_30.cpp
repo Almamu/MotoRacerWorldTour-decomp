@@ -198,9 +198,9 @@ struct Body29 {
 };
 extern int *D_800CB2F4;
 void CockpitResetPose(int *a, RaceEntry *b);
-void *func_8008C500(int a, CModuleMr3 *g, int b, RaceEntry *k, void *e);
-void *func_8008C678(int a, CModuleMr3 *g, Vector3 *v, int n);
-void func_8008BCB0(void *c, Ply29 *p, Body29 *m, RaceEntry *b, Vector3 *v, CModuleMr3 *g);
+void *TrackCamAtPoint(int a, CModuleMr3 *g, int b, RaceEntry *k, void *e);
+void *TrackCamNearest(int a, CModuleMr3 *g, Vector3 *v, int n);
+void TrackCamUpdate(void *c, Ply29 *p, Body29 *m, RaceEntry *b, Vector3 *v, CModuleMr3 *g);
 int func_8004CB5C(CModuleMr3 *g, int i);
 void func_8004F0C4(CModuleMr3 *g, int i);
 void func_80078280(Ply29 *p);
@@ -511,7 +511,7 @@ int func_8004CB5C(CModuleMr3 *g, int i) {
             Vector3 v;
 
             if (rc->m_sections.m_count) {
-                c = func_8008C500(g->m_458, g, gTimerRunTime, b, &rc->m_sections);
+                c = TrackCamAtPoint(g->m_458, g, gTimerRunTime, b, &rc->m_sections);
             } else {
                 int n = 0;
 
@@ -519,11 +519,11 @@ int func_8004CB5C(CModuleMr3 *g, int i) {
                 if (b->m_player.m_on && b->m_3DD >= 26) {
                     n = b->m_3DD - 25;
                 }
-                c = func_8008C678(g->m_458, g, &v, n);
+                c = TrackCamNearest(g->m_458, g, &v, n);
             }
             if (c) {
                 v = *(Vector3 *)m->m_34->t;
-                func_8008BCB0(c, p, m, b, &v, g);
+                TrackCamUpdate(c, p, m, b, &v, g);
                 r = 1;
             }
             if (g->m_45C != c) {

@@ -35,7 +35,7 @@ globals; chunk_61 also `-fno-expensive-optimizations` (Group 5, wave 6).
 - **A store's order before a call.** `func_8008D05C` matched once its two
   stores were swapped. The original reads the last stack argument first,
   and that read follows the store order. The permuter found it.
-- **A mask in a local.** `func_8008C678` tests a bit `1 << b` in each
+- **A mask in a local.** `TrackCamNearest` tests a bit `1 << b` in each
   zone. Written in the test, GCC turned it into `(m >> b) & 1`; with
   the mask in a local, it's an `and`, as in the original. It matched
   with that local declared inside the loop's body (GCC still computes it
@@ -55,11 +55,11 @@ globals; chunk_61 also `-fno-expensive-optimizations` (Group 5, wave 6).
 |---|---|---|
 | `func_8008B208`, `func_8008B364`, `func_8008B500`, `func_8008B65C` | hand-written | a strip's triangles and quads from the scratchpad's vertices (`addi`) |
 | `func_8008B7F8` | matches | a view's strips drawn |
-| `func_8008B998` | matches | a point against a zone's planes |
-| `func_8008BA50` | matches | a plane entered: its easing in set up, or the camera put there |
-| `func_8008BCB0` | matches | the camera along its path (Group 5, wave 6, with `-fno-expensive-optimizations`) |
-| `func_8008C500` | matches | the texture of a bike's track point by the lap |
-| `func_8008C678` | matches | the nearest zone |
+| `TrackCamInZone` | matches | a point against a zone's planes |
+| `TrackCamEnter` | matches | a camera entered: its easing in set up, or the view put there |
+| `TrackCamUpdate` | matches | the camera along its path (Group 5, wave 6, with `-fno-expensive-optimizations`) |
+| `TrackCamAtPoint` | matches | the camera of a bike's track point by the lap (the "texture" of earlier notes) |
+| `TrackCamNearest` | matches | the nearest zone |
 | `func_8008C78C` | matches | seven counters stepped |
 | `func_8008C7E8`, `func_8008C808`, `func_8008C83C` | match | a layer's settings and colours |
 | `func_8008C884` | matches | a layer drawn: tiles or a grid of quads (group D93) |
@@ -71,7 +71,7 @@ globals; chunk_61 also `-fno-expensive-optimizations` (Group 5, wave 6).
 
 ## Group C large functions, continued
 
-`func_8008BCB0` (532 instructions), a camera following its path: where it
+`TrackCamUpdate` (532 instructions), a camera following its path: where it
 looks from (eased in from a curve over the first frames), the lens eased
 towards its limit, then the matrix by the camera's mode (a look-at built
 from cross products, or turns about y and z read from the sine table), and
@@ -101,7 +101,7 @@ What got it there:
 
 ## Group C: more functions
 
-- `func_8008C500` (the texture for the point of the track a bike is on, by
+- `TrackCamAtPoint` (the texture for the point of the track a bike is on, by
   the lap's parity) matches. What mattered:
   - the sections are 0x68 bytes (chunk_48's `Ent48`), their points 20;
   - the point's two 7-bit ids read as shifts of one `u32` word (`(int)(w
@@ -111,11 +111,11 @@ What got it there:
     with a `goto` past the shared test;
   - both "return 0" exits through one `none:` label after the normal
     return, as the original lays them out;
-  - `func_8008BA50` takes the texture (`$a0`).
+  - `TrackCamEnter` takes the texture (`$a0`).
 
 ## The `$fp` pass
 
-`func_8008BA50` matches: a plane entered sets up the camera's easing in
+`TrackCamEnter` matches: a plane entered sets up the camera's easing in
 (its move and where it looks from blended over the plane's frames into
 the vectors at 0x800CBE08-0x800CBE40) or puts the camera there at once.
 The struct copies go through `VecCopyL61` (the first word through the
@@ -146,7 +146,7 @@ original's `$s4` and `$s5`.
 
 ## Group 5, wave 4
 
-- `func_8008B998` (a point against a zone's planes) matches, from 8 off.
+- `TrackCamInZone` (a point against a zone's planes) matches, from 8 off.
   The tests return 0 and the end returns 1 (`if (A < 0 || B < 0) return 0;`
   for both planes, `if (A < 0 && B < 0) return 0;` for either), so the
   shared return is 1, at the end, as the original's. Written as tests that
@@ -176,26 +176,26 @@ original's `$s4` and `$s5`.
 
 ## Group 5, wave 5
 
-- The per-function flag sweep: `func_8008BCB0` goes from 368 off to 46
+- The per-function flag sweep: `TrackCamUpdate` goes from 368 off to 46
   with `-fno-expensive-optimizations` and no change to its C, and to 38
   with three changes made for the flag (the copy's `a.y` stored before
-  `a.z`, `ang = (...) + o->m_6C`, and `D_800CBDCA > o->m_6E`). Left: in
+  `a.z`, `ang = (...) + o->m_6C`, and `gTrackCamLens > o->m_6E`). Left: in
   case 2 the span and the angle swap `$s0` and `$s1`, and the `j` to the
   end fills its delay slot from the target. The flag changes the matched
-  `func_8008C500` and `func_8008CF58` after it, and none of those before
-  (`func_8008B7F8` to `func_8008BA50`): a match would make
-  `func_8008BCB0` a chunk of its own (cut before it and at
-  `func_8008C500`). The source stays the flagless version.
+  `TrackCamAtPoint` and `func_8008CF58` after it, and none of those before
+  (`func_8008B7F8` to `TrackCamEnter`): a match would make
+  `TrackCamUpdate` a chunk of its own (cut before it and at
+  `TrackCamAtPoint`). The source stays the flagless version.
 
 ## Group 5, wave 6
 
-- Cut at `func_8008C500` into chunk_61b, and chunk_61 built with
+- Cut at `TrackCamAtPoint` into chunk_61b, and chunk_61 built with
   `-fno-expensive-optimizations`. The chunk compiled with and without the
   flag, each function's words compared (relocations masked), changes only
-  `func_8008C500` and `func_8008CF58` among the matched ones, both after
-  `func_8008BCB0`; the matched ones before it are the same either way and
+  `TrackCamAtPoint` and `func_8008CF58` among the matched ones, both after
+  `TrackCamUpdate`; the matched ones before it are the same either way and
   the others there are still asm, so one cut is enough.
-- `func_8008BCB0` from 38 off (wave 5's three changes) to 19:
+- `TrackCamUpdate` from 38 off (wave 5's three changes) to 19:
   - `gFrustum` declared `extern int` and passed as `&gFrustum` (as
     chunk_06 and chunk_30 do): small to GCC, its address is one `la`, which
     reorg can't put in a delay slot, so the `j` to the end of the switch

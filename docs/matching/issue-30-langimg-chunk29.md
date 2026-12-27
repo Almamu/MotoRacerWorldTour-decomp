@@ -100,7 +100,7 @@ small globals.
   field by field (all three loads, then the stores) into a local, and the
   scene's objects table read into a local before the index's test.
 - `func_8004CB5C` (the camera's target found through chunk_61's
-  `func_8008C500` or `func_8008C678`, else the view reset to the identity)
+  `TrackCamAtPoint` or `TrackCamNearest`, else the view reset to the identity)
   matched with the result set after the call (`func(...); r = 1;`, chunk_36's
   case): set before it, GCC put the `1` before the arguments.
 - `func_8004C1BC` (a player given a bike: the bike's player and its time

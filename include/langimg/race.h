@@ -156,7 +156,8 @@ struct TrackPathPoint {
     u16 m_angle;       // the track's direction (0x1000 a turn): ahead is (sin, cos)
     short m_halfWidth; // half the track's width there, in 64ths
     short m_0C;        // chunk_31 reads it
-    u8 m_0E[6];
+    u8 m_0E[2];
+    u32 m_cams; // the track cameras (trackcam.h) by lap: bits 15-21 even, 22-28 odd (0x3F none)
 };
 // A section of the track (0x68 bytes; chunk_48's): its points, and the sections around it
 struct TrackSection {
