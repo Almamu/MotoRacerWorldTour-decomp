@@ -76,9 +76,7 @@ segments:
       - [0x1F74, cpp, chunk_01] # 80013764
       - [0x34C8, cpp, chunk_01b] # 80014CB8: the CD audio library (docs/libraries.md)
       - [0x3FA8, cpp, chunk_02] # 80015798: C, GCC 2.91.66, -G0
-      - [0x46BC, cpp, chunk_02a] # 80015EAC: CName, Cobjet, the matrix stack (chunk_02a and chunk_02b; one file with 02c and 02d)
-      - [0x50B8, cpp, chunk_02c] # 800168A8: split addresses
-      - [0x5124, cpp, chunk_02d] # 80016914: chunk_02d and chunk_03's head (to MatRotationSV, the file's deferred inline)
+      - [0x46BC, cpp, chunk_02a] # 80015EAC: CName, Cobjet, the matrix stack: the Cobjet file (chunk_02a to 02d and chunk_03's head, to MatRotationSV, the file's deferred inline)
       - [0x70DC, cpp, chunk_03] # 800188CC: the texts, sequences, dashboard, collisions, track and frustum (chunk_03 from CobjetTextAlign to chunk_06), to FrustumStaticInit
       - [0xD91C, cpp, chunk_07] # 8001F10C: particles and skid marks (chunk_06's tail, chunk_07, 07b, 07c), to PosFromVec_07
       - [0xF964, cpp, chunk_08] # 80021154: the rider's animation, to MatRotationSV_08 and PosFromVec_08 (deferred inlines)
@@ -208,7 +206,7 @@ segments:
       - [0xB2F00, .sdata, chunk_00] # 800C46F0 = $gp
       - [0xB30E0, .sdata, chunk_01] # 800C48D0
       - [0xB3110, .sdata, chunk_02] # 800C4900
-      - [0xB314C, .sdata, chunk_02d] # 800C493C
+      - [0xB314C, .sdata, chunk_02a] # 800C493C
       - [0xB3198, .sdata, chunk_03] # 800C4988
       - [0xB31A4, .sdata, chunk_07] # 800C4994
       - [0xB3528, .sdata, chunk_09] # 800C4D18
@@ -261,7 +259,7 @@ segments:
       # .sbss: each file's uninitialized globals in link order, then the libraries'
       # (docs/data_map.md, ".bss")
       - { start: 0xB8758, type: .sbss, vram: 0x800C9F48, name: chunk_00 }
-      - { start: 0xB8758, type: .sbss, vram: 0x800CA350, name: chunk_02d }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CA350, name: chunk_02a }
       - { start: 0xB8758, type: .sbss, vram: 0x800CA7D0, name: chunk_03 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CA960, name: chunk_07 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CAB68, name: chunk_24 }

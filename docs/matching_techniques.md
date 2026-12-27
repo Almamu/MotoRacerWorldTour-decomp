@@ -4426,11 +4426,16 @@ D71d).
   an `int` and cast where used (chunk_28's static objects and save
   blocks).
   An 8-byte `SVECTOR` table's entry works the same way: chunk_02c's
-  `CobjetAnglesCache` writes `(&D_800CA780s)[i] = *v` through `extern SVECTOR
-  D_800CA780s asm("gCobjetAngles");`, which puts the index's `lw` before the
+  `CobjetAnglesCache` writes `(&gCobjetAnglesSmall)[i] = *v` through `extern SVECTOR
+  gCobjetAnglesSmall asm("gCobjetAngles");`, which puts the index's `lw` before the
   `la` as the original; through the array, the split `lui` went first (2
-  off). A function that needs split addresses in an unsplit chunk gets a
-  chunk of its own (chunk_02c, cut out of chunk_02b).
+  off). It went the other way too: chunk_02c was cut out of the unsplit
+  Cobjet file for this, and the file joined again when its three functions
+  that only matched unsplit (`CobjetAnglesClear`, `CobjetAnglesCached`,
+  `CobjetDrawTree`, an entry of the cache's tables and of the matrix stack
+  each) were written through such declarations (cobjet.h's
+  `gCobjetAngleObjectsSmall`, `gCobjetAnglesSmall`, `gCobjetMatrixStackSmall`):
+  split, the whole file matches as one object.
   chunk_02's `func_80015E04` too (`extern int D_800C4900;`, read
   `*(int *)((u8 *)&D_800C4900 + (v << 2))`); there the next table's
   address, wanted first, is taken into a local before that read

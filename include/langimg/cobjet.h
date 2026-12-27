@@ -259,6 +259,12 @@ void func_80016998(Cobjet *o, SVECTOR *v);
 extern Cobjet *gCobjetAngleObjects[10]; // objects whose angles are cached
 extern SVECTOR gCobjetAngles[10];       // and their angles
 extern int gCobjetAngleLast;            // the cache's last entry
+// The tables declared small, by their asm names (the cache's two, the matrix stack): indexed from
+// one of these, an entry's address is one la (lui and addiu together, after the index's load) as
+// the original has them, where the arrays' give split %hi/%lo the scheduler moves apart
+extern Cobjet *gCobjetAngleObjectsSmall asm("gCobjetAngleObjects");
+extern SVECTOR gCobjetAnglesSmall asm("gCobjetAngles");
+extern int gCobjetMatrixStackSmall asm("gCobjetMatrixStack");
 void CobjetAnglesClear(void);
 void CobjetAnglesCache(Cobjet *o, SVECTOR *v);
 int CobjetAnglesCached(Cobjet *o, SVECTOR *out); // 0 if not there
