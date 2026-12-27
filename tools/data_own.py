@@ -2,12 +2,12 @@
 """Give a langimg chunk its own .data: the steps of docs/data_map.md, "Converting a chunk".
 
   tools/data_own.py segment CHUNK START END
-        config/langimg.yaml: a `[offset, .data, CHUNK]` subsegment for the
+        config/langimg.yaml: a `[offset, .sdata, CHUNK]` subsegment for the
         addresses START..END, cutting the disassembled block(s) around it (the
         rest of a block becomes `sdata_<address>`); a segment the chunk
         already has inside or next to the range is merged into it. The
-        Makefile: -fwritable-strings in the chunk's _CFLAGS, --sdata-as-data in
-        its _MASPSXFLAGS.
+        Makefile: -fwritable-strings in the chunk's _CFLAGS (maspsx's
+        --data-as-sdata, its data in .sdata, is every game object's).
   tools/data_own.py literals SRC SYM...
         in SRC, each SYM (a string in splat's disassembly, asm/langimg/data/)
         replaced by its literal, and its extern declaration dropped. Check the
@@ -43,14 +43,14 @@ def segment(chunk, start, end):
     last = max(k for k, e in enumerate(ent) if e[1] < re_)
     for k in range(first, last + 1):
         i, rom, t, n, _ = ent[k]
-        if not (t == 'data' or (t == '.data' and n == chunk)):
+        if not (t == 'sdata' or (t == '.sdata' and n == chunk)):
             sys.exit(f'{start:08X}-{end:08X} crosses {t} {n} at 0x{rom:X}')
     nxt = ent[last + 1][1] if last + 1 < len(ent) else None
     if nxt is not None and re_ > nxt:
         sys.exit(f'{end:08X} is past the next entry ({ent[last + 1][3]})')
-    if ent[first][1] == rs and first > 0 and ent[first - 1][2:4] == ('.data', chunk):
+    if ent[first][1] == rs and first > 0 and ent[first - 1][2:4] == ('.sdata', chunk):
         first -= 1  # the chunk's segment ends where the range starts: grow it
-    if ent[first][2] == '.data' and ent[first][1] < rs:
+    if ent[first][2] == '.sdata' and ent[first][1] < rs:
         rs = ent[first][1]  # extending the chunk's segment forward
     tail_type = ent[last][2]
     ind = ent[first][4]
@@ -58,11 +58,11 @@ def segment(chunk, start, end):
     i0 = ent[first][0]
     if ent[first][1] < rs:
         new.append(lines[i0])  # the block before keeps its start
-    new.append(f'{ind}- [0x{rs:X}, .data, {chunk}] # {rs - 0xB2F00 + 0x800C46F0:08X}')
+    new.append(f'{ind}- [0x{rs:X}, .sdata, {chunk}] # {rs - 0xB2F00 + 0x800C46F0:08X}')
     if re_ != nxt:
-        if tail_type != 'data':
+        if tail_type != 'sdata':
             sys.exit(f'{end:08X} ends inside {chunk}\'s own segment: give its end')
-        new.append(f'{ind}- [0x{re_:X}, data, sdata_{end:08X}] # {end:08X}')
+        new.append(f'{ind}- [0x{re_:X}, sdata, sdata_{end:08X}] # {end:08X}')
     # drop the old entries (and comment lines between them), put the new ones in
     lines[i0:ent[last][0] + 1] = new
     open(YAML, 'w').write('\n'.join(lines))
@@ -74,17 +74,12 @@ def segment(chunk, start, end):
         print(f'no langimg.{chunk}_CFLAGS line: add one with -fwritable-strings')
     elif '-fwritable-strings' not in m.group(1):
         mk = mk[:m.end()] + ' -fwritable-strings' + mk[m.end():]
-    m = re.search(rf'^langimg\.{chunk}_MASPSXFLAGS =(.*)$', mk, re.M)
-    if not m:
-        print(f'no langimg.{chunk}_MASPSXFLAGS line: add one with --sdata-as-data')
-    elif '--sdata-as-data' not in m.group(1):
-        mk = mk[:m.end()] + ' --sdata-as-data' + mk[m.end():]
     open(MAKEFILE, 'w').write(mk)
 
 
 def strings():
     out = {}
-    for f in glob.glob(f'{ROOT}/asm/langimg/data/*.data.s'):
+    for f in glob.glob(f'{ROOT}/asm/langimg/data/*data.s'):
         cur = None
         for line in open(f):
             m = re.match(r'dlabel (\S+)', line)
@@ -100,7 +95,7 @@ def strings():
 def labels():
     """Every label of splat's data disassembly, in address order: (address, name, [(kind, value)])."""
     out = []
-    for f in sorted(glob.glob(f'{ROOT}/asm/langimg/data/*.data.s')):
+    for f in sorted(glob.glob(f'{ROOT}/asm/langimg/data/*data.s')):
         cur = None
         for line in open(f):
             m = re.match(r'dlabel (\S+)', line)

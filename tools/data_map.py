@@ -164,7 +164,7 @@ def cmd_labels(m, args):
 
 
 def cmd_runs(m, args):
-    order = [short(o) for o in m.objs if '.data' in m.objs[o] or '.text' in m.objs[o]]
+    order = [short(o) for o in m.objs if {'.data', '.sdata', '.text'} & m.objs[o].keys()]
     pos = {n: i for i, n in enumerate(order)}
     key = lambda o: pos.get(o.rstrip('*'), 9999)
     runs = []

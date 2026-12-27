@@ -41,13 +41,25 @@ Takes maspsx's arguments, and these:
   --jtbl-align=2 alone, func_800A4614's three tables came out 4 bytes off,
   one each way.
 
-- --sdata-as-data: GCC's .sdata is written as .data. With -G8 GCC puts a
-  literal or a variable of 8 bytes or less in .sdata, but the original
-  has each file's data in one section, in source order (chunk_14's two
-  short literals among the longer ones; docs/decomp.md, "Data"). The named
-  variables stay small data for the $gp test, within --small-externs if
-  given; GCC's literals ($LC) don't: the original reaches them with
-  lui/addiu.
+- --data-as-sdata: each file's data in one section, .sdata, in source
+  order, as the original has it (docs/decomp.md, "Data" and "Linking").
+  With -G8 GCC puts a literal or a variable of 8 bytes or less in .sdata
+  and the rest in .data (chunk_14's two short literals among the longer
+  ones). maspsx works on the file with both in .data, then .data is
+  written as .sdata. The named small variables stay small data for the
+  $gp test, within --small-externs if given; GCC's literals ($LC) don't:
+  the original reaches them with lui/addiu. The game's objects all take
+  it (the Makefile's langimg_MASPSXFLAGS) but the two whose data is before
+  the small data, globals.c and chunk_01b.
+
+- --gp-bias=N: every %gp_rel(sym) maspsx writes becomes %gp_rel(sym+N).
+  psylink set $gp to the start of the small data; ld's default script
+  puts _gp 0x7FF0 above that start and nothing overrides it, so the game's
+  startup loads _gp - 0x7FF0 and its accesses are written 0x7FF0 above
+  what ld works out from _gp (docs/decomp.md, "Linking"). The addend is in
+  the instruction (REL relocations), so it has to stay under 0x8000: an
+  offset under 0x10 from a global symbol. A static small variable, which
+  as relocates against its section, would be a relocation overflow error.
 
 - --no-frame-info: the frame info a -fexceptions build adds to .data is
   dropped; the game was linked without it (chunk_51's func_80079078, its
@@ -91,8 +103,8 @@ SDATA_DEFINED = set()
 
 
 def sdata_to_data(text):
-    """--sdata-as-data: the variables GCC puts in .sdata (named ones, not its
-    $LC literals), still small for the $gp test once in .data."""
+    """--data-as-sdata: the variables GCC puts in .sdata (named ones, not its
+    $LC literals), still small for the $gp test while in .data."""
     section = None
     for line in text.splitlines():
         s = line.strip()
@@ -212,10 +224,16 @@ if "--div-no-checks" in sys.argv:
 if "--no-frame-info" in sys.argv:
     sys.argv.remove("--no-frame-info")
     text = FRAME_INFO.sub("", text)
-if "--sdata-as-data" in sys.argv:
-    sys.argv.remove("--sdata-as-data")
+DATA_AS_SDATA = "--data-as-sdata" in sys.argv
+if DATA_AS_SDATA:
+    sys.argv.remove("--data-as-sdata")
     sdata_to_data(text)
     text = re.sub(r"^(\s*)\.sdata\s*$", r"\1.data", text, flags=re.M)
+GP_BIAS = 0
+for arg in list(sys.argv):
+    if arg.startswith("--gp-bias="):
+        sys.argv.remove(arg)
+        GP_BIAS = int(arg.split("=", 1)[1], 0)
 if JTBL_ALIGN is not None:
     text = re.sub(r"^(\s*\.rdata\n\s*\.align\s+)3$", rf"\g<1>{JTBL_ALIGN}", text, flags=re.M)
 if JTBL_BIAS is not None:
@@ -230,4 +248,13 @@ if JTBL_BIAS is not None:
 sys.stdin = io.StringIO(text)
 
 sys.argv[0] = str(Path(__file__).resolve().parent / "maspsx" / "maspsx.py")
-runpy.run_path(sys.argv[0], run_name="__main__")
+stdout, sys.stdout = sys.stdout, io.StringIO()
+try:
+    runpy.run_path(sys.argv[0], run_name="__main__")
+finally:
+    out, sys.stdout = sys.stdout.getvalue(), stdout
+if DATA_AS_SDATA:
+    out = re.sub(r"^(\s*(?:\.section\s+)?)\.data(?=[\s,]|$)", r"\1.sdata", out, flags=re.M)
+if GP_BIAS:
+    out = re.sub(r"%gp_rel\(([^()]*)\)", rf"%gp_rel(\1+{GP_BIAS:#x})", out)
+sys.stdout.write(out)

@@ -1727,7 +1727,7 @@ GameMenuKeysFind = 0x80044C80; // type:func
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),
 // the rest come from the psx_psyq_signatures database (tools/psyq_sigs.py).
 // Regenerate rather than edit (docs/decomp.md, "Libraries").
-__SN_ENTRY_POINT = 0x800A7084; // type:func LIBSN.LIB/SNMAIN.OBJ 330-3611
+__SN_ENTRY_POINT = 0x800A7084; // type:func extract:False LIBSN.LIB/SNMAIN.OBJ 330-3611
 __builtin_delete = 0x800A719C; // type:func size:0x24 LIBSN.LIB/_OP_DELE.OBJ exact 430 440
 __builtin_new = 0x800A71C0; // type:func size:0x54 LIBSN.LIB/_OP_NEW.OBJ exact 430 440
 __builtin_vec_delete = 0x800A7234; // type:func size:0x20 LIBSN.LIB/_OP_VDEL.OBJ exact 430 440
