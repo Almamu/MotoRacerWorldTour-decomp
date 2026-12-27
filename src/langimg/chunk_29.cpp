@@ -297,7 +297,7 @@ int func_800B5A1C(void);
 int printf(const char *fmt, ...);
 int func_8004C02C_28(Scr28 *o) asm("func_8004C02C");
 int func_8004BF30_28(Scr28 *o, int x, int y, int z) asm("func_8004BF30");
-void func_8008A134(void *s, int a, int b, int c, int d, int e, int f, int g, int h);
+void WorldViewSetup(void *s, int a, int b, int c, int d, int e, int f, int g, int h);
 int func_8004A774(Mem28 *o);
 }
 
@@ -308,7 +308,7 @@ static inline void Show28(Scr28 *e, int n, Game28 *g, void *snd, int f) {
     int c = func_8004BF30_28(e, n, e->m_10[e->m_38], 0x48);
     int d = func_8004BF30_28(e, n, e->m_18[e->m_38], 0x7C);
 
-    func_8008A134(snd, g->m_C70->m_44, a, b, c, d, g->m_C70->m_60, g->m_C70->m_54, f);
+    WorldViewSetup(snd, g->m_C70->m_44, a, b, c, d, g->m_C70->m_60, g->m_C70->m_54, f);
 }
 
 extern int D_800D48BC;
@@ -321,7 +321,7 @@ int func_8004AFBC(void);
 void func_8004B4B0_28(void) asm("func_8004B4B0");
 void func_8004BA04(int a);
 void SfxUnloadRace(void);
-void func_8008A1D0(Snd28 *s);
+void WorldViewFree(Snd28 *s);
 void MusicStop(int a);
 int func_8004AC78(int k);
 int ModuleRunnerPost_28(void *a, int b, int c, int d, ...) asm("ModuleRunnerPost");
@@ -613,8 +613,8 @@ int func_8004AACC(Buf28 *b) {
 int func_8004AB0C(void) {
     Display *d;
 
-    func_8008A1D0((Snd28 *)&D_800CAFB8);
-    func_8008A1D0((Snd28 *)&D_800CB02C);
+    WorldViewFree((Snd28 *)&D_800CAFB8);
+    WorldViewFree((Snd28 *)&D_800CB02C);
     func_8004BA04(0);
     VrmFree();
     d = gDisplay;

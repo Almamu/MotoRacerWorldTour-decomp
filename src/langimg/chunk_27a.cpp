@@ -515,8 +515,8 @@ int func_8004AFBC(void);
 void HudFeedDelete(void *p, int f);
 void ReplayPathInit(void *p);
 void ReplayPathDelete(void *p, int f);
-void func_8008A06C(Snd28 *s);
-void func_8008A0C0(Snd28 *s, int f);
+void WorldViewInit(Snd28 *s);
+void WorldViewDelete(Snd28 *s, int f);
 void func_8004970C(Game28 *g);
 void func_800497AC(Game28 *g);
 void func_800544A0(Game28 *g);
@@ -617,7 +617,7 @@ void func_80049A24(void) {
 
             while (p != b) {
                 p--;
-                func_8008A0C0(p, 2);
+                WorldViewDelete(p, 2);
             }
         }
     }
@@ -642,7 +642,7 @@ void func_80049AE8(void) {
         int i;
 
         for (i = 1; i != -1; i--) {
-            func_8008A06C(p);
+            WorldViewInit(p);
             p++;
         }
     }

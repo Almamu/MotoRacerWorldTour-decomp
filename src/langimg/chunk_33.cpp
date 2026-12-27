@@ -552,9 +552,9 @@ void TrackVisSetPlayer(void *m, int i);
 void SpadStackCall(void *f, ...);
 void GteSetViewMatrix(void *m, int scale);
 void func_80053F54(Race33 *o, int i);
-void func_8008A220(void *s);
-void func_8008A250(void *s);
-void func_8008A70C(void *s, Item33 *it, int f);
+void WorldViewBeginFrame(void *s);
+void WorldViewDraw(void *s);
+void WorldViewAddSector(void *s, Item33 *it, int f);
 int SetSp(int sp);
 extern int D_800CAFB8; // the players' sound sets (Snd33), declared small: its address is an la
 }
@@ -597,7 +597,7 @@ void func_80053F54(Race33 *o, int i) {
 
         SpadStackCall((void *)func_80053E44, o);
         GteSetViewMatrix(0, o->m_C68);
-        func_8008A220(&((Snd33 *)&D_800CAFB8)[i]);
+        WorldViewBeginFrame(&((Snd33 *)&D_800CAFB8)[i]);
         sp = SetSp(0x1F8003F0);
         func_80053BF8(o, (Zone33 **)o->m_C70->m_30, o->m_C70->m_20);
         SetSp(sp);
@@ -605,14 +605,14 @@ void func_80053F54(Race33 *o, int i) {
         sp2 = SetSp(0x1F8003F0);
         func_80053BF8(o, (Zone33 **)o->m_C70->m_2C, o->m_C70->m_1C);
         for (j = 0; j < o->m_C70->m_1C; j++) {
-            func_8008A70C(&((Snd33 *)&D_800CAFB8)[i], o->m_C70->m_2C[j], 0);
+            WorldViewAddSector(&((Snd33 *)&D_800CAFB8)[i], o->m_C70->m_2C[j], 0);
         }
         func_80053BF8(o, (Zone33 **)o->m_C70->m_28, o->m_C70->m_18);
         for (j = 0; j < o->m_C70->m_18; j++) {
-            func_8008A70C(&((Snd33 *)&D_800CAFB8)[i], o->m_C70->m_28[j], 1);
+            WorldViewAddSector(&((Snd33 *)&D_800CAFB8)[i], o->m_C70->m_28[j], 1);
         }
         SetSp(sp2);
-        func_8008A250(&((Snd33 *)&D_800CAFB8)[i]);
+        WorldViewDraw(&((Snd33 *)&D_800CAFB8)[i]);
     }
     if ((f >> 1) & 1) {
         Vector3 v;

@@ -371,6 +371,29 @@ TrackCamNearest = 0x8008C678; // type:func
 gTrackCamLensFrom = 0x800CBDC8;
 gTrackCamLens = 0x800CBDCA;
 gTrackCamFrames = 0x800CBDD0;
+// The camera's easing: last frame's eye and its move, the cubic's terms
+// (Cubic t^3 + Quad t^2 + Linear t + Start, t in frames) and the eye
+gTrackCamLastX = 0x800CBDD8;
+gTrackCamLastY = 0x800CBDDC;
+gTrackCamLastZ = 0x800CBDE0;
+gTrackCamMoveX = 0x800CBDF8;
+gTrackCamMoveY = 0x800CBDFC;
+gTrackCamMoveZ = 0x800CBE00;
+gTrackCamCubicX = 0x800CBE08;
+gTrackCamCubicY = 0x800CBE0C;
+gTrackCamCubicZ = 0x800CBE10;
+gTrackCamQuadX = 0x800CBE18;
+gTrackCamQuadY = 0x800CBE1C;
+gTrackCamQuadZ = 0x800CBE20;
+gTrackCamLinearX = 0x800CBE28;
+gTrackCamLinearY = 0x800CBE2C;
+gTrackCamLinearZ = 0x800CBE30;
+gTrackCamStartX = 0x800CBE38;
+gTrackCamStartY = 0x800CBE3C;
+gTrackCamStartZ = 0x800CBE40;
+gTrackCamEyeX = 0x800CBE48;
+gTrackCamEyeY = 0x800CBE4C;
+gTrackCamEyeZ = 0x800CBE50;
 
 // The math library (chunks 67-68, include/langimg/vecmath.h): 64-bit
 // division and square roots, matrices (rotations, inverses, products through
@@ -1941,6 +1964,47 @@ WorkBufAlloc = 0x80086F20; // type:func
 PictureRgb24To15 = 0x80086F64; // type:func
 PictureShow = 0x80087468; // type:func
 gTexts = 0x800C8C0C;
+
+// The world's views (chunks 60b-61): each player's view of the ground's sectors
+// (world.h's WorldSector m_08), their faces made into packets once and kept two
+// frames, drawn by four hand-written drawers (FT3, FT4, GT3, GT4); the pools it
+// keeps them in (PiecePool, IdTable, NodePool). Plain names: no class is known.
+PiecePoolInit = 0x80089950; // type:func
+PiecePoolDelete = 0x80089980; // type:func
+PiecePoolAlloc = 0x800899C4; // type:func
+PiecePoolFree = 0x80089A3C; // type:func
+PiecePoolReset = 0x80089AA4; // type:func
+IdTableInit = 0x80089AF8; // type:func
+IdTableDelete = 0x80089B28; // type:func
+IdTableAlloc = 0x80089B6C; // type:func
+IdTableFree = 0x80089BF8; // type:func
+IdTableReset = 0x80089C7C; // type:func
+IdTableRef = 0x80089CF4; // type:func
+IdTableRelease = 0x80089E24; // type:func
+NodePoolInit = 0x80089EE8; // type:func
+NodePoolDelete = 0x80089F18; // type:func
+NodePoolAlloc = 0x80089F5C; // type:func
+NodePoolFree = 0x80089FB4; // type:func
+NodePoolReset = 0x8008A01C; // type:func
+WorldViewInit = 0x8008A06C; // type:func
+WorldViewDelete = 0x8008A0C0; // type:func
+WorldViewSetup = 0x8008A134; // type:func
+WorldViewFree = 0x8008A1D0; // type:func
+WorldViewBeginFrame = 0x8008A220; // type:func
+WorldViewDraw = 0x8008A250; // type:func
+NodeListAddChain = 0x8008A4E4; // type:func
+WorldViewReleaseOld = 0x8008A518; // type:func
+WorldViewAddSector = 0x8008A70C; // type:func
+WorldViewMakePackets = 0x8008A91C; // type:func
+WorldViewBuildPending = 0x8008AF5C; // type:func
+WorldViewPlacePoints = 0x8008B000; // type:func
+WorldViewProject = 0x8008B168; // type:func
+WorldViewDrawGT3 = 0x8008B208; // type:func
+WorldViewDrawGT4 = 0x8008B364; // type:func
+WorldViewDrawFT3 = 0x8008B500; // type:func
+WorldViewDrawFT4 = 0x8008B65C; // type:func
+WorldViewDrawSectors = 0x8008B7F8; // type:func
+WorldViewStaticInit = 0x8008C78C; // type:func
 
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),

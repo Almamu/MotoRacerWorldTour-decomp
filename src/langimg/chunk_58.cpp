@@ -8,6 +8,8 @@
 #include "gte.h"
 #include "mulshift.h"
 #include "langimg/vecmath.h"
+
+extern "C" void *malloc(unsigned int n);
 #include "langimg/timer.h"
 #include "langimg/mr3.h"
 #include "langimg/motobase.h"
@@ -1223,7 +1225,6 @@ void *memset(void *p, int c, size_t n);
 extern short gTanTable[];
 long ratan2(long y, long x);
 int func_80089354(ScreenList *m, int a);
-void *malloc(unsigned int n);
 }
 
 /* The first entry that can be chosen, from the end or the start. The

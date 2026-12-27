@@ -4,6 +4,8 @@
 #include "langimg/frame.h"
 #include "langimg/loading.h"
 
+extern "C" void *memset(void *p, int c, size_t n);
+
 // An icon's image: its corners in its page, and the page
 struct Img55 {
     u8 m_00, m_01;

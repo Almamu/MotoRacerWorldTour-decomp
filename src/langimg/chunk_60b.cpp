@@ -9,8 +9,8 @@
 #include "langimg/mr3.h"
 #include "langimg/vecmath.h"
 
-/* The views: chunk_60's tail (from func_80089950), the old chunk_60b and chunk_60c. The first
- * object of a file that chunk_61 and chunk_61b (to its static initializer, func_8008C78C) end,
+/* The views: chunk_60's tail (from PiecePoolInit), the old chunk_60b and chunk_60c. The first
+ * object of a file that chunk_61 and chunk_61b (to its static initializer, WorldViewStaticInit) end,
  * which need flags of their own (docs/source_files.md); its data, the colours first, starts the
  * file's (docs/matching/issue-61-langimg-chunk60.md). */
 
@@ -129,7 +129,7 @@ struct Model60 {
     u8 m_17;
     u8 *m_18;
 };
-// A pooled item (0x68 bytes, func_80089F5C's), linked in its pool's list
+// A pooled item (0x68 bytes, NodePoolAlloc's), linked in its pool's list
 struct Node68 {
     Node68 *m_00; // the newer
     Node68 *m_04; // the older
@@ -152,7 +152,7 @@ struct Spr60 {
     short m_06;
     Node68 *m_08[2]; // per holder
 };
-// What func_8008A70C is given: the entry's index at 0xA
+// What WorldViewAddSector is given: the entry's index at 0xA
 struct Want60 {
     u8 m_00[0xA];
     short m_0A;
@@ -171,41 +171,42 @@ struct Hold60 {
 };
 
 void __builtin_delete(void *p);
-void func_80089A3C(void *p);
-void func_80089BF8(void *p);
-void func_80089FB4(void *p);
+void *__builtin_vec_new(unsigned int n);
+void PiecePoolFree(void *p);
+void IdTableFree(void *p);
+void NodePoolFree(void *p);
 
-void *func_80089950(void *p);
-void func_80089980(void *p, int flags);
-void *func_80089AF8(void *p);
-void func_80089B28(void *p, int flags);
-void *func_80089EE8(void *p);
-void func_80089F18(void *p, int flags);
-void func_8008A01C(Pool60 *p);
-void func_8008A70C(struct Hold60 *h, Want60 *w);
-void func_8008A1D0(Hold60 *h);
-void func_8008A220(Cnt60 *c);
-void func_8008A518(Cnt60 *o);
-void func_8008A4E4(List60 *l, Node60 *n);
+void *PiecePoolInit(void *p);
+void PiecePoolDelete(void *p, int flags);
+void *IdTableInit(void *p);
+void IdTableDelete(void *p, int flags);
+void *NodePoolInit(void *p);
+void NodePoolDelete(void *p, int flags);
+void NodePoolReset(Pool60 *p);
+void WorldViewAddSector(struct Hold60 *h, Want60 *w);
+void WorldViewFree(Hold60 *h);
+void WorldViewBeginFrame(Cnt60 *c);
+void WorldViewReleaseOld(Cnt60 *o);
+void NodeListAddChain(List60 *l, Node60 *n);
 void *func_800B5990(int n, int size);
 void *memset(void *p, int c, size_t n);
 extern int gPacketNext_far; // gPacketNext by its second name, not one of the small globals
 SECOND_NAME("gPacketNext_far", "gPacketNext");
 
-void func_80089AA4(Pieces60 *o);
-Hold60 *func_8008A06C(Hold60 *h);
-void func_80089F5C(Pool60 *p, int n);
-void func_800899C4(Pieces60 *o, int n, int size);
-void func_80089C7C(Ids60 *o);
-void func_8008A0C0(Hold60 *h, int flags);
+void PiecePoolReset(Pieces60 *o);
+Hold60 *WorldViewInit(Hold60 *h);
+void NodePoolAlloc(Pool60 *p, int n);
+void PiecePoolAlloc(Pieces60 *o, int n, int size);
+void IdTableReset(Ids60 *o);
+void WorldViewDelete(Hold60 *h, int flags);
 void __builtin_vec_delete(void *p);
-void func_8008A91C(Cnt60 *o, Ent60 *e, struct Face60 *f, int b);
+void WorldViewMakePackets(Cnt60 *o, Ent60 *e, struct Face60 *f, int b);
 
-void func_80089B6C(Ids60 *o, int n, int m, int a, int x);
-void func_8008A134(Hold60 *h, int a, int b, int c, int e, int f, Cfg60 *g, int k, int l);
-void func_8008AF5C(Cnt60 *o);
-void func_80089E24(Ids60 *o, int i);
-T36 *func_80089CF4(Ids60 *o, int i);
+void IdTableAlloc(Ids60 *o, int n, int m, int a, int x);
+void WorldViewSetup(Hold60 *h, int a, int b, int c, int e, int f, Cfg60 *g, int k, int l);
+void WorldViewBuildPending(Cnt60 *o);
+void IdTableRelease(Ids60 *o, int i);
+T36 *IdTableRef(Ids60 *o, int i);
 }
 // Four colours nothing reads, and the author's name
 int D_800C8D0C[4] = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
@@ -214,20 +215,20 @@ char *D_800C8D28 = "C.LOISEL";
 int D_800C8D2C = 858;
 s8 D_800C8D30 = 3;
 s8 D_800C8D31 = 3;
-void *func_80089950(void *p) {
+void *PiecePoolInit(void *p) {
     memset(p, 0, 0x10);
     return p;
 }
 
-void func_80089980(void *p, int flags) {
-    func_80089A3C(p);
+void PiecePoolDelete(void *p, int flags) {
+    PiecePoolFree(p);
     if (flags & 1) {
         __builtin_delete(p);
     }
 }
 
 /* n items of size bytes (n up to 0x7FFF). */
-void func_800899C4(Pieces60 *o, int n, int size) {
+void PiecePoolAlloc(Pieces60 *o, int n, int size) {
     if (n > 0x7FFF) {
         n = 0x7FFF;
     }
@@ -238,10 +239,10 @@ void func_800899C4(Pieces60 *o, int n, int size) {
     o->m_n = n;
     o->m_items = (u8 *)func_800B5990(n, size);
     o->m_free = (u8 **)func_800B5990(n, 4);
-    func_80089AA4(o);
+    PiecePoolReset(o);
 }
 
-void func_80089A3C(void *p) {
+void PiecePoolFree(void *p) {
     Pieces60 *o = (Pieces60 *)p;
 
     if (o->m_items) {
@@ -256,7 +257,7 @@ void func_80089A3C(void *p) {
 }
 
 /* Every item free. */
-void func_80089AA4(Pieces60 *o) {
+void PiecePoolReset(Pieces60 *o) {
     u8 *e = o->m_items;
     int i;
 
@@ -267,19 +268,19 @@ void func_80089AA4(Pieces60 *o) {
     }
 }
 
-void *func_80089AF8(void *p) {
+void *IdTableInit(void *p) {
     memset(p, 0, 0x20);
     return p;
 }
 
-void func_80089B28(void *p, int flags) {
-    func_80089BF8(p);
+void IdTableDelete(void *p, int flags) {
+    IdTableFree(p);
     if (flags & 1) {
         __builtin_delete(p);
     }
 }
 
-void func_80089B6C(Ids60 *o, int n, int m, int a, int x) {
+void IdTableAlloc(Ids60 *o, int n, int m, int a, int x) {
     o->m_04 = (Desc60 *)a;
     o->m_18 = n;
     o->m_1C = m;
@@ -287,10 +288,10 @@ void func_80089B6C(Ids60 *o, int n, int m, int a, int x) {
     o->m_08 = (Ref60 *)__builtin_vec_new(m * sizeof(Ref60));
     o->m_14 = (short *)__builtin_vec_new(n * sizeof(short));
     o->m_items = new T36[n];
-    func_80089C7C(o);
+    IdTableReset(o);
 }
 
-void func_80089BF8(void *p) {
+void IdTableFree(void *p) {
     Ids60 *o = (Ids60 *)p;
 
     if (o->m_08) {
@@ -308,7 +309,7 @@ void func_80089BF8(void *p) {
     memset(o, 0, 0x20);
 }
 
-void func_80089C7C(Ids60 *o) {
+void IdTableReset(Ids60 *o) {
     int i;
 
     o->m_10 = 0;
@@ -325,7 +326,7 @@ void func_80089C7C(Ids60 *o) {
  * address is summed as an int, the index first (as a pointer sum the
  * array's address came first), and the item's address is summed again
  * for the return, after the stores. */
-T36 *func_80089CF4(Ids60 *o, int i) {
+T36 *IdTableRef(Ids60 *o, int i) {
     Ref60 *r = (Ref60 *)(i * 4 + (int)o->m_08);
     T36 *t;
     int k;
@@ -353,7 +354,7 @@ T36 *func_80089CF4(Ids60 *o, int i) {
 }
 
 /* An id released: its item unlinked and its index free again. */
-void func_80089E24(Ids60 *o, int i) {
+void IdTableRelease(Ids60 *o, int i) {
     o->m_08[i].m_n--;
     if (!o->m_08[i].m_n) {
         T36 *t = &o->m_items[o->m_08[i].m_item];
@@ -370,26 +371,26 @@ void func_80089E24(Ids60 *o, int i) {
     }
 }
 
-void *func_80089EE8(void *p) {
+void *NodePoolInit(void *p) {
     memset(p, 0, 0x10);
     return p;
 }
 
-void func_80089F18(void *p, int flags) {
-    func_80089FB4(p);
+void NodePoolDelete(void *p, int flags) {
+    NodePoolFree(p);
     if (flags & 1) {
         __builtin_delete(p);
     }
 }
 
-void func_80089F5C(Pool60 *p, int n) {
+void NodePoolAlloc(Pool60 *p, int n) {
     p->m_0E = n;
     p->m_items = (u8 *)func_800B5990(n, 0x68);
     p->m_free = (u8 **)func_800B5990(n, 4);
-    func_8008A01C(p);
+    NodePoolReset(p);
 }
 
-void func_80089FB4(void *q) {
+void NodePoolFree(void *q) {
     Pool60 *p = (Pool60 *)q;
 
     if (p->m_items) {
@@ -404,7 +405,7 @@ void func_80089FB4(void *q) {
 }
 
 /* Every item free. */
-void func_8008A01C(Pool60 *p) {
+void NodePoolReset(Pool60 *p) {
     u8 *e = p->m_items;
     int i;
 
@@ -416,44 +417,44 @@ void func_8008A01C(Pool60 *p) {
     }
 }
 
-Hold60 *func_8008A06C(Hold60 *h) {
-    func_80089AF8(h->m_0C);
-    func_80089EE8(h->m_2C);
-    func_80089950(h->m_3C);
-    func_80089950(h->m_4C);
+Hold60 *WorldViewInit(Hold60 *h) {
+    IdTableInit(h->m_0C);
+    NodePoolInit(h->m_2C);
+    PiecePoolInit(h->m_3C);
+    PiecePoolInit(h->m_4C);
     memset(h, 0, 0x74);
     return h;
 }
 
-void func_8008A0C0(Hold60 *h, int flags) {
-    func_8008A1D0(h);
-    func_80089980(h->m_4C, 2);
-    func_80089980(h->m_3C, 2);
-    func_80089F18(h->m_2C, 2);
-    func_80089B28(h->m_0C, 2);
+void WorldViewDelete(Hold60 *h, int flags) {
+    WorldViewFree(h);
+    PiecePoolDelete(h->m_4C, 2);
+    PiecePoolDelete(h->m_3C, 2);
+    NodePoolDelete(h->m_2C, 2);
+    IdTableDelete(h->m_0C, 2);
     if (flags & 1) {
         __builtin_delete(h);
     }
 }
 
-void func_8008A134(Hold60 *h, int a, int b, int c, int e, int f, Cfg60 *g, int k, int l) {
+void WorldViewSetup(Hold60 *h, int a, int b, int c, int e, int f, Cfg60 *g, int k, int l) {
     h->m_00 = l;
     h->m_04 = g;
-    func_80089B6C((Ids60 *)h->m_0C, b < a ? b : a, a, k, g->m_18);
-    func_80089F5C((Pool60 *)h->m_2C, b);
-    func_800899C4((Pieces60 *)h->m_3C, c, 0x38);
-    func_800899C4((Pieces60 *)h->m_4C, e, 0x44);
+    IdTableAlloc((Ids60 *)h->m_0C, b < a ? b : a, a, k, g->m_18);
+    NodePoolAlloc((Pool60 *)h->m_2C, b);
+    PiecePoolAlloc((Pieces60 *)h->m_3C, c, 0x38);
+    PiecePoolAlloc((Pieces60 *)h->m_4C, e, 0x44);
 }
 
-void func_8008A1D0(Hold60 *h) {
-    func_80089BF8(h->m_0C);
-    func_80089FB4(h->m_2C);
-    func_80089A3C(h->m_3C);
-    func_80089A3C(h->m_4C);
+void WorldViewFree(Hold60 *h) {
+    IdTableFree(h->m_0C);
+    NodePoolFree(h->m_2C);
+    PiecePoolFree(h->m_3C);
+    PiecePoolFree(h->m_4C);
     memset(h, 0, 0x74);
 }
 
-void func_8008A220(Cnt60 *c) {
+void WorldViewBeginFrame(Cnt60 *c) {
     c->m_5C[0] = 0;
     c->m_5C[1] = 0;
     c->m_5C[2] = 0;
@@ -466,7 +467,7 @@ void func_8008A220(Cnt60 *c) {
 }
 
 extern "C" {
-// A view as func_8008A250 lays it out: its rectangles' corners, the sizes
+// A view as WorldViewDraw lays it out: its rectangles' corners, the sizes
 // derived from them and their maxima
 struct Win60 {
     u8 m_00[0x38];
@@ -490,13 +491,13 @@ struct Win60 {
 extern int D_800C8D2C;
 extern s8 D_800C8D30;
 extern s8 D_800C8D31;
-void func_8008B7F8(Win60 *o);
-void func_8008B000(struct Grp60 *o);
-void func_8008A250(Win60 *o);
+void WorldViewDrawSectors(Win60 *o);
+void WorldViewPlacePoints(struct Grp60 *o);
+void WorldViewDraw(Win60 *o);
 }
 
 /* A view drawn: the GTE's far colour and depth cueing cleared around its
- * parts (chunk_61's func_8008B7F8 last), then its sizes brought up to date,
+ * parts (chunk_61's WorldViewDrawSectors last), then its sizes brought up to date,
  * and the size its far plane needs from the largest of them and the race's
  * two distances. The last maximum is taken in the quotient's variable (u)
  * against a copy of the first (k = s), and the copy kept with a dead
@@ -506,7 +507,7 @@ void func_8008A250(Win60 *o);
  * quotient in $a1). The zeros for the GTE are constant operands: the
  * reload register, set after the argument's copy as the original's (with
  * a register variable set to 0 it came first). */
-void func_8008A250(Win60 *o) {
+void WorldViewDraw(Win60 *o) {
     int d;
     int a, b, c;
     int k, s, t;
@@ -514,10 +515,10 @@ void func_8008A250(Win60 *o) {
     int e, f;
 
     __asm__ volatile("ctc2 %0, $21\n\tctc2 %0, $22\n\tctc2 %0, $23" : : "r"(0));
-    func_8008A518((Cnt60 *)o);
-    func_8008AF5C((Cnt60 *)o);
-    func_8008B000((struct Grp60 *)o);
-    func_8008B7F8(o);
+    WorldViewReleaseOld((Cnt60 *)o);
+    WorldViewBuildPending((Cnt60 *)o);
+    WorldViewPlacePoints((struct Grp60 *)o);
+    WorldViewDrawSectors(o);
     __asm__ volatile("ctc2 %0, $27\n\tctc2 %0, $28" : : "r"(0));
     o->m_5E = (o->m_40 - o->m_3E) / 2;
     d = o->m_40 - o->m_3E;
@@ -570,7 +571,7 @@ void func_8008A250(Win60 *o) {
 }
 
 /* A chain of nodes added, unlinked. */
-void func_8008A4E4(List60 *l, Node60 *n) {
+void NodeListAddChain(List60 *l, Node60 *n) {
     int i = l->m_n;
 
     do {
@@ -587,7 +588,7 @@ void func_8008A4E4(List60 *l, Node60 *n) {
 
 /* The entries past their frame released: their nodes given back for this
  * parity, and those two frames old freed. */
-void func_8008A518(Cnt60 *o) {
+void WorldViewReleaseOld(Cnt60 *o) {
     int frame = o->m_08;
     Ent60 *e = o->m_2C;
     int par = frame & 1;
@@ -607,19 +608,19 @@ void func_8008A518(Cnt60 *o) {
             f &= 1;
             if (e->m_frame != frame || f) {
                 if (e->m_0C[par]) {
-                    func_8008A4E4((List60 *)o->m_3C, e->m_0C[par]);
+                    NodeListAddChain((List60 *)o->m_3C, e->m_0C[par]);
                     e->m_0C[par] = 0;
                 }
                 if (e->m_14[par]) {
-                    func_8008A4E4((List60 *)o->m_3C, e->m_14[par]);
+                    NodeListAddChain((List60 *)o->m_3C, e->m_14[par]);
                     e->m_14[par] = 0;
                 }
                 if (e->m_1C[par]) {
-                    func_8008A4E4((List60 *)o->m_4C, e->m_1C[par]);
+                    NodeListAddChain((List60 *)o->m_4C, e->m_1C[par]);
                     e->m_1C[par] = 0;
                 }
                 if (e->m_24[par]) {
-                    func_8008A4E4((List60 *)o->m_4C, e->m_24[par]);
+                    NodeListAddChain((List60 *)o->m_4C, e->m_24[par]);
                     e->m_24[par] = 0;
                 }
                 e->m_done[par] = 0;
@@ -632,7 +633,7 @@ void func_8008A518(Cnt60 *o) {
                 Pool60 *p;
 
                 *e->m_3C = 0;
-                func_80089E24((Ids60 *)o->m_0C, e->m_40);
+                IdTableRelease((Ids60 *)o->m_0C, e->m_40);
                 p = &o->m_pool;
                 if (e->m_next) {
                     e->m_next->m_prev = e->m_prev;
@@ -649,12 +650,12 @@ void func_8008A518(Cnt60 *o) {
     }
 }
 
-/* chunk_60's func_8008A70C (docs/matching/issue-61-langimg-chunk60.md). */
+/* chunk_60's WorldViewAddSector (docs/matching/issue-61-langimg-chunk60.md). */
 
 extern "C" {
 
 struct Ids60;
-void func_8008A70C(Hold60 *h, Want60 *w);
+void WorldViewAddSector(Hold60 *h, Want60 *w);
 }
 
 // An item taken from the pool and put at the head of its list, or 0
@@ -678,7 +679,7 @@ static inline Node68 *Take60(Pool60 *p) {
 // game's table, then its frame set. Global CSE's PRE copies the test's load
 // of h->m_00 for the last read; the second CSE pass (after loop) takes that
 // copy out again.
-void func_8008A70C(Hold60 *h, Want60 *w) {
+void WorldViewAddSector(Hold60 *h, Want60 *w) {
     if (gRace && w) {
         Model60 *m = h->m_04->m_28;
         World *b = gRace->m_world;
@@ -720,7 +721,7 @@ void func_8008A70C(Hold60 *h, Want60 *w) {
             } else {
                 n->m_38 = frames + e->m_00 * 8;
             }
-            n->m_08 = func_80089CF4((Ids60 *)h->m_0C, e->m_02);
+            n->m_08 = IdTableRef((Ids60 *)h->m_0C, e->m_02);
             n->m_40 = e->m_02;
             n->m_3C = &e->m_08[h->m_00];
         }
@@ -728,7 +729,7 @@ void func_8008A70C(Hold60 *h, Want60 *w) {
     }
 }
 
-/* chunk_60 from func_8008A91C on, cut after func_8008A70C (chunk_60b)
+/* chunk_60 from WorldViewMakePackets on, cut after WorldViewAddSector (chunk_60b)
  * (docs/matching/issue-61-langimg-chunk60.md). */
 
 extern "C" {
@@ -789,7 +790,7 @@ static inline Prim60 *Take60(List60 *l) {
  * (or the colours' pointer), as the original orders it. In every case the
  * code is or-ed into the first colour as a statement of its own (c0 |=
  * code << 24), in the shaded ones right after c[0]'s read (Group 5ad). */
-void func_8008A91C(Cnt60 *o, Ent60 *e, Face60 *f, int n) {
+void WorldViewMakePackets(Cnt60 *o, Ent60 *e, Face60 *f, int n) {
     Prim60 *h0 = 0, *h1 = 0, *h2 = 0, *h3 = 0;
     Prim60 *t0 = 0, *t1 = 0, *t2 = 0, *t3 = 0;
     int full;
@@ -1054,13 +1055,13 @@ done:
 }
 
 /* The entries of this frame not done yet for its parity, done. */
-void func_8008AF5C(Cnt60 *o) {
+void WorldViewBuildPending(Cnt60 *o) {
     int par = o->m_08 & 1;
     Ent60 *p = o->m_2C;
 
     while (p) {
         if (p->m_frame == o->m_08 && !p->m_done[par]) {
-            func_8008A91C(o, p, (Face60 *)p->m_38, p->m_35);
+            WorldViewMakePackets(o, p, (Face60 *)p->m_38, p->m_35);
             p->m_done[par] = 1;
         }
         p = p->m_next;
@@ -1081,7 +1082,7 @@ struct Grp60 {
     u8 m_00[0x1C];
     Pt60 *m_1C;
 };
-void func_8008B000(Grp60 *o);
+void WorldViewPlacePoints(Grp60 *o);
 }
 
 // The rotation times IR, unscaled, and times V0, scaled by 12 bits
@@ -1148,7 +1149,7 @@ static inline void Rot60(Vector3 *v, Vector3 *d) {
 
 /* Each point of the group placed in the camera's view: its offset from the
  * camera, in 1/32, rotated by the GTE's rotation. */
-void func_8008B000(Grp60 *o) {
+void WorldViewPlacePoints(Grp60 *o) {
     Pt60 *s;
     Vector3 u;
     Vector3 t;
@@ -1162,13 +1163,13 @@ void func_8008B000(Grp60 *o) {
 }
 
 #define GTE_RTPS_B60() __asm__ volatile(".word 0x4A180001")
-extern "C" void func_8008B168(int *pts, short *idx, int n);
+extern "C" void WorldViewProject(int *pts, short *idx, int n);
 
 /* A strip's points projected into the scratchpad: for each index, the point's
  * screen position and depth, 8 bytes apart from 0x1F800000. The loop is entered
  * at its projection (the goto): each pass stores the last point's results and
  * loads the next one while the GTE works, as the original does. */
-void func_8008B168(int *pts, short *idx, int n) {
+void WorldViewProject(int *pts, short *idx, int n) {
     int *q;
     int *p;
     int i, x, y;

@@ -89,6 +89,9 @@ int bcmp(const void *a, const void *b, int n);
 int EnterCriticalSection(void);
 void ExitCriticalSection(void);
 void *InterruptCallback(int irq, void (*f)());
+/* The callback as the game's handlers are declared (void, no arguments) */
+long OpenEvent(unsigned long desc, long spec, long mode, void (*func)());
+long EnableEvent(long event);
 
 /* libetc */
 int VSync(int mode);
@@ -128,6 +131,7 @@ void StFreeRing(u_long *base);
 DISPENV *PutDispEnv(DISPENV *env);
 DRAWENV *PutDrawEnv(DRAWENV *env);
 int DrawSync(int mode);
+void DrawOTag(u_long *p);
 int DrawSyncCallback(void (*f)());
 int ClearImage(RECT *rect, u_char r, u_char g, u_char b);
 int MoveImage(RECT *rect, int x, int y);
