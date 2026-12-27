@@ -120,7 +120,7 @@ struct RaceEntry {
     void **m_3E0; // the rider's tracks (AnimTrack *s)
     void *m_3E4;  // a text shown (chunk_38's Text39)
     int m_3E8;    // bits waiting (chunk_38)
-    int m_3EC;    // 0x3EC-0x52F: the rider's state (chunk_08's RiderState), from its first word
+    int m_3EC;    // 0x3EC-0x52F: the rider's state (rider.h's RiderState), from its first word
     u8 m_3F0[4];
     int m_3F4;
     u8 m_3F8[0x102];

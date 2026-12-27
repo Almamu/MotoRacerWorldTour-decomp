@@ -20,6 +20,10 @@
 #include "langimg/faceanim.h"
 #include "langimg/cockpit.h"
 #include "input.h"
+#include "langimg/rider.h"
+
+// An entry's rider state (race.h types its first word, m_3EC)
+#define RIDER38(o) ((RiderState *)&(o)->m_3EC)
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-39-langimg-chunk38.md). */
@@ -1322,7 +1326,6 @@ short D_800C6FD8[218] = {
 };
 extern int D_800C6FD8_s asm("D_800C6FD8");
 void func_80073E54(int a, RaceEntry *b, Track *c);
-void RiderReset(int *p);
 void func_80081F28(void *c, Vector3 *v);
 void func_80060340(int *st, CModuleMr3 *o, int *i);
 void func_800604D0(int *st, CModuleMr3 *o, int *i);
@@ -1355,15 +1358,11 @@ extern s8 D_800C75F7;
 extern Trick39 D_800C72C0[];
 extern char D_800C7638[];
 void func_80060980(RaceEntry *o, u8 *p);
-void func_80022CCC(int *p, int v);
 void func_80083D40(void *h, int i, int k);
 void func_80083E14(void *h, int i, int a, int t, int v);
 int SfxPlay(int id, int a);
 Text39 *HudListAddText(void *c, int a, char *s, int d, int e, int f, int g);
 int sprintf(char *d, const char *f, ...);
-void RiderAnimFromInput(int *p, RaceEntry *o, u8 *a);
-void RiderAnimHold(int *p, RaceEntry *o, u8 *a);
-void RiderAnimRide(int *p, RaceEntry *o, u8 *a, int f);
 }
 
 void func_8005F464(Ent39 *e) {
@@ -2042,12 +2041,12 @@ void func_80060980(RaceEntry *o, u8 *p) {
     o->m_3DC = 0;
     if (now - o->m_530 < 250) {
         if (o->m_534) {
-            func_80022CCC(&o->m_3EC, 0x320);
+            func_80022CCC(RIDER38(o), 0x320);
         } else {
-            func_80022CCC(&o->m_3EC, -0x320);
+            func_80022CCC(RIDER38(o), -0x320);
         }
     } else {
-        func_80022CCC(&o->m_3EC, 0);
+        func_80022CCC(RIDER38(o), 0);
     }
     show = 0;
     still = o->m_bike->m_158;
@@ -2254,9 +2253,9 @@ void func_80060980(RaceEntry *o, u8 *p) {
                 int k = ((Mode39 *)o->m_2C)->m_3EC;
 
                 if ((u32)(k - 5) < 2) {
-                    RiderAnimFromInput(&o->m_3EC, o, p);
+                    RiderAnimFromInput(RIDER38(o), o, (Pose *)p);
                 } else {
-                    RiderAnimRide(&o->m_3EC, o, p, k != 1);
+                    RiderAnimRide(RIDER38(o), o, (Pose *)p, k != 1);
                 }
                 if (!o->m_187) {
                     o->m_3DC = 0xF;
@@ -2271,9 +2270,9 @@ void func_80060980(RaceEntry *o, u8 *p) {
             int k = ((Mode39 *)o->m_2C)->m_3EC;
 
             if ((u32)(k - 5) < 2) {
-                RiderAnimHold(&o->m_3EC, o, p);
+                RiderAnimHold(RIDER38(o), o, (Pose *)p);
             } else {
-                RiderAnimRide(&o->m_3EC, o, p, k == 2);
+                RiderAnimRide(RIDER38(o), o, (Pose *)p, k == 2);
                 if (!o->m_187) {
                     o->m_3DC = 0xF;
                 }
@@ -2324,7 +2323,7 @@ void func_80061284(RaceEntry *o) {
     if (o->m_31C) {
         CockpitReset((Cockpit *)o->m_31C, o);
     }
-    RiderReset(&o->m_3EC);
+    RiderReset(RIDER38(o));
     o->m_3F4 = 0;
     o->m_187 = 0;
     o->m_188 = 0;
