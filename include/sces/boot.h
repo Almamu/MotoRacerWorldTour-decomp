@@ -21,6 +21,16 @@ public:
     void Set(int a, int b);
 };
 
+/* A BS picture past its magic (the game's picture.h has the same): its
+ * size, then its bitstream, or "MCOL" and a table of the 16-pixel strips'
+ * bitstreams */
+struct BsPicture {
+    u8 unk0[4];
+    u16 width;
+    u16 height;
+    u32 data[1];
+};
+
 /* MR3.DAT, the archive (docs/formats/mr3dat.md) */
 struct ArchiveEntry {
     u32 crc;  /* of the stored data */
@@ -96,7 +106,7 @@ void LanguageRight(int *key, Choice *choice);
 void LanguageLeft(int *key, Choice *choice);
 void LanguageSelect(int *key, Choice *choice);
 /* A BS picture decoded with the MDEC into VRAM at x, y, buf its scratch */
-int PictureShow(CPair *buf, void *image, int mode, int x, int y);
+int PictureShow(CPair *buf, BsPicture *pic, int mode, int x, int y);
 int MoviePlay(int a, void *movie, int c, int d); /* plays a movie (movie.h) */
 
 /* src/sces/resources.c: the language choice's sound bank (a VAB's header
