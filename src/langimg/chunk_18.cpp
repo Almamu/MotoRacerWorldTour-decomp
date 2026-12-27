@@ -896,10 +896,13 @@ void VecDivToV(Vector3 *d, Vector3 *s, int k) __asm__("VecDivTo");
 // m_114's translation set through SetT18. Left: the else branch's spilled copy of sp (CSE follows
 // the jumps to the else and replaces sp2 by sp; the original's is stored at 0x78 and loaded at
 // each of its four calls), which moves the fall's first set out of the first branch's delay slot.
+// Group D77 (67 -> 58 aligned): &e passed to Aim18 as a constant, m_148 through one pointer pn,
+// and the turn's copy into &o->m_D4.
 void func_80036964(Shape18 *o) {
     Vector3 *sp = &o->m_D4;
     Vector3 *sp2 = sp;
     Vector3 *p20;
+    Vector3 *pn;
     int hit;
 
     o->m_171 = 0;
@@ -955,19 +958,22 @@ void func_80036964(Shape18 *o) {
             pm = &m;
         }
         hit = 0;
-        // sp+0x20 again: CSE keeps p20 in $s3 from the fall (group D74)
-        p20 = &e;
-        Aim18(o, &pos, p20, &a, &u, &b, &c, &d, r, pm, &o->m_E8);
+        // &e as a constant, so the inline's field stores fold to 0x24($sp).., while CSE gives its
+        // calls p20's $s3, still holding sp+0x20 from the fall (groups D74, D77)
+        Aim18(o, &pos, &e, &a, &u, &b, &c, &d, r, pm, &o->m_E8);
     }
     Vector3 last = pos;
     VecCopyL18(&o->m_15C, &pos);
     {
         int r = CollPosMove(&o->m_134, &pos);
+        // One pointer for &o->m_148 from here to the hit block, set before the test (the original's
+        // is in the bne's delay slot, common to both arms) (group D77)
+        pn = &o->m_148;
 
         if (r == -1) {
-            int h = CollFaceHeight(o->m_134.m_00, &pos, &o->m_148) + 0x333;
+            int h = CollFaceHeight(o->m_134.m_00, &pos, pn) + 0x333;
 
-            VecShr(&o->m_148, 12);
+            VecShr(pn, 12);
             if (pos.vy < h) {
                 pos.vy = h;
                 hit = 2;
@@ -975,7 +981,7 @@ void func_80036964(Shape18 *o) {
         } else {
             hit = 1;
             do {
-                func_80096E28((char *)o->m_134.m_00 + (r * 4 + 0x1C), &o->m_148, 14);
+                func_80096E28((char *)o->m_134.m_00 + (r * 4 + 0x1C), pn, 14);
             } while (0);
         }
     }
@@ -985,7 +991,7 @@ void func_80036964(Shape18 *o) {
 
         d = last;
         VecSub(&d, &pos);
-        l = VecDotFix(&d, &o->m_148) - 10;
+        l = VecDotFix(&d, pn) - 10;
         n = o->m_148;
         VecMul(&n, l >> 2);
         VecShr(&n, 14);
@@ -996,8 +1002,10 @@ void func_80036964(Shape18 *o) {
         VecAdd(&pos, &d);
         VecSubTo(&e, &pos, &last);
         VecAdd(&o->m_E8, &e);
-        l = VecDotFix(sp, &o->m_148);
-        n = o->m_148;
+        l = VecDotFix(sp, pn);
+        // Field by field through pn: the first load folds to 0x148($s6), the others stay 0x4($s1).., as
+        // the original's (group D77)
+        VecCopyL18(&n, pn);
         VecMul(&n, l >> 2);
         VecShr(&n, 14);
         if ((u8)(o->m_16C - 4) < 2) {
@@ -1027,7 +1035,8 @@ void func_80036964(Shape18 *o) {
                 {
                     Vector3 *pb = &b;
 
-                    VecCopyL18(sp, pb);
+                    // &o->m_D4, not sp: the first store folds to 0xD4($s6), as the original's (group D77)
+                    VecCopyL18(&o->m_D4, pb);
                 }
             }
             if (hit == 1 && o->m_168 && ABS18(o->m_D4.vx) > 3000 && ABS18(o->m_D4.vz) > 3000 &&
