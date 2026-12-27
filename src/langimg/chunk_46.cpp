@@ -967,7 +967,7 @@ void BikeSoundsUpdate(BikeSounds *e, RaceEntry *b) {
         m->m_5E = 0;
     }
     gSndWorld.m_1CF8 = 0x48E;
-    func_80014530(&gSndWorld, &b->m_crash.m_E8, &b->m_crash.m_D4);
+    func_80014530(&gSndWorld, &b->m_crash.m_E8, &b->m_crash.m_moveVelocity);
     if (b->m_189) {
         if (b->m_crash.m_171) {
             int d = b->m_crash.m_C8.vy >> 6;
