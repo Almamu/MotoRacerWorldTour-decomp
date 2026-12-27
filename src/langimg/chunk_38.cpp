@@ -1325,7 +1325,7 @@ short D_800C6FD8[218] = {
 };
 extern int D_800C6FD8_s asm("D_800C6FD8");
 void TrafficMakeWay(int a, RaceEntry *b, Track *c);
-void func_80081F28(void *c, Vector3 *v);
+void ShadowPlace(void *c, Vector3 *v);
 void func_80060340(int *st, CModuleMr3 *o, int *i);
 void func_800604D0(int *st, CModuleMr3 *o, int *i);
 void func_8005FAB8(Ent39 *e, Pad39 *p);
@@ -2306,8 +2306,8 @@ static inline Ctl39 *Chan39Of(Lnk39 *l) {
 static inline void Cams39(RaceEntry *o, MotoBase *d) {
     Vector3 v = ((Cobjet *)d)->m_pos;
 
-    func_80081F28(o->m_54, &v);
-    func_80081F28(o->m_C8, &v);
+    ShadowPlace(o->m_54, &v);
+    ShadowPlace(o->m_C8, &v);
 }
 
 /* A bike's state reset: its sound stopped, its controls cleared, its cameras placed. */

@@ -351,6 +351,8 @@ ModelEnvMapUVs = 0x8007ED28; // type:func
 EnvMapSetMatrix = 0x8007F000; // type:func
 ModelApplyColour = 0x8007F21C; // type:func
 DrawStaticInit = 0x8007F294; // type:func
+MeshFaceInit = 0x8008D05C; // type:func
+MeshFaceSetPoints = 0x8008D0A4; // type:func
 gModelDrawByKind = 0x800C8908;
 gModelDrawByKindCell = 0x800C896C;
 gEnvMapIndex = 0x800CBCA0;
@@ -2105,6 +2107,15 @@ gTrafficScriptNext = 0x800C8504;
 gTrafficScriptDist = 0x800C860C;
 gTrafficScriptSpeed = 0x800C8714;
 gTrafficLaneSpeed = 0x800C872C;
+
+// The shadows (chunk_56, include/langimg/shadow.h): a textured patch of four
+// quads under each racer, laid on the ground. Plain names: no class is known
+ShadowInit = 0x80081A78; // type:func
+ShadowFree = 0x80081EC8; // type:func
+ShadowPlace = 0x80081F28; // type:func
+ShadowUpdate = 0x80081FE0; // type:func
+ShadowFitGround = 0x80082468; // type:func
+ShadowDraw = 0x8008259C; // type:func
 
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),

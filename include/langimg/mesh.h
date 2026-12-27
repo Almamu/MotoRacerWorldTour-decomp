@@ -3,6 +3,7 @@
 
 #include "common.h"
 #include "psyq.h"
+#include "langimg/vrm.h"
 
 // The faces of a mesh as chunk_52's and chunk_52b's drawers take them: the points' indices
 // (16 bits each) into the mesh's SVECTORs, the colours or UVs, and the flags (bit 30: drawn
@@ -101,6 +102,15 @@ struct FaceQuadG {
     u32 m_18;
 };
 
+// A quad as chunk_56's shadows and chunk_61c's MeshFaceInit build one: its points' indices, its
+// colour and code, its texture's 12 bytes and its flags (the same 0x1C bytes as MeshQuad)
+struct MeshFace {
+    u16 m_points[4];
+    int m_colour;     // 0x08: the colour (and the code)
+    VrmTexture m_tex; // 0x0C
+    int m_flags;      // 0x18: the code it's made with, | 0x18000000 once it has its points
+};
+
 // A model's cells (ModelDrawCells): their count at 0xA (a power of two), the
 // spheres the frustum tests at 0x10, and the codes at 0xC
 struct ModelCells {
@@ -113,8 +123,8 @@ struct ModelCells {
     int m_20; // ModelEnvMapUVs's
 };
 
-// A model's mesh (0x2C bytes): its faces and points. chunk_56's race panel
-// keeps one of its own (ModelDrawFT4Faces)
+// A model's mesh (0x2C bytes): its faces and points. chunk_56's shadows
+// keep one of their own (shadow.h, ModelDrawFT4Faces)
 struct ModelMesh {
     short m_faceCount; // 0x00
     u8 m_02[2];
@@ -137,6 +147,12 @@ struct Model {
     u16 m_zsf3, m_zsf4; // 0x0C: the Z averages' scale factors
     u16 m_codes[1];     // 0x10: a kind in the low 6 bits, a count above (0: the end)
 };
+
+// chunk_61c's: a quad's colour (*col), code and points set, and its points alone
+MeshFace *MeshFaceInit(MeshFace *f, int code, int *col, u16 p0, u16 p1, u16 p2, u16 p3);
+void MeshFaceSetPoints(MeshFace *f, u16 p0, u16 p1, u16 p2, u16 p3);
+// chunk_52a's: a mesh's textured quads drawn by matrix e (chunk_56's shadows)
+void ModelDrawFT4Faces(ModelMesh *o, MATRIX *e, int d);
 
 #ifdef __cplusplus
 }
