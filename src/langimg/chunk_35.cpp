@@ -15,8 +15,6 @@
  * (docs/matching/issue-36-langimg-chunk35.md). */
 
 extern "C" {
-// An entry's bike, motobase.h's MotoBase (race.h types RaceEntry::m_bike as its view, RaceEntryX)
-#define BIKE35(e) ((MotoBase *)(e)->m_bike)
 // The race's current step
 struct Obj35 {
     u8 m_00[0x20];
@@ -144,9 +142,9 @@ void func_800574EC(CModuleMr3 *o, int k, RaceEntry *b) {
         c->m_22 = o->m_race->m_sections.m_gates[0].m_pt;
         c->m_20 = o->m_race->m_sections.m_gates[0].m_sec;
         c->m_327 = -1;
-        VecCopyL35(&BIKE35(c)->m_pos, &BIKE35(b)->m_pos);
-        VecCopyL35(&BIKE35(c)->m_lastPos, &BIKE35(c)->m_pos);
-        func_800634BC(BIKE35(c), (CollSurface *)o->m_C6C);
+        VecCopyL35(&c->m_bike->m_pos, &b->m_bike->m_pos);
+        VecCopyL35(&c->m_bike->m_lastPos, &c->m_bike->m_pos);
+        func_800634BC(c->m_bike, (CollSurface *)o->m_C6C);
         func_80051AB0((void *)o->m_494, 0, 0, 5000, 0, 0);
         func_80051AB0((void *)o->m_494, 1, 1, -1, 0, 0);
         func_80051AE0((void *)o->m_494, o, 0);
@@ -370,7 +368,7 @@ void func_80057D14(CModuleMr3 *o, int all) {
                 if (((u32)p->m_flags >> 6) & 1) {
                     int d;
 
-                    VecSubTo(&w, &BIKE35(p)->m_pos, &pos);
+                    VecSubTo(&w, &p->m_bike->m_pos, &pos);
                     d = VecLength(&w);
                     if (n == 1 || (n == 2 && i == j)) {
                         SfxBikeUpdate(j, p, d);
@@ -425,8 +423,8 @@ void func_80058070(CModuleMr3 *o) {
     for (i = 0; i < 5; i++, b++) {
         if (((u32)b->m_flags >> 6) & 1) {
             func_800627B8(b);
-            if (BIKE35(b)->m_59) {
-                ((CobjetMotoHumain *)BIKE35(b))->m_52B = 0;
+            if (b->m_bike->m_59) {
+                ((CobjetMotoHumain *)b->m_bike)->m_52B = 0;
             }
         }
     }
@@ -435,8 +433,8 @@ void func_80058070(CModuleMr3 *o) {
         if ((((u32)a->m_flags >> 6) & 1) && (int)(a->m_flags << 26) >> 27 != 3) {
             for (i = k + 1, b = &o->m_race->m_entries[i]; i < 5; i++, b++) {
                 if ((((u32)b->m_flags >> 6) & 1) && (int)(b->m_flags << 26) >> 27 != 3) {
-                    MotoBase *p = BIKE35(a);
-                    MotoBase *q = BIKE35(b);
+                    MotoBase *p = a->m_bike;
+                    MotoBase *q = b->m_bike;
 
                     if (!TrackHasGates(o->m_3EC) || func_80062CF4(a, b, o->m_3EC, 5)) {
                         int d = func_80057FC4(&p->m_pos, &q->m_pos);
@@ -572,7 +570,7 @@ void func_800583BC(CModuleMr3 *o) {
         Vector3 d; // 0x38
 
         if (((u32)b->m_flags >> 6) & 1) {
-            m = BIKE35(b);
+            m = b->m_bike;
             mat = m->m_34;
             kind = func_80063A30(m) & 7;
             if (b->m_188) {
@@ -822,7 +820,7 @@ int func_800589B0(CModuleMr3 *o) {
 
         for (i = 0, b = o->m_race->m_entries; i < 5; b++, i++) {
             if (((u32)b->m_flags >> 6) & 1) {
-                int t = func_80063A5C(BIKE35(b));
+                int t = func_80063A5C(b->m_bike);
 
                 if (b->m_34 < t) {
                     b->m_34 = t;
@@ -897,8 +895,8 @@ int func_800589B0(CModuleMr3 *o) {
                     D_800C5E09 = 0;
                     b->m_188 = 1;
                 }
-                if (b->m_189 && BIKE35(b)->m_59) {
-                    MotoCrashedStep((CobjetMotoHumain *)BIKE35(b));
+                if (b->m_189 && b->m_bike->m_59) {
+                    MotoCrashedStep((CobjetMotoHumain *)b->m_bike);
                 }
                 if (b->m_188 && i == pl && !o->m_304) {
                     ReplayInputAddEvent(o->m_308, 2, 0);
@@ -950,7 +948,7 @@ int func_80058FCC(CModuleMr3 *o) {
     Track *c = o->m_3EC;
 
     if (c->m_enabled) {
-        RaceEntry *b = c->m_74->m_bike->m_pos.m_next;
+        RaceEntry *b = c->m_74->m_bike->m_1B4.m_next;
 
         if (b && (int)(b->m_flags << 26) >> 27 == 2) {
             MotoAi *m = (MotoAi *)b->m_bike;
@@ -964,7 +962,7 @@ int func_80058FCC(CModuleMr3 *o) {
 
                 for (i = 0; i < 5; i++, p++) {
                     if ((p->m_flags & 0x7E) == 0x44) {
-                        func_8007356C((Group35 *)o->m_3F4, BIKE35(p), c);
+                        func_8007356C((Group35 *)o->m_3F4, p->m_bike, c);
                     }
                 }
             }

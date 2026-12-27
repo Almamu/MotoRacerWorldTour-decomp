@@ -26,9 +26,7 @@ struct Mode41 {
     u8 m_00[0x3EC];
     int m_3EC; // the game mode
 };
-// An entry's bike and its mode (race.h's RaceEntry::m_bike is the bike's base, RaceEntryX, and
-// m_2C is untyped)
-#define BIKE41(e) ((MotoBase *)(e)->m_bike)
+// An entry's mode (race.h leaves RaceEntry::m_2C untyped)
 #define MODE41(e) ((Mode41 *)(e)->m_2C)
 // this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
 void MatRotationSV_41(void *o, short *v);
@@ -505,7 +503,7 @@ void func_80063A68(MotoBase *o, CModuleMr3 *g) {
                 int d;
 
                 at = &o->m_1B4;
-                while (p = BIKE41(b), d = TrackGap(ta, at, &p->m_1B4), d <= t->m_38) {
+                while (p = b->m_bike, d = TrackGap(ta, at, &p->m_1B4), d <= t->m_38) {
                     if (d < -0x1FFF) {
                         break;
                     }
@@ -523,7 +521,7 @@ void func_80063A68(MotoBase *o, CModuleMr3 *g) {
                     ta = t; // $a0 again for the next TrackGap (the call above took it)
                 }
                 b = o->m_1B4.m_next;
-                while (p = BIKE41(b), d = TrackGap(t, at, &p->m_1B4), d <= t->m_38) {
+                while (p = b->m_bike, d = TrackGap(t, at, &p->m_1B4), d <= t->m_38) {
                     if (d <= 0) {
                         break;
                     }
@@ -541,7 +539,7 @@ void func_80063A68(MotoBase *o, CModuleMr3 *g) {
                 }
             }
         }
-        o = BIKE41(o->m_1B4.m_next);
+        o = o->m_1B4.m_next->m_bike;
     } while (((o->m_54->m_flags << 26) >> 27) == 2 && self != o->m_54);
 }
 
@@ -563,7 +561,7 @@ void func_80063C60(MotoBase *o, int *pos_p, u8 *dir_p, int a, int k, MotoBase *o
     Vector3 *pw;
     Vector3 *pu;
 
-    if (BIKE41(o->m_54)->m_59) {
+    if (o->m_54->m_bike->m_59) {
         return;
     }
     dn = *dir;

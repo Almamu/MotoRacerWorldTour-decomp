@@ -81,7 +81,7 @@ struct Cam30 {
     int m_18C;
     int m_190; // its height
 };
-// An entry's bike, as chunk_30 reads it (race.h's RaceEntry::m_bike is its base, RaceEntryX)
+// An entry's bike, as chunk_30 reads it (race.h's RaceEntry::m_bike is its base, motobase.h's MotoBase)
 #define BIKE30(e) ((Body30 *)(e)->m_bike)
 // A camera's path
 struct Path30 {

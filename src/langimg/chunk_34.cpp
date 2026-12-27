@@ -21,7 +21,7 @@ struct Body34 {
     u8 m_14[0xF8];
     int m_10C; // the lap's length
 };
-// An entry's bike, as chunk_34 reads it (race.h's RaceEntry::m_bike is its base, RaceEntryX)
+// An entry's bike, as chunk_34 reads it (race.h's RaceEntry::m_bike is its base, motobase.h's MotoBase)
 #define BIKE34(e) ((Body34 *)(e)->m_bike)
 // A record's fields, copied one by one (gamestate.h's Record)
 struct Pos34 {

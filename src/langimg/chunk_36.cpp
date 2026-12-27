@@ -12,8 +12,6 @@ extern "C" {
 struct Vec36 {
     int x, y, z;
 };
-// An entry's bike, motobase.h's MotoBase (race.h types RaceEntry::m_bike as its view, RaceEntryX)
-#define BIKE36(e) ((MotoBase *)(e)->m_bike)
 // An entry of D_800C9EE0's table (20 bytes)
 struct Rec36 {
     u8 m_00[8];
@@ -45,7 +43,7 @@ int func_800593CC(CModuleMr3 *o, int x, RaceEntry *b) {
 
         found = 0;
         {
-            MATRIX *ps = BIKE36(b)->m_34;
+            MATRIX *ps = b->m_bike->m_34;
             int px = ps->t[0];
             int py = ps->t[1];
             int pz = ps->t[2];
@@ -177,9 +175,9 @@ void func_80059960(CModuleMr3 *o, int x, RaceEntry *b, TrackSection *l) {
         if (l) {
             TrackPathPoint *e = TrackSectionPoint(l, b->m_22);
 
-            if (e && BIKE36(b)) {
+            if (e && b->m_bike) {
                 Vector3 v, d;
-                MATRIX *p = BIKE36(b)->m_34;
+                MATRIX *p = b->m_bike->m_34;
 
                 SetVec36(&v, p->m[0][2], p->m[1][2], p->m[2][2]);
                 TrackPointDir(e, &d);
@@ -197,7 +195,7 @@ void func_80059960(CModuleMr3 *o, int x, RaceEntry *b, TrackSection *l) {
                     ((void (*)(void *))v->m_func)((char *)&o->m_C74[k] + v->m_delta);
                 }
             }
-        } else if (!b->m_189 && func_80063A5C(BIKE36(b)) >= 0 && (b->m_26 != 1 || b->m_22)) {
+        } else if (!b->m_189 && func_80063A5C(b->m_bike) >= 0 && (b->m_26 != 1 || b->m_22)) {
             func_80059B54(o, 1, b->m_43, 1500);
         }
     }
