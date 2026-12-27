@@ -114,7 +114,7 @@ settings
 | `src/langimg` chunk_23 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks` |
 | `src/langimg` chunk_45, chunk_45c (2.91.66 code); chunk_45b with `-fno-gcse` | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` (eleven) |
 | `src/langimg` chunk_66 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` (five) |
-| `src/langimg` chunk_06, chunk_11, chunk_13, chunk_14, chunk_15, chunk_16, chunk_17, chunk_18, chunk_19, chunk_20, chunk_21, chunk_22, chunk_22b, chunk_24 (with chunk_23's `--small-externs=D_800CABB7,D_800CABB8`), chunk_26, chunk_27, chunk_28, chunk_29, chunk_30, chunk_31, chunk_32, chunk_33, chunk_34, chunk_35, chunk_36, chunk_36b, chunk_37, chunk_38, chunk_39, chunk_40, chunk_41, chunk_42, chunk_43, chunk_44, chunk_46, chunk_47, chunk_48, chunk_49, chunk_49b, chunk_50, chunk_51, chunk_52, chunk_52b, chunk_53, chunk_54, chunk_54c, chunk_55, chunk_56, chunk_57, chunk_58, chunk_59, chunk_60, chunk_61, chunk_62, chunk_63, chunk_64, chunk_65, chunk_67, chunk_68, chunk_69, chunk_70, chunk_71, chunk_72, chunk_73, chunk_74 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` |
+| `src/langimg` chunk_06, chunk_11, chunk_13, chunk_14, chunk_15, chunk_16, chunk_17, chunk_18, chunk_19, chunk_20, chunk_21, chunk_22, chunk_22b, chunk_24 (with chunk_23's `--small-externs=D_800CABB7,D_800CABB8`), chunk_26, chunk_27, chunk_28, chunk_29, chunk_30, chunk_31, chunk_32, chunk_33, chunk_34, chunk_35, chunk_36, chunk_36b, chunk_37, chunk_38, chunk_39, chunk_40, chunk_41, chunk_42, chunk_43, chunk_44, chunk_46, chunk_48, chunk_49, chunk_49b, chunk_50, chunk_51, chunk_52, chunk_52b, chunk_53, chunk_54, chunk_54c, chunk_55, chunk_56, chunk_57, chunk_58, chunk_59, chunk_60, chunk_61, chunk_62, chunk_63, chunk_64, chunk_65, chunk_67, chunk_68, chunk_69, chunk_70, chunk_71, chunk_72, chunk_73, chunk_74 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` |
 | `src/langimg` chunk_07, chunk_07c to chunk_10, chunk_12, chunk_12c (2.91.66 code); chunk_12b with `-fno-gcse` | GCC 2.91.66 | 8 | `-mno-split-addresses` | `--expand-div --div-no-checks --small-externs=...` |
 | `src/langimg` chunk_02b, chunk_02d (2.91.66 code) | GCC 2.91.66 | 8 | `-mno-split-addresses` | `--expand-div --div-no-checks --small-externs=...` |
 | `src/langimg` chunk_02c (`CobjetAnglesCache` alone) | GCC 2.91.66 | 8 | `-msplit-addresses` | `--expand-div --div-no-checks --small-externs=gCobjetAngleLast` |
@@ -184,7 +184,7 @@ loop counter's life, and it swaps saved registers with a pointer).
 So does chunk_61: `func_8008C884` keeps its packet codes (0x04000000,
 0x66000000, 0x64000000, 0x01000000) and a draw mode mask in saved
 registers through its tile loops.
-So does chunk_47: `func_80070E40`'s first walk back keeps its -1 in `$s1`
+So does chunk_46 (was chunk_47): `func_80070E40`'s first walk back keeps its -1 in `$s1`
 (288 off to 243, nothing else in the chunk changing).
 The sound engine (`lib/sound`) has it for its whole library:
 `func_800131D0`'s -1 and -2 (`FreeSlot`'s `ClearFlags`) reloaded into
@@ -2483,7 +2483,7 @@ at the cost of a second test.
   the next entry, tests it and copies it: `t = *r; e = t; } while (t !=
   -1);`. Loading into `e` itself tested `e`.
 
-- **Two cases with the same body.** chunk_47's `SfxSetOutput` tests
+- **Two cases with the same body.** chunk_46's `SfxSetOutput` tests
   `== 1`, `< 2`, `== 0`, `== 2`: cases 1 and 2 written apart, with the same
   code, merged by cross-jumping after the tests. `case 1: case 2:` became a
   range test (`bltz`, `slti 3`).
@@ -2648,7 +2648,7 @@ struct passed by value is copied to a stack temporary, and that slot is
 freed at the end of the full expression. So two calls in one `||`
 expression copy their arguments to different slots, and the frame grows
 by one struct. In separate `if`s they share a slot. When the original
-copies the same struct to two places (chunk_47's `func_80070E40`: a
+copies the same struct to two places (chunk_46's `func_80070E40`: a
 position at 0x18 and 0x28), the calls are in one expression.
 
 **A conditional expression where an `if` keeps values in registers.**
@@ -2918,7 +2918,7 @@ $v1, 2` (chunk_70's `CardDrawGauge`, 121 aligned to 117).
   leaves its loop for the branch below when a value is negative, without
   the test after the loop: `if (r < 0) goto back; ... } while (t >= 0 &&
   ...); if (t < 0) { back: ...`. A `break` needed a copy into `t`.
-- **A loop GCC won't rotate: `goto`.** chunk_47's list search tests the
+- **A loop GCC won't rotate: `goto`.** chunk_46's list search tests the
   node at the top and loops back on "not found":
   `next: if (n) { found = ...; n = n->next; if (!found) goto next; }`.
   chunk_65's `RndDrawEdges` draws a polygon's edges, then the closing
@@ -2942,7 +2942,7 @@ $v1, 2` (chunk_70's `CardDrawGauge`, 121 aligned to 117).
   tests at the bottom.
 - **Empty constructors' loops.** A static object whose arrays' elements
   have empty constructors leaves count-down loops with nothing in them
-  (chunk_47's `SfxStaticInit`). Written `i = 63; do {} while (--i !=
+  (chunk_46's `SfxStaticInit`). Written `i = 63; do {} while (--i !=
   -1);`, GCC folds the first decrement into the constant; with the
   array's (dead) pointer stepped inside, `do { q += 4; } while (--i !=
   -1);`, it doesn't.
@@ -4270,7 +4270,7 @@ D71d).
   the parameter into the saved register. Pass the address itself to the
   inline (`Prev47(o, &o->m_AC.m_04, &o->m_C4.m_04)`), not a pointer local
   set before the loop, whose accesses all go through the pointer
-  (chunk_47's `ReplayPathPlay`, 123 aligned to matching with the rest of
+  (chunk_46's `ReplayPathPlay`, 123 aligned to matching with the rest of
   its write-up).
 - **Every word folded: one offset-0 pointer per access.** The other way
   round: when the original keeps a frame address in a saved register for
@@ -4364,7 +4364,7 @@ D71d).
   = i << 2; u8 *b0 = (u8 *)g->m_474; p = (T **)(b0 + k);`. Written
   `g->m_474 + i`, GCC added 0x474 to the shifted index; with the shift
   inline (`b0 + (i << 2)`) the add came before the shift.
-- **A table's address after its index.** chunk_47's tables are read with
+- **A table's address after its index.** chunk_46's tables are read with
   the index's shift before the address's `lui`. That's GCC with the
   address as one `la` (`-mno-split-addresses` code), which this chunk
   isn't; here it came from declaring the table a scalar (`extern short
@@ -5084,7 +5084,7 @@ inline's two sums (`f`, `g` in `Aim18`) and the caller's `e` in
 inline and `pe = &e` passed in, and a `do { } while (0)` dropped, the
 pressure spills four values at 0xD0-0xDC and the frame is the
 original's (151 to 143 aligned, group D23), though not yet the same four
-values. chunk_47's `ReplayPathRecord` the other way round: the original
+values. chunk_46's `ReplayPathRecord` the other way round: the original
 builds the position push's scratch vector at each call and keeps the
 frame's address; the push written as an inline (`FromValue47`,
 `ReplayHistFromValue`'s body) and `ReplayPathFrame *pf = &f;` set at the
@@ -5310,7 +5310,7 @@ temporary (`$t4`), reload takes `$t5`-`$t7` and a saved register for the
 fourth, which the prologue then saves (8 more bytes of frame) with no
 instruction using it. The copies' temporaries starting at `$t5` and a
 phantom `$s5` together mean a value the original keeps in `$t4` across a
-block move. chunk_47's `ReplayPathRecord`: the time sums read before the
+block move. chunk_46's `ReplayPathRecord`: the time sums read before the
 frame's copies (`e = o->m_E8 - o->m_E4` in a `do { } while (0)`, `old =
 o->m_E0`), so `old` is live across the angle's `lwl`/`lwr` copy, gave
 the original's frame and `$s5` (47 to 10 aligned, group D23b;
@@ -5924,7 +5924,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   after its `memcpy` and matches returning the copy's result: `r =
   memcpy(...); ...; return r;`.
 - **And the other way: `void` where the callee returns something.**
-  chunk_68's vector functions return their destination, but chunk_47's
+  chunk_68's vector functions return their destination, but chunk_46's
   callers matched with them declared `void`.
 - **A virtual call's arguments and result.** chunk_74's `DxrRun`
   makes two calls through the vtable: one passes only `this` (cast to a
@@ -7616,7 +7616,7 @@ insn), the `sll` is first, as the original's. Either alone was worse
   holds a parameter and then another value that never overlaps it, and
   global alloc gives a higher-priority value that register instead (the
   second value, a separate pseudo, didn't conflict with it), try the
-  parameter itself as the second variable. chunk_47's `func_80070E40`:
+  parameter itself as the second variable. chunk_46's `func_80070E40`:
   `end`, the point before `pt`, is also the walks' previous point (`end
   = cur;` in each walk); as one pseudo it outranks `pt` and conflicts
   with it, so `pt` falls to the original's `$s7` (with its walks as
@@ -7868,7 +7868,7 @@ longer needed, then compared with) is one pseudo with both roles' references
 and live ranges, which can push it ahead of others in the priority order.
 When the original has the second value in the same register, try a
 variable of its own: the two don't conflict, so global alloc can still
-give them one register, and the first one's priority drops (chunk_47's
+give them one register, and the first one's priority drops (chunk_46's
 `func_80070E40`, `m = -1` in place of `pt = -1`: 56 off to 19).
 
 The same goes for a pointer walked twice: when the original's second
@@ -9939,7 +9939,7 @@ as done).
   its other data, as `{delta, index, function}` entries after an empty one.
   Until the classes are real, a vtable is a table of those structs in C,
   defined after the chunk's other data (chunk_60's `gOtBufferVtable`,
-  chunk_47's bike sounds').
+  chunk_46's bike sounds').
 - **Short literals and small variables in the chunk's `.data`.** With
   `-G8`, GCC puts a literal of 8 bytes or less (`"%d KMH"`) and an
   initialized variable that small in `.sdata`, which the link discards

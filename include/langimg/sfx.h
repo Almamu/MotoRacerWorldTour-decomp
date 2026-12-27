@@ -88,7 +88,7 @@ extern int gSfxRaceKind; // the race's, as SfxLoadRace was given them
 extern int gSfxBike;
 extern int gSfxTrack;
 // The volumes (0-63) by channel: MOTO, AMBIANCE, EFFECT, VOICE, SPECIAL, the
-// master's and the CD's. Declared a scalar, as the groups' names: chunk_47
+// master's and the CD's. Declared a scalar, as the groups' names: chunk_46
 // reads them with the index's shift before the address's lui.
 extern short gSfxVolumes;
 extern int gSfxVolumeGroups; // the five groups' names

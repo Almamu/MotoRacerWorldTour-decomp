@@ -576,7 +576,7 @@ SfxBank gSfxBanks[11] = {
 };
 // clang-format on
 
-// Declared a short (chunk_47 indexes it from there)
+// Declared a short (chunk_46 indexes it from there)
 short gSfxVolumes_def[8] asm("gSfxVolumes") = {0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0};
 SceneSounds *gSceneSounds = 0;
 u8 D_800C7F2C = 0;
