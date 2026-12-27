@@ -103,21 +103,24 @@ static inline void VecCopyL(Vector3 *d, Vector3 *s) {
 }
 
 #ifdef NON_MATCHING
-/* Group D86 (107 to 42 aligned, 432 built as the original): each spring's
+/* Group D86 (107 to 15 aligned, 432 built as the original): each spring's
  * inner MULSHIFT writes its result back into the product it shifts
  * (MULSHIFT_TO15 below, p in and out). With one pseudo for an input and
- * the early-clobber output, both have the same register and reload moves
+ * the early-clobber output, both get the same register and reload moves
  * the output through a spill register and copies it back, the original's
  * `or $s0` / `addu $v0, $s0, $zero`; that is also why it saves $s1 (a
  * second spill register, for the shift). The plain `p = MULSHIFT(p, w,
  * 13)` doesn't: r_ is a pseudo of its own, which local alloc keeps off the
- * product's register. Each x as `x = ...; x >>= 5;` and the front force as
- * `f = ...; f <<= 12;` (the shift into f's register, as the original's).
- * Left: m, PRE's copy of it and the clamped t rotate between $t2, $t3 and
- * $t5 (ours $t5, $t3, $t2), the first difference's registers, and the back
- * spring's `f += ka` scheduled before the damping's loads. The draft
- * before (D83/D85, 107 aligned) had the clamps as
- * `x < -X ? -X : x > X ? X : x` (group 2o). */
+ * product's register (with p block-local; 160). Each x as `x = ...; x >>=
+ * 5;` and the front force as `f = ...; f <<= 12;` (the shift into f's
+ * register, as the original's), 42; then tools/sweep.py greedy: the clamp
+ * of d in a do { } while (0), the front spring's kd read after x, and the
+ * back spring's setup read through b->m_motor (m, PRE's copy and t then
+ * take the original's $t2, $t5 and $t3). Left: d in $v1 where the original
+ * has it in $a2 (split into `d = ... >> 5; d = (d << 12) / ...` it is the
+ * same), and the back spring's `f += ka` scheduled before the damping's
+ * loads (moved after the product or the inner MULSHIFT: 15, 80). The
+ * clamps as `x < -X ? -X : x > X ? X : x` from group 2o. */
 // MULSHIFT with its result written into d (the same instructions, the
 // same constraints): MULSHIFT_TO15(p, p, ...) gives the output its input's
 // pseudo
@@ -147,7 +150,9 @@ void MotoSuspensionPitch(CobjetMotoHumain *b) {
     int ka, kd;
 
     d = (((b->m_frontWheel.vy - b->m_rearWheel.vy) >> 5) << 12) / m->m_14C;
-    c = d < -0xC00 ? -0xC00 : d > 0xC00 ? 0xC00 : d;
+    do {
+        c = d < -0xC00 ? -0xC00 : d > 0xC00 ? 0xC00 : d;
+    } while (0);
     if (!b->m_nextState->m_frontDown && !b->m_nextState->m_backDown) {
         return;
     }
@@ -202,7 +207,7 @@ void MotoSuspensionPitch(CobjetMotoHumain *b) {
         x = b->m_motor->m_A8 - b->m_nextState->m_backTravel;
         x >>= 5;
         if (b->m_motor->m_16C && !b->m_58) {
-            int e = m->m_config.m_setups[m->m_setup].m_suspension;
+            int e = b->m_motor->m_config.m_setups[b->m_motor->m_setup].m_suspension;
 
             if (e == 1) {
                 ka += 1000;
@@ -228,8 +233,8 @@ void MotoSuspensionPitch(CobjetMotoHumain *b) {
     f <<= 12;
     if (b->m_nextState->m_frontDown) {
         ka = m->m_E0;
-        kd = m->m_E8;
         x = m->m_A4 - b->m_nextState->m_frontTravel;
+        kd = m->m_E8;
         x >>= 5;
         if (m->m_16C && !b->m_58) {
             int e = m->m_config.m_setups[m->m_setup].m_suspension;

@@ -586,3 +586,32 @@ chunk_15's `MotoSuspensionPitch` has that copy, Group D85 there). Ours
 spills only `$t9` and `$s0` (`Spilling reg 25`/`16` in the `-dg` dump,
 twice each). Not tried within the time: making the outputs global (so
 local alloc's widened lives don't keep them off the inputs' registers).
+
+## Group D86 (measured, nothing kept)
+
+`PoseBlend4` and the other parked `MULSHIFT` users with the macro's
+constraints changed (a per-function copy of `include/mulshift.h`, the
+same instructions; aligned counts, `-D NON_MATCHING`):
+
+| constraints | PoseBlend4 | MotoSuspensionPitch | ParticlesDraw | AnimDrawKind0 | AnimDrawKind1 | func_80084720 |
+|---|---|---|---|---|---|---|
+| `"=&r"(r_), "=&r"(t_)` (the header) | 189 | 107 | 45 | 104 | 10 | 10 |
+| `"=r"(r_), "=&r"(t_)` (wrong: r_ may share s) | 189 | 107 | 45 | 104 | 10 | 64 |
+| `"=&r"(r_), "=r"(t_)` (wrong: t_ may share s) | 189 | 107 | 100 | 104 | 10 | 10 |
+| `"=r"`, `"=r"` (wrong) | 189 | 107 | 100 | 104 | 10 | 64 |
+| s tied to a third output, `"=r"`/`"=r"`/`"=r"(s_)`, `"2"(s)` | 477 | 188 | 113 | 120 | 71 | 96 |
+| the same, `t_` `"=&r"` | 477 | 188 | 124 | 120 | 71 | 96 |
+| the same, both `"=&r"` | 477 | 188 | 124 | 120 | 71 | 96 |
+| inputs `s, a, b` | 195 | 107 | 69 | 109 | 15 | 10 |
+
+(D85's 17-opcode `MotoSuspensionPitch` form: 160 with the header's, the
+same with the first four rows, 201 tied.) Only the `&` on both outputs
+is correct with `s` an ordinary input: `t_` is written by the `ori`
+before the `sub` reads `s`, and `r_` by the `mfhi` before the `srlv`
+reads `s`; `r_` and `t_` could each share `a` or `b` (`mult` has read
+them), but GCC 2.x has no way to say "not this input" short of tying `s`
+to an output of its own, which costs a copy of every shift. So the
+header stays. In `PoseBlend4` the original never puts an output in an
+input's register (no copy after any `MULSHIFT`), so the four-reload-
+register idea of D85 doesn't come from that; chunk_15's fix (the output
+written into the input's variable) has no place here.
