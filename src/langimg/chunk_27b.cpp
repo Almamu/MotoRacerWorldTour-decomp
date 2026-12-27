@@ -123,3 +123,11 @@ int CModuleMr3Attach(CModuleMr3 *o, int f) {
     }
     return r;
 }
+
+/* Three words between chunk_27's data and the colours that start chunk_28's
+ * (0x800C5E0C): a word of chunk_28's, the skid marks and the race module
+ * (gRace, mr3.h), which most of the game reads. This file's, the only one
+ * linked between them? */
+int D_800C5E0C_def __asm__("D_800C5E0C") = 0;
+int gSkidMarks_def __asm__("gSkidMarks") = 0;
+int gRace_def __asm__("gRace") = 0;
