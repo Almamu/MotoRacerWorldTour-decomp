@@ -1,6 +1,6 @@
 /* The boot executable's copy of the developers' pad layer (docs/libraries.md):
  * the controllers found, each port's type, and its buffer (the game's
- * func_800AE8A8, func_800AE964, func_800AEA30). Not Sony's code; GCC 2.8.1,
+ * InputFindPads, InputCheckPort, InputPortBuf). Not Sony's code; GCC 2.8.1,
  * as the Makefile says. */
 
 #include "input.h"

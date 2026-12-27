@@ -1,6 +1,6 @@
 /* The boot executable's copy of the developers' pad layer (docs/libraries.md):
  * every button of every port in use released to its handler (the game's
- * func_800AFC0C). Not Sony's code; GCC 2.8.1, as the Makefile says. */
+ * InputReleaseAll). Not Sony's code; GCC 2.8.1, as the Makefile says. */
 
 #include "pad2.h"
 

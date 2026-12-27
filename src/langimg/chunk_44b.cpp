@@ -41,7 +41,7 @@ void RumbleStop(Rumble *p) {
     gRumbleOnArr[0] = 0;
     for (i = 0; i < 2; i++) {
         gRumbleEnabled[i] = 0;
-        func_800B031C(i, 0);
+        InputRumble(i, 0);
     }
 }
 
@@ -54,11 +54,11 @@ void RumbleVSync(void) {
     for (i = 0; i < 2; i++) {
         if (on) {
             if (gRumbleEnabled[i]) {
-                func_800B031C(i, gRumblePatterns[gRumblePattern[i]][gRumbleStepArr[0]] |
-                                     (gRumbleStrength[i] << 8));
+                InputRumble(i, gRumblePatterns[gRumblePattern[i]][gRumbleStepArr[0]] |
+                                   (gRumbleStrength[i] << 8));
             }
         } else if (gRumbleEnabled[i]) {
-            func_800B031C(i, 0);
+            InputRumble(i, 0);
         }
     }
     gRumbleStepArr[0] = (gRumbleStepArr[0] + 1) & 7;

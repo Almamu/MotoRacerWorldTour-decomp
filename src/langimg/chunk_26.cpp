@@ -398,18 +398,15 @@ extern "C" {
 extern ModuleNode *D_800CAE74; // every named object
 extern u8 D_800CAE84;
 void CanimClocksUpdate(void);
-int func_800AFD38(void *a, CModule *o);
-int func_800B0064(void);
-void func_800AFC0C(void *a, CModule *o);
 void SfxUpdate(void);
 void FrameEndHook(int a);
 }
 
 /* A frame of the named objects: those of the list whose time is up taken out; for every object
- * (D_800CAE74) its value at 0x64 from func_800AFD38 while bit 2 is set; bit 3 moved to the
+ * (D_800CAE74) its value at 0x64 from InputPoll while bit 2 is set; bit 3 moved to the
  * highest-numbered (0x5C) with bit 4; each other object with bit 3 tested against each one
- * (func_800B0064), bit 2 then copied from bit 5 and every bit 4 cleared, the object's bit 2
- * handled (func_800AFC0C) and cleared; the virtual call at 5 of those with bit 0 (bit 7
+ * (InputNoneHeld), bit 2 then copied from bit 5 and every bit 4 cleared, the object's bit 2
+ * handled (InputReleaseAll) and cleared; the virtual call at 5 of those with bit 0 (bit 7
  * cleared); then the display (gDisplayTable's holder 0's) given the objects from the list's last. The
  * flags' tests are signed 1-bit fields compared with 0 (sll, bgez); written as truth values,
  * GCC tests them with andi. */
@@ -452,7 +449,7 @@ int ModuleRunnerFrame(ModuleRunner *o) {
             if (x) {
                 gModuleAdding = x;
                 if (x->m_f.m_b2 < 0 && x->m_60) {
-                    x->m_64 = func_800AFD38(x->m_60, x);
+                    x->m_64 = InputPoll(x->m_60, x);
                 } else {
                     x->m_64 = 0;
                 }
@@ -486,7 +483,7 @@ int ModuleRunnerFrame(ModuleRunner *o) {
                     CModule *y = m ? m->m_obj : 0;
 
                     if (y != x && y->m_f.m_b3 < 0) {
-                        if (func_800B0064()) {
+                        if (InputNoneHeld()) {
                             ModuleNode *k;
 
                             y->m_f.m_b2 = y->m_f.m_b5;
@@ -497,7 +494,7 @@ int ModuleRunnerFrame(ModuleRunner *o) {
                             D_800CAE60 = 0;
                         }
                         if (x->m_f.m_b2 < 0) {
-                            func_800AFC0C(x->m_60, x);
+                            InputReleaseAll(x->m_60, x);
                             x->m_f.m_b2 = 0;
                         }
                     }

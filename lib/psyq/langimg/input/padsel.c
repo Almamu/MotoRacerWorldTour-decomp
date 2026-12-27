@@ -3,22 +3,22 @@
 
 #include "pad2.h"
 
-void func_800AFA24(int port, H *h, int arg) {
+void InputAnalogRelease(int port, H *h, int arg) {
     Ev ev;
     unsigned int i;
     unsigned short old;
 
     i = 0;
     port &= 0xF;
-    old = D_800C3C6C[port];
+    old = gInputAnalog[port];
     ev.cur = 0;
     ev.pressed = 0;
     ev.released = old;
     ev.old = old;
     do {
-        if (h->ana[i] != 0 && (D_800C3C6C[port] & D_800C3BC4[i])) {
+        if (h->ana[i] != 0 && (gInputAnalog[port] & gInputButtonBits[i])) {
             ev.val = 0;
-            D_800C3C6C[port] &= ~D_800C3BC4[i];
+            gInputAnalog[port] &= ~gInputButtonBits[i];
             h->ana[i](&ev, arg, h->id);
         }
         i++;
@@ -38,41 +38,41 @@ void func_800AFA24(int port, H *h, int arg) {
     }
 }
 
-void func_800AFB8C(int flags) {
-    D_800C3C74 = flags;
+void InputSetModes(int flags) {
+    gInputModes = flags;
 }
 
-int func_800AFB98(int n) {
+int InputSetPortCount(int n) {
     int i;
 
-    if (D_800C3BB0 == 0 || n >= 3) {
+    if (gInputStarted == 0 || n >= 3) {
         return 0;
     }
-    D_800DE360 = n;
+    gInputPortCount = n;
     for (i = n; i < 2; i++) {
-        D_800C3C68[i] = 0;
-        D_800C3C6C[i] = 0;
+        gInputDigital[i] = 0;
+        gInputAnalog[i] = 0;
     }
     return 1;
 }
 
-void func_800AFC0C(H *h, int arg) {
+void InputReleaseAll(H *h, int arg) {
     int i;
 
-    for (i = 0; i < D_800DE360; i++) {
-        if ((D_800C3C70 >> i) & 1) {
-            switch (D_800DE340.type[i]) {
+    for (i = 0; i < gInputPortCount; i++) {
+        if ((gInputPollMask >> i) & 1) {
+            switch (gInputPads.type[i]) {
             case 4:
-                if (D_800C3C74 & 4) {
-                    func_800AF608(i, &h[i], arg);
+                if (gInputModes & 4) {
+                    InputDigitalRelease(i, &h[i], arg);
                 }
-                D_800C3C68[i] = 0;
+                gInputDigital[i] = 0;
                 break;
             case 7:
-                if (D_800C3C74 & 0x10) {
-                    func_800AFA24(i, &h[i], arg);
+                if (gInputModes & 0x10) {
+                    InputAnalogRelease(i, &h[i], arg);
                 }
-                D_800C3C6C[i] = 0;
+                gInputAnalog[i] = 0;
                 break;
             }
         }

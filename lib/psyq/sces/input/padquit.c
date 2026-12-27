@@ -12,7 +12,7 @@ PadTypes *func_8013EB30(void);
 int func_8013EAE0(void);
 
 /* Starts the pads (func_8013E9A8's arguments), then takes the controllers
- * found (the game's func_800AEBF0). */
+ * found (the game's InputInit). */
 int func_8013F188(int a, int n) {
     if (func_8013E9A8(a, n) == 0) {
         return 0;

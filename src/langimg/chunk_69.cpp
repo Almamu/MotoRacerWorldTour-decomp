@@ -935,7 +935,7 @@ char D_800C94C8_def[] __asm__("D_800C94C8") = "MRWT";
 extern "C" {
 
 void MenuStartCheatKey();
-int func_800AE9CC(void);
+int InputCountPads(void);
 extern int D_800D5F0C;
 // (uninitialized: this file's .sbss, in this order, docs/data_map.md ".bss"; gMenuData
 // aligned to 8)
@@ -974,7 +974,7 @@ void MenuStartHandle(Scene *m) {
     }
     b = PageFindWidget(h, "B2");
     x = PageGroupList(h, 1, 0);
-    r = func_800AE9CC();
+    r = InputCountPads();
     if (r != 2) {
         ((WidgetWord *)b)->m_state = 0;
         ((WidgetWord *)b)->m_greyed = 1;

@@ -2006,6 +2006,67 @@ WorldViewDrawFT4 = 0x8008B65C; // type:func
 WorldViewDrawSectors = 0x8008B7F8; // type:func
 WorldViewStaticInit = 0x8008C78C; // type:func
 
+// The developers' pad layer (lib/psyq/langimg/input/, input.h and pad2.h): not
+// Sony's code, plain C names. gInputToldTypes, the controller types as the
+// handlers were last told, is a PadTypes like gInputPads, of which only type[]
+// (0x800DE36C) is used, 8 bytes into what was D_800DE360.
+InputPortMode = 0x800AE7C8; // type:func
+InputSetMainMode = 0x800AE800; // type:func
+InputFindPads = 0x800AE8A8; // type:func
+InputCheckPort = 0x800AE964; // type:func
+InputCountPads = 0x800AE9CC; // type:func
+InputPortBuf = 0x800AEA30; // type:func
+InputStart = 0x800AEAA0; // type:func
+InputInit = 0x800AEBF0; // type:func
+InputStop = 0x800AEC38; // type:func
+InputSetAnalogScale = 0x800AEFE4; // type:func
+InputSetAnalogCentre = 0x800AF048; // type:func
+InputSetDeadZone = 0x800AF0AC; // type:func
+InputReadAnalog = 0x800AF110; // type:func
+InputDigitalEvents = 0x800AF3A8; // type:func
+InputDigitalRelease = 0x800AF608; // type:func
+InputAnalogEvents = 0x800AF700; // type:func
+InputAnalogRelease = 0x800AFA24; // type:func
+InputSetModes = 0x800AFB8C; // type:func
+InputSetPortCount = 0x800AFB98; // type:func
+InputReleaseAll = 0x800AFC0C; // type:func
+InputPoll = 0x800AFD38; // type:func
+InputNoneHeld = 0x800B0064; // type:func
+InputButtons = 0x800B01A0; // type:func
+InputSetRumbleModes = 0x800B0258; // type:func
+InputCanRumble = 0x800B0264; // type:func
+InputRumble = 0x800B031C; // type:func
+InputStartCom = 0x800B043C; // type:func
+InputStopCom = 0x800B045C; // type:func
+gInputStarted = 0x800C3BB0;
+gInputStopAtFirst = 0x800C3BB8;
+gInputActAlign = 0x800C3BBC;
+gInputButtonBits = 0x800C3BC4;
+gInputPortNumbers = 0x800C3C24;
+gInputPortModes = 0x800C3C44;
+gInputMainModes = 0x800C3C4C;
+gInputReady = 0x800C3C64;
+gInputDigital = 0x800C3C68;
+gInputAnalog = 0x800C3C6C;
+gInputPollMask = 0x800C3C70;
+gInputModes = 0x800C3C74;
+gInputHandlers = 0x800C3C78;
+gInputRumbleModes = 0x800C3C7C;
+gInputBufs = 0x800DE2F8;
+gInputBufPtr = 0x800DE33C;
+gInputPads = 0x800DE340;
+gInputMotors = 0x800DE350;
+gInputPorts = 0x800DE358;
+gInputPortCount = 0x800DE360;
+gInputToldTypes = 0x800DE368; // size:0x4
+gInputDeadZone = 0x800DE398;
+gInputScale = 0x800DE3B8;
+gInputAnalogState = 0x800DE3D8;
+gInputCentre = 0x800DE3F0;
+gInputLastPads = 0x800DE410;
+gInputHandlerArg = 0x800DE414;
+gInputButtonsRead = 0x800DE418;
+
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),
 // the rest come from the psx_psyq_signatures database (tools/psyq_sigs.py).
@@ -2278,11 +2339,6 @@ D_800C6AF4 = 0x800C6AF4; // pointed at from D_800C7200 (splat drops the label on
 D_800C7E9C = 0x800C7E9C; // a table of pointers after D_800C7E9A's two bytes
 __new_handler = 0x800C9F40; // referred to by an SDK object (data)
 _spu_RQ = 0x800DE6C8; // referred to by an SDK object (data)
-
-// The pad layer's controller types as the handlers were last told (lib/psyq/
-// langimg/input/): a PadTypes like D_800DE340, of which only type[]
-// (D_800DE36C) is used, 8 bytes into what was D_800DE360.
-D_800DE368 = 0x800DE368; // size:0x4
 
 // Numbers, not addresses: the constructor count __main loads (0x13, also a
 // word in the data), the BIOS's low memory (KSEG0, below the image) and

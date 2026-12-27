@@ -1,6 +1,6 @@
 /* The boot executable's copy of the developers' pad layer (docs/libraries.md):
  * the analog buttons all released to a handler, and its axes told (the
- * game's func_800AFA24). Not Sony's code; GCC 2.8.1, as the Makefile says. */
+ * game's InputAnalogRelease). Not Sony's code; GCC 2.8.1, as the Makefile says. */
 
 #include "pad2.h"
 

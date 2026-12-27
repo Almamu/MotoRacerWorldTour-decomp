@@ -1,6 +1,6 @@
 /* The boot executable's copy of the developers' pad layer (docs/libraries.md):
  * the digital buttons' events to a handler's callbacks (the game's
- * func_800AF3A8, without its test flag). Not Sony's code; GCC 2.8.1, as the
+ * InputDigitalEvents, without its test flag). Not Sony's code; GCC 2.8.1, as the
  * Makefile says. */
 
 #include "pad2.h"

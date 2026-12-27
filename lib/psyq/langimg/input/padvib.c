@@ -3,24 +3,24 @@
 
 #include "pad2.h"
 
-void func_800B0258(int flags) {
-    D_800C3C7C = flags;
+void InputSetRumbleModes(int flags) {
+    gInputRumbleModes = flags;
 }
 
-int func_800B0264(int port) {
+int InputCanRumble(int port) {
     PadBuf *base;
     PadBuf *p;
     int ret;
 
-    base = D_800DE2F8;
+    base = gInputBufs;
     p = &base[port];
 
     ret = 0;
     if (p->status == 0) {
-        if (PadInfoMode(D_800DE358[port], 2, 0) != 0) {
-            ret = D_800C3C7C & 1;
+        if (PadInfoMode(gInputPorts[port], 2, 0) != 0) {
+            ret = gInputRumbleModes & 1;
         } else if ((p->type >> 4) == 7) {
-            if (D_800C3C7C & 2) {
+            if (gInputRumbleModes & 2) {
                 ret = 1;
             }
         }
@@ -28,30 +28,30 @@ int func_800B0264(int port) {
     return ret;
 }
 
-int func_800B031C(int port, int level) {
+int InputRumble(int port, int level) {
     PadBuf *base;
     PadBuf *p;
 
-    if (D_800C3BB0 == 0) {
+    if (gInputStarted == 0) {
         return 0;
     }
-    base = D_800DE2F8;
+    base = gInputBufs;
     p = &base[port];
     if (p->status != 0) {
         return 0;
     }
-    if (PadInfoMode(D_800DE358[port], 2, 0) != 0) {
-        if (D_800C3C7C & 1) {
-            D_800DE350[port] = level;
+    if (PadInfoMode(gInputPorts[port], 2, 0) != 0) {
+        if (gInputRumbleModes & 1) {
+            gInputMotors[port] = level;
         }
         return 1;
     }
     if ((p->type >> 4) == 7) {
-        if (D_800C3C7C & 2) {
-            D_800DE350[port] = ((level & 1) << 8) | 0x40;
+        if (gInputRumbleModes & 2) {
+            gInputMotors[port] = ((level & 1) << 8) | 0x40;
         }
         return 1;
     }
-    D_800DE350[port] = 0;
+    gInputMotors[port] = 0;
     return 0;
 }

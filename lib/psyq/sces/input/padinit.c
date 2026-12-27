@@ -1,5 +1,5 @@
 /* The boot executable's copy of the developers' pad layer (docs/libraries.md):
- * starting the pads (the game's func_800AEAA0, without the memory cards). Not
+ * starting the pads (the game's InputStart, without the memory cards). Not
  * Sony's code; GCC 2.8.1, as the Makefile says. */
 
 #include "input.h"

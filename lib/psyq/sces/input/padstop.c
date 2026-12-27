@@ -1,5 +1,5 @@
 /* The boot executable's copy of the developers' pad layer (docs/libraries.md):
- * stopping the pads (the game's func_800AEC38, without the memory cards), and a flag's setter (func_800B0258). Not Sony's code; GCC 2.8.1, as the Makefile says. */
+ * stopping the pads (the game's InputStop, without the memory cards), and a flag's setter (InputSetRumbleModes). Not Sony's code; GCC 2.8.1, as the Makefile says. */
 
 #include "input.h"
 

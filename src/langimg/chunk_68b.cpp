@@ -64,7 +64,7 @@ struct Src68 {
     u8 m_00[8];
     Pair68 m_08;
 };
-// What func_800AE8A8 returns
+// What InputFindPads returns
 struct Opt68 {
     int m_00;
     s8 m_04[2];
@@ -147,8 +147,8 @@ struct Key68 {
 };
 
 void func_8009A0B0(Hud68 *s, Menu68 *m);
-int func_800B031C(int i, int c);
-int func_800B0264(int i);
+int InputRumble(int i, int c);
+int InputCanRumble(int i);
 int sprintf(char *buf, const char *fmt, ...);
 // The layouts, read as a const array (func_8009A0B0: a load sched2 may move over the stores
 // before it, the mechanism of #940)
@@ -238,7 +238,7 @@ int func_8009A9A4(int a, int b, int c, int d, int e);
 void func_80099F2C(void);
 typedef void (*Cb68)(int *v, int a, Key68b *k);
 void SceneSetPadTypeKey(Menu68 *m, int a, Cb68 cb);
-Opt68 *func_800AE8A8(void);
+Opt68 *InputFindPads(void);
 void func_80099F88(int *d);
 void func_8009A524(int *v, int a, Key68b *k);
 void func_8009A61C(Menu68 *m);
@@ -315,11 +315,11 @@ void func_8009A0B0(Hud68 *s, Menu68 *m) {
         sprintf(s->m_B8[i]->m_0C, "%d", *s->m_D8[i]->m_48 + 1);
         if (t->m_F4[i] > 0) {
             do {
-                func_800B031C(i, ((int *)((u8 *)col + (i << 2)))[0] * 0xFF01);
+                InputRumble(i, ((int *)((u8 *)col + (i << 2)))[0] * 0xFF01);
             } while (0);
             t->m_F4[i]--;
         } else {
-            func_800B031C(i, 0);
+            InputRumble(i, 0);
         }
         s->m_C0[i]->m_04 |= 2;
         if (s->m_E0[i] == 4) {
@@ -372,7 +372,7 @@ void func_8009A0B0(Hud68 *s, Menu68 *m) {
                 s->m_60[j + i * 10]->m_08 = 0;
             }
         }
-        if (func_800B0264(i)) {
+        if (InputCanRumble(i)) {
             s->m_C8[i].m_00->m_04 |= 2;
             s->m_C8[i].m_04->m_04 |= 2;
         } else {
@@ -439,7 +439,7 @@ void func_8009A61C(Menu68 *m) {
     Src68 *src = m->m_A9C;
     Snd68 *s = m->m_A80->m_60;
     Pair68 *q = &src->m_08;
-    Opt68 *o = func_800AE8A8();
+    Opt68 *o = InputFindPads();
     int n = o->m_00;
     int i;
 

@@ -3,29 +3,29 @@
 
 #include "pad2.h"
 
-void func_800AF608(int port, H *h, int arg) {
+void InputDigitalRelease(int port, H *h, int arg) {
     Ev ev;
     unsigned int i;
     unsigned short old;
 
     i = 0;
     port &= 0xF;
-    old = D_800C3C68[port];
+    old = gInputDigital[port];
     ev.cur = 0;
     ev.pressed = 0;
     ev.released = old;
     ev.old = old;
     do {
-        if (h->dig[i] != 0 && (D_800C3C68[port] & D_800C3BC4[i])) {
+        if (h->dig[i] != 0 && (gInputDigital[port] & gInputButtonBits[i])) {
             ev.val = 0;
-            D_800C3C68[port] &= ~D_800C3BC4[i];
+            gInputDigital[port] &= ~gInputButtonBits[i];
             h->dig[i](&ev, arg, h->id);
         }
         i++;
     } while (i < 15);
 }
 
-int func_800AF700(int port, H *h, int arg, int test) {
+int InputAnalogEvents(int port, H *h, int arg, int test) {
     Ev ev;
     int ret;
     unsigned int i;
@@ -34,9 +34,9 @@ int func_800AF700(int port, H *h, int arg, int test) {
     Ana *a;
 
     ret = 0;
-    old = D_800C3C6C[port];
+    old = gInputAnalog[port];
     port &= 0xF;
-    a = func_800AF110(port);
+    a = InputReadAnalog(port);
     ev.cur = a->buttons;
     ev.pressed = a->buttons & (a->buttons ^ old);
     ev.released = old & (a->buttons ^ old);
@@ -52,36 +52,36 @@ int func_800AF700(int port, H *h, int arg, int test) {
         for (i = 0; i < 17; i++) {
             if (!test) {
                 if (tbl[i] != 0) {
-                    if (a->buttons & D_800C3BC4[i]) {
-                        if (old & D_800C3BC4[i]) {
+                    if (a->buttons & gInputButtonBits[i]) {
+                        if (old & gInputButtonBits[i]) {
                             ev.val = 0xFE;
                             tbl[i](&ev, arg, h->id);
                             ret = 1;
-                            if (D_800C3BB8) {
+                            if (gInputStopAtFirst) {
                                 goto end;
                             }
                         } else {
-                            D_800C3C6C[port] |= D_800C3BC4[i];
+                            gInputAnalog[port] |= gInputButtonBits[i];
                             ev.val = 0xFF;
                             tbl[i](&ev, arg, h->id);
                             ret = 1;
-                            if (D_800C3BB8) {
+                            if (gInputStopAtFirst) {
                                 goto end;
                             }
                         }
-                    } else if (old & D_800C3BC4[i]) {
-                        D_800C3C6C[port] &= ~D_800C3BC4[i];
+                    } else if (old & gInputButtonBits[i]) {
+                        gInputAnalog[port] &= ~gInputButtonBits[i];
                         ev.val = 0;
                         tbl[i](&ev, arg, h->id);
                         ret = 1;
-                        if (D_800C3BB8) {
+                        if (gInputStopAtFirst) {
                             goto end;
                         }
                     }
                 } else {
-                    D_800C3C6C[port] |= D_800C3BC4[i] & a->buttons;
+                    gInputAnalog[port] |= gInputButtonBits[i] & a->buttons;
                 }
-            } else if (a->buttons & D_800C3BC4[i]) {
+            } else if (a->buttons & gInputButtonBits[i]) {
                 ret = 1;
             }
         }
@@ -104,7 +104,7 @@ int func_800AF700(int port, H *h, int arg, int test) {
             }
         }
     } else {
-        D_800DE410 = func_800AE964(port);
+        gInputLastPads = InputCheckPort(port);
     }
 end:
     return ret;

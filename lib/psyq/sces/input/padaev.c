@@ -1,6 +1,6 @@
 /* The boot executable's copy of the developers' pad layer (docs/libraries.md):
  * the analog buttons' and axes' events to a handler's callbacks (the game's
- * func_800AF700, without its test flag). Not Sony's code; GCC 2.8.1, as the
+ * InputAnalogEvents, without its test flag). Not Sony's code; GCC 2.8.1, as the
  * Makefile says. */
 
 #include "pad2.h"

@@ -1,5 +1,5 @@
 /* The boot executable's copy of the developers' pad layer (docs/libraries.md):
- * the frame's poll (the game's func_800AFD38): a change of handler, each
+ * the frame's poll (the game's InputPoll): a change of handler, each
  * port's change of controller type, its actuators once it's ready, and its
  * buttons' events to the handler. Not Sony's code; GCC 2.8.1, as the Makefile
  * says. */
