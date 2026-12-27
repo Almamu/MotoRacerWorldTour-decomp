@@ -7,6 +7,8 @@
 #   make objects  just compile src/ and lib/ (no linking)
 #   make sdk      also link Sony's PsyQ objects in place of the library asm they
 #                 match, and compare that (needs tools/fetch_psyq.sh first)
+#   make shift    link again with padding early in .text, .data and .bss and
+#                 report every address that didn't move (tools/shift_test.py)
 
 .DEFAULT_GOAL := compare
 
@@ -450,7 +452,7 @@ $(shell mkdir -p $(BUILD); echo '$(FLAGS_NOW)' | cmp -s - $(FLAGS_STAMP) || echo
 
 #### Rules ####
 
-.PHONY: setup split build compare objects sdk clean
+.PHONY: setup split build compare objects sdk shift clean
 
 COMPILERS := $(sort $(foreach t,$(TARGETS),$($(t)_GCC)))
 
@@ -502,6 +504,11 @@ objects: $(SRC_OBJECTS)
 # (docs/decomp.md, "Libraries"); the normal build stays on the asm.
 sdk: compare
 	tools/sdk_build.sh
+
+# The shift test (docs/decomp.md, "Shifting"): relinks the objects with
+# padding inserted and lists what still sits at a fixed address.
+shift: build
+	CROSS=$(CROSS) $(PYTHON) tools/shift_test.py
 
 # The whole build, splat's linker scripts included, so the next make
 # re-splits.

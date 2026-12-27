@@ -425,6 +425,40 @@ header (the older chunks still have many, each with its comment):
 | chunks 02d, 06, 07, 09, 10, 12, 12b, 12c, 14, 15, 16, 17, 18, 29, 30, 33, 35, 38, 40, 41, 42, 47, 48, 49, 51, 67 | `VecAddToV`, `VecSubToV`, `VecDivToV`, `VecNegToV`, `VecMulToV`, `VecShlToV`, `VecShrToV`, `VecCrossV`, `VecCrossShiftCallV`, `VecMulFix32V`, `SVecAddToV`, `SVecSubToV`, `MatRotationYV` | a math function declared `void` (vecmath.h's returns its first argument): these callers match only with the call declared so |
 | chunks 30, 42 | `VecShrI`, `VecAddI` | `VecShr` and `VecAdd` declared returning `int`, for the functions whose comments say why |
 
+## Shifting
+
+The build matches only where everything sits at the original's address, but
+it should still link when something moves: a function that grows, data
+added to a chunk. Every reference then has to be to a symbol, not to a
+number, so that it follows. `make shift` (`tools/shift_test.py`, after a
+build) checks it: it links each executable again three times, with padding
+inserted early in `.text` (after its first object), at the start of
+`.data` and at the start of `.bss`, and compares each with the normal
+build. An address at or past the padding should move by its size;
+it lists every one that didn't:
+
+- `symbol`: a symbol that stayed put, a fixed address in a linker script
+  (`_gp`, `undefined_syms_*.txt`);
+- `word` / `word?`: a word of data equal to an address that didn't move, a
+  pointer splat left as a number (`word?` when it points inside an object,
+  which may be bytes that only look like an address);
+- `hi/lo`: a `lui` and its `addiu`, load or store building an address
+  that didn't move (a reference to a pinned symbol, or hand-written asm with
+  a literal);
+- `jal/j`: a jump to a fixed address;
+- `gp`: a `$gp`-relative access that misses (`$gp` not moving with the small
+  data); `differs`: any other word that changed.
+
+The scratchpad, hardware registers and KSEG1 addresses are fixed and aren't
+reported, nor is anything below the padding. It doesn't compile anything
+again, takes about a second, and the shifted ELFs (`build/shift/`) don't
+boot. `tools/shift_test.py langimg --only text --limit 0` narrows it to one
+target and shift and lists everything; `--pad-text`, `--pad-data` and
+`--pad-bss` change the padding (0x10000, 0x10000 and 0x100 by default:
+the first two change every moved address's `%hi`, the last stays within
+`$gp`'s reach of the small `.bss`). It exits 1 while anything is reported;
+CI doesn't run it.
+
 ## Layout
 
 | Path                           | What                                                  |
@@ -441,6 +475,7 @@ header (the older chunks still have many, each with its comment):
 | `include/`                     | headers; `include_asm.h` and the `.inc` files came from splat (`include_asm.h` is ours now); `match.h`, the named workarounds |
 | `tools/chunks.py`              | progress and the chunk issues                         |
 | `tools/diff_func.py`           | one function of the build against the original (needs `extracted/`) |
+| `tools/shift_test.py`          | the shift test: relinks with padding and lists the addresses that didn't move (`make shift`) |
 | `tools/format.py`              | clang-format over `src/`, `include/` and `lib/` (`--check` in CI) |
 | `tools/try_func.py`            | compiles one source and compares one function with its `.s` (no linking) |
 | `tools/rename.py`              | renames a symbol or a field everywhere ("Renaming")   |
