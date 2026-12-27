@@ -143,8 +143,8 @@ segments:
       - [0x6BE48, cpp, chunk_54c] # 8007D638: the drawing code's end, -fmove-all-movables -fno-gcse, unsplit addresses (the old chunk_54c, 54b and chunk_55's head)
       - [0x6DABC, cpp, chunk_55] # 8007F2AC: the fonts
       - [0x6FA80, cpp, chunk_56] # 80081270
-      - [0x719CC, cpp, chunk_57] # 800831BC
-      - [0x73A68, cpp, chunk_58] # 80085258
+      - [0x719CC, cpp, chunk_57] # 800831BC: the dashboard and the map (chunk_57 and chunk_58's head: one file)
+      - [0x75248, cpp, chunk_58] # 80086A38: the texts' lookup and what follows (chunk_58's tail)
       - [0x75C78, cpp, chunk_59] # 80087468
       - [0x77A10, cpp, chunk_60] # 80089200
       - [0x78F1C, cpp, chunk_60b] # 8008A70C: a sprite's node, -fmove-all-movables -fno-rerun-cse-after-loop
@@ -202,7 +202,6 @@ segments:
       - [0xA5FF0, .rodata, chunk_52] # 800B77E0: gDisplayVtable
       - [0xA6068, .rodata, chunk_56] # 800B7858
       - [0xA60AC, .rodata, chunk_57] # 800B789C
-      - [0xA60CC, .rodata, chunk_58] # 800B78BC
       - [0xA60F8, .rodata, chunk_59] # 800B78E8
       - [0xA610C, .rodata, chunk_65] # 800B78FC
       - [0xA6154, .rodata, chunk_67] # 800B7944
@@ -280,7 +279,7 @@ segments:
       - [0xB7204, .sdata, chunk_56] # 800C89F4
       - [0xB72C0, .sdata, chunk_56] # 800C8AB0
       - [0xB7354, .sdata, chunk_57] # 800C8B44
-      - [0xB7368, .sdata, chunk_58] # 800C8B58
+      - [0xB741C, .sdata, chunk_58] # 800C8C0C: the texts, the languages' names
       - [0xB7470, .sdata, chunk_59] # 800C8C60
       - [0xB747C, .sdata, chunk_60] # 800C8C6C
       - [0xB7544, .sdata, chunk_62] # 800C8D34

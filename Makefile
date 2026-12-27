@@ -326,9 +326,11 @@ langimg.chunk_22_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
 langimg.chunk_22b_GCC  := 2.91.66-psx
 langimg.chunk_22b_CFLAGS := -fmove-all-movables -fno-gcse -fwritable-strings
 langimg.chunk_22b_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
+# The dashboard and the map (the old chunk_57 and chunk_58's head, both built
+# with these flags; its .rodata isn't on 8 from the race panel's, chunk_56).
 langimg.chunk_57_GCC  := 2.91.66-psx
 langimg.chunk_57_CFLAGS := -fmove-all-movables -fwritable-strings
-langimg.chunk_57_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gDashboardBar,gDashboardGear,gDashboardWarn,gDashboardShift,D_800CBD30,D_800CBD3C,D_800CBD40,D_800CBD48,D_800CBD4A,D_800CBD4C,D_800CBD4E,D_800CBD58,D_800CBD5C
+langimg.chunk_57_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gDashboardBar,gDashboardGear,gDashboardWarn,gDashboardShift,D_800CBD30,D_800CBD3C,D_800CBD40,D_800CBD48,D_800CBD4A,D_800CBD4C,D_800CBD4E,D_800CBD58,D_800CBD5C,D_800C8BAC,D_800CBD34,D_800CBD44
 langimg.chunk_28_GCC  := 2.91.66-psx
 langimg.chunk_28_CFLAGS := -fmove-all-movables -fwritable-strings
 langimg.chunk_28_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C5E2C,D_800CAFA8,D_800CAFAC,D_800CB1BC

@@ -168,8 +168,11 @@ changed.
     its data would too). From 0x800C89F4 the race panel's words (chunk_56
     reads `gRacePanel` and `D_800C89F8` with $gp), chunk_57's colours, these
     two and chunk_58's `gDashboardDef` come before chunk_56's strings, and
-    chunk_57's and chunk_58's data follow chunk_56's: 56/57/58 interleave
-    (one file?). chunk_56 defines the run, at the top of its source;
+    chunk_57's and chunk_58's data follow chunk_56's. They aren't one file:
+    the jump tables in `.rodata` show chunk_56 and chunk_57 apart
+    (docs/source_files.md), so the run is chunk_56's file's globals, which
+    the dashboard's file (chunk_57, with chunk_58's head) reads. chunk_56
+    defines the run, at the top of its source;
   - the animations' data (0x800C873C: `gCobjetAnims`, `gCobjetAnimated`,
     then the vtables of CanimBase, CanimMoveCamera, CanimMove, CanimSide and
     CanimVertex) ends the animations' file, the old chunk_49b, chunk_50 and
