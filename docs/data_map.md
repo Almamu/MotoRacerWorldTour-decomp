@@ -310,9 +310,9 @@ arrays. What's known:
 
 # SCES_030.37's data map
 
-The boot executable's data, 0x8014D0C0 to the end of the file (0x801C0B34),
-is all `.data` (it's built with `-G0`, no small data). `tools/data_map.py
---target sces` maps it like the game's.
+The boot executable's data, 0x8014D0C0 to 0x801C0A58, is all `.data` (it's
+built with `-G0`, no small data), then `.sbss` and `.bss` to 0x801CFDD8.
+`tools/data_map.py --target sces` maps it like the game's.
 
 ## Layout
 
@@ -325,7 +325,12 @@ is all `.data` (it's built with `-G0`, no small data). `tools/data_map.py
 | 0x8019DC88-0x801A050C | the language choice's sound bank, a VAB: header `gMenuVh` (0xC20 bytes), body `gMenuVb` (0x1C60) | `src/sces/resources.c` (`src/sces/data/menu.vh`, `menu.vb`) |
 | 0x801A0510-0x801BD884 | three BSx0 pictures ([formats/bs.md](formats/bs.md)): "Sony Computer Entertainment Europe Presents" (`gPresentsBs`, 640x256), the language choice (`gLanguageBs`, 640x256), the title and copyright (`gTitleBs`, 512x256) | `src/sces/resources.c` (`src/sces/data/presents.bs`, `language.bs`, `title.bs`) |
 | 0x801BD884-0x801C0A58 | the libraries' data (lib_00 to lib_10), the developers' pad layer's among it | disassembled |
-| 0x801C0A58-0x801C0B34 | zeros: `.bss` in the original (the startup clears from 0x801C0A58), in the file up to the end of its 2 KB sector | disassembled |
+| 0x801C0A58-0x801C0A60 | `.sbss`: SNMAIN's (the saved `$ra`, `D_801C0A58`) | disassembled (`sbss`) |
+| 0x801C0A60-0x801C6460 | `.bss`: chunk_00's slice buffer (`D_801C0A60`, 0x5A00 bytes) | `src/sces/chunk_00.cpp` |
+| 0x801C6460-0x801CFDD8 | `.bss`: the libraries' (the pad layer's from 0x801CE668, the heap's at the end) | disassembled |
+
+The file ends at 0x801C0A58; the zeros after it up to its 2 KB sector
+(0x801C0B34) are `tools/exe_header.py`'s, as in the game.
 
 ## Findings
 
@@ -364,6 +369,33 @@ is all `.data` (it's built with `-G0`, no small data). `tools/data_map.py
 - **The VLC decoder's data** follows chunk_01b's, so it's the next object
   (`vlc`, hand-written assembly): `asm/sces/vlc.s` is `hasm` now, kept by
   hand with its `.data`.
+- **Where `.bss` starts.** SNMAIN's table of the sections (lib_00's data at
+  0x801BD890: `.text` 0x80133334 and its size, `.data` 0x8014D0C0 and
+  0x73994, `.bss` 0x801C0A60 and 0xF378) and the startup (it clears from
+  `D_801C0A58` to `_end`, and sets `$gp` to 0x801C0A54) give psylink's
+  groups: `.data` to 0x801C0A54, one word of `.sdata` (zero, nothing names
+  it; it stays at the end of the disassembled `.data`, where `ld` lays out
+  the same bytes), 8 bytes of `.sbss` (SNMAIN's), then `.bss`, whose first
+  object is chunk_00's: `ld`'s default script also puts `.sbss` before
+  `.bss`, and `.bss` in link order.
+- **The game's `.bss` is one buffer.** Its C++ globals without an
+  initialiser are `.data`; only a file static goes to `.bss`, and the boot
+  code has one, chunk_00's decoded slice buffer (`DECENV`'s `imgbuf`),
+  defined `static` with the symbol's name as its asm name. SNMAIN's
+  table points at it as the start of `.bss`, so the name is made global
+  (`asm(".globl D_801C0A60")`).
 - **The pad handlers** (`PadHandler`, the pad layer's `H`) are 0x98 bytes, one
   per port: the movie's table has two (`D_8014D0F8`, the second empty), the
   language choice's one (`D_8014D35C`).
+
+## Left
+
+- The libraries' data and `.bss` stay disassembled: Sony's come from the
+  SDK (`make sdk`). Two parts aren't Sony's: the developers' pad layer
+  (lib_04's `input` modules, docs/libraries.md; its `.data` from about
+  0x801BFD98, its `.bss` from 0x801CE668) and the heap (lib_10's;
+  `HEAP_*`, `__heapbase`...). Their modules are joined into their chunk's
+  object, linked before the disassembled data, so defining their globals in
+  C would put them before all of the libraries' data; the disassembly
+  before them would have to become objects of their own, linked before
+  lib_04 (and lib_10), first.

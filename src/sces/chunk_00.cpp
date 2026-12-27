@@ -53,6 +53,13 @@ PadHandler D_8014D35C = {
 };
 u32 *D_8014D3F4 = 0;
 
+/* The decoded slice buffer (strSetDefDecEnv; 16 pixels by 480 lines of
+ * 24-bit), the file's .bss: a file static (.lcomm), the first of .bss
+ * (0x801C0A60), after SNMAIN's .sbss. SNMAIN's table of the sections reads
+ * its address as the start of .bss, so its name is made global. */
+static u_short sliceBuf[0x2D00] asm("D_801C0A60");
+asm(".globl D_801C0A60");
+
 /* Stops feeding the decoder: no more MDEC or CD callbacks. */
 static inline void StopCallbacks(void) {
     DecDCToutCallback(0);
