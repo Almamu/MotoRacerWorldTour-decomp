@@ -2584,16 +2584,6 @@ extern "C" {
 
 // this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
 void MatRotationSV_44(int a, short *v);
-
-// ui.h's ADD_PRIM_E: links packet p in at ordering table entry ot (lwl/swl on the links' 3
-// bytes), as a statement expression (HudFeedDraw's link registers need it)
-#define ADD_PRIM44_E(ot, p) \
-    ({ \
-        u32 _l, _p; \
-        __asm__ volatile("lwl %0, 2(%2)\n\tsll %1, %3, 8\n\tswl %0, 2(%3)\n\tswl %1, 2(%2)" \
-                         : "=&r"(_l), "=&r"(_p) \
-                         : "r"(ot), "r"(p)); \
-    })
 }
 
 extern "C" {

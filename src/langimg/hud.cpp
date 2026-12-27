@@ -12,6 +12,7 @@
 #include "langimg/rumble.h"
 #include "langimg/vtable.h"
 #include "langimg/cobjet.h"
+#include "langimg/ui.h"
 
 /* The game's code built with GCC 2.91.66: the HUD, its items, texts, sprites and feed. One
  * original file (docs/source_files.md): the old chunk_44c and chunk_45 up to HudStaticInit, its
@@ -24,7 +25,6 @@ void __builtin_delete(void *p);
 void __builtin_vec_delete(void *p);
 
 void *__builtin_vec_new(unsigned int n);
-void *memset(void *p, int c, unsigned int n);
 
 extern u8 D_800C885C, D_800C885D;
 extern int D_800C8860;
@@ -32,15 +32,6 @@ extern int D_800CC030[];
 int func_80077BE4(int a, int b, int c, int d);
 
 void GteSetViewMatrix(void *m, int scale);
-// ui.h's ADD_PRIM_E: links packet p in at ordering table entry ot (lwl/swl on the links' 3
-// bytes), as a statement expression (HudFeedDraw's link registers need it)
-#define ADD_PRIM44_E(ot, p) \
-    ({ \
-        u32 _l, _p; \
-        __asm__ volatile("lwl %0, 2(%2)\n\tsll %1, %3, 8\n\tswl %0, 2(%3)\n\tswl %1, 2(%2)" \
-                         : "=&r"(_l), "=&r"(_p) \
-                         : "r"(ot), "r"(p)); \
-    })
 }
 
 HudItem *HudItemInit(HudItem *o) {
@@ -660,14 +651,14 @@ void HudFeedDraw(HudFeed *g) {
         p[4] = (u16)r.w | (r.y << 16);
         p[6] = (u16)r.x | (r.h << 16);
         p[8] = (u16)r.w | (r.h << 16);
-        ADD_PRIM44_E(gOt + 1, gPacketNext);
+        ADD_PRIM_E(gOt + 1, gPacketNext);
         // The mode packet through a pointer of its own, copied from the reloaded global
         q = (u32 *)gPacketNext;
         q[9] = 0x01000000;
         q += 9;
         q[1] = 0xE1000240;
         gPacketNext = (u8 *)q;
-        ADD_PRIM44_E(gOt + 1, q);
+        ADD_PRIM_E(gOt + 1, q);
         // In a do { } while (0): the pointer then takes $v0 (19 off without)
         do {
             q += 2;
