@@ -131,8 +131,9 @@ segments:
       - [0x58238, cpp, chunk_44b] # 80069A28: the rumble, a -G0 file (docs/data_map.md, ".bss")
       - [0x58760, cpp, hud] # 80069F50: the HUD (chunk_44c and chunk_45's head: one file)
       - [0x5A380, cpp, chunk_45b] # 8006BB70: an eased value (chunk_45's tail and chunk_45b: one file), -fno-gcse
-      - [0x5A588, cpp, chunk_45c] # 8006BD78
-      - [0x5BB98, cpp, chunk_46] # 8006D388: the sound entries and the bike sounds (chunk_46 and chunk_47: one file)
+      - [0x5A588, cpp, chunk_45c] # 8006BD78: replay input, the sound effects, the scene's sounds (chunk_45c and chunk_46's head: one file)
+      - [0x5C864, cpp, chunk_46] # 8006E054: the bike sounds (the old chunk_46 and chunk_47's middle: one file)
+      - [0x5E480, cpp, chunk_46b] # 8006FC70: the replay paths (the old chunk_47's tail)
       - [0x5FC3C, cpp, chunk_48] # 8007142C
       - [0x61C6C, cpp, chunk_49] # 8007345C
       - [0x62D20, cpp, chunk_49b] # 80074510: the objects and links, -fno-rerun-cse-after-loop
@@ -277,7 +278,8 @@ segments:
       - [0xB5E94, .sdata, chunk_42] # 800C7684
       - [0xB5EAC, .sdata, hud] # 800C769C: the HUD items' vtables
       - [0xB5F74, .sdata, chunk_45c] # 800C7764
-      - [0xB67A0, .sdata, chunk_46] # 800C7F90
+      - [0xB67A4, .sdata, chunk_46] # 800C7F94
+      - [0xB6C60, .sdata, chunk_46b] # 800C8450: a word nothing reads, after the vtables that end chunk_46's
       - [0xB6C64, .sdata, chunk_48] # 800C8454
       - [0xB6F4C, .sdata, chunk_51] # 800C873C
       - [0xB710C, .sdata, chunk_53] # 800C88FC

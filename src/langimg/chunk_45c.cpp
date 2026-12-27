@@ -9,6 +9,10 @@
 #include "langimg/scenesound.h"
 #include "langimg/bikesound.h"
 #include "cdaudio.h"
+#include "langimg/vecmath.h"
+#include "psyq.h"
+#include "gte.h"
+#include "match.h"
 
 /* (docs/matching/issue-46-langimg-chunk45.md) */
 
@@ -949,3 +953,498 @@ int SceneSoundsStart(SceneSounds *o, Cobjet *s) {
     }
     return r;
 }
+
+/* Was chunk_46's head: the scene's sounds (docs/matching/issue-47-langimg-chunk46.md) */
+
+extern "C" {
+
+struct SinCos47 {
+    short m_00;
+    short m_02;
+};
+// A bike's model, as its sounds read it
+struct Mdl47 {
+    u8 m_00[0x59];
+    s8 m_59; // the player's
+    u8 m_5A[2];
+    u8 m_5C; // a bump's strength; bit 7: a hard one
+    u8 m_5D;
+    u8 m_5E;
+    u8 m_5F[5];
+    Vector3 m_64;
+    u8 m_70[0x14];
+    Vector3 m_84;
+    u8 m_90[0x54];
+    int m_E4;
+    u8 m_E8[0x28];
+    int m_110; // the speed
+    u8 m_114[8];
+    Vector3 m_11C;
+    int m_128;
+    s8 m_12C; // the gear
+    s8 m_12D; // last time's
+    short m_12E;
+    u8 m_130[2];
+    short m_132; // the engine's speed
+    u8 m_134[0x14];
+    s8 m_148;
+    s8 m_149;
+    s8 m_14A;
+    u8 m_14B[0xD];
+    s8 m_158;
+};
+struct Mode47 {
+    u8 m_00[0x3EC];
+    int m_3EC; // the game mode
+};
+// A bike, as its sounds read it
+struct Bk47 {
+    u8 m_00[0x2C];
+    Mode47 *m_2C;
+    Mdl47 *m_30;
+    u8 m_34[0x10];
+    s8 m_44;
+    u8 m_45[0x143];
+    s8 m_188;
+    s8 m_189;
+    u8 m_18A[0xD2];
+    int m_25C;
+    u8 m_260[4];
+    Vector3 m_264;
+    u8 m_270[4];
+    int m_274;
+    Vector3 m_278;
+    u8 m_284[0x7C];
+    u8 m_300;
+    u8 m_301;
+    u8 m_302;
+    u8 m_303;
+    u8 m_304[0x1C];
+    u32 m_320;
+    s8 m_324;
+};
+extern SinCos47 gSinCosTable[]; // sines and cosines by angle (4.12)
+extern short D_800C8330[], D_800C8340[], D_800C8350[];
+int func_80063A30(Mdl47 *r);
+void BikeSoundUpdate(BikeSound *s, Bk47 *b);
+int func_800B6318(void); // rand
+}
+
+static inline void VecZero46(Vector3 *v) {
+    v->vx = 0;
+    v->vy = 0;
+    v->vz = 0;
+}
+
+// A voice stopped, if there is one
+static inline void StopVoice46(int *v) {
+    if (*v != -1) {
+        func_80014B74(&gSndWorld, *v);
+        *v = -1;
+    }
+}
+
+#define VCALL46(p, i) ((p)->m_0C[i].m_func((char *)(p) + (p)->m_0C[i].m_delta))
+
+void SceneSoundsFree(SceneSounds *m, Cobjet *a) {
+    u32 i;
+
+    for (i = 0; i < 2; i++) {
+        SceneSoundsFreeIn(m->m_sets, a, i);
+    }
+}
+
+void SceneSoundsUpdate(SceneSounds *m, int i, int b) {
+    gSceneSoundPlayer = i;
+    SceneSoundSetUpdate(&m->m_sets[i], b);
+    gSceneSoundPlayer = -1;
+}
+
+void SceneSoundsTrigger(SceneSounds *m, int k) {
+    SceneSoundSet *c;
+    u32 i;
+
+    if (m->m_byId[k] != -1) {
+        for (i = 0, c = m->m_sets; i < 2; i++, c++) {
+            SceneSoundListTrigger(&c->m_lists[m->m_byId[k]]);
+        }
+    }
+}
+
+/* A voice set up from its bank's next definition, its values spread at
+ * random. */
+void SceneSoundVoiceSetup(SceneSoundVoice *v) {
+    SceneSoundVoiceDef *d = v->m_def;
+    int t;
+
+    v->m_handle = -1;
+    v->m_2A = 1;
+    t = gTimerNow.m_t;
+    v->m_state = 0;
+    v->m_20 = 0x1000;
+    v->m_start = t;
+    if (d) {
+        u16 *p;
+
+        d = v->m_bank->m_defs[v->m_nextDef++];
+        if (v->m_nextDef == v->m_bank->m_count) {
+            v->m_nextDef = 0;
+        }
+        if (d->m_flags & 0x2000) {
+            v->m_state = 2;
+        }
+        if (d->m_flags & 0x4000) {
+            v->m_state = 1;
+        }
+        p = d->m_samples;
+        if (d->m_sampleCount) {
+            p += func_800B6318() % d->m_sampleCount;
+        }
+        v->m_sample = *p;
+        {
+            int x = d->m_30;
+
+            if (d->m_32) {
+                x += func_800B6318() % d->m_32;
+            }
+            v->m_20 = x;
+        }
+        {
+            int x = d->m_10;
+
+            if (d->m_14) {
+                x += func_800B6318() % d->m_14;
+            }
+            v->m_18 = x;
+        }
+        {
+            int x = d->m_18;
+
+            if (d->m_1C) {
+                x += func_800B6318() % d->m_1C;
+            }
+            v->m_1C = x;
+        }
+        {
+            int x = d->m_pan;
+
+            if (d->m_panSpread) {
+                x += func_800B6318() % d->m_panSpread;
+            }
+            v->m_29 = x;
+        }
+    }
+    v->m_24 = d->m_volume;
+    v->m_22 = v->m_20;
+    v->m_26 = 0x40;
+    v->m_def = d;
+    v->m_2C = 0;
+    v->m_30 = 0;
+    VecZero46(&v->m_34);
+}
+
+/* The voice's volume, pitch and envelope set from its definition. */
+void SceneSoundVoiceApply(SceneSoundVoice *v) {
+    SfxParams a;
+
+    if (v->m_handle != -1) {
+        SceneSoundVoiceDef *b = v->m_def;
+        // The original stores the mask three times as it builds it (1, 9, 0x89): through a
+        // volatile pointer, or GCC keeps the last store only. With the definition read where it's
+        // used, its load came after the mask's
+        volatile u16 *mask = &a.m_mask;
+
+        *mask = 1;
+        *mask = 1 | 8;
+        *mask = 1 | 8 | 0x80;
+        a.m_02 = v->m_24;
+        a.m_0C = v->m_20;
+        a.m_14 = b->m_3C << 12;
+        a.m_18 = b->m_3E << 12;
+        func_800144B8(&gSndWorld, v->m_handle, &a);
+    }
+}
+
+// Whether x is 0, as a value: written in place, GCC branched to pick the mode's two constants
+// where the original computes it with sltiu
+static inline int Not46(int x) {
+    return x == 0;
+}
+
+/* The voice started. */
+void SceneSoundVoiceStart(SceneSoundVoice *v) {
+    u16 f;
+
+    v->m_handle = -1;
+    v->m_2A = 1;
+    f = v->m_def->m_flags;
+    if (f & 6) {
+        v->m_handle = func_80014A98(&gSndWorld, v->m_sample, (Not46(f & 4) << 11) | 0x56);
+    } else {
+        v->m_handle = func_80014A98(&gSndWorld, v->m_sample, 0);
+    }
+    SceneSoundVoiceApply(v);
+    func_80014B18(&gSndWorld, v->m_handle);
+    v->m_2A = 0;
+}
+
+void SceneSoundVoiceStop(SceneSoundVoice *v) {
+    if (!v->m_2A) {
+        if (v->m_handle != -1) {
+            func_80014B74(&gSndWorld, v->m_handle);
+            v->m_handle = -1;
+        }
+        v->m_2A = 1;
+    }
+}
+
+extern "C" {
+struct Racer46 {
+    u8 m_00[0x318];
+    u8 *m_318; // its model (its position at 0x64)
+    u8 m_31C[0x24C];
+};
+struct Game46 {
+    u8 m_00[0x378];
+    Racer46 *m_378;
+};
+extern Game46 *gRace46 asm("gRace"); // mr3.h's, as this part reads it
+int func_800A6FA0(int a, int b, int c);
+}
+
+// Sounds heard from p, facing nowhere
+static inline void Listen46(SfxWorld *w, Vector3 *p) {
+    w->m_1CD4 = p;
+    w->m_1CD8 = 0;
+}
+
+static inline void VecCopyL46(Vector3 *d, Vector3 *s) {
+    int x = s->vx;
+    int y = s->vy;
+    int z = s->vz;
+
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
+}
+
+/* A voice's update: stopped when too far, its tremolo and envelope stepped by its state. */
+void SceneSoundVoiceUpdate(SceneSoundVoice *v, int on, Vector3 *pos, u8 *who) {
+    SceneSoundVoiceDef *d = v->m_def;
+
+    if (d) {
+        int dist = 0;
+        int near = 0;
+        int now;
+        u32 el;
+        int vol;
+        Vector3 u;
+        int start;
+
+        v->m_26 = d->m_38;
+        start = v->m_start;
+        Listen46(&gSndWorld, pos);
+        now = gTimerNow.m_t;
+        el = now - start;
+        if (d->m_flags & 6) {
+            Vector3 t;
+
+            VecSubTo(&t, pos, (Vector3 *)(who + 0xF8));
+            VecCopyL46(&u, &t);
+            dist = VecLength(&u);
+            if ((d->m_3E << 12) < dist) {
+                on = 0;
+            }
+        }
+        if (on && !v->m_wasOn) {
+            SceneSoundVoiceSetup(v);
+        }
+        if (d->m_flags & 0x800) {
+            VecSubTo(&u, (Vector3 *)(gRace46->m_378[gSceneSoundPlayer].m_318 + 0x64), pos);
+            near = VecLength(&u);
+        }
+        if (!on) {
+            SceneSoundVoiceStop(v);
+        } else {
+            if ((d->m_flags & 1) && v->m_state == 5 && v->m_2A) {
+                SceneSoundVoiceStart(v);
+            }
+            vol = d->m_volume;
+            if (d->m_flags & 0x100) {
+                int per = d->m_tremPeriod;
+                int ph = 0;
+
+                if (per) {
+                    if (per < 0) {
+                        per = -per;
+                        ph = 0x800;
+                    }
+                    vol += (d->m_tremDepth *
+                            gSinCosTable[(ph + func_800A6FA0(el, 0x1000, per)) & 0xFFF].m_00) >>
+                           12;
+                }
+            }
+            // The empty case far out (dropped, its code the default's) keeps GCC from a jump
+            // table: the original tests the states with a tree
+            switch (v->m_state) {
+            case 0xFF:
+                break;
+            case 0:
+                if (v->m_18 < el) {
+                    v->m_state = 2;
+                }
+                break;
+            case 2:
+                if (d->m_flags & 0x800) {
+                    int lim = d->m_3A << 12;
+
+                    if (lim < v->m_30 && lim >= near) {
+                        v->m_state = 3;
+                    }
+                } else {
+                    v->m_state = 3;
+                }
+                break;
+            case 3:
+                v->m_start = now;
+                if (d->m_flags & 0x10) {
+                    vol = 0;
+                    v->m_state = 4;
+                } else {
+                    v->m_state = 5;
+                }
+                if (d->m_flags & 8) {
+                    v->m_26 = func_800B6318() % 128 - 0x40;
+                }
+                if (on) {
+                    SceneSoundVoiceStart(v);
+                }
+                break;
+            case 4: {
+                int t = el * vol / d->m_attack;
+
+                if (vol < t) {
+                    t = vol;
+                }
+                vol = t;
+                if (d->m_flags & 0x40) {
+                    v->m_22 = v->m_20 + el * d->m_32 / d->m_attack;
+                }
+                if ((u32)d->m_attack < el) {
+                    v->m_start = now;
+                    v->m_state = 5;
+                }
+                break;
+            }
+            case 5:
+                if (!(d->m_flags & 0x80)) {
+                    if (d->m_flags & 0x400) {
+                        if (!func_8001456C(&gSndWorld, v->m_handle)) {
+                            v->m_state = 7;
+                            v->m_start = now;
+                        }
+                    } else if (v->m_1C < el) {
+                        v->m_state = (d->m_flags & 0x20) ? 6 : 7;
+                        v->m_start = now;
+                    }
+                }
+                if (d->m_flags & 0x1000) {
+                    int dd, pm, vv;
+
+                    VecSubTo(&u, &v->m_34, pos);
+                    dd = VecLength(&u);
+                    if (dd > 0) {
+                        if (dd < 0x2800) {
+                            pm = dd * 0xE66 / 0x2800 + 0x666;
+                        } else {
+                            pm = 0x14CC;
+                        }
+                    } else {
+                        pm = 0x666;
+                    }
+                    vv = 0;
+                    if (dd >= 0x19A) {
+                        if (dd < 0x999) {
+                            vv = (dd - 0x199) * 127 / 2048;
+                        } else {
+                            vv = 0x7F;
+                        }
+                    }
+                    vol = vv;
+                    v->m_22 = (v->m_20 * pm) >> 12;
+                }
+                if (d->m_flags & 0x200) {
+                    v->m_22 = v->m_20 + d->m_32 * gSinCosTable[((el << 12) / d->m_18) & 0xFFF].m_00;
+                }
+                break;
+            case 6: {
+                int a = 0;
+
+                if ((u32)d->m_release < el) {
+                    v->m_start = now;
+                    v->m_state = 7;
+                } else {
+                    if (d->m_flags & 0x40) {
+                        v->m_22 = v->m_20 + (d->m_release - el) * d->m_32 / d->m_release;
+                    }
+                    a = (d->m_release - (int)el) * vol / d->m_release;
+                }
+                vol = a;
+                break;
+            }
+            case 7:
+                v->m_start = now;
+                v->m_state = (d->m_flags & 0x2000) ? 8 : 9;
+                SceneSoundVoiceStop(v);
+                break;
+            case 8:
+                if (el < v->m_18) {
+                    v->m_state = 9;
+                }
+                break;
+            case 9:
+                if (--v->m_29 > 0) {
+                    v->m_state = 3;
+                } else {
+                    SceneSoundVoiceSetup(v);
+                }
+                break;
+            }
+            v->m_24 = vol;
+            SceneSoundVoiceApply(v);
+        }
+        v->m_2C = dist;
+        v->m_30 = near;
+        v->m_wasOn = on;
+        if (pos) {
+            VecCopyL46(&v->m_34, pos);
+        }
+    }
+}
+
+void SceneSoundResolve(void) {
+    SceneSoundsResolve(gSceneSounds, &gSndWorld);
+}
+
+void SceneSoundSetupAll(void) {
+    SceneSoundsSetup(gSceneSounds->m_sets);
+}
+
+void SceneSoundStopAll(void) {
+    SceneSoundsStop(gSceneSounds->m_sets);
+}
+
+void SceneSoundUpdate(int a, int b) {
+    SceneSoundsUpdate(gSceneSounds, a, b);
+}
+
+void SceneSoundStart(Cobjet *a) {
+    SceneSoundsStart(gSceneSounds, a);
+}
+
+void SceneSoundStop(Cobjet *a) {
+    SceneSoundsFree(gSceneSounds, a);
+}
+
+/* The file's last data (0x800C7F90): the scene's sounds' player. The next file's colours follow. */
+int gSceneSoundPlayer = -1;

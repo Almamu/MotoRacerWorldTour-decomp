@@ -131,8 +131,13 @@ changed.
     between the two parts (a definition there, `.comm` or `.lcomm`?).
     maspsx's list is per file, so chunk_38's read goes through a second
     name, `D_800CB410_lui` (a `.set` in a top-level asm);
-  - 46/47 were one file (below): one source now, chunk_46 (0x8006D388-0x8007142C;
-    chunk_47 is gone), its data 0x800C7F90-0x800C8454 one segment;
+  - the old chunk_46/47 (below) were three files: the scene's sounds
+    (0x8006D388-0x8006E054, which read `gSceneSoundPlayer` at 0x800C7F90, the
+    word before the colours) end chunk_45c's file; the bike sounds
+    (0x8006E054-0x8006FC70, to `SfxStaticInit`) are chunk_46, their data
+    0x800C7F94-0x800C8450 (the colours to their vtables); the replay paths
+    after the static initializer are chunk_46b, with `D_800C8450`, a word
+    nothing reads after the vtables;
   - the trick names (0x800C72F0-0x800C751C, read by chunk_57's
     `func_80083D40`) are chunk_38's file's (above), defined there;
   - the language names (an unreferenced table at 0x800C8C10-0x800C8C60, after
@@ -225,7 +230,7 @@ changed.
 - **Vtables are written at the end of the file** (GCC 2 emits them in
   `finish_file`), after all of the file's other data. As data they're plain
   tables in C: `{0, 0, 0}` then `{0, 0, fn}` per entry (chunk_60's
-  `gOtBufferBaseVtable`, chunk_46's bike sounds'). This is how 46/47 shows
+  `gOtBufferBaseVtable`, chunk_46's bike sounds'). This is how the bike sounds show
   as one file: chunk_46's tables, chunk_47's variables, then the vtables of
   the bike sound classes, whose functions are all chunk_46's. The two are one
   source now (chunk_46): chunk_46 had no flags of its own and matches with
