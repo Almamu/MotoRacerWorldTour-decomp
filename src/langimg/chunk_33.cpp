@@ -263,9 +263,9 @@ int D_800C67A0 = 0;
 int D_800C67A4 = 0;
 int D_800C67A8 = 0;
 int D_800C67AC[8] = {3, 10, 27, 28, 29, 30, 5, 7};
-extern u8 D_800C885C;     // the text's mode
-extern u8 D_800C885D;     // its brightness
-extern int D_800C8860;    // its colour
+extern u8 D_800C885C;  // the text's mode
+extern u8 D_800C885D;  // its brightness
+extern int D_800C8860; // its colour
 void func_80077BE4(int img, int a, int x, int y);
 extern int D_800D49A4;
 extern int D_800CBD5C, D_800CBD64; // fonts

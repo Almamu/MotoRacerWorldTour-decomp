@@ -376,8 +376,8 @@ extern const signed char D_800C66EE_c[] asm("D_800C66EE");
 /* The start of the file's .data (0x800C66EC): the probes' offsets (one array,
  * D_800C66ED and D_800C66EE second names), the race kinds' flags and a level
  * pointer chunk_27, 28, 36c, 69 and 71 read */
-signed char D_800C66EC_def[16] asm("D_800C66EC") = {0,  -11, 0, 8, 0, 8,  -8, 0,
-                                                    8,  -8,  0, -8, 8, 0, -8, 0};
+signed char D_800C66EC_def[16] asm("D_800C66EC") = {0, -11, 0, 8,  0, 8, -8, 0,
+                                                    8, -8,  0, -8, 8, 0, -8, 0};
 SECOND_NAME("D_800C66ED", "D_800C66EC + 1");
 SECOND_NAME("D_800C66EE", "D_800C66EC + 2");
 signed char D_800C66FC_def[20] asm("D_800C66FC") = {0, 0, 0, 0, 1, 1, 0, 1, 1, 1,
