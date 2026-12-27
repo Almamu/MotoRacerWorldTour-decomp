@@ -1743,6 +1743,17 @@ GameMenuKeysFindCurrent = 0x80044BF8; // type:func
 GameMenuKeysCurrent = 0x80044C54; // type:func
 GameMenuKeysFind = 0x80044C80; // type:func
 
+// The texts' lookup, the pictures' work buffer and decoder (chunk_58)
+TextsGet = 0x80086A38; // type:func
+WorkBufInit = 0x80086E68; // type:func
+WorkBufDelete = 0x80086E7C; // type:func
+WorkBufFree = 0x80086EC0; // type:func
+WorkBufSet = 0x80086F14; // type:func
+WorkBufAlloc = 0x80086F20; // type:func
+PictureRgb24To15 = 0x80086F64; // type:func
+PictureShow = 0x80087468; // type:func
+gTexts = 0x800C8C0C;
+
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),
 // the rest come from the psx_psyq_signatures database (tools/psyq_sigs.py).

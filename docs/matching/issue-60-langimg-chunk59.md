@@ -55,7 +55,7 @@ globals.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_80087468` | matched | a movie frame decoded and loaded |
+| `PictureShow` | matched | a movie frame decoded and loaded |
 | `func_8008784C`, `func_8008788C` | match | a sound's constructor and destructor |
 | `func_80087900` | matches | the voices' rates (the second quotient pinned to `$a0`) |
 | `func_800879D4`, `func_80087A14` | match | a grid's constructor and destructor |
@@ -163,7 +163,7 @@ globals.
 
 ## Group 5v
 
-- `func_80087468` from 70 aligned to 52, a greedy `tools/sweep.py` pass
+- `PictureShow` from 70 aligned to 52, a greedy `tools/sweep.py` pass
   (the slice loop's `i = 0;` and the `DecDCTout` call in `do { } while
   (0)`, the words' count read after the next statement, the rectangle's
   `y` after its neighbour).
@@ -173,7 +173,7 @@ globals.
 
 ## Group 5x
 
-- `func_80087468` matched (198 off, 52 aligned, 253 of 249 before). The
+- `PictureShow` matched (198 off, 52 aligned, 253 of 249 before). The
   four instructions too many were two givs loop.c made in the strip loop
   and spilled: `tab[++i]` became a pointer `&tab[i]` stepped by 4
   (`lw`/`addiu`/`sw` of a stack slot each strip, and its setup), and the

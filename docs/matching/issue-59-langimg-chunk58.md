@@ -84,15 +84,15 @@ constants; the matched functions build the same with it).
 | `func_80086424` | matched | the camera's interpolation (Group 5ad) |
 | `func_800865B4` | matches | a model drawn flat in a box, with two lines of text (group D47) |
 | `func_800869E4` | matches | globals reset |
-| `func_80086A38` | matches | a buffer's word |
+| `TextsGet` | matches | a buffer's word |
 | `func_80086A50` | matches | a point and two values set |
 | `func_80086A78` | matches | the map drawn |
-| `func_80086E68` | matches | a buffer's constructor |
-| `func_80086E7C` | matches | a buffer's destructor |
-| `func_80086EC0` | matches | a buffer's memory freed if it's its own |
-| `func_80086F14` | matches | a buffer given memory |
-| `func_80086F20` | matches | a buffer's memory allocated |
-| `func_80086F64` | matches | a movie strip's pixels made 15-bit in place, dithered through the GTE (Group 5p, wave 4) |
+| `WorkBufInit` | matches | a buffer's constructor |
+| `WorkBufDelete` | matches | a buffer's destructor |
+| `WorkBufFree` | matches | a buffer's memory freed if it's its own |
+| `WorkBufSet` | matches | a buffer given memory |
+| `WorkBufAlloc` | matches | a buffer's memory allocated |
+| `PictureRgb24To15` | matches | a movie strip's pixels made 15-bit in place, dithered through the GTE (Group 5p, wave 4) |
 
 ## Group C large functions, continued
 
@@ -254,7 +254,7 @@ and `free` declarations went (`psyq.h` has them).
 
 ## Group 5p, wave 4
 
-- `func_80086F64` matches (322 instructions, never written before). It
+- `PictureRgb24To15` matches (322 instructions, never written before). It
   turns a decoded movie strip's 24-bit pixels into 15-bit ones in place:
   for each four rows, the rows' bytes copied to the scratchpad
   (`0x1F800200`, four words at a time), then each row's pixels, four at a

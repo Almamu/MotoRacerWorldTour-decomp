@@ -47,10 +47,10 @@ struct Buf72 {
     int m_04;
     int m_08;
 };
-Buf72 *func_80086E68(Buf72 *b);
-void func_80086E7C(Buf72 *b, int f);
-void func_80086F14(Buf72 *b, void *p, int n);
-int func_80087468(Buf72 *b, void *img, int c, int d, int e, int f);
+Buf72 *WorkBufInit(Buf72 *b);
+void WorkBufDelete(Buf72 *b, int f);
+void WorkBufSet(Buf72 *b, void *p, int n);
+int PictureShow(Buf72 *b, void *img, int c, int d, int e, int f);
 void func_80015678(void (*f)(void));
 // A three-point Gouraud line (LINE_G3) as words
 struct Line72 {
@@ -128,7 +128,7 @@ void ShowPicture(int x, char *name) {
     RECT r;
     void *work;
 
-    func_80086E68(&b);
+    WorkBufInit(&b);
     DrawSync(0);
     VSync(0);
     work = malloc(0x7000);
@@ -150,10 +150,10 @@ void ShowPicture(int x, char *name) {
         ClearImage(&r, 0, 0, 0);
         DrawSync(0);
         SetDispMask(0);
-        func_80086F14(&b, work, 0x7000);
-        func_80087468(&b, img + 4, 1, 0, 0, 0);
+        WorkBufSet(&b, work, 0x7000);
+        PictureShow(&b, img + 4, 1, 0, 0, 0);
         DrawSync(0);
-        func_80087468(&b, img + 4, 1, 0, 0x100, 0);
+        PictureShow(&b, img + 4, 1, 0, 0x100, 0);
         DrawSync(0);
         SetDispMask(1);
         if (img) {
@@ -164,7 +164,7 @@ void ShowPicture(int x, char *name) {
             free(work);
         }
     }
-    func_80086E7C(&b, 2);
+    WorkBufDelete(&b, 2);
 }
 
 /* The game started: its state, the GTE, the sound, the loading spinner, the

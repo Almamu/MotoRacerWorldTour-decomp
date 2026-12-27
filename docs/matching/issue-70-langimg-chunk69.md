@@ -6,7 +6,7 @@ one). Through its two views (`m_A80`, `m_A84`, chosen by the mode at
 - a screen's three request flags set when a state is 2, and those
   requests handled (one copies a name back);
 - a name copied between the screen's drawing and a record (`m_A9C`);
-- a 0x7000-byte buffer passed to `func_80087468` through chunk_58's
+- a 0x7000-byte buffer passed to `PictureShow` through chunk_58's
   buffer class;
 - timers and a flag set or cleared;
 - a part of the screen moved by a fraction of the time;
@@ -30,7 +30,7 @@ global.
   original's two `lwl`/`lwr` words and three byte moves.
 - **chunk_58's buffer on the stack.** `MenuFirstPageDisp` builds a buffer
   object on the stack around a `new char[0x7000]`, calling its
-  constructor and destructor (`func_80086E68`, `func_80086E7C` with 2)
+  constructor and destructor (`WorkBufInit`, `WorkBufDelete` with 2)
   by hand. The array is freed with an explicit `if (p) delete[] p;`.
 - **`memcpy` called, not inlined.** With `gGameStatePtr` declared as a
   `u8 *`, GCC expanded the 0x15AC-byte `memcpy` inline. Declared as a
@@ -76,7 +76,7 @@ global.
 | `MenuSrChampPreOpen` | matches | the record set up, with a label (group 5, wave 3) |
 | `MenuSrSinglePreOpen` | matches | the record set up (group 5, wave 4) |
 | `MenuFirstPageOpen` | matches | a timer set, a flag cleared |
-| `MenuFirstPageDisp` | matches | a buffer passed to `func_80087468` |
+| `MenuFirstPageDisp` | matches | a buffer passed to `PictureShow` |
 | `MenuFirstPageClose` | matches | a timer reset |
 | `MenuLectureOpen` | matches | the 0x15AC-byte block passed on |
 | `MenuLectureClose` | matches | the block copied back |
@@ -116,7 +116,7 @@ list, its effect, then a flash) matches:
   texts at 0x2180) matches. The times go through an inline function that
   reads the text's pointer inside each branch (`Time69(s, k, v)`, not the
   pointer passed in). Two of the lines pass `SpeedInUnits`'s and
-  `func_80086A38`'s results straight as `sprintf`'s arguments, which put
+  `TextsGet`'s results straight as `sprintf`'s arguments, which put
   the results in the original's saved registers (written into locals, the
   last two came out swapped; the permuter found the first). The screen's
   0x14 is read as a word here and as a `short` by `MenuLectureClose`: a

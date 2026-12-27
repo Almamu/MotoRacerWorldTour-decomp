@@ -1442,13 +1442,13 @@ extern "C" {
 void func_80085258(void);
 void func_80085888(Set58 *c, int b);
 void func_800869E4(void);
-int func_80086A38(Buf58 *b, int i);
+int TextsGet(Buf58 *b, int i);
 void func_80086A50(Pt58 *c, int a, int b);
-Buf58 *func_80086E68(Buf58 *b);
-void func_80086E7C(Buf58 *b, int f);
-void func_80086EC0(Buf58 *b);
-void func_80086F14(Buf58 *b, void *p, int n);
-void func_80086F20(Buf58 *b, int n);
+Buf58 *WorkBufInit(Buf58 *b);
+void WorkBufDelete(Buf58 *b, int f);
+void WorkBufFree(Buf58 *b);
+void WorkBufSet(Buf58 *b, void *p, int n);
+void WorkBufAlloc(Buf58 *b, int n);
 }
 
 void func_80085258(void) {

@@ -22,7 +22,7 @@ extern int gPacketNext_far; // gPacketNext by its second name, not one of the sm
 SECOND_NAME("gPacketNext_far", "gPacketNext");
 #define gPacketNext58 (*(u8 **)&gPacketNext_far)
 
-/* One file (docs/source_files.md): the texts' lookup (func_80086A38) and the functions after
+/* One file (docs/source_files.md): the texts' lookup (TextsGet) and the functions after
  * it (the old chunk_58's tail; docs/matching/issue-59-langimg-chunk58.md), the screens' list
  * (the old chunk_59) and the ordering tables (chunk_60's head, to OtBufferDelete). Its data: the
  * texts in the language played, the languages' names, the packets' buffer, and the ordering
@@ -100,16 +100,16 @@ extern int D_800CBD68; // five Ent58s, declared small: its address is one `la`
 
 extern "C" {
 void func_80085888(Set58 *c, int b);
-int func_80086A38(Buf58 *b, int i);
+int TextsGet(Buf58 *b, int i);
 void func_80086A50(Pt58 *c, int a, int b);
-Buf58 *func_80086E68(Buf58 *b);
-void func_80086E7C(Buf58 *b, int f);
-void func_80086EC0(Buf58 *b);
-void func_80086F14(Buf58 *b, void *p, int n);
-void func_80086F20(Buf58 *b, int n);
+Buf58 *WorkBufInit(Buf58 *b);
+void WorkBufDelete(Buf58 *b, int f);
+void WorkBufFree(Buf58 *b);
+void WorkBufSet(Buf58 *b, void *p, int n);
+void WorkBufAlloc(Buf58 *b, int n);
 }
 
-int func_80086A38(Buf58 *b, int i) {
+int TextsGet(Buf58 *b, int i) {
     return ((int *)b->m_08)[i];
 }
 
@@ -213,22 +213,22 @@ void func_80086A78(Map58 *m) {
     }
 }
 
-Buf58 *func_80086E68(Buf58 *b) {
+Buf58 *WorkBufInit(Buf58 *b) {
     b->m_00 = 0;
     b->m_04 = 0;
     b->m_08 = 0;
     return b;
 }
 
-void func_80086E7C(Buf58 *b, int f) {
-    func_80086EC0(b);
+void WorkBufDelete(Buf58 *b, int f) {
+    WorkBufFree(b);
     if (f & 1) {
         operator delete(b);
     }
 }
 
 /* The memory freed if it's the buffer's own. */
-void func_80086EC0(Buf58 *b) {
+void WorkBufFree(Buf58 *b) {
     if (b->m_08 && b->m_00) {
         free(b->m_00);
         b->m_00 = 0;
@@ -237,12 +237,12 @@ void func_80086EC0(Buf58 *b) {
     b->m_08 = 0;
 }
 
-void func_80086F14(Buf58 *b, void *p, int n) {
+void WorkBufSet(Buf58 *b, void *p, int n) {
     b->m_00 = p;
     b->m_04 = n;
 }
 
-void func_80086F20(Buf58 *b, int n) {
+void WorkBufAlloc(Buf58 *b, int n) {
     b->m_00 = malloc(n);
     b->m_04 = n;
     b->m_08 = 1;
@@ -289,7 +289,7 @@ void func_80086F20(Buf58 *b, int n) {
 /* A decoded movie strip's 24-bit pixels made 15-bit in place, with a 4x4
  * ordered dither, through the GTE's IR and ORGB: each four rows copied to the
  * scratchpad first. */
-extern "C" void func_80086F64(Buf58 *bf, u_long *p, int w, int h) {
+extern "C" void PictureRgb24To15(Buf58 *bf, u_long *p, int w, int h) {
     u16 *q = (u16 *)p;
     u32 *t = (u32 *)q;
     int n;
@@ -324,10 +324,10 @@ extern "C" void func_80086F64(Buf58 *bf, u_long *p, int w, int h) {
 }
 
 /* After the tables (0x800C8C0C): the texts in the language played, which
- * func_80086A38 is given (chunk_03, 22, 27, 37 and 69 read it; chunk_27 and
+ * TextsGet is given (chunk_03, 22, 27, 37 and 69 read it; chunk_27 and
  * chunk_37 set it), then the languages' names, in Latin-1, and their table,
  * which nothing reads. */
-void *D_800C8C0C = 0;
+void *gTexts = 0;
 char D_800C8C10[] = "English";
 char D_800C8C18[] = "Fran\347ais";
 char D_800C8C24[] = "Deutsch";
@@ -444,12 +444,12 @@ void func_800A6A4C(void);
 void func_800A6A98(u_long *bs, u_long *buf); // DecDCTvlc
 int func_800AA600(int mode);                 // DecDCToutSync
 void func_800AC0B0(RECT *r, u_long *p);      // LoadImage
-int func_80087468(Dec59 *d, Mov59 *h, int mode, int x, int y, Msk59 *mk);
+int PictureShow(Dec59 *d, Mov59 *h, int mode, int x, int y, Msk59 *mk);
 }
 
 /* A movie frame decoded and loaded: by strips (a bitstream each, with the
  * mask or colour key applied), or in one piece. */
-int func_80087468(Dec59 *d, Mov59 *h, int mode, int x, int y, Msk59 *mk) {
+int PictureShow(Dec59 *d, Mov59 *h, int mode, int x, int y, Msk59 *mk) {
     int r = 0;
     u_long *tab = h->m_08;
 
@@ -483,7 +483,7 @@ int func_80087468(Dec59 *d, Mov59 *h, int mode, int x, int y, Msk59 *mk) {
                     DecDCTout(out, words);
                     func_800AA600(0);
                     if (mode) {
-                        func_80086F64((Buf58 *)d, out, 16, h->m_06);
+                        PictureRgb24To15((Buf58 *)d, out, 16, h->m_06);
                     } else if (q = (u16 *)out, mk) {
                         int w = h->m_04 >> 4;
                         u16 *src = (u16 *)((u8 *)mk + (i * 2 + 0x34)) + (h->m_06 - 2) * w + 13;
