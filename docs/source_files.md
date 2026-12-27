@@ -65,15 +65,15 @@ Every game chunk here is GCC 2.91.66, and most match with
 `-fmove-all-movables -fwritable-strings` and split addresses (a chunk built
 with fewer flags gives the same code with them: it has no loop or literal the
 flag changes), which is what a merged file is built with. A part that needs
-other flags is a separate object: `-mno-split-addresses` (chunk_02b, 02d,
-the sound engine but 00b), `-fno-gcse` (22b, 36b). A file's code reads its own
+other flags is a separate object: `-mno-split-addresses` (chunk_02b, 02d),
+`-fno-gcse` (22b, 36b). A file's code reads its own
 literals and tables (tools: the functions reading each data address, from
 the linked ELF's `lui` pairs and `$gp` offsets), and a `.rodata` run used by
 two chunks' functions joins them.
 
 | Code | What | Data, .sbss | Evidence | Source |
 | --- | --- | --- | --- | --- |
-| 0x80011820-0x80013764 | the sound engine | 0x800C46F0-0x800C48D0; .sbss 0x800C9F48-0x800CA350 (the three chunks' words interleave: one file's, defined by chunk_00c) | chunk_01's colours start the next file; 00d (the listener) reads none of this data, so its place is a guess | lib/sound chunk_00, 00b (split addresses), 00c, 00d |
+| 0x80011820-0x80013764 | the sound engine | 0x800C46F0-0x800C48D0; .sbss 0x800C9F48-0x800CA350 (the three old chunks' words interleave: one file's, defined after the old chunk_00c's code) | chunk_01's colours start the next file; 00d (the listener) reads none of this data, so its place is a guess | lib/sound chunk_00 (was chunk_00, 00b and 00c, built with split addresses: `func_800121C0` takes its two tables small, so each address is one `la`), 00d |
 | 0x80013764-0x80014CB8 | the sound's handles | 0x800C48D0-0x800C4900 (the colours, `"Null handle"`) | colours | lib/sound chunk_01 (`-G0`) |
 | 0x80014CB8-0x80015798 | the CD audio library | `.data`, `.bss` | a library (docs/libraries.md) | lib/cdaudio chunk_01b |
 | 0x80015798-0x80015EAC | UiList | 0x800C4900-0x800C493C (`D_800C4938` in it) | before the Cobjet file's data, without colours: its own file or that file's head | chunk_02 |
@@ -114,14 +114,15 @@ parts' flags (`tools/flagtest.py`):
 
 | Part | Its flags | The file's others | Which it looks like |
 | --- | --- | --- | --- |
-| chunk_02c (`CobjetAnglesCache`) | split addresses | chunk_02a and 02d unsplit (they change with split addresses: `CobjetAnglesClear`, `CobjetAnglesCached`, `CobjetDrawTree`) | the C's form: inside the Cobjet file (between the old chunk_02b, which calls the file's `MatRotationSV`, and chunk_02d); it reaches the angle table through a scalar alias already |
+| chunk_02c (`CobjetAnglesCache`) | split addresses | chunk_02a and 02d unsplit (they change with split addresses: `CobjetAnglesClear`, `CobjetAnglesCached`, `CobjetDrawTree`) | the C's form: inside the Cobjet file (between the old chunk_02b, which calls the file's `MatRotationSV`, and chunk_02d); it reaches the angle table through a scalar alias already. Not matched unsplit yet: there both tables' addresses fold into `sym(reg)` stores (combine puts a symbol used once into its one use: the struct copy and the store), where the original builds each with `la` and `addu`. Returning the angle slot (`return a;`, a second use) gives the first; the objects' only came with a dead `p = &gCobjetAngleObjects[gCobjetAngleLast];` before the `if` (the symbol's register then lives across the branch), which isn't the original's form either |
 | chunk_02 (UiList) | split addresses (`func_80015E04` changes without) | the Cobjet file unsplit | another file: its data (0x800C4900-0x800C493C) comes before the Cobjet file's, without colours, and its flags differ |
 | chunk_06's tail (the particles: `ParticlesReset`, `ParticlesEmit`, `ParticlesStep`) | split addresses | chunk_07 and 07c unsplit (`SkidMarksCull`, `RandomFractionsInit` change with split) | the C's form: matched split, one object (chunk_07). `SkidMarksCull`'s racer and `RandomFractionsInit`'s table are declared small (`gFrustumSmall`, the particles' `gRandomFractionsSmall`), so each address is one `la` |
 | chunk_07b (`SkidMarksDrawSeen`) | split addresses, no `-fmove-all-movables` | chunk_07, 07c | the C's form: matched with the flag, its restart a loop made of a `goto` (loop.c hoisted `&p->m_marks` out of the `for (;;)`), one `do { } while (0)` fewer |
 | chunk_12b (`MotoGroundDrag`) | `-fno-gcse` | the bike file: six of chunk_09's functions, 13 of the old chunk_10's, ... change with it | the C's form: matched with GCSE on, one object (chunk_09). The second test's flags read through `b->m_motor` again (PRE copies `mo` for it, the field's load stays), and `still`'s `b->m_29A = 0` before its read of the motor (a store kills the load for PRE) |
 | chunk_22b (`SceneBindPages`) | `-fno-gcse` | chunk_21, 22, 23 change with it | undecided: the scene's file isn't bounded yet (no marker from 0x80037318 to 0x8003F6B8) |
 | chunk_27b (`CModuleMr3Attach`) | unsplit addresses | chunk_27a, chunk_28 (CModuleMr3's file, from its colours to `func_80049AE8`) split | the C's form: matched split, one object (chunk_27a), `gFrustum` passed through its small alias (`(Frustum *)&gFrustumSmall`: one `la`) |
-| chunk_36b (`func_80059CD4`) | `-fno-gcse` | chunk_36's three functions and chunk_36c's change with it | the C's form if chunk_36 and 36b are the race places' file (they declare chunk_36c's strings); or chunk_34 to 36b are another file, which nothing marks |
+| chunk_36b (`func_80059CD4`) | `-fno-gcse` | chunk_36's three functions and chunk_36c's change with it | the C's form if chunk_36 and 36b are the race places' file (they declare chunk_36c's strings); or chunk_34 to 36b are another file, which nothing marks. Still open: chunk_36 and 36b read none of the file's data (its `.rodata` jump tables, `.sdata` and `.sbss` are read by chunk_36c's functions only), so the data doesn't settle it |
+| chunk_54c (the old chunk_54c, 54b and chunk_55's head) | `-fno-gcse`, unsplit addresses | chunk_52a (split, GCSE on: nine of its functions change with `-fno-gcse`, 23 unsplit) | the C's form (one file, to `func_8007F294`). With chunk_52a's flags, six of chunk_54c's functions differ in their code (`func_8007D638`, `func_8007D8B4`, `func_8007DBB8`, `func_8007DE6C`, `func_8007E408`, `func_8007E9E4`: the double-drawn quads, where GCSE takes `p = r2` and `r = p + 10` as one value and steps from the wrong copy) and two need unsplit addresses (`func_8007ED28`, `func_8007F000`: the matrices' pointers as one `la`); the others only move |
 
 The others in these files took the file's flags with no change (chunk_09
 and the old chunk_10 and 12 were built unsplit: split addresses give the

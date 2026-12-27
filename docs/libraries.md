@@ -133,9 +133,16 @@ supposed file (group D1), each with its own flags:
 | Chunk | From | What | Flags (besides the library's) |
 |---|---|---|---|
 | chunk_00 | 0x80011820 | voices, banks | the library's |
-| chunk_00b | 0x800121F4 | notes: voices found and started, the volume by distance | split addresses (`langimg.chunk_00b_CFLAGS :=`) |
+| chunk_00b | 0x800121F4 | notes: voices found and started, the volume by distance | split addresses |
 | chunk_00c | 0x80012F40 | sound slots | the library's (was `-fno-rerun-cse-after-loop`, below) |
 | chunk_00d | 0x80013440 | the listener (3D) | the library's |
+
+(chunk_00, 00b and 00c are one object now, chunk_00, built with split
+addresses (`langimg.chunk_00_CFLAGS`): their `.sbss` words interleave, so they
+are one file (docs/source_files.md). The one function of chunk_00 that
+changed with split addresses, `func_800121C0`, takes its two tables through
+small aliases (`extern int D_800C4750s asm("D_800C4750")`), so each address
+is one `la` again. chunk_00d still builds with the library's flags.)
 
 With that `func_800128E8` and `func_80012F7C` match as they were parked,
 and every matched function still matches. The cuts are at the first
