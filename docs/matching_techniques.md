@@ -5914,7 +5914,8 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
 - **Defining a C++ symbol by hand.** A destructor whose class isn't
   written as a class is defined under its mangled name with an `asm`
   label on its declaration: `void CobjetLinkDtor49(Node49 *l, int f)
-  asm("_._10CobjetLink");` (chunk_49).
+  asm("_._10CobjetLink");` (chunk_49; since written as the member
+  `CobjetLink::~CobjetLink()`, which GCC builds the same, delete included).
 - **Calling a C++ symbol by hand.** A constructor or destructor whose
   class has no name yet is called through an `asm`-labelled declaration,
   `extern void CobjetDtor(Cobjet *, int) asm("_._6Cobjet");` (chunk_03's

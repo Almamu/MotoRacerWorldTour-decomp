@@ -12,6 +12,7 @@
 #include "stdarg.h"
 #include "gte.h"
 #include "langimg/vtable.h"
+#include "langimg/mesh.h"
 
 /* The scene's animations (canim.h): CanimBase and its keys, CanimMove, CanimMoveCamera,
  * CanimSide and CanimVertex. One original file (docs/source_files.md): the old chunk_49b,
@@ -23,12 +24,6 @@
 extern "C" {
 int abs(int x);
 }
-
-// CobjetLink's list (cobjet.h's, as this part reads it)
-struct Node49 {
-    Node49 *m_00;
-};
-void CobjetLinkDtor49(Node49 *l, int f) asm("_._10CobjetLink");
 
 // The clocks (canim.h; uninitialized: this file's .sbss, docs/data_map.md ".bss")
 int gCanimStepNow, gCanimStepRun, gCanimStepGame, D_800CB87C;
@@ -240,16 +235,13 @@ CanimKey *CanimNextKey(CanimBase *o) {
 }
 
 /* CobjetLink's destructor: its list walked (its elements' destructors are empty). */
-void CobjetLinkDtor49(Node49 *l, int f) {
-    Node49 *p = l;
+CobjetLink::~CobjetLink() {
+    CobjetLink *p = this;
 
     if (p) {
         do {
-            p = p->m_00;
+            p = p->m_next;
         } while (p);
-    }
-    if (f & 1) {
-        operator delete(l);
     }
 }
 
@@ -411,20 +403,6 @@ void CanimMoveStart(CanimMove *o, int dflt, int dir, int e, int sub) {
     }
 }
 
-// What the moved object drives (gCobjetAnimated): its flags, its matrix
-struct Drv49 {
-    u8 m_00[4];
-    int m_04;
-    u8 m_08[0x2C];
-    MATRIX *m_34;
-};
-extern "C" {
-extern Drv49 *gCobjetAnimated49 asm("gCobjetAnimated");
-void CobjetAnglesCache49(Drv49 *o, SVECTOR *a) asm("CobjetAnglesCache");
-void CobjetSetRotationXZY49(Drv49 *o, SVECTOR *a, Vector3 *p) asm("CobjetSetRotationXZY");
-void CobjetSetRotationXYZ49(Drv49 *o, SVECTOR *a, Vector3 *p) asm("CobjetSetRotationXYZ");
-}
-
 // The position copied out with its first word read through the object and the other two through
 // the pointer to it. The original's GCSE knew the pointer (pinned to $s2 here, so GCSE no longer
 // tracks it) was &o->m_pos at every later copy, and folded only the word at offset 0 into
@@ -526,21 +504,21 @@ int CanimMoveUpdate(CanimMove *o) {
                 }
             }
         }
-        if (r && gCobjetAnimated49) {
+        if (r && gCobjetAnimated) {
             int mat = o->m_moveBits.m_matSet;
 
             if (mat) {
-                gCobjetAnimated49->m_04 |= 0x200;
+                gCobjetAnimated->m_flags |= 0x200;
                 SetTransO49(&m, o, q);
-                *gCobjetAnimated49->m_34 = m;
-            } else if (gCobjetAnimated49->m_34) {
+                *gCobjetAnimated->m_matp = m;
+            } else if (gCobjetAnimated->m_matp) {
                 VecCopyO49(&pos, o, q);
                 ang = o->m_ang;
-                CobjetAnglesCache49(gCobjetAnimated49, &ang);
-                if (gCobjetAnimated49->m_04 & 0x8000) {
-                    CobjetSetRotationXZY49(gCobjetAnimated49, &ang, &pos);
+                CobjetAnglesCache(gCobjetAnimated, &ang);
+                if (gCobjetAnimated->m_flags & 0x8000) {
+                    CobjetSetRotationXZY(gCobjetAnimated, &ang, &pos);
                 } else {
-                    CobjetSetRotationXYZ49(gCobjetAnimated49, &ang, &pos);
+                    CobjetSetRotationXYZ(gCobjetAnimated, &ang, &pos);
                 }
                 // The moved flag in a local: the original extracts it (sll, sra) where the test
                 // alone folds into an andi
@@ -549,7 +527,7 @@ int CanimMoveUpdate(CanimMove *o) {
                 // The angles' 24 bits tested shifted to the top (sll 8, as the original): the
                 // bit-field's test (signed or not, or read into a local) is an and with 0xFFFFFF
                 if (ps || o->m_turnFlags << 8) {
-                    gCobjetAnimated49->m_04 |= 0x200;
+                    gCobjetAnimated->m_flags |= 0x200;
                 }
             }
         }
@@ -575,17 +553,8 @@ struct Prim50 {
     u8 m_14, m_15, m_16, m_17;
     u32 m_18; // flags: 0x18000000, the count; 0x20004
 };
-struct Shape50 {
-    u8 m_00[0x1C];
-    Prim50 *m_1C;
-};
-struct Mdl50 {
-    u8 m_00[4];
-    Shape50 *m_04;
-};
-
-// A model's primitives
-#define PRIMS50(m) (((Mdl50 *)(m))->m_04->m_1C)
+// A model's primitives (gModels' item, mesh.h's Model)
+#define PRIMS50(m) ((Prim50 *)((Model *)(m))->m_mesh->m_faces)
 
 static inline void Halve50(SVECTOR *v) {
     int x = v->vx;
@@ -1285,16 +1254,8 @@ void __builtin_vec_delete(void *p);
 struct Pt51 {
     short m_00[4];
 };
-struct Shape51 {
-    u8 m_00[0x18];
-    Pt51 *m_18;
-};
-struct Mdl51 {
-    u8 m_00[4];
-    Shape51 *m_04;
-};
-// A model's points
-#define POINTS51(m) (((Mdl51 *)(m))->m_04->m_18)
+// A model's points (gModels' item, mesh.h's Model)
+#define POINTS51(m) ((Pt51 *)((Model *)(m))->m_mesh->m_points)
 // SVecAddTo returns its destination, but CanimVertexApplyKey and CanimVertexUpdate were built against a
 // void declaration (with the pointer return, CanimVertexUpdate's first copy loads x and y into $v0 and
 // $v1 the other way round)

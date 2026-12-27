@@ -162,20 +162,8 @@ void ModelDrawQuad(MeshQuad *q, SVECTOR *v, u_long code) {
     gPacketNext = (u8 *)p;
 }
 
-// A model's shape: its points and its quad
-struct Shp52 {
-    u8 m_00[0x18];
-    SVECTOR *m_18;
-    MeshQuad *m_1C;
-};
-struct Mdl52 {
-    u8 m_00[4];
-    Shp52 *m_04;
-};
 extern "C" {
 extern short gSinCosTable[][2]; // cosines and sines by angle (4.12)
-void ModelDrawSprite_52(Mdl52 *o,
-                        MATRIX *m) asm("ModelDrawSprite"); // cobjet.h's, as this part reads it
 }
 
 static inline int Sin52(int a) {
@@ -204,7 +192,8 @@ static inline void ScaleRow52(MATRIX *m, CameraLens *l) {
 // clobbers ($v1, $a0) and took $a3 for the original's $v1.
 /* A sprite in 3D: the model's quad drawn facing the camera at m's position, turned by where it
  * lands on the screen, as bright as m faces the camera (nothing when it faces away). */
-void ModelDrawSprite_52(Mdl52 *o, MATRIX *m) {
+void ModelDrawSprite(int *model, MATRIX *m) {
+    Model *o = (Model *)model;
     int za, zb;
     Camera *c;
     MATRIX *ci;
@@ -309,7 +298,8 @@ void ModelDrawSprite_52(Mdl52 *o, MATRIX *m) {
             pc[1] = v;
             pc[2] = v;
         }
-        ModelDrawQuad(o->m_04->m_1C, o->m_04->m_18, *(u_long *)col);
+        ModelDrawQuad((MeshQuad *)o->m_mesh->m_faces, (SVECTOR *)o->m_mesh->m_points,
+                      *(u_long *)col);
     }
     GTE_SET_ZSF(za, zb);
 }
@@ -1168,48 +1158,12 @@ extern "C" {
 struct Vec53 {
     int x, y, z;
 };
-// A model's data: its count at 0xA (a power of two), its codes at 0xC
-struct Data53 {
-    u8 m_00[0xA];
-    u8 m_0A;
-    u8 m_0B;
-    int m_0C;
-    int m_10;
-    u8 m_14[0xC];
-    int m_20;
-};
-// A model's description
-struct Desc53 {
-    short m_00; // the faces' count
-    u8 m_02[2];
-    short m_04;
-    u8 m_06; // flags: 2, 4
-    u8 m_07[0x11];
-    int m_18;
-    int m_1C;
-    u8 m_20[8];
-    Data53 *m_28;
-};
-// A model to draw
-struct Obj53 {
-    short m_00;
-    u8 m_02[2];
-    Desc53 *m_04;
-    int m_08;
-    u16 m_0C; // the Z averages' scale factors
-    u16 m_0E;
-    u16 m_10[1]; // its codes: a kind in the low 6 bits, a count above
-    u8 m_12[6];
-    SVECTOR *m_18;  // the vertices
-    FaceQuad *m_1C; // the faces
-};
-
 extern int D_800C8904;
 void ModelEnvMapUVs(MATRIX *e, Vec53 *v, int a, int b, int c);
 void ModelSetMatrix(MATRIX *e, int a);
 int SetSp(int sp);
-void ModelDrawCells(Obj53 *o);
-void ModelDrawFaces(Obj53 *o);
+void ModelDrawCells(Model *o);
+void ModelDrawFaces(Model *o);
 void ModelDrawFT4(FaceQuad *f, SVECTOR *v, int n);
 void ModelDrawF4Semi(FaceQuad *f, SVECTOR *v, int n);
 void ModelDrawG4Semi(FaceQuadG *f, SVECTOR *v, int n);
@@ -1228,7 +1182,7 @@ struct Face28 {
 };
 void ClearOTagR(int *ot, int n);
 
-void ModelDrawFT4Faces(Obj53 *o, MATRIX *e, int d);
+void ModelDrawFT4Faces(ModelMesh *o, MATRIX *e, int d);
 void ModelDrawFT4Cell(FaceQuad *f, SVECTOR *v, int n, s8 *c);
 }
 
@@ -1792,24 +1746,24 @@ void ModelDrawFT4(FaceQuad *f, SVECTOR *v, int n) {
  * the codes run through the table gModelDrawByKind (at most 25), the factors put
  * back and the model's colour applied to the packets drawn (ModelApplyColour)
  * unless it's neutral. */
-void ModelDrawFaces(Obj53 *o) {
+void ModelDrawFaces(Model *o) {
     u8 *pk = (u8 *)gPacketNext;
     int z3, z4, k, n, nv, sz, same;
-    Desc53 *d;
+    ModelMesh *d;
     SVECTOR *v;
     FaceQuad *f;
     u16 *p;
     u16 *c;
 
     GTE_GET_ZSF(z3, z4);
-    GTE_CTC2(o->m_0C, 29);
-    GTE_CTC2(o->m_0E, 30);
-    d = o->m_04;
-    v = (SVECTOR *)d->m_18;
-    nv = d->m_04;
-    f = (FaceQuad *)d->m_1C;
+    GTE_CTC2(o->m_zsf3, 29);
+    GTE_CTC2(o->m_zsf4, 30);
+    d = o->m_mesh;
+    v = (SVECTOR *)d->m_points;
+    nv = d->m_pointCount;
+    f = (FaceQuad *)d->m_faces;
     sz = nv * 8;
-    c = o->m_10;
+    c = o->m_codes;
     if (sz < 0x378) {
         int *s = (int *)v;
         int *t = (int *)0x1F800000;
@@ -1832,7 +1786,7 @@ void ModelDrawFaces(Obj53 *o) {
                 t += 2;
             } while (--i);
         }
-        nf = d->m_00;
+        nf = d->m_faceCount;
         if ((u32)(nf * 28 + sz) < 0x378) {
             Face28 *fs = (Face28 *)f;
             Face28 *ft;
@@ -1929,21 +1883,22 @@ void ModelSetMatrix(MATRIX *e, int scale) {
 }
 
 void ModelDraw(int *model, MATRIX *e) {
-    Obj53 *o = (Obj53 *)model;
+    Model *o = (Model *)model;
     int sp;
 
-    if (o->m_04->m_06 & 4) {
+    if (o->m_mesh->m_flags & 4) {
         Vec53 v;
 
         v.x = e->t[0];
         v.y = e->t[1];
         v.z = e->t[2];
 
-        ModelEnvMapUVs(e, &v, o->m_04->m_18, o->m_04->m_28->m_20, o->m_04->m_04);
+        ModelEnvMapUVs(e, &v, o->m_mesh->m_points, o->m_mesh->m_cells->m_20,
+                       o->m_mesh->m_pointCount);
     }
     ModelSetMatrix(e, o->m_08);
     sp = SetSp(0x1F8003F0);
-    if (o->m_04->m_06 & 2) {
+    if (o->m_mesh->m_flags & 2) {
         D_800C8904 = 0;
         ModelDrawCells(o);
     } else {
@@ -1952,7 +1907,7 @@ void ModelDraw(int *model, MATRIX *e) {
     SetSp(sp);
 }
 
-void ModelDrawFT4Faces(Obj53 *o, MATRIX *e, int d) {
+void ModelDrawFT4Faces(ModelMesh *o, MATRIX *e, int d) {
     int z3, z4, k, z;
 
     GTE_GET_ZSF(z3, z4);
@@ -1960,7 +1915,7 @@ void ModelDrawFT4Faces(Obj53 *o, MATRIX *e, int d) {
     k = (d >> 8) * gCamera->m_lens->m_14;
     z = gCamera->m_lens->m_1C << 16;
     GTE_SET_ZSF(z / (k * 3), z / (k * 4));
-    ModelDrawFT4(o->m_1C, o->m_18, o->m_00);
+    ModelDrawFT4((FaceQuad *)o->m_faces, (SVECTOR *)o->m_points, o->m_faceCount);
     GTE_SET_ZSF(z3, z4);
 }
 
@@ -2086,25 +2041,25 @@ static inline u16 *Begin53(Frustum *f, int n, u16 *r) {
 }
 
 // The table's end is ot + (m * 4 - 1), so the count's register is the one stepped back.
-void ModelDrawCells(Obj53 *o0) {
+void ModelDrawCells(Model *o0) {
     // A workaround: the object's copy pinned to $v0 and the codes' pointer to $s2. Through the
     // inline, the returned pointer is a pseudo of its own that the loop's pointer doesn't share
     // (a saved register more), and the object's copy takes the pointer's register.
-    register Obj53 *o asm("$2") = o0;
+    register Model *o asm("$2") = o0;
     int z3, z4, a, b, sh, n, m, c, k;
-    Desc53 *d;
+    ModelMesh *d;
     register u16 *p asm("$18");
     int *ot;
 
     GTE_GET_ZSF(z3, z4);
-    d = o->m_04;
-    a = d->m_1C;
-    b = d->m_18;
-    p = Begin53((Frustum *)&gFrustumSmall, -1, o->m_10);
-    FrustumSpheresVisible((Frustum *)&gFrustumSmall, d->m_28->m_10, d->m_28->m_0B,
+    d = o->m_mesh;
+    a = d->m_faces;
+    b = d->m_points;
+    p = Begin53((Frustum *)&gFrustumSmall, -1, o->m_codes);
+    FrustumSpheresVisible((Frustum *)&gFrustumSmall, d->m_cells->m_10, d->m_cells->m_0B,
                           (void *)0x1F800008, 16);
     FrustumCullEnd((Frustum *)&gFrustumSmall);
-    n = d->m_28->m_0A;
+    n = d->m_cells->m_count;
     sh = 0;
     while (n) {
         n >>= 1;
@@ -2123,7 +2078,7 @@ void ModelDrawCells(Obj53 *o0) {
         e[-6] = (u32)(ot + (m * 4 - 1)) & 0xFFFFFF;
     }
     k = 25;
-    c = d->m_28->m_0C;
+    c = d->m_cells->m_0C;
     while ((n = *p++)) {
         Draw53 f = ((Draw53 *)&gModelDrawByKindCell)[n & 0x3F];
 
