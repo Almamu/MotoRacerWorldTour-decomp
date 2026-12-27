@@ -88,9 +88,7 @@ segments:
       - [0xD91C, cpp, chunk_07] # 8001F10C: particles and skid marks (chunk_06's tail, chunk_07, 07b, 07c), to PosFromVec_07
       - [0xF964, cpp, chunk_08] # 80021154: the rider's animation, to MatRotationSV_08 and PosFromVec_08 (deferred inlines)
       - [0x11530, cpp, chunk_08b] # 80022D20: vectors and the motor (chunk_08's tail): the bike file's head or a file of its own
-      - [0x11F00, cpp, chunk_09] # 800236F0: the bike (CobjetMotoHumain): chunk_09 to chunk_12
-      - [0x1814C, cpp, chunk_12b] # 8002993C: the bike's drag, -fno-gcse (the bike file's)
-      - [0x18A70, cpp, chunk_12c] # 8002A260: the bike file's end: chunk_12c to chunk_17's head (MatRotationSV_17)
+      - [0x11F00, cpp, chunk_09] # 800236F0: the bike (CobjetMotoHumain): chunk_09 to chunk_17's head (MatRotationSV_17)
       - [0x2255C, cpp, cockpit] # 80033D4C: the cockpit (chunk_17's middle, to MatRotationSV_17b)
       - [0x23248, cpp, chunk_17b] # 80034A38: the track's visibility, crashed bodies (chunk_17's tail) and chunk_18's head, to MatRotationSV_18
       - [0x25B28, cpp, chunk_18] # 80037318
@@ -168,7 +166,7 @@ segments:
       # .rodata, each piece with the chunk whose functions use it
       - [0xA59E8, .rodata, chunk_01b] # 800B71D8
       - [0xA5AA8, .rodata, chunk_03] # 800B7298
-      - [0xA5AE8, .rodata, chunk_12c] # 800B72D8
+      - [0xA5AE8, .rodata, chunk_09] # 800B72D8
       - [0xA5B00, .rodata, chunk_19] # 800B72F0
       - [0xA5B18, .rodata, chunk_20] # 800B7308
       - [0xA5BD8, .rodata, chunk_21] # 800B73C8
@@ -229,7 +227,6 @@ segments:
       - [0xB319C, .sdata, chunk_04] # 800C498C
       - [0xB31A4, .sdata, chunk_07] # 800C4994
       - [0xB3528, .sdata, chunk_09] # 800C4D18
-      - [0xB355C, .sdata, chunk_12c] # 800C4D4C
       - [0xB3588, .sdata, cockpit] # 800C4D78
       - [0xB358C, .sdata, chunk_19] # 800C4D7C
       - [0xB3598, .sdata, chunk_21] # 800C4D88
