@@ -21,7 +21,8 @@ options:
   # C files are written by hand (src/, lib/), never generated: a chunk moved
   # to lib/ mustn't come back as a stub in src/.
   create_c_files: False
-  create_asm_dependencies: True
+  # The INCLUDE_ASM dependencies come from as (--MD), not splat
+  create_asm_dependencies: False
 
   find_file_boundaries: True
   gp_value: 0x800C46F0
@@ -41,9 +42,8 @@ options:
   symbol_addrs_path:
     - config/langimg/symbol_addrs.txt
   # No undefined_*_auto.txt: splat would pin there, at fixed addresses,
-  # symbols the objects define; the few names nothing defines are in
-  # linker/langimg/undefined_syms_manual.txt, relative to real symbols where they
-  # point into the image.
+  # symbols the objects define. Every name the code uses is an object's, but
+  # _end (linker/langimg/undefined_syms_manual.txt).
   create_undefined_funcs_auto: False
   create_undefined_syms_auto: False
 
@@ -59,14 +59,9 @@ options:
   generate_asm_macros_files: False
 
 segments:
-  # entry point, load address, size, unused word: hand-written
-  # (asm/langimg/header.s), from the symbols, so it follows the code
-  - name: header
-    type: code
-    start: 0x0
-    vram: 0x800117F0 # the 16 bytes before the load address, as in the file
-    subsegments:
-      - [0x0, hasm, header]
+  # entry point, load address, size, unknown word: not linked, the Makefile
+  # writes it from the ELF (tools/exe_header.py)
+  - [0x0, pad, header]
   - name: main
     type: code
     start: 0x10

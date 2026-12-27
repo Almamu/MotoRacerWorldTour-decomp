@@ -52,7 +52,7 @@ Takes maspsx's arguments, and these:
 - --no-frame-info: the frame info a -fexceptions build adds to .data is
   dropped; the game was linked without it (chunk_51's func_80079078, its
   one function with an exception cleanup). The exception table, in its own
-  section, is discarded by the linker script.
+  section, is removed from the object (the Makefile's OBJ_REMOVE).
 
 docs/matching_techniques.md, "Small globals", "Divisions" and "Data".
 """
