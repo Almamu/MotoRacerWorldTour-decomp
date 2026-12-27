@@ -125,7 +125,7 @@ struct Sel33 {
     u8 m_04[0x28];
     Seq *m_2C;
 };
-// The course (chunk_66's Course66): three lists of items, flag 0x8000 at 0x08
+// The course (chunk_65's Course66): three lists of items, flag 0x8000 at 0x08
 struct Item33 {
     u8 m_00[8];
     u16 m_08;

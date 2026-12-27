@@ -160,7 +160,6 @@ segments:
       - [0x7DB78, cpp, chunk_63] # 8008F368
       - [0x7F8FC, cpp, chunk_64] # 800910EC
       - [0x81960, cpp, chunk_65] # 80093150
-      - [0x838C0, cpp, chunk_66] # 800950B0
       - [0x85938, cpp, chunk_67] # 80097128
       - [0x878F8, cpp, chunk_68] # 800990E8
       - [0x8998C, cpp, chunk_69] # 8009B17C
@@ -209,7 +208,6 @@ segments:
       - [0xA60CC, .rodata, chunk_58] # 800B78BC
       - [0xA60F8, .rodata, chunk_59] # 800B78E8
       - [0xA610C, .rodata, chunk_65] # 800B78FC
-      - [0xA6150, .rodata, chunk_66] # 800B7940
       - [0xA6154, .rodata, chunk_67] # 800B7944
       - [0xA61A0, .rodata, chunk_69] # 800B7990
       - [0xA61B4, .rodata, chunk_70] # 800B79A4
@@ -287,9 +285,7 @@ segments:
       - [0xB7478, data, sdata_800C8C68] # 800C8C68
       - [0xB747C, .data, chunk_60] # 800C8C6C
       - [0xB7544, .data, chunk_62] # 800C8D34
-      - [0xB7554, data, sdata_800C8D44] # 800C8D44
-      - [0xB756C, .data, chunk_65] # 800C8D5C
-      - [0xB759C, .data, chunk_66] # 800C8D8C
+      - [0xB7554, .data, chunk_65] # 800C8D44
       - [0xB75A8, .data, chunk_67] # 800C8D98
       - [0xB75CC, data, sdata_800C8DBC] # 800C8DBC
       - [0xB7AC0, .data, chunk_68] # 800C92B0

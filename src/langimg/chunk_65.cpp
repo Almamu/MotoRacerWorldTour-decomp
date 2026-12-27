@@ -10,9 +10,24 @@
 #include "langimg/vecmath.h"
 #include "langimg/frustum.h"
 #include "langimg/mr3.h"
+#include "psyq.h"
+#include "stdarg.h"
+#include "langimg/cobjet.h"
+#include "langimg/frame.h"
+#include "langimg/strutil.h"
+#include "langimg/archive.h"
+#include "langimg/bitstream.h"
+#include "langimg/plane.h"
+#include "langimg/vrm.h"
 
-/* The game's code built with GCC 2.91.66, -G8, split addresses
- * (docs/matching/issue-66-langimg-chunk65.md). */
+/* The world's drawing and the render state (chunk_65), the VRM banks, the CD and the screen
+ * (was chunk_66): one file of the original. Its data starts with the four colours a header's
+ * unused table gives each file that includes it, then gRndSplitLength, which only the old
+ * chunk_66 reads, before chunk_65's tables (docs/data_map.md;
+ * docs/matching/issue-66-langimg-chunk65.md, issue-67-langimg-chunk66.md). */
+static int sColours[4] = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
+// The render state's split length: read as a u16 (below), set as an int by chunk_28
+int gRndSplitLength_def[2] __asm__("gRndSplitLength") = {80, 0x400100};
 
 extern "C" {
 // A point of the model, 8 bytes
@@ -88,7 +103,6 @@ struct Mdl65 {
 struct Mdls65 {
     Mdl65 **m_00;
 };
-extern Mdls65 *gModels;
 void SetDrawOffset(void *p, u_short *ofs);
 void func_80079AE4(MATRIX *m, int scale);
 }
@@ -198,7 +212,7 @@ void BackdropDraw(Backdrop *o, int i, int half) {
                 v = n - 1;
             }
             l->m_3D = v;
-            mdl = gModels->m_00[l->m_models[v]];
+            mdl = ((Mdls65 *)gModels)->m_00[l->m_models[v]];
         }
         ms = mdl->m_mesh;
         pts = ms->m_points;
@@ -1000,8 +1014,13 @@ struct FaceC65 {
     u32 m_points;  // its points, a byte each
     int m_08;
 };
-Pt65 *WorldSetAnchor(int i, Pt65 *recs);
-int RndFaceIsFront(RenderVertex *a, RenderVertex *b, RenderVertex *c);
+// 8 bytes of something a point indexes
+struct Rec66 {
+    int m_00, m_04;
+};
+Rec66 *WorldSetAnchor(int i, Rec66 *recs);
+struct VPos66;
+int RndFaceIsFront(VPos66 *a, VPos66 *b, VPos66 *c);
 void WorldDrawObjects(void);
 }
 
@@ -1081,7 +1100,7 @@ void WorldDrawObjects(void) {
         nf = pa->m_faceCount;
         if (pa->m_block != last) {
             last = pa->m_block;
-            pts = WorldSetAnchor(last, recs);
+            pts = (Pt65 *)WorldSetAnchor(last, (Rec66 *)recs);
         }
         j = 0;
         if (!nf) {
@@ -1143,8 +1162,8 @@ void WorldDrawObjects(void) {
                                 goto next;
                             }
                         }
-                    } else if (!RndFaceIsFront(&v[0], &v[1], &v[3]) &&
-                               !RndFaceIsFront(&v[2], &v[3], &v[1])) {
+                    } else if (!RndFaceIsFront((VPos66 *)&v[0], (VPos66 *)&v[1], (VPos66 *)&v[3]) &&
+                               !RndFaceIsFront((VPos66 *)&v[2], (VPos66 *)&v[3], (VPos66 *)&v[1])) {
                         goto next;
                     }
                 } else {
@@ -1155,7 +1174,7 @@ void WorldDrawObjects(void) {
                         if (m < 0) {
                             goto next;
                         }
-                    } else if (!RndFaceIsFront(&v[0], &v[1], &v[2])) {
+                    } else if (!RndFaceIsFront((VPos66 *)&v[0], (VPos66 *)&v[1], (VPos66 *)&v[2])) {
                         goto next;
                     }
                 }
@@ -1325,3 +1344,1229 @@ s8 gSubdivTriTurns[8] = {0, 1, 0, 2, 2, 1, 0, 0};
 s8 gSubdivTriSplit[8] = {0, 0, 1, 0, 1, 1, 2, 0};
 s8 gSubdivQuadTurns[16] = {0, 1, 0, 2, 0, 1, 0, 3, 3, 1, 3, 2, 2, 1, 0, 0};
 s8 gSubdivQuadSplit[16] = {0, 0, 1, 0, 2, 1, 3, 0, 1, 2, 3, 1, 3, 3, 4, 0};
+
+/* Was chunk_66 (docs/matching/issue-67-langimg-chunk66.md) */
+
+/* (docs/matching/issue-67-langimg-chunk66.md) */
+
+extern "C" {
+#define VCALLV1(o, i, a) \
+    (((void (*)(void *, int))(o)->m_vt[i].m_func)((char *)(o) + (o)->m_vt[i].m_delta, a))
+
+// sines and cosines by angle: each pair read as one word
+extern int gSinCosTableW[] __asm__("gSinCosTable");
+
+// A named item of a list
+struct Item66 {
+    int m_00;
+    char m_name[1];
+};
+
+// A list of named items
+struct List66 {
+    Item66 **m_items;
+    int m_count;
+};
+
+void func_800AC0B0(void *a, void *b);
+void *func_800B5730(void *p, int size);
+Vector3 *ApplyRotMatrixLV(Vector3 *a, Vector3 *b);
+
+struct Root66 {
+    char m_00[2];
+};
+void *memcpy(void *d, const void *s, unsigned int n);
+int func_800955C4(List66 *l, char *name);
+
+extern s8 D_800C9D74;
+void *__builtin_new(unsigned int n);
+void *malloc(unsigned int n);
+
+#define VCALL2(o, i, a, b) \
+    (((int (*)(void *, int, int))(o)->m_vt[i].m_func)((char *)(o) + (o)->m_vt[i].m_delta, a, b))
+
+extern short gTanTable[];
+long ratan2(long y, long x);
+void func_80096E28(short *a, Vector3 *v, int s);
+}
+
+extern "C" {
+extern u16 gRndSplitLength;
+long SetSp(long sp);
+}
+// A vertex's position (chunk_65's Vtx65)
+struct VPos66 {
+    short x, y, z;
+};
+// The rotation times V0, plus the translation (mvmva 1, 0, 0, 0, 0)
+#define GTE_RTV0TR66() __asm__ volatile("nop\n\tnop\n\t.word 0x4A480012")
+// The outer product of the rotation's diagonal and IR (op 1)
+#define GTE_OP66() __asm__ volatile("nop\n\tnop\n\t.word 0x4B78000C")
+// The rotation times IR (mvmva 1, 0, 3, 3, 0)
+#define GTE_RTIR66() __asm__ volatile("nop\n\tnop\n\t.word 0x4A49E012")
+// The light matrix times IR (mvmva 1, 1, 3, 3, 0)
+#define GTE_LIR66() __asm__ volatile("nop\n\t.word 0x4A4BE012")
+// The flags and MAC1 read in one statement: two registers live together
+// (written as two moves, GCC gave them one register and the result $v0 first)
+#define GTE_GET_FLAG_MAC1(f, m) __asm__ volatile("cfc2 %0, $31\n\tmfc2 %1, $25" : "=r"(f), "=r"(m))
+
+/* Whether the face a, b, c faces the camera (WorldDrawObjects' test where a
+ * point is off the screen and NCLIP can't tell): its normal (the cross product
+ * of two edges, each normalised by VecShiftTo22Bits) through the rotation,
+ * against a's position through the rotation and translation scaled by the
+ * state's 0x24 (the light matrix holds it for the product): 1 when their
+ * product is below 1. */
+int RndFaceIsFront(VPos66 *a, VPos66 *b, VPos66 *c) {
+    register RenderState *g asm("$25");
+    int t;
+    Vector3 e1;
+    Vector3 e2;
+    Vector3 n;
+    int m[5];
+    short q[4];
+    int x, y;
+    int f;
+
+    GTE_LWC2(0, 0, a);
+    GTE_LWC2(1, 4, a);
+    GTE_RTV0TR66();
+    GTE_CFC2(t, 0);
+    m[0] = t;
+    GTE_CFC2(t, 1);
+    m[1] = t;
+    GTE_CFC2(t, 2);
+    m[2] = t;
+    GTE_CFC2(t, 3);
+    m[3] = t;
+    GTE_CFC2(t, 4);
+    m[4] = t;
+    e1.vx = b->x - a->x;
+    e1.vy = b->y - a->y;
+    e1.vz = b->z - a->z;
+    e2.vx = c->x - a->x;
+    e2.vy = c->y - a->y;
+    e2.vz = c->z - a->z;
+    VecShiftTo22Bits(&e1);
+    VecShiftTo22Bits(&e2);
+    GTE_MFC2(x, 9);
+    q[0] = x;
+    GTE_MFC2(y, 10);
+    q[1] = y;
+    GTE_MFC2(x, 11);
+    q[2] = x;
+    t = e1.vx;
+    GTE_CTC2(t, 0);
+    t = e1.vy;
+    GTE_CTC2(t, 2);
+    t = e1.vz;
+    GTE_CTC2(t, 4);
+    t = e2.vx;
+    GTE_MTC2(t, 9);
+    t = e2.vy;
+    GTE_MTC2(t, 10);
+    t = e2.vz;
+    GTE_MTC2(t, 11);
+    GTE_OP66();
+    GTE_CFC2(f, 31);
+    GTE_MFC2(t, 25);
+    n.vx = t;
+    GTE_MFC2(t, 26);
+    n.vy = t;
+    GTE_MFC2(t, 27);
+    n.vz = t;
+    VecShiftTo22Bits(&n);
+    GTE_LWC2(9, 0, &n.vx);
+    GTE_LWC2(10, 0, &n.vy);
+    GTE_LWC2(11, 0, &n.vz);
+    t = m[0];
+    GTE_CTC2(t, 0);
+    t = m[1];
+    GTE_CTC2(t, 1);
+    t = m[2];
+    GTE_CTC2(t, 2);
+    t = m[3];
+    GTE_CTC2(t, 3);
+    t = m[4];
+    GTE_CTC2(t, 4);
+    GTE_RTIR66();
+    q[0] = (q[0] * g->m_24) >> 8;
+    q[2] = (q[2] * g->m_24) >> 8;
+    t = *(int *)&q[0];
+    GTE_CTC2(t, 8);
+    t = *(int *)&q[2];
+    GTE_CTC2(t, 9);
+    GTE_CFC2(f, 31);
+    GTE_LIR66();
+    GTE_GET_FLAG_MAC1(y, x);
+    return x < 1;
+}
+
+/* A track point moved into the camera's frame (the GTE's translation), and what
+ * it indexes. ApplyRotMatrixLV returns its output (PsyQ's VECTOR *): declared
+ * void, the rotated words were loaded into $v0 and $v1. The translation goes in
+ * with three ctc2s, its words read into fresh locals in the order y, z, x. */
+Rec66 *WorldSetAnchor(int i, Rec66 *recs) {
+    Vector3 v;
+    int x;
+    int y;
+    int z;
+    WorldBlock *p;
+    Camera *c = gCamera;
+
+    y = -c->m_pos.vy >> 5;
+    p = &gRace->m_world->m_blocks[i];
+    x = p->m_x << 12;
+    z = p->m_z << 12;
+    x -= c->m_pos.vx;
+    z -= c->m_pos.vz;
+    v.vy = y;
+    v.vx = x >> 5;
+    v.vz = z >> 5;
+    ApplyRotMatrixLV(&v, &v);
+    {
+        int ty = v.vy;
+        int tz = v.vz;
+        int tx = v.vx;
+        GTE_CTC2(tx, 5);
+        GTE_CTC2(ty, 6);
+        GTE_CTC2(tz, 7);
+    }
+    return &recs[p->m_idx];
+}
+
+/* The models drawn through chunk_65's renderer: its state set up in the
+ * scratchpad from the screen (4 subdivisions, 5 for some views of the run),
+ * the rotation and translation doubled for it, the stack moved into the
+ * scratchpad around WorldDrawObjects, then the matrix put back. */
+void WorldDraw(void) {
+    register RenderState *g asm("$25");
+    Screen *sc;
+    Race *r;
+    int r0, r1, r2, r3, r4, t0, t1, t2;
+    int m;
+    int x, y;
+    long sp;
+
+    // The state's address set in $t9 by an asm: assigned in C, the screen's
+    // pointer is loaded before the prologue and the registers move
+    __asm__ volatile("lui $25, 0x1F80");
+    sc = gScreen;
+    x = sc->x;
+    g->m_x0 = x;
+    y = sc->y;
+    g->m_y0 = y;
+    x += sc->w;
+    g->m_x1 = x;
+    y += sc->h;
+    g->m_y1 = y;
+    g->m_packet = gPacketNext;
+    g->m_freeVtx = (RenderVertex *)0x1F800028;
+    g->m_ot = gOt + 1;
+    g->m_subdivLeft = 4;
+    {
+        int a = sc->m_F8;
+
+        g->m_1E = a;
+    }
+    {
+        int b = sc->m_FA;
+
+        g->m_20 = b;
+    }
+    g->m_splitLength = gRndSplitLength;
+    g->m_24 = *(u16 *)&sc->m_lens.m_4C;
+    r = gRace->m_race;
+    if (!(r->m_00 & 0xA8)) {
+        if (r->m_10->m_state == 5) {
+            g->m_subdivLeft = 5;
+        } else {
+            int v = gRace->m_430[0];
+
+            if (v < 9) {
+                if (!(v < 7)) {
+                    g->m_subdivLeft = 5;
+                }
+            }
+        }
+    }
+    GTE_CTC2(0, 27);
+    GTE_CTC2(0, 28);
+    GTE_CFC2(r0, 0);
+    GTE_CFC2(r1, 1);
+    GTE_CFC2(r2, 2);
+    GTE_CFC2(r3, 3);
+    GTE_CFC2(r4, 4);
+    GTE_CFC2(t0, 5);
+    GTE_CFC2(t1, 6);
+    GTE_CFC2(t2, 7);
+    m = 0x7FFF7FFF;
+    {
+        int a = (r0 & m) << 1;
+        int b = (r1 & m) << 1;
+        int c = (r2 & m) << 1;
+        int d = (r3 & m) << 1;
+        int e = r4 << 1;
+        int f = t0 << 1;
+        int h = t1 << 1;
+        int k = t2 << 1;
+
+        GTE_CTC2(a, 0);
+        GTE_CTC2(b, 1);
+        GTE_CTC2(c, 2);
+        GTE_CTC2(d, 3);
+        GTE_CTC2(e, 4);
+        GTE_CTC2(f, 5);
+        GTE_CTC2(h, 6);
+        GTE_CTC2(k, 7);
+    }
+    sp = SetSp(0x1F8003F0);
+    WorldDrawObjects();
+    SetSp(sp);
+    GTE_CTC2(r0, 0);
+    GTE_CTC2(r1, 1);
+    GTE_CTC2(r2, 2);
+    GTE_CTC2(r3, 3);
+    GTE_CTC2(r4, 4);
+    GTE_CTC2(t0, 5);
+    GTE_CTC2(t1, 6);
+    GTE_CTC2(t2, 7);
+}
+
+/* The index of the item with this name (any case), or -1. */
+int func_800955C4(List66 *l, char *name) {
+    char buf[257];
+    int r = -1;
+    int i;
+
+    strncpy(buf, name, 256);
+    buf[256] = 0;
+    strupr(buf);
+    if (l->m_items) {
+        for (i = 0; r == -1 && i < l->m_count; i++) {
+            if (l->m_items[i] && l->m_items[i]->m_name && !stricmp(buf, l->m_items[i]->m_name)) {
+                r = i;
+            }
+        }
+    }
+    return r;
+}
+
+/* The constructor. */
+void ScreenInit(Screen *o) {
+    o->m_44 = 1;
+    o->x = 0x7FFFFFFF;
+    o->y = 0x7FFFFFFF;
+    o->w = 0x7FFFFFFF;
+    o->h = 0x7FFFFFFF;
+    o->m_areaW = 0;
+    o->m_areaH = 0;
+    o->m_F8 = 0;
+    o->m_FA = 0;
+    o->m_FC = 0;
+    o->m_FE = 0;
+    o->m_depthPlaced = 0;
+    o->m_40 = 0;
+    o->m_placed = 0;
+    o->m_48 = 0;
+    o->m_ot = 0;
+    o->m_94 = 0;
+    o->m_prev = 0;
+    o->m_nbLeft = 0;
+    o->m_nbRight = 0;
+    o->m_nbAbove = 0;
+    o->m_nbBelow = 0;
+    o->m_posX = 0x7FFFFFFF;
+    o->m_posY = 0x7FFFFFFF;
+    o->m_width = 0x7FFFFFFF;
+    o->m_height = 0x7FFFFFFF;
+    o->m_gapLeft = 0;
+    o->m_gapRight = 0;
+    o->m_gapAbove = 0;
+    o->m_gapBelow = 0;
+    o->m_marginLeft = 0;
+    o->m_marginRight = 0;
+    o->m_marginTop = 0;
+    o->m_marginBottom = 0;
+    o->m_4C = 0x110;
+    o->m_camera = 0;
+    o->m_F0 = 0x276000;
+    o->m_F4 = 0x276000;
+    o->m_depth = 0;
+    o->m_depthScale = 0;
+    o->m_depthStart = 0x1000;
+    o->m_depthEnd = 0x1000;
+}
+
+int ScreenGetRect(Screen *o, RECT *r) {
+    int ok = 0;
+
+    if (o->m_placed) {
+        r->x = o->x;
+        r->y = o->y;
+        r->w = o->w;
+        r->h = o->h;
+        ok = 1;
+    }
+    return ok;
+}
+
+/* The size set, if both are at least 2. */
+int ScreenSetArea(Screen *o, int a, int b) {
+    int r = 0;
+
+    if (a >= 2 && b >= 2) {
+        r = 1;
+        o->m_areaW = a;
+        o->m_areaH = b;
+    }
+    return r;
+}
+
+int ScreenSetLeft(Screen *o, Screen *a, int b) {
+    o->m_nbLeft = a;
+    o->m_gapLeft = b;
+    o->m_placed = 0;
+    return 1;
+}
+
+int ScreenSetRight(Screen *o, Screen *a, int b) {
+    o->m_nbRight = a;
+    o->m_gapRight = b;
+    o->m_placed = 0;
+    return 1;
+}
+
+int ScreenSetAbove(Screen *o, Screen *a, int b) {
+    o->m_nbAbove = a;
+    o->m_gapAbove = b;
+    o->m_placed = 0;
+    return 1;
+}
+
+int ScreenSetBelow(Screen *o, Screen *a, int b) {
+    o->m_nbBelow = a;
+    o->m_gapBelow = b;
+    o->m_placed = 0;
+    return 1;
+}
+
+int ScreenSetPrev(Screen *o, Screen *a) {
+    o->m_prev = a;
+    o->m_placed = 0;
+    return 1;
+}
+
+int ScreenSetWidth(Screen *o, int a) {
+    o->m_width = a;
+    o->m_placed = 0;
+    return 1;
+}
+
+int ScreenSetHeight(Screen *o, int a) {
+    o->m_height = a;
+    o->m_placed = 0;
+    return 1;
+}
+
+int ScreenSetX(Screen *o, int a) {
+    o->m_posX = a;
+    o->m_placed = 0;
+    return 1;
+}
+
+int ScreenSetY(Screen *o, int a) {
+    o->m_posY = a;
+    o->m_placed = 0;
+    return 1;
+}
+
+int ScreenSetMarginLeft(Screen *o, int a) {
+    o->m_marginLeft = a;
+    o->m_placed = 0;
+    return 1;
+}
+
+int ScreenSetMarginRight(Screen *o, int a) {
+    o->m_marginRight = a;
+    o->m_placed = 0;
+    return 1;
+}
+
+int ScreenSetMarginTop(Screen *o, int a) {
+    o->m_marginTop = a;
+    o->m_placed = 0;
+    return 1;
+}
+
+int ScreenSetMarginBottom(Screen *o, int a) {
+    o->m_marginBottom = a;
+    o->m_placed = 0;
+    return 1;
+}
+
+/* At least 2 by 2. */
+void ScreenRectMin(RECT *r) {
+    if (r->w < 2) {
+        r->w = 2;
+    }
+    if (r->h < 2) {
+        r->h = 2;
+    }
+}
+
+int func_800958D8(Screen *o) {
+    return 1;
+}
+
+/* Placed after the one before it (m_50), if that one is placed. */
+int ScreenPlaceDepth(Screen *o) {
+    o->m_depthPlaced = 1;
+    if (o->m_prev) {
+        if (o->m_prev->m_depthPlaced) {
+            o->m_depthStart = o->m_prev->m_depthEnd + 0x1000;
+        } else {
+            o->m_depthPlaced = 0;
+        }
+    } else {
+        o->m_depthStart = 0;
+    }
+    o->m_depthEnd = o->m_depthStart + o->m_depth;
+    return 1;
+}
+
+/* Placed against its neighbours (m_54 left, m_58 right, m_5C above, m_60
+ * below) or by its sizes and positions (0x7FFFFFFF when unset), then its
+ * edges and centre; m_38 cleared if a neighbour isn't placed yet. */
+// A size: absolute above 1.0 (16.16), else a fraction of the whole, stored in *out. Storing in
+// each arm (not returning the value) makes a later read of the field a load: the original's
+// lhu after the join where the two stores were cross-jumped into one.
+static inline void SizeTo66(short *out, int v, int *whole, int d) {
+    if (v > 0x10000) {
+        *out = v >> 16;
+    } else {
+        *out = v * (*whole - d) >> 16;
+    }
+}
+// The same, returned
+static inline int Size66(int v, int *whole, int d) {
+    if (v > 0x10000) {
+        return v >> 16;
+    }
+    return v * (*whole - d) >> 16;
+}
+
+// Each leaf stores rc.w (rc.h) itself: jump2 cross-jumps those stores into the shared one
+// the original's leaves jump to. A failed neighbour's block is the right (below) one's else, a
+// leaf without neighbours keeps its x (y) in an int.
+int ScreenPlace(Screen *o) {
+    int r = 0;
+    RECT rc;
+    Screen *a, *b;
+    short e;
+
+    o->m_placed = 1;
+    a = o->m_nbLeft;
+    if (a) {
+        b = o->m_nbRight;
+        if (b) {
+            if (!a->m_placed || !b->m_placed) {
+                goto fail_x;
+            }
+            rc.x = o->m_gapLeft + (a->x + a->w);
+            rc.w = b->x - o->m_gapRight - rc.x + 1;
+        } else {
+            if (!a->m_placed) {
+                goto fail_x;
+            }
+            rc.x = o->m_gapLeft + (a->x + a->w);
+            if (o->m_width != 0x7FFFFFFF) {
+                rc.w = Size66(o->m_width, &o->m_areaW, 0);
+            } else {
+                rc.w = o->m_areaW - o->m_gapRight - rc.x;
+            }
+        }
+    } else {
+        Screen *c;
+
+        c = o->m_nbRight;
+
+        if (c) {
+            if (c->m_placed) {
+                e = c->x - o->m_gapRight;
+                if (o->m_width != 0x7FFFFFFF) {
+                    SizeTo66(&rc.w, o->m_width, &o->m_areaW, 0);
+                    rc.x = e - rc.w + 1;
+                } else if (o->m_posX != 0x7FFFFFFF) {
+                    SizeTo66(&rc.x, o->m_posX, &o->m_areaW, 1);
+                    rc.w = e - rc.x + 1;
+                } else {
+                    rc.x = o->m_gapLeft;
+                    rc.w = e - rc.x + 1;
+                }
+            } else {
+            fail_x:
+                o->m_placed = 0;
+            }
+        } else {
+            int x;
+
+            if (o->m_posX != 0x7FFFFFFF) {
+                x = Size66(o->m_posX, &o->m_areaW, 1);
+            } else {
+                x = o->m_gapLeft;
+            }
+            rc.x = x;
+            if (o->m_width != 0x7FFFFFFF) {
+                rc.w = Size66(o->m_width, &o->m_areaW, 0);
+            } else {
+                rc.w = o->m_areaW - o->m_gapRight - x;
+            }
+        }
+    }
+
+    if (o->m_placed) {
+        a = o->m_nbAbove;
+        if (a) {
+            b = o->m_nbBelow;
+            if (b) {
+                if (!a->m_placed || !b->m_placed) {
+                    goto fail_y;
+                }
+                rc.y = o->m_gapAbove + (a->y + a->h);
+                rc.h = b->y - o->m_gapBelow - rc.y + 1;
+            } else {
+                if (!a->m_placed) {
+                    goto fail_y;
+                }
+                rc.y = o->m_gapAbove + (a->y + a->h);
+                if (o->m_height != 0x7FFFFFFF) {
+                    rc.h = Size66(o->m_height, &o->m_areaH, 0);
+                } else {
+                    rc.h = o->m_areaH - o->m_gapBelow - rc.y;
+                }
+            }
+        } else {
+            Screen *c;
+
+            c = o->m_nbBelow;
+
+            if (c) {
+                if (c->m_placed) {
+                    int f = c->y - o->m_gapBelow;
+
+                    if (o->m_height != 0x7FFFFFFF) {
+                        SizeTo66(&rc.h, o->m_height, &o->m_areaH, 0);
+                        rc.y = f - rc.h + 1;
+                    } else if (o->m_posY != 0x7FFFFFFF) {
+                        SizeTo66(&rc.y, o->m_posY, &o->m_areaH, 1);
+                        rc.h = f - rc.y + 1;
+                    } else {
+                        rc.y = o->m_gapAbove;
+                        rc.h = f - rc.y;
+                    }
+                } else {
+                fail_y:
+                    o->m_placed = 0;
+                }
+            } else {
+                int y;
+
+                if (o->m_posY != 0x7FFFFFFF) {
+                    y = Size66(o->m_posY, &o->m_areaH, 1);
+                } else {
+                    y = o->m_gapAbove;
+                }
+                rc.y = y;
+                if (o->m_height != 0x7FFFFFFF) {
+                    rc.h = Size66(o->m_height, &o->m_areaH, 0);
+                } else {
+                    rc.h = o->m_areaH - o->m_gapBelow - y;
+                }
+            }
+        }
+    }
+    if (o->m_placed) {
+        r = 1;
+        ScreenRectMin(&rc);
+        o->x = rc.x;
+        o->w = rc.w;
+        o->y = rc.y;
+        o->h = rc.h;
+        o->m_left = rc.x + o->m_marginLeft;
+        o->m_right = rc.x + rc.w - 1 - o->m_marginRight;
+        o->m_top = rc.y + o->m_marginTop;
+        o->m_bottom = rc.y + rc.h - 1 - o->m_marginBottom;
+        o->m_FC = o->m_F8 = o->x + rc.w / 2;
+        o->m_FE = o->m_FA = o->y + rc.h / 2;
+    } else {
+        o->x = 0;
+        o->y = 0;
+        o->w = 2;
+        o->h = 2;
+        o->m_left = 0;
+        o->m_right = 1;
+        o->m_top = 0;
+        o->m_bottom = 1;
+    }
+    o->m_cx = (o->m_left + o->m_right) / 2;
+    o->m_cy = (o->m_top + o->m_bottom) / 2;
+    o->m_innerW = o->m_right - o->m_left + 1;
+    o->m_innerH = o->m_bottom - o->m_top + 1;
+    return r;
+}
+
+// The projection's derived values (chunk_65's LensUpdate, chunk_60's LensSetup)
+static inline void Proj66Set(CameraLens *p) {
+    int a = p->m_20 * p->m_44 / p->m_24;
+    int t;
+
+    p->m_14 = p->m_00;
+    p->m_18 = p->m_04;
+    p->m_28 = p->m_08;
+    p->m_30 = p->m_10;
+    p->m_2C = p->m_0C;
+    p->m_40 = a;
+    t = (p->m_08 << 12) / (gTanTable[(p->m_10 / 2) & 0xFFF] * 2);
+    p->m_3C = t;
+    p->m_38 = ratan2(p->m_0C << 12, t * (a << 1)) * 2;
+    p->m_4C = (p->m_40 * p->m_40) >> 16;
+    p->m_48 = (gTanTable[(p->m_30 / 2) & 0xFFF] << 8) / gTanTable[(p->m_34 / 2) & 0xFFF];
+}
+
+/* The view's projection given its size, then passed to its owner. */
+void ScreenUpdateLens(Screen *o) {
+    CameraLens *p = &o->m_lens;
+
+    int x = o->w;
+    int y = o->h;
+
+    p->m_08 = x;
+    p->m_0C = y;
+    Proj66Set(p);
+    o->m_F0 = p->m_3C << 12;
+    if (o->m_camera) {
+        o->m_camera->m_lens = p;
+    }
+}
+
+/* The scale set (0x1555 when D_800C9D74 is set), then, for n > 0, the
+ * object at 0x98 (made first if there's none) given n and x through its
+ * third virtual function. Returns what that returned, or 0. */
+// The scale stored in both branches (the stores cross-jumped into one, the
+// value left in $v0 as the original's), and the object made inside the test
+// of the one if, so r stays a variable to the shared return.
+int ScreenAllocOt(Screen *o, int a, int n, int x) {
+    int r = 0;
+    CameraLens *s = &o->m_lens;
+
+    if (D_800C9D74) {
+        s->m_44 = 0x1555;
+    } else {
+        s->m_44 = 0x1000;
+    }
+    if (n > 0) {
+        if (o->m_ot || (o->m_ot = OtBufferInit((OtBuffer *)__builtin_new(0x18)))) {
+            r = VCALL2(o->m_ot, 2, n, x);
+            s->m_1C = n;
+        }
+    }
+    return r;
+}
+
+void ScreenFreeOt(Screen *o) {
+    if (o->m_ot) {
+        VCALLV1(o->m_ot, 1, 3);
+    }
+}
+
+int ScreenSetDepth(Screen *o, int a) {
+    o->m_depth = a;
+    o->m_depthEnd = o->m_depthStart + a;
+    if (a && o->m_ot) {
+        o->m_depthScale = (o->m_ot->m_len << 18) / (a >> 6);
+    } else {
+        o->m_depthScale = 0;
+    }
+    o->m_depthPlaced = 0;
+    return 1;
+}
+
+/* The entry with this id, or 0. */
+VrmChunk *VrmFindChunk(int hash) {
+    int i;
+    VrmChunk *r = 0;
+
+    for (i = 0; i < gVrmChunkCount; i++) {
+        if (gVrmChunks[i].m_hash == hash) {
+            r = &gVrmChunks[i];
+            break;
+        }
+    }
+    return r;
+}
+
+/* A pack loaded: its entries, an image sent to VRAM, the rest freed; the
+ * LPAL entries' pointers made absolute. The count's and the entries'
+ * stores are volatile so they keep their order, the entries' after h[1]'s
+ * load, as the original's (for GCC the loads through h never alias the
+ * globals, since h's base is the call's $v0). The entries' pointer e is set
+ * only once: as a pseudo set once, sched1 raises its priority, and it goes
+ * under DrawSync's $a0 = 0 as the original's. */
+int VrmLoad(char *name) {
+    int size;
+    int *h = (int *)LoadFile(name, 0, &size);
+    char *a;
+    int y;
+    char *b;
+    int i;
+    int n;
+    int k;
+    int e; // the entries
+    int m;
+    int d;
+    int t;
+    int r;
+    int x;
+    int m2;
+
+    e = (int)(h + 2);
+    gVrm = h;
+    n = h[0];
+    *(volatile int *)&gVrmChunkCount = n;
+    /* The size cut to the image's end: size - (size - (x + 16)), which the
+     * original computes. Written as one expression it folds to x + 16; with
+     * the inner size updated in place (t) and the outer a copy (r), combine
+     * can't substitute the copy across t's update. */
+    t = size;
+    k = h[1];
+    *(VrmChunk *volatile *)&gVrmChunks = (VrmChunk *)e;
+    m = n * 12;
+    d = e + m;
+    gVrmData = (char *)d;
+    r = t;
+    x = k + m;
+    y = x + 8;
+    a = (char *)h + y;
+    y = x + 16;
+    b = (char *)h + y;
+    m2 = m + 16;
+    k += m2;
+    t -= k;
+    size = r - t;
+    DrawSync(0);
+    func_800AC0B0(a, b);
+    DrawSync(0);
+    gVrm = func_800B5730(gVrm, size);
+    for (i = 0; i < gVrmChunkCount; i++) {
+        if (gVrmChunks[i].m_tag == VRM_TAG_LPAL) {
+            int *p = (int *)(gVrmData + gVrmChunks[i].m_offset);
+
+            p[2] = (int)gVrmData + p[2];
+        }
+    }
+    return 1;
+}
+
+int VrmFree(void) {
+    if (gVrm) {
+        free(gVrm);
+        gVrm = 0;
+    }
+    return 1;
+}
+
+/* The disc's sector 16 read and kept; the path reset to its root, after the
+ * volume's name. */
+int CdReadVolume(void) {
+    if (!CdReadRawRetry(0x10, (u32 *)&gCdVolumeSectors, 2)) {
+        return 0;
+    }
+    gCdVolume = gCdVolumeSectors;
+    *(Root66 *)gCdPath = *(Root66 *)gCdRootPath;
+    memcpy(gCdPath - 0x35, gCdVolumeRoot, gCdVolumeRoot[0x20] + 0x21);
+    return 1;
+}
+
+// The root's path, "\\": what CdReadVolume copies (an inlined strcpy), after it
+// in .rodata. Defined after the function so that it isn't folded into a copy.
+extern "C" const char gCdRootPath[4] __attribute__((section(".rodata"))) = "\\";
+
+/* The CD's shell open bit. */
+int CdShellOpen(void) {
+    u32 res[8];
+
+    CdControlB(1, 0, (u_char *)res);
+    return (res[0] >> 4) & 1;
+}
+
+/* n sectors read from pos: at double speed, until a disk error. */
+int CdReadRaw(int pos, u32 *buf, int n) {
+    u_char param[8];
+    u_char res[8];
+    CdlLOC loc;
+    int i = 0;
+    int r;
+
+    param[0] = 0x80;
+    if (!CdControlB(0xE, param, res)) {
+        return 0;
+    }
+    CdIntToPos(pos, &loc);
+    if (!CdControlB(6, (u_char *)&loc, res)) {
+        return 0;
+    }
+    do {
+        r = CdReady(0, res);
+        if (r == 5) {
+            return 0;
+        }
+        if (r == 1) {
+            if (!CdGetSector(buf, 0x200)) {
+                return 0;
+            }
+            buf += 0x200;
+            i++;
+        }
+    } while (i < n);
+    return CdControlB(9, 0, res) != 0;
+}
+
+/* A CD read, tried 20 times: the drive started again when its shell was
+ * opened, and for the last ten tries. */
+int CdReadRawRetry(int pos, u32 *buf, int n) {
+    int tries = 20;
+    int opened = 0;
+    int ok;
+
+    for (;;) {
+        while (CdShellOpen()) {
+            opened = 1;
+        }
+        if (opened || tries < 10) {
+            CdInit();
+            opened = 0;
+        }
+        ok = CdReadRaw(pos, buf, n);
+        if (--tries < 0) {
+            return 0;
+        }
+        if (ok) {
+            return 1;
+        }
+    }
+}
+
+/* The stream emptied. */
+void BitStreamClear(BitStream *b) {
+    b->m_words = 0;
+    b->m_blks = 0;
+    b->m_word = 0;
+    b->m_blk = 0;
+    b->m_wordsLeft = 0;
+    b->m_halvesLeft = 0;
+    b->m_wordCount = 0;
+    b->m_halfCount = 0;
+    b->m_owned = 0;
+    b->m_size = 0;
+    b->m_mode = 0;
+    BitStreamRewind(b);
+}
+
+/* Back to the start. */
+void BitStreamRewind(BitStream *b) {
+    b->m_bit = 0;
+    b->m_word = b->m_words;
+    b->m_blk = b->m_blks;
+    b->m_wordsLeft = b->m_wordCount;
+    b->m_halvesLeft = b->m_halfCount;
+}
+
+/* The stream over the blocks first, then the words (allocated if none are
+ * given); its size, what fitted. The blocks' size rounded and their share
+ * are variables of their own (with bytes and n reused, 13 off). */
+int BitStreamAlloc(BitStream *b, u32 size, u32 *words, u32 cap, BitStreamBlock *blks, u32 bytes) {
+    int left = (size >> 2) << 2;
+    int n;
+    u32 by;
+
+    cap = (cap >> 2) << 2;
+    by = (bytes >> 4) << 4;
+    if (blks && by) {
+        int h = by >> 2;
+        int m;
+
+        b->m_blks = blks;
+        m = h < left ? h : left;
+        b->m_halfCount = (u32)m >> 1;
+        left -= m;
+    }
+    if (left) {
+        if (words) {
+            b->m_words = words;
+            n = cap ? (cap < left ? cap : left) : left;
+        } else {
+            b->m_words = (u32 *)malloc(left);
+            b->m_owned = 1;
+            n = left;
+        }
+        b->m_wordCount = (u32)n >> 2;
+        left -= n;
+    }
+    return b->m_size = size - left;
+}
+
+/* The destructor. */
+void BitStreamFree(BitStream *b) {
+    if (b->m_owned && b->m_words) {
+        free(b->m_words);
+        BitStreamClear(b);
+    }
+    BitStreamClear(b);
+}
+
+int BitStreamHasBuffer(BitStream *b) {
+    int r = 0;
+
+    if (b->m_words || b->m_blks) {
+        r = 1;
+    }
+    return r;
+}
+
+/* At the end. */
+int BitStreamAtEnd(BitStream *b) {
+    int r = 0;
+
+    if (!b->m_wordsLeft) {
+        r = !b->m_halvesLeft;
+    }
+    return r;
+}
+
+int BitStreamTell(BitStream *b) {
+    return b->m_size - BitStreamLeft(b);
+}
+
+int BitStreamLeft(BitStream *b) {
+    return b->m_wordsLeft * 4 + b->m_halvesLeft * 2;
+}
+
+void BitStreamOpen(BitStream *b, int mode) {
+    if (b->m_mode) {
+        BitStreamClose(b);
+    }
+    BitStreamRewind(b);
+    b->m_mode = mode;
+    if (mode == 2) {
+        BitStreamSetWord(b, 0);
+    }
+}
+
+void BitStreamClose(BitStream *b) {
+    b->m_mode = 0;
+}
+
+void BitStreamSetWord(BitStream *b, u32 v) {
+    if (!BitStreamAtEnd(b)) {
+        if (b->m_halvesLeft) {
+            b->m_blk->m_lo = v;
+            b->m_blk->m_hi = v >> 16;
+        } else {
+            *b->m_word = v;
+        }
+    }
+}
+
+u32 BitStreamGetWord(BitStream *b) {
+    u32 r = 0;
+
+    if (!BitStreamAtEnd(b)) {
+        if (b->m_halvesLeft) {
+            r = b->m_blk->m_lo | (b->m_blk->m_hi << 16);
+        } else {
+            r = *b->m_word;
+        }
+    }
+    return r;
+}
+
+/* On to the next word. */
+void BitStreamNextWord(BitStream *b) {
+    if (!BitStreamAtEnd(b)) {
+        if (b->m_halvesLeft) {
+            b->m_halvesLeft -= 2;
+            b->m_blk++;
+        } else {
+            b->m_wordsLeft--;
+            b->m_word++;
+        }
+    }
+}
+
+/* n bits of v written. */
+void BitStreamWrite(BitStream *b, int n, u32 v) {
+    int pos = b->m_bit + n;
+    u32 x;
+
+    n = 32 - n;
+    x = (v << n) >> n;
+    BitStreamSetWord(b, BitStreamGetWord(b) | (x << b->m_bit));
+    if (pos >= 32) {
+        BitStreamNextWord(b);
+        pos -= 32;
+        BitStreamSetWord(b, b->m_bit ? x >> (32 - b->m_bit) : 0);
+    }
+    b->m_bit = pos;
+}
+
+/* n bits read, sign-extended. */
+int BitStreamRead(BitStream *b, int n) {
+    int pos = b->m_bit + n;
+    u32 v = BitStreamGetWord(b) >> b->m_bit;
+
+    if (pos >= 32) {
+        BitStreamNextWord(b);
+        pos -= 32;
+        if (b->m_bit) {
+            v |= BitStreamGetWord(b) << (32 - b->m_bit);
+        }
+    }
+    b->m_bit = pos;
+    n = 32 - n;
+    return (int)(v << n) >> n;
+}
+
+/* s copied into d. */
+void BitStreamCopy(BitStream *d, BitStream *s) {
+    if (BitStreamHasBuffer(s)) {
+        BitStreamOpen(d, 2);
+        BitStreamRewind(s);
+        while (!BitStreamAtEnd(d)) {
+            BitStreamSetWord(d, BitStreamGetWord(s));
+            BitStreamNextWord(d);
+            BitStreamNextWord(s);
+        }
+        BitStreamRewind(d);
+    }
+}
+
+/* v written with the first width of the list (to -1) it fits, after a 1 bit
+ * (a 0 bit for each width it doesn't). */
+// The range's two ends in locals (lo = -lim, hi = lim - 1), and the next
+// width read in the loop's test: its copy into w goes in the back branch's
+// delay slot, as the original's.
+void BitStreamWriteVar(BitStream *b, int v, ...) {
+    va_list ap;
+    int w;
+
+    va_start(ap, v);
+    while ((w = va_arg(ap, int)) != -1) {
+        int lim = 1 << (w - 1);
+        int lo = -lim;
+        int hi = lim - 1;
+
+        if (v >= lo && v <= hi) {
+            BitStreamWrite(b, 1, 1);
+            BitStreamWrite(b, w, v);
+            return;
+        }
+        BitStreamWrite(b, 1, 0);
+    }
+}
+
+/* For each width of the list (to -1), a bit: when it's set, a value of that
+ * width read. */
+int BitStreamReadVar(BitStream *b, int n, ...) {
+    int r = 0;
+    int w = n;
+    va_list ap;
+
+    va_start(ap, n);
+    while (w != -1) {
+        if (BitStreamRead(b, 1)) {
+            r = BitStreamRead(b, w);
+            break;
+        }
+        w = va_arg(ap, int);
+    }
+    va_end(ap);
+    return r;
+}
+
+/* A vector from an angle's sine and cosine, with s bits of fraction. */
+void func_80096E28(short *a, Vector3 *v, int s) {
+    int t = 0;
+
+    if (*a >= 0) {
+        t = gSinCosTableW[*a];
+    }
+    v->vx = ((t >> 16) << 18) >> (30 - s);
+    v->vy = 0;
+    v->vz = (t << 18) >> (30 - s);
+}
+
+Plane *PlaneInit(Plane *p) {
+    p->m_n = 0;
+    p->m_d = 0;
+    p->m_flip = 0;
+    return p;
+}
+
+/* The plane through v with the normal n. */
+void PlaneSet(Plane *p, Vector3 *n, Vector3 *v) {
+    Vector3 *d = p->m_n;
+    int x = n->vx;
+    int y = n->vy;
+    int z = n->vz;
+
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
+    PlaneSetPoint(p, v);
+}
+
+/* The plane's distance set from a point on it. */
+void PlaneSetPoint(Plane *p, Vector3 *v) {
+    int x = MULSHIFT(p->m_n->vx, v->vx, 26);
+    int y = MULSHIFT(p->m_n->vy, v->vy, 26);
+    int z = MULSHIFT(p->m_n->vz, v->vz, 26);
+
+    p->m_d = -(x + y + z);
+    p->m_flip = 0;
+}
+
+/* A point's distance from a plane, on x and z only. */
+int PlaneDistXZ(Plane *p, Vector3 *v) {
+    int d;
+
+    if (p->m_flip) {
+        d = MULSHIFT(v->vx, -p->m_n->vx, 26);
+        d += MULSHIFT(v->vz, -p->m_n->vz, 26);
+    } else {
+        d = MULSHIFT(v->vx, p->m_n->vx, 26);
+        d += MULSHIFT(v->vz, p->m_n->vz, 26);
+    }
+    return d + p->m_d;
+}
+
+/* A point's distance from a plane. */
+int PlaneDist(Plane *p, Vector3 *v) {
+    int vx = v->vx;
+    int vy = v->vy;
+    int vz = v->vz;
+    int x = p->m_n->vx;
+    int y = p->m_n->vy;
+    int z = p->m_n->vz;
+
+    if (p->m_flip) {
+        x = -x;
+        y = -y;
+        z = -z;
+    }
+    return MULSHIFT(vx, x, 26) + MULSHIFT(vy, y, 26) + MULSHIFT(vz, z, 26) + p->m_d;
+}
+
+/* The kerning tables, the screen drawn to and the texture bank, this file's .data (0x800C8D8C) */
+struct KernTables *gKernTables = 0;
+Screen *gScreen = 0;
+void *gVrm = 0;

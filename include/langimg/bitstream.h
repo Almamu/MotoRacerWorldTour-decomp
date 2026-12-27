@@ -1,7 +1,7 @@
 #ifndef LANGIMG_BITSTREAM_H
 #define LANGIMG_BITSTREAM_H
 
-// chunk_66's bit stream, what the race's recorders (replay.h) write and read:
+// chunk_65's bit stream, what the race's recorders (replay.h) write and read:
 // values of a few bits each packed into 32-bit words, kept in a buffer of
 // words or in the two halfwords at 6 and 0x0E of 16-byte blocks (the blocks
 // first when it has both). Opened for writing (mode 2) or reading (1), then
