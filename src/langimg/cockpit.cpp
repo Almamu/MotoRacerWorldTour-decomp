@@ -26,10 +26,8 @@ struct Spr17 {
 };
 
 // Other files' functions, not in a header yet
-void func_8006139C(void *a, int f);     // chunk_38: an image's frame set
-int func_80063450(CobjetMotoHumain *b); // chunk_41: the revs as an angle
-int func_80063A30(CobjetMotoHumain *b); // chunk_41
-void EnvMapSetMatrix(Spr17 *o);         // chunk_54c
+void func_8006139C(void *a, int f); // chunk_38: an image's frame set
+void EnvMapSetMatrix(Spr17 *o);     // chunk_54c
 
 // this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
 void MatRotationSV_17b(void *a, SVECTOR *v);

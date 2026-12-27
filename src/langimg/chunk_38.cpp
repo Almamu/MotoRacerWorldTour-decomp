@@ -126,7 +126,6 @@ extern int gReplayDesyncs;
 extern int D_800D5FD8;
 extern int D_800C8DBC;
 
-void func_800643E4(CobjetMotoHumain *s);
 void MotoPlace(CobjetMotoHumain *s);
 void MotoSetMotor(CobjetMotoHumain *s);
 void MotoSetFrameTime(CobjetMotoHumain *s, short t);
@@ -219,7 +218,7 @@ int Mr3SetupBike(CModuleMr3 *o, CobjetMotoHumain *s, int kind, int k) {
 
     if (kind == 2) {
         r = 1;
-        func_800643E4(s);
+        func_800643E4((MotoAi *)s);
     } else if (kind == 1) {
         // The slot through a copy: with k itself cleared the mode took $a0, not $v1
         int slot = k;
@@ -258,7 +257,7 @@ int Mr3PlaceBike(CModuleMr3 *o, int k) {
 
         if (kind == 2) {
             ok = 1;
-            func_800643E4(s);
+            func_800643E4((MotoAi *)s);
         } else if (kind == 1) {
             ok = 1;
             MotoPlace(s);
@@ -467,7 +466,6 @@ void MotoVelocityStep(CobjetMotoHumain *m);
 void MotoMove(CobjetMotoHumain *m);
 void MotoAirPitch(CobjetMotoHumain *m, int a, int b);
 void MotoAccelPitch(CobjetMotoHumain *m);
-void func_800634BC(CobjetMotoHumain *m, int a);
 void MotoGroundContacts(CobjetMotoHumain *m, Vector3 *a, Vector3 *na, Vector3 *b, Vector3 *nb);
 void MotoSuspensionPitch(CobjetMotoHumain *m);
 void MotoPitchStep(CobjetMotoHumain *m);
@@ -477,7 +475,6 @@ void MotoSurfaceGrip(CobjetMotoHumain *m);
 void MotoGearbox(CobjetMotoHumain *m);
 void MotoPoseParts(CobjetMotoHumain *m, RaceEntry *b, int a);
 void MotoFrameEnd(CobjetMotoHumain *m);
-void func_800642D0(CobjetMotoHumain *m);
 int RaceEntryStep(CModuleMr3 *o, RaceEntry *b);
 }
 
@@ -593,12 +590,12 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
             VecShr(&back, 5);
             hit = RaceEntryHitWalls(o, b);
             if (m->m_61 && hit) {
-                func_800634BC(m, (int)gRace->m_C6C);
+                func_800634BC(m, (CollSurface *)gRace->m_C6C);
             }
             i = CollPosMove(m->m_frontColl, &front);
             if (i != -1) {
                 if (m->m_61 && i >= 0) {
-                    func_800634BC(m, (int)gRace->m_C6C);
+                    func_800634BC(m, (CollSurface *)gRace->m_C6C);
                     VecCopyL38(&front, &m->m_frontWheel);
                     VecShr(&front, 5);
                     CollPosMove(m->m_frontColl, &front);
@@ -624,7 +621,7 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
             i = CollPosMove(m->m_rearColl, &back);
             if (i != -1) {
                 if (m->m_61 && i >= 0) {
-                    func_800634BC(m, (int)gRace->m_C6C);
+                    func_800634BC(m, (CollSurface *)gRace->m_C6C);
                     VecCopyL38(&front, &m->m_frontWheel);
                     VecShr(&front, 5);
                     VecCopyL38(&back, &m->m_rearWheel);
@@ -653,7 +650,7 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
             at = m->m_pos;
             i = CollPosMove(m->m_bodyColl, &at);
             if (m->m_61 && i >= 0) {
-                func_800634BC(m, (int)gRace->m_C6C);
+                func_800634BC(m, (CollSurface *)gRace->m_C6C);
                 VecCopyL38(&front, &m->m_frontWheel);
                 VecShr(&front, 5);
                 VecCopyL38(&back, &m->m_rearWheel);
@@ -1410,7 +1407,6 @@ extern Trick39 D_800C72C0[];
 extern char D_800C7638[];
 void func_80060980(RaceEntry *o, u8 *p);
 void func_80022CCC(int *p, int v);
-void func_800673CC(Def39 *d);
 void func_80083D40(void *h, int i, int k);
 void func_80083E14(void *h, int i, int a, int t, int v);
 int SfxPlay(int id, int a);
@@ -2120,7 +2116,7 @@ void func_80060980(RaceEntry *o, u8 *p) {
         if (d->m_59) {
             MotoCrash((CobjetMotoHumain *)d, 0);
         } else {
-            func_800673CC(d);
+            func_800673CC((MotoAi *)d);
         }
         o->m_3F4 = 0;
     } else {
@@ -2169,7 +2165,7 @@ void func_80060980(RaceEntry *o, u8 *p) {
                 if (d->m_59) {
                     MotoCrash((CobjetMotoHumain *)d, 0);
                 } else {
-                    func_800673CC(d);
+                    func_800673CC((MotoAi *)d);
                 }
                 o->m_3F4 = 0;
                 if (!o->m_player.m_on) {
@@ -2812,8 +2808,6 @@ extern int D_800CB420;
 void AnimSolveChains(void *x, struct Holder40 *o, int f);
 void qsort(void *base, int n, int size, int (*cmp)(int *, int *));
 int func_8006095C(int *a, int *b);
-void func_8006348C(Obj40 *o, int *a, int *b);
-int func_80063A30(Obj40 *o);
 int func_80062CF4(Ply40 *a, Ply40 *b, Track *t, int w);
 void func_80062DB4(void);
 void CrashBodyStart(u8 *a, u8 *b, int c, int d, Ply40 *p, u8 *e);
@@ -2826,8 +2820,6 @@ extern short gAcosTable[]; // angles by cosine
 void CrashBodyEnd(void *a);
 // VecSubTo returns its destination; func_80062440 was built against a void declaration
 void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
-void func_800673DC(Obj40 *o);
-void func_800672F0(Obj40 *o);
 void func_80062440(Ply40 *p);
 void func_800627B8(Ply40 *p);
 void func_800627C0(Ply40 *p, int b);
@@ -3018,7 +3010,7 @@ static inline int Colour40(CModuleMr3 *p, RaceEntry *b) {
     int c = 0x808080;
 
     if ((unsigned int)(p->m_race->m_08 - 5) < 2) {
-        int k = func_80063A30((Obj40 *)b->m_bike) & 7;
+        int k = func_80063A30((MotoBase *)b->m_bike) & 7;
 
         switch (k) {
         case 7:
@@ -3389,8 +3381,8 @@ void func_80062440(Ply40 *b) {
             b->m_30->m_61 = 1;
         }
     } else {
-        func_800673DC(m);
-        func_800672F0(m);
+        func_800673DC((MotoAi *)m);
+        func_800672F0((MotoAi *)m);
     }
     func_80061284((RaceEntry *)b);
 }
@@ -3434,7 +3426,6 @@ void VecAddToV(Vector3 *d, Vector3 *a,
                Vector3 *b) __asm__("VecAddTo"); // void, as the original was built
 // Codegen: bike.h's VecPerpY declared void, as the original was built
 void VecPerpYV(Vector3 *out, Vector3 *in) __asm__("VecPerpY");
-void func_80067230(Obj40 *o, Vector3 *v, int f);
 void func_80062828(Bike40 *b, Vector3 *p, Vector3 *q, Obj40 *o);
 }
 
@@ -3536,13 +3527,13 @@ void func_80062828(Bike40 *b, Vector3 *p, Vector3 *q, Obj40 *o) {
     VecAdd(&a, &e);
     VecAdd(&h, &g2);
     if (*(s8 *)&m->m_59 == 0) {
-        func_80067230(m, &a, hit);
+        func_80067230((MotoAi *)m, &a, hit);
     } else {
         MotoSetHitVelocity((CobjetMotoHumain *)m, &a, hit);
     }
     if (o) {
         if (*(s8 *)&o->m_59 == 0) {
-            func_80067230(o, &h, hit2);
+            func_80067230((MotoAi *)o, &h, hit2);
         } else {
             MotoSetHitVelocity((CobjetMotoHumain *)o, &h, hit2);
         }
@@ -3560,8 +3551,8 @@ int func_80062CF4(Ply40 *a, Ply40 *b, Track *t, int w) {
     int r = 0;
     Obj40 *ob = b->m_30;
 
-    func_8006348C(a->m_30, &sa, &pa);
-    func_8006348C(ob, &sb, &pb);
+    func_8006348C((MotoBase *)a->m_30, &sa, &pa);
+    func_8006348C((MotoBase *)ob, &sb, &pb);
     len = t->m_lists[sa].m_count;
     d = (pa - w / 2 + len) % len;
     if (sa == sb && pb >= d) {

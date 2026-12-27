@@ -223,8 +223,6 @@ void MotoSaveWheelColl(CobjetMotoHumain *b);
 void MotoYawFromHeading(CobjetMotoHumain *b);
 void MotoFrameEnd(CobjetMotoHumain *b);
 void MotoGravity(CobjetMotoHumain *b);
-void func_80062E40(CobjetMotoHumain *b);
-void func_80062EEC(CobjetMotoHumain *b, int flags);
 // chunk_17: the object's fields from the frame's physics: its position, speeds, gear and revs
 // shown, its angles (wrapped to +-pi) and its model's matrix
 void MotoUpdateObject(CobjetMotoHumain *b);

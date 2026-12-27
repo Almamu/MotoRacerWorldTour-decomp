@@ -364,7 +364,6 @@ u32 MotorTorque(Motor *m, int x) {
 
 extern "C" {
 int ratan2(long y, long x);
-void func_80062FB4(CobjetMotoHumain *b);
 void MotoPlaceWheels_own(CobjetMotoHumain *b, MotoState *m) asm("MotoPlaceWheels");
 // chunk_17's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
 void MatRotationSV_17_own(MATRIX *m, SVECTOR *rot) asm("MatRotationSV_17");
@@ -1338,7 +1337,6 @@ int MotoHitWall(CobjetMotoHumain *b, int front, int back, Vector3 n0, Vector3 n1
                 Vector3 p1, int k);
 void MotoPlaceWheels(CobjetMotoHumain *b, Placed *p);
 int MotoForwardSpeed_own(CobjetMotoHumain *b, int a) asm("MotoForwardSpeed");
-void func_800630D8(CobjetMotoHumain *b);
 // d = s / k (returns d; declared void as this file saw it)
 // VecSubTo (a - b) as this file's original saw it: returning nothing
 void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
@@ -3860,11 +3858,6 @@ void MotoSuspensionTravel(CobjetMotoHumain *b, int front) {
 /* The game's code built with GCC 2.91.66: more of the bike
  * (docs/matching/issue-14-langimg-chunk13.md). */
 
-extern "C" {
-
-int func_80063A04(CobjetMotoHumain *b);
-}
-
 static inline void VecCopyL_13(Vector3 *d, Vector3 *s) {
     int x = s->vx;
     int y = s->vy;
@@ -4732,7 +4725,6 @@ extern Opts14 *gGameStatePtr;
 extern void *gHud;
 extern char D_800D4798; // the sign, then the text
 
-int func_80063A30(CobjetMotoHumain *b);
 int func_80051578(RaceEntry *o);
 }
 
@@ -6336,10 +6328,6 @@ void MotoSteerDigital(CobjetMotoHumain *b, int x, int f) {
 /* The game's code built with GCC 2.91.66: more of the bike
  * (docs/matching/issue-17-langimg-chunk16.md). */
 
-extern "C" {
-void func_80063848(CobjetMotoHumain *b, CobjetMotoHumain *s);
-}
-
 static inline void VecCopyL_16(Vector3 *d, Vector3 *s) {
     int x = s->vx;
     int y = s->vy;
@@ -7127,8 +7115,6 @@ static inline void VecCopyL17(Vector3 *d, Vector3 *s) {
 
 extern "C" {
 void MotoShouldShiftUp_17(CobjetMotoHumain *b) asm("MotoShouldShiftUp");
-void func_800631A4(CobjetMotoHumain *b);
-void func_80063398(CobjetMotoHumain *b);
 int MotoForwardSpeed_17(CobjetMotoHumain *b, void *m) asm("MotoForwardSpeed");
 int func_800B6318(void);
 }

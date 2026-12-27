@@ -241,7 +241,6 @@ void ReplayPathAlloc(int *a);
 void ReplayPathClear(int *a);
 void func_800505BC(Race *r, Arg38 *c);
 void func_80050A4C(Race *r);
-void func_80064AA0(CobjetMotoHumain *m, CModuleMr3 *o, struct RaceEntry *b, int k);
 struct Ply40;
 void func_800614C0(Ply40 *p, int i);
 void func_80061510(Ply40 *p, Cobjet *o);
@@ -769,14 +768,14 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
         b = run->m_entries;
         for (; i < 5; b++, i++) {
             if ((b->m_flags & 0x7E) == 0x44) {
-                func_80064AA0(BIKE38(b), o, b, n);
+                func_80064AA0((MotoAi *)b->m_bike, o, b, n);
                 n++;
                 BIKE38(b)->m_topSpeed = motor->m_topSpeed;
             }
         }
     }
     if (o->m_race->m_1F58) {
-        func_80064AA0((CobjetMotoHumain *)o->m_race->m_1F58, o,
+        func_80064AA0((MotoAi *)o->m_race->m_1F58, o,
                       (RaceEntry *)((CobjetMotoHumain *)o->m_race->m_1F58)->m_54, 0);
     }
     TrackGroupAi(o->m_3EC, o);
