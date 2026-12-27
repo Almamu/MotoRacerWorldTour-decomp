@@ -123,9 +123,9 @@ segments:
       - [0x45CFC, cpp, chunk_35] # 800574EC
       - [0x47BDC, cpp, chunk_36] # 800593CC
       - [0x484E4, cpp, chunk_36b] # 80059CD4: -fno-gcse
-      - [0x486DC, cpp, chunk_36c] # 80059ECC
-      - [0x49F98, cpp, chunk_37] # 8005B788
-      - [0x4B96C, cpp, chunk_38] # 8005D15C
+      - [0x486DC, cpp, chunk_36c] # 80059ECC: the race's places, ghosts, texts (chunk_36c and chunk_37's head: one file with 36 and 36b)
+      - [0x4AE18, cpp, chunk_37b] # 8005C608: the race module's start-up (chunk_37's tail and chunk_38's head: one file)
+      - [0x4C380, cpp, chunk_38] # 8005DB70
       - [0x51650, cpp, chunk_41] # 80062E40: a bike model's base class (chunk_38's tail and chunk_41's head: one file)
       - [0x52B50, cpp, chunk_42] # 80064340: its derived class (chunk_41's tail, chunk_42, chunk_43, chunk_44's head: one file)
       - [0x57F7C, cpp, chunk_44] # 8006976C: MotorApplySetup
@@ -198,7 +198,6 @@ segments:
       - [0xA5E84, .rodata, chunk_33] # 800B7674
       - [0xA5EB8, .rodata, chunk_35] # 800B76A8
       - [0xA5EF8, .rodata, chunk_36c] # 800B76E8
-      - [0xA5F10, .rodata, chunk_37] # 800B7700
       - [0xA5F58, .rodata, chunk_38] # 800B7748
       - [0xA5F6C, .rodata, chunk_41] # 800B775C
       - [0xA5F8C, .rodata, chunk_42] # 800B777C
@@ -266,8 +265,8 @@ segments:
       - [0xB5028, .sdata, chunk_34] # 800C6818
       - [0xB50BC, .sdata, chunk_35] # 800C68AC
       - [0xB511C, .sdata, chunk_36c] # 800C690C
-      - [0xB52C8, .sdata, chunk_37] # 800C6AB8
-      - [0xB52D8, .sdata, chunk_37] # 800C6AC8
+      - [0xB52C8, .sdata, chunk_37b] # 800C6AB8
+      - [0xB52D8, .sdata, chunk_37b] # 800C6AC8
       - [0xB52F0, .sdata, chunk_38] # 800C6AE0
       - [0xB5E54, .sdata, chunk_41] # 800C7644
       - [0xB5E94, .sdata, chunk_42] # 800C7684
@@ -308,7 +307,10 @@ segments:
       - { start: 0xB8758, type: .sbss, vram: 0x800CAE90, name: chunk_28 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CB1C0, name: chunk_29 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CB2F0, name: chunk_30 }
-      - { start: 0xB8758, type: sbss, vram: 0x800CB368, name: sbss_800CB368 }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CB368, name: chunk_32 }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CB3A0, name: chunk_36c }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CB3C8, name: chunk_37b }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CB410, name: chunk_38 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CB428, name: chunk_42 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CB478, name: hud }
       - { start: 0xB8758, type: .sbss, vram: 0x800CB5D0, name: chunk_46 }

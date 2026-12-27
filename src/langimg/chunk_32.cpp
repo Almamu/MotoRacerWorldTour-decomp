@@ -1,4 +1,5 @@
 #include "common.h"
+#include "match.h"
 #include "langimg/font.h"
 #include "langimg/spadstack.h"
 #include "langimg/anim.h"
@@ -1202,3 +1203,12 @@ void func_80053250(CModuleMr3 *o, int i) {
     }
     func_800846FC();
 }
+
+/* The file's .sbss (0x800CB368-0x800CB3A0; docs/data_map.md, ".bss"): the start lights'
+ * state (chunk_58's Set58, 0x34 bytes), which chunk_33 reads too; D_800CB374, its m_0C, is a
+ * second name. */
+extern "C" {
+int D_800CB368_def[0xD] asm("D_800CB368");
+}
+__asm__(".globl D_800CB374");
+SECOND_NAME("D_800CB374", "D_800CB368 + 0xC");

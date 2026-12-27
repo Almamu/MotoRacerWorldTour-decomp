@@ -92,25 +92,7 @@ struct Cfg38 {
     int m_130;
 };
 // A GCC 2 vtable entry
-struct Vt38 {
-    short m_delta;
-    short m_index;
-    void *m_func;
-};
 // A camera: its matrix, its position at 0xF8
-struct Cam38 {
-    struct MATRIX m_00;
-    u8 m_20[0xD8];
-    Vector3 m_F8;
-};
-struct Ghost38 {
-    u8 m_00[8];
-    struct Ghm38 *m_08;
-};
-struct Ghm38 {
-    u8 m_00[0x34];
-    struct MATRIX *m_34;
-};
 // What Mr3Start is given
 struct Arg38 {
     u8 m_00[4];
@@ -125,34 +107,15 @@ struct Bump38 {
 };
 
 extern int D_800D5F6C, gGameTrack, D_800D5F44, gGameRaceFlags, D_800D5EC4;
-extern int D_800C4938, D_800CBE90, D_800CBE94;
 extern int gReplayPathPlayed, gReplayPathRecorded; // tables, each addressed as one la
 extern int D_800D5E70;                             // a record table, addressed as one la
 // The records tables (0x98 bytes a track), declared small: each addressed as one la
-extern int gGameRecords, D_800D53E0;
-typedef u8 Rec38s[0x98];
 extern int D_800D4974;    // each player's automatic setting, declared small (one la)
 extern Name38 D_800C6AD4; // "n_curmotoX"
-int func_8004AB7C(struct Cfg38 *r);
-int func_80050E88(int a);
-void ReplayPathAlloc(int *a);
-void func_8006FE5C(int *a);
-void ReplayPathClear(int *a);
-void func_800505BC(Race *r, Arg38 *c);
-void func_80050A4C(Race *r);
-void func_80064AA0(CobjetMotoHumain *m, CModuleMr3 *o, struct RaceEntry *b, int k);
 struct Ply40;
 void func_800614C0(Ply40 *p, int i);
 void func_80061510(Ply40 *p, Cobjet *o);
-void SfxBikeSetup(int i, struct RaceEntry *b);
-void func_800542A4(CModuleMr3 *o);
-void func_80051060(struct RaceEntry *b, CModuleMr3 *o);
-void func_800550C0(CModuleMr3 *o);
-void func_80086A50(void *a, int b, int c);
-void SceneSoundResolve(void);
 int Mr3Start(CModuleMr3 *o, Arg38 *c);
-extern int D_800CB3C8;
-extern int D_800CB3D0;
 extern int gGameMode;
 // Reached with lui here and with $gp by the old chunk_39's code (its --small-externs), so a second
 // name for the lui: ASPSX reached a symbol with lui until it knew its size, and evidently learned
@@ -163,8 +126,6 @@ extern int gReplayDesyncs;
 extern int D_800D5FD8;
 extern int D_800C8DBC;
 
-void func_8008788C(int *a, int b);
-void func_8008784C(int *a);
 void func_800643E4(CobjetMotoHumain *s);
 void MotoPlace(CobjetMotoHumain *s);
 void MotoReset(CobjetMotoHumain *s);
@@ -180,8 +141,6 @@ int ReplayInputCheckParity(void *m, CobjetMotoHumain *s);
 void func_8005108C(RaceEntry *b, int a);
 struct Ent39;
 void func_8005F464(Ent39 *e);
-void func_8005DAF4(void);
-void func_8005DB30(void);
 void RaceEntryControls(CModuleMr3 *o, int *f, RaceEntry *b);
 int Mr3RecordControls(CModuleMr3 *o, int f, Ctl38 *c);
 int Mr3ReplayRestore(CModuleMr3 *o, Cfg38 *c);
@@ -237,293 +196,6 @@ static inline RaceEntry *Bike38At(Race *r, int k) {
         b = &r->m_entries[k];
     }
     return b;
-}
-
-int func_80044D0C__ret(CModuleMr3 *o, Arg38 *c) __asm__("CModuleKeepStart");
-
-// Starts a race: the module's tables, the replay, the bikes and their places, the ghost, the
-// background colour. What matched it: the background colour stored into both drawing
-// environments as direct fields, a loop counter of its own in every loop, the loops over the bikes
-// through a pointer set once before each, the tables declared small so each address is one `la`,
-// the bikes' loop's first bike read before `n = 0; i = 0;`, the off loop's offset written
-// `n * 0x330`, two do-whiles that weigh registers in global alloc (around the m_1E39 block and
-// the ghost's CobjetListSet), and the name loop's `m = 0` set inside `if (x)`. Set before the
-// test, the beqz's delay slot is filled from before it (fill_simple_delay_slots), which leaves a
-// (use) marker for `m`'s $a1; reorg's liveness then counts $a1 live after the TrackHasGates loop,
-// and that loop's `k = 0` ($a1) can't go in the bnez's delay slot, which takes the 0x44 instead.
-int Mr3Start(CModuleMr3 *o, Arg38 *c) {
-    int r = 1;
-    int n;
-    Race *run;
-
-    gRace = (CModuleMr3 *)gModuleAdding;
-    if (D_800D5F6C == 2) {
-        if (o->m_2FC && func_8004AB7C((Cfg38 *)o->m_2FC) &&
-            Mr3ReplayRestore(o, (Cfg38 *)o->m_2FC)) {
-            *(int *)o->m_308 = ((Cfg38 *)o->m_2FC)->m_F0;
-            o->m_304 = r;
-        }
-        c->m_04 = ((Cfg38 *)o->m_2FC)->m_E8;
-        c->m_0C = func_80050E88(gGameTrack);
-        c->m_08 = D_800D5F44;
-    }
-    gGameRaceFlags = 0;
-    D_800D5EC4 = 0;
-    gCobjetAnims = o->m_70;
-    D_800C4938 = o->m_74;
-    gModels = o->m_78;
-    D_800CBE90 = o->m_7C;
-    o->m_2F8 = 0;
-    D_800CBE94 = o->m_80;
-    func_80044D0C__ret(o, c);
-    o->m_race->m_laps = c->m_08;
-    {
-        Vt38 *v = (Vt38 *)&o->m_vtable[25];
-
-        r = ((int (*)(void *, Arg38 *))v->m_func)((char *)o + v->m_delta, c);
-    }
-    o->m_30C = -1;
-    if (((Ghost38 *)o->m_464)->m_08) {
-        MATRIX *src = ((Ghost38 *)o->m_464)->m_08->m_34;
-        int k;
-
-        for (k = 2; k >= 0; k--) {
-            Vector3 v;
-            int x, y, z;
-
-            ((Cam38 *)o->m_444[k])->m_00 = *src;
-            ((Cam38 *)o->m_444[k])->m_00.t[0] = ((Cam38 *)o->m_444[k])->m_00.t[1] =
-                ((Cam38 *)o->m_444[k])->m_00.t[2] = 0;
-            x = src->t[0];
-            y = src->t[1];
-            z = src->t[2];
-            v.vx = x;
-            v.vy = y;
-            v.vz = z;
-            VecCopyL38(&((Cam38 *)o->m_444[k])->m_F8, &v);
-        }
-    }
-    o->m_race->m_1E39 = 0;
-    o->m_race->m_1E3C = 0;
-    run = o->m_race;
-    if (!(run->m_00 & 0xA8)) {
-        do {
-            if (run->m_00 & 0x103) {
-                run->m_1E3C = &D_800D5E70;
-            } else {
-                if (gGameMode == 4) {
-                    run->m_1E3C = ((Rec38s *)&gGameRecords)[gGameTrack];
-                } else {
-                    run->m_1E3C = ((Rec38s *)&D_800D53E0)[gGameTrack];
-                }
-                o->m_race->m_1E39 = 2;
-            }
-            run = o->m_race;
-        } while (0);
-    }
-    if (!run->m_1E3C || D_800D5F6C) {
-        run->m_1E39 = 0;
-    }
-    o->m_304 = 0;
-    if (o->m_race->m_00 & 0x102) {
-        ReplayPathAlloc(&gReplayPathPlayed);
-        func_8006FE5C(&gReplayPathPlayed);
-        ReplayPathAlloc(&gReplayPathRecorded);
-        ReplayPathClear(&gReplayPathRecorded);
-    }
-    func_800505BC(o->m_race, c);
-    if (!TrackHasGates(o->m_3EC)) {
-        int k = 0;
-        RaceEntry *b = o->m_race->m_entries;
-
-        for (; k < 5; k++, b++) {
-            if ((b->m_flags & 0x7E) == 0x44) {
-                b->m_flags &= ~0x40;
-            }
-        }
-    }
-    func_80050A4C(o->m_race);
-    for (int i = 0; i < 5; i++) {
-        Name38 name;
-        void *x;
-        CobjetMotoHumain *m;
-
-        name = D_800C6AD4;
-        name.m_00[9] = '1' + i;
-        x = CobjetListFind((CobjetList *)o->m_74, (const char *)&name, 10);
-        if (x) {
-            RaceEntry *b;
-
-            // m's 0 set here, not before the test: see the comment above
-            m = 0;
-            b = Bike38At(o->m_race, i);
-
-            if (b && (((u32)b->m_flags >> 6) & 1)) {
-                m = BIKE38(b);
-            }
-            if (m) {
-                CobjetSetMatrix((Cobjet *)x, m->m_34, 0);
-            }
-        }
-    }
-    run = o->m_race;
-    {
-        RaceEntry *b = run->m_entries;
-
-        for (int i = 0; i < 5; i++, b++) {
-            if (((u32)b->m_flags >> 6) & 1) {
-                Mr3ResetBike(o, i);
-            }
-        }
-    }
-    {
-        int i = 0;
-
-        run = o->m_race;
-        for (; i < 2; i++) {
-            RaceEntry *b = Bike38At(run, run->m_1E24[i]);
-
-            if (b) {
-                CobjetMotoHumain *m = BIKE38(b);
-
-                if ((u32)(run->m_10->m_state - 1) < 3 && gGameTrack != 16 && gGameTrack != 17 &&
-                    gGameMode != 4) {
-                    m->m_automatic = (&D_800D4974)[i] == 0;
-                } else {
-                    m->m_automatic = 1;
-                }
-                run = o->m_race;
-            }
-        }
-    }
-    if (run->m_1F58) {
-        RaceEntry *b = Bike38At(run, run->m_1E24[0]);
-
-        ((CobjetMotoHumain *)run->m_1F58)->m_54 = b;
-        Mr3SetupBike(o, (CobjetMotoHumain *)o->m_race->m_1F58, 2, b->m_08);
-        run = o->m_race;
-    }
-    {
-        int i;
-        Motor *motor;
-        RaceEntry *b;
-
-        RaceEntry *e = Bike38At(run, run->m_1E24[0]);
-
-        n = 0;
-        i = 0;
-        motor = BIKE38(e)->m_motor;
-        b = run->m_entries;
-        for (; i < 5; b++, i++) {
-            if ((b->m_flags & 0x7E) == 0x44) {
-                func_80064AA0(BIKE38(b), o, b, n);
-                n++;
-                BIKE38(b)->m_topSpeed = motor->m_topSpeed;
-            }
-        }
-    }
-    if (o->m_race->m_1F58) {
-        func_80064AA0((CobjetMotoHumain *)o->m_race->m_1F58, o,
-                      (RaceEntry *)((CobjetMotoHumain *)o->m_race->m_1F58)->m_54, 0);
-    }
-    TrackGroupAi(o->m_3EC, o);
-    o->m_344 = CobjetListFreeSlot((CobjetList *)o->m_74);
-    {
-        RaceEntry *b = o->m_race->m_entries;
-
-        for (int i = 0; i < 5; i++, b++) {
-            if (b->m_bike) {
-                CobjetListSet((CobjetList *)o->m_74, o->m_344, (Cobjet *)b->m_bike);
-                o->m_344 = CobjetListFreeSlot((CobjetList *)o->m_74);
-            }
-        }
-    }
-    if (o->m_race->m_1F58) {
-        do {
-            CobjetListSet((CobjetList *)o->m_74, o->m_344, (Cobjet *)o->m_race->m_1F58);
-            o->m_344 = CobjetListFreeSlot((CobjetList *)o->m_74);
-        } while (0);
-    }
-    {
-        int i = 0;
-        RaceEntry *b = o->m_race->m_entries;
-
-        for (; i < 5; i++, b++) {
-            if (((u32)b->m_flags >> 6) & 1) {
-                func_800614C0((Ply40 *)o, i);
-            }
-        }
-    }
-    if (o->m_race->m_1F58) {
-        func_80061510((Ply40 *)o, (Cobjet *)o->m_race->m_1F58);
-    }
-    {
-        int i = 0;
-        RaceEntry *b = o->m_race->m_entries;
-
-        for (; i < 5; i++, b++) {
-            SfxBikeSetup(i, b);
-        }
-    }
-    func_800542A4(o);
-    {
-        int i = 0;
-        int n = 0;
-        RaceEntry *b = o->m_race->m_entries;
-
-        for (; i < 5; i++, b++) {
-            if ((b->m_flags & 0x7E) == 0x42) {
-                b->m_28 = (Ctl38 *)((u8 *)o->m_2F0 + n * 0x330);
-                n++;
-            }
-        }
-    }
-    for (int i = 1; i >= 0; i--) {
-        o->m_470[i] = -1;
-    }
-    Mr3RaceInit(o);
-    o->m_2F4 = 1;
-    {
-        Display *h = gDisplay;
-        u8 *col = h->m_bg;
-
-        col[0] = o->m_race->m_10->m_534[0];
-        col[1] = o->m_race->m_10->m_534[1];
-        col[2] = o->m_race->m_10->m_534[2];
-        h->m_draw[0].r0 = col[0];
-        h->m_draw[0].g0 = col[1];
-        h->m_draw[0].b0 = col[2];
-        h->m_draw[1].r0 = col[0];
-        h->m_draw[1].g0 = col[1];
-        h->m_draw[1].b0 = col[2];
-    }
-    {
-        RaceEntry *b = o->m_race->m_entries;
-
-        for (int i = 0; i < 5; i++, b++) {
-            func_80051060(b, o);
-        }
-    }
-    func_800550C0(o);
-    if (o->m_484) {
-        func_80086A50(o->m_484, 20, 150);
-    }
-    gRace = 0;
-    ((void (*)(CModuleMr3 *))func_8005F0D4)(o);
-    SceneSoundResolve();
-    return r;
-}
-
-void func_8005DAF4(void) {
-    if (--D_800CB3C8 == 0) {
-        func_8008788C(&D_800CB3D0, 2);
-    }
-}
-
-void func_8005DB30(void) {
-    if (++D_800CB3C8 == 1) {
-        func_8008784C(&D_800CB3D0);
-    }
 }
 
 void Mr3ResetBike(CModuleMr3 *o, int k) {
@@ -3958,3 +3630,15 @@ s8 D_800C75FC_def[60] __asm__("D_800C75FC") = {
 __asm__(".globl D_800C7601");
 SECOND_NAME("D_800C7601", "D_800C75FC + 5");
 char D_800C7638[] = "%s: %d PTS";
+
+/* The file's .sbss (0x800CB410-0x800CB428; docs/data_map.md, ".bss"), under names of their own
+ * so the order is theirs: three words (D_800CB418, func_80062DB4's users count), each followed by
+ * a word nothing reads. */
+extern "C" {
+int D_800CB410_def asm("D_800CB410");
+int D_800CB414_def asm("D_800CB414");
+int D_800CB418_def asm("D_800CB418");
+int D_800CB41C_def asm("D_800CB41C");
+int D_800CB420_def asm("D_800CB420");
+int D_800CB424_def asm("D_800CB424");
+}

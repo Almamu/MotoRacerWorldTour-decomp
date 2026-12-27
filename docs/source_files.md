@@ -30,7 +30,7 @@ data, `.sbss`) and the evidence, and which source holds it now.
 - **Flags**: the parts of one file must build with one set of flags. Where
   they can't (yet), they stay separate objects, recorded below.
 
-## langimg, from chunk_00 to chunk_37's head
+## langimg, from chunk_00 to chunk_36c
 
 Every game chunk here is GCC 2.91.66, and most match with
 `-fmove-all-movables -fwritable-strings` and split addresses (a chunk built
@@ -63,23 +63,24 @@ two chunks' functions joins them.
 | 0x80049B9C-0x8004C1BC | the race's texts and scales | `.rodata` 0x800B74D8-0x800B7570; 0x800C5F28-0x800C6518; .sbss 0x800CB1C0-0x800CB2F0 | the vtables at 0x800C6488 hold functions of chunk_28's tail and of chunk_29; `func_8004BEE0` (static initializer), then the inline methods and destructors they point at | chunk_29 (was chunk_28's tail and chunk_29's head) |
 | 0x8004C1BC-0x8004F6C8 | the race's players | `.rodata` 0x800B7570-0x800B75B0; 0x800C6518-0x800C66EC; .sbss 0x800CB2F0-0x800CB368 | chunk_29's tail reads chunk_30's `"NOTHING TO TRACK"`; chunk_31 may be in it too (its data follows, without colours) | chunk_30 (was chunk_29's tail and chunk_30) |
 | 0x8004F6C8-0x800514F4 | ? | 0x800C66EC-0x800C675C | ends before chunk_32's colours | chunk_31 |
-| 0x800514F4-0x800536F4 | ? | 0x800C675C-0x800C6770 (the colours, `D_800C676C`) | the colours | chunk_32 |
+| 0x800514F4-0x800536F4 | ? | 0x800C675C-0x800C6770 (the colours, `D_800C676C`); .sbss 0x800CB368-0x800CB3A0 (the start lights' state, a Set58 of 0x34 bytes: `D_800CB374` is its `m_0C`) | the colours | chunk_32 |
 | 0x800536F4-... | ? | 0x800C6770-0x800C6818 | not one file with chunk_32, though both read 0x800CB368-0x800CB3A0 with `$gp`: built as one object, chunk_32's jump tables need 8-byte alignment from its `.rodata`'s start (0x800B75E8) and chunk_33's sit 4 bytes off that grid (its `--jtbl-align=2`), so their `.rodata` had two starts | chunk_33 |
 | 0x800554E0-0x800593CC | ? | 0x800C6818-0x800C690C | not worked out | chunk_34, chunk_35 |
-| 0x800593CC-0x8005C608 | the race's places, ghosts, texts | 0x800C690C-0x800C6AB8; .sbss 0x800CB3A0-0x800CB3C8 and `D_800CB400` | chunk_37's `Mr3PlaceOnGrid` reads `"n_motoX"`, the last string before the next colours; `func_8005C594` (sentry `D_800CB3C0`), then `MatRotationSV_37` | chunk_36, 36b (`-fno-gcse`), 36c and chunk_37's head: not merged yet |
+| 0x800593CC-0x8005C608 | the race's places, ghosts, texts | `.rodata` 0x800B76E8-0x800B7748 (two jump tables, one of each part); 0x800C690C-0x800C6AB8; .sbss 0x800CB3A0-0x800CB3C8 | chunk_37's `Mr3PlaceOnGrid` reads `"n_motoX"`, the last string before the next colours; the `.rodata` is one run; `func_8005C594` (sentry `D_800CB3C0`), then `MatRotationSV_37` | chunk_36, chunk_36b (`-fno-gcse`: with it chunk_36's three functions change, without it chunk_36b's one, so they stay objects of their own) and chunk_36c (was chunk_36c and chunk_37's head; chunk_36c matches with chunk_37's `-fmove-all-movables -fwritable-strings`) |
 
-Where two files' .sbss interleave (the sound engine's chunks; 0x800CB3A0 to
-0x800CB410, the file above and the next), the object of the last of them
-defines the run.
+Where two files' .sbss interleave (the sound engine's chunks), the object of
+the last of them defines the run. 0x800CB368-0x800CB428 doesn't interleave once
+the files are cut: `D_800CB400`, which the file above reads (`Mr3ShowPlace`), is
+written by the next one's `Mr3PlacesLayout` and sits in its run.
 
-## langimg, from chunk_37's tail to chunk_74
+## langimg, from chunk_37b to chunk_74
 
 Addresses are `.text`; data is the per-file `.sdata` unless said otherwise.
 "Source" is the file that holds the code now.
 
 | Code | What | Data, .sbss | Evidence | Source |
 | --- | --- | --- | --- | --- |
-| 0x8005C608-0x8005DB70 | the race module's start-up: `RaceLoadSounds`, `Mr3RaceInit`, ..., `Mr3Start` | 0x800C6AB8-0x800C6AE0 (the colours, then `Mr3RaceInit`'s and `Mr3Start`'s words); .sbss 0x800CB3C8-0x800CB410 | starts after `MatRotationSV_37` (the end of the file before), ends with `func_8005DB30`, a static initializer (sentry `D_800CB3C8`) | chunk_37's tail and chunk_38's head: not merged (chunk_37 is in the other half of #100's work) |
+| 0x8005C608-0x8005DB70 | the race module's start-up: `RaceLoadSounds`, `Mr3RaceInit`, ..., `Mr3Start` | 0x800C6AB8-0x800C6AE0 (the colours, `"BonusTrack"`, `"n_curmotoX"`, which `Mr3Start` reads); no `.rodata`; .sbss 0x800CB3C8-0x800CB410 (the users count, the object `func_8005DB30` constructs, `D_800CB400`, 8 bytes nothing reads) | starts after `MatRotationSV_37` (the end of the file before), ends with `func_8005DB30`, a static initializer (sentry `D_800CB3C8`) | chunk_37b (was chunk_37's tail and chunk_38's head) |
 | 0x8005DB70-0x80062E40 | the race: the bikes' set-up, replays, steps, tricks, crashes, `BikeDraw` | 0x800C6AE0-0x800C7644 (the colours to `"%s: %d PTS"`); .sbss 0x800CB410-0x800CB428 | ends with `func_80062DB4` (static initializer, sentry `D_800CB418`); the data was the old chunk_38, 39 and 40's (#1233) | chunk_38 |
 | 0x80062E40-0x80064340 | a bike model's base class (`func_80062E40`, its constructor; CobjetMotoHumain derives from it) | 0x800C7644-0x800C7684: the three speed tables (only `func_80063250` reads them) and the class's vtable | starts after the static initializer before; ends with `MatRotationSV_41`, a deferred inline called from 0x80063584 | chunk_41 (was chunk_38's tail and chunk_41's head) |
 | 0x80064340-0x8006976C | the derived class (`func_80064340`): the model and its motion | 0x800C7684-0x800C769C: its vtable; .sbss 0x800CB428-0x800CB478 (race.h's words, read here) | ends with `MatRotationSV_44`, a deferred inline called from 0x80064428 and 0x80068F98; its vtable follows the base class's | chunk_42 (was chunk_41's tail, chunk_42, chunk_43, chunk_44's head) |
