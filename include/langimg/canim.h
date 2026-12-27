@@ -181,9 +181,11 @@ struct CanimTable {
 #define CANIM_VTABLE(o) (*(int **)((char *)(o) + 0x34))
 
 extern "C" {
-// The clocks an animation runs on (CanimBits::m_clock), set each frame, and their steps
+// The clocks an animation runs on (CanimBits::m_clock), set each frame, and their steps. In
+// this order, the order chunk_49b defines them in (its .sbss follows the declarations); nothing
+// reads D_800CB87C.
+extern int gCanimStepNow, gCanimStepRun, gCanimStepGame, D_800CB87C;
 extern int gCanimTimeNow, gCanimTimeRun, gCanimTimeGame;
-extern int gCanimStepNow, gCanimStepRun, gCanimStepGame;
 void CanimClocksUpdate(void);    // the real time's (the module runner's frame)
 void CanimGameClockUpdate(void); // the game's (the race's frame)
 

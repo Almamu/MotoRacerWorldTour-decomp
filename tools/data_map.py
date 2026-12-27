@@ -20,9 +20,10 @@ table) inherits the referrers of the label that points at it, marked `*`.
         file names them (2 or more in one chunk: a string stored once and
         read twice, see docs/data_map.md)
 
-The range is langimg's initialized data, 0x800B8734 (the start of .data)
-to 0x800C9F48 (.bss); `--start 0x800C46F0` ($gp) lists the game's
-per-file data alone (`--target` takes another executable once its range is
+The range is langimg's data, 0x800B8734 (the start of .data) to
+0x800DE7B0 (the end of .bss, which starts at 0x800C9F48); `--start
+0x800C46F0 --end 0x800C9F48` lists the game's per-file data alone,
+`--start 0x800C9F48` the .bss (`--target` takes another executable once its range is
 in RANGES).
 """
 
@@ -38,7 +39,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NM = 'mipsel-unknown-linux-gnu-nm'
 OBJDUMP = 'mipsel-unknown-linux-gnu-objdump'
-RANGES = {'langimg': (0x800B8734, 0x800C9F48)}
+RANGES = {'langimg': (0x800B8734, 0x800DE7B0)}
 SKIP = re.compile(r'_(START|END|SIZE|VRAM|ROM_START|ROM_END)$')
 
 

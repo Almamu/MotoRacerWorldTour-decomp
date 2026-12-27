@@ -122,7 +122,7 @@ changed.
     and two string tables nothing's code reads (the game modes'
     `D_800C9DE8`). Which objects these are is open: chunk_71's and chunk_72's
     tails are a different, rodata-strings file (below).
-- `.bss` (0x800C9F48-) isn't mapped yet.
+- `.sbss` and `.bss` (0x800C9F48-0x800DE7B0): below.
 
 ## Findings
 
@@ -220,3 +220,80 @@ globals.c and the PsyQ libraries' data), `.sdata` from 0x800C46F0 ($gp) to
 0x800C9F48 (all of the per-file data: the chunks' `.sdata` segments and
 the disassembled `sdata_<address>` blocks, segment type `sdata`), then
 `.bss`.
+
+## .bss
+
+`tools/data_map.py labels --start 0x800C9F48` lists the uninitialized
+data's labels with the objects whose code reads them (`runs` groups them).
+psylink laid it out as two sections, each in link order:
+
+- **`.sbss`, 0x800C9F48-0x800CC4CC**: the game's files in link order (the
+  sound engine's, chunk_02b-03's matrix stack, chunk_06's frustum, ...,
+  chunk_71's), then the libraries' `.sbss`: SNMAIN's (`D_800CC4C0`, the
+  return address its startup keeps; Sony's SNMAIN.OBJ has a 4-byte
+  `.sbss`) and lib_07's. Everything `$gp` reaches in `.bss` is here
+  (`0x800C9F48`-`0x800CBF20`, offsets up to 0x7830), but its sizes are
+  mixed: chunk_02d's `gCobjetMatrixStack` is 0x400 bytes, chunk_06's
+  `gFrustum` 0x15C.
+- **`.bss`, 0x800CC4CC-0x800DE7B0**: the CD audio library's first
+  (chunk_01b, linked right after chunk_01: its `.data` starts `.data` too),
+  then the game's (`gParticles`, the rumble's, `gSndWorld`, the CD
+  volume's, `gArchive`, the game state `gGame*`, the memory card's
+  `gCard*`, the timer's `gTimer*`), then the libraries' (libcd's BIOS.OBJ
+  `.bss` at 0x800D6150, its 0x34 bytes and `StMode`, ...).
+
+`ld`'s default script does the same (`.sbss` before `.bss`, each from the
+objects in command-line order), so an object's uninitialized data goes
+where it belongs once it's in the right section of the right object.
+
+**What goes in `.sbss`.** GCC (2.91.66 and 2.95.2 alike) writes a C++ global
+without an initializer (`int x;`) as data with no value (a label and
+`.space`, in `.sdata` up to 8 bytes, `.data` above), at the end of the file,
+in the order the file first *declares* them (a header's `extern` counts:
+`extern int b, a;` then `int a, b;` gives b, then a); `int x = 0;` is a
+`.word 0` where it's defined, and stays in the file's data. The original
+has the first kind in `.sbss`, whatever the size: maspsx_plus.py writes a
+definition that is only `.space` in `.sbss` (in `.bss` for a `-G0` file).
+So a chunk owns its part of `.sbss` with plain definitions,
+
+```c
+// canim.h, in the order of the original's .sbss
+extern int gCanimStepNow, gCanimStepRun, gCanimStepGame, D_800CB87C;
+extern int gCanimTimeNow, gCanimTimeRun, gCanimTimeGame;
+// chunk_49b.cpp
+int gCanimStepNow, gCanimStepRun, gCanimStepGame, D_800CB87C;
+int gCanimTimeNow, gCanimTimeRun, gCanimTimeGame;
+```
+
+a `[.sbss, chunk_X]` segment (`{ start: 0xB8758, type: .sbss, vram: ...,
+name: chunk_X }`) in config/langimg.yaml cutting the disassembled `sbss`
+block around it, and the disassembled pieces (`sbss_<address>.sbss.o`)
+after the object before them in `langimg_OBJECTS`. The declarations' order
+is the layout's: a header that declares them in another order (anim.h had
+`gPoseDefaultPosition` before its users count) is put in the original's.
+A small one stays small data for `$gp` within the chunk's `--small-externs`.
+A label nothing reads (splat sizes the one before it to cover it) is a
+variable of its own (`D_800CB87C`).
+
+Converted: chunk_41 (0x800CB428-0x800CB478, 20 words chunk_41-43 read,
+declared in race.h), chunk_49b (the animation clocks, 0x800CB870-0x800CB88C),
+chunk_64 (the default pose entries and their users, 0x800CBE58-0x800CBE6C).
+
+**Open: what goes in `.bss`.** Not size: the game's `.bss` has 4-byte
+words (`gTimer*`, `gCard*`, `gGame*`, the rumble's) and its `.sbss` 0x400-byte
+arrays. What's known:
+
+- the memory card's chunk_72c and chunk_73 and the timer's chunk_74 never use
+  `$gp`, and have all of theirs in `.bss`: built `-G0`, as the CD audio
+  library was (`LIB_cdaudio_G`), whose `.bss` is all small words too. A `-G0`
+  file's uninitialized globals go to `.bss` (maspsx_plus.py does that);
+- chunk_71's and chunk_72's tails (the archive, `"\\MR3.DAT;1"`, and the game
+  state) are the files with their strings in `.rodata` (above): `gArchive`,
+  `D_800D4790`, `gGame*`, `gCdReadHook` are theirs, in `.bss`;
+- the rest of the game's `.bss` is large arrays, each read by one chunk
+  (`D_800D13D8` chunk_45c, `D_800D2EC4` chunk_46, `gCdVolume*` chunk_65):
+  file statics (`.lcomm`) over 8 bytes, which maspsx puts in `.bss`, fit.
+  `gParticles` (chunk_32, 33, 35, 36c) and `gSndWorld` (chunk_45c, 46 and
+  71) don't, unless their readers are one file or they're defined in a
+  `-G0` one; the rumble's words (chunk_44, read by chunk_24, 33 and 38 too)
+  neither.

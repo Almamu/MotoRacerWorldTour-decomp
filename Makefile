@@ -422,7 +422,7 @@ ASFLAGS     := -EL -march=r3000 -mtune=r3000 -mabi=32 -no-pad-sections -O1 -G0 -
 # out. MIPS gas marks them 2**4, and some versions of ld (2.42, say) then
 # start an output section such as .bss on a 16-byte boundary, which moves
 # everything in it.
-ALIGN4      = $(OBJCOPY) $(foreach s,.text .data .sdata .bss .rodata,--set-section-alignment $(s)=4)
+ALIGN4      = $(OBJCOPY) $(foreach s,.text .data .sdata .sbss .bss .rodata,--set-section-alignment $(s)=4)
 
 #### Files ####
 
@@ -560,7 +560,9 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/chunk_37.o \
 	$(BUILD)/langimg/src/langimg/chunk_38.o \
 	$(BUILD)/langimg/asm/langimg/data/sdata_800C75F4.sdata.o \
+	$(BUILD)/langimg/asm/langimg/data/sbss_800C9F48.sbss.o \
 	$(BUILD)/langimg/src/langimg/chunk_41.o \
+	$(BUILD)/langimg/asm/langimg/data/sbss_800CB478.sbss.o \
 	$(BUILD)/langimg/src/langimg/chunk_42.o \
 	$(BUILD)/langimg/src/langimg/chunk_43.o \
 	$(BUILD)/langimg/src/langimg/chunk_44.o \
@@ -572,6 +574,7 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/asm/langimg/data/sdata_800C873C.sdata.o \
 	$(BUILD)/langimg/src/langimg/chunk_49.o \
 	$(BUILD)/langimg/src/langimg/chunk_49b.o \
+	$(BUILD)/langimg/asm/langimg/data/sbss_800CB88C.sbss.o \
 	$(BUILD)/langimg/src/langimg/chunk_50.o \
 	$(BUILD)/langimg/src/langimg/chunk_51.o \
 	$(BUILD)/langimg/asm/langimg/data/sdata_800C8874.sdata.o \
@@ -598,6 +601,7 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/chunk_62.o \
 	$(BUILD)/langimg/src/langimg/chunk_63.o \
 	$(BUILD)/langimg/src/langimg/chunk_64.o \
+	$(BUILD)/langimg/asm/langimg/data/sbss_800CBE6C.sbss.o \
 	$(BUILD)/langimg/src/langimg/chunk_65.o \
 	$(BUILD)/langimg/src/langimg/chunk_67.o \
 	$(BUILD)/langimg/asm/langimg/data/sdata_800C8DBC.sdata.o \

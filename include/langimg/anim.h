@@ -226,10 +226,11 @@ struct AnimList {
 };
 
 extern "C" {
-extern AnimDraw gAnimDrawByKind[];                           // by the model's kind
+extern AnimDraw gAnimDrawByKind[]; // by the model's kind
+// (in the order chunk_64 defines them in: its .sbss follows the declarations)
+extern int gPoseDefaultPositionRefs, gPoseDefaultAnglesRefs; // how many times each was set up
 extern PosePosition gPoseDefaultPosition;                    // the default position entry
 extern PoseAngles gPoseDefaultAngles;                        // the default angles entry
-extern int gPoseDefaultPositionRefs, gPoseDefaultAnglesRefs; // how many times each was set up
 
 void AnimTreePositions(AnimChannel *n);
 int SquaredLength3(int x, int y, int z);

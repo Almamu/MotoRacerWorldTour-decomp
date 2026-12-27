@@ -816,6 +816,11 @@ static inline void func_80092824_pack(PoseAngles *p, SVECTOR *v) {
     p->m_z = v->vz >> 2;
 }
 
+// The defaults and their users (anim.h; uninitialized: this file's .sbss, docs/data_map.md ".bss")
+int gPoseDefaultPositionRefs, gPoseDefaultAnglesRefs;
+PosePosition gPoseDefaultPosition;
+PoseAngles gPoseDefaultAngles;
+
 /* The two defaults set up, the first time. */
 void PoseInitDefaults(void) {
     if (++gPoseDefaultPositionRefs == 1) {
