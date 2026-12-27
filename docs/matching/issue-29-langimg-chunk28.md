@@ -13,7 +13,7 @@ What's here:
 
 One file, `src/langimg/chunk_28.cpp`, 0x8004970C-0x8004B4B0.
 
-19 functions: 16 match, 2 are parked, 1 is still asm.
+19 functions: all match.
 
 ## The settings
 
@@ -54,7 +54,7 @@ small globals.
 | `func_800499DC` | matches | a name formatted |
 | `func_80049A24`, `func_80049AE8` | match | the static objects destroyed and constructed |
 | `func_80049B9C` | matches | a name formatted with a suffix |
-| `func_80049C14` | parked | the level's loader: classes' vtables, 51 variables (4 off aligned, group D25b) |
+| `func_80049C14` | matches | the level's loader: classes' vtables, 51 variables, one export (group D105) |
 | `func_8004A774` | matches | the free memory shown |
 | `func_8004AACC` | matches | a buffer freed |
 | `func_8004AB0C` | matches | the static pair stopped, a virtual call |
@@ -621,3 +621,25 @@ table and the pair:
   table, the pin and the pair, and a `PERM_GENERAL` on element 39 (`b +
   0x78` or `l->m_04->m_04 + 0x78`): 395,000 iterations, base score 395,
   nothing lower (116,000 ties, the rest worse or not compiling).
+
+## Group D105: `func_80049C14` matches
+
+The source rebuilt from the call it feeds: `SdfLoad` takes three lists
+with their counts (51 variables, 11 classes, 1 export), so the export is
+an array of one, `Pair28 p[1] = {{a + 0x47C, a + 0x480}};`, not a
+struct. 4 aligned to matching.
+- An array's initializer with every element given starts with `(clobber
+  (mem:BLK p))` (`store_constructor`: the array isn't cleared, so the
+  old value is declared dead), then clears the element (C++'s field-count
+  quirk, the 8-byte `memset`) and stores the two fields. The clobber is
+  what group D104 looked for: in sched1 the `memset`'s argument moves stay
+  after the variables' stores, and sched2 puts them before `b`'s reload,
+  as in the original.
+- The `$s2` pin on `&vars` isn't needed with it: a plain `void **pv =
+  vars;` matches (`vars` passed directly: 3 aligned, `&vars` set again at
+  the call).
+- The class table written as the original's initializer, `Cls28 cls[11]
+  = {{"CanimVertex", o1->m_vt}, ...}` with the objects at function scope,
+  builds the same code as the `CLS28` macros (it is built in a temporary
+  and copied, as `cls = t` writes out), but its literals would be the
+  chunk's own data, so the macros stay.

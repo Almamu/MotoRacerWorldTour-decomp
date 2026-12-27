@@ -178,6 +178,9 @@ static inline Cob27 *EnvMap27(Cob27 *p) {
 // needed since group X4), the track loop's offset stepped by hand, the SDF's name and load written in each arm. Left: the stack array's address
 // set before c5's store to its stack slot (the original stores c5 first; sched2 picks our spill
 // store, a memory-unit insn, as soon as it is ready, by its potential hazard: group D20b's notes).
+// The original wrote the table as an initializer (SdfClass syms[10] = {{"CanimVertex", ...}}),
+// whose clobber of the temporary puts that store first; it matches with literals, which would
+// have to be this chunk's own data (group D105).
 int CModuleMenuStart(CModuleMenu *o, int *a) {
     Syms27 syms;
     int dbg;
