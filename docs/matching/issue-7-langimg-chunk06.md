@@ -964,3 +964,12 @@ quantity of its own, the spread's counter takes `$v1`, where the
 original has it in `$t0`. In the original, `k`'s load and the chain sit
 inside the spread's tail (between its `sh`s). So the lives that local
 alloc sees there are not ours.
+
+The plain forms (#1199's lead), each workaround removed alone from the
+parked C: without `KEEP_LIVE(strength)` 14 aligned, without the clamp's
+`OPAQUE` 33, the clamp as a `?:` in `n`'s product 16 (333 built), the
+abs as `strength < 0 ? -strength : strength` 16, the copy's `x`
+unpinned 15, the spread's third value unpinned 21, `qx`/`m02` read at
+their stores 10, `a` unpinned 16, and `p = &ps->m_items[k]` in place of
+`pa` 129 (337 built). Every one reads worse, so each still earns its
+place.

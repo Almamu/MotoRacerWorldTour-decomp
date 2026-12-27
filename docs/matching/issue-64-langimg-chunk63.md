@@ -962,6 +962,13 @@ ready lists (`-dS -fsched-verbose=5`) for the forms without the `do`s.
   around `sc` kept, 42; with no `do`, 62 (645 built). With
   `KEEP_LIVE(chans)` as well: 40 and 53.
 
+- **The plain forms (#1199's lead).** The two stores through constant
+  addresses (`*(int *)0x1F8003F0`): 13 aligned (644 built), 56 with no
+  `do`. Through `volatile int *`: 10 with the `do`s (the same code), 63
+  without. `k` and `c` dropped (`i = a->m_count + last;`, `sc = 0x1000
+  << model->m_shift;`), with no `do`: 38 (644 built); with the constant
+  or volatile stores as well, 38-41.
+
 Left: a shape where `last`'s only user in the block is a birth, or
 where `chans` and `pts` have a use above the barrier, with no extra
 instruction.
