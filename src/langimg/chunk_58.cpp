@@ -328,7 +328,7 @@ struct Snd59 {
         unsigned m_c : 2;
         unsigned m_d : 16;
     } m_00;
-    void *m_04;
+    ModelMesh *m_04; // deleted with it
     int m_08;
     u8 m_0C[0x1C];
     void *m_28;
@@ -353,7 +353,6 @@ struct Set59 {
 };
 
 extern "C" {
-void func_800816B4(void *p, int f);
 int func_80088AA8(ScreenList *g);
 Screen *func_80088BBC(ScreenList *g, int i);
 int func_80088FD4(ScreenList *g);
@@ -503,7 +502,7 @@ void func_8008788C(Snd59 *s, int f) {
         s->m_28 = 0;
     }
     if (s->m_04) {
-        func_800816B4(s->m_04, 3);
+        ModelMeshDelete(s->m_04, 3);
         s->m_04 = 0;
     }
     if (f & 1) {

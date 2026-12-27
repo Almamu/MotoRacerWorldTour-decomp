@@ -27,7 +27,7 @@ small globals.
   through `&D_800C8AC4` and a byte offset, as in chunk_47.
 - **A binary search with two returns.** `KernTableGet` returns 3 from
   two `if`s in a row and its result once at the end.
-- **Allocated or freed by kind.** `func_800816F8` has a jump table per
+- **Allocated or freed by kind.** `ModelMeshPart` has a jump table per
   path: the allocations' table runs to 8 (two empty cases at the end),
   the elements with empty constructors leave count-down loops (`new
   Ctor12[n]`), the map itself comes from `operator new` (`__builtin_new`)
@@ -57,18 +57,18 @@ small globals.
 |---|---|---|
 | `KeyTableFind`, `KeyTableFirstFree`, `KeyTableKey` | match | the list: a key's index, the first empty place, an entry |
 | `KernTableGet` | matches | the map's height at (x, y): a binary search of the column's spans |
-| `func_8008142C`, `func_8008145C` | match | the map's constructor (a `memset`) and destructor (ten arrays freed) |
-| `func_800815B0` to `func_800816B4` | match | the object's constructor, reset, release and destructor |
-| `func_800816F8` | matches | the map's parts allocated or freed by kind |
+| `ModelCellsInit`, `ModelCellsDelete` | match | the map's constructor (a `memset`) and destructor (ten arrays freed) |
+| `ModelMeshInit` to `ModelMeshDelete` | match | the object's constructor, reset, release and destructor |
+| `ModelMeshPart` | matches | the map's parts allocated or freed by kind |
 | `ShadowInit` | matches | a camera with four textured quads (a four-aligned colour struct, two register pins) |
 | `ShadowFree` | matches | two arrays freed |
 | `ShadowPlace` | matches | the camera at a position, unturned |
 | `ShadowUpdate` | matches | the camera turned to a heading, its grid sized to a box through it (four register pins) |
 | `ShadowFitGround` | matches | the vertices moved by the camera, each set on the ground |
 | `ShadowDraw` | matches | two virtual calls on `gOtBuffer` around a draw call |
-| `func_8008264C` | matches | four values from a table |
+| `RaceFontsInit` | matches | four values from a table |
 | `RacePanelSetUnits` | matches | an index kept and two fields set from a table |
-| `func_800826BC` | matched | the race's viewport rectangle from the screens' layout (group D24: three pins and a barrier) |
+| `ProgressGaugePlace` | matched | the race's viewport rectangle from the screens' layout (group D24: three pins and a barrier) |
 | `func_800827DC`, `func_8008280C` | match | a table's index from a value's size in bits (the GTE's leading zeros) |
 | `RacePanelClear` | matches | the panel's strings emptied |
 | `RacePanelSetup` | matches | the panel set up |
@@ -108,7 +108,7 @@ small globals.
 
 ## Fourth wave, group 4
 
-- `func_800826BC` from 24 off to 5: the second rectangle's width
+- `ProgressGaugePlace` from 24 off to 5: the second rectangle's width
   (`int w = e->m_20;`) and the third's x (`int x = f->m_18;`) read into
   locals before the others, and the first written in one call
   (`SetRect56(d, e->m_18, e->m_1C, e->m_24 - 1, e->m_24 - 1)`), give the
@@ -128,7 +128,7 @@ small globals.
   store before `q` moves on, as in the original; it's still through `b + 0xBB`
   and from `$v1` (the original `q`'s `$s0`, and `$a3`). A sweep of the `-O2`
   pass switches moves nothing.
-- `func_800826BC` (5 off): the first rectangle's width (`m_24 - 1`) as a local,
+- `ProgressGaugePlace` (5 off): the first rectangle's width (`m_24 - 1`) as a local,
   any order of the locals, stays 5; the width in the shared `v` merges the
   three branches' stores (50 off).
 
@@ -179,7 +179,7 @@ small globals.
   fold it: whatever the original stores through there, CSE didn't know
   it was `b + 0xBB`. A `Packed56 *` local set at the top and used for
   both stores still folds.
-- `func_800826BC` (5 off): the first rectangle's width in a local, its
+- `ProgressGaugePlace` (5 off): the first rectangle's width in a local, its
   y or x read first, both, or the call in a `do { } while (0)` leave the
   registers as they are (local alloc gives the width `$v0` first: three
   references over three insns).
@@ -246,7 +246,7 @@ small globals.
   `-fno-expensive-optimizations` (no change). The original's `$a3` for
   the word says it conflicts with `$v0`-`$a2`, as a value live from the
   entry block would, though its `lui` is in the dash block.
-- `func_800826BC` (5 aligned): the first rectangle through a square
+- `ProgressGaugePlace` (5 aligned): the first rectangle through a square
   inline (`s - 1` twice, `s--` then `s`, or the stores written out), the
   size read into a local, the width as `short`/`u16`, its loads in other
   orders, `+ -1`: the width keeps `$v0` (local alloc ties it to the load
@@ -266,7 +266,7 @@ small globals.
 
 ## Group 4y (tries, nothing kept)
 
-- `func_800826BC` (5 aligned): the first rectangle's block has four
+- `ProgressGaugePlace` (5 aligned): the first rectangle's block has four
   local quantities (the inline's `w` at priority 10000, then `x`, `y` and
   the load of `m_24`, 5000 each), so it's qsorted and the sort of three
   isn't the cause. `w` isn't tied to the load: it takes `$v0` because the
@@ -286,7 +286,7 @@ small globals.
   `sz` sum).
 - `ShadowInit` from 74 to 53 aligned (112 off): `wp` after `h`, the
   `m_12` store after `x` and `y`, two `do`s.
-- `func_800826BC` (5), `RacePanelSetLapTimes` (7), `RacePanelSetLapTime` (4): nothing.
+- `ProgressGaugePlace` (5), `RacePanelSetLapTimes` (7), `RacePanelSetLapTime` (4): nothing.
 
 ## Group 4aa (hand edits on the swept source)
 
@@ -323,7 +323,7 @@ small globals.
 
 ## Group 3ag (permuter)
 
-- `func_800826BC` (5 aligned): 30 min (`-j1`), 19.3k iterations,
+- `ProgressGaugePlace` (5 aligned): 30 min (`-j1`), 19.3k iterations,
   nothing beat the base (score 25).
 - `RacePanelSetLapTime` (4 aligned): 30 min, 11.9k iterations, base score 45.
   The 35 is the colour word stored through a `Packed56 *` local (set in
@@ -338,7 +338,7 @@ small globals.
   word in `c`, `t` or `w`; the dashes' pointer `q` or a new `s`; 24
   variants): none better than 4. With a new pointer for the dashes,
   everything shifts (28-30).
-- `func_800826BC`: the first rectangle's y and width through `v`, a
+- `ProgressGaugePlace`: the first rectangle's y and width through `v`, a
   new local or both, `e->m_24` read once into a local, and the block
   forms: 5 at best, 8-13 otherwise.
 
@@ -415,7 +415,7 @@ passes off and reordering raised (`--keep-prob 0.4`).
   uninitialised in the other, or the store sent to `b` instead of `q`.
   The natural forms of the pointer (a `Packed56 *` for `b + 0xBB` at the
   top, in the branch, or in its own block) are 4 or 28.
-- `func_800826BC` (5 aligned): 70.3k + 123.5k iterations, nothing tied or
+- `ProgressGaugePlace` (5 aligned): 70.3k + 123.5k iterations, nothing tied or
   better.
 - `RacePanelSetLapTimes` (7 aligned): 64.7k + 84.6k iterations, ties only
   (`run = run;`, `if (1) { }`, the cell's address written out each time).
@@ -457,7 +457,7 @@ where the original has `$s0`/`$s2`/`$s1`, and the mask's `lui`.
   saved registers swap (20 aligned). The original builds it in the
   branch, so the pseudo has to be live from the entry without being set
   there: chunk_57's `func_80083380` has the same `$t0` puzzle.
-- `func_800826BC` (5 aligned). In the original the `m_bottom` load
+- `ProgressGaugePlace` (5 aligned). In the original the `m_bottom` load
   (`$v0`) and `m_bottom - 1` (`$a0`) are two quantities: local alloc
   ties a sum to its first input when that input dies there and is local
   (`combine_regs`), so the load has to be global or live on. Making it a
@@ -477,7 +477,7 @@ where the original has `$s0`/`$s2`/`$s1`, and the mask's `lui`.
 
 ## Group D15 (tries, nothing kept)
 
-- `func_800826BC` (5 aligned). The bottom in a local (`int b =
+- `ProgressGaugePlace` (5 aligned). The bottom in a local (`int b =
   e->m_bottom;`, read first or last, or through a volatile cast): 5; the
   load or the sum in `do { } while (0)`s (to make it global): 9, the
   `do`'s block boundary moves the stores.
@@ -498,7 +498,7 @@ where the original has `$s0`/`$s2`/`$s1`, and the mask's `lui`.
   0xBB`, `swl $a3, 0xBE($a2)`). The pin alone: 3 (the store's base);
   `OPAQUE` alone: 4. The old `do { } while (0)` around the store isn't
   needed with them.
-- `func_800826BC` (5 aligned, unchanged in the source). Pinning the first
+- `ProgressGaugePlace` (5 aligned, unchanged in the source). Pinning the first
   rectangle's values works for the registers but not the loads' order:
   with the bottom in `$v0`, the right in `$a1` and the height `b - 1` in
   `$a0` as register variables (all three needed: with only the height
@@ -539,7 +539,7 @@ where the original has `$s0`/`$s2`/`$s1`, and the mask's `lui`.
 
 ## Group D20
 
-- `func_800826BC` (5 aligned, unchanged). Group D18's three pins tried
+- `ProgressGaugePlace` (5 aligned, unchanged). Group D18's three pins tried
   inside an inline's own locals (`SetRectP56(d, e)` reading the fields
   itself, or taking the values with the pins on its locals): every
   register right, 1 aligned, the left's load still last. Read off the
@@ -550,13 +550,13 @@ where the original has `$s0`/`$s2`/`$s1`, and the mask's `lui`.
   have the same priority and the stores no output dependences between
   them). A sweep of every subset of the four values pinned in three
   orders (45 variants): 1 at best, with the bottom and the height
-  pinned. `d` set in the arm or `D_800CBD48` passed directly: 6 to 20.
+  pinned. `d` set in the arm or `gProgressGauge` passed directly: 6 to 20.
   So the original's four values were all pseudos, and the registers have
   to come from the allocator.
 
 ## Group D24
 
-- `func_800826BC` matches (5 aligned before). Group D18's pins (the
+- `ProgressGaugePlace` matches (5 aligned before). Group D18's pins (the
   bottom in `$v0`, the right in `$a1`, the height `b - 1` in `$a0`) gave
   every register but sank the left's load under the other two, as a
   pseudo raised by sched1 against hard registers that aren't. A

@@ -7,6 +7,7 @@
 #include "langimg/race.h"
 #include "langimg/rumble.h"
 #include "langimg/world.h"
+#include "langimg/mesh.h"
 
 // CModuleMr3, the race's module (kind 0x10, 0xD0C bytes), on CModuleKeep
 // (module.h). chunk_27 has its constructor (it names the object
@@ -188,7 +189,7 @@ struct CModuleMr3 : CModuleKeep {
     Mr3Step *m_498;
     Frustum m_49C[2];
     Frustum m_7A4[3];
-    u8 m_C30[0x2C]; // chunk_56's object
+    ModelMesh m_C30; // chunk_56's ModelMeshInit, ModelMeshDelete
     int m_C5C;
     void *m_C60;
     void *m_C64; // the track's bumps (chunk_38)

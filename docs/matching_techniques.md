@@ -1519,7 +1519,7 @@ hazard`). Group 3u's readings:
   would do it for every array of the chunk up to that size.)
   chunk_37's `Mr3PlacesLayout` matched the same way (group D10): the
   font table's `lui` was tied with an `lh` reload after a call, and as
-  one `la` (`extern int D_800CBD58_s asm("D_800CBD58");`, used for every
+  one `la` (`extern int D_800CBD58_s asm("gRaceFont0");`, used for every
   read of the table in the function, since the loops reuse the first
   read's address) the load went first. A split `lui` that ties with a
   load and loses is the sign. chunk_46's `BikeSoundUpdate` (13 to 7 aligned,
@@ -2575,7 +2575,7 @@ at the cost of a second test.
   `case 0xFF: break;` makes the range more than ten times the count, so
   GCC uses the tree, and the case itself is never tested (its code is the
   default's): the tree came out as the original's and the function matched.
-- **Empty cases at the end of a switch.** chunk_56's `func_800816F8`
+- **Empty cases at the end of a switch.** chunk_56's `ModelMeshPart`
   has a jump table for 1 to 8 whose last two entries go to the end, and
   each case loads the same pointer itself. Without `case 7: break; case 8:
   break;` the table stopped at 6 and GCC hoisted the shared load above
@@ -2812,14 +2812,14 @@ $v1, 2` (chunk_70's `CardDrawGauge`, 121 aligned to 117).
   constant; for fields of a struct pointer `r = &f->a[i]` the adds come
   out nested (`(plus (plus f 744) 56)`), and two such forms don't relate,
   so each field gets a pointer of its own ("giv at 250 combined with giv
-  at 254" lists the ones that did). chunk_57's `func_80084720` is the case
+  at 254" lists the ones that did). chunk_57's `ProgressGaugeDraw` is the case
   (its three pointers, one serving three fields: the next point).
   More exactly, `express_from` needs the first giv's add to be a
   constant: any giv whose add holds a register (the array's base `f`,
   or a pointer behind `OPAQUE` added to `i * size`) can't take another.
   A racer pointer stepped by the `for` (`r--`) makes the fields `r +
   const` and the first pass combines them as the original does (the
-  field read last takes the others), but in `func_80084720` the second
+  field read last takes the others), but in `ProgressGaugeDraw` the second
   pass then reduces two of them again off the new pointer (group D26).
 - **A giv left unreduced by the second pass: its biv stepped in two
   places.** strength_reduce takes `add_cost` (4 on this target) off each
@@ -2833,7 +2833,7 @@ $v1, 2` (chunk_70's `CardDrawGauge`, 121 aligned to 117).
   one increment), the original's pointer was stepped in two places: each
   path to the loop's end with its own `r--` (cross-jumping merges the
   tails afterwards, so the original shows one step). chunk_57's
-  `func_80084720` (group D70): the racer drawn through `skip: r--;
+  `ProgressGaugeDraw` (group D70): the racer drawn through `skip: r--;
   continue;`, the racer not in the race through an `r--` after its `if`;
   the first pass's three-field giv is then `3 * 62 * (9 - 8) = 186`
   (reduced), the second pass's two `2 * 62 * (6 - 8)` (left), the
@@ -4399,9 +4399,9 @@ D71d).
   - *y;`. Its `strnicmp` matched only with the character a `short` (the
   permuter).
 - **A global read through a pointer, for its load's place.** chunk_32's
-  `func_80053048` passes a font (`D_800CBD64`, a plain `int`) and a
+  `func_80053048` passes a font (`gRaceFont3`, a plain `int`) and a
   pointer global's field to a call; the original loads the pointer
-  global first, GCC loaded the font first. `int *font = &D_800CBD64;
+  global first, GCC loaded the font first. `int *font = &gRaceFont3;
   f(*font, ...)` put it second (the permuter's find).
 - **The index shifted before it's added: a byte offset in a local.**
   chunk_29's `func_8004D068` shifts `i` and adds it to `g + 0x474`: `int k
@@ -5944,8 +5944,8 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   own runs first, as the original's field stores do (`func_80088AA8`,
   `func_80088BBC`).
 - **`operator new` for a `new` without a constructor call.** chunk_56's
-  `func_800816F8` calls `__builtin_new` and passes the result to the
-  constructor (`func_8008142C`, a `memset`): `func_8008142C(operator
+  `ModelMeshPart` calls `__builtin_new` and passes the result to the
+  constructor (`ModelCellsInit`, a `memset`): `ModelCellsInit(operator
   new(0x30))`. `new u8[0x30]` calls `__builtin_vec_new` instead, which
   `tools/try_func.py` doesn't see (below).
 - **A virtual call through a `void` function.** When the result isn't
@@ -7419,9 +7419,9 @@ original's order needs (`y = y + 3; y += *d;` as one `y += 3 + *d;`, two
 references fewer: 12 off). `tools/regprio.py` shows both: a spilled
 pseudo with a low priority, and the pseudo that took its register.
 
-**A table index as a byte offset.** For `(&D_800CBD58)[f]` GCC set up the
+**A table index as a byte offset.** For `(&gRaceFont0)[f]` GCC set up the
 table's address before `f * 4`; the original computes `f << 2` first.
-`*(int *)((char *)&D_800CBD58 + (f << 2))` gives that order (3 to 0,
+`*(int *)((char *)&gRaceFont0 + (f << 2))` gives that order (3 to 0,
 `func_80083E78`). Likewise `(u8 *)h + (i << 1) + 0x08` for `&h->m_08[i]`
 gives `h + 2i` with `h` as the first operand where the original has it
 (`func_8008388C`, 37 to 32 aligned).
@@ -7474,7 +7474,7 @@ asm("D_800C8BAC");` read as `[0]` (declared small, so still `%gp_rel`)
 matched it. Since group 5ab the only declaration is `extern short
 D_800C8BAC[1];` (the other reader indexes it from there), with no alias. The sign: a global's load where the stores around it would
 pin it, while ours drifts (or a store drifts above it). chunk_57's `func_8008388C` the same
-(`D_800CBD5C`, a pointer, loaded before the HUD's first store in the
+(`gRaceFont1`, a pointer, loaded before the HUD's first store in the
 original: 32 to 26 aligned). The same rule keeps a scalar global's value in
 a register across those stores, where the original reloads it: chunk_58's
 `func_80085C28` reads `gPacketNext` again for each link after the packet's
@@ -8403,7 +8403,7 @@ two (or two merged into one).
 - **What a pin costs: the scheduler's boost for a pseudo set once.**
   sched1 raises a pseudo set once to the top priority when it becomes
   ready, scheduling it just above its use; a pinned value is a hard
-  register to sched1 and gets no boost. chunk_56's `func_800826BC` with
+  register to sched1 and gets no boost. chunk_56's `ProgressGaugePlace` with
   the bottom, the right and the height pinned (inside an inline's own
   locals, so the pins survive) has every register right, but the left,
   the one value left a pseudo, sinks under the other two loads (the
@@ -8414,7 +8414,7 @@ two (or two merged into one).
   it, and the function matched (group D24). So when pins leave only an
   order wrong, fence the insn that sank with a barrier rather than give
   up the pins.
-  chunk_57's `func_80084720` (group D94) the same way round: the pinned
+  chunk_57's `ProgressGaugeDraw` (group D94) the same way round: the pinned
   `a & 0xFFFF` (`$a1`) went above the colour's `or`, which sched1
   raised to just above its store; the `or` computed into a local before
   a barrier, and the rest after it, matched. A constant made first in
@@ -8575,7 +8575,7 @@ two (or two merged into one).
   register that ours skips, find who prefers it (`;; N preferences:` in
   the `.greg` dump of `tools/regprio.py --keep`), and keep a block local
   that sits in that register live over part of its life. chunk_57's
-  `func_80084720` (group D73): the half width `h` skipped `$v1` for `b`;
+  `ProgressGaugeDraw` (group D73): the half width `h` skipped `$v1` for `b`;
   the product's copy (`int m = MULSHIFT(...)`, local, in `$v1`) behind
   `KEEP_LIVE(m)` after `w = b - a` makes `$v1` a conflict of `b`, and `h`
   takes `$v1` as the original's (with a `KEEP_LIVE(w)` making `y` skip
@@ -8596,7 +8596,7 @@ two (or two merged into one).
   `floor_log2(refs) * refs / live`). Each `KEEP_LIVE` in a loop adds two
   references, so it may overshoot the next pseudo down as well; moving
   the variable's first read one block later (after an `if`) shortens the
-  life by the few insns needed. chunk_57's `func_80084720` (group D75):
+  life by the few insns needed. chunk_57's `ProgressGaugeDraw` (group D75):
   `side` with `KEEP_LIVE(side)` at the arms' join (`skip:`) fell from
   7692 to 3830, below `b` (4286) but also below the racer pointer
   (3879); read after the colour's test, 4000, and `b`, `side` and the
@@ -9096,7 +9096,7 @@ two (or two merged into one).
   no call and one with calls. One `i` for both put the first loop's
   counter in the second's saved register; a counter of its own left it
   in `$v1`.
-- **One variable per path.** chunk_56's `func_800816F8` allocates in one
+- **One variable per path.** chunk_56's `ModelMeshPart` allocates in one
   branch (the pointer kept across calls) and frees in the other (the
   pointer only read before them). One variable for both put it in a saved
   register on both paths; one declared in each branch left the freeing

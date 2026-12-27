@@ -102,11 +102,11 @@ extern int D_800CBD30[1]; // six settings words (declared with one, so reached t
 extern int D_800D49A4;
 extern Msg57 D_800C73F8[];
 extern char D_800D4798;
-extern u8 *D_800CBD5C;
+extern u8 *gRaceFont1;
 // As an array element (func_8008388C): its load then stays before the
 // stores into the HUD, as the original's (a scalar's moves past them).
-extern u8 *D_800CBD5Ca[1] asm("D_800CBD5C");
-extern int D_800CBD58; // the font
+extern u8 *D_800CBD5Ca[1] asm("gRaceFont1");
+extern int gRaceFont0; // the font
 
 // A box on screen
 struct Box57 {
@@ -203,10 +203,10 @@ void func_800831BC(Txt57 *t, int i, int k, Box57 *w, int flags) {
         if (k != -1) {
             tex = (u8 *)gVrmTable[k];
         }
-        sw = FontTextWidth((Font *)D_800CBD58, "1  00 : 00");
+        sw = FontTextWidth((Font *)gRaceFont0, "1  00 : 00");
         tw = 0;
         th = 0;
-        fh = *D_800CBD5C;
+        fh = *gRaceFont1;
         if (tex) {
             tw = tex[4] - tex[0] + 1;
             th = tex[5] - tex[1] + 1;
@@ -352,7 +352,7 @@ void func_80083618(Label57 *l, int i) {
             FontSetColour();
         }
         {
-            int *f = &(&D_800CBD58)[l->m_00[i]];
+            int *f = &(&gRaceFont0)[l->m_00[i]];
 
             FontDraw((Font *)*f, l->m_18[i], x + m, y + 3, (short *)r);
         }
@@ -600,7 +600,7 @@ int func_80083E78(Hud57 *h, int i) {
             gFontColour = 0xFFFFFF;
             FontSetColour();
         }
-        FontDraw((Font *)D_800CBD5C, h->m_3C[i], x, y, 0);
+        FontDraw((Font *)gRaceFont1, h->m_3C[i], x, y, 0);
         if (h->m_84[i]) {
             u8 *m = (u8 *)h->m_84[i];
             int w = (m[4] - m[0] + 1) >> 1;
@@ -608,7 +608,7 @@ int func_80083E78(Hud57 *h, int i) {
             int f;
             int v;
 
-            y += 3 + *D_800CBD5C;
+            y += 3 + *gRaceFont1;
             v = h->m_14[i];
             if ((u32)(h->m_7C[i] - 3) >= 2 || (gRace->m_04 & 2)) {
                 char buf[16];
@@ -636,9 +636,9 @@ int func_80083E78(Hud57 *h, int i) {
                     gFontColour = 0xFF;
                     FontSetColour();
                 }
-                // The font by its byte offset: as (&D_800CBD58)[f] the table's
+                // The font by its byte offset: as (&gRaceFont0)[f] the table's
                 // address is set up before f * 4 (3 off)
-                FontDraw(*(Font **)((char *)&D_800CBD58 + (f << 2)), buf, x + w, y + hh, 0);
+                FontDraw(*(Font **)((char *)&gRaceFont0 + (f << 2)), buf, x + w, y + hh, 0);
             }
             gSpriteMode = 0;
             gSpriteLevel = 0x80;
@@ -733,8 +733,8 @@ struct Scr57 {
 extern Scr57 *D_800CBD3C;
 extern int D_800CBD40;
 extern int D_800C8A04;
-extern int D_800CBD58_far[] __asm__("D_800CBD58_far");
-SECOND_NAME("D_800CBD58_far", "D_800CBD58");
+extern int gRaceFont0_far[] __asm__("gRaceFont0_far");
+SECOND_NAME("gRaceFont0_far", "gRaceFont0");
 extern "C" void func_800842E8(LblList57 *l, int first, int last, int stored);
 
 /* Labels first to last of the list drawn: placed by their parents and
@@ -845,7 +845,7 @@ void func_800842E8(LblList57 *l, int first, int last, int stored) {
             int ox = gScreen->m_left;
             int oy = gScreen->m_top;
 
-            FontDraw((Font *)D_800CBD58_far[o->m_18.font], f, x + ox, y + oy, (short *)o);
+            FontDraw((Font *)gRaceFont0_far[o->m_18.font], f, x + ox, y + oy, (short *)o);
             o->m_00 -= ox;
             o->m_02 -= oy;
         }
@@ -914,21 +914,21 @@ struct View57 {
     VtEntry57 *m_68;
 };
 
-extern short D_800CBD48; // the gauge's ends: x
-extern short D_800CBD4A;
-extern short D_800CBD4C; // and y
-extern short D_800CBD4E;
+extern short gProgressGauge; // the gauge's ends: x
+extern short gProgressGaugeX1;
+extern short gProgressGaugeY0; // and y
+extern short gProgressGaugeY1;
 extern u32 D_800C8A60[]; // the racers' colours
-extern "C" void func_800826BC(View57 *v, CModuleMr3 *g);
+extern "C" void ProgressGaugePlace(View57 *v, CModuleMr3 *g);
 /* The progress gauge: a line between its ends (along x or y, whichever
  * differ) and a mark for each racer in the race where it is along it, in
  * its colour (red for the others), shown while the clock has its lap's bit;
- * with both ends the same, func_800826BC instead. */
-extern "C" void func_80084720(CModuleMr3 *g, View57 *v) {
-    int x0 = D_800CBD48;
-    int x1 = D_800CBD4A;
-    int y0 = D_800CBD4C;
-    int y1 = D_800CBD4E;
+ * with both ends the same, ProgressGaugePlace instead. */
+extern "C" void ProgressGaugeDraw(CModuleMr3 *g, View57 *v) {
+    int x0 = gProgressGauge;
+    int x1 = gProgressGaugeX1;
+    int y0 = gProgressGaugeY0;
+    int y1 = gProgressGaugeY1;
 
     if (x0 != x1 || y0 != y1) {
         // A workaround (group D79): the vtable pinned to the original's $v1; free, it
@@ -1101,7 +1101,7 @@ extern "C" void func_80084720(CModuleMr3 *g, View57 *v) {
             r--;
         }
     } else {
-        func_800826BC(v, g);
+        ProgressGaugePlace(v, g);
     }
 }
 
@@ -2315,16 +2315,17 @@ struct Set57 {
 extern "C" {
 Dashboard gDashboard_def asm("gDashboard");
 Set57 D_800CBD30_def asm("D_800CBD30");
-short D_800CBD48_def[4] asm("D_800CBD48"); // the gauge's ends: x, x, y, y
-void *D_800CBD50_def asm("D_800CBD50");    // a List56 (chunk_56)
-int D_800CBD58_def[4] asm("D_800CBD58");   // the fonts
+short gProgressGauge_def[4] asm("gProgressGauge"); // the gauge's ends: x, x, y, y
+void *D_800CBD50_def asm("D_800CBD50");            // a List56 (chunk_56)
+int gRaceFont0_def[4] asm("gRaceFont0");           // the fonts
 Mark57 D_800CBD68_def[5] asm("D_800CBD68");
 int D_800CBDB8_def asm("D_800CBDB8");
 int D_800CBDBC;
 }
 __asm__(".globl gDashboardBar, gDashboardGear, gDashboardWarn, gDashboardShift, D_800CBD34, "
-        "D_800CBD3C, D_800CBD40, D_800CBD44, D_800CBD4A, D_800CBD4C, D_800CBD4E, D_800CBD5C, "
-        "D_800CBD60, D_800CBD64");
+        "D_800CBD3C, D_800CBD40, D_800CBD44, gProgressGaugeX1, gProgressGaugeY0, gProgressGaugeY1, "
+        "gRaceFont1, "
+        "gRaceFont2, gRaceFont3");
 SECOND_NAME("gDashboardBar", "gDashboard + 0x44");
 SECOND_NAME("gDashboardGear", "gDashboard + 0x46");
 SECOND_NAME("gDashboardWarn", "gDashboard + 0x48");
@@ -2333,9 +2334,9 @@ SECOND_NAME("D_800CBD34", "D_800CBD30 + 4");
 SECOND_NAME("D_800CBD3C", "D_800CBD30 + 0xC");
 SECOND_NAME("D_800CBD40", "D_800CBD30 + 0x10");
 SECOND_NAME("D_800CBD44", "D_800CBD30 + 0x14");
-SECOND_NAME("D_800CBD4A", "D_800CBD48 + 2");
-SECOND_NAME("D_800CBD4C", "D_800CBD48 + 4");
-SECOND_NAME("D_800CBD4E", "D_800CBD48 + 6");
-SECOND_NAME("D_800CBD5C", "D_800CBD58 + 4");
-SECOND_NAME("D_800CBD60", "D_800CBD58 + 8");
-SECOND_NAME("D_800CBD64", "D_800CBD58 + 0xC");
+SECOND_NAME("gProgressGaugeX1", "gProgressGauge + 2");
+SECOND_NAME("gProgressGaugeY0", "gProgressGauge + 4");
+SECOND_NAME("gProgressGaugeY1", "gProgressGauge + 6");
+SECOND_NAME("gRaceFont1", "gRaceFont0 + 4");
+SECOND_NAME("gRaceFont2", "gRaceFont0 + 8");
+SECOND_NAME("gRaceFont3", "gRaceFont0 + 0xC");

@@ -2,7 +2,7 @@
 
 A sound's state (`Snd59`: a word of bitfields, its data, a buffer):
 - its constructor and destructor (its data released through
-  `func_800816B4`);
+  `ModelMeshDelete`);
 - its voices' two values: a voice's value times one of two scales, and
   0x8000000 divided by three and by four times that.
 

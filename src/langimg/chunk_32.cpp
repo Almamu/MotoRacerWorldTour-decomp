@@ -104,7 +104,7 @@ extern int D_800CB3BC;
 extern int D_800CB410;
 extern void *gHud;
 extern int D_800CBD50;
-extern int D_800CBD64;
+extern int gRaceFont3;
 extern char D_800D4798;
 extern int D_800D49A4;
 extern u32 D_800D49F0;
@@ -149,7 +149,7 @@ Part32 *func_800841BC(Spr32 *s, int b, int c);
 void func_800842E8(Spr32 *s, int a, int b, int c);
 int func_800846AC(Race *r, RaceEntry *b, int k, Screen *s, int i, int f);
 void func_800846FC(void);
-void func_80084720(CModuleMr3 *o, Display *s);
+void ProgressGaugeDraw(CModuleMr3 *o, Display *s);
 void func_80085C28(int *a);
 void MusicPlay(int a, int b);
 
@@ -948,7 +948,7 @@ void func_80052EB0(CModuleMr3 *o) {
         func_80085C28(&D_800CB368);
     }
     if ((D_800D49F0 >> 4) & 1) {
-        func_80084720(o, gDisplay);
+        ProgressGaugeDraw(o, gDisplay);
     }
 }
 
@@ -988,7 +988,7 @@ void func_80053048(CModuleMr3 *o) {
             {
                 // The font read through a pointer: as the plain global GCC loads it before
                 // gRacePanel, the original after (the permuter's find).
-                int *font = &D_800CBD64;
+                int *font = &gRaceFont3;
 
                 FontDraw((Font *)*font, gRacePanel->m_lapTime, w, x, 0);
             }

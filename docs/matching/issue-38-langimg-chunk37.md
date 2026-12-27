@@ -277,8 +277,8 @@ below `vz`); the plain arm's stores ordered `m_3AC`, `m_3C4.pad`,
 `m_3C4.vy`, `m_3BC.pad`, `m_3BC.vy` (a sweep of the 48 orders) so its
 `vy` store has the 0x64 arm's registers and jump2 cross-jumps them, and
 the 0x64 arm's `do` around `m_3C4.pad` dropped. The first font read
-through a pointer to its entry (`int *f = &D_800CBD58[o->m_3DC];`, from
-the permuter's `new_var = D_800CBD58`) gives the table's address the
+through a pointer to its entry (`int *f = &gRaceFont0[o->m_3DC];`, from
+the permuter's `new_var = gRaceFont0`) gives the table's address the
 original's `$s0`, shared with the loop.
 
 Left, two things:
@@ -308,8 +308,8 @@ Left: after `Mr3Text`, the `m_3DC` reload (`lh $v1`) and the table's
 `lui $s0`. sched2 (the backward scheduler, `-dR` dump) has both ready at
 the same priority, and picks the load for its "greater potential
 hazard", so it lands below the `lui`. The original has it above. The
-pointer to the font written as `D_800CBD58 + k`, `k + D_800CBD58`, `(u8
-*)D_800CBD58 + k * 4`, `k << 2`, a `short` or `int` index local, the
+pointer to the font written as `gRaceFont0 + k`, `k + gRaceFont0`, `(u8
+*)gRaceFont0 + k * 4`, `k << 2`, a `short` or `int` index local, the
 pointer declared before `Mr3Text`, the width in a local, the counter set
 earlier: the same code or worse. 30 minutes of permuter (-j3) found
 nothing.
@@ -358,7 +358,7 @@ sched2). No source form has given one yet.
 font table's `lui $s0` above the `m_3DC` reload, the sched2 tie described
 above (both priority 1, the load wins). The missing dependence wasn't
 needed: with the table declared small to cc1 through an asm label
-(`extern int D_800CBD58_s asm("D_800CBD58");`, every font read in the
+(`extern int D_800CBD58_s asm("gRaceFont0");`, every font read in the
 function as `(&D_800CBD58_s)[k]`), cc1 keeps the address as one `la`
 (`mips_check_split` refuses `SYMBOL_REF_FLAG` symbols, chunk_35's
 `func_800583BC`, group D6b). That one insn isn't tied with the `lh`, which

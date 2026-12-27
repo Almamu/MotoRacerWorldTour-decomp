@@ -72,8 +72,8 @@ Pic37 *func_8008280C(int l, int a, int b, int c);
 void func_8008422C(Pic37 *p);
 extern int D_800C6AB0[];                   // "n_motoX"
 extern int D_800CB400;                     // a table of ints, declared small
-extern int D_800CBD58[];                   // the fonts
-extern int D_800CBD58_s asm("D_800CBD58"); // the same, small to cc1: one la
+extern int gRaceFont0[];                   // the fonts
+extern int D_800CBD58_s asm("gRaceFont0"); // the same, small to cc1: one la
 extern int D_800D49A4;
 extern int gTexts;
 extern int D_800C9EFC;

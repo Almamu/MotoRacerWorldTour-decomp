@@ -553,7 +553,7 @@ int SeqStart(Seq *s, int a, int back, int c) {
 
 extern "C" {
 
-extern int D_800CBD58; // the font
+extern int gRaceFont0; // the font
 extern "C" int sprintf(char *buf, const char *fmt, ...);
 
 struct Hist04 {
@@ -831,7 +831,7 @@ void DashboardDraw(Dashboard *r, int wide) {
     }
     {
         /* the font through a pointer: the original reads it there */
-        int *font = &D_800CBD58;
+        int *font = &gRaceFont0;
 
         FontDraw((Font *)*font, buf, r->m_x + x - 2, r->m_y + y - 11, (short *)h);
     }

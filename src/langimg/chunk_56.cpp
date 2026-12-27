@@ -30,28 +30,6 @@ struct List56 {
     int m_04;
     int m_08;
 };
-struct Map56;
-struct Obj56 {
-    short m_00;
-    u8 m_02[2];
-    short m_04;
-    u8 m_06;
-    u8 m_07;
-    Vector3 m_08;
-    int m_14;
-    int m_18;
-    void *m_1C;
-    int m_20;
-    void *m_24;
-    Map56 *m_28; // the map's parts
-    u8 m_2C[0x14];
-    short m_40;
-    u8 m_42[2];
-    short m_44;
-    u8 m_46[0x12];
-    void *m_58;
-    void *m_5C;
-};
 struct Tab56 {
     u8 m_00[0x40];
     int m_40[8];
@@ -61,7 +39,7 @@ struct Lap56 {
     int m_40;
 };
 
-extern int D_800CBD58, D_800CBD5C, D_800CBD60, D_800CBD64;
+extern int gRaceFont0, gRaceFont1, gRaceFont2, gRaceFont3;
 extern int *D_800C89F8;
 
 /* The start of the file's .data (0x800C89F4), before its strings: the race
@@ -92,11 +70,6 @@ void *memset(void *d, int c, int n);
 void __builtin_delete(void *p);
 void __builtin_vec_delete(void *p);
 
-void *func_8008142C(void *p);
-Obj56 *func_800815B0(Obj56 *o);
-void func_800815D8(Obj56 *o);
-void func_800816B4(Obj56 *o, int flags);
-void func_8008264C(void);
 int func_800827DC(void *o, int x, int b, int c);
 int func_8008280C(List56 *l, int x, int b, int c);
 // A colour stored where it isn't aligned
@@ -130,8 +103,6 @@ ShadowQuad MeshFaceInit56(int a, u8 *col, int x, int y, int w, int h) asm("MeshF
 #define GTE_LOAD_V0(p) __asm__ volatile("lwc2 $0, 0(%0)\n\tlwc2 $1, 4(%0)" : : "r"(p))
 // The rotation times V0, plus the translation (mvmva 1, 0, 0, 0, 0)
 #define GTE_MVMVA_RV0TR() __asm__ volatile("nop\n\tnop\n\t.word 0x4A480012")
-void func_800816F8(Obj56 *o, int a, int b);
-void func_80081628(Obj56 *o);
 struct Item56 {
     u8 m_00;
     u8 m_01; // its kind
@@ -142,28 +113,11 @@ struct Row56 {
     RaceEntry *m_04;
     int m_08;
 };
-struct Map56 {
-    void *m_00;
-    void *m_04;
-    u16 m_08; // how many m_04
-    u8 m_0A;
-    u8 m_0B; // how many m_10
-    void *m_0C;
-    void *m_10;
-    u8 m_14[4];
-    void *m_18;
-    void *m_1C;
-    void *m_20;
-    void *m_24;
-    void *m_28;
-    void *m_2C;
-};
 extern Row56 D_800CBD30;
 extern u32 D_800D49F0;
 extern int D_800D49A4;
-extern short D_800CBD48[4];
-void func_800826BC(u8 *o, CModuleMr3 *r);
-void func_8008145C(Map56 *m, int flags);
+extern short gProgressGauge[4];
+void ProgressGaugePlace(u8 *o, CModuleMr3 *r);
 // Twelve bytes, no constructor
 struct Pod12 {
     int m_00[3];
@@ -295,12 +249,12 @@ int KernTableGet(KernTable *m, short x, short y) {
     return r;
 }
 
-void *func_8008142C(void *p) {
+ModelCells *ModelCellsInit(ModelCells *p) {
     memset(p, 0, 0x30);
     return p;
 }
 
-void func_8008145C(Map56 *m, int flags) {
+void ModelCellsDelete(ModelCells *m, int flags) {
     if (m->m_0C) {
         delete[] (u8 *)m->m_0C;
         m->m_0C = 0;
@@ -346,93 +300,93 @@ void func_8008145C(Map56 *m, int flags) {
     }
 }
 
-Obj56 *func_800815B0(Obj56 *o) {
-    func_800815D8(o);
+ModelMesh *ModelMeshInit(ModelMesh *o) {
+    ModelMeshReset(o);
     return o;
 }
 
-void func_800815D8(Obj56 *o) {
+void ModelMeshReset(ModelMesh *o) {
     Vector3 z;
 
-    o->m_06 = 1;
-    o->m_1C = 0;
+    o->m_flags = 1;
+    o->m_faces = 0;
     o->m_24 = 0;
-    o->m_18 = 0;
-    o->m_00 = 0;
-    o->m_04 = 0;
+    o->m_points = 0;
+    o->m_faceCount = 0;
+    o->m_pointCount = 0;
     VecZero56(&z);
     VecCopy56(&o->m_08, &z);
-    o->m_14 = 0;
+    o->m_radius = 0;
     o->m_20 = 0;
-    o->m_28 = 0;
+    o->m_cells = 0;
 }
 
-void func_80081628(Obj56 *o) {
-    if (o->m_06 & 1) {
-        if (o->m_1C) {
-            __builtin_vec_delete(o->m_1C);
-            o->m_1C = 0;
+void ModelMeshFree(ModelMesh *o) {
+    if (o->m_flags & 1) {
+        if (o->m_faces) {
+            __builtin_vec_delete((void *)o->m_faces);
+            o->m_faces = 0;
         }
-        o->m_06 &= ~1;
+        o->m_flags &= ~1;
     }
-    func_800816F8(o, 0, 0);
+    ModelMeshPart(o, 0, 0);
     if (o->m_24) {
         __builtin_vec_delete(o->m_24);
         o->m_24 = 0;
     }
-    o->m_04 = 0;
+    o->m_pointCount = 0;
 }
 
-void func_800816B4(Obj56 *o, int flags) {
-    func_80081628(o);
+void ModelMeshDelete(ModelMesh *o, int flags) {
+    ModelMeshFree(o);
     if (flags & 1) {
         __builtin_delete(o);
     }
 }
 
-/* One of the map's parts allocated, or freed. */
-void func_800816F8(Obj56 *h, int kind, int alloc) {
+/* One of the mesh's cells' arrays allocated, or freed (by kind: mesh.h). */
+void ModelMeshPart(ModelMesh *h, int kind, int alloc) {
     if (alloc) {
-        Map56 *m;
+        ModelCells *m;
 
-        if (!h->m_28) {
-            h->m_28 = (Map56 *)func_8008142C(operator new(0x30));
+        if (!h->m_cells) {
+            h->m_cells = ModelCellsInit((ModelCells *)operator new(0x30));
         }
         switch (kind) {
         case 1:
-            m = h->m_28;
-            if (!m->m_24 && h->m_00) {
-                m->m_24 = new Pod12[h->m_00];
+            m = h->m_cells;
+            if (!m->m_24 && h->m_faceCount) {
+                m->m_24 = new Pod12[h->m_faceCount];
             }
             break;
         case 2:
-            m = h->m_28;
-            if (!m->m_28 && h->m_00) {
-                m->m_28 = new int[h->m_00];
+            m = h->m_cells;
+            if (!m->m_28 && h->m_faceCount) {
+                m->m_28 = new int[h->m_faceCount];
             }
             break;
         case 3:
-            m = h->m_28;
-            if (!m->m_2C && h->m_00) {
-                m->m_2C = new Pod12[h->m_00];
+            m = h->m_cells;
+            if (!m->m_2C && h->m_faceCount) {
+                m->m_2C = new Pod12[h->m_faceCount];
             }
             break;
         case 5:
-            m = h->m_28;
+            m = h->m_cells;
             if (!m->m_04 && m->m_08) {
                 m->m_04 = new Ctor12[m->m_08];
             }
             break;
         case 4:
-            m = h->m_28;
+            m = h->m_cells;
             if (!m->m_10 && m->m_0B) {
-                m->m_10 = new Ctor16[m->m_0B];
+                m->m_10 = (int)new Ctor16[m->m_0B];
             }
             break;
         case 6:
-            m = h->m_28;
-            if (!m->m_20 && h->m_04) {
-                m->m_20 = new int[h->m_04];
+            m = h->m_cells;
+            if (!m->m_20 && h->m_pointCount) {
+                m->m_20 = (int)new int[h->m_pointCount];
             }
             break;
         case 7:
@@ -441,62 +395,62 @@ void func_800816F8(Obj56 *h, int kind, int alloc) {
             break;
         }
     } else {
-        Map56 *m = h->m_28;
+        ModelCells *m = h->m_cells;
 
         if (m) {
             switch (kind) {
             case 0:
-                if (h->m_28) {
-                    func_8008145C(h->m_28, 3);
-                    h->m_28 = 0;
+                if (h->m_cells) {
+                    ModelCellsDelete(h->m_cells, 3);
+                    h->m_cells = 0;
                 }
                 break;
             case 1:
                 if (m->m_24) {
                     delete[] (u8 *)m->m_24;
-                    h->m_28->m_24 = 0;
+                    h->m_cells->m_24 = 0;
                 }
                 break;
             case 2:
                 if (m->m_28) {
                     delete[] (u8 *)m->m_28;
-                    h->m_28->m_28 = 0;
+                    h->m_cells->m_28 = 0;
                 }
                 break;
             case 3:
                 if (m->m_2C) {
                     delete[] (u8 *)m->m_2C;
-                    h->m_28->m_2C = 0;
+                    h->m_cells->m_2C = 0;
                 }
                 break;
             case 5:
                 if (m->m_04) {
                     delete[] (u8 *)m->m_04;
-                    h->m_28->m_04 = 0;
+                    h->m_cells->m_04 = 0;
                 }
                 break;
             case 4:
                 if (m->m_10) {
                     delete[] (u8 *)m->m_10;
-                    h->m_28->m_10 = 0;
+                    h->m_cells->m_10 = 0;
                 }
                 break;
             case 6:
                 if (m->m_20) {
                     delete[] (u8 *)m->m_20;
-                    h->m_28->m_20 = 0;
+                    h->m_cells->m_20 = 0;
                 }
                 break;
             case 7:
                 if (m->m_18) {
                     delete[] (u8 *)m->m_18;
-                    h->m_28->m_18 = 0;
+                    h->m_cells->m_18 = 0;
                 }
                 break;
             case 8:
                 if (m->m_1C) {
                     delete[] (u8 *)m->m_1C;
-                    h->m_28->m_1C = 0;
+                    h->m_cells->m_1C = 0;
                 }
                 break;
             }
@@ -866,11 +820,11 @@ void ShadowDraw(Shadow *d, int i) {
     }
 }
 
-void func_8008264C(void) {
-    D_800CBD58 = (int)gVrmTable[19];
-    D_800CBD5C = (int)gVrmTable[18];
-    D_800CBD60 = (int)gVrmTable[17];
-    D_800CBD64 = (int)gVrmTable[20];
+void RaceFontsInit(void) {
+    gRaceFont0 = (int)gVrmTable[19];
+    gRaceFont1 = (int)gVrmTable[18];
+    gRaceFont2 = (int)gVrmTable[17];
+    gRaceFont3 = (int)gVrmTable[20];
 }
 
 void RacePanelSetUnits(int i) {
@@ -887,16 +841,17 @@ static inline void SetRect56(short *r, int x, int y, int w, int h) {
     r[3] = h;
 }
 
-/* The race's viewport rectangle (D_800CBD48) from the screens' layout, when its flag is set. */
+/* The progress gauge's ends (gProgressGauge: x0, x1, y0, y1) from the screens' layout, when its
+ * flag is set. */
 // The second's width and the third's x read into locals first give the loads' order.
-void func_800826BC(u8 *o, CModuleMr3 *r) {
+void ProgressGaugePlace(u8 *o, CModuleMr3 *r) {
     short *d;
     int v;
     Screen *e;
     Screen *f;
 
     if ((D_800D49F0 >> 4) & 1) {
-        d = D_800CBD48;
+        d = gProgressGauge;
         if (!(r->m_race->m_00 & 0xA8)) {
             e = ScreenListGet((ScreenList *)(o + 0x30), r->m_CC[0]);
             {

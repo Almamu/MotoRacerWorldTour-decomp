@@ -104,7 +104,7 @@ int D_800C67A4 = 0;
 int D_800C67A8 = 0;
 int D_800C67AC[8] = {3, 10, 27, 28, 29, 30, 5, 7};
 extern int D_800D49A4;
-extern int D_800CBD5C, D_800CBD64; // fonts
+extern int gRaceFont1, gRaceFont3; // fonts
 extern void *D_800C8A00;
 void func_80083E78(void *p, int a, Lap33 *l);
 extern int D_800D49F0;
@@ -196,18 +196,18 @@ void func_800537FC(CModuleMr3 *o, int a, Lap33 *l) {
         gFontColour = 0xFFFFFF;
         FontSetColour();
     }
-    FontDraw((Font *)D_800CBD5C, Mr3Text(o, 0x32), x, y, h);
+    FontDraw((Font *)gRaceFont1, Mr3Text(o, 0x32), x, y, h);
     if (gFontColour != 0xFFFF) {
         gFontColour = 0xFFFF;
         FontSetColour();
     }
     y += h[3];
     IntToStr(buf, l->m_0C);
-    FontDraw((Font *)D_800CBD64, buf, x, y, h);
+    FontDraw((Font *)gRaceFont3, buf, x, y, h);
     if (l->m_0E > 0) {
         y += h[3];
         IntToStr(buf, l->m_0E);
-        FontDraw((Font *)D_800CBD5C, buf, x, y, h);
+        FontDraw((Font *)gRaceFont1, buf, x, y, h);
     }
     func_80083E78(D_800C8A00, a, l);
 }

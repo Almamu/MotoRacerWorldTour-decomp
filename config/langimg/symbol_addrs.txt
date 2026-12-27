@@ -352,6 +352,13 @@ ModelEnvMapUVs = 0x8007ED28; // type:func
 EnvMapSetMatrix = 0x8007F000; // type:func
 ModelApplyColour = 0x8007F21C; // type:func
 DrawStaticInit = 0x8007F294; // type:func
+ModelCellsInit = 0x8008142C; // type:func
+ModelCellsDelete = 0x8008145C; // type:func
+ModelMeshInit = 0x800815B0; // type:func
+ModelMeshReset = 0x800815D8; // type:func
+ModelMeshFree = 0x80081628; // type:func
+ModelMeshDelete = 0x800816B4; // type:func
+ModelMeshPart = 0x800816F8; // type:func
 MeshFaceInit = 0x8008D05C; // type:func
 MeshFaceSetPoints = 0x8008D0A4; // type:func
 gModelPalette = 0x800C88FC;
@@ -1687,9 +1694,12 @@ gSkidMarks = 0x800C5E10;
 
 // The race panel (chunk_56, include/langimg/racepanel.h): the texts the race's
 // HUD shows, each player's lap, place, lap times and speed, and the race's lap
-// time, best lap, racers and laps (gRacePanel, an SDF variable). Plain names: no
-// class is known
+// time, best lap, racers and laps (gRacePanel, an SDF variable); the HUD's four
+// fonts (gRaceFont0-3) and chunk_57's progress gauge, its ends (gProgressGauge)
+// placed from the screens. Plain names: no class is known
+RaceFontsInit = 0x8008264C; // type:func
 RacePanelSetUnits = 0x8008267C; // type:func
+ProgressGaugePlace = 0x800826BC; // type:func
 RacePanelClear = 0x80082840; // type:func
 RacePanelSetup = 0x80082904; // type:func
 RacePanelSetRacers = 0x80082A8C; // type:func
@@ -1702,7 +1712,16 @@ RacePanelSetIcon = 0x80082E74; // type:func
 RacePanelSetLap = 0x80082F1C; // type:func
 RacePanelSetLapTime = 0x80082FA8; // type:func
 RacePanelUpdateRow = 0x80083078; // type:func
+ProgressGaugeDraw = 0x80084720; // type:func
 gRacePanel = 0x800C89F4;
+gProgressGauge = 0x800CBD48;
+gProgressGaugeX1 = 0x800CBD4A;
+gProgressGaugeY0 = 0x800CBD4C;
+gProgressGaugeY1 = 0x800CBD4E;
+gRaceFont0 = 0x800CBD58;
+gRaceFont1 = 0x800CBD5C;
+gRaceFont2 = 0x800CBD60;
+gRaceFont3 = 0x800CBD64;
 
 // The rider's animation and the bike's vector helpers (chunk_08): the rider's
 // pose while riding, from the input, or held (chunk_38 runs them on the bike's
