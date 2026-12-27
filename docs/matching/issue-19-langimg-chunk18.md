@@ -731,3 +731,24 @@ Still parked, now 609 built for 609.
   the copy, as the original's (39 to 15). With `a` set before the call
   it's a saved register; `z = a->vz + d.vz` with the adds: 37.
 
+## Group D74b: `func_80036964` (notes, nothing kept)
+
+Still 67 aligned, 609 built. All on the `else` branch's spilled copy of
+`sp` (the original stores `$s5` at 0xDC in the first branch's delay slot
+and loads it at each of the else's four calls):
+
+- `OPAQUE(sp2)` after `sp2 = sp` (or with `sp2 = &o->m_D4`): the copy
+  survives, but as the asm's operand: `addu $t2, $s5` and `sw $t2,
+  0xD0($sp)` (another slot), 611 built, 114. `OPAQUE(sp)` instead: 79;
+  `sp2` set first and `sp = sp2` after an `OPAQUE(sp2)`: 101.
+- `Vector3 *volatile sp2`: a frame slot of its own, 613 built, 263.
+- Through inlines: `SetP18(&sp2, sp)` (`*pp = v`), `sp2 = Id18(sp)`
+  (returning its argument), `sp` itself set through `SetP18`: all 67,
+  unchanged (CSE sees through them).
+- `sp2 = sp` in both arms of the `m_189 < -2` test (first or last in the
+  arm, or `&o->m_D4` in one): 67, unchanged; so are `sp2 = &o->m_D4`
+  before `sp = &o->m_D4` (or `sp = sp2`), and `sp2` from a copy of `o`.
+- So whatever keeps the copy apart in the original, it isn't a second
+  name for the same address: every plain form is one pseudo after CSE
+  and GCSE's copy propagation.
+
