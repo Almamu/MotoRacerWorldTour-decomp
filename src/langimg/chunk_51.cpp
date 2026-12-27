@@ -784,8 +784,12 @@ VtEntry gDisplayBaseVtable_def[15] __asm__("gDisplayBaseVtable") = {
 
 /* The end of the display table's file (DisplayTableStaticInit, its static
  * initializer, ends it): its uninitialized globals, in this order, this file's
- * .sbss (0x800CBC90; docs/data_map.md, ".bss"). */
+ * .sbss (0x800CB890; docs/data_map.md, ".bss"). First 0x400 bytes nothing
+ * reads, on 8 (the word before them, after the animations' clocks, is that
+ * alignment); which file's they are is a guess: this one's, as the gap is the
+ * start's alignment, as elsewhere. */
 extern "C" {
+int D_800CB890[0x100];
 int gDisplayTableRefs_def asm("gDisplayTableRefs");
 DisplayTable gDisplayTable_def asm("gDisplayTable");
 }

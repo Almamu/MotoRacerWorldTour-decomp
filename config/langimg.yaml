@@ -304,10 +304,10 @@ segments:
       - { start: 0xB8758, type: .sbss, vram: 0x800CB5D0, name: chunk_46 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CB850, name: chunk_48 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CB870, name: canim }
-      - { start: 0xB8758, type: sbss, vram: 0x800CB88C, name: sbss_800CB88C }
-      - { start: 0xB8758, type: .sbss, vram: 0x800CBC90, name: chunk_51 }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CB890, name: chunk_51 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CBC98, name: chunk_54c }
-      - { start: 0xB8758, type: sbss, vram: 0x800CBC9C, name: sbss_800CBC9C }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CBCD8, name: chunk_55 }
+      - { start: 0xB8758, type: sbss, vram: 0x800CBCE0, name: sbss_800CBCE0 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CBDC8, name: chunk_61b }
       - { start: 0xB8758, type: .sbss, vram: 0x800CBE58, name: chunk_62 }
       - { start: 0xB8758, type: sbss, vram: 0x800CBE6C, name: sbss_800CBE6C }

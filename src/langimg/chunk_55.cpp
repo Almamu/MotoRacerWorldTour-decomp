@@ -1081,3 +1081,6 @@ short gFontPalette = -1;
 KeyTable *gFontTable = 0;
 int gFontBlink = 0;
 int gFontBlinkFalling = 0;
+
+/* The file's .sbss (0x800CBCD8-0x800CBCE0; docs/data_map.md, ".bss"): the last text's box */
+short gFontBoxX, gFontBoxY, gFontBoxW, gFontBoxH;

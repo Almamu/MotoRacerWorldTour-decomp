@@ -1,4 +1,5 @@
 #include "common.h"
+#include "match.h"
 #include "psyq.h"
 #include "gte.h"
 #include "langimg/frame.h"
@@ -1352,5 +1353,23 @@ void func_8007F294(void) {
     D_800CBC98++;
 }
 
-/* The file's .sbss (0x800CBC98; docs/data_map.md, ".bss"): the count */
+/* The file's .sbss (0x800CBC98-0x800CBCD8; docs/data_map.md, ".bss"): the count, then on 8 a
+ * sprite's state (0x18 bytes: chunk_38's Spr40, passed to func_8007F000; its texture
+ * D_800CBCA4, its position D_800CBCA8 and its matrix D_800CBCB4 are read by names of their own)
+ * and the words the lit drawing reads (chunk_62's AnimDrawKind1Lit). Read by this file's code and
+ * by others', not the fonts' after it. */
 int D_800CBC98;
+extern "C" {
+int D_800CBCA0_def[6] asm("D_800CBCA0");
+int D_800CBCB8_def asm("D_800CBCB8");
+int D_800CBCBC_def asm("D_800CBCBC");
+int D_800CBCC0_def[3] asm("D_800CBCC0");
+u16 D_800CBCCC_def asm("D_800CBCCC");
+u16 D_800CBCD0_def[4] asm("D_800CBCD0");
+}
+__asm__(".globl D_800CBCA4, D_800CBCA8, D_800CBCAC, D_800CBCB0, D_800CBCB4");
+SECOND_NAME("D_800CBCA4", "D_800CBCA0 + 4");
+SECOND_NAME("D_800CBCA8", "D_800CBCA0 + 8");
+SECOND_NAME("D_800CBCAC", "D_800CBCA0 + 0xC");
+SECOND_NAME("D_800CBCB0", "D_800CBCA0 + 0x10");
+SECOND_NAME("D_800CBCB4", "D_800CBCA0 + 0x14");
