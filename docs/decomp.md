@@ -276,18 +276,19 @@ chunk_27's (`CModuleMenuStart`'s fourteen strings at 0x800C5994).
   what precedes it is the previous file's (its last globals, then its
   vtables, as GCC writes those at the end). So chunk_01's data starts at
   0x800C48D0 (the colours, then its strings), chunk_38's at 0x800C6AE0
-  (its name, `D_800C6AD4`, ends chunk_37's), chunk_46's at 0x800C7F94
-  (`gSceneSoundPlayer` before it ends another file's). Each of those
-  chunks defines `static int sColours[4]` first. The others say the same
-  for files not converted yet: `gRace` (0x800C5E14) is the last global of
+  (its name, `D_800C6AD4`, ends chunk_37's); each defines `static int
+  sColours[4]` first. The others say the same for files not yet split
+  so: chunk_46's run starts at 0x800C7F90 with `gSceneSoundPlayer`, which
+  by the colours at 0x800C7F94 is the last global of the file before
+  (chunk_45c's, whose run ends there); chunk_60's `D_800C8D0C` is the
+  colours, so the next file starts there; `gRace` (0x800C5E14) is the last global of
   its file; one starts at 0x800C675C (chunk_32's word after it); and
   0x800C8D44 starts a file that holds chunk_66's `gRndSplitLength`,
   chunk_65's tables and chunk_66's `gScreen` and `gVrm` (so chunks 65 and
   66 look like one file, though they're built with different flags).
 - **A name inside a global** (`gFontColourG`, `gFontColour`'s second byte,
   read alone through `$gp`) can't be defined in C beside the word: it's a
-  second name in `linker/langimg/undefined_syms_manual.txt`
-  (`gFontColourG = gFontColour + 1;`).
+  second name, `SECOND_NAME("gFontColourG", "gFontColour + 1")` (match.h).
 - **A table of function pointers** (chunk_53's drawers) is `void *x[] =
   {(void *)func_8007A6C4, ...}`, the functions declared `extern "C"` where
   the file doesn't already.
