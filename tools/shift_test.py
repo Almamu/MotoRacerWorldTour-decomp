@@ -62,9 +62,10 @@ NOT_POINTERS = {
         (0x800BCF58, 0x800BCF5C),
     ],
     "sces": [
-        # Packed tables (D_801A0AC0 to D_801BA7F0): no symbol refers into them,
-        # and their bytes read as words land on odd addresses.
-        (0x801A0AC0, 0x801BD884),
+        # The three pictures (MDEC bitstreams, D_801A0514 to D_801BD884): no
+        # symbol refers into them, and their bytes read as words land on odd
+        # addresses.
+        (0x801A050C, 0x801BD884),
     ],
 }
 

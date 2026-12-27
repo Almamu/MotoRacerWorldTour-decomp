@@ -3,6 +3,56 @@
 #include "sces/movie.h"
 #include "gte.h"
 
+/* The file's data (0x8014D0C0-0x8014D3F8), in the original's order. Every
+ * global here has an initialiser: GCC writes one without it at the end of
+ * the file's data, and the handlers' tables, which have callbacks, come
+ * between them. The words nothing reads are named by their address. */
+u_long *D_8014D0C0 = 0;
+u_long *D_8014D0C4 = 0;
+int D_8014D0C8 = 0;
+int D_8014D0CC = 0;
+int D_8014D0D0 = 0;
+u_long D_8014D0D4 = 0;
+int D_8014D0D8 = 1500;
+int D_8014D0DC = 0;
+int D_8014D0E0 = 0;
+u_long D_8014D0E4 = 0;
+int D_8014D0E8 = 0;
+int D_8014D0EC = 0;
+int D_8014D0F0 = 0;
+int D_8014D0F4 = 0;
+/* The movie's handlers: two buttons (digital and analog 5 and 12) end it,
+ * through func_80134424 and func_80134404. The second port has none. */
+PadHandler D_8014D0F8[2] = {
+    {0,
+     0,
+     {0, 0, 0, 0, 0, (PadCallback)func_80134424, 0, 0, 0, 0, 0, 0, (PadCallback)func_80134404},
+     {0, 0, 0, 0, 0, (PadCallback)func_80134424, 0, 0, 0, 0, 0, 0, (PadCallback)func_80134404}},
+};
+u_long *D_8014D228 = 0;
+DECENV D_8014D22C = {0};
+CdlLOC D_8014D25C = {0};
+DISPENV D_8014D260[2] = {0};
+DRAWENV D_8014D288[2] = {0};
+int D_8014D340 = 0;
+int D_8014D344 = 0;
+int D_8014D348 = 0;
+int D_8014D34C = 0;
+MovieEntry *D_8014D350 = 0;
+u_long D_8014D354 = 0;
+int D_8014D358 = 0;
+/* The language choice's handler: four buttons move (func_80135024...),
+ * one takes the language (func_801351D4). */
+PadHandler D_8014D35C = {
+    0,
+    0,
+    {(PadCallback)func_80135090, (PadCallback)func_80135024, (PadCallback)func_80135168,
+     (PadCallback)func_801350FC, 0, (PadCallback)func_801351D4},
+    {(PadCallback)func_80135090, (PadCallback)func_80135024, (PadCallback)func_80135168,
+     (PadCallback)func_801350FC, 0, (PadCallback)func_801351D4},
+};
+u32 *D_8014D3F4 = 0;
+
 /* Stops feeding the decoder: no more MDEC or CD callbacks. */
 static inline void StopCallbacks(void) {
     DecDCToutCallback(0);
@@ -131,7 +181,7 @@ start:
             VSync(0);
             D_8014D348 = D_8014D22C.rectid ^ 1;
             func_801343A0(D_8014D348);
-            func_8013FA3C(&D_8014D0F8, 0);
+            func_8013FA3C(D_8014D0F8, 0);
             if (D_8014D350[id].unk14) {
                 if ((int)D_8014D0D4 > 60) {
                     if (D_8014D0F4) {
@@ -724,7 +774,7 @@ void Startup(void) {
     *(u32 *)0x80010000 = 0x12345670;
     D_8014D3F4 = (u32 *)0x80010004;
     do {
-        func_8013FA3C(D_8014D35C, &choice);
+        func_8013FA3C(&D_8014D35C, &choice);
         DrawSync(0);
         rect.y = (D_8019DA5C ^ 1) << 8;
         LoadImage(&rect, (u_long *)D_8014D480);
@@ -741,10 +791,3 @@ void Startup(void) {
     func_80136540();
     *D_8014D3F4 = choice.col + choice.row * 3;
 }
-
-/* An unreferenced copy of the path: the first .rodata of the next source
- * file (the one starting with func_80135024), where something that was
- * compiled out used it. Identical literals are merged within a file, so it
- * can't come from Startup; spelled out until the chunks follow the
- * original files. */
-extern "C" const char D_8014C38C[] = "\\MR3.DAT;1";

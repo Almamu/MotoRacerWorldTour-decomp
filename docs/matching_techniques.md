@@ -9960,7 +9960,8 @@ as done).
 - **Orphan literals.** Identical string literals are merged within a
   source file, so an unreferenced copy of a string belongs to the next
   file. Until the chunks follow the original files such data is spelled
-  out (`D_8014C38C` after `Startup`). The same for strings nothing uses at
+  out (`D_8014C38C` was, after `Startup`; it opens `chunk_01` now, the
+  file after it). The same for strings nothing uses at
   all (`lib/cdaudio`'s "Pause Play", ...): an `extern "C" const char`
   array after the function whose strings they follow; while that function
   is parked, inside its `NON_MATCHING` block, because its `.s` carries
@@ -9971,7 +9972,11 @@ as done).
   original's scheduling came out; through the separate symbol it didn't.
 - **Static object init/fini** (GCC's `_GLOBAL_.I`/`.D` functions) come at
   the end of the file that defines the object; inside a chunk they're
-  written as plain functions that construct or destroy it.
+  written as plain functions that construct or destroy it. The boot
+  executable's are still (`func_801354B0`, `func_801354D4`, the end of
+  `chunk_01`): GCC 2.91.66 writes `_GLOBAL_.D` before `_GLOBAL_.I`, the
+  original has them the other way round, so `chunk_01` defines the object
+  as plain storage (`int D_8014D3F8_storage[2] asm("D_8014D3F8")`).
 - **A jump table 4 bytes late: `--jtbl-align=2`.** GCC puts a jump table
   in `.rdata` with `.align 3`, and the assembler aligns it from the start
   of the object's `.rodata`. When the chunk's `.rodata` starts 4 bytes off

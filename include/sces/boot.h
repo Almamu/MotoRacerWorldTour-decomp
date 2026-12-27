@@ -51,6 +51,21 @@ struct Choice {
     }
 };
 
+/* A handler of the pad layer (lib/psyq/sces/input/pad2.h's H, 0x98 bytes):
+ * its callbacks for the controller's type, each digital and analog button,
+ * the axes and any analog change, called with the event (its value first),
+ * the poll's argument and the handler's id. func_8013FA3C takes one per
+ * port. */
+typedef void (*PadCallback)(int *ev, void *arg, int id);
+struct PadHandler {
+    int id;
+    PadCallback type;
+    PadCallback dig[15];
+    PadCallback ana[16];
+    PadCallback axis[4];
+    PadCallback anaAny;
+};
+
 /* What the option callbacks (func_80135024...) step. */
 struct Options {
     int unk0;
@@ -123,14 +138,13 @@ int func_801360CC(void);
 int func_80135F84(void);
 void func_80134CA0(int x, int y, int color);
 void Startup(void);
-void func_8013C6F0(void *prim);             /* libgpu: DrawPrim, by its use */
-int func_8013FA3C(void *a, Choice *choice); /* returns a value (the movie loop ignores it) */
+void func_8013C6F0(void *prim);              /* libgpu: DrawPrim, by its use */
+int func_8013FA3C(PadHandler *h, void *arg); /* returns a value (the movie loop ignores it) */
 int func_80134948(CPair *buf, void *image, int mode, int x, int y); /* shows a BS picture */
 extern u8 D_8014D480[];
 extern u8 D_80175480[];
 extern u8 D_801A0514[]; /* the first picture */
 extern u8 D_801B1310[]; /* the last one */
-extern u8 D_8014D400[]; /* the intro movie */
 /* The game's entry point: LANGIMG.DAT's first word. The game loads at a
  * fixed address and main reads it through a literal pointer (a declared
  * symbol puts the address in another register). */
@@ -142,7 +156,7 @@ void func_8013F908(int a);                           /* libpad */
 void func_8013F1D0(void);                            /* libpad */
 int func_8013B35C(void);                             /* libetc */
 extern u8 D_801A6C10[];                              /* the language choice picture */
-extern u8 D_8014D35C[];
+extern PadHandler D_8014D35C;                        /* the language choice's */
 extern u32 *D_8014D3F4;
 int func_80136130(int x, int y, int w, int h, int mode, int otSize, int primCount, int clear);
 void func_80136450(void);

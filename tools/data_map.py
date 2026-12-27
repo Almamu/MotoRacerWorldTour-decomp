@@ -23,8 +23,8 @@ table) inherits the referrers of the label that points at it, marked `*`.
 The range is langimg's data, 0x800B8734 (the start of .data) to
 0x800DE7B0 (the end of .bss, which starts at 0x800C9F48); `--start
 0x800C46F0 --end 0x800C9F48` lists the game's per-file data alone,
-`--start 0x800C9F48` the .bss (`--target` takes another executable once its range is
-in RANGES).
+`--start 0x800C9F48` the .bss. `--target sces` maps the boot executable's,
+0x8014D0C0 to the end of its .bss (0x801CFDD8).
 """
 
 import argparse
@@ -39,7 +39,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NM = 'mipsel-unknown-linux-gnu-nm'
 OBJDUMP = 'mipsel-unknown-linux-gnu-objdump'
-RANGES = {'langimg': (0x800B8734, 0x800DE7B0)}
+RANGES = {'langimg': (0x800B8734, 0x800DE7B0), 'sces': (0x8014D0C0, 0x801CFDD8)}
 SKIP = re.compile(r'_(START|END|SIZE|VRAM|ROM_START|ROM_END)$')
 
 

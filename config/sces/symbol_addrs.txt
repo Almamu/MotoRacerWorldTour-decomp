@@ -16,6 +16,8 @@ _._5CPair = 0x80134C68; // type:func
 __5CPair = 0x80134C90; // type:func
 strInit = 0x80134298; // type:func
 D_8014D22C = 0x8014D22C; // size:0x30 (DECENV)
+_ramsize = 0x8014D478; // size:0x4 (PsyQ startup reads it, the program defines it)
+_stacksize = 0x8014D47C; // size:0x4
 
 // Library functions the signatures don't name, from how they're used
 __main = 0x80136BF4; // type:func (libsn, runs the constructor list, called from main)

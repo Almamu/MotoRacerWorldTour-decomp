@@ -8,8 +8,6 @@
 #define __heapsize D_801BD88C
 #define __bss D_801BD8A0
 #define __bsslen D_801BD8A4
-#define _ramsize D_8014D478
-#define _stacksize D_8014D47C
 #define HEAP_INIT func_8014A3C8
 #define HEAP_MALLOC func_8014A454
 #define HEAP_FREE free
