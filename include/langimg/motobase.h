@@ -24,7 +24,8 @@ struct MotoBase {
     MATRIX *m_34; // its model's matrix (Cobjet's m_matp)
     u8 m_pad38[0xB];
     s8 m_43; // its index in the race
-    u8 m_pad44[0xC];
+    u8 m_44;
+    u8 m_pad45[0xB];
     void *m_vtable;
     RaceEntry *m_54; // its race entry
     s8 m_58;         // the motor's kind

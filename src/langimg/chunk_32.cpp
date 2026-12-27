@@ -16,97 +16,19 @@
 #include "langimg/loading.h"
 #include "langimg/sprite.h"
 #include "langimg/gamestate.h"
+#include "langimg/bike.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-33-langimg-chunk32.md). */
 
 extern "C" {
-struct Tag32 {
-    u8 m_00[8];
-};
-// A point of a bike's path, 32 bytes
-struct Pt32 {
-    Vector3 m_00;
-    Tag32 m_0C;
-    u16 m_14[4];
-    int m_1C;
-};
-// A bike's path: its points
-struct Path32 {
-    int m_00;
-    Pt32 *m_04;
-};
-struct Ctl32 {
-    u8 m_00[4];
-    s8 m_04;
-};
-struct Body32 {
-    u8 m_00[0x30];
-    struct Body32 *m_30;
-    u8 m_34[0x20];
-    struct Bike32 *m_54;
-    u8 m_58[0xC];
-    Vector3 m_64;
-    u8 m_70[0x9C];
-    int m_10C;
-    u8 m_110[0x11C];
-    Ctl32 **m_22C;
-    u8 m_230[0x2F9];
-    s8 m_529;
-    s8 m_52A;
-    u8 m_52B;
-    int m_52C;
-    int m_530;
-};
-// A bike, 0x568 bytes (chunk_38's Bike38)
-struct Bike32 {
-    union {
-        u32 m_00;    // flags: bits 1-5, its kind
-        u8 m_00b[4]; // 1: its state
-        struct {
-            u32 m_b0 : 1;
-            int m_kind : 5;
-        } m_f;
-    };
-    u8 m_04[0x2C];
-    Body32 *m_30;
-    u8 m_34[0xD];
-    s8 m_41;
-    s8 m_42;
-    s8 m_43;
-    s8 m_44;
-    u8 m_45[0x144];
-    s8 m_189;
-    u8 m_18A[0x12E];
-    Vector3 m_2B8;
-    u8 m_2C4[0x58];
-    int m_31C;
-    s8 m_320;
-    u8 m_321[4];
-    s8 m_325;
-    u8 m_326[0x38];
-    short m_35E;
-    u8 m_360[0x68];
-    int m_3C8[2];
-    u8 m_3D0[0x170];
-    int m_540;
-    int m_544;
-    Vector3 m_548;
-    union {
-        Tag32 m_554;
-        short m_554s[4];
-    };
-    Path32 *m_55C;
-    int m_560;
-    int m_564;
-};
 // A step of the race's sequence, 20 bytes
 struct Step32 {
     int m_00; // its kind, 0 to 10
     int m_04;
     int m_08;
-    Bike32 *m_0C;
-    Body32 *m_10;
+    RaceEntry *m_0C;
+    CobjetMotoHumain *m_10;
 };
 // The race's sequence of steps (the race's 0x494)
 struct Seq32 {
@@ -186,7 +108,6 @@ extern char D_800D4798;
 extern int D_800D49A4;
 extern u32 D_800D49F0;
 extern int D_800D5F30;
-extern int gGameCheats;
 extern int D_800D5FD8;
 
 extern void *D_800C8A00;
@@ -196,18 +117,16 @@ void func_800831BC(int t, int i, int k, void *w, int flags);
 void func_8008388C(void *h, int i, int k, void *w, int flags, int c);
 void func_80052868(CModuleMr3 *o, Display *s);
 extern int D_800CA948;
-void CockpitDraw(int a, Bike32 *b, void *m);
-void BikeDraw(CModuleMr3 *o, int i, Bike32 *b, void *m, void *prev, int l, int z);
-void SpadStackCall(void *f, ...);
+void CockpitDraw(int a, RaceEntry *b, void *m);
+void BikeDraw(CModuleMr3 *o, int i, RaceEntry *b, void *m, void *prev, int l, int z);
 void func_800544A8(CModuleMr3 *o);
 void func_8004F828(int a, int b);
 void ParticlesDraw(int *p);
 void SkidMarksDraw(void *p);
 void func_80053F54(CModuleMr3 *o, int i);
 void func_80053D4C(CModuleMr3 *o);
-void CobjetListDraw(void *l, int start, int n);
 void func_80085258(void);
-void func_80084E1C(Race *r, int a, Bike32 *b, int s);
+void func_80084E1C(Race *r, int a, RaceEntry *b, int s);
 void func_800547FC(CModuleMr3 *o, Display *s, int i, int a);
 void func_800539DC(CModuleMr3 *o, int i);
 void HudListDraw(void *c, int id);
@@ -216,11 +135,11 @@ void HudFeedDraw(void *g);
 void func_80084D58(void);
 void func_80052720_o(CModuleMr3 *o) __asm__("func_80052720");
 int SeqSetStart(List32 *l, Node32 *n, int a, int b, int c);
-void MotoPlaceAt(Body32 *a, Vector3 *b, Tag32 *c);
-void MotoPlaceFrom(Body32 *a, Body32 *b, CModuleMr3 *o);
+// bike.h's MotoPlaceFrom, called with the race's module in $a2 as well
+void MotoPlaceFrom32(CobjetMotoHumain *b, CobjetMotoHumain *s, CModuleMr3 *o) asm("MotoPlaceFrom");
 void func_800536F4(CModuleMr3 *o, int i, Spr32 *s);
 void func_80053738(CModuleMr3 *o, int i);
-void func_800537FC(CModuleMr3 *o, int i, Bike32 *b);
+void func_800537FC(CModuleMr3 *o, int i, RaceEntry *b);
 int HudListHasId(void *c, int id);
 void SfxPlay(int a, int b);
 void SfxStopRace(void);
@@ -228,20 +147,20 @@ int func_8008280C(int a, int b, int c, int d);
 void func_80083618(int a, int i);
 Part32 *func_800841BC(Spr32 *s, int b, int c);
 void func_800842E8(Spr32 *s, int a, int b, int c);
-int func_800846AC(Race *r, Bike32 *b, int k, Screen *s, int i, int f);
+int func_800846AC(Race *r, RaceEntry *b, int k, Screen *s, int i, int f);
 void func_800846FC(void);
 void func_80084720(CModuleMr3 *o, Display *s);
 void func_80085C28(int *a);
 void MusicPlay(int a, int b);
 
-int func_800514F4(Bike32 *b, CModuleMr3 *o);
-int func_80051578(Bike32 *b);
-void func_800515A8(Bike32 *b, int n, CModuleMr3 *o);
-int func_80051618(Bike32 *b, CModuleMr3 *o);
-void func_80051884(Bike32 *b);
-void func_80051940(Bike32 *b, int x);
+int func_800514F4(RaceEntry *b, CModuleMr3 *o);
+int func_80051578(RaceEntry *b);
+void func_800515A8(RaceEntry *b, int n, CModuleMr3 *o);
+int func_80051618(RaceEntry *b, CModuleMr3 *o);
+void func_80051884(RaceEntry *b);
+void func_80051940(RaceEntry *b, int x);
 void func_80051A84(Seq32 *s, CModuleMr3 *o);
-void func_80051AB0(Seq32 *s, int i, int kind, int a, Bike32 *b, Body32 *c);
+void func_80051AB0(Seq32 *s, int i, int kind, int a, RaceEntry *b, CobjetMotoHumain *c);
 int func_80051AE0(Seq32 *s, CModuleMr3 *o, int i);
 int func_80051DC4(Seq32 *s, CModuleMr3 *o);
 int func_80051EA4(Seq32 *s, CModuleMr3 *o);
@@ -254,7 +173,7 @@ Spr32 *func_80053198(CModuleMr3 *o, int i);
 void func_80053250(CModuleMr3 *o, int i);
 }
 
-int func_800514F4(Bike32 *b, CModuleMr3 *o) {
+int func_800514F4(RaceEntry *b, CModuleMr3 *o) {
     int n = func_80051618(b, o);
     int r = 0;
 
@@ -272,18 +191,18 @@ int func_800514F4(Bike32 *b, CModuleMr3 *o) {
     return r;
 }
 
-int func_80051578(Bike32 *b) {
+int func_80051578(RaceEntry *b) {
     if (!b->m_55C) {
         return 0;
     }
-    return b->m_540 >= b->m_55C->m_00 - 1;
+    return b->m_540 >= b->m_55C->m_count - 1;
 }
 
-void func_800515A8(Bike32 *b, int n, CModuleMr3 *o) {
+void func_800515A8(RaceEntry *b, int n, CModuleMr3 *o) {
     Race *r = o->m_race;
 
     if (!(r->m_00 & 0xA8) && b->m_55C) {
-        r->m_1DF0 = b->m_55C->m_04[n].m_14[D_800D5F30];
+        r->m_1DF0 = b->m_55C->m_points[n].m_14[D_800D5F30];
         SfxPlay(0x45, 0x7F);
     }
 }
@@ -294,20 +213,20 @@ static inline void func_80051618_set(Vector3 *d, Vector3 *s) {
     d->vz = s->vz;
 }
 
-int func_80051618(Bike32 *b, CModuleMr3 *o) {
+int func_80051618(RaceEntry *b, CModuleMr3 *o) {
     int r;
-    Path32 *p = b->m_55C;
+    RacePath *p = b->m_55C;
     Vector3 pos;
 
     if (!p) {
         return 0;
     }
     r = 0;
-    pos = b->m_30->m_64;
-    if (b->m_540 + 1 < p->m_00) {
-        Pt32 *pt = &p->m_04[b->m_540];
-        Vector3 next = pt[1].m_00;
-        Vector3 cur = pt->m_00;
+    pos = b->m_bike->m_pos;
+    if (b->m_540 + 1 < p->m_count) {
+        RacePathPoint *pt = &p->m_points[b->m_540];
+        Vector3 next = pt[1].m_pos;
+        Vector3 cur = pt->m_pos;
         Vector3 d1, d2;
         int ok;
 
@@ -321,18 +240,19 @@ int func_80051618(Bike32 *b, CModuleMr3 *o) {
                 ok = 0;
             }
             if (ok) {
-                if ((*b->m_30->m_22C)->m_04 == 6 && b->m_540 < b->m_55C->m_00 - 2) {
+                if (b->m_bike->m_frontColl->m_face->m_surface == 6 &&
+                    b->m_540 < b->m_55C->m_count - 2) {
                     ok = 0;
                 }
                 if (ok) {
                     func_80051618_set(&b->m_548, &next);
                     r = 1;
-                    if (b->m_540 < b->m_55C->m_00 - 1) {
-                        b->m_554 = pt[1].m_0C;
+                    if (b->m_540 < b->m_55C->m_count - 1) {
+                        b->m_554 = pt[1].m_angles;
                     }
                     if (gGameTrack == 11 && b->m_540 == 3 && b->m_44 == 1 && gRace &&
                         (gRace->m_race->m_00 & 0xA8)) {
-                        b->m_554s[1] = 0;
+                        b->m_554.vy = 0;
                     }
                 }
             }
@@ -341,8 +261,8 @@ int func_80051618(Bike32 *b, CModuleMr3 *o) {
     return r;
 }
 
-void func_80051884(Bike32 *b) {
-    Body32 *s = b->m_30;
+void func_80051884(RaceEntry *b) {
+    CobjetMotoHumain *s = (CobjetMotoHumain *)b->m_bike;
 
     if (s && s->m_529 && s->m_52A && !func_80051578(b)) {
         if (s->m_530 >= 0x899 || (s->m_530 >= 0x1F5 && !s->m_10C)) {
@@ -355,7 +275,7 @@ void func_80051884(Bike32 *b) {
     }
 }
 
-void func_80051940(Bike32 *b, int x) {
+void func_80051940(RaceEntry *b, int x) {
     if (gRace->m_race->m_10->m_state == 5) {
         int on = b->m_564;
         int was = on;
@@ -393,7 +313,7 @@ void func_80051A84(Seq32 *s, CModuleMr3 *o) {
     s->m_04 = -1;
 }
 
-void func_80051AB0(Seq32 *s, int i, int kind, int a, Bike32 *b, Body32 *c) {
+void func_80051AB0(Seq32 *s, int i, int kind, int a, RaceEntry *b, CobjetMotoHumain *c) {
     Step32 *p = &s->m_00[i];
 
     p->m_00 = kind;
@@ -432,23 +352,23 @@ int func_80051AE0(Seq32 *s, CModuleMr3 *o, int i) {
             case 4:
                 if (!o->m_304 && !(o->m_race->m_00 & 0x102)) {
                     Race *rr = o->m_race;
-                    Bike32 *b = 0;
+                    RaceEntry *b = 0;
 
                     if (rr->m_1E24[0] >= 0) {
-                        b = &((Bike32 *)rr->m_entries)[rr->m_1E24[0]];
+                        b = &((RaceEntry *)rr->m_entries)[rr->m_1E24[0]];
                     }
-                    if (b->m_00b[1] == 3 && (!b->m_41 || kind == 4) && rr->m_1F58) {
-                        Body32 *nb, *old;
+                    if (b->m_flagBytes[1] == 3 && (!b->m_41 || kind == 4) && rr->m_1F58) {
+                        CobjetMotoHumain *nb, *old;
 
                         if (kind == 2) {
                             MusicPlay(14, 0);
                         }
-                        old = b->m_30;
-                        nb = (Body32 *)o->m_race->m_1F58;
+                        old = (CobjetMotoHumain *)b->m_bike;
+                        nb = (CobjetMotoHumain *)o->m_race->m_1F58;
                         p->m_0C = b;
-                        p->m_10 = b->m_30;
-                        b->m_30 = nb;
-                        b->m_00 = (b->m_00 & ~0x3E) | 4;
+                        p->m_10 = (CobjetMotoHumain *)b->m_bike;
+                        b->m_bike = nb;
+                        b->m_flags = (b->m_flags & ~0x3E) | 4;
                         nb->m_54 = b;
                         func_80067650((MotoAi *)nb, (MotoAi *)old, o);
                         p->m_04 = p->m_08;
@@ -471,12 +391,12 @@ int func_80051AE0(Seq32 *s, CModuleMr3 *o, int i) {
                 Race *rr = o->m_race;
 
                 if (!(rr->m_00 & 0xA8)) {
-                    Bike32 *b = 0;
+                    RaceEntry *b = 0;
 
                     if (rr->m_1E24[0] >= 0) {
-                        b = &((Bike32 *)rr->m_entries)[rr->m_1E24[0]];
+                        b = &((RaceEntry *)rr->m_entries)[rr->m_1E24[0]];
                     }
-                    if (b->m_00b[1] == 3) {
+                    if (b->m_flagBytes[1] == 3) {
                         r = 1;
                         ((Ent32 *)o->m_43C[0])->m_15C = 6;
                         o->m_382 = 0;
@@ -519,15 +439,15 @@ int func_80051DC4(Seq32 *s, CModuleMr3 *o) {
             break;
         case 3:
         case 4: {
-            Bike32 *b = p->m_0C;
-            Body32 *n, *old;
+            RaceEntry *b = p->m_0C;
+            CobjetMotoHumain *n, *old;
 
-            b->m_00 = (b->m_00 & ~0x3E) | 2;
+            b->m_flags = (b->m_flags & ~0x3E) | 2;
             n = p->m_10;
-            old = b->m_30;
-            b->m_30 = n;
+            old = (CobjetMotoHumain *)b->m_bike;
+            b->m_bike = n;
             n->m_54 = b;
-            MotoPlaceFrom(n, old, o);
+            MotoPlaceFrom32(n, old, o);
             break;
         }
         case 5:
@@ -722,7 +642,7 @@ int func_8005215C(CModuleMr3 *o) {
 
                         if (D_800D49F0 & 7) {
                             Race *r;
-                            Bike32 *b;
+                            RaceEntry *b;
                             int n;
 
                             func_80085258();
@@ -730,7 +650,7 @@ int func_8005215C(CModuleMr3 *o) {
                             n = sel[j];
                             r = o->m_race;
                             if (n >= 0) {
-                                b = &((Bike32 *)r->m_entries)[n];
+                                b = &((RaceEntry *)r->m_entries)[n];
                             }
                             func_80084E1C(r, (int)o->m_43C[j], b, r->m_08);
                         }
@@ -867,15 +787,15 @@ void func_80052868(CModuleMr3 *o, Display *s) {
 
         if (o->m_488[j].b0 && (p = (Pl32 *)o->m_43C[j])) {
             int i;
-            Bike32 *b = (Bike32 *)o->m_race->m_entries;
+            RaceEntry *b = (RaceEntry *)o->m_race->m_entries;
 
             for (i = 0; i < 5; b++, i++) {
-                if ((b->m_00 >> 6) & 1) {
+                if (((u32)b->m_flags >> 6) & 1) {
                     int l = 4;
                     int old;
 
-                    if (i != 1 || o->m_race->m_00 != 2 || b->m_00b[1] != 3) {
-                        int hit = FrustumContains(&o->m_49C[j], &b->m_30->m_64, 0x3000,
+                    if (i != 1 || o->m_race->m_00 != 2 || b->m_flagBytes[1] != 3) {
+                        int hit = FrustumContains(&o->m_49C[j], &b->m_bike->m_pos, 0x3000,
                                                   o->m_world->m_38, &depth);
 
                         if (hit || b->m_189) {
@@ -883,9 +803,9 @@ void func_80052868(CModuleMr3 *o, Display *s) {
                             Vector3 *f = &p->m_F8;
 
                             if (hit) {
-                                VecCopyL32(&w, &b->m_30->m_64);
+                                VecCopyL32(&w, &b->m_bike->m_pos);
                             } else {
-                                VecCopyL32(&t, &b->m_2B8);
+                                VecCopyL32(&t, (Vector3 *)b->m_crash.m_114.t);
                                 VecCopyL32(&w, &t);
                             }
                             VecSubTo(&d, &w, f);
@@ -923,7 +843,7 @@ void func_80052868(CModuleMr3 *o, Display *s) {
                             }
                             // The kind as shifts, not m_f.m_kind: GCC folds the bitfield's
                             // == 1 into andi 0x3E and a compare with 2
-                            if ((o->m_race->m_1E08 == 4 && (int)(b->m_00 << 26) >> 27 == 1) ||
+                            if ((o->m_race->m_1E08 == 4 && (int)(b->m_flags << 26) >> 27 == 1) ||
                                 b->m_189 || (n == 1 && !gGameMode)) {
                                 l = 3;
                             }
@@ -945,12 +865,12 @@ void func_80052868(CModuleMr3 *o, Display *s) {
         Ob32 *obj = 0;
         int key = -1;
         int i;
-        Bike32 *b;
+        RaceEntry *b;
 
         o->m_394 = 0;
-        b = (Bike32 *)o->m_race->m_entries;
+        b = (RaceEntry *)o->m_race->m_entries;
         for (i = 0; i < 5; b++, i++) {
-            if ((b->m_00 >> 6) & 1) {
+            if (((u32)b->m_flags >> 6) & 1) {
                 void *prev = 0;
 
                 for (j = 0; j < 2; j++) {
@@ -989,7 +909,7 @@ void func_80052868(CModuleMr3 *o, Display *s) {
                             }
                         next:
                             prev = mdl;
-                            o->m_394 += b->m_35E;
+                            o->m_394 += b->m_anim.m_drawn;
                         }
                     }
                 }
@@ -1078,17 +998,17 @@ void func_80053048(CModuleMr3 *o) {
 Spr32 *func_80053198(CModuleMr3 *o, int i) {
     Race *r = o->m_race;
     int k = o->m_470[i];
-    Bike32 *b = 0;
+    RaceEntry *b = 0;
 
     if (k >= 0) {
-        b = &((Bike32 *)r->m_entries)[k];
+        b = &((RaceEntry *)r->m_entries)[k];
     }
     if (r->m_00 & 0xA8) {
         int v;
 
-        if (b->m_00b[1] == 3) {
+        if (b->m_flagBytes[1] == 3) {
             v = 8;
-        } else if (b->m_00b[1] == 4) {
+        } else if (b->m_flagBytes[1] == 4) {
             v = 6;
         } else {
             v = r->m_1E08;
@@ -1102,7 +1022,7 @@ void func_80053250(CModuleMr3 *o, int i) {
     DisplayVtEntry *e;
     Race *r;
     int n, m;
-    Bike32 *b;
+    RaceEntry *b;
     Spr32 *sp;
     int k;
 
@@ -1122,7 +1042,7 @@ void func_80053250(CModuleMr3 *o, int i) {
     n = o->m_470[i];
     b = 0;
     if (n >= 0) {
-        b = &((Bike32 *)r->m_entries)[n];
+        b = &((RaceEntry *)r->m_entries)[n];
     }
     if (!func_800846AC(r, b, n, gScreen, i, o->m_04)) {
         return;
