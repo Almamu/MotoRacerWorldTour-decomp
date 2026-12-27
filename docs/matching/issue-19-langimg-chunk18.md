@@ -65,7 +65,7 @@ globals.
 | `func_80035904` | matches | the shape against the ground: by the points touching, turned about them (group D74b) |
 | `func_8003674C` | matches | a shape's points placed |
 | `func_80036850` | matches | a bike's channel and sound |
-| `func_80036964` | parked | the shape's flight frame: registers and spills (588 off, the frame laid out as the original's) |
+| `func_80036964` | parked | the shape's flight frame: the `else` branch's spilled copy of `sp` and two schedule differences (12 aligned, group D78) |
 | `MatRotationSV_18` | matches | a short vector passed on |
 | `ControlListStep` | matches | a menu cursor |
 
@@ -800,3 +800,58 @@ Still parked, 609 built for 609.
 - Left: `r`'s register, the aim's matrix, the `else` branch's spilled
   copy of `sp`, `&b` across `VecDivTo`, and a few schedule differences
   (`l - 10`, the `0xF33` load).
+
+## Group D78: `func_80036964` (58 to 12 aligned)
+
+Still parked, 608 built for 609 (the one missing instruction is the
+`else` branch's spilled copy of `sp`).
+
+- **The aim's `m.t`.** D77's rule (CSE folds only a pointer's offset-0
+  access to the address it knows) used the other way: `ZeroT18` stores
+  through `long *t`, set to `&m->t[0]`, then `&m->t[1]`, `&m->t[2]`, so
+  each store is an offset-0 access and folds to `0xC4($sp)`..`0xCC($sp)`.
+  `&m` then has three references fewer and takes `$s2`, after the aim's
+  `f` (`$s1`), as in the original (58 to 49). Three pointers of their own
+  (`t0`, `t1`, `t2`): 210.
+- **`r` in `$v0`.** `register int m1 asm("$3") = -1;` and `r == m1`: the
+  `-1` was local to the test's block, so local alloc gave it `$v0` before
+  global alloc saw `r`, which then got a copy in `$a0`. Pinned, `r` stays
+  in `$v0` into the `else` (`sll $a0, $v0, 2`) and the copy is gone (608
+  built). Pinning `r` to `$2` instead gets the registers but not the
+  `else`'s order (50).
+- **`n` from `pn`.** The second copy's first load is `0x148($s6)` in the
+  original, the others `0x4($s1)`, `0x8($s1)`: written out with `x =
+  o->m_148.vx` and `pn->vy`, `pn->vz` (CSE doesn't know `pn` in the hit
+  block, so `VecCopyL18(&n, pn)` read `0x0($s1)`).
+- **`&b` across `VecDivTo`.** `pb = &b` set before `VecMulTo`, passed to
+  `VecDivToV`, then `KEEP_LIVE(pb)` and `VecCopyL18(&o->m_D4, &b)`: the
+  copy reads `b` by name (all three loads `sp`-relative), `pb` stays live
+  across the call in `$s0`, and its set goes into `VecMulTo`'s delay slot
+  with the `0xF33` before the call, as the original's. `KEEP_LIVE` after
+  the copy instead: 46-52 (`&a` and `&b` swap, or a `jal` if `match.h`
+  isn't included).
+- **The speed tests.** `ABSLT18(v, k)`, a statement expression with the
+  field pinned to `$v1` and the test to `$a0` (the sign is left to the
+  allocator and takes `$v0`): all four tests take the original's
+  registers, and `m_168`'s pointer (live across them) goes from `$a0` to
+  the original's `$a1` (42 to 12). Only the test pinned: 38; only the
+  field: 26; nothing pinned: 43.
+- **The `else` branch's copy of `sp`** (still open). The original's slot
+  for it is 0xDC, after the other three spills (0xD0 `&o->m_E8`, 0xD4,
+  0xD8): reload numbers spill slots by pseudo, so the copy is a pseudo made
+  late, as gcse's PRE makes them (D39). D39's form (a second `sp =
+  &o->m_D4;` at the turn branch's top and the `else` written with
+  `&o->m_D4`) still gives `sw $s5, 0xDC($sp)` at 0x78 (609 built, 18
+  aligned), but the turn's uses get the copy and the `else` keeps `$s5`.
+  The second set in either arm of the `r == -1` test, or in the first
+  branch (`m_189 < -2`), with the `else` on `&o->m_D4`: no copy (12).
+  `__asm__("" : "+g"(sp2))` after the copy: `addu $t2, $s5` and slot 0xD0
+  (58). Final copy propagation is path-aware: the `else`'s use of the copy
+  is folded back to `sp` unless `sp` is set again on every path to it.
+- Tried for `hit = 1` in the `else` arm (the original sets it after the
+  moves of `pn` and 14, before the address): after the call, in the `do`,
+  in either argument through a comma, the address in a local first: 11-12
+  (none the original's place); without the `do`: 58-62. `l = ..; l -= 10;`:
+  no change.
+- Left: the copy of `sp`, `hit = 1`'s and `l - 10`'s places, and `m_D4.vy`'s
+  `$v1` (the original's `$v0`) at the fall.
