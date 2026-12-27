@@ -12,7 +12,7 @@ extern "C" {
 // What a particle is
 struct ParticleDef {
     short m_00;
-    short m_sprite; // 0x02: its sprite (D_800CC030's index)
+    short m_sprite; // 0x02: its sprite (gVrmTable's index)
     s8 m_blend;     // the sprite's blend mode (its tpage's bits 5-6)
     s8 m_double;    // drawn twice, the second with the next blend mode
     short m_rate;   // 0x06: how many a step, 4.12 of the strength

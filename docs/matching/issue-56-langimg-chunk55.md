@@ -180,7 +180,7 @@ Two of the functions with nine saved registers, both parked:
   is then missing, which shifts the rest (484 off counted), so it isn't
   kept. Reading `gFontFlags` again for any of the four tests, or `flags`
   unsigned or short, doesn't give the copy.
-- `D_800CC030` declared small (`[1]`) moves `FontTextWidth`'s icon index
+- `gVrmTable` declared small (`[1]`) moves `FontTextWidth`'s icon index
   before the table's address, which the original doesn't do (the count
   drops by luck); not kept.
 

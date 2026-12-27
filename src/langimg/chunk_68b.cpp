@@ -239,7 +239,6 @@ void func_80099F2C(void);
 typedef void (*Cb68)(int *v, int a, Key68b *k);
 void SceneSetPadTypeKey(Menu68 *m, int a, Cb68 cb);
 Opt68 *func_800AE8A8(void);
-extern int D_800CC030[];
 void func_80099F88(int *d);
 void func_8009A524(int *v, int a, Key68b *k);
 void func_8009A61C(Menu68 *m);
@@ -262,32 +261,32 @@ void func_80099F2C(void) {
     }
 }
 
-/* The settings, copied out of D_800CC030. */
+/* The settings, copied out of gVrmTable. */
 void func_80099F88(int *d) {
-    d[2] = D_800CC030[59];
-    d[3] = D_800CC030[59];
-    d[0] = D_800CC030[60];
-    d[1] = D_800CC030[60];
-    d[4] = D_800CC030[66];
-    d[5] = D_800CC030[65];
-    d[6] = D_800CC030[67];
-    d[7] = D_800CC030[68];
-    d[10] = D_800CC030[71];
-    d[11] = D_800CC030[72];
-    d[8] = D_800CC030[73];
-    d[9] = D_800CC030[74];
-    d[12] = D_800CC030[70];
-    d[13] = D_800CC030[69];
-    d[14] = D_800CC030[85];
-    d[15] = D_800CC030[86];
-    d[16] = D_800CC030[87];
-    d[17] = D_800CC030[88];
-    d[18] = D_800CC030[89];
-    d[19] = D_800CC030[90];
-    d[20] = D_800CC030[91];
-    d[21] = D_800CC030[92];
-    d[22] = D_800CC030[93];
-    d[23] = D_800CC030[94];
+    d[2] = (int)gVrmTable[59];
+    d[3] = (int)gVrmTable[59];
+    d[0] = (int)gVrmTable[60];
+    d[1] = (int)gVrmTable[60];
+    d[4] = (int)gVrmTable[66];
+    d[5] = (int)gVrmTable[65];
+    d[6] = (int)gVrmTable[67];
+    d[7] = (int)gVrmTable[68];
+    d[10] = (int)gVrmTable[71];
+    d[11] = (int)gVrmTable[72];
+    d[8] = (int)gVrmTable[73];
+    d[9] = (int)gVrmTable[74];
+    d[12] = (int)gVrmTable[70];
+    d[13] = (int)gVrmTable[69];
+    d[14] = (int)gVrmTable[85];
+    d[15] = (int)gVrmTable[86];
+    d[16] = (int)gVrmTable[87];
+    d[17] = (int)gVrmTable[88];
+    d[18] = (int)gVrmTable[89];
+    d[19] = (int)gVrmTable[90];
+    d[20] = (int)gVrmTable[91];
+    d[21] = (int)gVrmTable[92];
+    d[22] = (int)gVrmTable[93];
+    d[23] = (int)gVrmTable[94];
 }
 
 /* The two players' HUD, each frame. */

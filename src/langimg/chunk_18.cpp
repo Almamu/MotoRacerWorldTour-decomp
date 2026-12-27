@@ -2079,9 +2079,8 @@ void SceneSetLayer(Scene *s, int mode, SceneLayerSet *p) {
 }
 // and item in each other's registers.
 extern "C" {
-extern int gSceneKeyTaken[2]; // by player: its press or back key handled this frame
-extern int D_800CBCA8;        // the light's position (three words, to 0x800CBCB0)
-extern int D_800CC030[];
+extern int gSceneKeyTaken[2];     // by player: its press or back key handled this frame
+extern int D_800CBCA8;            // the light's position (three words, to 0x800CBCB0)
 extern char gLightMotionName[];   // "LightMotion"
 extern char gHookCloseFormat[];   // "%sCLOSE"
 extern s8 gEmptyName[];           // ""
@@ -2190,7 +2189,7 @@ void SceneFrame(Scene *s) {
             int i = s->m_light;
 
             D_800CBCA0 = i;
-            D_800CBCA4 = D_800CC030[i];
+            D_800CBCA4 = (int)gVrmTable[i];
         }
         p = e->m_pos;
         VecCopyL21((Vector3 *)&D_800CBCA8, &p);

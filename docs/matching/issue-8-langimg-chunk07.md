@@ -136,7 +136,7 @@ declarations into plain C (classes become incomplete structs).
 The particles drawn as sprites (`POLY_FT4`, 9 words), or as lines
 (`ParticlesDrawStreaks`) when `m_4B08` is set. Per particle: its position
 through the camera (`rtps`, with DQA the particle's `m_58` and DQB 0,
-so IR0 is a size scale by depth), its sprite's words (`D_800CC030[m_28]`,
+so IR0 is a size scale by depth), its sprite's words (`gVrmTable[m_28]`,
 read again only when the sprite changes) with the definition's blend
 mode (`m_04 << 21`, the tpage's bits 5-6), its colour depth-cued
 (`dpcs`) from the definition's colour (0x34) towards its far colour
@@ -249,7 +249,7 @@ registers being renamed throughout):
   each (`addiu $v0, $t8, -0x6`) and no `(len - 6) * 4` hoisted out of
   the loop. 244 aligned: with one fewer spilled value the frame is 8
   bytes short (0x50) and `cz` keeps a register the original spills.
-- **The sprite table in a local** (`u8 **spr = D_800CC030;` before the
+- **The sprite table in a local** (`u8 **spr = gVrmTable;` before the
   loop): the original's `lui`/`addiu $s4` of the table at the sprite
   change is a spilled pseudo rematerialised by reload, not an address
   folded into the `lw`. With it the draft has the original's 313

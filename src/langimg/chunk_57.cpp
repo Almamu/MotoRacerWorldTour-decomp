@@ -13,6 +13,7 @@
 #include "langimg/ui.h"
 #include "gte.h"
 #include "langimg/vecmath.h"
+#include "langimg/loading.h"
 
 /* The dashboard and the map (docs/source_files.md): one original file, the old chunk_57 and
  * chunk_58's head, up to func_800869E4, its static initializer. Its data: its strings, then the
@@ -98,9 +99,7 @@ struct Gauge57 {
 extern int D_800CBD30[1]; // six settings words (declared with one, so reached through $gp)
 extern int D_800D49A4;
 extern Msg57 D_800C73F8[];
-extern int D_800CC078[];
 extern char D_800D4798;
-extern u8 *D_800CC030[]; // the textures, by id
 extern u8 *D_800CBD5C;
 // As an array element (func_8008388C): its load then stays before the
 // stores into the HUD, as the original's (a scalar's moves past them).
@@ -145,7 +144,6 @@ int func_80083E78(Hud57 *h, int i);
 char *Mr3Text(CModuleMr3 *g, int i);
 char *strcpy(char *d, const char *s);
 }
-extern u8 *D_800CC0A4[]; // the stars' image (an array: its address loaded split)
 
 // A name shown on its own line: its font, place, width and image
 struct Label57 {
@@ -206,7 +204,7 @@ void func_800831BC(Txt57 *t, int i, int k, Box57 *w, int flags) {
         int sw; // the text's width, the call's result in its own variable
 
         if (k != -1) {
-            tex = D_800CC030[k];
+            tex = (u8 *)gVrmTable[k];
         }
         sw = FontTextWidth((Font *)D_800CBD58, "1  00 : 00");
         tw = 0;
@@ -419,14 +417,14 @@ void func_8008386C(Txt57 *t, int i) {
  * short narrows to lhu), and the plain stores keep the original's copies of
  * the row (group D100). */
 void func_8008388C(Hud57 *h, int i, int k, volatile Box57 *w, int flags, int c) {
-    u8 *f = D_800CC030[29];
+    u8 *f = (u8 *)gVrmTable[29];
     u8 *d = D_800CBD5Ca[0];
     u8 *t;
     int fh, tw, th, y;
 
     tw = 0;
     th = 0;
-    h->m_84[i] = (int)D_800CC030[k];
+    h->m_84[i] = (int)gVrmTable[k];
     h->m_00[i] = 1;
     h->m_02[i] = c;
     fh = f[4] - f[0] + 2;
@@ -651,7 +649,7 @@ int func_80083E78(Hud57 *h, int i) {
         }
         x = h->m_18[i];
         y = h->m_1C[i];
-        img = D_800CC0A4[0];
+        img = (u8 *)gVrmTable[29];
         n = h->m_24[i] * 5 >> 12;
         step = img[4] - img[0] + 3;
         for (k = 0; k < 5; k++) {
@@ -1182,7 +1180,7 @@ void func_80084D58(void) {
         int h[2];
 
         gFontFlags = 0x110;
-        font = D_800CC078[0];
+        font = (int)gVrmTable[18];
         if (gFontColour != 0xFFFF) {
             gFontColour = 0xFFFF;
             FontSetColour();
@@ -1357,17 +1355,6 @@ extern "C" void func_80084E1C(Field57 *f, int a, Rider57 *me, int s) {
 /* Was chunk_58's head: the map, its markers, the start's lights
  * (docs/matching/issue-59-langimg-chunk58.md) */
 
-// The game's settings (chunk_23's Config)
-struct Cfg58 {
-    u8 m_00[0x84];
-    int m_84;
-    int m_88;
-    u8 m_8C[0x1F0];
-    int m_27C;
-    int m_280;
-    int m_284;
-};
-
 // The start's lights (0x34 bytes): their centre, corner and size, the
 // lamps' kinds and levels, the step, its progress, start and length
 struct Set58 {
@@ -1392,7 +1379,6 @@ struct Ent58 {
     u8 m_04[0xC];
 };
 
-extern Cfg58 D_800CC030_58 asm("D_800CC030");
 // The steps' lengths (12), declared with one so they're reached through $gp.
 // An array: func_80085888's read may alias its stores into c and stays
 // between them, as the original's (a scalar's moves above them).
@@ -1687,9 +1673,9 @@ Mark58 *func_80085284(Mark58 *m, View58 *c, Body58b **bodies, int s) {
 /* The lamps cleared: their three images, the size, the first step. */
 void func_80085888(Set58 *c, int b) {
     memset(c, 0, sizeof(Set58));
-    c->m_0C = D_800CC030_58.m_27C;
-    c->m_10 = D_800CC030_58.m_280;
-    c->m_14 = D_800CC030_58.m_284;
+    c->m_0C = (int)gVrmTable[159];
+    c->m_10 = (int)gVrmTable[160];
+    c->m_14 = (int)gVrmTable[161];
     c->m_08 = 150;
     c->m_0A = 50;
     c->m_30 = D_800C8BAC[0];

@@ -18,6 +18,7 @@
 #include "langimg/race.h"
 #include "langimg/particle.h"
 #include "langimg/timer.h"
+#include "langimg/loading.h"
 
 /* One file of the original (docs/source_files.md): the texts, the sequences,
  * the dashboard, the collisions, the track and the frustum, from
@@ -558,7 +559,6 @@ extern u8 D_800C885D;  // its brightness
 extern int D_800C8860; // its colour
 extern int D_800CBD58; // the font
 extern "C" int sprintf(char *buf, const char *fmt, ...);
-extern u8 *D_800CC030[];        // the textures, by id
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 
 struct Hist04 {
@@ -896,7 +896,7 @@ void DashboardDrawNeedle(Dashboard *r) {
 /* Draws a texture as a sprite, its width filled to fill (4.12), then the
  * draw mode for abr (-1: opaque) and back. */
 void DashboardDrawSprite(Dashboard *r, int id, int x, int y, int abr, int fill, int color) {
-    u8 *t = D_800CC030[id];
+    u8 *t = (u8 *)gVrmTable[id];
     u_long *p;
     u_long *ot;
     int w;

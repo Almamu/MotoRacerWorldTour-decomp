@@ -11,6 +11,7 @@
 #include "match.h"
 #include "langimg/cobjet.h"
 #include "langimg/skidmark.h"
+#include "langimg/loading.h"
 
 /* The particles' and skid marks' file (docs/source_files.md), GCC 2.91.66, -G8, split
  * addresses, -fmove-all-movables: from chunk_06's ParticlesReset to PosFromVec_07, its
@@ -663,12 +664,11 @@ void PosFromVec_07(SVECTOR *out, Vector3 *in); // this chunk's copy of anim.h's 
  * below each give one of the original's registers or orders; each comment names its
  * group. The particles have the original's $fp, cz and n are spilled and len and the OT
  * have $t8/$t9 as there. */
-extern "C" u8 *D_800CC030[]; // the sprites: uv0 and clut, uv1 and tpage, uv2, uv3
 
 #define GTE_DPCS() __asm__ volatile("nop\n\tnop\n\t.word 0x4A780010")
 
 /* The particles drawn as sprites (POLY_FT4, 9 words), through the camera:
- * the particle's sprite (D_800CC030, by m_sprite), sized by the depth cue
+ * the particle's sprite (gVrmTable, by m_sprite), sized by the depth cue
  * (m_scale, IR0 after rtps) and its two ramps, coloured by depth
  * cueing its colour towards its far colour by its age. Drawn twice for
  * the particles that ask for it, the second with the next blend mode.
@@ -742,7 +742,7 @@ void ParticlesDraw(Particles *ps) {
     // the barrier after the loop) keeps it after i in global alloc's order, so i takes $s3
     // and the sprite's words $s5-$s7 as in the original (groups D70, D98 and D103).
     n = 0;
-    spr = D_800CC030;
+    spr = (u8 **)gVrmTable;
     last = 0;
     for (; i != 0; e++, i--) {
         ParticleDef *d;
@@ -1502,7 +1502,7 @@ void SkidMarksCull(SkidMarks *p, u8 *seen) {
  * spill slots in the same places (0 to 0x28: the camera's position, len, the OT, the sprite's
  * three words, the two restart pointers, the z field's pointer) and its first 95 instructions
  * exactly, the $s6 spill register included, once built with split addresses: the original
- * splits D_800CC0E8's %hi and %lo into two registers, while SkidMarksCull before it needs
+ * splits gVrmTable[46]'s %hi and %lo into two registers, while SkidMarksCull before it needs
  * chunk_07's unsplit addresses, hence this chunk of its own (group D22b). 190 aligned as D22
  * left it; next read before its test (next's own register, $t2, as the original) 187; a greedy
  * sweep's do { } while (0)s, a split and swaps 110 (they move loop weights, not the original's
@@ -1532,7 +1532,6 @@ struct SkidSprite {
     u16 m_08;
     u16 m_0A;
 };
-extern "C" SkidSprite *D_800CC0E8[];
 // The pool and the count of quads SkidMarksDrawSeen leaves after it
 struct SkidMarksDrawn {
     SkidMarks m;
@@ -1590,7 +1589,7 @@ void SkidMarksDrawSeen(SkidMarks *p, u8 *seen_) {
         GTE_SET_ZSF(k / ((lens->m_14 << 12) + h), k / (lens->m_14 << 13));
     }
     code = 0x2E202020;
-    spr = D_800CC0E8[0];
+    spr = (SkidSprite *)gVrmTable[46];
     s = &p->m_marks[200];
     ot = gOt;
     seen += 200;

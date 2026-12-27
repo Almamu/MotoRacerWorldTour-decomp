@@ -16,6 +16,7 @@
 #include "langimg/camera.h"
 #include "langimg/frame.h"
 #include "langimg/picture.h"
+#include "langimg/loading.h"
 
 // gPacketNext as this part reads it (with lui: by a second name, not one of the
 // small globals; the ordering tables' code further on reads it with $gp)
@@ -28,17 +29,6 @@ SECOND_NAME("gPacketNext_far", "gPacketNext");
  * (the old chunk_59) and the ordering tables (chunk_60's head, to OtBufferDelete). Its data: the
  * texts in the language played, the languages' names, the packets' buffer, and the ordering
  * tables' two vtables, which end it. */
-
-// The game's settings (chunk_23's Config)
-struct Cfg58 {
-    u8 m_00[0x84];
-    int m_84;
-    int m_88;
-    u8 m_8C[0x1F0];
-    int m_27C;
-    int m_280;
-    int m_284;
-};
 
 // An image on the map: its texture page coordinates, its CLUT and page
 struct Img58 {
@@ -64,8 +54,6 @@ struct Pt58 {
     int m_28;
 };
 
-extern Cfg58 D_800CC030;
-
 extern "C" {
 void func_80086A50(Pt58 *c, int a, int b);
 }
@@ -77,8 +65,8 @@ char *TextsGet(Texts *t, int id) {
 void func_80086A50(Pt58 *c, int a, int b) {
     c->m_00 = a;
     c->m_02 = b;
-    c->m_24 = D_800CC030.m_84;
-    c->m_28 = D_800CC030.m_88;
+    c->m_24 = (int)gVrmTable[33];
+    c->m_28 = (int)gVrmTable[34];
 }
 
 extern "C" {

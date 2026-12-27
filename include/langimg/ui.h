@@ -80,7 +80,7 @@ void UiListResolve(struct UiList *l);
 // A model's face (backdrop.h): its texture page set from its slot
 struct BackdropFace;
 void FaceSetTexturePage(struct BackdropFace *f);
-// The texture slots' textures (D_800CC030's ids), declared as the first
+// The texture slots' textures (gVrmTable's ids), declared as the first
 // entry: FaceSetTexturePage reads it by bytes from there
 extern int gFaceTextures;
 

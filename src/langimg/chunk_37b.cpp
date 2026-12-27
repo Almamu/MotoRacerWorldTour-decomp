@@ -18,6 +18,7 @@
 #include "mulshift.h"
 #include "langimg/vtable.h"
 #include "langimg/replay.h"
+#include "langimg/loading.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses: the race module's start-up,
  * chunk_37's tail and chunk_38's head (docs/source_files.md; docs/matching/issue-38-langimg-chunk37.md,
@@ -73,7 +74,6 @@ extern int D_800C6AB0[];                   // "n_motoX"
 extern int D_800CB400;                     // a table of ints, declared small
 extern int D_800CBD58[];                   // the fonts
 extern int D_800CBD58_s asm("D_800CBD58"); // the same, small to cc1: one la
-extern u8 *D_800CC088[];
 extern int D_800D49A4;
 extern int gGameMode;
 extern int gTexts;
@@ -412,7 +412,7 @@ int Mr3RaceInit(CModuleMr3 *o) {
 // The race display's layout (groups D3b, D10). The two non-split arms' z and x stores (vz = 0,
 // vx = innerW / 2) after their if/else, once, so the 0x54 arm keeps its m_3B0 store last and jumps
 // to the shared z, and the 0x64 arm and the plain one end in the same y store, which jump2
-// cross-jumps; the plain arm stores its text height before its y and pad. D_800CC088 read as a
+// cross-jumps; the plain arm stores its text height before its y and pad. gVrmTable[22] read as a
 // table's first entry: its address is computed, split into %hi and %lo, and the %hi gets a
 // register of its own as in the original. The fonts through their small alias: cc1 doesn't split
 // a small symbol's address, so it stays one la, which sched2 places after the m_3DC reload (split,
@@ -424,7 +424,7 @@ void Mr3PlacesLayout(CModuleMr3 *o) {
     int i, s;
     Screen *t =
         ScreenListGet(&DisplayTableGetDisplay(&gDisplayTable, o->m_display)->m_screens, o->m_C4[0]);
-    u8 *g = D_800CC088[0];
+    u8 *g = (u8 *)gVrmTable[22];
 
     o->m_3B0 = 0x800000;
     if (gGameMode == 4 || gGameMode == 2 || !gGameMode) {

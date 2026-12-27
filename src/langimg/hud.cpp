@@ -13,6 +13,7 @@
 #include "langimg/vtable.h"
 #include "langimg/cobjet.h"
 #include "langimg/ui.h"
+#include "langimg/loading.h"
 
 /* The game's code built with GCC 2.91.66: the HUD, its items, texts, sprites and feed. One
  * original file (docs/source_files.md): the old chunk_44c and chunk_45 up to HudStaticInit, its
@@ -28,7 +29,6 @@ void *__builtin_vec_new(unsigned int n);
 
 extern u8 D_800C885C, D_800C885D;
 extern int D_800C8860;
-extern int D_800CC030[];
 int func_80077BE4(int a, int b, int c, int d);
 
 void GteSetViewMatrix(void *m, int scale);
@@ -181,7 +181,7 @@ void HudTextReset(HudText *o) {
  * font picked by the value at 0x4A; 0 without a font. */
 int HudTextDrawAt(HudText *o, int a, short *h) {
     int r = 0;
-    int font = D_800CC030[o->m_font];
+    int font = (int)gVrmTable[o->m_font];
 
     if (font) {
         r = 1;
@@ -329,7 +329,7 @@ int HudSpriteDraw(HudSprite *o, int a) {
         D_800C885C = o->m_40;
         D_800C885D = o->m_42;
         D_800C8860 = o->m_colour;
-        r = func_80077BE4(D_800CC030[o->m_image], o->m_align, o->m_sx, o->m_sy);
+        r = func_80077BE4((int)gVrmTable[o->m_image], o->m_align, o->m_sx, o->m_sy);
         if (!r) {
             HUD_VCALLV(o, 5);
         }
@@ -829,7 +829,7 @@ int HudFeedAdd(HudFeed *o, char *a, int b, int c, int d, int e, int f, int g) {
             }
             HudItemMoveTo(s->m_item, x, s->m_item->m_y, 0, (short)f);
             p->m_10 =
-                FontTextWidth((Font *)D_800CC030[p->m_item->m_font], (char *)p->m_item->m_text);
+                FontTextWidth((Font *)gVrmTable[p->m_item->m_font], (char *)p->m_item->m_text);
             o->m_nextX = 0;
             if (p) {
                 o->m_nextX = p->m_x + p->m_10 + 10;

@@ -15,6 +15,7 @@
 #include "mulshift.h"
 #include "langimg/race.h"
 #include "langimg/vtable.h"
+#include "langimg/loading.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-39-langimg-chunk38.md). */
@@ -2839,7 +2840,6 @@ struct Spr40 {
 extern "C" {
 extern MATRIX *D_800CBCB4; // its matrix, stored directly
 extern int gReplayPathPlayed;
-extern int D_800CC2A8[]; // the clut, read as an array
 int ReplayPathHasFrames(int *t);
 void EnvMapSetMatrix(Spr40 *s);
 void BikeDraw(CModuleMr3 *p, int x, RaceEntry *b, MATRIX *eye, int noAnim, int mode, int draw);
@@ -2990,7 +2990,7 @@ void BikeDraw(CModuleMr3 *p, int x, RaceEntry *b, MATRIX *eye, int noAnim, int m
                 do {
                     do {
                         a->m_color = Colour40(p, b);
-                        v = D_800CC2A8[0];
+                        v = (int)gVrmTable[158];
                     } while (0);
                 } while (0);
                 D_800CBCA0 = 0x9E;
