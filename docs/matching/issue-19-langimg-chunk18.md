@@ -671,3 +671,32 @@ Still parked, 914 built for 914.
   each use and keeps `rc` (0x130) in `$s0`, `dv` (0x120) in `$s1`; the
   inline's `c` parameter is kept in a register instead. Case 1 the same
   way: 82.
+
+## Group D74: `func_80036964` (99 to 67 aligned)
+
+Still parked, now 609 built for 609.
+
+- **sp+0x20 from the fall to the aim.** `Fall18(o, sp, &p20)` sets
+  `*pb = &b` and passes `*pb` to both its calls: the caller's pointer
+  (D65: a pointer of the inline's own gets integrate's constant), so
+  sp+0x20 is one pseudo in `$s3` from the fall's first call, and the
+  aim's `p20 = &e` (the same slot) keeps it (CSE): 96, 611 built. With
+  the aim's `pe = &e` left as it was: the same.
+- **m_114's translation through its matrix.** The original stores the
+  aim's and the end's translation as `0x14($s4)`.. off `&o->m_114` (kept
+  in `$s4` for the aim's `Apply18`); `VecCopyL18((Vector3 *)o->m_114.t,
+  ..)` made `m_114.t` a pointer of its own, spilled at 0xD8 and reloaded.
+  `SetT18(&o->m_114, v)` (three loads, then three field stores through
+  the matrix) at both: 67, 609 built. Written in the aim with a
+  `MATRIX *mt` and stores of `pe->vx`..: 82; with the loads first: 73.
+- Tried: `Vector3 *pn = &o->m_148` before the collision test (the
+  original sets `&o->m_148` in the `bne`'s delay slot, common to both
+  arms): 84.
+- **The `else` branch's copy of `sp`.** `-da` shows `sp2` is gone after
+  CSE (cse follows the jumps into the `else` and replaces it by `sp`), so
+  nothing later (GCSE's copy propagation, global alloc) sees it. A second
+  `sp2 = sp` (at the top, at the `hit` block's start, in the `else`), a
+  dead `sp2 = 0` or `sp = 0` at the end: all 67, no change. Left: that
+  copy (the original stores it at 0x78, in the first branch's delay
+  slot, where ours has the fall's `addiu $s3, $sp, 0x20`) and a few
+  schedule differences in the collision and hit blocks.

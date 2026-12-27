@@ -4325,6 +4325,14 @@ the `addiu` stays.
   with `MATRIX *m = &o->m_60` for the translation's copies as field
   stores through `m` (the original's `0x14($s5)`); with the default case's
   pivot split (alone 215: `o`'s register moved), 105 to 75 aligned.
+  The same for a matrix's translation: copied in with `VecCopyL18((Vector3
+  *)m->t, v)` the `t` address is a pointer of its own (spilled and
+  reloaded in chunk_18's `func_80036964`); an inline storing the three
+  fields through the matrix (`SetT18(&o->m_114, v)`) keeps `0x14($s4)`..
+  off the matrix's address, as the original's (group D74, 96 to 67). And
+  a pointer to an inline's local kept in a register across its calls is
+  the caller's, set through a `Vector3 **` (`*pb = &b;`, then `*pb` at
+  each use): the inline's own pointer gets integrate's constant.
 - **An inline's parameters take its frame when one is a struct.** With a
   by-value `MATRIX` among its parameters, all of an inline's parameters
   are laid out in its frame as their incoming argument words, pointers
