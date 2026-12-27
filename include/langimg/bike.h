@@ -40,26 +40,26 @@ struct CobjetMotoHumain : MotoBase {
     int m_rearGroundY;
     Vector3 m_frontNormal;
     Vector3 m_rearNormal;
-    MATRIX m_mat; // its rotation and position
-    short m_28C;
+    MATRIX m_mat;       // its rotation and position
+    short m_driveShare; // the drive's share left after MotoLimitDrive's cut (4.12)
     short m_clutchIn;
-    int m_dt;        // the frame's length in s (4.12)
-    int m_dt2;       // and twice it
-    short m_frameMs; // in ms
-    short m_29A;
-    int m_speed;        // its speed
-    Vector3 m_velocity; // (1/32 units; m_11C is it in units)
-    Vector3 m_2AC;
-    int m_2B8;
-    short m_engineSpeed; // the engine speed
-    short m_2BE;
+    int m_dt;                // the frame's length in s (4.12)
+    int m_dt2;               // and twice it
+    short m_frameMs;         // in ms
+    short m_looseGroundTime; // ms on loose ground (m_offRoad & 2), 0-300: the grip's blend
+    int m_speed;             // its speed
+    Vector3 m_velocity;      // (1/32 units; m_11C is it in units)
+    Vector3 m_lastVelocity;  // m_velocity in the last step (m_accel from the change)
+    int m_gearTopSpeed;      // the wheel speed at full revs in the gear, at most m_topSpeed
+    short m_engineSpeed;     // the engine speed
+    short m_clutchRevs;      // the engine speed the clutch slips from (m_clutchIn by it)
     int m_drive;
     int m_tractionLimit;
-    int m_shift;  // gears to change by
-    int m_clutch; // the gearbox's state
-    int m_2D0;
-    int m_2D4;
-    int m_2D8;
+    int m_shift;           // gears to change by
+    int m_clutch;          // the gearbox's state
+    int m_sinceShift;      // ms since a gear change began
+    int m_sinceUpshift;    // ms since the last upshift (the automatic box downshifts after 1 s)
+    int m_sinceShiftPress; // ms since the last shift button (the manual box: over 50 ms)
     s8 m_lastThrottleHeld; // m_throttleHeld, m_braking and m_boost in the last frame
     s8 m_lastBraking;
     s8 m_2DE;
@@ -68,21 +68,21 @@ struct CobjetMotoHumain : MotoBase {
     s8 m_lastBoost;
     s8 m_2E2;
     u8 m_2E3;
-    int m_heat;       // the engine's heat, 0x333-0x1000, up with the boost and the revs (the
-                      // dashboard's bar, chunk_57)
-    int m_overheated; // from 0x1000 until under 0xCCC: the torque / 8, the boost off, the alarm
-    int m_2EC;
-    int m_torqueBoost;      // the torque's factor (4.12): 2 with the boost, less at speed
-    Vector3 m_force;        // the force on it
-    Vector3 m_drag;         // x across, z along
+    int m_heat;         // the engine's heat, 0x333-0x1000, up with the boost and the revs (the
+                        // dashboard's bar, chunk_57)
+    int m_overheated;   // from 0x1000 until under 0xCCC: the torque / 8, the boost off, the alarm
+    int m_throttleTime; // ms the throttle has been held
+    int m_torqueBoost;  // the torque's factor (4.12): 2 with the boost, less at speed
+    Vector3 m_force;    // the force on it
+    Vector3 m_drag;     // x across, z along
     Vector3 m_pitchTorque;  // x: the torque on its pitch (springs, weight, acceleration)
     Vector3 m_pitchDamping; // x: the springs' damping's
     int m_fwdSpeedValid;
     int m_fwdSpeed;
-    int m_32C;
+    int m_groundLoad;  // its weight on the ground (MotoGroundForce; the grip's drag)
     Vector3 m_heading; // its heading
-    Vector3 m_33C;
-    Vector3 m_348;
+    Vector3 m_forward; // its forward axis (2.26): m_heading, or its angles' z
+    Vector3 m_up;      // and its up axis
     Vector3 m_354;
     Vector3 m_moveDir;
     Vector3 m_step;
@@ -90,27 +90,27 @@ struct CobjetMotoHumain : MotoBase {
     int m_yaw; // its heading's angle (radians, 16 fraction bits; m_ry from it)
     int m_lastYaw;
     int m_lean;
-    int m_3A0;
-    s8 m_3A4;
+    int m_lastLean; // m_lean in the last frame
+    s8 m_airBraked; // braked in the air: a landing soon after loses speed
     s8 m_3A5;
     u8 m_pad3A6[0x2];
     int m_3A8;
     int m_yawStep; // this frame's turn (MotoTurnMove turns a slow bike's move by it)
     int m_pitch;
-    int m_3B4;
-    Vector3 m_3B8;
-    Vector3 m_3C4;
-    Vector3 m_3D0;
+    int m_lastPitch;          // m_pitch in the last frame
+    Vector3 m_groundNormal;   // the ground's normal under the higher wheel
+    Vector3 m_lastFrontWheel; // the wheels before this frame's move
+    Vector3 m_lastRearWheel;
     Vector3 m_3DC;
     Vector3 m_3E8;
     u8 m_3F4;
-    u8 m_3F5;
+    u8 m_crashed; // set by MotoCrash, cleared when put back
     s8 m_automatic;
-    s8 m_3F7;
+    s8 m_steerHeld; // a steering button held
     short m_throttleRamp;
-    short m_gear; // the gear
-    int m_3FC;
-    int m_pitchRate; // with 0x404 and 0x408, zeroed as a vector
+    short m_gear;     // the gear
+    int m_steerEased; // m_steerAngle eased (m_barAngle from it)
+    int m_pitchRate;  // with 0x404 and 0x408, zeroed as a vector
     int m_404;
     int m_408;
     s8 m_40C;
@@ -119,70 +119,70 @@ struct CobjetMotoHumain : MotoBase {
     s8 m_40F;
     s8 m_410;
     s8 m_411;
-    s8 m_412;
+    s8 m_leanStepHeld; // the steering held since m_cheatLean's last step
     u8 m_pad413[0x1];
-    s8 m_414;
+    s8 m_shiftHeld; // a shift button held since m_41C's last toggle
     s8 m_415;
-    u8 m_416;
+    u8 m_sideSlopeOn; // m_sideSlope pushed the front this frame
     u8 m_417;
-    int m_418;
+    int m_cheatLean; // the lean stepped by the steering (cheat 8, slow)
     int m_41C;
     int m_420;
-    int m_424;
+    int m_sideSlope; // the ground's slope across the front wheel's move, past its limit
     short m_throttle;
     short m_landingLoss; // the speed a landing takes (4.12; below 0 it gains; MotoShowLandingSpeed)
     int m_brakeTime;
-    int m_airTime;    // ms in the air
-    int m_groundTime; // ms since it landed
-    int m_438;
-    s8 m_inAir;    // in the air, until both wheels land
-    s8 m_airPitch; // the pitch left to follow the flight (MotoAirPitch)
-    short m_43E;
-    int m_slide; // its turned velocity across the heading (MotoTurn)
+    int m_airTime;       // ms in the air
+    int m_groundTime;    // ms since it landed
+    int m_touchdownTime; // ms since the first wheel touched down, while m_inAir
+    s8 m_inAir;          // in the air, until both wheels land
+    s8 m_airPitch;       // the pitch left to follow the flight (MotoAirPitch)
+    short m_slipstream;  // the slipstream's build-up (0-0x1000; MotoSlipstream, less air drag)
+    int m_slide;         // its turned velocity across the heading (MotoTurn)
     int m_444;
     int m_448;
     int m_44C;
     int m_450;
-    int m_454;
+    int m_drifting; // m_drift's target is up (off road, a spin, a slide, ...)
     int m_458;
     Vector3 m_turnDir; // where the steering turns the velocity (MotoTurn)
     int m_steerRate;
     int m_steer;
     int m_moveScale; // the frame's move scaled by it (MotoMove), 0x1000 whole
     int m_474;
-    int m_478;
-    int m_47C;
-    int m_480;
-    int m_484;
-    int m_488;
-    s8 m_48C;    // a state
-    s8 m_48D;    // the last one
-    short m_48E; // the frames in it
-    int m_490;
+    int m_randomDrift;      // a random drift above the top speed (a motor with m_20 & 4)
+    int m_randomDriftTimer; // ms until m_randomDrift is drawn again
+    int m_offRoadTime;      // ms off the road (m_offRoad & 3): a drift past 0x97
+    int m_offWheelsTime;    // ms not on both wheels
+    int m_dragScale;        // m_drag.vx's scale (MotoTurn)
+    s8 m_leanState;     // MotoLeanStep (a motor with m_20 & 1): 0, 1 kicked out, 2 back, 3 off road
+    s8 m_lastLeanState; // the last one
+    short m_leanStateFrames; // the frames in it
+    int m_leanStateTime;     // ms in it
     int m_494;
-    int m_498;
-    Ease m_49C;
-    Ease m_4B8;
-    int m_4D4;
-    u8 m_4D8;
-    s8 m_4D9;
-    u8 m_4DA;
+    int m_leanKick; // the lean added at full m_leanKickEase
+    Ease m_leanKickEase;
+    Ease m_drift;         // the drift: MotoTurn slides along m_turnDir by it (MotoDrift)
+    int m_boostSlideTime; // ms in m_boostSlide
+    u8 m_boostSlide;      // the boost held leaned at speed
+    s8 m_brakeSlide;      // a braking slide, until the velocity lines up with the heading
+    u8 m_highside;        // a slide ended at speed: thrown to the side over 11 frames, then a fall
     u8 m_4DB;
-    int m_4DC;
+    int m_sidewaysTime; // ms at speed with the velocity well off the heading (a fall past it)
     Ease m_wobble;
     int m_wobbleTime;
-    int m_tyreGrip; // -0x1000 to 0x1000, by the tyres and the time (MotoTyreWear)
-    int m_tyreTime; // ms ridden faster than 3 m/s
-    int m_508;
-    int m_50C;
-    int m_510;
-    int m_514;
-    int m_518;
-    Vector3 m_51C;
+    int m_tyreGrip;        // -0x1000 to 0x1000, by the tyres and the time (MotoTyreWear)
+    int m_tyreTime;        // ms ridden faster than 3 m/s
+    int m_takeoffPitch;    // m_lastPitch at the take-off
+    int m_takeoffSlope;    // the velocity's slope at the take-off
+    int m_landingJolt;     // a hard landing's loss, twice: shakes the wobble for 600 ms
+    int m_landingBoost;    // a landing's gain, twice
+    int m_highsideFrame;   // the frame in m_highside (0-10)
+    Vector3 m_highsideDir; // the side it's thrown to
     s8 m_528;
     s8 m_529;
     s8 m_52A;
-    s8 m_52B;
+    s8 m_inSlipstream; // behind another bike (MotoSlipstream; chunk_35 clears it each frame)
     s8 m_52C
         [4]; // 0x52C/0x52D: a fall on the front/back wheel's landing; 0x52E/0x52F: held at a wall
     int m_530;
@@ -301,7 +301,7 @@ int MotoWobble(CobjetMotoHumain *b);
 void MotoSteerAnalog(CobjetMotoHumain *b, int x, int f);
 void MotoSteerDigital(CobjetMotoHumain *b, int x, int f);
 void MotoTurn(CobjetMotoHumain *b);
-int MotoEngineSoundRange(CobjetMotoHumain *b);
+int MotoDrift(CobjetMotoHumain *b);
 void MotoTyreWear(CobjetMotoHumain *b);
 void MotoPlaceAt(CobjetMotoHumain *b, Vector3 *p, SVECTOR *r);
 int MotoShouldShiftUp(CobjetMotoHumain *b);

@@ -178,7 +178,7 @@ void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag) {
     int lean = in->m_rx;
     int rot = (in->m_154 << 12) / 25736;
     int steer = in->m_rz;
-    int air;
+    int slide;
     int on;
     int x, x2, x3, x3b, x4, x5, x6, x7, y7, x8, x9, x10;
     int y3, y4, y10;
@@ -200,14 +200,14 @@ void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag) {
     void *b, *c;
     unsigned hold;
 
-    air = 0;
+    slide = 0;
     if (!flag && in->m_59) {
-        air = in->m_4D9 != 0;
+        slide = in->m_brakeSlide != 0;
     }
     on = 0;
     if (flag) {
         on = in->m_14C != 0;
-    } else if (air) {
+    } else if (slide) {
         on = 1;
     }
     if (!on || abs(steer) < 0x80) {

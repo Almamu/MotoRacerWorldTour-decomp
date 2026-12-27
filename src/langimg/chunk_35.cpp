@@ -418,7 +418,7 @@ void func_80058070(CModuleMr3 *o) {
         if (((u32)b->m_flags >> 6) & 1) {
             func_800627B8(b);
             if (b->m_bike->m_59) {
-                ((CobjetMotoHumain *)b->m_bike)->m_52B = 0;
+                ((CobjetMotoHumain *)b->m_bike)->m_inSlipstream = 0;
             }
         }
     }

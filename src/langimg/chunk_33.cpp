@@ -248,7 +248,7 @@ void func_800539DC(CModuleMr3 *o, int i) {
         b = &r->m_entries[k];
     }
     if (b && (int)(b->m_flags << 26) >> 27 == 1) {
-        int v = ((CobjetMotoHumain *)b->m_bike)->m_43E;
+        int v = ((CobjetMotoHumain *)b->m_bike)->m_slipstream;
         if (v > 0x1000) {
             v = 0x1000;
         }

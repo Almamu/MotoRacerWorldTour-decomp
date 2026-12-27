@@ -55,7 +55,7 @@ globals.
 
 ## Large functions pass
 
-- `MotoEngineSoundRange` (539 instructions, the engine sound channel at 0x4B8:
+- `MotoDrift` (539 instructions, the engine sound channel at 0x4B8:
   its range from the speed and the motor's values at 0x13A and 0x13C, now
   named in `motor.h`, its target by the bike's state, and the wheelie and
   slide flags at 0x4D8-0x4DA) is written and parked, 157 off. The speed
@@ -70,7 +70,7 @@ globals.
 | Function | State | Notes |
 |---|---|---|
 | `MotoTurn` | matches | the velocity blended toward the heading; the values at 0x39C, 0x394, 0x3AC, 0xCC (group D41c) |
-| `MotoEngineSoundRange` | parked | the engine sound's range and the wheelie flags: the motor's copy kept (reads through `b->m_motor`) but its roles swapped, 22 off aligned |
+| `MotoDrift` | parked | the engine sound's range and the wheelie flags: the motor's copy kept (reads through `b->m_motor`) but its roles swapped, 22 off aligned |
 | `MotoTyreWear` | matches | the value at 0x500 from the distance |
 | `MotoPlaceAt` | matches | the bike placed and reset |
 | `MotoShouldShiftUp` | matches | whether it's past the upshift point |
@@ -80,7 +80,7 @@ globals.
 
 `MotoTurn` (1349 instructions) written from the asm and parked:
 1078 differ, nearly all registers, 35 short runs out of place. It starts
-as `MotoEngineSoundRange` does (the speed ratio clamped, the ratio kept in a
+as `MotoDrift` does (the speed ratio clamped, the ratio kept in a
 second variable), turns the velocity toward the heading, sets 0x488 and
 0x484, the force from the motor's values at 0x120-0x126 and
 `MotoWobble`, handles the slide at 0x4DA (eleven steps through
@@ -108,7 +108,7 @@ second variable), turns the velocity toward the heading, sets 0x488 and
 - **Still off:** registers almost everywhere from the bike's register on:
   the original keeps the velocity's address twice (`$s7` and `$s3`, the
   second later reused for a stack vector's address), which spills
-  `MotoEngineSoundRange`'s result to 0xA0 (frame 0xD0, here 0xC8); a pointer
+  `MotoDrift`'s result to 0xA0 (frame 0xD0, here 0xC8); a pointer
   variable `vel2` for it took the shape to 33 runs but didn't give the
   copy. In the shape: 0x45C's address set again after the chain, copies
   of the motor and of its 0x130 for the blend, the doubled ratio's clamp,
@@ -116,7 +116,7 @@ second variable), turns the velocity toward the heading, sets 0x488 and
 
 ## Group 2h, wave 4
 
-`MotoEngineSoundRange` from 157 off to 39, now 539 instructions, the original's
+`MotoDrift` from 157 off to 39, now 539 instructions, the original's
 count:
 
 - **The power's clamp into its own variable**, as the speed ratio's: `int
@@ -157,7 +157,7 @@ iterations) found nothing.
 
 ## Group 2i, wave 4
 
-The motor's copy in `MotoEngineSoundRange` (still 39 off), read from GCSE's
+The motor's copy in `MotoDrift` (still 39 off), read from GCSE's
 dumps: with `-fno-gcse` the copy is gone (the 0x13C reads reload
 `b->m_motor`, 451 off), so it is PRE's. What takes it away is the last
 copy propagation (`CPROP ... pass 2`, after PRE), which only replaces
@@ -188,7 +188,7 @@ Swaps that moved a store or a read across a call it feeds were dropped
   in the other order (`p90` first; neither reads the other's output),
   `m = b->m_motor` before the `CLAMP16` and `dot >>= 5` in a `do { }
   while (0)`.
-- `MotoEngineSoundRange`: 39/36 -> 37/31, `lo = 0` in a `do { } while (0)`.
+- `MotoDrift`: 39/36 -> 37/31, `lo = 0` in a `do { } while (0)`.
 
 ### Second batch
 
@@ -197,13 +197,13 @@ Swaps that moved a store or a read across a call it feeds were dropped
 
 ## Group 2l, wave 4
 
-`tools/try_func.py --fields`: `MotoEngineSoundRange` the same; `MotoTurn`
+`tools/try_func.py --fields`: `MotoDrift` the same; `MotoTurn`
 differs in `m_110`'s signedness (`lhu` once where the original reads it
 with `lh` twice) and in the `m_45C` copy through `u` (stores at 0 from the
 pointer, the original's at 0x45C from the bike): address forms, not
 wrong members.
 
-- `MotoEngineSoundRange`, the second `m_4B8.m_08` chain: the original branches on
+- `MotoDrift`, the second `m_4B8.m_08` chain: the original branches on
   `m_58 != 0` to the other cases, the 0x266 store falling through (`bnez`,
   the `m_04` store in its delay slot). Writing the 0 case first (as an
   `if`/`else if` chain, nested, a switch or a ternary) doesn't give that
@@ -213,7 +213,7 @@ wrong members.
 
 ## Group 2m, wave 4
 
-`MotoEngineSoundRange` (26 aligned): `hi` read through `b->m_motor` again (in the
+`MotoDrift` (26 aligned): `hi` read through `b->m_motor` again (in the
 `m_58 == 2` arm, and in the `== 1` arm with the ratio's `m_13C` and a
 reload of `m` after the slide's test) doesn't give the original's copy of
 the motor: CSE merges the loads (26 aligned; 36 with the reload).
@@ -246,7 +246,7 @@ all of them (`--fields`: `lhu 0x110` 1/0).
 
 ## Group 3aj
 
-- `MotoEngineSoundRange` (26 aligned): the original lays out the `m_58 == 0` arm
+- `MotoDrift` (26 aligned): the original lays out the `m_58 == 0` arm
   of the low gear first (`bnez`, `0x266` in the jump's delay slot). Written
   `if (b->m_58 == 0) ... else if (== 2) ...`, GCC puts `0x266` in the
   `beqz`'s slot instead (65 off, 537 built). As a `switch` it is 36 aligned.
@@ -254,7 +254,7 @@ all of them (`--fields`: `lhu 0x110` 1/0).
 
 ## Group D5
 
-- `MotoEngineSoundRange` from 26 to 22 aligned (37 to 33 off): the `m_58 == 1`
+- `MotoDrift` from 26 to 22 aligned (37 to 33 off): the `m_58 == 1`
   arm reads the motor through `b->m_motor` at every use, with no local.
   GCSE's PRE then keeps the copy the original makes in the `m_16C` test's
   delay slot (`addu $t1, $a0`), which copy propagation folded back when the
@@ -288,7 +288,7 @@ all of them (`--fields`: `lhu 0x110` 1/0).
     old form found only an uninitialised `m` (its other idea, the reads
     through `b->m_motor`, is the change above).
 
-## Group D5b: `MotoEngineSoundRange` (still 22 aligned)
+## Group D5b: `MotoDrift` (still 22 aligned)
 
 - The `m_58` choice after `lo` (0x266, 0x51E, 0x2E1, 0x400): the original
   tests `m_58 != 0` first with the 0x266 arm falling through (`bnez`, `sw`
@@ -303,7 +303,7 @@ all of them (`--fields`: `lhu 0x110` 1/0).
 #916's finding (MotoPoseParts: no local for the motor, every read
 `b->m_motor->...`) applied to both parked functions.
 
-- `MotoEngineSoundRange`: 22 -> 3 aligned (33 -> 13 off), in three steps.
+- `MotoDrift`: 22 -> 3 aligned (33 -> 13 off), in three steps.
   - Every arm reads the motor through `b->m_motor` (arm 2's `m` and the
     `m_58 == 0` arm's `m` dropped as well as arm 1's; the `b->m_state`
     local of the state arm too): 22 -> 18. Arm 2 then makes the
@@ -337,7 +337,7 @@ all of them (`--fields`: `lhu 0x110` 1/0).
 
 ## Group D5e
 
-`MotoEngineSoundRange` stays at 3 aligned. What puts 0x266 in the `beqz`'s
+`MotoDrift` stays at 3 aligned. What puts 0x266 in the `beqz`'s
 slot is not reorg but jump2 (the `-dJ` dump, after sched2). With `== 0`
 first, sched2 still has the original's layout: `bnez` to the other tests,
 then `v0 = 0x266`, the `m_08` store and a `j` to the join. jump2
@@ -369,7 +369,7 @@ tests:
 
 ## Group D5f
 
-`MotoEngineSoundRange` matches. The jump2 rewrite above needs `x = a`'s notes to
+`MotoDrift` matches. The jump2 rewrite above needs `x = a`'s notes to
 be a lone REG_EQUAL/REG_EQUIV of its value; in the original the 0x266
 also had `REG_EQUIV (mem m_08)`, which local-alloc adds to a temporary
 stored once when the store can't alias anything in between. Ours didn't
@@ -406,7 +406,7 @@ bound is part of the `else if`'s condition and only the `m_lastBraking`
   the result was copied.
 
 Tried, no better: `CobjetMotoHumain *const b` (the #947 note on
-`MotoEngineSoundRange`, 205 either way), the spin arm's copy through `u` or
+`MotoDrift`, 205 either way), the spin arm's copy through `u` or
 `&b->m_turnDir` directly, `u` set inside the `else if` arm or each arm,
 `&b->m_turnDir` instead of `u` after the join (185 to 204).
 
