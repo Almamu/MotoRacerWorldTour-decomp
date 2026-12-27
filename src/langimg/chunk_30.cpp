@@ -214,11 +214,14 @@ int func_8004FE38(void *a, Cam30 *c, void *p);
 // v kept between lo and hi
 #define CLAMP30(v, lo, hi) ((v) < (lo) ? (lo) : ((v) > (hi) ? (hi) : (v)))
 
-// All its calls in the original's order, 1161 of 1178 instructions; the frame 0x168 (the
-// original's 0x170). Left: the original also spills the race flag (0x13C) and &c->m_104 (0x140),
-// keeps c in $s5 and m in $s2, and holds the vectors' addresses of each scale-then-divide pair
-// in saved registers (&tmp in $s1 before VecMulToK, &out in $s0), as if through an inline's
-// pointer arguments; plain inlines with a local temporary or by-value returns don't give that.
+// All its calls in the original's order, 1168 of 1178 instructions; the frame 0x168 (the
+// original's 0x170). Left: the original also spills f (0x13C: it has $s3 and $s6 free over f's
+// life, so something there conflicts that ours doesn't), and the kind arms' and the m_3F4
+// block's vector addresses are set in other places.
+// Group D71 (238 -> 163 aligned): every saved register now the original's (c $s5, m $s2, p128
+// $s3, slope $s4, i/d/pF8 $s6, p110 $s7, bk $fp, p104 spilled): the camera pointers one pseudo
+// each over both blocks, and block-local pointers where the original's addresses sit in saved
+// registers ahead of a call.
 // Group D41 (257 -> 238 aligned): the matrix's translation read into three locals at its offsets
 // (the original's lw $t0, 0x1C($v0)), not through VecCopyL30's pointer; that pseudo in $t0 moves
 // every reload register of the function up by one, as the original's.
@@ -258,6 +261,12 @@ void func_8004D734(CModuleMr3 *const o, int i) {
             int f;
             int k;
             int d;
+            // The camera's pointers, each set in the m_3F4 block and again later: as one
+            // pseudo each they are global, not that block's locals (which took $s1-$s4 and kept
+            // m off them), and their spill and registers are the original's (group D71)
+            Vector3 *p110;
+            Vector3 *p104;
+            Vector3 *p128;
 
             MatRotationY(&mat, m->m_34);
             turning = m->m_158;
@@ -387,12 +396,12 @@ void func_8004D734(CModuleMr3 *const o, int i) {
             }
             if (m->m_3F4) {
                 Vector3 r, b, a, h;
-                Vector3 *p110 = &c->m_110;
-                Vector3 *p104 = &c->m_104;
-                Vector3 *p128 = &c->m_128;
 
                 SetVec30(&a, 0, 0, 0xC00);
                 Apply30(&mat, &a, MatTrans30(&mat), &b);
+                p110 = &c->m_110;
+                p104 = &c->m_104;
+                p128 = &c->m_128;
                 SetVec30(&h, 0, c->m_190, 0);
                 VecAddToV(&r, &b, &h);
                 VecCopyL30(p110, &r);
@@ -424,13 +433,17 @@ void func_8004D734(CModuleMr3 *const o, int i) {
             }
             f = 0;
             {
-                Vector3 *p110 = &c->m_110;
-                Vector3 prev = *p110;
-                Vector3 *p104 = &c->m_104;
+                Vector3 prev;
                 Vector3 fw;
                 Vector3 t;
                 Vector3 at;
                 Vector3 *pF8;
+
+                // Set again (the m_3F4 block sets them first): one pseudo each over both blocks,
+                // as the original's (p110 in $s7 in both, p104 spilled to one slot)
+                p110 = &c->m_110;
+                prev = *p110;
+                p104 = &c->m_104;
 
                 if (o->m_race->m_00 & 0xA8) {
                     f = !D_800D49A4;
@@ -517,19 +530,25 @@ void func_8004D734(CModuleMr3 *const o, int i) {
                 if (m->m_F0) {
                     int w = (m->m_F0 << 12) / 1000;
                     Vector3 p2, p1, p4, p3;
+                    // The original's addresses of p2 and at in saved registers set before the
+                    // first call, &p4 before the second: block locals in $s3, $s4 and $s2, so c
+                    // (live across them) takes $s5
+                    Vector3 *q2 = &p2;
+                    Vector3 *qat = &at;
+                    Vector3 *q4;
 
                     VecMulToK(&p1, w, p110);
-                    VecDivToV(&p2, &p1, 0x1000);
+                    VecDivToV(q2, &p1, 0x1000);
+                    q4 = &p4;
                     VecMulToK(&p3, 0x1000 - w, &t);
-                    VecDivToV(&p4, &p3, 0x1000);
-                    VecAddToV(&at, &p2, &p4);
-                    {
-                        Vector3 *pat = &at;
-
-                        VecCopyL30(p110, pat);
-                    }
+                    VecDivToV(q4, &p3, 0x1000);
+                    VecAddToV(qat, q2, q4);
+                    // The copies into m_110 and m_104 through c, not the pointer: the original's
+                    // first word is stored off c (sw $v0, 0x110($s5)), and p110 has the fewer
+                    // references that put it after pF8 ($s7, pF8 $s6)
+                    VecCopyL30(&c->m_110, &at);
                 } else {
-                    VecCopyL30(p110, &t);
+                    VecCopyL30(&c->m_110, &t);
                 }
                 VecSubToV(&t, &pos, p104);
                 if (kind == 0) {
@@ -561,14 +580,14 @@ void func_8004D734(CModuleMr3 *const o, int i) {
                     VecMulToK(&a, 0x4650, &t);
                     VecDivToV(&b, &a, 0x1000);
                     VecSubToV(&at, &pos, &b);
-                    VecCopyL30(p104, &at);
+                    VecCopyL30(&c->m_104, &at);
                 } else {
                     Vector3 a, b;
 
                     VecMulToK(&a, 0x88B8, &t);
                     VecDivToV(&b, &a, 0x1000);
                     VecSubToV(&at, &pos, &b);
-                    VecCopyL30(p104, &at);
+                    VecCopyL30(&c->m_104, &at);
                 }
                 {
                     Vector3 a;
@@ -583,7 +602,7 @@ void func_8004D734(CModuleMr3 *const o, int i) {
                 c->m_F8.vy += 0x333;
                 if (bk->m_189) {
                     VecDivToV(&at, &prev, 2);
-                    VecCopyL30(p110, &at);
+                    VecCopyL30(&c->m_110, &at);
                 }
                 VecAddToV(&at, &pos, p110);
                 c->m_F8.vy += c->m_190;
@@ -615,8 +634,7 @@ void func_8004D734(CModuleMr3 *const o, int i) {
                     VecCopyL30(&at, &bk->m_278);
                 }
                 if (kind != 3) {
-                    Vector3 *p128 = &c->m_128;
-
+                    p128 = &c->m_128;
                     if (bk->m_189) {
                         func_8004FE38(&D_800CB2F0, c, bk->m_2C4);
                         p128->vx = p128->vy = p128->vz = 0;
@@ -627,14 +645,23 @@ void func_8004D734(CModuleMr3 *const o, int i) {
                         e = c->m_F8;
                         if (func_8004FE38(&D_800CB2F0, c, BIKE30(bk)->m_220)) {
                             Vector3 dd, r, q, p;
+                            // The three addresses set before the first call (the original's
+                            // $s1, $s2, $s0): block locals that keep p128 off $s0-$s2, so it
+                            // takes $s3 and m $s2
+                            Vector3 *pp;
+                            Vector3 *pr;
+                            Vector3 *pq;
 
                             VecSubToV(&dd, pF8, &e);
                             dd.vx = CLAMP30(dd.vx, -0x800, 0x800);
                             dd.vy = CLAMP30(dd.vy, -0x800, 0x800);
                             dd.vz = CLAMP30(dd.vz, -0x800, 0x800);
-                            VecMulToK(&p, 15, p128);
-                            VecAddToV(&q, &p, &dd);
-                            VecDivToV(&r, &q, 16);
+                            pp = &p;
+                            pr = &r;
+                            pq = &q;
+                            VecMulToK(pp, 15, p128);
+                            VecAddToV(pq, pp, &dd);
+                            VecDivToV(pr, pq, 16);
                             VecCopyL30(p128, &r);
                         } else {
                             Vector3 r, p;
