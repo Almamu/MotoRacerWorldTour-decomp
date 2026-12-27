@@ -1057,7 +1057,7 @@ void Mr3ResetEntry(CModuleMr3 *o, RaceEntry *b, int n, int k) {
             nd = &g->m_faces[i];
         }
         h = s->m_bodyColl;
-        h->m_04 = (int)h->m_face;
+        h->m_lastFace = (int)h->m_face;
         h->m_face = nd;
         VecCopy37(&h->m_pos, &v);
     }

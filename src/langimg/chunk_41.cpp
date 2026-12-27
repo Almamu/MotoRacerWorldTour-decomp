@@ -356,7 +356,7 @@ static inline void Push41(CollPos *s, CollFace *c, Vector3 *p) {
     CollFace *old = s->m_face;
 
     s->m_face = c;
-    s->m_04 = (int)old;
+    s->m_lastFace = (int)old;
     VecCopyL41(&s->m_pos, p);
 }
 
@@ -416,7 +416,7 @@ void func_800634BC(MotoBase *o, CollSurface *g) {
 
 static inline void StCopy41(CollPos *d, CollPos *s) {
     d->m_face = s->m_face;
-    d->m_04 = s->m_04;
+    d->m_lastFace = s->m_lastFace;
     VecCopyL41(&d->m_pos, &s->m_pos);
     VecCopyL41(&d->m_14, &s->m_14);
 }

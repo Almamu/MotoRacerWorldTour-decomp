@@ -116,7 +116,7 @@ static inline void Push41(CollPos *s, CollFace *c, Vector3 *p) {
     CollFace *old = s->m_face;
 
     s->m_face = c;
-    s->m_04 = (int)old;
+    s->m_lastFace = (int)old;
     VecCopyL41(&s->m_pos, p);
 }
 
@@ -132,7 +132,7 @@ static inline void Add41(Vector3 *v, Vector3 *t) {
 
 static inline void StCopy41(CollPos *d, CollPos *s) {
     d->m_face = s->m_face;
-    d->m_04 = s->m_04;
+    d->m_lastFace = s->m_lastFace;
     VecCopyL41(&d->m_pos, &s->m_pos);
     VecCopyL41(&d->m_14, &s->m_14);
 }
@@ -360,7 +360,7 @@ void func_80064608(MotoAi *o, CModuleMr3 *g) {
         Vector3 p;
 
         o->m_bodyColl->m_face = 0;
-        o->m_bodyColl->m_04 = 0;
+        o->m_bodyColl->m_lastFace = 0;
         VecCopyL41(&o->m_bodyColl->m_pos, &o->m_pos);
         p = o->m_pos;
         CollPosMove(o->m_bodyColl, &p);
@@ -2323,7 +2323,7 @@ void func_80068B60(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
                 v.vy = y;
                 m->m_324 = y;
                 st = m->m_bodyColl;
-                st->m_04 = st->m_face;
+                st->m_lastFace = st->m_face;
                 st->m_face = (CollFace *)c;
                 VecCopyL43(&st->m_pos, &v);
                 VecShr(&m->m_328, 14);
@@ -2529,7 +2529,7 @@ void func_80068B60(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
                             v.vy = y;
                             m->m_24C = y;
                             st = m->m_frontColl;
-                            st->m_04 = st->m_face;
+                            st->m_lastFace = st->m_face;
                             st->m_face = (CollFace *)c;
                             VecCopyL43(&st->m_pos, &v);
                         }
@@ -2560,7 +2560,7 @@ void func_80068B60(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
                                 v.vy = y;
                                 m->m_250 = y;
                                 st = m->m_rearColl;
-                                st->m_04 = st->m_face;
+                                st->m_lastFace = st->m_face;
                                 st->m_face = (CollFace *)c;
                                 VecCopyL43(&st->m_pos, &v);
                             }

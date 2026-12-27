@@ -934,7 +934,7 @@ void DashboardDrawSprite(Dashboard *r, int id, int x, int y, int abr, int fill, 
 
 CollPos *CollPosInit(CollPos *p) {
     p->m_face = 0;
-    p->m_04 = 0;
+    p->m_lastFace = 0;
     return p;
 }
 

@@ -448,7 +448,7 @@ static inline void VecCopyF(Vector3 *d, Vector3 *s) {
 
 static inline void FrameCopy(CollPos *d, CollPos *s) {
     d->m_face = s->m_face;
-    d->m_04 = s->m_04;
+    d->m_lastFace = s->m_lastFace;
     VecCopy(&d->m_pos, &s->m_pos);
 }
 
