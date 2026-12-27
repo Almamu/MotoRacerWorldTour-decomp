@@ -257,7 +257,6 @@ segments:
       - [0xB511C, sdata, sdata_800C690C] # 800C690C
       - [0xB52D8, .sdata, chunk_37] # 800C6AC8
       - [0xB52F0, .sdata, chunk_38] # 800C6AE0
-      - [0xB5E04, sdata, sdata_800C75F4] # 800C75F4
       - [0xB5F74, .sdata, chunk_45c] # 800C7764
       - [0xB67A0, .sdata, chunk_46] # 800C7F90
       - [0xB6C64, .sdata, chunk_48] # 800C8454
