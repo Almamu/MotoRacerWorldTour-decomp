@@ -7132,6 +7132,18 @@ insn), the `sll` is first, as the original's. Either alone was worse
   other's registers. Block locals for the second pair (`int c2 = ...;
   int s2 = ...;` around its call) give each use its own priority.
   chunk_48's `func_80071ED8` (group D49): its last 13 aligned to a match.
+- **Every saved register one below the original's: reload took the
+  first.** When each of ours is the original's next one down (our `$s0`
+  its `$s1`, ...) and the original's `$s0` only ever holds reloads, reload
+  spilled `$s0`'s pseudos to get a register: the original's free
+  temporaries were fewer (a value in `$t8` that ours has elsewhere). Fix
+  that value, not the pointers. chunk_64's `PoseBlend4` (group D71, 271
+  to 236): `t` pinned to the original's `$t6` put `0x1000 - t` in `$t8`,
+  and the pointers, the reload registers and `ic`'s spill all came out as
+  the original's. A destination stepped in a loop (`ed++`) that takes a
+  register the original gives to a parameter can be an indexed one
+  (`ed[i]`): loop.c's givs for it rank low and spill, as the original's
+  two steps do.
 - **A call-crossing local that outranks the original's first saved
   register: pin it.** When `tools/regprio.py --local` shows a short,
   busy local taking `$s0` ahead of longer-lived ones (a table's address

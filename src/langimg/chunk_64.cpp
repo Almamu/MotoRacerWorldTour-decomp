@@ -242,17 +242,21 @@ void PoseCopy(void *dp, void *sp) {
 #define GTE_GPL() __asm__ volatile("nop\n\tnop\n\t.word 0x4BA8003E")
 
 #ifdef NON_MATCHING
-// Registers and spills (369 of 577 off aligned, 579 built): the original keeps t in $t6,
-// the channel index in $t7, 0x1000 - t in $t8 and w in $fp, spilling 0x1000 - w, the
-// pose pointer for the positions and r's id list; here the index takes $t6, t $fp and
-// w a stack slot. The shape is PoseBlend's with four sources: the first source of
-// each pair (q, r) is the interpolation's MAC, its fields in the variables the result
-// comes back in.
+// Registers and spills (236 aligned, 586 built for 577; group D71): t pinned to the original's
+// $t6, so the index takes $t7, 0x1000 - t $t8 and the eight pointers of each loop $s1-$s7 as
+// the original's, with $s0 left to reload; the frame is the original's 0x68. Left: the original
+// keeps w in $fp and spills the loop counter, which ours keeps in $fp (w, 16 references over the
+// whole function, ranks below it); and reload uses $s7 where the original's ea is (ours has ea
+// in $t9). The shape is PoseBlend's with four sources: the first source of each pair (q, r) is
+// the interpolation's MAC, its fields in the variables the result comes back in.
 /* Four poses blended into d by t and w (12 bits): p and q by t, r and s by t,
  * then the two by w (p weighs t * w, q (1 - t) * w, r (1 - t) * (1 - w), s
  * t * (1 - w)); angles through the GTE's interpolation, positions with
  * MULSHIFT. */
-void PoseBlend4(Pose *d, int t, int w, Pose *p, Pose *q, Pose *r, Pose *s) {
+void PoseBlend4(Pose *d, int t0, int w, Pose *p, Pose *q, Pose *r, Pose *s) {
+    // Pinned to the original's $t6 (group D71): as a pseudo t (30 references over the whole
+    // function) ranks after the index and every pointer and takes $fp, the index $t6
+    register int t asm("$14") = t0;
     int m, n, i, k, c;
     int da, db, dc, dd;
     int ut = 0x1000 - t;
@@ -322,8 +326,8 @@ void PoseBlend4(Pose *d, int t, int w, Pose *p, Pose *q, Pose *r, Pose *s) {
         } else {
             sc = z;
             if (ic && *ic == i) {
-                ic++;
                 sc = pc++;
+                ic++;
             }
         }
         if (dd) {
@@ -331,8 +335,8 @@ void PoseBlend4(Pose *d, int t, int w, Pose *p, Pose *q, Pose *r, Pose *s) {
         } else {
             se = z;
             if (ie && *ie == i) {
-                ie++;
                 se = pe++;
+                ie++;
             }
         }
         k2 = *f++;
@@ -410,12 +414,8 @@ void PoseBlend4(Pose *d, int t, int w, Pose *p, Pose *q, Pose *r, Pose *s) {
         s8 *je = s->m_posIds;
 
         f = d->m_flags;
-        do {
-            i = 0;
-        } while (0);
-        do {
-            c = n;
-        } while (0);
+        i = 0;
+        c = n;
         e.m_x = 0;
         e.m_y = 0;
         e.m_z = 0;
@@ -464,24 +464,25 @@ void PoseBlend4(Pose *d, int t, int w, Pose *p, Pose *q, Pose *r, Pose *s) {
             g = *f++;
             if (g & 1) {
                 if (g & 4) {
-                    ed->m_x =
+                    // Indexed, not stepped: loop.c's givs for the address (the original's two
+                    // spilled steps, 0x30 and 0x38) rank below w, where a stepped ed took $fp
+                    ed[i].m_x =
                         MULSHIFT(MULSHIFT((int)sa->m_x, t, 12) + MULSHIFT((int)sb->m_x, ut, 12), w,
                                  12) +
                         MULSHIFT(MULSHIFT((int)sc->m_x, ut, 12) + MULSHIFT((int)se->m_x, t, 12), uw,
                                  12);
-                    ed->m_y =
+                    ed[i].m_y =
                         MULSHIFT(MULSHIFT((int)sa->m_y, t, 12) + MULSHIFT((int)sb->m_y, ut, 12), w,
                                  12) +
                         MULSHIFT(MULSHIFT((int)sc->m_y, ut, 12) + MULSHIFT((int)se->m_y, t, 12), uw,
                                  12);
-                    ed->m_z =
+                    ed[i].m_z =
                         MULSHIFT(MULSHIFT((int)sa->m_z, t, 12) + MULSHIFT((int)sb->m_z, ut, 12), w,
                                  12) +
                         MULSHIFT(MULSHIFT((int)sc->m_z, ut, 12) + MULSHIFT((int)se->m_z, t, 12), uw,
                                  12);
                 }
             }
-            ed++;
             i++;
         } while (--c);
     }
