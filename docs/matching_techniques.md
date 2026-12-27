@@ -3379,7 +3379,14 @@ shows what was rolled.
   if/else (`bnez` to the copy). Reorg still fills the slot from above
   first. It takes the copy only when the insn before the `slti` can't
   move, as in the original, where the `slti` overwrites the register
-  that insn reads (group D69, not kept yet).
+  that insn reads (group D69). Group D79 kept it: with the `abs` before
+  it as three variables set once (`int sg = a >> 31; int u = a ^ sg; s
+  = u - sg;`, where `s = a ^ sg; s -= sg;` sets `s` twice), sched1 sinks
+  the three to just above the test, below the copy of `pos` before them,
+  whose last store's base is the register the `slti` overwrites; the
+  clamp then came out as the original's (41 to 32 aligned with the copy's
+  first value pinned to `$v1` and a `KEEP_LIVE` on the parameter for its
+  saved register).
 - **A loaded value scaled in place.** When the original's `lb` and
   `sll` share a register and the loads that index it come in another
   order than the build's, read the field alone, scale it in its own
