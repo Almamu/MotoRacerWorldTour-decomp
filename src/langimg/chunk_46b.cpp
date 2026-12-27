@@ -40,8 +40,6 @@ void SfxStopRace(void);
 void __builtin_delete(void *p);
 
 void SfxStopRace(void);
-
-void func_8006FE5C(int *p);
 }
 /* The file's data (0x800C8450): a word nothing reads. It comes after the bike sounds' vtables,
  * which end their file. */
@@ -168,7 +166,8 @@ ReplayPath *ReplayPathCopy(ReplayPath *o, ReplayPath *src) {
     return o;
 }
 
-void func_8006FE5C(int *p) {
+/* The frames written cleared. */
+void ReplayPathClearWritten(int *p) {
     *p = 0;
 }
 

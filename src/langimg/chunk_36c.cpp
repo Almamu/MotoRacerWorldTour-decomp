@@ -356,7 +356,6 @@ extern int D_800D5EC4;
 extern int gParticles[];
 extern void *gSkidMarks;
 
-void func_8006FE5C(int *a);
 void func_8004FE88(Race *r);
 void func_800A0248_36(List36 *l) asm("func_800A0248");
 void func_80048CF4(CModuleMr3 *o, char *name, int *v, int a);
@@ -459,7 +458,7 @@ void func_8005A59C(CModuleMr3 *o) {
         D_800CB3C4 = -1;
         D_800CB410 = 0;
         if (o->m_race->m_00 == 2) {
-            func_8006FE5C(&gReplayPathPlayed);
+            ReplayPathClearWritten(&gReplayPathPlayed);
         }
         Mr3KeepGhost(o);
         func_8004FE88(o->m_race);
