@@ -545,18 +545,13 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/chunk_22b.o \
 	$(BUILD)/langimg/src/langimg/chunk_23.o \
 	$(BUILD)/langimg/src/langimg/chunk_24.o \
-	$(BUILD)/langimg/asm/langimg/data/sdata_800C56B0.sdata.o \
 	$(BUILD)/langimg/src/langimg/chunk_26.o \
-	$(BUILD)/langimg/asm/langimg/data/sdata_800C5868.sdata.o \
 	$(BUILD)/langimg/src/langimg/chunk_27.o \
-	$(BUILD)/langimg/asm/langimg/data/sdata_b.sdata.o \
 	$(BUILD)/langimg/src/langimg/chunk_27b.o \
 	$(BUILD)/langimg/src/langimg/chunk_28.o \
 	$(BUILD)/langimg/src/langimg/chunk_29.o \
-	$(BUILD)/langimg/asm/langimg/data/sdata_800C6488.sdata.o \
 	$(BUILD)/langimg/src/langimg/chunk_30.o \
 	$(BUILD)/langimg/src/langimg/chunk_31.o \
-	$(BUILD)/langimg/asm/langimg/data/sdata_800C6724.sdata.o \
 	$(BUILD)/langimg/src/langimg/chunk_32.o \
 	$(BUILD)/langimg/src/langimg/chunk_33.o \
 	$(BUILD)/langimg/src/langimg/chunk_34.o \

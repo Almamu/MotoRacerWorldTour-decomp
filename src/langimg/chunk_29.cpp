@@ -10,6 +10,7 @@
 #include "langimg/gamestate.h"
 #include "langimg/cobjet.h"
 #include "langimg/mr3.h"
+#include "langimg/vtable.h"
 
 void MatRotationYV(MATRIX *m, MATRIX *s) __asm__("MatRotationY");
 
@@ -1194,4 +1195,27 @@ void func_8004D300(CModuleMr3 *g, int i) {
         }
         MatInvert(&p->m_00);
     }
+}
+
+/* The file's vtables, its last data (0x800C6488): two of the texts' (their
+ * functions chunk_28's, then this chunk's), the class table's texts' and HUD
+ * objects' (chunk_28 makes them) and the base of Cobjet2dVFonts'. chunk_28's
+ * classes' vtables end this file: 28 and 29 are one file. */
+extern "C" {
+void func_80049C14();
+void func_8004A774();
+void func_8004AACC();
+void func_8004AB0C();
+// clang-format off
+VtEntry D_800C6488_def[5] __asm__("D_800C6488") = {
+    VT_NONE, VT_FUNC(func_80049C14), VT_FUNC(func_8004A774), VT_FUNC(func_8004AACC), VT_FUNC(func_8004AB0C),
+};
+VtEntry D_800C64B0_def[5] __asm__("D_800C64B0") = {
+    VT_NONE, VT_FUNC(func_8004C0FC), VT_FUNC(func_8004C0F4), VT_FUNC(func_8004C0EC), VT_FUNC(func_8004C0E4),
+};
+VtEntry gCobjetVFontsVtable_def[2] __asm__("_vt.12CobjetVFonts") = {VT_NONE, VT_FUNC(CobjetVFontsDelete)};
+VtEntry gCobjetHudVtable_def[2] __asm__("_vt.9CobjetHud") = {VT_NONE, VT_FUNC(CobjetHudDelete)};
+VtEntry gCobjet2dVFontsVtable_def[2] __asm__("_vt.14Cobjet2dVFonts") = {VT_NONE, VT_FUNC(Cobjet2dVFontsDelete)};
+VtEntry D_800C6508_def[2] __asm__("D_800C6508") = {VT_NONE, VT_FUNC(func_8004C184)};
+// clang-format on
 }

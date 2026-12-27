@@ -241,17 +241,16 @@ segments:
       - [0xB363C, .sdata, chunk_22b] # 800C4E2C
       - [0xB3664, .sdata, chunk_23] # 800C4E54
       - [0xB3780, .sdata, chunk_24] # 800C4F70
-      - [0xB3EC0, sdata, sdata_800C56B0] # 800C56B0
-      - [0xB4014, .sdata, chunk_26] # 800C5804
-      - [0xB4078, sdata, sdata_800C5868] # 800C5868
+      - [0xB3EC0, .sdata, chunk_26] # 800C56B0
       # chunk_27's literals (-fwritable-strings: langimg's strings are .data)
       - [0xB41A4, .sdata, chunk_27] # 800C5994
-      - [0xB4290, sdata, sdata_b] # 800C5A80
+      - [0xB461C, .sdata, chunk_27b] # 800C5E0C
+      - [0xB4628, .sdata, chunk_28] # 800C5E18
       - [0xB4C54, .sdata, chunk_29] # 800C6444
-      - [0xB4C98, sdata, sdata_800C6488] # 800C6488
-      - [0xB4F24, .sdata, chunk_31] # 800C6714
-      - [0xB4F34, sdata, sdata_800C6724] # 800C6724
-      - [0xB4FDC, .sdata, chunk_33] # 800C67CC
+      - [0xB4D28, .sdata, chunk_30] # 800C6518
+      - [0xB4EFC, .sdata, chunk_31] # 800C66EC
+      - [0xB4F6C, .sdata, chunk_32] # 800C675C
+      - [0xB4F80, .sdata, chunk_33] # 800C6770
       - [0xB5028, .sdata, chunk_34] # 800C6818
       - [0xB50BC, .sdata, chunk_35] # 800C68AC
       - [0xB511C, .sdata, chunk_36c] # 800C690C
