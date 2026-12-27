@@ -1163,12 +1163,6 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
                 int ff;
                 int flag;
 
-                // D71d: nf's weighted references raised (13 to 25) over the two
-                // address givs', so nf takes $t4 and the givs $t5/$t6 as the original's
-                KEEP_LIVE(nf);
-                KEEP_LIVE(nf);
-                KEEP_LIVE(nf);
-                KEEP_LIVE(nf);
                 GTE_LWC2(0, 0, pts + i0);
                 GTE_LWC2(1, 4, pts + i0);
                 GTE_LWC2(2, 0, pts + i1);
@@ -1341,15 +1335,22 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
                 } while (0);
             }
             {
-                int n = c->m_part->m_18;
+                // D97: the point counts in nf, as the original's $t4 (nf's faces, then
+                // the n byte and n >> 8). Its references then rank it over the face
+                // loop's address givs, which D71d's four KEEP_LIVE(nf) did before
+                nf = c->m_part->m_18;
 
-                if (n) {
-                    int n3 = n & 0xFF;
-                    int n1 = n >> 8;
-                    Pt62 *v = (Pt62 *)pts + c->m_part->m_1E;
-                    u8 *q = proj + c->m_part->m_1E * 8;
-                    int x0 = v->m_00;
-                    int z0_ = v->m_04;
+                if (nf) {
+                    int n3 = nf & 0xFF;
+                    Pt62 *v;
+                    u8 *q;
+                    int x0, z0_;
+
+                    nf >>= 8;
+                    v = (Pt62 *)pts + c->m_part->m_1E;
+                    q = proj + c->m_part->m_1E * 8;
+                    x0 = v->m_00;
+                    z0_ = v->m_04;
 
                     if (n3) {
                         int x1 = v[1].m_00;
@@ -1368,9 +1369,16 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
                             x0 = v[0].m_00;
                             z0_ = v[0].m_04;
                             x1 = v[1].m_00;
+                            // D97: a workaround. The four words' priorities raised in
+                            // the original's order (z1 $a0, x1 $a1, z0_ $a2) over the
+                            // v + 8 giv's, which takes $a3 (each one dropped: 18-21)
+                            KEEP_LIVE(x1);
+                            KEEP_LIVE(x1);
+                            KEEP_LIVE(z0_);
                             do {
                                 z1 = v[1].m_04;
                             } while (0);
+                            KEEP_LIVE(z1);
                             GTE_SWC2(12, 0, q);
                             GTE_SWC2(17, 4, q);
                             GTE_SWC2(13, 8, q);
@@ -1380,12 +1388,13 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
                             q += 0x18;
                         } while (n3);
                     }
-                    while (n1) {
+                    while (nf) {
                         GTE_MTC2(x0, 0);
                         GTE_MTC2(z0_, 1);
                         GTE_RTPS();
-                        // The original never steps v here: each point re-reads the same one
-                        n1--;
+                        // D97: v stepped (D71c had dropped it): the original's 791 instructions
+                        v++;
+                        nf--;
                         x0 = v->m_00;
                         z0_ = v->m_04;
                         GTE_SWC2(14, 0, q);
@@ -1405,20 +1414,22 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
         for (; nch != 0; f++, nch--) {
             u32 w0 = f->m_00;
             u32 w1 = f->m_04;
-            u8 *vb = proj + (w0 >> 16);
-            u8 *va = proj + (w0 & 0xFFFF);
-            u8 *vc = proj + (w1 & 0xFFFF);
+            u32 i0 = w0 & 0xFFFF;
+            u32 i1 = w0 >> 16;
+            u32 i2 = w1 & 0xFFFF;
             u32 i3 = w1 >> 16;
-            int ms, z, b;
-            u_long *q;
 
-            GTE_LWC2(12, 0, va);
-            GTE_LWC2(17, 4, va);
-            GTE_LWC2(13, 0, vb);
-            GTE_LWC2(18, 4, vb);
-            GTE_LWC2(14, 0, vc);
-            GTE_LWC2(19, 4, vc);
+            GTE_LWC2(12, 0, proj + i0);
+            GTE_LWC2(17, 4, proj + i0);
+            GTE_LWC2(13, 0, proj + i1);
+            GTE_LWC2(18, 4, proj + i1);
+            GTE_LWC2(14, 0, proj + i2);
+            GTE_LWC2(19, 4, proj + i2);
+            // D97: the indices first and ms, z, b, q per arm, as the channel faces
             if (i3 == 0xFFFF) {
+                int ms, z, b, zc;
+                u_long *q;
+
                 GTE_NCLIP();
                 p[1] = colw | 0x24000000;
                 q = p;
@@ -1429,9 +1440,10 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
                 GTE_SWC2(12, 8, q);
                 GTE_SWC2(13, 16, q);
                 GTE_SWC2(14, 24, q);
-                do {
-                    p[0] = 0x07000000;
-                } while (0);
+                // D97: the constants' stores plain (no do): their weighted references
+                // rank the hoisted 0xC0000000, colw | 0x2C000000, colw | 0x24000000,
+                // 0x09000000 and 0x07000000 in the original's $t5-$t7, $s0, $s1
+                p[0] = 0x07000000;
                 GTE_AVSZ3();
                 {
                     int e0 = f->m_uv0Clut;
@@ -1449,9 +1461,11 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
                 b >>= 27;
                 // D71d: the sum in b, as the original's ($v0, z stays $a1)
                 b = z + b - sub.m_10;
-                if (!(b & 0x200)) {
-                    int zc = b;
-
+                // D97: the test's bit in zc, so the test's temporary is the global zc
+                // ($v1) and b keeps $v0 (a local test temporary took it first)
+                zc = b & 0x200;
+                if (!zc) {
+                    zc = b;
                     if (zc >= len - 5) {
                         zc = len - 6;
                     }
@@ -1459,6 +1473,8 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
                     p += 8;
                 }
             } else {
+                int ms, z, b, zc;
+                u_long *q;
                 u8 *vd;
 
                 GTE_NCLIP();
@@ -1470,9 +1486,7 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
                 vd = proj + i3;
                 GTE_LWC2(14, 0, vd);
                 GTE_NCLIP_W();
-                do {
-                    p[1] = colw | 0x2C000000;
-                } while (0);
+                p[1] = colw | 0x2C000000;
                 if (ms <= 0) {
                     int ms2;
 
@@ -1482,9 +1496,7 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
                     }
                 }
                 GTE_LWC2(16, 4, vd);
-                do {
-                    p[0] = 0x09000000;
-                } while (0);
+                p[0] = 0x09000000;
                 {
                     int e0 = f->m_uv0Clut;
                     int e1 = f->m_uv1Page;
@@ -1506,9 +1518,9 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
                 b = (b << 19) & 0xC0000000;
                 b >>= 27;
                 b = z + b - sub.m_10;
-                if (!(b & 0x200)) {
-                    int zc = b;
-
+                zc = b & 0x200;
+                if (!zc) {
+                    zc = b;
                     if (zc >= len - 5) {
                         zc = len - 6;
                     }

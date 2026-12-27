@@ -7607,6 +7607,23 @@ insn), the `sll` is first, as the original's. Either alone was worse
   `$a0`. `z` is set from `zt` where `zt` dies, so global alloc gives `z`
   `zt`'s register as a preference. chunk_62's `AnimDrawKind0` (group
   D93, 63 to 47 aligned; done in both arms, with `z` per arm).
+- **Hoisted constants ranked by their stores' `do`s.** The constants a
+  loop hoists are global pseudos ranked by `floor_log2(refs) * refs /
+  live`. A plain constant has a REG_EQUIV note, so its live length counts
+  double, while a computed one (`colw | 0x24000000`) counts once. A `do
+  { } while (0)` around a store of one weighs its use as a loop's and
+  raises it over the others. When the original's registers put the
+  constants in another order, try the stores without their `do`s first.
+  chunk_62's `AnimDrawKind0` (group D97): with the model loop's three
+  `do`s dropped, its five packet constants fall in the original's order
+  (33 to 24 aligned).
+- **A test's bit in the variable the branch copies to.** For `if (!(b &
+  0x200)) { int zc = b; ...`, the `b & 0x200` is a block-local temporary.
+  Local alloc places it first, in `$v0`. `b` lives on into the branch, so
+  global alloc can't give it `$v0` there. When the original tests in the
+  copy's register (`andi $v1, $v0, 0x200; bnez $v1; addu $v1, $v0,
+  $zero`), write the bit into the copy: `zc = b & 0x200; if (!zc) { zc =
+  b; ...`. chunk_62's `AnimDrawKind0` (group D97, 24 to 10 aligned).
 - **A macro's `do { } while (0)` weighs its temporaries.** GCC counts
   the `do` as a loop, so the references inside a macro written that way
   weigh as a loop's. chunk_55's `ADD_PRIM55` (the lwl/swl link, two
