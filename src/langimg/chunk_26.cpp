@@ -1,4 +1,5 @@
 #include "common.h"
+#include "match.h"
 #include "langimg/font.h"
 #include "stdarg.h"
 #include "langimg/display.h"
@@ -7,26 +8,16 @@
 #include "langimg/timer.h"
 #include "langimg/vrm.h"
 
-/* What runs the modules (module.h): the list of them, their messages and
- * each frame (ModuleRunnerFrame), and CModuleMenu's constructor and first methods;
- * written as plain functions on structs (docs/matching/issue-27-langimg-chunk26.md). */
+/* The module runner's file (docs/source_files.md): what runs the modules
+ * (module.h), from ModuleRunnerInit (the old chunk_24's tail) to
+ * ModuleRunnerAcquire, the file's static initializer: the list of modules,
+ * their messages and each frame (ModuleRunnerFrame); written as plain
+ * functions on structs (docs/matching/issue-27-langimg-chunk26.md). */
 
 extern "C" {
 // A GCC 2 vtable entry
-struct VtEntry26 {
-    short m_delta;
-    short m_index;
-    int (*m_func)(void *self);
-};
 
 // The race's settings (chunk_23's)
-struct Config26 {
-    u8 m_00[0xBC];
-    int m_BC, m_C0, m_C4, m_C8;
-    int m_CC[6];
-    u8 m_E4[4];
-    int m_E8[9];
-};
 
 // A value that starts at 0
 struct Zero26 {
@@ -50,23 +41,130 @@ struct Zero26 {
 // module.h's gModuleRunner declared small (an int): its address is one la, which
 // maspsx expands to lui/addiu after the scheduler (the struct's fills a delay slot)
 extern int gModuleRunnerS __asm__("gModuleRunner");
-extern u8 D_800C5CD8[];
 void __builtin_delete(void *p);
 void __builtin_vec_delete(void *p);
 
-void CModuleMenuSetupScene(CModuleMenu *o);
-void CModuleMenuLoad(CModuleMenu *o, int f);
-int func_800955C4(int a, const char *name);
-void func_80046B78(CModuleMenu *o);
-void func_80046C40(CModuleMenu *o);
 void *__builtin_new(unsigned int n);
 void *__builtin_vec_new(unsigned int n);
 void *memset(void *p, int c, unsigned int n);
-extern Config26 D_800CC030;
-extern int gGameSettings;
-extern s8 D_800C9D3D;
-extern int D_800D5FD0, D_800D48A8, D_800D5F3C, D_800D5EF8, D_800D5F0C, gGameRaceFlags;
 }
+
+ModuleRunner *ModuleRunnerInit(ModuleRunner *o) {
+    ModuleMsg *t = o->m_msgs;
+    int i = 7;
+
+    do {
+        ModuleMsgInit(t);
+        t++;
+    } while (--i != -1);
+    ModuleSlotsInit(&o->m_slots);
+    o->m_2A4 = -1;
+    o->m_2A8 = -1;
+    o->m_2AC = -1;
+    o->m_2B0 = -1;
+    o->m_2A0 = 0;
+    o->m_list = 0;
+    o->m_29C = 0;
+    return o;
+}
+
+void ModuleRunnerDelete(ModuleRunner *o, int flags) {
+    ModuleRunnerRemoveKind(o, 0x13);
+    ModuleSlotsDelete(&o->m_slots, 2);
+    if (flags & 1) {
+        __builtin_delete(o);
+    }
+}
+
+/* The timer ticked, and the frame's time and the first kept. */
+void ModuleRunnerTick(ModuleRunner *o, int a) {
+    int t;
+
+    if (a) {
+        TimerStart((Timer *)&gTimerSmall);
+    } else {
+        TimerUpdate((Timer *)&gTimerSmall);
+    }
+    t = o->m_2AC;
+    o->m_2A8 = t;
+    o->m_2AC = gTimerNow.m_t;
+    if (t == -1) {
+        o->m_2A8 = o->m_2AC;
+    }
+    o->m_2A4 = o->m_2AC - o->m_2A8;
+    if (o->m_2B0 == -1) {
+        o->m_2B0 = o->m_2AC;
+    }
+}
+
+ModuleMsg *ModuleMsgInit(ModuleMsg *t) {
+    t->m_24 = 0;
+    t->m_00 = 1;
+    return t;
+}
+
+/* The first free item of eight, set up: its values by its kind follow. */
+ModuleMsg *ModuleRunnerPost(ModuleMsg *p, int a, int b, int kind, ...) {
+    ModuleMsg *t = 0;
+    va_list ap;
+    int i = 0;
+    int x;
+
+    while (!t) {
+        if (i >= 8) {
+            break;
+        }
+        if (p->m_00 == 1) {
+            t = p;
+        }
+        p++;
+        i++;
+    }
+    va_start(ap, kind);
+    if (t) {
+        t->m_00 = 0;
+        t->m_0C = kind;
+        t->m_04 = b;
+        t->m_10 = a;
+        t->m_08 = gTimerNow.m_t;
+        switch (kind) {
+        case 0:
+            break;
+        case 1:
+            t->m_14 = (CModule *)va_arg(ap, int);
+            break;
+        case 2:
+            t->m_18 = va_arg(ap, int);
+            t->m_1C = va_arg(ap, int);
+            t->m_20 = (int *)va_arg(ap, int);
+            t->m_24 = va_arg(ap, int);
+            break;
+        case 3:
+        case 4:
+        case 5:
+            t->m_14 = (CModule *)va_arg(ap, int);
+            t->m_20 = (int *)va_arg(ap, int);
+            break;
+        case 8:
+            t->m_28 = (ModuleSlotsOwner *)va_arg(ap, int);
+            t->m_2C = 0;
+            if (t->m_28) {
+                int *q = t->m_30;
+
+            more:
+                x = va_arg(ap, int);
+                if (x) {
+                    *(int *)((char *)q + (t->m_2C++ << 2)) = x;
+                    goto more;
+                }
+            }
+            break;
+        }
+    }
+    return t;
+}
+
+// The word after its jump table, the end of this file's .rodata
 
 // The pass counter and the made count are in each other's saved registers
 // unless three of the made count's uses are in do { } while (0)s: each is a
@@ -772,228 +870,20 @@ void ModuleRunnerAcquire(void) {
     }
 }
 
-/* The start of the file's .data (0x800C56B0): chunk_27's tables, before this
- * chunk's strings (26/27 interleave: one file) */
-int D_800C56B0_def[7] __asm__("D_800C56B0") = {0x36957BBC, 0x49265E2F, 0x0FBC2483, 0x73384D47,
-                                               0x55CB6271, 0x2D070A9C, 0x7FFF25D5};
-// clang-format off
-int D_800C56CC_def[72] __asm__("D_800C56CC") = {
-    0x6987DDDD, 0xDDDD7896, 0x333380DD, 0xDD086333, 0x3333320D, 0xD0233323,
-    0x3551518D, 0xD81555D8, 0x45454537, 0x73533453, 0x45454538, 0x84151453,
-    0x45454539, 0x99533453, 0x44444436, 0x644B3443, 0x33333336, 0x63333333,
-    0x4A4A4A39, 0x94AAAAA3, 0x4A4A4A38, 0x8444A443, 0x4A4A4A37, 0x7664A336,
-    0x4CAAAC8D, 0xD834A336, 0x44444B0D, 0xD0234333, 0x666680DD, 0xDD086333,
-    0x6987DDDD, 0xDDDD7896, 0x341F7C0D, 0x001F0000, 0x701F7C18, 0x00000000,
-    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x22204513, 0x31540222,
-    0x22045131, 0x13154022, 0x20451315, 0x51315402, 0x04513154, 0x45131540,
-    0x45131540, 0x04513154, 0x51315402, 0x20451315, 0x13154022, 0x22045131,
-    0x31540222, 0x22204513, 0x31540222, 0x22204513, 0x13154022, 0x22045131,
-    0x51315402, 0x20451315, 0x45131540, 0x04513154, 0x04513154, 0x45131540,
-    0x20451315, 0x51315402, 0x22045131, 0x13154022, 0x22204513, 0x31540222,
-};
-// clang-format on
-int D_800C57EC_def[3] __asm__("D_800C57EC") = {6, 0, 5};
-int D_800C57F8_def[3] __asm__("D_800C57F8") = {60000, 60000, 60000};
-
-CModuleMenu *CModuleMenuInit(CModuleMenu *o) {
-    CModuleKeepInit(o);
-    o->m_vtable = gCModuleMenuVtable;
-    o->m_life = -1;
-    o->m_display = -1;
-    o->m_kind = 0x11;
-    o->m_60 = D_800C5CD8;
-    o->m_A4 = 0;
-    o->m_A0 = 0;
-    o->m_AC = 0;
-    o->m_B0 = 0;
-    o->m_B4 = 1;
-    o->m_B8 = 0;
-    o->m_BC[0] = 0;
-    o->m_00 |= 0x80;
-    CModuleSetName(o, "CModuleMenu");
-    return o;
-}
-
-void CModuleMenuDelete(CModuleMenu *o, int f) {
-    o->m_vtable = gCModuleMenuVtable;
-    CModuleDelete(o, f);
-}
-
-void CModuleMenuLoad(CModuleMenu *o, int f) {
-    if (f & 1) {
-        if (o->m_B4) {
-            VrmLoad("data\\menu\\banks\\MMenuVrm.vrm");
-        } else {
-            VrmLoad("data\\menu\\sc_banks\\MENDVRM.vrm");
-        }
-    }
-    if (f & 2) {
-        int v;
-        Scene *st;
-
-        CModuleMenuSetupScene(o);
-        FontSetKerning((Font *)D_800CC030.m_C0, (u16)func_800955C4((int)gKernTables, "CENTURGI"),
-                       0x15E);
-        v = (u16)func_800955C4((int)gKernTables, "CENTURYG");
-        FontSetKerning((Font *)D_800CC030.m_BC, v, 1000);
-        FontSetKerning((Font *)D_800CC030.m_C4, v, 1000);
-        gFontTable = KeyTableInit((KeyTable *)__builtin_new(0xC));
-        KeyTableAlloc(gFontTable, 4);
-        KeyTableAdd(gFontTable, D_800CC030.m_C0, 0);
-        KeyTableAdd(gFontTable, D_800CC030.m_BC, 0);
-        KeyTableAdd(gFontTable, D_800CC030.m_C4, 0);
-        KeyTableAdd(gFontTable, D_800CC030.m_C8, 0);
-        o->m_A4->m_14C = 6;
-        st = o->m_A4;
-        st->m_148 = (int *)__builtin_vec_new(st->m_14C * 4);
-        o->m_A4->m_148[0] = D_800CC030.m_CC[0];
-        o->m_A4->m_148[1] = D_800CC030.m_CC[1];
-        o->m_A4->m_148[2] = D_800CC030.m_CC[2];
-        o->m_A4->m_148[3] = D_800CC030.m_CC[3];
-        o->m_A4->m_148[4] = D_800CC030.m_CC[4];
-        o->m_A4->m_148[5] = D_800CC030.m_CC[5];
-        o->m_A4->m_light = 0x84;
-        func_8003B47C(o->m_A4);
-    }
-}
-
-/* The stage given the race's settings. */
-void CModuleMenuSetupScene(CModuleMenu *o) {
-    o->m_A4->m_images[0] = 0;
-    o->m_A4->m_images[1] = (void *)D_800CC030.m_E8[0];
-    o->m_A4->m_images[2] = (void *)D_800CC030.m_E8[1];
-    o->m_A4->m_images[3] = (void *)D_800CC030.m_E8[2];
-    o->m_A4->m_images[4] = (void *)D_800CC030.m_E8[3];
-    o->m_A4->m_images[5] = (void *)D_800CC030.m_E8[4];
-    o->m_A4->m_images[6] = (void *)D_800CC030.m_E8[5];
-    o->m_A4->m_images[7] = (void *)D_800CC030.m_E8[6];
-    o->m_A4->m_images[8] = (void *)D_800CC030.m_E8[7];
-    o->m_A4->m_images[9] = (void *)D_800CC030.m_E8[8];
-    o->m_A4->m_font = (void *)D_800CC030.m_C4;
-    o->m_A4->m_BC = D_800CC030.m_C8;
-    o->m_A4->m_C0 = &gGameSettings;
-    o->m_A4->m_C8 = 50;
-    o->m_A4->m_CC = 240;
-    o->m_A4->m_D0 = 400;
-    o->m_A4->m_D4 = 230;
-}
-
-void func_80046B78(CModuleMenu *o) {
-    if (D_800C9D3D ||
-        (D_800D5FD0 && (D_800D48A8 == 8 || D_800D48A8 == 4) && !D_800D5F3C && D_800D5EF8 == 1 &&
-         (!(D_800D5F0C == -1 || D_800D5F0C == 0 || D_800D5F0C == 3) || (gGameRaceFlags & 0xD)))) {
-        o->m_B4 = 0;
-    } else {
-        o->m_B4 = 1;
-    }
-    D_800D5FD0 = 0;
-}
-
+/* The module runner's .sbss (0x800CABC0-0x800CAE90; docs/data_map.md, ".bss"),
+ * after ModuleRunnerAcquire, the file's static initializer, whose users count is
+ * gModuleRunnerUsers; under names of their own so the order is theirs.
+ * gModuleRunner is 0x2B8 bytes: the names other chunks read three of its
+ * fields by (m_2A0, the next module's id; m_2AC, the time; m_list) are second
+ * names. 8 bytes nothing reads follow it. */
 extern "C" {
-// The race's display settings, at 8 in its owner
-struct Sel26 {
-    u8 m_00[4];
-    int m_04, m_08, m_0C, m_10, m_14;
-    u8 m_18[0xC];
-    int m_24;
-};
-struct Hud26 {
-    u8 m_00[8];
-    Sel26 m_08;
-};
-// Tables of names, copied to the stack
-struct Names26 {
-    char *m[11];
-};
-struct Names3 {
-    char *m[3];
-};
-extern Names26 D_800C58D8;
-extern Names3 D_800C5924, D_800C5954, D_800C5988;
-extern char D_800C5930[];
-/* After the menu's strings (0x800C5868): chunk_27's word (read with $gp
- * there), then the scenes' names and their tables, named: "erreur" is in the
- * first table twice */
-void *D_800C5868 = 0;
-char D_800C586C[] = "erreur";
-char D_800C5874[] = "sc.500";
-char D_800C587C[] = "sc.drag";
-char D_800C5884[] = "sc.250";
-char D_800C588C[] = "sc.freestyle";
-char D_800C589C[] = "sc.traffic";
-char D_800C58A8[] = "sc.trial";
-char D_800C58B4[] = "sc.drag2";
-char D_800C58C0[] = "sc.traffic2";
-char D_800C58CC[] = "sc.trial2";
-Names26 D_800C58D8 = {{D_800C586C, D_800C5874, D_800C587C, D_800C586C, D_800C5884, D_800C588C,
-                       D_800C589C, D_800C58A8, D_800C58B4, D_800C58C0, D_800C58CC}};
-char D_800C5904[] = "sc.Gold";
-char D_800C590C[] = "sc.Silver";
-char D_800C5918[] = "sc.Bronze";
-Names3 D_800C5924 = {{D_800C5904, D_800C590C, D_800C5918}};
-char D_800C5930[] = "sc.quick";
-char D_800C593C[] = "sc.quick2";
-char D_800C5948[] = "sc.quick3";
-Names3 D_800C5954 = {{D_800C5930, D_800C593C, D_800C5948}};
-char D_800C5960[] = "sc.course";
-char D_800C596C[] = "sc.cross";
-char D_800C5978[] = "sc.worldtour";
-Names3 D_800C5988 = {{D_800C5960, D_800C596C, D_800C5978}};
-// D_800D5F0C again, as a struct's field: GCC 2 assumes a store through a struct pointer
-// can't change a plain scalar global, so it kept D_800D5F0C's value across the stores
-// through e; the original reads it again, as it does a field of a global struct
-struct Word26 {
-    int m_00;
-};
-extern Word26 D_800D5F0C_s asm("D_800D5F0C");
-extern int D_800D5F08, D_800D5F10, D_800D5F1C, D_800D5F20, gGameCurChamp;
-void func_800A6788(int a, int b);
-// scene.h's SceneOpenPage declared int: $v1 for the 1 after it
-int SceneOpenPageI(Scene *s, char *name, int a) asm("SceneOpenPage");
+ModuleRunner gModuleRunner_def asm("gModuleRunner");
+int D_800CAE78_def[2] asm("D_800CAE78");
+CModule *gModuleAdding_def asm("gModuleAdding");
+u8 D_800CAE84_def asm("D_800CAE84");
+int gModuleRunnerUsers_def asm("gModuleRunnerUsers");
 }
-
-/* The race's display set from the settings, then the name shown. */
-void func_80046C40(CModuleMenu *o) {
-    if (!D_800C9D3D) {
-        Sel26 *e = &((Hud26 *)o->m_A4->m_varBuf)->m_08;
-        Names26 a = D_800C58D8;
-        Names3 b = D_800C5924;
-        Names3 c = D_800C5954; // copied, never read
-        Names3 d = D_800C5988;
-
-        if (!o->m_B4) {
-            int k;
-
-            e->m_24 = 0;
-            k = -1;
-            if (D_800D5F20 && D_800D5F08 < 3) {
-                k = gGameCurChamp;
-            }
-            e->m_04 = D_800D5F10;
-            e->m_08 = D_800D5F0C;
-            e->m_0C = D_800D5F08;
-            e->m_10 = k;
-            if (D_800D5F0C_s.m_00 != -1 && D_800D5F0C_s.m_00 != 1 && D_800D5F0C_s.m_00 != 4) {
-                e->m_14 = 1;
-            } else {
-                e->m_14 = 0;
-            }
-            if (k == 2 && D_800D5F20 && D_800D5F08 < 3) {
-                o->m_B8 = 1;
-            }
-            if (((u32)gGameRaceFlags >> 2) & 1) {
-                func_800A6788(16, 0);
-                SceneOpenPageI(o->m_A4, D_800C5930, 0);
-                o->m_B8 = 1;
-            } else if (D_800D5F1C && D_800D5F08 < 3 && D_800D5F08 >= 0) {
-                func_800A6788(16, 0);
-                SceneOpenPageI(o->m_A4, b.m[D_800D5F08], 0);
-            } else if (D_800D5F20 && D_800D5F08 < 3) {
-                func_800A6788(16, 0);
-                SceneOpenPageI(o->m_A4, d.m[k], 0);
-            } else if (D_800D5F0C != -1) {
-                SceneOpenPageI(o->m_A4, a.m[D_800D5F0C], 0);
-            }
-        }
-    }
-}
+__asm__(".globl D_800CAE60, D_800CAE6C, D_800CAE74");
+SECOND_NAME("D_800CAE60", "gModuleRunner + 0x2A0");
+SECOND_NAME("D_800CAE6C", "gModuleRunner + 0x2AC");
+SECOND_NAME("D_800CAE74", "gModuleRunner + 0x2B4");

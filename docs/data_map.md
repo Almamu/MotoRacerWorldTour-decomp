@@ -82,29 +82,31 @@ changed.
     arguments typed (`func_800401FC(o, d, e, fmt, ...)`) changed no
     instruction. The flags: chunk_23's tail took chunk_24/25's
     `-fmove-all-movables` with no change;
-  - 26/27 are one file: chunk_27's tables (0x800C56B0) come before chunk_26's
-    strings, then chunk_27's `D_800C5868`, chunk_26's scene names and tables,
-    chunk_27's strings and tables, then what GCC writes at the end of a file:
-    CModuleMenu's vtable (its methods chunk_27's), two small vtables and
-    CModuleMenuInit's zero table (0x800C5CD8-0x800C5E0C, chunk_35's
-    `D_800C5E09` a second name in its last bytes). chunk_26 defines
-    0x800C56B0-0x800C5994, chunk_27 0x800C5994-0x800C5E0C; not merged yet;
+  - CModuleMenu's file (chunk_26's tail and chunk_27's head, one source now:
+    chunk_27; docs/source_files.md): chunk_27's tables (0x800C56B0) come before
+    chunk_26's strings, then chunk_27's `D_800C5868`, chunk_26's scene names and
+    tables, chunk_27's strings and tables, then what GCC writes at the end of a
+    file: CModuleMenu's vtable, two small vtables and CModuleMenuInit's zero
+    table (0x800C5CD8-0x800C5E0C, chunk_35's `D_800C5E09` a second name in its
+    last bytes). The module runner before it (chunk_26 now) has no data;
   - three words after that (0x800C5E0C: a word of chunk_28's, `gSkidMarks`,
     `gRace`), before the colours at 0x800C5E18 that start chunk_28's file:
     chunk_27b's (the only object linked between) defines them;
-  - chunk_28/29 are one file: from the colours, chunk_28's words (`D_800C5E2C`
-    read with $gp), CModuleMr3's vtable (written here, not at the end), the
-    scene's files, the class table's names, the screens' layouts, chunk_29's
-    data (0x800C6444), then the vtables at 0x800C6488-0x800C6518 (classes of
-    chunk_28's and chunk_29's) end it. chunk_28 and chunk_29 define them
-    (chunk_28 as named arrays: its strings are in `.rodata`);
+  - two files from the colours (docs/source_files.md): CModuleMr3's
+    (chunk_27a, 27b and chunk_28, to `func_80049AE8`, its static
+    initializer), whose data is the colours, `D_800C5E2C` and CModuleMr3's
+    vtable, its end (0x800C5E18-0x800C5F28, chunk_28); then chunk_28's tail and
+    chunk_29's head (chunk_29 now): the scene's files, the class table's
+    names, the screens' layouts, chunk_29's data (0x800C6444), then the vtables
+    at 0x800C6488-0x800C6518, of chunk_28's tail's classes and chunk_29's;
   - 0x800C6518-0x800C66EC, between that file and chunk_31's: tables of seven
-    words chunk_37 reads and `"NOTHING TO TRACK"`, which chunk_29 reads.
-    chunk_30 (the only object linked between) defines them;
+    words chunk_37 reads and `"NOTHING TO TRACK"`, which chunk_29's tail reads:
+    the data of chunk_29's tail and chunk_30, one file (chunk_30 now);
   - chunk_31's data (0x800C66EC-0x800C675C) ends before the colours at
-    0x800C675C, which start a file of chunk_32's `D_800C676C` and chunk_33's
-    data (both read theirs with $gp): 32/33 one file? chunk_32 defines the
-    colours and its word;
+    0x800C675C, which start chunk_32's file (`D_800C676C`); chunk_33's data
+    follows (both read theirs with $gp), but they are two files: their jump
+    tables are on two 8-byte grids (docs/source_files.md). chunk_32 defines
+    the colours and its word;
   - 38/39/40 were one file: the colours at 0x800C6AE0 start it, then
     chunk_38's tables, chunk_39's, chunk_27's `D_800C71BC`, chunk_38's second
     tables (of chunk_39's functions), chunk_39's tricks, the trick names,
@@ -400,12 +402,21 @@ stack's file, 0x800CA350-0x800CA7D0: `gCobjetMatrixStack`,
 `D_800CA778`, the users count of `func_80018814`, the file's static
 initializer, then `gCobjetAngles` on 8).
 
+chunk_24, 26, 28, 29 and 30 (0x800CAB68-0x800CB368, once the files were cut
+as docs/source_files.md has them): the game menu's (`gTrackVis`, a buffer
+and its last byte, two words), the module runner's (`gModuleRunner`, 0x2B8
+bytes, whose fields `D_800CAE60`, `D_800CAE6C` and `D_800CAE74` are second
+names, `gModuleAdding`, `gModuleRunnerUsers`), CModuleMr3's (the two replay
+paths and the pair of 0x74-byte objects, with their users counts:
+`func_80049AE8`'s), the race texts' (`func_80049B9C`'s buffer, words,
+`func_8004BEE0`'s users count and object) and the race players' words.
+
 Not yet, and why: 0x800CBF24-0x800CC030 is 0x10C bytes nothing reads
 (chunk_71's data loader's, whose code ends with `DbLoad`, or the loading
 screen's), and 0x800CB88C-0x800CBC90 0x404 more (the animations' file's,
 chunk_49b-51, or chunk_50's): their sizes and owners are guesses. The sound
 engine's (0x800C9F48-0x800CA350: chunk_00/00b/00c interleave, with long
-runs nothing reads), 0x800CAB68-0x800CB428 (chunks 23-38 interleaved) and
+runs nothing reads), 0x800CB368-0x800CB428 (chunks 32-38 interleaved) and
 0x800CBC98-0x800CBDC8 (the fonts', the dashboard's, `gOt`...: chunks 55-63)
 need their files worked out first.
 

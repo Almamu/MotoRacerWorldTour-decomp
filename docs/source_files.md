@@ -30,6 +30,48 @@ data, `.sbss`) and the evidence, and which source holds it now.
 - **Flags**: the parts of one file must build with one set of flags. Where
   they can't (yet), they stay separate objects, recorded below.
 
+## langimg, from chunk_00 to chunk_37's head
+
+Every game chunk here is GCC 2.91.66, and most match with
+`-fmove-all-movables -fwritable-strings` and split addresses (a chunk built
+with fewer flags gives the same code with them: it has no loop or literal the
+flag changes), which is what a merged file is built with. A part that needs
+other flags is a separate object: `-mno-split-addresses` (chunk_02b, 02d, 07,
+07c, 27b, the sound engine but 00b), `-fno-gcse` (12b, 22b, 36b), split
+addresses without `-fmove-all-movables` (07b). A file's code reads its own
+literals and tables (tools: the functions reading each data address, from
+the linked ELF's `lui` pairs and `$gp` offsets), and a `.rodata` run used by
+two chunks' functions joins them.
+
+| Code | What | Data, .sbss | Evidence | Source |
+| --- | --- | --- | --- | --- |
+| 0x80011820-0x80013764 | the sound engine | 0x800C46F0-0x800C48D0; .sbss 0x800C9F48-0x800CA350 (still disassembled: the three chunks' words interleave) | chunk_01's colours start the next file; 00d (the listener) reads none of this data, so its place is a guess | lib/sound chunk_00, 00b (split addresses), 00c, 00d |
+| 0x80013764-0x80014CB8 | the sound's handles | 0x800C48D0-0x800C4900 (the colours, `"Null handle"`) | colours | lib/sound chunk_01 (`-G0`) |
+| 0x80014CB8-0x80015798 | the CD audio library | `.data`, `.bss` | a library (docs/libraries.md) | lib/cdaudio chunk_01b |
+| 0x80015798-0x80015EAC | UiList | 0x800C4900-0x800C493C (`D_800C4938` in it) | before the Cobjet file's data, without colours: its own file or that file's head | chunk_02 |
+| 0x80015EAC-0x8001889C | CName, Cobjet and the matrix stack | 0x800C493C-0x800C4988 (the angles, the vtables of CobjetInterface, CobjetCameraMotion, CobjetLightMotion and Cobjet); .sbss 0x800CA350-0x800CA7D0 | the vtables; `func_80018814` (static initializer), then the two destructors they point at | chunk_02a, 02b, 02c, 02d (02b and 02d `-mno-split-addresses`, 02c split addresses) and chunk_03's head: chunk_03 not split yet (its head matches without split addresses, its tail doesn't) |
+| 0x8001889C-0x8001F10C | the texts, sequences, dashboard, collisions, track, frustum | 0x800C4988 (03), 0x800C498C (04); .sbss 0x800CA7D0-0x800CA960 | `FrustumStaticInit` ends the frustum's file; the files before it have no data to mark them | chunk_03's tail (from `MatRotationSV`), 04, 05, chunk_06's head |
+| 0x8001F10C-0x80021154 | particles and skid marks | 0x800C4994-0x800C4D18; .sbss 0x800CA960-0x800CAB68 | `RandomFractionsInit`, then `PosFromVec_07` (a deferred inline) | chunk_06's tail, 07 (no split), 07b, 07c (no split) |
+| 0x800236F0-... | the bike (CobjetMotoHumain) | 0x800C4D18-0x800C4D78 (CobjetMotoHumain's vtable last) | the vtable (its constructor and destructor chunk_09's) after chunk_14's data; 08, 15 and 16 have no data to tell | chunk_09 to 14 (12b `-fno-gcse`), maybe 08, 15, 16 |
+| 0x80033720-0x8003F6B8 | the cockpit, widgets, pages, the scene | 0x800C4D78-0x800C4E54 | not worked out | chunk_17 to 22b |
+| 0x8003F6B8-0x8003FF70 | the scene's script bindings and CModule | 0x800C4E54-0x800C4F70 (CModule's vtable last) | the vtable | chunk_23 |
+| 0x8003FF70-0x80044FE8 | the game menu | 0x800C4F70-0x800C56B0 (two vtables last); .sbss 0x800CAB68-0x800CABC0 | the vtables; CModuleKeep's methods end it | chunk_24 |
+| 0x80044FE8-0x800467B8 | the module runner | `.rodata` 0x800B748C-0x800B74D8 (two jump tables); no data; .sbss 0x800CABC0-0x800CAE90 | `ModuleRunnerAcquire` (sentry `gModuleRunnerUsers`); the `.rodata` run joins chunk_24's last five functions to chunk_26's | chunk_26 (was chunk_24's tail and chunk_26's head) |
+| 0x800467B8-0x80048A2C | CModuleMenu | 0x800C56B0-0x800C5E0C | its constructor (chunk_26's tail) reads the data's first tables; CModuleMenu's vtable and two small ones end it | chunk_27 (was chunk_26's tail and chunk_27's head) |
+| ? | | 0x800C5E0C-0x800C5E18 (a word chunk_29 reads, `gSkidMarks`, `gRace`) | between CModuleMenu's vtables and CModuleMr3's colours: not explained | chunk_27b defines it |
+| 0x80048A2C-0x80049B9C | CModuleMr3 | 0x800C5E18-0x800C5F28 (the colours, a word, CModuleMr3's vtable); .sbss 0x800CAE90-0x800CB1C0 (the replay paths, a pair of objects, their sentries) | colours; the vtable ends the data, `func_80049AE8` (static initializer) the code | chunk_27a (was chunk_27's tail), chunk_27b (`-mno-split-addresses`), chunk_28 (its head) |
+| 0x80049B9C-0x8004C1BC | the race's texts and scales | `.rodata` 0x800B74D8-0x800B7570; 0x800C5F28-0x800C6518; .sbss 0x800CB1C0-0x800CB2F0 | the vtables at 0x800C6488 hold functions of chunk_28's tail and of chunk_29; `func_8004BEE0` (static initializer), then the inline methods and destructors they point at | chunk_29 (was chunk_28's tail and chunk_29's head) |
+| 0x8004C1BC-0x8004F6C8 | the race's players | `.rodata` 0x800B7570-0x800B75B0; 0x800C6518-0x800C66EC; .sbss 0x800CB2F0-0x800CB368 | chunk_29's tail reads chunk_30's `"NOTHING TO TRACK"`; chunk_31 may be in it too (its data follows, without colours) | chunk_30 (was chunk_29's tail and chunk_30) |
+| 0x8004F6C8-0x800514F4 | ? | 0x800C66EC-0x800C675C | ends before chunk_32's colours | chunk_31 |
+| 0x800514F4-0x800536F4 | ? | 0x800C675C-0x800C6770 (the colours, `D_800C676C`) | the colours | chunk_32 |
+| 0x800536F4-... | ? | 0x800C6770-0x800C6818 | not one file with chunk_32, though both read 0x800CB368-0x800CB3A0 with `$gp`: built as one object, chunk_32's jump tables need 8-byte alignment from its `.rodata`'s start (0x800B75E8) and chunk_33's sit 4 bytes off that grid (its `--jtbl-align=2`), so their `.rodata` had two starts | chunk_33 |
+| 0x800554E0-0x800593CC | ? | 0x800C6818-0x800C690C | not worked out | chunk_34, chunk_35 |
+| 0x800593CC-0x8005C608 | the race's places, ghosts, texts | 0x800C690C-0x800C6AB8; .sbss 0x800CB3A0-0x800CB3C8 and `D_800CB400` | chunk_37's `Mr3PlaceOnGrid` reads `"n_motoX"`, the last string before the next colours; `func_8005C594` (sentry `D_800CB3C0`), then `MatRotationSV_37` | chunk_36, 36b (`-fno-gcse`), 36c and chunk_37's head: not merged yet |
+
+Where two files' .sbss interleave (the sound engine's chunks; 0x800CB3A0 to
+0x800CB410, the file above and the next), the object of the last of them
+defines the run.
+
 ## langimg, from chunk_37's tail to chunk_74
 
 Addresses are `.text`; data is the per-file `.sdata` unless said otherwise.
