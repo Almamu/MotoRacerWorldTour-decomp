@@ -157,7 +157,7 @@ langimg.chunk_54c_CFLAGS := $(langimg_CFLAGS) -fno-gcse
 langimg.chunk_61_CFLAGS := $(langimg_CFLAGS) -fno-expensive-optimizations
 # - the display and its frame (chunk_52, -G0): -fexceptions for DisplayInit's
 #   cleanup (its other functions come out the same), and no
-#   -fmove-all-movables (two of its functions change with it); the frame info
+#   -fmove-all-movables (DisplayDrawAreas changes with it); the frame info
 #   the exceptions add to .data dropped;
 langimg.chunk_52_CFLAGS := -fexceptions
 langimg.chunk_52_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --no-frame-info
