@@ -113,11 +113,9 @@ settings
 | `src/langimg` chunk_04, chunk_05 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=` |
 | `src/langimg` chunk_23 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks` |
 | `src/langimg` chunk_45, chunk_45c (2.91.66 code); chunk_45b with `-fno-gcse` | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` (eleven) |
-| `src/langimg` chunk_06, chunk_08b, chunk_09 and chunk_12c (the bike file; chunk_12b with `-fno-gcse` too), cockpit, chunk_17b, chunk_18, chunk_19, chunk_20, chunk_21, chunk_22, chunk_22b, chunk_24 (with chunk_23's `--small-externs=D_800CABB7,D_800CABB8`), chunk_26, chunk_27, chunk_28, chunk_29, chunk_30, chunk_31, chunk_32, chunk_33, chunk_34, chunk_35, chunk_36, chunk_36b, chunk_37b, chunk_38, chunk_41, chunk_42, chunk_43, chunk_44, chunk_46, chunk_48, chunk_49, canim, chunk_51, chunk_52, chunk_52a, chunk_54c, chunk_55, chunk_56, chunk_57, chunk_58, chunk_59, chunk_60, chunk_61, chunk_62, chunk_63, chunk_64, chunk_65, chunk_67, chunk_68, chunk_69, chunk_70, chunk_71, chunk_72, chunk_73, chunk_74 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` |
-| `src/langimg` chunk_07, chunk_07c (2.91.66 code) | GCC 2.91.66 | 8 | `-mno-split-addresses` | `--expand-div --div-no-checks --small-externs=...` |
+| `src/langimg` chunk_06, chunk_07 (the particles' file: the old chunk_06's tail, chunk_07, 07b and 07c), chunk_08b, chunk_09 and chunk_12c (the bike file; chunk_12b with `-fno-gcse` too), cockpit, chunk_17b, chunk_18, chunk_19, chunk_20, chunk_21, chunk_22, chunk_22b, chunk_24 (with chunk_23's `--small-externs=D_800CABB7,D_800CABB8`), chunk_26, chunk_27, chunk_28, chunk_29, chunk_30, chunk_31, chunk_32, chunk_33, chunk_34, chunk_35, chunk_36, chunk_36b, chunk_37b, chunk_38, chunk_41, chunk_42, chunk_43, chunk_44, chunk_46, chunk_48, chunk_49, canim, chunk_51, chunk_52, chunk_52a, chunk_54c, chunk_55, chunk_56, chunk_57, chunk_58, chunk_59, chunk_60, chunk_61, chunk_62, chunk_63, chunk_64, chunk_65, chunk_67, chunk_68, chunk_69, chunk_70, chunk_71, chunk_72, chunk_73, chunk_74 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` |
 | `src/langimg` chunk_02a (with the old chunk_02b), chunk_02d (with chunk_03's head): the Cobjet file | GCC 2.91.66 | 8 | `-mno-split-addresses -fmove-all-movables -fwritable-strings` | `--expand-div --div-no-checks --small-externs=...` |
 | `src/langimg` chunk_02c (`CobjetAnglesCache` alone) | GCC 2.91.66 | 8 | `-msplit-addresses` | `--expand-div --div-no-checks --small-externs=gCobjetAngleLast` |
-| `src/langimg` chunk_07b (`SkidMarksDrawSeen` alone) | GCC 2.91.66 | 8 | `-msplit-addresses` | `--expand-div --div-no-checks --small-externs=` |
 | `SCES_030.37` (`src/sces`) | GCC 2.91.66 | 0 | `-fsigned-char` | `--expand-div` |
 
 All at `-O2`, C++ with `-fno-exceptions -fno-rtti` (chunk_52 with
@@ -230,6 +228,17 @@ the light colour matrix): its matrices' pointers only match with
 `-mno-split-addresses`, so chunk_54b started there. (They were one original
 file; it is two objects now, chunk_52a and chunk_54c, for these flags:
 docs/source_files.md.)
+
+**A loop made of a goto.** loop.c only works on the loops the front end
+marks (`for`, `while`, `do`); a loop made of a label and a `goto` is
+none, so the flag hoists nothing out of it. chunk_07b's `SkidMarksDrawSeen`
+(now in chunk_07) matched without the flag and changed with it: its restart
+(`for (;;) { for (; i != 0; i--) ...; if (s == p->m_marks && ...) { ...;
+continue; } break; }`) had `&p->m_marks` hoisted into a spill slot, where
+the original builds it (`addiu $v0, $s6, 4`) at the test. Written as
+`again: for (...) ...; if (...) { ...; goto again; }` nothing is hoisted, and
+with one loop level fewer the register weights change too: the `do { }
+while (0)` a sweep had put around `++n` to rank it into `$s0` came out.
 
 **One constant left in the loop: a user variable set before a branch.**
 With the flag, two compares with the same constant inside a loop share one
@@ -801,13 +810,18 @@ try. chunk_08 is built split too: `RiderAnimRide` has the sine table's
 `lui %hi` and `addiu %lo` apart in one register, scheduled around other
 instructions (a `la` keeps them together). The boot executable stops
 matching with it, so it keeps GCC's default.
-When only one function of a chunk wants the other setting, cut it out on
-both sides. Compile the whole chunk with the flag and compare each function
-with the build's object (the "quicker check" below): the functions that
-change bound the cut. chunk_07's `SkidMarksDrawSeen` splits `D_800CC0E8`'s
+When only one function of a chunk wants the other setting, it isn't a
+reason to cut it out: one original file was built with one command line
+(docs/source_files.md), so the C of one side isn't the original's form.
+`tools/flagtest.py` lists the functions that change; make those match with
+the file's flags. chunk_07's `SkidMarksDrawSeen` splits `D_800CC0E8`'s
 halves, but `SkidMarksCull` before it and `RandomFractionsInit` after it
-need the `la`s. It is chunk_07b now, built with `-msplit-addresses`, and the
-two functions after it are chunk_07c, built like chunk_07 (group D22b).
+had the `la`s, so they were three objects (chunk_07, 07b, 07c, group D22b).
+Built split, the two `la`s are a global declared small (`(Frustum
+*)&gFrustumSmall`; `gRandomFractions` through the file's `short`
+alias, though the file defines the array), and the particles' file is one
+object (see "A loop made of a goto" for `SkidMarksDrawSeen`'s
+`-fmove-all-movables`).
 
 In a chunk built with split addresses, a global *pointer* read as a
 plain variable is still one `lw` macro: the assembler expands it with

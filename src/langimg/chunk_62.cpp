@@ -853,7 +853,7 @@ void AnimSetModel(Anim *o, AnimModel *m) {
 #define GTE_AVSZ3_W() __asm__ volatile("nop\n\tnop\n\t.word 0x4B58002D")
 #define GTE_NCLIP_W() __asm__ volatile("nop\n\tnop\n\t.word 0x4B400006")
 #define GTE_RTPT_N() __asm__ volatile(".word 0x4A280030")
-// rtpt after one nop, as chunk_07b's GTE_RTPT_1: AnimDrawKind0's channel faces
+// rtpt after one nop, as chunk_07's GTE_RTPT_1 (SkidMarksDrawSeen): AnimDrawKind0's channel faces
 #define GTE_RTPT_1() __asm__ volatile("nop\n\t.word 0x4A280030")
 #define ADD_PRIM62(ot, p) \
     ({ \

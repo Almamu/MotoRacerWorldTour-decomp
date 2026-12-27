@@ -65,9 +65,8 @@ Every game chunk here is GCC 2.91.66, and most match with
 `-fmove-all-movables -fwritable-strings` and split addresses (a chunk built
 with fewer flags gives the same code with them: it has no loop or literal the
 flag changes), which is what a merged file is built with. A part that needs
-other flags is a separate object: `-mno-split-addresses` (chunk_02b, 02d, 07,
-07c, 27b, the sound engine but 00b), `-fno-gcse` (12b, 22b, 36b), split
-addresses without `-fmove-all-movables` (07b). A file's code reads its own
+other flags is a separate object: `-mno-split-addresses` (chunk_02b, 02d,
+27b, the sound engine but 00b), `-fno-gcse` (12b, 22b, 36b). A file's code reads its own
 literals and tables (tools: the functions reading each data address, from
 the linked ELF's `lui` pairs and `$gp` offsets), and a `.rodata` run used by
 two chunks' functions joins them.
@@ -80,7 +79,7 @@ two chunks' functions joins them.
 | 0x80015798-0x80015EAC | UiList | 0x800C4900-0x800C493C (`D_800C4938` in it) | before the Cobjet file's data, without colours: its own file or that file's head | chunk_02 |
 | 0x80015EAC-0x800188CC | CName, Cobjet and the matrix stack | 0x800C493C-0x800C4988 (the angles, the vtables of CobjetInterface, CobjetCameraMotion, CobjetLightMotion and Cobjet); .sbss 0x800CA350-0x800CA7D0 | the vtables; `func_80018814` (static initializer), the two destructors they point at, then `MatRotationSV`, a deferred inline (called only from 0x800162CC-0x800166A8, the old chunk_02b) | chunk_02a (was chunk_02a, GCC 2.95.2 before, and chunk_02b), chunk_02c (split addresses: its one function changes without them) and chunk_02d (was chunk_02d and chunk_03's head): 02a and 02d with GCC 2.91.66 `-mno-split-addresses -fmove-all-movables -fwritable-strings` |
 | 0x800188CC-0x8001F10C | the texts, sequences, dashboard, collisions, track, frustum | `.rodata` 0x800B7298-0x800B72D8 (chunk_03's jump tables); 0x800C4988 (03), 0x800C498C (04); .sbss 0x800CA7D0-0x800CA960 | `FrustumStaticInit` ends the frustum's file; the files before it have no data to mark them | chunk_03 (was chunk_03's tail, from `CobjetTextAlign`), 04, 05, chunk_06's head |
-| 0x8001F10C-0x80021154 | particles and skid marks | 0x800C4994-0x800C4D18; .sbss 0x800CA960-0x800CAB68 | `RandomFractionsInit`, then `PosFromVec_07` (a deferred inline) | chunk_06's tail, 07 (no split), 07b, 07c (no split) |
+| 0x8001F10C-0x80021154 | particles and skid marks | 0x800C4994-0x800C4D18; .sbss 0x800CA960-0x800CAB68 | `RandomFractionsInit`, then `PosFromVec_07` (a deferred inline) | chunk_07 (was chunk_06's tail, chunk_07, 07b and 07c), split addresses and `-fmove-all-movables` |
 | 0x80021154-0x80022D20 | the rider's animation | none | ends with `MatRotationSV_08` and `PosFromVec_08`, deferred inlines called from 0x80022338-0x80022564 | chunk_08 (was chunk_08's head; split addresses: `RiderAnimRide` changes without them) |
 | 0x80022D20-0x800236F0 | vectors (`VecPerpY`, ..., `VecScaleToLength`) and the motor (`MotorInit`, `MotorWheelForce`, `MotorTorque`) | none | after the deferred inlines before; no marker up to the bike file's end, so the bike file's head or a file of its own (the motor's functions go on in chunk_09) | chunk_08b (was chunk_08's tail) |
 | 0x800236F0-0x80033D4C | the bike (CobjetMotoHumain) | `.rodata` 0x800B72D8-0x800B72F0 (chunk_15's); 0x800C4D18-0x800C4D78 (chunk_11's tables, chunk_14's, CobjetMotoHumain's vtable last) | the vtable (its constructor and destructor chunk_09's) after chunk_14's data; ends with `MatRotationSV_17`, a deferred inline called from 0x80024380-0x80024400 (the old chunk_10) | chunk_09 (was chunk_09 to chunk_12), chunk_12b (`-fno-gcse`: without it `MotoGroundDrag` changes, with it six of chunk_09's functions), chunk_12c (was chunk_12c to chunk_16 and chunk_17's head, `MotoUpdateObject`); all with split addresses and `-fmove-all-movables -fwritable-strings` |
@@ -118,8 +117,8 @@ parts' flags (`tools/flagtest.py`):
 | --- | --- | --- | --- |
 | chunk_02c (`CobjetAnglesCache`) | split addresses | chunk_02a and 02d unsplit (they change with split addresses: `CobjetAnglesClear`, `CobjetAnglesCached`, `CobjetDrawTree`) | the C's form: inside the Cobjet file (between the old chunk_02b, which calls the file's `MatRotationSV`, and chunk_02d); it reaches the angle table through a scalar alias already |
 | chunk_02 (UiList) | split addresses (`func_80015E04` changes without) | the Cobjet file unsplit | another file: its data (0x800C4900-0x800C493C) comes before the Cobjet file's, without colours, and its flags differ |
-| chunk_06's tail (the particles: `ParticlesReset`, `ParticlesEmit`, `ParticlesStep`) | split addresses | chunk_07 and 07c unsplit (`SkidMarksCull`, `RandomFractionsInit` change with split) | the C's form: one file, from after `FrustumStaticInit` to `PosFromVec_07`, with `RandomFractionsInit`, its static initializer, in chunk_07c |
-| chunk_07b (`SkidMarksDrawSeen`) | split addresses, no `-fmove-all-movables` | chunk_07, 07c | the C's form (same file) |
+| chunk_06's tail (the particles: `ParticlesReset`, `ParticlesEmit`, `ParticlesStep`) | split addresses | chunk_07 and 07c unsplit (`SkidMarksCull`, `RandomFractionsInit` change with split) | the C's form: matched split, one object (chunk_07). `SkidMarksCull`'s racer and `RandomFractionsInit`'s table are declared small (`gFrustumSmall`, the particles' `gRandomFractionsSmall`), so each address is one `la` |
+| chunk_07b (`SkidMarksDrawSeen`) | split addresses, no `-fmove-all-movables` | chunk_07, 07c | the C's form: matched with the flag, its restart a loop made of a `goto` (loop.c hoisted `&p->m_marks` out of the `for (;;)`), one `do { } while (0)` fewer |
 | chunk_12b (`MotoGroundDrag`) | `-fno-gcse` | the bike file: six of chunk_09's functions, 13 of the old chunk_10's, ... change with it | the C's form: inside the bike file, which `MatRotationSV_17` ends |
 | chunk_22b (`SceneBindPages`) | `-fno-gcse` | chunk_21, 22, 23 change with it | undecided: the scene's file isn't bounded yet (no marker from 0x80037318 to 0x8003F6B8) |
 | chunk_27b | unsplit addresses | chunk_27a, chunk_28 (CModuleMr3's file, from its colours to `func_80049AE8`) split | the C's form (same file) |
