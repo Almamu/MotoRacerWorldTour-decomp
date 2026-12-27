@@ -102,28 +102,10 @@ static inline void VecCopyL(Vector3 *d, Vector3 *s) {
     d->vz = z;
 }
 
-#ifdef NON_MATCHING
-/* Group D86 (107 to 15 aligned, 432 built as the original): each spring's
- * inner MULSHIFT writes its result back into the product it shifts
- * (MULSHIFT_TO15 below, p in and out). With one pseudo for an input and
- * the early-clobber output, both get the same register and reload moves
- * the output through a spill register and copies it back, the original's
- * `or $s0` / `addu $v0, $s0, $zero`; that is also why it saves $s1 (a
- * second spill register, for the shift). The plain `p = MULSHIFT(p, w,
- * 13)` doesn't: r_ is a pseudo of its own, which local alloc keeps off the
- * product's register (with p block-local; 160). Each x as `x = ...; x >>=
- * 5;` and the front force as `f = ...; f <<= 12;` (the shift into f's
- * register, as the original's), 42; then tools/sweep.py greedy: the clamp
- * of d in a do { } while (0), the front spring's kd read after x, and the
- * back spring's setup read through b->m_motor (m, PRE's copy and t then
- * take the original's $t2, $t5 and $t3). Left: d in $v1 where the original
- * has it in $a2 (split into `d = ... >> 5; d = (d << 12) / ...` it is the
- * same), and the back spring's `f += ka` scheduled before the damping's
- * loads (moved after the product or the inner MULSHIFT: 15, 80). The
- * clamps as `x < -X ? -X : x > X ? X : x` from group 2o. */
 // MULSHIFT with its result written into d (the same instructions, the
-// same constraints): MULSHIFT_TO15(p, p, ...) gives the output its input's
-// pseudo
+// same constraints): MULSHIFT_TO15(p, p, ...) gives the early-clobber output
+// its input's pseudo, so reload moves it through a spill register and copies
+// it back, the original's `or $s0` / `addu $v0, $s0, $zero` (group D86)
 #define MULSHIFT_TO15(d, a, b, s) \
     ({ \
         int t_; \
@@ -146,13 +128,18 @@ static inline void VecCopyL(Vector3 *d, Vector3 *s) {
  * m_pitchDamping and m_pitchTorque. */
 void MotoSuspensionPitch(CobjetMotoHumain *b) {
     Motor *m = b->m_motor;
-    int c, d, g, w, t, k, f, x;
+    int c, g, w, t, k, f, x;
     int ka, kd;
 
-    d = (((b->m_frontWheel.vy - b->m_rearWheel.vy) >> 5) << 12) / m->m_14C;
-    do {
-        c = d < -0xC00 ? -0xC00 : d > 0xC00 ? 0xC00 : d;
-    } while (0);
+    // The heights' difference goes through t, which is set again below: one
+    // variable for both makes it one pseudo with a long life, so CSE keeps it
+    // (not the division's own result) and global alloc gives it the
+    // original's $a2. Written as three statements, the subtraction and the
+    // shift go into it too and the shift left into a temporary ($v0).
+    t = b->m_frontWheel.vy - b->m_rearWheel.vy;
+    t >>= 5;
+    t = (t << 12) / m->m_14C;
+    c = t < -0xC00 ? -0xC00 : t > 0xC00 ? 0xC00 : t;
     if (!b->m_nextState->m_frontDown && !b->m_nextState->m_backDown) {
         return;
     }
@@ -219,8 +206,11 @@ void MotoSuspensionPitch(CobjetMotoHumain *b) {
         }
         ka *= x;
         if (b->m_nextState->m_frontDown || f + ka > 0) {
+            // The travel's change read before f += ka: the add then comes
+            // after the multiply, as the original's
+            int v = b->m_nextState->m_backTravel - b->m_state->m_backTravel;
             f += ka;
-            int p = -kd * (b->m_nextState->m_backTravel - b->m_state->m_backTravel);
+            int p = -kd * v;
             MULSHIFT_TO15(p, p, w, 13);
             b->m_pitchDamping.vx += MULSHIFT(p, (int)b->m_motor->m_14E, 29);
         } else {
@@ -259,9 +249,6 @@ void MotoSuspensionPitch(CobjetMotoHumain *b) {
     }
     b->m_pitchTorque.vx += MULSHIFT(f, (int)b->m_motor->m_14E, 24);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_15", MotoSuspensionPitch);
-#endif
 
 // The lean state at 0x48C (0 to 3) for the frame and the target each state sets at 0x498: the
 // speed's share signed as the lean when a hard enough lean starts it, halved and clamped in state 2.
