@@ -884,3 +884,49 @@ Still parked, 336 instructions (11 off by position).
 
 Left: the `k * 96` chain tied to `pa`'s `$s1` (group D81b), and the
 timer's load above it.
+
+## Group D95: `ParticlesEmit` (8 aligned, unchanged)
+
+Notes only. What sched1 and local alloc do with the `k * 96` chain and
+the timer.
+
+- **sched1's order** (`-fsched-verbose=5`, the loop's first block). The
+  chain (`sll`, `addu`, `sll`, `addu` into `pa`) and `dt`'s chain (the
+  timer's `lw` to the `subu`) are all births (`7f000001`): each sinks to
+  just above the `VecAddTo` call that ends `VecAddCopy06`. When both are
+  ready, the later insn in the source goes lower, so the chain (written
+  after `dt`) is placed below the timer's load. In the original the
+  chain comes first.
+- **`dt` written after `pa`'s sum** puts the timer's load below the chain
+  in sched1. It reads 36: loop now hoists the table's `la` before the
+  divisor's constant (`$s4`/`$s6` swap), and the chain is still in `$s1`,
+  so sched2 raises the timer's load above it again.
+- **Why the chain is in `$s1`.** `combine_regs` (local-alloc.c) ties the
+  chain's last temporary to `pa` whenever `pa` is a local candidate:
+  `reg_qty` -2, meaning one block and one death. It doesn't tie when
+  `pa` lives in more than one block or dies more than once
+  (`reg_qty` -1), when `pa` already has a quantity (it was set earlier
+  in the block), or when `pa` is a hard register. A hard register only
+  passes its register on as a suggestion: `register u8 *pa asm("$17")`
+  computes the chain in `$s1` as well, and `p` becomes a copy (50).
+- **`pa` with a second life it really uses** (`pa = (u8 *)d->m_34;
+  p->m_5C = (int)pa;`, or the life's `d->m_life[0]` through `pa`). `pa`
+  is then global. The chain is computed in `$v0` and the `addu` goes
+  into a register of its own, as in the original. But global alloc
+  orders them `d` `$s1`, `k` `$s2`, `pa` `$s3`, where the original has
+  `pa` `$s1`, `d` `$s2`, `k` `$s3`. And because `pa` is set twice, `p`
+  loses its base: `q`'s words are loaded again for `w`'s copy. 109-123.
+  With `dt` after the sum as well: 113, and the timer still loads
+  above the chain (in `$v1`).
+- **Lives that change nothing.** Combine folds a second life used only
+  once (`pa = (u8 *)(0x40000 / p->m_life); p->m_fade = (int)pa;`) back
+  into its store, so `pa` stays set once and the chain stays tied. A
+  dead `pa = (u8 *)ps;` or `pa = 0;` at function scope, before the
+  outer `do` or the inner `for`, is deleted. Both read 37 (`q`'s words
+  reloaded), and `pa` at function scope alone is the same code (8).
+
+The original has `pa` in `$s1` ahead of the globals `d` and `k`, with
+`dt` (local) in `$s0`, so its `pa` was most likely local alloc's, which
+runs first. Then the tie failed because `pa` already had a quantity, or
+because the chain's last temporary wasn't a local candidate. A shape
+with either, at no instruction cost, isn't found yet.
