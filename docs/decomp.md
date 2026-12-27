@@ -12,7 +12,9 @@ What git holds and what it doesn't:
   (`asm/<target>/nonmatchings/<chunk>/<function>.s`), so what's left is
   visible in the tree (a function is done when its `.s` file is gone and
   its chunk's source has C for it); splat's disassembly of the data
-  (`asm/*/data/`, `asm/sces/header.s`, `assets/`); and splat's linker
+  (`asm/*/data/`) and the hand-written headers and text table
+  (`asm/langimg/header.s`, `asm/langimg/text_table.s`, `asm/sces/header.s`);
+  and splat's linker
   script and symbol lists (`linker/`). `make` builds both executables
   from the repository alone and checks them against
   `config/checksums.sha1`.
@@ -494,7 +496,17 @@ names the objects don't define are symbol-relative
 (`linker/<target>/undefined_syms_manual.txt`, above), and a pointer in
 data has to be a symbol: where splat left one as a number (a table of
 pointers into strings it has no labels for, a word at an odd offset), a
-`symbol_addrs.txt` entry for the address it points at gives it one.
+`symbol_addrs.txt` entry for the address it points at gives it one. A
+pointer into a library's `.rodata` needs a `dlabel` in that function's
+`.s` as well: splat doesn't rewrite the `.s` files of the chunks in `lib/`
+(it looks for their source in `src/`), so those files are kept by hand.
+The headers (`asm/langimg/header.s`, `asm/sces/header.s`) and the game's
+exception regions at the start of `.text` (`asm/langimg/text_table.s`)
+are hand-written (splat's `hasm`) from symbols, the sizes computed in
+`undefined_syms_manual.txt`. Words that only look like addresses (packed
+tables, storage whose initial value happens to be one) are listed, with
+why, in the tool's `NOT_POINTERS`. Both executables pass, with any
+padding.
 
 ## Layout
 
@@ -507,7 +519,7 @@ pointers into strings it has no labels for, a word at an odd offset), a
 | `config/checksums.sha1`        | SHA-1 of the originals, checked against `build/*.bin` |
 | `src/<target>/`                | one source file per chunk of the executable's own code |
 | `lib/<library>/`               | libraries built apart: their chunks (`<target>/`) and headers (`include/`); [libraries.md](libraries.md) |
-| `asm/<target>/data/`, `assets/` | splat's disassembly of the data, and the headers     |
+| `asm/<target>/data/`           | splat's disassembly of the data                     |
 | `asm/<target>/nonmatchings/`   | the functions not decompiled yet, one `.s` each       |
 | `include/`                     | headers; `include_asm.h` and the `.inc` files came from splat (`include_asm.h` is ours now); `match.h`, the named workarounds |
 | `tools/chunks.py`              | progress and the chunk issues                         |
@@ -532,7 +544,7 @@ same with `cc1`. Each object's compiler and flags can differ
 
 | Address               | File offset | Contents                                              |
 |-----------------------|-------------|-------------------------------------------------------|
-| –                     | 0x0         | 16-byte header (`assets/langimg/header.bin`)          |
+| –                     | 0x0         | 16-byte header (`asm/langimg/header.s`, from symbols) |
 | 0x80011800–0x80011820 | 0x10        | 8 words of data at the start of `.text`               |
 | 0x80011820–0x800A7084 | 0x30        | game code (`chunk_00`–`chunk_74`)                     |
 | 0x800A7084–0x800B716C | 0x95894     | PsyQ startup code and libraries (`lib_00`–`lib_07`)   |

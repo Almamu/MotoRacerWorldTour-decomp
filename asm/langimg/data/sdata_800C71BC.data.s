@@ -2021,131 +2021,43 @@ nonmatching D_800C7E9A
 dlabel D_800C7E9A
     /* B66AA 800C7E9A */ .byte 0x0E
     /* B66AB 800C7E9B */ .byte 0x08
-    /* B66AC 800C7E9C */ .byte 0x6C
-    /* B66AD 800C7E9D */ .byte 0x7D
-    /* B66AE 800C7E9E */ .byte 0x0C
-    /* B66AF 800C7E9F */ .byte 0x80
-    /* B66B0 800C7EA0 */ .byte 0x40
-    /* B66B1 800C7EA1 */ .byte 0x7E
-    /* B66B2 800C7EA2 */ .byte 0x0C
-    /* B66B3 800C7EA3 */ .byte 0x80
-    /* B66B4 800C7EA4 */ .byte 0x05
-    /* B66B5 800C7EA5 */ .byte 0x00
-    /* B66B6 800C7EA6 */ .byte 0x0F
-    /* B66B7 800C7EA7 */ .byte 0x08
-    /* B66B8 800C7EA8 */ .byte 0x6C
-    /* B66B9 800C7EA9 */ .byte 0x7D
-    /* B66BA 800C7EAA */ .byte 0x0C
-    /* B66BB 800C7EAB */ .byte 0x80
-    /* B66BC 800C7EAC */ .byte 0x48
-    /* B66BD 800C7EAD */ .byte 0x7E
-    /* B66BE 800C7EAE */ .byte 0x0C
-    /* B66BF 800C7EAF */ .byte 0x80
-    /* B66C0 800C7EB0 */ .byte 0x01
-    /* B66C1 800C7EB1 */ .byte 0x00
-    /* B66C2 800C7EB2 */ .byte 0xFF
-    /* B66C3 800C7EB3 */ .byte 0x05
-    /* B66C4 800C7EB4 */ .byte 0x14
-    /* B66C5 800C7EB5 */ .byte 0x7D
-    /* B66C6 800C7EB6 */ .byte 0x0C
-    /* B66C7 800C7EB7 */ .byte 0x80
-    /* B66C8 800C7EB8 */ .byte 0x50
-    /* B66C9 800C7EB9 */ .byte 0x7E
-    /* B66CA 800C7EBA */ .byte 0x0C
-    /* B66CB 800C7EBB */ .byte 0x80
-    /* B66CC 800C7EBC */ .byte 0x01
-    /* B66CD 800C7EBD */ .byte 0x01
-    /* B66CE 800C7EBE */ .byte 0xFF
-    /* B66CF 800C7EBF */ .byte 0x05
-    /* B66D0 800C7EC0 */ .byte 0x14
-    /* B66D1 800C7EC1 */ .byte 0x7D
-    /* B66D2 800C7EC2 */ .byte 0x0C
-    /* B66D3 800C7EC3 */ .byte 0x80
-    /* B66D4 800C7EC4 */ .byte 0x58
-    /* B66D5 800C7EC5 */ .byte 0x7E
-    /* B66D6 800C7EC6 */ .byte 0x0C
-    /* B66D7 800C7EC7 */ .byte 0x80
-    /* B66D8 800C7EC8 */ .byte 0x02
-    /* B66D9 800C7EC9 */ .byte 0x00
-    /* B66DA 800C7ECA */ .byte 0xFF
-    /* B66DB 800C7ECB */ .byte 0x05
-    /* B66DC 800C7ECC */ .byte 0x14
-    /* B66DD 800C7ECD */ .byte 0x7D
-    /* B66DE 800C7ECE */ .byte 0x0C
-    /* B66DF 800C7ECF */ .byte 0x80
-    /* B66E0 800C7ED0 */ .byte 0x60
-    /* B66E1 800C7ED1 */ .byte 0x7E
-    /* B66E2 800C7ED2 */ .byte 0x0C
-    /* B66E3 800C7ED3 */ .byte 0x80
-    /* B66E4 800C7ED4 */ .byte 0x02
-    /* B66E5 800C7ED5 */ .byte 0x01
-    /* B66E6 800C7ED6 */ .byte 0xFF
-    /* B66E7 800C7ED7 */ .byte 0x05
-    /* B66E8 800C7ED8 */ .byte 0x14
-    /* B66E9 800C7ED9 */ .byte 0x7D
-    /* B66EA 800C7EDA */ .byte 0x0C
-    /* B66EB 800C7EDB */ .byte 0x80
-    /* B66EC 800C7EDC */ .byte 0x68
-    /* B66ED 800C7EDD */ .byte 0x7E
-    /* B66EE 800C7EDE */ .byte 0x0C
-    /* B66EF 800C7EDF */ .byte 0x80
-    /* B66F0 800C7EE0 */ .byte 0x04
-    /* B66F1 800C7EE1 */ .byte 0x00
-    /* B66F2 800C7EE2 */ .byte 0xFF
-    /* B66F3 800C7EE3 */ .byte 0x05
-    /* B66F4 800C7EE4 */ .byte 0x14
-    /* B66F5 800C7EE5 */ .byte 0x7D
-    /* B66F6 800C7EE6 */ .byte 0x0C
-    /* B66F7 800C7EE7 */ .byte 0x80
-    /* B66F8 800C7EE8 */ .byte 0x70
-    /* B66F9 800C7EE9 */ .byte 0x7E
-    /* B66FA 800C7EEA */ .byte 0x0C
-    /* B66FB 800C7EEB */ .byte 0x80
-    /* B66FC 800C7EEC */ .byte 0x03
-    /* B66FD 800C7EED */ .byte 0x00
-    /* B66FE 800C7EEE */ .byte 0xFF
-    /* B66FF 800C7EEF */ .byte 0x05
-    /* B6700 800C7EF0 */ .byte 0x14
-    /* B6701 800C7EF1 */ .byte 0x7D
-    /* B6702 800C7EF2 */ .byte 0x0C
-    /* B6703 800C7EF3 */ .byte 0x80
-    /* B6704 800C7EF4 */ .byte 0x78
-    /* B6705 800C7EF5 */ .byte 0x7E
-    /* B6706 800C7EF6 */ .byte 0x0C
-    /* B6707 800C7EF7 */ .byte 0x80
-    /* B6708 800C7EF8 */ .byte 0x05
-    /* B6709 800C7EF9 */ .byte 0x00
-    /* B670A 800C7EFA */ .byte 0xFF
-    /* B670B 800C7EFB */ .byte 0x08
-    /* B670C 800C7EFC */ .byte 0x6C
-    /* B670D 800C7EFD */ .byte 0x7D
-    /* B670E 800C7EFE */ .byte 0x0C
-    /* B670F 800C7EFF */ .byte 0x80
-    /* B6710 800C7F00 */ .byte 0x80
-    /* B6711 800C7F01 */ .byte 0x7E
-    /* B6712 800C7F02 */ .byte 0x0C
-    /* B6713 800C7F03 */ .byte 0x80
-    /* B6714 800C7F04 */ .byte 0x05
-    /* B6715 800C7F05 */ .byte 0x01
-    /* B6716 800C7F06 */ .byte 0xFF
-    /* B6717 800C7F07 */ .byte 0x08
-    /* B6718 800C7F08 */ .byte 0x6C
-    /* B6719 800C7F09 */ .byte 0x7D
-    /* B671A 800C7F0A */ .byte 0x0C
-    /* B671B 800C7F0B */ .byte 0x80
-    /* B671C 800C7F0C */ .byte 0x88
-    /* B671D 800C7F0D */ .byte 0x7E
-    /* B671E 800C7F0E */ .byte 0x0C
-    /* B671F 800C7F0F */ .byte 0x80
-    /* B6720 800C7F10 */ .byte 0x06
-    /* B6721 800C7F11 */ .byte 0x00
-    /* B6722 800C7F12 */ .byte 0xFF
-    /* B6723 800C7F13 */ .byte 0x08
-    /* B6724 800C7F14 */ .byte 0x6C
-    /* B6725 800C7F15 */ .byte 0x7D
-    /* B6726 800C7F16 */ .byte 0x0C
-    /* B6727 800C7F17 */ .byte 0x80
 enddlabel D_800C7E9A
+
+nonmatching D_800C7E9C
+
+dlabel D_800C7E9C
+    /* B66AC 800C7E9C 6C7D0C80 */ .word D_800C7D6C
+    /* B66B0 800C7EA0 407E0C80 */ .word D_800C7E40
+    /* B66B4 800C7EA4 05000F08 */ .word 0x080F0005
+    /* B66B8 800C7EA8 6C7D0C80 */ .word D_800C7D6C
+    /* B66BC 800C7EAC 487E0C80 */ .word D_800C7E48
+    /* B66C0 800C7EB0 0100FF05 */ .word 0x05FF0001
+    /* B66C4 800C7EB4 147D0C80 */ .word D_800C7D14
+    /* B66C8 800C7EB8 507E0C80 */ .word D_800C7E50
+    /* B66CC 800C7EBC 0101FF05 */ .word 0x05FF0101
+    /* B66D0 800C7EC0 147D0C80 */ .word D_800C7D14
+    /* B66D4 800C7EC4 587E0C80 */ .word D_800C7E58
+    /* B66D8 800C7EC8 0200FF05 */ .word 0x05FF0002
+    /* B66DC 800C7ECC 147D0C80 */ .word D_800C7D14
+    /* B66E0 800C7ED0 607E0C80 */ .word D_800C7E60
+    /* B66E4 800C7ED4 0201FF05 */ .word 0x05FF0102
+    /* B66E8 800C7ED8 147D0C80 */ .word D_800C7D14
+    /* B66EC 800C7EDC 687E0C80 */ .word D_800C7E68
+    /* B66F0 800C7EE0 0400FF05 */ .word 0x05FF0004
+    /* B66F4 800C7EE4 147D0C80 */ .word D_800C7D14
+    /* B66F8 800C7EE8 707E0C80 */ .word D_800C7E70
+    /* B66FC 800C7EEC 0300FF05 */ .word 0x05FF0003
+    /* B6700 800C7EF0 147D0C80 */ .word D_800C7D14
+    /* B6704 800C7EF4 787E0C80 */ .word D_800C7E78
+    /* B6708 800C7EF8 0500FF08 */ .word 0x08FF0005
+    /* B670C 800C7EFC 6C7D0C80 */ .word D_800C7D6C
+    /* B6710 800C7F00 807E0C80 */ .word D_800C7E80
+    /* B6714 800C7F04 0501FF08 */ .word 0x08FF0105
+    /* B6718 800C7F08 6C7D0C80 */ .word D_800C7D6C
+    /* B671C 800C7F0C 887E0C80 */ .word D_800C7E88
+    /* B6720 800C7F10 0600FF08 */ .word 0x08FF0006
+    /* B6724 800C7F14 6C7D0C80 */ .word D_800C7D6C
+enddlabel D_800C7E9C
 
 nonmatching gSfxVolumes
 

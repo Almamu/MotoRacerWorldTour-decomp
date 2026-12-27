@@ -47,6 +47,22 @@ from bisect import bisect_right
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TARGETS = ["langimg", "sces"]
 
+# Data that only looks like an address where it's read as a word (checked by
+# hand): where the word is, not what it holds, as [start, end).
+NOT_POINTERS = {
+    "langimg": [
+        # D_800BCF54[1]: storage next to the saved $sp of the scratchpad's stack
+        # (include/langimg/spadstack.h), its initial value an address inside
+        # func_800A6FA0 that nothing reads.
+        (0x800BCF58, 0x800BCF5C),
+    ],
+    "sces": [
+        # Packed tables (D_801A0AC0 to D_801BA7F0): no symbol refers into them,
+        # and their bytes read as words land on odd addresses.
+        (0x801A0AC0, 0x801BD884),
+    ],
+}
+
 
 def binutil(tool):
     """A binutils tool: $CROSS, else Nix's or Debian/Ubuntu's prefix."""
@@ -177,7 +193,7 @@ def hi_lo(words, i):
     return addr, partners
 
 
-def compare(old, new, kind, pad, limit):
+def compare(target, old, new, kind, pad, limit):
     """What didn't move: a list of (category, text)."""
     found = []
     s_main, s_bss = old.section(".main"), old.section(".main_bss")
@@ -279,7 +295,9 @@ def compare(old, new, kind, pad, limit):
                 if nt != exp(t):
                     found.append(("jal/j", "%s: %s 0x%08X (%s)%s" % (
                         where(a), "jal" if op == 3 else "j", t, where(t), "" if nt == t else " -> 0x%08X" % nt)))
-            elif lo_img <= w <= hi_img and moves(w):
+            elif (lo_img <= w <= hi_img and moves(w) and not (w & 3 and text_lo <= w < text_hi)
+                  and not any(lo <= a < hi for lo, hi in NOT_POINTERS.get(target, []))):
+                # (an unaligned address in .text is no pointer: gTanTable's 0x80018001)
                 if nw != exp(w):
                     exact = w in symvals
                     found.append(("word" if exact else "word?", "%s: .word 0x%08X (%s)%s" % (
@@ -287,7 +305,8 @@ def compare(old, new, kind, pad, limit):
                         "" if nw == w else " -> 0x%08X" % nw)))
             elif code and op in LO_OPS and (nw ^ w) >> 16 == 0 and (nw - w) & 0xFFFF == pad & 0xFFFF:
                 pass  # the %lo of a moved address whose %hi is out of sight
-            elif nw != w and not (lo_img <= w <= hi_img):
+            elif (nw != w and not (lo_img <= w <= hi_img)
+                  and not (name == ".header" and 0 < nw - w <= pad + 0x800)):  # a size, rounded to 2 KB
                 found.append(("differs", "%s: %08X -> %08X" % (where(a) if a >= lo_img else "%s+0x%X" % (name, a - base), w, nw)))
     return P, found
 
@@ -324,7 +343,7 @@ def main():
                     print("    " + l)
                 total += 1
                 continue
-            P, found = compare(old, Elf(os.path.join(ROOT, out)), kind, pad, args.limit)
+            P, found = compare(t, old, Elf(os.path.join(ROOT, out)), kind, pad, args.limit)
             print(f"{t}, .{kind} + 0x{pad:X} at 0x{P:08X}: {len(found) or 'nothing'} reported")
             cats = {}
             for c, s in found:

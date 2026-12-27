@@ -59,14 +59,21 @@ options:
   generate_asm_macros_files: False
 
 segments:
-  - [0x0, bin, header] # entry point, load address, size, unused word
+  # entry point, load address, size, unused word: hand-written
+  # (asm/langimg/header.s), from the symbols, so it follows the code
+  - name: header
+    type: code
+    start: 0x0
+    vram: 0x800117F0 # the 16 bytes before the load address, as in the file
+    subsegments:
+      - [0x0, hasm, header]
   - name: main
     type: code
     start: 0x10
     vram: 0x80011800
     bss_size: 0x14868 # 0x800C9F48-0x800DE7B0, cleared by the entry point
     subsegments:
-      - [0x10, textbin, text_table] # 8 words of data at the start of .text
+      - [0x10, hasm, text_table] # 8 words of data at the start of .text
       # Code in chunks of about 8 KB (docs/decomp.md, "Chunks"): chunk_* is
       # the game, lib_* the libraries from the startup code on.
       - [0x30, cpp, chunk_00] # 80011820

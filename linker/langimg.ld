@@ -4,15 +4,33 @@ SECTIONS
     _gp = D_800C46F0;
     header_ROM_START = __romPos;
     header_VRAM = ADDR(.header);
-    .header : AT(header_ROM_START) SUBALIGN(4)
+    .header 0x800117F0 : AT(header_ROM_START) SUBALIGN(4)
     {
         FILL(0x00000000);
+        header_TEXT_START = .;
+        build/langimg/asm/langimg/header.o(.text);
+        header_TEXT_END = .;
+        header_TEXT_SIZE = ABSOLUTE(header_TEXT_END - header_TEXT_START);
+        header_RODATA_START = .;
+        build/langimg/asm/langimg/header.o(.rodata);
+        header_RODATA_END = .;
+        header_RODATA_SIZE = ABSOLUTE(header_RODATA_END - header_RODATA_START);
         header_DATA_START = .;
-        build/langimg/assets/langimg/header.o(.data);
+        build/langimg/asm/langimg/header.o(.data);
         header_DATA_END = .;
         header_DATA_SIZE = ABSOLUTE(header_DATA_END - header_DATA_START);
     }
+    header_bss_VRAM = ADDR(.header_bss);
+    .header_bss (NOLOAD) : SUBALIGN(4)
+    {
+        FILL(0x00000000);
+        header_BSS_START = .;
+        build/langimg/asm/langimg/header.o(.bss);
+        header_BSS_END = .;
+        header_BSS_SIZE = ABSOLUTE(header_BSS_END - header_BSS_START);
+    }
     __romPos += SIZEOF(.header);
+    __romPos = ALIGN(__romPos, 16);
     header_ROM_END = __romPos;
     header_VRAM_END = .;
 
@@ -22,7 +40,7 @@ SECTIONS
     {
         FILL(0x00000000);
         main_TEXT_START = .;
-        build/langimg/asm/langimg/data/text_table.o(.text);
+        build/langimg/asm/langimg/text_table.o(.text);
         build/langimg/lib/sound/langimg/chunk_00.o(.text);
         build/langimg/lib/sound/langimg/chunk_00b.o(.text);
         build/langimg/lib/sound/langimg/chunk_00c.o(.text);
@@ -242,7 +260,7 @@ SECTIONS
         build/langimg/lib/psyq/langimg/lib_05.o(.rodata);
         build/langimg/lib/psyq/langimg/lib_06.o(.rodata);
         build/langimg/lib/psyq/langimg/lib_07.o(.rodata);
-        build/langimg/asm/langimg/data/text_table.o(.rodata);
+        build/langimg/asm/langimg/text_table.o(.rodata);
         build/langimg/lib/sound/langimg/chunk_00.o(.rodata);
         build/langimg/lib/sound/langimg/chunk_00b.o(.rodata);
         build/langimg/lib/sound/langimg/chunk_00c.o(.rodata);
@@ -251,7 +269,7 @@ SECTIONS
         main_RODATA_END = .;
         main_RODATA_SIZE = ABSOLUTE(main_RODATA_END - main_RODATA_START);
         main_DATA_START = .;
-        build/langimg/asm/langimg/data/text_table.o(.data);
+        build/langimg/asm/langimg/text_table.o(.data);
         build/langimg/lib/sound/langimg/chunk_00.o(.data);
         build/langimg/lib/sound/langimg/chunk_00b.o(.data);
         build/langimg/lib/sound/langimg/chunk_00c.o(.data);
@@ -385,7 +403,7 @@ SECTIONS
     {
         FILL(0x00000000);
         main_BSS_START = .;
-        build/langimg/asm/langimg/data/text_table.o(.bss);
+        build/langimg/asm/langimg/text_table.o(.bss);
         build/langimg/lib/sound/langimg/chunk_00.o(.bss);
         build/langimg/lib/sound/langimg/chunk_00b.o(.bss);
         build/langimg/lib/sound/langimg/chunk_00c.o(.bss);

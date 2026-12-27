@@ -4,15 +4,33 @@ SECTIONS
     _gp = D_801C0A34 + 0x20;
     header_ROM_START = __romPos;
     header_VRAM = ADDR(.header);
-    .header : AT(header_ROM_START) SUBALIGN(4)
+    .header 0x80132B34 : AT(header_ROM_START) SUBALIGN(4)
     {
         FILL(0x00000000);
+        header_TEXT_START = .;
+        build/sces/asm/sces/header.o(.text);
+        header_TEXT_END = .;
+        header_TEXT_SIZE = ABSOLUTE(header_TEXT_END - header_TEXT_START);
+        header_RODATA_START = .;
+        build/sces/asm/sces/header.o(.rodata);
+        header_RODATA_END = .;
+        header_RODATA_SIZE = ABSOLUTE(header_RODATA_END - header_RODATA_START);
         header_DATA_START = .;
         build/sces/asm/sces/header.o(.data);
         header_DATA_END = .;
         header_DATA_SIZE = ABSOLUTE(header_DATA_END - header_DATA_START);
     }
+    header_bss_VRAM = ADDR(.header_bss);
+    .header_bss (NOLOAD) : SUBALIGN(4)
+    {
+        FILL(0x00000000);
+        header_BSS_START = .;
+        build/sces/asm/sces/header.o(.bss);
+        header_BSS_END = .;
+        header_BSS_SIZE = ABSOLUTE(header_BSS_END - header_BSS_START);
+    }
     __romPos += SIZEOF(.header);
+    __romPos = ALIGN(__romPos, 16);
     header_ROM_END = __romPos;
     header_VRAM_END = .;
 

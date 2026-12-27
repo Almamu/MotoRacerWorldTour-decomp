@@ -1,12 +1,17 @@
+/* SCES_030.37's PS-X EXE header (hand-written, splat's hasm: it doesn't
+ * overwrite this file), the entry point, load address and size from the
+ * symbols so they follow the code (docs/decomp.md, "Shifting"; the size is in
+ * linker/sces/undefined_syms_manual.txt). */
+
 .section .data
 
 .ascii "PS-X EXE"      /* Magic number */
 .word 0x00000000       /* .text vram address */
 .word 0x00000000       /* .data vram address */
-.word 0x80136B4C       /* Initial PC */
+.word __SN_ENTRY_POINT /* Initial PC */
 .word 0x00000000       /* Initial $gp/r28 */
-.word 0x80133334       /* .text start */
-.word 0x0008D800       /* .text size */
+.word main_VRAM        /* .text start */
+.word sces_SIZE        /* .text size */
 .word 0x00000000       /* .data start */
 .word 0x00000000       /* .data size */
 .word 0x00000000       /* .bss start */

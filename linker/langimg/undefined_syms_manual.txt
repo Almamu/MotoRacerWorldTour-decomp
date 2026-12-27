@@ -39,3 +39,7 @@ D_A000DFAC = 0xA000DFAC;
 /* Not an address: the 0x13 splat took for one (func_800A712C's la, a .word in
  * sdata_b). */
 D_13 = 0x13;
+
+/* The image's size in LANGIMG.DAT's header (asm/langimg/header.s): .main in
+ * whole 2 KB sectors, as the Makefile pads the file. */
+langimg_SIZE = ALIGN(SIZEOF(.main), 0x800);

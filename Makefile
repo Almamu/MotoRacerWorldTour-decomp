@@ -432,7 +432,7 @@ TARGETS  := langimg sces
 
 # langimg: data\LANGIMG.DAT (the game), sces: SCES_030.37 (the boot
 # executable). Everything the build needs is in the repository: the sources,
-# the disassembly splat wrote (asm/, assets/) and its linker script and
+# the disassembly splat wrote (asm/) and its linker script and
 # symbol lists (linker/). Only re-splitting needs the originals in extracted/.
 langimg_ORIGINAL := extracted/mr3dat/data/LANGIMG.DAT
 sces_ORIGINAL    := extracted/disc/SCES_030.37
@@ -444,7 +444,7 @@ $(1)_BIN      := $(BUILD)/$(1).bin
 endef
 $(foreach t,$(TARGETS),$(eval $(call target_vars,$(t))))
 
-# Every object the linker script names (asm/, src/, lib/ and assets).
+# Every object the linker script names (asm/, src/ and lib/).
 ld_objects = $(shell grep -o 'build/[A-Za-z0-9_/.-]*\.o' $(1) 2>/dev/null | sort -u)
 
 # Objects are rebuilt when the compile flags change (NON_MATCHING=1 and back).
@@ -549,11 +549,6 @@ $(BUILD)/$(1)/%.o: OBJ_GCC = $($(1)_GCC)
 $(BUILD)/$(1)/%.o: OBJ_CFLAGS = $($(1)_CFLAGS)
 $(BUILD)/$(1)/%.o: OBJ_G = $($(1)_G)
 $(BUILD)/$(1)/%.o: OBJ_MASPSXFLAGS = $(MASPSXFLAGS)
-
-# Binary pieces splat extracted to assets/ (the header).
-$(BUILD)/$(1)/%.o: %.bin
-	@mkdir -p $$(dir $$@)
-	$(OBJCOPY) -I binary -O elf32-tradlittlemips $$< $$@
 
 $(BUILD)/$(1)/%.o: %.s
 	@mkdir -p $$(dir $$@)
