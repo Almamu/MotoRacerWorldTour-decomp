@@ -501,8 +501,8 @@ have their flag in another register.
 
 | | Game | Boot |
 |---|---|---|
-| Matching | 27 of 28: `pad.c` (9), `padact.c` (3), `padana.c` (2), `padrel.c` (2), `padsel.c` (4), `padtypes.c` (2), `padvib.c` (3), `padcom.c` (2) | 8 of 25: `padinfo.c`, `padmode.c`, `padstop.c` (2), `padquit.c`, `padmask.c`, `padcom.c` (2) |
-| Left | `func_800AFD38` (the frame's poll: register allocation far off) | 17, from 1 instruction off (`func_8013ED84`, `func_8013F188`) to most of them (the event functions) |
+| Matching | 28 of 28: `pad.c` (9), `padact.c` (3), `padana.c` (2), `padrel.c` (2), `padsel.c` (4), `padpoll.c`, `padtypes.c` (2), `padvib.c` (3), `padcom.c` (2) | 8 of 25: `padinfo.c`, `padmode.c`, `padstop.c` (2), `padquit.c`, `padmask.c`, `padcom.c` (2) |
+| Left | none | 17, from 1 instruction off (`func_8013ED84`, `func_8013F188`) to most of them (the event functions) |
 
 How they matched, and what was tried on the rest: [docs/matching/issue-97-psyq-input.md](matching/issue-97-psyq-input.md).
 

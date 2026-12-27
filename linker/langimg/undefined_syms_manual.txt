@@ -14,3 +14,8 @@ terminate__Fv = 0x800A63DC;
 /* chunk_31's walker class (Wk31, chunk_04's Walk04): its destructor as GCC names
  * it, for the array of five in func_8004F908. */
 _._4Wk31 = 0x8001A63C;
+
+/* The pad layer's controller types as the handlers were last told (lib/psyq/langimg/
+ * input/): a PadTypes like D_800DE340, of which only type[] (D_800DE36C) is
+ * used; the boot executable reads it as D_801CE6E8 + 4. */
+D_800DE368 = 0x800DE368;

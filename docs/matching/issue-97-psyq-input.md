@@ -67,15 +67,22 @@ so the code is in modules under `lib/psyq/<target>/input/`, built with
   `return ret`, past the axes' calls). `func_800AF700` needs `int old`
   (with `unsigned short old` its `xor`s take their operands the other way
   round) and `ev.port = port` last among the event's fields.
+- `func_800AFD38` (`padpoll.c`, the frame's poll): the types the handlers
+  were last told aren't a plain array at `D_800DE36C` but `type[]` of a
+  second `PadTypes` at `D_800DE368` (the boot executable's copy reads them
+  as `0x4(D_801CE6E8)`, next to `0x4(D_801CE6C0)` for `D_800DE340`'s). With
+  the array, `&D_800DE36C[i]` (a symbol alone) isn't a loop variable and the
+  loop is 51 off; with `D_800DE368.type[i]` (a symbol plus 4) it is, and is
+  spilled, as in the original. The current types and states are
+  `D_800DE340.type[i]` and `.state[i]` (`&state[i]` from `&type[i] + 4`);
+  making the other two one struct with them puts the old types at
+  `&type[i] + 0x28` instead of their own `lui`. `D_800DE368` has no label of
+  splat's, so it's defined in `linker/langimg/undefined_syms_manual.txt`;
+  `pad.c`'s `func_800AE8A8` clears it the same way and still matches.
 
 ## What's left
 
-Game:
-
-- `func_800AFD38` (the frame's poll): `&D_800DE36C[i]` is a loop variable
-  spilled to the stack, and `&D_800DE348[i]` is computed from
-  `&D_800DE344[i] + 4`, which suggests one struct at `D_800DE340`; two struct
-  layouts tried didn't get closer.
+Game: nothing.
 
 Boot executable: 17 functions, drafted in C. `func_8013ED84` (the second
 call passes `$a0`'s zero copied to `$a1`) and `func_8013F188` (the 1 for

@@ -431,7 +431,7 @@ header (the older chunks still have many, each with its comment):
 |--------------------------------|-------------------------------------------------------|
 | `config/<target>.yaml`         | splat config: the chunks, the `.rodata` split, the data |
 | `linker/`                      | splat's linker script, symbol lists and the stamp of the config they came from |
-| `linker/<target>/undefined_syms_manual.txt` | second names for addresses a chunk needs both as a small global and not (hand-written) |
+| `linker/<target>/undefined_syms_manual.txt` | second names for addresses a chunk needs both as a small global and not, and names splat has no label for (hand-written) |
 | `config/<target>/symbol_addrs.txt` | known symbols                                     |
 | `config/checksums.sha1`        | SHA-1 of the originals, checked against `build/*.bin` |
 | `src/<target>/`                | one source file per chunk of the executable's own code |
