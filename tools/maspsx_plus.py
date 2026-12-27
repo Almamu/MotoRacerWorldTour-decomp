@@ -41,6 +41,14 @@ Takes maspsx's arguments, and these:
   --jtbl-align=2 alone, func_800A4614's three tables came out 4 bytes off,
   one each way.
 
+- --sdata-as-data: GCC's .sdata is written as .data. With -G8 GCC puts a
+  literal or a variable of 8 bytes or less in .sdata, but the original
+  has each file's data in one section, in source order (chunk_14's two
+  short literals among the longer ones; docs/decomp.md, "Data"). The named
+  variables stay small data for the $gp test, within --small-externs if
+  given; GCC's literals ($LC) don't: the original reaches them with
+  lui/addiu.
+
 - --no-frame-info: the frame info a -fexceptions build adds to .data is
   dropped; the game was linked without it (chunk_51's func_80079078, its
   one function with an exception cleanup). The exception table, in its own
@@ -79,9 +87,26 @@ for arg in list(sys.argv):
         ONLY_EXTERNS = set(filter(None, arg.split("=", 1)[1].split(",")))
 
 
+SDATA_DEFINED = set()
+
+
+def sdata_to_data(text):
+    """--sdata-as-data: the variables GCC puts in .sdata (named ones, not its
+    $LC literals), still small for the $gp test once in .data."""
+    section = None
+    for line in text.splitlines():
+        s = line.strip()
+        if re.match(r"^\.(text|data|rdata|sdata|bss|sbss|section)\b", s):
+            section = s.split()[0] if not s.startswith(".section") else s.split()[1].rstrip(",")
+            continue
+        m = re.match(r"^([A-Za-z_.$][\w.$]*):", s)
+        if m and section == ".sdata" and not m.group(1).startswith("$LC"):
+            SDATA_DEFINED.add(m.group(1))
+
+
 def preprocess_lines(self):
     preprocess(self)
-    externs = set()
+    externs = {s for s in SDATA_DEFINED if ONLY_EXTERNS is None or s in ONLY_EXTERNS}
     for line in self.lines:
         if line.startswith(".extern"):
             symbol, _, size = line.split(None, 1)[1].partition(",")
@@ -187,6 +212,10 @@ if "--div-no-checks" in sys.argv:
 if "--no-frame-info" in sys.argv:
     sys.argv.remove("--no-frame-info")
     text = FRAME_INFO.sub("", text)
+if "--sdata-as-data" in sys.argv:
+    sys.argv.remove("--sdata-as-data")
+    sdata_to_data(text)
+    text = re.sub(r"^(\s*)\.sdata\s*$", r"\1.data", text, flags=re.M)
 if JTBL_ALIGN is not None:
     text = re.sub(r"^(\s*\.rdata\n\s*\.align\s+)3$", rf"\g<1>{JTBL_ALIGN}", text, flags=re.M)
 if JTBL_BIAS is not None:

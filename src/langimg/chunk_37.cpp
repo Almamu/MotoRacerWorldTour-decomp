@@ -86,7 +86,6 @@ struct Pic37 {
     u16 m_0C;
 };
 extern int D_800D5E70;
-extern int D_800C6AC8;
 extern int D_800D5F10;
 extern int D_800D5F6C;
 extern int D_800CBD50;
@@ -606,7 +605,7 @@ int Mr3RaceInit(CModuleMr3 *o) {
         o->m_498->m_idx = 7;
     }
     RecordTableClear((RecordTable *)&D_800D5E70);
-    func_80048CF4(o, &D_800C6AC8, &D_800D5F10, -1);
+    func_80048CF4(o, "BonusTrack", &D_800D5F10, -1);
     if (D_800D5F6C == 2) {
         o->m_304 = 1;
     } else {

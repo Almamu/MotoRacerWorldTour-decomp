@@ -219,19 +219,41 @@ what differs, its `INCLUDE_ASM` under `#else`, and its `.s` file stays.
 original only in those functions. `tools/rename.py` renames a symbol
 or a field everywhere once its name is known ("Renaming" below).
 
-Data stays in splat's disassembly for now. A decompiled function refers to
+Most data is still in splat's disassembly. A decompiled function refers to
 a global by the symbol splat gave it (`extern u32 D_800C4A10;`, or a name
 from `symbol_addrs.txt`), declared in a header with its real type (a small
 one is then reached through `$gp`).
 
-The exception is a chunk whose own literals it needs written as literals:
-langimg's game code was built with `-fwritable-strings` (its strings are
-`.data`, and identical ones within a file aren't merged), so a chunk built
-with that flag emits its literals into its own `.data`, and a `.data`
+Chunks are taking their data over, literals first. langimg's game code was
+built with `-fwritable-strings` (its strings are `.data`, and identical
+ones within a file aren't merged), so a chunk built with that flag emits
+its literals into its own `.data`, in source order, and a `.data`
 subsegment in `config/<target>.yaml` (`[offset, .data, chunk_27]`, between
-the disassembled blocks) links them at the original's address. The chunk's
-`.data` then has to be exactly the original's bytes there, in order; the
-first is chunk_27's (`CModuleMenuStart`'s fourteen strings at 0x800C5994).
+the disassembled blocks, which are named `sdata_<address>` after where
+they start) links them at the original's address. The chunk's `.data`
+then has to be exactly the original's bytes there, in order. The first was
+chunk_27's (`CModuleMenuStart`'s fourteen strings at 0x800C5994).
+
+- **Flags.** Such a chunk gets `-fwritable-strings` in its `_CFLAGS` and
+  `--sdata-as-data` in its `_MASPSXFLAGS`: with `-G8` GCC puts a literal
+  or a variable of 8 bytes or less in `.sdata`, but the original has each
+  file's data in one section, small and large in source order (chunk_14's
+  `"%d KMH"` among the longer strings). The maspsx option writes GCC's
+  `.sdata` as `.data`; a named variable from it stays small data for the
+  `$gp` test (subject to `--small-externs`), a literal doesn't (the
+  original reaches them with `lui`/`addiu`). Not every chunk: chunk_72c
+  and chunk_73 (the memory card) have their strings in `.rodata`.
+- **Initialized globals** are emitted where they're defined, between the
+  literals of the functions around them, so a table goes before the first
+  function after it in the data (chunk_56's `D_800C8AC4`).
+- **A string read twice but stored once** is one object, not two literals:
+  a named `char x[] = "...";` (chunk_22's `gPageListName`), or a
+  block-scope `static char` for the function that reads it.
+- **What a segment can't cover.** An object's `.data` is one run, so a
+  chunk owns one contiguous range; data of another chunk inside it (the
+  original files don't follow the chunks: chunk_26 and chunk_27 interleave,
+  and so do chunk_38 and chunk_39), vtables (`#pragma interface`) and
+  strings nothing reads stay in the disassembly around it.
 
 A chunk is an 8 KB split, so one chunk can hold the code of several
 original files, which didn't always declare a global the same way: one

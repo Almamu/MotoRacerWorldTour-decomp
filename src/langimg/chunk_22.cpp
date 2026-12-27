@@ -4,8 +4,6 @@
 #include "langimg/timer.h"
 #include "langimg/menu.h"
 
-extern char D_800C4E14[];
-extern char gPageListName[];
 extern int gSceneKeyTaken[]; // by player: its press or back key handled this frame
 // The same table declared 8 bytes long: as -G8 small data, GCC adds the index
 // before loading its address, as the original
@@ -67,7 +65,7 @@ int ScriptPageDLInt(Scene *g, int *sp) {
         v = g->m_page;
     }
     i = sp[-1];
-    sprintf(buf, D_800C4E14, sp[-2]);
+    sprintf(buf, "TabInt%02d", sp[-2]);
     it = PageFindList(v, buf);
     if (it) {
         r = ((int *)it->m_data)[i];
@@ -78,6 +76,9 @@ int ScriptPageDLInt(Scene *g, int *sp) {
 int ScriptIf(Scene *g, int *sp) {
     return sp[-3] ? sp[-2] : sp[-1];
 }
+
+// Read twice, stored once: a named string, not two literals.
+char gPageListName[] = "PAGELIST";
 
 int ScriptChangePage(Scene *g, int *sp) {
     ScenePage *v;

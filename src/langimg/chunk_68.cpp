@@ -149,8 +149,6 @@ void func_8009A0B0(Hud68 *s, Menu68 *m);
 int func_800B031C(int i, int c);
 int func_800B0264(int i);
 int sprintf(char *buf, const char *fmt, ...);
-extern char D_800C92B0[];
-extern char D_800C92C0[];
 // The layouts, read as a const array (func_8009A0B0: a load sched2 may move over the stores
 // before it, the mechanism of #940)
 extern Layout68 *const D_800C9290[1];
@@ -739,7 +737,7 @@ void func_8009A0B0(Hud68 *s, Menu68 *m) {
     int dead; // the workaround's (below)
     Flag68 **c0;
 
-    if (stricmp(h->m_00, D_800C92B0)) {
+    if (stricmp(h->m_00, "configuration")) {
         return;
     }
     col = m->m_A98->m_124;
@@ -749,7 +747,7 @@ void func_8009A0B0(Hud68 *s, Menu68 *m) {
     // m_C0 store's, and both givs add the same register
     c0 = s->m_C0;
     for (i = 0; i < 2; i++) {
-        sprintf(s->m_B8[i]->m_0C, D_800C92C0, *s->m_D8[i]->m_48 + 1);
+        sprintf(s->m_B8[i]->m_0C, "%d", *s->m_D8[i]->m_48 + 1);
         if (t->m_F4[i] > 0) {
             do {
                 func_800B031C(i, ((int *)((u8 *)col + (i << 2)))[0] * 0xFF01);

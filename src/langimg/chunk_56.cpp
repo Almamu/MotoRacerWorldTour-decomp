@@ -157,8 +157,6 @@ int CollFaceHeight(int a, int *v, int b);
 void func_80082468(Cam56 *c);
 extern int gGameTrack;
 extern int gGameMode;
-extern int D_800C8AC4; // the modes' limits (built with la)
-extern Str4 D_800C8B0C[];
 int func_80063A5C(void *p);
 void func_800816F8(Obj56 *o, int a, int b);
 void func_80081628(Obj56 *o);
@@ -172,11 +170,7 @@ struct Item56 {
     u8 m_00;
     u8 m_01; // its kind
 };
-extern short D_800C8AC0[]; // a 3-byte string (unsized: not taken for small data)
-extern short D_800C8AB0[]; // a 6-byte string (unsized: not taken for small data)
-extern short D_800C8AB8[]; // a 5-byte string (unsized: not taken for small data)
 extern int D_800C88FC;
-extern u8 D_800C8B10[], D_800C8B1C[], D_800C8B28[], D_800C8B34[];
 void func_8007C428(void *a, Draw56 *d, int b);
 void func_8008259C(Draw56 *d, int i);
 // The row's rider
@@ -1037,9 +1031,9 @@ void RacePanelSetup(RacePanel *g, CModuleMr3 *r) {
     ((char *)g)[0xE8] = '/';
     ((char *)g)[0xE9] = r->m_race->m_laps + '0';
     if ((u32)r->m_race->m_laps >= 2) {
-        memcpy((char *)g + 0xEA, D_800C8AB0, 6);
+        memcpy((char *)g + 0xEA, " Laps", 6);
     } else {
-        memcpy((char *)g + 0xEA, D_800C8AB8, 5);
+        memcpy((char *)g + 0xEA, " Lap", 5);
     }
     RacePanelSetRacers(g, r);
     if (r->m_race->m_1E3C) {
@@ -1068,7 +1062,7 @@ void RacePanelSetRacers(RacePanel *g, CModuleMr3 *r) {
     if (r->m_race->m_00 & 0xA8) {
         b[0xDA] = 0;
     } else {
-        memcpy(&g->m_mark, D_800C8AC0, 3);
+        memcpy(&g->m_mark, " \x82", 3);
     }
 }
 
@@ -1082,13 +1076,22 @@ void RacePanelSetBest(RacePanel *p, CModuleMr3 *r) {
     }
 }
 
+// Each track's speed limit, for RacePanelSetTopSpeed
+int D_800C8AC4[18] = {
+    0x19000, 0x53555, 0x19000, 0x1638E, 0x21555, 0x21555, 0x53555, 0x53555, 0x53555,
+    0x53555, 0x53555, 0x8555,  0x8555,  0x1BC71, 0x378E3, 0x378E3, 0x8AE38, 0x8AE38,
+};
+// The same table declared as one int: small data to GCC (-G8), so its address is
+// an unsplit la (lui and addiu together), as the original's
+extern int D_800C8AC4_la __asm__("D_800C8AC4");
+
 /* A rider's speed, when past the mode's limit. */
 int RacePanelSetTopSpeed(RacePanel *g, RaceEntry *w) {
     int r = 0;
     int sp = w->m_34;
     int k = w->m_43;
 
-    if (*(int *)((u8 *)&D_800C8AC4 + (gGameTrack << 2)) < sp) {
+    if (*(int *)((u8 *)&D_800C8AC4_la + (gGameTrack << 2)) < sp) {
         r = 1;
         *IntToStr(g->m_topSpeed[k].m_s, SpeedInUnits(sp)) = 0;
     }
@@ -1188,7 +1191,7 @@ void RacePanelSetSpeed(RacePanel *g, int row, RaceEntry *w, int mode) {
     if (v < 1000) {
         IntToStr(q, v);
     } else {
-        *(Str4 *)q = D_800C8B0C[0];
+        *(Str4 *)q = *(Str4 *)"999";
     }
 }
 
@@ -1199,19 +1202,19 @@ void RacePanelSetIcon(RacePanel *g, int k, RaceEntry *it, CModuleMr3 *r, int f) 
     if (r->m_04 & 4) {
         switch (((Item56 *)it)->m_01) {
         case 1:
-            v = D_800C8B10;
+            v = "NOT STARTED";
             break;
         case 3:
             if (run->m_1E08 == 3) {
-                v = D_800C8B1C;
+                v = "FINISHED";
             }
             break;
         case 4:
-            v = D_800C8B28;
+            v = "GAME OVER";
             break;
         default:
             if (f == -1) {
-                v = D_800C8B34;
+                v = "RUN TO START";
             }
             break;
         }

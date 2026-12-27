@@ -91,14 +91,12 @@ extern int D_800D49A4;
 extern Msg57 D_800C73F8[];
 extern int D_800CC078[];
 extern char D_800D4798;
-extern char D_800C8B50[];
 extern u8 *D_800CC030[]; // the textures, by id
 extern u8 *D_800CBD5C;
 // As an array element (func_8008388C): its load then stays before the
 // stores into the HUD, as the original's (a scalar's moves past them).
 extern u8 *D_800CBD5Ca[1] asm("D_800CBD5C");
 extern int D_800CBD58; // the font
-extern char D_800C8B44[];
 
 // A box on screen
 struct Box57 {
@@ -201,7 +199,7 @@ void func_800831BC(Txt57 *t, int i, int k, Box57 *w, int flags) {
         if (k != -1) {
             tex = D_800CC030[k];
         }
-        sw = FontTextWidth((Font *)D_800CBD58, D_800C8B44);
+        sw = FontTextWidth((Font *)D_800CBD58, "1  00 : 00");
         tw = 0;
         th = 0;
         fh = *D_800CBD5C;
@@ -1179,7 +1177,7 @@ void func_80084D58(void) {
             gFontColour = 0xFFFF;
             FontSetColour();
         }
-        sprintf(&D_800D4798, D_800C8B50);
+        sprintf(&D_800D4798, "PAUSE");
         if (func_80089354(&gDisplay->m_screens, h)) {
             int x = gScreen->m_cx;
             int y = gScreen->m_innerH;
