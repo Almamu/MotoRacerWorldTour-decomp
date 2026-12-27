@@ -2380,5 +2380,45 @@ SndWorldStop = 0x80014B74; // type:func
 SndWorldNoteName = 0x80014BB0; // type:func
 SndWorldNoteLength = 0x80014C70; // type:func
 
+// The CD audio player (lib/cdaudio chunk_01b, lib/cdaudio/include/cdaudio.h):
+// a list of the disc's tracks played, faded and stopped, the drive watched and
+// recovered after errors. Plain names (C linkage): the game's own library
+CdDaUpdate = 0x80014CB8; // type:func
+CdDaReady = 0x800150E4; // type:func
+CdDaEnded = 0x800151F0; // type:func
+CdDaSetEnded = 0x80015200; // type:func
+CdDaPlay = 0x80015210; // type:func
+CdDaStop = 0x800152E4; // type:func
+CdDaSetVolume = 0x800153FC; // type:func
+CdDaSetFadeSteps = 0x80015438; // type:func
+CdDaPoll = 0x80015458; // type:func
+CdDaWait = 0x800154D4; // type:func
+CdDaRecover = 0x800155CC; // type:func
+CdDaReadToc = 0x80015650; // type:func
+CdDaSetWaitCallback = 0x80015678; // type:func
+CdDaStart = 0x80015684; // type:func
+CdDaEnd = 0x800156DC; // type:func
+CdDaMono = 0x80015730; // type:func
+CdDaStereo = 0x80015764; // type:func
+gCdDaState = 0x800B8744;
+gCdDaErrors = 0x800B8754;
+gCdDaStatus = 0x800B8758;
+gCdDaShellOpen = 0x800B8764;
+gCdDaEndedFlag = 0x800B8778;
+gCdDaFadeSteps = 0x800B877C;
+gCdDaVolume = 0x800B8780;
+gCdDaOn = 0x800B8784;
+gCdDaLoop = 0x800CC4CC;
+gCdDaTracks = 0x800CC4D4;
+gCdDaFadeVolume = 0x800CC4D8;
+gCdDaWaitArg = 0x800CC4DC;
+gCdDaWaitCallback = 0x800CC4E0;
+gCdDaErrorCallback = 0x800CC4E8;
+gCdDaFadeStep = 0x800CC4EC;
+gCdDaTrackCount = 0x800CC4F0;
+gCdDaToc = 0x800CC4F8;
+gCdDaTrack = 0x800CC68C;
+gCdDaTocCount = 0x800CC690;
+
 // The sound engine's bank (lib/sound chunk_00): its notes (SndNote)
 gSndNotes = 0x800C4744;

@@ -195,9 +195,9 @@ ends at 0x80014CB8, where the CD audio starts (docs/matching/issue-2-langimg-chu
 The second part of the old chunk_01 (now chunk_01b): playing the music
 tracks from the disc through libcd, fading them, and the drive's ready
 callback. GCC 2.91.66 as the sound engine, but with split addresses (`lui`
-in branch delay slots, `func_80015438`), no `$gp`, and ASPSX's checks on
-its divisions (`func_80014CB8`): the boot executable's settings.
-`func_800151F0`, `func_800153FC`, `func_80015438` and `func_80015678` only
+in branch delay slots, `CdDaSetFadeSteps`), no `$gp`, and ASPSX's checks on
+its divisions (`CdDaUpdate`): the boot executable's settings.
+`CdDaEnded`, `CdDaSetVolume`, `CdDaSetFadeSteps` and `CdDaSetWaitCallback` only
 match with split addresses. It declares the sound engine's `func_80011820`
 with `short` parameters where the engine has `s8` ones, so it had its own
 headers.

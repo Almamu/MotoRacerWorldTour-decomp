@@ -588,7 +588,7 @@ u8 D_800C7F2E = 0;
 
 void SfxInit(void) {
     SndWorldInitSpu(&gSndWorld);
-    func_80015438(5);
+    CdDaSetFadeSteps(5);
 }
 
 void SfxQuit(void) {

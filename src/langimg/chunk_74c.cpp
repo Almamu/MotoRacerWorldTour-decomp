@@ -9,6 +9,7 @@
 #include "langimg/archive.h"
 #include "langimg/sdf.h"
 #include "langimg/music.h"
+#include "cdaudio.h"
 
 // Divisions with HI and LO driven by hand: the divide in one asm statement,
 // each result moved out in its own, so GCC schedules other work between them
@@ -27,21 +28,16 @@
 
 extern "C" {
 
-int func_800151F0(void);
-void func_80015200(int a);
-
 // Read as an array, as chunk_52 does: its address's high half built apart (lui, lw)
 extern Display *gDisplayArr[] asm("gDisplay");
 // Read as an array: its address's high half built apart (lui, lw)
 extern int gSpeedUnitsArr[] asm("gSpeedUnits");
 
-void func_800156DC(void);
 void SfxQuit(void);
 void InputStop(void);
 void func_800AADA4(void);
 void FlushCache(void);
 void InputInit(int a, int b);
-void func_80015684(int a);
 void SfxInit(void);
 void ThrowStub(void);
 void TerminateStub(void);
@@ -442,7 +438,7 @@ void DxrRun(char *name) {
     code = (u8 *)(ov + 2);
     g = gDisplayArr[0];
     DxrRelocate(code, (u32 *)(code + (ov[0] >> 2 << 2)));
-    func_800156DC();
+    CdDaEnd();
     SfxQuit();
     InputStop();
     DisplayClearCallbacks(g);
@@ -457,7 +453,7 @@ void DxrRun(char *name) {
     }
     InputInit(0, 2);
     CdInit();
-    func_80015684(0);
+    CdDaStart(0);
     SetDispMask(0);
     ((int (*)(void *))g->m_vt[8].m_func)((char *)g + g->m_vt[8].m_delta);
     ((int (*)(void *, int))g->m_vt[4].m_func)((char *)g + g->m_vt[4].m_delta, 0);
@@ -478,10 +474,10 @@ void MusicStop(int a) {
 }
 
 int MusicEnded(void) {
-    int r = func_800151F0();
+    int r = CdDaEnded();
 
     if (r) {
-        func_80015200(0);
+        CdDaSetEnded(0);
     }
     return r;
 }

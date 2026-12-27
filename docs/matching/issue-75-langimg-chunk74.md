@@ -76,7 +76,7 @@ instructions GCC doesn't emit (`neg`, `add`, `addi`) or handles `$sp` and
 | `CrcTableReset`, `Crc32` | match | the CRC table set, CRC-32 |
 | `DxrRelocate` | matches | code relocation |
 | `DxrRun` | matches | an overlay run |
-| `MusicPlay`, `MusicStop`, `MusicEnded` | match | small wrappers around `CdMusicStop`, `CdMusicPlay` and `func_800151F0` |
+| `MusicPlay`, `MusicStop`, `MusicEnded` | match | small wrappers around `CdMusicStop`, `CdMusicPlay` and `CdDaEnded` |
 | `SpeedInUnits` | matches | a value scaled one of two ways by a flag |
 | `KeySeqFeed` | matches | cheat-code sequences (Group 5, wave 4j) |
 | `VlcTableLoad`, `VlcDecode`, `VlcDecodeEmit`, `VlcDecodeTail`, `MulDiv64`, `SpadStackCall` | hand-written | |

@@ -7,19 +7,14 @@
 #include "langimg/loading.h"
 #include "langimg/gamestate.h"
 #include "langimg/music.h"
+#include "cdaudio.h"
 
 /* The CD reader and MR3.DAT (-G0; archive.h) (docs/source_files.md;
  * docs/matching/issue-73-langimg-chunk72.md) */
 
 extern "C" {
-// cdaudio.h's (its other declarations clash with this file's)
-int func_80015210(int *tracks, int count, int mode);
-int func_800152E4(int wait);
-void func_80014CB8(void);
 int CdInit(void);
 void func_800A7660(int a);
-void func_80015684(int a);
-int func_80015650(void);
 int printf(const char *fmt, ...);
 void *malloc(unsigned int n);
 void *func_800B5730(void *p, int size);
@@ -48,11 +43,11 @@ int ArchiveEntrySize(Archive *p) {
 int CdStart(int a) {
     CdInit();
     func_800A7660(0);
-    func_80015684(a);
+    CdDaStart((void (*)(int))a);
     if (!CdReadVolume()) {
         return -1;
     }
-    if (!func_80015650()) {
+    if (!CdDaReadToc()) {
         return -1;
     }
     return 1;
@@ -303,11 +298,11 @@ void *LoadEntry(Archive *h, char *name, void *buf, int *out) {
 }
 
 int CdMusicPlay(int *tracks, int count, int mode) {
-    return func_80015210(tracks, count, mode);
+    return CdDaPlay(tracks, count, mode);
 }
 
 int CdMusicStop(int wait) {
-    return func_800152E4(wait);
+    return CdDaStop(wait);
 }
 
 int func_800A22D0(int a) {
@@ -315,7 +310,7 @@ int func_800A22D0(int a) {
 }
 
 void CdMusicUpdate(void) {
-    func_80014CB8();
+    CdDaUpdate();
 }
 
 /* The CD reader's file, built with -G0 as the original was (no $gp in its
