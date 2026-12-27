@@ -7588,6 +7588,16 @@ insn), the `sll` is first, as the original's. Either alone was worse
   body's statements were back in plain order: the do-whiles and moved
   stores that earlier greedy sweeps had kept for the old allocation were
   then in the way (52 aligned with them, 20 without).
+- **One variable per arm when the arms' registers differ.** If the
+  original keeps a value in different registers in an `if`'s two arms
+  (`ms` `$v0`/`$t0` and `q` `$v1`/`$a0` in chunk_62's `AnimDrawKind0`),
+  the source declared it once in each arm. If declaring it per arm
+  changes nothing, look for a later use that keeps the variable live
+  over another value's register. There, the quad arm's last `swc2`
+  through `q` came after the arm's two word stores, with those words
+  loaded into locals first. That keeps `q` live over the second word's
+  `$v1`, so `q` takes `$a0` and leaves `$a1` to `flag` (group D93, 76 to
+  63 aligned, with a second `KEEP_LIVE(ff)`).
 - **A macro's `do { } while (0)` weighs its temporaries.** GCC counts
   the `do` as a loop, so the references inside a macro written that way
   weigh as a loop's. chunk_55's `ADD_PRIM55` (the lwl/swl link, two

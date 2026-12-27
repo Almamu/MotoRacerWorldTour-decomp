@@ -957,11 +957,12 @@ static inline void Tr62(Vector3 *v) {
  * remaining points projected there, and last the model's own faces from
  * those.
  *
- * NON_MATCHING: 790 instructions (the original's 791), 76 differ aligned: the
+ * NON_MATCHING: 790 instructions (the original's 791), 63 differ aligned: the
  * saved registers, the frame, the spills, the whole top block and the channel
- * face loop's head and triangle arm's schedule are the original's; left are
- * the triangle arm's z/ms registers, the quad arm's schedule, the point
- * block and the model face loop's hoisted constants and address order. */
+ * face loop up to the quad arm's last words are the original's; left are the
+ * triangle arm's z ($a0 for $a1), the quad arm's last block (the third word,
+ * the bias and the second flag in $v0/$v1 swapped), the point block and the
+ * model face loop's hoisted constants and address order. */
 // Group X2: a declared Anim *const (251 -> 249 aligned).
 // Group D71c: nch reused for the faces, cnt's two dos, the GTE reads and
 // writes at the top in plain order (249 -> 170 aligned); the clamps on a copy
@@ -979,6 +980,8 @@ static inline void Tr62(Vector3 *v) {
 // Group D91: rtpt after one nop with the flags read after it (ff kept live),
 // one face pointer for both face loops, the triangle arm's q copy and loads,
 // the bias and second flag per arm (100 -> 76 aligned).
+// Group D93: ms and q per arm, the quad arm's words loaded before their stores
+// with its last swc2 after them, ff kept live twice (76 -> 63 aligned).
 void AnimDrawKind0(Anim *const a, MATRIX *m) {
     int zsf3, zsf4;
     AnimChannel *chans;
@@ -1159,8 +1162,7 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
                 u32 i2 = w1 & 0xFFFF;
                 u32 i3;
                 int ff;
-                int flag, ms, z;
-                u_long *q;
+                int flag, z;
 
                 // D71d: nf's weighted references raised (13 to 25) over the two
                 // address givs', so nf takes $t4 and the givs $t5/$t6 as the original's
@@ -1198,6 +1200,10 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
                     // D91: the bias and the second flag a pair per arm: block-local, the
                     // flag tried over the add before it takes the original's $v1
                     int b, fz;
+                    // D93: ms and q per arm, as the original's (this arm's ms
+                    // block-local in $v0, q $v1; the quad arm's ms $t0, q $a0)
+                    int ms;
+                    u_long *q;
 
                     if (flag & 0x7E038000) {
                         continue;
@@ -1252,6 +1258,8 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
                 } else {
                     int f2;
                     int b, fz;
+                    int ms;
+                    u_long *q;
 
                     GTE_NCLIP();
                     p[1] = colw | 0x2C000000;
@@ -1267,9 +1275,18 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
                     GTE_LWC2(1, 4, pts + i3);
                     GTE_RTPS();
                     p[0] = 0x09000000;
+                    // D93: the two words loaded before their stores and the last
+                    // swc2 after them, as the original's: q then lives over the
+                    // second word's $v1 and takes $a0, and flag the original's $a1
+                    {
+                        int e0 = f->m_uv0Clut;
+                        int e1 = f->m_uv1Page;
+
+                        e0 += col;
+                        p[3] = e0;
+                        p[5] = e1;
+                    }
                     GTE_SWC2(14, 24, q);
-                    p[3] = f->m_uv0Clut + col;
-                    p[5] = f->m_uv1Page;
                     if (ff & 0x200000) {
                         GTE_SWC2(14, 0, proj + i3);
                         GTE_SWC2(19, 4, proj + i3);
@@ -1310,7 +1327,10 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
                 // D91: a workaround. ff kept live to the face's end: its priority
                 // (24 references over 75 insns) went over the packet's 0x24 giv
                 // (12500) once its load moved after the rtpt, and the two swapped
-                // in $a2/$a3 (164 aligned without)
+                // in $a2/$a3 (164 aligned without). D93: twice, so ff (30 references,
+                // 9917) also goes over the quad arm's ms (9643) and takes the original's
+                // $a3, ms $t0 (76 aligned with one)
+                KEEP_LIVE(ff);
                 KEEP_LIVE(ff);
                 // D71c: the do raises cnt's weighted references (12 to 16) over the
                 // channel pointer's, so cnt takes $t8 and the pointer is spilled (0x50)
