@@ -185,3 +185,16 @@ int func_800133A0(int id) {
     }
     return h;
 }
+
+/* The sound engine's .sbss (0x800C9F48): chunk_00's, 00b's and this chunk's
+ * words interleave, so they are one file's, defined here at its end (the
+ * listener after it reads none of them), in sound.h's order
+ * (docs/data_map.md, ".bss"). The voices and the slots are on 8: the word
+ * after D_800CA0F0 is the slots' alignment. */
+extern "C" {
+int D_800C9F48, D_800C9F4C, D_800C9F50, D_800C9F54;
+s8 D_800C9F58[24];
+Voice D_800C9F70[24];
+int D_800CA0F0;
+SoundSlot D_800CA0F8[30];
+}

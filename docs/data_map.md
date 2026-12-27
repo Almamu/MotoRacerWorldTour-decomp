@@ -444,15 +444,55 @@ second names) and the lit drawing's words to 0x800CBCD8. These are read by
 chunk_54c and by other files' code, but not by the fonts after them. Then
 the fonts' box (chunk_55, `gFontBoxX` to `gFontBoxH`).
 
-Not yet, and why: 0x800CBF24-0x800CC030 is 0x10C bytes nothing reads. They
-belong to chunk_71 (the data loader, whose code ends with `DbLoad`) or to
-chunk_72, the loading screen; a 0x108-byte object on 8 fits before
-`D_800CC030` either way. The sound engine's run (0x800C9F48-0x800CA350:
-chunk_00/00b/00c interleave, with long runs nothing reads) is also left, and
-so is 0x800CBCE0-0x800CBDC8. That run is the dashboard's file's
-(chunk_57: `gDashboard` and the rest its static initializer constructs) and
-then chunk_58's (`gOt`, `gOtBuffer`, which the ordering tables' code sets).
-`D_800CBDB8`, read only by chunk_29, could be either file's.
+The rest (the last disassembled runs, once every file was cut):
+
+- **The sound engine's** (0x800C9F48-0x800CA350): chunk_00's, 00b's and
+  00c's words interleave, so they are one file's, defined by chunk_00c (the
+  last of the three; the listener, chunk_00d, reads none of them): the four
+  masks and counts, the voices' last key status (24 bytes on 8), the 24
+  voices (`Voice`, 16 bytes each), `D_800CA0F0`, then on 8 the 30 sound
+  slots (`SoundSlot`, 20 bytes each). The word after `D_800CA0F0` is the
+  slots' alignment, and the labels inside the arrays splat made
+  (`D_800C9F7A`, `D_800CA0FE`, ...) are fields. sound.h declares the eight
+  in this order.
+- **The dashboard's file's** (chunk_57, 0x800CBCE0-0x800CBDC0), defined under
+  names of their own (the functions declare them with other types): the
+  dashboard (0x4A bytes; `gDashboardBar` to `gDashboardShift` are its
+  fields from `m_bar`, second names), then on 8 the six words its static
+  initializer sets (`D_800CBD30`, its fields `D_800CBD34` to `D_800CBD44`
+  second names), the gauge's ends (four shorts on 8), the race panel's list
+  `D_800CBD50`, on 8 the four fonts (`D_800CBD58`, which chunk_36c and 37b
+  index; `D_800CBD5C` to `D_800CBD64` second names: the word before is
+  their alignment), the five map markers (`D_800CBD68`, 16 bytes each),
+  `D_800CBDB8` and a word nothing reads, `D_800CBDBC`. `D_800CBDB8` is read
+  only by chunk_29, whose race script binds it next to `D_800CBD50` and the
+  race panel's globals, so it is put with them in this file rather than in
+  chunk_58's (a guess; the unread word after it could be either file's).
+  Then chunk_58's `gOt` and `gOtBuffer` (0x800CBDC0-0x800CBDC8), frame.h's
+  order.
+- **0x800CBE6C-0x800CBE80**: five words nothing reads, between the
+  animations' file's (chunk_62) and the VRAM bank's entries. They can't be
+  one object (it would be on 8), and nothing tells which of the two files
+  had them; chunk_65 defines them before `gVrmChunks` (vrm.h declares them
+  first), next to `D_800CBE8C`, its other unread word.
+- **`D_800CBE90`, `D_800CBE94`** (0x800CBE90-0x800CBE98): two words the
+  game modules' start functions set from their module's `m_7C` and `m_80`
+  (chunk_24, 27, 28, 37b) and nothing reads, between the VRAM bank's file
+  and the menus'. The files between are chunk_65's, chunk_67's (the
+  vectors) and main's (chunk_68b); main's file, whose data already has a
+  word chunk_27 reads, defines them (a guess).
+- **0x800CBF24-0x800CC030**: 0x10C bytes nothing reads, after chunk_71's
+  run. The loading screen's file (chunk_72) defines a 0x108-byte array on 8
+  (`D_800CBF28`) before `D_800CC030`: its `.sbss` is aligned to 8, so the
+  word at 0x800CBF24 is that alignment, as at chunk_07c's start, and the
+  array ends exactly at `D_800CC030`. Given to chunk_71 (the data loader)
+  instead, the word would have to be a variable of its own; that is the
+  only reason for the choice.
+
+So the game's `.sbss` is all from C (0x800C9F48-0x800CC4C0). What's left
+disassembled is SNMAIN's 4 bytes (`D_800CC4C0`, `sbss_800CC4C0`, Sony's:
+its startup keeps the return address there) and lib_07's 8 bytes after it,
+both libraries' (`make sdk` links Sony's objects in their place).
 
 **What goes in `.bss`.** Not size alone (the game's `.bss` has 4-byte
 words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:

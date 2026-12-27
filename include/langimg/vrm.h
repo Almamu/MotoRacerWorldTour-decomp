@@ -23,7 +23,9 @@ struct VrmChunk {
 #define VRM_TAG_BLKS 0x534B4C42 // a texture
 #define VRM_TAG_LPAL 0x4C41504C // relocated by VrmLoad (no bank has one)
 
-extern void *gVrm;           // the bank loaded, cut to its descriptors
+extern void *gVrm; // the bank loaded, cut to its descriptors
+// Five words before them in chunk_65's .sbss that nothing reads (docs/data_map.md, ".bss")
+extern int D_800CBE6C, D_800CBE70, D_800CBE74, D_800CBE78, D_800CBE7C;
 extern VrmChunk *gVrmChunks; // its chunks' entries
 extern char *gVrmData;       // its descriptors
 extern int gVrmChunkCount;   // the entries

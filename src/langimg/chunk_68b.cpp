@@ -778,3 +778,11 @@ extern "C" void func_8009AA2C(Menu68c *m) {
  * a format chunk_69 reads too (declared above, so not small data) */
 int D_800C92C4 = 0;
 char D_800C92C8[] = "%d";
+
+/* Uninitialized (this file's .sbss, docs/data_map.md ".bss"): two words the
+ * game modules' start functions set from their module (m_7C, m_80: chunk_24,
+ * 27, 28, 37b) and nothing reads. Between the VRAM bank's file and the menus'
+ * file; main's file is the guess. */
+extern "C" {
+int D_800CBE90, D_800CBE94;
+}

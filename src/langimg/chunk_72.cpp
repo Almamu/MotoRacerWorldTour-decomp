@@ -229,7 +229,10 @@ int D_800C9F34 = 1;
  * chunks by id (func_800A1B54 fills the first 163), 0x490 bytes, all that's
  * left before the libraries'. Other chunks read entries by names of their
  * own. */
+/* Before it on 8 (the word at 0x800CBF24 is the alignment of this file's .sbss,
+ * as at chunk_07c's start): 0x108 bytes nothing reads (docs/data_map.md, ".bss") */
 extern "C" {
+int D_800CBF28[66];
 char *D_800CC030_def[292] asm("D_800CC030");
 }
 __asm__(".globl D_800CC078, D_800CC07C, D_800CC084, D_800CC088, D_800CC0A4, D_800CC0C4, "

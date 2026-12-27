@@ -2355,3 +2355,45 @@ short D_800C8BAC_tab[12] __asm__("D_800C8BAC") = {250, 1000, 150, 1000, 150, 100
 u32 D_800C8BC4_tab[18] __asm__("D_800C8BC4") = {
     0x0,      0xD19D69, 0x0, 0x0, 0xFF8000, 0xFCAF7A, 0xB0A8A0, 0xC4AD8B, 0xCA8233,
     0xBE844D, 0xBE844D, 0x0, 0x0, 0xC8975D, 0xF3C5A2, 0xB1A1A1, 0xB88048, 0xBE844D};
+
+/* This file's .sbss (0x800CBCE0-0x800CBDC0), under names of their own so the
+ * order is theirs (docs/data_map.md, ".bss"): the dashboard (its fields from
+ * m_bar on are what the functions read as gDashboardBar to gDashboardShift),
+ * then on 8 the race panel's six settings words that the static initializer
+ * sets, the gauge's ends, the race panel's list, on 8 the four fonts, the five
+ * map markers, and the word chunk_29's script binds next to the list (with a
+ * word nothing reads after it). */
+struct Set57 {
+    int m_00, m_04;
+    int m_08; // -1
+    Scr57 *m_0C;
+    int m_10; // -1
+    int m_14;
+};
+extern "C" {
+Dashboard gDashboard_def asm("gDashboard");
+Set57 D_800CBD30_def asm("D_800CBD30");
+short D_800CBD48_def[4] asm("D_800CBD48"); // the gauge's ends: x, x, y, y
+void *D_800CBD50_def asm("D_800CBD50");    // a List56 (chunk_56)
+int D_800CBD58_def[4] asm("D_800CBD58");   // the fonts
+Mark57 D_800CBD68_def[5] asm("D_800CBD68");
+int D_800CBDB8_def asm("D_800CBDB8");
+int D_800CBDBC;
+}
+__asm__(".globl gDashboardBar, gDashboardGear, gDashboardWarn, gDashboardShift, D_800CBD34, "
+        "D_800CBD3C, D_800CBD40, D_800CBD44, D_800CBD4A, D_800CBD4C, D_800CBD4E, D_800CBD5C, "
+        "D_800CBD60, D_800CBD64");
+SECOND_NAME("gDashboardBar", "gDashboard + 0x44");
+SECOND_NAME("gDashboardGear", "gDashboard + 0x46");
+SECOND_NAME("gDashboardWarn", "gDashboard + 0x48");
+SECOND_NAME("gDashboardShift", "gDashboard + 0x49");
+SECOND_NAME("D_800CBD34", "D_800CBD30 + 4");
+SECOND_NAME("D_800CBD3C", "D_800CBD30 + 0xC");
+SECOND_NAME("D_800CBD40", "D_800CBD30 + 0x10");
+SECOND_NAME("D_800CBD44", "D_800CBD30 + 0x14");
+SECOND_NAME("D_800CBD4A", "D_800CBD48 + 2");
+SECOND_NAME("D_800CBD4C", "D_800CBD48 + 4");
+SECOND_NAME("D_800CBD4E", "D_800CBD48 + 6");
+SECOND_NAME("D_800CBD5C", "D_800CBD58 + 4");
+SECOND_NAME("D_800CBD60", "D_800CBD58 + 8");
+SECOND_NAME("D_800CBD64", "D_800CBD58 + 0xC");
