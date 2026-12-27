@@ -4,6 +4,7 @@
 #include "langimg/display.h"
 #include "langimg/strutil.h"
 #include "langimg/archive.h"
+#include "langimg/picture.h"
 #include "langimg/vrm.h"
 #include "langimg/loading.h"
 #include "langimg/gamestate.h"
@@ -41,16 +42,6 @@ int DisableEvent(int ev);
 int CloseEvent(int ev);
 int printf(const char *fmt, ...);
 void *malloc(unsigned int n);
-// A work buffer (chunk_58's Buf58)
-struct Buf72 {
-    void *m_00;
-    int m_04;
-    int m_08;
-};
-Buf72 *WorkBufInit(Buf72 *b);
-void WorkBufDelete(Buf72 *b, int f);
-void WorkBufSet(Buf72 *b, void *p, int n);
-int PictureShow(Buf72 *b, void *img, int c, int d, int e, int f);
 void func_80015678(void (*f)(void));
 // A three-point Gouraud line (LINE_G3) as words
 struct Line72 {
@@ -124,7 +115,7 @@ void LoadingSpinnerDraw(void) {
 
 /* A picture shown full screen: the named one, or the default one. */
 void ShowPicture(int x, char *name) {
-    Buf72 b;
+    WorkBuf b;
     RECT r;
     void *work;
 
@@ -151,9 +142,9 @@ void ShowPicture(int x, char *name) {
         DrawSync(0);
         SetDispMask(0);
         WorkBufSet(&b, work, 0x7000);
-        PictureShow(&b, img + 4, 1, 0, 0, 0);
+        PictureShow(&b, (BsPicture *)(img + 4), 1, 0, 0, 0);
         DrawSync(0);
-        PictureShow(&b, img + 4, 1, 0, 0x100, 0);
+        PictureShow(&b, (BsPicture *)(img + 4), 1, 0, 0x100, 0);
         DrawSync(0);
         SetDispMask(1);
         if (img) {

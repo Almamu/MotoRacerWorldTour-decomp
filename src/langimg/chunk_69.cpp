@@ -13,6 +13,7 @@
 #include "langimg/font.h"
 #include "langimg/ui.h"
 #include "langimg/memcard.h"
+#include "langimg/picture.h"
 
 /* The menus' pages (the old chunk_69; docs/matching/issue-70-langimg-chunk69.md) and their
  * bindings (the old chunk_70's head, below): one file (docs/source_files.md). */
@@ -97,12 +98,6 @@ struct Tab69 {
 };
 
 // chunk_58's buffer
-struct Buf69 {
-    void *m_00;
-    int m_04;
-    int m_08;
-};
-
 extern Tab69 D_800C933C[];
 extern Lvl69 *D_800C6710;
 extern short *D_800D5F34;
@@ -115,7 +110,6 @@ extern char D_800C9354[];
 extern int D_800C94C8;
 extern int D_800CC1F0[];
 extern int gSpeedUnits; // the units: 0 kph, 1 mph
-extern int gTexts;
 
 // The camera, its view matrix at 0x60 (cobjet.h's Camera)
 extern char D_800C92C8[];
@@ -140,10 +134,6 @@ extern char D_800C92C8[];
     }
 
 extern "C" {
-Buf69 *WorkBufInit(Buf69 *b);
-void WorkBufDelete(Buf69 *b, int f);
-void WorkBufSet(Buf69 *b, void *p, int n);
-void PictureShow(Buf69 *b, int a, int c, int d, int e, int f);
 void BdVitesseUpdate(Scr69 *s, Scene *o);
 void func_8004ADB0(void);
 void func_8004AFBC(void);
@@ -153,7 +143,6 @@ void func_800A6788(int a, int b);
 void MenuStandClose(Scene *o, int f);
 void MenuBdVitesseDraw(Scene *o);
 void StandShowStats(Scene *o);
-char *TextsGet(int b, int i);
 void MenuStandOpen(Scene *o);
 int sprintf(char *buf, const char *fmt, ...);
 void MenuStandHandle(Scene *o);
@@ -771,11 +760,11 @@ void MenuFirstPageDisp(Scene *o) {
     if (!o->m_state) {
         int a = D_800CC1F0[0];
         char *p = new char[0x7000];
-        Buf69 b;
+        WorkBuf b;
 
         WorkBufInit(&b);
         WorkBufSet(&b, p, 0x7000);
-        PictureShow(&b, a, 1, 0, gDrawBuffer << 8, 0);
+        PictureShow(&b, (BsPicture *)a, 1, 0, gDrawBuffer << 8, 0);
         if (p) {
             delete[] p;
         }
