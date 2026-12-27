@@ -135,7 +135,7 @@ langimg.chunk_01_CFLAGS := $(LIB_sound_CFLAGS) -fwritable-strings
 langimg.chunk_01_MASPSXFLAGS = $(LIB_sound_MASPSXFLAGS)
 # The game's code built with GCC 2.91.66 (its classes are 2.95.2's).
 langimg.chunk_02_GCC  := 2.91.66-psx
-langimg.chunk_02_CFLAGS := -fmove-all-movables
+langimg.chunk_02_CFLAGS := -fmove-all-movables -fwritable-strings
 langimg.chunk_02_MASPSXFLAGS = $(MASPSXFLAGS) --small-externs=
 langimg.chunk_02b_GCC := 2.91.66-psx
 langimg.chunk_02b_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gCobjetAngleLast,gCobjetMatrixDepth
@@ -145,7 +145,7 @@ langimg.chunk_02c_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=g
 langimg.chunk_02d_GCC := 2.91.66-psx
 langimg.chunk_02d_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gCobjetAngleLast,gCobjetMatrixDepth
 langimg.chunk_03_GCC  := 2.91.66-psx
-langimg.chunk_03_CFLAGS := -fmove-all-movables
+langimg.chunk_03_CFLAGS := -fmove-all-movables -fwritable-strings
 langimg.chunk_03_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C4988,D_800CA778
 langimg.chunk_04_GCC  := 2.91.66-psx
 langimg.chunk_04_CFLAGS := -fmove-all-movables -fwritable-strings
@@ -319,7 +319,7 @@ langimg.chunk_21_GCC  := 2.91.66-psx
 langimg.chunk_21_CFLAGS := -fmove-all-movables -fwritable-strings
 langimg.chunk_21_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C4D88,gSceneKeyTaken,D_800C4D9C
 langimg.chunk_17_GCC  := 2.91.66-psx
-langimg.chunk_17_CFLAGS := -fmove-all-movables
+langimg.chunk_17_CFLAGS := -fmove-all-movables -fwritable-strings
 langimg.chunk_17_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gCockpitBlink
 langimg.chunk_64_GCC  := 2.91.66-psx
 langimg.chunk_64_CFLAGS := -fmove-all-movables
@@ -506,19 +506,16 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/lib/sound/langimg/chunk_00c.o \
 	$(BUILD)/langimg/lib/sound/langimg/chunk_00d.o \
 	$(BUILD)/langimg/lib/sound/langimg/chunk_01.o \
-	$(BUILD)/langimg/asm/langimg/data/sdata_800C48F4.sdata.o \
 	$(BUILD)/langimg/asm/langimg/data/ctors.rodata.o \
 	$(BUILD)/langimg/asm/langimg/data/data.data.o \
 	$(BUILD)/langimg/lib/cdaudio/langimg/chunk_01b.o \
 	$(BUILD)/langimg/src/langimg/globals.o \
 	$(BUILD)/langimg/asm/langimg/data/data_800BCF5C.data.o \
 	$(BUILD)/langimg/src/langimg/chunk_02.o \
-	$(BUILD)/langimg/asm/langimg/data/sdata_800C4938.sdata.o \
 	$(BUILD)/langimg/src/langimg/chunk_02a.o \
 	$(BUILD)/langimg/src/langimg/chunk_02b.o \
 	$(BUILD)/langimg/src/langimg/chunk_02c.o \
 	$(BUILD)/langimg/src/langimg/chunk_02d.o \
-	$(BUILD)/langimg/asm/langimg/data/sdata_800C4948.sdata.o \
 	$(BUILD)/langimg/src/langimg/chunk_03.o \
 	$(BUILD)/langimg/src/langimg/chunk_04.o \
 	$(BUILD)/langimg/src/langimg/chunk_05.o \
@@ -535,7 +532,6 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/chunk_12c.o \
 	$(BUILD)/langimg/src/langimg/chunk_13.o \
 	$(BUILD)/langimg/src/langimg/chunk_14.o \
-	$(BUILD)/langimg/asm/langimg/data/sdata_800C4D5C.sdata.o \
 	$(BUILD)/langimg/src/langimg/chunk_15.o \
 	$(BUILD)/langimg/src/langimg/chunk_16.o \
 	$(BUILD)/langimg/src/langimg/chunk_17.o \
@@ -561,7 +557,6 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/asm/langimg/data/sdata_800C6724.sdata.o \
 	$(BUILD)/langimg/src/langimg/chunk_32.o \
 	$(BUILD)/langimg/src/langimg/chunk_33.o \
-	$(BUILD)/langimg/asm/langimg/data/sdata_800C6804.sdata.o \
 	$(BUILD)/langimg/src/langimg/chunk_34.o \
 	$(BUILD)/langimg/src/langimg/chunk_35.o \
 	$(BUILD)/langimg/asm/langimg/data/sdata_800C690C.sdata.o \
@@ -603,7 +598,6 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/chunk_58.o \
 	$(BUILD)/langimg/asm/langimg/data/sdata_800C8C0C.sdata.o \
 	$(BUILD)/langimg/src/langimg/chunk_59.o \
-	$(BUILD)/langimg/asm/langimg/data/sdata_800C8C68.sdata.o \
 	$(BUILD)/langimg/src/langimg/chunk_60.o \
 	$(BUILD)/langimg/src/langimg/chunk_60b.o \
 	$(BUILD)/langimg/src/langimg/chunk_60c.o \
@@ -618,7 +612,6 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/chunk_67.o \
 	$(BUILD)/langimg/asm/langimg/data/sdata_800C8DBC.sdata.o \
 	$(BUILD)/langimg/src/langimg/chunk_68.o \
-	$(BUILD)/langimg/asm/langimg/data/sdata_800C92C4.sdata.o \
 	$(BUILD)/langimg/src/langimg/chunk_69.o \
 	$(BUILD)/langimg/asm/langimg/data/sdata_800C9330.sdata.o \
 	$(BUILD)/langimg/src/langimg/chunk_70.o \

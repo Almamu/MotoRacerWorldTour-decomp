@@ -1207,3 +1207,8 @@ extern "C" void func_8009AA2C(Menu68c *m) {
         gPacketNext += 0x10;
     }
 }
+
+/* After the file's data (0x800C92C4): a word chunk_27 and chunk_70 read, and
+ * a format chunk_69 reads too (declared above, so not small data) */
+int D_800C92C4 = 0;
+char D_800C92C8[] = "%d";

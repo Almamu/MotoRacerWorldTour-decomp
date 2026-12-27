@@ -32,7 +32,10 @@ extern int D_800C8860;
 int func_80077BE4(void *tex, int align, int x, int y);
 
 extern void *D_800C8C0C; // the texts
-extern int D_800C4988;   // a blink timer
+/* A blink timer: the first of this file's data (0x800C4988). The vtables of
+ * the classes before func_80018814 come before it and end their file, so
+ * the text code from MatRotationSV on is another file's, and this its. */
+int D_800C4988 = 1;
 void *func_80086A38(void *texts, int id);
 }
 
