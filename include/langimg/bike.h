@@ -303,6 +303,8 @@ void func_80062EEC(CobjetMotoHumain *b, int flags);
 // chunk_17: the object's fields from the frame's physics: its position, speeds, gear and revs
 // shown, its angles (wrapped to +-pi) and its model's matrix
 void MotoUpdateObject(CobjetMotoHumain *b);
+// chunk_09: off the road (RumbleUpdate shakes the pad by the speed there)
+int MotoOffRoad(CobjetMotoHumain *b);
 }
 
 #endif

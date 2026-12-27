@@ -31,6 +31,10 @@ typedef struct {
     int port[2];
 } PadPorts;
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 int PadInfoMode(int port, int term, int offs);
 int PadSetMainMode(int port, int offs, int lock);
 void PadInitDirect(unsigned char *pad1, unsigned char *pad2);
@@ -41,5 +45,11 @@ void InitCARD(long val);
 long StartCARD(void);
 long StopCARD(void);
 void _bu_init(void);
+/* A port's vibration: its motors' levels, the first in the low byte (padvib.c) */
+int func_800B031C(int port, int level);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif
