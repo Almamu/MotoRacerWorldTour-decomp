@@ -1785,7 +1785,6 @@ struct Ref21 {
     u8 m_00[4];
     Model21 *m_04;
 };
-extern char gEndMenuName[], gGoBackName[]; // two names
 void *__builtin_vec_new(unsigned int n);
 void __builtin_vec_delete(void *p);
 void *memset(void *p, int c, unsigned int n);

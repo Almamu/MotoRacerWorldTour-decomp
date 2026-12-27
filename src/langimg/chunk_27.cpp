@@ -916,8 +916,6 @@ char D_800C5BB8[] = "Go End Cine\n";
 char D_800C5BC8[] = "data\\cineendr.dxr";
 char D_800C5BDC[] = "available mem : %d\n";
 extern "C" {
-void func_8003FF44(), func_8003FF3C(), func_8003FF34(), func_8003FF2C(), func_8003FF24();
-void func_8003FF1C(), func_8003FF14(), func_8003FF0C(), func_8003FF04(), func_8003FEFC();
 VtEntry gCModuleMenuVtable_def[25] __asm__("_vt.11CModuleMenu") = {
     VT_NONE,
     VT_FUNC(CModuleMenuDelete),
@@ -927,16 +925,16 @@ VtEntry gCModuleMenuVtable_def[25] __asm__("_vt.11CModuleMenu") = {
     VT_FUNC(CModuleMenuFrame),
     VT_FUNC(CModuleKeepStop),
     VT_FUNC(CModuleMenuDestroy),
-    VT_FUNC(func_8003FF44),
-    VT_FUNC(func_8003FF3C),
-    VT_FUNC(func_8003FF34),
-    VT_FUNC(func_8003FF2C),
-    VT_FUNC(func_8003FF24),
-    VT_FUNC(func_8003FF1C),
-    VT_FUNC(func_8003FF14),
-    VT_FUNC(func_8003FF0C),
-    VT_FUNC(func_8003FF04),
-    VT_FUNC(func_8003FEFC),
+    VT_FUNC(CModuleEntry8),
+    VT_FUNC(CModuleEntry9),
+    VT_FUNC(CModuleEntry10),
+    VT_FUNC(CModuleEntry11),
+    VT_FUNC(CModuleEntry12),
+    VT_FUNC(CModuleEntry13),
+    VT_FUNC(CModuleEntry14),
+    VT_FUNC(CModuleEntry15),
+    VT_FUNC(CModuleEntry16),
+    VT_FUNC(CModuleEntry17),
     VT_FUNC(CModuleMenuDisplayOn),
     VT_FUNC(CModuleMenuDisplayOff),
     VT_FUNC(CModuleMenuAttach),

@@ -69,7 +69,7 @@ changed.
     chunk_09's) sits after chunk_14's data, a word nothing reads before it:
     09 to 14 look like one file; chunk_14 defines both;
   - chunk_23 was two files: the scene's script bindings and CModule up to
-    `func_8003FF68` (its strings, then `_vt.7CModule`, the end of the file:
+    `CModuleDraw` (its strings, then `_vt.7CModule`, the end of the file:
     chunk_23 now), and from `func_8003FF70` the game menu's module, one file
     with the old chunk_24 and chunk_25: their strings in one run
     (0x800C4F70-0x800C53E8; the three read each other's: `D_800C4FE0`,
