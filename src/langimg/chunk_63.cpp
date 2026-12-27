@@ -170,19 +170,15 @@ static inline void Tr63(Vector3 *v) {
     GTE_CTC2(z, 7);
 }
 
-#ifdef NON_MATCHING
 /* gAnimDrawByKind[1]: a kind 1 model in its flat colour (chunk_40's
  * DrawShadow): the channels' faces and the model's grouped faces
  * projected with the light matrix times each channel's matrix as the
  * rotation, into an ordering table of their own linked into the main one at
  * the model's depth.
  *
- * NON_MATCHING: the size and the frame are the original's, 10 of 643
- * instructions differ aligned, all in the top block: its loads and stores
- * in another order (the registers are the original's), and s's address
- * set after the
- * ctc2s (bias -= 12 is then between them, as the original's; with both
- * before, the lens product and bias move one register). */
+ * Group D101 (docs/matching/issue-64-langimg-chunk63.md): the top block has
+ * no do { } while (0)s; three of its loads go through plain pointers instead
+ * of the struct's fields, so sched1 and sched2 order them as the original. */
 void AnimDrawKind1(Anim *a, MATRIX *m) {
     SVECTOR *pts;
     int zsf3, zsf4;
@@ -196,10 +192,15 @@ void AnimDrawKind1(Anim *a, MATRIX *m) {
     AnimFaceGroup *g;
     u8 *spad;
     int i;
-    // sh: the clamped quotient; k: the model's shift, then the quotient's
-    // copy (set in two blocks, so global pseudos: the scratchpad's base then
-    // takes $a1, as the original's)
+    // sh: the clamped quotient; k: the quotient's copy (set in two blocks,
+    // so a global pseudo)
     int sh, sc, scale, size, w, d, bias, sz, otz, z0, r, k, near, ln;
+    // The model's shift and the channel count in variables of their own, set
+    // once: the count's load is then a birth, sunk by sched1 to just above
+    // i = cc + last, after ng's (and so after ng's spill store, as the
+    // original's lb)
+    int ks;
+    int cc;
     CameraLens *l;
     AnimOt sub;
     AnimOt *s;
@@ -208,9 +209,13 @@ void AnimDrawKind1(Anim *a, MATRIX *m) {
     int cnt;
     // The division's constant, then the packet table: set twice, so sched1
     // keeps gPacketNext's load above the table's stores (a value set once is
-    // sunk to its first use), and dead across the call, so it keeps $a0
-    int c;
+    // sunk to its first use), and dead across the call. Pinned: unpinned
+    // (with the count in cc) it takes $a1 and the build is 644
+    register int c asm("$4");
     int nf;
+    // The negated bias set once, the bias computed from it after s's address
+    // (AnimDrawKind1Lit's form): s's addiu then comes before the bias's
+    int nb;
     AnimFace *f;
 
     GTE_CFC2(zsf3, 29);
@@ -225,35 +230,32 @@ void AnimDrawKind1(Anim *a, MATRIX *m) {
     GTE_CTC2(m->t[1], 14);
     GTE_CTC2(m->t[2], 15);
     model = a->m_model;
-    chans = a->m_chans;
+    // A workaround: chans, pts and the shift loaded through plain pointers,
+    // not as fields. A field's load (MEM_IN_STRUCT_P) at a varying address
+    // can't alias the scalar stores at the scratchpad's fixed 0x3F0 and
+    // 0x3F4, so sched1 sank chans and pts (births: set once, no use in the
+    // block) to the block's end, and the spill registers rotated the wrong
+    // way (ng $t8, last $t9, chans $t5, pts $t8). As plain loads they may
+    // alias the stores (sched1 keeps them above) and the stack's spill
+    // stores (sched2 keeps them after the spills before them): chans $t8,
+    // ng $t9, pts $t5, last $t8, and the loads in the original's order
+    chans = *(AnimChannel **)((u8 *)a + 8);
     order = model->m_order;
     g = model->m_groups;
-    // pts loaded above last - 1 (the do { } while (0) keeps them apart):
-    // reload hands its spill registers out in rotation, insn by insn, so
-    // pts takes $t5 and last $t8, as the original's
     ng = model->m_groupCount;
-    pts = model->m_points;
+    cc = a->m_count;
+    ks = *(short *)((u8 *)model + 0x1C);
+    pts = *(SVECTOR **)((u8 *)model + 0x14);
     spad = (u8 *)0x1F800000;
+    last = ng - 1;
+    i = cc + last;
     *(int *)(spad + 0x3F0) = a->m_color | 0x24000000;
-    do {
-        last = ng;
-    } while (0);
-    // The shift read into k and the count into c (each variable's later
-    // value is the clamped quotient's copy and the division's constant):
-    // they then take the original's $a2 and $a0, which sh and a plain
-    // a->m_count don't. Only the block's order is left.
-    k = model->m_shift;
-    last -= 1;
-    c = a->m_count;
-    i = c + last;
     // The scale computed here and copied into its own variable where it's
     // first used (the original's addu $t2/$t1 there): CSE keeps the copy as
     // scale lives past the depth clamp's branches.
-    do {
-        sc = 0x1000 << k;
-    } while (0);
+    sc = 0x1000 << ks;
     *(int *)(spad + 0x3F4) = a->m_color | 0x2C000000;
-    bias = -a->m_depthBias;
+    nb = -a->m_depthBias;
     // size is the face loop's packet size too (one variable, the original's
     // $t0 in both): the loop's references give it the priority to take $t0
     // before m does
@@ -264,12 +266,17 @@ void AnimDrawKind1(Anim *a, MATRIX *m) {
     // The lens product in a variable of its own, the second quotient back
     // in it (local alloc ties them: the original's $v1), the first in d
     ln = l->m_1C << 16;
+    // A workaround (AnimDrawKind1Lit's, group D62): s set before the
+    // quotients and kept live past the ctc2s by an empty asm (no
+    // instruction). Its addiu is then before the bias's, as the original's
+    // (without the asm, 21 aligned)
+    s = &sub;
     d = ln / (w * 3);
-    bias -= 12;
+    bias = nb - 12;
     ln = ln / (w * 4);
     GTE_CTC2(d, 29);
     GTE_CTC2(ln, 30);
-    s = &sub;
+    KEEP_LIVE_G(s);
     GTE_SET_RT_V(m);
     GTE_MTC2(0, 0);
     GTE_MTC2(0, 1);
@@ -533,9 +540,6 @@ void AnimDrawKind1(Anim *a, MATRIX *m) {
     GTE_CTC2(zsf3, 29);
     GTE_CTC2(zsf4, 30);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_63", AnimDrawKind1);
-#endif
 
 #define GTE_LCIR_W() __asm__ volatile("nop\n\tnop\n\t.word 0x4A4DE012") // mvmva 1, 2, 3, 3, 0
 #define GTE_LCIR_N() __asm__ volatile(".word 0x4A4DE012")
