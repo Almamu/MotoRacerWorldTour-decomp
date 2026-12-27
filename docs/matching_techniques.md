@@ -491,7 +491,11 @@ must not end up in the stored value's register (the copy is then a no-op
 and deleted): an unrelated statement before the step moved it in sched1.
 chunk_69's `MenuBdVitesseDraw` (group D82, 24 to 19 aligned and then a
 match with a `do`'s loop notes removed: "Statement order", the loop
-notes as scheduling barriers).
+notes as scheduling barriers). chunk_52's `DisplayDrawArea` (group D82,
+28 aligned to a match): `OPAQUE(q)` after each branch's packet end is
+stored keeps the next link's `(mem)` input as well as the last step's
+load, and both become reload_cse's copies; with the packet pointer a
+block-local of each branch, four older workarounds were no longer needed.
 
 **A table's `%hi` shared by PRE across an `if`.** When a global array is
 read inside an `if` block and again after the join, PRE can hoist one

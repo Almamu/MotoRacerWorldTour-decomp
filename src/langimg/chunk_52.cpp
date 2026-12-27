@@ -265,95 +265,51 @@ static inline u_long *OtAt52(u_long *ot, int z) {
 
 /* The drawing area set: its corners (in the buffer drawn to, unless 0x15C is set) as two
  * packets at the ordering table's end. */
-#ifdef NON_MATCHING
-// Group D72 (32 -> 28 aligned, 46 -> 32 off by position, 4 runs out of place): the first link's
-// gOtBuffer read into a block-local ob, kept live past the link (KEEP_LIVE, no instruction). ob
-// holds $a0 over the asm, so its temporaries take the original's $t3/$t2 instead of $t2/$a0
-// (without the KEEP_LIVE, 46). The second branch's second packet written as the first's (q
-// read, q[2], the end stored, then q[1]): its link's temporaries and the tail's order are then
-// the original's. Left: the high halves swapped in both branches (gOtBuffer's/gOt's $t1/$t0 in
-// the first, gPacketNext's $a1 for $a2 and gOt's $a2 for $t1 in the second), q one global pseudo
-// in $t2 (the original's are $a0 and $a1: q declared in each branch is 86), and the first
-// branch's second link's order.
-// 90 off, 48 aligned, 6 runs out of place (from 12) since group D29: the second packet of each
-// branch through a pointer of its own (q). With one p for both, p is a global pseudo with the
-// highest priority and takes $t2, and x and y move along; with two, p gets the original's $t0,
-// q $a0 (the first branch) and x the original's $t2. Left: y stays in $a2 where the original
-// copies it to $t1, as local alloc gives gOt's high half $a2 before the tag constant (the
-// original: the tag $a2, gOt's high half $t1); the tag pinned to $a2 moves y and x to $t2/$t3
-// (52 aligned). Declared in the branches instead of at the top, 48 aligned but 123 built.
-// 96 off, 58 aligned since group X1: ADD_PRIM52 a plain block (GCC counts a macro's `do` as a
-// loop and weighs its temporaries, see FontDrawEditing), but for the first branch's second link,
-// which keeps it (as a `do` around the call: 58 with that one, 80 without). Left: registers.
-// 101 off, 91 aligned, 122 instructions as the original since group 4aa (103 off, 86 aligned,
-// 124 built): the three `do`s dropped (each packet's p[0] then p[1], as the original stores
-// them; the last `+= 8` in a block of its own made the two tails cross-jump, two more insns).
-// Leads: the first branch's end stored after its colour word (`p += 2; p[1] = ...;
-// gPacketNextArr[0] = (u8 *)p;`) gives that order, but the link then takes a copy of p where the
-// original reloads the end; through the plain gPacketNext it reloads, with a $at store. Left:
-// the registers throughout (x, y and buf one along).
-// 103 off, 86 aligned since group 4z's greedy sweep (`buf` read first, two `do`s), from 94.
-// 104 off (127 before the array aliases, which give each global's high half a register, the
-// ordering table's entry through OtAt52, each colour word with its y part first and the first
-// branch's second packet's end stored between its words, which gives the original's reload of
-// it for the link). Left: the original's store of the end comes after the colour word (GCC keeps
-// it before; stored after it, the end isn't reloaded), and the registers throughout.
-// Group D56 (48 -> 36 aligned, 51 off by position, 3 runs out of place): each branch's tag
-// constant pinned to the register the original gives it ($a2 in the first, $a3 in the second):
-// local alloc then no longer gives the constant the register y's copy needs, y is copied to $t1 at
-// entry and x stays in $t2, as the original's prologue. A DELAY_SLOT_BARRIER() before the first
-// branch's first link keeps gOtBuffer's and gOt's high halves below the packet's stores, so they
-// can take $t0 after p; and the first branch's second link takes gOt and the packet end in
-// block-locals first (group D60, 36 to 32: gOt alone, the packet end read in place). Left: the two
-// high halves swapped ($t1/$t0 for the original's $t0/$t1: local alloc gives the shorter-lived
-// gOt's first pick) and the registers after them.
+// The drawing area's two packets (0xE3 and 0xE4), linked at the frame's ordering table entry
+// or the last. The first branch's tag constant pinned to the register the original gives it
+// ($a2, group D56; the second branch's needs no pin since group D82). A workaround in both branches: OPAQUE on the second packet's pointer after its end
+// is stored. CSE then no longer has gPacketNext in the pointer's register, so the second link's
+// input and the last step stay loads of gPacketNext, which reload_cse makes copies of the
+// register holding it (the original's addu $t6, $a1, $zero and addu $v1, $t6, $zero). Nothing
+// reads the pointer after the asm, so flow deletes the asm before reload (group D82).
 void DisplayDrawArea(Display *g, int x, int y, int w, int h) {
     int buf = gDrawBufferArr[0];
     int x1 = x + w - 1;
     int y1 = y + h - 1;
     u_long *p;
-    u_long *q;
 
     if (!g->m_front) {
         register u_long tag asm("$6") = 0x01000000;
         p = (u_long *)gPacketNextArr[0];
         p[0] = tag;
         p[1] = 0xE3000000 | (((y + (buf << 8)) & 0x3FF) << 10) | (x & 0x3FF);
-        DELAY_SLOT_BARRIER();
-        {
-            OtBuffer *ob = gOtBufferArr[0];
-
-            ADD_PRIM52(OtAt52(gOtArr[0], ob->m_len + ob->m_margin - 1), gPacketNextArr[0]);
-            KEEP_LIVE(ob);
-        }
-        q = (u_long *)gPacketNextArr[0];
-        q[2] = tag;
-        gPacketNextArr[0] = (u8 *)(q += 2);
-        q[1] = 0xE4000000 | (((y1 + (buf << 8)) & 0x3FF) << 10) | (x1 & 0x3FF);
-        {
-            u_long *ot = gOtArr[0];
-
-            ADD_PRIM52(OtAt52(ot, gOtBufferArr[0]->m_len + gOtBufferArr[0]->m_margin - 1),
-                       (u_long *)gPacketNextArr[0]);
-        }
+        ADD_PRIM52(OtAt52(gOtArr[0], gOtBufferArr[0]->m_len + gOtBufferArr[0]->m_margin - 1),
+                   gPacketNextArr[0]);
+        u_long *q1 = (u_long *)gPacketNextArr[0];
+        q1[2] = tag;
+        q1 += 2;
+        q1[1] = 0xE4000000 | (((y1 + (buf << 8)) & 0x3FF) << 10) | (x1 & 0x3FF);
+        gPacketNextArr[0] = (u8 *)q1;
+        OPAQUE(q1);
+        ADD_PRIM52(OtAt52(gOtArr[0], gOtBufferArr[0]->m_len + gOtBufferArr[0]->m_margin - 1),
+                   gPacketNextArr[0]);
         gPacketNextArr[0] += 8;
     } else {
-        register u_long tag2 asm("$7") = 0x01000000;
+        u_long tag2 = 0x01000000;
         p = (u_long *)gPacketNextArr[0];
         p[0] = tag2;
         p[1] = 0xE3000000 | ((y & 0x3FF) << 10) | (x & 0x3FF);
         ADD_PRIM52(OT_LAST52, gPacketNextArr[0]);
-        q = (u_long *)gPacketNextArr[0];
-        q[2] = tag2;
-        gPacketNextArr[0] = (u8 *)(q += 2);
-        q[1] = 0xE4000000 | ((y1 & 0x3FF) << 10) | (x1 & 0x3FF);
+        u_long *q2 = (u_long *)gPacketNextArr[0];
+        q2[2] = tag2;
+        q2 += 2;
+        q2[1] = 0xE4000000 | ((y1 & 0x3FF) << 10) | (x1 & 0x3FF);
+        gPacketNextArr[0] = (u8 *)q2;
+        OPAQUE(q2);
         ADD_PRIM52(OT_LAST52, gPacketNextArr[0]);
         gPacketNextArr[0] += 8;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_52", DisplayDrawArea);
-#endif
 
 // The camera times m (its translation through the camera first) as an inline taking the camera,
 // with `s = &t` after it: the parameter's copy to $a0 goes in the first call's delay slot.
