@@ -60,7 +60,7 @@ globals `gPoseDefaultPositionRefs`, `gPoseDefaultAnglesRefs` and `gPoseDefaultAn
 | `AnimLinkParents` | matches | channels refreshed |
 | `PoseGetPosition`, `PoseGetAngles` | match | an entry by id, or the default |
 | `PoseCopy` | matches | a table copied into another |
-| `PoseBlend4` | parked | four poses blended into one (271 aligned, registers and spills) |
+| `PoseBlend4` | parked | four poses blended into one (236 aligned, group D71: registers and spills) |
 | `PoseBlend` | matches | two poses blended (second wave: the default as two entries) |
 | `TrackFindKey` | matches | the last key at or before a time |
 | `TrackStart` | matches | a track started (Group 4 pass) |
@@ -418,3 +418,38 @@ through a pinned copy of the parameter), `w` (`$fp`), the index `i`
 after the index and every first-loop pointer; the original needs it
 ahead of the index and `0x1000 - t` behind the eight second-loop
 pointers.
+
+## Group D71: `PoseBlend4` (271 to 236 aligned)
+
+Read with `regmap.py` (registers paired by aligned opcodes) next to
+`regprio.py`: every pointer of ours sat one saved register below the
+original's (our `$s0` its `$s1`, ...), and the original's `$s0` and `$t9`
+are reload's. That is one cause: the original has `0x1000 - t` in `$t8`,
+so reload, short of `$t8`, takes `$s0` and spills what was there (`ic`,
+the 0x3C slot D34 found). The root is `t`'s rank: with `t` first it takes
+`$t6`, the index `$t7`, and `0x1000 - t`, which then finds `$t6`/`$t7`
+taken and every saved register held by a pointer, `$t8`.
+
+1. **`t` pinned to `$t6`** (`register int t asm("$14") = t0;`, the
+   parameter renamed): the index `$t7`, `0x1000 - t` `$t8`, both loops'
+   pointers `$s1`-`$s7` and `$s0` reload's, all as the original's; `ic`
+   spilled. 316 aligned on its own: the frame was still 0x60 and `ed`
+   (the positions' destination, 8 references over 112 insns, priority
+   2143) took `$fp` where the original has `w`.
+2. **`ed[i]`, not a stepped `ed`.** The original keeps two steps for the
+   destination, both spilled (0x30 and 0x38, each `+= 8`): loop.c's givs
+   for an indexed address. Indexed (`ed[i].m_x = ...`, no `ed++`) the
+   givs rank low and spill, the frame is the original's 0x68, and the
+   function reads 241. The pin is still needed (283 without it).
+3. Two `do { } while (0)`s from earlier sweeps (around the second loop's
+   `i = 0` and `c = n`) dropped (239), and D34's shape for the first
+   loop's third and fourth sources (`sc = pc++; ic++;`, the tests laid
+   out as the original's): 236.
+
+Left: `w` is the original's `$fp`; ours spills it and gives `$fp` to the
+counter `c` (14 references, priority 1550, to `w`'s 16 over the whole
+function, 1060). Splitting `c` (and the flags pointer `f`) per loop moves
+`$fp` to the other half each time (242-246), and `w`'s references can't
+be raised by `do`s (each adds one). Reload also takes `$s7` where the
+original's `ea` is (ours `ea` `$t9`, the original's other reload
+register).
