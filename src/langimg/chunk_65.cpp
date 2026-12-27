@@ -395,6 +395,7 @@ void BackdropDrawFace(void *o, BackdropFace *f) {
 }
 
 // vrm.h's (uninitialized: this file's .sbss, docs/data_map.md ".bss")
+int D_800CBE6C, D_800CBE70, D_800CBE74, D_800CBE78, D_800CBE7C;
 VrmChunk *gVrmChunks;
 char *gVrmData;
 int gVrmChunkCount;

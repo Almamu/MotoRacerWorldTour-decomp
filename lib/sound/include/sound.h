@@ -285,9 +285,18 @@ SndVector *VecMulTo(SndVector *dst, SndVector *v, int k);        /* v * k */
  * func_8001363C allocates its registers otherwise. */
 void VecShrTo(SndVector *dst, SndVector *v, int n);
 
+/* The engine's uninitialized globals, in the order of its .sbss
+ * (0x800C9F48-0x800CA350, defined by chunk_00c: docs/data_map.md, ".bss") */
+extern int D_800C9F48;    /* the voices keyed on (a bit each) */
+extern int D_800C9F4C;    /* the next sound's serial number */
+extern int D_800C9F50;    /* voices reserved (func_800118C4) */
+extern int D_800C9F54;    /* voices to key off (a bit each) */
+extern s8 D_800C9F58[24]; /* each voice's last key status */
+extern Voice D_800C9F70[24];
+extern int D_800CA0F0; /* voices playing */
+extern SoundSlot D_800CA0F8[30];
+
 extern u8 *D_800C4734; /* the VAB header in memory */
-extern int D_800C9F54; /* voices to key off (a bit each) */
-extern int D_800C9F48;
 extern int D_800C4748; /* 24 minus the voices reserved */
 extern int D_800C4738; /* voices to key on (a bit each) */
 extern s8 D_800C473C;
@@ -308,11 +317,6 @@ extern u8 D_800C4850[]; /* volume by distance (128) */
 extern int D_800C4708;  /* the master volume */
 extern int D_800C4700;  /* 1: stereo */
 extern int D_800C4704;
-extern s8 D_800C9F58[24]; /* each voice's last key status */
-extern int D_800CA0F0;    /* voices playing */
-extern SoundSlot D_800CA0F8[30];
-extern int D_800C9F50; /* voices reserved (func_800118C4) */
-extern int D_800C9F4C; /* the next sound's serial number */
 extern int D_800C4714;
 extern int D_800C4718;
 extern int D_800C471C;
@@ -320,7 +324,6 @@ extern int D_800C4720;
 extern Dir *D_800C472C; /* the sound bank's directory */
 extern u8 *D_800C4744;  /* the bank's note records, 44 bytes each */
 extern u8 *D_800C4728;
-extern Voice D_800C9F70[24];
 
 /* A voice's bookkeeping. The loops over the voices only compile like the
  * original's through this form, (&D_800C9F70[i])->field; with

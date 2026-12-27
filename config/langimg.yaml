@@ -278,7 +278,7 @@ segments:
       - [0xB8750, sdata, sdata_800C9F40] # 800C9F40
       # .sbss: each file's uninitialized globals in link order, then the libraries'
       # (docs/data_map.md, ".bss")
-      - { start: 0xB8758, type: sbss, vram: 0x800C9F48, name: sbss_800C9F48 }
+      - { start: 0xB8758, type: .sbss, vram: 0x800C9F48, name: chunk_00c }
       - { start: 0xB8758, type: .sbss, vram: 0x800CA350, name: chunk_02d }
       - { start: 0xB8758, type: .sbss, vram: 0x800CA7D0, name: chunk_06 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CA960, name: chunk_07 }
@@ -299,16 +299,15 @@ segments:
       - { start: 0xB8758, type: .sbss, vram: 0x800CB890, name: chunk_51 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CBC98, name: chunk_54c }
       - { start: 0xB8758, type: .sbss, vram: 0x800CBCD8, name: chunk_55 }
-      - { start: 0xB8758, type: sbss, vram: 0x800CBCE0, name: sbss_800CBCE0 }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CBCE0, name: chunk_57 }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CBDC0, name: chunk_58 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CBDC8, name: chunk_61b }
       - { start: 0xB8758, type: .sbss, vram: 0x800CBE58, name: chunk_62 }
-      - { start: 0xB8758, type: sbss, vram: 0x800CBE6C, name: sbss_800CBE6C }
-      - { start: 0xB8758, type: .sbss, vram: 0x800CBE80, name: chunk_65 }
-      - { start: 0xB8758, type: sbss, vram: 0x800CBE90, name: sbss_800CBE90 }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CBE6C, name: chunk_65 }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CBE90, name: chunk_68b }
       - { start: 0xB8758, type: .sbss, vram: 0x800CBE98, name: chunk_69 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CBF18, name: chunk_71 }
-      - { start: 0xB8758, type: sbss, vram: 0x800CBF24, name: sbss_800CBF24 }
-      - { start: 0xB8758, type: .sbss, vram: 0x800CC030, name: chunk_72 }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CBF24, name: chunk_72 }
       - { start: 0xB8758, type: sbss, vram: 0x800CC4C0, name: sbss_800CC4C0 }
       # .bss: the CD audio library's (chunk_01b, linked early), the game's, the libraries'
       - { start: 0xB8758, type: .bss, vram: 0x800CC4CC, name: chunk_01b }

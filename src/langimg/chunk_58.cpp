@@ -1605,3 +1605,10 @@ int OtBufferClear(OtBuffer *b) {
 void OtBufferDelete(OtBuffer *b, int flags) {
     OtBufferBaseDelete(b, flags);
 }
+
+/* frame.h's (uninitialized: this file's .sbss, docs/data_map.md ".bss"): the
+ * ordering tables' code sets them */
+extern "C" {
+u_long *gOt;
+OtBuffer *gOtBuffer;
+}
