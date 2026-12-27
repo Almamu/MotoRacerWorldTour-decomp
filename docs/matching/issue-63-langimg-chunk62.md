@@ -87,7 +87,7 @@ globals; `-fmove-all-movables` since group 5's wave 7 (`IkTurnTwoBones`).
 | `AnimSetAnglesListed` | matches | the channels listed, positions cleared |
 | `AnimEasePoseListed` | matches | the channels listed, eased where flagged |
 | `AnimSetModel` | matches | an animation given a model |
-| `AnimDrawKind0` | parked | the animation drawn unlit (791 instructions, 47 aligned, group D93) |
+| `AnimDrawKind0` | matches | the animation drawn unlit (group D97) |
 
 ## Group C follow-up
 
@@ -804,7 +804,7 @@ are separate variables in the two arms. In the triangle arm `ms` is
   `$t4` for both) gives 170, because `nf` and `p` swap in `$t3`/`$t4`.
   `n1` set after the first point loads: no change.
 
-## Group D97: `AnimDrawKind0` (47 to 10 aligned, still parked)
+## Group D97: `AnimDrawKind0` (47 aligned to matching)
 
 The point block and the model face loop, one root at a time:
 
@@ -856,15 +856,28 @@ The point block and the model face loop, one root at a time:
   10. The copy `zc = b` before the `if` (with `b` tested) lets `b` and `zc`
   share `$v1` and drops the copy (16, 789 built).
 
-Left (10, all registers): the model loop's depth. In the triangle arm
-the original reads `z` into `$a1` and sums into `$v0` (`addu $v0, $a1,
-$v0`), with the `sub.m_10` load in `$a0`. Ours has `z` in `$v1`: local
-alloc ties the sum's temporary to `z`, which dies there. The quad arm
-also has `uv` in `$v0` (the original's `$v1`) and `z` in `$v1`. Tried:
-`KEEP_LIVE(z)` after the sum (`z` no longer dies there, the triangle arm's
-`z` and sum are then the original's, but the `sub.m_10` load takes `$v1`:
-10); `b += z; b -= sub.m_10;`, `b = z + b; b -= ...` (`addu $v0, $v0,
-$a1`, the operands swapped: 11); the read through a block-local `zt`
-(`b = zt + b - sub.m_10`, or `z = zt` first: 10-11); the `sub.m_10` read
-into a local before the `mfc2` (12); `b = (f->m_flags << 19) & ...` in one
-statement (793 built).
+- **The depth sums: `z` kept live past them.** In the triangle arm the
+  original reads `z` into `$a1` and sums into `$v0` (`addu $v0, $a1,
+  $v0`), with the `sub.m_10` load in `$a0`. Ours had `z` in `$v1`: `z`
+  dies in the sum, so local alloc tied the sum's temporary to `z`'s
+  quantity. That quantity took `$v1`, because the shift temporary held
+  `$v0`. A workaround: `KEEP_LIVE(z)` after the sum, in both arms. The
+  sum then has a quantity of its own in `$v0`. `z`, stretched over `e1`'s
+  `$v1` and `e2`'s `$a0`, takes `$a1`. The test's temporary goes to `$v1`,
+  so the `sub.m_10` load takes `$a0`. With the plain `if (!(b & 0x200)) {
+  zc = b;` back (`zc` per arm), this gives 4: only the quad arm's `uv` is
+  left. With D97's `zc = b & 0x200` kept, the load took `$v1` (10).
+- **The quad arm's `uv` in `zc`.** The original loads the uv words into
+  `$v1` and shifts them in place. As a block-local, `uv` (tied with its
+  shift) took `$v0`. Read into the arm's `zc` instead (`zc =
+  f->m_uv23; ((u16 *)p)[18] = zc; zc = (u32)zc >> 16; ((u16 *)p)[14] =
+  zc;`), it belongs to a global pseudo. Global alloc gives that pseudo
+  `$v1` (the clamp's register), and the function matches. Also tried:
+  `KEEP_LIVE(uv)` (3, the shift into a register of its own and the stores
+  swapped); `uv >>= 16` in place (4); `ms` for `uv` (4).
+
+Workarounds kept: `KEEP_LIVE(x1)` twice, `KEEP_LIVE(z0_)` and
+`KEEP_LIVE(z1)` in the first point loop, `KEEP_LIVE(z)` after the model
+faces' two sums, and those from earlier groups (`size`'s pin, the two
+`DELAY_SLOT_BARRIER()`s, two `KEEP_LIVE(mm)`, two `KEEP_LIVE(ff)`, the
+`do`s around `cnt++`).

@@ -7617,13 +7617,20 @@ insn), the `sll` is first, as the original's. Either alone was worse
   chunk_62's `AnimDrawKind0` (group D97): with the model loop's three
   `do`s dropped, its five packet constants fall in the original's order
   (33 to 24 aligned).
-- **A test's bit in the variable the branch copies to.** For `if (!(b &
-  0x200)) { int zc = b; ...`, the `b & 0x200` is a block-local temporary.
-  Local alloc places it first, in `$v0`. `b` lives on into the branch, so
-  global alloc can't give it `$v0` there. When the original tests in the
-  copy's register (`andi $v1, $v0, 0x200; bnez $v1; addu $v1, $v0,
-  $zero`), write the bit into the copy: `zc = b & 0x200; if (!zc) { zc =
-  b; ...`. chunk_62's `AnimDrawKind0` (group D97, 24 to 10 aligned).
+- **A sum's temporary tied to the operand that dies in it.** Local alloc
+  ties an insn's output to an input that dies there (`combine_regs`,
+  trying each input in turn), so `b = z + b - m` puts `z + b` in `z`'s
+  register. When the original reads `z` into one register and sums into
+  another (`addu $v0, $a1, $v0`), `z` didn't die there. `KEEP_LIVE(z)`
+  after the sum gives the sum a quantity of its own, and `z`'s longer
+  life moves it off its neighbours' registers. chunk_62's `AnimDrawKind0`
+  (group D97, 10 to 4 aligned, in both arms of its model faces).
+- **A block's value read into a global of the arm to get its register.**
+  A block-local that takes `$v0`, where the original has `$v1`, can be the
+  arm's global used for something else later. Read into that variable
+  (`zc = f->m_uv23; ... zc = (u32)zc >> 16;`, `zc` being the clamp's
+  `$v1`), the value is allocated with the global, after local alloc.
+  chunk_62's `AnimDrawKind0` (group D97, 4 aligned to matching).
 - **A macro's `do { } while (0)` weighs its temporaries.** GCC counts
   the `do` as a loop, so the references inside a macro written that way
   weigh as a loop's. chunk_55's `ADD_PRIM55` (the lwl/swl link, two

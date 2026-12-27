@@ -839,7 +839,6 @@ void AnimSetModel(Anim *o, AnimModel *m) {
     o->m_draw = gAnimDrawByKind[o->m_model->m_kind];
 }
 
-#ifdef NON_MATCHING
 // The GTE's operations as this function issues them
 #define GTE_LIR_N() __asm__ volatile(".word 0x4A4BE012")                 // mvmva 1, 1, 3, 3, 0
 #define GTE_LV0_N() __asm__ volatile(".word 0x4A4A6012")                 // mvmva 1, 1, 0, 3, 0
@@ -955,12 +954,7 @@ static inline void Tr62(Vector3 *v) {
  * the light matrix times the channel's matrix (the points its other faces
  * share kept in the model's projected points as the flags ask), then its
  * remaining points projected there, and last the model's own faces from
- * those.
- *
- * NON_MATCHING: 790 instructions (the original's 791), 47 differ aligned: the
- * saved registers, the frame, the spills, the whole top block and the channel
- * face loop are the original's; left are the point block (n, the giv and x1)
- * and the model face loop's hoisted constants and address order. */
+ * those. */
 // Group X2: a declared Anim *const (251 -> 249 aligned).
 // Group D71c: nch reused for the faces, cnt's two dos, the GTE reads and
 // writes at the top in plain order (249 -> 170 aligned); the clamps on a copy
@@ -981,6 +975,9 @@ static inline void Tr62(Vector3 *v) {
 // Group D93: ms, q and z per arm, the depth read into a block-local zt, the quad
 // arm's words loaded before their stores with its last swc2 after them, ff kept
 // live twice (76 -> 47 aligned; the channel face loop is the original's).
+// Group D97: v stepped again, the point counts in nf, the model face loop as
+// the channel one, its constants' stores plain, the uv words in zc and z kept
+// live past the sums (47 aligned -> matching).
 void AnimDrawKind0(Anim *const a, MATRIX *m) {
     int zsf3, zsf4;
     AnimChannel *chans;
@@ -1461,10 +1458,11 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
                 b >>= 27;
                 // D71d: the sum in b, as the original's ($v0, z stays $a1)
                 b = z + b - sub.m_10;
-                // D97: the test's bit in zc, so the test's temporary is the global zc
-                // ($v1) and b keeps $v0 (a local test temporary took it first)
-                zc = b & 0x200;
-                if (!zc) {
+                // D97: a workaround. z kept live past the sum, so local alloc doesn't
+                // tie the sum's temporary to z: z then takes the original's $a1 and
+                // the sum $v0 (10 aligned without, here and in the quad arm)
+                KEEP_LIVE(z);
+                if (!(b & 0x200)) {
                     zc = b;
                     if (zc >= len - 5) {
                         zc = len - 6;
@@ -1507,19 +1505,19 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
                 }
                 GTE_SWC2(14, 24, q);
                 GTE_AVSZ4();
-                {
-                    u32 uv = f->m_uv23;
-
-                    ((u16 *)p)[18] = uv;
-                    ((u16 *)p)[14] = uv >> 16;
-                }
+                // D97: the uv words read into zc and shifted in place: as the global
+                // zc it takes the original's $v1 (a block-local took $v0)
+                zc = f->m_uv23;
+                ((u16 *)p)[18] = zc;
+                zc = (u32)zc >> 16;
+                ((u16 *)p)[14] = zc;
                 b = f->m_flags;
                 GTE_MFC2(z, 7);
                 b = (b << 19) & 0xC0000000;
                 b >>= 27;
                 b = z + b - sub.m_10;
-                zc = b & 0x200;
-                if (!zc) {
+                KEEP_LIVE(z);
+                if (!(b & 0x200)) {
                     zc = b;
                     if (zc >= len - 5) {
                         zc = len - 6;
@@ -1538,6 +1536,3 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
     GTE_CTC2(zsf3, 29);
     GTE_CTC2(zsf4, 30);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_62", AnimDrawKind0);
-#endif
