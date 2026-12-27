@@ -178,7 +178,7 @@ key's address, the table added last (`addu $v1, $v1, $t1`), came from
 which matches) or `(char *)tab + o` GCC put the table first.
 
 `func_80060980`: 17 to 5 off. Its three table addresses through small
-aliases (`D_800C75F4`, the clip table, at both of its reads; the font
+aliases (`gCrashFallTrack`, the clip table, at both of its reads; the font
 `gDisplayTable`; `D_800C75D0`): each is one `la` in the original, which
 keeps the `lui` and `addiu` together (the font's `jal` keeps its `nop`
 delay slot). With the clip table's alias at only one of its two reads,

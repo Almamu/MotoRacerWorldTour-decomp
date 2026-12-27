@@ -86,6 +86,7 @@ _vt.6Cobjet = 0x800C4978; // size:0x10
 _vt.12CobjetVFonts = 0x800C64D8;
 _vt.9CobjetHud = 0x800C64E8;
 _vt.14Cobjet2dVFonts = 0x800C64F8;
+gCrashFallTrack = 0x800C75F4;
 gCobjetAnims = 0x800C873C;
 gCobjetAnimated = 0x800C8740;
 gCobjetMatrixStack = 0x800CA350;

@@ -50,28 +50,28 @@ struct CrashBody {
     s8 m_count;           // how many
     u8 m_05;
     s8 m_lastTouching; // how many touched last frame
-    u8 m_07;
-    SVECTOR m_spin; // its spin
+    u8 m_still;        // moved under 1000 in the frame
+    SVECTOR m_spin;    // its spin
     SVECTOR m_10;
-    Vector3 m_centre; // its centre in the body
-    Vector3 m_24;
-    SVECTOR m_30;
+    Vector3 m_centre;   // its centre in the body
+    Vector3 m_startPos; // the bike's position and angles at the start
+    SVECTOR m_startAngles;
     Vector3 m_lastPos;      // last frame's position
     Vector3 m_centrePlaced; // its centre placed
     Vector3 m_velocity;     // its speed (CrashBodyContact adds gravity to it)
-    int m_5C;
-    MATRIX m_matrix; // where it is
+    int m_startY;           // its height at the start
+    MATRIX m_matrix;        // where it is
     MATRIX m_80;
     u8 m_A0[0x20];
     u8 m_C0;
-    s8 m_startTouching; // its points touched at the start
-    s8 m_touching;      // touching
-    s8 m_touchingMore;  // touching more points than last frame
-    int m_C4;
-    Vector3 m_C8;
-    Vector3 m_moveVelocity; // CrashBodyMove's speed, m_velocity at the start
-    int m_E0;
-    int m_E4;
+    s8 m_startTouching;         // its points touched at the start
+    s8 m_touching;              // touching
+    s8 m_touchingMore;          // touching more points than last frame
+    int m_fallTrack;            // the rider's fall animation (gCrashFallTrack's)
+    Vector3 m_lastMoveVelocity; // m_moveVelocity and m_speed in the last frame
+    Vector3 m_moveVelocity;     // CrashBodyMove's speed, m_velocity at the start
+    int m_lastSpeed;
+    int m_speed; // m_moveVelocity's length
     Vector3 m_E8;
     MATRIX m_channelMatrix; // the rider's model's channel 2's
     MATRIX m_114;
@@ -83,8 +83,14 @@ struct CrashBody {
     s8 m_fall; // the kind of fall
     s8 m_hit;  // set on a hit (chunk_17b): chunk_38 moves to the next step
     u8 m_16E, m_16F;
-    u8 m_170, m_171, m_172, m_173;
+    u8 m_bounces;          // its landings on the ground
+    u8 m_landed;           // landed this frame
+    u8 m_lastGroundFrames; // m_groundFrames in the last frame
+    u8 m_groundFrames;     // frames on the ground (to 0xFF)
 };
+
+// The rider's fall animation (RaceEntry::m_3E0's track) by the kind of fall (chunk_38's data)
+extern s8 gCrashFallTrack[];
 
 void CrashBodyStart(CrashBody *o, int unused, CollPos *ground, int touch, RaceEntry *owner,
                     SVECTOR *rot);

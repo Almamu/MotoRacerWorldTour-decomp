@@ -1350,8 +1350,7 @@ extern void *gHud;
 extern int D_800C7570;
 extern int D_800C75D0[];
 extern int D_800C75D0_s asm("D_800C75D0");
-extern s8 D_800C75F4[];
-extern int D_800C75F4_s asm("D_800C75F4");
+extern int gCrashFallTrack_s asm("gCrashFallTrack");
 extern s8 D_800C75F6;
 extern s8 D_800C75F7;
 extern Trick39 D_800C72C0[];
@@ -2081,9 +2080,10 @@ void func_80060980(RaceEntry *o, u8 *p) {
                         } else {
                             o->m_crash.m_fall = 1;
                         }
-                        TrackStart(&o->m_player,
-                                   (AnimTrack *)o->m_3E0[((s8 *)&D_800C75F4_s)[o->m_crash.m_fall]],
-                                   now, (int)o->m_curPose);
+                        TrackStart(
+                            &o->m_player,
+                            (AnimTrack *)o->m_3E0[((s8 *)&gCrashFallTrack_s)[o->m_crash.m_fall]],
+                            now, (int)o->m_curPose);
                     } else {
                         o->m_crash.m_fall = 2;
                         TrackStart(&o->m_player, (AnimTrack *)o->m_3E0[D_800C75F6], now,
@@ -2104,8 +2104,8 @@ void func_80060980(RaceEntry *o, u8 *p) {
                         o->m_crash.m_fall = 4;
                     }
                     TrackStart(&o->m_player,
-                               (AnimTrack *)o->m_3E0[((s8 *)&D_800C75F4_s)[o->m_crash.m_fall]], now,
-                               (int)o->m_curPose);
+                               (AnimTrack *)o->m_3E0[((s8 *)&gCrashFallTrack_s)[o->m_crash.m_fall]],
+                               now, (int)o->m_curPose);
                     o->m_crash.m_168 = 0;
                 }
                 d = o->m_bike;
@@ -3314,10 +3314,11 @@ SECOND_NAME("D_800C75D8", "D_800C75D4 + 4");
  * the second halves, a second name) and a format. The file ends with
  * func_80062DB4, its static initializer: the three tables of speeds and the
  * vtables after are the next files' (chunk_41, chunk_42, the HUD's). */
-s8 D_800C75F4_def[8] __asm__("D_800C75F4") = {0x00, 0x06, 0x0C, 0x11, 0x0C, 0x06, 0x00, 0x00};
+s8 gCrashFallTrack_def[8] __asm__("gCrashFallTrack") = {0x00, 0x06, 0x0C, 0x11,
+                                                        0x0C, 0x06, 0x00, 0x00};
 __asm__(".globl D_800C75F6\n.globl D_800C75F7");
-SECOND_NAME("D_800C75F6", "D_800C75F4 + 2");
-SECOND_NAME("D_800C75F7", "D_800C75F4 + 3");
+SECOND_NAME("D_800C75F6", "gCrashFallTrack + 2");
+SECOND_NAME("D_800C75F7", "gCrashFallTrack + 3");
 // clang-format off
 s8 D_800C75FC_def[60] __asm__("D_800C75FC") = {
     0x01, 0x02, 0xFF, 0x00, 0x00, 0x03, 0x04, 0x05, 0xFF, 0x00,

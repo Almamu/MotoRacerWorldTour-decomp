@@ -10001,12 +10001,12 @@ as done).
   a mangled name goes in an asm label (`VtEntry gCobjetVtable[2]
   __asm__("_vt.6Cobjet")`, chunk_02d).
 - **A symbol inside an array, read apart.** Where splat has labels inside one
-  object (`D_800C75F6` and `D_800C75F7` in chunk_38's 8-byte `D_800C75F4`,
+  object (`D_800C75F6` and `D_800C75F7` in chunk_38's 8-byte `gCrashFallTrack`,
   which GCC aligns to 4 as an array, so they can't be arrays of their own),
   the array is defined whole and the inner labels are second names,
   `.globl` so a `$gp` access (`%gp_rel(D_800C75F6+0x7FF0)`) relocates
   against the symbol: `__asm__(".globl D_800C75F6");
-  SECOND_NAME("D_800C75F6", "D_800C75F4 + 2");`.
+  SECOND_NAME("D_800C75F6", "gCrashFallTrack + 2");`.
 - **Short literals and small variables in the chunk's `.data`.** With
   `-G8`, GCC puts a literal of 8 bytes or less (`"%d KMH"`) and an
   initialized variable that small in `.sdata`, the rest in `.data`. The

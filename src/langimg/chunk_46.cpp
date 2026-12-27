@@ -959,11 +959,12 @@ void BikeSoundsUpdate(BikeSounds *e, RaceEntry *b) {
     gSndWorld.m_1CF8 = 0x48E;
     func_80014530(&gSndWorld, &b->m_crash.m_E8, &b->m_crash.m_moveVelocity);
     if (b->m_189) {
-        if (b->m_crash.m_171) {
-            int d = b->m_crash.m_C8.vy >> 6;
+        if (b->m_crash.m_landed) {
+            int d = b->m_crash.m_lastMoveVelocity.vy >> 6;
             int v;
 
-            d = (d ^ (b->m_crash.m_C8.vy >> 31)) - (b->m_crash.m_C8.vy >> 31);
+            d = (d ^ (b->m_crash.m_lastMoveVelocity.vy >> 31)) -
+                (b->m_crash.m_lastMoveVelocity.vy >> 31);
             if (d > 0x60) {
                 if (d < 0x380) {
                     v = (d - 0x60) * 255 / 800;
@@ -973,11 +974,11 @@ void BikeSoundsUpdate(BikeSounds *e, RaceEntry *b) {
             } else {
                 v = 0;
             }
-            if (b->m_crash.m_170 < 4) {
+            if (b->m_crash.m_bounces < 4) {
                 SfxPlayRandom(v, 0x6D, -1, -1, -1, -1);
             }
         }
-        if (b->m_crash.m_173 >= 3) {
+        if (b->m_crash.m_groundFrames >= 3) {
             int cur = e->m_78;
             int s, vol;
 
@@ -991,7 +992,7 @@ void BikeSoundsUpdate(BikeSounds *e, RaceEntry *b) {
                     goto done;
                 }
             }
-            s = b->m_crash.m_E4;
+            s = b->m_crash.m_speed;
             if (s > 0x666) {
                 if (s < 0x1999) {
                     vol = (s - 0x666) * 127 / 0x1333;
