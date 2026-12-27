@@ -1,5 +1,5 @@
 /* The boot executable's copy of the developers' pad layer (docs/libraries.md):
- * sets port p's main mode, retrying for 100 frames (the game's func_800AE800, another loop). Not Sony's code; Sony's GNU toolchain (cygnus-2.7.2-970404, binutils 2.8), as the Makefile says. */
+ * sets port p's main mode, retrying for 100 frames (the game's func_800AE800, another loop). Not Sony's code; GCC 2.8.1, as the Makefile says. */
 
 #include "input.h"
 

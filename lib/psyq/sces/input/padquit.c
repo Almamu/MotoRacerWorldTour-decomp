@@ -1,5 +1,5 @@
 /* The boot executable's copy of the developers' pad layer (docs/libraries.md):
- * stops the pads if func_8013F188 started them. Not Sony's code; GCC 2.91.66. */
+ * stops the pads if func_8013F188 started them. Not Sony's code; GCC 2.8.1, as the Makefile says. */
 
 #include "input.h"
 

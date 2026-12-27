@@ -86,11 +86,10 @@ build/langimg/lib/psyq/langimg/libcd/cdread.o build/sces/lib/psyq/sces/libcd/cdr
 INPUT_MODULES := $(foreach f,$(wildcard lib/psyq/*/input/*.c),build/$(word 3,$(subst /, ,$(f)))/$(f:.c=.o))
 $(INPUT_MODULES): MODULE_GCC := 2.91.66-psx
 $(INPUT_MODULES): MODULE_CFLAGS := -G0 -fsigned-char
-# But the wrappers of PadStartCom and PadStopCom (padcom) and the boot
-# executable's func_8013E90C, with Sony's GNU toolchain as the rest here:
-# 2.91.66 puts the wrappers' $$sp restore in the jr's delay slot, and saves
-# func_8013E90C's registers in another order.
-INPUT_GNU := build/langimg/lib/psyq/langimg/input/padcom.o build/sces/lib/psyq/sces/input/padcom.o build/sces/lib/psyq/sces/input/padmode.o
+# But the wrappers of PadStartCom and PadStopCom (padcom), with Sony's GNU
+# toolchain as the rest here: 2.91.66 and 2.8.1 put their $$sp restore in the
+# jr's delay slot, that as before the jr.
+INPUT_GNU := build/langimg/lib/psyq/langimg/input/padcom.o build/sces/lib/psyq/sces/input/padcom.o
 $(INPUT_GNU): MODULE_GCC :=
 $(INPUT_GNU): MODULE_CFLAGS :=
 # The heap (InitHeap, malloc, free, ...; no SDK release has it) with GCC 2.8.1's
@@ -101,6 +100,14 @@ HEAP_MODULES := build/langimg/lib/psyq/langimg/heap/heap.o build/langimg/lib/psy
                 build/sces/lib/psyq/sces/heap/heap.o
 $(HEAP_MODULES): MODULE_CC1 := $(PSYQ_CC1_281)
 $(HEAP_MODULES): $(PSYQ_CC1_281)
+# The boot executable's copy of the pad layer (but its padcom) is an older
+# build than the game's: GCC 2.8.1 and maspsx (docs/libraries.md, "input").
+# 2.91.66 allocates its registers otherwise, folds a field's offset into the
+# symbol and makes a pointer per field in its loops; Sony's as puts a load's
+# nop before a loop's label where the original has it after.
+INPUT_281 := $(filter-out $(INPUT_GNU),$(filter build/sces/%,$(INPUT_MODULES)))
+$(INPUT_281): MODULE_GCC := 2.8.1-psx
+$(INPUT_281): $(PSYQ_CC1_281)
 
 # A chunk built unlike the rest of its library (another source file with
 # other options): <target>.<chunk>_GCC, _CFLAGS, _G and _MASPSXFLAGS replace

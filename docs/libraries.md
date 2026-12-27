@@ -9,7 +9,7 @@ code stays in `src/`.
 |---|---|---|---|
 | [`lib/sound/`](../lib/sound) | The game's sound engine: SPU voices, VAB banks, reverb, sound slots; and the 3D sounds' emitters and listeners | `LANGIMG.DAT` 0x80011820-0x80014CB8 (chunk_00 to chunk_00d, chunk_01) | GCC 2.91.66, `-mno-split-addresses`, cc1 with `-G1024` (maspsx `-G8`), `-fmove-all-movables`, divisions without checks; chunk_00b with split addresses, chunk_01 with `-G0` |
 | [`lib/cdaudio/`](../lib/cdaudio) | The game's CD audio: music tracks from the disc, fades, the drive's callback | `LANGIMG.DAT` 0x80014CB8-0x80015798 (chunk_01b) | GCC 2.91.66, `-G0`, split addresses, divisions with checks |
-| [`lib/psyq/`](../lib/psyq) | Sony's PsyQ runtime libraries, from the startup code on | `LANGIMG.DAT` 0x800A7084-0x800B71D8 (lib_00-lib_07), `SCES_030.37` 0x80136B4C-0x8014C224 (lib_00-lib_10) | Sony's objects where a release has them (`make sdk`); the rest is asm, or C built with Sony's GNU toolchain (cygnus-2.7.2-970404 and binutils 2.8's as, "Modules in C" below); the developers' pad layer among them with GCC 2.91.66 ("input" below), the heap with GCC 2.8.1's cc1 |
+| [`lib/psyq/`](../lib/psyq) | Sony's PsyQ runtime libraries, from the startup code on | `LANGIMG.DAT` 0x800A7084-0x800B71D8 (lib_00-lib_07), `SCES_030.37` 0x80136B4C-0x8014C224 (lib_00-lib_10) | Sony's objects where a release has them (`make sdk`); the rest is asm, or C built with Sony's GNU toolchain (cygnus-2.7.2-970404 and binutils 2.8's as, "Modules in C" below); the developers' pad layer among them with GCC 2.91.66 in the game and GCC 2.8.1 in the boot executable ("input" below), the heap with GCC 2.8.1's cc1 |
 
 ## Layout
 
@@ -305,9 +305,9 @@ which `make sdk` can't link either, are all C now, "Modules in C" below):
 
 | Where | Game | Boot | Why |
 |---|---|---|---|
-| the developers' pad layer (after libgte's `PATCHGTE` and libcard's `END`) | 1 | 17 | not Sony's code ("input" below): C that doesn't match yet |
+| the developers' pad layer (after libgte's `PATCHGTE` and libcard's `END`) | 1 | `func_8013ED84`, `func_8013F188` | not Sony's code ("input" below): C that doesn't match yet |
 | the heap (after `malloc`, `free`) | `func_800B56B0`, `func_800B5730`, `func_800B5A1C` | `func_8014A7B8`, `func_8014A838`, `func_8014AA98` | realloc, its copy and the largest free block: near misses ("Modules in C") |
-| all | 4 of 327 | 20 of 340 | |
+| all | 4 of 327 | 5 of 340 | |
 
 The runtime libraries 4.0 and 4.1 of the same collection add nothing
 (every object of theirs found here is 4.3's too), and it has no 4.2 or
@@ -485,24 +485,38 @@ the vibration motors. In the game it's two objects (9 functions after
 `PATCHGTE`, 19 after libcard), in the boot executable one (25 functions,
 an older version without the memory cards).
 
-It's C built with **GCC 2.91.66, `-G0`, signed char and maspsx**, the boot
-executable's settings: the game's `func_800AE800` and `func_800AEA30` come
+The game's copy is C built with **GCC 2.91.66, `-G0`, signed char and
+maspsx**, the boot executable's settings: the game's `func_800AE800` and `func_800AEA30` come
 out as written with it, 2.95.2 and Sony's GNU toolchain are tens of
 instructions off. The modules are in `lib/psyq/<target>/input/`, and the
 Makefile builds them with `MODULE_GCC` (the compiler, `tools/gcc-<this>`)
 and `MODULE_CFLAGS` instead of the GNU toolchain. Three modules are the
 exception, with Sony's GNU toolchain: the wrappers of `PadStartCom` and
-`PadStopCom` in both executables (`padcom.c`: 2.91.66 puts their `addiu
-$sp` in the `jr`'s delay slot, that `as` before the `jr`), and the boot
-executable's `func_8013E90C` (2.91.66 saves its registers in another
-order). The boot executable's copy seems to be another build: where the
-game's code matches with 2.91.66, its copies of the same functions often
-have their flag in another register.
+`PadStopCom` in both executables (`padcom.c`: 2.91.66 and 2.8.1 put
+their `addiu $sp` in the `jr`'s delay slot, that `as` before the `jr`).
+
+The boot executable's copy is an older build, with **GCC 2.8.1, `-G0`,
+signed char and maspsx** (`INPUT_281` in the Makefile: `MODULE_GCC :=
+2.8.1-psx`, the compiler the heap's modules use the cc1 of). Its functions
+are the game's C, with the boot executable's symbols, and 2.91.66 gets
+most of them wrong in the same few ways: the registers it allocates
+(`func_8013EC5C` keeps its flag in `$v1`, as if it scheduled after
+reload, which changes 2.91.66's local allocation), a field's offset folded
+into the symbol (`la t+4; addu i` where the original has `addu t, i; sb
+4(...)`), a pointer per field in its loops (`func_8013EDE4`), a load moved
+above a store to another global (`func_8013EBF4`). 2.8.1 gets them as the
+game's C has them. Sony's binutils `as` after 2.8.1's cc1 is right but for
+`func_8013F4E0`, where it puts a load's `nop` before a loop's label and the
+original (maspsx) after it. A few differ from the game's: the event
+functions `func_8013F204` and `func_8013F4E0` take no test flag (their
+callers leave `$a3` as it is), set the event's value before updating the
+port's buttons, and read the handler's table into a local first;
+`func_8013E9A8` has its loop's bound 2 in a variable.
 
 | | Game | Boot |
 |---|---|---|
-| Matching | 28 of 28: `pad.c` (9), `padact.c` (3), `padana.c` (2), `padrel.c` (2), `padsel.c` (4), `padpoll.c`, `padtypes.c` (2), `padvib.c` (3), `padcom.c` (2) | 8 of 25: `padinfo.c`, `padmode.c`, `padstop.c` (2), `padquit.c`, `padmask.c`, `padcom.c` (2) |
-| Left | none | 17, from 1 instruction off (`func_8013ED84`, `func_8013F188`) to most of them (the event functions) |
+| Matching | 28 of 28: `pad.c` (9), `padact.c` (3), `padana.c` (2), `padrel.c` (2), `padsel.c` (4), `padpoll.c`, `padtypes.c` (2), `padvib.c` (3), `padcom.c` (2) | 23 of 25: `padinfo.c`, `padmode.c`, `padinit.c`, `padstop.c` (2), `padport.c` (3), `paddig.c`, `padact.c` (3), `padana.c`, `padquit.c`, `paddev.c`, `padrel.c`, `padaev.c`, `padarel.c`, `padmask.c`, `padsel.c`, `padpoll.c`, `padcom.c` (2) |
+| Left | none | `func_8013ED84`, `func_8013F188` (1 instruction off with 2.91.66; not retried with 2.8.1 here) |
 
 How they matched, and what was tried on the rest: [docs/matching/issue-97-psyq-input.md](matching/issue-97-psyq-input.md).
 
