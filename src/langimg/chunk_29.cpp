@@ -103,9 +103,7 @@ struct Objs29 {
     void **m_00;
 };
 extern int *D_800CB2F8;
-extern char D_800C6444[]; // "Data\\Final\\"
-extern char D_800C6450[]; // ".bs"
-extern char *D_800C9E94;  // a table of names
+extern char *D_800C9E94; // a table of names
 extern char D_800D4798;
 extern int D_800CB2C0;
 char *strcat(char *d, const char *s);
@@ -334,9 +332,9 @@ char *func_8004B96C(int k) {
     char *b = &D_800D4798;
     char *n = (&D_800C9E94)[k];
 
-    memcpy(&D_800D4798, D_800C6444, 12);
+    memcpy(&D_800D4798, "Data\\Final\\", 12);
     strcat(b, n);
-    strcat(b, D_800C6450);
+    strcat(b, ".bs");
     return b;
 }
 

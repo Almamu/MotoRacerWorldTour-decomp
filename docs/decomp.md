@@ -244,13 +244,19 @@ chunk_27's (`CModuleMenuStart`'s fourteen strings at 0x800C5994).
   `.sdata` as `.data`; a named variable from it stays small data for the
   `$gp` test (subject to `--small-externs`), a literal doesn't (the
   original reaches them with `lui`/`addiu`). Not every chunk: chunk_72c
-  and chunk_73 (the memory card) have their strings in `.rodata`.
+  and chunk_73 (the memory card) have their strings in `.rodata`, and so
+  do the last functions of chunk_71 (`"\\MR3.DAT;1"`) and chunk_72, which
+  come from such a file: the flag moves those into `.data` too (`make`
+  fails, the chunk's `.data` comes out longer than its range).
 - **Initialized globals** are emitted where they're defined, between the
   literals of the functions around them, so a table goes before the first
   function after it in the data (chunk_56's `D_800C8AC4`).
 - **A string read twice but stored once** is one object, not two literals:
-  a named `char x[] = "...";` (chunk_22's `gPageListName`), or a
-  block-scope `static char` for the function that reads it.
+  a named `char x[] = "...";` (chunk_22's `gPageListName`, chunk_69's
+  `D_800C92CC`), or a block-scope `static char` for the function that
+  reads it. A literal in an inline function is one object for all its
+  inlined copies, written out at the first (chunk_69's `Time69`, four
+  calls, its two formats once each).
 - **What a segment can't cover.** An object's `.data` is one run, so a
   chunk owns one contiguous range; data of another chunk inside it (the
   original files don't follow the chunks: chunk_26 and chunk_27 interleave,

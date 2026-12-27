@@ -83,7 +83,7 @@ int SdfLoad(char *name, void **out, int n, SdfClass *syms, int nsyms, SdfExport 
     int *ents;
 
     buf = (int *)LoadFile(name, 0, 0);
-    if (buf && !bcmp(buf, gSdfMagic, 4)) {
+    if (buf && !bcmp(buf, "SDF0", 4)) {
         int e;
 
         base = (u8 *)(buf + 2);

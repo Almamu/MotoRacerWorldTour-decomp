@@ -87,9 +87,6 @@ extern SceneNamed gMenuCallbacks[];
 extern SceneNamed gMenuData[15];
 extern int gMenuDataRefs;
 extern int D_800C9C08, D_800C9C0C, D_800C9CEC, D_800C9BF8, D_800C9C18, D_800C8DCC, D_800C92C4;
-extern char D_800C9B6C[], D_800C9B74[], D_800C9B7C[], D_800C9B84[], D_800C9B8C[];
-extern char D_800C9B94[], D_800C9BA4[], D_800C9BB0[], D_800C9BB8[], D_800C9BC0[];
-extern char D_800C9BC8[], D_800C9BD0[], D_800C9BDC[], D_800C9BE8[], D_800C9BF0[];
 extern SceneHook gOptionHooks[];
 extern SceneAction gOptionActions[];
 extern SceneNamed gOptionCallbacks[], gOptionData[];
@@ -247,21 +244,21 @@ void MenuDataStaticInit(void) {
     if (++gMenuDataRefs == 1) {
         SceneNamed *d = gMenuData;
 
-        ENTRY70(0, D_800C9B6C, D_800C9C08);
-        ENTRY70(1, D_800C9B74, D_800C9C0C);
-        ENTRY70(2, D_800C9B7C, D_800C9CEC);
-        ENTRY70(3, D_800C9B84, D_800C9BF8);
-        ENTRY70(4, D_800C9B8C, D_800C9C18);
-        ENTRY70(5, D_800C9B94, D_800C8DCC);
-        ENTRY70(6, D_800C9BA4, D_800C92C4);
-        ENTRY70(7, D_800C9BB0, D_800C92C4);
-        ENTRY70(8, D_800C9BB8, D_800C92C4);
-        ENTRY70(9, D_800C9BC0, D_800C9BF8);
-        ENTRY70(10, D_800C9BC8, D_800C9CEC);
-        ENTRY70(11, D_800C9BD0, D_800C9CEC);
-        ENTRY70(12, D_800C9BDC, D_800C9CEC);
-        ENTRY70(13, D_800C9BE8, D_800C9CEC);
-        ENTRY70(14, D_800C9BF0, D_800C9CEC);
+        ENTRY70(0, "MOTOS", D_800C9C08);
+        ENTRY70(1, "MOTOS2", D_800C9C0C);
+        ENTRY70(2, "WORLD", D_800C9CEC);
+        ENTRY70(3, "LOAD", D_800C9BF8);
+        ENTRY70(4, "SAVE", D_800C9C18);
+        ENTRY70(5, "CONFIGURATION", D_800C8DCC);
+        ENTRY70(6, "BDVITESSE", D_800C92C4);
+        ENTRY70(7, "CURVE", D_800C92C4);
+        ENTRY70(8, "STAND", D_800C92C4);
+        ENTRY70(9, "LECTURE", D_800C9BF8);
+        ENTRY70(10, "SRCHAMP", D_800C9CEC);
+        ENTRY70(11, "SRSINGLE", D_800C9CEC);
+        ENTRY70(12, "DRAGSTER", D_800C9CEC);
+        ENTRY70(13, "TRIAL", D_800C9CEC);
+        ENTRY70(14, "TRAFFIC", D_800C9CEC);
     }
 }
 
