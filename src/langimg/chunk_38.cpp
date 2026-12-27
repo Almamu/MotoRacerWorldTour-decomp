@@ -2073,39 +2073,39 @@ void func_80060980(RaceEntry *o, u8 *p) {
             if (!o->m_189) {
                 MotoBase *d;
 
-                VecCopy39(&o->m_crash.m_50, &o->m_bike->m_11C);
+                VecCopy39(&o->m_crash.m_velocity, &o->m_bike->m_11C);
                 if ((u8)(o->m_187 + 2) < 2) {
                     o->m_187 = 2;
                     if (still & 1) {
-                        if (o->m_crash.m_50.vy & 1) {
-                            o->m_crash.m_16C = 0;
+                        if (o->m_crash.m_velocity.vy & 1) {
+                            o->m_crash.m_fall = 0;
                         } else {
-                            o->m_crash.m_16C = 1;
+                            o->m_crash.m_fall = 1;
                         }
                         TrackStart(&o->m_player,
-                                   (AnimTrack *)o->m_3E0[((s8 *)&D_800C75F4_s)[o->m_crash.m_16C]],
+                                   (AnimTrack *)o->m_3E0[((s8 *)&D_800C75F4_s)[o->m_crash.m_fall]],
                                    now, (int)o->m_curPose);
                     } else {
-                        o->m_crash.m_16C = 2;
+                        o->m_crash.m_fall = 2;
                         TrackStart(&o->m_player, (AnimTrack *)o->m_3E0[D_800C75F6], now,
                                    (int)o->m_curPose);
                     }
                     o->m_crash.m_168 = 0;
                 } else if (o->m_187 == -3) {
                     o->m_187 = 2;
-                    o->m_crash.m_16C = 3;
+                    o->m_crash.m_fall = 3;
                     TrackStart(&o->m_player, (AnimTrack *)o->m_3E0[D_800C75F7], now,
                                (int)o->m_curPose);
                     o->m_crash.m_168 = 0;
                 } else if (o->m_187 == -4) {
                     o->m_187 = 2;
                     if (o->m_bike->m_rz <= 0) {
-                        o->m_crash.m_16C = 5;
+                        o->m_crash.m_fall = 5;
                     } else {
-                        o->m_crash.m_16C = 4;
+                        o->m_crash.m_fall = 4;
                     }
                     TrackStart(&o->m_player,
-                               (AnimTrack *)o->m_3E0[((s8 *)&D_800C75F4_s)[o->m_crash.m_16C]], now,
+                               (AnimTrack *)o->m_3E0[((s8 *)&D_800C75F4_s)[o->m_crash.m_fall]], now,
                                (int)o->m_curPose);
                     o->m_crash.m_168 = 0;
                 }
@@ -2957,10 +2957,10 @@ void func_80062098(RaceEntry *p, int dt) {
             t.vz = tz;
             VecCopyL40(&o->m_pos, &t);
         }
-        if (!p->m_player.m_on || p->m_189 == -1 || p->m_crash.m_16D) {
+        if (!p->m_player.m_on || p->m_189 == -1 || p->m_crash.m_hit) {
             s8 *q = p->m_crash.m_168;
 
-            p->m_crash.m_16D = 0;
+            p->m_crash.m_hit = 0;
             if (q) {
                 int k = -1;
 
