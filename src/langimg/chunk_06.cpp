@@ -868,11 +868,10 @@ void FrustumStaticInit(void) {
 }
 
 /* The end of the frustum's file: its uninitialized globals (docs/data_map.md,
- * ".bss"), and the names other chunks read four of gFrustum's words by. */
+ * ".bss"; gFrustum aligned to 8 after the users count, as ASPSX did), and the
+ * names other chunks read four of gFrustum's words by. */
 int gFrustumRefs;
-int D_800CA7D4;
 Frustum gFrustum;
-int D_800CA95C;
 __asm__(".globl gFrustumFar, D_800CA940, D_800CA948, D_800CA94C");
 SECOND_NAME("gFrustumFar", "gFrustum + 0x15C");
 SECOND_NAME("D_800CA940", "gFrustum + 0x168");

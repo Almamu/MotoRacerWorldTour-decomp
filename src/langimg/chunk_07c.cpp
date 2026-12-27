@@ -11,10 +11,9 @@ int func_800B6318(void);                       // rand
 
 /* particle.h's: the end of the particles' and skid marks' file (from chunk_06's
  * ParticlesReset), which RandomFractionsInit ends, so its uninitialized globals
- * (docs/data_map.md, ".bss"): in .sbss, in this order (nothing reads D_800CA964);
- * gParticles, over SBSS_MAX bytes, in .bss. */
+ * (docs/data_map.md, ".bss"): in .sbss, in this order (gRandomFractions aligned
+ * to 8); gParticles, over SBSS_MAX bytes, in .bss. */
 int gRandomFractionsRefs;
-int D_800CA964;
 short gRandomFractions[256];
 Particles gParticles;
 
