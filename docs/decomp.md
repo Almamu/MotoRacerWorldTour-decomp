@@ -563,7 +563,8 @@ tools/exe_header.py psx-exe build/sces.elf build/sces.img build/sces.bin \
   objects in `.text` order (`asm/langimg/text_table.o` first), each
   data-only object right after the one whose data comes before it in its
   section (`ctors.rodata.o` before chunk_01b, the first other `.rodata`;
-  `sdata_<address>.sdata.o` after the chunk before it; `bss.bss.o` last).
+  `sdata_<address>.sdata.o` and `sbss_<address>.sbss.o` after the chunk
+  before it; `bss.bss.o` last).
   The boot executable's has `ctors.rodata.o` first (`__CTOR_LIST__` starts
   `.rodata`), the data and bss disassembly last. `-N` keeps `.data` right
   after `.rodata` (no page alignment).
@@ -626,9 +627,14 @@ game does, and the two linkers put it in different places:
   `langimg_MASPSXFLAGS` too, but for globals.c and chunk_01b, whose data
   comes before `$gp`) writes each file's data, GCC's `.sdata` and `.data`,
   as one `.sdata` section, and splat's segments from 0x800C46F0 are
-  `.sdata` (a chunk's) and `sdata` (the disassembly). `.bss` is one object;
-  there's no `.sbss`: where psylink's ended isn't known, and no address
-  depends on it.
+  `.sdata` (a chunk's) and `sdata` (the disassembly).
+- `.sbss` (0x800C9F48-0x800CC4CC) and `.bss` (0x800CC4CC-0x800DE7B0) are
+  both in link order, the game's objects then the libraries' (SNMAIN's
+  `.sbss`, then lib_07's; the CD audio library's `.bss` first, as it's linked
+  early). A C++ file's uninitialized globals are its `.sbss`, whatever their
+  size, in the order the file first declares them (maspsx_plus.py; docs/data_map.md,
+  ".bss"). splat's segments there are `.sbss` (a chunk's) and `sbss`/`bss`
+  (the disassembly).
 
 `make sdk` links both the same way: `tools/psyq_link.py` works on the
 script splat would write for the Makefile's objects (each in `.text`,
@@ -734,7 +740,8 @@ same with `cc1`. Each object's compiler and flags can differ
 | 0x800B8734–0x800BCF5C | 0xA6F44     | data: lib/cdaudio's chunk_01b, then `src/langimg/globals.c` |
 | 0x800BCF5C–0x800C46F0 | 0xAB76C     | the PsyQ libraries' data                              |
 | 0x800C46F0–0x800C9F48 | 0xB2F00     | small data (`$gp` = 0x800C46F0)                       |
-| 0x800C9F48–0x800DE7B0 | –           | bss (cleared by the entry point)                      |
+| 0x800C9F48–0x800CC4CC | –           | small bss (`.sbss`, cleared by the entry point)       |
+| 0x800CC4CC–0x800DE7B0 | –           | bss (cleared by the entry point)                      |
 | –                     | 0xB8758     | zeros to the end of the 2 KB sector (added by `tools/exe_header.py`) |
 
 Each constructor-list entry is a `_GLOBAL_.I.*` static initialiser. GCC

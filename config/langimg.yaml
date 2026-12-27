@@ -34,7 +34,7 @@ options:
   use_legacy_include_asm: False
   migrate_rodata_to_functions: True
 
-  section_order: [".text", ".rodata", ".data", ".sdata", ".bss"]
+  section_order: [".text", ".rodata", ".data", ".sdata", ".sbss", ".bss"]
   ld_align_section_vram_end: False
   ld_align_segment_vram_end: False
   ld_bss_is_noload: True
@@ -290,6 +290,16 @@ segments:
       - [0xB8408, sdata, sdata_800C9BF8] # 800C9BF8
       - [0xB8748, .sdata, chunk_74] # 800C9F38
       - [0xB8750, sdata, sdata_800C9F40] # 800C9F40
-      - { start: 0xB8758, type: bss, vram: 0x800C9F48, name: bss }
+      # .sbss: each file's uninitialized globals in link order, then the libraries'
+      # (docs/data_map.md, ".bss")
+      - { start: 0xB8758, type: sbss, vram: 0x800C9F48, name: sbss_800C9F48 }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CB428, name: chunk_41 }
+      - { start: 0xB8758, type: sbss, vram: 0x800CB478, name: sbss_800CB478 }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CB870, name: chunk_49b }
+      - { start: 0xB8758, type: sbss, vram: 0x800CB88C, name: sbss_800CB88C }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CBE58, name: chunk_64 }
+      - { start: 0xB8758, type: sbss, vram: 0x800CBE6C, name: sbss_800CBE6C }
+      # .bss: the CD audio library's (chunk_01b, linked early), the game's, the libraries'
+      - { start: 0xB8758, type: bss, vram: 0x800CC4CC, name: bss }
   # 0xB8758-0xB8810: zeros up to the end of the 2 KB sector, added by the Makefile
   - [0xB8758]

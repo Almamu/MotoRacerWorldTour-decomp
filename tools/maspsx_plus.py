@@ -52,6 +52,18 @@ Takes maspsx's arguments, and these:
   it (the Makefile's langimg_MASPSXFLAGS) but the two whose data is before
   the small data, globals.c and chunk_01b.
 
+- Uninitialized globals in .sbss (with --data-as-sdata). GCC writes a
+  C++ global without an initializer (`int x;`) as data, `.space` and no
+  value, at the end of the file in definition order; `int x = 0;` is a
+  `.word 0` where it's defined. The original has the first kind in the
+  `.sbss` of the file that defines it, whatever its size (the matrix stack
+  is 0x400 bytes), each object's after the one before in link order, then
+  the libraries' (docs/data_map.md, ".bss"). So a definition that is only
+  `.space` is written in .sbss: still small data for the $gp test where
+  it's 8 bytes or less (within --small-externs if given), and global (a
+  static small variable would overflow the --gp-bias addend). With -G0,
+  in .bss.
+
 - --gp-bias=N: every %gp_rel(sym) maspsx writes becomes %gp_rel(sym+N).
   psylink set $gp to the start of the small data; ld's default script
   puts _gp 0x7FF0 above that start and nothing overrides it, so the game's
@@ -114,6 +126,46 @@ def sdata_to_data(text):
         m = re.match(r"^([A-Za-z_.$][\w.$]*):", s)
         if m and section == ".sdata" and not m.group(1).startswith("$LC"):
             SDATA_DEFINED.add(m.group(1))
+
+
+DATA_LABEL = re.compile(r"^([A-Za-z_][\w.$]*):\s*$")
+DATA_DIRECTIVE = re.compile(r"^\.(space|word|half|short|byte|ascii|asciz|float|double|dword)\b")
+
+
+def space_to_sbss(text, bss=".sbss"):
+    """The definitions that are only `.space` (uninitialized globals) in .sbss:
+    their `.align` moved after the section change, the section put back
+    after them."""
+    lines = text.split("\n")
+    out, section = [], None
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        s = line.strip()
+        if re.match(r"^\.(text|data|rdata|sdata|bss|sbss|section)\b", s):
+            section = s.split()[0] if not s.startswith(".section") else s.split()[1].rstrip(",")
+        m = DATA_LABEL.match(s)
+        if m and section in (".data", ".sdata"):
+            j, body = i + 1, []
+            while j < len(lines):
+                t = lines[j].strip()
+                if not t or t.startswith("#"):
+                    j += 1
+                    continue
+                if DATA_LABEL.match(t) or (t.startswith(".") and not DATA_DIRECTIVE.match(t)):
+                    break
+                body.append(t)
+                j += 1
+            if body and all(re.match(r"^\.space\s+\d+$", b) for b in body):
+                aligns = []
+                while out and re.match(r"^\s*\.align\b", out[-1]):
+                    aligns.insert(0, out.pop())
+                out += ["\t.section\t" + bss] + aligns + lines[i:j] + ["\t" + section]
+                i = j
+                continue
+        out.append(line)
+        i += 1
+    return "\n".join(out)
 
 
 def preprocess_lines(self):
@@ -228,6 +280,7 @@ DATA_AS_SDATA = "--data-as-sdata" in sys.argv
 if DATA_AS_SDATA:
     sys.argv.remove("--data-as-sdata")
     sdata_to_data(text)
+    text = space_to_sbss(text, ".bss" if "-G0" in sys.argv else ".sbss")
     text = re.sub(r"^(\s*)\.sdata\s*$", r"\1.data", text, flags=re.M)
 GP_BIAS = 0
 for arg in list(sys.argv):

@@ -4,6 +4,11 @@
 #include "langimg/race.h"
 #include "langimg/mr3.h"
 
+// race.h's chunk_41 globals
+int D_800CB428, D_800CB42C, D_800CB430, D_800CB434, D_800CB438, D_800CB43C, D_800CB440;
+int D_800CB444, D_800CB448, D_800CB44C, D_800CB450, D_800CB454, D_800CB458, D_800CB45C;
+int D_800CB460, D_800CB464, D_800CB468, D_800CB46C, D_800CB470, D_800CB474;
+
 void VecShrToV(Vector3 *d, Vector3 *s, int k) __asm__("VecShrTo");
 
 void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
@@ -162,10 +167,6 @@ struct Mot41 {
 };
 void func_80063C60(Obj41 *o, int *p, u8 *q, int a, int k, Obj41 *other, int d);
 void func_80063A68(Obj41 *o, CModuleMr3 *g);
-extern int D_800CB44C;
-extern int D_800CB428, D_800CB430, D_800CB434, D_800CB438, D_800CB43C, D_800CB440, D_800CB444;
-extern int D_800CB450, D_800CB454, D_800CB458, D_800CB45C, D_800CB460, D_800CB464, D_800CB468;
-extern int D_800CB46C, D_800CB470, D_800CB474;
 extern int D_800D5F30;
 extern int D_800D5F4C;
 void func_80064AA0(Obj41 *o, CModuleMr3 *g, RaceEntry *b, int k);
@@ -185,7 +186,6 @@ struct Grid41 {
 int CollSurfaceFindFace(Grid41 *g, Vector3 *v, int a, int exact);
 void func_800634BC(Obj41 *o, Grid41 *g);
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
-extern int D_800CB448;
 void func_800650F8(Obj41 *o, int *out, Track *t);
 void func_800642D0(Obj41 *o);
 Obj41 *func_80064340(Obj41 *o);
@@ -785,7 +785,6 @@ void func_800643E4(Obj41 *o) {
 }
 
 extern "C" {
-extern int D_800CB42C;
 void func_80062FB4(Obj41 *o);
 void func_800671EC(Obj41 *o);
 int CollPosMove(St41 *s, Vector3 *v);

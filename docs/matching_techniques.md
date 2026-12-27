@@ -10005,6 +10005,12 @@ as done).
   literal in the call (an 8-byte string goes to `.sdata` as a literal:
   define the array and read it through an unsized `__asm__` alias, as
   chunk_73's `D_800B7BFC_r`).
+- **Uninitialized globals: `.sbss`, in declaration order.** A chunk owns
+  its part of `.sbss` by defining its globals without an initializer
+  (`int x;`, not `int x = 0;`, which is data): GCC writes them at the end
+  of the file in the order the file first declares them, a header's
+  `extern` included, so the header's order is the layout's (chunk_64's
+  `gPoseDefault*`: anim.h reordered). docs/data_map.md, ".bss".
 
 ## NON_MATCHING
 

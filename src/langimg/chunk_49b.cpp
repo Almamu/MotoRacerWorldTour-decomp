@@ -17,6 +17,10 @@ struct Node49 {
 };
 void CobjetLinkDtor49(Node49 *l, int f) asm("_._10CobjetLink");
 
+// The clocks (canim.h; uninitialized: this file's .sbss, docs/data_map.md ".bss")
+int gCanimStepNow, gCanimStepRun, gCanimStepGame, D_800CB87C;
+int gCanimTimeNow, gCanimTimeRun, gCanimTimeGame;
+
 CanimKey *CanimKeyInit(CanimKey *k) {
     k->m_next = 0;
     k->m_prev = 0;
