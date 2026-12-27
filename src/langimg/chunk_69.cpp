@@ -1,6 +1,7 @@
 #include "common.h"
 #include "match.h"
 #include "psyq.h"
+#include "input.h"
 #include "langimg/frame.h"
 #include "langimg/display.h"
 #include "langimg/camera.h"
@@ -935,7 +936,6 @@ char D_800C94C8_def[] __asm__("D_800C94C8") = "MRWT";
 extern "C" {
 
 void MenuStartCheatKey();
-int InputCountPads(void);
 extern int D_800D5F0C;
 // (uninitialized: this file's .sbss, in this order, docs/data_map.md ".bss"; gMenuData
 // aligned to 8)

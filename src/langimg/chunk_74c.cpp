@@ -1,6 +1,7 @@
 #include "common.h"
 #include "match.h"
 #include "psyq.h"
+#include "input.h"
 #include "stdarg.h"
 #include "langimg/display.h"
 #include "langimg/strutil.h"
@@ -34,10 +35,8 @@ extern Display *gDisplayArr[] asm("gDisplay");
 extern int gSpeedUnitsArr[] asm("gSpeedUnits");
 
 void SfxQuit(void);
-void InputStop(void);
 void func_800AADA4(void);
 void FlushCache(void);
-void InputInit(int a, int b);
 void SfxInit(void);
 void ThrowStub(void);
 void TerminateStub(void);

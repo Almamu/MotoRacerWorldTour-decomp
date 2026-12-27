@@ -1,6 +1,7 @@
 #include "common.h"
 #include "match.h"
 #include "psyq.h"
+#include "input.h"
 #include "langimg/display.h"
 #include "langimg/strutil.h"
 #include "langimg/archive.h"
@@ -30,9 +31,6 @@ extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 void DrawPrim(void *p);
 void *__builtin_new(unsigned int n);
 void GameInitHook(void);
-void InputInit(int a, int b);
-void InputSetModes(int a);
-void InputSetRumbleModes(int a);
 void ModuleRunnerTick(char *s, int a);
 // It ends with func_80087A58's call, whose result it leaves in $v0
 int DisplayMakeScreens(Display *o, int a, int b, int c, int e, int f, int g, int h, int i, ...);

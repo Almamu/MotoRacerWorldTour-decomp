@@ -10,6 +10,7 @@
 #include "langimg/menu.h"
 #include "langimg/menupages.h"
 #include "psyq.h"
+#include "input.h"
 #include "langimg/camera.h"
 #include "langimg/archive.h"
 #include "langimg/sdf.h"
@@ -997,7 +998,6 @@ void MenuSoundClose(Scene *m, int b);
 void MenuOptionHandle(Scene *m);
 char *RecordNameInit(char *p);
 extern char D_800C9CD8[];
-int InputSetPortCount(int a);
 
 void MenuSaveOpen(Scene *m);
 void MenuSaveClose(Scene *m);
