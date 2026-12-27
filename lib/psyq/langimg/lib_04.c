@@ -1,36 +1,24 @@
 #include "common.h"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_04", func_800AF110);
+#include "input/padana.c"
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_04", func_800AF3A8);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_04", func_800AF608);
+#include "input/padrel.c"
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_04", func_800AF700);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_04", func_800AFA24);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_04", func_800AFB8C);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_04", func_800AFB98);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_04", func_800AFC0C);
+#include "input/padsel.c"
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_04", func_800AFD38);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_04", func_800B0064);
+#include "input/padtypes.c"
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_04", func_800B01A0);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_04", func_800B0258);
+#include "input/padvib.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_04", func_800B0264);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_04", func_800B031C);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_04", func_800B043C);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_04", func_800B045C);
+#include "input/padcom.c"
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_04", PadGetState);
 
