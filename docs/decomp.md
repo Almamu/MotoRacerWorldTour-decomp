@@ -637,10 +637,11 @@ game does, and the two linkers put it in different places:
 - `.sbss` (0x800C9F48-0x800CC4CC) and `.bss` (0x800CC4CC-0x800DE7B0) are
   both in link order, the game's objects then the libraries' (SNMAIN's
   `.sbss`, then lib_07's; the CD audio library's `.bss` first, as it's linked
-  early). A C++ file's uninitialized globals are its `.sbss`, whatever their
-  size, in the order the file first declares them (maspsx_plus.py; docs/data_map.md,
-  ".bss"). splat's segments there are `.sbss` (a chunk's) and `sbss`/`bss`
-  (the disassembly).
+  early). A C++ file's uninitialized globals are its `.sbss` up to 0x1000
+  bytes, in the order the file first declares them; a `-G0` file's, the
+  larger ones and file statics over 8 bytes are its `.bss` (maspsx_plus.py;
+  docs/data_map.md, ".bss"). splat's segments there are `.sbss` and `.bss`
+  (a chunk's) and `sbss`/`bss` (the disassembly).
 
 `make sdk` links both the same way: `tools/psyq_link.py` works on the
 script splat would write for the Makefile's objects (each in `.text`,

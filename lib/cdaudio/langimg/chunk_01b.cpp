@@ -26,6 +26,25 @@ int D_800B877C = 5;    /* the fade's steps */
 int D_800B8780 = 0x80; /* the CD volume */
 int D_800B8784 = 0;
 
+/* And its .bss (0x800CC4CC-0x800CC698): file statics, which GCC writes as
+ * .lcomm, in .bss with -G0, in this order; the words nobody reads keep
+ * placeholders. */
+static int D_800CC4CC; /* loop the tracks */
+static int D_800CC4D0;
+static int *D_800CC4D4;         /* the tracks to play, indices into D_800CC4F8 */
+static int D_800CC4D8;          /* the volume, << 16 */
+static int D_800CC4DC;          /* the callback's argument */
+static void (*D_800CC4E0)(int); /* called while waiting (func_800154D4) */
+static int D_800CC4E4;
+static void (*D_800CC4E8)(int); /* told of errors (8) */
+static int D_800CC4EC;          /* the fade's step */
+static int D_800CC4F0;          /* the number of tracks to play */
+static int D_800CC4F4;
+static CdlLOC D_800CC4F8[101]; /* the tracks' positions */
+static int D_800CC68C;         /* the track playing, from the first */
+static int D_800CC690;         /* the number of tracks (CdGetToc) */
+static int D_800CC694;
+
 /* Once a frame: watches the drive and runs the player's states (9: start
  * a track, 10 and 13: fade, 7: fade out and stop, 12 and 15: go on).
  * Each fade's step is subtracted in one statement, before the count goes

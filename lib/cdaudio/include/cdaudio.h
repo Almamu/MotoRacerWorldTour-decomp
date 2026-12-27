@@ -19,20 +19,9 @@ extern int D_800B8758; /* the drive's status (8: error) */
 extern int D_800B875C;
 extern int D_800B8764;
 extern volatile int D_800B8778;
-extern int D_800B877C;          /* the fade's steps */
-extern int D_800B8780;          /* the CD volume */
-extern int D_800B8784;          /* playing */
-extern int D_800CC4CC;          /* loop the tracks */
-extern int *D_800CC4D4;         /* the tracks to play, indices into D_800CC4F8 */
-extern int D_800CC4D8;          /* the volume, << 16 */
-extern int D_800CC4DC;          /* the callback's argument */
-extern void (*D_800CC4E0)(int); /* called while waiting (func_800154D4) */
-extern void (*D_800CC4E8)(int); /* told of errors (8) */
-extern int D_800CC4EC;          /* the fade's step */
-extern int D_800CC4F0;          /* the number of tracks to play */
-extern int D_800CC68C;          /* the track playing, from the first */
-extern int D_800CC690;          /* the number of tracks (CdGetToc) */
-extern CdlLOC D_800CC4F8[];     /* the tracks' positions */
+extern int D_800B877C; /* the fade's steps */
+extern int D_800B8780; /* the CD volume */
+extern int D_800B8784; /* playing */
 
 int CdShellOpen(void);
 int CD_sync(int mode, u8 *result); /* libcd's */

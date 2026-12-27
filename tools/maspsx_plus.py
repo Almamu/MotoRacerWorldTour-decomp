@@ -62,7 +62,10 @@ Takes maspsx's arguments, and these:
   `.space` is written in .sbss: still small data for the $gp test where
   it's 8 bytes or less (within --small-externs if given), and global (a
   static small variable would overflow the --gp-bias addend). With -G0,
-  in .bss.
+  in .bss; and in .bss too over SBSS_MAX bytes: the original's .sbss holds
+  every uninitialized global up to 0x420 bytes, its .bss the two larger
+  ones, gParticles (0x4B10) and gSndWorld (0x1D00), each defined by the
+  file whose .sbss has its users count (docs/data_map.md, ".bss").
 
 - --gp-bias=N: every %gp_rel(sym) maspsx writes becomes %gp_rel(sym+N).
   psylink set $gp to the start of the small data; ld's default script
@@ -132,10 +135,15 @@ DATA_LABEL = re.compile(r"^([A-Za-z_][\w.$]*):\s*$")
 DATA_DIRECTIVE = re.compile(r"^\.(space|word|half|short|byte|ascii|asciz|float|double|dword)\b")
 
 
+# The largest uninitialized global written in .sbss (any limit from 0x420 to
+# 0x1D00 bytes fits the original).
+SBSS_MAX = 0x1000
+
+
 def space_to_sbss(text, bss=".sbss"):
-    """The definitions that are only `.space` (uninitialized globals) in .sbss:
-    their `.align` moved after the section change, the section put back
-    after them."""
+    """The definitions that are only `.space` (uninitialized globals) in .sbss
+    (.bss over SBSS_MAX bytes): their `.align` moved after the section
+    change, the section put back after them."""
     lines = text.split("\n")
     out, section = [], None
     i = 0
@@ -160,7 +168,8 @@ def space_to_sbss(text, bss=".sbss"):
                 aligns = []
                 while out and re.match(r"^\s*\.align\b", out[-1]):
                     aligns.insert(0, out.pop())
-                out += ["\t.section\t" + bss] + aligns + lines[i:j] + ["\t" + section]
+                size = sum(int(b.split()[1]) for b in body)
+                out += ["\t.section\t" + (".bss" if size > SBSS_MAX else bss)] + aligns + lines[i:j] + ["\t" + section]
                 i = j
                 continue
         out.append(line)

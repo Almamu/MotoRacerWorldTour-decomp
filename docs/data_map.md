@@ -331,24 +331,80 @@ Not yet, and why: 0x800CBF24-0x800CC030 is 0x10C bytes nothing reads
 chunk_71's, is words that chunks from 07b to 69 read, each one or two:
 another file's (chunk_71's game state file, whose data is 0x800C9D3C-0x800C9F14?), not theirs.
 
-**Open: what goes in `.bss`.** Not size: the game's `.bss` has 4-byte
-words (`gTimer*`, `gCard*`, `gGame*`, the rumble's) and its `.sbss` 0x400-byte
-arrays. What's known:
+**What goes in `.bss`.** Not size alone (the game's `.bss` has 4-byte
+words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
 
-- the memory card's chunk_72c and chunk_73 and the timer's chunk_74 never use
-  `$gp`, and have all of theirs in `.bss`: built `-G0`, as the CD audio
-  library was (`LIB_cdaudio_G`), whose `.bss` is all small words too. A `-G0`
-  file's uninitialized globals go to `.bss` (maspsx_plus.py does that);
-- chunk_71's and chunk_72's tails (the archive, `"\\MR3.DAT;1"`, and the game
-  state) are the files with their strings in `.rodata` (above): `gArchive`,
-  `D_800D4790`, `gGame*`, `gCdReadHook` are theirs, in `.bss`;
-- the rest of the game's `.bss` is large arrays, each read by one chunk
-  (`D_800D13D8` chunk_45c, `D_800D2EC4` chunk_46, `gCdVolume*` chunk_65):
-  file statics (`.lcomm`) over 8 bytes, which maspsx puts in `.bss`, fit.
-  `gParticles` (chunk_32, 33, 35, 36c) and `gSndWorld` (chunk_45c, 46 and
-  71) don't, unless their readers are one file or they're defined in a
-  `-G0` one; the rumble's words (chunk_44, read by chunk_24, 33 and 38 too)
-  neither.
+- **A `-G0` file's uninitialized globals.** The CD audio library's
+  (chunk_01b, `LIB_cdaudio_G`), and very likely the memory card's
+  (chunk_72c/73, interleaved: one file) and the timer's (chunk_74), whose
+  code never uses `$gp`, and the rumble's words (`gRumble*`, chunk_44, read
+  with `lui` by chunk_24, 33 and 38 too, never with `$gp`). Their
+  initialized data is in `.data`, not the per-file `.sdata`: the globals
+  before the libraries' data (`src/langimg/globals.c`, 0x800B8788) are,
+  in order, the rumble's patterns (chunk_44), the frame's (chunk_52),
+  `gCdReading`, the math tables, `gGameStatePtr`, the memory card's and
+  the timer's: `-G0` objects' `.data` in link order, it seems.
+- **File statics over 8 bytes.** GCC writes a static without an
+  initializer as `.lcomm`, which maspsx puts in `.bss` over -G: chunk_65's
+  CD volume (`gCdVolume`, the sectors read, `gCdPath`), chunk_01b's.
+- **The two largest globals**, `gParticles` (0x4B10 bytes, 0x800CC698) and
+  `gSndWorld` (0x1D00, 0x800D11D0, with `D_800D13D8` and `D_800D2EC4`
+  inside it). Every uninitialized global in `.sbss` is 0x420 bytes or
+  less (`gCobjetMatrixStack` 0x400, `gBikeSounds` 0x26C, `gModuleRunner`
+  0x2A0, `gFrustum` 0x184), so a limit between 0x420 and 0x1D00 bytes
+  fits; maspsx_plus.py has one (`SBSS_MAX`, 0x1000). `gSndWorld`'s users
+  count is chunk_46's `.sbss` (its constructor's), `gParticles`' is the
+  particles' file's (chunk_07c, below), so each is defined there.
+
+**The users counts** (`gFrustumRefs`, `gSndWorldUsers`, `gBikeSoundsUsers`,
+`gHudUsers`, `gMenuDataRefs`, ...) are what GCC 2's `-fconserve-space`
+writes: with it a global without an initializer is a common symbol
+(`.comm`), and one of a class with a constructor is built under a sentry
+(`__sn<name>`, a common int), `if (++sentry == 1)` in the file's static
+initializer, which is exactly the code of `FrustumStaticInit`,
+`SfxStaticInit` and the other `...StaticInit`s (cc1plus 2.91.66
+`-fconserve-space` writes it so; without it there's no sentry). So the
+original's uninitialized globals were commons, which psylink allocated in
+first-definition order, in `.sbss` (or `.bss`) as ASPSX had sized them;
+the build defines them in the file instead, which gives the same layout
+when the definitions are in the file that had them first.
+
+**A file's end owns them.** GCC writes them at the end of the file, after
+its static initializer, so the chunk holding the end of the original file
+defines them: chunk_06's frustum file ends with `FrustumStaticInit`, the
+particles' and skid marks' file (from chunk_06's `ParticlesReset` through
+chunk_07 and 07b) with chunk_07c's `RandomFractionsInit`.
+
+Converted (`.bss`): chunk_01b (0x800CC4CC-0x800CC698, file statics; the
+words nothing reads keep placeholders), chunk_07c (`gParticles`,
+0x800CC698-0x800D11A8), chunk_46 (`gSndWorld`, 0x800D11D0-0x800D2ED0, its
+two inner names `SECOND_NAME`s), chunk_65 (the CD volume,
+0x800D2ED0-0x800D4788, file statics, its root record
+`gCdVolume + 0x9C`). And `.sbss`: chunk_06 (0x800CA7D0-0x800CA960:
+`gFrustumRefs`, `gFrustum`, a word nothing reads on each side of it;
+`gFrustumFar`, `D_800CA940`, `D_800CA948` and `D_800CA94C`, which other
+chunks read, are four of its words, `SECOND_NAME`s), chunk_07c
+(0x800CA960-0x800CAB68: `gRandomFractionsRefs`, a word nothing reads,
+`gRandomFractions`).
+
+Not yet, and why:
+
+- the rumble's (0x800D11A8-0x800D11D0): chunk_44's rumble functions
+  (`RumbleInit` to `RumbleUpdate`, between `MotorApplySetup` and the HUD's)
+  would be a `-G0` source of their own, with `gRumblePatterns` from
+  globals.c as its `.data`, which globals.c (one object) can't give up
+  until it's split by file;
+- chunk_72c/73 (one file: their words interleave) and chunk_74 (to
+  0x800D6150): the same, `-G0` sources (chunk_72c and 73 merged), their
+  `.data` out of globals.c;
+- the archive's and the game state's (0x800D4788-0x800D6008: `gArchive`,
+  `D_800D4790`, `gGame*`, `gCdReadHook`): open. They're 4-byte words (and
+  tables) that many chunks read with `lui`, of chunk_71's and chunk_72's
+  tails, the files with their strings in `.rodata`; but the game state's
+  file has per-file `.sdata` (0x800C9D3C-0x800C9F14) and reads
+  `gDbFileName` with `$gp`, so it isn't `-G0`, and its words aren't large
+  or static. `0x800CC030-0x800CC4C0`, after chunk_71's `.sbss`, may be the
+  same file's `.sbss`.
 
 # SCES_030.37's data map
 

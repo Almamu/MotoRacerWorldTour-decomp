@@ -66,9 +66,13 @@ struct Sphere {
     int m_radius;
 };
 
+// chunk_06's .sbss, in this order (nothing reads D_800CA7D4 and D_800CA95C)
 extern int gFrustumRefs; // FrustumStaticInit's users
+extern int D_800CA7D4;
 extern Frustum gFrustum; // the world's
-extern int gFrustumFar;  // gFrustum's m_15C, as other chunks read it
+extern int D_800CA95C;
+// gFrustum's m_15C, m_far, m_168 and m_baseHalfFov, as other chunks read them
+extern int gFrustumFar, D_800CA940, D_800CA948, D_800CA94C;
 // gFrustum declared small (an int), so its address is one la
 extern int gFrustumSmall asm("gFrustum");
 

@@ -9,6 +9,7 @@
 #include "gte.h"
 #include "langimg/replay.h"
 #include "cdaudio.h"
+#include "match.h"
 
 /* The sound entries' classes and their manager (docs/matching/issue-47-langimg-chunk46.md) */
 
@@ -22,6 +23,14 @@ int gSndWorldUsers;
 int gBikeSoundsUsers;
 BikeSounds gBikeSounds[5];
 int gSfxBike;
+// over SBSS_MAX bytes: in .bss (0x800D11D0-0x800D2ED0)
+SfxWorld gSndWorld;
+}
+// Two of its words, by the names chunk_45c and this file write them through
+__asm__(".globl D_800D13D8");
+SECOND_NAME("D_800D13D8", "gSndWorld + 0x208");
+SECOND_NAME("D_800D2EC4", "gSndWorld + 0x1CF4");
+extern "C" {
 
 struct SinCos47 {
     short m_00;

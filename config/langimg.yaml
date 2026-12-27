@@ -284,6 +284,9 @@ segments:
       # .sbss: each file's uninitialized globals in link order, then the libraries'
       # (docs/data_map.md, ".bss")
       - { start: 0xB8758, type: sbss, vram: 0x800C9F48, name: sbss_800C9F48 }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CA7D0, name: chunk_06 }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CA960, name: chunk_07c }
+      - { start: 0xB8758, type: sbss, vram: 0x800CAB68, name: sbss_800CAB68 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CB428, name: chunk_41 }
       - { start: 0xB8758, type: sbss, vram: 0x800CB478, name: sbss_800CB478 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CB5D0, name: chunk_46 }
@@ -298,6 +301,11 @@ segments:
       - { start: 0xB8758, type: .sbss, vram: 0x800CBF18, name: chunk_71 }
       - { start: 0xB8758, type: sbss, vram: 0x800CBF24, name: sbss_800CBF24 }
       # .bss: the CD audio library's (chunk_01b, linked early), the game's, the libraries'
-      - { start: 0xB8758, type: bss, vram: 0x800CC4CC, name: bss }
+      - { start: 0xB8758, type: .bss, vram: 0x800CC4CC, name: chunk_01b }
+      - { start: 0xB8758, type: .bss, vram: 0x800CC698, name: chunk_07c }
+      - { start: 0xB8758, type: bss, vram: 0x800D11A8, name: bss_800D11A8 }
+      - { start: 0xB8758, type: .bss, vram: 0x800D11D0, name: chunk_46 }
+      - { start: 0xB8758, type: .bss, vram: 0x800D2ED0, name: chunk_65 }
+      - { start: 0xB8758, type: bss, vram: 0x800D4788, name: bss_800D4788 }
   # 0xB8758-0xB8810: zeros up to the end of the 2 KB sector, added by the Makefile
   - [0xB8758]

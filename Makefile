@@ -519,10 +519,12 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/chunk_03.o \
 	$(BUILD)/langimg/src/langimg/chunk_04.o \
 	$(BUILD)/langimg/src/langimg/chunk_05.o \
+	$(BUILD)/langimg/asm/langimg/data/sbss_800C9F48.sbss.o \
 	$(BUILD)/langimg/src/langimg/chunk_06.o \
 	$(BUILD)/langimg/src/langimg/chunk_07.o \
 	$(BUILD)/langimg/src/langimg/chunk_07b.o \
 	$(BUILD)/langimg/src/langimg/chunk_07c.o \
+	$(BUILD)/langimg/asm/langimg/data/bss_800D11A8.bss.o \
 	$(BUILD)/langimg/src/langimg/chunk_08.o \
 	$(BUILD)/langimg/src/langimg/chunk_09.o \
 	$(BUILD)/langimg/src/langimg/chunk_10.o \
@@ -564,7 +566,7 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/chunk_36c.o \
 	$(BUILD)/langimg/src/langimg/chunk_37.o \
 	$(BUILD)/langimg/src/langimg/chunk_38.o \
-	$(BUILD)/langimg/asm/langimg/data/sbss_800C9F48.sbss.o \
+	$(BUILD)/langimg/asm/langimg/data/sbss_800CAB68.sbss.o \
 	$(BUILD)/langimg/src/langimg/chunk_41.o \
 	$(BUILD)/langimg/asm/langimg/data/sbss_800CB478.sbss.o \
 	$(BUILD)/langimg/src/langimg/chunk_42.o \
@@ -603,6 +605,7 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/asm/langimg/data/sbss_800CBE6C.sbss.o \
 	$(BUILD)/langimg/src/langimg/chunk_65.o \
 	$(BUILD)/langimg/asm/langimg/data/sbss_800CBE90.sbss.o \
+	$(BUILD)/langimg/asm/langimg/data/bss_800D4788.bss.o \
 	$(BUILD)/langimg/src/langimg/chunk_67.o \
 	$(BUILD)/langimg/src/langimg/chunk_68.o \
 	$(BUILD)/langimg/src/langimg/chunk_69.o \
@@ -622,8 +625,7 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_04.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_05.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_06.o \
-	$(BUILD)/langimg/lib/psyq/langimg/lib_07.o \
-	$(BUILD)/langimg/asm/langimg/data/bss.bss.o
+	$(BUILD)/langimg/lib/psyq/langimg/lib_07.o
 # Its 16-byte header (tools/exe_header.py) ends with a word whose meaning
 # isn't known.
 langimg_WORD    := 0x0009F720

@@ -2181,13 +2181,31 @@ int VrmFree(void) {
     return 1;
 }
 
+// A sector (alignment unknown, so copied as bytes)
+struct CdSector {
+    u8 m_00[0x800];
+};
+// What CdReadVolume reads: sectors 16 and 17, then the root's directory record
+struct CdVolumeRead {
+    CdSector m_sectors[2];
+    s8 m_root[0x35];
+};
+
+// The volume (0x800D2ED0-0x800D4788): file statics over 8 bytes, which GCC
+// writes as .lcomm, so this file's .bss (docs/data_map.md, ".bss")
+static CdSector gCdVolume;            // the volume descriptor kept
+static CdVolumeRead gCdVolumeSectors; // the sectors read
+static char gCdPath[0x83];            // the path, after the directory record read
+// The volume descriptor's root directory record
+#define gCdVolumeRoot ((s8 *)&gCdVolume + 0x9C)
+
 /* The disc's sector 16 read and kept; the path reset to its root, after the
  * volume's name. */
 int CdReadVolume(void) {
     if (!CdReadRawRetry(0x10, (u32 *)&gCdVolumeSectors, 2)) {
         return 0;
     }
-    gCdVolume = gCdVolumeSectors;
+    gCdVolume = gCdVolumeSectors.m_sectors[0];
     *(Root66 *)gCdPath = *(Root66 *)gCdRootPath;
     memcpy(gCdPath - 0x35, gCdVolumeRoot, gCdVolumeRoot[0x20] + 0x21);
     return 1;
