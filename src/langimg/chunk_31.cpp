@@ -362,15 +362,15 @@ struct Rank31 {
     u8 m_24[0x1C];
     s8 m_40; // its lap
 };
-// What func_80070D98 returns
+// What TrackSectionPoint returns
 struct SegL31 {
     u8 m_00[0xC];
     short m_0C;
 };
 extern "C" {
 void *memset(void *p, int c, unsigned int n);
-Seg31 *func_8007142C(void *t, int k);
-SegL31 *func_80070D98(Seg31 *s);
+Seg31 *TrackSectionAt(void *t, int k);
+SegL31 *TrackSectionPoint(Seg31 *s);
 void func_8004FFE4(Run31 *r);
 }
 
@@ -404,7 +404,7 @@ void func_8004FFE4(Run31 *r) {
             if ((u8)(m - 1) < 2) {
                 if (!f4 && !f30) {
                     int lap = k->m_40 + 1;
-                    Seg31 *e = func_8007142C(r->m_1E40, k->m_20);
+                    Seg31 *e = TrackSectionAt(r->m_1E40, k->m_20);
 
                     if (e) {
                         register int n asm("$5") = k->m_22; // the original's $a1
@@ -417,7 +417,7 @@ void func_8004FFE4(Run31 *r) {
                             a[na++] = (lap << 29) | i;
                             k->m_10 = -2;
                         } else if (k->m_1C >= 0) {
-                            register int s asm("$6") = func_80070D98(e)->m_0C * 4; // its $a2
+                            register int s asm("$6") = TrackSectionPoint(e)->m_0C * 4; // its $a2
                             int d = k->m_1C;
 
                             d = (d << 12) / s;

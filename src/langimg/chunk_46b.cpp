@@ -8,6 +8,7 @@
 #include "psyq.h"
 #include "gte.h"
 #include "langimg/replay.h"
+#include "langimg/track.h"
 #include "cdaudio.h"
 #include "match.h"
 
@@ -97,42 +98,7 @@ void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
 // vecmath.h returns the vector)
 void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
 
-/* Lists, a table of entries, and their counts (docs/matching/issue-48-langimg-chunk47.md) */
-
 extern "C" {
-// A 20-byte element of a list's array
-struct Elem47 {
-    u8 m_00[0x14];
-};
-struct List47 {
-    int m_00;
-    int m_04;
-    int m_08; // the count
-    Elem47 *m_0C;
-};
-// A singly linked node and its key
-// What func_80070E20 searches: a list's head at 0x60
-struct Owner47 {
-    u8 m_00[0x60];
-    struct Node47 *m_60;
-    int m_64;
-};
-struct Node47 {
-    Node47 *m_00;
-    int m_04;
-};
-// A position, an angle (12 bits) and a length
-struct Ang47 {
-    int m_00;
-    int m_04;
-    u16 m_08;
-    short m_0A;
-};
-struct Pos47 {
-    int m_00;
-    int m_04;
-    int m_08;
-};
 extern int D_800C838C;
 extern short D_800D2EC4[];
 extern s8 D_800C7F2D;
@@ -144,9 +110,6 @@ void SceneSoundStopAll(void);
 void __builtin_delete(void *p);
 
 void SfxStopRace(void);
-int func_80070CCC(Ang47 *a, Pos47 *p);
-void func_80070D54(Ang47 *a, int *out);
-void func_80070C10(Ang47 *a, Pos47 *f, Pos47 *b);
 void SfxBikeUpdate(int i, u8 *x, int d);
 // The bit stream at an object's 0x08: a bit written or read, then a value
 // in one of the widths listed (the list ends 0x20, -1)
@@ -158,14 +121,6 @@ void SfxRestartRace(void);
 void SfxBikeSetup(int i);
 void SfxBikeReset(int i, void *x);
 void func_8006FE5C(int *p);
-Elem47 *func_80070D98(List47 *l, int i);
-Elem47 *func_80070DB0(List47 *l);
-Elem47 *func_80070DD0(List47 *l);
-int func_80070DF4(Owner47 *o, int key, Node47 *n);
-int func_80070E20(Owner47 *o, int key);
-int func_80070E40(List47 *l, int pt, Pos47 *p, int *dist, int step, int f, Elem47 *end, int hi,
-                  int lo);
-int func_80071BCC(Pos47 p, Elem47 *a, Elem47 *b);
 }
 /* The file's data (0x800C8450): a word nothing reads. It comes after the bike sounds' vtables,
  * which end their file. */
@@ -641,64 +596,63 @@ void ReplayHistFromValue(ReplayHist *h, Vector3 *v) {
     VecCopyL(&h->m_00, &t);
 }
 
-/* The points ahead of and behind a, at its length along its angle. */
-void func_80070C10(Ang47 *a, Pos47 *f, Pos47 *b) {
+/* Point a's edges, at its half width to either side of it. */
+void TrackPointEdges(TrackPathPoint *a, Vector3 *f, Vector3 *b) {
     Vector3 v;
-    int s = Sin47(a->m_08 + 0x400);
-    int c = Cos47(a->m_08 + 0x400);
+    int s = Sin47(a->m_angle + 0x400);
+    int c = Cos47(a->m_angle + 0x400);
 
-    v.vx = (s * a->m_0A) >> 6;
+    v.vx = (s * a->m_halfWidth) >> 6;
     v.vy = 0;
-    v.vz = (c * a->m_0A) >> 6;
+    v.vz = (c * a->m_halfWidth) >> 6;
     if (f) {
-        f->m_00 = a->m_00 + v.vx;
-        f->m_04 = 0;
-        f->m_08 = a->m_04 + v.vz;
+        f->vx = a->m_x + v.vx;
+        f->vy = 0;
+        f->vz = a->m_z + v.vz;
     }
     if (b) {
-        b->m_00 = a->m_00 - v.vx;
-        b->m_04 = 0;
-        b->m_08 = a->m_04 - v.vz;
+        b->vx = a->m_x - v.vx;
+        b->vy = 0;
+        b->vz = a->m_z - v.vz;
     }
 }
 
 /* How far p is ahead of a, along a's angle (4.12). */
-int func_80070CCC(Ang47 *a, Pos47 *p) {
-    int dx = p->m_00 - a->m_00;
-    int dz = p->m_08 - a->m_04;
-    int s = gSinCosTable[a->m_08 & 0xFFF].m_02;
-    int c = gSinCosTable[a->m_08 & 0xFFF].m_00;
+int TrackPointAhead(TrackPathPoint *a, Vector3 *p) {
+    int dx = p->vx - a->m_x;
+    int dz = p->vz - a->m_z;
+    int s = gSinCosTable[a->m_angle & 0xFFF].m_02;
+    int c = gSinCosTable[a->m_angle & 0xFFF].m_00;
 
     return MULSHIFT(dx, s, 12) + MULSHIFT(dz, c, 12);
 }
 
 /* The angle's sine and cosine, and 0 between. */
-void func_80070D54(Ang47 *a, int *out) {
-    out[0] = gSinCosTable[a->m_08 & 0xFFF].m_02;
-    out[1] = 0;
-    out[2] = gSinCosTable[a->m_08 & 0xFFF].m_00;
+void TrackPointDir(TrackPathPoint *a, Vector3 *out) {
+    out->vx = gSinCosTable[a->m_angle & 0xFFF].m_02;
+    out->vy = 0;
+    out->vz = gSinCosTable[a->m_angle & 0xFFF].m_00;
 }
 
-Elem47 *func_80070D98(List47 *l, int i) {
-    return &l->m_0C[i];
+TrackPathPoint *TrackSectionPoint(TrackSection *l, int i) {
+    return &l->m_points[i];
 }
 
-Elem47 *func_80070DB0(List47 *l) {
-    return func_80070D98(l, 0);
+TrackPathPoint *TrackSectionFirst(TrackSection *l) {
+    return TrackSectionPoint(l, 0);
 }
 
-Elem47 *func_80070DD0(List47 *l) {
-    return func_80070D98(l, l->m_08 - 1);
+TrackPathPoint *TrackSectionLast(TrackSection *l) {
+    return TrackSectionPoint(l, l->m_08 - 1);
 }
 
-/* Whether key is in the list from n. */
-/* Whether key is in the list from n. */
-int func_80070DF4(Owner47 *o, int key, Node47 *n) {
+/* Whether key is one of the links' sections, from n on. */
+int TrackLinkFind(TrackSection *o, TrackSection *key, TrackSection::TrackSectionLink *n) {
     int found = 0;
 
 next:
     if (n) {
-        found = n->m_04 == key;
+        found = n->m_section == key;
         n = n->m_00;
         if (!found) {
             goto next;
@@ -707,33 +661,33 @@ next:
     return found;
 }
 
-int func_80070E20(Owner47 *o, int key) {
-    return func_80070DF4(o, key, (Node47 *)&o->m_60);
+int TrackSectionIsBehind(TrackSection *o, TrackSection *key) {
+    return TrackLinkFind(o, key, &o->m_60);
 }
 
-/* A walk from point pt of list l to the point p is level with: *dist its distance from the
- * point reached, step the direction (back when negative), f whether func_80071BCC must agree,
+/* A walk from point pt of section l to the point p is level with: *dist its distance from the
+ * point reached, step the direction (back when negative), f whether TrackPointsAround must agree,
  * end the point before pt (then the walks' previous point), lo a point not to pass (then -1).
  * Written in the original's block order with gotos; each walk is a for (;;) whose -1 is
  * hoisted into a saved register by -fmove-all-movables. */
-int func_80070E40(List47 *l, int pt, Pos47 *p, int *dist, int step, int f, Elem47 *end, int hi,
-                  int lo) {
+int TrackSectionWalk(TrackSection *l, int pt, Vector3 *p, int *dist, int step, int f,
+                     TrackPathPoint *end, int hi, int lo) {
     int r = -1;
     int done = 0;
     int i, j, d;
-    Elem47 *cur;
+    TrackPathPoint *cur;
 
     if (pt == -1) {
         goto out;
     }
-    cur = func_80070D98(l, pt);
+    cur = TrackSectionPoint(l, pt);
     if (!cur) {
         goto out;
     }
-    *dist = func_80070CCC((Ang47 *)cur, p);
+    *dist = TrackPointAhead(cur, p);
     if (f) {
-        int ok = (*dist < 0 && step > 0 && func_80071BCC(*p, end, cur)) ||
-                 (*dist >= 0 && step < 0 && func_80071BCC(*p, cur, end));
+        int ok = (*dist < 0 && step > 0 && TrackPointsAround(*p, end, cur)) ||
+                 (*dist >= 0 && step < 0 && TrackPointsAround(*p, cur, end));
 
         if (ok) {
             goto found;
@@ -766,9 +720,9 @@ int func_80070E40(List47 *l, int pt, Pos47 *p, int *dist, int step, int f, Elem4
             int e;
 
             end = cur;
-            cur = func_80070D98(l, j);
-            *dist = e = func_80070CCC((Ang47 *)cur, p);
-            if (e >= 0 && (!f || func_80071BCC(*p, cur, end))) {
+            cur = TrackSectionPoint(l, j);
+            *dist = e = TrackPointAhead(cur, p);
+            if (e >= 0 && (!f || TrackPointsAround(*p, cur, end))) {
                 r = j;
             }
         }
@@ -803,8 +757,8 @@ b_top:
         done = 1;
         goto b_next;
     }
-    cur = func_80070D98(l, i);
-    d = func_80070CCC((Ang47 *)cur, p);
+    cur = TrackSectionPoint(l, i);
+    d = TrackPointAhead(cur, p);
 b_next:
     i++;
     if (done) {
@@ -838,15 +792,15 @@ b_found:
             done = 1;
             goto c_next;
         }
-        cur = func_80070D98(l, i);
-        d = func_80070CCC((Ang47 *)cur, p);
+        cur = TrackSectionPoint(l, i);
+        d = TrackPointAhead(cur, p);
         if (d >= 0) {
             if (i == l->m_08 - 1) {
                 *dist = d;
                 r = l->m_08 - 1;
                 goto c_next;
             }
-        } else if (!f || func_80071BCC(*p, end, cur)) {
+        } else if (!f || TrackPointsAround(*p, end, cur)) {
             r = i - 1;
             goto c_next;
         }
@@ -886,15 +840,15 @@ ahead:
             done = 1;
             goto d_next;
         }
-        cur = func_80070D98(l, i);
-        d = func_80070CCC((Ang47 *)cur, p);
+        cur = TrackSectionPoint(l, i);
+        d = TrackPointAhead(cur, p);
         if (d >= 0) {
             if (i == l->m_08 - 1) {
                 *dist = d;
                 r = l->m_08 - 1;
                 goto d_next;
             }
-        } else if (!f || func_80071BCC(*p, end, cur)) {
+        } else if (!f || TrackPointsAround(*p, end, cur)) {
             r = i - 1;
             goto d_next;
         }
@@ -928,9 +882,9 @@ back:
             done = 1;
             goto e_next;
         }
-        cur = func_80070D98(l, i);
-        d = func_80070CCC((Ang47 *)cur, p);
-        if (d < 0 && (!f || func_80071BCC(*p, cur, end))) {
+        cur = TrackSectionPoint(l, i);
+        d = TrackPointAhead(cur, p);
+        if (d < 0 && (!f || TrackPointsAround(*p, cur, end))) {
             r = i + 1;
             *dist = d;
             goto e_next;

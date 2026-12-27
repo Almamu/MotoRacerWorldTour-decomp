@@ -114,7 +114,7 @@ extern int D_800D5F70; // four ints, declared small
 Spr37 *HudListAddText(void *c, int a, int b, int d, int e, int f, int g);
 void func_8005108C(RaceEntry *b, int a);
 void MotoReset(Body37 *s);
-Ent37 *func_8007142C(TrackSections *l, int i);
+Ent37 *TrackSectionAt(TrackSections *l, int i);
 int func_80071464(TrackSections *l, short *i, short *j, Vec37 *pos, int *dist, int b, int c, int d,
                   void *e);
 Body37 *CobjetListFind_37(int l, const char *name, int len) asm("CobjetListFind");
@@ -426,7 +426,7 @@ int Mr3RaceInit(CModuleMr3 *o) {
     o->m_race->m_14 = 0;
     r = o->m_race;
     if (r->m_sections.m_count > 0) {
-        Ent37 *h = func_8007142C(&r->m_sections, r->m_sections.m_gates[0].m_sec);
+        Ent37 *h = TrackSectionAt(&r->m_sections, r->m_sections.m_gates[0].m_sec);
         Ent37 *e = h;
 
         do {

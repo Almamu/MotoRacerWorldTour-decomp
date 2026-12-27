@@ -117,19 +117,19 @@ extern int D_800C849C;
 extern int D_800C8714;
 extern int D_800C8484;
 extern int D_800C8504; // each point's next, 11 per kind
-void *func_80070D98(TrackSection *e, int i);
-int func_80070CCC(void *a, Vector3 *p);
+void *TrackSectionPoint(TrackSection *e, int i);
+int TrackPointAhead(void *a, Vector3 *p);
 
 void *memset(void *d, int c, unsigned int n);
 int abs(int x);
 
-TrackSection *func_8007142C(TrackSections *l, int i);
-int func_80070DB0(TrackSection *e);
-int func_80070DD0(TrackSection *e);
+TrackSection *TrackSectionAt(TrackSections *l, int i);
+int TrackSectionFirst(TrackSection *e);
+int TrackSectionLast(TrackSection *e);
 int func_80071464(TrackSections *l, short *sec, short *pt, int a, int *dist, s8 step, int x, int f,
                   int end);
-int func_80070E40(TrackSection *e, int pt, int a, int *dist, int step, int f, int end, int hi,
-                  int lo);
+int TrackSectionWalk(TrackSection *e, int pt, int a, int *dist, int step, int f, int end, int hi,
+                     int lo);
 int func_800716A0(TrackSections *l, short *sec, short *pt, int a, int *dist, int dir, int x);
 void func_80071E1C(Obj48 *o);
 void func_800728E0(Obj48 *o, Src48 *q, int unused, int k, Def48 *t, int a, int n, Obj48 **prev,
@@ -152,7 +152,7 @@ void func_80072D80(Obj48 *o);
 void func_80072DA0(Group48 *g, Race *r);
 }
 
-TrackSection *func_8007142C(TrackSections *l, int i) {
+TrackSection *TrackSectionAt(TrackSections *l, int i) {
     TrackSection *p = l->m_sections;
     TrackSection *r = 0;
 
@@ -162,7 +162,7 @@ TrackSection *func_8007142C(TrackSections *l, int i) {
     return r;
 }
 
-/* A walk of step points from point *pt of section *sec, through func_80070E40, into the next
+/* A walk of step points from point *pt of section *sec, through TrackSectionWalk, into the next
  * or previous sections when it runs off one end (func_800716A0); *sec and *pt updated. 0 (and
  * *dist the largest) when it ends nowhere. */
 int func_80071464(TrackSections *l, short *sec, short *pt, int a, int *dist, s8 step, int x, int f,
@@ -176,11 +176,11 @@ int func_80071464(TrackSections *l, short *sec, short *pt, int a, int *dist, s8 
         hi = (u32)x >> 16;
     }
     if (*pt != -1) {
-        TrackSection *e = func_8007142C(l, *sec);
+        TrackSection *e = TrackSectionAt(l, *sec);
         int k = *pt;
 
         if (e) {
-            k = func_80070E40(e, k, a, dist, step, f, end, hi, lo);
+            k = TrackSectionWalk(e, k, a, dist, step, f, end, hi, lo);
 
             if (k != -1) {
                 if (k == 0) {
@@ -200,7 +200,7 @@ int func_80071464(TrackSections *l, short *sec, short *pt, int a, int *dist, s8 
                     if (func_800716A0(l, sec, pt, a, dist, 1, x)) {
                         r = 1;
                     } else {
-                        short *n = e->m_58.m_04;
+                        short *n = &e->m_58.m_section->m_id;
                         short cs, cp;
 
                         cp = 0;
@@ -254,7 +254,7 @@ static inline void Clear48(Cand48 *c) {
 int func_800716A0(TrackSections *l, short *sec, short *pt, int a, int *dist, int dir, int x) {
     Cand48 c[16];
     short cs, cp;
-    TrackSection *e = func_8007142C(l, *sec);
+    TrackSection *e = TrackSectionAt(l, *sec);
     int r = 1;
     int ends = 0;
     TrackSection::TrackSectionLink *k;
@@ -280,19 +280,19 @@ int func_800716A0(TrackSections *l, short *sec, short *pt, int a, int *dist, int
     }
     w = 0;
     for (; k; k = k->m_00) {
-        if (k->m_04) {
+        if (k->m_section) {
             TrackSection *n;
 
-            cs = *k->m_04;
-            n = func_8007142C(l, cs);
+            cs = k->m_section->m_id;
+            n = TrackSectionAt(l, cs);
             switch (dir) {
             case 0:
-                end = func_80070DB0(e);
+                end = TrackSectionFirst(e);
                 step = -1;
                 cp = n->m_08 - 1;
                 break;
             case 1:
-                end = func_80070DD0(e);
+                end = TrackSectionLast(e);
                 cp = 0;
                 step = 1;
                 break;
@@ -300,7 +300,7 @@ int func_800716A0(TrackSections *l, short *sec, short *pt, int a, int *dist, int
             if (func_80071464(l, &cs, &cp, a, &c[w].dist, step, x, 1, end)) {
                 c[w].sec = cs;
                 c[w].pt = cp;
-                ends = func_8007142C(l, cs)->m_02 != -1;
+                ends = TrackSectionAt(l, cs)->m_02 != -1;
             }
             w++;
         }
@@ -309,7 +309,7 @@ int func_800716A0(TrackSections *l, short *sec, short *pt, int a, int *dist, int
     min = 0x7FFFFFFF;
     for (i = 0; i < 16; i++) {
         if (c[i].dist >= 0 && c[i].sec != -1 && c[i].dist < min) {
-            if (!ends || func_8007142C(l, c[i].sec)->m_02 != -1) {
+            if (!ends || TrackSectionAt(l, c[i].sec)->m_02 != -1) {
                 min = c[i].dist;
                 best = i;
             }
@@ -332,7 +332,7 @@ int func_80071994(void *o, int deep, TrackSection **pe, int *pi, Vector3 *x, int
     int t;
 
     do {
-        int r = func_80070CCC(func_80070D98(e, *pi), x);
+        int r = TrackPointAhead(TrackSectionPoint(e, *pi), x);
 
         *pr = r;
         if (r < 0) {
@@ -371,7 +371,7 @@ int func_80071994(void *o, int deep, TrackSection **pe, int *pi, Vector3 *x, int
             e = e->m_50;
             e = e->m_54;
             *pi = e->m_08 - 1;
-            *pr = func_80070CCC(func_80070D98(e, *pi), x);
+            *pr = TrackPointAhead(TrackSectionPoint(e, *pi), x);
         } else if (deep) {
             TrackSection *p = e->m_50;
             int n = 0;
@@ -390,13 +390,13 @@ int func_80071994(void *o, int deep, TrackSection **pe, int *pi, Vector3 *x, int
 }
 
 extern "C" {
-void func_80070C10(void *a, Vector3 *f, Vector3 *b);
+void TrackPointEdges(void *a, Vector3 *f, Vector3 *b);
 // Two local statics' guards and the statics, the planes' normals (their constructors empty,
 // so only the guards are set). The normals are declared small, so their addresses are one la
 // each (with split addresses the second guard's delay slot takes the lui)
 extern int D_800C8454, D_800C8458;
 extern int D_800CB850, D_800CB860;
-int func_80071BCC(Vector3 p, void *a, void *b);
+int TrackPointsAround(Vector3 p, void *a, void *b);
 }
 
 static inline Vector3 *SetVec48(Vector3 *v, int x, int y, int z) {
@@ -418,14 +418,14 @@ static inline void CopyVec48(Vector3 *d, Vector3 *s) {
 
 /* Whether p lies between two sections a and b: in front of a's start and behind b's, and
  * inside the planes through their front and back points, upright along the sections. */
-int func_80071BCC(Vector3 p, void *a, void *b) {
+int TrackPointsAround(Vector3 p, void *a, void *b) {
     Vector3 f1, b1, f2, b2;
     Vector3 d1, d2, n1, n2;
     int r = 0;
 
-    if (func_80070CCC(a, &p) >= 0 && func_80070CCC(b, &p) < 0) {
-        func_80070C10(a, &f1, &b1);
-        func_80070C10(b, &f2, &b2);
+    if (TrackPointAhead(a, &p) >= 0 && TrackPointAhead(b, &p) < 0) {
+        TrackPointEdges(a, &f1, &b1);
+        TrackPointEdges(b, &f2, &b2);
         {
             Vector3 t;
             Vector3 c;

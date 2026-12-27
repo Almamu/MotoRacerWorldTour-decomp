@@ -1256,6 +1256,23 @@ gReplayDesyncs = 0x800C7764;
 gReplayPathPlayed = 0x800CAE90;
 gReplayPathRecorded = 0x800CB0A0;
 
+// The track's sections and their points (chunks 46b, 48, include/langimg/race.h):
+// a point's edges, how far a place is ahead of it and its direction, a
+// section's points, whether a section is behind another, a walk along the
+// points to a place, and whether a place lies between two points. Plain
+// names: no class is known
+TrackPointEdges = 0x80070C10; // type:func
+TrackPointAhead = 0x80070CCC; // type:func
+TrackPointDir = 0x80070D54; // type:func
+TrackSectionPoint = 0x80070D98; // type:func
+TrackSectionFirst = 0x80070DB0; // type:func
+TrackSectionLast = 0x80070DD0; // type:func
+TrackLinkFind = 0x80070DF4; // type:func
+TrackSectionIsBehind = 0x80070E20; // type:func
+TrackSectionWalk = 0x80070E40; // type:func
+TrackSectionAt = 0x8007142C; // type:func
+TrackPointsAround = 0x80071BCC; // type:func
+
 // The scene's sounds (chunks 45c-46, include/langimg/scenesound.h): sounds the
 // scene's data defines (gSceneSounds), started for an object (its m_3F) or on
 // their own in each player's set, a list of voices each stepped through its
