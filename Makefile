@@ -49,6 +49,11 @@ sces_G      := 0
 # library's, which come before it (.data).
 langimg_MASPSXFLAGS := --gp-bias=0x7FF0 --data-as-sdata
 build/langimg/src/langimg/globals.o build/langimg/lib/cdaudio/langimg/chunk_01b.o: langimg_MASPSXFLAGS := --gp-bias=0x7FF0
+# The game's -G0 files (no $gp in their code): their data .data too, in link
+# order before the libraries', their uninitialized globals .bss
+# (docs/data_map.md, ".bss").
+langimg_G0_FILES :=
+$(foreach c,$(langimg_G0_FILES),build/langimg/src/langimg/$(c).o): langimg_MASPSXFLAGS := --gp-bias=0x7FF0 --space-to-bss
 
 # Per-target compiler flags. The boot executable's compiler had signed plain
 # char (the MIPS default); decompals' builds default to unsigned.
@@ -520,8 +525,6 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/asm/langimg/data/ctors.rodata.o \
 	$(BUILD)/langimg/asm/langimg/data/data.data.o \
 	$(BUILD)/langimg/lib/cdaudio/langimg/chunk_01b.o \
-	$(BUILD)/langimg/src/langimg/globals.o \
-	$(BUILD)/langimg/asm/langimg/data/data_800BCF5C.data.o \
 	$(BUILD)/langimg/src/langimg/chunk_02.o \
 	$(BUILD)/langimg/src/langimg/chunk_02a.o \
 	$(BUILD)/langimg/src/langimg/chunk_02b.o \
@@ -590,6 +593,7 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/chunk_50.o \
 	$(BUILD)/langimg/src/langimg/chunk_51.o \
 	$(BUILD)/langimg/src/langimg/chunk_52.o \
+	$(BUILD)/langimg/src/langimg/globals.o \
 	$(BUILD)/langimg/src/langimg/chunk_52b.o \
 	$(BUILD)/langimg/src/langimg/chunk_53.o \
 	$(BUILD)/langimg/src/langimg/chunk_54.o \
@@ -624,6 +628,7 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/chunk_73.o \
 	$(BUILD)/langimg/src/langimg/chunk_74.o \
 	$(BUILD)/langimg/asm/langimg/data/sdata_800C9F40.sdata.o \
+	$(BUILD)/langimg/asm/langimg/data/data_800BCF5C.data.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_00.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_01.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_02.o \

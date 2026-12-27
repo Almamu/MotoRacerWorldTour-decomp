@@ -68,6 +68,12 @@ Takes maspsx's arguments, and these:
   file whose .sbss has its users count (docs/data_map.md, ".bss"). One of
   8 bytes or more is aligned to 8 (`.align 3`), as ASPSX aligned them.
 
+- --space-to-bss: the same for a -G0 object of the game whose data is
+  .data (not --data-as-sdata): its uninitialized globals in .bss. The
+  game's -G0 files (the rumble's, the frame's, the game state's, the
+  memory card's, the timer's) have their initialized data in .data, before
+  the libraries', and the rest in .bss (docs/data_map.md, ".bss").
+
 - --gp-bias=N: every %gp_rel(sym) maspsx writes becomes %gp_rel(sym+N).
   psylink set $gp to the start of the small data; ld's default script
   puts _gp 0x7FF0 above that start and nothing overrides it, so the game's
@@ -294,6 +300,10 @@ if DATA_AS_SDATA:
     sdata_to_data(text)
     text = space_to_sbss(text, ".bss" if "-G0" in sys.argv else ".sbss")
     text = re.sub(r"^(\s*)\.sdata\s*$", r"\1.data", text, flags=re.M)
+elif "--space-to-bss" in sys.argv:
+    text = space_to_sbss(text, ".bss")
+if "--space-to-bss" in sys.argv:
+    sys.argv.remove("--space-to-bss")
 GP_BIAS = 0
 for arg in list(sys.argv):
     if arg.startswith("--gp-bias="):
