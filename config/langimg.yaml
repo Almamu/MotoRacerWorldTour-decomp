@@ -241,9 +241,7 @@ segments:
       - [0xB363C, .sdata, chunk_22b] # 800C4E2C
       - [0xB3664, .sdata, chunk_23] # 800C4E54
       - [0xB3780, .sdata, chunk_24] # 800C4F70
-      - [0xB3EC0, sdata, sdata_800C56B0] # 800C56B0
-      - [0xB4014, .sdata, chunk_26] # 800C5804
-      - [0xB4078, sdata, sdata_800C5868] # 800C5868
+      - [0xB3EC0, .sdata, chunk_26] # 800C56B0
       # chunk_27's literals (-fwritable-strings: langimg's strings are .data)
       - [0xB41A4, .sdata, chunk_27] # 800C5994
       - [0xB4290, sdata, sdata_b] # 800C5A80

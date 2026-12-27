@@ -772,6 +772,29 @@ void ModuleRunnerAcquire(void) {
     }
 }
 
+/* The start of the file's .data (0x800C56B0): chunk_27's tables, before this
+ * chunk's strings (26/27 interleave: one file) */
+int D_800C56B0_def[7] __asm__("D_800C56B0") = {0x36957BBC, 0x49265E2F, 0x0FBC2483, 0x73384D47,
+                                               0x55CB6271, 0x2D070A9C, 0x7FFF25D5};
+// clang-format off
+int D_800C56CC_def[72] __asm__("D_800C56CC") = {
+    0x6987DDDD, 0xDDDD7896, 0x333380DD, 0xDD086333, 0x3333320D, 0xD0233323,
+    0x3551518D, 0xD81555D8, 0x45454537, 0x73533453, 0x45454538, 0x84151453,
+    0x45454539, 0x99533453, 0x44444436, 0x644B3443, 0x33333336, 0x63333333,
+    0x4A4A4A39, 0x94AAAAA3, 0x4A4A4A38, 0x8444A443, 0x4A4A4A37, 0x7664A336,
+    0x4CAAAC8D, 0xD834A336, 0x44444B0D, 0xD0234333, 0x666680DD, 0xDD086333,
+    0x6987DDDD, 0xDDDD7896, 0x341F7C0D, 0x001F0000, 0x701F7C18, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x22204513, 0x31540222,
+    0x22045131, 0x13154022, 0x20451315, 0x51315402, 0x04513154, 0x45131540,
+    0x45131540, 0x04513154, 0x51315402, 0x20451315, 0x13154022, 0x22045131,
+    0x31540222, 0x22204513, 0x31540222, 0x22204513, 0x13154022, 0x22045131,
+    0x51315402, 0x20451315, 0x45131540, 0x04513154, 0x04513154, 0x45131540,
+    0x20451315, 0x51315402, 0x22045131, 0x13154022, 0x22204513, 0x31540222,
+};
+// clang-format on
+int D_800C57EC_def[3] __asm__("D_800C57EC") = {6, 0, 5};
+int D_800C57F8_def[3] __asm__("D_800C57F8") = {60000, 60000, 60000};
+
 CModuleMenu *CModuleMenuInit(CModuleMenu *o) {
     CModuleKeepInit(o);
     o->m_vtable = gCModuleMenuVtable;
@@ -888,6 +911,34 @@ struct Names3 {
 extern Names26 D_800C58D8;
 extern Names3 D_800C5924, D_800C5954, D_800C5988;
 extern char D_800C5930[];
+/* After the menu's strings (0x800C5868): chunk_27's word (read with $gp
+ * there), then the scenes' names and their tables, named: "erreur" is in the
+ * first table twice */
+void *D_800C5868 = 0;
+char D_800C586C[] = "erreur";
+char D_800C5874[] = "sc.500";
+char D_800C587C[] = "sc.drag";
+char D_800C5884[] = "sc.250";
+char D_800C588C[] = "sc.freestyle";
+char D_800C589C[] = "sc.traffic";
+char D_800C58A8[] = "sc.trial";
+char D_800C58B4[] = "sc.drag2";
+char D_800C58C0[] = "sc.traffic2";
+char D_800C58CC[] = "sc.trial2";
+Names26 D_800C58D8 = {{D_800C586C, D_800C5874, D_800C587C, D_800C586C, D_800C5884, D_800C588C,
+                       D_800C589C, D_800C58A8, D_800C58B4, D_800C58C0, D_800C58CC}};
+char D_800C5904[] = "sc.Gold";
+char D_800C590C[] = "sc.Silver";
+char D_800C5918[] = "sc.Bronze";
+Names3 D_800C5924 = {{D_800C5904, D_800C590C, D_800C5918}};
+char D_800C5930[] = "sc.quick";
+char D_800C593C[] = "sc.quick2";
+char D_800C5948[] = "sc.quick3";
+Names3 D_800C5954 = {{D_800C5930, D_800C593C, D_800C5948}};
+char D_800C5960[] = "sc.course";
+char D_800C596C[] = "sc.cross";
+char D_800C5978[] = "sc.worldtour";
+Names3 D_800C5988 = {{D_800C5960, D_800C596C, D_800C5978}};
 // D_800D5F0C again, as a struct's field: GCC 2 assumes a store through a struct pointer
 // can't change a plain scalar global, so it kept D_800D5F0C's value across the stores
 // through e; the original reads it again, as it does a field of a global struct
