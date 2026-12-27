@@ -110,19 +110,21 @@ changed.
     tables (of chunk_39's functions), chunk_39's tricks, the trick names,
     chunk_40's tables, then from 0x800C75F4 bytes of chunk_17's, 39's and
     18's, a string of 39's and 40's tables again: a run neither 38/39 nor
-    39/40 can be cut in. One source now, chunk_38 (0x8005D15C-0x80063428;
+    39/40 can be cut in. One source now, chunk_38 (0x8005D15C-0x80062E40;
     chunk_39 and chunk_40 are gone, and 38 and 40 match with 39's
-    `-fmove-all-movables`), owning 0x800C6AE0-0x800C7764. Its tail
+    `-fmove-all-movables`; its head, to `func_8005DB30`, is the file
+    before's), owning 0x800C6AE0-0x800C7644. Its tail
     (0x800C75F4) is the tricks' start poses (chunk_17 reads them too;
     `D_800C75F6` and `D_800C75F7`, which chunk_38 reads with $gp, are second
     names in one 8-byte array), chunk_18's crash shapes (6 rows of two 5-byte
-    halves, `D_800C7601` the second halves' name), `"%s: %d PTS"`, three
-    tables of speeds, then five vtables in a row: chunk_38's bike part
-    (`func_80062EEC`, chunk_41's `func_8006347C`), chunk_41's
-    (`func_800643BC`, chunk_43's `func_8006741C`), and chunk_44's CHudSprite,
-    CHudText and CHudItem. Vtables end a file and chunk_41 to chunk_44 have no
-    other `.sdata`: they are this file's too (their `.sbss`, 0x800CB428, follows
-    chunk_38's), not merged yet; chunk_38 defines their vtables. The merge
+    halves, `D_800C7601` the second halves' name) and `"%s: %d PTS"`. The
+    file ends there (its code with `func_80062DB4`, its static initializer):
+    the three tables of speeds and a vtable after it (0x800C7644-0x800C7684)
+    are the next file's, chunk_41 (a bike model's base class, from
+    `func_80062E40`: only its `func_80063250` reads the tables), the next
+    vtable (0x800C7684) chunk_42's (the derived class: chunk_41's tail to
+    chunk_44's head), then the HUD's three, which chunk_44c defines
+    (docs/source_files.md: deferred inlines end those files). The merge
     had one snag: chunk_38 read `D_800CB410` with lui, chunk_39 with $gp
     (its `--small-externs`), one symbol and one file. ASPSX reached a symbol
     with lui until it knew its size, so it must have learned this one's
@@ -366,7 +368,7 @@ object's start (each game object's `.bss` starts on 8 in the original), and
 a word that only pads the end of one (the CD audio library's `D_800CC694`)
 stays a placeholder.
 
-Converted: chunk_41 (0x800CB428-0x800CB478, 20 words chunk_41-43 read,
+Converted: chunk_42 (0x800CB428-0x800CB478, 20 words the old chunk_41-43 read,
 declared in race.h), chunk_49b (the animation clocks, 0x800CB870-0x800CB88C),
 chunk_64 (the default pose entries and their users, 0x800CBE58-0x800CBE6C),
 chunk_65 (the VRAM bank's entries, 0x800CBE80-0x800CBE90), chunk_70

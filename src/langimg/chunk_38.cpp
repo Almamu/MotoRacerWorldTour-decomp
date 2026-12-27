@@ -3133,14 +3133,7 @@ struct Bike40 {
 // The lists to sort: their words and how many, in pairs
 extern int *D_800C75D4;
 extern int D_800C75D8;
-extern short D_800C7644; // three tables of speeds, by kind
-extern short D_800C7650;
-extern short D_800C765C;
-extern int D_800C766C; // the vtable
 extern int D_800CB418; // the sorts done once
-
-extern Cobjet *CobjetCtor40(Cobjet *o) asm("__6Cobjet");
-extern void CobjetDtor40(Cobjet *o, int f) asm("_._6Cobjet");
 
 extern "C" {
 // What AnimSolveChains is given: the model at 8
@@ -3156,14 +3149,6 @@ void func_8006348C(Obj40 *o, int *a, int *b);
 int func_80063A30(Obj40 *o);
 int func_80062CF4(Ply40 *a, Ply40 *b, Track *t, int w);
 void func_80062DB4(void);
-// bike.h declares these on CobjetMotoHumain (the constructor as void): the definitions under second names
-Obj40 *func_80062E40_40(Obj40 *o) __asm__("func_80062E40");
-void func_80062EEC_40(Obj40 *o, int f) __asm__("func_80062EEC");
-void func_80062FB4(Obj40 *o);
-void func_800630D8(Obj40 *o);
-void func_800631A4(Obj40 *o);
-void func_80063250(Obj40 *o);
-void func_80063398(Obj40 *o);
 void CrashBodyStart(u8 *a, u8 *b, int c, int d, Ply40 *p, u8 *e);
 void func_80061484(Anim40 *a, int f, int g);
 void func_800614C0(Ply40 *p, int i);
@@ -3931,198 +3916,6 @@ void func_80062DB4(void) {
     }
 }
 
-/* The constructor. */
-Obj40 *func_80062E40_40(Obj40 *o) {
-    CobjetCtor40((Cobjet *)o);
-    o->m_50 = &D_800C766C;
-    o->m_5A = 1;
-    o->m_118 = 0x1E000;
-    o->m_59 = 0;
-    o->m_54 = 0;
-    o->m_F0 = 0;
-    o->m_F2 = 0;
-    o->m_108 = 0;
-    o->m_230 = 0;
-    o->m_22C = 0;
-    o->m_228 = 0;
-    o->m_224 = 0;
-    o->m_220 = 0;
-    o->m_15A = 0;
-    o->m_04 |= 0x1000000;
-    VecZero40(&o->m_64);
-    SVecZero40(o->m_70);
-    func_80062FB4(o);
-    return o;
-}
-
-/* The destructor: the five states freed. */
-void func_80062EEC_40(Obj40 *o, int f) {
-    o->m_50 = &D_800C766C;
-    if (o->m_220) {
-        func_8001A63C((CollPos *)o->m_220, 3);
-        o->m_220 = 0;
-    }
-    if (o->m_224) {
-        func_8001A63C((CollPos *)o->m_224, 3);
-        o->m_224 = 0;
-    }
-    if (o->m_228) {
-        func_8001A63C((CollPos *)o->m_228, 3);
-        o->m_228 = 0;
-    }
-    if (o->m_22C) {
-        func_8001A63C((CollPos *)o->m_22C, 3);
-        o->m_22C = 0;
-    }
-    if (o->m_230) {
-        func_8001A63C((CollPos *)o->m_230, 3);
-        o->m_230 = 0;
-    }
-    CobjetDtor40((Cobjet *)o, f);
-}
-
-/* Everything moving reset. */
-void func_80062FB4(Obj40 *o) {
-    o->m_E8 = 10000;
-    o->m_108 = 0;
-    o->m_EC = 10000;
-    o->m_F0 = 0;
-    VecZero40(&o->m_78);
-    VecZero40(&o->m_9C);
-    VecZero40(&o->m_B4);
-    VecSet40(&o->m_FC, 0, 0x1000, 0);
-    VecSet40(&o->m_138, 0, 0x1000, 0);
-    o->m_158 = 3;
-    o->m_160 = 0;
-    o->m_15C = 0;
-    o->m_154 = 0;
-    o->m_14F = 0;
-    o->m_144 = 0;
-    o->m_14D = 0;
-    o->m_14E = 0;
-    VecZero40(&o->m_164);
-    VecZero40(&o->m_174);
-    VecZero40(&o->m_180);
-    VecZero40(&o->m_18C);
-    VecZero40(&o->m_19C);
-    VecZero40(&o->m_1A8);
-    o->m_198 = 0;
-    o->m_170 = 0;
-    o->m_61 = 0;
-    func_800630D8(o);
-    RacePosInit((RacePos *)o->m_1B4);
-}
-
-void func_800630D8(Obj40 *o) {
-    o->m_F2 = 0;
-    o->m_D4 = 0;
-    o->m_D8 = 0;
-    o->m_DC = 0;
-    o->m_E0 = 0;
-    o->m_E4 = 0;
-    o->m_10C = 0;
-    o->m_110 = 0;
-    VecZero40(&o->m_11C);
-    // A workaround (the permuter's): with o stepped and back, the vector's address takes $v0 and
-    // the first 0x199 is loaded after its stores, as in the original; without it GCC loads the
-    // constant first and the address goes to $v1 (13 off).
-    o++;
-    o--;
-    o->m_12E = 0x199;
-    o->m_130 = o->m_134 = 0x199;
-    o->m_158 = 3;
-    o->m_128 = 0;
-    o->m_F4 = 0;
-    o->m_14F = 0;
-    o->m_12C = 0;
-    o->m_154 = 0;
-    o->m_CC = 0;
-    o->m_D0 = 0;
-    o->m_F8 = 0;
-    o->m_149 = 0;
-    o->m_148 = 0;
-    o->m_14A = 1;
-    o->m_14C = 0;
-    VecZero40(&o->m_84);
-    func_800631A4(o);
-    o->m_60 = o->m_5F;
-    o->m_5C = 0;
-    o->m_5D = 0;
-    o->m_5E = 0;
-    o->m_5F = 0;
-}
-
-/* The current values kept as the last ones. */
-void func_800631A4(Obj40 *o) {
-    VecCopyL40(&o->m_A8, &o->m_9C);
-    VecCopyL40(&o->m_C0, &o->m_B4);
-    o->m_114 = o->m_110;
-    o->m_12D = o->m_12C;
-    o->m_14B = o->m_14A;
-    o->m_159 = o->m_158;
-    if (o->m_230 && o->m_230->m_00) {
-        o->m_150 = func_80063A30(o);
-    } else {
-        o->m_150 = 0;
-    }
-}
-
-void func_80063250(Obj40 *o) {
-    int v;
-    int i;
-    short *t;
-    int s;
-
-    o->m_F4 = (o->m_110 - o->m_114) / gTimerFrameMs;
-    if (o->m_110 <= o->m_114) {
-        o->m_14A = 1;
-        o->m_149 = 0;
-        o->m_148 = 0;
-    } else {
-        o->m_14A = 0;
-        o->m_149 = 1;
-        o->m_148 = 1;
-    }
-    v = o->m_110 / (o->m_118 / 4096);
-    if (v >= 0x1000) {
-        v = 0xFFF;
-    }
-    i = 1;
-    if (o->m_58 == 0) {
-        t = &D_800C7644;
-    } else if (o->m_58 == 1) {
-        t = &D_800C7650;
-    } else {
-        t = &D_800C765C;
-    }
-    while (*t < v) {
-        t++;
-        i++;
-    }
-    o->m_12C = i;
-    s = v * *t / 4096;
-    o->m_130 = s;
-    o->m_132 = o->m_130 = o->m_12E + (0x1000 - o->m_12E) * o->m_130 / 4096;
-}
-
-// VecShrTo returns its destination, but this caller was built against a void declaration
-// (with the pointer return, the last copy's $v0 and $v1 swap)
-void VecShrToV(Vector3 *d, Vector3 *s, int k) __asm__("VecShrTo");
-
-/* 0x84 = ((0x64 - 0x78) * (gTimerFrameRate >> 6)) >> 6, per component. */
-void func_80063398(Obj40 *o) {
-    Vector3 c;
-    Vector3 b;
-    Vector3 a;
-    Vector3 *pa = &a;
-    Vector3 *pb = &b;
-
-    VecSubTo(pa, (Vector3 *)&o->m_64, (Vector3 *)&o->m_78);
-    VecMulTo(pb, pa, gTimerFrameRate >> 6);
-    VecShrToV(&c, pb, 6);
-    VecCopyL40(&o->m_84, &c);
-}
-
 /* The lists of indices (AnimSetAnglesListed's), this file's .data (0x800C751C), and the lists with
  * their lengths, sorted by qsort; D_800C75D8, each length, is a second name for D_800C75D4 + 4 */
 int D_800C751C[6] = {0, 1, 21, 22, 23, 24};
@@ -4145,11 +3938,9 @@ SECOND_NAME("D_800C75D8", "D_800C75D4 + 4");
 /* The file's last data (0x800C75F4): the poses its tricks start (chunk_17
  * reads them too; D_800C75F6 and D_800C75F7, read with $gp, are second
  * names), chunk_18's crash shapes (6 rows of two 5-byte halves; D_800C7601,
- * the second halves, a second name), a format, the three tables of speeds,
- * then the vtables: chunk_38's bike part (its functions chunk_38's and
- * chunk_41's), chunk_41's (chunk_41's and chunk_43's) and chunk_44's HUD
- * items. Vtables end a file, and chunk_41 to chunk_44 have no other data:
- * they look like this file's too. */
+ * the second halves, a second name) and a format. The file ends with
+ * func_80062DB4, its static initializer: the three tables of speeds and the
+ * vtables after are the next files' (chunk_41, chunk_42, the HUD's). */
 s8 D_800C75F4_def[8] __asm__("D_800C75F4") = {0x00, 0x06, 0x0C, 0x11, 0x0C, 0x06, 0x00, 0x00};
 __asm__(".globl D_800C75F6\n.globl D_800C75F7");
 SECOND_NAME("D_800C75F6", "D_800C75F4 + 2");
@@ -4167,51 +3958,3 @@ s8 D_800C75FC_def[60] __asm__("D_800C75FC") = {
 __asm__(".globl D_800C7601");
 SECOND_NAME("D_800C7601", "D_800C75FC + 5");
 char D_800C7638[] = "%s: %d PTS";
-short D_800C7644_def[6] __asm__("D_800C7644") = {0x07D7, 0x0999, 0x0B85, 0x0D47, 0x0F33, 0x1000};
-short D_800C7650_def[6] __asm__("D_800C7650") = {0x0666, 0x0999, 0x0B85, 0x0DEB, 0x1000, 0x0000};
-short D_800C765C_def[8] __asm__("D_800C765C") = {0x0666, 0x08CC, 0x0C00, 0x0EB8, 0x1000, 0, 0, 0};
-
-extern "C" {
-void func_8006347C();
-void func_800643BC();
-void func_8006741C();
-// chunk_44's HUD items' methods (hud.h)
-void HudItemReset(), HudItemUpdate(), HudItemDraw(), HudItemAdded(), HudItemRelease();
-void HudItemIsUsed(), HudItemPlace(), HudSpriteReset(), HudSpriteDraw(), HudSpriteIsUsed();
-void HudTextReset(), HudTextDraw(), HudTextRelease(), HudTextIsUsed(), HudTextDrawAt();
-// clang-format off
-VtEntry D_800C766C_def[3] __asm__("D_800C766C") = {VT_NONE, VT_FUNC(func_80062EEC), VT_FUNC(func_8006347C)};
-VtEntry D_800C7684_def[3] __asm__("D_800C7684") = {VT_NONE, VT_FUNC(func_800643BC), VT_FUNC(func_8006741C)};
-// clang-format on
-VtEntry gHudSpriteVtable_def[8] __asm__("gHudSpriteVtable") = {
-    VT_NONE,
-    VT_FUNC(HudSpriteReset),
-    VT_FUNC(HudItemUpdate),
-    VT_FUNC(HudSpriteDraw),
-    VT_FUNC(HudItemAdded),
-    VT_FUNC(HudItemRelease),
-    VT_FUNC(HudSpriteIsUsed),
-    VT_FUNC(HudItemPlace),
-};
-VtEntry gHudTextVtable_def[9] __asm__("gHudTextVtable") = {
-    VT_NONE,
-    VT_FUNC(HudTextReset),
-    VT_FUNC(HudItemUpdate),
-    VT_FUNC(HudTextDraw),
-    VT_FUNC(HudItemAdded),
-    VT_FUNC(HudTextRelease),
-    VT_FUNC(HudTextIsUsed),
-    VT_FUNC(HudItemPlace),
-    VT_FUNC(HudTextDrawAt),
-};
-VtEntry gHudItemVtable_def[8] __asm__("gHudItemVtable") = {
-    VT_NONE,
-    VT_FUNC(HudItemReset),
-    VT_FUNC(HudItemUpdate),
-    VT_FUNC(HudItemDraw),
-    VT_FUNC(HudItemAdded),
-    VT_FUNC(HudItemRelease),
-    VT_FUNC(HudItemIsUsed),
-    VT_FUNC(HudItemPlace),
-};
-}

@@ -125,10 +125,9 @@ segments:
       - [0x486DC, cpp, chunk_36c] # 80059ECC
       - [0x49F98, cpp, chunk_37] # 8005B788
       - [0x4B96C, cpp, chunk_38] # 8005D15C
-      - [0x51C38, cpp, chunk_41] # 80063428
-      - [0x53C04, cpp, chunk_42] # 800653F4
-      - [0x55BDC, cpp, chunk_43] # 800673CC
-      - [0x57AFC, cpp, chunk_44] # 800692EC
+      - [0x51650, cpp, chunk_41] # 80062E40: a bike model's base class (chunk_38's tail and chunk_41's head: one file)
+      - [0x52B50, cpp, chunk_42] # 80064340: its derived class (chunk_41's tail, chunk_42, chunk_43, chunk_44's head: one file)
+      - [0x57F7C, cpp, chunk_44] # 8006976C: MotorApplySetup
       - [0x58238, cpp, chunk_44b] # 80069A28: the rumble, a -G0 file (docs/data_map.md, ".bss")
       - [0x58760, cpp, chunk_44c] # 80069F50: the HUD
       - [0x59BC0, cpp, chunk_45] # 8006B3B0
@@ -205,7 +204,7 @@ segments:
       - [0xA5F10, .rodata, chunk_37] # 800B7700
       - [0xA5F58, .rodata, chunk_38] # 800B7748
       - [0xA5F6C, .rodata, chunk_41] # 800B775C
-      - [0xA5FA4, .rodata, chunk_43] # 800B7794
+      - [0xA5F8C, .rodata, chunk_42] # 800B777C
       - [0xA5FC4, .rodata, chunk_48] # 800B77B4
       - [0xA5FF0, .rodata, chunk_51] # 800B77E0
       - [0xA6068, .rodata, chunk_56] # 800B7858
@@ -275,6 +274,9 @@ segments:
       - [0xB52C8, .sdata, chunk_37] # 800C6AB8
       - [0xB52D8, .sdata, chunk_37] # 800C6AC8
       - [0xB52F0, .sdata, chunk_38] # 800C6AE0
+      - [0xB5E54, .sdata, chunk_41] # 800C7644
+      - [0xB5E94, .sdata, chunk_42] # 800C7684
+      - [0xB5EAC, .sdata, chunk_44c] # 800C769C: the HUD items' vtables
       - [0xB5F74, .sdata, chunk_45c] # 800C7764
       - [0xB67A0, .sdata, chunk_46] # 800C7F90
       - [0xB6C64, .sdata, chunk_48] # 800C8454
@@ -305,7 +307,7 @@ segments:
       - { start: 0xB8758, type: .sbss, vram: 0x800CA7D0, name: chunk_06 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CA960, name: chunk_07c }
       - { start: 0xB8758, type: sbss, vram: 0x800CAB68, name: sbss_800CAB68 }
-      - { start: 0xB8758, type: .sbss, vram: 0x800CB428, name: chunk_41 }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CB428, name: chunk_42 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CB478, name: chunk_45 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CB5D0, name: chunk_46 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CB850, name: chunk_48 }
