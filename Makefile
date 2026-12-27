@@ -361,7 +361,7 @@ langimg.chunk_36b_GCC  := 2.91.66-psx
 langimg.chunk_36b_CFLAGS := -fno-gcse
 langimg.chunk_36b_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800CB3A0,D_800CB3BC,D_800CB3C4
 langimg.chunk_36c_GCC  := 2.91.66-psx
-langimg.chunk_36c_CFLAGS := -fwritable-strings
+langimg.chunk_36c_CFLAGS :=
 langimg.chunk_36c_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800CB3A0,D_800CB3BC,D_800CB3C4
 langimg.chunk_14_GCC  := 2.91.66-psx
 langimg.chunk_14_CFLAGS := -fwritable-strings
@@ -575,13 +575,11 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/chunk_45c.o \
 	$(BUILD)/langimg/src/langimg/chunk_46.o \
 	$(BUILD)/langimg/src/langimg/chunk_48.o \
-	$(BUILD)/langimg/asm/langimg/data/sdata_800C873C.sdata.o \
 	$(BUILD)/langimg/src/langimg/chunk_49.o \
 	$(BUILD)/langimg/src/langimg/chunk_49b.o \
 	$(BUILD)/langimg/asm/langimg/data/sbss_800CB88C.sbss.o \
 	$(BUILD)/langimg/src/langimg/chunk_50.o \
 	$(BUILD)/langimg/src/langimg/chunk_51.o \
-	$(BUILD)/langimg/asm/langimg/data/sdata_800C8874.sdata.o \
 	$(BUILD)/langimg/src/langimg/chunk_52.o \
 	$(BUILD)/langimg/src/langimg/chunk_52b.o \
 	$(BUILD)/langimg/src/langimg/chunk_53.o \
@@ -589,8 +587,6 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/chunk_54c.o \
 	$(BUILD)/langimg/src/langimg/chunk_54b.o \
 	$(BUILD)/langimg/src/langimg/chunk_55.o \
-	$(BUILD)/langimg/asm/langimg/data/sdata_800C89F4.sdata.o \
-	$(BUILD)/langimg/asm/langimg/data/sdata_800C8A7C.sdata.o \
 	$(BUILD)/langimg/src/langimg/chunk_56.o \
 	$(BUILD)/langimg/src/langimg/chunk_57.o \
 	$(BUILD)/langimg/src/langimg/chunk_58.o \
@@ -607,13 +603,10 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/chunk_65.o \
 	$(BUILD)/langimg/asm/langimg/data/sbss_800CBE90.sbss.o \
 	$(BUILD)/langimg/src/langimg/chunk_67.o \
-	$(BUILD)/langimg/asm/langimg/data/sdata_800C8DBC.sdata.o \
 	$(BUILD)/langimg/src/langimg/chunk_68.o \
 	$(BUILD)/langimg/src/langimg/chunk_69.o \
-	$(BUILD)/langimg/asm/langimg/data/sdata_800C9330.sdata.o \
 	$(BUILD)/langimg/src/langimg/chunk_70.o \
 	$(BUILD)/langimg/asm/langimg/data/sbss_800CBF18.sbss.o \
-	$(BUILD)/langimg/asm/langimg/data/sdata_800C9BF8.sdata.o \
 	$(BUILD)/langimg/src/langimg/chunk_71.o \
 	$(BUILD)/langimg/src/langimg/chunk_72.o \
 	$(BUILD)/langimg/src/langimg/chunk_72b.o \

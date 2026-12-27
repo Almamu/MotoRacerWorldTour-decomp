@@ -134,13 +134,36 @@ changed.
     chunk_36 reads, with `lui` as a declaration of unknown size, sit between
     chunk_55's and chunk_56's data, among words chunk_57 and chunk_58 read:
     another file's, not chunk_36's (whose code comes before chunk_37's, and
-    its data would too). They're back in the disassembly; chunk_36
-    declares them;
-  - 0x800C9D3C-0x800C9F38, after chunk_71's and chunk_72's data: words and
-    tables used by chunks 05, 26, 27, 28, 29, 31, 34, 36, 37, 66 and 71/72,
-    and two string tables nothing's code reads (the game modes'
-    `D_800C9DE8`). Which objects these are is open: chunk_71's and chunk_72's
-    tails are a different, rodata-strings file (below).
+    its data would too). From 0x800C89F4 the race panel's words (chunk_56
+    reads `gRacePanel` and `D_800C89F8` with $gp), chunk_57's colours, these
+    two and chunk_58's `gDashboardDef` come before chunk_56's strings, and
+    chunk_57's and chunk_58's data follow chunk_56's: 56/57/58 interleave
+    (one file?). chunk_56 defines the run, at the top of its source;
+  - the animations' data (0x800C873C: `gCobjetAnims`, `gCobjetAnimated`,
+    then the vtables of CanimBase, CanimMoveCamera, CanimMove, CanimSide and
+    CanimVertex) ends a file of chunk_49b, chunk_50 and the start of
+    chunk_51: CanimVertex's code (to `CanimVertexStart`, 0x8007759C) is
+    chunk_51's first. The display code after it is another file, whose data
+    (0x800C885C) ends with `gDisplayBaseVtable`. chunk_51 is two files and
+    defines both runs;
+  - 69/70 interleave: chunk_70's `gMenuBindings` and `gOptionBindings` (read
+    with $gp there) sit among chunk_69's tables, strings and cheats
+    (0x800C9330-0x800C94D0), defined by chunk_69;
+  - 0x800C8DBC-0x800C8DD0, after chunk_67's data: a seed (chunk_36c,
+    chunk_38), a word of chunk_71's, LIBSN's `_ramsize` (2 MB) and
+    `_stacksize` (4 KB) (`D_800C8DC4`, `D_800C8DC8`: the startup and the
+    heap read them; chunk_28 prints the free memory) and a word of chunk_27's
+    and chunk_70's. chunk_68 defines them before its layouts;
+  - 0x800C9CD8-0x800C9F38, after chunk_70's data (whose card words and
+    messages run to 0x800C9CD8): chunk_71's two files' data, the sound
+    preview's (to 0x800C9D3C) then the game state's (words chunk_05, 26,
+    27, 71, 72 read, the game modes' table and the tracks' short names'
+    table, the game state's words in gamestate.h, the data file's name
+    `gDbFileName`, which only chunk_71 reads, with $gp), then chunk_72's
+    loading screen (`gSpinnerSize`, `gDefaultPicture`, ...). chunk_71 and
+    chunk_72 define them, as named arrays: their strings are in `.rodata`,
+    no `-fwritable-strings` (below). The game modes' table is `{id, name}`
+    pairs from 0x800C9DFC (the `""` splat shows is mode 0's id);
 - `.sbss` and `.bss` (0x800C9F48-0x800DE7B0): below.
 
 ## Findings
@@ -217,16 +240,16 @@ changed.
 | #1229 | chunk_24, the game menu's file (0x800C4F70-0x800C56B0: 22 strings read once as literals, the rest named, both vtables and `D_800C54B8`) |
 | #1231 | chunk_65 with the old chunk_66 (0x800C8D44-0x800C8D98: the colours and `gRndSplitLength` too) |
 | #1233 | chunk_38 with the old chunk_39 and chunk_40 (0x800C6AE0-0x800C75F4: chunk_27's `D_800C71BC`, the picks' and tricks' tables, the trick names and their table) |
-| this PR | chunk_01 (`"Null handle"`), 02 (`D_800C4938`), 02d (the four Cobjet vtables), 03 (`D_800C4988`), 14 (`D_800C4D5C`, CobjetMotoHumain's vtable), 17 (`gCockpitBlink`), 33 (`D_800C6804`), 36c (its strings and tables, 0x800C690C-0x800C6AB8), 37 (its colours), 38 (its tail, 0x800C75F4-0x800C7764, with the vtables of 41-44), 58 (the texts' pointer and the language names), 59 (`gModels`), 68 (`D_800C92C4`, `"%d"`) |
+| #1240 | chunk_01 (`"Null handle"`), 02 (`D_800C4938`), 02d (the four Cobjet vtables), 03 (`D_800C4988`), 14 (`D_800C4D5C`, CobjetMotoHumain's vtable), 17 (`gCockpitBlink`), 33 (`D_800C6804`), 36c (its strings and tables, 0x800C690C-0x800C6AB8), 37 (its colours), 38 (its tail, 0x800C75F4-0x800C7764, with the vtables of 41-44), 58 (the texts' pointer and the language names), 59 (`gModels`), 68 (`D_800C92C4`, `"%d"`) |
+| this PR | chunk_51 (the animations' data and vtables, 0x800C873C, and the display's tail: 0x800C873C-0x800C88FC), 56 (0x800C89F4-0x800C8AB0, with `D_800C8A70`/`D_800C8A74` and `gDashboardDef`), 68 (0x800C8DBC-0x800C92B0: the loose words, `_ramsize`, the layouts), 69 (0x800C9330-0x800C94D0: the cheats, the bindings' pointers), 70 (0x800C9BF8-0x800C9CD8: the card pages' words and messages), 71 (0x800C9CD8-0x800C9F14), 72 (0x800C9F14-0x800C9F38) |
 
 ## Left in the per-file data
 
-- String tables: the tail region's (chunk_05, chunk_28).
 - Tables and initialized globals: chunk_00b (sound), 37 (0x800C6518-0x800C66D8),
-  51, many small shared words (gRace etc.).
+  the 26-31 region's (0x800C56B0-0x800C67CC: gRace and other shared words).
 - Vtables: as tables in C (above), with the rest of their file's data.
-- chunk_71/72: their rodata-string tails must be split (or the strings given
-  a `.rodata` section) first.
+- chunk_71/72: their rodata-string tails are files of their own, not split
+  (their data is defined as named arrays meanwhile).
 - The PsyQ libraries' data (0x800BCF5C-0x800C46F0) and `.bss`: not started.
 
 ## .data and .sdata
@@ -304,7 +327,7 @@ Not yet, and why: chunk_46's (0x800CB5D0-0x800CB850: `gSfxRaceKind`,
 doesn't; chunk_71's `gSndPreviewVolume` (a short) is followed by 6 bytes
 nothing reads before `D_800CBF20`; 0x800CC030-0x800CC4C0, after chunk_71's,
 is words that chunks from 07b to 69 read, each one or two: another file's
-(the one whose data is 0x800C9D3C-0x800C9F38?), not theirs.
+(chunk_71's game state file, whose data is 0x800C9D3C-0x800C9F14?), not theirs.
 
 **Open: what goes in `.bss`.** Not size: the game's `.bss` has 4-byte
 words (`gTimer*`, `gCard*`, `gGame*`, the rumble's) and its `.sbss` 0x400-byte

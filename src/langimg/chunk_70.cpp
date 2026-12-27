@@ -1301,3 +1301,26 @@ void CardSaveUpdate(CardTask *o) {
         break;
     }
 }
+
+/* The rest of the file's .data (0x800C9BF8): the card pages' words (chunk_27
+ * reads them too) with the card file's name and the bikes' page prefix, and
+ * the card task's messages, all declared above. */
+int D_800C9BF8 = 0;
+char D_800C9BFC[] = "MRWT";
+int D_800C9C04 = 0;
+int D_800C9C08 = 0;
+int D_800C9C0C = 0;
+char D_800C9C10[] = "MOTOS";
+int D_800C9C18 = 0;
+char D_800C9C1C[] = "MCE_SAVEERROR\n";
+char D_800C9C2C[] = "MCE_FORMATERR\n";
+char D_800C9C3C[] = "MCE_OPEN\n";
+char D_800C9C48[] = "MCE_CREATE\n";
+char D_800C9C54[] = "MCE_CLOSE\n";
+char D_800C9C60[] = "MCE_FAILURE\n";
+char D_800C9C70[] = "CARDWFORMAT F (%d)\n";
+char D_800C9C84[] = "CARDSAVE\n";
+char D_800C9C90[] = "MCE_NOTFORMATED\n";
+char D_800C9CA4[] = "MCE_NOCARD(%d)\n";
+char D_800C9CB4[] = "CARDWFORMAT (%d)\n";
+char D_800C9CC8[] = "MCE_CARDWS(%d)\n";

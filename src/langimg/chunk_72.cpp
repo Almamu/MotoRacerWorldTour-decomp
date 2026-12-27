@@ -752,3 +752,11 @@ void MemFill(void *dst, u32 c, int n) {
         n--;
     }
 }
+
+/* The loading screen's .data (0x800C9F14): the spinner's state, the default
+ * picture, then two words chunk_72b and chunk_72c read too */
+int gSpinnerSize = 0;
+int gSpinnerStep = 1;
+char gDefaultPicture[] = "data\\Final\\fl256.bs";
+int *D_800C9F30 = 0;
+int D_800C9F34 = 1;

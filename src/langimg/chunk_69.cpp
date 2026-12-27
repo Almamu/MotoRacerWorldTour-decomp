@@ -906,3 +906,30 @@ void MenuStartCheatKey(Key69 *it, Who69 *w, ScenePlayer *c) {
         SfxPlay(6, 127);
     }
 }
+
+/* The rest of the file's .data (0x800C9330): its tables and strings, chunk_70's
+ * two bindings' pointers (read with $gp there), the cheats' sequences and the
+ * card file's name. chunk_70's words among this file's: 69/70 interleave, one
+ * file? */
+Tab69 D_800C9330 = {{2, 1, 0}};
+Tab69 D_800C933C[1] = {{{1, 1, 0}}};
+char D_800C9348[] = "f_track (1)";
+char D_800C9354[] = "%d/%d";
+SceneBindings *gMenuBindings = 0;
+SceneBindings *gOptionBindings = 0;
+// The cheats' sequences (keyseq.h): each a value and its keys
+KeySeq gCheatSeqs_def[11] __asm__("gCheatSeqs") = {
+    {0, 0, 0, 0, {0x40, 0x10, 0x10, 0x20, 0x1000, 0x8000, 0x200, 0}},
+    {0, 0, 0, 1, {0x80, 0x20, 0x80, 0x20, 0x8000, 0x2000, 0, 0}},
+    {0, 0, 0, 2, {0x20, 0x80, 0x40, 0x10, 0x2000, 0x10, 0x40, 0}},
+    {0, 0, 0, 3, {0x80, 0x10, 0x20, 0x40, 0x1000, 0x20, 0x20, 0}},
+    {0, 0, 0, 4, {0x2000, 0x8000, 0x2000, 0x10, 0x10, 0x10, 0, 0}},
+    {0, 0, 0, 5, {0x8000, 0x1000, 0x2000, 0x2000, 0x10, 0x10, 0x80, 0}},
+    {0, 0, 0, 6, {0x8000, 0x1000, 0x8000, 0x2000, 0x20, 0x10, 0x20, 0}},
+    {0, 0, 0, 7, {0x8000, 0x1000, 0x2000, 0x1000, 0x80, 0x400, 0x200, 0}},
+    {0, 0, 0, 8, {0x8000, 0x8000, 0x1000, 0x1000, 0x2000, 0x40, 0x40, 0}},
+    {0, 0, 0, 9, {0x8000, 0x8000, 0x8000, 0x2000, 0x2000, 0x2000, 0x10, 0}},
+    {0, 0, 0, 10, {0x10, 0x10, 0x80, 0x40, 0x40, 0x20, 0x2000, 0}},
+};
+int gCheatSeqCount = 11;
+char D_800C94C8_def[] __asm__("D_800C94C8") = "MRWT";
