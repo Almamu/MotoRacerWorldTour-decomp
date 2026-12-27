@@ -8,7 +8,7 @@
 
 // A screen (a view drawn to): its rectangle, its ordering tables, its camera
 // and the camera's lens (the camera's m_lens points at it). gScreen is the
-// one being drawn. Its methods are chunk_66's (0x80095xxx).
+// one being drawn. Its methods are chunk_65's (0x80095xxx).
 //
 // Its rectangle is laid out in an area (ScreenPlace): against its neighbours,
 // each with a gap, or else by its position and size, each 0x7FFFFFFF when

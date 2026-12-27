@@ -82,6 +82,15 @@ changed.
   - the language names (an unreferenced table at 0x800C8C10-0x800C8C60, after
     `D_800C8C0C`, the texts) are chunk_58's file's (its `func_80086A38`
     reads the texts);
+  - chunk_65/66 were one file: the colours at 0x800C8D44 start it, then
+    `gRndSplitLength` (read by chunk_66 and chunk_28, not by chunk_65), chunk_65's
+    subdivision tables and chunk_66's `gKernTables`, `gScreen` and `gVrm`; their
+    `.rodata` is adjacent too (0x800B78FC, 0x800B7940). One source now, chunk_65
+    (0x80093150-0x80097128; chunk_66 is gone, and matches with chunk_65's
+    `-fmove-all-movables`), its data 0x800C8D44-0x800C8D98. The two declared
+    `gSinCosTable` differently (shorts in pairs; chunk_66 reads a pair as one
+    word: `gSinCosTableW`, an asm alias) and passed `WorldSetAnchor` and
+    `RndFaceIsFront` their own structs (casts at chunk_65's calls now);
   - shared small globals (gModels, gScreen, gKernTables, ...) sit in the file
     that defines them, not in their users';
   - 0x800C9D3C-0x800C9F38, after chunk_71's and chunk_72's data: words and
@@ -163,6 +172,7 @@ changed.
 | #1223 | chunk_70 (the menu bindings: 0x800C94D0-0x800C9BF8), chunk_45c (sound names, banks, reverbs and its globals: 0x800C7764-0x800C7F90), chunk_60 (packet globals, vtables, settings: 0x800C8C6C-0x800C8D34), chunk_47 (0x800C8388-0x800C8454) |
 | #1227 | chunk_21 (0x800C4D88-0x800C4E14), chunk_23 (0x800C4E54-0x800C4F70, with CModule's vtable), chunk_29 (its record formats, to 0x800C6488), chunk_34 (0x800C6818-0x800C68AC) |
 | #1229 | chunk_24, the game menu's file (0x800C4F70-0x800C56B0: 22 strings read once as literals, the rest named, both vtables and `D_800C54B8`) |
+| this PR | chunk_65 with the old chunk_66 (0x800C8D44-0x800C8D98: the colours and `gRndSplitLength` too) |
 
 ## Left in the per-file data
 

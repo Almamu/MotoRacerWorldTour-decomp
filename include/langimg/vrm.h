@@ -1,7 +1,7 @@
 #ifndef LANGIMG_VRM_H
 #define LANGIMG_VRM_H
 
-// chunk_66's texture bank, the .Vrm loaded (docs/formats/vrm.md): its image
+// chunk_65's texture bank, the .Vrm loaded (docs/formats/vrm.md): its image
 // sent to VRAM and freed, its chunks (textures, palettes, fonts) kept and
 // found by their names' hashes. The objects, widgets and sprites that name
 // a chunk by its hash have it replaced by the chunk's address once the bank

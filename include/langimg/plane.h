@@ -1,7 +1,7 @@
 #ifndef LANGIMG_PLANE_H
 #define LANGIMG_PLANE_H
 
-// chunk_66's planes: a normal (held by pointer) and a distance, and a
+// chunk_65's planes: a normal (held by pointer) and a distance, and a
 // point's distance from them (the products >> 26: the normals are 4.12 << 2
 // or more). The view frustum's (frustum.h) and chunk_48's tests are on them.
 // Plain names: no class is known.

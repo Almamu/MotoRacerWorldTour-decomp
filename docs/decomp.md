@@ -34,7 +34,7 @@ What git holds and what it doesn't:
 | Code                          | Compiler                           | Language |
 |-------------------------------|------------------------------------|----------|
 | `LANGIMG.DAT` (`src/langimg`) | GCC 2.95.2, PlayStation build      | C++      |
-| `LANGIMG.DAT`'s functions between the classes (`src/langimg` chunk_02 to chunk_12, chunk_13, chunk_14, chunk_15, chunk_16, chunk_17, chunk_18, chunk_19, chunk_20, chunk_21, chunk_22, chunk_23, chunk_24, chunk_26, chunk_27, chunk_28, chunk_29, chunk_30, chunk_31, chunk_32, chunk_33, chunk_34, chunk_35, chunk_36, chunk_37, chunk_38, chunk_39, chunk_40, chunk_41, chunk_42, chunk_43, chunk_44, chunk_45, chunk_45b, chunk_45c, chunk_46, chunk_48, chunk_49, chunk_50, chunk_51, chunk_52, chunk_53, chunk_54, chunk_55, chunk_56, chunk_57, chunk_58, chunk_59, chunk_60, chunk_61, chunk_62, chunk_63, chunk_64, chunk_65, chunk_66, chunk_67, chunk_68, chunk_69, chunk_70, chunk_71, chunk_72, chunk_73, chunk_74) | GCC 2.91.66, PlayStation build | C++ |
+| `LANGIMG.DAT`'s functions between the classes (`src/langimg` chunk_02 to chunk_12, chunk_13, chunk_14, chunk_15, chunk_16, chunk_17, chunk_18, chunk_19, chunk_20, chunk_21, chunk_22, chunk_23, chunk_24, chunk_26, chunk_27, chunk_28, chunk_29, chunk_30, chunk_31, chunk_32, chunk_33, chunk_34, chunk_35, chunk_36, chunk_37, chunk_38, chunk_39, chunk_40, chunk_41, chunk_42, chunk_43, chunk_44, chunk_45, chunk_45b, chunk_45c, chunk_46, chunk_48, chunk_49, chunk_50, chunk_51, chunk_52, chunk_53, chunk_54, chunk_55, chunk_56, chunk_57, chunk_58, chunk_59, chunk_60, chunk_61, chunk_62, chunk_63, chunk_64, chunk_65, chunk_67, chunk_68, chunk_69, chunk_70, chunk_71, chunk_72, chunk_73, chunk_74) | GCC 2.91.66, PlayStation build | C++ |
 | `LANGIMG.DAT`'s sound engine (`lib/sound`) | GCC 2.91.66, PlayStation build | C++ (or C) |
 | `SCES_030.37` (`src/sces`)    | GCC 2.91.66 (egcs 1.1.2), PlayStation build | C++      |
 | Sony's libraries in both (`lib/psyq`) | not identified yet ([libraries.md](libraries.md)) | C |
@@ -283,9 +283,9 @@ chunk_27's (`CModuleMenuStart`'s fourteen strings at 0x800C5994).
   (chunk_45c's, whose run ends there); chunk_60's `D_800C8D0C` is the
   colours, so the next file starts there; `gRace` (0x800C5E14) is the last global of
   its file; one starts at 0x800C675C (chunk_32's word after it); and
-  0x800C8D44 starts a file that holds chunk_66's `gRndSplitLength`,
-  chunk_65's tables and chunk_66's `gScreen` and `gVrm` (so chunks 65 and
-  66 look like one file, though they're built with different flags).
+  0x800C8D44 starts a file that holds `gRndSplitLength`,
+  chunk_65's tables and `gScreen` and `gVrm`: chunk_65 and the old chunk_66 are
+  one file, one source now (chunk_66 matches with chunk_65's flags).
 - **A name inside a global** (`gFontColourG`, `gFontColour`'s second byte,
   read alone through `$gp`) can't be defined in C beside the word: it's a
   second name, `SECOND_NAME("gFontColourG", "gFontColour + 1")` (match.h).
@@ -447,7 +447,7 @@ subsystem), `backdrop.h` (chunks 64-65's backdrop, its models' faces) and
 `render.h` (the world's renderer of chunks 65-66: its vertex and its state
 in `$t9`), `frame.h` (the frame's packets and ordering tables, `OtBuffer`,
 and the globals every drawing chunk shares) and `screen.h` (`Screen`, a view
-drawn to, with its lens, its set-up and deletion, and chunk_66's layout of its rectangle and depth) and `display.h` (chunks 51-52's display: its
+drawn to, with its lens, its set-up and deletion, and chunk_65's layout of its rectangle and depth) and `display.h` (chunks 51-52's display: its
 environments, packets, list of screens, flip and callbacks, and the holder
 that makes it, kept in `gDisplayTable`), `script.h` (chunk_67's script evaluator and the expressions it runs), `module.h` (the modules of chunks
 23-27: `CModule`, their base, chunk_24's `CModuleKeep` on it and its methods, the game menu's and the menu's modules, `CModuleGameMenu` (with its keys, `GameMenuKeys`) and `CModuleMenu`, their virtual functions named by entry (`CModuleMenuFrame`), and chunks 25-26's runner, `gModuleRunner`), `mr3.h` (`CModuleMr3`, the race's module, which `race.h`'s sorting takes, and `gRace`, the one running), `scene.h` (the scene the modules show, the menus' "UI manager" of docs/formats/sdf.md: `Scene`, its pages, their rules, events and named lists, the code bound to it by name, and chunks 20-23's functions on them) and `menu.h` (chunks 18-21's widgets: `Widget` and its actions' subclasses, their controls, lists and groups) and `menupages.h` (chunks 69-71's menus' pages: the tables of code bound to the scene by name, and the card pages' task, `CardTask`) and `vecmath.h`
@@ -458,14 +458,14 @@ quaternions, random numbers and the vectors' operators on `Vector3`,
 through a case-folding table, numbers and times as text, CRC-32, the speeds
 in the units chosen) and `keyseq.h` (the cheats' button sequences) and
 `archive.h` (chunks 71-72's CD reader and MR3.DAT: `Archive`, its entries,
-`LoadFile`; chunk_66's direct reads of sectors, `CdReadRaw`, and the volume descriptor) and `memcard.h` (chunks 72b-73's memory card: its events, files,
+`LoadFile`; chunk_65's direct reads of sectors, `CdReadRaw`, and the volume descriptor) and `memcard.h` (chunks 72b-73's memory card: its events, files,
 saves, directory and slot) and `timer.h` (chunk_74's frame timer, `gTimer`,
 and the clock) and `sdf.h` (chunk_74's SDF and DXR loaders) and `loading.h` (chunk_72's
 start-up and loading screens) and `dashboard.h` (chunk_04's dashboard: the rev counter's needle, the gear and the lights, which chunks 57-58 fill in) and `skidmark.h` (chunk_07's skid marks: a pool of nodes linked into marks, `gSkidMarks`) and `particle.h` (chunks 06-07's particles: their kinds, `gParticles`, emitted, moved and drawn, and the random fractions they're spread by) and `collision.h` (chunk_04's collision surface: its faces, their lookup, heights and walls, and `CollPos`, where a position is) and `race.h` (chunks 04-05's track: its gates, gate lists and racing lines, and
 the race's places on it, `RacePos`; its entries, `RaceEntry`, whose drawn model and the
 player of its tracks are anim.h's) and `gamestate.h` (chunks 71-72's game state,
 `gGameState`: the settings and progress the menus edit, the player's bike setups, the
-tracks' records, the race's seats, mode, points and ranks) and `vrm.h` (chunk_66's texture bank, the .Vrm loaded: `VrmLoad`, its chunks, `VrmFindChunk`) and `plane.h` (chunk_66's planes, `Plane`, and a point's distance from them) and `world.h` (the level's ground, SDF root 6: `World`, the race module's `m_world`, its grid's cells, sectors, blocks and mesh) and `frustum.h` (chunks 05-06's view frustum: its
+tracks' records, the race's seats, mode, points and ranks) and `vrm.h` (chunk_65's texture bank, the .Vrm loaded: `VrmLoad`, its chunks, `VrmFindChunk`) and `plane.h` (chunk_65's planes, `Plane`, and a point's distance from them) and `world.h` (the level's ground, SDF root 6: `World`, the race module's `m_world`, its grid's cells, sectors, blocks and mesh) and `frustum.h` (chunks 05-06's view frustum: its
 planes on a camera's lens, culling and ground cells, and `gFrustum`) and `hud.h` (chunks
 44-45's HUD: its items, texts and sprites, placed on a screen and moved, the
 list of those shown, `gHud`, and the players' feeds of texts) and `sfx.h` (chunks
@@ -473,7 +473,7 @@ list of those shown, `gHud`, and the players' feeds of texts) and `sfx.h` (chunk
 played and stopped, the volumes; and the engine's functions as the game calls
 them, `sound.h`'s own declarations clashing with vecmath.h's) and `replay.h` (chunks
 45c and 47's recorders of a bike's controls and of its path, `ReplayInput` and
-`ReplayPath`, each on `bitstream.h`'s `BitStream`, chunk_66's bit stream: values of a
+`ReplayPath`, each on `bitstream.h`'s `BitStream`, chunk_65's bit stream: values of a
 few bits packed into words) and `scenesound.h` (chunks 45c-46's scene's sounds: `gSceneSounds`,
 its players' sets, the sounds playing and their voices) and `bikesound.h` (chunks
 46-47's bikes' sounds: `BikeSound` and its two kinds, `gBikeSounds`) and `rumble.h`

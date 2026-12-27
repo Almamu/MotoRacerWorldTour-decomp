@@ -113,7 +113,6 @@ settings
 | `src/langimg` chunk_04, chunk_05 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=` |
 | `src/langimg` chunk_23 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks` |
 | `src/langimg` chunk_45, chunk_45c (2.91.66 code); chunk_45b with `-fno-gcse` | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` (eleven) |
-| `src/langimg` chunk_66 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` (five) |
 | `src/langimg` chunk_06, chunk_11, chunk_13, chunk_14, chunk_15, chunk_16, chunk_17, chunk_18, chunk_19, chunk_20, chunk_21, chunk_22, chunk_22b, chunk_24 (with chunk_23's `--small-externs=D_800CABB7,D_800CABB8`), chunk_26, chunk_27, chunk_28, chunk_29, chunk_30, chunk_31, chunk_32, chunk_33, chunk_34, chunk_35, chunk_36, chunk_36b, chunk_37, chunk_38, chunk_39, chunk_40, chunk_41, chunk_42, chunk_43, chunk_44, chunk_46, chunk_48, chunk_49, chunk_49b, chunk_50, chunk_51, chunk_52, chunk_52b, chunk_53, chunk_54, chunk_54c, chunk_55, chunk_56, chunk_57, chunk_58, chunk_59, chunk_60, chunk_61, chunk_62, chunk_63, chunk_64, chunk_65, chunk_67, chunk_68, chunk_69, chunk_70, chunk_71, chunk_72, chunk_73, chunk_74 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` |
 | `src/langimg` chunk_07, chunk_07c to chunk_10, chunk_12, chunk_12c (2.91.66 code); chunk_12b with `-fno-gcse` | GCC 2.91.66 | 8 | `-mno-split-addresses` | `--expand-div --div-no-checks --small-externs=...` |
 | `src/langimg` chunk_02b, chunk_02d (2.91.66 code) | GCC 2.91.66 | 8 | `-mno-split-addresses` | `--expand-div --div-no-checks --small-externs=...` |
@@ -1393,7 +1392,7 @@ Loads through a pointer returned by a call never alias a global for GCC.
 alias.c takes the copied `$v0` as the pointer's base, and a register
 base never conflicts with a symbol. So stores to globals move freely
 around those loads, where the original may keep them on either side.
-chunk_66's `VrmLoad` (group D12, 3 aligned to a match) keeps the count's
+chunk_65's `VrmLoad` (group D12, 3 aligned to a match) keeps the count's
 store above `h[1]`'s load and the entries' store under it, with both
 stores volatile.
 
@@ -2130,7 +2129,7 @@ at the cost of a second test.
   through. Where a leaf rereads a field right after such a join (`sh`,
   then `lhu` of it), the value was stored in each arm of an inline (an
   inline taking the field's address: `SizeTo66(&rc.w, ...)`), so CSE
-  can't know it after the join. chunk_66's `ScreenPlace` (80 aligned to
+  can't know it after the join. chunk_65's `ScreenPlace` (80 aligned to
   matching, with the fail block as the right neighbour's `else`, and the
   done block's stores in the original's order).
 - **Two identical clamps the original keeps whole: an empty asm before
@@ -3580,7 +3579,7 @@ shows what was rolled.
   $a3` is a copy taken before the inner variable is changed: `int t =
   size; int r = t; t -= y; r -= t; size = r;`. Combine can't move the copy
   of `t` into the last subtraction across `t`'s own update, so nothing
-  folds (chunk_66's `VrmLoad`, 27 to 23 off aligned from this alone).
+  folds (chunk_65's `VrmLoad`, 27 to 23 off aligned from this alone).
 - **A call's result in a statement of its own.** `int t =
   func_8004C02C(e) * 281 / 256;` put the multiplication's last `addu` in
   `$v1`, and `t` kept it; the original's is in `$v0` (the call's result
@@ -4047,7 +4046,7 @@ shows what was rolled.
   `x - (y + 10)`; `x - (10 + y)` gives the original's `addiu -10`, `subu`
   (`HudFeedSlotShown`).
 - **A parameter reused.** `n = 32 - n; return (int)(v << n) >> n;` puts
-  the shift in the parameter's register, as chunk_66's bit stream does
+  the shift in the parameter's register, as chunk_65's bit stream does
   (`BitStreamRead`).
 - **An offset folded into the load.** `(&a[i])[1]` loads at `a + 4*i + 4`
   with the 4 in the offset; `a[i + 1]` computes `i + 1` first
@@ -4735,7 +4734,7 @@ D71d).
   had both `void`, and declared as they are `func_800643E4` and
   `func_800650F8` matched (a constant the original keeps in `$v1` was in
   `$v0`). The PsyQ library's own count too: `ApplyRotMatrixLV` returns its
-  output (`VECTOR *`), and chunk_66's `WorldSetAnchor` matched only with it
+  output (`VECTOR *`), and chunk_65's `WorldSetAnchor` matched only with it
   declared so (the words loaded after the call took `$v1` and `$a0`, not
   `$v0` and `$v1`). A sweep of a chunk's `void` prototypes against the C
   definitions' return types finds these. The asm-only helpers count as
@@ -5390,7 +5389,7 @@ whole; the literals themselves would be the chunk's own data, which the
 build doesn't place yet. Two functions stay parked on it.
 
 An `int` field stored into a `short` can be loaded with `lhu`: GCC
-narrows the load (chunk_66's `ScreenGetRect`). An `lhu` doesn't by itself
+narrows the load (chunk_65's `ScreenGetRect`). An `lhu` doesn't by itself
 mean a `short` field. The other way round, a `short` field masked into a
 byte (`a->m_clutAdd = r->m_08 & 7;`) is narrowed to an `lbu`; where the
 original reads the halfword, read it into a `u16` local first (`u16 k =
@@ -5853,7 +5852,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   pass its own argument on: `func_80012F40` calls `func_80013348` with
   `$a0` untouched, so it takes the handle and passes it. Written without
   parameters it can even match, and is wrong.
-- **A varargs argument copied.** chunk_66's `BitStreamReadVar` keeps its
+- **A varargs argument copied.** chunk_65's `BitStreamReadVar` keeps its
   last named argument in its slot and a copy in a register: `int w = n;`
   then `w = va_arg(ap, int);`.
 - **Variadic functions, PsyQ's way.** `include/stdarg.h` is PsyQ's:
@@ -6410,7 +6409,7 @@ of the block depends on it (`-dS`, the `.sched` dump: `REG_DEP_OUTPUT` on
 it even for a call argument's `$a0 = 0`). So if the original puts an insn
 whose statement comes later in the source (a call's argument, a later
 statement's load) above the insn a `do` would wrap, that `do` can't be the
-original's, however close it gets. chunk_66's `VrmLoad` is 2 aligned
+original's, however close it gets. chunk_65's `VrmLoad` is 2 aligned
 with the buffer's store in a `do`, but the original sets `DrawSync`'s `$a0`
 right after the first call, above the count's load the barrier falls on
 (group 2ag); its matching form has no barrier there, and the assignment
@@ -6426,7 +6425,7 @@ position), expand the best one not yet expanded by every one-step change
 fresh one; one statement moved to another place its uses allow), queue
 each change no worse than its parent, and cache the scores by the
 canonical form (variables relabelled in a fixed value order, so equal
-forms compile once). chunk_66's `VrmLoad` went from 18 aligned plain
+forms compile once). chunk_65's `VrmLoad` went from 18 aligned plain
 to 3 in 2500 compiles (the full sweep was 79,117 for one placement), with
 every register as the original's. The plateaus are long: most of the
 budget went to forms tied at 4 before one reached 3.
@@ -6596,7 +6595,7 @@ When a pseudo skips a free register for a later one, read its
 `;; N preferences:` lines in the `.greg` (regprio's `--keep DIR`): global
 alloc's first pass leaves out registers that a conflicting pseudo prefers
 (a copy's source or target), and in that pass never takes a register not
-used yet, so it falls to one already used (a parameter's). chunk_66's
+used yet, so it falls to one already used (a parameter's). chunk_65's
 `BitStreamAlloc` puts its first `n` in `$a0` that way, with `$v1` free but
 preferred by `h` and `bytes`. It matched once both preferences were gone:
 the rounded byte count in a new variable (`by = (bytes >> 4) << 4;`, not
@@ -7076,7 +7075,7 @@ variables, a few minutes at `-j1`). The winner: the first and third low
 words in one variable and the second low word and the result in
 another, exactly the original's register groups (`$t0`, `$v0`), which
 the pairwise sweeps couldn't reach from the old grouping.
-chunk_66's `VrmLoad` went from 13 to 3 aligned the same way, with
+chunk_65's `VrmLoad` went from 13 to 3 aligned the same way, with
 one more axis: the position of one load (`h[1]`) crossed with the
 assignments. At the old position no assignment got under 9; moved up
 right after the store before it, one gave every register. Cross the
@@ -8991,7 +8990,7 @@ two (or two merged into one).
   (`h = 0;` after the first call), invalidates that equivalence; the store
   is dead and flow deletes it, so it costs nothing. chunk_69's
   `MenuSrChampPreOpen` matched (4 off) and `MenuSrSinglePreOpen` came from 70 to 7 off.
-- **A loop's next value read in its test.** chunk_66's `BitStreamWriteVar`
+- **A loop's next value read in its test.** chunk_65's `BitStreamWriteVar`
   reads a varargs list until -1. Written `w = va_arg(ap, int); while (w !=
   -1) { ...; w = va_arg(ap, int); }`, the bottom load went straight into
   `w`'s register; written `while ((w = va_arg(ap, int)) != -1)`, it's loaded
@@ -9001,7 +9000,7 @@ two (or two merged into one).
   = 0x1000;` gives the original's `j` over the second constant, both in one
   register, and one store after the join (cross-jumped); `s->k = f ? 0x1555
   : 0x1000;` or a local gave a preset constant overwritten in the branch's
-  delay slot (chunk_66's `ScreenAllocOt`).
+  delay slot (chunk_65's `ScreenAllocOt`).
 - **A call's result stored after other stores.** When the original loads a
   later call's stack argument into a register other than `$v0` while `$v0`
   still holds an earlier call's result, the result's store comes after the
@@ -9404,7 +9403,7 @@ two (or two merged into one).
   before (`e = d; ... GTE_SWC2(11, 16, e);`, from the permuter). The copy
   costs nothing (it's coalesced), but it changes the order in which the
   pseudos are allocated.
-- **Moves through one fixed register.** chunk_66's `RndFaceIsFront` moves
+- **Moves through one fixed register.** chunk_65's `RndFaceIsFront` moves
   every value between the GTE and the stack through `$t3`, with other work
   scheduled between a move and its load or store: a `register int t
   asm("$11")` local and one single-instruction macro per move (`t = e.x;
@@ -9423,8 +9422,8 @@ two (or two merged into one).
   `(int)m->m[2][0]` gives the original's `lh`.
 - **Two reads in one `asm` for two registers.** Two `mfc2`/`cfc2`s in a
   row whose results are both live get one register each only as one `asm`
-  with two outputs (chunk_66's `GTE_GET_FLAG_MAC1`, as `GTE_GET_ZSF`).
-- **A register variable set by an `asm`.** chunk_66's `WorldDraw`
+  with two outputs (chunk_65's `GTE_GET_FLAG_MAC1`, as `GTE_GET_ZSF`).
+- **A register variable set by an `asm`.** chunk_65's `WorldDraw`
   points `$t9` at the scratchpad first thing (`lui $25, 0x1F80` as an
   `asm`, the `register` variable never assigned in C): assigned in C, the
   scheduler moved the next global's load above the prologue's stores.
@@ -9472,7 +9471,7 @@ two (or two merged into one).
   (`PlaneDist`); three products in three locals, then summed, load it
   for the first two and again for the third (`PlaneSetPoint`); a sum built
   with `d = ...; d += ...;` keeps it in the result's register
-  (`PlaneDistXZ`, chunk_66).
+  (`PlaneDistXZ`, chunk_65).
 - **A copy out of a spill register after an asm: its output is its
   input's variable.** When the original's asm result lands in a spill
   register (`$s0`, saved but otherwise unused) and is copied straight
@@ -9862,12 +9861,12 @@ as done).
 
 - **A short literal kept in `.rodata`.** With `-G8` a string literal of
   8 bytes or less goes to `.sdata`, where the original may have it in
-  `.rodata` (chunk_66's `gCdRootPath`, the `"\\"` of an inlined
+  `.rodata` (chunk_65's `gCdRootPath`, the `"\\"` of an inlined
   `strcpy`). A `const char D[4] __attribute__((section(".rodata"))) =
   "\\";` gives the place, but where its initializer is visible GCC reads
   the contents, not the array, and makes a fresh literal (in `.sdata`
   again): declare it `extern` before the function that reads it and
-  define it after (chunk_66's `CdReadVolume`).
+  define it after (chunk_65's `CdReadVolume`).
 - **A local array's initializer is `.rodata`.** `int t[3] = {2, 1, 0};`
   is copied from an anonymous word triple in `.rodata` (three loads, three
   stores), which is what an unnamed `D_800B7B14` before a function is

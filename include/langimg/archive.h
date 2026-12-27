@@ -57,7 +57,7 @@ void *LoadEntryData(Archive *a, ArchiveEntry *e, void *buf, int *out);
 // The same, by name
 void *LoadEntry(Archive *a, char *name, void *buf, int *out);
 
-// chunk_66's direct reads of the CD's sectors (CdControlB), and its volume
+// chunk_65's direct reads of the CD's sectors (CdControlB), and its volume
 // descriptor (ISO 9660: sector 16), read once at start-up (chunk_72)
 
 // A sector (alignment unknown, so copied as bytes)

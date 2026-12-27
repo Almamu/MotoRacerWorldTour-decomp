@@ -12,7 +12,7 @@ struct Tag59 {
 };
 
 // A screen as the list makes them (new, new[]): its lens set up first
-// (chunk_60's LensSetup), then the screen (chunk_66's ScreenInit);
+// (chunk_60's LensSetup), then the screen (chunk_65's ScreenInit);
 // ScreenDelete when it's deleted. screen.h's Screen is plain C, so the
 // constructor and destructor are here, and the list's screens are deleted as
 // these.
