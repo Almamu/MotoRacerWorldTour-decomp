@@ -296,9 +296,6 @@ int CobjetApplyAnim(Cobjet *o, CanimMove *e);
 // screen
 extern int gCobjetMatrixDepth;      // the matrix stack's depth
 extern MATRIX gCobjetMatrixStack[]; // the matrix stack
-extern int D_800C8904;
-extern int D_800C8900;
-extern int D_800C88FC;
 extern ModelTable *gModels;
 // A list of objects whose models are scaled with the lens' far distance
 // (chunk_03's FrustumSetView), as a CobjetList *; the modules keep and put it

@@ -154,6 +154,11 @@ void MeshFaceSetPoints(MeshFace *f, u16 p0, u16 p1, u16 p2, u16 p3);
 // chunk_52a's: a mesh's textured quads drawn by matrix e (chunk_56's shadows)
 void ModelDrawFT4Faces(ModelMesh *o, MATRIX *e, int d);
 
+// The model drawers' state (chunk_52a's .data), which the callers set before drawing
+extern int gModelPalette;   // added to each face's first UV word, moving its CLUT (a palette << 24)
+extern int gModelColour;    // the colour the model's packets are tinted to (0x808080 none)
+extern int gModelInScratch; // the model whose points the scratchpad holds (0: none)
+
 #ifdef __cplusplus
 }
 #endif

@@ -20,7 +20,7 @@ Two files since the third wave: `src/langimg/chunk_54.cpp`, 0x8007D130-0x8007F00
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, small
-globals `D_800C88FC` and `gEnvMapTexture`.
+globals `gModelPalette` and `gEnvMapTexture`.
 
 ## Notes
 
