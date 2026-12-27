@@ -79,10 +79,29 @@ changed.
     arguments typed (`func_800401FC(o, d, e, fmt, ...)`) changed no
     instruction. The flags: chunk_23's tail took chunk_24/25's
     `-fmove-all-movables` with no change;
-  - chunk_28/29: the vtables at 0x800C6488-0x800C6518 (classes of chunk_28's
-    and chunk_29's) end one file; chunk_27's data is interleaved before;
-  - 26/27 interleave (26's strings, 27's words, 26, 27's strings, 26's vtable,
-    27, 26); so do 28/29/37;
+  - 26/27 are one file: chunk_27's tables (0x800C56B0) come before chunk_26's
+    strings, then chunk_27's `D_800C5868`, chunk_26's scene names and tables,
+    chunk_27's strings and tables, then what GCC writes at the end of a file:
+    CModuleMenu's vtable (its methods chunk_27's), two small vtables and
+    CModuleMenuInit's zero table (0x800C5CD8-0x800C5E0C, chunk_35's
+    `D_800C5E09` a second name in its last bytes). chunk_26 defines
+    0x800C56B0-0x800C5994, chunk_27 0x800C5994-0x800C5E0C; not merged yet;
+  - three words after that (0x800C5E0C: a word of chunk_28's, `gSkidMarks`,
+    `gRace`), before the colours at 0x800C5E18 that start chunk_28's file:
+    chunk_27b's (the only object linked between) defines them;
+  - chunk_28/29 are one file: from the colours, chunk_28's words (`D_800C5E2C`
+    read with $gp), CModuleMr3's vtable (written here, not at the end), the
+    scene's files, the class table's names, the screens' layouts, chunk_29's
+    data (0x800C6444), then the vtables at 0x800C6488-0x800C6518 (classes of
+    chunk_28's and chunk_29's) end it. chunk_28 and chunk_29 define them
+    (chunk_28 as named arrays: its strings are in `.rodata`);
+  - 0x800C6518-0x800C66EC, between that file and chunk_31's: tables of seven
+    words chunk_37 reads and `"NOTHING TO TRACK"`, which chunk_29 reads.
+    chunk_30 (the only object linked between) defines them;
+  - chunk_31's data (0x800C66EC-0x800C675C) ends before the colours at
+    0x800C675C, which start a file of chunk_32's `D_800C676C` and chunk_33's
+    data (both read theirs with $gp): 32/33 one file? chunk_32 defines the
+    colours and its word;
   - 38/39/40 were one file: the colours at 0x800C6AE0 start it, then
     chunk_38's tables, chunk_39's, chunk_27's `D_800C71BC`, chunk_38's second
     tables (of chunk_39's functions), chunk_39's tricks, the trick names,
@@ -241,13 +260,16 @@ changed.
 | #1231 | chunk_65 with the old chunk_66 (0x800C8D44-0x800C8D98: the colours and `gRndSplitLength` too) |
 | #1233 | chunk_38 with the old chunk_39 and chunk_40 (0x800C6AE0-0x800C75F4: chunk_27's `D_800C71BC`, the picks' and tricks' tables, the trick names and their table) |
 | #1240 | chunk_01 (`"Null handle"`), 02 (`D_800C4938`), 02d (the four Cobjet vtables), 03 (`D_800C4988`), 14 (`D_800C4D5C`, CobjetMotoHumain's vtable), 17 (`gCockpitBlink`), 33 (`D_800C6804`), 36c (its strings and tables, 0x800C690C-0x800C6AB8), 37 (its colours), 38 (its tail, 0x800C75F4-0x800C7764, with the vtables of 41-44), 58 (the texts' pointer and the language names), 59 (`gModels`), 68 (`D_800C92C4`, `"%d"`) |
-| this PR | chunk_51 (the animations' data and vtables, 0x800C873C, and the display's tail: 0x800C873C-0x800C88FC), 56 (0x800C89F4-0x800C8AB0, with `D_800C8A70`/`D_800C8A74` and `gDashboardDef`), 68 (0x800C8DBC-0x800C92B0: the loose words, `_ramsize`, the layouts), 69 (0x800C9330-0x800C94D0: the cheats, the bindings' pointers), 70 (0x800C9BF8-0x800C9CD8: the card pages' words and messages), 71 (0x800C9CD8-0x800C9F14), 72 (0x800C9F14-0x800C9F38) |
+| #1242 | chunk_51 (the animations' data and vtables, 0x800C873C, and the display's tail: 0x800C873C-0x800C88FC), 56 (0x800C89F4-0x800C8AB0, with `D_800C8A70`/`D_800C8A74` and `gDashboardDef`), 68 (0x800C8DBC-0x800C92B0: the loose words, `_ramsize`, the layouts), 69 (0x800C9330-0x800C94D0: the cheats, the bindings' pointers), 70 (0x800C9BF8-0x800C9CD8: the card pages' words and messages), 71 (0x800C9CD8-0x800C9F14), 72 (0x800C9F14-0x800C9F38) |
+| this PR | chunk_26 (0x800C56B0-0x800C5804, 0x800C5868-0x800C5994: chunk_27's tables, the scene names), 27 (0x800C5A80-0x800C5E0C: CModuleMenu's vtable, the zero table), 27b (`gRace`), 28 (0x800C5E18-0x800C6444: CModuleMr3's vtable, the class names, the screens' layouts), 29 (its vtables), 30 (0x800C6518-0x800C66EC), 31 (0x800C66EC-0x800C675C), 32 (its colours and word), 33 (0x800C6770-0x800C67CC) |
 
 ## Left in the per-file data
 
-- Tables and initialized globals: chunk_00b (sound), 37 (0x800C6518-0x800C66D8),
-  the 26-31 region's (0x800C56B0-0x800C67CC: gRace and other shared words).
-- Vtables: as tables in C (above), with the rest of their file's data.
+- Nothing of the game's: every byte from 0x800C46F0 to 0x800C9F40 is a
+  chunk's `.sdata` (the chunk at its place in link order; the files above
+  marked "one file" aren't merged yet). Only `__new_handler`
+  (0x800C9F40-0x800C9F48, libgcc's, read by lib_00) is still disassembled
+  (`sdata_800C9F40`), as library data.
 - chunk_71/72: their rodata-string tails are files of their own, not split
   (their data is defined as named arrays meanwhile).
 - The PsyQ libraries' data (0x800BCF5C-0x800C46F0) and `.bss`: not started.
