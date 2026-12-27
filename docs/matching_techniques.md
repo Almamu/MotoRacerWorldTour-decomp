@@ -1861,6 +1861,20 @@ nixpkgs#gdb`), break on `mark_target_live_regs` for the target's insn
 uid (`*(int*)(insn+4)`, function name in `current_function_name`) and
 print `res->regs` (`*(int*)(res+4)`) after each phase.
 
+**A spilled pointer's `++` in a branch's slot: the default in an `else`
+of its own.** chunk_64's `PoseBlend4` picks each source as `if (dd) se =
+ee++; else { se = &e; if (je && *je == i) { se = ee++; je++; } }`, with
+`je` spilled (reloaded into `$t9`). The original has `je++` (`addiu $t9,
+$t9, 1`) in the inner `bne`'s slot, ahead of `se`'s copy and the spill
+store; ours left a `nop` there, the same instructions after it. Written
+`if (dd) { ... } else if (je && *je == i) { se = ee++; je++; } else { se
+= &e; }`, it compiles to the same instructions and the filler takes the
+`addiu` (group D96, 6 to 4 aligned). `je++` written first instead moves
+the spill store up with it and lets jump2 cross-jump `se = ee++` into the
+other arm. When a reload register's increment should sit in a slot and
+doesn't, try the `if` chain's other spellings before the statements'
+order.
+
 **A `j`'s slot emptied by the branch before it, refilled in reorg's
 second pass.** When an unconditional jump finds nothing to take
 behind it (a load, which never goes in a slot, then a branch), it
@@ -6267,6 +6281,19 @@ which keeps the next source's pointer off them (`$t2`) and puts the two
 words' pointers in the original's `$v1`/`$a0` (50 to 14 aligned). When
 the reads' registers are off, sweep the reads' order (720 orders
 compile in a few minutes).
+
+**A subtraction tied to its first operand: read the operand into a
+variable set again later.** Local alloc ties `a - b`'s result to `a`
+when `a` is a local pseudo dying there (`subu $a1, $a1, $t0`). Where the
+original gives the result a register of its own (`subu $v0, $a1, $t0`),
+`a` was a variable the source sets again further on: set twice, it goes
+to global alloc, and nothing ties. chunk_64's `PoseBlend4` (group D96)
+read the first word's fields into `ay`/`az` of their own; read into the
+`cy`/`cz` the next block sets from the third word, both subtractions
+take the original's `$v0`/`$v1`, and the reads then go in the source's
+plain order (the second word's first) with sched2 placing them as the
+original does (14 to 6 aligned). A `KEEP_LIVE` after the use breaks the
+tie too, but moved the operands' registers.
 
 **Two quotients of one dividend: the dividend in a block-local
 variable.** Local alloc ties a `div`'s quotient to its dividend when the

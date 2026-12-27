@@ -18,7 +18,8 @@ shorts passed to `MatRotation`.
 
 One file, `src/langimg/chunk_64.cpp`, 0x800910EC-0x80093150.
 
-19 functions: 17 match, 1 is hand-written, 1 is parked.
+19 functions: 18 match, 1 is hand-written (group D96 matched the last,
+`PoseBlend4`).
 
 ## The settings
 
@@ -60,7 +61,7 @@ globals `gPoseDefaultPositionRefs`, `gPoseDefaultAnglesRefs` and `gPoseDefaultAn
 | `AnimLinkParents` | matches | channels refreshed |
 | `PoseGetPosition`, `PoseGetAngles` | match | an entry by id, or the default |
 | `PoseCopy` | matches | a table copied into another |
-| `PoseBlend4` | parked | four poses blended into one (236 aligned, group D71: registers and spills) |
+| `PoseBlend4` | matches | four poses blended into one (group D96; registers and spills: D71-D92) |
 | `PoseBlend` | matches | two poses blended (second wave: the default as two entries) |
 | `TrackFindKey` | matches | the last key at or before a time |
 | `TrackStart` | matches | a track started (Group 4 pass) |
@@ -743,3 +744,47 @@ None of the parked functions copies a parameter into a local apart from
 `PoseBlend4`'s `t`/`w` (#1184), so the reverse didn't apply.
 `func_80084720` (D87's, changed by #1183) and `ParticlesDraw` (`ps`
 already in the original's `$fp`, #1187) weren't measured.
+
+## Group D96: `PoseBlend4` (14 aligned to a match)
+
+Each step measured on the one before (aligned, `-D NON_MATCHING`):
+
+- **The first word's fields in the second block's variables.** The
+  first block read `qa`'s fields into `ax`/`ay`/`az` of their own. Read
+  into `cx`/`cy`/`cz` instead (set again from `qc` in the next block),
+  `cy` and `cz` are pseudos set more than once, so global alloc takes
+  them, not local alloc, and the subtractions `cy - y` and `cz - v` no
+  longer tie to them: they take `$v0`/`$v1` as in the original (ours
+  had `subu $a1, $a1, $t0`). With that, `qc`'s fields read in the
+  plain order (`cx`, `cy`, `cz`; `cz` had been read before `cy` to keep
+  their registers) and, in a sweep of the 1440 orders of the first
+  block's six reads, `qb`'s three before `qa`'s (`x`, `y`, `v`, then
+  `cx`, `cy`, `cz`, with `qa` declared first) gave sched2 the original's
+  order, `qb`'s extractions above `qa`'s: 14 to 6. D92's reading (the
+  registers already right, only sched2 off) was half of it: the order
+  that gave local alloc the right registers was not the source's, and
+  with the shared variables the source's order gives both. A
+  `KEEP_LIVE` on `ay`/`az` after their `mtc2`s gave the subtractions'
+  registers too, but swapped `ay`/`az` (10).
+- **The sources as `if / else if / else`.** The original's fourth
+  source has `je++` in the `bne`'s delay slot. Written `if (dd) { se =
+  ee++; } else if (je && *je == i) { se = ee++; je++; } else { se = &e;
+  }` instead of `se = &e;` ahead of a nested `if`, the same instructions
+  come out and the delay slot filler takes `je++` (6 to 4). The `je++`
+  first (`je++; se = ee++;`) puts the spill store above `se`'s and lets
+  jump2 cross-jump the tail (8), with or without `KEEP_LIVE`s in either
+  arm (8 to 193); a nested `if (je) if (*je == i)`, a split `ee++`, a
+  `do { } while (0)` or a barrier after the `if` change nothing or are
+  worse; swapping the arms (`if (!dd)`) fills the slot but lays the arm
+  out after the other (7). Every other source written the same way gives
+  the same code, so all seven are.
+- **The third word pinned to `$v1`** (`register PoseAngles qc
+  asm("$3")`): local alloc gives it `$a0`. `localalloc_trace.py` shows
+  `$v1` free over the range it tried (the earlier quantities in `$v1`
+  end before it, the next starts after), so what keeps it off `$v1` is
+  not in the trace; the read orders of the block (1440), the
+  declaration order, a struct variable shared with `qa`/`qb`, reading
+  through `sc->` directly and moving `ex`-`ez` out of the block all
+  left it in `$a0`. The pin matches.
+- The parameter copies (`t0`, `w0`; D90) are still needed: without them
+  290 aligned.

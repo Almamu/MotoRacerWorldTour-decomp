@@ -241,23 +241,6 @@ void PoseCopy(void *dp, void *sp) {
 // The GTE's interpolation: MAC + IR0 * IR, into IR
 #define GTE_GPL() __asm__ volatile("nop\n\tnop\n\t.word 0x4BA8003E")
 
-#ifdef NON_MATCHING
-// Group D90 (189 -> 65 aligned, 578 built for 577): t and w copied out of their parameters, so
-// neither carries the parameter's REG_EQUIV (its stack home), which doubles a pseudo's live length
-// in local-alloc and halves its global priority. t then ranks first and takes the original's $t6
-// with no pin (the index $t7, 0x1000 - t $t8), and w takes $fp (declared after ut, a shorter
-// life; right after t it ranks 2155 to ed's 2162). With one flags pointer for both loops, the
-// counter without do { } while (0)s and ed stepped, global alloc leaves uw, f, c, da-dd, the mask
-// and ed without a register and puts n and ed's giv in $t9 and ic and je in $s0; reload spills
-// those two (as in the original, which needs no more reload registers), so every spill slot is
-// the original's.
-// Group D92 (65 -> 14 aligned, 577 built): the do { } while (0)s on k, y and the m_y mtc2 gone
-// (the prologue's then the original's: the compare in $a0, 0x1000 - w under the lbu), i = 0
-// after z's stores, ed loaded before ea, and the first block's six fields read before the first
-// mtc2, qa's first (local alloc then gives qa's fields $a1/$a2, sc $t2 and sa/sb $v1/$a0 as the
-// original; without the do on the m_y mtc2, CSE keeps x's temporary and the original's copy into
-// $t3 appears). Left: sched2 puts qa's extractions above qb's where the original has qb's
-// first, and the fourth source's je++ (the original's is in the bne's delay slot).
 /* Four poses blended into d by t and w (12 bits): p and q by t, r and s by t,
  * then the two by w (p weighs t * w, q (1 - t) * w, r (1 - t) * (1 - w), s
  * t * (1 - w)); angles through the GTE's interpolation, positions with
@@ -314,71 +297,69 @@ void PoseBlend4(Pose *d, int t0, int w0, Pose *p, Pose *q, Pose *r, Pose *s) {
 
         if (da) {
             sa = pa++;
+        } else if (ia && *ia == i) {
+            sa = pa++;
+            ia++;
         } else {
             sa = z;
-            if (ia && *ia == i) {
-                sa = pa++;
-                ia++;
-            }
         }
         if (db) {
             sb = pb++;
+        } else if (ib && *ib == i) {
+            sb = pb++;
+            ib++;
         } else {
             sb = z;
-            if (ib && *ib == i) {
-                sb = pb++;
-                ib++;
-            }
         }
         if (dc) {
             sc = pc++;
+        } else if (ic && *ic == i) {
+            sc = pc++;
+            ic++;
         } else {
             sc = z;
-            if (ic && *ic == i) {
-                sc = pc++;
-                ic++;
-            }
         }
         if (dd) {
             se = pe++;
+        } else if (ie && *ie == i) {
+            se = pe++;
+            ie++;
         } else {
             se = z;
-            if (ie && *ie == i) {
-                se = pe++;
-                ie++;
-            }
         }
         k2 = *f++;
         if (k2 & 1) {
+            // cx, cy and cz hold the first word's fields too (group D96): set again in the next
+            // block, they outlive the subtractions, which then take registers of their own, and
+            // the first word's fields can be read after the second's
             int x, y, v, cx, cy, cz;
             {
-                PoseAngles qb = *(PoseAngles *)sb;
                 PoseAngles qa = *(PoseAngles *)sa;
-                int ax, ay, az;
-
-                ax = qa.m_x;
-                ay = qa.m_y;
-                az = qa.m_z;
+                PoseAngles qb = *(PoseAngles *)sb;
                 x = qb.m_x;
                 y = qb.m_y;
                 v = qb.m_z;
+                cx = qa.m_x;
+                cy = qa.m_y;
+                cz = qa.m_z;
                 GTE_MTC2(t, 8);
                 GTE_MTC2(x, 25);
                 GTE_MTC2(y, 26);
                 GTE_MTC2(v, 27);
-                GTE_MTC2(ax - x, 9);
-                GTE_MTC2(ay - y, 10);
-                GTE_MTC2(az - v, 11);
+                GTE_MTC2(cx - x, 9);
+                GTE_MTC2(cy - y, 10);
+                GTE_MTC2(cz - v, 11);
                 GTE_GPL();
             }
             {
-                PoseAngles qc = *(PoseAngles *)sc;
+                // A pin (group D96): local alloc puts the third word in $a0, the original's is in $v1
+                register PoseAngles qc asm("$3") = *(PoseAngles *)sc;
                 PoseAngles qe = *(PoseAngles *)se;
                 int ex, ey, ez;
 
                 cx = qc.m_x;
-                cz = qc.m_z;
                 cy = qc.m_y;
+                cz = qc.m_z;
                 ex = qe.m_x;
                 ey = qe.m_y;
                 ez = qe.m_z;
@@ -437,41 +418,40 @@ void PoseBlend4(Pose *d, int t0, int w0, Pose *p, Pose *q, Pose *r, Pose *s) {
             PosePosition *sa, *sb, *sc, *se;
             int g;
 
+            // Each source as if / else if / else (group D96): only so does the fourth's je++ go
+            // into the bne's delay slot, as in the original (with se = &e ahead of a nested if, the
+            // slot stays a nop)
             if (da) {
                 sa = ea++;
+            } else if (ja && *ja == i) {
+                sa = ea++;
+                ja++;
             } else {
                 sa = &e;
-                if (ja && *ja == i) {
-                    sa = ea++;
-                    ja++;
-                }
             }
             if (db) {
                 sb = eb++;
+            } else if (jb && *jb == i) {
+                sb = eb++;
+                jb++;
             } else {
                 sb = &e;
-                if (jb && *jb == i) {
-                    sb = eb++;
-                    jb++;
-                }
             }
             if (dc) {
                 sc = ec++;
+            } else if (jc && *jc == i) {
+                sc = ec++;
+                jc++;
             } else {
                 sc = &e;
-                if (jc && *jc == i) {
-                    sc = ec++;
-                    jc++;
-                }
             }
             if (dd) {
                 se = ee++;
+            } else if (je && *je == i) {
+                se = ee++;
+                je++;
             } else {
                 se = &e;
-                if (je && *je == i) {
-                    se = ee++;
-                    je++;
-                }
             }
             g = *f++;
             if (g & 1) {
@@ -498,9 +478,6 @@ void PoseBlend4(Pose *d, int t0, int w0, Pose *p, Pose *q, Pose *r, Pose *s) {
         } while (--c);
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_64", PoseBlend4);
-#endif
 
 /* Two poses blended into a third by t (12 bits): each channel's angles, the
  * difference taken the short way round, and its position where the flags say
