@@ -448,9 +448,14 @@ What stays asm, all near misses with this cc1:
   `-fno-schedule-insns2` it matches whole);
 - the copy (`func_800B56B0`, `func_8014A7B8`): `(size - 8) >> 2` and the
   count's `>>= 2` stay two shifts in the original, 2.8.1 combines them;
-- `realloc` (`func_800B5730`, `func_8014A838`): its size argument is in
-  `$a0` from the start (`move $a0, $a1` in the prologue), here it stays in
-  `$a1`; the rest is the same, one instruction off.
+- `realloc` (`func_800B5730`, `func_8014A838`): 3 instructions off. The
+  request is copied first (`len = n`, which the last `malloc(len)` uses:
+  that puts it in `$a0` from the prologue on), the grown block's flags
+  reuse `flags`, and the next block is `b + total`; but where the original
+  keeps the next block's size in a register of its own (`and $v1`), this
+  computes it into `total` (`total = flags & ~3; total += size;`). With a
+  variable of its own, `total` and the needed size swap registers; the
+  permuter and the locals' order didn't help.
 
 No open-source decompilation with a licence has the rest of what `make
 sdk` doesn't link (the pad layer after libgte and libcard isn't Sony's,
