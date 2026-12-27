@@ -1991,6 +1991,7 @@ _spu_zerobuf = 0x800C3E20; // referred to by an SDK object (data)
 _spu_rev_startaddr = 0x800C4340; // referred to by an SDK object (data)
 _spu_rev_param = 0x800C4370; // referred to by an SDK object (data)
 _ctype_ = 0x800C4630; // referred to by an SDK object (data)
+D_800C6AF4 = 0x800C6AF4; // pointed at from D_800C7200 (splat drops the label once the two are in different subsegments)
 D_800C7E9C = 0x800C7E9C; // a table of pointers after D_800C7E9A's two bytes
 __new_handler = 0x800C9F40; // referred to by an SDK object (data)
 _spu_RQ = 0x800DE6C8; // referred to by an SDK object (data)
