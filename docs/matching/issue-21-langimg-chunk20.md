@@ -102,7 +102,7 @@ globals.
 | `PageGroupList` | matches | the item of a group to use |
 | `PageFindEvent` | matches | an element by kind or name |
 | `PageFindEventSeq` | matches | an element by name |
-| `func_8003B47C` | matches | empty |
+| `SceneSetupEnd` | matches | empty |
 | `SceneInit` | matches | the scene set up |
 | `SceneBegin` | matches | a saved list copied back |
 

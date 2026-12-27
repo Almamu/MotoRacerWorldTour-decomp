@@ -204,17 +204,17 @@ void CModuleMenuLoad(CModuleMenu *o, int f) {
         KeyTableAdd(gFontTable, D_800CC030_cfg.m_BC, 0);
         KeyTableAdd(gFontTable, D_800CC030_cfg.m_C4, 0);
         KeyTableAdd(gFontTable, D_800CC030_cfg.m_C8, 0);
-        o->m_A4->m_14C = 6;
+        o->m_A4->m_colourCount = 6;
         st = o->m_A4;
-        st->m_148 = (int *)__builtin_vec_new(st->m_14C * 4);
-        o->m_A4->m_148[0] = D_800CC030_cfg.m_CC[0];
-        o->m_A4->m_148[1] = D_800CC030_cfg.m_CC[1];
-        o->m_A4->m_148[2] = D_800CC030_cfg.m_CC[2];
-        o->m_A4->m_148[3] = D_800CC030_cfg.m_CC[3];
-        o->m_A4->m_148[4] = D_800CC030_cfg.m_CC[4];
-        o->m_A4->m_148[5] = D_800CC030_cfg.m_CC[5];
+        st->m_colours = (int *)__builtin_vec_new(st->m_colourCount * 4);
+        o->m_A4->m_colours[0] = D_800CC030_cfg.m_CC[0];
+        o->m_A4->m_colours[1] = D_800CC030_cfg.m_CC[1];
+        o->m_A4->m_colours[2] = D_800CC030_cfg.m_CC[2];
+        o->m_A4->m_colours[3] = D_800CC030_cfg.m_CC[3];
+        o->m_A4->m_colours[4] = D_800CC030_cfg.m_CC[4];
+        o->m_A4->m_colours[5] = D_800CC030_cfg.m_CC[5];
         o->m_A4->m_light = 0x84;
-        func_8003B47C(o->m_A4);
+        SceneSetupEnd(o->m_A4);
     }
 }
 
@@ -233,10 +233,10 @@ void CModuleMenuSetupScene(CModuleMenu *o) {
     o->m_A4->m_font = (void *)D_800CC030_cfg.m_C4;
     o->m_A4->m_BC = D_800CC030_cfg.m_C8;
     o->m_A4->m_C0 = &gGameSettings;
-    o->m_A4->m_C8 = 50;
-    o->m_A4->m_CC = 240;
-    o->m_A4->m_D0 = 400;
-    o->m_A4->m_D4 = 230;
+    o->m_A4->m_okX = 50;
+    o->m_A4->m_backX = 240;
+    o->m_A4->m_nextX = 400;
+    o->m_A4->m_buttonY = 230;
 }
 
 void func_80046B78(CModuleMenu *o) {

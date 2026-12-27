@@ -18,8 +18,8 @@ struct WidgetControl {
     int m_trigger; // 0 on focus, 1 on losing it, 2 on press
     WidgetControl *m_next;
     union {
-        char m_0C[0x20]; // types 2 and 3: an object's or a named list's name
-        int m_0Ci[2];    // type 5: the widget list and the group
+        char m_name[0x20]; // types 2 and 3: an object's or a named list's name
+        int m_forward[2];  // type 5: the widget list ([0]) and its group ([1]) pressed too
         struct {
             int m_value; // the colour
             short m_10h;
@@ -39,10 +39,10 @@ struct WidgetControl {
     s8 m_index;     // 0x2C
     s8 m_prevIndex; // last frame's
     s8 m_scroll;
-    s8 m_listWrap; // 0x2F: 0 wraps round, 1 stops and signals, 2 stops
-    s8 m_own;      // 0x30: the index is the widget's own (its m_04[0])
-    s8 m_31;       // m_scroll is the index
-    s8 m_32;       // the last step was backwards
+    s8 m_listWrap;      // 0x2F: 0 wraps round, 1 stops and signals, 2 stops
+    s8 m_own;           // 0x30: the index is the widget's own (its m_04[0])
+    s8 m_scrollIsIndex; // m_scroll is the index
+    s8 m_backwards;     // the last step was backwards
     u8 m_33;
     Script *m_init; // 0x34: its index, at the start
 };

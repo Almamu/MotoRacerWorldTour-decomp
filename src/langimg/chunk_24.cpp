@@ -295,10 +295,10 @@ void func_800405A0(CModuleGameMenu *o) {
     o->m_A0->m_C0 = &gGameSettings;
     o->m_A0->m_BC = D_800CC030.m_40;
     o->m_A0->m_font = (void *)D_800CC030.m_4C;
-    o->m_A0->m_C8 = 0x5A;
-    o->m_A0->m_CC = 0x109;
-    o->m_A0->m_D0 = 0x19A;
-    o->m_A0->m_D4 = 0xDF;
+    o->m_A0->m_okX = 0x5A;
+    o->m_A0->m_backX = 0x109;
+    o->m_A0->m_nextX = 0x19A;
+    o->m_A0->m_buttonY = 0xDF;
 }
 
 int CModuleGameMenuCreate(CModuleGameMenu *o) {
@@ -388,7 +388,7 @@ void func_80040B04(CModuleGameMenu *o) {
     KeyTableAdd(gFontTable, D_800CC030.m_4C, 0);
     KeyTableAdd(gFontTable, D_800CC030.m_40, 0);
     KeyTableAdd(gFontTable, D_800CC030.m_50, 0);
-    func_8003B47C(o->m_A0);
+    SceneSetupEnd(o->m_A0);
     func_800405A0(o);
 }
 

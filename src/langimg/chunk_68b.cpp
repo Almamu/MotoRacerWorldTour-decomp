@@ -237,7 +237,7 @@ void func_8009A93C(Menu68 *m, int b);
 int func_8009A9A4(int a, int b, int c, int d, int e);
 void func_80099F2C(void);
 typedef void (*Cb68)(int *v, int a, Key68b *k);
-void func_8003EC6C(Menu68 *m, int a, Cb68 cb);
+void SceneSetPadTypeKey(Menu68 *m, int a, Cb68 cb);
 Opt68 *func_800AE8A8(void);
 extern int D_800CC030[];
 void func_80099F88(int *d);
@@ -457,8 +457,8 @@ void func_8009A61C(Menu68 *m) {
             src->m_08.m_18[i] = d->m_11C[i];
         }
     }
-    func_8003EC6C(m, 0, func_8009A524);
-    func_8003EC6C(m, 1, func_8009A524);
+    SceneSetPadTypeKey(m, 0, func_8009A524);
+    SceneSetPadTypeKey(m, 1, func_8009A524);
 }
 
 void func_8009A740(Menu68 *m, int a, Key68 *k) {
@@ -474,8 +474,8 @@ void func_8009A764(Menu68 *m, int b) {
     } else {
         h = m->m_A80;
     }
-    func_8003EC6C(m, 0, 0);
-    func_8003EC6C(m, 1, 0);
+    SceneSetPadTypeKey(m, 0, 0);
+    SceneSetPadTypeKey(m, 1, 0);
     if (b) {
         Dst68 *d = m->m_A98;
         Src68 *src = m->m_A9C;
