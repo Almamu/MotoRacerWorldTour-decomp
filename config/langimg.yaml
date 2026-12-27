@@ -273,7 +273,7 @@ segments:
       - [0xB7544, .sdata, chunk_62] # 800C8D34
       - [0xB7554, .sdata, chunk_65] # 800C8D44
       - [0xB75A8, .sdata, chunk_67] # 800C8D98
-      - [0xB75CC, sdata, sdata_800C8DBC] # 800C8DBC
+      - [0xB75CC, .sdata, chunk_68] # 800C8DBC
       - [0xB7AC0, .sdata, chunk_68] # 800C92B0
       - [0xB7ADC, .sdata, chunk_69] # 800C92CC
       - [0xB7B40, sdata, sdata_800C9330] # 800C9330
