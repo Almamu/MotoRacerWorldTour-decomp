@@ -10,6 +10,7 @@
 #include "langimg/gamestate.h"
 #include "langimg/bike.h"
 #include "langimg/track.h"
+#include "langimg/cockpit.h"
 
 /* A bike's state, the race's bikes (docs/matching/issue-32-langimg-chunk31.md) */
 
@@ -52,7 +53,6 @@ extern int *D_800C9EF0;
 extern Ent31 *D_800C9EE0;
 extern int gGamePoints; // a table of 5
 int func_80050EBC(int k);
-void CockpitUpdate(int a, RaceEntry *b);
 void func_800505BC(Race *r);
 void func_8005108C(u8 *p, int v);
 int func_8004FFAC(int *a, int *b);
@@ -696,7 +696,7 @@ void func_800510B4(RaceEntry *b, int k) {
 
 void func_80051114(RaceEntry *b) {
     if (b->m_320) {
-        CockpitUpdate(b->m_31C, b);
+        CockpitUpdate((Cockpit *)b->m_31C, b);
     }
 }
 

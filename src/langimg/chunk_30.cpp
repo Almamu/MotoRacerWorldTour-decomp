@@ -19,6 +19,7 @@
 #include "langimg/vtable.h"
 #include "mulshift.h"
 #include "langimg/camera.h"
+#include "langimg/cockpit.h"
 
 /* The game's code built with GCC 2.91.66: the race's cameras
  * (docs/matching/issue-31-langimg-chunk30.md). */
@@ -95,8 +96,6 @@ struct Path30 {
     short m_70, m_72, m_74;
 };
 
-void CockpitAngles(SVECTOR *a, SVECTOR *b, short *c);
-
 int func_8004C9D0(CModuleMr3 *o, int i);
 int func_8004CB5C(CModuleMr3 *o, int i);
 void func_8004CD5C(CModuleMr3 *o, int i);
@@ -105,7 +104,6 @@ void func_8004D068(CModuleMr3 *o, int i);
 void func_8004D300(CModuleMr3 *o, int i);
 void func_8004D734(CModuleMr3 *o, int i);
 void func_8004E99C(CModuleMr3 *o, int i);
-void CockpitPlaceCamera(void *v, RaceEntry *b, Cam30 *c);
 // chunk_31's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
 void MatRotationSV_31_30(MATRIX *m, short *a) asm("MatRotationSV_31");
 void CameraLookAt(Cam30 *c, Vector3 *at);
@@ -196,7 +194,6 @@ struct Body29 {
     u8 m_417;
 };
 extern int *D_800CB2F4;
-void CockpitResetPose(int *a, RaceEntry *b);
 void *TrackCamAtPoint(int a, CModuleMr3 *g, int b, RaceEntry *k, void *e);
 void *TrackCamNearest(int a, CModuleMr3 *g, Vector3 *v, int n);
 void TrackCamUpdate(void *c, Ply29 *p, Body29 *m, RaceEntry *b, Vector3 *v, CModuleMr3 *g);
@@ -355,7 +352,7 @@ void func_8004C4E4(CModuleMr3 *g, int i, int c) {
         b->m_322 = 0;
         if (VIEW29(b) && *VIEW29(b) && g->m_race->m_10->m_state != 5 &&
             g->m_race->m_10->m_state != 6) {
-            CockpitResetPose(VIEW29(b), b);
+            CockpitResetPose((Cockpit *)VIEW29(b), b);
             break;
         }
         p->m_154 = 0;
@@ -926,7 +923,7 @@ void func_8004D560(CModuleMr3 *o, int i) {
         MATRIX r;
 
         a = m->m_70;
-        CockpitAngles(&a, &d, m->m_15A);
+        CockpitAngles((short *)&a, (short *)&d, m->m_15A);
         MatRotationV(&r, &a);
         func_8004D560_set(c, &r);
         VecCopyL30(&c->m_F8, &m->m_64);
@@ -1762,7 +1759,7 @@ void func_8004F0C4(CModuleMr3 *o, int i) {
             {
                 RaceEntry *b = Bike30At(o->m_race, o->m_470[i]);
 
-                CockpitPlaceCamera(b->m_31C, b, c);
+                CockpitPlaceCamera((Cockpit *)b->m_31C, b, (Camera *)c);
             }
             break;
         case 8:
