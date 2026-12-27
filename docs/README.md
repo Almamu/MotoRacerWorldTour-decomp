@@ -17,6 +17,7 @@ in hex. "VRAM" means the PS1 GPU's 1024x512 16-bit frame buffer.
 | [ghidra.md](ghidra.md)                 | Decompiling the game code with Ghidra (headless)     |
 | [decomp.md](decomp.md)                 | Matching decompilation: compilers, chunks, layout    |
 | [workflow.md](workflow.md)             | The per-function matching loop                       |
+| [source_files.md](source_files.md)     | The original source files: their extents, the evidence |
 | [matching_techniques.md](matching_techniques.md) | What makes code match: settings, source shapes, workarounds |
 | [libraries.md](libraries.md)           | `lib/`: code built apart (PsyQ, the sound engine)    |
 | [matching/](matching/README.md)        | Write-ups of the matching passes                     |

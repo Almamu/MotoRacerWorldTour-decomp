@@ -1,13 +1,18 @@
 #include "common.h"
+#include "match.h"
 #include "mulshift.h"
 #include "langimg/vecmath.h"
 #include "langimg/race.h"
 #include "langimg/mr3.h"
+#include "langimg/timer.h"
+#include "langimg/cobjet.h"
+#include "langimg/vtable.h"
 
-// race.h's chunk_41 globals
-int D_800CB428, D_800CB42C, D_800CB430, D_800CB434, D_800CB438, D_800CB43C, D_800CB440;
-int D_800CB444, D_800CB448, D_800CB44C, D_800CB450, D_800CB454, D_800CB458, D_800CB45C;
-int D_800CB460, D_800CB464, D_800CB468, D_800CB46C, D_800CB470, D_800CB474;
+/* The game's code built with GCC 2.91.66: a bike's model object's base class, the class
+ * CobjetMotoHumain derives from (docs/source_files.md). One original file: the old chunk_38's
+ * tail and chunk_41's head, from the constructor (0x80062E40) to this file's copy of
+ * MatRotationSV (an inline, written at the end of the file). Its data is the three tables of
+ * speeds and the class's vtable (0x800C7644-0x800C7684). */
 
 void VecShrToV(Vector3 *d, Vector3 *s, int k) __asm__("VecShrTo");
 
@@ -17,7 +22,7 @@ void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
 // vecmath.h returns the vector)
 
 /* An object on chunk_38's class (docs/matching/issue-42-langimg-chunk41.md) */
-
+/* Was chunk_41's head (docs/matching/issue-42-langimg-chunk41.md) */
 extern "C" {
 struct Kind41 {
     u8 m_00[4];
@@ -190,6 +195,351 @@ void func_800650F8(Obj41 *o, int *out, Track *t);
 void func_800642D0(Obj41 *o);
 Obj41 *func_80064340(Obj41 *o);
 int func_80065044(Obj41 *o, int i, int j, int k, int s, int max, Track *t);
+}
+
+// The class as the old chunk_38's tail declared it (Obj41 above is the same object, as the rest
+// of the file reads it)
+// A state (St41): its kind first
+struct St40 {
+    int *m_00;
+};
+
+// A bike's model object's base class (chunk_41's Obj41)
+struct Obj40 {
+    u8 m_00[4];
+    int m_04; // Cobjet's flags
+    u8 m_08[0x2C];
+    struct Shp40 *m_34;
+    u8 m_38[0x18];
+    void *m_50; // the vtable
+    int m_54;
+    s8 m_58;
+    u8 m_59;
+    u8 m_5A;
+    u8 m_5B;
+    u8 m_5C;
+    u8 m_5D;
+    u8 m_5E;
+    u8 m_5F;
+    u8 m_60;
+    u8 m_61;
+    u8 m_62[2];
+    Vector3 m_64;
+    short m_70[3];
+    u8 m_76[2];
+    Vector3 m_78;
+    Vector3 m_84;
+    u8 m_90[0xC];
+    Vector3 m_9C;
+    Vector3 m_A8;
+    Vector3 m_B4;
+    Vector3 m_C0;
+    int m_CC;
+    int m_D0;
+    int m_D4;
+    int m_D8;
+    int m_DC;
+    int m_E0;
+    int m_E4;
+    int m_E8;
+    int m_EC;
+    short m_F0;
+    short m_F2;
+    int m_F4;
+    int m_F8;
+    Vector3 m_FC;
+    int m_108;
+    int m_10C;
+    int m_110;
+    int m_114;
+    int m_118;
+    Vector3 m_11C;
+    int m_128;
+    u8 m_12C;
+    u8 m_12D;
+    short m_12E;
+    short m_130;
+    short m_132;
+    int m_134;
+    Vector3 m_138;
+    int m_144;
+    u8 m_148;
+    u8 m_149;
+    u8 m_14A;
+    u8 m_14B;
+    u8 m_14C;
+    u8 m_14D;
+    u8 m_14E;
+    u8 m_14F;
+    u8 m_150;
+    u8 m_151[3];
+    int m_154;
+    u8 m_158;
+    u8 m_159;
+    short m_15A;
+    int m_15C;
+    int m_160;
+    Vector3 m_164;
+    int m_170;
+    Vector3 m_174;
+    Vector3 m_180;
+    Vector3 m_18C;
+    int m_198;
+    Vector3 m_19C;
+    Vector3 m_1A8;
+    u8 m_1B4[0x40];
+    int m_1F4; // its segment
+    int m_1F8; // its point in it
+    u8 m_1FC[0x24];
+    St40 *m_220;
+    St40 *m_224;
+    St40 *m_228;
+    St40 *m_22C;
+    St40 *m_230;
+    u8 m_234[0x2F6];
+    u8 m_52A;
+};
+
+extern short D_800C7644; // three tables of speeds, by kind
+extern short D_800C7650;
+extern short D_800C765C;
+extern int D_800C766C; // the vtable
+
+extern Cobjet *CobjetCtor40(Cobjet *o) asm("__6Cobjet");
+extern void CobjetDtor40(Cobjet *o, int f) asm("_._6Cobjet");
+
+extern "C" {
+// bike.h declares these on CobjetMotoHumain (the constructor as void), the rest of the file on
+// Obj41: the definitions under second names
+Obj40 *func_80062E40_40(Obj40 *o) __asm__("func_80062E40");
+void func_80062EEC_40(Obj40 *o, int f) __asm__("func_80062EEC");
+int func_80063A30_40(Obj40 *o) __asm__("func_80063A30");
+void func_8001A63C(struct CollPos *p, int flags); // collision.h's
+void func_80062FB4(Obj40 *o);
+void func_800630D8(Obj40 *o);
+void func_800631A4(Obj40 *o);
+void func_80063250(Obj40 *o);
+void func_80063398(Obj40 *o);
+}
+
+static inline void VecSet40(Vector3 *v, int x, int y, int z) {
+    v->vx = x;
+    v->vy = y;
+    v->vz = z;
+}
+
+static inline void VecZero40(Vector3 *v) {
+    v->vz = 0;
+    v->vy = 0;
+    v->vx = 0;
+}
+
+static inline void SVecZero40(short *v) {
+    v[2] = 0;
+    v[1] = 0;
+    v[0] = 0;
+}
+
+static inline void VecCopyL40(Vector3 *d, Vector3 *s) {
+    int x = s->vx;
+    int y = s->vy;
+    int z = s->vz;
+
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
+}
+
+/* The constructor. */
+Obj40 *func_80062E40_40(Obj40 *o) {
+    CobjetCtor40((Cobjet *)o);
+    o->m_50 = &D_800C766C;
+    o->m_5A = 1;
+    o->m_118 = 0x1E000;
+    o->m_59 = 0;
+    o->m_54 = 0;
+    o->m_F0 = 0;
+    o->m_F2 = 0;
+    o->m_108 = 0;
+    o->m_230 = 0;
+    o->m_22C = 0;
+    o->m_228 = 0;
+    o->m_224 = 0;
+    o->m_220 = 0;
+    o->m_15A = 0;
+    o->m_04 |= 0x1000000;
+    VecZero40(&o->m_64);
+    SVecZero40(o->m_70);
+    func_80062FB4(o);
+    return o;
+}
+
+/* The destructor: the five states freed. */
+void func_80062EEC_40(Obj40 *o, int f) {
+    o->m_50 = &D_800C766C;
+    if (o->m_220) {
+        func_8001A63C((CollPos *)o->m_220, 3);
+        o->m_220 = 0;
+    }
+    if (o->m_224) {
+        func_8001A63C((CollPos *)o->m_224, 3);
+        o->m_224 = 0;
+    }
+    if (o->m_228) {
+        func_8001A63C((CollPos *)o->m_228, 3);
+        o->m_228 = 0;
+    }
+    if (o->m_22C) {
+        func_8001A63C((CollPos *)o->m_22C, 3);
+        o->m_22C = 0;
+    }
+    if (o->m_230) {
+        func_8001A63C((CollPos *)o->m_230, 3);
+        o->m_230 = 0;
+    }
+    CobjetDtor40((Cobjet *)o, f);
+}
+
+/* Everything moving reset. */
+void func_80062FB4(Obj40 *o) {
+    o->m_E8 = 10000;
+    o->m_108 = 0;
+    o->m_EC = 10000;
+    o->m_F0 = 0;
+    VecZero40(&o->m_78);
+    VecZero40(&o->m_9C);
+    VecZero40(&o->m_B4);
+    VecSet40(&o->m_FC, 0, 0x1000, 0);
+    VecSet40(&o->m_138, 0, 0x1000, 0);
+    o->m_158 = 3;
+    o->m_160 = 0;
+    o->m_15C = 0;
+    o->m_154 = 0;
+    o->m_14F = 0;
+    o->m_144 = 0;
+    o->m_14D = 0;
+    o->m_14E = 0;
+    VecZero40(&o->m_164);
+    VecZero40(&o->m_174);
+    VecZero40(&o->m_180);
+    VecZero40(&o->m_18C);
+    VecZero40(&o->m_19C);
+    VecZero40(&o->m_1A8);
+    o->m_198 = 0;
+    o->m_170 = 0;
+    o->m_61 = 0;
+    func_800630D8(o);
+    RacePosInit((RacePos *)o->m_1B4);
+}
+
+void func_800630D8(Obj40 *o) {
+    o->m_F2 = 0;
+    o->m_D4 = 0;
+    o->m_D8 = 0;
+    o->m_DC = 0;
+    o->m_E0 = 0;
+    o->m_E4 = 0;
+    o->m_10C = 0;
+    o->m_110 = 0;
+    VecZero40(&o->m_11C);
+    // A workaround (the permuter's): with o stepped and back, the vector's address takes $v0 and
+    // the first 0x199 is loaded after its stores, as in the original; without it GCC loads the
+    // constant first and the address goes to $v1 (13 off).
+    o++;
+    o--;
+    o->m_12E = 0x199;
+    o->m_130 = o->m_134 = 0x199;
+    o->m_158 = 3;
+    o->m_128 = 0;
+    o->m_F4 = 0;
+    o->m_14F = 0;
+    o->m_12C = 0;
+    o->m_154 = 0;
+    o->m_CC = 0;
+    o->m_D0 = 0;
+    o->m_F8 = 0;
+    o->m_149 = 0;
+    o->m_148 = 0;
+    o->m_14A = 1;
+    o->m_14C = 0;
+    VecZero40(&o->m_84);
+    func_800631A4(o);
+    o->m_60 = o->m_5F;
+    o->m_5C = 0;
+    o->m_5D = 0;
+    o->m_5E = 0;
+    o->m_5F = 0;
+}
+
+/* The current values kept as the last ones. */
+void func_800631A4(Obj40 *o) {
+    VecCopyL40(&o->m_A8, &o->m_9C);
+    VecCopyL40(&o->m_C0, &o->m_B4);
+    o->m_114 = o->m_110;
+    o->m_12D = o->m_12C;
+    o->m_14B = o->m_14A;
+    o->m_159 = o->m_158;
+    if (o->m_230 && o->m_230->m_00) {
+        o->m_150 = func_80063A30_40(o);
+    } else {
+        o->m_150 = 0;
+    }
+}
+
+void func_80063250(Obj40 *o) {
+    int v;
+    int i;
+    short *t;
+    int s;
+
+    o->m_F4 = (o->m_110 - o->m_114) / gTimerFrameMs;
+    if (o->m_110 <= o->m_114) {
+        o->m_14A = 1;
+        o->m_149 = 0;
+        o->m_148 = 0;
+    } else {
+        o->m_14A = 0;
+        o->m_149 = 1;
+        o->m_148 = 1;
+    }
+    v = o->m_110 / (o->m_118 / 4096);
+    if (v >= 0x1000) {
+        v = 0xFFF;
+    }
+    i = 1;
+    if (o->m_58 == 0) {
+        t = &D_800C7644;
+    } else if (o->m_58 == 1) {
+        t = &D_800C7650;
+    } else {
+        t = &D_800C765C;
+    }
+    while (*t < v) {
+        t++;
+        i++;
+    }
+    o->m_12C = i;
+    s = v * *t / 4096;
+    o->m_130 = s;
+    o->m_132 = o->m_130 = o->m_12E + (0x1000 - o->m_12E) * o->m_130 / 4096;
+}
+
+// VecShrTo returns its destination, but this caller was built against a void declaration
+// (with the pointer return, the last copy's $v0 and $v1 swap)
+void VecShrToV(Vector3 *d, Vector3 *s, int k) __asm__("VecShrTo");
+
+/* 0x84 = ((0x64 - 0x78) * (gTimerFrameRate >> 6)) >> 6, per component. */
+void func_80063398(Obj40 *o) {
+    Vector3 c;
+    Vector3 b;
+    Vector3 a;
+    Vector3 *pa = &a;
+    Vector3 *pb = &b;
+
+    VecSubTo(pa, (Vector3 *)&o->m_64, (Vector3 *)&o->m_78);
+    VecMulTo(pb, pa, gTimerFrameRate >> 6);
+    VecShrToV(&c, pb, 6);
+    VecCopyL40(&o->m_84, &c);
 }
 
 int func_80063428(Obj41 *o) {
@@ -664,456 +1014,13 @@ void MatRotationSV_41(void *o, short *v) {
     MatRotation(o, v[0], v[1], v[2]);
 }
 
-/* The constructor: the base's, the vtable, eight elements with empty constructors, its fields. */
-Obj41 *func_80064340(Obj41 *o) {
-    int *v;
-    short *w;
-    u8 *q;
-    int j;
-
-    func_80062E40(o);
-    o->m_50 = &D_800C7684;
-    q = (u8 *)o;
-    j = 7;
-    do {
-        q += 4;
-    } while (--j != -1);
-    v = o->m_64;
-    w = o->m_70;
-    o->m_59 = 0;
-    o->m_5A = 0;
-    v[0] = 0;
-    v[1] = 0;
-    v[2] = 0;
-    w[0] = 0;
-    w[1] = 0;
-    w[2] = 0;
-    func_800643E4(o);
-    D_800CB44C = 0;
-    return o;
-}
-
-void func_800643BC(Obj41 *o, int f) {
-    o->m_50 = &D_800C7684;
-    func_80062EEC(o, f);
-}
-
-static inline void SetSVec41(SVec41 *v, int x, int y, int z) {
-    v->x = x;
-    v->y = y;
-    v->z = z;
-}
-
-static inline void SetVec41(Vector3 *v, int x, int y, int z) {
-    v->vx = x;
-    v->vy = y;
-    v->vz = z;
-}
-
-// A matrix's translation set, all three loads first
-static inline void SetTrans41(MATRIX *m, Vector3 *v) {
-    int x = v->vx;
-    int y = v->vy;
-    int z = v->vz;
-
-    m->t[0] = x;
-    m->t[1] = y;
-    m->t[2] = z;
-}
-
-// A rotation matrix from three angles, its translation cleared
-static inline void Rot41(MATRIX *m, SVec41 *a, int x, int y, int z) {
-    SetSVec41(a, x, y, z);
-    MatRotationSV_44(m, a);
-    m->t[2] = 0;
-    m->t[1] = 0;
-    m->t[0] = 0;
-}
-
-// A matrix's translation
-static inline Vector3 *MatTrans41(MATRIX *m) {
-    return (Vector3 *)m->t;
-}
-
-static inline void Angles41(Obj41 *o) {
-    MATRIX m1;
-    MATRIX m2;
-    MATRIX m3;
-    SVec41 a;
-    MATRIX m4;
-    SVec41 b;
-    MATRIX m5;
-    SVec41 c;
-    short *p = o->m_70;
-
-    o->m_298 = p[0];
-    o->m_29C = p[1];
-    o->m_2A0 = p[2];
-    Rot41(&m3, &a, 0, o->m_29C, 0);
-    Rot41(&m4, &b, -o->m_298, 0, 0);
-    MatMul(&m3, &m4, &m2);
-    VecRotateGte((Vector3 *)m4.t, (Vector3 *)m2.t);
-    VecAdd(MatTrans41(&m2), (Vector3 *)m3.t);
-    Rot41(&m5, &c, 0, 0, -o->m_2A0);
-    MatMul(&m2, &m5, &m1);
-    VecRotateGte((Vector3 *)m5.t, (Vector3 *)m1.t);
-    VecAdd((Vector3 *)m1.t, MatTrans41(&m2));
-    o->m_2A4 = m1;
-}
-
-/* The matrix from the angles (y, then x, then z), the forward vector through it, the positions kept. */
-void func_800643E4(Obj41 *o) {
-    Angles41(o);
-    {
-        Vector3 out;
-        Vector3 v;
-        MATRIX *m = &o->m_2A4;
-        Vector3 *po = &out;
-
-        SetVec41(&v, 0, 0, 0x1000);
-        VecRotate(m, &v, po);
-        VecAdd(po, MatTrans41(&o->m_2A4));
-        VecCopyL41(&o->m_2FC, po);
-        VecCopyL41(&o->m_2E4, &o->m_2FC);
-        m->t[2] = 0;
-        m->t[1] = 0;
-        m->t[0] = 0;
-        SetTrans41(m, (Vector3 *)o->m_64);
-        VecCopyL41(&o->m_26C, &o->m_78);
-        VecCopyL41(&o->m_78, (Vector3 *)o->m_64);
-    }
-}
+/* The file's data (0x800C7644): the three tables of speeds, then the vtable. */
+short D_800C7644_def[6] __asm__("D_800C7644") = {0x07D7, 0x0999, 0x0B85, 0x0D47, 0x0F33, 0x1000};
+short D_800C7650_def[6] __asm__("D_800C7650") = {0x0666, 0x0999, 0x0B85, 0x0DEB, 0x1000, 0x0000};
+short D_800C765C_def[8] __asm__("D_800C765C") = {0x0666, 0x08CC, 0x0C00, 0x0EB8, 0x1000, 0, 0, 0};
 
 extern "C" {
-void func_80062FB4(Obj41 *o);
-void func_800671EC(Obj41 *o);
-int CollPosMove(St41 *s, Vector3 *v);
-int CollFaceHeight(Kind41 *k, Vector3 *v, int a);
-void func_80064608(Obj41 *o, CModuleMr3 *g);
-}
-
-static inline void VecZero41(Vector3 *v) {
-    v->vx = 0;
-    v->vy = 0;
-    v->vz = 0;
-}
-
-// Zeroed last field first
-static inline void VecZeroR41(Vector3 *v) {
-    v->vx = v->vy = v->vz = 0;
-}
-
-static inline void Ident41(MATRIX *m) {
-    m->m[0][0] = 0x1000;
-    m->t[0] = 0;
-    m->m[0][2] = 0;
-    m->m[0][1] = 0;
-    m->m[1][1] = 0x1000;
-    m->t[1] = 0;
-    m->m[1][2] = 0;
-    m->m[1][0] = 0;
-    m->m[2][2] = 0x1000;
-    m->t[2] = 0;
-    m->m[2][1] = 0;
-    m->m[2][0] = 0;
-}
-
-/* The model's reset: its motion state (chunk_42's func_800672F0's stores and more), its state on
- * the floor, its lane from the race's kind and its index. The -1 for 0x400 is stored last before
- * the matrices (the original sets it in $v1 above the stores through 0x318's address), and
- * CollPosMove returns an int (0x220's reload after it in $v1). */
-void func_80064608(Obj41 *o, CModuleMr3 *g) {
-    MATRIX *m;
-
-    func_80062FB4(o);
-    func_800671EC(o);
-    o->m_44C = 0;
-    o->m_444 = 0;
-    o->m_448 = 0;
-    o->m_440 = 0x1000;
-    o->m_454 = 0;
-    o->m_458 = 0;
-    o->m_278 = 0;
-    VecCopyL41(&o->m_78, (Vector3 *)o->m_64);
-    VecCopyL41(&o->m_26C, &o->m_78);
-    o->m_2A0 = 0;
-    o->m_29C = 0;
-    o->m_298 = 0;
-    VecZero41(&o->m_27C);
-    VecZero41(&o->m_30C);
-    VecZero41(&o->m_318);
-    m = &o->m_2A4;
-    o->m_338 = 0;
-    o->m_344 = 0;
-    o->m_348 = 0;
-    o->m_354 = 0;
-    o->m_350 = 0;
-    o->m_34C = 0;
-    o->m_358 = 0;
-    o->m_35C = 0;
-    o->m_35E = 0;
-    o->m_294 = 0;
-    o->m_28C = 0;
-    o->m_370 = 0;
-    o->m_3F4 = 0;
-    o->m_3F8 = 0;
-    o->m_3FC = 0;
-    o->m_400 = -1;
-    Ident41(m);
-    m->t[0] = m->t[1] = m->t[2] = 0;
-    VecZeroR41(&o->m_2E4);
-    VecZeroR41(&o->m_2F0);
-    VecZeroR41(&o->m_2FC);
-    o->m_324 = 0;
-    VecZeroR41(&o->m_328);
-    o->m_340 = 0;
-    o->m_33C = 0;
-    o->m_374 = 0;
-    o->m_410 = 0;
-    SetV41(&o->m_404, 0xCDCDCDCD, 0xCDCDCDCD, 0xCDCDCDCD);
-    o->m_420 = 0;
-    o->m_424 = 0;
-    Ident41(&o->m_2C4);
-    D_800CB42C = 0;
-    o->m_428 = 0;
-    o->m_36C = 0;
-    o->m_37C = 0;
-    o->m_380 = 0;
-    o->m_42C = 0;
-    o->m_434 = 0;
-    o->m_438 = o->m_478 * 1000;
-    o->m_43C = o->m_47C * 1000;
-    o->m_308 = 0;
-    if (o->m_220) {
-        Vector3 p;
-
-        o->m_220->m_00 = 0;
-        o->m_220->m_04 = 0;
-        VecCopyL41(&o->m_220->m_08, (Vector3 *)o->m_64);
-        p = *(Vector3 *)o->m_64;
-        CollPosMove(o->m_220, &p);
-        if (o->m_220->m_00) {
-            o->m_64[1] = CollFaceHeight(o->m_220->m_00, &p, 0);
-        }
-    }
-    o->m_490 = 6;
-    o->m_384 = 1;
-    if (g->m_3EC->m_14 && o->m_54) {
-        if (o->m_3F0 == 3 || o->m_3F0 == 7 || o->m_3F0 == 8) {
-            switch (g->m_3EC->m_14) {
-            case 1:
-                o->m_210 = 0;
-                break;
-            case 2:
-                if (o->m_450 == 0 || o->m_450 == 2) {
-                    o->m_210 = 1;
-                } else {
-                    o->m_210 = 0;
-                }
-                break;
-            default:
-                o->m_210 = (o->m_54->m_08 + 1) % g->m_3EC->m_14;
-                break;
-            }
-        } else {
-            switch (g->m_3EC->m_14) {
-            case 1:
-                o->m_210 = 0;
-                break;
-            case 2:
-                if (o->m_450 == 1 || o->m_450 == 2) {
-                    o->m_210 = 0;
-                } else {
-                    o->m_210 = 1;
-                }
-                break;
-            case 4:
-                switch (o->m_450) {
-                case 0:
-                    o->m_210 = 2;
-                    break;
-                case 1:
-                    o->m_210 = 0;
-                    break;
-                case 2:
-                    o->m_210 = 1;
-                    break;
-                case 3:
-                    o->m_210 = 3;
-                    break;
-                }
-                break;
-            default:
-                o->m_210 = o->m_54->m_08 % g->m_3EC->m_14;
-                break;
-            }
-        }
-    }
-    VecZero41(&o->m_164);
-    o->m_170 = 0;
-    o->m_498 = 0;
-    o->m_494 = 0;
-    {
-        int k = MODE41(o->m_54)->m_3EC;
-
-        if (k > 0) {
-            if (k < 5) {
-                o->m_58 = 1;
-            } else if (k < 7) {
-                o->m_58 = 0;
-            }
-        }
-    }
-}
-
-void func_80064AA0(Obj41 *o, CModuleMr3 *g, RaceEntry *b, int k) {
-    int f, h, top;
-    int v;
-
-    if (MODE41(b)->m_3EC == 5) {
-        o->m_334 = 700;
-    } else {
-        o->m_334 = 350;
-    }
-    switch (D_800D5F30) {
-    case 0:
-        f = g->m_3EC->m_174[0] + D_800D5F4C;
-        break;
-    case 1:
-        f = g->m_3EC->m_174[1] + D_800D5F4C;
-        break;
-    default:
-        f = g->m_3EC->m_174[2] + D_800D5F4C;
-        break;
-    }
-    if (f < 0x199) {
-        f = 0x199;
-    }
-    h = 0x2000 - f;
-    o->m_45C = MULSHIFT(((Mot41 *)g->m_390)[k].m_0C, f, 12);
-    o->m_460 = ((Mot41 *)g->m_390)[k].m_10;
-    o->m_470 = MULSHIFT(((Mot41 *)g->m_390)[k].m_14, f, 12);
-    o->m_46C = MULSHIFT(((Mot41 *)g->m_390)[k].m_08, f, 12);
-    top = MULSHIFT(((Mot41 *)g->m_390)[k].m_00, f, 12);
-    o->m_464 = top;
-    o->m_468 = ((Mot41 *)g->m_390)[k].m_04;
-    o->m_474 = ((Mot41 *)g->m_390)[k].m_18;
-    o->m_478 = MULSHIFT(((Mot41 *)g->m_390)[k].m_1C, h, 12);
-    o->m_47C = MULSHIFT(((Mot41 *)g->m_390)[k].m_20, h, 12);
-    o->m_480 = MULSHIFT(((Mot41 *)g->m_390)[k].m_24, f, 12);
-    o->m_484 = MULSHIFT(((Mot41 *)g->m_390)[k].m_28, f, 12);
-    o->m_488 = MULSHIFT(((Mot41 *)g->m_390)[k].m_2C, f, 12);
-    o->m_48C = ((Mot41 *)g->m_390)[k].m_30;
-    o->m_118 = top;
-    D_800CB450 = MULSHIFT(g->m_3EC->m_138, f, 12);
-    D_800CB474 = MULSHIFT(g->m_3EC->m_13C, f, 12);
-    D_800CB468 = g->m_3EC->m_groupCount;
-    D_800CB430 = g->m_3EC->m_140;
-    D_800CB438 = g->m_3EC->m_144;
-    D_800CB45C = g->m_3EC->m_148;
-    D_800CB460 = g->m_3EC->m_14C;
-    D_800CB458 = MULSHIFT(g->m_3EC->m_150, h, 12);
-    D_800CB448 = MULSHIFT(g->m_3EC->m_154, f, 12);
-    D_800CB454 = g->m_3EC->m_158;
-    D_800CB428 = g->m_3EC->m_15C;
-    D_800CB43C = g->m_3EC->m_160;
-    D_800CB434 = g->m_3EC->m_164;
-    D_800CB444 = MULSHIFT(g->m_3EC->m_168, f, 12);
-    D_800CB440 = MULSHIFT(g->m_3EC->m_16C, f, 12);
-    D_800CB464 = MULSHIFT(g->m_3EC->m_170, f, 12);
-    switch (MODE41(o->m_54)->m_3EC) {
-    case 1:
-        D_800CB46C = 1500;
-        D_800CB470 = 800;
-        D_800CB44C = 1;
-        break;
-    case 2:
-        D_800CB46C = 1500;
-        D_800CB470 = 800;
-        D_800CB44C = 1;
-        break;
-    case 3:
-        D_800CB46C = 1500;
-        D_800CB470 = 800;
-        D_800CB44C = 1;
-        break;
-    case 4:
-        D_800CB46C = 1500;
-        D_800CB470 = 800;
-        D_800CB44C = 1;
-        break;
-    case 5:
-        D_800CB46C = 1500;
-        D_800CB470 = 800;
-        D_800CB44C = 0;
-        break;
-    case 6:
-        D_800CB46C = 1500;
-        D_800CB470 = 800;
-        D_800CB44C = 0;
-        break;
-    }
-    {
-        int r = g->m_race->m_10->m_state;
-
-        o->m_450 = k;
-        o->m_3F0 = r;
-    }
-}
-
-int func_80065044(Obj41 *o, int i, int j, int k, int s, int max, Track *t) {
-    int v = ((TrackLine *)((j << 5) + (u8 *)t->m_lists[i].m_lines[k]))->m_0E << 11;
-    int b = o->m_468;
-    int r;
-
-    if (b < v) {
-        v = (s * ((v - b) >> 2) >> 10) + b;
-    }
-    r = v;
-    if (o->m_3F0 == 7) {
-        r <<= 1;
-    }
-    if (o->m_494 & 1) {
-        r >>= 1;
-    }
-    if (max < r) {
-        r = max;
-    }
-    return r;
-}
-
-// A point of a section moved sideways to its lane
-static inline void LanePt41(TrackGateList *r, int i, int k, Vector3 *out, Vector3 *d) {
-    VecCopyL41(out, &r->m_gates[i].m_pos);
-    d->vx = gSinCosTable[(r->m_gates[i].m_heading - 0x400) & 0xFFF][1];
-    d->vy = 0;
-    d->vz = gSinCosTable[(r->m_gates[i].m_heading - 0x400) & 0xFFF][0];
-    VecMul(d, r->m_lines[k][i].m_offset << 9);
-    VecShr(d, 12);
-    VecAdd(out, d);
-}
-
-/* Two sections' lane points and their height difference over the distance. */
-void func_800650F8(Obj41 *o, int *out, Track *t) {
-    if (out) {
-        int i = o->m_1F8;
-        int h0 = t->m_lists[o->m_1F4].m_lines[o->m_210][i].m_0E << 11;
-        int h1 = t->m_lists[o->m_1FC].m_lines[o->m_210][o->m_200].m_0E << 11;
-        Vector3 p, q, d;
-        int k;
-
-        if (h0 == h1) {
-            *out = 0;
-            return;
-        }
-        LanePt41(&t->m_lists[o->m_1F4], i, o->m_210, &p, &d);
-        LanePt41(&t->m_lists[o->m_1FC], o->m_200, o->m_210, &q, &d);
-        k = (h1 - h0) * ((h0 + h1) >> 1);
-        VecSubTo(&d, &q, &p);
-        k /= VecLength(&d);
-        *out = k;
-        if (D_800CB448 < k) {
-            *out = D_800CB448;
-        }
-    }
+// clang-format off
+VtEntry D_800C766C_def[3] __asm__("D_800C766C") = {VT_NONE, VT_FUNC(func_80062EEC), VT_FUNC(func_8006347C)};
+// clang-format on
 }

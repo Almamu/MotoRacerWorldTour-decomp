@@ -338,7 +338,7 @@ void TrackRankGroups(Track *t);
 void TrackSeek(Track *t, int from, int to, Vector3 *pos, Vector3 *dir, int *sec, int *pt, int lane);
 // The point between gate pt and the next at frac, offset by the racing line
 void TrackLinePos(Track *t, Vector3 *out, int sec, int pt, int lane, int frac, Vector3 *dir);
-// chunk_41's globals (uninitialized, its .sbss in this order: docs/data_map.md ".bss")
+// chunk_42's globals (the old chunk_41's) (uninitialized, its .sbss in this order: docs/data_map.md ".bss")
 extern int D_800CB428, D_800CB42C, D_800CB430, D_800CB434, D_800CB438, D_800CB43C, D_800CB440;
 extern int D_800CB444, D_800CB448, D_800CB44C, D_800CB450, D_800CB454, D_800CB458, D_800CB45C;
 extern int D_800CB460, D_800CB464, D_800CB468, D_800CB46C, D_800CB470, D_800CB474;

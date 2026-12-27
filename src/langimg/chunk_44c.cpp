@@ -10,6 +10,7 @@
 #include "langimg/bike.h"
 #include "langimg/hud.h"
 #include "langimg/rumble.h"
+#include "langimg/vtable.h"
 
 /* (docs/matching/issue-45-langimg-chunk44.md) */
 
@@ -759,4 +760,39 @@ void HudFeedSlotIn(HudFeed *x, HudFeedSlot *r, int a) {
         r->m_item->m_life = r->m_life;
         r->m_state = 2;
     }
+}
+
+/* The file's data: the items' vtables (0x800C769C-0x800C7764), written at its end. */
+extern "C" {
+VtEntry gHudSpriteVtable_def[8] __asm__("gHudSpriteVtable") = {
+    VT_NONE,
+    VT_FUNC(HudSpriteReset),
+    VT_FUNC(HudItemUpdate),
+    VT_FUNC(HudSpriteDraw),
+    VT_FUNC(HudItemAdded),
+    VT_FUNC(HudItemRelease),
+    VT_FUNC(HudSpriteIsUsed),
+    VT_FUNC(HudItemPlace),
+};
+VtEntry gHudTextVtable_def[9] __asm__("gHudTextVtable") = {
+    VT_NONE,
+    VT_FUNC(HudTextReset),
+    VT_FUNC(HudItemUpdate),
+    VT_FUNC(HudTextDraw),
+    VT_FUNC(HudItemAdded),
+    VT_FUNC(HudTextRelease),
+    VT_FUNC(HudTextIsUsed),
+    VT_FUNC(HudItemPlace),
+    VT_FUNC(HudTextDrawAt),
+};
+VtEntry gHudItemVtable_def[8] __asm__("gHudItemVtable") = {
+    VT_NONE,
+    VT_FUNC(HudItemReset),
+    VT_FUNC(HudItemUpdate),
+    VT_FUNC(HudItemDraw),
+    VT_FUNC(HudItemAdded),
+    VT_FUNC(HudItemRelease),
+    VT_FUNC(HudItemIsUsed),
+    VT_FUNC(HudItemPlace),
+};
 }
