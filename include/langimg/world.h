@@ -12,7 +12,7 @@ extern "C" {
 
 // A cell of the grid (12 bytes): its objects and its sector
 struct WorldCell {
-    u8 m_00[4];
+    short m_x, m_z;   // its place on the grid (x, z)
     void **m_objects; // the Cobjets in it
     u16 m_count;      // how many (bit 15: visited, at run time)
     short m_sector;   // its sector, or -1
@@ -46,10 +46,20 @@ struct WorldMesh {
     void *m_28; // its faces and textures (chunk_65's Set65)
 };
 
+// A row of the grid (World::m_rows'): its runs of cells (filled when
+// positive, empty when negative), how many, and its first cell's index
+struct WorldRow {
+    u8 m_00;
+    u8 m_n;
+    u8 m_02[4];
+    u16 m_base;
+    s8 *m_runs;
+};
+
 struct World {
     u8 m_00[4];
-    void **m_rows; // 0x04: the grid's rows
-    int m_width;   // its width, in cells
+    WorldRow **m_rows; // 0x04: the grid's rows, by z (0: no cells in it)
+    int m_width;       // its width, in cells
     u8 m_0C[4];
     int m_height; // 0x10: its height
     int m_cellCount;

@@ -20,12 +20,14 @@ struct Frustum {
     int m_08;
     int m_0C;
     u8 m_10[0xC];
-    int m_1C;
-    int m_20;
-    int m_24;
-    int m_28; // 0x28: counts FrustumScanSpan adds to
-    int m_2C;
-    int m_30;
+    int m_rows;      // the ground's rows (world.h's World::m_rows)
+    int m_gridWidth; // the ground's cells across (x)
+    int m_gridDepth; // and along (z)
+    // 0x28: where FrustumScanSpan lists the cells it covers (the caller's visible lists,
+    // world.h's m_visA-m_visC): the first two triangles' in A, the others' in B
+    int m_listA;
+    int m_listB;
+    int m_listC;
     // 0x34: the three planes' normals in its own frame (the two sides at the field of view,
     // and between them the eye's plane, facing back), which FrustumTransform turns into m_normals
     Vector3 m_planeNormal0;
@@ -56,7 +58,7 @@ struct Frustum {
     int m_eyeHalfWidth; // 0x164: its half-width at the eye (FrustumSetup)
     int m_farMax;
     int m_baseFarHalfWidth; // 0x16C: m_farHalfWidth as FrustumSetup set it
-    int m_170;
+    int m_distScale; // tan(m_halfFov) / tan(m_baseHalfFov) * m_farMax / m_far (8 fraction bits)
     int m_baseHalfFov;
     int m_baseNear; // 0x178: the near distance at m_farMax (FrustumSetup), scaled with m_far
     int m_17C;
@@ -72,8 +74,8 @@ struct Sphere {
 // The frustum's file's .sbss (chunk_03), in this order (gFrustum aligned to 8)
 extern int gFrustumRefs; // FrustumStaticInit's users
 extern Frustum gFrustum; // the world's
-// gFrustum's m_15C, m_far, m_168 and m_baseHalfFov, as other chunks read them
-extern int gFrustumFar, D_800CA940, D_800CA948, D_800CA94C;
+// gFrustum's m_far, m_farMax, m_distScale and m_baseHalfFov, as other chunks read them
+extern int gFrustumFar, gFrustumFarMax, gFrustumDistScale, gFrustumBaseHalfFov;
 // gFrustum declared small (an int), so its address is one la
 extern int gFrustumSmall asm("gFrustum");
 

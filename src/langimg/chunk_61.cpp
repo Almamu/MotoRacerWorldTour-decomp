@@ -19,7 +19,7 @@ extern int gTrackCamLinearX, gTrackCamLinearY, gTrackCamLinearZ;
 extern int gTrackCamStartX, gTrackCamStartY, gTrackCamStartZ;
 extern int gTrackCamEyeX, gTrackCamEyeY, gTrackCamEyeZ; // where the camera looks from
 #define VEC61(a) ((Vector3 *)&a)
-extern int D_800CA940;
+extern int gFrustumFarMax;
 
 extern "C" {
 int ratan2(long y, long x);
@@ -405,7 +405,7 @@ void TrackCamUpdate(TrackCam *o, Camera *c, void *m, RaceEntry *b, Vector3 *v, C
     }
     }
     c->m_00.t[0] = c->m_00.t[1] = c->m_00.t[2] = 0;
-    f = D_800CA940 + D_800CA940 / 2;
+    f = gFrustumFarMax + gFrustumFarMax / 2;
     FrustumSetView((Frustum *)&gFrustumSmall, f, gTrackCamLens, 0x800, 0);
     FrustumSetView(gRace->m_49C, f, gTrackCamLens, 0x800, 0);
     gTrackCamFrames++;

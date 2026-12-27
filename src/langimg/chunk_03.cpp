@@ -2365,14 +2365,14 @@ Frustum *FrustumInit(Frustum *r) {
     i = 3;
     while (i--) {
     }
-    r->m_24 = r->m_20 = -1;
+    r->m_gridDepth = r->m_gridWidth = -1;
     r->m_00 = 0;
     r->m_04 = 0;
     r->m_08 = 0;
     r->m_0C = 0;
     r->m_planes = 0;
     r->m_far = 0x64000;
-    r->m_1C = 0;
+    r->m_rows = 0;
     r->m_lens = 0;
     return r;
 }
@@ -2502,7 +2502,8 @@ void FrustumSetView(Frustum *r, int a, int b, int c, int d) {
     r->m_farHalfWidth = MULSHIFT(r->m_far, (int)gTanTable[b & 0xFFF], 12);
     r->m_midHalfWidth = MULSHIFT(f / 2, (int)gTanTable[b & 0xFFF], 12);
     r->m_14C = MULSHIFT(r->m_158 << 12, (int)gTanTable[b & 0xFFF], 12);
-    r->m_170 = (gTanTable[b & 0xFFF] << 8) / gTanTable[r->m_baseHalfFov & 0xFFF] * r->m_farMax / v;
+    r->m_distScale =
+        (gTanTable[b & 0xFFF] << 8) / gTanTable[r->m_baseHalfFov & 0xFFF] * r->m_farMax / v;
     VecSet05(&r->m_planeNormal0, -gSinCosTable[r->m_halfFov & 0xFFF][1] << 14, 0,
              -gSinCosTable[r->m_halfFov & 0xFFF][0] << 14);
     VecSet05(&r->m_planeNormal1, 0, 0, -0x4000000);
@@ -2577,9 +2578,9 @@ void FrustumSetup(Frustum *r, int n0, int n1, int a, int b, int c, int d, int e,
     if (r->m_0C) {
         r->m_04 = new int[r->m_0C];
     }
-    r->m_1C = f;
-    r->m_20 = g;
-    r->m_24 = h;
+    r->m_rows = f;
+    r->m_gridWidth = g;
+    r->m_gridDepth = h;
     FrustumClearCells(r);
     q = p = new Plane[3];
     i = 2;
@@ -2835,7 +2836,7 @@ void FrustumScanGround(Frustum *r, int a, int b, int c, int *d, int *e, int *f) 
 /* The frustum's ground triangles walked: each one's vertices turned so the
  * first is the farthest (z), cut at the frustum's last row, its two halves
  * handed to FrustumScanSpan with their edges' slopes (16.12, x per z); what
- * that adds to the frustum's counts at 0x28 to 0x30 is added (in quarters)
+ * that adds to the frustum's lists (m_listA to m_listC) is added (in quarters)
  * to *pa, *pb and *pc, and their sum returned. */
 int FrustumScanTriangles(Frustum *r, int a, int b, int c, int *pa, int *pb, int *pc, Vector3 *tris,
                          int n) {
@@ -2848,10 +2849,10 @@ int FrustumScanTriangles(Frustum *r, int a, int b, int c, int *pa, int *pb, int 
     int c0, c1, c2;
     int ret;
 
-    r->m_28 = a;
-    r->m_2C = b;
-    r->m_30 = c;
-    zmax = (r->m_24 - 1) << 12;
+    r->m_listA = a;
+    r->m_listB = b;
+    r->m_listC = c;
+    zmax = (r->m_gridDepth - 1) << 12;
     *pa = 0;
     *pb = 0;
     *pc = 0;
@@ -2876,9 +2877,9 @@ int FrustumScanTriangles(Frustum *r, int a, int b, int c, int *pa, int *pb, int 
         x2 = tris->vx;
         z2 = tris->vz;
         tris++;
-        c0 = r->m_28;
-        c1 = r->m_2C;
-        c2 = r->m_30;
+        c0 = r->m_listA;
+        c1 = r->m_listB;
+        c2 = r->m_listC;
         while (z0 < z1 || z0 < z2) {
             int tx = x0;
             int tz = z0;
@@ -3013,9 +3014,9 @@ int FrustumScanTriangles(Frustum *r, int a, int b, int c, int *pa, int *pb, int 
                 FrustumScanSpan(r, &xa, sa, &xb, sb, &s);
             }
         }
-        *pa += (r->m_28 - c0) >> 2;
-        *pb += (r->m_2C - c1) >> 2;
-        *pc += (r->m_30 - c2) >> 2;
+        *pa += (r->m_listA - c0) >> 2;
+        *pb += (r->m_listB - c1) >> 2;
+        *pc += (r->m_listC - c2) >> 2;
         ret = *pa + *pb + *pc;
         if (s.m_count) {
             s.m_count--;
@@ -3025,33 +3026,15 @@ int FrustumScanTriangles(Frustum *r, int a, int b, int c, int *pa, int *pb, int 
 }
 
 /* The walk is written with gotos in the original's block order; the
- * walk's cell index is its own int after the cursor (so r->m_30, the
+ * walk's cell index is its own int after the cursor (so r->m_listC, the
  * second half-slope and the width take 0x34 to 0x3C). */
 /* A triangle half's rows walked (FrustumScanTriangles): each row's span of
  * columns, xa to xb widened by half a slope each way and clipped to the
  * frustum's width, looked up in the row's run-length table (runs of cells,
- * gaps negative), and each cell in it not flagged yet (0x8000 at 8)
- * flagged and listed at r->m_28 (s->m_count set) or r->m_2C. xa and xb are
+ * gaps negative), and each cell in it not flagged yet (m_count's bit 15)
+ * flagged and listed at r->m_listA (s->m_count set) or r->m_listB. xa and xb are
  * stepped by their slopes a row at a time, the last step a fraction when
  * the half ends mid-row (s->m_up). */
-// A ground cell (12 bytes): its position, and a flag (0x8000) once listed
-struct Cell06 {
-    short m_x;
-    short m_z;
-    u8 m_04[4];
-    short m_flags;
-    short m_0A;
-};
-
-// A row of cells: its runs (filled when positive, empty when negative),
-// how many, and its first cell's index
-struct Row06 {
-    u8 m_00;
-    u8 m_n;
-    u8 m_02[4];
-    u16 m_base;
-    s8 *m_runs;
-};
 
 // Where a walk of a row's runs is
 struct Cursor06 {
@@ -3073,19 +3056,19 @@ void FrustumScanSpan(Frustum *r, int *pxa, int sa, int *pxb, int sb, Span06 *s) 
     int xa, xb;
     int ha, hb;
     int w;
-    Cell06 **la, **lb;
+    WorldCell **la, **lb;
     int m30;
-    Cell06 *cells;
+    WorldCell *cells;
 
     ha = sa / 2;
     xa = *pxa;
     xb = *pxb;
-    la = (Cell06 **)r->m_28;
-    lb = (Cell06 **)r->m_2C;
-    w = r->m_20 << 12;
-    cells = *(Cell06 **)(*(u8 **)((u8 *)gRace + 0xC70) + 0x24);
+    la = (WorldCell **)r->m_listA;
+    lb = (WorldCell **)r->m_listB;
+    w = r->m_gridWidth << 12;
+    cells = gRace->m_world->m_cells;
     c.m_runs = (s8 *)buf;
-    m30 = r->m_30;
+    m30 = r->m_listC;
     if (ha <= -0x2000 || ha >= 0x2000) {
         ha = 0;
     }
@@ -3122,9 +3105,9 @@ void FrustumScanSpan(Frustum *r, int *pxa, int sa, int *pxb, int sb, Span06 *s) 
                     }
                     x1 += 0x1000;
                     if (x1 >= 0) {
-                        Row06 **rp;
+                        WorldRow **rp;
                         int n;
-                        Cell06 *cell;
+                        WorldCell *cell;
 
                         if (x1 >= w) {
                             x1 = w;
@@ -3133,10 +3116,10 @@ void FrustumScanSpan(Frustum *r, int *pxa, int sa, int *pxb, int sb, Span06 *s) 
                         // its own outranks the columns' quotients' temporaries (and takes
                         // $v0); in rp it gets the original's $a1 after them, and the index
                         // is added first (addu $a1, $v0, $v1)
-                        rp = (Row06 **)(s->m_z / 4096);
+                        rp = (WorldRow **)(s->m_z / 4096);
                         x0 /= 4096;
                         x1 /= 4096;
-                        rp = (Row06 **)((int)rp * 4 + r->m_1C);
+                        rp = (WorldRow **)((int)rp * 4 + r->m_rows);
                         n = x1 - x0;
                         if (*rp != 0) {
                             // skip set first (sched keeps the copy above the constants, as
@@ -3278,7 +3261,7 @@ void FrustumScanSpan(Frustum *r, int *pxa, int sa, int *pxb, int sb, Span06 *s) 
                             p = c.m_p;
                             cnt = s->m_count;
                             while (n > 0) {
-                                short f = cell->m_flags;
+                                short f = cell->m_count;
                                 int k;
 
                                 if (!(f & 0x8000)) {
@@ -3287,7 +3270,7 @@ void FrustumScanSpan(Frustum *r, int *pxa, int sa, int *pxb, int sb, Span06 *s) 
                                     } else {
                                         *lb++ = cell;
                                     }
-                                    cell->m_flags = f | 0x8000;
+                                    cell->m_count = f | 0x8000;
                                 }
                                 if (skip2 <= 0) {
                                     if (left != 0 && run > 0) {
@@ -3352,9 +3335,9 @@ void FrustumScanSpan(Frustum *r, int *pxa, int sa, int *pxb, int sb, Span06 *s) 
             xb += sb - MULSHIFT(sb, k, 12);
         }
     }
-    r->m_28 = (int)la;
-    r->m_2C = (int)lb;
-    r->m_30 = m30;
+    r->m_listA = (int)la;
+    r->m_listB = (int)lb;
+    r->m_listC = m30;
     *pxa = xa;
     *pxb = xb;
     c.m_runs = 0;
@@ -3379,8 +3362,8 @@ void FrustumStaticInit(void) {
  * names other chunks read four of gFrustum's words by. */
 int gFrustumRefs;
 Frustum gFrustum;
-__asm__(".globl gFrustumFar, D_800CA940, D_800CA948, D_800CA94C");
+__asm__(".globl gFrustumFar, gFrustumFarMax, gFrustumDistScale, gFrustumBaseHalfFov");
 SECOND_NAME("gFrustumFar", "gFrustum + 0x15C");
-SECOND_NAME("D_800CA940", "gFrustum + 0x168");
-SECOND_NAME("D_800CA948", "gFrustum + 0x170");
-SECOND_NAME("D_800CA94C", "gFrustum + 0x174");
+SECOND_NAME("gFrustumFarMax", "gFrustum + 0x168");
+SECOND_NAME("gFrustumDistScale", "gFrustum + 0x170");
+SECOND_NAME("gFrustumBaseHalfFov", "gFrustum + 0x174");
