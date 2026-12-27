@@ -357,3 +357,7 @@ _svm_vab_used = 0x801CFBD0; // referred to by an SDK object (data)
 _svm_vab_total = 0x801CFBE8; // referred to by an SDK object (data)
 _svm_vab_count = 0x801CFC28; // referred to by an SDK object (data)
 _svm_vab_start = 0x801CFC30; // referred to by an SDK object (data)
+
+// Numbers, not addresses: the constructor count __main loads (1), and the 1s
+// in .data. Never a symbol, so splat writes them as numbers.
+D_1 = 0x1; // ignore:true

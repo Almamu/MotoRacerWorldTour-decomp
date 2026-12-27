@@ -63,3 +63,20 @@ def source_text(src):
     for m, path in reversed(module_includes(src)):
         text = text[:m.start()] + source_text(path) + text[m.end():]
     return text
+
+
+def make_var(name):
+    """A variable the Makefile sets with `NAME := ...` (lines continued with
+    a backslash), $(BUILD) as build; None if it sets none."""
+    m = re.search(rf"^{re.escape(name)}\s*:=((?:.*\\\n)*.*)$", (ROOT / "Makefile").read_text(), re.M)
+    if not m:
+        return None
+    return " ".join(m.group(1).replace("\\\n", " ").split()).replace("$(BUILD)", "build")
+
+
+def link_objects(target):
+    """The objects a target links, in link order, for a target linked without
+    a linker script (the Makefile's <target>_OBJECTS, docs/decomp.md
+    "Linking"); None for one still linked with splat's (linker/<target>.ld)."""
+    v = make_var(f"{target}_OBJECTS")
+    return v.split() if v is not None else None

@@ -593,12 +593,19 @@ def config_hash(target):
 
 
 def stamp_path(target):
+    """asm/<target>.stamp; linker/<target>.stamp for a target still linked
+    with splat's linker script."""
+    if paths.link_objects(target) is not None:
+        return ROOT / "asm" / f"{target}.stamp"
     return ROOT / "linker" / f"{target}.stamp"
 
 
 def relink(target):
     """Point the linker script at the objects of the chunks in lib/: splat
-    names every chunk's object after src/<target>/."""
+    names every chunk's object after src/<target>/. (A target linked without
+    one lists its objects in the Makefile.)"""
+    if paths.link_objects(target) is not None:
+        return
     ld = ROOT / "linker" / f"{target}.ld"
     text = ld.read_text()
     for chunk in paths.library_sources(target):
@@ -636,10 +643,27 @@ def cmd_check(args):
             if name not in names:
                 errors.append(f"config/{target}/handwritten.txt: {name} has no INCLUDE_ASM")
     for target in TARGETS:
-        ld = (ROOT / "linker" / f"{target}.ld").read_text()
+        objects = paths.link_objects(target)
+        if objects is not None:
+            # Linked without a linker script: the Makefile's list has every
+            # chunk's object, in the config's order.
+            at = [objects.index(o) if o in objects else None
+                  for o in (paths.chunk_object(target, c[0]) for c in chunks(target))]
+            for (chunk, *_), i in zip(chunks(target), at):
+                if i is None:
+                    errors.append(f"Makefile: {target}_OBJECTS doesn't link {chunk} "
+                                  f"({paths.chunk_object(target, chunk)})")
+            found = [i for i in at if i is not None]
+            if found != sorted(found):
+                errors.append(f"Makefile: {target}_OBJECTS doesn't list the chunks in "
+                              f"config/{target}.yaml's order")
+            for stale in (ROOT / "linker" / f"{target}.ld", ROOT / "linker" / target):
+                if stale.exists():
+                    errors.append(f"{stale.relative_to(ROOT)}: {target} links without it")
         for chunk, src in paths.library_sources(target).items():
             rel = src.relative_to(ROOT)
-            if f"{paths.chunk_object(target, chunk)}(" not in ld:
+            if objects is None and f"{paths.chunk_object(target, chunk)}(" not in (
+                    ROOT / "linker" / f"{target}.ld").read_text():
                 errors.append(f"linker/{target}.ld: doesn't link {rel}: run "
                               f"`tools/chunks.py relink {target}`")
             for ext in ("c", "cpp"):
@@ -649,7 +673,7 @@ def cmd_check(args):
     for target in TARGETS:
         st = stamp_path(target)
         if not st.exists() or st.read_text().strip() != config_hash(target):
-            errors.append(f"linker/{target}.stamp: config/{target}.yaml or its symbol_addrs.txt "
+            errors.append(f"{st.relative_to(ROOT)}: config/{target}.yaml or its symbol_addrs.txt "
                           "changed since the last split: run `make split` with the game in "
                           "extracted/ and commit asm/ and linker/")
     # Paths into one machine's checkout (a tool run with an absolute path

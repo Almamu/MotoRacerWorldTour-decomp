@@ -9,9 +9,9 @@ A PsyQ library chunk (lib/psyq/<target>/lib_NN.c) is INCLUDE_ASMs, and
 the asm (Sony's GNU one: its as filled the delay slots itself, and can't
 assemble splat's asm), each to its own object (the Makefile's module rule,
 build/<target>/<module path>.o). This compiles the asm between them with
-PIPELINE (the chunk's own command, with {in}, {out} and {dep} for the
-source, the object and the dependency file) and joins it all in order with
-`LD -r`, so the chunk is still one object, as the linker script has it.
+PIPELINE (the chunk's own command, with {in}, {out}, {dep} and {asdep} for
+the source, the object and the dependency files of cpp and as) and joins it
+all in order with `LD -r`, so the chunk is still one object.
 """
 import subprocess
 import sys
@@ -37,31 +37,30 @@ def main():
         if "INCLUDE_" in body:
             part = work / f"part{i}.c"
             part.write_text(head + body)
-            o, d = work / f"part{i}.o", work / f"part{i}.d"
-            cmd = pipeline.format(**{"in": part, "out": o, "dep": d})
+            o, d, a = work / f"part{i}.o", work / f"part{i}.d", work / f"part{i}.as"
+            cmd = pipeline.format(**{"in": part, "out": o, "dep": d, "asdep": a})
             subprocess.run(["bash", "-o", "pipefail", "-c", cmd], check=True)
             pieces.append(o)
-            if d.exists():
-                deps.add(d)
+            deps |= {p for p in (d, a) if p.exists()}
         if m:
             pieces.append(Path("build") / target / mod.relative_to(paths.ROOT).with_suffix(".o"))
             pos = m.end()
-    script = work / "join.ld"
-    rule = lambda secs: " ".join(f"{p}({' '.join(secs)})" for p in pieces)
-    script.write_text("SECTIONS\n{\n"
-                      f"    .text 0 : {{ {rule(['.text'])} }}\n"
-                      f"    .rodata 0 : {{ {rule(['.rodata', '.rdata'])} }}\n"
-                      f"    .data 0 : {{ {rule(['.data'])} }}\n"
-                      f"    .bss 0 : {{ {rule(['.bss'])} }}\n"
-                      "    /DISCARD/ : { *(.mdebug) *(.comment) }\n}\n")
-    subprocess.run([ld, "-r", "-EL", "-T", str(script), "-o", str(out)] + [str(p) for p in pieces],
-                   check=True)
+    # ld -r with its own script joins each section of the pieces in order
+    # (the modules' .rdata is .rodata already, .mdebug gone: the Makefile's
+    # module rule).
+    subprocess.run([ld, "-r", "-EL", "-o", str(out)] + [str(p) for p in pieces], check=True)
     # One dependency file for the chunk: its parts' (headers, the asm
-    # they include) and its source's, under the chunk's object.
-    lines = [f"{out}: {src}"]
+    # they include) and its source's, under the chunk's object, and an empty
+    # rule for each .s (so that one deleted, its function decompiled, isn't
+    # an error).
+    files = []
     for d in sorted(deps):
-        lines.append(d.read_text().split(":", 1)[1].strip())
-    out.with_suffix(".d").write_text(" \\\n ".join(lines) + "\n")
+        for f in d.read_text().split(":", 1)[1].replace("\\\n", " ").split():
+            if f not in files:
+                files.append(f)
+    text = " \\\n ".join([f"{out}: {src}"] + files) + "\n"
+    text += "".join(f"{f}:\n" for f in files if f.endswith(".s"))
+    out.with_suffix(".d").write_text(text)
 
 
 if __name__ == "__main__":
