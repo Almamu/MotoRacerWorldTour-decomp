@@ -2501,11 +2501,11 @@ void FrustumSetView(Frustum *r, int a, int b, int c, int d) {
         }
     }
     f = r->m_far;
-    r->m_154 = f * r->m_178 / r->m_farMax - r->m_164;
+    r->m_154 = f * r->m_baseNear / r->m_farMax - r->m_164;
     r->m_138 = (r->m_164 << 13) / gSinCosTable[r->m_halfFov & 0xFFF][0];
     VecSet05(&t, 0, 0, -r->m_138 << 12);
-    r->m_144 = MULSHIFT(r->m_far, (int)gTanTable[b & 0xFFF], 12);
-    r->m_148 = MULSHIFT(f / 2, (int)gTanTable[b & 0xFFF], 12);
+    r->m_farHalfWidth = MULSHIFT(r->m_far, (int)gTanTable[b & 0xFFF], 12);
+    r->m_midHalfWidth = MULSHIFT(f / 2, (int)gTanTable[b & 0xFFF], 12);
     r->m_14C = MULSHIFT(r->m_158 << 12, (int)gTanTable[b & 0xFFF], 12);
     r->m_170 = (gTanTable[b & 0xFFF] << 8) / gTanTable[r->m_baseHalfFov & 0xFFF] * r->m_farMax / v;
     VecSet05(&r->m_34, -gSinCosTable[r->m_halfFov & 0xFFF][1] << 14, 0,
@@ -2571,10 +2571,10 @@ void FrustumSetup(Frustum *r, int n0, int n1, int a, int b, int c, int d, int e,
     r->m_158 = c;
     r->m_17C = c;
     r->m_154 = b - e;
-    r->m_178 = b;
+    r->m_baseNear = b;
     r->m_baseHalfFov = (d << 12) / 360;
     FrustumSetView(r, a << 12, r->m_baseHalfFov, 0x800, 0);
-    r->m_16C = r->m_144;
+    r->m_baseFarHalfWidth = r->m_farHalfWidth;
     FrustumFree(r);
     r->m_08 = n0;
     r->m_0C = n1;
@@ -2671,10 +2671,10 @@ void FrustumTransform(Frustum *r, MATRIX *m) {
     e.vz = f.vz = -w;
     k.vx = k.vy = 0;
     k.vz = s;
-    b.vx = r->m_148 + s;
+    b.vx = r->m_midHalfWidth + s;
     a.vx = -b.vx;
     b.vz = a.vz = r->m_far / 2;
-    c.vx = -r->m_148 / 2 - s;
+    c.vx = -r->m_midHalfWidth / 2 - s;
     d.vx = -c.vx;
     c.vz = d.vz = r->m_far;
     h.vx = r->m_14C + s / 4 * 5;

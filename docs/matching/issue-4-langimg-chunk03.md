@@ -11,7 +11,7 @@ a sequence of objects and their linked entries, and the 2D drawing that
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses (no `-mno-split-addresses`),
-`--small-externs=D_800C4988,D_800CA778` (`langimg.chunk_03_*`).
+`--small-externs=D_800C4988,gCobjetRefs` (`langimg.chunk_03_*`).
 
 1. **The compiler.** `CobjetListDraw`, `CobjetGetModel`, `CobjetStartSound` and
    `CobjetStopAnims` match with 2.91.66 only (2.95.2 is 3 to 53 off).
@@ -23,7 +23,7 @@ GCC 2.91.66, `-G8`, split addresses (no `-mno-split-addresses`),
    matched it (2.8.0, 2.8.1 and 2.95.2 didn't). But with `-G0` and split
    addresses, five functions with global loads stopped matching.
 4. **`-G8` with limited small externs.** `CobjetStaticInit` reaches
-   `D_800CA778` through `$gp`, and `CobjetTextDrawLetters` `D_800C4988`, which a
+   `gCobjetRefs` through `$gp`, and `CobjetTextDrawLetters` `D_800C4988`, which a
    `-G0` file can't. With `-G8`, GCC emits a global it might reach through
    `$gp` as a single `lw` macro, whatever the address mode, so the loads
    came out as before; and with only those two taken as small, everything

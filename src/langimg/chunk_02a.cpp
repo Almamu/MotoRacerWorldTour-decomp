@@ -420,7 +420,7 @@ int CobjetAnglesCached(Cobjet *o, SVECTOR *out) {
     return 0;
 }
 
-void func_80016998(Cobjet *o, SVECTOR *v) {
+void CobjetSetAngles(Cobjet *o, SVECTOR *v) {
 }
 
 void CobjetRotateX(Cobjet *o, int angle) {
@@ -514,7 +514,7 @@ void CobjetDrawModel(CobjetModel *o, MATRIX *m) {
         int *model = gModels->m_items[o->m_lods[lod]];
 
         if (o->m_flags & 0x2000) {
-            D_800CBCA4 = o->m_54;
+            D_800CBCA4 = o->m_texture;
             D_800CBCA0 = -1;
         }
         ModelDraw(model, m);
@@ -583,8 +583,8 @@ void CobjetDrawPrim(CobjetModel *o, MATRIX *m) {
     GTE_CTC2(tz, 7);
     prim = o->m_prim;
     page = prim[1];
-    if (o->m_54) {
-        page = o->m_54 ? o->m_54 : prim[1];
+    if (o->m_texture) {
+        page = o->m_texture ? o->m_texture : prim[1];
     }
     GTE_MTC2(0xFF00FF00, 0);
     GTE_MTC2(0, 1);
@@ -887,7 +887,7 @@ void CobjetListFindTops(CobjetList *l) {
 #define SET_VTABLE(o, vt) (*(void **)((char *)(o) + 0x50) = (vt))
 
 extern "C" {
-extern int D_800CA778;
+extern int gCobjetRefs;
 void CobjetStaticInit(void);
 }
 
@@ -1006,7 +1006,7 @@ void CobjetRestartAnims(Cobjet *o, int id) {
 
 /* Applies a linked entry to the object once (flags 0xF000 force it, 0xF00
  * holds it back): for types 3 to 5, on an object without a matrix, its
- * position and func_80016998. */
+ * position and CobjetSetAngles. */
 int CobjetApplyAnim(Cobjet *o, CanimMove *e) {
     int r = 0;
     int ok;
@@ -1035,7 +1035,7 @@ int CobjetApplyAnim(Cobjet *o, CanimMove *e) {
                         o->m_matp->t[2] = p->vz;
                     }
                     if (e->m_turnFlags << 8) { /* bits 0-23 */
-                        func_80016998(o, &e->m_ang);
+                        CobjetSetAngles(o, &e->m_ang);
                         o->m_flags |= 0x200;
                     }
                 }
@@ -1256,9 +1256,9 @@ CobjetInterface *CobjetInterfaceInit(CobjetInterface *o) {
     t->m_first = 0;
     t->m_next = 0;
     o->m_tree = t;
-    o->m_58 = 0;
-    o->m_54 = 0;
-    o->m_5C = 0;
+    o->m_following = 0;
+    o->m_after = 0;
+    o->m_isFirst = 0;
     return o;
 }
 
@@ -1305,8 +1305,8 @@ void CobjetInterfaceInsert(CobjetList *l, CobjetInterface *g, Cobjet *c) {
                 prev->m_tree->m_next = g;
                 c->m_tree->m_next = First(g);
                 g->m_tree->m_first = c;
-                g->m_54 = prev;
-                g->m_5C = 0;
+                g->m_after = prev;
+                g->m_isFirst = 0;
             } else if (n == 1) {
                 if (parent) {
                     parent->m_tree->m_first = last;
@@ -1314,32 +1314,32 @@ void CobjetInterfaceInsert(CobjetList *l, CobjetInterface *g, Cobjet *c) {
                 last->m_tree->m_next = g;
                 c->m_tree->m_next = First(g);
                 g->m_tree->m_first = c;
-                g->m_54 = last;
-                g->m_5C = 0;
+                g->m_after = last;
+                g->m_isFirst = 0;
             } else {
                 if (parent) {
                     parent->m_tree->m_first = g;
                 }
-                c->m_tree->m_next = g->m_58;
+                c->m_tree->m_next = g->m_following;
                 g->m_tree->m_first = c;
-                g->m_54 = parent;
-                g->m_5C = 1;
+                g->m_after = parent;
+                g->m_isFirst = 1;
             }
         } else {
-            g->m_5C = 0;
+            g->m_isFirst = 0;
             if (parent) {
                 parent->m_tree->m_next = last;
             }
             if (c == prev) {
                 last->m_tree->m_next = g;
-                g->m_54 = last;
+                g->m_after = last;
             } else {
                 last->m_tree->m_next = Next(c);
                 prev->m_tree->m_next = g;
-                g->m_54 = prev;
+                g->m_after = prev;
             }
             g->m_tree->m_first = c;
-            c->m_tree->m_next = g->m_58;
+            c->m_tree->m_next = g->m_following;
         }
     }
     CobjetListFindTops(l);
@@ -1362,26 +1362,26 @@ void CobjetInterfaceRemove(CobjetList *l, CobjetInterface *g) {
     int found;
 
     if (g) {
-        if (g->m_54) {
-            if (g->m_5C) {
+        if (g->m_after) {
+            if (g->m_isFirst) {
                 Cobjet *c = g->m_tree->m_first;
 
                 c->m_tree->m_next = 0;
-                g->m_54->m_tree->m_first = c;
+                g->m_after->m_tree->m_first = c;
             } else {
-                g->m_54->m_tree->m_next = g->m_tree->m_first;
+                g->m_after->m_tree->m_next = g->m_tree->m_first;
             }
         }
         o = g->m_tree->m_first;
         if (o) {
             next = NextOf(o);
             found = 0;
-            if (g->m_58 && next) {
+            if (g->m_following && next) {
             loop:
                 if (!o) {
                     goto out;
                 }
-                if (next == g->m_58) {
+                if (next == g->m_following) {
                     found = 1;
                     o->m_tree->m_next = 0;
                 } else {
@@ -1399,8 +1399,8 @@ void CobjetInterfaceRemove(CobjetList *l, CobjetInterface *g) {
             }
         }
     out:
-        g->m_tree->m_first = g->m_58;
-        g->m_54 = 0;
+        g->m_tree->m_first = g->m_following;
+        g->m_after = 0;
     }
     CobjetListFindTops(l);
 }
@@ -1448,10 +1448,10 @@ void CobjetListResolveTextures(CobjetList *l) {
                 }
                 prim = *(int **)&o->m_pos.vz;
             } else if (o->m_flags & 0x2000) {
-                VrmChunk *b = VrmFindChunk(((CobjetModel *)o)->m_54);
+                VrmChunk *b = VrmFindChunk(((CobjetModel *)o)->m_texture);
 
                 if (b && b->m_tag == magic) {
-                    ((CobjetModel *)o)->m_54 = (int)(gVrmData + b->m_offset);
+                    ((CobjetModel *)o)->m_texture = (int)(gVrmData + b->m_offset);
                 }
                 continue;
             } else if (o->m_flags & 0x40) {
@@ -1481,7 +1481,7 @@ void CobjetListResolveTextures(CobjetList *l) {
 void CobjetStaticInit(void) {
     int i;
 
-    if (++D_800CA778 == 1) {
+    if (++gCobjetRefs == 1) {
         i = 10;
         while (i--) {
         }
@@ -1519,11 +1519,11 @@ VtEntry gCobjetVtable[2] __asm__("_vt.6Cobjet") = {VT_NONE, VT_FUNC(CobjetDelete
 
 /* The .sbss of the matrix stack's file (chunk_02a, 02c and this one, to
  * MatRotationSV, after CobjetStaticInit, its static initializer,
- * whose users count is D_800CA778): 0x800CA350, in this order, under names of
+ * whose users count is gCobjetRefs): 0x800CA350, in this order, under names of
  * their own so the order is theirs (docs/data_map.md, ".bss"). */
 extern "C" {
 MATRIX gCobjetMatrixStack_def[32] asm("gCobjetMatrixStack");
 Cobjet *gCobjetAngleObjects_def[10] asm("gCobjetAngleObjects");
-int D_800CA778_def asm("D_800CA778");
+int D_800CA778_def asm("gCobjetRefs");
 SVECTOR gCobjetAngles_def[10] asm("gCobjetAngles");
 }

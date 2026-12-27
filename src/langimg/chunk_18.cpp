@@ -1907,7 +1907,7 @@ void SceneDraw(Scene *s, int state) {
 
             FrustumSetLens(s->m_frustum, &cam->m_lens);
             q = p;
-            FrustumSetView(s->m_frustum, s->m_fog << 12, p->m_54 * 326 / 4096, 0x800, 0);
+            FrustumSetView(s->m_frustum, s->m_fog << 12, p->m_lensAngle * 326 / 4096, 0x800, 0);
             ScreenUpdateLens(cam);
             if (p->m_matp) {
                 Vector3 t;

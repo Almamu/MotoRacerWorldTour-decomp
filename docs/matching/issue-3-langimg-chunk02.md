@@ -119,7 +119,7 @@ still dropped. chunk_02a is done.
 | `CobjetGetAngles` | matches | locals declared `b`, then `a`, for their stack slots |
 | `CobjetAnglesClear`, `CobjetAnglesCached` | match | the angle cache |
 | `CobjetAnglesCache` | matched | in chunk_02c, with split addresses; the angle table as a scalar alias (group 1i) |
-| `func_80016998` ... `CobjetRotateZ` | match | empty |
+| `CobjetSetAngles` ... `CobjetRotateZ` | match | empty |
 | `CobjetSetTop`, `CobjetCountNext` | match | |
 | `CobjetDrawModel` | matches | draw at a level of detail |
 | `CobjetDrawPrim` | matches | a point projected with the GTE; the ZSF and translation one `ctc2` at a time (group 1aa) |

@@ -87,8 +87,8 @@ public:
 // An object with a model to draw: Cobjet's subclasses' first fields
 class CobjetModel : public Cobjet {
 public:
-    int m_54;    // the texture page, or 0 for the prim's own?
-    int *m_prim; // 0x58: flags (& 7: its kind), then the page
+    int m_texture; // the texture page, or 0 for the prim's own?
+    int *m_prim;   // 0x58: flags (& 7: its kind), then the page
 };
 
 // The class table's (chunks 27-28) subclasses whose vtable has one entry,
@@ -100,7 +100,7 @@ public:
 // look-at target into it (docs/formats/sdf.md)
 class CobjetCameraMotion : public Cobjet {
 public:
-    int m_54; // the lens's angle (chunk_21 scales it by 326 / 4096)
+    int m_lensAngle; // the lens's angle (chunk_21 scales it by 326 / 4096)
     int m_58;
     int m_target; // 0x5C: the object it looks at (-1: none)
 };
@@ -115,9 +115,9 @@ public:
 // it takes the other's place and the other becomes its first child
 class CobjetInterface : public Cobjet {
 public:
-    Cobjet *m_54;         // the object it was put after
-    Cobjet *m_58;         // what follows it
-    int m_5C;             // put first, as a parent's first child
+    Cobjet *m_after;      // the object it was put after
+    Cobjet *m_following;  // what follows it
+    int m_isFirst;        // put first, as a parent's first child
     CobjetTree m_ownTree; // 0x60: the tree it starts with
     Vector3 m_offset;     // 0x68: with flag 0x1000, added to its child's child's position
 };
@@ -251,8 +251,8 @@ void MatRotationSV(MATRIX *m, SVECTOR *rot); // MatRotation from an SVECTOR's an
 void CobjetRotateX(Cobjet *o, int angle);
 void CobjetRotateY(Cobjet *o, int angle);
 void CobjetRotateZ(Cobjet *o, int angle);
-// What CobjetApplyAnim gives an animation's vector at 0x74 to: empty
-void func_80016998(Cobjet *o, SVECTOR *v);
+// The object's angles set (what CobjetApplyAnim gives an animation's vector at 0x74 to): empty
+void CobjetSetAngles(Cobjet *o, SVECTOR *v);
 
 // A cache of the angles of the last 10 objects animated (canim.cpp's), the
 // oldest overwritten

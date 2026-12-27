@@ -30,6 +30,7 @@ CobjetGetAngles = 0x800167F8; // type:func
 CobjetAnglesClear = 0x8001687C; // type:func
 CobjetAnglesCache = 0x800168A8; // type:func
 CobjetAnglesCached = 0x80016914; // type:func
+CobjetSetAngles = 0x80016998; // type:func
 CobjetRotateX = 0x800169A0; // type:func
 CobjetRotateY = 0x800169A8; // type:func
 CobjetRotateZ = 0x800169B0; // type:func
