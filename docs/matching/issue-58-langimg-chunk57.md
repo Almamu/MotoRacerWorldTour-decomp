@@ -1412,3 +1412,31 @@ the row's stretched (`fake_birth`) lifetime.
   Other forms (`q` set at the `do`'s start 16, after the 0x04 store 15,
   through an `r` row pointer 16-20, `OPAQUE(q)` 15-22): none under 11.
   Not kept, since neither arm got below 11; both arms together 20.
+
+## Group D84: `func_80084720` (10 aligned, unchanged)
+
+Tries on the first arm's halves and the second arm's `x`. None kept.
+
+- **`y` pinned to `$a3`, with `KEEP_LIVE(y)` after the packet's
+  stores, and the first arm's `p[2]` stored before `p[4]`**: the halves
+  are the original's (`andi $a1, $a0, 0xFFFF`, `sll $a0, $a3, 16`): 13
+  aligned, 0 runs out of place. With `y` a hard register it is no longer
+  an allocno, so nothing prefers `$a0` for it. Left: `a` and `c` swap
+  (`$a1`/`$a0`). `c` is allocated first and skips `$a1`, which `a`
+  prefers (the `andi`'s `$a1`). The `w >> 2` temporary also takes `$a3`
+  (the hard `y`'s suggestion in `combine_regs`). `KEEP_LIVE` on that
+  temporary after `y`'s `subu` gives it `$v0`, but the `subu` leaves the
+  `j`'s delay slot (256 built). `c` pinned to `$a1` on top: 107-108, the
+  frame's registers all move. With `c` pinned and no `KEEP_LIVE(y)`,
+  12: `y << 16` takes `$a3`. With it inside the packet's block, 13-14.
+- **The second arm's `x` through a pinned copy at its use**
+  (`register int xx asm("$9") = x;`): folded by CSE (13). With
+  `OPAQUE(xx)`, `x` takes the original's `$t1`, but the `andi` then
+  goes in place into `$t1` (the hard copy's suggestion) and the stores
+  move (15).
+- What the original's first arm needs, from global.c's `find_reg` and
+  `prune_preferences`. `a` prefers `$a1` (`a & 0xFFFF`'s) and `y`
+  prefers `$a0` (`y << 16`'s). For the original's `c` `$a1`, `a` `$a0`
+  and `y` `$a3`, `c` must not exclude `$a1`, and `a` must also prefer
+  `$a0` (or `y` must not prefer it). The C hasn't produced those
+  preferences yet.

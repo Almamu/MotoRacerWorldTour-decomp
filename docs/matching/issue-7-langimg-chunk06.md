@@ -793,3 +793,47 @@ than one block or dies twice) or the chain didn't die at the `addu`.
 So the original's `p` is most likely set from the sum by a pseudo that
 crosses no call (as ours: CSE's `p = pa + 0x2584`) while the sum itself
 was global or its chain lived on; neither shape is found yet.
+
+## Group D84: `ParticlesEmit` (10 aligned, unchanged)
+
+Tries on the `k * 96` chain that local alloc ties to `pa` (group D81b).
+None kept.
+
+- **#1163's dead `OPAQUE` does nothing here.** `OPAQUE(m)` after `pa =
+  (u8 *)(m + (int)ps)`, with nothing reading `m` after it, gives the
+  same code (10). So do `m` set twice (`int m = k; m *= 96;`) and
+  `OPAQUE(k)` after the sum. Flow deletes the asm before local alloc,
+  and `combine_regs` still sees the chain die into the block-local
+  `pa`. An `OPAQUE(m)` that stays (before the sum) is 32. `pa = (u8
+  *)ps; OPAQUE(pa); pa += k * 96;` is 73, and `pa` pinned to `$s1` 49.
+- **`pa` made global with a second life of its own** confirms D81b's
+  reading. One way reuses the parameter (`from = (Vector3 *)(k * 96 +
+  (int)ps); ... from = (Vector3 *)((u8 *)from + 0x2584); p = (Particle
+  *)from;`): 136. The other uses a function-scope `u8 *pa = (u8
+  *)from;` for the pos copy: 137. In both the chain is computed in
+  `$v0`, the `addu` goes into a register of its own, and `p = pa +
+  0x2584` stays below the `VecAddTo` call. But `from`'s longer life
+  drops it below `strength` and `pd` in global alloc's order, and the
+  prologue's registers all move. Dead reassignments after the stores
+  (`pa = (u8 *)p;`, or `u8 *pb = pa + 0x2584; pa = pb;`) are 36, as in
+  D81: alias analysis loses `pa`'s base.
+- **Where the original reads `k`.** Its `lh $s3, 0x4B04($t5)` comes
+  between the first spread's first and second `gRandomFractionNext`
+  stores, where ours comes after all three. Written out in the body with
+  `k = ps->m_next;` right after the first value, the load is the
+  original's (16; 26 with the chain pinned to `$v0`, the rest of the
+  spread then matching up to the chain). After the second or third
+  value it is the same code as now (10).
+- **Why the timer's load is in the way.** In every variant sched1 puts
+  `gTimerFrameMs`'s load and `dt`'s chain before `k * 96`'s, by
+  priority. Moving `dt` in the source (before or after the spread, after
+  `k`, after `pa`) only changes the loop's hoisted constants (37-39).
+  The original has the chain in `$v0` and the timer loaded into `$v0`
+  after it. So in its sched1 order the chain and its `addu` came before
+  the timer's load. With the chain pinned to `$v0` (D81's 35), sched1
+  sinks the `addu` to just before the call, `$v0` stays live across
+  the timer's load, and the timer takes `$v1`.
+
+Left: a shape that gives `pa` its own register without a second life
+(or a chain that lives past the sum), and sched1 placing the chain
+before the timer's load.
