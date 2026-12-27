@@ -14,3 +14,6 @@
 #define HEAP_MALLOC malloc
 #define HEAP_FREE free
 #define HEAP_CALLOC func_800B5990
+#define HEAP_LARGEST func_800B5A1C
+#define HEAP_COPY func_800B56B0
+#define HEAP_REALLOC func_800B5730

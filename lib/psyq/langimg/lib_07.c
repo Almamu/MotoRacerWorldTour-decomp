@@ -4,13 +4,9 @@ INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", SpuSetReverbModeDepth);
 
 #include "heap/heap.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", func_800B56B0);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", func_800B5730);
-
 #include "heap/calloc.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", func_800B5A1C);
+#include "heap/largest.c"
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", _exit);
 

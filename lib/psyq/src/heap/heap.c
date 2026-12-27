@@ -1,7 +1,8 @@
 /* The heap: InitHeap (HEAP_INIT, which SNMAIN's __SN_ENTRY_POINT calls),
- * malloc and free. No SDK release has this allocator, and no signature knows
- * it; its realloc, the static copy it uses and the largest free block's size
- * stay asm (docs/libraries.md). Built with GCC 2.8.1's cc1 (Makefile). */
+ * malloc, free, and realloc with the static copy it uses. No SDK release
+ * has this allocator, and no signature knows it (docs/libraries.md). Built
+ * with GCC 2.8.1's cc1 (Makefile); calloc and the largest free block's size
+ * are objects of their own. */
 
 #include "heap.h"
 
@@ -136,4 +137,124 @@ int HEAP_FREE(void *p) {
     }
     HEAP_PEAKS();
     return 1;
+}
+
+/* The copy of a block's words, for realloc. The words are counted the
+ * same way in both arms of a test of dst (never null): the arms are merged
+ * only after register allocation, which keeps the two shifts apart (one
+ * shift of 4 otherwise) and the pointers in their argument registers. The
+ * words go through two locals, two at a time. */
+static void HEAP_COPY(unsigned int *dst, unsigned int *src, unsigned int size) {
+    unsigned int rest;
+    unsigned int a;
+    unsigned int b;
+
+    if (dst != 0) {
+        size -= 8;
+        size >>= 2;
+        rest = size & 3;
+        size >>= 2;
+    } else {
+        size -= 8;
+        size >>= 2;
+        rest = size & 3;
+        size >>= 2;
+    }
+    while (size != 0) {
+        a = src[0];
+        b = src[1];
+        dst[0] = a;
+        dst[1] = b;
+        a = src[2];
+        b = src[3];
+        dst[2] = a;
+        dst[3] = b;
+        dst += 4;
+        src += 4;
+        size--;
+    }
+    while (rest != 0) {
+        *dst++ = *src++;
+        rest--;
+    }
+}
+
+/* The request is copied (len, which the last malloc uses) after the
+ * pointer; the grown block's size goes back into the request's argument
+ * (n), and the new block is the one returned when it moves. */
+void *HEAP_REALLOC(void *p, unsigned int n) {
+    HeapBlock *b;
+    HeapBlock *next;
+    HeapBlock *nb;
+    unsigned int len;
+    unsigned int flags;
+    unsigned int size;
+    unsigned int need;
+    unsigned int nsize;
+
+    b = p;
+    len = n;
+    if (b == 0) {
+        return HEAP_MALLOC(len);
+    }
+    if (len == 0) {
+        HEAP_FREE(b);
+        return 0;
+    }
+    b--;
+    flags = b->size;
+    need = ((len + 7) & ~7) + 8;
+    size = flags & ~3;
+    next = (HeapBlock *)((char *)b + size);
+    if (size >= need) {
+        if (need != size) {
+            HEAP_STATS.allocs++;
+            HEAP_PEAKS();
+            nb = (HeapBlock *)((char *)b + need);
+            b->size = need | HEAP_USED;
+            nb->size = flags - need;
+            nb->prev = b;
+            if (!(flags & HEAP_LAST)) {
+                next->prev = nb;
+            }
+            HEAP_FREE(nb + 1);
+        }
+        return b + 1;
+    }
+    if (!(flags & HEAP_LAST)) {
+        flags = next->size;
+        if (!(flags & HEAP_USED)) {
+            nsize = flags & ~3;
+            if ((n = nsize + size) >= need) {
+                next = (HeapBlock *)((char *)next + nsize);
+                flags += size;
+                HEAP_STATS.free -= need - size;
+                HEAP_STATS.used += need - size;
+                if (n == need) {
+                    b->size = flags | HEAP_USED;
+                    if (!(flags & HEAP_LAST)) {
+                        next->prev = b;
+                    }
+                } else {
+                    HEAP_STATS.free_blocks++;
+                    nb = (HeapBlock *)((char *)b + need);
+                    b->size = need | HEAP_USED;
+                    nb->size = flags - need;
+                    nb->prev = b;
+                    if (!(flags & HEAP_LAST)) {
+                        next->prev = nb;
+                    }
+                }
+                HEAP_PEAKS();
+                return b + 1;
+            }
+        }
+    }
+    nb = HEAP_MALLOC(len);
+    if (nb != 0) {
+        b++;
+        HEAP_COPY((unsigned int *)nb, (unsigned int *)b, size);
+        HEAP_FREE(b);
+    }
+    return nb;
 }
