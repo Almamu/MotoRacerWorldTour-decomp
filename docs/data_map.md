@@ -55,19 +55,21 @@ changed.
   chunks broadly, but the original files don't follow the chunks:
   - chunk_00/00b interleave (the sound engine); 02a/02b/02d/03 interleave;
     chunk_09's vtable sits after chunk_14's data;
-  - chunk_23 is two files: the scene's script bindings and CModule up to
-    `func_8003FF68` (its strings, then `_vt.7CModule`, the end of the file),
-    and from `func_8003FF70` the game menu's module, one file with chunk_24 and
-    chunk_25 (their strings in one run, shared between them, then the
-    vtables of CModuleGameMenu, a zero buffer `D_800C54B8` and CModuleKeep's
-    vtable: what GCC writes at the end of a file). chunk_23 owns its first
-    file's data (0x800C4E54-0x800C4F70); the rest (0x800C4F70-0x800C56B0) waits
-    for one source holding chunk_23's tail, chunk_24 and chunk_25. A first try
-    at the merge stopped on the three files' declarations: each calls the
-    same entry functions (`func_800401FC`, `func_80040234`, `Mr3Text`, ...)
-    with its own structs (NamedEntry/Entry24/Entry25, Holder/ScenePage), so
-    the types need unifying first (the flags agree: chunk_23 also matches
-    with chunk_24/25's `-fmove-all-movables`);
+  - chunk_23 was two files: the scene's script bindings and CModule up to
+    `func_8003FF68` (its strings, then `_vt.7CModule`, the end of the file:
+    chunk_23 now), and from `func_8003FF70` the game menu's module, one file
+    with the old chunk_24 and chunk_25: their strings in one run
+    (0x800C4F70-0x800C53E8; the three read each other's: `D_800C4FE0`,
+    `D_800C5010`, `D_800C501C`, ...), then the vtables of CModuleGameMenu, a
+    zero table `D_800C54B8` and CModuleKeep's vtable (0x800C53E8-0x800C56B0),
+    what GCC writes at the end of a file. They are one source now, chunk_24
+    (0x8003FF70-0x800452BC; chunk_25 is gone). The three had declared the
+    entry functions (`func_800401FC`, `func_80040178`, `Mr3Text`, ...) with
+    their own structs; one `MenuEntry` (NamedEntry/Entry24/Entry25 were the
+    same layout), `ScenePage` for `Holder`, and the definitions' `int`
+    arguments typed (`func_800401FC(o, d, e, fmt, ...)`) changed no
+    instruction. The flags: chunk_23's tail took chunk_24/25's
+    `-fmove-all-movables` with no change;
   - chunk_28/29: the vtables at 0x800C6488-0x800C6518 (classes of chunk_28's
     and chunk_29's) end one file; chunk_27's data is interleaved before;
   - 26/27 interleave (26's strings, 27's words, 26, 27's strings, 26's vtable,
@@ -128,6 +130,11 @@ changed.
   the bike sound classes, whose functions are all chunk_46's. The vtables
   are defined in chunk_47 for now (the two objects are adjacent, so the bytes
   are the same); merging the two sources is a cleanup.
+- **An unlabelled string is a string.** splat puts a string nothing reads
+  under the label before it (`D_800C53D4: .asciz "f_oval%d (1)"`, `.asciz ""`
+  at 0x800C53E4): in C it's an array of its own, not part of the first
+  (`"a" ""` is one string, 4 bytes short). `data_own.py dump` prints it
+  apart.
 - **A table defined in the chunk but declared small.** Once defined, a table
   of 8 bytes or less is small data to GCC and its address loads change; one
   over 8 bytes that the code read through a small `asm` alias isn't. Define
@@ -151,12 +158,12 @@ changed.
 | #1221 | globals.c and lib/cdaudio's chunk_01b (0x800B8744-0x800BCF5C) |
 | #1224 | chunk_00, 02, 02d, 06, 46, 48, 53, 55, 58 (0x800C8B58 tables), 65, 67 (tables and initialized globals) |
 | #1223 | chunk_70 (the menu bindings: 0x800C94D0-0x800C9BF8), chunk_45c (sound names, banks, reverbs and its globals: 0x800C7764-0x800C7F90), chunk_60 (packet globals, vtables, settings: 0x800C8C6C-0x800C8D34), chunk_47 (0x800C8388-0x800C8454) |
-| this PR | chunk_21 (0x800C4D88-0x800C4E14), chunk_23 (0x800C4E54-0x800C4F70, with CModule's vtable), chunk_29 (its record formats, to 0x800C6488), chunk_34 (0x800C6818-0x800C68AC) |
+| #1227 | chunk_21 (0x800C4D88-0x800C4E14), chunk_23 (0x800C4E54-0x800C4F70, with CModule's vtable), chunk_29 (its record formats, to 0x800C6488), chunk_34 (0x800C6818-0x800C68AC) |
+| this PR | chunk_24, the game menu's file (0x800C4F70-0x800C56B0: 22 strings read once as literals, the rest named, both vtables and `D_800C54B8`) |
 
 ## Left in the per-file data
 
-- Strings: the game menu file's (0x800C4F70-0x800C56B0, chunk_23's tail,
-  chunk_24 and chunk_25: above), chunk_36c's (0x800C690C-0x800C6AB0; several
+- Strings: chunk_36c's (0x800C690C-0x800C6AB0; several
   read more than once, and chunk_36/36b declare them too).
 - String tables: chunk_57's trick names (in the 38/39/40 group, above), the
   tail region's (chunk_05, chunk_28), chunk_58's language names.

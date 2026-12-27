@@ -108,8 +108,7 @@ segments:
       - [0x2BE1C, cpp, chunk_22] # 8003D60C
       - [0x2DB24, cpp, chunk_22b] # 8003F314: the scene's records, -fmove-all-movables -fno-gcse
       - [0x2DEC8, cpp, chunk_23] # 8003F6B8
-      - [0x3005C, cpp, chunk_24] # 8004184C
-      - [0x3197C, cpp, chunk_25] # 8004316C
+      - [0x2E780, cpp, chunk_24] # 8003FF70: the game menu (chunk_23's tail, chunk_24, chunk_25: one file)
       - [0x33ACC, cpp, chunk_26] # 800452BC
       - [0x3573C, cpp, chunk_27] # 80046F2C
       - [0x3792C, cpp, chunk_27b] # 8004911C: unsplit addresses
@@ -190,7 +189,7 @@ segments:
       - [0xA5B18, .rodata, chunk_20] # 800B7308
       - [0xA5BD8, .rodata, chunk_21] # 800B73C8
       - [0xA5BF0, .rodata, chunk_22] # 800B73E0
-      - [0xA5C9C, .rodata, chunk_25] # 800B748C
+      - [0xA5C9C, .rodata, chunk_24] # 800B748C
       - [0xA5CC4, .rodata, chunk_26] # 800B74B4
       - [0xA5CE8, .rodata, chunk_28] # 800B74D8
       - [0xA5D58, .rodata, chunk_29] # 800B7548
@@ -248,7 +247,8 @@ segments:
       - [0xB3624, .data, chunk_22] # 800C4E14
       - [0xB363C, .data, chunk_22b] # 800C4E2C
       - [0xB3664, .data, chunk_23] # 800C4E54
-      - [0xB3780, data, sdata_800C4F70] # 800C4F70
+      - [0xB3780, .data, chunk_24] # 800C4F70
+      - [0xB3EC0, data, sdata_800C56B0] # 800C56B0
       - [0xB4014, .data, chunk_26] # 800C5804
       - [0xB4078, data, sdata_800C5868] # 800C5868
       # chunk_27's literals (-fwritable-strings: langimg's strings are .data)

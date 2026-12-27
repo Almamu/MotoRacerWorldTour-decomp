@@ -386,7 +386,7 @@ gSpeedUnits = 0x800D49A8;
 
 // The modules (chunks 23-27, include/langimg/module.h): CModule, their base
 // (its name from the game: its constructor names the object "CModule", and
-// the class table lists it and the modules on it), and chunk_25's class on it
+// the class table lists it and the modules on it), and chunk_24's class on it
 // (CModuleKeep, a placeholder name), and the game's modules on that:
 // CModuleGameMenu, CModuleMenu and CModuleMr3
 __7CModule = 0x8003FC94; // type:func

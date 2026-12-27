@@ -696,7 +696,7 @@ int func_8004AB7C(Save28 *s) {
     return r;
 }
 
-/* A demo set up for k: the settings reset, then three of chunk_25's items. */
+/* A demo set up for k: the settings reset, then three of chunk_24's items. */
 int func_8004AC78(int k) {
     gGameTrack = k;
     D_800D5F6C = 2;
