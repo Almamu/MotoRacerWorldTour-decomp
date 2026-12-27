@@ -936,3 +936,7 @@ Screen *func_800891C8(ScreenList *g, int i) {
 Screen *ScreenListGet(ScreenList *g, int i) {
     return g->m_items[i];
 }
+
+/* The models' table (cobjet.h), after the file's data (0x800C8C68) */
+struct ModelTable;
+ModelTable *gModels = 0;

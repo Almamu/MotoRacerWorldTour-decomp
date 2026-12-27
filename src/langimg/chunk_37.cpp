@@ -11,6 +11,9 @@
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-38-langimg-chunk37.md). */
 
+/* A header's colours nothing reads, the start of this file's .data (0x800C6AB8) */
+static int sColours[4] = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
+
 extern "C" {
 struct Vec37 {
     int x;

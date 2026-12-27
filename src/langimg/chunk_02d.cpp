@@ -2,6 +2,7 @@
 #include "langimg/cobjet.h"
 #include "gte.h"
 #include "langimg/vecmath.h"
+#include "langimg/vtable.h"
 
 // Codegen: these match only declared void (their results unused;
 // vecmath.h returns the vector)
@@ -493,4 +494,15 @@ void CobjetListFindTops(CobjetList *l) {
         }
         p++;
     } while (--n);
+}
+
+/* The file's vtables, its last data (0x800C4948): chunk_03's three classes
+ * (their destructors end the file, at func_80018814) and chunk_02a's Cobjet. */
+extern "C" {
+// clang-format off
+VtEntry gCobjetInterfaceVtable_def[2] __asm__("_vt.15CobjetInterface") = {VT_NONE, VT_FUNC(CobjetInterfaceDelete)};
+VtEntry gCobjetCameraMotionVtable_def[2] __asm__("_vt.18CobjetCameraMotion") = {VT_NONE, VT_FUNC(CobjetCameraMotionDelete)};
+VtEntry gCobjetLightMotionVtable_def[2] __asm__("_vt.17CobjetLightMotion") = {VT_NONE, VT_FUNC(CobjetLightMotionDelete)};
+VtEntry gCobjetVtable[2] __asm__("_vt.6Cobjet") = {VT_NONE, VT_FUNC(CobjetDelete)};
+// clang-format on
 }

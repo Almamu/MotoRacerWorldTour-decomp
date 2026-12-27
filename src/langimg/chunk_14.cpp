@@ -5,6 +5,7 @@
 #include "mulshift.h"
 #include "langimg/vecmath.h"
 #include "langimg/strutil.h"
+#include "langimg/vtable.h"
 
 // Codegen: these match only declared void (their results unused;
 // vecmath.h returns the vector)
@@ -782,4 +783,17 @@ void MotoAccelPitch(CobjetMotoHumain *b) {
         }
         b->m_pitchTorque.vx -= MULSHIFT(p, h, 24);
     }
+}
+
+/* After the file's data: a word nothing reads, then CobjetMotoHumain's vtable
+ * (0x800C4D5C), whose constructor and destructor are chunk_09's: chunk_09 to
+ * chunk_14 look like one file, its vtable at the end. */
+extern "C" {
+void func_8006347C();
+int D_800C4D5C = 0;
+VtEntry gMotoHumainVtable_def[3] __asm__("_vt.16CobjetMotoHumain") = {
+    VT_NONE,
+    VT_FUNC(MotoHumainDelete),
+    VT_FUNC(func_8006347C),
+};
 }

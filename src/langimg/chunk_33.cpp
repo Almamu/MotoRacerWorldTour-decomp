@@ -1178,3 +1178,7 @@ int func_80055410(Race33 *o) {
     }
     return 1;
 }
+
+/* After the file's strings: the panel images func_80054744_draw is given, by
+ * kind (0x800C6804) */
+int D_800C6804[5] = {0x10, 0x13, 0x12, 0x11, 0x14};

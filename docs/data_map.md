@@ -54,8 +54,16 @@ changed.
   each file's strings, small and large initialized globals and vtables in one
   section, `.sdata` (hence maspsx_plus's `--data-as-sdata`). The order follows the
   chunks broadly, but the original files don't follow the chunks:
-  - chunk_00/00b interleave (the sound engine); 02a/02b/02d/03 interleave;
-    chunk_09's vtable sits after chunk_14's data;
+  - chunk_00/00b interleave (the sound engine); 02a/02b/02d/03 interleave:
+    their data (chunk_02d's now, 0x800C493C-0x800C4988) ends with the vtables
+    of chunk_03's CobjetInterface, CobjetCameraMotion and CobjetLightMotion
+    (destructors up to `func_80018814`) and chunk_02a's Cobjet, so that file
+    ends inside chunk_03. `D_800C4988`, after the vtables, is the next file's:
+    chunk_03's text code from `MatRotationSV` on reads it (with $gp), and
+    defines it now. chunk_03 is two files;
+  - chunk_09's vtable (CobjetMotoHumain's, its constructor and destructor
+    chunk_09's) sits after chunk_14's data, a word nothing reads before it:
+    09 to 14 look like one file; chunk_14 defines both;
   - chunk_23 was two files: the scene's script bindings and CModule up to
     `func_8003FF68` (its strings, then `_vt.7CModule`, the end of the file:
     chunk_23 now), and from `func_8003FF70` the game menu's module, one file
@@ -82,11 +90,17 @@ changed.
     18's, a string of 39's and 40's tables again: a run neither 38/39 nor
     39/40 can be cut in. One source now, chunk_38 (0x8005D15C-0x80063428;
     chunk_39 and chunk_40 are gone, and 38 and 40 match with 39's
-    `-fmove-all-movables`), owning 0x800C6AE0-0x800C75F4 so far. Its file
-    goes on: 0x800C75F4-0x800C7684 is its too (globals chunk_17, chunk_18
-    and chunk_41 read; still disassembled), and CHudSprite's, CHudText's and
-    CHudItem's vtables at 0x800C769C-0x800C7764 (chunk_44's classes) look
-    like its end, so chunk_41 to chunk_44 may be the same file. The merge
+    `-fmove-all-movables`), owning 0x800C6AE0-0x800C7764. Its tail
+    (0x800C75F4) is the tricks' start poses (chunk_17 reads them too;
+    `D_800C75F6` and `D_800C75F7`, which chunk_38 reads with $gp, are second
+    names in one 8-byte array), chunk_18's crash shapes (6 rows of two 5-byte
+    halves, `D_800C7601` the second halves' name), `"%s: %d PTS"`, three
+    tables of speeds, then five vtables in a row: chunk_38's bike part
+    (`func_80062EEC`, chunk_41's `func_8006347C`), chunk_41's
+    (`func_800643BC`, chunk_43's `func_8006741C`), and chunk_44's CHudSprite,
+    CHudText and CHudItem. Vtables end a file and chunk_41 to chunk_44 have no
+    other `.sdata`: they are this file's too (their `.sbss`, 0x800CB428, follows
+    chunk_38's), not merged yet; chunk_38 defines their vtables. The merge
     had one snag: chunk_38 read `D_800CB410` with lui, chunk_39 with $gp
     (its `--small-externs`), one symbol and one file. ASPSX reached a symbol
     with lui until it knew its size, so it must have learned this one's
@@ -99,7 +113,12 @@ changed.
     `func_80083D40`) are chunk_38's file's (above), defined there;
   - the language names (an unreferenced table at 0x800C8C10-0x800C8C60, after
     `D_800C8C0C`, the texts) are chunk_58's file's (its `func_80086A38`
-    reads the texts);
+    reads the texts), defined there (Latin-1: `"Fran\347ais"`);
+  - chunk_36c's strings (0x800C690C-0x800C6AB8), chunk_36 and chunk_36b
+    declaring the first twelve as well (36/36b/36c one file?), end with
+    `"n_motoX"`, which chunk_37 reads: then the colours at 0x800C6AB8 start
+    chunk_37's file ("BonusTrack", `"n_curmotoX"`). chunk_36c defines its
+    strings (named, declared first, so not small data) and the bike name;
   - chunk_65/66 were one file: the colours at 0x800C8D44 start it, then
     `gRndSplitLength` (read by chunk_66 and chunk_28, not by chunk_65), chunk_65's
     subdivision tables and chunk_66's `gKernTables`, `gScreen` and `gVrm`; their
@@ -197,16 +216,14 @@ changed.
 | #1227 | chunk_21 (0x800C4D88-0x800C4E14), chunk_23 (0x800C4E54-0x800C4F70, with CModule's vtable), chunk_29 (its record formats, to 0x800C6488), chunk_34 (0x800C6818-0x800C68AC) |
 | #1229 | chunk_24, the game menu's file (0x800C4F70-0x800C56B0: 22 strings read once as literals, the rest named, both vtables and `D_800C54B8`) |
 | #1231 | chunk_65 with the old chunk_66 (0x800C8D44-0x800C8D98: the colours and `gRndSplitLength` too) |
-| this PR | chunk_38 with the old chunk_39 and chunk_40 (0x800C6AE0-0x800C75F4: chunk_27's `D_800C71BC`, the picks' and tricks' tables, the trick names and their table) |
+| #1233 | chunk_38 with the old chunk_39 and chunk_40 (0x800C6AE0-0x800C75F4: chunk_27's `D_800C71BC`, the picks' and tricks' tables, the trick names and their table) |
+| this PR | chunk_01 (`"Null handle"`), 02 (`D_800C4938`), 02d (the four Cobjet vtables), 03 (`D_800C4988`), 14 (`D_800C4D5C`, CobjetMotoHumain's vtable), 17 (`gCockpitBlink`), 33 (`D_800C6804`), 36c (its strings and tables, 0x800C690C-0x800C6AB8), 37 (its colours), 38 (its tail, 0x800C75F4-0x800C7764, with the vtables of 41-44), 58 (the texts' pointer and the language names), 59 (`gModels`), 68 (`D_800C92C4`, `"%d"`) |
 
 ## Left in the per-file data
 
-- Strings: chunk_36c's (0x800C690C-0x800C6AB0; several
-  read more than once, and chunk_36/36b declare them too).
-- String tables: the
-  tail region's (chunk_05, chunk_28), chunk_58's language names.
+- String tables: the tail region's (chunk_05, chunk_28).
 - Tables and initialized globals: chunk_00b (sound), 37 (0x800C6518-0x800C66D8),
-  chunk_38's file's tail (0x800C75F4-0x800C7684), 44, 51, many small shared words (gRace etc.).
+  51, many small shared words (gRace etc.).
 - Vtables: as tables in C (above), with the rest of their file's data.
 - chunk_71/72: their rodata-string tails must be split (or the strings given
   a `.rodata` section) first.

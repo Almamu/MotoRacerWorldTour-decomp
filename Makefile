@@ -135,7 +135,7 @@ langimg.chunk_01_CFLAGS := $(LIB_sound_CFLAGS) -fwritable-strings
 langimg.chunk_01_MASPSXFLAGS = $(LIB_sound_MASPSXFLAGS)
 # The game's code built with GCC 2.91.66 (its classes are 2.95.2's).
 langimg.chunk_02_GCC  := 2.91.66-psx
-langimg.chunk_02_CFLAGS := -fmove-all-movables
+langimg.chunk_02_CFLAGS := -fmove-all-movables -fwritable-strings
 langimg.chunk_02_MASPSXFLAGS = $(MASPSXFLAGS) --small-externs=
 langimg.chunk_02b_GCC := 2.91.66-psx
 langimg.chunk_02b_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gCobjetAngleLast,gCobjetMatrixDepth
@@ -145,7 +145,7 @@ langimg.chunk_02c_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=g
 langimg.chunk_02d_GCC := 2.91.66-psx
 langimg.chunk_02d_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gCobjetAngleLast,gCobjetMatrixDepth
 langimg.chunk_03_GCC  := 2.91.66-psx
-langimg.chunk_03_CFLAGS := -fmove-all-movables
+langimg.chunk_03_CFLAGS := -fmove-all-movables -fwritable-strings
 langimg.chunk_03_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C4988,D_800CA778
 langimg.chunk_04_GCC  := 2.91.66-psx
 langimg.chunk_04_CFLAGS := -fmove-all-movables -fwritable-strings
@@ -271,7 +271,7 @@ langimg.chunk_73_GCC  := 2.91.66-psx
 langimg.chunk_73_CFLAGS :=
 langimg.chunk_73_MASPSXFLAGS = $(MASPSXFLAGS) --small-externs= --jtbl-bias=4
 langimg.chunk_58_GCC  := 2.91.66-psx
-langimg.chunk_58_CFLAGS := -fmove-all-movables
+langimg.chunk_58_CFLAGS := -fmove-all-movables -fwritable-strings
 langimg.chunk_58_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C8BAC,D_800CBD30,D_800CBD34,D_800CBD3C,D_800CBD44
 langimg.chunk_69_GCC  := 2.91.66-psx
 langimg.chunk_69_CFLAGS := -fwritable-strings
@@ -319,7 +319,7 @@ langimg.chunk_21_GCC  := 2.91.66-psx
 langimg.chunk_21_CFLAGS := -fmove-all-movables -fwritable-strings
 langimg.chunk_21_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C4D88,gSceneKeyTaken,D_800C4D9C
 langimg.chunk_17_GCC  := 2.91.66-psx
-langimg.chunk_17_CFLAGS := -fmove-all-movables
+langimg.chunk_17_CFLAGS := -fmove-all-movables -fwritable-strings
 langimg.chunk_17_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gCockpitBlink
 langimg.chunk_64_GCC  := 2.91.66-psx
 langimg.chunk_64_CFLAGS := -fmove-all-movables
@@ -361,7 +361,7 @@ langimg.chunk_36b_GCC  := 2.91.66-psx
 langimg.chunk_36b_CFLAGS := -fno-gcse
 langimg.chunk_36b_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800CB3A0,D_800CB3BC,D_800CB3C4
 langimg.chunk_36c_GCC  := 2.91.66-psx
-langimg.chunk_36c_CFLAGS :=
+langimg.chunk_36c_CFLAGS := -fwritable-strings
 langimg.chunk_36c_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800CB3A0,D_800CB3BC,D_800CB3C4
 langimg.chunk_14_GCC  := 2.91.66-psx
 langimg.chunk_14_CFLAGS := -fwritable-strings
@@ -506,19 +506,16 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/lib/sound/langimg/chunk_00c.o \
 	$(BUILD)/langimg/lib/sound/langimg/chunk_00d.o \
 	$(BUILD)/langimg/lib/sound/langimg/chunk_01.o \
-	$(BUILD)/langimg/asm/langimg/data/sdata_800C48F4.sdata.o \
 	$(BUILD)/langimg/asm/langimg/data/ctors.rodata.o \
 	$(BUILD)/langimg/asm/langimg/data/data.data.o \
 	$(BUILD)/langimg/lib/cdaudio/langimg/chunk_01b.o \
 	$(BUILD)/langimg/src/langimg/globals.o \
 	$(BUILD)/langimg/asm/langimg/data/data_800BCF5C.data.o \
 	$(BUILD)/langimg/src/langimg/chunk_02.o \
-	$(BUILD)/langimg/asm/langimg/data/sdata_800C4938.sdata.o \
 	$(BUILD)/langimg/src/langimg/chunk_02a.o \
 	$(BUILD)/langimg/src/langimg/chunk_02b.o \
 	$(BUILD)/langimg/src/langimg/chunk_02c.o \
 	$(BUILD)/langimg/src/langimg/chunk_02d.o \
-	$(BUILD)/langimg/asm/langimg/data/sdata_800C4948.sdata.o \
 	$(BUILD)/langimg/src/langimg/chunk_03.o \
 	$(BUILD)/langimg/src/langimg/chunk_04.o \
 	$(BUILD)/langimg/src/langimg/chunk_05.o \
@@ -535,7 +532,6 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/chunk_12c.o \
 	$(BUILD)/langimg/src/langimg/chunk_13.o \
 	$(BUILD)/langimg/src/langimg/chunk_14.o \
-	$(BUILD)/langimg/asm/langimg/data/sdata_800C4D5C.sdata.o \
 	$(BUILD)/langimg/src/langimg/chunk_15.o \
 	$(BUILD)/langimg/src/langimg/chunk_16.o \
 	$(BUILD)/langimg/src/langimg/chunk_17.o \
@@ -561,16 +557,13 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/asm/langimg/data/sdata_800C6724.sdata.o \
 	$(BUILD)/langimg/src/langimg/chunk_32.o \
 	$(BUILD)/langimg/src/langimg/chunk_33.o \
-	$(BUILD)/langimg/asm/langimg/data/sdata_800C6804.sdata.o \
 	$(BUILD)/langimg/src/langimg/chunk_34.o \
 	$(BUILD)/langimg/src/langimg/chunk_35.o \
-	$(BUILD)/langimg/asm/langimg/data/sdata_800C690C.sdata.o \
 	$(BUILD)/langimg/src/langimg/chunk_36.o \
 	$(BUILD)/langimg/src/langimg/chunk_36b.o \
 	$(BUILD)/langimg/src/langimg/chunk_36c.o \
 	$(BUILD)/langimg/src/langimg/chunk_37.o \
 	$(BUILD)/langimg/src/langimg/chunk_38.o \
-	$(BUILD)/langimg/asm/langimg/data/sdata_800C75F4.sdata.o \
 	$(BUILD)/langimg/asm/langimg/data/sbss_800C9F48.sbss.o \
 	$(BUILD)/langimg/src/langimg/chunk_41.o \
 	$(BUILD)/langimg/asm/langimg/data/sbss_800CB478.sbss.o \
@@ -601,9 +594,7 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/chunk_56.o \
 	$(BUILD)/langimg/src/langimg/chunk_57.o \
 	$(BUILD)/langimg/src/langimg/chunk_58.o \
-	$(BUILD)/langimg/asm/langimg/data/sdata_800C8C0C.sdata.o \
 	$(BUILD)/langimg/src/langimg/chunk_59.o \
-	$(BUILD)/langimg/asm/langimg/data/sdata_800C8C68.sdata.o \
 	$(BUILD)/langimg/src/langimg/chunk_60.o \
 	$(BUILD)/langimg/src/langimg/chunk_60b.o \
 	$(BUILD)/langimg/src/langimg/chunk_60c.o \
@@ -618,7 +609,6 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/chunk_67.o \
 	$(BUILD)/langimg/asm/langimg/data/sdata_800C8DBC.sdata.o \
 	$(BUILD)/langimg/src/langimg/chunk_68.o \
-	$(BUILD)/langimg/asm/langimg/data/sdata_800C92C4.sdata.o \
 	$(BUILD)/langimg/src/langimg/chunk_69.o \
 	$(BUILD)/langimg/asm/langimg/data/sdata_800C9330.sdata.o \
 	$(BUILD)/langimg/src/langimg/chunk_70.o \

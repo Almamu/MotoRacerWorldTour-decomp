@@ -14,6 +14,7 @@
 #include "langimg/cobjet.h"
 #include "mulshift.h"
 #include "langimg/race.h"
+#include "langimg/vtable.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-39-langimg-chunk38.md). */
@@ -4140,3 +4141,77 @@ List40 D_800C75D4_tab[4] __asm__("D_800C75D4") = {
     {D_800C75D0, 1},
 };
 SECOND_NAME("D_800C75D8", "D_800C75D4 + 4");
+
+/* The file's last data (0x800C75F4): the poses its tricks start (chunk_17
+ * reads them too; D_800C75F6 and D_800C75F7, read with $gp, are second
+ * names), chunk_18's crash shapes (6 rows of two 5-byte halves; D_800C7601,
+ * the second halves, a second name), a format, the three tables of speeds,
+ * then the vtables: chunk_38's bike part (its functions chunk_38's and
+ * chunk_41's), chunk_41's (chunk_41's and chunk_43's) and chunk_44's HUD
+ * items. Vtables end a file, and chunk_41 to chunk_44 have no other data:
+ * they look like this file's too. */
+s8 D_800C75F4_def[8] __asm__("D_800C75F4") = {0x00, 0x06, 0x0C, 0x11, 0x0C, 0x06, 0x00, 0x00};
+__asm__(".globl D_800C75F6\n.globl D_800C75F7");
+SECOND_NAME("D_800C75F6", "D_800C75F4 + 2");
+SECOND_NAME("D_800C75F7", "D_800C75F4 + 3");
+// clang-format off
+s8 D_800C75FC_def[60] __asm__("D_800C75FC") = {
+    0x01, 0x02, 0xFF, 0x00, 0x00, 0x03, 0x04, 0x05, 0xFF, 0x00,
+    0x07, 0x08, 0xFF, 0x00, 0x00, 0x09, 0x0A, 0x0B, 0xFF, 0x00,
+    0x0D, 0x0E, 0xFF, 0x00, 0x00, 0x0F, 0x10, 0xFF, 0x00, 0x00,
+    0x12, 0x13, 0xFF, 0x00, 0x00, 0x14, 0x15, 0x16, 0xFF, 0x00,
+    0x0D, 0x0E, 0xFF, 0x00, 0x00, 0x0F, 0xFF, 0x10, 0xFF, 0x00,
+    0x07, 0x08, 0xFF, 0x00, 0x00, 0x09, 0x0A, 0xFF, 0x00, 0x00,
+};
+// clang-format on
+__asm__(".globl D_800C7601");
+SECOND_NAME("D_800C7601", "D_800C75FC + 5");
+char D_800C7638[] = "%s: %d PTS";
+short D_800C7644_def[6] __asm__("D_800C7644") = {0x07D7, 0x0999, 0x0B85, 0x0D47, 0x0F33, 0x1000};
+short D_800C7650_def[6] __asm__("D_800C7650") = {0x0666, 0x0999, 0x0B85, 0x0DEB, 0x1000, 0x0000};
+short D_800C765C_def[8] __asm__("D_800C765C") = {0x0666, 0x08CC, 0x0C00, 0x0EB8, 0x1000, 0, 0, 0};
+
+extern "C" {
+void func_8006347C();
+void func_800643BC();
+void func_8006741C();
+// chunk_44's HUD items' methods (hud.h)
+void HudItemReset(), HudItemUpdate(), HudItemDraw(), HudItemAdded(), HudItemRelease();
+void HudItemIsUsed(), HudItemPlace(), HudSpriteReset(), HudSpriteDraw(), HudSpriteIsUsed();
+void HudTextReset(), HudTextDraw(), HudTextRelease(), HudTextIsUsed(), HudTextDrawAt();
+// clang-format off
+VtEntry D_800C766C_def[3] __asm__("D_800C766C") = {VT_NONE, VT_FUNC(func_80062EEC), VT_FUNC(func_8006347C)};
+VtEntry D_800C7684_def[3] __asm__("D_800C7684") = {VT_NONE, VT_FUNC(func_800643BC), VT_FUNC(func_8006741C)};
+// clang-format on
+VtEntry gHudSpriteVtable_def[8] __asm__("gHudSpriteVtable") = {
+    VT_NONE,
+    VT_FUNC(HudSpriteReset),
+    VT_FUNC(HudItemUpdate),
+    VT_FUNC(HudSpriteDraw),
+    VT_FUNC(HudItemAdded),
+    VT_FUNC(HudItemRelease),
+    VT_FUNC(HudSpriteIsUsed),
+    VT_FUNC(HudItemPlace),
+};
+VtEntry gHudTextVtable_def[9] __asm__("gHudTextVtable") = {
+    VT_NONE,
+    VT_FUNC(HudTextReset),
+    VT_FUNC(HudItemUpdate),
+    VT_FUNC(HudTextDraw),
+    VT_FUNC(HudItemAdded),
+    VT_FUNC(HudTextRelease),
+    VT_FUNC(HudTextIsUsed),
+    VT_FUNC(HudItemPlace),
+    VT_FUNC(HudTextDrawAt),
+};
+VtEntry gHudItemVtable_def[8] __asm__("gHudItemVtable") = {
+    VT_NONE,
+    VT_FUNC(HudItemReset),
+    VT_FUNC(HudItemUpdate),
+    VT_FUNC(HudItemDraw),
+    VT_FUNC(HudItemAdded),
+    VT_FUNC(HudItemRelease),
+    VT_FUNC(HudItemIsUsed),
+    VT_FUNC(HudItemPlace),
+};
+}

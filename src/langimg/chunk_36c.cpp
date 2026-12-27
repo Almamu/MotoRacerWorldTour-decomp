@@ -854,3 +854,40 @@ void func_8005A59C(CModuleMr3 *o) {
 
 // The word after its jump table, the end of this file's .rodata
 extern "C" const int D_800B76FC __attribute__((section(".rodata"))) = 0;
+
+/* The file's .data (0x800C690C): its strings, several read more than once
+ * (chunk_36 and chunk_36b declare the first twelve too), the tracks' tables
+ * and chunk_37's bike name: all named, declared above, so not small data. */
+char D_800C690C[] = "EndTwoPlayers";
+char D_800C691C[] = "%d";
+char D_800C6920[] = "f_score1";
+char D_800C692C[] = "f_score2";
+char D_800C6938[] = "QA_Eliminated";
+char D_800C6948[] = "EndRestartReplay";
+char D_800C695C[] = "EndReplayExit";
+char D_800C696C[] = "EndNextReplayRetire";
+char D_800C6980[] = "QA_End";
+char D_800C6988[] = "f_time1";
+char D_800C6990[] = "f_time2";
+char D_800C6998[] = "EndRestart";
+char D_800C69A4[] = "GameMode";
+char D_800C69B0[] = "PlayingBonus";
+char D_800C69C0[] = "NbPlayers";
+char D_800C69CC[] = "ChampSeason";
+char D_800C69D8[] = "SeasonFinished";
+char D_800C69E8[] = "ChampFinished";
+char D_800C69F8[] = "QuickArcadeFinished";
+char D_800C6A0C[] = "IsReplay";
+char D_800C6A18[] = "Score_results";
+char D_800C6A28[] = "Score_empty";
+char D_800C6A34[] = "Score_EndRace";
+char D_800C6A44[] = "Score_Top5";
+char D_800C6A50[] = "Score_Champ";
+Tab36_3 D_800C6A5C = {{1, 6, 7}};
+Tab36_3 D_800C6A68 = {{4, 10, 12}};
+Tab36_3 D_800C6A74 = {{13, 20, 21}};
+Tab36_5 D_800C6A80 = {{4, 10, 12, 8, 9}};
+Tab36_5 D_800C6A94 = {{13, 20, 21, 2, 5}};
+char D_800C6AA8[] = "DEMO";
+// chunk_37's Mr3PlaceOnGrid copies it
+char D_800C6AB0[] = "n_motoX";
