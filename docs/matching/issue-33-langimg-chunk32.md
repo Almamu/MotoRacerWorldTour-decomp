@@ -159,7 +159,7 @@ the shape closer but the text's address in a saved register (53 off).
 
 `func_80052EB0` matches: the font read into a local between the colour's
 stores, through an unsized alias (`extern int D_800CC084_a[]
-__asm__("D_800CC084");`, `f = D_800CC084_a[0];` after `D_800C8860`'s
+__asm__("D_800CC084");`, `f = D_800CC084_a[0];` after `gSpriteRed`'s
 store, passed as `f`). Read into a local through the plain global, the
 load stayed between the stores but its `lui` didn't split from it (6
 off); read in the call, GCC scheduled it before all three stores.

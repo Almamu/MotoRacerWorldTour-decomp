@@ -1740,6 +1740,22 @@ MatRotationSV_41 = 0x80064310; // type:func
 MatRotationSV_44 = 0x8006973C; // type:func
 PosFromVec_51 = 0x80077BC8; // type:func
 
+// chunk_51's camera matrices (include/langimg/camera.h): the view matrices from
+// the camera's matrix, position and lens, and the two turned with it. Plain names
+CameraSetView = 0x8007857C; // type:func
+CameraSetLook = 0x800788D8; // type:func
+
+// chunk_51's sprites (include/langimg/sprite.h): a texture drawn at a place,
+// aligned, at its size or scaled, in the mode, brightness and colour the gSprite
+// globals set. Plain names: no class is known
+SpriteDraw = 0x80077BE4; // type:func
+SpriteDrawScaled = 0x80077EE0; // type:func
+gSpriteMode = 0x800C885C;
+gSpriteLevel = 0x800C885D;
+gSpriteRed = 0x800C8860;
+gSpriteGreen = 0x800C8861;
+gSpriteBlue = 0x800C8862;
+
 // The fonts and their texts (chunk_55, include/langimg/font.h; docs/formats/vrm.md,
 // "FNTS"): texts measured and drawn a sprite per glyph, kerned by the font's pairs
 // or table or by the language file's kerning tables (KernTableGet, chunk_56), in

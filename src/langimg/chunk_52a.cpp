@@ -174,7 +174,7 @@ static inline int Cos52(int a) {
     return gSinCosTable[a][0];
 }
 
-// The matrix's second row and translation scaled by the lens (chunk_51's func_8007857C)
+// The matrix's second row and translation scaled by the lens (chunk_51's CameraSetView)
 static inline void ScaleRow52(MATRIX *m, CameraLens *l) {
     m->m[1][0] = MULSHIFT((int)m->m[1][0], l->m_40, 12);
     m->m[1][1] = MULSHIFT((int)m->m[1][1], l->m_40, 12);

@@ -20,6 +20,7 @@
 #include "langimg/particle.h"
 #include "langimg/timer.h"
 #include "langimg/loading.h"
+#include "langimg/sprite.h"
 
 /* One file of the original (docs/source_files.md): the texts, the sequences,
  * the dashboard, the collisions, the track and the frustum, from
@@ -37,10 +38,6 @@ extern "C" {
         DisplayVtEntry *_vt = (d)->m_vt; \
         _vt[14].m_func((char *)(d) + _vt[14].m_delta, i); \
     } while (0)
-extern u8 D_800C885C;
-extern u8 D_800C885D;
-extern int D_800C8860;
-int func_80077BE4(void *tex, int align, int x, int y);
 
 extern void *gTexts; // the texts
 /* A blink timer: the first of this file's data (0x800C4988). The vtables of
@@ -355,7 +352,7 @@ void CobjetTextDrawLetters(int *prim, int page, int x, int y) {
 }
 
 /* The box's two links through ADD_PRIM_E as CobjetTextDrawLetters's, the flipped
- * corners' x - 1 in a temporary of each case, and D_800C885D stored in both
+ * corners' x - 1 in a temporary of each case, and gSpriteLevel stored in both
  * branches (docs/matching/issue-4-langimg-chunk03.md). */
 /* Draws a prim's 2D item at (x, y) if on screen: a texture (with a white
  * frame for kind 6), or a list of items; page is its colour, halved. */
@@ -370,24 +367,24 @@ void CobjetTextDrawItem(int *prim, int page, int x, int y) {
     }
     if (x >= gScreen->x && y >= gScreen->y && x < gScreen->w && y < gScreen->h) {
         if (!(prim[0] & 0x380000)) {
-            D_800C885C = 8;
-            D_800C885D = 0x80;
+            gSpriteMode = 8;
+            gSpriteLevel = 0x80;
         } else {
-            D_800C885C = (((prim[0] << 10) >> 29) - 1) | 0xC;
-            D_800C885D = 0x80;
+            gSpriteMode = (((prim[0] << 10) >> 29) - 1) | 0xC;
+            gSpriteLevel = 0x80;
         }
         c = (u8 *)&page;
         c[0] >>= 1;
         c[1] >>= 1;
         c[2] >>= 1;
         c[3] >>= 1;
-        D_800C8860 = page;
+        gSpriteColour = page;
         align = CobjetTextAlign(prim);
         if (!(prim[0] & 7)) {
             UiTexture *t = (UiTexture *)prim[2];
 
             if (t) {
-                func_80077BE4(t, align, x, y);
+                SpriteDraw(t, align, x, y);
                 if ((prim[0] & 0x1E000000) == 0x6000000) {
                     int x0 = x;
                     int y0 = y;
@@ -555,9 +552,6 @@ int SeqStart(Seq *s, int a, int back, int c) {
 
 extern "C" {
 
-extern u8 D_800C885C;  // the text's mode
-extern u8 D_800C885D;  // its brightness
-extern int D_800C8860; // its colour
 extern int D_800CBD58; // the font
 extern "C" int sprintf(char *buf, const char *fmt, ...);
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
@@ -822,9 +816,9 @@ void DashboardDraw(Dashboard *r, int wide) {
     }
     DashboardDrawSprite(r, 0x99, 0xD, 0x25, -1, r->m_bar, 0xFFFFFF);
     sprintf(buf, "%01i", r->m_gear);
-    D_800C885C = 4;
-    D_800C885D = 0x80;
-    D_800C8860 = 0xFFFFFF;
+    gSpriteMode = 4;
+    gSpriteLevel = 0x80;
+    gSpriteColour = 0xFFFFFF;
     gFontFlags = 0;
     if (gFontMode != 8 || gFontGrey) {
         gFontMode = 8;

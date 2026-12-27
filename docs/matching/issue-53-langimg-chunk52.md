@@ -162,7 +162,7 @@ from bits 11-12, kept below the table's last five entries.
   the first draft). It saves and restores the Z scale factors, sets its
   own from the lens, projects the position with the camera's view
   matrix, then builds a rotation from the sine table scaled the way
-  chunk_51's `func_8007857C` scales the view (an inline, `ScaleRow52`, on
+  chunk_51's `CameraSetView` scales the view (an inline, `ScaleRow52`, on
   a matrix whose translation is never set: the original multiplies the
   uninitialised word too) and calls `ModelDrawQuad`. What it took:
   - the camera's inverse matrix through a pointer taken before the call

@@ -16,6 +16,7 @@
 #include "langimg/motobase.h"
 #include "langimg/rumble.h"
 #include "langimg/loading.h"
+#include "langimg/sprite.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-34-langimg-chunk33.md). */
@@ -242,7 +243,6 @@ struct Img33 {
     u8 m_01[3];
     u8 m_04;
 };
-int func_80077EE0(Img33 *img, int a, int x, int y, int s, int w, int c);
 void func_80081F28(void *p, Vector3 *v);
 void func_8005114C(Bike33 *b, void *m, int n);
 void func_80081FE0(void *p, void *m, Vector3 *lo, Vector3 *hi);
@@ -264,10 +264,6 @@ int D_800C67A0 = 0;
 int D_800C67A4 = 0;
 int D_800C67A8 = 0;
 int D_800C67AC[8] = {3, 10, 27, 28, 29, 30, 5, 7};
-extern u8 D_800C885C;  // the text's mode
-extern u8 D_800C885D;  // its brightness
-extern int D_800C8860; // its colour
-void func_80077BE4(int img, int a, int x, int y);
 extern int D_800D49A4;
 extern int D_800CBD5C, D_800CBD64; // fonts
 extern void *D_800C8A00;
@@ -429,9 +425,9 @@ void func_800539DC(Race33 *o, int i) {
             if (D_800C6770[i] >= 0x10) {
                 D_800C6770[i] = 0;
             }
-            D_800C885C = 0;
-            D_800C885D = 0x80;
-            D_800C8860 = 0xFFFFFF;
+            gSpriteMode = 0;
+            gSpriteLevel = 0x80;
+            gSpriteColour = 0xFFFFFF;
             scr = gScreen;
             n = D_800C6770[i] >> 2;
             imgs = &D_800C679C;
@@ -442,7 +438,7 @@ void func_800539DC(Race33 *o, int i) {
                 int *e = D_800C677C[n];
                 int tx = *e++ - 0x20;
                 int ty = *e + 0x20;
-                func_80077BE4(*p--, 0, x + tx, y + ty);
+                SpriteDraw((UiTexture *)*p--, 0, x + tx, y + ty);
             } while (--n >= 0);
         } else {
             D_800C6770[i] = 0;
@@ -832,9 +828,9 @@ void func_800547FC(Race33 *o, Display *g, int i, int a) {
         u += (o->m_39C[i] * d) >> 12;
         w = (u * sc >> 12) + 0x666;
     }
-    D_800C885D = 0x80;
+    gSpriteLevel = 0x80;
     img = (Img33 *)gVrmTable[151];
-    D_800C885C = 0;
+    gSpriteMode = 0;
     {
         int y = s->m_right - 1;
 
@@ -843,7 +839,7 @@ void func_800547FC(Race33 *o, Display *g, int i, int a) {
     if (!i && a) {
         x = s->m_left;
     }
-    func_80077EE0(img, 0x220, x + 0x21, s->m_top + o->m_3AC, 0x1000, w, 0);
+    SpriteDrawScaled((UiTexture *)img, 0x220, x + 0x21, s->m_top + o->m_3AC, 0x1000, w, 0);
 }
 
 extern "C" {

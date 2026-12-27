@@ -17,6 +17,9 @@
 #include "langimg/loading.h"
 #include "langimg/picture.h"
 #include "langimg/envmap.h"
+#include "langimg/sprite.h"
+#include "langimg/mesh.h"
+#include "langimg/camera.h"
 
 /* The scene's file (docs/source_files.md), up to its records: the controls,
  * the widgets, the pages and the scene, from ControlListStep (after
@@ -1779,15 +1782,6 @@ void SceneBegin(Scene *s, int *src, unsigned int size, int c) {
  */
 
 extern "C" {
-// What CobjetGetModel gives for an object: its model
-struct Model21 {
-    u8 m_00[0x14];
-    int m_14; // its radius
-};
-struct Ref21 {
-    u8 m_00[4];
-    Model21 *m_04;
-};
 void *__builtin_vec_new(unsigned int n);
 void __builtin_vec_delete(void *p);
 void *memcpy(void *d, const void *s, unsigned int n);
@@ -1799,8 +1793,6 @@ int sprintf(char *s, const char *f, ...);
 extern char gCamMotionName[];
 extern int gSceneOverlayOn;
 extern int D_800C4988;
-void func_8007857C(Camera *v);
-void func_800788D8(Camera *v);
 }
 
 void SceneSetState(Scene *s, int *src, unsigned int size, unsigned int size2, int reuse, int copy) {
@@ -1933,8 +1925,8 @@ void SceneDraw(Scene *s, int state) {
                 fp = &v->m_pos;
                 VecCopyL21(fp, &t);
             }
-            func_8007857C(v);
-            func_800788D8(v);
+            CameraSetView(v);
+            CameraSetLook(v);
             {
                 MATRIX m = v->m_20;
 
@@ -1970,16 +1962,16 @@ void SceneDraw(Scene *s, int state) {
                         Cobjet *o = *oo;
 
                         if (o && !(o->m_flags & 1)) {
-                            Ref21 *e = (Ref21 *)CobjetGetModel(o);
+                            Model *e = (Model *)CobjetGetModel(o);
 
                             if (e) {
-                                Model21 *m = e->m_04;
+                                ModelMesh *m = e->m_mesh;
 
                                 if (m) {
                                     Vector3 pos = o->m_pos;
                                     int depth;
 
-                                    if (!FrustumContains(s->m_frustum, &pos, m->m_14,
+                                    if (!FrustumContains(s->m_frustum, &pos, m->m_radius,
                                                          s->m_fog << 12, &depth)) {
                                         o->m_flags &= ~0x10;
                                         goto next;
@@ -2677,8 +2669,6 @@ extern int gSceneKeyTaken_22[] asm(
 
 extern "C" {
 int sprintf(char *buf, const char *fmt, ...);
-extern u8 D_800C885C, D_800C885D;
-void func_80077BE4(void *img, int a, int x, int y);
 }
 
 // ui.h's ADD_PRIM: links packet p in at ordering table entry ot (lwl/swl on the links' 3 bytes)
@@ -3356,10 +3346,10 @@ void SceneDrawButtons(Scene *g) {
                 gFontGrey = 0x80;
                 FontSetColour();
             }
-            D_800C885C = 0;
-            D_800C885D = 0x80;
+            gSpriteMode = 0;
+            gSpriteLevel = 0x80;
             if (img) {
-                func_80077BE4(img, 0x120, g->m_okX, g->m_buttonY);
+                SpriteDraw((UiTexture *)img, 0x120, g->m_okX, g->m_buttonY);
                 t = TextsGet(gTexts, g->m_okText);
                 if (t) {
                     FontDrawText(font, t, g->m_okX + 5, g->m_buttonY);
@@ -3375,7 +3365,7 @@ void SceneDrawButtons(Scene *g) {
             }
             if (found) {
                 if (g->m_images[8]) {
-                    func_80077BE4(g->m_images[8], 0x120, g->m_nextX, g->m_buttonY);
+                    SpriteDraw((UiTexture *)g->m_images[8], 0x120, g->m_nextX, g->m_buttonY);
                 }
                 t = TextsGet(gTexts, g->m_nextText);
                 if (t) {
@@ -3411,7 +3401,7 @@ void SceneDrawButtons(Scene *g) {
             }
             if ((g->m_depth != 1 || found2) && !(g->m_flags & 0x200)) {
                 if (g->m_images[9]) {
-                    func_80077BE4(g->m_images[9], 0x120, g->m_backX, g->m_buttonY);
+                    SpriteDraw((UiTexture *)g->m_images[9], 0x120, g->m_backX, g->m_buttonY);
                 }
                 if (!v->m_30_9) {
                     t = TextsGet(gTexts, v->m_title);
