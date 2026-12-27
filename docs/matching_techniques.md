@@ -8164,6 +8164,14 @@ two (or two merged into one).
   it, and the function matched (group D24). So when pins leave only an
   order wrong, fence the insn that sank with a barrier rather than give
   up the pins.
+  chunk_57's `func_80084720` (group D94) the same way round: the pinned
+  `a & 0xFFFF` (`$a1`) went above the colour's `or`, which sched1
+  raised to just above its store; the `or` computed into a local before
+  a barrier, and the rest after it, matched. A constant made first in
+  the source is also the first a loop hoists, so a hoisted constant
+  moved before the barrier can swap saved registers with another; a
+  variable set to the other constant before it (`u32 hd = 0x6000000;`)
+  puts their order back.
 - **A pin on an argument register costs that register's call setups
   their boost.** The boost above is sched.c's `birthing_insn_p`: a set
   of a register live after it whose `REG_N_SETS` is 1. That covers a

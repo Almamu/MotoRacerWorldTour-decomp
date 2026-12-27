@@ -69,7 +69,7 @@ with it).
 | `func_800842E8` | matches | a screen's labels drawn (group 5, wave 4i) |
 | `func_800846AC` | matches | six globals set (two volatile stores, group 5, wave 4i) |
 | `func_800846FC` | matches | the globals cleared |
-| `func_80084720` | parked | the progress gauge: 32 off, 16 aligned (group D81) |
+| `func_80084720` | matched | the progress gauge (group D94) |
 | `func_80084B1C` | matches | the dashboard |
 | `func_80084D58` | matches | a text drawn while bit 8 of the clock is set |
 | `func_80084E1C` | matches | the map's edge markers (group D32) |
@@ -1502,3 +1502,30 @@ swapped).
   after another one (or right after any statement it had just hidden):
   it went on from after the `;` it had handled, so the next
   statement's `;` check was skipped. It now looks again from that `;`.
+
+## Group D94: `func_80084720` (1 aligned to matching)
+
+- **What was left**: the pinned `al` (`a & 0xFFFF` in `$a1`) went
+  above the colour's `or $v0, $t0, $s5`. Read in `-fsched-verbose=5`:
+  sched1 raises the `or` (a pseudo set once) when it becomes ready and
+  places it right above its store, while the `andi` (a hard register's
+  set, priority 1, never raised) loses every cycle to the stores'
+  priority 2 and is placed second in the block, right after the
+  packet pointer's load. sched2 then has the two ready together at
+  equal priority and keeps sched1's order (the larger luid wins), so
+  the `andi` stays first. Moving `al`'s declaration after `p[1]` or
+  `p[5]` changes nothing: sched1's order is what counts.
+- **The colour's word computed before a `DELAY_SLOT_BARRIER()`**
+  (`u32 cc = col | 0x30000000; DELAY_SLOT_BARRIER();` before the
+  pointer's load, `pp[1] = cc`): the `or` is the block's first insn,
+  the rest (halves, pointer, stores) scheduled after the barrier as the
+  original's. 6 aligned on its own: the hoisted 0x30000000 and
+  0x6000000 swapped `$s5`/`$s6`. The constants' pseudos are numbered
+  in expand's order and the loop hoists them in that order, so the
+  first one made lives two insns longer and gets the later saved
+  register; with `cc` first, 0x30000000 was made first. **0x6000000 in
+  a variable before it** (`u32 hd = 0x6000000;`, `pp[0] = hd`) puts the
+  original's order back: matched.
+- With `OPAQUE(cc)` in place of the barrier: 8; the barrier without
+  `hd`: 6; `hd` without the barrier: 1. Each of D87b's three pins is
+  still needed (without `al`'s 15, `a`'s 5, `col`'s 8).
