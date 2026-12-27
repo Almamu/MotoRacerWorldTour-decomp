@@ -87,7 +87,7 @@ globals; `-fmove-all-movables` since group 5's wave 7 (`IkTurnTwoBones`).
 | `AnimSetAnglesListed` | matches | the channels listed, positions cleared |
 | `AnimEasePoseListed` | matches | the channels listed, eased where flagged |
 | `AnimSetModel` | matches | an animation given a model |
-| `AnimDrawKind0` | parked | the animation drawn unlit (791 instructions, 104 aligned, group D80b) |
+| `AnimDrawKind0` | parked | the animation drawn unlit (791 instructions, 102 aligned, group D80c) |
 
 ## Group C follow-up
 
@@ -607,3 +607,41 @@ it with the `p + 0x24` giv again (189).
     original's `addu $a3, $a3, $s7`).
   - The triangle arm's `q = p` moved before the `mfc2`, or with its `do`
     dropped: 105-167.
+
+## Group D80c: `AnimDrawKind0` (104 to 102 aligned, still parked)
+
+- **`s = &sub;`'s `addiu`.** The original sets it right after `d`'s
+  quotient (`mflo $a1`), then the bias's `addiu $t0, $t0, -0x10`, then
+  `ln`'s shift and division. Written there, sched1 still moves it, and
+  wherever it lands local alloc moves `ln` and `mm` (D80b's 121-125).
+  `s = &sub; bias = nb - 16;` right after `d = ...`, then a
+  `DELAY_SLOT_BARRIER()` before `ln = ln / (w * 4)`, keeps both in the
+  original's place; local alloc then gives `ln` `$a0` and `mm` `$a2`, and
+  `ln` pinned to `$v1` gives the original's `$v1`/`$a0` (103). With `mm`
+  pinned to `$a0` instead, 792 built (126); with the barrier between
+  `s` and the bias, the bias and the shift swap (104).
+- **The first channel's address.** As an integer sum with the scaled
+  index first, `c0 = (AnimChannel *)((*order << 7) + (u32)chans);`: the
+  original's `addu $a3, $a3, $s7` (102; alone, 103). `&chans[*order]`,
+  `*order + chans`, a byte-pointer sum either way round, or the index in
+  a local all add `chans` first.
+- **The packet table's 0x200.** The original loads `ClearOTagR`'s 0x200
+  into `$a1` after the `gPacketNext` load, the 0x100 and 0x80 first.
+  Not moved by: the two stores after `s->m_00 = c`, after `gPacketNext`'s
+  update or before `near` (no change), stored `m_0C` first (106), the
+  count in a block local (no change), `ClearOTagR` before the
+  `gPacketNext` update (792 built).
+- Left: the 0x200, the channel face loop's temporaries (`ms`, `z`, `f`)
+  and the model face loop's hoisted constants and address order, as D80b.
+
+## Group D80c: the frames of the parked functions (read only)
+
+With `cc1plus -g` (each local's `.def`/`.val`, the frame added) and every
+`$sp` offset counted on both sides of `tools/try_func.py -v` (loads,
+stores and `addiu $x, $sp, off`), the frames of chunk_63's
+`AnimDrawKind1`, chunk_27's `CModuleMenuStart`, chunk_28's
+`func_80049C14`, chunk_57's `func_8008388C` (no frame) and `func_80084720`,
+and of `AnimDrawKind0` and chunk_43's `func_80068B60`, are the original's:
+the same frame size and every offset accessed the same number of times.
+None of them is off by a slot, so the frame isn't a lever for any of
+them.
