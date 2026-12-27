@@ -135,7 +135,7 @@ langimg.chunk_02c_GCC := 2.91.66-psx
 langimg.chunk_02c_CFLAGS := -msplit-addresses
 langimg.chunk_02c_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gCobjetAngleLast
 langimg.chunk_02d_GCC := 2.91.66-psx
-langimg.chunk_02d_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gCobjetAngleLast,gCobjetMatrixDepth
+langimg.chunk_02d_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gCobjetAngleLast,gCobjetMatrixDepth --sdata-as-data
 langimg.chunk_03_GCC  := 2.91.66-psx
 langimg.chunk_03_CFLAGS := -fmove-all-movables
 langimg.chunk_03_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C4988,D_800CA778

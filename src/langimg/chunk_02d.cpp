@@ -10,6 +10,12 @@ void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
 /* chunk_02b from CobjetAnglesCached on, built like it without chunk_02c's split
  * addresses (docs/matching/issue-3-langimg-chunk02.md). */
 
+/* The angle cache's last entry and the matrix stack's depth, the file's .data
+ * (0x800C493C; D_800C4940 isn't read) */
+int gCobjetAngleLast = 0;
+int D_800C4940 = 0x5F6D;
+int gCobjetMatrixDepth = -1;
+
 /* An object's angles from the cache, newest first; 0 if not there. */
 int CobjetAnglesCached(Cobjet *o, SVECTOR *out) {
     int i = gCobjetAngleLast;

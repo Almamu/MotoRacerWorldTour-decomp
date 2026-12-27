@@ -239,6 +239,10 @@ segments:
       - [0xB2F00, data, sdata] # 800C46F0 = $gp
       - [0xB30F0, .data, chunk_01] # 800C48E0
       - [0xB3104, data, sdata_800C48F4] # 800C48F4
+      - [0xB3110, .data, chunk_02] # 800C4900
+      - [0xB3148, data, sdata_800C4938] # 800C4938
+      - [0xB314C, .data, chunk_02d] # 800C493C
+      - [0xB3158, data, sdata_800C4948] # 800C4948
       - [0xB319C, .data, chunk_04] # 800C498C
       - [0xB31A4, .data, chunk_06] # 800C4994
       - [0xB3528, .data, chunk_11] # 800C4D18
