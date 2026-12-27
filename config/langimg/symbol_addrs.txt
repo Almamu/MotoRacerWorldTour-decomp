@@ -2004,7 +2004,9 @@ gTexts = 0x800C8C0C;
 // The world's views (chunks 60b-61): each player's view of the ground's sectors
 // (world.h's WorldSector m_08), their faces made into packets once and kept two
 // frames, drawn by four hand-written drawers (FT3, FT4, GT3, GT4); the pools it
-// keeps them in (PiecePool, IdTable, NodePool). Plain names: no class is known.
+// keeps them in (PiecePool, IdTable, NodePool); the two views (gWorldViews, the
+// second gWorldView1, world.h's WorldView) and their loads, by which chunk_03's
+// FrustumSetView shortens the view. Plain names: no class is known.
 PiecePoolInit = 0x80089950; // type:func
 PiecePoolDelete = 0x80089980; // type:func
 PiecePoolAlloc = 0x800899C4; // type:func
@@ -2041,6 +2043,10 @@ WorldViewDrawFT3 = 0x8008B500; // type:func
 WorldViewDrawFT4 = 0x8008B65C; // type:func
 WorldViewDrawSectors = 0x8008B7F8; // type:func
 WorldViewStaticInit = 0x8008C78C; // type:func
+gWorldViews = 0x800CAFB8;
+gWorldView0Load = 0x800CB014;
+gWorldView1 = 0x800CB02C;
+gWorldView1Load = 0x800CB088;
 
 // The developers' pad layer (lib/psyq/langimg/input/, input.h and pad2.h): not
 // Sony's code, plain C names. gInputToldTypes, the controller types as the

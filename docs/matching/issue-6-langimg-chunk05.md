@@ -71,7 +71,7 @@ ring's first), a racer and its slot, a camera's state.
 
 Matches. A racer's (a view's) setup from a distance, an angle and two
 values passed on: the distance eased through `MulDiv64` by the
-screen's larger side (`D_800CB088`, `D_800CB014`: 0x80 for 0x119, else
+screen's larger side (`gWorldView1Load`, `gWorldView0Load`: 0x80 for 0x119, else
 0x10000 over it within 0x40..0x200, 0x100 for 0), averaged with the one
 asked for and clamped (by the racer's range, then by the game's mode:
 `m_304`, the race holder's kind 0x80 and `D_800D49A4`); then, when the

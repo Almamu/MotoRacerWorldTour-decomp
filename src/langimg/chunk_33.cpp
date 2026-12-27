@@ -361,11 +361,6 @@ void func_80053E44(CModuleMr3 *o) {
     }
 }
 
-// A player's sound set (chunk_28's Snd28)
-struct Snd33 {
-    u8 m_00[0x74];
-};
-
 // The race's bike k, or 0
 static inline RaceEntry *RaceEntryAt33(Race *r, int k) {
     RaceEntry *b = 0;
@@ -379,11 +374,8 @@ static inline RaceEntry *RaceEntryAt33(Race *r, int k) {
 extern "C" {
 void TrackVisSetPlayer(void *m, int i);
 void func_80053F54(CModuleMr3 *o, int i);
-void WorldViewBeginFrame(void *s);
-void WorldViewDraw(void *s);
-void WorldViewAddSector(void *s, WorldCell *it, int f);
 int SetSp(int sp);
-extern int D_800CAFB8; // the players' sound sets (Snd33), declared small: its address is an la
+extern int gWorldViews; // the players' WorldViews (world.h), declared small: its address is an la
 }
 
 // A matrix's translation set from a vector
@@ -424,7 +416,7 @@ void func_80053F54(CModuleMr3 *o, int i) {
 
         SpadStackCall((void *)func_80053E44, o);
         GteSetViewMatrix(0, o->m_C68);
-        WorldViewBeginFrame(&((Snd33 *)&D_800CAFB8)[i]);
+        WorldViewBeginFrame(&((WorldView *)&gWorldViews)[i]);
         sp = SetSp(0x1F8003F0);
         func_80053BF8(o, (Zone33 **)o->m_world->m_visA, o->m_world->m_countA);
         SetSp(sp);
@@ -432,14 +424,14 @@ void func_80053F54(CModuleMr3 *o, int i) {
         sp2 = SetSp(0x1F8003F0);
         func_80053BF8(o, (Zone33 **)o->m_world->m_visB, o->m_world->m_countB);
         for (j = 0; j < o->m_world->m_countB; j++) {
-            WorldViewAddSector(&((Snd33 *)&D_800CAFB8)[i], o->m_world->m_visB[j], 0);
+            WorldViewAddSector(&((WorldView *)&gWorldViews)[i], o->m_world->m_visB[j], 0);
         }
         func_80053BF8(o, (Zone33 **)o->m_world->m_visC, o->m_world->m_countC);
         for (j = 0; j < o->m_world->m_countC; j++) {
-            WorldViewAddSector(&((Snd33 *)&D_800CAFB8)[i], o->m_world->m_visC[j], 1);
+            WorldViewAddSector(&((WorldView *)&gWorldViews)[i], o->m_world->m_visC[j], 1);
         }
         SetSp(sp2);
-        WorldViewDraw(&((Snd33 *)&D_800CAFB8)[i]);
+        WorldViewDraw(&((WorldView *)&gWorldViews)[i]);
     }
     if ((f >> 1) & 1) {
         Vector3 v;

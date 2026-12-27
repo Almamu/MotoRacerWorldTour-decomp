@@ -33,46 +33,22 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_61", WorldViewDrawFT3);
 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_61", WorldViewDrawFT4);
 
-// What WorldViewDrawSectors draws a strip's parts with
-struct Strip61 {
-    u8 m_00[8];
-    void *m_08;
-    u8 m_0C[0xC];
-    int m_18; // the translation
-    int m_1C;
-    int m_20;
-};
 // A strip: its four lists of parts, two of each (by the frame's parity)
 struct Part61 {
     u8 m_00[4];
-    Part61 *m_04; // the next
-    Strip61 *m_08;
+    Part61 *m_04;         // the next
+    WorldViewBlock *m_08; // its block
     void *m_0C[2];
     void *m_14[2];
     void *m_1C[2];
     void *m_24[2];
-    u16 m_2C;   // the view it's in
-    s8 m_2E[2]; // shown
-    int m_30;
-    s8 m_34;
+    u16 m_2C;    // the view it's in
+    s8 m_2E[2];  // shown
+    short *m_30; // its points' indices
+    s8 m_34;     // how many
 };
-struct View61 {
-    u8 m_00[8];
-    u16 m_08; // its number
-    u8 m_0A[0x22];
-    Part61 *m_2C;
-};
-extern "C" {
-void WorldViewProject(void *a, int b, int c);
-void WorldViewDrawGT3(View61 *v, void *p);
-void WorldViewDrawGT4(View61 *v, void *p);
-void WorldViewDrawFT3(View61 *v, void *p);
-void WorldViewDrawFT4(View61 *v, void *p);
-void WorldViewDrawSectors(View61 *v);
-}
-
 /* A view's strips drawn, with the Z averages' scales set from the far plane. */
-void WorldViewDrawSectors(View61 *v) {
+void WorldViewDrawSectors(WorldView *v) {
     int zsf3, zsf4;
     int far, a, b;
     int odd;
@@ -84,14 +60,14 @@ void WorldViewDrawSectors(View61 *v) {
     b = 0x8000000 / (far << 13);
     GTE_CTC2(a, 29);
     GTE_CTC2(b, 30);
-    odd = v->m_08 & 1;
-    for (p = v->m_2C; p != 0; p = p->m_04) {
-        if (p->m_2C == v->m_08 && p->m_2E[odd]) {
-            Strip61 *s = p->m_08;
-            GTE_CTC2(s->m_18, 5);
-            GTE_CTC2(s->m_1C, 6);
-            GTE_CTC2(s->m_20, 7);
-            WorldViewProject(s->m_08, p->m_30, p->m_34);
+    odd = v->m_frame & 1;
+    for (p = (Part61 *)v->m_sectors.m_00; p != 0; p = p->m_04) {
+        if (p->m_2C == v->m_frame && p->m_2E[odd]) {
+            WorldViewBlock *s = p->m_08;
+            GTE_CTC2(s->m_view.vx, 5);
+            GTE_CTC2(s->m_view.vy, 6);
+            GTE_CTC2(s->m_view.vz, 7);
+            WorldViewProject((int *)s->m_points, p->m_30, p->m_34);
             if (p->m_0C[odd]) {
                 WorldViewDrawFT3(v, p->m_0C[odd]);
             }

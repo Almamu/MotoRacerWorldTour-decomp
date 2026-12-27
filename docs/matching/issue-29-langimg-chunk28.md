@@ -28,7 +28,7 @@ small globals.
   move). A global of 8 bytes or less is a candidate for small data, so
   GCC emits the `la` macro instead (both halves in the target register,
   together, never in a delay slot). The original loads the static pair's
-  address (`D_800CAFB8`, two 0x74-byte objects) and the save's
+  address (`gWorldViews`, two 0x74-byte objects) and the save's
   destinations the `la` way. Declared as `int` and cast where used,
   `func_80049A24`, `func_80049AE8` and `func_8004AB7C` matched. This is
   why the scalar declaration (chunk_47's) works. A `jal` followed by a

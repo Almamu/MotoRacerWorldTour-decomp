@@ -103,11 +103,6 @@ int func_8004B4B0(void);
 
 // What the code from func_80049B9C to func_8004B480 (the old chunk_28's tail) declares
 
-// A 0x74-byte object, built and torn down in pairs
-struct Snd28 {
-    u8 m_00[0x74];
-};
-
 // The game object
 // The game's vtable: the entry at 0xD0
 struct VtG28 {
@@ -184,8 +179,8 @@ struct Buf28 {
 };
 
 extern int D_800CB1BC;   // how many times each was constructed
-extern int D_800CAFB8;   // two Snd28: declared small, so its address is an la
-extern int D_800CB02C;   // the second
+extern int gWorldViews;  // the two WorldViews (world.h): declared small, so its address is an la
+extern int gWorldView1;  // the second
 extern char *D_800C9E94; // names, by number
 extern int D_800C5E2C;
 extern int D_800C5E2C_w[] asm("D_800C5E2C"); // the same word, read the other way
@@ -294,7 +289,6 @@ int func_800B5A1C(void);
 int printf(const char *fmt, ...);
 int func_8004C02C_28(Scr28 *o) asm("func_8004C02C");
 int func_8004BF30_28(Scr28 *o, int x, int y, int z) asm("func_8004BF30");
-void WorldViewSetup(void *s, int a, int b, int c, int d, int e, int f, int g, int h);
 int func_8004A774(Mem28 *o);
 }
 
@@ -305,7 +299,8 @@ static inline void Show28(Scr28 *e, int n, Game28 *g, void *snd, int f) {
     int c = func_8004BF30_28(e, n, e->m_10[e->m_38], 0x48);
     int d = func_8004BF30_28(e, n, e->m_18[e->m_38], 0x7C);
 
-    WorldViewSetup(snd, g->m_C70->m_44, a, b, c, d, g->m_C70->m_60, g->m_C70->m_54, f);
+    WorldViewSetup((WorldView *)snd, g->m_C70->m_44, a, b, c, d, (WorldMesh *)g->m_C70->m_60,
+                   g->m_C70->m_54, f);
 }
 
 extern int D_800D48BC;
@@ -318,7 +313,6 @@ int func_8004AFBC(void);
 void func_8004B4B0_28(void) asm("func_8004B4B0");
 void func_8004BA04(int a);
 void SfxUnloadRace(void);
-void WorldViewFree(Snd28 *s);
 void MusicStop(int a);
 int func_8004AC78(int k);
 int ModuleRunnerPost_28(void *a, int b, int c, int d, ...) asm("ModuleRunnerPost");
@@ -588,10 +582,10 @@ int func_8004A774(Mem28 *o) {
         printf(D_800C642C, (u32)(D_800C8DC4 - m - n + t + s + D_800C8DC8 + 0x3FF) >> 10);
     }
     n -= s;
-    Show28(e, n, g, &D_800CAFB8, 0);
+    Show28(e, n, g, &gWorldViews, 0);
     gRndSplitLength = 80;
     if (e->m_38) {
-        Show28(e, n, g, &D_800CB02C, 1);
+        Show28(e, n, g, &gWorldView1, 1);
         gRndSplitLength = 190;
     }
     n = func_800B5A1C() - m;
@@ -610,8 +604,8 @@ int func_8004AACC(Buf28 *b) {
 int func_8004AB0C(void) {
     Display *d;
 
-    WorldViewFree((Snd28 *)&D_800CAFB8);
-    WorldViewFree((Snd28 *)&D_800CB02C);
+    WorldViewFree((WorldView *)&gWorldViews);
+    WorldViewFree((WorldView *)&gWorldView1);
     func_8004BA04(0);
     VrmFree();
     d = gDisplay;

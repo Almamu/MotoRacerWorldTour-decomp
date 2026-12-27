@@ -112,8 +112,8 @@ in `m`'s slot and set as `t`'s translation through an inline taking
 `&t`. Then the course's three lists of items with the player's sound set
 (`SetSp` around the walks), and the followed bike's position. It needed:
 - `TrackVisSetPlayer` given the function's own `i` (it takes two arguments);
-- the sound set's address as an `la`: `D_800CAFB8` declared `int`
-  (small) and indexed as `&((Snd33 *)&D_800CAFB8)[i]` at each call, as
+- the sound set's address as an `la`: `gWorldViews` declared `int`
+  (small) and indexed as `&((Snd33 *)&gWorldViews)[i]` at each call, as
   chunk_28 does; declared as an array, GCC kept `%hi` in a register;
 - the bike through an inline taking the run and the index
   (`Bike33At(o->m_378, o->m_470[i])`), so the run is loaded before the
