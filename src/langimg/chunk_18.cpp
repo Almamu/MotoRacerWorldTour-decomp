@@ -4,6 +4,7 @@
 #include "langimg/timer.h"
 #include "langimg/seq.h"
 #include "langimg/menu.h"
+#include "match.h"
 
 /* The game's code built with GCC 2.91.66 (docs/matching/issue-19-langimg-chunk18.md). */
 
@@ -791,10 +792,17 @@ static inline void Rot18(MATRIX *m, SVECTOR *v) {
     MatRotation(m, v->vx, v->vy, v->vz);
 }
 
+// Each store through a pointer of its own: CSE folds only a pointer's offset-0 access to the
+// address it knows (sp+0xC4..), so the stores are 0xC4($sp).. and &m keeps fewer references,
+// taking $s2 after the aim's f, as the original's (group D78)
 static inline void ZeroT18(MATRIX *m) {
-    m->t[0] = 0;
-    m->t[1] = 0;
-    m->t[2] = 0;
+    long *t = m->t;
+
+    *t = 0;
+    t = &m->t[1];
+    *t = 0;
+    t = &m->t[2];
+    *t = 0;
 }
 
 // The flight frame's rotation through an inline: &m is passed fresh, as the original's, and not
@@ -870,7 +878,18 @@ static inline void Aim18(Shape18 *o, Vector3 *pos, Vector3 *e, Vector3 *a, SVECT
     Apply18(pos, &o->m_114, &g);
 }
 
-#define ABS18(x) (((x) ^ ((x) >> 31)) - ((x) >> 31))
+// |v| < k, branchless. A workaround: the field and the test pinned to $v1 and $a0, the original's
+// (the sign then takes $v0, and m_168's pointer, live across, $a1) (group D78)
+#define ABSLT18(v, k) \
+    ({ \
+        register int x_ asm("$3") = (v); \
+        int s_ = x_ >> 31; \
+        register int c_ asm("$4"); \
+        x_ ^= s_; \
+        x_ -= s_; \
+        c_ = x_ < (k); \
+        c_; \
+    })
 
 // One frame of the shape's flight: moved by its speed, turned, and landed
 void VecShlToV(Vector3 *d, Vector3 *s, int k) __asm__("VecShlTo");
@@ -898,6 +917,9 @@ void VecDivToV(Vector3 *d, Vector3 *s, int k) __asm__("VecDivTo");
 // each of its four calls), which moves the fall's first set out of the first branch's delay slot.
 // Group D77 (67 -> 58 aligned): &e passed to Aim18 as a constant, m_148 through one pointer pn,
 // and the turn's copy into &o->m_D4.
+// Group D78 (58 -> 12 aligned, 608 built): m.t zeroed through offset-0 pointers, the -1 and the abs
+// tests pinned, b read by name past VecDivTo. Left: the else branch's spilled copy of sp (the one
+// missing instruction), hit = 1's place in the else arm and l - 10's.
 void func_80036964(Shape18 *o) {
     Vector3 *sp = &o->m_D4;
     Vector3 *sp2 = sp;
@@ -970,7 +992,11 @@ void func_80036964(Shape18 *o) {
         // is in the bne's delay slot, common to both arms) (group D77)
         pn = &o->m_148;
 
-        if (r == -1) {
+        // A workaround: the -1 pinned to $v1, so r keeps CollPosMove's $v0 into the else, as the
+        // original's (local alloc gave the -1 $v0 first, and r a copy in $a0) (group D78)
+        register int m1 asm("$3") = -1;
+
+        if (r == m1) {
             int h = CollFaceHeight(o->m_134.m_00, &pos, pn) + 0x333;
 
             VecShr(pn, 12);
@@ -1005,7 +1031,14 @@ void func_80036964(Shape18 *o) {
         l = VecDotFix(sp, pn);
         // Field by field through pn: the first load folds to 0x148($s6), the others stay 0x4($s1).., as
         // the original's (group D77)
-        VecCopyL18(&n, pn);
+        // The first load off o, the others through pn, as the original's (0x148($s6), 0x4($s1)..)
+        {
+            int x = o->m_148.vx, y = pn->vy, z = pn->vz;
+
+            n.vx = x;
+            n.vy = y;
+            n.vz = z;
+        }
         VecMul(&n, l >> 2);
         VecShr(&n, 14);
         if ((u8)(o->m_16C - 4) < 2) {
@@ -1030,21 +1063,23 @@ void func_80036964(Shape18 *o) {
                 // b first: the original's b at 0x60 and a at 0x70 (group D61)
                 Vector3 b, a;
 
-                VecMulTo(&a, sp, 0xF33);
-                VecDivToV(&b, &a, 0x1000);
-                {
-                    Vector3 *pb = &b;
+                // b's address set before VecMulTo (its 0xF33 then comes before the call, its set
+                // in the call's delay slot), kept live past VecDivTo in $s0 by a KEEP_LIVE, while
+                // the copy reads b itself: 0x60($sp)..0x68($sp), as the original's (group D78)
+                Vector3 *pb = &b;
 
-                    // &o->m_D4, not sp: the first store folds to 0xD4($s6), as the original's (group D77)
-                    VecCopyL18(&o->m_D4, pb);
-                }
+                VecMulTo(&a, sp, 0xF33);
+
+                VecDivToV(pb, &a, 0x1000);
+                KEEP_LIVE(pb);
+                VecCopyL18(&o->m_D4, &b);
             }
-            if (hit == 1 && o->m_168 && ABS18(o->m_D4.vx) > 3000 && ABS18(o->m_D4.vz) > 3000 &&
+            if (hit == 1 && o->m_168 && !ABSLT18(o->m_D4.vx, 3001) && !ABSLT18(o->m_D4.vz, 3001) &&
                 *o->m_168 != -1 && o->m_154->m_189 == -2) {
                 o->m_16D = hit;
                 o->m_168 = D_800C7601 + o->m_16C * 10;
             }
-            if (o->m_168 && ABS18(o->m_D4.vx) < 1000 && ABS18(o->m_D4.vz) < 1000 &&
+            if (o->m_168 && ABSLT18(o->m_D4.vx, 1000) && ABSLT18(o->m_D4.vz, 1000) &&
                 *o->m_168 != -1) {
                 o->m_16D = 1;
             }

@@ -4075,6 +4075,16 @@ D71d).
   set before the loop, whose accesses all go through the pointer
   (chunk_47's `ReplayPathPlay`, 123 aligned to matching with the rest of
   its write-up).
+- **Every word folded: one offset-0 pointer per access.** The other way
+  round: when the original keeps a frame address in a saved register for
+  its calls but stores its fields `sp`-relative (`sw $zero, 0xC4($sp)`..
+  with `&m` in `$s2`), and the inline reaches them through a pointer CSE
+  knows (`m->t[1] = 0` stays `0x18($s1)`), store through a pointer set to
+  each field's address in turn: `long *t = m->t; *t = 0; t = &m->t[1]; *t
+  = 0; ...`. Each store is then an offset-0 access and folds; the address
+  also loses those references, which can change its register (chunk_18's
+  `func_80036964`, group D78: `&m` from `$s1` to the original's `$s2`).
+  Three separate pointers instead were much worse there.
 - **A spill's store shows where the variable is set.** GCC stores a
   spilled pseudo to its stack slot right after the instruction that sets
   it. chunk_09's `MotorSetUpshifts` spills the gears' pointer after the
@@ -8225,6 +8235,24 @@ two (or two merged into one).
   way (D20 had found that pin lengthened the multiply): 15 aligned to a
   match (group D20b). When a pin seemed to make things worse, try it
   again after the next fix.
+- **A branchless abs test whose result isn't in the dying register.**
+  chunk_18's `func_80036964` tests `|x| > 3000` as `lw $v1; sra $v0,
+  $v1, 31; xor $v1, $v1, $v0; subu $v1, $v1, $v0; slti $a0, $v1, 0xBB9`,
+  and a pointer live across the tests sits in `$a1`. Local alloc ties the
+  plain macro's chain into one register and the `slti` reuses it (`$v0`
+  everywhere, the pointer in `$a0`). A statement expression with the
+  field and the test pinned, `({ register int x_ asm("$3") = (v); int s_
+  = x_ >> 31; register int c_ asm("$4"); x_ ^= s_; x_ -= s_; c_ = x_ <
+  (k); c_; })`, gives all of them (the sign takes `$v0` by itself, and the
+  pointer moves to `$a1` since `$a0` is busy): 42 to 12 aligned (group
+  D78; one pin alone: 26 or 38).
+- **A compare's constant pinned, so a call's result keeps `$v0`.** When
+  the original tests `r = f(); if (r == -1)` as `addiu $v1, $zero, -1;
+  bne $v0, $v1` and uses `r` in `$v0` in the other arm, but ours copies
+  `r` to `$a0` and loads the `-1` into `$v0`: the constant is local to the
+  block, so local alloc hands it `$v0` before global alloc sees `r`.
+  `register int m1 asm("$3") = -1; if (r == m1)` frees `$v0` for `r`
+  (chunk_18's `func_80036964`, group D78).
 - **A copy into a join's pointer, stepped at the join: both pinned.**
   chunk_57's `func_80084E1C` ends each arm with `addu $v0, $a0, $zero`
   (the draw mode packet's pointer copied to the join's) and steps the
