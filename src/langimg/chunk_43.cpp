@@ -932,6 +932,10 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o);
 // and the VecAdds (through RotSV43-style inlines too they're fresh, but the registers move,
 // 133-157), and ft is no longer hoisted (the original's 0xF8). Then 101 -> 90 aligned (466
 // built, the original's length): the ground test as m_64.vy > m_324, so vy is loaded first.
+// Group D80b (90 -> 82 aligned): the translations through an accessor (MatT43), r.t inside AddT43,
+// x's first two calls through XfT43 and its last two through px, w.vz through pw: x and w get
+// the original's registers and slot (w $s4). Left: ft in $s0 (the original spills it to 0xF8)
+// and &t, &s hoisted for their rotations (the original's are fresh), see docs/matching.
 
 // A product and its translation's rotation, as an inline: the matrices' addresses passed in are
 // substituted at each use, so each call gets them fresh (the original's), not one pseudo per
@@ -939,6 +943,22 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o);
 static inline void MulR43(MATRIX *r, MATRIX *a, MATRIX *out) {
     MatMul(r, a, out);
     VecRotateGte((Vector3 *)&a->t, (Vector3 *)&out->t);
+}
+// w turned by f and moved by ft (D80b): x passed bare, so both calls get &x fresh, as the
+// original's, while the caller's px for the next two calls is hoisted (the original's 0xFC)
+static inline void XfT43(MATRIX *f, Vector3 *w, Vector3 *x, Vector3 *ft) {
+    VecRotate(f, w, x);
+    VecAdd(x, ft);
+}
+// qt plus r's translation, r's taken inside: the original's fresh r.t (D80b)
+static inline void AddT43(Vector3 *qt, MATRIX *r) {
+    VecAdd(qt, (Vector3 *)r->t);
+}
+// A matrix's translation through an accessor (D80b): written q.t in the caller, GCC first puts
+// &q in a pseudo, and CSE then replaces every later sp+0x58 (the second product's &q, x's) with
+// it, which loop.c hoists; the accessor's result is the translation's address alone
+static inline Vector3 *MatT43(MATRIX *m) {
+    return (Vector3 *)m->t;
 }
 
 /* Each bike of the run from this one: the floor under it and its wheels, its state on the
@@ -1057,7 +1077,7 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o) {
             // The matrix's translation through a pointer set before the m_44C tests' branches:
             // CSE can't fold it back into the frame address, so loop.c hoists it (the original's
             // 0x3C spilled at 0xF8) and the VecAdds take it, where VecRotateGte's f.t is fresh
-            Vector3 *ft = (Vector3 *)f.t;
+            Vector3 *ft = MatT43(&f);
             {
                 int a = m->m_44C;
                 int prev = m->m_440;
@@ -1102,7 +1122,7 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o) {
                     MatRotationSV_44(&t, &e2);
                     t.t[2] = t.t[1] = t.t[0] = 0;
                     MulR43(&r, &t, &q);
-                    VecAdd((Vector3 *)q.t, (Vector3 *)r.t);
+                    AddT43(MatT43(&q), &r);
                     e3.vx = 0;
                     e3.vy = 0;
                     {
@@ -1113,21 +1133,22 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o) {
                     MatRotationSV_44(&s, &e3);
                     s.t[2] = s.t[1] = s.t[0] = 0;
                     MulR43(&q, &s, &f);
-                    VecAdd(ft, (Vector3 *)q.t);
+                    VecAdd(ft, MatT43(&q));
                 }
                 {
                     Vector3 x, w;
+                    Vector3 *px;
+                    Vector3 *pw = &w;
 
+                    // w.vz through pw, as the original's `sw $t1, 0x8($s4)` (D78, D80b)
                     w.vx = 0;
                     w.vy = 0;
-                    w.vz = 0xCF5;
-                    VecRotate(&f, &w, &x);
-                    do {
-                        VecAdd(&x, ft);
-                    } while (0);
-                    VecSubTo(&w, &m->m_64, &x);
+                    pw->vz = 0xCF5;
+                    XfT43(&f, &w, &x, ft);
+                    px = &x;
+                    VecSubTo(&w, &m->m_64, px);
                     VecCopy43(&m->m_234, &w);
-                    VecAddTo(&w, &m->m_64, &x);
+                    VecAddTo(&w, &m->m_64, px);
                     VecCopy43(&m->m_240, &w);
                     // The wheels' floors in x, w's block, the second wheel's nested in the first's,
                     // n before v: their locals then take the original's slots (0x78-0xB4)

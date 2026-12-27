@@ -87,7 +87,7 @@ globals; `-fmove-all-movables` since group 5's wave 7 (`IkTurnTwoBones`).
 | `AnimSetAnglesListed` | matches | the channels listed, positions cleared |
 | `AnimEasePoseListed` | matches | the channels listed, eased where flagged |
 | `AnimSetModel` | matches | an animation given a model |
-| `AnimDrawKind0` | parked | the animation drawn unlit (793 of 791, 160 aligned) |
+| `AnimDrawKind0` | parked | the animation drawn unlit (791 instructions, 104 aligned, group D80b) |
 
 ## Group C follow-up
 
@@ -582,3 +582,28 @@ the channel's address), `s = &sub;`'s `addiu` one slot late (with
 `ClearOTagR`, and the face loops as D71d left them. Moving `ff =
 f->m_flags` back below `GTE_RTPT()`, where the original loads it, swaps
 it with the `p + 0x24` giv again (189).
+
+## Group D80b: `AnimDrawKind0` (107 to 104 aligned, still parked)
+
+- **The shift.** The original loads the shift into `$v0` and shifts the
+  0x1000 in `$a1` right after the load, before the first channel's
+  address. D80's `k` (a global pseudo) got `$a2` and shifted late. The
+  shift is now a block local (`ks`, `$v0`), and `sh` is set to 0x1000
+  and then shifted by it (`sh = 0x1000; sh <<= ks;`), which puts the
+  result in the constant's register. `sh` is pinned to `$a1` (its life
+  ends before `d`'s, pinned there too): 105. `sh = model->m_shift; sh =
+  0x1000 << sh;` gives the original's order with the registers swapped
+  (112). The shift into `ks` and `0x1000 << ks` puts the constant in a
+  register of its own (108).
+- **The mask test.** `fl` declared `int` (it was `u16`) gives the
+  original's operand order, `and $v0, $a0, $v1`: 104.
+- Tried, no change or worse:
+  - `s = &sub;` moved to each of five places in the top block, where the
+    original's `addiu $s1, $sp, 0x10` is: 124-125, as `scale` and `mm`
+    move. With `scale` or `mm` pinned too, 121-130.
+  - The packet table's stores, or `ClearOTagR(s->m_00, 0x200)`: no
+    change (sched1 puts the 0x200 first either way).
+  - `c0` written `*order + chans` or `&(*order)[chans]`: no change (the
+    original's `addu $a3, $a3, $s7`).
+  - The triangle arm's `q = p` moved before the `mfc2`, or with its `do`
+    dropped: 105-167.
