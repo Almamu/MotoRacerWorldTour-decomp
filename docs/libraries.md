@@ -9,7 +9,7 @@ code stays in `src/`.
 |---|---|---|---|
 | [`lib/sound/`](../lib/sound) | The game's sound engine: SPU voices, VAB banks, reverb, sound slots; and the 3D sounds' emitters and listeners | `LANGIMG.DAT` 0x80011820-0x80014CB8 (chunk_00 to chunk_00d, chunk_01) | GCC 2.91.66, `-mno-split-addresses`, cc1 with `-G1024` (maspsx `-G8`), `-fmove-all-movables`, divisions without checks; chunk_00b with split addresses, chunk_01 with `-G0` |
 | [`lib/cdaudio/`](../lib/cdaudio) | The game's CD audio: music tracks from the disc, fades, the drive's callback | `LANGIMG.DAT` 0x80014CB8-0x80015798 (chunk_01b) | GCC 2.91.66, `-G0`, split addresses, divisions with checks |
-| [`lib/psyq/`](../lib/psyq) | Sony's PsyQ runtime libraries, from the startup code on | `LANGIMG.DAT` 0x800A7084-0x800B71D8 (lib_00-lib_07), `SCES_030.37` 0x80136B4C-0x8014C22C (lib_00-lib_10) | Sony's objects where a release has them (`make sdk`); the rest is asm, or C built with Sony's GNU toolchain (cygnus-2.7.2-970404 and binutils 2.8's as, "Modules in C" below) |
+| [`lib/psyq/`](../lib/psyq) | Sony's PsyQ runtime libraries, from the startup code on | `LANGIMG.DAT` 0x800A7084-0x800B71D8 (lib_00-lib_07), `SCES_030.37` 0x80136B4C-0x8014C22C (lib_00-lib_10) | Sony's objects where a release has them (`make sdk`); the rest is asm, or C built with Sony's GNU toolchain (cygnus-2.7.2-970404 and binutils 2.8's as, "Modules in C" below); the developers' pad layer among them with GCC 2.91.66 ("input" below) |
 
 ## Layout
 
@@ -304,11 +304,10 @@ which `make sdk` can't link either, are all C now, "Modules in C" below):
 | Where | Game | Boot | Why |
 |---|---|---|---|
 | libsn `SNMAIN` | `__main` | `__main` | one word differs (above) |
-| libgte `PATCHGTE` (after it) | 9 | 25 | code no release or signature knows |
-| libcard `END` (after it) | 19 | | the same (two 32-byte ones found in several places) |
+| the developers' pad layer (after libgte's `PATCHGTE` and libcard's `END`) | 4 | 17 | not Sony's code ("input" below): C that doesn't match yet |
 | `malloc`, `free` and what's around them | 7 | 6 | no object or signature matches them (they're named from the SDK objects' calls) |
 | libapi `A66`, libc2 `PUTS` (after them) | 1 | 1 | a 16-byte function found in several places; 8 bytes no release has |
-| all | 37 of 327 | 33 of 341 | |
+| all | 13 of 327 | 25 of 341 | |
 
 The runtime libraries 4.0 and 4.1 of the same collection add nothing
 (every object of theirs found here is 4.3's too), and it has no 4.2 or
@@ -415,8 +414,43 @@ No open-source decompilation with a licence has the rest of what `make
 sdk` doesn't link: the heap functions around `malloc`/`free` (a free list
 with flag bits in each block's size word; khasinski/crash-bandicoot-decomp's
 MIT `malloc.c` is another allocator, LuizORAS/fft-decomp's MIT libapi has
-`InitHeap` but not these), libgte's and libcard's unnamed functions,
-SNMAIN's `__main`.
+`InitHeap` but not these), SNMAIN's `__main`.
+
+### input: the developers' pad layer
+
+What the tables above counted as libgte's `PATCHGTE` and libcard's `END`
+"and what follows" isn't Sony's: it's the developers' own pad and memory
+card layer, which the game's code calls (`func_800AFC0C`, `func_800AFD38`,
+`func_800B031C`, ...), linked as a library after libgte and libcard and
+before libpad. It starts the pads (`PadInitDirect`, `PadSetAct`) and, in
+the game, the memory cards (`InitCARD`, `StartCARD`, `_bu_init`); reads
+each port's buffer (`PadBuf`, 34 bytes) and type; scales the analog sticks
+(a centre, a dead zone and a divisor per axis and port); hands every
+button's press and release to a handler's table of callbacks; and drives
+the vibration motors. In the game it's two objects (9 functions after
+`PATCHGTE`, 19 after libcard), in the boot executable one (25 functions,
+an older version without the memory cards).
+
+It's C built with **GCC 2.91.66, `-G0`, signed char and maspsx**, the boot
+executable's settings: the game's `func_800AE800` and `func_800AEA30` come
+out as written with it, 2.95.2 and Sony's GNU toolchain are tens of
+instructions off. The modules are in `lib/psyq/<target>/input/`, and the
+Makefile builds them with `MODULE_GCC` (the compiler, `tools/gcc-<this>`)
+and `MODULE_CFLAGS` instead of the GNU toolchain. Three modules are the
+exception, with Sony's GNU toolchain: the wrappers of `PadStartCom` and
+`PadStopCom` in both executables (`padcom.c`: 2.91.66 puts their `addiu
+$sp` in the `jr`'s delay slot, that `as` before the `jr`), and the boot
+executable's `func_8013E90C` (2.91.66 saves its registers in another
+order). The boot executable's copy seems to be another build: where the
+game's code matches with 2.91.66, its copies of the same functions often
+have their flag in another register.
+
+| | Game | Boot |
+|---|---|---|
+| Matching | 24 of 28: `pad.c` (9), `padact.c` (3), `padana.c`, `padrel.c`, `padsel.c` (4), `padtypes.c`, `padvib.c` (3), `padcom.c` (2) | 8 of 25: `padinfo.c`, `padmode.c`, `padstop.c` (2), `padquit.c`, `padmask.c`, `padcom.c` (2) |
+| Left | `func_800AF3A8`, `func_800AF700` (the digital and analog buttons' events: the original keeps a second loop variable, an offset only the path without a callback uses), `func_800AFD38` (the frame's poll: register allocation far off), `func_800B01A0` (2 instructions: `nor $a1, $a1, $a0` where this gives `nor $a0, $a0, $a1`) | 17, from 1 instruction off (`func_8013ED84`, `func_8013F188`) to most of them (the event functions) |
+
+How they matched, and what was tried on the rest: [docs/matching/issue-97-psyq-input.md](matching/issue-97-psyq-input.md).
 
 Splat finds the library functions' boundaries itself; `symbol_addrs.txt`
 gives sizes only for one-function objects (the BIOS call stubs, which

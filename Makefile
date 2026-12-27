@@ -79,6 +79,20 @@ PSYQ_CFLAGS := -O2 -G0 -fsigned-char
 # libcd BIOS, SYS, EVENT and CDREAD2 with: 970404's copies the first of
 # CdControl(CdlPause, NULL, NULL)'s zeros into the second (cd_read_retry).
 build/langimg/lib/psyq/langimg/libcd/cdread.o build/sces/lib/psyq/sces/libcd/cdread.o: MODULE_CC1 := $(PSYQ_CC1_PRE)
+# A module of a library built with one of the executables' compilers instead
+# (tools/gcc-<MODULE_GCC>, its cc1 given MODULE_CFLAGS, then maspsx): the
+# developers' pad and memory card layer (lib/psyq/<target>/input/, not Sony's
+# code), with the boot executable's GCC 2.91.66, -G0 and signed char.
+INPUT_MODULES := $(foreach f,$(wildcard lib/psyq/*/input/*.c),build/$(word 3,$(subst /, ,$(f)))/$(f:.c=.o))
+$(INPUT_MODULES): MODULE_GCC := 2.91.66-psx
+$(INPUT_MODULES): MODULE_CFLAGS := -G0 -fsigned-char
+# But the wrappers of PadStartCom and PadStopCom (padcom) and the boot
+# executable's func_8013E90C, with Sony's GNU toolchain as the rest here:
+# 2.91.66 puts the wrappers' $$sp restore in the jr's delay slot, and saves
+# func_8013E90C's registers in another order.
+INPUT_GNU := build/langimg/lib/psyq/langimg/input/padcom.o build/sces/lib/psyq/sces/input/padcom.o build/sces/lib/psyq/sces/input/padmode.o
+$(INPUT_GNU): MODULE_GCC :=
+$(INPUT_GNU): MODULE_CFLAGS :=
 
 # A chunk built unlike the rest of its library (another source file with
 # other options): <target>.<chunk>_GCC, _CFLAGS, _G and _MASPSXFLAGS replace
@@ -538,7 +552,7 @@ $(foreach t,$(TARGETS),$(eval $(call target_rules,$(t))))
 define module_rules
 $(filter $(BUILD)/$(1)/%,$(LIB_MODULES)): $(BUILD)/$(1)/%.o: %.c $(PSYQ_CC1) $(FLAGS_STAMP)
 	@mkdir -p $$(dir $$@)
-	$(PSYQ_CPP) $(CPPFLAGS) -D__GNUC_MINOR__=7 -MD $$(@:.o=.d) $$< | $$(or $$(MODULE_CC1),$(PSYQ_CC1)) -quiet $(PSYQ_CFLAGS) $$(MODULE_CFLAGS) | $(PSYQ_AS) -EL -G 0 -I include -o $$@
+	$$(if $$(MODULE_GCC),$$(call gcc_dir,$$(MODULE_GCC))/cpp $(CPPFLAGS) $$(call gcc_minor,$$(MODULE_GCC)) -MD $$(@:.o=.d) $$< | $$(call gcc_dir,$$(MODULE_GCC))/cc1 $(CC1FLAGS) $$(MODULE_CFLAGS) | $(MASPSX) $(MASPSXFLAGS) -G0 | $(AS) $(ASFLAGS) -o $$@,$(PSYQ_CPP) $(CPPFLAGS) -D__GNUC_MINOR__=7 -MD $$(@:.o=.d) $$< | $$(or $$(MODULE_CC1),$(PSYQ_CC1)) -quiet $(PSYQ_CFLAGS) $$(MODULE_CFLAGS) | $(PSYQ_AS) -EL -G 0 -I include -o $$@)
 	$(OBJCOPY) -R .mdebug --set-section-alignment .rdata=4 $$@
 	$(ALIGN4) $$@
 	@sed -i 's|^[^:]*:|$$@:|' $$(@:.o=.d)

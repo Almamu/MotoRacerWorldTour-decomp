@@ -1,0 +1,10 @@
+/* The boot executable's copy of the developers' pad layer (docs/libraries.md):
+ * sets the mode mask (the game's func_800AFB8C). Not Sony's code; GCC 2.91.66. */
+
+#include "input.h"
+
+extern int D_801BFE4C;
+
+void func_8013F908(int mask) {
+    D_801BFE4C = mask;
+}
