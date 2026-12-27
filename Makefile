@@ -144,16 +144,19 @@ langimg.chunk_01_MASPSXFLAGS = $(LIB_sound_MASPSXFLAGS)
 langimg.chunk_02_GCC  := 2.91.66-psx
 langimg.chunk_02_CFLAGS := -fmove-all-movables -fwritable-strings
 langimg.chunk_02_MASPSXFLAGS = $(MASPSXFLAGS) --small-externs=
-langimg.chunk_02b_GCC := 2.91.66-psx
-langimg.chunk_02b_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gCobjetAngleLast,gCobjetMatrixDepth
+# The Cobjet file (chunk_02a, 02c, 02d: docs/source_files.md), unsplit addresses but chunk_02c
+langimg.chunk_02a_GCC := 2.91.66-psx
+langimg.chunk_02a_CFLAGS := -mno-split-addresses -fmove-all-movables -fwritable-strings
+langimg.chunk_02a_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gCobjetAngleLast,gCobjetMatrixDepth
 langimg.chunk_02c_GCC := 2.91.66-psx
 langimg.chunk_02c_CFLAGS := -msplit-addresses
 langimg.chunk_02c_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gCobjetAngleLast
 langimg.chunk_02d_GCC := 2.91.66-psx
-langimg.chunk_02d_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gCobjetAngleLast,gCobjetMatrixDepth
+langimg.chunk_02d_CFLAGS := -mno-split-addresses -fmove-all-movables -fwritable-strings
+langimg.chunk_02d_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gCobjetAngleLast,gCobjetMatrixDepth,D_800CA778
 langimg.chunk_03_GCC  := 2.91.66-psx
 langimg.chunk_03_CFLAGS := -fmove-all-movables -fwritable-strings
-langimg.chunk_03_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C4988,D_800CA778
+langimg.chunk_03_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C4988
 langimg.chunk_04_GCC  := 2.91.66-psx
 langimg.chunk_04_CFLAGS := -fmove-all-movables -fwritable-strings
 langimg.chunk_04_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
@@ -430,7 +433,7 @@ langimg.chunk_54c_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D
 langimg.chunk_13_GCC  := 2.91.66-psx
 langimg.chunk_13_CFLAGS :=
 langimg.chunk_13_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
-CHUNK_SETTINGS := langimg.chunk_00 langimg.chunk_00b langimg.chunk_00c langimg.chunk_01 langimg.chunk_02 langimg.chunk_02b langimg.chunk_02c langimg.chunk_02d langimg.chunk_03 langimg.chunk_04 langimg.chunk_05 langimg.chunk_06 langimg.chunk_07 langimg.chunk_07b langimg.chunk_07c langimg.chunk_08 langimg.chunk_09 langimg.chunk_10 langimg.chunk_11 langimg.chunk_12 langimg.chunk_12b langimg.chunk_12c langimg.chunk_23 langimg.chunk_45b langimg.chunk_45c langimg.chunk_72 langimg.chunk_72d langimg.chunk_72e langimg.chunk_72b langimg.chunk_72c langimg.chunk_71 langimg.chunk_71b langimg.chunk_60 langimg.chunk_60b langimg.chunk_60c langimg.chunk_51 langimg.chunk_44 langimg.chunk_44b langimg.hud langimg.chunk_68 langimg.chunk_70 langimg.chunk_74 langimg.chunk_74b langimg.chunk_74c langimg.chunk_46 langimg.chunk_46b langimg.chunk_56 langimg.chunk_31 langimg.chunk_29 langimg.chunk_52 langimg.chunk_52a langimg.chunk_41 langimg.chunk_67 langimg.canim langimg.chunk_73 langimg.chunk_58 langimg.chunk_69 langimg.chunk_61 langimg.chunk_61b langimg.chunk_55 langimg.chunk_22 langimg.chunk_22b langimg.chunk_57 langimg.chunk_28 langimg.chunk_19 langimg.chunk_59 langimg.chunk_27 langimg.chunk_27a langimg.chunk_27b langimg.chunk_26 langimg.chunk_21 langimg.chunk_17 langimg.chunk_64 langimg.chunk_33 langimg.chunk_37b langimg.chunk_20 langimg.chunk_38 langimg.chunk_32 langimg.chunk_65 langimg.chunk_15 langimg.chunk_62 langimg.chunk_24 langimg.chunk_48 langimg.chunk_36 langimg.chunk_36b langimg.chunk_36c langimg.chunk_14 langimg.chunk_63 langimg.chunk_34 langimg.chunk_35 langimg.chunk_16 langimg.chunk_18 langimg.chunk_42 langimg.chunk_30 langimg.chunk_54c langimg.chunk_13
+CHUNK_SETTINGS := langimg.chunk_00 langimg.chunk_00b langimg.chunk_00c langimg.chunk_01 langimg.chunk_02 langimg.chunk_02a langimg.chunk_02c langimg.chunk_02d langimg.chunk_03 langimg.chunk_04 langimg.chunk_05 langimg.chunk_06 langimg.chunk_07 langimg.chunk_07b langimg.chunk_07c langimg.chunk_08 langimg.chunk_09 langimg.chunk_10 langimg.chunk_11 langimg.chunk_12 langimg.chunk_12b langimg.chunk_12c langimg.chunk_23 langimg.chunk_45b langimg.chunk_45c langimg.chunk_72 langimg.chunk_72d langimg.chunk_72e langimg.chunk_72b langimg.chunk_72c langimg.chunk_71 langimg.chunk_71b langimg.chunk_60 langimg.chunk_60b langimg.chunk_60c langimg.chunk_51 langimg.chunk_44 langimg.chunk_44b langimg.hud langimg.chunk_68 langimg.chunk_70 langimg.chunk_74 langimg.chunk_74b langimg.chunk_74c langimg.chunk_46 langimg.chunk_46b langimg.chunk_56 langimg.chunk_31 langimg.chunk_29 langimg.chunk_52 langimg.chunk_52a langimg.chunk_41 langimg.chunk_67 langimg.canim langimg.chunk_73 langimg.chunk_58 langimg.chunk_69 langimg.chunk_61 langimg.chunk_61b langimg.chunk_55 langimg.chunk_22 langimg.chunk_22b langimg.chunk_57 langimg.chunk_28 langimg.chunk_19 langimg.chunk_59 langimg.chunk_27 langimg.chunk_27a langimg.chunk_27b langimg.chunk_26 langimg.chunk_21 langimg.chunk_17 langimg.chunk_64 langimg.chunk_33 langimg.chunk_37b langimg.chunk_20 langimg.chunk_38 langimg.chunk_32 langimg.chunk_65 langimg.chunk_15 langimg.chunk_62 langimg.chunk_24 langimg.chunk_48 langimg.chunk_36 langimg.chunk_36b langimg.chunk_36c langimg.chunk_14 langimg.chunk_63 langimg.chunk_34 langimg.chunk_35 langimg.chunk_16 langimg.chunk_18 langimg.chunk_42 langimg.chunk_30 langimg.chunk_54c langimg.chunk_13
 
 # -O2; the C++ has no exceptions (but chunk_52, whose CFLAGS come after) and no RTTI.
 CC1FLAGS    := -O2 -quiet
@@ -546,7 +549,6 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/asm/langimg/data/sbss_800C9F48.sbss.o \
 	$(BUILD)/langimg/src/langimg/chunk_02.o \
 	$(BUILD)/langimg/src/langimg/chunk_02a.o \
-	$(BUILD)/langimg/src/langimg/chunk_02b.o \
 	$(BUILD)/langimg/src/langimg/chunk_02c.o \
 	$(BUILD)/langimg/src/langimg/chunk_02d.o \
 	$(BUILD)/langimg/src/langimg/chunk_03.o \
