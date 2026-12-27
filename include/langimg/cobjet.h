@@ -300,6 +300,10 @@ extern int D_800C8904;
 extern int D_800C8900;
 extern int D_800C88FC;
 extern ModelTable *gModels;
+// A list of objects whose models are scaled with the lens' far distance
+// (chunk_03's FrustumSetView), as a CobjetList *; the modules keep and put it
+// back (module.h's CModuleKeep m_74) but nothing sets it but to 0
+extern int D_800C4938;
 extern int D_800CBCA0;
 extern int D_800CBCA4;
 void CobjetDrawModel(CobjetModel *o, MATRIX *m);

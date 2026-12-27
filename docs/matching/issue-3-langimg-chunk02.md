@@ -21,7 +21,7 @@ constructor, and `CName::Equals` takes the arguments chunk_03 passes it, so
 it's C++ built with the other compiler, and called "the 2.91.66 code"
 below. And chunk_02 is built as chunk_03 is: `-G8` with split addresses,
 small externs limited (here to none). Everything matched still matches,
-and `func_80015E04`'s table addresses (`la` + `addu`) now do.
+and `FaceSetTexturePage`'s table addresses (`la` + `addu`) now do.
 
 ## How the settings were found
 
@@ -52,7 +52,7 @@ texture's block until `UiListResolve` resolves it to the address of its
 |---|---|---|
 | `UiListDraw` | matches | draws a list: GPU packets, linked in by a hand-written `addPrim` (group 1p) |
 | `UiListResolve` | matches | loop-local constants (`two`, `magic`, `one`) |
-| `func_80015E04` | matched | the first table declared as a scalar and indexed by bytes; the second's address taken first (group 1i) |
+| `FaceSetTexturePage` | matched | the first table declared as a scalar and indexed by bytes; the second's address taken first (group 1i) |
 
 - **`addPrim` in assembly.** The original links each packet into the
   ordering table with `lwl`, `sll`, `swl`, `swl` on the 24-bit links.
@@ -238,7 +238,7 @@ local takes it from 425 to 389 off, not kept.
   `* 3`). Written as the two shifts the registers around it differed;
   as `* 0x3000` GCC expands it as `(x * 3) << 12`.
 
-## Wave 5, group 1c: `func_80015E04` (still 10 off)
+## Wave 5, group 1c: `FaceSetTexturePage` (still 10 off)
 
 The permuter (score 460 to 125) found that the register for `v` follows
 the return type: with `v0` and `v1` the return pair (`long long`), `v`
@@ -286,10 +286,10 @@ asm("gCobjetAngles");` written `(&D_800CA780s)[i] = *v`, puts it after, as
 the original (an 8-byte object's address is one `la`: matching
 techniques, "Why the scalar declaration works").
 
-## Group 1i: `func_80015E04` matches
+## Group 1i: `FaceSetTexturePage` matches
 
 From 10 off, two things. The index table declared as its first entry
-(`extern int D_800C4900;`) and read by bytes, `*(int *)((u8 *)&D_800C4900
+(`extern int gFaceTextures;`) and read by bytes, `*(int *)((u8 *)&gFaceTextures
 + (v << 2))`: the index's shift then comes before the table's `la`, as
 the original's, and `v` takes `$v1` (5 off). Then the object table's
 address in a local before that read (`u8 **tab = D_800CC030;` then

@@ -4436,8 +4436,8 @@ D71d).
   each) were written through such declarations (cobjet.h's
   `gCobjetAngleObjectsSmall`, `gCobjetAnglesSmall`, `gCobjetMatrixStackSmall`):
   split, the whole file matches as one object.
-  chunk_02's `func_80015E04` too (`extern int D_800C4900;`, read
-  `*(int *)((u8 *)&D_800C4900 + (v << 2))`); there the next table's
+  chunk_02's `FaceSetTexturePage` too (`extern int gFaceTextures;`, read
+  `*(int *)((u8 *)&gFaceTextures + (v << 2))`); there the next table's
   address, wanted first, is taken into a local before that read
   (`u8 **tab = D_800CC030;`, then `tab[i]`).
 - **Tables named for their last entry.** chunk_31 walks the five bikes

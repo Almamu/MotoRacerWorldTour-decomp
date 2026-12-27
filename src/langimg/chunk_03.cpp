@@ -2410,7 +2410,6 @@ extern "C" {
 extern u16 D_800CB088;
 extern u16 D_800CB014;
 extern int D_800D49A4;
-extern int D_800C4938;
 extern s8 D_800C9D74;
 extern short gTanTable[]; // tangents by angle
 int func_800A6FA0(int a, int b, int c);

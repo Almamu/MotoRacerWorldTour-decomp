@@ -584,10 +584,6 @@ struct Mdl50 {
     Shape50 *m_04;
 };
 
-extern "C" {
-void func_80015E04(Prim50 *p);
-}
-
 // A model's primitives
 #define PRIMS50(m) (((Mdl50 *)(m))->m_04->m_1C)
 
@@ -988,7 +984,7 @@ void CanimSideStart(CanimSide *o, int a, int b, int c, int d) {
 
                 p->m_12 = src->m_tpage;
                 p->m_0E = src->m_clut;
-                func_80015E04(p);
+                FaceSetTexturePage((BackdropFace *)p);
                 if ((p->m_18 & 0x20004) == 0x20000) {
                     *c0 &= 0xFF000000;
                     *c0 |= (u32)p->m_08 & 0xFFFFFF;
@@ -1216,7 +1212,7 @@ int CanimSideBlendPrims(CanimSide *o, CanimSideKey *s, int *m) {
 
         if (c == 0x40) {
             p->m_12 = c;
-            func_80015E04(p);
+            FaceSetTexturePage((BackdropFace *)p);
         }
         f = p->m_18;
         if ((f & 0x20004) == 0x20000) {

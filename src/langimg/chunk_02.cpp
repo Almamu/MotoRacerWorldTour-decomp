@@ -3,6 +3,7 @@
 #include "langimg/cobjet.h"
 #include "langimg/ui.h"
 #include "langimg/screen.h"
+#include "langimg/backdrop.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-3-langimg-chunk02.md, issue-4-langimg-chunk03.md). */
@@ -137,15 +138,14 @@ void UiListDraw(UiList *l, int x, int y, int align) {
     }
 }
 
-/* A table declared as its first entry and indexed by bytes: the index's
- * shift then comes before the table's address (func_80015E04). */
-extern int D_800C4900;
-/* The table itself, this file's .data (0x800C4900) */
-int D_800C4900_tab[14] __asm__("D_800C4900") = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13};
-/* A list of models chunk_05, 24, 27, 28 and 38 read (0x800C4938), after the
- * table */
-int D_800C4938 = 0;
-extern u8 *D_800CC030[];
+/* The faces' texture slots' textures (0x800C4900, this file's .data): each
+ * slot's own, declared here under a second name, as FaceSetTexturePage reads
+ * it through its first entry (ui.h) */
+int gFaceTexturesTab[14] __asm__("gFaceTextures") = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13};
+int D_800C4938 = 0; // cobjet.h
+// The textures, by id (the start of the game's settings; read with as many
+// types as files read it, so not in a header yet)
+extern UiTexture *D_800CC030[];
 
 /* Resolves the type-2 entries of a list once: an id whose block is a
  * "BLKS" becomes an address. */
@@ -169,16 +169,12 @@ void UiListResolve(UiList *l) {
     }
 }
 
-struct Thing15E04 {
-    u8 unk0[0x12];
-    u16 unk12;
-    u8 unk14[4];
-    int unk18;
-};
-
-void func_80015E04(Thing15E04 *p) {
-    u16 v = p->unk12;
-    int f = p->unk18;
+/* Sets a model face's texture page from its slot (m_tpage): none (0xFFFF),
+ * the frame not drawn to (0x40), or the slot's texture's, with the face's
+ * blend mode (its flags' bits 5-6). */
+void FaceSetTexturePage(BackdropFace *f) {
+    u16 v = f->m_tpage;
+    int flags = f->m_flags;
 
     if (v == 0xFFFF) {
         return;
@@ -186,14 +182,17 @@ void func_80015E04(Thing15E04 *p) {
     if (v == 0x40) {
         int t = (s8)(gDrawBuffer ^ 1) << 8;
 
-        p->unk12 = ((t & 0x100) >> 4) | 0x102 | ((t & 0x200) << 2);
+        f->m_tpage = ((t & 0x100) >> 4) | 0x102 | ((t & 0x200) << 2);
     } else if (v < 14) {
-        u8 **tab = D_800CC030; /* its lui first, in the test's delay slot */
-        int i = *(int *)((u8 *)&D_800C4900 + (v << 2));
-        u8 *e = tab[i];
+        // The table first, so its lui fills the test's delay slot; the slots'
+        // table read by bytes from its first entry, so the index's shift
+        // comes before its la (docs/matching/issue-3-langimg-chunk02.md)
+        UiTexture **tab = D_800CC030;
+        int i = *(int *)((u8 *)&gFaceTextures + (v << 2));
+        UiTexture *e = tab[i];
 
         if (e) {
-            p->unk12 = *(u16 *)(e + 6) + (f & 0x60);
+            f->m_tpage = e->tpage + (flags & 0x60);
         }
     }
 }
