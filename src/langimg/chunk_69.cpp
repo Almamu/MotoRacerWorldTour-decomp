@@ -935,10 +935,6 @@ char D_800C94C8_def[] __asm__("D_800C94C8") = "MRWT";
 
 extern "C" {
 
-// The menu's own variables, at the scene's m_varBuf + 8 (the MOTOS page's view)
-// And in its copy (m_varSaved + 8)
-// The MOTOS page's data (its ScenePage::m_data)
-
 void MenuStartCheatKey();
 int func_800AE9CC(void);
 extern int D_800D5F0C;

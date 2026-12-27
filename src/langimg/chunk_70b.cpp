@@ -434,8 +434,6 @@ void CardTaskDrawGauge(CardTask *o) {
     CardDrawGauge(o, 0x29, 0xBE, o->m_progress * 430 / 1000);
 }
 
-// A draw mode packet: its tag and the mode word
-
 // Each draw mode is set just past its primitive through d, a copy of the reloaded packet pointer
 // stepped in place, and the next packet's pointer is stepped from a copy r of d (addu $a1, $v1,
 // $zero; addiu $v1, $a1, 8): func_8009AA2C's pattern, d pinned to $v1, r a plain local behind
@@ -1033,9 +1031,8 @@ extern int
 extern int D_800C9EDC, D_800C9EE0, D_800C9EE4, D_800C9EEC, D_800C9EF0, D_800C9EF4, D_800C9EF8,
     D_800C9EFC;
 extern int D_800C6710;
-extern Lvl71 *D_800C6710_ asm("D_800C6710");   // also read here as a pointer
-extern Lvl71 *D_800C6710a[] asm("D_800C6710"); // and as an array (loaded split)
-extern int *D_800C9EF0_ asm("D_800C9EF0");     // also read here as a pointer
+extern Lvl71 *D_800C6710_ asm("D_800C6710"); // also read here as a pointer
+extern int *D_800C9EF0_ asm("D_800C9EF0");   // also read here as a pointer
 extern int D_800C8DC0, D_800D5FC8, D_800D5F6C, D_800CBF20;
 extern void *gHud;
 extern u8 gHudTexts[], gModuleRunner[];

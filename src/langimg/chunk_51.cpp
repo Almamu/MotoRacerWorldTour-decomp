@@ -41,8 +41,6 @@ struct C51 {
     int m_17C, m_180, m_184, m_188, m_18C, m_190;
 };
 
-// Something with two matrices at 0xA0
-
 void *__builtin_new(unsigned int n);
 void __builtin_delete(void *p);
 void func_80088FD4(void *p);
@@ -58,7 +56,6 @@ int func_80078B90(void);
 int func_80078B98(void);
 int func_80078C6C(Display *o);
 extern int D_800C8870;
-void __builtin_vec_delete(void *p);
 void *malloc(unsigned int n);
 
 int func_80088F34(void *p);

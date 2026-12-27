@@ -29,8 +29,6 @@ SECOND_NAME("gPacketNext_far", "gPacketNext");
  * texts in the language played, the languages' names, the packets' buffer, and the ordering
  * tables' two vtables, which end it. */
 
-// Four shorts (2-byte aligned: copied with lwl/lwr)
-
 // The game's settings (chunk_23's Config)
 struct Cfg58 {
     u8 m_00[0x84];
@@ -42,26 +40,6 @@ struct Cfg58 {
     int m_284;
 };
 
-// A camera's target
-
-// The start's lights (0x34 bytes): their centre, corner and size, the
-// lamps' kinds and levels, the step, its progress, start and length
-struct Set58 {
-    short m_00, m_02;
-    short m_04, m_06;
-    short m_08;
-    short m_0A;
-    int m_0C; // the images: off, then the lamps' (indexed by their kinds)
-    int m_10;
-    int m_14;
-    s8 m_18[6]; // the lamps' kinds
-    u8 m_1E[6]; // and levels
-    short m_24;
-    u8 m_26[2];
-    int m_28;
-    int m_2C;
-    int m_30;
-};
 // An image on the map: its texture page coordinates, its CLUT and page
 struct Img58 {
     u8 m_00, m_01;
@@ -87,13 +65,8 @@ struct Pt58 {
 };
 
 extern Cfg58 D_800CC030;
-// The steps' lengths (12), declared with one so they're reached through $gp.
-// An array: func_80085888's read may alias its stores into c and stays
-// between them, as the original's (a scalar's moves above them).
-extern int D_800CBD68; // five Ent58s, declared small: its address is one `la`
 
 extern "C" {
-void func_80085888(Set58 *c, int b);
 void func_80086A50(Pt58 *c, int a, int b);
 }
 
@@ -1246,16 +1219,6 @@ extern "C" {
 // A GCC 2 vtable entry
 #define VCALL(o, i) ((o)->m_vt[i].m_func((char *)(o) + (o)->m_vt[i].m_delta))
 
-// Something with eight halfwords at 0x5C
-// An entry of a list, with flags for each parity of the frame
-// A pool of 0x68-byte items
-struct Pool60 {
-    int m_00;
-    u8 *m_items;
-    u8 **m_free;
-    short m_0C, m_0E;
-};
-
 struct Node60;
 
 // A list of nodes
@@ -1264,58 +1227,12 @@ struct Node60 {
     Node60 *m_next;
 };
 
-// A pool of items of any size (0x10 bytes)
-
-// Indices handed out (0x20 bytes)
-// An id's references and its item
-
-// An item of 36 bytes in a list
-
-// Indices handed out (0x20 bytes)
-// An id's description (12 bytes)
-
-// What holds four of the pieces
-// What a holder is set up for
-struct Cfg60 {
-    u8 m_00[0x18];
-    int m_18;
-    u8 m_1C[0xC];
-    struct Model60 *m_28;
-};
-// A model: whether its frames are 12 bytes (1) or 8, and the frames
-struct Model60 {
-    u8 m_00[0x16];
-    u8 m_16;
-    u8 m_17;
-    u8 *m_18;
-};
-// A pooled item (0x68 bytes, func_80089F5C's), linked in its pool's list
-// An entry of the game's table at 0xC70's 0x50 (16 bytes)
-// What func_8008A70C is given: the entry's index at 0xA
-struct Want60 {
-    u8 m_00[0xA];
-    short m_0A;
-};
-
-struct Hold60 {
-    int m_00;
-    Cfg60 *m_04;
-    u16 m_08;
-    u8 m_0A[2];
-    u8 m_0C[0x20];
-    u8 m_2C[0x10];
-    u8 m_3C[0x10];
-    u8 m_4C[0x10];
-};
-
 extern int D_800C8C74;
 void __builtin_delete(void *p);
 
-void func_8008A70C(struct Hold60 *h, Want60 *w);
 void ClearOTagR(u_long *ot, int n);
 void *memset(void *p, int c, size_t n);
 
-void func_80089F5C(Pool60 *p, int n);
 extern short gTanTable[];
 long ratan2(long y, long x);
 int func_80089354(ScreenList *m, int a);

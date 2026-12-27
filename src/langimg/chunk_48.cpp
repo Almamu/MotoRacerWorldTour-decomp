@@ -1135,9 +1135,6 @@ int func_800731EC(Group48 *g, int k, Def48 *t, int c, int side) {
 
 void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
 
-// Codegen: these match only declared void (their results unused;
-// vecmath.h returns the vector)
-
 /* A pool of entries and its owner (docs/matching/issue-50-langimg-chunk49.md) */
 
 extern "C" {
@@ -1459,8 +1456,6 @@ void func_80073AA0(void *g, int k, int *lo, int *hi) {
         }
     }
 }
-
-// A distance along the track brought within half its length
 
 // Whether the stretch from lo - m to hi + m is free of the pool's entries
 // (but skip, those with skipv at 0x40 and, unless kind is -1, of other kinds)
