@@ -361,7 +361,7 @@ langimg.chunk_36b_GCC  := 2.91.66-psx
 langimg.chunk_36b_CFLAGS := -fno-gcse
 langimg.chunk_36b_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800CB3A0,D_800CB3BC,D_800CB3C4
 langimg.chunk_36c_GCC  := 2.91.66-psx
-langimg.chunk_36c_CFLAGS :=
+langimg.chunk_36c_CFLAGS := -fwritable-strings
 langimg.chunk_36c_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800CB3A0,D_800CB3BC,D_800CB3C4
 langimg.chunk_14_GCC  := 2.91.66-psx
 langimg.chunk_14_CFLAGS := -fwritable-strings
@@ -559,7 +559,6 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/chunk_33.o \
 	$(BUILD)/langimg/src/langimg/chunk_34.o \
 	$(BUILD)/langimg/src/langimg/chunk_35.o \
-	$(BUILD)/langimg/asm/langimg/data/sdata_800C690C.sdata.o \
 	$(BUILD)/langimg/src/langimg/chunk_36.o \
 	$(BUILD)/langimg/src/langimg/chunk_36b.o \
 	$(BUILD)/langimg/src/langimg/chunk_36c.o \
