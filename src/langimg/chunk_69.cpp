@@ -133,11 +133,15 @@ extern char D_800C92C8[];
                          : "r"(ot), "r"(p)); \
     } while (0)
 #define XY69(x, y) (((x) & 0xFFFF) | ((y) << 16))
-
-static inline void SetDM69(u32 *p, u32 mode) {
-    p[0] = 0x01000000;
-    p[1] = mode;
-}
+// ADD_PRIM69 as a plain block: the do's loop weighs the asm's temporaries double
+// (2 references), so in MenuBdVitesseDraw's frame they were picked before the 1 (group D68)
+#define ADD_PRIM69_BLOCK(ot, p) \
+    { \
+        unsigned long _l, _p; \
+        __asm__ volatile("lwl %0, 2(%2)\n\tsll %1, %3, 8\n\tswl %0, 2(%3)\n\tswl %1, 2(%2)" \
+                         : "=&r"(_l), "=&r"(_p) \
+                         : "r"(ot), "r"(p)); \
+    }
 
 extern "C" {
 Buf69 *func_80086E68(Buf69 *b);
@@ -382,13 +386,12 @@ void MenuActionPignon(Scene *o, int a, WidgetStepper *r) {
 }
 
 #ifdef NON_MATCHING
-// The speed graph: the frame, both rows of ticks and the curve with its draw modes in the original's order (41 off aligned, 257 built; groups D54 and D66, from 122). The width and height are computed before the corners' copies, so CSE keeps the loaded x0/y0 as the heads, as the original; the rows' ticks count in x, the curve's variable, which the original keeps in $t0 for all three loops. The ticks' packets are block-locals and the switch's 1 a variable set among the frame's stores (group D66). Left: the frame's 0x55555555 is loaded first in the original (in $a1, with the packet in $a2 and the 1 in $a0; here the packet is $a1 and the 1 $a2), and the curve loop's registers (k, the table base, 0x01000000) and its draw mode's stores.
+// The speed graph: the frame, both rows of ticks and the curve with its draw modes in the original's order (24 off aligned, 256 built, since group D73; 41 and 257 in group D66, 122 before group D54). The width and height are computed before the corners' copies, so CSE keeps the loaded x0/y0 as the heads, as the original; the rows' ticks count in x, the curve's variable, which the original keeps in $t0 for all three loops. Every packet is a block-local of its own (the frame's, the ticks', the curve's line and draw mode, group D73) and the switch's 1 a variable set among the frame's stores (group D66). Left: the frame's packet is $a1 where the original's is $a2 (a global pseudo there: here a local, it takes the first register free), so its constants differ; the draw mode's last step, which the original makes on a copy (addu $v0, $v1, $zero; addiu $v0, $v0, 8: the one instruction short); and the first row's packet copied before the divide.
 void MenuBdVitesseDraw(Scene *o) {
     ScenePage *v = o->m_page;
     Scr69 *g = (Scr69 *)v->m_data;
     short c[4]; // the two corners' screen positions
     int x0, y0, x1, y1, lx, ly, w, h, n, x, y, d;
-    u32 *p;
     int one; // the switch's case 1 (below)
 
     if (stricmp(v->m_name, D_800C92CC)) {
@@ -410,20 +413,17 @@ void MenuBdVitesseDraw(Scene *o) {
     if (!h) {
         return;
     }
-    p = (u32 *)gPacketNext;
-    p[0] = 0x05000000;
-    p[1] = 0x4800FF00;
-    p[2] = XY69(x0, y1);
-    // A workaround: a 1 in a variable set among the frame's stores. CSE takes its register
-    // for the switch's case-1 compare, and as a set of a variable live past the link (the
-    // KEEP_LIVE: no code) it isn't raised to the compare, so it's set here, as the original.
+    u32 *pf = (u32 *)gPacketNext; // the frame's packet, a block-local (group D73)
+    pf[0] = 0x05000000;
+    pf[1] = 0x4800FF00;
+    pf[2] = XY69(x0, y1);
     one = 1;
-    p[3] = XY69(x0, y0);
-    p[4] = XY69(x1, y0);
+    pf[3] = XY69(x0, y0);
+    pf[4] = XY69(x1, y0);
     do {
-        p[5] = 0x55555555;
+        pf[5] = 0x55555555;
     } while (0);
-    ADD_PRIM69(gOt + 1, gPacketNext);
+    ADD_PRIM69_BLOCK(gOt + 1, gPacketNext);
     KEEP_LIVE(one);
     gPacketNext += 0x18;
     switch (g->m_14w) {
@@ -464,25 +464,30 @@ void MenuBdVitesseDraw(Scene *o) {
         for (x = x0; x < x1; x += 16) {
             d = (g->m_B8[(x - x0) * k / 4096] - g->m_217C) / s;
             y = y0 - d;
-            p = (u32 *)gPacketNext;
-            p[0] = 0x03000000;
-            p[1] = 0x4200FFFF;
-            p[2] = XY69(lx, ly);
-            p[3] = XY69(x, y);
+            u32 *q1 = (u32 *)gPacketNext; // the line's packet: the original's $a1
+            q1[0] = 0x03000000;
+            q1[1] = 0x4200FFFF;
+            q1[2] = XY69(lx, ly);
+            q1[3] = XY69(x, y);
             ADD_PRIM69(gOt + 1, gPacketNext);
-            p = (u32 *)gPacketNext;
+            // The draw mode's packet: its first word stored before the step and the second
+            // after it, through the stepped pointer (the original's $v1, no copy for the
+            // + 4). A workaround: the step in a do { } while (0) (written plainly 41
+            // aligned, with the do 24, group D73).
+            u32 *q2 = (u32 *)gPacketNext;
+            q2[4] = 0x01000000;
             do {
-                SetDM69(p + 4, 0xE1000220);
+                q2 += 4;
             } while (0);
-            p += 4;
+            q2[1] = 0xE1000220;
             {
                 unsigned long *ot = gOt + 1;
 
-                gPacketNext = (u8 *)p;
+                gPacketNext = (u8 *)q2;
                 ADD_PRIM69(ot, gPacketNext);
             }
-            p += 2;
-            gPacketNext = (u8 *)p;
+            q2 += 2;
+            gPacketNext = (u8 *)q2;
             lx = x;
             ly = y;
         }
