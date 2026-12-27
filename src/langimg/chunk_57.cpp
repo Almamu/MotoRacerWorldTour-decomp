@@ -948,34 +948,6 @@ extern short D_800CBD4C; // and y
 extern short D_800CBD4E;
 extern u32 D_800C8A60[]; // the racers' colours
 extern "C" void func_800826BC(View57 *v, CModuleMr3 *g);
-#ifdef NON_MATCHING
-// Written in full; 49 off (38 aligned since group D75, the original's 255
-// instructions; 46 in group D73, 55 in group D70, 78 and 260 built before, five
-// strength-reduced pointers). Now the original's three racer pointers (+0, +0x10
-// with +0x38 and +0x43 off it, +0x14), the side's half width shared as the
-// original's, its registers up to the loop, b and side, the first arm's registers
-// to its stores and the second arm's w and h. Left: side read one block late (the
-// original reads it before the colour's test), each arm's stores scheduled with
-// the packet pointer loaded first (the original loads it after the halves, into
-// $a2 and $a0), and the second arm's a ($a2 for $a1) and x ($a0 for $t1).
-// Group D81: each arm's packet pointer pinned to the original's register ($a2, $a0):
-// 16 aligned. Left: side's read, the first arm's a & 0xFFFF into a's register (the
-// original's $a1) and its p[2]/p[4] halves, the second arm's x ($a2 for $t1).
-// Group D81b: 10 aligned. side pinned to $t2 and read before the colour's test, and the
-// second arm's p[2] stored before p[4] (the halves then take the original's registers). Left:
-// the first arm's a & 0xFFFF and y << 16 ($a0/$a1 swapped) and the second arm's x ($a2 for $t1).
-// Group D87: 6 aligned. The marker's other corner in two variables shared by both arms (px,
-// py); the second arm is then the original's, with three of its workarounds dropped. Left:
-// the first arm's a & 0xFFFF and py << 16 ($a0/$a1 swapped, and their order).
-// Group D87b: 1 aligned. The first arm's p[2] before p[4], with the colour, a and a & 0xFFFF pinned
-// ($t0, $a0, $a1). Left: the andi of a & 0xFFFF is scheduled before the colour's or (the
-// pinned half is a hard register's set; through a pseudo it goes after, but takes $a0).
-// Group D79: the vtable pinned to $v1 (34 aligned). Tried: side read before the
-// colour's test (side then outranks b, $t1 and $t2 swap: 40-41 with KEEP_LIVEs at
-// skip, after the clock's test or in either arm); the first arm's halves into
-// variables before the packet pointer, y << 16 in place, the stores in the
-// original's order (p[1], p[0], ..., p[2] before p[4]): 42-60, sched1 still loads
-// the pointer first.
 /* The progress gauge: a line between its ends (along x or y, whichever
  * differ) and a mark for each racer in the race where it is along it, in
  * its colour (red for the others), shown while the clock has its lap's bit;
@@ -1093,14 +1065,22 @@ extern "C" void func_80084720(CModuleMr3 *g, View57 *v) {
                     // $a2 (free, $a1, which the halves' registers then shift around: 34 to 27
                     // aligned)
                     {
+                        // A workaround (group D94): the colour's word computed before a barrier,
+                        // so it comes first as the original's (after the pointer's load, the
+                        // pinned al, a hard register's set sched1 doesn't raise, goes above it),
+                        // and 0x6000000 in a variable before it, so the loop hoists it first and
+                        // 0x30000000 keeps the original's $s5
+                        u32 hd = 0x6000000;
+                        u32 cc = col | 0x30000000;
+                        DELAY_SLOT_BARRIER();
                         register u32 *pp asm("$6") = (u32 *)gPacketNext;
                         // A workaround (group D87b): a's low half pinned to the original's $a1
                         // (free, with a pinned, it is made in place in a's $a0 and py << 16 takes
                         // $a1)
                         register int al asm("$5") = a & 0xFFFF;
 
-                        pp[0] = 0x6000000;
-                        pp[1] = col | 0x30000000;
+                        pp[0] = hd;
+                        pp[1] = cc;
                         pp[3] = col;
                         pp[5] = col;
                         pp[2] = al | (y0 << 16);
@@ -1152,9 +1132,6 @@ extern "C" void func_80084720(CModuleMr3 *g, View57 *v) {
         func_800826BC(v, g);
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_57", func_80084720);
-#endif
 
 /* The dashboard at x, y for the racer shown (w[1]): its scale, the engine
  * speed, the gear and its warnings, then whether it's lit. */
