@@ -354,6 +354,7 @@ SECTIONS
         build/langimg/src/langimg/chunk_45c.o(.data);
         build/langimg/src/langimg/chunk_46.o(.data);
         build/langimg/src/langimg/chunk_47.o(.data);
+        build/langimg/asm/langimg/data/sdata_800C7F5C.data.o(.data);
         build/langimg/src/langimg/chunk_48.o(.data);
         build/langimg/src/langimg/chunk_49.o(.data);
         build/langimg/src/langimg/chunk_49b.o(.data);
@@ -366,7 +367,7 @@ SECTIONS
         build/langimg/src/langimg/chunk_54c.o(.data);
         build/langimg/src/langimg/chunk_54b.o(.data);
         build/langimg/src/langimg/chunk_55.o(.data);
-        build/langimg/asm/langimg/data/sdata_800C7F5C.data.o(.data);
+        build/langimg/asm/langimg/data/sdata_800C873C.data.o(.data);
         build/langimg/src/langimg/chunk_56.o(.data);
         build/langimg/src/langimg/chunk_57.o(.data);
         build/langimg/src/langimg/chunk_58.o(.data);
