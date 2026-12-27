@@ -27,8 +27,14 @@ address the original has, the data staying in the disassembly. So are the
 functions of objects not found whole that are found alone
 (psyq_match.function_matches), each run of them cut out of its object.
 
+A target linked without a linker script (the Makefile's <target>_OBJECTS,
+docs/decomp.md "Linking") is worked on as the script splat would write for
+its objects (script_of), and the result put back in command-line order.
+
 Writes, under OUTDIR:
   <target>.ld          the linker script, from linker/<target>.ld
+  <target>.objects     for a target linked without one: the objects in link
+                       order, for ld's own script (command_line)
   <target>_syms.ld     the addresses of symbols the SDK objects refer to by
                        names this build doesn't define, read back from the
                        original executable at their relocations, and of
@@ -620,7 +626,53 @@ def code_labels(path):
     return out
 
 
+SECTIONS = (".text", ".rodata", ".data", ".bss")
+
+
+def script_of(target):
+    """linker/<target>.ld, or for a target linked without a linker script
+    the lines splat's would have for its objects: each in every section, but
+    the data disassembly (asm/<target>/data/<name>.<section>.o) in its own."""
+    objects = paths.link_objects(target)
+    if objects is None:
+        return (ROOT / "linker" / f"{target}.ld").read_text()
+    lines = []
+    for sec in SECTIONS:
+        for o in objects:
+            own = re.search(r"/asm/[^/]+/data/.*(\.\w+)\.o$", o)
+            if not own or own.group(1) == sec:
+                lines.append(f"        {o}({sec});")
+    return "\n".join(lines) + "\n"
+
+
+def command_line(script):
+    """The objects of a script of `object(section);` lines in one order that
+    puts each section's in the script's order, as ld's own script lays them
+    out from the command line (.rdata is renamed .rodata, tools/sdk_build.sh)."""
+    seqs = defaultdict(list)
+    for o, sec in re.findall(r"^\s*(\S+\.o)\((\.\w+)\);", script, re.M):
+        sec = ".rodata" if sec == ".rdata" else sec
+        if o not in seqs[sec]:
+            seqs[sec].append(o)
+    after = defaultdict(set)  # object: the objects that have to come before it
+    first = []
+    for sec in SECTIONS:
+        for a, b in zip(seqs[sec], seqs[sec][1:]):
+            after[b].add(a)
+        first += [o for o in seqs[sec] if o not in first]
+    order, done = [], set()
+    while len(order) < len(first):
+        o = next((o for o in first if o not in done and after[o] <= done), None)
+        if o is None:
+            sys.exit("no command-line order puts every section's objects in order")
+        order.append(o)
+        done.add(o)
+    return order
+
+
 def gp_value(target):
+    if paths.link_objects(target) is not None:
+        return None
     m = re.search(r"_gp = (0x[0-9A-Fa-f]+);", (ROOT / "linker" / f"{target}.ld").read_text())
     return int(m.group(1), 16) if m else None
 
@@ -666,7 +718,7 @@ def main():
     found = json.loads(match_json.read_text())[target]
     psyq = ROOT / "tools" / "psyq" / "elf"
 
-    ld = (ROOT / "linker" / f"{target}.ld").read_text()
+    ld = script_of(target)
     chunks = sorted(set(re.findall(rf"build/{target}/\S*/(lib_\d+)\.o\(\.text\)", ld)))
     wrap = outdir / "wrap"
     entries = {c: chunk_entries(target, c) for c in chunks}
@@ -969,6 +1021,8 @@ def main():
             ld = ld.replace(line, "\n".join(out).lstrip())
     outdir.mkdir(parents=True, exist_ok=True)
     (outdir / f"{target}.ld").write_text(ld)
+    if paths.link_objects(target) is not None:
+        (outdir / f"{target}.objects").write_text("".join(f"{o}\n" for o in command_line(ld)))
 
     # Symbols: the skipped functions' and cut labels' names at their
     # addresses (other code refers to them by those: the jump tables left

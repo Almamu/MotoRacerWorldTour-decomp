@@ -24,11 +24,13 @@ was in `src/langimg/`, with the same issue, asm folder
 (`asm/langimg/nonmatchings/chunk_00/`) and `INCLUDE_ASM` paths. Only its
 source moved. Every tool finds it there (`tools/paths.py`).
 
-splat still names every chunk's object after `src/` in the linker script.
-`tools/chunks.py relink <target>` points those of the chunks in `lib/` at
-their real objects (`build/langimg/lib/sound/langimg/chunk_00.o`); `make`
-runs it after every split, and `tools/chunks.py check` fails if the
-linker script doesn't link what's in `lib/`. splat never writes C files
+splat still names every chunk's object after `src/` in the game's linker
+script. `tools/chunks.py relink langimg` points those of the chunks in
+`lib/` at their real objects (`build/langimg/lib/sound/langimg/chunk_00.o`);
+`make` runs it after every split, and `tools/chunks.py check` fails if the
+linker script doesn't link what's in `lib/`. The boot executable's objects
+are listed in the Makefile (`sces_OBJECTS`, docs/decomp.md "Linking"), with
+the `lib/` paths. splat never writes C files
 (`create_c_files: False`), so a re-split doesn't bring a moved chunk back
 as a stub in `src/`.
 
@@ -244,7 +246,9 @@ nothing of it is committed), checking everything against
    each such expression an undefined symbol named after it
    (`__psyq_ctors.end_minus_ctors.start_div_4`), given the original's
    value like any other.
-2. `tools/psyq_link.py` rewrites the linker script: each library chunk
+2. `tools/psyq_link.py` rewrites the linker script (for the boot
+   executable, the one splat would write for its objects, then put back in
+   command-line order for `ld`'s own script): each library chunk
    becomes one object per function, and the functions that a matched
    object covers are replaced by that object's `.text`. Symbols the
    objects need that this build doesn't define get their addresses from

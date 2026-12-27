@@ -12,10 +12,10 @@ What git holds and what it doesn't:
   (`asm/<target>/nonmatchings/<chunk>/<function>.s`), so what's left is
   visible in the tree (a function is done when its `.s` file is gone and
   its chunk's source has C for it); splat's disassembly of the data
-  (`asm/*/data/`) and the hand-written headers and text table
-  (`asm/langimg/header.s`, `asm/langimg/text_table.s`, `asm/sces/header.s`);
-  and splat's linker
-  script and symbol lists (`linker/`). `make` builds both executables
+  (`asm/*/data/`) and the hand-written header and text table of the game
+  (`asm/langimg/header.s`, `asm/langimg/text_table.s`); and, for the game
+  only, splat's linker script and symbol lists (`linker/`; the boot
+  executable links without one, "Linking"). `make` builds both executables
   from the repository alone and checks them against
   `config/checksums.sha1`.
 - **Not tracked:** the disc (`iso/`) and the files extracted from it
@@ -24,7 +24,8 @@ What git holds and what it doesn't:
 - **Re-splitting** (after changing `config/<target>.yaml` or
   `config/<target>/symbol_addrs.txt`) needs your copy of the game in
   `extracted/`: `make split` (or `make`) runs splat then, rewrites `asm/`
-  and `linker/` and stamps `linker/<target>.stamp`; commit what changed.
+  (and the game's `linker/`) and stamps `asm/sces.stamp` or
+  `linker/langimg.stamp`; commit what changed.
   Without the originals the tracked outputs are used as they are, and
   `tools/chunks.py check` fails until someone re-splits.
 
@@ -130,7 +131,8 @@ every PR (CONTRIBUTING.md, "Continuous integration").
 
 With the game in `extracted/`, `make` reruns splat when `config/*.yaml` or
 `config/*/symbol_addrs.txt` change. Objects are rebuilt when their source,
-a header, an included `.s` file or the compile flags change.
+a header, an included `.s` file (`as --MD` lists those) or the compile
+flags change.
 
 ## Chunks
 
@@ -478,6 +480,56 @@ header (the older chunks still have many, each with its comment):
 | chunks 02d, 06, 07, 09, 10, 12, 12b, 12c, 14, 15, 16, 17, 18, 29, 30, 33, 35, 38, 40, 41, 42, 47, 48, 49, 51, 67 | `VecAddToV`, `VecSubToV`, `VecDivToV`, `VecNegToV`, `VecMulToV`, `VecShlToV`, `VecShrToV`, `VecCrossV`, `VecCrossShiftCallV`, `VecMulFix32V`, `SVecAddToV`, `SVecSubToV`, `MatRotationYV` | a math function declared `void` (vecmath.h's returns its first argument): these callers match only with the call declared so |
 | chunks 30, 42 | `VecShrI`, `VecAddI` | `VecShr` and `VecAdd` declared returning `int`, for the functions whose comments say why |
 
+## Linking
+
+The goal is to link as the original was linked: the objects in link order
+on `ld`'s command line, with `ld`'s own default script (only options such
+as `-Ttext`, `-e`), no linker script of ours and no symbol given an
+address by hand. The boot executable links so; the game still links with
+splat's script (below).
+
+**SCES_030.37.** The Makefile lists its objects in link order
+(`sces_OBJECTS`; `tools/chunks.py check` checks it has every chunk, in
+`config/sces.yaml`'s order) and links them with
+
+```sh
+mipsel-unknown-linux-gnu-ld -EL -N -Ttext=0x80133334 -e __SN_ENTRY_POINT --no-warn-rwx-segments \
+    -Map build/sces.map -o build/sces.elf <sces_OBJECTS>
+mipsel-unknown-linux-gnu-objcopy -O binary -j .text -j .rodata -j .data build/sces.elf build/sces.img
+tools/exe_header.py psx-exe build/sces.elf build/sces.img build/sces.bin \
+    --stack 0x801FFFF0 --marker 'Sony Computer Entertainment Inc. for Europe area'
+```
+
+- `ld` lays out each output section (`.text`, `.rodata`, `.data`, `.bss`)
+  from the objects in command-line order, so an object with only data goes
+  where its data belongs: `ctors.rodata.o` first (`__CTOR_LIST__` starts
+  `.rodata`), the data and bss disassembly last. `-N` keeps `.data` right
+  after `.rodata` (no page alignment).
+- `objcopy -j` keeps what's loaded: the ELF also has `.MIPS.abiflags`,
+  `.reginfo`, `.pdr` and `.gnu.attributes`, which aren't.
+- The PS-X EXE header isn't linked: `tools/exe_header.py` writes it from
+  the ELF (the entry point, the address of `.text`, the size in whole 2 KB
+  sectors). splat's config has `[0x0, pad, header]` for it.
+- Every name the code uses is defined by an object: the end of `.bss` the
+  startup code clears up to is `ld`'s `_end`; `$gp`, which the startup code
+  sets but nothing uses, is `D_801C0A58 - 4` in its asm (`ld`'s own `_gp`
+  is elsewhere); the BIOS's low memory (`0x80000004`) and `__main`'s
+  constructor count (1) are numbers in the startup asm, and 0x1 is
+  `ignore:true` in `symbol_addrs.txt` so splat doesn't make it a symbol in
+  the data either.
+- splat still writes its linker script on `make split`, to
+  `build/sces.splat.ld`, where nothing uses it.
+
+`make sdk` links it the same way: `tools/psyq_link.py` works on the script
+splat would write for those objects and puts the result back in
+command-line order (`build/sdk/sces/sces.objects`), the SDK objects'
+`.rdata` renamed `.rodata` and the addresses read back from the original
+given with `--defsym`.
+
+**LANGIMG.DAT** still links with splat's `linker/langimg.ld` and
+`linker/langimg/undefined_syms_manual.txt`; what it needs to link the
+same way is listed below.
+
 ## Shifting
 
 The build matches only where everything sits at the original's address, but
@@ -487,7 +539,10 @@ number, so that it follows. `make shift` (`tools/shift_test.py`, after a
 build) checks it: it links each executable again three times, with padding
 inserted early in `.text` (after its first object), at the start of
 `.data` and at the start of `.bss`, and compares each with the normal
-build. An address at or past the padding should move by its size;
+build. The boot executable is linked as the Makefile does with a padding
+object in the list (after the first object with `.text`, before the first
+with `.data` or `.bss`); the game with a copy of splat's script with
+`. += PAD;` there. An address at or past the padding should move by its size;
 it lists every one that didn't:
 
 - `symbol`: a symbol that stayed put, a fixed address in a linker script
@@ -512,20 +567,20 @@ the first two change every moved address's `%hi`, the last stays within
 `$gp`'s reach of the small `.bss`). It exits 1 while anything is reported;
 CI doesn't run it.
 
-For it to pass, `_gp` is a symbol (`ld_gp_expression` in
-`config/<target>.yaml`: the first word of the game's small data), the
-names the objects don't define are symbol-relative
-(`linker/<target>/undefined_syms_manual.txt`, above), and a pointer in
+For it to pass, the game's `_gp` is a symbol (`ld_gp_expression` in
+`config/langimg.yaml`: the first word of its small data), the names its
+objects don't define are symbol-relative
+(`linker/langimg/undefined_syms_manual.txt`, above), and a pointer in
 data has to be a symbol: where splat left one as a number (a table of
 pointers into strings it has no labels for, a word at an odd offset), a
 `symbol_addrs.txt` entry for the address it points at gives it one. A
 pointer into a library's `.rodata` needs a `dlabel` in that function's
 `.s` as well: splat doesn't rewrite the `.s` files of the chunks in `lib/`
 (it looks for their source in `src/`), so those files are kept by hand.
-The headers (`asm/langimg/header.s`, `asm/sces/header.s`) and the game's
-exception regions at the start of `.text` (`asm/langimg/text_table.s`)
-are hand-written (splat's `hasm`) from symbols, the sizes computed in
-`undefined_syms_manual.txt`. Words that only look like addresses (packed
+The game's header (`asm/langimg/header.s`) and exception regions at the
+start of `.text` (`asm/langimg/text_table.s`) are hand-written (splat's
+`hasm`) from symbols, the size computed in `undefined_syms_manual.txt`;
+the boot executable's header is written from the ELF ("Linking"). Words that only look like addresses (packed
 tables, storage whose initial value happens to be one) are listed, with
 why, in the tool's `NOT_POINTERS`. Both executables pass, with any
 padding.
@@ -535,8 +590,9 @@ padding.
 | Path                           | What                                                  |
 |--------------------------------|-------------------------------------------------------|
 | `config/<target>.yaml`         | splat config: the chunks, the `.rodata` split, the data |
-| `linker/`                      | splat's linker script, symbol lists and the stamp of the config they came from |
-| `linker/<target>/undefined_syms_manual.txt` | second names for addresses a chunk needs both as a small global and not, names splat has no label for, and the fixed addresses outside the image (hand-written, symbol-relative) |
+| `linker/`                      | the game's: splat's linker script, symbol lists and the stamp of the config they came from |
+| `linker/langimg/undefined_syms_manual.txt` | second names for addresses a chunk needs both as a small global and not, names splat has no label for, and the fixed addresses outside the image (hand-written, symbol-relative) |
+| `asm/sces.stamp`               | the boot executable's config its tracked `asm/` came from (it has no `linker/`) |
 | `config/<target>/symbol_addrs.txt` | known symbols                                     |
 | `config/checksums.sha1`        | SHA-1 of the originals, checked against `build/*.bin` |
 | `src/<target>/`                | one source file per chunk of the executable's own code |
@@ -547,6 +603,7 @@ padding.
 | `tools/chunks.py`              | progress and the chunk issues                         |
 | `tools/diff_func.py`           | one function of the build against the original (needs `extracted/`) |
 | `tools/shift_test.py`          | the shift test: relinks with padding and lists the addresses that didn't move (`make shift`) |
+| `tools/exe_header.py`          | writes an executable's header from the linked ELF, then its image ("Linking") |
 | `tools/format.py`              | clang-format over `src/`, `include/` and `lib/` (`--check` in CI) |
 | `tools/try_func.py`            | compiles one source and compares one function with its `.s` (no linking) |
 | `tools/rename.py`              | renames a symbol or a field everywhere ("Renaming")   |
@@ -586,7 +643,7 @@ original translation unit.
 
 | Address               | File offset | Contents                                    |
 |-----------------------|-------------|---------------------------------------------|
-| –                     | 0x0         | PS-X EXE header                             |
+| –                     | 0x0         | PS-X EXE header (`tools/exe_header.py`, from the ELF) |
 | 0x80133334–0x80136B4C | 0x800       | boot code (`chunk_00`, `chunk_01`)          |
 | 0x80136B4C–0x8014C224 | 0x4018      | startup code and libraries (`lib_00`–`lib_10`) |
 | 0x8014C224–0x8014C22C | 0x196F0     | `__CTOR_LIST__`, `__DTOR_LIST__` (`ctors`: one constructor, one destructor) |

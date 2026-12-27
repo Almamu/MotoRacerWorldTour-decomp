@@ -2,17 +2,23 @@
 """The shift test: does everything follow when code or data moves?
 
 Links each executable again with padding inserted early in .text, early in
-.data and early in .bss (a copy of linker/<target>.ld with `. += PAD;` after
-main_TEXT_START's first object, after main_DATA_START and after
-main_BSS_START), then compares the shifted image with the normal one
+.data and early in .bss, then compares the shifted image with the normal one
 (build/<target>.elf, so run make first; `make shift` does both). Nothing is
 compiled again and the shifted builds don't boot: it's only about the link.
+
+A target linked without a linker script (the Makefile's <target>_OBJECTS,
+docs/decomp.md "Linking") is linked as the Makefile does with a padding
+object in the list: after the first object with .text, before the first
+with .data, before the first with .bss. One still linked with splat's
+script gets a copy of linker/<target>.ld with `. += PAD;` after
+main_TEXT_START's first object, after main_DATA_START and after
+main_BSS_START.
 
 An address at or after the padding should move by PAD in the shifted build.
 What it reports is what didn't:
 
-  symbol   a symbol whose value stayed put (a fixed address in a linker
-           script: undefined_syms_*.txt, a _gp, a second name)
+  symbol   a symbol whose value stayed put (a fixed address: --defsym, a
+           linker script's undefined_syms_*.txt or _gp, a second name)
   word     a word of data equal to a symbol's address that should have
            moved but didn't (a pointer splat left as a number, a header field)
   word?    the same, for a value inside an object: a pointer into a table or
@@ -43,6 +49,8 @@ import struct
 import subprocess
 import sys
 from bisect import bisect_right
+
+import paths
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TARGETS = ["langimg", "sces"]
@@ -136,6 +144,42 @@ def link(target, script, out):
     return r.returncode == 0, r.stderr
 
 
+SECTION_OF = {"text": ".text", "data": ".data", "bss": ".bss"}
+
+
+def pad_object(kind, pad):
+    """build/shift/pad.<kind>.o: PAD bytes of .text, .data or .bss, its
+    sections aligned to 4 as the Makefile aligns every object's (as's 16
+    would move what follows by more than PAD)."""
+    src = os.path.join(ROOT, "build", "shift", f"pad.{kind}.s")
+    obj = src[:-2] + ".o"
+    open(src, "w").write(f".section {SECTION_OF[kind]}\n.space 0x{pad:X}\n")
+    subprocess.run([binutil("as"), "-EL", "-march=r3000", "-mabi=32", "-no-pad-sections", "-o", obj, src], check=True)
+    subprocess.run([binutil("objcopy")] + [f"--set-section-alignment={s}=4" for s in SECTION_OF.values()] + [obj],
+                   check=True)
+    return os.path.relpath(obj, ROOT)
+
+
+def has_section(obj, name):
+    s = Elf(os.path.join(ROOT, obj)).section(name)
+    return s is not None and s["size"] > 0
+
+
+def link_objects(target, objects, kind, pad, out):
+    """The Makefile's link (ld's own script) with a padding object in the
+    list: after the first object with .text, or before the first with .data
+    or .bss."""
+    sec = SECTION_OF[kind]
+    i = next(i for i, o in enumerate(objects) if has_section(o, sec))
+    objects = list(objects)
+    objects.insert(i + 1 if kind == "text" else i, pad_object(kind, pad))
+    cmd = [binutil("ld"), "-EL", "-N", "-Ttext=" + paths.make_var(f"{target}_LOAD"),
+           "-e", paths.make_var(f"{target}_ENTRY"), "--no-warn-rwx-segments", "-Map", out[:-4] + ".map",
+           "-o", out] + objects
+    r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+    return r.returncode == 0, r.stderr
+
+
 def unique(symbols):
     """name -> (value, section index), for the names defined once (not the
     gcc2_compiled. labels every object has)."""
@@ -149,10 +193,30 @@ def unique(symbols):
     return out
 
 
+# The bounds ld's own script defines where a section starts.
+LD_MARKERS = {"_ftext", "_fdata", "_edata", "edata", "_fbss", "__bss_start"}
+
+
 def marker_name(n):
-    """splat's segment and section bounds, which stay before the padding."""
-    return n.startswith("__romPos") or (n.startswith(("main_", "header_")) and
-                                        n.endswith(("_START", "_END", "_VRAM", "_SIZE")))
+    """splat's segment and section bounds and ld's, which stay before the
+    padding."""
+    return n.startswith("__romPos") or n in LD_MARKERS or (n.startswith(("main_", "header_")) and
+                                                           n.endswith(("_START", "_END", "_VRAM", "_SIZE")))
+
+
+def layout(elf):
+    """(image start, image end, .text start, .text end, {kind: section
+    start}): from splat's .main and markers, or ld's own sections."""
+    syms = unique(elf.symbols)
+    s_main = elf.section(".main")
+    if s_main:
+        s_bss = elf.section(".main_bss")
+        hi = (s_bss["addr"] + s_bss["size"]) if s_bss else s_main["addr"] + s_main["size"]
+        return (s_main["addr"], hi, syms["main_TEXT_START"][0], syms["main_TEXT_END"][0],
+                {"data": syms["main_DATA_START"][0], "bss": syms["main_BSS_START"][0]})
+    text, bss = elf.section(".text"), elf.section(".bss")
+    return (text["addr"], bss["addr"] + bss["size"], text["addr"], text["addr"] + text["size"],
+            {"data": elf.section(".data")["addr"], "bss": bss["addr"]})
 
 
 LO_OPS = {0x09, 0x0D, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x28, 0x29, 0x2A, 0x2B, 0x2E, 0x32, 0x3A}
@@ -196,13 +260,10 @@ def hi_lo(words, i):
 def compare(target, old, new, kind, pad, limit):
     """What didn't move: a list of (category, text)."""
     found = []
-    s_main, s_bss = old.section(".main"), old.section(".main_bss")
-    lo_img = s_main["addr"]
-    hi_img = (s_bss["addr"] + s_bss["size"]) if s_bss else s_main["addr"] + s_main["size"]
+    lo_img, hi_img, text_lo, text_hi, starts = layout(old)
     syms = unique(old.symbols)
-    marker = {"text": None, "data": "main_DATA_START", "bss": "main_BSS_START"}[kind]
-    if marker:
-        P = syms[marker][0]
+    if kind in starts:
+        P = starts[kind]
     else:
         # The second object of .text: the first address that moved.
         newsyms = unique(new.symbols)
@@ -232,6 +293,8 @@ def compare(target, old, new, kind, pad, limit):
     for n, (v, x) in sorted(syms.items(), key=lambda t: t[1][0]):
         if not moves(v) or n not in newsyms or (v == P and marker_name(n)):
             continue
+        if n == "_gp" and not old.section(".main"):
+            continue  # ld's own: .data's end + 0x7FF0, past .bss's start (what counts is the gp check)
         nv, nx = newsyms[n]
         if nv == v:
             found.append(("symbol", "%-28s = 0x%08X%s" % (n, v, " (absolute)" if nx == 0xFFF1 else "")))
@@ -239,7 +302,6 @@ def compare(target, old, new, kind, pad, limit):
             found.append(("symbol", "%-28s 0x%08X -> 0x%08X (expected 0x%08X)" % (n, v, nv, v + pad)))
 
     # 2. The contents, word by word.
-    text_lo, text_hi = syms["main_TEXT_START"][0], syms["main_TEXT_END"][0]
     gp_old, gp_new = syms["_gp"][0], newsyms["_gp"][0]
     newbits = new.progbits()
     for name, (base, blob) in old.progbits().items():
@@ -330,12 +392,17 @@ def main():
         if not os.path.exists(elf):
             sys.exit(f"{elf}: missing, run make first")
         old = Elf(elf)
+        objects = paths.link_objects(t)
         for kind in kinds:
             pad = pads[kind]
-            script = os.path.join("build", "shift", f"{t}.{kind}.ld")
-            open(os.path.join(ROOT, script), "w").write(shifted_script(os.path.join(ROOT, "linker", t + ".ld"), kind, pad))
             out = os.path.join("build", "shift", f"{t}.{kind}.elf")
-            ok, err = link(t, script, out)
+            if objects is not None:
+                ok, err = link_objects(t, objects, kind, pad, out)
+            else:
+                script = os.path.join("build", "shift", f"{t}.{kind}.ld")
+                open(os.path.join(ROOT, script), "w").write(
+                    shifted_script(os.path.join(ROOT, "linker", t + ".ld"), kind, pad))
+                ok, err = link(t, script, out)
             if not ok:
                 lines = err.strip().split("\n")
                 print(f"{t}, .{kind} + 0x{pad:X}: the link fails ({len(lines)} lines)")

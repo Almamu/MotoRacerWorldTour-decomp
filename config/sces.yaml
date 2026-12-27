@@ -13,20 +13,21 @@ options:
   src_path: src/sces
   asset_path: assets/sces
   build_path: build/sces
-  # splat's outputs for the link are tracked (linker/), so the build needs no
-  # copy of the game; make re-splits when the game files are in extracted/
-  ld_script_path: linker/sces.ld
+  # The build links without a linker script (the Makefile lists the objects
+  # in link order, docs/decomp.md "Linking"): splat's goes to build/, unused.
+  # make re-splits when the game files are in extracted/.
+  ld_script_path: build/sces.splat.ld
   ld_dependencies: False
   # C files are written by hand (src/, lib/), never generated: a chunk moved
   # to lib/ mustn't come back as a stub in src/.
   create_c_files: False
-  create_asm_dependencies: True
+  # The INCLUDE_ASM dependencies come from as (--MD), not splat
+  create_asm_dependencies: False
 
   find_file_boundaries: True
+  # What the startup code sets $gp to (D_801C0A58 - 4 in its asm); this
+  # executable never uses it.
   gp_value: 0x801C0A54
-  # $gp follows the data it points at (inside D_801C0A34 (the startup code sets $gp; this executable never uses it)), so the build still links
-  # when something moves (docs/decomp.md, "Shifting").
-  ld_gp_expression: "D_801C0A34 + 0x20"
 
   o_as_suffix: True
   use_legacy_include_asm: False
@@ -40,9 +41,8 @@ options:
   symbol_addrs_path:
     - config/sces/symbol_addrs.txt
   # No undefined_*_auto.txt: splat would pin there, at fixed addresses,
-  # symbols the objects define; the few names nothing defines are in
-  # linker/sces/undefined_syms_manual.txt, relative to real symbols where they
-  # point into the image.
+  # symbols the objects define. Every name the code uses is defined by an
+  # object (or is ld's _end).
   create_undefined_funcs_auto: False
   create_undefined_syms_auto: False
 
@@ -58,14 +58,9 @@ options:
   generate_asm_macros_files: False
 
 segments:
-  # The PS-X EXE header: hand-written (asm/sces/header.s), from the symbols,
-  # so it follows the code
-  - name: header
-    type: code
-    start: 0x0
-    vram: 0x80132B34 # the 2 KB before the load address, as in the file
-    subsegments:
-      - [0x0, hasm, header]
+  # The PS-X EXE header: not linked, the Makefile writes it from the ELF
+  # (tools/exe_header.py)
+  - [0x0, pad, header]
 
   - name: main
     type: code

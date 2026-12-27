@@ -433,14 +433,19 @@ BUILD    := build
 TARGETS  := langimg sces
 
 # langimg: data\LANGIMG.DAT (the game), sces: SCES_030.37 (the boot
-# executable). Everything the build needs is in the repository: the sources,
-# the disassembly splat wrote (asm/) and its linker script and
-# symbol lists (linker/). Only re-splitting needs the originals in extracted/.
+# executable). Everything the build needs is in the repository: the sources
+# and the disassembly splat wrote (asm/), and for langimg still splat's linker
+# script and symbol lists (linker/). Only re-splitting needs the originals in
+# extracted/.
 langimg_ORIGINAL := extracted/mr3dat/data/LANGIMG.DAT
 sces_ORIGINAL    := extracted/disc/SCES_030.37
 
+# What make split remakes (with the originals): splat's linker script for a
+# target that still links with it, else the stamp (tools/chunks.py stamp).
+langimg_SPLIT := linker/langimg.ld
+sces_SPLIT    := asm/sces.stamp
+
 define target_vars
-$(1)_LD       := linker/$(1).ld
 $(1)_ELF      := $(BUILD)/$(1).elf
 $(1)_BIN      := $(BUILD)/$(1).bin
 endef
@@ -448,6 +453,38 @@ $(foreach t,$(TARGETS),$(eval $(call target_vars,$(t))))
 
 # Every object the linker script names (asm/, src/ and lib/).
 ld_objects = $(shell grep -o 'build/[A-Za-z0-9_/.-]*\.o' $(1) 2>/dev/null | sort -u)
+
+# SCES_030.37 links as the original did, without a linker script of ours: its
+# objects in link order on ld's command line, with ld's own script, .text at
+# the load address (-Ttext) and the entry point (-e). ld lays out each output
+# section (.text, .rodata, .data, .bss) from the objects in command-line
+# order, so an object with only data goes where its data belongs:
+# ctors.rodata.o first, for __CTOR_LIST__ at the start of .rodata, and the
+# data disassembly after every chunk's .data and .bss.
+sces_LOAD    := 0x80133334
+sces_ENTRY   := __SN_ENTRY_POINT
+sces_OBJECTS := \
+	$(BUILD)/sces/asm/sces/data/ctors.rodata.o \
+	$(BUILD)/sces/src/sces/chunk_00.o \
+	$(BUILD)/sces/src/sces/chunk_01.o \
+	$(BUILD)/sces/asm/sces/vlc.o \
+	$(BUILD)/sces/lib/psyq/sces/lib_00.o \
+	$(BUILD)/sces/lib/psyq/sces/lib_01.o \
+	$(BUILD)/sces/lib/psyq/sces/lib_02.o \
+	$(BUILD)/sces/lib/psyq/sces/lib_03.o \
+	$(BUILD)/sces/lib/psyq/sces/lib_04.o \
+	$(BUILD)/sces/lib/psyq/sces/lib_05.o \
+	$(BUILD)/sces/lib/psyq/sces/lib_06.o \
+	$(BUILD)/sces/lib/psyq/sces/lib_07.o \
+	$(BUILD)/sces/lib/psyq/sces/lib_08.o \
+	$(BUILD)/sces/lib/psyq/sces/lib_09.o \
+	$(BUILD)/sces/lib/psyq/sces/lib_10.o \
+	$(BUILD)/sces/asm/sces/data/data.data.o \
+	$(BUILD)/sces/asm/sces/data/bss.bss.o
+# The PS-X EXE header (tools/exe_header.py): the initial $sp and the region
+# marker.
+sces_STACK   := 0x801FFFF0
+sces_MARKER  := Sony Computer Entertainment Inc. for Europe area
 
 # Objects are rebuilt when the compile flags change (NON_MATCHING=1 and back).
 FLAGS_STAMP := $(BUILD)/flags.txt
@@ -471,15 +508,16 @@ tools/gcc-%/cc1:
 tools/maspsx/maspsx.py:
 	git submodule update --init tools/maspsx
 
-split: $(foreach t,$(TARGETS),$($(t)_LD))
+split: $(foreach t,$(TARGETS),$($(t)_SPLIT))
 
 # splat runs again when a target's config or symbols change, if the original
 # is in extracted/ (without it, the tracked outputs are used as they are, and
-# tools/chunks.py check reports them as out of date). It rewrites asm/ and
-# linker/; commit what changes, with linker/<target>.stamp.
+# tools/chunks.py check reports them as out of date). It rewrites asm/ (and
+# langimg's linker/); commit what changes, with the stamp (asm/sces.stamp,
+# linker/langimg.stamp).
 define split_rule
 ifneq ($$(wildcard $$($(1)_ORIGINAL)),)
-linker/$(1).ld: config/$(1).yaml config/$(1)/symbol_addrs.txt
+$$($(1)_SPLIT): config/$(1).yaml config/$(1)/symbol_addrs.txt
 	$$(SPLAT) $$<
 	$$(PYTHON) tools/chunks.py stamp $(1)
 endif
@@ -523,11 +561,16 @@ clean:
 # tools/chunks.py read them) and the objects make sdk links again.
 .SECONDARY:
 
-# The ELF links whatever objects the linker script lists; it is
+# SCES_030.37: the objects in link order, with ld's default script (see
+# sces_OBJECTS).
+$(BUILD)/sces.elf: $(sces_OBJECTS)
+	$(LD) -EL -N -Ttext=$(sces_LOAD) -e $(sces_ENTRY) --no-warn-rwx-segments -Map $(@:.elf=.map) -o $@ $(sces_OBJECTS)
+
+# LANGIMG.DAT's ELF links whatever objects splat's linker script lists; it is
 # re-evaluated after the script is (re)generated.
 .SECONDEXPANSION:
-$(BUILD)/%.elf: linker/%.ld $$(call ld_objects,linker/$$*.ld)
-	$(LD) $(LDFLAGS) -Map $(BUILD)/$*.map -T $< $(addprefix -T ,$(wildcard linker/$*/undefined_syms_manual.txt)) -o $@
+$(BUILD)/langimg.elf: linker/langimg.ld $$(call ld_objects,linker/langimg.ld)
+	$(LD) $(LDFLAGS) -Map $(BUILD)/langimg.map -T $< $(addprefix -T ,$(wildcard linker/langimg/undefined_syms_manual.txt)) -o $@
 
 # LANGIMG.DAT: the 16-byte header plus the image, padded to whole 2 KB
 # sectors (not counting the header).
@@ -535,12 +578,20 @@ $(BUILD)/langimg.bin: $(BUILD)/langimg.elf
 	$(OBJCOPY) -O binary $< $@
 	$(PYTHON) -c "import sys; p=sys.argv[1]; d=open(p,'rb').read(); n=-(len(d)-16)%2048; open(p,'ab').write(bytes(n))" $@
 
-# SCES_030.37: the PS-X EXE header (asm) and the image.
-$(BUILD)/sces.bin: $(BUILD)/sces.elf
-	$(OBJCOPY) -O binary $< $@
+# SCES_030.37: the PS-X EXE header, written from the ELF (it isn't linked),
+# then the image: what ld loads (.text, .rodata, .data), in whole 2 KB sectors.
+$(BUILD)/sces.bin: $(BUILD)/sces.elf tools/exe_header.py
+	$(OBJCOPY) -O binary -j .text -j .rodata -j .data $< $(@:.bin=.img)
+	$(PYTHON) tools/exe_header.py psx-exe $< $(@:.bin=.img) $@ --stack $(sces_STACK) --marker '$(sces_MARKER)'
 
 # __GNUC_MINOR__ of a target's compiler (95, 91).
 gcc_minor = -D__GNUC_MINOR__=$(word 2,$(subst ., ,$(1)))
+
+# What as includes (the INCLUDE_ASM .s files, macro.inc): as writes it
+# (--MD <object>.as), and this makes it <object>.as.d with an empty rule for
+# each file, so that one deleted (its function decompiled) isn't an error.
+AS_MD   = --MD $(1:.o=.as)
+as_deps = { cat $(1:.o=.as); tr -s ' \\' '\n\n' < $(1:.o=.as) | grep . | tail -n +2 | sed 's/$$/:/'; } > $(1:.o=.as.d)
 
 # Objects of each target live under build/<target>/ (splat's build_path).
 # OBJ_GCC, OBJ_CFLAGS, OBJ_G and OBJ_MASPSXFLAGS are each object's compiler
@@ -554,21 +605,24 @@ $(BUILD)/$(1)/%.o: OBJ_MASPSXFLAGS = $(MASPSXFLAGS)
 
 $(BUILD)/$(1)/%.o: %.s
 	@mkdir -p $$(dir $$@)
-	$(AS) $(ASFLAGS) -o $$@ $$<
+	$(AS) $(ASFLAGS) $$(call AS_MD,$$@) -o $$@ $$<
+	@$$(call as_deps,$$@)
 	$(ALIGN4) $$@
 
 # C and C++: preprocess, compile, fix up with maspsx (PsyQ's assembler
-# behaviour), assemble. cpp writes the header dependencies (<object>.d);
-# splat writes the INCLUDE_ASM ones (<object>.asmproc.d).
+# behaviour), assemble. cpp writes the header dependencies (<object>.d),
+# as the INCLUDE_ASM ones (<object>.as.d).
 $(BUILD)/$(1)/%.o: %.cpp $(call gcc_dir,$($(1)_GCC))/cc1 $(FLAGS_STAMP)
 	@mkdir -p $$(dir $$@)
-	$$(call gcc_dir,$$(OBJ_GCC))/cpp $(CPPFLAGS) $$(call gcc_minor,$$(OBJ_GCC)) -MD $$(@:.o=.d) -lang-c++ -D__cplusplus -D__GNUG__=2 -D_LANGUAGE_C_PLUS_PLUS $$< | $$(call gcc_dir,$$(OBJ_GCC))/cc1plus $(CC1FLAGS) -G$$(OBJ_G) $(CXXFLAGS) $$(OBJ_CFLAGS) | $(MASPSX) $$(OBJ_MASPSXFLAGS) -G$$(OBJ_G) | $(AS) $(ASFLAGS) -o $$@
+	$$(call gcc_dir,$$(OBJ_GCC))/cpp $(CPPFLAGS) $$(call gcc_minor,$$(OBJ_GCC)) -MD $$(@:.o=.d) -lang-c++ -D__cplusplus -D__GNUG__=2 -D_LANGUAGE_C_PLUS_PLUS $$< | $$(call gcc_dir,$$(OBJ_GCC))/cc1plus $(CC1FLAGS) -G$$(OBJ_G) $(CXXFLAGS) $$(OBJ_CFLAGS) | $(MASPSX) $$(OBJ_MASPSXFLAGS) -G$$(OBJ_G) | $(AS) $(ASFLAGS) $$(call AS_MD,$$@) -o $$@
+	@$$(call as_deps,$$@)
 	$(ALIGN4) $$@
 	@sed -i 's|^[^:]*:|$$@:|' $$(@:.o=.d)
 
 $(BUILD)/$(1)/%.o: %.c $(call gcc_dir,$($(1)_GCC))/cc1 $(FLAGS_STAMP)
 	@mkdir -p $$(dir $$@)
-	$$(call gcc_dir,$$(OBJ_GCC))/cpp $(CPPFLAGS) $$(call gcc_minor,$$(OBJ_GCC)) -MD $$(@:.o=.d) $$< | $$(call gcc_dir,$$(OBJ_GCC))/cc1 $(CC1FLAGS) -G$$(OBJ_G) $$(OBJ_CFLAGS) | $(MASPSX) $$(OBJ_MASPSXFLAGS) -G$$(OBJ_G) | $(AS) $(ASFLAGS) -o $$@
+	$$(call gcc_dir,$$(OBJ_GCC))/cpp $(CPPFLAGS) $$(call gcc_minor,$$(OBJ_GCC)) -MD $$(@:.o=.d) $$< | $$(call gcc_dir,$$(OBJ_GCC))/cc1 $(CC1FLAGS) -G$$(OBJ_G) $$(OBJ_CFLAGS) | $(MASPSX) $$(OBJ_MASPSXFLAGS) -G$$(OBJ_G) | $(AS) $(ASFLAGS) $$(call AS_MD,$$@) -o $$@
+	@$$(call as_deps,$$@)
 	$(ALIGN4) $$@
 	@sed -i 's|^[^:]*:|$$@:|' $$(@:.o=.d)
 endef
@@ -586,7 +640,7 @@ $(filter $(BUILD)/$(1)/%,$(LIB_MODULES)): $(BUILD)/$(1)/%.o: %.c $(PSYQ_CC1) $(F
 
 $(filter $(BUILD)/$(1)/%,$(MODULE_CHUNKS)): $(BUILD)/$(1)/%.o: %.c $(call gcc_dir,$($(1)_GCC))/cc1 $(FLAGS_STAMP) $(filter $(BUILD)/$(1)/%,$(LIB_MODULES))
 	@mkdir -p $$(dir $$@)
-	$(PYTHON) tools/lib_chunk.py $$< $$@ $(LD) '$$(call gcc_dir,$$(OBJ_GCC))/cpp $(CPPFLAGS) $$(call gcc_minor,$$(OBJ_GCC)) -MD {dep} {in} | $$(call gcc_dir,$$(OBJ_GCC))/cc1 $(CC1FLAGS) -G$$(OBJ_G) $$(OBJ_CFLAGS) | $(MASPSX) $$(OBJ_MASPSXFLAGS) -G$$(OBJ_G) | $(AS) $(ASFLAGS) -o {out} && $(ALIGN4) {out}'
+	$(PYTHON) tools/lib_chunk.py $$< $$@ $(LD) '$$(call gcc_dir,$$(OBJ_GCC))/cpp $(CPPFLAGS) $$(call gcc_minor,$$(OBJ_GCC)) -MD {dep} {in} | $$(call gcc_dir,$$(OBJ_GCC))/cc1 $(CC1FLAGS) -G$$(OBJ_G) $$(OBJ_CFLAGS) | $(MASPSX) $$(OBJ_MASPSXFLAGS) -G$$(OBJ_G) | $(AS) $(ASFLAGS) --MD {asdep} -o {out} && $(ALIGN4) {out}'
 	$(ALIGN4) $$@
 endef
 $(foreach t,$(TARGETS),$(eval $(call module_rules,$(t))))
