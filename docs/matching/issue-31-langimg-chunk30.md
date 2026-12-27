@@ -504,3 +504,28 @@ ternary spelled out: no change (81). Also left are the kind arms' and the
   The kind 1 arm then has the original's code down to its last branch,
   but its two-instruction tail still merges into the kind != 0 arm's
   (`a1 = v1; j`). Nesting the two arms under `kind != 0` reads 100.
+
+## Group D80: `func_8004D734` (81 to 76 aligned)
+
+- **What keeps the two clamps apart.** jump2's cross-jumping compares
+  the insns before two jumps to the same label (`find_cross_jump`). It
+  steps back through labels on one side, and on the other a label ends
+  the match while lowering the minimum. So a one-insn tail (`a1 = v1`
+  after the clamp's join label, then `j`) is enough to merge two arms.
+  The original keeps both arms whole, so at jump2 time its two tails
+  can't have matched. In plain C every form tried (D71c, D71d, inline
+  helpers taking the clamp's bounds: 80-88, and the inline helpers change the
+  clamp's shape) either merges or changes the shape. Written with the
+  clamp into a temporary that a `KEEP_LIVE` reads before the copy back into
+  `k` (`int t = CLAMP30(k, -150, 200); KEEP_LIVE(t); k = t;`), in both
+  arms, the two arms are the original's instruction for instruction. Each
+  empty asm carries its own line number, so the patterns differ and the
+  match stops after `a1 = v1`. It reads 76, 1177 built. With `KEEP_LIVE` in
+  one arm only, the other arm's tail merges into its `a1 = v1` (78). After
+  the move, the `j`'s delay slot loses the move to a nop (77, 1178 built).
+- Left: one instruction short in the eye block (`c->m_144 ||
+  c->m_160.m_00`). The original's matrix `rm` sits at 0xA0 and its address
+  is recomputed for each call (`addiu $a0, $sp, 0xA0`). Ours sits at 0xB0
+  and is kept in `$s2`. `MATRIX rm;` declared first reads 82, and declared
+  after `ang` 163. The kind arms' and the `m_3F4` block's vector
+  addresses are as before.

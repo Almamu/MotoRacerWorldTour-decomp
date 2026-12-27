@@ -534,3 +534,37 @@ it to 0x38.
 
 Left as D71c: what puts `ed` under `w`. `w` would need about 32 weighted
 references to beat `ed`'s 2162 over its 598-insn life.
+
+## Group D80: `PoseBlend4` (notes, nothing kept, 189 aligned)
+
+- **The original's slots, by pair** (`spills.py`, with the original's
+  reload register for each access):
+
+  | slot | original | ours |
+  |------|----------|------|
+  | 0x10 | `uw` alone (stored at the top, read into `$s0` by each field's last MULSHIFT) | the `da` test |
+  | 0x14 | the first loop's `f` (`$t9`) and the second's `fl` (`$s0`) | `fl` alone |
+  | 0x18 | `c` alone (both loops) | `c` |
+  | 0x1C-0x28 | `da`-`dd`, one each | `db`-`dd`, `uw` |
+  | 0x30 | `ed` alone | the indexed givs |
+  | 0x38 | `n` and the `ed + 4` giv | `n` (`$a3` at the top) and a giv |
+  | 0x3C | `ic` and `je` | `ic` and `je` |
+- **Ours, from `-dg`:** reload spills `$t9` (evicting `c`) and `$s0`
+  (evicting `ic` and `je`), so those two match. Global alloc leaves `w`,
+  `uw`, `da`-`dd` and `fl` without a register (a slot each), and gives the
+  first loop's `f` `$fp` and `n` `$a3`. In the original, `f`/`fl` and
+  `n`/the giv share a slot, so each pair was in one hard register that
+  reload evicted. With only `$s0` and `$t9` as reload's registers, that
+  means reload spilled more hard registers in the original than ours
+  needs (2, for the MULSHIFT asm), or a register spilled in an earlier
+  pass. `uw` and `w` are in different places too: `uw` has a slot of its
+  own (never allocated) and `w` keeps `$fp`.
+- The stepped form (D71c), re-measured: 264 alone, 238 without D71b's
+  `do`s. `ed` set at the function's top (a longer life, to rank it under
+  `w`): 229-259, 581-583 built.
+
+Lead: what makes reload spill more registers in the original. It isn't
+`uw`: ours leaves it without a register as well, and reload still needs
+only two. The pairs say which pseudos global alloc put together: `f` with
+`fl`, and `n` with the `ed + 4` giv. Ours gives `f` `$fp`, which keeps it
+off reload's list.

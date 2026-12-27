@@ -1,4 +1,5 @@
 #include "common.h"
+#include "match.h"
 #include "psyq.h"
 #include "langimg/vecmath.h"
 #include "langimg/display.h"
@@ -214,9 +215,10 @@ int func_8004FE38(void *a, Cam30 *c, void *p);
 // v kept between lo and hi
 #define CLAMP30(v, lo, hi) ((v) < (lo) ? (lo) : ((v) > (hi) ? (hi) : (v)))
 
-// All its calls in the original's order, 1173 of 1178 instructions; the frame the original's
-// 0x170. Left: the kind 1 arm's clamp cross-jumped into the next arm's (the original keeps both,
-// 5 instructions), and the kind arms' and the m_3F4 block's vector addresses set in other places.
+// All its calls in the original's order, 1177 of 1178 instructions; the frame the original's
+// 0x170. Left: the kind arms' and the m_3F4 block's vector addresses set in other places, and the
+// eye block's matrix at 0xB0 (the original's 0xA0, its address recomputed for each call).
+// Group D80 (81 -> 76 aligned): the two clamps' tails kept apart (KEEP_LIVE), as the original's.
 // Group D71c (85 -> 81 aligned): the chain's non-kind-0 arms share one load of c->m_158 (a goto
 // past it from the kind 0 arms), and f's 0 set ahead of the m_3F4 block.
 // Group D71 (238 -> 163 aligned): every saved register now the original's (c $s5, m $s2, p128
@@ -466,10 +468,24 @@ void func_8004D734(CModuleMr3 *const o, int i) {
                     k = -30;
                 } else if (kind == 1) {
                     k = slope * 80 / 4096;
-                    k = CLAMP30(k, -150, 200);
+                    // D80: the clamp into a temporary kept live before the copy back into k, here
+                    // and in the next arm: jump2 cross-jumps the two arms' identical tails (the
+                    // clamp's join, `a1 = v1`, the jump) into one, the original keeps both. The
+                    // empty asms (on different lines) differ, so the tails no longer match
+                    {
+                        int t = CLAMP30(k, -150, 200);
+
+                        KEEP_LIVE(t);
+                        k = t;
+                    }
                 } else if (kind != 0) {
                     k = slope * 160 / 4096;
-                    k = CLAMP30(k, -100, 200);
+                    {
+                        int t = CLAMP30(k, -100, 200);
+
+                        KEEP_LIVE(t);
+                        k = t;
+                    }
                 } else {
                     h = c->m_158;
 

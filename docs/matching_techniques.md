@@ -2021,6 +2021,19 @@ at the cost of a second test.
   can't know it after the join. chunk_66's `ScreenPlace` (80 aligned to
   matching, with the fail block as the right neighbour's `else`, and the
   done block's stores in the original's order).
+- **Two identical clamps the original keeps whole: an empty asm before
+  each copy.** Cross-jumping also compares two jumps to one label. On one
+  side a label ends the match but lowers the minimum, so one matching
+  insn after a join (`a1 = v1`, then `j`) is enough to merge two arms.
+  When the original keeps two identical `CLAMP`-then-copy arms, clamp into
+  a temporary and `KEEP_LIVE` it before the copy back (`int t =
+  CLAMP30(k, lo, hi); KEEP_LIVE(t); k = t;`) in *both* arms. Each asm
+  carries its own source line, so the two never compare equal, and the
+  empty asm emits nothing. With it after the copy, the `j` loses the copy
+  from its delay slot. In one arm only, the other arm's tail still merges
+  into it. chunk_30's `func_8004D734` (group D80, 81 to 76 aligned):
+  both clamps are then the original's instruction for instruction. Inline
+  helpers taking the bounds change the clamp's shape (80-88).
 
 - **A `?:` test kept in a variable, one branch for both arms.** When
   the original computes both arms' comparisons into one register (`blez
