@@ -288,6 +288,48 @@ gDisplayBaseVtable = 0x800C8884;
 gDisplayTableRefs = 0x800CBC90;
 gDisplayTable = 0x800CBC94;
 
+// The models' drawing (chunks 52a and 54c, one original file): a model's
+// faces drawn through the GTE by kind of primitive (gModelDrawByKind: F3 to
+// GT4, "Semi" behind a draw mode, "Env" drawn twice with the environment
+// map's semi-transparent texture over them; gModelDrawByKindCell: the faces
+// seen from the camera's cell), the model's matrix and colour, and the file's
+// static initializer. Plain names: no class is known.
+ModelDrawQuad = 0x80079C50; // type:func
+ModelDrawF3 = 0x8007A6C4; // type:func
+ModelDrawF3Semi = 0x8007A884; // type:func
+ModelDrawG3 = 0x8007AA74; // type:func
+ModelDrawG3Semi = 0x8007AC90; // type:func
+ModelDrawG4 = 0x8007AED0; // type:func
+ModelDrawF4 = 0x8007B164; // type:func
+ModelDrawG4Semi = 0x8007B3C0; // type:func
+ModelDrawGT3 = 0x8007B664; // type:func
+ModelDrawGT4 = 0x8007B870; // type:func
+ModelDrawFT3 = 0x8007BB24; // type:func
+ModelDrawFT4 = 0x8007BD1C; // type:func
+ModelDrawFaces = 0x8007BFB0; // type:func
+ModelSetMatrix = 0x8007C1B8; // type:func
+ModelDrawFT4Faces = 0x8007C428; // type:func
+ModelDrawF4Semi = 0x8007C4EC; // type:func
+ModelDrawCells = 0x8007C780; // type:func
+ModelDrawFT4Cell = 0x8007C978; // type:func
+ModelDrawFT3Cell = 0x8007CC3C; // type:func
+ModelDrawGT3Cell = 0x8007CEB4; // type:func
+ModelDrawGT4Cell = 0x8007D130; // type:func
+ModelDrawF4Cell = 0x8007D434; // type:func
+ModelDrawF3Env = 0x8007D638; // type:func
+ModelDrawF4Env = 0x8007D8B4; // type:func
+ModelDrawG3Env = 0x8007DBB8; // type:func
+ModelDrawG4Env = 0x8007DE6C; // type:func
+ModelDrawFT3Env = 0x8007E18C; // type:func
+ModelDrawFT4Env = 0x8007E408; // type:func
+ModelDrawGT3Env = 0x8007E744; // type:func
+ModelDrawGT4Env = 0x8007E9E4; // type:func
+ModelEnvMapUVs = 0x8007ED28; // type:func
+ModelApplyColour = 0x8007F21C; // type:func
+DrawStaticInit = 0x8007F294; // type:func
+gModelDrawByKind = 0x800C8908;
+gModelDrawByKindCell = 0x800C896C;
+
 // The math library (chunks 67-68, include/langimg/vecmath.h): 64-bit
 // division and square roots, matrices (rotations, inverses, products through
 // the GTE), quaternions, random numbers, and the vectors' operators (Vector3,

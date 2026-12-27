@@ -19,7 +19,7 @@ dlabel D_800B716C
     /* A59A0 800B7190 BCBA0680 */ .word HudStaticInit
     /* A59A4 800B7194 74FB0680 */ .word SfxStaticInit
     /* A59A8 800B7198 38900780 */ .word DisplayTableStaticInit
-    /* A59AC 800B719C 94F20780 */ .word func_8007F294
+    /* A59AC 800B719C 94F20780 */ .word DrawStaticInit
     /* A59B0 800B71A0 E4690880 */ .word func_800869E4
     /* A59B4 800B71A4 8CC70880 */ .word func_8008C78C
     /* A59B8 800B71A8 24280980 */ .word PoseInitDefaults

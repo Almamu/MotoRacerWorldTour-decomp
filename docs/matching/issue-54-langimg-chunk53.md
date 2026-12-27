@@ -3,22 +3,22 @@
 Code that draws a model (`Obj53`: its description at 4, its codes at 0x10)
 with a matrix, called from chunk_02b's `func_8007C354(model, m)`; most of
 it is GTE code that splat marks hand-written:
-- a model drawn: `func_8007ED28` with the matrix's translation when the
-  description's flag 4 is set, the GTE's matrices set (`func_8007C1B8`),
+- a model drawn: `ModelEnvMapUVs` with the matrix's translation when the
+  description's flag 4 is set, the GTE's matrices set (`ModelSetMatrix`),
   the stack moved to the scratchpad (`SetSp(0x1F8003F0)`), then
-  `func_8007C780` (flag 2) or `func_8007BFB0`, and the stack put back
+  `ModelDrawCells` (flag 2) or `ModelDrawFaces`, and the stack put back
   (`func_8007C354`);
 - the GTE's rotation and translation from the camera's view times the
   matrix (into the scratchpad at 0x1F8003E0), the translation scaled by the
-  second argument through `MULSHIFT` unless it's 0x80000 (`func_8007C1B8`,
+  second argument through `MULSHIFT` unless it's 0x80000 (`ModelSetMatrix`,
   parked);
 - the same with the Z averages' scale factors set from the camera's lens
-  and the scale for `func_8007BD1C`, then put back (`func_8007C428`);
+  and the scale for `ModelDrawFT4`, then put back (`ModelDrawFT4Faces`);
 - an ordering table of `16 << n` entries (n from the model data's count)
   taken from the packet buffer `gPacketNext`, cleared and linked into the
   frame's table, then the model's codes run through the table of
-  functions `D_800C896C` (a kind in the low 6 bits, a count above), at most
-  25 of them (`func_8007C780`, parked).
+  functions `gModelDrawByKindCell` (a kind in the low 6 bits, a count above), at most
+  25 of them (`ModelDrawCells`, parked).
 
 One file, `src/langimg/chunk_53.cpp`, 0x8007B3C0-0x8007D130.
 
@@ -35,26 +35,26 @@ globals `D_800C88FC`, `D_800C8900` and `D_800C8904`.
   translation to a local with three loads into `$v0`-`$a0` (`v.x =
   e->t[0]; ...`); as a struct copy GCC used `$t0`-`$t2`.
 - **Reading the Z scale factors in one statement** (`GTE_GET_ZSF`, new in
-  `include/gte.h`). `func_8007C428` saves ZSF3 and ZSF4 in `$s2` and `$s3`
+  `include/gte.h`). `ModelDrawFT4Faces` saves ZSF3 and ZSF4 in `$s2` and `$s3`
   around its call: with two `GTE_CFC2`s, or one `asm` listing its outputs
   in order, GCC swapped the two saved registers. Listing ZSF4's output
   first (the macro does) gave the original's.
 - **Parked.**
-  - `func_8007C1B8`: the original drops the scratchpad matrix's address
+  - `ModelSetMatrix`: the original drops the scratchpad matrix's address
     (`$s2`) after the third `MULSHIFT` and sets the rotation through two
     fresh copies of it (`$t2`, `$t1`); GCC keeps it in `$s2`, and the
     camera and the matrix are in swapped saved registers (68 off). The
     view's translation subtracted through pointers to both translations
     (the original's `$s0`/`$s1` + 0x14 and 0x74) and the rotation set
     through the matrix's variable got it from 97.
-  - `func_8007C780`: the ordering table's count and pointer in swapped
+  - `ModelDrawCells`: the ordering table's count and pointer in swapped
     saved registers, the function table's address built in another
     register (76 off, most of it shifted by one instruction). The frame's
     table entry is read as `e[-6]` from `gOt + (len + base)`, as
     the original's load offset.
-- **Still asm.** `func_8007B3C0`, `func_8007B664`, `func_8007B870`,
-  `func_8007BB24`, `func_8007BD1C`, `func_8007BFB0`, `func_8007C4EC`,
-  `func_8007C978`, `func_8007CC3C` and `func_8007CEB4` (127 to 178
+- **Still asm.** `ModelDrawG4Semi`, `ModelDrawGT3`, `ModelDrawGT4`,
+  `ModelDrawFT3`, `ModelDrawFT4`, `ModelDrawFaces`, `ModelDrawF4Semi`,
+  `ModelDrawFT4Cell`, `ModelDrawFT3Cell` and `ModelDrawGT3Cell` (127 to 178
   instructions each) are GTE code (`mtc2`/`ctc2`/`cop2`) marked
   hand-written; not tried (they are C: see "Group 4" below).
 
@@ -62,28 +62,28 @@ globals `D_800C88FC`, `D_800C8900` and `D_800C8904`.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8007B3C0` | matches | shaded quads behind a draw mode (third wave: the mask in two asms) |
-| `func_8007B664` | matches | shaded textured triangles (second wave) |
-| `func_8007B870` | matches | shaded textured quads (third wave: the mask in two asms) |
-| `func_8007BB24` | matches | flat textured triangles (second wave) |
-| `func_8007BD1C` | matches | flat textured quads (third wave: the mask in two asms) |
-| `func_8007BFB0` | matches | the model's codes run from the scratchpad (second wave) |
-| `func_8007C1B8` | matches | the GTE's matrices |
+| `ModelDrawG4Semi` | matches | shaded quads behind a draw mode (third wave: the mask in two asms) |
+| `ModelDrawGT3` | matches | shaded textured triangles (second wave) |
+| `ModelDrawGT4` | matches | shaded textured quads (third wave: the mask in two asms) |
+| `ModelDrawFT3` | matches | flat textured triangles (second wave) |
+| `ModelDrawFT4` | matches | flat textured quads (third wave: the mask in two asms) |
+| `ModelDrawFaces` | matches | the model's codes run from the scratchpad (second wave) |
+| `ModelSetMatrix` | matches | the GTE's matrices |
 | `func_8007C354` | matches | a model drawn |
-| `func_8007C428` | matches | the same with the Z scale factors |
-| `func_8007C4EC` | matches | flat quads behind a draw mode (third wave: the mask in two asms) |
-| `func_8007C780` | matches | the model's codes run (the first cull call through an inline, two register variables) |
-| `func_8007C978` | matches | flat textured quads by visible cell, mipmapped UVs (third wave) |
-| `func_8007CC3C` | matches | flat textured triangles by visible cell, mipmapped UVs (third wave) |
-| `func_8007CEB4` | matches | shaded textured triangles by visible cell, mipmapped UVs (third wave) |
+| `ModelDrawFT4Faces` | matches | the same with the Z scale factors |
+| `ModelDrawF4Semi` | matches | flat quads behind a draw mode (third wave: the mask in two asms) |
+| `ModelDrawCells` | matches | the model's codes run (the first cull call through an inline, two register variables) |
+| `ModelDrawFT4Cell` | matches | flat textured quads by visible cell, mipmapped UVs (third wave) |
+| `ModelDrawFT3Cell` | matches | flat textured triangles by visible cell, mipmapped UVs (third wave) |
+| `ModelDrawGT3Cell` | matches | shaded textured triangles by visible cell, mipmapped UVs (third wave) |
 
 ## Group 4: the drawing loops are C
 
-The "hand-written" loops of chunk_53 and chunk_54 (`func_8007B3C0` to
-`func_8007ED28`, 24 of them) are GCC's code around GTE `asm`s: a
+The "hand-written" loops of chunk_53 and chunk_54 (`ModelDrawG4Semi` to
+`ModelEnvMapUVs`, 24 of them) are GCC's code around GTE `asm`s: a
 gp-relative `D_800C88FC`, GCC's frame, its loop strength reduction
 (the packet pointer and two pointers into it, all stepped together) and
-its delay-slot filling. What they share, from `func_8007BB24` (flat
+its delay-slot filling. What they share, from `ModelDrawFT3` (flat
 textured triangles):
 
 - the space check (`gPacketNext - gPacketStart + 4` into a local, plus `n`
@@ -107,12 +107,12 @@ textured triangles):
   stores, which needs `$a1` and moves the vertex array out of it, as the
   original's copy to `$t8`.
 
-`func_8007BB24` is parked 28 off, all registers: the vertex array and the
+`ModelDrawFT3` is parked 28 off, all registers: the vertex array and the
 three vertex pointers rotate (`$t6`, `$t8`, `$t7`, `$t5` for `$t8`,
 `$t7`, `$t5`, `$t4`), and the table's length, its limit and the table
 take `$s1`, `$s2`, `$s0` for `$s0`, `$s1`, `$s2`. Declaration orders,
 `len - 6` as `lim - 1` and three permuter runs (15 minutes in all) found
-nothing closer. `func_8007B664` (shaded textured triangles) is the same
+nothing closer. `ModelDrawGT3` (shaded textured triangles) is the same
 loop with three colours read through a pointer; parked at 127 off, its
 count leaves `$a2` and two of the constants aren't kept in saved
 registers.
@@ -120,7 +120,7 @@ registers.
 
 ## Second wave: the triangle loops match
 
-`func_8007BB24` and `func_8007B664` match. Three changes, in the order
+`ModelDrawFT3` and `ModelDrawGT3` match. Three changes, in the order
 they were found:
 
 1. **`-fmove-all-movables` for the chunk.** The original computes the
@@ -130,10 +130,10 @@ they were found:
    >= len - 5)`) and with the flag, loop.c hoists it where the original
    has it, and the mask (declared first in the block) lands before the
    face pointer's copy. That put the instructions in order (0 runs out of
-   place, 23 off) and took `func_8007B664` from 127 off to the same 28 as
-   `func_8007BB24`. The chunk's matched functions (`func_8007C354`,
-   `func_8007C428`) don't change with it; the parked `func_8007C1B8` and
-   `func_8007C780` stay where they were (68, 76).
+   place, 23 off) and took `ModelDrawGT3` from 127 off to the same 28 as
+   `ModelDrawFT3`. The chunk's matched functions (`func_8007C354`,
+   `ModelDrawFT4Faces`) don't change with it; the parked `ModelSetMatrix` and
+   `ModelDrawCells` stay where they were (68, 76).
 2. **`ADD_PRIM53` as a statement expression** (ui.h's `ADD_PRIM_E`):
    the `do { } while (0)` counts as a loop for the register weights, and
    with it the table, its length and its limit took the saved registers in
@@ -154,26 +154,26 @@ The remaining loops of chunk_53 and chunk_54 should take the same three.
 
 ### The quads and the code table (second wave, batch 2)
 
-- **`func_8007BFB0` matches.** It's C, not GTE code: the model's
+- **`ModelDrawFaces` matches.** It's C, not GTE code: the model's
   vertices (two words each) and faces (`Face28`, seven words, which GCC
   copies through `$t5`, `$t6`, `$t3`, `$t4`) are copied to the
   scratchpad when they fit and the model isn't the one copied last, then
-  the codes run through the table `D_800C8908`. What it took:
+  the codes run through the table `gModelDrawByKind`. What it took:
   - the vertex copy reads both words into locals before storing them,
     and each copy loop counts with its own variable, set after the store
     of `D_800C8904` (with the count set first, `$a0` was still `o`);
   - the codes' pointer read early into one local and copied to the
     loop's pointer before the loop (`c = o->m_10; ... p = c;`), the
     original's `$t2` then `$s1`;
-  - **the table declared small** (`extern int D_800C8908;`, indexed as
-    `((DrawF53 *)&D_800C8908)[n & 0x3F]`): as an array GCC splits its
+  - **the table declared small** (`extern int gModelDrawByKind;`, indexed as
+    `((DrawF53 *)&gModelDrawByKind)[n & 0x3F]`): as an array GCC splits its
     address and the high half takes `$v0`; as a small global it's one
     `la`, which the assembler expands into the same register
     (`lui $s5` / `addiu $s5, $s5`), the original's.
-  `func_8007C780` (the same code loop) takes the same declaration for
-  `D_800C896C` and gets the table's address right; it stays parked at 76
+  `ModelDrawCells` (the same code loop) takes the same declaration for
+  `gModelDrawByKindCell` and gets the table's address right; it stays parked at 76
   off for the ordering table's registers.
-- **`func_8007BD1C` and `func_8007B870` are parked 2 off.** They are the
+- **`ModelDrawFT4` and `ModelDrawGT4` are parked 2 off.** They are the
   quad loops: three vertices through `rtpt`, the fourth through `rtps`,
   a quad culled when both halves face away. Along the way:
   - the vertex pointers are named in the original's order: the
@@ -184,11 +184,11 @@ The remaining loops of chunk_53 and chunk_54 should take the same three.
     `$v1`;
   - the nclip result kept for the second test in its own variable (`s`),
     not the flags' `fl`;
-  - `func_8007B870`'s four colours declared at the top of the loop body,
+  - `ModelDrawGT4`'s four colours declared at the top of the loop body,
     before `s`: they then come before it in global-alloc's order (equal
     priorities, the earlier pseudo first), which took it from 162 off to
     11;
-  - `func_8007BD1C`'s store pointer (`q`) needs its three `swc2`s as three
+  - `ModelDrawFT4`'s store pointer (`q`) needs its three `swc2`s as three
     `asm`s, so `GTE_STSXY3` is now three `GTE_SWC2`s too (the triangle
     loops match either way).
   What's left is the order of three instructions after the space check:
@@ -197,23 +197,23 @@ The remaining loops of chunk_53 and chunk_54 should take the same three.
   together after the copy or before it. `-dS` shows why: both scheduling
   passes go bottom-up and break ties by original position, and the
   original's order only comes out when the first pass is stalled with
-  only the `ori` ready, which `func_8007BB24` happens to be and these
+  only the `ori` ready, which `ModelDrawFT3` happens to be and these
   aren't. No order of the declarations moved it, nor did 15 minutes of
-  the permuter on each. The other quad loops (`func_8007B3C0`,
-  `func_8007C4EC`, chunk_54's `func_8007E408`, `func_8007E744`,
-  `func_8007E9E4`) have the same three instructions.
+  the permuter on each. The other quad loops (`ModelDrawG4Semi`,
+  `ModelDrawF4Semi`, chunk_54's `ModelDrawFT4Env`, `ModelDrawGT3Env`,
+  `ModelDrawGT4Env`) have the same three instructions.
 
 ### The other two quad loops (second wave, batch 4)
 
-`func_8007B3C0` (shaded quads, `POLY_G4` behind a draw mode whose
-transparency comes from the face's flags) and `func_8007C4EC` (flat
-quads, `POLY_F4`, the same) are written the same way as `func_8007BD1C`
+`ModelDrawG4Semi` (shaded quads, `POLY_G4` behind a draw mode whose
+transparency comes from the face's flags) and `ModelDrawF4Semi` (flat
+quads, `POLY_F4`, the same) are written the same way as `ModelDrawFT4`
 and are parked at the same 2 instructions, the mask's `lui` and `ori`.
-In `func_8007C4EC` the packet pointer's copy is in the space check's delay
+In `ModelDrawF4Semi` the packet pointer's copy is in the space check's delay
 slot, so the copy isn't the cause. What the four quads share and the
 triangles don't is a second load at the top of the block (the face's
 second word, `j`): in the first scheduling pass it is ready when the
-`ori` would be, and wins on position, where `func_8007BB24`'s pass has a
+`ori` would be, and wins on position, where `ModelDrawFT3`'s pass has a
 cycle with only the `ori` ready. Loading `j` later, or the mask, the face
 pointer and the table in any other order, changed nothing. Their two-sided
 test is `if ((k >> 30) & 1) { ... } else continue;` with a signed `k`
@@ -222,8 +222,8 @@ test is `if ((k >> 30) & 1) { ... } else continue;` with a signed `k`
 
 ## Third wave: the quad loops match
 
-The four quads (`func_8007B3C0`, `func_8007B870`, `func_8007BD1C`,
-`func_8007C4EC`) match. What was left was the mask's `lui` and `ori`
+The four quads (`ModelDrawG4Semi`, `ModelDrawGT4`, `ModelDrawFT4`,
+`ModelDrawF4Semi`) match. What was left was the mask's `lui` and `ori`
 split around the face pointer's copy, which GCC's scheduler never does
 here (its ties go by position). The mask is now set by two plain `asm`s,
 `LUI53(mask, 0x7FC7)` and `ORI53(mask, 0xE000)` (the second ties its
@@ -240,8 +240,8 @@ match.
 
 ### The code-table loops (third wave, batch 2)
 
-`func_8007C978`, `func_8007CC3C` and `func_8007CEB4` match. They are the
-model loops `func_8007C780` calls through `D_800C896C` with the codes'
+`ModelDrawFT4Cell`, `ModelDrawFT3Cell` and `ModelDrawGT3Cell` match. They are the
+model loops `ModelDrawCells` calls through `gModelDrawByKindCell` with the codes'
 pointer as a fourth argument: two bytes per face, the second a cell
 index into the scratchpad's table at `0x1F800008` (a face is drawn only
 when its cell is set), the first added to the depth. The ordering table is
@@ -258,7 +258,7 @@ statement-expression `ADD_PRIM53`, `j >>= 16; j <<= 3;` for the last
 vertex):
 - **The face pointer a copy of the argument** (`FaceF53 *f = f0;` after
   the mask): the original copies `n` first and the face pointer later;
-  with the argument itself it was copied first (`func_8007C978`, 18 to 12).
+  with the argument itself it was copied first (`ModelDrawFT4Cell`, 18 to 12).
 - **The bias in the second flags' variable, the shift read just before it**
   (`sh = *(int *)0x1F800000; m = ... >> 30;` among the UV stores) **and the
   index summed into it in one statement** (`m = ((m + 2) << sh) + c[0] * 4
@@ -268,37 +268,37 @@ vertex):
 - **The colour word read into a variable after the flags** (`k =
   g->m_18; col = g->m_08;`): from 12 to 2.
 - **The scratchpad through a pointer** (`int *spad = (int *)0x1F800000;`,
-  `ot = (u32 *)spad[1]`, `sh = spad[0]`) in `func_8007CC3C` and
-  `func_8007CEB4`: the original rebuilds `0x1F800000` in the loop (`lui
+  `ot = (u32 *)spad[1]`, `sh = spad[0]`) in `ModelDrawFT3Cell` and
+  `ModelDrawGT3Cell`: the original rebuilds `0x1F800000` in the loop (`lui
   $v0, 0x1F80`) though it hoists every other constant. Read as
   `*(int *)0x1F800000` in the loop, the constant is a loop movable hoisted
   last, so it has the shortest life of the hoisted constants and the
   highest priority, and takes a register another constant needed. Through
   `spad` it's one pseudo from the function's start: the longest life, the
   lowest priority, no register, rematerialised where it's used.
-  `func_8007C978` (one more value in the loop) matched without it.
+  `ModelDrawFT4Cell` (one more value in the loop) matched without it.
 - **The face's copy declared at the top** (`Face53 *g = f;`, reassigned at
-  the top of the loop) in `func_8007CC3C` and `func_8007CEB4`: as a
+  the top of the loop) in `ModelDrawFT3Cell` and `ModelDrawGT3Cell`: as a
   loop-local, CSE took the face pointer as the name for both (its life is
   longer and the copy doesn't outlive the block), rewrote the copy's
   loads as offsets from the stepped pointer, and the loop made three
   pointers of them. A copy first mentioned before the loop is the one CSE
   keeps (cse.c's `make_regs_eqv`).
 - **The first face's indices read twice** (`a = v + (f->m_00 & 0xFFFF); b
-  = v + (f->m_00 >> 16);`) in `func_8007CC3C`: through a variable the word
+  = v + (f->m_00 >> 16);`) in `ModelDrawFT3Cell`: through a variable the word
   took `$v1` for the original's `$v0` (10 off to 0).
 - **The packet's copy after the flags' test** (`if (fl & mask) continue; q
-  = p;`) in `func_8007CEB4`: the delay slot gets it either way, but made
+  = p;`) in `ModelDrawGT3Cell`: the delay slot gets it either way, but made
   before the test it overlaps the flags and took `$v1`, which pushed a
   colour, the packet and finally the ordering table out of registers (a
   stack slot and 140 off, to 0).
 
-`func_8007CEB4`'s only other difference from `func_8007CC3C` is its three
+`ModelDrawGT3Cell`'s only other difference from `ModelDrawFT3Cell` is its three
 colours, read through the face's pointer before the flags' test.
 
 ## Group 4, wave 4
 
-`func_8007C780` went from 76 off to 34 (`tools/sweep.py dowhile`): the
+`ModelDrawCells` went from 76 off to 34 (`tools/sweep.py dowhile`): the
 drawing's colour (`c = d->m_28->m_0C;`) read inside a `do { } while (0)`
 puts the first code's load before it, as the original has, which takes
 away the one-instruction shift. Left: the ordering table's count and
@@ -314,7 +314,7 @@ table's end in a local, `&ot[...]` and the entry read before the store
 
 ## Group 4, wave 4g
 
-- `func_8007C780` from 34 to 4 off. The original builds the table's end
+- `ModelDrawCells` from 34 to 4 off. The original builds the table's end
   as `ot + (m * 4 - 1)`: it shifts the count to `m * 16`, adds that to
   `ot` for the buffer's new end, then takes 4 off the count's register
   and adds it to `ot` again. With `ot + m * 4 - 1` GCC kept `ot + m * 16`
@@ -325,14 +325,14 @@ table's end in a local, `&ot[...]` and the entry read before the store
 
 ## Wave 4, group 4 (tries, nothing kept)
 
-- `func_8007C780` (4 off): `p = o->m_10` before the GTE read, after `d`,
+- `ModelDrawCells` (4 off): `p = o->m_10` before the GTE read, after `d`,
   or after the first call (then `o` is kept in `$s0`: 18 off) doesn't put
   its `addiu` in the first call's delay slot; a permuter run (8400
   iterations) found nothing better.
 
 ## Wave 6, group 4j
 
-- `func_8007C780` (4 off: `p = o->m_10`'s `addiu $s2` scheduled first,
+- `ModelDrawCells` (4 off: `p = o->m_10`'s `addiu $s2` scheduled first,
   the original's in the first call's delay slot): `p` set after the call
   keeps `o` in `$s0` (18 off), before the GTE read or between the
   loads changes nothing or breaks the frame; a permuter run (5000
@@ -340,7 +340,7 @@ table's end in a local, `&ot[...]` and the entry read before the store
 
 ## Group 4, wave 4l
 
-- `func_8007C1B8` (70 off): in the original the rotation's five words are
+- `ModelSetMatrix` (70 off): in the original the rotation's five words are
   compiler loads (not marked handwritten) into `$v0`/`$v1`, through two
   separately built copies of the scratchpad's address (`$t2` for words
   0, 2, 3, `$t1` for 1 and 4), each fed to a `ctc2`. Reading the words
@@ -353,7 +353,7 @@ table's end in a local, `&ot[...]` and the entry read before the store
 
 ## Group 4, wave 4n
 
-- `func_8007C1B8` from 70 off (69 aligned) to 44 (41 aligned). Two
+- `ModelSetMatrix` from 70 off (69 aligned) to 44 (41 aligned). Two
   `lui`/`ori` pairs for the same scratchpad address, at the join and
   between the first two loads, are reload loading a constant operand:
   each `lw` of the rotation is an asm of its own taking the address as an
@@ -371,7 +371,7 @@ table's end in a local, `&ot[...]` and the entry read before the store
 
 ## Group 4u (tries, nothing kept)
 
-- `func_8007C780` (2 aligned): the first call (or all three) as an inline
+- `ModelDrawCells` (2 aligned): the first call (or all three) as an inline
   taking the table's address, `p` set before the loads of `d` or between
   them, `-1` and the table's address through locals, `p` as `&o->m_10[0]`,
   and `do { } while (0)` around the call, `p`, the camera's loads or `d`:
@@ -381,18 +381,18 @@ table's end in a local, `&ot[...]` and the entry read before the store
 
 ## Group 4z (greedy sweeps, aligned ranking)
 
-- `func_8007C1B8` from 41 to 20 aligned (30 off). A `do` around `d.x =
+- `ModelSetMatrix` from 41 to 20 aligned (30 off). A `do` around `d.x =
   ax - bx;` keeps e and the camera in `$s0`/`$s1` with their translations'
   pointers in temporaries (`$a3`, `$t0`), as the original (without it
   GCC moves the saved registers on to the translations); the scaled
   branch's reads through `sm` then line up the rest (the `>> 5` branch
   keeps the constant address, as the original). A `do` around the first
   call: 22 to 20.
-- `func_8007C780` (2 aligned): nothing.
+- `ModelDrawCells` (2 aligned): nothing.
 
 ## Group 4aa (hand edits on the swept source)
 
-- `func_8007C1B8` (20 aligned): no change committed. Leads: without the
+- `ModelSetMatrix` (20 aligned): no change committed. Leads: without the
   `do` around the first call, and with the translation's x read first
   (`int ax = e->t[0]; int bx = c->m_view.t[0];`, then the two pointers),
   the first 17 instructions (prologue and call) match exactly and the
@@ -407,7 +407,7 @@ table's end in a local, `&ot[...]` and the entry read before the store
 
 ## Group 4ab
 
-- `func_8007C1B8` from 30 to 22 off (20 aligned), with no `do`s: the
+- `ModelSetMatrix` from 30 to 22 off (20 aligned), with no `do`s: the
   translations through two `long *` pointers (`long *pa = e->t; long
   *pb = c->m_view.t;`), each loaded into a local and the loads in the
   order `ax, by, ay, az, bx`, then `d.x`, `bz`, `d.y`, `d.z` (a random
@@ -424,7 +424,7 @@ table's end in a local, `&ot[...]` and the entry read before the store
   0x74` before the x read), and the tail's two scratchpad bases are one
   register along.
 
-## Group 3ai: func_8007C1B8 matched (20 aligned to 0)
+## Group 3ai: ModelSetMatrix matched (20 aligned to 0)
 
 Ported from chunk_40's and chunk_64's matched eye-relative translations
 (`VecSub40`, `VecSub64`): `Vec53 *` pointer locals to the two translations
@@ -442,7 +442,7 @@ per-word asms are the earlier groups' workaround for the scratchpad loads
 
 ## Group 5ag (long permuter runs)
 
-- `func_8007C780` (2 aligned, scheduling only: the codes' pointer
+- `ModelDrawCells` (2 aligned, scheduling only: the codes' pointer
   `p = o->m_10` is set before the first call's arguments, where the
   original has it in the call's delay slot). 90 minutes at `-j4` (45
   default weights, 47.4k iterations; 45 with the junk passes off and
@@ -453,7 +453,7 @@ per-word asms are the earlier groups' workaround for the scratchpad loads
 
 ## Group D7: reading the dumps
 
-- `func_8007C780` (2 aligned), from `-fsched-verbose=5`: reorg fills the
+- `ModelDrawCells` (2 aligned), from `-fsched-verbose=5`: reorg fills the
   call's slot with the nearest insn before it that may go there (loads
   may not), so the original's sched2 had `p`'s `addiu` after the `-1`
   move. `p`, `&gFrustumSmall`, `-1` and the load of `d` all have
@@ -466,7 +466,7 @@ per-word asms are the earlier groups' workaround for the scratchpad loads
 
 ## Group D7b (tries, nothing kept)
 
-- `func_8007C780` (2 aligned). Read in `-fsched-verbose=5` with reorg in
+- `ModelDrawCells` (2 aligned). Read in `-fsched-verbose=5` with reorg in
   mind: sched2 leaves `p, &gFrustumSmall, lw d, -1, lw a, lw b, jal`
   (uids 39, 43, 27, 45, 31, 35, 47; sched1's order is the same, and it
   sets sched2's luids). reorg first offers a call's slot to the insn
@@ -485,7 +485,7 @@ per-word asms are the earlier groups' workaround for the scratchpad loads
 
 ## Group D15 (tries, nothing kept)
 
-- `func_8007C780` (2 aligned). `p` assigned inside the first call's
+- `ModelDrawCells` (2 aligned). `p` assigned inside the first call's
   arguments (`(p = o->m_10, -1)`, or with `a`/`b` there too, in any
   order), before `d`, `Obj53 *const o`, and `o` re-read through a
   volatile cast (16): all the same 2. `p`'s `addiu` comes out first
@@ -493,7 +493,7 @@ per-word asms are the earlier groups' workaround for the scratchpad loads
 
 ## Group D18
 
-- `func_8007C780` matches, from 2 aligned, with workarounds. The first
+- `ModelDrawCells` matches, from 2 aligned, with workarounds. The first
   cull call goes through an inline that takes the codes' pointer as an
   argument and returns it (`p = Begin53((Frustum *)&gFrustumSmall, -1,
   o->m_10);`, `Begin53` calling `FrustumCullBegin(f, n)` and returning

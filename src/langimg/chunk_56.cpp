@@ -196,7 +196,7 @@ struct Item56 {
     u8 m_01; // its kind
 };
 extern int D_800C88FC;
-void func_8007C428(void *a, Draw56 *d, int b);
+void ModelDrawFT4Faces(void *a, Draw56 *d, int b);
 void func_8008259C(Draw56 *d, int i);
 // The row's rider
 struct Row56 {
@@ -925,7 +925,7 @@ void func_8008259C(Draw56 *d, int i) {
         D_800C88FC = 0;
         // 0x30 entries (0xC0 bytes) before this frame's table
         gOt = gOtBuffer->m_vt[5].m_func((char *)gOtBuffer + gOtBuffer->m_vt[5].m_delta) - 0x30;
-        func_8007C428(d->m_40, d, 0x100000);
+        ModelDrawFT4Faces(d->m_40, d, 0x100000);
         gOt = gOtBuffer->m_vt[5].m_func((char *)gOtBuffer + gOtBuffer->m_vt[5].m_delta);
     }
 }

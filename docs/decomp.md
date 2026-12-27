@@ -296,7 +296,7 @@ original's bytes there, in order. The first was chunk_27's
   read alone through `$gp`) can't be defined in C beside the word: it's a
   second name, `SECOND_NAME("gFontColourG", "gFontColour + 1")` (match.h).
 - **A table of function pointers** (chunk_53's drawers) is `void *x[] =
-  {(void *)func_8007A6C4, ...}`, the functions declared `extern "C"` where
+  {(void *)ModelDrawF3, ...}`, the functions declared `extern "C"` where
   the file doesn't already.
 - **A string read twice but stored once** is one object, not two literals:
   a named `char x[] = "...";` (chunk_22's `gPageListName`, chunk_69's

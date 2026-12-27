@@ -57,10 +57,10 @@ globals.
 | `DisplayDrawAreas` | matches | the entries drawn |
 | `DisplayDrawArea` | matches | the drawing area's two packets (group D82) |
 | `func_80079AE4` | matches | the GTE's matrix (group 4u: the camera's product as an inline) |
-| `func_80079C50` | matches | a textured quad (`POLY_FT4`) |
+| `ModelDrawQuad` | matches | a textured quad (`POLY_FT4`) |
 | `func_80079DC0` | matches | a sprite in 3D (wave 4m: an `OPAQUE` between the scaling and the rotation) |
 | `func_8007A198` | matches | a mesh with lighting (chunk_52b) |
-| `func_8007A6C4`, `func_8007A884`, `func_8007AA74`, `func_8007AC90`, `func_8007AED0`, `func_8007B164` | match | chunk_52b |
+| `ModelDrawF3`, `ModelDrawF3Semi`, `ModelDrawG3`, `ModelDrawG3Semi`, `ModelDrawG4`, `ModelDrawF4` | match | chunk_52b |
 
 ## Second pass
 
@@ -105,17 +105,17 @@ second argument, not a temporary.
 
 ## Group 3: the mesh drawers, and chunk_52b
 
-The functions from `func_80079C50` on draw a mesh's faces, one function per
+The functions from `ModelDrawQuad` on draw a mesh's faces, one function per
 kind of primitive. Each takes the faces (`MeshQuad`, `MeshTri`, `MeshTriG`,
 `MeshQuadG`, now in `include/langimg/mesh.h`: two 16-bit point indices per
 word, the colour or a pointer to the colours, flags at 0x18), the mesh's
-`SVECTOR`s and a count (or, for `func_80079C50`, one quad and its colour
+`SVECTOR`s and a count (or, for `ModelDrawQuad`, one quad and its colour
 code). They project the points with the GTE, drop a face the GTE flags
 (`0x7FC7E000`) or that faces away (unless its bit 30 is set; bit 7 then
 halves its colours), and link the packet at the average depth plus a bias
 from bits 11-12, kept below the table's last five entries.
 
-- `func_80079C50` (a textured quad, `POLY_FT4`) matches in chunk_52. The
+- `ModelDrawQuad` (a textured quad, `POLY_FT4`) matches in chunk_52. The
   flags' mask goes in a local set first, the packet pointer is copied for
   the `swc2`s (`s = p;`), the UVs are read into locals before they're
   stored, and the bias is computed step by step into its own variable
@@ -125,10 +125,10 @@ from bits 11-12, kept below the table's last five entries.
   chunk_52's matched `DisplayDrawAreas`. The chunk is cut at `func_8007A198`:
   **chunk_52b** (0x8007A198-0x8007B3C0, `src/langimg/chunk_52b.cpp`) has the
   flag. Its functions are this issue's.
-- `func_8007A6C4` (flat triangles, `POLY_F3`), `func_8007A884` (the same
-  with a draw mode packet before each, semi-transparent), `func_8007AA74`
-  (Gouraud triangles, `POLY_G3`), `func_8007AC90` (the same with a draw
-  mode), `func_8007AED0` (Gouraud quads, `POLY_G4`) and `func_8007B164`
+- `ModelDrawF3` (flat triangles, `POLY_F3`), `ModelDrawF3Semi` (the same
+  with a draw mode packet before each, semi-transparent), `ModelDrawG3`
+  (Gouraud triangles, `POLY_G3`), `ModelDrawG3Semi` (the same with a draw
+  mode), `ModelDrawG4` (Gouraud quads, `POLY_G4`) and `ModelDrawF4`
   (flat quads, `POLY_F4`) match. The buffer is checked first
   (`int used = gPacketNext - gPacketStart + 4; if (used + n * 4 < gPacketSize)`);
   each iteration loads the face's points, steps to the next face (`t =
@@ -141,16 +141,16 @@ from bits 11-12, kept below the table's last five entries.
     ordering table took the depth limit's register: GCC counts the `do` as
     a loop, which weighs the operands' references. `ADD_PRIM_E`, the same
     `asm` as a statement expression, matched five of them;
-    `func_8007AED0` wants the `do`, with the entry in a local
+    `ModelDrawG4` wants the `do`, with the entry in a local
     (`e = ot + z; ADD_PRIM(e, p);`). The permuter found both.
   - **`(flags >> 30 & 1) != 1`** for the face drawn from behind gives the
     original's `sra`/`andi`/`beqz`.
-  - **`swc2` after `mfc2 $12`.** `func_8007AED0`'s `mfc2 $t4, $24` is
+  - **`swc2` after `mfc2 $12`.** `ModelDrawG4`'s `mfc2 $t4, $24` is
     followed by `swc2 $12, ...` (GTE register 12); maspsx took that for a
     read of `$t4` and put in a `nop`. `tools/maspsx_plus.py` now reads only
     `swc2`'s base register.
 - Still asm: `func_80079DC0` (a sprite in 3D, 247 instructions, which
-  calls `func_80079C50`) and `func_8007A198` (a mesh with lighting, 332
+  calls `ModelDrawQuad`) and `func_8007A198` (a mesh with lighting, 332
   instructions, chunk_52b's first function).
 
 ## Second wave, group 3
@@ -164,7 +164,7 @@ from bits 11-12, kept below the table's last five entries.
   matrix, then builds a rotation from the sine table scaled the way
   chunk_51's `func_8007857C` scales the view (an inline, `ScaleRow52`, on
   a matrix whose translation is never set: the original multiplies the
-  uninitialised word too) and calls `func_80079C50`. What it took:
+  uninitialised word too) and calls `ModelDrawQuad`. What it took:
   - the camera's inverse matrix through a pointer taken before the call
     (`ci = &c->m_20;`, the camera's register reused for it);
   - the position's difference in three statements, then the copies into
@@ -484,7 +484,7 @@ the camera into `$s0`.
 
 A script applied each of the day's transformations (a macro's or a sweep's `do { } while (0)` as a plain block or dropped, struct-order stores, chained assignments split or joined, a global read as a one-element table or through a one-field struct alias, each local's type) one at a time to every parked function, then greedily combined the ones that helped. Here:
 
-`DisplayDrawArea`: 91 to 58 aligned with `ADD_PRIM52` a plain block (FontDrawEditing's finding), except the first branch's second link, which keeps a `do` (written as a `do` around that one call: 58 with it, 80 with every link a block). The matched `func_80079C50`, the macro's other user, is unchanged. Left: registers.
+`DisplayDrawArea`: 91 to 58 aligned with `ADD_PRIM52` a plain block (FontDrawEditing's finding), except the first branch's second link, which keeps a `do` (written as a `do` around that one call: 58 with it, 80 with every link a block). The matched `ModelDrawQuad`, the macro's other user, is unchanged. Left: registers.
 
 ## Group D9b
 
