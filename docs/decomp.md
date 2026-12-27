@@ -571,7 +571,8 @@ tools/exe_header.py psx-exe build/sces.elf build/sces.img build/sces.bin \
   `sdata_<address>.sdata.o` and `sbss_<address>.sbss.o` after the chunk
   before it; `bss.bss.o` last).
   The boot executable's has `ctors.rodata.o` first (`__CTOR_LIST__` starts
-  `.rodata`), the data and bss disassembly last. `-N` keeps `.data` right
+  `.rodata`), its resources (`resources.o`, data only) after the VLC
+  decoder, and the libraries' data, `.sbss` and `.bss` disassembly last. `-N` keeps `.data` right
   after `.rodata` (no page alignment).
 - `objcopy -j` keeps what's loaded: the ELF also has `.MIPS.abiflags`,
   `.reginfo`, `.pdr` and `.gnu.attributes`, which aren't.
@@ -765,7 +766,9 @@ original translation unit.
 | 0x8014D0C0–0x8019DB74 | 0x1A58C     | data of `chunk_00`, `chunk_01`, `chunk_01b` (from C, [data_map.md](data_map.md)) |
 | 0x8019DB74–0x8019DC88 | 0x6B040     | the VLC decoder's data (`asm/sces/vlc.s`)   |
 | 0x8019DC88–0x801BD884 | 0x6B154     | the sound bank and three pictures (`src/sces/resources.c`) |
-| 0x801BD884–0x801C0B34 | 0x8AD50     | the libraries' data, then zeros             |
+| 0x801BD884–0x801C0A58 | 0x8AD50     | the libraries' data                         |
+| 0x801C0A58–0x801CFDD8 | –           | `.sbss` (SNMAIN's), `.bss` (`chunk_00`'s, then the libraries'), cleared by the startup |
+| –                     | 0x8DF24     | zeros to the end of the 2 KB sector (added by `tools/exe_header.py`) |
 
 ## Open questions
 

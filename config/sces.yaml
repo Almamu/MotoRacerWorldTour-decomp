@@ -33,7 +33,7 @@ options:
   use_legacy_include_asm: False
   migrate_rodata_to_functions: True
 
-  section_order: [".text", ".rodata", ".data", ".bss"]
+  section_order: [".text", ".rodata", ".data", ".sbss", ".bss"]
   ld_align_section_vram_end: False
   ld_align_segment_vram_end: False
   ld_bss_is_noload: True
@@ -66,7 +66,7 @@ segments:
     type: code
     start: 0x800
     vram: 0x80133334
-    bss_size: 0xF2A4 # 0x801C0B34-0x801CFDD8, cleared by the startup code
+    bss_size: 0xF380 # 0x801C0A58-0x801CFDD8, cleared by the startup code
     subsegments:
       # Code in chunks of about 8 KB (docs/decomp.md, "Chunks"): chunk_* is
       # the boot code, lib_* the libraries from the startup code on.
@@ -109,5 +109,9 @@ segments:
       - [0x6B040, .data, vlc] # 8019DB74: the VLC decoder's tables (asm/sces/vlc.s)
       - [0x6B154, .data, resources] # 8019DC88: the sound bank and the pictures (src/sces/resources.c)
       - [0x8AD50, data, data_801BD884] # 801BD884: the libraries'
-      - { start: 0x8E000, type: bss, vram: 0x801C0B34, name: bss }
-  - [0x8E000]
+      # .sbss (SNMAIN's), then .bss: chunk_00's, the libraries' (docs/data_map.md)
+      - { start: 0x8DF24, type: sbss, vram: 0x801C0A58, name: sbss }
+      - { start: 0x8DF24, type: .bss, vram: 0x801C0A60, name: chunk_00 }
+      - { start: 0x8DF24, type: bss, vram: 0x801C6460, name: bss }
+  # 0x8DF24-0x8E000: zeros up to the end of the 2 KB sector, added by the Makefile
+  - [0x8DF24]

@@ -453,8 +453,8 @@ $(foreach t,$(TARGETS),$(eval $(call target_vars,$(t))))
 # the entry point (-e). ld lays out each output section (.text, .rodata,
 # .data, .sdata, .bss) from the objects in command-line order, so an object
 # with only data goes where its data belongs: here ctors.rodata.o first, for
-# __CTOR_LIST__ at the start of .rodata, and the data disassembly after
-# every chunk's .data and .bss.
+# __CTOR_LIST__ at the start of .rodata, resources.o after the VLC decoder,
+# and the libraries' data, .sbss and .bss disassembly after every chunk's.
 sces_LOAD    := 0x80133334
 sces_ENTRY   := __SN_ENTRY_POINT
 sces_OBJECTS := \
@@ -476,6 +476,7 @@ sces_OBJECTS := \
 	$(BUILD)/sces/lib/psyq/sces/lib_09.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_10.o \
 	$(BUILD)/sces/asm/sces/data/data_801BD884.data.o \
+	$(BUILD)/sces/asm/sces/data/sbss.sbss.o \
 	$(BUILD)/sces/asm/sces/data/bss.bss.o
 # Its resources: the files in src/sces/data/ as array initialisers
 # (tools/bin2c.py), which src/sces/resources.c includes.
