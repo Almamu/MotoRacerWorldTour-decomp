@@ -3262,6 +3262,13 @@ arm, after the `m_B0` and `sel` givs' last uses, it went before theirs too
 **Stores through copies of one pointer: `do { } while (0)`s around
 them.** A run of stores where the original copies a pointer (`addu $a1,
 $a0, $zero`) and stores through each copy, with no loop in sight.
+**Read first (group D100 of issue-58):** for `func_8008388C` none of
+what follows was the answer. Plain array stores (`h->m_08[i] = v;`, no
+inline, no `do`) give the original's copies of the row by themselves;
+the inlines were there only to stop `lhu` narrowing of the int reads,
+and a volatile source pointer (`volatile Box57 *w`) does that instead,
+matching the function. Before reaching for loops around stores, try
+the plain stores and fix the narrowing another way.
 chunk_57's `func_8008388C` stores five fields of one row with the row in
 `$a0` and three copies; its two arms with the stores grouped
 `do { 08; 04; } do { 10; do { 18; 1C; } }` and

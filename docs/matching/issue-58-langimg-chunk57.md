@@ -13,7 +13,7 @@ globals set or cleared together.
 
 One file, `src/langimg/chunk_57.cpp`, 0x800831BC-0x80085258.
 
-22 functions: 11 match, 10 are parked, 1 is still asm.
+22 functions, all matching (the last, `func_8008388C`, in group D100).
 
 ## The settings
 
@@ -58,7 +58,7 @@ with it).
 | `func_8008350C` | matches | a value slid |
 | `func_80083618` | matches (group D28) | a label and its box |
 | `func_8008386C` | matches | a text cleared |
-| `func_8008388C` | parked | a message placed: the arms' row copies (16 off, 11 aligned) |
+| `func_8008388C` | matches (group D100) | a message placed (the box through a volatile pointer) |
 | `func_80083A44` | matches | a player's HUD cleared |
 | `func_80083AB8` | matches | how far through the lap |
 | `func_80083B08` | matches | a message's slide stepped |
@@ -1569,3 +1569,24 @@ not the row, while the copy itself survives. That points at the giv
 the first `do` reduces (Group D28) being used past the loop. A `p` that
 is set in the loop and used after it gave the right registers, but CSE
 removed the copies.
+
+## Group D100: `func_8008388C` (11 aligned to matching)
+
+The row's copies were never the `Put57` inlines' or the `do { } while
+(0)`s': plain stores (`h->m_08[i] = w->m_24 - y - 10;`, no inline, no
+`do`) give every copy of the original by themselves, in both arms. What
+kept that form from being tried is the narrowing: a plain int read
+stored into a short loads with `lhu` (16 aligned, the else arm then
+differs only in `lhu`/`lw`). Read through a volatile box (the parameter
+declared `volatile Box57 *w`, in the prototype too; chunk_32's caller
+has its own `void *` declaration), the loads stay `lw` and the else arm
+matches (5 aligned). The c arm's half width written in the 0x10 store
+(`w->m_28 - (tw >> 1)`, no `hw`) matches the rest. Tried on the way: the
+stores through `PutI57(h->m_08, i, v)` or a member `Set(i, v)` of a
+`short[2]` struct (50-51), `Put57(&h->m_08[i], v)` without the `do`s
+(55), an int temporary per store or an `(int)`/`(short)` cast (still
+`lhu`, 16-50), a `volatile Box57 *vw = w;` local (matches too; the
+parameter is plainer). The top's two workarounds (`D_800CBD5Ca[0]`, `*d
++ 3` in a local) are still needed (2 to 7 aligned without either). The
+unused `Set57` inline went.
+
