@@ -106,6 +106,9 @@ struct ReplayPath {
 
 extern int gReplayDesyncs; // the frames played where the bike wasn't where it was
 extern ReplayPath gReplayPathPlayed, gReplayPathRecorded;
+// The same declared small (an int), so each address is one la (chunks 36c, 37b)
+extern int gReplayPathPlayedSmall asm("gReplayPathPlayed");
+extern int gReplayPathRecordedSmall asm("gReplayPathRecorded");
 
 int ReplayEventSet(ReplayEvent *out, u32 a, u32 b, u32 c);
 ReplayInput *ReplayInputInit(ReplayInput *o);
@@ -131,7 +134,7 @@ void ReplayPathFree(ReplayPath *o);
 int ReplayPathHasRoom(ReplayPath *o);
 int ReplayPathHasFrames(int *q);
 ReplayPath *ReplayPathCopy(ReplayPath *o, ReplayPath *src);
-// A path's m_written cleared (its first word: the callers pass the small-declared gReplayPathPlayed)
+// A path's m_written cleared (its first word: the callers pass gReplayPathPlayedSmall)
 void ReplayPathClearWritten(int *q);
 void ReplayPathReset(ReplayPath *o, int all);
 void ReplayPathClear(ReplayPath *o);

@@ -17,6 +17,7 @@
 #include "langimg/cobjet.h"
 #include "mulshift.h"
 #include "langimg/vtable.h"
+#include "langimg/replay.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses: the race module's start-up,
  * chunk_37's tail and chunk_38's head (docs/source_files.md; docs/matching/issue-38-langimg-chunk37.md,
@@ -54,9 +55,6 @@ struct Ent37 {
     u8 m_0A[0x46];
     Ent37 *m_50; // the next
 };
-struct Snd37 {
-    int m_00;
-};
 
 // What func_8008280C returns: its flags, and the same as a word
 struct Pic37 {
@@ -78,8 +76,6 @@ extern int D_800CBD58_s asm("D_800CBD58"); // the same, small to cc1: one la
 extern u8 *D_800CC088[];
 extern int D_800D49A4;
 extern int gGameMode;
-extern Snd37 gReplayPathPlayed;
-extern Snd37 gReplayPathRecorded;
 extern int gTexts;
 extern int D_800C9EFC;
 extern int D_800D5F34;
@@ -122,7 +118,6 @@ extern int D_800C6518[], D_800C6534[], D_800C6550[], D_800C656C[], D_800C6588[],
 C37 *func_80078244(C37 *o);
 void func_800783A8(C37 *o, int *src, int *t1, int *t2, int i);
 int SkidMarksAlloc(void *p, void *mem, u32 size);
-void ReplayInputAlloc(void *c, int a, int b, int d, void *e, int f);
 void func_8006CA78(int a);
 int Mr3SetupRace(CModuleMr3 *o, Cfg37 *c);
 }
@@ -227,8 +222,6 @@ struct Arg38 {
 extern int D_800D5F6C, gGameTrack, D_800D5F44, gGameRaceFlags, D_800D5EC4;
 extern int D_800C4938, D_800CBE90, D_800CBE94;
 // tables, each addressed as one la
-extern int gReplayPathPlayed_38 asm("gReplayPathPlayed");
-extern int gReplayPathRecorded_38 asm("gReplayPathRecorded");
 extern int D_800D5E70; // a record table, addressed as one la
 // The records tables (0x98 bytes a track), declared small: each addressed as one la
 extern int gGameRecords, D_800D53E0;
@@ -237,8 +230,6 @@ extern int D_800D4974; // each player's automatic setting, declared small (one l
 extern Name38 D_800C6AD4_38 asm("D_800C6AD4"); // "n_curmotoX"
 int func_8004AB7C(struct Cfg38 *r);
 int func_80050E88(int a);
-void ReplayPathAlloc(int *a);
-void ReplayPathClear(int *a);
 void func_800505BC(Race *r, Arg38 *c);
 void func_80050A4C(Race *r);
 struct Ply40;
@@ -592,7 +583,7 @@ int Mr3SetupRace(CModuleMr3 *o, Cfg37 *c) {
     }
     if (o->m_race->m_00 & 0x54) {
         ReplayInputAlloc(o->m_308, 0x3000, Width37(o), ((int *)o->m_B4)[1] << 1,
-                         (u8 *)o->m_47C + (D_800C5F28->m_04 << 3), D_800C5F28->m_08 << 3);
+                         (int)((u8 *)o->m_47C + (D_800C5F28->m_04 << 3)), D_800C5F28->m_08 << 3);
     }
     func_8006CA78((o->m_race->m_00 & 0xA8) != 0);
     return 1;
@@ -678,10 +669,10 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
     }
     o->m_304 = 0;
     if (o->m_race->m_00 & 0x102) {
-        ReplayPathAlloc(&gReplayPathPlayed_38);
-        ReplayPathClearWritten(&gReplayPathPlayed_38);
-        ReplayPathAlloc(&gReplayPathRecorded_38);
-        ReplayPathClear(&gReplayPathRecorded_38);
+        ReplayPathAlloc((ReplayPath *)&gReplayPathPlayedSmall);
+        ReplayPathClearWritten(&gReplayPathPlayedSmall);
+        ReplayPathAlloc((ReplayPath *)&gReplayPathRecordedSmall);
+        ReplayPathClear((ReplayPath *)&gReplayPathRecordedSmall);
     }
     func_800505BC(o->m_race, c);
     if (!TrackHasGates(o->m_3EC)) {

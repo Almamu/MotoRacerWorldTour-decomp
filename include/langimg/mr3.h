@@ -118,7 +118,7 @@ struct CModuleMr3 : CModuleKeep {
     int m_2FC;
     u8 m_300[4];
     int m_304;
-    void *m_308;
+    struct ReplayInput *m_308; // its recorder of the controls (replay.h)
     int m_30C;
     void *m_310[2];
     u8 m_318[0x2C];
