@@ -102,7 +102,7 @@ What's left, each a `<chunk>_CFLAGS` line on top of the default:
 | chunk_22b (`SceneBindPages`) | `-fno-gcse` | part of the scene's file, chunk_18 (below) |
 | chunk_36b (`func_80059CD4`) | `-fno-gcse` | chunk_34 to 36c's files aren't bounded yet |
 | chunk_45b (the eased value) | `-fno-gcse` | `func_8006BBC4` changes with GCSE; a file of three functions |
-| chunk_54c (the drawing code's tail) | `-fno-gcse -mno-split-addresses` | part of chunk_52a's file (below) |
+| chunk_54c (the drawing code's tail) | `-fno-gcse` | part of chunk_52a's file (below) |
 | chunk_61 (`func_8008BCB0`) | `-fno-expensive-optimizations` | part of the views' file with chunk_60b and 61b (below) |
 | chunk_52 (the display, `-G0`) | `-fexceptions`, no M | `DisplayInit`'s cleanup; `DisplayDrawAreas` and `DisplayDrawArea` change with M |
 | chunk_72b (the memory card's glyph, `-G0`) | `-fno-cse-follow-jumps -fno-cse-skip-blocks` | the rest of the card's file (chunk_72c, 73) changes with them |
@@ -115,7 +115,7 @@ aligned by hand (their `.rodata` starts 4 bytes off 8). Each file's
 is per file too: ASPSX learnt a symbol's size as it went, and one list for the
 whole game changes 35 objects.
 
-The survey (`tools/flagtest.py` on every source, before chunk_71 joined chunk_70b):
+The survey (`tools/flagtest.py` on every source, before chunk_71 joined chunk_70b and chunk_54c matched with split addresses):
 
 | File | none | M | W | M W | +`-fno-gcse` | +`-mno-split-addresses` | +`-fno-expensive-optimizations` | +`-fno-cse-follow-jumps` | +`-G1024` |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -251,7 +251,7 @@ parts' flags (`tools/flagtest.py`):
 | chunk_22b (`SceneBindPages`) | `-fno-gcse` | chunk_18 (the old 21 and 22) and 23 change with it | the C's form: inside the scene's file, from after `MatRotationSV_18` to CModule's vtable |
 | chunk_27b (`CModuleMr3Attach`) | unsplit addresses | chunk_27a, chunk_28 (CModuleMr3's file, from its colours to `func_80049AE8`) split | the C's form: matched split, one object (chunk_27a), `gFrustum` passed through its small alias (`(Frustum *)&gFrustumSmall`: one `la`) |
 | chunk_36b (`func_80059CD4`) | `-fno-gcse` | chunk_36's three functions and chunk_36c's change with it | the C's form if chunk_36 and 36b are the race places' file (they declare chunk_36c's strings); or chunk_34 to 36b are another file, which nothing marks. Still open: chunk_36 and 36b read none of the file's data (its `.rodata` jump tables, `.sdata` and `.sbss` are read by chunk_36c's functions only), so the data doesn't settle it |
-| chunk_54c (the old chunk_54c, 54b and chunk_55's head) | `-fno-gcse`, unsplit addresses | chunk_52a (split, GCSE on: nine of its functions change with `-fno-gcse`, 23 unsplit) | the C's form (one file, to `func_8007F294`). With chunk_52a's flags, six of chunk_54c's functions differ in their code (`func_8007D638`, `func_8007D8B4`, `func_8007DBB8`, `func_8007DE6C`, `func_8007E408`, `func_8007E9E4`: the double-drawn quads, where GCSE takes `p = r2` and `r = p + 10` as one value and steps from the wrong copy) and two need unsplit addresses (`func_8007ED28`, `func_8007F000`: the matrices' pointers as one `la`); the others only move |
+| chunk_54c (the old chunk_54c, 54b and chunk_55's head) | `-fno-gcse` (and unsplit addresses before) | chunk_52a (split, GCSE on: nine of its functions change with `-fno-gcse`, 23 unsplit) | the C's form (one file, to `func_8007F294`). With chunk_52a's flags, six of chunk_54c's functions differ in their code (`func_8007D638`, `func_8007D8B4`, `func_8007DBB8`, `func_8007DE6C`, `func_8007E408`, `func_8007E9E4`: the double-drawn quads, where GCSE takes `p = r2` and `r = p + 10` as one value and steps from the wrong copy) and two needed unsplit addresses (`func_8007ED28`, `func_8007F000`: the light's position, `D_800CBCA8`, as one `la`), which they don't with `D_800CBCA8` declared small (an `int`, as `gFrustumSmall`); the others only move |
 | chunk_36b (`func_80059CD4`) | `-fno-gcse` | chunk_36's three functions and chunk_36c's change with it | the C's form if chunk_36 and 36b are the race places' file (they declare chunk_36c's strings); or chunk_34 to 36b are another file, which nothing marks |
 | chunk_71 (`RecordTableInsert`, `RecordTableSetOne`, then `DbLoad`) | `-fno-cse-follow-jumps` | chunk_70b (the card pages: twelve functions change with it) | the C's form: matched with the file's flags, one object (chunk_70b). `RecordTableInsert`'s two searches are the same shape, a first compare and a do-while; with the ascending one written with `goto`s, CSE followed the jump into the descending one and reused the -1 test's value for its first compare |
 

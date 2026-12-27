@@ -217,7 +217,12 @@ addresses. So does `func_8007ED28` before it (the same sprite matrix, made
 the light colour matrix): its matrices' pointers only match with
 `-mno-split-addresses`, so chunk_54b started there. (They were one original
 file; it is two objects now, chunk_52a and chunk_54c, for these flags:
-docs/source_files.md.)
+docs/source_files.md.) Both later matched split, with the one pointer that
+differed, the light's position `D_800CBCA8` passed to `VecSubTo`, declared
+small (`extern int D_800CBCA8Small asm("D_800CBCA8");`, as `gFrustumSmall`):
+cc1 then writes its address as one `la`, which maspsx expands to an adjacent
+`lui`/`addiu` where the original has them, instead of a `lui` the scheduler
+moves up.
 
 **A loop made of a goto.** loop.c only works on the loops the front end
 marks (`for`, `while`, `do`); a loop made of a label and a `goto` is

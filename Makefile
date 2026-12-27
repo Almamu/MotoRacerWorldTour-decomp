@@ -151,12 +151,11 @@ langimg.chunk_02a_CFLAGS := $(langimg_CFLAGS) -mno-split-addresses
 langimg.chunk_02d_CFLAGS := $(langimg_CFLAGS) -mno-split-addresses
 # - without GCSE: SceneBindPages (chunk_22b, in the scene's file, chunk_18),
 #   func_80059CD4 (chunk_36b), the eased value (chunk_45b, a file of its own)
-#   and the drawing code's tail (chunk_54c, in chunk_52a's file; unsplit
-#   addresses too);
+#   and the drawing code's tail (chunk_54c, in chunk_52a's file);
 langimg.chunk_22b_CFLAGS := $(langimg_CFLAGS) -fno-gcse
 langimg.chunk_36b_CFLAGS := $(langimg_CFLAGS) -fno-gcse
 langimg.chunk_45b_CFLAGS := $(langimg_CFLAGS) -fno-gcse
-langimg.chunk_54c_CFLAGS := $(langimg_CFLAGS) -fno-gcse -mno-split-addresses
+langimg.chunk_54c_CFLAGS := $(langimg_CFLAGS) -fno-gcse
 # - the views' func_8008BCB0 (chunk_61, in chunk_60b's file) without
 #   -fexpensive-optimizations;
 langimg.chunk_61_CFLAGS := $(langimg_CFLAGS) -fno-expensive-optimizations
