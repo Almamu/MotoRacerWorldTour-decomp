@@ -16,7 +16,7 @@ one). Through its two views (`m_A80`, `m_A84`, chosen by the mode at
 
 One file, `src/langimg/chunk_69.cpp`, 0x8009B17C-0x8009D0E4.
 
-23 functions: 20 match, 3 are parked (after group 5, wave 3).
+23 functions, all matching (after group D82; 20 matched and 3 parked after group 5, wave 3).
 
 ## The settings
 
@@ -66,7 +66,7 @@ global.
 | `MenuBdVitesseClose` | matches | the name copied to the drawing |
 | `MenuBdVitesseHandle` | matches | a call when there's a screen |
 | `MenuActionPignon` | matches | a part moved by a fraction |
-| `MenuBdVitesseDraw` | parked | the speed graph: the frame packet's register and the draw mode's last copy (44 off, 24 aligned, group D73) |
+| `MenuBdVitesseDraw` | matches | the speed graph (group D82) |
 | `StandShowStats` | matches | a run's measures computed and shown (group C large functions) |
 | `StandShowPits` | matches | the view's four items shown or hidden |
 | `MenuStandHandle` | matches | the screen's requests handled |
@@ -597,3 +597,37 @@ reload as a plain `(mem gPacketNext)`.
 So the original's load survived cse2 with nothing in between that also
 flushes reload_cse: not a volatile asm, not a memory clobber, not
 another symbol. Left as D75 left it.
+
+## Group D82: `MenuBdVitesseDraw` (24 aligned to matching)
+
+Three changes, each found with the others in place:
+
+- **The curve's last step (24 to 19, 257 built).** `OPAQUE(q2);` after
+  the second link, then `lx = x; gPacketNext += 8; ly = y;`. The asm
+  sets `q2` anew, so cse2 no longer has `(mem gPacketNext)` in `q2`'s
+  class and the step's load survives it (the `-dt` dump keeps insn
+  `(set 223 (mem gPacketNext))`). Nothing reads `q2` after the asm, so
+  flow deletes it (it isn't volatile) before reload, and reload_cse
+  makes the load the copy of `$v1` it was in the original (group D75).
+  `lx = x` before the step: sched1 then puts the load after it and the
+  load's pseudo, shorter-lived, takes `$v0` (the step first: `addiu
+  $v1, $v1, 8`, the copy a no-op deleted, 24). Without the `OPAQUE`
+  cse2 folds the load again (5 aligned with the other two changes). A
+  volatile `"+r"` asm in its place keeps the load but also sets `$v1`
+  for reload_cse, so it stays an `lw` (258 built, 22).
+- **The frame's 0x55555555 (19 to 1).** `pf[5] = 0x55555555;` stored
+  right after `pf[0]` (or `pf[1]`), not last in a `do`: the constant is
+  built first, in `$a1`, and the packet takes `$a2`, the original's.
+  After `pf[2]` or `one = 1` 26 aligned (256 built); after `pf[3]` 11;
+  through a local `m` set before the packet's load and stored last 11,
+  stored after `pf[0]` the same 1.
+- **The first row's step after the divide (1 to 0).** That row's link
+  as the plain block (`ADD_PRIM69_BLOCK`). With the macro's `do`, the
+  `NOTE_INSN_LOOP_END` before the for's increment makes the divide (the
+  first insn after it) a barrier in sched2 (`reg_pending_sets_all`):
+  the copy of `$s4` depended on it and went out with `x`'s add, ahead
+  of the store, instead of between the `mflo` and `addu $t0`. A
+  `while` with `x += h / n;` before the step does the same.
+
+`KEEP_LIVE(one)` is still needed (without it 25 aligned).
+

@@ -385,8 +385,10 @@ void MenuActionPignon(Scene *o, int a, WidgetStepper *r) {
     sc->m_18 = 1;
 }
 
-#ifdef NON_MATCHING
-// The speed graph: the frame, both rows of ticks and the curve with its draw modes in the original's order (24 off aligned, 256 built, since group D73; 41 and 257 in group D66, 122 before group D54). The width and height are computed before the corners' copies, so CSE keeps the loaded x0/y0 as the heads, as the original; the rows' ticks count in x, the curve's variable, which the original keeps in $t0 for all three loops. Every packet is a block-local of its own (the frame's, the ticks', the curve's line and draw mode, group D73) and the switch's 1 a variable set among the frame's stores (group D66). Left: the frame's packet is $a1 where the original's is $a2 (a global pseudo there: here a local, it takes the first register free), so its constants differ; the draw mode's last step, which the original makes on a copy (addu $v0, $v1, $zero; addiu $v0, $v0, 8: the one instruction short); and the first row's packet copied before the divide.
+// The speed graph: the frame, both rows of ticks and the curve with its draw modes in the
+// original's order. Every packet is a block-local of its own (the frame's, the ticks', the
+// curve's line and draw mode, group D73) and the switch's 1 a variable set among the frame's
+// stores (group D66).
 void MenuBdVitesseDraw(Scene *o) {
     ScenePage *v = o->m_page;
     Scr69 *g = (Scr69 *)v->m_data;
@@ -415,14 +417,14 @@ void MenuBdVitesseDraw(Scene *o) {
     }
     u32 *pf = (u32 *)gPacketNext; // the frame's packet, a block-local (group D73)
     pf[0] = 0x05000000;
+    // The last word stored second: the 0x55555555 is then built first, in $a1, and the
+    // packet takes $a2, as the original (group D82)
+    pf[5] = 0x55555555;
     pf[1] = 0x4800FF00;
     pf[2] = XY69(x0, y1);
     one = 1;
     pf[3] = XY69(x0, y0);
     pf[4] = XY69(x1, y0);
-    do {
-        pf[5] = 0x55555555;
-    } while (0);
     ADD_PRIM69_BLOCK(gOt + 1, gPacketNext);
     KEEP_LIVE(one);
     gPacketNext += 0x18;
@@ -444,7 +446,9 @@ void MenuBdVitesseDraw(Scene *o) {
         q[1] = 0x4000FF00;
         q[2] = XY69(x0 - 2, x);
         q[3] = XY69(x0 + 2, x);
-        ADD_PRIM69(gOt + 1, gPacketNext);
+        // The link as a plain block: the do's NOTE_INSN_LOOP_END made the divide after it a
+        // scheduling barrier, so the step's copy went before it (group D82)
+        ADD_PRIM69_BLOCK(gOt + 1, gPacketNext);
         gPacketNext += 0x10;
     }
     for (x = x0; x < x1; x += w / 5) {
@@ -486,16 +490,18 @@ void MenuBdVitesseDraw(Scene *o) {
                 gPacketNext = (u8 *)q2;
                 ADD_PRIM69(ot, gPacketNext);
             }
-            q2 += 2;
-            gPacketNext = (u8 *)q2;
+            // A workaround: the last step is a load of gPacketNext that reload_cse makes a
+            // copy of $v1 (addu $v0, $v1, $zero). OPAQUE(q2) makes cse2 forget that
+            // gPacketNext holds q2, so the load survives it; the asm is then dead and flow
+            // deletes it before reload. lx = x first: sched1 then puts the load after it
+            // and the load's pseudo takes $v0 (group D82).
+            OPAQUE(q2);
             lx = x;
+            gPacketNext += 8;
             ly = y;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_69", MenuBdVitesseDraw);
-#endif
 
 // A time in hundredths as seconds and hundredths, or none
 static inline void Time69(Scr69 *s, int k, int v) {
