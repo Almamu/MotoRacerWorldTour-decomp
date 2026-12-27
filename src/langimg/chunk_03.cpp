@@ -42,7 +42,7 @@ int func_80077BE4(void *tex, int align, int x, int y);
 
 extern void *gTexts; // the texts
 /* A blink timer: the first of this file's data (0x800C4988). The vtables of
- * the classes before func_80018814 come before it and end their file, so
+ * the classes before CobjetStaticInit come before it and end their file, so
  * the text code from CobjetTextAlign on is another file's, and this its. */
 int D_800C4988 = 1;
 void *TextsGet(void *texts, int id);
@@ -932,13 +932,13 @@ void DashboardDrawSprite(Dashboard *r, int id, int x, int y, int abr, int fill, 
     gPacketNext = (u8 *)p;
 }
 
-CollPos *func_8001A62C(CollPos *p) {
+CollPos *CollPosInit(CollPos *p) {
     p->m_face = 0;
     p->m_04 = 0;
     return p;
 }
 
-void func_8001A63C(CollPos *p, int flags) {
+void CollPosDelete(CollPos *p, int flags) {
     if (flags & 1) {
         __builtin_delete(p);
     }

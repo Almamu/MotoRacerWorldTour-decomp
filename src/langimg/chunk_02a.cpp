@@ -14,7 +14,7 @@
 #include "langimg/display.h"
 
 /* The Cobjet file (docs/source_files.md): CName, Cobjet, the angle cache and the matrix stack,
- * to func_80018814 (its static initializer) and MatRotationSV, its deferred inline. Once three
+ * to CobjetStaticInit (its static initializer) and MatRotationSV, its deferred inline. Once three
  * objects for their flags (the old chunk_02a and 02b, chunk_02c's CobjetAnglesCache, chunk_02d
  * and chunk_03's head); one with the game's flags, the angle cache's and matrix stack's tables
  * reached through their small declarations (cobjet.h) where the original builds an entry's
@@ -888,7 +888,7 @@ void CobjetListFindTops(CobjetList *l) {
 
 extern "C" {
 extern int D_800CA778;
-void func_80018814(void);
+void CobjetStaticInit(void);
 }
 
 static inline Cobjet *Next(Cobjet *o) {
@@ -1475,8 +1475,10 @@ void CobjetListResolveTextures(CobjetList *l) {
     }
 }
 
-/* Waits a little: longer the first time. */
-void func_80018814(void) {
+/* The file's static initializer (docs/source_files.md): two empty loops, of 10 and 32,
+ * the first under its users count; probably its tables' trivial constructors (the angle
+ * cache's 10 entries, the matrix stack's 32). */
+void CobjetStaticInit(void) {
     int i;
 
     if (++D_800CA778 == 1) {
@@ -1505,7 +1507,7 @@ void MatRotationSV(MATRIX *m, SVECTOR *r) {
 }
 
 /* The file's vtables, its last data (0x800C4948): chunk_03's three classes
- * (their destructors end the file, at func_80018814) and chunk_02a's Cobjet. */
+ * (their destructors end the file, at CobjetStaticInit) and chunk_02a's Cobjet. */
 extern "C" {
 // clang-format off
 VtEntry gCobjetInterfaceVtable_def[2] __asm__("_vt.15CobjetInterface") = {VT_NONE, VT_FUNC(CobjetInterfaceDelete)};
@@ -1516,7 +1518,7 @@ VtEntry gCobjetVtable[2] __asm__("_vt.6Cobjet") = {VT_NONE, VT_FUNC(CobjetDelete
 }
 
 /* The .sbss of the matrix stack's file (chunk_02a, 02c and this one, to
- * MatRotationSV, after func_80018814, its static initializer,
+ * MatRotationSV, after CobjetStaticInit, its static initializer,
  * whose users count is D_800CA778): 0x800CA350, in this order, under names of
  * their own so the order is theirs (docs/data_map.md, ".bss"). */
 extern "C" {

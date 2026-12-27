@@ -76,8 +76,8 @@ void CollFacePushOut(CollFace *f, Vector3 *v, Vector3 *out, Vector3 *n);
 // most): clamped onto a wall, whose edge it returns
 int CollPosMove(CollPos *p, Vector3 *v);
 // Its constructor (made with no face) and destructor (chunk_04)
-CollPos *func_8001A62C(CollPos *p);
-void func_8001A63C(CollPos *p, int flags);
+CollPos *CollPosInit(CollPos *p);
+void CollPosDelete(CollPos *p, int flags);
 #ifdef __cplusplus
 }
 #endif

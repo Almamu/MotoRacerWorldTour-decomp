@@ -682,8 +682,8 @@ CobjetMotoHumain *MotoHumainInit(CobjetMotoHumain *b) {
     EaseInit(&b->m_4B8);
     EaseInit(&b->m_wobble);
     EaseInit(&b->m_534);
-    func_8001A62C(&b->m_lastFrontColl);
-    func_8001A62C(&b->m_lastRearColl);
+    CollPosInit(&b->m_lastFrontColl);
+    CollPosInit(&b->m_lastRearColl);
     b->m_59 = 1;
     b->m_5A = 0;
     b->m_yaw = 0;
@@ -747,8 +747,8 @@ void MotoHumainDelete(CobjetMotoHumain *b, int flags) {
         delete b->m_nextState;
         b->m_nextState = 0;
     }
-    func_8001A63C(&b->m_lastRearColl, 2);
-    func_8001A63C(&b->m_lastFrontColl, 2);
+    CollPosDelete(&b->m_lastRearColl, 2);
+    CollPosDelete(&b->m_lastFrontColl, 2);
     func_80062EEC(b, flags);
 }
 
@@ -5655,7 +5655,7 @@ void MotoSurfaceGrip(CobjetMotoHumain *b);
 void MotoSteerAnalog(CobjetMotoHumain *b, int x, int f);
 int MotoWobble(CobjetMotoHumain *b);
 void MotoSteerDigital(CobjetMotoHumain *b, int x, int f);
-void func_8002FBA4(CobjetMotoHumain *b);
+void MotoLeanStep(CobjetMotoHumain *b);
 void MotoPitchStep(CobjetMotoHumain *b);
 void MotoLimitStep(CobjetMotoHumain *b);
 void MotoSetHitVelocity(CobjetMotoHumain *b, Vector3 *p, int f);
@@ -5879,7 +5879,7 @@ void MotoSuspensionPitch(CobjetMotoHumain *b) {
 
 // The lean state at 0x48C (0 to 3) for the frame and the target each state sets at 0x498: the
 // speed's share signed as the lean when a hard enough lean starts it, halved and clamped in state 2.
-void func_8002FBA4(CobjetMotoHumain *b) {
+void MotoLeanStep(CobjetMotoHumain *b) {
     if (b->m_motor->m_20 && !b->m_58) {
         b->m_490 += b->m_frameMs;
         b->m_48D = b->m_48C;
@@ -5989,7 +5989,7 @@ void MotoPitchStep(CobjetMotoHumain *b) {
     Motor *m;
     int k, o, n, v, d, old, lim, cross;
 
-    func_8002FBA4(b);
+    MotoLeanStep(b);
     i = 0;
     pi = 0x3243F;
     b->m_3FC = (b->m_CC + b->m_3FC) / 2;
@@ -6526,7 +6526,7 @@ void func_800630D8(CobjetMotoHumain *b);
 void func_80063848(CobjetMotoHumain *b, CobjetMotoHumain *s);
 
 int abs(int x);
-int func_80032A14(CobjetMotoHumain *b);
+int MotoEngineSoundRange(CobjetMotoHumain *b);
 int MotoWobble(CobjetMotoHumain *b);
 void MotoTurn(CobjetMotoHumain *b);
 void VecTurnSide(Vector3 *v, int shift, int a, int b);
@@ -6604,7 +6604,7 @@ void MotoTurn(CobjetMotoHumain *b) {
     Vector3 *u;
 
     t = r;
-    snd = func_80032A14(b);
+    snd = MotoEngineSoundRange(b);
     h = b->m_330;
     d = h;
     VecShr(&d, 14);
@@ -7020,7 +7020,7 @@ void MotoTurn(CobjetMotoHumain *b) {
 /* The engine sound channel's range from the speed and the motor, its
  * target set by the bike's state; the wheelie and slide flags at 0x4D8 and
  * 0x4D9, the flag 0x4DA when one ends. */
-int func_80032A14(CobjetMotoHumain *const b) {
+int MotoEngineSoundRange(CobjetMotoHumain *const b) {
     int s = b->m_speed / (b->m_topSpeed / 4096);
     int r = s < 0 ? 0 : (s > 0x1000 ? 0x1000 : s);
     int lo, hi, f;

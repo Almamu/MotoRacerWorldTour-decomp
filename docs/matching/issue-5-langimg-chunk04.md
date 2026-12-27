@@ -41,7 +41,7 @@ found through `CName::Get`; `SeqSet` holds them along `Seq::m_next`).
 | `DashboardDraw` | matches | the range's draw (`sprintf`); the font read through a pointer (the permuter's finding) |
 | `DashboardDrawNeedle` | match | the needle: a quad turned by the value |
 | `DashboardDrawSprite` | matches | the range's sprite: the links as `ADD_PRIM_E` (group 1n) |
-| `func_8001A62C`, `func_8001A63C` | match | a pair's constructor and destructor |
+| `CollPosInit`, `CollPosDelete` | match | a pair's constructor and destructor |
 | `CollFaceContains`, `CollSurfaceFindFace` | match | a position in a grid, in a set of grids |
 | `CollFacesFind` | matched | the first of n grids |
 | `CollFindNearFace` | match | the grids' search (a grid, its neighbours, theirs) |

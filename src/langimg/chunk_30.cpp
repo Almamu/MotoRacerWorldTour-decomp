@@ -1905,7 +1905,7 @@ struct Def31 {
 // A segment
 // What moves along it
 Def31 *MotoHumainInit(void *p) __asm__("__16CobjetMotoHumain"); // bike.h's, on this chunk's type
-void *func_8001A62C(void *p);
+void *CollPosInit(void *p);
 // CName::Set(const char *)
 // The menu-like object of func_8004F76C
 struct Two31 {
@@ -2035,12 +2035,12 @@ struct Wk31 {
     Vector3 m_08;
     Vector3 m_14; // the cell's side plane hit
 
-    Wk31() asm("func_8001A62C");
-    // _._4Wk31, func_8001A63C (its second name, below): with an asm label GCC 2.91 drops the
+    Wk31() asm("CollPosInit");
+    // _._4Wk31, CollPosDelete (its second name, below): with an asm label GCC 2.91 drops the
     // destructor's calls from an array's cleanup loop
     ~Wk31();
 };
-SECOND_NAME("_._4Wk31", "func_8001A63C");
+SECOND_NAME("_._4Wk31", "CollPosDelete");
 // A point, with an empty constructor
 struct P31 {
     Vector3 v;

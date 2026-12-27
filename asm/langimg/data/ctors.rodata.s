@@ -7,7 +7,7 @@
 nonmatching D_800B716C
 
 dlabel D_800B716C
-    /* A597C 800B716C 14880180 */ .word func_80018814
+    /* A597C 800B716C 14880180 */ .word CobjetStaticInit
     /* A5980 800B7170 CCF00180 */ .word FrustumStaticInit
     /* A5984 800B7174 B0100280 */ .word RandomFractionsInit
     /* A5988 800B7178 78670480 */ .word ModuleRunnerAcquire
