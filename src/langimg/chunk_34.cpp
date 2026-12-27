@@ -64,7 +64,7 @@ int SfxPlay(int id, int a);
 // mr3.h's Mr3ShowFinish, called with the entry's index too: the calls set $a2
 int Mr3ShowFinish34(CModuleMr3 *o, RaceEntry *b, int k) __asm__("Mr3ShowFinish");
 extern int D_800D5F30;
-void *func_8007142C(TrackSections *t, int i);
+void *TrackSectionAt(TrackSections *t, int i);
 void ReplayInputAddEvent(void *c, int a, int b);
 void func_80057814(CModuleMr3 *o, int k, RaceEntry *b, int g, int f);
 void func_80056F64(CModuleMr3 *o, int k, RaceEntry *b);
@@ -724,9 +724,9 @@ int func_80056CD4(CModuleMr3 *o, int k, RaceEntry *b) {
             s8 *e;
             int w;
 
-            func_8007142C(t, b->m_20);
+            TrackSectionAt(t, b->m_20);
             g = &t->m_gates[b->m_42];
-            if (!func_8007142C(t, g->m_sec)) {
+            if (!TrackSectionAt(t, g->m_sec)) {
                 b->m_42--;
             }
             if (b->m_20 == g->m_sec && b->m_20 == b->m_24 && b->m_22 >= g->m_pt &&

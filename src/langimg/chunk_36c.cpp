@@ -40,16 +40,6 @@ struct Body36 {
     u8 m_00[0x34];
     Pose36 *m_34;
 };
-// A section of the track (race.h's TrackSection)
-struct Sec36 {
-    short m_00;
-    s8 m_02; // -1: the end of the track
-    u8 m_03;
-    u32 m_04; // bit 1: counted
-    int m_08; // how many points
-    u8 m_0C[0x44];
-    struct Sec36 *m_50; // the next section
-};
 // An entry of the run's list at 0x1E3C (12 bytes)
 struct Ent36 {
     int m_00;
@@ -91,8 +81,6 @@ extern void *gHud;
 extern int D_800D5F6C;
 extern Rec36 *D_800C9EE0;
 extern int D_800C8A74[]; // not small: its address split, as the original loads it
-void *func_80070D98(void *l, int i);
-void func_80070D54(void *a, Vec36 *out);
 int func_80063A5C(Body36 *b);
 extern int gGameMode;
 extern int D_800D5FC0;
@@ -133,11 +121,8 @@ Step36 *func_80052120(void *s);
 int func_80051EA4(void *s, CModuleMr3 *o);
 void HudListRemoveId(void *c, int id);
 
-Sec36 *func_8007142C(void *track, int i);
-int func_80071994(void *track, int deep, Sec36 **pe, int *pi, Vec36 *x, int *pr, int *pflag);
-int func_80070E20(Sec36 *a, Sec36 *b);
 int func_800593CC(CModuleMr3 *o, int x, RaceEntry *b);
-void func_80059960(CModuleMr3 *o, int x, RaceEntry *b, void *l);
+void func_80059960(CModuleMr3 *o, int x, RaceEntry *b, TrackSection *l);
 void func_80059B54(CModuleMr3 *o, int i, int s, int a);
 int func_80059BE8(CModuleMr3 *o);
 int func_80059CD4(CModuleMr3 *o);
@@ -999,8 +984,9 @@ void func_800634BC(Body37 *s, Grid37 *g);
 int CollSurfaceFindFace(Grid37 *g, Vec37 *v, int a, int b);
 void func_80061250(RaceEntry *b);
 void SfxBikeReset(int n, RaceEntry *b);
-Ent37 *func_8007142C_37(TrackSections *l, int i) asm("func_8007142C");
-void *func_80070D98_37(Ent37 *e, int i) asm("func_80070D98");
+// track.h's TrackSectionAt and TrackSectionPoint on this part's own view of a section (Ent37)
+Ent37 *TrackSectionAt37(TrackSections *l, int i) asm("TrackSectionAt");
+void *TrackSectionPoint37(Ent37 *e, int i) asm("TrackSectionPoint");
 int func_80071464(TrackSections *l, short *i, short *j, Vec37 *pos, int *dist, int b, int c, int d,
                   void *e);
 Body37 *CobjetListFind_37(int l, const char *name, int len) asm("CobjetListFind");
@@ -1196,14 +1182,14 @@ void func_8005BC94(CModuleMr3 *o, RaceEntry *b) {
         i = 0;
         while (!done && i < o->m_race->m_sections.m_count) {
             b->m_22 = 1;
-            e = func_80070D98_37(func_8007142C_37(&o->m_race->m_sections, i), b->m_22 - 1);
+            e = TrackSectionPoint37(TrackSectionAt37(&o->m_race->m_sections, i), b->m_22 - 1);
             if (func_80071464(&o->m_race->m_sections, &i, &b->m_22, &BIKE37(b)->m_64, &b->m_1C, 1,
                               (b->m_20 << 16) | b->m_22, 1, e)) {
                 b->m_20 = i;
                 b->m_24 = i;
                 b->m_26 = b->m_22;
                 done = 1;
-                b->m_45 = func_8007142C_37(&o->m_race->m_sections, i)->m_02 == -1;
+                b->m_45 = TrackSectionAt37(&o->m_race->m_sections, i)->m_02 == -1;
             }
             i++;
         }

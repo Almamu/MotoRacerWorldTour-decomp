@@ -1,6 +1,7 @@
 #include "common.h"
 #include "langimg/strutil.h"
 #include "langimg/race.h"
+#include "langimg/track.h"
 #include "langimg/mr3.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
@@ -26,16 +27,6 @@ struct Body36 {
 };
 // An entry's bike, as chunk_36 reads it (race.h's RaceEntry::m_bike is its base, RaceEntryX)
 #define BIKE36(e) ((Body36 *)(e)->m_bike)
-// A section of the track (race.h's TrackSection)
-struct Sec36 {
-    short m_00;
-    s8 m_02; // -1: the end of the track
-    u8 m_03;
-    u32 m_04; // bit 1: counted
-    int m_08; // how many points
-    u8 m_0C[0x44];
-    struct Sec36 *m_50; // the next section
-};
 // An entry of the run's list at 0x1E3C (12 bytes)
 struct Ent36 {
     int m_00;
@@ -71,8 +62,6 @@ extern void *gHud;
 extern int D_800D5F6C;
 extern Rec36 *D_800C9EE0;
 extern int D_800C8A74[]; // not small: its address split, as the original loads it
-void *func_80070D98(void *l, int i);
-void func_80070D54(void *a, Vec36 *out);
 int func_80063A5C(Body36 *b);
 extern int gGameMode;
 extern int D_800D5FC0;
@@ -113,11 +102,9 @@ Step36 *func_80052120(void *s);
 int func_80051EA4(void *s, CModuleMr3 *o);
 void HudListRemoveId(void *c, int id);
 
-Sec36 *func_8007142C(void *track, int i);
-int func_80071994(void *track, int deep, Sec36 **pe, int *pi, Vec36 *x, int *pr, int *pflag);
-int func_80070E20(Sec36 *a, Sec36 *b);
+int func_80071994(void *track, int deep, TrackSection **pe, int *pi, Vec36 *x, int *pr, int *pflag);
 int func_800593CC(CModuleMr3 *o, int x, RaceEntry *b);
-void func_80059960(CModuleMr3 *o, int x, RaceEntry *b, void *l);
+void func_80059960(CModuleMr3 *o, int x, RaceEntry *b, TrackSection *l);
 void func_80059B54(CModuleMr3 *o, int i, int s, int a);
 int func_80059BE8(CModuleMr3 *o);
 int func_80059CD4(CModuleMr3 *o);
@@ -129,9 +116,9 @@ int func_8005A594(void);
 int func_800593CC(CModuleMr3 *o, int x, RaceEntry *b) {
     if (b && (((u32)b->m_flags >> 6) & 1) && o->m_race->m_sections.m_count > 0) {
         Vec36 pos;
-        Sec36 *sec;
+        TrackSection *sec;
         int pt, found, k;
-        Sec36 *a, *c;
+        TrackSection *a, *c;
 
         found = 0;
         {
@@ -147,26 +134,26 @@ int func_800593CC(CModuleMr3 *o, int x, RaceEntry *b) {
             pos.y = py;
             pos.z = pz;
         }
-        sec = func_8007142C(&o->m_race->m_sections, b->m_20);
+        sec = TrackSectionAt(&o->m_race->m_sections, b->m_20);
         k = b->m_45;
         if (func_80071994(&o->m_race->m_sections, 1, &sec, &pt, &pos, &found, &k)) {
             b->m_1C = found;
-            b->m_20 = sec->m_00;
+            b->m_20 = sec->m_id;
             b->m_22 = pt;
             b->m_45 = k;
         }
-        a = func_8007142C(&o->m_race->m_sections, b->m_20);
-        c = func_8007142C(&o->m_race->m_sections, b->m_24);
+        a = TrackSectionAt(&o->m_race->m_sections, b->m_20);
+        c = TrackSectionAt(&o->m_race->m_sections, b->m_24);
         if (!b->m_189) {
             if (b->m_20 == b->m_24) {
                 if (b->m_22 != b->m_26) {
                     b->m_bits.m_back = b->m_22 < b->m_26;
                     if (((u32)b->m_flags >> 7) & 1) {
-                        if (func_80070E20(a, c) && (b->m_22 << 12) / a->m_08 < 0x333 &&
+                        if (TrackSectionIsBehind(a, c) && (b->m_22 << 12) / a->m_08 < 0x333 &&
                             (b->m_26 << 12) / c->m_08 >= 0xCCD) {
                             b->m_bits.m_back = 0;
                         }
-                    } else if (func_80070E20(a, c) && (b->m_26 << 12) / c->m_08 < 0x333 &&
+                    } else if (TrackSectionIsBehind(a, c) && (b->m_26 << 12) / c->m_08 < 0x333 &&
                                (b->m_22 << 12) / a->m_08 >= 0xCCD) {
                         b->m_bits.m_back = 1;
                     }
@@ -179,13 +166,13 @@ int func_800593CC(CModuleMr3 *o, int x, RaceEntry *b) {
     }
     if (b->m_3E == -0x7FFF && b->m_20 != -1 && b->m_22 != -1) {
         int sec0, pt0;
-        Sec36 *start, *e, *first;
+        TrackSection *start, *e, *first;
 
         b->m_3C = 0;
         sec0 = o->m_race->m_sections.m_gates[0].m_sec;
-        start = func_8007142C(&o->m_race->m_sections, sec0);
+        start = TrackSectionAt(&o->m_race->m_sections, sec0);
         pt0 = o->m_race->m_sections.m_gates[0].m_pt;
-        e = func_8007142C(&o->m_race->m_sections, b->m_20);
+        e = TrackSectionAt(&o->m_race->m_sections, b->m_20);
         first = 0;
         if (sec0 == b->m_20) {
             if (b->m_22 >= pt0 && o->m_race->m_10->m_4E4) {
@@ -225,8 +212,8 @@ int func_800593CC(CModuleMr3 *o, int x, RaceEntry *b) {
         int lsec = b->m_24;
 
         if (pt != -1 && sec != -1 && lpt != -1 && lsec != -1) {
-            Sec36 *a = func_8007142C(&o->m_race->m_sections, sec);
-            Sec36 *c = func_8007142C(&o->m_race->m_sections, lsec);
+            TrackSection *a = TrackSectionAt(&o->m_race->m_sections, sec);
+            TrackSection *c = TrackSectionAt(&o->m_race->m_sections, lsec);
 
             if (sec != lsec) {
                 if (a->m_02 != -1 && c->m_02 != -1) {
@@ -250,29 +237,29 @@ int func_800593CC(CModuleMr3 *o, int x, RaceEntry *b) {
     return 0;
 }
 
-static inline void SetVec36(Vec36 *v, int x, int y, int z) {
-    v->x = x;
-    v->y = y;
-    v->z = z;
+static inline void SetVec36(Vector3 *v, int x, int y, int z) {
+    v->vx = x;
+    v->vy = y;
+    v->vz = z;
 }
 
-static inline int Dot36(Vec36 *a, Vec36 *b) {
-    return a->x * b->x + a->y * b->y + a->z * b->z;
+static inline int Dot36(Vector3 *a, Vector3 *b) {
+    return a->vx * b->vx + a->vy * b->vy + a->vz * b->vz;
 }
 
-void func_80059960(CModuleMr3 *o, int x, RaceEntry *b, void *l) {
+void func_80059960(CModuleMr3 *o, int x, RaceEntry *b, TrackSection *l) {
     if (!o->m_304 && (o->m_488[b->m_43].b9) && b->m_43 != -1) {
         int ahead = 1;
 
         if (l) {
-            void *e = func_80070D98(l, b->m_22);
+            TrackPathPoint *e = TrackSectionPoint(l, b->m_22);
 
             if (e && BIKE36(b)) {
-                Vec36 v, d;
+                Vector3 v, d;
                 Pose36 *p = BIKE36(b)->m_34;
 
                 SetVec36(&v, p->m_04, p->m_0A, p->m_10);
-                func_80070D54(e, &d);
+                TrackPointDir(e, &d);
                 ahead = (u32)Dot36(&d, &v) >> 31;
             }
         }

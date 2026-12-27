@@ -171,7 +171,7 @@ loop counter's life, and it swaps saved registers with a pointer).
 So does chunk_61: `func_8008C884` keeps its packet codes (0x04000000,
 0x66000000, 0x64000000, 0x01000000) and a draw mode mask in saved
 registers through its tile loops.
-So does chunk_46 (was chunk_47): `func_80070E40`'s first walk back keeps its -1 in `$s1`
+So does chunk_46 (was chunk_47): `TrackSectionWalk`'s first walk back keeps its -1 in `$s1`
 (288 off to 243, nothing else in the chunk changing).
 The sound engine (`lib/sound`) has it for its whole library:
 `func_800131D0`'s -1 and -2 (`FreeSlot`'s `ClearFlags`) reloaded into
@@ -952,7 +952,7 @@ D_800C8908;` and `((DrawF53 *)&D_800C8908)[n & 0x3F]` matched
 `func_8007BFB0` (and fixed the table in the parked `func_8007C780`).
 The sign of it can be a delay slot: with split addresses the filler puts a
 `lui` from the branch target in a `bnez` slot, which one `la` can't fill.
-**Case:** chunk_48's `func_80071BCC` sets two planes' normals to two
+**Case:** chunk_48's `TrackPointsAround` sets two planes' normals to two
 statics' addresses after their guards (`if (!g) g = 1;`, a local static
 with an empty constructor); split, the second guard's slot took
 `lui %hi(D_800CB850)`. `extern int D_800CB850, D_800CB860;` (`(Vec48
@@ -2689,7 +2689,7 @@ struct passed by value is copied to a stack temporary, and that slot is
 freed at the end of the full expression. So two calls in one `||`
 expression copy their arguments to different slots, and the frame grows
 by one struct. In separate `if`s they share a slot. When the original
-copies the same struct to two places (chunk_46's `func_80070E40`: a
+copies the same struct to two places (chunk_46's `TrackSectionWalk`: a
 position at 0x18 and 0x28), the calls are in one expression.
 
 **A conditional expression where an `if` keeps values in registers.**
@@ -4451,11 +4451,11 @@ D71d).
   original keeps them in saved registers, set before the calls that need
   them; `Vec31 *pn = &n;` (and `pa`, `pb` set together before the dot
   product's call) matched. The permuter found it.
-- **A table read through an inline.** `func_80070C10` reads the sine and
+- **A table read through an inline.** `TrackPointEdges` reads the sine and
   cosine of one angle and computes the entry's address twice (`t + i`, `i
   + t`); the permuter found an inline (`Sin47(a)`, `Cos47(a)`) gives that.
   Read straight into two locals, `int s = T[i].m_02; int c = T[i].m_00;`,
-  matched `func_80070CCC`, where both use one address.
+  matched `TrackPointAhead`, where both use one address.
 - **Block-local structs share a stack slot.** `ReplayPathReadFrame` zeroes a
   vector and an `SVECTOR` in the same 8 bytes of stack: two blocks, each
   with its own local.
@@ -7662,7 +7662,7 @@ insn), the `sll` is first, as the original's. Either alone was worse
   holds a parameter and then another value that never overlaps it, and
   global alloc gives a higher-priority value that register instead (the
   second value, a separate pseudo, didn't conflict with it), try the
-  parameter itself as the second variable. chunk_46's `func_80070E40`:
+  parameter itself as the second variable. chunk_46's `TrackSectionWalk`:
   `end`, the point before `pt`, is also the walks' previous point (`end
   = cur;` in each walk); as one pseudo it outranks `pt` and conflicts
   with it, so `pt` falls to the original's `$s7` (with its walks as
@@ -7915,7 +7915,7 @@ and live ranges, which can push it ahead of others in the priority order.
 When the original has the second value in the same register, try a
 variable of its own: the two don't conflict, so global alloc can still
 give them one register, and the first one's priority drops (chunk_46's
-`func_80070E40`, `m = -1` in place of `pt = -1`: 56 off to 19).
+`TrackSectionWalk`, `m = -1` in place of `pt = -1`: 56 off to 19).
 
 The same goes for a pointer walked twice: when the original's second
 walk is in the register of a value that dies just before it (a count),

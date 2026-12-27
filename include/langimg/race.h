@@ -150,22 +150,29 @@ struct RaceEntry {
     u8 m_540[0x24];
     int m_564;
 };
+// A point of a section (0x14 bytes): where the track runs, its direction there and its width
+struct TrackPathPoint {
+    int m_x, m_z;      // where it is
+    u16 m_angle;       // the track's direction (0x1000 a turn): ahead is (sin, cos)
+    short m_halfWidth; // half the track's width there, in 64ths
+    short m_0C;        // chunk_31 reads it
+    u8 m_0E[6];
+};
 // A section of the track (0x68 bytes; chunk_48's): its points, and the sections around it
 struct TrackSection {
-    s8 m_00;
-    s8 m_01;
-    s8 m_02; // -1: the end of the track
+    short m_id; // its index in the track's sections
+    s8 m_02;    // -1: the end of the track
     u8 m_03;
-    int m_04;
-    int m_08; // how many points
-    void *m_0C;
+    u32 m_04;                 // bit 1: counted (chunk_36)
+    int m_08;                 // how many points
+    TrackPathPoint *m_points; // its points
     u8 m_10[0x40];
     struct TrackSection *m_50; // the next section
     struct TrackSection *m_54; // the previous one
     struct TrackSectionLink {
         struct TrackSectionLink *m_00; // the next
-        short *m_04;                   // a section's id
-    } m_58, m_60;                      // the sections ahead, behind
+        struct TrackSection *m_section;
+    } m_58, m_60; // the sections ahead, behind
 };
 // A point of a section: where a gate is (4 bytes)
 struct TrackPoint {
@@ -175,7 +182,7 @@ struct TrackPoint {
 // The track's sections (0x118 bytes, the race's 0x1E40; chunk_48's): the sections of points
 // the bikes are placed along, and the gates the laps are timed at, each a point of a section
 struct TrackSections {
-    TrackSection *m_sections; // func_8007142C's
+    TrackSection *m_sections; // TrackSectionAt's
     u8 m_04[0xC0];
     s8 m_C4[8][4];         // per gate
     TrackPoint m_gates[8]; // 0xE4: the gates (0: the start line)

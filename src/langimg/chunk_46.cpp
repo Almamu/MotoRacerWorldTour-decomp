@@ -827,42 +827,7 @@ void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
 // vecmath.h returns the vector)
 void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
 
-/* Lists, a table of entries, and their counts (docs/matching/issue-48-langimg-chunk47.md) */
-
 extern "C" {
-// A 20-byte element of a list's array
-struct Elem47 {
-    u8 m_00[0x14];
-};
-struct List47 {
-    int m_00;
-    int m_04;
-    int m_08; // the count
-    Elem47 *m_0C;
-};
-// A singly linked node and its key
-// What func_80070E20 searches: a list's head at 0x60
-struct Owner47 {
-    u8 m_00[0x60];
-    struct Node47 *m_60;
-    int m_64;
-};
-struct Node47 {
-    Node47 *m_00;
-    int m_04;
-};
-// A position, an angle (12 bits) and a length
-struct Ang47 {
-    int m_00;
-    int m_04;
-    u16 m_08;
-    short m_0A;
-};
-struct Pos47 {
-    int m_00;
-    int m_04;
-    int m_08;
-};
 extern int D_800C838C;
 extern short D_800D2EC4[];
 extern s8 D_800C7F2D;
@@ -874,9 +839,6 @@ void SceneSoundStopAll(void);
 void __builtin_delete(void *p);
 
 void SfxStopRace(void);
-int func_80070CCC(Ang47 *a, Pos47 *p);
-void func_80070D54(Ang47 *a, int *out);
-void func_80070C10(Ang47 *a, Pos47 *f, Pos47 *b);
 void SfxBikeUpdate(int i, u8 *x, int d);
 // The bit stream at an object's 0x08: a bit written or read, then a value
 // in one of the widths listed (the list ends 0x20, -1)
@@ -888,14 +850,6 @@ void SfxRestartRace(void);
 void SfxBikeSetup(int i);
 void SfxBikeReset(int i, void *x);
 void func_8006FE5C(int *p);
-Elem47 *func_80070D98(List47 *l, int i);
-Elem47 *func_80070DB0(List47 *l);
-Elem47 *func_80070DD0(List47 *l);
-int func_80070DF4(Owner47 *o, int key, Node47 *n);
-int func_80070E20(Owner47 *o, int key);
-int func_80070E40(List47 *l, int pt, Pos47 *p, int *dist, int step, int f, Elem47 *end, int hi,
-                  int lo);
-int func_80071BCC(Pos47 p, Elem47 *a, Elem47 *b);
 }
 
 // The sine and cosine tables' lookups (a 12-bit angle)

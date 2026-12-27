@@ -24,16 +24,6 @@ struct Body36 {
     u8 m_00[0x34];
     Pose36 *m_34;
 };
-// A section of the track (race.h's TrackSection)
-struct Sec36 {
-    short m_00;
-    s8 m_02; // -1: the end of the track
-    u8 m_03;
-    u32 m_04; // bit 1: counted
-    int m_08; // how many points
-    u8 m_0C[0x44];
-    struct Sec36 *m_50; // the next section
-};
 // An entry of the run's list at 0x1E3C (12 bytes)
 struct Ent36 {
     int m_00;
@@ -63,8 +53,6 @@ extern void *gHud;
 extern int D_800D5F6C;
 extern Rec36 *D_800C9EE0;
 extern int D_800C8A74[]; // not small: its address split, as the original loads it
-void *func_80070D98(void *l, int i);
-void func_80070D54(void *a, Vec36 *out);
 int func_80063A5C(Body36 *b);
 extern int gGameMode;
 extern int D_800D5FC0;
@@ -105,11 +93,8 @@ Step36 *func_80052120(void *s);
 int func_80051EA4(void *s, CModuleMr3 *o);
 void HudListRemoveId(void *c, int id);
 
-Sec36 *func_8007142C(void *track, int i);
-int func_80071994(void *track, int deep, Sec36 **pe, int *pi, Vec36 *x, int *pr, int *pflag);
-int func_80070E20(Sec36 *a, Sec36 *b);
 int func_800593CC(CModuleMr3 *o, int x, RaceEntry *b);
-void func_80059960(CModuleMr3 *o, int x, RaceEntry *b, void *l);
+void func_80059960(CModuleMr3 *o, int x, RaceEntry *b, TrackSection *l);
 void func_80059B54(CModuleMr3 *o, int i, int s, int a);
 int func_80059BE8(CModuleMr3 *o);
 int func_80059CD4(CModuleMr3 *o);
