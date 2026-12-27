@@ -48,8 +48,8 @@ changed.
   `-G0` files in link order (".bss", below): the rumble's patterns
   (chunk_44b), the display's frame (chunk_52), `gCdReading`, the math
   tables and `gGameStatePtr` (the game state's file, chunk_71b), the memory
-  card's (chunk_73) and the timer's file's (`gClockMs`, `gCaseFold`, the
-  CRC table, ...: chunk_74b). It was one object, globals.c (#1221), until
+  card's (chunk_73), the timer's file's (`gClockMs`: chunk_74b) and what
+  follows it (`gCaseFold`, the CRC table, ...: chunk_74c). It was one object, globals.c (#1221), until
   the files were cut out of the chunks.
 - **0x800BCF5C-0x800C46F0**: the PsyQ libraries' `.data` (lib_00 to lib_07 in
   order), with libgte's 16 KB table at 0x800BF3A0 (read by many game chunks).
@@ -391,7 +391,9 @@ chunk_44c and chunk_45 up to its static initializer `HudStaticInit`:
 `gHudTextItems`, `gHudSpriteUsers`, `gHudSprites` on 8, `gHudUsers`),
 chunk_48 (0x800CB850-0x800CB870: two 16-byte normals only it reads), chunk_51
 (the display table's file, which `DisplayTableStaticInit` ends:
-`gDisplayTableRefs`, `gDisplayTable`, 0x800CBC90-0x800CBC98), chunk_61b
+`gDisplayTableRefs`, `gDisplayTable`, 0x800CBC90-0x800CBC98), chunk_54c (the
+drawing code's file, which `func_8007F294` ends: its count `D_800CBC98`,
+0x800CBC98-0x800CBC9C), chunk_61b
 (0x800CBDC8-0x800CBE58, chunk_61's and chunk_61b's interleaved words: from
 0x800CBDF8 six vectors of four words on 8, whose fourth words nothing reads:
 the "unread" labels there were their padding and fourth words) and chunk_72
@@ -427,7 +429,7 @@ screen's), and 0x800CB88C-0x800CBC90 0x404 more (the animations' file's,
 canim.cpp, or the display table's): their sizes and owners are guesses. The sound
 engine's (0x800C9F48-0x800CA350: chunk_00/00b/00c interleave, with long
 runs nothing reads) and
-0x800CBC98-0x800CBDC8 (the fonts', the dashboard's, `gOt`...: chunks 55-63)
+0x800CBC9C-0x800CBDC8 (the fonts', the dashboard's, `gOt`...: chunks 55-63)
 need their files worked out first.
 
 **What goes in `.bss`.** Not size alone (the game's `.bss` has 4-byte
@@ -458,9 +460,10 @@ words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
   tables, `gGameStatePtr`, `D_800BC888`, `D_800BC88C`; `gArchive`, the users
   count `D_800D4790`, `D_800D4798`, `gGameState` at 0x800D4788), the CD
   reader's (`gCdReadHook`, 0x800D6000), the memory card's (`gCardGameOnly`
-  to `gCardPollFrames`; `gCardRdFd` to `gCardPrefix`, 0x800D6008) and the
-  timer's (`gClockMs` to `D_800BCF54`; `gTimerRefs`, `gTimer`,
-  `D_800D6148`, 0x800D60E0). The files' strings are `.rodata` too (no
+  to `gCardPollFrames`; `gCardRdFd` to `gCardPrefix`, 0x800D6008), the
+  timer's (`gClockMs`; `gTimerRefs`, `gTimer`, 0x800D60E0) and what follows
+  it (`gCaseFold` to `D_800BCF54`;
+  `D_800D6148`). The files' strings are `.rodata` too (no
   `-fwritable-strings`: the archive's CRC message, `"\\MR3.DAT;1"`, the
   memory card's), unlike every `-G8` file's. Each is a source now, built with
   `-G0` and maspsx_plus.py's `--space-to-bss` (the Makefile's
@@ -470,9 +473,10 @@ words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
   `-fno-cse-follow-jumps -fmove-all-movables`), chunk_72d (the CD reader
   and the archive; `func_800A22F8` and `MemFill` are chunk_72e, `-G8`, as
   `func_800A22F8` uses `$gp`), chunk_72b/72c/73 (the memory card: one file,
-  three objects for their flags, the data defined by chunk_73) and chunk_74b
-  (the timer, the strings, CRC-32 and the rest of chunk_74; its SDF reader,
-  with `"SDF0"` in `.sdata`, stays chunk_74). `D_800D11CC` (the rumble's)
+  three objects for their flags, the data defined by chunk_73), chunk_74b
+  (the timer, to its static initializer `TimerAcquire`) and chunk_74c (the
+  strings, CRC-32 and the rest after it; chunk_74's SDF reader, with
+  `"SDF0"` in `.sdata`, stays chunk_74). `D_800D11CC` (the rumble's)
   and `D_800D6004` (the CD reader's) only pad their file's `.bss` to 8 and
   stay placeholders ("Alignment", above).
 - **The game state is large.** `gGameState` (0x800D4898) is one struct of

@@ -32,7 +32,7 @@ What git holds and what it doesn't:
 | Code                          | Compiler                           | Language |
 |-------------------------------|------------------------------------|----------|
 | `LANGIMG.DAT` (`src/langimg`) | GCC 2.95.2, PlayStation build      | C++      |
-| `LANGIMG.DAT`'s functions between the classes (`src/langimg` chunk_02 to chunk_12, chunk_13, chunk_14, chunk_15, chunk_16, chunk_17, chunk_18, chunk_19, chunk_20, chunk_21, chunk_22, chunk_23, chunk_24, chunk_26, chunk_27, chunk_28, chunk_29, chunk_30, chunk_31, chunk_32, chunk_33, chunk_34, chunk_35, chunk_36, chunk_37b, chunk_38, chunk_41, chunk_42, chunk_43, chunk_44, chunk_45, chunk_45b, chunk_45c, chunk_46, chunk_48, canim, chunk_51, chunk_52, chunk_53, chunk_54, chunk_55, chunk_56, chunk_57, chunk_58, chunk_59, chunk_60, chunk_61, chunk_62, chunk_63, chunk_64, chunk_65, chunk_67, chunk_68, chunk_69, chunk_70, chunk_71, chunk_72, chunk_73, chunk_74) | GCC 2.91.66, PlayStation build | C++ |
+| `LANGIMG.DAT`'s functions between the classes (`src/langimg` chunk_02 to chunk_12, chunk_13, chunk_14, chunk_15, chunk_16, chunk_17, chunk_18, chunk_19, chunk_20, chunk_21, chunk_22, chunk_23, chunk_24, chunk_26, chunk_27, chunk_28, chunk_29, chunk_30, chunk_31, chunk_32, chunk_33, chunk_34, chunk_35, chunk_36, chunk_37b, chunk_38, chunk_41, chunk_42, chunk_43, chunk_44, chunk_45, chunk_45b, chunk_45c, chunk_46, chunk_48, canim, chunk_51, chunk_52, chunk_52a, chunk_54c, chunk_55, chunk_56, chunk_57, chunk_58, chunk_59, chunk_60, chunk_61, chunk_62, chunk_63, chunk_64, chunk_65, chunk_67, chunk_68, chunk_69, chunk_70, chunk_71, chunk_72, chunk_73, chunk_74) | GCC 2.91.66, PlayStation build | C++ |
 | `LANGIMG.DAT`'s sound engine (`lib/sound`) | GCC 2.91.66, PlayStation build | C++ (or C) |
 | `SCES_030.37` (`src/sces`)    | GCC 2.91.66 (egcs 1.1.2), PlayStation build | C++      |
 | Sony's libraries in both (`lib/psyq`) | not identified yet ([libraries.md](libraries.md)) | C |
@@ -328,7 +328,7 @@ original's bytes there, in order. The first was chunk_27's
   (no `$gp` in their code, their strings in `.rodata`), in link order: the
   CD audio library's (lib/cdaudio's chunk_01b), then the game's rumble
   (chunk_44b), display frame (chunk_52), game state (chunk_71b), memory
-  card (chunk_73) and timer (chunk_74b). Each is built with `-G0` and
+  card (chunk_73), timer (chunk_74b) and what follows it (chunk_74c). Each is built with `-G0` and
   maspsx_plus.py's `--space-to-bss`, its `.data` a segment of its own
   (docs/data_map.md, ".bss", has how the files were found). Only
   0x800B8734's 16 bytes (the libraries') are left before them.
@@ -744,7 +744,7 @@ same with `cc1`. Each object's compiler and flags can differ
 | 0x800A7084–0x800B716C | 0x95894     | PsyQ startup code and libraries (`lib_00`–`lib_07`)   |
 | 0x800B716C–0x800B71D8 | 0xA597C     | constructor list (20 static initialisers) and destructor list (8) |
 | 0x800B71D8–0x800B8734 | 0xA59E8     | `.rodata`: strings and jump tables, split by chunk    |
-| 0x800B8734–0x800BCF5C | 0xA6F44     | data: lib/cdaudio's chunk_01b, then the game's `-G0` files' (chunk_44b, 52, 71b, 73, 74b) |
+| 0x800B8734–0x800BCF5C | 0xA6F44     | data: lib/cdaudio's chunk_01b, then the game's `-G0` files' (chunk_44b, 52, 71b, 73, 74b, 74c) |
 | 0x800BCF5C–0x800C46F0 | 0xAB76C     | the PsyQ libraries' data                              |
 | 0x800C46F0–0x800C9F48 | 0xB2F00     | small data (`$gp` = 0x800C46F0)                       |
 | 0x800C9F48–0x800CC4CC | –           | small bss (`.sbss`, cleared by the entry point)       |
