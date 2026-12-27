@@ -76,7 +76,7 @@ globals `D_800CB42C` to `D_800CB460` (twelve of them).
 | `func_80068038` | matches | the value at 0x33C |
 | `func_800681A4` | matches | the bikes' chase states and flags |
 | `func_80068900` | matches (group D28) | the linked models: their gaps and lanes |
-| `func_80068B60` | parked (wave 5) | each linked bike's floors, ground state and wheels: 466 built, 90 aligned (group D59) |
+| `func_80068B60` | parked (wave 5) | each linked bike's floors, ground state and wheels: 465 built, 82 aligned (group D80b) |
 | `func_800692A8` | matches | a table row's flag |
 
 ## Second pass
@@ -755,3 +755,35 @@ wheels' or the turn's) is likewise one of an enclosing block's.
   set: arguments loaded straight into their registers.
 - Left as D63: `x`'s hoisted address ranking under `w`'s, with `pw` the
   next step once that is found.
+
+## Group D80b: `func_80068B60` (90 to 82 aligned, 465 built)
+
+- **Why every `sp+0x58` was one pseudo.** `-dt` (`gccdump.cse`) shows
+  it. Written `(Vector3 *)q.t` in the caller, the translation's address
+  is expanded as `&q` into a pseudo plus 0x14. CSE folds the sum to a
+  constant, but the `&q` pseudo stays, and CSE then replaces every later
+  `sp+0x58` in the same extended block with it: the second `MulR43`'s
+  `&q` and the bare `&x` an inline passes. That is the pseudo loop.c
+  hoists into a saved register. With the translations through an
+  accessor (`MatT43(&q)`, `return (Vector3 *)m->t;`, chunk_17's
+  `MatTrans17`), the address is formed inside the inline with no `&q`
+  pseudo, and the later uses stay fresh. `ft = MatT43(&f)` the same
+  way.
+- **`x` fresh, then hoisted.** `VecRotate` and `VecAdd` through an
+  inline taking `&x` bare (`XfT43(&f, &w, &x, ft)`), then `px = &x;`
+  for `VecSubTo` and `VecAddTo`. This is the original's: `&x` fresh in
+  the first two calls, and `px` hoisted and spilled for the last two
+  (ours 0x100, the original's 0xFC). With D78's `pw` for `w.vz`, `w`
+  takes `$s4`, and `x`'s block is now the original's code but for the
+  spill slot and `ft`'s register (82). `r.t` goes through `AddT43(qt,
+  &r)`, so it is fresh as the original's.
+- **The lead: all six of the original's hoisted addresses.** On top of
+  this, the three rotations through a one-call inline (`TRot43`) and `ft
+  = MatT43(&f)` set after the `m_44C` block give exactly the original's
+  hoisted set: `q.t`, `ft`, `w`, `x` and the two wheels' `&n`. That reads
+  119, 465 built, because `ft` takes `$s7` (the original spills it to
+  0xF8) and every saved register after it moves one down. With `ft` at
+  the block's top it is not hoisted (138, 461 built). `TRot43` for `t`
+  and/or `s` only: 107-133. `ft` moved without `TRot43`: 102 (469
+  built). What's left is to get `ft`'s priority under the five others
+  without moving its set.

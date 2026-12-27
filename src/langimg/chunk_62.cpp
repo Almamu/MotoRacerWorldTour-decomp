@@ -955,11 +955,11 @@ static inline void Tr62(Vector3 *v) {
  * remaining points projected there, and last the model's own faces from
  * those.
  *
- * NON_MATCHING: 791 instructions as the original's, 107 differ aligned: the
+ * NON_MATCHING: 791 instructions as the original's, 104 differ aligned: the
  * saved registers, the frame and the spills are the original's; left are
- * the top block's shift (k $a2 for $v0, its sllv late), the channel face
- * loop's temporaries (ms, z, f) and the model face loop's hoisted constants
- * and address order. */
+ * the top block's schedule (s = &sub's addiu, the packet table's 0x200, the
+ * first channel's addu operands), the channel face loop's temporaries (ms,
+ * z, f) and the model face loop's hoisted constants and address order. */
 // Group X2: a declared Anim *const (251 -> 249 aligned).
 // Group D71c: nch reused for the faces, cnt's two dos, the GTE reads and
 // writes at the top in plain order (249 -> 170 aligned); the clamps on a copy
@@ -969,6 +969,7 @@ static inline void Tr62(Vector3 *v) {
 // faces' depth summed into b, and nf pinned (160 -> 136 aligned).
 // Group D80: the bias negated into a variable set once, the shift read into
 // k, the first matrix read before the ctc2s, d and size pinned (136 -> 107).
+// Group D80b: the shift a local shifting sh (pinned $a1), fl an int (107 -> 104).
 void AnimDrawKind0(Anim *const a, MATRIX *m) {
     int zsf3, zsf4;
     AnimChannel *chans;
@@ -980,13 +981,16 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
     AnimModel *model;
     u8 *pts;
     u8 *proj;
-    int sh, scale, w, bias, sz, otz, z0, r, k, k2, near, ln;
+    int scale, w, bias, sz, otz, z0, r, k, k2, near, ln;
     // D80: pinned. Local alloc ranks d's quotient (tied to w * 3) over the
     // matrix pointer mm, so d took $a0 and mm $a1; the original has mm $a0
     // and d $a1 (125 -> 113 aligned). Global alloc ranks scale (3 references)
     // over size (2), the two swapped in $t1/$t2 (113 -> 107).
     register int d asm("$5");
     register int size asm("$9");
+    // D80b: pinned too (its life ends before d's starts). The original shifts the
+    // 0x1000 in $a1 by the shift loaded into $v0, right after the load (107 -> 105)
+    register int sh asm("$5");
     CameraLens *l;
     AnimOt sub;
     AnimOt *s;
@@ -1013,15 +1017,21 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
     model = a->m_model;
     nch = (s8)a->m_count;
     order = model->m_order;
-    // D80: the shift read into k (set again below), as AnimDrawKind1 does
-    k = model->m_shift;
+    // D80b: the shift a local of its own ($v0), shifting sh, set to 0x1000 first
+    // ($a1): the original's sllv right after the load (D80's k read the shift
+    // into $a2 and shifted after the channel's address)
+    {
+        int ks = model->m_shift;
+
+        sh = 0x1000;
+        sh <<= ks;
+    }
     chans = a->m_chans;
     // D71d: the first channel's address early, as the original's $a3 (its
     // instruction count with it, 791)
     c0 = &chans[*order];
-    // D71d: shifted in sh and copied into scale just before w, as the
-    // original's `addu $t2, $a1, $zero`
-    sh = 0x1000 << k;
+    // D71d: sh copied into scale just before w, as the original's `addu $t2,
+    // $a1, $zero`
     // D80: the negated bias in a variable set once, so sched1 sinks its load
     // below the channels' (nb's neg is raised): reload then hands its spill
     // registers out in the original's rotation (0x1199 $s7, 12 $t9)
@@ -1090,7 +1100,8 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
     if (nch) {
         do {
             AnimChannel *c = &chans[*order++];
-            u16 fl = c->m_flags;
+            // D80b: an int, so the mask test is the original's `and $v0, $a0, $v1`
+            int fl = c->m_flags;
             int nf;
             AnimFace *f;
             u32 w0, w1;

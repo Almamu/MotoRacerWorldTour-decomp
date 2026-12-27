@@ -8793,6 +8793,19 @@ two (or two merged into one).
   translation) come from an inline taking the struct (`SetTrans40(mt,
   v)`): one taking `&mt->t` made a pointer to the member, which CSE then
   shared with a call's `&p->m_2A4.t` (chunk_40's `func_80062098`).
+- **A member array's address makes a pseudo of the struct's.** `(Vector3
+  *)q.t` written in the caller is expanded as `&q` into a pseudo, plus
+  the member's offset. CSE folds the sum to a constant, but keeps the
+  `&q` pseudo, and from there to the end of the extended block it
+  replaces every `sp+off` for `q`'s slot with that pseudo. That includes
+  the constant addresses an inline passes bare, and another local's
+  address if it shares the slot. Through an inline accessor (`return
+  (Vector3 *)m->t;`, called `MatT43(&q)`) the address is formed inside
+  with no `&q` pseudo, so the later uses stay fresh. chunk_43's
+  `func_80068B60` (group D80b): with the accessor, `x` (which shares
+  `q`'s slot at 0x58) is passed fresh to the two calls of an inline and
+  hoisted through a pointer set after it for the next two, as the
+  original's. `-dt` (`gccdump.cse`) shows which insn sets the pseudo.
 - **Where an inline's local goes in the frame.** An inline function's
   locals are given their stack slots when it is expanded, after every local
   of the caller's function body, and a caller's block-local declared after
