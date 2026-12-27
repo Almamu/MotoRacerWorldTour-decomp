@@ -148,7 +148,7 @@ changed.
   - chunk_36c's strings (0x800C690C-0x800C6AB8), chunk_36 and chunk_36b
     declaring the first twelve as well (36/36b/36c one file?), end with
     `"n_motoX"`, which chunk_37 reads: then the colours at 0x800C6AB8 start
-    chunk_37's file ("BonusTrack", `"n_curmotoX"`). chunk_36c defines its
+    chunk_37b's file ("BonusTrack", `"n_curmotoX"`). chunk_36c defines its
     strings (named, declared first, so not small data) and the bike name;
   - chunk_65/66 were one file: the colours at 0x800C8D44 start it, then
     `gRndSplitLength` (read by chunk_66 and chunk_28, not by chunk_65), chunk_65's
@@ -403,6 +403,15 @@ stack's file, 0x800CA350-0x800CA7D0: `gCobjetMatrixStack`,
 `D_800CA778`, the users count of `func_80018814`, the file's static
 initializer, then `gCobjetAngles` on 8).
 
+chunk_32, 36c, 37b and 38 (0x800CB368-0x800CB428, once chunk_37 was cut at
+`RaceLoadSounds`): chunk_32's start lights' state (a Set58, 0x34 bytes, read by
+chunk_33 too; `D_800CB374` its `m_0C`, a second name), then on 8 the race places'
+(the music picked, an int and 0x18 bytes nothing reads, `D_800CB3BC`, the users
+count of `func_8005C594`, `D_800CB3C4`), the race start-up's (the users count of
+`func_8005DB30`, the 0x30-byte object it constructs, `D_800CB400`'s two scales,
+8 bytes nothing reads) and the race's three words, each with a word nothing
+reads after it.
+
 chunk_24, 26, 28, 29 and 30 (0x800CAB68-0x800CB368, once the files were cut
 as docs/source_files.md has them): the game menu's (`gTrackVis`, a buffer
 and its last byte, two words), the module runner's (`gModuleRunner`, 0x2B8
@@ -417,7 +426,7 @@ Not yet, and why: 0x800CBF24-0x800CC030 is 0x10C bytes nothing reads
 screen's), and 0x800CB88C-0x800CBC90 0x404 more (the animations' file's,
 canim.cpp, or the display table's): their sizes and owners are guesses. The sound
 engine's (0x800C9F48-0x800CA350: chunk_00/00b/00c interleave, with long
-runs nothing reads), 0x800CB368-0x800CB428 (chunks 32-38 interleaved) and
+runs nothing reads) and
 0x800CBC98-0x800CBDC8 (the fonts', the dashboard's, `gOt`...: chunks 55-63)
 need their files worked out first.
 
