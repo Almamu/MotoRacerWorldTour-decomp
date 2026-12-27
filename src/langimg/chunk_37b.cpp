@@ -231,9 +231,6 @@ int func_8004AB7C(struct Cfg38 *r);
 int func_80050E88(int a);
 void func_800505BC(Race *r, Arg38 *c);
 void func_80050A4C(Race *r);
-struct Ply40;
-void func_800614C0(Ply40 *p, int i);
-void func_80061510(Ply40 *p, Cobjet *o);
 void SfxBikeSetup(int i, struct RaceEntry *b);
 void func_800542A4(CModuleMr3 *o);
 void func_80051060(struct RaceEntry *b, CModuleMr3 *o);
@@ -792,12 +789,12 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
 
         for (; i < 5; i++, b++) {
             if (((u32)b->m_flags >> 6) & 1) {
-                func_800614C0((Ply40 *)o, i);
+                func_800614C0(o, i);
             }
         }
     }
     if (o->m_race->m_1F58) {
-        func_80061510((Ply40 *)o, (Cobjet *)o->m_race->m_1F58);
+        func_80061510(o, (Cobjet *)o->m_race->m_1F58);
     }
     {
         int i = 0;

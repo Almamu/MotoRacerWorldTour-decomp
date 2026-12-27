@@ -6,6 +6,7 @@
 #include "langimg/vector.h"
 #include "langimg/timer.h"
 #include "langimg/anim.h"
+#include "langimg/crashbody.h"
 
 extern "C" {
 
@@ -88,16 +89,8 @@ struct RaceEntry {
     s8 m_188;
     s8 m_189;
     s8 m_18A;
-    u8 m_18B[0x55];
-    Vector3 m_1E0; // the bike's velocity, kept (chunk_38)
-    u8 m_1EC[0x8C];
-    Vector3 m_278;
-    u8 m_284[0x20];
-    MATRIX m_2A4; // chunk_38's BikeDraw draws with it
-    u8 m_2C4[0x34];
-    int m_2F8;
-    s8 m_2FC; // picks the track chunk_38 starts
-    u8 m_2FD[7];
+    u8 m_18B[5];
+    CrashBody m_crash; // 0x190: its rider thrown off (crashbody.h)
     SVECTOR m_304;
     Vector3 m_30C; // its place when m_187 or m_189 was set (chunk_30's camera looks there)
     int m_318;     // m_30C is kept
@@ -126,8 +119,8 @@ struct RaceEntry {
     u8 m_3DF;
     void **m_3E0; // the rider's tracks (AnimTrack *s)
     void *m_3E4;  // a text shown (chunk_38's Text39)
-    u8 m_3E8[4];
-    int m_3EC; // 0x3EC-0x52F: the rider's state (chunk_08's RiderState), from its first word
+    int m_3E8;    // bits waiting (chunk_38)
+    int m_3EC;    // 0x3EC-0x52F: the rider's state (chunk_08's RiderState), from its first word
     u8 m_3F0[4];
     int m_3F4;
     u8 m_3F8[0x102];
@@ -137,7 +130,11 @@ struct RaceEntry {
     int m_534;
     int m_538; // its smoke
     int m_53C;
-    u8 m_540[0x24];
+    int m_540;
+    u8 m_544[4];
+    Vector3 m_548; // its start (chunk_38 puts it back there)
+    SVECTOR m_554; // and its angles
+    u8 m_55C[8];
     int m_564;
 };
 // A point of a section (0x14 bytes): where the track runs, its direction there and its width
@@ -343,6 +340,20 @@ extern int D_800CB460, D_800CB464, D_800CB468, D_800CB46C, D_800CB470, D_800CB47
 // How far b is ahead of a, within half a lap either way
 int TrackGap(Track *t, RacePos *a, RacePos *b);
 void RacePosInit(RacePos *c);
+
+// An entry's crash and its events (chunk_38, the old chunk_40): its crash's frame (dt is passed
+// on to CrashBodyStep), started and ended (the bike put back on the track), its waiting bits
+// cleared, set, tested and taken (the first, or -1); whether two entries are within w points of
+// each other on the track's racing line
+void func_80061284(RaceEntry *e);
+void func_80062098(RaceEntry *e, int dt);
+void func_800623DC(RaceEntry *e);
+void func_80062440(RaceEntry *e);
+void func_800627B8(RaceEntry *e);
+void func_800627C0(RaceEntry *e, int b);
+int func_800627D8(RaceEntry *e);
+int func_800627E4(RaceEntry *e);
+int func_80062CF4(RaceEntry *a, RaceEntry *b, Track *t, int w);
 }
 
 static inline RaceEntry *RaceGetEntry(Race *r, int i) {

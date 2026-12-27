@@ -55,12 +55,7 @@ extern int gGameCheats;
 void func_80051AB0(void *s, int a, int b, int c, int d, int e);
 void func_80051AE0(void *s, CModuleMr3 *o, int a);
 void func_80054744(CModuleMr3 *o, void *s, int t, int i, int a, int c, int d);
-void func_800627B8(RaceEntry *b);
-int func_80062CF4(RaceEntry *a, RaceEntry *b, Track *c, int n);
-void func_800627C0(RaceEntry *b, int i);
 void func_800736BC(Group35 *g, RaceEntry *b);
-int func_800627D8(RaceEntry *b);
-int func_800627E4(RaceEntry *b);
 void func_80062828(RaceEntry *b, Vector3 *p, Vector3 *v, MotoBase *m);
 void func_8007356C(Group35 *g, MotoBase *m, Track *c);
 void func_800681A4(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h, Track *c);
@@ -743,13 +738,11 @@ void func_800583BC(CModuleMr3 *o) {
 
 extern "C" {
 extern s8 D_800C5E09;
-void func_80062440(RaceEntry *b);
 void RaceEntryStep(CModuleMr3 *o, RaceEntry *b);
 int func_800593CC(CModuleMr3 *o, int i, RaceEntry *b);
 int func_80056B68(CModuleMr3 *o, int i);
 int func_80056CD4(CModuleMr3 *o, int i, RaceEntry *b);
 void func_80060980(RaceEntry *b, u8 *p);
-void func_80062098(RaceEntry *b, void *c);
 void func_800583BC(CModuleMr3 *o);
 void func_80051114(RaceEntry *b);
 int func_80059ECC(CModuleMr3 *o);
@@ -902,7 +895,7 @@ int func_800589B0(CModuleMr3 *o) {
                     ReplayInputAddEvent(o->m_308, 2, 0);
                 }
                 SPAD_STACK(0x1F8003F8);
-                func_80062098(b, o->m_C6C);
+                func_80062098(b, (int)o->m_C6C);
                 SPAD_STACK_END();
             }
         }
