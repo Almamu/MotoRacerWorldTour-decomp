@@ -28,12 +28,7 @@ int D_800CB428, D_800CB42C, D_800CB430, D_800CB434, D_800CB438, D_800CB43C, D_80
 int D_800CB444, D_800CB448, D_800CB44C, D_800CB450, D_800CB454, D_800CB458, D_800CB45C;
 int D_800CB460, D_800CB464, D_800CB468, D_800CB46C, D_800CB470, D_800CB474;
 
-void VecShrToV(Vector3 *d, Vector3 *s, int k) __asm__("VecShrTo");
-
 void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
-
-// Codegen: these match only declared void (their results unused;
-// vecmath.h returns the vector)
 
 /* Was chunk_41's tail: an object on chunk_41's class (docs/matching/issue-42-langimg-chunk41.md) */
 
@@ -162,11 +157,6 @@ int func_80063428(Obj41 *o);
 void func_80063434(Obj41 *o, int v);
 int func_8006343C(Obj41 *o);
 void func_80063448(Obj41 *o, int v);
-int func_80063450(Obj41 *o);
-void func_8006347C(Obj41 *o, Vector3 v);
-int func_80063A04(Obj41 *o);
-int func_80063A30(Obj41 *o);
-int func_80063A5C(Obj41 *o);
 void func_800643BC(Obj41 *o, int f);
 void func_80063848(Obj41 *d, Obj41 *s);
 // this file's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming"), at its end
@@ -184,17 +174,12 @@ struct Mode41 {
 struct Mot41 {
     int m_00, m_04, m_08, m_0C, m_10, m_14, m_18, m_1C, m_20, m_24, m_28, m_2C, m_30;
 };
-void func_80063C60(Obj41 *o, int *p, u8 *q, int a, int k, Obj41 *other, int d);
-void func_80063A68(Obj41 *o, CModuleMr3 *g);
 extern int D_800D5F30;
 extern int D_800D5F4C;
 void func_80064AA0(Obj41 *o, CModuleMr3 *g, RaceEntry *b, int k);
 Obj41 *
 func_80062E40_41(Obj41 *o) __asm__("func_80062E40"); // the base's constructor, returning this
 void func_800643E4(Obj41 *o);
-void func_8006348C(Obj41 *o, int *a, int *b);
-// this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
-void MatRotationSV_41(void *o, short *v);
 // The grid's cells (56 bytes each), found by position
 struct Cel41 {
     u8 m_00[0x38];
@@ -207,7 +192,6 @@ int CollSurfaceFindFace_41(Grid41 *g, Vector3 *v, int a, int exact) __asm__("Col
 void func_800634BC(Obj41 *o, Grid41 *g);
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 void func_800650F8(Obj41 *o, int *out, Track *t);
-void func_800642D0(Obj41 *o);
 Obj41 *func_80064340(Obj41 *o);
 int func_80065044(Obj41 *o, int i, int j, int k, int s, int max, Track *t);
 }
@@ -289,10 +273,6 @@ static inline void StCopy41(St41 *d, St41 *s) {
     d->m_04 = s->m_04;
     VecCopyL41(&d->m_08, &s->m_08);
     VecCopyL41(&d->m_14, &s->m_14);
-}
-
-extern "C" {
-Vector3 *VecPerpY(Vector3 *out, Vector3 *in);
 }
 
 // A vector copied field by field
@@ -3058,36 +3038,10 @@ int func_800692A8(Model43 *m, Track *t) {
 /* Was chunk_44's head (docs/matching/issue-45-langimg-chunk44.md). */
 
 extern "C" {
-void __builtin_delete(void *p);
-void __builtin_vec_delete(void *p);
 
 // this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
 void MatRotationSV_44(int a, short *v);
-void func_800B031C(int a, int b);
-void *__builtin_vec_new(unsigned int n);
-void *memset(void *p, int c, unsigned int n);
 
-extern u8 D_800C885C, D_800C885D;
-extern int D_800C8860;
-extern int D_800CC030[];
-int func_80077BE4(int a, int b, int c, int d);
-
-void func_80079AE4(void *m, int scale);
-struct Shk44 {
-    u8 m_00[0xC2];
-    s8 m_C2; // a strong shake
-    s8 m_C3; // a long one
-};
-// A player's racer as the pad's vibration reads it
-struct Ply44 {
-    u8 m_00[0x30];
-    CobjetMotoHumain *m_30;
-    u8 m_34[0x155];
-    s8 m_189; // racing
-    u8 m_18A[0x6];
-    Shk44 m_190;
-};
-int MotoOffRoad(CobjetMotoHumain *b);
 // ui.h's ADD_PRIM_E: links packet p in at ordering table entry ot (lwl/swl on the links' 3
 // bytes), as a statement expression (HudFeedDraw's link registers need it)
 #define ADD_PRIM44_E(ot, p) \

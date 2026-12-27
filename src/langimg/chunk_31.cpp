@@ -191,7 +191,6 @@ struct Ent31 {
     u8 m_04[4];
     u8 m_08[0xC];
 };
-extern int D_800C8868;
 extern int *D_800C9EF0;
 extern Ent31 *D_800C9EE0;
 extern int gGamePoints; // a table of 5
@@ -199,27 +198,20 @@ int func_80050EBC(int k);
 void CockpitUpdate(int a, Bike31 *b);
 void func_800505BC(Run31 *r);
 void func_8005108C(u8 *p, int v);
-void func_8004F828(int a, int b);
 int func_8004FFAC(int *a, int *b);
 int func_8004FFC8(int *a, int *b);
 int func_80050F1C(int *a, int *b);
-void func_8004FE38(void *a, u8 *b, int c);
 void func_80051094(Bike31 *b);
 void func_80050F38(Run31 *r);
 void func_80051060(Bike31 *b, Ctl31 *c);
-// this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
-void MatRotationSV_31(void *a, short *v);
 void func_80050E88(int i);
 int func_8005102C(Run31 *r, int k);
 void func_80051114(Bike31 *b);
 void func_800510B4(Bike31 *b, int k);
 void func_80050850(Run31 *r, int load);
 void func_8005148C(Bike31 *b, int v);
-void func_800788D8(Camera *p);
-void func_8007857C(Camera *p);
 void func_80081EC8(void *p);
 int func_80050EBC(int k);
-void func_8004F6C8(Two31 *o, Camera *p, void *m);
 void func_8004F76C(Two31 *o);
 void func_80050F5C(Run31 *r);
 void func_80050CA4(Run31 *r);
@@ -233,7 +225,6 @@ struct Slot31 {
 extern Slot31 D_800D5E69;
 extern int D_800D5F68;
 struct Wk31;
-int func_8004F908(void *o, Vector3 *v, struct Wk31 *c, Vector3 *n);
 // A model's animation: its channels (0x80 bytes each)
 struct Chan31 {
     u8 m_00[0x1C];
@@ -258,7 +249,6 @@ struct Box31 {
 extern short
     D_800C6724; // the channels at the box's corners (eight; a scalar for its address in one register)
 void func_8005114C(Box31 *o, MATRIX *out, int pad);
-int func_8004F83C(void *o, Vector3 *v, int c);
 void func_800507B0(Run31 *r);
 }
 

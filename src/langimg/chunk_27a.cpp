@@ -505,13 +505,6 @@ extern Tab28 gGameSettings;
 extern int gGameSettingsSmall __asm__("gGameSettings"); // declared small: its address one la
 extern int D_800D48B0[];
 extern int D_800D48B0_la __asm__("D_800D48B0"); // declared small: its address one la
-extern "C" {}
-// A screen's layout (60 bytes, chunk_29's Sc29)
-// The memory display's owner
-// The display's vtable: the entry at 0x60
-extern "C" {}
-
-// The four values of a screen, then a sound set from them
 
 extern "C" {
 int sprintf(char *buf, const char *fmt, ...);

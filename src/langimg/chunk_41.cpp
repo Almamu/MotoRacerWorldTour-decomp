@@ -18,21 +18,12 @@ void VecShrToV(Vector3 *d, Vector3 *s, int k) __asm__("VecShrTo");
 
 void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
 
-// Codegen: these match only declared void (their results unused;
-// vecmath.h returns the vector)
-
 /* An object on chunk_38's class (docs/matching/issue-42-langimg-chunk41.md) */
 /* Was chunk_41's head (docs/matching/issue-42-langimg-chunk41.md) */
 extern "C" {
 struct Kind41 {
     u8 m_00[4];
     s8 m_04;
-};
-struct SVec41 {
-    short x;
-    short y;
-    short z;
-    short pad;
 };
 // A state: its kind, a value, two vectors
 struct St41 {
@@ -153,10 +144,7 @@ void func_8006347C(Obj41 *o, Vector3 v);
 int func_80063A04(Obj41 *o);
 int func_80063A30(Obj41 *o);
 int func_80063A5C(Obj41 *o);
-void func_800643BC(Obj41 *o, int f);
 void func_80063848(Obj41 *d, Obj41 *s);
-// chunk_44's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
-void MatRotationSV_44(MATRIX *m, SVec41 *a);
 void func_800643E4(Obj41 *o);
 struct Mode41 {
     u8 m_00[0x3EC];
@@ -166,15 +154,8 @@ struct Mode41 {
 // bike's base, RaceEntryX, and m_2C is untyped)
 #define BIKE41(e) ((Obj41 *)(e)->m_bike)
 #define MODE41(e) ((Mode41 *)(e)->m_2C)
-// A motor's values (0x34 bytes)
-struct Mot41 {
-    int m_00, m_04, m_08, m_0C, m_10, m_14, m_18, m_1C, m_20, m_24, m_28, m_2C, m_30;
-};
 void func_80063C60(Obj41 *o, int *p, u8 *q, int a, int k, Obj41 *other, int d);
 void func_80063A68(Obj41 *o, CModuleMr3 *g);
-extern int D_800D5F30;
-extern int D_800D5F4C;
-void func_80064AA0(Obj41 *o, CModuleMr3 *g, RaceEntry *b, int k);
 Obj41 *func_80062E40(Obj41 *o); // the base's constructor, returning this
 void func_800643E4(Obj41 *o);
 void func_8006348C(Obj41 *o, int *a, int *b);
@@ -191,10 +172,7 @@ struct Grid41 {
 int CollSurfaceFindFace(Grid41 *g, Vector3 *v, int a, int exact);
 void func_800634BC(Obj41 *o, Grid41 *g);
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
-void func_800650F8(Obj41 *o, int *out, Track *t);
 void func_800642D0(Obj41 *o);
-Obj41 *func_80064340(Obj41 *o);
-int func_80065044(Obj41 *o, int i, int j, int k, int s, int max, Track *t);
 }
 
 // The class as the old chunk_38's tail declared it (Obj41 above is the same object, as the rest

@@ -61,13 +61,6 @@ struct Obj35 {
     u8 m_104[0x18];
     Vector3 m_11C;
 };
-// A line of text (chunk_57's)
-struct Text35 {
-    u8 m_00[0x1C];
-    unsigned m_kind : 6;
-    unsigned m_time : 16;
-    unsigned m_1D : 5;
-};
 struct Group35 {
     u8 m_00[0x2C];
     int m_2C;

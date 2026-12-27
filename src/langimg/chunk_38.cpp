@@ -2985,7 +2985,6 @@ struct Spr40 {
     MATRIX *m_14;
 };
 extern "C" {
-extern Spr40 D_800CBCA0_40 asm("D_800CBCA0");
 extern MATRIX *D_800CBCB4; // its matrix, stored directly
 extern int gReplayPathPlayed;
 extern int D_800CC2A8[]; // the clut, read as an array

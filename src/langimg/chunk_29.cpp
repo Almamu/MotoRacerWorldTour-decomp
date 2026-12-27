@@ -22,24 +22,9 @@
 #include "langimg/rumble.h"
 #include "langimg/racepanel.h"
 
-void MatRotationYV(MATRIX *m, MATRIX *s) __asm__("MatRotationY");
-
-// Codegen: these match only declared void (their results unused;
-// vecmath.h returns the vector)
-
 /* Classes on Cobjet and CName, their globals (docs/matching/issue-30-langimg-chunk29.md) */
 
 extern "C" {
-struct Tab29 {
-    u8 m_00[0x3F8];
-    int m_3F8[2];
-    int m_400[2];
-    int m_408[2];
-    int m_410[2];
-    int m_418[2];
-    int m_420[2];
-    int m_428[2];
-};
 // An object on Cobjet: its vtable at 0x50
 struct Obj29 {
     u8 m_00[0x50];
@@ -73,24 +58,6 @@ int func_8004C0EC(void);
 int func_8004C0F4(void);
 int func_8004C0FC(void);
 void func_8004C184(Named29 *o, int f);
-void func_8004C3FC(Tab29 *t, int i, int a, int b, int c);
-void func_8004C420(Tab29 *t, int i, int v);
-// A player's state
-struct Ply29 {
-    MATRIX m_00; // its view
-    u8 m_20[0xD8];
-    Vector3 m_F8; // where it looks from
-    u8 m_104[0x18];
-    Vector3 m_11C;
-    u8 m_128[0x18];
-    int m_140;
-    int m_144;
-    u8 m_148[8]; // with m_150, a vector (func_8004CEFC)
-    int m_150;
-    int m_154; // a choice, 0 to 5
-    u8 m_158[0x38];
-    int m_190;
-};
 // An entry's m_28, its m_31C and its two flag bytes at 0x188 as one, as chunk_29 reads them
 #define LP29(e) ((Lp29 *)(e)->m_28)
 #define VIEW29(e) ((int *)(e)->m_31C)
@@ -99,55 +66,11 @@ struct Lp29 {
     u8 m_00[0xC];
     s8 m_0C;
 };
-struct Cur29 {
-    u8 m_00[4];
-    int m_04;
-    u8 m_08[0x2C];
-    MATRIX *m_34;
-    u8 m_38[0x24];
-    int m_5C; // its target, or -1
-    u8 m_60[0x1C0];
-    int m_220;
-};
-// The scene's objects
-struct Objs29 {
-    void **m_00;
-};
-extern int *D_800CB2F8;
 extern char *D_800C9E94; // a table of names
 extern char D_800D4798;
 extern int D_800CB2C0;
 char *strcat(char *d, const char *s);
-void func_80054744(CModuleMr3 *g, char *s, int t, int i, int a, int c, int d);
-int func_8004C1BC(CModuleMr3 *g, int i, int k);
-// A bike's model: its matrix at 0x34
-struct Body29 {
-    u8 m_00[0x34];
-    MATRIX *m_34;
-    u8 m_38[0x21];
-    s8 m_59;
-    u8 m_5A[0x3BD];
-    u8 m_417;
-};
-extern int *D_800CB2F4;
-void CockpitResetPose(int *a, RaceEntry *b);
-void *func_8008C500(int a, CModuleMr3 *g, int b, RaceEntry *k, void *e);
-void *func_8008C678(int a, CModuleMr3 *g, Vector3 *v, int n);
-void func_8008BCB0(void *c, Ply29 *p, Body29 *m, RaceEntry *b, Vector3 *v, CModuleMr3 *g);
-int func_8004CB5C(CModuleMr3 *g, int i);
-void func_8004F0C4(CModuleMr3 *g, int i);
-void func_80078280(Ply29 *p);
-void func_8004C4E4(CModuleMr3 *g, int i, int c);
-void func_8004C764(CModuleMr3 *g, int i);
-void func_8004C38C(CModuleMr3 *g);
-void func_8004C7EC(CModuleMr3 *g);
 char *func_8004B96C(int k);
-void func_8004C430(CModuleMr3 *g, int i);
-void func_8004CD5C(CModuleMr3 *g, int i);
-void func_8004CEFC(CModuleMr3 *g, int i);
-void func_80078458(Ply29 *p, Vector3 *at);
-extern int D_800CB2F0;
-void func_8004FE38(void *a, Ply29 *p, int c);
 int func_8004B844(int a, int b);
 // A scale's four weights for each of its kinds, and its sizes
 struct Sc29 {
@@ -161,10 +84,6 @@ struct Sc29 {
 };
 int func_8004C02C(Sc29 *o);
 int func_8004BF30(Sc29 *o, int x, int y, int z);
-void func_8004C870(CModuleMr3 *g, int i, RaceEntry *b);
-extern int D_800CB3BC;
-int func_80052120(int a);
-int func_8004C9D0(CModuleMr3 *g, int i);
 }
 
 extern "C" {
@@ -180,12 +99,6 @@ extern int D_800CB2C4, D_800CB2C8, D_800CB2CC;
 extern int D_800D5F34, gGameTrack, D_800D5F3C, gGameMode, D_800D5F44, D_800D5F48;
 int func_80050E88(int i);
 int func_8004B4B0(void);
-}
-
-extern "C" {
-// chunk_31's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
-void MatRotationSV_31(void *a, short *v);
-void func_8004D300(CModuleMr3 *g, int i);
 }
 
 // What the code from func_80049B9C to func_8004B480 (the old chunk_28's tail) declares
@@ -351,7 +264,6 @@ extern int D_800D5F5C_la __asm__("D_800D5F5C");
 extern Rows28 *D_800C6710;
 extern Cars28 *D_800C9EEC;
 extern char D_800C6440[];
-extern "C" {}
 // A screen's layout (60 bytes, chunk_29's Sc29)
 struct Scr28 {
     u8 m_00[8];
@@ -753,7 +665,6 @@ int func_8004AC78(int k) {
 extern int D_800D5F60;
 extern int D_800D48A8[];  // the state by player (Tab28's 0x0C)
 extern int gGameChamps[]; // the championships' progress, 20 bytes each
-extern "C" {}
 
 extern int D_800D48A8s[2] __asm__("D_800D48A8");
 /* The race's settings taken from the cards' block, then the card set up
