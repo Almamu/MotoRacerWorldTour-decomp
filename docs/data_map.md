@@ -272,7 +272,13 @@ changed.
   (`sdata_800C9F40`), as library data.
 - chunk_71/72: their rodata-string tails are files of their own, not split
   (their data is defined as named arrays meanwhile).
-- The PsyQ libraries' data (0x800BCF5C-0x800C46F0) and `.bss`: not started.
+- The PsyQ libraries' data (0x800BCF5C-0x800C46F0) and `.bss` stay
+  disassembled (Sony's come from the SDK, `make sdk`), but the two parts
+  that aren't Sony's: the developers' pad layer's (0x800C3BB0-0x800C3C54 and
+  0x800DE2F8-0x800DE378 its first object's, `lib/psyq/langimg/input/pad.c`;
+  0x800C3C64-0x800C3C80 and 0x800DE398-0x800DE420 its second's, `padana.c`)
+  and the heap's `.bss` (0x800DE6E8-0x800DE720, `lib/psyq/src/heap/heap.h`),
+  with the disassembly cut around them (docs/libraries.md, "Modules in C").
 
 ## .data and .sdata
 

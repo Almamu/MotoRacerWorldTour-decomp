@@ -622,7 +622,11 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_01.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_02.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_03.o \
+	$(BUILD)/langimg/asm/langimg/data/data_800C3C54.data.o \
+	$(BUILD)/langimg/asm/langimg/data/bss_800DE378.bss.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_04.o \
+	$(BUILD)/langimg/asm/langimg/data/data_800C3C80.data.o \
+	$(BUILD)/langimg/asm/langimg/data/bss_800DE420.bss.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_05.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_06.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_07.o \

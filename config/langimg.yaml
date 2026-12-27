@@ -224,7 +224,13 @@ segments:
       - [0xA6F44, data, data] # 800B8734
       - [0xA6F54, .data, chunk_01b] # 800B8744: the CD audio library's
       - [0xA6F98, .data, globals] # 800B8788: globals of many chunks (src/langimg/globals.c)
-      - [0xAB76C, data, data_800BCF5C] # 800BCF5C: the PsyQ libraries'
+      # the PsyQ libraries', but the developers' pad layer's (lib/psyq/langimg/input:
+      # its first object's in lib_03, its second's in lib_04, libcard's between)
+      - [0xAB76C, data, data_800BCF5C] # 800BCF5C
+      - [0xB23C0, .data, lib_03] # 800C3BB0: the pad layer's first object's
+      - [0xB2464, data, data_800C3C54] # 800C3C54: libcard's
+      - [0xB2474, .data, lib_04] # 800C3C64: the pad layer's second object's
+      - [0xB2490, data, data_800C3C80] # 800C3C80: libpad's on
       - [0xB2F00, .sdata, chunk_00] # 800C46F0 = $gp
       - [0xB30E0, .sdata, chunk_01] # 800C48D0
       - [0xB3110, .sdata, chunk_02] # 800C4900
@@ -306,7 +312,12 @@ segments:
       - { start: 0xB8758, type: .bss, vram: 0x800D11D0, name: chunk_46 }
       - { start: 0xB8758, type: .bss, vram: 0x800D2ED0, name: chunk_65 }
       - { start: 0xB8758, type: bss, vram: 0x800D4788, name: bss_800D4788 }
-      # the heap's (lib_07, lib/psyq/src/heap)
+      # the developers' pad layer's (lib_03, lib_04: lib/psyq/langimg/input), the
+      # heap's (lib_07, lib/psyq/src/heap)
+      - { start: 0xB8758, type: .bss, vram: 0x800DE2F8, name: lib_03 }
+      - { start: 0xB8758, type: bss, vram: 0x800DE378, name: bss_800DE378 }
+      - { start: 0xB8758, type: .bss, vram: 0x800DE398, name: lib_04 }
+      - { start: 0xB8758, type: bss, vram: 0x800DE420, name: bss_800DE420 }
       - { start: 0xB8758, type: .bss, vram: 0x800DE6E8, name: lib_07 }
       - { start: 0xB8758, type: bss, vram: 0x800DE720, name: bss_800DE720 }
   # 0xB8758-0xB8810: zeros up to the end of the 2 KB sector, added by the Makefile

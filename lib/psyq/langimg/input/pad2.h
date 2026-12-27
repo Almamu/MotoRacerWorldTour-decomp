@@ -47,8 +47,6 @@ extern void *D_800C3C78;
 extern int D_800C3C7C;
 extern PadBuf D_800DE2F8[];
 extern PadSys D_800DE340;
-extern signed char D_800DE344[];
-extern int D_800DE348[];
 extern short D_800DE350[];
 extern int D_800DE358[];
 extern int D_800DE360;
@@ -56,10 +54,12 @@ extern PadTypes D_800DE368; /* the types the handlers were last told (n unused) 
 extern int D_800DE398[][4];
 extern int D_800DE3B8[][4];
 extern Ana D_800DE3D8;
+extern int D_800DE3EC;
 extern int D_800DE3F0[][4];
 extern int D_800DE410;
 extern int D_800DE414;
 extern unsigned short D_800DE418;
+extern unsigned short D_800DE41A[3];
 
 PadBuf *func_800AEA30(int port);
 int func_800AE964(int port);

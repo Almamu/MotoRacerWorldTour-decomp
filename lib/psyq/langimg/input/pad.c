@@ -4,17 +4,37 @@
 
 #include "input.h"
 
-extern int D_800C3BB0; /* started */
-extern int D_800C3BB4;
-extern PadPorts D_800C3C24;
+/* Its data, as the original laid it out: .data (0x800C3BB0-0x800C3C54), then
+ * .bss (0x800DE2F8-0x800DE378: uninitialized globals, which maspsx puts in
+ * .bss in the order they're defined). Most of the tables are the second
+ * object's (pad2.h). A word nothing reads is a variable of its own. */
+int D_800C3BB0 = 0; /* started */
+int D_800C3BB4 = 0;
+int D_800C3BB8 = 0; /* stop at the first callback */
+unsigned char D_800C3BBC[8] = {0x00, 0x01, 0xFF, 0xFF,
+                               0xFF, 0xFF, 0x00, 0x00}; /* the actuators' alignment */
+int D_800C3BC4[16] = {0x10,  0x40,  0x80,  0x20, 0x1000, 0x4000, 0x8000, 0x2000, 0x400,
+                      0x100, 0x800, 0x200, 0x8,  0x1,    0x2,    0x4}; /* each button's bit */
+int D_800C3C04[8] = {0, 1, 2, 3, 0x10, 0x11, 0x12, 0x13};
+PadPorts D_800C3C24 = {{0x00, 0x10}}; /* the ports' numbers */
+int D_800C3C2C[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
+int D_800C3C44[2] = {-1, -1}; /* each port's mode */
+int D_800C3C4C[2] = {-1, -1}; /* each port's main mode to set, or -1 */
+
 extern int D_800C3C64;
-extern PadBuf D_800DE2F8[2];
-extern PadBuf *D_800DE33C;
-extern PadTypes D_800DE340;
-extern unsigned char D_800DE350[2][2];
-extern PadPorts D_800DE358;
-extern int D_800DE360;      /* ports in use */
-extern PadTypes D_800DE368; /* the types the handlers were last told */
+
+PadBuf D_800DE2F8[2];
+PadBuf *D_800DE33C;
+PadTypes D_800DE340; /* with the ports' state after it, pad2.h's PadSys */
+int D_800DE348[2];
+unsigned char D_800DE350[2][2]; /* each port's motors */
+int D_800DE354;
+PadPorts D_800DE358;
+int D_800DE360; /* ports in use */
+int D_800DE364;
+PadTypes D_800DE368; /* the types the handlers were last told */
+int D_800DE370[2];
+
 extern PadTypes *D_800DE410;
 
 void func_800B043C(void);

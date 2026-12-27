@@ -569,9 +569,10 @@ tools/exe_header.py psx-exe build/sces.elf build/sces.img build/sces.bin \
   data-only object right after the one whose data comes before it in its
   section (`ctors.rodata.o` before chunk_01b, the first other `.rodata`;
   `sdata_<address>.sdata.o`, `sbss_<address>.sbss.o` and
-  `bss_<address>.bss.o` after the chunk before it; the libraries' `.bss`
-  disassembly around lib_07, whose heap has `.bss` of its own,
-  `bss_800DE720` last).
+  `bss_<address>.bss.o` after the chunk before it; the libraries' `.data`
+  and `.bss` disassembly around the lib chunks that define data of their
+  own, lib_03 and lib_04's pad layer and lib_07's heap, `bss_800DE720` last;
+  docs/libraries.md, "Modules in C").
   The boot executable's has `ctors.rodata.o` first (`__CTOR_LIST__` starts
   `.rodata`), its resources (`resources.o`, data only) after the VLC
   decoder, and the libraries' data, `.sbss` and `.bss` disassembly around
@@ -586,8 +587,7 @@ tools/exe_header.py psx-exe build/sces.elf build/sces.img build/sces.bin \
   known). splat's configs have `[0x0, pad, header]` for them.
 - Every name the code uses is defined by an object: the end of `.bss` the
   startup code clears up to is `ld`'s `_end`; second names come from
-  `SECOND_NAME`, the pad layer's `D_800DE368` is a label of the `.bss`;
-  the BIOS's low memory (`0x80000004`) and `__main`'s constructor count
+  `SECOND_NAME`; the BIOS's low memory (`0x80000004`) and `__main`'s constructor count
   (1) are numbers in the startup asm, and 0x1 is `ignore:true` in the boot
   executable's `symbol_addrs.txt` so splat doesn't make it a symbol in the
   data either. The game's INCLUDE_ASM dependencies come from `as`, and
