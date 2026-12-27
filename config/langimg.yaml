@@ -138,17 +138,13 @@ segments:
       - [0x6DABC, cpp, chunk_55] # 8007F2AC: the fonts
       - [0x6FA80, cpp, chunk_56] # 80081270
       - [0x719CC, cpp, chunk_57] # 800831BC: the dashboard and the map (chunk_57 and chunk_58's head: one file)
-      - [0x75248, cpp, chunk_58] # 80086A38: the texts' lookup and what follows (chunk_58's tail)
-      - [0x75C78, cpp, chunk_59] # 80087468
-      - [0x77A10, cpp, chunk_60] # 80089200
-      - [0x78F1C, cpp, chunk_60b] # 8008A70C: a sprite's node, -fmove-all-movables -fno-rerun-cse-after-loop
-      - [0x7912C, cpp, chunk_60c] # 8008A91C
+      - [0x75248, cpp, chunk_58] # 80086A38: the texts' lookup, the screens' list, the ordering tables (chunk_58's tail, chunk_59, chunk_60's head: one file)
+      - [0x78160, cpp, chunk_60b] # 80089950: the views (chunk_60's tail, chunk_60b, chunk_60c; with chunk_61 and 61b one file)
       - [0x79A18, cpp, chunk_61] # 8008B208: -fmove-all-movables -fno-expensive-optimizations
-      - [0x7AD10, cpp, chunk_61b] # 8008C500
-      - [0x7B978, cpp, chunk_62] # 8008D168
-      - [0x7DB78, cpp, chunk_63] # 8008F368
-      - [0x7F8FC, cpp, chunk_64] # 800910EC
-      - [0x81960, cpp, chunk_65] # 80093150
+      - [0x7AD10, cpp, chunk_61b] # 8008C500: to func_8008C78C, the file's static initializer
+      - [0x7AFF8, cpp, chunk_61c] # 8008C7E8: the layers, a rectangle, copies (chunk_61b's tail)
+      - [0x7B978, cpp, chunk_62] # 8008D168: the animations' poses and drawing (chunk_62, 63, chunk_64's head: one file)
+      - [0x81128, cpp, chunk_65] # 80092918: the backdrop, the renderer, the screens, VRAM, bit streams (chunk_64's tail and chunk_65: one file)
       - [0x85938, cpp, chunk_67] # 80097128
       - [0x878F8, cpp, chunk_68] # 800990E8
       - [0x8998C, cpp, chunk_69] # 8009B17C
@@ -196,7 +192,7 @@ segments:
       - [0xA5FF0, .rodata, chunk_52] # 800B77E0: gDisplayVtable
       - [0xA6068, .rodata, chunk_56] # 800B7858
       - [0xA60AC, .rodata, chunk_57] # 800B789C
-      - [0xA60F8, .rodata, chunk_59] # 800B78E8
+      - [0xA60F8, .rodata, chunk_58] # 800B78E8
       - [0xA610C, .rodata, chunk_65] # 800B78FC
       - [0xA6154, .rodata, chunk_67] # 800B7944
       - [0xA61A0, .rodata, chunk_69] # 800B7990
@@ -275,8 +271,7 @@ segments:
       - [0xB72C0, .sdata, chunk_56] # 800C8AB0
       - [0xB7354, .sdata, chunk_57] # 800C8B44
       - [0xB741C, .sdata, chunk_58] # 800C8C0C: the texts, the languages' names
-      - [0xB7470, .sdata, chunk_59] # 800C8C60
-      - [0xB747C, .sdata, chunk_60] # 800C8C6C
+      - [0xB751C, .sdata, chunk_60b] # 800C8D0C: the colours, the author's name, the views' settings
       - [0xB7544, .sdata, chunk_62] # 800C8D34
       - [0xB7554, .sdata, chunk_65] # 800C8D44
       - [0xB75A8, .sdata, chunk_67] # 800C8D98
@@ -313,7 +308,7 @@ segments:
       - { start: 0xB8758, type: .sbss, vram: 0x800CBC98, name: chunk_54c }
       - { start: 0xB8758, type: sbss, vram: 0x800CBC9C, name: sbss_800CBC9C }
       - { start: 0xB8758, type: .sbss, vram: 0x800CBDC8, name: chunk_61b }
-      - { start: 0xB8758, type: .sbss, vram: 0x800CBE58, name: chunk_64 }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CBE58, name: chunk_62 }
       - { start: 0xB8758, type: sbss, vram: 0x800CBE6C, name: sbss_800CBE6C }
       - { start: 0xB8758, type: .sbss, vram: 0x800CBE80, name: chunk_65 }
       - { start: 0xB8758, type: sbss, vram: 0x800CBE90, name: sbss_800CBE90 }

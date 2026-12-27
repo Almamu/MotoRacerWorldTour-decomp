@@ -1,16 +1,17 @@
 #include "common.h"
-#include "langimg/camera.h"
-#include "langimg/backdrop.h"
-#include "langimg/render.h"
-#include "langimg/ui.h"
-#include "langimg/screen.h"
-#include "gte.h"
-#include "match.h"
+#include "psyq.h"
 #include "mulshift.h"
+#include "gte.h"
+#include "langimg/ui.h"
+#include "langimg/anim.h"
+#include "langimg/backdrop.h"
 #include "langimg/vecmath.h"
+#include "langimg/camera.h"
+#include "langimg/render.h"
+#include "langimg/screen.h"
+#include "match.h"
 #include "langimg/frustum.h"
 #include "langimg/mr3.h"
-#include "psyq.h"
 #include "stdarg.h"
 #include "langimg/cobjet.h"
 #include "langimg/frame.h"
@@ -19,6 +20,379 @@
 #include "langimg/bitstream.h"
 #include "langimg/plane.h"
 #include "langimg/vrm.h"
+
+/* The backdrop (the old chunk_64's tail, after the animations' file's deferred inlines;
+ * docs/matching/issue-65-langimg-chunk64.md) and what chunk_65 held: one file, whose data
+ * the colours start (docs/source_files.md). */
+
+// The identity, rows from the diagonal out
+static inline void IdentMat64(MATRIX *m) {
+    m->m[0][0] = 0x1000;
+    m->m[0][1] = m->m[0][2] = m->t[0] = 0;
+    m->m[1][1] = 0x1000;
+    m->m[1][0] = m->m[1][2] = m->t[1] = 0;
+    m->m[2][2] = 0x1000;
+    m->m[2][0] = m->m[2][1] = m->t[2] = 0;
+}
+
+static inline void ZeroVec64(Vector3 *v) {
+    v->vx = 0;
+    v->vy = 0;
+    v->vz = 0;
+}
+
+static inline void CopyVec64(Vector3 *d, Vector3 *s) {
+    int x = s->vx;
+    int y = s->vy;
+    int z = s->vz;
+
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
+}
+
+/* The backdrop's matrix: no rotation, its position seen from the camera scaled
+ * by its factors, then moved back by the camera's position. */
+void BackdropMatrix(Backdrop *o, MATRIX *m) {
+    Vector3 c;
+    Vector3 v;
+    int x, y, z;
+
+    ZeroVec64(&c);
+    if (gCamera) {
+        CopyVec64(&c, &gCamera->m_pos);
+    }
+    x = c.vx - o->m_posX;
+    y = c.vy - o->m_posY;
+    z = c.vz - o->m_posZ;
+    x = MULSHIFT(x, o->m_1C, 12);
+    y = MULSHIFT(y, o->m_20, 12);
+    z = MULSHIFT(z, o->m_1C, 12);
+    v.vx = x * o->m_24 / o->m_04;
+    v.vy = y * o->m_24 / o->m_08;
+    v.vz = z * o->m_24 / o->m_04;
+    VecAdd(&v, &c);
+    {
+        int tx = v.vx;
+        int ty = v.vy;
+        int tz = v.vz;
+
+        IdentMat64(m);
+        m->t[0] = tx;
+        m->t[1] = ty;
+        m->t[2] = tz;
+    }
+}
+
+// The polygon a of n points clipped against a plane (each point's distance to it
+// in m_10's high half) into b: the new count (hand-written, config/langimg/handwritten.txt)
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_65", ClipPolygonPlane);
+
+// Matched from 118 off aligned. What it took: each packet loop's loaded values as block
+// locals set once (three per group, each dying once, so local alloc gives them $v0, $v1, $a0
+// and the packet's copy rr $a1, ahead of the loop's givs), rr = pk where the original copies
+// it, the fields stored through ((GT3_64 *)pk)-> and the texture's as uv0, uv1, uv2, tpage,
+// clut (which gives loop.c's address givs the original's three pointers), ADD_PRIM_E (no
+// do { } while (0) to weigh rr's uses) and the entry's index set at the top of each body (so
+// its addiu is hoisted before the length's constant); the face's last two colours in block
+// locals; the plane loop's own counter j and its own swap pointer s; the first point's
+// address read in both lwc2s (*pts), so reload loads it once into $s7 as the original's.
+// A clipped vertex, 20 bytes: the view-space point (the screen position at 0 once projected)
+struct Clip64 {
+    int m_00, m_04, m_08;
+    int m_color; // the colour
+    union {
+        int w;
+        struct {
+            u16 uv;
+            short d; // the distance to the plane clipped against
+        } h;
+    } m_10;
+};
+// The packets: a 3-byte link and a length, then words
+struct GT3_64 {
+    u8 m_00[3];
+    u8 len;
+    int c0, xy0;
+    u16 uv0, clut;
+    int c1, xy1;
+    u16 uv1, tpage;
+    int c2, xy2;
+    u16 uv2, pad;
+};
+struct FT3_64 {
+    u8 m_00[3];
+    u8 len;
+    int c0, xy0;
+    u16 uv0, clut;
+    int xy1;
+    u16 uv1, tpage;
+    int xy2;
+    u16 uv2, pad;
+};
+struct G3_64 {
+    u8 m_00[3];
+    u8 len;
+    int c0, xy0, c1, xy1, c2, xy2;
+};
+struct F3_64 {
+    u8 m_00[3];
+    u8 len;
+    int c0, xy0, xy1, xy2;
+};
+
+extern "C" {
+int ClipPolygonPlane(Clip64 *a, Clip64 *b, int n);
+}
+
+// The colour matrix times IR, nothing added (mvmva 1, 2, 3, 3, 0), without the nops
+#define GTE_MVMVA_CIR_B() __asm__ volatile(".word 0x4A4DE012")
+
+/* A face drawn: its points transformed, clipped against the four planes in the scratchpad
+   at 0x1F800010 (dropped if all are out), projected and drawn as a fan of triangles. */
+void BackdropDrawFace(void *o, BackdropFace *f) {
+    Clip64 a[9];
+    Clip64 b[9];
+    Clip64 *v, *w, *t;
+    int **pts = (int **)0x1F800000;
+    u32 fl;
+    int n, k, gour, x, y, cnt, i, d;
+    int *pl;
+    int xy;
+    u8 *pk;
+    int abr, tp, cl;
+    u_long *ot0;
+    int e;
+
+    fl = f->m_flags;
+    n = ((fl >> 27) & 3) + 1;
+    k = n;
+    v = a;
+    GTE_LWC2(0, 0, *pts);
+    GTE_LWC2(1, 4, *pts);
+    do {
+        GTE_MVMVA_LV0TR();
+        k--;
+        pts++;
+        if (k) {
+            int *q = *pts;
+            x = q[0];
+            y = q[1];
+        }
+        GTE_SWC2(9, 0, v);
+        GTE_SWC2(10, 4, v);
+        GTE_SWC2(11, 8, v);
+        GTE_MTC2(x, 0);
+        GTE_MTC2(y, 1);
+        v++;
+    } while (k);
+
+    a[0].m_10.h.uv = f->m_uv0;
+    a[1].m_10.h.uv = f->m_uv1;
+    a[2].m_10.h.uv = f->m_uv2;
+    a[3].m_10.h.uv = f->m_uv3;
+    gour = fl & 4;
+    if (gour) {
+        int *c = (int *)f->m_color;
+        int c0 = c[0];
+        int c1 = c[1];
+        a[0].m_color = c0 & 0xF7FFFFFF;
+        a[1].m_color = c1 & 0xF7FFFFFF;
+        {
+            int c2 = c[2];
+            int c3 = c[3];
+            a[2].m_color = c2 & 0xF7FFFFFF;
+            a[3].m_color = c3 & 0xF7FFFFFF;
+        }
+    } else {
+        int c = f->m_color & 0xF7FFFFFF;
+        a[0].m_color = c;
+        a[1].m_color = c;
+        a[2].m_color = c;
+        a[3].m_color = c;
+    }
+
+    v = a;
+    w = b;
+    i = 4;
+    pl = (int *)0x1F800010;
+    do {
+        int b;
+        y = pl[0];
+        b = pl[1];
+        GTE_CTC2(y, 16);
+        GTE_CTC2(b, 17);
+        int j = n;
+        cnt = 0;
+        t = v;
+        do {
+            GTE_LWC2(9, 0, t);
+            GTE_LWC2(10, 4, t);
+            GTE_LWC2(11, 8, t);
+            j--;
+            t++;
+            GTE_MVMVA_CIR_B();
+            GTE_MFC2(d, 25);
+            t[-1].m_10.h.d = d;
+            if (d < 0) {
+                cnt++;
+            }
+        } while (j);
+        if (!cnt) {
+            return;
+        }
+        if (cnt != n) {
+            n = ClipPolygonPlane(v, w, n);
+            if (!n) {
+                return;
+            }
+            Clip64 *s = v;
+            v = w;
+            w = s;
+        }
+        pl += 2;
+    } while (--i);
+
+    w = v;
+    i = n;
+    xy = (u16)v->m_00 + (v->m_04 << 16);
+    do {
+        GTE_MTC2(xy, 0);
+        GTE_LWC2(1, 8, w);
+        GTE_RTPS();
+        i--;
+        xy = (u16)w[1].m_00 + (w[1].m_04 << 16);
+        GTE_SWC2(14, 0, w);
+        w++;
+    } while (i);
+
+    w = v;
+    v++;
+    n -= 2;
+    abr = (int)(fl << 19) >> 30;
+    pk = gPacketNext;
+    tp = f->m_tpage;
+    cl = f->m_clut;
+    ot0 = gOt;
+    if (fl & 1) {
+        if (gour) {
+            do {
+                u8 *rr;
+                e = abr + 0x8BE;
+                do {
+                    ((GT3_64 *)pk)->len = 9;
+                } while (0);
+                {
+                    int e0 = w->m_color;
+                    int e1 = v[0].m_color;
+                    int e2 = v[1].m_color;
+                    ((GT3_64 *)pk)->c0 = e0;
+                    ((GT3_64 *)pk)->c1 = e1;
+                    ((GT3_64 *)pk)->c2 = e2;
+                }
+                {
+                    int e0 = w->m_00;
+                    int e1 = v[0].m_00;
+                    int e2 = v[1].m_00;
+                    ((GT3_64 *)pk)->xy0 = e0;
+                    ((GT3_64 *)pk)->xy1 = e1;
+                    ((GT3_64 *)pk)->xy2 = e2;
+                }
+                {
+                    int e0 = w->m_10.w;
+                    int e1 = v[0].m_10.w;
+                    int e2 = v[1].m_10.w;
+                    rr = pk;
+                    ((GT3_64 *)pk)->uv0 = e0;
+                    ((GT3_64 *)pk)->uv1 = e1;
+                    ((GT3_64 *)pk)->uv2 = e2;
+                }
+                ((GT3_64 *)pk)->tpage = tp;
+                ((GT3_64 *)pk)->clut = cl;
+                pk += sizeof(GT3_64);
+                ADD_PRIM_E(&ot0[e], rr);
+                v++;
+            } while (--n);
+        } else {
+            do {
+                u8 *rr;
+                e = abr + 0x8BE;
+                ((FT3_64 *)pk)->len = 7;
+                ((FT3_64 *)pk)->c0 = w->m_color;
+                {
+                    int e0 = w->m_00;
+                    int e1 = v[0].m_00;
+                    int e2 = v[1].m_00;
+                    ((FT3_64 *)pk)->xy0 = e0;
+                    ((FT3_64 *)pk)->xy1 = e1;
+                    ((FT3_64 *)pk)->xy2 = e2;
+                }
+                {
+                    int e0 = w->m_10.w;
+                    int e1 = v[0].m_10.w;
+                    int e2 = v[1].m_10.w;
+                    rr = pk;
+                    ((FT3_64 *)pk)->uv0 = e0;
+                    ((FT3_64 *)pk)->uv1 = e1;
+                    ((FT3_64 *)pk)->uv2 = e2;
+                }
+                ((FT3_64 *)pk)->tpage = tp;
+                ((FT3_64 *)pk)->clut = cl;
+                pk += sizeof(FT3_64);
+                ADD_PRIM_E(&ot0[e], rr);
+                v++;
+            } while (--n);
+        }
+    } else {
+        if (gour) {
+            do {
+                u8 *rr;
+                e = abr + 0x8BE;
+                ((G3_64 *)pk)->len = 6;
+                {
+                    int e0 = w->m_color;
+                    int e1 = v[0].m_color;
+                    int e2 = v[1].m_color;
+                    rr = pk;
+                    ((G3_64 *)pk)->c0 = e0;
+                    ((G3_64 *)pk)->c1 = e1;
+                    ((G3_64 *)pk)->c2 = e2;
+                }
+                {
+                    int e0 = w->m_00;
+                    int e1 = v[0].m_00;
+                    int e2 = v[1].m_00;
+                    ((G3_64 *)pk)->xy0 = e0;
+                    ((G3_64 *)pk)->xy1 = e1;
+                    ((G3_64 *)pk)->xy2 = e2;
+                }
+                pk += sizeof(G3_64);
+                ADD_PRIM_E(&ot0[e], rr);
+                v++;
+            } while (--n);
+        } else {
+            do {
+                u8 *rr;
+                e = abr + 0x8BE;
+                ((F3_64 *)pk)->len = 4;
+                ((F3_64 *)pk)->c0 = v[0].m_color;
+                {
+                    int e0 = w->m_00;
+                    int e1 = v[0].m_00;
+                    int e2 = v[1].m_00;
+                    rr = pk;
+                    ((F3_64 *)pk)->xy0 = e0;
+                    ((F3_64 *)pk)->xy1 = e1;
+                    ((F3_64 *)pk)->xy2 = e2;
+                }
+                pk += sizeof(F3_64);
+                ADD_PRIM_E(&ot0[e], rr);
+                v++;
+            } while (--n);
+        }
+    }
+    gPacketNext = pk;
+}
 
 // vrm.h's (uninitialized: this file's .sbss, docs/data_map.md ".bss")
 VrmChunk *gVrmChunks;
@@ -1392,7 +1766,6 @@ void *malloc(unsigned int n);
     (((int (*)(void *, int, int))(o)->m_vt[i].m_func)((char *)(o) + (o)->m_vt[i].m_delta, a, b))
 
 extern short gTanTable[];
-long ratan2(long y, long x);
 void func_80096E28(short *a, Vector3 *v, int s);
 }
 
