@@ -698,3 +698,29 @@ Notes only, on the clamp.
   pinned to `$v1`, is 42-48.
 - Left as D64 left it: the clamp's copy and the pos copy's
   interleaving (with the leads above), then the `+ 0x2584`.
+
+## Group D72: `ParticlesEmit` (41 aligned, unchanged)
+
+Tries on the clamp and the pos copy. `match.h` was included in a
+scratch copy for these. Nothing kept.
+
+- **`&pos` as a global pseudo** (#1129's lever): one `Vector3 *pp`
+  for the copy (`pp = &pos; VecCopyP06(pp, from);`) and the inner
+  loop's `pp = &pos;`. This gives 74 (339 built); with D69's if/else
+  clamp, 71-77. Loop and reload now handle one pseudo where the
+  original has two.
+- **The copy written out, with a `DELAY_SLOT_BARRIER()` after `vy`'s
+  store** (`x`, `y`, `z` loaded into locals; `pos.vx = x; pc->vy = y;`
+  barrier; then the abs and `pc->vz = z;`, then D69's clamp, with `sg`
+  and `a` pinned to `$a0`/`$v0`): 48 aligned, 339 built. sched1 can no
+  longer put the abs chain first, and the final order is the original's
+  from the first load to the `bnez`: `lw vx`, `sra`, `sw vx`, ...,
+  `xor`, `subu`, `slti`. The registers are not. `vx` is in `$v0` for
+  `$v1` and `vy` in `$v1` for `$v0`, `&pos` in `$a1` for `$v1`, and `vz`
+  in `$a2` for `$a1`. `strength` and the kind's entry swap `$s2`/`$s3`.
+  The slt (priority 1) still takes `$v1` before `&pos`, whose tried range
+  overlaps it. Without the pins, 52. `&pos` pinned to `$v1`: 49, and the
+  slt goes to `$a0`. Pinning `x` to `$v1` as well gives wrong code
+  (`x` and `pc` share `$3`), not kept.
+- Left as before: the clamp's copy in the delay slot needs `&pos` in
+  `$v1` and the slt after it, then the `+ 0x2584`.
