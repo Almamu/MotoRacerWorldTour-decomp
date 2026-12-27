@@ -85,8 +85,31 @@ checks this for anything it compresses and stores an entry uncompressed
 safe. Destination buffers are sized by the game, so a file that grows a
 lot may not fit where the game loads it.
 
-The encoder in `tools/mr3dat.py` (greedy, hash chains) produces streams
-about 0.5% larger than the originals.
+### The original encoder
+
+The streams look like Okumura's LZSS.C (1989): a binary search tree of the
+positions in a 4096-byte ring buffer with an 18-byte lookahead, greedy (the
+longest match, a literal below 3 bytes). What they show of the tool's
+variant, all of it reproduced by `lzss_compress` in `tools/mr3dat.py`:
+
+- One tree for every position, keyed on 18 bytes (LZSS.C has one per first
+  byte). Of the nodes on the search path with the longest match, the last
+  (deepest) one is used; a node with the same 18 bytes is replaced by the
+  new position.
+- Deleting a node with two children puts its predecessor in its place.
+- Distances go up to 4096 − 18 = 4078.
+- The position at offset 0xFFF of each 4 KB block (ring buffer slot 4095)
+  is never looked up or put in the tree: there's always a literal there,
+  and no reference points back to it.
+- Near the end of the data, comparisons run into what the ring buffer
+  still holds: the bytes 4096 back.
+
+This gives the compressed `data\LANGIMG.DAT` byte for byte (so the disc
+image rebuilds with the game's code compressed from `build/langimg.bin`,
+[../disc.md](../disc.md#building-the-disc)), and 70 of the 110 compressed
+entries. The other 40 come out 1 to 88 bytes smaller: the original misses
+a few matches in them (literals where a match was available, all of them
+within the window), for a reason not found yet.
 
 ```python
 def lzss_decompress(src, size):

@@ -117,6 +117,7 @@ make setup   # tools/gcc-2.95.2-psx, tools/gcc-2.91.66-psx and tools/gcc-psyq-gn
 make         # split with splat, build, compare with config/checksums.sha1
 make NON_MATCHING=1 build   # use the C of parked functions instead of their asm
 tools/fetch_psyq.sh && make sdk   # optional: Sony's own library objects, see "Libraries"
+make disc    # optional: the whole disc image, with your copy of the game in iso/ (disc.md, "Building the disc")
 ```
 
 `make objects` only compiles `src/`. Without the Nix devshell,

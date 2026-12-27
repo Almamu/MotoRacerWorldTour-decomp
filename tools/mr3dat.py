@@ -4,6 +4,10 @@
   mr3dat.py extract <MR3.DAT> <dir>   unpack every entry (LZSS undone) and
                                       write <dir>/manifest.json
   mr3dat.py pack <dir> <MR3.DAT>      rebuild the archive from <dir>
+  mr3dat.py replace <MR3.DAT> <out> <name> <file> [<name> <file> ...]
+                                      replace entries by name (e.g.
+                                      'data\\LANGIMG.DAT'), compressed as
+                                      the originals were; the rest is kept
 
 Archive layout (little-endian), see docs/formats/mr3dat.md:
   0x00  u32  entry count
@@ -88,61 +92,126 @@ def lzss_decompress(src, size):
     return bytes(out)
 
 
-MIN_MATCH, MAX_MATCH, WINDOW = 3, 18, 0xFFF
+MIN_MATCH, MAX_MATCH, WINDOW = 3, 18, 4096 - 18
 
 
 def lzss_compress(data):
-    """Greedy LZSS with hash chains; output decodes with lzss_decompress."""
-    out = bytearray(b"LZSS" + struct.pack("<I", len(data)))
-    head = {}          # 3-byte key -> most recent position
-    prev = [-1] * len(data)
+    """LZSS the way the original archive's tool wrote it.
+
+    It looks like Okumura's LZSS.C (a binary search tree of the positions in
+    a 4096-byte ring buffer, 18-byte lookahead), as far as the streams show:
+    one tree for all positions (not one per first byte), compared over 18
+    bytes; of the nodes on the search path with the longest match, the last
+    (deepest) one is taken; deleting a node with two children puts its
+    predecessor in its place; distances go up to 4096 - 18; and a position
+    at offset 0xFFF of a 4 KB block (ring buffer slot 4095) is never looked
+    up nor put in the tree: a literal is written there and nothing refers
+    back to it. Near the end, comparisons run into what the ring buffer
+    still holds, the data 4096 bytes back. Greedy: the longest match, or a
+    literal if it's shorter than 3.
+
+    This reproduces the game's code (LANGIMG.DAT) and 70 of the 110
+    compressed entries byte for byte; the others come out a few bytes
+    smaller (the original misses some matches there, it isn't known why)."""
     n = len(data)
-    pos = 0
-    flag_at, bit = None, 8
+    # What the comparisons see past the end (see above); zeros for files
+    # smaller than the ring buffer (what it was filled with isn't known).
+    buf = data + (data[n - 4096:n - 4096 + MAX_MATCH] if n >= 4096 else bytes(MAX_MATCH))
+    NIL = -1
+    ROOT = n  # the tree's root slot: its right child is the top node
+    lson = [NIL] * (n + 1)
+    rson = [NIL] * (n + 1)
+    dad = [NIL] * (n + 1)
 
-    def emit(flag_value, payload):
-        nonlocal flag_at, bit
-        if bit == 8:
-            flag_at = len(out)
-            out.append(0)
-            bit = 0
-        if flag_value:
-            out[flag_at] |= 1 << bit
-        out.extend(payload)
-        bit += 1
-
-    def insert(p):
-        if p + 2 < n:
-            key = data[p:p + 3]
-            prev[p] = head.get(key, -1)
-            head[key] = p
-
-    while pos < n:
-        best_len, best_dist = 0, 0
-        if pos + MIN_MATCH <= n:
-            cand = head.get(data[pos:pos + 3], -1)
-            limit = min(MAX_MATCH, n - pos)
-            tries = 64
-            while cand >= 0 and pos - cand <= WINDOW and tries:
-                length = 3
-                while length < limit and data[cand + length] == data[pos + length]:
-                    length += 1
-                if length > best_len:
-                    best_len, best_dist = length, pos - cand
-                    if length == limit:
-                        break
-                cand = prev[cand]
-                tries -= 1
-        if best_len >= MIN_MATCH:
-            emit(False, struct.pack("<H", (best_len - 3) << 12 | best_dist))
-            for p in range(pos, pos + best_len):
-                insert(p)
-            pos += best_len
+    def insert(r):
+        """Put position r in the tree; return (length, position) of its best match."""
+        if r & 0xFFF == 0xFFF:
+            return 0, 0
+        lson[r] = rson[r] = NIL
+        p, cmp, best, at = ROOT, 1, 0, 0
+        while True:
+            child = rson if cmp >= 0 else lson
+            if child[p] == NIL:
+                child[p] = r
+                dad[r] = p
+                return best, at
+            p = child[p]
+            i = 0
+            while i < MAX_MATCH:
+                cmp = buf[r + i] - buf[p + i]
+                if cmp:
+                    break
+                i += 1
+            if i >= best:
+                best, at = i, p
+                if i == MAX_MATCH:
+                    break
+        # Same 18 bytes: r takes p's place.
+        dad[r], lson[r], rson[r] = dad[p], lson[p], rson[p]
+        if lson[p] != NIL:
+            dad[lson[p]] = r
+        if rson[p] != NIL:
+            dad[rson[p]] = r
+        if rson[dad[p]] == p:
+            rson[dad[p]] = r
         else:
-            emit(True, data[pos:pos + 1])
-            insert(pos)
+            lson[dad[p]] = r
+        dad[p] = NIL
+        return best, at
+
+    def delete(p):
+        if dad[p] == NIL:
+            return
+        if rson[p] == NIL:
+            q = lson[p]
+        elif lson[p] == NIL:
+            q = rson[p]
+        else:
+            q = lson[p]
+            if rson[q] != NIL:
+                while rson[q] != NIL:
+                    q = rson[q]
+                rson[dad[q]] = lson[q]
+                if lson[q] != NIL:
+                    dad[lson[q]] = dad[q]
+                lson[q] = lson[p]
+                dad[lson[p]] = q
+            rson[q] = rson[p]
+            dad[rson[p]] = q
+        if q != NIL:
+            dad[q] = dad[p]
+        if rson[dad[p]] == p:
+            rson[dad[p]] = q
+        else:
+            lson[dad[p]] = q
+        dad[p] = NIL
+
+    out = bytearray(b"LZSS" + struct.pack("<I", n))
+    group = bytearray(1)
+    bit = 0
+    pos = 0
+    length, at = insert(0) if n else (0, 0)
+    while pos < n:
+        length = min(length, n - pos)
+        if length < MIN_MATCH:
+            length = 1
+            group[0] |= 1 << bit
+            group.append(data[pos])
+        else:
+            group += struct.pack("<H", (length - 3) << 12 | (pos - at))
+        bit += 1
+        if bit == 8:
+            out += group
+            group, bit = bytearray(1), 0
+        for _ in range(length):
             pos += 1
-    emit(False, b"\x00\x00")  # end marker: a reference with distance 0
+            if pos - WINDOW - 1 >= 0:
+                delete(pos - WINDOW - 1)
+            if pos < n:
+                found = insert(pos)
+        length, at = found if pos < n else (0, 0)
+    group += b"\x00\x00"  # end marker: a reference with distance 0
+    out += group
     return bytes(out)
 
 
@@ -244,8 +313,7 @@ def pack(src, archive, original=None):
 
     # Data in the original on-disc order; the table is sorted by hash.
     order = sorted(entries, key=lambda e: e.get("offset", 1 << 62))
-    body = bytearray()
-    table = []
+    stored_entries = []
     changed = 0
     for e in order:
         nhash = int(e["hash"], 16) if not e["name"] else name_hash(e["name"])
@@ -255,31 +323,62 @@ def pack(src, archive, original=None):
                 and hashlib.sha1(prev).hexdigest() == e.get("stored_sha1"):
             stored = prev
         else:
-            stored = blob
-            if e.get("lzss") and blob[:4] != b"LZSS":
-                packed = lzss_compress(blob)
-                # The loader also takes uncompressed entries: keep the data raw
-                # when compression doesn't pay off or isn't safe in place.
-                if len(packed) < len(blob) and in_place_margin(packed) > 0:
-                    stored = packed
+            stored = store(blob, e.get("lzss") and blob[:4] != b"LZSS")
             changed += 1
-        offset = DATA_START + len(body)
-        body.extend(stored)
-        body.extend(b"\0" * (-len(body) % SECTOR))
-        table.append((nhash, crc32(stored), len(stored), offset))
-    # The original archive isn't padded after the last entry.
-    last_len = table[-1][2] if table else 0
-    end = table[-1][3] + last_len - DATA_START if table else 0
-    body = body[:end]
+        stored_entries.append((nhash, stored))
+    data = build(stored_entries)
+    archive.write_bytes(data)
+    print(f"{len(stored_entries)} entries ({changed} rebuilt) -> {archive}, {len(data)} bytes")
 
+
+def store(blob, compress):
+    """An entry's stored bytes: LZSS-compressed if asked to, unless the
+    result isn't smaller or wouldn't survive the game's in-place
+    decompression; the loader takes uncompressed entries as well."""
+    if compress:
+        packed = lzss_compress(blob)
+        if len(packed) < len(blob) and in_place_margin(packed) > 0:
+            return packed
+    return blob
+
+
+def build(stored_entries):
+    """The archive from (name hash, stored bytes) in on-disc order."""
+    body = bytearray()
+    table = []
+    for nhash, stored in stored_entries:
+        body.extend(b"\0" * (-len(body) % SECTOR))
+        table.append((nhash, crc32(stored), len(stored), DATA_START + len(body)))
+        body.extend(stored)
+    # The original archive isn't padded after the last entry.
     table.sort()
     header = bytearray(DATA_START)
     struct.pack_into("<IHHII", header, 0, len(table), HEADER_FLAGS, ENTRY_SIZE, 0, 0)
     for i, (nhash, crc, size, offset) in enumerate(table):
         struct.pack_into("<4I", header, 0x10 + i * 16, crc, size, offset, nhash)
-    archive.write_bytes(bytes(header) + bytes(body))
-    print(f"{len(table)} entries ({changed} rebuilt) -> {archive}, {len(header) + len(body)} bytes")
+    return bytes(header) + bytes(body)
 
+
+def entries_on_disc(data):
+    """(name hash, stored bytes) of each entry, in on-disc order."""
+    table = [struct.unpack_from("<4I", data, 0x10 + i * 16) for i in range(struct.unpack_from("<I", data, 0)[0])]
+    return [(nhash, data[offset:offset + size]) for crc, size, offset, nhash in sorted(table, key=lambda t: t[2])]
+
+
+def replace(data, files):
+    """The archive `data` with the entries named in `files` ({name: contents})
+    replaced: each compressed as its original was (lzss_compress), every
+    other entry kept byte for byte."""
+    want = {name_hash(name): (name, blob) for name, blob in files.items()}
+    out = []
+    for nhash, stored in entries_on_disc(data):
+        if nhash in want:
+            name, blob = want.pop(nhash)
+            stored = store(blob, stored[:4] == b"LZSS")
+        out.append((nhash, stored))
+    if want:
+        raise KeyError(f"not in the archive: {', '.join(n for n, _ in want.values())}")
+    return build(out)
 
 def main():
     args = sys.argv[1:]
@@ -287,6 +386,9 @@ def main():
         extract(Path(args[1]), Path(args[2]))
     elif len(args) in (3, 4) and args[0] == "pack":
         pack(Path(args[1]), Path(args[2]), Path(args[3]) if len(args) == 4 else None)
+    elif len(args) >= 5 and args[0] == "replace" and len(args) % 2 == 1:
+        files = {name: Path(f).read_bytes() for name, f in zip(args[3::2], args[4::2])}
+        Path(args[2]).write_bytes(replace(Path(args[1]).read_bytes(), files))
     else:
         sys.exit(__doc__ + "\n  mr3dat.py pack <dir> <out.DAT> [original MR3.DAT]  (reuse unchanged entries)\n")
 
