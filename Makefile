@@ -160,9 +160,6 @@ langimg.chunk_54c_CFLAGS := $(langimg_CFLAGS) -fno-gcse -mno-split-addresses
 # - the views' func_8008BCB0 (chunk_61, in chunk_60b's file) without
 #   -fexpensive-optimizations;
 langimg.chunk_61_CFLAGS := $(langimg_CFLAGS) -fno-expensive-optimizations
-# - the end of the card pages' file (chunk_71, chunk_70b's) without
-#   -fcse-follow-jumps;
-langimg.chunk_71_CFLAGS := $(langimg_CFLAGS) -fno-cse-follow-jumps
 # - the display and its frame (chunk_52, -G0): -fexceptions for DisplayInit's
 #   cleanup (its other functions come out the same), and no
 #   -fmove-all-movables (two of its functions change with it); the frame info
@@ -233,7 +230,6 @@ langimg.chunk_62_SMALL := gPoseDefaultPositionRefs,gPoseDefaultAnglesRefs,gPoseD
 langimg.chunk_65_SMALL := gRndSplitLength,gVrm,gVrmChunks,gVrmData,gVrmChunkCount
 langimg.chunk_69_SMALL := gCheatSeqCount,gMenuBindings,gOptionBindings,D_800C9C04,gMenuDataRefs
 langimg.chunk_70b_SMALL := gMenuBindings,gOptionBindings,D_800C9C04,gMenuDataRefs,gSndPreview,gSndPreviewStopTime,gSndPreviewOn,gSndPreviewMaster,gDbFileName,gSndPreviewVolume,D_800CBF20
-langimg.chunk_71_SMALL := gSndPreview,gSndPreviewStopTime,gSndPreviewOn,gSndPreviewMaster,gDbFileName,gSndPreviewVolume,D_800CBF20
 langimg.chunk_72_SMALL := gSpinnerSize,gSpinnerStep,D_800C9F30,D_800C9F34
 langimg.chunk_72b_SMALL := gSpinnerSize,gSpinnerStep,D_800C9F30,D_800C9F34
 langimg.chunk_72c_SMALL := gSpinnerSize,gSpinnerStep,D_800C9F30,D_800C9F34
@@ -410,7 +406,6 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/chunk_68b.o \
 	$(BUILD)/langimg/src/langimg/chunk_69.o \
 	$(BUILD)/langimg/src/langimg/chunk_70b.o \
-	$(BUILD)/langimg/src/langimg/chunk_71.o \
 	$(BUILD)/langimg/src/langimg/chunk_71b.o \
 	$(BUILD)/langimg/src/langimg/chunk_72.o \
 	$(BUILD)/langimg/asm/langimg/data/sbss_800CC4C0.sbss.o \

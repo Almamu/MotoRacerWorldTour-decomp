@@ -230,6 +230,20 @@ the original builds it (`addiu $v0, $s6, 4`) at the test. Written as
 with one loop level fewer the register weights change too: the `do { }
 while (0)` a sweep had put around `++n` to rank it into `$s0` came out.
 
+**A goto loop lets CSE follow the jump into the other branch.** The reverse
+case: written as a real loop, a branch stops CSE where the goto form lets it
+through. chunk_71's `RecordTableInsert` (now in chunk_70b) searches up or
+down a table after a `-1` test of its first entry. The descending search
+reads the entry again for its first compare, and the ascending search
+compares the value the test read. With the ascending search written as
+`up: if (x < a) { ...; goto up; }`, CSE (`-fcse-follow-jumps`, on at `-O2`)
+followed the branch into the descending one and reused the test's value
+there too, so the file needed `-fno-cse-follow-jumps`. With both searches the
+same shape, a first compare and then a `do { } while (~x && x < a)` loop, the
+whole file matches with the game's flags. A part that only matches
+without `-fcse-follow-jumps` (or `-fcse-skip-blocks`) may have a loop that was
+written as gotos.
+
 **One constant left in the loop: a user variable set before a branch.**
 With the flag, two compares with the same constant inside a loop share one
 hoisted register. When the original hoists one and loads the other afresh
