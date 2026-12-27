@@ -1991,7 +1991,7 @@ such as the value an arm stores and the next arm's compare constant. reorg
 then puts `x = a` in the inverted branch's delay slot, where the
 original has a `bnez`, then a `j` with `x = a` in its slot. Look for it
 when sched2's dump has the original's layout and the final code doesn't:
-compare `gccdump.sched2` with `gccdump.jump2`. chunk_16's `MotoEngineSoundRange`
+compare `gccdump.sched2` with `gccdump.jump2`. chunk_16's `MotoDrift`
 (0x266, then the `== 2` test's `li $v0, 2`). Anything between the
 conditional jump and `x = a` blocks it, but that leaves the insn there.
 What the original had instead is a second note on `x = a` (next entry).
@@ -2009,7 +2009,7 @@ analysis no longer knows the parameter's base, so the two may alias.
 Declared `T *const b`, the stack home is `RTX_UNCHANGING_P`
 (function.c: `RTX_UNCHANGING_P (stack_parm) = TREE_READONLY (parm)`),
 which `true_dependence` never lets alias a store: the temporaries get the
-mem note and jump2 leaves the arm alone. chunk_16's `MotoEngineSoundRange`
+mem note and jump2 leaves the arm alone. chunk_16's `MotoDrift`
 matched with it (3 aligned off; the original's `bnez`, then `j` with
 0x266 in its slot). Try it where jump2 inverted a branch the original
 didn't; in a function without calls (where `$a0` keeps its base) the
@@ -2645,7 +2645,7 @@ at the cost of a second test.
   loads its constant into one register (`addiu $v0, $zero, 0x333`, often
   in a `j`'s delay slot) and jumps to a single `sw $v0` at the join,
   write the store in each arm (`b->m_4B8.m_08 = 0x333;`), not a local
-  stored once after the chain. chunk_16's `MotoEngineSoundRange` (with the
+  stored once after the chain. chunk_16's `MotoDrift` (with the
   clamp below, 157 off to 39).
 - **A clamp written through the variable it sets.** When two arms'
   clamps jump into one shared block that tests the variable already set
@@ -2653,7 +2653,7 @@ at the cost of a second test.
   write `hi = r; hi = hi < 0x800 ? 0x800 : (m->m_13C < hi ? m->m_13C :
   hi);` in both: that gave the shared block, where `if (r < 0x800) hi =
   0x800; else if (m->m_13C < hi) ...` kept each arm's own tests
-  (chunk_16's `MotoEngineSoundRange`).
+  (chunk_16's `MotoDrift`).
 
 **A test repeated after an `||`: a statement where the paths join.**
 `if (hit || b->m_189) { if (hit) A; else B; }` is threaded by jump.c:
@@ -4212,13 +4212,13 @@ D71d).
   CSE reads through `mo`, and a copy written in the source is folded
   back. chunk_15's `MotoPoseParts` (15 aligned to a match, with the
   clamp and block-local forms in docs/matching/issue-16-langimg-chunk15.md).
-  Chunk_16's `MotoEngineSoundRange` is the same case: with every arm's motor
+  Chunk_16's `MotoDrift` is the same case: with every arm's motor
   read that way the copies and their roles are the original's (22 to 18
   aligned, then 3 with the ratio copied back into its variable); and
   `MotoTurn` 241 to 205 with all six `m = b->m_motor;` dropped (group D8,
   docs/matching/issue-17-langimg-chunk16.md). A local dropped in one arm
   only can be worse: two arms that end the same way are cross-jumped
-  until both read through the member (MotoEngineSoundRange's arm 2 alone, 23).
+  until both read through the member (MotoDrift's arm 2 alone, 23).
   Group X1 swept it (each pointer local set once from a member access,
   written out at every use) over the parked functions: chunk_13's
   `MotoGroundContacts` 67 to 56 aligned (`b->m_nextState`), chunk_35's
@@ -10521,10 +10521,10 @@ the words at 8 and 12 in one asm.
   head always ties to `p` (local alloc); the one fit left is a local `d`
   that already has a quantity at the copy. Details in
   docs/matching/issue-69-langimg-chunk68.md.
-- **A pointer copied right after its load** (chunk_16's `MotoEngineSoundRange`
+- **A pointer copied right after its load** (chunk_16's `MotoDrift`
   and `MotoTurn`; chunk_15's `MotoPoseParts` matched with no local for
   the motor at all, see "Pointers and locals"; group D8 then got
-  `MotoEngineSoundRange`'s copies and roles right that way in every arm, 3
+  `MotoDrift`'s copies and roles right that way in every arm, 3
   aligned, the rest of this entry is from before): the original loads the motor (`lw $a0,
   0x5A0($s0)`), copies it (`addu $a2, $a0`) and reads one field through
   the copy past an `if`, the rest through the first register. Reading
