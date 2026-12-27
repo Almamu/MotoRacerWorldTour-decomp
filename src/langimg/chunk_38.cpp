@@ -2844,7 +2844,7 @@ void BikeDraw(CModuleMr3 *p, int x, RaceEntry *b, MATRIX *eye, int noAnim, int m
                     } while (0);
                 } while (0);
                 gEnvMapIndex = 0x9E;
-                gEnvMapTexture = (void *)v;
+                gEnvMapTexture = (VrmTexture *)v;
                 spr = (EnvMap *)&gEnvMapIndex;
                 if (p->m_304) {
                     gEnvMapModel = BIKE40(b)->m_matp;

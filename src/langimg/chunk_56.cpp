@@ -13,6 +13,7 @@
 #include "langimg/racepanel.h"
 #include "langimg/loading.h"
 #include "langimg/gamestate.h"
+#include "langimg/vrm.h"
 
 /* Tables, a character grid, a list's lookups (docs/matching/issue-57-langimg-chunk56.md) */
 
@@ -145,15 +146,6 @@ struct Cam56 {
     Quad56 *m_5C;
     u8 m_60[0xC];
     int m_6C[2]; // what each racer stands on
-};
-// A texture's place: its corners and its palette and page
-struct Tex56 {
-    u8 m_00, m_01;
-    u16 m_02; // its palette
-    u8 m_04[2];
-    u16 m_06; // its page
-    u8 m_08[2];
-    u8 m_0A, m_0B;
 };
 // An array alias: the original loads it split, its high half in another register
 Quad56 func_8008D05C(int a, u8 *col, int x, int y, int w, int h);
@@ -614,7 +606,7 @@ struct Col56 {
 } __attribute__((aligned(4)));
 int func_80081A78(Cam56 *c, Vector3 *p, int n) {
     Col56 col;
-    Tex56 *t;
+    VrmTexture *t;
     int w, h, wp, hp;
     int i, j, k, x, y;
 
@@ -638,18 +630,18 @@ int func_80081A78(Cam56 *c, Vector3 *p, int n) {
     c->m_5C[1] = func_8008D05C(0x51, (u8 *)&col, 1, 2, 5, 4);
     c->m_5C[2] = func_8008D05C(0x51, (u8 *)&col, 3, 4, 7, 6);
     c->m_5C[3] = func_8008D05C(0x51, (u8 *)&col, 4, 5, 8, 7);
-    t = (Tex56 *)gVrmTable[37];
+    t = (VrmTexture *)gVrmTable[37];
     k = 0;
-    w = ((t->m_0A - t->m_00 + 1) << 8) / 2;
-    h = ((t->m_0B - t->m_01 + 1) << 8) / 2;
+    w = ((t->m_u3 - t->m_u0 + 1) << 8) / 2;
+    h = ((t->m_v3 - t->m_v0 + 1) << 8) / 2;
     wp = w >> 8;
     hp = h >> 8;
     for (j = 0; j < 2; j++) {
         for (i = 0; i < 2; k++, i++) {
-            x = t->m_00 + ((i * w) >> 8);
-            y = t->m_01 + ((j * h) >> 8);
-            c->m_5C[k].m_12 = t->m_06 + 0x40;
-            c->m_5C[k].m_0E = t->m_02;
+            x = t->m_u0 + ((i * w) >> 8);
+            y = t->m_v0 + ((j * h) >> 8);
+            c->m_5C[k].m_12 = t->m_tpage + 0x40;
+            c->m_5C[k].m_0E = t->m_clut;
             c->m_5C[k].m_0C = x;
             c->m_5C[k].m_0D = y;
             c->m_5C[k].m_10 = x + wp - 1;

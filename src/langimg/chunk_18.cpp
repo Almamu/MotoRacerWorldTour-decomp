@@ -2181,7 +2181,7 @@ void SceneFrame(Scene *s) {
             int i = s->m_light;
 
             gEnvMapIndex = i;
-            gEnvMapTexture = gVrmTable[i];
+            gEnvMapTexture = (VrmTexture *)gVrmTable[i];
         }
         p = e->m_pos;
         VecCopyL21((Vector3 *)&gEnvMapLightSmall, &p);

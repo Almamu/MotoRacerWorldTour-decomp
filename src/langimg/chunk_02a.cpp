@@ -515,7 +515,7 @@ void CobjetDrawModel(CobjetModel *o, MATRIX *m) {
         int *model = gModels->m_items[o->m_lods[lod]];
 
         if (o->m_flags & 0x2000) {
-            gEnvMapTexture = (void *)o->m_texture;
+            gEnvMapTexture = (VrmTexture *)o->m_texture;
             gEnvMapIndex = -1;
         }
         ModelDraw(model, m);

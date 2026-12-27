@@ -45,13 +45,6 @@
 #define GTE_AVSZ3_N() __asm__ volatile(".word 0x4B58002D")
 
 extern "C" {
-// The overlay's texture (gEnvMapTexture): its CLUT at 2, its page at 6
-struct Tex54b {
-    u8 m_00[2];
-    u16 m_02;
-    u8 m_04[2];
-    u16 m_06;
-};
 extern int D_800C88FC;
 void ModelDrawG3Env(FaceTriG *f, SVECTOR *v, int n);
 void ModelDrawG4Env(FaceQuadG *f, SVECTOR *v, int n);
@@ -75,14 +68,14 @@ void ModelDrawF3Env(FaceTri *f, SVECTOR *v, int n) {
         int mask = 0x7FC7E000;
         FaceTri *g = f;
         u32 i;
-        Tex54b *t = (Tex54b *)gEnvMapTexture;
+        VrmTexture *t = gEnvMapTexture;
         int len = gOtBuffer->m_len;
         u_long *ot = gOt;
         SVECTOR *a = v + (g->m_00 & 0xFFFF);
         SVECTOR *b = v + (g->m_00 >> 16);
         SVECTOR *c = v + g->m_04;
-        u16 clut = t->m_02;
-        u16 tp = t->m_06 + 0x20;
+        u16 clut = t->m_clut;
+        u16 tp = t->m_tpage + 0x20;
 
         for (; n != 0; n--) {
             int fl, z, s;
@@ -182,15 +175,15 @@ void ModelDrawF4Env(FaceQuad *f, SVECTOR *v, int n) {
         FaceQuad *g = f;
         u32 i;
         u32 j;
-        Tex54b *t = (Tex54b *)gEnvMapTexture;
+        VrmTexture *t = gEnvMapTexture;
         int len = gOtBuffer->m_len;
         u_long *ot = gOt;
         SVECTOR *a = v + (g->m_00 & 0xFFFF);
         SVECTOR *b = v + (g->m_00 >> 16);
         SVECTOR *c = v + (g->m_04 & 0xFFFF);
         SVECTOR *d = v + (g->m_04 >> 16);
-        u16 clut = t->m_02;
-        u16 tp = t->m_06 + 0x20;
+        u16 clut = t->m_clut;
+        u16 tp = t->m_tpage + 0x20;
 
         for (; n != 0; n--) {
             int fl, z, m, s;
@@ -313,14 +306,14 @@ void ModelDrawG3Env(FaceTriG *f, SVECTOR *v, int n) {
         int mask = 0x7FC7E000;
         FaceTriG *g = f;
         u32 i;
-        Tex54b *t = (Tex54b *)gEnvMapTexture;
+        VrmTexture *t = gEnvMapTexture;
         int len = gOtBuffer->m_len;
         u_long *ot = gOt;
         SVECTOR *a = v + (g->m_00 & 0xFFFF);
         SVECTOR *b = v + (g->m_00 >> 16);
         SVECTOR *c = v + g->m_04;
-        u16 clut = t->m_02;
-        u16 tp = t->m_06 + 0x20;
+        u16 clut = t->m_clut;
+        u16 tp = t->m_tpage + 0x20;
 
         for (; n != 0; n--) {
             int fl, z, s;
@@ -426,15 +419,15 @@ void ModelDrawG4Env(FaceQuadG *f, SVECTOR *v, int n) {
         FaceQuadG *g = f;
         u32 i;
         u32 j;
-        Tex54b *t = (Tex54b *)gEnvMapTexture;
+        VrmTexture *t = gEnvMapTexture;
         int len = gOtBuffer->m_len;
         u_long *ot = gOt;
         SVECTOR *a = v + (g->m_00 & 0xFFFF);
         SVECTOR *b = v + (g->m_00 >> 16);
         SVECTOR *c = v + (g->m_04 & 0xFFFF);
         SVECTOR *d = v + (g->m_04 >> 16);
-        u16 clut = t->m_02;
-        u16 tp = t->m_06 + 0x20;
+        u16 clut = t->m_clut;
+        u16 tp = t->m_tpage + 0x20;
 
         for (; n != 0; n--) {
             int fl, z, m, s;
@@ -563,14 +556,14 @@ void ModelDrawFT3Env(FaceTri *f, SVECTOR *v, int n) {
         int mask = 0x7FC7E000;
         FaceTri *g = f;
         u32 i;
-        Tex54b *t = (Tex54b *)gEnvMapTexture;
+        VrmTexture *t = gEnvMapTexture;
         int len = gOtBuffer->m_len;
         u_long *ot = gOt;
         SVECTOR *a = v + (g->m_00 & 0xFFFF);
         SVECTOR *b = v + (g->m_00 >> 16);
         SVECTOR *c = v + g->m_04;
-        u16 clut = t->m_02;
-        u16 tp = t->m_06 + 0x20;
+        u16 clut = t->m_clut;
+        u16 tp = t->m_tpage + 0x20;
 
         for (; n != 0; n--) {
             int fl, z, s;
@@ -671,15 +664,15 @@ void ModelDrawFT4Env(FaceQuad *f, SVECTOR *v, int n) {
         FaceQuad *g = f;
         u32 i;
         u32 j;
-        Tex54b *t = (Tex54b *)gEnvMapTexture;
+        VrmTexture *t = gEnvMapTexture;
         int len = gOtBuffer->m_len;
         u_long *ot = gOt;
         SVECTOR *a = v + (g->m_00 & 0xFFFF);
         SVECTOR *b = v + (g->m_00 >> 16);
         SVECTOR *c = v + (g->m_04 & 0xFFFF);
         SVECTOR *d = v + (g->m_04 >> 16);
-        u16 tp = t->m_06 + 0x20;
-        u16 clut = t->m_02;
+        u16 tp = t->m_tpage + 0x20;
+        u16 clut = t->m_clut;
 
         for (; n != 0; n--) {
             int fl, z, m, s;
@@ -803,14 +796,14 @@ void ModelDrawGT3Env(FaceTriG *f, SVECTOR *v, int n) {
         int mask = 0x7FC7E000;
         FaceTriG *g = f;
         u32 i;
-        Tex54b *t = (Tex54b *)gEnvMapTexture;
+        VrmTexture *t = gEnvMapTexture;
         int len = gOtBuffer->m_len;
         u_long *ot = gOt;
         SVECTOR *a = v + (g->m_00 & 0xFFFF);
         SVECTOR *b = v + (g->m_00 >> 16);
         SVECTOR *c = v + g->m_04;
-        u16 clut = t->m_02;
-        u16 tp = t->m_06 + 0x20;
+        u16 clut = t->m_clut;
+        u16 tp = t->m_tpage + 0x20;
 
         for (; n != 0; n--) {
             int fl, z, s;
@@ -920,15 +913,15 @@ void ModelDrawGT4Env(FaceQuadG *f, SVECTOR *v, int n) {
         FaceQuadG *g = f;
         u32 i;
         u32 j;
-        Tex54b *t = (Tex54b *)gEnvMapTexture;
+        VrmTexture *t = gEnvMapTexture;
         int len = gOtBuffer->m_len;
         u_long *ot = gOt;
         SVECTOR *a = v + (g->m_00 & 0xFFFF);
         SVECTOR *b = v + (g->m_00 >> 16);
         SVECTOR *c = v + (g->m_04 & 0xFFFF);
         SVECTOR *d = v + (g->m_04 >> 16);
-        u16 clut = t->m_02;
-        u16 tp = t->m_06 + 0x20;
+        u16 clut = t->m_clut;
+        u16 tp = t->m_tpage + 0x20;
 
         for (; n != 0; n--) {
             int fl, z, m, s;
@@ -1056,12 +1049,6 @@ void ModelDrawGT4Env(FaceQuadG *f, SVECTOR *v, int n) {
  * addresses first; split, their light's position is declared small (one la). */
 
 extern "C" {
-// A texture's corners (u and v at 0 and 1, 0xA and 0xB)
-struct Tex54 {
-    u8 m_00, m_01;
-    u8 m_02[8];
-    u8 m_0A, m_0B;
-};
 
 void ModelEnvMapUVs(MATRIX *e, Vector3 *v, SVECTOR *a, u32 *b, int n);
 void ModelApplyColour(u8 *p, u32 c);
@@ -1099,7 +1086,7 @@ static inline void SetVec54(Vector3 *v, int x, int y, int z) {
  * overlay's texture corners) as the light colour matrix, each vertex's packed
  * normal (three signed bytes) through cc, the colour in its pad. */
 void ModelEnvMapUVs(MATRIX *e, Vector3 *v, SVECTOR *a, u32 *b, int n) {
-    Tex54 *t = (Tex54 *)gEnvMapTexture;
+    VrmTexture *t = gEnvMapTexture;
     MATRIX r;
     MATRIX m;
     Vector3 d, f, c, w;
@@ -1131,11 +1118,11 @@ void ModelEnvMapUVs(MATRIX *e, Vector3 *v, SVECTOR *a, u32 *b, int n) {
     do {
         MatMulGte(e, rp);
     } while (0);
-    du = t->m_0A - t->m_00;
+    du = t->m_u3 - t->m_u0;
     x0 = r.m[0][0] * du;
     x1 = r.m[0][1] * du;
     x2 = r.m[0][2] * du;
-    dv = t->m_0B - t->m_01;
+    dv = t->m_v3 - t->m_v0;
     y0 = r.m[1][0] * dv;
     y1 = r.m[1][1] * dv;
     y2 = r.m[1][2] * dv;
@@ -1146,8 +1133,8 @@ void ModelEnvMapUVs(MATRIX *e, Vector3 *v, SVECTOR *a, u32 *b, int n) {
     r.m[1][1] = y1 >> 5;
     r.m[1][2] = y2 >> 5;
     {
-        int u = (t->m_00 + t->m_0A) * 8;
-        int w2 = (t->m_01 + t->m_0B) * 8;
+        int u = (t->m_u0 + t->m_u3) * 8;
+        int w2 = (t->m_v0 + t->m_v3) * 8;
         u32 k;
         int x, y, z;
 
@@ -1185,7 +1172,7 @@ void ModelEnvMapUVs(MATRIX *e, Vector3 *v, SVECTOR *a, u32 *b, int n) {
 }
 
 void EnvMapSetMatrix(EnvMap *o) {
-    Tex54 *t = (Tex54 *)gEnvMapTexture;
+    VrmTexture *t = gEnvMapTexture;
 
     if (t) {
         MATRIX m;
@@ -1226,11 +1213,11 @@ void EnvMapSetMatrix(EnvMap *o) {
         VecRotate(&m, (Vector3 *)cam->t, tp);
         VecAdd(tp, (Vector3 *)m.t);
         MatMulGte(cam, r);
-        du = t->m_0A - t->m_00;
+        du = t->m_u3 - t->m_u0;
         x0 = o->m_uv.m[0][0] * du;
         x1 = o->m_uv.m[0][1] * du;
         x2 = o->m_uv.m[0][2] * du;
-        dv = t->m_0B - t->m_01;
+        dv = t->m_v3 - t->m_v0;
         y0 = o->m_uv.m[1][0] * dv;
         y1 = o->m_uv.m[1][1] * dv;
         y2 = o->m_uv.m[1][2] * dv;
@@ -1241,10 +1228,10 @@ void EnvMapSetMatrix(EnvMap *o) {
         o->m_uv.m[1][1] = y1 >> 5;
         o->m_uv.m[1][2] = y2 >> 5;
         {
-            int u0 = t->m_00;
-            int u1 = t->m_0A;
-            int v0 = t->m_01;
-            int v1 = t->m_0B;
+            int u0 = t->m_u0;
+            int u1 = t->m_u3;
+            int v0 = t->m_v0;
+            int v1 = t->m_v3;
 
             r->t[2] = 0;
             r->t[0] = (u0 + u1) * 8;

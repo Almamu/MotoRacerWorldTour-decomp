@@ -11,6 +11,7 @@
 #include "common.h"
 #include "psyq.h"
 #include "langimg/vector.h"
+#include "langimg/vrm.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -18,10 +19,10 @@ extern "C" {
 
 // The map's state (0x38 bytes)
 struct EnvMap {
-    int m_index;     // 0x00: its texture's gVrmTable index, -1 when not from it (nothing reads it)
-    void *m_texture; // 0x04: the texture (a BLKS descriptor, docs/formats/vrm.md)
-    Vector3 m_light; // 0x08: the light's position
-    MATRIX *m_model; // 0x14: the model's matrix (its translation where it is)
+    int m_index; // 0x00: its texture's gVrmTable index, -1 when not from it (nothing reads it)
+    VrmTexture *m_texture; // 0x04: the texture
+    Vector3 m_light;       // 0x08: the light's position
+    MATRIX *m_model;       // 0x14: the model's matrix (its translation where it is)
     // 0x18: EnvMapSetMatrix's: rows 0 and 1 turn a normal into the texture's u and v (the
     // GTE's light matrix), t the texture's centre
     MATRIX m_uv;
@@ -31,9 +32,9 @@ struct EnvMap {
 // field by field by names of their own (m_index, an int, is reached through $gp where the
 // whole wouldn't be); the whole is (EnvMap *)&gEnvMapIndex. chunk_62 reads m_uv by
 // placeholders (D_800CBCB8 ...).
-extern int gEnvMapIndex;     // m_index
-extern void *gEnvMapTexture; // m_texture
-extern Vector3 gEnvMapLight; // m_light
+extern int gEnvMapIndex;           // m_index
+extern VrmTexture *gEnvMapTexture; // m_texture
+extern Vector3 gEnvMapLight;       // m_light
 // gEnvMapLight declared small (an int), so its address is one la (chunks 18, 54c)
 extern int gEnvMapLightSmall asm("gEnvMapLight");
 extern MATRIX *gEnvMapModel; // m_model
