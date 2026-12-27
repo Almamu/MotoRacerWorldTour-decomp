@@ -2592,107 +2592,6 @@ struct Anim40 {
     u8 m_00[0x10];
 };
 
-// A state (chunk_41's St41): its kind first
-struct St40 {
-    int *m_00;
-};
-
-// A bike's model object's base class (chunk_41's Obj41)
-struct Obj40 {
-    u8 m_00[4];
-    int m_04; // Cobjet's flags
-    u8 m_08[0x2C];
-    struct Shp40 *m_34;
-    u8 m_38[0x18];
-    void *m_50; // the vtable
-    int m_54;
-    s8 m_58;
-    u8 m_59;
-    u8 m_5A;
-    u8 m_5B;
-    u8 m_5C;
-    u8 m_5D;
-    u8 m_5E;
-    u8 m_5F;
-    u8 m_60;
-    u8 m_61;
-    u8 m_62[2];
-    Vector3 m_64;
-    short m_70[3];
-    u8 m_76[2];
-    Vector3 m_78;
-    Vector3 m_84;
-    u8 m_90[0xC];
-    Vector3 m_9C;
-    Vector3 m_A8;
-    Vector3 m_B4;
-    Vector3 m_C0;
-    int m_CC;
-    int m_D0;
-    int m_D4;
-    int m_D8;
-    int m_DC;
-    int m_E0;
-    int m_E4;
-    int m_E8;
-    int m_EC;
-    short m_F0;
-    short m_F2;
-    int m_F4;
-    int m_F8;
-    Vector3 m_FC;
-    int m_108;
-    int m_10C;
-    int m_110;
-    int m_114;
-    int m_118;
-    Vector3 m_11C;
-    int m_128;
-    u8 m_12C;
-    u8 m_12D;
-    short m_12E;
-    short m_130;
-    short m_132;
-    int m_134;
-    Vector3 m_138;
-    int m_144;
-    u8 m_148;
-    u8 m_149;
-    u8 m_14A;
-    u8 m_14B;
-    u8 m_14C;
-    u8 m_14D;
-    u8 m_14E;
-    u8 m_14F;
-    u8 m_150;
-    u8 m_151[3];
-    int m_154;
-    u8 m_158;
-    u8 m_159;
-    short m_15A;
-    int m_15C;
-    int m_160;
-    Vector3 m_164;
-    int m_170;
-    Vector3 m_174;
-    Vector3 m_180;
-    Vector3 m_18C;
-    int m_198;
-    Vector3 m_19C;
-    Vector3 m_1A8;
-    u8 m_1B4[0x40];
-    int m_1F4; // its segment
-    int m_1F8; // its point in it
-    u8 m_1FC[0x24];
-    St40 *m_220;
-    St40 *m_224;
-    St40 *m_228;
-    St40 *m_22C;
-    St40 *m_230;
-    u8 m_234[0x2F6];
-    u8 m_52A;
-};
-
 // What a player's m_0C points to
 struct Model40 {
     u8 m_00[0x114];
@@ -2708,7 +2607,7 @@ struct Ply40 {
     u8 m_00[0xC];
     Model40 *m_0C;
     u8 m_10[0x20];
-    Obj40 *m_30;
+    MotoBase *m_30;
     u8 m_34[0x10];
     s8 m_44; // its side offset
     u8 m_45[0x14B];
@@ -2734,11 +2633,6 @@ struct Ply40 {
     u8 m_55C[0xC];
 };
 
-// A shape: a position at 0x14
-struct Shp40 {
-    u8 m_00[0x14];
-    Vector3 m_14;
-};
 struct Mdl40 {
     u8 m_00[0x1C];
     short m_1C; // its points' shift
@@ -2762,7 +2656,7 @@ struct Seq40 {
 struct Bike40 {
     u8 m_00[0x2C];
     struct Mode40 *m_2C;
-    Obj40 *m_30;
+    MotoBase *m_30;
     u8 m_34[0x154];
     s8 m_188; // a crash to start
     s8 m_189; // the crash's state
@@ -2827,7 +2721,7 @@ int func_800627D8(Ply40 *p);
 int func_800627E4(Ply40 *p);
 extern int D_800C7570;
 void CrashBodyStep(void *o, int a);
-void CrashBodyMatrix(void *v, Shp40 *s);
+void CrashBodyMatrix(void *v, MATRIX *m);
 void func_80062098(Bike40 *p, int dt);
 }
 
@@ -3225,19 +3119,19 @@ void func_80062098(Bike40 *p, int dt) {
     if (p->m_189) {
         CrashBodyStep(p->m_190, dt);
         CrashBodyMatrix(p->m_190, p->m_30->m_34);
-        VecCopyL40(&p->m_30->m_78, &p->m_30->m_64);
+        VecCopyL40(&p->m_30->m_lastPos, &p->m_30->m_pos);
         {
-            Obj40 *o = p->m_30;
+            MotoBase *o = p->m_30;
 
-            Shp40 *s = o->m_34;
-            int tx = s->m_14.vx;
-            int ty = s->m_14.vy;
-            int tz = s->m_14.vz;
+            MATRIX *s = o->m_34;
+            int tx = s->t[0];
+            int ty = s->t[1];
+            int tz = s->t[2];
 
             t.vx = tx;
             t.vy = ty;
             t.vz = tz;
-            VecCopyL40(&o->m_64, &t);
+            VecCopyL40(&o->m_pos, &t);
         }
         if (!p->m_360 || p->m_189 == -1 || p->m_2FD) {
             s8 *q = p->m_2F8;
@@ -3307,7 +3201,7 @@ void func_800623DC(Ply40 *p) {
 // The bike back on the track: at its start in the race's state 5, else on
 // the camera's track at its point, turned along it
 void func_80062440(Ply40 *b) {
-    Obj40 *m;
+    MotoBase *m;
     int ok;
 
     b->m_318 = 0;
@@ -3315,22 +3209,22 @@ void func_80062440(Ply40 *b) {
     b->m_322 = b->m_323;
     CrashBodyEnd(b->m_190);
     m = b->m_30;
-    if (*(s8 *)&m->m_59) {
+    if (m->m_59) {
         CModuleMr3 *g = gRace;
 
         ok = 0;
         if (g->m_race->m_10->m_state == 5) {
-            VecCopyL40(&m->m_64, &b->m_548);
-            *(Rot40 *)b->m_30->m_70 = b->m_554;
+            VecCopyL40(&m->m_pos, &b->m_548);
+            *(Rot40 *)&b->m_30->m_rx = b->m_554;
             if (!b->m_540) {
-                m->m_52A = 0;
+                ((CobjetMotoHumain *)m)->m_52A = 0;
             }
         } else if (g) {
             Track *c = g->m_3EC;
 
             if (c && TrackHasGates(c) && c->m_listCount) {
-                int k = m->m_1F8;
-                int sg = m->m_1F4;
+                int k = m->m_1B4.m_pt1;
+                int sg = m->m_1B4.m_sec1;
 
                 if (!k && sg == 1) {
                     k = 1;
@@ -3340,7 +3234,7 @@ void func_80062440(Ply40 *b) {
                     Vector3 v, d, q, t, t2, r;
 
                     v = e->m_gates[k].m_pos;
-                    VecCopyL40(&b->m_30->m_64, &v);
+                    VecCopyL40(&b->m_30->m_pos, &v);
                     ok = 1;
                     if (k > 0) {
                         q = e->m_gates[k - 1].m_pos;
@@ -3361,7 +3255,7 @@ void func_80062440(Ply40 *b) {
                         VecMulToK(&r, b->m_44 * 3, &q);
                         VecDivToV(pt, &r, 2);
                         VecCopyL40(&q, &t);
-                        VecAdd(&b->m_30->m_64, &q);
+                        VecAdd(&b->m_30->m_pos, &q);
                     }
                     {
                         int a = gAcosTable[(d.vz + 0x1000) >> 1];
@@ -3369,9 +3263,9 @@ void func_80062440(Ply40 *b) {
                         if (d.vx < 0) {
                             a = -a;
                         }
-                        b->m_30->m_70[0] = 0;
-                        b->m_30->m_70[1] = a;
-                        b->m_30->m_70[2] = 0;
+                        b->m_30->m_rx = 0;
+                        b->m_30->m_ry = a;
+                        b->m_30->m_rz = 0;
                     }
                 }
             }
@@ -3426,7 +3320,7 @@ void VecAddToV(Vector3 *d, Vector3 *a,
                Vector3 *b) __asm__("VecAddTo"); // void, as the original was built
 // Codegen: bike.h's VecPerpY declared void, as the original was built
 void VecPerpYV(Vector3 *out, Vector3 *in) __asm__("VecPerpY");
-void func_80062828(Bike40 *b, Vector3 *p, Vector3 *q, Obj40 *o);
+void func_80062828(Bike40 *b, Vector3 *p, Vector3 *q, MotoBase *o);
 }
 
 /* Two bikes' models hitting: their speeds along the line between them traded (o, the other
@@ -3434,7 +3328,7 @@ void func_80062828(Bike40 *b, Vector3 *p, Vector3 *q, Obj40 *o);
  * are the original's mix: VecCopyL40 where its loads go to $v0-$a3, plain assignments (block
  * moves through $t2-$t5) for the others. hit's 0 is set after the first cross product, and f's
  * address is taken into pf after the first dot product, so it's in $s1 before the call. */
-void func_80062828(Bike40 *b, Vector3 *p, Vector3 *q, Obj40 *o) {
+void func_80062828(Bike40 *b, Vector3 *p, Vector3 *q, MotoBase *o) {
     Vector3 u;  // 0x10
     Vector3 c;  // 0x20
     Vector3 d;  // 0x30
@@ -3444,7 +3338,7 @@ void func_80062828(Bike40 *b, Vector3 *p, Vector3 *q, Obj40 *o) {
     Vector3 e;  // 0x70
     Vector3 g;  // 0x80
     Vector3 g2; // 0x90
-    Obj40 *m;
+    MotoBase *m;
     int hit;
     int hit2;
     int s;
@@ -3515,7 +3409,7 @@ void func_80062828(Bike40 *b, Vector3 *p, Vector3 *q, Obj40 *o) {
         t = 0x2000;
     }
     if (o) {
-        VecSubToV(&e, &m->m_64, &o->m_64);
+        VecSubToV(&e, &m->m_pos, &o->m_pos);
         VecNormalize(&e);
         VecAdd(&a, &e);
         VecSub(&h, &e);
@@ -3526,7 +3420,7 @@ void func_80062828(Bike40 *b, Vector3 *p, Vector3 *q, Obj40 *o) {
     VecMulFix(&g2, t);
     VecAdd(&a, &e);
     VecAdd(&h, &g2);
-    if (*(s8 *)&m->m_59 == 0) {
+    if (m->m_59 == 0) {
         func_80067230((MotoAi *)m, &a, hit);
     } else {
         MotoSetHitVelocity((CobjetMotoHumain *)m, &a, hit);
@@ -3549,10 +3443,10 @@ int func_80062CF4(Ply40 *a, Ply40 *b, Track *t, int w) {
     int len;
     int d;
     int r = 0;
-    Obj40 *ob = b->m_30;
+    MotoBase *ob = b->m_30;
 
-    func_8006348C((MotoBase *)a->m_30, &sa, &pa);
-    func_8006348C((MotoBase *)ob, &sb, &pb);
+    func_8006348C(a->m_30, &sa, &pa);
+    func_8006348C(ob, &sb, &pb);
     len = t->m_lists[sa].m_count;
     d = (pa - w / 2 + len) % len;
     if (sa == sb && pb >= d) {
