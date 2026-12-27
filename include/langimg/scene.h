@@ -158,7 +158,7 @@ struct SceneLayer {
         short m_fadeH[2]; // [1]: its whole part
     };
     int m_blend;    // 0x5C: & 3 the tiles' blending, & 4 semi-transparent
-    int m_tiles[4]; // 0x60: the tiles' images (where in VRAM, chunk_61c's Tile61)
+    int m_tiles[4]; // 0x60: the tiles' images (where in VRAM, a VrmTexture, chunk_61c)
 };
 
 // A player's context for its keys' handlers (Scene::m_players)

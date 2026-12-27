@@ -1549,13 +1549,6 @@ AnimDraw gAnimDrawByKind[2] = {&Anim::DrawKind0, &Anim::DrawKind1};
  * (docs/matching/issue-64-langimg-chunk63.md). */
 
 extern "C" {
-// The environment map's texture (chunk_54c's Tex54b) and the light's colours
-struct Tex63 {
-    u8 m_00[2];
-    u16 m_02;
-    u8 m_04[2];
-    u16 m_06;
-};
 extern int D_800CBCB8;
 extern int D_800CBCBC;
 extern int D_800CBCC0;
@@ -2145,10 +2138,10 @@ void AnimDrawKind1Lit(Anim *a, MATRIX *m0) {
     *(int *)0x1F8003F4 = a->m_color | 0x2C000000;
     *(int *)0x1F8003F8 = ((a->m_color & 0xFEFEFE) >> 1) | 0x26000000;
     *(int *)0x1F8003FC = ((a->m_color & 0xFEFEFE) >> 1) | 0x2E000000;
-    *(short *)0x1F8003EE = ((Tex63 *)gEnvMapTexture)->m_06 + 0x20;
+    *(short *)0x1F8003EE = gEnvMapTexture->m_tpage + 0x20;
     // Read here, after the 0x3EE store (the pointer may alias it) and before the others, as the
     // original's (group D45)
-    u16 e2 = ((Tex63 *)gEnvMapTexture)->m_02;
+    u16 e2 = gEnvMapTexture->m_clut;
     *(short *)0x1F8003E8 = D_800CBCCC;
     // Before the 0x3DC and 0x3E0 stores: the four then come out in the original's order
     *(short *)0x1F8003EA = D_800CBCD0;

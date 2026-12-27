@@ -353,7 +353,7 @@ void CockpitDraw(Cockpit *v, RaceEntry *r, Camera *e) {
         // above the pointer to member's stores, and a symbol other than the sprite's alias keeps
         // its own lui $at (through the alias it is a %lo off the sprite's address)
         ((EnvMap *)&gEnvMapIndex)->m_index = 0x9E;
-        gEnvMapTexture = gVrmTable[158];
+        gEnvMapTexture = (VrmTexture *)gVrmTable[158];
         sp->m_model = &r1;
         EnvMapSetMatrix(sp);
         v->m_model.m_model->m_1E >>= 2;

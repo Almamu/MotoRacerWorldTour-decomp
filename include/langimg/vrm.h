@@ -20,6 +20,18 @@ struct VrmChunk {
     int m_hash;   // its name's hash
 };
 
+// A texture, a BLKS chunk's descriptor (docs/formats/vrm.md; gVrmTable's entries): laid out as a
+// POLY_FT4's texture fields, the corners' u and v, the CLUT and the page (more follows: its
+// palettes). A model's faces keep the same 12 bytes (mesh.h's, at their 0xC)
+struct VrmTexture {
+    u8 m_u0, m_v0;
+    u16 m_clut;
+    u8 m_u1, m_v1;
+    u16 m_tpage;
+    u8 m_u2, m_v2;
+    u8 m_u3, m_v3;
+};
+
 #define VRM_TAG_BLKS 0x534B4C42 // a texture
 #define VRM_TAG_LPAL 0x4C41504C // relocated by VrmLoad (no bank has one)
 

@@ -8,6 +8,7 @@
 #include "langimg/timer.h"
 #include "langimg/scene.h"
 #include "langimg/anim.h"
+#include "langimg/vrm.h"
 
 /* What follows the static initializer that ends chunk_61b's file: the layers (called from the
  * scene's code), a rectangle and the copies the poses use (the old chunk_61b's tail;
@@ -54,14 +55,6 @@ void SceneLayerFadeTo(SceneLayer *z, int *a, int *b, int *c, int *d) {
     z->m_from[2].w = z->m_colours[2].w;
     z->m_from[3].w = z->m_colours[3].w;
 }
-
-// A tile's image: its first texel, palette, last texel and page
-struct Tile61 {
-    u8 m_00, m_01;
-    u16 m_02; // the palette
-    u8 m_04, m_05;
-    u16 m_06; // the texture page
-};
 
 // ui.h's ADD_PRIM: packet p linked in at ordering table entry ot
 #define ADD_PRIM61(ot, p) \
@@ -134,13 +127,13 @@ void SceneLayerDraw(SceneLayer *z) {
             break;
         }
         for (i = 0; i < 4; i++) {
-            Tile61 *t = ((Tile61 **)z->m_tiles)[i];
+            VrmTexture *t = ((VrmTexture **)z->m_tiles)[i];
             u32 wh;
 
             y = 0;
             ox = (i % 2) << 6;
             oy = (i / 2) << 6;
-            w = t->m_04 - t->m_00 + 1;
+            w = t->m_u1 - t->m_u0 + 1;
             wh = (w & 0xFFFF) | (w << 16);
             do {
                 for (x = 0; x < 10; x += 2) {
@@ -161,20 +154,20 @@ void SceneLayerDraw(SceneLayer *z) {
 
                         p[1] = b2 | c | z->m_tint[0];
                     }
-                    p[3] = *(u16 *)&t->m_00 | (t->m_02 << 16);
+                    p[3] = *(u16 *)&t->m_u0 | (t->m_clut << 16);
                     p[4] = wh;
                     p[2] = (px & 0xFFFF) | (py << 16);
                     ADD_PRIM61(gOt + OtZ61(1), gPacketNext);
                     gPacketNext += 0x14;
                 }
             } while ((y += 2) < 6);
-            t->m_06 &= ~0x60;
-            t->m_06 |= (*(u16 *)&z->m_blend & 3) << 5;
+            t->m_tpage &= ~0x60;
+            t->m_tpage |= (*(u16 *)&z->m_blend & 3) << 5;
             {
                 u32 *p = (u32 *)gPacketNext;
 
                 p[0] = 0x01000000;
-                p[1] = (t->m_06 & 0x1FF) | 0xE1000200;
+                p[1] = (t->m_tpage & 0x1FF) | 0xE1000200;
                 ADD_PRIM61(gOt + OtZ61(1), gPacketNext);
                 gPacketNext += 8;
             }
