@@ -50,7 +50,7 @@ the first field, and a second pointer to `h` did not change it.
 
 | Function | State | Notes |
 |---|---|---|
-| `ParticlesDraw` | parked | the particles drawn as sprites: registers (81 aligned, group D73) |
+| `ParticlesDraw` | matches | the particles drawn as sprites (group D103: pins, `do`s and reused variables for the registers, one empty asm for `n`'s life) |
 | `ParticlesDrawStreaks` | matches | the particles drawn as lines from their last position (group 1ak: written as its twin, the rotation and translation as one asm per instruction) |
 | `ParticlesDrawLines` | matches | the frame's queued lines drawn the same way (group 1ak, as `ParticlesDrawStreaks`) |
 | `func_800200E4` to `SkidMarksFreeNode` | match | a node's links, a slot's first, the pool reset and given memory, a slot emptied, a node taken out |
@@ -1330,3 +1330,26 @@ two swap `$s3`/`$s4` (18-20 aligned). `i = 100` moved trades lives with
 other place between 178 and 179 was found. Also tried: `n` and `last`
 in one statement, `n` after `spr` or `last` (18-21), and `n = 0` in a
 `do` (66).
+
+## Group D103: `ParticlesDraw` matches
+
+The last difference, `n = 0`'s spill store, came down to integer live
+lengths (`tools/regprio.py`). With the store after the CTC2s, `n` has 6
+references over 153 insns, priority `2*6/153` (784), and must stay below
+`i`'s `2*7/L` and `e`'s 791 above `i`, so `i`'s life must be at most 178
+(or `n`'s at least 155 with `i` at 180).
+
+- **`i` at 178 can't be had.** sched1 puts the gCamera load right before
+  the matrix address with one filler (the load's delay) between them, and
+  of `i = 100` and `e = ps->m_items` the one later in the source is the
+  filler, the other goes before the load: `i` 179 and `e` 177, or `i` 177
+  and `e` 179 (which swaps them). After the rotation asm `i` is 167 and
+  passes `e`. `i` as an up-counter (`i < 100`, `i != 100`) isn't
+  reversed: 314 instructions.
+- **`i = 100` after the `if`** (179, 782): the first insn of the block,
+  which reorg still moves into the branch's delay slot, as the original.
+- **One empty asm after the loop**, before `gPacketNext = p`
+  (`DELAY_SLOT_BARRIER()`, no code): `n` is live there, its life is 154
+  (779, below `i`'s 782). Between the two stores it reads 17 off
+  (the barrier splits the reload from its `sh`). With `i` before the
+  `if`, two barriers (`n` 155) match as well; one is enough here.
