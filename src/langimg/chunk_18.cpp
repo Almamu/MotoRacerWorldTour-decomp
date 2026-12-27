@@ -307,23 +307,30 @@ static inline Vector3 *ApplyR18(Vector3 *out, MATRIX *m, Vector3 *v) {
     return out;
 }
 
+// The shape's spin as a rotation into r. Group D74: as an inline, &r is built again at the call
+// (written in the case, CSE keeps it in a saved register for the inline's uses as well).
+static inline void Rot0_18(MATRIX *r, Shape18 *o) {
+    MatRotationSV_18(r, &o->m_08);
+}
+
 // The shape turned by its spin about its centre (func_80035904's case 0), r, d and rc the
 // case's. Group D53: as an inline, &r and &rc are built again at each call and c and r.t kept in
 // saved registers, as the original's (written in the case, CSE gives &r's uses one pseudo); r, d
 // and rc passed in keep the original's frame and slots (as the inline's own, the frame is 8
-// bytes smaller), n the inline's own.
-static inline void Turn0_18(Shape18 *o, MATRIX *r, Vector3 *d, Vector3 *rc) {
+// bytes smaller), n the inline's own. Group D74: the spin's rotation called first, from the
+// case, and d's address passed again as dv (set in the case after that call, so it doesn't
+// cross it): d's address in a saved register for the VecSubTo, as the original's.
+static inline void Turn0_18(Shape18 *o, MATRIX *r, Vector3 *d, Vector3 *rc, Vector3 *dv) {
     MATRIX n;
     Vector3 *c;
     Vector3 *t;
 
-    MatRotationSV_18(r, &o->m_08);
     c = &o->m_44;
     r->t[0] = r->t[1] = r->t[2] = 0;
     VecRotate(r, c, rc);
     t = (Vector3 *)r->t;
     VecAdd(rc, t);
-    VecSubTo(d, c, rc);
+    VecSubTo(dv, c, rc);
     VecCopyL18(t, d);
     MatMul(r, &o->m_60, &n);
     VecRotateGte((Vector3 *)o->m_60.t, (Vector3 *)n.t);
@@ -382,6 +389,29 @@ static inline void Kick18(Shape18 *o, Quaternion *q, MATRIX *m) {
     o->m_08.vz = o->m_08.vz >> 2;
 }
 
+// The pivot's two halves (the default case's): r.t = c - (r c), returning &r.t; then the shape
+// turned by r. Group D74: called in two blocks of the case, so d and n share a slot, with d's
+// address passed again as dv and r.t's kept from the first to the second (both in saved
+// registers, as the original's; through the PIVOT18 macro neither is).
+static inline Vector3 *PivA18(MATRIX *r, Vector3 *c, Vector3 *d, Vector3 *rc, Vector3 *dv) {
+    Vector3 *t;
+
+    r->t[0] = r->t[1] = r->t[2] = 0;
+    VecRotate(r, c, rc);
+    t = (Vector3 *)r->t;
+    VecAdd(rc, t);
+    VecSubTo(dv, c, rc);
+    VecCopyL18(t, d);
+    return t;
+}
+
+static inline void PivB18(Shape18 *o, MATRIX *r, MATRIX *n, Vector3 *t) {
+    MatMul(r, &o->m_60, n);
+    VecRotateGte((Vector3 *)o->m_60.t, (Vector3 *)n->t);
+    VecAdd((Vector3 *)n->t, t);
+    o->m_60 = *n;
+}
+
 // One frame of the shape's flight against the ground its points touch
 // Group X2: the kick's matrix and the friction vector passed through block-local pointers (131 ->
 // 123 aligned).
@@ -392,6 +422,10 @@ static inline void Kick18(Shape18 *o, Quaternion *q, MATRIX *m) {
 // Group D53 (115 -> 111 aligned, 914 instructions): case 0 through Turn0_18: its &r, &rc, c and
 // r.t as the original's. Left there: &d is folded into VecSubTo's argument (the original keeps it
 // in $s0).
+// Group D74 (111 -> 72 aligned, 914 instructions): case 0's &d in $s0 (Rot0_18, dv); the default
+// case's pivot through PivA18/PivB18; the product k * 2500 kept in k; the tail's four vector
+// addresses through pointers set at its top and the translation's copies through &o->m_60 (all
+// in saved registers, as the original's). Left: cases 1 and 2.
 void func_80035904(Shape18 *o) {
     Pt18 *pts[20];
     Vector3 nrm;
@@ -453,7 +487,12 @@ void func_80035904(Shape18 *o) {
         Vector3 d;
         Vector3 rc;
 
-        Turn0_18(o, &r, &d, &rc);
+        Vector3 *dv;
+
+        // dv set after the rotation's call: it takes $s0 ahead of c
+        Rot0_18(&r, o);
+        dv = &d;
+        Turn0_18(o, &r, &d, &rc, dv);
     }
         sp = &o->m_50;
         break;
@@ -571,7 +610,8 @@ void func_80035904(Shape18 *o) {
         VecShr(&f, 12);
         VecSub(sp, &f);
         k = 2500;
-        k = (int)((u32)VecLength(&f) >> 12) * k / 25;
+        k = (int)((u32)VecLength(&f) >> 12) * k;
+        k /= 25;
         if (k > 2500) {
             k = 2500;
         }
@@ -590,10 +630,21 @@ void func_80035904(Shape18 *o) {
             } while (0);
             {
                 MATRIX r;
+                Vector3 *t;
 
-                MatRotationSV_18(&r, &o->m_08);
-                r.t[0] = r.t[1] = r.t[2] = 0;
-                PIVOT18(o, r, &c);
+                Rot0_18(&r, o);
+                {
+                    Vector3 d, rc;
+
+                    Vector3 *dw = &d;
+
+                    t = PivA18(&r, &c, &d, &rc, dw);
+                }
+                {
+                    MATRIX n;
+
+                    PivB18(o, &r, &n, t);
+                }
             }
         }
         break;
@@ -601,13 +652,21 @@ void func_80035904(Shape18 *o) {
     }
     {
         Vector3 pos, d, c, b, a;
+        // set first, each keeps a saved register of its own (pa $s2 to pd $s3, as the original's)
+        MATRIX *m = &o->m_60;
+        Vector3 *pd = &d;
+        Vector3 *pc = &c;
+        Vector3 *pb = &b;
+        Vector3 *pa = &a;
 
-        VecCopyL18(&pos, (Vector3 *)o->m_60.t);
-        VecMulTo(&a, sp, 0x66);
-        VecShrTo(&b, &a, 12);
-        VecMulTo(&c, &b, dt);
-        VecShrTo(&d, &c, 12);
-        VecAdd(&pos, &d);
+        pos.vx = m->t[0];
+        pos.vy = m->t[1];
+        pos.vz = m->t[2];
+        VecMulTo(pa, sp, 0x66);
+        VecShrTo(pb, pa, 12);
+        VecMulTo(pc, pb, dt);
+        VecShrTo(pd, pc, 12);
+        VecAdd(&pos, pd);
         if (n != 0 && o->m_06 != n) {
             o->m_C3 = 1;
         } else {
@@ -618,7 +677,9 @@ void func_80035904(Shape18 *o) {
         }
         o->m_06 = n;
         o->m_50.vy -= dt * 0x4C8 >> 12;
-        VecCopyL18((Vector3 *)o->m_60.t, &pos);
+        m->t[0] = pos.vx;
+        m->t[1] = pos.vy;
+        m->t[2] = pos.vz;
         VecSubTo(&d, &o->m_38, &pos);
         if ((u32)VecLength(&d) < 1000) {
             o->m_07 = 1;

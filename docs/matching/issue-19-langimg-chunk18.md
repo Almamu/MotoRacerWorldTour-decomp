@@ -633,3 +633,41 @@ place (just before `VecRotate`, 9 long) two references give 2222, under
   original's, 109 aligned. Not kept: 915 built for 914, and the copy's
   second and third loads go through `$s0` (`lw $v1, 0x4($s0)`) where the
   original's are all `sp`-relative (the first one CSE folds).
+
+## Group D74: `func_80035904` (111 to 72 aligned)
+
+Still parked, 914 built for 914.
+
+- **Case 0's `&d` in `$s0`.** D70's `dv`/`c` swap came from where `dv`
+  was set: passed to `Turn0_18` (or set through a `Vector3 **`), its
+  value is the inline's argument copy, set before the body and so before
+  `MatRotationSV_18`'s call (reorg puts it in that call's delay slot);
+  15 long, under `c`. `KEEP_LIVE` on it: on `*pdv` it puts `dv` in
+  memory (917-920 built); on a by-value `dv` two of them give the
+  original's registers (107) but the set stays before the call. With the
+  rotation called from the case through a one-call inline (`Rot0_18(&r,
+  o)`, so `&r` is still built fresh; written plainly, CSE keeps `&r` in
+  `$s1`: 116) and `dv = &d` after it, the set is the original's and `dv`
+  ahead of `c` with no `KEEP_LIVE`: case 0 matches (105). `dv` can be the
+  case's own. A `DELAY_SLOT_BARRIER` after the call doesn't help (the set
+  is already above it in the RTL).
+- **The default case's pivot** as two inlines in two blocks: `PivA18(&r,
+  &c, &d, &rc, dw)` (zeroing r.t, `VecRotate`, `VecAdd`, `VecSubTo(dw,
+  ...)`, the copy, returning `t = r->t`) and `PivB18(o, &r, &n, t)`, after
+  `Rot0_18`. `d` and `n` share 0xC0 as the original's, `dw` in `$s1` and
+  `t` in `$s2`; alone it moves `o` from `$s4` to `$s3` (215), since our
+  tail used fewer saved registers.
+- **The tail.** The original keeps `&a`, `&b`, `&c`, `&d` in `$s2`, `$s0`,
+  `$s1`, `$s3` from the block's top, and `&o->m_60` in `$s5` (the
+  translation read and written as `0x14($s5)`..). Pointers `pd`, `pc`, `pb`,
+  `pa` declared in that order at the top (90 in `a`..`d` order, 82 in
+  this one), `MATRIX *m = &o->m_60` with the copies as field accesses
+  through `m` (75; with `VecCopyL18` or a struct copy through `m`:
+  241-355), and `k = len * k; k /= 25;` (the product in `k`'s `$s0`, 72).
+- Left: cases 1 and 2 (each one instruction off around `Kick18`'s angle
+  add, where the original reads `o->m_08.vx`/`.vy` before the angles'
+  copy). Case 2's pivot through `PivA18`/`PivB18` with `pr` (75, 19 runs
+  out of place from 24): the original builds `&pts[0]->m_10` again at
+  each use and keeps `rc` (0x130) in `$s0`, `dv` (0x120) in `$s1`; the
+  inline's `c` parameter is kept in a register instead. Case 1 the same
+  way: 82.
