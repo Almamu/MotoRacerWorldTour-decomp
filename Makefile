@@ -423,6 +423,12 @@ ASFLAGS     := -EL -march=r3000 -mtune=r3000 -mabi=32 -no-pad-sections -O1 -G0 -
 # start an output section such as .bss on a 16-byte boundary, which moves
 # everything in it.
 ALIGN4      = $(OBJCOPY) $(foreach s,.text .data .sdata .sbss .bss .rodata,--set-section-alignment $(s)=4)
+# The compiled C and C++: the same, but .sbss keeps the alignment its .align
+# gave it: 8 where it has an uninitialized global of 8 bytes or more, which
+# ASPSX aligned to 8 (maspsx_plus.py). Not .bss: one 8-aligned object would
+# start ld's .bss on 8, and the original's starts at 0x800CC4CC
+# (docs/data_map.md, ".bss").
+ALIGN_CC    = $(OBJCOPY) $(foreach s,.text .data .sdata .bss .rodata,--set-section-alignment $(s)=4)
 
 #### Files ####
 
@@ -760,14 +766,14 @@ $(BUILD)/$(1)/%.o: %.cpp $(call gcc_dir,$($(1)_GCC))/cc1 $(FLAGS_STAMP)
 	@mkdir -p $$(dir $$@)
 	$$(call gcc_dir,$$(OBJ_GCC))/cpp $(CPPFLAGS) $$(call gcc_minor,$$(OBJ_GCC)) -MD $$(@:.o=.d) -lang-c++ -D__cplusplus -D__GNUG__=2 -D_LANGUAGE_C_PLUS_PLUS $$< | $$(call gcc_dir,$$(OBJ_GCC))/cc1plus $(CC1FLAGS) -G$$(OBJ_G) $(CXXFLAGS) $$(OBJ_CFLAGS) | $(MASPSX) $$(OBJ_MASPSXFLAGS) $$($(1)_MASPSXFLAGS) -G$$(OBJ_G) | $(AS) $(ASFLAGS) $$(call AS_MD,$$@) -o $$@
 	@$$(call as_deps,$$@)
-	$(ALIGN4) $$(OBJ_REMOVE) $$@
+	$(ALIGN_CC) $$(OBJ_REMOVE) $$@
 	@sed -i 's|^[^:]*:|$$@:|' $$(@:.o=.d)
 
 $(BUILD)/$(1)/%.o: %.c $(call gcc_dir,$($(1)_GCC))/cc1 $(FLAGS_STAMP)
 	@mkdir -p $$(dir $$@)
 	$$(call gcc_dir,$$(OBJ_GCC))/cpp $(CPPFLAGS) $$(OBJ_CPPFLAGS) $$(call gcc_minor,$$(OBJ_GCC)) -MD $$(@:.o=.d) $$< | $$(call gcc_dir,$$(OBJ_GCC))/cc1 $(CC1FLAGS) -G$$(OBJ_G) $$(OBJ_CFLAGS) | $(MASPSX) $$(OBJ_MASPSXFLAGS) $$($(1)_MASPSXFLAGS) -G$$(OBJ_G) | $(AS) $(ASFLAGS) $$(call AS_MD,$$@) -o $$@
 	@$$(call as_deps,$$@)
-	$(ALIGN4) $$@
+	$(ALIGN_CC) $$@
 	@sed -i 's|^[^:]*:|$$@:|' $$(@:.o=.d)
 endef
 $(foreach t,$(TARGETS),$(eval $(call target_rules,$(t))))

@@ -70,7 +70,6 @@ extern ParticleDef gParticleDefs[]; // the particles' kinds
 // Random 4.12 fractions (made by RandomFractionsInit, its users' first), and
 // the next taken (gRandomFractionsRefs first: chunk_07c's .sbss)
 extern int gRandomFractionsRefs;
-extern int D_800CA964; // after it in chunk_07c's .sbss; nothing reads it
 extern short gRandomFractions[256];
 extern u16 gRandomFractionNext;
 void RandomFractionsInit(void);

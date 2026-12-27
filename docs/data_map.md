@@ -341,7 +341,26 @@ is the layout's: a header that declares them in another order (anim.h had
 `gPoseDefaultPosition` before its users count) is put in the original's.
 A small one stays small data for `$gp` within the chunk's `--small-externs`.
 A label nothing reads (splat sizes the one before it to cover it) is a
-variable of its own (`D_800CB87C`).
+variable of its own (`D_800CB87C`), unless it's the 4 bytes before an
+object of 8 bytes or more on an 8-byte boundary: alignment (below).
+
+**Alignment: 8 bytes or more on 8.** ASPSX aligned an uninitialized global
+(a common or `.lcomm`) of 8 bytes or more to 8 (maspsx writes `.align 3`
+before such an `.lcomm`), and the original shows it wherever a 4-byte word
+nothing reads sits before one: after the users counts (`gFrustumRefs`, then
+`gFrustum` on 8; `gRandomFractionsRefs`, `gMenuDataRefs`, `gTimerRefs`, the
+game state's `D_800D4790`), after `gRumbleOn` and `gRumbleStep` in the
+rumble's `.bss`, at the end of chunk_06's `.sbss` (chunk_07c's starts on 8);
+and every 8-byte-or-larger object of the memory card's `.bss` is on 8 with no
+gap needed. So maspsx_plus.py writes `.align 3` before a definition of 8
+bytes or more that it moves to `.sbss` or `.bss`, and the compiled objects'
+`.sbss` keep the alignment that gives (the Makefile's `ALIGN_CC`; every
+other section is set to 4). `.bss` can't: an input section aligned to 8
+would start ld's whole `.bss` on 8, and the original's starts at
+0x800CC4CC. Its objects keep 4, so an `.align 3` there counts from the
+object's start (each game object's `.bss` starts on 8 in the original), and
+a word that only pads the end of one (the CD audio library's `D_800CC694`)
+stays a placeholder.
 
 Converted: chunk_41 (0x800CB428-0x800CB478, 20 words chunk_41-43 read,
 declared in race.h), chunk_49b (the animation clocks, 0x800CB870-0x800CB88C),
@@ -409,11 +428,10 @@ words nothing reads keep placeholders), chunk_07c (`gParticles`,
 two inner names `SECOND_NAME`s), chunk_65 (the CD volume,
 0x800D2ED0-0x800D4788, file statics, its root record
 `gCdVolume + 0x9C`). And `.sbss`: chunk_06 (0x800CA7D0-0x800CA960:
-`gFrustumRefs`, `gFrustum`, a word nothing reads on each side of it;
-`gFrustumFar`, `D_800CA940`, `D_800CA948` and `D_800CA94C`, which other
-chunks read, are four of its words, `SECOND_NAME`s), chunk_07c
-(0x800CA960-0x800CAB68: `gRandomFractionsRefs`, a word nothing reads,
-`gRandomFractions`).
+`gFrustumRefs`, `gFrustum` on 8; `gFrustumFar`, `D_800CA940`, `D_800CA948`
+and `D_800CA94C`, which other chunks read, are four of its words,
+`SECOND_NAME`s), chunk_07c (0x800CA960-0x800CAB68: `gRandomFractionsRefs`,
+`gRandomFractions` on 8).
 
 Not yet, and why:
 

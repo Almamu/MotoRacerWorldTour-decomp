@@ -65,7 +65,8 @@ Takes maspsx's arguments, and these:
   in .bss; and in .bss too over SBSS_MAX bytes: the original's .sbss holds
   every uninitialized global up to 0x420 bytes, its .bss the two larger
   ones, gParticles (0x4B10) and gSndWorld (0x1D00), each defined by the
-  file whose .sbss has its users count (docs/data_map.md, ".bss").
+  file whose .sbss has its users count (docs/data_map.md, ".bss"). One of
+  8 bytes or more is aligned to 8 (`.align 3`), as ASPSX aligned them.
 
 - --gp-bias=N: every %gp_rel(sym) maspsx writes becomes %gp_rel(sym+N).
   psylink set $gp to the start of the small data; ld's default script
@@ -169,6 +170,8 @@ def space_to_sbss(text, bss=".sbss"):
                 while out and re.match(r"^\s*\.align\b", out[-1]):
                     aligns.insert(0, out.pop())
                 size = sum(int(b.split()[1]) for b in body)
+                if size >= 8 and not any(int(a.split()[1]) >= 3 for a in aligns):
+                    aligns = ["\t.align\t3"]  # ASPSX's: 8 bytes or more, aligned to 8
                 out += ["\t.section\t" + (".bss" if size > SBSS_MAX else bss)] + aligns + lines[i:j] + ["\t" + section]
                 i = j
                 continue

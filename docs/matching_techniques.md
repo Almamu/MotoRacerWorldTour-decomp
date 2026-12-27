@@ -10029,7 +10029,9 @@ as done).
   a file static over 8 bytes (`.lcomm`: chunk_65's CD volume) and the two
   globals over 0x1000 bytes (maspsx_plus.py's `SBSS_MAX`: `gParticles`,
   `gSndWorld`). A name the code reads for a word inside one is a
-  `SECOND_NAME` (chunk_06's `gFrustumFar`, `gFrustum + 0x15C`).
+  `SECOND_NAME` (chunk_06's `gFrustumFar`, `gFrustum + 0x15C`). One of 8
+  bytes or more is aligned to 8, as ASPSX did, so a word nothing reads
+  before it is padding, not a variable (chunk_06's after `gFrustumRefs`).
   docs/data_map.md, ".bss".
 
 ## NON_MATCHING
