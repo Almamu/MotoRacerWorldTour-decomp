@@ -374,7 +374,7 @@ before such an `.lcomm`), and the original shows it wherever a 4-byte word
 nothing reads sits before one: after the users counts (`gFrustumRefs`, then
 `gFrustum` on 8; `gRandomFractionsRefs`, `gMenuDataRefs`, `gTimerRefs`, the
 game state's `D_800D4790`), after `gRumbleOn` and `gRumbleStep` in the
-rumble's `.bss`, at the end of chunk_06's `.sbss` (chunk_07c's starts on 8);
+rumble's `.bss`, at the end of chunk_06's `.sbss` (chunk_07's starts on 8);
 and every 8-byte-or-larger object of the memory card's `.bss` is on 8 with no
 gap needed. So maspsx_plus.py writes `.align 3` before a definition of 8
 bytes or more that it moves to `.sbss` or `.bss`, and the compiled objects'
@@ -521,7 +521,7 @@ words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
   0x2A0, `gFrustum` 0x184), so a limit between 0x420 and 0x1D00 bytes
   fits; maspsx_plus.py has one (`SBSS_MAX`, 0x1000). `gSndWorld`'s users
   count is chunk_46's `.sbss` (its constructor's), `gParticles`' is the
-  particles' file's (chunk_07c, below), so each is defined there.
+  particles' file's (chunk_07, below), so each is defined there.
 
 **The users counts** (`gFrustumRefs`, `gSndWorldUsers`, `gBikeSoundsUsers`,
 `gHudUsers`, `gMenuDataRefs`, ...) are what GCC 2's `-fconserve-space`
@@ -539,18 +539,18 @@ when the definitions are in the file that had them first.
 **A file's end owns them.** GCC writes them at the end of the file, after
 its static initializer, so the chunk holding the end of the original file
 defines them: chunk_06's frustum file ends with `FrustumStaticInit`, the
-particles' and skid marks' file (from chunk_06's `ParticlesReset` through
-chunk_07 and 07b) with chunk_07c's `RandomFractionsInit`.
+particles' and skid marks' file (chunk_07: from the old chunk_06's `ParticlesReset`
+through the old chunk_07 and 07b) with the old chunk_07c's `RandomFractionsInit`.
 
 Converted (`.bss`): chunk_01b (0x800CC4CC-0x800CC698, file statics; the
-words nothing reads keep placeholders), chunk_07c (`gParticles`,
+words nothing reads keep placeholders), chunk_07 (`gParticles`,
 0x800CC698-0x800D11A8), chunk_46 (`gSndWorld`, 0x800D11D0-0x800D2ED0, its
 two inner names `SECOND_NAME`s), chunk_65 (the CD volume,
 0x800D2ED0-0x800D4788, file statics, its root record
 `gCdVolume + 0x9C`). And `.sbss`: chunk_06 (0x800CA7D0-0x800CA960:
 `gFrustumRefs`, `gFrustum` on 8; `gFrustumFar`, `D_800CA940`, `D_800CA948`
 and `D_800CA94C`, which other chunks read, are four of its words,
-`SECOND_NAME`s), chunk_07c (0x800CA960-0x800CAB68: `gRandomFractionsRefs`,
+`SECOND_NAME`s), chunk_07 (0x800CA960-0x800CAB68: `gRandomFractionsRefs`,
 `gRandomFractions` on 8).
 
 The game's `.bss` is all from C now (0x800CC4CC-0x800D6150); the

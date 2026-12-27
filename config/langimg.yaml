@@ -84,10 +84,8 @@ segments:
       - [0x70DC, cpp, chunk_03] # 800188CC: the texts (from CobjetTextAlign)
       - [0x804C, cpp, chunk_04] # 8001983C
       - [0x9F88, cpp, chunk_05] # 8001B778
-      - [0xBF70, cpp, chunk_06] # 8001D760
-      - [0xDFF4, cpp, chunk_07] # 8001F7E4
-      - [0xF458, cpp, chunk_07b] # 80020C48: SkidMarksDrawSeen, split addresses
-      - [0xF8C0, cpp, chunk_07c] # 800210B0
+      - [0xBF70, cpp, chunk_06] # 8001D760: the frustum, to FrustumStaticInit
+      - [0xD91C, cpp, chunk_07] # 8001F10C: particles and skid marks (chunk_06's tail, chunk_07, 07b, 07c), to PosFromVec_07
       - [0xF964, cpp, chunk_08] # 80021154: the rider's animation, to MatRotationSV_08 and PosFromVec_08 (deferred inlines)
       - [0x11530, cpp, chunk_08b] # 80022D20: vectors and the motor (chunk_08's tail): the bike file's head or a file of its own
       - [0x11F00, cpp, chunk_09] # 800236F0: the bike (CobjetMotoHumain): chunk_09 to chunk_12
@@ -231,7 +229,7 @@ segments:
       - [0xB314C, .sdata, chunk_02d] # 800C493C
       - [0xB3198, .sdata, chunk_03] # 800C4988
       - [0xB319C, .sdata, chunk_04] # 800C498C
-      - [0xB31A4, .sdata, chunk_06] # 800C4994
+      - [0xB31A4, .sdata, chunk_07] # 800C4994
       - [0xB3528, .sdata, chunk_09] # 800C4D18
       - [0xB355C, .sdata, chunk_12c] # 800C4D4C
       - [0xB3588, .sdata, cockpit] # 800C4D78
@@ -289,7 +287,7 @@ segments:
       - { start: 0xB8758, type: sbss, vram: 0x800C9F48, name: sbss_800C9F48 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CA350, name: chunk_02d }
       - { start: 0xB8758, type: .sbss, vram: 0x800CA7D0, name: chunk_06 }
-      - { start: 0xB8758, type: .sbss, vram: 0x800CA960, name: chunk_07c }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CA960, name: chunk_07 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CAB68, name: chunk_24 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CABC0, name: chunk_26 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CAE90, name: chunk_28 }
@@ -320,7 +318,7 @@ segments:
       - { start: 0xB8758, type: sbss, vram: 0x800CC4C0, name: sbss_800CC4C0 }
       # .bss: the CD audio library's (chunk_01b, linked early), the game's, the libraries'
       - { start: 0xB8758, type: .bss, vram: 0x800CC4CC, name: chunk_01b }
-      - { start: 0xB8758, type: .bss, vram: 0x800CC698, name: chunk_07c }
+      - { start: 0xB8758, type: .bss, vram: 0x800CC698, name: chunk_07 }
       - { start: 0xB8758, type: .bss, vram: 0x800D11A8, name: chunk_44b }
       - { start: 0xB8758, type: .bss, vram: 0x800D11D0, name: chunk_46 }
       - { start: 0xB8758, type: .bss, vram: 0x800D2ED0, name: chunk_65 }

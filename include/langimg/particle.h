@@ -4,7 +4,7 @@
 #include "common.h"
 #include "langimg/cobjet.h"
 
-// The particles (chunk_06 emits and moves them, chunk_07 draws them): the
+// The particles (chunk_07 emits, moves and draws them): the
 // set of them, gParticles, of the kinds in gParticleDefs, spread by the table
 // of random fractions
 extern "C" {
@@ -68,7 +68,7 @@ struct Particles {
 extern Particles gParticles;
 extern ParticleDef gParticleDefs[]; // the particles' kinds
 // Random 4.12 fractions (made by RandomFractionsInit, its users' first), and
-// the next taken (gRandomFractionsRefs first: chunk_07c's .sbss)
+// the next taken (gRandomFractionsRefs first: chunk_07's .sbss)
 extern int gRandomFractionsRefs;
 extern short gRandomFractions[256];
 extern u16 gRandomFractionNext;
