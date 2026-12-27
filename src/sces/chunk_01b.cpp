@@ -7,10 +7,10 @@
  * global has an initialiser: GCC writes those without one after the rest,
  * in the order they were first declared (boot.h's, not the address order).
  * The words nothing reads are named by their address. */
-Archive *D_8019D480 = 0;
+Archive *gArchive = 0;
 int D_8019D484 = 0;
 int D_8019D488 = 1;
-void (**D_8019D48C)(void *buf) = 0;
+void (**gCdReadHook)(void *buf) = 0;
 /* A lower-casing table (A-Z and 0xC1-0xDA): nothing reads it. */
 u8 D_8019D490[256] = {
     0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F,
@@ -65,35 +65,35 @@ u32 Crc32Table[256] = {
     0xBDBDF21C, 0xCABAC28A, 0x53B39330, 0x24B4A3A6, 0xBAD03605, 0xCDD70693, 0x54DE5729, 0x23D967BF,
     0xB3667A2E, 0xC4614AB8, 0x5D681B02, 0x2A6F2B94, 0xB40BBE37, 0xC30C8EA1, 0x5A05DF1B, 0x2D02EF8D,
 };
-short D_8019D990 = 0;
-char D_8019D994[0xB0] = {0}; /* SS_SEQ_TABSIZ for one sequence */
+short gMenuVab = 0;
+char gSeqTable[0xB0] = {0}; /* SS_SEQ_TABSIZ for one sequence */
 int D_8019DA44 = 1;
 int D_8019DA48 = 100;
 int D_8019DA4C = 0;
 int D_8019DA50 = 0;
-int D_8019DA54 = 0;
+int gDrawSyncTime = 0;
 int D_8019DA58 = 0;
-volatile int D_8019DA5C = 0;
+volatile int gBufferId = 0;
 int D_8019DA60 = 0;
 int D_8019DA64 = 0;
 int D_8019DA68 = 0;
 int D_8019DA6C = 0;
 void *D_8019DA70 = 0;
 int D_8019DA74[3] = {0};
-DRAWENV D_8019DA80[2] = {0};
-DISPENV D_8019DB38[2] = {0};
-int D_8019DB60 = 0;
-void *D_8019DB64 = 0;
-void *D_8019DB68 = 0;
-int D_8019DB6C = 0;
-int D_8019DB70 = 0;
+DRAWENV gDrawEnv[2] = {0};
+DISPENV gDispEnv[2] = {0};
+int gInterlaced = 0;
+void *gOtBuf = 0;
+void *gPrimBuf = 0;
+int gOtSize = 0;
+int gCdReading = 0;
 
-/* Empty in this build; the caller (func_80135D34) tests what it returns. */
+/* Empty in this build; the caller (CdStart) tests what it returns. */
 int func_801354FC(void) {
 }
 
-/* Empty in this build; the caller (func_80135D34) tests what it returns. */
-int func_80135504(void) {
+/* Empty in this build; the caller (CdStart) tests what it returns. */
+int CdReadVolume(void) {
 }
 
 /* Empty in this build. */
@@ -174,7 +174,7 @@ u8 *LoadFile(const char *name, u8 *dest, u32 *sizeOut) {
     u8 *d, *s, *to;
     u32 n;
 
-    e = FindEntry(D_8019D480, name);
+    e = FindEntry(gArchive, name);
     allocated = 0;
     size = e->size;
     if (dest == 0) {
@@ -183,7 +183,7 @@ u8 *LoadFile(const char *name, u8 *dest, u32 *sizeOut) {
         buf = (u8 *)func_8014A454(avail);
         dest = (u8 *)((u32)(buf + avail - size - 0x800) & ~3);
     }
-    LoadEntry(D_8019D480, name, dest, 0);
+    LoadEntry(gArchive, name, dest, 0);
     if (*(u32 *)dest == 0x53535A4C) {
         if (allocated) {
             size = ((u32 *)dest)[1];
@@ -220,8 +220,8 @@ u8 *LoadFile(const char *name, u8 *dest, u32 *sizeOut) {
 /* Reads size bytes at loc into dest (allocated when 0), at double speed,
  * retrying twice on a disc error. Mode 2 reads an archive's header: its
  * first sector gives the entry table's size, which is what gets read. Then
- * the hook D_8019D48C, if set, sees the data. */
-void *func_80135780(int mode, CdlLOC *loc, u32 size, void *dest) {
+ * the hook gCdReadHook, if set, sees the data. */
+void *CdReadSectors(int mode, CdlLOC *loc, u32 size, void *dest) {
     u_char param[8];
     CdlLOC pos;
     int allocated = 0;
@@ -233,7 +233,7 @@ void *func_80135780(int mode, CdlLOC *loc, u32 size, void *dest) {
     u32 esize;
 
     pos = *loc;
-    D_8019DB70 = 1;
+    gCdReading = 1;
     VSync(0);
     sectors = (size + 0x7FF) >> 11;
     if (dest == 0) {
@@ -285,14 +285,14 @@ retry:
         }
     }
     CdControlB(0x09, 0, 0);
-    if (D_8019D48C) {
-        (*D_8019D48C)(dest);
+    if (gCdReadHook) {
+        (*gCdReadHook)(dest);
     }
     if (allocated) {
         dest = (void *)func_8014A838(dest, size);
     }
 end:
-    D_8019DB70 = 0;
+    gCdReading = 0;
     VSync(0);
     return dest;
 }
@@ -381,17 +381,17 @@ Archive *OpenArchive(char *path, void *dest) {
     u32 i;
     ArchiveEntry *e;
 
-    D_8019DB70 = 1;
+    gCdReading = 1;
     VSync(0);
     tries = 2;
     do {
         found = CdSearchFile(fp, path);
         tries--;
     } while (found == 0 && tries != 0);
-    D_8019DB70 = 0;
+    gCdReading = 0;
     VSync(0);
     if (found) {
-        arc = (Archive *)func_80135780(2, &file.pos, 0x800, dest);
+        arc = (Archive *)CdReadSectors(2, &file.pos, 0x800, dest);
         esize = 0;
         e = arc->entries;
         if (arc) {
@@ -423,7 +423,7 @@ void *LoadEntry(Archive *arc, const char *name, void *dest, u32 *size) {
     if (e) {
         allocated = dest == 0;
     retry:
-        dest = func_80135780(0, (CdlLOC *)&e->loc, e->size, dest);
+        dest = CdReadSectors(0, (CdlLOC *)&e->loc, e->size, dest);
         if (e->crc != Crc32((u8 *)dest, e->size, 0)) {
             if (retries) {
                 if (allocated) {
@@ -442,11 +442,11 @@ void *LoadEntry(Archive *arc, const char *name, void *dest, u32 *size) {
     return dest;
 }
 
-int func_80135D34(int arg) {
+int CdStart(int arg) {
     CdInit();
     func_80136E74(0);
     func_8013550C(arg);
-    if (func_80135504() == 0) {
+    if (CdReadVolume() == 0) {
         return -1;
     }
     if (func_801354FC() == 0) {
@@ -510,14 +510,14 @@ char *StrUpper(char *s) {
 }
 
 /* Sound off: reverb, master volume, the menu bank, then libsnd. */
-void func_80135F10(void) {
+void SoundEnd(void) {
     SsUtReverbOff();
     SpuClearReverbWorkArea(5);
     SsUtSetReverbType(0);
     SsUtSetReverbDepth(0, 0);
     SsSetMVol(0, 0);
-    if (D_8019D990 != -1) {
-        SsVabClose(D_8019D990);
+    if (gMenuVab != -1) {
+        SsVabClose(gMenuVab);
     }
     SsEnd();
     SsQuit();
@@ -528,17 +528,17 @@ char D_8014C3C0_def[] asm("D_8014C3C0")
     __attribute__((section(".rodata"))) = "VAB trans body failed\n";
 
 /* libsnd on, reverb off, and the menu sound bank's header opened. */
-int func_80135F84(void) {
+int SoundInit(void) {
     SsInit();
     SsUtReverbOff();
     SpuClearReverbWorkArea(5);
     SsUtSetReverbType(0);
     SsUtSetReverbDepth(0, 0);
-    SsSetTableSize(D_8019D994, 1, 1);
+    SsSetTableSize(gSeqTable, 1, 1);
     SsSetTickMode(1);
     SsStart();
-    D_8019D990 = SsVabOpenHead(gMenuVh, -1);
-    if (D_8019D990 == -1) {
+    gMenuVab = SsVabOpenHead(gMenuVh, -1);
+    if (gMenuVab == -1) {
         printf("VAB header open failed\n");
         return -1;
     }
@@ -546,12 +546,12 @@ int func_80135F84(void) {
 }
 
 /* Master volume to full. */
-void func_80136028(void) {
+void SoundVolumeMax(void) {
     SsSetMVol(127, 127);
 }
 
 /* Reverb on: type 5, depth 32. */
-void func_8013604C(void) {
+void ReverbOn(void) {
     SsUtReverbOff();
     SpuClearReverbWorkArea(5);
     SsUtSetReverbType(5);
@@ -560,7 +560,7 @@ void func_8013604C(void) {
 }
 
 /* Reverb off. */
-void func_80136090(void) {
+void ReverbOff(void) {
     SsUtReverbOff();
     SpuClearReverbWorkArea(5);
     SsUtSetReverbType(0);
@@ -569,13 +569,13 @@ void func_80136090(void) {
 
 /* Sends the menu sound bank's body to the SPU; -1 if there's none or it
  * fails. The unused buffer is in the original's stack frame too. */
-int func_801360CC(void) {
+int MenuVabTransfer(void) {
     char buf[128];
 
-    if (D_8019D990 == -1) {
+    if (gMenuVab == -1) {
         return -1;
     }
-    if (SsVabTransBody(gMenuVb, D_8019D990) == D_8019D990) {
+    if (SsVabTransBody(gMenuVb, gMenuVab) == gMenuVab) {
         SsVabTransCompleted(1);
         return 0;
     }
@@ -587,70 +587,70 @@ int func_801360CC(void) {
  * the other unless h > 256), PAL/NTSC, the screen position (-1: default),
  * then the ordering table and the primitive buffer. 0 if out of memory.
  * The unused RECT is in the original's frame too. */
-int func_80136130(int x, int y, int w, int h, int mode, int otSize, int primCount, int clear) {
+int GraphicsInit(int x, int y, int w, int h, int mode, int otSize, int primCount, int clear) {
     RECT unused;
     DRAWENV *draw;
 
     ResetGraph(3);
     SetGraphDebug(0);
     EnterCriticalSection();
-    VSyncCallback(func_801365F0);
-    DrawSyncCallback(func_801365C0);
+    VSyncCallback(GraphicsVSyncCb);
+    DrawSyncCallback(GraphicsDrawSyncCb);
     ExitCriticalSection();
     InitGeom();
     SetGeomScreen(256);
     if (h <= 256) {
-        SetDefDrawEnv(&D_8019DA80[0], 0, 0, w, h);
-        SetDefDrawEnv(&D_8019DA80[1], 0, 256, w, h);
-        SetDefDispEnv(&D_8019DB38[0], 0, 256, w, h);
-        SetDefDispEnv(&D_8019DB38[1], 0, 0, w, h);
-        D_8019DB60 = 0;
+        SetDefDrawEnv(&gDrawEnv[0], 0, 0, w, h);
+        SetDefDrawEnv(&gDrawEnv[1], 0, 256, w, h);
+        SetDefDispEnv(&gDispEnv[0], 0, 256, w, h);
+        SetDefDispEnv(&gDispEnv[1], 0, 0, w, h);
+        gInterlaced = 0;
     } else {
-        SetDefDrawEnv(&D_8019DA80[0], 0, 0, w, h);
-        SetDefDrawEnv(&D_8019DA80[1], 0, 0, w, h);
-        SetDefDispEnv(&D_8019DB38[0], 0, 0, w, h);
-        SetDefDispEnv(&D_8019DB38[1], 0, 0, w, h);
-        D_8019DB60 = 1;
+        SetDefDrawEnv(&gDrawEnv[0], 0, 0, w, h);
+        SetDefDrawEnv(&gDrawEnv[1], 0, 0, w, h);
+        SetDefDispEnv(&gDispEnv[0], 0, 0, w, h);
+        SetDefDispEnv(&gDispEnv[1], 0, 0, w, h);
+        gInterlaced = 1;
     }
-    D_8019DA80[0].isbg = D_8019DA80[1].isbg = 0;
-    D_8019DA80[0].r0 = 0;
-    D_8019DA80[0].g0 = 0;
-    D_8019DA80[0].b0 = 0;
-    draw = &D_8019DA80[1];
+    gDrawEnv[0].isbg = gDrawEnv[1].isbg = 0;
+    gDrawEnv[0].r0 = 0;
+    gDrawEnv[0].g0 = 0;
+    gDrawEnv[0].b0 = 0;
+    draw = &gDrawEnv[1];
     draw->r0 = 0;
     draw->g0 = 0;
     draw->b0 = 0;
     if (mode & 1) {
         SetVideoMode(1);
-        D_8019DB38[0].screen.w = D_8019DB38[1].screen.w = 256;
-        D_8019DB38[0].screen.h = D_8019DB38[1].screen.h = 256;
+        gDispEnv[0].screen.w = gDispEnv[1].screen.w = 256;
+        gDispEnv[0].screen.h = gDispEnv[1].screen.h = 256;
     } else if (mode & 2) {
         SetVideoMode(0);
     }
     if (x == -1) {
-        D_8019DB38[0].screen.x = D_8019DB38[1].screen.x = 0;
+        gDispEnv[0].screen.x = gDispEnv[1].screen.x = 0;
     } else {
-        D_8019DB38[0].screen.x = D_8019DB38[1].screen.x = x;
+        gDispEnv[0].screen.x = gDispEnv[1].screen.x = x;
     }
     if (y == -1) {
-        D_8019DB38[0].screen.y = D_8019DB38[1].screen.y = 14;
+        gDispEnv[0].screen.y = gDispEnv[1].screen.y = 14;
     } else {
-        D_8019DB38[0].screen.y = D_8019DB38[1].screen.y = y;
+        gDispEnv[0].screen.y = gDispEnv[1].screen.y = y;
     }
     if (clear) {
-        func_80136540();
-        PutDrawEnv(&D_8019DA80[D_8019DA5C]);
-        PutDispEnv(&D_8019DB38[D_8019DA5C]);
+        VramClear();
+        PutDrawEnv(&gDrawEnv[gBufferId]);
+        PutDispEnv(&gDispEnv[gBufferId]);
     }
     SetDispMask(1);
-    D_8019DB6C = otSize;
-    D_8019DB64 = (void *)func_8014A454(otSize * 2);
-    if (D_8019DB64 == 0) {
+    gOtSize = otSize;
+    gOtBuf = (void *)func_8014A454(otSize * 2);
+    if (gOtBuf == 0) {
         return 0;
     }
-    D_8019DA70 = D_8019DB64;
-    D_8019DB68 = (void *)func_8014A454(primCount * 20);
-    if (D_8019DB68 == 0) {
+    D_8019DA70 = gOtBuf;
+    gPrimBuf = (void *)func_8014A454(primCount * 20);
+    if (gPrimBuf == 0) {
         return 0;
     }
     D_8019DA68 = 0;
@@ -658,15 +658,15 @@ int func_80136130(int x, int y, int w, int h, int mode, int otSize, int primCoun
 }
 
 /* Waits for the frame, then shows the buffer just drawn. */
-void func_80136450(void) {
+void GraphicsFlip(void) {
     DrawSync(0);
     VSync(0);
-    PutDrawEnv(&D_8019DA80[D_8019DA5C]);
-    PutDispEnv(&D_8019DB38[D_8019DA5C]);
-    D_8019DA5C ^= 1;
+    PutDrawEnv(&gDrawEnv[gBufferId]);
+    PutDispEnv(&gDispEnv[gBufferId]);
+    gBufferId ^= 1;
 }
 
-int func_801364D4(void) {
+int GraphicsEnd(void) {
     EnterCriticalSection();
     VSyncCallback(0);
     DrawSyncCallback(0);
@@ -674,13 +674,13 @@ int func_801364D4(void) {
     D_8019DA60 = 0;
     D_8019DA64 = 0;
     D_8019DA68 = 0;
-    free(D_8019DB64);
-    free(D_8019DB68);
+    free(gOtBuf);
+    free(gPrimBuf);
     return 1;
 }
 
 /* Clears VRAM, and copies line 510 to 511. */
-void func_80136540(void) {
+void VramClear(void) {
     RECT rect;
 
     DrawSync(0);
@@ -698,9 +698,9 @@ void func_80136540(void) {
 }
 
 /* Vblanks since D_8019DA50. */
-void func_801365C0(void) {
-    D_8019DA54 = VSync(1) - D_8019DA50;
+void GraphicsDrawSyncCb(void) {
+    gDrawSyncTime = VSync(1) - D_8019DA50;
 }
 
-void func_801365F0(void) {
+void GraphicsVSyncCb(void) {
 }

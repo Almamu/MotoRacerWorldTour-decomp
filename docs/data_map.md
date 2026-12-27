@@ -617,7 +617,7 @@ built with `-G0`, no small data), then `.sbss` and `.bss` to 0x801CFDD8.
 | 0x801BFD98-0x801BFE54 | the developers' pad layer's data (lib_04) | `lib/psyq/sces/input/padinfo.c` |
 | 0x801BFE54-0x801C0A58 | the libraries' data (libpad's on) | disassembled (`data_801BFE54`) |
 | 0x801C0A58-0x801C0A60 | `.sbss`: SNMAIN's (the saved `$ra`, `D_801C0A58`) | disassembled (`sbss`) |
-| 0x801C0A60-0x801C6460 | `.bss`: chunk_00's slice buffer (`D_801C0A60`, 0x5A00 bytes) | `src/sces/chunk_00.cpp` |
+| 0x801C0A60-0x801C6460 | `.bss`: chunk_00's slice buffer (`gSliceBuf`, 0x5A00 bytes) | `src/sces/chunk_00.cpp` |
 | 0x801C6460-0x801CE678 | `.bss`: the libraries' (lib_00 to lib_04's libgte) | disassembled (`bss`) |
 | 0x801CE678-0x801CE780 | `.bss`: the pad layer's | `lib/psyq/sces/input/padinfo.c` |
 | 0x801CE780-0x801CFD80 | `.bss`: the libraries' (libpad's on) | disassembled (`bss_801CE780`) |
@@ -659,7 +659,7 @@ The file ends at 0x801C0A58; the zeros after it up to its 2 KB sector
   were in the disassembly before), `tools/bin2c.py` writes each as an
   initialiser at build time (`build/sces/src/sces/data/*.inc`, the
   Makefile's `sces_RESOURCES`), and each array ends with a `0`. The code
-  passes `func_80134948` a picture past its magic (`gPresentsBs + 4`), and
+  passes `PictureShow` a picture past its magic (`gPresentsBs + 4`), and
   `SsVabTransBody` the body (`gMenuVb`, not `gMenuVh` + 0xC24).
 - **The VLC decoder's data** follows chunk_01b's, so it's the next object
   (`vlc`, hand-written assembly): `asm/sces/vlc.s` is `hasm` now, kept by
@@ -678,10 +678,10 @@ The file ends at 0x801C0A58; the zeros after it up to its 2 KB sector
   code has one, chunk_00's decoded slice buffer (`DECENV`'s `imgbuf`),
   defined `static` with the symbol's name as its asm name. SNMAIN's
   table points at it as the start of `.bss`, so the name is made global
-  (`asm(".globl D_801C0A60")`).
+  (`asm(".globl gSliceBuf")`).
 - **The pad handlers** (`PadHandler`, the pad layer's `H`) are 0x98 bytes, one
-  per port: the movie's table has two (`D_8014D0F8`, the second empty), the
-  language choice's one (`D_8014D35C`).
+  per port: the movie's table has two (`gMoviePads`, the second empty), the
+  language choice's one (`gLanguagePad`).
 
 ## Left
 

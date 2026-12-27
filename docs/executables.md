@@ -33,7 +33,7 @@ Its data (from 0x8014D0C0): the boot code's globals, two 160 KB buffers
 for the movies' VLC data, the VLC decoder's tables, the language choice's
 sound bank (a VAB) and three BSx0 pictures ("Sony Computer Entertainment
 Europe Presents", the language choice, the title; `src/sces/data/`,
-decoded by `func_80134948`), then the libraries' data. The map:
+decoded by `PictureShow`), then the libraries' data. The map:
 [data_map.md](data_map.md) ("SCES_030.37's data map").
 
 ## data\LANGIMG.DAT (game code)

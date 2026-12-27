@@ -80,11 +80,11 @@ under every candidate, so it couldn't tell them apart.) The game's copy
 of the same routine (`Crc32`) is slightly different code, so the
 boot executable wasn't simply linked from the game's objects.
 
-It's C++ too: a global object (`D_8014D3F8`, placeholder class `CPair`)
+It's C++ too: a global object (`gPictureBuf`, placeholder class `CPair`)
 is built and destroyed by the initialiser and finaliser GCC writes for
 static objects, and its destructor takes the in-charge flag. GCC 2.91.66
 writes the finaliser first, the original has the initialiser first
-(`func_801354B0`, then `func_801354D4`, the end of `chunk_01`), so the two
+(`PictureBufStaticInit`, then `PictureBufStaticFini`, the end of `chunk_01`), so the two
 are spelled out and the object is defined as plain storage. The free
 functions are declared `extern "C"` in `include/sces/*.h` only to keep
 their placeholder names plain.

@@ -7,6 +7,6 @@
 nonmatching D_8014C224
 
 dlabel D_8014C224
-    /* 196F0 8014C224 B0541380 */ .word func_801354B0
-    /* 196F4 8014C228 D4541380 */ .word func_801354D4
+    /* 196F0 8014C224 B0541380 */ .word PictureBufStaticInit
+    /* 196F4 8014C228 D4541380 */ .word PictureBufStaticFini
 enddlabel D_8014C224

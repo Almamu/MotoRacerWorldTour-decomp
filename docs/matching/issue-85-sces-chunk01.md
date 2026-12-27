@@ -12,7 +12,7 @@ the movie loop (chunk_00, #84). Compiler: GCC 2.91.66, `-G0`,
 | `main` | 01 | parked, 2 off | matches | the entry point through a literal pointer |
 | `LoadFile` | 01 | parked, 21 off | matches | statement order; a block-local margin; `allocated` cleared late |
 | `FindEntry` | 01 | parked, ~65 off | parked, registers only | one range condition; reading `p->hash` |
-| `func_80133334` | 00 | asm | parked, 77 off | (new) |
+| `MoviePlay` | 00 | asm | parked, 77 off | (new) |
 
 ## LzssDecompress
 
@@ -71,12 +71,12 @@ Left: the original swaps the saved registers of `arc` and `found`, and of
 `e` and `count`. Declaration order makes no difference; 30,000 permuter
 iterations found nothing plausible.
 
-## func_80133334: the movie loop (parked)
+## MoviePlay: the movie loop (parked)
 
 Sony's `cd/MOVIE` play loop with a retry: 492 instructions, the control
 flow matching. A `DPSHEADER` struct (`"DP"`, `"S"`, width, height, frame
 count) for the file's first sector, read through a pointer, and a signed
-compare of the frame counter (`(int)D_8014D0D4 > 60`) brought it from
+compare of the frame counter (`(int)gMovieFrame > 60`) brought it from
 339 differences to 77. The retry path is a `goto` back to the start, as
 the original's layout shows (the retry code is placed before the start).
 
@@ -90,9 +90,9 @@ are computed in another order. A local `DECENV *dec` made it much worse;
 | Function | Chunk | Was | Now | What did it |
 |---|---|---|---|---|
 | `FindEntry` | 01 | parked, 30 off | matches | `found` set inside both search loops; `hash != p->hash` |
-| `func_80134444` | 00 | asm ("hand-written") | matches | C with one `mtc2` per channel |
-| `func_80133334` | 00 | parked, 57 aligned | parked, instructions match | `hdr` reused for the END sector; two callees return `int`; `.rodata` order left |
-| `func_80134948` | 00 | parked, 128 aligned | matches (Group 2q: 2 aligned, Group 2r) | a `goto` column loop, one `return`, byte sizes |
+| `Rgb24To15` | 00 | asm ("hand-written") | matches | C with one `mtc2` per channel |
+| `MoviePlay` | 00 | parked, 57 aligned | parked, instructions match | `hdr` reused for the END sector; two callees return `int`; `.rodata` order left |
+| `PictureShow` | 00 | parked, 128 aligned | matches (Group 2q: 2 aligned, Group 2r) | a `goto` column loop, one `return`, byte sizes |
 
 ### FindEntry
 
@@ -103,7 +103,7 @@ raises both `found` and the pointer (their references count at the loop's
 depth), and the comparisons read `hash` first as the original's operands
 are.
 
-### func_80134444: not hand-written
+### Rgb24To15: not hand-written
 
 `config/sces/handwritten.txt` listed it, from its `mtc2`/`mfc2`s, but it
 is GCC's: four rows of 24-bit pixels copied to the scratchpad (four words
@@ -119,14 +119,14 @@ next pixel's channels are loaded before the previous colour is read back
 - the copy loop's own counter, `s += 4` before `sp += 4`, and the row
   loop's `n--` and `p += 12` before its last `mfc2`.
 
-### func_80133334: everything but one string
+### MoviePlay: everything but one string
 
 The `END` sector check reads the sector through `hdr`
-(`hdr = (DPSHEADER *)D_8014D228; } while (hdr->width != 0x4E45 || ...)`,
+(`hdr = (DPSHEADER *)gMovieRing; } while (hdr->width != 0x4E45 || ...)`,
 the words being a stream header's width and height): the pointer then
 takes `hdr`'s saved register, which fixed the rotated saved registers and
 the stack arguments' order (57 aligned to 8). Swapping the stores of
-`D_8014D358` and `D_8014D350` (sweep.py `swap`) fixed the prologue, and
+`gMovieId` and `gMovieTable` (sweep.py `swap`) fixed the prologue, and
 `func_8013ED84` and `func_8013FA3C` declared as returning `int` (they do)
 fixed two loads that take `$v1` after those calls.
 
@@ -139,7 +139,7 @@ prints `retryMsg`, declared `extern` before the function, and a block
 after the check declares `static const char m[] asm("retryMsg") =
 "Retry \n";`, which GCC writes out there (matching_techniques.md, Data).
 
-### func_80134948
+### PictureShow
 
 - The column loop as a `goto` loop: the original recomputes `x + i * 16`
   and `&offsets[i]` each pass, and a C loop strength-reduces them.
