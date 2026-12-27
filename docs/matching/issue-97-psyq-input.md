@@ -84,7 +84,7 @@ so the code is in modules under `lib/psyq/<target>/input/`, built with
 
 Game: nothing.
 
-Boot executable: 17 functions, drafted in C. `func_8013ED84` (the second
+Boot executable: 2 functions. `func_8013ED84` (the second
 call passes `$a0`'s zero copied to `$a1`) and `func_8013F188` (the 1 for
 `D_801BFE3C` copied from `$v0`) are 1 instruction off, both a constant
 taken from a register that already holds it, as a later reload pass would
@@ -99,9 +99,64 @@ after it in `func_8013ED84`; cygnus-2.7.2 or 2.7.2 with maspsx is a few
 instructions off. The permuter (about an hour each) found nothing for
 `func_8013F188`, and for `func_8013ED84` only a zero in a variable set in
 the `if (p != 0)` branch alone (uninitialised otherwise), which copies it;
-setting it on both paths, or before the `if`, makes it a constant again; `func_8013EC5C`,
-`func_8013EBF4` and `func_8013EB30` hold the started flag in `$v0` where
-this gives `$v1` (the game's copies match with `$v1`), which suggests
-another build of the library; the three per-port setters (`func_8013EDE4`
-and the next two) walk one pointer with offsets where 2.91.66 makes four;
-the event functions are far off.
+setting it on both paths, or before the `if`, makes it a constant again. Both were tried with 2.91.66 only: the rest of the
+boot executable's copy matched with GCC 2.8.1 and maspsx (below), whose
+symptoms these are (a constant from a register, the `nop` after the label),
+so they're the first thing to try with it.
+
+## The boot executable's copy: GCC 2.8.1
+
+The other 15 boot functions were redrafted from the asm and the game's
+matched C. Looking for the compiler on the smallest first:
+
+- `func_8013EC5C` (the game's `func_800AEA30`, the same C): plain 2.91.66
+  holds the started flag in `$v1` and copies `$a0` to `$a1`; it matches
+  with 2.91.66 only given `-fno-schedule-insns2` (2.91.66's local
+  allocation changes with the second scheduling pass: the `.lreg` dumps
+  differ, nothing before), and 2.95.2 does the same. Sony's GNU toolchain
+  branches to one shared `return 0`.
+- `func_8013EB30` (`func_800AE8A8`): with 2.91.66 it also needed
+  `-fno-gcse` and `-fno-strength-reduce`, and `t->type[i]` written as
+  `((PadTypes *)((char *)t + i))->type[0]` (the original keeps `&t` in a
+  register and the 4 in the `sb`; 2.91.66 folds `t + 4` into the symbol
+  for every other form).
+- `func_8013EDE4` and the next two: one pointer with the four stores at
+  offsets; 2.91.66 with strength reduction makes a pointer per field.
+- `func_8013EBF4` (`func_800AE964`): the store of the type before the load
+  of the status; 2.91.66 moves the load up (its alias analysis tells the
+  two globals apart).
+
+That made 6 match with 2.91.66 and four flags (and no first scheduling
+pass for `func_8013EBF4`), but the functions that call others need the
+second pass for their prologues, so no one set fitted. Then #1211 brought
+GCC 2.8.1 (`tools/gcc-2.8.1-psx`, for the heap): the game's C for all of
+them matches with it as written, the six above included, and so do the
+eight boot functions that matched before (`func_8013E90C`, which needed
+Sony's GNU toolchain, too), but `padcom.c`'s wrappers. So the whole copy
+(`INPUT_281`) is built with 2.8.1, `-G0`, signed char and maspsx (2.8.1's
+cc1 with Sony's `as` instead puts `func_8013F4E0`'s load `nop` before its
+loop's label).
+
+What differs from the game's C:
+
+- `func_8013F204`, `func_8013F4E0` (`func_800AF3A8`, `func_800AF700`)
+  take no test flag: `func_8013FA3C` calls them with three arguments, its
+  `$a3` left holding a `%hi` (with a fourth argument 2.8.1 sets `$a3`, and
+  the frame's poll is 15 off). Without the flag, the `!test` branches are
+  the code. They read the handler's table into a local before testing the
+  buttons' word (`tbl = h->dig;` before `if (b != 0)`), mask the port
+  before reading the word, and set `ev.val` before updating the port's
+  buttons; `func_8013F4E0`'s `old` is an `unsigned short` and its xors
+  are `old ^ a->buttons`.
+- `func_8013F3F0`, `func_8013F7A0` (`func_800AF608`, `func_800AFA24`):
+  the handler's table in a local too (`tbl = h->dig`), and the port's word
+  read in place (`D_801BFE40[port]`) after `port &= 0xF`, no `old` (the
+  permuter found it on `func_8013F3F0`).
+- `func_8013ECC8` (`func_800B01A0`): `if (type == 4) ok = flags & 4;
+  else return 0;` for the digital case (the game's `if (type != 4) return
+  0;` puts the `return 0` elsewhere).
+- `func_8013E9A8` (`func_800AEAA0` without the memory cards): the loop's
+  bound 2 in a variable (`ports = 2; for (i = 0; i < ports; i++)`), which
+  the original keeps in `$s3`.
+- `func_8013FA3C` (`func_800AFD38`): the game's C with #1212's second
+  `PadTypes` at `D_801CE6E8`, and the three-argument calls above.

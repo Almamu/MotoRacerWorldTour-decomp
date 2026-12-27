@@ -6,45 +6,37 @@ INCLUDE_ASM("asm/sces/nonmatchings/lib_04", _patch_gte);
 
 #include "input/padmode.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_04", func_8013E9A8);
+#include "input/padinit.c"
 
 #include "input/padstop.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_04", func_8013EB30);
+#include "input/padport.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_04", func_8013EBF4);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_04", func_8013EC5C);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_04", func_8013ECC8);
+#include "input/paddig.c"
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_04", func_8013ED84);
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_04", func_8013EDE4);
+#include "input/padact.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_04", func_8013EE2C);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_04", func_8013EE74);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_04", func_8013EEBC);
+#include "input/padana.c"
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_04", func_8013F188);
 
 #include "input/padquit.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_04", func_8013F204);
+#include "input/paddev.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_04", func_8013F3F0);
+#include "input/padrel.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_04", func_8013F4E0);
+#include "input/padaev.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_04", func_8013F7A0);
+#include "input/padarel.c"
 
 #include "input/padmask.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_04", func_8013F914);
+#include "input/padsel.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_04", func_8013FA3C);
+#include "input/padpoll.c"
 
 #include "input/padcom.c"
 

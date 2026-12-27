@@ -1,5 +1,5 @@
 /* The boot executable's copy of the developers' pad layer (docs/libraries.md):
- * port p's controller mode (the game's func_800AE7C8). Not Sony's code; GCC 2.91.66. */
+ * port p's controller mode (the game's func_800AE7C8). Not Sony's code; GCC 2.8.1, as the Makefile says. */
 
 #include "input.h"
 
