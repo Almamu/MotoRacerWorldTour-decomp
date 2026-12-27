@@ -587,7 +587,7 @@ u8 D_800C7F2D = 0;
 u8 D_800C7F2E = 0;
 
 void SfxInit(void) {
-    func_800146EC(&gSndWorld);
+    SndWorldInitSpu(&gSndWorld);
     func_80015438(5);
 }
 
@@ -596,15 +596,15 @@ void SfxQuit(void) {
 }
 
 void SfxUpdate(void) {
-    func_80013F38(&gSndWorld, gTimerFrameRate);
+    SndWorldFrame(&gSndWorld, gTimerFrameRate);
 }
 
 // gSfxMenuNames declared small: its address is one la
 extern int gSfxMenuNamesSmall __asm__("gSfxMenuNames");
 
 void SfxLoadMenu(void) {
-    if (func_80014724(&gSndWorld, "data\\sounds\\menu.snd")) {
-        func_80013DE0(&gSndWorld, 13, (SfxName *)&gSfxMenuNamesSmall);
+    if (SndWorldLoadBank(&gSndWorld, "data\\sounds\\menu.snd")) {
+        SndWorldAddNotes(&gSndWorld, 13, (SfxName *)&gSfxMenuNamesSmall);
         func_80011DA8(4, 40);
         gSndWorld.m_03 = 1;
     }
@@ -647,9 +647,9 @@ void SfxLoadRace(int a, int b, int c) {
 
     if (d) {
         sprintf(buf, "data\\sounds\\%s.snd", d->m_name);
-        if (func_80014724(&gSndWorld, buf)) {
-            func_80013DE0(&gSndWorld, d->m_count, d->m_names);
-            func_80013DE0(&gSndWorld, 0x5E, (SfxName *)&gSfxRaceNamesSmall);
+        if (SndWorldLoadBank(&gSndWorld, buf)) {
+            SndWorldAddNotes(&gSndWorld, d->m_count, d->m_names);
+            SndWorldAddNotes(&gSndWorld, 0x5E, (SfxName *)&gSfxRaceNamesSmall);
         }
     }
     SfxAddVolume(0, 0);
@@ -694,9 +694,9 @@ int SfxPlay(int id, int a) {
         if (gSceneSounds && gSceneSounds->m_byId[id] != -1) {
             SceneSoundsTrigger(gSceneSounds, id);
         } else {
-            r = func_80014A98(&gSndWorld, id, 0);
-            func_80014368(&gSndWorld, r, a);
-            func_80014B18(&gSndWorld, r);
+            r = SndWorldPlay(&gSndWorld, id, 0);
+            SndWorldSetVolume(&gSndWorld, r, a);
+            SndWorldRestart(&gSndWorld, r);
         }
     }
     return r;
@@ -704,7 +704,7 @@ int SfxPlay(int id, int a) {
 
 void SfxStop(int id) {
     if (id != -1) {
-        func_80014B74(&gSndWorld, id);
+        SndWorldStop(&gSndWorld, id);
     }
 }
 
@@ -723,9 +723,9 @@ int SfxPlayRandom(int vol, int a, int b, int c, int d, int e) {
         n++;
     }
     vol = (vol * 127) >> 8;
-    h = func_80014A98(&gSndWorld, ids[func_800B6318() % n], 0);
-    func_80014368(&gSndWorld, h, vol);
-    func_80014B18(&gSndWorld, h);
+    h = SndWorldPlay(&gSndWorld, ids[func_800B6318() % n], 0);
+    SndWorldSetVolume(&gSndWorld, h, vol);
+    SndWorldRestart(&gSndWorld, h);
     return h;
 }
 
@@ -738,7 +738,7 @@ void SceneSoundDataResolve(SceneSoundData *s, SfxWorld *a) {
         SceneSoundGroup *g = &s->m_groups[i];
 
         for (j = 0; j < g->m_count; j++) {
-            g->m_handles[j] = func_80013E64(a, g->m_names[j]);
+            g->m_handles[j] = SndWorldFindNote(a, g->m_names[j]);
         }
     }
 }
@@ -973,7 +973,7 @@ static inline void VecZero46(Vector3 *v) {
 // A voice stopped, if there is one
 static inline void StopVoice46(int *v) {
     if (*v != -1) {
-        func_80014B74(&gSndWorld, *v);
+        SndWorldStop(&gSndWorld, *v);
         *v = -1;
     }
 }
@@ -1095,7 +1095,7 @@ void SceneSoundVoiceApply(SceneSoundVoice *v) {
         a.m_0C = v->m_20;
         a.m_14 = b->m_3C << 12;
         a.m_18 = b->m_3E << 12;
-        func_800144B8(&gSndWorld, v->m_handle, &a);
+        SndWorldSetParams(&gSndWorld, v->m_handle, &a);
     }
 }
 
@@ -1113,19 +1113,19 @@ void SceneSoundVoiceStart(SceneSoundVoice *v) {
     v->m_2A = 1;
     f = v->m_def->m_flags;
     if (f & 6) {
-        v->m_handle = func_80014A98(&gSndWorld, v->m_sample, (Not46(f & 4) << 11) | 0x56);
+        v->m_handle = SndWorldPlay(&gSndWorld, v->m_sample, (Not46(f & 4) << 11) | 0x56);
     } else {
-        v->m_handle = func_80014A98(&gSndWorld, v->m_sample, 0);
+        v->m_handle = SndWorldPlay(&gSndWorld, v->m_sample, 0);
     }
     SceneSoundVoiceApply(v);
-    func_80014B18(&gSndWorld, v->m_handle);
+    SndWorldRestart(&gSndWorld, v->m_handle);
     v->m_2A = 0;
 }
 
 void SceneSoundVoiceStop(SceneSoundVoice *v) {
     if (!v->m_2A) {
         if (v->m_handle != -1) {
-            func_80014B74(&gSndWorld, v->m_handle);
+            SndWorldStop(&gSndWorld, v->m_handle);
             v->m_handle = -1;
         }
         v->m_2A = 1;

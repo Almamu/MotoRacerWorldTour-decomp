@@ -1060,7 +1060,7 @@ extern int gSndPreviewStopTime;
 extern int gSndWorld[];
 void SfxSetVolume(int a, int b);
 int SfxPlay(int id, int a);
-void func_80014368(int *a, int h, int b);
+void SndWorldSetVolume(int *a, int h, int b);
 // A named list's entry (its 32-byte names)
 struct Item32 {
     u8 m_00[32];
@@ -1231,7 +1231,7 @@ void SndPreviewUpdate(void) {
             if (h == -1) {
                 h = gSndPreview = SfxPlay(10, 0x7F);
             }
-            func_80014368(gSndWorld, h, 0x7F);
+            SndWorldSetVolume(gSndWorld, h, 0x7F);
         }
     } else {
         SfxStop(gSndPreview);

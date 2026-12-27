@@ -107,10 +107,10 @@ static inline int Bump47(u8 h) {
 
 // A one-shot sound started at full volume
 static inline void Play47(SfxWorld *w, int id) {
-    int n = func_80014A98(w, id, 0);
+    int n = SndWorldPlay(w, id, 0);
 
-    func_80014368(w, n, 0x7F);
-    func_80014B18(w, n);
+    SndWorldSetVolume(w, n, 0x7F);
+    SndWorldRestart(w, n);
 }
 ReplayPath *ReplayPathInit(ReplayPath *o) {
     BitStreamClear(&o->m_stream);

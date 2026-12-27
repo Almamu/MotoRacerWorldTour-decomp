@@ -113,7 +113,7 @@ static inline void VecZero46(Vector3 *v) {
 // A voice stopped, if there is one
 static inline void StopVoice46(int *v) {
     if (*v != -1) {
-        func_80014B74(&gSndWorld, *v);
+        SndWorldStop(&gSndWorld, *v);
         *v = -1;
     }
 }
@@ -140,7 +140,7 @@ void BikeSoundReset(BikeSound *s) {
 
 void BikeSoundStop(BikeSound *s) {
     if (s->m_04 != -1) {
-        func_80014B74(&gSndWorld, s->m_04);
+        SndWorldStop(&gSndWorld, s->m_04);
         s->m_04 = -1;
     }
 }
@@ -203,12 +203,12 @@ void BikeSoundUpdate(BikeSound *s, Bk47 *b) {
             StopVoice46(&s->m_04);
         }
         if (s->m_04 == none) {
-            int n = func_80014A98(&gSndWorldB, k, 0);
+            int n = SndWorldPlay(&gSndWorldB, k, 0);
 
             s->m_04 = n;
-            func_80014B18(&gSndWorldB, n);
+            SndWorldRestart(&gSndWorldB, n);
         }
-        func_80014368(&gSndWorldB, s->m_04, vol);
+        SndWorldSetVolume(&gSndWorldB, s->m_04, vol);
     } else {
         StopVoice46(&s->m_04);
     }
@@ -368,15 +368,15 @@ void BikeSoundBUpdate(BikeSoundB *s, Bk47 *b) {
         k = func_80014C24(&gSndWorld, 0x4A);
         if (s->m_10[1] == -1) {
             int f = (r->m_59 != 0) << 8;
-            int h = func_80014A98(&gSndWorld, 0x4A, f);
+            int h = SndWorldPlay(&gSndWorld, 0x4A, f);
 
             s->m_10[1] = h;
             func_8001444C(&gSndWorld, h, k);
-            func_80014B18(&gSndWorld, s->m_10[1]);
+            SndWorldRestart(&gSndWorld, s->m_10[1]);
             if (f) {
-                h = func_8001467C(&gSndWorld, 0x68, 0x200, s->m_10[1]);
+                h = SndWorldPlayPaired(&gSndWorld, 0x68, 0x200, s->m_10[1]);
                 s->m_10[2] = h;
-                func_80014B18(&gSndWorld, h);
+                SndWorldRestart(&gSndWorld, h);
             }
         }
         now = gTimerNow.m_t;
@@ -394,8 +394,8 @@ void BikeSoundBUpdate(BikeSoundB *s, Bk47 *b) {
             }
             s->m_28 = now + d;
         }
-        func_800143E0(&gSndWorld, s->m_10[2], s->m_2C << 12);
-        func_800142E0(&gSndWorld, s->m_10[1], vol, pitch + s->m_24);
+        SndWorldSetPitch(&gSndWorld, s->m_10[2], s->m_2C << 12);
+        SndWorldSetVolumePitch(&gSndWorld, s->m_10[1], vol, pitch + s->m_24);
     }
     sk = slip >> 4;
     s->m_20 = mode;
@@ -423,19 +423,19 @@ void BikeSoundBUpdate(BikeSoundB *s, Bk47 *b) {
         if ((s8)s->m_09 != gear) {
             StopVoice46(&s->m_10[3]);
             if (id == 0x55) {
-                int h = func_80014A98(&gSndWorld, 0x63, 0);
+                int h = SndWorldPlay(&gSndWorld, 0x63, 0);
 
-                func_80014368(&gSndWorld, h, 0x7F);
-                func_80014B18(&gSndWorld, h);
+                SndWorldSetVolume(&gSndWorld, h, 0x7F);
+                SndWorldRestart(&gSndWorld, h);
             }
         }
         if (s->m_10[3] == -1) {
-            int h = func_80014A98(&gSndWorld, id, 0);
+            int h = SndWorldPlay(&gSndWorld, id, 0);
 
             s->m_10[3] = h;
-            func_80014B18(&gSndWorld, h);
+            SndWorldRestart(&gSndWorld, h);
         }
-        func_800142E0(&gSndWorld, s->m_10[3], vol, pitch);
+        SndWorldSetVolumePitch(&gSndWorld, s->m_10[3], vol, pitch);
     } else {
         StopVoice46(&s->m_10[3]);
     }
@@ -560,9 +560,9 @@ void BikeSoundAUpdate(BikeSoundA *s, Bk47 *b) {
         } else {
             vol = 0;
         }
-        h = func_80014A98(&gSndWorld, 0x60, 0);
-        func_80014368(&gSndWorld, h, vol);
-        func_80014B18(&gSndWorld, h);
+        h = SndWorldPlay(&gSndWorld, 0x60, 0);
+        SndWorldSetVolume(&gSndWorld, h, vol);
+        SndWorldRestart(&gSndWorld, h);
     }
     if (gSfxRaceKind != 1) {
         if (gSfxRaceKind != 2) {
@@ -632,12 +632,12 @@ void BikeSoundAUpdate(BikeSoundA *s, Bk47 *b) {
                 }
                 *ix = i;
             }
-            h = func_80014A98(&gSndWorld, 0x4A, 0);
+            h = SndWorldPlay(&gSndWorld, 0x4A, 0);
             s->m_10[1] = h;
             if (smp != -1) {
                 func_8001444C(&gSndWorld, h, smp);
             }
-            func_80014B18(&gSndWorld, s->m_10[1]);
+            SndWorldRestart(&gSndWorld, s->m_10[1]);
         }
         pt = 0x1000;
         if (gSfxRaceKind != 3) {
@@ -655,19 +655,19 @@ void BikeSoundAUpdate(BikeSoundA *s, Bk47 *b) {
                 pt = 0xC00;
             }
         }
-        func_800143E0(&gSndWorld, s->m_10[1], pt);
+        SndWorldSetPitch(&gSndWorld, s->m_10[1], pt);
     }
     if (!skid) {
         StopVoice46(&s->m_10[3]);
     } else if (s->m_10[3] == -1) {
         int smp = Next46(&set->m_28, &s->m_38[5]);
-        int h = func_80014A98(&gSndWorld, 0x53, 0);
+        int h = SndWorldPlay(&gSndWorld, 0x53, 0);
 
         s->m_10[3] = h;
         if (smp != -1) {
             func_8001444C(&gSndWorld, h, smp);
         }
-        func_80014B18(&gSndWorld, s->m_10[3]);
+        SndWorldRestart(&gSndWorld, s->m_10[3]);
     }
     if (!run) {
         StopVoice46(&s->m_10[2]);
@@ -676,13 +676,13 @@ void BikeSoundAUpdate(BikeSoundA *s, Bk47 *b) {
             int smp = Next46(&set->m_20, &s->m_38[4]);
             int h;
 
-            s->m_30 = func_80014C70(&gSndWorld, 0x4E) - 1000;
-            h = func_80014A98(&gSndWorld, 0x4E, 0);
+            s->m_30 = SndWorldNoteLength(&gSndWorld, 0x4E) - 1000;
+            h = SndWorldPlay(&gSndWorld, 0x4E, 0);
             s->m_10[2] = h;
             if (smp != -1) {
                 func_8001444C(&gSndWorld, h, smp);
             }
-            func_80014B18(&gSndWorld, s->m_10[2]);
+            SndWorldRestart(&gSndWorld, s->m_10[2]);
             s->m_24 = gTimerNow.m_t;
         }
         if (s->m_10[2] != -1 && (u32)s->m_30 < (u32)(gTimerNow.m_t - s->m_24)) {
@@ -692,10 +692,10 @@ void BikeSoundAUpdate(BikeSoundA *s, Bk47 *b) {
     if (!idle) {
         StopVoice46(&s->m_10[0]);
     } else if (s->m_10[0] == -1) {
-        int h = func_80014A98(&gSndWorld, 0x48, 0);
+        int h = SndWorldPlay(&gSndWorld, 0x48, 0);
 
         s->m_10[0] = h;
-        func_80014B18(&gSndWorld, h);
+        SndWorldRestart(&gSndWorld, h);
     }
     s->m_29 = air;
     s->m_2C = q.vy;
@@ -712,7 +712,7 @@ void BikeSoundsStop(BikeSounds *e) {
     BikeSoundAStop(&e->m_00);
     BikeSoundBStop(&e->m_40);
     if (e->m_78 != -1) {
-        func_80014B74(&gSndWorld, e->m_78);
+        SndWorldStop(&gSndWorld, e->m_78);
         e->m_78 = -1;
     }
 }
@@ -942,10 +942,10 @@ static inline int Bump47(u8 h) {
 
 // A one-shot sound started at full volume
 static inline void Play47(SfxWorld *w, int id) {
-    int n = func_80014A98(w, id, 0);
+    int n = SndWorldPlay(w, id, 0);
 
-    func_80014368(w, n, 0x7F);
-    func_80014B18(w, n);
+    SndWorldSetVolume(w, n, 0x7F);
+    SndWorldRestart(w, n);
 }
 
 /* A bike's sounds each frame: the listener, the engine, the bumps, the
@@ -1060,10 +1060,10 @@ void BikeSoundsUpdate(BikeSounds *e, Bk47 *b) {
             int s, vol;
 
             if (cur == -1) {
-                int n = func_80014A98(&gSndWorld, 0x6E, 0);
+                int n = SndWorldPlay(&gSndWorld, 0x6E, 0);
 
-                func_80014368(&gSndWorld, n, 0x7F);
-                func_80014B18(&gSndWorld, n);
+                SndWorldSetVolume(&gSndWorld, n, 0x7F);
+                SndWorldRestart(&gSndWorld, n);
                 e->m_78 = n;
                 if (n == cur) {
                     goto done;
@@ -1079,13 +1079,13 @@ void BikeSoundsUpdate(BikeSounds *e, Bk47 *b) {
             } else {
                 vol = 0;
             }
-            func_80014368(&gSndWorld, e->m_78, vol);
+            SndWorldSetVolume(&gSndWorld, e->m_78, vol);
         } else if (e->m_78 != -1) {
-            func_80014B74(&gSndWorld, e->m_78);
+            SndWorldStop(&gSndWorld, e->m_78);
             e->m_78 = -1;
         }
     } else if (e->m_78 != -1) {
-        func_80014B74(&gSndWorld, e->m_78);
+        SndWorldStop(&gSndWorld, e->m_78);
         e->m_78 = -1;
     }
 done:
@@ -1096,7 +1096,7 @@ done:
 
 void SfxRestartRace(void) {
     SfxStopRace();
-    func_800145A8(&gSndWorld);
+    SndWorldFreeAll(&gSndWorld);
     SceneSoundSetupAll();
 }
 
@@ -1223,7 +1223,7 @@ void SfxStaticInit(void) {
         do {
             q += 4;
         } while (--k != -1);
-        func_80013CFC(w);
+        SndWorldInit(w);
     }
     if (++gBikeSoundsUsers == 1) {
         e = ENTS47;

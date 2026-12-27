@@ -161,7 +161,7 @@ void func_80013BD4(SndEmitter *e, SndParams *p) {
     e->flags = flags | 0x100;
 }
 
-void func_80013CFC(SndWorld *w) {
+void SndWorldInit(SndWorld *w) {
     int i;
 
     func_80013440(w);
@@ -185,7 +185,7 @@ void func_80013CFC(SndWorld *w) {
 }
 
 /* Clears the note map. */
-void func_80013DB8(SndWorld *w) {
+void SndWorldClearNotes(SndWorld *w) {
     u32 i;
 
     for (i = 0; i < 256; i++) {
@@ -194,12 +194,12 @@ void func_80013DB8(SndWorld *w) {
 }
 
 /* Puts n notes in the map by name; returns how many were found. */
-int func_80013DE0(SndWorld *w, int n, NoteDef *defs) {
+int SndWorldAddNotes(SndWorld *w, int n, NoteDef *defs) {
     int i;
     int found = 0;
 
     for (i = 0; i < n; i++) {
-        if (func_800147C8(w, &defs[i])) {
+        if (SndWorldAddNote(w, &defs[i])) {
             found++;
         }
     }
@@ -208,18 +208,18 @@ int func_80013DE0(SndWorld *w, int n, NoteDef *defs) {
 
 /* A note's index in the map by name, adding it in the last free place if
  * it isn't there; -1 if it's in no bank either. */
-int func_80013E64(SndWorld *w, const char *name) {
+int SndWorldFindNote(SndWorld *w, const char *name) {
     int r = -1;
     int i;
 
     for (i = 0; (u32)i < 256; i++) {
-        if (!stricmp(name, func_80014BB0(w, i))) {
+        if (!stricmp(name, SndWorldNoteName(w, i))) {
             r = i;
             break;
         }
     }
     if (r == -1) {
-        int n = func_800147A4(w, name);
+        int n = SndWorldNoteNumber(w, name);
 
         if (n != r) {
             for (i = 255; i >= 0; i--) {
@@ -239,7 +239,7 @@ int func_80013E64(SndWorld *w, const char *name) {
  * passes and the emitter's address taken once: the loop is then short
  * enough for done's address to be hoisted into a register, as the
  * original has it. */
-void func_80013F38(SndWorld *w, int dt) {
+void SndWorldFrame(SndWorld *w, int dt) {
     s8 done[64];
     int n;
     int i;
@@ -271,14 +271,14 @@ void func_80013F38(SndWorld *w, int dt) {
         }
     }
     for (i = 0; i < n; i++) {
-        func_80014130(w, done[i]);
+        SndWorldGiveEmitter(w, done[i]);
     }
     func_80011A68();
     D_800C473D = 0;
 }
 
 /* Takes a free emitter; -1 when none is. */
-int func_800140CC(SndWorld *w) {
+int SndWorldTakeEmitter(SndWorld *w) {
     int i = -1;
 
     if (w->nFree) {
@@ -296,7 +296,7 @@ static inline void ClearEmitterFlags(SndEmitter *e, int bits) {
 }
 
 /* Gives an emitter back. */
-void func_80014130(SndWorld *w, int i) {
+void SndWorldGiveEmitter(SndWorld *w, int i) {
     ClearEmitterFlags(&w->emitters[i], 1);
     w->free[w->nFree] = i;
     w->nFree++;
@@ -306,11 +306,11 @@ void func_80014130(SndWorld *w, int i) {
 /* Takes an emitter for the note at i of the map; returns its handle, or
  * -1. The serial number is stepped and masked in place (one register for
  * both; `serial = (serial + 1) & 0x3FFFF` is 20 off). */
-u32 func_80014188(SndWorld *w, int i) {
+u32 SndWorldNewEmitter(SndWorld *w, int i) {
     u32 h = -1;
 
     if (i != -1) {
-        int k = func_800140CC(w);
+        int k = SndWorldTakeEmitter(w);
 
         if (k != -1) {
             SndEmitter *e = &w->emitters[k];
@@ -341,7 +341,7 @@ u32 func_80014188(SndWorld *w, int i) {
 
 /* The emitter a handle names (its index in the low 6 bits, then unkC and
  * the serial number); 0 if it's gone. */
-SndEmitter *func_8001427C(SndWorld *w, u32 handle) {
+SndEmitter *SndWorldEmitter(SndWorld *w, u32 handle) {
     SndEmitter *r = 0;
 
     if (handle != -1) {
@@ -371,8 +371,8 @@ static inline void Changed(SndWorld *w, SndEmitter *e, int bits) {
 }
 
 /* Sets an emitter's volume and unk24. */
-void func_800142E0(SndWorld *w, u32 handle, int vol, int x) {
-    SndEmitter *e = func_8001427C(w, handle);
+void SndWorldSetVolumePitch(SndWorld *w, u32 handle, int vol, int x) {
+    SndEmitter *e = SndWorldEmitter(w, handle);
 
     if (e) {
         func_80013BA0(e, vol);
@@ -382,8 +382,8 @@ void func_800142E0(SndWorld *w, u32 handle, int vol, int x) {
 }
 
 /* Sets an emitter's volume. */
-void func_80014368(SndWorld *w, u32 handle, int vol) {
-    SndEmitter *e = func_8001427C(w, handle);
+void SndWorldSetVolume(SndWorld *w, u32 handle, int vol) {
+    SndEmitter *e = SndWorldEmitter(w, handle);
 
     if (e) {
         func_80013BA0(e, vol);
@@ -391,8 +391,8 @@ void func_80014368(SndWorld *w, u32 handle, int vol) {
     }
 }
 
-void func_800143E0(SndWorld *w, u32 handle, int x) {
-    SndEmitter *e = func_8001427C(w, handle);
+void SndWorldSetPitch(SndWorld *w, u32 handle, int x) {
+    SndEmitter *e = SndWorldEmitter(w, handle);
 
     if (e) {
         e->unk24 = x;
@@ -401,7 +401,7 @@ void func_800143E0(SndWorld *w, u32 handle, int x) {
 }
 
 void func_8001444C(SndWorld *w, u32 handle, int x) {
-    SndEmitter *e = func_8001427C(w, handle);
+    SndEmitter *e = SndWorldEmitter(w, handle);
 
     if (e) {
         e->unk28 = x;
@@ -410,8 +410,8 @@ void func_8001444C(SndWorld *w, u32 handle, int x) {
 }
 
 /* Sets an emitter's parameters (func_80013BD4). */
-void func_800144B8(SndWorld *w, u32 handle, SndParams *p) {
-    SndEmitter *e = func_8001427C(w, handle);
+void SndWorldSetParams(SndWorld *w, u32 handle, SndParams *p) {
+    SndEmitter *e = SndWorldEmitter(w, handle);
 
     if (e) {
         func_80013BD4(e, p);
@@ -428,7 +428,7 @@ void func_80014530(SndWorld *w, SndVector *a, SndVector *b) {
 /* Whether an emitter has flag 4. */
 int func_8001456C(SndWorld *w, u32 handle) {
     int r = 0;
-    SndEmitter *e = func_8001427C(w, handle);
+    SndEmitter *e = SndWorldEmitter(w, handle);
 
     if (e) {
         r = e->flags & 4;
@@ -438,7 +438,7 @@ int func_8001456C(SndWorld *w, u32 handle) {
 
 /* Frees the emitters in use, except those marked to stay (2), which are
  * marked 0x80; returns how many were in use. */
-int func_800145A8(SndWorld *w) {
+int SndWorldFreeAll(SndWorld *w) {
     int n = 0;
     int i;
 
@@ -449,7 +449,7 @@ int func_800145A8(SndWorld *w) {
             if (flags & 2) {
                 w->emitters[i].flags = flags | 0x80;
             } else {
-                func_80014130(w, i);
+                SndWorldGiveEmitter(w, i);
             }
             n++;
         }
@@ -458,20 +458,20 @@ int func_800145A8(SndWorld *w) {
 }
 
 /* Waits for the sounds to finish, updating them every frame. */
-void func_80014634(SndWorld *w) {
-    while (func_800145A8(w)) {
+void SndWorldWait(SndWorld *w) {
+    while (SndWorldFreeAll(w)) {
         VSync(0);
-        func_80013F38(w, 20);
+        SndWorldFrame(w, 20);
     }
 }
 
-/* Starts an emitter (func_80014A98) and pairs it with another. */
-u32 func_8001467C(SndWorld *w, int a, int b, u32 other) {
-    u32 handle = func_80014A98(w, a, b);
-    SndEmitter *e = func_8001427C(w, handle);
+/* Starts an emitter (SndWorldPlay) and pairs it with another. */
+u32 SndWorldPlayPaired(SndWorld *w, int a, int b, u32 other) {
+    u32 handle = SndWorldPlay(w, a, b);
+    SndEmitter *e = SndWorldEmitter(w, handle);
 
     if (e) {
-        SndEmitter *o = func_8001427C(w, other);
+        SndEmitter *o = SndWorldEmitter(w, other);
 
         e->link = o;
         o->link = e;
@@ -480,15 +480,15 @@ u32 func_8001467C(SndWorld *w, int a, int b, u32 other) {
 }
 
 /* Sets up the SPU. */
-void func_800146EC(SndWorld *w) {
+void SndWorldInitSpu(SndWorld *w) {
     w->on = func_80011C5C(0x1000, 0x12C000, 24);
 }
 
 /* Loads a sound bank, with a clear note map. */
-int func_80014724(SndWorld *w, const char *name) {
+int SndWorldLoadBank(SndWorld *w, const char *name) {
     int r = 0;
 
-    func_80013DB8(w);
+    SndWorldClearNotes(w);
     if (w->on) {
         r = func_80011E44(name);
     }
@@ -497,20 +497,20 @@ int func_80014724(SndWorld *w, const char *name) {
 
 void func_80014774(SndWorld *w) {
     if (w->on) {
-        func_80014634(w);
+        SndWorldWait(w);
         func_80011F84();
     }
 }
 
 /* A note's number by name. */
-short func_800147A4(SndWorld *w, const char *name) {
+short SndWorldNoteNumber(SndWorld *w, const char *name) {
     return func_80012080(name);
 }
 
 /* Puts a note in the map by name. It has no return statement: callers use
- * what func_800147A4 left in $v0 (the note, or 0). */
-short func_800147C8(SndWorld *w, NoteDef *def) {
-    w->notes[def->index] = func_800147A4(w, def->name);
+ * what SndWorldNoteNumber left in $v0 (the note, or 0). */
+short SndWorldAddNote(SndWorld *w, NoteDef *def) {
+    w->notes[def->index] = SndWorldNoteNumber(w, def->name);
 }
 
 void func_8001480C(SndWorld *w) {
@@ -520,21 +520,21 @@ void func_8001480C(SndWorld *w) {
     }
 }
 
-/* func_800148D8 on every emitter in use playing note id. */
+/* SndWorldSetupEmitter on every emitter in use playing note id. */
 void func_8001483C(SndWorld *w, int id, int flags) {
     SndEmitter *e = w->emitters;
     int i;
 
     for (i = 64; i != 0; i--) {
         if ((e->flags & 1) && e->unk1E == id) {
-            func_800148D8(w, e, flags);
+            SndWorldSetupEmitter(w, e, flags);
         }
         e++;
     }
 }
 
 /* Sets an emitter up from the world's defaults, a part for each flag. */
-void func_800148D8(SndWorld *w, SndEmitter *e, int flags) {
+void SndWorldSetupEmitter(SndWorld *w, SndEmitter *e, int flags) {
     if (e) {
         int f;
 
@@ -600,19 +600,19 @@ void func_800148D8(SndWorld *w, SndEmitter *e, int flags) {
 }
 
 /* Plays the note at i of the map; returns the emitter's handle. */
-u32 func_80014A98(SndWorld *w, int i, int flags) {
+u32 SndWorldPlay(SndWorld *w, int i, int flags) {
     u32 h = -1;
 
     if (i != -1 && w->notes[i] != -1) {
         flags |= 0x1001;
-        h = func_80014188(w, i);
-        func_800148D8(w, func_8001427C(w, h), flags);
+        h = SndWorldNewEmitter(w, i);
+        SndWorldSetupEmitter(w, SndWorldEmitter(w, h), flags);
     }
     return h;
 }
 
-void func_80014B18(SndWorld *w, u32 handle) {
-    SndEmitter *e = func_8001427C(w, handle);
+void SndWorldRestart(SndWorld *w, u32 handle) {
+    SndEmitter *e = SndWorldEmitter(w, handle);
 
     if (e) {
         Changed(w, e, 0x140);
@@ -620,8 +620,8 @@ void func_80014B18(SndWorld *w, u32 handle) {
 }
 
 /* Sets an emitter's flag 0x80. */
-void func_80014B74(SndWorld *w, u32 handle) {
-    SndEmitter *e = func_8001427C(w, handle);
+void SndWorldStop(SndWorld *w, u32 handle) {
+    SndEmitter *e = SndWorldEmitter(w, handle);
 
     if (e) {
         e->flags |= 0x80;
@@ -629,7 +629,7 @@ void func_80014B74(SndWorld *w, u32 handle) {
 }
 
 /* The name of the note in the map at i. */
-const char *func_80014BB0(SndWorld *w, int i) {
+const char *SndWorldNoteName(SndWorld *w, int i) {
     const char *r = 0;
 
     if (i != -1) {
@@ -658,7 +658,7 @@ u16 func_80014C24(SndWorld *w, int i) {
 }
 
 /* The length of the note at i of the map (func_80012FEC), 0 for none. */
-u32 func_80014C70(SndWorld *w, int i) {
+u32 SndWorldNoteLength(SndWorld *w, int i) {
     u32 r = 0;
 
     if (i != -1) {
