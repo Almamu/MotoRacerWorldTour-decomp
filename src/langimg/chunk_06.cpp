@@ -8,6 +8,7 @@
 #include "langimg/bike.h"
 #include "langimg/vecmath.h"
 #include "langimg/timer.h"
+#include "match.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-7-langimg-chunk06.md). */
@@ -893,8 +894,12 @@ static inline void VecCopy06(Vector3 *d, Vector3 *s) {
     d->vz = z;
 }
 
+// gRandomFractions as a small object (ParticlesEmit, group D79, as gParticleDefs in D53): the
+// table's address hoisted out of the particle loop is one la into $s4, as the original's
+extern short gRandomFractionsSmall __asm__("gRandomFractions");
+
 static inline int Rand06(void) {
-    return gRandomFractions[(u8)gRandomFractionNext++];
+    return (&gRandomFractionsSmall)[(u8)gRandomFractionNext++];
 }
 
 static inline void Spread06(Vector3 *v, short k) {
@@ -959,6 +964,26 @@ static inline void VecCopyP06(Vector3 *d, Vector3 *s) {
 // Group D64: the inner loop's &pos through a pointer set first in its body: 41. Left: the clamp's
 // copy (the original's $v1, set in the branch's delay slot) and the pos copy's order, the
 // particle's +0x2584 after the second sum.
+// Group D79: 27 aligned (336 built). The top block matches: the abs in three variables set once
+// (sched1 sinks them below the pos copy, as the original), the clamp into a variable of its own
+// as an if/else with OPAQUE in the constant's arm (the copy goes in bnez's slot), the copy's x
+// pinned to $v1, strength with a KEEP_LIVE (one more reference: strength $s2, pd $s3). In the
+// loop, dt computed before the first spread and k read after it, the table as a small alias.
+// Left: the counter of gRandomFractionNext ($a3 where the original's is $t0, the third value
+// swapped with it), ps's reload and k's load after the spread's third value, and the particle's
+// address: the original adds k * 96 to ps early and the 0x2584 in place just before the first
+// store (two set-once pseudos, the second tied to the first; through a variable of its own CSE
+// folds 0x2584 into the stores' offsets, and through one variable set twice it isn't sunk: 39).
+// The copy's x pinned to $v1 (group D79): free, it took $v0 (local alloc's first pick, ahead of
+// y); pinned, y takes $v0, z $a1 and &pos $v1 after x dies, as the original
+static inline void VecCopyX06(Vector3 *d, Vector3 *s) {
+    register int x asm("$3") = s->vx;
+
+    d->vx = x;
+    d->vy = s->vy;
+    d->vz = s->vz;
+}
+
 // VecMulFix32 as this function's original saw it: returning nothing
 // gParticleDefs as a small object (D55's lead, group D53): its address is built with one la
 // (lui and addiu into one register) as the original's, where the array's split it in two
@@ -981,18 +1006,27 @@ void ParticlesEmit(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 
         VecNormalize(&dir);
     }
     VecMulFix32V(&dir, step);
-    VecCopyP06(&pos, from);
+    // one more reference for strength (no instruction): above pd in global alloc, $s2
+    KEEP_LIVE(strength);
+    VecCopyX06(&pos, from);
     {
+        // three pseudos set once: sched1 puts each just above its use, below the copy
         int sg = strength >> 31;
+        int u = strength ^ sg;
 
-        s = (strength ^ sg);
-
-        s -= sg;
+        s = u - sg;
     }
+    // the clamp into c (the original's $v1, s in $v0): the copy is the else arm's, which reorg
+    // takes into bnez's delay slot; OPAQUE keeps jump.c from setting c = s before the test
+    int c;
+
     if (s >= 0x1000) {
-        s = 0x1000;
+        c = 0x1000;
+        OPAQUE(c);
+    } else {
+        c = s;
     }
-    int n = pd->m_rate * s >> 12;
+    int n = pd->m_rate * c >> 12;
     t = 0;
     do {
         int i;
@@ -1007,11 +1041,11 @@ void ParticlesEmit(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 
             Vector3 *pp = &pos;
             ParticleDef *d = &((ParticleDef *)&gParticleDefsSmall)[kind];
 
-            do {
-                k = ps->m_next;
-            } while (0);
-            Spread06(&o, d->m_spread);
+            // dt first (its divisor's constant is hoisted before the table's) and k read after the
+            // spread, as the original's
             dt = (gTimerFrameMs << 12) / 1000;
+            Spread06(&o, d->m_spread);
+            k = ps->m_next;
             p = &ps->m_items[k];
             VecAddCopy06(&v, vel, &o);
             VecMulShift(&v, dt * d->m_speed, 24);
