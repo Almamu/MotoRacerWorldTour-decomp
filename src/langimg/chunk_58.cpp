@@ -1224,3 +1224,16 @@ short D_800C8BAC_tab[12] __asm__("D_800C8BAC") = {250, 1000, 150, 1000, 150, 100
 u32 D_800C8BC4_tab[18] __asm__("D_800C8BC4") = {
     0x0,      0xD19D69, 0x0, 0x0, 0xFF8000, 0xFCAF7A, 0xB0A8A0, 0xC4AD8B, 0xCA8233,
     0xBE844D, 0xBE844D, 0x0, 0x0, 0xC8975D, 0xF3C5A2, 0xB1A1A1, 0xB88048, 0xBE844D};
+
+/* After the tables (0x800C8C0C): the texts in the language played, which
+ * func_80086A38 is given (chunk_03, 22, 27, 37 and 69 read it; chunk_27 and
+ * chunk_37 set it), then the languages' names, in Latin-1, and their table,
+ * which nothing reads. */
+void *D_800C8C0C = 0;
+char D_800C8C10[] = "English";
+char D_800C8C18[] = "Fran\347ais";
+char D_800C8C24[] = "Deutsch";
+char D_800C8C2C[] = "Italiano";
+char D_800C8C38[] = "Espa\361ol";
+char D_800C8C40[] = "Svenska";
+char *gLanguageNames[6] = {D_800C8C10, D_800C8C18, D_800C8C24, D_800C8C2C, D_800C8C38, D_800C8C40};
