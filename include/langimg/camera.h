@@ -57,6 +57,9 @@ void CameraSetView(Camera *c);
 void CameraSetLook(Camera *c);
 // The same, chunk_60's: a new screen's lens set up (chunk_59)
 void LensSetup(CameraLens *p);
+// chunk_52a's: the GTE's matrix, the view's (D_800C8868) or m's through it (m 0: the view's), the
+// translation scaled (1.0 is 0x100000)
+void GteSetViewMatrix(MATRIX *m, int scale);
 }
 
 #endif
