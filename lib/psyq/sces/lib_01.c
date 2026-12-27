@@ -6,7 +6,8 @@ INCLUDE_ASM("asm/sces/nonmatchings/lib_01", CdSearchFile);
 
 #include "libcd/cdread.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_01", func_80139808);
+/* CDREAD.OBJ's .rdata padding (the module's object hasn't it). */
+INCLUDE_RODATA("asm/sces/nonmatchings/lib_01", D_8014C8B4);
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_01", CdRead);
 

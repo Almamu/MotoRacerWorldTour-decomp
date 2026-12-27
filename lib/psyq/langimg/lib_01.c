@@ -12,7 +12,8 @@ INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", CdSearchFile);
 
 #include "libcd/cdread.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", func_800AA09C);
+/* CDREAD.OBJ's .rdata padding (the module's object hasn't it). */
+INCLUDE_RODATA("asm/langimg/nonmatchings/lib_01", D_800B81C8);
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", CdRead);
 

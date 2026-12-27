@@ -353,7 +353,14 @@ with this toolchain both do, and everything below matched as written. Builds fro
 [sozud/psy-q-compilers](https://github.com/sozud/psy-q-compilers)
 (`make setup`: `tools/get_compiler.sh psyq-gnu tools/gcc-psyq-gnu`,
 checked against `tools/compilers.sha256`). A module needing other flags
-gets them on its object (`MODULE_CFLAGS`, Makefile).
+gets them on its object (`MODULE_CFLAGS`, Makefile). One built with the
+other cc1 in that tarball, cygnus-2.7.2-pre970318's (`PSYQ_CC1_PRE`), names
+it in `MODULE_CC1` on its object. psy-q-decomp's `config/gnu.txt` builds
+several of 4.3's libcd modules with it (BIOS, SYS, EVENT, CDREAD2). Here it
+builds CDREAD, whose `cd_read_retry` passes `CdControl(CdlPause, NULL,
+NULL)` two separate zeros; 970404's cc1 copies the first zero into the
+second (`move $a2, $a1`). CDREAD's other functions come out the same with
+either cc1.
 
 That `as` can't assemble splat's asm (it has no register names), so a
 module is its own object (`build/<target>/lib/psyq/<target>/<library>/<module>.o`),
@@ -384,13 +391,28 @@ used, with its copyright and licence, `lib/psyq/LICENSES/`):
 | Module | Boot | Game | From |
 |---|---|---|---|
 | libcd `BIOS`'s `getintr` | `func_80137494` | `func_800A7CA0` | psy-q-decomp `src/cd/bios.c` (VERSION 43) as it is; `lib/psyq/src/libcd/getintr.c` |
-| libcd `CDREAD`'s statics | `func_80139490`, `func_801394C4`, `func_80139738` | `func_800A9D24`, `func_800A9D58`, `func_800A9FCC` | psy-q-decomp `src/cd/cdread.c` (VERSION 40): this build keeps the read mode apart and a busy flag, and has a sync callback (`cb_sync`, the first) that puts the caller's back; `lib/psyq/src/libcd/cdread.c` |
+| libcd `CDREAD`'s statics | `func_80139490`, `func_801394C4`, `func_80139738`, `func_80139808` | `func_800A9D24`, `func_800A9D58`, `func_800A9FCC`, `func_800AA09C` | psy-q-decomp `src/cd/cdread.c` (VERSION 40): this build keeps the read mode apart and a busy flag, and has a sync callback (`cb_sync`, the first) that puts the caller's back; `cd_read_retry` (the last) as below; `lib/psyq/src/libcd/cdread.c`, with the pre970318 cc1 |
 | libcd's `CdStatus`, `CdMode`, `CdLastPos`, `CdSetDebug` | `func_80136E28`, `func_80136E38`, `func_80136E48`, `func_80136E74` | `func_800A7614`, `func_800A7624`, `func_800A7660` (its `CdLastPos` `make sdk` links) | psy-q-decomp `src/cd/sys.c`; `CdStatus` reads its byte. Found in several places in the SDK objects, so `make sdk` can't place them |
 
-Not done: `cd_read_retry` (`func_800AA09C`, `func_80139808`), CDREAD's
-last static. psy-q-decomp's VERSION 43 form gets its flow, but the original
-keeps `&ReadAttr.mode` in `$s1` across `CdMode()` (three saved registers,
-two here) and loads `CdControl(CdlPause, 0, 0)`'s two zeros apart.
+CDREAD's last static, `cd_read_retry` (`func_800AA09C`, `func_80139808`),
+needed three changes to match:
+
+- The mode goes through an `int`, as in psy-q-decomp's form for the
+  versions before 4.0 (`m = ReadAttr.mode; param = m; if ((u_char)m !=
+  CdMode() || mode)`).
+- The Setmode failure is written `return ReadAttr.remaining = -1;`. Its
+  code is then the same as the Setloc failure's, and jump optimization
+  merges the two blocks after register allocation. This is probably why
+  `&ReadAttr.mode` stays in `$s1` across `CdMode()`. A `goto` to one
+  shared block, which merges them before register allocation, gives two
+  saved registers instead of three.
+- The module is built with the pre970318 cc1 (above).
+
+CDREAD's `.rdata` in the executables ends in 12 zero bytes, which pad it
+to 16 as in the SDK's object. The module's object doesn't have them, so
+each chunk keeps them as an `INCLUDE_RODATA` after the module
+(`D_800B81C8`, `D_8014C8B4`).
+
 No open-source decompilation with a licence has the rest of what `make
 sdk` doesn't link: the heap functions around `malloc`/`free` (a free list
 with flag bits in each block's size word; khasinski/crash-bandicoot-decomp's

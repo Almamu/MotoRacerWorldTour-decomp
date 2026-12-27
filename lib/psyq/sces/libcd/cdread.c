@@ -7,5 +7,9 @@
 #define CDREAD_ATTR D_801BDC78
 #define CDREAD_MODE D_801BD8BC
 #define CDREAD_CB D_801BD8B8
+#define CDREAD_CDSTATUS func_80136E28
+#define CDREAD_CDMODE func_80136E38
+#define CDREAD_CDLASTPOS func_80136E48
+#define CDREAD_CDFLUSH CdSync
 
 #include "../../src/libcd/cdread.c"
