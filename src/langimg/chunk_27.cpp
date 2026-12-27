@@ -8,6 +8,7 @@
 #include "langimg/memcard.h"
 #include "langimg/sdf.h"
 #include "langimg/gamestate.h"
+#include "langimg/vtable.h"
 
 // memcard.h's gCardSlots as a plain pointer: chunk_27 allocates and frees
 // it, and its code differs with the header's array
@@ -875,3 +876,63 @@ int CModuleMr3DisplayOff(CModuleMr3 *o) {
     }
     return r;
 }
+
+/* The rest of the file's .data (0x800C5A80): the menu's tables, its strings
+ * (chunk27.h), then what GCC writes at the end of the file: CModuleMenu's
+ * vtable, two small ones, and chunk_26's zero table (CModuleMenuInit's m_60),
+ * with chunk_35's D_800C5E09 a second name in its last bytes. 26/27 are one
+ * file: chunk_26's data is before (0x800C56B0) and in this run. */
+// clang-format off
+int D_800C5A80_def[18] __asm__("D_800C5A80") = {
+    104, 106, 102, 99, 100, 101, 95, 111, 105, 103, 96, 97, 97, 107, 109, 98, 107, 110,
+};
+int D_800C5AC8_def[18] __asm__("D_800C5AC8") = {
+    105, 106, 95, 96, 103, 111, 104, 99, 100, 101, 102, 109, 110, 107, 107, 108, 97, 98,
+};
+int D_800C5B10_def[18] __asm__("D_800C5B10") = {
+    122, 124, 120, 117, 118, 119, 113, 129, 123, 121, 114, -1, -1, -1, -1, -1, -1, -1,
+};
+int D_800C5B58_def[18] __asm__("D_800C5B58") = {
+    123, 124, 113, 114, 121, 129, 122, 117, 118, 119, 120, -1, -1, -1, -1, -1, -1, -1,
+};
+// clang-format on
+Words27 D_800C5BA0 = {1, 1, 0};
+Words27 D_800C5BAC = {2, 1, 0};
+char D_800C5BB8[] = "Go End Cine\n";
+char D_800C5BC8[] = "data\\cineendr.dxr";
+char D_800C5BDC[] = "available mem : %d\n";
+extern "C" {
+void func_8003FF44(), func_8003FF3C(), func_8003FF34(), func_8003FF2C(), func_8003FF24();
+void func_8003FF1C(), func_8003FF14(), func_8003FF0C(), func_8003FF04(), func_8003FEFC();
+VtEntry gCModuleMenuVtable_def[25] __asm__("_vt.11CModuleMenu") = {
+    VT_NONE,
+    VT_FUNC(CModuleMenuDelete),
+    VT_FUNC(CModuleKeepCreate),
+    VT_FUNC(CModuleMenuStart),
+    VT_FUNC(CModuleMenuDraw),
+    VT_FUNC(CModuleMenuFrame),
+    VT_FUNC(CModuleKeepStop),
+    VT_FUNC(CModuleMenuDestroy),
+    VT_FUNC(func_8003FF44),
+    VT_FUNC(func_8003FF3C),
+    VT_FUNC(func_8003FF34),
+    VT_FUNC(func_8003FF2C),
+    VT_FUNC(func_8003FF24),
+    VT_FUNC(func_8003FF1C),
+    VT_FUNC(func_8003FF14),
+    VT_FUNC(func_8003FF0C),
+    VT_FUNC(func_8003FF04),
+    VT_FUNC(func_8003FEFC),
+    VT_FUNC(CModuleMenuDisplayOn),
+    VT_FUNC(CModuleMenuDisplayOff),
+    VT_FUNC(CModuleMenuAttach),
+    VT_FUNC(CModuleMenuDetach),
+    VT_FUNC(CModuleSetActive),
+    VT_FUNC(CModuleSetVisible),
+    VT_FUNC(func_8003FE78),
+};
+VtEntry D_800C5CB8_def[2] __asm__("D_800C5CB8") = {VT_NONE, VT_FUNC(func_800489E4)};
+VtEntry D_800C5CC8_def[2] __asm__("D_800C5CC8") = {VT_NONE, VT_FUNC(func_80048A04)};
+}
+int D_800C5CD8_def[77] __asm__("D_800C5CD8") = {0};
+__asm__(".globl D_800C5E09\n.set D_800C5E09, D_800C5CD8 + 0x131");
