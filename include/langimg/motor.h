@@ -70,7 +70,7 @@ struct Motor {
     int m_powerLo, m_powerLoSlope; // 0x10: the power below m_peakRpm: a line, lo + rpm * slope
     int m_powerHi, m_powerHiSlope; // 0x18: and above it
     int m_20;                      // 0x20: flags
-    s8 m_24;                       // 0x24: its kind
+    s8 m_kind;                     // 0x24: its kind
     s8 m_gears;                    // 0x25
     short m_idle;                  // 0x26: the idle engine speed (the torque's lowest)
     int m_topSpeed;                // 0x28: the top road speed
