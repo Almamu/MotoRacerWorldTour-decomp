@@ -1176,3 +1176,9 @@ void VecSetLength(Vector3 *v, int s) {
         v->vz = r;
     }
 }
+
+/* The table itself, this file's .data (0x800C8D98) */
+int D_800C8D98_tab[9] __asm__("D_800C8D98") = {
+    (int)0x89696798, (int)0xBADEBEAF, 0x39859835, 0x33243094, 0x1A3D5E7F,
+    0x45F8A6C1,      0x12345678,      0x25DF9E00, 0x45AC895F,
+};

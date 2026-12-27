@@ -1319,3 +1319,9 @@ void VecShiftTo22Bits(Vector3 *v) {
         }
     }
 }
+
+/* The subdivisions' tables, this file's .data (0x800C8D5C) */
+s8 gSubdivTriTurns[8] = {0, 1, 0, 2, 2, 1, 0, 0};
+s8 gSubdivTriSplit[8] = {0, 0, 1, 0, 1, 1, 2, 0};
+s8 gSubdivQuadTurns[16] = {0, 1, 0, 2, 0, 1, 0, 3, 3, 1, 3, 2, 2, 1, 0, 0};
+s8 gSubdivQuadSplit[16] = {0, 0, 1, 0, 2, 1, 3, 0, 1, 2, 3, 1, 3, 3, 4, 0};
