@@ -195,13 +195,34 @@ static inline void SetSv30(SVECTOR *v, int x, int y, int z) {
     v->vz = z;
 }
 
+// m turned by the angles a, with no translation. Called with a bare &rm, so (with Apply30b) every
+// use of the matrix's address is an inline's and is built fresh at each call (addiu $a0, $sp,
+// 0xA0), as the original's; a direct call made it one pseudo kept in a saved register (D80b)
+static inline void Rot30(MATRIX *m, SVECTOR *a) {
+    MatRotationSV_31(m, &a->vx);
+    m->t[0] = m->t[1] = m->t[2] = 0;
+}
+// Apply30 with the translation taken from m inside: &m->t is formed after VecRotate, just before
+// VecAdd, as the original's (D80b)
+static inline void Apply30b(MATRIX *m, Vector3 *v, Vector3 *out) {
+    VecRotate(m, v, out);
+    VecAdd(out, MatTrans30(m));
+}
 // v turned by m and moved by t
 static inline void Apply30(MATRIX *m, Vector3 *v, Vector3 *t, Vector3 *out) {
     VecRotate(m, v, out);
     VecAdd(out, t);
 }
+// out = (0x3000, 0, 0) turned by t, plus t's translation. Its w is an inline's frame (16 bytes,
+// not a Vector3's 12), which makes the free stack space after this block 4 bytes bigger: at's slot
+// then leaves 0x90 free to the kind arms, the next block and the eye block, as the original's (D80b)
+static inline void Fwd30(MATRIX *t, Vector3 *out) {
+    Vector3 w;
 
-#ifdef NON_MATCHING
+    SetVec30(&w, 0x3000, 0, 0);
+    Apply30b(t, &w, out);
+}
+
 extern "C" {
 extern int gGameTrack;
 extern int gGameMode;
@@ -215,9 +236,11 @@ int func_8004FE38(void *a, Cam30 *c, void *p);
 // v kept between lo and hi
 #define CLAMP30(v, lo, hi) ((v) < (lo) ? (lo) : ((v) > (hi) ? (hi) : (v)))
 
-// All its calls in the original's order, 1177 of 1178 instructions; the frame the original's
-// 0x170. Left: the kind arms' and the m_3F4 block's vector addresses set in other places, and the
-// eye block's matrix at 0xB0 (the original's 0xA0, its address recomputed for each call).
+// Matched in group D80b (76 aligned to 0): the eye block's matrix through one-call inlines (Rot30,
+// Apply30b) so its address is built fresh at each call; the stack slots from 0x90 up the
+// original's (Fwd30's inline frame, the kind arms' b first, an unused SVECTOR after rm); pointer
+// locals for the addresses the original keeps in saved registers, set in its order; the m_3F4
+// block's do around VecMulToK dropped, so the copy before it is scheduled into its arguments.
 // Group D80 (81 -> 76 aligned): the two clamps' tails kept apart (KEEP_LIVE), as the original's.
 // Group D71c (85 -> 81 aligned): the chain's non-kind-0 arms share one load of c->m_158 (a goto
 // past it from the kind 0 arms), and f's 0 set ahead of the m_3F4 block.
@@ -240,8 +263,10 @@ void VecDivToV(Vector3 *d, Vector3 *s, int k) __asm__("VecDivTo");
 // Group X2: VecAddTo and VecDivTo called as void, three copies' sources passed through block-local
 // pointers, o declared CModuleMr3 *const (291 -> 258 aligned); `f = 0` in no do (group X4, 257).
 void func_8004D734(CModuleMr3 *const o, int i) {
+    // The bike's index read first: the original loads it before o->m_race (D80b)
+    int id = o->m_470[i];
     Body30 *m = 0;
-    RaceEntry *b = Bike30At(o->m_race, o->m_race->m_1E24[o->m_470[i]]);
+    RaceEntry *b = Bike30At(o->m_race, o->m_race->m_1E24[id]);
     Body30 *mb;
     RaceEntry *bk;
 
@@ -364,11 +389,11 @@ void func_8004D734(CModuleMr3 *const o, int i) {
                     t.t[1] = 0;
                     t.t[2] = 0;
                     {
-                        Vector3 res, w;
+                        Vector3 res;
+                        Vector3 *ps = &s;
 
-                        SetVec30(&w, 0x3000, 0, 0);
-                        Apply30(&t, &w, MatTrans30(&t), &res);
-                        VecAddToV(&s, &res, &m->m_64);
+                        Fwd30(&t, &res);
+                        VecAddToV(ps, &res, &m->m_64);
                     }
                     VecCopyL30(&pos, &s);
                     VecCopyL30(&pos, &m->m_64);
@@ -376,6 +401,7 @@ void func_8004D734(CModuleMr3 *const o, int i) {
                     bk->m_318 = 1;
                 } else {
                     Vector3 e, d, t;
+                    Vector3 *pe;
 
                     {
                         MATRIX *mt = m->m_34;
@@ -387,13 +413,10 @@ void func_8004D734(CModuleMr3 *const o, int i) {
                         t.vy = y;
                         t.vz = z;
                     }
+                    pe = &e;
                     VecAddToV(&d, &bk->m_30C, &t);
-                    VecShrToV(&e, &d, 1);
-                    {
-                        Vector3 *pe = &e;
-
-                        VecCopyL30(&pos, pe);
-                    }
+                    VecShrToV(pe, &d, 1);
+                    VecCopyL30(&pos, &e);
                 }
             } else {
                 bk->m_318 = 0;
@@ -401,22 +424,20 @@ void func_8004D734(CModuleMr3 *const o, int i) {
             // f's 0 ahead of the m_3F4 block (the original stores it after): with the chain's
             // shared load below, f's life is shorter, and set here it still ranks under d and
             // spills (0x13C), d taking $s6 (group D71c)
-            f = 0;
             if (m->m_3F4) {
                 Vector3 r, b, a, h;
+                Vector3 *pr = &r;
 
                 SetVec30(&a, 0, 0, 0xC00);
-                Apply30(&mat, &a, MatTrans30(&mat), &b);
+                Apply30b(&mat, &a, &b);
+                SetVec30(&h, 0, c->m_190, 0);
+                VecAddToV(pr, &b, &h);
                 p110 = &c->m_110;
                 p104 = &c->m_104;
                 p128 = &c->m_128;
-                SetVec30(&h, 0, c->m_190, 0);
-                VecAddToV(&r, &b, &h);
                 VecCopyL30(p110, &r);
-                do {
-                    VecMulToK(&b, 10, &dir);
-                } while (0);
-                VecSubToV(&r, &pos, &b);
+                VecMulToK(&b, 10, &dir);
+                VecSubToV(pr, &pos, &b);
                 VecCopyL30(p104, &r);
                 p128->vx = p128->vy = p128->vz = 0;
                 c->m_158 = 0;
@@ -439,6 +460,7 @@ void func_8004D734(CModuleMr3 *const o, int i) {
                     c->m_104.vy += 0x1999;
                 }
             }
+            f = 0;
             {
                 Vector3 prev;
                 Vector3 fw;
@@ -574,8 +596,8 @@ void func_8004D734(CModuleMr3 *const o, int i) {
                     // The original's addresses of p2 and at in saved registers set before the
                     // first call, &p4 before the second: block locals in $s3, $s4 and $s2, so c
                     // (live across them) takes $s5
-                    Vector3 *q2 = &p2;
                     Vector3 *qat = &at;
+                    Vector3 *q2 = &p2;
                     Vector3 *q4;
 
                     VecMulToK(&p1, w, p110);
@@ -616,25 +638,31 @@ void func_8004D734(CModuleMr3 *const o, int i) {
                 }
                 VecSetLength(&t, 12);
                 if (kind) {
-                    Vector3 a, b;
+                    // b first: the original's b at 0x90, a at 0xA0 (D80b)
+                    Vector3 b, a;
+                    Vector3 *pat = &at;
+                    Vector3 *pb = &b;
 
                     VecMulToK(&a, 0x4650, &t);
-                    VecDivToV(&b, &a, 0x1000);
-                    VecSubToV(&at, &pos, &b);
+                    VecDivToV(pb, &a, 0x1000);
+                    VecSubToV(pat, &pos, pb);
                     VecCopyL30(&c->m_104, &at);
                 } else {
-                    Vector3 a, b;
+                    Vector3 b, a;
+                    Vector3 *pat = &at;
+                    Vector3 *pb = &b;
 
                     VecMulToK(&a, 0x88B8, &t);
-                    VecDivToV(&b, &a, 0x1000);
-                    VecSubToV(&at, &pos, &b);
+                    VecDivToV(pb, &a, 0x1000);
+                    VecSubToV(pat, &pos, pb);
                     VecCopyL30(&c->m_104, &at);
                 }
                 {
                     Vector3 a;
+                    Vector3 *pat = &at;
 
                     VecMulToK(&a, d, &t);
-                    VecDivToV(&at, &a, 0x1000);
+                    VecDivToV(pat, &a, 0x1000);
                     VecCopyL30(&t, &at);
                 }
                 VecSubToV(&at, &pos, &t);
@@ -650,23 +678,29 @@ void func_8004D734(CModuleMr3 *const o, int i) {
                 if (c->m_144 || c->m_160.m_00) {
                     Vector3 dv;
                     MATRIX rm;
+                    // Unused: it takes the 8 bytes left after rm (0xC0), so ang is a new slot at
+                    // 0xE0 and eye at 0xE8, as the original's (D80b)
+                    SVECTOR unused;
                     SVECTOR ang;
                     Vector3 eye;
                     Vector3 o1;
                     Vector3 o3;
                     Vector3 o2;
+                    // eye's and o3's addresses set before the call ahead of their use, in the
+                    // original's saved registers ($s1 both)
+                    Vector3 *pe;
+                    Vector3 *po3;
 
                     VecSubToV(&dv, pF8, &pos);
                     SetSv30(&ang, 0, c->m_144 + c->m_160.m_00, 0);
-                    MatRotationSV_31(&rm, &ang.vx);
-                    rm.t[0] = rm.t[1] = rm.t[2] = 0;
-                    Apply30(&rm, &dv, MatTrans30(&rm), &o1);
-                    VecAddToV(&eye, &pos, &o1);
+                    Rot30(&rm, &ang);
+                    pe = &eye;
+                    Apply30b(&rm, &dv, &o1);
+                    VecAddToV(pe, &pos, &o1);
                     VecSubToV(&o1, &pos, &at);
-                    do {
-                        Apply30(&rm, &o1, MatTrans30(&rm), &o2);
-                    } while (0);
-                    VecSubToV(&o3, &pos, &o2);
+                    po3 = &o3;
+                    Apply30b(&rm, &o1, &o2);
+                    VecSubToV(po3, &pos, &o2);
                     VecCopyL30(&at, &o3);
                     VecCopyL30(pF8, &eye);
                 }
@@ -703,17 +737,15 @@ void func_8004D734(CModuleMr3 *const o, int i) {
                             VecMulToK(pp, 15, p128);
                             VecAddToV(pq, pp, &dd);
                             VecDivToV(pr, pq, 16);
-                            VecCopyL30(p128, &r);
+                            VecCopyL30(&c->m_128, &r);
                         } else {
                             Vector3 r, p;
+                            Vector3 *pp = &p;
+                            Vector3 *pr = &r;
 
-                            VecMulToK(&p, 15, p128);
-                            VecDivToV(&r, &p, 16);
-                            {
-                                Vector3 *pr = &r;
-
-                                VecCopyL30(p128, pr);
-                            }
+                            VecMulToK(pp, 15, p128);
+                            VecDivToV(pr, pp, 16);
+                            VecCopyL30(p128, &r);
                         }
                         VecAdd(p104, p128);
                     }
@@ -724,9 +756,6 @@ void func_8004D734(CModuleMr3 *const o, int i) {
         c->m_148.vz = -o->m_3F8[i];
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_30", func_8004D734);
-#endif
 
 // Written in the shape of chunk_29's func_8004D068 (both turns in one inline, the eye through
 // Apply30), its calls in the original's order.
