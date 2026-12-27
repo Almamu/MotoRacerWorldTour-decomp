@@ -1074,3 +1074,17 @@ void KeyTableRemoveAt(KeyTable *m, int i) {
         m->m_keys[i] = 0;
     }
 }
+
+/* The fonts' settings, this file's .data (0x800C89D0), and the fonts' table.
+ * gFontColourG and gFontColourB, gFontColour's second and third bytes, are
+ * second names (linker/langimg/undefined_syms_manual.txt). */
+int gFontFlags = 0;
+u8 gFontMode = 0;
+u8 gFontGrey = 0;
+int gFontColour = 0;
+int gFontPrimColour = 0;
+int gFontSpacing = -1;
+short gFontPalette = -1;
+KeyTable *gFontTable = 0;
+int gFontBlink = 0;
+int gFontBlinkFalling = 0;
