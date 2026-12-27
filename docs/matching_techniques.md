@@ -474,6 +474,25 @@ through an inline's pointer become PRE's copy too: write those through `sp`
 (and the offset-0 field on `o`). chunk_18's `func_80036964` (group D78b,
 12 to 6 aligned, then a match).
 
+**A global's load that reload_cse makes a copy: `OPAQUE` on the stored
+value, dead after the asm.** When the original steps a global just
+stored (`gPacketNext = q; ...; gPacketNext += 8;`) through a copy of the
+stored register (`addu $v0, $v1, $zero; addiu $v0, $v0, 8`), its load
+survived CSE and reload_cse replaced it with the register holding the
+stored value. Ours has CSE fold the load into `q + 8`. A volatile asm
+doesn't stop cse2 and a memory clobber also empties reload_cse's table
+(an `lw` either way). `OPAQUE(q);` after the store, with `q` read
+nowhere after it: CSE sees `q` set anew, so the memory is no longer in
+`q`'s class and the load stays; the asm isn't volatile and its output is
+dead, so flow deletes it before reload, and reload_cse, finding `$v1`
+still the stored value, makes the copy. A volatile `"+r"` asm keeps the
+load too, but sets `$v1` for reload_cse (an `lw`). The load's pseudo
+must not end up in the stored value's register (the copy is then a no-op
+and deleted): an unrelated statement before the step moved it in sched1.
+chunk_69's `MenuBdVitesseDraw` (group D82, 24 to 19 aligned and then a
+match with a `do`'s loop notes removed: "Statement order", the loop
+notes as scheduling barriers).
+
 **A table's `%hi` shared by PRE across an `if`.** When a global array is
 read inside an `if` block and again after the join, PRE can hoist one
 `lui` above the test and keep it in a saved register for both. If the

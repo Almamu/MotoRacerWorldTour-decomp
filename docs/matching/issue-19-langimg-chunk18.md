@@ -17,7 +17,7 @@
 
 One file, `src/langimg/chunk_18.cpp`, 0x80035518-0x8003762C.
 
-7 functions: 6 match, 1 is parked.
+7 functions, all matching (since group D78b; `func_80035518` matched in group 2l, #551).
 
 ## The settings
 
@@ -61,7 +61,7 @@ globals.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_80035518` | parked | a shape out of the ground: two registers of the max-abs helper (18 off) |
+| `func_80035518` | matches | a shape out of the ground: the per-axis maximum written out (group 2l) |
 | `func_80035904` | matches | the shape against the ground: by the points touching, turned about them (group D74b) |
 | `func_8003674C` | matches | a shape's points placed |
 | `func_80036850` | matches | a bike's channel and sound |
