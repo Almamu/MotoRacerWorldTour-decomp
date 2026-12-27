@@ -958,7 +958,7 @@ Still parked, 282 instructions. Each step measured on the one before:
   `GTE_RTPS_1`): the original's `nop` between `next`'s `lh` and the
   `rtpt`. maspsx adds none before a `.word`, and ASPSX added none either
   where the game has a load right before a command (chunk_54's
-  `func_8007D130`, chunk_65's `RndDrawQuad`: a maspsx rule adding one
+  `ModelDrawGT4Cell`, chunk_65's `RndDrawQuad`: a maspsx rule adding one
   broke both), so the `nop` was the macro's. The asm with `next` as an
   input operand, or `%0` in its text's comment, adds nothing. 282
   instructions again, 5; the loop's `x1` in a block with its

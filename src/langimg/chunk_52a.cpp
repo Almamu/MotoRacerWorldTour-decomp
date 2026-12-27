@@ -39,7 +39,7 @@ extern OtBuffer *gOtBufferArr[] asm("gOtBuffer");
     } while (0)
 extern MATRIX *D_800C8868; // the camera
 void func_80079AE4(MATRIX *m, int scale);
-void func_80079C50(MeshQuad *q, SVECTOR *v, u_long code);
+void ModelDrawQuad(MeshQuad *q, SVECTOR *v, u_long code);
 }
 
 // Links packet p in at ordering table entry ot (ui.h's ADD_PRIM)
@@ -95,7 +95,7 @@ void func_80079AE4(MATRIX *m, int scale) {
 /* A textured quad (POLY_FT4) drawn with the given colour code: its points projected, the
  * quad dropped when the GTE flags an error, linked at its average depth (biased by the
  * quad's bits 11-12, kept below the table's last five entries). */
-void func_80079C50(MeshQuad *q, SVECTOR *v, u_long code) {
+void ModelDrawQuad(MeshQuad *q, SVECTOR *v, u_long code) {
     int mask = 0x7FC7E000;
     u_long *p = (u_long *)gPacketNext;
     u_long *ot = gOt;
@@ -309,7 +309,7 @@ void func_80079DC0_52(Mdl52 *o, MATRIX *m) {
             pc[1] = v;
             pc[2] = v;
         }
-        func_80079C50(o->m_04->m_1C, o->m_04->m_18, *(u_long *)col);
+        ModelDrawQuad(o->m_04->m_1C, o->m_04->m_18, *(u_long *)col);
     }
     GTE_SET_ZSF(za, zb);
 }
@@ -320,12 +320,12 @@ void func_80079DC0_52(Mdl52 *o, MATRIX *m) {
  * -fmove-all-movables (docs/matching/issue-53-langimg-chunk52.md) */
 
 extern "C" {
-void func_8007A6C4(MeshTri *t, SVECTOR *v, int n);
-void func_8007A884(MeshTri *t, SVECTOR *v, int n);
-void func_8007AA74(MeshTriG *t, SVECTOR *v, int n);
-void func_8007AC90(MeshTriG *t, SVECTOR *v, int n);
-void func_8007AED0(MeshQuadG *t, SVECTOR *v, int n);
-void func_8007B164(MeshQuad *t, SVECTOR *v, int n);
+void ModelDrawF3(MeshTri *t, SVECTOR *v, int n);
+void ModelDrawF3Semi(MeshTri *t, SVECTOR *v, int n);
+void ModelDrawG3(MeshTriG *t, SVECTOR *v, int n);
+void ModelDrawG3Semi(MeshTriG *t, SVECTOR *v, int n);
+void ModelDrawG4(MeshQuadG *t, SVECTOR *v, int n);
+void ModelDrawF4(MeshQuad *t, SVECTOR *v, int n);
 }
 
 // A mesh's copies: groups of parts, each part's quad drawn at a run of positions
@@ -626,8 +626,8 @@ void func_8007A198(int *model, MATRIX *m) {
 
 /* n flat triangles (POLY_F3) drawn, when the buffer has room: each projected, dropped when
  * the GTE flags an error or when it faces away (unless its bit 30 says otherwise; bit 7 then
- * halves its colour), linked at its average depth as func_80079C50's. */
-void func_8007A6C4(MeshTri *t, SVECTOR *v, int n) {
+ * halves its colour), linked at its average depth as ModelDrawQuad's. */
+void ModelDrawF3(MeshTri *t, SVECTOR *v, int n) {
     int used = gPacketNext - gPacketStart + 4;
 
     if (used + n * 4 < gPacketSize) {
@@ -701,9 +701,9 @@ void func_8007A6C4(MeshTri *t, SVECTOR *v, int n) {
     }
 }
 
-/* n semi-transparent flat triangles drawn as func_8007A6C4's, each with a draw mode packet
+/* n semi-transparent flat triangles drawn as ModelDrawF3's, each with a draw mode packet
  * before it (its blending from the triangle's bits 5-6). */
-void func_8007A884(MeshTri *t, SVECTOR *v, int n) {
+void ModelDrawF3Semi(MeshTri *t, SVECTOR *v, int n) {
     int used = gPacketNext - gPacketStart + 12;
 
     if (used + n * 4 < gPacketSize) {
@@ -779,9 +779,9 @@ void func_8007A884(MeshTri *t, SVECTOR *v, int n) {
     }
 }
 
-/* n Gouraud-shaded triangles (POLY_G3) drawn as func_8007A6C4's, all three colours halved
+/* n Gouraud-shaded triangles (POLY_G3) drawn as ModelDrawF3's, all three colours halved
  * from behind. */
-void func_8007AA74(MeshTriG *t, SVECTOR *v, int n) {
+void ModelDrawG3(MeshTriG *t, SVECTOR *v, int n) {
     int used = gPacketNext - gPacketStart + 4;
 
     if (used + n * 6 < gPacketSize) {
@@ -865,9 +865,9 @@ void func_8007AA74(MeshTriG *t, SVECTOR *v, int n) {
     }
 }
 
-/* n semi-transparent Gouraud-shaded triangles drawn as func_8007AA74's, each with a draw mode
- * packet before it as func_8007A884's. */
-void func_8007AC90(MeshTriG *t, SVECTOR *v, int n) {
+/* n semi-transparent Gouraud-shaded triangles drawn as ModelDrawG3's, each with a draw mode
+ * packet before it as ModelDrawF3Semi's. */
+void ModelDrawG3Semi(MeshTriG *t, SVECTOR *v, int n) {
     int used = gPacketNext - gPacketStart + 12;
 
     if (used + n * 6 < gPacketSize) {
@@ -953,9 +953,9 @@ void func_8007AC90(MeshTriG *t, SVECTOR *v, int n) {
     }
 }
 
-/* n Gouraud-shaded quads (POLY_G4) drawn as func_8007B164's flat ones, all four colours halved
+/* n Gouraud-shaded quads (POLY_G4) drawn as ModelDrawF4's flat ones, all four colours halved
  * from behind. */
-void func_8007AED0(MeshQuadG *t, SVECTOR *v, int n) {
+void ModelDrawG4(MeshQuadG *t, SVECTOR *v, int n) {
     int used = gPacketNext - gPacketStart + 4;
 
     if (used + n * 8 < gPacketSize) {
@@ -1065,9 +1065,9 @@ void func_8007AED0(MeshQuadG *t, SVECTOR *v, int n) {
     }
 }
 
-/* n flat quads (POLY_F4) drawn as func_8007A6C4's triangles: points 0, 1 and 3 projected, then
+/* n flat quads (POLY_F4) drawn as ModelDrawF3's triangles: points 0, 1 and 3 projected, then
  * point 2; a quad whose first three points face away is tested again on its last three. */
-void func_8007B164(MeshQuad *t, SVECTOR *v, int n) {
+void ModelDrawF4(MeshQuad *t, SVECTOR *v, int n) {
     int used = gPacketNext - gPacketStart + 4;
 
     if (used + n * 5 < gPacketSize) {
@@ -1217,13 +1217,13 @@ struct Obj53 {
 };
 
 extern int D_800C8904;
-void func_8007ED28(MATRIX *e, Vec53 *v, int a, int b, int c);
-void func_8007C1B8(MATRIX *e, int a);
+void ModelEnvMapUVs(MATRIX *e, Vec53 *v, int a, int b, int c);
+void ModelSetMatrix(MATRIX *e, int a);
 int SetSp(int sp);
-void func_8007C780(Obj53 *o);
-void func_8007BFB0(Obj53 *o);
-void func_8007BD1C(FaceF53 *f, SVECTOR *v, int n);
-void func_8007C4EC(FaceF53 *f, SVECTOR *v, int n);
+void ModelDrawCells(Obj53 *o);
+void ModelDrawFaces(Obj53 *o);
+void ModelDrawFT4(FaceF53 *f, SVECTOR *v, int n);
+void ModelDrawF4Semi(FaceF53 *f, SVECTOR *v, int n);
 // A shaded quad face: FaceF53 with its four colours through a pointer at 8
 struct FaceQ53 {
     u32 m_00;
@@ -1235,23 +1235,24 @@ struct FaceQ53 {
     u16 m_16;
     u32 m_18;
 };
-void func_8007B3C0(FaceQ53 *f, SVECTOR *v, int n);
-void func_8007B870(FaceQ53 *f, SVECTOR *v, int n);
+void ModelDrawG4Semi(FaceQ53 *f, SVECTOR *v, int n);
+void ModelDrawGT4(FaceQ53 *f, SVECTOR *v, int n);
 typedef void (*Draw53)(int a, int b, int n, int c);
-extern int D_800C896C; // the drawing functions (func_8007C780's), declared small as D_800C8908
+extern int
+    gModelDrawByKindCell; // the drawing functions (ModelDrawCells's), declared small as gModelDrawByKind
 typedef void (*DrawF53)(FaceF53 *f, SVECTOR *v, int n);
-// The drawing loops by kind (func_8007BFB0's). Declared small, so its address
+// The drawing loops by kind (ModelDrawFaces's). Declared small, so its address
 // is one la: as a table GCC splits it, the high half in another register
-extern int D_800C8908;
-void func_8007F21C(u8 *p, u32 c);
+extern int gModelDrawByKind;
+void ModelApplyColour(u8 *p, u32 c);
 // A face, as copied to the scratchpad
 struct Face28 {
     int m[7];
 };
 void ClearOTagR(int *ot, int n);
 
-void func_8007C428(Obj53 *o, MATRIX *e, int d);
-void func_8007C978(FaceF53 *f, SVECTOR *v, int n, s8 *c);
+void ModelDrawFT4Faces(Obj53 *o, MATRIX *e, int d);
+void ModelDrawFT4Cell(FaceF53 *f, SVECTOR *v, int n, s8 *c);
 }
 
 // The GTE's operations as these drawing loops issue them, without the two
@@ -1271,7 +1272,7 @@ void func_8007C978(FaceF53 *f, SVECTOR *v, int n, s8 *c);
         GTE_LWC2(4, 0, c); \
         GTE_LWC2(5, 4, c); \
     })
-// The screen coordinates stored the same way, one swc2 per asm (func_8007BD1C's
+// The screen coordinates stored the same way, one swc2 per asm (ModelDrawFT4's
 // store pointer only gets the original's register so)
 #define GTE_STSXY3(p, a, b, c) \
     ({ \
@@ -1304,7 +1305,7 @@ struct Face53 {
     u32 m_18; // flags: bits 11-12 the depth's bias, in 32 entries (signed), 30 two-sided
 };
 extern int D_800C88FC;
-void func_8007BB24(Face53 *f, SVECTOR *v, int n);
+void ModelDrawFT3(Face53 *f, SVECTOR *v, int n);
 // A shaded face: its three colours through a pointer at 8
 struct FaceG53 {
     u32 m_00;
@@ -1317,15 +1318,15 @@ struct FaceG53 {
     u16 m_16;
     u32 m_18;
 };
-void func_8007B664(FaceG53 *f, SVECTOR *v, int n);
-void func_8007CC3C(Face53 *f, SVECTOR *v, int n, s8 *c);
-void func_8007CEB4(FaceG53 *f, SVECTOR *v, int n, s8 *c);
+void ModelDrawGT3(FaceG53 *f, SVECTOR *v, int n);
+void ModelDrawFT3Cell(Face53 *f, SVECTOR *v, int n, s8 *c);
+void ModelDrawGT3Cell(FaceG53 *f, SVECTOR *v, int n, s8 *c);
 }
 
 /* A model's shaded quads (POLY_G4) behind a draw mode (its transparency from
  * the face's flags) projected, culled and added to the ordering table;
  * semi-transparent faces get their colours halved. */
-void func_8007B3C0(FaceQ53 *f, SVECTOR *v, int n) {
+void ModelDrawG4Semi(FaceQ53 *f, SVECTOR *v, int n) {
     u32 *p0 = (u32 *)gPacketNext;
     int used = (u8 *)p0 - gPacketStart + 12;
 
@@ -1445,8 +1446,8 @@ void func_8007B3C0(FaceQ53 *f, SVECTOR *v, int n) {
 }
 
 /* A model's shaded textured triangles (POLY_GT3) projected, culled and added
- * to the ordering table: func_8007BB24's loop with three colours. */
-void func_8007B664(FaceG53 *f, SVECTOR *v, int n) {
+ * to the ordering table: ModelDrawFT3's loop with three colours. */
+void ModelDrawGT3(FaceG53 *f, SVECTOR *v, int n) {
     u32 *p = (u32 *)gPacketNext;
     int used = (u8 *)p - gPacketStart + 4;
 
@@ -1524,9 +1525,9 @@ void func_8007B664(FaceG53 *f, SVECTOR *v, int n) {
     }
 }
 
-/* A model's shaded textured quads (POLY_GT4): func_8007BD1C's loop with four
+/* A model's shaded textured quads (POLY_GT4): ModelDrawFT4's loop with four
  * colours. */
-void func_8007B870(FaceQ53 *f, SVECTOR *v, int n) {
+void ModelDrawGT4(FaceQ53 *f, SVECTOR *v, int n) {
     u32 *p0 = (u32 *)gPacketNext;
     int used = (u8 *)p0 - gPacketStart + 4;
 
@@ -1653,7 +1654,7 @@ void func_8007B870(FaceQ53 *f, SVECTOR *v, int n) {
  * coordinates stored through a copy of the packet pointer (`q = p` after the
  * nclip), and the depth limit written in the test (`len - 5`, which
  * -fmove-all-movables hoists to a saved register). */
-void func_8007BB24(Face53 *f, SVECTOR *v, int n) {
+void ModelDrawFT3(Face53 *f, SVECTOR *v, int n) {
     u32 *p = (u32 *)gPacketNext;
     int used = (u8 *)p - gPacketStart + 4;
 
@@ -1725,7 +1726,7 @@ void func_8007BB24(Face53 *f, SVECTOR *v, int n) {
 /* A model's flat textured quads (POLY_FT4) projected, culled and added to the
  * ordering table: the first three vertices through rtpt, the fourth through
  * rtps, a quad culled when both its halves face away (unless two-sided). */
-void func_8007BD1C(FaceF53 *f, SVECTOR *v, int n) {
+void ModelDrawFT4(FaceF53 *f, SVECTOR *v, int n) {
     u32 *p0 = (u32 *)gPacketNext;
     int used = (u8 *)p0 - gPacketStart + 4;
 
@@ -1836,10 +1837,10 @@ void func_8007BD1C(FaceF53 *f, SVECTOR *v, int n) {
 /* A model drawn from its codes (func_8007C354's, without flag 2): the Z
  * averages' scale factors set from the model, its vertices and faces copied
  * to the scratchpad when they fit (and the model isn't the one copied last),
- * the codes run through the table D_800C8908 (at most 25), the factors put
- * back and the model's colour applied to the packets drawn (func_8007F21C)
+ * the codes run through the table gModelDrawByKind (at most 25), the factors put
+ * back and the model's colour applied to the packets drawn (ModelApplyColour)
  * unless it's neutral. */
-void func_8007BFB0(Obj53 *o) {
+void ModelDrawFaces(Obj53 *o) {
     u8 *pk = (u8 *)gPacketNext;
     int z3, z4, k, n, nv, sz, same;
     Desc53 *d;
@@ -1898,7 +1899,7 @@ void func_8007BFB0(Obj53 *o) {
     p = c;
     k = 25;
     while ((n = *p++)) {
-        DrawF53 g = ((DrawF53 *)&D_800C8908)[n & 0x3F];
+        DrawF53 g = ((DrawF53 *)&gModelDrawByKind)[n & 0x3F];
 
         n >>= 6;
         if (g) {
@@ -1911,7 +1912,7 @@ void func_8007BFB0(Obj53 *o) {
     }
     GTE_SET_ZSF(z3, z4);
     if (D_800C8900 != 0x808080) {
-        func_8007F21C(pk, D_800C8900);
+        ModelApplyColour(pk, D_800C8900);
     }
 }
 
@@ -1929,7 +1930,7 @@ void func_8007BFB0(Obj53 *o) {
 #define LW53_2(r, o, q, k, p) \
     __asm__ volatile("lw $" #r ", " #o "(%0)\n\tlw $" #q ", " #k "(%0)" : : "r"(p) : "$2", "$3")
 #define CTC53(r, c) __asm__ volatile("ctc2 $" #r ", $" #c)
-void func_8007C1B8(MATRIX *e, int scale) {
+void ModelSetMatrix(MATRIX *e, int scale) {
     Camera *c = gCamera;
     MATRIX *sm = SCRATCH_MAT53;
     Vec53 d;
@@ -1986,34 +1987,34 @@ void func_8007C354(int *model, MATRIX *e) {
         v.y = e->t[1];
         v.z = e->t[2];
 
-        func_8007ED28(e, &v, o->m_04->m_18, o->m_04->m_28->m_20, o->m_04->m_04);
+        ModelEnvMapUVs(e, &v, o->m_04->m_18, o->m_04->m_28->m_20, o->m_04->m_04);
     }
-    func_8007C1B8(e, o->m_08);
+    ModelSetMatrix(e, o->m_08);
     sp = SetSp(0x1F8003F0);
     if (o->m_04->m_06 & 2) {
         D_800C8904 = 0;
-        func_8007C780(o);
+        ModelDrawCells(o);
     } else {
-        func_8007BFB0(o);
+        ModelDrawFaces(o);
     }
     SetSp(sp);
 }
 
-void func_8007C428(Obj53 *o, MATRIX *e, int d) {
+void ModelDrawFT4Faces(Obj53 *o, MATRIX *e, int d) {
     int z3, z4, k, z;
 
     GTE_GET_ZSF(z3, z4);
-    func_8007C1B8(e, d);
+    ModelSetMatrix(e, d);
     k = (d >> 8) * gCamera->m_lens->m_14;
     z = gCamera->m_lens->m_1C << 16;
     GTE_SET_ZSF(z / (k * 3), z / (k * 4));
-    func_8007BD1C(o->m_1C, o->m_18, o->m_00);
+    ModelDrawFT4(o->m_1C, o->m_18, o->m_00);
     GTE_SET_ZSF(z3, z4);
 }
 
-/* A model's flat quads (POLY_F4) behind a draw mode, as func_8007B3C0's with
+/* A model's flat quads (POLY_F4) behind a draw mode, as ModelDrawG4Semi's with
  * one colour (halved for semi-transparent faces). */
-void func_8007C4EC(FaceF53 *f, SVECTOR *v, int n) {
+void ModelDrawF4Semi(FaceF53 *f, SVECTOR *v, int n) {
     u32 *p0 = (u32 *)gPacketNext;
     int used = (u8 *)p0 - gPacketStart + 12;
 
@@ -2133,7 +2134,7 @@ static inline u16 *Begin53(Frustum *f, int n, u16 *r) {
 }
 
 // The table's end is ot + (m * 4 - 1), so the count's register is the one stepped back.
-void func_8007C780(Obj53 *o0) {
+void ModelDrawCells(Obj53 *o0) {
     // A workaround: the object's copy pinned to $v0 and the codes' pointer to $s2. Through the
     // inline, the returned pointer is a pseudo of its own that the loop's pointer doesn't share
     // (a saved register more), and the object's copy takes the pointer's register.
@@ -2172,7 +2173,7 @@ void func_8007C780(Obj53 *o0) {
     k = 25;
     c = d->m_28->m_0C;
     while ((n = *p++)) {
-        Draw53 f = ((Draw53 *)&D_800C896C)[n & 0x3F];
+        Draw53 f = ((Draw53 *)&gModelDrawByKindCell)[n & 0x3F];
 
         n >>= 6;
         if (f) {
@@ -2194,7 +2195,7 @@ void func_8007C780(Obj53 *o0) {
  * What matched it: the face pointer a copy of the argument made after the
  * mask, the bias in the second flags' variable, the shift read before it, and
  * the table's index summed into it in one statement (all register choices). */
-void func_8007C978(FaceF53 *f0, SVECTOR *v, int n, s8 *c) {
+void ModelDrawFT4Cell(FaceF53 *f0, SVECTOR *v, int n, s8 *c) {
     s8 *vis = (s8 *)0x1F800008;
     int mask = 0x7FC7E000;
     FaceF53 *f = f0;
@@ -2307,13 +2308,13 @@ again:
 }
 
 /* A model's flat textured triangles (POLY_FT3) seen from the camera's cell,
- * func_8007C978's loop with three vertices. Besides its shapes: the scratchpad
+ * ModelDrawFT4Cell's loop with three vertices. Besides its shapes: the scratchpad
  * read through a pointer (its address is then one pseudo from the function's
  * start, which loses its register and is rebuilt in the loop as the
  * original's lui), the face pointer's copy declared at the top (so it, not
  * the face pointer, is CSE's name for the face and the loop makes no
  * pointers from it), and the first face's indices read twice. */
-void func_8007CC3C(Face53 *f0, SVECTOR *v, int n, s8 *c) {
+void ModelDrawFT3Cell(Face53 *f0, SVECTOR *v, int n, s8 *c) {
     s8 *vis = (s8 *)0x1F800008;
     int *spad = (int *)0x1F800000;
     int mask = 0x7FC7E000;
@@ -2407,10 +2408,10 @@ again:
 }
 
 /* A model's shaded textured triangles (POLY_GT3) seen from the camera's cell,
- * func_8007CC3C's loop with three colours and the mipmap always taken; the
+ * ModelDrawFT3Cell's loop with three colours and the mipmap always taken; the
  * packet's copy for the swc2s made after the flags' test (made before it, it
  * overlaps the flags and takes another register). */
-void func_8007CEB4(FaceG53 *f0, SVECTOR *v, int n, s8 *c) {
+void ModelDrawGT3Cell(FaceG53 *f0, SVECTOR *v, int n, s8 *c) {
     s8 *vis = (s8 *)0x1F800008;
     int *spad = (int *)0x1F800000;
     int mask = 0x7FC7E000;
@@ -2507,7 +2508,7 @@ again:
 /* Was chunk_54 */
 
 /* The drawing loops (docs/matching/issue-55-langimg-chunk54.md). The double-drawn loops
- * (-fno-gcse) and func_8007ED28, func_8007F000 and func_8007F21C (unsplit addresses) are the
+ * (-fno-gcse) and ModelEnvMapUVs, func_8007F000 and ModelApplyColour (unsplit addresses) are the
  * file's second object, chunk_54c. */
 
 extern "C" {}
@@ -2554,14 +2555,14 @@ struct FaceQ54 {
     u16 m_16;
     u32 m_18;
 };
-void func_8007D130(FaceQ54 *f, SVECTOR *v, int n, s8 *c);
+void ModelDrawGT4Cell(FaceQ54 *f, SVECTOR *v, int n, s8 *c);
 }
 
 /* A model's shaded textured quads (POLY_GT4) seen from the camera's cell, as
- * chunk_53's func_8007C978 with four colours (the last two swapped, as the
+ * chunk_53's ModelDrawFT4Cell with four colours (the last two swapped, as the
  * vertices). The UVs are copied into the packet first, then read again for the
  * mipmap. */
-void func_8007D130(FaceQ54 *f0, SVECTOR *v, int n, s8 *c) {
+void ModelDrawGT4Cell(FaceQ54 *f0, SVECTOR *v, int n, s8 *c) {
     s8 *vis = (s8 *)0x1F800008;
     int *spad = (int *)0x1F800000;
     int mask = 0x7FC7E000;
@@ -2707,12 +2708,12 @@ struct FaceF54 {
     u16 m_16;
     u32 m_18;
 };
-void func_8007D434(FaceF54 *f, SVECTOR *v, int n, s8 *c);
+void ModelDrawF4Cell(FaceF54 *f, SVECTOR *v, int n, s8 *c);
 }
 
 /* A model's flat quads (POLY_F4) seen from the camera's cell, as chunk_53's
- * func_8007C978 without the texture: the depth's bias only, no code. */
-void func_8007D434(FaceF54 *f0, SVECTOR *v, int n, s8 *c) {
+ * ModelDrawFT4Cell without the texture: the depth's bias only, no code. */
+void ModelDrawF4Cell(FaceF54 *f0, SVECTOR *v, int n, s8 *c) {
     s8 *vis = (s8 *)0x1F800008;
     int *spad = (int *)0x1F800000;
     int mask = 0x7FC7E000;
@@ -2798,73 +2799,73 @@ again:
  * (0x800C88FC); the tables defined under second names, read through the one-int
  * declarations above */
 extern "C" {
-void func_8007A6C4();
-void func_8007A884();
-void func_8007AA74();
-void func_8007AC90();
-void func_8007B164();
-void func_8007AED0();
-void func_8007D638();
-void func_8007DBB8();
-void func_8007D8B4();
-void func_8007DE6C();
-void func_8007E18C();
-void func_8007E744();
-void func_8007E408();
-void func_8007E9E4();
-void func_8007D434();
-void func_8007D130();
+void ModelDrawF3();
+void ModelDrawF3Semi();
+void ModelDrawG3();
+void ModelDrawG3Semi();
+void ModelDrawF4();
+void ModelDrawG4();
+void ModelDrawF3Env();
+void ModelDrawG3Env();
+void ModelDrawF4Env();
+void ModelDrawG4Env();
+void ModelDrawFT3Env();
+void ModelDrawGT3Env();
+void ModelDrawFT4Env();
+void ModelDrawGT4Env();
+void ModelDrawF4Cell();
+void ModelDrawGT4Cell();
 }
 int D_800C88FC = 0;
 int D_800C8900 = 0x808080;
 int D_800C8904 = 0;
-void *D_800C8908_tab[25] __asm__("D_800C8908") = {0,
-                                                  0,
-                                                  0,
-                                                  0,
-                                                  0,
-                                                  (void *)func_8007A6C4,
-                                                  (void *)func_8007A884,
-                                                  (void *)func_8007AA74,
-                                                  (void *)func_8007AC90,
-                                                  (void *)func_8007B164,
-                                                  (void *)func_8007C4EC,
-                                                  (void *)func_8007AED0,
-                                                  (void *)func_8007B3C0,
-                                                  (void *)func_8007BB24,
-                                                  (void *)func_8007B664,
-                                                  (void *)func_8007BD1C,
-                                                  (void *)func_8007B870,
-                                                  (void *)func_8007D638,
-                                                  (void *)func_8007DBB8,
-                                                  (void *)func_8007D8B4,
-                                                  (void *)func_8007DE6C,
-                                                  (void *)func_8007E18C,
-                                                  (void *)func_8007E744,
-                                                  (void *)func_8007E408,
-                                                  (void *)func_8007E9E4};
-void *D_800C896C_tab[25] __asm__("D_800C896C") = {0,
-                                                  0,
-                                                  0,
-                                                  0,
-                                                  0,
-                                                  0,
-                                                  0,
-                                                  0,
-                                                  0,
-                                                  (void *)func_8007D434,
-                                                  0,
-                                                  0,
-                                                  0,
-                                                  (void *)func_8007CC3C,
-                                                  (void *)func_8007CEB4,
-                                                  (void *)func_8007C978,
-                                                  (void *)func_8007D130,
-                                                  0,
-                                                  0,
-                                                  0,
-                                                  0,
-                                                  0,
-                                                  0,
-                                                  0,
-                                                  0};
+void *D_800C8908_tab[25] __asm__("gModelDrawByKind") = {0,
+                                                        0,
+                                                        0,
+                                                        0,
+                                                        0,
+                                                        (void *)ModelDrawF3,
+                                                        (void *)ModelDrawF3Semi,
+                                                        (void *)ModelDrawG3,
+                                                        (void *)ModelDrawG3Semi,
+                                                        (void *)ModelDrawF4,
+                                                        (void *)ModelDrawF4Semi,
+                                                        (void *)ModelDrawG4,
+                                                        (void *)ModelDrawG4Semi,
+                                                        (void *)ModelDrawFT3,
+                                                        (void *)ModelDrawGT3,
+                                                        (void *)ModelDrawFT4,
+                                                        (void *)ModelDrawGT4,
+                                                        (void *)ModelDrawF3Env,
+                                                        (void *)ModelDrawG3Env,
+                                                        (void *)ModelDrawF4Env,
+                                                        (void *)ModelDrawG4Env,
+                                                        (void *)ModelDrawFT3Env,
+                                                        (void *)ModelDrawGT3Env,
+                                                        (void *)ModelDrawFT4Env,
+                                                        (void *)ModelDrawGT4Env};
+void *D_800C896C_tab[25] __asm__("gModelDrawByKindCell") = {0,
+                                                            0,
+                                                            0,
+                                                            0,
+                                                            0,
+                                                            0,
+                                                            0,
+                                                            0,
+                                                            0,
+                                                            (void *)ModelDrawF4Cell,
+                                                            0,
+                                                            0,
+                                                            0,
+                                                            (void *)ModelDrawFT3Cell,
+                                                            (void *)ModelDrawGT3Cell,
+                                                            (void *)ModelDrawFT4Cell,
+                                                            (void *)ModelDrawGT4Cell,
+                                                            0,
+                                                            0,
+                                                            0,
+                                                            0,
+                                                            0,
+                                                            0,
+                                                            0,
+                                                            0};

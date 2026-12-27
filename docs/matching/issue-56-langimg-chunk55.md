@@ -57,7 +57,7 @@ globals from `gFontFlags` on.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8007F294` | matches | a counter |
+| `DrawStaticInit` | matches | a counter |
 | `FontSetKerning` | matches | a sprite's two fields |
 | `FontKernPair` | matches | a pair's value |
 | `FontLineWidthKerned` | matches | a string's width with its kerning (group 4, wave 4n) |
@@ -427,11 +427,11 @@ Two of the functions with nine saved registers, both parked:
 - The sort of three checked on the range's register-only near misses
   (chunk_46's `BikeSoundUpdate`, chunk_47's `TrackSectionWalk`, chunk_48's
   `func_800716A0` and `func_80071ED8`, chunk_49b's `CanimMoveUpdate`,
-  chunk_53's `func_8007C780`, this chunk's `FontDrawEditing`, chunk_56's
+  chunk_53's `ModelDrawCells`, this chunk's `FontDrawEditing`, chunk_56's
   `func_800826BC`, `RacePanelSetLapTimes` and `RacePanelSetLapTime`): none of them
   differs in a block with two or three local quantities. The differences
   are in global alloc (saved registers, or values spanning a branch), in
-  scheduling (`func_8007C780`), or in blocks of four or more locals
+  scheduling (`ModelDrawCells`), or in blocks of four or more locals
   (`func_800826BC`'s first rectangle, `func_80071ED8`'s rotations), so
   the finding helped none of them.
 - `FontDrawEditing` (12 aligned): the last entry's index written in place,

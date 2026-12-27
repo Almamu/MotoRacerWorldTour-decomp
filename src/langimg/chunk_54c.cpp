@@ -6,7 +6,7 @@
 #include "langimg/vecmath.h"
 
 /* The drawing code's end (docs/source_files.md; its start is chunk_52a): the double-drawn loops
- * (the old chunk_54c), the lit sprites (the old chunk_54b) and func_8007F294, the file's static
+ * (the old chunk_54c), the lit sprites (the old chunk_54b) and DrawStaticInit, the file's static
  * initializer (was chunk_55's first function). Built with the game's flags and -fno-gcse,
  * which the old chunk_54c needs (chunk_52a changes with it). Its .sbss is the initializer's
  * count.
@@ -76,7 +76,7 @@ struct FaceG54 {
     u16 m_16;
     u32 m_18;
 };
-void func_8007DBB8(FaceG54 *f, SVECTOR *v, int n);
+void ModelDrawG3Env(FaceG54 *f, SVECTOR *v, int n);
 // A shaded textured quad face (0x1C bytes): its four vertices' indices in pairs, its four
 // colours through a pointer
 struct FaceGQ54 {
@@ -89,8 +89,8 @@ struct FaceGQ54 {
     u16 m_16;
     u32 m_18;
 };
-void func_8007DE6C(FaceGQ54 *f, SVECTOR *v, int n);
-void func_8007E9E4(FaceGQ54 *f, SVECTOR *v, int n);
+void ModelDrawG4Env(FaceGQ54 *f, SVECTOR *v, int n);
+void ModelDrawGT4Env(FaceGQ54 *f, SVECTOR *v, int n);
 // A quad face (0x1C bytes): its four vertices' indices in pairs
 struct Face4_54 {
     u32 m_00;
@@ -102,17 +102,17 @@ struct Face4_54 {
     u16 m_16;
     u32 m_18;
 };
-void func_8007D8B4(Face4_54 *f, SVECTOR *v, int n);
-void func_8007E408(Face4_54 *f, SVECTOR *v, int n);
-void func_8007E744(FaceG54 *f, SVECTOR *v, int n);
-void func_8007D638(Face54 *f, SVECTOR *v, int n);
-void func_8007E18C(Face54 *f, SVECTOR *v, int n);
+void ModelDrawF4Env(Face4_54 *f, SVECTOR *v, int n);
+void ModelDrawFT4Env(Face4_54 *f, SVECTOR *v, int n);
+void ModelDrawGT3Env(FaceG54 *f, SVECTOR *v, int n);
+void ModelDrawF3Env(Face54 *f, SVECTOR *v, int n);
+void ModelDrawFT3Env(Face54 *f, SVECTOR *v, int n);
 }
 
-/* A model's flat triangles (POLY_F3), each drawn twice as func_8007E18C's, a
+/* A model's flat triangles (POLY_F3), each drawn twice as ModelDrawFT3Env's, a
  * face seen from behind kept when two-sided and its colour halved (plus 0x10
  * in the code byte: semi-transparent) with flag 0x80. */
-void func_8007D638(Face54 *f, SVECTOR *v, int n) {
+void ModelDrawF3Env(Face54 *f, SVECTOR *v, int n) {
     u32 *p0 = (u32 *)gPacketNext;
     int used = (u8 *)p0 - gPacketStart + 15;
 
@@ -215,10 +215,10 @@ void func_8007D638(Face54 *f, SVECTOR *v, int n) {
     }
 }
 
-/* A model's flat quads (POLY_F4), each drawn twice as func_8007D638's
+/* A model's flat quads (POLY_F4), each drawn twice as ModelDrawF3Env's
  * triangles: culled when both halves face away unless two-sided, the colour
  * then halved (semi-transparent) with flag 0x80. */
-void func_8007D8B4(Face4_54 *f, SVECTOR *v, int n) {
+void ModelDrawF4Env(Face4_54 *f, SVECTOR *v, int n) {
     u32 *p0 = (u32 *)gPacketNext;
     int used = (u8 *)p0 - gPacketStart + 17;
 
@@ -347,10 +347,10 @@ void func_8007D8B4(Face4_54 *f, SVECTOR *v, int n) {
     }
 }
 
-/* A model's shaded triangles (POLY_G3), each drawn twice as func_8007D638's
+/* A model's shaded triangles (POLY_G3), each drawn twice as ModelDrawF3Env's
  * flat ones, the three colours through the face's pointer (all three halved
  * for a two-sided face seen from behind with flag 0x80). */
-void func_8007DBB8(FaceG54 *f, SVECTOR *v, int n) {
+void ModelDrawG3Env(FaceG54 *f, SVECTOR *v, int n) {
     u32 *p0 = (u32 *)gPacketNext;
     int used = (u8 *)p0 - gPacketStart + 15;
 
@@ -460,9 +460,9 @@ void func_8007DBB8(FaceG54 *f, SVECTOR *v, int n) {
     }
 }
 
-/* A model's shaded quads (POLY_G4), each drawn twice as func_8007D8B4's flat
+/* A model's shaded quads (POLY_G4), each drawn twice as ModelDrawF4Env's flat
  * ones, the four colours through the face's pointer. */
-void func_8007DE6C(FaceGQ54 *f, SVECTOR *v, int n) {
+void ModelDrawG4Env(FaceGQ54 *f, SVECTOR *v, int n) {
     u32 *p0 = (u32 *)gPacketNext;
     int used = (u8 *)p0 - gPacketStart + 17;
 
@@ -600,7 +600,7 @@ void func_8007DE6C(FaceGQ54 *f, SVECTOR *v, int n) {
  * own packet (culled when it faces away, unless two-sided) and under it a
  * semi-transparent POLY_FT3 with D_800CBCA4's CLUT and page, its UVs from the
  * vertices' pad words, both at the same clamped depth. */
-void func_8007E18C(Face54 *f, SVECTOR *v, int n) {
+void ModelDrawFT3Env(Face54 *f, SVECTOR *v, int n) {
     u32 *p0 = (u32 *)gPacketNext;
     int used = (u8 *)p0 - gPacketStart + 15;
 
@@ -705,9 +705,9 @@ void func_8007E18C(Face54 *f, SVECTOR *v, int n) {
     }
 }
 
-/* A model's flat textured quads (POLY_FT4), each drawn twice as func_8007E18C
+/* A model's flat textured quads (POLY_FT4), each drawn twice as ModelDrawFT3Env
  * draws its triangles: culled when both halves face away (unless two-sided). */
-void func_8007E408(Face4_54 *f, SVECTOR *v, int n) {
+void ModelDrawFT4Env(Face4_54 *f, SVECTOR *v, int n) {
     u32 *p0 = (u32 *)gPacketNext;
     int used = (u8 *)p0 - gPacketStart + 17;
 
@@ -838,9 +838,9 @@ void func_8007E408(Face4_54 *f, SVECTOR *v, int n) {
 }
 
 /* A model's shaded textured triangles (POLY_GT3), each drawn twice as
- * func_8007E18C draws its flat ones: under it the overlay's semi-transparent
+ * ModelDrawFT3Env draws its flat ones: under it the overlay's semi-transparent
  * POLY_FT3. */
-void func_8007E744(FaceG54 *f, SVECTOR *v, int n) {
+void ModelDrawGT3Env(FaceG54 *f, SVECTOR *v, int n) {
     u32 *p0 = (u32 *)gPacketNext;
     int used = (u8 *)p0 - gPacketStart + 17;
 
@@ -954,9 +954,9 @@ void func_8007E744(FaceG54 *f, SVECTOR *v, int n) {
 }
 
 /* A model's shaded textured quads (POLY_GT4), each drawn twice as
- * func_8007E408 draws its flat ones, the four colours through the face's
+ * ModelDrawFT4Env draws its flat ones, the four colours through the face's
  * pointer. */
-void func_8007E9E4(FaceGQ54 *f, SVECTOR *v, int n) {
+void ModelDrawGT4Env(FaceGQ54 *f, SVECTOR *v, int n) {
     u32 *p0 = (u32 *)gPacketNext;
     int used = (u8 *)p0 - gPacketStart + 20;
 
@@ -1120,9 +1120,9 @@ extern Vector3 D_800CBCA8;
 // D_800CBCA8 declared small (an int), so its address is one la, as the original has it
 extern int D_800CBCA8Small asm("D_800CBCA8");
 
-void func_8007ED28(MATRIX *e, Vector3 *v, SVECTOR *a, u32 *b, int n);
+void ModelEnvMapUVs(MATRIX *e, Vector3 *v, SVECTOR *a, u32 *b, int n);
 void func_8007F000(Spr54 *o);
-void func_8007F21C(u8 *p, u32 c);
+void ModelApplyColour(u8 *p, u32 c);
 }
 
 static inline void VecCopyL54(Vector3 *d, Vector3 *s) {
@@ -1156,7 +1156,7 @@ static inline void SetVec54(Vector3 *v, int x, int y, int z) {
 /* A model's vertices lit facing the camera: func_8007F000's sprite matrix (the
  * overlay's texture corners) as the light colour matrix, each vertex's packed
  * normal (three signed bytes) through cc, the colour in its pad. */
-void func_8007ED28(MATRIX *e, Vector3 *v, SVECTOR *a, u32 *b, int n) {
+void ModelEnvMapUVs(MATRIX *e, Vector3 *v, SVECTOR *a, u32 *b, int n) {
     Tex54 *t = D_800CBCA4_54b;
     MATRIX r;
     MATRIX m;
@@ -1313,7 +1313,7 @@ void func_8007F000(Spr54 *o) {
 
 /* The model's colour applied to the packets drawn since prim: each packet's
  * first colour depth-cued (DPCL, IR0 0) towards it, as 15 bits. */
-void func_8007F21C(u8 *prim, u32 c) {
+void ModelApplyColour(u8 *prim, u32 c) {
     u8 *p = prim;
     u8 *end = gPacketNext;
     int z = 0;
@@ -1348,11 +1348,11 @@ void func_8007F21C(u8 *prim, u32 c) {
 /* The drawing code's static initializer, its last function: a sentry's count kept, with
  * nothing to construct (was chunk_55's first function) */
 extern "C" {
-void func_8007F294(void);
+void DrawStaticInit(void);
 extern int D_800CBC98;
 }
 
-void func_8007F294(void) {
+void DrawStaticInit(void) {
     D_800CBC98++;
 }
 

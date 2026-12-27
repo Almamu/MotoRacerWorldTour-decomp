@@ -61,7 +61,7 @@ struct UiList {
     } while (0)
 // The same as a statement expression. GCC counts a do { } while (0) as a loop, which makes
 // the entry's operands weigh more for the register allocator: in chunk_52b's mesh loops the
-// ordering table took the depth limit's register through ADD_PRIM (func_8007A6C4).
+// ordering table took the depth limit's register through ADD_PRIM (ModelDrawF3).
 #define ADD_PRIM_E(ot, p) \
     ({ \
         u_long _l, _p; \
