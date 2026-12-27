@@ -25,8 +25,6 @@ struct SdfExport {
     int *m_size;
 };
 
-extern char gSdfMagic[]; // "SDF0"
-
 // Each offset's word in base gets base added
 int SdfRelocate(u8 *base, int *offs, int n);
 // name loaded and linked, its n roots to *out[i]; 0 when any of it fails

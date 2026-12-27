@@ -51,13 +51,11 @@ struct Zero26 {
 // maspsx expands to lui/addiu after the scheduler (the struct's fills a delay slot)
 extern int gModuleRunnerS __asm__("gModuleRunner");
 extern u8 D_800C5CD8[];
-extern char D_800C5804[]; // the default name
 void __builtin_delete(void *p);
 void __builtin_vec_delete(void *p);
 
 void CModuleMenuSetupScene(CModuleMenu *o);
 void CModuleMenuLoad(CModuleMenu *o, int f);
-extern char D_800C5810[], D_800C5830[], D_800C5850[], D_800C585C[];
 int func_800955C4(int a, const char *name);
 void func_80046B78(CModuleMenu *o);
 void func_80046C40(CModuleMenu *o);
@@ -789,7 +787,7 @@ CModuleMenu *CModuleMenuInit(CModuleMenu *o) {
     o->m_B8 = 0;
     o->m_BC[0] = 0;
     o->m_00 |= 0x80;
-    CModuleSetName(o, D_800C5804);
+    CModuleSetName(o, "CModuleMenu");
     return o;
 }
 
@@ -801,9 +799,9 @@ void CModuleMenuDelete(CModuleMenu *o, int f) {
 void CModuleMenuLoad(CModuleMenu *o, int f) {
     if (f & 1) {
         if (o->m_B4) {
-            VrmLoad(D_800C5810);
+            VrmLoad("data\\menu\\banks\\MMenuVrm.vrm");
         } else {
-            VrmLoad(D_800C5830);
+            VrmLoad("data\\menu\\sc_banks\\MENDVRM.vrm");
         }
     }
     if (f & 2) {
@@ -811,9 +809,9 @@ void CModuleMenuLoad(CModuleMenu *o, int f) {
         Scene *st;
 
         CModuleMenuSetupScene(o);
-        FontSetKerning((Font *)D_800CC030.m_C0, (u16)func_800955C4((int)gKernTables, D_800C5850),
+        FontSetKerning((Font *)D_800CC030.m_C0, (u16)func_800955C4((int)gKernTables, "CENTURGI"),
                        0x15E);
-        v = (u16)func_800955C4((int)gKernTables, D_800C585C);
+        v = (u16)func_800955C4((int)gKernTables, "CENTURYG");
         FontSetKerning((Font *)D_800CC030.m_BC, v, 1000);
         FontSetKerning((Font *)D_800CC030.m_C4, v, 1000);
         gFontTable = KeyTableInit((KeyTable *)__builtin_new(0xC));

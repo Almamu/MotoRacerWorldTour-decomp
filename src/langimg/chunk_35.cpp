@@ -91,10 +91,8 @@ void SfxRestartRace(void *a);
 extern int D_800CB3C4;
 extern int gGameTrack;
 extern void *D_800C89FC;
-extern char D_800C68AC[];
 void func_80083380(void *h, int who, u32 dt, int place);
 void func_80057814(CModuleMr3 *o, int k, RaceEntry *b, int g, int f);
-extern char D_800C68FC[];
 void func_8004FFE4(Race *r, int a);
 void ReplayInputAddEvent(void *c, int a, int b);
 void GameMenuShowCaption(CModuleGameMenu *o, char *name, int x, int y, int e, int force, int g);
@@ -324,7 +322,7 @@ void func_80057814(CModuleMr3 *o, int k, RaceEntry *b, int g, int f) {
                 if ((u32)(o->m_race->m_10->m_state - 1) < 3 && gGameTrack != 14) {
                     x = gGameTrack != 15;
                 }
-                GameMenuShowCaption(o->m_B8, D_800C68AC, 5000, 1, (int)gp, 0, x);
+                GameMenuShowCaption(o->m_B8, "Replay_DifPilot", 5000, 1, (int)gp, 0, x);
             }
         }
     }
@@ -548,6 +546,11 @@ void func_80058364(void *x, RaceEntry *a, RaceEntry *b, int d) {
         MotoSlipstream(p, (Model35 *)b->m_bike, 1);
     }
 }
+
+// The sounds by kind (the skid's, then the engine's by the bike's kind). The
+// functions read them through the small declarations below, as the original.
+int D_800C68BC_tab[8] asm("D_800C68BC") = {0, -1, -1, -1, -1, -1, -1, -1};
+int D_800C68DC_tab[8] asm("D_800C68DC") = {0, 2, 10, 10, -1, -1, -1, -1};
 
 extern "C" {
 struct Snd35;
@@ -1098,7 +1101,7 @@ void func_800591D4(CModuleMr3 *race) {
                     if ((u32)(r->m_10->m_state - 1) < 3 && gGameTrack != 14) {
                         f = gGameTrack != 15;
                     }
-                    GameMenuShowCaption(o->m_B8, D_800C68FC, 3000, 0, on, 0, f);
+                    GameMenuShowCaption(o->m_B8, "Replay_Pilote", 3000, 0, on, 0, f);
                     D_800CB3C4 = on;
                 }
             }

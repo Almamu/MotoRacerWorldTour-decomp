@@ -104,24 +104,14 @@ extern int D_800D5F34_ asm("D_800D5F34"); // also read here as a number
 extern int D_800D5F50;
 extern Tab69 D_800C9330;
 extern int gGameTrack;
-extern char D_800C9328[];
 extern char D_800C9348[];
 extern char D_800C9354[];
 extern int D_800C94C8;
 extern int D_800CC1F0[];
 extern int gSpeedUnits; // the units: 0 kph, 1 mph
 extern int D_800C8C0C;
-extern char D_800C92D8[];
-extern char D_800C92E4[];
-extern char D_800C92F0[];
-extern char D_800C92F4[];
-extern char D_800C9300[];
-extern char D_800C9308[];
-extern char D_800C9314[];
-extern char D_800C931C[];
 
 // The camera, its view matrix at 0x60 (cobjet.h's Camera)
-extern char D_800C92CC[];
 extern char D_800C92C8[];
 
 // Links packet p in at ordering table entry ot (ui.h's ADD_PRIM)
@@ -209,6 +199,9 @@ void MenuActionClearChamp(Scene *o, int s);
 // expression table has 125 buckets rather than 123, which numbers PRE's
 // registers so s + 0x3C's and s + 0x5C's spill slots come out in the
 // original's order.
+// The page's name, read twice (here and in MenuBdVitesseDraw), stored once
+char D_800C92CC[] = "BdVitesse";
+
 void BdVitesseUpdate(Scr69 *s, Scene *o) {
     ScenePage *v = o->m_page;
 
@@ -503,12 +496,16 @@ void MenuBdVitesseDraw(Scene *o) {
     }
 }
 
-// A time in hundredths as seconds and hundredths, or none
+// A speed's line in StandShowStats, written twice and stored once
+char D_800C92D8[] = "0 - %d %s";
+
+// A time in hundredths as seconds and hundredths, or none (its two formats
+// stored once, though it's inlined four times)
 static inline void Time69(Scr69 *s, int k, int v) {
     if (v) {
-        sprintf(s->m_2180[k]->m_letters, D_800C92E4, v / 100, v % 100);
+        sprintf(s->m_2180[k]->m_letters, "%d.%02ds", v / 100, v % 100);
     } else {
-        sprintf(s->m_2180[k]->m_letters, D_800C92F0);
+        sprintf(s->m_2180[k]->m_letters, "-.-");
     }
 }
 
@@ -544,20 +541,20 @@ void StandShowStats(Scene *o) {
     Time69(s, 1, r->m_speed2Time);
     Time69(s, 2, r->m_dist1Time);
     Time69(s, 3, r->m_dist2Time);
-    sprintf(s->m_2180[10]->m_letters, D_800C92F4, r->m_rangeLo, r->m_rangeHi,
+    sprintf(s->m_2180[10]->m_letters, "%d - %d %s", r->m_rangeLo, r->m_rangeHi,
             func_80086A38(D_800C8C0C, s->m_21AC[!gSpeedUnits]));
     Time69(s, 4, r->m_rangeTime);
-    sprintf(s->m_2180[5]->m_letters, D_800C9300, SpeedInUnits(r->m_topSpeed),
+    sprintf(s->m_2180[5]->m_letters, "%d %02s", SpeedInUnits(r->m_topSpeed),
             func_80086A38(D_800C8C0C, s->m_21AC[!gSpeedUnits]));
     if (r->m_topSpeedTime) {
         a = func_80086A38(D_800C8C0C, s->m_21B4);
-        sprintf(s->m_2180[6]->m_letters, D_800C9308, a, r->m_topSpeedTime / 100,
+        sprintf(s->m_2180[6]->m_letters, "%s %d.%02ds", a, r->m_topSpeedTime / 100,
                 r->m_topSpeedTime % 100);
     } else {
-        sprintf(s->m_2180[6]->m_letters, D_800C9314, func_80086A38(D_800C8C0C, s->m_21B4));
+        sprintf(s->m_2180[6]->m_letters, "%s -.-", func_80086A38(D_800C8C0C, s->m_21B4));
     }
     n = SpeedInUnits(r->m_dist1Speed);
-    sprintf(s->m_2180[7]->m_letters, D_800C931C, func_80086A38(D_800C8C0C, s->m_21BC), n,
+    sprintf(s->m_2180[7]->m_letters, "%s %d %s", func_80086A38(D_800C8C0C, s->m_21BC), n,
             func_80086A38(D_800C8C0C, s->m_21AC[!gSpeedUnits]));
 }
 
@@ -588,7 +585,7 @@ void MenuStandHandle(Scene *o) {
     ScenePage *v = o->m_page;
     Scr69 *sc = (Scr69 *)v->m_data;
 
-    if (stricmp(v->m_name, D_800C9328)) {
+    if (stricmp(v->m_name, "Stand")) {
         return;
     }
     if (sc->m_21E0) {

@@ -128,8 +128,6 @@ struct Run31 {
 int RecordTableSetOne(Lap31 *l, int t, void *p, int a, int b);
 int func_80050D7C(Run31 *r, int k);
 void func_8004FE88(Run31 *r);
-extern char D_800C6714[]; // "Moto %d"
-extern char D_800C671C[]; // "Moto X"
 int sprintf(char *s, const char *f, ...);
 void func_80050A4C(Run31 *r);
 // The track: its segments' starts and lengths
@@ -924,7 +922,7 @@ void func_80050A4C(Run31 *r) {
     }
     for (i = 0; i < 5; i++, b++) {
         if (((u32)b->m_00 >> 6) & 1) {
-            sprintf(name, D_800C6714, i + 1);
+            sprintf(name, "Moto %d", i + 1);
             b->m_2C = r->m_0C;
             b->m_30 = func_800508B4(r, name, (b->m_00 << 26) >> 27);
             if (b->m_30) {
@@ -949,7 +947,7 @@ void func_80050A4C(Run31 *r) {
         }
     }
     if (r->m_1E2C && r->m_00 == 0x40) {
-        Def31 *d = func_800508B4(r, D_800C671C, 2);
+        Def31 *d = func_800508B4(r, "Moto X", 2);
 
         r->m_1F58 = d;
         if (d) {
