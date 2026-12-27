@@ -439,3 +439,22 @@ have had the `p[3]` loads before `py`'s shift. The original has `py` in
   kind's references add, its life only to 43).
 - `py` pinned to `$t7` in the fixed kind: 114 (`p` then takes `$a1`,
   everything below moves); in both kinds 130.
+
+## Group D74 (tries, nothing kept)
+
+`func_8008C884` (86 aligned, unchanged). D70's lead, `py` (8
+references, 26 long, 9231) allocated after `$t0` to `$t6`'s pseudos:
+
+- **The tile word's loads before `p[2]`.** `u32 tw = *(u16 *)&t->m_00 |
+  (t->m_02 << 16);` in a block before `p[2]` (or the two loads in
+  locals, or `py << 16` in a local too): the `lhu`s now come after `py`'s
+  shift, as the original's, but `py` keeps `$a1` (the shift writes it in
+  place) and the count goes to 92 (`p[4]` first as well: 95-96).
+- **`py` kept live longer.** `py` at the case's scope with `KEEP_LIVE(py)`
+  (match.h) after the column loop or the row loop: 10 references over 56
+  (5357), still ahead of `oy` (1892) and `wh` (1846); `py` takes `$t1`,
+  96. Inside the column loop's end: 110. To pass under `wh` its life
+  would have to span the whole loop nest.
+- Left: as D70. In the original `wh` is `$t5` and `oy` `$t6`, ours the
+  other way round, so `wh` is also ahead of `oy` there.
+
