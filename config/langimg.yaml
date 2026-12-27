@@ -249,9 +249,9 @@ segments:
       - [0xB4290, sdata, sdata_b] # 800C5A80
       - [0xB4C54, .sdata, chunk_29] # 800C6444
       - [0xB4C98, sdata, sdata_800C6488] # 800C6488
-      - [0xB4F24, .sdata, chunk_31] # 800C6714
-      - [0xB4F34, sdata, sdata_800C6724] # 800C6724
-      - [0xB4FDC, .sdata, chunk_33] # 800C67CC
+      - [0xB4EFC, .sdata, chunk_31] # 800C66EC
+      - [0xB4F6C, .sdata, chunk_32] # 800C675C
+      - [0xB4F80, .sdata, chunk_33] # 800C6770
       - [0xB5028, .sdata, chunk_34] # 800C6818
       - [0xB50BC, .sdata, chunk_35] # 800C68AC
       - [0xB511C, .sdata, chunk_36c] # 800C690C

@@ -252,6 +252,17 @@ extern int D_800C6770[2];
 extern short D_800C6778[2];
 extern int D_800C677C[1]
                      [2]; // where the images go (declared small: its address built in one register)
+/* The start of this chunk's .data (0x800C6770), after chunk_32's word: the two
+ * flashes' timers and steps, where the images go, the four images and a table
+ * nothing reads by name */
+int D_800C6770[2] = {0, 0};
+short D_800C6778[2] = {0, 0};
+int D_800C677C_def[8] asm("D_800C677C") = {15, 0, 11, 6, 6, 9, 0, 13};
+int D_800C679C = 0;
+int D_800C67A0 = 0;
+int D_800C67A4 = 0;
+int D_800C67A8 = 0;
+int D_800C67AC[8] = {3, 10, 27, 28, 29, 30, 5, 7};
 extern u8 D_800C885C;     // the text's mode
 extern u8 D_800C885D;     // its brightness
 extern int D_800C8860;    // its colour

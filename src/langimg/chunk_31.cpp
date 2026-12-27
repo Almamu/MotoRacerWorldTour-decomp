@@ -373,6 +373,16 @@ extern const signed char D_800C66FC_s[4] asm("D_800C66FC");
 // The x and z offsets again, const (their reads unchanging), for the second loop
 extern const signed char D_800C66EC_c[] asm("D_800C66EC");
 extern const signed char D_800C66EE_c[] asm("D_800C66EE");
+/* The start of the file's .data (0x800C66EC): the probes' offsets (one array,
+ * D_800C66ED and D_800C66EE second names), the race kinds' flags and a level
+ * pointer chunk_27, 28, 36c, 69 and 71 read */
+signed char D_800C66EC_def[16] asm("D_800C66EC") = {0,  -11, 0, 8, 0, 8,  -8, 0,
+                                                    8,  -8,  0, -8, 8, 0, -8, 0};
+SECOND_NAME("D_800C66ED", "D_800C66EC + 1");
+SECOND_NAME("D_800C66EE", "D_800C66EC + 2");
+signed char D_800C66FC_def[20] asm("D_800C66FC") = {0, 0, 0, 0, 1, 1, 0, 1, 1, 1,
+                                                    1, 1, 1, 1, 1, 1, 1, 1, 0, 0};
+int D_800C6710 = 0;
 extern int gGameTrack;
 int CollPosMove(Wk31 *w, Vector3 *v);
 int CollFaceHeight(char *g, Vector3 *v, int a);
@@ -1239,3 +1249,10 @@ void func_8005148C(Bike31 *b, int v) {
     b->m_560 = 0;
     b->m_564 = 1;
 }
+
+/* The end of the file's .data (0x800C6724): the channels at the box's corners,
+ * a string nothing reads and a table nothing reads by name */
+short D_800C6724_def[8] asm("D_800C6724") = {3, 10, 27, 28, 29, 30, 5, 7};
+char D_800C6734[] = "%s\\%s";
+short D_800C673C[16] = {0x100, 0x138, 0x13C, 0x140, 0x144, 0x148, 0x14C, 0x150,
+                        0x154, 0x170, 0x11C, 0x120, 0x124, 0x128, 0x12C, 0x130};

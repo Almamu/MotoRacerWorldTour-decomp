@@ -165,7 +165,10 @@ struct Ob32 {
 };
 // The race (chunk_38's Own38)
 
-extern int D_800C676C;
+/* The file's .data (0x800C675C): a header's colours nothing reads, then a
+ * word this file reads with $gp; chunk_33's data follows (one file?) */
+static int sColours[4] = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
+int D_800C676C = 0;
 extern u8 D_800C885C;
 extern u8 D_800C885D;
 extern int D_800C8860;

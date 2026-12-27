@@ -556,7 +556,6 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/asm/langimg/data/sdata_800C6488.sdata.o \
 	$(BUILD)/langimg/src/langimg/chunk_30.o \
 	$(BUILD)/langimg/src/langimg/chunk_31.o \
-	$(BUILD)/langimg/asm/langimg/data/sdata_800C6724.sdata.o \
 	$(BUILD)/langimg/src/langimg/chunk_32.o \
 	$(BUILD)/langimg/src/langimg/chunk_33.o \
 	$(BUILD)/langimg/src/langimg/chunk_34.o \
