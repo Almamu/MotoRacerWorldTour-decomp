@@ -34,7 +34,6 @@ struct Vec37 {
     int z;
 };
 // A camera, 0x5C bytes (chunk_58's Cam58)
-// An entry's bike, as chunk_37 reads it (race.h's RaceEntry::m_bike is its base, RaceEntryX)
 // What HudListAddText returns
 struct Spr37 {
     u8 m_00[4];

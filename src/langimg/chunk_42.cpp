@@ -45,7 +45,7 @@ struct Mode41 {
     u8 m_00[0x3EC];
     int m_3EC; // the game mode
 };
-// An entry's bike (race.h's RaceEntry::m_bike is typed as its base's view, RaceEntryX) and its
+// An entry's bike (race.h's RaceEntry::m_bike is its base, MotoBase) and its
 // mode (m_2C is untyped)
 #define BIKEAI(e) ((MotoAi *)(e)->m_bike)
 #define MODE41(e) ((Mode41 *)(e)->m_2C)
@@ -2042,7 +2042,7 @@ void func_800681A4(MotoAi *m, RaceEntry *b, void *o, Hold43 *h, Track *c) {
                         if ((c->m_78 + 1 == m->m_474 || (c->m_78 == 0 && m->m_474 == 0)) &&
                             m->m_1B4.m_groupRank == c->m_groupSize[m->m_474] - 1 &&
                             D_800CB458 <
-                                TrackGap(c, &lead->m_1B4, &c->m_groups[m->m_474][0]->m_pos)) {
+                                TrackGap(c, &lead->m_1B4, &c->m_groups[m->m_474][0]->m_1B4)) {
                             if (m->m_438 > 0) {
                                 m->m_490 = 1;
                                 m->m_498 = lead;

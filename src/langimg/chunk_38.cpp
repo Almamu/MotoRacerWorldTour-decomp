@@ -1233,11 +1233,9 @@ struct Mode39 {
     u8 m_00[0x3EC];
     int m_3EC; // the game mode
 };
-// The module's lists, as the old chunk_39 reads them (mr3.h leaves them untyped), and an entry's bike
-// (motobase.h's MotoBase; race.h types it as its view, RaceEntryX)
+// The module's lists, as the old chunk_39 reads them (mr3.h leaves them untyped)
 #define ENTS39(o) ((Ent39 *)(o)->m_2F0)
 #define CHARS39(o) ((Cobjet **)(o)->m_464)
-#define BIKE39(e) ((MotoBase *)(e)->m_bike)
 // A trick's name and sounds, 12 bytes
 struct Trick39 {
     char *m_00;
@@ -2082,7 +2080,7 @@ void func_80060980(RaceEntry *o, u8 *p) {
         func_80022CCC(&o->m_3EC, 0);
     }
     show = 0;
-    still = BIKE39(o)->m_158;
+    still = o->m_bike->m_158;
     if (!still) {
         o->m_186++;
     }
@@ -2090,7 +2088,7 @@ void func_80060980(RaceEntry *o, u8 *p) {
         o->m_curPose = (Pose *)(p + 0x1C);
     }
     if (o->m_187 > 0) {
-        MotoBase *d = BIKE39(o);
+        MotoBase *d = o->m_bike;
 
         o->m_187 = 0;
         v = d->m_11C;
@@ -2106,7 +2104,7 @@ void func_80060980(RaceEntry *o, u8 *p) {
             if (!o->m_189) {
                 MotoBase *d;
 
-                VecCopy39(&o->m_1E0, &BIKE39(o)->m_11C);
+                VecCopy39(&o->m_1E0, &o->m_bike->m_11C);
                 if ((u8)(o->m_187 + 2) < 2) {
                     o->m_187 = 2;
                     if (still & 1) {
@@ -2132,7 +2130,7 @@ void func_80060980(RaceEntry *o, u8 *p) {
                     o->m_2F8 = 0;
                 } else if (o->m_187 == -4) {
                     o->m_187 = 2;
-                    if (BIKE39(o)->m_rz <= 0) {
+                    if (o->m_bike->m_rz <= 0) {
                         o->m_2FC = 5;
                     } else {
                         o->m_2FC = 4;
@@ -2141,7 +2139,7 @@ void func_80060980(RaceEntry *o, u8 *p) {
                                now, (int)o->m_curPose);
                     o->m_2F8 = 0;
                 }
-                d = BIKE39(o);
+                d = o->m_bike;
                 o->m_187 = 0;
                 if (d->m_59) {
                     MotoCrash((CobjetMotoHumain *)d, 0);
@@ -2295,7 +2293,7 @@ void func_80060980(RaceEntry *o, u8 *p) {
             }
         }
     } else {
-        MotoBase *d = BIKE39(o);
+        MotoBase *d = o->m_bike;
         int free = !d->m_14D;
 
         if (free) {
@@ -2374,8 +2372,8 @@ void func_80061284(RaceEntry *o) {
     o->m_326 = 0;
     o->m_3D1 = 0;
     o->m_3D2 = 0;
-    if (BIKE39(o)) {
-        Cams39(o, BIKE39(o));
+    if (o->m_bike) {
+        Cams39(o, o->m_bike);
     }
     o->m_184 = 0;
     o->m_538 = -1;
@@ -2827,7 +2825,7 @@ struct Lod40 {
     Anim40 m_298[2][2];
 };
 // An entry's bike as BikeDraw reads it, a Cobjet (its matrix, models, palette and colour; race.h
-// types RaceEntry::m_bike as its view, RaceEntryX), and the module's models by detail (mr3.h's
+// types RaceEntry::m_bike as its base, MotoBase), and the module's models by detail (mr3.h's
 // CModuleMr3::m_3E4)
 #define BIKE40(e) ((Cobjet *)(e)->m_bike)
 #define LOD40(o) ((Lod40 *)(o)->m_3E4)

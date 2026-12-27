@@ -10,6 +10,7 @@
 #include "langimg/vecmath.h"
 #include "langimg/timer.h"
 #include "langimg/mr3.h"
+#include "langimg/motobase.h"
 #include "langimg/dashboard.h"
 #include "stdarg.h"
 #include "langimg/strutil.h"
@@ -98,7 +99,7 @@ void func_80086A78(Map58 *m) {
                     u32 col;
                     u_long *p;
 
-                    VecShrTo(&v, &b->m_bike->m_64, 12);
+                    VecShrTo(&v, &b->m_bike->m_pos, 12);
                     VecRotate(&m->m_04, &v, &w);
                     VecAdd(&w, (Vector3 *)m->m_04.t);
                     col = 0xF04020;

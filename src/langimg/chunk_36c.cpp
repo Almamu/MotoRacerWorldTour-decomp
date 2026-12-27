@@ -853,8 +853,6 @@ struct Name37 {
     int m_04;
 };
 // A camera, 0x5C bytes (chunk_58's Cam58)
-// An entry's bike, motobase.h's MotoBase (race.h types RaceEntry::m_bike as its view, RaceEntryX)
-#define BIKE37(e) ((MotoBase *)(e)->m_bike)
 // What HudListAddText_37 returns
 struct Spr37 {
     u8 m_00[4];
@@ -1032,7 +1030,7 @@ void Mr3ResetEntry(CModuleMr3 *o, RaceEntry *b, int n, int k) {
     for (j = 0; j < 8; j++) {
         o->m_race->m_lapTimes[n][j] = -1;
     }
-    s = BIKE37(b);
+    s = b->m_bike;
     Mr3PlaceOnGrid(o, b, n, k);
     if ((int)(b->m_flags << 26) >> 27 == 1) {
         MotoReset((CobjetMotoHumain *)s);
@@ -1067,7 +1065,7 @@ void Mr3ResetEntry(CModuleMr3 *o, RaceEntry *b, int n, int k) {
 }
 
 void Mr3PlaceOnGrid(CModuleMr3 *o, RaceEntry *b, int n, int k) {
-    MotoBase *s = BIKE37(b);
+    MotoBase *s = b->m_bike;
     MotoBase *f;
     char name[8];
 
@@ -1099,7 +1097,7 @@ void func_8005BC94(CModuleMr3 *o, RaceEntry *b) {
         while (!done && i < o->m_race->m_sections.m_count) {
             b->m_22 = 1;
             e = TrackSectionPoint37(TrackSectionAt37(&o->m_race->m_sections, i), b->m_22 - 1);
-            if (func_80071464(&o->m_race->m_sections, &i, &b->m_22, &BIKE37(b)->m_pos, &b->m_1C, 1,
+            if (func_80071464(&o->m_race->m_sections, &i, &b->m_22, &b->m_bike->m_pos, &b->m_1C, 1,
                               (b->m_20 << 16) | b->m_22, 1, e)) {
                 b->m_20 = i;
                 b->m_24 = i;

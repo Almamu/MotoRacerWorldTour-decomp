@@ -220,7 +220,7 @@ void CrashBodyStart(CrashBody *o, int unused, CollPos *ground, int touch, RaceEn
     o->m_168 = 0;
     o->m_ownerGround = ground;
     o->m_owner = bike;
-    VecCopyL17(&o->m_24, &bike->m_bike->m_64);
+    VecCopyL17(&o->m_24, &bike->m_bike->m_pos);
     o->m_30 = *(SVECTOR *)&RacerBike(o->m_owner)->m_rx;
     o->m_60 = *RacerBike(o->m_owner)->m_34;
     o->m_C0 = 0;
@@ -974,10 +974,10 @@ void CrashBodyEnd(CrashBody *o) {
     }
     a->m_34 = 0;
     if (o->m_ownerGround->m_face) {
-        Vector3 v = o->m_owner->m_bike->m_64;
+        Vector3 v = o->m_owner->m_bike->m_pos;
 
         CollPosMove(o->m_ownerGround, &v);
-        o->m_owner->m_bike->m_64.vy = CollFaceHeight(o->m_ownerGround->m_face, &v, 0);
+        o->m_owner->m_bike->m_pos.vy = CollFaceHeight(o->m_ownerGround->m_face, &v, 0);
     }
     o->m_16F = 0;
     o->m_170 = 0;

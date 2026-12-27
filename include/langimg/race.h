@@ -12,6 +12,9 @@ extern "C" {
 // A race entry (0x568 bytes; Race::m_entries)
 struct RaceEntry;
 struct TrackGateList;
+// A bike (motobase.h): MotoBase, what every entry has, and the AI's, MotoAi
+struct MotoBase;
+struct MotoAi;
 
 // A bike's place on the track, between two of its gates (0x6C bytes, at the
 // bike's 0x1B4; RacePosInit sets it unknown)
@@ -39,19 +42,6 @@ struct RacePos {
     int m_placed;    // set once its gates are found
 };
 
-struct RaceEntryX {
-    u8 m_00[0x64];
-    Vector3 m_64; // its position
-    u8 m_70[0x104];
-    Vector3 m_174;
-    Vector3 m_180;
-    Vector3 m_18C;
-    int m_198;
-    u8 m_19C[0x18];
-    RacePos m_pos; // 0x1B4
-    u8 m_220[0x254];
-    int m_474; // its kind's index
-};
 struct RaceEntry {
     union {
         int m_flags; // & 0x7E: its kind
@@ -76,7 +66,7 @@ struct RaceEntry {
     short m_24, m_26; // last frame's
     void *m_28;       // chunk_38's Ctl38
     void *m_2C;
-    RaceEntryX *m_bike;
+    MotoBase *m_bike;
     int m_34;
     int m_38;
     short m_3C, m_3E; // its distance from the start line (chunk_36)
@@ -286,9 +276,9 @@ struct Track {
     int m_80;
     int m_84;
     int m_88;
-    int m_groupCount;           // 0x8C
-    int m_groupSize[7];         // 0x90
-    RaceEntryX *m_groups[7][5]; // 0xAC
+    int m_groupCount;       // 0x8C
+    int m_groupSize[7];     // 0x90
+    MotoAi *m_groups[7][5]; // 0xAC
     // 0x138: the AI's settings, which chunk_41 copies into its globals
     int m_138, m_13C, m_140, m_144, m_148, m_14C, m_150, m_154;
     int m_158, m_15C, m_160, m_164, m_168, m_16C, m_170;
