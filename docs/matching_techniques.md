@@ -3924,6 +3924,25 @@ sum to the index's register (it ties to the first operand that dies).
 Reassigning the same variable makes CSE's `(plus t 0x1E8)` invalid, so
 the `addiu` stays.
 
+**A register-to-register copy of a shifted value.** When the original
+computes a value in place (`addiu $a1, $zero, 0x1000`, `sllv $a1, $a1,
+$v0`) and later copies it into the variable the rest reads (`addu $t2,
+$a1, $zero`), the source shifted into a variable that is dead after the
+copy, and the copy is a statement of its own just before the first use.
+chunk_62's `AnimDrawKind0` reuses the shift count: `sh = 0x1000 << sh;`
+with `scale = sh;` just before `w = (scale >> 8) * ...` (163 to 148
+aligned, and the top block's other registers with it). A block-local copy
+(`{ int s0 = 0x1000; s0 <<= sh; scale = s0; }`) is folded by combine and
+loses an instruction; copying from other variables read 154-172 (Group
+D71d).
+
+**A sum the original keeps in the addend's register.** chunk_62's
+`AnimDrawKind0` last loop adds the depth bias and subtracts the sub-table's
+base in `$v0`, b's register (`addu $v0, $a1, $v0`; `subu $v0, $v0, $a0`),
+while z's `mfc2` is `$a1`: `b = z + b - sub.m_10;` with `b` tested gives
+that (148 to 138 aligned); `z += b; z -= ...` keeps the sum in z (Group
+D71d).
+
 ### Pointers and locals
 
 - **A global's address in a saved register for some uses and built again
