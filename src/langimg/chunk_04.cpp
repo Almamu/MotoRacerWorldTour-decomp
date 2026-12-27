@@ -13,11 +13,10 @@
 
 extern "C" {
 
-extern u8 D_800C885C;     // the text's mode
-extern u8 D_800C885D;     // its brightness
-extern int D_800C8860;    // its colour
-extern int D_800CBD58;    // the font
-extern char D_800C498C[]; // "%d"
+extern u8 D_800C885C;  // the text's mode
+extern u8 D_800C885D;  // its brightness
+extern int D_800C8860; // its colour
+extern int D_800CBD58; // the font
 extern "C" int sprintf(char *buf, const char *fmt, ...);
 extern u8 *D_800CC030[];        // the textures, by id
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
@@ -281,7 +280,7 @@ void DashboardDraw(Dashboard *r, int wide) {
         DashboardDrawSprite(r, 0x9A, x, y, -1, 0x1000, 0xFF);
     }
     DashboardDrawSprite(r, 0x99, 0xD, 0x25, -1, r->m_bar, 0xFFFFFF);
-    sprintf(buf, D_800C498C, r->m_gear);
+    sprintf(buf, "%01i", r->m_gear);
     D_800C885C = 4;
     D_800C885D = 0x80;
     D_800C8860 = 0xFFFFFF;

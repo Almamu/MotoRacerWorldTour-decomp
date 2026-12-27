@@ -634,9 +634,9 @@ const char *func_80014BB0(SndWorld *w, int i) {
         if (n != -1) {
             r = (const char *)(D_800C4744 + n * 44 + 0xC);
         }
-        r = r ? r : D_800C48E0;
+        r = r ? r : "Unknow Id";
     }
-    return r ? r : D_800C48EC;
+    return r ? r : "Null Id";
 }
 
 /* A note's 0x6 field, through a table of note numbers; 0 for none. */

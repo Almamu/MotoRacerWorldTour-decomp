@@ -24,9 +24,7 @@ void MotoGearbox(CobjetMotoHumain *b);
 void PlaneY(Vector3 *v, Vector3 n);
 void VecScaleToLength(Vector3 *v, int len, int shift);
 void MotoSpeedTimers(CobjetMotoHumain *b);
-extern int D_800C4D18[], D_800C4D24[]; // two 10-byte texts
 void *memcpy(void *d, const void *s, unsigned int n);
-extern char D_800C4D30[];
 extern int D_800D4798_la __asm__(
     "D_800D4798"); // the text shown, declared small: its address built at each use
 void func_80054744(CModuleMr3 *g, char *s, int t, int i, int a, int c, int d);
@@ -215,9 +213,9 @@ void MotoSpeedTimers(CobjetMotoHumain *b) {
                 signed char num[0x10];
 
                 if (km) {
-                    memcpy(buf, D_800C4D18, 10);
+                    memcpy(buf, "0}60 |   ", 10);
                 } else {
-                    memcpy(buf, D_800C4D24, 10);
+                    memcpy(buf, "0}100{   ", 10);
                 }
                 if (TimeToStr((char *)num, t, 4)) {
                     signed char *n = num;
@@ -253,7 +251,7 @@ void MotoSpeedTimers(CobjetMotoHumain *b) {
             b->m_done400m = 1;
             b->m_time400m = t;
             if ((u8)b->m_58 < 2 && gRace && !gRace->m_304) {
-                sprintf((char *)&D_800D4798_la, D_800C4D30, t / 1000, t % 1000 / 10,
+                sprintf((char *)&D_800D4798_la, "400m DA: %ds%02d  %dkm/h", t / 1000, t % 1000 / 10,
                         sp * 36 / 40960);
                 if (gRace && b->m_54->m_43 != -1) {
                     func_80054744(gRace, (char *)&D_800D4798_la, 4000, b->m_54->m_43, 1, 0xFFFF00,

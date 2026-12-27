@@ -42,8 +42,6 @@ extern Opts14 *gGameStatePtr;
 extern void *gHud;
 extern int gGameMode;
 extern char D_800D4798; // the sign, then the text
-extern char D_800C4D4C[];
-extern char D_800C4D54[];
 
 void MotoShowLandingSpeed(CobjetMotoHumain *b, int v);
 void MotoLanding(CobjetMotoHumain *b, int a1, int a2);
@@ -109,9 +107,9 @@ void MotoShowLandingSpeed(CobjetMotoHumain *b, int v) {
             if (n < 6) {
                 return;
             }
-            sprintf(&D_800D4798 + 1, D_800C4D4C, n);
+            sprintf(&D_800D4798 + 1, "%d KMH", n);
         } else if (n >= 4) {
-            sprintf(&D_800D4798 + 1, D_800C4D54, n);
+            sprintf(&D_800D4798 + 1, "%d MPH", n);
         }
         if (n >= 6) {
             Text14 *t;

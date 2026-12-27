@@ -225,7 +225,6 @@ struct Race33 {
     Course33 *m_C70;
 };
 
-extern char D_800C67CC[], D_800C67D4[], D_800C67E0[], D_800C67E8[], D_800C67F0[], D_800C67FC[];
 extern int D_800C6804[];
 extern int gGameTrack;
 // The display's vtable entry (DisplayVtEntry) as returning a screen (entry 14)
@@ -727,17 +726,17 @@ void func_800544A8(Race33 *o) {
 char *func_800546D4(int i) {
     switch (i) {
     case 0:
-        return D_800C67CC;
+        return "UNUSED";
     case 1:
-        return D_800C67D4;
+        return "NOTSTARTED";
     case 2:
-        return D_800C67E0;
+        return "RUNNING";
     case 3:
-        return D_800C67E8;
+        return "ARRIVED";
     case 4:
-        return D_800C67F0;
+        return "ELIMINATED";
     }
-    return D_800C67FC;
+    return "ERROR";
 }
 
 static inline int func_80054744_draw(Race33 *o, u32 i, int a, int b, int img, int c, int d) {

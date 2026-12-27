@@ -13,7 +13,6 @@
 
 extern "C" {
 
-extern char D_800C7F30[];
 void __builtin_delete(void *p);
 
 // A word of flags
@@ -26,7 +25,6 @@ void *memset(void *p, int c, size_t n);
 
 int func_800B6318(void);
 
-extern char D_800C7F48[];
 extern int D_800D13D8;
 extern u8 D_800C7F2E;
 extern u8 D_800C7F2C;
@@ -323,7 +321,7 @@ void SfxUpdate(void) {
 extern int gSfxMenuNamesSmall __asm__("gSfxMenuNames");
 
 void SfxLoadMenu(void) {
-    if (func_80014724(&gSndWorld, D_800C7F30)) {
+    if (func_80014724(&gSndWorld, "data\\sounds\\menu.snd")) {
         func_80013DE0(&gSndWorld, 13, (SfxName *)&gSfxMenuNamesSmall);
         func_80011DA8(4, 40);
         gSndWorld.m_03 = 1;
@@ -366,7 +364,7 @@ void SfxLoadRace(int a, int b, int c) {
     u32 i;
 
     if (d) {
-        sprintf(buf, D_800C7F48, d->m_name);
+        sprintf(buf, "data\\sounds\\%s.snd", d->m_name);
         if (func_80014724(&gSndWorld, buf)) {
             func_80013DE0(&gSndWorld, d->m_count, d->m_names);
             func_80013DE0(&gSndWorld, 0x5E, (SfxName *)&gSfxRaceNamesSmall);

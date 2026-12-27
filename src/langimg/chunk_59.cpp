@@ -107,7 +107,6 @@ struct Msk59 {
 };
 
 extern "C" {
-extern u_long D_800C8C60[];
 void func_800AA524(int mode);  // DecDCTReset
 int func_800AA558(u_long *bs); // DecDCTBufSize
 void func_800A6A4C(void);
@@ -124,7 +123,7 @@ int func_80087468(Dec59 *d, Mov59 *h, int mode, int x, int y, Msk59 *mk) {
     int r = 0;
     u_long *tab = h->m_08;
 
-    if (!bcmp(tab, D_800C8C60, 4)) {
+    if (!bcmp(tab, "MCOL", 4)) {
         int n = h->m_04 >> 4;
         u_long *bs = (u_long *)((u8 *)h->m_08 + n * 4 + 4);
         int i;

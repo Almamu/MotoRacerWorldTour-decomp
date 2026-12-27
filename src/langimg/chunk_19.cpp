@@ -6,8 +6,6 @@
 
 extern "C" {
 int sprintf(char *s, const char *f, ...);
-extern char D_800C4D7C[];
-extern char D_800C4D80[];
 }
 
 // A menu's items for the player: a kind 5 item steps into the group it names, passing the group itself on as the
@@ -501,7 +499,7 @@ void WidgetStepperShow(WidgetStepper *e, Scene *g) {
             c = ((CobjetVFonts *)s)->m_text;
         }
         if (!(c->m_flags & 0x40000) && c->m_letters) {
-            sprintf(c->m_letters, D_800C4D7C, *e->m_var);
+            sprintf(c->m_letters, "%d", *e->m_var);
         }
     }
     if (e->m_seq[0]) {
@@ -509,7 +507,7 @@ void WidgetStepperShow(WidgetStepper *e, Scene *g) {
         PageEvent *r;
 
         v = View19Of(g);
-        sprintf(buf, D_800C4D80, v->m_name, (char *)e->m_seq);
+        sprintf(buf, "%s_%s", v->m_name, (char *)e->m_seq);
         r = PageFindEventSeq(v, buf);
         if (r) {
             Seq *q = r->m_seq;

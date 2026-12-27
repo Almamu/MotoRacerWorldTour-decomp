@@ -414,8 +414,6 @@ void func_80014B18(SndWorld *w, u32 handle);
 u32 func_80014C70(SndWorld *w, int i);
 int func_80013764(SndEmitter *e, int dt);
 int stricmp(const char *a, const char *b); /* strcmp */
-extern char D_800C48E0[];                  /* "Unknow Id" */
-extern char D_800C48EC[];                  /* "Null Id" */
 int func_8001355C(SndEmitter *e, SndVector *pos, SndVector *dir);
 void func_8001363C(SndEmitter *e, SndVector *pos, SndVector *dir, int dt);
 

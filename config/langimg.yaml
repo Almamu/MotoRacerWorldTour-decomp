@@ -227,9 +227,36 @@ segments:
       - [0xA6E54, .rodata, lib_07] # 800B8644
       - [0xA6F44, data, data] # 800B8734
       - [0xB2F00, data, sdata] # 800C46F0 = $gp
+      - [0xB30F0, .data, chunk_01] # 800C48E0
+      - [0xB3104, data, sdata_800C48F4] # 800C48F4
+      - [0xB319C, .data, chunk_04] # 800C498C
+      - [0xB31A4, data, sdata_800C4994] # 800C4994
+      - [0xB3528, .data, chunk_11] # 800C4D18
+      - [0xB355C, .data, chunk_14] # 800C4D4C
+      - [0xB356C, data, sdata_800C4D5C] # 800C4D5C
+      - [0xB358C, .data, chunk_19] # 800C4D7C
+      - [0xB3598, data, sdata_800C4D88] # 800C4D88
+      - [0xB3624, .data, chunk_22] # 800C4E14
+      - [0xB363C, .data, chunk_22b] # 800C4E2C
+      - [0xB3664, data, sdata_800C4E54] # 800C4E54
       # chunk_27's literals (-fwritable-strings: langimg's strings are .data)
       - [0xB41A4, .data, chunk_27] # 800C5994
       - [0xB4290, data, sdata_b] # 800C5A80
+      - [0xB4FDC, .data, chunk_33] # 800C67CC
+      - [0xB5014, data, sdata_800C6804] # 800C6804
+      - [0xB52D8, .data, chunk_37] # 800C6AC8
+      - [0xB52E4, data, sdata_800C6AD4] # 800C6AD4
+      - [0xB599C, .data, chunk_39] # 800C718C
+      - [0xB59CC, data, sdata_800C71BC] # 800C71BC
+      - [0xB6740, .data, chunk_45c] # 800C7F30
+      - [0xB676C, data, sdata_800C7F5C] # 800C7F5C
+      - [0xB72C0, .data, chunk_56] # 800C8AB0
+      - [0xB7354, .data, chunk_57] # 800C8B44
+      - [0xB7368, data, sdata_800C8B58] # 800C8B58
+      - [0xB7470, .data, chunk_59] # 800C8C60
+      - [0xB7478, data, sdata_800C8C68] # 800C8C68
+      - [0xB7AC0, .data, chunk_68] # 800C92B0
+      - [0xB7AD4, data, sdata_800C92C4] # 800C92C4
       - { start: 0xB8758, type: bss, vram: 0x800C9F48, name: bss }
   # 0xB8758-0xB8810: zeros up to the end of the 2 KB sector, added by the Makefile
   - [0xB8758]
