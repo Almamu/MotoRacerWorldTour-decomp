@@ -193,7 +193,6 @@ extern "C" {
 CardFile *firstfile(char *name, CardFile *d);
 CardFile *nextfile(CardFile *d);
 char *strcpy(char *d, const char *s);
-int strncmp(const char *a, const char *b, int n);
 extern const char D_800B7BE8[];
 }
 extern "C" const char D_800B7BF0[]; // "%s*", in .rodata (defined after its use)

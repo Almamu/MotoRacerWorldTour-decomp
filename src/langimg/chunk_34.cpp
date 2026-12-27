@@ -75,7 +75,6 @@ extern char D_800C689C[];
 int func_80050D7C(Race *r, int k);
 void *func_80053198(CModuleMr3 *o, int i);
 Text34 *func_800841BC(void *n, int i, int force);
-void *Mr3Text(CModuleMr3 *o, int x);
 void func_80054744(CModuleMr3 *o, void *s, int t, int i, int a, int c, int d);
 void func_8004FFE4(Race *r, int a);
 void func_800574EC(CModuleMr3 *o, int k, RaceEntry *b);

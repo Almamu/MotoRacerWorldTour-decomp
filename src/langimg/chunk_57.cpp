@@ -143,7 +143,6 @@ void func_8008350C(Txt57 *t, int i);
 void func_8008388C(Hud57 *h, int i, int k, volatile Box57 *w, int flags, int c);
 void func_800831BC(Txt57 *t, int i, int k, Box57 *w, int flags);
 int func_80083E78(Hud57 *h, int i);
-char *Mr3Text(CModuleMr3 *g, int i);
 char *strcpy(char *d, const char *s);
 }
 

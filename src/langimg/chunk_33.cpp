@@ -106,7 +106,6 @@ int D_800C67AC[8] = {3, 10, 27, 28, 29, 30, 5, 7};
 extern int D_800D49A4;
 extern int D_800CBD5C, D_800CBD64; // fonts
 extern void *D_800C8A00;
-char *Mr3Text(CModuleMr3 *o, int x);
 void func_80083E78(void *p, int a, Lap33 *l);
 extern int D_800D49F0;
 void func_8005663C(CModuleMr3 *o);
@@ -702,7 +701,6 @@ void func_80085888(int *p, int t);
 void func_80085900(int *p, int t);
 int func_800567CC(CModuleMr3 *o);
 void func_8004C7EC(CModuleMr3 *o);
-void GameMenuFillResultPages(CModuleGameMenu *o, Race *r); // chunk_24's
 void func_8004F76C(CModuleMr3 *o);
 void func_80057D14(CModuleMr3 *o, int all);
 int func_800549EC(CModuleMr3 *o);

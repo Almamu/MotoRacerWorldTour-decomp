@@ -233,6 +233,87 @@ int GameMenuKeysFindCurrent(GameMenuKeys *l);
 GameMenuKey *GameMenuKeysCurrent(GameMenuKeys *l);
 GameMenuKey *GameMenuKeysFind(GameMenuKeys *l, int key);
 
+// The game menu's own (chunk_24): the entries of its scene's pages, found by name and
+// given texts (func_80040178 to func_8004047C), its vtable's entries (CModuleGameMenu<What>,
+// module.h's numbering), and the results pages filled from the race (GameMenu*)
+struct ScenePage;
+struct Race;
+// What an entry plays
+struct EntryData {
+    int m_00;
+    int m_04;
+    union {
+        short m_08;
+        u8 m_len; // 0x08: a text's room
+    };
+    union {
+        char *m_text; // 0x0C
+        char *m_0C;
+    };
+};
+
+// An entry found by name in an object list
+struct MenuEntry {
+    int m_00;
+    union {
+        int m_04; // flags
+        struct {
+            unsigned m_flags : 11;
+        } m_04f;
+    };
+    u8 m_08[4];
+    int m_0C; // its colour
+    EntryData *m_10;
+};
+
+// An event: its kind, its scene
+struct SceneEvent {
+    int m_00;
+    Scene *m_scene;
+};
+
+int CModuleGameMenuDisplayOff(CModuleGameMenu *o);
+void func_8004047C(CModuleGameMenu *o, struct ScenePage *h, const char *name);
+void func_8004041C(CModuleGameMenu *o, struct ScenePage *h, const char *name);
+void CModuleGameMenuStop(CModuleGameMenu *o);
+void func_80040034(CModuleGameMenu *o, int a);
+void func_800402D0(CModuleGameMenu *o, struct ScenePage *h, const char *name, int x);
+MenuEntry *func_80040178(CModuleGameMenu *o, struct ScenePage *h, const char *name, const char *fmt,
+                         ...);
+int CModuleGameMenuDisplayOn(CModuleGameMenu *o);
+MenuEntry *func_80040234(CModuleGameMenu *o, struct ScenePage *h, MenuEntry *e, int x);
+void CModuleGameMenuDestroy(CModuleGameMenu *o);
+void func_8003FF70(SceneEvent *ev, int a, SceneEvent *b);
+MenuEntry *func_80040344(CModuleGameMenu *o, struct ScenePage *h, const char *name, unsigned int k);
+int CModuleGameMenuInitScene(CModuleGameMenu *o, int *a);
+int CModuleGameMenuStart(CModuleGameMenu *o, int a);
+void func_800405A0(CModuleGameMenu *o);
+void func_80040B04(CModuleGameMenu *o);
+MenuEntry *func_800401FC(CModuleGameMenu *o, struct ScenePage *d, MenuEntry *e, const char *fmt,
+                         ...);
+MenuEntry *func_8004009C(CModuleGameMenu *o, struct ScenePage *d, MenuEntry *e, const char *fmt,
+                         char *ap);
+void func_80040E18(CModuleGameMenu *o);
+int CModuleGameMenuCreate(CModuleGameMenu *o);
+int CModuleGameMenuDraw(CModuleGameMenu *o);
+int CModuleGameMenuFrame(CModuleGameMenu *o);
+int CModuleGameMenuAttach(void);
+int CModuleGameMenuDetach(void);
+void GameMenuShowResults(CModuleGameMenu *o, struct Race *r);
+void GameMenuFillScore(CModuleGameMenu *o, struct Race *r);
+void GameMenuFillResults(CModuleGameMenu *o, struct Race *r, struct ScenePage *d);
+void GameMenuFillEndRace(CModuleGameMenu *o, struct Race *r, struct ScenePage *d);
+void GameMenuFillTop5(CModuleGameMenu *o, struct Race *r, struct ScenePage *d);
+void GameMenuFillChamp(CModuleGameMenu *o, struct Race *r, struct ScenePage *d);
+void GameMenuOpenPage(CModuleGameMenu *o, char *name, int idx);
+// GameMenuOpenPage, then the race's sounds stopped; its callers (chunks 36c, 38) pass a fourth
+// argument, 0, it doesn't read
+void GameMenuOpenMenu(CModuleGameMenu *o, char *name, int idx, int unused);
+void GameMenuShowCaption(CModuleGameMenu *o, char *name, int x, int y, int e, int force, int g);
+int GameMenuCompareTotals(const void *a, const void *b);
+int CModuleGameMenuEntry13(void);
+void GameMenuFillResultPages(CModuleGameMenu *o, struct Race *r);
+
 // The modules' constructors, destructors and vtables, under their mangled
 // names
 extern ModuleVtEntry gCModuleGameMenuVtable[] __asm__("_vt.15CModuleGameMenu");

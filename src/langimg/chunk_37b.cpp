@@ -85,9 +85,7 @@ Ent37 *TrackSectionAt(TrackSections *l, int i);
 int TrackWalkTo(TrackSections *l, short *i, short *j, Vec37 *pos, int *dist, int b, int c, int d,
                 void *e);
 int func_80050E88(int i);
-void SfxLoadRace(int a, int b, int c);
 void func_8005B788(CModuleMr3 *o);
-int Mr3Text(CModuleMr3 *o, int i);
 void func_8005CD9C(CModuleMr3 *o);
 // The race's settings (what Mr3SetupRace is given)
 struct Cfg37 {
@@ -485,13 +483,13 @@ void Mr3PlacesLayout(CModuleMr3 *o) {
         o->m_3B8[i].m_30 = (char *)s;
         o->m_3B8[i].m_2C = 0;
         if (i >= 3) {
-            o->m_3B8[i].m_34 = (char *)Mr3Text(o, 0x36);
+            o->m_3B8[i].m_34 = Mr3Text(o, 0x36);
         } else if (i >= 2) {
-            o->m_3B8[i].m_34 = (char *)Mr3Text(o, 0x35);
+            o->m_3B8[i].m_34 = Mr3Text(o, 0x35);
         } else if (i > 0) {
-            o->m_3B8[i].m_34 = (char *)Mr3Text(o, 0x34);
+            o->m_3B8[i].m_34 = Mr3Text(o, 0x34);
         } else {
-            o->m_3B8[i].m_34 = (char *)Mr3Text(o, 0x33);
+            o->m_3B8[i].m_34 = Mr3Text(o, 0x33);
         }
     }
 }

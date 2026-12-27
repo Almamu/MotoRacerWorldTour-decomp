@@ -1338,7 +1338,6 @@ void func_8005FCE8(Pad39 *p, CModuleMr3 *o, int *i);
 extern int D_800D5FC8;
 extern int D_800CB410;
 void func_8005663C(CModuleMr3 *o);
-void GameMenuOpenMenu(CModuleGameMenu *m, char *name, int a, int b);
 void func_80040034(CModuleGameMenu *m, int a);
 void func_80060650(void);
 void func_80060658(void);
