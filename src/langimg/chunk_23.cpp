@@ -69,14 +69,11 @@ extern SoundSlot *D_800C9EE4;
 #define VCALL1V(o, i, a) \
     (((void (*)(void *, int))(o)->m_vtable[i].m_func)((char *)(o) + (o)->m_vtable[i].m_delta, a))
 
-extern char D_800C4EA0[]; // the default name
 extern int D_800CAE6C;
 void SfxPlay(int a, int b);
 void __builtin_delete(void *p);
 
-extern char gEndMenuName[], gScriptPageDLIntName[], gScriptIfName[], gScriptChangePageName[],
-    gScriptCondChangePageName[], gScriptGoBackPageName[], gScriptPlaySndName[],
-    gScriptCondPlaySndName[];
+extern char gEndMenuName[]; // chunk_21's
 int CModuleGameMenuDisplayOff(CModuleGameMenu *o);
 void func_8004047C(CModuleGameMenu *o, Holder *h, const char *name);
 void func_8004041C(CModuleGameMenu *o, Holder *h, const char *name);
@@ -187,28 +184,28 @@ static inline ScriptFn *Find23(ScriptVars *t, const char *name) {
 void SceneBindScript(Scene *s) {
     ScriptFn *h;
 
-    h = Find23(&s->m_vars, gScriptPageDLIntName);
+    h = Find23(&s->m_vars, "PageDLInt");
     h->m_fn = (int (*)(void *, int *, int))ScriptPageDLInt;
     h->m_ctx = s;
-    h = Find23(&s->m_vars, gScriptIfName);
+    h = Find23(&s->m_vars, "if");
     h->m_fn = (int (*)(void *, int *, int))ScriptIf;
     h->m_ctx = s;
-    h = Find23(&s->m_vars, gScriptChangePageName);
+    h = Find23(&s->m_vars, "ChangePage");
     h->m_fn = (int (*)(void *, int *, int))ScriptChangePage;
     h->m_ctx = s;
-    h = Find23(&s->m_vars, gScriptCondChangePageName);
+    h = Find23(&s->m_vars, "CondChangePage");
     h->m_fn = (int (*)(void *, int *, int))ScriptCondChangePage;
     h->m_ctx = s;
-    h = Find23(&s->m_vars, gScriptGoBackPageName);
+    h = Find23(&s->m_vars, "GoBackPage");
     h->m_fn = (int (*)(void *, int *, int))ScriptGoBackPage;
     h->m_ctx = s;
     h = Find23(&s->m_vars, gEndMenuName);
     h->m_fn = (int (*)(void *, int *, int))ScriptEndMenu;
     h->m_ctx = s;
-    h = Find23(&s->m_vars, gScriptPlaySndName);
+    h = Find23(&s->m_vars, "PlaySnd");
     h->m_fn = (int (*)(void *, int *, int))ScriptPlaySnd;
     h->m_ctx = s;
-    h = Find23(&s->m_vars, gScriptCondPlaySndName);
+    h = Find23(&s->m_vars, "CondPlaySnd");
     h->m_fn = (int (*)(void *, int *, int))ScriptCondPlaySnd;
     h->m_ctx = s;
     func_8003F6B8(s);
@@ -252,7 +249,7 @@ CModule *CModuleInit(CModule *o) {
     o->m_60 = 0;
     o->m_64 = 0;
     o->m_f.m_b7 = 1;
-    CModuleSetName(o, D_800C4EA0);
+    CModuleSetName(o, "CModule");
     return o;
 }
 
@@ -381,6 +378,43 @@ int func_8003FF54(CModuleGameMenu *o) {
 int func_8003FF68(CModuleGameMenu *o) {
     return 1;
 }
+
+/* CModule's vtable, at the end of its file's data: the original file ends
+   here (GCC 2 writes a file's vtables after its other data). From
+   func_8003FF70 on, the game menu's functions are another file's, with
+   chunk_24 and chunk_25 (docs/data_map.md): their strings stay in the
+   disassembly until the three are one source. */
+// clang-format off
+#define VT23(fn) {0, 0, (int (*)(void *))fn}
+ModuleVtEntry gCModuleVtable[25] = {
+    {0, 0, 0},
+    VT23(CModuleDelete),
+    VT23(CModuleCreate),
+    VT23(CModuleStart),
+    VT23(func_8003FF68),
+    VT23(func_8003FF54),
+    VT23(func_8003FF4C),
+    VT23(CModuleDestroy),
+    VT23(func_8003FF44),
+    VT23(func_8003FF3C),
+    VT23(func_8003FF34),
+    VT23(func_8003FF2C),
+    VT23(func_8003FF24),
+    VT23(func_8003FF1C),
+    VT23(func_8003FF14),
+    VT23(func_8003FF0C),
+    VT23(func_8003FF04),
+    VT23(func_8003FEFC),
+    VT23(func_8003FEF4),
+    VT23(CModuleDisplayOff),
+    VT23(func_8003FEEC),
+    VT23(func_8003FEE4),
+    VT23(CModuleSetActive),
+    VT23(CModuleSetVisible),
+    VT23(func_8003FE78),
+};
+#undef VT23
+// clang-format on
 
 void func_8003FF70(SceneEvent *ev, int a, SceneEvent *b) {
     Scene *s = b->m_scene;

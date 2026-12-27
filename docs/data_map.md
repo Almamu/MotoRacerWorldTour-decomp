@@ -55,8 +55,21 @@ changed.
   chunks broadly, but the original files don't follow the chunks:
   - chunk_00/00b interleave (the sound engine); 02a/02b/02d/03 interleave;
     chunk_09's vtable sits after chunk_14's data;
-  - 23/24/25 look like one file (strings of 23, 24 and 25, then 23's vtable
-    and table, 25's vtable);
+  - chunk_23 is two files: the scene's script bindings and CModule up to
+    `func_8003FF68` (its strings, then `_vt.7CModule`, the end of the file),
+    and from `func_8003FF70` the game menu's module, one file with chunk_24 and
+    chunk_25 (their strings in one run, shared between them, then the
+    vtables of CModuleGameMenu, a zero buffer `D_800C54B8` and CModuleKeep's
+    vtable: what GCC writes at the end of a file). chunk_23 owns its first
+    file's data (0x800C4E54-0x800C4F70); the rest (0x800C4F70-0x800C56B0) waits
+    for one source holding chunk_23's tail, chunk_24 and chunk_25. A first try
+    at the merge stopped on the three files' declarations: each calls the
+    same entry functions (`func_800401FC`, `func_80040234`, `Mr3Text`, ...)
+    with its own structs (NamedEntry/Entry24/Entry25, Holder/ScenePage), so
+    the types need unifying first (the flags agree: chunk_23 also matches
+    with chunk_24/25's `-fmove-all-movables`);
+  - chunk_28/29: the vtables at 0x800C6488-0x800C6518 (classes of chunk_28's
+    and chunk_29's) end one file; chunk_27's data is interleaved before;
   - 26/27 interleave (26's strings, 27's words, 26, 27's strings, 26's vtable,
     27, 26); so do 28/29/37 and 38/39/27/40;
   - 46/47 were one file (below);
@@ -93,7 +106,14 @@ changed.
   twice is one object:
   - read twice by code: a named global (chunk_22's gPageListName, chunk_69's
     `D_800C92CC`), a block-scope `static char`, or an inline function's
-    literal (shared by all its inlined copies: chunk_69's `Time69`);
+    literal (shared by all its inlined copies: chunk_69's `Time69`). Where
+    the reads are interleaved with other literals, all of that run's strings
+    are named, defined in order before the function (chunk_21's `""` and
+    `"NULL"` in SceneFrame, chunk_29's record formats). A string another
+    chunk reads is a named global of the file whose data holds it (chunk_34's
+    three that chunk_36c reads). Keep the `extern char x[];` declaration
+    before the definition: GCC then doesn't take a short one for small data
+    (`$gp`), as the original didn't;
   - in a table twice, or in two tables: the strings are named arrays defined
     before the table (`char D_800C9564[] = "STANDOPEN";`), all of that
     table's, since a named array is emitted at its definition and a literal
@@ -130,15 +150,14 @@ changed.
 | #1220 | chunk_26 (5 strings), 29 (2), 31 (2), 35 (2 strings, 2 tables), 69 (10), 70 (15), 74 (1) |
 | #1221 | globals.c and lib/cdaudio's chunk_01b (0x800B8744-0x800BCF5C) |
 | #1224 | chunk_00, 02, 02d, 06, 46, 48, 53, 55, 58 (0x800C8B58 tables), 65, 67 (tables and initialized globals) |
-| this PR | chunk_70 (the menu bindings: 0x800C94D0-0x800C9BF8), chunk_45c (sound names, banks, reverbs and its globals: 0x800C7764-0x800C7F90), chunk_60 (packet globals, vtables, settings: 0x800C8C6C-0x800C8D34), chunk_47 (0x800C8388-0x800C8454) |
+| #1223 | chunk_70 (the menu bindings: 0x800C94D0-0x800C9BF8), chunk_45c (sound names, banks, reverbs and its globals: 0x800C7764-0x800C7F90), chunk_60 (packet globals, vtables, settings: 0x800C8C6C-0x800C8D34), chunk_47 (0x800C8388-0x800C8454) |
+| this PR | chunk_21 (0x800C4D88-0x800C4E14), chunk_23 (0x800C4E54-0x800C4F70, with CModule's vtable), chunk_29 (its record formats, to 0x800C6488), chunk_34 (0x800C6818-0x800C68AC) |
 
 ## Left in the per-file data
 
-- Strings needing named or inline handling: chunk_21 (`""` and `"NULL"` read
-  twice in one function: an inline helper probably), chunk_24/25 (strings
-  shared across 24 and 25: one original file), chunk_29 0x800C6454-0x800C6488
-  (time formats used twice: an inline helper), chunk_36c, chunk_34 (3 strings
-  shared with 36c), chunk_23.
+- Strings: the game menu file's (0x800C4F70-0x800C56B0, chunk_23's tail,
+  chunk_24 and chunk_25: above), chunk_36c's (0x800C690C-0x800C6AB0; several
+  read more than once, and chunk_36/36b declare them too).
 - String tables: chunk_57's trick names (in the 38/39/40 group, above), the
   tail region's (chunk_05, chunk_28), chunk_58's language names.
 - Tables and initialized globals: chunk_00b (sound), 37 (0x800C6518-0x800C66D8),

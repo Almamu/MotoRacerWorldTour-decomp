@@ -108,6 +108,20 @@ void func_8004C4E4(CModuleMr3 *o, int a, int b);
 void GameMenuShowResults(CModuleGameMenu *n, Race *r);
 }
 
+// The file's strings, named: chunk_36c reads three of them ("FinalPosition",
+// "PointsRanking", "Bonus"), and they're this file's data, before chunk_35's.
+// The extern declarations above come first, so none is taken for small data.
+char D_800C6818[] = "FinalPosition";
+char D_800C6828[] = "PointsRanking";
+char D_800C6838[] = "EndOfRaceStatus";
+char D_800C6848[] = "Bonus";
+char D_800C6850[] = "UpdateTop5";
+char D_800C685C[] = "Replay_Present";
+char D_800C686C[] = "Replay_Starting";
+char D_800C687C[] = "Replay_BestLap";
+char D_800C688C[] = "Replay_ClasTour";
+char D_800C689C[] = "Replay_Replay";
+
 // The run's bike k, or 0
 static inline RaceEntry *Bike34At(Race *r, int k) {
     RaceEntry *b = 0;
