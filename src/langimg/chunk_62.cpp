@@ -955,11 +955,11 @@ static inline void Tr62(Vector3 *v) {
  * remaining points projected there, and last the model's own faces from
  * those.
  *
- * NON_MATCHING: 791 instructions as the original's, 136 differ aligned: the
+ * NON_MATCHING: 791 instructions as the original's, 107 differ aligned: the
  * saved registers, the frame and the spills are the original's; left are
- * the top block's temporaries (the MULSHIFT constants' $s7/$t9, d and the
- * lens), the channel face loop's temporaries (ms, z, f) and the model face
- * loop's hoisted constants and address order. */
+ * the top block's shift (k $a2 for $v0, its sllv late), the channel face
+ * loop's temporaries (ms, z, f) and the model face loop's hoisted constants
+ * and address order. */
 // Group X2: a declared Anim *const (251 -> 249 aligned).
 // Group D71c: nch reused for the faces, cnt's two dos, the GTE reads and
 // writes at the top in plain order (249 -> 170 aligned); the clamps on a copy
@@ -967,6 +967,8 @@ static inline void Tr62(Vector3 *v) {
 // Group D71d: the first channel's address early (c0), the scale shifted in
 // sh and copied, the second flag reads in a variable of their own, the model
 // faces' depth summed into b, and nf pinned (160 -> 136 aligned).
+// Group D80: the bias negated into a variable set once, the shift read into
+// k, the first matrix read before the ctc2s, d and size pinned (136 -> 107).
 void AnimDrawKind0(Anim *const a, MATRIX *m) {
     int zsf3, zsf4;
     AnimChannel *chans;
@@ -978,7 +980,13 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
     AnimModel *model;
     u8 *pts;
     u8 *proj;
-    int sh, scale, size, w, d, bias, sz, otz, z0, r, k, k2, near, ln;
+    int sh, scale, w, bias, sz, otz, z0, r, k, k2, near, ln;
+    // D80: pinned. Local alloc ranks d's quotient (tied to w * 3) over the
+    // matrix pointer mm, so d took $a0 and mm $a1; the original has mm $a0
+    // and d $a1 (125 -> 113 aligned). Global alloc ranks scale (3 references)
+    // over size (2), the two swapped in $t1/$t2 (113 -> 107).
+    register int d asm("$5");
+    register int size asm("$9");
     CameraLens *l;
     AnimOt sub;
     AnimOt *s;
@@ -987,6 +995,8 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
     int cnt;
     int len;
     AnimChannel *c0;
+    MATRIX *mm;
+    int nb;
     int c; // the division's constant, then the packet table (as AnimDrawKind1)
 
     GTE_CFC2(zsf3, 29);
@@ -1003,15 +1013,19 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
     model = a->m_model;
     nch = (s8)a->m_count;
     order = model->m_order;
-    sh = model->m_shift;
+    // D80: the shift read into k (set again below), as AnimDrawKind1 does
+    k = model->m_shift;
     chans = a->m_chans;
     // D71d: the first channel's address early, as the original's $a3 (its
     // instruction count with it, 791)
     c0 = &chans[*order];
     // D71d: shifted in sh and copied into scale just before w, as the
     // original's `addu $t2, $a1, $zero`
-    sh = 0x1000 << sh;
-    bias = -a->m_depthBias;
+    sh = 0x1000 << k;
+    // D80: the negated bias in a variable set once, so sched1 sinks its load
+    // below the channels' (nb's neg is raised): reload then hands its spill
+    // registers out in the original's rotation (0x1199 $s7, 12 $t9)
+    nb = -a->m_depthBias;
     pts = (u8 *)model->m_points;
     proj = (u8 *)model->m_projected;
     size = MULSHIFT(model->m_size, 0x1199, 12);
@@ -1021,12 +1035,15 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
     // The lens product, its quotients and the packet table as AnimDrawKind1's
     ln = l->m_1C << 16;
     d = ln / (w * 3);
-    bias -= 16;
+    bias = nb - 16;
     ln = ln / (w * 4);
+    // D80: the first channel's matrix read before the ctc2s, as the
+    // original's `lw $a0, 0x10($a3)` (no nop before its first lw)
+    mm = (MATRIX *)c0->m_mat;
     GTE_CTC2(d, 29);
     GTE_CTC2(ln, 30);
     s = &sub;
-    GTE_SET_RT_V((MATRIX *)c0->m_mat);
+    GTE_SET_RT_V(mm);
     GTE_MTC2(0, 0);
     GTE_MTC2(0, 1);
     GTE_RTPS();

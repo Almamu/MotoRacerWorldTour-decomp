@@ -546,3 +546,39 @@ After #1152: moving the copy `q = p` above the `p[1]` store, where the
 original schedules it (in the `lw $t9`'s delay, before `sw $t9, -0x20`),
 reads 137 (792 built) with the store's `do` kept and 199-201 without it.
 In the quad arm alone it doesn't change anything (136).
+
+## Group D80: `AnimDrawKind0` (136 to 107 aligned, still parked)
+
+The top block, one root at a time:
+- **The MULSHIFT constants' registers.** Reload hands its two spill
+  registers (`$s7`, `$t9`) out in rotation, in sched1's order. The
+  original reloads `a` a second time (`lw $t9, 0x80($sp)`) for the depth
+  bias after the channels' `lw $s7, 0x8($s7)`, so 0x1199 lands in `$s7`
+  and 12 in `$t9`. Ours read the bias while `a` was still in `$s7`: `bias =
+  -a->m_depthBias;` then `bias -= 16;` sets `bias` twice, so sched1 doesn't
+  raise its `neg` and leaves it, with its load, at the top of the block.
+  Negated into a variable of its own set once (`nb = -a->m_depthBias;`,
+  then `bias = nb - 16;`), the `neg` is raised and sinks to the block's
+  end, its load with it: 130. Moving the bias statement in the source
+  changes nothing (sched1 reorders it); a `do { } while (0)` around it
+  gets the rotation but costs the schedule (137-142).
+- **The shift.** Read into `k` (set again later, a global pseudo) and
+  shifted into `sh`, as chunk_63's `AnimDrawKind1`: 126. A local read into
+  a variable of its own takes `$v0` but is raised and sinks (127).
+- **The first channel's matrix.** The original loads `c0->m_mat` into
+  `$a0` before the two `ctc2`s, so its first `lw` has no nop: `mm =
+  (MATRIX *)c0->m_mat;` above `GTE_CTC2(d, 29)` gives 791 built again
+  (125). Where the statement sits in the block doesn't matter.
+- **d and mm, size and scale.** Local alloc ranks `d`'s quantity (tied to
+  `w * 3`, 6 references) over `mm` (2), so `d` takes `$a0` and `mm` `$a1`;
+  the original has them the other way round. `d` pinned to `$a1` gives
+  `mm` `$a0` (113). Global alloc ranks `scale` (3 references) over `size`
+  (2), so they're swapped in `$t1`/`$t2`; `size` pinned to `$t1`: 107.
+  `mm` pinned instead of `d` reads 118, `scale` pinned 146.
+
+Left: the shift `k` in `$a2` for the original's `$v0` (its `sllv` after
+the channel's address), `s = &sub;`'s `addiu` one slot late (with
+`KEEP_LIVE(s)`, 106-107), the packet-table constants' order before
+`ClearOTagR`, and the face loops as D71d left them. Moving `ff =
+f->m_flags` back below `GTE_RTPT()`, where the original loads it, swaps
+it with the `p + 0x24` giv again (189).
