@@ -395,7 +395,6 @@ char *func_80049B9C(int i, int x, int f) {
     return &D_800CB1C0;
 }
 
-#ifdef NON_MATCHING
 // A class's name and its vtable, as the loader's table has them (0x24 bytes)
 struct Cls28 {
     char m_name[0x20];
@@ -484,18 +483,16 @@ void *memset(void *p, int c, unsigned int n);
     memset28((e).m_name + (n), 0, 0x20 - (n)); \
     (e).m_vt = (v);
 
-/* Equivalent, 4 off aligned (group D25b; 5 in group D25, 7 before): every
- * call, load and store is the original's, frame and spills included. Left:
- * the pair's memset arguments come at the top of the variables' block (where
- * sched1 puts them), where the original sets them just before the second
- * block's pointer is reloaded (b's spill, a load only sched2 sees). The
- * class names are byte copies from the strings in .data plus memsets (the
- * original's `char m_name[0x20] = "..."` initializers, whose literals are in
- * the disassembled .data): the element's clear through a memset returning
- * void * and the tail's through one returning void gave the original's $v0
- * and $v1. o11 is declared first: global alloc ties o1 and o11 (5 references
- * over 214 insns each) and takes the lower pseudo first, and the original
- * has o11 in $s7, o1 in $fp. */
+/* The class names are byte copies from the strings in .data plus memsets
+ * (the original's `char m_name[0x20] = "..."` initializers, whose literals
+ * are in the disassembled .data): the element's clear through a memset
+ * returning void * and the tail's through one returning void gave the
+ * original's $v0 and $v1. o11 is declared first: global alloc ties o1 and
+ * o11 (5 references over 214 insns each) and takes the lower pseudo first,
+ * and the original has o11 in $s7, o1 in $fp. The export is an array of one
+ * (SdfLoad takes a list and its count, as for the variables and the
+ * classes): as an array its initializer starts with a clobber, which keeps
+ * the element's memset arguments where the original has them (group D105). */
 /* The level's loader: each class's vtable taken from a made object (then
  * deleted), the 51 variables it may set, and the level read. */
 int func_80049C14(Ld28 *l) {
@@ -600,11 +597,8 @@ int func_80049C14(Ld28 *l) {
             b + 0x70,    b + 0x144,     a + 0xB0,    a + 0xB4,    a + 0x2FC,   &D_800C5F28,
             &gTrackVis,  a + 0x3B8,     a + 0xAC,
         };
-        // Pinned: &vars in $s2 and &p in $s0, as the original's (they swap otherwise, as the pair's
-        // memset arguments, hoisted by sched1 to the top of the block, make &p live long; 7 to 4
-        // aligned, group D25b).
-        register void **pv asm("$18") = vars;
-        Pair28 p = {a + 0x47C, a + 0x480};
+        void **pv = vars;
+        Pair28 p[1] = {{a + 0x47C, a + 0x480}};
 
         if (!(gTimerNowWord & 0x40000000)) {
             RECT r;
@@ -615,7 +609,7 @@ int func_80049C14(Ld28 *l) {
             r.h = 0x200;
             ClearImage(&r, 0, 0, 0);
         }
-        if ((l->m_00 = SdfLoad(&D_800CB1C0, pv, 0x33, (SdfClass *)&cls, 0xB, (SdfExport *)&p, 1)) !=
+        if ((l->m_00 = SdfLoad(&D_800CB1C0, pv, 0x33, (SdfClass *)&cls, 0xB, (SdfExport *)p, 1)) !=
             0) {
             ok = 1;
         }
@@ -623,9 +617,6 @@ int func_80049C14(Ld28 *l) {
     func_800A1B54();
     return ok;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_28", func_80049C14);
-#endif
 
 /* The free memory shown: D_800C5FF4 through an 8-byte alias (the index scaled before the
  * table's address), the margin 16 in a local, t scaled in a statement of its own (it then

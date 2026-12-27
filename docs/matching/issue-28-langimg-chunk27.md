@@ -969,3 +969,36 @@ asm that survives to sched2 is a volatile one, which sinks `an1`'s and
   first symbol's clear (`memset`, the `void` alias, or `memset(&t, ...)`),
   plus D54's `PERM_GENERAL` over `c5`'s statement: 134,000 iterations,
   base score 65, nothing lower (20,000 ties, two at 70).
+
+## Group D105: what the original wrote (still 2 aligned)
+
+`CModuleMenuStart` (2 aligned, unchanged), with the reason found.
+- **The class table is an initializer.** Written as the original most
+  likely had it, `SdfClass syms[10] = {{"CanimVertex",
+  (int)an0->m_vtable}, ..., {"CobjetEnvMap", (int)c5->m_vtable}};` (no
+  `Syms27`, no `t`, `syms` passed to `SdfLoad`), it builds all 1136
+  instructions as the original's, `c5`'s spill store included; only the
+  ten names' relocations differ (our own literals, at the same offsets
+  from each other as `D_800C59BC` to `D_800C5A40`). GCC builds the
+  initializer in a temporary and copies it into `syms` itself (the
+  elements read memory through pointers, and `syms`'s address is taken),
+  which is the copy the macros write out as `syms = t`.
+- **What the initializer adds is a clobber.** Its RTL is the macros'
+  insn for insn, plus `(clobber (mem:BLK temp))` before the first
+  element's `memset` (`store_constructor`: an array with every element
+  given isn't cleared, so its old value is declared dead). In sched2 that
+  clobber is a memory write after `c5`'s spill store and the vtable's
+  store, which is what puts the spill store first.
+- **Matching without the literals needs a workaround.** `__asm__("" :
+  "=m"(t));` right after `Syms27 t;` stands in for the clobber: the full
+  build matches (`make`, both OK). Not merged (an asm with no code, only
+  there for the scheduler). The literal form needs the strings in the
+  chunk's own data, and langimg's `.data` is still one disassembled
+  block (docs/matching_techniques.md, "Data"). No literal-free form gives
+  the clobber: the names can't be initialized from the `.data` strings
+  (a `char[]` takes only a literal), a `struct` initializer is cleared
+  whole instead (C++'s field count), and an inline returning `SdfClass`
+  by value for each element builds 1328 (a copy each).
+- So the function is done once chunk_27's literals can be its own data
+  (its strings `D_800C5994` to `D_800C5A68` are consecutive, in source
+  order).

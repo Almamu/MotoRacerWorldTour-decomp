@@ -9899,6 +9899,26 @@ as done).
   so `store_constructor` counts fewer initializers than fields. An array of
   such structs clears each element (chunk_28's `func_80049C14`: eleven
   0x24-byte `memset`s).
+- **An array's initializer starts with a clobber; a struct's doesn't.**
+  With every element given, an array isn't cleared, and `store_constructor`
+  emits `(clobber (mem:BLK array))` instead: no code, but a memory write
+  to the scheduler, so stores before it stay before it and nothing moves
+  above it that depends on memory. A struct given whole is a `memset`
+  plus stores where an array of one is a clobber, a `memset` and the same
+  stores, and the instructions around it are scheduled differently. When
+  a callee takes a pointer and a count (`SdfLoad`'s lists), a count of 1
+  is a hint the argument is an array of one: chunk_28's `func_80049C14`
+  matched from 4 aligned with `Pair28 p[1] = {{x, y}};` for `Pair28 p =
+  {x, y};`. chunk_27's `CModuleMenuStart` (2 aligned) needs the same
+  clobber from its class table's initializer, `SdfClass syms[10] =
+  {{"CanimVertex", ...}, ...}`, which can't be written until its literals
+  are the chunk's own data; `__asm__("" : "=m"(t))` gives the clobber
+  but is a workaround (issue-28's group D105).
+- **A table built in a temporary and copied is one initializer.** When
+  an array's initializer reads memory through pointers and the array's
+  address is taken, GCC builds it in a stack temporary and copies it in
+  (the word loop of a struct copy). Written as a temporary and a struct
+  assignment it builds the same, without the clobber above.
 - **Orphan literals.** Identical string literals are merged within a
   source file, so an unreferenced copy of a string belongs to the next
   file. Until the chunks follow the original files such data is spelled
