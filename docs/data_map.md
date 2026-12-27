@@ -387,14 +387,18 @@ chunk_48 (0x800CB850-0x800CB870: two 16-byte normals only it reads), chunk_51
 the "unread" labels there were their padding and fourth words) and chunk_72
 (the loading screen's `D_800CC030`, 0x800CC030-0x800CC4C0: 292 pointers,
 `func_800A1B54` fills 163; one array fits the space with no padding, and
-other chunks' names for its entries are second names).
+other chunks' names for its entries are second names), chunk_03 (the matrix
+stack's file, 0x800CA350-0x800CA7D0: `gCobjetMatrixStack`,
+`gCobjetAngleObjects`, ten pointers, the tenth what splat called `D_800CA774`,
+`D_800CA778`, the users count of `func_80018814`, the file's static
+initializer, then `gCobjetAngles` on 8).
 
 Not yet, and why: 0x800CBF24-0x800CC030 is 0x10C bytes nothing reads
 (chunk_71's data loader's, whose code ends with `DbLoad`, or the loading
 screen's), and 0x800CB88C-0x800CBC90 0x404 more (the animations' file's,
 chunk_49b-51, or chunk_50's): their sizes and owners are guesses. The sound
-engine's (0x800C9F48-0x800CA7D0: chunk_00/00b/00c interleave), the matrix
-stack's (chunk_02b-03), 0x800CAB68-0x800CB428 (chunks 23-38 interleaved) and
+engine's (0x800C9F48-0x800CA350: chunk_00/00b/00c interleave, with long
+runs nothing reads), 0x800CAB68-0x800CB428 (chunks 23-38 interleaved) and
 0x800CBC98-0x800CBDC8 (the fonts', the dashboard's, `gOt`...: chunks 55-63)
 need their files worked out first.
 

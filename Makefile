@@ -546,6 +546,7 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/asm/langimg/data/ctors.rodata.o \
 	$(BUILD)/langimg/asm/langimg/data/data.data.o \
 	$(BUILD)/langimg/lib/cdaudio/langimg/chunk_01b.o \
+	$(BUILD)/langimg/asm/langimg/data/sbss_800C9F48.sbss.o \
 	$(BUILD)/langimg/src/langimg/chunk_02.o \
 	$(BUILD)/langimg/src/langimg/chunk_02a.o \
 	$(BUILD)/langimg/src/langimg/chunk_02b.o \
@@ -554,7 +555,6 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/chunk_03.o \
 	$(BUILD)/langimg/src/langimg/chunk_04.o \
 	$(BUILD)/langimg/src/langimg/chunk_05.o \
-	$(BUILD)/langimg/asm/langimg/data/sbss_800C9F48.sbss.o \
 	$(BUILD)/langimg/src/langimg/chunk_06.o \
 	$(BUILD)/langimg/src/langimg/chunk_07.o \
 	$(BUILD)/langimg/src/langimg/chunk_07b.o \
