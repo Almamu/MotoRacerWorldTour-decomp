@@ -511,7 +511,7 @@ words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
   | `-G0` (same code) | `-G8` (differs at `-G0`) |
   | --- | --- |
   | chunk_44's `RumbleInit` to `RumbleUpdate` | `MotorApplySetup` before is either; the HUD after (`HudItemMoveTo` on) |
-  | chunk_52's `DisplayApplySettings` to `DisplayDrawArea` | `func_80079AE4` to `func_80079DC0` (it reads chunk_51's `D_800C8868` in one `la`) |
+  | chunk_52's `DisplayApplySettings` to `DisplayDrawArea` | `GteSetViewMatrix` to `ModelDrawSprite` (it reads chunk_51's `D_800C8868` in one `la`) |
   | chunk_71's `MemCopyBack` to the end, chunk_72's start to `GameStateInit` | chunk_71 up to `DbLoad`; chunk_72's `LoadingSpinnerDraw`, `GameInit`, `func_800A1B54` |
   | chunk_72's `CdReadingBegin` to `func_800A22D8`, and `MemFill` | `func_800A22F8` (`$gp`: `D_800C9F34`) |
   | chunk_72b, 72c, 73, 74: all | chunk_74's SDF functions are either, but their `"SDF0"` is `.sdata` (0x800C9F38) |

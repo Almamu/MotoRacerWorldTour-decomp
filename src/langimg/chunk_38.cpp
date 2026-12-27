@@ -2989,7 +2989,7 @@ extern MATRIX *D_800CBCB4; // its matrix, stored directly
 extern int gReplayPathPlayed;
 extern int D_800CC2A8[]; // the clut, read as an array
 int ReplayPathHasFrames(int *t);
-void func_8007F000(Spr40 *s);
+void EnvMapSetMatrix(Spr40 *s);
 void BikeDraw(CModuleMr3 *p, int x, RaceEntry *b, MATRIX *eye, int noAnim, int mode, int draw);
 }
 
@@ -3146,7 +3146,7 @@ void BikeDraw(CModuleMr3 *p, int x, RaceEntry *b, MATRIX *eye, int noAnim, int m
                 spr = (Spr40 *)&D_800CBCA0;
                 if (p->m_304) {
                     D_800CBCB4 = BIKE40(b)->m_34;
-                    func_8007F000(spr);
+                    EnvMapSetMatrix(spr);
                 }
                 if (a->m_34) {
                     a->m_mask = 1;
@@ -3171,7 +3171,7 @@ void BikeDraw(CModuleMr3 *p, int x, RaceEntry *b, MATRIX *eye, int noAnim, int m
                         VecMulFix((Vector3 *)po->t, 0x100);
                         if (p->m_304) {
                             spr->m_14 = &r1;
-                            func_8007F000(spr);
+                            EnvMapSetMatrix(spr);
                         }
                         a->m_mask = 2;
                         (a->*a->m_draw)(po);
@@ -3196,7 +3196,7 @@ void BikeDraw(CModuleMr3 *p, int x, RaceEntry *b, MATRIX *eye, int noAnim, int m
             BIKE40(b)->m_47 = f;
             o = BIKE40(b);
             D_800C88FC = o->m_47 << 24;
-            func_8007C354(gModels->m_items[o->m_38[i]], o->m_34);
+            ModelDraw(gModels->m_items[o->m_38[i]], o->m_34);
         }
     }
 }

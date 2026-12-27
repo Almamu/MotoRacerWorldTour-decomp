@@ -26,7 +26,7 @@ extern "C" {
 extern u_long *gOtArr[] asm("gOt");
 extern OtBuffer *gOtBufferArr[] asm("gOtBuffer");
 // The rotation matrix, as GTE_SET_ROT but through $v0 and $v1 (chunk_56's). The do { } while (0)
-// (a macro's usual wrapper) moves func_80079DC0's registers to the original's.
+// (a macro's usual wrapper) moves ModelDrawSprite's registers to the original's.
 #define GTE_SET_ROT_V(m) \
     do { \
         __asm__ volatile("lw $2, 0(%0)\n\tlw $3, 4(%0)\n\t" \
@@ -38,7 +38,7 @@ extern OtBuffer *gOtBufferArr[] asm("gOtBuffer");
                          : "$2", "$3"); \
     } while (0)
 extern MATRIX *D_800C8868; // the camera
-void func_80079AE4(MATRIX *m, int scale);
+void GteSetViewMatrix(MATRIX *m, int scale);
 void ModelDrawQuad(MeshQuad *q, SVECTOR *v, u_long code);
 }
 
@@ -66,7 +66,7 @@ static inline void Comp52(MATRIX *c, MATRIX *m, MATRIX *s) {
 }
 
 /* The GTE's matrix: the camera's, or m's through it; the translation scaled (1.0 is 0x100000). */
-void func_80079AE4(MATRIX *m, int scale) {
+void GteSetViewMatrix(MATRIX *m, int scale) {
     MATRIX t;
     MATRIX *s;
     int x;
@@ -174,8 +174,8 @@ struct Mdl52 {
 };
 extern "C" {
 extern short gSinCosTable[][2]; // cosines and sines by angle (4.12)
-void func_80079DC0_52(Mdl52 *o,
-                      MATRIX *m) asm("func_80079DC0"); // cobjet.h's, as this part reads it
+void ModelDrawSprite_52(Mdl52 *o,
+                        MATRIX *m) asm("ModelDrawSprite"); // cobjet.h's, as this part reads it
 }
 
 static inline int Sin52(int a) {
@@ -204,7 +204,7 @@ static inline void ScaleRow52(MATRIX *m, CameraLens *l) {
 // clobbers ($v1, $a0) and took $a3 for the original's $v1.
 /* A sprite in 3D: the model's quad drawn facing the camera at m's position, turned by where it
  * lands on the screen, as bright as m faces the camera (nothing when it faces away). */
-void func_80079DC0_52(Mdl52 *o, MATRIX *m) {
+void ModelDrawSprite_52(Mdl52 *o, MATRIX *m) {
     int za, zb;
     Camera *c;
     MATRIX *ci;
@@ -338,7 +338,7 @@ struct MeshInst {
     u8 m_0C[4];
     u8 *m_10; // the groups' bounding spheres (16 bytes each)
 };
-// The mesh func_8007A198 draws
+// The mesh ModelDrawCopies draws
 struct MeshCopies {
     short m_00; // its parts
     u8 m_02[0x16];
@@ -386,7 +386,7 @@ extern "C" {}
 /* A mesh's copies drawn: its parts' points and quads copied to the scratchpad, the groups
  * the camera sees found, and each seen part's quad (POLY_FT4) drawn at each of its positions,
  * moved there with the GTE's translation. */
-void func_8007A198(int *model, MATRIX *m) {
+void ModelDrawCopies(int *model, MATRIX *m) {
     MeshCopies *h = (MeshCopies *)model[1];
     u_long *d;
     u_long *e = (u_long *)0x1F800000;
@@ -1834,7 +1834,7 @@ void ModelDrawFT4(FaceF53 *f, SVECTOR *v, int n) {
     }
 }
 
-/* A model drawn from its codes (func_8007C354's, without flag 2): the Z
+/* A model drawn from its codes (ModelDraw's, without flag 2): the Z
  * averages' scale factors set from the model, its vertices and faces copied
  * to the scratchpad when they fit (and the model isn't the one copied last),
  * the codes run through the table gModelDrawByKind (at most 25), the factors put
@@ -1976,7 +1976,7 @@ void ModelSetMatrix(MATRIX *e, int scale) {
     GTE_SET_TRANS(x, y, z);
 }
 
-void func_8007C354(int *model, MATRIX *e) {
+void ModelDraw(int *model, MATRIX *e) {
     Obj53 *o = (Obj53 *)model;
     int sp;
 
@@ -2508,7 +2508,7 @@ again:
 /* Was chunk_54 */
 
 /* The drawing loops (docs/matching/issue-55-langimg-chunk54.md). The double-drawn loops
- * (-fno-gcse) and ModelEnvMapUVs, func_8007F000 and ModelApplyColour (unsplit addresses) are the
+ * (-fno-gcse) and ModelEnvMapUVs, EnvMapSetMatrix and ModelApplyColour (unsplit addresses) are the
  * file's second object, chunk_54c. */
 
 extern "C" {}

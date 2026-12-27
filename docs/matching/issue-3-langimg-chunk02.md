@@ -382,7 +382,7 @@ stores or loads with no call between them).
   load (a nop), where the original loads all three, then shifts. With the
   three reads inside that `do` (after the ctc2s), the loads come first.
   Writing the 1.5 half of the Z scale as a variable of its own, as
-  chunk_52b's matched `func_8007A198` does (`h = l->m_14 << 14;
+  chunk_52b's matched `ModelDrawCopies` does (`h = l->m_14 << 14;
   zsf3 = num / ((l->m_14 << 15) + h)`), gives the lens the original's
   `$v0` and its shifts their order. Dropping the sweep's other `do`
   (`a = m->t`) or its `y` split costs 9-10. Left: the difference's two

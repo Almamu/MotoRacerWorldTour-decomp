@@ -1121,7 +1121,7 @@ extern Vector3 D_800CBCA8;
 extern int D_800CBCA8Small asm("D_800CBCA8");
 
 void ModelEnvMapUVs(MATRIX *e, Vector3 *v, SVECTOR *a, u32 *b, int n);
-void func_8007F000(Spr54 *o);
+void EnvMapSetMatrix(Spr54 *o);
 void ModelApplyColour(u8 *p, u32 c);
 }
 
@@ -1153,7 +1153,7 @@ static inline void SetVec54(Vector3 *v, int x, int y, int z) {
 // cc, one nop before it
 #define GTE_CC_1() __asm__ volatile("nop\n\t.word 0x4B38041C")
 
-/* A model's vertices lit facing the camera: func_8007F000's sprite matrix (the
+/* A model's vertices lit facing the camera: EnvMapSetMatrix's sprite matrix (the
  * overlay's texture corners) as the light colour matrix, each vertex's packed
  * normal (three signed bytes) through cc, the colour in its pad. */
 void ModelEnvMapUVs(MATRIX *e, Vector3 *v, SVECTOR *a, u32 *b, int n) {
@@ -1242,7 +1242,7 @@ void ModelEnvMapUVs(MATRIX *e, Vector3 *v, SVECTOR *a, u32 *b, int n) {
     }
 }
 
-void func_8007F000(Spr54 *o) {
+void EnvMapSetMatrix(Spr54 *o) {
     Tex54 *t = D_800CBCA4_54b;
 
     if (t) {
@@ -1357,7 +1357,7 @@ void DrawStaticInit(void) {
 }
 
 /* The file's .sbss (0x800CBC98-0x800CBCD8; docs/data_map.md, ".bss"): the count, then on 8 a
- * sprite's state (0x18 bytes: chunk_38's Spr40, passed to func_8007F000; its texture
+ * sprite's state (0x18 bytes: chunk_38's Spr40, passed to EnvMapSetMatrix; its texture
  * D_800CBCA4, its position D_800CBCA8 and its matrix D_800CBCB4 are read by names of their own)
  * and the words the lit drawing reads (chunk_62's AnimDrawKind1Lit). Read by this file's code and
  * by others', not the fonts' after it. */

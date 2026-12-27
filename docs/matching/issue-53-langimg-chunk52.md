@@ -35,7 +35,7 @@ globals.
 - **A result variable.** `DisplayClear` returns 1 through a variable set
   at the top (`int ok = 1; ... return ok;`); a plain `return 1` changed
   its registers. The permuter found it.
-- **The GTE's matrix.** `func_80079AE4` uses chunk_56's `GTE_SET_ROT_V`
+- **The GTE's matrix.** `GteSetViewMatrix` uses chunk_56's `GTE_SET_ROT_V`
   (the matrix through `$v0` and `$v1`), `GTE_SET_TRANS`, and `MULSHIFT`
   with a shift of 24 for the scaled translation. It stays parked on two
   saved registers.
@@ -56,10 +56,10 @@ globals.
 | `DisplayFlip` | matches | the frame swapped |
 | `DisplayDrawAreas` | matches | the entries drawn |
 | `DisplayDrawArea` | matches | the drawing area's two packets (group D82) |
-| `func_80079AE4` | matches | the GTE's matrix (group 4u: the camera's product as an inline) |
+| `GteSetViewMatrix` | matches | the GTE's matrix (group 4u: the camera's product as an inline) |
 | `ModelDrawQuad` | matches | a textured quad (`POLY_FT4`) |
-| `func_80079DC0` | matches | a sprite in 3D (wave 4m: an `OPAQUE` between the scaling and the rotation) |
-| `func_8007A198` | matches | a mesh with lighting (chunk_52b) |
+| `ModelDrawSprite` | matches | a sprite in 3D (wave 4m: an `OPAQUE` between the scaling and the rotation) |
+| `ModelDrawCopies` | matches | a mesh with lighting (chunk_52b) |
 | `ModelDrawF3`, `ModelDrawF3Semi`, `ModelDrawG3`, `ModelDrawG3Semi`, `ModelDrawG4`, `ModelDrawF4` | match | chunk_52b |
 
 ## Second pass
@@ -122,7 +122,7 @@ from bits 11-12, kept below the table's last five entries.
   before OTZ is read.
 - The loops after it keep their packet tags, colour codes and
   `0xC0000000` in saved registers: `-fmove-all-movables`, which breaks
-  chunk_52's matched `DisplayDrawAreas`. The chunk is cut at `func_8007A198`:
+  chunk_52's matched `DisplayDrawAreas`. The chunk is cut at `ModelDrawCopies`:
   **chunk_52b** (0x8007A198-0x8007B3C0, `src/langimg/chunk_52b.cpp`) has the
   flag. Its functions are this issue's.
 - `ModelDrawF3` (flat triangles, `POLY_F3`), `ModelDrawF3Semi` (the same
@@ -149,13 +149,13 @@ from bits 11-12, kept below the table's last five entries.
     followed by `swc2 $12, ...` (GTE register 12); maspsx took that for a
     read of `$t4` and put in a `nop`. `tools/maspsx_plus.py` now reads only
     `swc2`'s base register.
-- Still asm: `func_80079DC0` (a sprite in 3D, 247 instructions, which
-  calls `ModelDrawQuad`) and `func_8007A198` (a mesh with lighting, 332
+- Still asm: `ModelDrawSprite` (a sprite in 3D, 247 instructions, which
+  calls `ModelDrawQuad`) and `ModelDrawCopies` (a mesh with lighting, 332
   instructions, chunk_52b's first function).
 
 ## Second wave, group 3
 
-- **`func_80079DC0`** (a sprite in 3D: the model's quad drawn facing the
+- **`ModelDrawSprite`** (a sprite in 3D: the model's quad drawn facing the
   camera at a matrix's position, turned by where its centre lands on the
   screen, as bright as the matrix faces the camera, nothing when it faces
   away) is written and parked, 38 off, registers only (from 213 off with
@@ -186,26 +186,26 @@ from bits 11-12, kept below the table's last five entries.
 
 ## Third wave, group 3
 
-- `func_80079DC0` from 38 to 16 off. `GTE_SET_ROT_V` is now wrapped in
+- `ModelDrawSprite` from 38 to 16 off. `GTE_SET_ROT_V` is now wrapped in
   `do { } while (0)` (it was a bare `asm`), which put the camera in `$a1`,
-  as in the original (`func_80079AE4`, its other user, stays at 9). The
+  as in the original (`GteSetViewMatrix`, its other user, stays at 9). The
   lens's numerator is read into a local before the first shifted
   denominator (`num = l->m_1C << 16; h = l->m_14 << 11; z3 = num /
   ((l->m_14 << 12) + h);`). The screen x is sign-extended in a statement
   of its own (`sxy = (short)sxy;`). Left: the angle and the GTE's MAC
   registers (the original `$a1` and `$v1`/`$a0`/`$v0`, ours `$v0` and
   `$a1`/`$a0`/`$v1`) and one `MULSHIFT`'s shift count.
-- `func_80079AE4`: reading the camera after `s = &t`, a pointer to the
+- `GteSetViewMatrix`: reading the camera after `s = &t`, a pointer to the
   translation, and `&t.t` in place of `&s->t` leave it at 9.
 
-`func_80079AE4` (9 off) in group 4's wave 4: the translation written
+`GteSetViewMatrix` (9 off) in group 4's wave 4: the translation written
 through `t` directly, a pointer to it in a local, `&c->t` in a local, the
 camera in a block of its own or read at each use (46 off) don't move
 the camera into `$s0`.
 
 ## Group 4, wave 4g
 
-- `func_80079AE4` from 9 to 5 off. The camera `c` and the translation's
+- `GteSetViewMatrix` from 9 to 5 off. The camera `c` and the translation's
   address (`&s->t`) are both local to the first branch's block, so local
   alloc orders them, by the same `floor_log2(refs) * refs / length`:
   3 references over 8 insns for the camera, 3 over 4 for the address,
@@ -248,7 +248,7 @@ the camera into `$s0`.
 
 ## Wave 4, group 4k
 
-- `func_80079DC0` from 16 to 6 off. The angle kept in the screen
+- `ModelDrawSprite` from 16 to 6 off. The angle kept in the screen
   position's variable (`ofx >>= 16; sxy = (short)sxy; sxy = ((sxy - ofx)
   << 2) & 0xFFF;`, `t` gone) puts it in `$a1` with the screen position, as
   in the original (16 to 10). MAC1-3 read and set one register at a time
@@ -260,7 +260,7 @@ the camera into `$s0`.
 
 ## Group 4, wave 4l
 
-- `func_80079DC0` (6 off, unchanged): the last `MULSHIFT`'s second
+- `ModelDrawSprite` (6 off, unchanged): the last `MULSHIFT`'s second
   temporary is an unused asm output, so local alloc places it last, by
   the scheduling-widened lifetime (a block-local quantity's life is
   stretched by an insn each way under `INSN_SCHEDULING`): in ours every
@@ -278,7 +278,7 @@ the camera into `$s0`.
 
 ## Group 4, wave 4m
 
-- `func_80079DC0` matches (from 6 off): `OPAQUE(k);` (match.h) between
+- `ModelDrawSprite` matches (from 6 off): `OPAQUE(k);` (match.h) between
   `ScaleRow52` and `GTE_SET_ROT_VA`. The brightness is live there and
   used after, so the asm stays; it is one more insn between the last
   `MULSHIFT` and the rotation's address and asm, so the temporary's
@@ -292,7 +292,7 @@ the camera into `$s0`.
 
 ## Group 4, wave 4n (tries, nothing kept)
 
-- `func_80079AE4` (5 off): `s = &t` before the camera's read (7 off), the
+- `GteSetViewMatrix` (5 off): `s = &t` before the camera's read (7 off), the
   first call in a `do { } while (0)` (9), `&m->t` in a local (in the
   block or before the read), `m`'s translation as a byte offset, or the
   matrix written as `t` with `s = &t` after the calls (89, the copies
@@ -302,7 +302,7 @@ the camera into `$s0`.
 
 ## Group 4, wave 4o (tries, nothing kept)
 
-- `func_80079DC0`'s `OPAQUE(k)` (an insn between the last `MULSHIFT` and
+- `ModelDrawSprite`'s `OPAQUE(k)` (an insn between the last `MULSHIFT` and
   `GTE_SET_ROT_VA`) stays. Without it: 6 off. Replacements tried, all
   worse (22 to 85 off): the byte `v = k` (or an `int` copy of `k`) moved
   before or after `GTE_SET_ROT_VA`, the colour block opened before it, the
@@ -321,7 +321,7 @@ the camera into `$s0`.
   the original's order without the copy, 109 off but 106 aligned (the
   registers before it move). The registers from the start (`x` and `y`
   copied into `$t2`/`$t1`, the buffer's byte in `$a1`) are unexplained.
-- `func_8007A198` (chunk_52b, 332 instructions) is still unwritten: it
+- `ModelDrawCopies` (chunk_52b, 332 instructions) is still unwritten: it
   copies two tables into the scratchpad, sets the GTE's light and
   projection from the camera and draws each part's quads with `rtpt`,
   `rtps` and `avsz4` in a three-deep loop, spilling through `$s6` (its
@@ -329,7 +329,7 @@ the camera into `$s0`.
 
 ## Group 4, wave 4r
 
-- **`func_8007A198` is compiled C** (chunk_52b, 332 instructions; written
+- **`ModelDrawCopies` is compiled C** (chunk_52b, 332 instructions; written
   and parked, 28 off). The verdict: everything spilled goes through one
   register, `$s6` (saved, and used for nothing else), each stack slot
   reloaded at its use and written back (`lw $s6, 0x50($sp); addiu $s6,
@@ -342,7 +342,7 @@ the camera into `$s0`.
   and their quads' colours and UVs (16 bytes each) to the scratchpad, asks
   `FrustumSpheresVisible` which groups of copies the camera sees (a byte each,
   after the quads), sets the projection from the camera's lens as
-  `func_80079DC0` does, the light matrix from the view and the rotation
+  `ModelDrawSprite` does, the light matrix from the view and the rotation
   from view times the model's matrix, then for each seen group and each
   part draws the part's quad (`POLY_FT4`) at each of its run of
   positions: the position less the camera's, `>> 5`, turned by the light
@@ -382,7 +382,7 @@ the camera into `$s0`.
 
 ## Group 4, wave 5
 
-- **`func_8007A198` from 28 off to 10** (try_func.py says 14: it also
+- **`ModelDrawCopies` from 28 off to 10** (try_func.py says 14: it also
   counts the four GTE words, the same in both): the camera's translation
   read with `a`'s three words first, then `b = view->t;` and `x -= b[0];
   ...`. `b` then takes `c`'s `$s0` and is set after `b[0]` is read as
@@ -400,7 +400,7 @@ the camera into `$s0`.
 
 ## Group 4, wave 6
 
-- **`func_8007A198` matches** (chunk_52b's only function, so the chunk is
+- **`ModelDrawCopies` matches** (chunk_52b's only function, so the chunk is
   done), with one workaround: the light matrix set by two asm statements
   (`SET_LIGHT_V2`, the same instructions as gte.h's `GTE_SET_LIGHT_M`).
   The last 10 instructions were the view matrix and `r` in each other's
@@ -415,7 +415,7 @@ the camera into `$s0`.
 
 ## Group 4u
 
-- **`func_80079AE4` matches.** The three calls (the translation through
+- **`GteSetViewMatrix` matches.** The three calls (the translation through
   the camera, the camera's added, the product) as an inline taking the
   camera, the matrix and the result, `Comp52(D_800C8868, m, &t); s =
   &t;`: the camera is the inline's parameter, so its copy to `$a0` is the
@@ -464,7 +464,7 @@ the camera into `$s0`.
 
 ## Group 3ae (workarounds reviewed, none removed)
 
-- `func_80079DC0`'s `OPAQUE(k)`: without it 6 off; `&r` through a local pointer (6), `v = k`
+- `ModelDrawSprite`'s `OPAQUE(k)`: without it 6 off; `&r` through a local pointer (6), `v = k`
   or `pc[3] = 0x2E` moved above `GTE_SET_ROT_VA`, or the `k` clamp moved there: 64 to 172
   off. Kept.
 
