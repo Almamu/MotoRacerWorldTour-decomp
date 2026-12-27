@@ -51,7 +51,7 @@ struct CobjetMotoHumain : MotoBase {
     Vector3 m_velocity; // (1/32 units; m_11C is it in units)
     Vector3 m_2AC;
     int m_2B8;
-    short m_2BC; // the engine speed
+    short m_engineSpeed; // the engine speed
     short m_2BE;
     int m_drive;
     int m_tractionLimit;
@@ -63,8 +63,8 @@ struct CobjetMotoHumain : MotoBase {
     s8 m_lastThrottleHeld; // m_throttleHeld, m_braking and m_boost in the last frame
     s8 m_lastBraking;
     s8 m_2DE;
-    s8 m_boost; // the boost: the 0x80 button ("BOOST" in the menus' controls) with the throttle
-    s8 m_2E0;   // the boost lifting the front wheel
+    s8 m_boost;   // the boost: the 0x80 button ("BOOST" in the menus' controls) with the throttle
+    s8 m_wheelie; // the boost lifting the front wheel
     s8 m_lastBoost;
     s8 m_2E2;
     u8 m_2E3;
@@ -80,7 +80,7 @@ struct CobjetMotoHumain : MotoBase {
     int m_fwdSpeedValid;
     int m_fwdSpeed;
     int m_32C;
-    Vector3 m_330; // its heading
+    Vector3 m_heading; // its heading
     Vector3 m_33C;
     Vector3 m_348;
     Vector3 m_354;
@@ -135,8 +135,8 @@ struct CobjetMotoHumain : MotoBase {
     int m_airTime;    // ms in the air
     int m_groundTime; // ms since it landed
     int m_438;
-    s8 m_43C; // in the air, until both wheels land
-    s8 m_43D; // the pitch left to follow the flight (MotoAirPitch)
+    s8 m_inAir;    // in the air, until both wheels land
+    s8 m_airPitch; // the pitch left to follow the flight (MotoAirPitch)
     short m_43E;
     int m_slide; // its turned velocity across the heading (MotoTurn)
     int m_444;
@@ -148,7 +148,7 @@ struct CobjetMotoHumain : MotoBase {
     Vector3 m_turnDir; // where the steering turns the velocity (MotoTurn)
     int m_steerRate;
     int m_steer;
-    int m_470;
+    int m_moveScale; // the frame's move scaled by it (MotoMove), 0x1000 whole
     int m_474;
     int m_478;
     int m_47C;
