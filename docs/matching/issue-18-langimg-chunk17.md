@@ -60,13 +60,13 @@ global (`gCockpitBlink`).
 
 | Function | State | Notes |
 |---|---|---|
-| `MotoUpdateObject` | parked | the bike's state for the frame: the short angle's first loop, a factor's copy (101 of 383 off, wave 3) |
+| `MotoUpdateObject` | matches | the bike's state for the frame |
 | `MatRotationSV_17`, `MatRotationSV_17b` | match | a vector's shorts passed on |
 | `CockpitReset` | matches | the view reset |
 | `CockpitUpdate` | matches | the view each frame (Group 2d, wave 4: the digit's index decremented at the loop's start, the blink as `&&`) |
 | `CockpitAngles` | matches | a vector halved, clamped and smoothed |
 | `CockpitPlaceCamera` | matches | a camera from the view (inline helpers, see below) |
-| `CockpitDraw` | parked | the rider drawn through its kind's pointer to member: 22 aligned (group D52) |
+| `CockpitDraw` | matches | the rider drawn through its kind's pointer to member (group D76) |
 | `CockpitResetPose` | matches | what the view looks at |
 | `CockpitPoseTo` | matches | what it looks at changed |
 | `TrackVisSectionCell` | matches | a map's cell |
@@ -627,3 +627,39 @@ one element read ahead 28, two ahead 31, a row read then stored 31,
   its own sign-extension.
 - Left: something that breaks the `sll`/`sra` tie without a volatile asm
   in the block.
+
+## Group D76: `CockpitDraw` matches (22 aligned to 0)
+
+The chunk is now complete (18 of 18). In the order taken:
+
+- **The scaling: one `int` per column, reused for every row and shifted
+  in place.** `int c0, c1, c2;` read from a row, `c0 <<= 2; c1 <<= 2;
+  c2 <<= 2;`, stored, three times. The original's one register per
+  column (`$a2`, `$a3`, `$v1`) and its `lh`/`lhu`-`sll 16`-`sra 14` mix
+  come out as they are: 22 to 8 aligned, only the sprite's tail left.
+  The same with `short` columns is 32, the columns read and stored as
+  `x << 2` 116 (int) or 31 (short), each row read into three `int`s then
+  stored shifted 31, `= (int)m * 4` 29.
+- **The `0x9E` store through the plain symbol as a struct's field**
+  (`((Spr17 *)&D_800CBCA0)->m_00 = 0x9E;`) and the clut read as an array
+  (`extern int D_800CC2A8[];`, `D_800CBCA4 = D_800CC2A8[0];`): the store
+  stays after the pointer-to-member copy's stores (a scalar, through the
+  old `int` alias, moved above them; matching_techniques.md, "A scalar
+  global's read moves past struct stores"), with its own `lui $at` (the
+  sprite's own alias shares the high half with the sprite's address,
+  `sw $v1, 0($a3)`), and the clut loads through `lui $v0` / `lw $a2`.
+  Each alone: 10 (the store) and 7-11 (the array); together 6, only the
+  sprite's address and the clut swapped (`$a2`/`$a3`). All 24 orders of
+  the four tail statements were measured on each form.
+- **The sprite's address pinned** (`register Spr17 *sp asm("$7")`, set
+  after the copy): `$a3`, as the original (1 aligned; plain local or
+  `&D_800CBCA0_spr` at each use, 6; the clut pinned to `$a2` instead,
+  50).
+- **The table's store in a `do { } while (0)`** (`gAnimDrawByKind[1] =
+  &Anim::DrawKind1Lit;`): the sprite's `lui` was scheduled before that
+  store; with the barrier it comes after the model's load, as the
+  original's. It matches (also with the model or its kind read into a
+  local before the pin).
+
+Not needed any more: the chunk's `D_800CBCA0_0` alias (dropped). A
+greedy `tools/sweep.py` on the 8-aligned form found nothing.

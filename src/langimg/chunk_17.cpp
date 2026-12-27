@@ -61,9 +61,9 @@ int func_80063A30(CobjetMotoHumain *b);
 void func_8007F000(Spr17 *o);
 // cobjet.h's D_800CBCA0 (an int there) as the sprite it is here
 extern Spr17 D_800CBCA0_spr __asm__("D_800CBCA0");
-extern int D_800CBCA0_0 __asm__("D_800CBCA0"); // its first two words, stored directly
 extern int D_800CBCA4;
-extern int D_800CC2A8;
+// The clut, read as an array: its high half then has a register of its own (lui $v0, lw $a2)
+extern int D_800CC2A8[];
 }
 
 static inline void VecCopyL17(Vector3 *d, Vector3 *s) {
@@ -432,8 +432,6 @@ void CockpitPlaceCamera(Cockpit *v, RaceEntry *r, Camera *c) {
 /* The rider drawn: its three matrices set, its matrix from the bike's
  * turned by the view's angles, seen from e, its colour by the race, and
  * drawn by the kind's pointer to member at half size. */
-#ifdef NON_MATCHING
-// Written in full, the pointer-to-member call through the kind's table (gAnimDrawByKind[1] set to &Anim::DrawKind1Lit) in the original's shape; left: the saved registers (the view's animation at 0x40 lives in its own register and is copied for the call), u16 0x8 read as lhu where GCC narrows it to lbu, the position's copy and the matrix's scaling read through pointers (225 off). Group 2o: the scaling's nine elements each read into a short local and stored shifted, which gives the original's lh/lhu-and-sign-extend mix (226 to 195 by position, 117 aligned). The original keeps &r1 and &out in $s0 and out.t in $s1 across the calls, reads r1.t and m6.t through pointers for d, and makes a copy of the animation pointer ($s0) for the pmf call; written so, v and a swap registers ($s2/$s3) and it is worse (153 to 193 aligned). Group 1al (117 to 42 aligned): d's difference written as chunk_40's BikeDraw writes the same code (VecSub40: both translations through pointers, all six read, then subtracted), the bike's translation read once into three locals stored to p and r1.t, &out as po across the calls, the table's and the call's animation pointer a second expression of &v->m_40 (so a keeps $s3 and its copy goes to $s0), and the colour a switch with case 7 first. Group D3 (42 aligned): r->m_08 read into a u16 local before its & 7, so it stays the original's lhu (stored straight, GCC narrows it to lbu). Left: the scaling's schedule (the original loads two or three elements ahead of the stores, ours all first), two registers around the sprite's call. Group D9 (42 to 36 aligned, 81 off, 317 built): the `do` moved from the table's store to the colour's (#920's sweep had it dropped: 39), and m[1][2] scaled after m[2][0]. Group D9b (36 to 27 aligned, 316 built): the pointer-to-member call's argument through a block-local pointer, which sets $a1 in the jalr's delay slot as the original (with &out in the call it was set before the blez, the index and function in $a2/$a3).
 void CockpitDraw(Cockpit *v, RaceEntry *r, Camera *e) {
     if (v->m_on) {
         Anim *a = &v->m_model;
@@ -483,27 +481,36 @@ void CockpitDraw(Cockpit *v, RaceEntry *r, Camera *e) {
                 d.vz = az;
             }
             VecRotateGte(&d, (Vector3 *)po->t);
-            // The nine elements read into short locals and stored shifted in this order (group
-            // D52, 27 to 22 aligned: 1200 random orders of the reads and stores, then a hill
-            // climb over single moves). Not the original's yet: it keeps one register per column
-            short x11 = po->m[1][1];
-            short x01 = po->m[0][1];
-            po->m[0][1] = x01 << 2;
-            short x02 = po->m[0][2];
-            short x10 = po->m[1][0];
-            short x00 = po->m[0][0];
-            po->m[1][0] = x10 << 2;
-            po->m[0][2] = x02 << 2;
-            short x21 = po->m[2][1];
-            short x12 = po->m[1][2];
-            short x20 = po->m[2][0];
-            po->m[0][0] = x00 << 2;
-            short x22 = po->m[2][2];
-            po->m[2][1] = x21 << 2;
-            po->m[1][2] = x12 << 2;
-            po->m[2][2] = x22 << 2;
-            po->m[2][0] = x20 << 2;
-            po->m[1][1] = x11 << 2;
+            // The scaling a row at a time through one int per column, each shifted in place: the
+            // original's one register per column ($a2, $a3, $v1; group D76)
+            int c0, c1, c2;
+            c0 = po->m[0][0];
+            c1 = po->m[0][1];
+            c2 = po->m[0][2];
+            c0 <<= 2;
+            c1 <<= 2;
+            c2 <<= 2;
+            po->m[0][0] = c0;
+            po->m[0][1] = c1;
+            po->m[0][2] = c2;
+            c0 = po->m[1][0];
+            c1 = po->m[1][1];
+            c2 = po->m[1][2];
+            c0 <<= 2;
+            c1 <<= 2;
+            c2 <<= 2;
+            po->m[1][0] = c0;
+            po->m[1][1] = c1;
+            po->m[1][2] = c2;
+            c0 = po->m[2][0];
+            c1 = po->m[2][1];
+            c2 = po->m[2][2];
+            c0 <<= 2;
+            c1 <<= 2;
+            c2 <<= 2;
+            po->m[2][0] = c0;
+            po->m[2][1] = c1;
+            po->m[2][2] = c2;
         }
         VecMulFix((Vector3 *)out.t, 0x4000);
         Identity17b(&id);
@@ -528,14 +535,24 @@ void CockpitDraw(Cockpit *v, RaceEntry *r, Camera *e) {
         do {
             v->m_model.m_color = c;
         } while (0);
-        gAnimDrawByKind[1] = &Anim::DrawKind1Lit;
+        // A workaround: the table's store in a do { } while (0), a barrier that keeps the
+        // sprite's address (below) after the model's load, as the original (group D76)
+        do {
+            gAnimDrawByKind[1] = &Anim::DrawKind1Lit;
+        } while (0);
         // The animation again, not a: the copy the original makes in $s0
         Anim *an = &v->m_model;
         v->m_model.m_draw = gAnimDrawByKind[an->m_model->m_kind];
-        D_800CBCA0_0 = 0x9E;
-        D_800CBCA4 = D_800CC2A8;
-        D_800CBCA0_spr.m_14 = &r1;
-        func_8007F000(&D_800CBCA0_spr);
+        // A workaround: the sprite's address pinned to the original's $a3 (local alloc gives it
+        // $a2, the clut's register)
+        register Spr17 *sp asm("$7") = &D_800CBCA0_spr;
+        // Through the plain symbol, as a struct's field: a field (not a scalar) can't be moved
+        // above the pointer to member's stores, and a symbol other than the sprite's alias keeps
+        // its own lui $at (through the alias it is a %lo off the sprite's address)
+        ((Spr17 *)&D_800CBCA0)->m_00 = 0x9E;
+        D_800CBCA4 = D_800CC2A8[0];
+        sp->m_14 = &r1;
+        func_8007F000(sp);
         v->m_model.m_model->m_1E >>= 2;
         v->m_model.m_model->m_shift += 2;
         {
@@ -547,9 +564,6 @@ void CockpitDraw(Cockpit *v, RaceEntry *r, Camera *e) {
         v->m_model.m_model->m_shift -= 2;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_17", CockpitDraw);
-#endif
 
 /* What the view looks at, from its bike's state. */
 void CockpitResetPose(Cockpit *v, RaceEntry *r) {
