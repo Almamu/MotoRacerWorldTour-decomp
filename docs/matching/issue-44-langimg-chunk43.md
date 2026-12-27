@@ -731,3 +731,27 @@ enclosing block's vector as a product's temporary where the C had a
 block local, which put that address in a saved register and moved the
 slots. Not tried here: whether a temporary of this function (the
 wheels' or the turn's) is likewise one of an enclosing block's.
+
+## Group D78: `func_80068B60` (notes, nothing kept, 90 aligned)
+
+- **`w.vz` through a pointer (the #1149 rule).** The original stores
+  `w.vx`, `w.vy` as `0x68($sp)`, `0x6C($sp)` and `w.vz` as `0x8($s4)`,
+  with `&w` in `$s4`: `w.vx = 0; w.vy = 0; pw->vz = 0xCF5;` with `Vector3
+  *pw = &w` at the block's top. The `x, w` block then has the original's
+  shape: `pw` takes `$s4` (9 references over 356, 758), the three stores
+  and `VecRotate`'s arguments match. With `pw` for `w`'s other calls as
+  well: the same. But it costs elsewhere (119 aligned, 468 built): `x`'s
+  hoisted address (12 references, 1003) still takes a saved register
+  (`$s3`) and serves all four of `x`'s uses, where the original passes
+  `&x` fresh to `VecRotate` and `VecAdd` and has the spilled copy (0xFC)
+  for `VecSubTo` and `VecAddTo`, and `ft` (0xF8) is spilled in the
+  original but in `$s0` in ours.
+- On that base, `VecRotate` and `VecAdd` through an inline `XfT43(&f, pw,
+  &x, ft)` (so `&x` is a constant there, through integrate), with or
+  without `px = &x` for the last two uses: 118, `x` still one pseudo
+  everywhere. With `-fmove-all-movables` (chunk_43's flags) every set of a
+  pseudo to `sp+0x58` in the loop is hoisted and matched into one, so the
+  original's fresh `&q` and `&x` must be uses that are never a pseudo's
+  set: arguments loaded straight into their registers.
+- Left as D63: `x`'s hoisted address ranking under `w`'s, with `pw` the
+  next step once that is found.

@@ -505,3 +505,23 @@ it 8 references over 41 insns, 5854, over `b`'s 3475):
 - Not tried within the time: `KEEP_LIVE` on `b` (it needs some 23 more
   references, at loop depth 0, to pass 5854).
 
+
+## Group D78 (tries, nothing kept)
+
+`MotoSuspensionPitch` (107 aligned, unchanged). D74's lead: on its
+`kback` form (#1100's `m0`/`m`, `KEEP_LIVE(m)` at the end of the back
+spring's block: 148 aligned, 435 built, `b` in `$t1`), give `m0` more
+references so it ranks over the PRE temporary.
+
+- `KEEP_LIVE(m0)` once, twice or three times right after `d` (before `m =
+  m0;`, so its life doesn't grow): `m0` rises to 13 references, 2053,
+  over the PRE temporary's 1714, and takes `$t2`, the original's first
+  load register. But the load itself is a third pseudo (`lw $s0,
+  0x5A0($t1)`, 6 references over 218 insns, 550, last but one in global
+  alloc, so `$s0` and `$s2` is saved), and `m0` and `m` are both copies of
+  it (`addu $t2, $s0`, `addu $t6, $s0`): 142 aligned, the same for one to
+  three. So the load's own pseudo is what has to rank first; in the
+  original it is `$t2` with a single copy (`$t5`).
+- The back spring's setups read through `m0` (`m0->m_config.m_setups[
+  m0->m_setup]`, with `m_16C` through `m` or `m0`): no change (148). Copy
+  propagation has already made them the same pseudo.
