@@ -101,6 +101,42 @@ struct FaceQuadG {
     u32 m_18;
 };
 
+// A model's cells (ModelDrawCells): their count at 0xA (a power of two), the
+// spheres the frustum tests at 0x10, and the codes at 0xC
+struct ModelCells {
+    u8 m_00[0xA];
+    u8 m_count; // 0x0A
+    u8 m_0B;    // how many spheres
+    int m_0C;
+    int m_10;
+    u8 m_14[0xC];
+    int m_20; // ModelEnvMapUVs's
+};
+
+// A model's mesh (0x2C bytes): its faces and points. chunk_56's race panel
+// keeps one of its own (ModelDrawFT4Faces)
+struct ModelMesh {
+    short m_faceCount; // 0x00
+    u8 m_02[2];
+    short m_pointCount; // 0x04
+    u8 m_flags;         // 0x06: 2 drawn by cells, 4 environment mapped
+    u8 m_07[0x11];
+    int m_points; // 0x18: its points (SVECTORs)
+    int m_faces;  // 0x1C: its faces (mesh.h's, by kind)
+    u8 m_20[8];
+    ModelCells *m_cells; // 0x28
+};
+
+// A model (gModels' items; cobjet.h's ModelDraw and the others take it as an int *)
+struct Model {
+    short m_00;
+    u8 m_02[2];
+    ModelMesh *m_mesh;  // 0x04
+    int m_08;           // ModelSetMatrix's
+    u16 m_zsf3, m_zsf4; // 0x0C: the Z averages' scale factors
+    u16 m_codes[1];     // 0x10: a kind in the low 6 bits, a count above (0: the end)
+};
+
 #ifdef __cplusplus
 }
 #endif
