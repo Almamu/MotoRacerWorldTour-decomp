@@ -376,8 +376,12 @@ libraries' data disassembly is cut around it in `config/<target>.yaml` (a
 disassembled ones), and the piece before it is linked before the chunk, the
 rest after: the boot executable's `data_801BD884`, `bss` before lib_04 (the
 pad layer's `.data` and `.bss`), `data_801BFE54` and `bss_801CE780` after it,
-`bss_801CFDB8` after lib_10 (the heap's `.bss`); the game's `bss_800D4788` before
-lib_07 (the heap's) and `bss_800DE720` after it. The heap's globals are in
+`bss_801CFDB8` after lib_10 (the heap's `.bss`); the game's `bss_800D4788`
+before lib_03 (the pad layer's first object's `.data` and `.bss`, in `pad.c`),
+`data_800C3C54` and `bss_800DE378` (libcard's) before lib_04 (its second
+object's, in its first module, `padana.c`), `data_800C3C80` and
+`bss_800DE420` after it, and `bss_800DE720` after lib_07 (the heap's
+`.bss`). The heap's globals are in
 `.bss` by a section attribute (`HEAP_DATA`, `lib/psyq/src/heap/heap.h`):
 GCC 2.8.1 writes a global without an initializer as a common symbol, which
 `ld` allocates in `.sbss` (up to 8 bytes) or after every object's `.bss`, and

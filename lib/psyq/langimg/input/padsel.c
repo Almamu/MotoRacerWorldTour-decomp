@@ -61,7 +61,7 @@ void func_800AFC0C(H *h, int arg) {
 
     for (i = 0; i < D_800DE360; i++) {
         if ((D_800C3C70 >> i) & 1) {
-            switch (D_800DE344[i]) {
+            switch (D_800DE340.type[i]) {
             case 4:
                 if (D_800C3C74 & 4) {
                     func_800AF608(i, &h[i], arg);

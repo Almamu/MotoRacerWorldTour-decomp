@@ -13,7 +13,7 @@ int func_800B0064(void) {
     }
     for (i = 0; i < D_800DE360; i++) {
         if ((D_800C3C70 >> i) & 1) {
-            switch (D_800DE344[i]) {
+            switch (D_800DE340.type[i]) {
             case 4:
                 if (D_800C3C74 & 4) {
                     if (func_800AF3A8(i, 0, 0, 1)) {

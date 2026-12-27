@@ -3,6 +3,29 @@
 
 #include "pad2.h"
 
+/* The second object's data, defined in its first module as the original laid
+ * it out: .data (0x800C3C64-0x800C3C80, after libcard's), then .bss
+ * (0x800DE398-0x800DE420, after libcard's; GCC writes the uninitialized ones
+ * in the order they're first declared, pad2.h's). A word nothing reads is a
+ * variable of its own. */
+int D_800C3C64 = 0;
+unsigned short D_800C3C68[2] = {0, 0}; /* each port's digital buttons */
+unsigned short D_800C3C6C[2] = {0, 0}; /* each port's analog buttons */
+unsigned char D_800C3C70 = 0xFF;       /* the ports to poll */
+int D_800C3C74 = 0xFFFF;               /* the modes taken */
+void *D_800C3C78 = 0;                  /* the handlers last polled */
+int D_800C3C7C = 3;
+
+int D_800DE398[2][4]; /* dead zones */
+int D_800DE3B8[2][4]; /* divisors */
+Ana D_800DE3D8;       /* the analog stick's state */
+int D_800DE3EC;
+int D_800DE3F0[2][4]; /* centres */
+int D_800DE410;
+int D_800DE414;
+unsigned short D_800DE418;
+unsigned short D_800DE41A[3];
+
 Ana *func_800AF110(int port) {
     PadBuf *p;
     unsigned char *d;
