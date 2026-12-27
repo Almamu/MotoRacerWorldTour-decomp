@@ -239,7 +239,7 @@ original's `$s4` and `$s5`.
 ## Group 5af: siblings
 
 - `SceneLayerDraw` (145 aligned): its fixed kind draws chunk_51's
-  `func_80077BE4` (a sprite, then its texture page's draw mode) 15 times
+  `SpriteDraw` (a sprite, then its texture page's draw mode) 15 times
   per tile, so that matched function is the sibling. Written in its shape
   (`p[1] = 0x66000000 | (b2 << 16) | (b1 << 8) | b0`; the image's two
   halves into `u16 uv`, `u16 c` and `p[4]`, `p[2]`, `p[3]` stored in that

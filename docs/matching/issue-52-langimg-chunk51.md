@@ -25,7 +25,7 @@ small globals (`langimg.chunk_51_*`), as the chunks around it.
 - **`short` locals for a narrowing copy.** `PosFromVec_51` copies a
   vector's `long`s into an `SVECTOR` with `lh` loads, all three first:
   `short x = s->vx;` and so on.
-- **A matrix transposed in place** (`func_800788D8`): three swaps through
+- **A matrix transposed in place** (`CameraSetLook`): three swaps through
   a `short` temporary match the original's six loads and six stores.
 - **The one-slot table.** `DisplayTableInit`, `DisplayTableAdd` and
   `DisplayTableFind` loop over an array of one: GCC still emits the loops,
@@ -37,8 +37,8 @@ small globals (`langimg.chunk_51_*`), as the chunks around it.
 
 The functions still asm are 46 to 160 instructions:
 `CanimVertexStart`, `CanimVertexApplyKey`, `CanimVertexKeepState`, `CanimVertexUpdate`,
-`func_80077BE4`, `func_80077EE0`, `func_80078280`, `func_80078458`,
-`func_8007857C`, `DisplayBaseSelectScreen` (the GTE's offsets), `DisplayInit`,
+`SpriteDraw`, `SpriteDrawScaled`, `func_80078280`, `func_80078458`,
+`CameraSetView`, `DisplayBaseSelectScreen` (the GTE's offsets), `DisplayInit`,
 `DisplaySetup`. Parked: `DisplayDefaults` (a reset: the constants'
 registers, 6 off) and `func_800783A8` (a motion set from a table: the
 stack argument's load scheduled earlier, 26 off).
@@ -65,7 +65,7 @@ stack argument's load scheduled earlier, 26 off).
 
 ## Group B, more functions
 
-- **`func_80077EE0`** (a sprite drawn in the text's mode, placed by its
+- **`SpriteDrawScaled`** (a sprite drawn in the text's mode, placed by its
   alignment) is written and parked, 58 off. The branches, the colour words
   (`K | (g << 8) | (b << 16) | r`) and the packet are the original's, with
   the texture page cleared and set in two statements. Left: the two colour
@@ -137,10 +137,10 @@ stack argument's load scheduled earlier, 26 off).
 
 ## Second wave, group 3, second batch
 
-- **`func_80077BE4`** (a sprite of a texture placed by its alignment, in
-  the text's mode and colour, then its texture page; `func_80077EE0`'s
+- **`SpriteDraw`** (a sprite of a texture placed by its alignment, in
+  the text's mode and colour, then its texture page; `SpriteDrawScaled`'s
   unscaled sibling) is new and matches. What it took, all of which
-  `func_80077EE0` then needed too:
+  `SpriteDrawScaled` then needed too:
   - the colour words with the 16-bit shift first, `0x66000000 | (c2 <<
     16) | (c1 << 8) | c0` (the other order computes the shifts the other
     way round);
@@ -155,25 +155,25 @@ stack argument's load scheduled earlier, 26 off).
     |= ...`), which makes GCC read the packet pointer and the page again
     after them, as the original does;
   - the draw mode's packet pointer a new local, not the sprite's `p`.
-- **`func_80077EE0`** (parked, 58 off) matches with the same colour order,
+- **`SpriteDrawScaled`** (parked, 58 off) matches with the same colour order,
   index test and `ADD_PRIM_E`, and its packet's last stores in the
   original's order: the three UV words stored first, then `x1 = x + w -
   1`, the fourth UV word read into a local, the four corners and the
   fourth UV word.
-- **`func_8007857C`** (the object's view matrices: its inverse, its matrix
+- **`CameraSetView`** (the object's view matrices: its inverse, its matrix
   with the turned and negated position as translation and its second row
   scaled by the lens at 0x13C and negated, then a copy with the position,
   then the inverse with its second column scaled the other way) is new
   and parked, 104 off (108 before `VecNegTo` was declared `void`,
   the return-type sweep's find), registers only: the original's matrix copies go
   through `$t1`-`$t4` and never `$t0` (GCC's block moves here take
-  `$t0`-`$t3`, as `func_800788D8`'s do in the original), and the object
+  `$t0`-`$t3`, as `CameraSetLook`'s do in the original), and the object
   and `&o->m_40` have each other's saved registers. `C51`'s 0x20 to 0x9F
   are now its four matrices.
 
 ## Second wave, group 3, third batch
 
-- **`func_8007857C`** (the object's view matrices, parked at 104 off)
+- **`CameraSetView`** (the object's view matrices, parked at 104 off)
   matches with its last two statements swapped: the inverse's translation
   set, then `D_800C8868 = &o->m_40;`. With the global stored first, every
   register from the first matrix copy on differed (the copies' `$t0`-`$t3`

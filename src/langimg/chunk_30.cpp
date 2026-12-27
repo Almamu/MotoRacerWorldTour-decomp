@@ -18,6 +18,7 @@
 #include "langimg/cobjet.h"
 #include "langimg/vtable.h"
 #include "mulshift.h"
+#include "langimg/camera.h"
 
 /* The game's code built with GCC 2.91.66: the race's cameras
  * (docs/matching/issue-31-langimg-chunk30.md). */
@@ -1930,8 +1931,6 @@ void func_8004F828(int a, int b);
 void func_8004FE38(void *a, u8 *b, int c);
 // this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
 void MatRotationSV_31(void *a, short *v);
-void func_800788D8(Camera *p);
-void func_8007857C(Camera *p);
 int func_80050EBC(int k);
 void func_8004F6C8(Two31 *o, Camera *p, void *m);
 void func_8004F76C(Two31 *o);
@@ -1971,8 +1970,8 @@ static inline void VecCopyL31(Vector3 *d, Vector3 *s) {
 void func_8004F6C8(Two31 *o, Camera *p, void *m) {
     MATRIX t;
 
-    func_800788D8(p);
-    func_8007857C(p);
+    CameraSetLook(p);
+    CameraSetView(p);
     t = p->m_20;
     SetTrans31(&t, &p->m_pos);
     FrustumTransform((Frustum *)m, &t);

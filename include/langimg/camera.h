@@ -48,6 +48,13 @@ extern "C" {
 extern Camera *gCamera; // the camera in use
 
 void LensUpdate(CameraLens *p);
+// chunk_51's: the view matrices from m_00, m_pos and the lens: m_20 the inverse, m_40 the view
+// (the position turned as its translation, y scaled by the lens and negated; made the one in
+// use), m_view with the position, m_80 the inverse scaled the other way (chunk_51 reads it as
+// its own view of the camera, C51)
+void CameraSetView(Camera *c);
+// chunk_51's: m_A0 and m_C0 from m_00 (MatLookAlong, and MatRotationY transposed)
+void CameraSetLook(Camera *c);
 // The same, chunk_60's: a new screen's lens set up (chunk_59)
 void LensSetup(CameraLens *p);
 }

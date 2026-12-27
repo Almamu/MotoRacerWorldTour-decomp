@@ -159,8 +159,8 @@ original builds its `%hi` in another register than the loaded pointer
 (`lui $v0`, `lw $a3, %lo(D_800CC28C)($v0)`), which only GCC's split of
 an array gives. Then the sums built in place (`v += q; v += ... >> 12`),
 `0xB33` copied into `w` before the multiply, the x through a local (`int
-y = s->m_1C - 1; x = y - (...)`) and `D_800C885D` stored before
-`D_800C885C` (the permuter's, 110 to 40 in its score). Left: the speed's
+y = s->m_1C - 1; x = y - (...)`) and `gSpriteLevel` stored before
+`gSpriteMode` (the permuter's, 110 to 40 in its score). Left: the speed's
 multiply by 0xB33 swaps `$v0` and `$v1` (6 off).
 
 ## Wave 8 (group 3l)
@@ -175,7 +175,7 @@ without the copy into `w`, 29-31. The permuter (5000 iterations from the
 6-off base) found nothing.
 
 The greedy pass kept, parked: `func_800539DC` (93 to 88: `p =
-&D_800C679C; p += n;`, a `do` around `D_800C885D = 0x80`, the two flag
+&D_800C679C; p += n;`, a `do` around `gSpriteLevel = 0x80`, the two flag
 stores swapped).
 
 ### Wave 8 (group 3l), second batch
@@ -271,10 +271,10 @@ the original's `$v1`) moves `v` to `$a3` and the constant to `$a1` (28);
 split sweeps on the first form find nothing.
 
 `func_800539DC` (6 aligned): all 120 orders of the five statements
-before the loop (the three stores to `D_800C885C`, `D_800C885D` and
-`D_800C8860`, `scr`, `n`) give 6 or worse. The scheduler places the
+before the loop (the three stores to `gSpriteMode`, `gSpriteLevel` and
+`gSpriteRed`, `scr`, `n`) give 6 or worse. The scheduler places the
 stores the same way whatever their order (they are to distinct globals).
-The difference is `D_800C885D`'s store: the original's comes last, so
+The difference is `gSpriteLevel`'s store: the original's comes last, so
 0x80 holds `$v0` and `&D_800C679C` takes `$a0`.
 
 ## Group 3v

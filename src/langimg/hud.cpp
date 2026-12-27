@@ -14,6 +14,7 @@
 #include "langimg/cobjet.h"
 #include "langimg/ui.h"
 #include "langimg/loading.h"
+#include "langimg/sprite.h"
 
 /* The game's code built with GCC 2.91.66: the HUD, its items, texts, sprites and feed. One
  * original file (docs/source_files.md): the old chunk_44c and chunk_45 up to HudStaticInit, its
@@ -26,10 +27,6 @@ void __builtin_delete(void *p);
 void __builtin_vec_delete(void *p);
 
 void *__builtin_vec_new(unsigned int n);
-
-extern u8 D_800C885C, D_800C885D;
-extern int D_800C8860;
-int func_80077BE4(int a, int b, int c, int d);
 
 void GteSetViewMatrix(void *m, int scale);
 }
@@ -326,10 +323,10 @@ int HudSpriteDraw(HudSprite *o, int a) {
     int r = 0;
 
     if (HudItemDraw(o, a)) {
-        D_800C885C = o->m_40;
-        D_800C885D = o->m_42;
-        D_800C8860 = o->m_colour;
-        r = func_80077BE4((int)gVrmTable[o->m_image], o->m_align, o->m_sx, o->m_sy);
+        gSpriteMode = o->m_40;
+        gSpriteLevel = o->m_42;
+        gSpriteColour = o->m_colour;
+        r = SpriteDraw((UiTexture *)gVrmTable[o->m_image], o->m_align, o->m_sx, o->m_sy);
         if (!r) {
             HUD_VCALLV(o, 5);
         }

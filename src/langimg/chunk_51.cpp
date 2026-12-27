@@ -12,6 +12,7 @@
 #include "langimg/vecmath.h"
 #include "langimg/ease.h"
 #include "langimg/vtable.h"
+#include "langimg/sprite.h"
 
 /* The display table's file (docs/source_files.md): textured sprites, a camera's motion, the
  * display base class and the table of displays, up to DisplayTableStaticInit, its static
@@ -48,7 +49,6 @@ void func_80088A08(void *p, int a, int b);
 void func_80078280(C51 *o);
 void func_80078458(C51 *o, Vector3 *at);
 void func_800783A8(C51 *o, int *src, int *t1, int *t2, int i);
-void func_800788D8(Camera *o);
 
 C51 *func_80078244(C51 *o);
 int func_80078B78(void);
@@ -67,17 +67,9 @@ void func_80078C78(Display *o, int a, int b, int c, int e, int f, int g, int h, 
 Display *DisplayInit(void *p); // chunk_52's
 }
 
-extern "C" {
-extern u8 D_800C885C;                         // the text's mode
-extern u8 D_800C885D;                         // its brightness
-extern u8 D_800C8860, D_800C8861, D_800C8862; // its colour's bytes
-int func_80077BE4(UiTexture *t, int align, int x, int y);
-int func_80077EE0(UiTexture *t, int align, int x, int y, int sx, int sy, int scaled);
-}
-
 // A sprite of texture t at (x, y), placed by align (0x10/0x20 centred/right, 0x100/0x200
 // middle/bottom), drawn in the text's mode and colour, then its texture page
-int func_80077BE4(UiTexture *t, int align, int x, int y) {
+int SpriteDraw(UiTexture *t, int align, int x, int y) {
     int w = t->u1 - t->u0 + 1;
     int h = t->v2 - t->v0 + 1;
     u_long *p;
@@ -100,32 +92,32 @@ int func_80077BE4(UiTexture *t, int align, int x, int y) {
     }
     p = (u_long *)gPacketNext;
     p[0] = 0x04000000;
-    if (D_800C885C & 8) {
-        if (D_800C885C & 4) {
-            p[1] = 0x66000000 | (D_800C8862 << 16) | (D_800C8861 << 8) | D_800C8860;
+    if (gSpriteMode & 8) {
+        if (gSpriteMode & 4) {
+            p[1] = 0x66000000 | (gSpriteBlue << 16) | (gSpriteGreen << 8) | gSpriteRed;
         } else {
-            p[1] = 0x64000000 | (D_800C8862 << 16) | (D_800C8861 << 8) | D_800C8860;
+            p[1] = 0x64000000 | (gSpriteBlue << 16) | (gSpriteGreen << 8) | gSpriteRed;
         }
-    } else if (D_800C885C & 4) {
-        int b = D_800C885D;
+    } else if (gSpriteMode & 4) {
+        int b = gSpriteLevel;
 
         p[1] = 0x66000000 | (b << 16) | (b << 8) | b;
     } else {
-        switch (D_800C885C & 3) {
+        switch (gSpriteMode & 3) {
         case 0: {
-            int b = D_800C885D;
+            int b = gSpriteLevel;
 
             p[1] = 0x64000000 | (b << 16) | (b << 8) | b;
             break;
         }
         case 1:
-            p[1] = D_800C885D | 0x64000000;
+            p[1] = gSpriteLevel | 0x64000000;
             break;
         case 2:
-            p[1] = (D_800C885D << 8) | 0x64000000;
+            p[1] = (gSpriteLevel << 8) | 0x64000000;
             break;
         case 3:
-            p[1] = (D_800C885D << 16) | 0x64000000;
+            p[1] = (gSpriteLevel << 16) | 0x64000000;
             break;
         }
     }
@@ -151,7 +143,7 @@ int func_80077BE4(UiTexture *t, int align, int x, int y) {
         u16 *tp = &t->tpage;
 
         *tp &= ~0x60;
-        *tp |= (D_800C885C & 3) << 5;
+        *tp |= (gSpriteMode & 3) << 5;
     }
     {
         u_long *q = (u_long *)gPacketNext;
@@ -176,7 +168,7 @@ int func_80077BE4(UiTexture *t, int align, int x, int y) {
 // inverse when scaled), placed by align (0x10/0x20 centred/right, 0x100/0x200
 // middle/bottom), drawn in the text's mode and colour
 // (The texture's fourth UV pair is read at 0xA, not UiTexture's 0xC.)
-int func_80077EE0(UiTexture *t, int align, int x, int y, int sx, int sy, int scaled) {
+int SpriteDrawScaled(UiTexture *t, int align, int x, int y, int sx, int sy, int scaled) {
     int w, h, x1;
     u_long *p;
 
@@ -210,35 +202,35 @@ int func_80077EE0(UiTexture *t, int align, int x, int y, int sx, int sy, int sca
         break;
     }
     t->tpage &= ~0x60;
-    t->tpage |= (D_800C885C & 3) << 5;
+    t->tpage |= (gSpriteMode & 3) << 5;
     p = (u_long *)gPacketNext;
     p[0] = 0x09000000;
-    if (D_800C885C & 8) {
-        if (D_800C885C & 4) {
-            p[1] = 0x66000000 | (D_800C8862 << 16) | (D_800C8861 << 8) | D_800C8860;
+    if (gSpriteMode & 8) {
+        if (gSpriteMode & 4) {
+            p[1] = 0x66000000 | (gSpriteBlue << 16) | (gSpriteGreen << 8) | gSpriteRed;
         } else {
-            p[1] = 0x64000000 | (D_800C8862 << 16) | (D_800C8861 << 8) | D_800C8860;
+            p[1] = 0x64000000 | (gSpriteBlue << 16) | (gSpriteGreen << 8) | gSpriteRed;
         }
-    } else if (D_800C885C & 4) {
-        int b = D_800C885D;
+    } else if (gSpriteMode & 4) {
+        int b = gSpriteLevel;
 
         p[1] = 0x2E000000 | (b << 16) | (b << 8) | b;
     } else {
-        switch (D_800C885C & 3) {
+        switch (gSpriteMode & 3) {
         case 0: {
-            int b = D_800C885D;
+            int b = gSpriteLevel;
 
             p[1] = 0x2C000000 | (b << 16) | (b << 8) | b;
             break;
         }
         case 1:
-            p[1] = D_800C885D | 0x2C000000;
+            p[1] = gSpriteLevel | 0x2C000000;
             break;
         case 2:
-            p[1] = (D_800C885D << 8) | 0x2C000000;
+            p[1] = (gSpriteLevel << 8) | 0x2C000000;
             break;
         case 3:
-            p[1] = (D_800C885D << 16) | 0x2C000000;
+            p[1] = (gSpriteLevel << 16) | 0x2C000000;
             break;
         }
     }
@@ -372,14 +364,13 @@ void func_80078458(C51 *o, Vector3 *at) {
     }
 }
 
-// What func_8007857C scales by: its 0x40
+// What CameraSetView scales by: its 0x40
 struct Lens51 {
     u8 m_00[0x40];
     int m_40;
 };
 extern "C" {
 extern MATRIX *D_800C8868; // the view matrix in use
-void func_8007857C(C51 *o);
 }
 
 // The matrix's translation set from v (its fields read first)
@@ -397,7 +388,9 @@ static inline void SetTrans51(MATRIX *m, Vector3 *v) {
  * turned and negated as translation, its second row scaled by the lens at 0x13C and negated
  * (made the one in use); 0x60 that with the position as translation; 0x80 the inverse with its
  * second column scaled the other way and negated, the position as translation. */
-void func_8007857C(C51 *o) {
+void CameraSetView(Camera *c) {
+    C51 *o = (C51 *)c; // chunk_51's view of the camera
+
     {
         MATRIX inv;
 
@@ -451,7 +444,7 @@ void func_8007857C(C51 *o) {
 }
 
 /* Two matrices; the second transposed. */
-void func_800788D8(Camera *o) {
+void CameraSetLook(Camera *o) {
     MATRIX m;
     MATRIX *p;
     short t;
@@ -744,13 +737,13 @@ void DisplayTableStaticInit(void) {
 
 /* The text's mode, brightness and colour, the camera, view matrix and display in use,
  * this file's .data (0x800C885C); D_800C885E and D_800C885F aren't read. */
-u8 D_800C885C = 0;
-u8 D_800C885D = 0x80;
+u8 gSpriteMode = 0;
+u8 gSpriteLevel = 0x80;
 u8 D_800C885E = 0;
 u8 D_800C885F = 0;
-u8 D_800C8860 = 0;
-u8 D_800C8861 = 0;
-u8 D_800C8862 = 0;
+u8 gSpriteRed = 0;
+u8 gSpriteGreen = 0;
+u8 gSpriteBlue = 0;
 Camera *gCamera = 0;
 MATRIX *D_800C8868 = 0;
 Display *gDisplay = 0;

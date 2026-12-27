@@ -193,15 +193,15 @@ expression) was worse: 73 to 78 aligned.
   the half case, `xf` in the full one, the same for `y`): the original
   computes it into `$v1` in one case and `$v0` in the other, so two
   pseudos. One temporary for both cases: 15 aligned; in each case: 11.
-- **The `if`, not the ternary**: `if (!(prim[0] & 0x380000)) { D_800C885C =
+- **The `if`, not the ternary**: `if (!(prim[0] & 0x380000)) { gSpriteMode =
   8; ... } else { ... }` lays the branches out as the original (the `8` on
   the fall-through, in the delay slot of the jump); `!c ? 8 : e` and the
   other ternary forms keep GCC's order. 5 aligned.
-- **`D_800C885D = 0x80` in both branches**: written once after the `if`,
+- **`gSpriteLevel = 0x80` in both branches**: written once after the `if`,
   GCC moves the halving's first load above the two stores; in both
   branches, cross-jumping merges them into the join and the stores come
   first, with `0x80` loaded before them: 2 off.
-- **The `do { } while (0)` around `D_800C8860 = page` dropped**: it had
+- **The `do { } while (0)` around `gSpriteRed = page` dropped**: it had
   helped the old layout and now cost the last 2 (page in `$v0` instead of
   `$a2`).
 

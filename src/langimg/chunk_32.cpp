@@ -14,6 +14,7 @@
 #include "langimg/motobase.h"
 #include "langimg/racepanel.h"
 #include "langimg/loading.h"
+#include "langimg/sprite.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-33-langimg-chunk32.md). */
@@ -172,9 +173,6 @@ struct Ob32 {
  * word this file reads with $gp; chunk_33's data follows (one file?) */
 static int sColours[4] = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
 int D_800C676C = 0;
-extern u8 D_800C885C;
-extern u8 D_800C885D;
-extern int D_800C8860;
 extern int D_800C89FC;
 extern int D_800CB368;
 extern int D_800CB374;
@@ -227,7 +225,6 @@ void func_800537FC(CModuleMr3 *o, int i, Bike32 *b);
 int HudListHasId(void *c, int id);
 void SfxPlay(int a, int b);
 void SfxStopRace(void);
-void func_80077BE4(int img, int a, int x, int y);
 int func_8008280C(int a, int b, int c, int d);
 void func_80083618(int a, int i);
 Part32 *func_800841BC(Spr32 *s, int b, int c);
@@ -1020,11 +1017,11 @@ void func_80052EB0(CModuleMr3 *o) {
     if (o->m_304) {
         int f;
 
-        D_800C885C = 4;
-        D_800C8860 = 0xFFFFFF;
+        gSpriteMode = 4;
+        gSpriteColour = 0xFFFFFF;
         f = (int)gVrmTable[21];
-        D_800C885D = 0x80;
-        func_80077BE4(f, 0x20, g->m_right, g->m_top);
+        gSpriteLevel = 0x80;
+        SpriteDraw((UiTexture *)f, 0x20, g->m_right, g->m_top);
     }
     t = -(o->m_00 & 1);
     if (t && (u32)(o->m_race->m_1DF4 + 5499) < 7000 && D_800CB374) {

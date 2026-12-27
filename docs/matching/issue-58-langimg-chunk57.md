@@ -441,7 +441,7 @@ each kept swap checked to keep the meaning):
 - `func_80083E78` from 48 aligned to 30, a greedy `tools/sweep.py` pass:
   the image's height added in its own statement (`y = y + 3; y +=
   *D_800CBD5C;`), the stars' row read after their count, and their
-  `D_800C885D = 0x80;` in a `do { } while (0)`.
+  `gSpriteLevel = 0x80;` in a `do { } while (0)`.
 - `func_8008388C` from 50 aligned to 37 (greedy: `th = 0;` after `tw`,
   two `Put57`s in `do { } while (0)`, and the bottom's store after the
   left's in both placements). `func_80083618`: nothing better (23).
@@ -597,9 +597,9 @@ each kept swap checked to keep the meaning):
   `w`, so the scheduler keeps it first (a scalar at a fixed address it
   took for one they can't reach). `func_800846FC` and the gauge still
   match with the array.
-- `func_80083E78`: the stars' `do { D_800C885D = 0x80; } while (0);` is
+- `func_80083E78`: the stars' `do { gSpriteLevel = 0x80; } while (0);` is
   gone: the store is in both arms with the other colour field
-  (`D_800C885C = 0; D_800C885D = 0x80;` / `= 4; ... = 0x80;`), the pair
+  (`gSpriteMode = 0; gSpriteLevel = 0x80;` / `= 4; ... = 0x80;`), the pair
   the file sets together elsewhere. Its two references weigh the constant
   as the `do` did. Bare after the `if`: 16 off; before it, or with
   `n >= k ? 0 : 4`: 19.

@@ -14,6 +14,7 @@
 #include "gte.h"
 #include "langimg/vecmath.h"
 #include "langimg/loading.h"
+#include "langimg/sprite.h"
 
 /* The dashboard and the map (docs/source_files.md): one original file, the old chunk_57 and
  * chunk_58's head, up to func_800869E4, its static initializer. Its data: its strings, then the
@@ -157,10 +158,6 @@ struct Label57 {
     int m_5C[2];   // the image, or 0
 };
 
-extern u8 D_800C885C;  // the image's mode
-extern u8 D_800C885D;  // its alpha
-extern int D_800C8860; // its colour
-extern "C" void func_80077BE4(int img, int a, int x, int y);
 extern "C" void func_80083618(Label57 *l, int i);
 
 // ui.h's ADD_PRIM: links packet p in at ordering table entry ot (lwl/swl on the links' 3 bytes)
@@ -343,10 +340,10 @@ void func_80083618(Label57 *l, int i) {
         u32 *p;
 
         if (l->m_5C[i]) {
-            D_800C885C = 4;
-            D_800C885D = 0x80;
-            D_800C8860 = 0xFFFFFF;
-            func_80077BE4(l->m_5C[i], 0x200, x, y);
+            gSpriteMode = 4;
+            gSpriteLevel = 0x80;
+            gSpriteColour = 0xFFFFFF;
+            SpriteDraw((UiTexture *)l->m_5C[i], 0x200, x, y);
         }
         gFontFlags = 0;
         if (gFontMode != 8 || gFontGrey) {
@@ -643,9 +640,9 @@ int func_80083E78(Hud57 *h, int i) {
                 // address is set up before f * 4 (3 off)
                 FontDraw(*(Font **)((char *)&D_800CBD58 + (f << 2)), buf, x + w, y + hh, 0);
             }
-            D_800C885C = 0;
-            D_800C885D = 0x80;
-            func_80077BE4(h->m_84[i], 0, x, y);
+            gSpriteMode = 0;
+            gSpriteLevel = 0x80;
+            SpriteDraw((UiTexture *)h->m_84[i], 0, x, y);
         }
         x = h->m_18[i];
         y = h->m_1C[i];
@@ -654,13 +651,13 @@ int func_80083E78(Hud57 *h, int i) {
         step = img[4] - img[0] + 3;
         for (k = 0; k < 5; k++) {
             if (n >= k) {
-                D_800C885C = 0;
-                D_800C885D = 0x80;
+                gSpriteMode = 0;
+                gSpriteLevel = 0x80;
             } else {
-                D_800C885C = 4;
-                D_800C885D = 0x80;
+                gSpriteMode = 4;
+                gSpriteLevel = 0x80;
             }
-            func_80077BE4((int)img, 0, x, y);
+            SpriteDraw((UiTexture *)img, 0, x, y);
             x += step;
         }
     }
@@ -1809,8 +1806,6 @@ extern "C" void func_80085900(Set58 *c, int now) {
     c->m_06 = c->m_02 - c->m_0A / 2;
 }
 
-extern u8 D_800C885C; // the image's mode
-extern u8 D_800C885D; // and level
 // The players' colours. Two of them: declared with its size, an 8-byte object, the box's index
 // load goes before the table's address (group D52, its last two instructions)
 extern u32 D_800C8BC4[2];
@@ -1820,7 +1815,6 @@ struct Opts58 {
 };
 extern Opts58 *gGameStatePtr;
 extern "C" {
-int func_80077BE4_58(int img, int a, int x, int y) asm("func_80077BE4"); // returns int (chunk_51)
 void func_80085C28(Set58 *o);
 }
 
@@ -1910,44 +1904,48 @@ void func_80085C28(Set58 *o) {
             // outranks the copy, which fills the slot (group D37, 61 to 60 aligned, 459 built: the
             // last area still has its copy after the add, see the notes).
             ADD_PRIM_E(gOt + 1, gPacketNext);
-            D_800C885C = 5;
+            gSpriteMode = 5;
             gPacketNext += 12;
         }
-        D_800C885D = o->m_1E[3];
-        func_80077BE4_58(((Img58x *)o)->m_img[o->m_18[3]], 0x10, o->m_00 - 0x20, o->m_02 - 1);
-        D_800C885C = 5;
-        D_800C885D = o->m_1E[4];
-        func_80077BE4_58(((Img58x *)o)->m_img[o->m_18[4]], 0x10, o->m_00, o->m_02 - 1);
-        D_800C885C = 5;
-        D_800C885D = o->m_1E[5];
-        func_80077BE4_58(((Img58x *)o)->m_img[o->m_18[5]], 0x10, o->m_00 + 0x20, o->m_02 - 1);
-        D_800C885C = 0;
-        D_800C885D = 0xFF - o->m_1E[3];
-        func_80077BE4_58(o->m_0C, 0x10, o->m_00 - 0x20, o->m_02 - 1);
-        D_800C885C = 0;
-        D_800C885D = 0xFF - o->m_1E[4];
-        func_80077BE4_58(o->m_0C, 0x10, o->m_00, o->m_02 - 1);
-        D_800C885C = 0;
-        D_800C885D = 0xFF - o->m_1E[5];
-        func_80077BE4_58(o->m_0C, 0x10, o->m_00 + 0x20, o->m_02 - 1);
-        D_800C885C = 5;
-        D_800C885D = o->m_1E[0];
-        func_80077BE4_58(((Img58x *)o)->m_img[o->m_18[0]], 0x210, o->m_00 - 0x20, o->m_02 + 1);
-        D_800C885C = 5;
-        D_800C885D = o->m_1E[1];
-        func_80077BE4_58(((Img58x *)o)->m_img[o->m_18[1]], 0x210, o->m_00, o->m_02 + 1);
-        D_800C885C = 5;
-        D_800C885D = o->m_1E[2];
-        func_80077BE4_58(((Img58x *)o)->m_img[o->m_18[2]], 0x210, o->m_00 + 0x20, o->m_02 + 1);
-        D_800C885C = 0;
-        D_800C885D = 0xFF - o->m_1E[0];
-        func_80077BE4_58(o->m_0C, 0x210, o->m_00 - 0x20, o->m_02 + 1);
-        D_800C885C = 0;
-        D_800C885D = 0xFF - o->m_1E[1];
-        func_80077BE4_58(o->m_0C, 0x210, o->m_00, o->m_02 + 1);
-        D_800C885C = 0;
-        D_800C885D = 0xFF - o->m_1E[2];
-        func_80077BE4_58(o->m_0C, 0x210, o->m_00 + 0x20, o->m_02 + 1);
+        gSpriteLevel = o->m_1E[3];
+        SpriteDraw((UiTexture *)((Img58x *)o)->m_img[o->m_18[3]], 0x10, o->m_00 - 0x20,
+                   o->m_02 - 1);
+        gSpriteMode = 5;
+        gSpriteLevel = o->m_1E[4];
+        SpriteDraw((UiTexture *)((Img58x *)o)->m_img[o->m_18[4]], 0x10, o->m_00, o->m_02 - 1);
+        gSpriteMode = 5;
+        gSpriteLevel = o->m_1E[5];
+        SpriteDraw((UiTexture *)((Img58x *)o)->m_img[o->m_18[5]], 0x10, o->m_00 + 0x20,
+                   o->m_02 - 1);
+        gSpriteMode = 0;
+        gSpriteLevel = 0xFF - o->m_1E[3];
+        SpriteDraw((UiTexture *)o->m_0C, 0x10, o->m_00 - 0x20, o->m_02 - 1);
+        gSpriteMode = 0;
+        gSpriteLevel = 0xFF - o->m_1E[4];
+        SpriteDraw((UiTexture *)o->m_0C, 0x10, o->m_00, o->m_02 - 1);
+        gSpriteMode = 0;
+        gSpriteLevel = 0xFF - o->m_1E[5];
+        SpriteDraw((UiTexture *)o->m_0C, 0x10, o->m_00 + 0x20, o->m_02 - 1);
+        gSpriteMode = 5;
+        gSpriteLevel = o->m_1E[0];
+        SpriteDraw((UiTexture *)((Img58x *)o)->m_img[o->m_18[0]], 0x210, o->m_00 - 0x20,
+                   o->m_02 + 1);
+        gSpriteMode = 5;
+        gSpriteLevel = o->m_1E[1];
+        SpriteDraw((UiTexture *)((Img58x *)o)->m_img[o->m_18[1]], 0x210, o->m_00, o->m_02 + 1);
+        gSpriteMode = 5;
+        gSpriteLevel = o->m_1E[2];
+        SpriteDraw((UiTexture *)((Img58x *)o)->m_img[o->m_18[2]], 0x210, o->m_00 + 0x20,
+                   o->m_02 + 1);
+        gSpriteMode = 0;
+        gSpriteLevel = 0xFF - o->m_1E[0];
+        SpriteDraw((UiTexture *)o->m_0C, 0x210, o->m_00 - 0x20, o->m_02 + 1);
+        gSpriteMode = 0;
+        gSpriteLevel = 0xFF - o->m_1E[1];
+        SpriteDraw((UiTexture *)o->m_0C, 0x210, o->m_00, o->m_02 + 1);
+        gSpriteMode = 0;
+        gSpriteLevel = 0xFF - o->m_1E[2];
+        SpriteDraw((UiTexture *)o->m_0C, 0x210, o->m_00 + 0x20, o->m_02 + 1);
 
         // A grey bar over the lights
         {

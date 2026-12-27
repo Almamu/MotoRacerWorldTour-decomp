@@ -1149,10 +1149,10 @@ the top block took the original's place.
   with a `do { } while (0)` around the next store, whose loop notes end
   the block too but also change local-alloc's priorities); the permuter
   found it. The same after an `if`/`else` that sets a global: chunk_03's
-  `CobjetTextDrawItem` stores `D_800C885C` (8 or a computed value) and then
-  `D_800C885D = 0x80`, both before the halving of a stack word; written
+  `CobjetTextDrawItem` stores `gSpriteMode` (8 or a computed value) and then
+  `gSpriteLevel = 0x80`, both before the halving of a stack word; written
   once after the `if`, GCC scheduled the halving's first `lbu` above both
-  stores. `D_800C885D = 0x80;` in both arms gave the original's order,
+  stores. `gSpriteLevel = 0x80;` in both arms gave the original's order,
   `0x80` loaded before the two stores (12 off to 2). Its `if` had to be
   an `if` too: `!c ? 8 : e` lays the arms out the other way round.
 - **A constant's store written later to get it hoisted.** The original
@@ -1303,7 +1303,7 @@ the top block took the original's place.
   stays above them. chunk_48's `func_80072A3C` (14 off to matching; no
   place of the plain read in the source moved it).
 - **A last store's place moves the whole function's registers.**
-  chunk_51's `func_8007857C` ends by storing a pointer to one of its
+  chunk_51's `CameraSetView` ends by storing a pointer to one of its
   object's matrices in a global and setting another matrix's
   translation; the global stored last, as `D_800C8868 = &o->m_40;` after
   the translation, matched, stored before it every register from the
@@ -1324,12 +1324,12 @@ the top block took the original's place.
   them. The same one-element declaration replaced chunk_58's `asm` alias
   `D_800C8BACa` (group 5ab).
 - **Words read into locals before the packet's stores.** chunk_51's
-  `func_80077BE4` loads a texture's UV word, then its CLUT, before storing
+  `SpriteDraw` loads a texture's UV word, then its CLUT, before storing
   the packet's size and position: `u16 uv = *(u16 *)&t->u0; u16 c =
   t->clut;` before the stores and `p[3] = uv | (c << 16);` after. Read in
   the store's expression, the CLUT came first and a parameter kept its
   argument register where the original copies it (one instruction short).
-  `func_80077EE0` reads its fourth UV word into a local after computing a
+  `SpriteDrawScaled` reads its fourth UV word into a local after computing a
   corner, the same way.
 - **Read the fields first.** For the same reason, a function that loads
   all of a struct's fields before its first store through another pointer
@@ -2393,7 +2393,7 @@ at the cost of a second test.
   ordering table's index "1, or the last entry" is `li $a0, 1; slt $v1,
   $a0, $v0` in chunk_51's sprite functions; `1 < n ? 1 : n - 1` (or
   `OT_Z(1)`) is folded into `slti n, 2`. The constant in a variable
-  tested against `n` keeps the `slt` (`func_80077BE4`, `func_80077EE0`).
+  tested against `n` keeps the `slt` (`SpriteDraw`, `SpriteDrawScaled`).
 - **One side of a compare in a local, for the load order and `bne`'s
   operands.** chunk_31's `func_8005044C` loads `t->m_1F26` before
   `o->m_20` and branches `bne o, t`: `t->m_1F26 == o->m_20` gave the load
@@ -4905,7 +4905,7 @@ D71d).
   right after copying it somewhere, write the copy's destination as an
   `int *`: chunk_61's `TrackCamUpdate` copies the camera's position
   (three small words) into the camera through `int *` and then reloads
-  them as the original does. chunk_51's `func_80077BE4` updates a
+  them as the original does. chunk_51's `SpriteDraw` updates a
   texture's page through `u16 *tp = &t->tpage;` for the same reason: the
   packet pointer (a global) and the page are read again after it.
 - **Loads into locals, then the sums, for a call's arguments.** When the
@@ -9555,7 +9555,7 @@ two (or two merged into one).
   preprocess the base against empty stand-ins for those headers, so the
   macros stay calls, and prepend the real headers and defines to
   `compile.sh` (the second wave's group 3 did chunk_52's `ModelDrawSprite`
-  and chunk_51's `func_80077BE4` so).
+  and chunk_51's `SpriteDraw` so).
 - **`abs` as a macro.** `sra`, `xor`, `subu` is `((x ^ (x >> 31)) - (x
   >> 31))`; GCC's `abs()` branches (chunk_68's `ABS`).
 - **Divides and multiplies by hand: `asm` for each step.** Where the

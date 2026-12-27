@@ -312,7 +312,7 @@ and `free` declarations went (`psyq.h` has them).
 
 ## Group 5v, third batch
 
-- `func_80085C28` 151 to 119 aligned: `func_80077BE4` declared returning
+- `func_80085C28` 151 to 119 aligned: `SpriteDraw` declared returning
   `int`, as chunk_51 defines it (the sweep's `ret` mode found it), plus
   `r.w--` and the area's bump each moved one statement and three stores in
   `do { } while (0)`.
@@ -523,7 +523,7 @@ area's copy after the `gOt` load's delay instead of in it: the two extra
 loads), the rectangle's `h` loaded before `w` (`r.h--` first: 72), and
 the grey bar's registers (`p` in `$a3`, the width in `$t1`). ADD_PRIM
 with the packet as the asm's first input, the decrements, the step and
-the `D_800C885C` store in either order, and the step in a `do`: no
+the `gSpriteMode` store in either order, and the step in a `do`: no
 change.
 
 ## Group D26
@@ -571,7 +571,7 @@ the last area is worse (63-64), as is `({ u8 *q = gPacketNext; q; })` for
 the operand alone (62, the copy still after the add).
 
 Left: the link and the step share that copy (the original copies the
-packet twice, `$t3` and `$v1`; the step in a `do`, or `D_800C885C`'s
+packet twice, `$t3` and `$v1`; the step in a `do`, or `gSpriteMode`'s
 store in the `do` with it: no change), the first area's `gPacketNext`
 load before the rectangle's two loads (sched1: the packet's load heads
 the longest chain, through its stores that may alias `r`), `h` loaded

@@ -120,7 +120,8 @@ struct ModelMesh {
     u8 m_02[2];
     short m_pointCount; // 0x04
     u8 m_flags;         // 0x06: 2 drawn by cells, 4 environment mapped
-    u8 m_07[0x11];
+    u8 m_07[0xD];
+    int m_radius; // 0x14: its bounding sphere's (chunk_18's fog culls by it)
     int m_points; // 0x18: its points (SVECTORs)
     int m_faces;  // 0x1C: its faces (mesh.h's, by kind)
     u8 m_20[8];
