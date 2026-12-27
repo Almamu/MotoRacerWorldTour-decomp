@@ -321,9 +321,9 @@ is all `.data` (it's built with `-G0`, no small data). `tools/data_map.py
 | 0x8014D0C0-0x8014D3F8 | chunk_00's file: the movie player's globals, the pad handlers of the movie and of the language choice | `src/sces/chunk_00.cpp` |
 | 0x8014D3F8-0x8019D480 | chunk_01's file (main): the global CPair, the movie table, `_ramsize` and `_stacksize`, then the two VLC buffers (0x28000 bytes each) | `src/sces/chunk_01.cpp` |
 | 0x8019D480-0x8019DB74 | chunk_01b's file: the archive, a lower-casing table nothing reads, `Crc32Table`, libsnd's sequence table, the display's globals | `src/sces/chunk_01b.cpp` |
-| 0x8019DB74-0x8019DC88 | the VLC decoder's tables (`vlc`, hand-written) | disassembled |
-| 0x8019DC88-0x801A050C | the menu's sound bank, a VAB (header `D_8019DC88`, body `D_8019E8AC`) | disassembled |
-| 0x801A050C-0x801BD884 | three pictures, each `BSx0`, its size, then 640x256 or 512x256 MDEC columns (`MCOL`): shown first (`D_801A0514`), the language choice's (`D_801A6C10`), shown last (`D_801B1310`) | disassembled |
+| 0x8019DB74-0x8019DC88 | the VLC decoder's table (108 run/level pairs) and state | `asm/sces/vlc.s` (hand-kept, `hasm`) |
+| 0x8019DC88-0x801A050C | the language choice's sound bank, a VAB: header `gMenuVh` (0xC20 bytes), body `gMenuVb` (0x1C60) | `src/sces/resources.c` (`src/sces/data/menu.vh`, `menu.vb`) |
+| 0x801A0510-0x801BD884 | three BSx0 pictures ([formats/bs.md](formats/bs.md)): "Sony Computer Entertainment Europe Presents" (`gPresentsBs`, 640x256), the language choice (`gLanguageBs`, 640x256), the title and copyright (`gTitleBs`, 512x256) | `src/sces/resources.c` (`src/sces/data/presents.bs`, `language.bs`, `title.bs`) |
 | 0x801BD884-0x801C0A58 | the libraries' data (lib_00 to lib_10), the developers' pad layer's among it | disassembled |
 | 0x801C0A58-0x801C0B34 | zeros: `.bss` in the original (the startup clears from 0x801C0A58), in the file up to the end of its 2 KB sector | disassembled |
 
@@ -349,6 +349,21 @@ is all `.data` (it's built with `-G0`, no small data). `tools/data_map.py
   LZSS, the archive, CRC-32, sound and display), its data the next.
 - **`_ramsize` and `_stacksize`** (2 MB, 4 KB) are the program's: PsyQ's
   startup (`__SN_ENTRY_POINT`) reads them, and `main`'s file defines them.
+- **The resources were C arrays.** The sound bank's two files and the three
+  pictures are whole files (a VAB's `fsize` is the header and body's, a
+  BSx0's size field its length minus 12), each followed by a zero word: a
+  NUL padded to the next word, which is what a char array with a
+  terminating NUL (a string, or a bin2c that adds one) gives, each array
+  word-aligned. So `src/sces/resources.c` defines them as arrays whose
+  bodies are the files: the binaries are in `src/sces/data/` (their bytes
+  were in the disassembly before), `tools/bin2c.py` writes each as an
+  initialiser at build time (`build/sces/src/sces/data/*.inc`, the
+  Makefile's `sces_RESOURCES`), and each array ends with a `0`. The code
+  passes `func_80134948` a picture past its magic (`gPresentsBs + 4`), and
+  `SsVabTransBody` the body (`gMenuVb`, not `gMenuVh` + 0xC24).
+- **The VLC decoder's data** follows chunk_01b's, so it's the next object
+  (`vlc`, hand-written assembly): `asm/sces/vlc.s` is `hasm` now, kept by
+  hand with its `.data`.
 - **The pad handlers** (`PadHandler`, the pad layer's `H`) are 0x98 bytes, one
   per port: the movie's table has two (`D_8014D0F8`, the second empty), the
   language choice's one (`D_8014D35C`).

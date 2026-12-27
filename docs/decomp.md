@@ -97,7 +97,8 @@ their placeholder names plain.
 
 The VLC decoder at 0x801365F8-0x80136B4C is hand-written assembly (it
 counts leading zeros with the GTE), so it stays assembly, in its own
-segment (`asm/sces/vlc.s`), and isn't counted as code to decompile.
+segment (`asm/sces/vlc.s`, `hasm`: kept by hand, with its data), and isn't
+counted as code to decompile.
 
 The movie player is Sony's `cd/MOVIE` sample (in the runtime library
 releases, `psx/sample/cd/MOVIE/TUTO*.C`) adapted, and its functions keep
@@ -762,7 +763,9 @@ original translation unit.
 | 0x8014C224–0x8014C22C | 0x196F0     | `__CTOR_LIST__`, `__DTOR_LIST__` (`ctors`: one constructor, one destructor) |
 | 0x8014C22C–0x8014D0C0 | 0x196F8     | `.rodata`, split by chunk                   |
 | 0x8014D0C0–0x8019DB74 | 0x1A58C     | data of `chunk_00`, `chunk_01`, `chunk_01b` (from C, [data_map.md](data_map.md)) |
-| 0x8019DB74–0x801C0B34 | 0x6B040     | data: the VLC tables, the menu's sound bank, three pictures, the libraries' |
+| 0x8019DB74–0x8019DC88 | 0x6B040     | the VLC decoder's data (`asm/sces/vlc.s`)   |
+| 0x8019DC88–0x801BD884 | 0x6B154     | the sound bank and three pictures (`src/sces/resources.c`) |
+| 0x801BD884–0x801C0B34 | 0x8AD50     | the libraries' data, then zeros             |
 
 ## Open questions
 

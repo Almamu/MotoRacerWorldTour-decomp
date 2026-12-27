@@ -62,10 +62,10 @@ NOT_POINTERS = {
         (0x800BCF58, 0x800BCF5C),
     ],
     "sces": [
-        # The three pictures (MDEC bitstreams, D_801A0514 to D_801BD884): no
+        # The three pictures (src/sces/resources.c, MDEC bitstreams): no
         # symbol refers into them, and their bytes read as words land on odd
         # addresses.
-        (0x801A050C, 0x801BD884),
+        (0x801A0510, 0x801BD880),
     ],
 }
 

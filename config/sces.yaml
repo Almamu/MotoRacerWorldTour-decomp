@@ -73,8 +73,10 @@ segments:
       - [0x800, cpp, chunk_00] # 80133334
       - [0x24F0, cpp, chunk_01] # 80135024: main's file (it ends with CPair's init and fini)
       - [0x29C8, cpp, chunk_01b] # 801354FC: the CD, the archive, sound and display
-      # hand-written: a VLC decoder using the GTE's leading-zero count
-      - [0x3AC4, asm, vlc] # 801365F8
+      # hand-written: a VLC decoder using the GTE's leading-zero count. hasm:
+      # splat wrote asm/sces/vlc.s once, it's kept by hand now, with the
+      # decoder's .data
+      - [0x3AC4, hasm, vlc] # 801365F8
       - [0x4018, c, lib_00] # 80136B4C
       - [0x5F14, c, lib_01] # 80138A48
       - [0x8048, c, lib_02] # 8013AB7C
@@ -104,6 +106,8 @@ segments:
       - [0x1A58C, .data, chunk_00] # 8014D0C0
       - [0x1A8C4, .data, chunk_01] # 8014D3F8
       - [0x6A94C, .data, chunk_01b] # 8019D480
-      - [0x6B040, data, data_8019DB74] # 8019DB74
+      - [0x6B040, .data, vlc] # 8019DB74: the VLC decoder's tables (asm/sces/vlc.s)
+      - [0x6B154, .data, resources] # 8019DC88: the sound bank and the pictures (src/sces/resources.c)
+      - [0x8AD50, data, data_801BD884] # 801BD884: the libraries'
       - { start: 0x8E000, type: bss, vram: 0x801C0B34, name: bss }
   - [0x8E000]

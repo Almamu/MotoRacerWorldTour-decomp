@@ -765,7 +765,7 @@ void Startup(void) {
     func_80135D34(0);
     D_8019D480 = OpenArchive("\\MR3.DAT;1", (void *)0x80010008);
     LoadFile("data\\LANGIMG.DAT", (u8 *)0x800117F0, &size);
-    func_80134948(&D_8014D3F8, D_801A6C10, 1, 0, 0);
+    func_80134948(&D_8014D3F8, gLanguageBs + 4, 1, 0, 0);
     rect.x = 0;
     rect.y = 0;
     rect.w = 640;
