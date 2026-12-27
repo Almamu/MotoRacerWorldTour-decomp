@@ -114,8 +114,8 @@ extern int *D_800CB2F4, *D_800CB2F8;
 extern int D_800C6518[], D_800C6534[], D_800C6550[], D_800C656C[], D_800C6588[], D_800C65A4[],
     D_800C65C0[], D_800C65DC[], D_800C65F8[], D_800C6630[], D_800C6668[], D_800C6684[],
     D_800C66A0[], D_800C66BC[];
-C37 *func_80078244(C37 *o);
-void func_800783A8(C37 *o, int *src, int *t1, int *t2, int i);
+C37 *CameraInit(C37 *o);
+void CameraSetMotion(C37 *o, int *src, int *t1, int *t2, int i);
 int SkidMarksAlloc(void *p, void *mem, u32 size);
 void func_8006CA78(int a);
 int Mr3SetupRace(CModuleMr3 *o, Cfg37 *c);
@@ -521,10 +521,10 @@ int Mr3SetupRace(CModuleMr3 *o, Cfg37 *c) {
     o->m_race->m_08 = c->m_0C;
     o->m_race->m_laps = c->m_08;
     for (i = 0; i < 2; i++) {
-        o->m_43C[i] = func_80078244((C37 *)operator new(0x194));
+        o->m_43C[i] = CameraInit((C37 *)operator new(0x194));
     }
     for (i = 0; i < 3; i++) {
-        o->m_444[i] = func_80078244((C37 *)operator new(0x194));
+        o->m_444[i] = CameraInit((C37 *)operator new(0x194));
     }
     f = 0;
     if (o->m_race->m_00 & 0xA8) {
@@ -566,7 +566,7 @@ int Mr3SetupRace(CModuleMr3 *o, Cfg37 *c) {
     for (i = 0; i < 2; i++) {
         C37 *p = (C37 *)o->m_43C[i];
 
-        func_800783A8(p, o->m_race->m_10->m_538, D_800CB2F4, D_800CB2F8, 4);
+        CameraSetMotion(p, o->m_race->m_10->m_538, D_800CB2F4, D_800CB2F8, 4);
         o->m_450 = o->m_race->m_10->m_554;
         o->m_454 = o->m_race->m_10->m_558;
         o->m_400[i] = p->m_140;

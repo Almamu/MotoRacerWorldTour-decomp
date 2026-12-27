@@ -965,7 +965,7 @@ int func_8004B4B0(void) {
     int one;
 
     one = 1;
-    func_800A0CBC((GameState *)&gGameStateSmall);
+    GameStateNop((GameState *)&gGameStateSmall);
     D_800CB2CC = func_80050E88(gGameTrack);
     n1 = 0;
     n3 = 0;

@@ -185,7 +185,7 @@ Swaps that moved a store or a read across a call it feeds were dropped
 - `CrashBodyContact`: 563/173 -> 563/167: `k = ... >> 12; k <<= 12;` and
   `VecDiv(&c, n)` in a `do { } while (0)`.
 - `CrashBodyMove`: 588/374 -> 399/259: `MatRotationSV_18(&m, &o->m_10)`, the
-  `func_80096E28` call and `o->m_D4.y -= 0x7F8` in `do { } while (0)`s.
+  `VecFromAngle` call and `o->m_D4.y -= 0x7F8` in `do { } while (0)`s.
   A swap of `VecShlTo(&t, ...)` after the `VecCopyL18(&c, &t)` that
   reads it was offered and dropped.
 - `CrashBodyCollide`: no variant better (18/18).

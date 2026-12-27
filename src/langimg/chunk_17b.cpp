@@ -378,7 +378,7 @@ void CrashBodyMatrix(CrashBody *o, MATRIX *out) {
 /* The game's code built with GCC 2.91.66 (docs/matching/issue-19-langimg-chunk18.md). */
 
 extern "C" {
-void func_80096E28(void *e, Vector3 *out, int shift); // not in a header yet
+void VecFromAngle(void *e, Vector3 *out, int shift); // not in a header yet
 // this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
 void MatRotationSV_18(void *a, SVECTOR *v);
 }
@@ -455,8 +455,8 @@ void CrashBodyCollide(CrashBody *o, int dt) {
                         a.vy = h;
                     }
                 } else {
-                    func_80096E28((char *)p->m_ground.m_face + (r * 4 + 0x1C),
-                                  &p->m_ground.m_normal, 14);
+                    VecFromAngle((char *)p->m_ground.m_face + (r * 4 + 0x1C), &p->m_ground.m_normal,
+                                 14);
                     hit = 1;
                 }
                 VecSubTo(&c, &b, &a);
@@ -1206,7 +1206,7 @@ void CrashBodyMove(CrashBody *o) {
             // moves and the address, as the original's. The do keeps pn's references weighted, so
             // it takes $s1 and the hit block's n $s2 (group D78b)
             do {
-                func_80096E28((char *)o->m_ground.m_face + (r * 4 + 0x1C), pn, 14);
+                VecFromAngle((char *)o->m_ground.m_face + (r * 4 + 0x1C), pn, 14);
                 hit = 1;
             } while (0);
         }

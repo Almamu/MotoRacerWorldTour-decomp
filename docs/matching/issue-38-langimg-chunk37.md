@@ -116,7 +116,7 @@ global (`D_800CB3C0`).
   original).
 - `Mr3SetupRace` written and parked: the run's mode and laps from the
   settings, two and three of chunk_51's objects made (`operator new` and
-  their constructor `func_80078244` called directly, as the original), the
+  their constructor `CameraInit` called directly, as the original), the
   two text tables `D_800CB2F8`/`D_800CB2F4` picked by the rules' kind and
   the mode, each object's values copied, three buffers made with `new
   u8[]`, then `SkidMarksAlloc`, `ReplayInputAlloc` and `func_8006CA78`.

@@ -175,7 +175,7 @@ extern Set38 D_800C71C4, D_800C725C;
 extern Rider38 D_800C7200, D_800C7298;
 void func_800AFB98(int n);
 void func_8005F0D4(void);
-void func_80096E28(void *e, Vector3 *out, int shift);
+void VecFromAngle(void *e, Vector3 *out, int shift);
 int MotoHitWall(CobjetMotoHumain *m, int front, int back, Vector3 n0, Vector3 n1, Vector3 p0,
                 Vector3 p1, int k);
 }
@@ -718,12 +718,12 @@ int RaceEntryHitWalls(CModuleMr3 *o, RaceEntry *b) {
             VecCopyL38(&p0, pa);
             i = CollPosMove(m->m_224, &p0);
             if (i >= 0) {
-                func_80096E28((u8 *)m->m_224->m_face + (i * 4 + 0x1C), &n0, 26);
+                VecFromAngle((u8 *)m->m_224->m_face + (i * 4 + 0x1C), &n0, 26);
             }
             VecCopyL38(&p1, &c);
             j = CollPosMove(m->m_228, &p1);
             if (j >= 0) {
-                func_80096E28((u8 *)m->m_228->m_face + (j * 4 + 0x1C), &n1, 26);
+                VecFromAngle((u8 *)m->m_228->m_face + (j * 4 + 0x1C), &n1, 26);
             }
             if (i < 0 && j < 0) {
                 goto out;

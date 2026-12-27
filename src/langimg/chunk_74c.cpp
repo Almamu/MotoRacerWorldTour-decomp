@@ -563,9 +563,9 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_74c", VlcTableLoad);
 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_74c", VlcDecode);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_74c", func_800A6BD8);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_74c", VlcDecodeEmit);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_74c", func_800A6D54);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_74c", VlcDecodeTail);
 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_74c", MulDiv64);
 

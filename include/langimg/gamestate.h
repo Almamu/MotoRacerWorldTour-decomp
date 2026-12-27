@@ -31,7 +31,8 @@ extern "C" {
 typedef struct Record {
     int m_value;
     char m_name[4];
-    short m_08, m_0A;
+    short m_08; // the racer who made it (its index in the race); -1 after the race
+    short m_0A;
 } Record;
 
 // A table of the five best records, in its order, and one more set on its
@@ -168,12 +169,12 @@ extern void *gGameStatePtr;
 // The records (chunk_71)
 Record *RecordInit(Record *r);
 void RecordClear(Record *r);
-void func_800A013C(Record *r);
+void RecordClearRacer(Record *r);
 RecordTable *RecordTableInit(RecordTable *t);
 void RecordTableClearBest(RecordTable *t);
 void RecordTableClearOne(RecordTable *t);
 void RecordTableClear(RecordTable *t);
-void func_800A0248(RecordTable *t);
+void RecordTableClearRacers(RecordTable *t);
 // A value put in the five best in its order, the records after it moved
 // down one; 0 if it doesn't go in
 int RecordTableInsert(RecordTable *t, u32 value, char *name, int a, int b);
@@ -193,7 +194,7 @@ GameSettings *GameSettingsInit(GameSettings *s);
 // The player's setup saved for the current track and bike (m_16B8 + m_169C * 8 of
 // its block), or 0 (when racing, or past the 11th track)
 MotorSetup *GameStateCurrentSetup(GameState *s);
-int func_800A0CBC(GameState *s);
+int GameStateNop(GameState *s);
 void GameStateReset(GameState *s);
 // A race done: its result applied by the mode
 int GameStateRaceDone(GameState *s);

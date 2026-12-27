@@ -54,8 +54,8 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
 | `MenuOptionClose` | matches | seven words saved or restored (wave 3) |
 | `MenuWorldEndDraw` | matches | a line drawn between two picked points (group 5, wave 2) |
 | `MenuWorldDisp` to `MenuTrafficOpen` | match | the sprites' frames |
-| `func_8009FE70` | matches | the game set up once (wave 3) |
-| `DbFileName` to `func_800A0248` | match | the data file's name, names, entries, groups |
+| `GameSetup` | matches | the game set up once (wave 3) |
+| `DbFileName` to `RecordTableClearRacers` | match | the data file's name, names, entries, groups |
 | `RecordTableInsert` | matched | a name added to a group |
 | `RecordTableSetOne` to `MemCopyBack` | match | an entry offered a value, the data file looked for, a backward copy |
 | `LzssDecompress` | matches | the LZ unpacker (group 5, wave 2) |
@@ -92,7 +92,7 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
   original's `D_800B7B14`). The tests came out right with a `goto` to a
   shared `return 0`; the card stays in `$a3` where the original has
   `$a2`, so the copy uses `$t0`-`$t2` rather than `$a3`-`$t1`.
-- `func_8009FE70` written and parked (21 off): the game's state set up
+- `GameSetup` written and parked (21 off): the game's state set up
   once (the cards' counter object built with `__builtin_new` and its
   constructor `HudListInit`, the tracks' laps copied to `D_800C9EF0`,
   `ModuleRunnerPost` started). The original computes `gDisplayTable`'s address
@@ -120,7 +120,7 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
   and both saved registers; written `if (!(...))`, GCC used `xori` and
   swapped the card's area and the saved slot. The flags word at 0x1628 is a
   `u32`, for the `srl`.
-- `func_8009FE70` (the game set up once): 21 off to 12, with `gDisplayTable`
+- `GameSetup` (the game set up once): 21 off to 12, with `gDisplayTable`
   and `gGameState` declared small so each address is one `la` at its use.
   Left: the last call's stack arguments stored in another order.
 
@@ -165,7 +165,7 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
   call's delay slot; GCC folds the offset into the `la` (through a small
   alias, a local pointer, an index or the cards' block at `gGameState`
   alike), which leaves the slot empty.
-- `func_8009FE70` stays 12 off (the last call's stack arguments stored in
+- `GameSetup` stays 12 off (the last call's stack arguments stored in
   another order); `ModuleRunnerPost` is already variadic here.
 
 ## Group 5, wave 3
@@ -178,7 +178,7 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
   never folded into it and stays an `addiu` of its own, which reorg puts in
   the call's delay slot, as the original's. Set once after the `if`, or
   written as `gGameSettings + 0xE0`, GCC folds the offset.
-- `func_8009FE70` (the game's state set up once) matches, from 12 off. The
+- `GameSetup` (the game's state set up once) matches, from 12 off. The
   counter's result is held in a local (`int t = DisplayTableFind(...)`), the two
   flags stored next (`D_800D5F6C = 0;` first, then `D_800D5FC8 = -1;`) and
   `D_800CBF20 = t;` last before the call. Stored straight from the call, the

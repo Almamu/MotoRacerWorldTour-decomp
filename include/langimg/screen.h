@@ -60,8 +60,8 @@ int ScreenSetMarginLeft(Screen *o, int v);
 int ScreenSetMarginRight(Screen *o, int v);
 int ScreenSetMarginTop(Screen *o, int v);
 int ScreenSetMarginBottom(Screen *o, int v);
-void ScreenRectMin(RECT *r);  // at least 2 by 2
-int func_800958D8(Screen *o); // returns 1
+void ScreenRectMin(RECT *r);   // at least 2 by 2
+int ScreenPlaceNop(Screen *o); // returns 1
 int ScreenPlaceDepth(Screen *o);
 int ScreenPlace(Screen *o);
 void ScreenUpdateLens(Screen *o); // the lens's projection for its size, given to its camera

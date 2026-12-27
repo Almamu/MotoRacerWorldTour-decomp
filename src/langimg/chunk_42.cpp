@@ -2247,7 +2247,7 @@ struct Hmap43 {
     u8 m_20[8];
 };
 extern "C" {
-void func_80096E28(void *e, Vector3 *out, int shift);
+void VecFromAngle(void *e, Vector3 *out, int shift);
 // this file's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming"), at its end
 void MatRotationSV_44_43(MATRIX *m, SVECTOR *a) __asm__("MatRotationSV_44");
 // VecAddTo as a void function (D88): declared returning its pointer, the call sets $v0, which
@@ -2399,7 +2399,7 @@ void func_80068B60(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
             VecCopyL43(&p, &m->m_pos);
             k = CollPosMove(m->m_bodyColl, &p);
             if (k >= 0) {
-                func_80096E28((u8 *)m->m_bodyColl->m_face + (k * 4 + 0x1C), &n, 0x1A);
+                VecFromAngle((u8 *)m->m_bodyColl->m_face + (k * 4 + 0x1C), &n, 0x1A);
             }
             if (k != -1) {
                 VEnt43 *e = &((VEnt43 *)m->m_vtable)[2];

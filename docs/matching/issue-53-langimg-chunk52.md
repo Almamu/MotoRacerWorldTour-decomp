@@ -49,7 +49,7 @@ globals.
 | `DisplayOnVSync`, `DisplayOnDrawSync` | match | the vsync and drawsync callbacks |
 | `DisplaySetCallbacks`, `DisplayClearCallbacks` | match | the callbacks installed and removed |
 | `DisplayBeginFrame` | matches | a check through the buffer |
-| `DisplaySelectScreen`, `func_800794B4`, `DisplayEndFrame` | match | a wrapper, a return of 1, a reset |
+| `DisplaySelectScreen`, `DisplayEntry7`, `DisplayEndFrame` | match | a wrapper, a return of 1, a reset |
 | `DisplayClear` | matches | the screen cleared (and the line at 510 moved to 511) |
 | `DisplayAllocPackets`, `DisplayFreePackets` | match | the buffer allocated and freed |
 | `DisplaySetVSyncHook` | matches | the user's callback set |

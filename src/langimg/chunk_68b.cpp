@@ -228,7 +228,7 @@ int *D_800C9290_def[8] __asm__("D_800C9290") = {D_800C8DD0, D_800C8E68, D_800C8F
 void func_8009A740(Menu68 *m, int a, Key68 *k);
 void func_8009A84C(Menu68 *m);
 void func_800A712C(void);
-void func_8009FE70(void);
+void GameSetup(void);
 void func_800A1B4C(void);
 void ModuleRunnerFrame(int *a, int i);
 extern int gModuleRunner;
@@ -253,7 +253,7 @@ void func_80099F2C(void) {
     func_800A712C();
     i = 0;
     GameInit();
-    func_8009FE70();
+    GameSetup();
     func_800A1B4C();
     gDisplay = DisplayTableGetDisplay(&gDisplayTable, 0);
     for (;;) {

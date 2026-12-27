@@ -107,7 +107,7 @@ int CModuleGameMenuStart(CModuleGameMenu *o, int a);
 int CModuleKeepStartI(CModuleGameMenu *o, int a) asm("CModuleKeepStart");
 void func_800405A0(CModuleGameMenu *o);
 void func_80040B04(CModuleGameMenu *o);
-int func_800955C4(int a, const char *name);
+int NameListFind(int a, const char *name);
 extern int D_800C54B8[]; // unsized, so its address is split as the original
 void func_800AFC0C(int a, CModuleGameMenu *o);
 unsigned int strlen(const char *s);
@@ -116,7 +116,7 @@ MenuEntry *func_8004009C(CModuleGameMenu *o, ScenePage *d, MenuEntry *e, const c
 void func_80040E18(CModuleGameMenu *o);
 extern int D_800D49EC;
 int CModuleGameMenuCreate(CModuleGameMenu *o);
-void *func_80078244(void *p);
+void *CameraInit(void *p);
 void *__builtin_new(unsigned int n);
 int CModuleGameMenuDraw(CModuleGameMenu *o);
 }
@@ -296,7 +296,7 @@ void func_800405A0(CModuleGameMenu *o) {
 
 int CModuleGameMenuCreate(CModuleGameMenu *o) {
     CModuleKeepCreate(o);
-    o->m_9C = func_80078244(__builtin_new(0x194));
+    o->m_9C = CameraInit(__builtin_new(0x194));
     return 1;
 }
 
@@ -369,8 +369,8 @@ int CModuleGameMenuInitScene(CModuleGameMenu *o, int *a) {
 void func_80040B04(CModuleGameMenu *o) {
     int v;
 
-    FontSetKerning((Font *)gVrmTable[17], (u16)func_800955C4((int)gKernTables, "CENTURGI"), 0x15E);
-    v = (u16)func_800955C4((int)gKernTables, "CENTURYG");
+    FontSetKerning((Font *)gVrmTable[17], (u16)NameListFind((int)gKernTables, "CENTURGI"), 0x15E);
+    v = (u16)NameListFind((int)gKernTables, "CENTURYG");
     FontSetKerning((Font *)gVrmTable[18], v, 1000);
     FontSetKerning((Font *)gVrmTable[19], v, 1000);
     gFontTable = KeyTableInit((KeyTable *)__builtin_new(0xC));
@@ -837,7 +837,7 @@ extern char D_800C4FE8[];
 extern char D_800C501C[];
 
 int sprintf(char *buf, const char *fmt, ...);
-int func_800A0078(char *d, char *s);
+int RecordNameSet(char *d, char *s);
 void SfxStopRace(void);
 void *memset(void *p, int c, unsigned int n);
 
@@ -1246,13 +1246,13 @@ void GameMenuFillTop5(CModuleGameMenu *o, Race *r, ScenePage *d) {
         if (id && *id != -1) {
             sprintf(buf, D_800C501C, i + 1);
             e = (MenuEntry *)CobjetListFind(d->m_objects, buf, -1);
-            func_800A0078(name, e->m_10->m_0C);
+            RecordNameSet(name, e->m_10->m_0C);
         }
         name += 12;
         id += 3;
     }
     e = (MenuEntry *)CobjetListFind(d->m_objects, "f_btname (1)", -1);
-    func_800A0078((char *)base + 0x44, e->m_10->m_0C);
+    RecordNameSet((char *)base + 0x44, e->m_10->m_0C);
 }
 
 // Each of the five places' lines: the bike's name, its place digit and its time. The kind's test picks between two identical calls: GCC cross-jumps them after reload and the test's sll/sra stay, as in the original.

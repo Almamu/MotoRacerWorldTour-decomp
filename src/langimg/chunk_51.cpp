@@ -46,15 +46,15 @@ void *__builtin_new(unsigned int n);
 void __builtin_delete(void *p);
 void func_80088FD4(void *p);
 void func_80088A08(void *p, int a, int b);
-void func_80078280(C51 *o);
-void func_80078458(C51 *o, Vector3 *at);
-void func_800783A8(C51 *o, int *src, int *t1, int *t2, int i);
+void CameraDefaults(C51 *o);
+void CameraLookAt(C51 *o, Vector3 *at);
+void CameraSetMotion(C51 *o, int *src, int *t1, int *t2, int i);
 
-C51 *func_80078244(C51 *o);
-int func_80078B78(void);
-int func_80078B90(void);
-int func_80078B98(void);
-int func_80078C6C(Display *o);
+C51 *CameraInit(C51 *o);
+int DisplayBaseEntry7(void);
+int DisplayBaseEntry9(void);
+int DisplayBaseEntry10(void);
+int DisplayBaseEntry11(Display *o);
 extern int D_800C8870;
 void *malloc(unsigned int n);
 
@@ -63,7 +63,7 @@ void func_80087A58(void *p, int a, int b, int c, int e, int f, int g, int h, int
 void func_80087A14(void *p, int a);
 void func_800879D4(void *p);
 
-void func_80078C78(Display *o, int a, int b, int c, int e, int f, int g, int h, int i, ...);
+void DisplayMakeScreens(Display *o, int a, int b, int c, int e, int f, int g, int h, int i, ...);
 Display *DisplayInit(void *p); // chunk_52's
 }
 
@@ -260,9 +260,9 @@ int SpriteDrawScaled(UiTexture *t, int align, int x, int y, int sx, int sy, int 
     return 1;
 }
 
-C51 *func_80078244(C51 *o) {
+C51 *CameraInit(C51 *o) {
     EaseInit(&o->m_160);
-    func_80078280(o);
+    CameraDefaults(o);
     o->m_154 = 3;
     return o;
 }
@@ -289,7 +289,7 @@ static inline void SetVec51(Vector3 *v, int x, int y, int z) {
 
 /* An object's defaults: its matrix the identity, its vectors cleared, its settings set and
  * its channel at 0x160 reset. */
-void func_80078280(C51 *o) {
+void CameraDefaults(C51 *o) {
     IdentMat51(&o->m_00);
     ZeroVec51(&o->m_F8);
     ZeroVec51(&o->m_E0);
@@ -315,7 +315,7 @@ void func_80078280(C51 *o) {
 }
 
 /* A motion set from a table entry (src) and two per-step tables at step i; its channel reset. */
-void func_800783A8(C51 *o, int *src, int *t1, int *t2, int i) {
+void CameraSetMotion(C51 *o, int *src, int *t1, int *t2, int i) {
     int e;
 
     o->m_17C = src[0];
@@ -339,7 +339,7 @@ void func_800783A8(C51 *o, int *src, int *t1, int *t2, int i) {
 
 /* The object's matrix turned to face a point: the direction from its position at 0xF8,
  * normalised, gives the turn about y (from x and z) and the tilt (y); the translation cleared. */
-void func_80078458(C51 *o, Vector3 *at) {
+void CameraLookAt(C51 *o, Vector3 *at) {
     Vector3 d;
     int l;
 
@@ -524,7 +524,7 @@ void DisplayBaseEndFrame(Display *o) {
     func_80088FD4(&o->m_screens);
 }
 
-int func_80078B78(void) {
+int DisplayBaseEntry7(void) {
     return 0;
 }
 
@@ -536,11 +536,11 @@ int DisplayBaseClear(void) {
     return 0;
 }
 
-int func_80078B90(void) {
+int DisplayBaseEntry9(void) {
     return 0;
 }
 
-int func_80078B98(void) {
+int DisplayBaseEntry10(void) {
     return 0;
 }
 
@@ -573,12 +573,12 @@ int DisplayBaseFreePackets(Display *o) {
     return 1;
 }
 
-int func_80078C6C(Display *o) {
+int DisplayBaseEntry11(Display *o) {
     o->m_04 = 0;
     return 1;
 }
 
-void func_80078C78(Display *o, int a, int b, int c, int e, int f, int g, int h, int i, ...) {
+void DisplayMakeScreens(Display *o, int a, int b, int c, int e, int f, int g, int h, int i, ...) {
     va_list ap;
 
     va_start(ap, i);
@@ -761,11 +761,11 @@ VtEntry gDisplayBaseVtable_def[15] __asm__("gDisplayBaseVtable") = {
     VT_FUNC(DisplayBaseClear),
     VT_FUNC(DisplayBaseBeginFrame),
     VT_FUNC(DisplayBaseEndFrame),
-    VT_FUNC(func_80078B78),
+    VT_FUNC(DisplayBaseEntry7),
     VT_FUNC(DisplayBaseFlip),
-    VT_FUNC(func_80078B90),
-    VT_FUNC(func_80078B98),
-    VT_FUNC(func_80078C6C),
+    VT_FUNC(DisplayBaseEntry9),
+    VT_FUNC(DisplayBaseEntry10),
+    VT_FUNC(DisplayBaseEntry11),
     VT_FUNC(DisplayBaseAllocPackets),
     VT_FUNC(DisplayBaseFreePackets),
     VT_FUNC(DisplayBaseSelectScreen),

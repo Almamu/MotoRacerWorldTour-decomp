@@ -60,7 +60,7 @@ glabel VlcDecode
     /* 95380 800A6B70 805A0B00 */   sll       $t3, $t3, 10
     /* 95384 800A6B74 82450200 */  srl        $t0, $v0, 22
     /* 95388 800A6B78 25400B01 */  or         $t0, $t0, $t3
-    /* 9538C 800A6B7C F69A020C */  jal        func_800A6BD8
+    /* 9538C 800A6B7C F69A020C */  jal        VlcDecodeEmit
     /* 95390 800A6B80 0A000934 */   ori       $t1, $zero, 0xA
     /* 95394 800A6B84 82450800 */  srl        $t0, $t0, 22
     /* 95398 800A6B88 FF010139 */  xori       $at, $t0, 0x1FF
@@ -69,7 +69,7 @@ glabel VlcDecode
     /* 953A4 800A6B94 EC002104 */  bgez       $at, .L800A6F48
     /* 953A8 800A6B98 25400B01 */   or        $t0, $t0, $t3
   .L800A6B9C:
-    /* 953AC 800A6B9C 0E000104 */  bgez       $zero, func_800A6BD8
+    /* 953AC 800A6B9C 0E000104 */  bgez       $zero, VlcDecodeEmit
     /* 953B0 800A6BA0 0C000934 */   ori       $t1, $zero, 0xC
   .L800A6BA4:
     /* 953B4 800A6BA4 23004104 */  bgez       $v0, .L800A6C34
@@ -83,7 +83,7 @@ glabel VlcDecode
     /* 953D4 800A6BC4 80400200 */   sll       $t0, $v0, 2
   .L800A6BC8:
     /* 953D8 800A6BC8 03000934 */  ori        $t1, $zero, 0x3
-    /* 953DC 800A6BCC 02002104 */  bgez       $at, func_800A6BD8
+    /* 953DC 800A6BCC 02002104 */  bgez       $at, VlcDecodeEmit
     /* 953E0 800A6BD0 01000834 */   ori       $t0, $zero, 0x1
     /* 953E4 800A6BD4 FF030834 */  ori        $t0, $zero, 0x3FF
 endlabel VlcDecode

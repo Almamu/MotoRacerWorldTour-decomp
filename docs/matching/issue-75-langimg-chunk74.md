@@ -18,7 +18,7 @@ small globals.
 
 `config/langimg/handwritten.txt` (new) lists the game's hand-written
 functions, which count as done: `VlcTableLoad` (a table into the scratchpad), `VlcDecode`,
-`func_800A6BD8` and `func_800A6D54` (a bitstream decoder in pieces that
+`VlcDecodeEmit` and `VlcDecodeTail` (a bitstream decoder in pieces that
 jump into each other), `MulDiv64` (a 64-bit multiply and divide),
 `SpadStackCall` (a call on a stack in the scratchpad). Each has
 instructions GCC doesn't emit (`neg`, `add`, `addi`) or handles `$sp` and
@@ -54,7 +54,7 @@ instructions GCC doesn't emit (`neg`, `add`, `addi`) or handles `$sp` and
 
 | Function | State | Notes |
 |---|---|---|
-| `func_800A54F0` | matches | empty |
+| `FrameEndHook` | matches | empty |
 | `SdfRelocate` | matches | words relocated by a base |
 | `SdfLoad` | matches | a module loaded and linked: its exports, relocations, imports by name, entry points |
 | `TimerInit`, `TimerDelete` | match | the timer object's constructor and deleting destructor |
@@ -79,7 +79,7 @@ instructions GCC doesn't emit (`neg`, `add`, `addi`) or handles `$sp` and
 | `MusicPlay`, `MusicStop`, `MusicEnded` | match | small wrappers around `CdMusicStop`, `CdMusicPlay` and `func_800151F0` |
 | `SpeedInUnits` | matches | a value scaled one of two ways by a flag |
 | `KeySeqFeed` | matches | cheat-code sequences (Group 5, wave 4j) |
-| `VlcTableLoad`, `VlcDecode`, `func_800A6BD8`, `func_800A6D54`, `MulDiv64`, `SpadStackCall` | hand-written | |
+| `VlcTableLoad`, `VlcDecode`, `VlcDecodeEmit`, `VlcDecodeTail`, `MulDiv64`, `SpadStackCall` | hand-written | |
 
 ## Second pass
 
@@ -156,7 +156,7 @@ so the loop pass keeps a pointer to each field as the original (13 off);
 ## Group 5q: the hand-written ones checked again
 
 - The six stay hand-written: `VlcTableLoad` steps with `addi` and
-  `neg`s a value; `VlcDecode`, `func_800A6BD8` and `func_800A6D54`
+  `neg`s a value; `VlcDecode`, `VlcDecodeEmit` and `VlcDecodeTail`
   make a 4-byte frame with `addi $sp` and keep thirteen values in
   registers including `$ra`; `MulDiv64` has `neg`, `add`, `addi` and
   a `j` to the next instruction; `SpadStackCall` saves `$ra` and `$sp` in

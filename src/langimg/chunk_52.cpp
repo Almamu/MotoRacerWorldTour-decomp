@@ -25,10 +25,10 @@ extern int D_800B8870[];
 extern VSyncHook gVSyncHook[]; // a callback each vsync
 extern int gVSyncHookArg[];    // and its argument
 void func_80088FD4(void *o);
-int func_800794B4(void);
-int func_80078B90(void);
-int func_80078B98(void);
-int func_80078C6C(Display *o);
+int DisplayEntry7(void);
+int DisplayBaseEntry9(void);
+int DisplayBaseEntry10(void);
+int DisplayBaseEntry11(Display *o);
 // The display read as an array (see gPacketNextArr)
 extern Display *gDisplayArr[] asm("gDisplay");
 // The same two read as arrays: GCC then builds each one's high half in a register of its own
@@ -219,7 +219,7 @@ void DisplaySelectScreen(Display *o, int i) {
     DisplayBaseSelectScreen(o, i);
 }
 
-int func_800794B4(void) {
+int DisplayEntry7(void) {
     return 1;
 }
 
@@ -430,11 +430,11 @@ const VtEntry gDisplayVtable_def[15] asm("gDisplayVtable") = {
     VT_FUNC(DisplayClear),
     VT_FUNC(DisplayBeginFrame),
     VT_FUNC(DisplayEndFrame),
-    VT_FUNC(func_800794B4),
+    VT_FUNC(DisplayEntry7),
     VT_FUNC(DisplayFlip),
-    VT_FUNC(func_80078B90),
-    VT_FUNC(func_80078B98),
-    VT_FUNC(func_80078C6C),
+    VT_FUNC(DisplayBaseEntry9),
+    VT_FUNC(DisplayBaseEntry10),
+    VT_FUNC(DisplayBaseEntry11),
     VT_FUNC(DisplayAllocPackets),
     VT_FUNC(DisplayFreePackets),
     VT_FUNC(DisplaySelectScreen),

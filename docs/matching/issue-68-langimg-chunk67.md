@@ -57,7 +57,7 @@ globals.
 | Function | State | Notes |
 |---|---|---|
 | `ScriptEval` | matches | a script's expression evaluated on a value stack |
-| `func_8009793C` | matches | empty |
+| `GameInitHook` | matches | empty |
 | `MathDiv64` | matches | a 64-bit by 32-bit division |
 | `MathShlDiv` | matches | `(a << s) / b` through it (group 5, wave 6) |
 | `MathSqrt` | matches | a square root (the GTE's leading zeros) |
