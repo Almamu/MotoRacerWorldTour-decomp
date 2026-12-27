@@ -103,14 +103,38 @@ static inline void VecCopyL(Vector3 *d, Vector3 *s) {
 }
 
 #ifdef NON_MATCHING
-/* A first draft (17 opcode runs out of place): the clamps and the wheels' branches
- * laid out otherwise, registers throughout. Group 2o (119 to 107 aligned):
- * the three clamps as `x < -X ? -X : x > X ? X : x` (the upper bound set
- * in the delay slot, the value copied in the jump's). Left: GCC keeps
- * m_14E from w's read ($s0) where the original reads it again after the
- * first spring's inner MULSHIFT, as it reads b->m_motor again in the
- * second; a MULSHIFT with a "memory" clobber there gives those reads but
- * renames the registers throughout (159). */
+/* Group D86 (107 to 42 aligned, 432 built as the original): each spring's
+ * inner MULSHIFT writes its result back into the product it shifts
+ * (MULSHIFT_TO15 below, p in and out). With one pseudo for an input and
+ * the early-clobber output, both have the same register and reload moves
+ * the output through a spill register and copies it back, the original's
+ * `or $s0` / `addu $v0, $s0, $zero`; that is also why it saves $s1 (a
+ * second spill register, for the shift). The plain `p = MULSHIFT(p, w,
+ * 13)` doesn't: r_ is a pseudo of its own, which local alloc keeps off the
+ * product's register. Each x as `x = ...; x >>= 5;` and the front force as
+ * `f = ...; f <<= 12;` (the shift into f's register, as the original's).
+ * Left: m, PRE's copy of it and the clamped t rotate between $t2, $t3 and
+ * $t5 (ours $t5, $t3, $t2), the first difference's registers, and the back
+ * spring's `f += ka` scheduled before the damping's loads. The draft
+ * before (D83/D85, 107 aligned) had the clamps as
+ * `x < -X ? -X : x > X ? X : x` (group 2o). */
+// MULSHIFT with its result written into d (the same instructions, the
+// same constraints): MULSHIFT_TO15(p, p, ...) gives the output its input's
+// pseudo
+#define MULSHIFT_TO15(d, a, b, s) \
+    ({ \
+        int t_; \
+        __asm__ volatile("mult\t%2, %3\n\t" \
+                         "ori %1, $0, 32\n\t" \
+                         "sub %1, %1, %4\n\t" \
+                         "mfhi %0\n\t" \
+                         "sllv %0, %0, %1\n\t" \
+                         "mflo %1\n\t" \
+                         "srlv %1, %1, %4\n\t" \
+                         "or %0, %0, %1" \
+                         : "=&r"(d), "=&r"(t_) \
+                         : "r"(a), "r"(b), "r"(s)); \
+    })
 /* The suspension's pitch: the two wheels' heights' difference (in the
  * motor's wheelbase, kept within +-0xC00) and the pitch asked for (by the
  * motor's kind, the bike's state and the race's) share the bike's weight
@@ -173,43 +197,40 @@ void MotoSuspensionPitch(CobjetMotoHumain *b) {
     f = -(g * (0x1000 - t) / 4096);
     f <<= 12;
     if (b->m_nextState->m_backDown) {
-        ka = m->m_E4;
-        kd = m->m_EC;
-        x = (m->m_A8 - b->m_nextState->m_backTravel) >> 5;
-        if (m->m_16C && !b->m_58) {
+        ka = b->m_motor->m_E4;
+        kd = b->m_motor->m_EC;
+        x = b->m_motor->m_A8 - b->m_nextState->m_backTravel;
+        x >>= 5;
+        if (b->m_motor->m_16C && !b->m_58) {
             int e = m->m_config.m_setups[m->m_setup].m_suspension;
 
             if (e == 1) {
                 ka += 1000;
-                do {
-                    kd += 100;
-                } while (0);
+                kd += 100;
             } else if (e == 2) {
                 ka += 2000;
                 kd += 200;
             }
         }
-        x = ka * x;
-        if (b->m_nextState->m_frontDown || f + x > 0) {
-            do {
-                f += x;
-            } while (0);
-            b->m_pitchDamping.vx += MULSHIFT(
-                MULSHIFT(-kd * (b->m_nextState->m_backTravel - b->m_state->m_backTravel), w, 13),
-                (int)m->m_14E, 29);
+        ka *= x;
+        if (b->m_nextState->m_frontDown || f + ka > 0) {
+            f += ka;
+            int p = -kd * (b->m_nextState->m_backTravel - b->m_state->m_backTravel);
+            MULSHIFT_TO15(p, p, w, 13);
+            b->m_pitchDamping.vx += MULSHIFT(p, (int)b->m_motor->m_14E, 29);
         } else {
             f = 0;
         }
     }
-    b->m_pitchTorque.vx += MULSHIFT(f, (int)b->m_motor->m_14E, 24);
-    do {
-        f = g * (t + 0x1000) / 4096 << 12;
-    } while (0);
+    m = b->m_motor;
+    b->m_pitchTorque.vx += MULSHIFT(f, (int)m->m_14E, 24);
+    f = g * (t + 0x1000) / 4096;
+    f <<= 12;
     if (b->m_nextState->m_frontDown) {
-        m = b->m_motor;
         ka = m->m_E0;
         kd = m->m_E8;
-        x = (m->m_A4 - b->m_nextState->m_frontTravel) >> 5;
+        x = m->m_A4 - b->m_nextState->m_frontTravel;
+        x >>= 5;
         if (m->m_16C && !b->m_58) {
             int e = m->m_config.m_setups[m->m_setup].m_suspension;
 
@@ -221,12 +242,12 @@ void MotoSuspensionPitch(CobjetMotoHumain *b) {
                 kd += 200;
             }
         }
-        x = -ka * x;
-        if (b->m_nextState->m_backDown || f + x < 0) {
-            f += x;
-            b->m_pitchDamping.vx += MULSHIFT(
-                MULSHIFT(kd * (b->m_nextState->m_frontTravel - b->m_state->m_frontTravel), w, 13),
-                (int)b->m_motor->m_14E, 29);
+        ka = -ka * x;
+        if (b->m_nextState->m_backDown || f + ka < 0) {
+            f += ka;
+            int p = kd * (b->m_nextState->m_frontTravel - b->m_state->m_frontTravel);
+            MULSHIFT_TO15(p, p, w, 13);
+            b->m_pitchDamping.vx += MULSHIFT(p, (int)b->m_motor->m_14E, 29);
         } else {
             f = 0;
         }
