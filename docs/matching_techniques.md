@@ -9941,10 +9941,11 @@ as done).
   chunk_46's bike sounds').
 - **Short literals and small variables in the chunk's `.data`.** With
   `-G8`, GCC puts a literal of 8 bytes or less (`"%d KMH"`) and an
-  initialized variable that small in `.sdata`, which the link discards
-  ("defined in discarded section `.sdata'"). The original has them in
-  `.data` among the rest, so the chunk takes `--sdata-as-data` in its
-  maspsx flags (docs/decomp.md, "Data"; chunk_14, chunk_19).
+  initialized variable that small in `.sdata`, the rest in `.data`. The
+  original has them in one section among the rest, so maspsx's
+  `--data-as-sdata` (every game object's, the Makefile's
+  `langimg_MASPSXFLAGS`) writes the file's `.data` as `.sdata`
+  (docs/decomp.md, "Data"; chunk_14, chunk_19).
 - **A table defined in the chunk but reached as small data.** Once a
   table is defined (chunk_56's `int D_800C8AC4[18] = {...}`), GCC knows
   it's 72 bytes, not small, and with split addresses builds its address

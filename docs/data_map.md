@@ -32,9 +32,10 @@ tools/data_own.py literals src/langimg/chunk_70.cpp D_800C94D0 ...   # symbols -
 tools/data_own.py segment chunk_70 800C94D0 800C9BF8   # the yaml segment and the flags
 ```
 
-`segment` writes the `[offset, .data, chunk]` entry into config/langimg.yaml
+`segment` writes the `[offset, .sdata, chunk]` entry into config/langimg.yaml
 (cutting the disassembled block around it, or growing the chunk's segment)
-and adds `-fwritable-strings` and `--sdata-as-data` to the chunk's flags.
+and adds `-fwritable-strings` to the chunk's flags (maspsx's
+`--data-as-sdata`, which puts its data in `.sdata`, is every game object's).
 `make` then re-runs splat and must print OK for both. When it doesn't, the
 link map's `chunk_X.o(.data)` size against the range says whether the data
 is too long or short; `tools/diff_func.py` shows a function the definitions
@@ -51,7 +52,7 @@ changed.
   order), with libgte's 16 KB table at 0x800BF3A0 (read by many game chunks).
 - **0x800C46F0 ($gp)-0x800C9F48**: the game's per-file data, in link order:
   each file's strings, small and large initialized globals and vtables in one
-  section (hence maspsx_plus's `--sdata-as-data`). The order follows the
+  section, `.sdata` (hence maspsx_plus's `--data-as-sdata`). The order follows the
   chunks broadly, but the original files don't follow the chunks:
   - chunk_00/00b interleave (the sound engine); 02a/02b/02d/03 interleave;
     chunk_09's vtable sits after chunk_14's data;
@@ -110,6 +111,12 @@ changed.
     `RndFaceIsFront` their own structs (casts at chunk_65's calls now);
   - shared small globals (gModels, gScreen, gKernTables, ...) sit in the file
     that defines them, not in their users';
+  - `D_800C8A70` and `D_800C8A74` (0x800C8A70-0x800C8A7C), which only
+    chunk_36 reads, with `lui` as a declaration of unknown size, sit between
+    chunk_55's and chunk_56's data, among words chunk_57 and chunk_58 read:
+    another file's, not chunk_36's (whose code comes before chunk_37's, and
+    its data would too). They're back in the disassembly; chunk_36
+    declares them;
   - 0x800C9D3C-0x800C9F38, after chunk_71's and chunk_72's data: words and
     tables used by chunks 05, 26, 27, 28, 29, 31, 34, 36, 37, 66 and 71/72,
     and two string tables nothing's code reads (the game modes'
@@ -125,7 +132,7 @@ changed.
   is per chunk (the chunk's `_CFLAGS` replace the target's anyway); a global
   flag would need those four excluded and chunk_71/72 split.
 - **Short literals and variables** (8 bytes or less) go to `.sdata` with
-  `-G8`; the original has them in `.data` in order: `--sdata-as-data`
+  `-G8`; the original has them among the rest in order: `--data-as-sdata`
   (literals keep `lui`/`addiu`; named variables stay `$gp`-eligible).
 - **Initialized globals** are emitted where they're defined, in order with the
   literals of the functions around them.
@@ -205,17 +212,11 @@ changed.
   a `.rodata` section) first.
 - The PsyQ libraries' data (0x800BCF5C-0x800C46F0) and `.bss`: not started.
 
-## The .data/.sdata boundary for a link with ld's default script
+## .data and .sdata
 
-langimg's `_gp` needs `.data` to end at 0x800BC700, everything from 0x800BC700
-to 0x800C9F48 in `.sdata` (and the `$gp`-reached `.bss` in `.sbss`):
-
-- `.data` side (0x800B8734-0x800BC700): the start of the globals: D_800B8734,
-  gRumblePatterns, gDrawBuffer .. gCdReading, gAcosTable, and most of
-  gTanTable (0x800BA884-0x800BC884; the boundary falls inside it).
-- `.sdata` side: the rest of the globals (gTanTable's tail, gGameStatePtr
-  0x800BC884 .. 0x800BCF5C), the PsyQ libraries' data (0x800BCF5C-0x800C46F0)
-  and all of the per-file data, so every chunk segment so far (all at
-  0x800C48E0 or later). For those the natural end state is the inverse of
-  today's `--sdata-as-data`: GCC's `.data` written as `.sdata` too (one
-  section per object either way, so only the section's name changes).
+As psylink grouped them, which the build follows (docs/decomp.md,
+"Linking"): `.data` from 0x800B8734 to 0x800C46F0 (the head, chunk_01b,
+globals.c and the PsyQ libraries' data), `.sdata` from 0x800C46F0 ($gp) to
+0x800C9F48 (all of the per-file data: the chunks' `.sdata` segments and
+the disassembled `sdata_<address>` blocks, segment type `sdata`), then
+`.bss`.

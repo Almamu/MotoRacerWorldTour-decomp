@@ -34,8 +34,8 @@ glabel __SN_ENTRY_POINT
     /* 95904 800A70F4 60CF24AC */  sw         $a0, %lo(D_800BCF60)($at)
     /* 95908 800A70F8 0D80013C */  lui        $at, %hi(D_800CC4C0)
     /* 9590C 800A70FC C0C43FAC */  sw         $ra, %lo(D_800CC4C0)($at)
-    /* 95910 800A7100 0C801C3C */  lui        $gp, %hi(_gp)
-    /* 95914 800A7104 F0469C27 */  addiu      $gp, $gp, %lo(_gp)
+    /* 95910 800A7100 0C801C3C */  lui        $gp, %hi(_gp - 0x7FF0)
+    /* 95914 800A7104 F0469C27 */  addiu      $gp, $gp, %lo(_gp - 0x7FF0)
     /* 95918 800A7108 21F0A003 */  addu       $fp, $sp, $zero
     /* 9591C 800A710C B0D4020C */  jal        func_800B52C0
     /* 95920 800A7110 04008420 */   addi      $a0, $a0, %lo(0x80000004) /* handwritten instruction */

@@ -231,25 +231,30 @@ one is then reached through `$gp`).
 Chunks are taking their data over, literals first. langimg's game code was
 built with `-fwritable-strings` (its strings are `.data`, and identical
 ones within a file aren't merged), so a chunk built with that flag emits
-its literals into its own `.data`, in source order, and a `.data`
-subsegment in `config/<target>.yaml` (`[offset, .data, chunk_27]`, between
+its literals into its own data, in source order, and an `.sdata`
+subsegment in `config/<target>.yaml` (`[offset, .sdata, chunk_27]`, between
 the disassembled blocks, which are named `sdata_<address>` after where
-they start) links them at the original's address. The chunk's `.data`
-then has to be exactly the original's bytes there, in order. The first was
-chunk_27's (`CModuleMenuStart`'s fourteen strings at 0x800C5994).
+they start, segment type `sdata`) links them at the original's address.
+The per-file data is the small data, `.sdata`, from 0x800C46F0 ($gp;
+"Linking"); what comes before it (globals.c, chunk_01b, the PsyQ
+libraries') is `.data`. The chunk's data then has to be exactly the
+original's bytes there, in order. The first was chunk_27's
+(`CModuleMenuStart`'s fourteen strings at 0x800C5994).
 
-- **Flags.** Such a chunk gets `-fwritable-strings` in its `_CFLAGS` and
-  `--sdata-as-data` in its `_MASPSXFLAGS`: with `-G8` GCC puts a literal
-  or a variable of 8 bytes or less in `.sdata`, but the original has each
-  file's data in one section, small and large in source order (chunk_14's
-  `"%d KMH"` among the longer strings). The maspsx option writes GCC's
-  `.sdata` as `.data`; a named variable from it stays small data for the
-  `$gp` test (subject to `--small-externs`), a literal doesn't (the
-  original reaches them with `lui`/`addiu`). Not every chunk: chunk_72c
+- **Flags.** Such a chunk gets `-fwritable-strings` in its `_CFLAGS`.
+  With `-G8` GCC puts a literal or a variable of 8 bytes or less in
+  `.sdata` and the rest in `.data`, but the original has each file's data
+  in one section, small and large in source order (chunk_14's `"%d KMH"`
+  among the longer strings): maspsx_plus.py's `--data-as-sdata`, which
+  every game object takes (the Makefile's `langimg_MASPSXFLAGS`; not
+  globals.c and chunk_01b), writes GCC's `.data` as `.sdata`. A named
+  small variable stays small data for the `$gp` test (subject to
+  `--small-externs`), a literal doesn't (the original reaches them with
+  `lui`/`addiu`). Not every chunk: chunk_72c
   and chunk_73 (the memory card) have their strings in `.rodata`, and so
   do the last functions of chunk_71 (`"\\MR3.DAT;1"`) and chunk_72, which
-  come from such a file: the flag moves those into `.data` too (`make`
-  fails, the chunk's `.data` comes out longer than its range).
+  come from such a file: the flag moves those into the data too (`make`
+  fails, the chunk's data comes out longer than its range).
 - **Initialized globals** are emitted where they're defined, between the
   literals of the functions around them, so a table goes before the first
   function after it in the data (chunk_56's `D_800C8AC4`).
@@ -621,10 +626,20 @@ INCLUDE_ASM dependencies come from `as`, and chunk_51's
      everything after it in `.sdata`. 0x800BC700 is inside `gTanTable`
      (0x800BA884 to 0x800BC884, `src/langimg/globals.c`), so the table
      would have to be cut in two, a sign the original wasn't laid out that way.
-   - Either way, the chunks whose data is in the small data (from 0x800C46F0:
-     chunk_00, chunk_01, chunk_02, chunk_04, ...) write it as `.sdata`
-     instead of `.data`. maspsx_plus.py's `--sdata-as-data` does the opposite
-     now. `.sbss`, if any, goes before `.bss`, which stays one object.
+   - The build takes the first: the Makefile's `langimg_MASPSXFLAGS` give
+     every game object maspsx_plus.py's `--gp-bias=0x7FF0` (`%gp_rel(sym +
+     0x7FF0)`; the addend is in the instruction, REL, so it must stay under
+     0x8000: every access is to a global symbol plus at most 8), the
+     startup (`asm/langimg/nonmatchings/lib_00/__SN_ENTRY_POINT.s`,
+     `extract:False` in `symbol_addrs.txt` so splat leaves it) loads `la
+     $gp, _gp - 0x7FF0`, and splat's script defines `_gp` as `D_800C46F0 +
+     0x7FF0`, where `ld`'s own will. `make sdk` links Sony's SNMAIN, which
+     loads `__psyq_sdata.start`, read back from the original (0x800C46F0).
+   - The per-file data is `.sdata`: maspsx_plus.py's `--data-as-sdata`
+     (`langimg_MASPSXFLAGS` too, but globals.c and chunk_01b), and splat's
+     `.sdata`/`sdata` segments from 0x800C46F0. `.bss` stays one object;
+     there's no `.sbss`: where psylink's ended isn't known, and nothing
+     depends on it.
 2. **One command-line order.** `ld` lays out each output section in
    command-line order, so the objects with more than one non-empty section
    have to be in the same order in each. Before chunk_01b's data moved to
@@ -635,10 +650,9 @@ INCLUDE_ASM dependencies come from `as`, and chunk_51's
    being 0x800D1F40). Now chunk_01b's `.data` comes before chunk_00's and
    chunk_01's, its `.text` after theirs. With the per-file data in
    `.sdata` that's `.data` against `.sdata`, so it's no longer a conflict.
-   One conflict is left: chunk_36's `.data` (`D_800C8A70`, `D_800C8A74`,
-   0x800C8A70) comes after chunk_37's (0x800C6AC8), but its `.text` comes
-   before. Either those words are another file's, or the two files' order
-   isn't the chunks' order.
+   The last one was chunk_36's `.data` (`D_800C8A70`, `D_800C8A74`,
+   0x800C8A70), after chunk_37's though its `.text` is before: those words
+   are another file's (docs/data_map.md), and back in the disassembly.
 3. **Then the switch:** `langimg_LOAD := 0x80011800`, `langimg_OBJECTS` in
    that order (`asm/langimg/text_table.o` first, the data-only objects
    where their data goes), linked as `sces.elf` is, `objcopy -O binary

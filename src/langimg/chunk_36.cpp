@@ -331,7 +331,3 @@ int func_80059BE8(CModuleMr3 *o) {
     }
     return o->m_race->m_1E08 != 3 && o->m_race->m_1E08 != 4;
 }
-
-/* This file's .data (0x800C8A70) */
-int D_800C8A70[1] = {-1};
-int D_800C8A74[2] = {22, 23};
