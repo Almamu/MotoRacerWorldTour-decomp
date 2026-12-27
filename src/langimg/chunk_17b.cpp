@@ -255,7 +255,7 @@ void CrashBodyStart(CrashBody *o, int unused, CollPos *ground, int touch, RaceEn
                 p->m_00 = 0;
             }
             p->m_ground.m_face = ground->m_face;
-            p->m_ground.m_04 = ground->m_04;
+            p->m_ground.m_04 = ground->m_lastFace;
             VecCopyL17(&p->m_ground.m_pos, &p->m_10);
         }
     }
@@ -350,7 +350,7 @@ void CrashBodyStart(CrashBody *o, int unused, CollPos *ground, int touch, RaceEn
                 VecCopyL17(&o->m_ground.m_pos, &t);
             }
             o->m_ground.m_face = ground->m_face;
-            o->m_ground.m_04 = ground->m_04;
+            o->m_ground.m_04 = ground->m_lastFace;
             o->m_114 = o->m_60;
             o->m_C2 = 0;
             o->m_C3 = 0;
