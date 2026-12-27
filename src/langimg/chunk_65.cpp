@@ -1757,7 +1757,7 @@ struct Root66 {
     char m_00[2];
 };
 void *memcpy(void *d, const void *s, unsigned int n);
-int func_800955C4(List66 *l, char *name);
+int NameListFind(List66 *l, char *name);
 
 extern s8 D_800C9D74;
 void *__builtin_new(unsigned int n);
@@ -1767,7 +1767,7 @@ void *malloc(unsigned int n);
     (((int (*)(void *, int, int))(o)->m_vt[i].m_func)((char *)(o) + (o)->m_vt[i].m_delta, a, b))
 
 extern short gTanTable[];
-void func_80096E28(short *a, Vector3 *v, int s);
+void VecFromAngle(short *a, Vector3 *v, int s);
 }
 
 extern "C" {
@@ -2013,7 +2013,7 @@ void WorldDraw(void) {
 }
 
 /* The index of the item with this name (any case), or -1. */
-int func_800955C4(List66 *l, char *name) {
+int NameListFind(List66 *l, char *name) {
     char buf[257];
     int r = -1;
     int i;
@@ -2194,7 +2194,7 @@ void ScreenRectMin(RECT *r) {
     }
 }
 
-int func_800958D8(Screen *o) {
+int ScreenPlaceNop(Screen *o) {
     return 1;
 }
 
@@ -2892,7 +2892,7 @@ int BitStreamReadVar(BitStream *b, int n, ...) {
 }
 
 /* A vector from an angle's sine and cosine, with s bits of fraction. */
-void func_80096E28(short *a, Vector3 *v, int s) {
+void VecFromAngle(short *a, Vector3 *v, int s) {
     int t = 0;
 
     if (*a >= 0) {

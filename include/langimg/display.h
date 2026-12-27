@@ -14,7 +14,9 @@
 // the frame begun (the packets' buffer set), 6 ended, 8 shown
 // (DisplayFlip), 12 and 13 the packets' buffer allocated and freed, 14 a
 // screen selected. 8 is the base's DisplayBaseFlip (it returns 0); 7 and 9
-// to 11 aren't known (7 returns 0 or 1, 9 and 10 return 0, 11 clears m_04).
+// to 11 aren't known (7 returns 0 or 1, 9 and 10 return 0, 11 clears m_04;
+// nothing calls them), so they're named by slot: DisplayBaseEntry7 (0),
+// DisplayEntry7 (1), DisplayBaseEntry9, 10 and 11.
 //
 // The display is made by a holder (DisplayHolder, of the kind to make, its
 // size and position), and the holder kept in gDisplayTable, a table of one

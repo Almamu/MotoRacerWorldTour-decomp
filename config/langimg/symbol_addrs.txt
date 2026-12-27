@@ -248,10 +248,15 @@ DisplayBaseSetup = 0x80078A90; // type:func
 DisplayBaseClose = 0x80078AD0; // type:func
 DisplayBaseBeginFrame = 0x80078B10; // type:func
 DisplayBaseEndFrame = 0x80078B58; // type:func
+DisplayBaseEntry7 = 0x80078B78; // type:func
 DisplayBaseFlip = 0x80078B80; // type:func
 DisplayBaseClear = 0x80078B88; // type:func
+DisplayBaseEntry9 = 0x80078B90; // type:func
+DisplayBaseEntry10 = 0x80078B98; // type:func
 DisplayBaseAllocPackets = 0x80078BA0; // type:func
 DisplayBaseFreePackets = 0x80078C28; // type:func
+DisplayBaseEntry11 = 0x80078C6C; // type:func
+DisplayMakeScreens = 0x80078C78; // type:func
 DisplaySetLayout = 0x80078CCC; // type:func
 DisplayBaseSelectScreen = 0x80078CEC; // type:func
 DisplayHolderInit = 0x80078DA8; // type:func
@@ -276,6 +281,7 @@ DisplaySetCallbacks = 0x800793C0; // type:func
 DisplayClearCallbacks = 0x80079400; // type:func
 DisplayBeginFrame = 0x80079438; // type:func
 DisplaySelectScreen = 0x80079494; // type:func
+DisplayEntry7 = 0x800794B4; // type:func
 DisplayEndFrame = 0x800794BC; // type:func
 DisplayClear = 0x800794E8; // type:func
 DisplayAllocPackets = 0x800795A0; // type:func
@@ -370,8 +376,10 @@ gTrackCamFrames = 0x800CBDD0;
 // division and square roots, matrices (rotations, inverses, products through
 // the GTE), quaternions, random numbers, and the vectors' operators (Vector3,
 // fixed point 4.12 where "Fix", sh bits of fraction where "Shift"). Plain names.
-// chunk_67's script evaluator first (include/langimg/script.h)
+// chunk_65's vector from an angle, then chunk_67's script evaluator (include/langimg/script.h)
+VecFromAngle = 0x80096E28; // type:func
 ScriptEval = 0x80097128; // type:func
+GameInitHook = 0x8009793C; // type:func
 MathDiv64 = 0x80097944; // type:func
 MathShlDiv = 0x80097A68; // type:func
 MathSqrt = 0x80097AC8; // type:func
@@ -444,6 +452,7 @@ SVecSubTo = 0x80099EF4; // type:func
 // MulDiv64, SpadStackCall (spadstack.h) and the VLC decoder PictureShow uses
 // (VlcTableLoad, gVlcTable, VlcDecode; picture.h).
 MemFill = 0x800A2304; // type:func
+FrameEndHook = 0x800A54F0; // type:func
 TimeSplit = 0x800A5CD0; // type:func
 printf = 0x800A5DA4; // type:func
 TimeToStr = 0x800A5DBC; // type:func
@@ -465,6 +474,8 @@ SpeedInUnits = 0x800A6850; // type:func
 KeySeqFeed = 0x800A68BC; // type:func
 VlcTableLoad = 0x800A6A4C; // type:func
 VlcDecode = 0x800A6A98; // type:func
+VlcDecodeEmit = 0x800A6BD8; // type:func
+VlcDecodeTail = 0x800A6D54; // type:func
 MulDiv64 = 0x800A6FA0; // type:func
 SpadStackCall = 0x800A7034; // type:func
 gCaseFold = 0x800BC93C;
@@ -915,12 +926,16 @@ CrashBodyMove = 0x80036964; // type:func
 // the menus edit), the tracks' records (the best five and one more), the
 // race's seats ranked by their points. Its fields' own D_ symbols are kept.
 // Plain names: no class is known.
+RecordNameInit = 0x800A006C; // type:func
+RecordNameSet = 0x800A0078; // type:func
 RecordInit = 0x800A00F0; // type:func
 RecordClear = 0x800A0124; // type:func
+RecordClearRacer = 0x800A013C; // type:func
 RecordTableInit = 0x800A0148; // type:func
 RecordTableClearBest = 0x800A01BC; // type:func
 RecordTableClearOne = 0x800A01FC; // type:func
 RecordTableClear = 0x800A021C; // type:func
+RecordTableClearRacers = 0x800A0248; // type:func
 RecordTableInsert = 0x800A029C; // type:func
 RecordTableSetOne = 0x800A0420; // type:func
 ChampProgressInit = 0x800A080C; // type:func
@@ -931,6 +946,7 @@ SoundSettingsApply = 0x800A0884; // type:func
 GameStateCurrentName = 0x800A09C0; // type:func
 GameSettingsDefaults = 0x800A0AE8; // type:func
 GameSettingsInit = 0x800A0C58; // type:func
+GameStateNop = 0x800A0CBC; // type:func
 GameStateReset = 0x800A0CC4; // type:func
 GameStateRaceDone = 0x800A0D48; // type:func
 GameStateChampChoose = 0x800A0DC4; // type:func
@@ -1098,6 +1114,7 @@ gScriptCondPlaySndName = 0x800C4E94;
 // its margins, its depth, its lens and its ordering tables
 ScreenDelete = 0x800893C8; // type:func
 LensSetup = 0x800893E8; // type:func
+NameListFind = 0x800955C4; // type:func
 ScreenInit = 0x80095684; // type:func
 ScreenGetRect = 0x8009574C; // type:func
 ScreenSetArea = 0x80095794; // type:func
@@ -1115,6 +1132,7 @@ ScreenSetMarginRight = 0x80095870; // type:func
 ScreenSetMarginTop = 0x80095880; // type:func
 ScreenSetMarginBottom = 0x80095890; // type:func
 ScreenRectMin = 0x800958A0; // type:func
+ScreenPlaceNop = 0x800958D8; // type:func
 ScreenPlaceDepth = 0x800958E0; // type:func
 ScreenPlace = 0x8009593C; // type:func
 ScreenUpdateLens = 0x80095F84; // type:func
@@ -1175,6 +1193,7 @@ CardTaskInit = 0x8009E01C; // type:func
 CardTaskData = 0x8009E0A0; // type:func
 CardTaskFree = 0x8009E0AC; // type:func
 CardTaskReset = 0x8009E0E8; // type:func
+CardTaskClearWidget = 0x8009E164; // type:func
 CardTaskShowButtons = 0x8009E1A0; // type:func
 CardTaskHideButtons = 0x8009E24C; // type:func
 CardTaskHideBox = 0x8009E2E0; // type:func
@@ -1213,6 +1232,7 @@ MenuWorldOpen = 0x8009FC00; // type:func
 MenuDragsterOpen = 0x8009FCD8; // type:func
 MenuTrialOpen = 0x8009FD60; // type:func
 MenuTrafficOpen = 0x8009FDE8; // type:func
+GameSetup = 0x8009FE70; // type:func
 gMenuBindings = 0x800C935C;
 gOptionBindings = 0x800C9360;
 gMenuHooks = 0x800C9750;
@@ -1740,8 +1760,13 @@ MatRotationSV_41 = 0x80064310; // type:func
 MatRotationSV_44 = 0x8006973C; // type:func
 PosFromVec_51 = 0x80077BC8; // type:func
 
-// chunk_51's camera matrices (include/langimg/camera.h): the view matrices from
+// chunk_51's camera (include/langimg/camera.h; 0x194 bytes, the screens'): made,
+// its defaults, its motion, turned to face a point, then the view matrices from
 // the camera's matrix, position and lens, and the two turned with it. Plain names
+CameraInit = 0x80078244; // type:func
+CameraDefaults = 0x80078280; // type:func
+CameraSetMotion = 0x800783A8; // type:func
+CameraLookAt = 0x80078458; // type:func
 CameraSetView = 0x8007857C; // type:func
 CameraSetLook = 0x800788D8; // type:func
 

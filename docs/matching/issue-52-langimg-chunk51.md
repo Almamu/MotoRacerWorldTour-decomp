@@ -37,16 +37,16 @@ small globals (`langimg.chunk_51_*`), as the chunks around it.
 
 The functions still asm are 46 to 160 instructions:
 `CanimVertexStart`, `CanimVertexApplyKey`, `CanimVertexKeepState`, `CanimVertexUpdate`,
-`SpriteDraw`, `SpriteDrawScaled`, `func_80078280`, `func_80078458`,
+`SpriteDraw`, `SpriteDrawScaled`, `CameraDefaults`, `CameraLookAt`,
 `CameraSetView`, `DisplayBaseSelectScreen` (the GTE's offsets), `DisplayInit`,
 `DisplaySetup`. Parked: `DisplayDefaults` (a reset: the constants'
-registers, 6 off) and `func_800783A8` (a motion set from a table: the
+registers, 6 off) and `CameraSetMotion` (a motion set from a table: the
 stack argument's load scheduled earlier, 26 off).
 
 ## Second pass
 
-- `func_80078458` (an object's matrix turned to face a point) matches.
-- `func_80078280` (an object's defaults, through chunk_48's matrix and vector inline functions) is parked at 6 off (two constant stores swapped by the scheduler), `CanimVertexKeepState` (a mesh's points placed) at 5 (the field pointers the loop walks).
+- `CameraLookAt` (an object's matrix turned to face a point) matches.
+- `CameraDefaults` (an object's defaults, through chunk_48's matrix and vector inline functions) is parked at 6 off (two constant stores swapped by the scheduler), `CanimVertexKeepState` (a mesh's points placed) at 5 (the field pointers the loop walks).
 
 ## Third pass
 
@@ -104,7 +104,7 @@ stack argument's load scheduled earlier, 26 off).
   combines `vy` into `vz`; the `out` pointer itself stays, used by the `vx`
   store. Store orders, an index in place of the pointer, and a 15-minute
   permuter run didn't change it.
-- **`func_80078280`** (an object's defaults) matches. Its two swapped
+- **`CameraDefaults`** (an object's defaults) matches. Its two swapped
   constant stores (0x32 at 0x184, 3 at 0x188) come out in the original's
   order with the stores of 0 at 0x140 and 0x144 between them: `o->m_184 =
   0x32; o->m_140 = 0; o->m_144 = 0; o->m_188 = 3;`. A script trying the
@@ -182,7 +182,7 @@ stack argument's load scheduled earlier, 26 off).
   pseudo's priority. The permuter found it, from the base made with the
   stand-in headers for `MULSHIFT`. `VecNegTo` stays declared `void`
   (6 off without it).
-- **`func_800783A8`** (a motion set from a table; parked at 26 off since
+- **`CameraSetMotion`** (a motion set from a table; parked at 26 off since
   the first wave) matches with the table's word at 9 read into a local
   before the fifth argument's store: `e = src[9]; o->m_154 = i; o->m_140 =
   e;`. Read after it, GCC loaded the stack argument `i` first. The

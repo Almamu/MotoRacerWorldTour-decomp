@@ -130,7 +130,7 @@ What made it match:
   (`Node26 *k = last;`): the original copies the call's result twice.
   `ModuleRunnerLast` returns the last node; it was declared returning a
   `Named26 *`, so an `__asm__` alias returns `Node26 *`.
-- **`func_800A54F0(0)` inside the `if` of the screen's object**: the
+- **`FrameEndHook(0)` inside the `if` of the screen's object**: the
   branch that skips it goes past the call.
 - **`VCALL`, not `VCALLV`**, for the calls whose result is unused: the
   vtable then goes through `$v1` and the function through `$v0`, as the

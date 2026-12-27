@@ -1101,7 +1101,7 @@ size's load), the movie loop's CD position copy (`minute`, `second`,
 globals), a script that tries every order is quicker than guessing:
 `func_80011E44`'s four last stores matched in 4 of their 24 orders.
 Stores of 0 count too: they take no register, but where they sit decides
-which constant store the scheduler puts first. chunk_51's `func_80078280`
+which constant store the scheduler puts first. chunk_51's `CameraDefaults`
 (parked "whatever the statements' order" of its two swapped constants)
 matched with its two zero stores moved between the first and second
 constant store, found by trying the constants' 120 orders with the zeros
@@ -1184,7 +1184,7 @@ the top block took the original's place.
   o->m_150 = x;` gave that; in the stores' order the load came after the
   first store.
 - **A stack argument's load placed by a field read first.** chunk_51's
-  `func_800783A8` copies a table's words into an object and stores its
+  `CameraSetMotion` copies a table's words into an object and stores its
   fifth (stack) argument between two of them; the original loads the
   argument where it's stored, GCC earlier. The word after it read into a
   local before the argument's store (`e = src[9]; o->m_154 = i; o->m_140
@@ -8938,7 +8938,7 @@ two (or two merged into one).
   then its own `la` (or `lui`/`lw` for a read), which CSE and loop
   optimisation leave alone. chunk_58's `func_80085258` (2 off to 0),
   chunk_72's `func_800A1B54` (32 to 0: the sounds' data pointer read with
-  its own `lui` in the loop), chunk_71's `func_8009FE70` (21 to 12) and
+  its own `lui` in the loop), chunk_71's `GameSetup` (21 to 12) and
   chunk_57's `func_80084B1C` (142 to 99, the frame back to 0x28). Moving the
   calls into inline helpers doesn't help for a global's address: it is a
   constant to CSE, whatever the call's origin (#289's finding is about
@@ -9056,7 +9056,7 @@ two (or two merged into one).
   later call's stack argument into a register other than `$v0` while `$v0`
   still holds an earlier call's result, the result's store comes after the
   other statements: `int t = f(...); D_a = 0; D_b = -1; D_c = t;` (chunk_71's
-  `func_8009FE70`, 12 off before).
+  `GameSetup`, 12 off before).
 - **A bit test as an empty `if`.** When the original tests a flag with
   `andi`, then `bnez` past the work, and GCC gives `xori`/`andi`/`beqz`
   for `if (!((f >> 1) & 1)) {...}`, write the test the other way with an

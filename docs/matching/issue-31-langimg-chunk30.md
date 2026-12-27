@@ -235,7 +235,7 @@ worse: 394 aligned with both blocks, 266 with only the second.
 
 The frame first. The original's 0x130 bytes, read from the calls'
 addresses: `r` at 0x10, the turned matrix `t` then `bp` at 0x30, `op`
-0x40, a vector at 0x50 (the one passed to `func_80078458`), `out` 0x60,
+0x40, a vector at 0x50 (the one passed to `CameraLookAt`), `out` 0x60,
 `o1` 0x80 (with `Turn2_30`'s matrices and angles above it), then `a` at
 0x80 and `x` at 0x90 (so `o1`'s slot is free again), `w`, `d`, `e` at
 0xA0-0xC0, and in the last block `t2` at 0xA0 (`w`'s slot), `c`, `up`,

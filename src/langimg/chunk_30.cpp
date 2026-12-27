@@ -110,7 +110,7 @@ void func_8004E99C(CModuleMr3 *o, int i);
 void CockpitPlaceCamera(void *v, RaceEntry *b, Cam30 *c);
 // chunk_31's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
 void MatRotationSV_31_30(MATRIX *m, short *a) asm("MatRotationSV_31");
-void func_80078458(Cam30 *c, Vector3 *at);
+void CameraLookAt(Cam30 *c, Vector3 *at);
 
 void func_8004D560(CModuleMr3 *o, int i);
 void func_8004EE10(CModuleMr3 *o, int i);
@@ -204,7 +204,7 @@ void *TrackCamNearest(int a, CModuleMr3 *g, Vector3 *v, int n);
 void TrackCamUpdate(void *c, Ply29 *p, Body29 *m, RaceEntry *b, Vector3 *v, CModuleMr3 *g);
 int func_8004CB5C(CModuleMr3 *g, int i);
 void func_8004F0C4(CModuleMr3 *g, int i);
-void func_80078280(Ply29 *p);
+void CameraDefaults(Ply29 *p);
 void func_8004C4E4(CModuleMr3 *g, int i, int c);
 void func_8004C764(CModuleMr3 *g, int i);
 void func_8004C38C(CModuleMr3 *g);
@@ -212,7 +212,7 @@ void func_8004C7EC(CModuleMr3 *g);
 void func_8004C430(CModuleMr3 *g, int i);
 void func_8004CD5C(CModuleMr3 *g, int i);
 void func_8004CEFC(CModuleMr3 *g, int i);
-void func_80078458_29(Ply29 *p, Vector3 *at) asm("func_80078458");
+void func_80078458_29(Ply29 *p, Vector3 *at) asm("CameraLookAt");
 extern int D_800CB2F0;
 void func_8004FE38_29(void *a, Ply29 *p, int c) asm("func_8004FE38");
 // A scale's four weights for each of its kinds, and its sizes
@@ -406,7 +406,7 @@ void func_8004C4E4(CModuleMr3 *g, int i, int c) {
 void func_8004C764(CModuleMr3 *g, int i) {
     Ply29 *p = (Ply29 *)g->m_43C[i];
 
-    func_80078280(p);
+    CameraDefaults(p);
     func_8004C420((Tab29 *)g, i, D_800CB2F8[p->m_154]);
     func_8004C3FC((Tab29 *)g, i, *(int *)((u8 *)g->m_race->m_10 + 0x55C), 0, 0);
 }
@@ -1507,7 +1507,7 @@ void func_8004D734(CModuleMr3 *const o, int i) {
                         VecAdd(p104, p128);
                     }
                 }
-                func_80078458(c, &at);
+                CameraLookAt(c, &at);
             }
         }
         c->m_148.vz = -o->m_3F8[i];
@@ -1632,7 +1632,7 @@ void func_8004E99C(CModuleMr3 *const o, int i) {
                 VecAddTo(&c, &p->m_11C, &up);
                 VecCopyL30(&l, &c);
                 VecCopyL30(&p->m_11C, &l);
-                func_80078458(p, &l);
+                CameraLookAt(p, &l);
             }
         }
         p->m_140 = o->m_400[i];
@@ -2069,7 +2069,7 @@ int D_800C6710 = 0;
 extern int gGameTrack;
 int CollPosMove(Wk31 *w, Vector3 *v);
 int CollFaceHeight(char *g, Vector3 *v, int a);
-void func_80096E28(void *e, Vector3 *out, int shift);
+void VecFromAngle(void *e, Vector3 *out, int shift);
 // VecSubTo (a - b) as this function saw it: returning nothing
 void VecSubTo31(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
 }
@@ -2130,7 +2130,7 @@ int func_8004F908(void *o, Vector3 *v, Wk31 *c, Vector3 *n) {
         k = CollPosMove(&w[i], &pos[i].v);
         hit[i] = k >= 0;
         if (k >= 0) {
-            func_80096E28(w[i].m_00 + (k * 4 + 0x1C), &w[i].m_14, 12);
+            VecFromAngle(w[i].m_00 + (k * 4 + 0x1C), &w[i].m_14, 12);
         }
     }
     if (one) {

@@ -12,7 +12,7 @@ object of settings with a "placed" flag; planes stored as a normal and a
 ## The settings
 
 GCC 2.91.66 (`BitStreamAtEnd`'s registers came out right only with it),
-`-G8`, split addresses (`func_80096E28` builds the sine table's address
+`-G8`, split addresses (`VecFromAngle` builds the sine table's address
 with `lui`/`addiu`), divisions without checks, five small globals
 (`langimg.chunk_66_*`).
 
@@ -36,7 +36,7 @@ with `lui`/`addiu`), divisions without checks, five small globals
 | `RndFaceIsFront`, `WorldDraw` | match | a face's light test; the models drawn through chunk_65 (group 5, wave 2) |
 | `ScreenPlace` | matches | the layout against the neighbours (group D4) |
 | `WorldSetAnchor` | matches | a track point into the camera's frame (Group 5, wave 6) |
-| `func_800955C4` to `ScreenPlaceDepth` | match | a lookup by name, the constructor, setters, the placement |
+| `NameListFind` to `ScreenPlaceDepth` | match | a lookup by name, the constructor, setters, the placement |
 | `ScreenUpdateLens` | matches | a view's projection set (third pass) |
 | `ScreenAllocOt` | matches | the sub-object made and called (group 5, wave 3) |
 | `ScreenFreeOt` to `VrmFindChunk` | match | a virtual call, a rate, a lookup by id |
@@ -68,9 +68,9 @@ with `lui`/`addiu`), divisions without checks, five small globals
   `ScreenGetRect` reads the rectangle's `int`s with `lhu`; the fields are
   `int`s (the constructor stores whole words to them), GCC narrows the
   load.
-- **A callee's return.** `func_800955C4`'s registers after
+- **A callee's return.** `NameListFind`'s registers after
   `strupr` (a string upcased) needed it to return `char *`.
-- **The test that controls the loop.** `func_800955C4` loops while the
+- **The test that controls the loop.** `NameListFind` loops while the
   result is -1, the count an inner `break`: `for (i = 0; r == -1 && i <
   n; i++)`.
 

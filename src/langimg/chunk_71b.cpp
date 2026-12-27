@@ -334,7 +334,7 @@ GameSettings *GameSettingsInit(GameSettings *t) {
     return t;
 }
 
-int func_800A0CBC(GameState *c) {
+int GameStateNop(GameState *c) {
     return 1;
 }
 

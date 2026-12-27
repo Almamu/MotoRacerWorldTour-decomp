@@ -101,7 +101,7 @@ Cob27 *
 CobjetInterfaceInit27(void *p) asm("__15CobjetInterface"); // cobjet.h's, on this chunk's type
 int sprintf(char *b, const char *fmt, ...);
 void SfxLoadMenu(void);
-void *func_80078244(void *p);
+void *CameraInit(void *p);
 void func_800A1B54(void);
 void WorkBufInit(void *b);
 void WorkBufAlloc(void *b, int n);
@@ -139,7 +139,7 @@ int D_800C57F8_def[3] __asm__("D_800C57F8") = {60000, 60000, 60000};
 extern "C" {
 extern u8 D_800C5CD8[];
 void CModuleMenuSetupScene(CModuleMenu *o);
-int func_800955C4(int a, const char *name);
+int NameListFind(int a, const char *name);
 void *__builtin_new(unsigned int n);
 extern s8 D_800C9D3D;
 extern int D_800D5FD0, D_800D48A8, D_800D5F3C, D_800D5EF8, D_800D5F0C, gGameRaceFlags;
@@ -182,9 +182,9 @@ void CModuleMenuLoad(CModuleMenu *o, int f) {
         Scene *st;
 
         CModuleMenuSetupScene(o);
-        FontSetKerning((Font *)gVrmTable[48], (u16)func_800955C4((int)gKernTables, "CENTURGI"),
+        FontSetKerning((Font *)gVrmTable[48], (u16)NameListFind((int)gKernTables, "CENTURGI"),
                        0x15E);
-        v = (u16)func_800955C4((int)gKernTables, "CENTURYG");
+        v = (u16)NameListFind((int)gKernTables, "CENTURYG");
         FontSetKerning((Font *)gVrmTable[47], v, 1000);
         FontSetKerning((Font *)gVrmTable[49], v, 1000);
         gFontTable = KeyTableInit((KeyTable *)__builtin_new(0xC));
@@ -448,7 +448,7 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
     DEL27(c5);
     CModuleMenuLoad(o, 1);
     SfxLoadMenu();
-    o->m_A0 = func_80078244(__builtin_new(0x194));
+    o->m_A0 = CameraInit(__builtin_new(0x194));
     void *out[15] = {&o->m_A4,    &o->m_78,    &o->m_70,    &o->m_7C,    &o->m_80,
                      &o->m_B0,    &o->m_AC,    &D_800C9C08, &D_800C9C0C, &D_800C9BF8,
                      &D_800C9C18, &D_800C8DCC, &D_800C92C4, &o->m_9C,    &gVrmTableHashes};

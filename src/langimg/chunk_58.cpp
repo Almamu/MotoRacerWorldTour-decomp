@@ -1115,7 +1115,7 @@ int func_80088D04(ScreenList *g, int all, int skip1, int skip2) {
 
                 for (i = 0; i < n; i++, p++) {
                     if ((*p)->m_48) {
-                        r2 &= ScreenPlaceDepth(*p) && func_800958D8(*p);
+                        r2 &= ScreenPlaceDepth(*p) && ScreenPlaceNop(*p);
                         n = g->m_n;
                     }
                 }

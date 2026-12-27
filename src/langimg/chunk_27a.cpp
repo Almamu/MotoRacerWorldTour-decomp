@@ -178,7 +178,7 @@ static inline int func_80048CFC_is8(void) {
 void func_80048CFC(CModuleMr3 *o) {
     if (D_800D5F6C == 0) {
         if (o->m_race->m_1E3C) {
-            func_800A0248((RecordTable *)o->m_race->m_1E3C);
+            RecordTableClearRacers((RecordTable *)o->m_race->m_1E3C);
         }
         if (func_80048CFC_is8() && D_800D5FC8 == -1) {
             func_80050850(o->m_race, 0);

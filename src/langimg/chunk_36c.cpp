@@ -358,7 +358,7 @@ extern int gParticles[];
 extern void *gSkidMarks;
 
 void func_8004FE88(Race *r);
-void func_800A0248_36(List36 *l) asm("func_800A0248");
+void func_800A0248_36(List36 *l) asm("RecordTableClearRacers");
 void func_80048CF4(CModuleMr3 *o, char *name, int *v, int a);
 int func_800B6318(void);
 void MusicPlay(int a, int b);

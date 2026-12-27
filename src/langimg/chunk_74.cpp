@@ -22,12 +22,12 @@
 
 extern "C" {
 
-void func_800A54F0(void);
+void FrameEndHook(void);
 int bcmp(const void *a, const void *b, int n);
 void *func_800B5730(void *p, int size);
 }
 
-void func_800A54F0(void) {
+void FrameEndHook(void) {
 }
 
 /* Relocates: each offset's word gets the base added. */

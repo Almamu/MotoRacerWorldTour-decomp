@@ -29,13 +29,13 @@ struct Line72 {
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 void DrawPrim(void *p);
 void *__builtin_new(unsigned int n);
-void func_8009793C(void);
+void GameInitHook(void);
 void func_800AEBF0(int a, int b);
 void func_800AFB8C(int a);
 void func_800B0258(int a);
 void ModuleRunnerTick(char *s, int a);
 // It ends with func_80087A58's call, whose result it leaves in $v0
-int func_80078C78(Display *o, int a, int b, int c, int e, int f, int g, int h, int i, ...);
+int DisplayMakeScreens(Display *o, int a, int b, int c, int e, int f, int g, int h, int i, ...);
 extern s8 D_800C9D3C;
 extern char gModuleRunner[];
 }
@@ -130,7 +130,7 @@ int GameInit(void) {
     DisplayHolder *g;
     int on = 1;
 
-    func_8009793C();
+    GameInitHook();
     GameStateReset((GameState *)&gGameStateSmall);
     ResetCallback();
     InitGeom();
@@ -143,9 +143,9 @@ int GameInit(void) {
     ModuleRunnerTick(gModuleRunner, 1);
     g = DisplayHolderInit((DisplayHolder *)__builtin_new(0x20), -1, -1, 0x200, 0x100, 6);
     DisplayTableAdd(&gDisplayTable, g);
-    func_80078C78(g->m_display, 0xE, 2, 8, 4, g->m_display->m_0C, g->m_display->m_10, on, 0x44, 2,
-                  0, 2, 0, 7, on, 2, on, 2, on, 2, on, 2, on, 2, on, 2, on, 7, on, 2, 0, 2, 0, 2, 0,
-                  2, 0, 2, 0, 2, 0, 2, 0, 7, on, 2, 0, 2, 0, 2, 0, 0x800, 0xC0);
+    DisplayMakeScreens(g->m_display, 0xE, 2, 8, 4, g->m_display->m_0C, g->m_display->m_10, on, 0x44,
+                       2, 0, 2, 0, 7, on, 2, on, 2, on, 2, on, 2, on, 2, on, 2, on, 7, on, 2, 0, 2,
+                       0, 2, 0, 2, 0, 2, 0, 2, 0, 2, 0, 7, on, 2, 0, 2, 0, 2, 0, 0x800, 0xC0);
     gDisplay = g->m_display;
     SetGeomScreen(0x100);
     OpenMainArchive();

@@ -54,7 +54,7 @@ return 0 or 1, or nothing.
   original does; written as a call to `__builtin_vec_new`, the call came
   first.
 - **A `u16` result is the caller's cast.** `func_80040B04` masks
-  `func_800955C4`'s result with `andi 0xFFFF`: declared to return a `u16`
+  `NameListFind`'s result with `andi 0xFFFF`: declared to return a `u16`
   GCC trusts it's already masked, so the function returns an `int` and the
   caller casts.
 - **A result set after a call.** `CModuleGameMenuDisplayOff` keeps its result in a

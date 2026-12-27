@@ -131,7 +131,7 @@ struct GameMenuKeys {
 // 23-25)
 struct CModuleGameMenu : CModuleKeep {
     u8 m_84[0x18];
-    void *m_9C; // func_80078244's (0x194 bytes)
+    void *m_9C; // CameraInit's (0x194 bytes)
     Scene *m_A0;
     int m_A4;
     GameMenuKeys m_keys; // 0xA8
@@ -158,7 +158,7 @@ struct CModuleGameMenu : CModuleKeep {
 struct CModuleMenu : CModuleKeep {
     u8 m_84[0x18];
     u8 m_9C[4]; // a word its script sets
-    void *m_A0; // func_80078244's (0x194 bytes): the screen's camera
+    void *m_A0; // CameraInit's (0x194 bytes): the screen's camera
     Scene *m_A4;
     void *m_A8; // its script's data (func_800A5530's)
     int m_AC;

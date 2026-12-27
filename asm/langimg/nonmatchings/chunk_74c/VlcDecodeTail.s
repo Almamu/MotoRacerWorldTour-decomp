@@ -1,7 +1,7 @@
 /* Handwritten function */
-nonmatching func_800A6D54, 0x24C
+nonmatching VlcDecodeTail, 0x24C
 
-glabel func_800A6D54
+glabel VlcDecodeTail
     /* 95564 800A6D54 0E000005 */  bltz       $t0, .L800A6D90
     /* 95568 800A6D58 40080800 */   sll       $at, $t0, 1
     /* 9556C 800A6D5C 07002104 */  bgez       $at, .L800A6D7C
@@ -48,7 +48,7 @@ glabel func_800A6D54
   .L800A6DF0:
     /* 95600 800A6DF0 80401900 */  sll        $t0, $t9, 2
     /* 95604 800A6DF4 FF030831 */  andi       $t0, $t0, 0x3FF
-    /* 95608 800A6DF8 F69A0208 */  j          func_800A6BD8
+    /* 95608 800A6DF8 F69A0208 */  j          VlcDecodeEmit
     /* 9560C 800A6DFC 25400B01 */   or        $t0, $t0, $t3
   .L800A6E00:
     /* 95610 800A6E00 00F08248 */  mtc2       $v0, $30 /* handwritten instruction */
@@ -78,7 +78,7 @@ glabel func_800A6D54
   .L800A6E58:
     /* 95668 800A6E58 80400F00 */  sll        $t0, $t7, 2
     /* 9566C 800A6E5C FF030831 */  andi       $t0, $t0, 0x3FF
-    /* 95670 800A6E60 F69A020C */  jal        func_800A6BD8
+    /* 95670 800A6E60 F69A020C */  jal        VlcDecodeEmit
     /* 95674 800A6E64 25400B01 */   or        $t0, $t0, $t3
     /* 95678 800A6E68 00F08848 */  mtc2       $t0, $30 /* handwritten instruction */
     /* 9567C 800A6E6C 09000005 */  bltz       $t0, .L800A6E94
@@ -108,15 +108,15 @@ glabel func_800A6D54
   .L800A6EC4:
     /* 956D4 800A6EC4 80401800 */  sll        $t0, $t8, 2
     /* 956D8 800A6EC8 FF030831 */  andi       $t0, $t0, 0x3FF
-    /* 956DC 800A6ECC F69A020C */  jal        func_800A6BD8
+    /* 956DC 800A6ECC F69A020C */  jal        VlcDecodeEmit
     /* 956E0 800A6ED0 25400B01 */   or        $t0, $t0, $t3
-    /* 956E4 800A6ED4 559B020C */  jal        func_800A6D54
+    /* 956E4 800A6ED4 559B020C */  jal        VlcDecodeTail
     /* 956E8 800A6ED8 00000000 */   nop
-    /* 956EC 800A6EDC 559B020C */  jal        func_800A6D54
+    /* 956EC 800A6EDC 559B020C */  jal        VlcDecodeTail
     /* 956F0 800A6EE0 00000000 */   nop
-    /* 956F4 800A6EE4 559B020C */  jal        func_800A6D54
+    /* 956F4 800A6EE4 559B020C */  jal        VlcDecodeTail
     /* 956F8 800A6EE8 00000000 */   nop
-    /* 956FC 800A6EEC 559B020C */  jal        func_800A6D54
+    /* 956FC 800A6EEC 559B020C */  jal        VlcDecodeTail
     /* 95700 800A6EF0 00000000 */   nop
     /* 95704 800A6EF4 2308AC00 */  subu       $at, $a1, $t4
     /* 95708 800A6EF8 15002104 */  bgez       $at, .L800A6F50
@@ -168,4 +168,4 @@ glabel func_800A6D54
     /* 957A4 800A6F94 3000C1AD */  sw         $at, 0x30($t6)
     /* 957A8 800A6F98 0800E003 */  jr         $ra
     /* 957AC 800A6F9C 01000234 */   ori       $v0, $zero, 0x1
-endlabel func_800A6D54
+endlabel VlcDecodeTail

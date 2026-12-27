@@ -156,7 +156,7 @@ macro.
   delay slot, so reorg takes the `1` kept in `$s0` from after the call, and
   `ResetCallback`'s slot stays a `nop`. As the struct, GCC split the address
   and put its `addiu` in the slot. The last difference was `$v1` for
-  `g->m_04` after `func_80078C78`'s call: declared returning `int` (it ends
+  `g->m_04` after `DisplayMakeScreens`'s call: declared returning `int` (it ends
   with `func_80087A58`'s call, whose result it leaves in `$v0`), it matched.
 - `func_800A1110` (the file to start at) is still parked: the original copies
   the clamp's upper bound (`*D_800C9EEC - 1`, in `$v1`) to the result's

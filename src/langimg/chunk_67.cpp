@@ -42,7 +42,7 @@ extern int D_800C8D98; // a table
 extern SinCos67 gSinCosTable[];
 extern u16 gAcosTable[]; // an arc cosine table
 int ratan2(long y, long x);
-void func_8009793C(void);
+void GameInitHook(void);
 // Codegen: MatLookAt and MatLookAlong match only with these declared void
 // (their results unused; vecmath.h has them returning d)
 void VecCrossV(Vector3 *d, Vector3 *a, Vector3 *b) asm("VecCross");
@@ -237,7 +237,7 @@ unset:
     return 0;
 }
 
-void func_8009793C(void) {
+void GameInitHook(void) {
 }
 
 /* A 64-bit value (lo, hi) divided by a 32-bit one, 16 bits at a time: the

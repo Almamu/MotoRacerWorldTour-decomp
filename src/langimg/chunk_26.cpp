@@ -402,7 +402,7 @@ int func_800AFD38(void *a, CModule *o);
 int func_800B0064(void);
 void func_800AFC0C(void *a, CModule *o);
 void SfxUpdate(void);
-void func_800A54F0(int a);
+void FrameEndHook(int a);
 }
 
 /* A frame of the named objects: those of the list whose time is up taken out; for every object
@@ -553,7 +553,7 @@ int ModuleRunnerFrame(ModuleRunner *o) {
                 v->m_20 = 0;
                 VCALLD(v, 8);
             }
-            func_800A54F0(0);
+            FrameEndHook(0);
         }
     }
     o->m_29C++;

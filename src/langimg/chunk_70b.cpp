@@ -16,7 +16,7 @@
 
 /* The memory card's pages and their task, after the static initializer that ends the menus' file
  * (chunk_69): the old chunk_70's tail (docs/matching/issue-71-langimg-chunk70.md), then the
- * old chunk_71's head, to func_800A0248. One file with chunk_71 (docs/source_files.md): each
+ * old chunk_71's head, to RecordTableClearRacers. One file with chunk_71 (docs/source_files.md): each
  * card page's step is followed by its handlers, and the save page's run across the old 8 KB
  * cut (CardSaveUpdate, then MenuSaveOpen). The old chunk_71's functions are the file's end, to
  * DbLoad: one object, built with the game's flags. */
@@ -96,7 +96,7 @@ void MenuLoadClose(Scene *m);
 void MenuLoadHandle(Scene *m);
 void MenuLoadDraw(Scene *m);
 void MenuLectureHandle(Scene *m);
-void func_8009E164(CardTask *o);
+void CardTaskClearWidget(CardTask *o);
 void CardTaskShowButtons(CardTask *o);
 void CardTaskHideButtons(CardTask *o);
 void CardTaskHideBox(CardTask *o);
@@ -390,12 +390,12 @@ void CardTaskReset(CardTask *o) {
     o->m_state = 1;
     CardRequestCheck(0);
     CardTaskHideButtons(o);
-    func_8009E164(o);
+    CardTaskClearWidget(o);
     CardTaskShowBox(o);
     o->m_message->m_model = o->m_texts[0].m_text;
 }
 
-void func_8009E164(CardTask *o) {
+void CardTaskClearWidget(CardTask *o) {
     *o->m_30 &= 0xFFF0FFFF;
     SceneSetButtonImage(o->m_scene);
 }
@@ -952,7 +952,7 @@ char D_800C9CB4[] = "CARDWFORMAT (%d)\n";
 char D_800C9CC8[] = "MCE_CARDWS(%d)\n";
 
 /* The old chunk_71's head, from MenuSaveOpen (the save page, whose step CardSaveUpdate is
- * above) to func_800A0248: the screen position, the sound options and preview, the world pages
+ * above) to RecordTableClearRacers: the screen position, the sound options and preview, the world pages
  * and the records; the file goes on in chunk_71 (docs/matching/issue-72-langimg-chunk71.md). */
 extern "C" {
 
@@ -995,7 +995,7 @@ void SndPreviewStop(void);
 void MenuSoundHandle(Scene *m);
 void MenuSoundClose(Scene *m, int b);
 void MenuOptionHandle(Scene *m);
-char *func_800A006C(char *p);
+char *RecordNameInit(char *p);
 extern char D_800C9CD8[];
 int func_800AFB98(int a);
 
@@ -1006,7 +1006,7 @@ void ScreenPosKeyRight(int *key, int x, ScenePlayer *p);
 void ScreenPosKeyUp(int *key, int x, ScenePlayer *p);
 void ScreenPosKeyDown(int *key, int x, ScenePlayer *p);
 void MenuScreenPosClose(Scene *m, int b);
-int func_800A0078(char *d, char *s);
+int RecordNameSet(char *d, char *s);
 
 int PictureShow(void *a, int b, int c, int d, int e, int f);
 extern char *gDbFileName;
@@ -1043,7 +1043,7 @@ void *HudListInit(void *p);
 void HudListAlloc(void *c, int n);
 void HudTextPoolAlloc(void *t, int n, short m);
 int ModuleRunnerPost(void *a, int b, int c, int d, ...);
-int func_8009FE70(void);
+int GameSetup(void);
 
 void MenuSrDisp(Scene *m);
 void MenuOptionClose(Scene *m, int b);
@@ -1447,7 +1447,7 @@ void MenuTrafficOpen(Scene *m) {
 // at each use, as the original's. The counter's result is held in a local and
 // stored after the two flags (0 first): stored straight from the call, the last
 // call's stack arguments came out in other registers and order.
-int func_8009FE70(void) {
+int GameSetup(void) {
     int r;
 
     SfxInit();
@@ -1494,13 +1494,13 @@ char *DbFileName(void) {
     return gDbFileName;
 }
 
-char *func_800A006C(char *p) {
+char *RecordNameInit(char *p) {
     *p = 0;
     return p;
 }
 
 /* A name of up to three characters copied. */
-int func_800A0078(char *d, char *s) {
+int RecordNameSet(char *d, char *s) {
     int r = 0;
 
     if (s && *(s8 *)s) {
@@ -1514,7 +1514,7 @@ int func_800A0078(char *d, char *s) {
 }
 
 Record *RecordInit(Record *e) {
-    func_800A006C(e->m_name);
+    RecordNameInit(e->m_name);
     RecordClear(e);
     return e;
 }
@@ -1526,7 +1526,7 @@ void RecordClear(Record *e) {
     e->m_name[0] = 0;
 }
 
-void func_800A013C(Record *e) {
+void RecordClearRacer(Record *e) {
     e->m_08 = -1;
 }
 
@@ -1561,15 +1561,15 @@ void RecordTableClear(RecordTable *g) {
     RecordTableClearOne(g);
 }
 
-void func_800A0248(RecordTable *g) {
+void RecordTableClearRacers(RecordTable *g) {
     int i = 5;
     Record *e = g->m_best;
 
     for (; i != 0; i--) {
-        func_800A013C(e);
+        RecordClearRacer(e);
         e++;
     }
-    func_800A013C(&g->m_one);
+    RecordClearRacer(&g->m_one);
 }
 
 /* The file's end (the old chunk_71): the records' insertions (RecordTableInsert,
