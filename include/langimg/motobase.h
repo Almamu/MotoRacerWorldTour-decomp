@@ -17,7 +17,9 @@
 
 extern "C" {
 struct MotoBase {
-    u8 m_pad0[0x34];
+    u8 m_pad0[0x4];
+    int m_flags; // Cobjet's (cobjet.h's CNamed::m_flags)
+    u8 m_pad8[0x2C];
     MATRIX *m_34; // its model's matrix
     u8 m_pad38[0xB];
     s8 m_43; // its index in the race
@@ -107,6 +109,150 @@ struct MotoBase {
     CollPos *m_frontColl; // where its wheels are
     CollPos *m_rearColl;
 };
+
+struct CModuleMr3;
+
+// Its functions (chunk_41), plain names on the struct as the class isn't known: the constructor
+// and destructor (the five collision positions freed), its state reset, the five collision
+// positions placed and copied, the surface's kinds under them
+MotoBase *func_80062E40(MotoBase *o);
+void func_80062EEC(MotoBase *o, int f);
+void func_80062FB4(MotoBase *o);
+void func_800630D8(MotoBase *o);
+void func_800631A4(MotoBase *o);
+void func_80063250(MotoBase *o);
+void func_80063398(MotoBase *o);
+int func_80063428(MotoBase *o);
+void func_80063434(MotoBase *o, int v);
+int func_8006343C(MotoBase *o);
+void func_80063448(MotoBase *o, int v);
+int func_80063450(MotoBase *o);             // m_D0 in 4096ths of a turn (cockpit.cpp's rev needle)
+void func_8006347C(MotoBase *o, Vector3 v); // empty (a vtable entry)
+void func_8006348C(MotoBase *o, int *sec, int *pt); // its place's section and point
+void func_800634BC(MotoBase *o, CollSurface *s);
+void func_80063848(MotoBase *d, MotoBase *s);
+int func_80063A04(MotoBase *o); // the surface under the front wheel
+int func_80063A30(MotoBase *o); // and the back
+int func_80063A5C(MotoBase *o);
+void func_80063A68(MotoBase *o, CModuleMr3 *g);
+void func_80063C60(MotoBase *o, int *p, u8 *q, int a, int k, MotoBase *other, int d);
+void func_800642D0(MotoBase *o);
+
+// The AI's bike (chunk_42's class, 0x49C bytes; its vtable D_800C7684): its model's motion along
+// the track's racing lines, its wheels on the floor, its lean
+struct MotoAi : MotoBase {
+    Vector3 m_234; // the wheels' points
+    Vector3 m_240;
+    int m_24C; // and their floors' heights
+    int m_250;
+    u8 m_pad254[0x18];
+    Vector3 m_26C;
+    int m_278;     // its speed
+    Vector3 m_27C; // its velocity
+    Vector3 m_288;
+    int m_294;
+    int m_298; // the angles, as ints
+    int m_29C;
+    int m_2A0;
+    MATRIX m_2A4;
+    MATRIX m_2C4;
+    Vector3 m_2E4; // its direction
+    Vector3 m_2F0;
+    Vector3 m_2FC;
+    int m_308;
+    Vector3 m_30C;
+    Vector3 m_318;
+    int m_324;     // the floor's height
+    Vector3 m_328; // and its normal
+    int m_334;
+    int m_338;
+    int m_33C;
+    int m_340;
+    int m_344;
+    int m_348;
+    int m_34C;
+    int m_350;
+    int m_354;
+    int m_358;
+    short m_35C;
+    short m_35E;
+    Vector3 m_360;
+    int m_36C;
+    int m_370;
+    int m_374;
+    int m_378;
+    int m_37C;
+    int m_380;
+    int m_384;
+    Vector3 m_388[8];
+    int m_3E8;
+    int m_3EC;
+    int m_3F0; // its state
+    int m_3F4; // three lean targets (func_800692EC)
+    int m_3F8;
+    int m_3FC;
+    int m_400;
+    Vector3 m_404;
+    int m_410;
+    u8 m_pad414[0xC];
+    int m_420; // the third lean target
+    int m_424;
+    int m_428;
+    int m_42C;
+    int m_430;
+    int m_434;
+    int m_438;
+    int m_43C;
+    int m_440;
+    int m_444;
+    int m_448;
+    int m_44C;
+    int m_450; // its index
+    int m_454;
+    int m_458;
+    int m_45C;
+    int m_460;
+    int m_464;
+    int m_468;
+    int m_46C;
+    int m_470;
+    int m_474;
+    int m_478;
+    int m_47C;
+    int m_480;
+    int m_484;
+    int m_488;
+    int m_48C;
+    int m_490;
+    int m_494;
+    MotoAi *m_498;
+};
+
+// Its functions (chunk_42), plain names: the constructor and destructor, its reset, its motion
+// along the racing lines, its wheels on the floor, the lean pass over the AI's bikes
+MotoAi *func_80064340(MotoAi *o);
+void func_800643BC(MotoAi *o, int f);
+void func_800643E4(MotoAi *o);
+void func_80064608(MotoAi *o, CModuleMr3 *g);
+void func_80064AA0(MotoAi *o, CModuleMr3 *g, RaceEntry *b, int k);
+int func_80065044(MotoAi *o, int i, int j, int k, int s, int max, Track *t);
+void func_800650F8(MotoAi *o, int *out, Track *t);
+void func_800653F4(MotoAi *m, int mask, Track *t);
+void func_80065954(MotoAi *m, CModuleMr3 *g);
+void func_800663AC(MotoAi *m, CModuleMr3 *g);
+void func_800671EC(MotoAi *o);
+void func_80067230(MotoAi *m, Vector3 *v, int f);
+void func_800672F0(MotoAi *m);
+void func_800673CC(MotoAi *m);
+void func_800673DC(MotoAi *m);
+void func_8006741C(MotoAi *m, Vector3 n);
+void func_80067650(MotoAi *d, MotoAi *s, int a);
+void func_800678C8(MotoAi *m, Track *c);
+void func_80068038(MotoAi *m, int len);
+void func_80068900(MotoAi *m, Track *c);
+void func_80068B60(MotoAi *m, CollSurface *g, CModuleMr3 *o);
+int func_800692A8(MotoAi *m, Track *t);
+void func_800692EC(MotoAi *b);
 }
 
 #endif

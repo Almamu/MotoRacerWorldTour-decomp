@@ -14,14 +14,13 @@
 #include "langimg/bike.h"
 #include "langimg/hud.h"
 #include "langimg/rumble.h"
+#include "langimg/motobase.h"
 
-/* The game's code built with GCC 2.91.66: a bike's model and its motion, the class derived from
- * chunk_41's (docs/source_files.md). One original file: chunk_41's tail (from the constructor,
+/* The game's code built with GCC 2.91.66: the AI's bike, motobase.h's MotoAi, on chunk_41's
+ * MotoBase (docs/source_files.md). One original file: chunk_41's tail (from the constructor,
  * 0x80064340), the old chunk_42 and chunk_43 and chunk_44's head, to this file's copy of
  * MatRotationSV (an inline, written at the end of the file; chunk_41 ends with its own). Its
- * data is the class's vtable (0x800C7684), its .sbss race.h's words (0x800CB428-0x800CB478).
- * The parts declared the class and the functions they share each their own way: the later
- * declarations are second names (asm labels). */
+ * data is the class's vtable (0x800C7684), its .sbss race.h's words (0x800CB428-0x800CB478). */
 
 // race.h's globals (chunk_41, chunk_42 and chunk_43 read them)
 int D_800CB428, D_800CB42C, D_800CB430, D_800CB434, D_800CB438, D_800CB43C, D_800CB440;
@@ -30,145 +29,25 @@ int D_800CB460, D_800CB464, D_800CB468, D_800CB46C, D_800CB470, D_800CB474;
 
 void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
 
-/* Was chunk_41's tail: an object on chunk_41's class (docs/matching/issue-42-langimg-chunk41.md) */
+/* Was chunk_41's tail (docs/matching/issue-42-langimg-chunk41.md) */
 
 extern "C" {
-struct Kind41 {
-    u8 m_00[4];
-    s8 m_04;
-};
 struct SVec41 {
     short x;
     short y;
     short z;
     short pad;
 };
-// A state: its kind, a value, two vectors
-struct St41 {
-    Kind41 *m_00;
-    int m_04;
-    Vector3 m_08;
-    Vector3 m_14;
-};
-struct Obj41 {
-    u8 m_00[0x50];
-    void *m_50;      // the vtable
-    RaceEntry *m_54; // its entry
-    u8 m_58;
-    s8 m_59;
-    u8 m_5A;
-    u8 m_5B[6];
-    u8 m_61;
-    u8 m_62[2];
-    int m_64[3];
-    short m_70[3]; // the angles
-    u8 m_76[2];
-    Vector3 m_78;
-    u8 m_84[0x48];
-    int m_CC;
-    int m_D0; // an angle, in 2pi * 4096ths
-    u8 m_D4[0x38];
-    int m_10C;
-    u8 m_110[8];
-    int m_118; // the top speed
-    u8 m_11C[0x18];
-    int m_134;
-    u8 m_138[0x15];
-    s8 m_14D;
-    u8 m_14E[0xA];
-    u8 m_158;
-    u8 m_159[3];
-    u32 m_15C; // up to 16
-    int m_160; // two bits shifted in each time
-    Vector3 m_164;
-    int m_170;
-    Vector3 m_174;
-    Vector3 m_180;
-    Vector3 m_18C;
-    int m_198;
-    Vector3 m_19C;
-    Vector3 m_1A8;
-    RaceEntry *m_1B4; // the next entry on the track
-    RaceEntry *m_1B8; // the one before
-    u8 m_1BC[0x38];
-    int m_1F4; // the section
-    int m_1F8; // and the point
-    int m_1FC; // the next section
-    int m_200; // and point
-    u8 m_204[0xC];
-    int m_210; // the lane
-    u8 m_214[0xC];
-    St41 *m_220;
-    St41 *m_224;
-    St41 *m_228;
-    St41 *m_22C;
-    St41 *m_230;
-    u8 m_234[0x38];
-    Vector3 m_26C;
-    int m_278;
-    Vector3 m_27C;
-    u8 m_288[0x4];
-    int m_28C;
-    u8 m_290[0x4];
-    int m_294;
-    int m_298; // the angles, as ints
-    int m_29C;
-    int m_2A0;
-    struct MATRIX m_2A4;
-    struct MATRIX m_2C4;
-    Vector3 m_2E4;
-    Vector3 m_2F0;
-    Vector3 m_2FC;
-    int m_308;
-    Vector3 m_30C;
-    Vector3 m_318;
-    int m_324;
-    Vector3 m_328;
-    int m_334;
-    int m_338, m_33C, m_340, m_344, m_348, m_34C, m_350, m_354, m_358;
-    short m_35C;
-    short m_35E;
-    u8 m_360[0xC];
-    int m_36C, m_370, m_374;
-    u8 m_378[0x4];
-    int m_37C, m_380, m_384;
-    u8 m_388[0x68];
-    int m_3F0;
-    int m_3F4, m_3F8, m_3FC, m_400;
-    Vector3 m_404;
-    int m_410;
-    u8 m_414[0xC];
-    int m_420, m_424, m_428, m_42C;
-    u8 m_430[0x4];
-    int m_434, m_438, m_43C, m_440, m_444, m_448, m_44C;
-    int m_450; // its index
-    int m_454, m_458;
-    int m_45C, m_460, m_464, m_468;
-    int m_46C, m_470, m_474, m_478;
-    int m_47C, m_480, m_484, m_488;
-    int m_48C;
-    int m_490;
-    int m_494;
-    int m_498;
-};
 extern int D_800C7684; // a vtable
-void func_80062EEC_41(Obj41 *o, int f) __asm__("func_80062EEC");
-int func_80063428(Obj41 *o);
-void func_80063434(Obj41 *o, int v);
-int func_8006343C(Obj41 *o);
-void func_80063448(Obj41 *o, int v);
-void func_800643BC(Obj41 *o, int f);
-void func_80063848(Obj41 *d, Obj41 *s);
 // this file's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming"), at its end
 void MatRotationSV_44_41(MATRIX *m, SVec41 *a) __asm__("MatRotationSV_44");
-void func_800643E4(Obj41 *o);
 struct Mode41 {
     u8 m_00[0x3EC];
     int m_3EC; // the game mode
 };
-// An entry's bike and its mode, as chunk_41 reads them (race.h's RaceEntry::m_bike is the
-// bike's base, RaceEntryX, and m_2C is untyped)
-#define BIKE41(e) ((Obj41 *)(e)->m_bike)
+// An entry's bike (race.h's RaceEntry::m_bike is typed as its base's view, RaceEntryX) and its
+// mode (m_2C is untyped)
+#define BIKEAI(e) ((MotoAi *)(e)->m_bike)
 #define MODE41(e) ((Mode41 *)(e)->m_2C)
 // A motor's values (0x34 bytes)
 struct Mot41 {
@@ -176,24 +55,7 @@ struct Mot41 {
 };
 extern int D_800D5F30;
 extern int D_800D5F4C;
-void func_80064AA0(Obj41 *o, CModuleMr3 *g, RaceEntry *b, int k);
-Obj41 *
-func_80062E40_41(Obj41 *o) __asm__("func_80062E40"); // the base's constructor, returning this
-void func_800643E4(Obj41 *o);
-// The grid's cells (56 bytes each), found by position
-struct Cel41 {
-    u8 m_00[0x38];
-};
-struct Grid41 {
-    u8 m_00[4];
-    Cel41 *m_04;
-};
-int CollSurfaceFindFace_41(Grid41 *g, Vector3 *v, int a, int exact) __asm__("CollSurfaceFindFace");
-void func_800634BC(Obj41 *o, Grid41 *g);
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
-void func_800650F8(Obj41 *o, int *out, Track *t);
-Obj41 *func_80064340(Obj41 *o);
-int func_80065044(Obj41 *o, int i, int j, int k, int s, int max, Track *t);
 }
 
 // A vector copied with all three loads first (chunk_46's VecCopyL)
@@ -239,23 +101,23 @@ static inline void SetV41(Vector3 *v, int x, int y, int z) {
 }
 
 // The cell at p, or none
-static inline Kind41 *Cell41At(Grid41 *g, Vector3 *p) {
-    Kind41 *c = 0;
-    int k = CollSurfaceFindFace_41(g, p, 0, 0);
+static inline CollFace *Cell41At(CollSurface *g, Vector3 *p) {
+    CollFace *c = 0;
+    int k = CollSurfaceFindFace(g, p, 0, 0);
 
     if (k != -1) {
-        c = (Kind41 *)&g->m_04[k];
+        c = &g->m_faces[k];
     }
     return c;
 }
 
 // A state given a new cell (the old one kept) and position
-static inline void Push41(St41 *s, Kind41 *c, Vector3 *p) {
-    Kind41 *old = s->m_00;
+static inline void Push41(CollPos *s, CollFace *c, Vector3 *p) {
+    CollFace *old = s->m_face;
 
-    s->m_00 = c;
+    s->m_face = c;
     s->m_04 = (int)old;
-    VecCopyL41(&s->m_08, p);
+    VecCopyL41(&s->m_pos, p);
 }
 
 // A vector turned by m, and moved: one call each, so their address arguments are rebuilt
@@ -268,10 +130,10 @@ static inline void Add41(Vector3 *v, Vector3 *t) {
     VecAdd(v, t);
 }
 
-static inline void StCopy41(St41 *d, St41 *s) {
-    d->m_00 = s->m_00;
+static inline void StCopy41(CollPos *d, CollPos *s) {
+    d->m_face = s->m_face;
     d->m_04 = s->m_04;
-    VecCopyL41(&d->m_08, &s->m_08);
+    VecCopyL41(&d->m_pos, &s->m_pos);
     VecCopyL41(&d->m_14, &s->m_14);
 }
 
@@ -283,21 +145,21 @@ static inline void VecCopy41(Vector3 *d, Vector3 *s) {
 }
 
 /* The constructor: the base's, the vtable, eight elements with empty constructors, its fields. */
-Obj41 *func_80064340(Obj41 *o) {
+MotoAi *func_80064340(MotoAi *o) {
     int *v;
     short *w;
     u8 *q;
     int j;
 
-    func_80062E40_41(o);
-    o->m_50 = &D_800C7684;
+    func_80062E40(o);
+    o->m_vtable = &D_800C7684;
     q = (u8 *)o;
     j = 7;
     do {
         q += 4;
     } while (--j != -1);
-    v = o->m_64;
-    w = o->m_70;
+    v = (int *)&o->m_pos;
+    w = &o->m_rx;
     o->m_59 = 0;
     o->m_5A = 0;
     v[0] = 0;
@@ -311,9 +173,9 @@ Obj41 *func_80064340(Obj41 *o) {
     return o;
 }
 
-void func_800643BC(Obj41 *o, int f) {
-    o->m_50 = &D_800C7684;
-    func_80062EEC_41(o, f);
+void func_800643BC(MotoAi *o, int f) {
+    o->m_vtable = &D_800C7684;
+    func_80062EEC(o, f);
 }
 
 static inline void SetSVec41(SVec41 *v, int x, int y, int z) {
@@ -353,7 +215,7 @@ static inline Vector3 *MatTrans41(MATRIX *m) {
     return (Vector3 *)m->t;
 }
 
-static inline void Angles41(Obj41 *o) {
+static inline void Angles41(MotoAi *o) {
     MATRIX m1;
     MATRIX m2;
     MATRIX m3;
@@ -362,7 +224,7 @@ static inline void Angles41(Obj41 *o) {
     SVec41 b;
     MATRIX m5;
     SVec41 c;
-    short *p = o->m_70;
+    short *p = &o->m_rx;
 
     o->m_298 = p[0];
     o->m_29C = p[1];
@@ -380,7 +242,7 @@ static inline void Angles41(Obj41 *o) {
 }
 
 /* The matrix from the angles (y, then x, then z), the forward vector through it, the positions kept. */
-void func_800643E4(Obj41 *o) {
+void func_800643E4(MotoAi *o) {
     Angles41(o);
     {
         Vector3 out;
@@ -396,18 +258,10 @@ void func_800643E4(Obj41 *o) {
         m->t[2] = 0;
         m->t[1] = 0;
         m->t[0] = 0;
-        SetTrans41(m, (Vector3 *)o->m_64);
-        VecCopyL41(&o->m_26C, &o->m_78);
-        VecCopyL41(&o->m_78, (Vector3 *)o->m_64);
+        SetTrans41(m, &o->m_pos);
+        VecCopyL41(&o->m_26C, &o->m_lastPos);
+        VecCopyL41(&o->m_lastPos, &o->m_pos);
     }
-}
-
-extern "C" {
-void func_80062FB4(Obj41 *o);
-void func_800671EC(Obj41 *o);
-int CollPosMove_41(St41 *s, Vector3 *v) __asm__("CollPosMove");
-int CollFaceHeight_41(Kind41 *k, Vector3 *v, int a) __asm__("CollFaceHeight");
-void func_80064608(Obj41 *o, CModuleMr3 *g);
 }
 
 static inline void VecZero41(Vector3 *v) {
@@ -439,8 +293,8 @@ static inline void Ident41(MATRIX *m) {
 /* The model's reset: its motion state (chunk_42's func_800672F0's stores and more), its state on
  * the floor, its lane from the race's kind and its index. The -1 for 0x400 is stored last before
  * the matrices (the original sets it in $v1 above the stores through 0x318's address), and
- * CollPosMove_41 returns an int (0x220's reload after it in $v1). */
-void func_80064608(Obj41 *o, CModuleMr3 *g) {
+ * CollPosMove returns an int (0x220's reload after it in $v1). */
+void func_80064608(MotoAi *o, CModuleMr3 *g) {
     MATRIX *m;
 
     func_80062FB4(o);
@@ -452,8 +306,8 @@ void func_80064608(Obj41 *o, CModuleMr3 *g) {
     o->m_454 = 0;
     o->m_458 = 0;
     o->m_278 = 0;
-    VecCopyL41(&o->m_78, (Vector3 *)o->m_64);
-    VecCopyL41(&o->m_26C, &o->m_78);
+    VecCopyL41(&o->m_lastPos, &o->m_pos);
+    VecCopyL41(&o->m_26C, &o->m_lastPos);
     o->m_2A0 = 0;
     o->m_29C = 0;
     o->m_298 = 0;
@@ -471,7 +325,7 @@ void func_80064608(Obj41 *o, CModuleMr3 *g) {
     o->m_35C = 0;
     o->m_35E = 0;
     o->m_294 = 0;
-    o->m_28C = 0;
+    o->m_288.vy = 0;
     o->m_370 = 0;
     o->m_3F4 = 0;
     o->m_3F8 = 0;
@@ -502,16 +356,16 @@ void func_80064608(Obj41 *o, CModuleMr3 *g) {
     o->m_438 = o->m_478 * 1000;
     o->m_43C = o->m_47C * 1000;
     o->m_308 = 0;
-    if (o->m_220) {
+    if (o->m_bodyColl) {
         Vector3 p;
 
-        o->m_220->m_00 = 0;
-        o->m_220->m_04 = 0;
-        VecCopyL41(&o->m_220->m_08, (Vector3 *)o->m_64);
-        p = *(Vector3 *)o->m_64;
-        CollPosMove_41(o->m_220, &p);
-        if (o->m_220->m_00) {
-            o->m_64[1] = CollFaceHeight_41(o->m_220->m_00, &p, 0);
+        o->m_bodyColl->m_face = 0;
+        o->m_bodyColl->m_04 = 0;
+        VecCopyL41(&o->m_bodyColl->m_pos, &o->m_pos);
+        p = o->m_pos;
+        CollPosMove(o->m_bodyColl, &p);
+        if (o->m_bodyColl->m_face) {
+            o->m_pos.vy = CollFaceHeight(o->m_bodyColl->m_face, &p, 0);
         }
     }
     o->m_490 = 6;
@@ -520,49 +374,49 @@ void func_80064608(Obj41 *o, CModuleMr3 *g) {
         if (o->m_3F0 == 3 || o->m_3F0 == 7 || o->m_3F0 == 8) {
             switch (g->m_3EC->m_14) {
             case 1:
-                o->m_210 = 0;
+                o->m_1B4.m_lane = 0;
                 break;
             case 2:
                 if (o->m_450 == 0 || o->m_450 == 2) {
-                    o->m_210 = 1;
+                    o->m_1B4.m_lane = 1;
                 } else {
-                    o->m_210 = 0;
+                    o->m_1B4.m_lane = 0;
                 }
                 break;
             default:
-                o->m_210 = (o->m_54->m_08 + 1) % g->m_3EC->m_14;
+                o->m_1B4.m_lane = (o->m_54->m_08 + 1) % g->m_3EC->m_14;
                 break;
             }
         } else {
             switch (g->m_3EC->m_14) {
             case 1:
-                o->m_210 = 0;
+                o->m_1B4.m_lane = 0;
                 break;
             case 2:
                 if (o->m_450 == 1 || o->m_450 == 2) {
-                    o->m_210 = 0;
+                    o->m_1B4.m_lane = 0;
                 } else {
-                    o->m_210 = 1;
+                    o->m_1B4.m_lane = 1;
                 }
                 break;
             case 4:
                 switch (o->m_450) {
                 case 0:
-                    o->m_210 = 2;
+                    o->m_1B4.m_lane = 2;
                     break;
                 case 1:
-                    o->m_210 = 0;
+                    o->m_1B4.m_lane = 0;
                     break;
                 case 2:
-                    o->m_210 = 1;
+                    o->m_1B4.m_lane = 1;
                     break;
                 case 3:
-                    o->m_210 = 3;
+                    o->m_1B4.m_lane = 3;
                     break;
                 }
                 break;
             default:
-                o->m_210 = o->m_54->m_08 % g->m_3EC->m_14;
+                o->m_1B4.m_lane = o->m_54->m_08 % g->m_3EC->m_14;
                 break;
             }
         }
@@ -584,7 +438,7 @@ void func_80064608(Obj41 *o, CModuleMr3 *g) {
     }
 }
 
-void func_80064AA0(Obj41 *o, CModuleMr3 *g, RaceEntry *b, int k) {
+void func_80064AA0(MotoAi *o, CModuleMr3 *g, RaceEntry *b, int k) {
     int f, h, top;
     int v;
 
@@ -622,7 +476,7 @@ void func_80064AA0(Obj41 *o, CModuleMr3 *g, RaceEntry *b, int k) {
     o->m_484 = MULSHIFT(((Mot41 *)g->m_390)[k].m_28, f, 12);
     o->m_488 = MULSHIFT(((Mot41 *)g->m_390)[k].m_2C, f, 12);
     o->m_48C = ((Mot41 *)g->m_390)[k].m_30;
-    o->m_118 = top;
+    o->m_topSpeed = top;
     D_800CB450 = MULSHIFT(g->m_3EC->m_138, f, 12);
     D_800CB474 = MULSHIFT(g->m_3EC->m_13C, f, 12);
     D_800CB468 = g->m_3EC->m_groupCount;
@@ -679,7 +533,7 @@ void func_80064AA0(Obj41 *o, CModuleMr3 *g, RaceEntry *b, int k) {
     }
 }
 
-int func_80065044(Obj41 *o, int i, int j, int k, int s, int max, Track *t) {
+int func_80065044(MotoAi *o, int i, int j, int k, int s, int max, Track *t) {
     int v = ((TrackLine *)((j << 5) + (u8 *)t->m_lists[i].m_lines[k]))->m_0E << 11;
     int b = o->m_468;
     int r;
@@ -712,11 +566,11 @@ static inline void LanePt41(TrackGateList *r, int i, int k, Vector3 *out, Vector
 }
 
 /* Two sections' lane points and their height difference over the distance. */
-void func_800650F8(Obj41 *o, int *out, Track *t) {
+void func_800650F8(MotoAi *o, int *out, Track *t) {
     if (out) {
-        int i = o->m_1F8;
-        int h0 = t->m_lists[o->m_1F4].m_lines[o->m_210][i].m_0E << 11;
-        int h1 = t->m_lists[o->m_1FC].m_lines[o->m_210][o->m_200].m_0E << 11;
+        int i = o->m_1B4.m_pt1;
+        int h0 = t->m_lists[o->m_1B4.m_sec1].m_lines[o->m_1B4.m_lane][i].m_0E << 11;
+        int h1 = t->m_lists[o->m_1B4.m_sec2].m_lines[o->m_1B4.m_lane][o->m_1B4.m_pt2].m_0E << 11;
         Vector3 p, q, d;
         int k;
 
@@ -724,8 +578,8 @@ void func_800650F8(Obj41 *o, int *out, Track *t) {
             *out = 0;
             return;
         }
-        LanePt41(&t->m_lists[o->m_1F4], i, o->m_210, &p, &d);
-        LanePt41(&t->m_lists[o->m_1FC], o->m_200, o->m_210, &q, &d);
+        LanePt41(&t->m_lists[o->m_1B4.m_sec1], i, o->m_1B4.m_lane, &p, &d);
+        LanePt41(&t->m_lists[o->m_1B4.m_sec2], o->m_1B4.m_pt2, o->m_1B4.m_lane, &q, &d);
         k = (h1 - h0) * ((h0 + h1) >> 1);
         VecSubTo(&d, &q, &p);
         k /= VecLength(&d);
@@ -745,158 +599,12 @@ void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
 /* Was chunk_42: more of a bike's model (docs/matching/issue-43-langimg-chunk42.md). */
 
 extern "C" {
-// An entry's bike, as chunk_42 reads it (race.h's RaceEntry::m_bike is its base, RaceEntryX)
-#define BIKE42(e) ((Model42 *)(e)->m_bike)
-struct Model42;
-// A link to another bike (chunk_43's Link43)
-struct Link42 {
-    RaceEntry *m_00;
-};
-// A bike's model (chunk_43's Model43)
-struct Model42 {
-    u8 m_00[0x54];
-    RaceEntry *m_54;
-    s8 m_58;
-    u8 m_59[0xB];
-    Vector3 m_64;
-    u8 m_70[0x8];
-    Vector3 m_78;
-    u8 m_84[0x88];
-    int m_10C;
-    u8 m_110[0x3D];
-    s8 m_14D;
-    u8 m_14E[0xA];
-    s8 m_158;
-    u8 m_159[0xB];
-    Vector3 m_164;
-    int m_170;
-    Vector3 m_174;
-    int m_180;
-    u8 m_184[8];
-    int m_18C;
-    u8 m_190[8];
-    int m_198;
-    Vector3 m_19C;
-    Vector3 m_1A8;
-    Link42 m_1B4;
-    u8 m_1B8[0x10];
-    int m_1C8;
-    u8 m_1CC[4];
-    int m_1D0;
-    u8 m_1D4[8];
-    int m_1DC;
-    u8 m_1E0[0x14];
-    int m_1F4;
-    int m_1F8;
-    int m_1FC;
-    int m_200;
-    u8 m_204[0xC];
-    int m_210;
-    int m_214;
-    u8 m_218[0x1C];
-    Vector3 m_234; // the wheels' points
-    Vector3 m_240;
-    int m_24C; // and their floors' heights
-    int m_250;
-    u8 m_254[0x18];
-    Vector3 m_26C;
-    int m_278;
-    Vector3 m_27C;
-    Vector3 m_288;
-    int m_294;
-    int m_298;
-    int m_29C;
-    int m_2A0;
-    MATRIX m_2A4;
-    u8 m_2C4[0x20];
-    Vector3 m_2E4;
-    Vector3 m_2F0;
-    Vector3 m_2FC;
-    int m_308;
-    Vector3 m_30C;
-    Vector3 m_318;
-    u8 m_324[0x4];
-    Vector3 m_328; // the floor's normal
-    u8 m_334[0x4];
-    int m_338;
-    int m_33C;
-    int m_340;
-    int m_344;
-    int m_348;
-    int m_34C;
-    int m_350;
-    int m_354;
-    int m_358;
-    short m_35C;
-    short m_35E;
-    Vector3 m_360;
-    int m_36C;
-    int m_370;
-    int m_374;
-    int m_378;
-    int m_37C;
-    int m_380;
-    u8 m_384[0x4];
-    Vector3 m_388[8];
-    int m_3E8;
-    int m_3EC;
-    int m_3F0;
-    int m_3F4;
-    int m_3F8;
-    int m_3FC;
-    int m_400;
-    Vector3 m_404;
-    u8 m_410[0x10];
-    int m_420;
-    int m_424;
-    int m_428;
-    u8 m_42C[0x8];
-    int m_434;
-    u8 m_438[0x8];
-    int m_440;
-    int m_444;
-    int m_448;
-    int m_44C;
-    u8 m_450[0x4];
-    int m_454;
-    u8 m_458[0x8];
-    int m_460;
-    int m_464;
-    u8 m_468[0x4];
-    int m_46C;
-    int m_470;
-    u8 m_474[0xC];
-    int m_480;
-    int m_484;
-    u8 m_488[0x8];
-    int m_490;
-    int m_494;
-    struct Model42 *m_498;
-};
-// The camera (chunk_43's Tab43)
-struct Tab42 {
-    u8 m_00[0x34];
-    int m_34;
-    u8 m_38[0x3C];
-    RaceEntry *m_74;
-    u8 m_78[0x4];
-    int m_7C;
-};
 
 extern int D_800CB450, D_800CB454, D_800CB474;
-int func_80065044_42(Model42 *o, int i, int j, int k, int s, int max,
-                     Tab42 *t) __asm__("func_80065044");
-void func_800650F8_42(Model42 *o, int *out, Tab42 *t) __asm__("func_800650F8");
-void func_80068038(Model42 *m, int len);
 // VecDivTo returns its destination, but this file's callers ignore it
 void VecDivToV(Vector3 *d, Vector3 *s, int k) __asm__("VecDivTo");
 
 extern int D_800CB42C;
-
-void func_800653F4(Model42 *m, int mask, Tab42 *t);
-void func_800671EC_42(Model42 *m) __asm__("func_800671EC");
-void func_80067230(Model42 *m, Vector3 *v, int f);
-void func_800672F0(Model42 *m);
 }
 
 static inline void VecCopyL42(Vector3 *d, Vector3 *s) {
@@ -925,14 +633,14 @@ static inline void VecZero42(Vector3 *v) {
 
 /* Each bike of the run from this one: its target speed from the track's sections (or the
  * leader's), then its speed towards it. */
-void func_800653F4(Model42 *m, int mask, Tab42 *t) {
+void func_800653F4(MotoAi *m, int mask, Track *t) {
     Vector3 a, c, b;
     int two = 2;
     RaceEntry *own = m->m_54;
     Vector3 *pa = &a, *pc = &c, *pb = &b;
 
     do {
-        if (t->m_34) {
+        if (t->m_enabled) {
             int s;
             int bit;
 
@@ -946,25 +654,27 @@ void func_800653F4(Model42 *m, int mask, Tab42 *t) {
                 if ((m->m_494 & 0x202) != two) {
                     int v;
 
-                    s1 = func_80065044_42(m, m->m_1F4, m->m_1F8, m->m_210, m->m_46C, m->m_464, t);
-                    v = func_80065044_42(m, m->m_1FC, m->m_200, m->m_210, m->m_46C, m->m_464, t);
-                    s1 += (v - s1) * m->m_1DC >> 12;
+                    s1 = func_80065044(m, m->m_1B4.m_sec1, m->m_1B4.m_pt1, m->m_1B4.m_lane,
+                                       m->m_46C, m->m_464, t);
+                    v = func_80065044(m, m->m_1B4.m_sec2, m->m_1B4.m_pt2, m->m_1B4.m_lane, m->m_46C,
+                                      m->m_464, t);
+                    s1 += (v - s1) * m->m_1B4.m_frac >> 12;
                 }
                 if (m->m_494 & 0x202) {
                     int v;
 
-                    s2 = func_80065044_42(m, m->m_1F4, m->m_1F8, m->m_210, D_800CB474, D_800CB450,
-                                          t);
-                    v = func_80065044_42(m, m->m_1FC, m->m_200, m->m_210, D_800CB474, D_800CB450,
-                                         t);
-                    s2 += (v - s2) * m->m_1DC >> 12;
+                    s2 = func_80065044(m, m->m_1B4.m_sec1, m->m_1B4.m_pt1, m->m_1B4.m_lane,
+                                       D_800CB474, D_800CB450, t);
+                    v = func_80065044(m, m->m_1B4.m_sec2, m->m_1B4.m_pt2, m->m_1B4.m_lane,
+                                      D_800CB474, D_800CB450, t);
+                    s2 += (v - s2) * m->m_1B4.m_frac >> 12;
                 }
                 if (m->m_494 & 0x200) {
-                    int l = BIKE42(t->m_74)->m_10C;
+                    int l = BIKEAI(t->m_74)->m_10C;
                     int k = D_800CB42C >> 2;
 
                     if (s1 < l) {
-                        if (m->m_214 < t->m_7C || t->m_7C == -1) {
+                        if (m->m_1B4.m_place < t->m_playerPlace || t->m_playerPlace == -1) {
                             l += m->m_484;
                         } else {
                             l += m->m_480;
@@ -1009,7 +719,7 @@ void func_800653F4(Model42 *m, int mask, Tab42 *t) {
                     int k;
                     int d;
 
-                    func_800650F8_42(m, &k, t);
+                    func_800650F8(m, &k, t);
                     d = s - m->m_278;
                     if (k >= 0) {
                         int c;
@@ -1064,17 +774,8 @@ void func_800653F4(Model42 *m, int mask, Tab42 *t) {
                 }
             }
         }
-        m = BIKE42(m->m_1B4.m_00);
+        m = BIKEAI(m->m_1B4.m_next);
     } while (KIND42(m->m_54->m_flags) == two && own != m->m_54);
-}
-
-extern "C" {
-struct Game42 {
-    u8 m_00[0x3EC];
-    Track *m_3EC;
-};
-
-void func_80065954(Model42 *m, Game42 *g);
 }
 
 // The point after (*s, *pt) on the track: the section's end goes back to its start, or from a
@@ -1144,7 +845,7 @@ static inline void VecCopyA42(Vector3 *a, Vector3 *d, Vector3 *s) {
 /* Each AI bike of the run from this one steered along its lane of the track: towards the
  * points ahead, its speed from their records, kept off the track's sides, then moved. */
 int VecAddI(Vector3 *v, Vector3 *a) __asm__("VecAdd");
-void func_80065954(Model42 *m, Game42 *g) {
+void func_80065954(MotoAi *m, CModuleMr3 *g) {
     Vector3 a, b, c, d, e, f;
     RaceEntry *own = m->m_54;
     Vector3 *pd = &d;
@@ -1158,9 +859,9 @@ void func_80065954(Model42 *m, Game42 *g) {
         if (TrackHasGates(t)) {
             VecCopyL42(&m->m_2F0, &m->m_2E4);
             if (m->m_278 > 0) {
-                int p2 = m->m_200;
-                int frac = m->m_1DC;
-                int lane = m->m_210;
+                int p2 = m->m_1B4.m_pt2;
+                int frac = m->m_1B4.m_frac;
+                int lane = m->m_1B4.m_lane;
                 int pt; // copied from p2 after mode 2's tests (see above)
                 int s;
                 TrackGateList *secs;
@@ -1168,8 +869,8 @@ void func_80065954(Model42 *m, Game42 *g) {
                 int pn;
 
                 if (m->m_3F0 == 2) {
-                    TrackLine *r1 = &t->m_lists[m->m_1F4].m_lines[lane][m->m_1F8];
-                    TrackLine *r2 = &t->m_lists[m->m_1FC].m_lines[lane][p2];
+                    TrackLine *r1 = &t->m_lists[m->m_1B4.m_sec1].m_lines[lane][m->m_1B4.m_pt1];
+                    TrackLine *r2 = &t->m_lists[m->m_1B4.m_sec2].m_lines[lane][p2];
                     int f1 = r1->m_0F;
                     int f2 = r2->m_0F;
 
@@ -1214,9 +915,9 @@ void func_80065954(Model42 *m, Game42 *g) {
                     }
                 }
                 pt = p2;
-                s = m->m_1FC;
+                s = m->m_1B4.m_sec2;
                 VecCopyL42(&b, &t->m_lists[s].m_gates[pt].m_pos);
-                VecCopyA42(&a, pa, &t->m_lists[m->m_1F4].m_gates[m->m_1F8].m_pos);
+                VecCopyA42(&a, pa, &t->m_lists[m->m_1B4.m_sec1].m_gates[m->m_1B4.m_pt1].m_pos);
                 VecSubToV(pd, pa, &b);
                 VecLength(pd);
                 secs = t->m_lists;
@@ -1259,15 +960,15 @@ void func_80065954(Model42 *m, Game42 *g) {
                     Vector3 *p174;
                     int l;
 
-                    VecCopyL42(&d, &t->m_lists[m->m_1FC].m_gates[m->m_200].m_pos);
+                    VecCopyL42(&d, &t->m_lists[m->m_1B4.m_sec2].m_gates[m->m_1B4.m_pt2].m_pos);
                     VecSub(pd, &a);
                     VecMul(pd, frac);
                     VecShr(pd, 12);
                     VecAddI(pd, &a);
-                    e.vx = m->m_1D0;
+                    e.vx = m->m_1B4.m_n1.vz;
                     e.vy = 0;
-                    e.vz = -m->m_1C8;
-                    VecSubToV(pf, &m->m_64, pd);
+                    e.vz = -m->m_1B4.m_n1.vx;
+                    VecSubToV(pf, &m->m_pos, pd);
                     dot = VecDotFix(&e, pf);
                     hn = t->m_lists[sn].m_lines[lane][pn].m_offset;
                     h = t->m_lists[s].m_lines[lane][pt].m_offset;
@@ -1285,7 +986,7 @@ void func_80065954(Model42 *m, Game42 *g) {
                         h >>= 1;
                     }
                     m->m_348 = h;
-                    p = &t->m_lists[m->m_1F4].m_gates[m->m_1F8];
+                    p = &t->m_lists[m->m_1B4.m_sec1].m_gates[m->m_1B4.m_pt1];
                     lo = p->m_12 << 8;
                     hi = -(p->m_13 << 8);
                     if (dot < lo && hi < dot) {
@@ -1293,8 +994,8 @@ void func_80065954(Model42 *m, Game42 *g) {
                         int q2 = big / (dot - hi);
 
                         h += q1 + q2;
-                        m->m_180 -= q2;
-                        m->m_18C -= q1;
+                        m->m_180.vx -= q2;
+                        m->m_18C.vx -= q1;
                     }
                     if (!m->m_3FC) {
                         m->m_170 = (m->m_170 + h * 3) >> 2;
@@ -1328,11 +1029,11 @@ void func_80065954(Model42 *m, Game42 *g) {
             DECAY42(m->m_19C.vx, m->m_1A8.vx);
             DECAY42(m->m_19C.vy, m->m_1A8.vy);
             DECAY42(m->m_19C.vz, m->m_1A8.vz);
-            VecCopyL42(&m->m_26C, &m->m_78);
-            VecCopyL42(&m->m_78, &m->m_64);
-            VecAddI(&m->m_64, &a);
+            VecCopyL42(&m->m_26C, &m->m_lastPos);
+            VecCopyL42(&m->m_lastPos, &m->m_pos);
+            VecAddI(&m->m_pos, &a);
         }
-        m = BIKE42(m->m_1B4.m_00);
+        m = BIKEAI(m->m_1B4.m_next);
     } while (KIND42(m->m_54->m_flags) == 2 && own != m->m_54);
 }
 
@@ -1342,7 +1043,6 @@ extern "C" {
 extern short gAcosTable[];      // angles by cosine
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 extern short D_800BF3A2[][2];
-void func_800663AC(Model42 *m, Game42 *g);
 }
 
 static inline void VecSet42(Vector3 *v, int x, int y, int z) {
@@ -1356,12 +1056,12 @@ static inline void VecSet42(Vector3 *v, int x, int y, int z) {
 // its own: written in the subscript, GCSE's PRE shares the table's %hi with the m_34C block's
 // lookups (set before that test); through i, the read builds the table in $t1 after the 0x800
 // is added, as the original.
-static inline int Pitch42(Model42 *m) {
+static inline int Pitch42(MotoAi *m) {
     Vector3 d, e;
     Vector3 *pd = &d;
     int i;
 
-    VecSubToV(pd, &m->m_64, &m->m_78);
+    VecSubToV(pd, &m->m_pos, &m->m_lastPos);
     if (d.vy < 0) {
         d.vy >>= 1;
     }
@@ -1398,7 +1098,7 @@ static inline void MulT42(MATRIX *a, MATRIX *r, MATRIX *out) {
 /* Each bike of the run from this one: its direction turned towards the track's (its wheels'
  * floor when in the air), its velocity from its speed, and its matrix rebuilt from the direction
  * and its lean. */
-void func_800663AC(Model42 *m, Game42 *g) {
+void func_800663AC(MotoAi *m, CModuleMr3 *g) {
     RaceEntry *own = m->m_54;
 
     do {
@@ -1408,7 +1108,7 @@ void func_800663AC(Model42 *m, Game42 *g) {
             Vector3 a, b, c;
 
             a = m->m_404;
-            VecSub(&a, &m->m_64);
+            VecSub(&a, &m->m_pos);
             VecSetLength(&a, 12);
             if (m->m_35C) {
                 // &b's pointer first: its hoisted register is set before &c's, as the original
@@ -1518,7 +1218,7 @@ void func_800663AC(Model42 *m, Game42 *g) {
                         if (c.vx < 0) {
                             m->m_378 = -an;
                         }
-                        func_800671EC_42(m);
+                        func_800671EC(m);
                     }
                     c.vx = m->m_2A4.m[0][0];
                     c.vy = 0;
@@ -1566,7 +1266,9 @@ void func_800663AC(Model42 *m, Game42 *g) {
                     } else {
                         // the slope read alone and scaled in place (the original's lb and sll
                         // in one register)
-                        int v = t->m_lists[m->m_1F4].m_lines[m->m_210][m->m_1F8].m_06;
+                        int v = t->m_lists[m->m_1B4.m_sec1]
+                                    .m_lines[m->m_1B4.m_lane][m->m_1B4.m_pt1]
+                                    .m_06;
 
                         v *= 8;
                         v = (m->m_2A0 * 2 + v) / 3;
@@ -1637,7 +1339,7 @@ void func_800663AC(Model42 *m, Game42 *g) {
                     Vector3 d;
                     Vector3 *pc = &c;
 
-                    VecSubToV(&b, &m->m_64, &m->m_78);
+                    VecSubToV(&b, &m->m_pos, &m->m_lastPos);
                     VecNormalize(&b);
                     VecMulTo(&d, &b, m->m_278 >> 2);
                     VecDivToV(pc, &d, 0x400);
@@ -1719,11 +1421,11 @@ void func_800663AC(Model42 *m, Game42 *g) {
                 }
             }
         }
-        m = BIKE42(m->m_1B4.m_00);
+        m = BIKEAI(m->m_1B4.m_next);
     } while (KIND42(m->m_54->m_flags) == 2 && own != m->m_54);
 }
 
-void func_800671EC_42(Model42 *m) {
+void func_800671EC(MotoAi *m) {
     int i;
 
     m->m_3E8 = 0;
@@ -1735,14 +1437,14 @@ void func_800671EC_42(Model42 *m) {
     }
 }
 
-void func_80067230(Model42 *m, Vector3 *v, int f) {
+void func_80067230(MotoAi *m, Vector3 *v, int f) {
     Vector3 b, a;
 
     VecCopyL42(&m->m_27C, v);
     VecMulTo(&a, &m->m_27C, m->m_454);
     VecDivTo(&b, &a, 0x1000);
-    VecAddToV(&a, &m->m_78, &b);
-    VecCopy42(&m->m_64, &a);
+    VecAddToV(&a, &m->m_lastPos, &b);
+    VecCopy42(&m->m_pos, &a);
     m->m_308 = 1;
     if (f) {
         m->m_54->m_187 = -3;
@@ -1755,7 +1457,7 @@ void func_80067230(Model42 *m, Vector3 *v, int f) {
  * permuter's) are merged by cross-jumping, but end the scheduler's block there: without them GCC
  * sets 25 and -1 in $v1 before the stores through 0x318's address (19 off). 0x164's address is
  * taken right after the -1, as the original's. */
-void func_800672F0(Model42 *m) {
+void func_800672F0(MotoAi *m) {
     Vector3 *v;
 
     m->m_440 = 0x1000;
@@ -1807,27 +1509,14 @@ void func_800672F0(Model42 *m) {
 /* Was chunk_43: the model's motion (docs/matching/issue-44-langimg-chunk43.md). */
 
 extern "C" {
-// An entry's bike and its drawn model's parts, as chunk_43 reads them (race.h's RaceEntry holds
-// the bike as its base, RaceEntryX, and the parts as a void *)
-#define BIKE43(e) ((Model43 *)(e)->m_bike)
+// An entry's drawn model's parts, as chunk_43 reads them (race.h's RaceEntry holds
+// them as a void *)
 #define PARTS43(e) ((Parts43 *)(e)->m_anim.m_chans)
-struct Model43;
 struct Parts43;
-struct St43;
 struct VEnt43;
 struct Hold43 {
     u8 m_00[0x52C];
     int m_52C;
-};
-struct Slot43 {
-    u8 m_00[4];
-    s8 m_04;
-};
-// A wheel's state on the floor: its cell, the one before, its point
-struct St43 {
-    Slot43 *m_00;
-    Slot43 *m_04;
-    Vector3 m_08;
 };
 // A vtable's entry
 struct VEnt43 {
@@ -1846,7 +1535,6 @@ struct Parts43 {
     u8 m_B9C[0x78];
     SVECTOR m_C14;
 };
-// A bike's model (chunk_35's Body35)
 // The block at a model's 0x1B4 as func_80067650 copies it: words, two
 // vectors among them
 struct Ctr43 {
@@ -1856,141 +1544,17 @@ struct Ctr43 {
     Vector3 m_2C;
     int m_38[13];
 };
-struct Model43 {
-    u8 m_00[0x34];
-    MATRIX *m_34;
-    u8 m_38[0x18];
-    struct VEnt43 *m_50; // the vtable
-    RaceEntry *m_54;
-    u8 m_58[0xC];
-    Vector3 m_64;
-    SVECTOR m_70;
-    u8 m_78[0x5C];
-    int m_D4;
-    u8 m_D8[0x10];
-    int m_E8;
-    u8 m_EC[4];
-    short m_F0, m_F2;
-    int m_F4;
-    int m_F8;
-    u8 m_FC[0xC];
-    int m_108;
-    int m_10C;
-    int m_110;
-    u8 m_114[4];
-    int m_118; // the top speed
-    Vector3 m_11C;
-    u8 m_128[0x21];
-    s8 m_149;
-    s8 m_14A;
-    u8 m_14B;
-    s8 m_14C;
-    s8 m_14D;
-    u8 m_14E[0xA];
-    s8 m_158;
-    u8 m_159[0x43];
-    int m_19C;
-    int m_1A0;
-    int m_1A4;
-    u8 m_1A8[0xC];
-    RacePos m_1B4; // its place on the track
-    struct St43 *m_220;
-    u8 m_224[0x8];
-    struct St43 *m_22C;
-    struct St43 *m_230;
-    Vector3 m_234; // the wheels' points
-    Vector3 m_240;
-    int m_24C; // and their floors' heights
-    int m_250;
-    u8 m_254[0x24];
-    int m_278;     // its speed
-    Vector3 m_27C; // its velocity
-    Vector3 m_288;
-    int m_294;
-    int m_298;
-    int m_29C;
-    int m_2A0;
-    MATRIX m_2A4;
-    MATRIX m_2C4;
-    Vector3 m_2E4; // its direction
-    u8 m_2F0[0x1C];
-    Vector3 m_30C;
-    Vector3 m_318;
-    int m_324;     // the floor's height
-    Vector3 m_328; // and its normal
-    u8 m_334[0x8];
-    int m_33C;
-    u8 m_340[0xC];
-    int m_34C;
-    u8 m_350[0x8];
-    int m_358;
-    short m_35C;
-    u8 m_35E[0x2];
-    Vector3 m_360;
-    int m_36C;
-    u8 m_370[0x14];
-    int m_384;
-    u8 m_388[0x68];
-    int m_3F0;
-    int m_3F4;
-    int m_3F8;
-    int m_3FC;
-    u8 m_400[0x10];
-    int m_410;
-    u8 m_414[0xC];
-    int m_420;
-    int m_424;
-    u8 m_428[0x4];
-    u32 m_42C;
-    int m_430;
-    u8 m_434[4];
-    int m_438;
-    int m_43C;
-    int m_440;
-    int m_444;
-    int m_448;
-    int m_44C;
-    u8 m_450[0x4];
-    int m_454;
-    int m_458;
-    int m_45C;
-    u8 m_460[0x8];
-    int m_468;
-    int m_46C;
-    u8 m_470[0x4];
-    int m_474;
-    u8 m_478[0x10];
-    int m_488;
-    int m_48C;
-    int m_490;
-    int m_494;
-    struct Model43 *m_498;
-};
 
 extern int D_800CB448;
 extern int gGameCheats;
-void func_800643E4_43(Model43 *m) __asm__("func_800643E4");
-void CobjetSetRotationXYZ_43(Model43 *m, SVECTOR *r, Vector3 *v) __asm__("CobjetSetRotationXYZ");
-void func_80063848_43(Model43 *d, Model43 *s) __asm__("func_80063848");
-void func_80064608_43(Model43 *m, int a) __asm__("func_80064608");
-void func_80067650(Model43 *d, Model43 *s, int a);
-void func_800630D8(Model43 *m);
-
-void func_80067230_43(Model43 *m, Vector3 *v, int a) __asm__("func_80067230");
+void CobjetSetRotationXYZ_43(MotoAi *m, SVECTOR *r, Vector3 *v) __asm__("CobjetSetRotationXYZ");
+void func_80064608_43(MotoAi *m, int a) __asm__("func_80064608");
 
 extern int D_800CB434, D_800CB43C;
 extern int D_800CB42C, D_800CB430, D_800CB438, D_800CB440, D_800CB444, D_800CB458, D_800CB45C,
     D_800CB460;
-void func_800681A4(Model43 *m, RaceEntry *b, void *o, Hold43 *h, Track *c);
+void func_800681A4(MotoAi *m, RaceEntry *b, void *o, Hold43 *h, Track *c);
 int abs(int x);
-void func_80068900(Model43 *m, Track *c);
-
-void func_800673CC(Model43 *m);
-void func_8006741C(Model43 *m, Vector3 n);
-void func_800673DC(Model43 *m);
-void func_80068038_43(Model43 *m, int len) __asm__("func_80068038");
-void func_800678C8(Model43 *m, Track *c);
-int func_800692A8(Model43 *m, Track *t);
 }
 
 static inline void VecCopyL43(Vector3 *d, Vector3 *s) {
@@ -2015,21 +1579,21 @@ static inline void VecCopy43(Vector3 *d, Vector3 *s) {
     d->vz = s->vz;
 }
 
-void func_800673CC(Model43 *m) {
+void func_800673CC(MotoAi *m) {
     m->m_54->m_188 = 1;
 }
 
-void func_800673DC(Model43 *m) {
-    m->m_E8 = 0;
-    func_800643E4_43(m);
-    m->m_F0 = 0;
-    m->m_F2 = 0;
+void func_800673DC(MotoAi *m) {
+    m->m_sinceCrash = 0;
+    func_800643E4(m);
+    m->m_spinTime = 0;
+    m->m_spin = 0;
     m->m_110 = 0;
-    m->m_F4 = 0;
+    m->m_accel = 0;
     func_800630D8(m);
 }
 
-void func_8006741C(Model43 *m, Vector3 n) {
+void func_8006741C(MotoAi *m, Vector3 n) {
     Vector3 h, d, r, t, u;
     int c, e, l;
 
@@ -2058,18 +1622,18 @@ add:
     t = n;
     VecAdd(&r, &t);
     l = VecLength(&r);
-    if (m->m_118 < l) {
-        l = m->m_118;
+    if (m->m_topSpeed < l) {
+        l = m->m_topSpeed;
         VecSetLength(&r, 12);
         VecCopyL43(&r, VecMulFix(&r, l));
     }
     m->m_278 = l;
     VecCopy43(&m->m_27C, &r);
-    m->m_F0 = 300;
+    m->m_spinTime = 300;
     VecCopyL43(&m->m_2E4, &m->m_27C);
     VecSetLength(&m->m_2E4, 12);
-    m->m_F2 = 0;
-    func_80067230_43(m, &m->m_27C, 0);
+    m->m_spin = 0;
+    func_80067230(m, &m->m_27C, 0);
 }
 
 // A matrix copied three words, two, then three at a time, each word its own
@@ -2097,13 +1661,13 @@ static inline void MatCopy43(MATRIX *d, MATRIX *s) {
     p[7] = x7;
 }
 
-void func_80067650(Model43 *d, Model43 *s, int a) {
+void func_80067650(MotoAi *d, MotoAi *s, int a) {
     Ctr43 *cs = (Ctr43 *)&s->m_1B4;
     Ctr43 *cd = (Ctr43 *)&d->m_1B4;
     int v;
 
-    VecCopyL43(&d->m_64, &s->m_64);
-    d->m_70 = s->m_70;
+    VecCopyL43(&d->m_pos, &s->m_pos);
+    *(SVECTOR *)&d->m_rx = *(SVECTOR *)&s->m_rx; // the angles and their pad
     cd->m_00[0] = cs->m_00[0];
     cd->m_00[1] = cs->m_00[1];
     cd->m_00[2] = cs->m_00[2];
@@ -2127,10 +1691,10 @@ void func_80067650(Model43 *d, Model43 *s, int a) {
     cd->m_38[10] = cs->m_38[10];
     cd->m_38[11] = cs->m_38[11];
     cd->m_38[12] = cs->m_38[12];
-    CobjetSetRotationXYZ_43(d, &d->m_70, &d->m_64);
-    func_80063848_43(d, s);
+    CobjetSetRotationXYZ_43(d, (SVECTOR *)&d->m_rx, &d->m_pos);
+    func_80063848(d, s);
     func_80064608_43(d, a);
-    func_800643E4_43(d);
+    func_800643E4(d);
     MatCopy43(d->m_34, &d->m_2A4);
     v = s->m_10C;
     d->m_110 = d->m_10C = d->m_278 = v;
@@ -2146,9 +1710,6 @@ extern "C" {
 extern int D_800CB44C;
 extern short gAcosTable[];      // angles by cosine
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
-void func_800631A4(Model43 *m);
-void func_80063250(Model43 *m);
-void func_80063398(Model43 *m);
 }
 
 // r turned about y (the 0x1000 stored through r)
@@ -2201,7 +1762,7 @@ static inline void Xf43(MATRIX *m, Vector3 *in, Vector3 *out) {
 
 /* Each bike of the run from this one: its lean from its turn, its drawn matrix and position, its
  * parts' angles, and whether it's slower than its section allows. */
-void func_800678C8(Model43 *m, Track *c) {
+void func_800678C8(MotoAi *m, Track *c) {
     RaceEntry *own = m->m_54;
 
     do {
@@ -2227,9 +1788,9 @@ void func_800678C8(Model43 *m, Track *c) {
             int a, d;
 
             m->m_34 = &m->m_2C4;
-            t.vx = m->m_19C + m->m_27C.vx;
+            t.vx = m->m_19C.vx + m->m_27C.vx;
             t.vy = 0;
-            t.vz = m->m_1A4 + m->m_27C.vz;
+            t.vz = m->m_19C.vz + m->m_27C.vz;
             VecNormalize(&t);
             a = gAcosTable[(t.vz + 0x1000) >> 1];
             if (t.vx < 0) {
@@ -2282,14 +1843,14 @@ void func_800678C8(Model43 *m, Track *c) {
         }
         func_80063250(m);
         func_80063398(m);
-        m->m_70.vx = -m->m_2E4.vy >> 2;
-        m->m_70.vy = m->m_29C;
-        m->m_70.vz = m->m_2A0;
+        m->m_rx = -m->m_2E4.vy >> 2;
+        m->m_ry = m->m_29C;
+        m->m_rz = m->m_2A0;
         if (m->m_158) {
-            m->m_64.vy = m->m_324;
+            m->m_pos.vy = m->m_324;
         }
         {
-            Vector3 p = m->m_64;
+            Vector3 p = m->m_pos;
 
             if (!m->m_14D) {
                 p.vy -= m->m_420;
@@ -2323,7 +1884,7 @@ void func_800678C8(Model43 *m, Track *c) {
             {
                 SVECTOR a;
 
-                a.vx = (m->m_D4 << 12) / 0x6488;
+                a.vx = (m->m_frontWheelAngle << 12) / 0x6488;
                 a.vy = 0;
                 a.vz = 0;
                 PARTS43(m->m_54)->m_C14 = a;
@@ -2331,7 +1892,7 @@ void func_800678C8(Model43 *m, Track *c) {
             {
                 SVECTOR a;
 
-                a.vx = (m->m_D4 << 12) / 0x6488;
+                a.vx = (m->m_frontWheelAngle << 12) / 0x6488;
                 a.vy = 0;
                 a.vz = 0;
                 PARTS43(m->m_54)->m_B94 = a;
@@ -2354,7 +1915,7 @@ void func_800678C8(Model43 *m, Track *c) {
                 } while (0);
             }
         }
-        m->m_14A = 0;
+        m->m_braking = 0;
         {
             // m_468 is copied into b before the first test (then its load and m_46C's come first,
             // as the original's), and r0 holds it and then the first speed. A workaround: each
@@ -2390,16 +1951,16 @@ void func_800678C8(Model43 *m, Track *c) {
                     v2 <<= 1;
                 }
                 if (v2 < r0 && m->m_278 >= r0 - 0x14000) {
-                    m->m_14A = 1;
+                    m->m_braking = 1;
                 }
             }
         }
-        m->m_149 = m->m_14A == 0;
-        m = (Model43 *)m->m_1B4.m_next->m_bike;
+        m->m_throttleHeld = m->m_braking == 0;
+        m = (MotoAi *)m->m_1B4.m_next->m_bike;
     } while (KIND43(m->m_54->m_flags) == 2 && own != m->m_54);
 }
 
-void func_80068038_43(Model43 *m, int len) {
+void func_80068038(MotoAi *m, int len) {
     int top;
 
     if (m->m_384) {
@@ -2430,9 +1991,9 @@ void func_80068038_43(Model43 *m, int len) {
     }
 }
 
-void func_800681A4(Model43 *m, RaceEntry *b, void *o, Hold43 *h, Track *c) {
+void func_800681A4(MotoAi *m, RaceEntry *b, void *o, Hold43 *h, Track *c) {
     RaceEntry *own = m->m_54;
-    Model43 *lead = ((Model43 *)c->m_74->m_bike);
+    MotoAi *lead = ((MotoAi *)c->m_74->m_bike);
 
     do {
         if (m->m_1B4.m_place != -1) {
@@ -2460,7 +2021,7 @@ void func_800681A4(Model43 *m, RaceEntry *b, void *o, Hold43 *h, Track *c) {
                     }
                 } else if (KIND43(nb->m_flags) == 2 &&
                            (m->m_3F0 == 3 || m->m_3F0 == 7 || m->m_3F0 == 8)) {
-                    Model43 *n = (Model43 *)nb->m_bike;
+                    MotoAi *n = (MotoAi *)nb->m_bike;
 
                     if (n->m_474 < m->m_474) {
                         int d = TrackGap(c, &m->m_1B4, &n->m_1B4);
@@ -2497,7 +2058,7 @@ void func_800681A4(Model43 *m, RaceEntry *b, void *o, Hold43 *h, Track *c) {
                 if (m->m_490 == 0 && m->m_1B4.m_groupRank + 1 < c->m_groupSize[m->m_474]) {
                     m->m_490 = 2;
                     m->m_498 =
-                        BIKE43(((Model43 *)c->m_groups[m->m_474][m->m_1B4.m_groupRank + 1])->m_54);
+                        BIKEAI(((MotoAi *)c->m_groups[m->m_474][m->m_1B4.m_groupRank + 1])->m_54);
                 }
                 {
                     int k = c->m_80;
@@ -2508,7 +2069,7 @@ void func_800681A4(Model43 *m, RaceEntry *b, void *o, Hold43 *h, Track *c) {
 
                         if (i == 0 && j < c->m_groupSize[k]) {
                             m->m_490 = 5;
-                            m->m_498 = BIKE43(((Model43 *)c->m_groups[k][j])->m_54);
+                            m->m_498 = BIKEAI(((MotoAi *)c->m_groups[k][j])->m_54);
                         }
                     }
                 }
@@ -2595,8 +2156,8 @@ void func_800681A4(Model43 *m, RaceEntry *b, void *o, Hold43 *h, Track *c) {
             m->m_494 |= 0x200;
         }
         m->m_42C = 0;
-        if (m->m_220->m_00) {
-            m->m_42C = m->m_220->m_00->m_04;
+        if (m->m_bodyColl->m_face) {
+            m->m_42C = m->m_bodyColl->m_face->m_surface;
         }
         if (h->m_52C == 3) {
             u32 k = m->m_42C;
@@ -2619,26 +2180,26 @@ void func_800681A4(Model43 *m, RaceEntry *b, void *o, Hold43 *h, Track *c) {
                 m->m_494 |= 0x180;
             }
         }
-        m = (Model43 *)m->m_1B4.m_next->m_bike;
+        m = (MotoAi *)m->m_1B4.m_next->m_bike;
     } while (KIND43(m->m_54->m_flags) == 2 && own != m->m_54);
 }
 
 // The first test inverted (its done = 1 placed last, as the original's), done = 1 before k = 0
 // (not cross-jumped with it), the bit tests as == 0 (not xori; bit 0 tested as the while's entry,
 // not in the if), and own on the left of the loop's test.
-void func_80068900(Model43 *m, Track *c) {
+void func_80068900(MotoAi *m, Track *c) {
     RaceEntry *own = m->m_54;
 
     do {
         int d;
 
-        d = m->m_410 = TrackGap(c, &m->m_1B4, &((Model43 *)c->m_74->m_bike)->m_1B4);
+        d = m->m_410 = TrackGap(c, &m->m_1B4, &((MotoAi *)c->m_74->m_bike)->m_1B4);
         m->m_14D = (D_800CB43C < d) | (d < D_800CB434);
         m->m_454 = (gTimerFrameMs << 12) / 1000;
         m->m_458 = gTimerFrameMs;
         if (!m->m_14D) {
             int k = m->m_1B4.m_lane;
-            Model43 *n = (Model43 *)m->m_1B4.m_next->m_bike;
+            MotoAi *n = (MotoAi *)m->m_1B4.m_next->m_bike;
             int done = 0;
 
             if ((u32)(m->m_3F0 - 1) >= 2) {
@@ -2677,37 +2238,19 @@ void func_80068900(Model43 *m, Track *c) {
                 }
             }
         }
-        m = (Model43 *)m->m_1B4.m_next->m_bike;
+        m = (MotoAi *)m->m_1B4.m_next->m_bike;
     } while ((int)(m->m_54->m_flags << 26) >> 27 == 2 && own != m->m_54);
 }
 
-// The floor's cells (56 bytes each)
-struct Cel43 {
-    u8 m_00[0x38];
-};
-struct Grid43 {
-    u8 m_00[4];
-    Cel43 *m_04;
-};
 // The race's height maps: one by a cell kind's slot
 struct Hmap43 {
     u8 *m_00[8];
     u8 m_20[8];
 };
-struct Own43 {
-    u8 m_00[0xC64];
-    Hmap43 *m_C64;
-};
 extern "C" {
-int CollSurfaceFindFace_43(Grid43 *g, Vector3 *v, Slot43 *a,
-                           int exact) __asm__("CollSurfaceFindFace");
-int CollFaceHeight_43(Cel43 *c, Vector3 *v, Vector3 *n) __asm__(
-    "CollFaceHeight"); // the floor's height there, its normal in n
-int CollPosMove_43(St43 *s, Vector3 *v) __asm__("CollPosMove");
 void func_80096E28(void *e, Vector3 *out, int shift);
 // this file's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming"), at its end
 void MatRotationSV_44_43(MATRIX *m, SVECTOR *a) __asm__("MatRotationSV_44");
-void func_80068B60(Model43 *m, Grid43 *g, Own43 *o);
 // VecAddTo as a void function (D88): declared returning its pointer, the call sets $v0, which
 // keeps x, w's first copy's pointer out of $v0 in local alloc (the original's $v0)
 void VecAddTo43(Vector3 *d, Vector3 *a, Vector3 *b) asm("VecAddTo");
@@ -2748,23 +2291,23 @@ static inline void TRot43(MATRIX *r, SVECTOR *e) {
 /* Each bike of the run from this one: the floor under it and its wheels, its state on the
  * ground, its height from the race's height map, a hit wall's push, and its wheels' points from
  * its turned matrix. */
-void func_80068B60(Model43 *m, Grid43 *g, Own43 *o) {
+void func_80068B60(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
     RaceEntry *own = m->m_54;
 
     do {
         Vector3 v;
         // The floor's and the first wheel's cell copy, one variable for both (D80c): the copy is
         // then kept apart from the cell in both blocks, as the original's (c in $s2)
-        Cel43 *c;
+        CollFace *c;
 
         {
-            Cel43 *cell = 0;
+            CollFace *cell = 0;
             int k;
 
-            v = m->m_64;
-            k = CollSurfaceFindFace_43(g, &v, m->m_220->m_00, 0);
+            v = m->m_pos;
+            k = CollSurfaceFindFace(g, &v, (int)m->m_bodyColl->m_face, 0);
             if (k != -1) {
-                cell = &g->m_04[k];
+                cell = &g->m_faces[k];
             }
             c = cell;
             if (!c) {
@@ -2775,15 +2318,15 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o) {
                 n->vy = 0x1000;
                 n->vz = 0;
             } else {
-                St43 *st;
-                int y = CollFaceHeight_43(c, &v, &m->m_328);
+                CollPos *st;
+                int y = CollFaceHeight(c, &v, &m->m_328);
 
                 v.vy = y;
                 m->m_324 = y;
-                st = m->m_220;
-                st->m_04 = st->m_00;
-                st->m_00 = (Slot43 *)c;
-                VecCopyL43(&st->m_08, &v);
+                st = m->m_bodyColl;
+                st->m_04 = st->m_face;
+                st->m_face = (CollFace *)c;
+                VecCopyL43(&st->m_pos, &v);
                 VecShr(&m->m_328, 14);
             }
         }
@@ -2793,7 +2336,7 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o) {
             int was = m->m_158;
 
             // vy on the left: the original loads it first
-            if (!(m->m_64.vy > m->m_324) || ((m->m_494 & 0x80) && was)) {
+            if (!(m->m_pos.vy > m->m_324) || ((m->m_494 & 0x80) && was)) {
                 m->m_158 = 3;
             } else {
                 m->m_158 = 0;
@@ -2812,8 +2355,8 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o) {
                 m->m_288.vy = 0;
                 m->m_44C = 1;
             }
-        } else if (!(m->m_324 < m->m_64.vy)) {
-            m->m_64.vy = m->m_324;
+        } else if (!(m->m_324 < m->m_pos.vy)) {
+            m->m_pos.vy = m->m_324;
             m->m_294 = 1;
         }
         if (m->m_3FC == -2) {
@@ -2830,13 +2373,13 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o) {
             }
             // The cell's kind read into a variable first (D80c): the original's lb, before the
             // height map's pointer
-            kind = m->m_220->m_00->m_04;
-            h = o->m_C64;
+            kind = m->m_bodyColl->m_face->m_surface;
+            h = (Hmap43 *)o->m_C64;
             p = h->m_00[h->m_20[kind & 7] & 7];
             // pos set before the branch (D88): CSE folds vx's read into 0x64($s1), but vz's stays
             // through pos (in another block, combine can't fold it), the original's $s2, set in
             // the bnez's slot
-            Vector3 *pos = &m->m_64;
+            Vector3 *pos = &m->m_pos;
             if (!p) {
                 d = 0;
             } else {
@@ -2848,19 +2391,19 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o) {
                     d = (p[z + x] - 0x80) << 2;
                 } while (0);
             }
-            m->m_64.vy += d;
+            m->m_pos.vy += d;
         }
-        if (m->m_220) {
+        if (m->m_bodyColl) {
             Vector3 n, p;
             int k;
 
-            VecCopyL43(&p, &m->m_64);
-            k = CollPosMove_43(m->m_220, &p);
+            VecCopyL43(&p, &m->m_pos);
+            k = CollPosMove(m->m_bodyColl, &p);
             if (k >= 0) {
-                func_80096E28((u8 *)m->m_220->m_00 + (k * 4 + 0x1C), &n, 0x1A);
+                func_80096E28((u8 *)m->m_bodyColl->m_face + (k * 4 + 0x1C), &n, 0x1A);
             }
             if (k != -1) {
-                VEnt43 *e = &m->m_50[2];
+                VEnt43 *e = &((VEnt43 *)m->m_vtable)[2];
 
                 ((void (*)(void *, Vector3, int))e->m_04)((u8 *)m + e->m_00, n, 0x666);
                 m->m_3FC = 0;
@@ -2871,7 +2414,7 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o) {
             // The first wheel's cell, set at the turn's end (D80c, D88): live across x, w's block,
             // it ranks under the copy and the wheel's other pseudos and takes the original's $s3,
             // which moves w, v, g, the 1 and 0x1000 to the original's $s4-$fp
-            Cel43 *cell;
+            CollFace *cell;
             {
                 int a = m->m_44C;
                 int prev = m->m_440;
@@ -2952,10 +2495,10 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o) {
                     pw->vz = 0xCF5;
                     XfT43(&f, &w, &x, MatT43(&f));
                     px = &x;
-                    VecSubTo(&w, &m->m_64, px);
+                    VecSubTo(&w, &m->m_pos, px);
                     // Both copies load x, y, z before their stores (D88), the original's
                     VecCopyL43(&m->m_234, &w);
-                    VecAddTo43(&w, &m->m_64, px);
+                    VecAddTo43(&w, &m->m_pos, px);
                     VecCopyL43(&m->m_240, &w);
                     // The wheels' floors in x, w's block, the second wheel's nested in the first's,
                     // n before v: their locals then take the original's slots (0x78-0xB4)
@@ -2964,9 +2507,9 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o) {
                         int k;
 
                         v = m->m_234;
-                        k = CollSurfaceFindFace_43(g, &v, m->m_22C->m_00, 0);
+                        k = CollSurfaceFindFace(g, &v, (int)m->m_frontColl->m_face, 0);
                         if (k != -1) {
-                            cell = &g->m_04[k];
+                            cell = &g->m_faces[k];
                         }
                         c = cell;
                         // The copy kept (D88): CSE would replace c with cell, and the original
@@ -2981,27 +2524,27 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o) {
                             n.vz = 0;
                             m->m_24C = 0;
                         } else {
-                            St43 *st;
-                            int y = CollFaceHeight_43(c, &v, &n);
+                            CollPos *st;
+                            int y = CollFaceHeight(c, &v, &n);
 
                             v.vy = y;
                             m->m_24C = y;
-                            st = m->m_22C;
-                            st->m_04 = st->m_00;
-                            st->m_00 = (Slot43 *)c;
-                            VecCopyL43(&st->m_08, &v);
+                            st = m->m_frontColl;
+                            st->m_04 = st->m_face;
+                            st->m_face = (CollFace *)c;
+                            VecCopyL43(&st->m_pos, &v);
                         }
 
                         {
-                            Cel43 *cell = 0;
-                            Cel43 *c;
+                            CollFace *cell = 0;
+                            CollFace *c;
                             Vector3 n, v;
                             int k;
 
                             v = m->m_240;
-                            k = CollSurfaceFindFace_43(g, &v, m->m_230->m_00, 0);
+                            k = CollSurfaceFindFace(g, &v, (int)m->m_rearColl->m_face, 0);
                             if (k != -1) {
-                                cell = &g->m_04[k];
+                                cell = &g->m_faces[k];
                             }
                             c = cell;
                             if (!c) {
@@ -3012,26 +2555,26 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o) {
                                 n.vz = 0;
                                 m->m_250 = 0;
                             } else {
-                                St43 *st;
-                                int y = CollFaceHeight_43(c, &v, &n);
+                                CollPos *st;
+                                int y = CollFaceHeight(c, &v, &n);
 
                                 v.vy = y;
                                 m->m_250 = y;
-                                st = m->m_230;
-                                st->m_04 = st->m_00;
-                                st->m_00 = (Slot43 *)c;
-                                VecCopyL43(&st->m_08, &v);
+                                st = m->m_rearColl;
+                                st->m_04 = st->m_face;
+                                st->m_face = (CollFace *)c;
+                                VecCopyL43(&st->m_pos, &v);
                             }
                         }
                     }
                 }
             }
         }
-        m = (Model43 *)m->m_1B4.m_next->m_bike;
+        m = (MotoAi *)m->m_1B4.m_next->m_bike;
     } while (KIND43(m->m_54->m_flags) == 2 && own != m->m_54);
 }
 
-int func_800692A8(Model43 *m, Track *t) {
+int func_800692A8(MotoAi *m, Track *t) {
     return t->m_lists[m->m_1B4.m_sec1].m_lines[m->m_1B4.m_lane][m->m_1B4.m_pt1].m_0F != 0;
 }
 
@@ -3041,16 +2584,6 @@ extern "C" {
 
 // this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
 void MatRotationSV_44(int a, short *v);
-
-// ui.h's ADD_PRIM_E: links packet p in at ordering table entry ot (lwl/swl on the links' 3
-// bytes), as a statement expression (HudFeedDraw's link registers need it)
-#define ADD_PRIM44_E(ot, p) \
-    ({ \
-        u32 _l, _p; \
-        __asm__ volatile("lwl %0, 2(%2)\n\tsll %1, %3, 8\n\tswl %0, 2(%3)\n\tswl %1, 2(%2)" \
-                         : "=&r"(_l), "=&r"(_p) \
-                         : "r"(ot), "r"(p)); \
-    })
 }
 
 extern "C" {
@@ -3058,84 +2591,37 @@ extern "C" {
 struct SVec44 {
     short x, y, z, pad;
 };
-// What a bike's owner turns (its m_330)
+// The entry's drawn model's channels (RaceEntry::m_anim.m_chans), as the lean pass sets the
+// angles at 0x94
 struct Turn44 {
     u8 m_00[0x94];
     SVec44 m_94;
 };
-// A bike's owner: its kind in bits 1-5 of the first word
-struct BOwn44 {
-    int m_00;
-    u8 m_04[0x32C];
-    Turn44 *m_330;
-};
-struct BLnk44;
-// The bike as the lean pass reads it
-struct Bk44 {
-    u8 m_00[0x54];
-    BOwn44 *m_54;
-    u8 m_58[0x7C];
-    int m_D4; // the lean, with its rate at 0xD8
-    int m_D8;
-    u8 m_DC[0x71];
-    s8 m_14D; // set: skipped
-    u8 m_14E[0xA];
-    s8 m_158; // on the ground
-    u8 m_159[0x5B];
-    BLnk44 *m_1B4;
-    u8 m_1B8[0xC0];
-    int m_278; // its speed
-    u8 m_27C[0x24];
-    int m_2A0;
-    u8 m_2A4[0x44];
-    int m_2E8;
-    u8 m_2EC[8];
-    int m_2F4;
-    u8 m_2F8[0x60];
-    int m_358;
-    u8 m_35C[0x94];
-    int m_3F0; // its state
-    int m_3F4, m_3F8;
-    u8 m_3FC[0x24];
-    int m_420;
-    u8 m_424[0x10];
-    int m_434;
-    u8 m_438[0x1C];
-    int m_454;
-};
-// The next bike in the ring
-struct BLnk44 {
-    u8 m_00[0x30];
-    Bk44 *m_30;
-};
-int func_80063428_44(Bk44 *b) __asm__("func_80063428");
-void func_80063434_44(Bk44 *b, int v) __asm__("func_80063434");
-int func_8006343C_44(Bk44 *b) __asm__("func_8006343C");
-void func_80063448_44(Bk44 *b, int v) __asm__("func_80063448");
-void func_800692EC(Bk44 *b);
 }
 
 // The getter's call through Get44 sets its argument before the sum and the halving, as the
 // original; called directly, the move comes out last before the jal.
-static inline int Get44(Bk44 *b, int v, int *w) {
-    *w = func_8006343C_44(b);
+static inline int Get44(MotoAi *b, int v, int *w) {
+    *w = func_8006343C(b);
     return v;
 }
 
-/* The lean pass over the ring of bikes from b: each one's lean rate from its speed, and its three
- * lean targets eased in a quarter of the way (set at once when m_358 is). */
-void func_800692EC(Bk44 *b) {
-    BOwn44 *first = b->m_54;
+/* The lean pass over the ring of the AI's bikes from b: each one's wheels turned by its speed
+ * (m_frontWheelRate, m_frontWheelAngle by m_454), its model's channel's z angle from m_D0 (a
+ * quarter of the turn eased in, func_80063428-80063448), and its three lean targets eased in a
+ * quarter of the way (set at once when m_358 is). */
+void func_800692EC(MotoAi *b) {
+    RaceEntry *first = b->m_54;
 
     do {
         if (!b->m_14D) {
             int r = (b->m_278 << 12) / 1638;
             int s5, s4, s3;
 
-            b->m_D8 = r;
-            b->m_D4 += r * b->m_454 / 4096;
+            b->m_frontWheelRate = r;
+            b->m_frontWheelAngle += r * b->m_454 / 4096;
             if (b->m_158) {
-                int d = b->m_2E8 - b->m_2F4;
+                int d = b->m_2E4.vy - b->m_2F0.vy;
                 int st;
 
                 s5 = -(d * 600) >> 12;
@@ -3200,9 +2686,9 @@ void func_800692EC(Bk44 *b) {
                         }
                         v = v * f / 4096;
                     }
-                    v = Get44(b, (func_80063428_44(b) + v * 0xB33 / 4096) / 2, &w);
-                    func_80063448_44(b, (v + w) / 2);
-                    func_80063434_44(b, v);
+                    v = Get44(b, (func_80063428(b) + v * 0xB33 / 4096) / 2, &w);
+                    func_80063448(b, (v + w) / 2);
+                    func_80063434(b, v);
                     {
                         // A workaround: the clamp and the quotient pinned to $v1, the shift left a
                         // pseudo. Local alloc gives the quotient a register free one insn either side
@@ -3218,7 +2704,7 @@ void func_800692EC(Bk44 *b) {
                         }
                     }
                     do {
-                        b->m_54->m_330->m_94 = t;
+                        ((Turn44 *)b->m_54->m_anim.m_chans)->m_94 = t;
                     } while (0);
                 }
             } else {
@@ -3236,8 +2722,8 @@ void func_800692EC(Bk44 *b) {
                 b->m_420 = (b->m_420 * 3 + s3) / 4;
             }
         }
-        b = b->m_1B4->m_30;
-    } while (((b->m_54->m_00 << 26) >> 27) == 2 && first != b->m_54);
+        b = ((MotoAi *)b->m_1B4.m_next->m_bike);
+    } while (((b->m_54->m_flags << 26) >> 27) == 2 && first != b->m_54);
 }
 
 void MatRotationSV_44(int a, short *v) {
@@ -3246,7 +2732,6 @@ void MatRotationSV_44(int a, short *v) {
 
 /* The file's data (0x800C7684): the class's vtable. */
 extern "C" {
-void func_8006741C();
 // clang-format off
 VtEntry D_800C7684_def[3] __asm__("D_800C7684") = {VT_NONE, VT_FUNC(func_800643BC), VT_FUNC(func_8006741C)};
 // clang-format on

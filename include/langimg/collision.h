@@ -17,7 +17,10 @@
 // bits, 4096 a turn): a position is inside when it's in front of all of them
 struct CollFace {
     int m_x;
-    int m_y; // 24.8: the origin's height, the surface type in the low byte
+    union {
+        int m_y;      // 24.8: the origin's height, the surface type in the low byte
+        s8 m_surface; // that byte (chunk_41)
+    };
     int m_z;
     short m_nb[4];     // 0x0C: the neighbours behind each edge, as offsets (-0x7FFF: none, a wall)
     short m_plane[4];  // 0x14: the plane (its normal, x, y and z, and its offset)
@@ -44,7 +47,7 @@ struct CollPos {
     CollFace *m_face;
     int m_04;
     Vector3 m_pos; // 0x08
-    u8 m_14[0xC];
+    Vector3 m_14;
 };
 
 #ifdef __cplusplus
