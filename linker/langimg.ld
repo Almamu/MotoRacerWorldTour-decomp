@@ -275,8 +275,6 @@ SECTIONS
         build/langimg/lib/sound/langimg/chunk_00c.o(.data);
         build/langimg/lib/sound/langimg/chunk_00d.o(.data);
         build/langimg/asm/langimg/data/data.data.o(.data);
-        build/langimg/asm/langimg/data/sdata.data.o(.data);
-        build/langimg/lib/sound/langimg/chunk_01.o(.data);
         build/langimg/lib/cdaudio/langimg/chunk_01b.o(.data);
         build/langimg/src/langimg/chunk_02.o(.data);
         build/langimg/src/langimg/chunk_02a.o(.data);
@@ -284,6 +282,10 @@ SECTIONS
         build/langimg/src/langimg/chunk_02c.o(.data);
         build/langimg/src/langimg/chunk_02d.o(.data);
         build/langimg/src/langimg/chunk_03.o(.data);
+        build/langimg/src/langimg/globals.o(.data);
+        build/langimg/asm/langimg/data/data_800BCF5C.data.o(.data);
+        build/langimg/asm/langimg/data/sdata.data.o(.data);
+        build/langimg/lib/sound/langimg/chunk_01.o(.data);
         build/langimg/asm/langimg/data/sdata_800C48F4.data.o(.data);
         build/langimg/src/langimg/chunk_04.o(.data);
         build/langimg/src/langimg/chunk_05.o(.data);

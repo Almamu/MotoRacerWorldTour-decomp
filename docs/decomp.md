@@ -262,6 +262,22 @@ chunk_27's (`CModuleMenuStart`'s fourteen strings at 0x800C5994).
   original files don't follow the chunks: chunk_26 and chunk_27 interleave,
   and so do chunk_38 and chunk_39), vtables (`#pragma interface`) and
   strings nothing reads stay in the disassembly around it.
+- **The data before the libraries'** (0x800B8734-0x800BCF5C) isn't the
+  chunks' per-file data: it's small and large globals of chunks 01b, 44,
+  52, 71-74 and the math tables, every one initialized (zeros too: GCC 2.x
+  puts those in `.data`), and none of them `$gp`-relative. The CD audio
+  library's own come first (0x800B8744-0x800B8788, defined in
+  lib/cdaudio's chunk_01b, which has no `$gp`, so they're `.data` in
+  order). The rest aren't in the chunks' order (chunk_72's `gCdReading`,
+  the arc cosine and tangent tables, chunk_71's `gGameStatePtr`, then
+  chunks 72, 73, 72b, 73 and 74), so no chunk can own them as its run:
+  they're one object, `src/langimg/globals.c` (a `.data` segment named
+  `globals`, built with `-G0` so the small ones stay `.data`, in source
+  order). The memory card's and the CD audio's files have their strings
+  in `.rodata` (no `-fwritable-strings`) and their globals here, so this
+  may be the `.data` of the files built that way more than one file of
+  globals; until more is known, it's one. Only 0x800B8734's 16 bytes
+  (the libraries') are left before it.
 
 A chunk is an 8 KB split, so one chunk can hold the code of several
 original files, which didn't always declare a global the same way: one
@@ -556,7 +572,8 @@ same with `cc1`. Each object's compiler and flags can differ
 | 0x800A7084–0x800B716C | 0x95894     | PsyQ startup code and libraries (`lib_00`–`lib_07`)   |
 | 0x800B716C–0x800B71D8 | 0xA597C     | constructor list (20 static initialisers) and destructor list (8) |
 | 0x800B71D8–0x800B8734 | 0xA59E8     | `.rodata`: strings and jump tables, split by chunk    |
-| 0x800B8734–0x800C46F0 | 0xA6F44     | data                                                  |
+| 0x800B8734–0x800BCF5C | 0xA6F44     | data: lib/cdaudio's chunk_01b, then `src/langimg/globals.c` |
+| 0x800BCF5C–0x800C46F0 | 0xAB76C     | the PsyQ libraries' data                              |
 | 0x800C46F0–0x800C9F48 | 0xB2F00     | small data (`$gp` = 0x800C46F0)                       |
 | 0x800C9F48–0x800DE7B0 | –           | bss (cleared by the entry point)                      |
 | –                     | 0xB8758     | zeros to the end of the 2 KB sector (added by the Makefile) |

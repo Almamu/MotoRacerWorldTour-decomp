@@ -6,6 +6,26 @@
  * sound engine's with s8 ones: callers extend to 16 bits. */
 #define SET_CD_VOLUME(v) ((void (*)(int, short, short))func_80011820)(0, v, v)
 
+/* The player's state, this file's .data (0x800B8744): no $gp, so the small
+ * globals are .data, in order; the words nobody reads keep placeholders. */
+volatile int D_800B8744 = 0;
+int D_800B8748 = 0;
+int D_800B874C = 0;
+int D_800B8750 = 0;
+int D_800B8754 = 0;
+int D_800B8758 = 0;
+int D_800B875C = 0;
+int D_800B8760 = 0;
+int D_800B8764 = 0;
+int D_800B8768 = 0;
+int D_800B876C = 0;
+int D_800B8770 = 0;
+int D_800B8774 = 0;
+volatile int D_800B8778 = 0;
+int D_800B877C = 5;    /* the fade's steps */
+int D_800B8780 = 0x80; /* the CD volume */
+int D_800B8784 = 0;
+
 /* Once a frame: watches the drive and runs the player's states (9: start
  * a track, 10 and 13: fade, 7: fade out and stop, 12 and 15: go on).
  * Each fade's step is subtracted in one statement, before the count goes
