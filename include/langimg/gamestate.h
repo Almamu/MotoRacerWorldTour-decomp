@@ -12,11 +12,11 @@
 // loaded save back over it).
 //
 // Many of its fields have symbols of their own, as the game's other chunks
-// read them, each declared by its users (some as arrays or small, for their
-// code): gGameSettings, gGameChamps, gGameCurChamp, gGameFlagIndex, gGameSound,
-// gSpeedUnits, gGameSetups, gGameTrackSetups, gGameRecords, gGameSeats,
-// gGameRaceFlags, gGameFlagPtrs, gGameTrack, gGameMode, gGamePoints and
-// gGameCheats. The fields whose meaning isn't clear keep their D_ symbols.
+// read them: gGameBike, gGameTrack and gGameMode, declared below, and, each
+// declared by its users (some as arrays or small, for their code), gGameSettings,
+// gGameChamps, gGameCurChamp, gGameFlagIndex, gGameSound, gSpeedUnits, gGameSetups,
+// gGameTrackSetups, gGameRecords, gGameSeats, gGameRaceFlags, gGameFlagPtrs,
+// gGamePoints and gGameCheats. The fields whose meaning isn't clear keep their D_ symbols.
 // Plain names: no class is known.
 
 #include "common.h"
@@ -134,7 +134,7 @@ typedef struct GameState {
     u8 m_165C[0x38];
     int m_1694; // the entry of D_800C9EEC to start at (mode 4)
     int m_1698;
-    int m_169C;
+    int m_bike;  // 0x169C: the player's bike (gGameBike)
     int m_track; // 0x16A0: the current track
     int m_16A4;
     int m_mode; // 0x16A8: 8 a championship
@@ -158,6 +158,10 @@ typedef struct GameState {
 } GameState;
 
 extern GameState gGameState;
+// Fields read by their own symbols
+extern int gGameBike;  // m_bike: the player's bike
+extern int gGameTrack; // m_track
+extern int gGameMode;  // m_mode
 // gGameState declared small (an int), so its address is one la (chunks 27, 28,
 // 29, 34, 37, 38, 69, 71, 72: as the 0x1744-byte struct, their code differs)
 extern int gGameStateSmall asm("gGameState");
@@ -191,7 +195,7 @@ void GameSettingsDefaults(GameSettings *s);
 GameSettings *GameSettingsInit(GameSettings *s);
 
 // The state (chunks 71-72)
-// The player's setup saved for the current track and bike (m_16B8 + m_169C * 8 of
+// The player's setup saved for the current track and bike (m_16B8 + m_bike * 8 of
 // its block), or 0 (when racing, or past the 11th track)
 MotorSetup *GameStateCurrentSetup(GameState *s);
 int GameStateNop(GameState *s);

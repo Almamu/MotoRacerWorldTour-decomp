@@ -9,6 +9,7 @@
 #include "langimg/vrm.h"
 #include "langimg/loading.h"
 #include "langimg/gamestate.h"
+#include "langimg/vecmath.h"
 #include "cdaudio.h"
 
 /* The loading screen's file (loading.h): the spinner, a picture shown full
@@ -27,7 +28,6 @@ struct Line72 {
     u32 m_c2;
     u32 m_xy2;
 };
-extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 void DrawPrim(void *p);
 void *__builtin_new(unsigned int n);
 void GameInitHook(void);

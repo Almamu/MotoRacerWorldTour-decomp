@@ -91,8 +91,6 @@ struct SVec08 {
     short vx, vy, vz;
 };
 
-extern short gSinCosTable[][2]; // sines and cosines
-
 static inline void SVecToVec08(Vector3 *d, SVec08 *s) {
     int x = s->vx;
     int y = s->vy;
@@ -2257,7 +2255,7 @@ void MotoLimitDrive(CobjetMotoHumain *b, short *ratio) {
  * (docs/matching/issue-12-langimg-chunk11.md). */
 
 extern "C" {
-extern int gGameMode;
+extern int gGameMode; // gamestate.h's (its gGameStatePtr clashes with Opts14 here)
 extern int D_800D5F30;
 int MotoForwardSpeed_11(CobjetMotoHumain *b, MotoState *m) asm("MotoForwardSpeed");
 void *memcpy(void *d, const void *s, unsigned int n);
@@ -5469,7 +5467,7 @@ VtEntry gMotoHumainVtable_def[3] __asm__("_vt.16CobjetMotoHumain") = {
  * (docs/matching/issue-16-langimg-chunk15.md). */
 
 extern "C" {
-extern int gGameTrack;
+extern int gGameTrack; // gamestate.h's
 void MotoImpactSpin_12c(CobjetMotoHumain *b, int a, int c) asm("MotoImpactSpin");
 }
 
@@ -7116,7 +7114,6 @@ static inline void VecCopyL17(Vector3 *d, Vector3 *s) {
 extern "C" {
 void MotoShouldShiftUp_17(CobjetMotoHumain *b) asm("MotoShouldShiftUp");
 int MotoForwardSpeed_17(CobjetMotoHumain *b, void *m) asm("MotoForwardSpeed");
-int func_800B6318(void);
 }
 
 static inline void SetT17(MATRIX *m, Vector3 *s) {
@@ -7203,7 +7200,7 @@ void MotoUpdateObject(CobjetMotoHumain *b) {
 
         s = cur + ((x - lo) << 12) / (cur + (0x1000 - lo));
         if (s == cur) {
-            s += func_800B6318() * 122 >> 15;
+            s += rand() * 122 >> 15;
         }
     }
     b->m_132 = s;

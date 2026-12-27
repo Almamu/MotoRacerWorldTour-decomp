@@ -21,6 +21,7 @@
 #include "langimg/timer.h"
 #include "langimg/loading.h"
 #include "langimg/sprite.h"
+#include "langimg/gamestate.h"
 
 /* One file of the original (docs/source_files.md): the texts, the sequences,
  * the dashboard, the collisions, the track and the frustum, from
@@ -554,7 +555,6 @@ extern "C" {
 
 extern int D_800CBD58; // the font
 extern "C" int sprintf(char *buf, const char *fmt, ...);
-extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 
 struct Hist04 {
     CollFace *m_00;
@@ -1685,8 +1685,6 @@ static inline void VecCopyL(Vector3 *d, Vector3 *s) {
 }
 
 extern "C" {
-extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
-extern int gGameTrack;
 int abs(int x);
 }
 
@@ -2545,9 +2543,7 @@ struct Span06 {
     int m_count;
 };
 
-extern int gGameTrack;
 void FrustumScanSpan(Frustum *r, int *xa, int sa, int *xb, int sb, struct Span06 *s);
-extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 }
 
 static inline void VecSet(Vector3 *v, int x, int y, int z) {

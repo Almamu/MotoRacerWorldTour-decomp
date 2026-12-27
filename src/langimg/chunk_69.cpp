@@ -103,11 +103,8 @@ struct Tab69 {
 // chunk_58's buffer
 extern Tab69 D_800C933C[];
 extern Lvl69 *D_800C6710;
-extern short *D_800D5F34;
-extern int D_800D5F34_ asm("D_800D5F34"); // also read here as a number
 extern int D_800D5F50;
 extern Tab69 D_800C9330;
-extern int gGameTrack;
 extern char D_800C9348[];
 extern char D_800C9354[];
 extern int D_800C94C8;
@@ -622,7 +619,7 @@ void MenuStandOpen(Scene *o) {
         int k = t.m_00[D_800C6710->m_04[gGameTrack].m_18 - 1];
 
         *(int *)&s->m_14 = k;
-        d += D_800D5F50 + D_800D5F34_ * 8 + k * 16;
+        d += D_800D5F50 + gGameBike * 8 + k * 16;
         s->m_04 = d;
         d->m_config.m_setups[1] = *GameStateCurrentSetup((GameState *)&gGameStateSmall);
         q->m_44 = (u8)s->m_04->m_config.m_setups[1].m_tyres;
@@ -721,7 +718,7 @@ void MenuSrChampPreOpen(Scene *o) {
         ps = ChampProgressCurrent();
         e = l->m_stages + ps->m_stage;
         sprintf(PageObjectText(v, D_800C9348)->m_letters, D_800C9354, ps->m_race + 1, e->m_races);
-        q->m_10 = D_800D5F34 + q->m_0C;
+        q->m_10 = (short *)gGameBike + q->m_0C;
     }
 }
 
@@ -746,7 +743,7 @@ void MenuSrSinglePreOpen(Scene *o) {
         sc->m_13C = -1;
         q->m_0C = t.m_00[D_800C6710->m_04[gGameTrack].m_18 - 1];
         q->m_00 = sc->m_140 = gGameTrack;
-        q->m_10 = D_800D5F34 + q->m_0C;
+        q->m_10 = (short *)gGameBike + q->m_0C;
     }
 }
 

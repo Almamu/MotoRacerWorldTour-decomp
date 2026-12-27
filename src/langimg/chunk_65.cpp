@@ -427,7 +427,6 @@ extern s8 gSubdivTriTurns[];  // by the new vertices: the turns
 extern s8 gSubdivTriSplit[];  // and the split
 extern s8 gSubdivQuadTurns[]; // the same for four vertices
 extern s8 gSubdivQuadSplit[];
-extern short gSinCosTable[][2]; // sines and cosines by angle (chunk_05)
 
 long ratan2(long y, long x);
 

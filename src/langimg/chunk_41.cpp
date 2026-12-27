@@ -30,7 +30,6 @@ struct Mode41 {
 #define MODE41(e) ((Mode41 *)(e)->m_2C)
 // this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
 void MatRotationSV_41(void *o, short *v);
-extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 
 extern short D_800C7644; // three tables of speeds, by kind
 extern short D_800C7650;

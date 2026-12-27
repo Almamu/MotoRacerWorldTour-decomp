@@ -12,6 +12,7 @@
 #include "match.h"
 #include "langimg/racepanel.h"
 #include "langimg/loading.h"
+#include "langimg/gamestate.h"
 
 /* Tables, a character grid, a list's lookups (docs/matching/issue-57-langimg-chunk56.md) */
 
@@ -179,8 +180,6 @@ int func_80081A78(Cam56 *c, Vector3 *p, int n);
 // The rotation times V0, plus the translation (mvmva 1, 0, 0, 0, 0)
 #define GTE_MVMVA_RV0TR() __asm__ volatile("nop\n\tnop\n\t.word 0x4A480012")
 void func_80082468(Cam56 *c);
-extern int gGameTrack;
-extern int gGameMode;
 void func_800816F8(Obj56 *o, int a, int b);
 void func_80081628(Obj56 *o);
 void func_80081F28(Cam56 *c, Vector3 *p);

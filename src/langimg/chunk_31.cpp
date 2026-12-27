@@ -7,6 +7,7 @@
 #include "langimg/mr3.h"
 #include "langimg/motobase.h"
 #include "match.h"
+#include "langimg/gamestate.h"
 
 /* A bike's state, the race's bikes (docs/matching/issue-32-langimg-chunk31.md) */
 
@@ -88,10 +89,6 @@ struct Pair31 {
     int m_00;
     int m_04;
 };
-// The race's lap data
-struct Lap31 {
-    int m_00;
-};
 struct Run31 {
     int m_00;
     u8 m_04[8];
@@ -123,11 +120,10 @@ struct Run31 {
     u8 m_1E38;
     s8 m_1E39;
     short m_1E3A;
-    Lap31 *m_1E3C;
+    RecordTable *m_1E3C; // the track's one record (gamestate.h)
     u8 m_1E40[0x118];
     Def31 *m_1F58;
 };
-int RecordTableSetOne(Lap31 *l, int t, void *p, int a, int b);
 int func_80050D7C(Run31 *r, int k);
 void func_8004FE88(Run31 *r);
 int sprintf(char *s, const char *f, ...);
@@ -526,7 +522,6 @@ struct Mode31 {
 };
 extern Kind31 D_800D5E68;
 extern Mode31 D_800D5E6C;
-extern int gGameMode;
 
 /* Each bike's mode from the table, then its slot: bikes in mode 1 by the
  * race's kind, the other live ones in the first free slots. */
@@ -761,13 +756,13 @@ int func_80050D7C(Run31 *r, int k) {
                 int t;
                 void *q;
 
-                if (r->m_1E3C->m_00) {
+                if (r->m_1E3C->m_lowFirst) {
                     t = r->m_54[k][b->m_40];
                 } else {
                     t = b->m_0C;
                 }
                 q = b->m_4C;
-                res = RecordTableSetOne(r->m_1E3C, t, q, -1, b->m_43);
+                res = RecordTableSetOne(r->m_1E3C, t, (char *)q, -1, b->m_43);
                 if (res && r->m_1E39) {
                     r->m_1E39 = 1;
                 }

@@ -1,6 +1,6 @@
-nonmatching func_800B6318, 0x30
+nonmatching rand, 0x30
 
-glabel func_800B6318
+glabel rand
     /* A4B28 800B6318 C641033C */  lui        $v1, (0x41C64E6D >> 16)
     /* A4B2C 800B631C 0E80023C */  lui        $v0, %hi(D_800DE780)
     /* A4B30 800B6320 80E7428C */  lw         $v0, %lo(D_800DE780)($v0)
@@ -13,4 +13,4 @@ glabel func_800B6318
     /* A4B4C 800B633C 02140200 */  srl        $v0, $v0, 16
     /* A4B50 800B6340 0800E003 */  jr         $ra
     /* A4B54 800B6344 FF7F4230 */   andi      $v0, $v0, 0x7FFF
-endlabel func_800B6318
+endlabel rand

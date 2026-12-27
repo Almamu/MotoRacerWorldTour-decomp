@@ -11,6 +11,7 @@
 #include "langimg/menupages.h"
 #include "langimg/screen.h"
 #include "langimg/rumble.h"
+#include "langimg/gamestate.h"
 
 extern "C" {
 // A GCC 2 vtable entry
@@ -47,7 +48,6 @@ struct Obj27b {
 
 extern u8 D_800C5CC8[]; // vtables
 extern int D_800D5F6C;
-extern int gGameMode;
 extern int D_800D5FC8;
 void CobjetDtor27(void *o, int f) asm("_._6Cobjet");
 void __builtin_vec_delete(void *p);

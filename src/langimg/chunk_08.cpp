@@ -72,8 +72,6 @@ struct SVec08 {
     short vx, vy, vz;
 };
 
-extern short gSinCosTable[][2]; // sines and cosines
-
 static inline void RotY08(MATRIX *m, int a) {
     int cs = gSinCosTable[a & 0xFFF][1];
     int sn = gSinCosTable[a & 0xFFF][0];

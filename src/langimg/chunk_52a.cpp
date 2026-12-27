@@ -162,10 +162,6 @@ void ModelDrawQuad(MeshQuad *q, SVECTOR *v, u_long code) {
     gPacketNext = (u8 *)p;
 }
 
-extern "C" {
-extern short gSinCosTable[][2]; // cosines and sines by angle (4.12)
-}
-
 static inline int Sin52(int a) {
     return gSinCosTable[a][1];
 }

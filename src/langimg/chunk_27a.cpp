@@ -491,7 +491,6 @@ extern int D_800C4938;
 extern int gModels_28 asm("gModels");
 extern int D_800CBE90;
 extern int D_800CBE94;
-extern int gGameMode;  // the mode (8 a championship)
 extern int gGameSeats; // a Blk28, declared small
 extern int D_800D5F70; // a Blk28b, declared small
 // The race's settings (func_8004AFBC)

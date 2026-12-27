@@ -28,18 +28,11 @@ struct Flags45 {
 extern Flags45 D_800D5FD8;
 void *memset(void *p, int c, size_t n);
 
-int func_800B6318(void);
-
 extern int D_800D13D8;
-extern u8 D_800C7F2E;
-extern u8 D_800C7F2C;
 int sprintf(char *s, const char *f, ...);
 void func_8005F380(ReplayControls *d);
 
-extern u8 D_800C7F2D;
-
 int func_8006C064(ReplayInput *t, short s);
-void func_8006CA78(u8 c);
 }
 
 int gReplayDesyncs = 0;
@@ -582,9 +575,9 @@ SfxBank gSfxBanks[11] = {
 // Declared a short (chunk_46 indexes it from there)
 short gSfxVolumes_def[8] asm("gSfxVolumes") = {0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0};
 SceneSounds *gSceneSounds = 0;
-u8 D_800C7F2C = 0;
-u8 D_800C7F2D = 0;
-u8 D_800C7F2E = 0;
+s8 D_800C7F2C = 0;
+s8 D_800C7F2D = 0;
+s8 D_800C7F2E = 0;
 
 void SfxInit(void) {
     SndWorldInitSpu(&gSndWorld);
@@ -723,7 +716,7 @@ int SfxPlayRandom(int vol, int a, int b, int c, int d, int e) {
         n++;
     }
     vol = (vol * 127) >> 8;
-    h = SndWorldPlay(&gSndWorld, ids[func_800B6318() % n], 0);
+    h = SndWorldPlay(&gSndWorld, ids[rand() % n], 0);
     SndWorldSetVolume(&gSndWorld, h, vol);
     SndWorldRestart(&gSndWorld, h);
     return h;
@@ -954,16 +947,6 @@ int SceneSoundsStart(SceneSounds *o, Cobjet *s) {
 
 /* Was chunk_46's head: the scene's sounds (docs/matching/issue-47-langimg-chunk46.md) */
 
-extern "C" {
-
-struct SinCos47 {
-    short m_00;
-    short m_02;
-};
-extern SinCos47 gSinCosTable[]; // sines and cosines by angle (4.12)
-int func_800B6318(void);        // rand
-}
-
 static inline void VecZero46(Vector3 *v) {
     v->vx = 0;
     v->vy = 0;
@@ -1032,14 +1015,14 @@ void SceneSoundVoiceSetup(SceneSoundVoice *v) {
         }
         p = d->m_samples;
         if (d->m_sampleCount) {
-            p += func_800B6318() % d->m_sampleCount;
+            p += rand() % d->m_sampleCount;
         }
         v->m_sample = *p;
         {
             int x = d->m_30;
 
             if (d->m_32) {
-                x += func_800B6318() % d->m_32;
+                x += rand() % d->m_32;
             }
             v->m_20 = x;
         }
@@ -1047,7 +1030,7 @@ void SceneSoundVoiceSetup(SceneSoundVoice *v) {
             int x = d->m_10;
 
             if (d->m_14) {
-                x += func_800B6318() % d->m_14;
+                x += rand() % d->m_14;
             }
             v->m_18 = x;
         }
@@ -1055,7 +1038,7 @@ void SceneSoundVoiceSetup(SceneSoundVoice *v) {
             int x = d->m_18;
 
             if (d->m_1C) {
-                x += func_800B6318() % d->m_1C;
+                x += rand() % d->m_1C;
             }
             v->m_1C = x;
         }
@@ -1063,7 +1046,7 @@ void SceneSoundVoiceSetup(SceneSoundVoice *v) {
             int x = d->m_pan;
 
             if (d->m_panSpread) {
-                x += func_800B6318() % d->m_panSpread;
+                x += rand() % d->m_panSpread;
             }
             v->m_29 = x;
         }
@@ -1214,7 +1197,7 @@ void SceneSoundVoiceUpdate(SceneSoundVoice *v, int on, Vector3 *pos, u8 *who) {
                         ph = 0x800;
                     }
                     vol += (d->m_tremDepth *
-                            gSinCosTable[(ph + MulDiv64(el, 0x1000, per)) & 0xFFF].m_00) >>
+                            gSinCosTable[(ph + MulDiv64(el, 0x1000, per)) & 0xFFF][0]) >>
                            12;
                 }
             }
@@ -1248,7 +1231,7 @@ void SceneSoundVoiceUpdate(SceneSoundVoice *v, int on, Vector3 *pos, u8 *who) {
                     v->m_state = 5;
                 }
                 if (d->m_flags & 8) {
-                    v->m_26 = func_800B6318() % 128 - 0x40;
+                    v->m_26 = rand() % 128 - 0x40;
                 }
                 if (on) {
                     SceneSoundVoiceStart(v);
@@ -1308,7 +1291,7 @@ void SceneSoundVoiceUpdate(SceneSoundVoice *v, int on, Vector3 *pos, u8 *who) {
                     v->m_22 = (v->m_20 * pm) >> 12;
                 }
                 if (d->m_flags & 0x200) {
-                    v->m_22 = v->m_20 + d->m_32 * gSinCosTable[((el << 12) / d->m_18) & 0xFFF].m_00;
+                    v->m_22 = v->m_20 + d->m_32 * gSinCosTable[((el << 12) / d->m_18) & 0xFFF][0];
                 }
                 break;
             case 6: {

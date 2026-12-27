@@ -83,7 +83,6 @@ extern void *D_800C9C08, *D_800C9C0C, *D_800C9BF8, *D_800C9C18, *D_800C8DCC, *D_
 extern int gTexts;
 extern int gGameSettings;
 extern int gGameSound;
-extern int gGameTrack;
 extern Tab27 *D_800C6710;
 extern Sig27 *D_800BC888;
 extern int D_800C9D40;

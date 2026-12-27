@@ -117,7 +117,7 @@ small globals.
   race's five seats (`gGameSeats`, 8 bytes each: a colour byte and a kind,
   1 a player, 3 the computer's, 2 a ghost) filled by the mode `gGameMode`
   (a jump table) and the player count `D_800D5F3C` (a `switch`), the
-  colours from `D_800D5F50` plus 1 or 8 times `D_800D5F34`, then three
+  colours from `D_800D5F50` plus 1 or 8 times `gGameBike`, then three
   `ModuleRunnerPost` calls. The counters are initialised after the calls.
   Left: the original keeps the constant 1 in a saved register across
   `func_80050E88` for the player count's compare, which shifts everything
@@ -285,8 +285,8 @@ Swaps that moved a store or a read across a call it feeds were dropped
     (`extern Seat29 D_800D5E48s[1] __asm__("gGameSeats")`, as the
     colours' table already was), so GCC shifts the index before it adds
     the table's address, as the original does (15 aligned).
-  - The colours' loop: the original loads `D_800D5F34` again in every
-    pass, where GCC hoists `m * D_800D5F34`. That load is now read through
+  - The colours' loop: the original loads `gGameBike` again in every
+    pass, where GCC hoists `m * gGameBike`. That load is now read through
     a volatile, a workaround noted at the function (10 aligned). Reading
     it from the seats' table seen as ints, or stepping pointers through
     the seats or the colours, doesn't do it.
@@ -301,7 +301,7 @@ Swaps that moved a store or a read across a call it feeds were dropped
   table seen 8 bytes long in that loop too, as in the kinds' loops (the
   `%hi` then goes straight into the pointer's register). The two tables are
   now declared 8 bytes long once (no `__asm__` aliases). The volatile read
-  of D_800D5F34 stays (a workaround: the original reloads it in each pass;
+  of gGameBike stays (a workaround: the original reloads it in each pass;
   the plain read is hoisted, 57 off).
 
 ## Group 2n, wave 4
@@ -324,13 +324,13 @@ Swaps that moved a store or a read across a call it feeds were dropped
     pointer before one index, one `sprintf` with a ternary or a format
     local (12 aligned, 3 instructions short). A greedy sweep found
     nothing.
-- `func_8004B4B0` (side task: the volatile read of `D_800D5F34`): no
+- `func_8004B4B0` (side task: the volatile read of `gGameBike`): no
   natural form found, so the volatile stays.
   - The loop written with `goto` and two pointers stepped by hand keeps
     the load in the loop (loop.c doesn't see a loop, so it hoists
     nothing), but `$v0` and `$v1` swap in the body (9 off). The `goto`
     is no less a workaround than the volatile.
-  - Seats and `D_800D5F34` as one struct (the same base, so the store
+  - Seats and `gGameBike` as one struct (the same base, so the store
     may alias the read): the load stays in the loop, but GCC folds its
     address into the hoisted base (`lw 0xEC($t0)`, 13 aligned).
   - Other orders of the product, temporaries, and `n1 > j` give 9 too.
@@ -387,7 +387,7 @@ Swaps that moved a store or a read across a call it feeds were dropped
 
 ## Group 3ae (workarounds reviewed, none removed)
 
-- `func_8004B4B0`'s volatile read of `D_800D5F34`: the plain read, the store through a walked
+- `func_8004B4B0`'s volatile read of `gGameBike`: the plain read, the store through a walked
   `Seat29 *` and colour pointer, a pointer to the word, and the word declared `int[1]`/`int[]`
   and read as `[0]` (the array-element form of "A scalar global's read moves past struct
   stores") all hoist the load and the product (88 off). Kept.

@@ -9,6 +9,7 @@
 #include "langimg/vecmath.h"
 #include "langimg/strutil.h"
 #include "langimg/loading.h"
+#include "langimg/gamestate.h"
 
 /* main (func_80099F2C, which LIBSN's startup calls), the heap's sizes, and the menus' code after
  * it: the old chunk_68's tail (docs/matching/issue-69-langimg-chunk68.md) */
@@ -587,7 +588,6 @@ struct Menu68c {
     Hold68c *m_A80;
 };
 extern "C" {
-extern int D_800D5F34;
 extern int D_800D5F50;
 extern char D_800C92C8[];
 void CobjetScreenPosition(MATRIX *view, void *o, short *sxy);
@@ -649,7 +649,7 @@ extern "C" void func_8009AA2C(Menu68c *m) {
     if (!w || !h) {
         return;
     }
-    k = D_800D5F50 + D_800D5F34 * 8 + s->m_14 * 16;
+    k = D_800D5F50 + gGameBike * 8 + s->m_14 * 16;
     sprintf(s->m_216C->m_0C, D_800C92C8,
             s->m_04->m_194->m_C4[1][*s->m_2160->m_48 - 1].m_00 * s->m_00[k].m_54 / 4096);
     sprintf(s->m_2170->m_0C, D_800C92C8,

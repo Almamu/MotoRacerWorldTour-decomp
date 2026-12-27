@@ -115,14 +115,13 @@ struct Bump38 {
     u8 m_20[8]; // each surface's map
 };
 
-extern int D_800D5F6C, gGameTrack, D_800D5F44, gGameRaceFlags, D_800D5EC4;
+extern int D_800D5F6C, D_800D5F44, gGameRaceFlags, D_800D5EC4;
 extern int gReplayPathPlayed, gReplayPathRecorded; // tables, each addressed as one la
 extern int D_800D5E70;                             // a record table, addressed as one la
 // The records tables (0x98 bytes a track), declared small: each addressed as one la
 extern int D_800D4974;    // each player's automatic setting, declared small (one la)
 extern Name38 D_800C6AD4; // "n_curmotoX"
 int Mr3Start(CModuleMr3 *o, Arg38 *c);
-extern int gGameMode;
 // Reached with lui here and with $gp by the old chunk_39's code (its --small-externs), so a second
 // name for the lui: ASPSX reached a symbol with lui until it knew its size, and evidently learned
 // this one's between the two parts (a definition there? docs/data_map.md). A workaround.
@@ -1336,7 +1335,6 @@ void func_80048CFC(CModuleMr3 *o);
 void func_8005F638(Ent39 *e);
 void func_8005FCE8(Pad39 *p, CModuleMr3 *o, int *i);
 extern int D_800D5FC8;
-extern int gGameMode;
 extern int D_800CB410;
 void func_8005663C(CModuleMr3 *o);
 void GameMenuOpenMenu(CModuleGameMenu *m, char *name, int a, int b);

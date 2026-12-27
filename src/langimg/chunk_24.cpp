@@ -830,7 +830,6 @@ extern char D_800C5034[];
 extern char D_800C5138[];
 extern char D_800C5044[];
 extern char D_800C5054[];
-extern int gGameMode;
 extern int D_800D5F60;
 extern char D_800C4FE8[];
 extern char D_800C501C[];
@@ -1542,7 +1541,7 @@ struct Team25 {
     int m_0C;
     int m_10;
 };
-extern int D_800D5F6C, gGameTrack, gGameMode;
+extern int D_800D5F6C;
 extern int D_800D5F70; // five ints, declared small
 extern Team25 *D_800C9EE0;
 extern char D_800D4798;

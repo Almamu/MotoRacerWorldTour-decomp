@@ -11,6 +11,7 @@
 #include "langimg/motobase.h"
 #include "cdaudio.h"
 #include "match.h"
+#include "langimg/gamestate.h"
 
 /* The sound entries' classes and their manager (docs/matching/issue-47-langimg-chunk46.md) */
 
@@ -33,18 +34,12 @@ SECOND_NAME("D_800D13D8", "gSndWorld + 0x208");
 SECOND_NAME("D_800D2EC4", "gSndWorld + 0x1CF4");
 extern "C" {
 
-struct SinCos47 {
-    short m_00;
-    short m_02;
-};
 // An entry's mode, as its sounds read it (race.h leaves RaceEntry::m_2C untyped)
 struct Mode47 {
     u8 m_00[0x3EC];
     int m_3EC; // the game mode
 };
-extern SinCos47 gSinCosTable[]; // sines and cosines by angle (4.12)
 extern short D_800C8330[], D_800C8340[], D_800C8350[];
-int func_800B6318(void); // rand
 }
 
 static inline void VecZero46(Vector3 *v) {
@@ -196,7 +191,7 @@ static inline int Rand46(int n) {
     int r;
 
     do {
-        r = func_800B6318() % n;
+        r = rand() % n;
     } while (0);
     return r;
 }
@@ -432,7 +427,6 @@ struct Set46 {
     Smp46 m_28; // the skid's
 };
 extern "C" {
-extern int D_800D5F34;
 // The sets by mode and bike (Set46 [4][2]), declared 8 bytes long: GCC takes it for -G8 small
 // data and so loads its address after the bike's index, as the original does
 extern u8 D_800C81B0[8];
@@ -518,7 +512,7 @@ void BikeSoundAUpdate(BikeSoundA *s, RaceEntry *b) {
         k = 0;
     }
     eng = 0;
-    bk = D_800D5F34;
+    bk = gGameBike;
     idle = 0;
     run = 0;
     skid = 0;
@@ -765,12 +759,8 @@ short D_800C8368_tab[16] __asm__("D_800C8368") = {85, 86, 86, 86, 85, 85, 85, 85
 extern "C" {
 extern int D_800C838C;
 extern short D_800D2EC4[];
-extern s8 D_800C7F2D;
 extern s8 D_800C8388;
 #define ENTS47 ((BikeSounds *)&gBikeSoundsSmall)
-
-extern s8 D_800C7F2C;
-extern s8 D_800C7F2E;
 }
 
 // The sine and cosine tables' lookups (a 12-bit angle)
@@ -812,11 +802,11 @@ BikeSoundVtEntry gBikeSoundVtable[5] = {
 // clang-format on
 
 static inline short Sin47(int a) {
-    return gSinCosTable[a & 0xFFF].m_02;
+    return gSinCosTable[a & 0xFFF][1];
 }
 
 static inline short Cos47(int a) {
-    return gSinCosTable[a & 0xFFF].m_00;
+    return gSinCosTable[a & 0xFFF][0];
 }
 
 static inline void VecZero(Vector3 *v) {

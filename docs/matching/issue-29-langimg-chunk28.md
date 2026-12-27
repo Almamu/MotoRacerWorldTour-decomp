@@ -110,7 +110,7 @@ with the same symbol for its last store, plus:
 - one `n = 1` after the `if`, which reorg copies into the jump's delay slot;
 - `D_800D48B0` indexed by a hand-scaled byte offset;
 - the clamp as `if (c > 0) { r = 8; if (c < 9) r = c; } else r = 1;`;
-- in the first branch, `D_800D5F34` stored before `D_800D5F50` and
+- in the first branch, `gGameBike` stored before `D_800D5F50` and
   `D_800D5F4C` (the other orders let the scheduler move the loads);
 - the zero word after its jump table spelled out in `.rodata`
   (`D_800B7544`).
