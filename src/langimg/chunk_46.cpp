@@ -1053,7 +1053,7 @@ void SfxBikeUpdate(int i, RaceEntry *x, int d) {
     }
 }
 
-void SfxSetListener(int i, int a, int b, int d, int e) {
+void SfxSetListener(int i, Vector3 *a, Vector3 *b, Vector3 *d, Vector3 *e) {
     SfxWorld *w = &gSndWorld;
     SfxListener *c = &w->m_1C0C[i];
 

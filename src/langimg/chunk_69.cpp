@@ -18,6 +18,7 @@
 #include "langimg/music.h"
 #include "langimg/loading.h"
 #include "langimg/module.h"
+#include "langimg/mr3.h"
 
 /* The menus' pages (the old chunk_69; docs/matching/issue-70-langimg-chunk69.md) and their
  * bindings (the old chunk_70's head, below): one file (docs/source_files.md). */
@@ -54,8 +55,6 @@ extern char gMenuIntFormat[];
 
 extern "C" {
 void BdVitesseUpdate(StandPage *s, Scene *o);
-void RaceSettingsFromMenu(void);
-void RaceChooseTrack(void);
 int SfxPlay(int id, int a); // returns a handle (chunk_71)
 void StandShowPits(ScenePage *v, int a);
 void MenuStandClose(Scene *o, int f);

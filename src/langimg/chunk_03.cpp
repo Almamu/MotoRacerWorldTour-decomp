@@ -22,6 +22,7 @@
 #include "langimg/loading.h"
 #include "langimg/sprite.h"
 #include "langimg/gamestate.h"
+#include "langimg/picture.h"
 
 /* One file of the original (docs/source_files.md): the texts, the sequences,
  * the dashboard, the collisions, the track and the frustum, from
@@ -40,12 +41,10 @@ extern "C" {
         _vt[14].m_func((char *)(d) + _vt[14].m_delta, i); \
     } while (0)
 
-extern void *gTexts; // the texts
 /* A blink timer: the first of this file's data (0x800C4988). The vtables of
  * the classes before CobjetStaticInit come before it and end their file, so
  * the text code from CobjetTextAlign on is another file's, and this its. */
 int D_800C4988 = 1;
-void *TextsGet(void *texts, int id);
 }
 
 /* An item's alignment flags (UiListDraw's), from its bits 11-14. */

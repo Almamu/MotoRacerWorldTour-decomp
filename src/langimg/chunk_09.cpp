@@ -18,6 +18,8 @@
 #include "langimg/trackvis.h"
 #include "langimg/gamestate.h"
 #include "langimg/font.h"
+#include "langimg/hud.h"
+#include "langimg/motobase.h"
 
 /* The bike file (docs/source_files.md), GCC 2.91.66, -G8, split addresses,
  * -fmove-all-movables -fwritable-strings: from VecPerpY (after the rider's
@@ -4571,23 +4573,6 @@ void MotoCrouchStep(CobjetMotoHumain *b, int a, int c) {
 /* The game's code built with GCC 2.91.66: more of the bike
  * (docs/matching/issue-15-langimg-chunk14.md). */
 
-extern "C" {
-void HudListRemoveId(void *c, int id);
-// A line of text shown for a while (chunk_44's)
-struct Text14 {
-    u8 m_00[4];
-    int m_04;
-    u8 m_08[0x34];
-    int m_3C;
-    u8 m_40[4];
-    int m_44;
-    u8 m_48[2];
-    short m_4A;
-};
-Text14 *HudListAddText(void *c, int a, char *s, int d, int e, int f, int g);
-extern void *gHud;
-}
-
 static inline void VecCopyL_14(Vector3 *d, Vector3 *s) {
     int x = s->vx;
     int y = s->vy;
@@ -4639,15 +4624,15 @@ void MotoShowLandingSpeed(CobjetMotoHumain *b, int v) {
             sprintf(&D_800D4798 + 1, "%d MPH", n);
         }
         if (n >= 6) {
-            Text14 *t;
+            HudText *t;
 
             HudListRemoveId(gHud, k + 1);
             t = HudListAddText(gHud, gRace->m_C4[k], &D_800D4798, 0x800000, 0x38, col, k + 1);
             if (t) {
-                t->m_4A = 18;
-                t->m_3C = 16;
-                t->m_04 = 2000;
-                t->m_44 = 2;
+                t->m_font = 18;
+                t->m_align = 16;
+                t->m_life = 2000;
+                t->m_mask = 2;
             }
         }
     }
@@ -5318,7 +5303,6 @@ void MotoAccelPitch(CobjetMotoHumain *b) {
  * (0x800C4D5C), whose constructor and destructor are chunk_09's: chunk_09 to
  * chunk_14 look like one file, its vtable at the end. */
 extern "C" {
-void MotoBaseBounce();
 int D_800C4D5C = 0;
 VtEntry gMotoHumainVtable_def[3] __asm__("_vt.16CobjetMotoHumain") = {
     VT_NONE,

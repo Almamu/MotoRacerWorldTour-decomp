@@ -18,14 +18,13 @@
 #include "langimg/replay.h"
 #include "langimg/particle.h"
 #include "langimg/skidmark.h"
+#include "langimg/racehud.h"
 
 /* The game's code built with GCC 2.91.66: more of the race
  * (docs/matching/issue-36-langimg-chunk35.md). */
 
 extern "C" {
 extern int D_800CB3C4;
-extern void *gRaceGap;
-void RaceGapSetTime(void *h, int who, u32 dt, int place);
 void MotoAiBehave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h, Track *c);
 }
 
@@ -213,7 +212,7 @@ void Mr3EntryGateTime(CModuleMr3 *o, int k, RaceEntry *b, int g, int f) {
             if (!o->m_304) {
                 other = o->m_race->m_placeOf[other] + '1'; // the place, as the call's character
                 if (gRaceGap) {
-                    RaceGapSetTime(gRaceGap, who, dt, other);
+                    RaceGapSetTime((RaceGap *)gRaceGap, who, dt, other);
                 }
             } else {
                 int x = 0;

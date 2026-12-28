@@ -22,6 +22,7 @@
 #include "langimg/cockpit.h"
 #include "langimg/trackcam.h"
 #include "langimg/collision.h"
+#include "langimg/hud.h"
 
 /* The game's code built with GCC 2.91.66: the race's cameras
  * (docs/matching/issue-31-langimg-chunk30.md). */
@@ -583,15 +584,8 @@ void Mr3CameraAtPoint(CModuleMr3 *g, int i) {
     CameraLookAt(p, &v);
 }
 
-// What HudListAddText returns
-struct Txt29 {
-    u8 m_00[0x3C];
-    int m_3C;
-};
 extern "C" {
-extern void *gHud;
 extern char gNothingToTrackText[];
-Txt29 *HudListAddText(void *c, int a, char *s, int d, int e, int f, int g);
 }
 
 // The bodies the players follow
@@ -685,11 +679,11 @@ void Mr3CameraBody(CModuleMr3 *g, int i) {
             }
         }
     } else {
-        Txt29 *b =
+        HudText *b =
             HudListAddText(gHud, g->m_C4[i], gNothingToTrackText, 0x800000, 0x800000, 0xFFFF, 0);
 
         if (b) {
-            b->m_3C = 0x110;
+            b->m_align = 0x110;
         }
     }
 }

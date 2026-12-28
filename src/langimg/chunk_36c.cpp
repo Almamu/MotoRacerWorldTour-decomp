@@ -24,6 +24,7 @@
 #include "langimg/skidmark.h"
 #include "langimg/traffic.h"
 #include "langimg/vtable.h"
+#include "langimg/controls.h"
 
 /* chunk_36 from Mr3StartIdle on, with GCSE again (GCC 2.91.66, -G8, split addresses;
  * docs/matching/issue-37-langimg-chunk36.md): Mr3EndMenuRanked matches only with it. */
@@ -236,9 +237,6 @@ struct Marks36 {
     u8 m_00[4];
     RacePath *m_04; // the AI entries' paths
 };
-struct Ctl36 {
-    u8 m_00[0x330];
-};
 struct Pl36 {
     u8 m_00[0xF0];
     int m_F0;
@@ -285,7 +283,6 @@ extern int D_800C67A4;
 extern int D_800C67A8;
 extern short gProgressGauge[4];
 void func_800A0248_36(List36 *l) asm("RecordTableClearRacers");
-void BikeControlsClear(Ctl36 *c);
 void MapMarkersReset(CModuleMr3 *o);
 }
 
@@ -541,7 +538,7 @@ void Mr3RaceReset(CModuleMr3 *o) {
             }
         }
         for (i = 1; i >= 0; i--) {
-            BikeControlsClear(&((Ctl36 *)o->m_2F0)[i]);
+            BikeControlsClear(&((BikeControls *)o->m_2F0)[i]);
         }
         for (i = 1; i >= 0; i--) {
             VtEntry *v = &((Slot36 *)o->m_C74)[i].m_0C[5];

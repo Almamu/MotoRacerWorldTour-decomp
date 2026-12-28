@@ -11,6 +11,7 @@
 #include "langimg/gamestate.h"
 #include "langimg/vecmath.h"
 #include "cdaudio.h"
+#include "langimg/module.h"
 
 /* The loading screen's file (loading.h): the spinner, a picture shown full
  * screen, GameInit and the VRAM bank's table (docs/source_files.md;
@@ -29,11 +30,9 @@ struct Line72 {
 };
 void DrawPrim(void *p);
 void GameInitHook(void);
-void ModuleRunnerTick(char *s, int a);
 // It ends with ScreenListMake's call, whose result it leaves in $v0
 int DisplayMakeScreens(Display *o, int a, int b, int c, int e, int f, int g, int h, int i, ...);
 extern s8 D_800C9D3C;
-extern char gModuleRunner[];
 }
 void RaceFlagsClear(u32 *p) {
     *p = 0;
@@ -136,7 +135,7 @@ int GameInit(void) {
     CdStart(0);
     CdDaSetWaitCallback((void (*)(int))LoadingSpinnerDraw);
     D_800C9D3C = on;
-    ModuleRunnerTick(gModuleRunner, 1);
+    ModuleRunnerTick(&gModuleRunner, 1);
     g = DisplayHolderInit((DisplayHolder *)__builtin_new(0x20), -1, -1, 0x200, 0x100, 6);
     DisplayTableAdd(&gDisplayTable, g);
     DisplayMakeScreens(g->m_display, 0xE, 2, 8, 4, g->m_display->m_0C, g->m_display->m_10, on, 0x44,

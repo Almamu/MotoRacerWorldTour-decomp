@@ -12,6 +12,7 @@
 #include "langimg/gamestate.h"
 #include "langimg/scene.h"
 #include "langimg/menu.h"
+#include "langimg/module.h"
 
 /* main (which LIBSN's startup calls), the heap's sizes, and the menus' code after
  * it: the old chunk_68's tail (docs/matching/issue-69-langimg-chunk68.md) */
@@ -198,9 +199,9 @@ int *D_800C9290_def[8] __asm__("D_800C9290") = {D_800C8DD0, D_800C8E68, D_800C8F
 void MenuActionVib(Scene *m, int a, Widget *k);
 void MenuConfigurationHandle(Scene *m);
 void GameSetup(void);
-void ModuleRunnerFrame(int *a, int i);
-extern int gModuleRunner;
-
+// module.h's ModuleRunnerFrame, which main calls with a frame count too (in $a1, unused):
+// the call sets it (docs/decomp.md, "Headers")
+void ModuleRunnerFrame68(int *o, int frame) __asm__("ModuleRunnerFrame");
 void MenuCurveClose(Scene *m, int b);
 int MenuCurveEase(int a, int b, int c, int d, int e);
 void MenuConfigurationSetImages(int *d);
@@ -221,7 +222,7 @@ int main(void) {
     func_800A1B4C();
     gDisplay = DisplayTableGetDisplay(&gDisplayTable, 0);
     for (;;) {
-        ModuleRunnerFrame(&gModuleRunner, i++);
+        ModuleRunnerFrame68(&gModuleRunnerS, i++);
     }
 }
 
