@@ -27,15 +27,6 @@ extern "C" HudContext gHudContext;
  * (docs/matching/issue-57-langimg-chunk56.md) */
 
 extern "C" {
-struct Tab56 {
-  u8 m_00[0x40];
-  int m_40[8];
-};
-struct Lap56 {
-  u8 m_00[0x40];
-  int m_40;
-};
-
 extern int gRaceFont0, gRaceFont1, gRaceFont2, gRaceFont3;
 extern int *D_800C89F8;
 
@@ -63,7 +54,8 @@ int gDashboardDef_def[13] __asm__("gDashboardDef") = {
     0,          0,          0x00FFFFFF, 0x00A0A0A0, 0x000000FF, 0x000000A0,
 };
 
-// A colour stored where it isn't aligned
+// The file's own helpers, not layouts (only this file uses them): a colour
+// stored where it isn't aligned, and four characters copied as a word
 struct Packed56 {
   int v;
 } __attribute__((packed));
@@ -96,13 +88,11 @@ ShadowQuad MeshFaceInit56(int a, u8 *col, int x, int y, int w,
   __asm__ volatile("lwc2 $0, 0(%0)\n\tlwc2 $1, 4(%0)" : : "r"(p))
 // The rotation times V0, plus the translation (mvmva 1, 0, 0, 0, 0)
 #define GTE_MVMVA_RV0TR() __asm__("nop\n\tnop\n\t.word 0x4A480012")
-struct Item56 {
-  u8 m_00;
-  u8 m_01; // its kind
-};
 extern u32 D_800D49F0;
 extern short gProgressGauge[4];
-// Twelve bytes, no constructor
+// What ModelMeshPart allocates its cells' arrays as (mesh.h's ModelCells; only
+// this file makes them, by size and whether they have a constructor, which
+// gives its calls): twelve bytes, no constructor
 struct Pod12 {
   int m_00[3];
 };
@@ -964,7 +954,7 @@ void RacePanelSetRacers(RacePanel *g, CModuleMr3 *r) {
 }
 
 void RacePanelSetBest(RacePanel *p, CModuleMr3 *r) {
-  int t = ((Lap56 *)r->m_race->m_record)->m_40;
+  int t = r->m_race->m_record->m_one.m_value;
 
   if (t != -1) {
     TimeToStr(p->m_best, t, 0);
@@ -1068,7 +1058,7 @@ void RacePanelSetLapTimes(RacePanel *g, int row, Race *run, int k, int f) {
 /* A grid cell: col's value as a digit (from '1'), or '-'. */
 void RacePanelSetPlace(RacePanel *g, int row, Race *t, int flag, int col) {
   char *q = g->m_place[row];
-  int v = ((Tab56 *)t)->m_40[col];
+  int v = t->m_placeOf[col];
 
   q[1] = 0;
   if (v >= 0 && flag >= 0) {
@@ -1100,7 +1090,7 @@ void RacePanelSetIcon(RacePanel *g, int k, RaceEntry *it, CModuleMr3 *r,
   Race *run = r->m_race;
 
   if (r->m_04 & 4) {
-    switch (((Item56 *)it)->m_01) {
+    switch (it->m_flagBytes[1]) {
     case 1:
       v = "NOT STARTED";
       break;
