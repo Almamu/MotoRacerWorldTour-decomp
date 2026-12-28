@@ -1544,14 +1544,6 @@ AnimDraw gAnimDrawByKind[2] = {&Anim::DrawKind0, &Anim::DrawKind1};
 /* The game's code built with GCC 2.91.66: an animation's bounds
  * (docs/matching/issue-64-langimg-chunk63.md). */
 
-extern "C" {
-extern int D_800CBCB8;
-extern int D_800CBCBC;
-extern int D_800CBCC0;
-extern u16 D_800CBCCC;
-extern u16 D_800CBCD0;
-}
-
 static inline void VecCopyL63(Vector3 *d, Vector3 *s) {
     int x = s->vx;
     int y = s->vy;
@@ -2138,12 +2130,12 @@ void AnimDrawKind1Lit(Anim *a, MATRIX *m0) {
     // Read here, after the 0x3EE store (the pointer may alias it) and before the others, as the
     // original's (group D45)
     u16 e2 = gEnvMapTexture->m_clut;
-    *(short *)0x1F8003E8 = D_800CBCCC;
+    *(short *)0x1F8003E8 = gEnvMapUVTx;
     // Before the 0x3DC and 0x3E0 stores: the four then come out in the original's order
-    *(short *)0x1F8003EA = D_800CBCD0;
-    *(int *)0x1F8003DC = D_800CBCB8;
-    *(int *)0x1F8003E0 = D_800CBCBC;
-    *(int *)0x1F8003E4 = D_800CBCC0;
+    *(short *)0x1F8003EA = gEnvMapUVTy;
+    *(int *)0x1F8003DC = gEnvMapUV00;
+    *(int *)0x1F8003E0 = gEnvMapUV02;
+    *(int *)0x1F8003E4 = gEnvMapUV11;
     *(short *)0x1F8003EC = e2;
     GTE_MTC2(-1, 6);
     order = a->m_model->m_order;

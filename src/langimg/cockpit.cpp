@@ -22,8 +22,6 @@ int gCockpitBlink = 0;
 
 // this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
 void MatRotationSV_17b(void *a, SVECTOR *v);
-// envmap.h's gEnvMapIndex (an int there) as the map it starts
-extern EnvMap gEnvMap17 __asm__("gEnvMapIndex");
 }
 
 static inline void VecCopyL17(Vector3 *d, Vector3 *s) {
@@ -348,7 +346,7 @@ void CockpitDraw(Cockpit *v, RaceEntry *r, Camera *e) {
         v->m_model.m_draw = gAnimDrawByKind[an->m_model->m_kind];
         // A workaround: the sprite's address pinned to the original's $a3 (local alloc gives it
         // $a2, the clut's register)
-        register EnvMap *sp asm("$7") = &gEnvMap17;
+        register EnvMap *sp asm("$7") = &gEnvMap;
         // Through the plain symbol, as a struct's field: a field (not a scalar) can't be moved
         // above the pointer to member's stores, and a symbol other than the sprite's alias keeps
         // its own lui $at (through the alias it is a %lo off the sprite's address)
