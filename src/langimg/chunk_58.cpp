@@ -497,7 +497,7 @@ void ModelTableSetZScales(ModelTable *s, int a, int b) {
 ScreenList *ScreenListInit(ScreenList *g) {
     g->m_w = 0;
     g->m_h = 0;
-    g->m_1C = 0;
+    g->m_screenCount = 0;
     g->m_20 = -1;
     g->m_cur = -1;
     g->m_04 = 0;
@@ -505,9 +505,9 @@ ScreenList *ScreenListInit(ScreenList *g) {
     g->m_rowLen = 0;
     g->m_n = 0;
     g->m_items = 0;
-    g->m_24 = 0;
+    g->m_screens = 0;
     g->m_layout = -1;
-    g->m_30 = 0;
+    g->m_ots = 0;
     return g;
 }
 
@@ -530,7 +530,7 @@ int ScreenListMake(ScreenList *g, int a, int b, int c, int n, int w, int h, int 
         if ((g->m_items = new Screen *[a + c * b]) != 0) {
             Screen *t = new ScreenNew[n];
 
-            g->m_24 = t;
+            g->m_screens = t;
             if (t) {
                 ok2 = 1;
             }
@@ -545,13 +545,13 @@ int ScreenListMake(ScreenList *g, int a, int b, int c, int n, int w, int h, int 
         g->m_rows = b;
         g->m_04 = a;
         g->m_rowLen = c;
-        g->m_1C = n;
+        g->m_screenCount = n;
         g->m_n = a + c * b;
         memset(g->m_items, 0, g->m_n * 4);
-        memset(g->m_24, 0, g->m_1C * sizeof(Screen));
+        memset(g->m_screens, 0, g->m_screenCount * sizeof(Screen));
         g->m_w = w;
         g->m_h = h;
-        g->m_30 = 0;
+        g->m_ots = 0;
         g->m_2C = k;
         if (!(fl & 8)) {
             j = 0;
@@ -919,7 +919,7 @@ int ScreenListResize(ScreenList *g, int w, int h) {
         }
         r = ScreenListPlace(g, 1, 0, 0);
     }
-    g->m_30 = 0;
+    g->m_ots = 0;
     return r;
 }
 
@@ -937,14 +937,14 @@ int ScreenListFree(ScreenList *g) {
         delete[] g->m_items;
         g->m_items = 0;
     }
-    if (g->m_24) {
-        delete[] (ScreenNew *)g->m_24;
-        g->m_24 = 0;
+    if (g->m_screens) {
+        delete[] (ScreenNew *)g->m_screens;
+        g->m_screens = 0;
     }
     g->m_04 = 0;
     g->m_n = 0;
     g->m_rows = 0;
-    g->m_30 = 0;
+    g->m_ots = 0;
     return 1;
 }
 
@@ -963,7 +963,7 @@ Screen *ScreenListNewScreen(ScreenList *g, int i) {
             ScreenSetArea(r, g->m_w, g->m_h);
         }
     }
-    g->m_30 = 0;
+    g->m_ots = 0;
     return r;
 }
 
@@ -1007,7 +1007,7 @@ int ScreenListPlace(ScreenList *g, int all, int skip1, int skip2) {
         found1:
             r1 = 1;
             p = g->m_items;
-            g->m_30 = 0;
+            g->m_ots = 0;
             {
                 // Read through a volatile cast so GCSE's PRE doesn't make it one pseudo with the search
                 // loops' counts (the original's update loops have theirs in $v1, the searches' in $a1).
@@ -1052,7 +1052,7 @@ int ScreenListPlace(ScreenList *g, int all, int skip1, int skip2) {
         found2:
             r2 = 1;
             p = g->m_items;
-            g->m_30 = 0;
+            g->m_ots = 0;
             {
                 int n = g->m_n;
 
@@ -1081,7 +1081,7 @@ int ScreenListClearOts(ScreenList *g) {
         }
         t++;
     }
-    g->m_30 = 0;
+    g->m_ots = 0;
     return 1;
 }
 
@@ -1119,9 +1119,9 @@ int ScreenListLinkOts(ScreenList *g) {
                 }
                 prev = t;
             }
-            g->m_30 = last->m_ot;
+            g->m_ots = last->m_ot;
         } else {
-            g->m_30 = 0;
+            g->m_ots = 0;
         }
     }
     return 1;
@@ -1225,7 +1225,7 @@ void LensSetup(CameraLens *p) {
     p->m_3C = t;
     p->m_38 = ratan2(p->m_0C << 12, t * (a << 1)) * 2;
     p->m_4C = (p->m_40 * p->m_40) >> 16;
-    p->m_48 = (gTanTable[(p->m_30 / 2) & 0xFFF] << 8) / gTanTable[(p->m_34 / 2) & 0xFFF];
+    p->m_lodScale = (gTanTable[(p->m_30 / 2) & 0xFFF] << 8) / gTanTable[(p->m_34 / 2) & 0xFFF];
 }
 
 /* The file's data: the packets' buffer, the two vtables, the display's

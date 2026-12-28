@@ -290,7 +290,7 @@ int Mr3ScriptStart(Mr3Script *s, CModuleMr3 *o, int i) {
                 break;
             }
             case 7:
-                r = SeqSetStart(o->m_6C, o->m_498->m_seqs[8], 1, 0, -1) != 0;
+                r = SeqSetStart(o->m_seqs, o->m_498->m_seqs[8], 1, 0, -1) != 0;
                 break;
             case 6:
                 break;
@@ -363,7 +363,7 @@ int Mr3ScriptUpdate(Mr3Script *s, CModuleMr3 *o) {
             done = !HudListHasId(gHud, 3) && !HudListHasId(gHud, 4);
             break;
         case 9: {
-            Seq *n = o->m_6C->m_first;
+            Seq *n = o->m_seqs->m_first;
             int found = 0;
 
             goto test;

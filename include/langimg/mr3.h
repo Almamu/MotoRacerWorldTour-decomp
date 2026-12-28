@@ -213,12 +213,12 @@ struct CModuleMr3 : CModuleKeep {
     Camera *m_444[3]; // placed at a matrix and a position (chunk_37b's Mr3Start)
     int m_450;
     int m_454;
-    int m_458;    // the track's cameras (trackcam.h's TrackCamSet)
-    void *m_45C;  // the track camera in use (trackcam.h's TrackCam, chunk_30's Path30)
-    int *m_460;   // chunk_34 reads its first
-    void *m_464;  // an array, by player (chunk_30 reads ints)
-    int m_468[2]; // by player: chunk_35 keeps the first player's place, chunk_29 clears them
-    s8 m_470[2];  // the players' entries (chunk_17)
+    int m_trackCams;  // the track's cameras (trackcam.h's TrackCamSet)
+    void *m_trackCam; // the track camera in use (trackcam.h's TrackCam, chunk_30's Path30)
+    int *m_460;       // chunk_34 reads its first
+    void *m_464;      // an array, by player (chunk_30 reads ints)
+    int m_468[2];     // by player: chunk_35 keeps the first player's place, chunk_29 clears them
+    s8 m_470[2];      // the players' entries (chunk_17)
     u8 m_472[2];
     int m_474[2];
     int m_47C;
@@ -233,7 +233,7 @@ struct CModuleMr3 : CModuleKeep {
     ModelMesh m_C30; // chunk_56's ModelMeshInit, ModelMeshDelete
     int m_C5C;
     void *m_C60;
-    void *m_C64; // the track's bumps (chunk_38)
+    void *m_bumps; // the track's bumps (chunk_38)
     int m_C68;
     void *m_C6C;    // chunk_04's grids
     World *m_world; // the level's ground (SDF root 6)

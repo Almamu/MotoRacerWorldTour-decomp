@@ -524,7 +524,7 @@ int Mr3NextIntroSeq(CModuleMr3 *o) {
         r = 1;
     }
     if (k < 8 && *o->m_460 != -1 && k != -1) {
-        if (r && SeqSetStart(o->m_6C, c->m_seqs[k], 1, 0, -1)) {
+        if (r && SeqSetStart(o->m_seqs, c->m_seqs[k], 1, 0, -1)) {
             if (o->m_304) {
                 int x = o->m_498->m_seqs[k]->m_14;
 
@@ -579,7 +579,7 @@ int Mr3ClockUpdate(CModuleMr3 *o) {
     r = 0;
     if (!o->m_498->m_15 && o->m_race->m_1DF4 >= -999) {
         o->m_498->m_15 = 1;
-        SeqSetStart(o->m_6C, o->m_498->m_seqs[10], 1, 0, -1);
+        SeqSetStart(o->m_seqs, o->m_498->m_seqs[10], 1, 0, -1);
     }
     if (o->m_race->m_1DF4 >= 0) {
         r = 1;

@@ -35,7 +35,7 @@ struct Screen {
     OtBuffer *m_ot;    // 0x98
     Camera *m_camera;  // 0x9C
     CameraLens m_lens; // 0xA0 (its m_3C, the focal length, is the GTE's projection distance)
-    int m_F0;          // the focal length, << 12
+    int m_focal;       // the focal length, << 12
     int m_F4;
     short m_F8, m_FA, m_FC, m_FE; // its centre, twice
     int m_depth;                  // 0x100, its depth's size

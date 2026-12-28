@@ -581,7 +581,7 @@ void WorldViewMakePackets(WorldView *o, WorldViewSector *e, WorldFace *f, int n)
             code = (fl & 0x40) ? 0x26 : 0x24;
             w = f->m_points;
             if (full) {
-                c0 = f->m_08;
+                c0 = f->m_colour;
             } else {
                 c0 = uv->m_colors[0];
             }
@@ -631,7 +631,7 @@ void WorldViewMakePackets(WorldView *o, WorldViewSector *e, WorldFace *f, int n)
             code = (fl & 0x40) ? 0x2E : 0x2C;
             w = f->m_points;
             if (full) {
-                c0 = f->m_08;
+                c0 = f->m_colour;
             } else {
                 c0 = uv->m_colors[0];
             }
@@ -685,7 +685,7 @@ void WorldViewMakePackets(WorldView *o, WorldViewSector *e, WorldFace *f, int n)
             w = f->m_points;
             c = uv->m_colors;
             if (full) {
-                c = (u32 *)f->m_08;
+                c = (u32 *)f->m_colour;
             }
             m = (int)((fl << 30) & 0xC0000000) >> 9;
             c0 = c[0];
@@ -740,7 +740,7 @@ void WorldViewMakePackets(WorldView *o, WorldViewSector *e, WorldFace *f, int n)
             w = f->m_points;
             c = uv->m_colors;
             if (full) {
-                c = (u32 *)f->m_08;
+                c = (u32 *)f->m_colour;
             }
             c0 = c[0];
             c0 |= code << 24;

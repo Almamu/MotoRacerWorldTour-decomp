@@ -744,7 +744,7 @@ int Mr3Frame(CModuleMr3 *o) {
             Mr3IntroUpdate(o);
         }
         SPAD_STACK(0x1F8003F8);
-        SeqSetStep(o->m_6C);
+        SeqSetStep(o->m_seqs);
         SPAD_STACK_END();
     }
     SPAD_STACK(0x1F8003F8);
@@ -855,7 +855,7 @@ int Mr3StartSeqs(CModuleMr3 *o) {
     Seq *s;
 
     Mr3PlacesLayout(o);
-    for (s = o->m_6C->m_first; s; s = s->m_next) {
+    for (s = o->m_seqs->m_first; s; s = s->m_next) {
         if (((SeqWord33(s) >> 6) & 0x3F) == 2) { // m_mode
             SeqStart(s, 1, 0, -1);
         }

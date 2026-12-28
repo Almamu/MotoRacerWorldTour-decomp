@@ -74,12 +74,12 @@ struct CModule {
 // known): it keeps its own copies of five globals (the models' among them)
 // and puts them back when it runs
 struct CModuleKeep : CModule {
-    struct SeqSet *m_6C;     // its sequences (seq.h; chunks 32, 34, 36c)
-    struct CanimTable *m_70; // gCobjetAnims's (canim.h)
-    int m_74;                // D_800C4938's
-    struct ModelTable *m_78; // gModels' (cobjet.h)
-    int m_7C;                // D_800CBE90's
-    int m_80;                // D_800CBE94's
+    struct SeqSet *m_seqs;       // its sequences (seq.h; chunks 32, 34, 36c)
+    struct CanimTable *m_anims;  // gCobjetAnims's (canim.h)
+    int m_74;                    // D_800C4938's
+    struct ModelTable *m_models; // gModels' (cobjet.h)
+    int m_7C;                    // D_800CBE90's
+    int m_80;                    // D_800CBE94's
 };
 
 // The scene a module shows (chunks 19-23's, made from a file: its items,
@@ -134,7 +134,7 @@ struct GameMenuVars {
 // 23-25)
 struct CModuleGameMenu : CModuleKeep {
     u8 m_84[0x18];
-    void *m_9C; // CameraInit's (0x194 bytes)
+    void *m_camera; // CameraInit's (0x194 bytes)
     Scene *m_A0;
     int m_A4;
     GameMenuKeys m_keys; // 0xA8
@@ -160,10 +160,10 @@ struct CModuleGameMenu : CModuleKeep {
 // The menu's module (CModuleMenu, 0xD4 bytes, kind 0x11: chunks 26-27)
 struct CModuleMenu : CModuleKeep {
     u8 m_84[0x18];
-    u8 m_9C[4]; // a word its script sets
-    void *m_A0; // CameraInit's (0x194 bytes): the screen's camera
+    u8 m_9C[4];     // a word its script sets
+    void *m_camera; // CameraInit's (0x194 bytes): the screen's camera
     Scene *m_A4;
-    void *m_A8; // its script's data (SdfLoad's)
+    void *m_script; // its script's data (SdfLoad's)
     int m_AC;
     int m_B0;
     int m_B4;

@@ -366,7 +366,7 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b);
 // The bump under a point, from the surface's map
 static inline int Bump38At(CModuleMr3 *o, CollPos *c, Vector3 *p) {
     int s = ((s8 *)c->m_face)[4];
-    u8 *map = ((Bump38 *)o->m_C64)->m_00[((Bump38 *)o->m_C64)->m_20[s & 7] & 7];
+    u8 *map = ((Bump38 *)o->m_bumps)->m_00[((Bump38 *)o->m_bumps)->m_20[s & 7] & 7];
 
     int h;
 
@@ -1948,7 +1948,7 @@ void RaceEntryAnimate(RaceEntry *o, u8 *p) {
         TrackPlay(pl, now);
         o->m_curPose = &o->m_player.m_pose; // the pose the track plays
         AnimEasePoseListed((Anim *)l, o->m_curPose, 1, &D_800C75D0_s);
-        o->m_3DC = pl->m_track->m_0C;
+        o->m_3DC = pl->m_track->m_sound;
         done = !o->m_player.m_on;
         if (o->m_326) {
             Trick39 *t = &D_800C72C0[o->m_3DD];

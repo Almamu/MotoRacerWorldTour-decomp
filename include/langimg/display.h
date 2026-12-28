@@ -35,19 +35,19 @@ struct DisplayVtEntry {
 // makes them: m_04 screens first, then m_rows rows of m_rowLen (a player's
 // row of screens: player i's first is m_04 + i * m_rowLen).
 struct ScreenList {
-    int m_n;          // m_04 + m_rows * m_rowLen
-    int m_04;         // the screens before the rows
-    int m_rowLen;     // 0x08
-    int m_rows;       // 0x0C
-    int m_w, m_h;     // 0x10: the screens' size
-    Screen **m_items; // 0x18
-    int m_1C;         // how many m_24 holds
+    int m_n;           // m_04 + m_rows * m_rowLen
+    int m_04;          // the screens before the rows
+    int m_rowLen;      // 0x08
+    int m_rows;        // 0x0C
+    int m_w, m_h;      // 0x10: the screens' size
+    Screen **m_items;  // 0x18
+    int m_screenCount; // how many m_24 holds
     int m_20;
-    Screen *m_24; // the screens themselves
-    int m_layout; // 0x28: the screens' layout (ScreenListSetLayout's mode), -1 none
+    Screen *m_screens; // the screens themselves
+    int m_layout;      // 0x28: the screens' layout (ScreenListSetLayout's mode), -1 none
     int m_2C;
-    OtBuffer *m_30; // the ordering tables DisplayFlip draws
-    int m_cur;      // 0x34
+    OtBuffer *m_ots; // the ordering tables DisplayFlip draws
+    int m_cur;       // 0x34
 };
 
 struct Display {
@@ -76,7 +76,7 @@ struct Display {
     int (*m_hook)(void *a); // 0x174: called before drawing; 0 skips it
     void *m_hookArg;        // 0x178
     int m_17C;              // waits for m_wait frames
-    int m_180;              // the background cleared (the environments' isbg)
+    int m_clearBg;          // the background cleared (the environments' isbg)
 };
 
 // What makes the display, of a kind, and holds it (0x20 bytes)

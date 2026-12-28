@@ -504,9 +504,9 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
     }
     gGameRaceFlags = 0;
     D_800D5EC4 = 0;
-    gCobjetAnims = o->m_70;
+    gCobjetAnims = o->m_anims;
     D_800C4938 = o->m_74;
-    gModels = o->m_78;
+    gModels = o->m_models;
     D_800CBE90 = o->m_7C;
     o->m_startCount = 0;
     D_800CBE94 = o->m_80;

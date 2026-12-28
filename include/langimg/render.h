@@ -51,7 +51,7 @@ struct RenderState {
     short m_1E;
     short m_20;
     short m_splitLength; // edges longer than this are split (gRndSplitLength)
-    short m_24;          // RndFaceIsFront's scale
+    short m_frontScale;  // RndFaceIsFront's scale
 };
 
 extern "C" {

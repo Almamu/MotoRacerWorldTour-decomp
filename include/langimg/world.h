@@ -57,7 +57,7 @@ struct WorldFace {
                    // depth's bias in the low two bits
     u16 m_texture; // its texture's offset into the set's m_textures
     u32 m_points;  // its points, a byte each (indices into the sector's)
-    u32 m_08;      // its colour (or its colours' address), when wide
+    u32 m_colour;  // its colour (or its colours' address), when wide
 };
 
 // A face's texture: its points' UVs (the CLUT and the texture page in the first two words' top

@@ -109,7 +109,7 @@ void DisplayDefaults(Display *o) {
     o->m_drawTime = 0;
     v = 2;
     o->m_wait = v;
-    o->m_180 = 0;
+    o->m_clearBg = 0;
 }
 
 /* The display set up for w by h: two drawing and two display buffers, one
@@ -148,7 +148,7 @@ int DisplaySetup(Display *o, int a, int w, int h, int e) {
 void DisplayApplySettings(Display *g) {
     u16 x = g->m_x;
     u16 y = g->m_y;
-    u8 a = g->m_180;
+    u8 a = g->m_clearBg;
     u8 r = g->m_bg[0];
     u8 gr = g->m_bg[1];
     u8 b = g->m_bg[2];
@@ -303,7 +303,7 @@ int DisplayFlip(Display *d) {
     d->m_drawTime = gDrawTime[0];
     PutDrawEnv(&d->m_draw[gDrawBufferArr[0]]);
     PutDispEnv(&d->m_disp[gDrawBufferArr[0]]);
-    o = d->m_screens.m_30;
+    o = d->m_screens.m_ots;
     if (d->m_hook) {
         ok = d->m_hook(d->m_hookArg);
     }

@@ -1125,7 +1125,7 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
     *s->m_00 = *e;
     *e = (u_long)(s->m_00 + 0x1FF) & 0xFFFFFF;
     p = (u_long *)gPacketNext;
-    s->m_10 = near - 0x80;
+    s->m_nearest = near - 0x80;
     s->m_04 = s->m_00;
     col = a->m_clutAdd << 24;
     len = gOtBuffer->m_len;
@@ -1235,7 +1235,7 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
                     // original's $v1, flag stays $a1), here and in the quad arm
                     GTE_CFC2(fz, 31);
                     if (!(fz & 0x12)) {
-                        z -= sub.m_10;
+                        z -= sub.m_nearest;
                         if (!(z & 0x200)) {
                             // D71c: the clamp on a copy of z (the original's copy in the
                             // branch's delay slot), here and in the three other clamps
@@ -1305,7 +1305,7 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
                     z = zt + b;
                     GTE_CFC2(fz, 31);
                     if (!(fz & 0x12)) {
-                        z -= sub.m_10;
+                        z -= sub.m_nearest;
                         if (!(z & 0x200)) {
                             int zc = z;
 
@@ -1457,7 +1457,7 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
                 b = (b << 19) & 0xC0000000;
                 b >>= 27;
                 // D71d: the sum in b, as the original's ($v0, z stays $a1)
-                b = z + b - sub.m_10;
+                b = z + b - sub.m_nearest;
                 // D97: a workaround. z kept live past the sum, so local alloc doesn't
                 // tie the sum's temporary to z: z then takes the original's $a1 and
                 // the sum $v0 (10 aligned without, here and in the quad arm)
@@ -1515,7 +1515,7 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
                 GTE_MFC2(z, 7);
                 b = (b << 19) & 0xC0000000;
                 b >>= 27;
-                b = z + b - sub.m_10;
+                b = z + b - sub.m_nearest;
                 KEEP_LIVE(z);
                 if (!(b & 0x200)) {
                     zc = b;
@@ -1823,7 +1823,7 @@ void AnimDrawKind1(Anim *a, MATRIX *m) {
     *e = (u_long)(s->m_00 + 0x1FF) & 0xFFFFFF;
     cnt = 0;
     p = (u_long *)gPacketNext;
-    s->m_10 = near - 0x80;
+    s->m_nearest = near - 0x80;
     s->m_04 = s->m_00;
     ot = sub.m_04;
     col = a->m_clutAdd << 24;
@@ -2034,7 +2034,7 @@ void AnimDrawKind1(Anim *a, MATRIX *m) {
                     z += tab[(fl >> 14) & 7];
                     z += tab5[(fl >> 22) & 7];
                     y = z + ((int)((fl << 19) & 0xC0000000) >> 27);
-                    y = (y - sub.m_10) & 0x1FF;
+                    y = (y - sub.m_nearest) & 0x1FF;
                     ADD_PRIM63(ot + y, p);
                 }
                 p = (u_long *)((u8 *)p + size);
@@ -2213,7 +2213,7 @@ void AnimDrawKind1Lit(Anim *a, MATRIX *m0) {
     *e = (u_long)(s->m_00 + 0x1FF) & 0xFFFFFF;
     cnt = 0;
     p = (u_long *)gPacketNext;
-    s->m_10 = near - 0x80;
+    s->m_nearest = near - 0x80;
     s->m_04 = s->m_00;
     ot = sub.m_04;
     col = a->m_clutAdd << 24;
@@ -2529,7 +2529,7 @@ void AnimDrawKind1Lit(Anim *a, MATRIX *m0) {
                     // form): the original's $v1/$v0 for them, where in one expression they
                     // stayed in z's $a3
                     int y = z + b;
-                    y = (y - sub.m_10) & 0x1FF;
+                    y = (y - sub.m_nearest) & 0x1FF;
                     u_long *o = ot + y;
 
                     ADD_PRIM63(o, p);

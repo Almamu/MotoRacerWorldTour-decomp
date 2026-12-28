@@ -423,7 +423,8 @@ int Mr3CameraTrack(CModuleMr3 *g, int i) {
             Vector3 v;
 
             if (rc->m_sections.m_count) {
-                c = TrackCamAtPoint((TrackCamSet *)g->m_458, g, gTimerRunTime, b, &rc->m_sections);
+                c = TrackCamAtPoint((TrackCamSet *)g->m_trackCams, g, gTimerRunTime, b,
+                                    &rc->m_sections);
             } else {
                 int n = 0;
 
@@ -431,17 +432,17 @@ int Mr3CameraTrack(CModuleMr3 *g, int i) {
                 if (b->m_player.m_on && b->m_3DD >= 26) {
                     n = b->m_3DD - 25;
                 }
-                c = TrackCamNearest((TrackCamSet *)g->m_458, g, &v, n);
+                c = TrackCamNearest((TrackCamSet *)g->m_trackCams, g, &v, n);
             }
             if (c) {
                 v = *(Vector3 *)m->m_34->t;
                 TrackCamUpdate((TrackCam *)c, p, m, b, &v, g);
                 r = 1;
             }
-            if (g->m_45C != c) {
+            if (g->m_trackCam != c) {
                 g->m_438[i] = 1;
             }
-            g->m_45C = c;
+            g->m_trackCam = c;
             if (!r) {
                 IdentMat29(&p->m_matrix);
                 ZeroVec29(&p->m_pos);
@@ -1595,7 +1596,7 @@ void Mr3CameraPath(CModuleMr3 *o, int i) {
         m = BIKE30(b);
     }
     if (m) {
-        Path30 *p = (Path30 *)o->m_45C;
+        Path30 *p = (Path30 *)o->m_trackCam;
 
         if (p) {
             union {

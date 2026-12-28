@@ -32,7 +32,7 @@ struct MenuVars {
 struct StandPage {
     u8 m_00[4];
     Motor *m_04;
-    MotorSetup m_08; // the player's setup, as the page opened
+    MotorSetup m_setup; // the player's setup, as the page opened
     u8 m_13;
     union {
         short m_14;
@@ -59,8 +59,8 @@ struct StandPage {
     u8 m_144[0x1EB4];
     MotorStats m_1FF8[6]; // per track and units
     u8 m_2160[0x18];
-    int m_2178;             // the graph's top value
-    int m_217C;             // its bottom value
+    int m_graphTop;         // the graph's top value
+    int m_graphBottom;      // its bottom value
     CobjetText *m_2180[11]; // the measures' lines
     int m_21AC[2];          // the units' names, kph and mph
     int m_21B4;

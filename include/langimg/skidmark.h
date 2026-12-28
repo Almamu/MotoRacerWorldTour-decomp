@@ -21,7 +21,7 @@ extern "C" {
 // A node (0x38 bytes): linked to others by their distance in the array
 struct SkidNode {
     u8 m_00[6];
-    short m_06; // its position, in 1/32
+    short m_pos; // its position, in 1/32
     u8 m_08[6];
     short m_0E;
     u8 m_10[6];

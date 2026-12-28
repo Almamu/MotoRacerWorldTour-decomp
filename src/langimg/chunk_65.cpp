@@ -738,7 +738,7 @@ void BackdropSetView(Backdrop *w, int i, RenderVertex *v, int d) {
     SetPl65(&w->m_planes[i][3], 0, -gSinCosTable[j][1] << 14, -gSinCosTable[j][0] << 14);
     SetPl65(&w->m_planes[i][4], 0, gSinCosTable[j][1] << 14, -gSinCosTable[j][0] << 14);
     p->m_4C = (p->m_40 * p->m_40) >> 16;
-    p->m_48 = c;
+    p->m_lodScale = c;
 }
 
 void LensUpdate(CameraLens *p) {
@@ -755,7 +755,7 @@ void LensUpdate(CameraLens *p) {
     p->m_3C = t;
     p->m_38 = ratan2(p->m_0C << 12, t * (a << 1)) * 2;
     p->m_4C = (p->m_40 * p->m_40) >> 16;
-    p->m_48 = (gTanTable[(p->m_30 / 2) & 0xFFF] << 8) / gTanTable[(p->m_34 / 2) & 0xFFF];
+    p->m_lodScale = (gTanTable[(p->m_30 / 2) & 0xFFF] << 8) / gTanTable[(p->m_34 / 2) & 0xFFF];
 }
 
 // The original moves c into $a2 again for RndFaceOnScreen (CLOBBER_REG: GCC sees
@@ -1725,8 +1725,8 @@ int RndFaceIsFront(SVECTOR *a, SVECTOR *b, SVECTOR *c) {
     t = m[4];
     GTE_CTC2(t, 4);
     GTE_RTIR66();
-    q[0] = (q[0] * g->m_24) >> 8;
-    q[2] = (q[2] * g->m_24) >> 8;
+    q[0] = (q[0] * g->m_frontScale) >> 8;
+    q[2] = (q[2] * g->m_frontScale) >> 8;
     t = *(int *)&q[0];
     GTE_CTC2(t, 8);
     t = *(int *)&q[2];
@@ -1810,7 +1810,7 @@ void WorldDraw(void) {
         g->m_20 = b;
     }
     g->m_splitLength = gRndSplitLength;
-    g->m_24 = *(u16 *)&sc->m_lens.m_4C;
+    g->m_frontScale = *(u16 *)&sc->m_lens.m_4C;
     r = gRace->m_race;
     if (!(r->m_00 & 0xA8)) {
         if (r->m_10->m_state == 5) {
@@ -1925,7 +1925,7 @@ void ScreenInit(Screen *o) {
     o->m_marginBottom = 0;
     o->m_4C = 0x110;
     o->m_camera = 0;
-    o->m_F0 = 0x276000;
+    o->m_focal = 0x276000;
     o->m_F4 = 0x276000;
     o->m_depth = 0;
     o->m_depthScale = 0;
@@ -2266,7 +2266,7 @@ static inline void Proj66Set(CameraLens *p) {
     p->m_3C = t;
     p->m_38 = ratan2(p->m_0C << 12, t * (a << 1)) * 2;
     p->m_4C = (p->m_40 * p->m_40) >> 16;
-    p->m_48 = (gTanTable[(p->m_30 / 2) & 0xFFF] << 8) / gTanTable[(p->m_34 / 2) & 0xFFF];
+    p->m_lodScale = (gTanTable[(p->m_30 / 2) & 0xFFF] << 8) / gTanTable[(p->m_34 / 2) & 0xFFF];
 }
 
 /* The view's projection given its size, then passed to its owner. */
@@ -2279,7 +2279,7 @@ void ScreenUpdateLens(Screen *o) {
     p->m_08 = x;
     p->m_0C = y;
     Proj66Set(p);
-    o->m_F0 = p->m_3C << 12;
+    o->m_focal = p->m_3C << 12;
     if (o->m_camera) {
         o->m_camera->m_lens = p;
     }

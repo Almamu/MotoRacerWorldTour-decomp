@@ -98,10 +98,10 @@ struct WidgetStepper : Widget {
 // Action 5: a text typed in, letter by letter (its object's CobjetText)
 struct WidgetText : Widget {
     u8 m_48[4];
-    int m_count; // 0x4C: how many letters
-    int m_which; // 0x50: the one typed, or -1
-    int m_saved; // 0x54
-    u8 m_58;     // the first letter
+    int m_count;      // 0x4C: how many letters
+    int m_which;      // 0x50: the one typed, or -1
+    int m_saved;      // 0x54
+    u8 m_firstLetter; // the first letter
 };
 
 // A list of widgets (0x24 bytes), the focus moving through them
