@@ -1879,6 +1879,7 @@ MatRotationSV_17 = 0x80033D1C; // type:func
 MatRotationSV_17b = 0x80034A08; // type:func
 MatRotationSV_18 = 0x800372E8; // type:func
 MatRotationSV_31 = 0x8004FE58; // type:func
+RaceEntrySetCockpit = 0x80051060; // type:func
 Mr3ScriptStop = 0x80051A84; // type:func
 Mr3ScriptSet = 0x80051AB0; // type:func
 Mr3ScriptStart = 0x80051AE0; // type:func

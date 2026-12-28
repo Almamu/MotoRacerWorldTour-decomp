@@ -21,6 +21,7 @@
 #include "langimg/gamestate.h"
 #include "langimg/bike.h"
 #include "langimg/traffic.h"
+#include "langimg/trackvis.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-34-langimg-chunk33.md).
@@ -34,17 +35,6 @@
 void MatRotationYV(MATRIX *m, MATRIX *s) __asm__("MatRotationY");
 
 extern "C" {
-// A list of entries
-struct Ent33 {
-    u8 m_00[4];
-    int m_04; // flags
-    Vector3 m_08;
-};
-struct Ents33 {
-    Ent33 **m_00;
-    u8 m_04[4];
-    int m_08; // how many
-};
 struct Ent33x {
     u8 m_00[0x14];
     int m_14;
@@ -58,12 +48,6 @@ struct Lap33 {
     u8 m_00[0xC];
     short m_0C;
     short m_0E;
-};
-// A zone: a position, then the entries in it
-struct Zone33 {
-    short m_00[2];
-    Ent33 **m_04;
-    short m_08;
 };
 struct Sel33b {
     u8 m_00[4];
@@ -105,8 +89,6 @@ extern void *gTrickMsg;
 void TrickMsgDraw(void *p, int a, Lap33 *l);
 extern int D_800D49F0;
 void func_8005663C(CModuleMr3 *o);
-extern void *gTrackVis;
-int TrackVisCell(void *m, short *pos);
 void DashboardShow(int a, int b);
 int HudFeedAdd(void *p, int a, int b, int c, int d, int e, int f, int g);
 void func_8005A59C(CModuleMr3 *o);
@@ -114,7 +96,6 @@ void func_800536F4(CModuleMr3 *o);
 void func_80053738(CModuleMr3 *o, int i);
 void func_800537FC(CModuleMr3 *o, int a, Lap33 *l);
 void func_800539DC(CModuleMr3 *o, int i);
-void func_80053BF8(CModuleMr3 *o, Zone33 **z, int n);
 void func_80053D4C(CModuleMr3 *o);
 void func_80053E44(CModuleMr3 *o);
 void func_800542A4(CModuleMr3 *o);
@@ -275,8 +256,8 @@ void func_800539DC(CModuleMr3 *o, int i) {
     }
 }
 
-void func_80053BF8(CModuleMr3 *o, Zone33 **z, int n) {
-    Ent33 *last = 0;
+void func_80053BF8(CModuleMr3 *o, WorldCell **z, int n) {
+    Cobjet *last = 0;
     int test = 0;
     int skip;
     Sel33b *s;
@@ -294,21 +275,22 @@ void func_80053BF8(CModuleMr3 *o, Zone33 **z, int n) {
         test = 0;
     }
     for (; n; n--, z++) {
-        Zone33 *e = *z;
+        WorldCell *e = *z;
         int k;
-        Ent33 **q;
-        if (test && !TrackVisCell(gTrackVis, e->m_00)) {
+        Cobjet **q;
+        if (test && !TrackVisCell(gTrackVis, &e->m_x)) {
             *z = 0;
             continue;
         }
-        k = e->m_08;
-        q = e->m_04;
+        // signed, as the original reads it (lh): bit 15, the visited mark, is clear here
+        k = (short)e->m_count;
+        q = (Cobjet **)e->m_objects;
         for (; k; k--) {
-            Ent33 *x = *q++;
+            Cobjet *x = *q++;
             if (x && x != last) {
                 last = x;
-                if (!(x->m_04 & 0x10)) {
-                    x->m_04 |= 0x10;
+                if (!(x->m_flags & 0x10)) {
+                    x->m_flags |= 0x10;
                 }
             }
         }
@@ -316,21 +298,21 @@ void func_80053BF8(CModuleMr3 *o, Zone33 **z, int n) {
 }
 
 void func_80053D4C(CModuleMr3 *o) {
-    Ents33 *l = (Ents33 *)o->m_74;
-    int n = l->m_08;
-    Ent33 **p = l->m_00;
+    CobjetList *l = (CobjetList *)o->m_74;
+    int n = l->m_count;
+    Cobjet **p = l->m_items;
     Vector3 v;
     int d[2];
 
     for (; n; n--) {
-        Ent33 *e = *p++;
-        if (e && (e->m_04 & 0xE) == 2) {
-            Ent33b *x = (Ent33b *)CobjetGetModel((Cobjet *)e);
+        Cobjet *e = *p++;
+        if (e && (e->m_flags & 0xE) == 2) {
+            Ent33b *x = (Ent33b *)CobjetGetModel(e);
             if (x) {
                 Ent33x *y = x->m_04;
-                v = e->m_08;
+                v = e->m_pos;
                 if (FrustumContains((Frustum *)&gFrustumSmall, &v, y->m_14, o->m_world->m_38, d)) {
-                    e->m_04 |= 0x10;
+                    e->m_flags |= 0x10;
                 }
             }
         }
@@ -372,7 +354,6 @@ static inline RaceEntry *RaceEntryAt33(Race *r, int k) {
 }
 
 extern "C" {
-void TrackVisSetPlayer(void *m, int i);
 void func_80053F54(CModuleMr3 *o, int i);
 int SetSp(int sp);
 extern int gWorldViews; // the players' WorldViews (world.h), declared small: its address is an la
@@ -418,15 +399,15 @@ void func_80053F54(CModuleMr3 *o, int i) {
         GteSetViewMatrix(0, o->m_C68);
         WorldViewBeginFrame(&((WorldView *)&gWorldViews)[i]);
         sp = SetSp(0x1F8003F0);
-        func_80053BF8(o, (Zone33 **)o->m_world->m_visA, o->m_world->m_countA);
+        func_80053BF8(o, o->m_world->m_visA, o->m_world->m_countA);
         SetSp(sp);
         WorldDraw();
         sp2 = SetSp(0x1F8003F0);
-        func_80053BF8(o, (Zone33 **)o->m_world->m_visB, o->m_world->m_countB);
+        func_80053BF8(o, o->m_world->m_visB, o->m_world->m_countB);
         for (j = 0; j < o->m_world->m_countB; j++) {
             WorldViewAddSector(&((WorldView *)&gWorldViews)[i], o->m_world->m_visB[j], 0);
         }
-        func_80053BF8(o, (Zone33 **)o->m_world->m_visC, o->m_world->m_countC);
+        func_80053BF8(o, o->m_world->m_visC, o->m_world->m_countC);
         for (j = 0; j < o->m_world->m_countC; j++) {
             WorldViewAddSector(&((WorldView *)&gWorldViews)[i], o->m_world->m_visC[j], 1);
         }
@@ -682,8 +663,6 @@ void func_8004FFE4(Race *r, int a);
 void func_80055650(CModuleMr3 *o, RaceEntry *b, int i);
 void RaceGapSlide(void *p, int k);
 void TrickMsgUpdate(void *p, int k, RaceEntry *b);
-void TrackVisSetPlayer(void *p, int a);
-void TrackVisFollow(void *p, int a);
 void StartLightsInit(int *p, int t);
 void StartLightsUpdate(int *p, int t);
 int func_800567CC(CModuleMr3 *o);

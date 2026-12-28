@@ -12,16 +12,9 @@ extern "C" {
 struct Vec36 {
     int x, y, z;
 };
-// An entry of D_800C9EE0's table (20 bytes)
-struct Rec36 {
-    u8 m_00[8];
-    int m_08;
-    u8 m_0C[8];
-};
 
 extern int D_800C8A70[];
 extern void *gHud;
-extern Rec36 *D_800C9EE0;
 extern int D_800C8A74[]; // not small: its address split, as the original loads it
 
 int HudListAdd(void *c, int a, Mr3Part *s, short b);

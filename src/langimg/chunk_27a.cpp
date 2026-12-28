@@ -128,7 +128,7 @@ CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) {
     o->m_308 = (ReplayInput *)ReplayInputInit(__builtin_new(0x458));
     o->m_3E4 = 0;
     o->m_3E0 = 0;
-    o->m_3E8 = 0;
+    o->m_cockpit = 0;
     o->m_3F4 = 0;
     o->m_3EC = 0;
     o->m_37C = 0;

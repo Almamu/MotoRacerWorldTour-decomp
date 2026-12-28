@@ -1410,14 +1410,8 @@ struct Duel25 {
     int m_04; // the start and end times
     int m_08;
 };
-struct Team25 {
-    u8 m_00[0xC];
-    int m_0C;
-    int m_10;
-};
 extern int D_800D5F6C;
 extern int D_800D5F70; // five ints, declared small
-extern Team25 *D_800C9EE0;
 extern char D_800D4798;
 extern char D_800C4FE0[], D_800C51CC[], D_800C51DC[], D_800C51EC[], D_800C5200[];
 extern char D_800C5210[], D_800C5220[], D_800C5138[], D_800C5230[], D_800C501C[];
@@ -1804,20 +1798,20 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
             e5 = (MenuEntry *)CobjetListFind(d->m_objects, D_800C534C, -1);
             e5->m_04f.m_flags &= ~2;
             if (b->m_50 != -1) {
-                if (D_800C9EE0[b->m_50].m_10 >= 2) {
+                if (D_800C9EE0[b->m_50].m_riders >= 2) {
                     // The text and the count read into locals first, in that order, with
                     // D_800C5118 unsized (its address split): sched1 places the format's lui
                     // after the count's address, as the original (group D65)
                     s8 *t = (s8 *)Mr3Text(o->m_138, 4);
-                    int c = D_800C9EE0[b->m_50].m_10;
+                    int c = D_800C9EE0[b->m_50].m_riders;
                     func_800401FC(o, d, en, D_800C5118, c, t);
                     en->m_04f.m_flags |= 2;
                     func_8004041C(o, d, D_800C5358);
                 } else {
                     func_8004047C(o, d, D_800C5358);
                 }
-                if (D_800C9EE0[b->m_50].m_0C != -1) {
-                    func_80040234(o, d, e5, D_800C9EE0[b->m_50].m_0C + 0xE);
+                if (D_800C9EE0[b->m_50].m_text != -1) {
+                    func_80040234(o, d, e5, D_800C9EE0[b->m_50].m_text + 0xE);
                     e5->m_04f.m_flags |= 2;
                 }
             }

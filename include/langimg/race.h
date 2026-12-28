@@ -57,6 +57,18 @@ struct RacePath {
     RacePathPoint *m_points;
 };
 
+// A team of the game's file (one of its roots, D_800C9EE0; 20 bytes): its name, what its riders'
+// records are made with (an entry's m_4C points at it; chunk_36b sets it), its text (from 0xE, -1
+// for none) and its riders (chunk_24)
+struct Team {
+    char *m_name;
+    int m_04;
+    int m_record;
+    int m_text;
+    int m_riders;
+};
+extern Team *D_800C9EE0;
+
 struct RaceEntry {
     union {
         int m_flags; // & 0x7E: its kind
@@ -92,8 +104,8 @@ struct RaceEntry {
     s8 m_44;          // its player's index (chunk_42)
     s8 m_45;
     u8 m_46[2];
-    char *m_48;  // its name (chunk_24)
-    int m_4C;    // the name its record is made with (chunk_34)
+    char *m_48; // its name (chunk_24)
+    int m_4C; // its team's m_record (its address; chunk_31), the name its record is made with (chunk_34)
     int m_50;    // its slot's (chunk_31's func_800510B4); its team, or -1 (chunk_24)
     Shadow m_54; // its two shadows (shadow.h; chunk_33 makes, moves and draws them)
     Shadow m_C8;

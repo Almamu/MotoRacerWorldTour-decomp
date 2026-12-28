@@ -39,12 +39,6 @@ struct List36 {
     Ent36 m_04[5];
     Ent36 m_40;
 };
-// An entry of D_800C9EE0's table (20 bytes)
-struct Rec36 {
-    u8 m_00[8];
-    int m_08;
-    u8 m_0C[8];
-};
 // A slot of the race's (0x4C bytes), an object with a vtable at 0xC
 struct Slot36 {
     u8 m_00[4];
@@ -62,7 +56,6 @@ struct Slot36 {
 
 extern void *gHud;
 extern int D_800D5F6C;
-extern Rec36 *D_800C9EE0;
 extern int D_800C8A74[]; // not small: its address split, as the original loads it
 extern int D_800D5FC0;
 extern int D_800D5FC4;
