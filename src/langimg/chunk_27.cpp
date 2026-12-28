@@ -194,7 +194,8 @@ void CModuleMenuSetupScene(CModuleMenu *o) {
 
 void CModuleMenuCheckRaceReturn(CModuleMenu *o) {
     if (D_800C9D3D ||
-        (D_800D5FD0 && (D_800D48A8 == 8 || D_800D48A8 == 4) && !gGameTwoPlayers && D_800D5EF8 == 1 &&
+        (D_800D5FD0 && (D_800D48A8 == 8 || D_800D48A8 == 4) && !gGameTwoPlayers &&
+         D_800D5EF8 == 1 &&
          (!(D_800D5F0C == -1 || D_800D5F0C == 0 || D_800D5F0C == 3) || (gGameRaceFlags & 0xD)))) {
         o->m_B4 = 0;
     } else {

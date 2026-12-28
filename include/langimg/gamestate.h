@@ -206,9 +206,9 @@ extern int D_800D5F1C;                 // m_1684
 extern int D_800D5F20;                 // m_1688
 extern int D_800D5F24;                 // m_168C
 extern int D_800D5F28;                 // m_1690
-extern int D_800D5F2C;                 // m_1694
+extern int gGameSeriesEntry;           // m_seriesEntry
 extern int D_800D5F30;                 // m_1698
-extern int D_800D5F3C;                 // m_16A4
+extern int gGameTwoPlayers;            // m_twoPlayers
 extern int D_800D5F44;                 // m_16AC
 extern int D_800D5F48;                 // m_16B0
 extern int D_800D5F4C;                 // m_16B4
