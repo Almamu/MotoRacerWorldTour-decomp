@@ -324,7 +324,7 @@ void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag) {
         }
         x2 = p->m_crouch;
         if (in->m_59) {
-            p->m_crouch = x2 + (0x1000 - in->m_534.m_value);
+            p->m_crouch = x2 + (0x1000 - in->m_crouch.m_value);
         } else {
             p->m_crouch = x2 + (0x1000 - in->m_slide);
         }
@@ -410,12 +410,12 @@ void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag) {
         CobjetMotoHumain *b = BIKE08(o);
 
         if (in->m_58 == 3) {
-            p->m_crouchWeight -= b->m_554 / 2;
+            p->m_crouchWeight -= b->m_crouchRate / 2;
         } else {
-            p->m_crouchWeight -= b->m_554 / 3;
+            p->m_crouchWeight -= b->m_crouchRate / 3;
         }
     } else {
-        p->m_crouchWeight -= BIKE08(o)->m_444 / 3;
+        p->m_crouchWeight -= BIKE08(o)->m_leanExtra / 3;
     }
     x7 = p->m_crouchWeight;
     y7 = x7 < 0 ? 0 : x7 > 0x1000 ? 0x1000 : x7;
@@ -522,7 +522,7 @@ void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag) {
             abs(rot) < p->m_holdTurn) {
             hold = !in->m_throttleHeld;
         }
-        if (BIKE08(o)->m_554) {
+        if (BIKE08(o)->m_crouchRate) {
             hold = 0;
         }
     } else if (in->m_158 == 3 && as < p->m_holdSpeed && in->m_10C < p->m_holdSpeed &&
