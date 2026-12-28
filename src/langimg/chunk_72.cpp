@@ -37,7 +37,7 @@ int DisplayMakeScreens(Display *o, int a, int b, int c, int e, int f, int g, int
 extern s8 D_800C9D3C;
 extern char gModuleRunner[];
 }
-void func_800A164C(u32 *p) {
+void RaceFlagsClear(u32 *p) {
     *p = 0;
 }
 

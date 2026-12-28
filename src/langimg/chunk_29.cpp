@@ -679,7 +679,7 @@ int func_8004ADB0(void) {
     gGameMode = *(volatile int *)((k << 2) + (char *)D_800D48A8s);
     D_800D5F4C = 0;
     if (gGameMode == 4) {
-        func_800A1110((GameState *)&gGameStateSmall);
+        GameStateSeriesStart((GameState *)&gGameStateSmall);
     } else if (gGameMode == 8) {
         int n = *(int *)((u8 *)t + 0x78);
 
