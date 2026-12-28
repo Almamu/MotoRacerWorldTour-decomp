@@ -3,7 +3,8 @@
  * Adapted from psy-q-decomp's src/cd/cdrom.c
  * (https://github.com/sozud/psy-q-decomp), which is
  * Copyright (c) 2024 the psy-q-decomp contributors, MIT licence
- * (lib/psyq/LICENSES/psy-q-decomp.txt). Changes: none but this comment. */
+ * (lib/psyq/LICENSES/psy-q-decomp.txt). Changes: the streaming globals
+ * (c_002.h), its commons, defined where psylink put them (SDK_XBSS). */
 
 #if VERSION <= 30
 #include "libcd.h"
@@ -453,8 +454,31 @@ u32 StSetChannel(u32 channel) {
 }
 #else
 #include "../types.h"
-#define CDROM_DEFINE_ALL
 #include "c_002.h"
+#include "sdkpad.h"
+
+/* The streaming globals are commons (PsyQ's XBSS), which psylink allocated
+ * before libcd's .bss (the boot executable's 0x801C6460-0x801C64A8, before
+ * BIOS's), in this order: defined here (the C_0xx modules' tentative
+ * definitions resolve to them). */
+SDK_XBSS(Stframe_no, 4);
+SDK_XBSS(Stsector_offset, 2);
+SDK_XBSS(StRgb24, 4);
+SDK_XBSS(StCdIntrFlag, 4);
+SDK_XBSS(StCHANNEL, 4);
+SDK_XBSS(StStartFrame, 4);
+SDK_XBSS(CChannel, 4);
+SDK_XBSS(StFinalSector, 4);
+SDK_XBSS(StEmu_Idx, 4);
+SDK_XBSS(StRingIdx1, 4);
+SDK_XBSS(StRingIdx2, 4);
+SDK_XBSS(StRingIdx3, 4);
+SDK_XBSS(StEmu_Addr, 4);
+SDK_XBSS(StEndFrame, 4);
+SDK_XBSS(StSTART_FLAG, 4);
+SDK_XBSS(StRingBase, 4);
+SDK_XBSS(StRingAddr, 4);
+SDK_XBSS(StRingSize, 4);
 
 static s32 HADR0 = 0x1F801800;
 static s32 HADR1 = 0x1F801801;

@@ -333,8 +333,8 @@ What's still disassembly is Sony's:
 
 **SCES_030.37**
 
-- Sony's libraries (lib_00 to lib_10): their functions and data
-  (`.bss` `bss`, libcd CDROM's commons). `make sdk` links them. The pad layer and the
+- Sony's libraries (lib_00 to lib_10): their functions
+  (`asm/sces/nonmatchings/lib_*`); their data is all C now. `make sdk` links Sony's objects in their place. The pad layer and the
   heap are C here too.
 
 The game's last strings that were `INCLUDE_RODATA` are C now: chunk_72c's
