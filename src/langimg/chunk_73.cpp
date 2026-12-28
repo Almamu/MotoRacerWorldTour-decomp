@@ -448,7 +448,6 @@ int _card_load(char *name);
 int _card_read(char *name, int block, u8 *buf);
 int _card_chan(void);
 int format(char *name);
-void *memset(void *d, int c, int n);
 }
 extern int D_800BC930[];
 extern int D_800D60BC[];

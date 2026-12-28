@@ -27,7 +27,6 @@ void __builtin_delete(void *p);
 void *__builtin_vec_new(unsigned int n);
 void __builtin_vec_delete(void *p);
 void *func_800B5990(int n, int size);
-void *memset(void *p, int c, size_t n);
 extern int gPacketNext_far; // gPacketNext by its second name, not one of the small globals
 SECOND_NAME("gPacketNext_far", "gPacketNext");
 
