@@ -211,6 +211,10 @@ PSYQ_CD_WHOLE := $(foreach m,cdrom c_002 c_005 c_007 c_008 c_009 c_010 cdread2 e
                  build/langimg/lib/psyq/langimg/libcd/event.o
 $(PSYQ_CD_WHOLE): MODULE_PAD16 := 1
 build/sces/lib/psyq/sces/libcd/cdread2.o $(foreach t,langimg sces,build/$(t)/lib/psyq/$(t)/libcd/event.o): MODULE_CC1 := $(PSYQ_CC1_PRE)
+# libpad's PADCMD with the pre970318 cc1 too: 970404's sets a store's 1 from
+# the return value's register.
+PSYQ_PAD_PRE := $(foreach f,$(wildcard lib/psyq/*/libpad/padcmd*.c),build/$(word 3,$(subst /, ,$(f)))/$(f:.c=.o))
+$(PSYQ_PAD_PRE): MODULE_CC1 := $(PSYQ_CC1_PRE)
 
 # A source file built unlike the rest of its library or target: <target>.<chunk>_GCC,
 # _CFLAGS, _G and _MASPSXFLAGS replace its library's or target's, the same way.

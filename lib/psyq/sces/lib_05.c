@@ -10,43 +10,7 @@ INCLUDE_ASM("asm/sces/nonmatchings/lib_05", _padClrIntSio0);
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_05", _padWaitRXready);
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_05", func_80140D88);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_05", _padSendAtLoadInfo);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_05", _padRecvAtLoadInfo);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_05", _padGetActSize);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_05", _padLoadActInfo);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_05", func_80141194);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_05", func_8014123C);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_05", _padSetActAlign);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_05", func_8014169C);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_05", func_801416B8);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_05", _padSetMainMode);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_05", func_80141818);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_05", func_8014186C);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_05", _padCmdParaMode);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_05", func_801418EC);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_05", func_80141900);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_05", func_80141920);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_05", func_80141940);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_05", func_80141960);
+#include "libpad/padcmd.c"
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_05", func_80141978);
 
