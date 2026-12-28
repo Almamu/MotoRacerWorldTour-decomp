@@ -2829,6 +2829,9 @@ D_800C6AF4 = 0x800C6AF4; // pointed at from D_800C7200 (splat drops the label on
 D_800C7E9C = 0x800C7E9C; // a table of pointers after D_800C7E9A's two bytes
 __new_handler = 0x800C9F40; // referred to by an SDK object (data)
 _spu_RQ = 0x800DE6C8; // referred to by an SDK object (data)
+// libspu's XBSS common of S_SCMV, S_SCCV, S_SCCM (nothing uses it): where
+// psylink left 4 bytes, after _spu_RQ as in the boot executable
+SpuCommonError = 0x800DE6DC;
 
 // Numbers, not addresses: the constructor count __main loads (0x13, also a
 // word in the data), the BIOS's low memory (KSEG0, below the image) and

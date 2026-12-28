@@ -59,10 +59,15 @@ nonmatching D_801CEA24, 0x4
 dlabel D_801CEA24
     /* 801CEA24 */ .space 0x04
 
-nonmatching _spu_RQ, 0x18
+nonmatching _spu_RQ, 0x14
 
 dlabel _spu_RQ
-    /* 801CEA28 */ .space 0x18
+    /* 801CEA28 */ .space 0x14
+
+nonmatching SpuCommonError, 0x4
+
+dlabel SpuCommonError
+    /* 801CEA3C */ .space 0x04
 
 nonmatching SsFCALL, 0x4
 

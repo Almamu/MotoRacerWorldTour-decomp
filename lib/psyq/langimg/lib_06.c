@@ -1,28 +1,10 @@
 #include "common.h"
 
-INCLUDE_RODATA("asm/langimg/nonmatchings/lib_06", D_800B85B4);
+#include "libspu/spu.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_06", _spu_init);
+#include "libspu/s_m.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_06", func_800B329C);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_06", _spu_FiDMA);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_06", _spu_t);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_06", _spu_Fw);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_06", _spu_FsetRXX);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_06", _spu_FsetRXXa);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_06", _spu_FsetPCR);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_06", func_800B395C);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_06", func_800B3984);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_06", _spu_Fw1ts);
+#include "libspu/zerobuf.c"
 
 #include "libspu/s_dcb.c"
 
@@ -54,13 +36,13 @@ INCLUDE_ASM("asm/langimg/nonmatchings/lib_06", _spu_Fw1ts);
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_06", SpuNSetVoiceAttr);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_06", _spu_note2pitch);
+#include "libspu/s_n2p.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_06", SpuSetCommonMasterVolume);
+#include "libspu/s_scmv.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_06", SpuSetCommonCDVolume);
+#include "libspu/s_sccv.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_06", SpuSetCommonCDMix);
+#include "libspu/s_sccm.c"
 
 #include "libspu/s_srmt.c"
 

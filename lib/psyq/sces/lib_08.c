@@ -28,7 +28,7 @@ INCLUDE_ASM("asm/sces/nonmatchings/lib_08", _SsVmFlush);
 
 #include "libspu/s_sva.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_08", _spu_note2pitch);
+#include "libspu/s_n2p.c"
 
 #include "libspu/s_gvex.c"
 

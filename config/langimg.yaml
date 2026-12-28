@@ -216,7 +216,8 @@ segments:
       - [0xB2474, .data, lib_04] # 800C3C64: the pad layer's second object's
       - [0xB2490, data, data_800C3C80] # 800C3C80: libpad's on
       - [0xB2540, .data, lib_05] # 800C3D30: libspu S_INI's (lib/psyq/src/libspu)
-      - [0xB25C0, data, data_800C3DB0] # 800C3DB0: libspu SPU's on
+      - [0xB25C0, .data, lib_06] # 800C3DB0: libspu SPU's, S_M's, ZEROBUF's, S_N2P's (lib/psyq/src/libspu)
+      - [0xB2B50, data, data_800C4340] # 800C4340
       - [0xB2F00, .sdata, chunk_00] # 800C46F0 = $gp
       - [0xB30E0, .sdata, chunk_01] # 800C48D0
       - [0xB3110, .sdata, chunk_02] # 800C4900

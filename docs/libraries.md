@@ -415,9 +415,12 @@ before lib_03 (the pad layer's first object's `.data` and `.bss`, in `pad.c`,
 then libcard's, INIT's `.data`, PATCH's and END's `.bss`: lib_03's last
 modules), lib_04 right after it (the second object's, in its first module,
 `padana.c`), `data_800C3C80` and
-`bss_800DE420` after it, `data_800C3DB0` after lib_05 (libspu S_INI's
-`.data`, the chunk's last module), and `bss_800DE720` after lib_07 (the heap's
-`.bss`); in the boot executable `data_801BFFF4` after lib_06 (S_INI's there). The heap's globals are in
+`bss_800DE420` after it, lib_05 (libspu S_INI's `.data`, the chunk's last
+module) and lib_06 (libspu SPU's, S_M's, ZEROBUF's and S_N2P's) right after,
+`data_800C4340` after lib_06, and `bss_800DE720` after lib_07 (the heap's
+`.bss`); in the boot executable `data_801BFE54` before lib_05, lib_06 (SPU's
+and S_INI's), `data_801BFFF4` after it and `data_801C0854` after lib_08
+(S_N2P's). The heap's globals are in
 `.bss` by a section attribute (`HEAP_DATA`, `lib/psyq/src/heap/heap.h`):
 GCC 2.8.1 writes a global without an initializer as a common symbol, which
 `ld` allocates in `.sbss` (up to 8 bytes) or after every object's `.bss`, and
@@ -588,6 +591,13 @@ including it, and defines its data:
   it's used, or leaves it out. The padding is the whole object's: where a
   module's code started in Sony's object goes in `MODULE_PAD16_SKEW`
   (`SR_GAKS`: 0xD4, so 4 bytes of padding after `SpuGetAllKeysStatus`).
+- **Commons**: a module's tentative definitions are PsyQ's XBSS commons,
+  which psylink allocated after the libraries' `.bss`; each resolves to the
+  label the `.bss` disassembly has for it. libspu's `SpuCommonError` (S_SCMV,
+  S_SCCV, S_SCCM, S_SCA) is used by nothing, so no code says where it is: it's
+  named where 4 bytes are left after `_spu_RQ` (the boot executable's
+  0x801CEA3C, before `SsFCALL`; the game's 0x800DE6DC). ld warns that the
+  label `_spu_RQ` is less aligned than SPU's common (20 bytes): harmless.
 - **Names**: the data the module uses gets its Sony name in
   `config/<target>/symbol_addrs.txt` (`tools/rename.py`), the game's
   `_spu_AllocBlockNum` for one.
@@ -612,6 +622,11 @@ including it, and defines its data:
 | libspu `SR_GAKS` (`SpuGetAllKeysStatus` only) | lib_06 | | psy-q-decomp `src/spu/sr_gaks.c`, `SpuRGetAllKeysStatus` static (left out); `SpuGetAllKeysStatus` as 4.3's |
 | libgpu `FONT` (game: `FntPrint`, the only function of the object it has; the streams, CLUT and bitmap, `.data`) | lib_02 | | psy-q-decomp `src/gpu/font.c` (VERSION 37 on) with `padZeros` a `char`, `sign` an `int` and `va_arg` loading before it steps on; the data global (cc1 drops unused statics); cygnus-2.7.2-pre970318's cc1 (970404's reuses a -1 in FntPrint's last loop); `SDK_PAD` (.text 12, .rodata 4). Its digits' string stays in INTR_DMA's asm read-only data, its `.bss` in the disassembly (where the game has it isn't clear: the 0x4410-byte label at 0x800D8588 is libcd ISO9660's); `lib/psyq/src/libgpu/font.c` |
 | libpad `PADENTRY` (`PadGetState` in the game, `PadInfoMode`, `PadInfoAct`, `PadSetActAlign`, `PadSetMainMode`, `PadSetAct`), `WAITRC2` (`setRC2wait`, `chkRC2wait`), `PDMAIINI` (`PadStartCom`, `PadStopCom`), `PDENT2` (`PadGetState`, boot only) | lib_04, lib_05 | lib_04, lib_06 | PADENTRY and WAITRC2 written here from 4.3's objects (psy-q-decomp has no libpad), PADENTRY's padding the release's (`SDK_PAD`, 8 bytes in the game, 12 in the boot executable); PDMAIINI and PDENT2 (4.7's) from dcb_decomp's `libpad_pdmaiini.c`, `libpad_pdent2.c` as they are; their data stays in the disassembly (PDMAIINI's `.data` in the executables isn't the object's, WAITRC2's words are libpad's commons); `lib/psyq/src/libpad/` |
+| libspu `SPU` (`_spu_init`, the transfers, the registers; its `.data`, `.rdata` and the common `_spu_RQ`) | lib_06 | lib_06 | psy-q-decomp `src/spu/spu.c` with the `spu_i.c` and `spu_sb.c` it includes, its 4.x form only, without `_spu_Fr_`, `_spu_Fr` and `_spu_FgetRXXa` (`SPU_LINKED_ONLY`), with the pre970318 cc1; the 0x148 bytes they took were in the middle of Sony's object, so its padding is 8 bytes (`MODULE_PAD16_SKEW`) |
+| libspu `S_M` (the allocator's state), `ZEROBUF` (`_spu_zerobuf`): data only | lib_06 | | psy-q-decomp `src/spu/s_m.c`, `gnu/zerobuf.c` as they are; their `.data` is between SPU's and S_N2P's, so the chunk has them after SPU; with no code, `tools/psyq_link.py` places them by their data alone |
+| libspu `S_N2P` (`_spu_note2pitch` only; its tables) | lib_06 | lib_08 | psy-q-decomp `src/spu/s_n2p.c` (4.3's) without `_spu_pitch2note` (`S_N2P_FIRST_ONLY`), with the pre970318 cc1 |
+| libspu `S_SCCV` (game), `S_SCA` (boot) | lib_06 | lib_06 | psy-q-decomp's files as they are (`S_SCA` with the pre970318 cc1) |
+| libspu `S_SCMV` (`SpuSetCommonMasterVolume`), `S_SCCM` (`SpuSetCommonCDMix`) | lib_06 | | psy-q-decomp has no file for them: written here from the SDK objects, as its `s_sccv.c` and `s_sca.c` |
 
 No open-source decompilation with a licence has the rest of what `make
 sdk` doesn't link (the pad layer after libgte and libcard isn't Sony's,

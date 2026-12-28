@@ -630,9 +630,11 @@ built with `-G0`, no small data), then `.sbss` and `.bss` to 0x801CFDD8.
 | 0x801BDEC8-0x801BF058 | libetc's data (lib_02): VSync's registers and counts, the interrupt handler's environment and stack, the vertical blank's and DMA's callbacks, the video mode | `lib/psyq/src/libetc/` |
 | 0x801BF058-0x801BFD98 | the libraries' data (lib_02 to lib_04) | disassembled (`data_801BF058`) |
 | 0x801BFD98-0x801BFE54 | the developers' pad layer's data (lib_04) | `lib/psyq/sces/input/padinfo.c` |
-| 0x801BFE54-0x801BFF74 | the libraries' data (libpad's to libspu's SPU) | disassembled (`data_801BFE54`) |
-| 0x801BFF74-0x801BFFF4 | libspu S_INI's (lib_06) | `lib/psyq/src/libspu/s_ini.c` |
-| 0x801BFFF4-0x801C0A58 | the libraries' data (libspu's allocator's on) | disassembled (`data_801BFFF4`) |
+| 0x801BFE54-0x801BFF14 | the libraries' data (libpad's) | disassembled (`data_801BFE54`) |
+| 0x801BFF14-0x801BFFF4 | libspu SPU's and S_INI's (lib_06) | `lib/psyq/src/libspu/spu.c`, `s_ini.c` |
+| 0x801BFFF4-0x801C0734 | the libraries' data (libspu's allocator's on) | disassembled (`data_801BFFF4`) |
+| 0x801C0734-0x801C0854 | libspu S_N2P's tables (lib_08) | `lib/psyq/src/libspu/s_n2p.c` |
+| 0x801C0854-0x801C0A58 | the libraries' data | disassembled (`data_801C0854`) |
 | 0x801C0A58-0x801C0A60 | `.sbss`: SNMAIN's (the saved `$ra`, `D_801C0A58`) | disassembled (`sbss`) |
 | 0x801C0A60-0x801C6460 | `.bss`: chunk_00's slice buffer (`gSliceBuf`, 0x5A00 bytes) | `src/sces/chunk_00.cpp` |
 | 0x801C6460-0x801CE678 | `.bss`: the libraries' (lib_00 to lib_04's libgte) | disassembled (`bss`) |
