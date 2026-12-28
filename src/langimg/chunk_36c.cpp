@@ -885,9 +885,6 @@ Ent37 *TrackSectionAt37(TrackSections *l, int i) asm("TrackSectionAt");
 void *TrackSectionPoint37(Ent37 *e, int i) asm("TrackSectionPoint");
 int TrackWalkTo(TrackSections *l, short *i, short *j, Vector3 *pos, int *dist, int b, int c, int d,
                 void *e);
-void func_8005B788(CModuleMr3 *o);
-void func_8005BC94(CModuleMr3 *o, RaceEntry *b);
-void func_8005C594(void);
 // this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
 void MatRotationSV_37(CModuleMr3 *o, short *v);
 // The race's settings (what Mr3SetupRace is given)
@@ -901,7 +898,7 @@ extern int D_800C6518[], D_800C6534[], D_800C6550[], D_800C656C[], D_800C6588[],
 int Mr3SetupRace(CModuleMr3 *o, Cfg37 *c);
 }
 
-static inline int func_8005B788_count(Race *r, int kind) {
+static inline int Mr3CountKind(Race *r, int kind) {
     int n = 0;
     RaceEntry *end = &r->m_entries[0];
     RaceEntry *p = &r->m_entries[4];
@@ -914,12 +911,12 @@ static inline int func_8005B788_count(Race *r, int kind) {
     return n;
 }
 
-void func_8005B788(CModuleMr3 *o) {
+void Mr3StoreEntryOrder(CModuleMr3 *o) {
     int i1 = 0;
     int i2 = 0;
     int n = 0;
-    int n1 = func_8005B788_count(o->m_race, 1);
-    int n2 = func_8005B788_count(o->m_race, 2);
+    int n1 = Mr3CountKind(o->m_race, 1);
+    int n2 = Mr3CountKind(o->m_race, 2);
     int k;
 
     if (n2 > 0) {
@@ -1016,7 +1013,7 @@ void Mr3ResetEntry(CModuleMr3 *o, RaceEntry *b, int n, int k) {
     }
     Mr3PlaceBike(o, n);
     if (!(o->m_race->m_00 & 0x3C)) {
-        func_8005BC94(o, b);
+        RaceEntryFindSection(o, b);
         b->m_3E = -0x7FFF;
         b->m_3C = 0;
     }
@@ -1062,7 +1059,7 @@ void Mr3PlaceOnGrid(CModuleMr3 *o, RaceEntry *b, int n, int k) {
     VecCopy37(&s->m_lastPos, &s->m_pos);
 }
 
-void func_8005BC94(CModuleMr3 *o, RaceEntry *b) {
+void RaceEntryFindSection(CModuleMr3 *o, RaceEntry *b) {
     short i;
     int done;
     void *e;
@@ -1296,7 +1293,7 @@ char *Mr3TrackName(CModuleMr3 *o, int i) {
     return r;
 }
 
-void func_8005C594(void) {
+void Mr3StaticInit(void) {
     int i;
 
     if (++D_800CB3C0 == 1) {
@@ -1315,7 +1312,7 @@ void MatRotationSV_37(CModuleMr3 *o, short *v) {
 
 /* The file's .sbss (0x800CB3A0-0x800CB3C8; docs/data_map.md, ".bss"), under names of their own
  * so the order is theirs: the music picked (an int; the 0x18 bytes after it nothing reads),
- * D_800CB3BC (chunk_30 and chunk_32 read it too), func_8005C594's users count, D_800CB3C4 (and
+ * D_800CB3BC (chunk_30 and chunk_32 read it too), Mr3StaticInit's users count, D_800CB3C4 (and
  * chunk_35). chunk_36 and chunk_36b, the same file's, are objects of their own (their flags). */
 extern "C" {
 int D_800CB3A0_def[7] asm("D_800CB3A0");

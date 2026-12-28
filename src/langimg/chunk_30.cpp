@@ -1,7 +1,7 @@
 #include "common.h"
 
 /* A file of the race module's (docs/source_files.md): from func_8004C1BC (the
- * old chunk_29's tail) to func_8004F0C4. Its data is 0x800C6518-0x800C66EC. */
+ * old chunk_29's tail) to Mr3CameraUpdate. Its data is 0x800C6518-0x800C66EC. */
 #include "match.h"
 #include "psyq.h"
 #include "langimg/vecmath.h"
@@ -79,14 +79,14 @@ void func_8004CD5C(CModuleMr3 *o, int i);
 void func_8004CEFC(CModuleMr3 *o, int i);
 void func_8004D068(CModuleMr3 *o, int i);
 void func_8004D300(CModuleMr3 *o, int i);
-void func_8004D734(CModuleMr3 *o, int i);
+void Mr3CameraFollow(CModuleMr3 *o, int i);
 void func_8004E99C(CModuleMr3 *o, int i);
 // chunk_31's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
 void MatRotationSV_31_30(MATRIX *m, short *a) asm("MatRotationSV_31");
 
 void func_8004D560(CModuleMr3 *o, int i);
 void func_8004EE10(CModuleMr3 *o, int i);
-void func_8004F0C4(CModuleMr3 *o, int i);
+void Mr3CameraUpdate(CModuleMr3 *o, int i);
 }
 
 // What the code from func_8004C1BC to func_8004D300 (the old chunk_29's tail) declares
@@ -155,7 +155,7 @@ struct Body29 {
 };
 extern int *D_800CB2F4;
 int func_8004CB5C(CModuleMr3 *g, int i);
-void func_8004F0C4(CModuleMr3 *g, int i);
+void Mr3CameraUpdate(CModuleMr3 *g, int i);
 void func_8004C4E4(CModuleMr3 *g, int i, int c);
 void func_8004C764(CModuleMr3 *g, int i);
 void func_8004C38C(CModuleMr3 *g);
@@ -366,7 +366,7 @@ void func_8004C7EC(CModuleMr3 *g) {
     if (DisplayTableGetDisplay(&gDisplayTable, g->m_display)) {
         for (i = 0; i < 2; i++) {
             g->m_488[i].b0 = 0;
-            func_8004F0C4(g, i);
+            Mr3CameraUpdate(g, i);
         }
     }
 }
@@ -966,7 +966,7 @@ void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
 void VecDivToV(Vector3 *d, Vector3 *s, int k) __asm__("VecDivTo");
 // Group X2: VecAddTo and VecDivTo called as void, three copies' sources passed through block-local
 // pointers, o declared CModuleMr3 *const (291 -> 258 aligned); `f = 0` in no do (group X4, 257).
-void func_8004D734(CModuleMr3 *const o, int i) {
+void Mr3CameraFollow(CModuleMr3 *const o, int i) {
     // The bike's index read first: the original loads it before o->m_race (D80b)
     int id = o->m_470[i];
     Body30 *m = 0;
@@ -1683,7 +1683,7 @@ static inline void Fog30(CModuleMr3 *o, int i, int far, int fog) {
 }
 
 /* Each camera by its mode: the fog set and the mode's own update, then the speed's vectors. */
-void func_8004F0C4(CModuleMr3 *o, int i) {
+void Mr3CameraUpdate(CModuleMr3 *o, int i) {
     Camera *c = o->m_43C[i];
     int mode = o->m_430[i];
 
@@ -1704,7 +1704,7 @@ void func_8004F0C4(CModuleMr3 *o, int i) {
                 break;
             }
             Fog30(o, i, far, fog);
-            func_8004D734(o, i);
+            Mr3CameraFollow(o, i);
             break;
         case 7:
             if (o->m_35C) {

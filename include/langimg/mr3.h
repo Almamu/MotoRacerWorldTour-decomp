@@ -210,7 +210,7 @@ struct CModuleMr3 : CModuleKeep {
     s8 m_438[2]; // by player (chunk_30 counts it down)
     u8 m_43A[2];
     Camera *m_43C[2]; // the players' cameras (chunk_30)
-    Camera *m_444[3]; // placed at a matrix and a position (chunk_37b's func_8005BC94)
+    Camera *m_444[3]; // placed at a matrix and a position (chunk_37b's Mr3Start)
     int m_450;
     int m_454;
     int m_458;    // the track's cameras (trackcam.h's TrackCamSet)
@@ -301,6 +301,13 @@ void Mr3DrawBikes(CModuleMr3 *o, struct Display *s);
 void Mr3DrawText(CModuleMr3 *o);
 void Mr3DrawTimeLeft(CModuleMr3 *o);
 void Mr3DrawViewText(CModuleMr3 *o, int i);
+// chunk_36c: the race's entries in order (those of kind 2, then 1, then -1s: D_800D5F70), an
+// entry put on the track's section it's at, and the file's static initializer (its users
+// count D_800CB3C0); chunk_37b's Mr3SetupRaceEnd, called at the end of Mr3SetupRace, is empty
+void Mr3StoreEntryOrder(CModuleMr3 *o);
+void RaceEntryFindSection(CModuleMr3 *o, RaceEntry *b);
+void Mr3StaticInit(void);
+void Mr3SetupRaceEnd(CModuleMr3 *o);
 // The module's cockpit given to the entry when it's the player's (chunk_31)
 void RaceEntrySetCockpit(RaceEntry *b, CModuleMr3 *o);
 // An entry's bike's model parts, or an object's, set from the race's m_0C (chunk_38)

@@ -12,7 +12,7 @@ data, `.sbss`) and the evidence, and which source holds it now.
   `IsUsed`) as a local copy, once per file, in `finish_file`: after every
   other function, after the static initializer too. So a copy marks the end
   of the file whose code calls it: `MatRotationSV_37` (0x8005C5D8) is called
-  from 0x800584EC and sits right after `func_8005C594`, a static initializer;
+  from 0x800584EC and sits right after `Mr3StaticInit`, a static initializer;
   `MatRotationSV_64` and `PosFromVec` follow `PoseInitDefaults`; the HUD's
   `HudSpriteIsUsed`, `HudTextIsUsed` and `HudItemIsUsed` follow
   `HudStaticInit`. Two copies of one inline are two files: `MatRotationSV_41`
@@ -224,7 +224,7 @@ two chunks' functions joins them.
 | 0x800514F4-0x800536F4 | ? | 0x800C675C-0x800C6770 (the colours, `D_800C676C`); .sbss 0x800CB368-0x800CB3A0 (the start lights' state, a Set58 of 0x34 bytes: `D_800CB374` is its `m_0C`) | the colours | chunk_32 |
 | 0x800536F4-... | ? | 0x800C6770-0x800C6818 | not one file with chunk_32, though both read 0x800CB368-0x800CB3A0 with `$gp`: built as one object, chunk_32's jump tables need 8-byte alignment from its `.rodata`'s start (0x800B75E8) and chunk_33's sit 4 bytes off that grid (its `--jtbl-align=2`), so their `.rodata` had two starts | chunk_33 |
 | 0x800554E0-0x800593CC | ? | 0x800C6818-0x800C690C | not worked out | chunk_34, chunk_35 |
-| 0x800593CC-0x8005C608 | the race's places, ghosts, texts | `.rodata` 0x800B76E8-0x800B7748 (two jump tables, one of each part); 0x800C690C-0x800C6AB8; .sbss 0x800CB3A0-0x800CB3C8 | chunk_37's `Mr3PlaceOnGrid` reads `"n_motoX"`, the last string before the next colours; the `.rodata` is one run; `func_8005C594` (sentry `D_800CB3C0`), then `MatRotationSV_37` | chunk_36, chunk_36b (`-fno-gcse`: with it chunk_36's three functions change, without it chunk_36b's one, so they stay objects of their own) and chunk_36c (was chunk_36c and chunk_37's head; chunk_36c matches with chunk_37's `-fmove-all-movables -fwritable-strings`) |
+| 0x800593CC-0x8005C608 | the race's places, ghosts, texts | `.rodata` 0x800B76E8-0x800B7748 (two jump tables, one of each part); 0x800C690C-0x800C6AB8; .sbss 0x800CB3A0-0x800CB3C8 | chunk_37's `Mr3PlaceOnGrid` reads `"n_motoX"`, the last string before the next colours; the `.rodata` is one run; `Mr3StaticInit` (sentry `D_800CB3C0`), then `MatRotationSV_37` | chunk_36, chunk_36b (`-fno-gcse`: with it chunk_36's three functions change, without it chunk_36b's one, so they stay objects of their own) and chunk_36c (was chunk_36c and chunk_37's head; chunk_36c matches with chunk_37's `-fmove-all-movables -fwritable-strings`) |
 
 Where two files' .sbss interleave (the sound engine's chunks), the object of
 the last of them defines the run. 0x800CB368-0x800CB428 doesn't interleave once

@@ -56,7 +56,7 @@ struct Camera {
         m_offset; // 0x148: from the bike (0, 0, 0x7000 by default; vz the view's distance, negated)
     int m_viewKind; // 0x154: the player's choice of view, 0 to 5 (3 when made)
     int m_158;
-    int m_swingState; // 0x15C: how m_swing eases (chunk_30's func_8004D734; 6 once the race is won)
+    int m_swingState; // 0x15C: how m_swing eases (chunk_30's Mr3CameraFollow; 6 once the race is won)
     Ease m_swing;     // 0x160
     int m_17C, m_180, m_184;
     int m_188; // how fast it follows
