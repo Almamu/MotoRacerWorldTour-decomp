@@ -196,9 +196,12 @@ segments:
       - [0xAB0A8, .data, chunk_73] # 800BC898: the memory card's
       - [0xAB148, .data, chunk_74b] # 800BC938: the timer's gClockMs
       - [0xAB14C, .data, chunk_74c] # 800BC93C: gCaseFold, the CRC table...
-      # the PsyQ libraries', but the developers' pad layer's (lib/psyq/langimg/input:
-      # its first object's in lib_03, its second's in lib_04, libcard's between)
+      # the PsyQ libraries', but libpress's (lib_01) and the developers' pad layer's
+      # (lib/psyq/langimg/input: its first object's in lib_03, its second's in lib_04,
+      # libcard's between)
       - [0xAB76C, data, data_800BCF5C] # 800BCF5C
+      - [0xABB90, .data, lib_01] # 800BD380: libpress's (lib/psyq/src/libpress)
+      - [0xABCE0, data, data_800BD4D0] # 800BD4D0
       - [0xB23C0, .data, lib_03] # 800C3BB0: the pad layer's first object's
       - [0xB2464, data, data_800C3C54] # 800C3C54: libcard's
       - [0xB2474, .data, lib_04] # 800C3C64: the pad layer's second object's

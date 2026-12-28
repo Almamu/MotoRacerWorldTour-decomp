@@ -393,15 +393,17 @@ links Sony's); its read-only data (strings, jump tables) is its own, where
 the functions' `.s` files had theirs. `make sdk` links the module's object
 where the chunk has it (`tools/psyq_link.py`), its `.data` and `.bss` too.
 
-The two modules that aren't Sony's define their data in C: the developers'
+The modules that aren't Sony's define their data in C too: the developers'
 pad layer (below) and the heap. The chunk's object then has `.data` or
 `.bss`, which `ld` lays out where the chunk is in the Makefile's list, so the
 libraries' data disassembly is cut around it in `config/<target>.yaml` (a
 `[.data, lib_NN]` or `{type: .bss, name: lib_NN}` segment between two
 disassembled ones), and the piece before it is linked before the chunk, the
-rest after: the boot executable's `data_801BD884`, `bss` before lib_04 (the
+rest after: the boot executable's `data_801BD884` before lib_02 (libpress's
+`.data`), `data_801BDEC8` after it and `bss` before lib_04 (the
 pad layer's `.data` and `.bss`), `data_801BFE54` and `bss_801CE780` after it,
-`bss_801CFDB8` after lib_10 (the heap's `.bss`); the game's `bss_800D4788`
+`bss_801CFDB8` after lib_10 (the heap's `.bss`); the game's `data_800BCF5C`
+before lib_01 (libpress's `.data`), `data_800BD4D0` after it, `bss_800D4788`
 before lib_03 (the pad layer's first object's `.data` and `.bss`, in `pad.c`),
 `data_800C3C54` and `bss_800DE378` (libcard's) before lib_04 (its second
 object's, in its first module, `padana.c`), `data_800C3C80` and
@@ -535,6 +537,11 @@ including it, and defines its data:
   between modules. `lib/psyq/pad16_head.s` and `pad16_tail.s` around the
   module's assembly add it (`MODULE_PAD16`, Makefile). The objects aren't
   aligned (S_INI starts at 0x800B2EBC), only their sizes are rounded.
+  A module the executables have without some of its functions (libpress:
+  no DecDCTGetEnv, DecDCTPutEnv, DecDCTinSync, DecDCTinCallback, 0x184
+  bytes) still has the padding the release's offsets gave, which rounding
+  its own size doesn't give: `SDK_PAD(".text", 8)` at the end of its C
+  (`lib/psyq/include/sdkpad.h`) adds a count of bytes instead.
 - **Data**: the module's `.data` comes from its C, at the chunk's place in
   the link: `config/<target>.yaml` cuts the data disassembly around it, as
   for the pad layer above. A chunk's modules with data have to be one run
@@ -553,6 +560,7 @@ including it, and defines its data:
 |---|---|---|---|
 | libspu `S_I` (`SpuInit`) | lib_05 | lib_06 | psy-q-decomp `src/spu/s_i.c` as it is |
 | libspu `S_INI` (`_SpuInit`, `SpuStart`, libspu's state) | lib_05 | lib_06 | psy-q-decomp `src/spu/s_ini.c` (VERSION 43; 4.4's stamp added) |
+| libpress `LIBPRESS` (DecDCTReset, DecDCTBufSize, DecDCTin, DecDCTout, DecDCToutSync, DecDCToutCallback, the six statics; the MDEC's tables and registers) | lib_01 | lib_02 | psy-q-decomp `src/press/libpress.c` (VERSION 43) without the functions the executables lack; `SDK_PAD` |
 
 No open-source decompilation with a licence has the rest of what `make
 sdk` doesn't link (the pad layer after libgte and libcard isn't Sony's,

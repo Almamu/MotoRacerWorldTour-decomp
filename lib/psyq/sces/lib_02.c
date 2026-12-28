@@ -1,32 +1,9 @@
 #include "common.h"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_02", DecDCTReset);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_02", DecDCTBufSize);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_02", DecDCTin);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_02", DecDCTout);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_02", DecDCToutSync);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_02", DecDCToutCallback);
-
+/* lib_01's StCdInterrupt's string (libcd), which splat puts with this chunk's .rodata. */
 INCLUDE_RODATA("asm/sces/nonmatchings/lib_02", D_8014C8C0);
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_02", func_8013ACB8);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_02", func_8013ADA8);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_02", func_8013AE38);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_02", func_8013AEC4);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_02", func_8013AF58);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_02", func_8013AFEC);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_02", func_8013B004);
+#include "libpress/libpress.c"
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_02", VSync);
 

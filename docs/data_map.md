@@ -52,7 +52,10 @@ changed.
   follows it (`gCaseFold`, the CRC table, ...: chunk_74c). It was one object, globals.c (#1221), until
   the files were cut out of the chunks.
 - **0x800BCF5C-0x800C46F0**: the PsyQ libraries' `.data` (lib_00 to lib_07 in
-  order), with libgte's 16 KB table at 0x800BF3A0 (read by many game chunks).
+  order), with libgte's 16 KB table at 0x800BF3A0 (read by many game chunks);
+  libpress's (0x800BD380-0x800BD4D0, lib_01) from its C
+  (`lib/psyq/src/libpress/libpress.c`), the rest disassembled (`data_800BCF5C`,
+  `data_800BD4D0`, ...).
 - **0x800C46F0 ($gp)-0x800C9F48**: the game's per-file data, in link order:
   each file's strings, small and large initialized globals and vtables in one
   section, `.sdata` (hence maspsx_plus's `--data-as-sdata`). The order follows the
@@ -614,7 +617,9 @@ built with `-G0`, no small data), then `.sbss` and `.bss` to 0x801CFDD8.
 | 0x8019DB74-0x8019DC88 | the VLC decoder's table (108 run/level pairs) and state | `asm/sces/vlc.s` (hand-kept, `hasm`) |
 | 0x8019DC88-0x801A050C | the language choice's sound bank, a VAB: header `gMenuVh` (0xC20 bytes), body `gMenuVb` (0x1C60) | `src/sces/resources.c` (`src/sces/data/menu.vh`, `menu.vb`) |
 | 0x801A0510-0x801BD884 | three BSx0 pictures ([formats/bs.md](formats/bs.md)): "Sony Computer Entertainment Europe Presents" (`gPresentsBs`, 640x256), the language choice (`gLanguageBs`, 640x256), the title and copyright (`gTitleBs`, 512x256) | `src/sces/resources.c` (`src/sces/data/presents.bs`, `language.bs`, `title.bs`) |
-| 0x801BD884-0x801BFD98 | the libraries' data (lib_00 to lib_04) | disassembled (`data_801BD884`) |
+| 0x801BD884-0x801BDD78 | the libraries' data (lib_00 to lib_01) | disassembled (`data_801BD884`) |
+| 0x801BDD78-0x801BDEC8 | libpress's data (lib_02): the MDEC's tables and registers | `lib/psyq/src/libpress/libpress.c` |
+| 0x801BDEC8-0x801BFD98 | the libraries' data (lib_02 to lib_04) | disassembled (`data_801BDEC8`) |
 | 0x801BFD98-0x801BFE54 | the developers' pad layer's data (lib_04) | `lib/psyq/sces/input/padinfo.c` |
 | 0x801BFE54-0x801BFF74 | the libraries' data (libpad's to libspu's SPU) | disassembled (`data_801BFE54`) |
 | 0x801BFF74-0x801BFFF4 | libspu S_INI's (lib_06) | `lib/psyq/src/libspu/s_ini.c` |

@@ -108,8 +108,11 @@ segments:
       - [0x6A94C, .data, chunk_01b] # 8019D480
       - [0x6B040, .data, vlc] # 8019DB74: the VLC decoder's tables (asm/sces/vlc.s)
       - [0x6B154, .data, resources] # 8019DC88: the sound bank and the pictures (src/sces/resources.c)
-      # the libraries', but the developers' pad layer's (lib_04's input modules)
+      # the libraries', but libpress's (lib_02) and the developers' pad layer's
+      # (lib_04's input modules)
       - [0x8AD50, data, data_801BD884] # 801BD884
+      - [0x8B244, .data, lib_02] # 801BDD78: libpress's (lib/psyq/src/libpress)
+      - [0x8B394, data, data_801BDEC8] # 801BDEC8
       - [0x8D264, .data, lib_04] # 801BFD98: the pad layer's (lib/psyq/sces/input)
       - [0x8D320, data, data_801BFE54] # 801BFE54: libpad's on
       - [0x8D440, .data, lib_06] # 801BFF74: libspu S_INI's (lib/psyq/src/libspu)
