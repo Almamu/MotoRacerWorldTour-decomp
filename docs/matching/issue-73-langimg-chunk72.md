@@ -45,7 +45,7 @@ macro.
 | `LoadingSpinnerDraw`, `ShowPicture` | match | the loading spinner; a picture shown |
 | `GameInit` | matches | the game started (group 5, wave 2) |
 | `func_800A1B4C` | matches | |
-| `func_800A1B54` | matches | the sounds' data by id (the data pointer declared small) |
+| `VrmTableFill` | matches | the sounds' data by id (the data pointer declared small) |
 | `CdReadingBegin` to `CdFindFile` | match | the CD's start, a file searched for twice |
 | `CdReadSectors` | matches | the CD reader |
 | `FindEntry` | matches | a block by its name's hash |
@@ -102,7 +102,7 @@ macro.
 
 ## Inline helpers and small symbols
 
-- `func_800A1B54` (the 163 sounds' data found by their ids) matches. The
+- `VrmTableFill` (the 163 sounds' data found by their ids) matches. The
   data pointer `gVrmData` is read with its own `lui` inside the loop in
   the original; declared as a plain pointer (`extern char *gVrmData;`,
   small by size, not one of the chunk's small globals) GCC addresses it
@@ -157,7 +157,7 @@ macro.
   `ResetCallback`'s slot stays a `nop`. As the struct, GCC split the address
   and put its `addiu` in the slot. The last difference was `$v1` for
   `g->m_04` after `DisplayMakeScreens`'s call: declared returning `int` (it ends
-  with `func_80087A58`'s call, whose result it leaves in `$v0`), it matched.
+  with `ScreenListMake`'s call, whose result it leaves in `$v0`), it matched.
 - `func_800A1110` (the file to start at) is still parked: the original copies
   the clamp's upper bound (`*D_800C9EEC - 1`, in `$v1`) to the result's
   register before the compare; GCC compares the result itself. A ternary,

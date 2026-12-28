@@ -135,9 +135,9 @@ one at 0x1F800300). Notes:
   bytes after the original's, every later address with it (`make` failed,
   `try_func` passed): the chunk's `.rodata` starts at 0x800B7674, off the
   8-byte grid, so maspsx's `--jtbl-align=2` (chunk_73's case).
-- **The callee's second argument.** `func_80085888` (chunk_58) takes two
+- **The callee's second argument.** `StartLightsInit` (chunk_58) takes two
   arguments and the original passes the run's time to it and to
-  `func_80085900` in `$a1`; declared with one, the time went into `$v1`
+  `StartLightsUpdate` in `$a1`; declared with one, the time went into `$v1`
   and two saved registers swapped.
 - **A place stored as a byte through a local** (`int p = r->m_40[i];
   b->m_41 = p;`): stored directly, GCC narrowed the load to `lbu`.

@@ -265,7 +265,7 @@ tests. A second linker symbol, `gRaceFont0_far`, gives the font table its
 - A second sweep of chunks 57-74's parked functions declared each array
   they address (`addiu %lo(T)`) small (`T[2]` of ints, `[8]` of bytes),
   the trick from chunk_49 and chunk_46. Nothing matched; the best results
-  were `func_8009A0B0` (51 to 48, `D_800C9290`), `func_80085284` (212 to
+  were `func_8009A0B0` (51 to 48, `D_800C9290`), `MapMarkersSort` (212 to
   209, `D_800C8B58`) and `CardUpdate` (826 to 820, `D_800B7BFC`).
   None of these was committed.
 
@@ -435,8 +435,8 @@ each kept swap checked to keep the meaning):
   are the same and it's 272 instructions (the original's 271), 165 to 164
   aligned. Left: the original keeps `a`, `me` and `s` in saved registers
   (`$fp`, `$s6`, `$s7`) and reaches the markers through three pointers off
-  `D_800CBD68`, `+8` and `+0xC` (`D_800CBD70`, `D_800CBD74`); indexing
-  `D_800CBD68[k]` instead of `m++` gives symbol-based pointers but more of
+  `gMapMarkers`, `+8` and `+0xC` (`D_800CBD70`, `D_800CBD74`); indexing
+  `gMapMarkers[k]` instead of `m++` gives symbol-based pointers but more of
   them (204 aligned).
 - `TrickMsgDraw` from 48 aligned to 30, a greedy `tools/sweep.py` pass:
   the image's height added in its own statement (`y = y + 3; y +=
@@ -490,7 +490,7 @@ each kept swap checked to keep the meaning):
   (163 aligned), `AnimDrawKind1Lit` (177; its only finds by position swap
   `GTE_AVSZ3_W()` after the `mfc2` of OTZ, which changes what it reads:
   rejected), `BackdropDrawFace` (122), `SceneLayerDraw` (145),
-  `func_80085C28` (119).
+  `StartLightsDraw` (119).
 
 ## Group 5x
 
@@ -513,7 +513,7 @@ each kept swap checked to keep the meaning):
   shorter than the colour flag `c`'s (both global; `tools/regprio.py`:
   `d` 870 above `c` 652) and they swapped registers. Moving `d`'s read
   earlier changed nothing: as a scalar at a fixed address its load may
-  move past the stores into the HUD (chunk_58's `func_80085888`, the
+  move past the stores into the HUD (chunk_58's `StartLightsInit`, the
   techniques doc). Read as an array element (`extern u8 *D_800CBD5Ca[1]
   asm("gRaceFont1");`) it stays before them and the top block is the
   original's (26 aligned); `*d + 3` in a local of its own (`int e = *d +
@@ -570,7 +570,7 @@ each kept swap checked to keep the meaning):
 - #701's pattern (a call's result in a variable of its own): no change
   in `RaceGapSetTime` (the result of `TimeSplit` or each
   `IntToStrPad` in its own variable; the second's 3 to 31 off) or
-  `MapMarkersDraw` (`func_80085284`'s result copied into `list`).
+  `MapMarkersDraw` (`MapMarkersSort`'s result copied into `list`).
 
 ## Group 5aa
 
@@ -678,9 +678,9 @@ each kept swap checked to keep the meaning):
   mixes) is unchanged or worse (CSE merges them), and a pointer loop
   (`r--` in chunk_33's style) is 137 to 156.
 - `MapMarkersDraw` (164 aligned): the original's markers loop uses three
-  bases (`D_800CBD68`, `+8`, `+0xC`, with `m_04` at -8 off the last), the
-  shape of `D_800CBD68[k].field` indexing; written that way (fields
-  through `D_800CBD68[k]` or `m = &D_800CBD68[k]`) GCC makes four bases
+  bases (`gMapMarkers`, `+8`, `+0xC`, with `m_04` at -8 off the last), the
+  shape of `gMapMarkers[k].field` indexing; written that way (fields
+  through `gMapMarkers[k]` or `m = &gMapMarkers[k]`) GCC makes four bases
   and spills more: 204 to 216.
 - `RaceGapDraw` (16 aligned): no new sibling; its image call, font
   setup and packets are already in the shapes chunk_51 and the other
@@ -799,9 +799,9 @@ parked functions are compiled code and stay parked; none was added to
 `MapMarkersDraw`: 163 to 93 aligned (126 by position from 257), its
 opcodes and frame now the original's. In order:
 
-- `D_800CBD68` and `D_800C8A60` through small `__asm__` aliases
-  (`extern int D_800CBD68_la __asm__("D_800CBD68");`): each use is its own
-  `la`, so the markers' field bases are `D_800CBD68+8` and `+0xC` as
+- `gMapMarkers` and `D_800C8A60` through small `__asm__` aliases
+  (`extern int D_800CBD68_la __asm__("gMapMarkers");`): each use is its own
+  `la`, so the markers' field bases are `gMapMarkers+8` and `+0xC` as
   constants (the symbols the disassembly calls `D_800CBD70` and
   `D_800CBD74`) instead of offsets from a pointer kept in a saved register.
 - Each arm's draw mode written as chunk_68's (`q = gPacketNext; q[5] =

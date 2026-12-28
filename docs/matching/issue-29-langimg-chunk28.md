@@ -550,7 +550,7 @@ group D25c describes.
 written for its parser in a scratch copy (`Str28<n>` as one plain
 struct per length, `struct Str28_12 { char m_c[12]; }` and so on,
 pasted in `CLS28`; the same instructions): base score 395, best 360,
-every one of them a call moved (`func_800A1B54()` among the
+every one of them a call moved (`VrmTableFill()` among the
 deletions, `func_800200E4()` into a block) or `ok = 0` moved under a
 condition, none equivalent. `ok = 0` at each place it can go
 equivalently (after the deletions, before the pair, before the

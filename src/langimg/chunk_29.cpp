@@ -406,7 +406,7 @@ void *CanimMoveCameraInit_28(void *o) __asm__("__15CanimMoveCamera");
 void *CobjetCameraMotionInit_28(void *o) __asm__("__18CobjetCameraMotion"); // cobjet.h's, untyped
 void *MotoHumainInit(void *o) __asm__("__16CobjetMotoHumain");              // bike.h's, untyped
 void *CobjetLightMotionInit_28(void *o) __asm__("__17CobjetLightMotion");   // cobjet.h's, untyped
-void func_800A1B54(void);
+void VrmTableFill(void);
 int func_80049C14(Ld28 *l);
 void *__builtin_new(unsigned int n);
 void memset28(void *p, int c, unsigned int n) asm("memset");
@@ -554,7 +554,7 @@ int func_80049C14(Ld28 *l) {
             ok = 1;
         }
     }
-    func_800A1B54();
+    VrmTableFill();
     return ok;
 }
 

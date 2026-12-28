@@ -24,7 +24,7 @@ extern int D_800CBF28[66];
 // one's descriptor in the bank (vrm.h's gVrmData: a texture's BLKS words, a
 // font's FNTS header, a palette's DPAL), found by the hashes of the level's
 // list, gVrmTableHashes (SDF root 14), or 0 where the bank has none.
-// func_800A1B54 fills the first 163 of 292; the fonts are 16-20. Its users read
+// VrmTableFill fills the first 163 of 292; the fonts are 16-20. Its users read
 // an entry as the type it is, so it's declared untyped.
 extern void *gVrmTable[292];
 extern int *gVrmTableHashes; // the hashes of gVrmTable's chunks (163)
@@ -42,7 +42,7 @@ void ShowPicture(int x, char *name);
 void func_800A1B4C(void);
 // The VRAM bank's chunks found by their ids (chunk_72's gVrmTableHashes) into gVrmTable, 0
 // for those not in the bank
-void func_800A1B54(void);
+void VrmTableFill(void);
 // D_800C9F34 set (chunk_72e; the scene's ScenePress sets 2)
 void func_800A22F8(int a);
 

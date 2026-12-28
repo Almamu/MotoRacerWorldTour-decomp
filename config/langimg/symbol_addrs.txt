@@ -296,7 +296,14 @@ DisplayFlip = 0x8007968C; // type:func
 DisplayDrawAreas = 0x80079848; // type:func
 DisplayDrawArea = 0x800798FC; // type:func
 ScreenListSetLayout = 0x80087EB0; // type:func
+ScreenListResize = 0x80088A08; // type:func
+ScreenListFree = 0x80088AA8; // type:func
+ScreenListNewScreen = 0x80088BBC; // type:func
+ScreenListPlace = 0x80088D04; // type:func
+ScreenListClearOts = 0x80088F34; // type:func
+ScreenListLinkOts = 0x80088FD4; // type:func
 ScreenListGetAt = 0x80089190; // type:func
+ScreenListAt = 0x800891C8; // type:func
 ScreenListGet = 0x800891E8; // type:func
 ScreenListFind = 0x80089200; // type:func
 ScreenListSelect = 0x800892DC; // type:func
@@ -786,6 +793,7 @@ gSdfMagic = 0x800C9F38;
 LoadingSpinnerDraw = 0x800A1654; // type:func
 ShowPicture = 0x800A17EC; // type:func
 GameInit = 0x800A195C; // type:func
+VrmTableFill = 0x800A1B54; // type:func
 CdStart = 0x800A1C10; // type:func
 gSpinnerSize = 0x800C9F14;
 gSpinnerStep = 0x800C9F18;
@@ -1448,6 +1456,7 @@ ReplayHistFromValue = 0x80070B2C; // type:func
 gReplayDesyncs = 0x800C7764;
 gReplayPathPlayed = 0x800CAE90;
 gReplayPathRecorded = 0x800CB0A0;
+gStartLights = 0x800CB368;
 
 // The track's sections and their points (chunks 46b, 48, include/langimg/race.h):
 // a point's edges, how far a place is ahead of it and its direction, a
@@ -1750,6 +1759,16 @@ ProgressGaugeDraw = 0x80084720; // type:func
 DashboardShow = 0x80084B1C; // type:func
 PauseTextDraw = 0x80084D58; // type:func
 MapMarkersDraw = 0x80084E1C; // type:func
+MapMarkersReset = 0x80085258; // type:func
+MapMarkersSort = 0x80085284; // type:func
+StartLightsInit = 0x80085888; // type:func
+StartLightsUpdate = 0x80085900; // type:func
+StartLightsDraw = 0x80085C28; // type:func
+Mr3PicSetPlace = 0x80086350; // type:func
+Mr3PicMoveTo = 0x800863CC; // type:func
+Mr3PicUpdate = 0x80086424; // type:func
+Mr3PicDraw = 0x800865B4; // type:func
+DashboardStaticInit = 0x800869E4; // type:func
 gRacePanel = 0x800C89F4;
 gRaceGap = 0x800C89FC;
 gTrickMsg = 0x800C8A00;
@@ -1762,6 +1781,7 @@ gRaceFont0 = 0x800CBD58;
 gRaceFont1 = 0x800CBD5C;
 gRaceFont2 = 0x800CBD60;
 gRaceFont3 = 0x800CBD64;
+gMapMarkers = 0x800CBD68;
 
 // The rider's animation and the bike's vector helpers (chunk_08): the rider's
 // pose while riding, from the input, or held (chunk_38 runs them on the bike's
@@ -2034,6 +2054,8 @@ CModuleGameMenuEntry13 = 0x80044CBC; // type:func
 
 // The texts' lookup, the pictures' work buffer and decoder (chunk_58)
 TextsGet = 0x80086A38; // type:func
+TrackMapInit = 0x80086A50; // type:func
+TrackMapDraw = 0x80086A78; // type:func
 WorkBufInit = 0x80086E68; // type:func
 WorkBufDelete = 0x80086E7C; // type:func
 WorkBufFree = 0x80086EC0; // type:func
@@ -2041,6 +2063,9 @@ WorkBufSet = 0x80086F14; // type:func
 WorkBufAlloc = 0x80086F20; // type:func
 PictureRgb24To15 = 0x80086F64; // type:func
 PictureShow = 0x80087468; // type:func
+ScreenListInit = 0x800879D4; // type:func
+ScreenListDelete = 0x80087A14; // type:func
+ScreenListMake = 0x80087A58; // type:func
 gTexts = 0x800C8C0C;
 
 // The world's views (chunks 60b-61): each player's view of the ground's sectors

@@ -32,7 +32,7 @@ void DrawPrim(void *p);
 void *__builtin_new(unsigned int n);
 void GameInitHook(void);
 void ModuleRunnerTick(char *s, int a);
-// It ends with func_80087A58's call, whose result it leaves in $v0
+// It ends with ScreenListMake's call, whose result it leaves in $v0
 int DisplayMakeScreens(Display *o, int a, int b, int c, int e, int f, int g, int h, int i, ...);
 extern s8 D_800C9D3C;
 extern char gModuleRunner[];
@@ -153,7 +153,7 @@ int GameInit(void) {
 void func_800A1B4C(void) {
 }
 
-void func_800A1B54(void) {
+void VrmTableFill(void) {
     int i = 0;
     void **out = gVrmTable;
     int *ids = gVrmTableHashes;
@@ -179,7 +179,7 @@ int *gVrmTableHashes = 0;
 int D_800C9F34 = 1;
 
 /* This file's .sbss (0x800CC030; docs/data_map.md, ".bss"): the VRAM bank's
- * chunks by id (func_800A1B54 fills the first 163), 0x490 bytes, all that's
+ * chunks by id (VrmTableFill fills the first 163), 0x490 bytes, all that's
  * left before the libraries'. */
 /* Before it on 8 (the word at 0x800CBF24 is the alignment of this file's .sbss,
  * as at chunk_07c's start): 0x108 bytes nothing reads (docs/data_map.md, ".bss") */
