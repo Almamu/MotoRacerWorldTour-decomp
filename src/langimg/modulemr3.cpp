@@ -130,7 +130,7 @@ CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) {
   o->m_3F4 = 0;
   o->m_track = 0;
   o->m_37C = 0;
-  o->m_AC = 0;
+  o->m_restarts = 0;
   o->m_394 = 0;
   o->m_2F4 = 0;
   o->m_304 = 0;
@@ -160,7 +160,7 @@ CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) {
   o->m_map = 0;
   o->m_B0 = 0;
   o->m_B4 = 0;
-  o->m_2FC = 0;
+  o->m_demo = 0;
   return o;
 }
 
