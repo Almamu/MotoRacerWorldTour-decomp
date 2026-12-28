@@ -315,10 +315,10 @@ build/sces/lib/psyq/sces/libcd/bios.o: MODULE_PAD16_SKEW := 0xD4
 # _CFLAGS, _G and _MASPSXFLAGS replace its library's or target's, the same way.
 # The game's files all take langimg_CFLAGS (the -G0 ones langimg_G0_CFLAGS) but
 # these (docs/source_files.md, "One command line", has the survey):
-# - without GCSE: SceneBindPages (chunk_22b, in the scene's file, chunk_18),
+# - without GCSE: SceneBindPages (scene_bind, part of the scene's file with scene),
 #   Mr3EndUpdate (chunk_36b), the eased value (chunk_45b, a file of its own)
 #   and the drawing code's tail (chunk_54c, in chunk_52a's file);
-langimg.chunk_22b_CFLAGS := $(langimg_CFLAGS) -fno-gcse
+langimg.scene_bind_CFLAGS := $(langimg_CFLAGS) -fno-gcse
 langimg.chunk_36b_CFLAGS := $(langimg_CFLAGS) -fno-gcse
 langimg.chunk_45b_CFLAGS := $(langimg_CFLAGS) -fno-gcse
 langimg.chunk_54c_CFLAGS := $(langimg_CFLAGS) -fno-gcse
@@ -355,11 +355,11 @@ langimg.chunk_33_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=$(
 langimg.cobjet_SMALL := gCobjetAngleLast,gCobjetMatrixDepth,gCobjetRefs
 langimg.frustum_SMALL := D_800C4988,gFrustumRefs
 langimg.particle_SMALL := gRandomFractionNext,gRandomFractionsRefs
-langimg.chunk_18_SMALL := gSceneOverlayOn,gSceneKeyTaken
-langimg.chunk_24_SMALL := gGameMenuTextBufLast,D_800CABB8
-langimg.chunk_26_SMALL := gModuleNextId,gModuleList,gModuleAdding,D_800CAE84,gModuleRunnerUsers
-langimg.chunk_27_SMALL := D_800C5868
-langimg.chunk_27a_SMALL := D_800C5868,D_800C5E2C,gWorldViewsUsers,gReplayPathRecordedUsers,gReplayPathPlayedUsers
+langimg.scene_SMALL := gSceneOverlayOn,gSceneKeyTaken
+langimg.gamemenu_SMALL := gGameMenuTextBufLast,D_800CABB8
+langimg.modulerunner_SMALL := gModuleNextId,gModuleList,gModuleAdding,D_800CAE84,gModuleRunnerUsers
+langimg.modulemenu_SMALL := D_800C5868
+langimg.modulemr3_SMALL := D_800C5868,D_800C5E2C,gWorldViewsUsers,gReplayPathRecordedUsers,gReplayPathPlayedUsers
 langimg.chunk_29_SMALL := D_800C5E2C,gWorldViewsUsers,gReplayPathRecordedUsers,gReplayPathPlayedUsers,D_800CB2C0,D_800CB2C4,D_800CB2C8,D_800CB2CC,gRaceSlotsUsers,gRaceSlots,D_800CB2DC,D_800CB2E0,D_800CB2E4,D_800CB2F4,D_800CB2F8
 langimg.chunk_30_SMALL := D_800CB2C0,D_800CB2C4,D_800CB2C8,D_800CB2CC,gRaceSlotsUsers,gRaceSlots,D_800CB2DC,D_800CB2E0,D_800CB2E4,D_800CB2F4,D_800CB2F8
 langimg.chunk_32_SMALL := D_800C676C,D_800CB374
@@ -531,13 +531,13 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/bike.o \
 	$(BUILD)/langimg/src/langimg/cockpit.o \
 	$(BUILD)/langimg/src/langimg/crashbody.o \
-	$(BUILD)/langimg/src/langimg/chunk_18.o \
-	$(BUILD)/langimg/src/langimg/chunk_22b.o \
-	$(BUILD)/langimg/src/langimg/chunk_23.o \
-	$(BUILD)/langimg/src/langimg/chunk_24.o \
-	$(BUILD)/langimg/src/langimg/chunk_26.o \
-	$(BUILD)/langimg/src/langimg/chunk_27.o \
-	$(BUILD)/langimg/src/langimg/chunk_27a.o \
+	$(BUILD)/langimg/src/langimg/scene.o \
+	$(BUILD)/langimg/src/langimg/scene_bind.o \
+	$(BUILD)/langimg/src/langimg/scene_module.o \
+	$(BUILD)/langimg/src/langimg/gamemenu.o \
+	$(BUILD)/langimg/src/langimg/modulerunner.o \
+	$(BUILD)/langimg/src/langimg/modulemenu.o \
+	$(BUILD)/langimg/src/langimg/modulemr3.o \
 	$(BUILD)/langimg/src/langimg/chunk_29.o \
 	$(BUILD)/langimg/src/langimg/chunk_30.o \
 	$(BUILD)/langimg/src/langimg/chunk_31.o \
