@@ -66,9 +66,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/lib_05", _dirFailAuto);
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_05", func_800B2DAC);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_05", setRC2wait);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_05", chkRC2wait);
+#include "libpad/waitrc2.c"
 
 #include "libspu/s_i.c"
 
