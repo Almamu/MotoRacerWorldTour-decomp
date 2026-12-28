@@ -1,0 +1,63 @@
+/* libsnd VS_VTB.OBJ. The module that includes this sets VERSION (43, 44).
+ *
+ * Adapted from psy-q-decomp's src/snd/vs_vtb.c
+ * (https://github.com/sozud/psy-q-decomp), which is
+ * Copyright (c) 2024 the psy-q-decomp contributors, MIT licence
+ * (lib/psyq/LICENSES/psy-q-decomp.txt). Changes: 4.4's, which
+ * writes the body only if SpuSetTransferStartAddr took the address (VERSION 44). */
+
+#include "libsnd_i.h"
+
+#if VERSION <= 30
+s16 SsVabTransBody(u8 *addr, s16 vabid) {
+    s32 start;
+
+    if (vabid >= 0 && vabid < 0x11) {
+        if (_svm_vab_used[vabid] == 2) {
+            start = _svm_vab_start[vabid];
+            SpuSetTransferMode(0);
+            SpuSetTransferStartAddr(start);
+            if (SpuWrite(addr, _svm_vab_total[vabid]) == _svm_vab_total[vabid]) {
+                _svm_vab_used[vabid] = 1;
+                return vabid;
+            }
+        }
+    }
+    return -1;
+}
+#elif VERSION >= 44
+s16 SsVabTransBody(u8 *addr, s16 vabid) {
+    s32 start;
+
+    if (vabid >= 0 && vabid < 0x11) {
+        if (_svm_vab_used[vabid] == 2) {
+            start = _svm_vab_start[vabid];
+            SpuSetTransferMode(0);
+            if (SpuSetTransferStartAddr(start)) {
+                SpuWrite(addr, _svm_vab_total[vabid]);
+                _svm_vab_used[vabid] = 1;
+                return vabid;
+            }
+        }
+    }
+    _spu_setInTransfer(0);
+    return -1;
+}
+#else
+s16 SsVabTransBody(u8 *addr, s16 vabid) {
+    s32 temp_s0;
+
+    if (vabid >= 0 && vabid < 0x11) {
+        if (_svm_vab_used[vabid] == 2) {
+            temp_s0 = _svm_vab_start[vabid];
+            SpuSetTransferMode(0);
+            SpuSetTransferStartAddr(temp_s0);
+            SpuWrite(addr, _svm_vab_total[vabid]);
+            _svm_vab_used[vabid] = 1;
+            return vabid;
+        }
+    }
+    _spu_setInTransfer(0);
+    return -1;
+}
+#endif

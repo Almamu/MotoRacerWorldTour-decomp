@@ -658,6 +658,12 @@ including it, and defines its data:
 | libsnd `SSSTART` (`_SsStart`, `SsStart`, `SsStart2`, its two statics; the tick environment) | | lib_06 | psy-q-decomp `src/snd/ssstart.c`, its 4.1-on form but with the statics after `SsStart2` as before 4.1 (VERSION 44) |
 | libsnd `VM_F` (`_SsVmFlush`; its commons), `VM_INIT` (`_SsVmInit`; its `.bss`) | | lib_08 | psy-q-decomp's files; 4.4's voice (`struct SpuVoice`) is 0x38 bytes, a field more that `_SsVmInit` clears, with `_svm_vab_not_send_size` (VERSION 44) |
 | libsnd `VM_N2P` (`note2pitch2`, `SsPitchFromNote`; the tables) | | lib_08 | psy-q-decomp `src/snd/vm_n2p.c` without `note2pitch` (`VM_N2P_LINKED_ONLY`, the first: `MODULE_PAD16_SKEW` 0x4C) |
+| libsnd `VM_ALOC1`, `VM_ALOC2`, `VM_NO1`, `VM_NOWOF`, `VM_NOWON` | | lib_08, lib_09 | psy-q-decomp's files as they are (VERSION 44) |
+| libsnd `VS_VTB` (`SsVabTransBody`) | | lib_09 | psy-q-decomp `src/snd/vs_vtb.c` with 4.4's form: the body is written only if `SpuSetTransferStartAddr` took the address |
+| libsnd `VM_SEQ` (`_SsVmSetSeqVol`, `_SsVmGetSeqVol`, `_SsVmSeqKeyOff`) | | lib_09 | 4.7's (no `_SsVmGetSeqLVol`, `_SsVmGetSeqRVol`): psy-q-decomp `src/snd/vm_seq.c` with VERSION 47 |
+| libsnd `VS_VH` (`_SsVabOpenHeadWithMode`) | | lib_09 | psy-q-decomp `src/snd/vs_vh.c` with 4.4's `_svm_vab_not_send_size` and the size rounded up to 64 bytes, without what comes before it (`VS_VH_LINKED_ONLY`: `MODULE_PAD16_SKEW` 0x70) |
+| libsnd `SSSTOP` (`_SsSndStop`) | | lib_07 | psy-q-decomp `src/snd/ssstop.c` without `SsSeqStop` and `SsSepStop` (`SSSTOP_LINKED_ONLY`) |
+| libsnd `UT_KEY` (`SsUtKeyOn`), `VS_VH2` (`SsVabOpenHead` and its allocator) | | lib_07, lib_09 | psy-q-decomp has no file for them: written here from 4.4's objects, as its `ut_keyv.c` and `vs_vh.c` (`UT_KEY` whole matches the object; the boot executable's copy without `SsUtKeyOff`, `UT_KEY_LINKED_ONLY`, and no padding, as `UT_REV`'s) |
 
 No open-source decompilation with a licence has the rest of what `make
 sdk` doesn't link (the pad layer after libgte and libcard isn't Sony's,

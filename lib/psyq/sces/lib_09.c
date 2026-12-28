@@ -1,18 +1,14 @@
 #include "common.h"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_09", vmNoiseOn);
+#include "libsnd/vm_no1.c"
 
 #include "libspu/s_snc.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_09", _SsVmKeyOffNow);
+#include "libsnd/vm_nowof.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_09", _SsVmKeyOnNow);
+#include "libsnd/vm_nowon.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_09", _SsVmSetSeqVol);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_09", _SsVmGetSeqVol);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_09", _SsVmSeqKeyOff);
+#include "libsnd/vm_seq.c"
 
 #include "libsnd/vm_vsu.c"
 
@@ -22,13 +18,13 @@ INCLUDE_ASM("asm/sces/nonmatchings/lib_09", _SsVmSeqKeyOff);
 
 #include "libspu/s_m_int.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_09", SsVabOpenHead);
+#include "libsnd/vs_vh2.c"
 
 #include "libspu/s_m_m.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_09", _SsVabOpenHeadWithMode);
+#include "libsnd/vs_vh.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_09", SsVabTransBody);
+#include "libsnd/vs_vtb.c"
 
 #include "libspu/s_w.c"
 
