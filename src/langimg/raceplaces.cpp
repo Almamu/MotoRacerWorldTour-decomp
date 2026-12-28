@@ -21,6 +21,7 @@
 #include "langimg/skidmark.h"
 #include "langimg/strutil.h"
 #include "langimg/timer.h"
+#include "langimg/track.h"
 #include "langimg/traffic.h"
 #include "langimg/vecmath.h"
 #include "langimg/vtable.h"
@@ -31,31 +32,6 @@
  * matches only with it. */
 
 extern "C" {
-// An entry of the run's list at 0x1E3C (12 bytes)
-struct Ent36 {
-  int m_00;
-  int m_04;
-  short m_08;
-};
-struct List36 {
-  int m_00;
-  Ent36 m_04[5];
-  Ent36 m_40;
-};
-// A slot of the race's (0x4C bytes), an object with a vtable at 0xC
-struct Slot36 {
-  u8 m_00[4];
-  int m_04;
-  u8 m_08[4];
-  VtEntry *m_0C;
-  int m_10;
-  int m_14;
-  u8 m_18[0x20];
-  int m_38;
-  int m_3C;
-  u8 m_40[8];
-  int m_48;
-};
 
 extern int
     D_800C8A74[]; // not small: its address split, as the original loads it
@@ -238,15 +214,8 @@ int Mr3EndMenuRanked(CModuleMr3 *o) {
 int Mr3CountdownUpdate(CModuleMr3 *o) { return 1; }
 
 extern "C" {
-struct Marks36 {
-  u8 m_00[4];
-  RacePath *m_04; // the AI entries' paths
-};
-struct Pl36 {
-  u8 m_00[0xF0];
-  int m_F0;
-  int m_F4;
-};
+// Five words, this file's two music tables (D_800C6A80, D_800C6A94: by the
+// track's class, then two more), copied as a block; only this file has them
 struct Tab36_5 {
   int m_00[5];
 };
@@ -279,15 +248,12 @@ extern TrackClassTable D_800C6A74;
 extern Tab36_5 D_800C6A80;
 extern Tab36_5 D_800C6A94;
 extern int D_800D5F70_arr[] __asm__("D_800D5F70");
-extern int gFrustumFarMax;
-extern int gFrustumBaseHalfFov;
 extern int D_800C6770[2];
 extern int gSlipstreamImage0;
 extern int gSlipstreamImage1;
 extern int gSlipstreamImage2;
 extern int gSlipstreamImage3;
 extern short gProgressGauge[4];
-void func_800A0248_36(List36 *l) asm("RecordTableClearRacers");
 void MapMarkersReset(CModuleMr3 *o);
 }
 
@@ -358,7 +324,7 @@ void Mr3RaceReset(CModuleMr3 *o) {
     o->m_gameMenu->m_mr3 = o;
   }
   if (D_800D5F6C) {
-    ok = ((Pl36 *)o->m_2FC)->m_F4 && ((Pl36 *)o->m_2FC)->m_F0 > 0;
+    ok = o->m_demo->m_size && o->m_demo->m_frames > 0;
   }
   if (ok) {
     GameMenuKeys *l;
@@ -374,7 +340,7 @@ void Mr3RaceReset(CModuleMr3 *o) {
     RaceResetTimes(o->m_race);
     o->m_382 = 1;
     if (o->m_race->m_record) {
-      func_800A0248_36((List36 *)o->m_race->m_record);
+      RecordTableClearRacers(o->m_race->m_record);
     }
     if (!o->m_startCount) {
       Mr3SetVar(o, gMr3GameModeName, &D_800D5F00, gGameMode);
@@ -560,10 +526,9 @@ void Mr3RaceReset(CModuleMr3 *o) {
       BikeControlsClear(&((BikeControls *)o->m_2F0)[i]);
     }
     for (i = 1; i >= 0; i--) {
-      VtEntry *v = &((Slot36 *)o->m_C74)[i].m_0C[5];
+      VtEntry *v = &o->m_C74[i].m_0C[5];
 
-      ((void (*)(void *))v->m_func)((char *)&((Slot36 *)o->m_C74)[i] +
-                                    v->m_delta);
+      ((void (*)(void *))v->m_func)((char *)&o->m_C74[i] + v->m_delta);
     }
     switch (DisplayTableGetDisplay(&gDisplayTable, o->m_display)
                 ->m_screens.m_layout) {
@@ -641,7 +606,7 @@ void Mr3RaceReset(CModuleMr3 *o) {
         }
       }
     }
-    if (o->m_AC) {
+    if (o->m_restarts) {
       int n = 0;
       RaceEntry *b = o->m_race->m_entries;
       int j;
@@ -650,7 +615,7 @@ void Mr3RaceReset(CModuleMr3 *o) {
         if ((b->m_flags & 0x7E) == 0x42) {
           int m = n++;
 
-          RaceEntrySetPath(b, &((Marks36 *)o->m_AC)->m_04[m]);
+          RaceEntrySetPath(b, &o->m_restarts->m_paths[m]);
         }
       }
     }
@@ -780,31 +745,11 @@ char gMr3MotoXItem[] = "n_motoX";
 /* chunk_37's head (docs/matching/issue-38-langimg-chunk37.md) */
 
 extern "C" {
+// gMr3MotoXItem's eight bytes, copied as a block (Mr3PlaceOnGrid); only this
+// file copies them so
 struct Name37 {
   int m_00;
   int m_04;
-};
-// A camera, 0x5C bytes (chunk_58's Cam58)
-// What HudListAddText_37 returns
-struct Spr37 {
-  u8 m_00[4];
-  int m_04;
-  u8 m_08[0x34];
-  int m_3C;
-  short m_40;
-  short m_42;
-  int m_44;
-  u8 m_48[2];
-  short m_4A;
-};
-// An entry of the run's list at 0x1E40
-struct Ent37 {
-  u8 m_00[2];
-  s8 m_02;
-  u8 m_03[5];
-  u16 m_08; // its laps
-  u8 m_0A[0x46];
-  Ent37 *m_50; // the next
 };
 extern int gMr3StaticUsers;
 extern int D_800C6AB0_37[] asm("gMr3MotoXItem"); // "n_motoX"
@@ -813,26 +758,9 @@ extern int gRaceFont0[];                    // the fonts
 extern int gRaceFont0_s asm("gRaceFont0");  // the same, small to cc1: one la
 extern int D_800D5F70_37 asm("D_800D5F70"); // four ints, declared small
 
-Spr37 *HudListAddText_37(void *c, int a, int b, int d, int e, int f,
-                         int g) asm("HudListAddText");
 void RaceEntryRestart(RaceEntry *b);
-// track.h's TrackSectionAt and TrackSectionPoint on this part's own view of a
-// section (Ent37)
-Ent37 *TrackSectionAt37(TrackSections *l, int i) asm("TrackSectionAt");
-void *TrackSectionPoint37(Ent37 *e, int i) asm("TrackSectionPoint");
-int TrackWalkTo(TrackSections *l, short *i, short *j, Vector3 *pos, int *dist,
-                int b, int c, int d, void *e);
 // this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
 void MatRotationSV_37(CModuleMr3 *o, short *v);
-// The race's settings (what Mr3SetupRace is given)
-struct Cfg37 {
-  u8 m_00[4];
-  int m_04, m_08, m_0C;
-};
-extern int D_800C6518[], D_800C6534[], D_800C6550[], D_800C656C[], D_800C6588[],
-    D_800C65A4[], D_800C65C0[], D_800C65DC[], D_800C65F8[], D_800C6630[],
-    D_800C6668[], D_800C6684[], D_800C66A0[], D_800C66BC[];
-int Mr3SetupRace(CModuleMr3 *o, Cfg37 *c);
 }
 
 static inline int Mr3CountKind(Race *r, int kind) {
@@ -999,7 +927,7 @@ void Mr3PlaceOnGrid(CModuleMr3 *o, RaceEntry *b, int n, int k) {
 void RaceEntryFindSection(CModuleMr3 *o, RaceEntry *b) {
   short i;
   int done;
-  void *e;
+  TrackPathPoint *e;
 
   if (o->m_race->m_sections.m_count > 0) {
     done = 0;
@@ -1007,15 +935,15 @@ void RaceEntryFindSection(CModuleMr3 *o, RaceEntry *b) {
     i = 0;
     while (!done && i < o->m_race->m_sections.m_count) {
       b->m_pt = 1;
-      e = TrackSectionPoint37(TrackSectionAt37(&o->m_race->m_sections, i),
-                              b->m_pt - 1);
+      e = TrackSectionPoint(TrackSectionAt(&o->m_race->m_sections, i),
+                            b->m_pt - 1);
       if (TrackWalkTo(&o->m_race->m_sections, &i, &b->m_pt, &b->m_bike->m_pos,
                       &b->m_pastLine, 1, (b->m_sec << 16) | b->m_pt, 1, e)) {
         b->m_sec = i;
         b->m_lastSec = i;
         b->m_lastPt = b->m_pt;
         done = 1;
-        b->m_pastEnd = TrackSectionAt37(&o->m_race->m_sections, i)->m_02 == -1;
+        b->m_pastEnd = TrackSectionAt(&o->m_race->m_sections, i)->m_02 == -1;
       }
       i++;
     }
@@ -1085,19 +1013,18 @@ int Mr3ShowFinish(CModuleMr3 *o, RaceEntry *e) {
 
     if (t == 4) {
       char *a = Mr3Text(o, 6);
-      Spr37 *p;
+      HudText *p;
 
       HudListRemoveId(gHud, k + 3);
-      p = HudListAddText_37(gHud, o->m_C4[k], (int)a, 0x800000, 0x50, 0xFFFFFF,
-                            k + 3);
+      p = HudListAddText(gHud, o->m_C4[k], a, 0x800000, 0x50, 0xFFFFFF, k + 3);
       if (p) {
-        p->m_4A = 0x11;
-        p->m_40 = 8;
+        p->m_font = 0x11;
+        p->m_drawMode = 8;
         v = -1;
-        p->m_42 = 0;
-        p->m_44 = v;
-        p->m_04 = 0;
-        p->m_3C = 0x110;
+        p->m_drawLevel = 0;
+        p->m_mask = v;
+        p->m_life = 0;
+        p->m_align = 0x110;
       }
     } else if (t == 3) {
       v = j;

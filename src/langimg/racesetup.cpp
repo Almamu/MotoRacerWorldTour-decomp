@@ -503,12 +503,12 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
 
   gRace = (CModuleMr3 *)gModuleAdding;
   if (D_800D5F6C == 2) {
-    if (o->m_2FC && RaceSettingsRestore((Cfg38 *)o->m_2FC) &&
-        Mr3ReplayRestore(o, (Cfg38 *)o->m_2FC)) {
-      *(int *)o->m_replayInput = ((Cfg38 *)o->m_2FC)->m_F0;
+    if (o->m_demo && RaceSettingsRestore((Cfg38 *)o->m_demo) &&
+        Mr3ReplayRestore(o, (Cfg38 *)o->m_demo)) {
+      *(int *)o->m_replayInput = ((Cfg38 *)o->m_demo)->m_F0;
       o->m_304 = r;
     }
-    c->m_04 = ((Cfg38 *)o->m_2FC)->m_E8;
+    c->m_04 = ((Cfg38 *)o->m_demo)->m_E8;
     c->m_0C = RaceTrackKind(gGameTrack);
     c->m_08 = D_800D5F44;
   }

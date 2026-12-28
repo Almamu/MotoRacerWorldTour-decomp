@@ -4,6 +4,7 @@
 #include "common.h"
 #include "langimg/camera.h"
 #include "langimg/frustum.h"
+#include "langimg/gamestate.h"
 #include "langimg/mesh.h"
 #include "langimg/module.h"
 #include "langimg/race.h"
@@ -143,6 +144,53 @@ int Mr3ScriptUpdate(
     CModuleMr3 *o); // the current step's frame: 0 once all are done
 Mr3ScriptStep *Mr3ScriptCurrent(Mr3Script *s);
 
+// What the module's entries 3 and 25 are given (Mr3Start, Mr3SetupRace): the
+// race's mode, laps and kind
+struct Mr3RaceArgs {
+  int m_00;
+  int m_mode; // the race's m_00
+  int m_laps;
+  int m_kind; // the race's m_08 (RaceTrackKind's)
+};
+
+// The level's demo header (its root 46, the module's m_demo; 0x134 bytes): the
+// settings and results of the race its demo replay was recorded in, put back
+// by RaceSettingsRestore (chunk_29) and Mr3ReplayRestore (chunk_38)
+struct DemoLapTimes {
+  u32 m_times[5][8]; // the race's m_F4
+};
+struct DemoInts5 {
+  int m_00[5];
+};
+struct DemoHeader {
+  u8 m_00[4];
+  u8 m_04[0x28];           // the game state's from D_800D5F50 (chunk_29)
+  DemoInts5 m_2C;          // D_800D5F70's
+  DemoLapTimes m_lapTimes; // 0x40
+  int m_track;             // 0xE0: gGameTrack's
+  int m_mode;              // gGameMode's
+  int m_raceMode;          // 0xE8: Mr3RaceArgs::m_mode's
+  int m_twoPlayers;        // gGameTwoPlayers'
+  int m_frames;            // 0xF0: the controls' recorder's frames recorded
+  int m_size;              // 0xF4: the replay buffer's size (0: no demo)
+  Record m_bestLap;        // 0xF8: the race's m_1DF8
+  int m_104;               // the race's m_1E04
+  DemoInts5 m_108;         // the race's m_194
+  int m_bike;              // 0x11C: gGameBike's
+  int m_120;               // D_800D5F30's
+  int m_124;               // D_800D5F4C's
+  u8 m_128[4];
+  int m_12C; // D_800D5F44's
+  int m_130; // D_800C8DBC's
+};
+
+// The level's restart points (its root 50, the module's m_restarts; the trial
+// levels'): a path per AI entry
+struct Mr3Restarts {
+  int m_count;
+  RacePath *m_paths;
+};
+
 // Put at `at`, moved to `to` in `ms`, moved along, drawn (chunk_58)
 void Mr3PicSetPlace(Mr3Pic *p, SVECTOR *at);
 void Mr3PicMoveTo(Mr3Pic *p, SVECTOR *to, int ms);
@@ -152,8 +200,8 @@ void Mr3PicDraw(Mr3Pic *p);
 struct CModuleMr3 : CModuleKeep {
   int *m_84;
   u8 m_88[0x14];
-  Rumble m_rumble; // 0x9C: the pads' vibration (rumble.h)
-  int m_AC;
+  Rumble m_rumble;         // 0x9C: the pads' vibration (rumble.h)
+  Mr3Restarts *m_restarts; // 0xAC: the level's root 50
   int m_B0;
   int m_B4;
   CModuleGameMenu *m_gameMenu; // the game menu's (its m_mr3 is this module)
@@ -166,8 +214,8 @@ struct CModuleMr3 : CModuleKeep {
   u8 m_F0[0x200];
   void *m_2F0;
   int m_2F4;
-  int m_startCount; // how many times the race was started (chunk_36c)
-  int m_2FC;
+  int m_startCount;   // how many times the race was started (chunk_36c)
+  DemoHeader *m_demo; // 0x2FC: the level's root 46
   int m_300; // the frame ran unpaused: its controls recorded and checked
              // (chunk_33)
   int m_304;
