@@ -10,10 +10,10 @@
 # (tools/fetch_psyq.sh); `make split` needs the game in extracted/.
 J=${J:-16}
 make clean >/dev/null 2>&1
-make -j"$J" 2>&1 | grep -E "rror|OK"
-make -j"$J" sdk 2>&1 | grep -E "rror|OK"
+make -j"$J" 2>&1 | grep -E "rror|OK" | grep -v -e "-Werror"
+make -j"$J" sdk 2>&1 | grep -E "rror|OK" | grep -v -e "-Werror"
 echo "shift reports: $(make shift 2>&1 | grep -E '^(langimg|sces),' | grep -vc 'nothing reported')"
 echo "NON_MATCHING errors: $(make -j"$J" NON_MATCHING=1 build 2>&1 | grep -ci ' error')"
 echo "chunks: $(tools/chunks.py check 2>&1 | tail -1)"
 echo "format: $(tools/format.py --check 2>&1 | tail -1)"
-make -j"$J" 2>&1 | grep -E "rror|OK"
+make -j"$J" 2>&1 | grep -E "rror|OK" | grep -v -e "-Werror"

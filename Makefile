@@ -9,6 +9,8 @@
 #                 match, and compare that (needs tools/fetch_psyq.sh first)
 #   make shift    link again with padding early in .text, .data and .bss and
 #                 report every address that didn't move (tools/shift_test.py)
+#   make check    the formatting (tools/format.py --check), then a build from
+#                 clean (its warnings are errors) and the comparison
 #   make disc     build the disc image with the executables built here, the rest
 #                 from your copy of the game (DISC=, default iso/), and compare
 #                 it (docs/disc.md, "Building the disc")
@@ -102,8 +104,10 @@ LIB_cdaudio_G      := 0
 # conditions: a variable set and read under the same test (`if (f) x = ...;
 # ... if (f) use(x);`) is flagged, and with no #pragma to silence one site
 # (GCC 4.2 has the first), the only fix is an initialiser, which the
-# original's code doesn't have.
-WARNFLAGS   := -Wall -Wno-uninitialized
+# original's code doesn't have. Warnings are errors: the build has none, and
+# a site that can only warn is silenced on its own, with a comment saying why
+# (CONTRIBUTING.md, "Warnings").
+WARNFLAGS   := -Wall -Wno-uninitialized -Werror
 
 # Sony's PsyQ libraries: the modules no SDK release has, decompiled
 # (lib/psyq/<target>/<library>/<module>.c, included by the chunk they're in),
@@ -642,6 +646,15 @@ $(foreach t,$(TARGETS),$(eval $(call split_rule,$(t))))
 compare: split
 	$(MAKE) build
 	sha1sum -c config/checksums.sha1
+
+# The style checks in one go (CONTRIBUTING.md, "Code style"): the formatting,
+# then every file compiled again from clean, warnings being errors, and both
+# executables compared.
+.PHONY: check
+check:
+	$(PYTHON) tools/format.py --check
+	$(MAKE) clean
+	$(MAKE) compare
 
 build: $(foreach t,$(TARGETS),$($(t)_BIN))
 
