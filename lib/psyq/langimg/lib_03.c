@@ -52,7 +52,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/lib_03", _patch_gte);
 
 #include "input/pad.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_03", _bu_init);
+#include "../src/libapi/c112.s"
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_03", InitCARD);
 

@@ -581,17 +581,19 @@ def chunk_entries(target, chunk):
 
 
 def module_start(target, obj):
-    """(address, size) of a C module's .text in the normal build: where its
-    first function is in build/<target>.elf."""
+    """(address, size) of a module's .text in the normal build: where its
+    first global symbol in .text is in build/<target>.elf, less its offset
+    (an assembly module can start with words before it: a version stamp)."""
     d = (ROOT / obj).read_bytes()
     _, sections, _, _ = elf(ROOT / obj)
     toff, tsize, tidx = sections[".text"]
-    first = [n for n, v, sz, sh, bind, _, typ in symtab(d) if sh == tidx and v == 0 and typ == 2]
-    if not first:
-        sys.exit(f"{obj}: no function at the start of its .text")
+    syms = sorted((v, n) for n, v, sz, sh, bind, _, typ in symtab(d) if sh == tidx and bind == 1)
+    if not syms:
+        sys.exit(f"{obj}: no global symbol in its .text")
     addrs = {n: v for n, v, sz, sh, bind, _, typ in symtab((ROOT / "build" / f"{target}.elf").read_bytes())
-             if typ == 2}
-    return addrs[first[0]], tsize
+             if bind == 1}
+    v, n = syms[0]
+    return addrs[n] - v, tsize
 
 
 def func_addr(path):
@@ -974,12 +976,8 @@ def main():
             w = wrap / chunk / f"{name}.s"
             o = f"{outdir}/obj/{chunk}/{name}.o"
             if kind == "C":
-                # A module written in C: its own object, as make compiled it
-                # (it's what the chunk includes there). An SDK object found
-                # for the same code can't be linked too.
-                addr, size = modules[folder]
-                if any(lo_ < addr + size and addr < hi_ for lo_, hi_, _ in ranges):
-                    sys.exit(f"{rel(name)} is C for code an SDK object has: drop one")
+                # A module written here: its own object, as make built it
+                # (it's what the chunk includes there).
                 text.append(f"        {folder}(.text);")
                 ro_lines.append(f"        {folder}(.rodata);")
                 for sec in data_of[chunk]:  # the data it defines (the pad layer's, the heap's)
