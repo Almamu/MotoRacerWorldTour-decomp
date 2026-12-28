@@ -286,7 +286,6 @@ void SpuSetCommonCDMix(long cd_mix);
 void *memset(void *p, int c, size_t n);
 char *strncpy(char *dst, const char *src, size_t n);
 int VSync(int mode);
-long ratan2(long y, long x);
 int MathSqrt(int x);                           /* a square root */
 Dir *LoadFile(const char *name, int a, int b); /* loads a file */
 /* The game's vector functions (fixed point, 1.0 = 0x1000) */

@@ -1150,9 +1150,6 @@ extern "C" {
 
 extern int D_800C8C74;
 void __builtin_delete(void *p);
-
-extern short gTanTable[];
-long ratan2(long y, long x);
 }
 
 /* The first entry that can be chosen, from the end or the start. The

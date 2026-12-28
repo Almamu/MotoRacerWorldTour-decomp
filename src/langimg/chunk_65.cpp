@@ -91,59 +91,12 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_65", ClipPolygonPlane);
 // Matched from 118 off aligned. What it took: each packet loop's loaded values as block
 // locals set once (three per group, each dying once, so local alloc gives them $v0, $v1, $a0
 // and the packet's copy rr $a1, ahead of the loop's givs), rr = pk where the original copies
-// it, the fields stored through ((GT3_64 *)pk)-> and the texture's as uv0, uv1, uv2, tpage,
+// it, the fields stored through ((BackdropPolyGT3 *)pk)-> and the texture's as uv0, uv1, uv2, tpage,
 // clut (which gives loop.c's address givs the original's three pointers), ADD_PRIM_E (no
 // do { } while (0) to weigh rr's uses) and the entry's index set at the top of each body (so
 // its addiu is hoisted before the length's constant); the face's last two colours in block
 // locals; the plane loop's own counter j and its own swap pointer s; the first point's
 // address read in both lwc2s (*pts), so reload loads it once into $s7 as the original's.
-// A clipped vertex, 20 bytes: the view-space point (the screen position at 0 once projected)
-struct Clip64 {
-    int m_00, m_04, m_08;
-    int m_color; // the colour
-    union {
-        int w;
-        struct {
-            u16 uv;
-            short d; // the distance to the plane clipped against
-        } h;
-    } m_10;
-};
-// The packets: a 3-byte link and a length, then words
-struct GT3_64 {
-    u8 m_00[3];
-    u8 len;
-    int c0, xy0;
-    u16 uv0, clut;
-    int c1, xy1;
-    u16 uv1, tpage;
-    int c2, xy2;
-    u16 uv2, pad;
-};
-struct FT3_64 {
-    u8 m_00[3];
-    u8 len;
-    int c0, xy0;
-    u16 uv0, clut;
-    int xy1;
-    u16 uv1, tpage;
-    int xy2;
-    u16 uv2, pad;
-};
-struct G3_64 {
-    u8 m_00[3];
-    u8 len;
-    int c0, xy0, c1, xy1, c2, xy2;
-};
-struct F3_64 {
-    u8 m_00[3];
-    u8 len;
-    int c0, xy0, xy1, xy2;
-};
-
-extern "C" {
-int ClipPolygonPlane(Clip64 *a, Clip64 *b, int n);
-}
 
 // The colour matrix times IR, nothing added (mvmva 1, 2, 3, 3, 0), without the nops
 #define GTE_MVMVA_CIR_B() __asm__ volatile(".word 0x4A4DE012")
@@ -151,9 +104,9 @@ int ClipPolygonPlane(Clip64 *a, Clip64 *b, int n);
 /* A face drawn: its points transformed, clipped against the four planes in the scratchpad
    at 0x1F800010 (dropped if all are out), projected and drawn as a fan of triangles. */
 void BackdropDrawFace(void *o, BackdropFace *f) {
-    Clip64 a[9];
-    Clip64 b[9];
-    Clip64 *v, *w, *t;
+    BackdropClipVertex a[9];
+    BackdropClipVertex b[9];
+    BackdropClipVertex *v, *w, *t;
     int **pts = (int **)0x1F800000;
     u32 fl;
     int n, k, gour, x, y, cnt, i, d;
@@ -246,7 +199,7 @@ void BackdropDrawFace(void *o, BackdropFace *f) {
             if (!n) {
                 return;
             }
-            Clip64 *s = v;
+            BackdropClipVertex *s = v;
             v = w;
             w = s;
         }
@@ -280,36 +233,36 @@ void BackdropDrawFace(void *o, BackdropFace *f) {
                 u8 *rr;
                 e = abr + 0x8BE;
                 do {
-                    ((GT3_64 *)pk)->len = 9;
+                    ((BackdropPolyGT3 *)pk)->len = 9;
                 } while (0);
                 {
                     int e0 = w->m_color;
                     int e1 = v[0].m_color;
                     int e2 = v[1].m_color;
-                    ((GT3_64 *)pk)->c0 = e0;
-                    ((GT3_64 *)pk)->c1 = e1;
-                    ((GT3_64 *)pk)->c2 = e2;
+                    ((BackdropPolyGT3 *)pk)->c0 = e0;
+                    ((BackdropPolyGT3 *)pk)->c1 = e1;
+                    ((BackdropPolyGT3 *)pk)->c2 = e2;
                 }
                 {
                     int e0 = w->m_00;
                     int e1 = v[0].m_00;
                     int e2 = v[1].m_00;
-                    ((GT3_64 *)pk)->xy0 = e0;
-                    ((GT3_64 *)pk)->xy1 = e1;
-                    ((GT3_64 *)pk)->xy2 = e2;
+                    ((BackdropPolyGT3 *)pk)->xy0 = e0;
+                    ((BackdropPolyGT3 *)pk)->xy1 = e1;
+                    ((BackdropPolyGT3 *)pk)->xy2 = e2;
                 }
                 {
                     int e0 = w->m_10.w;
                     int e1 = v[0].m_10.w;
                     int e2 = v[1].m_10.w;
                     rr = pk;
-                    ((GT3_64 *)pk)->uv0 = e0;
-                    ((GT3_64 *)pk)->uv1 = e1;
-                    ((GT3_64 *)pk)->uv2 = e2;
+                    ((BackdropPolyGT3 *)pk)->uv0 = e0;
+                    ((BackdropPolyGT3 *)pk)->uv1 = e1;
+                    ((BackdropPolyGT3 *)pk)->uv2 = e2;
                 }
-                ((GT3_64 *)pk)->tpage = tp;
-                ((GT3_64 *)pk)->clut = cl;
-                pk += sizeof(GT3_64);
+                ((BackdropPolyGT3 *)pk)->tpage = tp;
+                ((BackdropPolyGT3 *)pk)->clut = cl;
+                pk += sizeof(BackdropPolyGT3);
                 ADD_PRIM_E(&ot0[e], rr);
                 v++;
             } while (--n);
@@ -317,28 +270,28 @@ void BackdropDrawFace(void *o, BackdropFace *f) {
             do {
                 u8 *rr;
                 e = abr + 0x8BE;
-                ((FT3_64 *)pk)->len = 7;
-                ((FT3_64 *)pk)->c0 = w->m_color;
+                ((BackdropPolyFT3 *)pk)->len = 7;
+                ((BackdropPolyFT3 *)pk)->c0 = w->m_color;
                 {
                     int e0 = w->m_00;
                     int e1 = v[0].m_00;
                     int e2 = v[1].m_00;
-                    ((FT3_64 *)pk)->xy0 = e0;
-                    ((FT3_64 *)pk)->xy1 = e1;
-                    ((FT3_64 *)pk)->xy2 = e2;
+                    ((BackdropPolyFT3 *)pk)->xy0 = e0;
+                    ((BackdropPolyFT3 *)pk)->xy1 = e1;
+                    ((BackdropPolyFT3 *)pk)->xy2 = e2;
                 }
                 {
                     int e0 = w->m_10.w;
                     int e1 = v[0].m_10.w;
                     int e2 = v[1].m_10.w;
                     rr = pk;
-                    ((FT3_64 *)pk)->uv0 = e0;
-                    ((FT3_64 *)pk)->uv1 = e1;
-                    ((FT3_64 *)pk)->uv2 = e2;
+                    ((BackdropPolyFT3 *)pk)->uv0 = e0;
+                    ((BackdropPolyFT3 *)pk)->uv1 = e1;
+                    ((BackdropPolyFT3 *)pk)->uv2 = e2;
                 }
-                ((FT3_64 *)pk)->tpage = tp;
-                ((FT3_64 *)pk)->clut = cl;
-                pk += sizeof(FT3_64);
+                ((BackdropPolyFT3 *)pk)->tpage = tp;
+                ((BackdropPolyFT3 *)pk)->clut = cl;
+                pk += sizeof(BackdropPolyFT3);
                 ADD_PRIM_E(&ot0[e], rr);
                 v++;
             } while (--n);
@@ -348,25 +301,25 @@ void BackdropDrawFace(void *o, BackdropFace *f) {
             do {
                 u8 *rr;
                 e = abr + 0x8BE;
-                ((G3_64 *)pk)->len = 6;
+                ((BackdropPolyG3 *)pk)->len = 6;
                 {
                     int e0 = w->m_color;
                     int e1 = v[0].m_color;
                     int e2 = v[1].m_color;
                     rr = pk;
-                    ((G3_64 *)pk)->c0 = e0;
-                    ((G3_64 *)pk)->c1 = e1;
-                    ((G3_64 *)pk)->c2 = e2;
+                    ((BackdropPolyG3 *)pk)->c0 = e0;
+                    ((BackdropPolyG3 *)pk)->c1 = e1;
+                    ((BackdropPolyG3 *)pk)->c2 = e2;
                 }
                 {
                     int e0 = w->m_00;
                     int e1 = v[0].m_00;
                     int e2 = v[1].m_00;
-                    ((G3_64 *)pk)->xy0 = e0;
-                    ((G3_64 *)pk)->xy1 = e1;
-                    ((G3_64 *)pk)->xy2 = e2;
+                    ((BackdropPolyG3 *)pk)->xy0 = e0;
+                    ((BackdropPolyG3 *)pk)->xy1 = e1;
+                    ((BackdropPolyG3 *)pk)->xy2 = e2;
                 }
-                pk += sizeof(G3_64);
+                pk += sizeof(BackdropPolyG3);
                 ADD_PRIM_E(&ot0[e], rr);
                 v++;
             } while (--n);
@@ -374,18 +327,18 @@ void BackdropDrawFace(void *o, BackdropFace *f) {
             do {
                 u8 *rr;
                 e = abr + 0x8BE;
-                ((F3_64 *)pk)->len = 4;
-                ((F3_64 *)pk)->c0 = v[0].m_color;
+                ((BackdropPolyF3 *)pk)->len = 4;
+                ((BackdropPolyF3 *)pk)->c0 = v[0].m_color;
                 {
                     int e0 = w->m_00;
                     int e1 = v[0].m_00;
                     int e2 = v[1].m_00;
                     rr = pk;
-                    ((F3_64 *)pk)->xy0 = e0;
-                    ((F3_64 *)pk)->xy1 = e1;
-                    ((F3_64 *)pk)->xy2 = e2;
+                    ((BackdropPolyF3 *)pk)->xy0 = e0;
+                    ((BackdropPolyF3 *)pk)->xy1 = e1;
+                    ((BackdropPolyF3 *)pk)->xy2 = e2;
                 }
-                pk += sizeof(F3_64);
+                pk += sizeof(BackdropPolyF3);
                 ADD_PRIM_E(&ot0[e], rr);
                 v++;
             } while (--n);
@@ -411,29 +364,12 @@ static int sColours[4] = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
 int gRndSplitLength_def[2] __asm__("gRndSplitLength") = {80, 0x400100};
 
 extern "C" {
-// A point of the model, 8 bytes
-struct Pt65 {
-    short m_00[4];
-};
-// A vertex with the model point it was made from (WorldDrawObjects')
-struct VtxP65 {
-    RenderVertex m_v;
-    int m_14; // the point's first two shorts
-    u16 m_18; // and its third
-};
-
-extern short gTanTable[];
 extern s8 gSubdivTriTurns[];  // by the new vertices: the turns
 extern s8 gSubdivTriSplit[];  // and the split
 extern s8 gSubdivQuadTurns[]; // the same for four vertices
 extern s8 gSubdivQuadSplit[];
 
-long ratan2(long y, long x);
-
-void BackdropDrawTris(void *o, Pt65 *v, BackdropFace *f, int n);
-void BackdropDrawQuads(void *o, Pt65 *v, BackdropFace *f, int n);
 void BackdropSetView(Backdrop *w, int i, RenderVertex *v, int d);
-void RndProjectVertex(VtxP65 *v, Pt65 *p);
 }
 
 // The rotation, from a matrix's first 5 words, through $v0 and $v1
@@ -461,32 +397,6 @@ void RndProjectVertex(VtxP65 *v, Pt65 *p);
         : "$2", "$3", "$4", "$5", "$7")
 #define GTE_RTPS_N() __asm__ volatile(".word 0x4A180001")
 
-extern "C" {
-struct Ofs65 {
-    short x, y;
-};
-// A mesh: its points and faces
-struct Mesh65 {
-    short m_00;
-    short m_02;
-    short m_pointCount; // the points
-    u8 m_06[0x12];
-    Pt65 *m_points;
-    BackdropFace *m_faces;
-};
-struct Mdl65 {
-    int m_00;
-    Mesh65 *m_mesh;
-    u8 m_08[8];
-    u16 m_faceLists[25]; // the face lists: the count << 6 | the kind
-};
-struct Mdls65 {
-    Mdl65 **m_00;
-};
-void SetDrawOffset(void *p, u_short *ofs);
-void GteSetViewMatrix(MATRIX *m, int scale);
-}
-
 // a * b with b's translation turned by a added to a's (CompMatrix's steps)
 static inline void Comp65(MATRIX *a, MATRIX *b, MATRIX *o) {
     MatMul(a, b, o);
@@ -503,17 +413,17 @@ static inline void Comp65(MATRIX *a, MATRIX *b, MATRIX *o) {
  * rotation and the faces drawn by kind; then everything put back, and the
  * screen filled with the run's colour first (a tile, half height if half). */
 void BackdropDraw(Backdrop *o, int i, int half) {
-    Ofs65 b;
-    Ofs65 a;
+    DVECTOR b;
+    DVECTOR a;
     MATRIX mat;
 
     if (o->m_lod) {
         int h, ofx, ofy;
         RaceEntry *e;
         int n;
-        Mdl65 *mdl;
-        Mesh65 *ms;
-        Pt65 *pts;
+        Model *mdl;
+        ModelMesh *ms;
+        SVECTOR *pts;
 
         o->m_player = i;
         GTE_CFC2(h, 26);
@@ -522,10 +432,10 @@ void BackdropDraw(Backdrop *o, int i, int half) {
         GTE_CFC2(ofy, 25);
         GTE_CTC2(0x8000, 24);
         GTE_CTC2(0x8000, 25);
-        a.x = 0;
-        a.y = (u8)gDrawBuffer << 8;
+        a.vx = 0;
+        a.vy = (u8)gDrawBuffer << 8;
         b = a;
-        SetDrawOffset(gPacketNext, (u_short *)&b);
+        SetDrawOffset((DR_OFFSET *)gPacketNext, (u_short *)&b);
         ADD_PRIM_E(gOt + 0x8BB, gPacketNext);
         gPacketNext += 0xC;
         BackdropMatrix(o, &mat);
@@ -592,18 +502,18 @@ void BackdropDraw(Backdrop *o, int i, int half) {
                 v = n - 1;
             }
             l->m_3D = v;
-            mdl = ((Mdls65 *)gModels)->m_00[l->m_models[v]];
+            mdl = (Model *)gModels->m_items[l->m_models[v]];
         }
         ms = mdl->m_mesh;
-        pts = ms->m_points;
-        if (ms->m_00) {
+        pts = (SVECTOR *)ms->m_points;
+        if (ms->m_faceCount) {
             int k = ms->m_pointCount;
-            Pt65 *p = pts;
+            SVECTOR *p = pts;
             u8 *clip;
             int *d;
             int j;
             BackdropFace *f;
-            Mdl65 *m2;
+            Model *m2;
 
             GTE_LWC2(0, 0, p);
             GTE_LWC2(1, 4, p);
@@ -613,8 +523,8 @@ void BackdropDraw(Backdrop *o, int i, int half) {
                 int xy, z, fl;
 
                 GTE_RTPS_N();
-                xy = *(int *)&p->m_00[0];
-                z = (u16)p->m_00[2];
+                xy = *(int *)&p->vx;
+                z = (u16)p->vz;
                 p++;
                 clip++;
                 k--;
@@ -637,7 +547,7 @@ void BackdropDraw(Backdrop *o, int i, int half) {
                 }
             }
             GTE_LIGHT_FROM_RT();
-            f = ms->m_faces;
+            f = (BackdropFace *)ms->m_faces;
             j = 0;
             // The faces through a copy of the model's pointer, the loop in a
             // do { } while (0): global alloc's order then gives the list's
@@ -646,7 +556,7 @@ void BackdropDraw(Backdrop *o, int i, int half) {
             m2 = mdl;
             do {
                 for (; j < 25; j++) {
-                    int c = m2->m_faceLists[j];
+                    int c = m2->m_codes[j];
                     int t;
 
                     if (!c) {
@@ -672,9 +582,9 @@ void BackdropDraw(Backdrop *o, int i, int half) {
                 }
             } while (0);
         }
-        b.x += ofx >> 16;
-        b.y += ofy >> 16;
-        SetDrawOffset(gPacketNext, (u_short *)&b);
+        b.vx += ofx >> 16;
+        b.vy += ofy >> 16;
+        SetDrawOffset((DR_OFFSET *)gPacketNext, (u_short *)&b);
         ADD_PRIM_E(gOt + 0x8BF, gPacketNext);
         gPacketNext += 0xC;
         GTE_CTC2(ofx, 24);
@@ -717,7 +627,7 @@ void BackdropDraw(Backdrop *o, int i, int half) {
  * The pointer starts one face before the first, the third index is read
  * through a cast (through the union's u16 its load came after the first
  * store), and the clip flags are read into locals before they're and-ed. */
-void BackdropDrawTris(void *o, Pt65 *v, BackdropFace *f, int n) {
+void BackdropDrawTris(void *o, SVECTOR *v, BackdropFace *f, int n) {
     int i = n;
     u8 *clip = (u8 *)0x1F800030;
 
@@ -732,9 +642,9 @@ void BackdropDrawTris(void *o, Pt65 *v, BackdropFace *f, int n) {
         i0 = i1 & 0xFFFF;
         i1 >>= 16;
 
-        ((Pt65 **)0x1F800000)[0] = &v[i0];
-        ((Pt65 **)0x1F800000)[1] = &v[i1];
-        ((Pt65 **)0x1F800000)[2] = &v[i2];
+        ((SVECTOR **)0x1F800000)[0] = &v[i0];
+        ((SVECTOR **)0x1F800000)[1] = &v[i1];
+        ((SVECTOR **)0x1F800000)[2] = &v[i2];
         c0 = clip[i0];
         c1 = clip[i1];
         c2 = clip[i2];
@@ -745,7 +655,7 @@ void BackdropDrawTris(void *o, Pt65 *v, BackdropFace *f, int n) {
 }
 
 /* As BackdropDrawTris, with four points. */
-void BackdropDrawQuads(void *o, Pt65 *v, BackdropFace *f, int n) {
+void BackdropDrawQuads(void *o, SVECTOR *v, BackdropFace *f, int n) {
     int i = n;
     u8 *clip = (u8 *)0x1F800030;
 
@@ -762,10 +672,10 @@ void BackdropDrawQuads(void *o, Pt65 *v, BackdropFace *f, int n) {
         i2 = i3 & 0xFFFF;
         i3 >>= 16;
 
-        ((Pt65 **)0x1F800000)[0] = &v[i0];
-        ((Pt65 **)0x1F800000)[1] = &v[i1];
-        ((Pt65 **)0x1F800000)[2] = &v[i2];
-        ((Pt65 **)0x1F800000)[3] = &v[i3];
+        ((SVECTOR **)0x1F800000)[0] = &v[i0];
+        ((SVECTOR **)0x1F800000)[1] = &v[i1];
+        ((SVECTOR **)0x1F800000)[2] = &v[i2];
+        ((SVECTOR **)0x1F800000)[3] = &v[i3];
         c0 = clip[i0];
         c1 = clip[i1];
         c2 = clip[i2];
@@ -1188,7 +1098,7 @@ void RndMidVertex(RenderVertex *a, RenderVertex *b, RenderVertex *m) {
  * screen position at 0x0C, the depth at 6, the flags at 0x11 and 0x13 from the
  * GTE's (2 when any of their bits is set), and p's position kept at 0x14.
  * The original leaves the return's delay slot empty: DELAY_SLOT_BARRIER. */
-void RndProjectVertex(VtxP65 *v, Pt65 *p) {
+void RndProjectVertex(RenderVertex *v, SVECTOR *p) {
     int f;
     int d;
     int a, b;
@@ -1197,11 +1107,11 @@ void RndProjectVertex(VtxP65 *v, Pt65 *p) {
     GTE_LWC2(1, 4, v);
     GTE_RTPS();
     {
-        int t = *(int *)&p->m_00[0];
-        u16 h = p->m_00[2];
+        int t = *(int *)&p->vx;
+        u16 h = p->vz;
 
-        v->m_14 = t;
-        v->m_18 = h;
+        v[1].m_00 = t;
+        v[1].m_04s[0] = h;
     }
     GTE_CFC2(f, 31);
     GTE_SWC2(14, 0xC, v);
@@ -1209,9 +1119,9 @@ void RndProjectVertex(VtxP65 *v, Pt65 *p) {
     GTE_MFC2(d, 19);
     a = (f & 0x3F) ? 2 : 0;
     b = (f & 0x3C) ? 2 : 0;
-    v->m_v.m_04s[1] = d;
-    v->m_v.m_10b[1] = a;
-    v->m_v.m_10b[3] = b;
+    v->m_04s[1] = d;
+    v->m_10b[1] = a;
+    v->m_10b[3] = b;
     DELAY_SLOT_BARRIER();
 }
 
@@ -1373,37 +1283,6 @@ void RndDrawQuad(RenderVertex *a0, RenderVertex *b0, RenderVertex *c0, RenderVer
     } while (0);
 }
 
-extern "C" {
-// The course's faces and textures
-struct Set65 {
-    u8 m_00[0x16];
-    u8 m_wide; // 1: each face has a colour word at 8
-    u8 m_17;
-    u8 *m_faces;    // the faces (8 or 12 bytes)
-    u8 *m_textures; // the textures
-};
-// A face's texture: its coordinates (the clut and the page in the top halves), its colours
-struct Tex65 {
-    int m_00, m_04, m_08;
-    int m_colors[4];
-};
-// A face (8 bytes, 12 with its colour word)
-struct FaceC65 {
-    u16 m_flags;   // flags: 0xC four points, 0x10 shaded, 0x40 semi-transparent, 0x100 two-sided
-    u16 m_texture; // its texture's offset
-    u32 m_points;  // its points, a byte each
-    int m_08;
-};
-// 8 bytes of something a point indexes
-struct Rec66 {
-    int m_00, m_04;
-};
-Rec66 *WorldSetAnchor(int i, Rec66 *recs);
-struct VPos66;
-int RndFaceIsFront(VPos66 *a, VPos66 *b, VPos66 *c);
-void WorldDrawObjects(void);
-}
-
 #define GTE_NCLIP_N() __asm__ volatile("nop\n\tnop\n\t.word 0x4B400006")
 
 /* The course drawn through the renderer: each object's part, its points from the
@@ -1422,10 +1301,10 @@ void WorldDrawObjects(void) {
     int za, zb;
     int s;
     int last;
-    Pt65 *recs;
+    SVECTOR *recs;
     u8 *faces;
     u8 *texs;
-    Pt65 *pts;
+    SVECTOR *pts;
     int wide;
     int step;
     WorldCell **list;
@@ -1446,12 +1325,12 @@ void WorldDrawObjects(void) {
     {
         World *c = gm->m_world;
         WorldMesh *gr = c->m_mesh;
-        Set65 *st = (Set65 *)gr->m_28;
+        WorldFaceSet *st = gr->m_faceSet;
 
         last = -1;
         step = 8;
         wide = st->m_wide == 1;
-        recs = (Pt65 *)gr->m_points;
+        recs = gr->m_points;
         faces = st->m_faces;
         texs = st->m_textures;
         if (wide) {
@@ -1480,7 +1359,7 @@ void WorldDrawObjects(void) {
         nf = pa->m_faceCount;
         if (pa->m_block != last) {
             last = pa->m_block;
-            pts = (Pt65 *)WorldSetAnchor(last, (Rec66 *)recs);
+            pts = WorldSetAnchor(last, recs);
         }
         j = 0;
         if (!nf) {
@@ -1488,26 +1367,26 @@ void WorldDrawObjects(void) {
         }
         do {
             int k = ((int *)f)[1];
-            Pt65 *p0 = &pts[idx[k & 0xFF]];
-            Pt65 *p1 = &pts[idx[(k >> 8) & 0xFF]];
-            Pt65 *p2 = &pts[idx[(k >> 16) & 0xFF]];
-            Pt65 *p3;
+            SVECTOR *p0 = &pts[idx[k & 0xFF]];
+            SVECTOR *p1 = &pts[idx[(k >> 8) & 0xFF]];
+            SVECTOR *p2 = &pts[idx[(k >> 16) & 0xFF]];
+            SVECTOR *p3;
             int all, any;
             u32 fl;
             int quad, one;
 
-            int w0 = *(int *)&p0->m_00[0];
-            u16 z0 = p0->m_00[2];
+            int w0 = *(int *)&p0->vx;
+            u16 z0 = p0->vz;
 
             *(int *)&v[0].m_00 = w0;
             v[0].m_04s[0] = z0;
             p3 = &pts[idx[(k >> 24) & 0xFF]];
-            RndProjectVertex((VtxP65 *)&v[0], p1);
-            RndProjectVertex((VtxP65 *)&v[1], p2);
-            RndProjectVertex((VtxP65 *)&v[2], p3);
+            RndProjectVertex(&v[0], p1);
+            RndProjectVertex(&v[1], p2);
+            RndProjectVertex(&v[2], p3);
             all = (s8)(v[0].m_10b[1] & v[1].m_10b[1] & v[2].m_10b[1]);
             any = (s8)(v[0].m_10b[1] | v[1].m_10b[1] | v[2].m_10b[1]);
-            fl = ((FaceC65 *)f)->m_flags;
+            fl = ((WorldFace *)f)->m_flags;
             {
                 u32 q = fl & 0xC;
 
@@ -1515,7 +1394,7 @@ void WorldDrawObjects(void) {
             }
             one = ((fl >> 8) ^ 1) & 1;
             if (quad) {
-                RndProjectVertex((VtxP65 *)&v[3], p3);
+                RndProjectVertex(&v[3], p3);
                 {
                     int t3 = v[3].m_10b[1];
 
@@ -1542,8 +1421,10 @@ void WorldDrawObjects(void) {
                                 goto next;
                             }
                         }
-                    } else if (!RndFaceIsFront((VPos66 *)&v[0], (VPos66 *)&v[1], (VPos66 *)&v[3]) &&
-                               !RndFaceIsFront((VPos66 *)&v[2], (VPos66 *)&v[3], (VPos66 *)&v[1])) {
+                    } else if (!RndFaceIsFront((SVECTOR *)&v[0], (SVECTOR *)&v[1],
+                                               (SVECTOR *)&v[3]) &&
+                               !RndFaceIsFront((SVECTOR *)&v[2], (SVECTOR *)&v[3],
+                                               (SVECTOR *)&v[1])) {
                         goto next;
                     }
                 } else {
@@ -1554,7 +1435,8 @@ void WorldDrawObjects(void) {
                         if (m < 0) {
                             goto next;
                         }
-                    } else if (!RndFaceIsFront((VPos66 *)&v[0], (VPos66 *)&v[1], (VPos66 *)&v[2])) {
+                    } else if (!RndFaceIsFront((SVECTOR *)&v[0], (SVECTOR *)&v[1],
+                                               (SVECTOR *)&v[2])) {
                         goto next;
                     }
                 }
@@ -1569,16 +1451,16 @@ void WorldDrawObjects(void) {
                 }
             }
             {
-                Tex65 *t;
+                WorldFaceTex *t;
                 int sh = fl & 0x10;
                 u32 a, b, c;
 
                 g_rnd65->m_semiTrans = fl & 0x40;
                 g_rnd65->m_gouraud = sh;
                 g_rnd65->m_depthBias = (int)(fl << 30) >> 25;
-                t = (Tex65 *)(texs + ((u16 *)f)[1]);
+                t = (WorldFaceTex *)(texs + ((u16 *)f)[1]);
                 if (sh) {
-                    int *cs = t->m_colors;
+                    int *cs = (int *)t->m_colors;
                     if (wide) {
                         cs = *(int **)(f + 8);
                     }
@@ -1602,9 +1484,9 @@ void WorldDrawObjects(void) {
                     v[2].m_08 = col;
                     v[3].m_08 = col;
                 }
-                a = t->m_00;
-                b = t->m_04;
-                c = t->m_08;
+                a = t->m_uv0;
+                b = t->m_uv1;
+                c = t->m_uv23;
                 g_rnd65->m_clut = a >> 16;
                 g_rnd65->m_tpage = b >> 16;
                 v[0].m_10b[0] = a;
@@ -1737,29 +1619,22 @@ extern "C" {
 extern int gSinCosTableW[] __asm__("gSinCosTable");
 
 void func_800AC0B0(void *a, void *b);
-Vector3 *ApplyRotMatrixLV(Vector3 *a, Vector3 *b);
 
 struct Root66 {
     char m_00[2];
 };
 
 extern s8 D_800C9D74;
-void *__builtin_new(unsigned int n);
 
 #define VCALL2(o, i, a, b) \
     (((int (*)(void *, int, int))(o)->m_vt[i].m_func)((char *)(o) + (o)->m_vt[i].m_delta, a, b))
 
-extern short gTanTable[];
 void VecFromAngle(short *a, Vector3 *v, int s);
 }
 
 extern "C" {
 extern u16 gRndSplitLength;
 }
-// A vertex's position (chunk_65's Vtx65)
-struct VPos66 {
-    short x, y, z;
-};
 // The rotation times V0, plus the translation (mvmva 1, 0, 0, 0, 0)
 #define GTE_RTV0TR66() __asm__ volatile("nop\n\tnop\n\t.word 0x4A480012")
 // The outer product of the rotation's diagonal and IR (op 1)
@@ -1778,7 +1653,7 @@ struct VPos66 {
  * against a's position through the rotation and translation scaled by the
  * state's 0x24 (the light matrix holds it for the product): 1 when their
  * product is below 1. */
-int RndFaceIsFront(VPos66 *a, VPos66 *b, VPos66 *c) {
+int RndFaceIsFront(SVECTOR *a, SVECTOR *b, SVECTOR *c) {
     register RenderState *g asm("$25");
     int t;
     Vector3 e1;
@@ -1802,12 +1677,12 @@ int RndFaceIsFront(VPos66 *a, VPos66 *b, VPos66 *c) {
     m[3] = t;
     GTE_CFC2(t, 4);
     m[4] = t;
-    e1.vx = b->x - a->x;
-    e1.vy = b->y - a->y;
-    e1.vz = b->z - a->z;
-    e2.vx = c->x - a->x;
-    e2.vy = c->y - a->y;
-    e2.vz = c->z - a->z;
+    e1.vx = b->vx - a->vx;
+    e1.vy = b->vy - a->vy;
+    e1.vz = b->vz - a->vz;
+    e2.vx = c->vx - a->vx;
+    e2.vy = c->vy - a->vy;
+    e2.vz = c->vz - a->vz;
     VecShiftTo22Bits(&e1);
     VecShiftTo22Bits(&e2);
     GTE_MFC2(x, 9);
@@ -1867,7 +1742,7 @@ int RndFaceIsFront(VPos66 *a, VPos66 *b, VPos66 *c) {
  * it indexes. ApplyRotMatrixLV returns its output (PsyQ's VECTOR *): declared
  * void, the rotated words were loaded into $v0 and $v1. The translation goes in
  * with three ctc2s, its words read into fresh locals in the order y, z, x. */
-Rec66 *WorldSetAnchor(int i, Rec66 *recs) {
+SVECTOR *WorldSetAnchor(int i, SVECTOR *recs) {
     Vector3 v;
     int x;
     int y;

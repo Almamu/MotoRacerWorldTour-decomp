@@ -21,9 +21,7 @@ extern int gTrackCamEyeX, gTrackCamEyeY, gTrackCamEyeZ; // where the camera look
 #define VEC61(a) ((Vector3 *)&a)
 extern int gFrustumFarMax;
 
-extern "C" {
-int ratan2(long y, long x);
-}
+extern "C" {}
 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_61", WorldViewDrawGT3);
 

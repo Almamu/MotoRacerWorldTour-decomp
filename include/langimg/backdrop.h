@@ -36,6 +36,50 @@ struct BackdropFace {
     u32 m_flags; // flags: textured (1), Gouraud shaded (4), the points less one at 27
 };
 
+// A clipped vertex, 20 bytes: the view-space point (the screen position at 0 once projected)
+struct BackdropClipVertex {
+    int m_00, m_04, m_08;
+    int m_color; // the colour
+    union {
+        int w;
+        struct {
+            u16 uv;
+            short d; // the distance to the plane clipped against
+        } h;
+    } m_10;
+};
+// BackdropDrawFace's packets: a 3-byte link and a length, then words
+struct BackdropPolyGT3 {
+    u8 m_00[3];
+    u8 len;
+    int c0, xy0;
+    u16 uv0, clut;
+    int c1, xy1;
+    u16 uv1, tpage;
+    int c2, xy2;
+    u16 uv2, pad;
+};
+struct BackdropPolyFT3 {
+    u8 m_00[3];
+    u8 len;
+    int c0, xy0;
+    u16 uv0, clut;
+    int xy1;
+    u16 uv1, tpage;
+    int xy2;
+    u16 uv2, pad;
+};
+struct BackdropPolyG3 {
+    u8 m_00[3];
+    u8 len;
+    int c0, xy0, c1, xy1, c2, xy2;
+};
+struct BackdropPolyF3 {
+    u8 m_00[3];
+    u8 len;
+    int c0, xy0, xy1, xy2;
+};
+
 struct Backdrop {
     BackdropModels *m_lod;
     int m_04;   // BackdropMatrix: the camera's offset from it, scaled by m_1C
@@ -56,6 +100,12 @@ extern "C" {
 void BackdropMatrix(Backdrop *o, MATRIX *m);
 void BackdropDraw(Backdrop *o, int i, int half);
 void BackdropDrawFace(void *o, BackdropFace *f);
+// A model's n triangles (quads) from face f on, their points v
+void BackdropDrawTris(void *o, SVECTOR *v, BackdropFace *f, int n);
+void BackdropDrawQuads(void *o, SVECTOR *v, BackdropFace *f, int n);
+// The polygon a of n points clipped against a plane (each point's distance to it in m_10's high
+// half) into b: the new count (hand-written)
+int ClipPolygonPlane(BackdropClipVertex *a, BackdropClipVertex *b, int n);
 }
 
 #endif

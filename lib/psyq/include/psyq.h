@@ -27,6 +27,10 @@ typedef struct {
 } SVECTOR;
 
 typedef struct {
+    short vx, vy;
+} DVECTOR;
+
+typedef struct {
     short m[3][3]; /* 3x3 rotation, 1.0 = 0x1000 */
     long t[3];     /* translation */
 } MATRIX;
@@ -47,6 +51,12 @@ typedef struct {
 } CdlFILE;
 
 /* libgpu display and drawing environments */
+/* A drawing offset's packet */
+typedef struct {
+    u_long tag;
+    u_long code[2];
+} DR_OFFSET;
+
 /* A flat-shaded quadrangle */
 typedef struct {
     u_long tag;
@@ -146,11 +156,13 @@ int LoadImage(RECT *rect, u_long *p);
 int StoreImage(RECT *rect, u_long *p);
 DRAWENV *SetDefDrawEnv(DRAWENV *env, int x, int y, int w, int h);
 DISPENV *SetDefDispEnv(DISPENV *env, int x, int y, int w, int h);
+void SetDrawOffset(DR_OFFSET *p, u_short *ofs);
 void SetDispMask(int mask);
 
 /* libgte */
 void InitGeom(void);
 void SetGeomScreen(long h);
+long ratan2(long y, long x);
 
 /* libsnd */
 void SsInit(void);

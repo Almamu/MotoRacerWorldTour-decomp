@@ -239,7 +239,6 @@ u32 MotorTorque(Motor *m, int x) {
  * (CobjetMotoHumain; docs/matching/issue-10-langimg-chunk09.md). */
 
 extern "C" {
-int ratan2(long y, long x);
 void MotoPlaceWheels_own(CobjetMotoHumain *b, MotoState *m) asm("MotoPlaceWheels");
 // chunk_17's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
 void MatRotationSV_17_own(MATRIX *m, SVECTOR *rot) asm("MatRotationSV_17");
