@@ -164,9 +164,10 @@ extern GameState gGameState;
 // m_seats[4], the last seat: chunks 31 and 36c walk the seats from it, (&D_800D5E68)[i - 4]
 extern Seat D_800D5E68;
 // Fields read by their own symbols
-extern int gGameBike;  // m_bike: the player's bike
-extern int gGameTrack; // m_track
-extern int gGameMode;  // m_mode
+extern int gGameBike;   // m_bike: the player's bike
+extern int gGameTrack;  // m_track
+extern int gGameMode;   // m_mode
+extern int gGameCheats; // m_cheats
 // gGameState declared small (an int), so its address is one la (chunks 27, 28,
 // 29, 34, 37, 38, 69, 71, 72: as the 0x1744-byte struct, their code differs)
 extern int gGameStateSmall asm("gGameState");
@@ -196,6 +197,11 @@ typedef struct TrackList {
 } TrackList;
 
 extern TrackList *gTrackList;
+
+// A value by a track's class (TrackInfo::m_18 - 1), copied whole where it's read (chunks 36c, 69)
+struct TrackClassTable {
+    int m_byClass[3];
+};
 // &gGameState, declared void *: chunks 69-70 memcpy a save over the state through
 // it, which GCC expands inline when the pointer is typed (aligned)
 extern void *gGameStatePtr;

@@ -14,6 +14,12 @@
 #include "langimg/camera.h"
 #include "langimg/archive.h"
 #include "langimg/sdf.h"
+#include "langimg/hud.h"
+#include "langimg/sfx.h"
+#include "langimg/cobjet.h"
+#include "langimg/module.h"
+#include "langimg/timer.h"
+#include "langimg/picture.h"
 
 /* The memory card's pages and their task, after the static initializer that ends the menus' file
  * (chunk_69): the old chunk_70's tail (docs/matching/issue-71-langimg-chunk70.md), then the
@@ -24,18 +30,6 @@
 
 extern "C" {
 
-// The menu's own variables, at the scene's m_varBuf + 8 (the MOTOS page's view)
-struct Sel70 {
-    u8 m_00[8];
-    int m_08;
-    int m_0C;
-    int m_10;
-};
-// And in its copy (m_varSaved + 8)
-struct Sub70 {
-    u8 m_00[8];
-    int m_08;
-};
 // The MOTOS page's data (its ScenePage::m_data)
 struct Num70 {
     u8 m_00[0x28];
@@ -79,9 +73,6 @@ struct Page70 {
     CardText *m_8C;
 };
 
-void __builtin_vec_delete(void *p);
-void *__builtin_vec_new(unsigned int n);
-int printf(const char *fmt, ...);
 extern char D_800C9BFC[];
 extern int D_800C9C04;
 extern int D_800C9C08, D_800C9C0C, D_800C9CEC, D_800C9BF8, D_800C9C18, D_800C8DCC, D_800C92C4;
@@ -610,7 +601,7 @@ void MenuMotosDraw(void) {
 /* The selected entry's four digits shown; returns its index. */
 int MotosUpdate(Scene *m, ScenePage *h) {
     GameSettings *d;
-    Sel70 *q;
+    MenuVars *q;
     Page70 *p;
     int k;
     int j;
@@ -621,7 +612,7 @@ int MotosUpdate(Scene *m, ScenePage *h) {
         return -1;
     }
     d = (GameSettings *)m->m_shared;
-    q = (Sel70 *)(m->m_varBuf + 8);
+    q = (MenuVars *)(m->m_varBuf + 8);
     p = (Page70 *)h->m_data;
     k = d->m_14[d->m_08];
     j = p->m_0C->m_28[k];
@@ -654,7 +645,7 @@ void MenuMotosHandle(Scene *m) {
 // $a2/$a1/$a0.
 void MenuMotosOpen(Scene *m) {
     GameSettings *d = (GameSettings *)m->m_shared;
-    Sel70 *q = (Sel70 *)(m->m_varBuf + 8);
+    MenuVars *q = (MenuVars *)(m->m_varBuf + 8);
     ScenePage *h = m->m_page;
     Page70 *p = (Page70 *)h->m_data;
     int y = d->m_D0[0];
@@ -709,7 +700,7 @@ void MenuMotosOpen(Scene *m) {
 }
 
 void MenuMotosClose(Scene *m, int a) {
-    Sub70 *p = (Sub70 *)((u8 *)m->m_varSaved + 8);
+    MenuVars *p = (MenuVars *)((u8 *)m->m_varSaved + 8);
 
     if (!a) {
         p->m_08 = 1;
@@ -960,11 +951,11 @@ extern "C" {
 // The WORLD pages' data (and the SR pages', the DRAGSTER, TRIAL and TRAFFIC
 // pages'): images drawn in pairs of frames
 struct Spr71 {
-    int m_a[18]; // 0x00
-    int m_c[18]; // 0x48
-    int m_b[18]; // 0x90
-    int m_d[18]; // 0xD8
-    u8 m_120[0xC];
+    BsPicture *m_a[18];   // 0x00
+    BsPicture *m_c[18];   // 0x48
+    PictureMask *m_b[18]; // 0x90: m_a's masks
+    PictureMask *m_d[18]; // 0xD8: m_c's
+    WorkBuf m_120;
     int m_12C, m_130, m_134, m_138;
     int m_13C; // the frame drawn
     int m_140; // the frame to draw
@@ -975,7 +966,6 @@ extern s8 gSndPreviewOn;
 extern s8 gSndPreviewMaster;
 extern short gSndPreviewVolume;
 extern int D_800CBF1C; // after it in this file's .sbss; nothing reads it
-void SfxStop(int id);
 
 void MenuSaveHandle(Scene *m);
 void MenuSaveDraw(Scene *m);
@@ -996,7 +986,6 @@ void ScreenPosKeyUp(int *key, int x, ScenePlayer *p);
 void ScreenPosKeyDown(int *key, int x, ScenePlayer *p);
 void MenuScreenPosClose(Scene *m, int b);
 
-int PictureShow(void *a, int b, int c, int d, int e, int f);
 extern char *gDbFileName;
 extern char gDbFileNameFormat[];
 struct Sig71 {
@@ -1020,30 +1009,12 @@ extern int D_800C9EDC, D_800C9EE0, D_800C9EE4, D_800C9EEC, D_800C9EF0, D_800C9EF
     D_800C9EFC;
 extern int *D_800C9EF0_ asm("D_800C9EF0"); // also read here as a pointer
 extern int D_800C8DC0, D_800D5FC8, D_800D5F6C, D_800CBF20;
-extern void *gHud;
-extern u8 gHudTexts[], gModuleRunner[];
-void *__builtin_new(unsigned int n);
-void SfxInit(void);
-void CobjetAnglesClear(void);
-void *HudListInit(void *p);
-void HudListAlloc(void *c, int n);
-void HudTextPoolAlloc(void *t, int n, short m);
-int ModuleRunnerPost(void *a, int b, int c, int d, ...);
 int GameSetup(void);
 
 void MenuSrDisp(Scene *m);
 void MenuOptionClose(Scene *m, int b);
 int DbLoad(void);
-// A frame counter in the low 30 bits
-struct Clock71 {
-    int m_t : 30;
-};
-extern Clock71 gTimerNow;
 extern int gSndPreviewStopTime;
-extern int gSndWorld[];
-void SfxSetVolume(int a, int b);
-int SfxPlay(int id, int a);
-void SndWorldSetVolume(int *a, int h, int b);
 // A named list's entry (its 32-byte names)
 struct Item32 {
     u8 m_00[32];
@@ -1213,7 +1184,7 @@ void SndPreviewUpdate(void) {
             if (h == -1) {
                 h = gSndPreview = SfxPlay(10, 0x7F);
             }
-            SndWorldSetVolume(gSndWorld, h, 0x7F);
+            SndWorldSetVolume(&gSndWorld, h, 0x7F);
         }
     } else {
         SfxStop(gSndPreview);
@@ -1350,7 +1321,7 @@ void MenuWorldDisp(Scene *m) {
         int i = s->m_140;
 
         if (i != s->m_13C) {
-            PictureShow(s->m_120, s->m_a[i], 0, s->m_12C, s->m_130, s->m_b[i]);
+            PictureShow(&s->m_120, s->m_a[i], 0, s->m_12C, s->m_130, s->m_b[i]);
             s->m_13C = i;
         }
     }
@@ -1371,7 +1342,7 @@ void MenuSrDisp(Scene *m) {
         int i = s->m_140;
 
         if (i != s->m_13C) {
-            PictureShow(s->m_120, s->m_c[i], 0, s->m_12C, s->m_130, s->m_d[i]);
+            PictureShow(&s->m_120, s->m_c[i], 0, s->m_12C, s->m_130, s->m_d[i]);
             s->m_13C = i;
         }
     }
@@ -1407,24 +1378,24 @@ void MenuDragsterOpen(Scene *m) {
     Spr71 *s = (Spr71 *)m->m_page->m_data;
 
     DrawSync(0);
-    PictureShow(s->m_120, s->m_c[17], 1, s->m_12C, s->m_130, s->m_d[17]);
-    PictureShow(s->m_120, s->m_c[16], 1, s->m_134, s->m_138, s->m_d[16]);
+    PictureShow(&s->m_120, s->m_c[17], 1, s->m_12C, s->m_130, s->m_d[17]);
+    PictureShow(&s->m_120, s->m_c[16], 1, s->m_134, s->m_138, s->m_d[16]);
 }
 
 void MenuTrialOpen(Scene *m) {
     Spr71 *s = (Spr71 *)m->m_page->m_data;
 
     DrawSync(0);
-    PictureShow(s->m_120, s->m_c[12], 1, s->m_12C, s->m_130, s->m_d[12]);
-    PictureShow(s->m_120, s->m_c[11], 1, s->m_134, s->m_138, s->m_d[11]);
+    PictureShow(&s->m_120, s->m_c[12], 1, s->m_12C, s->m_130, s->m_d[12]);
+    PictureShow(&s->m_120, s->m_c[11], 1, s->m_134, s->m_138, s->m_d[11]);
 }
 
 void MenuTrafficOpen(Scene *m) {
     Spr71 *s = (Spr71 *)m->m_page->m_data;
 
     DrawSync(0);
-    PictureShow(s->m_120, s->m_c[15], 1, s->m_12C, s->m_130, s->m_d[15]);
-    PictureShow(s->m_120, s->m_c[14], 1, s->m_134, s->m_138, s->m_d[14]);
+    PictureShow(&s->m_120, s->m_c[15], 1, s->m_12C, s->m_130, s->m_d[15]);
+    PictureShow(&s->m_120, s->m_c[14], 1, s->m_134, s->m_138, s->m_d[14]);
 }
 
 /* The game's state set up once: counters, the cards, the tracks' laps. */
@@ -1440,7 +1411,7 @@ int GameSetup(void) {
     D_800C8DC0 = 0;
     gHud = HudListInit(__builtin_new(0xC));
     HudListAlloc(gHud, 0x40);
-    HudTextPoolAlloc(gHudTexts, 0x10, 0x400);
+    HudTextPoolAlloc(&gHudTexts, 0x10, 0x400);
     r = DbLoad();
     GameStateSetFlagPtrs((GameState *)&gGameStateSmall);
     if (r) {
@@ -1455,7 +1426,7 @@ int GameSetup(void) {
         D_800D5F6C = 0;
         D_800D5FC8 = -1;
         D_800CBF20 = t;
-        r = ModuleRunnerPost(gModuleRunner, 2, -1, 2, 0x11, 2, &D_800CBF20, 7) != 0;
+        r = ModuleRunnerPost(gModuleRunner.m_msgs, 2, -1, 2, 0x11, 2, &D_800CBF20, 7) != 0;
     }
     return r;
 }

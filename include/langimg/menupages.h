@@ -6,6 +6,7 @@
 #include "langimg/scene.h"
 #include "langimg/menu.h"
 #include "langimg/gamestate.h"
+#include "langimg/motor.h"
 
 // The menus' own pages (chunks 69-71): the code the menus' scene binds by name
 // (scene.h's SceneBindings: the main menus' table, gMenuBindings, and the in-game
@@ -13,6 +14,70 @@
 // (ScenePage::m_data) on the load, save and start-up load pages.
 
 extern "C" {
+// The main menus' own script variables (the scene's m_varBuf + 8, and m_varSaved + 8 their copy
+// as the page opened)
+struct MenuVars {
+    int m_00; // the track (STAND, set from gGameTrack)
+    int m_04;
+    int m_08; // MOTOS compares it with its page's m_08 (its close sets the copy's to 1)
+    int m_0C; // STAND: the setup bank (by the track's class); MOTOS sets it too
+    int m_10; // STAND: gGameBike plus twice the bank; MOTOS: a count it multiplies by
+    u8 m_14[0x30];
+    int m_44; // the second setup's tyres
+    int m_48; // and suspension
+};
+
+// The STAND (the pits) and BDVITESSE (the gearing's speed graph) pages' data (their
+// ScenePage::m_data)
+struct StandPage {
+    u8 m_00[4];
+    Motor *m_04;
+    MotorSetup m_08; // the player's setup, as the page opened
+    u8 m_13;
+    union {
+        short m_14;
+        int m_14w; // the track, read as a word by StandShowStats
+    };
+    int m_18;
+    u8 m_1C[0x14];
+    CobjetText *m_30;
+    u8 m_34[0x1C];
+    CobjetText *m_50;
+    u8 m_54[8];
+    WidgetStepper *m_5C[8]; // the setup's steppers
+    u8 m_7C[0x14];
+    CobjetText *m_90;
+    CobjetText *m_94;
+    Widget *m_98; // its state set (WidgetWord)
+    void *m_9C;   // the graph's corners' objects
+    void *m_A0;
+    Cobjet *m_A4;
+    u8 m_A8[0x10];
+    int m_B8[0x21]; // the speeds sampled
+    int m_13C;
+    int m_140;
+    u8 m_144[0x1EB4];
+    MotorStats m_1FF8[6]; // per track and units
+    u8 m_2160[0x18];
+    int m_2178;             // the graph's top value
+    int m_217C;             // its bottom value
+    CobjetText *m_2180[11]; // the measures' lines
+    int m_21AC[2];          // the units' names, kph and mph
+    int m_21B4;
+    u8 m_21B8[4];
+    int m_21BC;
+    Widget *m_21C0;
+    Widget *m_21C4;
+    Cobjet *m_21C8;
+    Cobjet *m_21CC;
+    short m_21D0;
+    u8 m_21D2[2];
+    int m_21D4;
+    int m_21D8;
+    int m_21DC;
+    int m_21E0;
+};
+
 // A message of the card pages: its text id
 struct CardText {
     u16 m_text;
