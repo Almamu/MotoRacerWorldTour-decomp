@@ -12,6 +12,7 @@
 #include "langimg/screen.h"
 #include "langimg/rumble.h"
 #include "langimg/gamestate.h"
+#include "langimg/picture.h"
 
 extern "C" {
 // A GCC 2 vtable entry
@@ -21,12 +22,7 @@ struct VtEntry27 {
     int (*m_func)(void *self);
 };
 
-// What the scene's m_shared and m_varBuf point at (scene.h)
-struct Stage27b {
-    u8 m_00[0xFC];
-    int m_FC;
-    int m_100;
-};
+// What the scene's m_varBuf points at (scene.h)
 struct Stage27c {
     u8 m_00[0x1C];
     int m_1C;
@@ -61,16 +57,16 @@ int func_8004B844(CModuleMr3 *o, CModuleGameMenu *m);
 int func_800B5A1C(void);
 int printf(const char *fmt, ...);
 extern char D_800C5BDC[];
-int CModuleMenuAttach(CModuleMenu *o);
-void CModuleMenuDestroy(CModuleMenu *o);
 struct Buf27; // chunk_58's buffer
-// What D_800C9CEC points at: a buffer at 0x120
+// What D_800C9CEC points at (0x144 bytes, given to the track pages WORLD, SRCHAMP, SRSINGLE,
+// DRAGSTER, TRIAL and TRAFFIC): four tables of 18 VRM textures, a picture's work buffer and
+// two VRAM places
 struct Snd27 {
     void *m_00[18];
     void *m_48[18];
     void *m_90[18];
     void *m_D8[18];
-    u8 m_120[0xC];
+    WorkBuf m_120; // 0x2400 bytes
     int m_12C, m_130, m_134, m_138;
     int m_13C;
     int m_140;
@@ -81,15 +77,8 @@ extern int D_800D5FCC[2]; // and D_800D5FD0
 extern char D_800C5BB8[], D_800C5BC8[];
 void MusicStop(int a);
 void SfxUnloadMenu(void);
-void WorkBufFree(void *b);
-void WorkBufDelete(void *b, int f);
 void __builtin_delete(void *p);
 void func_8004BA04(int a);
-int CModuleMenuDisplayOn(CModuleMenu *o);
-int CModuleMenuDisplayOff(CModuleMenu *o);
-int CModuleMenuDraw(CModuleMenu *o);
-void CModuleMenuQuit(CModuleMenu *o);
-void CModuleMenuDetach(CModuleMenu *o);
 void CobjetEnvMapDelete(Obj27b *o, int f) __asm__("_._12CobjetEnvMap");
 void CobjetVFontsDelete_27(Obj27b *o, int f);
 extern int gGameFlagIndex;
@@ -99,7 +88,6 @@ extern int D_800CB2C0;
 int func_8004AC78(int a);
 void func_8004AEDC(void);
 int func_8004B480(void);
-int CModuleMenuFrame(CModuleMenu *o);
 void FrustumSetup(Frustum *e, int a, int b, int c, int d, int e2, int f, int g, int h, int i,
                   int j);
 void BackdropSetView(void *v, int i, Screen *t, int a);
