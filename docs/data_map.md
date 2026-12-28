@@ -301,9 +301,9 @@ changed.
 
 - Nothing of the game's: every byte from 0x800C46F0 to 0x800C9F40 is a
   chunk's `.sdata` (the chunk at its place in link order; the files above
-  marked "one file" aren't merged yet). Only `__new_handler`
-  (0x800C9F40-0x800C9F48, libgcc's, read by lib_00) is still disassembled
-  (`sdata_800C9F40`), as library data.
+  marked "one file" aren't merged yet), and the last word lib_00's
+  (0x800C9F40, libsn `_NEW_HAN`'s `__new_handler`, C in
+  `lib/psyq/src/libsn/new_han.c`).
 - chunk_71/72: their rodata-string tails are files of their own, not split
   (their data is defined as named arrays meanwhile).
 - The PsyQ libraries' data (0x800BCF5C-0x800C46F0) and `.bss` stay
@@ -711,8 +711,8 @@ The file ends at 0x801C0A58; the zeros after it up to its 2 KB sector
   0x73994, `.bss` 0x801C0A60 and 0xF378) and the startup (it clears from
   `D_801C0A58` to `_end`, and sets `$gp` to 0x801C0A54) give psylink's
   groups: `.data` to 0x801C0A54, one word of `.sdata` (libsn `_NEW_HAN`'s
-  `__new_handler`, `__default_new_handler`; it stays at the end of the
-  disassembled `.data`, where `ld` lays out the same bytes), 8 bytes of `.sbss` (SNMAIN's), then `.bss`, whose first
+  `__new_handler`, `__default_new_handler`: lib_00's `.sdata`, which `ld`
+  puts after every `.data` as psylink did), 8 bytes of `.sbss` (SNMAIN's), then `.bss`, whose first
   object is chunk_00's: `ld`'s default script also puts `.sbss` before
   `.bss`, and `.bss` in link order.
 - **The game's `.bss` is one buffer.** Its C++ globals without an

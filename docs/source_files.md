@@ -328,10 +328,9 @@ What's still disassembly is Sony's:
 - Sony's PsyQ libraries (lib_00 to lib_07): their functions
   (`asm/langimg/nonmatchings/lib_*`) and their data, `.data`
   (`data_800BD010` after SNMAIN and libcd EVENT and SYS, `data_800C4340` after libspu's S_N2P,
-  and the 16 bytes at 0x800B8734 in `data.data.s`), `.sdata` (libgcc's
-  `__new_handler`, `sdata_800C9F40`), `.sbss` (`sbss_800CC4C8`, after SNMAIN's) and `.bss` (`bss_800D6150`, `bss_800DE6C0`,
+  and the 16 bytes at 0x800B8734 in `data.data.s`), `.sbss` (`sbss_800CC4C8`, after SNMAIN's) and `.bss` (`bss_800D6150`, `bss_800DE6C0`,
   `bss_800DE720`). `make sdk` links Sony's objects in their place. The modules
-  in C (libpress, libcard, pieces of libcd) and the two parts that aren't Sony's, the
+  in C (libpress, libcard, pieces of libcd, libsn's `_NEW_HAN` with its `__new_handler`, `.sdata`) and the two parts that aren't Sony's, the
   developers' pad layer and the heap (docs/libraries.md, "Modules in C"), are
   C, and SNMAIN is Sony's assembly, written here (`lib/psyq/src/libsn/snmain.s`).
 

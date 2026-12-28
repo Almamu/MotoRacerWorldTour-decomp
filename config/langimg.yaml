@@ -267,7 +267,7 @@ segments:
       - [0xB8408, .sdata, chunk_70b] # 800C9BF8: the card pages' words, the card task's messages
       - [0xB8724, .sdata, chunk_72] # 800C9F14
       - [0xB8748, .sdata, chunk_74] # 800C9F38
-      - [0xB8750, sdata, sdata_800C9F40] # 800C9F40
+      - [0xB8750, .sdata, lib_00] # 800C9F40: libsn _NEW_HAN's __new_handler (lib/psyq/src/libsn)
       # .sbss: each file's uninitialized globals in link order, then the libraries'
       # (docs/data_map.md, ".bss")
       - { start: 0xB8758, type: .sbss, vram: 0x800C9F48, name: chunk_00 }

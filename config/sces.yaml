@@ -36,7 +36,7 @@ options:
   use_legacy_include_asm: False
   migrate_rodata_to_functions: True
 
-  section_order: [".text", ".rodata", ".data", ".sbss", ".bss"]
+  section_order: [".text", ".rodata", ".data", ".sdata", ".sbss", ".bss"]
   ld_align_section_vram_end: False
   ld_align_segment_vram_end: False
   ld_bss_is_noload: True
@@ -123,6 +123,7 @@ segments:
       - [0x8D950, data, data_801C0484] # 801C0484: libspu S_RMP2's on
       - [0x8DC00, .data, lib_08] # 801C0734: libspu S_N2P's, libsnd VM_N2P's (lib/psyq/src)
       - [0x8DE40, data, data_801C0974] # 801C0974
+      - [0x8DF20, .sdata, lib_00] # 801C0A54: libsn _NEW_HAN's __new_handler (lib/psyq/src/libsn)
       # .sbss (SNMAIN's), then .bss: chunk_00's, the libraries' (docs/data_map.md),
       # but the pad layer's (lib_04) and the heap's (lib_10)
       - { start: 0x8DF24, type: .sbss, vram: 0x801C0A58, name: lib_00 } # libsn SNMAIN's

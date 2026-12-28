@@ -224,6 +224,12 @@ PSYQ_CD_WHOLE := $(foreach m,cdrom c_002 c_005 c_007 c_008 c_009 c_010 c_011 cdr
                  $(foreach t,langimg sces,$(foreach m,event iso9660 cdread,build/$(t)/lib/psyq/$(t)/libcd/$(m).o)) \
                  build/langimg/lib/psyq/langimg/libcd/toc.o
 $(PSYQ_CD_WHOLE): MODULE_PAD16 := 1
+# libsn's _OP_NEW, which Sony assembled with ASPSX (one before 2.50: its li an
+# ori; the loads before its jr not moved into the delay slot): Sony's cc1,
+# then maspsx with MODULE_MASPSX's flags and GNU as, not binutils 2.8's as.
+build/langimg/lib/psyq/src/libsn/op_new.o: MODULE_MASPSX := --aspsx-version=2.34 --expand-div
+# libsn's _NEW_HAN with -G8, its __new_handler small data as Sony's.
+build/langimg/lib/psyq/src/libsn/new_han.o build/sces/lib/psyq/src/libsn/new_han.o: MODULE_CFLAGS := -G8
 build/sces/lib/psyq/sces/libcd/cdread2.o build/sces/lib/psyq/sces/libcd/c_011.o build/langimg/lib/psyq/langimg/libcd/toc.o \
   $(foreach t,langimg sces,build/$(t)/lib/psyq/$(t)/libcd/event.o): MODULE_CC1 := $(PSYQ_CC1_PRE)
 # libpad's PADCMD, PADMAIN, PADIF and PADPORTD with the pre970318 cc1 too:
@@ -394,7 +400,7 @@ $(foreach t,$(TARGETS),$(eval $(call target_vars,$(t))))
 # lib_04, the heap's in lib_10): the pieces before each linked before its
 # chunk, the rest after.
 # SNMAIN's bounds (langimg_LDSYMS): the small data from libsn _NEW_HAN's
-# __new_handler (.sdata to psylink, the end of .data here), the .bss ld's.
+# __new_handler (.sdata, right after .data), the .bss ld's.
 sces_LDSYMS := --defsym=__psyq_text_start=_ftext --defsym=__psyq_text_len=__CTOR_LIST__-_ftext \
 	--defsym=__psyq_data_start=_fdata --defsym=__psyq_sdata_start=__new_handler --defsym=__psyq_data_len=__new_handler-_fdata \
 	--defsym=__psyq_sbss_start=__bss_start '--defsym=__psyq_bss_start=ADDR(.bss)' '--defsym=__psyq_bss_len=SIZEOF(.bss)' \
@@ -534,7 +540,6 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/vlc.o \
 	$(BUILD)/langimg/src/langimg/helpers.o \
 	$(BUILD)/langimg/asm/langimg/data/bss_800D6150.bss.o \
-	$(BUILD)/langimg/asm/langimg/data/sdata_800C9F40.sdata.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_00.o \
 	$(BUILD)/langimg/asm/langimg/data/data_800BD010.data.o \
 	$(BUILD)/langimg/asm/langimg/data/sbss_800CC4C8.sbss.o \
@@ -659,9 +664,10 @@ $(BUILD)/langimg.bin: $(BUILD)/langimg.elf tools/exe_header.py
 	$(PYTHON) tools/exe_header.py dat $< $(@:.bin=.img) $@ --word $(langimg_WORD)
 
 # SCES_030.37: the PS-X EXE header, written from the ELF (it isn't linked),
-# then the image: what ld loads (.text, .rodata, .data), in whole 2 KB sectors.
+# then the image: what ld loads (.text, .rodata, .data and libsn's small data,
+# .sdata), in whole 2 KB sectors.
 $(BUILD)/sces.bin: $(BUILD)/sces.elf tools/exe_header.py
-	$(OBJCOPY) -O binary -j .text -j .rodata -j .data $< $(@:.bin=.img)
+	$(OBJCOPY) -O binary -j .text -j .rodata -j .data -j .sdata $< $(@:.bin=.img)
 	$(PYTHON) tools/exe_header.py psx-exe $< $(@:.bin=.img) $@ --stack $(sces_STACK) --marker '$(sces_MARKER)'
 
 # __GNUC_MINOR__ of a target's compiler (95, 91).
@@ -713,7 +719,7 @@ $(foreach t,$(TARGETS),$(eval $(call target_rules,$(t))))
 define module_rules
 $(filter $(BUILD)/$(1)/%,$(LIB_MODULES_C)): $(BUILD)/$(1)/%.o: %.c $(PSYQ_CC1) $(FLAGS_STAMP)
 	@mkdir -p $$(dir $$@)
-	$$(if $$(MODULE_GCC),$$(call gcc_dir,$$(MODULE_GCC))/cpp $(CPPFLAGS) $$(call gcc_minor,$$(MODULE_GCC)) -MD $$(@:.o=.d) $$< | $$(call gcc_dir,$$(MODULE_GCC))/cc1 $(CC1FLAGS) $$(MODULE_CFLAGS) | $(MASPSX) $(MASPSXFLAGS) -G0 | $(AS) $(ASFLAGS) -o $$@,$(PSYQ_CPP) $(CPPFLAGS) -D__GNUC_MINOR__=7 -MD $$(@:.o=.d) $$< | $$(or $$(MODULE_CC1),$(PSYQ_CC1)) -quiet $(PSYQ_CFLAGS) $$(MODULE_CFLAGS) | $$(PSYQ_COMM4) $$(if $$(MODULE_PAD16),| cat lib/psyq/pad16_head.s - lib/psyq/pad16_tail.s) $$(if $$(MODULE_PAD_BSS),| cat - lib/psyq/pad_bss.s) | $(PSYQ_AS) -EL -G 0 $$(if $$(MODULE_PAD16),-W --defsym pad16_text_skew=$$(or $$(MODULE_PAD16_SKEW),0)) $$(if $$(MODULE_PAD_BSS),--defsym pad_bss=$$(MODULE_PAD_BSS)) -I include -o $$@)
+	$$(if $$(MODULE_GCC),$$(call gcc_dir,$$(MODULE_GCC))/cpp $(CPPFLAGS) $$(call gcc_minor,$$(MODULE_GCC)) -MD $$(@:.o=.d) $$< | $$(call gcc_dir,$$(MODULE_GCC))/cc1 $(CC1FLAGS) $$(MODULE_CFLAGS) | $(MASPSX) $(MASPSXFLAGS) -G0 | $(AS) $(ASFLAGS) -o $$@,$(PSYQ_CPP) $(CPPFLAGS) -D__GNUC_MINOR__=7 -MD $$(@:.o=.d) $$< | $$(or $$(MODULE_CC1),$(PSYQ_CC1)) -quiet $(PSYQ_CFLAGS) $$(MODULE_CFLAGS) $$(if $$(MODULE_MASPSX),| $(MASPSX) $$(MODULE_MASPSX) -G0 | $(AS) $(ASFLAGS) -o $$@,| $$(PSYQ_COMM4) $$(if $$(MODULE_PAD16),| cat lib/psyq/pad16_head.s - lib/psyq/pad16_tail.s) $$(if $$(MODULE_PAD_BSS),| cat - lib/psyq/pad_bss.s) | $(PSYQ_AS) -EL -G 0 $$(if $$(MODULE_PAD16),-W --defsym pad16_text_skew=$$(or $$(MODULE_PAD16_SKEW),0)) $$(if $$(MODULE_PAD_BSS),--defsym pad_bss=$$(MODULE_PAD_BSS)) -I include -o $$@))
 	$(OBJCOPY) -R .mdebug --set-section-alignment .rdata=4 $$@
 	$(ALIGN4) $$@
 	@sed -i 's|^[^:]*:|$$@:|' $$(@:.o=.d)
