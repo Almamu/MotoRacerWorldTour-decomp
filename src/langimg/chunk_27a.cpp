@@ -36,7 +36,6 @@ extern int gGameTrackSetups; // the setups by track (11 by 16), declared small
 extern int gGameRecords;     // declared small
 Cob27 *
 CobjetInterfaceInit27(void *p) asm("__15CobjetInterface"); // cobjet.h's, on this chunk's type
-void *__builtin_vec_new(unsigned int n);
 }
 
 extern "C" {
@@ -45,8 +44,6 @@ extern int D_800C71BC;
 void HudSpriteInit(Mr3Part *p);
 void *ReplayInputInit(void *p);
 void func_8005F358(void *p);
-void *memset(void *p, int c, unsigned int n);
-void *__builtin_vec_new(unsigned int n);
 }
 
 /* The constructor: chunk_23's, the vtable, its members', then its fields. */
@@ -481,7 +478,6 @@ extern char D_800C5E3C[];
 extern char D_800D4798;
 extern int gCobjetAnims_28 asm("gCobjetAnims");
 extern int D_800CB2C0; // small
-extern int D_800C4938;
 extern int gModels_28 asm("gModels");
 extern int D_800CBE90;
 extern int D_800CBE94;
@@ -500,8 +496,6 @@ extern int D_800D48B0[];
 extern int D_800D48B0_la __asm__("D_800D48B0"); // declared small: its address one la
 
 extern "C" {
-int sprintf(char *buf, const char *fmt, ...);
-int VSync(int mode);
 void CModuleKeepDetach_28(Game28 *g) asm("CModuleKeepDetach");
 void func_80050CA4(void *p);
 int func_8004AFBC(void);

@@ -14,6 +14,7 @@
 #include "langimg/gamestate.h"
 #include "langimg/traffic.h"
 #include "langimg/scenesound.h"
+#include "langimg/sfx.h"
 
 /* The game's code built with GCC 2.91.66: more of the race
  * (docs/matching/issue-36-langimg-chunk35.md). */
@@ -21,7 +22,6 @@
 extern "C" {
 extern int gReplayPathPlayed, gReplayPathRecorded; // tables, each addressed as one la
 void func_8005108C(RaceEntry *b, int a);
-void SfxSetListener(int i, Vector3 *pos, Vector3 *a, Vector3 *b, Vector3 *c);
 void func_80057D14(CModuleMr3 *o, int all);
 void ReplayPathRewind(void *a);
 void ReplayPathClear(void *a);
@@ -31,12 +31,10 @@ void RaceGapSetTime(void *h, int who, u32 dt, int place);
 void func_80057814(CModuleMr3 *o, int k, RaceEntry *b, int g, int f);
 void func_8004FFE4(Race *r, int a);
 void ReplayInputAddEvent(void *c, int a, int b);
-void GameMenuShowCaption(CModuleGameMenu *o, char *name, int x, int y, int e, int force, int g);
 void func_800591D4(CModuleMr3 *o);
 int func_80058FCC(CModuleMr3 *o);
 void func_80058070(CModuleMr3 *o);
 void func_800574EC(CModuleMr3 *o, int k, RaceEntry *b);
-extern int gGameCheats;
 void func_80054744(CModuleMr3 *o, void *s, int t, int i, int a, int c, int d);
 void func_800681A4(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h, Track *c);
 

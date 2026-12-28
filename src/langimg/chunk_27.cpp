@@ -14,6 +14,8 @@
 #include "langimg/loading.h"
 #include "langimg/strutil.h"
 #include "input.h"
+#include "langimg/sfx.h"
+#include "langimg/music.h"
 
 // memcard.h's gCardSlots as a plain pointer: chunk_27 allocates and frees
 // it, and its code differs with the header's array
@@ -103,14 +105,9 @@ void CModuleMenuShowRaceResult(CModuleMenu *o);
 Cob27 *CobjetCtor27(void *o) asm("__6Cobjet");
 Cob27 *
 CobjetInterfaceInit27(void *p) asm("__15CobjetInterface"); // cobjet.h's, on this chunk's type
-int sprintf(char *b, const char *fmt, ...);
-void SfxLoadMenu(void);
-void VrmTableFill(void);
 void WorkBufInit(void *b);
 void WorkBufAlloc(void *b, int n);
 void func_80099F88(void *p);
-void MusicPlay(int a, int b);
-void *__builtin_vec_new(unsigned int n);
 int CModuleMenuStart(CModuleMenu *o, int *a);
 }
 
@@ -141,7 +138,6 @@ int D_800C57F8_def[3] __asm__("D_800C57F8") = {60000, 60000, 60000};
 extern "C" {
 extern u8 D_800C5CD8[];
 void CModuleMenuSetupScene(CModuleMenu *o);
-void *__builtin_new(unsigned int n);
 extern s8 D_800C9D3D;
 extern int D_800D5FD0, D_800D48A8, D_800D5F3C, D_800D5EF8, D_800D5F0C, gGameRaceFlags;
 }
@@ -298,7 +294,6 @@ struct Word26 {
 };
 extern Word26 D_800D5F0C_s asm("D_800D5F0C");
 extern int D_800D5F08, D_800D5F10, D_800D5F1C, D_800D5F20, gGameCurChamp;
-void MusicPlay(int a, int b);
 // scene.h's SceneOpenPage declared int: $v1 for the 1 after it
 int SceneOpenPageI(Scene *s, char *name, int a) asm("SceneOpenPage");
 }

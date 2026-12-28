@@ -7,6 +7,9 @@
 #include "langimg/racepanel.h"
 #include "langimg/race.h"
 #include "langimg/mr3.h"
+#include "langimg/sfx.h"
+#include "langimg/music.h"
+#include "langimg/track.h"
 
 /* The game's code built with GCC 2.91.66: more of the race
  * (docs/matching/issue-35-langimg-chunk34.md). */
@@ -48,11 +51,9 @@ void func_8005108C(RaceEntry *b, int a);
 extern int D_800D5FC0; // a count per racer
 extern char D_800C685C[];
 extern char D_800C686C[];
-int SfxPlay(int id, int a);
 // mr3.h's Mr3ShowFinish, called with the entry's index too: the calls set $a2
 int Mr3ShowFinish34(CModuleMr3 *o, RaceEntry *b, int k) __asm__("Mr3ShowFinish");
 extern int D_800D5F30;
-void *TrackSectionAt(TrackSections *t, int i);
 void ReplayInputAddEvent(void *c, int a, int b);
 void func_80057814(CModuleMr3 *o, int k, RaceEntry *b, int g, int f);
 void func_80056F64(CModuleMr3 *o, int k, RaceEntry *b);
@@ -67,7 +68,6 @@ Text34 *HudLayoutGet(void *n, int i, int force);
 void func_80054744(CModuleMr3 *o, void *s, int t, int i, int a, int c, int d);
 void func_8004FFE4(Race *r, int a);
 void func_800574EC(CModuleMr3 *o, int k, RaceEntry *b);
-void GameMenuShowCaption(CModuleGameMenu *o, char *name, int x, int y, int e, int force, int g);
 void func_80055650(CModuleMr3 *o, RaceEntry *b, int k);
 
 void func_800554E0(CModuleMr3 *o);
@@ -87,9 +87,7 @@ extern int *gGameFlagPtrs[];
 extern char D_800C6818[], D_800C6828[], D_800C6838[], D_800C6848[], D_800C6850[];
 void func_80050F5C(Race *r);
 int func_8005102C(Race *r, int a);
-void MusicPlay(int a, int b);
 void func_8004C4E4(CModuleMr3 *o, int a, int b);
-void GameMenuShowResults(CModuleGameMenu *n, Race *r);
 }
 
 // The file's strings, named: chunk_36c reads three of them ("FinalPosition",

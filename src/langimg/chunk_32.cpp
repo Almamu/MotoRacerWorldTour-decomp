@@ -19,6 +19,10 @@
 #include "langimg/bike.h"
 #include "langimg/cockpit.h"
 #include "langimg/seq.h"
+#include "langimg/sfx.h"
+#include "langimg/music.h"
+#include "langimg/skidmark.h"
+#include "langimg/bikesound.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-33-langimg-chunk32.md). */
@@ -78,7 +82,6 @@ extern int D_800D5F30;
 extern int D_800D5FD8;
 
 extern void *gTrickMsg;
-extern void *gSkidMarks;
 extern int gParticles[];
 void RaceGapPlace(int t, int i, int k, void *w, int flags);
 void TrickMsgPlace(void *h, int i, int k, void *w, int flags, int c);
@@ -87,7 +90,6 @@ void BikeDraw(CModuleMr3 *o, int i, RaceEntry *b, void *m, void *prev, int l, in
 void func_800544A8(CModuleMr3 *o);
 void func_8004F828(int a, int b);
 void ParticlesDraw(int *p);
-void SkidMarksDraw(void *p);
 void func_80053F54(CModuleMr3 *o, int i);
 void func_80053D4C(CModuleMr3 *o);
 void MapMarkersReset(void);
@@ -104,8 +106,6 @@ void func_800536F4(CModuleMr3 *o, int i, Spr32 *s);
 void func_80053738(CModuleMr3 *o, int i);
 void func_800537FC(CModuleMr3 *o, int i, RaceEntry *b);
 int HudListHasId(void *c, int id);
-void SfxPlay(int a, int b);
-void SfxStopRace(void);
 int HudLayoutFind(int a, int b, int c, int d);
 void RaceGapDraw(int a, int i);
 Part32 *HudLayoutGet(Spr32 *s, int b, int c);
@@ -114,7 +114,6 @@ int HudContextSet(Race *r, RaceEntry *b, int k, Screen *s, int i, int f);
 void HudContextClear(void);
 void ProgressGaugeDraw(CModuleMr3 *o, Display *s);
 void StartLightsDraw(int *a);
-void MusicPlay(int a, int b);
 
 Spr32 *Mr3HudLayout(CModuleMr3 *o, int i);
 }

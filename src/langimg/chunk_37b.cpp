@@ -20,6 +20,9 @@
 #include "langimg/replay.h"
 #include "langimg/loading.h"
 #include "langimg/sfx.h"
+#include "langimg/picture.h"
+#include "langimg/skidmark.h"
+#include "langimg/scenesound.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses: the race module's start-up,
  * chunk_37's tail and chunk_38's head (docs/source_files.md; docs/matching/issue-38-langimg-chunk37.md,
@@ -74,7 +77,6 @@ extern int D_800CB400;                     // a table of ints, declared small
 extern int gRaceFont0[];                   // the fonts
 extern int gRaceFont0_s asm("gRaceFont0"); // the same, small to cc1: one la
 extern int D_800D49A4;
-extern int gTexts;
 extern int D_800C9EFC;
 extern int D_800D5F70; // four ints, declared small
 
@@ -96,12 +98,10 @@ struct Pool37 {
     int m_04, m_08;
 };
 extern Pool37 *D_800C5F28;
-extern void *gSkidMarks;
 extern int *D_800CB2F4, *D_800CB2F8;
 extern int D_800C6518[], D_800C6534[], D_800C6550[], D_800C656C[], D_800C6588[], D_800C65A4[],
     D_800C65C0[], D_800C65DC[], D_800C65F8[], D_800C6630[], D_800C6668[], D_800C6684[],
     D_800C66A0[], D_800C66BC[];
-int SkidMarksAlloc(void *p, void *mem, u32 size);
 int Mr3SetupRace(CModuleMr3 *o, Cfg37 *c);
 }
 
@@ -213,7 +213,6 @@ void func_80050A4C(Race *r);
 void SfxBikeSetup(int i, struct RaceEntry *b);
 void func_800542A4(CModuleMr3 *o);
 void func_800550C0(CModuleMr3 *o);
-void SceneSoundResolve(void);
 int Mr3Start(CModuleMr3 *o, Arg38 *c);
 extern int D_800CB3C8;
 extern int D_800CB3D0;
