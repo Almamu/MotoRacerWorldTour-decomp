@@ -198,7 +198,6 @@ int *D_800C9290_def[8] __asm__("D_800C9290") = {D_800C8DD0, D_800C8E68, D_800C8F
 void MenuActionVib(Scene *m, int a, Widget *k);
 void MenuConfigurationHandle(Scene *m);
 void GameSetup(void);
-void func_800A1B4C(void);
 void ModuleRunnerFrame(int *a, int i);
 extern int gModuleRunner;
 

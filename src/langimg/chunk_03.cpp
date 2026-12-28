@@ -2398,8 +2398,6 @@ extern "C" {
 extern u16 gWorldView1Load;
 extern u16 gWorldView0Load;
 extern s8 D_800C9D74;
-extern short gTanTable[]; // tangents by angle
-int MulDiv64(int a, int b, int c);
 }
 
 static inline void VecSet05(Vector3 *v, int x, int y, int z) {

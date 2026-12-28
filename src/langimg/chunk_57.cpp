@@ -39,16 +39,11 @@ struct Msg57 {
 // The context as six words (declared with one, so reached through $gp)
 extern int gHudContext[1];
 extern Msg57 D_800C73F8[];
-extern char D_800D4798;
 extern u8 *gRaceFont1;
 // As an array element (TrickMsgPlace): its load then stays before the
 // stores into the HUD, as the original's (a scalar's moves past them).
 extern u8 *gRaceFont1a[1] asm("gRaceFont1");
 extern int gRaceFont0; // the font
-
-extern "C" {
-int MotoShouldShiftUp(CobjetMotoHumain *b);
-}
 
 // ui.h's ADD_PRIM: links packet p in at ordering table entry ot (lwl/swl on the links' 3 bytes)
 #define ADD_PRIM57(ot, p) \
@@ -583,7 +578,6 @@ extern int gHudContextPlayer;
 extern int D_800C8A04;
 extern int gRaceFont0_far[] __asm__("gRaceFont0_far");
 SECOND_NAME("gRaceFont0_far", "gRaceFont0");
-extern "C" void HudLayoutDraw(HudLayout *l, int first, int last, int stored);
 
 /* Labels first to last of the list drawn: placed by their parents and
  * alignment (unless stored), their frame and colour (timed, then not) set.
@@ -1564,9 +1558,6 @@ extern "C" void StartLightsUpdate(StartLights *c, int now) {
 // The players' colours. Two of them: declared with its size, an 8-byte object, the box's index
 // load goes before the table's address (group D52, its last two instructions)
 extern u32 D_800C8BC4[2];
-extern "C" {
-void StartLightsDraw(StartLights *o);
-}
 
 // A draw area packet for a rectangle, in the buffer being drawn
 #define SET_AREA58(p, x, y, w, h) \
