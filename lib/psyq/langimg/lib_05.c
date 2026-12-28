@@ -6,43 +6,11 @@ INCLUDE_ASM("asm/langimg/nonmatchings/lib_05", _padClrIntSio0);
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_05", _padWaitRXready);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_05", func_800B13AC);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_05", _padSendAtLoadInfo);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_05", _padRecvAtLoadInfo);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_05", _padGetActSize);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_05", _padLoadActInfo);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_05", func_800B1694);
+#include "libpad/padcmd.c"
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_05", func_800B173C);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_05", _padSetActAlign);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_05", func_800B1A18);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_05", func_800B1A34);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_05", _padSetMainMode);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_05", func_800B1B94);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_05", func_800B1BE8);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_05", _padCmdParaMode);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_05", func_800B1C68);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_05", func_800B1C7C);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_05", func_800B1C9C);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_05", func_800B1CBC);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_05", func_800B1CDC);
+#include "libpad/padcmd_e.c"
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_05", func_800B1CFC);
 
