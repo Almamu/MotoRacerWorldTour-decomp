@@ -3,27 +3,12 @@
 #include "langimg/font.h"
 #include "langimg/frame.h"
 #include "langimg/loading.h"
+#include "langimg/vrm.h"
 
-extern "C" void *memset(void *p, int c, size_t n);
-
-// An icon's image: its corners in its page, and the page
-struct Img55 {
-    u8 m_00, m_01;
-    u16 m_02;
-    u8 m_04, m_05;
-    u16 m_06;
-    u8 m_08, m_09;
-};
 // A word stored anywhere
 struct UInt55 {
     u32 v;
 } __attribute__((packed));
-// An icon: its left and right
-struct Icon55 {
-    u8 m_00;
-    u8 m_01[3];
-    u8 m_04;
-};
 
 // ui.h's ADD_PRIM: links packet p in at ordering table entry ot (lwl/swl on the links' 3 bytes).
 // A plain block, not a do { } while (0): GCC weighs a do's references as a loop's, which put
@@ -553,20 +538,20 @@ void FontDraw(Font *f, char *text, int x, int y, short *r) {
             s += 3;
         } else if (c == 2) {
             do {
-                Img55 *m = (Img55 *)gVrmTable[*s++];
+                VrmTexture *m = (VrmTexture *)gVrmTable[*s++]; // an icon
 
                 p[0] = 0x04000000;
                 if (m) {
                     int w, mh;
-                    int r0 = m->m_04;
-                    int l0 = m->m_00;
-                    int b0 = m->m_09;
-                    int t0 = m->m_01;
+                    int r0 = m->m_u1;
+                    int l0 = m->m_u0;
+                    int b0 = m->m_v2;
+                    int t0 = m->m_v0;
                     u32 t_;
                     u32 u_;
 
                     p[1] = 0x64808080;
-                    p[3] = *(u16 *)m | m->m_02 << 16;
+                    p[3] = *(u16 *)m | m->m_clut << 16;
                     w = r0 - l0 + 1;
                     mh = b0 - t0 + 1;
                     p[4] = (w & 0xFFFF) | mh << 16;
@@ -576,7 +561,7 @@ void FontDraw(Font *f, char *text, int x, int y, short *r) {
                     x += w + 1;
                     t_ = 0xE1000200;
                     do {
-                        u_ = m->m_06;
+                        u_ = m->m_tpage;
                     } while (0);
                     do {
                         p[0] = 0x01000000;
@@ -663,10 +648,10 @@ loop:
     } else if (c == 1) {
         s += 3;
     } else if (c == 2) {
-        Icon55 *i = (Icon55 *)gVrmTable[*s++];
+        VrmTexture *i = (VrmTexture *)gVrmTable[*s++]; // an icon
 
         w++;
-        w += i->m_04 - i->m_00;
+        w += i->m_u1 - i->m_u0;
     }
 next:
     if ((c = *s++) != 0) {

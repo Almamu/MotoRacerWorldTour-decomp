@@ -309,7 +309,6 @@ struct Static59 {
 extern "C" {
 Static59 *func_8008784C(Static59 *s);
 void func_8008788C(Static59 *s, int f);
-void *memset(void *p, int c, unsigned int n);
 }
 
 extern "C" {
@@ -1151,8 +1150,6 @@ extern "C" {
 
 extern int D_800C8C74;
 void __builtin_delete(void *p);
-
-void *memset(void *p, int c, size_t n);
 
 extern short gTanTable[];
 long ratan2(long y, long x);
