@@ -64,4 +64,4 @@ INCLUDE_ASM("asm/sces/nonmatchings/lib_03", func_8013E754);
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_03", InitGeom);
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_03", SetGeomScreen);
+#include "../src/libgte/reg13.s"

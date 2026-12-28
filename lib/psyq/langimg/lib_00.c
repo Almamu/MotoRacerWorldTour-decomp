@@ -4,15 +4,15 @@ INCLUDE_ASM("asm/langimg/nonmatchings/lib_00", __SN_ENTRY_POINT);
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_00", __main);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_00", __builtin_delete);
+#include "../src/libsn/op_dele.c"
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_00", __builtin_new);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_00", func_800A7214);
+#include "../src/libsn/new_han.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_00", __builtin_vec_delete);
+#include "../src/libsn/op_vdel.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_00", __builtin_vec_new);
+#include "../src/libsn/op_vnew.c"
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_00", CdGetToc);
 

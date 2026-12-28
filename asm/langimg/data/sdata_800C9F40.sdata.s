@@ -7,6 +7,6 @@
 nonmatching __new_handler
 
 dlabel __new_handler
-    /* B8750 800C9F40 14720A80 */ .word func_800A7214
+    /* B8750 800C9F40 14720A80 */ .word __default_new_handler
     /* B8754 800C9F44 00000000 */ .word 0x00000000
 enddlabel __new_handler

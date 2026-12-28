@@ -4,9 +4,9 @@ INCLUDE_ASM("asm/sces/nonmatchings/lib_00", __SN_ENTRY_POINT);
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_00", __main);
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_00", __builtin_delete);
+#include "../src/libsn/op_dele.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_00", func_80136C88);
+#include "../src/libsn/new_han.c"
 
 #include "libcd/cdrom.c"
 

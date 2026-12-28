@@ -129,6 +129,7 @@ gInputCentre = 0x801CE758;
 __main = 0x80136BF4; // type:func (libsn, runs the constructor list, called from main)
 __CTOR_LIST__ = 0x8014C224; // src/sces/ctors.s
 __DTOR_LIST__ = 0x8014C228;
+__default_new_handler = 0x80136C88; // type:func
 PutDrawEnv = 0x8013C74C; // type:func (func_801343A0 calls it after PutDispEnv with a DRAWENV)
 // libcd's SYS.OBJ has CdMix, CdGetSector, CdGetSector2, CdDataCallback in a
 // row, as in the game; the signatures put CdGetSector one function late here
