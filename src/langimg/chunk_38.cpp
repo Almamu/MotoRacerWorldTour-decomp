@@ -30,7 +30,7 @@
  * (docs/matching/issue-39-langimg-chunk38.md). */
 
 extern "C" {
-// A bike's controls (what func_8005F380 clears)
+// A bike's controls (what BikeControlsClear clears)
 struct Ctl38 {
     short m_00;
     short m_02;
@@ -137,19 +137,19 @@ void MotoSetMotor(CobjetMotoHumain *s);
 void MotoSetFrameTime(CobjetMotoHumain *s, short t);
 int ReplayInputSetControls(void *m, int a, Ctl38 *c);
 void ReplayInputSetParity(void *m, CobjetMotoHumain *s);
-int func_8006C064(void *m, short t);
+int ReplayInputSetFrameTime(void *m, short t);
 int ReplayInputRecord(void *m);
 int ReplayInputPlay(void *m, Ctl38 *c, short *v);
 void *ReplayInputEvent(void *m);
 int ReplayInputCheckParity(void *m, CobjetMotoHumain *s);
 void func_8005108C(RaceEntry *b, int a);
 struct Ent39;
-void func_8005F464(Ent39 *e);
+void BikeControlsNewFrame(Ent39 *e);
 void RaceEntryControls(CModuleMr3 *o, int *f, RaceEntry *b);
 int Mr3RecordControls(CModuleMr3 *o, int f, Ctl38 *c);
 int Mr3ReplayRestore(CModuleMr3 *o, Cfg38 *c);
-Ctl38 *func_8005F358(Ctl38 *c);
-void func_8005F380(Ctl38 *c);
+Ctl38 *BikeControlsInit(Ctl38 *c);
+void BikeControlsClear(Ctl38 *c);
 
 // A bike's settings (0x3C bytes) and a rider's (0x54), by index
 struct Set38 {
@@ -175,7 +175,7 @@ struct Opts38 {
 extern Pick38 *D_800C6FB8; // the picks by index (indexed by bytes)
 extern Set38 D_800C71C4, D_800C725C;
 extern Rider38 D_800C7200, D_800C7298;
-void func_8005F0D4(void);
+void RaceApplyOptions(void);
 void VecFromAngle(void *e, Vector3 *out, int shift);
 int MotoHitWall(CobjetMotoHumain *m, int front, int back, Vector3 n0, Vector3 n1, Vector3 p0,
                 Vector3 p1, int k);
@@ -211,7 +211,7 @@ void Mr3ResetBike(CModuleMr3 *o, int k) {
     }
     s = BIKE38(b);
     if (b->m_28) {
-        func_8005F380((Ctl38 *)b->m_28);
+        BikeControlsClear((Ctl38 *)b->m_28);
     }
     s->m_54 = b;
     Mr3SetupBike(o, s, (int)((u32)b->m_flags << 26) >> 27, b->m_08);
@@ -223,7 +223,7 @@ int Mr3SetupBike(CModuleMr3 *o, CobjetMotoHumain *s, int kind, int k) {
 
     if (kind == 2) {
         r = 1;
-        func_800643E4((MotoAi *)s);
+        MotoAiUpdateMatrix((MotoAi *)s);
     } else if (kind == 1) {
         // The slot through a copy: with k itself cleared the mode took $a0, not $v1
         int slot = k;
@@ -262,7 +262,7 @@ int Mr3PlaceBike(CModuleMr3 *o, int k) {
 
         if (kind == 2) {
             ok = 1;
-            func_800643E4((MotoAi *)s);
+            MotoAiUpdateMatrix((MotoAi *)s);
         } else if (kind == 1) {
             ok = 1;
             MotoPlace(s);
@@ -386,7 +386,7 @@ int Mr3ReplayRecord(CModuleMr3 *o) {
 
             if (t) {
                 ReplayInputSetParity(o->m_308, BIKE38(b));
-                func_8006C064(o->m_308, t);
+                ReplayInputSetFrameTime(o->m_308, t);
                 r = ReplayInputRecord(o->m_308);
             }
             break;
@@ -594,12 +594,12 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
             VecShr(&back, 5);
             hit = RaceEntryHitWalls(o, b);
             if (m->m_61 && hit) {
-                func_800634BC(m, (CollSurface *)gRace->m_C6C);
+                MotoBasePlaceColl(m, (CollSurface *)gRace->m_C6C);
             }
             i = CollPosMove(m->m_frontColl, &front);
             if (i != -1) {
                 if (m->m_61 && i >= 0) {
-                    func_800634BC(m, (CollSurface *)gRace->m_C6C);
+                    MotoBasePlaceColl(m, (CollSurface *)gRace->m_C6C);
                     VecCopyL38(&front, &m->m_frontWheel);
                     VecShr(&front, 5);
                     CollPosMove(m->m_frontColl, &front);
@@ -625,7 +625,7 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
             i = CollPosMove(m->m_rearColl, &back);
             if (i != -1) {
                 if (m->m_61 && i >= 0) {
-                    func_800634BC(m, (CollSurface *)gRace->m_C6C);
+                    MotoBasePlaceColl(m, (CollSurface *)gRace->m_C6C);
                     VecCopyL38(&front, &m->m_frontWheel);
                     VecShr(&front, 5);
                     VecCopyL38(&back, &m->m_rearWheel);
@@ -654,7 +654,7 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
             at = m->m_pos;
             i = CollPosMove(m->m_bodyColl, &at);
             if (m->m_61 && i >= 0) {
-                func_800634BC(m, (CollSurface *)gRace->m_C6C);
+                MotoBasePlaceColl(m, (CollSurface *)gRace->m_C6C);
                 VecCopyL38(&front, &m->m_frontWheel);
                 VecShr(&front, 5);
                 VecCopyL38(&back, &m->m_rearWheel);
@@ -693,7 +693,7 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
             }
         }
     }
-    func_800642D0(BIKE38(b));
+    MotoBaseKeepGround(BIKE38(b));
     return 1;
 }
 
@@ -752,7 +752,7 @@ out:
 }
 
 // rumble.h's gRumbleEnabled[0] and [1] as two words: written through the array, the
-// stores' addresses are built apart and func_8005F0D4's registers change
+// stores' addresses are built apart and RaceApplyOptions's registers change
 extern "C" int gRumbleEnabled0 asm("gRumbleEnabled");
 extern "C" int gRumbleEnabled1 asm("D_800D11BC");
 
@@ -761,7 +761,7 @@ static inline Pick38 *Pick38At(int i) {
     return *(Pick38 **)((u8 *)&D_800C6FB8 + (i << 2));
 }
 
-void func_8005F0D4(void) {
+void RaceApplyOptions(void) {
     gRumbleEnabled0 = ((Opts38 *)gGameStatePtr)->m_128;
     if (((Opts38 *)gGameStatePtr)->m_118 != -1) {
         Set38 *d = &D_800C71C4;
@@ -797,12 +797,12 @@ void func_8005F0D4(void) {
     }
 }
 
-Ctl38 *func_8005F358(Ctl38 *c) {
-    func_8005F380(c);
+Ctl38 *BikeControlsInit(Ctl38 *c) {
+    BikeControlsClear(c);
     return c;
 }
 
-void func_8005F380(Ctl38 *c) {
+void BikeControlsClear(Ctl38 *c) {
     int i;
 
     c->m_0B = 1;
@@ -834,318 +834,318 @@ void func_8005F380(Ctl38 *c) {
     }
     c->m_198 = 0;
     c->m_1A4 = 0;
-    func_8005F464((Ent39 *)c);
+    BikeControlsNewFrame((Ent39 *)c);
 }
 
 /* This file's .data (0x800C6AE0): the colours, the picks' tables of the old chunk_39's functions and
  * the picks by index (read through the declarations above) */
 static int sColours[4] = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
 extern "C" {
-void func_800608A8();
-void func_8005FEB0();
-void func_8005FF34();
-void func_8005FB98();
-void func_8005FC40();
-void func_80060298();
-void func_8005FFB8();
-void func_80060038();
-void func_8006022C();
-void func_800601B0();
-void func_80060340();
-void func_80060134();
-void func_800600B8();
-void func_80060668();
-void func_80060660();
-void func_8005FCE8();
-void func_80060410();
-void func_800605A4();
-void func_800604D0();
+void PadConnection();
+void PadUp();
+void PadDown();
+void PadSteerLeft();
+void PadSteerRight();
+void PadView();
+void PadThrottle();
+void PadBrake();
+void PadRearView();
+void PadGearDown();
+void PadHorn();
+void PadGearUp();
+void PadBoost();
+void PadStart();
+void PadNone2();
+void PadFrame();
+void PadSteerAxis();
+void PadPitchAxis();
+void PadThrottleAxis();
 }
 int D_800C6AF0[1] = {0};
 int D_800C6AF4[1] = {1};
 void *D_800C6AF8[38] = {(void *)D_800C6AF0,
-                        (void *)func_800608A8,
-                        (void *)func_8005FEB0,
-                        (void *)func_8005FF34,
-                        (void *)func_8005FB98,
-                        (void *)func_8005FC40,
-                        (void *)func_80060298,
-                        (void *)func_8005FFB8,
-                        (void *)func_80060038,
-                        (void *)func_8006022C,
-                        (void *)func_800601B0,
-                        (void *)func_80060340,
-                        (void *)func_80060134,
-                        (void *)func_800600B8,
-                        (void *)func_80060668,
-                        (void *)func_80060660,
-                        (void *)func_8005FCE8,
+                        (void *)PadConnection,
+                        (void *)PadUp,
+                        (void *)PadDown,
+                        (void *)PadSteerLeft,
+                        (void *)PadSteerRight,
+                        (void *)PadView,
+                        (void *)PadThrottle,
+                        (void *)PadBrake,
+                        (void *)PadRearView,
+                        (void *)PadGearDown,
+                        (void *)PadHorn,
+                        (void *)PadGearUp,
+                        (void *)PadBoost,
+                        (void *)PadStart,
+                        (void *)PadNone2,
+                        (void *)PadFrame,
                         0,
                         0,
                         0,
                         0,
-                        (void *)func_800601B0,
-                        (void *)func_8005FFB8,
-                        (void *)func_80060038,
-                        (void *)func_80060134,
-                        (void *)func_80060298,
-                        (void *)func_80060340,
-                        (void *)func_8006022C,
-                        (void *)func_800600B8,
-                        (void *)func_80060668,
-                        (void *)func_80060660,
-                        (void *)func_80060340,
+                        (void *)PadGearDown,
+                        (void *)PadThrottle,
+                        (void *)PadBrake,
+                        (void *)PadGearUp,
+                        (void *)PadView,
+                        (void *)PadHorn,
+                        (void *)PadRearView,
+                        (void *)PadBoost,
+                        (void *)PadStart,
+                        (void *)PadNone2,
+                        (void *)PadHorn,
                         0,
-                        (void *)func_80060410,
-                        (void *)func_800605A4,
+                        (void *)PadSteerAxis,
+                        (void *)PadPitchAxis,
                         0,
                         0,
-                        (void *)func_8005FCE8};
+                        (void *)PadFrame};
 void *D_800C6B90[38] = {(void *)D_800C6AF0,
-                        (void *)func_800608A8,
-                        (void *)func_8005FEB0,
-                        (void *)func_8005FF34,
-                        (void *)func_8005FB98,
-                        (void *)func_8005FC40,
-                        (void *)func_800601B0,
-                        (void *)func_8005FFB8,
-                        (void *)func_80060038,
-                        (void *)func_80060134,
-                        (void *)func_80060298,
-                        (void *)func_80060340,
-                        (void *)func_8006022C,
-                        (void *)func_800600B8,
-                        (void *)func_80060668,
-                        (void *)func_80060660,
-                        (void *)func_8005FCE8,
+                        (void *)PadConnection,
+                        (void *)PadUp,
+                        (void *)PadDown,
+                        (void *)PadSteerLeft,
+                        (void *)PadSteerRight,
+                        (void *)PadGearDown,
+                        (void *)PadThrottle,
+                        (void *)PadBrake,
+                        (void *)PadGearUp,
+                        (void *)PadView,
+                        (void *)PadHorn,
+                        (void *)PadRearView,
+                        (void *)PadBoost,
+                        (void *)PadStart,
+                        (void *)PadNone2,
+                        (void *)PadFrame,
                         0,
                         0,
                         0,
                         0,
-                        (void *)func_80060298,
+                        (void *)PadView,
                         0,
                         0,
-                        (void *)func_8006022C,
-                        (void *)func_800601B0,
-                        (void *)func_80060340,
-                        (void *)func_80060134,
-                        (void *)func_800600B8,
-                        (void *)func_80060668,
-                        (void *)func_80060660,
+                        (void *)PadRearView,
+                        (void *)PadGearDown,
+                        (void *)PadHorn,
+                        (void *)PadGearUp,
+                        (void *)PadBoost,
+                        (void *)PadStart,
+                        (void *)PadNone2,
                         0,
                         0,
-                        (void *)func_80060410,
-                        (void *)func_800605A4,
+                        (void *)PadSteerAxis,
+                        (void *)PadPitchAxis,
                         0,
-                        (void *)func_800604D0,
-                        (void *)func_8005FCE8};
+                        (void *)PadThrottleAxis,
+                        (void *)PadFrame};
 void *D_800C6C28[38] = {(void *)D_800C6AF0,
-                        (void *)func_800608A8,
-                        (void *)func_8005FEB0,
-                        (void *)func_8005FF34,
-                        (void *)func_8005FB98,
-                        (void *)func_8005FC40,
-                        (void *)func_80060298,
-                        (void *)func_8005FFB8,
-                        (void *)func_80060038,
-                        (void *)func_8006022C,
-                        (void *)func_800601B0,
-                        (void *)func_800600B8,
-                        (void *)func_80060134,
-                        (void *)func_80060340,
-                        (void *)func_80060668,
-                        (void *)func_80060660,
-                        (void *)func_8005FCE8,
-                        (void *)func_8005FEB0,
-                        (void *)func_8005FF34,
-                        (void *)func_8005FB98,
-                        (void *)func_8005FC40,
-                        (void *)func_80060298,
+                        (void *)PadConnection,
+                        (void *)PadUp,
+                        (void *)PadDown,
+                        (void *)PadSteerLeft,
+                        (void *)PadSteerRight,
+                        (void *)PadView,
+                        (void *)PadThrottle,
+                        (void *)PadBrake,
+                        (void *)PadRearView,
+                        (void *)PadGearDown,
+                        (void *)PadBoost,
+                        (void *)PadGearUp,
+                        (void *)PadHorn,
+                        (void *)PadStart,
+                        (void *)PadNone2,
+                        (void *)PadFrame,
+                        (void *)PadUp,
+                        (void *)PadDown,
+                        (void *)PadSteerLeft,
+                        (void *)PadSteerRight,
+                        (void *)PadView,
                         0,
                         0,
-                        (void *)func_8006022C,
-                        (void *)func_800601B0,
-                        (void *)func_80060340,
-                        (void *)func_80060134,
-                        (void *)func_800600B8,
-                        (void *)func_80060668,
-                        (void *)func_80060660,
+                        (void *)PadRearView,
+                        (void *)PadGearDown,
+                        (void *)PadHorn,
+                        (void *)PadGearUp,
+                        (void *)PadBoost,
+                        (void *)PadStart,
+                        (void *)PadNone2,
                         0,
                         0,
                         0,
                         0,
                         0,
-                        (void *)func_800604D0,
-                        (void *)func_8005FCE8};
+                        (void *)PadThrottleAxis,
+                        (void *)PadFrame};
 void *D_800C6CC0[38] = {(void *)D_800C6AF0,
-                        (void *)func_800608A8,
-                        (void *)func_8005FEB0,
-                        (void *)func_8005FF34,
-                        (void *)func_8005FB98,
-                        (void *)func_8005FC40,
-                        (void *)func_80060298,
-                        (void *)func_8005FFB8,
-                        (void *)func_80060038,
-                        (void *)func_8006022C,
-                        (void *)func_800600B8,
-                        (void *)func_80060340,
-                        (void *)func_800601B0,
-                        (void *)func_80060134,
-                        (void *)func_80060668,
-                        (void *)func_80060660,
-                        (void *)func_8005FCE8,
+                        (void *)PadConnection,
+                        (void *)PadUp,
+                        (void *)PadDown,
+                        (void *)PadSteerLeft,
+                        (void *)PadSteerRight,
+                        (void *)PadView,
+                        (void *)PadThrottle,
+                        (void *)PadBrake,
+                        (void *)PadRearView,
+                        (void *)PadBoost,
+                        (void *)PadHorn,
+                        (void *)PadGearDown,
+                        (void *)PadGearUp,
+                        (void *)PadStart,
+                        (void *)PadNone2,
+                        (void *)PadFrame,
                         0,
                         0,
                         0,
                         0,
-                        (void *)func_80060298,
+                        (void *)PadView,
                         0,
                         0,
-                        (void *)func_8006022C,
-                        (void *)func_800601B0,
+                        (void *)PadRearView,
+                        (void *)PadGearDown,
                         0,
-                        (void *)func_80060134,
+                        (void *)PadGearUp,
                         0,
-                        (void *)func_80060668,
-                        (void *)func_80060660,
-                        (void *)func_80060340,
-                        (void *)func_800600B8,
+                        (void *)PadStart,
+                        (void *)PadNone2,
+                        (void *)PadHorn,
+                        (void *)PadBoost,
                         0,
-                        (void *)func_800604D0,
-                        (void *)func_80060410,
-                        (void *)func_800605A4,
-                        (void *)func_8005FCE8};
+                        (void *)PadThrottleAxis,
+                        (void *)PadSteerAxis,
+                        (void *)PadPitchAxis,
+                        (void *)PadFrame};
 void *D_800C6D58[38] = {(void *)D_800C6AF0,
-                        (void *)func_800608A8,
-                        (void *)func_8005FEB0,
-                        (void *)func_8005FF34,
-                        (void *)func_8005FB98,
-                        (void *)func_8005FC40,
-                        (void *)func_8006022C,
-                        (void *)func_8005FFB8,
-                        (void *)func_80060038,
-                        (void *)func_800600B8,
-                        (void *)func_800601B0,
-                        (void *)func_80060340,
-                        (void *)func_80060134,
-                        (void *)func_80060298,
-                        (void *)func_80060668,
-                        (void *)func_80060660,
-                        (void *)func_8005FCE8,
+                        (void *)PadConnection,
+                        (void *)PadUp,
+                        (void *)PadDown,
+                        (void *)PadSteerLeft,
+                        (void *)PadSteerRight,
+                        (void *)PadRearView,
+                        (void *)PadThrottle,
+                        (void *)PadBrake,
+                        (void *)PadBoost,
+                        (void *)PadGearDown,
+                        (void *)PadHorn,
+                        (void *)PadGearUp,
+                        (void *)PadView,
+                        (void *)PadStart,
+                        (void *)PadNone2,
+                        (void *)PadFrame,
                         0,
                         0,
                         0,
                         0,
                         0,
-                        (void *)func_80060298,
+                        (void *)PadView,
                         0,
                         0,
-                        (void *)func_800601B0,
-                        (void *)func_80060340,
-                        (void *)func_80060134,
-                        (void *)func_800600B8,
-                        (void *)func_80060668,
-                        (void *)func_80060660,
-                        (void *)func_8006022C,
-                        (void *)func_800600B8,
-                        (void *)func_80060410,
-                        (void *)func_800605A4,
+                        (void *)PadGearDown,
+                        (void *)PadHorn,
+                        (void *)PadGearUp,
+                        (void *)PadBoost,
+                        (void *)PadStart,
+                        (void *)PadNone2,
+                        (void *)PadRearView,
+                        (void *)PadBoost,
+                        (void *)PadSteerAxis,
+                        (void *)PadPitchAxis,
                         0,
-                        (void *)func_800604D0,
-                        (void *)func_8005FCE8};
+                        (void *)PadThrottleAxis,
+                        (void *)PadFrame};
 void *D_800C6DF0[38] = {(void *)D_800C6AF0,
-                        (void *)func_800608A8,
-                        (void *)func_8005FEB0,
-                        (void *)func_8005FF34,
-                        (void *)func_8005FB98,
-                        (void *)func_8005FC40,
-                        (void *)func_80060038,
-                        (void *)func_8006022C,
-                        (void *)func_80060298,
-                        (void *)func_8005FFB8,
-                        (void *)func_800601B0,
-                        (void *)func_80060340,
-                        (void *)func_80060134,
-                        (void *)func_800600B8,
-                        (void *)func_80060668,
-                        (void *)func_80060660,
-                        (void *)func_8005FCE8,
+                        (void *)PadConnection,
+                        (void *)PadUp,
+                        (void *)PadDown,
+                        (void *)PadSteerLeft,
+                        (void *)PadSteerRight,
+                        (void *)PadBrake,
+                        (void *)PadRearView,
+                        (void *)PadView,
+                        (void *)PadThrottle,
+                        (void *)PadGearDown,
+                        (void *)PadHorn,
+                        (void *)PadGearUp,
+                        (void *)PadBoost,
+                        (void *)PadStart,
+                        (void *)PadNone2,
+                        (void *)PadFrame,
                         0,
                         0,
                         0,
                         0,
-                        (void *)func_800601B0,
+                        (void *)PadGearDown,
                         0,
                         0,
-                        (void *)func_80060134,
-                        (void *)func_80060298,
-                        (void *)func_80060340,
-                        (void *)func_8006022C,
-                        (void *)func_800600B8,
-                        (void *)func_80060668,
-                        (void *)func_80060660,
+                        (void *)PadGearUp,
+                        (void *)PadView,
+                        (void *)PadHorn,
+                        (void *)PadRearView,
+                        (void *)PadBoost,
+                        (void *)PadStart,
+                        (void *)PadNone2,
                         0,
                         0,
                         0,
-                        (void *)func_800604D0,
-                        (void *)func_80060410,
-                        (void *)func_800605A4,
-                        (void *)func_8005FCE8};
+                        (void *)PadThrottleAxis,
+                        (void *)PadSteerAxis,
+                        (void *)PadPitchAxis,
+                        (void *)PadFrame};
 void *D_800C6E88[38] = {(void *)D_800C6AF0,
-                        (void *)func_800608A8,
-                        (void *)func_8005FEB0,
-                        (void *)func_8005FF34,
-                        (void *)func_8005FB98,
-                        (void *)func_8005FC40,
-                        (void *)func_80060038,
-                        (void *)func_800601B0,
-                        (void *)func_80060134,
-                        (void *)func_8005FFB8,
-                        (void *)func_80060298,
-                        (void *)func_80060340,
-                        (void *)func_8006022C,
-                        (void *)func_800600B8,
-                        (void *)func_80060668,
-                        (void *)func_80060660,
-                        (void *)func_8005FCE8,
+                        (void *)PadConnection,
+                        (void *)PadUp,
+                        (void *)PadDown,
+                        (void *)PadSteerLeft,
+                        (void *)PadSteerRight,
+                        (void *)PadBrake,
+                        (void *)PadGearDown,
+                        (void *)PadGearUp,
+                        (void *)PadThrottle,
+                        (void *)PadView,
+                        (void *)PadHorn,
+                        (void *)PadRearView,
+                        (void *)PadBoost,
+                        (void *)PadStart,
+                        (void *)PadNone2,
+                        (void *)PadFrame,
                         0,
                         0,
                         0,
                         0,
-                        (void *)func_80060298,
+                        (void *)PadView,
                         0,
                         0,
-                        (void *)func_8006022C,
-                        (void *)func_800601B0,
-                        (void *)func_800600B8,
-                        (void *)func_80060134,
-                        (void *)func_80060340,
-                        (void *)func_80060668,
-                        (void *)func_80060660,
+                        (void *)PadRearView,
+                        (void *)PadGearDown,
+                        (void *)PadBoost,
+                        (void *)PadGearUp,
+                        (void *)PadHorn,
+                        (void *)PadStart,
+                        (void *)PadNone2,
                         0,
                         0,
                         0,
-                        (void *)func_800604D0,
-                        (void *)func_80060410,
-                        (void *)func_800605A4,
-                        (void *)func_8005FCE8};
+                        (void *)PadThrottleAxis,
+                        (void *)PadSteerAxis,
+                        (void *)PadPitchAxis,
+                        (void *)PadFrame};
 void *D_800C6F20[38] = {(void *)D_800C6AF0,
-                        (void *)func_800608A8,
-                        (void *)func_8005FEB0,
-                        (void *)func_8005FF34,
-                        (void *)func_8005FB98,
-                        (void *)func_8005FC40,
-                        (void *)func_8006022C,
-                        (void *)func_8005FFB8,
-                        (void *)func_80060038,
-                        (void *)func_80060298,
-                        (void *)func_80060340,
-                        (void *)func_800601B0,
-                        (void *)func_800600B8,
-                        (void *)func_80060134,
-                        (void *)func_80060668,
-                        (void *)func_80060660,
-                        (void *)func_8005FCE8,
+                        (void *)PadConnection,
+                        (void *)PadUp,
+                        (void *)PadDown,
+                        (void *)PadSteerLeft,
+                        (void *)PadSteerRight,
+                        (void *)PadRearView,
+                        (void *)PadThrottle,
+                        (void *)PadBrake,
+                        (void *)PadView,
+                        (void *)PadHorn,
+                        (void *)PadGearDown,
+                        (void *)PadBoost,
+                        (void *)PadGearUp,
+                        (void *)PadStart,
+                        (void *)PadNone2,
+                        (void *)PadFrame,
                         0,
                         0,
                         0,
@@ -1154,19 +1154,19 @@ void *D_800C6F20[38] = {(void *)D_800C6AF0,
                         0,
                         0,
                         0,
-                        (void *)func_800601B0,
-                        (void *)func_800600B8,
-                        (void *)func_80060134,
-                        (void *)func_80060340,
+                        (void *)PadGearDown,
+                        (void *)PadBoost,
+                        (void *)PadGearUp,
+                        (void *)PadHorn,
                         0,
                         0,
-                        (void *)func_8006022C,
-                        (void *)func_80060298,
-                        (void *)func_80060410,
-                        (void *)func_800605A4,
+                        (void *)PadRearView,
+                        (void *)PadView,
+                        (void *)PadSteerAxis,
+                        (void *)PadPitchAxis,
                         0,
-                        (void *)func_800604D0,
-                        (void *)func_8005FCE8};
+                        (void *)PadThrottleAxis,
+                        (void *)PadFrame};
 void *D_800C6FB8_tab[8] __asm__("D_800C6FB8") = {
     (void *)D_800C6AF8, (void *)D_800C6B90, (void *)D_800C6C28, (void *)D_800C6CC0,
     (void *)D_800C6D58, (void *)D_800C6DF0, (void *)D_800C6E88, (void *)D_800C6F20};
@@ -1281,25 +1281,25 @@ struct Pad39 {
     u16 m_0C;
     u16 m_0E;
 };
-void func_8005F464(Ent39 *e);
-void func_8005F480(Ent39 *e, int bits, int st);
-Rec39 *func_8005F4A4(Ent39 *e, int key);
-void func_800600B8(int *st, CModuleMr3 *o, int *i);
-void func_80060134(int *st, CModuleMr3 *o, int *i);
-void func_800601B0(int *st, CModuleMr3 *o, int *i);
-void func_8006022C(int *st, CModuleMr3 *o, int *i);
-void func_8005FEB0(int *st, CModuleMr3 *o, int *i);
-void func_8005FF34(int *st, CModuleMr3 *o, int *i);
-void func_8005FFB8(int *st, CModuleMr3 *o, int *i);
-void func_80060038(int *st, CModuleMr3 *o, int *i);
-void func_8005FB98(int *st, CModuleMr3 *o, int *i);
-void func_8005FC40(int *st, CModuleMr3 *o, int *i);
-void func_80060298(int *st, CModuleMr3 *o, int *i);
-void func_800605A4(int *st, CModuleMr3 *o, int *i);
-void func_80060410(int *st, CModuleMr3 *o, int *i);
-void func_800608A8(int *st, CModuleMr3 *o, int *i);
+void BikeControlsNewFrame(Ent39 *e);
+void BikeControlsPress(Ent39 *e, int bits, int st);
+Rec39 *BikeControlsFindKey(Ent39 *e, int key);
+void PadBoost(int *st, CModuleMr3 *o, int *i);
+void PadGearUp(int *st, CModuleMr3 *o, int *i);
+void PadGearDown(int *st, CModuleMr3 *o, int *i);
+void PadRearView(int *st, CModuleMr3 *o, int *i);
+void PadUp(int *st, CModuleMr3 *o, int *i);
+void PadDown(int *st, CModuleMr3 *o, int *i);
+void PadThrottle(int *st, CModuleMr3 *o, int *i);
+void PadBrake(int *st, CModuleMr3 *o, int *i);
+void PadSteerLeft(int *st, CModuleMr3 *o, int *i);
+void PadSteerRight(int *st, CModuleMr3 *o, int *i);
+void PadView(int *st, CModuleMr3 *o, int *i);
+void PadPitchAxis(int *st, CModuleMr3 *o, int *i);
+void PadSteerAxis(int *st, CModuleMr3 *o, int *i);
+void PadConnection(int *st, CModuleMr3 *o, int *i);
 void func_8004C430(CModuleMr3 *o, int i);
-void func_80060668(int *st, CModuleMr3 *o, int *i);
+void PadStart(int *st, CModuleMr3 *o, int *i);
 // The button sequences (u16 [][9], 0-terminated), declared small: one la each time
 /* The table itself, the first of this file's .data (0x800C6FD8), before the functions' literals */
 short D_800C6FD8[218] = {
@@ -1320,22 +1320,22 @@ short D_800C6FD8[218] = {
 };
 extern int D_800C6FD8_s asm("D_800C6FD8");
 void TrafficMakeWay(int a, RaceEntry *b, Track *c);
-void func_80060340(int *st, CModuleMr3 *o, int *i);
-void func_800604D0(int *st, CModuleMr3 *o, int *i);
-void func_8005FAB8(Ent39 *e, Pad39 *p);
-void func_8005F514(Ent39 *e, int key, int st);
+void PadHorn(int *st, CModuleMr3 *o, int *i);
+void PadThrottleAxis(int *st, CModuleMr3 *o, int *i);
+void BikeControlsButtons(Ent39 *e, Pad39 *p);
+void BikeControlsKey(Ent39 *e, int key, int st);
 extern int D_800D5F6C;
-void func_8005F638(Ent39 *e);
-void func_8005FCE8(Pad39 *p, CModuleMr3 *o, int *i);
+void BikeControlsCombos(Ent39 *e);
+void PadFrame(Pad39 *p, CModuleMr3 *o, int *i);
 extern int D_800D5FC8;
 extern int D_800CB410;
 void func_8005663C(CModuleMr3 *o);
 void GameMenuClearKeys(CModuleGameMenu *m, int a);
-void func_80060650(void);
-void func_80060658(void);
-void func_80060660(void);
-int func_8006095C(int *a, int *b);
-void func_80061250(RaceEntry *o);
+void PadNone0(void);
+void PadNone1(void);
+void PadNone2(void);
+int IntCompare(int *a, int *b);
+void RaceEntryRestart(RaceEntry *o);
 extern void *gTrickMsg;
 extern void *gHud;
 extern int D_800C7570;
@@ -1346,7 +1346,7 @@ extern s8 D_800C75F6;
 extern s8 D_800C75F7;
 extern Trick39 D_800C72C0[];
 extern char D_800C7638[];
-void func_80060980(RaceEntry *o, u8 *p);
+void RaceEntryAnimate(RaceEntry *o, u8 *p);
 void TrickMsgShow(void *h, int i, int k);
 void TrickMsgSetState(void *h, int i, int a, int t, int v);
 int SfxPlay(int id, int a);
@@ -1354,7 +1354,7 @@ Text39 *HudListAddText(void *c, int a, char *s, int d, int e, int f, int g);
 int sprintf(char *d, const char *f, ...);
 }
 
-void func_8005F464(Ent39 *e) {
+void BikeControlsNewFrame(Ent39 *e) {
     u16 v = e->m_1A4;
 
     e->m_1A4 = 0;
@@ -1364,14 +1364,14 @@ void func_8005F464(Ent39 *e) {
     e->m_1AA = v;
 }
 
-void func_8005F480(Ent39 *e, int bits, int st) {
+void BikeControlsPress(Ent39 *e, int bits, int st) {
     if (st == 0xFF) {
         e->m_1A4 |= bits;
     }
 }
 
 /* The ring's newest record with the key, going back; 0 when none. */
-Rec39 *func_8005F4A4(Ent39 *e, int key) {
+Rec39 *BikeControlsFindKey(Ent39 *e, int key) {
     int found = 0;
     int i = e->m_190;
     int n = e->m_194;
@@ -1405,8 +1405,8 @@ Rec39 *func_8005F4A4(Ent39 *e, int key) {
 }
 
 /* A key pressed (0xFF) pushed on the ring unless still held; released (0), its record closed. */
-void func_8005F514(Ent39 *e, int key, int st) {
-    Rec39 *r = func_8005F4A4(e, key);
+void BikeControlsKey(Ent39 *e, int key, int st) {
+    Rec39 *r = BikeControlsFindKey(e, key);
     int held = 0;
 
     if (r) {
@@ -1439,7 +1439,7 @@ void func_8005F514(Ent39 *e, int key, int st) {
  * time after the last, and is dropped when another key came in between or it waited too long. A
  * finished one, while 0x0E has just been let go, is the frame's (0x0D), and every sequence starts
  * again. */
-void func_8005F638(Ent39 *e) {
+void BikeControlsCombos(Ent39 *e) {
     int best;
     int most;
     int i;
@@ -1473,7 +1473,7 @@ void func_8005F638(Ent39 *e) {
                 most = n;
             }
         } else {
-            Rec39 *r = func_8005F4A4(e, key);
+            Rec39 *r = BikeControlsFindKey(e, key);
             int ok = 0;
 
             if (r && (r->m_08 < 0 || r->m_08 >= now - 2)) {
@@ -1565,7 +1565,7 @@ void func_8005F638(Ent39 *e) {
 }
 
 /* Unless pressed (0x0E), the held records closed now; else each changed button passed on. */
-void func_8005FAB8(Ent39 *e, Pad39 *p) {
+void BikeControlsButtons(Ent39 *e, Pad39 *p) {
     int i;
 
     if (!e->m_0E) {
@@ -1584,7 +1584,7 @@ void func_8005FAB8(Ent39 *e, Pad39 *p) {
                 int a = p->m_08 & bit;
 
                 if (a != (p->m_0E & bit)) {
-                    func_8005F514(e, bit, a ? 0xFF : 0);
+                    BikeControlsKey(e, bit, a ? 0xFF : 0);
                 }
             }
             bit <<= 1;
@@ -1592,7 +1592,7 @@ void func_8005FAB8(Ent39 *e, Pad39 *p) {
     }
 }
 
-void func_8005FB98(int *st, CModuleMr3 *o, int *i) {
+void PadSteerLeft(int *st, CModuleMr3 *o, int *i) {
     if (o) {
         Ent39 *e = &ENTS39(o)[*i];
         int v = *st;
@@ -1610,11 +1610,11 @@ void func_8005FB98(int *st, CModuleMr3 *o, int *i) {
                 e->m_04 = 0;
             }
         }
-        func_8005F480(e, 0x80, v);
+        BikeControlsPress(e, 0x80, v);
     }
 }
 
-void func_8005FC40(int *st, CModuleMr3 *o, int *i) {
+void PadSteerRight(int *st, CModuleMr3 *o, int *i) {
     if (o) {
         Ent39 *e = &ENTS39(o)[*i];
         int v = *st;
@@ -1632,12 +1632,12 @@ void func_8005FC40(int *st, CModuleMr3 *o, int *i) {
                 e->m_04 = 0;
             }
         }
-        func_8005F480(e, 0x20, v);
+        BikeControlsPress(e, 0x20, v);
     }
 }
 
 /* The frame's input: the analogue values past 85 as directions, then the pad's buttons. */
-void func_8005FCE8(Pad39 *p, CModuleMr3 *o, int *i) {
+void PadFrame(Pad39 *p, CModuleMr3 *o, int *i) {
     Ent39 *e;
 
     if (D_800D5F6C && p->m_08) {
@@ -1650,23 +1650,23 @@ void func_8005FCE8(Pad39 *p, CModuleMr3 *o, int *i) {
     if (!o->m_304) {
         Pad39 t;
 
-        func_8005F464(e);
+        BikeControlsNewFrame(e);
         if (e->m_04 < -84) {
-            func_8005F480(e, 0x80, 0xFF);
+            BikeControlsPress(e, 0x80, 0xFF);
         } else if (e->m_04 >= 85) {
-            func_8005F480(e, 0x20, 0xFF);
+            BikeControlsPress(e, 0x20, 0xFF);
         }
         if (e->m_05 < -84) {
-            func_8005F480(e, 0x1000, 0xFF);
+            BikeControlsPress(e, 0x1000, 0xFF);
         } else if (e->m_05 >= 85) {
-            func_8005F480(e, 0x4000, 0xFF);
+            BikeControlsPress(e, 0x4000, 0xFF);
         }
         if (e->m_07 < -84) {
-            func_8005F480(e, 0x10, 0xFF);
+            BikeControlsPress(e, 0x10, 0xFF);
         } else if (e->m_07 >= 85) {
-            func_8005F480(e, 0x40, 0xFF);
+            BikeControlsPress(e, 0x40, 0xFF);
         }
-        func_8005FAB8(e, (Pad39 *)&e->m_19C);
+        BikeControlsButtons(e, (Pad39 *)&e->m_19C);
         t.m_0A = 0;
         t.m_0C = 0;
         t.m_00 = 0;
@@ -1675,12 +1675,12 @@ void func_8005FCE8(Pad39 *p, CModuleMr3 *o, int *i) {
         t.m_08 &= ~0x100;
         t.m_0E &= ~0x100;
         // The copy without bit 8 is never used: the pad goes on as it is
-        func_8005FAB8(e, p);
-        func_8005F638(e);
+        BikeControlsButtons(e, p);
+        BikeControlsCombos(e);
     }
 }
 
-void func_8005FEB0(int *st, CModuleMr3 *o, int *i) {
+void PadUp(int *st, CModuleMr3 *o, int *i) {
     if (o) {
         Ent39 *e = &ENTS39(o)[*i];
         int v = *st;
@@ -1694,11 +1694,11 @@ void func_8005FEB0(int *st, CModuleMr3 *o, int *i) {
             e->m_00 &= ~0x100;
         }
         e->m_0A = 0;
-        func_8005F480(e, 0x10, v);
+        BikeControlsPress(e, 0x10, v);
     }
 }
 
-void func_8005FF34(int *st, CModuleMr3 *o, int *i) {
+void PadDown(int *st, CModuleMr3 *o, int *i) {
     if (o) {
         Ent39 *e = &ENTS39(o)[*i];
         int v = *st;
@@ -1712,11 +1712,11 @@ void func_8005FF34(int *st, CModuleMr3 *o, int *i) {
             e->m_00 &= ~0x200;
         }
         e->m_0A = 0;
-        func_8005F480(e, 0x40, v);
+        BikeControlsPress(e, 0x40, v);
     }
 }
 
-void func_8005FFB8(int *st, CModuleMr3 *o, int *i) {
+void PadThrottle(int *st, CModuleMr3 *o, int *i) {
     if (o) {
         Ent39 *e = &ENTS39(o)[*i];
         int v = *st;
@@ -1728,11 +1728,11 @@ void func_8005FFB8(int *st, CModuleMr3 *o, int *i) {
         if (v == 0) {
             e->m_00 &= ~0x1;
         }
-        func_8005F480(e, 0x4000, v);
+        BikeControlsPress(e, 0x4000, v);
     }
 }
 
-void func_80060038(int *st, CModuleMr3 *o, int *i) {
+void PadBrake(int *st, CModuleMr3 *o, int *i) {
     if (o) {
         Ent39 *e = &ENTS39(o)[*i];
         int v = *st;
@@ -1744,11 +1744,11 @@ void func_80060038(int *st, CModuleMr3 *o, int *i) {
         if (v == 0) {
             e->m_00 &= ~0x2;
         }
-        func_8005F480(e, 0x8000, v);
+        BikeControlsPress(e, 0x8000, v);
     }
 }
 
-void func_800600B8(int *st, CModuleMr3 *o, int *i) {
+void PadBoost(int *st, CModuleMr3 *o, int *i) {
     if (o) {
         Ent39 *e = &ENTS39(o)[*i];
         int v = *st;
@@ -1759,11 +1759,11 @@ void func_800600B8(int *st, CModuleMr3 *o, int *i) {
         if (v == 0) {
             e->m_00 &= ~0x80;
         }
-        func_8005F480(e, 0x200, v);
+        BikeControlsPress(e, 0x200, v);
     }
 }
 
-void func_80060134(int *st, CModuleMr3 *o, int *i) {
+void PadGearUp(int *st, CModuleMr3 *o, int *i) {
     if (o) {
         Ent39 *e = &ENTS39(o)[*i];
         int v = *st;
@@ -1774,11 +1774,11 @@ void func_80060134(int *st, CModuleMr3 *o, int *i) {
         if (v == 0) {
             e->m_00 &= ~0x10;
         }
-        func_8005F480(e, 0x800, v);
+        BikeControlsPress(e, 0x800, v);
     }
 }
 
-void func_800601B0(int *st, CModuleMr3 *o, int *i) {
+void PadGearDown(int *st, CModuleMr3 *o, int *i) {
     if (o) {
         Ent39 *e = &ENTS39(o)[*i];
         int v = *st;
@@ -1789,39 +1789,39 @@ void func_800601B0(int *st, CModuleMr3 *o, int *i) {
         if (v == 0) {
             e->m_00 &= ~0x20;
         }
-        func_8005F480(e, 0x400, v);
+        BikeControlsPress(e, 0x400, v);
     }
 }
 
-void func_8006022C(int *st, CModuleMr3 *o, int *i) {
+void PadRearView(int *st, CModuleMr3 *o, int *i) {
     if (o) {
         Ent39 *e = &ENTS39(o)[*i];
         int v = *st;
 
-        func_8005F480(e, 0x2000, v);
+        BikeControlsPress(e, 0x2000, v);
         e->m_0C = v == 0xFE || v == 0xFF;
     }
 }
 
-void func_80060298(int *st, CModuleMr3 *o, int *i) {
+void PadView(int *st, CModuleMr3 *o, int *i) {
     if (o) {
         int k = *i;
         int v = *st;
 
-        func_8005F480(&ENTS39(o)[k], 0x1000, v);
+        BikeControlsPress(&ENTS39(o)[k], 0x1000, v);
         if (!o->m_304 && (u32)(o->m_race->m_1E08 - 2) < 2 && v == 0xFF) {
             func_8004C430(o, k);
         }
     }
 }
 
-void func_80060340(int *st, CModuleMr3 *o, int *i) {
+void PadHorn(int *st, CModuleMr3 *o, int *i) {
     if (o) {
         int k = *i;
         Ent39 *e = &ENTS39(o)[k];
         int v = *st;
 
-        func_8005F480(e, 0x100, v);
+        BikeControlsPress(e, 0x100, v);
         e->m_0E = v != 0;
         if (v == 0xFF) {
             Race *r = o->m_race;
@@ -1836,7 +1836,7 @@ void func_80060340(int *st, CModuleMr3 *o, int *i) {
     }
 }
 
-void func_80060410(int *st, CModuleMr3 *o, int *i) {
+void PadSteerAxis(int *st, CModuleMr3 *o, int *i) {
     if (o) {
         Ent39 *e = &ENTS39(o)[*i];
         int x = *st;
@@ -1855,7 +1855,7 @@ void func_80060410(int *st, CModuleMr3 *o, int *i) {
     }
 }
 
-void func_800604D0(int *st, CModuleMr3 *o, int *i) {
+void PadThrottleAxis(int *st, CModuleMr3 *o, int *i) {
     if (o) {
         int x = *st;
         Ent39 *e = &ENTS39(o)[*i];
@@ -1880,7 +1880,7 @@ void func_800604D0(int *st, CModuleMr3 *o, int *i) {
 }
 
 /* A value from -98 to 98 scaled to a byte; past 21 either way, a direction's bit. */
-void func_800605A4(int *st, CModuleMr3 *o, int *i) {
+void PadPitchAxis(int *st, CModuleMr3 *o, int *i) {
     if (o) {
         int x = *st;
         Ent39 *e = &ENTS39(o)[*i];
@@ -1899,17 +1899,17 @@ void func_800605A4(int *st, CModuleMr3 *o, int *i) {
     }
 }
 
-void func_80060650(void) {
+void PadNone0(void) {
 }
 
-void func_80060658(void) {
+void PadNone1(void) {
 }
 
-void func_80060660(void) {
+void PadNone2(void) {
 }
 
 /* Start pressed: a choice made when a list is up; else the pause menu, by the race's kind. */
-void func_80060668(int *st, CModuleMr3 *o, int *i) {
+void PadStart(int *st, CModuleMr3 *o, int *i) {
     // A workaround (the permuter): the body in a do/while (0) for the registers
     do {
         if (o && *st == 0xFF) {
@@ -1959,7 +1959,7 @@ void func_80060668(int *st, CModuleMr3 *o, int *i) {
                         VCALL39(o, 22, 0);
                         VCALL39(o, 24, 0);
                         for (j = 0; j < 2; j++) {
-                            func_8005F380((Ctl38 *)&ENTS39(o)[j]);
+                            BikeControlsClear((Ctl38 *)&ENTS39(o)[j]);
                         }
                     }
                 }
@@ -1968,23 +1968,23 @@ void func_80060668(int *st, CModuleMr3 *o, int *i) {
     } while (0);
 }
 
-void func_800608A8(int *st, CModuleMr3 *o, int *i) {
+void PadConnection(int *st, CModuleMr3 *o, int *i) {
     int buf[4];
 
     if (o) {
         if (i && o->m_2F0) {
-            func_8005F380((Ctl38 *)&ENTS39(o)[*i]);
+            BikeControlsClear((Ctl38 *)&ENTS39(o)[*i]);
         }
         if (*st == 0) {
             memset(buf, 0, sizeof(buf));
             buf[0] = 0xFF;
             o->m_B8->m_170 = 0;
-            func_80060668(buf, o, i);
+            PadStart(buf, o, i);
         }
     }
 }
 
-int func_8006095C(int *a, int *b) {
+int IntCompare(int *a, int *b) {
     int x = *a;
     int y = *b;
     int r = -1;
@@ -2015,7 +2015,7 @@ static inline int Held39(MotoBase *d) {
  * shown (never: show stays 0, but the original keeps the block), then the pose's next step.
  * The clip table, the font's name and D_800C75D0 through small aliases, one la each as the
  * original's. */
-void func_80060980(RaceEntry *o, u8 *p) {
+void RaceEntryAnimate(RaceEntry *o, u8 *p) {
     Ent39 *e = (Ent39 *)o->m_28;
     u32 now = gTimerGameTime;
     int show;
@@ -2053,7 +2053,7 @@ void func_80060980(RaceEntry *o, u8 *p) {
         if (d->m_59) {
             MotoCrash((CobjetMotoHumain *)d, 0);
         } else {
-            func_800673CC((MotoAi *)d);
+            MotoAiCrash((MotoAi *)d);
         }
         o->m_3F4 = 0;
     } else {
@@ -2104,7 +2104,7 @@ void func_80060980(RaceEntry *o, u8 *p) {
                 if (d->m_59) {
                     MotoCrash((CobjetMotoHumain *)d, 0);
                 } else {
-                    func_800673CC((MotoAi *)d);
+                    MotoAiCrash((MotoAi *)d);
                 }
                 o->m_3F4 = 0;
                 if (!o->m_player.m_on) {
@@ -2282,8 +2282,8 @@ void func_80060980(RaceEntry *o, u8 *p) {
     }
 }
 
-void func_80061250(RaceEntry *o) {
-    func_80061284(o);
+void RaceEntryRestart(RaceEntry *o) {
+    RaceEntryReset(o);
     o->m_185 = 0;
     o->m_3E4 = 0;
     o->m_3DD = 0x1A;
@@ -2303,7 +2303,7 @@ static inline void Cams39(RaceEntry *o, MotoBase *d) {
 }
 
 /* A bike's state reset: its sound stopped, its controls cleared, its cameras placed. */
-void func_80061284(RaceEntry *o) {
+void RaceEntryReset(RaceEntry *o) {
     Lnk39 *l;
     Ctl39 *c;
 
@@ -2400,67 +2400,59 @@ void FaceAnimSetFrame(FaceAnim *a, int f) {
 /* The rest of the file's data before the old chunk_40's: chunk_27's D_800C71BC, the
  * picks' second tables (chunk_38's functions read them), the tricks' table (from
  * D_800C72C0) and the tricks' names and scores (chunk_57's TrickMsgShow reads them). */
-void *D_800C71BC_def[2] __asm__("D_800C71BC") = {(void *)D_800C6AF0, (void *)func_800608A8};
-void *D_800C71C4_def[15] __asm__("D_800C71C4") = {(void *)func_8005FEB0, (void *)func_8005FF34,
-                                                  (void *)func_8005FB98, (void *)func_8005FC40,
-                                                  (void *)func_80060298, (void *)func_8005FFB8,
-                                                  (void *)func_80060038, (void *)func_8006022C,
-                                                  (void *)func_800601B0, (void *)func_80060340,
-                                                  (void *)func_80060134, (void *)func_800600B8,
-                                                  (void *)func_80060668, 0,
-                                                  (void *)func_8005FCE8};
+void *D_800C71BC_def[2] __asm__("D_800C71BC") = {(void *)D_800C6AF0, (void *)PadConnection};
+void *D_800C71C4_def[15] __asm__("D_800C71C4") = {(void *)PadUp,        (void *)PadDown,
+                                                  (void *)PadSteerLeft, (void *)PadSteerRight,
+                                                  (void *)PadView,      (void *)PadThrottle,
+                                                  (void *)PadBrake,     (void *)PadRearView,
+                                                  (void *)PadGearDown,  (void *)PadHorn,
+                                                  (void *)PadGearUp,    (void *)PadBoost,
+                                                  (void *)PadStart,     0,
+                                                  (void *)PadFrame};
 void *D_800C7200_def[23] __asm__("D_800C7200") = {0,
                                                   0,
                                                   0,
                                                   0,
                                                   0,
-                                                  (void *)func_8005FFB8,
-                                                  (void *)func_80060038,
+                                                  (void *)PadThrottle,
+                                                  (void *)PadBrake,
                                                   0,
-                                                  (void *)func_800601B0,
-                                                  (void *)func_80060340,
-                                                  (void *)func_80060134,
-                                                  (void *)func_800600B8,
-                                                  (void *)func_80060668,
+                                                  (void *)PadGearDown,
+                                                  (void *)PadHorn,
+                                                  (void *)PadGearUp,
+                                                  (void *)PadBoost,
+                                                  (void *)PadStart,
                                                   0,
                                                   0,
                                                   0,
-                                                  (void *)func_80060410,
-                                                  (void *)func_800605A4,
+                                                  (void *)PadSteerAxis,
+                                                  (void *)PadPitchAxis,
                                                   0,
-                                                  (void *)func_800604D0,
-                                                  (void *)func_8005FCE8,
+                                                  (void *)PadThrottleAxis,
+                                                  (void *)PadFrame,
                                                   (void *)D_800C6AF4,
-                                                  (void *)func_800608A8};
-void *D_800C725C_def[15] __asm__("D_800C725C") = {(void *)func_8005FEB0, (void *)func_8005FF34,
-                                                  (void *)func_8005FB98, (void *)func_8005FC40,
-                                                  (void *)func_80060298, (void *)func_8005FFB8,
-                                                  (void *)func_80060038, (void *)func_8006022C,
-                                                  (void *)func_800601B0, (void *)func_80060340,
-                                                  (void *)func_80060134, (void *)func_800600B8,
-                                                  (void *)func_80060668, 0,
-                                                  (void *)func_8005FCE8};
-void *D_800C7298_def[10] __asm__("D_800C7298") = {0,
+                                                  (void *)PadConnection};
+void *D_800C725C_def[15] __asm__("D_800C725C") = {(void *)PadUp,        (void *)PadDown,
+                                                  (void *)PadSteerLeft, (void *)PadSteerRight,
+                                                  (void *)PadView,      (void *)PadThrottle,
+                                                  (void *)PadBrake,     (void *)PadRearView,
+                                                  (void *)PadGearDown,  (void *)PadHorn,
+                                                  (void *)PadGearUp,    (void *)PadBoost,
+                                                  (void *)PadStart,     0,
+                                                  (void *)PadFrame};
+void *D_800C7298_def[10] __asm__("D_800C7298") = {
+    0, 0, 0, 0, 0, (void *)PadThrottle, (void *)PadBrake, 0, (void *)PadNone0, (void *)PadHorn};
+void *D_800C72C0_def[12] __asm__("D_800C72C0") = {(void *)PadNone1,
+                                                  (void *)PadBoost,
+                                                  (void *)PadStart,
                                                   0,
                                                   0,
                                                   0,
+                                                  (void *)PadSteerAxis,
+                                                  (void *)PadPitchAxis,
                                                   0,
-                                                  (void *)func_8005FFB8,
-                                                  (void *)func_80060038,
-                                                  0,
-                                                  (void *)func_80060650,
-                                                  (void *)func_80060340};
-void *D_800C72C0_def[12] __asm__("D_800C72C0") = {(void *)func_80060658,
-                                                  (void *)func_800600B8,
-                                                  (void *)func_80060668,
-                                                  0,
-                                                  0,
-                                                  0,
-                                                  (void *)func_80060410,
-                                                  (void *)func_800605A4,
-                                                  0,
-                                                  (void *)func_800604D0,
-                                                  (void *)func_8005FCE8,
+                                                  (void *)PadThrottleAxis,
+                                                  (void *)PadFrame,
                                                   (void *)2};
 char D_800C72F0[] = "SPLIT";
 char D_800C72F8[] = "SPLIT X";
@@ -2544,11 +2536,11 @@ struct Holder40 {
 };
 extern int D_800CB420;
 void AnimSolveChains(void *x, struct Holder40 *o, int f);
-int func_8006095C(int *a, int *b);
-void func_80062DB4(void);
-void func_80061540(Cobjet *o, int n, int *parts);
+int IntCompare(int *a, int *b);
+void AnimListsStaticInit(void);
+void CobjetSetLodList(Cobjet *o, int n, int *parts);
 extern short gAcosTable[]; // angles by cosine
-// VecSubTo returns its destination; func_80062440 was built against a void declaration
+// VecSubTo returns its destination; RaceEntryCrashEnd was built against a void declaration
 void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
 extern int D_800C7570;
 }
@@ -2589,16 +2581,16 @@ void FaceAnimSetFrames(FaceAnim *a, int f, int g) {
 
 /* Entry i's bike's model parts set from the race's m_0C. Its address is written as the array's
  * plus i: m_entries[i] adds the race's address to the index, the original the other way round. */
-void func_800614C0(CModuleMr3 *o, int i) {
-    func_80061510(o, (Cobjet *)(o->m_race->m_entries + i)->m_bike);
+void Mr3SetBikeLods(CModuleMr3 *o, int i) {
+    Mr3SetObjectLods(o, (Cobjet *)(o->m_race->m_entries + i)->m_bike);
 }
 
-void func_80061510(CModuleMr3 *o, Cobjet *c) {
-    func_80061540(c, 2, (*(Model40 **)&o->m_race->m_0C)->m_114);
+void Mr3SetObjectLods(CModuleMr3 *o, Cobjet *c) {
+    CobjetSetLodList(c, 2, (*(Model40 **)&o->m_race->m_0C)->m_114);
 }
 
 /* An object's n parts set from a list. */
-void func_80061540(Cobjet *o, int n, int *parts) {
+void CobjetSetLodList(Cobjet *o, int n, int *parts) {
     int i;
 
     if (CobjetAllocLods(o, n)) {
@@ -2920,14 +2912,14 @@ static inline void SetTrans40(MATRIX *m, Vector3 *v) {
  * matrix (offsets from it in $s0), and the timeline's address in a local before the first call.
  * No do { } while (0) around VecAdd: its loop note made the copy's first insn a barrier, so the
  * load of w.vx couldn't take &p->m_328's addiu into its delay slot. */
-void func_80062098(RaceEntry *p, int dt) {
+void RaceEntryCrashStep(RaceEntry *p, int dt) {
     Vector3 t, u, w, y, x;
     Vector3 *py;
     int done = 0;
 
     if (p->m_188) {
         p->m_189 = 1;
-        func_800623DC(p);
+        RaceEntryCrashStart(p);
     }
     if (p->m_189) {
         CrashBodyStep(&p->m_crash, dt);
@@ -2998,7 +2990,7 @@ void func_80062098(RaceEntry *p, int dt) {
     }
 }
 
-void func_800623DC(RaceEntry *p) {
+void RaceEntryCrashStart(RaceEntry *p) {
     MotoBase *q;
 
     p->m_318 = 0;
@@ -3013,7 +3005,7 @@ void func_800623DC(RaceEntry *p) {
 
 // The bike back on the track: at its start in the race's state 5, else on
 // the camera's track at its point, turned along it
-void func_80062440(RaceEntry *b) {
+void RaceEntryCrashEnd(RaceEntry *b) {
     MotoBase *m;
     int ok;
 
@@ -3088,27 +3080,27 @@ void func_80062440(RaceEntry *b) {
             b->m_bike->m_61 = 1;
         }
     } else {
-        func_800673DC((MotoAi *)m);
-        func_800672F0((MotoAi *)m);
+        MotoAiPutBack((MotoAi *)m);
+        MotoAiResetMotion((MotoAi *)m);
     }
-    func_80061284(b);
+    RaceEntryReset(b);
 }
 
-void func_800627B8(RaceEntry *p) {
+void RaceEntryClearHits(RaceEntry *p) {
     p->m_3E8 = 0;
 }
 
-void func_800627C0(RaceEntry *p, int b) {
+void RaceEntryAddHit(RaceEntry *p, int b) {
     p->m_3E8 |= 1 << b;
 }
 
-int func_800627D8(RaceEntry *p) {
+int RaceEntryHasHits(RaceEntry *p) {
     return p->m_3E8 != 0;
 }
 
 /* The first bit waiting, cleared with the others; -1 if none. It tests
  * bit 0 every time round: the original's. */
-int func_800627E4(RaceEntry *p) {
+int RaceEntryTakeHit(RaceEntry *p) {
     int r = -1;
     int i;
 
@@ -3140,7 +3132,7 @@ void VecPerpYV(Vector3 *out, Vector3 *in) __asm__("VecPerpY");
  * are the original's mix: VecCopyL40 where its loads go to $v0-$a3, plain assignments (block
  * moves through $t2-$t5) for the others. hit's 0 is set after the first cross product, and f's
  * address is taken into pf after the first dot product, so it's in $s1 before the call. */
-void func_80062828(RaceEntry *b, Vector3 *p, Vector3 *q, MotoBase *o) {
+void RaceEntryBump(RaceEntry *b, Vector3 *p, Vector3 *q, MotoBase *o) {
     Vector3 u;  // 0x10
     Vector3 c;  // 0x20
     Vector3 d;  // 0x30
@@ -3233,13 +3225,13 @@ void func_80062828(RaceEntry *b, Vector3 *p, Vector3 *q, MotoBase *o) {
     VecAdd(&a, &e);
     VecAdd(&h, &g2);
     if (m->m_59 == 0) {
-        func_80067230((MotoAi *)m, &a, hit);
+        MotoAiSetHitVelocity((MotoAi *)m, &a, hit);
     } else {
         MotoSetHitVelocity((CobjetMotoHumain *)m, &a, hit);
     }
     if (o) {
         if (*(s8 *)&o->m_59 == 0) {
-            func_80067230((MotoAi *)o, &h, hit2);
+            MotoAiSetHitVelocity((MotoAi *)o, &h, hit2);
         } else {
             MotoSetHitVelocity((CobjetMotoHumain *)o, &h, hit2);
         }
@@ -3247,7 +3239,7 @@ void func_80062828(RaceEntry *b, Vector3 *p, Vector3 *q, MotoBase *o) {
 }
 
 /* Whether b is within w of a, on the same segment of the track. */
-int func_80062CF4(RaceEntry *a, RaceEntry *b, Track *t, int w) {
+int RaceEntryNear(RaceEntry *a, RaceEntry *b, Track *t, int w) {
     int sa;
     int pa;
     int sb;
@@ -3257,8 +3249,8 @@ int func_80062CF4(RaceEntry *a, RaceEntry *b, Track *t, int w) {
     int r = 0;
     MotoBase *ob = b->m_bike;
 
-    func_8006348C(a->m_bike, &sa, &pa);
-    func_8006348C(ob, &sb, &pb);
+    MotoBaseGetPlace(a->m_bike, &sa, &pa);
+    MotoBaseGetPlace(ob, &sb, &pb);
     len = t->m_lists[sa].m_count;
     d = (pa - w / 2 + len) % len;
     if (sa == sb && pb >= d) {
@@ -3268,13 +3260,13 @@ int func_80062CF4(RaceEntry *a, RaceEntry *b, Track *t, int w) {
 }
 
 /* The four lists sorted, the first time. */
-void func_80062DB4(void) {
+void AnimListsStaticInit(void) {
     u32 i;
 
     if (++D_800CB418 == 1) {
         for (i = 0; i < 4; i++) {
             qsort((&D_800C75D4)[i * 2], (&D_800C75D8)[i * 2], 4,
-                  (int (*)(const void *, const void *))func_8006095C);
+                  (int (*)(const void *, const void *))IntCompare);
         }
     }
 }
@@ -3302,7 +3294,7 @@ SECOND_NAME("D_800C75D8", "D_800C75D4 + 4");
  * reads them too; D_800C75F6 and D_800C75F7, read with $gp, are second
  * names), chunk_18's crash shapes (6 rows of two 5-byte halves; D_800C7601,
  * the second halves, a second name) and a format. The file ends with
- * func_80062DB4, its static initializer: the three tables of speeds and the
+ * AnimListsStaticInit, its static initializer: the three tables of speeds and the
  * vtables after are the next files' (chunk_41, chunk_42, the HUD's). */
 s8 gCrashFallTrack_def[8] __asm__("gCrashFallTrack") = {0x00, 0x06, 0x0C, 0x11,
                                                         0x0C, 0x06, 0x00, 0x00};
@@ -3324,7 +3316,7 @@ SECOND_NAME("D_800C7601", "D_800C75FC + 5");
 char D_800C7638[] = "%s: %d PTS";
 
 /* The file's .sbss (0x800CB410-0x800CB428; docs/data_map.md, ".bss"), under names of their own
- * so the order is theirs: three words (D_800CB418, func_80062DB4's users count), each followed by
+ * so the order is theirs: three words (D_800CB418, AnimListsStaticInit's users count), each followed by
  * a word nothing reads. */
 extern "C" {
 int D_800CB410_def asm("D_800CB410");

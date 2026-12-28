@@ -43,7 +43,7 @@ extern char D_800C5E30[];
 extern int D_800C71BC;
 void HudSpriteInit(Mr3Part *p);
 void *ReplayInputInit(void *p);
-void func_8005F358(void *p);
+void BikeControlsInit(void *p);
 }
 
 /* The constructor: chunk_23's, the vtable, its members', then its fields. */
@@ -150,7 +150,7 @@ CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) {
 
         i = 1;
         do {
-            func_8005F358(q);
+            BikeControlsInit(q);
             q += 0x330;
         } while (--i != -1);
         o->m_2F0 = v;

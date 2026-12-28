@@ -775,7 +775,7 @@ int func_800549EC(CModuleMr3 *o) {
                     RaceEntry *b = RaceEntryAt33(o->m_race, o->m_470[1]);
 
                     if (b) {
-                        func_8006348C(b->m_bike, &a, &v);
+                        MotoBaseGetPlace(b->m_bike, &a, &v);
                         TrackVisSetPlayer(gTrackVis, 1);
                         TrackVisFollow(gTrackVis, v);
                     }
@@ -784,7 +784,7 @@ int func_800549EC(CModuleMr3 *o) {
                     RaceEntry *b = RaceEntryAt33(o->m_race, o->m_470[0]);
 
                     if (b) {
-                        func_8006348C(b->m_bike, &a, &v);
+                        MotoBaseGetPlace(b->m_bike, &a, &v);
                         if (a) {
                             v = 0;
                         }
@@ -959,7 +959,7 @@ int func_80055410(CModuleMr3 *o) {
                 b->m_188 = 0;
                 b->m_18A = 0;
                 b->m_185 = 1;
-                func_80062440((RaceEntry *)b);
+                RaceEntryCrashEnd((RaceEntry *)b);
             }
         }
         func_8005A59C(o);

@@ -1065,7 +1065,7 @@ int TrafficFreeCount(Traffic *p, int unused) {
     return n;
 }
 
-/* Each car in use ahead of w along the track: its velocity passed to func_80063C60 (the AI's
+/* Each car in use ahead of w along the track: its velocity passed to MotoBaseAvoid (the AI's
  * steering around what's ahead). */
 void TrafficAvoid(Traffic *p, MotoBase *w, Track *t) {
     int i;
@@ -1093,7 +1093,7 @@ void TrafficAvoid(Traffic *p, MotoBase *w, Track *t) {
                 v.vz = m[8];
                 VecMul(&v, k);
                 VecShr(&v, 12);
-                func_80063C60(w, (int *)&e->m_pos, (u8 *)&v, k, speed, 0, d);
+                MotoBaseAvoid(w, (int *)&e->m_pos, (u8 *)&v, k, speed, 0, d);
             }
         }
     }
@@ -1171,7 +1171,7 @@ void TrafficCollide(Traffic *p, RaceEntry *w) {
                     MulDiv64(d1.vz, 0x1000, dist);
                     VecAdd(&dir, &d1);
                     if (!w->m_189) {
-                        func_80062828(w, &pos, &dir, 0);
+                        RaceEntryBump(w, &pos, &dir, 0);
                     }
                 }
             }

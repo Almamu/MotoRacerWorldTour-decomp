@@ -531,7 +531,7 @@ int MotorSimAccel(Motor *m, int *out, int dt, int n) {
 }
 
 CobjetMotoHumain *MotoHumainInit(CobjetMotoHumain *b) {
-    func_80062E40(b);
+    MotoBaseInit(b);
     b->m_vtable = gMotoHumainVtable;
     EaseInit(&b->m_steerChan);
     EaseInit(&b->m_leanKickEase);
@@ -605,7 +605,7 @@ void MotoHumainDelete(CobjetMotoHumain *b, int flags) {
     }
     CollPosDelete(&b->m_lastRearColl, 2);
     CollPosDelete(&b->m_lastFrontColl, 2);
-    func_80062EEC(b, flags);
+    MotoBaseDelete(b, flags);
 }
 
 /* The matrix as an inline function (its locals recomputed), the angles
@@ -746,7 +746,7 @@ void MotoPlace(CobjetMotoHumain *b) {
 // m_250 and m_24C cleared before the speed is set (tools/sweep.py swap): with
 // them after it, GCC loads the speed's constants early and interleaves the stores.
 void MotoReset(CobjetMotoHumain *b) {
-    func_80062FB4(b);
+    MotoBaseReset(b);
     b->m_steerEased = 0;
     b->m_slide = 0;
     b->m_yaw = 0;
@@ -1656,7 +1656,7 @@ void MotoPutBack(CobjetMotoHumain *b) {
     b->m_crashed = 0;
     b->m_110 = 0;
     b->m_accel = 0;
-    func_800630D8(b);
+    MotoBaseResetDrive(b);
     b->m_holdStill = 1;
     b->m_drive = 0;
     b->m_torqueBoost = 0x1000;
@@ -5329,12 +5329,12 @@ void MotoAccelPitch(CobjetMotoHumain *b) {
  * (0x800C4D5C), whose constructor and destructor are chunk_09's: chunk_09 to
  * chunk_14 look like one file, its vtable at the end. */
 extern "C" {
-void func_8006347C();
+void MotoBaseBounce();
 int D_800C4D5C = 0;
 VtEntry gMotoHumainVtable_def[3] __asm__("_vt.16CobjetMotoHumain") = {
     VT_NONE,
     VT_FUNC(MotoHumainDelete),
-    VT_FUNC(func_8006347C),
+    VT_FUNC(MotoBaseBounce),
 };
 }
 
@@ -6939,7 +6939,7 @@ void MotoPlaceAt(CobjetMotoHumain *b, Vector3 *p, SVECTOR *r) {
     b->m_110 = 0;
     b->m_accel = 0;
     b->m_engineSpeed = e;
-    func_800630D8(b);
+    MotoBaseResetDrive(b);
     b->m_holdStill = 1;
     b->m_drive = 0;
     b->m_torqueBoost = 0x1000;
@@ -6967,7 +6967,7 @@ void MotoPlaceFrom(CobjetMotoHumain *b, CobjetMotoHumain *s) {
     VecCopyL_16(&b->m_lastPos, &s->m_lastPos);
     VecShl(&b->m_lastPos, 5);
     VecCopyL_16(&b->m_lastState->m_pos, &b->m_lastPos);
-    func_80063848(b, s);
+    MotoBaseCopyColl(b, s);
     b->m_61 = 1;
 }
 
@@ -7031,7 +7031,7 @@ void MotoUpdateObject(CobjetMotoHumain *b) {
     MotoShouldShiftUp_17(b);
     pos = &b->m_pos;
     VecCopyL17(&b->m_lastPos, pos);
-    func_800631A4(b);
+    MotoBaseKeepLast(b);
     b->m_sinceCrash += b->m_frameMs;
     VecCopyL17(pos, &b->m_state->m_pos);
     VecShr(pos, 5);
@@ -7138,7 +7138,7 @@ void MotoUpdateObject(CobjetMotoHumain *b) {
     MatRotationV(&b->m_mat, rp);
     *b->m_34 = b->m_mat;
     SetT17(b->m_34, &b->m_pos);
-    func_80063398(b);
+    MotoBaseUpdateVelocity(b);
 }
 
 void MatRotationSV_17(void *a, SVECTOR *v) {

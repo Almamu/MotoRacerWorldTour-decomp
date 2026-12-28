@@ -7,7 +7,7 @@
 #include "langimg/race.h"
 #include "langimg/collision.h"
 
-/* A bike's base class (chunk_41, from its constructor func_80062E40 to MatRotationSV_41;
+/* A bike's base class (chunk_41, from its constructor MotoBaseInit to MatRotationSV_41;
  * docs/source_files.md), MotoBase being a placeholder name: the game's class table names only
  * CobjetMotoHumain (bike.h), one of the two classes on it. The other is the AI's bike
  * (chunk_42's class, kind 2 in chunk_31's func_800508B4, 0x49C bytes). The object starts as a
@@ -94,7 +94,7 @@ struct MotoBase {
     s8 m_158; // on the ground (chunk_42)
     u8 m_159;
     short m_cockpitPitch; // the cockpit view's pitch, smoothed (cockpit.h's CockpitAngles)
-    u32 m_15C;            // up to 16 (chunk_41's func_800642D0)
+    u32 m_15C;            // up to 16 (chunk_41's MotoBaseKeepGround)
     int m_160;            // two bits shifted in each time
     Vector3 m_164;
     int m_170;
@@ -115,30 +115,36 @@ struct MotoBase {
 struct CModuleMr3;
 
 // Its functions (chunk_41), plain names on the struct as the class isn't known: the constructor
-// and destructor (the five collision positions freed), its state reset, the five collision
-// positions placed and copied, the surface's kinds under them
-MotoBase *func_80062E40(MotoBase *o);
-void func_80062EEC(MotoBase *o, int f);
-void func_80062FB4(MotoBase *o);
-void func_800630D8(MotoBase *o);
-void func_800631A4(MotoBase *o);
-void func_80063250(MotoBase *o);
-void func_80063398(MotoBase *o);
+// and destructor (the five collision positions freed), everything moving reset, its speeds,
+// wheels, revs and gear reset, the current values kept as the last ones, its gear and revs from
+// its speed (the speeds' tables by its motor's kind), m_84 (the last frame's move by the frame
+// rate)
+MotoBase *MotoBaseInit(MotoBase *o);
+void MotoBaseDelete(MotoBase *o, int f);
+void MotoBaseReset(MotoBase *o);
+void MotoBaseResetDrive(MotoBase *o);
+void MotoBaseKeepLast(MotoBase *o);
+void MotoBaseRevsFromSpeed(MotoBase *o);
+void MotoBaseUpdateVelocity(MotoBase *o);
 int MotoBaseGetSteerAngle(MotoBase *o);
 void MotoBaseSetSteerAngle(MotoBase *o, int v);
 int MotoBaseGetBarAngle(MotoBase *o);
 void MotoBaseSetBarAngle(MotoBase *o, int v);
 int MotoBaseBarTurn(MotoBase *o); // m_barAngle in 4096ths of a turn (the cockpit's handlebar)
-void func_8006347C(MotoBase *o, Vector3 v);         // empty (a vtable entry)
-void func_8006348C(MotoBase *o, int *sec, int *pt); // its place's section and point
-void func_800634BC(MotoBase *o, CollSurface *s);
-void func_80063848(MotoBase *d, MotoBase *s);
+// Vtable entry 2, empty here: the AI's (MotoAiBounce) turns its velocity off a wall's normal
+void MotoBaseBounce(MotoBase *o, Vector3 v);
+void MotoBaseGetPlace(MotoBase *o, int *sec, int *pt); // its place's section and point
+// The faces under it and 0x147A ahead and behind, into its five collision positions
+void MotoBasePlaceColl(MotoBase *o, CollSurface *s);
+void MotoBaseCopyColl(MotoBase *d, MotoBase *s);
 int MotoBaseFrontSurface(MotoBase *o); // the surface under the front wheel
 int MotoBaseRearSurface(MotoBase *o);  // and the back
-int func_80063A5C(MotoBase *o);
-void func_80063A68(MotoBase *o, CModuleMr3 *g);
-void func_80063C60(MotoBase *o, int *p, u8 *q, int a, int k, MotoBase *other, int d);
-void func_800642D0(MotoBase *o);
+int MotoBaseSpeed(MotoBase *o);        // m_134, the speed the HUD shows
+// Each AI bike from o in turn: the bikes close ahead and behind avoided (MotoBaseAvoid: its push
+// away from one and its speed behind it)
+void MotoBaseAvoidBikes(MotoBase *o, CModuleMr3 *g);
+void MotoBaseAvoid(MotoBase *o, int *p, u8 *q, int a, int k, MotoBase *other, int d);
+void MotoBaseKeepGround(MotoBase *o); // m_158 shifted into m_160's history (m_15C counts)
 
 // The AI's bike (chunk_42's class, 0x49C bytes; its vtable D_800C7684): its model's motion along
 // the track's racing lines, its wheels on the floor, its lean
@@ -190,7 +196,7 @@ struct MotoAi : MotoBase {
     int m_3E8;
     int m_3EC;
     int m_3F0; // its state
-    int m_3F4; // three lean targets (func_800692EC)
+    int m_3F4; // three lean targets (MotoAiWheels)
     int m_3F8;
     int m_3FC;
     int m_400;
@@ -230,31 +236,37 @@ struct MotoAi : MotoBase {
     MotoAi *m_498;
 };
 
-// Its functions (chunk_42), plain names: the constructor and destructor, its reset, its motion
-// along the racing lines, its wheels on the floor, the lean pass over the AI's bikes
-MotoAi *func_80064340(MotoAi *o);
-void func_800643BC(MotoAi *o, int f);
-void func_800643E4(MotoAi *o);
-void func_80064608(MotoAi *o, CModuleMr3 *g);
-void func_80064AA0(MotoAi *o, CModuleMr3 *g, RaceEntry *b, int k);
-int func_80065044(MotoAi *o, int i, int j, int k, int s, int max, Track *t);
-void func_800650F8(MotoAi *o, int *out, Track *t);
-void func_800653F4(MotoAi *m, int mask, Track *t);
-void func_80065954(MotoAi *m, CModuleMr3 *g);
-void func_800663AC(MotoAi *m, CModuleMr3 *g);
-void func_800671EC(MotoAi *o);
-void func_80067230(MotoAi *m, Vector3 *v, int f);
-void func_800672F0(MotoAi *m);
-void func_800673CC(MotoAi *m);
-void func_800673DC(MotoAi *m);
-void func_8006741C(MotoAi *m, Vector3 n);
-void func_80067650(MotoAi *d, MotoAi *s, CModuleMr3 *g);
-void func_800678C8(MotoAi *m, Track *c);
-void func_80068038(MotoAi *m, int len);
-void func_80068900(MotoAi *m, Track *c);
-void func_80068B60(MotoAi *m, CollSurface *g, CModuleMr3 *o);
-int func_800692A8(MotoAi *m, Track *t);
-void func_800692EC(MotoAi *b);
+// Its functions (chunk_42), plain names: the constructor and destructor, its matrix from its
+// angles, its reset (its lane from the race's kind), its settings by the race's difficulty, a
+// racing line's speed at a gate, the slope between its two gates; the passes over the ring of AI
+// bikes from m (chunk_35's frame: their speeds, steering along the lanes, turn and matrix); its
+// eight points cleared (m_388, which nothing reads), its velocity set by a hit, its motion reset,
+// its crash asked for (its entry's m_188), put back, its bounce off a normal (vtable entry 2), its
+// state copied from another; the passes again (lean, the lane picked, the floor under it, the wheels' and lean's
+// easing), its top speed by the section's length, and whether its line's gate is a stop
+MotoAi *MotoAiInit(MotoAi *o);
+void MotoAiDelete(MotoAi *o, int f);
+void MotoAiUpdateMatrix(MotoAi *o);
+void MotoAiReset(MotoAi *o, CModuleMr3 *g);
+void MotoAiSetup(MotoAi *o, CModuleMr3 *g, RaceEntry *b, int k);
+int MotoAiLineSpeed(MotoAi *o, int i, int j, int k, int s, int max, Track *t);
+void MotoAiSlope(MotoAi *o, int *out, Track *t);
+void MotoAiSpeeds(MotoAi *m, int mask, Track *t);
+void MotoAiSteer(MotoAi *m, CModuleMr3 *g);
+void MotoAiTurn(MotoAi *m, CModuleMr3 *g);
+void MotoAiClearPoints(MotoAi *o);
+void MotoAiSetHitVelocity(MotoAi *m, Vector3 *v, int f);
+void MotoAiResetMotion(MotoAi *m);
+void MotoAiCrash(MotoAi *m);
+void MotoAiPutBack(MotoAi *m);
+void MotoAiBounce(MotoAi *m, Vector3 n);
+void MotoAiCopy(MotoAi *d, MotoAi *s, CModuleMr3 *g);
+void MotoAiLean(MotoAi *m, Track *c);
+void MotoAiTopSpeed(MotoAi *m, int len);
+void MotoAiPickLane(MotoAi *m, Track *c);
+void MotoAiGround(MotoAi *m, CollSurface *g, CModuleMr3 *o);
+int MotoAiAtStop(MotoAi *m, Track *t);
+void MotoAiWheels(MotoAi *b);
 }
 
 #endif

@@ -36,10 +36,10 @@ that, chunk_08's `MotorWheelForce` matched as well, written as nested
 ## The bike
 
 The bike (0x5D4 bytes) is a C++ object: its constructor calls a base
-constructor (`func_80062E40`), stores its vtable (`_vt.16CobjetMotoHumain`) at 0x50,
+constructor (`MotoBaseInit`), stores its vtable (`_vt.16CobjetMotoHumain`) at 0x50,
 constructs five animation channels and two frames, and allocates three
 `Motion`s with `new`; the destructor deletes them and passes its flags to
-the base destructor (`func_80062EEC`). As in chunk_03 these are plain
+the base destructor (`MotoBaseDelete`). As in chunk_03 these are plain
 functions on a struct (`Bike`, `include` nothing yet), so no vtable is
 emitted here. `Motor` moved to `include/langimg/motor.h`, shared with
 chunk_08.

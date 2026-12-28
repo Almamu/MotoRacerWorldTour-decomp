@@ -32,7 +32,7 @@ struct MotoState {
     int m_frontTravel, m_backTravel;         // the suspension's travel
 };
 
-// CobjetMotoHumain (0x5D4 bytes), on motobase.h's MotoBase (func_80062E40's class)
+// CobjetMotoHumain (0x5D4 bytes), on motobase.h's MotoBase (MotoBaseInit's class)
 struct CobjetMotoHumain : MotoBase {
     Vector3 m_frontWheel;
     Vector3 m_rearWheel;

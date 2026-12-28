@@ -45,7 +45,7 @@ mode (its `lui` before the call, `addiu` in the delay slot).
 | `HudStaticInit` | matches | the bank's first user |
 | `HudSpriteIsUsed` to `EaseReset` | match | flags; an animation channel's constructor |
 | `EaseStep` | matches | a value eased towards its target (chunk_45b, `-fno-gcse`; group 4u) |
-| `ReplayEventSet` to `func_8006C064` | match | a word packed through bitfields, the table's destructor, reset, cursor and entries |
+| `ReplayEventSet` to `ReplayInputSetFrameTime` | match | a word packed through bitfields, the table's destructor, reset, cursor and entries |
 | `ReplayInputSetControls` | matches | the settings set from a description |
 | `ReplayInputRecord` to `SfxUpdate` | match | the settings written to and read from the stream, a parity, the channel set |
 | `SfxLoadMenu` | matches | a bank loaded |

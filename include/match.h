@@ -47,7 +47,7 @@
  * dying local to the register of what it's computed into (combine_regs: the
  * input local, the output new, the input dying there), a later read breaks
  * the last condition and the two get registers of their own (chunk_43's
- * func_80068900: the lane index and its scaled copy). */
+ * MotoAiPickLane: the lane index and its scaled copy). */
 #define KEEP_LIVE(x) __asm__ volatile("" : : "r"(x))
 
 /* KEEP_LIVE with a "g" operand: x stays live up to here, but reload may hand
