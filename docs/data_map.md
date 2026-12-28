@@ -627,7 +627,8 @@ built with `-G0`, no small data), then `.sbss` and `.bss` to 0x801CFDD8.
 | 0x801BDCB8-0x801BDD18 | libcd's streaming modules' (lib_01: C_002 to C_010) | `lib/psyq/src/libcd/c_0*.c` |
 | 0x801BDD18-0x801BDD78 | the libraries' data (lib_01's rest) | disassembled (`data_801BDD18`) |
 | 0x801BDD78-0x801BDEC8 | libpress's data (lib_02): the MDEC's tables and registers | `lib/psyq/src/libpress/libpress.c` |
-| 0x801BDEC8-0x801BFD98 | the libraries' data (lib_02 to lib_04) | disassembled (`data_801BDEC8`) |
+| 0x801BDEC8-0x801BF058 | libetc's data (lib_02): VSync's registers and counts, the interrupt handler's environment and stack, the vertical blank's and DMA's callbacks, the video mode | `lib/psyq/src/libetc/` |
+| 0x801BF058-0x801BFD98 | the libraries' data (lib_02 to lib_04) | disassembled (`data_801BF058`) |
 | 0x801BFD98-0x801BFE54 | the developers' pad layer's data (lib_04) | `lib/psyq/sces/input/padinfo.c` |
 | 0x801BFE54-0x801BFF74 | the libraries' data (libpad's to libspu's SPU) | disassembled (`data_801BFE54`) |
 | 0x801BFF74-0x801BFFF4 | libspu S_INI's (lib_06) | `lib/psyq/src/libspu/s_ini.c` |

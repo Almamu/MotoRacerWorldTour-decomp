@@ -5,41 +5,18 @@ INCLUDE_RODATA("asm/sces/nonmatchings/lib_02", D_8014C8C0);
 
 #include "libpress/libpress.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_02", VSync);
+#include "libetc/vsync.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_02", ResetCallback);
+#include "libetc/intr.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_02", InterruptCallback);
+#include "libetc/intr_vb.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_02", DMACallback);
+#include "libetc/intr_dma.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_02", VSyncCallback);
+#include "libetc/vmode.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_02", func_8013B35C);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_02", func_8013B38C);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_02", SetIntrMask);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_02", func_8013B3B4);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_02", func_8013B48C);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_02", func_8013B65C);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_02", func_8013B7A4);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_02", func_8013B844);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_02", func_8013B8BC);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_02", startIntrVSync);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_02", startIntrDMA);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_02", SetVideoMode);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_02", GetVideoMode);
+/* libgpu's font table ("0123456789ABCDEF", read from its .data), which splat puts with INTR_DMA's strings. */
+INCLUDE_RODATA("asm/sces/nonmatchings/lib_02", D_8014C9E0);
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_02", FntPrint);
 

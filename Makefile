@@ -178,6 +178,13 @@ PSYQ_PRE := $(addprefix libspu/,s_crwa s_ini s_m_f s_m_int s_m_m s_m_util s_sav 
             $(addprefix libsnd/,cres midiread sscall ssend ssinit ssinit_c ssstart ssstop sstable tempo ut_rev \
                 vm_aloc1 vm_aloc2 vm_f vm_init vm_n2p vm_no1 vm_nowof vm_nowon vm_seq vs_vh)
 $(foreach t,langimg sces,$(foreach m,$(PSYQ_PRE),build/$(t)/lib/psyq/$(t)/$(m).o)): MODULE_CC1 := $(PSYQ_CC1_PRE)
+# libetc's (lib/psyq/<target>/libetc/), with the default flags (VSYNC and
+# INTR with the pre970318 cc1, as psy-q-decomp builds 4.3's), padded as
+# libspu's but INTR: the executables lack three of its functions, its .data
+# alone is padded (SDK_PAD).
+PSYQ_ETC_MODULES := $(foreach f,$(wildcard lib/psyq/*/libetc/*.c),build/$(word 3,$(subst /, ,$(f)))/$(f:.c=.o))
+$(filter-out %/intr.o,$(PSYQ_ETC_MODULES)): MODULE_PAD16 := 1
+$(filter %/intr.o %/vsync.o,$(PSYQ_ETC_MODULES)): MODULE_CC1 := $(PSYQ_CC1_PRE)
 # libgpu's modules (lib/psyq/<target>/libgpu/), whole ones of Sony's, with the
 # default flags, padded as libspu's.
 # But FONT, which the executables have without most of its functions: its
@@ -362,7 +369,7 @@ sces_OBJECTS := \
 	$(BUILD)/sces/lib/psyq/sces/lib_01.o \
 	$(BUILD)/sces/asm/sces/data/data_801BDD18.data.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_02.o \
-	$(BUILD)/sces/asm/sces/data/data_801BDEC8.data.o \
+	$(BUILD)/sces/asm/sces/data/data_801BF058.data.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_03.o \
 	$(BUILD)/sces/asm/sces/data/sbss.sbss.o \
 	$(BUILD)/sces/asm/sces/data/bss.bss.o \
