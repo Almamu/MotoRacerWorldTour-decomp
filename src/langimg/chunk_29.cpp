@@ -1,7 +1,7 @@
 #include "common.h"
 
 /* A file of the race module's (docs/source_files.md): from Mr3LevelFileName (the
- * old chunk_28's tail) to func_8004C184, after RaceSlotsStaticInit, its static
+ * old chunk_28's tail) to CNamedDelete, after RaceSlotsStaticInit, its static
  * initializer. Its data is 0x800C5F28-0x800C6518, its vtables last. */
 #include "match.h"
 #include "langimg/font.h"
@@ -43,20 +43,11 @@ struct Named29 {
 extern int D_800CB2D0; // how many times constructed
 extern int gRaceSlots, D_800CB2DC, D_800CB2E0, D_800CB2E4;
 extern int gRaceSlotsVtable, gModuleSlotsOwnerVtable;
-extern int D_800C6508; // a vtable
-// module.h's gModuleRunner declared small (an int): its address is one la, as chunk_26's
-extern int gModuleRunnerS __asm__("gModuleRunner");
+extern int gCNamedVtable; // a vtable
 extern int D_800D5FCC;
 void CobjetDtor29(void *o, int f) asm("_._6Cobjet");
 void CNameDtor29(void *o, int f) asm("_._5CName");
-int func_8004B480_r(void) asm("RaceStart"); // its result read (the definition is void)
-int RaceNext(int a, int b);
-void RaceSlotsStaticInit(void);
-int ModuleSlotsOwnerEntry4(void);
-int ModuleSlotsOwnerEntry3(void);
-int ModuleSlotsOwnerEntry2(void);
-int ModuleSlotsOwnerEntry1(void);
-void func_8004C184(Named29 *o, int f);
+void CNamedDelete(Named29 *o, int f);
 // An entry's m_28, its m_31C and its two flag bytes at 0x188 as one, as chunk_29 reads them
 #define LP29(e) ((Lp29 *)(e)->m_28)
 #define VIEW29(e) ((int *)(e)->m_31C)
@@ -67,8 +58,6 @@ struct Lp29 {
 };
 extern char *D_800C9E94; // a table of names
 extern int D_800CB2C0;
-char *TrackPictureFileName(int k);
-int RaceQuitToMenu(int a, int b);
 // A scale's four weights for each of its kinds, and its sizes
 struct Sc29 {
     u8 m_00[8];
@@ -84,64 +73,14 @@ int TrackMemScale(Sc29 *o, int x, int y, int z);
 }
 
 extern "C" {
-// A player of the race (8 bytes)
-struct Seat29 {
-    u8 m_00; // its colour
-    u8 m_01[3];
-    int m_04; // 1 a player, 3 a computer's, 2 a ghost, 0 none
-};
-extern Seat29 gGameSeats[1]; // 5 of them, declared 8 bytes long (-G8: the index added first)
-extern u8 D_800D5F50[8];     // a colour by seat, 4 bytes each, declared 8 bytes long
+extern Seat
+    gGameSeats[1]; // gamestate.h's 5 seats, declared 8 bytes long (-G8: the index added first)
+extern u8 D_800D5F50[8]; // a colour by seat, 4 bytes each, declared 8 bytes long
 extern int D_800CB2C4, D_800CB2C8, D_800CB2CC;
 extern int D_800D5F3C, D_800D5F44, D_800D5F48;
-int RacePostModules(void);
 }
 
 // What the code from Mr3LevelFileName to RaceStart (the old chunk_28's tail) declares
-
-// The game object
-// The game's vtable: the entry at 0xD0
-struct VtG28 {
-    u8 m_00[0xD0];
-    short m_D0;
-    short m_D2;
-    void (*m_D4)(void *o);
-};
-// The tables freed with the game (at its 0xC70)
-struct Tabs28 {
-    u8 m_00[0x28];
-    void *m_28;
-    void *m_2C;
-    void *m_30;
-    u8 m_34[0x10];
-    int m_44;
-    u8 m_48[0xC];
-    int m_54;
-    u8 m_58[8];
-    int m_60;
-};
-struct Game28 {
-    u8 m_00[0x18];
-    int m_18;
-    u8 m_1C[0x4C];
-    VtG28 *m_68;
-    u8 m_6C[4];
-    int m_70;
-    int m_74;
-    int m_78;
-    int m_7C;
-    int m_80;
-    u8 m_84[0x18];
-    u8 m_9C[0x274];
-    void *m_310[2];
-    u8 m_318[0x60];
-    void *m_378;
-    u8 m_37C[0xC0];
-    void *m_43C[2];
-    void *m_444[3];
-    u8 m_450[0x820];
-    Tabs28 *m_C70;
-};
 
 // A save: its settings, a 0x20-byte block and a 0x14-byte block
 struct Blk28 {
@@ -170,10 +109,6 @@ struct Save28 {
     int m_12C;
 };
 
-struct Buf28 {
-    void *m_00;
-};
-
 extern int D_800CB1BC;   // how many times each was constructed
 extern int gWorldViews;  // the two WorldViews (world.h): declared small, so its address is an la
 extern int gWorldView1;  // the second
@@ -190,7 +125,6 @@ extern char D_800C5F4C[];
 extern char D_800CB1C0;
 extern int D_800CB2C0; // small
 extern int gRaceSlots;
-extern int gModuleRunner_28 asm("gModuleRunner");
 extern int D_800D5F30;
 extern int D_800D5F3C;
 extern int D_800D5F44;
@@ -240,67 +174,31 @@ extern int D_800D5F54_la __asm__("D_800D5F54");
 extern int D_800D5F5C_la __asm__("D_800D5F5C");
 extern Cars28 *D_800C9EEC;
 extern char D_800C6440[];
-// A screen's layout (60 bytes, chunk_29's Sc29)
-struct Scr28 {
-    u8 m_00[8];
-    short m_08[4];
-    short m_10[4];
-    short m_18[4];
-    short m_20[4];
-    int m_28[4];
-    int m_38; // the kind
-};
-extern Scr28 D_800C5FF4[];
-struct Id28 {
-    int m_00;
-};
-struct IdP28 {
-    Id28 *m_00;
-};
-// The memory display's owner
-struct Mem28 {
-    u8 m_00[4];
-    Game28 **m_04;
-    IdP28 *m_08;
-};
+extern Sc29 D_800C5FF4[];
 // The display's vtable: the entry at 0x60
 extern int D_800C8DC4;
 extern int D_800C8DC8;
 extern int gRndSplitLength;
 extern char D_800C642C[];
-extern "C" {
-int func_8004C02C_28(Scr28 *o) asm("TrackMemSize");
-int func_8004BF30_28(Scr28 *o, int x, int y, int z) asm("TrackMemScale");
-int RaceSlotsStart(Mem28 *o);
-}
+extern "C" {}
 
 // The four values of a screen, then a sound set from them
-static inline void Show28(Scr28 *e, int n, Game28 *g, void *snd, int f) {
-    int a = func_8004BF30_28(e, n, e->m_20[e->m_38], 0x92);
-    int b = func_8004BF30_28(e, n, e->m_08[e->m_38], 0x3C);
-    int c = func_8004BF30_28(e, n, e->m_10[e->m_38], 0x48);
-    int d = func_8004BF30_28(e, n, e->m_18[e->m_38], 0x7C);
+static inline void Show28(Sc29 *e, int n, CModuleMr3 *g, void *snd, int f) {
+    int a = TrackMemScale(e, n, e->m_20[e->m_38], 0x92);
+    int b = TrackMemScale(e, n, e->m_08[e->m_38], 0x3C);
+    int c = TrackMemScale(e, n, e->m_10[e->m_38], 0x48);
+    int d = TrackMemScale(e, n, e->m_18[e->m_38], 0x7C);
 
-    WorldViewSetup((WorldView *)snd, g->m_C70->m_44, a, b, c, d, (WorldMesh *)g->m_C70->m_60,
-                   g->m_C70->m_54, f);
+    WorldViewSetup((WorldView *)snd, g->m_world->m_44, a, b, c, d, g->m_world->m_mesh,
+                   (int)g->m_world->m_blocks, f);
 }
 
 extern int D_800D48BC;
 extern int D_800D48C0;
 
 extern "C" {
-int RaceSettingsFromMenu(void);
-int RaceChooseTrack(void);
 void func_8004B4B0_28(void) asm("RacePostModules");
-void TrackRecordsDraw(int a);
-int DemoStart(int k);
-int ModuleRunnerPost_28(void *a, int b, int c, int d, ...) asm("ModuleRunnerPost");
 int RaceSettingsRestore(Save28 *s);
-void GameModeForTrack(int k, int f);
-int RaceSlotsStop(Buf28 *b);
-int RaceSlotsEnd(void);
-void RaceStartFromMenu(void);
-void RaceStart(void);
 }
 
 char *Mr3LevelFileName(int i, int x, int f) {
@@ -348,15 +246,6 @@ struct Ob08 {
     u8 m_00[8];
     VtC28 *m_vt;
 };
-// The game's two blocks
-struct BlkL28 {
-    u8 *m_00;
-    u8 *m_04;
-};
-struct Ld28 {
-    int m_00;
-    BlkL28 *m_04;
-};
 struct Pair28 {
     void *m_00;
     void *m_04;
@@ -382,7 +271,6 @@ void *CanimMoveCameraInit_28(void *o) __asm__("__15CanimMoveCamera");
 void *CobjetCameraMotionInit_28(void *o) __asm__("__18CobjetCameraMotion"); // cobjet.h's, untyped
 void *MotoHumainInit(void *o) __asm__("__16CobjetMotoHumain");              // bike.h's, untyped
 void *CobjetLightMotionInit_28(void *o) __asm__("__17CobjetLightMotion");   // cobjet.h's, untyped
-int RaceSlotsLoad(Ld28 *l);
 void memset28(void *p, int c, unsigned int n) asm("memset");
 }
 
@@ -408,11 +296,11 @@ void memset28(void *p, int c, unsigned int n) asm("memset");
  * the element's memset arguments where the original has them (group D105). */
 /* The level's loader: each class's vtable taken from a made object (then
  * deleted), the 51 variables it may set, and the level read. */
-int RaceSlotsLoad(Ld28 *l) {
+int RaceSlotsLoad(ModuleSlotsOwner *l) {
     Clss28 cls;
     int ok = 0;
-    u8 *a = l->m_04->m_00;
-    u8 *b = l->m_04->m_04;
+    u8 *a = (u8 *)l->m_04[0]; // the modules made: the race's and the game menu's
+    u8 *b = (u8 *)l->m_04[1];
 
     VrmLoad(Mr3VrmFileName3(gGameTrack, gGameMode, D_800D5F3C));
     func_800200E4();
@@ -536,21 +424,21 @@ int RaceSlotsLoad(Ld28 *l) {
  * takes $v0, and D_800C8DC8 loads after it is added) and the vtable's function returning an
  * int. */
 extern u8 D_800C5FF4s[8] __asm__("D_800C5FF4");
-int RaceSlotsStart(Mem28 *o) {
-    Scr28 *e = &((Scr28 *)D_800C5FF4s)[gGameTrack];
-    Game28 *g = *o->m_04;
+int RaceSlotsStart(ModuleSlotsOwner *o) {
+    Sc29 *e = &((Sc29 *)D_800C5FF4s)[gGameTrack];
+    CModuleMr3 *g = (CModuleMr3 *)o->m_04[0];
     int n, s;
     int m = 16;
     DisplayVtEntry *v;
 
-    e->m_38 = DisplayTableGetDisplay(&gDisplayTable, o->m_08->m_00->m_00)->m_screens.m_layout;
+    e->m_38 = DisplayTableGetDisplay(&gDisplayTable, *(int *)o->m_08[0])->m_screens.m_layout;
     n = func_800B5A1C() - m;
-    s = g->m_C70->m_44 << 2;
+    s = g->m_world->m_44 << 2;
     if (e->m_38) {
-        s = g->m_C70->m_44 << 3;
+        s = g->m_world->m_44 << 3;
     }
     {
-        int t = func_8004C02C_28(e);
+        int t = TrackMemSize(e);
         t = t * 281 / 256;
         printf(D_800C642C, (u32)(D_800C8DC4 - m - n + t + s + D_800C8DC8 + 0x3FF) >> 10);
     }
@@ -567,9 +455,9 @@ int RaceSlotsStart(Mem28 *o) {
     return 1;
 }
 
-int RaceSlotsStop(Buf28 *b) {
+int RaceSlotsStop(ModuleSlotsOwner *b) {
     MusicStop(0);
-    free(b->m_00);
+    free((void *)b->m_00);
     SfxUnloadRace();
     return 1;
 }
@@ -620,9 +508,9 @@ int DemoStart(int k) {
     D_800D5F50_28 = 0;
     D_800D5F58 = 0;
     D_800CB2C0 = 0;
-    ModuleRunnerPost_28(&gModuleRunner_28, 1, -1, 8, &gRaceSlots, 0x10, 0x12, 0);
-    ModuleRunnerPost_28(&gModuleRunner_28, 2, -1, 2, 0x10, 2, &D_800CB2C0, 7);
-    ModuleRunnerPost_28(&gModuleRunner_28, 2, -1, 2, 0x12, 1, &D_800CB2C0, 0);
+    ModuleRunnerPost((ModuleMsg *)&gModuleRunnerS, 1, -1, 8, &gRaceSlots, 0x10, 0x12, 0);
+    ModuleRunnerPost((ModuleMsg *)&gModuleRunnerS, 2, -1, 2, 0x10, 2, &D_800CB2C0, 7);
+    ModuleRunnerPost((ModuleMsg *)&gModuleRunnerS, 2, -1, 2, 0x12, 1, &D_800CB2C0, 0);
     return 1;
 }
 
@@ -1014,18 +902,18 @@ int RacePostModules(void) {
 
         for (; k1 >= 0; k1--) {
             do {
-                gGameSeats[i++].m_04 = 1;
+                gGameSeats[i++].m_kind = 1;
             } while (0);
         }
         for (; k2 >= 0; k2--) {
-            gGameSeats[i++].m_04 = 3;
+            gGameSeats[i++].m_kind = 3;
         }
         for (; k3 >= 0; k3--) {
-            gGameSeats[i++].m_04 = 2;
+            gGameSeats[i++].m_kind = 2;
         }
     }
     for (; i < 5; i++) {
-        gGameSeats[i].m_04 = 0;
+        gGameSeats[i].m_kind = 0;
     }
     m = 8;
     if ((u32)(D_800CB2CC - 3) < 2 || D_800CB2CC == 6) {
@@ -1036,7 +924,7 @@ int RacePostModules(void) {
         int j = 0;
 
         do {
-            gGameSeats[j].m_00 = ((u8(*)[4])D_800D5F50)[j][0] + m * *(volatile int *)&gGameBike;
+            gGameSeats[j].m_colour = ((u8(*)[4])D_800D5F50)[j][0] + m * *(volatile int *)&gGameBike;
             j++;
         } while (j < n1);
     }
@@ -1047,7 +935,7 @@ int RacePostModules(void) {
     return 1;
 }
 
-int RaceQuitToMenu(int a, int b) {
+int RaceQuitToMenu(CModuleMr3 *a, CModuleGameMenu *b) {
     ModuleRunnerPost((ModuleMsg *)&gModuleRunnerS, 0, -1, 1, a);
     ModuleRunnerPost((ModuleMsg *)&gModuleRunnerS, 0, -1, 1, b);
     ModuleRunnerPost((ModuleMsg *)&gModuleRunnerS, 1, -1, 8, 0);
@@ -1056,12 +944,12 @@ int RaceQuitToMenu(int a, int b) {
     return 1;
 }
 
-int RaceNext(int a, int b) {
+int RaceNext(CModuleMr3 *a, CModuleGameMenu *b) {
     int r;
 
     ModuleRunnerPost((ModuleMsg *)&gModuleRunnerS, 0, -1, 1, a);
     ModuleRunnerPost((ModuleMsg *)&gModuleRunnerS, 0, -1, 1, b);
-    r = func_8004B480_r();
+    r = RaceStartI();
     D_800D5FCC = 1;
     return r;
 }
@@ -1105,7 +993,6 @@ extern Best29 gGameRecords[], D_800D53E0[];
 extern int gGameRecordsSmall asm("gGameRecords");
 extern int D_800D53E0s asm("D_800D53E0");
 extern char D_800C6454[], D_800C6464[], D_800C6470[], D_800C647C[];
-void TrackRecordsDraw(int a);
 }
 
 // The records' formats, named: TrackRecordsDraw reads two of them twice, and the
@@ -1288,13 +1175,13 @@ void CobjetHudDelete(CobjetHud *o, int f) {
 }
 
 void Cobjet2dVFontsDelete(Cobjet2dVFonts *o, int f) {
-    NAMED29(o)->m_08 = &D_800C6508;
+    NAMED29(o)->m_08 = &gCNamedVtable;
     NAMED29(o)->m_04 &= ~0x7FF;
     CNameDtor29(o, f);
 }
 
-void func_8004C184(Named29 *o, int f) {
-    o->m_08 = &D_800C6508;
+void CNamedDelete(Named29 *o, int f) {
+    o->m_08 = &gCNamedVtable;
     o->m_04 &= ~0x7FF;
     CNameDtor29(o, f);
 }
@@ -1307,16 +1194,16 @@ void func_8004C184(Named29 *o, int f) {
  * classes' vtables end this file: 28 and 29 are one file. */
 extern "C" {
 // clang-format off
-VtEntry D_800C6488_def[5] __asm__("gRaceSlotsVtable") = {
+VtEntry gRaceSlotsVtable_def[5] __asm__("gRaceSlotsVtable") = {
     VT_NONE, VT_FUNC(RaceSlotsLoad), VT_FUNC(RaceSlotsStart), VT_FUNC(RaceSlotsStop), VT_FUNC(RaceSlotsEnd),
 };
-VtEntry D_800C64B0_def[5] __asm__("gModuleSlotsOwnerVtable") = {
+VtEntry gModuleSlotsOwnerVtable_def[5] __asm__("gModuleSlotsOwnerVtable") = {
     VT_NONE, VT_FUNC(ModuleSlotsOwnerEntry1), VT_FUNC(ModuleSlotsOwnerEntry2), VT_FUNC(ModuleSlotsOwnerEntry3), VT_FUNC(ModuleSlotsOwnerEntry4),
 };
 VtEntry gCobjetVFontsVtable_def[2] __asm__("_vt.12CobjetVFonts") = {VT_NONE, VT_FUNC(CobjetVFontsDelete)};
 VtEntry gCobjetHudVtable_def[2] __asm__("_vt.9CobjetHud") = {VT_NONE, VT_FUNC(CobjetHudDelete)};
 VtEntry gCobjet2dVFontsVtable_def[2] __asm__("_vt.14Cobjet2dVFonts") = {VT_NONE, VT_FUNC(Cobjet2dVFontsDelete)};
-VtEntry D_800C6508_def[2] __asm__("D_800C6508") = {VT_NONE, VT_FUNC(func_8004C184)};
+VtEntry gCNamedVtable_def[2] __asm__("gCNamedVtable") = {VT_NONE, VT_FUNC(CNamedDelete)};
 // clang-format on
 }
 
@@ -1332,7 +1219,7 @@ int D_800CB2C4_def asm("D_800CB2C4");
 int D_800CB2C8_def asm("D_800CB2C8");
 int D_800CB2CC_def asm("D_800CB2CC");
 int D_800CB2D0_def asm("D_800CB2D0");
-int D_800CB2D8_def[6] asm("gRaceSlots");
+int gRaceSlots_def[6] asm("gRaceSlots");
 }
 __asm__(".globl D_800CB2DC, D_800CB2E0, D_800CB2E4");
 SECOND_NAME("D_800CB2DC", "gRaceSlots + 4");

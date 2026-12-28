@@ -35,12 +35,6 @@ struct Zero26 {
 #define VCALL1(o, i, a) \
     (((int (*)(void *, int))(o)->m_vtable[i].m_func)((char *)(o) + (o)->m_vtable[i].m_delta, a))
 
-// module.h's gModuleRunner declared small (an int): its address is one la, which
-// maspsx expands to lui/addiu after the scheduler (the struct's fills a delay slot)
-extern "C" {
-extern int gModuleRunnerS __asm__("gModuleRunner");
-}
-
 ModuleRunner *ModuleRunnerInit(ModuleRunner *o) {
     ModuleMsg *t = o->m_msgs;
     int i = 7;
@@ -388,7 +382,6 @@ int ModuleRunnerRunMessages(ModuleRunner *o) {
 
 extern "C" {
 extern u8 D_800CAE84; // cleared every frame, read nowhere
-void FrameEndHook(int a);
 }
 
 /* A frame of the named objects: those of the list whose time is up taken out; for every object

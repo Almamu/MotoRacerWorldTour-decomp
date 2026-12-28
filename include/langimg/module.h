@@ -365,6 +365,12 @@ extern ModuleVtEntry gCModuleMr3Vtable[] __asm__("_vt.10CModuleMr3");
 CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) __asm__("__10CModuleMr3");
 void CModuleMr3Delete(CModuleMr3 *o, int flags) __asm__("_._10CModuleMr3");
 
+// gModuleRunner (below) declared small (an int): its address is one la, which maspsx expands to
+// lui/addiu after the scheduler (the struct's fills a delay slot; chunks 26-29)
+extern int gModuleRunnerS __asm__("gModuleRunner");
+// Empty (chunk_74); ModuleRunnerFrame calls it with 0 at the frame's end
+void FrameEndHook(int a);
+
 // The modules' runner (chunks 25-26), gModuleRunner: the list of the modules
 // that run, sorted by their sub-kind, and the messages that make, start and
 // delete them. Each frame (ModuleRunnerFrame) it ticks, runs the messages,

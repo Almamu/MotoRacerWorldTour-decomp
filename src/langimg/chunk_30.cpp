@@ -92,7 +92,7 @@ extern "C" {
 // A global object's vtable, at 0x10
 extern int D_800CB2D0;                                // how many times constructed
 extern int gRaceSlotsVtable, gModuleSlotsOwnerVtable; // vtables
-extern int D_800C6508;                                // a vtable
+extern int gCNamedVtable;                             // a vtable
 // module.h's gModuleRunner declared small (an int): its address is one la, as chunk_26's
 // An entry's m_28, its m_31C and its two flag bytes at 0x188 as one, as chunk_29 reads them
 #define LP29(e) ((Lp29 *)(e)->m_28)

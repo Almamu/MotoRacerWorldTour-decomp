@@ -295,6 +295,39 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i); // 1
 void Mr3CameraChase(CModuleMr3 *const o, int i);  // 2
 void Mr3CameraPath(CModuleMr3 *o, int i);         // 6
 void Mr3CameraUpdate(CModuleMr3 *o, int i);
+// The race launched (chunk_29): its settings from a save (chunk_37b's), from the menu or for a
+// demo; its game mode by the track (keep: the track kept as the mode's own); its track, bike and
+// laps chosen by the mode; its modules posted (the race's and the game menu's, gRaceSlots their
+// owner). RaceStart chooses the track and posts them (RaceStartI: the same declared int, its
+// result read: the global load after the call then takes the original's $v1, chunks 27 and 29).
+// Back from a race, the two modules are deleted, then the menu made or the next race started
+void RaceStart(void);
+int RaceStartI(void) asm("RaceStart");
+int RaceSettingsFromMenu(void);
+void RaceStartFromMenu(void); // the settings from the menu, then RaceStart
+int DemoStart(int k);
+void GameModeForTrack(int k, int keep);
+int RaceChooseTrack(void);
+int RacePostModules(void);
+int RaceQuitToMenu(CModuleMr3 *o, CModuleGameMenu *m);
+int RaceNext(CModuleMr3 *o, CModuleGameMenu *m);
+// The race's modules' slots owner's vtable entries (gRaceSlotsVtable, module.h's
+// ModuleSlotsOwner): 1 the level loaded, 2 its memory and views set up, 3 the music and race
+// sounds stopped, 4 the views and VRM freed. Its base's entries each return 1. The file's static
+// initializer constructs gRaceSlots
+int RaceSlotsLoad(ModuleSlotsOwner *o);
+int RaceSlotsStart(ModuleSlotsOwner *o);
+int RaceSlotsStop(ModuleSlotsOwner *o);
+int RaceSlotsEnd(void);
+int ModuleSlotsOwnerEntry1(void);
+int ModuleSlotsOwnerEntry2(void);
+int ModuleSlotsOwnerEntry3(void);
+int ModuleSlotsOwnerEntry4(void);
+void RaceSlotsStaticInit(void);
+// The track's picture's file name (Data\Final\<name>.bs, in D_800D4798) and its records drawn
+// (or, with a set, its picture shown)
+char *TrackPictureFileName(int k);
+void TrackRecordsDraw(int a);
 // Empty (chunk_33); CModuleMr3Stop's first call
 void func_800544A0(CModuleMr3 *o);
 
