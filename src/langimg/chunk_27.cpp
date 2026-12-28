@@ -682,7 +682,7 @@ void CModuleMenuDestroy(CModuleMenu *o) {
         D_800D5FCC[1] = 1;
     }
     if (!o->m_B8) {
-        func_8004BA04(o->m_B4 == 0);
+        TrackRecordsDraw(o->m_B4 == 0);
     }
     MenuBindingsFree();
     VCALLD(gDisplay, 13);
@@ -695,7 +695,7 @@ void CModuleMenuDestroy(CModuleMenu *o) {
     if (o->m_B8) {
         printf(D_800C5BB8);
         DxrRun(D_800C5BC8);
-        func_8004BA04(1);
+        TrackRecordsDraw(1);
         o->m_B8 = 0;
     }
 }
@@ -706,7 +706,7 @@ int CModuleMenuDraw(CModuleMenu *o) {
     return 1;
 }
 
-// The game menu's step by the stage's state: 4 sets up the keys, 7 starts the next demo from two tables by D_800D5F64 (clamped to 0-2), 6 quits to the module the flags at 0xB4 and 0xBC pick. func_8004AC78 and func_8004B480 are declared int (chunk_29 has the latter so; the global load after the call takes the original's $v1). D_800C57F8 is declared 8 bytes long (-G8 small data to cc1: its address one la) and D_800C57EC is the header's array (split).
+// The game menu's step by the stage's state: 4 sets up the keys, 7 starts the next demo from two tables by D_800D5F64 (clamped to 0-2), 6 quits to the module the flags at 0xB4 and 0xBC pick. DemoStart and RaceStart are declared int (chunk_29 has the latter so; the global load after the call takes the original's $v1). D_800C57F8 is declared 8 bytes long (-G8 small data to cc1: its address one la) and D_800C57EC is the header's array (split).
 extern int D_800C57F8s[2] __asm__("D_800C57F8");
 int CModuleMenuFrame(CModuleMenu *o) {
     int s;
@@ -754,7 +754,7 @@ int CModuleMenuFrame(CModuleMenu *o) {
                 int b = *(int *)(k + (char *)D_800C57F8s);
 
                 D_800D5F68 = b;
-                func_8004AC78(c);
+                DemoStart(c);
             }
         }
         if (++D_800D5F64 >= 3) {
@@ -781,15 +781,15 @@ int CModuleMenuFrame(CModuleMenu *o) {
                         D_800D5F50 = D_800D496C;
                         D_800D5F54 = D_800D4970;
                     }
-                    func_8004B480();
+                    RaceStart();
                 } else {
-                    func_8004AEDC();
+                    RaceStartFromMenu();
                 }
             }
         } else if (((Stage27c *)o->m_A4->m_varBuf)->m_1C) {
             CModuleMenuQuit(o);
             D_800D5FC8 = gGameFlagIndex;
-            func_8004B480();
+            RaceStart();
         } else {
             CModuleMenuQuit(o);
             ModuleRunnerPost((ModuleMsg *)&gModuleRunnerS, 2, -1, 2, 0x11, 2, &D_800CB2C0, 7);

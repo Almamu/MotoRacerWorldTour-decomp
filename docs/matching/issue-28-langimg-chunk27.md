@@ -93,7 +93,7 @@ global (`D_800C5868`).
 
 ## Return types and a large function
 
-- `CModuleMenuFrame` from 20 to 14 off: chunk_28's `func_8004AC78` returns an
+- `CModuleMenuFrame` from 20 to 14 off: chunk_28's `DemoStart` returns an
   `int` (its definition does); declared `void` here, the global load after
   the call used another register. Left: the two tables' addresses built in
   the other order (pointer locals or the reads swapped made it worse) and
@@ -133,7 +133,7 @@ fields it stores (the two words at 0x310 became an array).
 
 `CModuleMenuFrame` from 14 to 9 off: the clamped index's store to
 `D_800D5F64` in a `do { } while (0)` (`tools/sweep.py dowhile`) and
-`func_8004B480` declared `int` as chunk_29 declares it (its definition in
+`RaceStart` declared `int` as chunk_29 declares it (its definition in
 chunk_28 is `void`; `tools/sweep.py ret`) put the global's load after the
 call in `$v1`, as the original. Left: the two tables' addresses built in
 the other order. With both in pointer locals (`int *pc = &D_800C57EC[r];
@@ -506,7 +506,7 @@ sits at the function that needs it. The chunk's types moved to
 
 ## Group 1al
 
-`CModuleMenuStart` (25 aligned) and chunk_28's `func_80049C14` (7) are
+`CModuleMenuStart` (25 aligned) and chunk_28's `RaceSlotsLoad` (7) are
 partial twins by opcodes (0.48, runs of 60, 57, 49 and 47): the class
 table, each entry a `memset`, the name's byte copy and the vtable. Both
 builds get every shared run right; the remaining differences of each are

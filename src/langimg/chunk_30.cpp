@@ -112,9 +112,9 @@ struct Tab29 {
 // An object on Cobjet: its vtable at 0x50
 // An object on CName: its flags at 4, its vtable at 8
 // A global object's vtable, at 0x10
-extern int D_800CB2D0;             // how many times constructed
-extern int D_800C6488, D_800C64B0; // vtables
-extern int D_800C6508;             // a vtable
+extern int D_800CB2D0;                                // how many times constructed
+extern int gRaceSlotsVtable, gModuleSlotsOwnerVtable; // vtables
+extern int D_800C6508;                                // a vtable
 // module.h's gModuleRunner declared small (an int): its address is one la, as chunk_26's
 void func_8004C3FC(Tab29 *t, int i, int a, int b, int c);
 void func_8004C420(Tab29 *t, int i, int v);

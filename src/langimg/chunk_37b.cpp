@@ -204,7 +204,7 @@ extern int gGameRecords, D_800D53E0;
 typedef u8 Rec38s[0x98];
 extern int D_800D4974; // each player's automatic setting, declared small (one la)
 extern Name38 D_800C6AD4_38 asm("D_800C6AD4"); // "n_curmotoX"
-int func_8004AB7C(struct Cfg38 *r);
+int RaceSettingsRestore(struct Cfg38 *r);
 int func_80050E88(int a);
 void func_800505BC(Race *r, Arg38 *c);
 void func_80050A4C(Race *r);
@@ -570,7 +570,7 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
 
     gRace = (CModuleMr3 *)gModuleAdding;
     if (D_800D5F6C == 2) {
-        if (o->m_2FC && func_8004AB7C((Cfg38 *)o->m_2FC) &&
+        if (o->m_2FC && RaceSettingsRestore((Cfg38 *)o->m_2FC) &&
             Mr3ReplayRestore(o, (Cfg38 *)o->m_2FC)) {
             *(int *)o->m_308 = ((Cfg38 *)o->m_2FC)->m_F0;
             o->m_304 = r;

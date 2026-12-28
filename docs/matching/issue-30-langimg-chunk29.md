@@ -32,13 +32,13 @@ small globals.
   - the menus' item table (`&gModuleRunner`), whose address the original
     computes anew for each call instead of keeping it;
   - the path's buffer and its table of names.
-- **A string copied from the data.** `func_8004B96C` copies `"Data\Final\"`
+- **A string copied from the data.** `TrackPictureFileName` copies `"Data\Final\"`
   with a 12-byte `memcpy` from the string's symbol (a block move through
   address registers). It matched with the buffer declared a scalar and
   its address taken into a local first (`char *b = &D_800D4798;`), the
   `memcpy` naming the symbol itself.
-- **A callee's result returned.** `func_8004B900` stores 1 through `$v1`
-  because `$v0` holds `func_8004B480`'s result, which it returns.
+- **A callee's result returned.** `RaceNext` stores 1 through `$v1`
+  because `$v0` holds `RaceStart`'s result, which it returns.
 - **Destructors by hand.** The classes' destructors set their vtable and
   call the base's through `asm`-labelled declarations (`_._6Cobjet`,
   `_._5CName`), as chunk_03 does.
@@ -69,14 +69,14 @@ small globals.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8004B4B0` | parked | the race's seats: a constant's register |
-| `func_8004B844`, `func_8004B900` | match | the menus' items set up |
-| `func_8004B96C` | matches | a file's path |
-| `func_8004BA04` | parked | the course's records shown: the loop's registers (257 off) |
-| `func_8004BEE0` | matches | a global object constructed once |
-| `func_8004BF30` | matches | a value placed on the scale (wave 4) |
-| `func_8004C02C` | matches | the scale's length, `Len29` (wave 4) |
-| `func_8004C0E4` to `func_8004C0FC` | match | return 1 |
+| `RacePostModules` | parked | the race's seats: a constant's register |
+| `RaceQuitToMenu`, `RaceNext` | match | the menus' items set up |
+| `TrackPictureFileName` | matches | a file's path |
+| `TrackRecordsDraw` | parked | the course's records shown: the loop's registers (257 off) |
+| `RaceSlotsStaticInit` | matches | a global object constructed once |
+| `TrackMemScale` | matches | a value placed on the scale (wave 4) |
+| `TrackMemSize` | matches | the scale's length, `Len29` (wave 4) |
+| `ModuleSlotsOwnerEntry4` to `ModuleSlotsOwnerEntry1` | match | return 1 |
 | `_._12CobjetVFonts` to `func_8004C184` | match | destructors |
 | `func_8004C1BC` | matches | a player given a bike |
 | `func_8004C38C` | matches | both players set up |
@@ -113,7 +113,7 @@ small globals.
 
 ## Group B follow-up, continued
 
-- `func_8004B4B0` written and parked (150 off, most of it a shift): the
+- `RacePostModules` written and parked (150 off, most of it a shift): the
   race's five seats (`gGameSeats`, 8 bytes each: a colour byte and a kind,
   1 a player, 3 the computer's, 2 a ghost) filled by the mode `gGameMode`
   (a jump table) and the player count `D_800D5F3C` (a `switch`), the
@@ -165,7 +165,7 @@ but not the order) and the two copies of `g + i * 4` with `$v0` and
 
 ### Group 2, second pass
 
-`func_8004BA04` (the course's records: five times with their names and the
+`TrackRecordsDraw` (the course's records: five times with their names and the
 best lap, drawn between the display's virtual calls) is written and
 parked. The calls, the strings, the colour changes (an inline that sets
 `gFontColour` only when it differs) and the stack slots are the original's;
@@ -211,31 +211,31 @@ its argument register, as the original does
 
 ## Group 2b, wave 4
 
-`func_8004C02C` and `func_8004BF30` match, both through one `Len29`
-(`func_8004C02C` is `return Len29(o);`). The column's address the
+`TrackMemSize` and `TrackMemScale` match, both through one `Len29`
+(`TrackMemSize` is `return Len29(o);`). The column's address the
 original copies from register to register (the "inlines passing it on")
 is one small inline, `W18_29(o, k)` for `m_18[k] * 31`, written second in
 its sum: `(o->m_08[k] * 15 + W18_29(o, k)) * 4 + ...` (the decomp-permuter
 found an inline for a term; which term and where took a few tries). The
 weighted sum comes before the start (`Base29`), and the doubling is
 `(k ? t * 2 : t) + b` (an `if` with two returns branched the other way).
-In `func_8004BF30` the value's offset is its own statement, `x -= b;`,
+In `TrackMemScale` the value's offset is its own statement, `x -= b;`,
 before the division (as a local `d = x - b` it came one instruction
 short).
 
 ## Group 2h, wave 4
 
-`func_8004B4B0` from 150 to 144 off: the seats' table `D_800D5F50` declared
+`RacePostModules` from 150 to 144 off: the seats' table `D_800D5F50` declared
 8 bytes long (`extern u8 D_800D5F50s[8] __asm__("D_800D5F50");`, read
 through a cast to `u8 (*)[4]`), as -G8 small data GCC adds the index
 before the table's address. The constant 1 kept in a saved register by
-the original is still the main difference. The same on `func_8004BA04`'s
+the original is still the main difference. The same on `TrackRecordsDraw`'s
 two record tables (257 to 252) made it two instructions longer, so it
 isn't kept.
 
 ## Group 2i, wave 4
 
-`func_8004B4B0` from 144 to 100: the seats' store in the loop in a
+`RacePostModules` from 144 to 100: the seats' store in the loop in a
 `do { } while (0)` (`tools/sweep.py dowhile`).
 
 
@@ -249,21 +249,21 @@ it is closer. Counts are position / aligned, before -> after.
 Swaps that moved a store or a read across a call it feeds were dropped
 (checked against the original's order).
 
-- `func_8004BA04`: 257/104 -> 271/58, the `FontDrawText(font,
+- `TrackRecordsDraw`: 257/104 -> 271/58, the `FontDrawText(font,
   b->m_04[i].m_name, 0x1E, y)` call in a `do { } while (0)`.
-- `func_8004B4B0`: 100/79 -> 212/65: the `gGameSeats[i].m_00` store in a
+- `RacePostModules`: 100/79 -> 212/65: the `gGameSeats[i].m_00` store in a
   `do { } while (0)` and `n1 = 1` after `D_800CB2C8 = 1`.
 
 ### Second batch
 
-- `func_8004BA04`: 271/58 -> 267/53, `ShowPicture` (defined `void` in
+- `TrackRecordsDraw`: 271/58 -> 267/53, `ShowPicture` (defined `void` in
   chunk_72) called as returning an `int` through an alias.
 
 ## Group 2l, wave 4
 
 `tools/try_func.py --fields`: the same counts for both parked functions.
 
-- `func_8004B4B0`: 212/60 -> 61/52. The constant 1 the original keeps in
+- `RacePostModules`: 212/60 -> 61/52. The constant 1 the original keeps in
   `$s0` across `func_80050E88` is a local set before the call (`one = 1;`)
   and stored by the first switch's case 0 (`n1 = one;`): the switch's
   compare with 1 then takes that register (and the shift of everything
@@ -275,7 +275,7 @@ Swaps that moved a store or a read across a call it feeds were dropped
 
 ### Second batch
 
-- `func_8004B4B0`: 61/52 -> 12/10, registers only.
+- `RacePostModules`: 61/52 -> 12/10, registers only.
   - A greedy `tools/sweep.py` pass put `i = 0;` and the first loop's
     store in `do { } while (0)`s (32 aligned). The first one is dropped
     again later.
@@ -293,7 +293,7 @@ Swaps that moved a store or a read across a call it feeds were dropped
 
 ## Group 2m, wave 4
 
-- `func_8004B4B0` matches. The colours' loop has a counter of its own
+- `RacePostModules` matches. The colours' loop has a counter of its own
   (`int j`): with the `i` of the three kinds' loops, `i`'s pseudo took
   `$a0` (its weight from all four loops) and the loop's two
   strength-reduced pointers came after it, the three the other way round
@@ -306,7 +306,7 @@ Swaps that moved a store or a read across a call it feeds were dropped
 
 ## Group 2n, wave 4
 
-- `func_8004BA04`: 267/51 -> 261/10 (position / aligned).
+- `TrackRecordsDraw`: 267/51 -> 261/10 (position / aligned).
   - The text's y is `i * 10 + 0x5B` at both calls, not a variable of
     its own stepped by 10. GCC strength-reduces it, and its start then
     comes after the loop's hoisted constants (`$fp`, `$s7`), as in the
@@ -324,7 +324,7 @@ Swaps that moved a store or a read across a call it feeds were dropped
     pointer before one index, one `sprintf` with a ternary or a format
     local (12 aligned, 3 instructions short). A greedy sweep found
     nothing.
-- `func_8004B4B0` (side task: the volatile read of `gGameBike`): no
+- `RacePostModules` (side task: the volatile read of `gGameBike`): no
   natural form found, so the volatile stays.
   - The loop written with `goto` and two pointers stepped by hand keeps
     the load in the loop (loop.c doesn't see a loop, so it hoists
@@ -334,13 +334,13 @@ Swaps that moved a store or a read across a call it feeds were dropped
     may alias the read): the load stays in the loop, but GCC folds its
     address into the hoisted base (`lw 0xEC($t0)`, 13 aligned).
   - Other orders of the product, temporaries, and `n1 > j` give 9 too.
-- `func_8004BA04`, the `$t0`s: an extra `t` argument to the two last
+- `TrackRecordsDraw`, the `$t0`s: an extra `t` argument to the two last
   `sprintf`s (as if the format took it) makes `t` the known `-1` there,
   set again in `$a2` (11 aligned).
 
 ## Group 2o, wave 4
 
-- `func_8004BA04` (10): the record table's address with the index first
+- `TrackRecordsDraw` (10): the record table's address with the index first
   (`gGameTrack + gGameRecords`, or as a byte offset either way round)
   gives the same code: the `lui` still fills the `bne`'s delay slot.
   The original's first instruction there sets `$v0`, which the branch
@@ -348,7 +348,7 @@ Swaps that moved a store or a read across a call it feeds were dropped
 
 ## Group 2r
 
-- `func_8004BA04`: 261 off by position (10 aligned) to 7 (7 aligned). The
+- `TrackRecordsDraw`: 261 off by position (10 aligned) to 7 (7 aligned). The
   two records tables are declared small through asm labels, so each
   address is one `la`. That kept the `lui` out of the `bne`'s delay slot,
   and the arms then came out as the original's (6 off). The chunk is now
@@ -364,7 +364,7 @@ Swaps that moved a store or a read across a call it feeds were dropped
 
 ## Group 2s, wave 4
 
-- `func_8004BA04`: 7 to 5 off (7 to 3 aligned). The names' pointer as a
+- `TrackRecordsDraw`: 7 to 5 off (7 to 3 aligned). The names' pointer as a
   variable of its own, set in the `for`'s init after `i = 0` and stepped
   by a record's size with `i`: `i` and the pointer then take the
   original's `$s2`/`$s3`. Left: the pointer's `addiu $s3, $s6, 8` is
@@ -387,7 +387,7 @@ Swaps that moved a store or a read across a call it feeds were dropped
 
 ## Group 3ae (workarounds reviewed, none removed)
 
-- `func_8004B4B0`'s volatile read of `gGameBike`: the plain read, the store through a walked
+- `RacePostModules`'s volatile read of `gGameBike`: the plain read, the store through a walked
   `Seat29 *` and colour pointer, a pointer to the word, and the word declared `int[1]`/`int[]`
   and read as `[0]` (the array-element form of "A scalar global's read moves past struct
   stores") all hoist the load and the product (88 off). Kept.
@@ -397,7 +397,7 @@ Swaps that moved a store or a read across a call it feeds were dropped
 
 ## Group D3
 
-`func_8004BA04` (5 off, 3 aligned, unchanged). The name read as
+`TrackRecordsDraw` (5 off, 3 aligned, unchanged). The name read as
 `b->m_04[i].m_name` in the first call (no `nm` pointer) gives the
 original's preheader order with only registers off (7 off, 0 runs): the
 counter `i` and the name's strength-reduced pointer swap `$s2`/`$s3`.
@@ -410,7 +410,7 @@ The permuter (20 and 25 minutes, both bases) found nothing.
 
 ## Group D3b
 
-`func_8004BA04` matches (from 5 off, 3 aligned). The name read off
+`TrackRecordsDraw` matches (from 5 off, 3 aligned). The name read off
 `b->m_04[i]` (no `nm` pointer), its address alone in the `do` (`do { n =
 b->m_04[i].m_name; } while (0);`) and the call after it. The `do` keeps
 CSE from sharing `i * 12` with the time's address, so loop gives each
