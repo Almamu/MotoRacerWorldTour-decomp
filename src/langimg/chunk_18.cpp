@@ -3349,7 +3349,7 @@ void SceneDrawButtons(Scene *g) {
             gSpriteMode = 0;
             gSpriteLevel = 0x80;
             if (img) {
-                SpriteDraw((UiTexture *)img, 0x120, g->m_okX, g->m_buttonY);
+                SpriteDraw((VrmTexture *)img, 0x120, g->m_okX, g->m_buttonY);
                 t = TextsGet(gTexts, g->m_okText);
                 if (t) {
                     FontDrawText(font, t, g->m_okX + 5, g->m_buttonY);
@@ -3365,7 +3365,7 @@ void SceneDrawButtons(Scene *g) {
             }
             if (found) {
                 if (g->m_images[8]) {
-                    SpriteDraw((UiTexture *)g->m_images[8], 0x120, g->m_nextX, g->m_buttonY);
+                    SpriteDraw((VrmTexture *)g->m_images[8], 0x120, g->m_nextX, g->m_buttonY);
                 }
                 t = TextsGet(gTexts, g->m_nextText);
                 if (t) {
@@ -3401,7 +3401,7 @@ void SceneDrawButtons(Scene *g) {
             }
             if ((g->m_depth != 1 || found2) && !(g->m_flags & 0x200)) {
                 if (g->m_images[9]) {
-                    SpriteDraw((UiTexture *)g->m_images[9], 0x120, g->m_backX, g->m_buttonY);
+                    SpriteDraw((VrmTexture *)g->m_images[9], 0x120, g->m_backX, g->m_buttonY);
                 }
                 if (!v->m_30_9) {
                     t = TextsGet(gTexts, v->m_title);

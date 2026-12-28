@@ -382,15 +382,15 @@ void CobjetTextDrawItem(int *prim, int page, int x, int y) {
         gSpriteColour = page;
         align = CobjetTextAlign(prim);
         if (!(prim[0] & 7)) {
-            UiTexture *t = (UiTexture *)prim[2];
+            VrmTexture *t = (VrmTexture *)prim[2];
 
             if (t) {
                 SpriteDraw(t, align, x, y);
                 if ((prim[0] & 0x1E000000) == 0x6000000) {
                     int x0 = x;
                     int y0 = y;
-                    int w = t->u1 - t->u0 + 1;
-                    int h = t->v2 - t->v0 + 1;
+                    int w = t->m_u1 - t->m_u0 + 1;
+                    int h = t->m_v2 - t->m_v0 + 1;
                     u_long *p;
                     int code;
                     int xh, xf, yh, yf;
@@ -914,7 +914,7 @@ void DashboardDrawSprite(Dashboard *r, int id, int x, int y, int abr, int fill, 
     p += 5;
     p[0] = 0x01000000;
     {
-        u_long tp = ((UiTexture *)t)->tpage & 0x1FF;
+        u_long tp = ((VrmTexture *)t)->m_tpage & 0x1FF;
         u_long m = ((abr & 3) << 9) | 0xE1000000;
         p[1] = tp | m;
     }

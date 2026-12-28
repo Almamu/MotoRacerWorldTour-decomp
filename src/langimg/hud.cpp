@@ -325,7 +325,7 @@ int HudSpriteDraw(HudSprite *o, int a) {
         gSpriteMode = o->m_40;
         gSpriteLevel = o->m_42;
         gSpriteColour = o->m_colour;
-        r = SpriteDraw((UiTexture *)gVrmTable[o->m_image], o->m_align, o->m_sx, o->m_sy);
+        r = SpriteDraw((VrmTexture *)gVrmTable[o->m_image], o->m_align, o->m_sx, o->m_sy);
         if (!r) {
             HUD_VCALLV(o, 5);
         }
