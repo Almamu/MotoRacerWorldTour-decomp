@@ -68,9 +68,9 @@ INCLUDE_ASM("asm/sces/nonmatchings/lib_10", func_8014ACF8);
 
 #include "../src/libc2/strncmp.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", printf);
+#include "../src/libc2/printf.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", prnt);
+#include "../src/libc2/prnt.c"
 
 #include "../src/libc2/memchr.c"
 
