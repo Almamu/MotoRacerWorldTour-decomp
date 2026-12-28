@@ -16,7 +16,6 @@
 #include "langimg/cobjet.h"
 #include "langimg/frame.h"
 #include "langimg/strutil.h"
-#include "langimg/font.h"
 #include "langimg/archive.h"
 #include "langimg/bitstream.h"
 #include "langimg/plane.h"
