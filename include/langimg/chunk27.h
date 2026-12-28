@@ -97,8 +97,6 @@ void CModuleMenuQuit(CModuleMenu *o);
 void CModuleMenuDetach(CModuleMenu *o);
 void CobjetEnvMapDelete(Obj27b *o, int f) __asm__("_._12CobjetEnvMap");
 void CobjetVFontsDelete_27(Obj27b *o, int f);
-void func_80048CF4(int a, int b, int *p, int v);
-void func_80048CFC(CModuleMr3 *o);
 int CModuleMr3DisplayOff(CModuleMr3 *o);
 extern int D_800D5F64, D_800D5F68, D_800D49EC, gGameFlagIndex;
 extern int D_800D496C, D_800D4970, D_800D5F50, D_800D5F54;

@@ -128,7 +128,7 @@ void CModuleDelete(CModule *o, int flags) {
 }
 
 int CModuleCreate(CModule *o) {
-    o->m_start = D_800CAE6C;
+    o->m_start = gModuleTime;
     o->m_f.m_b7 = 1;
     return 1;
 }
@@ -177,7 +177,7 @@ void func_8003FE78(CModule *o, int on) {
     if (on) {
         o->m_f.m_b4 = 1;
         o->m_f.m_b5 = on;
-        o->m_id = D_800CAE60++;
+        o->m_id = gModuleNextId++;
     }
 }
 

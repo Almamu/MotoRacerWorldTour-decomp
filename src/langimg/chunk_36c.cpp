@@ -89,7 +89,6 @@ int ChampAtLastRace_36(int a, int b) asm("ChampAtLastRace");
 int ChampAtLastStage_36(int a) asm("ChampAtLastStage");
 int func_8005A148(CModuleMr3 *o);
 
-void func_80048CFC(CModuleMr3 *o);
 void HudListRemoveId(void *c, int id);
 
 int func_80059CD4(CModuleMr3 *o);
@@ -142,7 +141,7 @@ int func_80059FAC(CModuleMr3 *o) {
             v = (VtEntry36 *)&o->m_vtable[24];
             ((void (*)(void *, int))v->m_func)((char *)o + v->m_delta, 0);
         } else {
-            func_80048CFC(o);
+            Mr3EndRace(o);
         }
     }
     return r;
@@ -244,7 +243,7 @@ int func_8005A148(CModuleMr3 *o) {
             o->m_380 = 0;
             ((void (*)(void *, int))v->m_func)((char *)o + v->m_delta, 0);
         } else {
-            func_80048CFC(o);
+            Mr3EndRace(o);
         }
     }
     return r;
@@ -356,7 +355,6 @@ extern void *gSkidMarks;
 
 void func_8004FE88(Race *r);
 void func_800A0248_36(List36 *l) asm("RecordTableClearRacers");
-void func_80048CF4(CModuleMr3 *o, char *name, int *v, int a);
 void MusicPlay(int a, int b);
 void HudFeedClear(void *a);
 void HudListUpdate(void *a, int b);
@@ -461,31 +459,31 @@ void func_8005A59C(CModuleMr3 *o) {
             func_800A0248_36((List36 *)o->m_race->m_1E3C);
         }
         if (!o->m_2F8) {
-            func_80048CF4(o, D_800C69A4, &D_800D5F00, gGameMode);
-            func_80048CF4(o, D_800C69B0, &D_800D5F14, D_800D5FC8);
-            func_80048CF4(o, D_800C69C0, &D_800D5F28, (o->m_race->m_00 & 0xA8) ? 2 : 1);
-            func_80048CF4(o, D_800C6828, &D_800D5F08, -1);
-            func_80048CF4(o, D_800C6848, &D_800D5F0C, -1);
+            Mr3SetVar(o, D_800C69A4, &D_800D5F00, gGameMode);
+            Mr3SetVar(o, D_800C69B0, &D_800D5F14, D_800D5FC8);
+            Mr3SetVar(o, D_800C69C0, &D_800D5F28, (o->m_race->m_00 & 0xA8) ? 2 : 1);
+            Mr3SetVar(o, D_800C6828, &D_800D5F08, -1);
+            Mr3SetVar(o, D_800C6848, &D_800D5F0C, -1);
             gGameFlagIndex = -1;
-            func_80048CF4(o, D_800C69CC, &D_800D5F18, -1);
-            func_80048CF4(o, D_800C69D8, &D_800D5F1C, 0);
-            func_80048CF4(o, D_800C69E8, &D_800D5F20, 0);
+            Mr3SetVar(o, D_800C69CC, &D_800D5F18, -1);
+            Mr3SetVar(o, D_800C69D8, &D_800D5F1C, 0);
+            Mr3SetVar(o, D_800C69E8, &D_800D5F20, 0);
             if (gGameMode == 8) {
                 int *p = (int *)ChampProgressCurrent_36();
                 int q = ChampionshipCurrent_36();
 
-                func_80048CF4(o, D_800C69CC, &D_800D5F18, *p);
-                func_80048CF4(o, D_800C69D8, &D_800D5F1C, ChampAtLastRace_36(q, (int)p));
-                func_80048CF4(o, D_800C69E8, &D_800D5F20, ChampAtLastStage_36((int)p));
+                Mr3SetVar(o, D_800C69CC, &D_800D5F18, *p);
+                Mr3SetVar(o, D_800C69D8, &D_800D5F1C, ChampAtLastRace_36(q, (int)p));
+                Mr3SetVar(o, D_800C69E8, &D_800D5F20, ChampAtLastStage_36((int)p));
             }
-            func_80048CF4(o, D_800C69F8, &D_800D5F24, 0);
+            Mr3SetVar(o, D_800C69F8, &D_800D5F24, 0);
             if (gGameMode == 4 && D_800D5F2C >= *D_800C9EEC - 1) {
-                func_80048CF4(o, D_800C69F8, &D_800D5F24, 1);
+                Mr3SetVar(o, D_800C69F8, &D_800D5F24, 1);
             }
         }
-        func_80048CF4(o, D_800C6A0C, &D_800D5EFC, o->m_304);
+        Mr3SetVar(o, D_800C6A0C, &D_800D5EFC, o->m_304);
         if (!o->m_304) {
-            func_80048CF4(o, D_800C6818, &D_800D5F04, -1);
+            Mr3SetVar(o, D_800C6818, &D_800D5F04, -1);
         }
         l = &o->m_B8->m_keys;
         GameMenuKeysInit(l);
@@ -796,7 +794,7 @@ void func_8005A59C(CModuleMr3 *o) {
         ((void (*)(void *, int))v->m_func)((char *)o + v->m_delta, 0);
         v = (VtEntry36 *)&o->m_vtable[23];
         ((void (*)(void *, int))v->m_func)((char *)o + v->m_delta, 0);
-        func_80048CFC(o);
+        Mr3EndRace(o);
     }
 }
 

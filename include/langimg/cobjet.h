@@ -337,6 +337,8 @@ void CobjetListScaleModels(CobjetList *l, CobjetPartList *parts, int a, int b, i
 
 void *__builtin_new(size_t n);
 void __builtin_delete(void *p);
+void *__builtin_vec_new(size_t n);
+void __builtin_vec_delete(void *p);
 void *memset(void *p, int c, size_t n);
 }
 

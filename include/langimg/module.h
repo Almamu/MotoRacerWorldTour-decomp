@@ -67,7 +67,7 @@ struct CModule {
     int m_sub;         // 0x14: its sub-kind
     int m_display;     // 0x18: the display it's on, or -1
     char m_name[0x40]; // 0x1C
-    int m_id;          // 0x5C: numbered by func_8003FE78 (from D_800CAE60)
+    int m_id;          // 0x5C: numbered by func_8003FE78 (from gModuleNextId)
     void *m_60;
     int m_64;
     ModuleVtEntry *m_vtable; // 0x68
@@ -172,10 +172,12 @@ struct CModuleMenu : CModuleKeep {
 
 extern ModuleVtEntry gCModuleVtable[] __asm__("_vt.7CModule");
 extern ModuleVtEntry gCModuleKeepVtable[];
-extern int D_800CAE60; // the next m_id
-// gModuleRunner's m_2AC (the time; chunk_26 defines both names), declared
+// gModuleRunner's m_nextId, m_time and m_list under names of their own (chunk_26 defines them)
+extern int gModuleNextId; // the next m_id
+// gModuleRunner's m_time, declared
 // small (an int): CModuleCreate reads it $gp-relative
-extern int D_800CAE6C;
+extern int gModuleTime;
+extern struct ModuleNode *gModuleList; // every named object
 
 CModule *CModuleInit(CModule *o) __asm__("__7CModule");
 void CModuleDelete(CModule *o, int flags) __asm__("_._7CModule");
@@ -379,13 +381,13 @@ struct ModuleSlots {
 struct ModuleRunner {
     ModuleMsg m_msgs[8];
     ModuleSlots m_slots; // 0x280
-    int m_29C;           // frames run
-    int m_2A0;
-    int m_2A4;          // the frame's time
-    int m_2A8;          // the last frame's
-    int m_2AC;          // the time
-    int m_2B0;          // the first frame's
-    ModuleNode *m_list; // 0x2B4
+    int m_frames;        // frames run
+    int m_nextId;        // the next module's m_id
+    int m_frameTime;     // the frame's time
+    int m_lastTime;      // the last frame's
+    int m_time;          // the time
+    int m_startTime;     // the first frame's
+    ModuleNode *m_list;  // 0x2B4
 };
 
 extern ModuleRunner gModuleRunner;

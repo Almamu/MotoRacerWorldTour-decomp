@@ -427,7 +427,7 @@ reads after it.
 chunk_24, 26, 28, 29 and 30 (0x800CAB68-0x800CB368, once the files were cut
 as docs/source_files.md has them): the game menu's (`gTrackVis`, a buffer
 and its last byte, two words), the module runner's (`gModuleRunner`, 0x2B8
-bytes, whose fields `D_800CAE60`, `D_800CAE6C` and `D_800CAE74` are second
+bytes, whose fields `gModuleNextId`, `gModuleTime` and `gModuleList` are second
 names, `gModuleAdding`, `gModuleRunnerUsers`), CModuleMr3's (the two replay
 paths and the pair of 0x74-byte objects, with their users counts:
 `func_80049AE8`'s), the race texts' (`func_80049B9C`'s buffer, words,

@@ -67,7 +67,6 @@ extern int D_800D5E70;
 extern int D_800D5F10;
 extern int D_800D5F6C;
 extern int D_800CBD50;
-void func_80048CF4(CModuleMr3 *o, void *a, void *b, int c);
 Pic37 *func_8008280C(int l, int a, int b, int c);
 void func_8008422C(Pic37 *p);
 extern int D_800C6AB0[];                   // "n_motoX"
@@ -323,7 +322,7 @@ int Mr3RaceInit(CModuleMr3 *o) {
         o->m_498->m_idx = 7;
     }
     RecordTableClear((RecordTable *)&D_800D5E70);
-    func_80048CF4(o, "BonusTrack", &D_800D5F10, -1);
+    Mr3SetVar(o, "BonusTrack", &D_800D5F10, -1);
     if (D_800D5F6C == 2) {
         o->m_304 = 1;
     } else {
