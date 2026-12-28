@@ -343,8 +343,8 @@ struct Race {
 struct CModuleMr3;
 // The track's gates (SDF root 28, 0x188 bytes; docs/formats/sdf.md, "Track
 // gates"): its gate lists (the lap's, then the branches), and the race's
-// places on it. Its AI entries (kind 0x44) are grouped by their m_474, 5 a
-// group. Plain names: no class is known.
+// places on it. Its AI entries (kind 0x44) are grouped by their m_group
+// (motobase.h), 5 a group. Plain names: no class is known.
 struct Track {
   int m_00;
   u8 m_04[0xC];
@@ -404,7 +404,7 @@ struct TrackGateList {
   int m_rejoin; // 0x10: the gate of list 0 it rejoins (-1 for list 0)
 };
 
-// Its AI entries grouped by their m_474 (at the level's start)
+// Its AI entries grouped by their m_group (at the level's start)
 void TrackGroupAi(Track *t, CModuleMr3 *w);
 int TrackHasGates(Track *t);
 // The groups again, and the player's and rivals' state reset

@@ -788,7 +788,7 @@ void TrafficCarSpawn(TrafficCar *o, Traffic *q, int unused, int k, MotoBase *t,
     o->m_dist = prev[n - 1]->m_dist +
                 *(int *)((u8 *)&gTrafficScriptDist + ((k * 11 + tab) << 2));
   }
-  TrafficCarStart(o, k, t->m_10C, n, prev, q, c);
+  TrafficCarStart(o, k, t->m_moveSpeed, n, prev, q, c);
 }
 
 /* A car's script started: the time to each step by the distances and its speed
@@ -952,7 +952,7 @@ void TrafficUpdate(Traffic *g, Track *c) {
     k = ((g->m_seed >> 16) & 0x7FFF) % g->m_racerCount;
     d = (MotoBase *)g->m_racers[k]->m_bike;
     keep = 0;
-    if (d->m_10C <= gTrafficLaneSpeed ||
+    if (d->m_moveSpeed <= gTrafficLaneSpeed ||
         (g->m_racers[k]->m_flagBytes[0] >> 7)) {
       keep = 1;
     }
@@ -995,7 +995,7 @@ int TrafficSpawn(Traffic *g, int k, MotoBase *t, Track *c, int side) {
     int n = *(int *)((u8 *)&gTrafficPatternCars + (k << 2));
 
     if (ok >= 2) {
-      int seed = t->m_10C;
+      int seed = t->m_moveSpeed;
       int x, y, base;
 
       if (side) {
@@ -1166,7 +1166,7 @@ void TrafficCollide(Traffic *p, RaceEntry *w) {
         VecAdd(&d2, (Vector3 *)mat.t);
         em = &e->m_mat;
         Place49(em, ref, &v);
-        if (!m->m_59) {
+        if (!m->m_human) {
           int hi = 0x400;
           int lo = 0x400;
           int ahead, c, lim2;
@@ -1181,12 +1181,12 @@ void TrafficCollide(Traffic *p, RaceEntry *w) {
             lo = 0x3000;
             break;
           }
-          ahead = m->m_10C - e->m_speed;
+          ahead = m->m_moveSpeed - e->m_speed;
           c = ahead * 25 / 30 - e->m_minZ;
           lim2 = c < -e->m_minZ ? -e->m_minZ : c > 0x19000 ? 0x19000 : c;
           if (ahead > 0 && d2.vz >= -lim2 && d2.vz <= e->m_maxZ &&
               d2.vx <= e->m_maxX + lo && d2.vx >= e->m_minX - hi) {
-            ((MotoAi *)m)->m_490 = 8; // an AI bike (m_59 clear)
+            ((MotoAi *)m)->m_behaviour = 8; // an AI bike (m_human clear)
           }
         }
         if (d2.vx <= e->m_maxX && d2.vx >= e->m_minX && d2.vz <= e->m_maxZ &&
@@ -1437,7 +1437,7 @@ int TrafficBrakeBehind(Traffic *g, RaceEntry *b, Track *c) {
   int w[20];
   int d[20];
 
-  if (b->m_crashing || m->m_10C <= 0x1DFFF) {
+  if (b->m_crashing || m->m_moveSpeed <= 0x1DFFF) {
     ok = 1;
   }
   if (!ok) {

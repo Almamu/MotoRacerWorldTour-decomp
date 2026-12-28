@@ -152,7 +152,7 @@ void RaceEntryRespawn(RaceEntry *b) {
 
   if (s && s->m_onSurface6 && s->m_surface6Armed && !RaceEntryPathDone(b)) {
     if (s->m_surface6Time >= 0x899 ||
-        (s->m_surface6Time >= 0x1F5 && !s->m_10C)) {
+        (s->m_surface6Time >= 0x1F5 && !s->m_moveSpeed)) {
       MotoPlaceAt(s, &b->m_startPos, &b->m_startAngles);
       if (!b->m_checkpoint) {
         s->m_surface6Armed = 0;

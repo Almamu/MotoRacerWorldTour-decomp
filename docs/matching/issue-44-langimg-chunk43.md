@@ -14,7 +14,7 @@ at 0x28):
 - the value at 0x33C from a top value (0x488 in the state 6 at 0x490, the
   small global `D_800CB448` with the flags 0x202 at 0x494, else 0x45C) and
   the speed against half the argument, a third of it with bit 0 of
-  `gGameCheats` (`MotoAiTopSpeed`);
+  `gGameCheats` (`MotoAiAccel`);
 - whether the table row at the model's 0x1F4, 0x210 and 0x1F8 has its byte
   at 0xF set (`MotoAiAtStop`);
 - the models linked from this one, each given its distance to the
@@ -31,7 +31,7 @@ globals `D_800CB42C` to `D_800CB460` (twelve of them).
 
 ## Notes
 
-- **The division first in the compare.** `MotoAiTopSpeed` computes half
+- **The division first in the compare.** `MotoAiAccel` computes half
   its argument before loading the speed, so `reorg` fills the three
   branches' delay slots with the halving: `if (len / 2 > m->m_278)`. With
   the speed read first (`x < len / 2`), the delay slots stayed empty.
@@ -73,7 +73,7 @@ globals `D_800CB42C` to `D_800CB460` (twelve of them).
 | `MotoAiBounce` | matches | the velocity set from a direction |
 | `MotoAiCopy` | matches | a model copied from another |
 | `MotoAiLean` | matches (group D20d) | each linked bike's lean, drawn matrix and parts |
-| `MotoAiTopSpeed` | matches | the value at 0x33C |
+| `MotoAiAccel` | matches | the value at 0x33C |
 | `MotoAiBehave` | matches | the bikes' chase states and flags |
 | `MotoAiPickLane` | matches (group D28) | the linked models: their gaps and lanes |
 | `MotoAiGround` | parked (wave 5) | each linked bike's floors, ground state and wheels: 466 built, 52 aligned (group D80c) |

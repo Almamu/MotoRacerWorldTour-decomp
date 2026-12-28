@@ -155,35 +155,36 @@ void VecScaleToLength(Vector3 *v, int len, int shift) {
   }
 }
 
-/* The motor's derived constants, from its definition: two moments (m_F4
- * and m_F0, from the lengths at 0xF8 and 0xFC by the mass m_148), halves
- * and tenths of a few others, the wheel's circumference and its inverse
- * (from the radius m_62), the curve's two lines (m_10 to m_1C, through
- * m_2C, m_40 at m_3C and m_38 at m_34); then the gears (MotorSetUpshifts). */
+/* The motor's derived constants, from its definition: two moments
+ * (m_pitchInertia and m_F0, from m_bodyLength and m_cogOffset by m_mass),
+ * halves and tenths of a few others, the wheel's circumference and its
+ * inverse (from m_wheelRadius), the inertias, the curve's two lines (from
+ * m_power0, m_peakPower at m_peakRpm and m_powerRedline at m_redline); then
+ * the gears (MotorSetUpshifts). */
 void MotorInit(Motor *m) {
   int mass = m->m_mass;
-  int a = m->m_F8 * mass;
+  int a = m->m_bodyLength * mass;
   int b;
   int r;
   int c;
 
-  m->m_15C = 0x1921;
-  m->m_F4 = MULSHIFT(a, m->m_F8, 12) / 12;
-  m->m_F4 += MULSHIFT((int)m->m_14A, (int)m->m_14A, 12);
-  b = mass * m->m_FC;
-  m->m_F4 += MULSHIFT(b, m->m_FC, 12);
-  m->m_F0 = MULSHIFT(a, m->m_F8, 12) / 12;
-  m->m_F0 += MULSHIFT(b, m->m_FC, 12);
+  m->m_halfPi = 0x1921;
+  m->m_pitchInertia = MULSHIFT(a, m->m_bodyLength, 12) / 12;
+  m->m_pitchInertia += MULSHIFT((int)m->m_14A, (int)m->m_14A, 12);
+  b = mass * m->m_cogOffset;
+  m->m_pitchInertia += MULSHIFT(b, m->m_cogOffset, 12);
+  m->m_F0 = MULSHIFT(a, m->m_bodyLength, 12) / 12;
+  m->m_F0 += MULSHIFT(b, m->m_cogOffset, 12);
   r = m->m_wheelRadius;
   c = r * 25734;
-  m->m_14E = m->m_14C / 2;
-  m->m_A0 = m->m_9C * 98 / 10;
+  m->m_halfWheelbase = m->m_wheelbase / 2;
+  m->m_gravity = m->m_gravityG * 98 / 10;
   m->m_B4 = m->m_AC / 2;
   m->m_B8 = m->m_B0 / 2;
   m->m_invCircumference = 0x1000000 / (c / 4096);
-  m->m_04 = MULSHIFT(0x3243000, r, 12) / 60;
-  m->m_08 = m->m_68 * m->m_68 / 4096 * 4 / 3;
-  m->m_0C = MULSHIFT(mass, r * r, 12);
+  m->m_speedPerRpm = MULSHIFT(0x3243000, r, 12) / 60;
+  m->m_rearWheelInertia = m->m_rearRadius * m->m_rearRadius / 4096 * 4 / 3;
+  m->m_massInertia = MULSHIFT(mass, r * r, 12);
   m->m_powerLo = m->m_power0;
   m->m_powerLoSlope = ((m->m_peakPower - m->m_power0) << 12) / m->m_peakRpm;
   m->m_powerHiSlope = (m->m_powerRedline - m->m_peakPower) << 12;
@@ -354,7 +355,7 @@ int MotorSpeedToRpm(Motor *m, int x, int gear) {
 
 int MotorRpmToSpeed(Motor *m, int x, int gear) {
   int a = x * m->m_redline;
-  int b = (m->m_04 << 12) / m->m_ratio[gear];
+  int b = (m->m_speedPerRpm << 12) / m->m_ratio[gear];
 
   return MULSHIFT(a, b, 23);
 }
@@ -557,7 +558,7 @@ CobjetMotoHumain *MotoHumainInit(CobjetMotoHumain *b) {
   EaseInit(&b->m_crouch);
   CollPosInit(&b->m_lastFrontColl);
   CollPosInit(&b->m_lastRearColl);
-  b->m_59 = 1;
+  b->m_human = 1;
   b->m_5A = 0;
   b->m_yaw = 0;
   b->m_lastState = new MotoState;
@@ -602,7 +603,8 @@ void MotoSetMotor(CobjetMotoHumain *b) {
         MotorRpmToSpeed(b->m_motor, 0x1000, b->m_motor->m_gears - 1);
   }
   b->m_gearTopSpeed = b->m_topSpeed;
-  b->m_tractionLimit = MULSHIFT(b->m_motor->m_150, b->m_motor->m_mass * 10, 12);
+  b->m_tractionLimit =
+      MULSHIFT(b->m_motor->m_traction, b->m_motor->m_mass * 10, 12);
   b->m_gear = 0;
   b->m_engineSpeed = b->m_clutchRevs = b->m_motor->m_idle;
 }
@@ -723,7 +725,7 @@ void MotoMatrixFromAngles(CobjetMotoHumain *b) {
 void MotoPlace(CobjetMotoHumain *b) {
   int x, y, z;
 
-  b->m_F8 = 0;
+  b->m_yawOffset = 0;
   VecZero(&b->m_velocity);
   VecCopy(&b->m_lastVelocity, &b->m_velocity);
   b->m_lastKmh = 0;
@@ -739,10 +741,10 @@ void MotoPlace(CobjetMotoHumain *b) {
   VecCopy(&b->m_lastRearWheel, &b->m_rearWheel);
   b->m_rearGroundY = b->m_rearWheel.vy;
   b->m_frontGroundY = b->m_frontWheel.vy;
-  VecCopy(&b->m_9C, &b->m_rearWheel);
-  VecCopy(&b->m_B4, &b->m_frontWheel);
-  VecShr(&b->m_9C, 5);
-  VecShr(&b->m_B4, 5);
+  VecCopy(&b->m_rearPos, &b->m_rearWheel);
+  VecCopy(&b->m_frontPos, &b->m_frontWheel);
+  VecShr(&b->m_rearPos, 5);
+  VecShr(&b->m_frontPos, 5);
   MotoResetSuspension(b);
   x = MULSHIFT((int)b->m_rx, 0x6488, 12);
   b->m_pitch = x;
@@ -755,8 +757,8 @@ void MotoPlace(CobjetMotoHumain *b) {
   b->m_lastPitch = x;
   b->m_lastFrontColl.m_face = 0;
   b->m_lastRearColl.m_face = 0;
-  MatCopy(b->m_34, &b->m_mat);
-  SetTrans(b->m_34, &b->m_pos);
+  MatCopy(b->m_matp, &b->m_mat);
+  SetTrans(b->m_matp, &b->m_pos);
 }
 
 // m_250 and m_24C cleared before the speed is set (tools/sweep.py swap): with
@@ -957,9 +959,9 @@ void MotoUpdateAngles(CobjetMotoHumain *b) {
   int d, ad;
 
   b->m_rx = (b->m_pitch << 12) / 0x6488;
-  b->m_ry = (((b->m_yaw >> 4) + b->m_F8) << 12) / 0x6488;
+  b->m_ry = (((b->m_yaw >> 4) + b->m_yawOffset) << 12) / 0x6488;
   b->m_rz = (b->m_lean << 12) / 0x6488;
-  if (!b->m_motorKind && !b->m_F8) {
+  if (!b->m_motorKind && !b->m_yawOffset) {
     d = b->m_yaw - b->m_lastYaw;
     ad = abs(d);
     if (ad > 0x3243F) {
@@ -1023,7 +1025,7 @@ void MotoUpdateAngles(CobjetMotoHumain *b) {
     VecSetLength64(&b->m_up, 26);
   }
   b->m_lastPitch = b->m_pitch;
-  b->m_lastYaw = b->m_yaw + (b->m_F8 << 4);
+  b->m_lastYaw = b->m_yaw + (b->m_yawOffset << 4);
   b->m_lastLean = b->m_lean;
 }
 
@@ -1139,23 +1141,23 @@ void MotoFrameStart(CobjetMotoHumain *b) {
     u8 v = b->m_5F;
 
     b->m_landed = 0;
-    b->m_5C = 0;
-    b->m_5D = 0;
-    b->m_5E = 0;
+    b->m_wallHitVolume = 0;
+    b->m_bumpVolume = 0;
+    b->m_landVolume = 0;
     b->m_5F = 0;
     b->m_60 = v;
   }
   {
     int h = b->m_state->m_00;
 
-    b->m_14C = 0;
+    b->m_steerDir = 0;
     b->m_steerHeld = 0;
     if (h & 0xC) {
       b->m_steerHeld = 1;
       if (h & 4) {
-        b->m_14C = -1;
+        b->m_steerDir = -1;
       } else if (h & 8) {
-        b->m_14C = 1;
+        b->m_steerDir = 1;
       }
     }
   }
@@ -1192,7 +1194,7 @@ void MotoGravity(CobjetMotoHumain *b) {
     b->m_force.vy += b->m_motor->m_mass * k / 10;
     return;
   }
-  d = -b->m_motor->m_A0 * b->m_motor->m_mass / 4096;
+  d = -b->m_motor->m_gravity * b->m_motor->m_mass / 4096;
   if (b->m_motorKind) {
     int st = gRace->m_race->m_10->m_state;
 
@@ -1444,7 +1446,7 @@ int MotoHitWall(CobjetMotoHumain *b, int front, int back, Vector3 n0,
   }
   f = b->m_heading;
   VecShr(&f, 9);
-  VecMulFix(&f, b->m_motor->m_14C);
+  VecMulFix(&f, b->m_motor->m_wheelbase);
   if (push <= 0) {
     if (front) {
       VecSubToV(&g, &b->m_frontWheel, &f);
@@ -1479,10 +1481,10 @@ int MotoHitWall(CobjetMotoHumain *b, int front, int back, Vector3 n0,
       VecCopyL(&b->m_nextState->m_pos, &h);
     }
   }
-  if (b->m_F8) {
+  if (b->m_yawOffset) {
     b->m_404 = 0;
-    b->m_yaw += b->m_F8 * 16;
-    b->m_F8 = 0;
+    b->m_yaw += b->m_yawOffset * 16;
+    b->m_yawOffset = 0;
   }
   MotoImpactSpin(b, &n, (front && !behind) || (back && behind));
   b->m_sinceHit = 0;
@@ -1496,7 +1498,7 @@ int MotoHitWall(CobjetMotoHumain *b, int front, int back, Vector3 n0,
     if (c > 255) {
       c = 255;
     }
-    b->m_5C = c;
+    b->m_wallHitVolume = c;
   }
   return r;
 }
@@ -1550,7 +1552,7 @@ void MotoImpactSpin(CobjetMotoHumain *b, Vector3 *dir, int turn) {
     b->m_spinTime = 1000;
   }
   b->m_fwdSpeedValid = 0;
-  b->m_E4 = MotoForwardSpeed_own(b, 0);
+  b->m_wheelSpeed = MotoForwardSpeed_own(b, 0);
   b->m_driveShare = 0x1000;
   if (b->m_clutchIn == 0x1000) {
     MotoMatchEngineSpeed(b);
@@ -1619,7 +1621,8 @@ void MotoCrash(CobjetMotoHumain *b, SVECTOR *v) {
 }
 
 /* Each frame of its fall (chunk_35, while its entry's m_crashing is set): the
- * engine cools, m_revsShown and m_revs ease down to m_12E, m_134 to 0. */
+ * engine cools, m_revsShown and m_revs ease down to m_idleRevs, m_hudSpeed to
+ * 0. */
 void MotoCrashedStep(CobjetMotoHumain *b) {
   int v, w;
 
@@ -1629,32 +1632,32 @@ void MotoCrashedStep(CobjetMotoHumain *b) {
       b->m_heat = 0x333;
     }
   }
-  if (b->m_revsShown > b->m_12E) {
+  if (b->m_revsShown > b->m_idleRevs) {
     b->m_revsShown -= 0x80;
-    if (b->m_revsShown < b->m_12E) {
-      b->m_revsShown = b->m_12E;
+    if (b->m_revsShown < b->m_idleRevs) {
+      b->m_revsShown = b->m_idleRevs;
     }
   }
-  if (b->m_revs > b->m_12E) {
+  if (b->m_revs > b->m_idleRevs) {
     b->m_revs -= 0x80;
-    if (b->m_revs < b->m_12E) {
-      b->m_revs = b->m_12E;
+    if (b->m_revs < b->m_idleRevs) {
+      b->m_revs = b->m_idleRevs;
     }
   }
-  w = b->m_134;
+  w = b->m_hudSpeed;
   v = w - w / 16;
-  b->m_134 = v;
+  b->m_hudSpeed = v;
   if (v > 0) {
     v -= 0x400;
-    b->m_134 = v;
+    b->m_hudSpeed = v;
     if (v < 0) {
-      b->m_134 = 0;
+      b->m_hudSpeed = 0;
     }
   } else if (v < 0) {
     v += 0x400;
-    b->m_134 = v;
+    b->m_hudSpeed = v;
     if (v > 0) {
-      b->m_134 = 0;
+      b->m_hudSpeed = 0;
     }
   }
   b->m_slipstream = 0;
@@ -1673,7 +1676,7 @@ void MotoPutBack(CobjetMotoHumain *b) {
   b->m_spin = 0;
   b->m_placed = 1;
   b->m_crashed = 0;
-  b->m_110 = 0;
+  b->m_forwardSpeed = 0;
   b->m_accel = 0;
   MotoBaseResetDrive(b);
   b->m_holdStill = 1;
@@ -1696,7 +1699,7 @@ void MotoPlaceWheels(CobjetMotoHumain *b, Placed *p) {
 
   v = b->m_heading;
   VecShr(&v, 9);
-  VecMulFix(&v, b->m_motor->m_14E);
+  VecMulFix(&v, b->m_motor->m_halfWheelbase);
   VecSubToV(&w, &p->m_pos, &v);
   VecCopy_10(&b->m_rearWheel, &w);
   VecAddToV(&w, &p->m_pos, &v);
@@ -1782,7 +1785,7 @@ int MotoWheelSpeedAt(CobjetMotoHumain *b, int x) {
  * speed, held at 0.2 on the ground at a standstill, or set from the
  * engine speed's ratio to m_clutchRevs when shifting; clamped to 0 to 1. */
 void MotoClutchStep(CobjetMotoHumain *b) {
-  int e = MotoEngineSpeedAt(b, b->m_E4);
+  int e = MotoEngineSpeedAt(b, b->m_wheelSpeed);
   u16 u;
 
   if (b->m_driveShare != 0x1000 &&
@@ -1847,7 +1850,7 @@ void MotoClutchStep(CobjetMotoHumain *b) {
 void MotoEngineSpeedStep(CobjetMotoHumain *b) {
   Motor *m = b->m_motor;
   int c = b->m_clutchIn;
-  int in = m->m_30;
+  int in = m->m_engineInertia;
   int *rp;
   short lo;
   short hi;
@@ -1857,7 +1860,9 @@ void MotoEngineSpeedStep(CobjetMotoHumain *b) {
 
   if (c > 0) {
     in += MULSHIFT(
-        MULSHIFT(m->m_44, (m->m_08 << 12) / m->m_ratio[b->m_gear], 12), c, 12);
+        MULSHIFT(m->m_44, (m->m_rearWheelInertia << 12) / m->m_ratio[b->m_gear],
+                 12),
+        c, 12);
   }
   if (b->m_state->m_backDown && b->m_driveShare > 0 &&
       (rp = m->m_ratio, c > 0)) {
@@ -1871,7 +1876,7 @@ void MotoEngineSpeedStep(CobjetMotoHumain *b) {
     int d2;
 
     r = MULSHIFT(r, r, 12);
-    q = (m->m_0C << 12) / r;
+    q = (m->m_massInertia << 12) / r;
     d2 = MULSHIFT(c * b->m_driveShare / 4096, q, 12);
     in += d2;
   }
@@ -1928,7 +1933,7 @@ static inline void Steer10(CobjetMotoHumain *b) {
   int max = b->m_topSpeed;
   int r;
 
-  b->m_E4 = v;
+  b->m_wheelSpeed = v;
   if (v < -max) {
     r = -max;
   } else if (v <= max) {
@@ -1936,7 +1941,7 @@ static inline void Steer10(CobjetMotoHumain *b) {
   } else {
     r = max;
   }
-  b->m_E4 = r;
+  b->m_wheelSpeed = r;
 }
 
 /* The clutch's states: 1 (engaged: the steering again, when 0x28E is
@@ -2032,7 +2037,7 @@ void MotoEngageClutch(CobjetMotoHumain *b) {
 /* The engine speed from the speed asked for, clamped to the motor's range;
  * m_clutchRevs follows it down. */
 void MotoMatchEngineSpeed(CobjetMotoHumain *b) {
-  b->m_engineSpeed = MotoEngineSpeedAt(b, b->m_E4);
+  b->m_engineSpeed = MotoEngineSpeedAt(b, b->m_wheelSpeed);
   if (b->m_engineSpeed < b->m_motor->m_idle) {
     b->m_engineSpeed = b->m_motor->m_idle;
   }
@@ -2060,8 +2065,8 @@ static inline int Clamp10(int x, int l) {
 
 /* The drive (m_2C0) cut by the clutch, eased over the limit (m_2C4) and
  * held under it; when it dropped, the ratio kept (4.12, in *ratio) and the
- * engine speed asked for (m_E4) raised by what was cut, else set from the
- * wheel (MotoForwardSpeed), clamped to the top engine speed either way. */
+ * engine speed asked for (m_wheelSpeed) raised by what was cut, else set from
+ * the wheel (MotoForwardSpeed), clamped to the top engine speed either way. */
 void MotoLimitDrive(CobjetMotoHumain *b, short *ratio) {
   int prev = b->m_drive;
 
@@ -2107,12 +2112,12 @@ void MotoLimitDrive(CobjetMotoHumain *b, short *ratio) {
 
     if (lim < cur) {
       Motor *m = b->m_motor;
-      int top = lim + m->m_58;
+      int top = lim + m->m_tractionMargin;
 
       if (top >= cur) {
         b->m_drive = lim;
       } else {
-        b->m_drive = lim - MULSHIFT(m->m_5C, cur - top, 12);
+        b->m_drive = lim - MULSHIFT(m->m_tractionCut, cur - top, 12);
         if (b->m_drive < 1200) {
           b->m_drive = 1200;
         }
@@ -2136,23 +2141,23 @@ void MotoLimitDrive(CobjetMotoHumain *b, short *ratio) {
       int e;
       int x;
 
-      b->m_E4 += MULSHIFT((prev - b->m_drive) * b->m_dt,
-                          0x1000000 / b->m_motor->m_44, 12);
+      b->m_wheelSpeed += MULSHIFT((prev - b->m_drive) * b->m_dt,
+                                  0x1000000 / b->m_motor->m_44, 12);
       e = MotoWheelSpeedAt(b, 0x1000);
-      x = b->m_E4;
+      x = b->m_wheelSpeed;
       if (e < x) {
-        b->m_E4 = e;
+        b->m_wheelSpeed = e;
         x = e;
       }
-      b->m_E4 = Clamp10(x, b->m_topSpeed);
+      b->m_wheelSpeed = Clamp10(x, b->m_topSpeed);
     } else {
-      b->m_E4 = MotoWheelSpeedAt(b, b->m_engineSpeed);
+      b->m_wheelSpeed = MotoWheelSpeedAt(b, b->m_engineSpeed);
     }
   } else {
     int e = MotoForwardSpeed_own(b, 0);
 
-    b->m_E4 = e;
-    b->m_E4 = Clamp10(e, b->m_topSpeed);
+    b->m_wheelSpeed = e;
+    b->m_wheelSpeed = Clamp10(e, b->m_topSpeed);
   }
 }
 
@@ -2203,9 +2208,9 @@ void MotoGearbox(CobjetMotoHumain *b) {
     int top = b->m_topSpeed;
     int r;
 
-    b->m_E4 = v;
+    b->m_wheelSpeed = v;
     r = v < -top ? -top : v > top ? top : v;
-    b->m_E4 = r;
+    b->m_wheelSpeed = r;
     sp = r;
   } else {
     sp = MotoForwardSpeed_11(b, m);
@@ -2213,12 +2218,12 @@ void MotoGearbox(CobjetMotoHumain *b) {
   if (b->m_motorKind == 3) {
     int r;
 
-    if (b->m_E4 < 0) {
+    if (b->m_wheelSpeed < 0) {
       b->m_engineSpeed = 0;
       return;
     }
     {
-      int q = (b->m_E4 << 12) / b->m_topSpeed;
+      int q = (b->m_wheelSpeed << 12) / b->m_topSpeed;
       short h;
 
       b->m_engineSpeed = q;
@@ -2288,7 +2293,7 @@ void MotoGearbox(CobjetMotoHumain *b) {
   }
   if (b->m_engineSpeed > 0x1000) {
     b->m_engineSpeed = 0x1000;
-    b->m_E4 = MotoWheelSpeedAt(b, 0x1000);
+    b->m_wheelSpeed = MotoWheelSpeedAt(b, 0x1000);
   }
   if (b->m_engineSpeed < b->m_motor->m_idle) {
     b->m_engineSpeed = b->m_motor->m_idle;
@@ -2413,7 +2418,7 @@ void MotoControlsStep(CobjetMotoHumain *b) {
   } else {
     b->m_throttleHeld = 0;
   }
-  b->m_148 = b->m_throttleHeld;
+  b->m_throttleOn = b->m_throttleHeld;
   if (b->m_state->m_00 & 2) {
     b->m_braking = 1;
     b->m_brakeTime += b->m_frameMs;
@@ -2645,17 +2650,17 @@ void MotoDriveStep(CobjetMotoHumain *b, int x, int y) {
       b->m_clutchRevs = b->m_engineSpeed;
     }
     if (b->m_brakeThrottle) {
-      b->m_148 = 1;
+      b->m_throttleOn = 1;
     }
   }
   MotoClutchStep(b);
   if (b->m_braking || b->m_holdStill) {
     int s = MotoForwardSpeed_11(b, 0);
 
-    b->m_E4 = s;
-    b->m_E4 = b->m_E4 < -b->m_topSpeed  ? -b->m_topSpeed
-              : b->m_E4 > b->m_topSpeed ? b->m_topSpeed
-                                        : b->m_E4;
+    b->m_wheelSpeed = s;
+    b->m_wheelSpeed = b->m_wheelSpeed < -b->m_topSpeed  ? -b->m_topSpeed
+                      : b->m_wheelSpeed > b->m_topSpeed ? b->m_topSpeed
+                                                        : b->m_wheelSpeed;
     b->m_driveShare = 0x1000;
     if (b->m_state->m_onGround) {
       int kind = b->m_motorKind;
@@ -2663,9 +2668,9 @@ void MotoDriveStep(CobjetMotoHumain *b, int x, int y) {
       if (kind) {
         if (b->m_state->m_frontDown) {
           if (b->m_holdStill) {
-            f = b->m_motor->m_154;
-            if (f < b->m_motor->m_158) {
-              f = b->m_motor->m_158;
+            f = b->m_motor->m_brakeTop;
+            if (f < b->m_motor->m_brakeLow) {
+              f = b->m_motor->m_brakeLow;
             }
           } else {
             int r = b->m_speed / (b->m_topSpeed / 4096);
@@ -2676,20 +2681,21 @@ void MotoDriveStep(CobjetMotoHumain *b, int x, int y) {
             if (kind == 1) {
               r = MULSHIFT(r, r, 12);
             }
-            f = MULSHIFT(b->m_motor->m_154 - b->m_motor->m_158, r, 12);
-            f += b->m_motor->m_158;
+            f = MULSHIFT(b->m_motor->m_brakeTop - b->m_motor->m_brakeLow, r,
+                         12);
+            f += b->m_motor->m_brakeLow;
             if (kind == 1 && b->m_brakeTime < 400) {
               f = f * b->m_brakeTime / 400;
             }
           }
         } else {
-          f = b->m_motor->m_158;
+          f = b->m_motor->m_brakeLow;
         }
       } else {
         int sp = b->m_speed;
         Motor *mo = b->m_motor;
-        int hi = mo->m_154;
-        int lo = mo->m_158;
+        int hi = mo->m_brakeTop;
+        int lo = mo->m_brakeLow;
         int r, s4, g;
 
         if (sp <= 0x1F000) {
@@ -2769,7 +2775,7 @@ void MotoDriveStep(CobjetMotoHumain *b, int x, int y) {
       b->m_drive = MotoDriveForce(b);
       if (b->m_overheated) {
         b->m_throttleHeld = 0;
-        b->m_148 = 0;
+        b->m_throttleOn = 0;
       }
       MotoLimitDrive(b, &ratio);
       if ((u32)b->m_sinceHit < 4000) {
@@ -2882,7 +2888,7 @@ void MotoSimpleDrive(CobjetMotoHumain *b, int x, int y) {
     int max = b->m_topSpeed;
     int r;
 
-    b->m_E4 = v;
+    b->m_wheelSpeed = v;
     if (v < -max) {
       r = -max;
     } else if (v <= max) {
@@ -2890,7 +2896,7 @@ void MotoSimpleDrive(CobjetMotoHumain *b, int x, int y) {
     } else {
       r = max;
     }
-    b->m_E4 = r;
+    b->m_wheelSpeed = r;
   }
   b->m_drive = 0;
   if (!b->m_state->m_onGround || !f) {
@@ -2899,17 +2905,17 @@ void MotoSimpleDrive(CobjetMotoHumain *b, int x, int y) {
   if ((b->m_holdStill || (b->m_state->m_00 & 2)) &&
       !(*(int *)b->m_52C & 0xFFFF0000)) {
     Motor *m = b->m_motor;
-    int v = m->m_154;
+    int v = m->m_brakeTop;
 
     if (b->m_holdStill) {
-      int lo = m->m_158;
+      int lo = m->m_brakeLow;
 
       if (v < lo) {
         v = lo;
       }
     } else {
       int k = (b->m_speed << 12) / b->m_topSpeed;
-      int lo = m->m_158;
+      int lo = m->m_brakeLow;
 
       v = MULSHIFT(v - lo, k, 12);
       v += lo;
@@ -3020,7 +3026,7 @@ void MotoSlipstream(CobjetMotoHumain *b, CobjetMotoHumain *o, int again) {
   VecSetLength(&h, 12);
   s = VecDotShift(&h, &d, 12);
   if (s < 0) {
-    if (o->m_59 && again) {
+    if (o->m_human && again) {
       MotoSlipstream(o, b, 0);
     }
     return;
@@ -3135,27 +3141,28 @@ void MotoGroundDrag(CobjetMotoHumain *b) {
       x = MotoForwardSpeed_12b(b, 0);
       if (x > 0xA000) {
         mo = b->m_motor;
-        k = mo->m_10C;
+        k = mo->m_looseGrip;
       } else if (x < 0) {
         mo = b->m_motor;
-        k = mo->m_104;
+        k = mo->m_grip;
       } else {
         mo = b->m_motor;
-        k = mo->m_104 - (mo->m_104 - mo->m_10C) * x / 40960;
+        k = mo->m_grip - (mo->m_grip - mo->m_looseGrip) * x / 40960;
       }
       f = MULSHIFT(b->m_groundLoad, k, 12) / 4096;
-      if (mo->m_108) {
-        if (mo->m_108 << 12 < b->m_speed) {
+      if (mo->m_gripFadeSpeed) {
+        if (mo->m_gripFadeSpeed << 12 < b->m_speed) {
           f = 0;
         } else {
-          f = f * (0x1000 - (b->m_speed << 12) / (mo->m_108 << 12)) / 4096;
+          f = f * (0x1000 - (b->m_speed << 12) / (mo->m_gripFadeSpeed << 12)) /
+              4096;
         }
       }
     } else if (b->m_brakeSlide) {
       int c, w;
       Motor *mo = b->m_motor;
 
-      f = MULSHIFT(b->m_groundLoad, mo->m_10C, 12) / 4096;
+      f = MULSHIFT(b->m_groundLoad, mo->m_looseGrip, 12) / 4096;
       c = abs(b->m_slide);
       if (c > 0x1000) {
         c = 0x1000;
@@ -3170,12 +3177,12 @@ void MotoGroundDrag(CobjetMotoHumain *b) {
       }
       f = f * c / 4096;
       if (b->m_speed <= 0x7FFF) {
-        int g = MULSHIFT(b->m_groundLoad, mo->m_104, 12) / 4096;
+        int g = MULSHIFT(b->m_groundLoad, mo->m_grip, 12) / 4096;
 
         f = g + MULSHIFT(f - g, b->m_speed, 12) / 8;
       }
     } else {
-      f = MULSHIFT(b->m_groundLoad, b->m_motor->m_104, 12) / 4096;
+      f = MULSHIFT(b->m_groundLoad, b->m_motor->m_grip, 12) / 4096;
     }
     dot = VecDotShift(h, v, 31);
     if (b->m_speed > 0xA000 &&
@@ -3193,7 +3200,7 @@ void MotoGroundDrag(CobjetMotoHumain *b) {
 
     if (mo->m_20 & 1 && b->m_leanState) {
       if (b->m_speed <= 0x9FFF) {
-        f = MULSHIFT(b->m_groundLoad, mo->m_10C, 12) / 4096;
+        f = MULSHIFT(b->m_groundLoad, mo->m_looseGrip, 12) / 4096;
       }
     } else {
       // The motor read from the bike again: GCSE then shares that load with mo,
@@ -3212,16 +3219,16 @@ void MotoGroundDrag(CobjetMotoHumain *b) {
                                    : b->m_looseGroundTime;
         if (b->m_offRoad & 2 || b->m_looseGroundTime >= 300) {
           b->m_looseGroundTime = 300;
-          f = MULSHIFT(b->m_groundLoad, b->m_motor->m_10C, 12) / 4096;
+          f = MULSHIFT(b->m_groundLoad, b->m_motor->m_looseGrip, 12) / 4096;
         } else if (b->m_looseGroundTime <= 0) {
           b->m_looseGroundTime = 0;
-          f = MULSHIFT(b->m_groundLoad, b->m_motor->m_104, 12) / 4096;
+          f = MULSHIFT(b->m_groundLoad, b->m_motor->m_grip, 12) / 4096;
         } else {
           Motor *m3 = b->m_motor;
 
           f = MULSHIFT(b->m_groundLoad,
-                       m3->m_104 -
-                           (m3->m_104 - m3->m_10C) * b->m_looseGroundTime / 300,
+                       m3->m_grip - (m3->m_grip - m3->m_looseGrip) *
+                                        b->m_looseGroundTime / 300,
                        12) /
               4096;
         }
@@ -3234,12 +3241,12 @@ void MotoGroundDrag(CobjetMotoHumain *b) {
       {
         Motor *m2 = b->m_motor;
 
-        f = MULSHIFT(b->m_groundLoad, m2->m_104, 12) / 4096;
-        if (m2->m_108) {
-          if (m2->m_108 << 12 < b->m_speed) {
+        f = MULSHIFT(b->m_groundLoad, m2->m_grip, 12) / 4096;
+        if (m2->m_gripFadeSpeed) {
+          if (m2->m_gripFadeSpeed << 12 < b->m_speed) {
             f = 0;
           } else {
-            f = f * (0x1000 - b->m_speed / m2->m_108) / 4096;
+            f = f * (0x1000 - b->m_speed / m2->m_gripFadeSpeed) / 4096;
           }
         }
       }
@@ -3356,12 +3363,12 @@ void MotoMove(CobjetMotoHumain *b) {
   if (b->m_motorKind) {
     w = b->m_heading;
     VecShr(&w, 9);
-    VecMulFix(&w, b->m_motor->m_14E);
+    VecMulFix(&w, b->m_motor->m_halfWheelbase);
     VecAddToV(&u, &b->m_nextState->m_pos, &w);
     VecCopyL_12c(&b->m_frontWheel, &u);
     VecCopyL_12c(&w, &b->m_heading);
     VecShr(&w, 9);
-    VecMulFix(&w, b->m_motor->m_14C);
+    VecMulFix(&w, b->m_motor->m_wheelbase);
     VecSubToV(&u, &b->m_frontWheel, &w);
     VecCopyL_12c(&b->m_rearWheel, &u);
   } else {
@@ -3375,7 +3382,7 @@ void MotoMove(CobjetMotoHumain *b) {
 // buttons 0x100/0x200 into m_pitchRate (in the race's state 6, the stick
 // sets the pitch itself); left alone (m_43D), the pitch follows the flight
 // (the heading's slope against the move's), and it's kept within the
-// motor's m_15C. In state 6 the scaled difference and its share of the
+// motor's m_halfPi. In state 6 the scaled difference and its share of the
 // input are in one variable (g), added to m_pitch as it is stored.
 void MotoAirPitch(CobjetMotoHumain *b, int steer, int f) {
   MotoState *m = b->m_state;
@@ -3481,13 +3488,13 @@ tail:
     b->m_pitch += d * 368 / 4096;
   }
   i = 0;
-  while (b->m_motor->m_15C < b->m_pitch && i < 100) {
-    b->m_pitch -= b->m_motor->m_15C;
+  while (b->m_motor->m_halfPi < b->m_pitch && i < 100) {
+    b->m_pitch -= b->m_motor->m_halfPi;
     i++;
   }
-  while (b->m_pitch < -b->m_motor->m_15C && i < 200) {
+  while (b->m_pitch < -b->m_motor->m_halfPi && i < 200) {
     i++;
-    b->m_pitch += b->m_motor->m_15C;
+    b->m_pitch += b->m_motor->m_halfPi;
   }
   if (i >= 100) {
     b->m_pitch = 0;
@@ -3529,7 +3536,7 @@ void MotoGroundForce(CobjetMotoHumain *b) {
     if (m->m_frontDown) {
       if (m->m_backDown) {
         on = 1;
-        VecCopyF_12c(&n, &b->m_FC);
+        VecCopyF_12c(&n, &b->m_floorNormal);
       } else {
         on = 1;
         VecCopyF_12c(&n, &b->m_frontNormal);
@@ -3589,10 +3596,10 @@ void MotoGroundForce(CobjetMotoHumain *b) {
 }
 
 void MotoResetSuspension(CobjetMotoHumain *b) {
-  b->m_lastState->m_frontTravel = b->m_motor->m_A4;
-  b->m_state->m_frontTravel = b->m_motor->m_A4;
-  b->m_lastState->m_backTravel = b->m_motor->m_A8;
-  b->m_state->m_backTravel = b->m_motor->m_A8;
+  b->m_lastState->m_frontTravel = b->m_motor->m_frontRestTravel;
+  b->m_state->m_frontTravel = b->m_motor->m_frontRestTravel;
+  b->m_lastState->m_backTravel = b->m_motor->m_rearRestTravel;
+  b->m_state->m_backTravel = b->m_motor->m_rearRestTravel;
 }
 
 /* The springs: each wheel's (front with the motion's 0x14 and 0x1C, rear with
@@ -3613,8 +3620,8 @@ void MotoSprings(CobjetMotoHumain *b) {
   m = b->m_state;
   if (m->m_frontDown) {
     Motor *mo = b->m_motor;
-    int k = mo->m_E0;
-    int d = mo->m_E8;
+    int k = mo->m_frontStiffness;
+    int d = mo->m_frontDamping;
 
     if (mo->m_16C && !b->m_motorKind) {
       if (mo->m_config.m_setups[mo->m_setup].m_suspension == 1) {
@@ -3629,7 +3636,7 @@ void MotoSprings(CobjetMotoHumain *b) {
       k = k * 2 / 3;
     }
     b->m_force.vy +=
-        k * (mo->m_A4 - m->m_frontTravel) / 0x20000 +
+        k * (mo->m_frontRestTravel - m->m_frontTravel) / 0x20000 +
         (-d * (m->m_frontTravel - b->m_lastState->m_frontTravel) / b->m_dt >>
          5);
   }
@@ -3684,8 +3691,8 @@ void MotoSprings(CobjetMotoHumain *b) {
   m = b->m_state;
   if (m->m_backDown) {
     Motor *mo = b->m_motor;
-    int k = mo->m_E4;
-    int d = mo->m_EC;
+    int k = mo->m_rearStiffness;
+    int d = mo->m_rearDamping;
 
     if (mo->m_16C && !b->m_motorKind) {
       if (mo->m_config.m_setups[mo->m_setup].m_suspension == 1) {
@@ -3700,7 +3707,7 @@ void MotoSprings(CobjetMotoHumain *b) {
       k = k * 2 / 3;
     }
     b->m_force.vy +=
-        k * (mo->m_A8 - m->m_backTravel) / 0x20000 +
+        k * (mo->m_rearRestTravel - m->m_backTravel) / 0x20000 +
         (-d * (m->m_backTravel - b->m_lastState->m_backTravel) / b->m_dt >> 5);
   }
 }
@@ -3721,16 +3728,16 @@ void MotoSuspensionTravel(CobjetMotoHumain *b, int front) {
       int v = MULSHIFT(d, MULSHIFT(q, q, 13), 13);
       Motor *m = b->m_motor;
 
-      if (m->m_D0 < v) {
-        s->m_frontTravel = base + MULSHIFT(m->m_D0, t * t, 26);
-      } else if (v < -m->m_CC) {
-        s->m_frontTravel = base + MULSHIFT(-m->m_CC, t * t, 26);
+      if (m->m_compressRate < v) {
+        s->m_frontTravel = base + MULSHIFT(m->m_compressRate, t * t, 26);
+      } else if (v < -m->m_extendRate) {
+        s->m_frontTravel = base + MULSHIFT(-m->m_extendRate, t * t, 26);
         b->m_frontWheel.vy = b->m_nextState->m_frontTravel + b->m_frontGroundY -
                              b->m_motor->m_B4;
       }
     }
-    if (b->m_nextState->m_frontTravel < b->m_motor->m_BC) {
-      b->m_nextState->m_frontTravel = b->m_motor->m_BC;
+    if (b->m_nextState->m_frontTravel < b->m_motor->m_frontTravelMin) {
+      b->m_nextState->m_frontTravel = b->m_motor->m_frontTravelMin;
       b->m_frontWheel.vy =
           b->m_nextState->m_frontTravel + b->m_frontGroundY - b->m_motor->m_B4;
     } else {
@@ -3753,16 +3760,16 @@ void MotoSuspensionTravel(CobjetMotoHumain *b, int front) {
       int v = MULSHIFT(d, MULSHIFT(q, q, 13), 13);
       Motor *m = b->m_motor;
 
-      if (m->m_D0 < v) {
-        s->m_backTravel = base + MULSHIFT(m->m_D0, t * t, 26);
-      } else if (v < -m->m_CC) {
-        s->m_backTravel = base + MULSHIFT(-m->m_CC, t * t, 26);
+      if (m->m_compressRate < v) {
+        s->m_backTravel = base + MULSHIFT(m->m_compressRate, t * t, 26);
+      } else if (v < -m->m_extendRate) {
+        s->m_backTravel = base + MULSHIFT(-m->m_extendRate, t * t, 26);
         b->m_rearWheel.vy =
             b->m_nextState->m_backTravel + b->m_rearGroundY - b->m_motor->m_B8;
       }
     }
-    if (b->m_nextState->m_backTravel < b->m_motor->m_C4) {
-      b->m_nextState->m_backTravel = b->m_motor->m_C4;
+    if (b->m_nextState->m_backTravel < b->m_motor->m_rearTravelMin) {
+      b->m_nextState->m_backTravel = b->m_motor->m_rearTravelMin;
       b->m_rearWheel.vy =
           b->m_nextState->m_backTravel + b->m_rearGroundY - b->m_motor->m_B8;
     } else {
@@ -4248,7 +4255,7 @@ void MotoGroundContacts(CobjetMotoHumain *b, Vector3 *p0, Vector3 *n0,
       Motor *mo = b->m_motor;
       int y = b->m_frontGroundY;
       int g = b->m_frontWheel.vy;
-      int top = mo->m_BC + y - mo->m_B4;
+      int top = mo->m_frontTravelMin + y - mo->m_B4;
 
       if (top >= g) {
         b->m_frontWheel.vy = top;
@@ -4282,7 +4289,7 @@ void MotoGroundContacts(CobjetMotoHumain *b, Vector3 *p0, Vector3 *n0,
       Motor *mo = b->m_motor;
       int y = b->m_rearGroundY;
       int g = b->m_rearWheel.vy;
-      int top = mo->m_C4;
+      int top = mo->m_rearTravelMin;
       top += y;
       top -= mo->m_B8;
 
@@ -4318,7 +4325,7 @@ void MotoGroundContacts(CobjetMotoHumain *b, Vector3 *p0, Vector3 *n0,
               } else {
                 Motor *m2 = b->m_motor;
                 int y2 = b->m_frontGroundY;
-                int t2 = m2->m_BC + y2 - m2->m_B4;
+                int t2 = m2->m_frontTravelMin + y2 - m2->m_B4;
 
                 moved = 1;
                 if (t2 >= n) {
@@ -4372,9 +4379,10 @@ void MotoGroundContacts(CobjetMotoHumain *b, Vector3 *p0, Vector3 *n0,
       len = VecLength(&h);
       if (len > 0 &&
           (b->m_nextState->m_backDown || b->m_nextState->m_frontDown)) {
-        b->m_154 = -(((b->m_frontGroundY - b->m_rearGroundY) >> 5 << 12) / len);
+        b->m_groundPitch =
+            -(((b->m_frontGroundY - b->m_rearGroundY) >> 5 << 12) / len);
       } else {
-        b->m_154 = 0;
+        b->m_groundPitch = 0;
       }
     }
     if (b->m_frontNormal.vy < b->m_rearNormal.vy) {
@@ -4811,7 +4819,7 @@ void MotoLanding(CobjetMotoHumain *b, int a1, int a2) {
       if (x > 255) {
         x = 255;
       }
-      b->m_5E = x;
+      b->m_landVolume = x;
       kind = b->m_motorKind;
       b->m_landingBoost = 0;
       b->m_landingJolt = 0;
@@ -4946,10 +4954,10 @@ done:
       }
       VecSetLength(&n, 12);
       mo = b->m_motor;
-      t = mo->m_AC - mo->m_C0 - mo->m_BC;
-      q = ((b->m_nextState->m_frontTravel - mo->m_BC) << 12) / t;
-      u = mo->m_B0 - mo->m_C8 - mo->m_C4;
-      r = ((b->m_nextState->m_backTravel - mo->m_C4) << 12) / u;
+      t = mo->m_AC - mo->m_C0 - mo->m_frontTravelMin;
+      q = ((b->m_nextState->m_frontTravel - mo->m_frontTravelMin) << 12) / t;
+      u = mo->m_B0 - mo->m_C8 - mo->m_rearTravelMin;
+      r = ((b->m_nextState->m_backTravel - mo->m_rearTravelMin) << 12) / u;
       int two = 2;
       v = &b->m_velocity;
       q = 0x1000 - q;
@@ -5037,7 +5045,7 @@ done:
       }
     }
   }
-  VecCopyL_14(&b->m_FC, &b->m_groundNormal);
+  VecCopyL_14(&b->m_floorNormal, &b->m_groundNormal);
 }
 
 void MotoUpdateSpeed(CobjetMotoHumain *b) {
@@ -5493,13 +5501,13 @@ void MotoSuspensionPitch(CobjetMotoHumain *b) {
   // shift go into it too and the shift left into a temporary ($v0).
   t = b->m_frontWheel.vy - b->m_rearWheel.vy;
   t >>= 5;
-  t = (t << 12) / m->m_14C;
+  t = (t << 12) / m->m_wheelbase;
   c = t < -0xC00 ? -0xC00 : t > 0xC00 ? 0xC00 : t;
   if (!b->m_nextState->m_frontDown && !b->m_nextState->m_backDown) {
     return;
   }
   g = m->m_mass * 98 / 10;
-  w = m->m_14E * 1000;
+  w = m->m_halfWheelbase * 1000;
   w /= b->m_frameMs;
   if (b->m_motorKind == 3) {
     k = 0x1000 - abs(c) / 2;
@@ -5544,9 +5552,9 @@ void MotoSuspensionPitch(CobjetMotoHumain *b) {
   f = -(g * (0x1000 - t) / 4096);
   f <<= 12;
   if (b->m_nextState->m_backDown) {
-    ka = b->m_motor->m_E4;
-    kd = b->m_motor->m_EC;
-    x = b->m_motor->m_A8 - b->m_nextState->m_backTravel;
+    ka = b->m_motor->m_rearStiffness;
+    kd = b->m_motor->m_rearDamping;
+    x = b->m_motor->m_rearRestTravel - b->m_nextState->m_backTravel;
     x >>= 5;
     if (b->m_motor->m_16C && !b->m_motorKind) {
       int e = b->m_motor->m_config.m_setups[b->m_motor->m_setup].m_suspension;
@@ -5567,19 +5575,19 @@ void MotoSuspensionPitch(CobjetMotoHumain *b) {
       f += ka;
       int p = -kd * v;
       MULSHIFT_TO15(p, p, w, 13);
-      b->m_pitchDamping.vx += MULSHIFT(p, (int)b->m_motor->m_14E, 29);
+      b->m_pitchDamping.vx += MULSHIFT(p, (int)b->m_motor->m_halfWheelbase, 29);
     } else {
       f = 0;
     }
   }
   m = b->m_motor;
-  b->m_pitchTorque.vx += MULSHIFT(f, (int)m->m_14E, 24);
+  b->m_pitchTorque.vx += MULSHIFT(f, (int)m->m_halfWheelbase, 24);
   f = g * (t + 0x1000) / 4096;
   f <<= 12;
   if (b->m_nextState->m_frontDown) {
-    ka = m->m_E0;
-    x = m->m_A4 - b->m_nextState->m_frontTravel;
-    kd = m->m_E8;
+    ka = m->m_frontStiffness;
+    x = m->m_frontRestTravel - b->m_nextState->m_frontTravel;
+    kd = m->m_frontDamping;
     x >>= 5;
     if (m->m_16C && !b->m_motorKind) {
       int e = m->m_config.m_setups[m->m_setup].m_suspension;
@@ -5597,12 +5605,12 @@ void MotoSuspensionPitch(CobjetMotoHumain *b) {
       f += ka;
       int p = kd * (b->m_nextState->m_frontTravel - b->m_state->m_frontTravel);
       MULSHIFT_TO15(p, p, w, 13);
-      b->m_pitchDamping.vx += MULSHIFT(p, (int)b->m_motor->m_14E, 29);
+      b->m_pitchDamping.vx += MULSHIFT(p, (int)b->m_motor->m_halfWheelbase, 29);
     } else {
       f = 0;
     }
   }
-  b->m_pitchTorque.vx += MULSHIFT(f, (int)b->m_motor->m_14E, 24);
+  b->m_pitchTorque.vx += MULSHIFT(f, (int)b->m_motor->m_halfWheelbase, 24);
 }
 
 // The lean state m_leanState (0 to 3) for the frame and the target each state
@@ -5735,13 +5743,13 @@ void MotoPitchStep(CobjetMotoHumain *b) {
     i++;
   }
   m = b->m_motor;
-  k = m->m_F4 >> 12;
+  k = m->m_pitchInertia >> 12;
   if (b->m_frontOnSurface4) {
     o = MULSHIFT(k, 0x666, 12);
   }
   o = b->m_pitchRate + b->m_pitchTorque.vx * b->m_dt / k;
   b->m_pitchRate = o;
-  b->m_pitchRate += b->m_pitchDamping.vx * b->m_dt / (m->m_F4 >> 12);
+  b->m_pitchRate += b->m_pitchDamping.vx * b->m_dt / (m->m_pitchInertia >> 12);
   if ((b->m_pitchRate < 0 || o < 0) && (b->m_pitchRate > 0 || o > 0)) {
     b->m_pitchRate = 0;
   }
@@ -5780,11 +5788,11 @@ void MotoPitchStep(CobjetMotoHumain *b) {
   }
   d = b->m_pitch - old;
   if (d > 0) {
-    if (old < b->m_154 && b->m_154 < b->m_pitch) {
+    if (old < b->m_groundPitch && b->m_groundPitch < b->m_pitch) {
       cross = 1;
     }
   } else if (d < 0 && !b->m_boost) {
-    if (b->m_pitch < b->m_154 && b->m_154 < old) {
+    if (b->m_pitch < b->m_groundPitch && b->m_groundPitch < old) {
       cross = 1;
     }
   }
@@ -5857,8 +5865,8 @@ void MotoSurfaceGrip(CobjetMotoHumain *b) {
       b->m_offRoad = 0;
       break;
     }
-    b->m_tractionLimit =
-        MULSHIFT(b->m_motor->m_150 * g / 4096, b->m_motor->m_mass * 10, 12);
+    b->m_tractionLimit = MULSHIFT(b->m_motor->m_traction * g / 4096,
+                                  b->m_motor->m_mass * 10, 12);
   } else if (k == 3) {
     int r1 = MotoBaseFrontSurface(b);
     int r2 = MotoBaseRearSurface(b);
@@ -5973,12 +5981,12 @@ void MotoPoseParts(CobjetMotoHumain *b, Rider15 *r, int draw) {
     int ro;
 
     t = -t;
-    ro = -b->m_motor->m_100;
+    ro = -b->m_motor->m_maxSteer;
     if (t >= ro) {
-      if (t <= b->m_motor->m_100) {
+      if (t <= b->m_motor->m_maxSteer) {
         ro = t;
       } else {
-        ro = b->m_motor->m_100;
+        ro = b->m_motor->m_maxSteer;
       }
     }
     ro = ANG15(ro);
@@ -5990,7 +5998,8 @@ void MotoPoseParts(CobjetMotoHumain *b, Rider15 *r, int draw) {
     }
   }
   if (b->m_nextState->m_backDown) {
-    b->m_rearWheelRate = (b->m_E4 << 8) / (b->m_motor->m_68 >> 4);
+    b->m_rearWheelRate =
+        (b->m_wheelSpeed << 8) / (b->m_motor->m_rearRadius >> 4);
   } else if (b->m_state->m_00 & 2) {
     b->m_rearWheelRate = 0;
   }
@@ -6003,7 +6012,7 @@ void MotoPoseParts(CobjetMotoHumain *b, Rider15 *r, int draw) {
   }
   if (b->m_nextState->m_frontDown) {
     b->m_frontWheelRate =
-        (MotoForwardSpeed(b, 0) << 8) / (b->m_motor->m_64 >> 4);
+        (MotoForwardSpeed(b, 0) << 8) / (b->m_motor->m_frontRadius >> 4);
   } else if (b->m_frontWheelRate > 0) {
     b->m_frontWheelRate -= b->m_dt;
     if (b->m_frontWheelRate < 0) {
@@ -6046,7 +6055,7 @@ void MotoSetHitVelocity(CobjetMotoHumain *b, Vector3 *p, int f) {
   VecCopyL_15(&b->m_state->m_pos, &v);
   VecCopyL_15(&b->m_pos, &b->m_state->m_pos);
   VecShr(&b->m_pos, 5);
-  SetTrans_12c(b->m_34, &b->m_pos);
+  SetTrans_12c(b->m_matp, &b->m_pos);
   MotoImpactSpin_12c(b, 0, 1);
   old -= Speed15(b);
   b->m_landed = 1;
@@ -6054,7 +6063,7 @@ void MotoSetHitVelocity(CobjetMotoHumain *b, Vector3 *p, int f) {
   if (d > 255) {
     d = 255;
   }
-  b->m_5D = d;
+  b->m_bumpVolume = d;
   if (f) {
     int k = gRace->m_race->m_10->m_state;
 
@@ -6140,7 +6149,7 @@ int MotoWobble(CobjetMotoHumain *b) {
     r = b->m_wobble.m_value * k / 32768;
   }
   if (r) {
-    r = MULSHIFT(r, b->m_motor->m_120, 12);
+    r = MULSHIFT(r, b->m_motor->m_steerScale, 12);
   }
   return r;
 }
@@ -6161,7 +6170,7 @@ void MotoSteerAnalog(CobjetMotoHumain *b, int x, int f) {
     b->m_steerChan.m_target = v;
     EaseStep(&b->m_steerChan, b->m_frameMs);
   }
-  b->m_steer = MULSHIFT(b->m_steerChan.m_value, b->m_motor->m_120, 12);
+  b->m_steer = MULSHIFT(b->m_steerChan.m_value, b->m_motor->m_steerScale, 12);
 }
 
 void MotoSteerDigital(CobjetMotoHumain *b, int x, int f) {
@@ -6174,7 +6183,7 @@ void MotoSteerDigital(CobjetMotoHumain *b, int x, int f) {
 
   if (f) {
     b->m_steerRate = 0;
-    b->m_steer = MULSHIFT((x << 12) / 127, m->m_120, 12);
+    b->m_steer = MULSHIFT((x << 12) / 127, m->m_steerScale, 12);
     return;
   }
   if (fl & 8) {
@@ -6190,7 +6199,7 @@ void MotoSteerDigital(CobjetMotoHumain *b, int x, int f) {
     }
     b->m_steerRate = k;
     v = b->m_steer + k * b->m_frameMs / 10;
-    k = b->m_motor->m_120;
+    k = b->m_motor->m_steerScale;
     if (v < k) {
       k = v;
     }
@@ -6208,7 +6217,7 @@ void MotoSteerDigital(CobjetMotoHumain *b, int x, int f) {
     }
     b->m_steerRate = k;
     v = b->m_steer - k * b->m_frameMs / 10;
-    k = -b->m_motor->m_120;
+    k = -b->m_motor->m_steerScale;
     if (k < v) {
       k = v;
     }
@@ -6389,11 +6398,11 @@ void MotoTurn(CobjetMotoHumain *b) {
     if (b->m_state->m_00 & 4) {
       a = -a;
     }
-    a = MULSHIFT(a, b->m_motor->m_120, 12);
+    a = MULSHIFT(a, b->m_motor->m_steerScale, 12);
   }
   c = 0;
   if (S8(b->m_sideSlopeOn) && b->m_motorKind == 2) {
-    c = MULSHIFT(b->m_sideSlope * 0xB33 / 4096, b->m_motor->m_120, 12);
+    c = MULSHIFT(b->m_sideSlope * 0xB33 / 4096, b->m_motor->m_steerScale, 12);
   }
   force = (b->m_steer + e + a + c) * f;
   if (sc != 0x1000) {
@@ -6683,9 +6692,9 @@ void MotoTurn(CobjetMotoHumain *b) {
       b->m_entry->m_crashAsk = -4;
     }
     if (b->m_motor->m_20 & 1) {
-      b->m_F8 = b->m_leanKickEase.m_value * b->m_leanKick / 4096;
+      b->m_yawOffset = b->m_leanKickEase.m_value * b->m_leanKick / 4096;
     } else {
-      b->m_F8 = 0;
+      b->m_yawOffset = 0;
     }
     d2 = VecDotShift(u, &p70, 26);
     dl = MULSHIFT(0x1000 - drift, dl, 12) + MULSHIFT(drift, d2, 12);
@@ -6697,7 +6706,7 @@ void MotoTurn(CobjetMotoHumain *b) {
     }
     dl <<= 4;
     b->m_yaw += dl;
-    o = (b->m_steer << 12) / b->m_motor->m_120;
+    o = (b->m_steer << 12) / b->m_motor->m_steerScale;
     o = CLAMP16(o, -0x1000, 0x1000);
     {
       int z = 0x1000 - b->m_speed / 30;
@@ -6721,7 +6730,7 @@ void MotoTurn(CobjetMotoHumain *b) {
       o += n;
       o = CLAMP16(o, -0x1000, 0x1000);
     }
-    b->m_steerAngle = (b->m_steerAngle + b->m_motor->m_100 * o / 4096) / 2;
+    b->m_steerAngle = (b->m_steerAngle + b->m_motor->m_maxSteer * o / 4096) / 2;
   }
 }
 
@@ -6778,7 +6787,7 @@ int MotoDrift(CobjetMotoHumain *const b) {
     }
     if (!b->m_brakeSlide) {
       int d = (b->m_motor->m_pitchHigh - lo) * s / 4096;
-      int q = (b->m_steer << 12) / b->m_motor->m_120;
+      int q = (b->m_steer << 12) / b->m_motor->m_steerScale;
 
       int c = q < -0x1000 ? -0x1000 : (q > 0x1000 ? 0x1000 : q);
 
@@ -7000,8 +7009,8 @@ void MotoPlaceAt(CobjetMotoHumain *b, Vector3 *p, SVECTOR *r) {
   b->m_gear = 0;
   b->m_clutch = 2;
   b->m_placed = 1;
-  b->m_61 = 1;
-  b->m_110 = 0;
+  b->m_justPlaced = 1;
+  b->m_forwardSpeed = 0;
   b->m_accel = 0;
   b->m_engineSpeed = e;
   MotoBaseResetDrive(b);
@@ -7024,7 +7033,7 @@ void MotoPlaceFrom(CobjetMotoHumain *b, CobjetMotoHumain *s) {
   SVECTOR r, a;
 
   VecCopyL_16(&b->m_pos, &s->m_pos);
-  MatAngles(s->m_34, &a);
+  MatAngles(s->m_matp, &a);
   r = a;
   *(SVECTOR *)&b->m_rx = r;
   LinkCopy(&b->m_racePos, &s->m_racePos);
@@ -7033,7 +7042,7 @@ void MotoPlaceFrom(CobjetMotoHumain *b, CobjetMotoHumain *s) {
   VecShl(&b->m_lastPos, 5);
   VecCopyL_16(&b->m_lastState->m_pos, &b->m_lastPos);
   MotoBaseCopyColl(b, s);
-  b->m_61 = 1;
+  b->m_justPlaced = 1;
 }
 
 /* chunk_17's head, to MatRotationSV_17, this file's deferred inline
@@ -7104,17 +7113,17 @@ void MotoUpdateObject(CobjetMotoHumain *b) {
   VecShr(pos, 5);
   VecCopyL17(&b->m_baseVelocity, &b->m_velocity);
   VecShr(&b->m_baseVelocity, 5);
-  VecCopyL17(&b->m_9C, &b->m_rearWheel);
-  VecShr(&b->m_9C, 5);
-  VecCopyL17(&b->m_B4, &b->m_frontWheel);
-  VecShr(&b->m_B4, 5);
+  VecCopyL17(&b->m_rearPos, &b->m_rearWheel);
+  VecShr(&b->m_rearPos, 5);
+  VecCopyL17(&b->m_frontPos, &b->m_frontWheel);
+  VecShr(&b->m_frontPos, 5);
   if (!b->m_entry->m_crashAsk) {
-    b->m_10C = b->m_speed;
-    b->m_110 = MotoForwardSpeed_17(b, 0);
+    b->m_moveSpeed = b->m_speed;
+    b->m_forwardSpeed = MotoForwardSpeed_17(b, 0);
     if (b->m_moveScale != 0x1000) {
-      b->m_10C = MULSHIFT(b->m_10C, b->m_moveScale, 12);
-      b->m_110 = MULSHIFT(b->m_110, b->m_moveScale, 12);
-      b->m_E4 = MULSHIFT(b->m_E4, b->m_moveScale, 12);
+      b->m_moveSpeed = MULSHIFT(b->m_moveSpeed, b->m_moveScale, 12);
+      b->m_forwardSpeed = MULSHIFT(b->m_forwardSpeed, b->m_moveScale, 12);
+      b->m_wheelSpeed = MULSHIFT(b->m_wheelSpeed, b->m_moveScale, 12);
     }
   }
   {
@@ -7126,11 +7135,11 @@ void MotoUpdateObject(CobjetMotoHumain *b) {
     b->m_onGround = f;
   }
   if (!b->m_motorKind) {
-    VecCopyL17(&b->m_138, &b->m_heading);
+    VecCopyL17(&b->m_forwardAxis, &b->m_heading);
   } else {
-    VecCopyL17(&b->m_138, &b->m_forward);
+    VecCopyL17(&b->m_forwardAxis, &b->m_forward);
   }
-  VecShr(&b->m_138, 14);
+  VecShr(&b->m_forwardAxis, 14);
   if (b->m_motorKind == 3) {
     b->m_gearShown = 2;
   } else {
@@ -7142,7 +7151,7 @@ void MotoUpdateObject(CobjetMotoHumain *b) {
   {
     Motor *m = b->m_motor;
     int x = b->m_engineSpeed;
-    int cur = b->m_12E;
+    int cur = b->m_idleRevs;
     int lo = m->m_idle;
 
     s = cur + ((x - lo) << 12) / (cur + (0x1000 - lo));
@@ -7153,20 +7162,20 @@ void MotoUpdateObject(CobjetMotoHumain *b) {
   b->m_revs = s;
   b->m_revsShown = (b->m_revsShown + s) / 2;
   if (b->m_motorKind != 1 && b->m_onGround == 3) {
-    b->m_134 = b->m_110;
+    b->m_hudSpeed = b->m_forwardSpeed;
   } else {
-    b->m_134 = b->m_10C;
+    b->m_hudSpeed = b->m_moveSpeed;
   }
-  if (b->m_motor->m_112) {
-    b->m_134 =
-        b->m_134 * (b->m_motor->m_112 + 1) / (b->m_topSpeed * 36 / 40960);
+  if (b->m_motor->m_hudTopSpeed) {
+    b->m_hudSpeed = b->m_hudSpeed * (b->m_motor->m_hudTopSpeed + 1) /
+                    (b->m_topSpeed * 36 / 40960);
   }
   b->m_barAngle = b->m_steerEased;
-  b->m_108 = 1;
+  b->m_stepped = 1;
   b->m_rz = ((b->m_lean + b->m_leanExtra) << 12) / 25736;
   b->m_rx = (b->m_pitch << 12) / 25736;
-  b->m_128 = ((b->m_frontWheel.vy - b->m_lastFrontWheel.vy) >> 5) * 1000 /
-             b->m_frameMs;
+  b->m_frontRiseSpeed = ((b->m_frontWheel.vy - b->m_lastFrontWheel.vy) >> 5) *
+                        1000 / b->m_frameMs;
   i = 0;
   pi = 0x3243F;
   if (b->m_yaw > pi) {
@@ -7185,7 +7194,7 @@ void MotoUpdateObject(CobjetMotoHumain *b) {
       i++;
     }
   }
-  b->m_ry = (((b->m_yaw >> 4) + b->m_F8) << 12) / 25736;
+  b->m_ry = (((b->m_yaw >> 4) + b->m_yawOffset) << 12) / 25736;
   n = 0;
   sp = 0x3243;
   if (b->m_ry > sp) {
@@ -7205,8 +7214,8 @@ void MotoUpdateObject(CobjetMotoHumain *b) {
   rp = &r;
   SetSV17(rp, b->m_rx, b->m_ry, -b->m_rz);
   MatRotationV(&b->m_mat, rp);
-  *b->m_34 = b->m_mat;
-  SetT17(b->m_34, &b->m_pos);
+  *b->m_matp = b->m_mat;
+  SetT17(b->m_matp, &b->m_pos);
   MotoBaseUpdateVelocity(b);
 }
 

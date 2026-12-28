@@ -251,13 +251,13 @@ void CockpitDraw(Cockpit *v, RaceEntry *r, Camera *e) {
 
       a->m_clutAdd = k & 7;
     }
-    r1 = *CockpitBike(r)->m_34;
+    r1 = *CockpitBike(r)->m_matp;
     MatRotationV(&r1, &v->m_angles);
     {
       MATRIX *po = &out;
 
       {
-        MATRIX *sm = CockpitBike(r)->m_34;
+        MATRIX *sm = CockpitBike(r)->m_matp;
         long x = sm->t[0], y = sm->t[1], z = sm->t[2];
 
         p.vx = x;

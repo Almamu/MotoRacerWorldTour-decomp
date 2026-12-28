@@ -118,7 +118,7 @@ void BikeSoundUpdate(BikeSound *s, RaceEntry *b) {
     int n = MotoBaseRearSurface(r);
 
     s->m_surface = n;
-    sp = r->m_110;
+    sp = r->m_forwardSpeed;
     g = n;
     if (gSfxRaceKind != 5) {
       t = &gBikeSurfaceSoundsS;
@@ -228,11 +228,11 @@ void BikeSoundBUpdate(BikeSoundB *s, RaceEntry *b) {
   BikeSoundUpdate(s, b);
   r = b->m_bike;
   rpm = r->m_revs;
-  sp = r->m_110;
+  sp = r->m_forwardSpeed;
   c149 = r->m_throttleHeld;
-  c148 = r->m_148;
+  c148 = r->m_throttleOn;
   c14A = r->m_braking;
-  e4 = r->m_E4;
+  e4 = r->m_wheelSpeed;
   p = r->m_pos;
   q = r->m_baseVelocity;
   surf = (s8)s->m_surface;
@@ -262,7 +262,7 @@ void BikeSoundBUpdate(BikeSoundB *s, RaceEntry *b) {
     slip = 0;
   }
   kind = gSfxRaceKind;
-  base = r->m_12E + 0x98;
+  base = r->m_idleRevs + 0x98;
   if (base < lin) {
     base = base * lin >> 12;
   } else {
@@ -312,7 +312,7 @@ void BikeSoundBUpdate(BikeSoundB *s, RaceEntry *b) {
     }
     k = SndWorldNoteLoop(&gSndWorld, 0x4A);
     if (s->m_voices[1] == -1) {
-      int f = (r->m_59 != 0) << 8;
+      int f = (r->m_human != 0) << 8;
       int h = SndWorldPlay(&gSndWorld, 0x4A, f);
 
       s->m_voices[1] = h;
@@ -472,14 +472,14 @@ void BikeSoundAUpdate(BikeSoundA *s, RaceEntry *b) {
   BikeSoundUpdate(s, b);
   r = b->m_bike;
   {
-    s8 g1 = r->m_12D;
+    s8 g1 = r->m_lastGearShown;
     s8 g0 = r->m_gearShown;
 
     air = r->m_onGround;
 
     c149 = r->m_throttleHeld;
     rpm = r->m_revs;
-    sp = r->m_110;
+    sp = r->m_forwardSpeed;
     p = r->m_pos;
     q = r->m_baseVelocity;
     if (sp < 0) {
@@ -527,7 +527,7 @@ void BikeSoundAUpdate(BikeSoundA *s, RaceEntry *b) {
   run = 0;
   skid = 0;
   set = &((Set46(*)[2])gBikeSoundSets)[k][bk];
-  if ((rpm < r->m_12E + 0x98 && !c149) || b->m_crashing) {
+  if ((rpm < r->m_idleRevs + 0x98 && !c149) || b->m_crashing) {
     idle = 1;
   } else if ((u32)(gTimerNow.m_t - s->m_34) >= 0x33 && !air) {
     skid = 1;
@@ -900,7 +900,7 @@ void BikeSoundsUpdate(BikeSounds *e, RaceEntry *b) {
 
     w->m_1CF6 = 0xCCC;
     w->m_earPos = &p->m_pos;
-    w->m_facing = &p->m_84;
+    w->m_facing = &p->m_moveVel;
   }
   k = b->m_playerIndex;
   gSndWorld.m_1CFC = k;
@@ -919,11 +919,11 @@ void BikeSoundsUpdate(BikeSounds *e, RaceEntry *b) {
     BikeSoundAUpdate(&e->m_a, b);
   }
   m = b->m_bike;
-  if (m->m_59) {
+  if (m->m_human) {
     s8 f = m->m_onGround;
 
     if (!(e->m_lastOnGround & 1) && (f & 1)) {
-      int sp = -m->m_128;
+      int sp = -m->m_frontRiseSpeed;
       int v;
 
       if (sp > 0x1000) {
@@ -950,22 +950,22 @@ void BikeSoundsUpdate(BikeSounds *e, RaceEntry *b) {
   if (b->m_crashStart) {
     Play47(&gSndWorld, 0x57);
   }
-  if (m->m_5C) {
-    int h = m->m_5C;
+  if (m->m_wallHitVolume) {
+    int h = m->m_wallHitVolume;
     int g = Bump47(h);
 
-    if ((s8)m->m_5C < 0) {
+    if ((s8)m->m_wallHitVolume < 0) {
       SfxPlayRandom(g, 0x5E, -1, -1, -1, -1);
     }
     SfxPlayRandom(g, 0x5C, 0x5D, -1, -1, -1);
-    m->m_5C = 0;
+    m->m_wallHitVolume = 0;
   }
-  if (m->m_5D) {
-    SfxPlayRandom(m->m_5D, 0x5C, 0x5D, -1, -1, -1);
-    m->m_5D = 0;
+  if (m->m_bumpVolume) {
+    SfxPlayRandom(m->m_bumpVolume, 0x5C, 0x5D, -1, -1, -1);
+    m->m_bumpVolume = 0;
   }
-  if (m->m_5E) {
-    m->m_5E = 0;
+  if (m->m_landVolume) {
+    m->m_landVolume = 0;
   }
   gSndWorld.m_1CF8 = 0x48E;
   SndWorldSetPlace(&gSndWorld, &b->m_crash.m_riderPos,

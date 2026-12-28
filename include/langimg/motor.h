@@ -69,68 +69,72 @@ struct MotorStats {
 // Plain names: no class is known.
 struct Motor {
   int m_invCircumference; // 0x1000000 / the wheel's circumference
-  int m_04;
-  int m_08;
-  int m_0C;
+  int m_speedPerRpm; // the road speed per rpm at a ratio of 1 (from the wheel's
+                     // radius)
+  int m_rearWheelInertia; // the rear wheel's (4/3 of m_rearRadius squared)
+  int m_massInertia; // the mass's at the wheel (m_mass by the radius squared)
   int m_powerLo, m_powerLoSlope; // 0x10: the power below m_peakRpm: a line, lo
                                  // + rpm * slope
   int m_powerHi, m_powerHiSlope; // 0x18: and above it
   int m_20;                      // 0x20: flags
   s8 m_kind;                     // 0x24: its kind
   s8 m_gears;                    // 0x25
-  short m_idle;   // 0x26: the idle engine speed (the torque's lowest)
-  int m_topSpeed; // 0x28: the top road speed
-  int m_power0;   // 0x2C: the power curve's points: at 0 rpm,
-  int m_30;
-  int m_redline;      // the redline, in rpm
-  int m_powerRedline; // at the redline
-  int m_peakRpm;      // and at its peak, in rpm (between them, the two lines)
+  short m_idle;        // 0x26: the idle engine speed (the torque's lowest)
+  int m_topSpeed;      // 0x28: the top road speed
+  int m_power0;        // 0x2C: the power curve's points: at 0 rpm,
+  int m_engineInertia; // the engine's (MotoEngineSpeedStep), more through the
+                       // clutch
+  int m_redline;       // the redline, in rpm
+  int m_powerRedline;  // at the redline
+  int m_peakRpm;       // and at its peak, in rpm (between them, the two lines)
   int m_peakPower;
   int m_44;
   int m_48;
-  int m_4C;         // 0x4C: the grip's force on the ground
-  int m_50;         // 0x50: on the rear wheel
-  int m_horsepower; // the peak power in hp (x 736 for watts)
-  int m_58;         // 0x58: the engine speed range eased over, from the limit
-  int m_5C;         // and how fast
+  int m_4C;             // 0x4C: the grip's force on the ground
+  int m_50;             // 0x50: on the rear wheel
+  int m_horsepower;     // the peak power in hp (x 736 for watts)
+  int m_tractionMargin; // 0x58: the drive let through over the traction limit
+  int m_tractionCut;    // and the share of the rest cut
   u8 m_60[2];
   short m_wheelRadius; // the forces at the wheel divide by it
-  int m_64;
-  int m_68;
+  int m_frontRadius;   // the wheels' radii (their turns from the speed)
+  int m_rearRadius;
   int m_ratio[6];   // 0x6C: the gears' ratios
   int m_upshift[6]; // 0x84: the road speed to shift up at, per gear
-  int m_9C;
-  int m_A0;
-  int m_A4, m_A8;
+  int m_gravityG;   // the gravity in g
+  int m_gravity;    // and in m/s/s (x 9.8)
+  int m_frontRestTravel, m_rearRestTravel; // the suspension's travel at rest
   int m_AC;
   int m_B0;
   int m_B4;
   int m_B8;
-  int m_BC; // 0xBC: the front wheel's lowest travel (the highest: m_AC - m_C0)
+  int m_frontTravelMin; // 0xBC: the front wheel's lowest travel (the highest:
+                        // m_AC - m_C0)
   int m_C0;
-  int m_C4; // the rear's (the highest: m_B0 - m_C8)
+  int m_rearTravelMin; // the rear's (the highest: m_B0 - m_C8)
   int m_C8;
-  int m_CC; // the travel's speed limits, extending
-  int m_D0; // and compressing
+  int m_extendRate;   // the travel's speed limits, extending
+  int m_compressRate; // and compressing
   int m_D4;
   int m_D8;
   int m_DC;
-  int m_E0, m_E4; // the front and rear springs' stiffness
-  int m_E8, m_EC; // and damping
-  int m_F0;
-  int m_F4;
-  int m_F8;
-  int m_FC;
-  int m_100;
-  int m_104; // the grip's ends, 0x104 and 0x10C
-  int m_108;
-  int m_10C;
+  int m_frontStiffness, m_rearStiffness; // the springs' stiffness
+  int m_frontDamping, m_rearDamping;     // and damping
+  int m_F0;           // m_pitchInertia without m_14A's share; never read
+  int m_pitchInertia; // the body's: a rod of m_bodyLength, m_cogOffset off its
+                      // axis, and m_14A (MotorInit)
+  int m_bodyLength;
+  int m_cogOffset;
+  int m_maxSteer;      // the handlebar's angle at full lock
+  int m_grip;          // the grip's factor on the road (MotoSurfaceGrip)
+  int m_gripFadeSpeed; // the speed it fades to 0 at (0: it doesn't)
+  int m_looseGrip;     // and on loose ground (or braking fast, kind 1)
   short m_110;
-  short m_112;
+  short m_hudTopSpeed; // the HUD's speed scaled to it (when set)
   int m_114;
   int m_118;
   int m_11C;
-  int m_120;
+  int m_steerScale; // the steering's input scaled by it
   short m_124;
   short m_126;
   int m_128;
@@ -146,14 +150,14 @@ struct Motor {
   int m_144;
   short m_mass; // the forces divide by it
   short m_14A;
-  short m_14C;
-  short m_14E;
-  int m_150;
-  int m_154;
-  short m_158;
+  short m_wheelbase;         // the wheels' distance
+  short m_halfWheelbase;     // and its half
+  int m_traction;            // the traction limit by the weight (m_mass x 10)
+  int m_brakeTop;            // the brakes' force at the top speed
+  short m_brakeLow;          // and at a stop
   short m_rollingResistance; // 0x15A: a force against the motion
-  int m_15C;
-  int m_drag; // the air's: times the speed squared
+  int m_halfPi;              // 0x1921 (MotorInit): the pitch is kept within it
+  int m_drag;                // the air's: times the speed squared
   u8 m_164[4];
   short m_168;
   u8 m_16A[2];

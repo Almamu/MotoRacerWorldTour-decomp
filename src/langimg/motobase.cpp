@@ -68,15 +68,15 @@ MotoBase *MotoBaseInit(MotoBase *o) {
   o->m_vtable = &gMotoBaseVtable;
   o->m_5A = 1;
   o->m_topSpeed = 0x1E000;
-  o->m_59 = 0;
+  o->m_human = 0;
   o->m_entry = 0;
   o->m_spinTime = 0;
   o->m_spin = 0;
-  o->m_108 = 0;
+  o->m_stepped = 0;
   o->m_rearColl = 0;
   o->m_frontColl = 0;
-  o->m_228 = 0;
-  o->m_224 = 0;
+  o->m_behindColl = 0;
+  o->m_aheadColl = 0;
   o->m_bodyColl = 0;
   o->m_cockpitPitch = 0;
   o->m_flags |= 0x1000000;
@@ -93,13 +93,13 @@ void MotoBaseDelete(MotoBase *o, int f) {
     CollPosDelete(o->m_bodyColl, 3);
     o->m_bodyColl = 0;
   }
-  if (o->m_224) {
-    CollPosDelete(o->m_224, 3);
-    o->m_224 = 0;
+  if (o->m_aheadColl) {
+    CollPosDelete(o->m_aheadColl, 3);
+    o->m_aheadColl = 0;
   }
-  if (o->m_228) {
-    CollPosDelete(o->m_228, 3);
-    o->m_228 = 0;
+  if (o->m_behindColl) {
+    CollPosDelete(o->m_behindColl, 3);
+    o->m_behindColl = 0;
   }
   if (o->m_frontColl) {
     CollPosDelete(o->m_frontColl, 3);
@@ -115,31 +115,31 @@ void MotoBaseDelete(MotoBase *o, int f) {
 /* Everything moving reset. */
 void MotoBaseReset(MotoBase *o) {
   o->m_sinceCrash = 10000;
-  o->m_108 = 0;
+  o->m_stepped = 0;
   o->m_sinceHit = 10000;
   o->m_spinTime = 0;
   VecZero40(&o->m_lastPos);
-  VecZero40(&o->m_9C);
-  VecZero40(&o->m_B4);
-  VecSet40(&o->m_FC, 0, 0x1000, 0);
-  VecSet40(&o->m_138, 0, 0x1000, 0);
+  VecZero40(&o->m_rearPos);
+  VecZero40(&o->m_frontPos);
+  VecSet40(&o->m_floorNormal, 0, 0x1000, 0);
+  VecSet40(&o->m_forwardAxis, 0, 0x1000, 0);
   o->m_onGround = 3;
-  o->m_160 = 0;
-  o->m_15C = 0;
-  o->m_154 = 0;
+  o->m_groundHistory = 0;
+  o->m_groundCount = 0;
+  o->m_groundPitch = 0;
   o->m_offRoad = 0;
   o->m_144 = 0;
-  o->m_14D = 0;
+  o->m_far = 0;
   o->m_14E = 0;
-  VecZero40(&o->m_164);
-  VecZero40(&o->m_174);
+  VecZero40(&o->m_avoidEased);
+  VecZero40(&o->m_avoidPush);
   VecZero40(&o->m_180);
   VecZero40(&o->m_18C);
-  VecZero40(&o->m_19C);
-  VecZero40(&o->m_1A8);
-  o->m_198 = 0;
-  o->m_170 = 0;
-  o->m_61 = 0;
+  VecZero40(&o->m_avoidVel);
+  VecZero40(&o->m_avoidVelDecay);
+  o->m_avoidSpeed = 0;
+  o->m_sideOffset = 0;
+  o->m_justPlaced = 0;
   MotoBaseResetDrive(o);
   RacePosInit(&o->m_racePos);
 }
@@ -150,9 +150,9 @@ void MotoBaseResetDrive(MotoBase *o) {
   o->m_frontWheelRate = 0;
   o->m_rearWheelAngle = 0;
   o->m_rearWheelRate = 0;
-  o->m_E4 = 0;
-  o->m_10C = 0;
-  o->m_110 = 0;
+  o->m_wheelSpeed = 0;
+  o->m_moveSpeed = 0;
+  o->m_forwardSpeed = 0;
   VecZero40(&o->m_baseVelocity);
   // A workaround (the permuter's): with o stepped and back, the vector's
   // address takes $v0 and the first 0x199 is loaded after its stores, as in the
@@ -160,42 +160,42 @@ void MotoBaseResetDrive(MotoBase *o) {
   // $v1 (13 off).
   o++;
   o--;
-  o->m_12E = 0x199;
-  o->m_revsShown = o->m_134 = 0x199;
+  o->m_idleRevs = 0x199;
+  o->m_revsShown = o->m_hudSpeed = 0x199;
   o->m_onGround = 3;
-  o->m_128 = 0;
+  o->m_frontRiseSpeed = 0;
   o->m_accel = 0;
   o->m_offRoad = 0;
   o->m_gearShown = 0;
-  o->m_154 = 0;
+  o->m_groundPitch = 0;
   o->m_steerAngle = 0;
   o->m_barAngle = 0;
-  o->m_F8 = 0;
+  o->m_yawOffset = 0;
   o->m_throttleHeld = 0;
-  o->m_148 = 0;
+  o->m_throttleOn = 0;
   o->m_braking = 1;
-  o->m_14C = 0;
-  VecZero40(&o->m_84);
+  o->m_steerDir = 0;
+  VecZero40(&o->m_moveVel);
   MotoBaseKeepLast(o);
   o->m_60 = o->m_5F;
-  o->m_5C = 0;
-  o->m_5D = 0;
-  o->m_5E = 0;
+  o->m_wallHitVolume = 0;
+  o->m_bumpVolume = 0;
+  o->m_landVolume = 0;
   o->m_5F = 0;
 }
 
 /* The current values kept as the last ones. */
 void MotoBaseKeepLast(MotoBase *o) {
-  VecCopyL40(&o->m_A8, &o->m_9C);
-  VecCopyL40(&o->m_C0, &o->m_B4);
-  o->m_114 = o->m_110;
-  o->m_12D = o->m_gearShown;
-  o->m_14B = o->m_braking;
-  o->m_159 = o->m_onGround;
+  VecCopyL40(&o->m_lastRearPos, &o->m_rearPos);
+  VecCopyL40(&o->m_lastFrontPos, &o->m_frontPos);
+  o->m_lastForwardSpeed = o->m_forwardSpeed;
+  o->m_lastGearShown = o->m_gearShown;
+  o->m_wasBraking = o->m_braking;
+  o->m_lastOnGround = o->m_onGround;
   if (o->m_rearColl && o->m_rearColl->m_face) {
-    o->m_150 = MotoBaseRearSurface(o);
+    o->m_lastRearSurface = MotoBaseRearSurface(o);
   } else {
-    o->m_150 = 0;
+    o->m_lastRearSurface = 0;
   }
 }
 
@@ -205,17 +205,17 @@ void MotoBaseRevsFromSpeed(MotoBase *o) {
   short *t;
   int s;
 
-  o->m_accel = (o->m_110 - o->m_114) / gTimerFrameMs;
-  if (o->m_110 <= o->m_114) {
+  o->m_accel = (o->m_forwardSpeed - o->m_lastForwardSpeed) / gTimerFrameMs;
+  if (o->m_forwardSpeed <= o->m_lastForwardSpeed) {
     o->m_braking = 1;
     o->m_throttleHeld = 0;
-    o->m_148 = 0;
+    o->m_throttleOn = 0;
   } else {
     o->m_braking = 0;
     o->m_throttleHeld = 1;
-    o->m_148 = 1;
+    o->m_throttleOn = 1;
   }
-  v = o->m_110 / (o->m_topSpeed / 4096);
+  v = o->m_forwardSpeed / (o->m_topSpeed / 4096);
   if (v >= 0x1000) {
     v = 0xFFF;
   }
@@ -235,7 +235,7 @@ void MotoBaseRevsFromSpeed(MotoBase *o) {
   s = v * *t / 4096;
   o->m_revsShown = s;
   o->m_revs = o->m_revsShown =
-      o->m_12E + (0x1000 - o->m_12E) * o->m_revsShown / 4096;
+      o->m_idleRevs + (0x1000 - o->m_idleRevs) * o->m_revsShown / 4096;
 }
 
 // VecShrTo returns its destination, but this caller was built against a void
@@ -253,7 +253,7 @@ void MotoBaseUpdateVelocity(MotoBase *o) {
   VecSubTo(pa, &o->m_pos, (Vector3 *)&o->m_lastPos);
   VecMulTo(pb, pa, gTimerFrameRate >> 6);
   VecShrToV(&c, pb, 6);
-  VecCopyL40(&o->m_84, &c);
+  VecCopyL40(&o->m_moveVel, &c);
 }
 
 int MotoBaseGetSteerAngle(MotoBase *o) { return o->m_steerAngle; }
@@ -366,7 +366,7 @@ void MotoBasePlaceColl(MotoBase *o, CollSurface *g) {
   Vector3 *mt;
   Vector3 *po;
 
-  o->m_61 = 0;
+  o->m_justPlaced = 0;
   p = o->m_pos;
   pos = &o->m_pos;
   c = Cell41At(g, &p);
@@ -384,7 +384,7 @@ void MotoBasePlaceColl(MotoBase *o, CollSurface *g) {
   VecAddToV(po, pos, &v);
   VecCopyL41(&p, &out);
   c = Cell41At(g, &p);
-  Push41(o->m_224, c, &p);
+  Push41(o->m_aheadColl, c, &p);
   Push41(o->m_frontColl, c, &p);
   SetV41(&w2, 0, 0, 0x147A);
   Mul41(&m, &w2, &v);
@@ -392,7 +392,7 @@ void MotoBasePlaceColl(MotoBase *o, CollSurface *g) {
   VecSubTo(&out, pos, &v);
   VecCopyL41(&p, &out);
   c = Cell41At(g, &p);
-  Push41(o->m_228, c, &p);
+  Push41(o->m_behindColl, c, &p);
   Push41(o->m_rearColl, c, &p);
 }
 
@@ -406,8 +406,8 @@ static inline void StCopy41(CollPos *d, CollPos *s) {
 /* The states copied from s. */
 void MotoBaseCopyColl(MotoBase *d, MotoBase *s) {
   StCopy41(d->m_bodyColl, s->m_bodyColl);
-  StCopy41(d->m_224, s->m_224);
-  StCopy41(d->m_228, s->m_228);
+  StCopy41(d->m_aheadColl, s->m_aheadColl);
+  StCopy41(d->m_behindColl, s->m_behindColl);
   StCopy41(d->m_rearColl, s->m_rearColl);
   StCopy41(d->m_frontColl, s->m_frontColl);
 }
@@ -430,7 +430,7 @@ int MotoBaseRearSurface(MotoBase *o) {
   return r;
 }
 
-int MotoBaseSpeed(MotoBase *o) { return o->m_134; }
+int MotoBaseSpeed(MotoBase *o) { return o->m_hudSpeed; }
 
 /* Each bike of mode 2 in turn: the others within range ahead and behind passed
  * to MotoBaseAvoid. */
@@ -455,7 +455,7 @@ void MotoBaseAvoidBikes(MotoBase *o, CModuleMr3 *g) {
     break;
   }
   do {
-    if (!o->m_14D) {
+    if (!o->m_far) {
       Track *t;
       RacePos *at;
 
@@ -494,7 +494,7 @@ void MotoBaseAvoidBikes(MotoBase *o, CModuleMr3 *g) {
           {
             int *pos = (int *)&p->m_pos;
             u8 *vel = (u8 *)&p->m_baseVelocity;
-            int sp = p->m_10C;
+            int sp = p->m_moveSpeed;
 
             MotoBaseAvoid(o, pos, vel, sp, k, p, d);
           }
@@ -513,7 +513,7 @@ void MotoBaseAvoidBikes(MotoBase *o, CModuleMr3 *g) {
           {
             int *pos = (int *)&p->m_pos;
             u8 *vel = (u8 *)&p->m_baseVelocity;
-            int sp = p->m_10C;
+            int sp = p->m_moveSpeed;
 
             MotoBaseAvoid(o, pos, vel, sp, k, p, d);
           }
@@ -547,12 +547,12 @@ void MotoBaseAvoid(MotoBase *o, int *pos_p, u8 *dir_p, int a, int k,
   Vector3 *pw;
   Vector3 *pu;
 
-  if (o->m_entry->m_bike->m_59) {
+  if (o->m_entry->m_bike->m_human) {
     return;
   }
   dn = *dir;
   sa = a;
-  sp = o->m_10C;
+  sp = o->m_moveSpeed;
   VecNormalize(&dn);
   w = o->m_pos;
   pu = &u;
@@ -621,8 +621,8 @@ void MotoBaseAvoid(MotoBase *o, int *pos_p, u8 *dir_p, int a, int k,
   {
     int c = s1 > 0x1000 ? 0x1000 : s1;
 
-    if (c < o->m_198) {
-      o->m_198 = c;
+    if (c < o->m_avoidSpeed) {
+      o->m_avoidSpeed = c;
     }
   }
   if (!s1) {
@@ -656,16 +656,16 @@ void MotoBaseAvoid(MotoBase *o, int *pos_p, u8 *dir_p, int a, int k,
   }
   if (other && a >= sp + 0x800) {
     VecShrToV(&h, pw, 2);
-    VecAdd(&o->m_174, &h);
+    VecAdd(&o->m_avoidPush, &h);
     VecShrToV(&h, pw, 2);
     VecAdd(dst, &h);
   } else {
-    VecAdd(&o->m_174, pw);
+    VecAdd(&o->m_avoidPush, pw);
     VecAdd(dst, pw);
   }
   hi = 0x2000;
   lo = 0x1000;
-  if (other && other->m_59) {
+  if (other && other->m_human) {
     if (gRace->m_race->m_10->m_state == 2) {
       hi = 0x2800;
     } else {
@@ -684,7 +684,7 @@ void MotoBaseAvoid(MotoBase *o, int *pos_p, u8 *dir_p, int a, int k,
       h = v;
       VecNormalize(&h);
       l = VecLength(&u);
-      q = &o->m_19C;
+      q = &o->m_avoidVel;
       VecCopyL41(q, &h);
       VecMul(q, l >> 4);
       VecShr(q, 8);
@@ -696,17 +696,17 @@ void MotoBaseAvoid(MotoBase *o, int *pos_p, u8 *dir_p, int a, int k,
         VecMulFix(q, ((hi - len) << 12) / (hi - lo));
       }
       VecShrToV(px, q, 4);
-      VecCopy41(&o->m_1A8, &x);
+      VecCopy41(&o->m_avoidVelDecay, &x);
     }
   }
 }
 
 void MotoBaseKeepGround(MotoBase *o) {
-  if (++o->m_15C > 16) {
-    o->m_15C = 16;
+  if (++o->m_groundCount > 16) {
+    o->m_groundCount = 16;
   }
-  o->m_160 <<= 2;
-  o->m_160 |= o->m_onGround & 3;
+  o->m_groundHistory <<= 2;
+  o->m_groundHistory |= o->m_onGround & 3;
 }
 
 void MatRotationSV_41(void *o, short *v) {
