@@ -256,7 +256,7 @@ the language's number, and fills the sounds' and the stage's tables.
   other values (47 to 1060 off).
 - **Still off:** that delay slot; the last object's spill stored after the
   table's first `memset` arguments; the language test's pointer in `$a2`
-  (the original's `$a1`; reading `D_800BC888` at each use, or the
+  (the original's `$a1`; reading `gBootInfo` at each use, or the
   inline's result in a local, changed nothing); the second names loop's
   counter and offset swapped.
 
@@ -297,7 +297,7 @@ Swaps that moved a store or a read across a call it feeds were dropped
   registers but not its shared tail (14 aligned, one instruction longer).
   None of these change it:
   - the value in a local;
-  - reading `D_800BC888` again;
+  - reading `gBootInfo` again;
   - a result local;
   - the test inverted;
   - a macro.
@@ -442,7 +442,7 @@ value (the else arm: `$a0`, then `D_800C9D40` into `$a2`, then the
 format); here the value is loaded first and `$a0` after. With `$a0` set
 first and live across the pointer's last use, the pointer can only take
 `$a1`, as the original's. Tried, no change: the value in a local in each
-arm, `D_800BC888` read at each use (38 aligned), an `if`/`else` setting
+arm, `gBootInfo` read at each use (38 aligned), an `if`/`else` setting
 a result local. Worse: one `sprintf` with a `?:` format (41), an inline
 doing the `sprintf` in both of its arms (`LangName27(name, fmt)`, 39);
 the two-`sprintf`s-per-arm form (14 aligned) leaves the first arm's two
@@ -661,7 +661,7 @@ nor the plain `D_800C57F8` (15 aligned) or plain braces (14).
 register pins (group D18's technique):
 
 - `Lang27`'s pointer pinned to `$a1`, `register Sig27 *s asm("$5") =
-  D_800BC888;` (the inline's own local, so the pin survives the
+  gBootInfo;` (the inline's own local, so the pin survives the
   inlining; a pinned parameter wouldn't). Global alloc's copy preference
   from `lw $a2, 4(s)` had given it `$a2`. 23 to 13.
 - The track loop (`k` over the eleven tracks): its offset into

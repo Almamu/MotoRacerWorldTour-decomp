@@ -43,18 +43,15 @@ struct Cell70 {
     u8 m_00[0x38];
     short *m_38;
 };
-struct Rect70 {
-    short x, y, w, h;
-};
 struct Img70 {
     u8 m_00[0x18];
-    Rect70 *m_18;
+    RECT *m_18;
 };
 struct Pic70 {
     u8 m_00[0x20];
     Img70 *m_20;
     u8 m_24[0x58];
-    Rect70 m_7C;
+    RECT m_7C;
 };
 struct Page70 {
     int m_00;
@@ -653,10 +650,10 @@ void MenuMotosOpen(Scene *m) {
     int i;
     CobjetText *l;
     u16 v;
-    Rect70 rc;
+    RECT rc;
     Pic70 *pic;
     Img70 *img;
-    Rect70 *pr;
+    RECT *pr;
 
     if (d->m_08 == 1) {
         if (q->m_08 == d->m_08) {
@@ -988,11 +985,6 @@ void MenuScreenPosClose(Scene *m, int b);
 
 extern char *gDbFileName;
 extern char gDbFileNameFormat[];
-struct Sig71 {
-    int m_00; // 0x12345670
-    u8 m_04;
-};
-extern Sig71 *D_800BC888;
 extern u8 D_800C9D40;
 
 void MenuDragsterOpen(Scene *m);
@@ -1245,12 +1237,6 @@ void MenuOptionClose(Scene *m, int b) {
     SndPreviewStop();
 }
 
-// A point on the screen
-struct Pt71 {
-    short x;
-    short y;
-};
-
 /* The pointer on the card screen: the line from the selected slot's object
  * to the cursor's, and the cursor's colour by whether the slot is used. */
 // The link is ADD_PRIM_E: as ADD_PRIM (a do { } while (0)), the link word and
@@ -1271,7 +1257,7 @@ void MenuWorldEndDraw(Scene *m) {
         Cobjet *cur = CobjetListFind(n->m_objects, D_800C9D14, 6);
         WidgetList *k = PageGroupList(n, 1, 0);
         Cobjet *at;
-        Pt71 pt[2];
+        DVECTOR pt[2];
         u_long *p;
         u_long *ot;
 
@@ -1286,8 +1272,8 @@ void MenuWorldEndDraw(Scene *m) {
             PageSetSprite(n, cur, 0x2F6FAE58);
         }
         {
-            Pt71 *pa = &pt[0];
-            Pt71 *pb;
+            DVECTOR *pa = &pt[0];
+            DVECTOR *pb;
 
             CobjetScreenPosition(&gCamera->m_view, from, (long *)pa);
             pb = &pt[1];
@@ -1296,10 +1282,10 @@ void MenuWorldEndDraw(Scene *m) {
             p[0] = 0x06000000;
             p[6] = 0x55555555;
             p[1] = 0x4CFFFFFF;
-            p[2] = ((pt[1].x - 2) & 0xFFFF) | ((pb->y - 1) << 16);
-            p[3] = ((pb->y - 1) << 16) | 0x118;
-            p[4] = (pa->y << 16) | 0x118;
-            p[5] = ((pt[0].x + 12) & 0xFFFF) | (pa->y << 16);
+            p[2] = ((pt[1].vx - 2) & 0xFFFF) | ((pb->vy - 1) << 16);
+            p[3] = ((pb->vy - 1) << 16) | 0x118;
+            p[4] = (pa->vy << 16) | 0x118;
+            p[5] = ((pt[0].vx + 12) & 0xFFFF) | (pa->vy << 16);
         }
         ADD_PRIM_E(gOt + 1, gPacketNext);
         gPacketNext += 0x1C;
@@ -1440,8 +1426,8 @@ char *DbFileName(void) {
         strncpy(gDbFileName, gDbFileNameFormat, 16);
         gDbFileName[15] = 0;
         gDbFileName[8] = 'D';
-        if (D_800BC888 && D_800BC888->m_00 == 0x12345670) {
-            v = D_800BC888->m_04;
+        if (gBootInfo && gBootInfo->m_magic == 0x12345670) {
+            v = gBootInfo->m_languageB;
         } else {
             v = D_800C9D40;
         }

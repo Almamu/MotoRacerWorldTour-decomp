@@ -1109,6 +1109,7 @@ ChampAtLastStage = 0x800A158C; // type:func
 GameStateInit = 0x800A15A0; // type:func
 RaceFlagsClear = 0x800A164C; // type:func
 gGameStatePtr = 0x800BC884;
+gBootInfo = 0x800BC888;
 gChampionships = 0x800C9EE8;
 gGameState = 0x800D4898;
 gGameSettings = 0x800D489C;

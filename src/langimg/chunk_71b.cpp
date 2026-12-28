@@ -14,39 +14,18 @@
 #include "langimg/menu.h"
 #include "langimg/menupages.h"
 #include "langimg/sfx.h"
+#include "langimg/vrm.h"
+#include "langimg/loading.h"
 
 /* The memory card menus, the data file, the archive and the game state's
  * records, settings and championships (gamestate.h;
  * docs/matching/issue-72-langimg-chunk71.md) */
 
 extern "C" {
-struct Sig71 {
-    int m_00; // 0x12345670
-    u8 m_04;
-};
-extern Sig71 *D_800BC888;
 extern int D_800D5F10[];
-extern int
-    gGameSoundSmall asm("gGameSound"); // gGameState's m_settings.m_sound, declared small (one la)
-extern int
-    gGameSettingsSmall asm("gGameSettings"); // gGameState's m_settings, declared small (one la)
-extern int D_800C9EDC, D_800C9EE0, D_800C9EE4, D_800C9EF0, D_800C9EF4, D_800C9EF8, D_800C9EFC;
 // gTrackList read as an array: its load split (lui, lw %lo), as GameStateCurrentName's is
 extern TrackList *gTrackListArr[] asm("gTrackList");
-extern int *D_800C9EF0_ asm("D_800C9EF0"); // also read here as a pointer
-extern int D_800C8DC0, D_800D5FC8, D_800D5F6C, D_800CBF20;
-}
 
-#include "common.h"
-#include "psyq.h"
-#include "langimg/display.h"
-#include "langimg/strutil.h"
-#include "langimg/archive.h"
-#include "langimg/vrm.h"
-#include "langimg/loading.h"
-#include "langimg/gamestate.h"
-
-extern "C" {
 extern int gGameCurChamp[];         // not one of the small globals
 extern ChampProgress gGameChamps[]; // gGameState's m_settings.m_champ
 extern int D_800C9D60[];
@@ -1255,7 +1234,7 @@ short gTanTable_def[4096] asm("gTanTable") = {
 };
 /* gamestate.h: the game state, handed to the memory card's menus (chunks 14, 38, 58, 69-71) */
 void *gGameStatePtr_def asm("gGameStatePtr") = &gGameState;
-void *D_800BC888_def asm("D_800BC888") = (void *)0x80010000; /* chunks 27, 71 */
+BootInfo *gBootInfo = (BootInfo *)0x80010000; /* chunks 27, 70b */
 int D_800BC88C_def[3] asm("D_800BC88C") = {
     1, 0, 1};                             /* chunk_72: where a card's m_flagPtrs[0] and [3] point */
 Archive *gArchive_def[1] asm("gArchive"); // MR3.DAT
