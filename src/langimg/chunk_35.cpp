@@ -388,7 +388,7 @@ void Mr3Collide(CModuleMr3 *o) {
   for (i = 0; i < 5; i++, b++) {
     if (((u32)b->m_flags >> 6) & 1) {
       RaceEntryClearHits(b);
-      if (b->m_bike->m_59) {
+      if (b->m_bike->m_human) {
         ((CobjetMotoHumain *)b->m_bike)->m_inSlipstream = 0;
       }
     }
@@ -410,7 +410,7 @@ void Mr3Collide(CModuleMr3 *o) {
               RaceEntryAddHit(a, i);
               RaceEntryAddHit(b, k);
             }
-            if (p->m_59 || q->m_59) {
+            if (p->m_human || q->m_human) {
               Mr3Slipstream(o, a, b, d);
             }
           }
@@ -444,7 +444,7 @@ void Mr3Slipstream(CModuleMr3 *x, RaceEntry *a, RaceEntry *b, int d) {
   if (d <= 0x31000) {
     CobjetMotoHumain *p = (CobjetMotoHumain *)a->m_bike;
 
-    if (!p->m_59) {
+    if (!p->m_human) {
       RaceEntry *t = a;
 
       a = b;
@@ -530,7 +530,7 @@ void Mr3BikeEffects(CModuleMr3 *o) {
 
     if (((u32)b->m_flags >> 6) & 1) {
       m = b->m_bike;
-      mat = m->m_34;
+      mat = m->m_matp;
       kind = MotoBaseRearSurface(m) & 7;
       if (b->m_188) {
         int id;
@@ -560,17 +560,17 @@ void Mr3BikeEffects(CModuleMr3 *o) {
       }
       VecCopyL35(&c, &d);
       VecRotate(mat, &c, &c);
-      rev = m->m_110;
+      rev = m->m_forwardSpeed;
       // The address in a local declared after `pos` and `vel`, set here: its
       // spill slot (0xBC) then comes before `mat->t`'s (0xC0), as the
       // original's.
-      ang = &m->m_138;
+      ang = &m->m_forwardAxis;
       // dr before the call, as the original (its subu in the call's delay slot)
-      dr = rev - m->m_114;
+      dr = rev - m->m_lastForwardSpeed;
       VecNegToV(&d, ang);
       VecCopyL35(&c, &d);
-      pos = &m->m_9C;
-      vel = &m->m_A8;
+      pos = &m->m_rearPos;
+      vel = &m->m_lastRearPos;
       if (m->m_braking && (f & 2)) {
         switch (o->m_race->m_10->m_state) {
         case 1:
@@ -615,9 +615,9 @@ void Mr3BikeEffects(CModuleMr3 *o) {
             b->m_smoke = -1;
           } else {
             int c = b->m_53C;
-            MATRIX *mm = m->m_34;
+            MATRIX *mm = m->m_matp;
 
-            if (m->m_14B && b->m_smoke != -1) {
+            if (m->m_wasBraking && b->m_smoke != -1) {
               if (Abs35(pos->vy - vel->vy) >= 0x334) {
                 b->m_smoke = -1;
               } else {
@@ -637,10 +637,11 @@ void Mr3BikeEffects(CModuleMr3 *o) {
         Vector3 k; // 0x58
         int top;
 
-        // m_E4 read before s's clamp into its own value: the subtraction on
-        // both sides of the branch (one in the delay slot), g in $s3
-        s = m->m_110;
-        top = m->m_E4;
+        // m_wheelSpeed read before s's clamp into its own value: the
+        // subtraction on both sides of the branch (one in the delay slot), g in
+        // $s3
+        s = m->m_forwardSpeed;
+        top = m->m_wheelSpeed;
         if (s < 0) {
           s = 0;
         }
@@ -848,7 +849,7 @@ int Mr3BikesFrame(CModuleMr3 *o) {
           D_800C5E09 = 0;
           b->m_188 = 1;
         }
-        if (b->m_189 && b->m_bike->m_59) {
+        if (b->m_189 && b->m_bike->m_human) {
           MotoCrashedStep((CobjetMotoHumain *)b->m_bike);
         }
         if (b->m_188 && i == pl && !o->m_304) {

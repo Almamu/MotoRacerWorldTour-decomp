@@ -1755,11 +1755,11 @@ void TrackUpdate(Track *t, CModuleMr3 *w) {
     do {
       MotoBase *x = e->m_bike;
 
-      VecZero(&x->m_174);
+      VecZero(&x->m_avoidPush);
       VecZero(&x->m_18C);
       VecZero(&x->m_180);
       e = x->m_racePos.m_next;
-      x->m_198 = 0x1000;
+      x->m_avoidSpeed = 0x1000;
     } while (e != t->m_ringFirst);
   }
 }

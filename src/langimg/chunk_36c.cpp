@@ -987,10 +987,10 @@ void Mr3PlaceOnGrid(CModuleMr3 *o, RaceEntry *b, int n, int k) {
     name[7] = 0;
     f = (MotoBase *)CobjetListFind((CobjetList *)o->m_74, name, 7);
     if (f) {
-      MatCopy37(s->m_34, f->m_34);
+      MatCopy37(s->m_matp, f->m_matp);
     }
   }
-  VecCopy37(&s->m_pos, (Vector3 *)s->m_34->t);
+  VecCopy37(&s->m_pos, (Vector3 *)s->m_matp->t);
   *(SVECTOR *)&s->m_rx = ((SVECTOR *)o->m_398)[k];
   CobjetSetRotationZYX((Cobjet *)s, (SVECTOR *)&s->m_rx, &s->m_pos);
   VecCopy37(&s->m_lastPos, &s->m_pos);

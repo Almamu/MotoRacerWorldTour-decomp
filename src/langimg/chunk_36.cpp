@@ -25,7 +25,7 @@ int Mr3EntryFollowTrack(CModuleMr3 *o, int x, RaceEntry *b) {
 
     found = 0;
     {
-      MATRIX *ps = b->m_bike->m_34;
+      MATRIX *ps = b->m_bike->m_matp;
       int px = ps->t[0];
       int py = ps->t[1];
       int pz = ps->t[2];
@@ -162,7 +162,7 @@ void Mr3WrongWay(CModuleMr3 *o, int x, RaceEntry *b, TrackSection *l) {
 
       if (e && b->m_bike) {
         Vector3 v, d;
-        MATRIX *p = b->m_bike->m_34;
+        MATRIX *p = b->m_bike->m_matp;
 
         SetVec36(&v, p->m[0][2], p->m[1][2], p->m[2][2]);
         TrackPointDir(e, &d);

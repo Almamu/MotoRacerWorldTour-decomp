@@ -607,7 +607,7 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
         m = BIKE38(b);
       }
       if (m) {
-        CobjetSetMatrix((Cobjet *)x, m->m_34, 0);
+        CobjetSetMatrix((Cobjet *)x, m->m_matp, 0);
       }
     }
   }

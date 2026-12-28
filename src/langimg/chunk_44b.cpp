@@ -91,8 +91,8 @@ void RumbleUpdate(Rumble *st, int i, RaceEntry *e) {
   }
   b = (CobjetMotoHumain *)e->m_bike;
   if (MotoOffRoad(b)) {
-    if (b->m_10C > 0x5000) {
-      gRumblePattern[i] = b->m_10C / 81920 + 1;
+    if (b->m_moveSpeed > 0x5000) {
+      gRumblePattern[i] = b->m_moveSpeed / 81920 + 1;
       gRumblePattern[i] = gRumblePattern[i] < 0   ? 0
                           : gRumblePattern[i] > 6 ? 6
                                                   : gRumblePattern[i];

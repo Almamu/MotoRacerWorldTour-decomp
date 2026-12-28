@@ -215,7 +215,7 @@ void CrashBodyStart(CrashBody *o, int unused, CollPos *ground, int touch,
   o->m_owner = bike;
   VecCopyL17(&o->m_startPos, &bike->m_bike->m_pos);
   o->m_startAngles = *(SVECTOR *)&RacerBike(o->m_owner)->m_rx;
-  o->m_matrix = *RacerBike(o->m_owner)->m_34;
+  o->m_matrix = *RacerBike(o->m_owner)->m_matp;
   o->m_C0 = 0;
   o->m_startY = o->m_matrix.t[1];
   VecCopyL17(&o->m_moveVelocity, &o->m_velocity);
