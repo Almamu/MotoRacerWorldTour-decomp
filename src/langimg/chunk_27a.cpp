@@ -475,12 +475,9 @@ extern int D_800C5E2C_w[] asm("D_800C5E2C"); // the same word, read the other wa
 extern int D_800C5E2C_far;
 SECOND_NAME("D_800C5E2C_far", "D_800C5E2C");
 extern char D_800C5E3C[];
-extern char D_800D4798;
 extern int gCobjetAnims_28 asm("gCobjetAnims");
 extern int D_800CB2C0; // small
 extern int gModels_28 asm("gModels");
-extern int D_800CBE90;
-extern int D_800CBE94;
 extern int gGameSeats; // a Blk28, declared small
 extern int D_800D5F70; // a Blk28b, declared small
 // The race's settings (func_8004AFBC)

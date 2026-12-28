@@ -2,6 +2,7 @@
 #include "langimg/font.h"
 #include "langimg/mr3.h"
 #include "langimg/scene.h"
+#include "langimg/menu.h"
 #include "langimg/menupages.h"
 #include "langimg/module.h"
 #include "langimg/display.h"
@@ -25,12 +26,10 @@
  * Entry25; Holder for ScenePage), one struct now. */
 
 extern "C" {
-// The sounds by index (12 bytes each): a name and two words
-struct Snd25 {
-    char *m_00;
-    u8 m_04[8];
-};
-extern Snd25 *D_800C9EE4;
+// The file's short strings (8 bytes or less) declared unsized before their definitions: the
+// compiler then takes them as not small data (-G8), its code addressing them with lui/addiu
+extern char D_800C4FE0[], D_800C502C[], D_800C5060[], D_800C5070[], D_800C5114[], D_800C5118[];
+extern char D_800C5274[], D_800C5374[], D_800C53A0[];
 
 #define VCALL(o, i) ((o)->m_vtable[i].m_func((char *)(o) + (o)->m_vtable[i].m_delta))
 #define VCALL1(o, i, a) \
@@ -40,22 +39,14 @@ extern Snd25 *D_800C9EE4;
 #define VCALL1V(o, i, a) \
     (((void (*)(void *, int))(o)->m_vtable[i].m_func)((char *)(o) + (o)->m_vtable[i].m_delta, a))
 
-// Seven words copied into a stage's m_varBuf + 0x40
-struct Seven {
-    int m_00[7];
-};
-extern int gGameSound; // a Seven, declared small so its address is one la
-
-extern int gGameSettings;
-extern int D_800C4938, D_800CBE90, D_800CBE94;
+// The file's data and .sbss (defined below under names of their own), as its code reads them
 extern char D_800CAB78[]; // a text buffer of 64
 extern char D_800CAB78_la __asm__("D_800CAB78");
 extern char D_800CABB7; // its last byte
-// module.h's CModuleKeepStart declared int: with void, CModuleGameMenuStart's first loads took other
-// registers
-int CModuleKeepStartI(CModuleGameMenu *o, int a) asm("CModuleKeepStart");
+extern int D_800CABB8;
 extern int D_800C54B8[]; // unsized, so its address is split as the original
-extern int D_800D49EC;
+extern int D_800C5064[]; // two strings read as words (memcpy'd)
+extern int D_800C5078[];
 }
 
 void GameMenuOptionKey(SceneEvent *ev, int a, SceneEvent *b) {
@@ -164,8 +155,8 @@ MenuEntry *GameMenuSetListText(CModuleGameMenu *o, ScenePage *h, const char *nam
     MenuEntry *e = (MenuEntry *)CobjetListFind(h->m_objects, name, strlen(name));
 
     e->m_04f.m_flags &= ~2;
-    if (k < 8 && D_800C9EE4[k].m_00) {
-        GameMenuSetText(o, h, e, D_800C9EE4[k].m_00);
+    if (k < 8 && D_800C9EE4[k].m_name) {
+        GameMenuSetText(o, h, e, D_800C9EE4[k].m_name);
         e->m_04f.m_flags |= 2;
     }
     return e;
@@ -223,7 +214,7 @@ void GameMenuSetupScene(CModuleGameMenu *o) {
     o->m_A0->m_images[7] = gVrmTable[64];
     o->m_A0->m_images[8] = gVrmTable[65];
     o->m_A0->m_images[9] = gVrmTable[66];
-    o->m_A0->m_C0 = &gGameSettings;
+    o->m_A0->m_C0 = &gGameSettingsSmall;
     o->m_A0->m_BC = (int)gVrmTable[16];
     o->m_A0->m_font = gVrmTable[19];
     o->m_A0->m_okX = 0x5A;
@@ -252,7 +243,7 @@ int CModuleGameMenuStart(CModuleGameMenu *o, int a) {
     o->m_138 = 0;
     o->m_A4 = 0;
     o->m_keys.m_owner = o;
-    *(Seven *)(p + 0x40) = *(Seven *)&gGameSound;
+    *(SoundSettings *)(p + 0x40) = *(SoundSettings *)&gGameSoundSmall;
     o->m_A0->m_layer.m_04 = 9;
     o->m_A0->m_sounds = new int[21];
     o->m_A0->m_sounds[1] = 0;
@@ -292,7 +283,7 @@ int CModuleGameMenuInitScene(CModuleGameMenu *o, int *a) {
     DisplayTableGetDisplay(&gDisplayTable, *a);
     o->m_A0->m_screen = 9;
     OptionBindingsInit();
-    o->m_14C = gGameSettings;
+    o->m_14C = gGameSettingsSmall;
     SceneInit(o->m_A0, (SceneKeys *)o->m_60, gOptionBindings, &o->m_14C, 4, 1);
     SceneBegin(o->m_A0, &o->m_14C, 4, 1);
     SceneBindScript(o->m_A0);
@@ -387,18 +378,6 @@ int CModuleGameMenuDraw(CModuleGameMenu *o) {
     return 1;
 }
 
-// The keys a scene's menu reads (14 words at its m_varBuf + 8)
-struct Keys23 {
-    int m_00, m_04, m_08, m_0C, m_10, m_14, m_18, m_1C, m_20, m_24, m_28, m_2C, m_30, m_34;
-};
-extern "C" {
-extern int D_800CABB8;
-extern int D_800D5EC4;
-extern int D_800D5F60;
-extern char D_800C4FE0[];
-extern char D_800C4FE8[];
-}
-
 static inline int Bit23(int n) {
     return 1 << n;
 }
@@ -418,7 +397,7 @@ char D_800C4FE8[] = "SCORE_RESULTS";
 /* The menu's frame: by the scene's mode, the key's record started (mode 0) or the keys read
  * (mode 6: back, a choice, the options), then the scene's flag 0x40 from the state. */
 int CModuleGameMenuFrame(CModuleGameMenu *o) {
-    Keys23 *k;
+    GameMenuVars *k;
     char **v;
     char **names;
     int mode;
@@ -429,7 +408,7 @@ int CModuleGameMenuFrame(CModuleGameMenu *o) {
     int one;
 
     CModuleKeepFrame(o);
-    k = (Keys23 *)(o->m_A0->m_varBuf + 8);
+    k = (GameMenuVars *)(o->m_A0->m_varBuf + 8);
     SceneFrame(o->m_A0);
     {
         Scene *a = (Scene *)o->m_A0;
@@ -676,94 +655,8 @@ int CModuleGameMenuFrame(CModuleGameMenu *o) {
 /* Was chunk_24: the results pages (docs/matching/issue-25-langimg-chunk24.md). */
 
 extern "C" {
-// What a definition's track plays
-struct Play24 {
-    int *m_00;
-    short m_04;
-    u16 m_06;
-};
-struct Track24 {
-    u8 m_00[0x10];
-    Play24 *m_10;
-};
-struct Group24 {
-    u8 m_00[0x14];
-    Track24 *m_14;
-};
-// An object found by name in a definition
-struct Obj24 {
-    unsigned m_00 : 16;
-    unsigned m_10 : 4;
-};
-// A slot of 12 bytes: an id and a short name
-struct Slot24 {
-    int m_00;
-    int m_04;
-    char m_08[4];
-};
-// A bike (0x568 bytes)
-struct Bike24 {
-    union {
-        u32 m_00;
-        u8 m_00b[4]; // 1: its state
-        struct {
-            unsigned m_b0 : 1;
-            int m_kind : 5;
-            unsigned m_b6 : 1;
-        } m_00f;
-    };
-    int m_04;
-    u8 m_08[4];
-    short m_0C;
-    u8 m_0E[0x3A];
-    int m_48;
-    u8 m_4C[0x51C];
-};
-// A line of the results: who, the name shown, whether it is set
-struct ResultLine24 {
-    int m_id;
-    s8 m_name[4];
-    short m_08;
-    short m_0A;
-};
-// The run's results: five lines and the best lap's
-struct Result24 {
-    int m_00;
-    ResultLine24 m_lines[6];
-};
-// Names copied whole to the stack
-struct Pair24 {
-    s8 m_00[8];
-};
-
-extern int gGameSettings;
-extern char D_800C4FF8[];
-extern char D_800C5004[];
-extern char D_800C502C[];
-extern char D_800C5060[];
-extern int D_800C5064[];
-extern char D_800C5070[];
-extern int D_800C5078[];
-extern char D_800C5080[];
-extern char D_800C50B4[];
-extern char D_800C50C4[];
-extern char D_800C50D4[];
-extern char D_800C50E4[];
-extern char D_800C50F4[];
-extern char D_800C5104[];
-extern char D_800C5114[];
-extern char D_800C5118[];
-extern char D_800C5120[];
-extern char D_800C512C[];
-extern Pair24 gGameSeats[];
-extern char D_800C5010[];
-extern char D_800C5034[];
-extern char D_800C5138[];
-extern char D_800C5044[];
-extern char D_800C5054[];
-extern int D_800D5F60;
-extern char D_800C4FE8[];
-extern char D_800C501C[];
+// gGameState's m_seats (gamestate.h: its users declare it)
+extern Seat gGameSeats[];
 }
 
 int CModuleGameMenuAttach(void) {
@@ -794,7 +687,7 @@ void GameMenuShowResults(CModuleGameMenu *o, Race *r) {
     int mn, sec, cs;
     Scene *s;
     ModuleVtEntry *v;
-    Result24 *res;
+    RecordTable *res;
     int f;
 
     SfxStopRace();
@@ -815,24 +708,24 @@ void GameMenuShowResults(CModuleGameMenu *o, Race *r) {
         ((void (*)(void *, int))v->m_func)((char *)o + v->m_delta, 1);
         v = &o->m_vtable[22];
         ((void (*)(void *, int))v->m_func)((char *)o + v->m_delta, 1);
-        res = (Result24 *)r->m_1E3C;
+        res = r->m_1E3C;
         if (res) {
             ScenePage *d = SceneFindPage(o->m_A0, D_800C4FF8);
             MenuEntry *e;
             MenuEntry *c = (MenuEntry *)CobjetListFind(d->m_objects, D_800C5004, -1);
-            ResultLine24 *l;
+            Record *l;
             EntryData *t;
             int i, on;
 
             if (c) {
-                if (gGameSettings == 5) {
+                if (gGameSettingsSmall == 5) {
                     c->m_04 &= ~2;
                 } else {
                     c->m_04 |= 2;
                 }
             }
             for (i = 0; i < 5; i++) {
-                l = &res->m_lines[i];
+                l = &res->m_best[i];
                 on = l->m_08 != -1;
                 sprintf(buf, D_800C5010, i + 1);
                 t = ((MenuEntry *)CobjetListFind(d->m_objects, buf, -1))->m_10;
@@ -841,7 +734,7 @@ void GameMenuShowResults(CModuleGameMenu *o, Race *r) {
                 sprintf(buf, D_800C501C, i + 1);
                 e = (MenuEntry *)CobjetListFind(d->m_objects, buf, -1);
                 e->m_10->m_0C = (char *)l->m_name;
-                if (l->m_name[0]) {
+                if (((s8 *)l->m_name)[0]) { // read signed, as the original
                     e->m_04f.m_flags |= 2;
                 } else {
                     e->m_04f.m_flags &= ~2;
@@ -850,28 +743,28 @@ void GameMenuShowResults(CModuleGameMenu *o, Race *r) {
                 PageWidgetTextSelect(d, buf, on, 1);
                 sprintf(buf, D_800C5034, i + 1);
                 e = (MenuEntry *)CobjetListFind(d->m_objects, buf, -1);
-                if (res->m_00) {
-                    if (TimeSplit(l->m_id, &mn, &sec, &cs)) {
+                if (res->m_lowFirst) {
+                    if (TimeSplit(l->m_value, &mn, &sec, &cs)) {
                         GameMenuSetText(o, d, e, D_800C5044, mn, sec, cs)->m_04f.m_flags |= 2;
                     } else {
                         GameMenuSetText(o, d, e, D_800C5054)->m_04f.m_flags |= 2;
                     }
                 } else {
-                    if (l->m_id != 0) {
-                        if (l->m_id != -1) {
-                            GameMenuSetText(o, d, e, D_800C5060, l->m_id)->m_04f.m_flags |= 2;
+                    if (l->m_value != 0) {
+                        if (l->m_value != -1) {
+                            GameMenuSetText(o, d, e, D_800C5060, l->m_value)->m_04f.m_flags |= 2;
                             continue;
                         }
                     }
                     e->m_04f.m_flags &= ~2;
                 }
             }
-            l = &res->m_lines[5];
+            l = &res->m_one;
             on = l->m_08 != -1;
             memcpy(buf, D_800C5064, 9);
             e = (MenuEntry *)CobjetListFind(d->m_objects, buf, strlen(buf));
             t = e->m_10;
-            if (!res->m_00 || gGameMode == 2) {
+            if (!res->m_lowFirst || gGameMode == 2) {
                 e->m_04f.m_flags &= ~2;
             } else {
                 e->m_04f.m_flags |= 2;
@@ -880,9 +773,9 @@ void GameMenuShowResults(CModuleGameMenu *o, Race *r) {
             PageWidgetTextSelect(d, D_800C5070, on, 1);
             memcpy(buf, D_800C5078, 8);
             e = (MenuEntry *)CobjetListFind(d->m_objects, buf, strlen(buf));
-            if (res->m_00 && gGameMode != 2) {
+            if (res->m_lowFirst && gGameMode != 2) {
                 e->m_04f.m_flags |= 2;
-                if (TimeSplit(l->m_id, &mn, &sec, &cs)) {
+                if (TimeSplit(l->m_value, &mn, &sec, &cs)) {
                     GameMenuSetText(o, d, e, D_800C5044, mn, sec, cs);
                 } else {
                     GameMenuSetText(o, d, e, D_800C5054);
@@ -891,7 +784,7 @@ void GameMenuShowResults(CModuleGameMenu *o, Race *r) {
                 e->m_04f.m_flags &= ~2;
             }
             e = (MenuEntry *)CobjetListFind(d->m_objects, D_800C5080, -1);
-            if (!res->m_00 || gGameMode == 2) {
+            if (!res->m_lowFirst || gGameMode == 2) {
                 e->m_04f.m_flags &= ~2;
             } else {
                 e->m_04f.m_flags |= 2;
@@ -944,7 +837,7 @@ void GameMenuFillResults(CModuleGameMenu *o, Race *r, ScenePage *d) {
     int f[3];
     char buf[16];
     MenuEntry *pl, *tm, *bl, *pn, *tn, *bn;
-    Bike24 *b;
+    RaceEntry *b;
     int k;
 
     memset(f, 0, sizeof(f));
@@ -964,15 +857,15 @@ void GameMenuFillResults(CModuleGameMenu *o, Race *r, ScenePage *d) {
     if (k != -1) {
         b = 0;
         if (k >= 0) {
-            b = (Bike24 *)&r->m_entries[k];
+            b = &r->m_entries[k];
         }
         if (b) {
             int n = 0;
-            Bike24 *e0 = (Bike24 *)r->m_entries;
-            Bike24 *p = e0 + 4;
+            RaceEntry *e0 = r->m_entries;
+            RaceEntry *p = e0 + 4;
 
             do {
-                if ((p->m_00 >> 6) & 1) {
+                if (((u32)p->m_flags >> 6) & 1) {
                     n++;
                 }
             } while (p-- != e0);
@@ -1053,13 +946,13 @@ void GameMenuFillEndRace(CModuleGameMenu *o, Race *r, ScenePage *d) {
 
     for (i = 0; i < 5; i++) {
         int k = r->m_byPlace[i];
-        Bike24 *b = 0;
-        Bike24 *on;
+        RaceEntry *b = 0;
+        RaceEntry *on;
         MenuEntry *e;
         EntryData *ed;
 
         if (k >= 0) {
-            b = (Bike24 *)&r->m_entries[k];
+            b = &r->m_entries[k];
         }
         sprintf(buf, D_800C5138, i + 1);
         e = (MenuEntry *)CobjetListFind(d->m_objects, buf, -1);
@@ -1086,7 +979,7 @@ void GameMenuFillEndRace(CModuleGameMenu *o, Race *r, ScenePage *d) {
             GameMenuSetText(o, d, e, b->m_48);
             e->m_0C = 0xFFFFFF;
             e->m_04f.m_flags |= 2;
-            if ((short)b->m_00f.m_kind == 1) {
+            if ((short)b->m_bits.m_kind == 1) {
                 e->m_0C = 0xFFFF;
             } else {
                 e->m_0C = 0xFFFFFF;
@@ -1100,7 +993,7 @@ void GameMenuFillEndRace(CModuleGameMenu *o, Race *r, ScenePage *d) {
             CModuleMr3 *w = o->m_138;
             int t;
 
-            if (w->m_304 || b->m_00b[1] == 3) {
+            if (w->m_304 || b->m_flagBytes[1] == 3) {
                 t = w->m_304 ? r->m_194[k] : b->m_04;
                 if (t != -1) {
                     int mn, sec, cs;
@@ -1110,7 +1003,7 @@ void GameMenuFillEndRace(CModuleGameMenu *o, Race *r, ScenePage *d) {
                 } else {
                     GameMenuSetText(o, d, e, D_800C5054);
                 }
-            } else if (b->m_00b[1] == 2) {
+            } else if (b->m_flagBytes[1] == 2) {
                 int m = w->m_04 & 3;
 
                 if (m == 0) {
@@ -1122,9 +1015,9 @@ void GameMenuFillEndRace(CModuleGameMenu *o, Race *r, ScenePage *d) {
                 } else {
                     GameMenuSetText(o, d, e, "   -");
                 }
-            } else if (b->m_00b[1] == 1) {
+            } else if (b->m_flagBytes[1] == 1) {
                 GameMenuSetText(o, d, e, "----");
-            } else if (b->m_00b[1] == 4) {
+            } else if (b->m_flagBytes[1] == 4) {
                 char *str = Mr3Text(w, 0x29);
 
                 if (str) {
@@ -1133,7 +1026,7 @@ void GameMenuFillEndRace(CModuleGameMenu *o, Race *r, ScenePage *d) {
                     GameMenuSetText(o, d, e, "****");
                 }
             }
-            if ((short)b->m_00f.m_kind == 1) {
+            if ((short)b->m_bits.m_kind == 1) {
                 e->m_0C = 0xFFFF;
             } else {
                 e->m_0C = 0xFFFFFF;
@@ -1147,9 +1040,9 @@ void GameMenuFillEndRace(CModuleGameMenu *o, Race *r, ScenePage *d) {
 
 void GameMenuFillTop5(CModuleGameMenu *o, Race *r, ScenePage *d) {
     char buf[16];
-    Slot24 *base = (Slot24 *)r->m_1E3C;
-    char *name = base->m_08;
-    int *id = &base->m_04;
+    RecordTable *base = r->m_1E3C;
+    char *name = base->m_best[0].m_name;
+    int *id = &base->m_best[0].m_value;
     int i;
     MenuEntry *e;
 
@@ -1163,7 +1056,7 @@ void GameMenuFillTop5(CModuleGameMenu *o, Race *r, ScenePage *d) {
         id += 3;
     }
     e = (MenuEntry *)CobjetListFind(d->m_objects, "f_btname (1)", -1);
-    RecordNameSet((char *)base + 0x44, e->m_10->m_0C);
+    RecordNameSet(base->m_one.m_name, e->m_10->m_0C);
 }
 
 // Each of the five places' lines: the bike's name, its place digit and its time. The kind's test picks between two identical calls: GCC cross-jumps them after reload and the test's sll/sra stay, as in the original.
@@ -1173,19 +1066,19 @@ void GameMenuFillChamp(CModuleGameMenu *o, Race *r, ScenePage *d) {
 
     for (i = 0; i < 5; i++) {
         int k = r->m_18[i];
-        Pair24 *t;
-        Bike24 *b;
+        Seat *t;
+        RaceEntry *b;
         int on;
         MenuEntry *e;
         EntryData *ed;
 
         if (k != -1) {
-            Bike24 *x;
+            RaceEntry *x;
 
             t = &gGameSeats[k];
             x = 0;
             if (k >= 0) {
-                x = (Bike24 *)&r->m_entries[k];
+                x = &r->m_entries[k];
             }
             b = x;
         } else {
@@ -1194,14 +1087,14 @@ void GameMenuFillChamp(CModuleGameMenu *o, Race *r, ScenePage *d) {
         }
         on = 0;
         if (t) {
-            on = t->m_00[2] != 0;
+            on = t->m_02 != 0;
         }
         sprintf(buf, D_800C501C, i + 1);
         e = (MenuEntry *)CobjetListFind(d->m_objects, buf, -1);
         ed = e->m_10;
         if (on) {
             e->m_04f.m_flags |= 2;
-            if (((int)b->m_00 << 26 >> 27) == 1) {
+            if ((b->m_flags << 26 >> 27) == 1) {
                 GameMenuSetText(o, d, e, b->m_48);
             } else {
                 GameMenuSetText(o, d, e, b->m_48);
@@ -1261,28 +1154,28 @@ void GameMenuOpenPage(CModuleGameMenu *o, char *name, int idx) {
         a->m_04 |= 2;
     }
     if (!stricmp(d->m_name, "QA_ELIMINATED")) {
-        Obj24 *p = (Obj24 *)PageFindWidget(d, "RETRY");
-        Obj24 *q = (Obj24 *)PageFindWidget(d, "Retire");
+        Widget *p = PageFindWidget(d, "RETRY");
+        Widget *q = PageFindWidget(d, "Retire");
 
         if (p && q) {
             if (D_800D5F60 >= 3) {
-                Play24 *r;
+                ScriptOp *r;
 
-                p->m_10 = 0;
-                *(short *)q = 3;
-                r = ((Group24 *)d->m_groups)->m_14->m_10;
+                ((WidgetWord *)p)->m_state = 0;
+                q->m_action = 3;
+                r = d->m_groups[1].m_lists->m_init.m_00;
                 r->m_04 = 0;
                 switch (r->m_06) {
                 case 2:
                 case 3:
-                    *r->m_00 = 0;
+                    *(int *)r->m_00 = 0;
                     break;
                 case 4:
                     r->m_00 = 0;
                     break;
                 }
             } else {
-                p->m_10 = 1;
+                ((WidgetWord *)p)->m_state = 1;
             }
         }
     }
@@ -1367,15 +1260,6 @@ int GameMenuCompareTotals(const void *a, const void *b) {
 /* Was chunk_25: a list of six entries, a class keeping five globals (CModuleKeep), an array of eight items
  * (docs/matching/issue-26-langimg-chunk25.md) */
 
-extern "C" {
-// An entry's flags: a 20-bit key and six 2-bit fields
-
-extern int D_800CBE90;
-extern int D_800CBE94;
-// Declared small so its address is one la (module.h's is an unsized array)
-extern int gCModuleKeepVtableS __asm__("gCModuleKeepVtable");
-}
-
 // The five globals set from the object's copies
 static inline void Restore25(CModuleKeep *k) {
     gCobjetAnims = k->m_70;
@@ -1394,28 +1278,7 @@ static inline void Clear25(void) {
 }
 
 extern "C" {
-// A duel's result
-struct Duel25 {
-    s8 m_00; // the bikes
-    s8 m_01;
-    u8 m_02; // their numbers
-    u8 m_03;
-    int m_04; // the start and end times
-    int m_08;
-};
-extern int D_800D5F6C;
 extern int D_800D5F70; // five ints, declared small
-extern char D_800D4798;
-extern char D_800C4FE0[], D_800C51CC[], D_800C51DC[], D_800C51EC[], D_800C5200[];
-extern char D_800C5210[], D_800C5220[], D_800C5138[], D_800C5230[], D_800C501C[];
-extern char D_800C523C[], D_800C524C[], D_800C5114[], D_800C5258[], D_800C5264[];
-extern char D_800C5274[], D_800C5044[], D_800C5054[], D_800C527C[], D_800C528C[];
-extern char D_800C5298[], D_800C52A4[], D_800C52B0[], D_800C52BC[], D_800C52CC[];
-extern char D_800C52DC[], D_800C52EC[], D_800C52FC[], D_800C530C[], D_800C5318[];
-extern char D_800C5328[], D_800C5334[], D_800C5340[], D_800C534C[], D_800C5118[];
-extern char D_800C5358[], D_800C5364[], D_800C5374[], D_800C537C[], D_800C5388[];
-extern char D_800C5394[], D_800C53A0[], D_800C53A8[], D_800C53B4[], D_800C53C4[];
-extern char D_800C5010[], D_800C53D4[];
 }
 
 // A bike of the run by its index, if any
@@ -1684,7 +1547,7 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
         }
     } else if (!strcmp(d->m_name, D_800C527C)) {
         int mn, sec, cs;
-        Duel25 *p = (Duel25 *)o->m_148;
+        Mr3Pair *p = (Mr3Pair *)o->m_148; // the caption's argument (chunk_35: the racers' gap)
         int a = p->m_00;
         int c = p->m_01;
         RaceEntry *b0 = RaceEntryAt24(r, a);
@@ -1904,7 +1767,7 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
             GameMenuHideEntry(o, d, D_800C51DC);
         }
         if (b->m_50 != -1) {
-            GameMenuSetTextNamed(o, d, D_800C5328, D_800C9EE4[b->m_50].m_00);
+            GameMenuSetTextNamed(o, d, D_800C5328, D_800C9EE4[b->m_50].m_name);
         }
         GameMenuSetTextNamed(o, d, D_800C5298, b->m_48);
     } else if (!strcmp(d->m_name, D_800C53C4)) {

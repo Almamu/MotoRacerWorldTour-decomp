@@ -93,6 +93,9 @@ extern int gFontBlink;
 extern int gFontBlinkFalling;
 // The language file's kerning tables (its root 8)
 extern KernTables *gKernTables;
+// A text built to be drawn (0x100 bytes, chunk_71b's; chunks 9-57), declared a char: small, its
+// address one la
+extern char D_800D4798;
 // Where FontDrawKerned's last text went, and its size
 extern short gFontBoxX;
 extern short gFontBoxY;
