@@ -13,29 +13,3 @@
 #include "libetc/vmode.c"
 
 #include "libgpu/font.c"
-
-INCLUDE_RODATA("asm/sces/nonmatchings/lib_02", D_8014CA80);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_02", ResetGraph);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_02", SetGraphDebug);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_02", DrawSyncCallback);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_02", SetDispMask);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_02", DrawSync);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_02", func_8013C3CC);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_02", ClearImage);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_02", LoadImage);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_02", StoreImage);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_02", MoveImage);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_02", func_8013C6F0);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_02", PutDrawEnv);

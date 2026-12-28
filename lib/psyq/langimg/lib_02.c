@@ -14,54 +14,8 @@
 
 #include "libgpu/font.c"
 
-INCLUDE_RODATA("asm/langimg/nonmatchings/lib_02", D_800B8374);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_02", ResetGraph);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_02", SetGraphDebug);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_02", DrawSyncCallback);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_02", SetDispMask);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_02", DrawSync);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_02", func_800ABF04);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_02", ClearImage);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_02", func_800AC0B0);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_02", func_800AC110);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_02", ClearOTagR);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_02", DrawPrim);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_02", DrawOTag);
-
-INCLUDE_RODATA("asm/langimg/nonmatchings/lib_02", D_800B84F4);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_02", PutDrawEnv);
+#include "libgpu/sys.c"
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_02", PutDispEnv);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_02", SetDrawOffset);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_02", SetDrawEnv);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_02", func_800ACB30);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_02", func_800ACDA0);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_02", func_800ACDC0);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_02", func_800ACE58);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_02", func_800ACEF0);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_02", func_800ACF0C);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_02", func_800ACF8C);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_02", func_800ACFA4);
+#include "libgpu/sys_b.c"

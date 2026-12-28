@@ -312,10 +312,9 @@ void func_8008788C(Static59 *s, int f);
 }
 
 extern "C" {
-void func_800AA524(int mode);           // DecDCTReset
-int func_800AA558(u_long *bs);          // DecDCTBufSize
-int func_800AA600(int mode);            // DecDCToutSync
-void func_800AC0B0(RECT *r, u_long *p); // LoadImage
+void func_800AA524(int mode);  // DecDCTReset
+int func_800AA558(u_long *bs); // DecDCTBufSize
+int func_800AA600(int mode);   // DecDCToutSync
 }
 
 /* A movie frame decoded and loaded: by strips (a bitstream each, with the
@@ -386,7 +385,7 @@ int PictureShow(WorkBuf *d, BsPicture *h, int mode, int x, int y, PictureMask *m
                             }
                         }
                     }
-                    func_800AC0B0(&rc, out);
+                    LoadImage(&rc, out);
                     r = 1;
                 }
                 /* The next index in a variable of its own: tab[++i] made
@@ -418,7 +417,7 @@ int PictureShow(WorkBuf *d, BsPicture *h, int mode, int x, int y, PictureMask *m
             for (rc.x = x; rc.x < x + h->m_width; rc.x += 16) {
                 DecDCTout(out, words);
                 func_800AA600(0);
-                func_800AC0B0(&rc, out);
+                LoadImage(&rc, out);
                 DrawSync(0);
             }
             r = 1;

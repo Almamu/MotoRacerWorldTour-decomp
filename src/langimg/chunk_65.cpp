@@ -1619,8 +1619,6 @@ extern "C" {
 // sines and cosines by angle: each pair read as one word
 extern int gSinCosTableW[] __asm__("gSinCosTable");
 
-void func_800AC0B0(void *a, void *b);
-
 struct Root66 {
     char m_00[2];
 };
@@ -2392,7 +2390,7 @@ int VrmLoad(char *name) {
     t -= k;
     size = r - t;
     DrawSync(0);
-    func_800AC0B0(a, b);
+    LoadImage((RECT *)a, (u_long *)b);
     DrawSync(0);
     gVrm = func_800B5730(gVrm, size);
     for (i = 0; i < gVrmChunkCount; i++) {
