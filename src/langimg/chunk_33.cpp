@@ -628,9 +628,9 @@ void func_800547FC(CModuleMr3 *o, Display *g, int i, int a) {
     }
     vt = (VtEntry33s *)g->m_vt;
     s = vt[14].m_func((char *)g + vt[14].m_delta, o->m_C4[i]);
-    v = st->m_534.m_value;
-    q = st->m_554 / 4;
-    h = st->m_558 / 2;
+    v = st->m_crouch.m_value;
+    q = st->m_crouchRate / 4;
+    h = st->m_takeoffCrouchRate / 2;
     o->m_39C[i] -= 0x51;
     if (o->m_39C[i] < 0) {
         o->m_39C[i] = 0;

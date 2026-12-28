@@ -62,12 +62,12 @@ struct CobjetMotoHumain : MotoBase {
     int m_sinceShiftPress; // ms since the last shift button (the manual box: over 50 ms)
     s8 m_lastThrottleHeld; // m_throttleHeld, m_braking and m_boost in the last frame
     s8 m_lastBraking;
-    s8 m_2DE;
+    s8 m_boostButton; // the 0x80 button without the boost, in mode 3: the front steps up higher
     s8 m_boost;   // the boost: the 0x80 button ("BOOST" in the menus' controls) with the throttle
     s8 m_wheelie; // the boost lifting the front wheel
     s8 m_lastBoost;
-    s8 m_2E2;
-    u8 m_2E3;
+    s8 m_brakeThrottle; // the throttle pressed with the brake held: full throttle at once
+    u8 m_wheelspin;     // the clutch slipping at high revs in the throttle's first 3 s: a drift
     int m_heat;         // the engine's heat, 0x333-0x1000, up with the boost and the revs (the
                         // dashboard's bar, chunk_57)
     int m_overheated;   // from 0x1000 until under 0xCCC: the torque / 8, the boost off, the alarm
@@ -90,20 +90,20 @@ struct CobjetMotoHumain : MotoBase {
     int m_yaw; // its heading's angle (radians, 16 fraction bits; m_ry from it)
     int m_lastYaw;
     int m_lean;
-    int m_lastLean; // m_lean in the last frame
-    s8 m_airBraked; // braked in the air: a landing soon after loses speed
-    s8 m_3A5;
+    int m_lastLean;    // m_lean in the last frame
+    s8 m_airBraked;    // braked in the air: a landing soon after loses speed
+    s8 m_briefOffRoad; // the front off road (surfaces 1-3) within 300 ms of the road
     u8 m_pad3A6[0x2];
-    int m_3A8;
-    int m_yawStep; // this frame's turn (MotoTurnMove turns a slow bike's move by it)
+    int m_sinceRoad; // ms since the front was last on the road (MotoLanding, mode 0)
+    int m_yawStep;   // this frame's turn (MotoTurnMove turns a slow bike's move by it)
     int m_pitch;
     int m_lastPitch;          // m_pitch in the last frame
     Vector3 m_groundNormal;   // the ground's normal under the higher wheel
     Vector3 m_lastFrontWheel; // the wheels before this frame's move
     Vector3 m_lastRearWheel;
-    Vector3 m_3DC;
-    Vector3 m_3E8;
-    u8 m_3F4;
+    Vector3 m_placedFrontWheel; // the wheels as last placed (the next move's m_lastFrontWheel)
+    Vector3 m_placedRearWheel;
+    u8 m_placed;  // set when it's placed (MotoPlaceAt, MotoPutBack), never read
     u8 m_crashed; // set by MotoCrash, cleared when put back
     s8 m_automatic;
     s8 m_steerHeld; // a steering button held
@@ -111,24 +111,24 @@ struct CobjetMotoHumain : MotoBase {
     short m_gear;     // the gear
     int m_steerEased; // m_steerAngle eased (m_barAngle from it)
     int m_pitchRate;  // with 0x404 and 0x408, zeroed as a vector
-    int m_404;
+    int m_404;        // only cleared
     int m_408;
-    s8 m_40C;
-    s8 m_40D;
-    u8 m_40E;
-    s8 m_40F;
-    s8 m_410;
-    s8 m_411;
-    s8 m_leanStepHeld; // the steering held since m_cheatLean's last step
+    s8 m_holdStill;           // braked to a stop (or placed): the brakes held on until the throttle
+    s8 m_frontOnSurface1;     // the front on surface 1 (MotoBaseFrontSurface): no turned move
+    u8 m_lastFrontOnSurface1; // in the last frame (never read)
+    s8 m_frontOnSurface4;     // the front on surface 4 (MotoSurfaceGrip): flat, its speed held
+    s8 m_flatTakeoff;         // left the ground with no crouch rate, in mode 2: its drag changed
+    s8 m_crouchReleased;      // the 0x200 button let go since the ground: the air pitch follows it
+    s8 m_leanStepHeld;        // the steering held since m_cheatLean's last step
     u8 m_pad413[0x1];
-    s8 m_shiftHeld; // a shift button held since m_41C's last toggle
-    s8 m_415;
-    u8 m_sideSlopeOn; // m_sideSlope pushed the front this frame
+    s8 m_shiftHeld;    // a shift button held since m_sideLook's last toggle
+    s8 m_crouchForced; // braking on a slope (modes 1 and 2): m_crouch held on
+    u8 m_sideSlopeOn;  // m_sideSlope pushed the front this frame
     u8 m_417;
     int m_cheatLean; // the lean stepped by the steering (cheat 8, slow)
-    int m_41C;
-    int m_420;
-    int m_sideSlope; // the ground's slope across the front wheel's move, past its limit
+    int m_sideLook;  // mode 3: +-0x2AA, set and cleared by the shift buttons (chunk_30's camera)
+    int m_surface4Speed; // the speed along that surface 4 holds it to (-1 off it)
+    int m_sideSlope;     // the ground's slope across the front wheel's move, past its limit
     short m_throttle;
     short m_landingLoss; // the speed a landing takes (4.12; below 0 it gains; MotoShowLandingSpeed)
     int m_brakeTime;
@@ -139,8 +139,8 @@ struct CobjetMotoHumain : MotoBase {
     s8 m_airPitch;       // the pitch left to follow the flight (MotoAirPitch)
     short m_slipstream;  // the slipstream's build-up (0-0x1000; MotoSlipstream, less air drag)
     int m_slide;         // its turned velocity across the heading (MotoTurn)
-    int m_444;
-    int m_448;
+    int m_leanExtra;     // added to the lean in m_rz (chunk_08 crouches by it); only cleared here
+    int m_448;           // m_448-m_450 and m_458: only cleared (MotoReset)
     int m_44C;
     int m_450;
     int m_drifting; // m_drift's target is up (off road, a spin, a slide, ...)
@@ -148,8 +148,8 @@ struct CobjetMotoHumain : MotoBase {
     Vector3 m_turnDir; // where the steering turns the velocity (MotoTurn)
     int m_steerRate;
     int m_steer;
-    int m_moveScale; // the frame's move scaled by it (MotoMove), 0x1000 whole
-    int m_474;
+    int m_moveScale;        // the frame's move scaled by it (MotoMove), 0x1000 whole
+    int m_474;              // only cleared (MotoTurnReset)
     int m_randomDrift;      // a random drift above the top speed (a motor with m_20 & 4)
     int m_randomDriftTimer; // ms until m_randomDrift is drawn again
     int m_offRoadTime;      // ms off the road (m_offRoad & 3): a drift past 0x97
@@ -159,16 +159,16 @@ struct CobjetMotoHumain : MotoBase {
     s8 m_lastLeanState; // the last one
     short m_leanStateFrames; // the frames in it
     int m_leanStateTime;     // ms in it
-    int m_494;
-    int m_leanKick; // the lean added at full m_leanKickEase
+    int m_leanDriftRange;    // the drift's range in a lean state (MotoDrift: m_20 & 1, mode 0)
+    int m_leanKick;          // the lean added at full m_leanKickEase
     Ease m_leanKickEase;
     Ease m_drift;         // the drift: MotoTurn slides along m_turnDir by it (MotoDrift)
     int m_boostSlideTime; // ms in m_boostSlide
     u8 m_boostSlide;      // the boost held leaned at speed
     s8 m_brakeSlide;      // a braking slide, until the velocity lines up with the heading
     u8 m_highside;        // a slide ended at speed: thrown to the side over 11 frames, then a fall
-    u8 m_4DB;
-    int m_sidewaysTime; // ms at speed with the velocity well off the heading (a fall past it)
+    u8 m_4DB;             // only set (1, MotoReset)
+    int m_sidewaysTime;   // ms at speed with the velocity well off the heading (a fall past it)
     Ease m_wobble;
     int m_wobbleTime;
     int m_tyreGrip;        // -0x1000 to 0x1000, by the tyres and the time (MotoTyreWear)
@@ -179,18 +179,21 @@ struct CobjetMotoHumain : MotoBase {
     int m_landingBoost;    // a landing's gain, twice
     int m_highsideFrame;   // the frame in m_highside (0-10)
     Vector3 m_highsideDir; // the side it's thrown to
-    s8 m_528;
-    s8 m_529;
-    s8 m_52A;
-    s8 m_inSlipstream; // behind another bike (MotoSlipstream; chunk_35 clears it each frame)
+    s8 m_faceHeight;       // the wheels take their face's height (chunk_38; else pushed out of it)
+    s8 m_onSurface6;    // mode 3: a wheel on surface 6, low (under 0x1000): put back after a while
+    s8 m_surface6Armed; // set once off surface 6, cleared when chunk_32 puts the bike back
+    s8 m_inSlipstream;  // behind another bike (MotoSlipstream; chunk_35 clears it each frame)
     s8 m_52C
         [4]; // 0x52C/0x52D: a fall on the front/back wheel's landing; 0x52E/0x52F: held at a wall
-    int m_530;
-    Ease m_534;
-    int m_550; // the channel's state
-    int m_554;
-    int m_558;
-    int m_55C;               // the last m_554
+    int m_surface6Time; // ms on surface 6 (chunk_32: put back past 2.2 s, or 0.5 s)
+    // The crouch, by the 0x200 button: 0x1000 up, eased down to 0 while it's held (or
+    // m_crouchForced) and back up; chunk_08's rider crouches by it, and chunk_33 reads it,
+    // its rate and the rate at the take-off
+    Ease m_crouch;
+    int m_crouchState; // 0 up, 1 going down, 2 coming back, 3 coming back slowly
+    int m_crouchRate;  // its speed
+    int m_takeoffCrouchRate;
+    int m_lastCrouchRate;    // m_crouchRate in the last frame
     CollPos m_lastFrontColl; // m_frontColl and m_rearColl as the frame starts
     CollPos m_lastRearColl;
     Motor *m_motor;

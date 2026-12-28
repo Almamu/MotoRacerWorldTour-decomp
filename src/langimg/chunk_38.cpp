@@ -617,7 +617,7 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
                 }
             }
             n = &nf;
-            if (m->m_528) {
+            if (m->m_faceHeight) {
                 front.vy = CollFaceHeight(m->m_frontColl->m_face, &front, n);
             } else {
                 CollFacePushOut(m->m_frontColl->m_face, &front, &front, n);
@@ -646,7 +646,7 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
                 }
             }
             n = &nb;
-            if (m->m_528) {
+            if (m->m_faceHeight) {
                 back.vy = CollFaceHeight(m->m_rearColl->m_face, &back, n);
             } else {
                 CollFacePushOut(m->m_rearColl->m_face, &back, &back, n);
@@ -3037,7 +3037,7 @@ void func_80062440(RaceEntry *b) {
             VecCopyL40(&m->m_pos, &b->m_548);
             *(SVECTOR *)&b->m_bike->m_rx = b->m_554;
             if (!b->m_540) {
-                ((CobjetMotoHumain *)m)->m_52A = 0;
+                ((CobjetMotoHumain *)m)->m_surface6Armed = 0;
             }
         } else if (g) {
             Track *c = g->m_3EC;

@@ -21,42 +21,48 @@ struct Pose;
 struct RiderState {
     u8 m_00[0xC];
     int m_holding; // RiderAnimHold: holding the pose, until m_holdUntil
-    int m_10;
+    int m_10;      // only cleared (RiderReset)
     u32 m_holdUntil;
     Vector3 m_lastBikePos; // RiderAnimFromInput: the bike's position in the last frame
     Vector3 m_lastMove;    // and its move then, in the bike's axes
     int m_stillTime;       // ms the bike has stayed slow (the rider looks back after a while)
     Vector3 m_bounce;      // .vy: the rider's height, sprung after the bike's (RiderAnimRide)
     Vector3 m_bounceSpeed; // .vy: its speed (-0x1000 to 0)
-    int m_4C;
-    int m_crouch;    // -0x1000 to 0: the crouch, by the jumps and the landings
-    int m_lastLean;  // the bike's lean in the last frame
-    int m_lastSteer; // and its steering
-    int m_twist;     // the joint's z turn from the steering (+-0x555)
-    int m_60;
-    int m_jumpState; // the crouch's state: 1 pushed by m_60, 2 eased back (m_crouchChan), 3 done
+    int m_leanWeight;      // RiderAnimRide: a pose blend by the lean on the ground (to 0 off it)
+    int m_crouch;          // -0x1000 to 0: the crouch, by the jumps and the landings
+    int m_lastLean;        // the bike's lean in the last frame
+    int m_lastSteer;       // and its steering
+    int m_twist;           // the joint's z turn from the steering (+-0x555)
+    int m_crouchSpeed;     // the crouch's speed: the bike's in y off the ground, then sprung
+    // the crouch's state: 1 pushed by m_crouchSpeed, 2 eased back (m_crouchChan), 3 done
+    int m_jumpState;
     Ease m_throttleChan; // RiderAnimFromInput: the throttle's blend, to the speed / 24
     Ease m_crouchChan;   // the crouch eased back after a landing
     Ease m_leanChan;     // follows the steering: blends the turning animations
-    Ease m_BC, m_D8;
-    int m_shake; // the road's shake: random, by the speed on the ground
-    int m_F8, m_FC, m_100;
-    int m_crouchWeight; // the crouch's blend (0 to 0x1000)
-    int m_108;
-    s8 m_10C, m_10D;
+    Ease m_BC;           // only reset
+    Ease m_movingChan;   // RiderAnimFromInput: pose 11's blend, to 0 when slow without the throttle
+    int m_shake;         // the road's shake: random, by the speed on the ground
+    int m_F8, m_FC, m_100; // only cleared
+    int m_crouchWeight;    // the crouch's blend (0 to 0x1000)
+    int m_108;             // only cleared
+    // RiderAnimRide's gesture: on (m_gestureOn) once the entry's flag byte 1 is 1, its player's
+    // index * 200 + 2600 ms into the race, it blends poses 8 to 15 over a second (m_gestureMs),
+    // then holds pose 15 (m_gestureHeld)
+    s8 m_gestureHeld, m_gestureOn;
     short m_lookBlend; // 0x1000 looking ahead, down to 0 looking back
-    int m_110;
+    int m_gestureMs;
     u8 m_114[4];
     u16 m_leanRange; // RiderAnimHold: the lean that blends a side's pose whole
     u8 m_11A[4];
-    short m_11E, m_120, m_122, m_124;            // the lean's turns and shifts
+    // the joint's turn by the lean, below 0 and above, and its shift in y and z (below 0 only)
+    short m_leanTurnNeg, m_leanTurnPos, m_leanShiftY, m_leanShiftZ;
     short m_jointMaxX, m_jointMaxY, m_jointMaxZ; // the joint's position's bounds
     short m_jointMinX, m_jointMinY, m_jointMinZ;
     u16 m_bounceScale; // the bounce's scale
     u8 m_134[8];
-    u16 m_holdSpeed, m_13E; // the limits to hold at (the speed, the turn)
-    u16 m_holdMs;           // how long
-    s8 m_lookSide;          // the side the rider looks back to (-1, 1; 0 not chosen)
+    u16 m_holdSpeed, m_holdTurn; // the limits to hold at (the speed, the turn)
+    u16 m_holdMs;                // how long
+    s8 m_lookSide;               // the side the rider looks back to (-1, 1; 0 not chosen)
 };
 
 // The pose while riding (flag: chunk_38 passes a test of the game mode)
@@ -67,7 +73,8 @@ void RiderAnimFromInput(RiderState *p, struct RaceEntry *o, struct Pose *an);
 void RiderAnimHold(RiderState *p, struct RaceEntry *o, struct Pose *a);
 // The state reset; 1
 int RiderReset(RiderState *p);
-// Empty (chunk_38 passes 0x320, -0x320 or 0)
+// Empty in the shipped game. chunk_38 passes 0x320 or -0x320 (by RaceEntry::m_534) for
+// 250 ms after the racer's neighbour changed (m_530), else 0: what it was for isn't known
 void func_80022CCC(RiderState *p, int v);
 
 #ifdef __cplusplus

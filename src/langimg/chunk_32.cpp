@@ -263,11 +263,11 @@ int func_80051618(RaceEntry *b, CModuleMr3 *o) {
 void func_80051884(RaceEntry *b) {
     CobjetMotoHumain *s = (CobjetMotoHumain *)b->m_bike;
 
-    if (s && s->m_529 && s->m_52A && !func_80051578(b)) {
-        if (s->m_530 >= 0x899 || (s->m_530 >= 0x1F5 && !s->m_10C)) {
+    if (s && s->m_onSurface6 && s->m_surface6Armed && !func_80051578(b)) {
+        if (s->m_surface6Time >= 0x899 || (s->m_surface6Time >= 0x1F5 && !s->m_10C)) {
             MotoPlaceAt(s, &b->m_548, &b->m_554);
             if (!b->m_540) {
-                s->m_52A = 0;
+                s->m_surface6Armed = 0;
             }
             b->m_564 = 1;
         }
