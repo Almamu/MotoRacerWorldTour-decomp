@@ -66,15 +66,21 @@
 
 #include "../src/libapi/l10.s"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", firstfile);
+#include "../src/libapi/first.c"
 
 #include "../src/libapi/a66.s"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", ReadInitPadFlag);
+#include "libapi/pad.c"
+
+#include "../src/libapi/chclrpad.s"
+
+#include "../src/libapi/patch.s"
 
 #include "../src/libc2/atoi.c"
 
 #include "../src/libc2/bzero.c"
+
+#include "../src/libc2/ctype.c"
 
 #include "../src/libc2/tolower.c"
 
@@ -84,9 +90,9 @@ INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", ReadInitPadFlag);
 
 #include "../src/libc2/memset.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", qsort);
+#include "../src/libc/qsort.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", rand);
+#include "../src/libc2/rand.c"
 
 #include "../src/libc2/strcat.c"
 
@@ -110,8 +116,6 @@ INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", sprintf);
 
 #include "../src/libc2/puts.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", _putchar);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", _putchar_flash);
+#include "libc2/putchar.c"
 
 #include "../src/libc2/setjmp.s"

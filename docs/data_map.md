@@ -301,9 +301,9 @@ changed.
 
 - Nothing of the game's: every byte from 0x800C46F0 to 0x800C9F40 is a
   chunk's `.sdata` (the chunk at its place in link order; the files above
-  marked "one file" aren't merged yet). Only `__new_handler`
-  (0x800C9F40-0x800C9F48, libgcc's, read by lib_00) is still disassembled
-  (`sdata_800C9F40`), as library data.
+  marked "one file" aren't merged yet), and the last word lib_00's
+  (0x800C9F40, libsn `_NEW_HAN`'s `__new_handler`, C in
+  `lib/psyq/src/libsn/new_han.c`).
 - chunk_71/72: their rodata-string tails are files of their own, not split
   (their data is defined as named arrays meanwhile).
 - The PsyQ libraries' data (0x800BCF5C-0x800C46F0) and `.bss` stay
@@ -649,7 +649,9 @@ built with `-G0`, no small data), then `.sbss` and `.bss` to 0x801CFDD8.
 | 0x801BFF14-0x801C0484 | libspu SPU's, S_INI's, S_M's, ZEROBUF's, S_RMP0's, libsnd SSINIT's and SSSTART's (lib_06) | `lib/psyq/src/libspu/`, `lib/psyq/src/libsnd/` |
 | 0x801C0484-0x801C0734 | the libraries' data (libspu S_RMP2's on) | disassembled (`data_801C0484`) |
 | 0x801C0734-0x801C0974 | libspu S_N2P's and libsnd VM_N2P's tables (lib_08) | `lib/psyq/src/libspu/s_n2p.c`, `libsnd/vm_n2p.c` |
-| 0x801C0974-0x801C0A58 | the libraries' data | disassembled (`data_801C0974`) |
+| 0x801C0974-0x801C0A34 | libapi COUNTER's (the counters' and the interrupt controller's addresses, their masks), libc2 CTYPE_0's (`_ctype_`) and PUTCHAR's (the column, the count) (lib_10) | `lib/psyq/src/libapi/counter.c`, `libc2/ctype.c`, `libc2/putchar.c` |
+| 0x801C0A34-0x801C0A54 | the libraries' data (libc2 SPRINTF's, PUTS's) | disassembled (`data_801C0A34`) |
+| 0x801C0A54-0x801C0A58 | `.sdata`: libsn `_NEW_HAN`'s `__new_handler` (lib_00) | `lib/psyq/src/libsn/new_han.c` |
 | 0x801C0A58-0x801C0A60 | `.sbss`: SNMAIN's (the saved `$ra`) | `lib/psyq/src/libsn/snmain.s` |
 | 0x801C0A60-0x801C6460 | `.bss`: chunk_00's slice buffer (`gSliceBuf`, 0x5A00 bytes) | `src/sces/chunk_00.cpp` |
 | 0x801C6460-0x801C64E0 | `.bss`: the libraries' (libcd's commons, BIOS's) | disassembled (`bss`, linked before lib_01) |
@@ -663,7 +665,7 @@ built with `-G0`, no small data), then `.sbss` and `.bss` to 0x801CFDD8.
 | 0x801CEA20-0x801CFC70 | `.bss`: the libraries' commons (WAITRC2's on) | disassembled (`bss_801CEA20`) |
 | 0x801CFC70-0x801CFD80 | `.bss`: libsnd VM_INIT's (lib_08) | `lib/psyq/src/libsnd/vm_init.c` |
 | 0x801CFD80-0x801CFDB8 | `.bss`: the heap's (lib_10) | `lib/psyq/src/heap/heap.h`, `heap.c` |
-| 0x801CFDB8-0x801CFDD8 | `.bss`: libc2's `_putchar` buffer | disassembled (`bss_801CFDB8`) |
+| 0x801CFDB8-0x801CFDD8 | `.bss`: libc2 PUTCHAR's buffer (lib_10) | `lib/psyq/src/libc2/putchar.c` |
 
 The file ends at 0x801C0A58; the zeros after it up to its 2 KB sector
 (0x801C0B34) are `tools/exe_header.py`'s, as in the game.
@@ -711,8 +713,8 @@ The file ends at 0x801C0A58; the zeros after it up to its 2 KB sector
   0x73994, `.bss` 0x801C0A60 and 0xF378) and the startup (it clears from
   `D_801C0A58` to `_end`, and sets `$gp` to 0x801C0A54) give psylink's
   groups: `.data` to 0x801C0A54, one word of `.sdata` (libsn `_NEW_HAN`'s
-  `__new_handler`, `__default_new_handler`; it stays at the end of the
-  disassembled `.data`, where `ld` lays out the same bytes), 8 bytes of `.sbss` (SNMAIN's), then `.bss`, whose first
+  `__new_handler`, `__default_new_handler`: lib_00's `.sdata`, which `ld`
+  puts after every `.data` as psylink did), 8 bytes of `.sbss` (SNMAIN's), then `.bss`, whose first
   object is chunk_00's: `ld`'s default script also puts `.sbss` before
   `.bss`, and `.bss` in link order.
 - **The game's `.bss` is one buffer.** Its C++ globals without an

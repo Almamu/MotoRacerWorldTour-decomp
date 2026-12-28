@@ -36,7 +36,7 @@ options:
   use_legacy_include_asm: False
   migrate_rodata_to_functions: True
 
-  section_order: [".text", ".rodata", ".data", ".sbss", ".bss"]
+  section_order: [".text", ".rodata", ".data", ".sdata", ".sbss", ".bss"]
   ld_align_section_vram_end: False
   ld_align_segment_vram_end: False
   ld_bss_is_noload: True
@@ -122,7 +122,9 @@ segments:
       - [0x8D3E0, .data, lib_06] # 801BFF14: libspu SPU's, S_INI's, S_M's, ZEROBUF's, S_RMP0's, libsnd SSINIT's, SSSTART's (lib/psyq/src)
       - [0x8D950, data, data_801C0484] # 801C0484: libspu S_RMP2's on
       - [0x8DC00, .data, lib_08] # 801C0734: libspu S_N2P's, libsnd VM_N2P's (lib/psyq/src)
-      - [0x8DE40, data, data_801C0974] # 801C0974
+      - [0x8DE40, .data, lib_10] # 801C0974: libapi COUNTER's, libc2 CTYPE_0's, PUTCHAR's (lib/psyq/src)
+      - [0x8DF00, data, data_801C0A34] # 801C0A34: libc2 SPRINTF's, PUTS's
+      - [0x8DF20, .sdata, lib_00] # 801C0A54: libsn _NEW_HAN's __new_handler (lib/psyq/src/libsn)
       # .sbss (SNMAIN's), then .bss: chunk_00's, the libraries' (docs/data_map.md),
       # but the pad layer's (lib_04) and the heap's (lib_10)
       - { start: 0x8DF24, type: .sbss, vram: 0x801C0A58, name: lib_00 } # libsn SNMAIN's
@@ -135,7 +137,6 @@ segments:
       - { start: 0x8DF24, type: .bss, vram: 0x801CE7A0, name: lib_05 } # libpad PADCMD's, PADPORTD's
       - { start: 0x8DF24, type: bss, vram: 0x801CEA20, name: bss_801CEA20 }
       - { start: 0x8DF24, type: .bss, vram: 0x801CFC70, name: lib_08 } # libsnd VM_INIT's
-      - { start: 0x8DF24, type: .bss, vram: 0x801CFD80, name: lib_10 }
-      - { start: 0x8DF24, type: bss, vram: 0x801CFDB8, name: bss_801CFDB8 }
+      - { start: 0x8DF24, type: .bss, vram: 0x801CFD80, name: lib_10 } # the heap's, libc2 PUTCHAR's
   # 0x8DF24-0x8E000: zeros up to the end of the 2 KB sector, added by the Makefile
   - [0x8DF24]
