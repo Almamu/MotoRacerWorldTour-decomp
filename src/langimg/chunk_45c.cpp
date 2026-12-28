@@ -1256,7 +1256,7 @@ void SceneSoundVoiceUpdate(SceneSoundVoice *v, int on, Vector3 *pos, u8 *who) {
             case 5:
                 if (!(d->m_flags & 0x80)) {
                     if (d->m_flags & 0x400) {
-                        if (!func_8001456C(&gSndWorld, v->m_handle)) {
+                        if (!SndWorldIsPlaying(&gSndWorld, v->m_handle)) {
                             v->m_state = 7;
                             v->m_start = now;
                         }

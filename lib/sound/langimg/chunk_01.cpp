@@ -102,7 +102,7 @@ int SndEmitterFrame(SndEmitter *e, int dt) {
     }
     e->unk1A += (e->unk14 - e->unk1A) / 2;
 tail:
-    if (func_800130CC(e->unk0) || (flags & 0x1000)) {
+    if (SndIsPlaying(e->unk0) || (flags & 0x1000)) {
         flags |= 2;
     } else {
         flags &= ~2;
@@ -165,7 +165,7 @@ void SndEmitterSetParams(SndEmitter *e, SndParams *p) {
 void SndWorldInit(SndWorld *w) {
     int i;
 
-    func_80013440(w);
+    SndWorldPreInit(w);
     w->on = 0;
     w->unk1C84 = 0;
     w->unk208 = 0;
@@ -174,7 +174,7 @@ void SndWorldInit(SndWorld *w) {
     w->unk1CF4 = 64;
     w->unk1CF8 = 0;
     for (i = 0; i < 2; i++) {
-        func_80013448(&w->listeners[i]);
+        SndListenerInit(&w->listeners[i]);
     }
     for (i = 0; i < 64; i++) {
         w->emitters[i].flags = 0;
@@ -428,8 +428,9 @@ void SndWorldSetPlace(SndWorld *w, SndVector *a, SndVector *b) {
     CopyVector(&w->unk1CE8, b);
 }
 
-/* Whether an emitter has flag 4. */
-int func_8001456C(SndWorld *w, u32 handle) {
+/* Whether an emitter is playing: its flag 4, set once its sound has
+ * started and cleared when the sound ends. */
+int SndWorldIsPlaying(SndWorld *w, u32 handle) {
     int r = 0;
     SndEmitter *e = SndWorldEmitter(w, handle);
 

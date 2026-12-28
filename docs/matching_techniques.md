@@ -2136,7 +2136,7 @@ at the cost of a second test.
   twice. With `r = 1;` after the stores it matches (`SndVoiceKeyOff`).
 - **`r = 0; if (p) { ...; r = 1; } return r;`** keeps the result in a
   saved register across the call, where an early `return` doesn't
-  (`SndStop`, `func_800130CC`; `SndNoteStartVoice`, where `r` is in
+  (`SndStop`, `SndIsPlaying`; `SndNoteStartVoice`, where `r` is in
   `$fp` and the failure path jumps to the common exit).
 - **A call's result in a variable of its own.** chunk_41's
   `func_80063C60` copies a dot product out of `$v0` in the next call's

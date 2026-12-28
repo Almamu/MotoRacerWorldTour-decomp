@@ -388,10 +388,10 @@ void SndSetOutput(int mode);
 void SndSlotKeyOff(SoundSlot *slot);
 int SndStop(u32 handle);
 void SndSetFixedVoice(u32 handle);
-int func_800130CC(u32 handle);
+int SndIsPlaying(u32 handle);
 SoundSlot *SndSlotOf(u32 handle);
-void func_80013440(SndWorld *w);
-void func_80013448(SndListener *l);
+void SndWorldPreInit(SndWorld *w);
+void SndListenerInit(SndListener *l);
 void SndListenerFrame(SndListener *l);
 
 /* chunk_01: the 3D sounds' emitters and listeners */
@@ -410,7 +410,7 @@ const char *SndWorldNoteName(SndWorld *w, int i);
 u16 SndWorldNoteLoop(SndWorld *w, int i);
 void SndWorldFrame(SndWorld *w, int a);
 void SndWorldSetPlace(SndWorld *w, SndVector *a, SndVector *b);
-int func_8001456C(SndWorld *w, u32 handle);
+int SndWorldIsPlaying(SndWorld *w, u32 handle);
 int SndWorldFreeAll(SndWorld *w);
 void SndWorldWait(SndWorld *w);
 void SndWorldInitSpu(SndWorld *w);
