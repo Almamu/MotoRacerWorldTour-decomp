@@ -9,8 +9,8 @@
  * Copyright (c) 2024 the psy-q-decomp contributors, MIT licence
  * (lib/psyq/LICENSES/psy-q-decomp.txt). Changes: SYS_LINKED_ONLY and
  * SYS_NO_CDMIX. The executables have CdComstr's and CdIntstr's "none" (the
- * .rdata) without them: it stays in the chunk's asm read-only data, with
- * BIOS's strings after it. */
+ * .rdata) without them: with SYS_LINKED_ONLY they're static inline, which
+ * cc1 leaves out but for the string. */
 
 #if VERSION <= 30
 #include "libcd.h"
@@ -468,8 +468,14 @@ s32 CdSetDebug(s32 arg0) {
 }
 #endif
 
-#if (!defined(PIECE) || PIECE == 10) && !defined(SYS_LINKED_ONLY)
-char *CdComstr(unsigned char com) {
+#ifdef SYS_LINKED_ONLY
+#define SYS_STRING_ONLY static inline
+#else
+#define SYS_STRING_ONLY
+#endif
+
+#if !defined(PIECE) || PIECE == 10
+SYS_STRING_ONLY char *CdComstr(unsigned char com) {
     if (com > 0x1b) {
         return "none";
     }
@@ -477,8 +483,8 @@ char *CdComstr(unsigned char com) {
 }
 #endif
 
-#if (!defined(PIECE) || PIECE == 11) && !defined(SYS_LINKED_ONLY)
-char *CdIntstr(u8 intr) {
+#if !defined(PIECE) || PIECE == 11
+SYS_STRING_ONLY char *CdIntstr(u8 intr) {
     if (intr > 6) {
         return "none";
     }

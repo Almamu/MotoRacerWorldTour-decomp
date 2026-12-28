@@ -61,7 +61,7 @@ changed.
   MSC00's saved return address, CSTBL's sines and cosines, RATAN's arctangents)
   from their C (`lib/psyq/src/libcd/`, `lib/psyq/src/libpress/libpress.c`,
   `lib/psyq/src/libetc/`, `lib/psyq/src/libgpu/font.c`, `sys.c`, `lib/psyq/src/libgte/`), the rest disassembled
-  (`data_800BD010`: libcd BIOS's, ...), libcd SYS's (0x800BCF90-0x800BD010, lib_00) from `lib/psyq/src/libcd/sys.c`, SNMAIN's (0x800BCF5C-0x800BCF80, lib_00) from
+  (`data_800C3C80`, ...), libcd SYS's (0x800BCF90-0x800BD010, lib_00) from `lib/psyq/src/libcd/sys.c`, BIOS's (0x800BD010-0x800BD330, lib_00) from `lib/psyq/src/libcd/bios.c`, SNMAIN's (0x800BCF5C-0x800BCF80, lib_00) from
   `lib/psyq/src/libsn/snmain.s`.
 - **0x800C46F0 ($gp)-0x800C9F48**: the game's per-file data, in link order:
   each file's strings, small and large initialized globals and vtables in one
@@ -352,7 +352,7 @@ psylink laid it out as two sections, each in link order:
   then the game's (`gParticles`, the rumble's, `gSndWorld`, the CD
   volume's, `gArchive`, the game state `gGame*`, the memory card's
   `gCard*`, the timer's `gTimer*`), then the libraries' (libcd's BIOS.OBJ
-  `.bss` at 0x800D6150, its 0x34 bytes and `StMode`, ...; libgpu FONT's at
+  `.bss` at 0x800D6150, its 0x34 bytes and `StMode`, lib_00, from `lib/psyq/src/libcd/bios.c`; libgpu FONT's at
   0x800D8588-0x800DC998, lib_02, from `lib/psyq/src/libgpu/font.c`, right
   after libcd ISO9660's 0x2400 bytes, whose end CdSearchFile compares with;
   libgpu SYS's at 0x800DC998-0x800DE2E8, lib_02, `lib/psyq/src/libgpu/sys.c`).
@@ -640,7 +640,7 @@ built with `-G0`, no small data), then `.sbss` and `.bss` to 0x801CFDD8.
 | 0x801BD884-0x801BD8A8 | libsn SNMAIN's (lib_00): the heap's bounds, psylink's table of the sections | `lib/psyq/src/libsn/snmain.s` |
 | 0x801BD8A8-0x801BD8C8 | libcd CDROM's and EVENT's (lib_00) | `lib/psyq/src/libcd/cdrom.c`, `event.c` |
 | 0x801BD8C8-0x801BD948 | libcd SYS's (lib_00): `setloc`, the commands that take a position | `lib/psyq/src/libcd/sys.c` |
-| 0x801BD948-0x801BDC68 | libcd BIOS's (lib_00, lib_01) | disassembled (`data_801BD948`) |
+| 0x801BD948-0x801BDC68 | libcd BIOS's (lib_00): the version stamp, the driver's state, the command names and attributes, the CD-ROM's registers | `lib/psyq/src/libcd/bios.c` |
 | 0x801BDC68-0x801BDD78 | libcd ISO9660's, CDREAD's and the streaming modules' (lib_01: C_002 to C_011) | `lib/psyq/src/libcd/` |
 | 0x801BDD78-0x801BDEC8 | libpress's data (lib_02): the MDEC's tables and registers | `lib/psyq/src/libpress/libpress.c` |
 | 0x801BDEC8-0x801BF058 | libetc's data (lib_02): VSync's registers and counts, the interrupt handler's environment and stack, the vertical blank's and DMA's callbacks, the video mode | `lib/psyq/src/libetc/` |
@@ -657,7 +657,8 @@ built with `-G0`, no small data), then `.sbss` and `.bss` to 0x801CFDD8.
 | 0x801C0A54-0x801C0A58 | `.sdata`: libsn `_NEW_HAN`'s `__new_handler` (lib_00) | `lib/psyq/src/libsn/new_han.c` |
 | 0x801C0A58-0x801C0A60 | `.sbss`: SNMAIN's (the saved `$ra`) | `lib/psyq/src/libsn/snmain.s` |
 | 0x801C0A60-0x801C6460 | `.bss`: chunk_00's slice buffer (`gSliceBuf`, 0x5A00 bytes) | `src/sces/chunk_00.cpp` |
-| 0x801C6460-0x801C64E0 | `.bss`: the libraries' (libcd's commons, BIOS's) | disassembled (`bss`, linked before lib_01) |
+| 0x801C6460-0x801C64A8 | `.bss`: the libraries' (libcd's commons) | disassembled (`bss`, linked before lib_00) |
+| 0x801C64A8-0x801C64E0 | `.bss`: libcd BIOS's (lib_00): the results, the timeout, `StMode` | `lib/psyq/src/libcd/bios.c` |
 | 0x801C64E0-0x801C8908 | `.bss`: libcd ISO9660's, C_004's, C_005's, C_011's (lib_01) | `lib/psyq/src/libcd/` |
 | 0x801C8908-0x801CCD18 | `.bss`: libgpu FONT's (lib_02): FntOpen's text and sprites, FntLoad's texture page and CLUT | `lib/psyq/src/libgpu/font.c` |
 | 0x801CCD18-0x801CE668 | `.bss`: libgpu SYS's (lib_03): `ctlbuf`, the queue `_que` | `lib/psyq/src/libgpu/sys.c` |

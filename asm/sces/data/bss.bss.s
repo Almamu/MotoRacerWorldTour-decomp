@@ -93,38 +93,3 @@ nonmatching StRingSize, 0x4
 
 dlabel StRingSize
     /* 801C64A4 */ .space 0x04
-
-nonmatching D_801C64A8, 0x8
-
-dlabel D_801C64A8
-    /* 801C64A8 */ .space 0x08
-
-nonmatching D_801C64B0, 0x8
-
-dlabel D_801C64B0
-    /* 801C64B0 */ .space 0x08
-
-nonmatching D_801C64B8, 0x8
-
-dlabel D_801C64B8
-    /* 801C64B8 */ .space 0x08
-
-nonmatching D_801C64C0, 0x4
-
-dlabel D_801C64C0
-    /* 801C64C0 */ .space 0x04
-
-nonmatching D_801C64C4, 0x4
-
-dlabel D_801C64C4
-    /* 801C64C4 */ .space 0x04
-
-nonmatching D_801C64C8, 0x10
-
-dlabel D_801C64C8
-    /* 801C64C8 */ .space 0x10
-
-nonmatching StMode, 0x8
-
-dlabel StMode
-    /* 801C64D8 */ .space 0x08

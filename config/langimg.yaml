@@ -148,7 +148,7 @@ segments:
       - [0x9525C, hasm, vlc] # 800A6A4C: the VLC decoder, hand-written, with its .data
       - [0x957B0, hasm, helpers] # 800A6FA0: MulDiv64 and SpadStackCall, hand-written, with D_800BCF54
       - [0x95894, c, lib_00] # 800A7084
-      - [0x978F4, c, lib_01] # 800A90E4
+      - [0x97BC4, c, lib_01] # 800A93B4: from libcd ISO9660 on
       - [0x992E0, c, lib_02] # 800AAAD0: from libetc's VSYNC on
       - [0x9CB98, c, lib_03] # 800AE388
       - [0x9D920, c, lib_04] # 800AF110
@@ -205,8 +205,7 @@ segments:
       # the PsyQ libraries', but libpress's (lib_01), the developers' pad layer's
       # (lib/psyq/langimg/input: its first object's in lib_03, its second's in lib_04)
       # and libcard's between them (lib_03)
-      - [0xAB76C, .data, lib_00] # 800BCF5C: libsn SNMAIN's (lib/psyq/src/libsn/snmain.s), libcd EVENT's and SYS's (lib/psyq/src/libcd)
-      - [0xAB820, data, data_800BD010] # 800BD010: libcd BIOS's
+      - [0xAB76C, .data, lib_00] # 800BCF5C: libsn SNMAIN's (lib/psyq/src/libsn/snmain.s), libcd EVENT's, SYS's and BIOS's (lib/psyq/src/libcd)
       - [0xABB40, .data, lib_01] # 800BD330: libcd ISO9660's and CDREAD's, libpress's (lib/psyq/src)
       - [0xABCE0, .data, lib_02] # 800BD4D0: libetc's (lib/psyq/src/libetc), then libgpu FONT's and SYS's (lib/psyq/src/libgpu/font.c, sys.c)
       - [0xADBA0, .data, lib_03] # 800BF390: libgte MSC00's, CSTBL's and RATAN's (lib/psyq/src/libgte), then the pad layer's first object's
@@ -311,7 +310,7 @@ segments:
       - { start: 0xB8758, type: .bss, vram: 0x800D6008, name: chunk_73 }
       - { start: 0xB8758, type: .bss, vram: 0x800D60E0, name: chunk_74b }
       - { start: 0xB8758, type: .bss, vram: 0x800D6148, name: chunk_74c }
-      - { start: 0xB8758, type: bss, vram: 0x800D6150, name: bss_800D6150 }
+      - { start: 0xB8758, type: .bss, vram: 0x800D6150, name: lib_00 } # libcd BIOS's (lib/psyq/src/libcd/bios.c)
       - { start: 0xB8758, type: .bss, vram: 0x800D6188, name: lib_01 } # libcd ISO9660's (lib/psyq/src/libcd/iso9660.c)
       - { start: 0xB8758, type: .bss, vram: 0x800D8588, name: lib_02 } # libgpu FONT's, SYS's
       # the developers' pad layer's (lib_03, lib_04: lib/psyq/langimg/input),
