@@ -2545,7 +2545,6 @@ struct Holder40 {
 };
 extern int D_800CB420;
 void AnimSolveChains(void *x, struct Holder40 *o, int f);
-void qsort(void *base, int n, int size, int (*cmp)(int *, int *));
 int func_8006095C(int *a, int *b);
 void func_80062DB4(void);
 void func_80061540(Cobjet *o, int n, int *parts);
@@ -3275,7 +3274,8 @@ void func_80062DB4(void) {
 
     if (++D_800CB418 == 1) {
         for (i = 0; i < 4; i++) {
-            qsort((&D_800C75D4)[i * 2], (&D_800C75D8)[i * 2], 4, func_8006095C);
+            qsort((&D_800C75D4)[i * 2], (&D_800C75D8)[i * 2], 4,
+                  (int (*)(const void *, const void *))func_8006095C);
         }
     }
 }

@@ -1430,7 +1430,6 @@ extern char D_800C5328[], D_800C5334[], D_800C5340[], D_800C534C[], D_800C5118[]
 extern char D_800C5358[], D_800C5364[], D_800C5374[], D_800C537C[], D_800C5388[];
 extern char D_800C5394[], D_800C53A0[], D_800C53A8[], D_800C53B4[], D_800C53C4[];
 extern char D_800C5010[], D_800C53D4[];
-void qsort(void *b, int n, int size, int (*cmp)(const void *, const void *));
 }
 
 // A bike of the run by its index, if any

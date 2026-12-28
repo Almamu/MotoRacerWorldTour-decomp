@@ -23,6 +23,8 @@ int strcmp(const char *a, const char *b);
 char *strncpy(char *dst, const char *src, size_t n);
 int strncmp(const char *a, const char *b, size_t n);
 int rand(void); // 0 to 0x7FFF
+// The game's comparisons take the elements' own types: cast at the calls
+void qsort(void *base, size_t n, size_t size, int (*cmp)(const void *, const void *));
 
 #ifdef __cplusplus
 }
