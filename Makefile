@@ -188,7 +188,7 @@ build/sces/lib/psyq/sces/libsnd/ut_rev.o build/sces/lib/psyq/sces/libsnd/ut_key.
 build/sces/lib/psyq/sces/libsnd/vm_n2p.o: MODULE_PAD16_SKEW := 0x4C
 # libsnd VS_VH: SsVabOpenHeadSticky, SsVabFakeHead and VsGetAddr (0x70 bytes) aren't there either.
 build/sces/lib/psyq/sces/libsnd/vs_vh.o: MODULE_PAD16_SKEW := 0x70
-PSYQ_PRE := $(addprefix libspu/,s_crwa s_ini s_m_f s_m_int s_m_m s_m_util s_n2p s_sav s_sca s_sk s_sr s_sra s_rmp0 s_srmp s_stsa s_sva spu zerobuf) \
+PSYQ_PRE := $(addprefix libspu/,s_crwa s_ini s_m_f s_m_int s_m_m s_m_util s_n2p s_sav s_sca s_sk s_sr s_sra s_rmp0 s_srmp s_stsa s_sva sn_sva spu zerobuf) \
             $(addprefix libsnd/,cres midiread sscall ssend ssinit ssinit_c ssstart ssstop sstable tempo ut_key ut_rev \
                 vm_aloc1 vm_aloc2 vm_f vm_init vm_n2p vm_no1 vm_nowof vm_nowon vm_seq vs_vh)
 $(foreach t,langimg sces,$(foreach m,$(PSYQ_PRE),build/$(t)/lib/psyq/$(t)/$(m).o)): MODULE_CC1 := $(PSYQ_CC1_PRE)
@@ -221,13 +221,14 @@ $(PSYQ_CARD_MODULES): MODULE_PAD16 := 1
 # padded as Sony's; CDREAD2 with the pre970318 cc1 (psy-q-decomp's
 # config/gnu.txt).
 PSYQ_CD_WHOLE := $(foreach m,cdrom c_002 c_005 c_007 c_008 c_009 c_010 c_011 cdread2,build/sces/lib/psyq/sces/libcd/$(m).o) \
-                 $(foreach t,langimg sces,$(foreach m,event iso9660 cdread,build/$(t)/lib/psyq/$(t)/libcd/$(m).o))
+                 $(foreach t,langimg sces,$(foreach m,event iso9660 cdread,build/$(t)/lib/psyq/$(t)/libcd/$(m).o)) \
+                 build/langimg/lib/psyq/langimg/libcd/toc.o
 $(PSYQ_CD_WHOLE): MODULE_PAD16 := 1
 # libpad's PADCMD with the pre970318 cc1 too: 970404's sets a store's 1 from
 # the return value's register.
 PSYQ_PAD_PRE := $(foreach f,$(wildcard lib/psyq/*/libpad/padcmd*.c),build/$(word 3,$(subst /, ,$(f)))/$(f:.c=.o))
 $(PSYQ_PAD_PRE): MODULE_CC1 := $(PSYQ_CC1_PRE)
-build/sces/lib/psyq/sces/libcd/cdread2.o build/sces/lib/psyq/sces/libcd/c_011.o \
+build/sces/lib/psyq/sces/libcd/cdread2.o build/sces/lib/psyq/sces/libcd/c_011.o build/langimg/lib/psyq/langimg/libcd/toc.o \
   $(foreach t,langimg sces,build/$(t)/lib/psyq/$(t)/libcd/event.o): MODULE_CC1 := $(PSYQ_CC1_PRE)
 # C_004 (data_ready_callback, without StGetBackloc: nothing pads its .text
 # where the executable has it) and C_011 have a static or two in .bss, which

@@ -34,7 +34,7 @@
 
 #include "libspu/sr_gaks.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_06", SpuNSetVoiceAttr);
+#include "libspu/sn_sva.c"
 
 #include "libspu/s_n2p.c"
 
