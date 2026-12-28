@@ -1124,6 +1124,10 @@ void ParticlesDrawLines(Particles *ps) {
     gPacketNext = (u8 *)p;
 }
 
+/* Empty in the shipped game: the level loader (chunk_29) calls it once, after
+ * the textures and before the sounds. Between the particles' and the skid
+ * marks' functions, it may be either's: what it was for isn't known, so it
+ * keeps its placeholder. */
 void func_800200E4(void) {
 }
 
