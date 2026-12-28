@@ -569,6 +569,7 @@ including it, and defines its data:
 | libspu `S_I` (`SpuInit`) | lib_05 | lib_06 | psy-q-decomp `src/spu/s_i.c` as it is |
 | libspu `S_INI` (`_SpuInit`, `SpuStart`, libspu's state) | lib_05 | lib_06 | psy-q-decomp `src/spu/s_ini.c` (VERSION 43; 4.4's stamp added) |
 | libpress `LIBPRESS` (DecDCTReset, DecDCTBufSize, DecDCTin, DecDCTout, DecDCToutSync, DecDCToutCallback, the six statics; the MDEC's tables and registers) | lib_01 | lib_02 | psy-q-decomp `src/press/libpress.c` (VERSION 43) without the functions the executables lack; `SDK_PAD` |
+| libgpu `EXT` (game: `SetDefDrawEnv`, `SetDefDispEnv`, the object's last two functions), `E03` (`SetDefDrawEnv`), `E04` (`SetDefDispEnv`) (boot) | lib_02 | lib_03 | psy-q-decomp `src/gpu/ext.c` (VERSION 40 on) as it is, with the default flags; `lib/psyq/src/libgpu/setdefdrawenv.c`, `setdefdispenv.c` |
 
 No open-source decompilation with a licence has the rest of what `make
 sdk` doesn't link (the pad layer after libgte and libcard isn't Sony's,

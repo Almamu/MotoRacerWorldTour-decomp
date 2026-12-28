@@ -16,9 +16,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/lib_02", SetVideoMode);
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_02", GetVideoMode);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_02", SetDefDrawEnv);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_02", SetDefDispEnv);
+#include "libgpu/ext.c"
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_02", FntPrint);
 
