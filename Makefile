@@ -170,7 +170,12 @@ $(PSYQ_PAD16_SRC): MODULE_PAD16 := 1
 # where its .text started in Sony's object. libspu SR_GAKS's SpuGetAllKeysStatus
 # was at 0xD4, after SpuRGetAllKeysStatus, and the game has 4 bytes after it.
 build/langimg/lib/psyq/langimg/libspu/sr_gaks.o: MODULE_PAD16_SKEW := 0xD4
-PSYQ_PRE := $(addprefix libspu/,s_crwa s_ini s_m_f s_m_int s_m_m s_m_util s_sav s_sk s_sr s_sra s_srmp s_stsa s_sva)
+# The padding belongs with the last function: libsnd UT_REV's boot executable
+# copy, without its last (SsUtGetReverbType), has none.
+build/sces/lib/psyq/sces/libsnd/ut_rev.o: MODULE_PAD16 :=
+PSYQ_PRE := $(addprefix libspu/,s_crwa s_ini s_m_f s_m_int s_m_m s_m_util s_sav s_sk s_sr s_sra s_srmp s_stsa s_sva) \
+            $(addprefix libsnd/,cres midiread sscall ssend ssinit ssinit_c ssstart ssstop sstable tempo ut_rev \
+                vm_aloc1 vm_aloc2 vm_f vm_init vm_n2p vm_no1 vm_nowof vm_nowon vm_seq vs_vh)
 $(foreach t,langimg sces,$(foreach m,$(PSYQ_PRE),build/$(t)/lib/psyq/$(t)/$(m).o)): MODULE_CC1 := $(PSYQ_CC1_PRE)
 # libgpu's modules (lib/psyq/<target>/libgpu/), whole ones of Sony's, with the
 # default flags, padded as libspu's.

@@ -1,35 +1,31 @@
 #include "common.h"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_07", _SsSndCrescendo);
+#include "libsnd/cres.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_07", _SsSndPause);
+#include "libsnd/pause.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_07", _SsSndPlay);
+#include "libsnd/play.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_07", _SsSeqPlay);
+#include "libsnd/midiread.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_07", _SsSeqGetEof);
+#include "libsnd/miditime.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_07", _SsGetSeqData);
+#include "libsnd/next.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_07", _SsReadDeltaValue);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_07", _SsSndNextSep);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_07", _SsSndReplay);
+#include "libsnd/replay.c"
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_07", _SsSndStop);
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_07", SsSetSerialVol);
+#include "libsnd/sssv.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_07", SsSetTableSize);
+#include "libsnd/sstable.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_07", SsSetTickMode);
+#include "libsnd/sstick.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_07", _SsSndTempo);
+#include "libsnd/tempo.c"
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_07", SsUtKeyOn);
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_07", SsUtSetReverbDepth);
+#include "libsnd/ut_rdep.c"
 
 #include "libspu/s_srmp.c"

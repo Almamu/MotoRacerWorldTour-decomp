@@ -14,9 +14,9 @@ INCLUDE_ASM("asm/sces/nonmatchings/lib_09", _SsVmGetSeqVol);
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_09", _SsVmSeqKeyOff);
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_09", _SsVmVSetUp);
+#include "libsnd/vm_vsu.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_09", SsVabClose);
+#include "libsnd/vs_vab.c"
 
 #include "libspu/s_m_f.c"
 
@@ -30,7 +30,7 @@ INCLUDE_ASM("asm/sces/nonmatchings/lib_09", _SsVabOpenHeadWithMode);
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_09", SsVabTransBody);
 
-#include "libspu/s_r.c"
+#include "libspu/s_w.c"
 
 #include "libspu/s_stsa.c"
 

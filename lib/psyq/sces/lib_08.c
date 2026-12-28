@@ -2,19 +2,19 @@
 
 #include "libspu/s_sra.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_08", SsUtSetReverbType);
+#include "libsnd/ut_rev.c"
 
 #include "libspu/s_sr.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_08", SsUtReverbOff);
+#include "libsnd/ut_roff.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_08", SsUtReverbOn);
+#include "libsnd/ut_ron.c"
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_08", _SsVmAlloc);
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_08", _SsVmDoAllocate);
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_08", _SsVmDamperOff);
+#include "libsnd/vm_doff.c"
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_08", _SsVmFlush);
 

@@ -545,7 +545,14 @@ including it, and defines its data:
   and `S_M_M`, which isn't listed there: with 970404's its loads come in
   the other order.
 - **Headers**: psy-q-decomp's, under their names (`libspu_i.h`,
-  `libspu_40.h`, `spu_old.h`, `s_sv.h`), in `lib/psyq/src/libspu/`.
+  `libspu_40.h`, `spu_old.h`, `s_sv.h`), in `lib/psyq/src/libspu/`;
+  libspu's interface part of `libspu_40.h` is `libspu.h`, which libsnd's
+  modules include. libsnd's (`libsnd_i.h`, `libsnd40.h`, ...) in
+  `lib/psyq/src/libsnd/`, and `lib/psyq/src/types.h`. psy-q-decomp's
+  `libsnd40.h` includes Sony's `LIBSND.H` and `LIBSPU.H` from the SDK,
+  which aren't part of this repository: `lib/psyq/src/libsnd/libsnd.h`
+  (the VAB headers, the volume, the tick modes, written here) and
+  `libspu.h` stand in for them.
 - **Padding**: Sony's objects have every section padded with zeros to a
   multiple of 16 bytes (`S_INI`'s `.text` 0x158 bytes of code, 0x160 with
   the padding; its `.data` 0x74, 0x80), and the executables have it
@@ -590,9 +597,12 @@ including it, and defines its data:
 | libspu `S_DCB`, `S_Q`, `S_SR`, `S_SRV`, `S_SAV`, `S_CRWA`, `S_SK`, `S_STSA`, `S_STM`, `S_ITC`, `S_SRA` | lib_06 | lib_06, lib_08, lib_09, lib_10 | psy-q-decomp's files as they are |
 | libspu `S_SPLV`, `S_SRMT`, `S_SRMD` | lib_06, lib_07 | | as they are |
 | libspu `S_GVEX`, `S_IT`, `S_M_F`, `S_M_INIT`, `S_M_INT`, `S_SNC`, `S_SNV`, `S_SRMP`, `S_SVA` (`src/spu/gnu/s_sva.c`, the GNU build's) | | lib_07 to lib_09 | as they are |
-| libspu `S_R` (`SpuRead`) | lib_06 | lib_09 | psy-q-decomp `src/spu/s_r.c`; it calls `_spu_Fw`, as the executables' does (4.3's object calls `_spu_Fr`, which they lack) |
+| libspu `S_W` (`SpuWrite`; `SpuRead` before: S_R's code is the same but for the call, `_spu_Fr`) | lib_06 | lib_09 | psy-q-decomp `src/spu/s_w.c`, calling 4.x's `_spu_Fw` |
 | libspu `S_M_M` (`SpuMalloc`) | | lib_09 | psy-q-decomp `src/spu/s_m_m.c`, the size rounded up in place, with the pre970318 cc1 |
 | libspu `S_M_UTIL` (`_SpuIsInAllocateArea_` only) | lib_06 | lib_06 | psy-q-decomp `src/spu/s_m_util.c`, the first function static (inlined) |
+| libsnd `SSEND`, `SSINIT_C`, `SSQUIT`, `SSSATTR`, `SSSMV`, `SSCALL`, `CRES`, `PAUSE`, `PLAY`, `MIDIREAD`, `MIDITIME`, `NEXT`, `REPLAY`, `SSSV`, `SSTABLE`, `SSTICK`, `TEMPO`, `UT_RDEP`, `UT_ROFF`, `UT_RON`, `VM_DOFF`, `VM_VSU`, `VS_VTC` | | lib_06 to lib_10 | psy-q-decomp's files as they are (VERSION 44) |
+| libsnd `VS_VAB` (`SsVabClose`) | | lib_09 | psy-q-decomp `src/snd/vs_vab.c` with 4.4's `SsVabClose` written here (a `switch` on the bank's state, 1 or 2, and the transfer flag put back) |
+| libsnd `UT_REV` (`SsUtSetReverbType` only) | | lib_08 | psy-q-decomp `src/snd/ut_rev.c` (its 4.1-on form), `SsUtGetReverbType` static (left out), and no padding: it went with the last function |
 | libspu `SR_GAKS` (`SpuGetAllKeysStatus` only) | lib_06 | | psy-q-decomp `src/spu/sr_gaks.c`, `SpuRGetAllKeysStatus` static (left out); `SpuGetAllKeysStatus` as 4.3's |
 
 No open-source decompilation with a licence has the rest of what `make

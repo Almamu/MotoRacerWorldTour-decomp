@@ -1,6 +1,6 @@
 #include "common.h"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", SsVabTransCompleted);
+#include "libsnd/vs_vtc.c"
 
 #include "libspu/s_itc.c"
 

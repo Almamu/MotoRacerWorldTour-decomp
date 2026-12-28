@@ -40,7 +40,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/lib_06", _spu_Fw1ts);
 
 #include "libspu/s_sk.c"
 
-#include "libspu/s_r.c"
+#include "libspu/s_w.c"
 
 #include "libspu/s_stsa.c"
 
