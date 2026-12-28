@@ -281,6 +281,10 @@ void MotoAiCrash(MotoAi *m);
 void MotoAiPutBack(MotoAi *m);
 void MotoAiBounce(MotoAi *m, Vector3 n);
 void MotoAiCopy(MotoAi *d, MotoAi *s, CModuleMr3 *g);
+// Each AI bike from m round the ring of racers: its behaviour by the race's
+// state (h's m_state) and the bikes around it
+void MotoAiBehave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h,
+                  Track *c);
 void MotoAiLean(MotoAi *m, Track *c);
 void MotoAiTopSpeed(MotoAi *m, int len);
 void MotoAiPickLane(MotoAi *m, Track *c);
