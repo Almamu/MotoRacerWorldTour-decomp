@@ -1,0 +1,8 @@
+# Shell scripts and the git hook run by sh, which a CRLF checkout
+# (core.autocrlf on Windows) breaks; the Python tools' shebangs too.
+*.sh text eol=lf
+tools/hooks/* text eol=lf
+*.py text eol=lf
+# The boot executable's resources, built into it byte for byte
+# (tools/bin2c.py, src/sces/resources.c): never converted.
+src/sces/data/** -text

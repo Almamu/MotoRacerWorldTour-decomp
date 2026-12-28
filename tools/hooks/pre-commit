@@ -1,7 +1,8 @@
 #!/bin/sh
 # Refuses a commit whose C/C++ isn't clang-formatted (CONTRIBUTING.md,
 # "Code style"). Enable it once per clone: git config core.hooksPath tools/hooks
-files=$(git diff --cached --name-only --diff-filter=ACM -- 'src/*.c' 'src/*.cpp' 'include/*.h')
+files=$(git diff --cached --name-only --diff-filter=ACM -- \
+    'src/*.c' 'src/*.cpp' 'src/*.h' 'include/*.h' 'lib/*.c' 'lib/*.cpp' 'lib/*.h')
 [ -z "$files" ] && exit 0
 command -v python3 >/dev/null || { echo "pre-commit: needs python3 (use the devshell)" >&2; exit 1; }
 # shellcheck disable=SC2086
