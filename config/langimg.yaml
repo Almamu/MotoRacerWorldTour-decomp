@@ -210,6 +210,8 @@ segments:
       - [0xAB76C, data, data_800BCF5C] # 800BCF5C
       - [0xABB90, .data, lib_01] # 800BD380: libpress's (lib/psyq/src/libpress)
       - [0xABCE0, data, data_800BD4D0] # 800BD4D0
+      - [0xACE70, .data, lib_02] # 800BE660: libgpu FONT's (lib/psyq/src/libgpu/font.c)
+      - [0xADA00, data, data_800BF1F0] # 800BF1F0
       - [0xB23C0, .data, lib_03] # 800C3BB0: the pad layer's first object's
       - [0xB2474, .data, lib_04] # 800C3C64: the pad layer's second object's
       - [0xB2490, data, data_800C3C80] # 800C3C80: libpad's on

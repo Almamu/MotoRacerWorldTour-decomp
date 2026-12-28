@@ -179,8 +179,14 @@ PSYQ_PRE := $(addprefix libspu/,s_crwa s_ini s_m_f s_m_int s_m_m s_m_util s_sav 
 $(foreach t,langimg sces,$(foreach m,$(PSYQ_PRE),build/$(t)/lib/psyq/$(t)/$(m).o)): MODULE_CC1 := $(PSYQ_CC1_PRE)
 # libgpu's modules (lib/psyq/<target>/libgpu/), whole ones of Sony's, with the
 # default flags, padded as libspu's.
-PSYQ_GPU_MODULES := $(foreach f,$(wildcard lib/psyq/*/libgpu/*.c),build/$(word 3,$(subst /, ,$(f)))/$(f:.c=.o))
+# But FONT, which the executables have without most of its functions: its
+# padding is the release's (SDK_PAD), and it's built with
+# cygnus-2.7.2-pre970318's cc1 (970404's reuses the -1 FntPrint's last loop
+# compares with, where the original loads it again).
+PSYQ_GPU_FONT := build/langimg/lib/psyq/langimg/libgpu/font.o
+PSYQ_GPU_MODULES := $(filter-out $(PSYQ_GPU_FONT),$(foreach f,$(wildcard lib/psyq/*/libgpu/*.c),build/$(word 3,$(subst /, ,$(f)))/$(f:.c=.o)))
 $(PSYQ_GPU_MODULES): MODULE_PAD16 := 1
+$(PSYQ_GPU_FONT): MODULE_CC1 := $(PSYQ_CC1_PRE)
 # libcard's modules in C (lib/psyq/src/libcard/: INIT, CARD), whole ones of
 # Sony's, with the default flags, padded as libspu's.
 PSYQ_CARD_MODULES := $(patsubst %.c,build/langimg/%.o,$(wildcard lib/psyq/src/libcard/*.c))
@@ -476,6 +482,7 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_01.o \
 	$(BUILD)/langimg/asm/langimg/data/data_800BD4D0.data.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_02.o \
+	$(BUILD)/langimg/asm/langimg/data/data_800BF1F0.data.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_03.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_04.o \
 	$(BUILD)/langimg/asm/langimg/data/data_800C3C80.data.o \

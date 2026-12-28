@@ -605,6 +605,7 @@ including it, and defines its data:
 | libsnd `VS_VAB` (`SsVabClose`) | | lib_09 | psy-q-decomp `src/snd/vs_vab.c` with 4.4's `SsVabClose` written here (a `switch` on the bank's state, 1 or 2, and the transfer flag put back) |
 | libsnd `UT_REV` (`SsUtSetReverbType` only) | | lib_08 | psy-q-decomp `src/snd/ut_rev.c` (its 4.1-on form), `SsUtGetReverbType` static (left out), and no padding: it went with the last function |
 | libspu `SR_GAKS` (`SpuGetAllKeysStatus` only) | lib_06 | | psy-q-decomp `src/spu/sr_gaks.c`, `SpuRGetAllKeysStatus` static (left out); `SpuGetAllKeysStatus` as 4.3's |
+| libgpu `FONT` (game: `FntPrint`, the only function of the object it has; the streams, CLUT and bitmap, `.data`) | lib_02 | | psy-q-decomp `src/gpu/font.c` (VERSION 37 on) with `padZeros` a `char`, `sign` an `int` and `va_arg` loading before it steps on; the data global (cc1 drops unused statics); cygnus-2.7.2-pre970318's cc1 (970404's reuses a -1 in FntPrint's last loop); `SDK_PAD` (.text 12, .rodata 4). Its digits' string stays in INTR_DMA's asm read-only data, its `.bss` in the disassembly (where the game has it isn't clear: the 0x4410-byte label at 0x800D8588 is libcd ISO9660's); `lib/psyq/src/libgpu/font.c` |
 
 No open-source decompilation with a licence has the rest of what `make
 sdk` doesn't link (the pad layer after libgte and libcard isn't Sony's,

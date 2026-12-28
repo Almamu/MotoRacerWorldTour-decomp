@@ -18,7 +18,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/lib_02", GetVideoMode);
 
 #include "libgpu/ext.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_02", FntPrint);
+#include "libgpu/font.c"
 
 INCLUDE_RODATA("asm/langimg/nonmatchings/lib_02", D_800B8374);
 

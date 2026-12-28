@@ -53,9 +53,10 @@ changed.
   the files were cut out of the chunks.
 - **0x800BCF5C-0x800C46F0**: the PsyQ libraries' `.data` (lib_00 to lib_07 in
   order), with libgte's 16 KB table at 0x800BF3A0 (read by many game chunks);
-  libpress's (0x800BD380-0x800BD4D0, lib_01) from its C
-  (`lib/psyq/src/libpress/libpress.c`), the rest disassembled (`data_800BCF5C`,
-  `data_800BD4D0`, ...).
+  libpress's (0x800BD380-0x800BD4D0, lib_01) and libgpu FONT's
+  (0x800BE660-0x800BF1F0, lib_02) from their C (`lib/psyq/src/libpress/libpress.c`,
+  `lib/psyq/src/libgpu/font.c`), the rest disassembled (`data_800BCF5C`,
+  `data_800BD4D0`, `data_800BF1F0`, ...).
 - **0x800C46F0 ($gp)-0x800C9F48**: the game's per-file data, in link order:
   each file's strings, small and large initialized globals and vtables in one
   section, `.sdata` (hence maspsx_plus's `--data-as-sdata`). The order follows the
