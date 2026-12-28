@@ -932,7 +932,7 @@ VtEntry gCModuleMenuVtable_def[25] __asm__("_vt.11CModuleMenu") = {
     VT_FUNC(CModuleMenuDetach),
     VT_FUNC(CModuleSetActive),
     VT_FUNC(CModuleSetVisible),
-    VT_FUNC(func_8003FE78),
+    VT_FUNC(CModuleTakeInput),
 };
 VtEntry gCobjetEnvMapVtable_def[2] __asm__("_vt.12CobjetEnvMap") = {VT_NONE,
                                                                     VT_FUNC(CobjetEnvMapDelete)};

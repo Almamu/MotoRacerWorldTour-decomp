@@ -29,7 +29,7 @@
 // display and taken off (CModuleSetDisplay, CModuleClearDisplay); 20 Attach
 // and 21 Detach, its display's layout set and undone (18 calls 20, and
 // CModuleMenuAttach hooks the scene to the display); 22 and 23 SetActive and
-// SetVisible; 24 func_8003FE78; CModuleGameMenu's 25 its scene set up.
+// SetVisible; 24 CModuleTakeInput; CModuleGameMenu's 25 its scene set up.
 
 extern "C" {
 // An entry of a module's vtable (GCC 2's: the adjustment of this, then the
@@ -45,10 +45,13 @@ struct ModuleVtEntry {
 struct CModuleFlags {
     int m_active : 1;  // bit 0: called each frame (virtual call 5)
     int m_visible : 1; // bit 1: drawn (virtual call 4)
-    int m_b2 : 1;      // m_64 read from m_60 (InputPoll) while set
-    int m_b3 : 1;      // given to the highest-numbered (m_id) with bit 4
-    int m_b4 : 1;
-    int m_b5 : 1;
+    int m_input : 1;   // m_64 read from m_60 (InputPoll) while set
+    // The input passed on (chunk_26): CModuleTakeInput asks for it (m_inputAsked, m_inputOn)
+    // and numbers the module; the latest asker (the highest m_id) is m_inputLatest, and once
+    // no button is held its m_input becomes m_inputOn and every ask is cleared
+    int m_inputLatest : 1;
+    int m_inputAsked : 1;
+    int m_inputOn : 1;
     int m_b6 : 1;
     int m_b7 : 1; // set when made and started, cleared after its call 5
 };
@@ -67,7 +70,7 @@ struct CModule {
     int m_sub;         // 0x14: its sub-kind
     int m_display;     // 0x18: the display it's on, or -1
     char m_name[0x40]; // 0x1C
-    int m_id;          // 0x5C: numbered by func_8003FE78 (from gModuleNextId)
+    int m_id;          // 0x5C: numbered by CModuleTakeInput (from gModuleNextId)
     void *m_60;
     int m_64;
     ModuleVtEntry *m_vtable; // 0x68
@@ -208,7 +211,7 @@ int CModuleDisplayOn(CModule *o); // 18: 1
 int CModuleAttach(CModule *o);    // 20: 1
 int CModuleDetach(CModule *o);    // 21: 1
 void CModuleSetActive(CModule *o, int on) __asm__("SetActive__7CModulei");
-void func_8003FE78(CModule *o, int on);
+void CModuleTakeInput(CModule *o, int on) __asm__("TakeInput__7CModulei");
 void CModuleSetVisible(CModule *o, int on) __asm__("SetVisible__7CModulei");
 
 CModuleKeep *CModuleKeepInit(CModuleKeep *o);

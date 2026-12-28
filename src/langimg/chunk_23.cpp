@@ -172,11 +172,12 @@ void CModuleSetActive(CModule *o, int on) {
     o->m_f.m_active = on;
 }
 
-/* Marks the object used, and numbers it. */
-void func_8003FE78(CModule *o, int on) {
+/* Asks for the input (when on): chunk_26 hands it to the latest asker once
+ * no button is held (module.h, CModuleFlags). */
+void CModuleTakeInput(CModule *o, int on) {
     if (on) {
-        o->m_f.m_b4 = 1;
-        o->m_f.m_b5 = on;
+        o->m_f.m_inputAsked = 1;
+        o->m_f.m_inputOn = on;
         o->m_id = gModuleNextId++;
     }
 }
@@ -276,7 +277,7 @@ ModuleVtEntry gCModuleVtable[25] = {
     VT23(CModuleDetach),
     VT23(CModuleSetActive),
     VT23(CModuleSetVisible),
-    VT23(func_8003FE78),
+    VT23(CModuleTakeInput),
 };
 #undef VT23
 // clang-format on

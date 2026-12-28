@@ -438,7 +438,7 @@ int ModuleRunnerFrame(ModuleRunner *o) {
             x = n ? n->m_obj : 0;
             if (x) {
                 gModuleAdding = x;
-                if (x->m_f.m_b2 < 0 && x->m_60) {
+                if (x->m_f.m_input < 0 && x->m_60) {
                     x->m_64 = InputPoll(x->m_60, x);
                 } else {
                     x->m_64 = 0;
@@ -451,14 +451,14 @@ int ModuleRunnerFrame(ModuleRunner *o) {
         do {
             x = n ? n->m_obj : 0;
             if (x) {
-                if (x->m_f.m_b4 < 0 && (!best || best->m_id < x->m_id)) {
+                if (x->m_f.m_inputAsked < 0 && (!best || best->m_id < x->m_id)) {
                     best = x;
                 }
-                x->m_f.m_b3 = 0;
+                x->m_f.m_inputLatest = 0;
             }
         } while ((n = n->m_next));
         if (best) {
-            best->m_f.m_b3 = 1;
+            best->m_f.m_inputLatest = 1;
         }
         more = 1; // never cleared, but tested at the end of each pass as the original does
         n = all;
@@ -472,20 +472,20 @@ int ModuleRunnerFrame(ModuleRunner *o) {
                 do {
                     CModule *y = m ? m->m_obj : 0;
 
-                    if (y != x && y->m_f.m_b3 < 0) {
+                    if (y != x && y->m_f.m_inputLatest < 0) {
                         if (InputNoneHeld()) {
                             ModuleNode *k;
 
-                            y->m_f.m_b2 = y->m_f.m_b5;
+                            y->m_f.m_input = y->m_f.m_inputOn;
                             k = all;
                             do {
-                                (k ? k->m_obj : 0)->m_f.m_b4 = 0;
+                                (k ? k->m_obj : 0)->m_f.m_inputAsked = 0;
                             } while ((k = k->m_next));
                             gModuleNextId = 0;
                         }
-                        if (x->m_f.m_b2 < 0) {
+                        if (x->m_f.m_input < 0) {
                             InputReleaseAll(x->m_60, x);
-                            x->m_f.m_b2 = 0;
+                            x->m_f.m_input = 0;
                         }
                     }
                 } while ((m = m->m_next));

@@ -656,7 +656,8 @@ void Mr3Start(), func_8005215C(), func_800549EC();
 void func_800547F4();
 void Vt28SetActive() __asm__("SetActive__7CModulei");
 void Vt28SetVisible() __asm__("SetVisible__7CModulei");
-void func_8003FE78(), Mr3SetupRace();
+void CModuleTakeInput() __asm__("TakeInput__7CModulei");
+void Mr3SetupRace();
 VtEntry gCModuleMr3Vtable_def[27] __asm__("_vt.10CModuleMr3") = {
     VT_NONE,
     VT_FUNC(Vt28Mr3Delete),
@@ -682,7 +683,7 @@ VtEntry gCModuleMr3Vtable_def[27] __asm__("_vt.10CModuleMr3") = {
     VT_FUNC(func_8004970C),
     VT_FUNC(Vt28SetActive),
     VT_FUNC(Vt28SetVisible),
-    VT_FUNC(func_8003FE78),
+    VT_FUNC(CModuleTakeInput),
     VT_FUNC(Mr3SetupRace),
     VT_FUNC(func_800499B8),
 };
