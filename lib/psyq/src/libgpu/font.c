@@ -1,5 +1,6 @@
 /* libgpu FONT.OBJ: the debug font's print (FntPrint) and the module's data:
- * the streams (Font), the font's CLUT and bitmap (.data). The executables have FntPrint alone (no SetDumpFnt,
+ * the streams (Font), the font's CLUT and bitmap (.data), the digits' string
+ * (.rdata), FntOpen's and FntLoad's buffers (.bss). The executables have FntPrint alone (no SetDumpFnt,
  * FntLoad, FntOpen, FntFlush), and the release's data whole, so what only
  * those functions use is global here, which keeps cc1 from dropping it. The
  * module that includes this names the data as its executable has it
@@ -11,10 +12,9 @@
  * Copyright (c) 2024 the psy-q-decomp contributors, MIT licence
  * (lib/psyq/LICENSES/psy-q-decomp.txt). Changes: only FntPrint; the data
  * global; char padZeros and int sign (the registers the original's are in);
- * va_arg reading before it steps on; the types written out here. The digits'
- * string stays in the read-only data before the module's (FONT_DIGITS,
- * splat's, in libetc INTR_DMA's), until that module is C. Built with
- * cygnus-2.7.2-pre970318's cc1 (Makefile). */
+ * va_arg reading before it steps on; FntOpen's statics at file scope; the
+ * types written out here. Built with cygnus-2.7.2-pre970318's cc1
+ * (Makefile). */
 
 #include "psyq.h"
 #include "sdkpad.h"
@@ -214,8 +214,16 @@ u_char FONT_BITMAP[] = {
     0x00, 0x00, 0x00, 0x00, 0x00, 0x11, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
 };
 int FONT_USED = 0; /* the buffers' characters handed out */
-extern char FONT_DIGITS[];
-char *FONT_DIGITS_PTR = FONT_DIGITS;
+char *FONT_DIGITS = "0123456789ABCDEF";
+
+/* The .bss: FntOpen's text and sprites (its function's statics in the
+ * original), FntLoad's texture page and CLUT, then the release's padding
+ * (cc1 writes the statics after everything, so SDK_PAD can't). */
+static char FONT_TEXT[0x400];
+static SPRT_8 FONT_SPRITES[0x400];
+static u_short FONT_TPAGE;
+static u_short FONT_CLUT_ID;
+static char FONT_BSS_PAD[8]; /* as aligns it to 8: 12 bytes */
 
 #define WriteChar(c) \
     font->buffer[font->written++] = (c); \
@@ -301,7 +309,7 @@ int FntPrint(const char *id, ...) {
             num = va_arg(args, int);
             do {
                 do {
-                    *--bufPtr = FONT_DIGITS_PTR[num % 16U];
+                    *--bufPtr = FONT_DIGITS[num % 16U];
                     num /= 16U;
                     len++;
                 } while (len == 0);
@@ -340,8 +348,6 @@ int FntPrint(const char *id, ...) {
 }
 
 /* The release's padding: its .text to 0xA80, its .rodata to 0xA0 (with the
- * digits' string). Its .bss (FntLoad's texture page and CLUT, FntOpen's
- * buffers), which nothing the executables have uses, stays in the
- * disassembly: where the executables have it isn't known yet. */
+ * digits' string). */
 SDK_PAD(".text", 12);
 SDK_PAD(".rodata", 4);

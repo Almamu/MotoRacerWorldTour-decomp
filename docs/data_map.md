@@ -346,7 +346,9 @@ psylink laid it out as two sections, each in link order:
   then the game's (`gParticles`, the rumble's, `gSndWorld`, the CD
   volume's, `gArchive`, the game state `gGame*`, the memory card's
   `gCard*`, the timer's `gTimer*`), then the libraries' (libcd's BIOS.OBJ
-  `.bss` at 0x800D6150, its 0x34 bytes and `StMode`, ...).
+  `.bss` at 0x800D6150, its 0x34 bytes and `StMode`, ...; libgpu FONT's at
+  0x800D8588-0x800DC998, lib_02, from `lib/psyq/src/libgpu/font.c`, right
+  after libcd ISO9660's 0x2400 bytes, whose end CdSearchFile compares with).
 
 `ld`'s default script does the same (`.sbss` before `.bss`, each from the
 objects in command-line order), so an object's uninitialized data goes
@@ -635,7 +637,8 @@ built with `-G0`, no small data), then `.sbss` and `.bss` to 0x801CFDD8.
 | 0x801BDD18-0x801BDD78 | the libraries' data (lib_01's rest) | disassembled (`data_801BDD18`) |
 | 0x801BDD78-0x801BDEC8 | libpress's data (lib_02): the MDEC's tables and registers | `lib/psyq/src/libpress/libpress.c` |
 | 0x801BDEC8-0x801BF058 | libetc's data (lib_02): VSync's registers and counts, the interrupt handler's environment and stack, the vertical blank's and DMA's callbacks, the video mode | `lib/psyq/src/libetc/` |
-| 0x801BF058-0x801BFD88 | the libraries' data (lib_02 to lib_03) | disassembled (`data_801BF058`) |
+| 0x801BF058-0x801BFBE8 | libgpu FONT's data (lib_02): the streams, the CLUT, the bitmap, the digits' pointer | `lib/psyq/src/libgpu/font.c` |
+| 0x801BFBE8-0x801BFD88 | the libraries' data (libgpu SYS's on, lib_02, lib_03) | disassembled (`data_801BFBE8`) |
 | 0x801BFD88-0x801BFD98 | libgte MSC00's (lib_03): InitGeom's saved return address | `lib/psyq/src/libgte/msc00.s` |
 | 0x801BFD98-0x801BFE54 | the developers' pad layer's data (lib_04) | `lib/psyq/sces/input/padinfo.c` |
 | 0x801BFE54-0x801BFF14 | the libraries' data (libpad's) | disassembled (`data_801BFE54`) |
@@ -645,7 +648,9 @@ built with `-G0`, no small data), then `.sbss` and `.bss` to 0x801CFDD8.
 | 0x801C0974-0x801C0A58 | the libraries' data | disassembled (`data_801C0974`) |
 | 0x801C0A58-0x801C0A60 | `.sbss`: SNMAIN's (the saved `$ra`) | `lib/psyq/src/libsn/snmain.s` |
 | 0x801C0A60-0x801C6460 | `.bss`: chunk_00's slice buffer (`gSliceBuf`, 0x5A00 bytes) | `src/sces/chunk_00.cpp` |
-| 0x801C6460-0x801CE668 | `.bss`: the libraries' (lib_00 to lib_03) | disassembled (`bss`) |
+| 0x801C6460-0x801C8908 | `.bss`: the libraries' (lib_00, lib_01: libcd's) | disassembled (`bss`) |
+| 0x801C8908-0x801CCD18 | `.bss`: libgpu FONT's (lib_02): FntOpen's text and sprites, FntLoad's texture page and CLUT | `lib/psyq/src/libgpu/font.c` |
+| 0x801CCD18-0x801CE668 | `.bss`: the libraries' (libgpu SYS's on, lib_02, lib_03) | disassembled (`bss_801CCD18`) |
 | 0x801CE668-0x801CE678 | `.bss`: libgte PATCHGTE's (lib_04): `_patch_gte`'s saved return address | `lib/psyq/src/libgte/patchgte.s` |
 | 0x801CE678-0x801CE780 | `.bss`: the pad layer's | `lib/psyq/sces/input/padinfo.c` |
 | 0x801CE780-0x801CFC70 | `.bss`: the libraries' (libpad's on) | disassembled (`bss_801CE780`) |

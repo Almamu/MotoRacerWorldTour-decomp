@@ -15,10 +15,7 @@ INCLUDE_RODATA("asm/sces/nonmatchings/lib_02", D_8014C8C0);
 
 #include "libetc/vmode.c"
 
-/* libgpu's font table ("0123456789ABCDEF", read from its .data), which splat puts with INTR_DMA's strings. */
-INCLUDE_RODATA("asm/sces/nonmatchings/lib_02", D_8014C9E0);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_02", FntPrint);
+#include "libgpu/font.c"
 
 INCLUDE_RODATA("asm/sces/nonmatchings/lib_02", D_8014CA80);
 

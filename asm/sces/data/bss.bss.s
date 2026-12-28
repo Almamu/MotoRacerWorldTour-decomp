@@ -214,47 +214,7 @@ nonmatching StFunc2, 0x4
 dlabel StFunc2
     /* 801C88F4 */ .space 0x04
 
-nonmatching D_801C88F8, 0x7A6
+nonmatching D_801C88F8, 0x10
 
 dlabel D_801C88F8
-    /* 801C88F8 */ .space 0x7A6
-
-nonmatching D_801C909E, 0x3C7A
-
-dlabel D_801C909E
-    /* 801C909E */ .space 0x3C7A
-
-nonmatching D_801CCD18, 0x28
-
-dlabel D_801CCD18
-    /* 801CCD18 */ .space 0x28
-
-nonmatching D_801CCD40, 0x20
-
-dlabel D_801CCD40
-    /* 801CCD40 */ .space 0x20
-
-nonmatching D_801CCD60, 0x108
-
-dlabel D_801CCD60
-    /* 801CCD60 */ .space 0x108
-
-nonmatching D_801CCE68, 0x4
-
-dlabel D_801CCE68
-    /* 801CCE68 */ .space 0x04
-
-nonmatching D_801CCE6C, 0x4
-
-dlabel D_801CCE6C
-    /* 801CCE6C */ .space 0x04
-
-nonmatching D_801CCE70, 0x4
-
-dlabel D_801CCE70
-    /* 801CCE70 */ .space 0x04
-
-nonmatching D_801CCE74, 0x17F4
-
-dlabel D_801CCE74
-    /* 801CCE74 */ .space 0x17F4
+    /* 801C88F8 */ .space 0x10

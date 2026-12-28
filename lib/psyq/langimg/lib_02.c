@@ -10,9 +10,6 @@
 
 #include "libetc/vmode.c"
 
-/* libgpu's font table ("0123456789ABCDEF", read from its .data), which splat puts with INTR_DMA's strings. */
-INCLUDE_RODATA("asm/langimg/nonmatchings/lib_02", D_800B82D4);
-
 #include "libgpu/ext.c"
 
 #include "libgpu/font.c"
