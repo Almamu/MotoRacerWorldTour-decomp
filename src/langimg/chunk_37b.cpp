@@ -645,7 +645,7 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
     RaceEntry *b = Bike38At(run, run->m_1E24[0]);
 
     ((CobjetMotoHumain *)run->m_ghostBike)->m_entry = b;
-    Mr3SetupBike(o, (CobjetMotoHumain *)o->m_race->m_ghostBike, 2, b->m_08);
+    Mr3SetupBike(o, (CobjetMotoHumain *)o->m_race->m_ghostBike, 2, b->m_grid);
     run = o->m_race;
   }
   {

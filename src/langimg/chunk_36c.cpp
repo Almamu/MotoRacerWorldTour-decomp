@@ -88,7 +88,7 @@ int Mr3StartIdle(CModuleMr3 *o) {
         gRace->m_race->m_10->m_state != 6 &&
         gRace->m_race->m_10->m_state != 5 && o->m_race->m_1DF4 < -4000 &&
         !b->m_player.m_on) {
-      b->m_327 = 25;
+      b->m_startTrack = 25;
     }
   }
   return 1;
@@ -951,8 +951,8 @@ void Mr3ResetEntry(CModuleMr3 *o, RaceEntry *b, int n, int k) {
   Mr3PlaceBike(o, n);
   if (!(o->m_race->m_00 & 0x3C)) {
     RaceEntryFindSection(o, b);
-    b->m_3E = -0x7FFF;
-    b->m_3C = 0;
+    b->m_pointsRun = -0x7FFF;
+    b->m_toLine = 0;
   }
   MotoBasePlaceColl(s, (CollSurface *)o->m_C6C);
   if ((int)(b->m_flags << 26) >> 27 == 1) {
@@ -1003,19 +1003,19 @@ void RaceEntryFindSection(CModuleMr3 *o, RaceEntry *b) {
 
   if (o->m_race->m_sections.m_count > 0) {
     done = 0;
-    b->m_20 = -1;
+    b->m_sec = -1;
     i = 0;
     while (!done && i < o->m_race->m_sections.m_count) {
-      b->m_22 = 1;
+      b->m_pt = 1;
       e = TrackSectionPoint37(TrackSectionAt37(&o->m_race->m_sections, i),
-                              b->m_22 - 1);
-      if (TrackWalkTo(&o->m_race->m_sections, &i, &b->m_22, &b->m_bike->m_pos,
-                      &b->m_pastLine, 1, (b->m_20 << 16) | b->m_22, 1, e)) {
-        b->m_20 = i;
-        b->m_24 = i;
-        b->m_26 = b->m_22;
+                              b->m_pt - 1);
+      if (TrackWalkTo(&o->m_race->m_sections, &i, &b->m_pt, &b->m_bike->m_pos,
+                      &b->m_pastLine, 1, (b->m_sec << 16) | b->m_pt, 1, e)) {
+        b->m_sec = i;
+        b->m_lastSec = i;
+        b->m_lastPt = b->m_pt;
         done = 1;
-        b->m_45 = TrackSectionAt37(&o->m_race->m_sections, i)->m_02 == -1;
+        b->m_pastEnd = TrackSectionAt37(&o->m_race->m_sections, i)->m_02 == -1;
       }
       i++;
     }

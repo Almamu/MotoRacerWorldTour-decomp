@@ -86,7 +86,7 @@ void Mr3MarkNextPoint(CModuleMr3 *o, int i) {
       do {
         int *e = t->m_points[j].m_1C;
         if (e) {
-          if (j == b->m_540 + 1) {
+          if (j == b->m_checkpoint + 1) {
             e[1] |= 2;
           } else {
             e[1] &= ~2;
@@ -394,34 +394,34 @@ void Mr3InitShadows(CModuleMr3 *o) {
        * hoists &v out of the loop */
       do {
         v = b->m_bike->m_08;
-        b->m_184 = 0;
+        b->m_riderShadowOn = 0;
         ShadowInit(&b->m_shadows, &v, 0x20);
       } while (0);
-      ShadowInit(&b->m_C8, &v, 0x20);
-      b->m_16C.vz = 0x7FFFFFFF;
-      b->m_16C.vy = 0x7FFFFFFF;
-      b->m_16C.vx = 0x7FFFFFFF;
-      b->m_178.vz = 0x80000000;
-      b->m_178.vy = 0x80000000;
-      b->m_178.vx = 0x80000000;
-      AnimSubtreeBounds(&b->m_anim, 0, &b->m_16C, &b->m_178, 1);
-      b->m_13C.vz = 0x7FFFFFFF;
-      b->m_13C.vy = 0x7FFFFFFF;
-      b->m_13C.vx = 0x7FFFFFFF;
-      b->m_148.vz = 0x80000000;
-      b->m_148.vy = 0x80000000;
-      b->m_148.vx = 0x80000000;
-      AnimChannelBounds(&b->m_anim, 0, &b->m_154, &b->m_160, 1);
+      ShadowInit(&b->m_riderShadow, &v, 0x20);
+      b->m_modelLo.vz = 0x7FFFFFFF;
+      b->m_modelLo.vy = 0x7FFFFFFF;
+      b->m_modelLo.vx = 0x7FFFFFFF;
+      b->m_modelHi.vz = 0x80000000;
+      b->m_modelHi.vy = 0x80000000;
+      b->m_modelHi.vx = 0x80000000;
+      AnimSubtreeBounds(&b->m_anim, 0, &b->m_modelLo, &b->m_modelHi, 1);
+      b->m_riderLo.vz = 0x7FFFFFFF;
+      b->m_riderLo.vy = 0x7FFFFFFF;
+      b->m_riderLo.vx = 0x7FFFFFFF;
+      b->m_riderHi.vz = 0x80000000;
+      b->m_riderHi.vy = 0x80000000;
+      b->m_riderHi.vx = 0x80000000;
+      AnimChannelBounds(&b->m_anim, 0, &b->m_bikeLo, &b->m_bikeHi, 1);
       AnimSubtreeBounds(&b->m_anim, 1, &lo, &hi, 1);
-      VecMin(&b->m_154, &lo);
-      VecMax(&b->m_160, &lo);
-      VecMin(&b->m_154, &hi);
-      VecMax(&b->m_160, &hi);
+      VecMin(&b->m_bikeLo, &lo);
+      VecMax(&b->m_bikeHi, &lo);
+      VecMin(&b->m_bikeLo, &hi);
+      VecMax(&b->m_bikeHi, &hi);
       AnimSubtreeBounds(&b->m_anim, 0x15, &lo, &hi, 1);
-      VecMin(&b->m_154, &lo);
-      VecMax(&b->m_160, &lo);
-      VecMin(&b->m_154, &hi);
-      VecMax(&b->m_160, &hi);
+      VecMin(&b->m_bikeLo, &lo);
+      VecMax(&b->m_bikeHi, &lo);
+      VecMin(&b->m_bikeLo, &hi);
+      VecMax(&b->m_bikeHi, &hi);
     }
   }
 }
@@ -448,26 +448,28 @@ void Mr3DrawShadows(CModuleMr3 *o) {
   b = o->m_race->m_entries;
   for (; i < 5; b++, i++) {
     if (((u32)b->m_flags >> 6) & 1) {
-      if (b->m_189) {
-        if (!b->m_184) {
+      if (b->m_crashing) {
+        if (!b->m_riderShadowOn) {
           {
             long x = b->m_crash.m_riderMatrix.t[0];
             long y = b->m_crash.m_riderMatrix.t[1];
             long z = b->m_crash.m_riderMatrix.t[2];
 
-            b->m_184 = one;
+            b->m_riderShadowOn = one;
             v.vx = x;
             v.vy = y;
             v.vz = z;
           }
-          ShadowPlace(&b->m_C8, &v);
+          ShadowPlace(&b->m_riderShadow, &v);
         }
         RaceEntryBox(b, &m, 0x4CC);
-        ShadowUpdate(&b->m_shadows, b->m_bike->m_34, &b->m_154, &b->m_160);
-        ShadowUpdate(&b->m_C8, &m, &b->m_13C, &b->m_148);
+        ShadowUpdate(&b->m_shadows, b->m_bike->m_34, &b->m_bikeLo,
+                     &b->m_bikeHi);
+        ShadowUpdate(&b->m_riderShadow, &m, &b->m_riderLo, &b->m_riderHi);
       } else {
-        b->m_184 = 0;
-        ShadowUpdate(&b->m_shadows, b->m_bike->m_34, &b->m_16C, &b->m_178);
+        b->m_riderShadowOn = 0;
+        ShadowUpdate(&b->m_shadows, b->m_bike->m_34, &b->m_modelLo,
+                     &b->m_modelHi);
       }
     }
   }
@@ -480,10 +482,10 @@ void Mr3DrawShadows(CModuleMr3 *o) {
       int i;
 
       for (i = 0; i < 5; b++, i++) {
-        if (((u32)b->m_flags >> 6) & 1 && !b->m_325) {
+        if (((u32)b->m_flags >> 6) & 1 && !b->m_hidden) {
           ShadowDraw(&b->m_shadows, j);
-          if (b->m_184) {
-            ShadowDraw(&b->m_C8, j);
+          if (b->m_riderShadowOn) {
+            ShadowDraw(&b->m_riderShadow, j);
           }
         }
       }
@@ -894,11 +896,11 @@ int Mr3EndCrashes(CModuleMr3 *o) {
   if (o->m_2F4) {
     RaceEntry *b = o->m_race->m_entries;
     for (i = 0; i < 5; b++, i++) {
-      if (((u32)b->m_flags >> 6) & 1 && b->m_189) {
-        b->m_189 = 0;
-        b->m_188 = 0;
-        b->m_18A = 0;
-        b->m_185 = 1;
+      if (((u32)b->m_flags >> 6) & 1 && b->m_crashing) {
+        b->m_crashing = 0;
+        b->m_crashStart = 0;
+        b->m_crashDone = 0;
+        b->m_putBack = 1;
         RaceEntryCrashEnd((RaceEntry *)b);
       }
     }

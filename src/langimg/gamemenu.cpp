@@ -1331,7 +1331,7 @@ static inline RaceEntry *RaceEntryAt24(Race *r, int i) {
     int kind = (b)->m_bits.m_kind;                                             \
     if (kind == 1) {                                                           \
       char *nm = (b)->m_name;                                                  \
-      int no = (b)->m_4C;                                                      \
+      int no = (b)->m_recordName;                                              \
       GameMenuSetText(o, d, e, gGameMenuNameParenFormat, nm, no);              \
     } else {                                                                   \
       GameMenuSetText(o, d, e, (b)->m_name);                                   \

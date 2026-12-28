@@ -30,37 +30,37 @@ int Mr3EntryFollowTrack(CModuleMr3 *o, int x, RaceEntry *b) {
       int py = ps->t[1];
       int pz = ps->t[2];
 
-      b->m_26 = b->m_22;
-      b->m_24 = b->m_20;
-      pt = b->m_22;
+      b->m_lastPt = b->m_pt;
+      b->m_lastSec = b->m_sec;
+      pt = b->m_pt;
       pos.vx = px;
       pos.vy = py;
       pos.vz = pz;
     }
-    sec = TrackSectionAt(&o->m_race->m_sections, b->m_20);
-    k = b->m_45;
+    sec = TrackSectionAt(&o->m_race->m_sections, b->m_sec);
+    k = b->m_pastEnd;
     if (TrackFindPointBehind(&o->m_race->m_sections, 1, &sec, &pt, &pos, &found,
                              &k)) {
       b->m_pastLine = found;
-      b->m_20 = sec->m_id;
-      b->m_22 = pt;
-      b->m_45 = k;
+      b->m_sec = sec->m_id;
+      b->m_pt = pt;
+      b->m_pastEnd = k;
     }
-    a = TrackSectionAt(&o->m_race->m_sections, b->m_20);
-    c = TrackSectionAt(&o->m_race->m_sections, b->m_24);
-    if (!b->m_189) {
-      if (b->m_20 == b->m_24) {
-        if (b->m_22 != b->m_26) {
-          b->m_bits.m_back = b->m_22 < b->m_26;
+    a = TrackSectionAt(&o->m_race->m_sections, b->m_sec);
+    c = TrackSectionAt(&o->m_race->m_sections, b->m_lastSec);
+    if (!b->m_crashing) {
+      if (b->m_sec == b->m_lastSec) {
+        if (b->m_pt != b->m_lastPt) {
+          b->m_bits.m_back = b->m_pt < b->m_lastPt;
           if (((u32)b->m_flags >> 7) & 1) {
             if (TrackSectionIsBehind(a, c) &&
-                (b->m_22 << 12) / a->m_pointCount < 0x333 &&
-                (b->m_26 << 12) / c->m_pointCount >= 0xCCD) {
+                (b->m_pt << 12) / a->m_pointCount < 0x333 &&
+                (b->m_lastPt << 12) / c->m_pointCount >= 0xCCD) {
               b->m_bits.m_back = 0;
             }
           } else if (TrackSectionIsBehind(a, c) &&
-                     (b->m_26 << 12) / c->m_pointCount < 0x333 &&
-                     (b->m_22 << 12) / a->m_pointCount >= 0xCCD) {
+                     (b->m_lastPt << 12) / c->m_pointCount < 0x333 &&
+                     (b->m_pt << 12) / a->m_pointCount >= 0xCCD) {
             b->m_bits.m_back = 1;
           }
         }
@@ -70,21 +70,21 @@ int Mr3EntryFollowTrack(CModuleMr3 *o, int x, RaceEntry *b) {
     }
     Mr3WrongWay(o, x, b, a);
   }
-  if (b->m_3E == -0x7FFF && b->m_20 != -1 && b->m_22 != -1) {
+  if (b->m_pointsRun == -0x7FFF && b->m_sec != -1 && b->m_pt != -1) {
     int sec0, pt0;
     TrackSection *start, *e, *first;
 
-    b->m_3C = 0;
+    b->m_toLine = 0;
     sec0 = o->m_race->m_sections.m_gates[0].m_sec;
     start = TrackSectionAt(&o->m_race->m_sections, sec0);
     pt0 = o->m_race->m_sections.m_gates[0].m_pt;
-    e = TrackSectionAt(&o->m_race->m_sections, b->m_20);
+    e = TrackSectionAt(&o->m_race->m_sections, b->m_sec);
     first = 0;
-    if (sec0 == b->m_20) {
-      if (b->m_22 >= pt0 && o->m_race->m_10->m_4E4) {
-        b->m_3C += start->m_pointCount - (b->m_22 - pt0);
+    if (sec0 == b->m_sec) {
+      if (b->m_pt >= pt0 && o->m_race->m_10->m_4E4) {
+        b->m_toLine += start->m_pointCount - (b->m_pt - pt0);
       } else {
-        b->m_3C = pt0 - b->m_22;
+        b->m_toLine = pt0 - b->m_pt;
       }
     } else {
       for (;;) {
@@ -93,10 +93,10 @@ int Mr3EntryFollowTrack(CModuleMr3 *o, int x, RaceEntry *b) {
             first = e;
           }
           if (e == start) {
-            b->m_3C += o->m_race->m_sections.m_gates[0].m_pt + 1;
+            b->m_toLine += o->m_race->m_sections.m_gates[0].m_pt + 1;
             break;
           }
-          b->m_3C += e->m_pointCount;
+          b->m_toLine += e->m_pointCount;
         }
         e = e->m_next;
         if (e == first) {
@@ -105,17 +105,17 @@ int Mr3EntryFollowTrack(CModuleMr3 *o, int x, RaceEntry *b) {
       }
     }
     if (!o->m_race->m_10->m_4E4) {
-      b->m_3E = -b->m_3C;
-      b->m_3C = 0;
+      b->m_pointsRun = -b->m_toLine;
+      b->m_toLine = 0;
     } else {
-      b->m_3E = 0;
+      b->m_pointsRun = 0;
     }
   }
   {
-    int pt = b->m_22;
-    int lpt = b->m_26;
-    int sec = b->m_20;
-    int lsec = b->m_24;
+    int pt = b->m_pt;
+    int lpt = b->m_lastPt;
+    int sec = b->m_sec;
+    int lsec = b->m_lastSec;
 
     if (pt != -1 && sec != -1 && lpt != -1 && lsec != -1) {
       TrackSection *a = TrackSectionAt(&o->m_race->m_sections, sec);
@@ -124,18 +124,18 @@ int Mr3EntryFollowTrack(CModuleMr3 *o, int x, RaceEntry *b) {
       if (sec != lsec) {
         if (a->m_02 != -1 && c->m_02 != -1) {
           if (c->m_02 < a->m_02) {
-            b->m_3E++;
+            b->m_pointsRun++;
           } else if (a->m_02 < c->m_02) {
-            b->m_3E--;
+            b->m_pointsRun--;
           }
         }
       } else if (a->m_02 != -1 && pt != lpt) {
         if (!lpt && a->m_pointCount >> 1 < pt) {
-          b->m_3E -= a->m_pointCount - pt;
+          b->m_pointsRun -= a->m_pointCount - pt;
         } else if (a->m_pointCount >> 1 < lpt && pt < a->m_pointCount >> 1) {
-          b->m_3E += pt + 1;
+          b->m_pointsRun += pt + 1;
         } else {
-          b->m_3E += pt - lpt;
+          b->m_pointsRun += pt - lpt;
         }
       }
     }
@@ -158,7 +158,7 @@ void Mr3WrongWay(CModuleMr3 *o, int x, RaceEntry *b, TrackSection *l) {
     int ahead = 1;
 
     if (l) {
-      TrackPathPoint *e = TrackSectionPoint(l, b->m_22);
+      TrackPathPoint *e = TrackSectionPoint(l, b->m_pt);
 
       if (e && b->m_bike) {
         Vector3 v, d;
@@ -181,8 +181,8 @@ void Mr3WrongWay(CModuleMr3 *o, int x, RaceEntry *b, TrackSection *l) {
           ((void (*)(void *))v->m_func)((char *)&o->m_C74[k] + v->m_delta);
         }
       }
-    } else if (!b->m_189 && MotoBaseSpeed(b->m_bike) >= 0 &&
-               (b->m_26 != 1 || b->m_22)) {
+    } else if (!b->m_crashing && MotoBaseSpeed(b->m_bike) >= 0 &&
+               (b->m_lastPt != 1 || b->m_pt)) {
       Mr3ShowSign(o, 1, b->m_index, 1500);
     }
   }

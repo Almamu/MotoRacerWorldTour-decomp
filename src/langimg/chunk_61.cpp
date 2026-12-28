@@ -368,8 +368,8 @@ void TrackCamUpdate(TrackCam *o, Camera *c, void *m, RaceEntry *b, Vector3 *v,
   FrustumSetView(gRace->m_49C, f, gTrackCamLens, 0x800, 0);
   gTrackCamFrames++;
   if (o->m_flags & 4) {
-    b->m_325 = 1;
+    b->m_hidden = 1;
   } else {
-    b->m_325 = 0;
+    b->m_hidden = 0;
   }
 }

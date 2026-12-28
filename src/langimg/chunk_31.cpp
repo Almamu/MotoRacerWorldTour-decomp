@@ -140,10 +140,10 @@ void RaceSortPlaces(Race *r, int unused) {
       if ((u8)(m - 1) < 2) {
         if (!f4 && !f30) {
           int lap = k->m_lap + 1;
-          TrackSection *e = TrackSectionAt(&r->m_sections, k->m_20);
+          TrackSection *e = TrackSectionAt(&r->m_sections, k->m_sec);
 
           if (e) {
-            register int n asm("$5") = k->m_22; // the original's $a1
+            register int n asm("$5") = k->m_pt; // the original's $a1
             int q = e->m_02;
 
             if ((short)n == -1) {
@@ -225,10 +225,10 @@ void RaceEntryLapProgress(Race *t, RaceEntry *o, TrackSection *s, int d) {
   int a;
 
   if (n >= 2) {
-    u32 pos = o->m_22;
+    u32 pos = o->m_pt;
     int seg = t->m_sections.m_gates[0].m_sec;
 
-    if (o->m_20 == seg) {
+    if (o->m_sec == seg) {
       u32 start = t->m_sections.m_gates[0].m_pt;
 
       if (pos >= start) {
@@ -248,11 +248,11 @@ void RaceEntryLapProgress(Race *t, RaceEntry *o, TrackSection *s, int d) {
       t->m_sections.m_84[k] + MULSHIFT(f, t->m_sections.m_44[k], 11);
   p = o->m_lapProgress +
       MULSHIFT(d, t->m_sections.m_44[k] / s->m_pointCount, 12);
-  a = o->m_3E;
+  a = o->m_pointsRun;
   o->m_lapProgress = p;
   o->m_14 = p;
   if (a != -0x7FFF) {
-    int q = t->m_14 + o->m_3C;
+    int q = t->m_14 + o->m_toLine;
 
     o->m_18 = (a << 18) / q + (d << 6) / q;
   }
@@ -289,7 +289,7 @@ void RaceSetupSeats(Race *r, Arg38 *c) {
       } else {
         j = (s8)(&gGameLastSeat)[i - 4].m_colour; // read signed (lb)
       }
-      b->m_08 = j;
+      b->m_grid = j;
       slot[j] = i;
     }
   }
@@ -301,7 +301,7 @@ void RaceSetupSeats(Race *r, Arg38 *c) {
         while (j < 8 && slot[j] != -1) {
           j++;
         }
-        b->m_08 = j;
+        b->m_grid = j;
         slot[j++] = i;
       }
     }
@@ -475,7 +475,7 @@ void RaceFreeBikes(Race *r) {
       b->m_bike = 0;
     }
     ShadowFree(&b->m_shadows);
-    ShadowFree(&b->m_C8);
+    ShadowFree(&b->m_riderShadow);
     i++;
     b++;
   }
@@ -504,7 +504,7 @@ int RaceEntryRecord(Race *r, int k) {
         } else {
           t = b->m_points;
         }
-        q = (void *)b->m_4C;
+        q = (void *)b->m_recordName;
         res = RecordTableSetOne(r->m_record, t, (char *)q, -1, b->m_index);
         if (res && r->m_1E39) {
           r->m_1E39 = 1;
@@ -604,26 +604,26 @@ void RaceEntrySetMode(RaceEntry *b, int v) { b->m_flagBytes[1] = v; }
 
 void RaceEntryClearState(RaceEntry *b) {
   b->m_18B = 0;
-  b->m_324 = 0;
-  b->m_327 = -1;
-  b->m_34 = 0;
+  b->m_horn = 0;
+  b->m_startTrack = -1;
+  b->m_topSpeed = 0;
   b->m_curPose = 0;
-  b->m_318 = 0;
+  b->m_crashPosKept = 0;
 }
 
 void RaceEntrySetTeam(RaceEntry *b, int k) {
   b->m_team = k;
   if (k == -1) {
     b->m_name = 0;
-    b->m_4C = 0;
+    b->m_recordName = 0;
   } else {
     b->m_name = gTeams[k].m_name;
-    b->m_4C = (int)&gTeams[k].m_record;
+    b->m_recordName = (int)&gTeams[k].m_record;
   }
 }
 
 void RaceEntryUpdateCockpit(RaceEntry *b) {
-  if (b->m_320) {
+  if (b->m_cockpitView) {
     CockpitUpdate((Cockpit *)b->m_cockpit, b);
   }
 }
@@ -703,8 +703,8 @@ void RaceEntryBox(RaceEntry *o, MATRIX *out, int pad) {
   m.t[1] = 0;
   m.t[2] = 0;
   Frame31(&m, &t, &r, &p, tr);
-  lo = &o->m_13C;
-  hi = &o->m_148;
+  lo = &o->m_riderLo;
+  hi = &o->m_riderHi;
   SetAll31(lo, 0x7FFFFFFF);
   SetAll31(hi, 0x80000000);
   for (; i < 8; id++, i++) {
@@ -727,22 +727,22 @@ void RaceEntryBox(RaceEntry *o, MATRIX *out, int pad) {
   sh = 12 - o->m_anim.m_model->m_shift;
   VecShl(lo, sh);
   VecShl(hi, sh);
-  o->m_13C.vx -= pad;
-  o->m_13C.vy -= pad;
-  o->m_13C.vz -= pad;
-  o->m_148.vx += pad;
-  o->m_148.vy += pad;
-  o->m_148.vz += pad;
+  o->m_riderLo.vx -= pad;
+  o->m_riderLo.vy -= pad;
+  o->m_riderLo.vz -= pad;
+  o->m_riderHi.vx += pad;
+  o->m_riderHi.vy += pad;
+  o->m_riderHi.vz += pad;
 }
 
 void RaceEntrySetPath(RaceEntry *b, RacePath *v) {
-  b->m_544 = 0;
-  b->m_540 = 0;
+  b->m_bestCheckpoint = 0;
+  b->m_checkpoint = 0;
   VecCopyL31(&b->m_startPos, &b->m_bike->m_pos);
   b->m_startAngles = *(SVECTOR *)&b->m_bike->m_rx;
   b->m_path = v;
-  b->m_560 = 0;
-  b->m_564 = 1;
+  b->m_penalties = 0;
+  b->m_penaltyOn = 1;
 }
 
 /* The end of the file's .data (0x800C6724): the channels at the box's corners,

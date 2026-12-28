@@ -368,7 +368,7 @@ void TrickMsgClear(TrickMsg *h, int i) {
 
 /* How far through the trick's track, in 4096ths. */
 void TrickMsgTrickProgress(TrickMsg *h, int i, RaceEntry *b) {
-  if (b->m_326) {
+  if (b->m_trickState) {
     AnimTrackPlayer *l = &b->m_player;
 
     h->m_progress[i] =
@@ -400,7 +400,7 @@ void TrickMsgUpdate(TrickMsg *h, int i, RaceEntry *b) {
     break;
   case 2:
     on = 0;
-    if (!b->m_326) {
+    if (!b->m_trickState) {
       TrickMsgSetState(h, i, 5, 2000, 0);
     } else {
       TrickMsgTrickProgress(h, i, b);
@@ -948,7 +948,7 @@ void DashboardShow(int x, int y) {
   RaceEntry *s = (RaceEntry *)w[1];
 
   if (s && (int)(s->m_flags << 26) >> 27 == 1 &&
-      (!s->m_320 || gRace->m_race->m_10->m_state == 1 ||
+      (!s->m_cockpitView || gRace->m_race->m_10->m_state == 1 ||
        gRace->m_race->m_10->m_state == 2)) {
     int k, a, f, on;
     RaceEntry *r;
@@ -1482,7 +1482,7 @@ extern "C" void StartLightsUpdate(StartLights *c, int now) {
   if (gDisplay->m_screens.m_layout == 2) {
     c->m_x = 0x80;
     c->m_y = 0x80;
-  } else if (!b->m_320) {
+  } else if (!b->m_cockpitView) {
     c->m_x = 0x100;
     c->m_y = 50;
   } else {

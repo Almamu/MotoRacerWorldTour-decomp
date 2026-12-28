@@ -139,7 +139,7 @@ void BikeSoundUpdate(BikeSound *s, RaceEntry *b) {
     vol = 0;
   }
   none = -1;
-  if (vol && k != none && !b->m_189) {
+  if (vol && k != none && !b->m_crashing) {
     if ((s8)s->m_lastGear != g) {
       StopVoice46(&s->m_voice);
     }
@@ -184,7 +184,7 @@ void BikeSoundBStop(BikeSoundB *s) {
 extern "C" {
 // The gears' sounds, declared small (a table of shorts): its address is one
 // unsplit la, which can't go in a delay slot, as the original's lui/addiu after
-// the m_189 test
+// the m_crashing test
 extern short D_800C8368;
 }
 
@@ -255,7 +255,7 @@ void BikeSoundBUpdate(BikeSoundB *s, RaceEntry *b) {
   if (rpm < 0) {
     rpm = 0;
   }
-  if (b->m_189) {
+  if (b->m_crashing) {
     rpm = 0;
     slip = 0;
   }
@@ -360,7 +360,7 @@ void BikeSoundBUpdate(BikeSoundB *s, RaceEntry *b) {
   } else {
     pitch = 0x1599;
   }
-  if (vol && !b->m_189) {
+  if (vol && !b->m_crashing) {
     int id = *(short *)((gear << 1) + (int)&D_800C8368);
 
     if ((s8)s->m_lastGear != gear) {
@@ -525,7 +525,7 @@ void BikeSoundAUpdate(BikeSoundA *s, RaceEntry *b) {
   run = 0;
   skid = 0;
   set = &((Set46(*)[2])D_800C81B0)[k][bk];
-  if ((rpm < r->m_12E + 0x98 && !c149) || b->m_189) {
+  if ((rpm < r->m_12E + 0x98 && !c149) || b->m_crashing) {
     idle = 1;
   } else if ((u32)(gTimerNow.m_t - s->m_34) >= 0x33 && !air) {
     skid = 1;
@@ -884,8 +884,8 @@ void BikeSoundsUpdate(BikeSounds *e, RaceEntry *b) {
   int k;
 
   w->m_1CF8 = 0x24E6;
-  // m_320 and m_322 tested together, as one word
-  if (*(u32 *)&b->m_320 & 0xFF00FF) {
+  // m_cockpitView and m_eyeView tested together, as one word
+  if (*(u32 *)&b->m_cockpitView & 0xFF00FF) {
     SfxListener *cam = w->m_listener;
 
     w->m_1CF6 = 0x1000;
@@ -937,13 +937,13 @@ void BikeSoundsUpdate(BikeSounds *e, RaceEntry *b) {
     }
     e->m_70 = f;
   }
-  if (b->m_324) {
+  if (b->m_horn) {
     if (gSfxHorn) {
       Play47(&gSndWorld, 0x67);
     }
-    b->m_324 = 0;
+    b->m_horn = 0;
   }
-  if (b->m_188) {
+  if (b->m_crashStart) {
     Play47(&gSndWorld, 0x57);
   }
   if (m->m_5C) {
@@ -966,7 +966,7 @@ void BikeSoundsUpdate(BikeSounds *e, RaceEntry *b) {
   gSndWorld.m_1CF8 = 0x48E;
   SndWorldSetPlace(&gSndWorld, &b->m_crash.m_riderPos,
                    &b->m_crash.m_moveVelocity);
-  if (b->m_189) {
+  if (b->m_crashing) {
     if (b->m_crash.m_landed) {
       int d = b->m_crash.m_lastMoveVelocity.vy >> 6;
       int v;
@@ -1054,7 +1054,7 @@ void SfxBikeUpdate(int i, RaceEntry *x, int d) {
     v = *(int *)((i << 2) + (u8 *)&D_800C838C);
   }
   D_800D2EC4[0] = v;
-  if (x->m_185) {
+  if (x->m_putBack) {
     SfxBikeReset(i, x);
   }
   if (d <= 0x95FFF && !D_800C8388) {

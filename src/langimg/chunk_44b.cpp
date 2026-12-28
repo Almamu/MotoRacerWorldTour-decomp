@@ -78,12 +78,12 @@ void RumbleUpdate(Rumble *st, int i, RaceEntry *e) {
     return;
   }
   any = 0;
-  if (!e->m_189) {
+  if (!e->m_crashing) {
     st->m_since[i] = 75;
     gRumblePattern[i] = 0;
     gRumbleStrength[i] = 0;
   }
-  if (e->m_189 && st->m_since[i] == 75) {
+  if (e->m_crashing && st->m_since[i] == 75) {
     any = 1;
     lvl = 0x6F;
     gRumblePattern[i] = 5;

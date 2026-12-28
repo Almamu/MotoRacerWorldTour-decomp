@@ -95,14 +95,14 @@ void Mr3LapRestart(CModuleMr3 *o, int k, RaceEntry *b) {
     ReplayPathRewind((ReplayPath *)&gReplayPathPlayedSmall);
     ReplayPathClear((ReplayPath *)&gReplayPathRecordedSmall);
     c = Bike35At(o->m_race, o->m_race->m_1E2B[0]);
-    b->m_3C = 0;
-    b->m_3E = 0;
-    c->m_3C = 0;
-    c->m_3E = 0;
+    b->m_toLine = 0;
+    b->m_pointsRun = 0;
+    c->m_toLine = 0;
+    c->m_pointsRun = 0;
     Restart35(o, c, t, 1);
-    c->m_22 = o->m_race->m_sections.m_gates[0].m_pt;
-    c->m_20 = o->m_race->m_sections.m_gates[0].m_sec;
-    c->m_327 = -1;
+    c->m_pt = o->m_race->m_sections.m_gates[0].m_pt;
+    c->m_sec = o->m_race->m_sections.m_gates[0].m_sec;
+    c->m_startTrack = -1;
     VecCopyL35(&c->m_bike->m_pos, &b->m_bike->m_pos);
     VecCopyL35(&c->m_bike->m_lastPos, &c->m_bike->m_pos);
     MotoBasePlaceColl(c->m_bike, (CollSurface *)o->m_C6C);
@@ -432,7 +432,7 @@ void Mr3Collide(CModuleMr3 *o) {
       if (k != -1) {
         MotoBase *m = (MotoBase *)o->m_race->m_entries[k].m_bike;
 
-        if (!b->m_189 && !o->m_race->m_entries[k].m_189) {
+        if (!b->m_crashing && !o->m_race->m_entries[k].m_crashing) {
           RaceEntryBump(b, &m->m_pos, &m->m_baseVelocity, m);
         }
       }
@@ -532,7 +532,7 @@ void Mr3BikeEffects(CModuleMr3 *o) {
       m = b->m_bike;
       mat = m->m_34;
       kind = MotoBaseRearSurface(m) & 7;
-      if (b->m_188) {
+      if (b->m_crashStart) {
         int id;
 
         SetVec35(&a, 0, 0x1000, 0);
@@ -542,7 +542,7 @@ void Mr3BikeEffects(CModuleMr3 *o) {
           ParticlesEmit(&gParticles, id, &m->m_pos, &m->m_pos, &a, 0x1000);
         }
       }
-      if (b->m_189) {
+      if (b->m_crashing) {
         continue;
       }
       f = m->m_onGround;
@@ -722,11 +722,11 @@ int Mr3BikesFrame(CModuleMr3 *o) {
 
     for (i = 0, b = o->m_race->m_entries; i < 5; b++, i++) {
       if (((u32)b->m_flags >> 6) & 1) {
-        b->m_188 = 0;
-        b->m_185 = 0;
-        if (b->m_18A) {
-          b->m_18A = 0;
-          b->m_185 = 1;
+        b->m_crashStart = 0;
+        b->m_putBack = 0;
+        if (b->m_crashDone) {
+          b->m_crashDone = 0;
+          b->m_putBack = 1;
           RaceEntryCrashEnd(b);
         }
       }
@@ -743,7 +743,7 @@ int Mr3BikesFrame(CModuleMr3 *o) {
     RaceEntry *b;
 
     for (i = 0, b = o->m_race->m_entries; i < 5; b++, i++) {
-      if ((((u32)b->m_flags >> 6) & 1) && !b->m_189) {
+      if ((((u32)b->m_flags >> 6) & 1) && !b->m_crashing) {
         SPAD_STACK(0x1F8003F8);
         RaceEntryStep(o, b);
         SPAD_STACK_END();
@@ -774,8 +774,8 @@ int Mr3BikesFrame(CModuleMr3 *o) {
       if (((u32)b->m_flags >> 6) & 1) {
         int t = MotoBaseSpeed(b->m_bike);
 
-        if (b->m_34 < t) {
-          b->m_34 = t;
+        if (b->m_topSpeed < t) {
+          b->m_topSpeed = t;
           if (b->m_index != -1) {
             o->m_race->m_1E14[b->m_index] = gTimerNow.m_t;
             o->m_race->m_1E1C[b->m_index] = -1;
@@ -812,14 +812,14 @@ int Mr3BikesFrame(CModuleMr3 *o) {
         RaceEntryAnimate(b, (u8 *)o->m_3E4 + 4);
         SPAD_STACK_END();
         if (i == pl && !o->m_304) {
-          if (b->m_326) {
-            ReplayInputAddEvent(o->m_replayInput, 4, b->m_3DD);
-          } else if (b->m_3D2 > 0) {
-            ReplayInputAddEvent(o->m_replayInput, 6, b->m_3D2);
+          if (b->m_trickState) {
+            ReplayInputAddEvent(o->m_replayInput, 4, b->m_trick);
+          } else if (b->m_trickPoints > 0) {
+            ReplayInputAddEvent(o->m_replayInput, 6, b->m_trickPoints);
           }
         }
-        b->m_pointsToAdd += b->m_3D2;
-        b->m_3D2 = 0;
+        b->m_pointsToAdd += b->m_trickPoints;
+        b->m_trickPoints = 0;
         if (b->m_pointsToAdd > 0) {
           if (b->m_pointsToAdd > 100) {
             b->m_points += 10;
@@ -846,12 +846,12 @@ int Mr3BikesFrame(CModuleMr3 *o) {
       if (((u32)b->m_flags >> 6) & 1) {
         if (i == pl && D_800C5E09) {
           D_800C5E09 = 0;
-          b->m_188 = 1;
+          b->m_crashStart = 1;
         }
-        if (b->m_189 && b->m_bike->m_59) {
+        if (b->m_crashing && b->m_bike->m_59) {
           MotoCrashedStep((CobjetMotoHumain *)b->m_bike);
         }
-        if (b->m_188 && i == pl && !o->m_304) {
+        if (b->m_crashStart && i == pl && !o->m_304) {
           ReplayInputAddEvent(o->m_replayInput, 2, 0);
         }
         SPAD_STACK(0x1F8003F8);

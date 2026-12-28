@@ -259,11 +259,11 @@ struct MotoAi : MotoBase {
 // between its two gates; the passes over the ring of AI bikes from m
 // (chunk_35's frame: their speeds, steering along the lanes, turn and matrix);
 // its eight points cleared (m_388, which nothing reads), its velocity set by a
-// hit, its motion reset, its crash asked for (its entry's m_188), put back, its
-// bounce off a normal (vtable entry 2), its state copied from another; the
-// passes again (lean, the lane picked, the floor under it, the wheels' and
-// lean's easing), its top speed by the section's length, and whether its line's
-// gate is a stop
+// hit, its motion reset, its crash asked for (its entry's m_crashStart), put
+// back, its bounce off a normal (vtable entry 2), its state copied from
+// another; the passes again (lean, the lane picked, the floor under it, the
+// wheels' and lean's easing), its top speed by the section's length, and
+// whether its line's gate is a stop
 MotoAi *MotoAiInit(MotoAi *o);
 void MotoAiDelete(MotoAi *o, int f);
 void MotoAiUpdateMatrix(MotoAi *o);

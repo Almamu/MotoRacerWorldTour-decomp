@@ -64,10 +64,10 @@ int RaceEntryCheckpoints(RaceEntry *b, CModuleMr3 *o) {
   int r = 0;
 
   if (n) {
-    b->m_540 += n;
-    n = b->m_540;
-    if (b->m_544 < n) {
-      b->m_544 = n;
+    b->m_checkpoint += n;
+    n = b->m_checkpoint;
+    if (b->m_bestCheckpoint < n) {
+      b->m_bestCheckpoint = n;
       RaceEntryReachCheckpoint(b, n, o);
     }
     if (RaceEntryPathDone(b)) {
@@ -81,7 +81,7 @@ int RaceEntryPathDone(RaceEntry *b) {
   if (!b->m_path) {
     return 0;
   }
-  return b->m_540 >= b->m_path->m_count - 1;
+  return b->m_checkpoint >= b->m_path->m_count - 1;
 }
 
 void RaceEntryReachCheckpoint(RaceEntry *b, int n, CModuleMr3 *o) {
@@ -109,8 +109,8 @@ int RaceEntryPassCheckpoint(RaceEntry *b, CModuleMr3 *o) {
   }
   r = 0;
   pos = b->m_bike->m_pos;
-  if (b->m_540 + 1 < p->m_count) {
-    RacePathPoint *pt = &p->m_points[b->m_540];
+  if (b->m_checkpoint + 1 < p->m_count) {
+    RacePathPoint *pt = &p->m_points[b->m_checkpoint];
     Vector3 next = pt[1].m_pos;
     Vector3 cur = pt->m_pos;
     Vector3 d1, d2;
@@ -127,17 +127,17 @@ int RaceEntryPassCheckpoint(RaceEntry *b, CModuleMr3 *o) {
       }
       if (ok) {
         if (b->m_bike->m_frontColl->m_face->m_surface == 6 &&
-            b->m_540 < b->m_path->m_count - 2) {
+            b->m_checkpoint < b->m_path->m_count - 2) {
           ok = 0;
         }
         if (ok) {
           func_80051618_set(&b->m_startPos, &next);
           r = 1;
-          if (b->m_540 < b->m_path->m_count - 1) {
+          if (b->m_checkpoint < b->m_path->m_count - 1) {
             b->m_startAngles = pt[1].m_angles;
           }
-          if (gGameTrack == 11 && b->m_540 == 3 && b->m_playerIndex == 1 &&
-              gRace && (gRace->m_race->m_00 & 0xA8)) {
+          if (gGameTrack == 11 && b->m_checkpoint == 3 &&
+              b->m_playerIndex == 1 && gRace && (gRace->m_race->m_00 & 0xA8)) {
             b->m_startAngles.vy = 0;
           }
         }
@@ -154,17 +154,17 @@ void RaceEntryRespawn(RaceEntry *b) {
     if (s->m_surface6Time >= 0x899 ||
         (s->m_surface6Time >= 0x1F5 && !s->m_10C)) {
       MotoPlaceAt(s, &b->m_startPos, &b->m_startAngles);
-      if (!b->m_540) {
+      if (!b->m_checkpoint) {
         s->m_surface6Armed = 0;
       }
-      b->m_564 = 1;
+      b->m_penaltyOn = 1;
     }
   }
 }
 
 void RaceEntryPenalty(RaceEntry *b, int x) {
   if (gRace->m_race->m_10->m_state == 5) {
-    int on = b->m_564;
+    int on = b->m_penaltyOn;
     int was = on;
 
     if (x >= 0xF01) {
@@ -173,12 +173,12 @@ void RaceEntryPenalty(RaceEntry *b, int x) {
       on = 1;
     }
     if (on && !was) {
-      b->m_560++;
+      b->m_penalties++;
       gRace->m_race->m_lapTimes[b->m_playerIndex][0] += 5000;
       if (b->m_index != -1) {
         HudLayout *p;
 
-        RacePanelSetLap(gRacePanel, b->m_index, b->m_560, 0);
+        RacePanelSetLap(gRacePanel, b->m_index, b->m_penalties, 0);
         p = Mr3HudLayout(gRace, b->m_index);
         if (p) {
           HudLabel *q = HudLayoutGet(p, 2, 1);
@@ -191,7 +191,7 @@ void RaceEntryPenalty(RaceEntry *b, int x) {
         }
       }
     }
-    b->m_564 = on;
+    b->m_penaltyOn = on;
   }
 }
 
@@ -699,7 +699,7 @@ void Mr3DrawBikes(CModuleMr3 *o, Display *s) {
             int hit = FrustumContains(&o->m_49C[j], &b->m_bike->m_pos, 0x3000,
                                       o->m_world->m_viewDistance, &depth);
 
-            if (hit || b->m_189) {
+            if (hit || b->m_crashing) {
               int ax, ay, az, mx, dist;
               Vector3 *f = &p->m_pos;
 
@@ -747,17 +747,17 @@ void Mr3DrawBikes(CModuleMr3 *o, Display *s) {
               // == 1 into andi 0x3E and a compare with 2
               if ((o->m_race->m_kind == 4 &&
                    (int)(b->m_flags << 26) >> 27 == 1) ||
-                  b->m_189 || (n == 1 && !gGameMode)) {
+                  b->m_crashing || (n == 1 && !gGameMode)) {
                 l = 3;
               }
             }
           }
-          old = b->m_3C8[j];
+          old = b->m_lod[j];
           if (l >= old) {
-            b->m_3C8[j] = l;
+            b->m_lod[j] = l;
             lv[j][i] = l;
           } else {
-            b->m_3C8[j] = l;
+            b->m_lod[j] = l;
             lv[j][i] = old;
           }
         }
@@ -796,12 +796,12 @@ void Mr3DrawBikes(CModuleMr3 *o, Display *s) {
               if (j != 0 && (u32)(lv[j - 1][i] - 2) >= 2) {
                 prev = 0;
               }
-              z = b->m_325 == 0;
+              z = b->m_hidden == 0;
               if (b->m_index == j) {
                 if ((u32)(o->m_430[j] - 8) < 2) {
                   goto next;
                 }
-                if (b->m_320) {
+                if (b->m_cockpitView) {
                   CockpitDraw((Cockpit *)b->m_cockpit, b, (Camera *)mdl);
                   BikeDraw(o, i, b, mdl, prev, 3, 0);
                   goto next;
