@@ -10,9 +10,9 @@
 
 #include "libsnd/ut_ron.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_08", _SsVmAlloc);
+#include "libsnd/vm_aloc1.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_08", _SsVmDoAllocate);
+#include "libsnd/vm_aloc2.c"
 
 #include "libsnd/vm_doff.c"
 

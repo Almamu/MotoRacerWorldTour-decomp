@@ -183,11 +183,13 @@ build/langimg/lib/psyq/langimg/libspu/sr_gaks.o: MODULE_PAD16_SKEW := 0xD4
 $(foreach t,langimg sces,build/$(t)/lib/psyq/$(t)/libspu/spu.o): MODULE_PAD16_SKEW := 0x8
 # The padding belongs with the last function: libsnd UT_REV's boot executable
 # copy, without its last (SsUtGetReverbType), has none.
-build/sces/lib/psyq/sces/libsnd/ut_rev.o: MODULE_PAD16 :=
+build/sces/lib/psyq/sces/libsnd/ut_rev.o build/sces/lib/psyq/sces/libsnd/ut_key.o: MODULE_PAD16 :=
 # libsnd VM_N2P's first function, note2pitch (0x4C bytes in 4.4's object), isn't in the boot executable.
 build/sces/lib/psyq/sces/libsnd/vm_n2p.o: MODULE_PAD16_SKEW := 0x4C
+# libsnd VS_VH: SsVabOpenHeadSticky, SsVabFakeHead and VsGetAddr (0x70 bytes) aren't there either.
+build/sces/lib/psyq/sces/libsnd/vs_vh.o: MODULE_PAD16_SKEW := 0x70
 PSYQ_PRE := $(addprefix libspu/,s_crwa s_ini s_m_f s_m_int s_m_m s_m_util s_n2p s_sav s_sca s_sk s_sr s_sra s_rmp0 s_srmp s_stsa s_sva spu zerobuf) \
-            $(addprefix libsnd/,cres midiread sscall ssend ssinit ssinit_c ssstart ssstop sstable tempo ut_rev \
+            $(addprefix libsnd/,cres midiread sscall ssend ssinit ssinit_c ssstart ssstop sstable tempo ut_key ut_rev \
                 vm_aloc1 vm_aloc2 vm_f vm_init vm_n2p vm_no1 vm_nowof vm_nowon vm_seq vs_vh)
 $(foreach t,langimg sces,$(foreach m,$(PSYQ_PRE),build/$(t)/lib/psyq/$(t)/$(m).o)): MODULE_CC1 := $(PSYQ_CC1_PRE)
 # libetc's (lib/psyq/<target>/libetc/), with the default flags (VSYNC and

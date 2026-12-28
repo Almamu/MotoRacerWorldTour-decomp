@@ -14,7 +14,7 @@
 
 #include "libsnd/replay.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_07", _SsSndStop);
+#include "libsnd/ssstop.c"
 
 #include "libsnd/sssv.c"
 
@@ -24,7 +24,7 @@ INCLUDE_ASM("asm/sces/nonmatchings/lib_07", _SsSndStop);
 
 #include "libsnd/tempo.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_07", SsUtKeyOn);
+#include "libsnd/ut_key.c"
 
 #include "libsnd/ut_rdep.c"
 
