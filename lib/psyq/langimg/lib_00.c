@@ -12,9 +12,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/lib_00", __builtin_new);
 
 #include "../src/libsn/op_vnew.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_00", CdGetToc);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_00", CdGetToc2);
+#include "libcd/toc.c"
 
 #include "libcd/event.c"
 
