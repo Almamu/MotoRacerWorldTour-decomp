@@ -15,6 +15,7 @@
 #include "langimg/traffic.h"
 #include "langimg/scenesound.h"
 #include "langimg/sfx.h"
+#include "langimg/replay.h"
 #include "langimg/particle.h"
 #include "langimg/skidmark.h"
 
@@ -22,13 +23,9 @@
  * (docs/matching/issue-36-langimg-chunk35.md). */
 
 extern "C" {
-extern int gReplayPathPlayed, gReplayPathRecorded; // tables, each addressed as one la
-void ReplayPathRewind(void *a);
-void ReplayPathClear(void *a);
 extern int D_800CB3C4;
 extern void *gRaceGap;
 void RaceGapSetTime(void *h, int who, u32 dt, int place);
-void ReplayInputAddEvent(void *c, int a, int b);
 void MotoAiBehave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h, Track *c);
 }
 
@@ -92,8 +89,8 @@ void Mr3LapRestart(CModuleMr3 *o, int k, RaceEntry *b) {
 
         Mr3KeepGhost(o);
         Mr3ShowGhost(o);
-        ReplayPathRewind(&gReplayPathPlayed);
-        ReplayPathClear(&gReplayPathRecorded);
+        ReplayPathRewind((ReplayPath *)&gReplayPathPlayedSmall);
+        ReplayPathClear((ReplayPath *)&gReplayPathRecordedSmall);
         c = Bike35At(o->m_race, o->m_race->m_1E2B[0]);
         b->m_3C = 0;
         b->m_3E = 0;
@@ -265,8 +262,8 @@ int Mr3RaceStart(CModuleMr3 *o) {
     o->m_race->m_1E3A = 1;
     o->m_498->m_17 = 1;
     if (o->m_race->m_00 & 0x102) {
-        ReplayPathRewind(&gReplayPathPlayed);
-        ReplayPathClear(&gReplayPathRecorded);
+        ReplayPathRewind((ReplayPath *)&gReplayPathPlayedSmall);
+        ReplayPathClear((ReplayPath *)&gReplayPathRecordedSmall);
     }
     return 1;
 }
