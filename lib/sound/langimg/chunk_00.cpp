@@ -177,18 +177,18 @@ int SndInit(int nearDist, int farDist, int reserved) {
     SpuSetCommonMasterVolume(0x3FFF, 0x3FFF);
     SpuSetCommonCDMix(1);
     SpuSetCommonCDVolume(0x7FFF, 0x7FFF);
-    D_800C473D = 0;
-    D_800C473E = 0;
+    gSndReverb = 0;
+    gSndReverbAll = 0;
     D_800C4740 = 0;
     gSndVoicesReserved = reserved;
     gSndSpuState = 1;
     SndSetOutput(1);
     gSndNearDist = nearDist;
     gSndFarDist = farDist;
-    D_800C4714 = nearDist;
-    D_800C4718 = farDist;
-    D_800C471C = 0;
-    D_800C4720 = 0x40;
+    gSndBaseNearDist = nearDist;
+    gSndBaseFarDist = farDist;
+    gSndPanFixed = 0;
+    gSndPan = 0x40;
     SndFreeAll();
     return 1;
 }
@@ -212,8 +212,8 @@ void SndSetReverb(int type, int depth) {
     SpuSetReverbModeType(type);
     SpuSetReverbModeDepth(depth << 8, depth << 8);
     SpuSetReverb(1);
-    D_800C473D = 0;
-    D_800C473E = 0;
+    gSndReverb = 0;
+    gSndReverbAll = 0;
     D_800C4740 = 0;
 }
 
@@ -370,14 +370,14 @@ void SndSetGroupVolume(const char *name, int value) {
 
 // The two tables declared small: each address is one la (with the tables as arrays, split
 // addresses put the second one's lui in the branch's delay slot)
-extern int D_800C4750s asm("D_800C4750");
-extern int D_800C47D0s asm("D_800C47D0");
+extern int gSndPanMonoS asm("gSndPanMono");
+extern int gSndPanStereoS asm("gSndPanStereo");
 void SndSetOutput(int mode) {
-    D_800C46F8 = mode;
+    gSndOutput = mode;
     if (mode == 0) {
-        gSndPanVolume = (u8 *)&D_800C4750s;
+        gSndPanVolume = (u8 *)&gSndPanMonoS;
     } else {
-        gSndPanVolume = (u8 *)&D_800C47D0s;
+        gSndPanVolume = (u8 *)&gSndPanStereoS;
     }
 }
 
@@ -563,7 +563,7 @@ s8 SndNoteStartVoice(SlotVoice *sv, SndNote *note, int pitch, int left, int righ
         rev = vp->unkA;
         on = 0;
         bit = 1 << voice;
-        if ((t->mode & 4) || (D_800C473D && ((flags & 4) || D_800C473E))) {
+        if ((t->mode & 4) || (gSndReverb && ((flags & 4) || gSndReverbAll))) {
             on = 1;
             rev |= 4;
         } else {
@@ -661,7 +661,7 @@ int SndNotePlayStereo(SndNote *note, int vol, int pitch, SlotVoice *sv) {
 
     if (gSndStereo == 1) {
         u8 *pan = gSndPanVolume;
-        int v = vol * gSndMasterVolume * D_800C4704 >> 7;
+        int v = vol * gSndMasterVolume * gSndStereoVolume >> 7;
 
         r = SndNoteStartVoice(sv, note, pitch, v * pan[127 - 87], v * pan[87]);
         r += (sv[1].voice = SndNoteStartVoice(&sv[1], note, pitch * 1050 / 1000, v * pan[127 - 17],
@@ -697,8 +697,8 @@ int SndNotePlay3D(SndNote *note, int vol, int pitch, int *place, SlotVoice *sv) 
         }
         pan = 64 - (pan >> 5);
     }
-    if (D_800C471C) {
-        pan = D_800C4720;
+    if (gSndPanFixed) {
+        pan = gSndPan;
     }
     {
         int right = pans[127 - pan] * vol;
@@ -1010,17 +1010,17 @@ SoundSlot gSndSlots[30];
  * D_800C4730 isn't read. */
 Dir *gSndBank = 0;
 u8 *gSndPanVolume = 0;
-int D_800C46F8 = 1;
+int gSndOutput = 1;
 int gSndSpuState = 0;
 int gSndStereo = 1;
-int D_800C4704 = 0x7F;
+int gSndStereoVolume = 0x7F;
 int gSndMasterVolume = 0x7F;
 int gSndNearDist = 1;
 int gSndFarDist = 1;
-int D_800C4714 = 1;
-int D_800C4718 = 1;
-int D_800C471C = 0;
-int D_800C4720 = 0x40;
+int gSndBaseNearDist = 1;
+int gSndBaseFarDist = 1;
+int gSndPanFixed = 0;
+int gSndPan = 0x40;
 int gSndFixedVoice = -1;
 SndNote *D_800C4728 = 0;
 Dir *gSndDir = 0;
@@ -1028,13 +1028,13 @@ int D_800C4730 = 0;
 u8 *gSndVab = 0;
 int gSndKeyOn = 0;
 s8 D_800C473C = 0;
-s8 D_800C473D = 0;
-s8 D_800C473E = 0;
+s8 gSndReverb = 0;
+s8 gSndReverbAll = 0;
 int D_800C4740 = 0;
 SndNote *gSndNotes = 0;
 int gSndVoiceCount = 24;
 int gSndNotesStarted = 0;
-u8 D_800C4750[0x80] = {
+u8 gSndPanMono[0x80] = {
     0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F,
     0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F,
     0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F,
@@ -1044,7 +1044,7 @@ u8 D_800C4750[0x80] = {
     0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F,
     0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F,
 };
-u8 D_800C47D0[0x80] = {
+u8 gSndPanStereo[0x80] = {
     0x80, 0x7F, 0x7E, 0x7D, 0x7D, 0x7C, 0x7B, 0x7B, 0x7A, 0x79, 0x79, 0x78, 0x77, 0x77, 0x76, 0x76,
     0x75, 0x74, 0x74, 0x73, 0x72, 0x72, 0x71, 0x71, 0x70, 0x6F, 0x6F, 0x6E, 0x6E, 0x6D, 0x6C, 0x6C,
     0x6B, 0x6B, 0x6A, 0x69, 0x69, 0x68, 0x68, 0x67, 0x67, 0x66, 0x66, 0x65, 0x64, 0x64, 0x63, 0x63,

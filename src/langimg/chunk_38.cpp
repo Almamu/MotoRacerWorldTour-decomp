@@ -465,7 +465,7 @@ void MotoGroundForce(CobjetMotoHumain *m);
 void MotoAirDrag(CobjetMotoHumain *m);
 void MotoSprings(CobjetMotoHumain *m);
 void MotoGroundDrag(CobjetMotoHumain *m);
-void func_8002E7EC(CobjetMotoHumain *m);
+void MotoSteerHeading(CobjetMotoHumain *m);
 void MotoSpinStep(CobjetMotoHumain *m);
 void MotoVelocityStep(CobjetMotoHumain *m);
 void MotoMove(CobjetMotoHumain *m);
@@ -581,7 +581,7 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
             MotoAirDrag(m);
             MotoSprings(m);
             MotoGroundDrag(m);
-            func_8002E7EC(m);
+            MotoSteerHeading(m);
             func_8002A260(m);
             MotoSpinStep(m);
             MotoVelocityStep(m);

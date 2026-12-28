@@ -15,14 +15,14 @@ on):
   vector at 0x260 or 0x254 by the motion's flags), limited to the value at
   0x29C, with 0x324 set (`MotoForwardSpeed`);
 - the vector at 0x354 from 0x330, then `VecTurnSide` for the motor
-  kinds 1 and 2 (`func_8002E7EC`); two vectors out from 0x330 through a
+  kinds 1 and 2 (`MotoSteerHeading`); two vectors out from 0x330 through a
   cross product for those kinds, or copied from 0x33C and 0x348
   (`MotoGroundAxes`);
 - the x of the vector at 0x30C reduced by the value at 0xF4 (clamped to
   ±0x64000, plus the motor's value at 0x48 under conditions) times the
   motor's values at 0x148 and 0x14A, through `MULSHIFT` (`MotoAccelPitch`);
 - a value at a pointer brought towards 0 by a dot product
-  (`func_8002E984`, parked).
+  (`MotoSlopeDamp`, parked).
 
 One file, `src/langimg/chunk_14.cpp`, 0x8002D700-0x8002F4E4. The fields
 it reads are now named in `bike.h` (0x43, 0x328, the game's 0xC4 and 0x304)
@@ -59,7 +59,7 @@ globals.
   function (its `sub`), with the branch for the motor's kind written as
   `if (!b->m_58) {...} else if (b->m_3F7)`.
 - **Parked.**
-  - `func_8002E984`: registers only. The original keeps the dot product
+  - `MotoSlopeDamp`: registers only. The original keeps the dot product
     in `$v1` and the first branch's result in the same register; GCC
     puts the dot product in `$a2` (20 off).
 - **Still asm.** `MotoLanding` (822 instructions) and `MotoVelocityStep`
@@ -74,13 +74,13 @@ globals.
 | `MotoUpdateSpeed` | matches | the vector at 0x2A0 cut and measured |
 | `MotoForwardSpeed` | matches | the value at 0x328 computed |
 | `MotoSetForwardSpeed` | matches | the value at 0x328 set |
-| `func_8002E7EC` | matches | the vector at 0x354 from the heading |
+| `MotoSteerHeading` | matches | the vector at 0x354 from the heading |
 | `MotoGroundAxes` | matches | two vectors from the heading |
-| `func_8002E984` | matches | a value brought towards 0 (wave 2) |
+| `MotoSlopeDamp` | matches | a value brought towards 0 (wave 2) |
 | `MotoVelocityStep` | matches | the velocity stepped: force, drag, grip (wave 6) |
 | `MotoAccelPitch` | matches | the x at 0x30C reduced |
 
-## Wave 2, group 2: `func_8002E984`
+## Wave 2, group 2: `MotoSlopeDamp`
 
 Matches, from 20 off, with the permuter: each new value is stored and
 kept in one statement, `t = *p = v - MULSHIFT(...)`, in all four
@@ -105,7 +105,7 @@ as first written but for four things:
   `0x2AC($s4)` and the other two through the pointers, the original's mix.
 
 `MotoLanding` (822 instructions) is written and parked 49 off, all in
-registers: the lean and crash tests, then `func_8002D3C0`, then the
+registers: the lean and crash tests, then `MotoCrouchStep`, then the
 suspension's grip on the ground. What got it from 775:
 - **`if (a && b) x = 1; else if (a || b) x = 1; else x = 0;`** for the
   ground flag at 0x5D0's 0x10: the original loads 0x18 again on the path
@@ -137,14 +137,14 @@ suspension's grip on the ground. What got it from 775:
 Left: that inline's pointer parameter is a pseudo live across its call,
 so `&n` is in `$s0` (the original's is `$v0`), which shifts the registers
 of the wheels' travel after it; and the two arguments passed through to
-`func_8002D3C0` take `$s4`/`$s5` the other way round (they tie in global
+`MotoCrouchStep` take `$s4`/`$s5` the other way round (they tie in global
 alloc's priority: a change of the insn count before the call can flip
 it). The permuter (about 2000 iterations) found nothing.
 
 ## Wave 4, group 1f: `MotoLanding`, 49 to 43 off
 
 - **The second argument copied into a local** (`int c2 = a2;`, passed to
-  `func_8002D3C0` for `a2`): the two arguments' saved registers (`$s4`,
+  `MotoCrouchStep` for `a2`): the two arguments' saved registers (`$s4`,
   `$s5`) come out as the original's. Copying the first as well, or only
   the first, doesn't.
 - Left: `Sum2`'s destination `&n` is its parameter, so it is computed

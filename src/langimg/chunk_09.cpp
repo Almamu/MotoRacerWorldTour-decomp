@@ -697,7 +697,7 @@ void MotoMatrixFromAngles(CobjetMotoHumain *b) {
         VecCrossShiftCallV(&u, &w, &b->m_forward, 26);
         VecCopy(&b->m_up, &u);
         VecSetLength64(&b->m_up, 26);
-        VecCopy(&b->m_354, &b->m_heading);
+        VecCopy(&b->m_steerHeading, &b->m_heading);
     }
 }
 /* The matrix copy's source and destination swap registers (26 off) */
@@ -786,7 +786,7 @@ void MotoReset(CobjetMotoHumain *b) {
     VecZero(&b->m_heading);
     VecZero(&b->m_forward);
     SetVec(&b->m_up, 0, 0x4000000, 0);
-    VecZero(&b->m_354);
+    VecZero(&b->m_steerHeading);
     b->m_briefOffRoad = 0;
     b->m_sinceRoad = 0;
     b->m_airBraked = 0;
@@ -818,7 +818,7 @@ void MotoReset(CobjetMotoHumain *b) {
     b->m_boostButton = 0;
     b->m_boost = 0;
     b->m_wheelie = 0;
-    VecZero(&b->m_354);
+    VecZero(&b->m_steerHeading);
     VecZero((Vector3 *)&b->m_pitchRate);
     b->m_placed = 1;
     b->m_crashed = 0;
@@ -4488,7 +4488,7 @@ int MotoFollowGround1(CobjetMotoHumain *b, Vector3 *v, Vector3 n) {
 
 // The rate's old value saved before the rate is computed: with the store in
 // between, the channel's value is read again after its test, as the original.
-void func_8002D3C0(CobjetMotoHumain *b, int a, int c) {
+void MotoCrouchStep(CobjetMotoHumain *b, int a, int c) {
     if (b->m_58) {
         int old, on, s;
         u8 k;
@@ -4675,7 +4675,7 @@ static inline void SVecZero_12c(SVECTOR *v) {
 /* The bike's state on the ground stepped: its landing measured (the
  * fall's slope m_takeoffSlope, the shake at 0x5E), whether it crashes (0x187
  * of its owner: -1 or -2), the lean at 0x42A from the landing's slope,
- * then func_8002D3C0, and on the ground the suspension's grip handed to
+ * then MotoCrouchStep, and on the ground the suspension's grip handed to
  * MotoFollowGround (on both wheels) or MotoFollowGround1 (on one). The wheels'
  * fractions: the first in a variable of its own (q, so that it stays
  * local to the block) and each divisor in its own (t, u). The m_58 == 2
@@ -4683,7 +4683,7 @@ static inline void SVecZero_12c(SVECTOR *v) {
  * (v): it is then loaded ahead of m_58 and gets the original's $a1, and
  * v stays right after the second division (the halving's sra goes in
  * the test's delay slot). The second argument is copied into a local
- * for func_8002D3C0 (the two arguments' saved registers come out as the
+ * for MotoCrouchStep (the two arguments' saved registers come out as the
  * original's). The second normal's sum is in a block of its own, so its
  * address is taken after the call (an inline's parameter would be
  * computed before it and kept in $s0), with an unused vector before it
@@ -4888,7 +4888,7 @@ void MotoLanding(CobjetMotoHumain *b, int a1, int a2) {
         }
     }
 done:
-    func_8002D3C0(b, a1, c2);
+    MotoCrouchStep(b, a1, c2);
     m2 = b->m_nextState;
     if (m2->m_frontDown && m2->m_backDown) {
         if (b->m_58) {
@@ -5059,10 +5059,10 @@ void MotoSetForwardSpeed(CobjetMotoHumain *b, int v) {
     b->m_fwdSpeed = v;
 }
 
-void func_8002E7EC(CobjetMotoHumain *b) {
-    VecCopyL_14(&b->m_354, &b->m_heading);
+void MotoSteerHeading(CobjetMotoHumain *b) {
+    VecCopyL_14(&b->m_steerHeading, &b->m_heading);
     if ((u32)((u8)b->m_58 - 1) < 2 && b->m_steerAngle) {
-        VecTurnSide(&b->m_354, 26, b->m_steerAngle, 12);
+        VecTurnSide(&b->m_steerHeading, 26, b->m_steerAngle, 12);
     }
 }
 
@@ -5092,7 +5092,7 @@ void MotoGroundAxes(CobjetMotoHumain *b, Vector3 *a, Vector3 *c) {
  * side is from the vector between 0x254 and 0x260 (their dot product);
  * past 0 it stops there. Each new value is stored and tested in one
  * statement (`t = *p = ...`), as the original keeps it in one register. */
-void func_8002E984(CobjetMotoHumain *b, int *p, int k) {
+void MotoSlopeDamp(CobjetMotoHumain *b, int *p, int k) {
     Vector3 a, d;
     int dot, v, t;
 
@@ -5205,7 +5205,7 @@ void MotoVelocityStep(CobjetMotoHumain *b) {
             }
         }
         if (b->m_58) {
-            func_8002E984(b, &dn, f.vx);
+            MotoSlopeDamp(b, &dn, f.vx);
         } else if (dn > 0) {
             dn -= abs(f.vx);
             if (dn < 0) {

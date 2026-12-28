@@ -141,7 +141,7 @@ supposed file (group D1), each with its own flags:
 addresses (`langimg.chunk_00_CFLAGS`): their `.sbss` words interleave, so they
 are one file (docs/source_files.md). The one function of chunk_00 that
 changed with split addresses, `SndSetOutput`, takes its two tables through
-small aliases (`extern int D_800C4750s asm("D_800C4750")`), so each address
+small aliases (`extern int D_800C4750s asm("gSndPanMono")`), so each address
 is one `la` again. chunk_00d still builds with the library's flags.)
 
 With that `SndVolumeAt` and `SndSlotsFree` match as they were parked,
