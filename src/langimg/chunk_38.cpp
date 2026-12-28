@@ -25,6 +25,7 @@
 #include "langimg/controls.h"
 #include "langimg/replay.h"
 #include "langimg/racehud.h"
+#include "langimg/hud.h"
 
 // An entry's rider state (race.h types its first word, m_3EC)
 #define RIDER38(o) ((RiderState *)&(o)->m_3EC)
@@ -1052,15 +1053,6 @@ struct Trick39 {
     short m_06;
     u8 m_08[4];
 };
-// The trick's text (HudListAddText)
-struct Text39 {
-    u8 m_00[4];
-    int m_04;
-    u8 m_08[0x34];
-    int m_3C;
-    u8 m_40[0xA];
-    short m_4A;
-};
 struct Ctl39 {
     u8 m_00[4];
     struct Sel39 *m_04;
@@ -1106,7 +1098,6 @@ void TrafficMakeWay(int a, RaceEntry *b, Track *c);
 extern int D_800CB410;
 int IntCompare(int *a, int *b);
 void RaceEntryRestart(RaceEntry *o);
-extern void *gHud;
 extern int D_800C7570;
 extern int D_800C75D0[];
 extern int D_800C75D0_s asm("D_800C75D0");
@@ -1117,7 +1108,6 @@ extern Trick39 D_800C72C0[];
 extern char gTrickPointsFormat[];
 void RaceEntryAnimate(RaceEntry *o, u8 *p);
 int SfxPlay(int id, int a);
-Text39 *HudListAddText(void *c, int a, char *s, int d, int e, int f, int g);
 }
 
 void BikeControlsNewFrame(BikeControls *e) {
@@ -1926,10 +1916,10 @@ void RaceEntryAnimate(RaceEntry *o, u8 *p) {
         if (t->m_00) {
             int id;
             Screen *f;
-            Text39 *x;
+            HudText *x;
 
             if (o->m_3E4) {
-                ((Text39 *)o->m_3E4)->m_04 = 1;
+                ((HudText *)o->m_3E4)->m_life = 1;
             }
             id = gRace->m_C4[0];
             f = ScreenListGet(&DisplayTableGetDisplay(&gDisplayTable, gRace->m_display)->m_screens,
@@ -1942,9 +1932,9 @@ void RaceEntryAnimate(RaceEntry *o, u8 *p) {
                 x = HudListAddText(gHud, id, buf, fx, fy, -1, 0);
             }
             if (x) {
-                x->m_04 = 1000;
-                x->m_3C = 0x210;
-                x->m_4A = 0x13;
+                x->m_life = 1000;
+                x->m_align = 0x210;
+                x->m_font = 0x13;
                 o->m_3E4 = x;
             }
             show = 0;

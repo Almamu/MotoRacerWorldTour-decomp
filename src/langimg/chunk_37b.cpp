@@ -23,6 +23,9 @@
 #include "langimg/picture.h"
 #include "langimg/skidmark.h"
 #include "langimg/scenesound.h"
+#include "langimg/hud.h"
+#include "langimg/controls.h"
+#include "langimg/racehud.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses: the race module's start-up,
  * chunk_37's tail and chunk_38's head (docs/source_files.md; docs/matching/issue-38-langimg-chunk37.md,
@@ -37,20 +40,8 @@ struct Vec37 {
     int y;
     int z;
 };
-// A camera, 0x5C bytes (chunk_58's Cam58)
-// What HudListAddText returns
-struct Spr37 {
-    u8 m_00[4];
-    int m_04;
-    u8 m_08[0x34];
-    int m_3C;
-    short m_40;
-    short m_42;
-    int m_44;
-    u8 m_48[2];
-    short m_4A;
-};
-// An entry of the run's list at 0x1E40
+// A track section (race.h's TrackSection) as this chunk reads it: its count at 0x08 read as
+// a halfword (lhu), the laps (codegen view, docs/decomp.md, "Headers")
 struct Ent37 {
     u8 m_00[2];
     s8 m_02;
@@ -60,16 +51,19 @@ struct Ent37 {
     Ent37 *m_50; // the next
 };
 
-// What HudLayoutFind returns: its flags, and the same as a word
+// What HudLayoutFind returns (racehud.h's HudLayout) as this chunk writes it: the labels
+// shown read unsigned (lhu) at 0x0C and stored at 0x08 as a word (sw), which the header's
+// shorts don't give (codegen view, docs/decomp.md, "Headers"); HudLayoutFind37 and gHudLayouts37
+// declared to match, under their symbols
 struct Pic37 {
     u8 m_00[8];
     int m_08;
     u16 m_0C;
 };
 extern int D_800D5F10;
-extern int gHudLayouts;
-Pic37 *HudLayoutFind(int l, int a, int b, int c);
-void HudLayoutInherit(Pic37 *p);
+extern int gHudLayouts37 __asm__("gHudLayouts");
+Pic37 *HudLayoutFind37(int l, int a, int b, int c) __asm__("HudLayoutFind");
+void HudLayoutInherit37(Pic37 *p) __asm__("HudLayoutInherit");
 extern int gMr3MotoXItem[];                // "n_motoX"
 extern int D_800CB400;                     // a table of ints, declared small
 extern int gRaceFont0[];                   // the fonts
@@ -77,8 +71,8 @@ extern int gRaceFont0_s asm("gRaceFont0"); // the same, small to cc1: one la
 extern int D_800C9EFC;
 extern int D_800D5F70; // four ints, declared small
 
-Spr37 *HudListAddText(void *c, int a, int b, int d, int e, int f, int g);
-Ent37 *TrackSectionAt(TrackSections *l, int i);
+Ent37 *TrackSectionAt37(TrackSections *l,
+                        int i) __asm__("TrackSectionAt"); // track.h's, returning the view
 int TrackWalkTo(TrackSections *l, short *i, short *j, Vec37 *pos, int *dist, int b, int c, int d,
                 void *e);
 struct Cfg37 {
@@ -98,40 +92,6 @@ int Mr3SetupRace(CModuleMr3 *o, Cfg37 *c);
 }
 
 extern "C" {
-// A bike's controls (what BikeControlsClear clears)
-struct Ctl38 {
-    short m_00;
-    short m_02;
-    s8 m_04;
-    s8 m_05;
-    s8 m_06;
-    s8 m_07;
-    s8 m_08;
-    s8 m_09;
-    s8 m_0A;
-    s8 m_0B;
-    s8 m_0C;
-    s8 m_0D;
-    s8 m_0E;
-    s8 m_0F;
-    struct {
-        int m_00;
-        int m_04;
-        int m_08;
-    } m_10[32];
-    int m_190;
-    int m_194;
-    int m_198;
-    u8 m_19C[8];
-    short m_1A4;
-    u8 m_1A6[6];
-    struct {
-        int m_00;
-        int m_04;
-        int m_08;
-        int m_0C;
-    } m_1AC[24];
-};
 // An 11-byte name ("n_curmotoX", copied as a block)
 struct Name38 {
     s8 m_00[11];
@@ -200,23 +160,7 @@ void func_8008784C(int *a);
 void Mr3SetupStaticFini(void);
 void Mr3SetupStaticInit(void);
 int Mr3ReplayRestore(CModuleMr3 *o, Cfg38 *c);
-void BikeControlsClear(Ctl38 *c);
 
-// A bike's settings (0x3C bytes) and a rider's (0x54), by index
-struct Set38 {
-    int m_00[0xF];
-};
-struct Rider38 {
-    int m_00[0x15];
-};
-struct Pick38 {
-    u8 m_00[8];
-    Set38 m_08;
-    Rider38 m_44;
-};
-// The game's options (chunk_51's)
-extern Pick38 *D_800C6FB8; // the picks by index (indexed by bytes)
-void RaceApplyOptions(void);
 int MotoHitWall(CobjetMotoHumain *m, int front, int back, Vector3 n0, Vector3 n1, Vector3 p0,
                 Vector3 p1, int k);
 }
@@ -294,7 +238,7 @@ int Mr3RaceInit(CModuleMr3 *o) {
     o->m_race->m_10->m_574 = Mr3TrackName(o, gGameTrack);
     for (i = 1; i >= 0; i--) {
         for (j = 0; j < 9; j++) {
-            Pic37 *e = HudLayoutFind(gHudLayouts, o->m_race->m_00, j, i);
+            Pic37 *e = HudLayoutFind37(gHudLayouts37, o->m_race->m_00, j, i);
 
             if (e) {
                 if (D_800D49A4 == 1 && o->m_race->m_00 == 8) {
@@ -324,7 +268,7 @@ int Mr3RaceInit(CModuleMr3 *o) {
                     e->m_0C = f;
                     e->m_08 = (short)f;
                 }
-                HudLayoutInherit(e);
+                HudLayoutInherit37(e);
             }
         }
     }
@@ -334,7 +278,7 @@ int Mr3RaceInit(CModuleMr3 *o) {
     o->m_race->m_14 = 0;
     r = o->m_race;
     if (r->m_sections.m_count > 0) {
-        Ent37 *h = TrackSectionAt(&r->m_sections, r->m_sections.m_gates[0].m_sec);
+        Ent37 *h = TrackSectionAt37(&r->m_sections, r->m_sections.m_gates[0].m_sec);
         Ent37 *e = h;
 
         do {
@@ -763,7 +707,7 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
 
         for (; i < 5; i++, b++) {
             if ((b->m_flags & 0x7E) == 0x42) {
-                b->m_28 = (Ctl38 *)((u8 *)o->m_2F0 + n * 0x330);
+                b->m_28 = (BikeControls *)((u8 *)o->m_2F0 + n * 0x330);
                 n++;
             }
         }
