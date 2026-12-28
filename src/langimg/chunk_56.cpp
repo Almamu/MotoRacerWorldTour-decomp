@@ -16,6 +16,8 @@
 #include "langimg/vrm.h"
 #include "langimg/shadow.h"
 #include "langimg/mesh.h"
+#include "langimg/racehud.h"
+extern "C" HudContext gHudContext;
 
 // A shadow's points and quads (its mesh keeps them as ints)
 #define SHADOW_POINTS(c) ((SVECTOR *)(c)->m_mesh.m_points)
@@ -24,12 +26,6 @@
 /* Tables, a character grid, a list's lookups (docs/matching/issue-57-langimg-chunk56.md) */
 
 extern "C" {
-// A list of pointers and its count
-struct List56 {
-    int *m_00;
-    int m_04;
-    int m_08;
-};
 struct Tab56 {
     u8 m_00[0x40];
     int m_40[8];
@@ -49,8 +45,8 @@ extern int *D_800C89F8;
  * 0x800C8B58), one file? */
 RacePanel *gRacePanel = 0;
 int *D_800C89F8 = 0;
-void *D_800C89FC = 0;
-void *D_800C8A00 = 0;
+void *gRaceGap = 0;
+void *gTrickMsg = 0;
 // clang-format off
 int D_800C8A04[23] = {
     0x0000FF, 0x00FF00, 0xFF0000, 0xFFFF00, 0xFF00FF, 0x00FFFF, 0x000080, 0x008000,
@@ -70,8 +66,6 @@ void *memset(void *d, int c, int n);
 void __builtin_delete(void *p);
 void __builtin_vec_delete(void *p);
 
-int func_800827DC(void *o, int x, int b, int c);
-int func_8008280C(List56 *l, int x, int b, int c);
 // A colour stored where it isn't aligned
 struct Packed56 {
     int v;
@@ -107,13 +101,6 @@ struct Item56 {
     u8 m_00;
     u8 m_01; // its kind
 };
-// The row's rider
-struct Row56 {
-    int m_00;
-    RaceEntry *m_04;
-    int m_08;
-};
-extern Row56 D_800CBD30;
 extern u32 D_800D49F0;
 extern int D_800D49A4;
 extern short gProgressGauge[4];
@@ -890,16 +877,17 @@ void ProgressGaugePlace(u8 *o, CModuleMr3 *r) {
     }
 }
 
-/* A table's index from x's size in bits (by the GTE's leading zeros). */
-int func_800827DC(void *o, int x, int b, int c) {
+/* The layouts' index: by the race mode x's bit (its size in bits, by the GTE's leading zeros),
+ * the race's kind b (of 9) and the player c (of 2). */
+int HudLayoutIndex(void *o, int x, int b, int c) {
     int z;
 
     GTE_LZC(z, x);
     return (b + (32 - z) * 9) * 2 + c;
 }
 
-int func_8008280C(List56 *l, int x, int b, int c) {
-    return l->m_00[func_800827DC(l, x, b, c)];
+HudLayout *HudLayoutFind(HudLayoutList *l, int x, int b, int c) {
+    return l->m_00[HudLayoutIndex(l, x, b, c)];
 }
 
 /* The panel's strings emptied. */
@@ -1216,8 +1204,8 @@ void RacePanelUpdateRow(RacePanel *g, int row, CModuleMr3 *r) {
     if (row == -1) {
         return;
     }
-    w = D_800CBD30.m_04;
-    f = D_800CBD30.m_08;
+    w = gHudContext.m_entry;
+    f = gHudContext.m_index;
     k = w->m_lap;
     mode = (w->m_flags << 26) >> 27;
     n = r->m_race->m_laps;

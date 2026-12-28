@@ -13,39 +13,39 @@ globals set or cleared together.
 
 One file, `src/langimg/chunk_57.cpp`, 0x800831BC-0x80085258.
 
-22 functions, all matching (the last, `func_8008388C`, in group D100).
+22 functions, all matching (the last, `TrickMsgPlace`, in group D100).
 
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, small
 globals from `gDashboardBar` on, `-fmove-all-movables` (for
-`func_80084E1C`'s loop constants; the matched functions build the same
+`MapMarkersDraw`'s loop constants; the matched functions build the same
 with it).
 
 ## Notes
 
-- **A table's entry through a pointer.** `func_80083D40` computes the
+- **A table's entry through a pointer.** `TrickMsgShow` computes the
   message's address after storing a flag. With `D_800C73F8[k]` used
   directly (as an array or as a scalar), GCC computed it earlier; with
   the entry in a local (`m = &D_800C73F8[k];`) set after that store, it
   matched.
-- **A gp global's neighbours, again.** `func_800846FC` clears
-  `D_800CBD30` (a gp global) and the four words after it through its
-  address, a pointer local (`int *w = &D_800CBD30;`, chunk_58's
-  technique); `func_800846AC`, which also sets them, is parked on the gp
+- **A gp global's neighbours, again.** `HudContextClear` clears
+  `gHudContext` (a gp global) and the four words after it through its
+  address, a pointer local (`int *w = &gHudContext;`, chunk_58's
+  technique); `HudContextSet`, which also sets them, is parked on the gp
   store's place.
-- **A call's arguments read first.** `func_80084D58` matched with the
+- **A call's arguments read first.** `PauseTextDraw` matched with the
   window's two fields read into locals before the call (the permuter).
-- **A recursive lookup.** `func_800841BC` returns a node's value or, if
-  it has none, its parent's; `func_8008422C` fills a node's missing
+- **A recursive lookup.** `HudLayoutGet` returns a node's value or, if
+  it has none, its parent's; `HudLayoutInherit` fills a node's missing
   values from its parents.
-- **A word stored anywhere.** `func_80083380` writes 4-byte colour codes
+- **A word stored anywhere.** `RaceGapSetTime` writes 4-byte colour codes
   into a string at any offset (`swl`/`swr`); a packed one-`int` struct
   gives that. It's parked on its registers.
 
 ## Group C, continued
 
-- `func_800831BC` went from 15 to 11 off: its rows' addresses written as
+- `RaceGapPlace` went from 15 to 11 off: its rows' addresses written as
   byte offsets (`(u8 *)t + (i << 1) + 4`) give the original's `t + 2i`;
   the width and the texture's width are still in swapped registers.
 
@@ -53,46 +53,46 @@ with it).
 
 | Function | State | Notes |
 |---|---|---|
-| `func_800831BC` | matches | a text placed in its box |
-| `func_80083380` | matches | a time written (the colour code pinned to `$t0`) |
-| `func_8008350C` | matches | a value slid |
-| `func_80083618` | matches (group D28) | a label and its box |
-| `func_8008386C` | matches | a text cleared |
-| `func_8008388C` | matches (group D100) | a message placed (the box through a volatile pointer) |
-| `func_80083A44` | matches | a player's HUD cleared |
-| `func_80083AB8` | matches | how far through the lap |
-| `func_80083B08` | matches | a message's slide stepped |
-| `func_80083D18` | matches | a timer set |
-| `func_80083D40`, `func_80083E14` | match | a message shown |
-| `func_80083E78` | matched | a player's message drawn, its value and five stars |
-| `func_800841BC`, `func_8008422C` | match | a node's values |
-| `func_800842E8` | matches | a screen's labels drawn (group 5, wave 4i) |
-| `func_800846AC` | matches | six globals set (two volatile stores, group 5, wave 4i) |
-| `func_800846FC` | matches | the globals cleared |
+| `RaceGapPlace` | matches | a text placed in its box |
+| `RaceGapSetTime` | matches | a time written (the colour code pinned to `$t0`) |
+| `RaceGapSlide` | matches | a value slid |
+| `RaceGapDraw` | matches (group D28) | a label and its box |
+| `RaceGapClear` | matches | a text cleared |
+| `TrickMsgPlace` | matches (group D100) | a message placed (the box through a volatile pointer) |
+| `TrickMsgClear` | matches | a player's HUD cleared |
+| `TrickMsgTrickProgress` | matches | how far through the lap |
+| `TrickMsgUpdate` | matches | a message's slide stepped |
+| `TrickMsgSetTimer` | matches | a timer set |
+| `TrickMsgShow`, `TrickMsgSetState` | match | a message shown |
+| `TrickMsgDraw` | matched | a player's message drawn, its value and five stars |
+| `HudLayoutGet`, `HudLayoutInherit` | match | a node's values |
+| `HudLayoutDraw` | matches | a screen's labels drawn (group 5, wave 4i) |
+| `HudContextSet` | matches | six globals set (two volatile stores, group 5, wave 4i) |
+| `HudContextClear` | matches | the globals cleared |
 | `ProgressGaugeDraw` | matched | the progress gauge (group D94) |
-| `func_80084B1C` | matches | the dashboard |
-| `func_80084D58` | matches | a text drawn while bit 8 of the clock is set |
-| `func_80084E1C` | matches | the map's edge markers (group D32) |
+| `DashboardShow` | matches | the dashboard |
+| `PauseTextDraw` | matches | a text drawn while bit 8 of the clock is set |
+| `MapMarkersDraw` | matches | the map's edge markers (group D32) |
 
 ## Group C, continued
 
-- `func_80083B08` (a message's slide stepped by its state at 0x7C) matches.
+- `TrickMsgUpdate` (a message's slide stepped by its state at 0x7C) matches.
   Its switch's jump table starts at 0, so `case 0:` is spelled out with
   the default; the zero word after the table (the end of the file's
   `.rodata`, padding for chunk_58's 8-byte-aligned table) is
   `D_800B78B8`, defined after the function.
-- `func_800831BC` (a text placed in its box) and `func_8008388C` (a
+- `RaceGapPlace` (a text placed in its box) and `TrickMsgPlace` (a
   message set to a texture and placed) store the box's words into shorts:
   written directly GCC narrows the loads to `lhu`; through an inline
   taking an `int` (`Put57`) they're the original's `lw`. Both parked on
   registers (15 and 73 off).
-- `func_80084B1C` (the dashboard) is parked: the original builds the
+- `DashboardShow` (the dashboard) is parked: the original builds the
   dashboard's address for each of its five calls, GCC keeps it in a saved
   register (140 off).
 
 ## GPU packets
 
-`func_80083618` (a label: its image, its text, a box behind it and a
+`RaceGapDraw` (a label: its image, its text, a box behind it and a
 draw mode) is written and parked, 91 off. Its packets come out as the
 original's with the draw mode set through a helper on `p + 6` and the
 pointer stepped after it ("GPU packets" in the techniques); what's left is
@@ -102,7 +102,7 @@ original keeps it in a register.
 
 ## Inline helpers and small symbols
 
-- `func_80084B1C` (the dashboard): 142 off to 99. The dashboard object
+- `DashboardShow` (the dashboard): 142 off to 99. The dashboard object
   declared small (`extern int gDashboard;`, passed as `(int *)&gDashboard`)
   makes GCC build its address at each of the five calls as the original
   does, and the frame is the original's 0x28. Moving the calls into inline
@@ -112,7 +112,7 @@ original keeps it in a register.
 
 ## Group C: more functions
 
-- `func_80083618` (a label and its box), 91 off to 80: the box's top and
+- `RaceGapDraw` (a label and its box), 91 off to 80: the box's top and
   bottom computed once (`int top = y; int bot = y + r[3] + 6;`) leave the
   label's x with more uses than its y, so x gets `$s1` and y `$s2` as in
   the original (#298's "Saved register order"). Left: the text call's
@@ -121,7 +121,7 @@ original keeps it in a register.
 
 ## The `$fp` pass
 
-`func_80083E78` draws a player's message: its text, its image with a value
+`TrickMsgDraw` draws a player's message: its text, its image with a value
 beside it (in the font by its size, and a unit from `Mr3Text`), then
 five stars, those past the score dimmed. In the original's shape; the
 stars' test written `if (n >= k)` for the original's branch. Left: the
@@ -132,7 +132,7 @@ saved registers. The original keeps `i * 4` twice (`$fp`, and a copy in
 
 ## Group C: more `$fp` functions
 
-`func_800842E8` draws a screen's labels (`Lbl57`, in `LblList57`'s array,
+`HudLayoutDraw` draws a screen's labels (`Lbl57`, in `LblList57`'s array,
 one bit each in its mask): a label stored at its last place, or placed
 again by its two parents (indices of 6 bits, -1 for the screen) and its
 alignment flags, its frame (by index, or through a pointer table), its
@@ -177,11 +177,11 @@ tests. A second linker symbol, `gRaceFont0_far`, gives the font table its
 
 ## Group 5, wave 4
 
-- `func_800846AC` from 6 off to 4: its `$gp` store written after `w[3]`.
+- `HudContextSet` from 6 off to 4: its `$gp` store written after `w[3]`.
   `-dS` shows why it moves: the scheduler works from the block's end and
   the arguments' loads (`lw 0x10($sp)`, `0x14($sp)`) depend on the stores
   through `w` (they may alias), so those stay before the loads; the store
-  to `D_800CBD30` itself doesn't alias them and is free to go later, and it
+  to `gHudContext` itself doesn't alias them and is free to go later, and it
   goes into the loads' delay. A `volatile` store, an `asm` barrier before
   or after it, `w[0] = a` (CSE turns it back into the `$gp` store), `w`
   through an array alias of the symbol or an integer cast, the last two
@@ -197,9 +197,9 @@ tests. A second linker symbol, `gRaceFont0_far`, gives the font table its
   `-fno-expensive-optimizations`, `-fno-caller-saves`, `-fno-peephole`,
   `-fno-force-mem`, `-fno-thread-jumps`, `-fno-delayed-branch`,
   `-fno-rerun-loop-opt`, `-fno-defer-pop`) found nothing for this chunk:
-  `func_80084B1C` 99 to 80 with `-fno-schedule-insns` is the only large
+  `DashboardShow` 99 to 80 with `-fno-schedule-insns` is the only large
   change, and the original is scheduled.
-- `func_800846AC` (4 off): no flag fixes it. The scheduling dumps
+- `HudContextSet` (4 off): no flag fixes it. The scheduling dumps
   (`--cflags="-dS -dR"`, written to the repo root) show why the small
   global's store drifts: both passes schedule backwards, and in the second
   the stack arguments' loads depend on every store through `w` before them
@@ -207,8 +207,8 @@ tests. A second linker symbol, `gRaceFont0_far`, gives the font table its
   nothing and goes wherever the list puts it. The original's has the loads
   after `w[1]` and `w[2]` only and the `$gp` store before them, so its first
   pass's output had another order. `w` stepped (`*w++`), set twice, a
-  volatile `w`, `(&D_800CBD30)[i]`: 20 off and more.
-- `func_8008388C`: 73 to 61 off with a greedy `tools/sweep.py swap` run
+  volatile `w`, `(&gHudContext)[i]`: 20 off and more.
+- `TrickMsgPlace`: 73 to 61 off with a greedy `tools/sweep.py swap` run
   (`tw` cleared after `th`, three of the stores in another order).
 
 ## Group 5, wave 7
@@ -219,15 +219,15 @@ tests. A second linker symbol, `gRaceFont0_far`, gives the font table its
 
 ## Wave 4g: register priorities from the dumps
 
-- `func_800831BC`: 11 to 10 off (`tw = 0;` just before the `if (tex)`,
+- `RaceGapPlace`: 11 to 10 off (`tw = 0;` just before the `if (tex)`,
   `th = 0;` before it as in the original). The priorities say what's left:
   the rows' `2i` ($a2) first, then the texture's width (5 refs over 18
   insns, 5556) before the width (6 over 42, 2857), where the original has
   the width first. The width needs two more weighted references and the
   texture's width none: a `do { } while (0)` around the max gives each
   two (19 off), around the `Put57`s it changes the blocks.
-- `func_800846AC` (4 off) is the scheduler, not registers: the gp store
-  `D_800CBD30 = a` goes after the `w[]` stores because GCC thinks it can't
+- `HudContextSet` (4 off) is the scheduler, not registers: the gp store
+  `gHudContext = a` goes after the `w[]` stores because GCC thinks it can't
   alias them (in-struct against a scalar). Writing the first store through
   a pointer (`t = w + 1; *t = b;`) folds it to a `$gp` address instead.
 
@@ -236,15 +236,15 @@ tests. A second linker symbol, `gRaceFont0_far`, gives the font table its
 - A sweep of the parked functions of chunk_57 to chunk_74 for globals the
   original loads split (`lui $rX` then a load `%lo(...)($rX)` into another
   register) but our C declares as scalars found one: chunk_57's
-  `D_800CC0A4` in `func_80083E78`. As `extern u8 *D_800CC0A4[]` read as
+  `D_800CC0A4` in `TrickMsgDraw`. As `extern u8 *D_800CC0A4[]` read as
   `[0]` it's still 151 off (the function's shape is what differs). No
   parked function in the range declares as an array a global the original
   loads with one register.
-- `func_800846AC` matches: the gp global's store and the first table
-  store both through volatile lvalues (`*(volatile int *)&D_800CBD30 = a;
+- `HudContextSet` matches: the gp global's store and the first table
+  store both through volatile lvalues (`*(volatile int *)&gHudContext = a;
   ((volatile int *)w)[1] = b;`), which keeps the scheduler from moving the
   first after the others. Only one of them volatile is 6 off.
-- `func_800842E8` matches (31 off before), from five changes, each found
+- `HudLayoutDraw` matches (31 off before), from five changes, each found
   by a small sweep over the last one:
   - the colour table declared small (`extern int D_800C8A04;`, read
     through `&D_800C8A04`). The original builds its address with one `la`
@@ -271,7 +271,7 @@ tests. A second linker symbol, `gRaceFont0_far`, gives the font table its
 
 ## Group 5, wave 7
 
-- `func_80083380` (a time written) from 72 off by position (12 aligned) to
+- `RaceGapSetTime` (a time written) from 72 off by position (12 aligned) to
   3, registers only: the time copied into a local before its sign test
   (`a = v;`, after the `m_00` store) takes `$a0`, the call's argument, as
   the original's; and the minutes read into a local (`mins = m;`) before
@@ -287,17 +287,17 @@ tests. A second linker symbol, `gRaceFont0_far`, gives the font table its
 A greedy `tools/sweep.py` pass (ranked by the aligned count since #534;
 each kept swap checked to keep the meaning):
 
-- `func_80083618` from 80 off (57 aligned) to 63 (50): five statements in
+- `RaceGapDraw` from 80 off (57 aligned) to 63 (50): five statements in
   `do { } while (0)` (the box's `left`, two corners, the draw mode, `ot`)
   and `p = (u32 *)gPacketNext;` above the `ADD_PRIM57` that only reads it.
-- `func_80084B1C` from 99 off (34 aligned) to 67 (28): the scale's call
+- `DashboardShow` from 99 off (34 aligned) to 67 (28): the scale's call
   and the warning's flag in `do { } while (0)`, and two pairs of stores to
   different globals swapped.
-- Nothing for `func_8008350C`, `func_8008388C` (no change in either count).
+- Nothing for `RaceGapSlide`, `TrickMsgPlace` (no change in either count).
 
 ## Group 5n
 
-- `func_80083380` (3 off): local alloc's dump (`-dl`) has the colour code
+- `RaceGapSetTime` (3 off): local alloc's dump (`-dl`) has the colour code
   as a local pseudo of its block (`(set (reg 106) (const_int -255))`, then
   the unaligned store `movsi_usw`), and nothing else live there; it gets
   `$v0`, the first free register. The original's `$t0` would need `$v0`
@@ -305,14 +305,14 @@ each kept swap checked to keep the meaning):
   the store through an inline taking the colour, a local `k = -0xFF`,
   `*(p += 4) = c`, a second pointer, or `0xFFFFFF` through the colour's
   `(col << 8) | 1`. A 10-minute permuter run found nothing.
-- `func_800831BC` (10 off): `if (tw > width)`, `tw = 0` before `th = 0`
+- `RaceGapPlace` (10 off): `if (tw > width)`, `tw = 0` before `th = 0`
   or after `fh`, `width += 0` after the max: 10 to 11. `do { } while
   (0)` around the width's two uses in the placement (to raise its
   weight): 16 to 20.
 
 ## Group 5o, wave 4
 
-- `func_80084B1C` matches, from 28 off aligned. Three changes: the racer,
+- `DashboardShow` matches, from 28 off aligned. Three changes: the racer,
   its race flag and its physics (`r`, `a`, `b`) read before the position's
   call `DashboardSetPosition`, not after (the original loads them into the slots
   before that `jal`, so x and y die there and `a` and `b` reuse their
@@ -324,7 +324,7 @@ each kept swap checked to keep the meaning):
   is that branchless if; every expression form (`!(a < b)`, `== 0`, `^ 1`,
   `?:`) combines into `slti` + `xori`. Both `do { } while (0)`s of the
   earlier sweeps were no longer needed.
-- `func_8008350C` matches, from 42 off aligned. The frame's time read
+- `RaceGapSlide` matches, from 42 off aligned. The frame's time read
   into an `int` before it's subtracted from the short countdown (`int d =
   gTimerFrameMs; t->m_58[i] -= d;`; subtracted straight, GCC narrows the
   global's load to `lhu` where the original has `lw`), and the first
@@ -333,14 +333,14 @@ each kept swap checked to keep the meaning):
   `$a1`). With the fraction in a fresh local the two slides' tails came
   out the same and were cross-jumped into one (13 aligned); the second
   slide keeps its fraction in a local (`int q`), as `n` it is 16 off.
-- `func_8008388C` (61 off, 50 aligned): the stores in the original's
+- `TrickMsgPlace` (61 off, 50 aligned): the stores in the original's
   order (`m_08`, `m_04`, `m_10`, ... in the first arm; `m_08`, `m_04`,
   `m_18`, `m_1C` in the second): 61 aligned, the swaps the earlier sweep
   kept are better. The original adds the row's offset to `h` (`addu $a0,
   $t2, $a2`, `h` first) where ours adds `h` to the offset; one pointer
   `short *p = (short *)h + i` for all the stores computes it once (92
   aligned), where the original recomputes it in each arm.
-- `func_80083618` from 50 off aligned to 25. The measured width is an
+- `RaceGapDraw` from 50 off aligned to 25. The measured width is an
   `int`, not a `short`: the original adds and compares it unextended and
   sign-extends it only where it's packed (`XY57(left + (short)w, ...)`;
   44). Then two swaps from `tools/sweep.py` (the first packet's `p` read
@@ -357,7 +357,7 @@ each kept swap checked to keep the meaning):
 
 ## Group 5p, wave 4
 
-- `func_80083618` from 25 off aligned to 23: the box's bottom (`y + r[3]
+- `RaceGapDraw` from 25 off aligned to 23: the box's bottom (`y + r[3]
   + 6`) computed before the packet's pointer is read and its first two
   words stored. `r` is a stack array whose address went to the text call,
   so a store through `p` may change it, and its load can't move above the
@@ -371,13 +371,13 @@ each kept swap checked to keep the meaning):
   in `$a1`/`$v0`/`$a0` where the original has `$v0`/`$v1`/`$a1`); the
   width's compare written five other ways; `v` declared before `w`; the
   text call's arguments through locals (no change at all).
-- `func_8008388C` (50 aligned), looked at: the original's `w` (the box,
+- `TrickMsgPlace` (50 aligned), looked at: the original's `w` (the box,
   `$a3` on entry) is copied to `$t0`, the register of `i * 4`, after that
   product's last use, so its pseudo starts there, not at the entry; ours
   is live from the entry and takes `$t1`, which moves `fh`, `tw`, `th`
   and `d` up one register. A local copy (`Box57 *w = w0;` set later) is
   propagated away by CSE (no change).
-- `func_80083E78` (48 aligned), looked at: the original computes `i * 4`
+- `TrickMsgDraw` (48 aligned), looked at: the original computes `i * 4`
   once into `$fp` and copies it to `$s3` in the first test's delay slot,
   the copy used only for the second read of `h->m_7C[i]` (then `$s3`
   becomes `f`). Ours spills `i * 4` instead. No flag gives the copy
@@ -385,7 +385,7 @@ each kept swap checked to keep the meaning):
 
 ## Group 5u
 
-- `func_80083618` (23 aligned): the draw mode's packet is built off a copy
+- `RaceGapDraw` (23 aligned): the draw mode's packet is built off a copy
   of the reloaded packet pointer, stepped in place (`addu $v0, $t2`, `sw
   0x18($v0)`, `addiu $v0, 0x18`, `sw 4($v0)`); ours steps a second
   register. Twenty forms of the end (the step before or between the two
@@ -393,7 +393,7 @@ each kept swap checked to keep the meaning):
   before or after) give 22 at best (the wave 8 form in its `do { } while
   (0)`, with `ot` read where it's used and the link through `p`): not
   committed.
-- `func_800831BC` (10 off): the call's result in a variable of its own,
+- `RaceGapPlace` (10 off): the call's result in a variable of its own,
   copied into `width` just before `if (tex)` (where the original copies
   it, `addu $a3, $v0` in the branch's delay slot): the copy stays, but in
   a third register (`$t1`, then `$t0`), 13 aligned.
@@ -427,7 +427,7 @@ each kept swap checked to keep the meaning):
 
 ## Group 5v, second batch
 
-- `func_80084E1C`: `--fields` showed the original with twice the links
+- `MapMarkersDraw`: `--fields` showed the original with twice the links
   (`lwl`/`swl 0x2` 4 and 8 against 2 and 4) and two `sw 0x14`: it links
   each marker's two packets in each arm of the triangle's `if` (the tails
   aren't cross-jumped), and stores the draw mode's tag before stepping the
@@ -438,23 +438,23 @@ each kept swap checked to keep the meaning):
   `D_800CBD68`, `+8` and `+0xC` (`D_800CBD70`, `D_800CBD74`); indexing
   `D_800CBD68[k]` instead of `m++` gives symbol-based pointers but more of
   them (204 aligned).
-- `func_80083E78` from 48 aligned to 30, a greedy `tools/sweep.py` pass:
+- `TrickMsgDraw` from 48 aligned to 30, a greedy `tools/sweep.py` pass:
   the image's height added in its own statement (`y = y + 3; y +=
   *gRaceFont1;`), the stars' row read after their count, and their
   `gSpriteLevel = 0x80;` in a `do { } while (0)`.
-- `func_8008388C` from 50 aligned to 37 (greedy: `th = 0;` after `tw`,
+- `TrickMsgPlace` from 50 aligned to 37 (greedy: `th = 0;` after `tw`,
   two `Put57`s in `do { } while (0)`, and the bottom's store after the
-  left's in both placements). `func_80083618`: nothing better (23).
+  left's in both placements). `RaceGapDraw`: nothing better (23).
 
 ## Group 5v, third batch (greedy `tools/sweep.py` passes, each swap read)
 
 - `ProgressGaugeDraw` 94 to 78 aligned: the mark's colour word and first
   corner stored after their neighbours, the second arm's colour word in a
-  `do { } while (0)`. `func_800831BC`: nothing better (10).
+  `do { } while (0)`. `RaceGapPlace`: nothing better (10).
 
 ## Group 5w
 
-- `func_80083E78` matches. `tools/regprio.py` showed the copy of `i * 4`
+- `TrickMsgDraw` matches. `tools/regprio.py` showed the copy of `i * 4`
   (the original's `$s3`) spilled, and `f` (`int f = 1;` at the top of the
   image's block) live across it; `f = 1;` moved into the branch that uses
   it (before `IntToStr`) let the copy have a register (30 aligned,
@@ -465,8 +465,8 @@ each kept swap checked to keep the meaning):
   with the stars' count read after the image (`x`, `y`, `img`, `n`): 1;
   the font as `*(int *)((char *)&gRaceFont0 + (f << 2))`, `f << 2`
   before the table's address: 0.
-- `func_8008388C` 37 to 32 aligned: the rows as byte offsets
-  (`(u8 *)h + (i << 1) + 0x08`, as `func_800831BC`'s) give `h + 2i` in
+- `TrickMsgPlace` 37 to 32 aligned: the rows as byte offsets
+  (`(u8 *)h + (i << 1) + 0x08`, as `RaceGapPlace`'s) give `h + 2i` in
   the original's operand order. The original stores in field order
   (`m_08`, `m_04`, `m_10`, `m_18`, `m_1C` when `c`; `m_08`, `m_04`,
   `m_18`, `m_1C` when not); written so, the stores come out in order but
@@ -507,7 +507,7 @@ each kept swap checked to keep the meaning):
   `m_38`). With `m_14` through it too (`s[1]`): 255 built, 166 aligned.
   A racer pointer decremented in the `for` (`r--`): 137, and with `m_14`
   through it 156. Not committed.
-- `func_8008388C` 32 to 23 aligned (111 built, one more than the
+- `TrickMsgPlace` 32 to 23 aligned (111 built, one more than the
   original). The original loads `gRaceFont1` (`d`, `$t6`) and copies `w`
   before the first store; ours did both after it, so `d`'s life was
   shorter than the colour flag `c`'s (both global; `tools/regprio.py`:
@@ -521,7 +521,7 @@ each kept swap checked to keep the meaning):
   order and the row pointer's copies. The field-order arms on this base
   are worse (49 to 51), and the greedy pass's two `do { } while (0)`s
   are still needed.
-- `func_80083380` (3 off): the original's `-0xFF` is in `$t0` with
+- `RaceGapSetTime` (3 off): the original's `-0xFF` is in `$t0` with
   `col << 8` computed again after the block (the `sll` in the branch's
   delay slot is reorg's copy from the target in both). `col <<= 8;`
   before the test (or `int cw = col << 8;`) moves the shift into `$s1`
@@ -529,7 +529,7 @@ each kept swap checked to keep the meaning):
 
 ## Group 5y
 
-- `func_800831BC` matches. The text's width from `FontTextWidth` in a
+- `RaceGapPlace` matches. The text's width from `FontTextWidth` in a
   variable of its own (`sw`), used by the centring (`(tw - sw) >> 1`) and
   copied into `width` only after `m = w->m_4C;`, just before the max
   (`width = sw; if (width < tw) width = tw;`): 10 to 1 aligned, the width
@@ -537,7 +537,7 @@ each kept swap checked to keep the meaning):
   `$t0`). The copy just before `if (tex)` (wave 8) was 13. The last one,
   the two clears' order: `tw = 0; th = 0;` before `fh`'s read (as the
   original clears `$t0` then `$t1`).
-- `func_8008388C` (23 aligned, 111 built): the extra instruction is a
+- `TrickMsgPlace` (23 aligned, 111 built): the extra instruction is a
   load-delay `nop` in the `c` arm (`lw 0xC($t0)` then `nop` then the
   `+ 1`), where the original fills the slot with the row pointer's copy
   (`addu $a1, $a0`). All 120 orders of the `c` arm's last four stores,
@@ -547,12 +547,12 @@ each kept swap checked to keep the meaning):
   the row as one `short *r` 31 to 36. `swap`/`dowhile` sweeps: nothing.
 - The aliasing sweep (each scalar global a parked function reads, read as
   an array element `G_a[0]`, one at a time and all together): no change
-  in `func_8008388C` (already done) or `func_80084E1C`; `func_80083618`'s
+  in `TrickMsgPlace` (already done) or `MapMarkersDraw`; `RaceGapDraw`'s
   `gPacketNext` 23 to 25.
 
 ## Group 5z
 
-- `func_8008388C` from 64 off by position (111 built) to 33 (110, the
+- `TrickMsgPlace` from 64 off by position (111 built) to 33 (110, the
   original's length), still 23 aligned: in the c arm the 0x18 and 0x1C
   stores go through an inline `Set57(short *p, int a, int b)` given the
   row (one pointer for both, the second store's a copy of it as the
@@ -568,13 +568,13 @@ each kept swap checked to keep the meaning):
   a `Pair57` for 0x04 and 0x1C or the plain stores in all 24 orders no
   better than the do-block (23).
 - #701's pattern (a call's result in a variable of its own): no change
-  in `func_80083380` (the result of `TimeSplit` or each
+  in `RaceGapSetTime` (the result of `TimeSplit` or each
   `IntToStrPad` in its own variable; the second's 3 to 31 off) or
-  `func_80084E1C` (`func_80085284`'s result copied into `list`).
+  `MapMarkersDraw` (`func_80085284`'s result copied into `list`).
 
 ## Group 5aa
 
-- `func_8008388C` (23 aligned): #707's nested inlines tried, all worse.
+- `TrickMsgPlace` (23 aligned): #707's nested inlines tried, all worse.
   An outer inline storing 0x04 (and 0x10) and then calling `Set57` with
   the same row (31 aligned, 107 built); `T3(row, a, b, c)` storing 0x04
   and 0x18 directly and 0x1C through a one-store inline, or calling a
@@ -585,38 +585,38 @@ each kept swap checked to keep the meaning):
   previous store (an inline's arguments are all computed before its
   body), so the stores look like separate statements in the order 0x08,
   0x04, 0x10, 0x18, 0x1C; written so, the registers move everywhere (42).
-- `func_80083380` (3): the `-0xFF` in a local of its own, as `~0xFE`, or
+- `RaceGapSetTime` (3): the `-0xFF` in a local of its own, as `~0xFE`, or
   as a `UInt57` copied whole: no change (the copy is 27 aligned).
 
 ## Group 5ab: workarounds in matched functions
 
-- `func_800846AC`: the two volatile stores are gone. `D_800CBD30` is
-  declared `extern int D_800CBD30[1];` (the six words, declared with one
-  so they stay small and `$gp`-relative) and stored as `D_800CBD30[0] =
-  a;`, `w = D_800CBD30`: an array element may alias the stores through
+- `HudContextSet`: the two volatile stores are gone. `gHudContext` is
+  declared `extern int gHudContext[1];` (the six words, declared with one
+  so they stay small and `$gp`-relative) and stored as `gHudContext[0] =
+  a;`, `w = gHudContext`: an array element may alias the stores through
   `w`, so the scheduler keeps it first (a scalar at a fixed address it
-  took for one they can't reach). `func_800846FC` and the gauge still
+  took for one they can't reach). `HudContextClear` and the gauge still
   match with the array.
-- `func_80083E78`: the stars' `do { gSpriteLevel = 0x80; } while (0);` is
+- `TrickMsgDraw`: the stars' `do { gSpriteLevel = 0x80; } while (0);` is
   gone: the store is in both arms with the other colour field
   (`gSpriteMode = 0; gSpriteLevel = 0x80;` / `= 4; ... = 0x80;`), the pair
   the file sets together elsewhere. Its two references weigh the constant
   as the `do` did. Bare after the `if`: 16 off; before it, or with
   `n >= k ? 0 : 4`: 19.
-- Left: `gRaceFont0_far` (`func_800842E8`'s `%hi`/`%lo` font table, a
+- Left: `gRaceFont0_far` (`HudLayoutDraw`'s `%hi`/`%lo` font table, a
   second linker name). The chunk's other functions read the same table
   small through `$gp`, and one translation unit can't declare it both
   ways. That looks like the original's file boundary, not a codegen trick.
 
 ## Group 5ac: the permuter at -j1
 
-- `func_80083380` (3 off; base score 15): 35 minutes, 28,000 iterations,
+- `RaceGapSetTime` (3 off; base score 15): 35 minutes, 28,000 iterations,
   nothing below the base.
-- `func_8008388C` (23 aligned; base 1990): 35 minutes, 20,000
+- `TrickMsgPlace` (23 aligned; base 1990): 35 minutes, 20,000
   iterations; its best (1790) reads `w->m_28` once into a local for the
   c arm's two stores, but that is 38 aligned by try_func's count wherever
   the read goes (before `fh`, in the arm, at the top), so not kept.
-- `func_80083618` from 23 aligned to 22 (39 to 30 by position): the
+- `RaceGapDraw` from 23 aligned to 22 (39 to 30 by position): the
   permuter's best (935 to 775) used the packet pointer from before the
   first `ADD_PRIM57` instead of reading `gPacketNext` again after it (the
   asm doesn't change the global); written plainly, the second `p =
@@ -625,17 +625,17 @@ each kept swap checked to keep the meaning):
 
 ## Group 5ad: the permuter at -j1
 
-- `func_80083618` from 22 aligned (30 by position) to 16 (23): a
+- `RaceGapDraw` from 22 aligned (30 by position) to 16 (23): a
   35-minute run from the Group 5ac base (26,000 iterations, base score 835 to 745)
   took the font's slot by address into a local first (`int *f =
   &(&gRaceFont0)[l->m_00[i]];`, then `*f` as the text call's first
   argument), which puts the call's arguments in the original's order.
   Reading the font itself into a local instead is no change (22).
-- `func_80083618` (16 aligned): a second 35-minute run from that base
+- `RaceGapDraw` (16 aligned): a second 35-minute run from that base
   (26,000 iterations, base score 745) found nothing below it; its only
   ties were noise (`r[2] = 2;` before the width's sum, a copy of the
   packet pointer).
-- `func_80083380` (3 off, `-0xFF` in `$v0` where the original has `$t0`):
+- `RaceGapSetTime` (3 off, `-0xFF` in `$v0` where the original has `$t0`):
   the constant in a variable (set at the top, at the block's start or
   just before the store) or written `(-1 << 8) | 1` is the same 3: GCC
   propagates it into the store. A variable `-1` shifted at the store is
@@ -643,13 +643,13 @@ each kept swap checked to keep the meaning):
 
 ## Group 5ae
 
-- `func_80083618` (16 aligned), one more idea round by hand: the width's
+- `RaceGapDraw` (16 aligned), one more idea round by hand: the width's
   maximum with its sum in a local (before or after the copy), split
   (`n = m * 2; n += v;`), stored after the copy, or read as `w` first
   (with or without the dead store): 16 to 36; the box's bottom split,
   read first, or its height in a local before or after `left`: 16 to 38.
   No new base, so no permuter run.
-- `func_8008388C` (23 aligned): the products-in-stores and split ideas
+- `TrickMsgPlace` (23 aligned): the products-in-stores and split ideas
   (`fh * 5` in a local in either arm, the 0x18 store's value split, `y`
   split), the else arm in field order (plain, or 0x18 and 0x1C through
   `Set57`: 22 aligned but one instruction short), and nested inlines for
@@ -664,7 +664,7 @@ each kept swap checked to keep the meaning):
 
 ## Group 5af: siblings
 
-- `func_8008388C` (23 aligned): the sibling is `func_800831BC` (already
+- `TrickMsgPlace` (23 aligned): the sibling is `RaceGapPlace` (already
   ported). The original's else arm stores 0x08 through the row, 0x04
   through a copy of it, 0x1C through a copy of that copy and 0x18
   through a second copy, which looks like nested inline helpers; an
@@ -677,38 +677,38 @@ each kept swap checked to keep the meaning):
   reading any of the fields through `f->m_2E8[i]` instead of `r` (all 63
   mixes) is unchanged or worse (CSE merges them), and a pointer loop
   (`r--` in chunk_33's style) is 137 to 156.
-- `func_80084E1C` (164 aligned): the original's markers loop uses three
+- `MapMarkersDraw` (164 aligned): the original's markers loop uses three
   bases (`D_800CBD68`, `+8`, `+0xC`, with `m_04` at -8 off the last), the
   shape of `D_800CBD68[k].field` indexing; written that way (fields
   through `D_800CBD68[k]` or `m = &D_800CBD68[k]`) GCC makes four bases
   and spills more: 204 to 216.
-- `func_80083618` (16 aligned): no new sibling; its image call, font
+- `RaceGapDraw` (16 aligned): no new sibling; its image call, font
   setup and packets are already in the shapes chunk_51 and the other
   chunk_57 text functions use.
 
 ## Group 5ag (long permuter runs)
 
-90 minutes each at `-j4` (the last half of `func_8008388C`'s at `-j3`):
+90 minutes each at `-j4` (the last half of `TrickMsgPlace`'s at `-j3`):
 45 with the default weights, 45 with the junk passes off and
 reordering raised (`--keep-prob 0.4`).
 
-- `func_80083380` (3 aligned): 62.6k + 95.9k iterations, ties only: the
+- `RaceGapSetTime` (3 aligned): 62.6k + 95.9k iterations, ties only: the
   colour code -0xFF through the dead time copy (`a = -0xFF;
   ((UInt57 *)p)->v = a;`) moves it to `$a0` (the original's `$t0`);
   through `mins` it's 3 too, `v` 5, `sec` or `cs` 65.
-- `func_80083618` (16 aligned): 83.0k + 66.0k iterations. Better scores
+- `RaceGapDraw` (16 aligned): 83.0k + 66.0k iterations. Better scores
   (645 to 705, base 745) from the image table read into a local, the
   packet pointer read into a local before the box's bottom or before the
   first `ADD_PRIM57`, `ot = D_800CBDC0; ot++;`: each written plainly is
   still 16; the best also drops the two stores to `D_800C8C70`, which
   isn't the same function.
-- `func_8008388C` (23 aligned): 33.1k + 62.9k iterations. Best 1790
+- `TrickMsgPlace` (23 aligned): 33.1k + 62.9k iterations. Best 1790
   (base 1990): `w->m_28` read into a local before the font's height; as
   C, before or after that line, it's 38.
 
 ## Group D7: reading the dumps
 
-- `func_80083380` (3 aligned): `tools/localalloc_trace.py` shows the
+- `RaceGapSetTime` (3 aligned): `tools/localalloc_trace.py` shows the
   `-0xFF` as the only quantity of its block (`q=0 reg=106 life=[2,4)
   tried=[0,7) -> $v0`), the `' '` after it (tried [9,21)) not
   overlapping. Local alloc can only give it `$t0` with `$v0` to `$a3`
@@ -724,7 +724,7 @@ reordering raised (`--keep-prob 0.4`).
 
 ## Group D9
 
-`func_80084E1C` (164 aligned, unchanged). #920's lead, `x` as a `u16`
+`MapMarkersDraw` (164 aligned, unchanged). #920's lead, `x` as a `u16`
 (154, 153 with one `ADD_PRIM57` as a block), gives the same results,
 since `x` only reaches the packets through `XY57`'s `& 0xFFFF`. It isn't
 the original's shape, though. The original sign-extends the bitfield
@@ -733,7 +733,7 @@ and again for `x`). A `u16` masks once, when it's read. `short x`: 164.
 
 ## Group D7b (tries, nothing kept)
 
-- `func_80083380` (3 aligned). Its `$t0` is the first call-clobbered
+- `RaceGapSetTime` (3 aligned). Its `$t0` is the first call-clobbered
   register no other value of the function uses, as chunk_56's
   `RacePanelSetLapTime`'s `$a3` is (group D7b there): both constants
   are global pseudos conflicting with every lower register. Not a reload
@@ -754,17 +754,17 @@ and again for `x`). A `u16` masks once, when it's read. `short x`: 164.
 
 A script applied each transformation that matched or moved a parked function since group X1 one at a time to every parked function, measured with `tools/try_func.py --aligned`, then greedily combined the ones that helped. The transformations were: a `void` alias for a callee whose value is dropped, header callees included (#940); a table read through a `const` array alias (#940); a small asm-label alias, or an unsized one that splits the address (#923, #904); per-block declarations (#936); pointer-stepped loops (#926); no local for a member pointer (#931); a constant set first and then or'd in (#946); an `&` argument passed through a block-local pointer (#944); the statement before an `if` moved into it (#934); and a pointer parameter declared `T *const` (#947). Moving a statement into an `if` only counted where the value isn't used when the `if` isn't taken. Results here:
 
-`func_80084E1C`: 164 to 163 aligned, with `list = 0;` as the first statement inside `if (show)`. Moving `x2 = x - 6;` into `if (bit & 2)` gave 162, but it's wrong. As an if/else or a ternary it gives 163.
+`MapMarkersDraw`: 164 to 163 aligned, with `list = 0;` as the first statement inside `if (show)`. Moving `x2 = x - 6;` into `if (bit & 2)` gave 162, but it's wrong. As an if/else or a ternary it gives 163.
 
 ## Group D15 (tries, nothing kept)
 
-- `func_80083380` (3 aligned): `*const` on `t`, nested `do`s (2 and 3
+- `RaceGapSetTime` (3 aligned): `*const` on `t`, nested `do`s (2 and 3
   deep) around each statement: none better. The `-0xFF` stays a local
   quantity in `$v0`.
 
 ## Group D18
 
-- `func_80083380` matches, from 3 aligned, with a workaround: the
+- `RaceGapSetTime` matches, from 3 aligned, with a workaround: the
   `-0xFF` colour code in a register variable at its store, `register int
   w asm("$8") = -0xFF;`. Group D7's trace shows why plain C can't: the
   constant is the only quantity of its block, so local alloc gives it
@@ -784,8 +784,8 @@ function */` means"). GTE moves and `MULSHIFT`'s `sub` (`ori $x, $zero,
   frame is GCC's: `$ra` in the top slot, then `$fp` and `$s7` down to
   `$s0`, stored in that order except for the registers the scheduler moves
   up to before their first write. (`$s0`, `$s4`, `$s1`, `$s2` first, each
-  loaded from a `%gp_rel` short right after its store). `func_80083618`,
-  `func_8008388C` and `func_80084E1C` (not marked) have nothing.
+  loaded from a `%gp_rel` short right after its store). `RaceGapDraw`,
+  `TrickMsgPlace` and `MapMarkersDraw` (not marked) have nothing.
 
 None of the chunk's asm functions has a branch-likely, `$at` outside
 the assembler's `sw sym` and `div` macros, `$k0`/`$k1`, a `jr` other than
@@ -796,7 +796,7 @@ parked functions are compiled code and stay parked; none was added to
 
 ## Group D22
 
-`func_80084E1C`: 163 to 93 aligned (126 by position from 257), its
+`MapMarkersDraw`: 163 to 93 aligned (126 by position from 257), its
 opcodes and frame now the original's. In order:
 
 - `D_800CBD68` and `D_800C8A60` through small `__asm__` aliases
@@ -829,7 +829,7 @@ on `n` and `list` made it worse (128, 134).
 
 ## Group D22b
 
-`func_80084E1C`: 93 to 92 aligned. `b = f->m_2E8;` is now set before the
+`MapMarkersDraw`: 93 to 92 aligned. `b = f->m_2E8;` is now set before the
 count loop's `e`, so the two `addiu`s come out in the original's order
 (`$a3` first).
 
@@ -883,7 +883,7 @@ A script removed each `do { } while (0)`, register pin and `OPAQUE`/`DELAY_SLOT_
 
 ## Group D28
 
-`func_80083618` matches (16 aligned before). Its tail is chunk_44's
+`RaceGapDraw` matches (16 aligned before). Its tail is chunk_44's
 `HudFeedDraw`'s (the draw mode packet after a POLY_F4), and the shape
 that matched that one matched this: both links as `ADD_PRIM57_E` (the
 statement expression, moved up the file so both functions can use it),
@@ -896,7 +896,7 @@ chunk now includes `match.h`). The dead `v = 0;` at the end is still
 needed (2 aligned without it, the load then in `w`'s register). The
 earlier tail's `do`s around the draw mode and `ot` went.
 
-`func_8008388C` 23 to 12 aligned, from the row's copies: they are
+`TrickMsgPlace` 23 to 12 aligned, from the row's copies: they are
 loop.c's reduced givs, so the stores are grouped in `do { } while (0)`s
 (matching_techniques.md, "Stores through copies of one pointer"). A
 script tried each nesting of up to four loops in the else arm (best
@@ -912,7 +912,7 @@ all worse (17 to 60).
 
 ## Group D28b
 
-`func_8008388C` (12 aligned), not changed. The `do { } while (0)`s are
+`TrickMsgPlace` (12 aligned), not changed. The `do { } while (0)`s are
 not loop.c's (`-dL`: every one is "phony"); what they do is in
 matching_techniques.md, "Stores through copies of one pointer" (now
 corrected): the inline parameters are set twice so CSE keeps each
@@ -936,7 +936,7 @@ original has `$a3` for the parameter and `$v0` for the shift. Tried:
 
 ## Group D28c
 
-`func_8008388C` (12 aligned), not changed.
+`TrickMsgPlace` (12 aligned), not changed.
 - Every nesting of up to four `do { } while (0)`s over the c arm's five
   stores (2375 forms, the else arm as it is): none better than 12
   (five forms tie with the current one).
@@ -958,7 +958,7 @@ original has `$a3` for the parameter and `$v0` for the shift. Tried:
 
 ## Group D30 (not changed)
 
-`func_8008388C` (12 aligned). Group D28c's call-crossing rule can't
+`TrickMsgPlace` (12 aligned). Group D28c's call-crossing rule can't
 apply: the function makes no call, so no set has an anti-dependence on
 a call to lose. The c arm still needs the 0x10 sum's luid below the
 0x04 sum's with its store after the 0x04 store, which is what group
@@ -966,7 +966,7 @@ D28b's twice-set pointer forms do; they move the registers (42-55).
 
 ## Group D32
 
-`func_80084E1C` matches (92 aligned before). Each step, in the order
+`MapMarkersDraw` matches (92 aligned before). Each step, in the order
 taken (aligned counts by `tools/try_func.py --aligned`):
 
 - The first packet's tag stored before its colour in arm 1 (`q[0] =
@@ -1029,7 +1029,7 @@ taken (aligned counts by `tools/try_func.py --aligned`):
 
 ## Group D38 (tries, nothing kept)
 
-`func_8008388C` (12 aligned, unchanged). Group D28c says the c arm needs
+`TrickMsgPlace` (12 aligned, unchanged). Group D28c says the c arm needs
 the 0x10 store's row (the original's `addu $a3, $a0, $zero`, in the
 first load's delay slot) set before the 0x04 one in sched1's output, so
 the 0x10 pointer was tried as its own variable `q`, set from the row
@@ -1070,7 +1070,7 @@ the five reduced pointers (Group D26), not something to write.
 
 ## Group D48 (tries, nothing kept)
 
-`func_8008388C` (12 aligned, unchanged). `-fno-gcse`,
+`TrickMsgPlace` (12 aligned, unchanged). `-fno-gcse`,
 `-fno-cse-follow-jumps` and `-fno-strength-reduce` change nothing (12),
 so the copies are not GCSE's copy propagation (#1082's pin case does not
 apply: there is no pseudo-to-pseudo copy for cprop to remove; the copies
@@ -1094,7 +1094,7 @@ packets' stores, which may alias them).
 
 ## Group D54
 
-`func_8008388C` 12 to 11 aligned (25 to 16 off, 110 built). Group
+`TrickMsgPlace` 12 to 11 aligned (25 to 16 off, 110 built). Group
 D51's set-twice search (`tools/try_func.py --aligned`, a script) on the
 c arm's half width: `hw = tw >> 1` (set once) or `hw = tw; hw >>= 1;`
 (set twice), each statement before each of the arm's lines (one
@@ -1121,7 +1121,7 @@ into `r`'s addresses.
 
 ## Group D66 (tries, nothing kept)
 
-`func_8008388C` (11 aligned, unchanged). What the c arm's 0x10 store
+`TrickMsgPlace` (11 aligned, unchanged). What the c arm's 0x10 store
 lacks: the original copies the row (`addu $a3, $a0, $zero`) before the
 0x08 store and stores 0x10 through that copy, with the shift (`sra $v0,
 $t4, 1`) after the 0x28 load; ours has `hw`'s shift in that place and
@@ -1143,7 +1143,7 @@ where the original shifts).
 
 ## Group D68 (tries, nothing kept)
 
-`func_8008388C` (11 aligned, unchanged). Read from the `-dS -dR
+`TrickMsgPlace` (11 aligned, unchanged). Read from the `-dS -dR
 -fsched-verbose=5` dumps: the c arm is one basic block (the `do`s'
 notes sit inside it). In sched1's output `hw`'s shift (insn 157, raised
 to `7f000001`, set once) is placed last before the second `do`, right
@@ -1285,7 +1285,7 @@ Still parked, 255 instructions, 49 off by position (50).
 Left: `side`'s read placement, each arm's stores (packet pointer loaded
 first), the second arm's `a` and `x`.
 
-## Group D76: `func_8008388C` (11 aligned, unchanged)
+## Group D76: `TrickMsgPlace` (11 aligned, unchanged)
 
 The c arm's 0x10 store through an inline that takes the row's pointer
 and computes the value inside its own `do { } while (0)`
@@ -1326,7 +1326,7 @@ second arm's `x` (`$a2` for `$t1`) and the order of its last stores.
 
 ## Group D82 (tries, nothing kept)
 
-`func_8008388C` (11 aligned, unchanged). #1158's `OPAQUE` on the c arm's
+`TrickMsgPlace` (11 aligned, unchanged). #1158's `OPAQUE` on the c arm's
 half width, to keep its shift out of the first `do` (D68: sched1 puts the
 set-once shift last before the second `do`):
 - `hw = tw; OPAQUE(hw);` in the first `do` and `w->m_28 - (hw >> 1)` in
@@ -1375,7 +1375,7 @@ Still parked, 255 instructions (15 off by position, 2 runs out of place).
 
 ## Group D83 (tries, nothing kept)
 
-`func_8008388C` (11 aligned, unchanged). D82's lead: the second `do`'s
+`TrickMsgPlace` (11 aligned, unchanged). D82's lead: the second `do`'s
 loop note makes the c arm's 0x28 load a sched barrier, so the 0x10
 store's sum can't come before it. Tried: the 0x10 store through a
 pointer set in the first `do`, between the 0x08 and 0x04 stores (`q =
@@ -1532,7 +1532,7 @@ swapped).
 
 ## Group D96 (tries, nothing kept)
 
-`func_8008388C` (11 aligned, unchanged). Measured on D83's c-arm form
+`TrickMsgPlace` (11 aligned, unchanged). Measured on D83's c-arm form
 (the 0x10 store through `q`, set in the first `do`, then
 `DELAY_SLOT_BARRIER()` and the 0x10, 0x18 and 0x1C stores with no
 `do`: 20 aligned, the row and `y` in `$a1`/`$a0` where the original has
@@ -1570,7 +1570,7 @@ the first `do` reduces (Group D28) being used past the loop. A `p` that
 is set in the loop and used after it gave the right registers, but CSE
 removed the copies.
 
-## Group D100: `func_8008388C` (11 aligned to matching)
+## Group D100: `TrickMsgPlace` (11 aligned to matching)
 
 The row's copies were never the `Put57` inlines' or the `do { } while
 (0)`s': plain stores (`h->m_08[i] = w->m_24 - y - 10;`, no inline, no

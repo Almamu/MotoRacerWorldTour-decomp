@@ -60,7 +60,7 @@ struct Spr32 {
     u8 m_0A[2];
     short m_0C;
 };
-// One of a sprite's parts (what func_800841BC returns)
+// One of a sprite's parts (what HudLayoutGet returns)
 struct Part32 {
     u8 m_00[0xC];
     struct {
@@ -97,13 +97,13 @@ struct Ob32 {
  * word this file reads with $gp; chunk_33's data follows (one file?) */
 static int sColours[4] = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
 int D_800C676C = 0;
-extern int D_800C89FC;
+extern int gRaceGap;
 extern int D_800CB368;
 extern int D_800CB374;
 extern int D_800CB3BC;
 extern int D_800CB410;
 extern void *gHud;
-extern int D_800CBD50;
+extern int gHudLayouts;
 extern int gRaceFont3;
 extern char D_800D4798;
 extern int D_800D49A4;
@@ -111,11 +111,11 @@ extern u32 D_800D49F0;
 extern int D_800D5F30;
 extern int D_800D5FD8;
 
-extern void *D_800C8A00;
+extern void *gTrickMsg;
 extern void *gSkidMarks;
 extern int gParticles[];
-void func_800831BC(int t, int i, int k, void *w, int flags);
-void func_8008388C(void *h, int i, int k, void *w, int flags, int c);
+void RaceGapPlace(int t, int i, int k, void *w, int flags);
+void TrickMsgPlace(void *h, int i, int k, void *w, int flags, int c);
 void func_80052868(CModuleMr3 *o, Display *s);
 extern int gFrustumDistScale;
 void BikeDraw(CModuleMr3 *o, int i, RaceEntry *b, void *m, void *prev, int l, int z);
@@ -126,13 +126,13 @@ void SkidMarksDraw(void *p);
 void func_80053F54(CModuleMr3 *o, int i);
 void func_80053D4C(CModuleMr3 *o);
 void func_80085258(void);
-void func_80084E1C(Race *r, int a, RaceEntry *b, int s);
+void MapMarkersDraw(Race *r, int a, RaceEntry *b, int s);
 void func_800547FC(CModuleMr3 *o, Display *s, int i, int a);
 void func_800539DC(CModuleMr3 *o, int i);
 void HudListDraw(void *c, int id);
 void func_80086A78(void *m);
 void HudFeedDraw(void *g);
-void func_80084D58(void);
+void PauseTextDraw(void);
 void func_80052720_o(CModuleMr3 *o) __asm__("func_80052720");
 int SeqSetStart(List32 *l, Node32 *n, int a, int b, int c);
 // bike.h's MotoPlaceFrom, called with the race's module in $a2 as well
@@ -143,12 +143,12 @@ void func_800537FC(CModuleMr3 *o, int i, RaceEntry *b);
 int HudListHasId(void *c, int id);
 void SfxPlay(int a, int b);
 void SfxStopRace(void);
-int func_8008280C(int a, int b, int c, int d);
-void func_80083618(int a, int i);
-Part32 *func_800841BC(Spr32 *s, int b, int c);
-void func_800842E8(Spr32 *s, int a, int b, int c);
-int func_800846AC(Race *r, RaceEntry *b, int k, Screen *s, int i, int f);
-void func_800846FC(void);
+int HudLayoutFind(int a, int b, int c, int d);
+void RaceGapDraw(int a, int i);
+Part32 *HudLayoutGet(Spr32 *s, int b, int c);
+void HudLayoutDraw(Spr32 *s, int a, int b, int c);
+int HudContextSet(Race *r, RaceEntry *b, int k, Screen *s, int i, int f);
+void HudContextClear(void);
 void ProgressGaugeDraw(CModuleMr3 *o, Display *s);
 void func_80085C28(int *a);
 void MusicPlay(int a, int b);
@@ -294,7 +294,7 @@ void func_80051940(RaceEntry *b, int x) {
                 RacePanelSetLap(gRacePanel, b->m_43, b->m_560, 0);
                 p = func_80053198(gRace, b->m_43);
                 if (p) {
-                    Part32 *q = func_800841BC(p, 2, 1);
+                    Part32 *q = HudLayoutGet(p, 2, 1);
 
                     if (q) {
                         q->m_1C.a = 1;
@@ -570,7 +570,7 @@ int func_8005215C(CModuleMr3 *o) {
 
     gRace = (CModuleMr3 *)gModuleAdding;
     CModuleKeepDraw(o);
-    if (D_800C89FC && !((s8 *)D_800C89FC)[2]) {
+    if (gRaceGap && !((s8 *)gRaceGap)[2]) {
         int f;
 
         if (o->m_race->m_00 & 0xA8) {
@@ -582,10 +582,10 @@ int func_8005215C(CModuleMr3 *o) {
         }
         c = 0x100; // c, the flag below, is live here: $s4, not f's $s3
         do {
-            func_800831BC(D_800C89FC, i, f, ScreenListGet(&gDisplay->m_screens, o->m_C4[i]), c);
+            RaceGapPlace(gRaceGap, i, f, ScreenListGet(&gDisplay->m_screens, o->m_C4[i]), c);
         } while (--i >= 0);
     }
-    if (D_800C8A00 && !((s8 *)D_800C8A00)[0]) {
+    if (gTrickMsg && !((s8 *)gTrickMsg)[0]) {
         int w;
 
         c = 0;
@@ -601,7 +601,7 @@ int func_8005215C(CModuleMr3 *o) {
             }
         }
         do {
-            func_8008388C(D_800C8A00, i, 0x1E, ScreenListGet(&gDisplay->m_screens, o->m_C4[i]), w,
+            TrickMsgPlace(gTrickMsg, i, 0x1E, ScreenListGet(&gDisplay->m_screens, o->m_C4[i]), w,
                           c);
         } while (--i >= 0);
     }
@@ -652,7 +652,7 @@ int func_8005215C(CModuleMr3 *o) {
                             if (n >= 0) {
                                 b = &((RaceEntry *)r->m_entries)[n];
                             }
-                            func_80084E1C(r, (int)o->m_43C[j], b, r->m_08);
+                            MapMarkersDraw(r, (int)o->m_43C[j], b, r->m_08);
                         }
                         sys = gDisplay;
                         a = 0;
@@ -695,7 +695,7 @@ int func_8005215C(CModuleMr3 *o) {
     } while (--i >= 0);
     func_80052EB0(o);
     if (o->m_35C) {
-        func_80084D58();
+        PauseTextDraw();
     }
     o->m_490 = 0;
     func_80052720_o(o);
@@ -1014,9 +1014,9 @@ Spr32 *func_80053198(CModuleMr3 *o, int i) {
         } else {
             v = r->m_1E08;
         }
-        return (Spr32 *)func_8008280C(D_800CBD50, r->m_00, v, i);
+        return (Spr32 *)HudLayoutFind(gHudLayouts, r->m_00, v, i);
     }
-    return (Spr32 *)func_8008280C(D_800CBD50, r->m_00, r->m_1E08, i);
+    return (Spr32 *)HudLayoutFind(gHudLayouts, r->m_00, r->m_1E08, i);
 }
 
 void func_80053250(CModuleMr3 *o, int i) {
@@ -1045,7 +1045,7 @@ void func_80053250(CModuleMr3 *o, int i) {
     if (n >= 0) {
         b = &((RaceEntry *)r->m_entries)[n];
     }
-    if (!func_800846AC(r, b, n, gScreen, i, o->m_04)) {
+    if (!HudContextSet(r, b, n, gScreen, i, o->m_04)) {
         return;
     }
     sp = func_80053198(o, i);
@@ -1059,7 +1059,7 @@ void func_80053250(CModuleMr3 *o, int i) {
         t1 = o->m_race->m_1E1C[i];
         if (t0 != -1 && t1 == -1 && t - t0 > 500 &&
             RacePanelSetTopSpeed(gRacePanel, (RaceEntry *)(void *)b)) {
-            Part32 *q = func_800841BC(sp, 11, 1);
+            Part32 *q = HudLayoutGet(sp, 11, 1);
 
             if (q) {
                 q->m_1C.a = 2;
@@ -1085,15 +1085,15 @@ void func_80053250(CModuleMr3 *o, int i) {
             f |= 0xE00;
         }
         sp->m_0C = f;
-        func_800842E8(sp, 0, 16, !o->m_490);
+        HudLayoutDraw(sp, 0, 16, !o->m_490);
         if ((gFontPrimColour & 0xFFFFFF) != gFontColour) {
             gFontColour = gFontPrimColour & 0xFFFFFF;
             FontSetColour();
         }
         func_800536F4(o, i, sp);
     }
-    if (D_800C89FC) {
-        func_80083618(D_800C89FC, i);
+    if (gRaceGap) {
+        RaceGapDraw(gRaceGap, i);
     }
     if (gGameMode == 0 && (o->m_race->m_1E08 == 3 || o->m_race->m_1E08 == 4)) {
         RacePanelSetLapTime(gRacePanel, o->m_race);
@@ -1102,7 +1102,7 @@ void func_80053250(CModuleMr3 *o, int i) {
         func_80053738(o, i);
     }
     if (o->m_race->m_00 == 8 && (m = D_800D49A4) == 1) {
-        Part32 *q = func_800841BC(sp, 8, 0);
+        Part32 *q = HudLayoutGet(sp, 8, 0);
 
         if (q) {
             if (i == m) {
@@ -1115,7 +1115,7 @@ void func_80053250(CModuleMr3 *o, int i) {
             q->m_0C.b = 1;
         }
     }
-    func_800846FC();
+    HudContextClear();
 }
 
 /* The file's .sbss (0x800CB368-0x800CB3A0; docs/data_map.md, ".bss"): the start lights'

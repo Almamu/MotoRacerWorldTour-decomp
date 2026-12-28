@@ -22,7 +22,7 @@ the race's 0x382), the next startable one started (`func_80051AE0`), and
 the current one tested for its end by kind (a time, two calls to
 `HudListHasId`, a node of the race's list at 0x6C, ...).
 
-Then the display: a player's sprite (chunk_56's `func_8008280C`) and its
+Then the display: a player's sprite (chunk_56's `HudLayoutFind`) and its
 parts (`func_80053250`: the cameras whose value at 0x5A is the player's,
 the sprite's flags at 0x0C, chunk_33's calls), the text
 drawn for the run's mode 3, four binary digits of `D_800D5FD8`, the
@@ -51,7 +51,7 @@ globals `D_800C676C` and `D_800CB374`.
   function storing `d->x`, `d->y`, `d->z` gave it; the struct's
   assignment copied three words through `$t1`-`$t3`.
 - **The callee's fourth argument.** `func_80053198` keeps its index in
-  `$a3` from the start: chunk_56's `func_8008280C` takes four arguments,
+  `$a3` from the start: chunk_56's `HudLayoutFind` takes four arguments,
   the index the fourth.
 - **A loop entered at its test: `goto`.** `func_80051AE0` jumps to its
   test first, steps the index before it, and loops back from the bottom
@@ -84,7 +84,7 @@ globals `D_800C676C` and `D_800CB374`.
   times at 0x1E14 and 0x1E1C before testing either: `t0 = ...; t1 = ...;
   if (t0 != -1 && t1 == -1 && ...)`.
 - **The bike pointer from the run in a local.** `func_80053250` passes
-  the run it computed the bike from (`$a0`) to `func_800846AC`: `r =
+  the run it computed the bike from (`$a0`) to `HudContextSet`: `r =
   o->m_378; n = o->m_470[i]; b = n >= 0 ? &r->m_2E8[n] : 0;`.
 - **Parked.**
   - `func_80051EA4` (the current step tested for its end by kind):
@@ -240,7 +240,7 @@ The flag is still a store-flag where the original branches.
 
 `func_8005215C`: 17 to 14 off, `CModuleKeepDraw` called as returning `int`
 (an asm-labelled alias, `tools/sweep.py ret`). Left: the flag passed to
-`func_8008388C` is still a store-flag where the original branches. Tried
+`TrickMsgPlace` is still a store-flag where the original branches. Tried
 (all keep the store-flag, 17 or 292 off): `c = 0` set first and `if (m)
 { if (D_800D49A4 == 1) c = 1; }` (with `i = m != 0` before or after,
 `&&` in one test, a `goto` around the set, a `switch`), `c` as `s8`,
@@ -250,7 +250,7 @@ The flag is still a store-flag where the original branches.
 ## Wave 10 (group 3n)
 
 `func_8005215C` (14 off) tried, none kept: the flag read from the loaded
-byte (`!(c = ((s8 *)D_800C8A00)[0])`, then `if (m && D_800D49A4 == 1) c =
+byte (`!(c = ((s8 *)gTrickMsg)[0])`, then `if (m && D_800D49A4 == 1) c =
 1;`) keeps the original's branch but loads the byte into the flag's
 register (11 aligned, 300 by position, an instruction short): there is
 no separate `addu $s4, $zero, $zero`. A zero of its own (`int c = 0;`,
@@ -504,7 +504,7 @@ original's `j` with the 1 in its slot.
 The `OPAQUE` on the flag's 0 replaced by an else arm that isn't empty
 (`} else { DELAY_SLOT_BARRIER(); }`): the store-flag conversion no longer
 applies, and the 1 goes in a `j`'s slot as the original's. The 0 is set
-in the outer test, `if (D_800C8A00 && (c = 0, !((s8 *)D_800C8A00)[0]))`
+in the outer test, `if (gTrickMsg && (c = 0, !((s8 *)gTrickMsg)[0]))`
 (`c` declared at the function's top), which puts it in the `lb` test's
 delay slot as the original's (8 to 7 aligned; set as the block's first
 statement, it lands after the `nop`).

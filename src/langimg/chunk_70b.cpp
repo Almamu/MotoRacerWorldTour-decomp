@@ -440,7 +440,7 @@ void CardTaskDrawGauge(CardTask *o) {
 // $zero; addiu $v1, $a1, 8): func_8009AA2C's pattern, d pinned to $v1, r a plain local behind
 // OPAQUE (so it isn't folded into d), the step behind OPAQUE (see "A copy and a step from it" in
 // the techniques); the second step goes into q ($a0), the bar's pointer, and each arm's draw mode
-// is copied into j ($v0) for the step at the join (as chunk_57's func_80084E1C). The next tag is
+// is copied into j ($v0) for the step at the join (as chunk_57's MapMarkersDraw). The next tag is
 // stored through a plain pointer (*t) so the line's link reads gPacketNext again; the last draw
 // mode reads it through a volatile lvalue (the original loads it again right after the store),
 // and the DELAY_SLOT_BARRIER keeps its constant after that store; its link as ADD_PRIM_E and the

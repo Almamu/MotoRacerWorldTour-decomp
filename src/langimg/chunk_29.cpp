@@ -389,8 +389,8 @@ extern char D_800C5F50[], D_800C5F5C[], D_800C5F68[], D_800C5F74[], D_800C5F84[]
 extern int gCobjetVFontsVtable[] __asm__("_vt.12CobjetVFonts");
 extern int gCobjetHudVtable[] __asm__("_vt.9CobjetHud");
 extern int gCobjet2dVFontsVtable[] __asm__("_vt.14Cobjet2dVFonts");
-extern int D_800C5E0C, gSkidMarks, gSceneSounds, D_800C89F8, D_800CBDB8, D_800CBD50, D_800C89FC,
-    D_800C8A00, D_800C5F28, gTrackVis;
+extern int D_800C5E0C, gSkidMarks, gSceneSounds, D_800C89F8, D_800CBDB8, gHudLayouts, gRaceGap,
+    gTrickMsg, D_800C5F28, gTrackVis;
 char *func_800499DC_3(int i, int x, int f) asm("func_800499DC");
 void *CobjetCtor28(void *o) asm("__6Cobjet");
 void CNameCtor28(void *o) asm("__5CName");
@@ -527,14 +527,14 @@ int func_80049C14(Ld28 *l) {
     }
     {
         void *vars[51] = {
-            a + 0x74,    a + 0x78,      a + 0x70,         a + 0x7C,    a + 0x80,    a + 0xC6C,
-            a + 0xC70,   a + 0x6C,      a + 0x3E0,        a + 0x3E4,   a + 0x3E8,   &D_800C5E0C,
-            &gSkidMarks, &gSceneSounds, &gVrmTableHashes, a + 0x378,   a + 0x458,   a + 0x45C,
-            a + 0x84,    &gRacePanel,   &D_800C89F8,      &D_800CBDB8, &D_800CBD50, &D_800C89FC,
-            &D_800C8A00, a + 0xC64,     a + 0x498,        a + 0xC60,   a + 0x3EC,   a + 0x37C,
-            a + 0x3F4,   a + 0x390,     a + 0x388,        a + 0x38C,   a + 0x398,   a + 0x460,
-            a + 0x464,   a + 0x494,     a + 0x484,        b + 0x78,    b + 0x7C,    b + 0xA0,
-            b + 0x70,    b + 0x144,     a + 0xB0,         a + 0xB4,    a + 0x2FC,   &D_800C5F28,
+            a + 0x74,    a + 0x78,      a + 0x70,         a + 0x7C,    a + 0x80,     a + 0xC6C,
+            a + 0xC70,   a + 0x6C,      a + 0x3E0,        a + 0x3E4,   a + 0x3E8,    &D_800C5E0C,
+            &gSkidMarks, &gSceneSounds, &gVrmTableHashes, a + 0x378,   a + 0x458,    a + 0x45C,
+            a + 0x84,    &gRacePanel,   &D_800C89F8,      &D_800CBDB8, &gHudLayouts, &gRaceGap,
+            &gTrickMsg,  a + 0xC64,     a + 0x498,        a + 0xC60,   a + 0x3EC,    a + 0x37C,
+            a + 0x3F4,   a + 0x390,     a + 0x388,        a + 0x38C,   a + 0x398,    a + 0x460,
+            a + 0x464,   a + 0x494,     a + 0x484,        b + 0x78,    b + 0x7C,     b + 0xA0,
+            b + 0x70,    b + 0x144,     a + 0xB0,         a + 0xB4,    a + 0x2FC,    &D_800C5F28,
             &gTrackVis,  a + 0x3B8,     a + 0xAC,
         };
         void **pv = vars;

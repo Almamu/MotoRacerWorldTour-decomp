@@ -341,8 +341,8 @@ extern int D_800D5F70[];
 extern Mark36 D_800D5E68[];
 extern int gFrustumFarMax;
 extern int gFrustumBaseHalfFov;
-extern void *D_800C89FC;
-extern void *D_800C8A00;
+extern void *gRaceGap;
+extern void *gTrickMsg;
 extern int D_800C6770[2];
 extern int D_800C679C;
 extern int D_800C67A0;
@@ -363,8 +363,8 @@ void func_8005F380(Ctl36 *c);
 void func_8004C1BC(CModuleMr3 *o, int a, int b);
 void func_8004C38C(CModuleMr3 *o);
 void func_8005148C(RaceEntry *b, void *e);
-void func_8008386C(void *t, int i);
-void func_80083A44(void *t, int i);
+void RaceGapClear(void *t, int i);
+void TrickMsgClear(void *t, int i);
 void func_80085258(CModuleMr3 *o);
 void func_80050850(Race *r, int a);
 void func_800507B0(Race *r);
@@ -725,11 +725,11 @@ void func_8005A59C(CModuleMr3 *o) {
         RacePanelSetup(gRacePanel, o);
         for (i = 1; i >= 0; i--) {
             D_800C6770[i] = -1;
-            if (D_800C89FC) {
-                func_8008386C(D_800C89FC, i);
+            if (gRaceGap) {
+                RaceGapClear(gRaceGap, i);
             }
-            if (D_800C8A00) {
-                func_80083A44(D_800C8A00, i);
+            if (gTrickMsg) {
+                TrickMsgClear(gTrickMsg, i);
             }
         }
         D_800C67A8 = 0;
@@ -868,14 +868,14 @@ struct Ent37 {
     Ent37 *m_50; // the next
 };
 extern int D_800CB3C0;
-// What func_8008280C returns: its flags, and the same as a word
+// What HudLayoutFind returns: its flags, and the same as a word
 struct Pic37 {
     u8 m_00[8];
     int m_08;
     u16 m_0C;
 };
 extern int D_800D5F6C;
-Pic37 *func_8008280C(int l, int a, int b, int c);
+Pic37 *HudLayoutFind(int l, int a, int b, int c);
 extern int D_800C6AB0_37[] asm("D_800C6AB0"); // "n_motoX"
 extern int D_800CB400;                        // a table of ints, declared small
 extern int gRaceFont0[];                      // the fonts

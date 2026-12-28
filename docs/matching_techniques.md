@@ -1016,7 +1016,7 @@ seeing them together (group D1b).
 Outside lib/sound it does little. Group X1 built every chunk with parked
 functions with a cc1-only `-G` of 4, 16, 64, 256, 1024, 4096 and 65536:
 only chunk_17's `CockpitDraw` (42 to 41 aligned, from `-G64`) and chunk_57's
-`func_80084E1C` (164 to 160, from `-G256`) improve, each leaving every
+`MapMarkersDraw` (164 to 160, from `-G256`) improve, each leaving every
 matched function of its chunk unchanged; most chunks don't move at all, and
 `-G0` changes nearly everything. So the game's own code was most likely
 built with the target's `-G8` throughout.
@@ -1318,9 +1318,9 @@ the top block took the original's place.
   through the object: declared `int`, GCC moved it above them; declared
   `int D_800D5FCC[2]` (with its neighbour `D_800D5FD0`), it stayed.
   This replaces `volatile` stores used to hold the order: chunk_57's
-  `func_800846AC` stored its first word through `*(volatile int *)` and
-  the second through a volatile `w`. With `extern int D_800CBD30[1];`
-  (small, so still `$gp`) and `D_800CBD30[0] = a;` it matches without
+  `HudContextSet` stored its first word through `*(volatile int *)` and
+  the second through a volatile `w`. With `extern int gHudContext[1];`
+  (small, so still `$gp`) and `gHudContext[0] = a;` it matches without
   them. The same one-element declaration replaced chunk_58's `asm` alias
   `D_800C8BACa` (group 5ab).
 - **Words read into locals before the packet's stores.** chunk_51's
@@ -1420,16 +1420,16 @@ the top block took the original's place.
   in `TimeSplit(v, &m, &sec, &cs)`) is read again after each store
   through a pointer: when the original's load of it comes before such a
   store, read it into a local there (`mins = m;`) and use the local after.
-  chunk_57's `func_80083380` (from 12 aligned to 3; the local also took
+  chunk_57's `RaceGapSetTime` (from 12 aligned to 3; the local also took
   the call's argument register, `$a1`, as the original's).
 
 **A store the scheduler won't leave first: two volatile stores.** chunk_57's
-`func_800846AC` stores its six arguments into a table, the first through
+`HudContextSet` stores its six arguments into a table, the first through
 `$gp` (the table's name, a small global) and the rest through its address.
 The scheduler (it runs backwards) found the `$gp` store free of the stack
 loads of the last two arguments and moved it after the other stores,
 wherever it was written (4 off at best). Written first through `*(volatile
-int *)&D_800CBD30`, with the next store also volatile (`((volatile int
+int *)&gHudContext`, with the next store also volatile (`((volatile int
 *)w)[1] = b;`), the two keep their order and the function matched; either
 one alone was 6 off. Volatile memory references aren't moved past each
 other, so two of them fix a store's place before the next.
@@ -2146,7 +2146,7 @@ at the cost of a second test.
   by the two tests after) it goes in the slot as the original's. A
   temporary copied into `s1` after the next call had the slot too but
   took another register and an extra move. The same when the variable is
-  set again later: chunk_57's `func_800831BC` took a text's width from a
+  set again later: chunk_57's `RaceGapPlace` took a text's width from a
   call and raised it to a texture's (`if (width < tw) width = tw;`), the
   two in each other's registers. The call into `sw`, used as it is by
   the code before the max, and `width = sw;` just before the max (not
@@ -2264,7 +2264,7 @@ at the cost of a second test.
   `k = 0; if (m->m_2E8) k = (c < 3) == 0;` combine folds the test into
   `xori`. Worth a try whenever one `xori`/`sltiu` differs on a flag.
   The flag set and cleared by a branchless `if` does it as well, in a
-  test of its own: chunk_57's `func_80084B1C` has `if (b->m_2E8) { warn
+  test of its own: chunk_57's `DashboardShow` has `if (b->m_2E8) { warn
   = 1; if ((t & 7) < 3) warn = 0; }` (`slti`, `sltiu $s3, $v0, 1`), and
   every expression form (`!(a < b)`, `== 0`, `^ 1`, `?:`) gave `xori`.
   The same for a single flag bit: chunk_02d's `CobjetDrawTree` has `and
@@ -3348,14 +3348,14 @@ arm, after the `m_B0` and `sel` givs' last uses, it went before theirs too
 **Stores through copies of one pointer: `do { } while (0)`s around
 them.** A run of stores where the original copies a pointer (`addu $a1,
 $a0, $zero`) and stores through each copy, with no loop in sight.
-**Read first (group D100 of issue-58):** for `func_8008388C` none of
+**Read first (group D100 of issue-58):** for `TrickMsgPlace` none of
 what follows was the answer. Plain array stores (`h->m_08[i] = v;`, no
 inline, no `do`) give the original's copies of the row by themselves;
 the inlines were there only to stop `lhu` narrowing of the int reads,
 and a volatile source pointer (`volatile Box57 *w`) does that instead,
 matching the function. Before reaching for loops around stores, try
 the plain stores and fix the narrowing another way.
-chunk_57's `func_8008388C` stores five fields of one row with the row in
+chunk_57's `TrickMsgPlace` stores five fields of one row with the row in
 `$a0` and three copies; its two arms with the stores grouped
 `do { 08; 04; } do { 10; do { 18; 1C; } }` and
 `do { 08; do { 04; do { 18; 1C; } } }` went from 23 to 12 aligned (a
@@ -3371,7 +3371,7 @@ loops "phony" and leaves them alone. The copies come from three things
   of a hard register that still holds the same value (the lowest
   numbered: the 0x04 parameter's `$a1` from the 0x08's `$a0`). Once that
   register has been loaded with something else, the next copy is taken
-  from a copy (`func_8008388C`'s 0x10 parameter, `$v1` from `$a1`,
+  from a copy (`TrickMsgPlace`'s 0x10 parameter, `$v1` from `$a1`,
   because the 0x10 value's load into `$a0` came first);
 - the loop notes are scheduling barriers: in sched1's dependences every
   insn after a `do`'s `NOTE_INSN_LOOP_BEG` depends on the first insn
@@ -5549,7 +5549,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   of a sum to it is followed by `sll`/`sra 16`. When the original adds
   and compares the value unextended and has the `sll`/`sra` only at a
   later use, the local is an `int` and the use casts it: chunk_57's
-  `func_80083618` has `int w` and `XY57(left + (short)w, top)` (50 to 44
+  `RaceGapDraw` has `int w` and `XY57(left + (short)w, top)` (50 to 44
   aligned).
 - **A signed bitfield compared through a cast.** `b->m_kind == 1` on an
   `int m_kind : 5` (at bit 1) is folded into a masked compare (`andi
@@ -5832,7 +5832,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   third argument, which explained registers the original kept free
   (`Mr3RecordControls` passes its own `$a1` and `$a2` on). chunk_32's
   `func_80053198` keeps its second argument in `$a3` from the start: it
-  is the fourth argument of chunk_56's `func_8008280C`. chunk_35's
+  is the fourth argument of chunk_56's `HudLayoutFind`. chunk_35's
   `func_80058070` had the other bike's model in `$a3` where GCC put it in
   `$a2` (3 off): chunk_38's `func_80062828` saves `$a3` on entry and reads
   a model through it, so the call passes the model itself as a fourth
@@ -7256,7 +7256,7 @@ the sum into a block-local `u` (`int u = v + q; u += ...; w = (u * sc >>
 register (`$v0`), and the copy from `v` gives `v` a preference for `u`'s
 register (6 to 0).
 
-**One variable for two values read in turn.** chunk_57's `func_800842E8`
+**One variable for two values read in turn.** chunk_57's `HudLayoutDraw`
 reads a label's two parent indices, x's then y's, each tested against -1
 and used as an index. With `px` and `py` as two variables, `py` took
 `$v0`; the original has both in `$v1`. One variable `p` for both, the
@@ -7303,7 +7303,7 @@ gets `$s0`, all four sharing `$s1` (56 to 27 off).
 an unsigned field below the top bits as a shift right and an `andi`
 (`(x >> 22) & 0x1F`). The original's `sll 5`, `srl 27` comes from a
 signed field read masked: `int c1 : 5;` read as `o->m_1C.c1 & 0x1F`
-(the same `func_800842E8`; its top field `c2`, read the same way, stays
+(the same `HudLayoutDraw`; its top field `c2`, read the same way, stays
 one `srl 27`).
 
 **A clamp written back into its own variable gives the copy.** chunk_10's
@@ -7408,7 +7408,7 @@ result shares `b`'s register (chunk_62's `IkTurnTwoBones`, with the
 `mfc2`s' variables then swapped to match: 9 to 0).
 
 **A value first set where it's declared is live from there.** chunk_57's
-`func_80083E78` has a short-lived copy of `i * 4` (made by CSE for the
+`TrickMsgDraw` has a short-lived copy of `i * 4` (made by CSE for the
 second read of `h->m_7C[i]`) that the original keeps in `$s3`, later
 reused for the font index `f`. Ours spilled the copy: `int f = 1;` at
 the top of the block made `f` live across the copy's whole life, so they
@@ -7422,9 +7422,9 @@ pseudo with a low priority, and the pseudo that took its register.
 **A table index as a byte offset.** For `(&gRaceFont0)[f]` GCC set up the
 table's address before `f * 4`; the original computes `f << 2` first.
 `*(int *)((char *)&gRaceFont0 + (f << 2))` gives that order (3 to 0,
-`func_80083E78`). Likewise `(u8 *)h + (i << 1) + 0x08` for `&h->m_08[i]`
+`TrickMsgDraw`). Likewise `(u8 *)h + (i << 1) + 0x08` for `&h->m_08[i]`
 gives `h + 2i` with `h` as the first operand where the original has it
-(`func_8008388C`, 37 to 32 aligned).
+(`TrickMsgPlace`, 37 to 32 aligned).
 
 **A fresh pointer for a last use.** `IkTurnTwoBones` reused its loop's
 matrix pointer `m` for one last `m = c->m_10; m->t[0] += px; ...` after
@@ -7473,7 +7473,7 @@ array element's does: an alias `extern short D_800C8BACa[1]
 asm("D_800C8BAC");` read as `[0]` (declared small, so still `%gp_rel`)
 matched it. Since group 5ab the only declaration is `extern short
 D_800C8BAC[1];` (the other reader indexes it from there), with no alias. The sign: a global's load where the stores around it would
-pin it, while ours drifts (or a store drifts above it). chunk_57's `func_8008388C` the same
+pin it, while ours drifts (or a store drifts above it). chunk_57's `TrickMsgPlace` the same
 (`gRaceFont1`, a pointer, loaded before the HUD's first store in the
 original: 32 to 26 aligned). The same rule keeps a scalar global's value in
 a register across those stores, where the original reloads it: chunk_58's
@@ -8012,7 +8012,7 @@ compiled with the chunks' own cc1plus flags:
   local (`grey = 0x808080`), which makes GCC load it before the code word
   as the original does. One pointer for both packets gave the first one
   the second's register.
-  chunk_57's `func_80083618` (16 aligned to matching, group D28) has the
+  chunk_57's `RaceGapDraw` (16 aligned to matching, group D28) has the
   same tail after a POLY_F4 and took the same three things: both links as
   `ADD_PRIM_E`, `q` of its own copied from the reloaded global, `q += 2` in
   a `do`. With them, two instructions earlier were left: the width's sum
@@ -8286,7 +8286,7 @@ two (or two merged into one).
   and a `DELAY_SLOT_BARRIER()` after the loads changes the whole
   allocation.
 - **A constant in a register no source shape gives: pinned at its
-  use.** chunk_57's `func_80083380` stores `-0xFF` through `$t0`; as
+  use.** chunk_57's `RaceGapSetTime` stores `-0xFF` through `$t0`; as
   the only quantity of its block it is local alloc's and takes `$v0`,
   and every variable form is folded back into the store or crosses a
   call (group D7b). `register int w asm("$8") = -0xFF;` right before
@@ -8330,7 +8330,7 @@ two (or two merged into one).
   is too (96 to 86 aligned, then 56 with the rest of group D23's changes).
   The same `OPAQUE`s on plain (unpinned) copies were worse (108).
   The `OPAQUE` can cost elsewhere: the pseudo the pin is copied from is
-  then a value CSE can reuse. chunk_57's `func_8008388C` (group D38)
+  then a value CSE can reuse. chunk_57's `TrickMsgPlace` (group D38)
   stores its rows through inline parameters set twice, so CSE keeps
   each store's `h + 2i`; a pinned copy of the row behind `OPAQUE` gave
   the original's copy into `$a3` right after the first load, but its
@@ -8687,7 +8687,7 @@ two (or two merged into one).
   register, which gives it a preference of its own. chunk_35's
   `func_80057814` keeps `other` (the racer at the other end of a gap,
   -1 when there is none) in `$a3`; `other = o->m_race->m_placeOf[other]
-  + '1';` before `func_80083380(..., other)` gave it `$a3` and moved
+  + '1';` before `RaceGapSetTime(..., other)` gave it `$a3` and moved
   the two values it had pushed out (`$t1`, `$t2`) back: 21 aligned to a
   match (group D29).
 - **A pointer reused across packets or loops: split it, or share it.**
@@ -8780,7 +8780,7 @@ two (or two merged into one).
   `register int m1 asm("$3") = -1; if (r == m1)` frees `$v0` for `r`
   (chunk_18's `CrashBodyMove`, group D78).
 - **A copy into a join's pointer, stepped at the join: both pinned.**
-  chunk_57's `func_80084E1C` ends each arm with `addu $v0, $a0, $zero`
+  chunk_57's `MapMarkersDraw` ends each arm with `addu $v0, $a0, $zero`
   (the draw mode packet's pointer copied to the join's) and steps the
   copy at the join (`addiu $v0, $v0, 8`, then the store of
   `gPacketNext`). Written `q = r;` in each arm and `gPacketNext = (u8
@@ -8939,7 +8939,7 @@ two (or two merged into one).
   optimisation leave alone. chunk_58's `func_80085258` (2 off to 0),
   chunk_72's `func_800A1B54` (32 to 0: the sounds' data pointer read with
   its own `lui` in the loop), chunk_71's `GameSetup` (21 to 12) and
-  chunk_57's `func_80084B1C` (142 to 99, the frame back to 0x28). Moving the
+  chunk_57's `DashboardShow` (142 to 99, the frame back to 0x28). Moving the
   calls into inline helpers doesn't help for a global's address: it is a
   constant to CSE, whatever the call's origin (#289's finding is about
   stack addresses).
@@ -9073,14 +9073,14 @@ two (or two merged into one).
 - **A jump table from 0.** A switch whose table's first entry is the
   default's target and whose range test is `sltiu 7` (not `addiu -1`,
   `sltiu 6`) has a `case 0:`: spell it out on the default's body (chunk_57's
-  `func_80083B08`). The same for a table whose first two entries go to
+  `TrickMsgUpdate`). The same for a table whose first two entries go to
   the end and whose range test is `sltiu 9` with no subtraction, though
   its lowest case is 2: an empty `case 0: break;` (chunk_20's
   `PageRunRules`).
 - **A narrowed load and an inline.** A short set from an int field
   (`b.x = -o->m_298`) loads it with `lhu`; passed through an inline
   taking `int`s, it's the original's `lw` (chunk_41's `func_800643E4`).
-  A plain `int` local does it too: chunk_57's `func_8008350C` has
+  A plain `int` local does it too: chunk_57's `RaceGapSlide` has
   `t->m_58[i] -= gTimerFrameMs;` (short minus a global int) as `lhu`, and
   `int d = gTimerFrameMs; t->m_58[i] -= d;` as the original's `lw`.
 - **A result variable set at the top.** chunk_52's `DisplayClear` ends
@@ -9726,7 +9726,7 @@ Linking `p` instead of the global drops the store before the link (GCC
 sees nothing read it); `p = (u_long *)(gPacketNext + 4 * N)`, or
 `gPacketNext += 8` after the store, gives the stepped pointer its own
 register and computes the last store as the old pointer plus `4 * N + 8`. Checked in a test file, and in
-chunk_57's `func_80083618`, whose packets come out as the original's
+chunk_57's `RaceGapDraw`, whose packets come out as the original's
 (the function is parked for its text measuring). When another primitive
 follows the draw mode (chunk_70's `CardDrawGauge`), GCC still gives the
 stepped pointer its own register; that part isn't solved.
@@ -10149,7 +10149,7 @@ what still differs, and its `INCLUDE_ASM` under `#else`. Its `.s` stays.
   reshuffles the registers, while it adds `andi 0xFFFF`s the original
   doesn't have. #920's leads for chunk_56's `ShadowUpdate` (51 to 31),
   chunk_08's `MotorTorque` (34 to 30), chunk_32's `func_80052868` (180
-  to 172) and chunk_57's `func_80084E1C` (164 to 154) were all this
+  to 172) and chunk_57's `MapMarkersDraw` (164 to 154) were all this
   (Group D9). Before keeping a type, grep the original for the masks and
   sign-extensions it would need (`andi`, `sll`/`sra` by 16), and check
   the loads (`lhu`/`lh`).

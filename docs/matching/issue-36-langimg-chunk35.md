@@ -504,7 +504,7 @@ write-up).
   or 29. `other` as the parameter `g` (its hard register preference is
   `$a3`, the original's `other`; the row index through a copy): 34. A
   60-minute `-j4` permuter run (base score 1280, best 710): its finds
-  drop the `D_800C89FC` test or compute `p + '1'` in a function-scope
+  drop the `gRaceGap` test or compute `p + '1'` in a function-scope
   variable before it (25 aligned but 194 instructions).
 
 ## Group D5c

@@ -37,8 +37,8 @@ void func_80057D14(CModuleMr3 *o, int all);
 void ReplayPathRewind(void *a);
 void ReplayPathClear(void *a);
 extern int D_800CB3C4;
-extern void *D_800C89FC;
-void func_80083380(void *h, int who, u32 dt, int place);
+extern void *gRaceGap;
+void RaceGapSetTime(void *h, int who, u32 dt, int place);
 void func_80057814(CModuleMr3 *o, int k, RaceEntry *b, int g, int f);
 void func_8004FFE4(Race *r, int a);
 void ReplayInputAddEvent(void *c, int a, int b);
@@ -158,7 +158,7 @@ void func_800574EC(CModuleMr3 *o, int k, RaceEntry *b) {
 
 /* A gate passed: its time and lap stored, then, with f, the gap to the racer one place ahead
  * kept in the hooked racer's pair and shown. other, the
- * racer at the other end of the gap, is also the place passed to func_80083380 (group D29): it
+ * racer at the other end of the gap, is also the place passed to RaceGapSetTime (group D29): it
  * then prefers the argument's $a3, which it holds from its -1 on, as the original's (where the
  * -1 tests compare with it), and the lap and j take $t2 and $t1. */
 void func_80057814(CModuleMr3 *o, int k, RaceEntry *b, int g, int f) {
@@ -242,8 +242,8 @@ void func_80057814(CModuleMr3 *o, int k, RaceEntry *b, int g, int f) {
             }
             if (!o->m_304) {
                 other = o->m_race->m_placeOf[other] + '1'; // the place, as the call's character
-                if (D_800C89FC) {
-                    func_80083380(D_800C89FC, who, dt, other);
+                if (gRaceGap) {
+                    RaceGapSetTime(gRaceGap, who, dt, other);
                 }
             } else {
                 int x = 0;

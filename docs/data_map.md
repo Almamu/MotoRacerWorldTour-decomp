@@ -142,7 +142,7 @@ changed.
     after the static initializer are chunk_46b, with `D_800C8450`, a word
     nothing reads after the vtables;
   - the trick names (0x800C72F0-0x800C751C, read by chunk_57's
-    `func_80083D40`) are chunk_38's file's (above), defined there;
+    `TrickMsgShow`) are chunk_38's file's (above), defined there;
   - the language names (an unreferenced table at 0x800C8C10-0x800C8C60, after
     `gTexts`, the texts) are chunk_58's file's (the first data after
     the dashboard's file's, which its static initializer ends; that file
@@ -460,14 +460,14 @@ The rest (the last disassembled runs, once every file was cut):
 - **The dashboard's file's** (chunk_57, 0x800CBCE0-0x800CBDC0), defined under
   names of their own (the functions declare them with other types): the
   dashboard (0x4A bytes; `gDashboardBar` to `gDashboardShift` are its
-  fields from `m_bar`, second names), then on 8 the six words its static
-  initializer sets (`D_800CBD30`, its fields `D_800CBD34` to `D_800CBD44`
-  second names), the gauge's ends (four shorts on 8), the race panel's list
-  `D_800CBD50`, on 8 the four fonts (`gRaceFont0`, which chunk_36c and 37b
+  fields from `m_bar`, second names), then on 8 the HUD's context, which its static
+  initializer clears (`gHudContext`, its fields `gHudContextEntry` to `gHudContextFrame`
+  second names), the gauge's ends (four shorts on 8), the HUD's layouts
+  `gHudLayouts`, on 8 the four fonts (`gRaceFont0`, which chunk_36c and 37b
   index; `gRaceFont1` to `gRaceFont3` second names: the word before is
   their alignment), the five map markers (`D_800CBD68`, 16 bytes each),
   `D_800CBDB8` and a word nothing reads, `D_800CBDBC`. `D_800CBDB8` is read
-  only by chunk_29, whose race script binds it next to `D_800CBD50` and the
+  only by chunk_29, whose race script binds it next to `gHudLayouts` and the
   race panel's globals, so it is put with them in this file rather than in
   chunk_58's (a guess; the unread word after it could be either file's).
   Then chunk_58's `gOt` and `gOtBuffer` (0x800CBDC0-0x800CBDC8), frame.h's
