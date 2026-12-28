@@ -611,10 +611,12 @@ including it, and defines its data:
   named where 4 bytes are left after `_spu_RQ` (the boot executable's
   0x801CEA3C, before `SsFCALL`; the game's 0x800DE6DC). libsnd's that the
   executable's other code doesn't name are named by the SDK objects'
-  relocations at the same offsets (`_SsMarkCallback`, `_autovol`, ...). ld
-  warns that a label is less aligned than a common of 16 bytes or more
-  (`_spu_RQ`, `SsFCALL`, ...: the labels' sections are 4-byte aligned):
-  harmless, the commons take the labels' addresses.
+  relocations at the same offsets (`_SsMarkCallback`, `_autovol`, ...).
+  psylink put the commons at any multiple of 4 (`_spu_RQ` at 0x801CEA28),
+  while binutils 2.8's as aligns one of 16 bytes or more to 16, and ld
+  warned that the label defining it was less aligned: the Makefile
+  (`PSYQ_COMM4`) gives every common of 4 bytes or more cc1 writes an
+  alignment of 4 (`.comm _spu_RQ,20,4`), which changes no byte.
 - **Names**: the data the module uses gets its Sony name in
   `config/<target>/symbol_addrs.txt` (`tools/rename.py`), the game's
   `_spu_AllocBlockNum` for one.
