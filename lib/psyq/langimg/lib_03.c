@@ -44,7 +44,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/lib_03", InitGeom);
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_03", ApplyRotMatrixLV);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_03", SetGeomScreen);
+#include "../src/libgte/reg13.s"
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_03", ratan2);
 

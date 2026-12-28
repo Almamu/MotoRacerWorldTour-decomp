@@ -1294,6 +1294,7 @@ main = 0x80099F2C; // type:func
 __main = 0x800A712C; // type:func
 __CTOR_LIST__ = 0x800B716C;
 __DTOR_LIST__ = 0x800B71B8;
+__default_new_handler = 0x800A7214; // type:func
 
 // The menus' pages (chunks 68b-71, include/langimg/menupages.h): the code the
 // menus' scene binds by name, named Menu<page><event> after its binding (e.g.

@@ -1186,5 +1186,5 @@ dlabel D_801C0A34
     /* 8DF14 801C0A48 00004400 */ .word 0x00440000
     /* 8DF18 801C0A4C 00000000 */ .word 0x00000000
     /* 8DF1C 801C0A50 00000000 */ .word 0x00000000
-    /* 8DF20 801C0A54 886C1380 */ .word func_80136C88
+    /* 8DF20 801C0A54 886C1380 */ .word __default_new_handler
 enddlabel D_801C0A34
