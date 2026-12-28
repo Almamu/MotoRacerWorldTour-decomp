@@ -24,7 +24,7 @@ global (`D_800C5868`).
 
 ## Notes
 
-- **A comparison as a value.** `func_80048CFC` tests `gGameMode == 8`
+- **A comparison as a value.** `Mr3EndRace` tests `gGameMode == 8`
   with `xori` and `bnez`, where `if (gGameMode == 8)` gives `li` and
   `bne`. With the comparison returned by an inline function, or kept in
   a local, it matched.
@@ -62,8 +62,8 @@ global (`D_800C5868`).
 | `CModuleMenuDetach` | matches | another object's fields set |
 | `CobjetEnvMapDelete`, `CobjetVFontsDelete_27` | match | destructors of classes on `Cobjet` |
 | `__10CModuleMr3` | matches | the constructor |
-| `func_80048CF4` | matches | a word stored |
-| `func_80048CFC` | matches | the race's mode checked |
+| `Mr3SetVar` | matches | a word stored |
+| `Mr3EndRace` | matches | the race's mode checked |
 | `_._10CModuleMr3` | matches | the destructor |
 | `CModuleMr3DisplayOn` | matches | the racers given their tiles' slots |
 | `CModuleMr3Attach` | matches (chunk_27b) | the race set up on its stage |

@@ -155,7 +155,7 @@ wants a cut (a chunk_36c with GCSE on).
 `func_8005A59C` (chunk_36b, 1147 instructions; until now asm) is written
 and parked with the original's length and frame, 802 differing, mostly
 registers. It's the race (re)started: the race's settings registered with
-`func_80048CF4` on the first start, the HUD's messages set up through
+`Mr3SetVar` on the first start, the HUD's messages set up through
 `GameMenuKeysAdd`, the tune chosen (from `D_800CB3A0`'s tables in a replay,
 otherwise at random from five tables copied from rodata by the track's
 kind), the race's flag word at `m_498` (bitfields), cameras, racers and

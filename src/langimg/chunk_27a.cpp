@@ -166,15 +166,15 @@ CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) {
     return o;
 }
 
-void func_80048CF4(int a, int b, int *p, int v) {
-    *p = v;
+void Mr3SetVar(CModuleMr3 *o, const char *name, int *var, int value) {
+    *var = value;
 }
 
 static inline int func_80048CFC_is8(void) {
     return gGameMode == 8;
 }
 
-void func_80048CFC(CModuleMr3 *o) {
+void Mr3EndRace(CModuleMr3 *o) {
     if (D_800D5F6C == 0) {
         if (o->m_race->m_1E3C) {
             RecordTableClearRacers((RecordTable *)o->m_race->m_1E3C);

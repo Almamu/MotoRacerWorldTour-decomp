@@ -1331,7 +1331,6 @@ void func_800604D0(int *st, CModuleMr3 *o, int *i);
 void func_8005FAB8(Ent39 *e, Pad39 *p);
 void func_8005F514(Ent39 *e, int key, int st);
 extern int D_800D5F6C;
-void func_80048CFC(CModuleMr3 *o);
 void func_8005F638(Ent39 *e);
 void func_8005FCE8(Pad39 *p, CModuleMr3 *o, int *i);
 extern int D_800D5FC8;
@@ -1648,7 +1647,7 @@ void func_8005FCE8(Pad39 *p, CModuleMr3 *o, int *i) {
     Ent39 *e;
 
     if (D_800D5F6C && p->m_08) {
-        func_80048CFC(o);
+        Mr3EndRace(o);
         VCALL39(o, 24, 0);
         VCALL39(o, 23, 0);
         VCALL39(o, 22, 0);

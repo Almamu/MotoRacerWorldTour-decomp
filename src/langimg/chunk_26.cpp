@@ -14,12 +14,8 @@
  * their messages and each frame (ModuleRunnerFrame); written as plain
  * functions on structs (docs/matching/issue-27-langimg-chunk26.md). */
 
-extern "C" {
-// A GCC 2 vtable entry
-
-// The race's settings (chunk_23's)
-
-// A value that starts at 0
+// An int that starts at 0: ModuleRunnerSetSlots' new[] of them (a vector new with a
+// constructor, so the count is kept before them)
 struct Zero26 {
     int m_00;
 
@@ -40,13 +36,8 @@ struct Zero26 {
 
 // module.h's gModuleRunner declared small (an int): its address is one la, which
 // maspsx expands to lui/addiu after the scheduler (the struct's fills a delay slot)
+extern "C" {
 extern int gModuleRunnerS __asm__("gModuleRunner");
-void __builtin_delete(void *p);
-void __builtin_vec_delete(void *p);
-
-void *__builtin_new(unsigned int n);
-void *__builtin_vec_new(unsigned int n);
-void *memset(void *p, int c, unsigned int n);
 }
 
 ModuleRunner *ModuleRunnerInit(ModuleRunner *o) {
@@ -58,13 +49,13 @@ ModuleRunner *ModuleRunnerInit(ModuleRunner *o) {
         t++;
     } while (--i != -1);
     ModuleSlotsInit(&o->m_slots);
-    o->m_2A4 = -1;
-    o->m_2A8 = -1;
-    o->m_2AC = -1;
-    o->m_2B0 = -1;
-    o->m_2A0 = 0;
+    o->m_frameTime = -1;
+    o->m_lastTime = -1;
+    o->m_time = -1;
+    o->m_startTime = -1;
+    o->m_nextId = 0;
     o->m_list = 0;
-    o->m_29C = 0;
+    o->m_frames = 0;
     return o;
 }
 
@@ -85,15 +76,15 @@ void ModuleRunnerTick(ModuleRunner *o, int a) {
     } else {
         TimerUpdate((Timer *)&gTimerSmall);
     }
-    t = o->m_2AC;
-    o->m_2A8 = t;
-    o->m_2AC = gTimerNow.m_t;
+    t = o->m_time;
+    o->m_lastTime = t;
+    o->m_time = gTimerNow.m_t;
     if (t == -1) {
-        o->m_2A8 = o->m_2AC;
+        o->m_lastTime = o->m_time;
     }
-    o->m_2A4 = o->m_2AC - o->m_2A8;
-    if (o->m_2B0 == -1) {
-        o->m_2B0 = o->m_2AC;
+    o->m_frameTime = o->m_time - o->m_lastTime;
+    if (o->m_startTime == -1) {
+        o->m_startTime = o->m_time;
     }
 }
 
@@ -395,15 +386,14 @@ int ModuleRunnerRunMessages(ModuleRunner *o) {
 }
 
 extern "C" {
-extern ModuleNode *D_800CAE74; // every named object
-extern u8 D_800CAE84;
+extern u8 D_800CAE84; // cleared every frame, read nowhere
 void CanimClocksUpdate(void);
 void SfxUpdate(void);
 void FrameEndHook(int a);
 }
 
 /* A frame of the named objects: those of the list whose time is up taken out; for every object
- * (D_800CAE74) its value at 0x64 from InputPoll while bit 2 is set; bit 3 moved to the
+ * (gModuleList) its value at 0x64 from InputPoll while bit 2 is set; bit 3 moved to the
  * highest-numbered (0x5C) with bit 4; each other object with bit 3 tested against each one
  * (InputNoneHeld), bit 2 then copied from bit 5 and every bit 4 cleared, the object's bit 2
  * handled (InputReleaseAll) and cleared; the virtual call at 5 of those with bit 0 (bit 7
@@ -435,13 +425,13 @@ int ModuleRunnerFrame(ModuleRunner *o) {
 
         do {
             x = l->m_obj;
-            if (x->m_life != -1 && o->m_2AC - x->m_start >= x->m_life) {
+            if (x->m_life != -1 && o->m_time - x->m_start >= x->m_life) {
                 CModuleClearDisplay(x);
                 ModuleRunnerRemove(o, x);
             }
         } while ((l = l->m_next));
     }
-    all = D_800CAE74;
+    all = gModuleList;
     if (all) {
         n = all;
         do {
@@ -491,7 +481,7 @@ int ModuleRunnerFrame(ModuleRunner *o) {
                             do {
                                 (k ? k->m_obj : 0)->m_f.m_b4 = 0;
                             } while ((k = k->m_next));
-                            D_800CAE60 = 0;
+                            gModuleNextId = 0;
                         }
                         if (x->m_f.m_b2 < 0) {
                             InputReleaseAll(x->m_60, x);
@@ -553,7 +543,7 @@ int ModuleRunnerFrame(ModuleRunner *o) {
             FrameEndHook(0);
         }
     }
-    o->m_29C++;
+    o->m_frames++;
     return 1;
 }
 
@@ -871,7 +861,7 @@ void ModuleRunnerAcquire(void) {
  * after ModuleRunnerAcquire, the file's static initializer, whose users count is
  * gModuleRunnerUsers; under names of their own so the order is theirs.
  * gModuleRunner is 0x2B8 bytes: the names other chunks read three of its
- * fields by (m_2A0, the next module's id; m_2AC, the time; m_list) are second
+ * fields by (m_nextId, m_time, m_list) are second
  * names. 8 bytes nothing reads follow it. */
 extern "C" {
 ModuleRunner gModuleRunner_def asm("gModuleRunner");
@@ -880,7 +870,7 @@ CModule *gModuleAdding_def asm("gModuleAdding");
 u8 D_800CAE84_def asm("D_800CAE84");
 int gModuleRunnerUsers_def asm("gModuleRunnerUsers");
 }
-__asm__(".globl D_800CAE60, D_800CAE6C, D_800CAE74");
-SECOND_NAME("D_800CAE60", "gModuleRunner + 0x2A0");
-SECOND_NAME("D_800CAE6C", "gModuleRunner + 0x2AC");
-SECOND_NAME("D_800CAE74", "gModuleRunner + 0x2B4");
+__asm__(".globl gModuleNextId, gModuleTime, gModuleList");
+SECOND_NAME("gModuleNextId", "gModuleRunner + 0x2A0");
+SECOND_NAME("gModuleTime", "gModuleRunner + 0x2AC");
+SECOND_NAME("gModuleList", "gModuleRunner + 0x2B4");

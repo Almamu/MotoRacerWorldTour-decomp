@@ -96,7 +96,6 @@ extern int gGameCurChamp, D_800D4948, D_800D4950, D_800D4954, D_800D495C, gGameF
 extern int D_800D5EC4, D_800D5EF4, D_800D5EF8, D_800D5F04, D_800D5F08, D_800D5F0C, D_800D5F84[5];
 extern int *gGameFlagPtrs[];
 extern char D_800C6818[], D_800C6828[], D_800C6838[], D_800C6848[], D_800C6850[];
-void func_80048CF4(CModuleMr3 *o, char *name, int *v, int a);
 void func_80050F5C(Race *r);
 int func_8005102C(Race *r, int a);
 void MusicPlay(int a, int b);
@@ -321,7 +320,7 @@ void func_800557C4(CModuleMr3 *o) {
             if (o->m_race->m_1E24[0] != -1) {
                 k = o->m_race->m_placeOf[o->m_race->m_1E24[0]];
             }
-            func_80048CF4(o, D_800C6818, &D_800D5F04, k);
+            Mr3SetVar(o, D_800C6818, &D_800D5F04, k);
         }
         func_8006BFEC__ret(o->m_308, 9, 0);
         D_800D5EC4 = !ok;
@@ -394,10 +393,10 @@ void func_800557C4(CModuleMr3 *o) {
                 (&D_800D5F84_s)[j] = o->m_race->m_byPlace[j];
             }
             func_80050F5C(o->m_race);
-            func_80048CF4(o, D_800C6828, &D_800D5F08, func_8005102C(o->m_race, 0));
+            Mr3SetVar(o, D_800C6828, &D_800D5F08, func_8005102C(o->m_race, 0));
         }
         o->m_race->m_1E10 = ok ? 2 : 1;
-        func_80048CF4(o, D_800C6838, &D_800D5EF8, o->m_race->m_1E10);
+        Mr3SetVar(o, D_800C6838, &D_800D5EF8, o->m_race->m_1E10);
         if ((o->m_race->m_00 & 0x100) && gReplayPathRecorded) {
             int k = o->m_race->m_1E24[0];
 
@@ -443,7 +442,7 @@ void func_800557C4(CModuleMr3 *o) {
                 }
             }
             if (s != -1 && **(int **)((s << 2) + (char *)&gGameFlagPtrs_s) == 0) {
-                func_80048CF4(o, D_800C6848, &D_800D5F0C, s);
+                Mr3SetVar(o, D_800C6848, &D_800D5F0C, s);
                 gGameFlagIndex = s;
             }
         }
@@ -518,7 +517,7 @@ void func_800557C4(CModuleMr3 *o) {
                 GameMenuKey *e;
                 GameMenuKey *f;
 
-                func_80048CF4(o, D_800C6850, &D_800D5EF4, o->m_race->m_1E39);
+                Mr3SetVar(o, D_800C6850, &D_800D5EF4, o->m_race->m_1E39);
                 n = o->m_B8;
                 if (LIST34(n)->m_count > 0) {
                     if (D_800D5FC8 != -1) {
