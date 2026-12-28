@@ -988,11 +988,6 @@ void MenuScreenPosClose(Scene *m, int b);
 
 extern char *gDbFileName;
 extern char gDbFileNameFormat[];
-struct Sig71 {
-    int m_00; // 0x12345670
-    u8 m_04;
-};
-extern Sig71 *D_800BC888;
 extern u8 D_800C9D40;
 
 void MenuDragsterOpen(Scene *m);
@@ -1440,8 +1435,8 @@ char *DbFileName(void) {
         strncpy(gDbFileName, gDbFileNameFormat, 16);
         gDbFileName[15] = 0;
         gDbFileName[8] = 'D';
-        if (D_800BC888 && D_800BC888->m_00 == 0x12345670) {
-            v = D_800BC888->m_04;
+        if (gBootInfo && gBootInfo->m_magic == 0x12345670) {
+            v = gBootInfo->m_languageB;
         } else {
             v = D_800C9D40;
         }

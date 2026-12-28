@@ -16,7 +16,7 @@ matched during chunk_70, #71, once `CardInit` was declared `int`).
 As chunk_72: GCC 2.91.66, `-G8`, split addresses, divisions without
 checks, seven small globals (`langimg.chunk_71_*`).
 
-Here the pointer globals (`gDisplay`, `D_800BC888`, `gGameStatePtr`) are
+Here the pointer globals (`gDisplay`, `gBootInfo`, `gGameStatePtr`) are
 loaded with `lui $a0` and `lw $a0, %lo(...)($a0)`, in one register: the
 assembler's expansion of a one-instruction `lw`, so GCC thought them
 small and they're declared as scalars. chunk_72's split loads (`lui $v1`,

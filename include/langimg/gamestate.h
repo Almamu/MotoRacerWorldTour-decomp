@@ -198,6 +198,17 @@ typedef struct TrackList {
 
 extern TrackList *gTrackList;
 
+// What the boot executable (sces's Startup) leaves at 0x80010000 for the game: a magic, then the
+// language chosen on its menu (the archive's state follows, at 0x80010008)
+struct BootInfo {
+    int m_magic; // 0x12345670 once the boot executable has run
+    union {
+        int m_language;
+        u8 m_languageB; // its low byte (chunk_70b reads it so)
+    };
+};
+extern BootInfo *gBootInfo; // 0x80010000 (chunk_71b's data)
+
 // A value by a track's class (TrackInfo::m_18 - 1), copied whole where it's read (chunks 36c, 69)
 struct TrackClassTable {
     int m_byClass[3];

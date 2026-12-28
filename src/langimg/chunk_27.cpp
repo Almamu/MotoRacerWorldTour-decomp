@@ -51,10 +51,6 @@ struct Tex27 {
     u8 m_02[4];
     u16 m_06;
 };
-struct Sig27 {
-    int m_00; // 0x12345670
-    int m_04;
-};
 struct Sub27 {
     u8 m_00[0xC];
     int m_0C;
@@ -71,7 +67,6 @@ struct Big27 {
 };
 extern int D_800C5A80, D_800C5AC8, D_800C5B10, D_800C5B58; // declared small: one la each
 extern void *D_800C9C08, *D_800C9C0C, *D_800C9BF8, *D_800C9C18, *D_800C8DCC, *D_800C92C4;
-extern Sig27 *D_800BC888;
 extern int D_800C9D40;
 extern Words27 D_800C5BA0, D_800C5BAC;
 extern int gGameSetups;      // the player's setups (48), declared small: one la
@@ -353,10 +348,10 @@ static inline Cob27 *EnvMap27(Cob27 *p) {
 // an inline returning the number, the name's address is set after the fallback's load)
 #define LangPrint27(name, fmt) \
     { \
-        Sig27 *s = D_800BC888; \
+        BootInfo *s = gBootInfo; \
 \
-        if (s && s->m_00 == 0x12345670) { \
-            sprintf(name, fmt, s->m_04); \
+        if (s && s->m_magic == 0x12345670) { \
+            sprintf(name, fmt, s->m_language); \
         } else { \
             sprintf(name, fmt, D_800C9D40); \
         } \

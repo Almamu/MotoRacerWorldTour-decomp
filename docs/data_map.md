@@ -524,7 +524,7 @@ words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
   file's in its order: the rumble's (`gRumblePatterns`; `gRumble*` at
   0x800D11A8), the frame's (`gDrawBuffer`, `gDrawTime`, `gVSyncHook`: only
   chunk_52 reads the last three), the game state's (`gCdReading`, the math
-  tables, `gGameStatePtr`, `D_800BC888`, `D_800BC88C`; `gArchive`, the users
+  tables, `gGameStatePtr`, `gBootInfo`, `D_800BC88C`; `gArchive`, the users
   count `D_800D4790`, `D_800D4798`, `gGameState` at 0x800D4788), the CD
   reader's (`gCdReadHook`, 0x800D6000), the memory card's (`gCardGameOnly`
   to `gCardPollFrames`; `gCardRdFd` to `gCardPrefix`, 0x800D6008), the
