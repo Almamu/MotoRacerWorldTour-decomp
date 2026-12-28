@@ -39,10 +39,6 @@
 void MatRotationYV(MATRIX *m, MATRIX *s) __asm__("MatRotationY");
 
 extern "C" {
-struct Sel33b {
-    u8 m_00[4];
-    int m_04; // flags
-};
 
 extern int D_800C6804[];
 extern int D_800C679C, D_800C67A0, D_800C67A4, D_800C67A8; // four images
@@ -214,14 +210,14 @@ void Mr3MarkCells(CModuleMr3 *o, WorldCell **z, int n) {
     Cobjet *last = 0;
     int test = 0;
     int skip;
-    Sel33b *s;
+    Cobjet *s;
 
     if (!o->m_304 || gGameTrack == 1) {
         test = 1;
     }
-    s = *(Sel33b **)o->m_464;
+    s = *(Cobjet **)o->m_464; // the first player's character (chunk_38's)
     skip = 0;
-    if (s && (o->m_race->m_1E08 == 1 || (s->m_04 & 0x200))) {
+    if (s && (o->m_race->m_1E08 == 1 || (s->m_flags & 0x200))) {
         skip = 1;
     }
     test &= 1;

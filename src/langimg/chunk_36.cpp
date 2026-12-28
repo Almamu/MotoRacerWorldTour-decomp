@@ -10,9 +10,6 @@
  * (docs/matching/issue-37-langimg-chunk36.md). */
 
 extern "C" {
-struct Vec36 {
-    int x, y, z;
-};
 
 extern int D_800C8A70[];
 extern int D_800C8A74[]; // not small: its address split, as the original loads it
@@ -20,7 +17,7 @@ extern int D_800C8A74[]; // not small: its address split, as the original loads 
 
 int Mr3EntryFollowTrack(CModuleMr3 *o, int x, RaceEntry *b) {
     if (b && (((u32)b->m_flags >> 6) & 1) && o->m_race->m_sections.m_count > 0) {
-        Vec36 pos;
+        Vector3 pos;
         TrackSection *sec;
         int pt, found, k;
         TrackSection *a, *c;
@@ -35,14 +32,13 @@ int Mr3EntryFollowTrack(CModuleMr3 *o, int x, RaceEntry *b) {
             b->m_26 = b->m_22;
             b->m_24 = b->m_20;
             pt = b->m_22;
-            pos.x = px;
-            pos.y = py;
-            pos.z = pz;
+            pos.vx = px;
+            pos.vy = py;
+            pos.vz = pz;
         }
         sec = TrackSectionAt(&o->m_race->m_sections, b->m_20);
         k = b->m_45;
-        if (TrackFindPointBehind(&o->m_race->m_sections, 1, &sec, &pt, (Vector3 *)&pos, &found,
-                                 &k)) {
+        if (TrackFindPointBehind(&o->m_race->m_sections, 1, &sec, &pt, &pos, &found, &k)) {
             b->m_1C = found;
             b->m_20 = sec->m_id;
             b->m_22 = pt;
