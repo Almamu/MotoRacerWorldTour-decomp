@@ -14,19 +14,19 @@ int InputStop(void);
 /* Starts the pads (InputStart's arguments), then takes the controllers
  * found (the game's InputInit). */
 int InputInit(int a, int n) {
-    if (InputStart(a, n) == 0) {
-        return 0;
-    }
-    gInputLastPads = (int)InputFindPads();
-    gInputReady = 1;
-    return 1;
+  if (InputStart(a, n) == 0) {
+    return 0;
+  }
+  gInputLastPads = (int)InputFindPads();
+  gInputReady = 1;
+  return 1;
 }
 
 /* Stops the pads if InputInit started them. */
 int InputQuit(void) {
-    if (gInputReady != 0) {
-        gInputReady = 0;
-        return InputStop();
-    }
-    return 0;
+  if (gInputReady != 0) {
+    gInputReady = 0;
+    return InputStop();
+  }
+  return 0;
 }

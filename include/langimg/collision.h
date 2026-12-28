@@ -10,44 +10,46 @@
 // names: no class is known.
 
 #include "common.h"
-#include "psyq.h"
 #include "langimg/vector.h"
+#include "psyq.h"
 
 // A face (0x38 bytes). Its edges and split are `distance << 16 | angle` (12
 // bits, 4096 a turn): a position is inside when it's in front of all of them
 struct CollFace {
-    int m_x;
-    union {
-        int m_y;      // 24.8: the origin's height, the surface type in the low byte
-        s8 m_surface; // that byte (chunk_41)
-    };
-    int m_z;
-    short m_nb[4];     // 0x0C: the neighbours behind each edge, as offsets (-0x7FFF: none, a wall)
-    short m_plane[4];  // 0x14: the plane (its normal, x, y and z, and its offset)
-    int m_edges[3];    // 0x1C: the edges (the fourth is 0x28)
-    int m_edge3;       // bit 15: none, a triangle
-    int m_split;       // 0x2C: the split edge (bit 15: none, one plane)
-    short m_plane2[4]; // 0x30: the second plane
+  int m_x;
+  union {
+    int m_y;      // 24.8: the origin's height, the surface type in the low byte
+    s8 m_surface; // that byte (chunk_41)
+  };
+  int m_z;
+  short m_nb[4]; // 0x0C: the neighbours behind each edge, as offsets (-0x7FFF:
+                 // none, a wall)
+  short m_plane[4];  // 0x14: the plane (its normal, x, y and z, and its offset)
+  int m_edges[3];    // 0x1C: the edges (the fourth is 0x28)
+  int m_edge3;       // bit 15: none, a triangle
+  int m_split;       // 0x2C: the split edge (bit 15: none, one plane)
+  short m_plane2[4]; // 0x30: the second plane
 };
 
 // The surface: its faces and their lookup grid
 struct CollSurface {
-    short m_count;
-    CollFace *m_faces;
-    u8 m_08[0x10];
-    int m_w; // 0x18: the grid's size
-    int m_d;
-    int m_cell;          // 0x20: a grid cell's size (in position >> 12)
-    short (*m_index)[2]; // 0x24: each cell's first and last face, or none
+  short m_count;
+  CollFace *m_faces;
+  u8 m_08[0x10];
+  int m_w; // 0x18: the grid's size
+  int m_d;
+  int m_cell;          // 0x20: a grid cell's size (in position >> 12)
+  short (*m_index)[2]; // 0x24: each cell's first and last face, or none
 };
 
 // Where a position is (0x20 bytes): its face, and the last position found
 // inside it. The bike keeps one for its body and each wheel (bike.h)
 struct CollPos {
-    CollFace *m_face;
-    int m_lastFace; // the face before (a CollFace *): set to m_face before it changes
-    Vector3 m_pos;  // 0x08
-    Vector3 m_14;
+  CollFace *m_face;
+  int m_lastFace; // the face before (a CollFace *): set to m_face before it
+                  // changes
+  Vector3 m_pos;  // 0x08
+  Vector3 m_14;
 };
 
 #ifdef __cplusplus
@@ -57,7 +59,8 @@ extern "C" {
 // (unless exact) through the grid (or all of them); -1 if none
 int CollSurfaceFindFace(CollSurface *s, Vector3 *v, int prev, int exact);
 int CollFindNearFace(CollFace *base, Vector3 *v, int n, CollFace *f);
-int CollFacesFind(CollFace *f, Vector3 *v, int n, int prev); // the first of n, or -1
+int CollFacesFind(CollFace *f, Vector3 *v, int n,
+                  int prev); // the first of n, or -1
 int CollFaceContains(CollFace *f, Vector3 *v);
 // A position in the face's coordinates (0 when out of reach) and back
 int CollFaceToLocal(CollFace *f, Vector3 *v, SVECTOR *c);
@@ -81,15 +84,15 @@ int CollPosMove(CollPos *p, Vector3 *v);
 // Its constructor (made with no face) and destructor (chunk_04)
 CollPos *CollPosInit(CollPos *p);
 void CollPosDelete(CollPos *p, int flags);
-// chunk_30's (self unread: its callers pass D_800CB2F0). v kept on the floor: five probes
-// around it walked from c to their faces; bit 0 when the centre one is under the floor (v
-// raised onto it), bit 1 when a side one is against a wall (v moved to the nearest, n its
-// plane's normal when not 0)
+// chunk_30's (self unread: its callers pass D_800CB2F0). v kept on the floor:
+// five probes around it walked from c to their faces; bit 0 when the centre one
+// is under the floor (v raised onto it), bit 1 when a side one is against a
+// wall (v moved to the nearest, n its plane's normal when not 0)
 int CollProbeFloor(void *self, Vector3 *v, CollPos *c, Vector3 *n);
 // The same, v then pushed back out along the wall's normal, flat (bit 1)
 int CollSlide(void *self, Vector3 *v, CollPos *c);
-// A camera's position kept above the floor and off the walls, walked from c (its bike's
-// walker, or its crashed rider's ground; chunks 29-30)
+// A camera's position kept above the floor and off the walls, walked from c
+// (its bike's walker, or its crashed rider's ground; chunks 29-30)
 int CameraKeepClear(void *self, struct Camera *cam, CollPos *c);
 #ifdef __cplusplus
 }

@@ -10,21 +10,21 @@ typedef void (*Cb)(Ev *ev, int arg, int id);
 /* A handler: its callbacks for the controller's type, each digital and
  * analog button, the axes and any analog change (0x98 bytes). */
 typedef struct H {
-    int id;
-    Cb type;
-    Cb dig[15];
-    Cb ana[16];
-    Cb axis[4];
-    Cb anaAny;
+  int id;
+  Cb type;
+  Cb dig[15];
+  Cb ana[16];
+  Cb axis[4];
+  Cb anaAny;
 } H;
 
 /* The analog stick's state as InputReadAnalog returns it. */
 typedef struct Ana {
-    unsigned short buttons;
-    int x4;
-    int x8;
-    int xC;
-    int x10;
+  unsigned short buttons;
+  int x4;
+  int x8;
+  int xC;
+  int x10;
 } Ana;
 
 #endif

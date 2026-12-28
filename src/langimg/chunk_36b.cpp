@@ -1,89 +1,92 @@
 #include "common.h"
 #include "langimg/hud.h"
-#include "langimg/strutil.h"
-#include "langimg/race.h"
 #include "langimg/mr3.h"
+#include "langimg/race.h"
+#include "langimg/strutil.h"
 
-/* chunk_36's Mr3EndUpdate, built with -fno-gcse (GCC 2.91.66, -G8, split addresses;
- * docs/matching/issue-37-langimg-chunk36.md); chunk_36c goes on from Mr3StartIdle. */
+/* chunk_36's Mr3EndUpdate, built with -fno-gcse (GCC 2.91.66, -G8, split
+ * addresses; docs/matching/issue-37-langimg-chunk36.md); chunk_36c goes on from
+ * Mr3StartIdle. */
 
 extern "C" {
 // An entry of the run's list at 0x1E3C (12 bytes)
 struct Ent36 {
-    int m_00;
-    int m_04;
-    short m_08;
+  int m_00;
+  int m_04;
+  short m_08;
 };
 // The race's list at its 0x1E3C (race.h leaves it untyped)
 #define LIST36(r) ((List36 *)(r)->m_record)
 struct List36 {
-    int m_00;
-    Ent36 m_04[5];
-    Ent36 m_40;
+  int m_00;
+  Ent36 m_04[5];
+  Ent36 m_40;
 };
-extern int D_800C8A74[]; // not small: its address split, as the original loads it
+extern int
+    D_800C8A74[]; // not small: its address split, as the original loads it
 }
 
-/* The run's list searched for each player's entry (the first entry tested, then the other four
- * counted down: a rotated `while` with an exit) and its value kept, then the step checked. The
- * chunk's -fno-gcse is for this search: with GCSE the list's address is kept across its join,
- * where the original reads it again. */
+/* The run's list searched for each player's entry (the first entry tested, then
+ * the other four counted down: a rotated `while` with an exit) and its value
+ * kept, then the step checked. The chunk's -fno-gcse is for this search: with
+ * GCSE the list's address is kept across its join, where the original reads it
+ * again. */
 int Mr3EndUpdate(CModuleMr3 *o) {
-    int busy = 1;
-    int r = 0;
-    Race *run;
+  int busy = 1;
+  int r = 0;
+  Race *run;
 
-    if (o->m_gameMenu->m_13C == 3 || o->m_gameMenu->m_keys.m_found != -1) {
-        if (!(o->m_race->m_00 & 0x3D)) {
-            RaceSortPlaces(o->m_race, o->m_304);
-        }
-        GameMenuFillScore(o->m_gameMenu, o->m_race);
-        run = o->m_race;
-    } else {
-        run = o->m_race;
-        busy = 0;
-        if (run->m_1E39 == 1) {
-            int k;
-
-            for (k = 1; k >= 0; k--) {
-                Ent36 *found = 0;
-                Ent36 *e = LIST36(run)->m_04;
-                int n = 5;
-
-                while (e->m_08 != k) {
-                    if (!--n) {
-                        goto none;
-                    }
-                    e++;
-                }
-                found = e;
-            none:
-                if (!found) {
-                    e = &LIST36(run)->m_40;
-                    if (e->m_08 == k) {
-                        found = e;
-                    }
-                }
-
-                if (found) {
-                    gTeams[k].m_record = found->m_04;
-                    run = o->m_race;
-                }
-            }
-        }
+  if (o->m_gameMenu->m_13C == 3 || o->m_gameMenu->m_keys.m_found != -1) {
+    if (!(o->m_race->m_00 & 0x3D)) {
+      RaceSortPlaces(o->m_race, o->m_304);
     }
-    if (run->m_kind == 7 || run->m_kind == 5) {
-        Mr3ScriptStep *st = Mr3ScriptCurrent(o->m_script);
+    GameMenuFillScore(o->m_gameMenu, o->m_race);
+    run = o->m_race;
+  } else {
+    run = o->m_race;
+    busy = 0;
+    if (run->m_1E39 == 1) {
+      int k;
 
-        if (!busy && st) {
-            if ((u32)(st->m_kind - 2) < 3) {
-                st->m_left = -1;
-            } else if (st->m_kind == 10) {
-                HudListRemoveId(gHud, 3);
-                HudListRemoveId(gHud, 4);
-            }
+      for (k = 1; k >= 0; k--) {
+        Ent36 *found = 0;
+        Ent36 *e = LIST36(run)->m_04;
+        int n = 5;
+
+        while (e->m_08 != k) {
+          if (!--n) {
+            goto none;
+          }
+          e++;
         }
-        r = Mr3ScriptUpdate(o->m_script, o);
+        found = e;
+      none:
+        if (!found) {
+          e = &LIST36(run)->m_40;
+          if (e->m_08 == k) {
+            found = e;
+          }
+        }
+
+        if (found) {
+          gTeams[k].m_record = found->m_04;
+          run = o->m_race;
+        }
+      }
     }
-    return r || busy;
+  }
+  if (run->m_kind == 7 || run->m_kind == 5) {
+    Mr3ScriptStep *st = Mr3ScriptCurrent(o->m_script);
+
+    if (!busy && st) {
+      if ((u32)(st->m_kind - 2) < 3) {
+        st->m_left = -1;
+      } else if (st->m_kind == 10) {
+        HudListRemoveId(gHud, 3);
+        HudListRemoveId(gHud, 4);
+      }
+    }
+    r = Mr3ScriptUpdate(o->m_script, o);
+  }
+  return r || busy;
 }

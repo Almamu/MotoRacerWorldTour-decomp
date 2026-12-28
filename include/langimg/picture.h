@@ -11,37 +11,38 @@
 // placeholder class: WorkBufInit and WorkBufDelete are its constructor and
 // destructor)
 struct WorkBuf {
-    void *m_base;
-    int m_size;
-    int m_owned; // m_base was allocated by WorkBufAlloc, and is freed with it
+  void *m_base;
+  int m_size;
+  int m_owned; // m_base was allocated by WorkBufAlloc, and is freed with it
 };
 
 // A BS picture, past its magic: its size, then its bitstream, or "MCOL" and
 // a table of the 16-pixel strips' bitstreams
 struct BsPicture {
-    u8 m_00[4];
-    u16 m_width;
-    u16 m_height;
-    unsigned long m_data[1];
+  u8 m_00[4];
+  u16 m_width;
+  u16 m_height;
+  unsigned long m_data[1];
 };
 
 // A picture's mask: a bit per pixel, rows from the bottom
 struct PictureMask {
-    u8 m_00[0x4E];
-    u16 m_bits[1];
+  u8 m_00[0x4E];
+  u16 m_bits[1];
 };
 
 // The language's texts (gTexts, the file loaded): their table at 8
 struct Texts {
-    u8 m_00[8];
-    char **m_byId;
+  u8 m_00[8];
+  char **m_byId;
 };
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-extern Texts *gTexts; // the texts in the language played (chunks 27 and 37 set it)
+extern Texts
+    *gTexts; // the texts in the language played (chunks 27 and 37 set it)
 
 // The text with this id
 char *TextsGet(Texts *t, int id);
@@ -60,11 +61,13 @@ void WorkBufAlloc(WorkBuf *b, int n);
 void PictureRgb24To15(WorkBuf *b, unsigned long *p, int w, int h);
 // A picture decoded into VRAM at x, y (mode 1: 24-bit, else 15-bit with near
 // black, or the mask's set bits, transparent); 1 if anything was shown
-int PictureShow(WorkBuf *b, BsPicture *pic, int mode, int x, int y, PictureMask *mask);
+int PictureShow(WorkBuf *b, BsPicture *pic, int mode, int x, int y,
+                PictureMask *mask);
 
 // The game's own VLC decoder, PictureShow's in place of libpress's DecDCTvlc
-// (hand-written, src/langimg/vlc.s): its table (gVlcTable, pairs of bytes) unpacked
-// into the scratchpad, then a strip's bitstream decoded into run-level codes
+// (hand-written, src/langimg/vlc.s): its table (gVlcTable, pairs of bytes)
+// unpacked into the scratchpad, then a strip's bitstream decoded into run-level
+// codes
 void VlcTableLoad(void);
 void VlcDecode(u_long *bs, u_long *buf);
 

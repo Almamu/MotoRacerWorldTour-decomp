@@ -115,9 +115,9 @@ your functions as done. If you touched the library code or its names,
 
 ### Code style
 
-The C and C++ in `src/`, `include/` and `lib/` follow `.clang-format`:
-4-space indent, 100 columns, braces on the same line, `type *name`, no
-one-line functions or `if` bodies. `.clang-format-ignore` lists what's left
+The C and C++ in `src/`, `include/` and `lib/` are formatted by
+clang-format with LLVM's style as it is: `.clang-format` is `BasedOnStyle:
+LLVM` and nothing else. `.clang-format-ignore` lists what's left
 as it is: the third-party code, Sony's libraries' modules adapted from
 psy-q-decomp and dcb_decomp (`lib/psyq/src/`), kept as their authors wrote
 them. clang-format's output changes from one version to the next, so the
@@ -132,14 +132,31 @@ tools/format.py --check --base origin/main   # only the files changed since main
 ```
 
 `git config core.hooksPath tools/hooks` makes git refuse commits with
-unformatted code. Formatting only moves whitespace and line breaks, so it
-can't change the build. Where a layout matters (a table aligned in
-columns), wrap it in `// clang-format off` / `// clang-format on`.
+unformatted code. Where a layout matters (a table aligned in columns),
+wrap it in `// clang-format off` / `// clang-format on`.
 
-Mechanical commits that change no line's meaning (a reformat) are listed in
+clang-format sorts the `#include`s of each block, a block being the lines
+between blank lines or comments, and that can change the build: GCC
+writes a file's uninitialised globals in the order they were first
+declared (chunk_46's .sbss), and a wrapper in `lib/psyq/<target>/` that
+renames a module's functions (`names.h`) or includes two modules in the
+object's order needs that order. Where the order matters, give those
+includes a block of their own, with a comment saying why, rather than
+turning the sort off. Otherwise formatting only moves whitespace and line
+breaks; `make` still shows whether the bytes changed.
+
+The reformat to LLVM's style (#102) is one commit, listed in
 `.git-blame-ignore-revs`: `git config blame.ignoreRevsFile
-.git-blame-ignore-revs` makes `git blame` look past them, and GitHub's
-blame view does so by itself.
+.git-blame-ignore-revs` makes `git blame` look past it, and GitHub's
+blame view does so by itself. To bring a branch from before the reformat
+across it:
+
+```sh
+git merge <reformat>~1                      # main as it was just before the reformat
+tools/format.py && git commit -am "format"
+git merge -X ours <reformat>                # the reformat's lines are now the branch's own, formatted
+git merge origin/main
+```
 
 ### Warnings
 

@@ -1,4 +1,5 @@
-/* libsnd SSTICK.OBJ (lib/psyq/src/libsnd/sstick.c), as the boot executable has it. */
+/* libsnd SSTICK.OBJ (lib/psyq/src/libsnd/sstick.c), as the boot executable has
+ * it. */
 
 #define VERSION 44
 

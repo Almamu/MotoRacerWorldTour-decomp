@@ -15,28 +15,30 @@ extern "C" {
 
 // A chunk's entry (12 bytes)
 struct VrmChunk {
-    int m_offset; // in the descriptors (gVrmData)
-    int m_tag;    // 'BLKS', 'DPAL', 'FNTS' or 'LPAL', as a word
-    int m_hash;   // its name's hash
+  int m_offset; // in the descriptors (gVrmData)
+  int m_tag;    // 'BLKS', 'DPAL', 'FNTS' or 'LPAL', as a word
+  int m_hash;   // its name's hash
 };
 
-// A texture, a BLKS chunk's descriptor (docs/formats/vrm.md; gVrmTable's entries): laid out as a
-// POLY_FT4's texture fields, the corners' u and v, the CLUT and the page (more follows: its
-// palettes). A model's faces keep the same 12 bytes (mesh.h's, at their 0xC)
+// A texture, a BLKS chunk's descriptor (docs/formats/vrm.md; gVrmTable's
+// entries): laid out as a POLY_FT4's texture fields, the corners' u and v, the
+// CLUT and the page (more follows: its palettes). A model's faces keep the same
+// 12 bytes (mesh.h's, at their 0xC)
 struct VrmTexture {
-    u8 m_u0, m_v0;
-    u16 m_clut;
-    u8 m_u1, m_v1;
-    u16 m_tpage;
-    u8 m_u2, m_v2;
-    u8 m_u3, m_v3;
+  u8 m_u0, m_v0;
+  u16 m_clut;
+  u8 m_u1, m_v1;
+  u16 m_tpage;
+  u8 m_u2, m_v2;
+  u8 m_u3, m_v3;
 };
 
 #define VRM_TAG_BLKS 0x534B4C42 // a texture
 #define VRM_TAG_LPAL 0x4C41504C // relocated by VrmLoad (no bank has one)
 
 extern void *gVrm; // the bank loaded, cut to its descriptors
-// Five words before them in chunk_65's .sbss that nothing reads (docs/data_map.md, ".bss")
+// Five words before them in chunk_65's .sbss that nothing reads
+// (docs/data_map.md, ".bss")
 extern int D_800CBE6C, D_800CBE70, D_800CBE74, D_800CBE78, D_800CBE7C;
 extern VrmChunk *gVrmChunks; // its chunks' entries
 extern char *gVrmData;       // its descriptors
@@ -44,8 +46,8 @@ extern int gVrmChunkCount;   // the entries
 extern int D_800CBE8C;       // after them in chunk_65's .sbss; nothing reads it
 
 VrmChunk *VrmFindChunk(int hash); // the chunk with this hash, or 0
-int VrmLoad(char *name);          // a bank loaded (LoadFile), its image sent to VRAM
-int VrmFree(void);                // the bank freed
+int VrmLoad(char *name); // a bank loaded (LoadFile), its image sent to VRAM
+int VrmFree(void);       // the bank freed
 
 #ifdef __cplusplus
 }

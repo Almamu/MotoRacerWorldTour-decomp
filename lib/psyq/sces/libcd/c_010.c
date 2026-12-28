@@ -1,4 +1,5 @@
-/* libcd C_010.OBJ (lib/psyq/src/libcd/c_010.c), as the boot executable has it. */
+/* libcd C_010.OBJ (lib/psyq/src/libcd/c_010.c), as the boot executable has it.
+ */
 
 #define VERSION 44
 

@@ -1,4 +1,5 @@
-/* The game's pad layer, its second object's types and data (lib/psyq/langimg/input/). */
+/* The game's pad layer, its second object's types and data
+ * (lib/psyq/langimg/input/). */
 #ifndef PAD2_H
 #define PAD2_H
 
@@ -7,20 +8,20 @@
 typedef void (*Cb)(Ev *ev, int arg, int id);
 
 typedef struct H {
-    int id;
-    Cb type;
-    Cb dig[15];
-    Cb ana[16];
-    Cb axis[4];
-    Cb anaAny;
+  int id;
+  Cb type;
+  Cb dig[15];
+  Cb ana[16];
+  Cb axis[4];
+  Cb anaAny;
 } H;
 
 typedef struct Ana {
-    unsigned short buttons;
-    int x4;
-    int x8;
-    int xC;
-    int x10;
+  unsigned short buttons;
+  int x4;
+  int x8;
+  int xC;
+  int x10;
 } Ana;
 
 extern int gInputStarted;
@@ -41,7 +42,8 @@ extern PadSys gInputPads;
 extern short gInputMotors[];
 extern int gInputPorts[];
 extern int gInputPortCount;
-extern PadTypes gInputToldTypes; /* the types the handlers were last told (n unused) */
+extern PadTypes
+    gInputToldTypes; /* the types the handlers were last told (n unused) */
 extern int gInputDeadZone[][4];
 extern int gInputScale[][4];
 extern Ana gInputAnalogState;

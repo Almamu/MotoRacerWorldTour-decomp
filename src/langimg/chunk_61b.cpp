@@ -1,18 +1,18 @@
 #include "common.h"
+#include "gte.h"
+#include "langimg/display.h"
+#include "langimg/frame.h"
+#include "langimg/race.h"
+#include "langimg/timer.h"
+#include "langimg/trackcam.h"
+#include "langimg/vecmath.h"
+#include "langimg/world.h"
 #include "match.h"
 #include "psyq.h"
-#include "langimg/frame.h"
-#include "langimg/display.h"
-#include "gte.h"
-#include "langimg/vecmath.h"
-#include "langimg/timer.h"
-#include "langimg/race.h"
-#include "langimg/trackcam.h"
-#include "langimg/world.h"
 
-/* chunk_61 from TrackCamAtPoint to WorldViewStaticInit, the static initializer that ends the file of
- * chunk_60b and chunk_61, built without -fno-expensive-optimizations
- * (docs/matching/issue-62-langimg-chunk61.md). */
+/* chunk_61 from TrackCamAtPoint to WorldViewStaticInit, the static initializer
+ * that ends the file of chunk_60b and chunk_61, built without
+ * -fno-expensive-optimizations (docs/matching/issue-62-langimg-chunk61.md). */
 
 extern int D_800CBDCC;
 extern int D_800CBDD4;
@@ -22,80 +22,82 @@ extern int D_800CBDEC;
 extern int D_800CBDF0;
 extern int D_800CBDF4;
 
-TrackCam *TrackCamAtPoint(TrackCamSet *o, CModuleMr3 *g, int time, RaceEntry *r, TrackSections *t) {
-    int lap, odd, k;
+TrackCam *TrackCamAtPoint(TrackCamSet *o, CModuleMr3 *g, int time, RaceEntry *r,
+                          TrackSections *t) {
+  int lap, odd, k;
 
-    if (r->m_20 == -1) {
-        goto none;
-    }
-    lap = r->m_lap;
-    odd = lap >= 0 ? lap % 2 : 0;
-    if (!odd) {
-        u32 w = t->m_sections[r->m_20].m_points[r->m_22].m_cams;
+  if (r->m_20 == -1) {
+    goto none;
+  }
+  lap = r->m_lap;
+  odd = lap >= 0 ? lap % 2 : 0;
+  if (!odd) {
+    u32 w = t->m_sections[r->m_20].m_points[r->m_22].m_cams;
 
-        k = (int)(w << 10) >> 25;
-    } else {
-        u32 w = t->m_sections[r->m_20].m_points[r->m_22].m_cams;
+    k = (int)(w << 10) >> 25;
+  } else {
+    u32 w = t->m_sections[r->m_20].m_points[r->m_22].m_cams;
 
-        k = (int)(w << 3) >> 25;
-        if ((k & 0x3F) != 0x3F) {
-            goto found;
-        }
-        k = (int)(w << 10) >> 25;
+    k = (int)(w << 3) >> 25;
+    if ((k & 0x3F) != 0x3F) {
+      goto found;
     }
-    if ((k & 0x3F) == 0x3F) {
-        goto none;
-    }
+    k = (int)(w << 10) >> 25;
+  }
+  if ((k & 0x3F) == 0x3F) {
+    goto none;
+  }
 found:
-    if (o->m_current != o->m_byId[k]) {
-        TrackCamEnter(o->m_byId[k]);
-    }
-    o->m_current = o->m_byId[k];
-    return o->m_byId[k];
+  if (o->m_current != o->m_byId[k]) {
+    TrackCamEnter(o->m_byId[k]);
+  }
+  o->m_current = o->m_byId[k];
+  return o->m_byId[k];
 none:
-    return 0;
+  return 0;
 }
 
 /* The nearest zone around v that applies to b, else the nearest. */
 TrackCam *TrackCamNearest(TrackCamSet *l, CModuleMr3 *g, Vector3 *v, int b) {
-    u32 best = 0x7FFFFFFF;
-    u32 any = 0x7FFFFFFF;
-    TrackCam *r = 0;
-    TrackCam *ra = 0;
-    TrackCam *p;
-    Vector3 t;
-    u32 d;
+  u32 best = 0x7FFFFFFF;
+  u32 any = 0x7FFFFFFF;
+  TrackCam *r = 0;
+  TrackCam *ra = 0;
+  TrackCam *p;
+  Vector3 t;
+  u32 d;
 
-    for (p = l->m_list; p; p = p->m_next) {
-        int m = 1 << b;
+  for (p = l->m_list; p; p = p->m_next) {
+    int m = 1 << b;
 
-        VecSubTo(&t, v, &p->m_pos);
-        d = VecLength(&t);
-        if (!(p->m_skip & m) && TrackCamInZone(p, v) == 1 && d < best) {
-            best = d;
-            r = p;
-        }
-        if (d < any) {
-            any = d;
-            ra = p;
-        }
+    VecSubTo(&t, v, &p->m_pos);
+    d = VecLength(&t);
+    if (!(p->m_skip & m) && TrackCamInZone(p, v) == 1 && d < best) {
+      best = d;
+      r = p;
     }
-    if (!r) {
-        r = ra;
+    if (d < any) {
+      any = d;
+      ra = p;
     }
-    return r;
+  }
+  if (!r) {
+    r = ra;
+  }
+  return r;
 }
 
-/* The file's static initializer: seven counters incremented, which nothing else reads (as chunk_27a's,
- * the counts of a header's objects constructed, by the look of them; here nothing is built). */
+/* The file's static initializer: seven counters incremented, which nothing else
+ * reads (as chunk_27a's, the counts of a header's objects constructed, by the
+ * look of them; here nothing is built). */
 void WorldViewStaticInit(void) {
-    D_800CBDD4++;
-    D_800CBDF4++;
-    D_800CBDCC++;
-    D_800CBDE4++;
-    D_800CBDE8++;
-    D_800CBDEC++;
-    D_800CBDF0++;
+  D_800CBDD4++;
+  D_800CBDF4++;
+  D_800CBDCC++;
+  D_800CBDE4++;
+  D_800CBDE8++;
+  D_800CBDEC++;
+  D_800CBDF0++;
 }
 
 /* chunk_61's and this chunk's .sbss (0x800CBDC8), one file's: their words
@@ -124,9 +126,11 @@ int D_800CBE28_def[4] asm("gTrackCamLinearX");
 int D_800CBE38_def[4] asm("gTrackCamStartX");
 int D_800CBE48_def[4] asm("gTrackCamEyeX");
 }
-__asm__(".globl gTrackCamMoveY, gTrackCamMoveZ, gTrackCamCubicY, gTrackCamCubicZ, gTrackCamQuadY, "
+__asm__(".globl gTrackCamMoveY, gTrackCamMoveZ, gTrackCamCubicY, "
+        "gTrackCamCubicZ, gTrackCamQuadY, "
         "gTrackCamQuadZ, "
-        "gTrackCamLinearY, gTrackCamLinearZ, gTrackCamStartY, gTrackCamStartZ, gTrackCamEyeY, "
+        "gTrackCamLinearY, gTrackCamLinearZ, gTrackCamStartY, gTrackCamStartZ, "
+        "gTrackCamEyeY, "
         "gTrackCamEyeZ");
 SECOND_NAME("gTrackCamMoveY", "gTrackCamMoveX + 4");
 SECOND_NAME("gTrackCamMoveZ", "gTrackCamMoveX + 8");

@@ -10,7 +10,8 @@
  * schedule other instructions between the two halves or move them across
  * it; the original's loops keep their order around the store that way
  * (LzssDecompress). */
-#define STORE_UNALIGNED(p, v) __asm__ volatile("usw %0, 0(%1)" : : "r"(v), "r"(p))
+#define STORE_UNALIGNED(p, v)                                                  \
+  __asm__ volatile("usw %0, 0(%1)" : : "r"(v), "r"(p))
 
 /* A second name for a symbol another object defines (the assembler's .set,
  * at file scope), so the link needs no linker script for it: references to
@@ -23,10 +24,11 @@
 /* An empty asm statement: no instruction, but neither the scheduler nor the
  * delay slot filler (reorg) moves insns across it (RndSubdivTri's first
  * store after the prologue's, RndSubdivQuad's last before the epilogue's).
- * The delay slot filler doesn't take insns from past it. After a conditional branch, the insn that
- * follows stays where it is (and goes into the next jump's slot) instead of
- * being hoisted into the branch's slot, which then keeps its nop
- * (RndFaceOnScreen: the branch to the last return 0 and the return 1 after it). */
+ * The delay slot filler doesn't take insns from past it. After a conditional
+ * branch, the insn that follows stays where it is (and goes into the next
+ * jump's slot) instead of being hoisted into the branch's slot, which then
+ * keeps its nop (RndFaceOnScreen: the branch to the last return 0 and the
+ * return 1 after it). */
 #define DELAY_SLOT_BARRIER() __asm__("")
 
 /* The return of a function the original leaves without setting its result:
@@ -36,12 +38,12 @@
  * the same (the function returns int: a short would be extended). Without
  * a return statement, -Wall warns. A block, not a do-while: the loop's
  * notes change the epilogue's schedule. */
-#define RETURN_V0() \
-    { \
-        register int v0_ asm("$2"); \
-        __asm__("" : "=r"(v0_)); \
-        return v0_; \
-    }
+#define RETURN_V0()                                                            \
+  {                                                                            \
+    register int v0_ asm("$2");                                                \
+    __asm__("" : "=r"(v0_));                                                   \
+    return v0_;                                                                \
+  }
 
 /* An empty asm statement that clobbers the register r ("$7"): GCC forgets what
  * it held, so it moves the value into it again for the next call, as the

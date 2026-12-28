@@ -1,4 +1,5 @@
-/* libcd EVENT.OBJ (lib/psyq/src/libcd/event.c), as the boot executable has it. */
+/* libcd EVENT.OBJ (lib/psyq/src/libcd/event.c), as the boot executable has it.
+ */
 
 #define VERSION 44
 

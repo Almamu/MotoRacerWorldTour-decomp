@@ -14,19 +14,19 @@ extern "C" {
 
 // An archive's entry
 struct ArchiveEntry {
-    u32 m_crc;    // CRC-32 of the stored data
-    int m_size;   // the stored size
-    CdlLOC m_loc; // its offset in the archive; once opened, its place on the CD
-    u32 m_hash;   // its upper-cased name's CRC-32
+  u32 m_crc;    // CRC-32 of the stored data
+  int m_size;   // the stored size
+  CdlLOC m_loc; // its offset in the archive; once opened, its place on the CD
+  u32 m_hash;   // its upper-cased name's CRC-32
 };
 
 // An archive's header; its entries from 0x10, each ArchiveEntrySize bytes
 struct Archive {
-    u32 m_count;
-    u16 m_flags;     // 8: the entries sorted by hash
-    u16 m_entrySize; // 0: 0x30
-    int m_08;
-    int m_0C;
+  u32 m_count;
+  u16 m_flags;     // 8: the entries sorted by hash
+  u16 m_entrySize; // 0: 0x30
+  int m_08;
+  int m_0C;
 };
 
 typedef void (*CdReadHook)(void *buf);

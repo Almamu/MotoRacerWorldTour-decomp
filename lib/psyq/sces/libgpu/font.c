@@ -1,4 +1,5 @@
-/* libgpu FONT.OBJ (4.4; lib/psyq/src/libgpu/font.c), with the boot executable's names. */
+/* libgpu FONT.OBJ (4.4; lib/psyq/src/libgpu/font.c), with the boot executable's
+ * names. */
 
 #define FONT_STREAMS D_801BF058
 #define FONT_COUNT D_801BF1D8

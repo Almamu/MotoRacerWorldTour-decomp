@@ -10,45 +10,45 @@
 
 /* Sector header of a movie frame (Sony's StHEADER) */
 typedef struct {
-    u_short id;
-    u_short type; /* 0x8001: MDEC data */
-    u_short secCount;
-    u_short nSectors;
-    u_long frameCount;
-    u_long frameSize;
-    u_short width;
-    u_short height;
-    u_long headm; /* the frame data's first two words */
-    u_long headv;
-    u_long dummy;
+  u_short id;
+  u_short type; /* 0x8001: MDEC data */
+  u_short secCount;
+  u_short nSectors;
+  u_long frameCount;
+  u_long frameSize;
+  u_short width;
+  u_short height;
+  u_long headm; /* the frame data's first two words */
+  u_long headv;
+  u_long dummy;
 } StHEADER;
 
 /* A .DPS file's first sector (docs/formats/dps.md) */
 typedef struct {
-    u_short id;   /* "DP" */
-    u_short type; /* "S" */
-    u_char unk4[0xC];
-    u_short width;
-    u_short height;
-    u_char unk14[8];
-    u_short frames; /* the low half of a u32 */
+  u_short id;   /* "DP" */
+  u_short type; /* "S" */
+  u_char unk4[0xC];
+  u_short width;
+  u_short height;
+  u_char unk14[8];
+  u_short frames; /* the low half of a u32 */
 } DPSHEADER;
 
 /* An entry of the movie table gMovieTable (24 bytes) */
 typedef struct {
-    char name[0x10]; /* in CINE\, without ";1" */
-    int unk10;       /* 1: no CD audio fade at the end */
-    int unk14;       /* 1: the pad only skips after the first 60 frames */
+  char name[0x10]; /* in CINE\, without ";1" */
+  int unk10;       /* 1: no CD audio fade at the end */
+  int unk14;       /* 1: the pad only skips after the first 60 frames */
 } MovieEntry;
 
 typedef struct {
-    u_long *vlcbuf[2]; /* VLC buffers (double buffered) */
-    int vlcid;         /* the one being decoded */
-    u_short *imgbuf;   /* decoded slice buffer */
-    RECT rect[2];      /* where the frame goes in VRAM (double buffered) */
-    int rectid;        /* the one being filled */
-    RECT slice;        /* the strip one DecDCTout() fills */
-    int isdone;        /* the whole frame is decoded */
+  u_long *vlcbuf[2]; /* VLC buffers (double buffered) */
+  int vlcid;         /* the one being decoded */
+  u_short *imgbuf;   /* decoded slice buffer */
+  RECT rect[2];      /* where the frame goes in VRAM (double buffered) */
+  int rectid;        /* the one being filled */
+  RECT slice;        /* the strip one DecDCTout() fills */
+  int isdone;        /* the whole frame is decoded */
 } DECENV;
 
 #ifdef __cplusplus
@@ -62,8 +62,9 @@ extern int gMovieEnding;
 extern u_short gSliceBuf[]; /* decoded slice buffer */
 extern DISPENV gMovieDisp[2];
 extern DRAWENV gMovieDraw[2];
-extern DECENV gMovieDec;       /* the decoding environment */
-extern int StCdIntrFlag;       /* libcd: StCdInterrupt is due (StCdIntrFlag in the sample) */
+extern DECENV gMovieDec; /* the decoding environment */
+extern int
+    StCdIntrFlag; /* libcd: StCdInterrupt is due (StCdIntrFlag in the sample) */
 extern u_long gMovieMaxFrame;  /* the furthest frame */
 extern u_long gMovieFrame;     /* the current frame */
 extern int gMovieWidth;        /* the movie's width */
@@ -79,7 +80,8 @@ extern int gMovieSkipped;
 extern int gMovieFramesShown;    /* frames shown */
 extern CdlLOC gMovieLoc;         /* where the movie's frames start */
 extern PadHandler gMoviePads[2]; /* the pads' during a movie */
-int InputBothButtons(void);      /* returns the pad bits (the movie loop ignores them) */
+int InputBothButtons(
+    void); /* returns the pad bits (the movie loop ignores them) */
 
 void strKickCD(CdlLOC *loc, int mode);
 void strSync(DECENV *dec, int mode);
@@ -95,7 +97,8 @@ u_long *strNext(DECENV *dec);
 void strCallback(void);
 void MovieKeySkip(int *key);
 void MovieScreenInit(int w, int h);
-void Rgb24To15(CPair *buf, u_long *p, int w, int h); /* 24-bit MDEC output to 15-bit, dithered */
+void Rgb24To15(CPair *buf, u_long *p, int w,
+               int h); /* 24-bit MDEC output to 15-bit, dithered */
 void MovieKeyStop(int *key);
 void VlcDecode(u_long *in, u_long *out);
 void DecDCTReset(int mode);

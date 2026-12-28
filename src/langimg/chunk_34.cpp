@@ -1,38 +1,39 @@
 #include "common.h"
-#include "match.h"
-#include "langimg/seq.h"
 #include "langimg/display.h"
-#include "langimg/timer.h"
 #include "langimg/gamestate.h"
-#include "langimg/racepanel.h"
-#include "langimg/race.h"
 #include "langimg/mr3.h"
-#include "langimg/sfx.h"
 #include "langimg/music.h"
-#include "langimg/track.h"
-#include "langimg/replay.h"
+#include "langimg/race.h"
 #include "langimg/racehud.h"
+#include "langimg/racepanel.h"
+#include "langimg/replay.h"
+#include "langimg/seq.h"
+#include "langimg/sfx.h"
+#include "langimg/timer.h"
+#include "langimg/track.h"
+#include "match.h"
 
 /* The game's code built with GCC 2.91.66: more of the race
  * (docs/matching/issue-35-langimg-chunk34.md). */
 
 extern "C" {
 struct Body34 {
-    u8 m_00[8];
-    Vector3 m_08;
-    u8 m_14[0xF8];
-    int m_10C; // the lap's length
+  u8 m_00[8];
+  Vector3 m_08;
+  u8 m_14[0xF8];
+  int m_10C; // the lap's length
 };
-// An entry's bike, as chunk_34 reads it (race.h's RaceEntry::m_bike is its base, motobase.h's MotoBase)
+// An entry's bike, as chunk_34 reads it (race.h's RaceEntry::m_bike is its
+// base, motobase.h's MotoBase)
 #define BIKE34(e) ((Body34 *)(e)->m_bike)
 // A record's fields, copied one by one (gamestate.h's Record)
 struct Pos34 {
-    int m_00, m_04;
-    short m_08, m_0A;
+  int m_00, m_04;
+  short m_08, m_0A;
 };
 // The race's five entries' lap times, copied whole
 struct Times34x5 {
-    u32 m_t[5][8];
+  u32 m_t[5][8];
 };
 // module.h's GameMenuKeys, the game menu's at its m_keys
 #define LIST34(n) (&(n)->m_keys)
@@ -42,14 +43,15 @@ struct Times34x5 {
 extern char gMr3ReplayPresentName[];
 extern char gMr3ReplayStartingName[];
 // mr3.h's Mr3ShowFinish, called with the entry's index too: the calls set $a2
-int Mr3ShowFinish34(CModuleMr3 *o, RaceEntry *b, int k) __asm__("Mr3ShowFinish");
+int Mr3ShowFinish34(CModuleMr3 *o, RaceEntry *b,
+                    int k) __asm__("Mr3ShowFinish");
 extern char gMr3ReplayBestLapName[];
 extern char gMr3ReplayClasTourName[];
 extern char gMr3ReplayReplayName[];
 extern int D_800CAF80, D_800CB190, D_800CB194[8];
 extern int *D_800C9EF4;
-extern char gMr3FinalPositionName[], gMr3PointsRankingName[], gMr3EndOfRaceStatusName[],
-    gMr3BonusName[], gMr3UpdateTop5Name[];
+extern char gMr3FinalPositionName[], gMr3PointsRankingName[],
+    gMr3EndOfRaceStatusName[], gMr3BonusName[], gMr3UpdateTop5Name[];
 }
 
 // The file's strings, named: chunk_36c reads three of them ("FinalPosition",
@@ -68,751 +70,769 @@ char gMr3ReplayReplayName[] = "Replay_Replay";
 
 // The run's bike k, or 0
 static inline RaceEntry *Bike34At(Race *r, int k) {
-    RaceEntry *b = 0;
+  RaceEntry *b = 0;
 
-    if (k >= 0) {
-        b = &r->m_entries[k];
-    }
-    return b;
+  if (k >= 0) {
+    b = &r->m_entries[k];
+  }
+  return b;
 }
 
 static inline void VecCopyL34(Vector3 *d, Vector3 *s) {
-    int x = s->vx;
-    int y = s->vy;
-    int z = s->vz;
+  int x = s->vx;
+  int y = s->vy;
+  int z = s->vz;
 
-    d->vx = x;
-    d->vy = y;
-    d->vz = z;
+  d->vx = x;
+  d->vy = y;
+  d->vz = z;
 }
 
 // How many bikes are in the race
 static inline int CountIn34(Race *r) {
-    int n = 0;
-    RaceEntry *first = r->m_entries;
-    RaceEntry *p = &r->m_entries[4];
+  int n = 0;
+  RaceEntry *first = r->m_entries;
+  RaceEntry *p = &r->m_entries[4];
 
-    do {
-        if (((u32)p->m_flags >> 6) & 1) {
-            n++;
-        }
-    } while (p-- != first);
-    return n;
-}
-
-// How many players are in the race. The 1 set first, in a local of its own: the loop's hoisted
-// copy of it then goes ahead of n = 0, as the original's (both of Mr3RaceOver's counts; group D34b)
-static inline int CountPlayers34(Race *r) {
-    int one = 1;
-    int n = 0;
-    RaceEntry *first = r->m_entries;
-    RaceEntry *p = &r->m_entries[4];
-
-    do {
-        if (((u32)p->m_flags >> 6) & 1 && (int)(p->m_flags << 26) >> 27 == one) {
-            n++;
-        }
-    } while (p-- != first);
-    return n;
-}
-
-// The second word through pointers: CSE then folds both words' addresses into the record's and
-// the race's (0x44(rec), 0x1DFC(race)), as the original's; the shorts stay off the pointers.
-// Workarounds (group D34b): the source pointer pinned to the original's $a2 and kept from CSE
-// (OPAQUE: pinned alone, the shorts were read off the record, 0x48(rec)), the words read through
-// the plain w so they still fold, and the first short's temporary pinned to the original's $a0
-// (in $v0 it left $a0 to the pointer). With the pointer in $a2, the m_F4 loop's -1 also goes into
-// its entry test's delay slot, as the original's ($a2 is no longer live at the branch's target).
-static inline void PosCopy34(Pos34 *d, Pos34 *w) {
-    register Pos34 *s asm("$6") = w;
-
-    OPAQUE(s);
-    if (s) {
-        d->m_00 = w->m_00;
-        int *dn = &d->m_04;
-        int *sn = &w->m_04;
-        *dn = *sn;
-        {
-            register short t asm("$4") = s->m_08;
-
-            d->m_08 = t;
-        }
-        d->m_0A = s->m_0A;
+  do {
+    if (((u32)p->m_flags >> 6) & 1) {
+      n++;
     }
+  } while (p-- != first);
+  return n;
+}
+
+// How many players are in the race. The 1 set first, in a local of its own: the
+// loop's hoisted copy of it then goes ahead of n = 0, as the original's (both
+// of Mr3RaceOver's counts; group D34b)
+static inline int CountPlayers34(Race *r) {
+  int one = 1;
+  int n = 0;
+  RaceEntry *first = r->m_entries;
+  RaceEntry *p = &r->m_entries[4];
+
+  do {
+    if (((u32)p->m_flags >> 6) & 1 && (int)(p->m_flags << 26) >> 27 == one) {
+      n++;
+    }
+  } while (p-- != first);
+  return n;
+}
+
+// The second word through pointers: CSE then folds both words' addresses into
+// the record's and the race's (0x44(rec), 0x1DFC(race)), as the original's; the
+// shorts stay off the pointers. Workarounds (group D34b): the source pointer
+// pinned to the original's $a2 and kept from CSE (OPAQUE: pinned alone, the
+// shorts were read off the record, 0x48(rec)), the words read through the plain
+// w so they still fold, and the first short's temporary pinned to the
+// original's $a0 (in $v0 it left $a0 to the pointer). With the pointer in $a2,
+// the m_F4 loop's -1 also goes into its entry test's delay slot, as the
+// original's ($a2 is no longer live at the branch's target).
+static inline void PosCopy34(Pos34 *d, Pos34 *w) {
+  register Pos34 *s asm("$6") = w;
+
+  OPAQUE(s);
+  if (s) {
+    d->m_00 = w->m_00;
+    int *dn = &d->m_04;
+    int *sn = &w->m_04;
+    *dn = *sn;
+    {
+      register short t asm("$4") = s->m_08;
+
+      d->m_08 = t;
+    }
+    d->m_0A = s->m_0A;
+  }
 }
 
 // A time added to, kept under 0x36EE7F
 static inline void AddTime34(u32 *p, u32 dt) {
-    u32 t = *p + dt;
+  u32 t = *p + dt;
 
-    if (t <= 0x36EE7E) {
-        *p = t;
-    } else {
-        *p = 0x36EE7F;
-    }
+  if (t <= 0x36EE7E) {
+    *p = t;
+  } else {
+    *p = 0x36EE7F;
+  }
 }
 
 void Mr3StartCountdown(CModuleMr3 *o) {
-    int i;
+  int i;
 
-    o->m_race->m_kind = 2;
-    DisplayTableGetDisplay(&gDisplayTable, o->m_display);
-    for (i = 0; i < 2; i++) {
-        RaceEntry *b = Bike34At(o->m_race, o->m_470[i]);
+  o->m_race->m_kind = 2;
+  DisplayTableGetDisplay(&gDisplayTable, o->m_display);
+  for (i = 0; i < 2; i++) {
+    RaceEntry *b = Bike34At(o->m_race, o->m_470[i]);
 
-        if (b && b->m_bike) {
-            Vector3 v = BIKE34(b)->m_08;
+    if (b && b->m_bike) {
+      Vector3 v = BIKE34(b)->m_08;
 
-            VecCopyL34(&o->m_43C[i]->m_at, &v);
-        }
+      VecCopyL34(&o->m_43C[i]->m_at, &v);
     }
-    o->m_498->m_19 = 1;
-    o->m_498->m_17 = 0;
-    o->m_490 |= 1;
+  }
+  o->m_498->m_19 = 1;
+  o->m_498->m_17 = 0;
+  o->m_490 |= 1;
 }
 
 void Mr3StartRacing(CModuleMr3 *o) {
-    if (o->m_304) {
-        o->m_race->m_kind = 4;
-    } else {
-        o->m_race->m_kind = 3;
-    }
-    Mr3RaceStart(o);
+  if (o->m_304) {
+    o->m_race->m_kind = 4;
+  } else {
+    o->m_race->m_kind = 3;
+  }
+  Mr3RaceStart(o);
 }
 
 void Mr3EntryFinished(CModuleMr3 *o, RaceEntry *b, int k) {
-    if ((int)(b->m_flags << 26) >> 27 == 1) {
-        if (b->m_place >= 2) {
-            b->m_327 = 24;
-        } else if (b->m_place >= 4) {
-            b->m_327 = 23;
-        }
+  if ((int)(b->m_flags << 26) >> 27 == 1) {
+    if (b->m_place >= 2) {
+      b->m_327 = 24;
+    } else if (b->m_place >= 4) {
+      b->m_327 = 23;
     }
-    if ((int)(b->m_flags << 26) >> 27 == 1) {
-        int lim = !(o->m_race->m_00 & 0xA8) << 1;
+  }
+  if ((int)(b->m_flags << 26) >> 27 == 1) {
+    int lim = !(o->m_race->m_00 & 0xA8) << 1;
 
-        if (lim >= b->m_place) {
-            SfxPlay(70, 127);
-        }
+    if (lim >= b->m_place) {
+      SfxPlay(70, 127);
     }
-    if ((o->m_race->m_00 & 0xA8) && !b->m_place) {
-        (*(int *)((u8 *)&D_800D5FC0 + (k << 2)))++;
-    }
-    if (b->m_index != -1) {
-        int n = 0;
-        Race *r = o->m_race;
-        RaceEntry *first = r->m_entries;
-        RaceEntry *p = &r->m_entries[4];
+  }
+  if ((o->m_race->m_00 & 0xA8) && !b->m_place) {
+    (*(int *)((u8 *)&D_800D5FC0 + (k << 2)))++;
+  }
+  if (b->m_index != -1) {
+    int n = 0;
+    Race *r = o->m_race;
+    RaceEntry *first = r->m_entries;
+    RaceEntry *p = &r->m_entries[4];
 
-        do {
-            if (((u32)p->m_flags >> 6) & 1) {
-                n++;
-            }
-        } while (p-- != first);
-        if (n >= 2 && b->m_place < 3) {
-            Mr3ShowFinish34(o, b, k);
-        }
+    do {
+      if (((u32)p->m_flags >> 6) & 1) {
+        n++;
+      }
+    } while (p-- != first);
+    if (n >= 2 && b->m_place < 3) {
+      Mr3ShowFinish34(o, b, k);
     }
+  }
 }
 
-// Declared small for Mr3RaceOver: one la each (lui/addiu through one register), as the original's
+// Declared small for Mr3RaceOver: one la each (lui/addiu through one register),
+// as the original's
 extern int D_800D5F84_s asm("D_800D5F84");
 extern int D_800CB194_s asm("D_800CB194");
-// ...and with the index written first, its sll goes ahead of the la, as the original's (group D34b)
+// ...and with the index written first, its sll goes ahead of the la, as the
+// original's (group D34b)
 extern int *gGameFlagPtrs_s asm("gGameFlagPtrs");
-// The race's end: lap times and records saved, the champion's bonus times and flags, then the
-// results menu set up. Matched by groups X1 to D34b (docs/matching/issue-35-langimg-chunk34.md);
-// the workarounds are the asm aliases above and in PosCopy34, its two pins and OPAQUE, and one
-// CLOBBER_REG in the champion block.
+// The race's end: lap times and records saved, the champion's bonus times and
+// flags, then the results menu set up. Matched by groups X1 to D34b
+// (docs/matching/issue-35-langimg-chunk34.md); the workarounds are the asm
+// aliases above and in PosCopy34, its two pins and OPAQUE, and one CLOBBER_REG
+// in the champion block.
 void Mr3RaceOver(CModuleMr3 *o) {
-    int ok;
+  int ok;
 
-    if ((o->m_race->m_00 & 0x100) && gReplayPathPlayedSmall) {
-        Bike34At(o->m_race, o->m_race->m_1E2B[0])->m_time = D_800CAF80;
+  if ((o->m_race->m_00 & 0x100) && gReplayPathPlayedSmall) {
+    Bike34At(o->m_race, o->m_race->m_1E2B[0])->m_time = D_800CAF80;
+  }
+  if (!(o->m_race->m_00 & 0x3D)) {
+    RaceSortPlaces(o->m_race, o->m_304);
+  }
+  if (o->m_304) {
+    int i;
+    i = 4;
+    do {
+      o->m_race->m_entries[i].m_time = o->m_race->m_194[i];
+    } while (--i >= 0);
+  } else {
+    int i;
+    RecordTable *rec;
+
+    ok = 0;
+    if (CountPlayers34(o->m_race) > 0) {
+      int k;
+
+      ok = 1;
+      {
+        int j = 0;
+        RaceEntry *e = o->m_race->m_entries;
+
+        for (; j < 5; j++, e++) {
+          if ((e->m_flags & 0x7E) == 0x42 && e->m_flagBytes[1] != 4) {
+            ok = 0;
+          }
+        }
+      }
+      if (ok) {
+        Mr3ShowFinish34(o, Bike34At(o->m_race, o->m_race->m_1E24[0]),
+                        o->m_race->m_1E24[0]);
+      }
+      k = -1;
+      if (o->m_race->m_1E24[0] != -1) {
+        k = o->m_race->m_placeOf[o->m_race->m_1E24[0]];
+      }
+      Mr3SetVar(o, gMr3FinalPositionName, &D_800D5F04, k);
     }
-    if (!(o->m_race->m_00 & 0x3D)) {
-        RaceSortPlaces(o->m_race, o->m_304);
+    ReplayInputAddEvent(o->m_replayInput, 9, 0);
+    D_800D5EC4 = !ok;
+    if (!ok) {
+      SfxPlay(0x2F, 0x7F);
     }
+    {
+      Race *r = o->m_race;
+
+      RaceEntry *e = r->m_entries;
+      int j;
+
+      for (j = 0; j < 5; e++, j++) {
+        if (((u32)e->m_flags >> 6) & 1) {
+          e->m_points += e->m_pointsToAdd;
+          e->m_pointsToAdd = 0;
+        }
+      }
+    }
+    {
+      int j = 4;
+
+      do {
+        o->m_race->m_194[j] = o->m_race->m_entries[j].m_time;
+      } while (--j >= 0);
+    }
+    if (o->m_race->m_record) {
+      for (i = CountPlayers34(o->m_race) - 1; i >= 0; i--) {
+        RaceEntry *b = Bike34At(o->m_race, o->m_race->m_1E24[i]);
+
+        if (b->m_flagBytes[1] == 3) {
+          int t;
+
+          if (REC34(o->m_race)->m_lowFirst) {
+            t = b->m_time;
+          } else {
+            t = b->m_points;
+          }
+          if (t > 0) {
+            int c = b->m_index;
+            char *nm = (char *)b->m_4C;
+            int a = b->m_08;
+
+            if (RecordTableInsert(REC34(o->m_race), t, nm, a, c) &&
+                o->m_race->m_1E39) {
+              o->m_race->m_1E39 = 1;
+            }
+          }
+        }
+      }
+    }
+    int champ = gGameMode == 8;
+
+    if (champ && D_800D5FC8 == -1) {
+      int j = 0;
+
+      // Workaround: read plain (one lw macro, its -1 in the slot of the
+      // gGameMode test's branch, as the original's), the race pointer took $a0
+      // everywhere; $a0 clobbered while it is live keeps it in the original's
+      // $t0 (group D34b)
+      CLOBBER_REG("$4");
+      RaceEntry *b = o->m_race->m_entries;
+
+      for (; j < 5; b++, j++) {
+        int lap = o->m_race->m_placeOf[j];
+
+        if (lap != -1 &&
+            (b->m_flagBytes[1] == 3 || (int)(b->m_flags << 26) >> 27 != 1)) {
+          int t = D_800C9EF4[lap];
+
+          b->m_points += t;
+        }
+        (&D_800D5F84_s)[j] = o->m_race->m_byPlace[j];
+      }
+      RaceRankByPoints(o->m_race);
+      Mr3SetVar(o, gMr3PointsRankingName, &D_800D5F08,
+                RaceRankOf(o->m_race, 0));
+    }
+    o->m_race->m_1E10 = ok ? 2 : 1;
+    Mr3SetVar(o, gMr3EndOfRaceStatusName, &D_800D5EF8, o->m_race->m_1E10);
+    if ((o->m_race->m_00 & 0x100) && gReplayPathRecordedSmall) {
+      int k = o->m_race->m_1E24[0];
+
+      if (o->m_race->m_entries[k].m_flagBytes[1] == 3) {
+        int j;
+
+        D_800CB190 = o->m_race->m_entries[k].m_time;
+        for (j = 0; j < 8; j++) {
+          (&D_800CB194_s)[j] = o->m_race->m_lapTimes[k][j];
+        }
+      }
+    }
+    *(Times34x5 *)o->m_race->m_F4 = *(Times34x5 *)o->m_race->m_lapTimes;
+    {
+      int j;
+
+      for (j = CountIn34(o->m_race) - 1; j >= 0; j--) {
+        RaceEntry *b = Bike34At(o->m_race, j);
+
+        if (b && b->m_lap < 8) {
+          o->m_race->m_F4[j][b->m_lap] = (u32)-1;
+        }
+      }
+    }
+    rec = REC34(o->m_race);
+    if (rec) {
+      PosCopy34((Pos34 *)o->m_race->m_1DF8, (Pos34 *)&rec->m_one);
+    } else {
+      RecordClear((Record *)o->m_race->m_1DF8);
+    }
+    o->m_race->m_1E04 = o->m_race->m_1DF4;
+    if (gGameMode == 8 && D_800D5FC8 == -1 && RaceRankOf(o->m_race, 0) < 3 &&
+        ChampCurrentAtLastRace()) {
+      int s = GameStateFinalStage((GameState *)&gGameStateSmall);
+
+      if (D_800D5F30 == 2) {
+        if (gGameCurChamp == 0) {
+          if (s == D_800D5F30 && D_800D495C && D_800D4954) {
+            s = 9;
+          }
+        } else if (gGameCurChamp == 1 && s == 5 && D_800D4950 && D_800D4948) {
+          s = 10;
+        }
+      }
+      if (s != -1 && **(int **)((s << 2) + (char *)&gGameFlagPtrs_s) == 0) {
+        Mr3SetVar(o, gMr3BonusName, &D_800D5F0C, s);
+        gGameFlagIndex = s;
+      }
+    }
+  }
+  if (!D_800D5F6C) {
+    int i;
+
+    if (!o->m_304 && !D_800D5EC4) {
+      MusicPlay(0x11, 0);
+    }
+    i = 0;
     if (o->m_304) {
-        int i;
-        i = 4;
+      Mr3ScriptSet(o->m_script, i, 0, 5000, 0, 0);
+    } else {
+      if (o->m_race->m_00 & 0xA8) {
+        Mr3ScriptSet(o->m_script, 0, 0, 5000, 0, 0);
+        Mr3ScriptSet(o->m_script, 1, 1, -1, 0, 0);
+        i = 3;
+        Mr3ScriptSet(o->m_script, 2, 8, 1000, 0, 0);
+      } else {
+        o->m_30C = o->m_43C[0]->m_viewKind;
+        Mr3SetCameraView(o, 0, 3);
+        if (o->m_race->m_00 == 0x10) {
+          i = 1;
+          Mr3ScriptSet(o->m_script, 0, 0, 3000, 0, 0);
+        } else if (!(o->m_race->m_00 & 0x3D)) {
+          int n = CountIn34(o->m_race);
+
+          i = 1;
+          if (n >= 2 && !D_800D5F04) {
+            Mr3ScriptSet(o->m_script, 0, 2, 18000, 0, 0);
+            i = 2;
+            Mr3ScriptSet(o->m_script, 1, 3, 1000, 0, 0);
+          } else {
+            Mr3ScriptSet(o->m_script, 0, 4, 18000, 0, 0);
+          }
+        }
+        Mr3ScriptSet(o->m_script, i++, 7, -1, 0, 0);
+        Mr3ScriptSet(o->m_script, i++, 0, 1000, 0, 0);
+      }
+      Mr3ScriptSet(o->m_script, i++, 9, -1, 0, 0);
+      Mr3ScriptSet(o->m_script, i, 10, -1, 0, 0);
+    }
+    Mr3ScriptStart(o->m_script, o, 0);
+    if (D_800D5EC4) {
+      o->m_race->m_kind = 7;
+    } else {
+      o->m_race->m_kind = 5;
+    }
+    if (!o->m_304) {
+      if (!D_800D5EC4) {
+        GameMenuKey *e;
+        u32 *w = (u32 *)&LIST34(o->m_gameMenu)->m_keys[0].m_bits;
+        int j;
+
+        j = 6;
         do {
-            o->m_race->m_entries[i].m_time = o->m_race->m_194[i];
-        } while (--i >= 0);
-    } else {
-        int i;
-        RecordTable *rec;
+          if ((*w & 0x300) && (*w & ~0xFFF) != 0x1000) {
+            *w &= ~0x300;
+          }
+          w += 5;
+        } while (--j);
+        e = GameMenuKeysFind(LIST34(o->m_gameMenu), 1);
+        e->m_sound = -1;
+        e->m_bits.m_a = 0;
+        e->m_bits.m_b = 0;
+        e->m_bits.m_c = 0;
+        e->m_04 = 3000;
+        e->m_bits.m_d = 1;
+      } else {
+        CModuleGameMenu *n;
+        GameMenuKey *e;
+        GameMenuKey *f;
 
-        ok = 0;
-        if (CountPlayers34(o->m_race) > 0) {
-            int k;
-
-            ok = 1;
-            {
-                int j = 0;
-                RaceEntry *e = o->m_race->m_entries;
-
-                for (; j < 5; j++, e++) {
-                    if ((e->m_flags & 0x7E) == 0x42 && e->m_flagBytes[1] != 4) {
-                        ok = 0;
-                    }
-                }
+        Mr3SetVar(o, gMr3UpdateTop5Name, &D_800D5EF4, o->m_race->m_1E39);
+        n = o->m_gameMenu;
+        if (LIST34(n)->m_count > 0) {
+          if (D_800D5FC8 != -1) {
+            f = GameMenuKeysFind(LIST34(n), 4);
+            if (f) {
+              f->m_bits.m_e = 0;
             }
-            if (ok) {
-                Mr3ShowFinish34(o, Bike34At(o->m_race, o->m_race->m_1E24[0]), o->m_race->m_1E24[0]);
+          }
+          if (!(o->m_race->m_00 & 0xA8)) {
+            Race *q;
+
+            e = GameMenuKeysFind(LIST34(o->m_gameMenu), 2);
+            e->m_04 = 10000;
+            e->m_bits.m_d = 1;
+            q = o->m_race;
+            if (!Bike34At(q, q->m_1E24[0])->m_place && q->m_00 != 0x10 &&
+                q->m_00 != 4) {
+              f = GameMenuKeysFind(LIST34(o->m_gameMenu), 1);
+
+              if (f) {
+                f->m_bits.m_e = 0;
+              }
             }
-            k = -1;
-            if (o->m_race->m_1E24[0] != -1) {
-                k = o->m_race->m_placeOf[o->m_race->m_1E24[0]];
-            }
-            Mr3SetVar(o, gMr3FinalPositionName, &D_800D5F04, k);
+            e->m_sound = -1;
+            e->m_bits.m_a = 0;
+            e->m_bits.m_b = 0;
+            e->m_bits.m_c = 0;
+          }
+          f = GameMenuKeysFind(LIST34(o->m_gameMenu), 3);
+          if (f) {
+            f->m_bits.m_e = CountIn34(o->m_race) >= 2;
+          }
+          f = GameMenuKeysFind(LIST34(o->m_gameMenu), 5);
+          if (f) {
+            f->m_bits.m_e = o->m_race->m_1E39 == 1;
+          }
         }
-        ReplayInputAddEvent(o->m_replayInput, 9, 0);
-        D_800D5EC4 = !ok;
-        if (!ok) {
-            SfxPlay(0x2F, 0x7F);
-        }
-        {
-            Race *r = o->m_race;
-
-            RaceEntry *e = r->m_entries;
-            int j;
-
-            for (j = 0; j < 5; e++, j++) {
-                if (((u32)e->m_flags >> 6) & 1) {
-                    e->m_points += e->m_pointsToAdd;
-                    e->m_pointsToAdd = 0;
-                }
-            }
-        }
-        {
-            int j = 4;
-
-            do {
-                o->m_race->m_194[j] = o->m_race->m_entries[j].m_time;
-            } while (--j >= 0);
-        }
-        if (o->m_race->m_record) {
-            for (i = CountPlayers34(o->m_race) - 1; i >= 0; i--) {
-                RaceEntry *b = Bike34At(o->m_race, o->m_race->m_1E24[i]);
-
-                if (b->m_flagBytes[1] == 3) {
-                    int t;
-
-                    if (REC34(o->m_race)->m_lowFirst) {
-                        t = b->m_time;
-                    } else {
-                        t = b->m_points;
-                    }
-                    if (t > 0) {
-                        int c = b->m_index;
-                        char *nm = (char *)b->m_4C;
-                        int a = b->m_08;
-
-                        if (RecordTableInsert(REC34(o->m_race), t, nm, a, c) && o->m_race->m_1E39) {
-                            o->m_race->m_1E39 = 1;
-                        }
-                    }
-                }
-            }
-        }
-        int champ = gGameMode == 8;
-
-        if (champ && D_800D5FC8 == -1) {
-            int j = 0;
-
-            // Workaround: read plain (one lw macro, its -1 in the slot of the gGameMode test's
-            // branch, as the original's), the race pointer took $a0 everywhere; $a0 clobbered
-            // while it is live keeps it in the original's $t0 (group D34b)
-            CLOBBER_REG("$4");
-            RaceEntry *b = o->m_race->m_entries;
-
-            for (; j < 5; b++, j++) {
-                int lap = o->m_race->m_placeOf[j];
-
-                if (lap != -1 && (b->m_flagBytes[1] == 3 || (int)(b->m_flags << 26) >> 27 != 1)) {
-                    int t = D_800C9EF4[lap];
-
-                    b->m_points += t;
-                }
-                (&D_800D5F84_s)[j] = o->m_race->m_byPlace[j];
-            }
-            RaceRankByPoints(o->m_race);
-            Mr3SetVar(o, gMr3PointsRankingName, &D_800D5F08, RaceRankOf(o->m_race, 0));
-        }
-        o->m_race->m_1E10 = ok ? 2 : 1;
-        Mr3SetVar(o, gMr3EndOfRaceStatusName, &D_800D5EF8, o->m_race->m_1E10);
-        if ((o->m_race->m_00 & 0x100) && gReplayPathRecordedSmall) {
-            int k = o->m_race->m_1E24[0];
-
-            if (o->m_race->m_entries[k].m_flagBytes[1] == 3) {
-                int j;
-
-                D_800CB190 = o->m_race->m_entries[k].m_time;
-                for (j = 0; j < 8; j++) {
-                    (&D_800CB194_s)[j] = o->m_race->m_lapTimes[k][j];
-                }
-            }
-        }
-        *(Times34x5 *)o->m_race->m_F4 = *(Times34x5 *)o->m_race->m_lapTimes;
-        {
-            int j;
-
-            for (j = CountIn34(o->m_race) - 1; j >= 0; j--) {
-                RaceEntry *b = Bike34At(o->m_race, j);
-
-                if (b && b->m_lap < 8) {
-                    o->m_race->m_F4[j][b->m_lap] = (u32)-1;
-                }
-            }
-        }
-        rec = REC34(o->m_race);
-        if (rec) {
-            PosCopy34((Pos34 *)o->m_race->m_1DF8, (Pos34 *)&rec->m_one);
-        } else {
-            RecordClear((Record *)o->m_race->m_1DF8);
-        }
-        o->m_race->m_1E04 = o->m_race->m_1DF4;
-        if (gGameMode == 8 && D_800D5FC8 == -1 && RaceRankOf(o->m_race, 0) < 3 &&
-            ChampCurrentAtLastRace()) {
-            int s = GameStateFinalStage((GameState *)&gGameStateSmall);
-
-            if (D_800D5F30 == 2) {
-                if (gGameCurChamp == 0) {
-                    if (s == D_800D5F30 && D_800D495C && D_800D4954) {
-                        s = 9;
-                    }
-                } else if (gGameCurChamp == 1 && s == 5 && D_800D4950 && D_800D4948) {
-                    s = 10;
-                }
-            }
-            if (s != -1 && **(int **)((s << 2) + (char *)&gGameFlagPtrs_s) == 0) {
-                Mr3SetVar(o, gMr3BonusName, &D_800D5F0C, s);
-                gGameFlagIndex = s;
-            }
-        }
+      }
+      GameMenuShowResults(o->m_gameMenu, o->m_race);
+      ((void (*)(void *, int))o->m_vtable[24].m_func)(
+          (u8 *)o + o->m_vtable[24].m_delta, 0);
     }
-    if (!D_800D5F6C) {
-        int i;
-
-        if (!o->m_304 && !D_800D5EC4) {
-            MusicPlay(0x11, 0);
-        }
-        i = 0;
-        if (o->m_304) {
-            Mr3ScriptSet(o->m_script, i, 0, 5000, 0, 0);
-        } else {
-            if (o->m_race->m_00 & 0xA8) {
-                Mr3ScriptSet(o->m_script, 0, 0, 5000, 0, 0);
-                Mr3ScriptSet(o->m_script, 1, 1, -1, 0, 0);
-                i = 3;
-                Mr3ScriptSet(o->m_script, 2, 8, 1000, 0, 0);
-            } else {
-                o->m_30C = o->m_43C[0]->m_viewKind;
-                Mr3SetCameraView(o, 0, 3);
-                if (o->m_race->m_00 == 0x10) {
-                    i = 1;
-                    Mr3ScriptSet(o->m_script, 0, 0, 3000, 0, 0);
-                } else if (!(o->m_race->m_00 & 0x3D)) {
-                    int n = CountIn34(o->m_race);
-
-                    i = 1;
-                    if (n >= 2 && !D_800D5F04) {
-                        Mr3ScriptSet(o->m_script, 0, 2, 18000, 0, 0);
-                        i = 2;
-                        Mr3ScriptSet(o->m_script, 1, 3, 1000, 0, 0);
-                    } else {
-                        Mr3ScriptSet(o->m_script, 0, 4, 18000, 0, 0);
-                    }
-                }
-                Mr3ScriptSet(o->m_script, i++, 7, -1, 0, 0);
-                Mr3ScriptSet(o->m_script, i++, 0, 1000, 0, 0);
-            }
-            Mr3ScriptSet(o->m_script, i++, 9, -1, 0, 0);
-            Mr3ScriptSet(o->m_script, i, 10, -1, 0, 0);
-        }
-        Mr3ScriptStart(o->m_script, o, 0);
-        if (D_800D5EC4) {
-            o->m_race->m_kind = 7;
-        } else {
-            o->m_race->m_kind = 5;
-        }
-        if (!o->m_304) {
-            if (!D_800D5EC4) {
-                GameMenuKey *e;
-                u32 *w = (u32 *)&LIST34(o->m_gameMenu)->m_keys[0].m_bits;
-                int j;
-
-                j = 6;
-                do {
-                    if ((*w & 0x300) && (*w & ~0xFFF) != 0x1000) {
-                        *w &= ~0x300;
-                    }
-                    w += 5;
-                } while (--j);
-                e = GameMenuKeysFind(LIST34(o->m_gameMenu), 1);
-                e->m_sound = -1;
-                e->m_bits.m_a = 0;
-                e->m_bits.m_b = 0;
-                e->m_bits.m_c = 0;
-                e->m_04 = 3000;
-                e->m_bits.m_d = 1;
-            } else {
-                CModuleGameMenu *n;
-                GameMenuKey *e;
-                GameMenuKey *f;
-
-                Mr3SetVar(o, gMr3UpdateTop5Name, &D_800D5EF4, o->m_race->m_1E39);
-                n = o->m_gameMenu;
-                if (LIST34(n)->m_count > 0) {
-                    if (D_800D5FC8 != -1) {
-                        f = GameMenuKeysFind(LIST34(n), 4);
-                        if (f) {
-                            f->m_bits.m_e = 0;
-                        }
-                    }
-                    if (!(o->m_race->m_00 & 0xA8)) {
-                        Race *q;
-
-                        e = GameMenuKeysFind(LIST34(o->m_gameMenu), 2);
-                        e->m_04 = 10000;
-                        e->m_bits.m_d = 1;
-                        q = o->m_race;
-                        if (!Bike34At(q, q->m_1E24[0])->m_place && q->m_00 != 0x10 &&
-                            q->m_00 != 4) {
-                            f = GameMenuKeysFind(LIST34(o->m_gameMenu), 1);
-
-                            if (f) {
-                                f->m_bits.m_e = 0;
-                            }
-                        }
-                        e->m_sound = -1;
-                        e->m_bits.m_a = 0;
-                        e->m_bits.m_b = 0;
-                        e->m_bits.m_c = 0;
-                    }
-                    f = GameMenuKeysFind(LIST34(o->m_gameMenu), 3);
-                    if (f) {
-                        f->m_bits.m_e = CountIn34(o->m_race) >= 2;
-                    }
-                    f = GameMenuKeysFind(LIST34(o->m_gameMenu), 5);
-                    if (f) {
-                        f->m_bits.m_e = o->m_race->m_1E39 == 1;
-                    }
-                }
-            }
-            GameMenuShowResults(o->m_gameMenu, o->m_race);
-            ((void (*)(void *, int))o->m_vtable[24].m_func)((u8 *)o + o->m_vtable[24].m_delta, 0);
-        }
-    } else {
-        o->m_race->m_kind = 7;
-    }
+  } else {
+    o->m_race->m_kind = 7;
+  }
 }
 
 int Mr3NextIntroSeq(CModuleMr3 *o) {
-    Mr3Step *c;
-    int k, r;
+  Mr3Step *c;
+  int k, r;
 
-    o->m_498->m_idx++;
-    c = o->m_498;
-    k = c->m_idx;
-    r = 0;
-    if (o->m_304 || k == 1) {
-        r = 1;
-    }
-    if (k < 8 && *o->m_460 != -1 && k != -1) {
-        if (r && SeqSetStart(o->m_seqs, c->m_seqs[k], 1, 0, -1)) {
-            if (o->m_304) {
-                int x = o->m_498->m_seqs[k]->m_14;
+  o->m_498->m_idx++;
+  c = o->m_498;
+  k = c->m_idx;
+  r = 0;
+  if (o->m_304 || k == 1) {
+    r = 1;
+  }
+  if (k < 8 && *o->m_460 != -1 && k != -1) {
+    if (r && SeqSetStart(o->m_seqs, c->m_seqs[k], 1, 0, -1)) {
+      if (o->m_304) {
+        int x = o->m_498->m_seqs[k]->m_14;
 
-                if (k == 2) {
-                    GameMenuShowCaption(o->m_gameMenu, gMr3ReplayPresentName, x, 1, 0, 0, 1);
-                } else if (k == 7) {
-                    GameMenuShowCaption(o->m_gameMenu, gMr3ReplayStartingName, x, 1, 0, 1, 1);
-                }
-            }
-            o->m_438[0] = 2;
-            r = 1;
-        } else {
-            r = Mr3NextIntroSeq(o);
+        if (k == 2) {
+          GameMenuShowCaption(o->m_gameMenu, gMr3ReplayPresentName, x, 1, 0, 0,
+                              1);
+        } else if (k == 7) {
+          GameMenuShowCaption(o->m_gameMenu, gMr3ReplayStartingName, x, 1, 0, 1,
+                              1);
         }
+      }
+      o->m_438[0] = 2;
+      r = 1;
     } else {
-        r = 0;
-        o->m_498->m_idx = -1;
+      r = Mr3NextIntroSeq(o);
     }
-    return r;
+  } else {
+    r = 0;
+    o->m_498->m_idx = -1;
+  }
+  return r;
 }
 
 int Mr3IntroUpdate(CModuleMr3 *o) {
-    if (o->m_race->m_kind == 1) {
-        Mr3Step *c = o->m_498;
+  if (o->m_race->m_kind == 1) {
+    Mr3Step *c = o->m_498;
 
-        if (c->m_idx == -1) {
-            Mr3StartCountdown(o);
-        } else {
-            Seq *q = c->m_seqs[c->m_idx];
+    if (c->m_idx == -1) {
+      Mr3StartCountdown(o);
+    } else {
+      Seq *q = c->m_seqs[c->m_idx];
 
-            if (q) {
-                int st = q->m_state;
+      if (q) {
+        int st = q->m_state;
 
-                if (st) {
-                    goto done;
-                }
-            }
-            if (!Mr3NextIntroSeq(o)) {
-                Mr3StartCountdown(o);
-            }
+        if (st) {
+          goto done;
         }
+      }
+      if (!Mr3NextIntroSeq(o)) {
+        Mr3StartCountdown(o);
+      }
     }
+  }
 done:
-    return o->m_race->m_kind != 1;
+  return o->m_race->m_kind != 1;
 }
 
 int Mr3ClockUpdate(CModuleMr3 *o) {
-    int dt = gTimerFrameMs;
-    int r;
+  int dt = gTimerFrameMs;
+  int r;
 
-    o->m_race->m_1DF4 += dt;
-    r = 0;
-    if (!o->m_498->m_15 && o->m_race->m_1DF4 >= -999) {
-        o->m_498->m_15 = 1;
-        SeqSetStart(o->m_seqs, o->m_498->m_seqs[10], 1, 0, -1);
+  o->m_race->m_1DF4 += dt;
+  r = 0;
+  if (!o->m_498->m_15 && o->m_race->m_1DF4 >= -999) {
+    o->m_498->m_15 = 1;
+    SeqSetStart(o->m_seqs, o->m_498->m_seqs[10], 1, 0, -1);
+  }
+  if (o->m_race->m_1DF4 >= 0) {
+    r = 1;
+    if (o->m_race->m_kind == 2) {
+      Mr3StartRacing(o);
     }
-    if (o->m_race->m_1DF4 >= 0) {
-        r = 1;
-        if (o->m_race->m_kind == 2) {
-            Mr3StartRacing(o);
-        }
-        if ((u32)(o->m_race->m_kind - 5) < 4) {
-            goto end;
-        }
-        o->m_race->m_timeLimit -= dt;
-        if (o->m_race->m_timeLimit < 0) {
-            int m = 0;
-
-            if (o->m_race->m_00 == 16 || o->m_race->m_00 == 32) {
-                m = 3;
-            } else if (o->m_race->m_00 == 4 || gGameMode == 4) {
-                m = 4;
-            }
-            if (m) {
-                int i;
-                RaceEntry *b;
-
-                for (i = 0, b = o->m_race->m_entries; i < 5; i++, b++) {
-                    if ((b->m_flags & 0x7E) == 0x42) {
-                        RaceEntrySetMode(b, m);
-                    }
-                }
-                if (m == 3 && (o->m_race->m_00 & 0x30)) {
-                    Race *run = o->m_race;
-                    RaceEntry *a = Bike34At(run, run->m_1E24[0]);
-
-                    if (run->m_00 & 0x10) {
-                        if (!o->m_304) {
-                            a->m_place = 0;
-                        }
-                        Mr3EntryFinished(o, a, 0);
-                    } else {
-                        RaceEntry *c = Bike34At(run, run->m_1E24[1]);
-
-                        if (!o->m_304) {
-                            a->m_place = a->m_points < c->m_points;
-                            c->m_place = c->m_points < a->m_points;
-                        }
-                        Mr3EntryFinished(o, a, o->m_race->m_1E24[0]);
-                        Mr3EntryFinished(o, c, o->m_race->m_1E24[1]);
-                    }
-                }
-            }
-        }
+    if ((u32)(o->m_race->m_kind - 5) < 4) {
+      goto end;
     }
+    o->m_race->m_timeLimit -= dt;
+    if (o->m_race->m_timeLimit < 0) {
+      int m = 0;
+
+      if (o->m_race->m_00 == 16 || o->m_race->m_00 == 32) {
+        m = 3;
+      } else if (o->m_race->m_00 == 4 || gGameMode == 4) {
+        m = 4;
+      }
+      if (m) {
+        int i;
+        RaceEntry *b;
+
+        for (i = 0, b = o->m_race->m_entries; i < 5; i++, b++) {
+          if ((b->m_flags & 0x7E) == 0x42) {
+            RaceEntrySetMode(b, m);
+          }
+        }
+        if (m == 3 && (o->m_race->m_00 & 0x30)) {
+          Race *run = o->m_race;
+          RaceEntry *a = Bike34At(run, run->m_1E24[0]);
+
+          if (run->m_00 & 0x10) {
+            if (!o->m_304) {
+              a->m_place = 0;
+            }
+            Mr3EntryFinished(o, a, 0);
+          } else {
+            RaceEntry *c = Bike34At(run, run->m_1E24[1]);
+
+            if (!o->m_304) {
+              a->m_place = a->m_points < c->m_points;
+              c->m_place = c->m_points < a->m_points;
+            }
+            Mr3EntryFinished(o, a, o->m_race->m_1E24[0]);
+            Mr3EntryFinished(o, c, o->m_race->m_1E24[1]);
+          }
+        }
+      }
+    }
+  }
 end:
-    return r;
+  return r;
 }
 
 int Mr3EntryAddTime(CModuleMr3 *o, int k) {
-    RaceEntry *b = Bike34At(o->m_race, k);
+  RaceEntry *b = Bike34At(o->m_race, k);
 
-    if (b && b->m_flagBytes[1] == 2) {
-        u32 dt = gTimerRawMs;
-        u32 *p;
+  if (b && b->m_flagBytes[1] == 2) {
+    u32 dt = gTimerRawMs;
+    u32 *p;
 
-        AddTime34(&b->m_time, dt);
-        p = 0;
-        if (b->m_lap == -1 && o->m_race->m_10->m_4D8) {
-            p = &o->m_race->m_lapTimes[k][0];
-        } else if (b->m_lap >= 0) {
-            p = &o->m_race->m_lapTimes[k][b->m_lap];
-        }
-        if (p) {
-            AddTime34(p, dt);
-        }
-        if (D_800D5F6C && D_800D5F68 < o->m_race->m_1DF4) {
-            RaceEntrySetMode(b, 3);
-        }
+    AddTime34(&b->m_time, dt);
+    p = 0;
+    if (b->m_lap == -1 && o->m_race->m_10->m_4D8) {
+      p = &o->m_race->m_lapTimes[k][0];
+    } else if (b->m_lap >= 0) {
+      p = &o->m_race->m_lapTimes[k][b->m_lap];
     }
-    return 1;
+    if (p) {
+      AddTime34(p, dt);
+    }
+    if (D_800D5F6C && D_800D5F68 < o->m_race->m_1DF4) {
+      RaceEntrySetMode(b, 3);
+    }
+  }
+  return 1;
 }
 
 int Mr3EntryPassGate(CModuleMr3 *o, int k, RaceEntry *b) {
-    int r = 0;
-    TrackSections *t = &o->m_race->m_sections;
+  int r = 0;
+  TrackSections *t = &o->m_race->m_sections;
 
-    if (t->m_count > 0) {
-        if (b->m_flagBytes[0] >> 7) {
-            r = 1;
-        } else if (t->m_lastGate != -1) {
-            TrackPoint *g;
-            s8 *e;
-            int w;
+  if (t->m_count > 0) {
+    if (b->m_flagBytes[0] >> 7) {
+      r = 1;
+    } else if (t->m_lastGate != -1) {
+      TrackPoint *g;
+      s8 *e;
+      int w;
 
-            TrackSectionAt(t, b->m_20);
-            g = &t->m_gates[b->m_nextGate];
-            if (!TrackSectionAt(t, g->m_sec)) {
-                b->m_nextGate--;
-            }
-            if (b->m_20 == g->m_sec && b->m_20 == b->m_24 && b->m_22 >= g->m_pt &&
-                b->m_26 < g->m_pt) {
-                if (!o->m_304 && k == o->m_race->m_1E24[0]) {
-                    if (!b->m_nextGate) {
-                        ReplayInputAddEvent(o->m_replayInput, 8, b->m_lap + 1);
-                    } else {
-                        ReplayInputAddEvent(o->m_replayInput, 7, b->m_nextGate);
-                    }
-                }
-                e = t->m_C4[b->m_nextGate];
-                {
-                    int v = e[D_800D5F30];
-
-                    if (!k && gGameMode == 4) {
-                        o->m_race->m_timeLimit += v * 1000;
-                    }
-                }
-                w = e[3];
-                if (w >= 0) {
-                    int f = 0;
-
-                    if ((u32)(o->m_race->m_kind - 3) < 2 && (!o->m_304 || b->m_nextGate)) {
-                        f = 1;
-                    }
-                    Mr3EntryGateTime(o, k, b, w, f);
-                }
-                if (!b->m_nextGate) {
-                    Mr3EntryLapDone(o, k, b);
-                }
-                b->m_nextGate++;
-                if (t->m_lastGate < b->m_nextGate) {
-                    b->m_nextGate = 0;
-                }
-                r = 1;
-            }
+      TrackSectionAt(t, b->m_20);
+      g = &t->m_gates[b->m_nextGate];
+      if (!TrackSectionAt(t, g->m_sec)) {
+        b->m_nextGate--;
+      }
+      if (b->m_20 == g->m_sec && b->m_20 == b->m_24 && b->m_22 >= g->m_pt &&
+          b->m_26 < g->m_pt) {
+        if (!o->m_304 && k == o->m_race->m_1E24[0]) {
+          if (!b->m_nextGate) {
+            ReplayInputAddEvent(o->m_replayInput, 8, b->m_lap + 1);
+          } else {
+            ReplayInputAddEvent(o->m_replayInput, 7, b->m_nextGate);
+          }
         }
+        e = t->m_C4[b->m_nextGate];
+        {
+          int v = e[D_800D5F30];
+
+          if (!k && gGameMode == 4) {
+            o->m_race->m_timeLimit += v * 1000;
+          }
+        }
+        w = e[3];
+        if (w >= 0) {
+          int f = 0;
+
+          if ((u32)(o->m_race->m_kind - 3) < 2 &&
+              (!o->m_304 || b->m_nextGate)) {
+            f = 1;
+          }
+          Mr3EntryGateTime(o, k, b, w, f);
+        }
+        if (!b->m_nextGate) {
+          Mr3EntryLapDone(o, k, b);
+        }
+        b->m_nextGate++;
+        if (t->m_lastGate < b->m_nextGate) {
+          b->m_nextGate = 0;
+        }
+        r = 1;
+      }
     }
-    return r;
+  }
+  return r;
 }
 
 void Mr3EntryLapDone(CModuleMr3 *o, int k, RaceEntry *b) {
-    if ((u32)(b->m_flagBytes[1] - 3) >= 2) {
-        int len = BIKE34(b)->m_10C;
-        int over = b->m_pastLine;
-        int adj = 0;
+  if ((u32)(b->m_flagBytes[1] - 3) >= 2) {
+    int len = BIKE34(b)->m_10C;
+    int over = b->m_pastLine;
+    int adj = 0;
 
-        if (len && b->m_lap >= 0) {
-            adj = over * 1000 / len;
-            o->m_race->m_lapTimes[k][b->m_lap] -= adj;
-        }
-        if (o->m_race->m_10->m_4DC && (o->m_race->m_00 & 3) && !b->m_lap) {
-            o->m_race->m_10->m_4DC = 0;
-        }
-        if (o->m_race->m_record && (b->m_lap > 0 || (b->m_lap == 0 && !o->m_race->m_10->m_4DC))) {
-            int kind = (int)(b->m_flags << 26) >> 27;
+    if (len && b->m_lap >= 0) {
+      adj = over * 1000 / len;
+      o->m_race->m_lapTimes[k][b->m_lap] -= adj;
+    }
+    if (o->m_race->m_10->m_4DC && (o->m_race->m_00 & 3) && !b->m_lap) {
+      o->m_race->m_10->m_4DC = 0;
+    }
+    if (o->m_race->m_record &&
+        (b->m_lap > 0 || (b->m_lap == 0 && !o->m_race->m_10->m_4DC))) {
+      int kind = (int)(b->m_flags << 26) >> 27;
 
-            if (kind == 1 && RaceEntryRecord(o->m_race, k)) {
-                int idx;
+      if (kind == 1 && RaceEntryRecord(o->m_race, k)) {
+        int idx;
 
-                RacePanelSetBest(gRacePanel, o);
-                o->m_490 = kind;
-                idx = b->m_index;
-                if (!o->m_304 && idx != -1) {
-                    HudLayout *q = Mr3HudLayout(o, idx);
+        RacePanelSetBest(gRacePanel, o);
+        o->m_490 = kind;
+        idx = b->m_index;
+        if (!o->m_304 && idx != -1) {
+          HudLayout *q = Mr3HudLayout(o, idx);
 
-                    if (q) {
-                        HudLabel *x = HudLayoutGet(q, 1, 1);
+          if (q) {
+            HudLabel *x = HudLayoutGet(q, 1, 1);
 
-                        if (x) {
-                            x->m_1C.mask = 4;
-                            x->m_1C.timer = 5000;
-                            x->m_1C.c1 = 0;
-                        }
-                    }
-                }
+            if (x) {
+              x->m_1C.mask = 4;
+              x->m_1C.timer = 5000;
+              x->m_1C.c1 = 0;
             }
+          }
         }
-        if (o->m_304 && b->m_index != -1 && b->m_lap > 0) {
-            u32 best = (u32)-1;
-            int i;
+      }
+    }
+    if (o->m_304 && b->m_index != -1 && b->m_lap > 0) {
+      u32 best = (u32)-1;
+      int i;
 
-            i = b->m_lap - 1;
-            do {
-                if (best == (u32)-1 || o->m_race->m_lapTimes[k][i] < best) {
-                    best = o->m_race->m_lapTimes[k][i];
-                }
-                i--;
-            } while (i >= 0);
-            if (o->m_race->m_lapTimes[k][b->m_lap] < best) {
-                GameMenuShowCaption(o->m_gameMenu, gMr3ReplayBestLapName, 5000, 1, k, 0, 1);
-            }
+      i = b->m_lap - 1;
+      do {
+        if (best == (u32)-1 || o->m_race->m_lapTimes[k][i] < best) {
+          best = o->m_race->m_lapTimes[k][i];
         }
-        {
-            if ((u8)b->m_lap++ < 7 || (!b->m_lap && !o->m_race->m_10->m_4D8)) {
-                o->m_race->m_lapTimes[k][b->m_lap] = 0;
-                if (adj) {
-                    o->m_race->m_lapTimes[k][b->m_lap] += adj;
-                }
-            }
+        i--;
+      } while (i >= 0);
+      if (o->m_race->m_lapTimes[k][b->m_lap] < best) {
+        GameMenuShowCaption(o->m_gameMenu, gMr3ReplayBestLapName, 5000, 1, k, 0,
+                            1);
+      }
+    }
+    {
+      if ((u8)b->m_lap++ < 7 || (!b->m_lap && !o->m_race->m_10->m_4D8)) {
+        o->m_race->m_lapTimes[k][b->m_lap] = 0;
+        if (adj) {
+          o->m_race->m_lapTimes[k][b->m_lap] += adj;
         }
-        if (!o->m_304) {
-            if (b->m_lap == o->m_race->m_laps - 1) {
-                if ((u32)o->m_race->m_laps >= 2 && b->m_index != -1) {
-                    char *t = Mr3Text(o, 45);
+      }
+    }
+    if (!o->m_304) {
+      if (b->m_lap == o->m_race->m_laps - 1) {
+        if ((u32)o->m_race->m_laps >= 2 && b->m_index != -1) {
+          char *t = Mr3Text(o, 45);
 
-                    if (t) {
-                        Mr3Message(o, t, 4000, b->m_index, 2, 0xFF00, 4);
-                    }
-                    SfxPlay(56, 127);
-                }
-            } else if (b->m_lap >= o->m_race->m_lapsB) {
-                RaceEntrySetMode(b, 3);
-                if (len && adj) {
-                    b->m_time -= adj;
-                }
-                if (!(o->m_race->m_00 & 0x3D)) {
-                    RaceSortPlaces(o->m_race, o->m_304);
-                    int p = o->m_race->m_placeOf[k];
+          if (t) {
+            Mr3Message(o, t, 4000, b->m_index, 2, 0xFF00, 4);
+          }
+          SfxPlay(56, 127);
+        }
+      } else if (b->m_lap >= o->m_race->m_lapsB) {
+        RaceEntrySetMode(b, 3);
+        if (len && adj) {
+          b->m_time -= adj;
+        }
+        if (!(o->m_race->m_00 & 0x3D)) {
+          RaceSortPlaces(o->m_race, o->m_304);
+          int p = o->m_race->m_placeOf[k];
 
-                    b->m_place = p;
-                } else {
-                    b->m_place = 0;
-                }
-                Mr3EntryFinished(o, b, k);
-            }
+          b->m_place = p;
         } else {
-            if (b->m_lap >= o->m_race->m_lapsB) {
-                RaceEntrySetMode(b, 3);
-            }
-            if (b->m_index != -1) {
-                if (b->m_lap > 0 && ((u8)b->m_lap & 1)) {
-                    GameMenuShowCaption(o->m_gameMenu, gMr3ReplayClasTourName, 7000, 0, b->m_lap, 0,
-                                        1);
-                } else {
-                    GameMenuShowCaption(o->m_gameMenu, gMr3ReplayReplayName, 3000, 1, k, 0, 1);
-                }
-            }
+          b->m_place = 0;
         }
+        Mr3EntryFinished(o, b, k);
+      }
+    } else {
+      if (b->m_lap >= o->m_race->m_lapsB) {
+        RaceEntrySetMode(b, 3);
+      }
+      if (b->m_index != -1) {
+        if (b->m_lap > 0 && ((u8)b->m_lap & 1)) {
+          GameMenuShowCaption(o->m_gameMenu, gMr3ReplayClasTourName, 7000, 0,
+                              b->m_lap, 0, 1);
+        } else {
+          GameMenuShowCaption(o->m_gameMenu, gMr3ReplayReplayName, 3000, 1, k,
+                              0, 1);
+        }
+      }
     }
-    if (b->m_flagBytes[1] == 3 && (o->m_race->m_00 & 3) &&
-        b == Bike34At(o->m_race, o->m_race->m_1E24[0])) {
-        Mr3LapRestart(o, k, b);
-    }
+  }
+  if (b->m_flagBytes[1] == 3 && (o->m_race->m_00 & 3) &&
+      b == Bike34At(o->m_race, o->m_race->m_1E24[0])) {
+    Mr3LapRestart(o, k, b);
+  }
 }

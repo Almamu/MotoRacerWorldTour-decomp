@@ -11,14 +11,15 @@ extern "C" {
 #endif
 
 struct KeySeq {
-    int m_pos;     // how many keys matched
-    int m_held;    // the key matched is still held
-    int m_time;    // frames since the last key matched (reset after 60)
-    int m_value;   // what it gives when completed
-    u16 m_keys[8]; // its keys, 0 at the end
+  int m_pos;     // how many keys matched
+  int m_held;    // the key matched is still held
+  int m_time;    // frames since the last key matched (reset after 60)
+  int m_value;   // what it gives when completed
+  u16 m_keys[8]; // its keys, 0 at the end
 };
 
-extern int gCheatSeqs;     // the cheats' sequences (declared small: its address is one la)
+extern int
+    gCheatSeqs; // the cheats' sequences (declared small: its address is one la)
 extern int gCheatSeqCount; // and their count
 
 // Feeds key to n sequences; the longest one completed's value, or -1 (the

@@ -10,8 +10,8 @@
 // given its memory by chunk_37. Plain names: no class is known.
 
 #include "common.h"
-#include "psyq.h"
 #include "langimg/vector.h"
+#include "psyq.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -20,44 +20,44 @@ extern "C" {
 
 // A node (0x38 bytes): linked to others by their distance in the array
 struct SkidNode {
-    u8 m_00[6];
-    short m_pos; // its position, in 1/32
-    u8 m_08[6];
-    short m_0E;
-    u8 m_10[6];
-    short m_16;
-    u8 m_18[6];
-    u8 m_1E; // its direction's x and z
-    u8 m_1F;
-    u8 m_20[6];
-    short m_next; // 0x26: to the next, or SKID_NONE
-    u8 m_28[6];
-    short m_prev; // 0x2E: to the previous, or SKID_NONE
-    u8 m_30[6];
-    short m_mark; // 0x36: its mark, or -1
+  u8 m_00[6];
+  short m_pos; // its position, in 1/32
+  u8 m_08[6];
+  short m_0E;
+  u8 m_10[6];
+  short m_16;
+  u8 m_18[6];
+  u8 m_1E; // its direction's x and z
+  u8 m_1F;
+  u8 m_20[6];
+  short m_next; // 0x26: to the next, or SKID_NONE
+  u8 m_28[6];
+  short m_prev; // 0x2E: to the previous, or SKID_NONE
+  u8 m_30[6];
+  short m_mark; // 0x36: its mark, or -1
 };
 
 // Three angles
 struct SkidAngles {
-    short x, y, z;
+  short x, y, z;
 };
 
 // A mark (0x18 bytes): its position, its size and its newest node
 struct SkidMark {
-    Vector3 m_pos;
-    int m_size; // its size
-    SkidAngles m_10;
-    short m_first;
+  Vector3 m_pos;
+  int m_size; // its size
+  SkidAngles m_10;
+  short m_first;
 };
 
 // The pool: its nodes and marks, and the next of each to be (re)used
 struct SkidMarks {
-    SkidNode *m_nodes;
-    SkidMark m_marks[200];
-    short m_12C4;
-    short m_count;
-    short m_nextNode;
-    short m_nextMark;
+  SkidNode *m_nodes;
+  SkidMark m_marks[200];
+  short m_12C4;
+  short m_count;
+  short m_nextNode;
+  short m_nextMark;
 };
 
 extern SkidMarks *gSkidMarks;

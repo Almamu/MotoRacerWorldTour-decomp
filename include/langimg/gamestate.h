@@ -4,21 +4,21 @@
 // The game's state (gGameState, 0x1744 bytes; chunks 71-72): the settings
 // and the progress the menus edit (GameSettings, the 0x154 bytes chunk_27
 // copies to the menus' scene as its script's variables and back), the player's
-// bike setups (motor.h's MotorSetup, by track and bike), the tracks' records, the five seats of a race, and the race's own
-// state (the mode, the track, the seats' points and ranks). Earlier passes
-// called it the cards' state: it isn't the memory card's own (memcard.h), but
-// its first 0x15AC bytes, up to the records' end, are what a save holds
-// (chunks 69-71 hand gGameStatePtr and 0x15AC to the card's menus, and copy a
-// loaded save back over it).
+// bike setups (motor.h's MotorSetup, by track and bike), the tracks' records,
+// the five seats of a race, and the race's own state (the mode, the track, the
+// seats' points and ranks). Earlier passes called it the cards' state: it isn't
+// the memory card's own (memcard.h), but its first 0x15AC bytes, up to the
+// records' end, are what a save holds (chunks 69-71 hand gGameStatePtr and
+// 0x15AC to the card's menus, and copy a loaded save back over it).
 //
 // Many of its fields have symbols of their own, as the game's other chunks
-// read them: gGameBike, gGameTrack, gGameMode, gGameSettings, gGameSound, gGameCheats and
-// the ones read as ints (gGameFlagIndex, gGameSetups, gGameTrackSetups, gGameRaceFlags,
-// gGamePoints and D_ ones), declared below; gSpeedUnits (strutil.h); and, declared by their
-// users (as arrays or their own views, for their code), gGameChamps, gGameCurChamp,
-// gGameRecords, gGameSeats, gGameFlagPtrs and some D_ ones. The fields whose meaning isn't
-// clear keep their D_ symbols.
-// Plain names: no class is known.
+// read them: gGameBike, gGameTrack, gGameMode, gGameSettings, gGameSound,
+// gGameCheats and the ones read as ints (gGameFlagIndex, gGameSetups,
+// gGameTrackSetups, gGameRaceFlags, gGamePoints and D_ ones), declared below;
+// gSpeedUnits (strutil.h); and, declared by their users (as arrays or their own
+// views, for their code), gGameChamps, gGameCurChamp, gGameRecords, gGameSeats,
+// gGameFlagPtrs and some D_ ones. The fields whose meaning isn't clear keep
+// their D_ symbols. Plain names: no class is known.
 
 #include "common.h"
 #include "langimg/motor.h"
@@ -30,139 +30,150 @@ extern "C" {
 // A record (12 bytes): a value (a time; -1 for none), the initials it was
 // made with (three characters) and two more numbers
 typedef struct Record {
-    int m_value;
-    char m_name[4];
-    short m_racer; // the racer who made it (its index in the race); -1 after the race
-    short m_0A;
+  int m_value;
+  char m_name[4];
+  short m_racer; // the racer who made it (its index in the race); -1 after the
+                 // race
+  short m_0A;
 } Record;
 
 // A table of the five best records, in its order, and one more set on its
 // own (0x4C bytes)
 typedef struct RecordTable {
-    int m_lowFirst; // 1: the lower values first (times); 0: the higher
-    Record m_best[5];
-    Record m_one;
+  int m_lowFirst; // 1: the lower values first (times); 0: the higher
+  Record m_best[5];
+  Record m_one;
 } RecordTable;
 
 // A track's two tables (0x98 bytes)
 typedef struct TrackRecords {
-    RecordTable m_a, m_b;
+  RecordTable m_a, m_b;
 } TrackRecords;
 
 // A stage of a championship, from the data file (24 bytes)
 typedef struct ChampStage {
-    u8 m_00[0x10];
-    int m_races; // how many races
-    u8 m_14[4];
+  u8 m_00[0x10];
+  int m_races; // how many races
+  u8 m_14[4];
 } ChampStage;
 
 // A championship, from the data file: its stages
 typedef struct Championship {
-    ChampStage *m_stages;
+  ChampStage *m_stages;
 } Championship;
 
 // A championship's progress (20 bytes)
 typedef struct ChampProgress {
-    int m_stage;    // the stage being run (0 to 2)
-    int m_race;     // the race of the stage being run
-    int m_place[3]; // each stage's best place: 1 to 3 on the podium, 0 open, -1 closed
+  int m_stage;    // the stage being run (0 to 2)
+  int m_race;     // the race of the stage being run
+  int m_place[3]; // each stage's best place: 1 to 3 on the podium, 0 open, -1
+                  // closed
 } ChampProgress;
 
 // The sound's settings: a mode, then six volumes in percent
 typedef struct SoundSettings {
-    int m_mode;
-    int m_volume[6];
+  int m_mode;
+  int m_volume[6];
 } SoundSettings;
 
 // The settings and the progress the menus edit (0x154 bytes, at the state's 4;
 // GameSettingsDefaults has their defaults)
 typedef struct GameSettings {
-    int m_00[2];
-    int m_08; // which of m_14 and m_28 the MOTOS pages show
-    int m_0C[2];
-    int m_14[5];    // 0x14: by m_08
-    int m_28[2][2]; // 0x28: by m_08
-    int m_38;
-    ChampProgress m_champ[3]; // 0x3C
-    int m_curChamp;           // 0x78: the championship being run
-    int m_thirdChamp;         // 0x7C: set when the first two have all their stages placed
-    int m_tracks[11];         // 0x80: a flag per track, set by a championship's race on it
-    int m_flags[9];           // 0xAC: the flags m_flagPtrs points to
-    int m_D0[4];              // [0] and [1]: read by the MOTOS pages (a y each)
-    SoundSettings m_sound;    // 0xE0
-    int m_screenX;            // 0xFC: the screen's position (Display's m_x, -10 to 20)
-    int m_screenY;            // 0x100: (m_y, 0 to 40)
-    int m_104[2];
-    int m_speedUnits;      // 0x10C: 0 mph, 1 km/h (gSpeedUnits; SpeedInUnits, chunk_09)
-    int m_byTrack;         // 0x110: GameStateCurrentSetup picks from m_trackSetups, not by the laps
-    int m_padLayouts[4];   // 0x114: each player's buttons' layout (chunk_68b's 8), [2 + i] for an
-                           // analog pad
-    int m_padVibration[2]; // 0x124: each player's vibration (0 off)
-    int m_12C[8];
-    int m_flagIndex; // 0x14C: the flag set by a championship's race (m_flagPtrs' index), or -1
-    int m_150;       // 2 or 5 once a championship's race is done
+  int m_00[2];
+  int m_08; // which of m_14 and m_28 the MOTOS pages show
+  int m_0C[2];
+  int m_14[5];    // 0x14: by m_08
+  int m_28[2][2]; // 0x28: by m_08
+  int m_38;
+  ChampProgress m_champ[3]; // 0x3C
+  int m_curChamp;           // 0x78: the championship being run
+  int m_thirdChamp; // 0x7C: set when the first two have all their stages placed
+  int m_tracks[11]; // 0x80: a flag per track, set by a championship's race on
+                    // it
+  int m_flags[9];   // 0xAC: the flags m_flagPtrs points to
+  int m_D0[4];      // [0] and [1]: read by the MOTOS pages (a y each)
+  SoundSettings m_sound; // 0xE0
+  int m_screenX; // 0xFC: the screen's position (Display's m_x, -10 to 20)
+  int m_screenY; // 0x100: (m_y, 0 to 40)
+  int m_104[2];
+  int m_speedUnits; // 0x10C: 0 mph, 1 km/h (gSpeedUnits; SpeedInUnits,
+                    // chunk_09)
+  int m_byTrack; // 0x110: GameStateCurrentSetup picks from m_trackSetups, not
+                 // by the laps
+  int m_padLayouts[4]; // 0x114: each player's buttons' layout (chunk_68b's 8),
+                       // [2 + i] for an analog pad
+  int m_padVibration[2]; // 0x124: each player's vibration (0 off)
+  int m_12C[8];
+  int m_flagIndex; // 0x14C: the flag set by a championship's race (m_flagPtrs'
+                   // index), or -1
+  int m_150;       // 2 or 5 once a championship's race is done
 } GameSettings;
 
 // A seat of the race (8 bytes, chunk_29's Seat29)
 typedef struct Seat {
-    u8 m_colour;
-    s8 m_bike; // the bike
-    s8 m_rank; // ranked by GameStateRank
-    u8 m_03;
-    int m_kind; // 1 a player, 3 a computer's, 2 a ghost, 0 none
+  u8 m_colour;
+  s8 m_bike; // the bike
+  s8 m_rank; // ranked by GameStateRank
+  u8 m_03;
+  int m_kind; // 1 a player, 3 a computer's, 2 a ghost, 0 none
 } Seat;
 
 // The game's state (0x1744 bytes)
 typedef struct GameState {
-    int m_00; // 0x18 once reset
-    GameSettings m_settings;
-    u32 m_b0 : 1; // 0x158
-    u32 m_b1 : 1;
-    u32 m_b2 : 1;
-    u32 m_b3 : 1;
-    u32 m_b4 : 1;
-    u32 m_b5 : 26;
-    u32 m_b31 : 1;
-    MotorSetup m_setups[48];          // 0x15C: the player's bike setups: three blocks of 16,
-                                      // picked by the track's laps
-    MotorSetup m_trackSetups[11][16]; // 0x36C: or 16 by track (m_settings.m_byTrack)
-    TrackRecords m_records[18];       // 0xAFC: by track
-    int m_15AC;
-    Seat m_seats[5]; // 0x15B0
-    RecordTable m_15D8;
-    u8 m_1624[4];
-    u32 m_raceFlags; // 0x1628: after a race, 1 on the podium, 2 not, 4 the last done, 8 the
-                     // championship's last stage
-    int m_162C;
-    int *m_flagPtrs[11]; // 0x1630: GameStateSetFlagPtrs' pointers to the settings' flags
-    u8 m_165C[0x38];
-    int m_seriesEntry; // 0x1694: mode 4's race, an entry of gSeriesTable (GameStateSeriesNext)
-    int m_1698;
-    int m_bike;       // 0x169C: the player's bike (gGameBike)
-    int m_track;      // 0x16A0: the current track
-    int m_twoPlayers; // 0x16A4
-    int m_mode;       // 0x16A8: 8 a championship
-    u8 m_16AC[0xC];
-    int m_16B8;
-    u8 m_16BC[0xC];
-    int m_16C8;
-    int m_16CC;
-    u8 m_16D0[4];
-    int m_16D4;
-    u8 m_16D8[0x14];
-    int m_16EC;
-    u8 m_16F0[0x10];
-    int m_ranks[5];  // 0x1700: the seats ranked, the first first
-    int m_points[5]; // 0x1714: by seat
-    int m_1728[2];
-    int m_1730;
-    u8 m_1734[8];
-    int m_cheats; // 0x173C: a bit per cheat or debug switch, toggled by the START page's keys
-    int m_1740;
+  int m_00; // 0x18 once reset
+  GameSettings m_settings;
+  u32 m_b0 : 1; // 0x158
+  u32 m_b1 : 1;
+  u32 m_b2 : 1;
+  u32 m_b3 : 1;
+  u32 m_b4 : 1;
+  u32 m_b5 : 26;
+  u32 m_b31 : 1;
+  MotorSetup m_setups[48]; // 0x15C: the player's bike setups: three blocks of
+                           // 16, picked by the track's laps
+  MotorSetup m_trackSetups[11]
+                          [16]; // 0x36C: or 16 by track (m_settings.m_byTrack)
+  TrackRecords m_records[18];   // 0xAFC: by track
+  int m_15AC;
+  Seat m_seats[5]; // 0x15B0
+  RecordTable m_15D8;
+  u8 m_1624[4];
+  u32 m_raceFlags; // 0x1628: after a race, 1 on the podium, 2 not, 4 the last
+                   // done, 8 the championship's last stage
+  int m_162C;
+  int *m_flagPtrs[11]; // 0x1630: GameStateSetFlagPtrs' pointers to the
+                       // settings' flags
+  u8 m_165C[0x38];
+  int m_seriesEntry; // 0x1694: mode 4's race, an entry of gSeriesTable
+                     // (GameStateSeriesNext)
+  int m_1698;
+  int m_bike;       // 0x169C: the player's bike (gGameBike)
+  int m_track;      // 0x16A0: the current track
+  int m_twoPlayers; // 0x16A4
+  int m_mode;       // 0x16A8: 8 a championship
+  u8 m_16AC[0xC];
+  int m_16B8;
+  u8 m_16BC[0xC];
+  int m_16C8;
+  int m_16CC;
+  u8 m_16D0[4];
+  int m_16D4;
+  u8 m_16D8[0x14];
+  int m_16EC;
+  u8 m_16F0[0x10];
+  int m_ranks[5];  // 0x1700: the seats ranked, the first first
+  int m_points[5]; // 0x1714: by seat
+  int m_1728[2];
+  int m_1730;
+  u8 m_1734[8];
+  int m_cheats; // 0x173C: a bit per cheat or debug switch, toggled by the START
+                // page's keys
+  int m_1740;
 } GameState;
 
 extern GameState gGameState;
-// m_seats[4], the last seat: chunks 31 and 36c walk the seats from it, (&gGameLastSeat)[i - 4]
+// m_seats[4], the last seat: chunks 31 and 36c walk the seats from it,
+// (&gGameLastSeat)[i - 4]
 extern Seat gGameLastSeat;
 // Fields read by their own symbols
 extern int gGameBike;   // m_bike: the player's bike
@@ -175,106 +186,114 @@ extern int gGameStateSmall asm("gGameState");
 // m_settings and its m_sound declared small (ints): their address one la
 extern int gGameSettingsSmall asm("gGameSettings");
 extern int gGameSoundSmall asm("gGameSound");
-// Fields read by their own symbols (as ints, or arrays where every reader reads one; the D_
-// ones' meaning isn't clear), by their offset in gGameState. Readers that read one as
-// something else declare that view under another name, the symbol as its asm name
-extern int D_800D48A8;                 // m_10
-extern int D_800D48B0[];               // m_18
-extern int D_800D48B8;                 // m_20
-extern int D_800D48BC;                 // m_24
-extern int D_800D48C0;                 // m_28
-extern int gGameCurChamp;              // m_7C
-extern int D_800D4948;                 // m_B0
-extern int D_800D4950;                 // m_B8
-extern int D_800D4954;                 // m_BC
-extern int D_800D4958[];               // m_C0: m_settings.m_flags[4]
-extern int D_800D495C;                 // m_C4
-extern int D_800D496C;                 // m_D4
-extern int D_800D4970;                 // m_D8
-extern int D_800D4974;                 // m_DC
-extern int D_800D49A0;                 // m_108
-extern int D_800D49A4;                 // m_10C
-extern int gGameFlagIndex;             // m_150 (m_settings.m_14C)
-extern int D_800D49EC;                 // m_154 (m_settings.m_150)
-extern int gGameSetups;                // m_15C: the player's setups (48), declared small (one la)
-extern int gGameTrackSetups;           // m_36C: the setups by track (11 by 16), declared small
-extern int gGameRecords;               // m_AFC: the records, declared small
-extern int D_800D53E0;                 // m_B48
-extern int D_800D5E70;                 // m_15D8
-extern int gGameRaceFlags;             // m_1628
-extern int D_800D5EC4;                 // m_162C
-extern int *gGameFlagPtrs[];           // m_1630
-extern int D_800D5EF4;                 // m_165C
-extern int D_800D5EF8;                 // m_1660
-extern int D_800D5EFC;                 // m_1664
-extern int D_800D5F00;                 // m_1668
-extern int D_800D5F04;                 // m_166C
-extern int D_800D5F08;                 // m_1670
-extern int D_800D5F0C;                 // m_1674
-extern int D_800D5F10;                 // m_1678
-extern int D_800D5F14;                 // m_167C
-extern int D_800D5F18;                 // m_1680
-extern int D_800D5F1C;                 // m_1684
-extern int D_800D5F20;                 // m_1688
-extern int D_800D5F24;                 // m_168C
-extern int D_800D5F28;                 // m_1690
-extern int gGameSeriesEntry;           // m_seriesEntry
-extern int D_800D5F30;                 // m_1698
-extern int gGameTwoPlayers;            // m_twoPlayers
-extern int D_800D5F44;                 // m_16AC
-extern int D_800D5F48;                 // m_16B0
-extern int D_800D5F4C;                 // m_16B4
-extern int D_800D5F50;                 // m_16B8
-extern int D_800D5F54;                 // m_16BC
-extern int D_800D5F58;                 // m_16C0
-extern int D_800D5F5C[];               // m_16C4
-extern int D_800D5F60;                 // m_16C8
-extern int D_800D5F64;                 // m_16CC
-extern int D_800D5F68;                 // m_16D0
-extern int D_800D5F6C;                 // m_16D4
-extern int D_800D5F70;                 // m_16D8: four or five ints, declared small
-extern int D_800D5F84[5];              // m_16EC
-extern int gGamePoints;                // m_1714: m_points, a table of 5
-extern int D_800D5FC0;                 // m_1728: a count per racer
-extern int D_800D5FC4;                 // m_172C
-extern int D_800D5FC8;                 // m_1730
-extern int D_800D5FCC;                 // m_1734
-extern int D_800D5FD0;                 // m_1738
-extern int D_800D5FD8;                 // m_1740: flags
-extern Championship *gChampionships[]; // the data file's (a pointer), read as an array
+// Fields read by their own symbols (as ints, or arrays where every reader reads
+// one; the D_ ones' meaning isn't clear), by their offset in gGameState.
+// Readers that read one as something else declare that view under another name,
+// the symbol as its asm name
+extern int D_800D48A8;     // m_10
+extern int D_800D48B0[];   // m_18
+extern int D_800D48B8;     // m_20
+extern int D_800D48BC;     // m_24
+extern int D_800D48C0;     // m_28
+extern int gGameCurChamp;  // m_7C
+extern int D_800D4948;     // m_B0
+extern int D_800D4950;     // m_B8
+extern int D_800D4954;     // m_BC
+extern int D_800D4958[];   // m_C0: m_settings.m_flags[4]
+extern int D_800D495C;     // m_C4
+extern int D_800D496C;     // m_D4
+extern int D_800D4970;     // m_D8
+extern int D_800D4974;     // m_DC
+extern int D_800D49A0;     // m_108
+extern int D_800D49A4;     // m_10C
+extern int gGameFlagIndex; // m_150 (m_settings.m_14C)
+extern int D_800D49EC;     // m_154 (m_settings.m_150)
+extern int
+    gGameSetups; // m_15C: the player's setups (48), declared small (one la)
+extern int
+    gGameTrackSetups; // m_36C: the setups by track (11 by 16), declared small
+extern int gGameRecords;     // m_AFC: the records, declared small
+extern int D_800D53E0;       // m_B48
+extern int D_800D5E70;       // m_15D8
+extern int gGameRaceFlags;   // m_1628
+extern int D_800D5EC4;       // m_162C
+extern int *gGameFlagPtrs[]; // m_1630
+extern int D_800D5EF4;       // m_165C
+extern int D_800D5EF8;       // m_1660
+extern int D_800D5EFC;       // m_1664
+extern int D_800D5F00;       // m_1668
+extern int D_800D5F04;       // m_166C
+extern int D_800D5F08;       // m_1670
+extern int D_800D5F0C;       // m_1674
+extern int D_800D5F10;       // m_1678
+extern int D_800D5F14;       // m_167C
+extern int D_800D5F18;       // m_1680
+extern int D_800D5F1C;       // m_1684
+extern int D_800D5F20;       // m_1688
+extern int D_800D5F24;       // m_168C
+extern int D_800D5F28;       // m_1690
+extern int gGameSeriesEntry; // m_seriesEntry
+extern int D_800D5F30;       // m_1698
+extern int gGameTwoPlayers;  // m_twoPlayers
+extern int D_800D5F44;       // m_16AC
+extern int D_800D5F48;       // m_16B0
+extern int D_800D5F4C;       // m_16B4
+extern int D_800D5F50;       // m_16B8
+extern int D_800D5F54;       // m_16BC
+extern int D_800D5F58;       // m_16C0
+extern int D_800D5F5C[];     // m_16C4
+extern int D_800D5F60;       // m_16C8
+extern int D_800D5F64;       // m_16CC
+extern int D_800D5F68;       // m_16D0
+extern int D_800D5F6C;       // m_16D4
+extern int D_800D5F70;       // m_16D8: four or five ints, declared small
+extern int D_800D5F84[5];    // m_16EC
+extern int gGamePoints;      // m_1714: m_points, a table of 5
+extern int D_800D5FC0;       // m_1728: a count per racer
+extern int D_800D5FC4;       // m_172C
+extern int D_800D5FC8;       // m_1730
+extern int D_800D5FCC;       // m_1734
+extern int D_800D5FD0;       // m_1738
+extern int D_800D5FD8;       // m_1740: flags
+extern Championship
+    *gChampionships[]; // the data file's (a pointer), read as an array
 
 // A track's entry in the data file's track list (0x1C bytes)
 typedef struct TrackInfo {
-    u8 m_00[0x14];
-    int m_14;    // copied to the game state's m_16AC (D_800D5F44) for the race
-    int m_class; // 1 to 3: a class chunks 27, 69 and 71 look a three-entry table up by
+  u8 m_00[0x14];
+  int m_14;    // copied to the game state's m_16AC (D_800D5F44) for the race
+  int m_class; // 1 to 3: a class chunks 27, 69 and 71 look a three-entry table
+               // up by
 } TrackInfo;
 
-// The data file's track list (DbLoad's tenth table; chunk_30 defines the pointer)
+// The data file's track list (DbLoad's tenth table; chunk_30 defines the
+// pointer)
 typedef struct TrackList {
-    int m_count; // 0x12 when the file is the expected one
-    TrackInfo *m_tracks;
+  int m_count; // 0x12 when the file is the expected one
+  TrackInfo *m_tracks;
 } TrackList;
 
 extern TrackList *gTrackList;
 
-// What the boot executable (sces's Startup) leaves at 0x80010000 for the game: a magic, then the
-// language chosen on its menu (the archive's state follows, at 0x80010008)
+// What the boot executable (sces's Startup) leaves at 0x80010000 for the game:
+// a magic, then the language chosen on its menu (the archive's state follows,
+// at 0x80010008)
 struct BootInfo {
-    int m_magic; // 0x12345670 once the boot executable has run
-    union {
-        int m_language;
-        u8 m_languageB; // its low byte (chunk_70b reads it so)
-    };
+  int m_magic; // 0x12345670 once the boot executable has run
+  union {
+    int m_language;
+    u8 m_languageB; // its low byte (chunk_70b reads it so)
+  };
 };
 extern BootInfo *gBootInfo; // 0x80010000 (chunk_71b's data)
 
-// A value by a track's class (TrackInfo::m_18 - 1), copied whole where it's read (chunks 36c, 69)
+// A value by a track's class (TrackInfo::m_18 - 1), copied whole where it's
+// read (chunks 36c, 69)
 struct TrackClassTable {
-    int m_byClass[3];
+  int m_byClass[3];
 };
-// &gGameState, declared void *: chunks 69-70 memcpy a save over the state through
-// it, which GCC expands inline when the pointer is typed (aligned)
+// &gGameState, declared void *: chunks 69-70 memcpy a save over the state
+// through it, which GCC expands inline when the pointer is typed (aligned)
 extern void *gGameStatePtr;
 
 // The records (chunk_71)
@@ -304,8 +323,8 @@ void GameSettingsDefaults(GameSettings *s);
 GameSettings *GameSettingsInit(GameSettings *s);
 
 // The state (chunks 71-72)
-// The player's setup saved for the current track and bike (m_16B8 + m_bike * 8 of
-// its block), or 0 (when racing, or past the 11th track)
+// The player's setup saved for the current track and bike (m_16B8 + m_bike * 8
+// of its block), or 0 (when racing, or past the 11th track)
 MotorSetup *GameStateCurrentSetup(GameState *s);
 int GameStateNop(GameState *s);
 void GameStateReset(GameState *s);
@@ -314,16 +333,17 @@ int GameStateRaceDone(GameState *s);
 // A championship's stage chosen, if it's open
 int GameStateChampChoose(GameState *s, int champ, int stage);
 int GameStateChampRaceDone(GameState *s);
-// Mode 4: a series of set races, the data file's root 3 (gSeriesTable: a count, then each race's
-// bike, track and settings; chunk_29 sets the race up from its entry). Started at its first entry
-// (or the one gSeriesStartEntry asks for), and on to the next after a race with m_162C set (as a
-// championship moves on with it); past the last, every track open. "Series" is a plain name:
-// the game's own for the mode isn't known.
+// Mode 4: a series of set races, the data file's root 3 (gSeriesTable: a count,
+// then each race's bike, track and settings; chunk_29 sets the race up from its
+// entry). Started at its first entry (or the one gSeriesStartEntry asks for),
+// and on to the next after a race with m_162C set (as a championship moves on
+// with it); past the last, every track open. "Series" is a plain name: the
+// game's own for the mode isn't known.
 int GameStateSeriesStart(GameState *s);
 int GameStateSeriesNext(GameState *s);
 void GameStateClearPoints(GameState *s);
-// Placeholders: m_1728's two words cleared, and m_16EC set to -1 (its loop of five stores the
-// same word); what those fields are isn't known
+// Placeholders: m_1728's two words cleared, and m_16EC set to -1 (its loop of
+// five stores the same word); what those fields are isn't known
 void func_800A1248(GameState *s);
 void func_800A1268(GameState *s);
 int RankCompare(int *a, int *b);
@@ -331,7 +351,8 @@ void GameStateClearRanks(GameState *s);
 void GameStateRank(GameState *s);
 int GameStateRankOf(GameState *s, int seat);
 void GameStateSetFlagPtrs(GameState *s);
-// The stage's number (the championship's times 3 and the stage) at its last race, or -1
+// The stage's number (the championship's times 3 and the stage) at its last
+// race, or -1
 int GameStateFinalStage(GameState *s);
 Championship *ChampionshipGet(int i);
 Championship *ChampionshipCurrent(void);

@@ -1,4 +1,5 @@
-/* libspu S_SVA.OBJ (lib/psyq/src/libspu/s_sva.c), as the boot executable has it. */
+/* libspu S_SVA.OBJ (lib/psyq/src/libspu/s_sva.c), as the boot executable has
+ * it. */
 
 #define VERSION 44
 

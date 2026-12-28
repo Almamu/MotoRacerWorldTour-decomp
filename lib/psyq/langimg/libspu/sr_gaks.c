@@ -1,4 +1,5 @@
-/* libspu SR_GAKS.OBJ (lib/psyq/src/libspu/sr_gaks.c), as the game has it, without SpuRGetAllKeysStatus. */
+/* libspu SR_GAKS.OBJ (lib/psyq/src/libspu/sr_gaks.c), as the game has it,
+ * without SpuRGetAllKeysStatus. */
 
 #define VERSION 43
 

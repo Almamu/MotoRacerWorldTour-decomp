@@ -1,4 +1,5 @@
-/* libspu S_SRV.OBJ (lib/psyq/src/libspu/s_srv.c), as the boot executable has it. */
+/* libspu S_SRV.OBJ (lib/psyq/src/libspu/s_srv.c), as the boot executable has
+ * it. */
 
 #define VERSION 44
 

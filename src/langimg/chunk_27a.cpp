@@ -1,27 +1,28 @@
 #include "common.h"
 
 /* CModuleMr3's file (docs/source_files.md), GCC 2.91.66, -G8, split addresses,
- * -fmove-all-movables -fwritable-strings: the race module, its constructor, destructor
- * and its displays' handlers (the old chunk_27a), CModuleMr3Attach (the old chunk_27b)
- * and the old chunk_28's head, to CModuleMr3StaticInit, its static initializer. */
+ * -fmove-all-movables -fwritable-strings: the race module, its constructor,
+ * destructor and its displays' handlers (the old chunk_27a), CModuleMr3Attach
+ * (the old chunk_27b) and the old chunk_28's head, to CModuleMr3StaticInit, its
+ * static initializer. */
 
 #include "langimg/chunk27.h"
-#include "langimg/memcard.h"
-#include "langimg/sdf.h"
-#include "langimg/gamestate.h"
-#include "langimg/vtable.h"
-#include "match.h"
-#include "langimg/display.h"
-#include "langimg/timer.h"
-#include "langimg/frustum.h"
-#include "langimg/vrm.h"
-#include "langimg/rumble.h"
-#include "langimg/racepanel.h"
-#include "langimg/replay.h"
-#include "langimg/hud.h"
-#include "langimg/world.h"
 #include "langimg/cobjet.h"
 #include "langimg/controls.h"
+#include "langimg/display.h"
+#include "langimg/frustum.h"
+#include "langimg/gamestate.h"
+#include "langimg/hud.h"
+#include "langimg/memcard.h"
+#include "langimg/racepanel.h"
+#include "langimg/replay.h"
+#include "langimg/rumble.h"
+#include "langimg/sdf.h"
+#include "langimg/timer.h"
+#include "langimg/vrm.h"
+#include "langimg/vtable.h"
+#include "langimg/world.h"
+#include "match.h"
 
 // memcard.h's gCardSlots as a plain pointer: chunk_27 allocates and frees
 // it, and its code differs with the header's array
@@ -29,15 +30,16 @@
 extern "C" {
 // A class with its vtable at 0x34 (chunk_49's), and Cobjet's (at 0x50)
 struct Cob27 {
-    u8 m_00[0x50];
-    VtEntry *m_vtable;
-    int m_54;
-    int m_58;
+  u8 m_00[0x50];
+  VtEntry *m_vtable;
+  int m_54;
+  int m_58;
 };
 // A record with an 11-byte name at 0x17C
-extern int D_800C5A80, D_800C5AC8, D_800C5B10, D_800C5B58; // declared small: one la each
-Cob27 *
-CobjetInterfaceInit27(void *p) asm("__15CobjetInterface"); // cobjet.h's, on this chunk's type
+extern int D_800C5A80, D_800C5AC8, D_800C5B10,
+    D_800C5B58; // declared small: one la each
+Cob27 *CobjetInterfaceInit27(void *p) asm(
+    "__15CobjetInterface"); // cobjet.h's, on this chunk's type
 }
 
 extern "C" {
@@ -47,488 +49,505 @@ extern int D_800C71BC;
 
 /* The constructor: chunk_23's, the vtable, its members', then its fields. */
 CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) {
-    int i;
-    int k;
+  int i;
+  int k;
 
-    CModuleKeepInit((CModuleKeep *)o);
-    o->m_vtable = gCModuleMr3Vtable;
-    RumbleInit(&o->m_rumble);
-    {
-        Mr3Pair *p = o->m_360;
-        int n = 1;
+  CModuleKeepInit((CModuleKeep *)o);
+  o->m_vtable = gCModuleMr3Vtable;
+  RumbleInit(&o->m_rumble);
+  {
+    Mr3Pair *p = o->m_360;
+    int n = 1;
 
-        do {
-            p->m_behind = p->m_ahead = -1;
-            p++;
-        } while (--n != -1);
-    }
-    {
-        Frustum *e = o->m_49C;
+    do {
+      p->m_behind = p->m_ahead = -1;
+      p++;
+    } while (--n != -1);
+  }
+  {
+    Frustum *e = o->m_49C;
 
-        i = 1;
-        do {
-            FrustumInit(e);
-            e++;
-        } while (--i != -1);
-    }
-    {
-        Frustum *e = o->m_7A4;
+    i = 1;
+    do {
+      FrustumInit(e);
+      e++;
+    } while (--i != -1);
+  }
+  {
+    Frustum *e = o->m_7A4;
 
-        i = 2;
-        do {
-            FrustumInit(e);
-            e++;
-        } while (--i != -1);
-    }
-    ModelMeshInit(&o->m_C30);
-    {
-        Mr3Part *e = o->m_C74;
+    i = 2;
+    do {
+      FrustumInit(e);
+      e++;
+    } while (--i != -1);
+  }
+  ModelMeshInit(&o->m_C30);
+  {
+    Mr3Part *e = o->m_C74;
 
-        i = 1;
-        do {
-            HudSpriteInit((HudSprite *)e);
-            e++;
-        } while (--i != -1);
-    }
-    o->m_kind = 0x10;
-    o->m_gameMenu = 0;
-    o->m_35C = 0;
-    for (k = 0; k < 2; k++) {
-        o->m_400[k] = 0;
-        o->m_408[k] = 0;
-        o->m_410[k] = 0;
-        o->m_3F8[k] = 0x7000;
-        o->m_418[k] = 0x15;
-        o->m_420[k] = -0x5B;
-        o->m_428[k] = -0xFB;
-        o->m_430[k] = 4;
-        o->m_438[k] = 1;
-        o->m_474[k] = 0;
-        o->m_43C[k] = 0;
-        o->m_444[k] = 0;
-        o->m_310[k] = 0;
-    }
-    o->m_354 = 1;
-    o->m_34C = 0;
-    o->m_60 = (void *)&D_800C71BC;
-    o->m_C5C = 0;
-    o->m_C60 = 0;
-    memset(o->m_F0, 0, 0x200);
-    o->m_trackCam = 0;
-    o->m_trackCams = 0;
-    o->m_460 = 0;
-    o->m_464 = 0;
-    CModuleSetName(o, gCModuleMr3Name);
-    o->m_358 = 0;
-    o->m_replayInput = 0;
-    o->m_replayInput = ReplayInputInit((ReplayInput *)__builtin_new(0x458));
-    o->m_3E4 = 0;
-    o->m_3E0 = 0;
-    o->m_cockpit = 0;
-    o->m_3F4 = 0;
-    o->m_track = 0;
-    o->m_37C = 0;
-    o->m_AC = 0;
-    o->m_394 = 0;
-    o->m_2F4 = 0;
-    o->m_304 = 0;
-    o->m_C68 = 1;
-    o->m_450 = 0x1000;
-    o->m_454 = 0x1000;
-    o->m_390 = 0;
-    o->m_384 = 0;
-    o->m_motors = 0;
-    o->m_38C = 0;
-    o->m_398 = 0;
-    o->m_3F0 = 0;
-    o->m_47C = 0;
-    o->m_480 = 0;
-    {
-        u8 *v = (u8 *)__builtin_vec_new(0x660);
-        u8 *q = v;
+    i = 1;
+    do {
+      HudSpriteInit((HudSprite *)e);
+      e++;
+    } while (--i != -1);
+  }
+  o->m_kind = 0x10;
+  o->m_gameMenu = 0;
+  o->m_35C = 0;
+  for (k = 0; k < 2; k++) {
+    o->m_400[k] = 0;
+    o->m_408[k] = 0;
+    o->m_410[k] = 0;
+    o->m_3F8[k] = 0x7000;
+    o->m_418[k] = 0x15;
+    o->m_420[k] = -0x5B;
+    o->m_428[k] = -0xFB;
+    o->m_430[k] = 4;
+    o->m_438[k] = 1;
+    o->m_474[k] = 0;
+    o->m_43C[k] = 0;
+    o->m_444[k] = 0;
+    o->m_310[k] = 0;
+  }
+  o->m_354 = 1;
+  o->m_34C = 0;
+  o->m_60 = (void *)&D_800C71BC;
+  o->m_C5C = 0;
+  o->m_C60 = 0;
+  memset(o->m_F0, 0, 0x200);
+  o->m_trackCam = 0;
+  o->m_trackCams = 0;
+  o->m_460 = 0;
+  o->m_464 = 0;
+  CModuleSetName(o, gCModuleMr3Name);
+  o->m_358 = 0;
+  o->m_replayInput = 0;
+  o->m_replayInput = ReplayInputInit((ReplayInput *)__builtin_new(0x458));
+  o->m_3E4 = 0;
+  o->m_3E0 = 0;
+  o->m_cockpit = 0;
+  o->m_3F4 = 0;
+  o->m_track = 0;
+  o->m_37C = 0;
+  o->m_AC = 0;
+  o->m_394 = 0;
+  o->m_2F4 = 0;
+  o->m_304 = 0;
+  o->m_C68 = 1;
+  o->m_450 = 0x1000;
+  o->m_454 = 0x1000;
+  o->m_390 = 0;
+  o->m_384 = 0;
+  o->m_motors = 0;
+  o->m_38C = 0;
+  o->m_398 = 0;
+  o->m_3F0 = 0;
+  o->m_47C = 0;
+  o->m_480 = 0;
+  {
+    u8 *v = (u8 *)__builtin_vec_new(0x660);
+    u8 *q = v;
 
-        i = 1;
-        do {
-            BikeControlsInit((BikeControls *)q);
-            q += 0x330;
-        } while (--i != -1);
-        o->m_2F0 = v;
-    }
-    o->m_script = 0;
-    o->m_map = 0;
-    o->m_B0 = 0;
-    o->m_B4 = 0;
-    o->m_2FC = 0;
-    return o;
+    i = 1;
+    do {
+      BikeControlsInit((BikeControls *)q);
+      q += 0x330;
+    } while (--i != -1);
+    o->m_2F0 = v;
+  }
+  o->m_script = 0;
+  o->m_map = 0;
+  o->m_B0 = 0;
+  o->m_B4 = 0;
+  o->m_2FC = 0;
+  return o;
 }
 
 void Mr3SetVar(CModuleMr3 *o, const char *name, int *var, int value) {
-    *var = value;
+  *var = value;
 }
 
-static inline int func_80048CFC_is8(void) {
-    return gGameMode == 8;
-}
+static inline int func_80048CFC_is8(void) { return gGameMode == 8; }
 
 void Mr3EndRace(CModuleMr3 *o) {
-    if (D_800D5F6C == 0) {
-        if (o->m_race->m_record) {
-            RecordTableClearRacers((RecordTable *)o->m_race->m_record);
-        }
-        if (func_80048CFC_is8() && D_800D5FC8 == -1) {
-            RaceKeepPoints(o->m_race, 0);
-            GameStateRank((GameState *)&gGameStateSmall);
-        }
-        if (GameStateRaceDone((GameState *)&gGameStateSmall)) {
-            RaceNext(o, o->m_gameMenu);
-        } else {
-            RaceQuitToMenu(o, o->m_gameMenu);
-        }
-    } else {
-        RaceQuitToMenu(o, o->m_gameMenu);
+  if (D_800D5F6C == 0) {
+    if (o->m_race->m_record) {
+      RecordTableClearRacers((RecordTable *)o->m_race->m_record);
     }
-    o->m_348 = 1;
+    if (func_80048CFC_is8() && D_800D5FC8 == -1) {
+      RaceKeepPoints(o->m_race, 0);
+      GameStateRank((GameState *)&gGameStateSmall);
+    }
+    if (GameStateRaceDone((GameState *)&gGameStateSmall)) {
+      RaceNext(o, o->m_gameMenu);
+    } else {
+      RaceQuitToMenu(o, o->m_gameMenu);
+    }
+  } else {
+    RaceQuitToMenu(o, o->m_gameMenu);
+  }
+  o->m_348 = 1;
 }
 
 /* The destructor: its members' destructors, last first, then chunk_23's. */
 /* The destructor: its members' destructors, last first, then chunk_23's. */
 void CModuleMr3Delete(CModuleMr3 *o, int f) {
-    Frustum *e;
+  Frustum *e;
 
-    o->m_vtable = gCModuleMr3Vtable;
-    if (o->m_2F0) {
-        __builtin_vec_delete(o->m_2F0);
-        o->m_2F0 = 0;
+  o->m_vtable = gCModuleMr3Vtable;
+  if (o->m_2F0) {
+    __builtin_vec_delete(o->m_2F0);
+    o->m_2F0 = 0;
+  }
+  if (o->m_replayInput) {
+    ReplayInputDelete(o->m_replayInput, 3);
+    o->m_replayInput = 0;
+  }
+  ModelMeshDelete(&o->m_C30, 2);
+  if (o->m_7A4) {
+    e = o->m_7A4 + 3;
+    while (o->m_7A4 != e) {
+      FrustumDelete(--e, 2);
     }
-    if (o->m_replayInput) {
-        ReplayInputDelete(o->m_replayInput, 3);
-        o->m_replayInput = 0;
+  }
+  if (o->m_49C) {
+    e = o->m_49C + 2;
+    while (o->m_49C != e) {
+      FrustumDelete(--e, 2);
     }
-    ModelMeshDelete(&o->m_C30, 2);
-    if (o->m_7A4) {
-        e = o->m_7A4 + 3;
-        while (o->m_7A4 != e) {
-            FrustumDelete(--e, 2);
-        }
-    }
-    if (o->m_49C) {
-        e = o->m_49C + 2;
-        while (o->m_49C != e) {
-            FrustumDelete(--e, 2);
-        }
-    }
-    CModuleDelete(o, f);
+  }
+  CModuleDelete(o, f);
 }
 
-/* Each frustum given its screen's lens: the players', the race's, then the others'. */
+/* Each frustum given its screen's lens: the players', the race's, then the
+ * others'. */
 int CModuleMr3DisplayOn(CModuleMr3 *o) {
-    Display *p = DisplayTableGetDisplay(&gDisplayTable, o->m_display);
-    int r = VCALL1(o, 20, 1);
+  Display *p = DisplayTableGetDisplay(&gDisplayTable, o->m_display);
+  int r = VCALL1(o, 20, 1);
 
-    if (r) {
-        int n = 1;
-        int i;
-        Screen *t;
+  if (r) {
+    int n = 1;
+    int i;
+    Screen *t;
 
-        if (o->m_race->m_00 & 0xA8) {
-            n = 2;
-        }
-        i = n - 1;
-        do {
-            t = (Screen *)VCALLD1(p, 14, o->m_BC[i]);
-            FrustumSetLens(&o->m_49C[i], &t->m_lens);
-            t->m_focal = o->m_450;
-            t->m_F4 = o->m_454;
-            t->m_camera = o->m_43C[i];
-            i--;
-        } while (i >= 0);
-        FrustumSetLens(&gFrustum, &ScreenListGet(&p->m_screens, o->m_BC[0])->m_lens);
-        for (i = 2; i >= 0; i--) {
-            if (i < n || i == 2) {
-                if (i == 2) {
-                    t = (Screen *)VCALLD1(p, 14, 2);
-                } else {
-                    t = (Screen *)VCALLD1(p, 14, o->m_C4[i]);
-                }
-                FrustumSetLens(&o->m_7A4[i], &t->m_lens);
-                t->m_camera = o->m_444[i];
-            }
-        }
+    if (o->m_race->m_00 & 0xA8) {
+      n = 2;
     }
-    return r;
+    i = n - 1;
+    do {
+      t = (Screen *)VCALLD1(p, 14, o->m_BC[i]);
+      FrustumSetLens(&o->m_49C[i], &t->m_lens);
+      t->m_focal = o->m_450;
+      t->m_F4 = o->m_454;
+      t->m_camera = o->m_43C[i];
+      i--;
+    } while (i >= 0);
+    FrustumSetLens(&gFrustum,
+                   &ScreenListGet(&p->m_screens, o->m_BC[0])->m_lens);
+    for (i = 2; i >= 0; i--) {
+      if (i < n || i == 2) {
+        if (i == 2) {
+          t = (Screen *)VCALLD1(p, 14, 2);
+        } else {
+          t = (Screen *)VCALLD1(p, 14, o->m_C4[i]);
+        }
+        FrustumSetLens(&o->m_7A4[i], &t->m_lens);
+        t->m_camera = o->m_444[i];
+      }
+    }
+  }
+  return r;
 }
 
 int CModuleMr3DisplayOff(CModuleMr3 *o) {
-    int v = VCALL(o, 21);
-    int r = 0;
+  int v = VCALL(o, 21);
+  int r = 0;
 
-    if (v) {
-        r = CModuleDisplayOff(o) != 0;
-    }
-    return r;
+  if (v) {
+    r = CModuleDisplayOff(o) != 0;
+  }
+  return r;
 }
 
 /* The old chunk_27b: chunk_27 cut at CModuleMr3Attach
  * (docs/matching/issue-28-langimg-chunk27.md). */
 
 // a / b, for constants the original divides at run time
-static inline int Ratio27(int a, int b) {
-    return a / b;
-}
+static inline int Ratio27(int a, int b) { return a / b; }
 
 /* The race set up on its stage: the tiles' ids, the voices' banks, the
  * racers' lights and the cameras' fog. */
-// Matched in group 3ai by the cut: with the address of gFrustum as one `la` (unsplit
-// addresses) the rest of group 2o's C was the original's (19 aligned with split addresses).
-// With the file's split addresses, gFrustum through its small alias (frustum.h) is that la.
-// Written in full, the calls and their arguments as the original's. Group 2o (116 to 56 aligned): `&o->m_BC` in a local (`bc`, the original's $fp) read in both loops, and the tiles' loop counted by a variable of its own (`n`), give the original's frame and spills (p, r and s); each id's base and constant summed in a local first (`b = m_04 + 2`, then `i * m_08 + b`), the five stored in the original's order; the fog's stage index read before the table, and its scaling as `fog <<= 13; fog /= 360;`. The ids' loop takes the grid as `&p->m_30` in its body: loop.c hoists it and CSE makes it a copy of g ($a1), so g itself is allocated late ($s7), as the original (19 aligned). Left: the first light's block has run and c in each other's registers ($a3/$t0; local-alloc ties them at the same priority), and its argument stores scheduled otherwise.
+// Matched in group 3ai by the cut: with the address of gFrustum as one `la`
+// (unsplit addresses) the rest of group 2o's C was the original's (19 aligned
+// with split addresses). With the file's split addresses, gFrustum through its
+// small alias (frustum.h) is that la. Written in full, the calls and their
+// arguments as the original's. Group 2o (116 to 56 aligned): `&o->m_BC` in a
+// local (`bc`, the original's $fp) read in both loops, and the tiles' loop
+// counted by a variable of its own (`n`), give the original's frame and spills
+// (p, r and s); each id's base and constant summed in a local first (`b = m_04
+// + 2`, then `i * m_08 + b`), the five stored in the original's order; the
+// fog's stage index read before the table, and its scaling as `fog <<= 13; fog
+// /= 360;`. The ids' loop takes the grid as `&p->m_30` in its body: loop.c
+// hoists it and CSE makes it a copy of g ($a1), so g itself is allocated late
+// ($s7), as the original (19 aligned). Left: the first light's block has run
+// and c in each other's registers ($a3/$t0; local-alloc ties them at the same
+// priority), and its argument stores scheduled otherwise.
 int CModuleMr3Attach(CModuleMr3 *o, int f) {
-    int r = 0;
-    Display *p = DisplayTableGetDisplay(&gDisplayTable, o->m_display);
-    int k;
+  int r = 0;
+  Display *p = DisplayTableGetDisplay(&gDisplayTable, o->m_display);
+  int k;
 
-    if (f) {
-        k = 0;
-        if (o->m_race->m_00 & 0xA8) {
-            k = 3;
-            if (!D_800D49A4) {
-                k = 2;
-            }
-        }
-    } else {
-        k = p->m_screens.m_layout;
+  if (f) {
+    k = 0;
+    if (o->m_race->m_00 & 0xA8) {
+      k = 3;
+      if (!D_800D49A4) {
+        k = 2;
+      }
     }
-    if (CModuleKeepSetLayout(o, 1, k, 0, 1, 0x16, 0x10)) {
-        ScreenList *g = &p->m_screens;
-        int s = g->m_layout;
-        int *bc = o->m_BC;
-        int i, n;
+  } else {
+    k = p->m_screens.m_layout;
+  }
+  if (CModuleKeepSetLayout(o, 1, k, 0, 1, 0x16, 0x10)) {
+    ScreenList *g = &p->m_screens;
+    int s = g->m_layout;
+    int *bc = o->m_BC;
+    int i, n;
 
-        for (i = 0; i < 2; i++) {
-            ScreenList *h = &p->m_screens;
+    for (i = 0; i < 2; i++) {
+      ScreenList *h = &p->m_screens;
 
-            o->m_CC[i] = i * h->m_rowLen + h->m_04;
-            {
-                int b = h->m_04 + 2;
+      o->m_CC[i] = i * h->m_rowLen + h->m_04;
+      {
+        int b = h->m_04 + 2;
 
-                o->m_D4[i] = i * h->m_rowLen + b;
-            }
-            {
-                int b = h->m_04 + 3;
+        o->m_D4[i] = i * h->m_rowLen + b;
+      }
+      {
+        int b = h->m_04 + 3;
 
-                o->m_C4[i] = i * h->m_rowLen + b;
-            }
-            {
-                int b = h->m_04 + 6;
+        o->m_C4[i] = i * h->m_rowLen + b;
+      }
+      {
+        int b = h->m_04 + 6;
 
-                o->m_DC[i] = i * h->m_rowLen + b;
-            }
-            {
-                int b = h->m_04 + 7;
+        o->m_DC[i] = i * h->m_rowLen + b;
+      }
+      {
+        int b = h->m_04 + 7;
 
-                bc[i] = i * h->m_rowLen + b;
-            }
-        }
-        o->m_310[0] = HudFeedInit((HudFeed *)__builtin_new(0x20));
-        HudFeedAlloc(o->m_310[0], 0x20);
-        HudFeedSetScreen(o->m_310[0], o->m_D4[0]);
-        if (o->m_race->m_00 & 0xA8) {
-            o->m_310[1] = HudFeedInit((HudFeed *)__builtin_new(0x20));
-            HudFeedAlloc(o->m_310[1], 0x20);
-            HudFeedSetScreen(o->m_310[1], o->m_D4[1]);
-        }
-        D_800C9D74 = !D_800D49A0;
-        for (n = 0; n < g->m_rows; n++) {
-            CameraLens *t = &ScreenListGet(g, bc[n])->m_lens;
-
-            if (D_800C9D74) {
-                t->m_44 = Ratio27(0x30000, 36);
-            } else {
-                t->m_44 = Ratio27(0xC000, 12);
-            }
-        }
-        {
-            Race *run = o->m_race;
-            World *c = o->m_world;
-
-            FrustumSetup((Frustum *)&gFrustumSmall, c->m_mesh->m_pointCount,
-                         c->m_width * c->m_height, run->m_10->m_4EC[s], run->m_10->m_4FC[s],
-                         run->m_10->m_50C[s], run->m_10->m_51C[s], run->m_10->m_530, (int)c->m_rows,
-                         c->m_width, c->m_height);
-        }
-        for (i = 1; i >= 0; i--) {
-            Race *run = o->m_race;
-
-            FrustumSetup(&o->m_49C[i], 0, 0, run->m_10->m_4EC[s], run->m_10->m_4FC[s],
-                         run->m_10->m_50C[s], run->m_10->m_51C[s], run->m_10->m_530,
-                         (int)o->m_world->m_rows, o->m_world->m_width, o->m_world->m_height);
-        }
-        for (i = 2; i >= 0; i--) {
-            FrustumSetup(&o->m_7A4[i], 0, 0, 400, 400, 0, 80, 0, 0, 0, 0);
-        }
-        ModelTableSetZScales(o->m_models, o->m_race->m_10->m_4EC[s], o->m_race->m_10->m_4E8);
-        if (p->m_08 == 6) {
-            DisplaySetVSyncHook(DisplayTableGetDisplay(&gDisplayTable, o->m_display),
-                                (VSyncHook)RumbleVSync, 0);
-            r = 1;
-            RumbleReset(&o->m_rumble);
-        }
-        {
-            int k = DisplayTableGetDisplay(&gDisplayTable, o->m_display)->m_screens.m_layout;
-            int fog = o->m_race->m_10->m_51C[k];
-            Screen *t = ScreenListGet(&gDisplay->m_screens, o->m_BC[0]);
-
-            fog <<= 13;
-            fog /= 360;
-            BackdropSetView(o->m_C60, 0, t, fog);
-            if (o->m_race->m_00 & 0xA8) {
-                BackdropSetView(o->m_C60, 1, ScreenListGet(&gDisplay->m_screens, o->m_BC[1]), fog);
-            }
-        }
-        RaceFontsInit();
+        bc[i] = i * h->m_rowLen + b;
+      }
     }
-    if (!r) {
-        VCALL(o, 21);
+    o->m_310[0] = HudFeedInit((HudFeed *)__builtin_new(0x20));
+    HudFeedAlloc(o->m_310[0], 0x20);
+    HudFeedSetScreen(o->m_310[0], o->m_D4[0]);
+    if (o->m_race->m_00 & 0xA8) {
+      o->m_310[1] = HudFeedInit((HudFeed *)__builtin_new(0x20));
+      HudFeedAlloc(o->m_310[1], 0x20);
+      HudFeedSetScreen(o->m_310[1], o->m_D4[1]);
     }
-    return r;
+    D_800C9D74 = !D_800D49A0;
+    for (n = 0; n < g->m_rows; n++) {
+      CameraLens *t = &ScreenListGet(g, bc[n])->m_lens;
+
+      if (D_800C9D74) {
+        t->m_44 = Ratio27(0x30000, 36);
+      } else {
+        t->m_44 = Ratio27(0xC000, 12);
+      }
+    }
+    {
+      Race *run = o->m_race;
+      World *c = o->m_world;
+
+      FrustumSetup((Frustum *)&gFrustumSmall, c->m_mesh->m_pointCount,
+                   c->m_width * c->m_height, run->m_10->m_4EC[s],
+                   run->m_10->m_4FC[s], run->m_10->m_50C[s],
+                   run->m_10->m_51C[s], run->m_10->m_530, (int)c->m_rows,
+                   c->m_width, c->m_height);
+    }
+    for (i = 1; i >= 0; i--) {
+      Race *run = o->m_race;
+
+      FrustumSetup(&o->m_49C[i], 0, 0, run->m_10->m_4EC[s], run->m_10->m_4FC[s],
+                   run->m_10->m_50C[s], run->m_10->m_51C[s], run->m_10->m_530,
+                   (int)o->m_world->m_rows, o->m_world->m_width,
+                   o->m_world->m_height);
+    }
+    for (i = 2; i >= 0; i--) {
+      FrustumSetup(&o->m_7A4[i], 0, 0, 400, 400, 0, 80, 0, 0, 0, 0);
+    }
+    ModelTableSetZScales(o->m_models, o->m_race->m_10->m_4EC[s],
+                         o->m_race->m_10->m_4E8);
+    if (p->m_08 == 6) {
+      DisplaySetVSyncHook(DisplayTableGetDisplay(&gDisplayTable, o->m_display),
+                          (VSyncHook)RumbleVSync, 0);
+      r = 1;
+      RumbleReset(&o->m_rumble);
+    }
+    {
+      int k = DisplayTableGetDisplay(&gDisplayTable, o->m_display)
+                  ->m_screens.m_layout;
+      int fog = o->m_race->m_10->m_51C[k];
+      Screen *t = ScreenListGet(&gDisplay->m_screens, o->m_BC[0]);
+
+      fog <<= 13;
+      fog /= 360;
+      BackdropSetView(o->m_C60, 0, t, fog);
+      if (o->m_race->m_00 & 0xA8) {
+        BackdropSetView(o->m_C60, 1,
+                        ScreenListGet(&gDisplay->m_screens, o->m_BC[1]), fog);
+      }
+    }
+    RaceFontsInit();
+  }
+  if (!r) {
+    VCALL(o, 21);
+  }
+  return r;
 }
 
-/* Three words between CModuleMenu's data and this file's colours (0x800C5E0C): a
- * word the old chunk_28 reads, the skid marks and the race module (gRace, mr3.h),
- * which most of the game reads. This file's: its first data, before the colours. */
+/* Three words between CModuleMenu's data and this file's colours (0x800C5E0C):
+ * a word the old chunk_28 reads, the skid marks and the race module (gRace,
+ * mr3.h), which most of the game reads. This file's: its first data, before the
+ * colours. */
 int D_800C5E0C_def __asm__("D_800C5E0C") = 0;
 int gSkidMarks_def __asm__("gSkidMarks") = 0;
 int gRace_def __asm__("gRace") = 0;
 
-/* The old chunk_28's head: from CModuleMr3Detach to CModuleMr3StaticInit, the file's static
- * initializer. Its data follows the three words above (0x800C5E18-0x800C5F28: the
- * colours, then CModuleMr3's vtable). */
+/* The old chunk_28's head: from CModuleMr3Detach to CModuleMr3StaticInit, the
+ * file's static initializer. Its data follows the three words above
+ * (0x800C5E18-0x800C5F28: the colours, then CModuleMr3's vtable). */
 
 extern int gReplayPathPlayedUsers; // how many times each was constructed
 extern int gReplayPathRecordedUsers;
 extern int gWorldViewsUsers;
-extern int gWorldViews; // the two WorldViews (world.h): declared small, so its address is an la
+extern int gWorldViews; // the two WorldViews (world.h): declared small, so its
+                        // address is an la
 extern int gWorldView1; // the second
 extern char *gTrackShortNames; // names, by number
 extern int D_800C5E2C;
 extern char gVrmFileFormat[];
 
 void CModuleMr3Detach(CModuleMr3 *o) {
-    int i;
+  int i;
 
-    DisplaySetVSyncHook(DisplayTableGetDisplay(&gDisplayTable, o->m_display), 0, 0);
-    VSync(0);
-    RumbleStop(&o->m_rumble);
-    VSync(0);
-    for (i = 1; i >= 0; i--) {
-        if (o->m_310[i]) {
-            HudFeedDelete(o->m_310[i], 3);
-            o->m_310[i] = 0;
-        }
+  DisplaySetVSyncHook(DisplayTableGetDisplay(&gDisplayTable, o->m_display), 0,
+                      0);
+  VSync(0);
+  RumbleStop(&o->m_rumble);
+  VSync(0);
+  for (i = 1; i >= 0; i--) {
+    if (o->m_310[i]) {
+      HudFeedDelete(o->m_310[i], 3);
+      o->m_310[i] = 0;
     }
-    CModuleKeepDetach(o);
+  }
+  CModuleKeepDetach(o);
 }
 
 /* The game ended: its race and sounds released, its tables freed, the
  * virtual function at 0xD0, then the globals it had saved put back. */
 void CModuleMr3Stop(CModuleMr3 *o) {
-    Mr3QuitHook(o);
-    FrustumFree((Frustum *)&gFrustumSmall);
-    ReplayPathFree((ReplayPath *)&gReplayPathPlayedSmall);
-    ReplayPathFree((ReplayPath *)&gReplayPathRecordedSmall);
-    if (o->m_world->m_visA) {
-        delete[] (u8 *)o->m_world->m_visA;
-        o->m_world->m_visA = 0;
-    }
-    if (o->m_world->m_visB) {
-        delete[] (u8 *)o->m_world->m_visB;
-        o->m_world->m_visB = 0;
-    }
-    if (o->m_world->m_visC) {
-        delete[] (u8 *)o->m_world->m_visC;
-        o->m_world->m_visC = 0;
-    }
-    // Entry 26 (CModuleMr3FreeBikes), called as void: as int, its function and table swap registers
-    ((void (*)(void *))o->m_vtable[26].m_func)((u8 *)o + o->m_vtable[26].m_delta);
-    CModuleKeepStop(o);
-    gCobjetAnims = o->m_anims;
-    D_800C4938 = o->m_74;
-    gModels = o->m_models;
-    D_800CBE90 = o->m_7C;
-    D_800CBE94 = o->m_80;
+  Mr3QuitHook(o);
+  FrustumFree((Frustum *)&gFrustumSmall);
+  ReplayPathFree((ReplayPath *)&gReplayPathPlayedSmall);
+  ReplayPathFree((ReplayPath *)&gReplayPathRecordedSmall);
+  if (o->m_world->m_visA) {
+    delete[] (u8 *)o->m_world->m_visA;
+    o->m_world->m_visA = 0;
+  }
+  if (o->m_world->m_visB) {
+    delete[] (u8 *)o->m_world->m_visB;
+    o->m_world->m_visB = 0;
+  }
+  if (o->m_world->m_visC) {
+    delete[] (u8 *)o->m_world->m_visC;
+    o->m_world->m_visC = 0;
+  }
+  // Entry 26 (CModuleMr3FreeBikes), called as void: as int, its function and
+  // table swap registers
+  ((void (*)(void *))o->m_vtable[26].m_func)((u8 *)o + o->m_vtable[26].m_delta);
+  CModuleKeepStop(o);
+  gCobjetAnims = o->m_anims;
+  D_800C4938 = o->m_74;
+  gModels = o->m_models;
+  D_800CBE90 = o->m_7C;
+  D_800CBE94 = o->m_80;
 }
 
 void CModuleMr3Destroy(CModuleMr3 *o) {
-    int i;
+  int i;
 
-    for (i = 1; i >= 0; i--) {
-        if (o->m_43C[i]) {
-            operator delete(o->m_43C[i]);
-            o->m_43C[i] = 0;
-        }
+  for (i = 1; i >= 0; i--) {
+    if (o->m_43C[i]) {
+      operator delete(o->m_43C[i]);
+      o->m_43C[i] = 0;
     }
-    for (i = 2; i >= 0; i--) {
-        if (o->m_444[i]) {
-            operator delete(o->m_444[i]);
-            o->m_444[i] = 0;
-        }
+  }
+  for (i = 2; i >= 0; i--) {
+    if (o->m_444[i]) {
+      operator delete(o->m_444[i]);
+      o->m_444[i] = 0;
     }
-    gCobjetAnims = o->m_anims;
-    D_800C4938 = o->m_74;
-    gModels = o->m_models;
-    D_800CBE90 = o->m_7C;
-    D_800CBE94 = o->m_80;
-    CModuleKeepDestroy(o);
+  }
+  gCobjetAnims = o->m_anims;
+  D_800C4938 = o->m_74;
+  gModels = o->m_models;
+  D_800CBE90 = o->m_7C;
+  D_800CBE94 = o->m_80;
+  CModuleKeepDestroy(o);
 }
 
-void CModuleMr3FreeBikes(CModuleMr3 *o) {
-    RaceFreeBikes(o->m_race);
-}
+void CModuleMr3FreeBikes(CModuleMr3 *o) { RaceFreeBikes(o->m_race); }
 
 char *Mr3VrmFileName(int i) {
-    sprintf(&gTextBuf, gVrmFileFormat, *(char **)((u8 *)&gTrackShortNames + (i << 2)), D_800C5E2C);
-    return &gTextBuf;
+  sprintf(&gTextBuf, gVrmFileFormat,
+          *(char **)((u8 *)&gTrackShortNames + (i << 2)), D_800C5E2C);
+  return &gTextBuf;
 }
 
 /* The static objects destroyed, the last time. */
 void CModuleMr3StaticFini(void) {
-    if (--gWorldViewsUsers == 0) {
-        WorldView *b = (WorldView *)&gWorldViews;
+  if (--gWorldViewsUsers == 0) {
+    WorldView *b = (WorldView *)&gWorldViews;
 
-        if (b) {
-            WorldView *p = (WorldView *)&gReplayPathRecordedSmall;
+    if (b) {
+      WorldView *p = (WorldView *)&gReplayPathRecordedSmall;
 
-            while (p != b) {
-                p--;
-                WorldViewDelete(p, 2);
-            }
-        }
+      while (p != b) {
+        p--;
+        WorldViewDelete(p, 2);
+      }
     }
-    if (--gReplayPathRecordedUsers == 0) {
-        ReplayPathDelete((ReplayPath *)&gReplayPathRecordedSmall, 2);
-    }
-    if (--gReplayPathPlayedUsers == 0) {
-        ReplayPathDelete((ReplayPath *)&gReplayPathPlayedSmall, 2);
-    }
+  }
+  if (--gReplayPathRecordedUsers == 0) {
+    ReplayPathDelete((ReplayPath *)&gReplayPathRecordedSmall, 2);
+  }
+  if (--gReplayPathPlayedUsers == 0) {
+    ReplayPathDelete((ReplayPath *)&gReplayPathPlayedSmall, 2);
+  }
 }
 
 /* The static objects constructed, the first time. */
 void CModuleMr3StaticInit(void) {
-    if (++gReplayPathPlayedUsers == 1) {
-        ReplayPathInit((ReplayPath *)&gReplayPathPlayedSmall);
-    }
-    if (++gReplayPathRecordedUsers == 1) {
-        ReplayPathInit((ReplayPath *)&gReplayPathRecordedSmall);
-    }
-    if (++gWorldViewsUsers == 1) {
-        WorldView *p = (WorldView *)&gWorldViews;
-        int i;
+  if (++gReplayPathPlayedUsers == 1) {
+    ReplayPathInit((ReplayPath *)&gReplayPathPlayedSmall);
+  }
+  if (++gReplayPathRecordedUsers == 1) {
+    ReplayPathInit((ReplayPath *)&gReplayPathRecordedSmall);
+  }
+  if (++gWorldViewsUsers == 1) {
+    WorldView *p = (WorldView *)&gWorldViews;
+    int i;
 
-        for (i = 1; i != -1; i--) {
-            WorldViewInit(p);
-            p++;
-        }
+    for (i = 1; i != -1; i--) {
+      WorldViewInit(p);
+      p++;
     }
+  }
 }
 
 /* The file's .data (0x800C5E18), all named (this chunk's strings are in
@@ -581,12 +600,13 @@ VtEntry gCModuleMr3Vtable_def[27] __asm__("_vt.10CModuleMr3") = {
 }
 
 /* The .sbss of CModuleMr3's file (0x800CAE90-0x800CB1C0; docs/data_map.md,
- * ".bss"), after CModuleMr3StaticInit, the file's static initializer: the two replay
- * paths (0x118 bytes each) and the pair of 0x74-byte objects, with their users
- * counts (gReplayPathPlayedUsers the played path's, gReplayPathRecordedUsers the recorded one's,
- * gWorldViewsUsers the pair's), under names of their own so the order is theirs.
- * Other chunks read words inside them by names of their own (second names).
- * D_800CAFB0 and D_800CB1B8 are words nothing reads. */
+ * ".bss"), after CModuleMr3StaticInit, the file's static initializer: the two
+ * replay paths (0x118 bytes each) and the pair of 0x74-byte objects, with their
+ * users counts (gReplayPathPlayedUsers the played path's,
+ * gReplayPathRecordedUsers the recorded one's, gWorldViewsUsers the pair's),
+ * under names of their own so the order is theirs. Other chunks read words
+ * inside them by names of their own (second names). D_800CAFB0 and D_800CB1B8
+ * are words nothing reads. */
 extern "C" {
 char gReplayPathPlayed_def[0x118] asm("gReplayPathPlayed");
 int gWorldViewsUsers_def asm("gWorldViewsUsers");
@@ -597,7 +617,8 @@ char gReplayPathRecorded_def[0x118] asm("gReplayPathRecorded");
 int D_800CB1B8_def asm("D_800CB1B8");
 int gReplayPathPlayedUsers_def asm("gReplayPathPlayedUsers");
 }
-__asm__(".globl D_800CAF80, gWorldView0Load, gWorldView1, gWorldView1Load, D_800CB190, D_800CB194");
+__asm__(".globl D_800CAF80, gWorldView0Load, gWorldView1, gWorldView1Load, "
+        "D_800CB190, D_800CB194");
 SECOND_NAME("D_800CAF80", "gReplayPathPlayed + 0xF0");
 SECOND_NAME("gWorldView0Load", "gWorldViews + 0x5C");
 SECOND_NAME("gWorldView1", "gWorldViews + 0x74");

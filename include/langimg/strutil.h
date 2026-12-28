@@ -15,8 +15,9 @@ extern "C" {
 
 extern u8 gCaseFold[];     // 256 bytes: each character's folded case
 extern u8 gCrcTableData[]; // the CRC-32 table (256 words)
-extern u32 *gCrcTable[];   // the table in use: gCrcTableData, or its copy in the scratchpad
-extern int gSpeedUnits;    // the units speeds are shown in (the settings' option)
+extern u32 *gCrcTable[]; // the table in use: gCrcTableData, or its copy in the
+                         // scratchpad
+extern int gSpeedUnits;  // the units speeds are shown in (the settings' option)
 
 // Compared through gCaseFold: 0 when equal
 int stricmp(const char *a, const char *b);
@@ -25,14 +26,15 @@ int strnicmp(const char *a, const char *b, int n);
 char *strupr(char *s);
 char *strlwr(char *s);
 
-// A list of named items: an SDF's objects with their name at 4 (font.h's KernTables)
+// A list of named items: an SDF's objects with their name at 4 (font.h's
+// KernTables)
 struct NameItem {
-    int m_00;
-    char m_name[1];
+  int m_00;
+  char m_name[1];
 };
 struct NameList {
-    NameItem **m_items;
-    int m_count;
+  NameItem **m_items;
+  int m_count;
 };
 // The index of the item named name (any case), or -1 (chunk_65)
 int NameListFind(NameList *l, const char *name);

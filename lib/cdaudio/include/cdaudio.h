@@ -15,9 +15,10 @@ extern "C" {
 // The player's state: 0 idle; 9 a track to start, 11 playing; 10 and 13 fading
 // out before the next (12, 14), 7 fading out to stop, 15 going on after a pause
 extern volatile int gCdDaState;
-extern int gCdDaErrors;    // the drive's errors recovered from (CdDaRecover counts)
-extern int gCdDaStatus;    // the drive's status (8: an error)
-extern int D_800B875C;     // compared before and after CdDaWait; nothing writes it
+extern int
+    gCdDaErrors; // the drive's errors recovered from (CdDaRecover counts)
+extern int gCdDaStatus; // the drive's status (8: an error)
+extern int D_800B875C;  // compared before and after CdDaWait; nothing writes it
 extern int gCdDaShellOpen; // the drive's shell was open
 // Set when a track ends or the player stops, cleared when it plays (CdDaEnded)
 extern volatile int gCdDaEndedFlag;
@@ -46,7 +47,8 @@ void CdDaSetEnded(int x);                 // gCdDaEndedFlag set
 void CdDaSetVolume(int vol);              // the CD volume set (0x80 full)
 void CdDaSetFadeSteps(int n);             // gCdDaFadeSteps set, at least 1
 void CdDaSetWaitCallback(void (*f)(int)); // called while CdDaWait waits
-// The drive polled: the track restarted after an error, or once its shell opened
+// The drive polled: the track restarted after an error, or once its shell
+// opened
 void CdDaPoll(void);
 // Waits, at most 600 frames, for the player to go idle: the frames left, -1 if
 // an error was recovered from meanwhile

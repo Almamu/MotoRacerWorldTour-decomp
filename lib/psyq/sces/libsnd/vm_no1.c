@@ -1,4 +1,5 @@
-/* libsnd VM_NO1.OBJ (lib/psyq/src/libsnd/vm_no1.c), as the boot executable has it. */
+/* libsnd VM_NO1.OBJ (lib/psyq/src/libsnd/vm_no1.c), as the boot executable has
+ * it. */
 
 #define VERSION 44
 

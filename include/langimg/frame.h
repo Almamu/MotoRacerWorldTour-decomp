@@ -2,8 +2,8 @@
 #define LANGIMG_FRAME_H
 
 #include "common.h"
-#include "psyq.h"
 #include "langimg/vtable.h"
+#include "psyq.h"
 
 // The frame's drawing state: the GPU packets' buffer, the ordering tables,
 // and the screen being drawn to (screen.h). Each frame builds its packets from
@@ -12,8 +12,8 @@
 
 struct Screen;
 
-// The ordering tables' vtable entries (vtable.h's VtEntry) are called as u_long *(*)(void *):
-// entries 5-8 return a table's entry.
+// The ordering tables' vtable entries (vtable.h's VtEntry) are called as u_long
+// *(*)(void *): entries 5-8 return a table's entry.
 
 // The ordering tables of both frames (chunk_60). Each frame's is m_stride =
 // m_len + 2 * m_margin entries: m_margin before the table, its m_len
@@ -22,12 +22,12 @@ struct Screen;
 // freed, 4 this frame's cleared (OtBufferClear), 5 this frame's table, 6 its
 // start, 7 its last entry (where DrawOTag starts), 8 its entry i.
 struct OtBuffer {
-    int m_ready;      // 1: the class that allocates the tables (OtBufferInit)
-    int m_len;        // the entries of a table
-    int m_margin;     // the entries on each side of it
-    int m_stride;     // a frame's entries
-    u_long *m_tables; // both frames'
-    VtEntry *m_vt;    // 0x14
+  int m_ready;      // 1: the class that allocates the tables (OtBufferInit)
+  int m_len;        // the entries of a table
+  int m_margin;     // the entries on each side of it
+  int m_stride;     // a frame's entries
+  u_long *m_tables; // both frames'
+  VtEntry *m_vt;    // 0x14
 };
 
 extern "C" {

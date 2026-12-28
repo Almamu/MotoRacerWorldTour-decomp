@@ -1,4 +1,5 @@
-/* The heap's data and functions (lib/psyq/src/heap/), the boot executable's names. */
+/* The heap's data and functions (lib/psyq/src/heap/), the boot executable's
+ * names. */
 
 #define HEAP_MODE D_801CFD80
 #define HEAP_FAILED D_801CFD84

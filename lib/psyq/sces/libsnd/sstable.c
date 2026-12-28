@@ -1,4 +1,5 @@
-/* libsnd SSTABLE.OBJ (lib/psyq/src/libsnd/sstable.c), as the boot executable has it. */
+/* libsnd SSTABLE.OBJ (lib/psyq/src/libsnd/sstable.c), as the boot executable
+ * has it. */
 
 #define VERSION 44
 

@@ -1,4 +1,5 @@
-/* libsnd PLAY.OBJ (lib/psyq/src/libsnd/play.c), as the boot executable has it. */
+/* libsnd PLAY.OBJ (lib/psyq/src/libsnd/play.c), as the boot executable has it.
+ */
 
 #define VERSION 44
 

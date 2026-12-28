@@ -1,4 +1,5 @@
-/* libpress LIBPRESS.OBJ (lib/psyq/src/libpress/libpress.c), with the game's names: 4.3's. */
+/* libpress LIBPRESS.OBJ (lib/psyq/src/libpress/libpress.c), with the game's
+ * names: 4.3's. */
 
 #define MDEC_reset func_800AA660
 #define MDEC_in func_800AA750

@@ -13,45 +13,44 @@ extern "C" {
 // operation, the value's kind (1 a function, 2 a variable's address, 3 and
 // 4 a constant)
 struct ScriptOp {
-    int m_00;
-    u16 m_04;
-    u16 m_06;
-    ScriptOp() {
-        m_00 = 0;
-        m_04 = 0;
-        m_06 = 0;
-    }
-    ~ScriptOp() {
-    }
+  int m_00;
+  u16 m_04;
+  u16 m_06;
+  ScriptOp() {
+    m_00 = 0;
+    m_04 = 0;
+    m_06 = 0;
+  }
+  ~ScriptOp() {}
 };
 // A variable's slot (8 bytes): its name, and set once written
 struct ScriptSlot {
-    char *m_name;
-    int m_set;
+  char *m_name;
+  int m_set;
 };
 // A function called by a script (0x2C bytes), bound by its name (chunk_23):
 // called with its context, the stack's top and how many arguments it takes
 struct ScriptFn {
-    char m_name[0x20];
-    int (*m_fn)(void *ctx, int *sp, int n);
-    void *m_ctx;
-    int m_argc; // 0x28
+  char m_name[0x20];
+  int (*m_fn)(void *ctx, int *sp, int n);
+  void *m_ctx;
+  int m_argc; // 0x28
 };
 // The script's variables (their values and slots) and functions
 struct ScriptVars {
-    int *m_values;
-    ScriptSlot *m_slots;
-    ScriptFn *m_fns;
-    u8 m_0C[8];
-    int m_count;   // 0x14: how many variables
-    int m_fnCount; // 0x18: how many functions
+  int *m_values;
+  ScriptSlot *m_slots;
+  ScriptFn *m_fns;
+  u8 m_0C[8];
+  int m_count;   // 0x14: how many variables
+  int m_fnCount; // 0x18: how many functions
 };
 // A script: its operations and variables
 struct Script {
-    ScriptOp *m_00;
-    int m_error;   // the error
-    int m_opCount; // how many operations
-    ScriptVars *m_0C;
+  ScriptOp *m_00;
+  int m_error;   // the error
+  int m_opCount; // how many operations
+  ScriptVars *m_0C;
 };
 
 // The value s's operations leave (s->m_04 set on an error)
