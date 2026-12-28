@@ -47,7 +47,7 @@ globals.
   0 when it doesn't call it (chunk_70's technique).
 - **A virtual call's result.** `ScreenListClearOts` matched with the call at
   0x24 declared returning `int`; with `void`, 4 instructions differ.
-- **Parked.** `func_80087900` swaps two registers. `ScreenListPlace` tests
+- **Parked.** `ModelTableSetZScales` swaps two registers. `ScreenListPlace` tests
   each search loop's count at the top, where GCC tests it at the bottom.
   `ScreenListLinkOts` keeps 0xFF000000 in `$fp` through the loop.
 
@@ -56,8 +56,8 @@ globals.
 | Function | State | Notes |
 |---|---|---|
 | `PictureShow` | matched | a movie frame decoded and loaded |
-| `func_8008784C`, `func_8008788C` | match | a sound's constructor and destructor |
-| `func_80087900` | matches | the voices' rates (the second quotient pinned to `$a0`) |
+| `func_8008784C`, `func_8008788C` | match | a constructor and destructor (chunk_37b's static object, D_800CB3D0) |
+| `ModelTableSetZScales` | matches | the models' Z averages' scale factors (the second quotient pinned to `$a0`) |
 | `ScreenListInit`, `ScreenListDelete` | match | a grid's constructor and destructor |
 | `ScreenListMake` | matches | the grid made |
 | `ScreenListSetLayout` | matches | the tiles laid out (mode 0's 2 pinned to `$s2`) |
@@ -101,7 +101,7 @@ globals.
 
 ## Wave 4g: register priorities from the dumps
 
-- `func_80087900`: 10 to 2 off, read off `tools/regprio.py`'s priorities
+- `ModelTableSetZScales`: 10 to 2 off, read off `tools/regprio.py`'s priorities
   one register at a time (the steps are in docs/matching_techniques.md,
   "Register allocation"). Two nested `do { } while (0)` around the
   divisions put the constant 0x8000000 above the index; a permuter run
@@ -115,7 +115,7 @@ globals.
 
 ## Wave 4h
 
-- `func_80087900`: the C committed in wave 4g measured 26 off, not 2 (its
+- `ModelTableSetZScales`: the C committed in wave 4g measured 26 off, not 2 (its
   two `do { } while (0)` were around the divisions only, with `k = nv;`
   outside). With both `do`s around all of the last three statements it's
   the 2 off described there, and so is a plainer form without `nv`:
@@ -149,7 +149,7 @@ globals.
   $a0, $t0, $zero` for `need1 = 0`); `need1 = need2;` there is folded
   to `need1 = 0` (CSE knows `need2` is 0), no change. `t0`'s only other
   uses are the second search's own sets.
-- `func_80087900` (2 off): the second quotient into `k` (`k =
+- `ModelTableSetZScales` (2 off): the second quotient into `k` (`k =
   0x8000000 / k;`, with or without the `* 4` folded in or a `do { }
   while (0)` around its store): 29 to 34 aligned. A 20-minute permuter
   run found nothing.
@@ -188,7 +188,7 @@ globals.
   start from `h->m_08` (`(u8 *)h->m_08 + n * 4 + 4`, `n * 4` first). The
   greedy pass's two `do { } while (0)`s were then in the way: `i = 0;`
   after the two calls, and `DecDCTout` plain.
-- `func_80087900` (2 off, the second quotient in `$a1`): the quotient
+- `ModelTableSetZScales` (2 off, the second quotient in `$a1`): the quotient
   assigned to `k` before its store (`k = 0x8000000 / k;`, 34 aligned),
   through a quotient local or the voice read into a pointer first (no
   change), or both divisions outside the `do`s (22 and more): none
@@ -214,21 +214,21 @@ globals.
   branch. `need1 = need2;` with `need2 = 0` just before the `if` instead
   of in the declaration, or with `if (all) ... else` order: no change.
   Only the copy and the top's clear differ (139 built of 140).
-- `func_80087900` (2): the second quotient in a variable of its own
+- `ModelTableSetZScales` (2): the second quotient in a variable of its own
   (block-local, declared up front, `short`, or both quotients computed
   before both stores), assigned back to `k` (29 to 34), to `p` (32), or
   through `v = s->m_00[i]` (3): none gives it `$a0`.
 
 ## Group 5ac: the permuter at -j1
 
-- `func_80087900` (2 off; base score 10): 35 minutes, 3,200 iterations
+- `ModelTableSetZScales` (2 off; base score 10): 35 minutes, 3,200 iterations
   (each compile is slow here), nothing below the base.
 - `ScreenListPlace` (16 aligned; base 175): 35 minutes, 18,000
   iterations, nothing below the base.
 
 ## Group 5ad: every valid assignment
 
-- `func_80087900` (2 off, the second quotient in `$a1` for `$a0`): the
+- `ModelTableSetZScales` (2 off, the second quotient in `$a1` for `$a0`): the
   "every valid assignment" sweep over the divisions' values (the product
   x4 in `k`, `p` or a fresh variable; each quotient inline, in `k`, `p`
   or a fresh one; zero to two `do { } while (0)`; 150 variants at `-j1`)
@@ -249,7 +249,7 @@ expressions, self-assignments, empty statements, dead ifs, duplicate
 assignments, padding; statement and declaration reordering, commutation,
 conditions, splits and variable reuse raised) and `--keep-prob 0.4`.
 
-- `func_80087900` (2 aligned): 58.4k + 96.2k iterations, not even a tie.
+- `ModelTableSetZScales` (2 aligned): 58.4k + 96.2k iterations, not even a tie.
 - `ScreenListPlace` (16 aligned): 59.3k + 96.8k iterations. Best permuter
   score 100 (base 175) from `i = (need1 = 0);` after the `need1 = 0;`
   already there: **9 aligned** (11 by position), with the first flag
@@ -297,7 +297,7 @@ that the original doesn't have, so it isn't kept.
   loops share it; in the original the update loops' reads are apart.
   Nothing between the sections kills the read in the original's asm
   either.
-- `func_80087900` (2): traced with `tools/localalloc_trace.py`. The
+- `ModelTableSetZScales` (2): traced with `tools/localalloc_trace.py`. The
   second division's unused remainder outranks its quotient (80000
   against 24000) and is tried over halves [9,16), where the first
   remainder (`$v0` to 12), the voice's address (`$v0` from 13) and the
@@ -330,7 +330,7 @@ there (`x + 8` and `x` then at 0x30/0x34, in the other order).
 
 ## Group D7b (tries, nothing kept)
 
-- `func_80087900` (2 aligned). The plain form, `v->m_0C = 0x8000000 /
+- `ModelTableSetZScales` (2 aligned). The plain form, `v->m_0C = 0x8000000 /
   (k * 3); s->m_00[i]->m_0E = 0x8000000 / (k * 4);` with no `k *= 4`
   and no `do { } while (0)`, gives the division block's local alloc
   exactly the original's (`tools/localalloc_trace.py`): `k * 4` ties
@@ -402,7 +402,7 @@ transformations then joined mode 3's `first = 0; prev = 0;` into `first
   (also a match), on the second only (3 aligned) or on neither (3);
   volatile reads at the loop's bottom instead put the load under the
   increment (8 to 14).
-- `func_80087900` (2 aligned, unchanged). Group D7b's numbers checked
+- `ModelTableSetZScales` (2 aligned, unchanged). Group D7b's numbers checked
   with `tools/regprio.py`: with the divisions in one `do` (loop weight
   3, local alloc as the original's) global alloc has `i` (9 refs over
   31: 8710), the constant (13 over 60: 6500), `i * 4` (7 over 22:
@@ -416,7 +416,7 @@ transformations then joined mode 3's `first = 0; prev = 0;` into `first
 
 ## Group D18
 
-- `func_80087900` matches, from 2 aligned, with a workaround: the parked
+- `ModelTableSetZScales` matches, from 2 aligned, with a workaround: the parked
   form (both divisions in two `do { } while (0)`, which give global alloc
   the original's order of the constant, `i * 4` and `i`) with the second
   quotient in a register variable, `register int q asm("$4") = 0x8000000

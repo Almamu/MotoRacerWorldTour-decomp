@@ -2113,6 +2113,7 @@ WorkBufSet = 0x80086F14; // type:func
 WorkBufAlloc = 0x80086F20; // type:func
 PictureRgb24To15 = 0x80086F64; // type:func
 PictureShow = 0x80087468; // type:func
+ModelTableSetZScales = 0x80087900; // type:func
 ScreenListInit = 0x800879D4; // type:func
 ScreenListDelete = 0x80087A14; // type:func
 ScreenListMake = 0x80087A58; // type:func
