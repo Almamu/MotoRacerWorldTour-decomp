@@ -18,6 +18,8 @@
 
 #include "libsnd/vm_f.c"
 
+#include "libsnd/vm_g.c"
+
 #include "libspu/s_snv.c"
 
 #include "libspu/s_sav.c"

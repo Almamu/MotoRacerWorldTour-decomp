@@ -29,3 +29,5 @@
 #include "libsnd/ut_rdep.c"
 
 #include "libspu/s_srmp.c"
+
+#include "libspu/s_rmp2.c"

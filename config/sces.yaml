@@ -120,7 +120,7 @@ segments:
       - [0x8D264, .data, lib_04] # 801BFD98: the pad layer's (lib/psyq/sces/input), libpad PADMAIN's (lib/psyq/src/libpad)
       - [0x8D3A0, .data, lib_05] # 801BFED4: libpad PADIF's, PADPORTD's (lib/psyq/src/libpad)
       - [0x8D3E0, .data, lib_06] # 801BFF14: libspu SPU's, S_INI's, S_M's, ZEROBUF's, S_RMP0's, libsnd SSINIT's, SSSTART's (lib/psyq/src)
-      - [0x8D950, data, data_801C0484] # 801C0484: libspu S_RMP2's on
+      - [0x8D950, .data, lib_07] # 801C0484: libspu S_RMP2's (lib/psyq/src/libspu/s_rmp.c)
       - [0x8DC00, .data, lib_08] # 801C0734: libspu S_N2P's, libsnd VM_N2P's (lib/psyq/src)
       - [0x8DE40, .data, lib_10] # 801C0974: libapi COUNTER's, libc2 CTYPE_0's, PUTCHAR's, SPRINTF's, PUTS's (lib/psyq/src)
       - [0x8DF20, .sdata, lib_00] # 801C0A54: libsn _NEW_HAN's __new_handler (lib/psyq/src/libsn)
@@ -134,8 +134,8 @@ segments:
       - { start: 0x8DF24, type: .bss, vram: 0x801CCD18, name: lib_03 } # libgpu SYS's
       - { start: 0x8DF24, type: .bss, vram: 0x801CE668, name: lib_04 }
       - { start: 0x8DF24, type: .bss, vram: 0x801CE7A0, name: lib_05 } # libpad PADCMD's, PADPORTD's
-      - { start: 0x8DF24, type: bss, vram: 0x801CEA20, name: bss_801CEA20 }
-      - { start: 0x8DF24, type: .bss, vram: 0x801CFC70, name: lib_08 } # libsnd VM_INIT's
+      - { start: 0x8DF24, type: .bss, vram: 0x801CEA20, name: lib_06 } # the libraries' commons: libpad WAITRC2's, libspu's, libsnd SSINIT's (lib/psyq/src)
+      - { start: 0x8DF24, type: .bss, vram: 0x801CF370, name: lib_08 } # libsnd VM_F's and VM_G's commons, VM_INIT's .bss (lib/psyq/src/libsnd)
       - { start: 0x8DF24, type: .bss, vram: 0x801CFD80, name: lib_10 } # the heap's, libc2 PUTCHAR's
   # 0x8DF24-0x8E000: zeros up to the end of the 2 KB sector, added by the Makefile
   - [0x8DF24]

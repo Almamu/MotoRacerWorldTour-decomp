@@ -8,15 +8,26 @@
 
 #if VERSION >= 36
 #include "libsnd_i.h"
+#include "sdkpad.h"
 
-s16 _snd_seq_s_max;
-s16 _snd_seq_t_max;
-s32 _snd_ev_flag;
-_SsFCALL SsFCALL;
-SndSsMarkCallbackProc _SsMarkCallback[32][16];
-struct SeqStruct *_ss_score[32];
-u32 VBLANK_MINUS;
-s32 _snd_openflag;
+/* Its commons (PsyQ's XBSS), defined here as psylink laid them out, after
+ * libspu's (SDK_XBSS; the boot executable's 0x801CEA40-0x801CF364). */
+extern s16 _snd_seq_s_max;
+extern s16 _snd_seq_t_max;
+extern s32 _snd_ev_flag;
+extern _SsFCALL SsFCALL;
+extern SndSsMarkCallbackProc _SsMarkCallback[32][16];
+extern struct SeqStruct *_ss_score[32];
+extern u32 VBLANK_MINUS;
+extern s32 _snd_openflag;
+SDK_XBSS(SsFCALL, 0x94);
+SDK_XBSS(_snd_ev_flag, 4);
+SDK_XBSS(_snd_openflag, 4);
+SDK_XBSS(VBLANK_MINUS, 4);
+SDK_XBSS(_ss_score, 0x80);
+SDK_XBSS(_SsMarkCallback, 0x800);
+SDK_XBSS(_snd_seq_s_max, 2);
+SDK_XBSS(_snd_seq_t_max, 2);
 
 #if VERSION >= 41
 unsigned long _snd_vmask = 0;

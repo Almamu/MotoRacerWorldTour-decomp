@@ -43,8 +43,8 @@ changed.
 
 ## Layout
 
-- **0x800B8734-0x800BCF5C**: 16 bytes still disassembled, then lib/cdaudio's
-  chunk_01b (0x800B8744) and, from 0x800B8788, the `.data` of the game's
+- **0x800B8734-0x800BCF5C**: lib/cdaudio's chunk_01b (its first 16 bytes
+  four words nothing reads, `D_800B8734` to `D_800B8740`) and, from 0x800B8788, the `.data` of the game's
   `-G0` files in link order (".bss", below): the rumble's patterns
   (chunk_44b), the display's frame (chunk_52), `gCdReading`, the math
   tables and `gGameStatePtr` (the game state's file, chunk_71b), the memory
@@ -312,7 +312,9 @@ changed.
   0x800DE2F8-0x800DE378 its first object's (after libgte PATCHGTE's, 0x800DE2E8), `lib/psyq/langimg/input/pad.c`;
   0x800C3C64-0x800C3C80 and 0x800DE398-0x800DE420 its second's, `padana.c`),
   libpad's after it (0x800C3C80-0x800C3D30, PADMAIN's, PADIF's, PADPORTD's;
-  0x800DE420-0x800DE6C0, PADMAIN's, PADCMD's, PADPORTD's: `lib/psyq/src/libpad/`),
+  0x800DE420-0x800DE6C0, PADMAIN's, PADCMD's, PADPORTD's: `lib/psyq/src/libpad/`;
+  then the libraries' commons, 0x800DE6C0-0x800DE6E8, WAITRC2's and libspu's,
+  docs/libraries.md, "Commons"),
   libcard's between them (0x800C3C54-0x800C3C64, INIT's stamp,
   `lib/psyq/src/libcard/init.c`; 0x800DE378-0x800DE398, PATCH's and END's
   saved return addresses, `patch.s`, `end.s`)
@@ -322,7 +324,7 @@ changed.
 ## .data and .sdata
 
 As psylink grouped them, which the build follows (docs/decomp.md,
-"Linking"): `.data` from 0x800B8734 to 0x800C46F0 (the head, chunk_01b,
+"Linking"): `.data` from 0x800B8734 to 0x800C46F0 (chunk_01b's,
 the `-G0` files' data and the PsyQ libraries'), `.sdata` from 0x800C46F0 ($gp) to
 0x800C9F48 (all of the per-file data: the chunks' `.sdata` segments and
 the disassembled `sdata_<address>` blocks, segment type `sdata`), then
@@ -334,17 +336,19 @@ the disassembled `sdata_<address>` blocks, segment type `sdata`), then
 data's labels with the objects whose code reads them (`runs` groups them).
 psylink laid it out as two sections, each in link order:
 
-- **`.sbss`, 0x800C9F48-0x800CC4CC**: the game's files in link order (the
+- **`.sbss`, 0x800C9F48-0x800CC4C8**: the game's files in link order (the
   sound engine's, the Cobjet file's matrix stack, chunk_06's frustum, ...,
   chunk_71's), then the libraries' `.sbss`: SNMAIN's (0x800CC4C0-0x800CC4C8,
   the return address its startup keeps, `lib/psyq/src/libsn/snmain.s`; Sony's
-  SNMAIN.OBJ has a 4-byte `.sbss`, the executables 8 bytes) and 4 bytes
-  psylink counts as `.bss` (`D_800CC4C8`, `sbss_800CC4C8`). Everything `$gp` reaches in `.bss` is here
+  SNMAIN.OBJ has a 4-byte `.sbss`, the executables 8 bytes). Everything `$gp` reaches in `.bss` is here
   (`0x800C9F48`-`0x800CBF20`, offsets up to 0x7830), but its sizes are
   mixed: chunk_02d's `gCobjetMatrixStack` is 0x400 bytes, chunk_06's
   `gFrustum` 0x15C.
-- **`.bss`, 0x800CC4CC-0x800DE7B0**: the CD audio library's first
-  (chunk_01b, linked right after chunk_01: its `.data` starts `.data` too),
+- **`.bss`, 0x800CC4C8-0x800DE7B0**: the CD audio library's first
+  (chunk_01b, linked right after chunk_01: its `.data` starts `.data` too;
+  its first word, `D_800CC4C8`, nothing reads, a global g++ writes as
+  `.data` and maspsx_plus.py's `--space-to-bss` moves to `.bss`, before its
+  statics: psylink's `.bss` starts there, SNMAIN's table says so),
   then the game's (`gParticles`, the rumble's, `gSndWorld`, the CD
   volume's, `gArchive`, the game state `gGame*`, the memory card's
   `gCard*`, the timer's `gTimer*`), then the libraries' (libcd's BIOS.OBJ
@@ -399,8 +403,8 @@ gap needed. So maspsx_plus.py writes `.align 3` before a definition of 8
 bytes or more that it moves to `.sbss` or `.bss`, and the compiled objects'
 `.sbss` keep the alignment that gives (the Makefile's `ALIGN_CC`; every
 other section is set to 4). `.bss` can't: an input section aligned to 8
-would start ld's whole `.bss` on 8, and the original's starts at
-0x800CC4CC. Its objects keep 4, so an `.align 3` there counts from the
+would start ld's whole `.bss` on 8 (which it wasn't, at 0x800CC4CC, before
+the CD audio library's first word, 0x800CC4C8, was in it). Its objects keep 4, so an `.align 3` there counts from the
 object's start (each game object's `.bss` starts on 8 in the original), and
 a word that only pads the end of one (the CD audio library's `D_800CC694`)
 stays a placeholder.
@@ -512,8 +516,8 @@ The rest (the last disassembled runs, once every file was cut):
 
 So the game's `.sbss` is all from C (0x800C9F48-0x800CC4C0), then SNMAIN's
 8 bytes (its startup keeps the return address there, `lib/psyq/src/libsn/snmain.s`).
-What's left disassembled is the 4 bytes after them (`D_800CC4C8`,
-`sbss_800CC4C8`), where psylink's `.bss` starts (SNMAIN's table says so).
+The 4 bytes after them (`D_800CC4C8`), where psylink's `.bss` starts
+(SNMAIN's table says so), are the CD audio library's first `.bss` word.
 
 **What goes in `.bss`.** Not size alone (the game's `.bss` has 4-byte
 words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
@@ -603,7 +607,7 @@ defines them: the frustum's file (chunk_03, from the texts to the frustum) ends 
 particles' and skid marks' file (chunk_07: from the old chunk_06's `ParticlesReset`
 through the old chunk_07 and 07b) with the old chunk_07c's `RandomFractionsInit`.
 
-Converted (`.bss`): chunk_01b (0x800CC4CC-0x800CC698, file statics; the
+Converted (`.bss`): chunk_01b (0x800CC4C8-0x800CC698, a global, then file statics; the
 words nothing reads keep placeholders), chunk_07 (`gParticles`,
 0x800CC698-0x800D11A8), chunk_46 (`gSndWorld`, 0x800D11D0-0x800D2ED0, its
 two inner names `SECOND_NAME`s), chunk_65 (the CD volume,
@@ -614,7 +618,7 @@ and `gFrustumBaseHalfFov`, which other chunks read, are four of its words,
 `SECOND_NAME`s), chunk_07 (0x800CA960-0x800CAB68: `gRandomFractionsRefs`,
 `gRandomFractions` on 8).
 
-The game's `.bss` is all from C now (0x800CC4CC-0x800D6150); the
+The game's `.bss` is all from C now (0x800CC4C8-0x800D6150); the
 libraries' follows.
 
 # SCES_030.37's data map
@@ -647,7 +651,7 @@ built with `-G0`, no small data), then `.sbss` and `.bss` to 0x801CFDD8.
 | 0x801BFE54-0x801BFED4 | libpad PADMAIN's data (lib_04): the functions' pointers, the ports' records' pointer, the communication's state | `lib/psyq/src/libpad/padmain.c` |
 | 0x801BFED4-0x801BFF14 | libpad PADIF's (`padIntFunc`) and PADPORTD's data (lib_05) | `lib/psyq/src/libpad/padif.c`, `padportd.c` |
 | 0x801BFF14-0x801C0484 | libspu SPU's, S_INI's, S_M's, ZEROBUF's, S_RMP0's, libsnd SSINIT's and SSSTART's (lib_06) | `lib/psyq/src/libspu/`, `lib/psyq/src/libsnd/` |
-| 0x801C0484-0x801C0734 | the libraries' data (libspu S_RMP2's on) | disassembled (`data_801C0484`) |
+| 0x801C0484-0x801C0734 | libspu S_RMP2's (lib_07): the reverb presets, `_spu_rev_param` | `lib/psyq/src/libspu/s_rmp.c` |
 | 0x801C0734-0x801C0974 | libspu S_N2P's and libsnd VM_N2P's tables (lib_08) | `lib/psyq/src/libspu/s_n2p.c`, `libsnd/vm_n2p.c` |
 | 0x801C0974-0x801C0A54 | libapi COUNTER's (the counters' and the interrupt controller's addresses, their masks), libc2 CTYPE_0's (`_ctype_`), PUTCHAR's (the column, the count), SPRINTF's (its default format) and PUTS's (its version stamp) (lib_10) | `lib/psyq/src/libapi/counter.c`, `libc2/ctype.c`, `libc2/putchar.c`, `libc2/sprintf.c`, `lib/psyq/sces/libc2/puts.c` |
 | 0x801C0A54-0x801C0A58 | `.sdata`: libsn `_NEW_HAN`'s `__new_handler` (lib_00) | `lib/psyq/src/libsn/new_han.c` |
@@ -661,7 +665,8 @@ built with `-G0`, no small data), then `.sbss` and `.bss` to 0x801CFDD8.
 | 0x801CE678-0x801CE780 | `.bss`: the pad layer's | `lib/psyq/sces/input/padinfo.c` |
 | 0x801CE780-0x801CE7A0 | `.bss`: libpad PADMAIN's (lib_04: the interrupt handler's record) | `lib/psyq/src/libpad/padmain.c` |
 | 0x801CE7A0-0x801CEA20 | `.bss`: libpad PADCMD's and PADPORTD's (lib_05: the ports' records and buffers) | `lib/psyq/src/libpad/padcmd.c`, `padportd.c` |
-| 0x801CEA20-0x801CFC70 | `.bss`: the libraries' commons (WAITRC2's on) | disassembled (`bss_801CEA20`) |
+| 0x801CEA20-0x801CF370 | `.bss`: the libraries' commons (lib_06): libpad WAITRC2's, libspu's (`_spu_RQ`, `SpuCommonError`), libsnd SSINIT's | `lib/psyq/src/libpad/waitrc2.c`, `libspu/spu.c`, `libsnd/ssinit.c` |
+| 0x801CF370-0x801CFC70 | `.bss`: libsnd VM_F's and VM_G's commons (lib_08) | `lib/psyq/src/libsnd/vm_f.c`, `vm_g.c` |
 | 0x801CFC70-0x801CFD80 | `.bss`: libsnd VM_INIT's (lib_08) | `lib/psyq/src/libsnd/vm_init.c` |
 | 0x801CFD80-0x801CFDB8 | `.bss`: the heap's (lib_10) | `lib/psyq/src/heap/heap.h`, `heap.c` |
 | 0x801CFDB8-0x801CFDD8 | `.bss`: libc2 PUTCHAR's buffer (lib_10) | `lib/psyq/src/libc2/putchar.c` |

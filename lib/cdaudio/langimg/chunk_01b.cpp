@@ -11,8 +11,13 @@ int CD_sync(int mode, u8 *result); /* libcd's */
  * sound engine's with s8 ones: callers extend to 16 bits. */
 #define SET_CD_VOLUME(v) ((void (*)(int, short, short))SndSetCdVolume)(0, v, v)
 
-/* The player's state, this file's .data (0x800B8744): no $gp, so the small
- * globals are .data, in order; the words nobody reads keep placeholders. */
+/* The player's state, this file's .data (0x800B8734): no $gp, so the small
+ * globals are .data, in order; the words nobody reads keep placeholders
+ * (the first four too: the start of .data, before gCdDaState). */
+int D_800B8734 = 0;
+int D_800B8738 = 0;
+int D_800B873C = 0;
+int D_800B8740 = 0;
 volatile int gCdDaState = 0;
 int D_800B8748 = 0;
 int D_800B874C = 0;
@@ -31,9 +36,12 @@ int gCdDaFadeSteps = 5; /* the fade's steps */
 int gCdDaVolume = 0x80; /* the CD volume */
 int gCdDaOn = 0;
 
-/* And its .bss (0x800CC4CC-0x800CC698): file statics, which GCC writes as
- * .lcomm, in .bss with -G0, in this order; the words nobody reads keep
- * placeholders. */
+/* And its .bss (0x800CC4C8-0x800CC698): a word nothing reads, a global
+ * (g++ writes it in .data, maspsx_plus.py's --space-to-bss in .bss, before
+ * the statics: psylink's .bss starts with it), then file statics, which GCC
+ * writes as .lcomm, in .bss with -G0, in this order; the words nobody reads
+ * keep placeholders. */
+int D_800CC4C8;
 static int gCdDaLoop; /* loop the tracks */
 static int D_800CC4D0;
 static int *gCdDaTracks;               /* the tracks to play, indices into gCdDaToc */
