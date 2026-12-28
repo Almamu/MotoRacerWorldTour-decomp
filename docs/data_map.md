@@ -53,10 +53,11 @@ changed.
   the files were cut out of the chunks.
 - **0x800BCF5C-0x800C46F0**: the PsyQ libraries' `.data` (lib_00 to lib_07 in
   order), with libgte's 16 KB table at 0x800BF3A0 (read by many game chunks);
-  libpress's (0x800BD380-0x800BD4D0, lib_01) and libgpu FONT's
+  libcd EVENT's (0x800BCF80-0x800BCF90, lib_00), libpress's
+  (0x800BD380-0x800BD4D0, lib_01) and libgpu FONT's
   (0x800BE660-0x800BF1F0, lib_02) from their C (`lib/psyq/src/libpress/libpress.c`,
   `lib/psyq/src/libgpu/font.c`), the rest disassembled (`data_800BCF5C`,
-  `data_800BD4D0`, `data_800BF1F0`, ...).
+  `data_800BCF90`, `data_800BD4D0`, `data_800BF1F0`, ...).
 - **0x800C46F0 ($gp)-0x800C9F48**: the game's per-file data, in link order:
   each file's strings, small and large initialized globals and vtables in one
   section, `.sdata` (hence maspsx_plus's `--data-as-sdata`). The order follows the
@@ -622,8 +623,8 @@ built with `-G0`, no small data), then `.sbss` and `.bss` to 0x801CFDD8.
 | 0x8019DC88-0x801A050C | the language choice's sound bank, a VAB: header `gMenuVh` (0xC20 bytes), body `gMenuVb` (0x1C60) | `src/sces/resources.c` (`src/sces/data/menu.vh`, `menu.vb`) |
 | 0x801A0510-0x801BD884 | three BSx0 pictures ([formats/bs.md](formats/bs.md)): "Sony Computer Entertainment Europe Presents" (`gPresentsBs`, 640x256), the language choice (`gLanguageBs`, 640x256), the title and copyright (`gTitleBs`, 512x256) | `src/sces/resources.c` (`src/sces/data/presents.bs`, `language.bs`, `title.bs`) |
 | 0x801BD884-0x801BD8A8 | the libraries' data (lib_00's first) | disassembled (`data_801BD884`) |
-| 0x801BD8A8-0x801BD8B8 | libcd CDROM's (lib_00) | `lib/psyq/src/libcd/cdrom.c` |
-| 0x801BD8B8-0x801BDCB8 | the libraries' data (lib_00, lib_01) | disassembled (`data_801BD8B8`) |
+| 0x801BD8A8-0x801BD8C8 | libcd CDROM's and EVENT's (lib_00) | `lib/psyq/src/libcd/cdrom.c`, `event.c` |
+| 0x801BD8C8-0x801BDCB8 | the libraries' data (lib_00, lib_01) | disassembled (`data_801BD8C8`) |
 | 0x801BDCB8-0x801BDD18 | libcd's streaming modules' (lib_01: C_002 to C_010) | `lib/psyq/src/libcd/c_0*.c` |
 | 0x801BDD18-0x801BDD78 | the libraries' data (lib_01's rest) | disassembled (`data_801BDD18`) |
 | 0x801BDD78-0x801BDEC8 | libpress's data (lib_02): the MDEC's tables and registers | `lib/psyq/src/libpress/libpress.c` |

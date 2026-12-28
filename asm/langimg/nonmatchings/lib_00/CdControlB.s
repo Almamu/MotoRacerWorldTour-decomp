@@ -17,8 +17,8 @@ glabel CdControlB
     /* 96170 800A7960 0C80033C */  lui        $v1, %hi(D_800BCF90)
     /* 96174 800A7964 90CF6324 */  addiu      $v1, $v1, %lo(D_800BCF90)
     /* 96178 800A7968 2400B5AF */  sw         $s5, 0x24($sp)
-    /* 9617C 800A796C 0C80153C */  lui        $s5, %hi(D_800BD018)
-    /* 96180 800A7970 18D0B58E */  lw         $s5, %lo(D_800BD018)($s5)
+    /* 9617C 800A796C 0C80153C */  lui        $s5, %hi(CD_cbsync)
+    /* 96180 800A7970 18D0B58E */  lw         $s5, %lo(CD_cbsync)($s5)
     /* 96184 800A7974 80101300 */  sll        $v0, $s3, 2
     /* 96188 800A7978 2800B6AF */  sw         $s6, 0x28($sp)
     /* 9618C 800A797C 21B04300 */  addu       $s6, $v0, $v1
@@ -26,9 +26,9 @@ glabel CdControlB
     /* 96194 800A7984 FFFF1724 */  addiu      $s7, $zero, -0x1
     /* 96198 800A7988 3400BFAF */  sw         $ra, 0x34($sp)
   .L800A798C:
-    /* 9619C 800A798C 0C80013C */  lui        $at, %hi(D_800BD018)
+    /* 9619C 800A798C 0C80013C */  lui        $at, %hi(CD_cbsync)
     /* 961A0 800A7990 0B007E12 */  beq        $s3, $fp, .L800A79C0
-    /* 961A4 800A7994 18D020AC */   sw        $zero, %lo(D_800BD018)($at)
+    /* 961A4 800A7994 18D020AC */   sw        $zero, %lo(CD_cbsync)($at)
     /* 961A8 800A7998 0C80023C */  lui        $v0, %hi(D_800BD024)
     /* 961AC 800A799C 24D04290 */  lbu        $v0, %lo(D_800BD024)($v0)
     /* 961B0 800A79A0 00000000 */  nop
@@ -53,8 +53,8 @@ glabel CdControlB
     /* 961F8 800A79E8 0A004014 */  bnez       $v0, .L800A7A14
     /* 961FC 800A79EC 00000000 */   nop
   .L800A79F0:
-    /* 96200 800A79F0 0C80013C */  lui        $at, %hi(D_800BD018)
-    /* 96204 800A79F4 18D035AC */  sw         $s5, %lo(D_800BD018)($at)
+    /* 96200 800A79F0 0C80013C */  lui        $at, %hi(CD_cbsync)
+    /* 96204 800A79F4 18D035AC */  sw         $s5, %lo(CD_cbsync)($at)
     /* 96208 800A79F8 FF008432 */  andi       $a0, $s4, 0xFF
     /* 9620C 800A79FC 21282002 */  addu       $a1, $s1, $zero
     /* 96210 800A7A00 21304002 */  addu       $a2, $s2, $zero
@@ -66,8 +66,8 @@ glabel CdControlB
     /* 96224 800A7A14 FFFF1026 */  addiu      $s0, $s0, -0x1
     /* 96228 800A7A18 DCFF1716 */  bne        $s0, $s7, .L800A798C
     /* 9622C 800A7A1C FFFF0224 */   addiu     $v0, $zero, -0x1
-    /* 96230 800A7A20 0C80013C */  lui        $at, %hi(D_800BD018)
-    /* 96234 800A7A24 18D035AC */  sw         $s5, %lo(D_800BD018)($at)
+    /* 96230 800A7A20 0C80013C */  lui        $at, %hi(CD_cbsync)
+    /* 96234 800A7A24 18D035AC */  sw         $s5, %lo(CD_cbsync)($at)
   .L800A7A28:
     /* 96238 800A7A28 06004014 */  bnez       $v0, .L800A7A44
     /* 9623C 800A7A2C 21200000 */   addu      $a0, $zero, $zero

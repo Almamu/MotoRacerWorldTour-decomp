@@ -100,6 +100,10 @@ gCdReading = 0x8019DB70;
 gVlcTable = 0x8019DB74;
 gVlcLimit = 0x8019DC4C;
 gVlcState = 0x8019DC50;
+CD_cbread = 0x801BD8B8;
+CD_read_dma_mode = 0x801BD8BC;
+CD_cbsync = 0x801BD950;
+CD_cbready = 0x801BD954;
 gInputStarted = 0x801BFD98;
 gSliceBuf = 0x801C0A60;
 // libspu S_SCA's XBSS common (nothing uses it): where psylink left 4 bytes,

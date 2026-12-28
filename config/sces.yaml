@@ -113,8 +113,8 @@ segments:
       # the libraries', but libpress's (lib_02) and the developers' pad layer's
       # (lib_04's input modules)
       - [0x8AD50, data, data_801BD884] # 801BD884
-      - [0x8AD74, .data, lib_00] # 801BD8A8: libcd CDROM's (lib/psyq/src/libcd/cdrom.c)
-      - [0x8AD84, data, data_801BD8B8] # 801BD8B8
+      - [0x8AD74, .data, lib_00] # 801BD8A8: libcd CDROM's and EVENT's (lib/psyq/src/libcd)
+      - [0x8AD94, data, data_801BD8C8] # 801BD8C8
       - [0x8B184, .data, lib_01] # 801BDCB8: libcd's streaming modules' (C_002 to C_010, lib/psyq/src/libcd)
       - [0x8B1E4, data, data_801BDD18] # 801BDD18
       - [0x8B244, .data, lib_02] # 801BDD78: libpress's (lib/psyq/src/libpress)

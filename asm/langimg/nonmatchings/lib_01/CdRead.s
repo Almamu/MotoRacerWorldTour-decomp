@@ -80,8 +80,8 @@ glabel CdRead
     /* 98BA8 800AA398 21200000 */  addu       $a0, $zero, $zero
     /* 98BAC 800AA39C AA9D020C */  jal        CdReadyCallback
     /* 98BB0 800AA3A0 280002AE */   sw        $v0, 0x28($s0)
-    /* 98BB4 800AA3A4 0C80033C */  lui        $v1, %hi(D_800BCF84)
-    /* 98BB8 800AA3A8 84CF638C */  lw         $v1, %lo(D_800BCF84)($v1)
+    /* 98BB4 800AA3A4 0C80033C */  lui        $v1, %hi(CD_read_dma_mode)
+    /* 98BB8 800AA3A8 84CF638C */  lw         $v1, %lo(CD_read_dma_mode)($v1)
     /* 98BBC 800AA3AC 2C0002AE */  sw         $v0, 0x2C($s0)
     /* 98BC0 800AA3B0 01006330 */  andi       $v1, $v1, 0x1
     /* 98BC4 800AA3B4 04006010 */  beqz       $v1, .L800AA3C8

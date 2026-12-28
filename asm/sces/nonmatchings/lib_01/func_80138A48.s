@@ -22,8 +22,8 @@ glabel func_80138A48
     /* 5F58 80138A8C 04000232 */   andi      $v0, $s0, 0x4
     /* 5F5C 80138A90 0B004010 */  beqz       $v0, .L80138AC0
     /* 5F60 80138A94 02000232 */   andi      $v0, $s0, 0x2
-    /* 5F64 80138A98 1C80023C */  lui        $v0, %hi(D_801BD954)
-    /* 5F68 80138A9C 54D9428C */  lw         $v0, %lo(D_801BD954)($v0)
+    /* 5F64 80138A98 1C80023C */  lui        $v0, %hi(CD_cbready)
+    /* 5F68 80138A9C 54D9428C */  lw         $v0, %lo(CD_cbready)($v0)
     /* 5F6C 80138AA0 00000000 */  nop
     /* 5F70 80138AA4 05004010 */  beqz       $v0, .L80138ABC
     /* 5F74 80138AA8 00000000 */   nop
@@ -36,8 +36,8 @@ glabel func_80138A48
   .L80138AC0:
     /* 5F8C 80138AC0 EEFF4010 */  beqz       $v0, .L80138A7C
     /* 5F90 80138AC4 00000000 */   nop
-    /* 5F94 80138AC8 1C80023C */  lui        $v0, %hi(D_801BD950)
-    /* 5F98 80138ACC 50D9428C */  lw         $v0, %lo(D_801BD950)($v0)
+    /* 5F94 80138AC8 1C80023C */  lui        $v0, %hi(CD_cbsync)
+    /* 5F98 80138ACC 50D9428C */  lw         $v0, %lo(CD_cbsync)($v0)
     /* 5F9C 80138AD0 00000000 */  nop
     /* 5FA0 80138AD4 E9FF4010 */  beqz       $v0, .L80138A7C
     /* 5FA4 80138AD8 00000000 */   nop

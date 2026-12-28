@@ -410,7 +410,8 @@ rest after: the boot executable's `data_801BD884` before lib_02 (libpress's
 `.data`, then libetc's), `data_801BF058` after it and `bss` before lib_04 (the
 pad layer's `.data` and `.bss`), `data_801BFE54` and `bss_801CE780` after it,
 `bss_801CFDB8` after lib_10 (the heap's `.bss`); the game's `data_800BCF5C`
-before lib_01 (libpress's `.data`), `data_800BD4D0` after it, `bss_800D4788`
+before lib_00 (libcd EVENT's `.data`), `data_800BCF90` after it and before
+lib_01 (libpress's `.data`), `data_800BD4D0` after it, `bss_800D4788`
 before lib_03 (the pad layer's first object's `.data` and `.bss`, in `pad.c`,
 then libcard's, INIT's `.data`, PATCH's and END's `.bss`: lib_03's last
 modules), lib_04 right after it (the second object's, in its first module,
@@ -428,6 +429,11 @@ GCC 2.8.1 writes a global without an initializer as a common symbol, which
 `ld` allocates in `.sbss` (up to 8 bytes) or after every object's `.bss`, and
 the pad layer's (built with maspsx, which writes a common symbol as `.bss`
 where the file ends) don't need one.
+
+`tools/psyq_cmp.py TARGET OBJECT ADDRESS` compares a module's object with the
+original executable from where the module starts, but for what its relocations
+fill in, before its data and names are in place (`tools/psyq_cmp.py sces
+build/sces/lib/psyq/sces/libsnd/vm_init.o 80147D94`).
 
 `tools/try_func.py NAME` compiles the module a function is in, with its
 own command, while its `.s` file is still there (with a name both
@@ -623,6 +629,7 @@ including it, and defines its data:
 | libspu `S_M_UTIL` (`_SpuIsInAllocateArea_` only) | lib_06 | lib_06 | psy-q-decomp `src/spu/s_m_util.c`, the first function static (inlined) |
 | libsnd `SSEND`, `SSINIT_C`, `SSQUIT`, `SSSATTR`, `SSSMV`, `SSCALL`, `CRES`, `PAUSE`, `PLAY`, `MIDIREAD`, `MIDITIME`, `NEXT`, `REPLAY`, `SSSV`, `SSTABLE`, `SSTICK`, `TEMPO`, `UT_RDEP`, `UT_ROFF`, `UT_RON`, `VM_DOFF`, `VM_VSU`, `VS_VTC` | | lib_06 to lib_10 | psy-q-decomp's files as they are (VERSION 44) |
 | libcd `CDROM` (`StSetRing`), `C_002`, `C_005`, `C_007`, `C_008`, `C_009`, `C_010` (the streaming ring: `StClearRing`, `StSetStream`, `StFreeRing`, `init_ring_status`, `StGetNext`, `StSetMask`), `CDREAD2` (`CdRead2`) | | lib_00, lib_01 | psy-q-decomp's files as they are (VERSION 44; `event.c`'s KERNEL.H not needed); each has a `.data` of four unused statics (the CD-ROM's registers), from C: `data_801BD884` is cut around lib_00's and lib_01's. The ring's globals are XBSS commons (PsyQ's, allocated apart): the C's tentative definitions resolve to the labels in `bss`, named now (`StRingBase`, ...) |
+| libcd `EVENT` (`CdInit`, its static reset, the default callbacks; `CD_cbread`, `CD_read_dma_mode`) | lib_00 | lib_00 | psy-q-decomp `src/cd/event.c` (its 4.3-on form) with what it used of KERNEL.H declared, the pre970318 cc1. splat put SYS's read-only data (the command names, from `"none"` on) with CdInit's: an `INCLUDE_RODATA` of its own after the module (`D_800B7D24`, `D_8014C410`). Its `.data` is after CDROM's in the boot executable; in the game `data_800BCF5C` is cut around it |
 | libsnd `VS_VAB` (`SsVabClose`) | | lib_09 | psy-q-decomp `src/snd/vs_vab.c` with 4.4's `SsVabClose` written here (a `switch` on the bank's state, 1 or 2, and the transfer flag put back) |
 | libsnd `UT_REV` (`SsUtSetReverbType` only) | | lib_08 | psy-q-decomp `src/snd/ut_rev.c` (its 4.1-on form), `SsUtGetReverbType` static (left out), and no padding: it went with the last function |
 | libspu `SR_GAKS` (`SpuGetAllKeysStatus` only) | lib_06 | | psy-q-decomp `src/spu/sr_gaks.c`, `SpuRGetAllKeysStatus` static (left out); `SpuGetAllKeysStatus` as 4.3's |
