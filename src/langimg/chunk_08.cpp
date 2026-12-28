@@ -246,11 +246,11 @@ void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag) {
             a1 = an2;
         }
     }
-    pos = in->m_11C;
+    pos = in->m_baseVelocity;
     if (flag) {
         st = p->m_jumpState;
         st0 = st;
-        if ((st == 0 && in->m_158) || st == 1 || st == 2) {
+        if ((st == 0 && in->m_onGround) || st == 1 || st == 2) {
             if (st0 == 0 && p->m_crouchSpeed <= pos.vy) {
                 p->m_jumpState = 1;
                 st = 1;
@@ -278,7 +278,7 @@ void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag) {
                     p->m_jumpState = 2;
                     p->m_crouch = -0x1000;
                 }
-                if (!in->m_158) {
+                if (!in->m_onGround) {
                     p->m_jumpState = 2;
                 }
                 if (p->m_jumpState == 2) {
@@ -287,7 +287,7 @@ void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag) {
                     x2 = 0x555;
                     p->m_crouchChan.m_lead = x2;
                     p->m_crouchChan.m_rate = 0x5C2;
-                    if (!in->m_158) {
+                    if (!in->m_onGround) {
                         p->m_crouchChan.m_rate = 0x666;
                     }
                 }
@@ -302,7 +302,7 @@ void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag) {
                     p->m_jumpState = 3;
                 }
             }
-        } else if (in->m_158) {
+        } else if (in->m_onGround) {
             p->m_crouchSpeed = 0;
             x2 = p->m_crouch;
             if (x2) {
@@ -356,7 +356,7 @@ void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag) {
         lim = 0x200;
     }
     r = 0;
-    if (in->m_158) {
+    if (in->m_onGround) {
         int sp = in->m_110;
 
         if (sp >= 0x1000) {
@@ -375,7 +375,7 @@ void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag) {
         y4 = lim;
     }
     p->m_shake = y4;
-    if (in->m_158) {
+    if (in->m_onGround) {
         x5 = 0x800;
         x5 -= lean > 0 ? lean << 3 : lean * 8;
         p->m_leanWeight = p->m_leanWeight * 3 / 4 + x5 / 4;
@@ -407,7 +407,7 @@ void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag) {
     if (in->m_59) {
         CobjetMotoHumain *b = BIKE08(o);
 
-        if (in->m_58 == 3) {
+        if (in->m_motorKind == 3) {
             p->m_crouchWeight -= b->m_crouchRate / 2;
         } else {
             p->m_crouchWeight -= b->m_crouchRate / 3;
@@ -459,7 +459,7 @@ void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag) {
     if (!flag) {
         st5 = -steer / 3;
     }
-    if (in->m_158) {
+    if (in->m_onGround) {
         p->m_twist = p->m_twist * 2 / 3 + st5 / 3;
     } else if (flag) {
         p->m_twist = p->m_twist * 15 / 16 + st5 / 16;
@@ -516,14 +516,14 @@ void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag) {
     as = abs(speed);
     hold = 0;
     if (in->m_59) {
-        if (in->m_158 == 3 && as < p->m_holdSpeed && in->m_10C < p->m_holdSpeed &&
+        if (in->m_onGround == 3 && as < p->m_holdSpeed && in->m_10C < p->m_holdSpeed &&
             abs(rot) < p->m_holdTurn) {
             hold = !in->m_throttleHeld;
         }
         if (BIKE08(o)->m_crouchRate) {
             hold = 0;
         }
-    } else if (in->m_158 == 3 && as < p->m_holdSpeed && in->m_10C < p->m_holdSpeed &&
+    } else if (in->m_onGround == 3 && as < p->m_holdSpeed && in->m_10C < p->m_holdSpeed &&
                abs(rot) < p->m_holdTurn) {
         hold = 1;
     }
@@ -533,7 +533,7 @@ void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag) {
     if (hold) {
         unsigned t = 0xFA;
 
-        if (in->m_58 == 3) {
+        if (in->m_motorKind == 3) {
             t = 0x578;
         }
         if (t < (u32)p->m_stillTime) {
@@ -571,10 +571,11 @@ void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag) {
         }
         p->m_stillTime = 0;
     }
-    if (p->m_gestureMs == 0 && o->m_44 * 200 + 0xA28 < gTimerGameTime && o->m_flagBytes[1] == 1) {
+    if (p->m_gestureMs == 0 && o->m_playerIndex * 200 + 0xA28 < gTimerGameTime &&
+        o->m_flagBytes[1] == 1) {
         p->m_gestureOn = 1;
     }
-    if (in->m_58 == 3) {
+    if (in->m_motorKind == 3) {
         RaceEntryPenalty(o, p->m_lookBlend);
     }
     bl = p->m_lookBlend;

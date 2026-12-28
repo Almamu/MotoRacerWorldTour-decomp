@@ -1302,7 +1302,7 @@ void SkidMarksPlace(SkidMarks *p, MATRIX *m, Vector3 *pos, int w, int slot) {
     VecSubToV(&e, &l, &d);
     VecCopy07(&u, &e);
     {
-        int s = p->m_marks[slot].m_0C;
+        int s = p->m_marks[slot].m_size;
 
         VecCopy07(&e, &p->m_marks[slot].m_pos);
         VecCopy07(&g, &p->m_marks[slot].m_pos);
@@ -1329,7 +1329,7 @@ void SkidMarksPlace(SkidMarks *p, MATRIX *m, Vector3 *pos, int w, int slot) {
     if (sz < sy) {
         sz = sy;
     }
-    p->m_marks[slot].m_0C = sz >> 1;
+    p->m_marks[slot].m_size = sz >> 1;
     nd = SkidNodeNext(&p->m_nodes[p->m_nextNode]);
     if (nd) {
         int hx = nd->m_06;
@@ -1387,7 +1387,7 @@ int SkidMarksStart(SkidMarks *p, int a, Vector3 *pos, int c) {
     SkidMarksFreeNode(p, p->m_nextNode);
     SkidMarksFreeMark(p, p->m_nextMark);
     VecCopy(&p->m_marks[p->m_nextMark].m_pos, pos);
-    p->m_marks[p->m_nextMark].m_0C = 0;
+    p->m_marks[p->m_nextMark].m_size = 0;
     SkidMarksPlace(p, (MATRIX *)a, pos, c, p->m_nextMark);
     p->m_nodes[p->m_nextNode].m_mark = p->m_nextMark;
     p->m_marks[p->m_nextMark].m_first = p->m_nextNode;
@@ -1444,7 +1444,7 @@ void SkidMarksCull(SkidMarks *p, u8 *seen) {
         int v = 0;
 
         if (s->m_first != SKID_NONE) {
-            int radius = s->m_0C;
+            int radius = s->m_size;
             int x = s->m_pos.vx;
             int y = s->m_pos.vy;
             int z = s->m_pos.vz;

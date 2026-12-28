@@ -37,7 +37,7 @@ void WorldViewDrawSectors(WorldView *v) {
     GTE_CTC2(a, 29);
     GTE_CTC2(b, 30);
     odd = v->m_frame & 1;
-    for (p = (WorldViewSector *)v->m_sectors.m_00; p != 0; p = p->m_next) {
+    for (p = (WorldViewSector *)v->m_sectors.m_used; p != 0; p = p->m_next) {
         if (p->m_frame == v->m_frame && p->m_done[odd]) {
             WorldViewBlock *s = p->m_block;
             GTE_CTC2(s->m_view.vx, 5);
@@ -200,10 +200,10 @@ static inline void RotZ61(MATRIX *m, int a) {
 static inline void Apply61(Camera *c, MATRIX *r) {
     MATRIX t;
 
-    MatMul(r, &c->m_00, &t);
-    VecRotateGte((Vector3 *)c->m_00.t, (Vector3 *)t.t);
+    MatMul(r, &c->m_matrix, &t);
+    VecRotateGte((Vector3 *)c->m_matrix.t, (Vector3 *)t.t);
     VecAdd((Vector3 *)t.t, (Vector3 *)r->t);
-    c->m_00 = t;
+    c->m_matrix = t;
 }
 
 // For TrackCamUpdate: the lean d of the way through the zone's turn, the turn's
@@ -315,16 +315,16 @@ void TrackCamUpdate(TrackCam *o, Camera *c, void *m, RaceEntry *b, Vector3 *v, C
         VecShr(&x, 1);
         VecShr(&up, 1);
         VecShr(&d, 1);
-        c->m_00.m[0][0] = x.vx;
-        c->m_00.m[1][0] = x.vy;
-        c->m_00.m[2][0] = x.vz;
-        c->m_00.m[0][1] = up.vx;
-        c->m_00.m[1][1] = up.vy;
-        c->m_00.m[2][1] = up.vz;
-        c->m_00.m[0][2] = d.vx;
-        c->m_00.m[1][2] = d.vy;
-        c->m_00.m[2][2] = d.vz;
-        MatInvert(&c->m_00);
+        c->m_matrix.m[0][0] = x.vx;
+        c->m_matrix.m[1][0] = x.vy;
+        c->m_matrix.m[2][0] = x.vz;
+        c->m_matrix.m[0][1] = up.vx;
+        c->m_matrix.m[1][1] = up.vy;
+        c->m_matrix.m[2][1] = up.vz;
+        c->m_matrix.m[0][2] = d.vx;
+        c->m_matrix.m[1][2] = d.vy;
+        c->m_matrix.m[2][2] = d.vz;
+        MatInvert(&c->m_matrix);
         break;
     }
     case 2: {
@@ -342,7 +342,7 @@ void TrackCamUpdate(TrackCam *o, Camera *c, void *m, RaceEntry *b, Vector3 *v, C
 
             ang = Step61(o, span, gSinCosTable[(gTrackCamFrames * o->m_swing) & 0xFFF][0]);
             o->m_yaw = ang & 0xFFF;
-            RotY61(&c->m_00, ang & 0xFFF);
+            RotY61(&c->m_matrix, ang & 0xFFF);
             RotX61(&r, len, d.vy);
             Apply61(c, &r);
             if (!span) {
@@ -356,7 +356,7 @@ void TrackCamUpdate(TrackCam *o, Camera *c, void *m, RaceEntry *b, Vector3 *v, C
         break;
     }
     }
-    c->m_00.t[0] = c->m_00.t[1] = c->m_00.t[2] = 0;
+    c->m_matrix.t[0] = c->m_matrix.t[1] = c->m_matrix.t[2] = 0;
     f = gFrustumFarMax + gFrustumFarMax / 2;
     FrustumSetView((Frustum *)&gFrustumSmall, f, gTrackCamLens, 0x800, 0);
     FrustumSetView(gRace->m_49C, f, gTrackCamLens, 0x800, 0);

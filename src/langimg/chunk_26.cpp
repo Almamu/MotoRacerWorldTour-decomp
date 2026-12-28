@@ -85,7 +85,7 @@ void ModuleRunnerTick(ModuleRunner *o, int a) {
 
 ModuleMsg *ModuleMsgInit(ModuleMsg *t) {
     t->m_24 = 0;
-    t->m_00 = 1;
+    t->m_free = 1;
     return t;
 }
 
@@ -100,7 +100,7 @@ ModuleMsg *ModuleRunnerPost(ModuleMsg *p, int a, int b, int kind, ...) {
         if (i >= 8) {
             break;
         }
-        if (p->m_00 == 1) {
+        if (p->m_free == 1) {
             t = p;
         }
         p++;
@@ -108,33 +108,33 @@ ModuleMsg *ModuleRunnerPost(ModuleMsg *p, int a, int b, int kind, ...) {
     }
     va_start(ap, kind);
     if (t) {
-        t->m_00 = 0;
-        t->m_0C = kind;
-        t->m_04 = b;
-        t->m_10 = a;
-        t->m_08 = gTimerNow.m_t;
+        t->m_free = 0;
+        t->m_what = kind;
+        t->m_delay = b;
+        t->m_pass = a;
+        t->m_postTime = gTimerNow.m_t;
         switch (kind) {
         case 0:
             break;
         case 1:
-            t->m_14 = (CModule *)va_arg(ap, int);
+            t->m_module = (CModule *)va_arg(ap, int);
             break;
         case 2:
-            t->m_18 = va_arg(ap, int);
-            t->m_1C = va_arg(ap, int);
-            t->m_20 = (int *)va_arg(ap, int);
+            t->m_kind = va_arg(ap, int);
+            t->m_subKind = va_arg(ap, int);
+            t->m_arg = (int *)va_arg(ap, int);
             t->m_24 = va_arg(ap, int);
             break;
         case 3:
         case 4:
         case 5:
-            t->m_14 = (CModule *)va_arg(ap, int);
-            t->m_20 = (int *)va_arg(ap, int);
+            t->m_module = (CModule *)va_arg(ap, int);
+            t->m_arg = (int *)va_arg(ap, int);
             break;
         case 8:
-            t->m_28 = (ModuleSlotsOwner *)va_arg(ap, int);
+            t->m_slotsOwner = (ModuleSlotsOwner *)va_arg(ap, int);
             t->m_2C = 0;
-            if (t->m_28) {
+            if (t->m_slotsOwner) {
                 int *q = t->m_30;
 
             more:
@@ -175,42 +175,42 @@ int ModuleRunnerRunMessages(ModuleRunner *o) {
             for (i = 0; i < 8; i++) {
                 ModuleMsg *m = &((ModuleMsg *)o)[i];
 
-                if (m->m_00 || m->m_10 != pass) {
+                if (m->m_free || m->m_pass != pass) {
                     continue;
                 }
-                if (m->m_04 != -1 && m->m_08 + m->m_04 < gTimerNow.m_t) {
+                if (m->m_delay != -1 && m->m_postTime + m->m_delay < gTimerNow.m_t) {
                     continue;
                 }
-                switch (m->m_0C) {
+                switch (m->m_what) {
                 case 0:
                     break;
                 case 8:
-                    ModuleRunnerSetSlotsV(o, m->m_28, m->m_2C, m->m_30);
+                    ModuleRunnerSetSlotsV(o, m->m_slotsOwner, m->m_2C, m->m_30);
                     break;
                 case 1: {
                     int k = -1;
 
                     if (o->m_slots.m_00) {
                         ModuleSlots *a = &o->m_slots;
-                        CModule *x = m->m_14;
+                        CModule *x = m->m_module;
                         int j;
 
-                        for (j = 0; j < a->m_18; j++) {
-                            if (x == ((CModule **)a->m_08)[j]) {
+                        for (j = 0; j < a->m_count; j++) {
+                            if (x == ((CModule **)a->m_modules)[j]) {
                                 k = j;
                                 break;
                             }
                         }
                         if (k != -1) {
                             VCALLV(x, 6);
-                            m->m_0C = 7;
-                            m->m_14 = 0;
+                            m->m_what = 7;
+                            m->m_module = 0;
                         }
                     }
-                    if (m->m_14) {
-                        CModuleClearDisplay(m->m_14);
-                        VCALLV(m->m_14, 6);
-                        ModuleRunnerRemove(o, m->m_14);
+                    if (m->m_module) {
+                        CModuleClearDisplay(m->m_module);
+                        VCALLV(m->m_module, 6);
+                        ModuleRunnerRemove(o, m->m_module);
                     }
                     break;
                 }
@@ -218,7 +218,7 @@ int ModuleRunnerRunMessages(ModuleRunner *o) {
                     CModule *x;
                     int k;
 
-                    switch (m->m_18) {
+                    switch (m->m_kind) {
                     case 0x10:
                         x = CModuleMr3Init((CModuleMr3 *)__builtin_new(0xD0C));
                         break;
@@ -232,25 +232,25 @@ int ModuleRunnerRunMessages(ModuleRunner *o) {
                     k = -1;
                     if (o->m_slots.m_00) {
                         ModuleSlots *a = &o->m_slots;
-                        int c = m->m_18;
+                        int c = m->m_kind;
                         int j;
 
-                        for (j = 0; j < a->m_18; j++) {
-                            if (c == ((int *)a->m_04)[j]) {
+                        for (j = 0; j < a->m_count; j++) {
+                            if (c == ((int *)a->m_kinds)[j]) {
                                 k = j;
                                 break;
                             }
                         }
                         if (k >= 0) {
-                            if (VCALL1(x, 2, (int)m->m_20)) {
-                                o->m_slots.m_08[k] = (int)x;
+                            if (VCALL1(x, 2, (int)m->m_arg)) {
+                                o->m_slots.m_modules[k] = (int)x;
                                 x = 0;
-                                o->m_slots.m_0C[k] = (int)m->m_20;
-                                o->m_slots.m_10[k] = m->m_10;
+                                o->m_slots.m_args[k] = (int)m->m_arg;
+                                o->m_slots.m_passes[k] = m->m_pass;
                                 o->m_slots.m_14[k] = m->m_24;
-                                m->m_0C = 6;
+                                m->m_what = 6;
                             } else {
-                                o->m_slots.m_18--;
+                                o->m_slots.m_count--;
                                 if (!x) {
                                     break;
                                 }
@@ -260,10 +260,10 @@ int ModuleRunnerRunMessages(ModuleRunner *o) {
                         }
                     }
                     if (x) {
-                        if (VCALL1(x, 2, (int)m->m_20)) {
-                            if (ModuleRunnerAdd((ModuleRunner *)&gModuleRunnerS, x, m->m_1C, -1,
-                                                (int)m->m_20)) {
-                                if (CModuleSetDisplay(x, *m->m_20)) {
+                        if (VCALL1(x, 2, (int)m->m_arg)) {
+                            if (ModuleRunnerAdd((ModuleRunner *)&gModuleRunnerS, x, m->m_subKind,
+                                                -1, (int)m->m_arg)) {
+                                if (CModuleSetDisplay(x, *m->m_arg)) {
                                     x->m_00 = m->m_24 | 0x80;
                                 } else {
                                     ModuleRunnerRemove(o, x);
@@ -283,24 +283,24 @@ int ModuleRunnerRunMessages(ModuleRunner *o) {
                     do {
                         made++;
                     } while (0);
-                    m->m_0C = 0;
+                    m->m_what = 0;
                     break;
                 case 7:
                     gone++;
-                    m->m_0C = 0;
+                    m->m_what = 0;
                     break;
                 case 3:
-                    CModuleSetDisplay(m->m_14, (int)m->m_20);
+                    CModuleSetDisplay(m->m_module, (int)m->m_arg);
                     break;
                 case 4:
-                    m->m_14->m_sub = (int)m->m_20;
+                    m->m_module->m_sub = (int)m->m_arg;
                     break;
                 case 5:
-                    m->m_14->m_life = (int)m->m_20;
+                    m->m_module->m_life = (int)m->m_arg;
                     break;
                 }
-                if ((u32)(m->m_0C - 6) >= 2) {
-                    m->m_00 = 1;
+                if ((u32)(m->m_what - 6) >= 2) {
+                    m->m_free = 1;
                 }
             }
             {
@@ -308,20 +308,21 @@ int ModuleRunnerRunMessages(ModuleRunner *o) {
                 int ok = 1;
 
                 if (l) {
-                    if (made == o->m_slots.m_18) {
+                    if (made == o->m_slots.m_count) {
                         if (VCALL(l, 1)) {
                             made = 0;
                             pass = 0;
                             for (; pass < 5; pass++) {
-                                for (i = 0; i < o->m_slots.m_18; i++) {
-                                    if (o->m_slots.m_10[i] == pass) {
-                                        CModule *x = (CModule *)o->m_slots.m_08[i];
+                                for (i = 0; i < o->m_slots.m_count; i++) {
+                                    if (o->m_slots.m_passes[i] == pass) {
+                                        CModule *x = (CModule *)o->m_slots.m_modules[i];
 
                                         if (ok && ModuleRunnerAdd((ModuleRunner *)&gModuleRunnerS,
-                                                                  x, o->m_slots.m_10[i], -1,
-                                                                  o->m_slots.m_0C[i])) {
+                                                                  x, o->m_slots.m_passes[i], -1,
+                                                                  o->m_slots.m_args[i])) {
                                             made++;
-                                            if (CModuleSetDisplay(x, *(int *)o->m_slots.m_0C[i])) {
+                                            if (CModuleSetDisplay(x,
+                                                                  *(int *)o->m_slots.m_args[i])) {
                                                 x->m_00 = o->m_slots.m_14[i] | 0x80;
                                             } else {
                                                 ModuleRunnerRemove(o, x);
@@ -333,7 +334,7 @@ int ModuleRunnerRunMessages(ModuleRunner *o) {
                                 }
                             }
                             do {
-                                if (made == o->m_slots.m_18) {
+                                if (made == o->m_slots.m_count) {
                                     ModuleSlotsOwner *q;
                                     VtEntry *e;
 
@@ -350,12 +351,12 @@ int ModuleRunnerRunMessages(ModuleRunner *o) {
                                 made = 0;
                             } while (0);
                         }
-                    } else if (gone == o->m_slots.m_18) {
+                    } else if (gone == o->m_slots.m_count) {
                         if (VCALL(l, 3)) {
-                            for (i = 0; i < o->m_slots.m_18; i++) {
-                                CModuleClearDisplay((CModule *)o->m_slots.m_08[i]);
-                                VCALLV((CModule *)o->m_slots.m_08[i], 6);
-                                ModuleRunnerRemove(o, (CModule *)o->m_slots.m_08[i]);
+                            for (i = 0; i < o->m_slots.m_count; i++) {
+                                CModuleClearDisplay((CModule *)o->m_slots.m_modules[i]);
+                                VCALLV((CModule *)o->m_slots.m_modules[i], 6);
+                                ModuleRunnerRemove(o, (CModule *)o->m_slots.m_modules[i]);
                             }
                             gone = 0;
                             VCALL(o->m_slots.m_00, 4);
@@ -371,7 +372,7 @@ int ModuleRunnerRunMessages(ModuleRunner *o) {
                     break;
                 }
                 m = &((ModuleMsg *)o)[i];
-                all &= m->m_00 || m->m_10 != pass;
+                all &= m->m_free || m->m_pass != pass;
             }
             i = 0;
         } while (!all);
@@ -728,37 +729,37 @@ int ModuleRunnerStart(ModuleRunner *o, CModule *x, int s, int a) {
 
 ModuleSlots *ModuleSlotsInit(ModuleSlots *a) {
     a->m_00 = 0;
-    a->m_04 = 0;
-    a->m_08 = 0;
-    a->m_0C = 0;
-    a->m_10 = 0;
+    a->m_kinds = 0;
+    a->m_modules = 0;
+    a->m_args = 0;
+    a->m_passes = 0;
     a->m_14 = 0;
-    a->m_18 = 0;
+    a->m_count = 0;
     return a;
 }
 
 void ModuleSlotsDelete(ModuleSlots *a, int f) {
-    if (a->m_04) {
-        __builtin_vec_delete(a->m_04);
-        a->m_04 = 0;
+    if (a->m_kinds) {
+        __builtin_vec_delete(a->m_kinds);
+        a->m_kinds = 0;
     }
-    if (a->m_08) {
-        __builtin_vec_delete(a->m_08);
-        a->m_08 = 0;
+    if (a->m_modules) {
+        __builtin_vec_delete(a->m_modules);
+        a->m_modules = 0;
     }
-    if (a->m_0C) {
-        __builtin_vec_delete(a->m_0C);
-        a->m_0C = 0;
+    if (a->m_args) {
+        __builtin_vec_delete(a->m_args);
+        a->m_args = 0;
     }
-    if (a->m_10) {
-        __builtin_vec_delete(a->m_10);
-        a->m_10 = 0;
+    if (a->m_passes) {
+        __builtin_vec_delete(a->m_passes);
+        a->m_passes = 0;
     }
     if (a->m_14) {
         __builtin_vec_delete(a->m_14);
         a->m_14 = 0;
     }
-    a->m_18 = 0;
+    a->m_count = 0;
     if (f & 1) {
         __builtin_delete(a);
     }
@@ -791,48 +792,48 @@ void ModuleRunnerSetSlots(ModuleRunner *o, ModuleSlotsOwner *first, ...) {
 void ModuleRunnerSetSlotsV(ModuleRunner *o, ModuleSlotsOwner *first, int n, int *rest) {
     o->m_slots.m_00 = first;
     if (!first) {
-        if (o->m_slots.m_04) {
-            __builtin_vec_delete(o->m_slots.m_04);
-            o->m_slots.m_04 = 0;
+        if (o->m_slots.m_kinds) {
+            __builtin_vec_delete(o->m_slots.m_kinds);
+            o->m_slots.m_kinds = 0;
         }
-        if (o->m_slots.m_08) {
-            __builtin_vec_delete(o->m_slots.m_08);
-            o->m_slots.m_08 = 0;
+        if (o->m_slots.m_modules) {
+            __builtin_vec_delete(o->m_slots.m_modules);
+            o->m_slots.m_modules = 0;
         }
-        if (o->m_slots.m_0C) {
-            __builtin_vec_delete(o->m_slots.m_0C);
-            o->m_slots.m_0C = 0;
+        if (o->m_slots.m_args) {
+            __builtin_vec_delete(o->m_slots.m_args);
+            o->m_slots.m_args = 0;
         }
-        if (o->m_slots.m_10) {
-            __builtin_vec_delete(o->m_slots.m_10);
-            o->m_slots.m_10 = 0;
+        if (o->m_slots.m_passes) {
+            __builtin_vec_delete(o->m_slots.m_passes);
+            o->m_slots.m_passes = 0;
         }
         if (o->m_slots.m_14) {
             __builtin_vec_delete(o->m_slots.m_14);
             o->m_slots.m_14 = 0;
         }
-        o->m_slots.m_18 = 0;
+        o->m_slots.m_count = 0;
     } else {
         int sz = n * 4;
         int i;
         int *q;
 
-        o->m_slots.m_04 = (int *)__builtin_vec_new(sz);
-        o->m_slots.m_08 = (int *)__builtin_vec_new(sz);
-        memset(o->m_slots.m_08, 0, sz);
-        o->m_slots.m_0C = (int *)__builtin_vec_new(sz);
-        memset(o->m_slots.m_0C, 0, sz);
-        o->m_slots.m_10 = (int *)__builtin_vec_new(sz);
-        memset(o->m_slots.m_10, 0, sz);
+        o->m_slots.m_kinds = (int *)__builtin_vec_new(sz);
+        o->m_slots.m_modules = (int *)__builtin_vec_new(sz);
+        memset(o->m_slots.m_modules, 0, sz);
+        o->m_slots.m_args = (int *)__builtin_vec_new(sz);
+        memset(o->m_slots.m_args, 0, sz);
+        o->m_slots.m_passes = (int *)__builtin_vec_new(sz);
+        memset(o->m_slots.m_passes, 0, sz);
         q = (int *)new Zero26[n];
         o->m_slots.m_14 = q;
         memset(q, 0, sz);
-        o->m_slots.m_00->m_0C = n;
-        o->m_slots.m_00->m_08 = o->m_slots.m_0C;
-        o->m_slots.m_00->m_04 = o->m_slots.m_08;
-        o->m_slots.m_18 = n;
+        o->m_slots.m_00->m_count = n;
+        o->m_slots.m_00->m_args = o->m_slots.m_args;
+        o->m_slots.m_00->m_modules = o->m_slots.m_modules;
+        o->m_slots.m_count = n;
         for (i = 0; i < n; i++) {
-            o->m_slots.m_04[i] = rest[i];
+            o->m_slots.m_kinds[i] = rest[i];
         }
     }
 }

@@ -49,7 +49,7 @@ struct CobjetMotoHumain : MotoBase {
     short m_frameMs;         // in ms
     short m_looseGroundTime; // ms on loose ground (m_offRoad & 2), 0-300: the grip's blend
     int m_speed;             // its speed
-    Vector3 m_velocity;      // (1/32 units; m_11C is it in units)
+    Vector3 m_velocity;      // (1/32 units; MotoBase::m_baseVelocity is it in units)
     Vector3 m_lastVelocity;  // m_velocity in the last step (m_accel from the change)
     int m_gearTopSpeed;      // the wheel speed at full revs in the gear, at most m_topSpeed
     short m_engineSpeed;     // the engine speed

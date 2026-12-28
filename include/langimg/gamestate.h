@@ -32,7 +32,7 @@ extern "C" {
 typedef struct Record {
     int m_value;
     char m_name[4];
-    short m_08; // the racer who made it (its index in the race); -1 after the race
+    short m_racer; // the racer who made it (its index in the race); -1 after the race
     short m_0A;
 } Record;
 
@@ -106,8 +106,8 @@ typedef struct GameSettings {
 // A seat of the race (8 bytes, chunk_29's Seat29)
 typedef struct Seat {
     u8 m_colour;
-    s8 m_01; // the bike
-    s8 m_02; // ranked by GameStateRank
+    s8 m_bike; // the bike
+    s8 m_rank; // ranked by GameStateRank
     u8 m_03;
     int m_kind; // 1 a player, 3 a computer's, 2 a ghost, 0 none
 } Seat;

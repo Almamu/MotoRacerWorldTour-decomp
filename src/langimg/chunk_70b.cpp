@@ -1466,12 +1466,12 @@ Record *RecordInit(Record *e) {
 void RecordClear(Record *e) {
     e->m_value = -1;
     e->m_0A = -1;
-    e->m_08 = -1;
+    e->m_racer = -1;
     e->m_name[0] = 0;
 }
 
 void RecordClearRacer(Record *e) {
-    e->m_08 = -1;
+    e->m_racer = -1;
 }
 
 RecordTable *RecordTableInit(RecordTable *g) {
@@ -1592,13 +1592,13 @@ int RecordTableInsert(RecordTable *g, u32 a, char *name, int d, int e) {
 
                     q->m_value = q[-1].m_value;
                     *(int *)q->m_name = *(int *)q[-1].m_name;
-                    q->m_08 = q[-1].m_08;
+                    q->m_racer = q[-1].m_racer;
                     q->m_0A = q[-1].m_0A;
                 }
             }
             g->m_best[i].m_0A = d;
             g->m_best[i].m_value = a;
-            g->m_best[i].m_08 = e;
+            g->m_best[i].m_racer = e;
             *(int *)g->m_best[i].m_name = *(int *)name;
         }
     }
@@ -1614,7 +1614,7 @@ int RecordTableSetOne(RecordTable *g, u32 a, char *name, int d, int e) {
     if (t == (u32)-1 || (a < t && g->m_lowFirst) || (t < a && !g->m_lowFirst)) {
         g->m_one.m_value = a;
         g->m_one.m_0A = d;
-        g->m_one.m_08 = e;
+        g->m_one.m_racer = e;
         *(int *)g->m_one.m_name = *(int *)name;
         r = 1;
     }

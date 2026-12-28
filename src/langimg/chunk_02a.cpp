@@ -648,8 +648,8 @@ static inline void CamPos02b(Vector3 *pos, CobjetModel *o) {
     Camera *c = gCamera;
     Vector3 v;
 
-    VecRotate(&c->m_20, (Vector3 *)o->m_matp->t, &v);
-    VecAdd(&v, (Vector3 *)c->m_20.t);
+    VecRotate(&c->m_inverse, (Vector3 *)o->m_matp->t, &v);
+    VecAdd(&v, (Vector3 *)c->m_inverse.t);
     VecAddToV(pos, &gCamera->m_pos, &v);
 }
 
@@ -684,7 +684,7 @@ int CobjetDrawTree(CobjetModel *o, MATRIX *parent, int hidden) {
             MATRIX *m = o->m_matp;
 
             mat = &((MATRIX *)&gCobjetMatrixStackSmall)[gCobjetMatrixDepth];
-            CompMatrixTo02b(&c->m_20, m, mat);
+            CompMatrixTo02b(&c->m_inverse, m, mat);
             {
                 Vector3 pos;
                 Vector3 *pp = &pos;

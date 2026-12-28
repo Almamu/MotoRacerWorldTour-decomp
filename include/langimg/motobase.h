@@ -23,15 +23,15 @@ struct MotoBase {
     u8 m_pad14[0x20];
     MATRIX *m_34; // its model's matrix (Cobjet's m_matp)
     u8 m_pad38[0xB];
-    s8 m_43; // its index in the race
+    s8 m_index; // its index in the race
     u8 m_44;
     u8 m_pad45[0xB];
     void *m_vtable;
-    RaceEntry *m_54; // its race entry
-    s8 m_58;         // the motor's kind
+    RaceEntry *m_entry; // its race entry
+    s8 m_motorKind;     // the motor's kind
     s8 m_59;
     u8 m_5A;
-    s8 m_5B; // landed (chunk_44)
+    s8 m_landed; // landed (chunk_44)
     u8 m_5C;
     u8 m_5D;
     u8 m_5E;
@@ -69,10 +69,10 @@ struct MotoBase {
     int m_10C; // a speed (the pad's vibration, chunk_44)
     int m_110;
     int m_114;
-    int m_topSpeed; // the top speed (the motor's, higher in a mode)
-    Vector3 m_11C;  // its velocity
+    int m_topSpeed;         // the top speed (the motor's, higher in a mode)
+    Vector3 m_baseVelocity; // its velocity
     int m_128;
-    s8 m_12C; // its gear, as the dashboard shows it (chunk_57)
+    s8 m_gearShown; // its gear, as the dashboard shows it (chunk_57)
     u8 m_12D;
     short m_12E;
     short m_revsShown; // the revs on the dashboard and the cockpit's needle (4.12), eased
@@ -91,7 +91,7 @@ struct MotoBase {
     u8 m_150;
     u8 m_pad151[0x3];
     int m_154;
-    s8 m_158; // on the ground (chunk_42)
+    s8 m_onGround; // on the ground (chunk_42)
     u8 m_159;
     short m_cockpitPitch; // the cockpit view's pitch, smoothed (cockpit.h's CockpitAngles)
     u32 m_15C;            // up to 16 (chunk_41's MotoBaseKeepGround)
@@ -104,7 +104,7 @@ struct MotoBase {
     int m_198;
     Vector3 m_19C;
     Vector3 m_1A8;
-    RacePos m_1B4;       // its place on the track
+    RacePos m_racePos;   // its place on the track
     CollPos *m_bodyColl; // where its body is on the collision surface (chunk_38)
     CollPos *m_224;
     CollPos *m_228;

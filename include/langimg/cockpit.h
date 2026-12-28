@@ -1,7 +1,7 @@
 #ifndef LANGIMG_COCKPIT_H
 #define LANGIMG_COCKPIT_H
 
-// chunk_17's cockpit view: a racer's first-person view (RaceEntry::m_31C, the
+// chunk_17's cockpit view: a racer's first-person view (RaceEntry::m_cockpit, the
 // level's root 10 in docs/formats/sdf.md). Its model is the bodywork, the
 // handlebar, the needles, the levers and the hands. Each frame the handlebar
 // turns with the steering and the needle with the revs, the speed is written in three digits, the

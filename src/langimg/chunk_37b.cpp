@@ -219,7 +219,7 @@ int Mr3RaceInit(CModuleMr3 *o) {
     int j, k;
     Race *r;
 
-    o->m_race->m_1E08 = 1;
+    o->m_race->m_kind = 1;
     o->m_498->m_idx = 0;
     if (o->m_race->m_00 & 0xA8) {
         o->m_498->m_idx = 7;
@@ -295,7 +295,7 @@ int Mr3RaceInit(CModuleMr3 *o) {
         k = 4;
         b = &r->m_entries[4];
         for (; k >= 0; k--, b--) {
-            b->m_44 = k;
+            b->m_playerIndex = k;
         }
     }
     return r0;
@@ -474,7 +474,7 @@ int Mr3SetupRace(CModuleMr3 *o, Cfg37 *c) {
         SkidMarksAlloc(gSkidMarks, (SkidNode *)o->m_47C, D_800C5F28->m_04 << 3);
     }
     if (o->m_race->m_00 & 0x54) {
-        ReplayInputAlloc(o->m_308, 0x3000, Width37(o), ((int *)o->m_B4)[1] << 1,
+        ReplayInputAlloc(o->m_replayInput, 0x3000, Width37(o), ((int *)o->m_B4)[1] << 1,
                          (int)((u8 *)o->m_47C + (D_800C5F28->m_04 << 3)), D_800C5F28->m_08 << 3);
     }
     SfxSetTwoPlayers((o->m_race->m_00 & 0xA8) != 0);
@@ -495,7 +495,7 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
     if (D_800D5F6C == 2) {
         if (o->m_2FC && RaceSettingsRestore((Cfg38 *)o->m_2FC) &&
             Mr3ReplayRestore(o, (Cfg38 *)o->m_2FC)) {
-            *(int *)o->m_308 = ((Cfg38 *)o->m_2FC)->m_F0;
+            *(int *)o->m_replayInput = ((Cfg38 *)o->m_2FC)->m_F0;
             o->m_304 = r;
         }
         c->m_04 = ((Cfg38 *)o->m_2FC)->m_E8;
@@ -508,7 +508,7 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
     D_800C4938 = o->m_74;
     gModels = o->m_78;
     D_800CBE90 = o->m_7C;
-    o->m_2F8 = 0;
+    o->m_startCount = 0;
     D_800CBE94 = o->m_80;
     func_80044D0C__ret(o, c);
     o->m_race->m_laps = c->m_08;
@@ -526,8 +526,9 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
             Vector3 v;
             int x, y, z;
 
-            o->m_444[k]->m_00 = *src;
-            o->m_444[k]->m_00.t[0] = o->m_444[k]->m_00.t[1] = o->m_444[k]->m_00.t[2] = 0;
+            o->m_444[k]->m_matrix = *src;
+            o->m_444[k]->m_matrix.t[0] = o->m_444[k]->m_matrix.t[1] = o->m_444[k]->m_matrix.t[2] =
+                0;
             x = src->t[0];
             y = src->t[1];
             z = src->t[2];
@@ -538,24 +539,24 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
         }
     }
     o->m_race->m_1E39 = 0;
-    o->m_race->m_1E3C = 0;
+    o->m_race->m_record = 0;
     run = o->m_race;
     if (!(run->m_00 & 0xA8)) {
         do {
             if (run->m_00 & 0x103) {
-                run->m_1E3C = (RecordTable *)&D_800D5E70; // gGameState.m_15D8
+                run->m_record = (RecordTable *)&D_800D5E70; // gGameState.m_15D8
             } else {
                 if (gGameMode == 4) {
-                    run->m_1E3C = (RecordTable *)((Rec38s *)&gGameRecords)[gGameTrack];
+                    run->m_record = (RecordTable *)((Rec38s *)&gGameRecords)[gGameTrack];
                 } else {
-                    run->m_1E3C = (RecordTable *)((Rec38s *)&D_800D53E0)[gGameTrack];
+                    run->m_record = (RecordTable *)((Rec38s *)&D_800D53E0)[gGameTrack];
                 }
                 o->m_race->m_1E39 = 2;
             }
             run = o->m_race;
         } while (0);
     }
-    if (!run->m_1E3C || D_800D5F6C) {
+    if (!run->m_record || D_800D5F6C) {
         run->m_1E39 = 0;
     }
     o->m_304 = 0;
@@ -566,7 +567,7 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
         ReplayPathClear((ReplayPath *)&gReplayPathRecordedSmall);
     }
     RaceSetupSeats(o->m_race, c);
-    if (!TrackHasGates(o->m_3EC)) {
+    if (!TrackHasGates(o->m_track)) {
         int k = 0;
         RaceEntry *b = o->m_race->m_entries;
 
@@ -630,11 +631,11 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
             }
         }
     }
-    if (run->m_1F58) {
+    if (run->m_ghostBike) {
         RaceEntry *b = Bike38At(run, run->m_1E24[0]);
 
-        ((CobjetMotoHumain *)run->m_1F58)->m_54 = b;
-        Mr3SetupBike(o, (CobjetMotoHumain *)o->m_race->m_1F58, 2, b->m_08);
+        ((CobjetMotoHumain *)run->m_ghostBike)->m_entry = b;
+        Mr3SetupBike(o, (CobjetMotoHumain *)o->m_race->m_ghostBike, 2, b->m_08);
         run = o->m_race;
     }
     {
@@ -656,11 +657,11 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
             }
         }
     }
-    if (o->m_race->m_1F58) {
-        MotoAiSetup((MotoAi *)o->m_race->m_1F58, o,
-                    (RaceEntry *)((CobjetMotoHumain *)o->m_race->m_1F58)->m_54, 0);
+    if (o->m_race->m_ghostBike) {
+        MotoAiSetup((MotoAi *)o->m_race->m_ghostBike, o,
+                    (RaceEntry *)((CobjetMotoHumain *)o->m_race->m_ghostBike)->m_entry, 0);
     }
-    TrackGroupAi(o->m_3EC, o);
+    TrackGroupAi(o->m_track, o);
     o->m_344 = CobjetListFreeSlot((CobjetList *)o->m_74);
     {
         RaceEntry *b = o->m_race->m_entries;
@@ -672,9 +673,9 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
             }
         }
     }
-    if (o->m_race->m_1F58) {
+    if (o->m_race->m_ghostBike) {
         do {
-            CobjetListSet((CobjetList *)o->m_74, o->m_344, (Cobjet *)o->m_race->m_1F58);
+            CobjetListSet((CobjetList *)o->m_74, o->m_344, (Cobjet *)o->m_race->m_ghostBike);
             o->m_344 = CobjetListFreeSlot((CobjetList *)o->m_74);
         } while (0);
     }
@@ -688,8 +689,8 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
             }
         }
     }
-    if (o->m_race->m_1F58) {
-        Mr3SetObjectLods(o, (Cobjet *)o->m_race->m_1F58);
+    if (o->m_race->m_ghostBike) {
+        Mr3SetObjectLods(o, (Cobjet *)o->m_race->m_ghostBike);
     }
     {
         int i = 0;
@@ -707,7 +708,7 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
 
         for (; i < 5; i++, b++) {
             if ((b->m_flags & 0x7E) == 0x42) {
-                b->m_28 = (BikeControls *)((u8 *)o->m_2F0 + n * 0x330);
+                b->m_controls = (BikeControls *)((u8 *)o->m_2F0 + n * 0x330);
                 n++;
             }
         }
@@ -739,8 +740,8 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
         }
     }
     Mr3CountEntries(o);
-    if (o->m_484) {
-        TrackMapInit(o->m_484, 20, 150);
+    if (o->m_map) {
+        TrackMapInit(o->m_map, 20, 150);
     }
     gRace = 0;
     ((void (*)(CModuleMr3 *))RaceApplyOptions)(o);

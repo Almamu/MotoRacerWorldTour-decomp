@@ -165,9 +165,9 @@ Seat *SeatInit(Seat *p) {
 }
 
 void SeatClear(Seat *p) {
-    p->m_01 = 0;
+    p->m_bike = 0;
     p->m_kind = 0;
-    p->m_02 = 0;
+    p->m_rank = 0;
 }
 
 /* The sound's settings applied: a mode, then six volumes in percent. */
@@ -508,7 +508,7 @@ void GameStateRank(GameState *c) {
 
     GameStateClearRanks(c);
     for (i = 4; i >= 0; i--) {
-        if (c->m_seats[i].m_02) {
+        if (c->m_seats[i].m_rank) {
             c->m_ranks[n++] = i | (c->m_points[i] << 8);
         }
     }

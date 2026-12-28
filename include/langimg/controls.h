@@ -21,35 +21,35 @@ struct CModuleMr3;
 
 // A key of the ring (12 bytes)
 struct ControlsKey {
-    int m_key;     // its bit (the pad's: 0x10 up, 0x20 right, 0x40 down, 0x80 left...)
-    int m_pressed; // when it was pressed (gTimerFrames)
-    int m_08;      // when it was let go, -1 while held
+    int m_key;         // its bit (the pad's: 0x10 up, 0x20 right, 0x40 down, 0x80 left...)
+    int m_pressed;     // when it was pressed (gTimerFrames)
+    int m_releaseTime; // when it was let go, -1 while held
 };
 
 // A button sequence being entered: how far, and when its last key came (16 bytes)
 struct ControlsCombo {
-    int m_00; // keys entered so far
-    int m_04; // when the last was taken, -1 when none
-    int m_08; // the last key's press
-    int m_0C; // and its release
+    int m_entered;     // keys entered so far
+    int m_lastTime;    // when the last was taken, -1 when none
+    int m_lastPress;   // the last key's press
+    int m_lastRelease; // and its release
 };
 
 struct BikeControls {
-    u16 m_00; // the buttons held: 1 throttle, 2 brake, 4/8 steer, 0x10/0x20 gear up/down,
-              // 0x80 boost, 0x100/0x200 up/down (bike.h's MotoState)
-    u16 m_02; // the same set by the axes
-    s8 m_04;  // the steering, -0x7F to 0x7F
-    s8 m_05;  // the throttle (-0x7F) or the brakes (0x7F)
+    u16 m_held;     // the buttons held: 1 throttle, 2 brake, 4/8 steer, 0x10/0x20 gear up/down,
+                    // 0x80 boost, 0x100/0x200 up/down (bike.h's MotoState)
+    u16 m_axisHeld; // the same set by the axes
+    s8 m_steer;     // the steering, -0x7F to 0x7F
+    s8 m_throttle;  // the throttle (-0x7F) or the brakes (0x7F)
     u8 m_06;
-    s8 m_07;                // up (-0x7F) or down (0x7F): the pitch
-    s8 m_08;                // the steering is the axis' (PadSteerAxis), not the buttons'
-    s8 m_09;                // the throttle is the axis'
-    s8 m_0A;                // the pitch is the axis'
-    s8 m_0B;                // the steering is the buttons'
-    s8 m_0C;                // the rear view held
-    s8 m_0D;                // the sequence finished this frame, -1 when none
-    s8 m_0E;                // the horn held (a finished sequence counts when it's let go)
-    s8 m_0F;                // the last frame's m_0E
+    s8 m_pitch;             // up (-0x7F) or down (0x7F): the pitch
+    s8 m_steerAxis;         // the steering is the axis' (PadSteerAxis), not the buttons'
+    s8 m_throttleAxis;      // the throttle is the axis'
+    s8 m_pitchAxis;         // the pitch is the axis'
+    s8 m_steerButtons;      // the steering is the buttons'
+    s8 m_rearView;          // the rear view held
+    s8 m_seqDone;           // the sequence finished this frame, -1 when none
+    s8 m_horn;              // the horn held (a finished sequence counts when it's let go)
+    s8 m_lastHorn;          // the last frame's m_0E
     ControlsKey m_keys[32]; // a ring
     int m_newest;           // its newest
     int m_count;            // how many

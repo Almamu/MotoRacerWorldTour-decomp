@@ -35,11 +35,11 @@ struct CameraLens {
 // the view's height and distance): what the race's players' cameras (CModuleMr3's m_43C, chunk_30)
 // follow their bike by
 struct Camera {
-    MATRIX m_00;   // its matrix
-    MATRIX m_20;   // its inverse
-    MATRIX m_40;   // the view (the one in use)
-    MATRIX m_view; // 0x60: the view with the position as translation
-    MATRIX m_80;   // the inverse, scaled the other way
+    MATRIX m_matrix;  // its matrix
+    MATRIX m_inverse; // its inverse
+    MATRIX m_viewRot; // the view (the one in use)
+    MATRIX m_view;    // 0x60: the view with the position as translation
+    MATRIX m_80;      // the inverse, scaled the other way
     MATRIX m_A0;
     MATRIX m_C0;
     Vector3 m_lastPos; // 0xE0: its position last frame
@@ -59,7 +59,7 @@ struct Camera {
     int m_swingState; // 0x15C: how m_swing eases (chunk_30's Mr3CameraFollow; 6 once the race is won)
     Ease m_swing;     // 0x160
     int m_17C, m_180, m_184;
-    int m_188; // how fast it follows
+    int m_followRate; // how fast it follows
     int m_18C;
     int m_height; // 0x190: the view's height
 };

@@ -1024,7 +1024,7 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
     GTE_CTC2(0, 27);
     GTE_CTC2(0, 28);
     if (!m) {
-        m = &gCamera->m_40;
+        m = &gCamera->m_viewRot;
     }
     GTE_SET_LIGHT_M(m);
     GTE_CTC2(m->t[0], 13);
@@ -1731,7 +1731,7 @@ void AnimDrawKind1(Anim *a, MATRIX *m) {
     GTE_CTC2(0, 27);
     GTE_CTC2(0, 28);
     if (!m) {
-        m = &gCamera->m_40;
+        m = &gCamera->m_viewRot;
     }
     GTE_SET_LIGHT_M(m);
     GTE_CTC2(m->t[0], 13);
@@ -2115,7 +2115,7 @@ void AnimDrawKind1Lit(Anim *a, MATRIX *m0) {
         // A workaround (group D47): the camera read into a pseudo pinned to the original's $v0
         // (with m pinned, GCC loads it into $s4 itself)
         register Camera *cam asm("$2") = gCamera;
-        m = &cam->m_40;
+        m = &cam->m_viewRot;
     }
     GTE_SET_LIGHT_M(m);
     GTE_CTC2(m->t[0], 13);

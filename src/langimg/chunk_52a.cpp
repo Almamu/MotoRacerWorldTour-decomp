@@ -207,7 +207,7 @@ void ModelDrawSprite(int *model, MATRIX *m) {
     n.vx = d.vx;
     n.vy = d.vy;
     n.vz = d.vz;
-    ci = (MATRIX *)&c->m_20;
+    ci = (MATRIX *)&c->m_inverse;
     VecNormalize(&n);
     {
         int x = m->m[0][2];
@@ -247,7 +247,7 @@ void ModelDrawSprite(int *model, MATRIX *m) {
 
         GTE_CTC2(z3, 29);
         GTE_CTC2(z4, 30);
-        GTE_SET_ROT_V(&gCamera->m_40);
+        GTE_SET_ROT_V(&gCamera->m_viewRot);
         GTE_CTC2(0, 5);
         GTE_CTC2(0, 6);
         GTE_CTC2(0, 7);

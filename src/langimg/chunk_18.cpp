@@ -1893,7 +1893,7 @@ void SceneDraw(Scene *s, int state) {
             if (p->m_matp) {
                 Vector3 t;
 
-                v->m_00 = *p->m_matp;
+                v->m_matrix = *p->m_matp;
                 {
                     MATRIX *mp = p->m_matp;
                     int x = mp->t[0];
@@ -1911,7 +1911,7 @@ void SceneDraw(Scene *s, int state) {
                 Vector3 t;
 
                 CobjetGetAngles(q, &r);
-                MatRotationV(&v->m_00, &r);
+                MatRotationV(&v->m_matrix, &r);
                 t = (q)->m_pos;
                 fp = &v->m_pos;
                 VecCopyL21(fp, &t);
@@ -1919,7 +1919,7 @@ void SceneDraw(Scene *s, int state) {
             CameraSetView(v);
             CameraSetLook(v);
             {
-                MATRIX m = v->m_20;
+                MATRIX m = v->m_inverse;
 
                 VecCopyL21((Vector3 *)m.t, &v->m_pos);
                 FrustumTransform(s->m_frustum, &m);
@@ -2250,7 +2250,7 @@ void SceneFrame(Scene *s) {
             PageEvent *el;
             SceneHook *h;
 
-            if (s->m_prev && NEXT21(s)->m_seqs.m_08) {
+            if (s->m_prev && NEXT21(s)->m_seqs.m_results) {
                 break;
             }
             opened = 0;
@@ -2344,7 +2344,7 @@ void SceneFrame(Scene *s) {
             }
         }
         case 2:
-            if (!CUR21(s)->m_seqs.m_08) {
+            if (!CUR21(s)->m_seqs.m_results) {
                 s->m_state = 4;
             }
             break;

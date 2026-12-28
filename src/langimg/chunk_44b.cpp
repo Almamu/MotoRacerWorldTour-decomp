@@ -100,7 +100,7 @@ void RumbleUpdate(Rumble *st, int i, RaceEntry *e) {
             any = 0;
         }
     }
-    if (b->m_5B && st->m_since[i] == 75) {
+    if (b->m_landed && st->m_since[i] == 75) {
         gRumblePattern[i] = 3;
         any = 1;
         st->m_fade[i] = 2;

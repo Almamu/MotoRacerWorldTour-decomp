@@ -624,7 +624,7 @@ void ShadowUpdate(Shadow *c, MATRIX *m, Vector3 *lo, Vector3 *hi) {
             int *pd = &depth;
 
             c->m_visible[i] =
-                FrustumContains(&gRace->m_49C[i], &pos, 0x3000, gRace->m_world->m_38, pd);
+                FrustumContains(&gRace->m_49C[i], &pos, 0x3000, gRace->m_world->m_viewDistance, pd);
         }
         if (c->m_visible[i]) {
             hit = 1;
@@ -925,7 +925,7 @@ void RacePanelSetup(RacePanel *g, CModuleMr3 *r) {
         memcpy((char *)g + 0xEA, " Lap", 5);
     }
     RacePanelSetRacers(g, r);
-    if (r->m_race->m_1E3C) {
+    if (r->m_race->m_record) {
         RacePanelSetBest(g, r);
     }
     RacePanelSetUnits(gSpeedUnits);
@@ -956,7 +956,7 @@ void RacePanelSetRacers(RacePanel *g, CModuleMr3 *r) {
 }
 
 void RacePanelSetBest(RacePanel *p, CModuleMr3 *r) {
-    int t = ((Lap56 *)r->m_race->m_1E3C)->m_40;
+    int t = ((Lap56 *)r->m_race->m_record)->m_40;
 
     if (t != -1) {
         TimeToStr(p->m_best, t, 0);
@@ -978,7 +978,7 @@ extern int D_800C8AC4_la __asm__("D_800C8AC4");
 int RacePanelSetTopSpeed(RacePanel *g, RaceEntry *w) {
     int r = 0;
     int sp = w->m_34;
-    int k = w->m_43;
+    int k = w->m_index;
 
     if (*(int *)((u8 *)&D_800C8AC4_la + (gGameTrack << 2)) < sp) {
         r = 1;
@@ -1094,7 +1094,7 @@ void RacePanelSetIcon(RacePanel *g, int k, RaceEntry *it, CModuleMr3 *r, int f) 
             v = "NOT STARTED";
             break;
         case 3:
-            if (run->m_1E08 == 3) {
+            if (run->m_kind == 3) {
                 v = "FINISHED";
             }
             break;
@@ -1135,7 +1135,7 @@ void RacePanelSetLap(RacePanel *g, int row, int v, int max) {
 /* The lap's time, coloured by how fast; dashes past 9999998. */
 void RacePanelSetLapTime(RacePanel *g, Race *run) {
     char *b = (char *)g;
-    int t = run->m_1DF0;
+    int t = run->m_timeLimit;
     char *q = b + 0xBB;
     int c;
 
@@ -1198,7 +1198,7 @@ void RacePanelUpdateRow(RacePanel *g, int row, CModuleMr3 *r) {
     if (k >= n) {
         k = max;
     }
-    col = w->m_10;
+    col = w->m_lapProgress;
     if (gGameMode != 2) {
         RacePanelSetLap(g, row, k, max);
     }

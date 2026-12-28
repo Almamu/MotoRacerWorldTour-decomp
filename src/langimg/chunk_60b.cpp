@@ -199,7 +199,7 @@ void NodePoolDelete(NodePool *p, int flags) {
 }
 
 void NodePoolAlloc(NodePool *p, int n) {
-    p->m_0E = n;
+    p->m_count = n;
     p->m_items = (u8 *)calloc(n, 0x68);
     p->m_free = (u8 **)calloc(n, 4);
     NodePoolReset(p);
@@ -224,9 +224,9 @@ void NodePoolReset(NodePool *p) {
     u8 *e = p->m_items;
     int i;
 
-    p->m_00 = 0;
-    p->m_0C = p->m_0E;
-    for (i = 0; i < p->m_0E; i++) {
+    p->m_used = 0;
+    p->m_freeCount = p->m_count;
+    for (i = 0; i < p->m_count; i++) {
         p->m_free[i] = e;
         e += 0x68;
     }
@@ -315,8 +315,8 @@ void WorldViewDraw(WorldView *o) {
     if (o->m_shadedMost < d) {
         o->m_shadedMost = d;
     }
-    d = o->m_sectors.m_0E - o->m_sectors.m_0C;
-    w = o->m_sectors.m_0E;
+    d = o->m_sectors.m_count - o->m_sectors.m_freeCount;
+    w = o->m_sectors.m_count;
     if (o->m_sectorsMost < d) {
         o->m_sectorsMost = d;
     }
@@ -375,7 +375,7 @@ void NodeListAddChain(PiecePool *l, WorldPiece *n) {
  * parity, and those two frames old freed. */
 void WorldViewReleaseOld(WorldView *o) {
     int frame = o->m_frame;
-    WorldViewSector *e = (WorldViewSector *)o->m_sectors.m_00;
+    WorldViewSector *e = (WorldViewSector *)o->m_sectors.m_used;
     int par = frame & 1;
 
     if (e) {
@@ -426,9 +426,9 @@ void WorldViewReleaseOld(WorldView *o) {
                 if (e->m_prev) {
                     e->m_prev->m_next = e->m_next;
                 } else {
-                    o->m_sectors.m_00 = (int)e->m_next;
+                    o->m_sectors.m_used = (int)e->m_next;
                 }
-                p->m_free[p->m_0C++] = (u8 *)e;
+                p->m_free[p->m_freeCount++] = (u8 *)e;
             }
             e = next;
         } while (e);
@@ -441,16 +441,16 @@ void WorldViewReleaseOld(WorldView *o) {
 static inline WorldViewSector *Take60(NodePool *p) {
     WorldViewSector *n;
 
-    if (!p->m_0C) {
+    if (!p->m_freeCount) {
         return 0;
     }
-    n = (WorldViewSector *)p->m_free[--p->m_0C];
+    n = (WorldViewSector *)p->m_free[--p->m_freeCount];
     n->m_prev = 0;
-    n->m_next = (WorldViewSector *)p->m_00;
-    if (p->m_00) {
-        ((WorldViewSector *)p->m_00)->m_prev = n;
+    n->m_next = (WorldViewSector *)p->m_used;
+    if (p->m_used) {
+        ((WorldViewSector *)p->m_used)->m_prev = n;
     }
-    p->m_00 = (int)n;
+    p->m_used = (int)n;
     return n;
 }
 
@@ -484,7 +484,7 @@ void WorldViewAddSector(WorldView *h, WorldCell *w, int f) {
             n->m_done[0] = 0;
             n->m_done[1] = 0;
             n->m_frame = t - 2;
-            n->m_pointCount = e->m_05;
+            n->m_pointCount = e->m_pointCount;
             n->m_faceCount = e->m_faceCount;
             n->m_ft3[0] = 0;
             n->m_ft4[0] = 0;
@@ -805,7 +805,7 @@ done:
 /* The entries of this frame not done yet for its parity, done. */
 void WorldViewBuildPending(WorldView *o) {
     int par = o->m_frame & 1;
-    WorldViewSector *p = (WorldViewSector *)o->m_sectors.m_00;
+    WorldViewSector *p = (WorldViewSector *)o->m_sectors.m_used;
 
     while (p) {
         if (p->m_frame == o->m_frame && !p->m_done[par]) {

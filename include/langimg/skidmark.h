@@ -45,7 +45,7 @@ struct SkidAngles {
 // A mark (0x18 bytes): its position, its size and its newest node
 struct SkidMark {
     Vector3 m_pos;
-    int m_0C; // its size
+    int m_size; // its size
     SkidAngles m_10;
     short m_first;
 };

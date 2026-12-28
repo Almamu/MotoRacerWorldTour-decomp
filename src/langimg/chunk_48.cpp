@@ -88,7 +88,7 @@ int TrackWalkTo(TrackSections *l, short *sec, short *pt, Vector3 *pos, int *dist
                         *pt = 0;
                         r = 1;
                     }
-                } else if (k == e->m_08 - 1 && step >= 0) {
+                } else if (k == e->m_pointCount - 1 && step >= 0) {
                     *pt = k;
                     if (TrackWalkToNext(l, sec, pt, pos, dist, 1, x)) {
                         r = 1;
@@ -173,7 +173,7 @@ int TrackWalkToNext(TrackSections *l, short *sec, short *pt, Vector3 *pos, int *
         break;
     }
     w = 0;
-    for (; k; k = k->m_00) {
+    for (; k; k = k->m_next) {
         if (k->m_section) {
             TrackSection *n;
 
@@ -183,7 +183,7 @@ int TrackWalkToNext(TrackSections *l, short *sec, short *pt, Vector3 *pos, int *
             case 0:
                 end = TrackSectionFirst(e);
                 step = -1;
-                cp = n->m_08 - 1;
+                cp = n->m_pointCount - 1;
                 break;
             case 1:
                 end = TrackSectionLast(e);
@@ -236,7 +236,7 @@ int TrackFindPointBehind(void *o, int deep, TrackSection **pe, int *pi, Vector3 
         (*pi)++;
         last = r;
         t = *pr;
-    } while (t >= 0 && *pi < e->m_08);
+    } while (t >= 0 && *pi < e->m_pointCount);
     if (t < 0) {
     back:
         if (--(*pi) < 0) {
@@ -245,8 +245,8 @@ int TrackFindPointBehind(void *o, int deep, TrackSection **pe, int *pi, Vector3 
                 *pi = 0;
                 *pr = 0;
             } else if (deep) {
-                TrackSection *p = e->m_54;
-                int n = p->m_08 - 1;
+                TrackSection *p = e->m_prev;
+                int n = p->m_pointCount - 1;
 
                 if (TrackFindPointBehind(o, 0, &p, &n, x, pr, pflag)) {
                     e = p;
@@ -263,12 +263,12 @@ int TrackFindPointBehind(void *o, int deep, TrackSection **pe, int *pi, Vector3 
         found = 1;
         if (e->m_02 == -1) {
             *pflag = 1;
-            e = e->m_50;
-            e = e->m_54;
-            *pi = e->m_08 - 1;
+            e = e->m_next;
+            e = e->m_prev;
+            *pi = e->m_pointCount - 1;
             *pr = TrackPointAhead(TrackSectionPoint(e, *pi), x);
         } else if (deep) {
-            TrackSection *p = e->m_50;
+            TrackSection *p = e->m_next;
             int n = 0;
             int save = *pr;
 
@@ -529,7 +529,7 @@ void TrafficCarUpdate(TrafficCar *o, Traffic *g, Track *tr) {
         o->m_body->m_flags |= 2;
         for (i = 0; i < g->m_racerCount; i++) {
             int half = tr->m_lapLength >> 1;
-            int dd = o->m_dist - g->m_racers[i]->m_bike->m_1B4.m_dist;
+            int dd = o->m_dist - g->m_racers[i]->m_bike->m_racePos.m_dist;
 
             while (half < dd) {
                 dd -= tr->m_lapLength;
@@ -750,7 +750,7 @@ void TrafficCarSpawn(TrafficCar *o, Traffic *q, int unused, int k, MotoBase *t, 
 
     o->m_flags &= ~4;
     o->m_wave = b;
-    base = t->m_1B4.m_pt1;
+    base = t->m_racePos.m_pt1;
     o->m_lane = id;
     o->m_shift = 0;
     o->m_point = base;
@@ -761,8 +761,8 @@ void TrafficCarSpawn(TrafficCar *o, Traffic *q, int unused, int k, MotoBase *t, 
     }
     tab = *(int *)((u8 *)&gTrafficScriptFirst + (k << 2));
     if (!n) {
-        o->m_dist = t->m_1B4.m_dist + *(int *)((u8 *)&gTrafficScriptDist + ((k * 11 + tab) << 2)) +
-                    q->m_spawnAt;
+        o->m_dist = t->m_racePos.m_dist +
+                    *(int *)((u8 *)&gTrafficScriptDist + ((k * 11 + tab) << 2)) + q->m_spawnAt;
     } else {
         o->m_dist =
             prev[n - 1]->m_dist + *(int *)((u8 *)&gTrafficScriptDist + ((k * 11 + tab) << 2));
@@ -915,7 +915,7 @@ void TrafficReset(Traffic *g, Race *r) {
  * near it (behind it unless it's fast, or cars behind it are braking), the cars moved, those out
  * of every racer's reach freed. */
 void TrafficUpdate(Traffic *g, Track *c) {
-    if (g->m_enabled && gRace->m_race->m_1E08 != 2) {
+    if (g->m_enabled && gRace->m_race->m_kind != 2) {
         int i, k, keep;
         MotoBase *d;
 
@@ -935,7 +935,7 @@ void TrafficUpdate(Traffic *g, Track *c) {
                 keep = 0;
             }
         }
-        if (!d->m_1B4.m_sec1) {
+        if (!d->m_racePos.m_sec1) {
             if (g->m_pattern == 6) {
                 g->m_seed = g->m_seed * 214013 + 2531011;
                 g->m_pattern = ((g->m_seed >> 16) & 0x7FFF) % 5;
@@ -976,7 +976,7 @@ int TrafficSpawn(Traffic *g, int k, MotoBase *t, Track *c, int side) {
                 g->m_spawnAt = g->m_reachAhead - 0x3C000;
             }
             TrafficPatternSpan(g, k, &x, &y);
-            base = t->m_1B4.m_dist + g->m_spawnAt;
+            base = t->m_racePos.m_dist + g->m_spawnAt;
             y += base;
             x += base;
             if (TrafficIsClear(g, x, y, c, g->m_gap, 1, 0, -1, -1)) {
@@ -1071,7 +1071,7 @@ void TrafficAvoid(Traffic *p, MotoBase *w, Track *t) {
         TrafficCar *e = &p->m_cars[i];
 
         if (e->m_flags & 1) {
-            int d = e->m_dist + e->m_maxZ * 2 - w->m_1B4.m_dist;
+            int d = e->m_dist + e->m_maxZ * 2 - w->m_racePos.m_dist;
 
             if (d < 0) {
                 d += t->m_lapLength;
@@ -1269,7 +1269,7 @@ int TrafficIsClear(Traffic *p, int lo, int hi, Track *t, int m, int racers, Traf
     }
     if (racers) {
         for (i = 0; i < p->m_racerCount; i++) {
-            int pos = p->m_racers[i]->m_bike->m_1B4.m_dist;
+            int pos = p->m_racers[i]->m_bike->m_racePos.m_dist;
             int a = lo - pos - 0x32000;
             int b;
 
@@ -1328,7 +1328,7 @@ void TrafficMakeWay(Traffic *p, RaceEntry *w, Track *t) {
     if (p->m_enabled && (e = TrafficNearestAhead(p, &best, w, t)) && !e->m_step &&
         !(e->m_flags & 4) && TrafficIsClear(p, e->m_dist, e->m_dist, t, 0x1E000, 0, e, -1, -1)) {
         MotoBase *m = w->m_bike;
-        RacePos *l = &m->m_1B4;
+        RacePos *l = &m->m_racePos;
         Vector3 *pos = &m->m_pos;
         Vector3 v, d;
         Vector3 *pd;
@@ -1375,7 +1375,7 @@ TrafficCar *TrafficNearestAhead(Traffic *p, int *best, RaceEntry *w, Track *t) {
         if (e->m_flags & 1) {
             int d = e->m_dist;
 
-            d -= w->m_bike->m_1B4.m_dist;
+            d -= w->m_bike->m_racePos.m_dist;
 
             if (d < 0) {
                 d += len;
@@ -1404,7 +1404,7 @@ int TrafficBrakeBehind(Traffic *g, RaceEntry *b, Track *c) {
         return 0;
     }
     len = c->m_lapLength;
-    pos = m->m_1B4.m_dist;
+    pos = m->m_racePos.m_dist;
     n = 0;
     {
         TrafficCar *e = g->m_cars;

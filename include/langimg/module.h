@@ -103,10 +103,10 @@ struct GameMenuKeyBits {
 
 // What a key starts (GameMenuKeys' m_keys, by m_found)
 struct GameMenuKey {
-    int m_00; // the page it opens (a ScenePage *), or 0
+    int m_page; // the page it opens (a ScenePage *), or 0
     int m_04;
-    int m_08; // the time left
-    int m_0C; // a sound, or -1
+    int m_timeLeft; // the time left
+    int m_sound;    // a sound, or -1
     union {
         int m_10; // flags
         GameMenuKeyBits m_bits;
@@ -138,7 +138,7 @@ struct CModuleGameMenu : CModuleKeep {
     Scene *m_A0;
     int m_A4;
     GameMenuKeys m_keys; // 0xA8
-    CModuleMr3 *m_138;   // the race's module
+    CModuleMr3 *m_mr3;   // the race's module
     int m_13C;
     s8 m_140;
     s8 m_141;
@@ -163,7 +163,7 @@ struct CModuleMenu : CModuleKeep {
     u8 m_9C[4]; // a word its script sets
     void *m_A0; // CameraInit's (0x194 bytes): the screen's camera
     Scene *m_A4;
-    void *m_A8; // its script's data (func_800A5530's)
+    void *m_A8; // its script's data (SdfLoad's)
     int m_AC;
     int m_B0;
     int m_B4;
@@ -373,19 +373,19 @@ void FrameEndHook(int a);
 // A message (0x50 bytes; ModuleRunnerPost): free (m_00 1), or run in pass
 // m_10 once its delay has passed
 struct ModuleMsg {
-    int m_00;      // 1: free
-    int m_04;      // its delay, or -1
-    int m_08;      // when it was posted
-    int m_0C;      // what: 1 a module stopped and deleted, 2 one made, 8 the slots set
-    int m_10;      // the pass it runs in
-    CModule *m_14; // the module
-    int m_18;      // the kind to make
-    int m_1C;      // its sub-kind
-    int *m_20;     // its setup's argument
+    int m_free;        // 1: free
+    int m_delay;       // its delay, or -1
+    int m_postTime;    // when it was posted
+    int m_what;        // what: 1 a module stopped and deleted, 2 one made, 8 the slots set
+    int m_pass;        // the pass it runs in
+    CModule *m_module; // the module
+    int m_kind;        // the kind to make
+    int m_subKind;     // its sub-kind
+    int *m_arg;        // its setup's argument
     int m_24;
-    struct ModuleSlotsOwner *m_28; // the slots' owner (8)
-    int m_2C;                      // how many of m_30
-    int m_30[8];                   // the slots' kinds
+    struct ModuleSlotsOwner *m_slotsOwner; // the slots' owner (8)
+    int m_2C;                              // how many of m_30
+    int m_30[8];                           // the slots' kinds
 };
 
 // A node of the modules' list
@@ -398,21 +398,21 @@ struct ModuleNode {
 // What the slots tell: the modules made for them, and their arguments
 struct ModuleSlotsOwner {
     int m_00;
-    int *m_04;         // the modules made, by slot
-    int *m_08;         // their arguments
-    int m_0C;          // how many
+    int *m_modules;    // the modules made, by slot
+    int *m_args;       // their arguments
+    int m_count;       // how many
     VtEntry *m_vtable; // 0x10
 };
 
 // The slots: a kind each, and the module made for it
 struct ModuleSlots {
     ModuleSlotsOwner *m_00;
-    int *m_04; // the kinds
-    int *m_08; // the modules made
-    int *m_0C; // their arguments
-    int *m_10; // their passes
+    int *m_kinds;   // the kinds
+    int *m_modules; // the modules made
+    int *m_args;    // their arguments
+    int *m_passes;  // their passes
     int *m_14;
-    int m_18; // how many
+    int m_count; // how many
 };
 
 struct ModuleRunner {

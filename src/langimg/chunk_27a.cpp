@@ -58,7 +58,7 @@ CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) {
         int n = 1;
 
         do {
-            p->m_00 = p->m_01 = -1;
+            p->m_behind = p->m_ahead = -1;
             p++;
         } while (--n != -1);
     }
@@ -91,7 +91,7 @@ CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) {
         } while (--i != -1);
     }
     o->m_kind = 0x10;
-    o->m_B8 = 0;
+    o->m_gameMenu = 0;
     o->m_35C = 0;
     for (k = 0; k < 2; k++) {
         o->m_400[k] = 0;
@@ -120,13 +120,13 @@ CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) {
     o->m_464 = 0;
     CModuleSetName(o, gCModuleMr3Name);
     o->m_358 = 0;
-    o->m_308 = 0;
-    o->m_308 = ReplayInputInit((ReplayInput *)__builtin_new(0x458));
+    o->m_replayInput = 0;
+    o->m_replayInput = ReplayInputInit((ReplayInput *)__builtin_new(0x458));
     o->m_3E4 = 0;
     o->m_3E0 = 0;
     o->m_cockpit = 0;
     o->m_3F4 = 0;
-    o->m_3EC = 0;
+    o->m_track = 0;
     o->m_37C = 0;
     o->m_AC = 0;
     o->m_394 = 0;
@@ -137,7 +137,7 @@ CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) {
     o->m_454 = 0x1000;
     o->m_390 = 0;
     o->m_384 = 0;
-    o->m_388 = 0;
+    o->m_motors = 0;
     o->m_38C = 0;
     o->m_398 = 0;
     o->m_3F0 = 0;
@@ -155,7 +155,7 @@ CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) {
         o->m_2F0 = v;
     }
     o->m_script = 0;
-    o->m_484 = 0;
+    o->m_map = 0;
     o->m_B0 = 0;
     o->m_B4 = 0;
     o->m_2FC = 0;
@@ -172,20 +172,20 @@ static inline int func_80048CFC_is8(void) {
 
 void Mr3EndRace(CModuleMr3 *o) {
     if (D_800D5F6C == 0) {
-        if (o->m_race->m_1E3C) {
-            RecordTableClearRacers((RecordTable *)o->m_race->m_1E3C);
+        if (o->m_race->m_record) {
+            RecordTableClearRacers((RecordTable *)o->m_race->m_record);
         }
         if (func_80048CFC_is8() && D_800D5FC8 == -1) {
             RaceKeepPoints(o->m_race, 0);
             GameStateRank((GameState *)&gGameStateSmall);
         }
         if (GameStateRaceDone((GameState *)&gGameStateSmall)) {
-            RaceNext(o, o->m_B8);
+            RaceNext(o, o->m_gameMenu);
         } else {
-            RaceQuitToMenu(o, o->m_B8);
+            RaceQuitToMenu(o, o->m_gameMenu);
         }
     } else {
-        RaceQuitToMenu(o, o->m_B8);
+        RaceQuitToMenu(o, o->m_gameMenu);
     }
     o->m_348 = 1;
 }
@@ -200,9 +200,9 @@ void CModuleMr3Delete(CModuleMr3 *o, int f) {
         __builtin_vec_delete(o->m_2F0);
         o->m_2F0 = 0;
     }
-    if (o->m_308) {
-        ReplayInputDelete(o->m_308, 3);
-        o->m_308 = 0;
+    if (o->m_replayInput) {
+        ReplayInputDelete(o->m_replayInput, 3);
+        o->m_replayInput = 0;
     }
     ModelMeshDelete(&o->m_C30, 2);
     if (o->m_7A4) {
@@ -351,10 +351,10 @@ int CModuleMr3Attach(CModuleMr3 *o, int f) {
             Race *run = o->m_race;
             World *c = o->m_world;
 
-            FrustumSetup((Frustum *)&gFrustumSmall, c->m_mesh->m_04, c->m_width * c->m_height,
-                         run->m_10->m_4EC[s], run->m_10->m_4FC[s], run->m_10->m_50C[s],
-                         run->m_10->m_51C[s], run->m_10->m_530, (int)c->m_rows, c->m_width,
-                         c->m_height);
+            FrustumSetup((Frustum *)&gFrustumSmall, c->m_mesh->m_pointCount,
+                         c->m_width * c->m_height, run->m_10->m_4EC[s], run->m_10->m_4FC[s],
+                         run->m_10->m_50C[s], run->m_10->m_51C[s], run->m_10->m_530, (int)c->m_rows,
+                         c->m_width, c->m_height);
         }
         for (i = 1; i >= 0; i--) {
             Race *run = o->m_race;

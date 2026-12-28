@@ -471,12 +471,12 @@ void BackdropDraw(Backdrop *o, int i, int half) {
                 m.m[1][1] = c;
                 m.m[1][2] = -s;
                 m.m[2][1] = s;
-                Comp65(pm, &cam->m_00, &t);
+                Comp65(pm, &cam->m_matrix, &t);
             }
             {
                 MATRIX r;
 
-                MatMul(pm, &gCamera->m_00, &r);
+                MatMul(pm, &gCamera->m_matrix, &r);
                 {
                     CameraLens *z = gCamera->m_lens;
 
