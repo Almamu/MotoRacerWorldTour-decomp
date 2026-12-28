@@ -48,7 +48,6 @@ extern int gRaceFont0; // the font
 
 extern "C" {
 int sprintf(char *buf, const char *fmt, ...);
-int func_80089354(void *m, int *a);
 int MotoShouldShiftUp(CobjetMotoHumain *b);
 char *strcpy(char *d, const char *s);
 }
@@ -1028,7 +1027,7 @@ void PauseTextDraw(void) {
             FontSetColour();
         }
         sprintf(&D_800D4798, "PAUSE");
-        if (func_80089354(&gDisplay->m_screens, h)) {
+        if (ScreenListCurrentRect(&gDisplay->m_screens, (RECT *)h)) {
             int x = gScreen->m_cx;
             int y = gScreen->m_innerH;
 

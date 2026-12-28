@@ -20,13 +20,14 @@ struct WorldCell {
 };
 
 // A sector (16 bytes): a batch of the ground's faces, on one block
+struct WorldViewSector;
 struct WorldSector {
-    short m_firstFace;  // its first face
-    short m_block;      // its block (the track point its points follow)
-    u8 m_faceCount;     // how many faces
-    u8 m_05;            // how many points
-    short m_firstIndex; // its first point index
-    void *m_08[2];      // per player's view, at run time (chunk_60b's)
+    short m_firstFace;        // its first face
+    short m_block;            // its block (the track point its points follow)
+    u8 m_faceCount;           // how many faces
+    u8 m_05;                  // how many points
+    short m_firstIndex;       // its first point index
+    WorldViewSector *m_08[2]; // per player's view, at run time (WorldView::m_index's)
 };
 
 // A block (12 bytes): the origin its points are relative to
@@ -89,7 +90,7 @@ struct World {
 // 0x800CB02C): the sectors it saw lately, each with its faces made into packets once per frame's
 // parity, and the blocks they're on, placed from the camera. Its pools hand out fixed-size items.
 
-// A pool of the sectors' entries (0x68 bytes each, chunk_60b's Ent60 and Node68)
+// A pool of the sectors' entries (0x68 bytes each, WorldViewSector)
 struct NodePool {
     int m_00;    // the entries in use (the newest; they're linked both ways)
     u8 *m_items; // 0x04
@@ -136,6 +137,37 @@ struct IdTable {
     short m_n;               // 0x18: how many items
     short m_nfree;
     short m_blockCount; // 0x1C
+};
+
+// A face's node of a PiecePool (chunk_60b's WorldViewMakePackets makes them, chained by m_next;
+// NodeListAddChain gives a chain back)
+struct WorldPiece {
+    int m_00;
+    WorldPiece *m_next;
+};
+
+// A sector as a view has it (0x68 bytes, its NodePool's; the sector's WorldSector::m_08 entry
+// for the view points at it): its block placed, its faces' nodes by kind and the frame's parity,
+// the frame it was last seen in, and its points' indices and faces
+struct WorldViewSector {
+    WorldViewSector *m_prev; // the newer
+    WorldViewSector *m_next; // 0x04: the older
+    WorldViewBlock *m_block; // 0x08
+    WorldPiece *m_ft3[2];    // 0x0C: per parity: the nodes given back to the view's m_flat
+    WorldPiece *m_ft4[2];
+    WorldPiece *m_gt3[2]; // 0x1C: and to its m_shaded
+    WorldPiece *m_gt4[2];
+    u16 m_frame;      // 0x2C: when it was last seen
+    s8 m_done[2];     // 0x2E: its nodes made, per parity
+    short *m_indices; // 0x30: its points' indices (the mesh's)
+    s8 m_pointCount;  // 0x34
+    s8 m_faceCount;   // 0x35
+    u8 m_36;
+    u8 m_failed;               // 0x37: bits 0 and 1: its nodes not all made, per parity
+    u8 *m_faces;               // 0x38: its faces (12 or 8 bytes each, by the model)
+    WorldViewSector **m_owner; // 0x3C: the sector's entry pointing at it
+    short m_id;                // 0x40: its block's
+    u8 m_42[0x26];
 };
 
 struct WorldView {
@@ -201,10 +233,10 @@ void WorldViewProject(int *pts, short *idx, int n);
 // A cell's sector added, its entry made the first time (f, 0 or 1, unread); its frame set
 void WorldViewAddSector(WorldView *h, WorldCell *w, int f);
 // chunk_61's hand-written drawers of a strip's list of faces' nodes
-void WorldViewDrawGT3(WorldView *v, void *p);
-void WorldViewDrawGT4(WorldView *v, void *p);
-void WorldViewDrawFT3(WorldView *v, void *p);
-void WorldViewDrawFT4(WorldView *v, void *p);
+void WorldViewDrawGT3(WorldView *v, WorldPiece *p);
+void WorldViewDrawGT4(WorldView *v, WorldPiece *p);
+void WorldViewDrawFT3(WorldView *v, WorldPiece *p);
+void WorldViewDrawFT4(WorldView *v, WorldPiece *p);
 // chunk_61b's: the views' file's static initializer
 void WorldViewStaticInit(void);
 }

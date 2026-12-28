@@ -172,6 +172,7 @@ int ScreenListPlace(ScreenList *g, int all, int skip1, int skip2);
 int ScreenListClearOts(ScreenList *g);
 int ScreenListLinkOts(ScreenList *g);
 Screen *ScreenListAt(ScreenList *g, int i);
+int ScreenListCurrentRect(ScreenList *g, RECT *r); // the selected screen's, if placed
 }
 
 #endif
