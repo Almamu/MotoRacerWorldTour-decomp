@@ -226,7 +226,7 @@ apart, or `r` assigned in the call's argument didn't give the copy
 flags chunk_36 has) it was 9 off aligned, against 12 with chunk_36b's
 `-fno-gcse`. Three changes then matched it:
 
-- The 0xA8 branch's `func_80040178(o->m_B8, h, D_800C6990, buf)`, after
+- The 0xA8 branch's `GameMenuSetTextNamed(o->m_B8, h, D_800C6990, buf)`, after
   `if (run->m_00 == 0x20) ... else ...`, written at the end of each arm.
   Once after the join, it is in one block with the next call,
   `GameMenuOpenMenu(o->m_B8, D_800C690C, 2, 0)`, and the first scheduling

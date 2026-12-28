@@ -2237,7 +2237,7 @@ at the cost of a second test.
   compiles to a binary tree of tests (2 first, then `< 3`, ...). When the
   original tests the values one by one (3, 2, 1, 4), write an `if`/`else`
   chain in that order (chunk_24's `GameMenuFillEndRace`, 53 to 16 aligned).
-- **An early return written as an `else`.** chunk_24's `func_8004009C`
+- **An early return written as an `else`.** chunk_24's `GameMenuEntryFormatV`
   tests a length, returns if it is 0 and passes it plus 1 to `strncpy`,
   in a branch whose call the other branch shares (cross-jumped). The
   original tests the length in `$v0` and copies it to `$a2` before
@@ -2726,7 +2726,7 @@ original's arms end in one call (a join label just before it), the
 other branch's call written in each arm puts the next call in a block of
 its own; jump2's cross-jumping later merges the two copies back, so the
 code has it once. chunk_36c's `func_8005A148`: the 0xA8 branch's
-`func_80040178(..., D_800C6990, buf)` after the `if (run->m_00 == 0x20)`
+`GameMenuSetTextNamed(..., D_800C6990, buf)` after the `if (run->m_00 == 0x20)`
 written in both arms, with `r = 1` after the first vtable call and
 `o->m_380 = 0` between the second's entry and its call (52 off to 0,
 with GCSE on: chunk_36 cut again for it).
@@ -9583,7 +9583,7 @@ two (or two merged into one).
   (`MotorRpmToSpeed`).
 - **Old-style varargs.** A list started from the last named argument's
   address, `(char *)&c + sizeof(c)`, stores that argument to its home
-  slot a second time; `__builtin_next_arg(c)` doesn't (`func_800401FC`).
+  slot a second time; `__builtin_next_arg(c)` doesn't (`GameMenuSetText`).
 - **Two styles of vector copy.** A copy written field by field (`d->vx =
   s->vx; ...`) interleaves loads and stores and lets GCC reuse values it
   knows; one read into locals first loads all three, then stores. Both

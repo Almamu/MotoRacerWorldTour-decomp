@@ -36,15 +36,15 @@ return 0 or 1, or nothing.
 | `ScenePlaySound` | matches | a sound from one of two tables |
 | `__7CModule` | matches | the constructor: its zeros as one chained assignment (found with the permuter, during #46) |
 | `_._7CModule` to `CModuleDraw` | match | the destructor, the states, the name, flags, the default virtuals |
-| `func_8003FF70` | matches | a scene event: a name compared, two lists started |
-| `func_80040034`, `func_80040178` to `func_8004047C`, `_._15CModuleGameMenu` | match | entries by name, their text and flags, varargs wrappers, a subclass's destructor |
-| `func_8004009C` | matches | an entry's text from a format, cut to its room |
+| `GameMenuOptionKey` | matches | a scene event: a name compared, two lists started |
+| `GameMenuClearKeys`, `GameMenuSetTextNamed` to `GameMenuHideEntry`, `_._15CModuleGameMenu` | match | entries by name, their text and flags, varargs wrappers, a subclass's destructor |
+| `GameMenuEntryFormatV` | matches | an entry's text from a format, cut to its room |
 | `__15CModuleGameMenu` | matches | the subclass's constructor (wave 3) |
-| `func_800405A0`, `CModuleGameMenuCreate` | match | the stage's numbers from the settings; a sound bank |
+| `GameMenuSetupScene`, `CModuleGameMenuCreate` | match | the stage's numbers from the settings; a sound bank |
 | `CModuleGameMenuStart` | matches | the stage's setup, its two tables (wave 3) |
 | `CModuleGameMenuInitScene` to `CModuleGameMenuDraw` | match | the stage's start, its sounds, virtual calls, the destructor's cleanup |
 
-- **Old-style varargs.** `func_800401FC` and `func_80040178` store their
+- **Old-style varargs.** `GameMenuSetText` and `GameMenuSetTextNamed` store their
   last named argument to its home slot twice (as varargs, and because its
   address is taken) and pass `&c + 1` on: the list started from the last
   named argument's address, `(char *)&c + sizeof(c)`; `__builtin_next_arg`
@@ -53,7 +53,7 @@ return 0 or 1, or nothing.
   int[21]` reads `o->m_A0` before calling `__builtin_vec_new`, as the
   original does; written as a call to `__builtin_vec_new`, the call came
   first.
-- **A `u16` result is the caller's cast.** `func_80040B04` masks
+- **A `u16` result is the caller's cast.** `GameMenuLoadFonts` masks
   `NameListFind`'s result with `andi 0xFFFF`: declared to return a `u16`
   GCC trusts it's already masked, so the function returns an `int` and the
   caller casts.
@@ -84,7 +84,7 @@ return 0 or 1, or nothing.
   the last test and its call, which gives the two values (-1 and the
   first table) the original's `$v1` and `$a3`. A workaround, from the
   permuter; with either change alone it stays 6 or 7 off.
-- `func_8004009C` from 6 to 4 off: the text buffer through a small alias
+- `GameMenuEntryFormatV` from 6 to 4 off: the text buffer through a small alias
   (`extern char D_800CAB78_la __asm__("D_800CAB78");`, `buf =
   &D_800CAB78_la;`), so its address is one `la` into the saved register
   as the original's. Left: the two `strncpy`s cross-jump one instruction
@@ -109,7 +109,7 @@ return 0 or 1, or nothing.
 - `D_800C54B8` declared unsized, `extern int D_800C54B8[];`: that swapped
   them back.
 
-`func_8004009C` (4 off): an inline `strncpy` helper (for the parameter
+`GameMenuEntryFormatV` (4 off): an inline `strncpy` helper (for the parameter
 copy) didn't change anything, and one shared call with the source and
 length in locals (`src`, `len`, with `src = buf` before the test or
 not) was 27 to 40 off. A 10-minute permuter run on the shared-call form
@@ -124,7 +124,7 @@ local hadn't moved them. No other function in this chunk calls it.
 
 ## Group 2c, wave 4
 
-`func_8004009C` (4 off) again: the original's first branch loads the
+`GameMenuEntryFormatV` (4 off) again: the original's first branch loads the
 room's length into `$v0` and copies it to `$a2` in the `j`'s delay slot,
 so the `addiu $a2, $a2, 1` and the call cross-jump with the second
 branch's. Tried, all 4 off or worse: the length as `unsigned char`,
@@ -180,7 +180,7 @@ the original's other way round. The record's flag at the end is a word
 
 ## Group 2j
 
-`func_8004009C` matches. The empty room's test is an `if`/`else` around
+`GameMenuEntryFormatV` matches. The empty room's test is an `if`/`else` around
 the first `strncpy`, with the length read from the entry each time:
 
 ```c

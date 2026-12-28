@@ -133,7 +133,7 @@ the alias, a cast through `Card25`, an inline returning the slot).
 
 `GameMenuFillResultPages`: 540/183 -> 499/141 (position / aligned), three
 statements in `do { } while (0)`s (the name's `strcpy(p + 1, ...)`, the
-flag `|= 2` on `e4[i]` and the `func_80040344` call), a greedy
+flag `|= 2` on `e4[i]` and the `GameMenuSetListText` call), a greedy
 `tools/sweep.py` pass ranked by aligned count.
 
 ## Group 2l, wave 4
@@ -227,7 +227,7 @@ aligned diff with registers ignored) 5 left.
   bike arm's one with their own `Entry25 *e`: those don't cross a call
   and stay in `$a3` as the original's, while `e` (the names and the
   time, which crosses `TimeSplit`) keeps its saved register; the `do`
-  around the first `func_80040344` call dropped, so the arm's argument
+  around the first `GameMenuSetListText` call dropped, so the arm's argument
   moves come before the slot's address (57). The bike arm's last
   entries in their own `en` (56).
 - Left: the duel and bike arms have `$s0`/`$s1` swapped throughout (the

@@ -70,17 +70,17 @@ changed.
     09 to 14 look like one file; chunk_14 defines both;
   - chunk_23 was two files: the scene's script bindings and CModule up to
     `CModuleDraw` (its strings, then `_vt.7CModule`, the end of the file:
-    chunk_23 now), and from `func_8003FF70` the game menu's module, one file
+    chunk_23 now), and from `GameMenuOptionKey` the game menu's module, one file
     with the old chunk_24 and chunk_25: their strings in one run
     (0x800C4F70-0x800C53E8; the three read each other's: `D_800C4FE0`,
     `D_800C5010`, `D_800C501C`, ...), then the vtables of CModuleGameMenu, a
     zero table `D_800C54B8` and CModuleKeep's vtable (0x800C53E8-0x800C56B0),
     what GCC writes at the end of a file. They are one source now, chunk_24
     (0x8003FF70-0x800452BC; chunk_25 is gone). The three had declared the
-    entry functions (`func_800401FC`, `func_80040178`, `Mr3Text`, ...) with
+    entry functions (`GameMenuSetText`, `GameMenuSetTextNamed`, `Mr3Text`, ...) with
     their own structs; one `MenuEntry` (NamedEntry/Entry24/Entry25 were the
     same layout), `ScenePage` for `Holder`, and the definitions' `int`
-    arguments typed (`func_800401FC(o, d, e, fmt, ...)`) changed no
+    arguments typed (`GameMenuSetText(o, d, e, fmt, ...)`) changed no
     instruction. The flags: chunk_23's tail took chunk_24/25's
     `-fmove-all-movables` with no change;
   - CModuleMenu's file (chunk_26's tail and chunk_27's head, one source now:

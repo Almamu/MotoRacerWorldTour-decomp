@@ -1331,7 +1331,7 @@ void func_8005FCE8(Pad39 *p, CModuleMr3 *o, int *i);
 extern int D_800D5FC8;
 extern int D_800CB410;
 void func_8005663C(CModuleMr3 *o);
-void func_80040034(CModuleGameMenu *m, int a);
+void GameMenuClearKeys(CModuleGameMenu *m, int a);
 void func_80060650(void);
 void func_80060658(void);
 void func_80060660(void);
@@ -1945,9 +1945,9 @@ void func_80060668(int *st, CModuleMr3 *o, int *i) {
                         f = 0;
                     } else if (o->m_race->m_00 & 0xA8) {
                         GameMenuOpenMenu(o->m_B8, "PauseTwoPlayers", 3, 0);
-                        func_80040034(o->m_B8, 2);
+                        GameMenuClearKeys(o->m_B8, 2);
                     } else {
-                        func_80040034(o->m_B8, 1);
+                        GameMenuClearKeys(o->m_B8, 1);
                         if (D_800D5FC8 != none || (gGameMode != 8 && gGameMode != 4)) {
                             GameMenuOpenMenu(o->m_B8, "PauseWithRestart", 3, 0);
                         } else {

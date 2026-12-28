@@ -5,7 +5,7 @@ vtable at 0x68):
 - a definition looked up by name in the object's scene and set up
   (`GameMenuOpenPage`): two entries' flag 2 set or cleared by the game mode
   `gGameMode`, two objects' fields by the value `D_800D5F60`, the
-  object's call with an index (`func_800402D0`), the scene's state at
+  object's call with an index (`GameMenuSetMr3TextNamed`), the scene's state at
   0xA90-0xA94 cleared, `gRumbleOn` cleared, then three of the object's
   virtual functions (the vtable's entries 24, 22 and 23) called with 1;
   `GameMenuOpenMenu` does that, then sets 0x13C to 1;
@@ -64,8 +64,8 @@ globals.
     plus 0x194 out of the loop and spills them (a frame of 0x70); GCC
     computes them in place (0x68), which shifts everything after.
 - **Set flags cross-jumped.** `GameMenuFillResults` and `GameMenuShowResults` set
-  the flag on whatever `func_800401FC` and `func_80040234` return
-  (`func_800401FC(...)->m_04f.m_flags |= 2;` in each branch): GCC merges
+  the flag on whatever `GameMenuSetText` and `GameMenuSetMr3Text` return
+  (`GameMenuSetText(...)->m_04f.m_flags |= 2;` in each branch): GCC merges
   the copies into one block on `$v0`, as the original. Through a local it
   is copied to a saved register first.
 - **A loop from the last bike back.** `GameMenuFillResults` counts the bikes
@@ -128,9 +128,9 @@ chunk calls it.
 `GameMenuFillChamp` matches (from 143 off, 11 runs). Three changes:
 
 - **The kind's leftover `sll`/`sra` is a deleted test.** The original
-  computes the bike's kind before the first `func_800401FC` call and never
+  computes the bike's kind before the first `GameMenuSetText` call and never
   uses it. That is the test of two identical calls, `if (kind == 1)
-  func_800401FC(o, d, e, b->m_48); else func_800401FC(o, d, e, b->m_48);`,
+  GameMenuSetText(o, d, e, b->m_48); else GameMenuSetText(o, d, e, b->m_48);`,
   merged by cross-jumping after reload, which leaves the test's inputs
   behind. On the bitfield, `b->m_00f.m_kind == 1` became a mask
   (`andi 0x3E`). Written on the word, `((int)b->m_00 << 26 >> 27) == 1`,
