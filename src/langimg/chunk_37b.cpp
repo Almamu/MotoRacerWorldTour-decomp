@@ -165,12 +165,6 @@ struct Cfg38 {
     u8 m_11C[0x14];
     int m_130;
 };
-// A GCC 2 vtable entry
-struct Vt38 {
-    short m_delta;
-    short m_index;
-    void *m_func;
-};
 // A camera: its matrix, its position at 0xF8
 struct Ghost38 {
     u8 m_00[8];
@@ -575,7 +569,7 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
     func_80044D0C__ret(o, c);
     o->m_race->m_laps = c->m_08;
     {
-        Vt38 *v = (Vt38 *)&o->m_vtable[25];
+        VtEntry *v = (VtEntry *)&o->m_vtable[25];
 
         r = ((int (*)(void *, Arg38 *))v->m_func)((char *)o + v->m_delta, c);
     }

@@ -3,6 +3,7 @@
 
 #include "common.h"
 #include "stdarg.h"
+#include "langimg/vtable.h"
 
 // The modules (chunks 23-27): CModule, their base (chunk_23), and the game's
 // modules on it (CModuleGameMenu, CModuleMenu, CModuleMr3). The names are
@@ -32,13 +33,6 @@
 // SetVisible; 24 CModuleTakeInput; CModuleGameMenu's 25 its scene set up.
 
 extern "C" {
-// An entry of a module's vtable (GCC 2's: the adjustment of this, then the
-// function)
-struct ModuleVtEntry {
-    short m_delta;
-    short m_index;
-    int (*m_func)(void *self);
-};
 
 // The flags at 0x00, as signed 1-bit fields (chunk_26 tests them with sll,
 // bgez)
@@ -73,7 +67,7 @@ struct CModule {
     int m_id;          // 0x5C: numbered by CModuleTakeInput (from gModuleNextId)
     void *m_60;
     int m_64;
-    ModuleVtEntry *m_vtable; // 0x68
+    VtEntry *m_vtable; // 0x68
 };
 
 // chunk_24's class on CModule (its vtable gCModuleKeepVtable; no name is
@@ -179,8 +173,8 @@ struct CModuleMenu : CModuleKeep {
     int m_CC[2];
 };
 
-extern ModuleVtEntry gCModuleVtable[] __asm__("_vt.7CModule");
-extern ModuleVtEntry gCModuleKeepVtable[];
+extern VtEntry gCModuleVtable[] __asm__("_vt.7CModule");
+extern VtEntry gCModuleKeepVtable[];
 // The same, declared small so its address is one la (chunk_24)
 extern int gCModuleKeepVtableS __asm__("gCModuleKeepVtable");
 // The two globals CModuleKeep keeps copies of (m_7C, m_80) with no other user known (chunk_68b
@@ -336,10 +330,10 @@ void GameMenuFillResultPages(CModuleGameMenu *o, struct Race *r);
 
 // The modules' constructors, destructors and vtables, under their mangled
 // names
-extern ModuleVtEntry gCModuleGameMenuVtable[] __asm__("_vt.15CModuleGameMenu");
+extern VtEntry gCModuleGameMenuVtable[] __asm__("_vt.15CModuleGameMenu");
 CModuleGameMenu *CModuleGameMenuInit(CModuleGameMenu *o) __asm__("__15CModuleGameMenu");
 void CModuleGameMenuDelete(CModuleGameMenu *o, int flags) __asm__("_._15CModuleGameMenu");
-extern ModuleVtEntry gCModuleMenuVtable[] __asm__("_vt.11CModuleMenu");
+extern VtEntry gCModuleMenuVtable[] __asm__("_vt.11CModuleMenu");
 CModuleMenu *CModuleMenuInit(CModuleMenu *o) __asm__("__11CModuleMenu");
 void CModuleMenuDelete(CModuleMenu *o, int flags) __asm__("_._11CModuleMenu");
 // CModuleMenu's methods (chunk_27): its script and scene loaded (f: 1 at its start, 2 back from
@@ -361,7 +355,7 @@ int CModuleMenuFrame(CModuleMenu *o);
 void CModuleMenuQuit(CModuleMenu *o);
 int CModuleMenuAttach(CModuleMenu *o);
 void CModuleMenuDetach(CModuleMenu *o);
-extern ModuleVtEntry gCModuleMr3Vtable[] __asm__("_vt.10CModuleMr3");
+extern VtEntry gCModuleMr3Vtable[] __asm__("_vt.10CModuleMr3");
 CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) __asm__("__10CModuleMr3");
 void CModuleMr3Delete(CModuleMr3 *o, int flags) __asm__("_._10CModuleMr3");
 
@@ -404,10 +398,10 @@ struct ModuleNode {
 // What the slots tell: the modules made for them, and their arguments
 struct ModuleSlotsOwner {
     int m_00;
-    int *m_04;               // the modules made, by slot
-    int *m_08;               // their arguments
-    int m_0C;                // how many
-    ModuleVtEntry *m_vtable; // 0x10
+    int *m_04;         // the modules made, by slot
+    int *m_08;         // their arguments
+    int m_0C;          // how many
+    VtEntry *m_vtable; // 0x10
 };
 
 // The slots: a kind each, and the module made for it

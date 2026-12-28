@@ -34,8 +34,8 @@ struct Mr3Part {
     u8 m_00[4];
     int m_04; // how long it's shown
     u8 m_08[4];
-    ModuleVtEntry *m_0C; // its vtable (gHudSpriteVtable)
-    int m_10;            // its place
+    VtEntry *m_0C; // its vtable (gHudSpriteVtable)
+    int m_10;      // its place
     int m_14;
     u8 m_18[0x20];
     int m_38; // its colour

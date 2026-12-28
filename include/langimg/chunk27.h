@@ -15,12 +15,6 @@
 #include "langimg/picture.h"
 
 extern "C" {
-// A GCC 2 vtable entry
-struct VtEntry27 {
-    short m_delta;
-    short m_index;
-    int (*m_func)(void *self);
-};
 
 // What the scene's m_varBuf points at (scene.h)
 struct Stage27c {

@@ -12,17 +12,11 @@
 
 #include "common.h"
 #include "langimg/screen.h"
+#include "langimg/vtable.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-// A GCC 2 vtable entry
-struct HudVtEntry {
-    short m_delta;
-    short m_index;
-    int (*m_func)(void *self);
-};
 
 // Calls through an item's vtable: entry 1 resets it, 2 updates it (the time),
 // 3 draws it (the screen), 4 is called when it's added, 5 releases it, 6 says
@@ -43,11 +37,11 @@ struct HudVtEntry {
 struct HudItem {
     u8 m_kind; // 1 a text, 2 a sprite
     u8 m_01;
-    u8 m_screen; // 0x02: the screen it's drawn on
-    s8 m_id;     // 0x03: the caller's, to find it again
-    int m_life;  // 0x04: how long it's shown (0: until removed; -1: removed at the next update)
-    int m_added; // 0x08: when it was added
-    HudVtEntry *m_vt; // 0x0C
+    u8 m_screen;   // 0x02: the screen it's drawn on
+    s8 m_id;       // 0x03: the caller's, to find it again
+    int m_life;    // 0x04: how long it's shown (0: until removed; -1: removed at the next update)
+    int m_added;   // 0x08: when it was added
+    VtEntry *m_vt; // 0x0C
     // 0x10: its place (within 0x1FF: pixels; else a fraction of the screen's size, << 12)
     int m_x, m_y;
     int m_fromX, m_fromY; // 0x18: a move's start and end, shifted left by m_moveShift
@@ -116,7 +110,7 @@ struct HudFeed {
     HudFeedSlot *m_last;  // 0x1C
 };
 
-extern HudVtEntry gHudItemVtable[], gHudTextVtable[], gHudSpriteVtable[];
+extern VtEntry gHudItemVtable[], gHudTextVtable[], gHudSpriteVtable[];
 extern HudList *gHud;
 extern HudTextPool gHudTexts;
 // gHudTexts declared small (an int), so its address is one la (chunks 44, 45)

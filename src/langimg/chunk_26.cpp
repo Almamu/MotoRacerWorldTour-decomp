@@ -335,7 +335,7 @@ int ModuleRunnerRunMessages(ModuleRunner *o) {
                             do {
                                 if (made == o->m_slots.m_18) {
                                     ModuleSlotsOwner *q;
-                                    ModuleVtEntry *e;
+                                    VtEntry *e;
 
                                     do {
                                         do {

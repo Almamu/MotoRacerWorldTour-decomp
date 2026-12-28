@@ -17,8 +17,8 @@
 extern "C" {
 // A virtual destructor called with 3 (destroy and free)
 #define VDELETE31(p) \
-    ((void (*)(void *, int))((ModuleVtEntry *)(p)->m_vtable)[1].m_func)( \
-        (char *)(p) + ((ModuleVtEntry *)(p)->m_vtable)[1].m_delta, 3)
+    ((void (*)(void *, int))((VtEntry *)(p)->m_vtable)[1].m_func)( \
+        (char *)(p) + ((VtEntry *)(p)->m_vtable)[1].m_delta, 3)
 // CName::Set(const char *)
 void CName_Set31(MotoBase *o, const char *s) asm("Set__5CNamePCc");
 extern int *D_800C9EF0;

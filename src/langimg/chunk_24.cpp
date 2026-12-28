@@ -687,7 +687,7 @@ void GameMenuShowResults(CModuleGameMenu *o, Race *r) {
     char buf[16];
     int mn, sec, cs;
     Scene *s;
-    ModuleVtEntry *v;
+    VtEntry *v;
     RecordTable *res;
     int f;
 
@@ -1131,7 +1131,7 @@ void GameMenuOpenPage(CModuleGameMenu *o, char *name, int idx) {
     ScenePage *d;
     MenuEntry *a, *b;
     Scene *s;
-    ModuleVtEntry *v;
+    VtEntry *v;
     int f;
 
     SceneClearHistory(o->m_A0);
@@ -1213,7 +1213,7 @@ void GameMenuOpenMenu(CModuleGameMenu *o, char *name, int idx, int unused) {
 /* As GameMenuOpenPage, from outside: skipped within 2000 of the last one (unless forced) or while busy. */
 void GameMenuShowCaption(CModuleGameMenu *o, char *name, int x, int y, int e, int force, int g) {
     Scene *s;
-    ModuleVtEntry *v;
+    VtEntry *v;
     int f, b;
     int on;
 
@@ -1935,7 +1935,7 @@ int CModuleGameMenuEntry13(void) {
 
 CModuleKeep *CModuleKeepInit(CModuleKeep *k) {
     CModuleInit(k);
-    k->m_vtable = (ModuleVtEntry *)&gCModuleKeepVtableS;
+    k->m_vtable = (VtEntry *)&gCModuleKeepVtableS;
     k->m_70 = 0;
     k->m_74 = 0;
     k->m_78 = 0;
@@ -2004,7 +2004,7 @@ char gGameMenuEmptyText[] = "";
    a zero table between them (CModuleGameMenuInit's m_60). */
 // clang-format off
 #define VT24(fn) {0, 0, (int (*)(void *))fn}
-ModuleVtEntry gCModuleGameMenuVtable[26] = {
+VtEntry gCModuleGameMenuVtable[26] = {
     {0, 0, 0},
     VT24(CModuleGameMenuDelete),
     VT24(CModuleGameMenuCreate),
@@ -2033,7 +2033,7 @@ ModuleVtEntry gCModuleGameMenuVtable[26] = {
     VT24(CModuleGameMenuInitScene),
 };
 int D_800C54B8_def[76] asm("D_800C54B8") = {0};
-ModuleVtEntry gCModuleKeepVtable[25] = {
+VtEntry gCModuleKeepVtable[25] = {
     {0, 0, 0},
     VT24(CModuleKeepDelete),
     VT24(CModuleKeepCreate),

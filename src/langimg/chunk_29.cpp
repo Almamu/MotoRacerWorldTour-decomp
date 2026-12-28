@@ -954,16 +954,10 @@ char *TrackPictureFileName(int k) {
     return b;
 }
 
-// The display's vtable entries called with no argument
-struct VtE29 {
-    short m_delta;
-    short m_index;
-    int (*m_func)(void *self);
-};
 // A virtual call of the display by the vtable's offset
 #define VCALL29(o, off) \
-    (((VtE29 *)((u8 *)(o)->m_vt + (off))) \
-         ->m_func((u8 *)(o) + ((VtE29 *)((u8 *)(o)->m_vt + (off)))->m_delta))
+    (((VtEntry *)((u8 *)(o)->m_vt + (off))) \
+         ->m_func((u8 *)(o) + ((VtEntry *)((u8 *)(o)->m_vt + (off)))->m_delta))
 #define VCALL29A(o, off, v) \
     (((DisplayVtEntry *)((u8 *)(o)->m_vt + (off))) \
          ->m_func((u8 *)(o) + ((DisplayVtEntry *)((u8 *)(o)->m_vt + (off)))->m_delta, v))
@@ -1093,12 +1087,12 @@ void RaceSlotsStaticInit(void) {
     if (++D_800CB2D0 == 1) {
         ModuleSlotsOwner *g = (ModuleSlotsOwner *)&gRaceSlots;
 
-        g->m_vtable = (ModuleVtEntry *)&gModuleSlotsOwnerVtable;
+        g->m_vtable = (VtEntry *)&gModuleSlotsOwnerVtable;
         gRaceSlots = 0;
         D_800CB2DC = 0;
         D_800CB2E0 = 0;
         D_800CB2E4 = 0;
-        g->m_vtable = (ModuleVtEntry *)&gRaceSlotsVtable;
+        g->m_vtable = (VtEntry *)&gRaceSlotsVtable;
     }
 }
 

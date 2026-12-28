@@ -171,7 +171,7 @@ void Mr3WrongWay(CModuleMr3 *o, int x, RaceEntry *b, TrackSection *l) {
 
                 if (o->m_C74[k].m_48 == D_800C8A74[0]) {
                     // through a pointer: the index's offset plus the race, as the original adds them
-                    ModuleVtEntry *v = &(o->m_C74 + k)->m_0C[5];
+                    VtEntry *v = &(o->m_C74 + k)->m_0C[5];
 
                     ((void (*)(void *))v->m_func)((char *)&o->m_C74[k] + v->m_delta);
                 }
