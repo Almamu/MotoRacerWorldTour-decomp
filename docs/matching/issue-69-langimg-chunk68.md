@@ -65,7 +65,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 | `VecDotFix`, `VecDotShift`, `VecCross` | match | the dot products and the integer cross product |
 | `VecShr` to `SVecSubTo` | match | shifts, equality, `SVECTOR` sums |
 | `main` | matches | the game's start |
-| `func_80099F88` | matches | the settings, copied out of `gVrmTable` |
+| `MenuConfigurationSetImages` | matches | the settings, copied out of `gVrmTable` |
 | `MenuConfigurationShow` | parked | the players' HUD: `$s7`'s address set late (2 aligned) |
 | `MenuConfigurationPadType`, `MenuConfigurationStart`, `MenuActionVib` to `MenuCurveClose` | match | the menu's slots, callbacks and counters |
 | `MenuCurveEase` | matches | a cubic ease |

@@ -205,7 +205,7 @@ extern int gModuleRunner;
 
 void MenuCurveClose(Scene *m, int b);
 int MenuCurveEase(int a, int b, int c, int d, int e);
-void func_80099F88(int *d);
+void MenuConfigurationSetImages(int *d);
 void MenuConfigurationPadType(int *v, int a, ScenePlayer *k);
 void MenuConfigurationStart(Scene *m);
 void MenuConfigurationClose(Scene *m, int b);
@@ -227,8 +227,9 @@ int main(void) {
     }
 }
 
-/* The settings, copied out of gVrmTable. */
-void func_80099F88(int *d) {
+/* The configuration page's data (D_800C8DCC, chunk_27 sets it up): the pad buttons' 24 images,
+ * from gVrmTable (MenuConfigurationShow puts them in the layout's slots). */
+void MenuConfigurationSetImages(int *d) {
     d[2] = (int)gVrmTable[59];
     d[3] = (int)gVrmTable[59];
     d[0] = (int)gVrmTable[60];

@@ -107,7 +107,7 @@ Cob27 *
 CobjetInterfaceInit27(void *p) asm("__15CobjetInterface"); // cobjet.h's, on this chunk's type
 void WorkBufInit(void *b);
 void WorkBufAlloc(void *b, int n);
-void func_80099F88(void *p);
+void MenuConfigurationSetImages(void *p);
 int CModuleMenuStart(CModuleMenu *o, int *a);
 }
 
@@ -501,7 +501,7 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
             D_800C9CEC->m_138 = ((t->m_06 << 4) & 0x100) + t->m_01;
             WorkBufAlloc(D_800C9CEC->m_120, 0x2400);
         }
-        func_80099F88(D_800C8DCC);
+        MenuConfigurationSetImages(D_800C8DCC);
         gMenuData[0].m_04 = D_800C9C08;
         gMenuData[1].m_04 = D_800C9C0C;
         gMenuData[2].m_04 = D_800C9CEC;

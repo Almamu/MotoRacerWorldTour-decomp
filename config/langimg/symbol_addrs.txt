@@ -1228,6 +1228,7 @@ __main = 0x800A712C; // type:func
 // SAVEOPEN, LOADHANDLE, STANDCLOSE; MenuAction<name> for a widget's action), the
 // tables they're bound from, and the memory card pages' task (CardTask). Plain
 // names: no class is known.
+MenuConfigurationSetImages = 0x80099F88; // type:func
 MenuConfigurationShow = 0x8009A0B0; // type:func
 MenuConfigurationPadType = 0x8009A524; // type:func
 MenuConfigurationStart = 0x8009A61C; // type:func
