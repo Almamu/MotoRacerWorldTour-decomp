@@ -2632,7 +2632,7 @@ void BikeDraw(CModuleMr3 *p, int x, RaceEntry *b, MATRIX *eye, int noAnim,
           gEnvMapModel = BIKE40(b)->m_matp;
           EnvMapSetMatrix(spr);
         }
-        if (a->m_34) {
+        if (a->m_twoPass) {
           a->m_mask = 1;
           {
             MATRIX *po = &out;

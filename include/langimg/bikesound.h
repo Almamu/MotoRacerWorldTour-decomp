@@ -3,11 +3,12 @@
 
 // The bikes' sounds (chunks 46-47): for each of the race's five bikes
 // (gBikeSounds), a sound of each of two kinds (the second for the races of
-// kind 5 and 6), each on a base that plays the engine by the gear, its
-// volume from the speed; and each frame's bumps, skids, landings and wind
-// played through the engine (BikeSoundsUpdate). Their vtables' entries: 1
-// sets the sound up, 2 resets it, 3 stops its voices, 4 updates it for a
-// bike. Plain names: no class is known, and the kinds' meaning isn't.
+// kind 5 and 6), each on a base that plays a rolling sound by the surface
+// under the rear wheel, its volume from the speed; and each frame's bumps,
+// skids, landings and wind played through the engine (BikeSoundsUpdate). Their
+// vtables' entries: 1 sets the sound up, 2 resets it, 3 stops its voices, 4
+// updates it for a bike. Plain names: no class is known, and the kinds' meaning
+// isn't.
 
 #include "common.h"
 #include "langimg/race.h"
@@ -17,46 +18,48 @@
 extern "C" {
 #endif
 
-// The base (0x10 bytes, gBikeSoundVtable): the engine's sound
+// The base (0x10 bytes, gBikeSoundVtable): the rolling sound, by the surface
+// under the rear wheel (gBikeSurfaceSounds and the race kinds' tables)
 struct BikeSound {
-  int m_00;
-  int m_voice;   // its voice, or -1
-  u8 m_gear;     // the gear
-  u8 m_lastGear; // last time's
+  int m_groundTime; // when the bike was last on the ground
+  int m_voice;      // its voice, or -1
+  u8 m_surface;     // the surface (MotoBaseRearSurface)
+  u8 m_lastSurface; // last time's (the voice restarts when it changes)
   u8 m_0A[2];
-  VtEntry *m_0C;
+  VtEntry *m_vt;
 };
 
 // The first kind (0x40 bytes, gBikeSoundAVtable)
 struct BikeSoundA : BikeSound {
-  int m_10[5];     // its voices
+  int m_voices[5]; // its voices
   int m_idleStart; // when the idle sound started
-  u8 m_28;
-  s8 m_wasInAir; // in the air last time
+  u8 m_28;         // m_28, m_2A, m_2C: cleared by the setup; m_2C last kept the
+                   // bike's vy, but nothing reads the three
+  s8 m_wasInAir;   // in the air last time
   short m_2A;
   int m_2C;
-  int m_idleLength; // the idle sound's length
-  int m_34;
-  s8 m_38[6]; // the sample lists' next
+  int m_idleLength;   // the idle sound's length
+  int m_34;           // read as a time, never written (0)
+  s8 m_sampleNext[6]; // the sample lists' next (gBikeSoundSets')
   u8 m_3E[2];
 };
 
 // The second kind (0x30 bytes, gBikeSoundBVtable)
 struct BikeSoundB : BikeSound {
-  int m_10[4]; // its voices
-  int m_20;
-  int m_24;
-  int m_28;
-  int m_2C;
+  int m_voices[4];  // its voices
+  int m_20;         // the mode last picked (2 or 3), never read
+  int m_24;         // added to the pitch, only ever 0
+  int m_rumbleTime; // when the rumble toggles next
+  int m_rumbleOn;   // the rumble (sound 0x68 paired with the engine's) on
 };
 
 // A bike's sounds (124 bytes): one of each kind
 struct BikeSounds {
-  BikeSoundA m_00;
-  BikeSoundB m_40;
-  u8 m_70; // last frame's flags at the model's 0x158
+  BikeSoundA m_a;    // the first kind's
+  BikeSoundB m_b;    // the second kind's (races of kind 5 and 6)
+  u8 m_lastOnGround; // last frame's m_onGround (a landing's sound)
   u8 m_71[7];
-  int m_78; // a voice playing, or -1
+  int m_slideVoice; // the crashed rider sliding on the ground (0x6E), or -1
 };
 
 extern VtEntry gBikeSoundVtable[], gBikeSoundAVtable[], gBikeSoundBVtable[];

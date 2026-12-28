@@ -267,9 +267,9 @@ void CameraDefaults(Camera *o) {
   ZeroVec51(&o->m_pos);
   ZeroVec51(&o->m_lastPos);
   ZeroVec51(&o->m_speed);
-  ZeroVec51(&o->m_104);
-  ZeroVec51(&o->m_110);
-  ZeroVec51(&o->m_128);
+  ZeroVec51(&o->m_chase);
+  ZeroVec51(&o->m_lookOffset);
+  ZeroVec51(&o->m_clearPush);
   SetVec51(&o->m_offset, 0, 0, 0x7000);
   o->m_134 = 0x1000;
   o->m_138 = 0x1000;
@@ -279,9 +279,9 @@ void CameraDefaults(Camera *o) {
   o->m_yaw = 0;
   o->m_followRate = 3;
   o->m_180 = 0x28000;
-  o->m_18C = 2;
+  o->m_followGain = 2;
   o->m_height = 0x1800;
-  o->m_158 = 0;
+  o->m_slopeDist = 0;
   o->m_swingState = 0;
   EaseReset(&o->m_swing, 0);
   o->m_lens = 0;
@@ -296,7 +296,7 @@ void CameraSetMotion(Camera *o, int *src, int *t1, int *t2, int i) {
   o->m_180 = src[1];
   o->m_184 = src[2];
   o->m_followRate = src[3];
-  o->m_18C = src[4];
+  o->m_followGain = src[4];
   o->m_height = src[5];
   o->m_offset.vz = src[6];
   // src[9] read before i is stored (the permuter's find): GCC otherwise loads
@@ -306,7 +306,7 @@ void CameraSetMotion(Camera *o, int *src, int *t1, int *t2, int i) {
   o->m_pitch = e;
   o->m_height = t1[i];
   o->m_offset.vz = -t2[i];
-  o->m_158 = 0;
+  o->m_slopeDist = 0;
   o->m_swingState = 0;
   EaseReset(&o->m_swing, 0);
 }
@@ -380,10 +380,10 @@ void CameraSetView(Camera *c) {
     CameraLens *l = o->m_lens;
     MATRIX *m = &o->m_viewRot;
 
-    m->m[1][0] = MULSHIFT((int)m->m[1][0], l->m_40, 12);
-    m->m[1][1] = MULSHIFT((int)m->m[1][1], l->m_40, 12);
-    m->m[1][2] = MULSHIFT((int)m->m[1][2], l->m_40, 12);
-    m->t[1] = MULSHIFT(m->t[1], l->m_40, 12);
+    m->m[1][0] = MULSHIFT((int)m->m[1][0], l->m_yScale, 12);
+    m->m[1][1] = MULSHIFT((int)m->m[1][1], l->m_yScale, 12);
+    m->m[1][2] = MULSHIFT((int)m->m[1][2], l->m_yScale, 12);
+    m->t[1] = MULSHIFT(m->t[1], l->m_yScale, 12);
   }
   o->m_viewRot.m[1][0] = -o->m_viewRot.m[1][0];
   o->m_viewRot.m[1][1] = -o->m_viewRot.m[1][1];
@@ -391,20 +391,20 @@ void CameraSetView(Camera *c) {
   o->m_viewRot.t[1] = -o->m_viewRot.t[1];
   o->m_view = o->m_viewRot;
   SetTrans51(&o->m_view, &o->m_pos);
-  o->m_80 = o->m_inverse;
+  o->m_inverseScaled = o->m_inverse;
   {
-    MATRIX *m = &o->m_80;
+    MATRIX *m = &o->m_inverseScaled;
 
     if (o->m_lens) {
       CameraLens *l = o->m_lens;
 
-      m->m[0][1] = MathShlDiv(m->m[0][1], 12, l->m_40);
-      m->m[1][1] = MathShlDiv(m->m[1][1], 12, l->m_40);
-      m->m[2][1] = MathShlDiv(m->m[2][1], 12, l->m_40);
+      m->m[0][1] = MathShlDiv(m->m[0][1], 12, l->m_yScale);
+      m->m[1][1] = MathShlDiv(m->m[1][1], 12, l->m_yScale);
+      m->m[2][1] = MathShlDiv(m->m[2][1], 12, l->m_yScale);
     }
-    o->m_80.m[0][1] = -o->m_80.m[0][1];
-    o->m_80.m[1][1] = -o->m_80.m[1][1];
-    o->m_80.m[2][1] = -o->m_80.m[2][1];
+    o->m_inverseScaled.m[0][1] = -o->m_inverseScaled.m[0][1];
+    o->m_inverseScaled.m[1][1] = -o->m_inverseScaled.m[1][1];
+    o->m_inverseScaled.m[2][1] = -o->m_inverseScaled.m[2][1];
     SetTrans51(m, &o->m_pos);
     gViewMatrix = &o->m_viewRot;
   }
@@ -417,10 +417,10 @@ void CameraSetLook(Camera *o) {
   short t;
 
   MatLookAlong(&m, &o->m_matrix);
-  o->m_A0 = m;
+  o->m_billboard = m;
   MatRotationY(&m, &o->m_matrix);
-  o->m_C0 = m;
-  p = &o->m_C0;
+  o->m_billboardY = m;
+  p = &o->m_billboardY;
   t = p->m[0][1];
   p->m[0][1] = p->m[1][0];
   p->m[1][0] = t;
@@ -568,7 +568,7 @@ Screen *DisplayBaseSelectScreen(Display *o, int i) {
     GTE_CTC2(x, 24);
     GTE_CTC2(y, 25);
     ScreenUpdateLens(s);
-    GTE_CTC2(s->m_lens.m_3C, 26);
+    GTE_CTC2(s->m_lens.m_focal, 26);
   }
   return s;
 }

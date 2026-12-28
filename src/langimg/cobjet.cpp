@@ -478,8 +478,8 @@ static inline int CameraLod(Vector3 *pos) {
   if (m < z) {
     m = z;
   }
-  lod =
-      (((m * 2 + x + y + z) * l->m_lodScale) >> 8) * 4 / ((l->m_14 << 12) * 3);
+  lod = (((m * 2 + x + y + z) * l->m_lodScale) >> 8) * 4 /
+        ((l->m_curFar << 12) * 3);
   if ((u32)lod > 3) {
     lod = 3;
   }
@@ -557,11 +557,11 @@ void CobjetDrawPrim(CobjetModel *o, MATRIX *m) {
   VecRotateGte((Vector3 *)d, (Vector3 *)rot.t);
   l = gCamera->m_lens;
   {
-    int num = l->m_1C << 16;
-    int h = l->m_14 << 14;
+    int num = l->m_otLength << 16;
+    int h = l->m_curFar << 14;
 
-    zsf3 = num / ((l->m_14 << 15) + h);
-    zsf4 = num / (l->m_14 << 16);
+    zsf3 = num / ((l->m_curFar << 15) + h);
+    zsf4 = num / (l->m_curFar << 16);
   }
   GTE_CTC2(zsf3, 29);
   GTE_CTC2(zsf4, 30);
@@ -735,13 +735,14 @@ int CobjetDrawTree(CobjetModel *o, MATRIX *parent, int hidden) {
               tpos.vy = y;
               tpos.vz = z;
             }
-            TSet02d(&gCamera->m_C0, &tpos);
-            CobjetDrawModel(o, &gCamera->m_C0);
+            TSet02d(&gCamera->m_billboardY, &tpos);
+            CobjetDrawModel(o, &gCamera->m_billboardY);
           } else if (flags & 0x8000000) {
             int lod = o->m_lodCount > 0 ? 0 : o->m_lodCount - 1;
 
             o->m_lod = lod;
-            ModelDrawCopies(gModels->m_items[o->m_lods[lod]], &gCamera->m_C0);
+            ModelDrawCopies(gModels->m_items[o->m_lods[lod]],
+                            &gCamera->m_billboardY);
           } else {
             {
               long x = mat->t[0];
@@ -752,8 +753,8 @@ int CobjetDrawTree(CobjetModel *o, MATRIX *parent, int hidden) {
               tpos.vy = y;
               tpos.vz = z;
             }
-            TSet02d(&gCamera->m_A0, &tpos);
-            CobjetDrawModel(o, &gCamera->m_A0);
+            TSet02d(&gCamera->m_billboard, &tpos);
+            CobjetDrawModel(o, &gCamera->m_billboard);
           }
         } else {
           gModelPalette = o->m_palette << 24;

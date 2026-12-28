@@ -170,11 +170,11 @@ void CobjetScreenPosition(MATRIX *view, Cobjet *o, long *sxy) {
   Tr03(d, rot.t);
   l = gCamera->m_lens;
   {
-    int num = l->m_1C << 16;
-    int h = l->m_14 << 14;
+    int num = l->m_otLength << 16;
+    int h = l->m_curFar << 14;
 
-    zsf3 = num / ((l->m_14 << 15) + h);
-    zsf4 = num / (l->m_14 << 16);
+    zsf3 = num / ((l->m_curFar << 15) + h);
+    zsf4 = num / (l->m_curFar << 16);
   }
   GTE_CTC2(zsf3, 29);
   GTE_CTC2(zsf4, 30);
@@ -2406,12 +2406,12 @@ void FrustumDelete(Frustum *r, int flags) {
 void FrustumSetLens(Frustum *r, CameraLens *s) {
   r->m_lens = s;
   if (s) {
-    s->m_34 = r->m_baseHalfFov * 2;
-    r->m_lens->m_10 = r->m_halfFov * 2;
-    r->m_lens->m_00 = r->m_far > 0x1000 ? r->m_far >> 12 : r->m_far;
-    r->m_lens->m_04 = r->m_nearMinusEye + r->m_eyeHalfWidth > 0x1000
-                          ? (r->m_nearMinusEye + r->m_eyeHalfWidth) >> 12
-                          : r->m_nearMinusEye + r->m_eyeHalfWidth;
+    s->m_baseFov = r->m_baseHalfFov * 2;
+    r->m_lens->m_fov = r->m_halfFov * 2;
+    r->m_lens->m_far = r->m_far > 0x1000 ? r->m_far >> 12 : r->m_far;
+    r->m_lens->m_near = r->m_nearMinusEye + r->m_eyeHalfWidth > 0x1000
+                            ? (r->m_nearMinusEye + r->m_eyeHalfWidth) >> 12
+                            : r->m_nearMinusEye + r->m_eyeHalfWidth;
   }
 }
 
@@ -2529,9 +2529,9 @@ void FrustumSetView(Frustum *r, int a, int b, int c, int d) {
            -gSinCosTable[r->m_halfFov & 0xFFF][0] << 14);
   if (r->m_lens) {
     if (!gRace || !D_800C9D74) {
-      r->m_lens->m_44 = 0x1000;
+      r->m_lens->m_aspectScale = 0x1000;
     } else {
-      r->m_lens->m_44 = 0x1555;
+      r->m_lens->m_aspectScale = 0x1555;
     }
     FrustumSetLens(r, r->m_lens);
   }
@@ -2656,7 +2656,7 @@ void FrustumTransform(Frustum *r, MATRIX *m) {
   int w, s;
 
   if (r->m_lens) {
-    int j = (r->m_lens->m_38 / 2) & 0xFFF;
+    int j = (r->m_lens->m_vFov / 2) & 0xFFF;
 
     VecSet(&r->m_topNormal, 0, -gSinCosTable[j][1] << 14,
            -gSinCosTable[j][0] << 14);

@@ -216,9 +216,9 @@ ModelCells *ModelCellsInit(ModelCells *p) {
 }
 
 void ModelCellsDelete(ModelCells *m, int flags) {
-  if (m->m_0C) {
-    delete[] (u8 *)m->m_0C;
-    m->m_0C = 0;
+  if (m->m_codes) {
+    delete[] (u8 *)m->m_codes;
+    m->m_codes = 0;
   }
   if (m->m_28) {
     delete[] (u8 *)m->m_28;
@@ -232,9 +232,9 @@ void ModelCellsDelete(ModelCells *m, int flags) {
     delete[] (u8 *)m->m_2C;
     m->m_2C = 0;
   }
-  if (m->m_10) {
-    delete[] (u8 *)m->m_10;
-    m->m_10 = 0;
+  if (m->m_spheres) {
+    delete[] (u8 *)m->m_spheres;
+    m->m_spheres = 0;
   }
   if (m->m_00) {
     delete[] (u8 *)m->m_00;
@@ -244,9 +244,9 @@ void ModelCellsDelete(ModelCells *m, int flags) {
     delete[] (u8 *)m->m_04;
     m->m_04 = 0;
   }
-  if (m->m_20) {
-    delete[] (u8 *)m->m_20;
-    m->m_20 = 0;
+  if (m->m_envUVs) {
+    delete[] (u8 *)m->m_envUVs;
+    m->m_envUVs = 0;
   }
   if (m->m_18) {
     delete[] (u8 *)m->m_18;
@@ -340,14 +340,14 @@ void ModelMeshPart(ModelMesh *h, int kind, int alloc) {
       break;
     case 4:
       m = h->m_cells;
-      if (!m->m_10 && m->m_0B) {
-        m->m_10 = (int)new Ctor16[m->m_0B];
+      if (!m->m_spheres && m->m_sphereCount) {
+        m->m_spheres = (int)new Ctor16[m->m_sphereCount];
       }
       break;
     case 6:
       m = h->m_cells;
-      if (!m->m_20 && h->m_pointCount) {
-        m->m_20 = (int)new int[h->m_pointCount];
+      if (!m->m_envUVs && h->m_pointCount) {
+        m->m_envUVs = (int)new int[h->m_pointCount];
       }
       break;
     case 7:
@@ -391,15 +391,15 @@ void ModelMeshPart(ModelMesh *h, int kind, int alloc) {
         }
         break;
       case 4:
-        if (m->m_10) {
-          delete[] (u8 *)m->m_10;
-          h->m_cells->m_10 = 0;
+        if (m->m_spheres) {
+          delete[] (u8 *)m->m_spheres;
+          h->m_cells->m_spheres = 0;
         }
         break;
       case 6:
-        if (m->m_20) {
-          delete[] (u8 *)m->m_20;
-          h->m_cells->m_20 = 0;
+        if (m->m_envUVs) {
+          delete[] (u8 *)m->m_envUVs;
+          h->m_cells->m_envUVs = 0;
         }
         break;
       case 7:

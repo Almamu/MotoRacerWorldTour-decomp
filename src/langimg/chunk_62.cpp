@@ -1063,9 +1063,9 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
   size = MULSHIFT(model->m_size, 0x1199, 12);
   l = gCamera->m_lens;
   scale = sh;
-  w = (scale >> 8) * l->m_14;
+  w = (scale >> 8) * l->m_curFar;
   // The lens product, its quotients and the packet table as AnimDrawKind1's
-  ln = l->m_1C << 16;
+  ln = l->m_otLength << 16;
   d = ln / (w * 3);
   // D80c: a workaround. s's addiu right after d's quotient, the bias after it,
   // as the original's: sched1 moves neither across the barrier (104 -> 103,
@@ -1339,7 +1339,7 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
         // D97: the point counts in nf, as the original's $t4 (nf's faces, then
         // the n byte and n >> 8). Its references then rank it over the face
         // loop's address givs, which D71d's four KEEP_LIVE(nf) did before
-        nf = c->m_part->m_18;
+        nf = c->m_part->m_pointCounts;
 
         if (nf) {
           int n3 = nf & 0xFF;
@@ -1348,8 +1348,8 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
           int x0, z0_;
 
           nf >>= 8;
-          v = (Pt62 *)pts + c->m_part->m_1E;
-          q = proj + c->m_part->m_1E * 8;
+          v = (Pt62 *)pts + c->m_part->m_firstProj;
+          q = proj + c->m_part->m_firstProj * 8;
           x0 = v->m_00;
           z0_ = v->m_04;
 
@@ -1774,10 +1774,10 @@ void AnimDrawKind1(Anim *a, MATRIX *m) {
   size = MULSHIFT(model->m_size, 0x1199, 12);
   l = gCamera->m_lens;
   scale = sc;
-  w = (scale >> 8) * l->m_14;
+  w = (scale >> 8) * l->m_curFar;
   // The lens product in a variable of its own, the second quotient back
   // in it (local alloc ties them: the original's $v1), the first in d
-  ln = l->m_1C << 16;
+  ln = l->m_otLength << 16;
   // A workaround (AnimDrawKind1Lit's, group D62): s set before the
   // quotients and kept live past the ctc2s by an empty asm (no
   // instruction). Its addiu is then before the bias's, as the original's
@@ -1860,10 +1860,10 @@ void AnimDrawKind1(Anim *a, MATRIX *m) {
         {
           AnimPart *pt = c->m_part;
 
-          n = pt->m_1A;
+          n = pt->m_pointTriples;
           if (n) {
-            SVECTOR *v = pts + pt->m_1C;
-            int *q = (int *)(0x1F800000 + pt->m_1E);
+            SVECTOR *v = pts + pt->m_firstPoint;
+            int *q = (int *)(0x1F800000 + pt->m_firstProj);
             // x1 declared before z0_: their priorities tie,
             // and the lower pseudo gets the earlier register
             int x0, x1, z0_, z1;
@@ -2160,9 +2160,9 @@ void AnimDrawKind1Lit(Anim *a, MATRIX *m0) {
   size = MULSHIFT(a->m_model->m_size, 0x1199, 12);
   l = gCamera->m_lens;
   scale = sc;
-  w = (scale >> 8) * l->m_14;
+  w = (scale >> 8) * l->m_curFar;
   // The lens product and its quotients as AnimDrawKind1's
-  ln = l->m_1C << 16;
+  ln = l->m_otLength << 16;
   // A workaround (group D62): s set before the quotients and kept live past the
   // ctc2s by an empty asm (no instruction; KEEP_LIVE is the same here). Set
   // after the ctc2s its addiu came after them; with the asm's use it is in the
@@ -2294,12 +2294,12 @@ void AnimDrawKind1Lit(Anim *a, MATRIX *m0) {
         Tab63((s8 *)0x1F8003D5, fl);
         n = c->m_part->m_pointCount;
         if (n) {
-          u32 *nv = nrms + c->m_part->m_1C;
-          SVECTOR *v = pts + c->m_part->m_1C;
+          u32 *nv = nrms + c->m_part->m_firstPoint;
+          SVECTOR *v = pts + c->m_part->m_firstPoint;
           // The offset first and the - 8 a statement of its own after the
           // loads: the original's addu $a1, $a0, $t8 and addiu $a1 after the
           // lwc2s (group D60)
-          u8 *q = (u8 *)(c->m_part->m_1E + (int)spad);
+          u8 *q = (u8 *)(c->m_part->m_firstProj + (int)spad);
           u32 mask;
 
           GTE_LWC2(0, 0, v);
@@ -2595,7 +2595,7 @@ void AnimPartBounds(Anim *a, AnimChannel *n, AnimBox *b) {
   AnimPart *p = n->m_part;
   int sh = m->m_shift;
   int k = p->m_pointCount;
-  SVECTOR *e = &m->m_points[p->m_1C];
+  SVECTOR *e = &m->m_points[p->m_firstPoint];
   sh = 12 - sh;
 
   if (k) {
@@ -3420,12 +3420,12 @@ void AnimListUpdate(AnimList *l, int a) {
     if (o->m_active) {
       if (o->m_player.m_on) {
         TrackPlay(&o->m_player, a);
-      } else if (o->m_AC) {
+      } else if (o->m_loop) {
         TrackStart(&o->m_player, &o->m_track, a, 0);
       }
       AnimSetPose(o, &o->m_player.m_pose);
-      func_800925A8_cpy(&o->m_pos, &o->m_98);
-      o->m_angles = o->m_A4;
+      func_800925A8_cpy(&o->m_pos, &o->m_basePos);
+      o->m_angles = o->m_baseAngles;
     }
   }
 }
@@ -3470,7 +3470,7 @@ void AnimListDraw(AnimList *l, Camera *e) {
       Vector3 *mt;
 
       IdentMat64(&m);
-      VecMulFix((Vector3 *)e->m_view.t, o->m_model->m_1E);
+      VecMulFix((Vector3 *)e->m_view.t, o->m_model->m_viewScale);
       po = &out;
       MatMul(&e->m_view, &m, po);
       mt = (Vector3 *)m.t;

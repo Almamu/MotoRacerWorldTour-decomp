@@ -275,15 +275,15 @@ struct ScreenNew : Screen {
   ScreenNew() {
     CameraLens *l = &m_lens;
 
-    l->m_00 = 0xC8;
-    l->m_04 = 0x96;
-    l->m_1C = 0x800;
-    l->m_20 = 0x37;
-    l->m_08 = 0x200;
-    l->m_24 = 0x4C;
-    l->m_0C = 0x100;
-    l->m_10 = l->m_34 = 0x2AA;
-    l->m_44 = 0x1000;
+    l->m_far = 0xC8;
+    l->m_near = 0x96;
+    l->m_otLength = 0x800;
+    l->m_aspectNum = 0x37;
+    l->m_width = 0x200;
+    l->m_aspectDen = 0x4C;
+    l->m_height = 0x100;
+    l->m_fov = l->m_baseFov = 0x2AA;
+    l->m_aspectScale = 0x1000;
     LensSetup(l);
     ScreenInit(this);
   }
@@ -471,7 +471,7 @@ void ModelTableSetZScales(ModelTable *s, int a, int b) {
       Model *v = (Model *)s->m_items[i];
 
       if (v && v->m_mesh) {
-        int p = v->m_08 >> 8;
+        int p = v->m_scale >> 8;
         int k;
 
         if (v->m_mesh->m_flags & 2) {
@@ -1219,21 +1219,21 @@ void ScreenDelete(Screen *a) { ScreenFreeOt(a); }
 // The projection's derived values: its focal length, the half-height and the
 // field of view's angle (as chunk_65's LensUpdate)
 void LensSetup(CameraLens *p) {
-  int a = p->m_20 * p->m_44 / p->m_24;
+  int a = p->m_aspectNum * p->m_aspectScale / p->m_aspectDen;
   int t;
 
-  p->m_14 = p->m_00;
-  p->m_18 = p->m_04;
-  p->m_28 = p->m_08;
-  p->m_30 = p->m_10;
-  p->m_2C = p->m_0C;
-  p->m_40 = a;
-  t = (p->m_08 << 12) / (gTanTable[(p->m_10 / 2) & 0xFFF] * 2);
-  p->m_3C = t;
-  p->m_38 = ratan2(p->m_0C << 12, t * (a << 1)) * 2;
-  p->m_4C = (p->m_40 * p->m_40) >> 16;
-  p->m_lodScale = (gTanTable[(p->m_30 / 2) & 0xFFF] << 8) /
-                  gTanTable[(p->m_34 / 2) & 0xFFF];
+  p->m_curFar = p->m_far;
+  p->m_curNear = p->m_near;
+  p->m_curWidth = p->m_width;
+  p->m_curFov = p->m_fov;
+  p->m_curHeight = p->m_height;
+  p->m_yScale = a;
+  t = (p->m_width << 12) / (gTanTable[(p->m_fov / 2) & 0xFFF] * 2);
+  p->m_focal = t;
+  p->m_vFov = ratan2(p->m_height << 12, t * (a << 1)) * 2;
+  p->m_yScaleSq = (p->m_yScale * p->m_yScale) >> 16;
+  p->m_lodScale = (gTanTable[(p->m_curFov / 2) & 0xFFF] << 8) /
+                  gTanTable[(p->m_baseFov / 2) & 0xFFF];
 }
 
 /* The file's data: the packets' buffer, the two vtables, the display's

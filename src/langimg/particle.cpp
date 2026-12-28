@@ -742,12 +742,12 @@ void ParticlesDraw(Particles *ps) {
     GTE_SET_ROT_VA(mv);
   }
   lens = cam->m_lens;
-  k = lens->m_1C << 16;
+  k = lens->m_otLength << 16;
   {
     // The Z scale factors in ParticlesDrawStreaks' shape (the `<< 11` first;
     // groups D19 and D81's pins on w and h are no longer needed since group
     // D98)
-    int w = lens->m_14;
+    int w = lens->m_curFar;
     int h = w << 11;
 
     GTE_SET_ZSF(k / ((w << 12) + h), k / (w << 13));
@@ -987,10 +987,10 @@ void ParticlesDrawStreaks(Particles *ps) {
   do {
     lens = cam->m_lens;
   } while (0);
-  k = lens->m_1C << 16;
+  k = lens->m_otLength << 16;
   {
-    int h = lens->m_14 << 11;
-    GTE_SET_ZSF(k / ((lens->m_14 << 12) + h), k / (lens->m_14 << 13));
+    int h = lens->m_curFar << 11;
+    GTE_SET_ZSF(k / ((lens->m_curFar << 12) + h), k / (lens->m_curFar << 13));
   }
   code = 0x40FFFFFF;
   ot = gOt;
@@ -1087,10 +1087,10 @@ void ParticlesDrawLines(Particles *ps) {
   do {
     lens = cam->m_lens;
   } while (0);
-  k = lens->m_1C << 16;
+  k = lens->m_otLength << 16;
   {
-    int h = lens->m_14 << 11;
-    GTE_SET_ZSF(k / ((lens->m_14 << 12) + h), k / (lens->m_14 << 13));
+    int h = lens->m_curFar << 11;
+    GTE_SET_ZSF(k / ((lens->m_curFar << 12) + h), k / (lens->m_curFar << 13));
   }
   code = 0x40FFFFFF;
   len = gOtBuffer->m_len;
@@ -1625,10 +1625,10 @@ void SkidMarksDrawSeen(SkidMarks *p, u8 *seen_) {
   do {
     lens = cam->m_lens;
   } while (0);
-  k = lens->m_1C << 16;
+  k = lens->m_otLength << 16;
   {
-    int h = lens->m_14 << 11;
-    GTE_SET_ZSF(k / ((lens->m_14 << 12) + h), k / (lens->m_14 << 13));
+    int h = lens->m_curFar << 11;
+    GTE_SET_ZSF(k / ((lens->m_curFar << 12) + h), k / (lens->m_curFar << 13));
   }
   code = 0x2E202020;
   spr = (SkidSprite *)gVrmTable[46];

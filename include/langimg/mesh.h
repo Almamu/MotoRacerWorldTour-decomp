@@ -18,41 +18,41 @@ extern "C" {
 // A textured quad: its four points' indices (in pairs), its UVs, CLUT and
 // texture page
 struct MeshQuad {
-  u_long m_00; // points 0 and 1
-  u_long m_04; // points 2 and 3
-  int m_08;
-  u_long m_0C; // UV0 and CLUT
-  u_long m_10; // UV1 and texture page
-  u16 m_14;    // UV3
-  u16 m_16;    // UV2
-  int m_18;    // bits 11-12: the depth's bias
+  u_long m_p01; // points 0 and 1
+  u_long m_p23; // points 2 and 3
+  int m_colour;
+  u_long m_uv0; // UV0 and CLUT
+  u_long m_uv1; // UV1 and texture page
+  u16 m_uv3;    // UV3
+  u16 m_uv2;    // UV2
+  int m_flags;  // bits 11-12: the depth's bias
 };
 // A flat triangle: its points' indices, its colour and flags
 struct MeshTri {
-  u_long m_00; // points 0 and 1
-  u16 m_04;    // point 2
+  u_long m_p01; // points 0 and 1
+  u16 m_p2;     // point 2
   u16 m_06;
-  u_long m_08; // the colour and code
+  u_long m_colour; // the colour and code
   u8 m_0C[0xC];
-  int m_18; // bit 30: drawn from behind, bit 7: darker from behind, bits 11-12:
-            // the depth's bias
+  int m_flags; // bit 30: drawn from behind, bit 7: darker from behind, bits
+               // 11-12: the depth's bias
 };
 // A Gouraud-shaded triangle: as MeshTri, its three colours through a pointer
 struct MeshTriG {
-  u_long m_00; // points 0 and 1
-  u16 m_04;    // point 2
+  u_long m_p01; // points 0 and 1
+  u16 m_p2;     // point 2
   u16 m_06;
-  u_long *m_08; // the colours (and code)
+  u_long *m_colours; // the colours (and code)
   u8 m_0C[0xC];
-  int m_18;
+  int m_flags;
 };
 // A Gouraud-shaded quad: as MeshQuad, its four colours through a pointer
 struct MeshQuadG {
-  u_long m_00; // points 0 and 1
-  u_long m_04; // points 2 and 3
-  u_long *m_08;
+  u_long m_p01; // points 0 and 1
+  u_long m_p23; // points 2 and 3
+  u_long *m_colours;
   u8 m_0C[0xC];
-  int m_18;
+  int m_flags;
 };
 
 // The same four faces (0x1C bytes) as the old chunks 53-54's drawers
@@ -61,50 +61,50 @@ struct MeshQuadG {
 // and MeshQuadG, not merged with them yet (their fields' types differ). A
 // triangle: its three points' indices, its packet's words, its flags
 struct FaceTri {
-  u32 m_00; // the first two points
-  u16 m_04; // the third
+  u32 m_p01; // the first two points
+  u16 m_p2;  // the third
   u16 m_06;
-  u32 m_08; // the colour and code
-  int m_0C; // the first UV and the CLUT
-  int m_10; // the second and the page
-  u16 m_14; // the third
+  u32 m_colour; // the colour and code
+  int m_uv0;    // the first UV and the CLUT
+  int m_uv1;    // the second and the page
+  u16 m_uv2;    // the third
   u16 m_16;
-  u32 m_18; // flags: bits 11-12 the depth's bias, in 32 entries (signed), 30
-            // two-sided
+  u32 m_flags; // flags: bits 11-12 the depth's bias, in 32 entries (signed), 30
+               // two-sided
 };
 // A shaded triangle: its three colours (and the code) through a pointer
 struct FaceTriG {
-  u32 m_00;
-  u16 m_04;
+  u32 m_p01;
+  u16 m_p2;
   u16 m_06;
-  u32 *m_08;
-  int m_0C;
-  int m_10;
-  u16 m_14;
+  u32 *m_colours;
+  int m_uv0;
+  int m_uv1;
+  u16 m_uv2;
   u16 m_16;
-  u32 m_18;
+  u32 m_flags;
 };
 // A quad: its four points' indices (in pairs), its packet's words, its flags
 struct FaceQuad {
-  u32 m_00; // the first two points
-  u32 m_04; // the last two
-  u32 m_08; // the colour and code
-  int m_0C; // the first UV and the CLUT
-  int m_10; // the second and the page
-  u16 m_14; // the fourth
-  u16 m_16; // the third
-  u32 m_18; // flags, as FaceTri's
+  u32 m_p01;    // the first two points
+  u32 m_p23;    // the last two
+  u32 m_colour; // the colour and code
+  int m_uv0;    // the first UV and the CLUT
+  int m_uv1;    // the second and the page
+  u16 m_uv3;    // the fourth
+  u16 m_uv2;    // the third
+  u32 m_flags;  // flags, as FaceTri's
 };
 // A shaded quad: its four colours (and the code) through a pointer
 struct FaceQuadG {
-  u32 m_00;
-  u32 m_04;
-  u32 *m_08;
-  int m_0C;
-  int m_10;
-  u16 m_14;
-  u16 m_16;
-  u32 m_18;
+  u32 m_p01;
+  u32 m_p23;
+  u32 *m_colours;
+  int m_uv0;
+  int m_uv1;
+  u16 m_uv3;
+  u16 m_uv2;
+  u32 m_flags;
 };
 
 // A quad as chunk_56's shadows and chunk_61c's MeshFaceInit build one: its
@@ -124,19 +124,19 @@ struct MeshFace {
 // mesh's faces or points or by the counts here.
 struct ModelCells {
   void *m_00;
-  void *m_04; // m_08 items of 12 bytes (kind 5)
-  u16 m_08;   // how many m_04
-  u8 m_count; // 0x0A
-  u8 m_0B;    // how many spheres
-  int m_0C;   // the faces' codes (a u16 each)
-  int m_10;   // the spheres (16 bytes each, kind 4)
+  void *m_04;       // m_08 items of 12 bytes (kind 5)
+  u16 m_08;         // how many m_04
+  u8 m_count;       // 0x0A
+  u8 m_sphereCount; // how many spheres
+  int m_codes;      // the faces' codes (a u16 each)
+  int m_spheres;    // the spheres (16 bytes each, kind 4)
   u8 m_14[4];
-  void *m_18; // kind 7
-  void *m_1C; // kind 8
-  int m_20;   // ModelEnvMapUVs's: a word per point (kind 6)
-  void *m_24; // 12 bytes per face (kind 1)
-  void *m_28; // a word per face (kind 2)
-  void *m_2C; // 12 bytes per face (kind 3)
+  void *m_18;   // kind 7
+  void *m_1C;   // kind 8
+  int m_envUVs; // ModelEnvMapUVs's: a word per point (kind 6)
+  void *m_24;   // 12 bytes per face (kind 1)
+  void *m_28;   // a word per face (kind 2)
+  void *m_2C;   // 12 bytes per face (kind 3)
 };
 
 // A model's mesh (0x2C bytes): its faces and points. chunk_56's shadows
@@ -162,8 +162,8 @@ struct ModelMesh {
 struct Model {
   short m_00;
   u8 m_02[2];
-  ModelMesh *m_mesh;  // 0x04
-  int m_08;           // ModelSetMatrix's
+  ModelMesh *m_mesh; // 0x04
+  int m_scale; // ModelSetMatrix's scale (ModelTableSetZScales: m_zsf3/4 by it)
   u16 m_zsf3, m_zsf4; // 0x0C: the Z averages' scale factors
   u16 m_codes[1]; // 0x10: a kind in the low 6 bits, a count above (0: the end)
 };

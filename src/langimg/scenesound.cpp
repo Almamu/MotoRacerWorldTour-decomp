@@ -988,10 +988,10 @@ void SceneSoundVoiceSetup(SceneSoundVoice *v) {
   int t;
 
   v->m_handle = -1;
-  v->m_2A = 1;
+  v->m_stopped = 1;
   t = gTimerNow.m_t;
   v->m_state = 0;
-  v->m_20 = 0x1000;
+  v->m_pitch = 0x1000;
   v->m_start = t;
   if (d) {
     u16 *p;
@@ -1012,45 +1012,45 @@ void SceneSoundVoiceSetup(SceneSoundVoice *v) {
     }
     v->m_sample = *p;
     {
-      int x = d->m_30;
+      int x = d->m_pitch;
 
-      if (d->m_32) {
-        x += rand() % d->m_32;
+      if (d->m_pitchSpread) {
+        x += rand() % d->m_pitchSpread;
       }
-      v->m_20 = x;
+      v->m_pitch = x;
     }
     {
-      int x = d->m_10;
+      int x = d->m_delay;
 
-      if (d->m_14) {
-        x += rand() % d->m_14;
+      if (d->m_delaySpread) {
+        x += rand() % d->m_delaySpread;
       }
-      v->m_18 = x;
+      v->m_delay = x;
     }
     {
-      int x = d->m_18;
+      int x = d->m_hold;
 
-      if (d->m_1C) {
-        x += rand() % d->m_1C;
+      if (d->m_holdSpread) {
+        x += rand() % d->m_holdSpread;
       }
-      v->m_1C = x;
+      v->m_hold = x;
     }
     {
-      int x = d->m_pan;
+      int x = d->m_repeats;
 
-      if (d->m_panSpread) {
-        x += rand() % d->m_panSpread;
+      if (d->m_repeatSpread) {
+        x += rand() % d->m_repeatSpread;
       }
-      v->m_29 = x;
+      v->m_repeats = x;
     }
   }
-  v->m_24 = d->m_volume;
-  v->m_22 = v->m_20;
+  v->m_volume = d->m_volume;
+  v->m_curPitch = v->m_pitch;
   v->m_26 = 0x40;
   v->m_def = d;
-  v->m_2C = 0;
-  v->m_30 = 0;
-  VecZero46(&v->m_34);
+  v->m_dist = 0;
+  v->m_near = 0;
+  VecZero46(&v->m_lastPos);
 }
 
 /* The voice's volume, pitch and envelope set from its definition. */
@@ -1067,10 +1067,10 @@ void SceneSoundVoiceApply(SceneSoundVoice *v) {
     *mask = 1;
     *mask = 1 | 8;
     *mask = 1 | 8 | 0x80;
-    a.m_02 = v->m_24;
-    a.m_0C = v->m_20;
+    a.m_volume = v->m_volume;
+    a.m_pitch = v->m_pitch;
     a.m_14 = b->m_3C << 12;
-    a.m_18 = b->m_3E << 12;
+    a.m_18 = b->m_maxDist << 12;
     SndWorldSetParams(&gSndWorld, v->m_handle, &a);
   }
 }
@@ -1084,7 +1084,7 @@ void SceneSoundVoiceStart(SceneSoundVoice *v) {
   u16 f;
 
   v->m_handle = -1;
-  v->m_2A = 1;
+  v->m_stopped = 1;
   f = v->m_def->m_flags;
   if (f & 6) {
     v->m_handle =
@@ -1094,16 +1094,16 @@ void SceneSoundVoiceStart(SceneSoundVoice *v) {
   }
   SceneSoundVoiceApply(v);
   SndWorldRestart(&gSndWorld, v->m_handle);
-  v->m_2A = 0;
+  v->m_stopped = 0;
 }
 
 void SceneSoundVoiceStop(SceneSoundVoice *v) {
-  if (!v->m_2A) {
+  if (!v->m_stopped) {
     if (v->m_handle != -1) {
       SndWorldStop(&gSndWorld, v->m_handle);
       v->m_handle = -1;
     }
-    v->m_2A = 1;
+    v->m_stopped = 1;
   }
 }
 
@@ -1162,7 +1162,7 @@ void SceneSoundVoiceUpdate(SceneSoundVoice *v, int on, Vector3 *pos,
       VecSubTo(&t, pos, &cam->m_pos);
       VecCopyL46(&u, &t);
       dist = VecLength(&u);
-      if ((d->m_3E << 12) < dist) {
+      if ((d->m_maxDist << 12) < dist) {
         on = 0;
       }
     }
@@ -1177,7 +1177,7 @@ void SceneSoundVoiceUpdate(SceneSoundVoice *v, int on, Vector3 *pos,
     if (!on) {
       SceneSoundVoiceStop(v);
     } else {
-      if ((d->m_flags & 1) && v->m_state == 5 && v->m_2A) {
+      if ((d->m_flags & 1) && v->m_state == 5 && v->m_stopped) {
         SceneSoundVoiceStart(v);
       }
       vol = d->m_volume;
@@ -1201,15 +1201,15 @@ void SceneSoundVoiceUpdate(SceneSoundVoice *v, int on, Vector3 *pos,
       case 0xFF:
         break;
       case 0:
-        if ((u32)v->m_18 < el) {
+        if ((u32)v->m_delay < el) {
           v->m_state = 2;
         }
         break;
       case 2:
         if (d->m_flags & 0x800) {
-          int lim = d->m_3A << 12;
+          int lim = d->m_nearLimit << 12;
 
-          if (lim < v->m_30 && lim >= near) {
+          if (lim < v->m_near && lim >= near) {
             v->m_state = 3;
           }
         } else {
@@ -1239,7 +1239,7 @@ void SceneSoundVoiceUpdate(SceneSoundVoice *v, int on, Vector3 *pos,
         }
         vol = t;
         if (d->m_flags & 0x40) {
-          v->m_22 = v->m_20 + el * d->m_32 / d->m_attack;
+          v->m_curPitch = v->m_pitch + el * d->m_pitchSpread / d->m_attack;
         }
         if ((u32)d->m_attack < el) {
           v->m_start = now;
@@ -1254,7 +1254,7 @@ void SceneSoundVoiceUpdate(SceneSoundVoice *v, int on, Vector3 *pos,
               v->m_state = 7;
               v->m_start = now;
             }
-          } else if ((u32)v->m_1C < el) {
+          } else if ((u32)v->m_hold < el) {
             v->m_state = (d->m_flags & 0x20) ? 6 : 7;
             v->m_start = now;
           }
@@ -1262,7 +1262,7 @@ void SceneSoundVoiceUpdate(SceneSoundVoice *v, int on, Vector3 *pos,
         if (d->m_flags & 0x1000) {
           int dd, pm, vv;
 
-          VecSubTo(&u, &v->m_34, pos);
+          VecSubTo(&u, &v->m_lastPos, pos);
           dd = VecLength(&u);
           if (dd > 0) {
             if (dd < 0x2800) {
@@ -1282,11 +1282,12 @@ void SceneSoundVoiceUpdate(SceneSoundVoice *v, int on, Vector3 *pos,
             }
           }
           vol = vv;
-          v->m_22 = (v->m_20 * pm) >> 12;
+          v->m_curPitch = (v->m_pitch * pm) >> 12;
         }
         if (d->m_flags & 0x200) {
-          v->m_22 = v->m_20 +
-                    d->m_32 * gSinCosTable[((el << 12) / d->m_18) & 0xFFF][0];
+          v->m_curPitch = v->m_pitch +
+                          d->m_pitchSpread *
+                              gSinCosTable[((el << 12) / d->m_hold) & 0xFFF][0];
         }
         break;
       case 6: {
@@ -1297,7 +1298,8 @@ void SceneSoundVoiceUpdate(SceneSoundVoice *v, int on, Vector3 *pos,
           v->m_state = 7;
         } else {
           if (d->m_flags & 0x40) {
-            v->m_22 = v->m_20 + (d->m_release - el) * d->m_32 / d->m_release;
+            v->m_curPitch = v->m_pitch + (d->m_release - el) *
+                                             d->m_pitchSpread / d->m_release;
           }
           a = (d->m_release - (int)el) * vol / d->m_release;
         }
@@ -1310,26 +1312,26 @@ void SceneSoundVoiceUpdate(SceneSoundVoice *v, int on, Vector3 *pos,
         SceneSoundVoiceStop(v);
         break;
       case 8:
-        if (el < (u32)v->m_18) {
+        if (el < (u32)v->m_delay) {
           v->m_state = 9;
         }
         break;
       case 9:
-        if (--v->m_29 > 0) {
+        if (--v->m_repeats > 0) {
           v->m_state = 3;
         } else {
           SceneSoundVoiceSetup(v);
         }
         break;
       }
-      v->m_24 = vol;
+      v->m_volume = vol;
       SceneSoundVoiceApply(v);
     }
-    v->m_2C = dist;
-    v->m_30 = near;
+    v->m_dist = dist;
+    v->m_near = near;
     v->m_wasOn = on;
     if (pos) {
-      VecCopyL46(&v->m_34, pos);
+      VecCopyL46(&v->m_lastPos, pos);
     }
   }
 }

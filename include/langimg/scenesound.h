@@ -22,28 +22,28 @@ extern "C" {
 // A voice's definition: its samples and the spreads of its values
 struct SceneSoundVoiceDef {
   u8 m_00[8];
-  u16 *m_samples;   // the samples
-  s8 m_sampleCount; // how many
-  s8 m_pan;         // the pan
-  s8 m_panSpread;   // its spread
+  u16 *m_samples;    // the samples
+  s8 m_sampleCount;  // how many
+  s8 m_repeats;      // how many times it plays (the voice's m_repeats)
+  s8 m_repeatSpread; // its spread
   u8 m_0F;
-  int m_10;
-  int m_14;
-  int m_18;
-  int m_1C;
-  int m_attack;      // the attack's time
-  int m_release;     // the release's time
-  int m_tremPeriod;  // the tremolo's period
-  short m_tremDepth; // and depth
-  u16 m_flags;       // flags
-  short m_30;
-  short m_32;
+  int m_delay;       // 0x10: before it starts (and between repeats)
+  int m_delaySpread; // its spread
+  int m_hold;        // how long it holds (and flag 0x200's pitch period)
+  int m_holdSpread;
+  int m_attack;        // the attack's time
+  int m_release;       // the release's time
+  int m_tremPeriod;    // the tremolo's period
+  short m_tremDepth;   // and depth
+  u16 m_flags;         // flags
+  short m_pitch;       // 0x30: the pitch (0x1000 as recorded)
+  short m_pitchSpread; // its spread, and how far flags 0x40 and 0x200 move it
   u8 m_34[2];
-  short m_volume; // the volume
-  u16 m_38;
-  short m_3A;
-  short m_3C;
-  short m_3E;
+  short m_volume;    // the volume
+  u16 m_38;          // copied to the voice's m_26, which nothing reads
+  short m_nearLimit; // flag 0x800: it starts once the player's bike is nearer
+  short m_3C;        // passed to the engine with m_maxDist (SfxParams' m_14)
+  short m_maxDist;   // flags 6: off past it (<< 12) from the camera
 };
 
 // A voice's definitions, played in turn (8 bytes)
@@ -61,19 +61,22 @@ struct SceneSoundVoice {
   short m_sample;          // the sample
   int m_handle;            // the engine's sound, or -1
   int m_start;             // when it started
-  int m_18;
-  int m_1C;
-  short m_20;
-  short m_22;
-  u16 m_24;
-  short m_26;
-  u8 m_state; // its state
-  s8 m_29;
-  s8 m_2A;
-  s8 m_wasOn; // it played last time
-  int m_2C;
-  int m_30;
-  Vector3 m_34;
+  int m_delay;             // its definition's, spread
+  int m_hold;              // the same
+  short m_pitch;           // the same (SfxParams' m_pitch)
+  short m_curPitch; // moved by the envelope (flags 0x40, 0x200, 0x1000), but
+                    // never passed on
+  u16 m_volume;     // this frame's
+  short m_26; // written (0x40, the definition's m_38, or at random), never
+              // read
+  u8 m_state; // its state: 0 its delay, 1 held, 2-3 starting, 4 attack, 5 hold,
+              // 6 release, 7 stopped, 8-9 between repeats
+  s8 m_repeats;      // times left
+  s8 m_stopped;      // not playing
+  s8 m_wasOn;        // it played last time
+  int m_dist;        // last frame's distance from the camera
+  int m_near;        // and from the player's bike (flag 0x800)
+  Vector3 m_lastPos; // last frame's position (flag 0x1000's speed)
 };
 
 // A sound (12 bytes): its voices' banks

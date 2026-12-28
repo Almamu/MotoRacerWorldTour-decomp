@@ -357,14 +357,14 @@ void CockpitDraw(Cockpit *v, RaceEntry *r, Camera *e) {
     gEnvMapTexture = (VrmTexture *)gVrmTable[158];
     sp->m_model = &r1;
     EnvMapSetMatrix(sp);
-    v->m_model.m_model->m_1E >>= 2;
+    v->m_model.m_model->m_viewScale >>= 2;
     v->m_model.m_model->m_shift += 2;
     {
       MATRIX *pq = &out;
 
       (an->*an->m_draw)(pq);
     }
-    v->m_model.m_model->m_1E <<= 2;
+    v->m_model.m_model->m_viewScale <<= 2;
     v->m_model.m_model->m_shift -= 2;
   }
 }

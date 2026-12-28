@@ -71,9 +71,9 @@ void ModelDrawF3Env(FaceTri *f, SVECTOR *v, int n) {
     VrmTexture *t = gEnvMapTexture;
     int len = gOtBuffer->m_len;
     u_long *ot = gOt;
-    SVECTOR *a = v + (g->m_00 & 0xFFFF);
-    SVECTOR *b = v + (g->m_00 >> 16);
-    SVECTOR *c = v + g->m_04;
+    SVECTOR *a = v + (g->m_p01 & 0xFFFF);
+    SVECTOR *b = v + (g->m_p01 >> 16);
+    SVECTOR *c = v + g->m_p2;
     u16 clut = t->m_clut;
     u16 tp = t->m_tpage + 0x20;
 
@@ -100,18 +100,18 @@ void ModelDrawF3Env(FaceTri *f, SVECTOR *v, int n) {
         *(u16 *)&p[5] = pb;
         *(u16 *)&p[7] = pc;
       }
-      i = g->m_00;
-      k = f->m_18;
+      i = g->m_p01;
+      k = f->m_flags;
       a = v + (i & 0xFFFF);
       b = v + (i >> 16);
-      c = v + g->m_04;
+      c = v + g->m_p2;
       q = p;
       GTE_CFC2(fl, 31);
       if (fl & mask) {
         continue;
       }
       GTE_NCLIP();
-      col = f->m_08;
+      col = f->m_colour;
       r[0] = 0x4000000;
       GTE_MFC2(s, 24);
       if (s < 0) {
@@ -178,10 +178,10 @@ void ModelDrawF4Env(FaceQuad *f, SVECTOR *v, int n) {
     VrmTexture *t = gEnvMapTexture;
     int len = gOtBuffer->m_len;
     u_long *ot = gOt;
-    SVECTOR *a = v + (g->m_00 & 0xFFFF);
-    SVECTOR *b = v + (g->m_00 >> 16);
-    SVECTOR *c = v + (g->m_04 & 0xFFFF);
-    SVECTOR *d = v + (g->m_04 >> 16);
+    SVECTOR *a = v + (g->m_p01 & 0xFFFF);
+    SVECTOR *b = v + (g->m_p01 >> 16);
+    SVECTOR *c = v + (g->m_p23 & 0xFFFF);
+    SVECTOR *d = v + (g->m_p23 >> 16);
     u16 clut = t->m_clut;
     u16 tp = t->m_tpage + 0x20;
 
@@ -214,9 +214,9 @@ void ModelDrawF4Env(FaceQuad *f, SVECTOR *v, int n) {
         *(u16 *)&p[9] = pc;
         *(u16 *)&p[7] = pd;
       }
-      i = g->m_00;
-      j = g->m_04;
-      k = f->m_18;
+      i = g->m_p01;
+      j = g->m_p23;
+      k = f->m_flags;
       a = v + (i & 0xFFFF);
       b = v + (i >> 16);
       c = v + (j & 0xFFFF);
@@ -236,7 +236,7 @@ void ModelDrawF4Env(FaceQuad *f, SVECTOR *v, int n) {
       GTE_LWC2(0, 0, e);
       GTE_LWC2(1, 4, e);
       GTE_RTPS();
-      col = f->m_08;
+      col = f->m_colour;
       r[1] = col;
       GTE_CFC2(m, 31);
       if (m & mask) {
@@ -309,9 +309,9 @@ void ModelDrawG3Env(FaceTriG *f, SVECTOR *v, int n) {
     VrmTexture *t = gEnvMapTexture;
     int len = gOtBuffer->m_len;
     u_long *ot = gOt;
-    SVECTOR *a = v + (g->m_00 & 0xFFFF);
-    SVECTOR *b = v + (g->m_00 >> 16);
-    SVECTOR *c = v + g->m_04;
+    SVECTOR *a = v + (g->m_p01 & 0xFFFF);
+    SVECTOR *b = v + (g->m_p01 >> 16);
+    SVECTOR *c = v + g->m_p2;
     u16 clut = t->m_clut;
     u16 tp = t->m_tpage + 0x20;
 
@@ -339,18 +339,18 @@ void ModelDrawG3Env(FaceTriG *f, SVECTOR *v, int n) {
         *(u16 *)&p[5] = pb;
         *(u16 *)&p[7] = pc;
       }
-      i = g->m_00;
+      i = g->m_p01;
       r2 = r;
       a = v + (i & 0xFFFF);
       b = v + (i >> 16);
-      c = v + g->m_04;
+      c = v + g->m_p2;
       GTE_CFC2(fl, 31);
       if (fl & mask) {
         continue;
       }
       GTE_NCLIP();
-      col = f->m_08;
-      k = f->m_18;
+      col = f->m_colours;
+      k = f->m_flags;
       c0 = col[0];
       c1 = col[1];
       c2 = col[2];
@@ -422,10 +422,10 @@ void ModelDrawG4Env(FaceQuadG *f, SVECTOR *v, int n) {
     VrmTexture *t = gEnvMapTexture;
     int len = gOtBuffer->m_len;
     u_long *ot = gOt;
-    SVECTOR *a = v + (g->m_00 & 0xFFFF);
-    SVECTOR *b = v + (g->m_00 >> 16);
-    SVECTOR *c = v + (g->m_04 & 0xFFFF);
-    SVECTOR *d = v + (g->m_04 >> 16);
+    SVECTOR *a = v + (g->m_p01 & 0xFFFF);
+    SVECTOR *b = v + (g->m_p01 >> 16);
+    SVECTOR *c = v + (g->m_p23 & 0xFFFF);
+    SVECTOR *d = v + (g->m_p23 >> 16);
     u16 clut = t->m_clut;
     u16 tp = t->m_tpage + 0x20;
 
@@ -457,8 +457,8 @@ void ModelDrawG4Env(FaceQuadG *f, SVECTOR *v, int n) {
         *(u16 *)&p[9] = pc;
         *(u16 *)&p[7] = pd;
       }
-      i = g->m_00;
-      j = g->m_04;
+      i = g->m_p01;
+      j = g->m_p23;
       a = v + (i & 0xFFFF);
       b = v + (i >> 16);
       c = v + (j & 0xFFFF);
@@ -469,7 +469,7 @@ void ModelDrawG4Env(FaceQuadG *f, SVECTOR *v, int n) {
         continue;
       }
       GTE_NCLIP();
-      k = f->m_18;
+      k = f->m_flags;
       p[10] = 0x8000000;
       GTE_MFC2(s, 24);
       GTE_STSXY3(r2, 8, 16, 24);
@@ -477,7 +477,7 @@ void ModelDrawG4Env(FaceQuadG *f, SVECTOR *v, int n) {
       GTE_LWC2(0, 0, e);
       GTE_LWC2(1, 4, e);
       GTE_RTPS();
-      col = f->m_08;
+      col = f->m_colours;
       c0 = col[0];
       c1 = col[1];
       c2 = col[2];
@@ -559,9 +559,9 @@ void ModelDrawFT3Env(FaceTri *f, SVECTOR *v, int n) {
     VrmTexture *t = gEnvMapTexture;
     int len = gOtBuffer->m_len;
     u_long *ot = gOt;
-    SVECTOR *a = v + (g->m_00 & 0xFFFF);
-    SVECTOR *b = v + (g->m_00 >> 16);
-    SVECTOR *c = v + g->m_04;
+    SVECTOR *a = v + (g->m_p01 & 0xFFFF);
+    SVECTOR *b = v + (g->m_p01 >> 16);
+    SVECTOR *c = v + g->m_p2;
     u16 clut = t->m_clut;
     u16 tp = t->m_tpage + 0x20;
 
@@ -586,24 +586,24 @@ void ModelDrawFT3Env(FaceTri *f, SVECTOR *v, int n) {
         *(u16 *)&p[5] = pb;
         *(u16 *)&p[7] = pc;
       }
-      i = g->m_00;
+      i = g->m_p01;
       r = p + 8;
       a = v + (i & 0xFFFF);
       b = v + (i >> 16);
-      c = v + g->m_04;
+      c = v + g->m_p2;
       GTE_CFC2(fl, 31);
       if (fl & mask) {
         continue;
       }
       GTE_NCLIP();
-      k = f->m_18;
-      col = f->m_08;
+      k = f->m_flags;
+      col = f->m_colour;
       r[0] = 0x7000000;
       r[1] = col;
       {
-        int uv0 = gModelPalette + f->m_0C;
-        int uv1 = f->m_10;
-        u16 uv2 = f->m_14;
+        int uv0 = gModelPalette + f->m_uv0;
+        int uv1 = f->m_uv1;
+        u16 uv2 = f->m_uv2;
 
         r[3] = uv0;
         r[5] = uv1;
@@ -667,10 +667,10 @@ void ModelDrawFT4Env(FaceQuad *f, SVECTOR *v, int n) {
     VrmTexture *t = gEnvMapTexture;
     int len = gOtBuffer->m_len;
     u_long *ot = gOt;
-    SVECTOR *a = v + (g->m_00 & 0xFFFF);
-    SVECTOR *b = v + (g->m_00 >> 16);
-    SVECTOR *c = v + (g->m_04 & 0xFFFF);
-    SVECTOR *d = v + (g->m_04 >> 16);
+    SVECTOR *a = v + (g->m_p01 & 0xFFFF);
+    SVECTOR *b = v + (g->m_p01 >> 16);
+    SVECTOR *c = v + (g->m_p23 & 0xFFFF);
+    SVECTOR *d = v + (g->m_p23 >> 16);
     u16 tp = t->m_tpage + 0x20;
     u16 clut = t->m_clut;
 
@@ -703,8 +703,8 @@ void ModelDrawFT4Env(FaceQuad *f, SVECTOR *v, int n) {
         *(u16 *)&p[9] = pc;
         *(u16 *)&p[7] = pd;
       }
-      i = g->m_00;
-      j = g->m_04;
+      i = g->m_p01;
+      j = g->m_p23;
       a = v + (i & 0xFFFF);
       b = v + (i >> 16);
       c = v + (j & 0xFFFF);
@@ -714,9 +714,9 @@ void ModelDrawFT4Env(FaceQuad *f, SVECTOR *v, int n) {
         continue;
       }
       GTE_NCLIP();
-      k = f->m_18;
+      k = f->m_flags;
       p[10] = 0x9000000;
-      r[1] = f->m_08;
+      r[1] = f->m_colour;
       GTE_MFC2(s, 24);
       GTE_STSXY3(r3, 8, 16, 24);
       GTE_STSXY3(q, 8, 16, 24);
@@ -724,10 +724,10 @@ void ModelDrawFT4Env(FaceQuad *f, SVECTOR *v, int n) {
       GTE_LWC2(1, 4, e);
       GTE_RTPS();
       {
-        int uv0 = gModelPalette + f->m_0C;
-        int uv1 = f->m_10;
-        u16 uv2 = f->m_14;
-        u16 uv3 = f->m_16;
+        int uv0 = gModelPalette + f->m_uv0;
+        int uv1 = f->m_uv1;
+        u16 uv2 = f->m_uv3;
+        u16 uv3 = f->m_uv2;
 
         r[3] = uv0;
         r[5] = uv1;
@@ -799,9 +799,9 @@ void ModelDrawGT3Env(FaceTriG *f, SVECTOR *v, int n) {
     VrmTexture *t = gEnvMapTexture;
     int len = gOtBuffer->m_len;
     u_long *ot = gOt;
-    SVECTOR *a = v + (g->m_00 & 0xFFFF);
-    SVECTOR *b = v + (g->m_00 >> 16);
-    SVECTOR *c = v + g->m_04;
+    SVECTOR *a = v + (g->m_p01 & 0xFFFF);
+    SVECTOR *b = v + (g->m_p01 >> 16);
+    SVECTOR *c = v + g->m_p2;
     u16 clut = t->m_clut;
     u16 tp = t->m_tpage + 0x20;
 
@@ -827,13 +827,13 @@ void ModelDrawGT3Env(FaceTriG *f, SVECTOR *v, int n) {
         *(u16 *)&p[5] = pb;
         *(u16 *)&p[7] = pc;
       }
-      i = g->m_00;
+      i = g->m_p01;
       r = p + 8;
-      k = f->m_18;
+      k = f->m_flags;
       a = v + (i & 0xFFFF);
       b = v + (i >> 16);
-      c = v + g->m_04;
-      col = f->m_08;
+      c = v + g->m_p2;
+      col = f->m_colours;
       c0 = col[0];
       c1 = col[1];
       c2 = col[2];
@@ -866,9 +866,9 @@ void ModelDrawGT3Env(FaceTriG *f, SVECTOR *v, int n) {
         *(u16 *)((u8 *)p + 0xE) = clut;
         *(u16 *)((u8 *)p + 0x16) = tp;
         {
-          int uv0 = gModelPalette + f->m_0C;
-          int uv1 = f->m_10;
-          u16 uv2 = f->m_14;
+          int uv0 = gModelPalette + f->m_uv0;
+          int uv1 = f->m_uv1;
+          u16 uv2 = f->m_uv2;
 
           r[3] = uv0;
           r[6] = uv1;
@@ -916,10 +916,10 @@ void ModelDrawGT4Env(FaceQuadG *f, SVECTOR *v, int n) {
     VrmTexture *t = gEnvMapTexture;
     int len = gOtBuffer->m_len;
     u_long *ot = gOt;
-    SVECTOR *a = v + (g->m_00 & 0xFFFF);
-    SVECTOR *b = v + (g->m_00 >> 16);
-    SVECTOR *c = v + (g->m_04 & 0xFFFF);
-    SVECTOR *d = v + (g->m_04 >> 16);
+    SVECTOR *a = v + (g->m_p01 & 0xFFFF);
+    SVECTOR *b = v + (g->m_p01 >> 16);
+    SVECTOR *c = v + (g->m_p23 & 0xFFFF);
+    SVECTOR *d = v + (g->m_p23 >> 16);
     u16 clut = t->m_clut;
     u16 tp = t->m_tpage + 0x20;
 
@@ -952,8 +952,8 @@ void ModelDrawGT4Env(FaceQuadG *f, SVECTOR *v, int n) {
         *(u16 *)&p[9] = pc;
         *(u16 *)&p[7] = pd;
       }
-      i = g->m_00;
-      j = g->m_04;
+      i = g->m_p01;
+      j = g->m_p23;
       a = v + (i & 0xFFFF);
       b = v + (i >> 16);
       c = v + (j & 0xFFFF);
@@ -963,13 +963,13 @@ void ModelDrawGT4Env(FaceQuadG *f, SVECTOR *v, int n) {
         continue;
       }
       GTE_NCLIP();
-      k = f->m_18;
+      k = f->m_flags;
       p[10] = 0xC000000;
       {
-        int uv0 = gModelPalette + f->m_0C;
-        int uv1 = f->m_10;
-        u16 uv2 = f->m_14;
-        u16 uv3 = f->m_16;
+        int uv0 = gModelPalette + f->m_uv0;
+        int uv1 = f->m_uv1;
+        u16 uv2 = f->m_uv3;
+        u16 uv3 = f->m_uv2;
 
         r[3] = uv0;
         r[6] = uv1;
@@ -984,7 +984,7 @@ void ModelDrawGT4Env(FaceQuadG *f, SVECTOR *v, int n) {
       GTE_LWC2(0, 0, e);
       GTE_LWC2(1, 4, e);
       GTE_RTPS();
-      col = f->m_08;
+      col = f->m_colours;
       c0 = col[0];
       c1 = col[1];
       c2 = col[2];

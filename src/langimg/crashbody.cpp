@@ -257,7 +257,7 @@ void CrashBodyStart(CrashBody *o, int unused, CollPos *ground, int touch,
 
     s->m_chans[2].m_parentMat = &o->m_channelMatrix;
     Flag17(&s->m_chans[2]);
-    s->m_34 = 1;
+    s->m_twoPass = 1;
   }
   Identity17(&o->m_channelMatrix);
   {
@@ -974,7 +974,7 @@ void CrashBodyEnd(CrashBody *o) {
   if (!(c->m_flags & 0x1000)) {
     c->m_parentMat = c->m_parent ? c->m_parent->m_mat : 0;
   }
-  a->m_34 = 0;
+  a->m_twoPass = 0;
   if (o->m_ownerGround->m_face) {
     Vector3 v = o->m_owner->m_bike->m_pos;
 

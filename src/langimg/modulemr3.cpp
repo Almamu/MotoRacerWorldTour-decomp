@@ -353,9 +353,9 @@ int CModuleMr3Attach(CModuleMr3 *o, int f) {
       CameraLens *t = &ScreenListGet(g, bc[n])->m_lens;
 
       if (D_800C9D74) {
-        t->m_44 = Ratio27(0x30000, 36);
+        t->m_aspectScale = Ratio27(0x30000, 36);
       } else {
-        t->m_44 = Ratio27(0xC000, 12);
+        t->m_aspectScale = Ratio27(0xC000, 12);
       }
     }
     {

@@ -957,7 +957,7 @@ void DashboardShow(int x, int y) {
 
     k = (gDisplay->m_0C << 12) / 320;
     DashboardSetScale((Dashboard *)&gDashboardSmall, k,
-                      k * ((Screen *)w[3])->m_lens.m_40 >> 12);
+                      k * ((Screen *)w[3])->m_lens.m_yScale >> 12);
     r = (RaceEntry *)w[1];
     a = (int)(r->m_flags << 26) >> 27 == 1;
     b = (CobjetMotoHumain *)r->m_bike; // kind 1: the human's
@@ -1244,10 +1244,10 @@ extern int gMapDistanceShifts_s[1] asm("gMapDistanceShifts");
 
 // A matrix's second row scaled by the projection's height scale
 static inline void ScaleY58(MATRIX *m, CameraLens *p) {
-  m->m[1][0] = MULSHIFT((int)m->m[1][0], p->m_40, 12);
-  m->m[1][1] = MULSHIFT((int)m->m[1][1], p->m_40, 12);
-  m->m[1][2] = MULSHIFT((int)m->m[1][2], p->m_40, 12);
-  m->t[1] = MULSHIFT(m->t[1], p->m_40, 12);
+  m->m[1][0] = MULSHIFT((int)m->m[1][0], p->m_yScale, 12);
+  m->m[1][1] = MULSHIFT((int)m->m[1][1], p->m_yScale, 12);
+  m->m[1][2] = MULSHIFT((int)m->m[1][2], p->m_yScale, 12);
+  m->t[1] = MULSHIFT(m->t[1], p->m_yScale, 12);
 }
 
 // A matrix's translation copied, all three read first
@@ -1299,11 +1299,11 @@ MapMarker *MapMarkersSort(MapMarker *m, Camera *c, MotoBase **bodies, int s) {
   GTE_CTC2(0, 7);
   p = c->m_lens;
   {
-    int num = p->m_1C << 16;
-    int h = p->m_14 << 11;
+    int num = p->m_otLength << 16;
+    int h = p->m_curFar << 11;
 
-    a = num / ((p->m_14 << 12) + h);
-    e = num / (p->m_14 << 13);
+    a = num / ((p->m_curFar << 12) + h);
+    e = num / (p->m_curFar << 13);
   }
   GTE_CTC2(a, 29);
   GTE_CTC2(e, 30);
@@ -1973,14 +1973,14 @@ extern "C" void Mr3PicDraw(Mr3Pic *o) {
     int len = gOtBuffer->m_len;
 
     do {
-      u32 fl = f->m_18;
-      u32 a = f->m_00;
-      u32 b = f->m_04;
+      u32 fl = f->m_flags;
+      u32 a = f->m_p01;
+      u32 b = f->m_p23;
       int t = (fl >> 3) & 2;
 
       if ((fl & 0x18000000) == 0x10000000) {
         p[0] = 0x4000000;
-        p[1] = f->m_08;
+        p[1] = f->m_colour;
         ((u8 *)p)[7] = t | 0x20;
         p[2] = d[a & 0xFFFF];
         p[3] = d[a >> 16];
@@ -1990,7 +1990,7 @@ extern "C" void Mr3PicDraw(Mr3Pic *o) {
         p += 5;
       } else {
         p[0] = 0x5000000;
-        p[1] = f->m_08;
+        p[1] = f->m_colour;
         ((u8 *)p)[7] = t | 0x28;
         p[2] = d[a & 0xFFFF];
         p[3] = d[a >> 16];

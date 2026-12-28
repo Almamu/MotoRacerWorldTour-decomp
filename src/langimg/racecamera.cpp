@@ -1105,15 +1105,15 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
         Apply30b(&mat, &a, &b);
         SetVec30(&h, 0, c->m_height, 0);
         VecAddToV(pr, &b, &h);
-        p110 = &c->m_110;
-        p104 = &c->m_104;
-        p128 = &c->m_128;
+        p110 = &c->m_lookOffset;
+        p104 = &c->m_chase;
+        p128 = &c->m_clearPush;
         VecCopyL30(p110, &r);
         VecMulToK(&b, 10, &dir);
         VecSubToV(pr, &pos, &b);
         VecCopyL30(p104, &r);
         p128->vx = p128->vy = p128->vz = 0;
-        c->m_158 = 0;
+        c->m_slopeDist = 0;
         m->m_3F4 = 0;
         SetVec30(p110, 0, 0, 0);
         c->m_swingState = 0;
@@ -1121,17 +1121,17 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
         o->m_camCut[i] = 1;
         if (!bk->m_playerIndex && gGameTrack == 3 && (o->m_race->m_00 & 0xA8) &&
             !gSettingsSplitMode) {
-          c->m_104.vy += 0x1333;
+          c->m_chase.vy += 0x1333;
         }
         if (gGameMode == 8) {
           if (gGameTrack == 10) {
-            c->m_104.vy += 0x1666;
+            c->m_chase.vy += 0x1666;
           } else {
-            c->m_104.vy += 0x999;
+            c->m_chase.vy += 0x999;
           }
         }
         if (gGameMode == 2) {
-          c->m_104.vy += 0x1999;
+          c->m_chase.vy += 0x1999;
         }
       }
       f = 0;
@@ -1148,9 +1148,9 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
         // the block the other arms share (group D71c)
         int h;
 
-        p110 = &c->m_110;
+        p110 = &c->m_lookOffset;
         prev = *p110;
-        p104 = &c->m_104;
+        p104 = &c->m_chase;
 
         if (o->m_race->m_00 & 0xA8) {
           f = !gSettingsSplitMode;
@@ -1185,7 +1185,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
             k = t;
           }
         } else {
-          h = c->m_158;
+          h = c->m_slopeDist;
 
           if (slope > 0) {
             int lim;
@@ -1208,14 +1208,14 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
         }
         // One load for the other arms, which all jump here (the original's
         // block before the f test); the kind 0 arms jump past it (group D71c)
-        h = c->m_158;
+        h = c->m_slopeDist;
       lim:
         if (f) {
           k /= 4;
         }
-        c->m_158 = h + k;
-        c->m_158 = CLAMP30(c->m_158, 0, 0x1000);
-        d = c->m_158 - c->m_offset.vz;
+        c->m_slopeDist = h + k;
+        c->m_slopeDist = CLAMP30(c->m_slopeDist, 0, 0x1000);
+        d = c->m_slopeDist - c->m_offset.vz;
         fw = mb->m_11C;
         VecMulToK(&t, 8, &dir);
         VecAdd(&fw, &t);
@@ -1285,9 +1285,9 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
           // The copies into m_110 and m_104 through c, not the pointer: the
           // original's first word is stored off c (sw $v0, 0x110($s5)), and
           // p110 has the fewer references that put it after pF8 ($s7, pF8 $s6)
-          VecCopyL30(&c->m_110, &at);
+          VecCopyL30(&c->m_lookOffset, &at);
         } else {
-          VecCopyL30(&c->m_110, &t);
+          VecCopyL30(&c->m_lookOffset, &t);
         }
         VecSubToV(&t, &pos, p104);
         if (kind == 0) {
@@ -1322,7 +1322,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
           VecMulToK(&a, 0x4650, &t);
           VecDivToV(pb, &a, 0x1000);
           VecSubToV(pat, &pos, pb);
-          VecCopyL30(&c->m_104, &at);
+          VecCopyL30(&c->m_chase, &at);
         } else {
           Vector3 b, a;
           Vector3 *pat = &at;
@@ -1331,7 +1331,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
           VecMulToK(&a, 0x88B8, &t);
           VecDivToV(pb, &a, 0x1000);
           VecSubToV(pat, &pos, pb);
-          VecCopyL30(&c->m_104, &at);
+          VecCopyL30(&c->m_chase, &at);
         }
         {
           Vector3 a;
@@ -1347,7 +1347,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
         c->m_pos.vy += 0x333;
         if (bk->m_crashing) {
           VecDivToV(&at, &prev, 2);
-          VecCopyL30(&c->m_110, &at);
+          VecCopyL30(&c->m_lookOffset, &at);
         }
         VecAddToV(&at, &pos, p110);
         c->m_pos.vy += c->m_height;
@@ -1385,7 +1385,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
           VecCopyL30(&at, &bk->m_crash.m_riderPos);
         }
         if (kind != 3) {
-          p128 = &c->m_128;
+          p128 = &c->m_clearPush;
           if (bk->m_crashing) {
             // the crashed rider's ground: a CollPos's layout
             CameraKeepClear(&D_800CB2F0, c, (CollPos *)&bk->m_crash.m_ground);
@@ -1414,7 +1414,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
               VecMulToK(pp, 15, p128);
               VecAddToV(pq, pp, &dd);
               VecDivToV(pr, pq, 16);
-              VecCopyL30(&c->m_128, &r);
+              VecCopyL30(&c->m_clearPush, &r);
             } else {
               Vector3 r, p;
               Vector3 *pp = &p;
@@ -1524,7 +1524,7 @@ void Mr3CameraChase(CModuleMr3 *const o, int i) {
         VecCopyL30(&p->m_pos, &x);
         VecSubTo(&e, &p->m_pos, old);
         VecDivTo(pd, &e, p->m_followRate);
-        VecMulToK(&w, p->m_18C, pd);
+        VecMulToK(&w, p->m_followGain, pd);
         VecAddTo(&x, old, &w);
         VecCopyL30(&p->m_pos, &x);
         VecSubTo(&x, &p->m_pos, pos);

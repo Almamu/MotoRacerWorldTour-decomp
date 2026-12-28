@@ -3204,7 +3204,7 @@ symbols it is told about. A cast pointer gives the same order but loses
 `const` (above). chunk_49's `TrafficPatternSpan`: its count table, 8 off to 4
 with this; `[3]` or `[16]` stays at 8. A table too big for that (an array of
 structs) is declared as 8 bytes of `u8` and indexed through a cast to its
-real type (`&((Set46(*)[2])D_800C81B0)[k][bk]`): chunk_46's
+real type (`&((Set46(*)[2])gBikeSoundSets)[k][bk]`): chunk_46's
 `BikeSoundAUpdate`, 16 off to 3. The same declaration also keeps a table's
 whole address in one saved register for two uses (`lui $s5; addiu $s5`
 after a join, then `addu $v0, $v0, $s5` twice), where the full-size array

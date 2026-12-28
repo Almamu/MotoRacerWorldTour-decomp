@@ -490,10 +490,10 @@ void BackdropDraw(Backdrop *o, int i, int half) {
           CameraLens *z = gCamera->m_lens;
 
           if (z) {
-            r.m[1][0] = MULSHIFT((int)r.m[1][0], z->m_40, 12);
-            r.m[1][1] = MULSHIFT((int)r.m[1][1], z->m_40, 12);
-            r.m[1][2] = MULSHIFT((int)r.m[1][2], z->m_40, 12);
-            r.t[1] = MULSHIFT(r.t[1], z->m_40, 12);
+            r.m[1][0] = MULSHIFT((int)r.m[1][0], z->m_yScale, 12);
+            r.m[1][1] = MULSHIFT((int)r.m[1][1], z->m_yScale, 12);
+            r.m[1][2] = MULSHIFT((int)r.m[1][2], z->m_yScale, 12);
+            r.t[1] = MULSHIFT(r.t[1], z->m_yScale, 12);
           }
         }
         r.m[1][0] = -r.m[1][0];
@@ -713,63 +713,63 @@ void BackdropSetView(Backdrop *w, int i, RenderVertex *v, int d) {
   CameraLens *p = &q;
   int a, t, k, c, j;
 
-  p->m_00 = 200;
-  p->m_04 = 150;
-  p->m_1C = 0x800;
-  p->m_20 = 0x37;
-  p->m_08 = 0x200;
-  p->m_24 = 0x4C;
-  p->m_0C = 0x100;
-  p->m_34 = 0x2AA;
-  p->m_10 = 0x2AA;
-  p->m_44 = 0x1000;
+  p->m_far = 200;
+  p->m_near = 150;
+  p->m_otLength = 0x800;
+  p->m_aspectNum = 0x37;
+  p->m_width = 0x200;
+  p->m_aspectDen = 0x4C;
+  p->m_height = 0x100;
+  p->m_baseFov = 0x2AA;
+  p->m_fov = 0x2AA;
+  p->m_aspectScale = 0x1000;
   LensUpdate(p);
-  p->m_34 = d;
-  p->m_08 = v->m_08;
-  p->m_0C = v->m_0C;
-  a = p->m_20 * p->m_44 / p->m_24;
-  p->m_14 = p->m_00;
-  p->m_18 = p->m_04;
-  p->m_28 = p->m_08;
-  p->m_2C = p->m_0C;
-  p->m_30 = p->m_10;
-  p->m_40 = a;
-  t = (p->m_08 << 12) / (gTanTable[(p->m_10 / 2) & 0xFFF] * 2);
-  p->m_3C = t;
-  p->m_38 = ratan2(p->m_0C << 12, t * (a << 1)) * 2;
-  k = (p->m_30 / 2) & 0xFFF;
-  c = (gTanTable[k] << 8) / gTanTable[(p->m_34 / 2) & 0xFFF];
-  w->m_projDist[i] = p->m_3C;
+  p->m_baseFov = d;
+  p->m_width = v->m_08;
+  p->m_height = v->m_0C;
+  a = p->m_aspectNum * p->m_aspectScale / p->m_aspectDen;
+  p->m_curFar = p->m_far;
+  p->m_curNear = p->m_near;
+  p->m_curWidth = p->m_width;
+  p->m_curHeight = p->m_height;
+  p->m_curFov = p->m_fov;
+  p->m_yScale = a;
+  t = (p->m_width << 12) / (gTanTable[(p->m_fov / 2) & 0xFFF] * 2);
+  p->m_focal = t;
+  p->m_vFov = ratan2(p->m_height << 12, t * (a << 1)) * 2;
+  k = (p->m_curFov / 2) & 0xFFF;
+  c = (gTanTable[k] << 8) / gTanTable[(p->m_baseFov / 2) & 0xFFF];
+  w->m_projDist[i] = p->m_focal;
   SetPl65(&w->m_planes[i][0], -gSinCosTable[k][1] << 14, 0,
           -gSinCosTable[k][0] << 14);
   SetPl65(&w->m_planes[i][1], 0, 0, 0xFC000000);
   SetPl65(&w->m_planes[i][2], gSinCosTable[k][1] << 14, 0,
           -gSinCosTable[k][0] << 14);
-  j = (p->m_38 / 2) & 0xFFF;
+  j = (p->m_vFov / 2) & 0xFFF;
   SetPl65(&w->m_planes[i][3], 0, -gSinCosTable[j][1] << 14,
           -gSinCosTable[j][0] << 14);
   SetPl65(&w->m_planes[i][4], 0, gSinCosTable[j][1] << 14,
           -gSinCosTable[j][0] << 14);
-  p->m_4C = (p->m_40 * p->m_40) >> 16;
+  p->m_yScaleSq = (p->m_yScale * p->m_yScale) >> 16;
   p->m_lodScale = c;
 }
 
 void LensUpdate(CameraLens *p) {
-  int a = p->m_20 * p->m_44 / p->m_24;
+  int a = p->m_aspectNum * p->m_aspectScale / p->m_aspectDen;
   int t;
 
-  p->m_14 = p->m_00;
-  p->m_18 = p->m_04;
-  p->m_28 = p->m_08;
-  p->m_30 = p->m_10;
-  p->m_2C = p->m_0C;
-  p->m_40 = a;
-  t = (p->m_08 << 12) / (gTanTable[(p->m_10 / 2) & 0xFFF] * 2);
-  p->m_3C = t;
-  p->m_38 = ratan2(p->m_0C << 12, t * (a << 1)) * 2;
-  p->m_4C = (p->m_40 * p->m_40) >> 16;
-  p->m_lodScale = (gTanTable[(p->m_30 / 2) & 0xFFF] << 8) /
-                  gTanTable[(p->m_34 / 2) & 0xFFF];
+  p->m_curFar = p->m_far;
+  p->m_curNear = p->m_near;
+  p->m_curWidth = p->m_width;
+  p->m_curFov = p->m_fov;
+  p->m_curHeight = p->m_height;
+  p->m_yScale = a;
+  t = (p->m_width << 12) / (gTanTable[(p->m_fov / 2) & 0xFFF] * 2);
+  p->m_focal = t;
+  p->m_vFov = ratan2(p->m_height << 12, t * (a << 1)) * 2;
+  p->m_yScaleSq = (p->m_yScale * p->m_yScale) >> 16;
+  p->m_lodScale = (gTanTable[(p->m_curFov / 2) & 0xFFF] << 8) /
+                  gTanTable[(p->m_baseFov / 2) & 0xFFF];
 }
 
 // The original moves c into $a2 again for RndFaceOnScreen (CLOBBER_REG: GCC
@@ -1837,7 +1837,7 @@ void WorldDraw(void) {
     g->m_20 = b;
   }
   g->m_splitLength = gRndSplitLength;
-  g->m_frontScale = *(u16 *)&sc->m_lens.m_4C;
+  g->m_frontScale = *(u16 *)&sc->m_lens.m_yScaleSq;
   r = gRace->m_race;
   if (!(r->m_00 & 0xA8)) {
     if (r->m_10->m_state == 5) {
@@ -2281,21 +2281,21 @@ int ScreenPlace(Screen *o) {
 
 // The projection's derived values (chunk_65's LensUpdate, chunk_60's LensSetup)
 static inline void Proj66Set(CameraLens *p) {
-  int a = p->m_20 * p->m_44 / p->m_24;
+  int a = p->m_aspectNum * p->m_aspectScale / p->m_aspectDen;
   int t;
 
-  p->m_14 = p->m_00;
-  p->m_18 = p->m_04;
-  p->m_28 = p->m_08;
-  p->m_30 = p->m_10;
-  p->m_2C = p->m_0C;
-  p->m_40 = a;
-  t = (p->m_08 << 12) / (gTanTable[(p->m_10 / 2) & 0xFFF] * 2);
-  p->m_3C = t;
-  p->m_38 = ratan2(p->m_0C << 12, t * (a << 1)) * 2;
-  p->m_4C = (p->m_40 * p->m_40) >> 16;
-  p->m_lodScale = (gTanTable[(p->m_30 / 2) & 0xFFF] << 8) /
-                  gTanTable[(p->m_34 / 2) & 0xFFF];
+  p->m_curFar = p->m_far;
+  p->m_curNear = p->m_near;
+  p->m_curWidth = p->m_width;
+  p->m_curFov = p->m_fov;
+  p->m_curHeight = p->m_height;
+  p->m_yScale = a;
+  t = (p->m_width << 12) / (gTanTable[(p->m_fov / 2) & 0xFFF] * 2);
+  p->m_focal = t;
+  p->m_vFov = ratan2(p->m_height << 12, t * (a << 1)) * 2;
+  p->m_yScaleSq = (p->m_yScale * p->m_yScale) >> 16;
+  p->m_lodScale = (gTanTable[(p->m_curFov / 2) & 0xFFF] << 8) /
+                  gTanTable[(p->m_baseFov / 2) & 0xFFF];
 }
 
 /* The view's projection given its size, then passed to its owner. */
@@ -2305,10 +2305,10 @@ void ScreenUpdateLens(Screen *o) {
   int x = o->w;
   int y = o->h;
 
-  p->m_08 = x;
-  p->m_0C = y;
+  p->m_width = x;
+  p->m_height = y;
   Proj66Set(p);
-  o->m_focal = p->m_3C << 12;
+  o->m_focal = p->m_focal << 12;
   if (o->m_camera) {
     o->m_camera->m_lens = p;
   }
@@ -2325,14 +2325,14 @@ int ScreenAllocOt(Screen *o, int a, int n, int x) {
   CameraLens *s = &o->m_lens;
 
   if (D_800C9D74) {
-    s->m_44 = 0x1555;
+    s->m_aspectScale = 0x1555;
   } else {
-    s->m_44 = 0x1000;
+    s->m_aspectScale = 0x1000;
   }
   if (n > 0) {
     if (o->m_ot || (o->m_ot = OtBufferInit((OtBuffer *)__builtin_new(0x18)))) {
       r = VCALL2(o->m_ot, 2, n, x);
-      s->m_1C = n;
+      s->m_otLength = n;
     }
   }
   return r;
