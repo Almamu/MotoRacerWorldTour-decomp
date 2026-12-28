@@ -231,8 +231,11 @@ struct TrackSection {
   short m_id; // its index in the track's sections
   s8 m_02;    // -1: the end of the track
   u8 m_03;
-  u32 m_04;                 // bit 1: counted (chunk_36)
-  int m_pointCount;         // how many points
+  u32 m_04; // bit 1: counted (chunk_36)
+  union {
+    int m_pointCount;  // how many points
+    u16 m_pointCountH; // the same read as a halfword (chunk_37b's sum of them)
+  };
   TrackPathPoint *m_points; // its points
   u8 m_10[0x40];
   struct TrackSection *m_next; // the next section
@@ -459,10 +462,10 @@ int RaceComparePoints(int *a,
                       int *b); // without their low 4 bits, the highest first
 void RaceSortPlaces(Race *r, int unused);
 void RaceEntryLapProgress(Race *r, RaceEntry *b, TrackSection *s, int d);
-struct Arg38;
+struct Mr3RaceArgs;
 // Each entry's kind from its seat (gamestate.h's), then its place on the grid
 // (m_grid)
-void RaceSetupSeats(Race *r, struct Arg38 *c);
+void RaceSetupSeats(Race *r, struct Mr3RaceArgs *c);
 void RaceSetupSeatBikes(Race *r); // the first seats' bikes, the players'
 void RaceKeepPoints(Race *r,
                     int load); // the entries' points to gGamePoints, or back

@@ -89,9 +89,14 @@ struct HudLabel {
 struct HudLayout {
   HudLayout *m_parent;
   HudLabel **m_labels;
-  short m_shown0; // 0x08: the labels shown at first
-  short m_0A;
-  short m_shown; // 0x0C: those shown, a bit each
+  union {
+    short m_shown0;   // 0x08: the labels shown at first
+    int m_shown0Word; // the same stored as a word (chunk_37b)
+  };
+  union {
+    short m_shown; // 0x0C: those shown, a bit each
+    u16 m_shownU;  // the same read unsigned (chunk_37b)
+  };
   short m_count;
 };
 

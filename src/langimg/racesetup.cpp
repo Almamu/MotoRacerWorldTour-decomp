@@ -22,6 +22,7 @@
 #include "langimg/sfx.h"
 #include "langimg/skidmark.h"
 #include "langimg/timer.h"
+#include "langimg/track.h"
 #include "langimg/vecmath.h"
 #include "langimg/vtable.h"
 #include "match.h"
@@ -37,125 +38,34 @@
 static int sColours[4] UNUSED = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
 
 extern "C" {
-struct Vec37 {
-  int x;
-  int y;
-  int z;
-};
-// A track section (race.h's TrackSection) as this chunk reads it: its count at
-// 0x08 read as a halfword (lhu), the laps (codegen view, docs/decomp.md,
-// "Headers")
-struct Ent37 {
-  u8 m_00[2];
-  s8 m_02;
-  u8 m_03[5];
-  u16 m_08; // its laps
-  u8 m_0A[0x46];
-  Ent37 *m_50; // the next
-};
 
-// What HudLayoutFind returns (racehud.h's HudLayout) as this chunk writes it:
-// the labels shown read unsigned (lhu) at 0x0C and stored at 0x08 as a word
-// (sw), which the header's shorts don't give (codegen view, docs/decomp.md,
-// "Headers"); HudLayoutFind37 and gHudLayouts37 declared to match, under their
-// symbols
-struct Pic37 {
-  u8 m_00[8];
-  int m_08;
-  u16 m_0C;
-};
-extern int gHudLayouts37 __asm__("gHudLayouts");
-Pic37 *HudLayoutFind37(int l, int a, int b, int c) __asm__("HudLayoutFind");
-void HudLayoutInherit37(Pic37 *p) __asm__("HudLayoutInherit");
 extern int gMr3MotoXItem[];                // "n_motoX"
 extern int D_800CB400;                     // a table of ints, declared small
 extern int gRaceFont0[];                   // the fonts
 extern int gRaceFont0_s asm("gRaceFont0"); // the same, small to cc1: one la
 extern int gDbTexts;
 
-Ent37 *TrackSectionAt37(
-    TrackSections *l,
-    int i) __asm__("TrackSectionAt"); // track.h's, returning the view
-int TrackWalkTo(TrackSections *l, short *i, short *j, Vec37 *pos, int *dist,
-                int b, int c, int d, void *e);
-struct Cfg37 {
-  u8 m_00[4];
-  int m_04, m_08, m_0C;
-};
-struct Pool37 {
-  u8 m_00[4];
-  int m_04, m_08;
-};
-extern Pool37 *D_800C5F28;
+// mr3.h's (chunk_29 defines it as an int)
+extern Mr3BufferSizes *D_800C5F28;
 extern int *D_800CB2F4, *D_800CB2F8;
 extern int D_800C6518[], D_800C6534[], D_800C6550[], D_800C656C[], D_800C6588[],
     D_800C65A4[], D_800C65C0[], D_800C65DC[], D_800C65F8[], D_800C6630[],
     D_800C6668[], D_800C6684[], D_800C66A0[], D_800C66BC[];
-int Mr3SetupRace(CModuleMr3 *o, Cfg37 *c);
+int Mr3SetupRace(CModuleMr3 *o, Mr3RaceArgs *c);
 }
 
 extern "C" {
-// An 11-byte name ("n_curmotoX", copied as a block)
+// An 11-byte name ("n_curmotoX", gMr3CurMotoXItem, copied as a block): only
+// this file copies it so
 struct Name38 {
   s8 m_00[11];
 };
 // An entry's bike, a CobjetMotoHumain (race.h's m_bike is the bikes' common
 // base)
 #define BIKE38(e) ((CobjetMotoHumain *)(e)->m_bike)
-// What Mr3ReplayRestore copies from
-struct Rec38 {
-  int m_00;
-  int m_04;
-  short m_08;
-  short m_0A;
-};
-struct Blk38 {
-  int m_00[0x28];
-};
-struct Blk38b {
-  int m_00[5];
-};
-struct Cfg38 {
-  u8 m_00[0x40];
-  Blk38 m_40;
-  u8 m_E0[8];
-  int m_E8;
-  u8 m_EC[4];
-  int m_F0;
-  u8 m_F4[4];
-  Rec38 m_F8;
-  int m_104;
-  Blk38b m_108;
-  u8 m_11C[0x14];
-  int m_130;
-};
-// A camera: its matrix, its position at 0xF8
-struct Ghost38 {
-  u8 m_00[8];
-  struct Ghm38 *m_08;
-};
-struct Ghm38 {
-  u8 m_00[0x34];
-  struct MATRIX *m_34;
-};
-// What Mr3Start is given
-struct Arg38 {
-  u8 m_00[4];
-  int m_04;
-  int m_08;
-  int m_0C;
-};
-// The track's bump maps by surface
-
-extern int D_800C4938, D_800CBE90, D_800CBE94;
-// tables, each addressed as one la
-// The records tables (0x98 bytes a track), declared small: each addressed as
-// one la
-typedef u8 Rec38s[0x98];
-extern Name38 D_800C6AD4_38 asm("gMr3CurMotoXItem"); // "n_curmotoX"
-int RaceSettingsRestore(struct Cfg38 *r);
+extern Name38 gMr3CurMotoXItem_38 asm("gMr3CurMotoXItem"); // "n_curmotoX"
 void SfxBikeSetup(int i, struct RaceEntry *b);
-int Mr3Start(CModuleMr3 *o, Arg38 *c);
+int Mr3Start(CModuleMr3 *o, Mr3RaceArgs *c);
 extern int gMr3SetupStaticUsers;
 extern int D_800CB3D0;
 
@@ -163,10 +73,7 @@ void func_8008788C(int *a, int b);
 void func_8008784C(int *a);
 void Mr3SetupStaticFini(void);
 void Mr3SetupStaticInit(void);
-int Mr3ReplayRestore(CModuleMr3 *o, Cfg38 *c);
-
-int MotoHitWall(CobjetMotoHumain *m, int front, int back, Vector3 n0,
-                Vector3 n1, Vector3 p0, Vector3 p1, int k);
+int Mr3ReplayRestore(CModuleMr3 *o, DemoHeader *c);
 }
 
 static inline void VecCopyL38(Vector3 *d, Vector3 *s) {
@@ -189,7 +96,8 @@ static inline RaceEntry *Bike38At(Race *r, int k) {
   return b;
 }
 
-int func_80044D0C__ret(CModuleMr3 *o, Arg38 *c) __asm__("CModuleKeepStart");
+int func_80044D0C__ret(CModuleMr3 *o,
+                       Mr3RaceArgs *c) __asm__("CModuleKeepStart");
 
 // Starts a race: the module's tables, the replay, the bikes and their places,
 // the ghost, the background colour. What matched it: the background colour
@@ -245,37 +153,37 @@ int Mr3RaceInit(CModuleMr3 *o) {
   o->m_race->m_10->m_574 = Mr3TrackName(o, gGameTrack);
   for (i = 1; i >= 0; i--) {
     for (j = 0; j < 9; j++) {
-      Pic37 *e = HudLayoutFind37(gHudLayouts37, o->m_race->m_00, j, i);
+      HudLayout *e = HudLayoutFind(gHudLayouts, o->m_race->m_00, j, i);
 
       if (e) {
         if (gSettingsSplitMode == 1 && o->m_race->m_00 == 8) {
-          int f = e->m_0C;
+          int f = e->m_shownU;
 
           f &= ~4;
           f &= ~8;
           f &= ~0x10;
           f &= ~1;
           f &= ~2;
-          e->m_0C = f;
-          e->m_08 = (short)f;
+          e->m_shown = f;
+          e->m_shown0Word = (short)f;
         }
         if (o->m_race->m_laps == 1 || (o->m_race->m_00 & 2)) {
-          int f = e->m_0C;
+          int f = e->m_shownU;
 
           f &= ~0x80;
           f &= ~0x100;
-          e->m_0C = f;
-          e->m_08 = (short)f;
+          e->m_shown = f;
+          e->m_shown0Word = (short)f;
         }
         if (gGameMode == 2) {
-          int f = e->m_0C;
+          int f = e->m_shownU;
 
           f &= ~1;
           f &= ~2;
-          e->m_0C = f;
-          e->m_08 = (short)f;
+          e->m_shown = f;
+          e->m_shown0Word = (short)f;
         }
-        HudLayoutInherit37(e);
+        HudLayoutInherit(e);
       }
     }
   }
@@ -285,12 +193,13 @@ int Mr3RaceInit(CModuleMr3 *o) {
   o->m_race->m_14 = 0;
   r = o->m_race;
   if (r->m_sections.m_count > 0) {
-    Ent37 *h = TrackSectionAt37(&r->m_sections, r->m_sections.m_gates[0].m_sec);
-    Ent37 *e = h;
+    TrackSection *h =
+        TrackSectionAt(&r->m_sections, r->m_sections.m_gates[0].m_sec);
+    TrackSection *e = h;
 
     do {
-      o->m_race->m_14 += e->m_08;
-      e = e->m_50;
+      o->m_race->m_14 += e->m_pointCountH;
+      e = e->m_next;
     } while (e != h);
     r = run = o->m_race;
     Laps37(r);
@@ -417,12 +326,12 @@ static inline int Width37(CModuleMr3 *o) { return ((int *)o->m_B4)[0]; }
 // The race set up. The chunk's -fmove-all-movables keeps the loop's 4 in $s7 as
 // the original; the tables stored in every arm, the last too, so that
 // cross-jumping merges the stores alone.
-int Mr3SetupRace(CModuleMr3 *o, Cfg37 *c) {
+int Mr3SetupRace(CModuleMr3 *o, Mr3RaceArgs *c) {
   int i, f;
 
-  o->m_race->m_00 = c->m_04;
-  o->m_race->m_08 = c->m_0C;
-  o->m_race->m_laps = c->m_08;
+  o->m_race->m_00 = c->m_mode;
+  o->m_race->m_08 = c->m_kind;
+  o->m_race->m_laps = c->m_laps;
   for (i = 0; i < 2; i++) {
     o->m_cameras[i] = CameraInit((Camera *)operator new(0x194));
   }
@@ -481,13 +390,14 @@ int Mr3SetupRace(CModuleMr3 *o, Cfg37 *c) {
   o->m_world->m_visB = (WorldCell **)new u8[0xAF0];
   o->m_world->m_visC = (WorldCell **)new u8[0x14];
   if (!(o->m_race->m_00 & 0xA8)) {
-    SkidMarksAlloc(gSkidMarks, (SkidNode *)o->m_buffer, D_800C5F28->m_04 << 3);
+    SkidMarksAlloc(gSkidMarks, (SkidNode *)o->m_buffer,
+                   D_800C5F28->m_skidMarks << 3);
   }
   if (o->m_race->m_00 & 0x54) {
     ReplayInputAlloc(o->m_replayInput, 0x3000, Width37(o),
                      ((int *)o->m_B4)[1] << 1,
-                     (int)((u8 *)o->m_buffer + (D_800C5F28->m_04 << 3)),
-                     D_800C5F28->m_08 << 3);
+                     (int)((u8 *)o->m_buffer + (D_800C5F28->m_skidMarks << 3)),
+                     D_800C5F28->m_replay << 3);
   }
   SfxSetTwoPlayers((o->m_race->m_00 & 0xA8) != 0);
   return 1;
@@ -498,21 +408,21 @@ int Mr3Setup(CModuleMr3 *o) {
   gTexts = (Texts *)gDbTexts;
   return 1;
 }
-int Mr3Start(CModuleMr3 *o, Arg38 *c) {
+int Mr3Start(CModuleMr3 *o, Mr3RaceArgs *c) {
   int r = 1;
   int n;
   Race *run;
 
   gRace = (CModuleMr3 *)gModuleAdding;
   if (D_800D5F6C == 2) {
-    if (o->m_demo && RaceSettingsRestore((Cfg38 *)o->m_demo) &&
-        Mr3ReplayRestore(o, (Cfg38 *)o->m_demo)) {
-      *(int *)o->m_replayInput = ((Cfg38 *)o->m_demo)->m_F0;
+    if (o->m_demo && RaceSettingsRestore(o->m_demo) &&
+        Mr3ReplayRestore(o, o->m_demo)) {
+      o->m_replayInput->m_recorded = o->m_demo->m_frames;
       o->m_replaying = r;
     }
-    c->m_04 = ((Cfg38 *)o->m_demo)->m_E8;
-    c->m_0C = RaceTrackKind(gGameTrack);
-    c->m_08 = D_800D5F44;
+    c->m_mode = o->m_demo->m_raceMode;
+    c->m_kind = RaceTrackKind(gGameTrack);
+    c->m_laps = D_800D5F44;
   }
   gGameRaceFlags = 0;
   D_800D5EC4 = 0;
@@ -523,15 +433,15 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
   o->m_startCount = 0;
   D_800CBE94 = o->m_80;
   func_80044D0C__ret(o, c);
-  o->m_race->m_laps = c->m_08;
+  o->m_race->m_laps = c->m_laps;
   {
     VtEntry *v = (VtEntry *)&o->m_vtable[25];
 
-    r = ((int (*)(void *, Arg38 *))v->m_func)((char *)o + v->m_delta, c);
+    r = ((int (*)(void *, Mr3RaceArgs *))v->m_func)((char *)o + v->m_delta, c);
   }
   o->m_keptView = -1;
-  if (((Ghost38 *)o->m_chars)->m_08) {
-    MATRIX *src = ((Ghost38 *)o->m_chars)->m_08->m_34;
+  if (((Cobjet **)o->m_chars)[2]) {
+    MATRIX *src = ((Cobjet **)o->m_chars)[2]->m_matp;
     int k;
 
     for (k = 2; k >= 0; k--) {
@@ -559,9 +469,9 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
         run->m_record = (RecordTable *)&D_800D5E70; // gGameState.m_15D8
       } else {
         if (gGameMode == 4) {
-          run->m_record = (RecordTable *)((Rec38s *)&gGameRecords)[gGameTrack];
+          run->m_record = &((TrackRecords *)&gGameRecords)[gGameTrack].m_a;
         } else {
-          run->m_record = (RecordTable *)((Rec38s *)&D_800D53E0)[gGameTrack];
+          run->m_record = &((TrackRecords *)&D_800D53E0)[gGameTrack].m_a;
         }
         o->m_race->m_1E39 = 2;
       }
@@ -595,7 +505,7 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
     void *x;
     CobjetMotoHumain *m;
 
-    name = D_800C6AD4_38;
+    name = gMr3CurMotoXItem_38;
     name.m_00[9] = '1' + i;
     x = CobjetListFind((CobjetList *)o->m_objects, (const char *)&name, 10);
     if (x) {

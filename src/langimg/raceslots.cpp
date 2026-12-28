@@ -119,7 +119,6 @@ static inline void Show28(TrackMemBudget *e, int n, CModuleMr3 *g, void *snd,
 
 extern "C" {
 void func_8004B4B0_28(void) asm("RacePostModules");
-int RaceSettingsRestore(ReplayDemo *s);
 }
 
 char *Mr3LevelFileName(int i, int x, int f) {
@@ -366,7 +365,7 @@ int RaceSlotsEnd(void) {
 }
 
 /* A save's settings copied out. */
-int RaceSettingsRestore(ReplayDemo *s) {
+int RaceSettingsRestore(DemoHeader *s) {
   int r = 0;
 
   if (s) {
