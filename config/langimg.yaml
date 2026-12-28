@@ -149,7 +149,7 @@ segments:
       - [0x957B0, hasm, helpers] # 800A6FA0: MulDiv64 and SpadStackCall, hand-written, with D_800BCF54
       - [0x95894, c, lib_00] # 800A7084
       - [0x978F4, c, lib_01] # 800A90E4
-      - [0x998B4, c, lib_02] # 800AB0A4
+      - [0x992E0, c, lib_02] # 800AAAD0: from libetc's VSYNC on
       - [0x9B894, c, lib_03] # 800AD084
       - [0x9D920, c, lib_04] # 800AF110
       - [0x9F8CC, c, lib_05] # 800B10BC
@@ -188,7 +188,7 @@ segments:
       - [0xA63AC, .rodata, chunk_73] # 800B7B9C
       - [0xA64D4, .rodata, lib_00] # 800B7CC4
       - [0xA67A4, .rodata, lib_01] # 800B7F94
-      - [0xA6AB4, .rodata, lib_02] # 800B82A4
+      - [0xA6A34, .rodata, lib_02] # 800B8224
       - [0xA6D64, .rodata, lib_03] # 800B8554
       - [0xA6DA4, .rodata, lib_04] # 800B8594
       - [0xA6DC4, .rodata, lib_06] # 800B85B4
@@ -211,8 +211,7 @@ segments:
       - [0xAB790, .data, lib_00] # 800BCF80: libcd EVENT's (lib/psyq/src/libcd/event.c)
       - [0xAB7A0, data, data_800BCF90] # 800BCF90
       - [0xABB90, .data, lib_01] # 800BD380: libpress's (lib/psyq/src/libpress)
-      - [0xABCE0, data, data_800BD4D0] # 800BD4D0
-      - [0xACE70, .data, lib_02] # 800BE660: libgpu FONT's (lib/psyq/src/libgpu/font.c)
+      - [0xABCE0, .data, lib_02] # 800BD4D0: libetc's (lib/psyq/src/libetc), then libgpu FONT's (lib/psyq/src/libgpu/font.c)
       - [0xADA00, data, data_800BF1F0] # 800BF1F0
       - [0xB23C0, .data, lib_03] # 800C3BB0: the pad layer's first object's
       - [0xB2474, .data, lib_04] # 800C3C64: the pad layer's second object's

@@ -34,23 +34,3 @@ INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", CdReadSync);
 #include "../src/libcard/a78.s"
 
 #include "../src/libcard/a80.s"
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", VSync);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", ResetCallback);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", InterruptCallback);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", DMACallback);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", VSyncCallback);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", func_800AADA4);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", func_800AADD4);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", SetIntrMask);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", func_800AADFC);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", func_800AAED4);

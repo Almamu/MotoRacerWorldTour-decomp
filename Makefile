@@ -500,7 +500,6 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_00.o \
 	$(BUILD)/langimg/asm/langimg/data/data_800BCF90.data.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_01.o \
-	$(BUILD)/langimg/asm/langimg/data/data_800BD4D0.data.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_02.o \
 	$(BUILD)/langimg/asm/langimg/data/data_800BF1F0.data.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_03.o \
