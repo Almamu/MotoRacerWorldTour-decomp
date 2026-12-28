@@ -115,24 +115,31 @@ your functions as done. If you touched the library code or its names,
 
 ### Code style
 
-The C and C++ in `src/` and `include/` follow `.clang-format`: 4-space
-indent, 100 columns, braces on the same line, `type *name`, no one-line
-functions or `if` bodies. Format with the script, which only accepts
-clang-format 21 (other versions format some things differently):
+The C and C++ in `src/`, `include/` and `lib/` follow `.clang-format`:
+4-space indent, 100 columns, braces on the same line, `type *name`, no
+one-line functions or `if` bodies. `.clang-format-ignore` lists what's left
+as it is: the third-party code, Sony's libraries' modules adapted from
+psy-q-decomp and dcb_decomp (`lib/psyq/src/`), kept as their authors wrote
+them. clang-format's output changes from one version to the next, so the
+project pins one, **21.1.8** (the devshell's; elsewhere `pip install -r
+requirements.txt`, or set `CLANG_FORMAT` to that version's path):
 
 ```sh
-tools/format.py              # format everything in place
-tools/format.py src/sces     # or just these files or directories
-tools/format.py --check      # what CI runs; changes nothing
+tools/format.py                  # formats src/, include/ and lib/ in place
+tools/format.py src/sces         # or only the files or folders given
+tools/format.py --check          # what CI runs: fails on a file that isn't formatted
+tools/format.py --check --base origin/main   # only the files changed since main
 ```
 
-The devshell has clang-format 21; elsewhere `pip install -r
-requirements.txt` gives the same version (or point `CLANG_FORMAT` at one).
 `git config core.hooksPath tools/hooks` makes git refuse commits with
-unformatted code.
-Formatting only moves whitespace and line breaks, so it can't change the
-build, but `make` still checks it. Where a layout matters (a table aligned
-in columns), wrap it in `// clang-format off` / `// clang-format on`.
+unformatted code. Formatting only moves whitespace and line breaks, so it
+can't change the build. Where a layout matters (a table aligned in
+columns), wrap it in `// clang-format off` / `// clang-format on`.
+
+Mechanical commits that change no line's meaning (a reformat) are listed in
+`.git-blame-ignore-revs`: `git config blame.ignoreRevsFile
+.git-blame-ignore-revs` makes `git blame` look past them, and GitHub's
+blame view does so by itself.
 
 ### Continuous integration
 

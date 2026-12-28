@@ -1,0 +1,9 @@
+# Files clang-format leaves alone (#102). clang-format 18 and later read this
+# file: one pattern per line, relative to this folder.
+#
+# No source the tools write is committed (tools/bin2c.py's arrays go to
+# build/), so this lists only the third-party code, kept as its authors wrote
+# it so that it still diffs against theirs: Sony's libraries' modules, most
+# adapted from psy-q-decomp and dcb_decomp (lib/psyq/LICENSES,
+# docs/libraries.md), with the few written here beside them in their layout.
+lib/psyq/src/**

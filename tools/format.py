@@ -1,75 +1,130 @@
 #!/usr/bin/env python3
-"""Format the C/C++ in src/, include/ and lib/ with clang-format (.clang-format).
+"""Formats the C and C++ with clang-format (#102).
 
-  tools/format.py              format every file in place
-  tools/format.py PATH...      just these files or directories
-  tools/format.py --check      change nothing; list what isn't formatted (CI runs this)
+usage: format.py [--check] [--base REF] [PATH...]
 
-It needs clang-format 21 (the devshell's; CI pins 21.1.8 in
-requirements.txt): other major versions format some things differently.
-Set CLANG_FORMAT to use another binary. Formatting only moves whitespace and
-line breaks, so the build doesn't change; `make` still checks it.
+The style is the repository's .clang-format, and .clang-format-ignore lists
+what is left alone (the third-party code). Every C and C++ file git has under
+src/, include/ and lib/ is formatted in place, or only the PATHs given (files
+or folders). Formatting only moves whitespace and line breaks, so the build
+doesn't change.
+
+--check writes nothing and fails (exit 1) on a file that isn't formatted,
+with what would change: CI's check, and `make check`'s. --base REF checks
+only the files changed since REF (git diff --name-only REF).
+
+The output depends on clang-format's version, so this one only runs the
+pinned one, VERSION: the devshell's, or `pip install clang-format==21.1.8`
+(requirements.txt), or set CLANG_FORMAT to its path.
 """
+import argparse
 import os
 import re
+import shutil
 import subprocess
 import sys
-from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
 
-ROOT = Path(__file__).resolve().parent.parent
-DIRS = ("src", "include", "lib")
-SUFFIXES = (".c", ".cpp", ".h")
-MAJOR = 21
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+VERSION = "21.1.8"
+FOLDERS = ("src", "include", "lib")
+EXTENSIONS = (".c", ".cpp", ".h")
 
 
 def clang_format():
-    exe = os.environ.get("CLANG_FORMAT", "clang-format")
-    try:
-        out = subprocess.run([exe, "--version"], capture_output=True, text=True, check=True).stdout
-    except (OSError, subprocess.CalledProcessError):
-        sys.exit(f"{exe} not found: use the devshell, `pip install -r requirements.txt`, "
-                 "or set CLANG_FORMAT")
-    m = re.search(r"version (\d+)\.", out)
-    if not m or int(m.group(1)) != MAJOR:
-        sys.exit(f"{exe} is not clang-format {MAJOR}: {out.strip()}")
-    return exe
+    """The path of the pinned clang-format, or exits with how to install it."""
+    exe = os.environ.get("CLANG_FORMAT") or shutil.which("clang-format")
+    found = None
+    if exe:
+        out = subprocess.run([exe, "--version"], capture_output=True, text=True).stdout
+        match = re.search(r"clang-format version (\d+\.\d+\.\d+)", out)
+        found = match.group(1) if match else out.strip()
+        if found == VERSION:
+            return exe
+    sys.exit(f"format.py: needs clang-format {VERSION}" +
+             (f" (found {found} at {exe})" if exe else "") +
+             f": use the devshell, pip install clang-format=={VERSION}, "
+             "or set CLANG_FORMAT to its path")
 
 
-def files(paths):
-    out = []
-    for p in paths or [ROOT / d for d in DIRS]:
-        p = Path(p).resolve()
-        if p.is_dir():
-            out += sorted(f for f in p.rglob("*") if f.suffix in SUFFIXES and f.is_file())
-        elif p.suffix in SUFFIXES:
-            out.append(p)
+def files(paths, base):
+    """The files to format: git's under the FOLDERS (or under PATHs), changed since base if given."""
+    if base:
+        cmd = ["git", "diff", "--name-only", "--diff-filter=d", base, "--"]
+    else:
+        cmd = ["git", "ls-files", "--"]
+    cmd += paths or list(FOLDERS)
+    names = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True,
+                           check=True).stdout.splitlines()
+    return [n for n in names if n.endswith(EXTENSIONS) and n.split("/")[0] in FOLDERS]
+
+
+def contents(names):
+    """{name: its bytes} of the files."""
+    out = {}
+    for n in names:
+        with open(os.path.join(ROOT, n), "rb") as f:
+            out[n] = f.read()
     return out
 
 
 def main():
-    args = sys.argv[1:]
-    check = "--check" in args
-    paths = [a for a in args if a != "--check"]
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--check", action="store_true",
+                        help="write nothing, fail on an unformatted file")
+    parser.add_argument("--base", metavar="REF", help="only the files changed since REF")
+    parser.add_argument("paths", nargs="*", metavar="PATH",
+                        help="files or folders (default: src/, include/ and lib/)")
+    args = parser.parse_args()
     exe = clang_format()
-    bad = []
-    for f in files(paths):
-        text = f.read_text()
-        formatted = subprocess.run([exe, "--style=file", f"--assume-filename={f}"], input=text,
-                                   capture_output=True, text=True, check=True, cwd=ROOT).stdout
-        if formatted != text:
-            bad.append(f.relative_to(ROOT))
-            if not check:
-                f.write_text(formatted)
-    if check:
-        for f in bad:
-            print(f"{f}: not formatted (run tools/format.py)")
-        if bad:
-            sys.exit(1)
-        print("ok")
-    else:
-        for f in bad:
-            print(f"formatted {f}")
+    paths = [os.path.relpath(os.path.abspath(p), ROOT).replace(os.sep, "/") for p in args.paths]
+    names = files(paths, args.base)
+    flags = ["--dry-run", "--Werror"] if args.check else ["-i"]
+    violation = re.compile(r"^(\S+?):\d+:\d+: (?:error|warning): code should be clang-formatted",
+                           re.M)
+
+    def run(batch):
+        return subprocess.run([exe, "--style=file", *flags, *batch], cwd=ROOT,
+                              capture_output=True, text=True)
+
+    def clang_format_all(names):
+        """Runs clang-format over names, 50 at a time; (the files it reports unformatted, whether it failed)."""
+        failed, errors = set(), False
+        with ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as pool:
+            for result in pool.map(run, [names[i:i + 50] for i in range(0, len(names), 50)]):
+                sys.stderr.write(result.stderr)
+                found = violation.findall(result.stderr)
+                failed.update(found)
+                errors |= bool(result.returncode and not found)
+        return failed, errors
+
+    if args.check:
+        failed, errors = clang_format_all(names)
+        if errors:
+            print("clang-format failed (above)")
+            return 1
+        if failed:
+            print(f"{len(failed)} file(s) not formatted: tools/format.py " +
+                  " ".join(sorted(failed)))
+            return 1
+        print(f"{len(names)} file(s) formatted")
+        return 0
+    # a second pass can still change a file that the first one changed (a
+    # trailing comment's alignment after a wrapped line), so the changed files
+    # are formatted again until none changes
+    for _ in range(5):
+        before = contents(names)
+        _, errors = clang_format_all(names)
+        if errors:
+            print("clang-format failed (above)")
+            return 1
+        after = contents(names)
+        names = [n for n in names if before[n] != after[n]]
+        if not names:
+            return 0
+    print("format.py: still changing after 5 passes: " + " ".join(names))
+    return 1
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
