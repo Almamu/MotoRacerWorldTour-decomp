@@ -277,9 +277,9 @@ nothing of it is committed), checking everything against
    `PDMAIINI` (its `.data` is one word in the executables, 16 bytes in the
    object), `PADPORTD` (libspu's `_SpuSetAnyVoice` uses a buffer inside
    its `.bss`), libcd's `BIOS_2` and `BIOS_3` (4.6's modules of the one
-   `BIOS.OBJ` the executables have: their `.data` is spread over its),
-   and the boot executable's libsnd `VM_F` (its `.bss` has its own
-   variables mixed with commons). The runs of functions are linked the
+   `BIOS.OBJ` the executables have: their `.data` is spread over its).
+   (The boot executable's libsnd `VM_F` was one too, its `.bss` its
+   commons; it's C now.) The runs of functions are linked the
    same way, each cut out of its object. Every copy's relocations are
    applied as ld does and checked against the original, word for word,
    before it's used.
@@ -418,9 +418,11 @@ modules), lib_04 right after it (the second object's, in its first module,
 `bss_800DE420` after it, lib_05 (libspu S_INI's `.data`, the chunk's last
 module) and lib_06 (libspu SPU's, S_M's, ZEROBUF's and S_N2P's) right after,
 `data_800C4340` after lib_06, and `bss_800DE720` after lib_07 (the heap's
-`.bss`); in the boot executable `data_801BFE54` before lib_05, lib_06 (SPU's
-and S_INI's), `data_801BFFF4` after it and `data_801C0854` after lib_08
-(S_N2P's). The heap's globals are in
+`.bss`); in the boot executable `data_801BFE54` before lib_05, lib_06 (SPU's,
+S_INI's, S_M's, ZEROBUF's, S_RMP0's, then libsnd SSINIT's and SSSTART's),
+`data_801C0484` after it and `data_801C0974` after lib_08 (S_N2P's and
+libsnd VM_N2P's), and in `.bss` lib_08's (libsnd VM_INIT's, its own
+`_ss_spu_vm_rec`) between `bss_801CE780` and lib_10's. The heap's globals are in
 `.bss` by a section attribute (`HEAP_DATA`, `lib/psyq/src/heap/heap.h`):
 GCC 2.8.1 writes a global without an initializer as a common symbol, which
 `ld` allocates in `.sbss` (up to 8 bytes) or after every object's `.bss`, and
@@ -596,8 +598,12 @@ including it, and defines its data:
   label the `.bss` disassembly has for it. libspu's `SpuCommonError` (S_SCMV,
   S_SCCV, S_SCCM, S_SCA) is used by nothing, so no code says where it is: it's
   named where 4 bytes are left after `_spu_RQ` (the boot executable's
-  0x801CEA3C, before `SsFCALL`; the game's 0x800DE6DC). ld warns that the
-  label `_spu_RQ` is less aligned than SPU's common (20 bytes): harmless.
+  0x801CEA3C, before `SsFCALL`; the game's 0x800DE6DC). libsnd's that the
+  executable's other code doesn't name are named by the SDK objects'
+  relocations at the same offsets (`_SsMarkCallback`, `_autovol`, ...). ld
+  warns that a label is less aligned than a common of 16 bytes or more
+  (`_spu_RQ`, `SsFCALL`, ...: the labels' sections are 4-byte aligned):
+  harmless, the commons take the labels' addresses.
 - **Names**: the data the module uses gets its Sony name in
   `config/<target>/symbol_addrs.txt` (`tools/rename.py`), the game's
   `_spu_AllocBlockNum` for one.
@@ -627,6 +633,11 @@ including it, and defines its data:
 | libspu `S_N2P` (`_spu_note2pitch` only; its tables) | lib_06 | lib_08 | psy-q-decomp `src/spu/s_n2p.c` (4.3's) without `_spu_pitch2note` (`S_N2P_FIRST_ONLY`), with the pre970318 cc1 |
 | libspu `S_SCCV` (game), `S_SCA` (boot) | lib_06 | lib_06 | psy-q-decomp's files as they are (`S_SCA` with the pre970318 cc1) |
 | libspu `S_SCMV` (`SpuSetCommonMasterVolume`), `S_SCCM` (`SpuSetCommonCDMix`) | lib_06 | | psy-q-decomp has no file for them: written here from the SDK objects, as its `s_sccv.c` and `s_sca.c` |
+| libspu `S_M`, `ZEROBUF`, `S_RMP0` (`_spu_rev_startaddr`): data only | | lib_06 | psy-q-decomp's `s_m.c`, `gnu/zerobuf.c`, `s_rmp.c` (`OBJ_S_RMP0`) as they are: their data is between S_INI's and libsnd SSINIT's |
+| libsnd `SSINIT` (`_SsInit`; `_snd_vmask`, the volumes, the commons) | | lib_06 | psy-q-decomp `src/snd/ssinit.c` with 4.4's stamp; 4.4's `_SsInit` doesn't write the voices' registers (`voice_on`, VERSION 44) |
+| libsnd `SSSTART` (`_SsStart`, `SsStart`, `SsStart2`, its two statics; the tick environment) | | lib_06 | psy-q-decomp `src/snd/ssstart.c`, its 4.1-on form but with the statics after `SsStart2` as before 4.1 (VERSION 44) |
+| libsnd `VM_F` (`_SsVmFlush`; its commons), `VM_INIT` (`_SsVmInit`; its `.bss`) | | lib_08 | psy-q-decomp's files; 4.4's voice (`struct SpuVoice`) is 0x38 bytes, a field more that `_SsVmInit` clears, with `_svm_vab_not_send_size` (VERSION 44) |
+| libsnd `VM_N2P` (`note2pitch2`, `SsPitchFromNote`; the tables) | | lib_08 | psy-q-decomp `src/snd/vm_n2p.c` without `note2pitch` (`VM_N2P_LINKED_ONLY`, the first: `MODULE_PAD16_SKEW` 0x4C) |
 
 No open-source decompilation with a licence has the rest of what `make
 sdk` doesn't link (the pad layer after libgte and libcard isn't Sony's,

@@ -339,7 +339,7 @@ What's still disassembly is Sony's:
 **SCES_030.37**
 
 - Sony's libraries (lib_00 to lib_10): their functions and data
-  (`data_801BD884`, `data_801BF058` after libpress and libetc, `data_801BFE54`, `data_801BFFF4`, `data_801C0854`, `.sbss` `sbss` (SNMAIN's), `.bss` `bss`,
+  (`data_801BD884`, `data_801BF058` after libpress and libetc, `data_801BFE54`, `data_801C0484`, `data_801C0974`, `.sbss` `sbss` (SNMAIN's), `.bss` `bss`,
   `bss_801CE780`, `bss_801CFDB8`). `make sdk` links them. The pad layer and the
   heap are C here too.
 

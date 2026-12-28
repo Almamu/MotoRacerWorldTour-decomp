@@ -96,4 +96,7 @@ typedef struct {
 
 typedef void (*SsMarkCallbackProc)(short, short, short);
 
+/* The sequencer's tick, SsSetTickMode's default callback. */
+extern void SsSeqCalledTbyT(void);
+
 #endif

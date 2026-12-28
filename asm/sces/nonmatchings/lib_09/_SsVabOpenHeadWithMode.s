@@ -87,8 +87,8 @@ glabel _SsVabOpenHeadWithMode
     /* 17340 80149E74 21206002 */  addu       $a0, $s3, $zero
     /* 17344 80149E78 0000858C */  lw         $a1, 0x0($a0)
     /* 17348 80149E7C 42416334 */  ori        $v1, $v1, (0x564142 & 0xFFFF)
-    /* 1734C 80149E80 1D80013C */  lui        $at, %hi(D_801CFBA8)
-    /* 17350 80149E84 A8FB20AC */  sw         $zero, %lo(D_801CFBA8)($at)
+    /* 1734C 80149E80 1D80013C */  lui        $at, %hi(_svm_vab_not_send_size)
+    /* 17350 80149E84 A8FB20AC */  sw         $zero, %lo(_svm_vab_not_send_size)($at)
     /* 17354 80149E88 02120500 */  srl        $v0, $a1, 8
     /* 17358 80149E8C 06004310 */  beq        $v0, $v1, .L80149EA8
     /* 1735C 80149E90 2000E724 */   addiu     $a3, $a3, 0x20

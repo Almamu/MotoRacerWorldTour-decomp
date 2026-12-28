@@ -1,6 +1,6 @@
-nonmatching func_8014ACF8, 0x34
+nonmatching ResetRCnt, 0x34
 
-glabel func_8014ACF8
+glabel ResetRCnt
     /* 181C4 8014ACF8 FFFF8330 */  andi       $v1, $a0, 0xFFFF
     /* 181C8 8014ACFC 03006228 */  slti       $v0, $v1, 0x3
     /* 181CC 8014AD00 07004010 */  beqz       $v0, .L8014AD20
@@ -16,5 +16,5 @@ glabel func_8014ACF8
   .L8014AD24:
     /* 181F0 8014AD24 0800E003 */  jr         $ra
     /* 181F4 8014AD28 00000000 */   nop
-endlabel func_8014ACF8
+endlabel ResetRCnt
     /* 181F8 8014AD2C 00000000 */  nop

@@ -177,7 +177,9 @@ $(foreach t,langimg sces,build/$(t)/lib/psyq/$(t)/libspu/spu.o): MODULE_PAD16_SK
 # The padding belongs with the last function: libsnd UT_REV's boot executable
 # copy, without its last (SsUtGetReverbType), has none.
 build/sces/lib/psyq/sces/libsnd/ut_rev.o: MODULE_PAD16 :=
-PSYQ_PRE := $(addprefix libspu/,s_crwa s_ini s_m_f s_m_int s_m_m s_m_util s_n2p s_sav s_sca s_sk s_sr s_sra s_srmp s_stsa s_sva spu zerobuf) \
+# libsnd VM_N2P's first function, note2pitch (0x4C bytes in 4.4's object), isn't in the boot executable.
+build/sces/lib/psyq/sces/libsnd/vm_n2p.o: MODULE_PAD16_SKEW := 0x4C
+PSYQ_PRE := $(addprefix libspu/,s_crwa s_ini s_m_f s_m_int s_m_m s_m_util s_n2p s_sav s_sca s_sk s_sr s_sra s_rmp0 s_srmp s_stsa s_sva spu zerobuf) \
             $(addprefix libsnd/,cres midiread sscall ssend ssinit ssinit_c ssstart ssstop sstable tempo ut_rev \
                 vm_aloc1 vm_aloc2 vm_f vm_init vm_n2p vm_no1 vm_nowof vm_nowon vm_seq vs_vh)
 $(foreach t,langimg sces,$(foreach m,$(PSYQ_PRE),build/$(t)/lib/psyq/$(t)/$(m).o)): MODULE_CC1 := $(PSYQ_CC1_PRE)
@@ -381,10 +383,10 @@ sces_OBJECTS := \
 	$(BUILD)/sces/asm/sces/data/bss_801CE780.bss.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_05.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_06.o \
-	$(BUILD)/sces/asm/sces/data/data_801BFFF4.data.o \
+	$(BUILD)/sces/asm/sces/data/data_801C0484.data.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_07.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_08.o \
-	$(BUILD)/sces/asm/sces/data/data_801C0854.data.o \
+	$(BUILD)/sces/asm/sces/data/data_801C0974.data.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_09.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_10.o \
 	$(BUILD)/sces/asm/sces/data/bss_801CFDB8.bss.o
