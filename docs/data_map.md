@@ -311,6 +311,8 @@ changed.
   that aren't Sony's: the developers' pad layer's (0x800C3BB0-0x800C3C54 and
   0x800DE2F8-0x800DE378 its first object's (after libgte PATCHGTE's, 0x800DE2E8), `lib/psyq/langimg/input/pad.c`;
   0x800C3C64-0x800C3C80 and 0x800DE398-0x800DE420 its second's, `padana.c`),
+  libpad's after it (0x800C3C80-0x800C3D30, PADMAIN's, PADIF's, PADPORTD's;
+  0x800DE420-0x800DE6C0, PADMAIN's, PADCMD's, PADPORTD's: `lib/psyq/src/libpad/`),
   libcard's between them (0x800C3C54-0x800C3C64, INIT's stamp,
   `lib/psyq/src/libcard/init.c`; 0x800DE378-0x800DE398, PATCH's and END's
   saved return addresses, `patch.s`, `end.s`)
@@ -642,7 +644,8 @@ built with `-G0`, no small data), then `.sbss` and `.bss` to 0x801CFDD8.
 | 0x801BFBE8-0x801BFD88 | libgpu SYS's data (lib_03): the functions' table, the environment (`GEnv`), the commands, the display ranges, the registers' pointers, the queue's state | `lib/psyq/src/libgpu/sys.c` |
 | 0x801BFD88-0x801BFD98 | libgte MSC00's (lib_03): InitGeom's saved return address | `lib/psyq/src/libgte/msc00.s` |
 | 0x801BFD98-0x801BFE54 | the developers' pad layer's data (lib_04) | `lib/psyq/sces/input/padinfo.c` |
-| 0x801BFE54-0x801BFF14 | the libraries' data (libpad's) | disassembled (`data_801BFE54`) |
+| 0x801BFE54-0x801BFED4 | libpad PADMAIN's data (lib_04): the functions' pointers, the ports' records' pointer, the communication's state | `lib/psyq/src/libpad/padmain.c` |
+| 0x801BFED4-0x801BFF14 | libpad PADIF's (`padIntFunc`) and PADPORTD's data (lib_05) | `lib/psyq/src/libpad/padif.c`, `padportd.c` |
 | 0x801BFF14-0x801C0484 | libspu SPU's, S_INI's, S_M's, ZEROBUF's, S_RMP0's, libsnd SSINIT's and SSSTART's (lib_06) | `lib/psyq/src/libspu/`, `lib/psyq/src/libsnd/` |
 | 0x801C0484-0x801C0734 | the libraries' data (libspu S_RMP2's on) | disassembled (`data_801C0484`) |
 | 0x801C0734-0x801C0974 | libspu S_N2P's and libsnd VM_N2P's tables (lib_08) | `lib/psyq/src/libspu/s_n2p.c`, `libsnd/vm_n2p.c` |
@@ -655,7 +658,9 @@ built with `-G0`, no small data), then `.sbss` and `.bss` to 0x801CFDD8.
 | 0x801CCD18-0x801CE668 | `.bss`: libgpu SYS's (lib_03): `ctlbuf`, the queue `_que` | `lib/psyq/src/libgpu/sys.c` |
 | 0x801CE668-0x801CE678 | `.bss`: libgte PATCHGTE's (lib_04): `_patch_gte`'s saved return address | `lib/psyq/src/libgte/patchgte.s` |
 | 0x801CE678-0x801CE780 | `.bss`: the pad layer's | `lib/psyq/sces/input/padinfo.c` |
-| 0x801CE780-0x801CFC70 | `.bss`: the libraries' (libpad's on) | disassembled (`bss_801CE780`) |
+| 0x801CE780-0x801CE7A0 | `.bss`: libpad PADMAIN's (lib_04: the interrupt handler's record) | `lib/psyq/src/libpad/padmain.c` |
+| 0x801CE7A0-0x801CEA20 | `.bss`: libpad PADCMD's and PADPORTD's (lib_05: the ports' records and buffers) | `lib/psyq/src/libpad/padcmd.c`, `padportd.c` |
+| 0x801CEA20-0x801CFC70 | `.bss`: the libraries' commons (WAITRC2's on) | disassembled (`bss_801CEA20`) |
 | 0x801CFC70-0x801CFD80 | `.bss`: libsnd VM_INIT's (lib_08) | `lib/psyq/src/libsnd/vm_init.c` |
 | 0x801CFD80-0x801CFDB8 | `.bss`: the heap's (lib_10) | `lib/psyq/src/heap/heap.h`, `heap.c` |
 | 0x801CFDB8-0x801CFDD8 | `.bss`: libc2's `_putchar` buffer | disassembled (`bss_801CFDB8`) |

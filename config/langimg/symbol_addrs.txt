@@ -2409,6 +2409,26 @@ gInputPollMask = 0x800C3C70;
 gInputModes = 0x800C3C74;
 gInputHandlers = 0x800C3C78;
 gInputRumbleModes = 0x800C3C7C;
+_padFuncNextPort = 0x800C3C88;
+_padFuncGetTxd = 0x800C3C90;
+_padFuncCurrLimit = 0x800C3C94;
+_padFuncPtr2Port = 0x800C3C98;
+_padFuncPort2Info = 0x800C3C9C;
+_padFuncClrCmdNo = 0x800C3CAC;
+_padFuncIntGun = 0x800C3CB0;
+_padFuncSetGunPort = 0x800C3CB4;
+_padFuncGetGunPos = 0x800C3CB8;
+_padInfoDir = 0x800C3CBC;
+_padIntExec = 0x800C3CC0;
+_padGunExec = 0x800C3CC4;
+_padSioChan = 0x800C3CC8;
+_padSioState = 0x800C3CCC;
+_padTotalCurr = 0x800C3CD0;
+_padModeMtap = 0x800C3CD4;
+_padChanStart = 0x800C3CD8;
+_padChanStop = 0x800C3CDC;
+_padFixResult = 0x800C3CE0;
+padIntFunc = 0x800C3D0C;
 _spu_AllocBlockNum = 0x800C3E10;
 _spu_AllocLastNum = 0x800C3E14;
 _spu_memList = 0x800C3E18;
@@ -2467,6 +2487,8 @@ gTrafficScriptNext = 0x800C8504;
 gTrafficScriptDist = 0x800C860C;
 gTrafficScriptSpeed = 0x800C8714;
 gTrafficLaneSpeed = 0x800C872C;
+_startTime = 0x800DE6C0;
+_waitTime = 0x800DE6C4;
 
 // The shadows (chunk_56, include/langimg/shadow.h): a textured patch of four
 // quads under each racer, laid on the ground. Plain names: no class is known

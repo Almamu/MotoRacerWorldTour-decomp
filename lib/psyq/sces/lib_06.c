@@ -1,13 +1,5 @@
 #include "common.h"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_06", func_8014263C);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_06", func_8014274C);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_06", _dirFailAuto);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_06", func_80142A90);
-
 #include "libpad/waitrc2.c"
 
 #include "libspu/s_crwa.c"

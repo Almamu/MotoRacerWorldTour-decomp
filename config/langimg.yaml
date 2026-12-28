@@ -152,7 +152,7 @@ segments:
       - [0x992E0, c, lib_02] # 800AAAD0: from libetc's VSYNC on
       - [0x9CB98, c, lib_03] # 800AE388
       - [0x9D920, c, lib_04] # 800AF110
-      - [0x9F8CC, c, lib_05] # 800B10BC
+      - [0x9FBBC, c, lib_05] # 800B13AC: libpad PADCMD on
       - [0xA182C, c, lib_06] # 800B301C
       - [0xA3AA0, c, lib_07] # 800B5290
       - [0xA597C, .rodata, ctors] # 800B716C: __CTOR_LIST__ / __DTOR_LIST__, src/langimg/ctors.s
@@ -211,9 +211,8 @@ segments:
       - [0xABB40, .data, lib_01] # 800BD330: libcd ISO9660's and CDREAD's, libpress's (lib/psyq/src)
       - [0xABCE0, .data, lib_02] # 800BD4D0: libetc's (lib/psyq/src/libetc), then libgpu FONT's and SYS's (lib/psyq/src/libgpu/font.c, sys.c)
       - [0xADBA0, .data, lib_03] # 800BF390: libgte MSC00's, CSTBL's and RATAN's (lib/psyq/src/libgte), then the pad layer's first object's
-      - [0xB2474, .data, lib_04] # 800C3C64: the pad layer's second object's
-      - [0xB2490, data, data_800C3C80] # 800C3C80: libpad's on
-      - [0xB2540, .data, lib_05] # 800C3D30: libspu S_INI's (lib/psyq/src/libspu)
+      - [0xB2474, .data, lib_04] # 800C3C64: the pad layer's second object's, libpad PADMAIN's (lib/psyq/src/libpad)
+      - [0xB2510, .data, lib_05] # 800C3D00: libpad PADIF's, PADPORTD's, libspu S_INI's (lib/psyq/src)
       - [0xB25C0, .data, lib_06] # 800C3DB0: libspu SPU's, S_M's, ZEROBUF's, S_N2P's (lib/psyq/src/libspu)
       - [0xB2B50, data, data_800C4340] # 800C4340
       - [0xB2F00, .sdata, chunk_00] # 800C46F0 = $gp
@@ -317,11 +316,13 @@ segments:
       - { start: 0xB8758, type: bss, vram: 0x800D6150, name: bss_800D6150 }
       - { start: 0xB8758, type: .bss, vram: 0x800D6188, name: lib_01 } # libcd ISO9660's (lib/psyq/src/libcd/iso9660.c)
       - { start: 0xB8758, type: .bss, vram: 0x800D8588, name: lib_02 } # libgpu FONT's, SYS's
-      # the developers' pad layer's (lib_03, lib_04: lib/psyq/langimg/input), the
-      # heap's (lib_07, lib/psyq/src/heap)
+      # the developers' pad layer's (lib_03, lib_04: lib/psyq/langimg/input),
+      # libpad's (lib_04: PADMAIN's, lib_05: PADCMD's, PADPORTD's; lib/psyq/src/libpad),
+      # the heap's (lib_07, lib/psyq/src/heap)
       - { start: 0xB8758, type: .bss, vram: 0x800DE2E8, name: lib_03 }
       - { start: 0xB8758, type: .bss, vram: 0x800DE398, name: lib_04 }
-      - { start: 0xB8758, type: bss, vram: 0x800DE420, name: bss_800DE420 }
+      - { start: 0xB8758, type: .bss, vram: 0x800DE440, name: lib_05 }
+      - { start: 0xB8758, type: bss, vram: 0x800DE6C0, name: bss_800DE6C0 }
       - { start: 0xB8758, type: .bss, vram: 0x800DE6E8, name: lib_07 }
       - { start: 0xB8758, type: bss, vram: 0x800DE720, name: bss_800DE720 }
   # 0xB8758-0xB8810: zeros up to the end of the 2 KB sector, added by the Makefile

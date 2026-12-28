@@ -224,12 +224,21 @@ PSYQ_CD_WHOLE := $(foreach m,cdrom c_002 c_005 c_007 c_008 c_009 c_010 c_011 cdr
                  $(foreach t,langimg sces,$(foreach m,event iso9660 cdread,build/$(t)/lib/psyq/$(t)/libcd/$(m).o)) \
                  build/langimg/lib/psyq/langimg/libcd/toc.o
 $(PSYQ_CD_WHOLE): MODULE_PAD16 := 1
-# libpad's PADCMD with the pre970318 cc1 too: 970404's sets a store's 1 from
-# the return value's register.
-PSYQ_PAD_PRE := $(foreach f,$(wildcard lib/psyq/*/libpad/padcmd*.c),build/$(word 3,$(subst /, ,$(f)))/$(f:.c=.o))
-$(PSYQ_PAD_PRE): MODULE_CC1 := $(PSYQ_CC1_PRE)
 build/sces/lib/psyq/sces/libcd/cdread2.o build/sces/lib/psyq/sces/libcd/c_011.o build/langimg/lib/psyq/langimg/libcd/toc.o \
   $(foreach t,langimg sces,build/$(t)/lib/psyq/$(t)/libcd/event.o): MODULE_CC1 := $(PSYQ_CC1_PRE)
+# libpad's PADCMD, PADMAIN, PADIF and PADPORTD with the pre970318 cc1 too:
+# 970404's sets a store's 1 from the return value's register (PADCMD) and
+# gives PADMAIN's and PADIF's functions their saved registers in another
+# order; PADSEQD with it as well (either builds it). PADIF, PADPORTD and
+# PADSEQD are whole modules of Sony's, padded as libspu's; PADMAIN, without
+# two of its functions, is padded as the release was (SDK_PAD).
+PSYQ_PAD_PRE := $(foreach f,$(wildcard $(addprefix lib/psyq/*/libpad/,padcmd*.c padmain.c padif.c padportd.c padseqd.c)),build/$(word 3,$(subst /, ,$(f)))/$(f:.c=.o))
+$(PSYQ_PAD_PRE): MODULE_CC1 := $(PSYQ_CC1_PRE)
+$(foreach t,langimg sces,$(foreach m,padif padportd padseqd,build/$(t)/lib/psyq/$(t)/libpad/$(m).o)): MODULE_PAD16 := 1
+# PADMAIN's and PADCMD's .bss (the game's PADCMD's in its first object) padded
+# as Sony's objects (MODULE_PAD_BSS, below).
+$(foreach t,langimg sces,build/$(t)/lib/psyq/$(t)/libpad/padmain.o): MODULE_PAD_BSS := 8
+$(foreach t,langimg sces,build/$(t)/lib/psyq/$(t)/libpad/padcmd.o): MODULE_PAD_BSS := 12
 # C_004 (data_ready_callback, without StGetBackloc: nothing pads its .text
 # where the executable has it) and C_011 have a static or two in .bss, which
 # Sony's objects pad to 16 bytes (MODULE_PAD_BSS: the bytes).
@@ -406,9 +415,8 @@ sces_OBJECTS := \
 	$(BUILD)/sces/lib/psyq/sces/lib_02.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_03.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_04.o \
-	$(BUILD)/sces/asm/sces/data/data_801BFE54.data.o \
-	$(BUILD)/sces/asm/sces/data/bss_801CE780.bss.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_05.o \
+	$(BUILD)/sces/asm/sces/data/bss_801CEA20.bss.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_06.o \
 	$(BUILD)/sces/asm/sces/data/data_801C0484.data.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_07.o \
@@ -534,9 +542,8 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_02.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_03.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_04.o \
-	$(BUILD)/langimg/asm/langimg/data/data_800C3C80.data.o \
-	$(BUILD)/langimg/asm/langimg/data/bss_800DE420.bss.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_05.o \
+	$(BUILD)/langimg/asm/langimg/data/bss_800DE6C0.bss.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_06.o \
 	$(BUILD)/langimg/asm/langimg/data/data_800C4340.data.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_07.o \

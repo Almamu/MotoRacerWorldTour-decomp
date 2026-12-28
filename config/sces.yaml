@@ -84,8 +84,8 @@ segments:
       - [0x8048, c, lib_02] # 8013AB7C
       - [0x9568, c, lib_03] # 8013C09C
       - [0xBCC0, c, lib_04] # 8013E7F4
-      - [0xDC18, c, lib_05] # 8014074C
-      - [0xFB08, c, lib_06] # 8014263C
+      - [0xE254, c, lib_05] # 80140D88: libpad PADCMD on
+      - [0xFF94, c, lib_06] # 80142AC8: libpad WAITRC2 on
       - [0x11A6C, c, lib_07] # 801445A0
       - [0x13734, c, lib_08] # 80146268
       - [0x157E4, c, lib_09] # 80148318
@@ -117,8 +117,8 @@ segments:
       - [0x8B134, .data, lib_01] # 801BDC68: libcd ISO9660's, CDREAD's, the streaming modules' (C_002 to C_011; lib/psyq/src/libcd)
       - [0x8B244, .data, lib_02] # 801BDD78: libpress's, libetc's, libgpu FONT's (lib/psyq/src)
       - [0x8D0B4, .data, lib_03] # 801BFBE8: libgpu SYS's (lib/psyq/src/libgpu/sys.c), libgte MSC00's (lib/psyq/src/libgte/msc00.s)
-      - [0x8D264, .data, lib_04] # 801BFD98: the pad layer's (lib/psyq/sces/input)
-      - [0x8D320, data, data_801BFE54] # 801BFE54: libpad's on
+      - [0x8D264, .data, lib_04] # 801BFD98: the pad layer's (lib/psyq/sces/input), libpad PADMAIN's (lib/psyq/src/libpad)
+      - [0x8D3A0, .data, lib_05] # 801BFED4: libpad PADIF's, PADPORTD's (lib/psyq/src/libpad)
       - [0x8D3E0, .data, lib_06] # 801BFF14: libspu SPU's, S_INI's, S_M's, ZEROBUF's, S_RMP0's, libsnd SSINIT's, SSSTART's (lib/psyq/src)
       - [0x8D950, data, data_801C0484] # 801C0484: libspu S_RMP2's on
       - [0x8DC00, .data, lib_08] # 801C0734: libspu S_N2P's, libsnd VM_N2P's (lib/psyq/src)
@@ -132,7 +132,8 @@ segments:
       - { start: 0x8DF24, type: .bss, vram: 0x801C8908, name: lib_02 } # libgpu FONT's
       - { start: 0x8DF24, type: .bss, vram: 0x801CCD18, name: lib_03 } # libgpu SYS's
       - { start: 0x8DF24, type: .bss, vram: 0x801CE668, name: lib_04 }
-      - { start: 0x8DF24, type: bss, vram: 0x801CE780, name: bss_801CE780 }
+      - { start: 0x8DF24, type: .bss, vram: 0x801CE7A0, name: lib_05 } # libpad PADCMD's, PADPORTD's
+      - { start: 0x8DF24, type: bss, vram: 0x801CEA20, name: bss_801CEA20 }
       - { start: 0x8DF24, type: .bss, vram: 0x801CFC70, name: lib_08 } # libsnd VM_INIT's
       - { start: 0x8DF24, type: .bss, vram: 0x801CFD80, name: lib_10 }
       - { start: 0x8DF24, type: bss, vram: 0x801CFDB8, name: bss_801CFDB8 }
