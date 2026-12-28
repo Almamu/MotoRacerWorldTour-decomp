@@ -54,30 +54,16 @@ INCLUDE_ASM("asm/langimg/nonmatchings/lib_03", _patch_gte);
 
 #include "../src/libapi/c112.s"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_03", InitCARD);
+#include "../src/libcard/init.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_03", StartCARD);
+#include "../src/libcard/a74.s"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_03", StopCARD);
+#include "../src/libcard/a75.s"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_03", InitCARD2);
+#include "../src/libcard/a76.s"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_03", StartCARD2);
+#include "../src/libcard/patch.s"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_03", StopCARD2);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_03", func_800AED94);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_03", func_800AEDC0);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_03", func_800AEE04);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_03", _patch_card);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_03", _patch_card2);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_03", _copy_memcard_patch);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_03", _ExitCard);
+#include "../src/libcard/end.s"
 
 #include "input/padact.c"
