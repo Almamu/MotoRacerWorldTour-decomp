@@ -1,22 +1,24 @@
-/* libgpu SYS (sys.h): ResetGraph to PutDispEnv's tables, and the labels
- * the disassembly of PutDispEnv reads them by. */
+/* libgpu SYS.OBJ (lib/psyq/src/libgpu/sys.c), 4.4's, as the boot executable has
+ * it: without the functions nothing calls (the linker left them out). */
 
-#include "sys.h"
-#define SYS_PARTS SYS_A
+#define VERSION 44
+#define SYS_TEXT_PAD 4
 
-/* The start of the part's strings, which part B's shared ones are labelled from. */
-__asm__(".rdata\n$Lsys_rdata:\n\t.text");
+#define NO_SetGraphQueue
+#define NO_GetGraphDebug
+#define NO_ClearImage2
+#define NO_ClearOTag
+#define NO_ClearOTagR
+#define NO_DrawOTag
+#define NO_DrawOTagEnv
+#define NO_GetDrawEnv
+#define NO_GetDispEnv
+#define NO_GetODE
+#define NO_SetDrawArea
+#define NO_SetDrawOffset
+#define NO_LoadImage2
+#define NO_StoreImage2
+#define NO_MoveImage2
+#define NO_DrawOTag2
 
 #include "../../src/libgpu/sys.c"
-
-__asm__("\t.globl D_8014CBB8\n\tD_8014CBB8 = $Lsys_rdata+0x138\n"
-        "\t.globl D_8014CBC4\n\tD_8014CBC4 = $Lsys_rdata+0x144\n"
-        "\t.globl D_8014CC00\n\tD_8014CC00 = $Lsys_rdata+0x180\n"
-        "\t.globl D_801BFC34\n\tD_801BFC34 = GPU_printf\n"
-        "\t.globl D_801BFC3A\n\tD_801BFC3A = GEnv+2\n"
-        "\t.globl D_801BFC3B\n\tD_801BFC3B = GEnv+3\n"
-        "\t.globl D_801BFCA4\n\tD_801BFCA4 = GEnv+0x6C\n"
-        "\t.globl D_801BFCAC\n\tD_801BFCAC = GEnv+0x74\n"
-        "\t.globl D_801BFD0C\n\tD_801BFD0C = hrange\n"
-        "\t.globl D_801BFD0E\n\tD_801BFD0E = hrange+2\n"
-        "\t.globl D_801BFD34\n\tD_801BFD34 = hstep\n");

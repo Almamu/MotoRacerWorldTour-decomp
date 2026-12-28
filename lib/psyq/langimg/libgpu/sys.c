@@ -1,22 +1,25 @@
-/* libgpu SYS (sys.h): ResetGraph to PutDispEnv's tables, and the labels
- * the disassembly of PutDispEnv reads them by. */
+/* libgpu SYS.OBJ (lib/psyq/src/libgpu/sys.c), 4.3's, as the game has it:
+ * without the functions nothing calls (the linker left them out). */
 
-#include "sys.h"
-#define SYS_PARTS SYS_A
+#define VERSION 43
+#define SYS_TEXT_PAD 8
 
-/* The start of the part's strings, which part B's shared ones are labelled from. */
-__asm__(".rdata\n$Lsys_rdata:\n\t.text");
+#define NO_SetGraphQueue
+#define NO_GetGraphDebug
+#define NO_ClearImage2
+#define NO_StoreImage
+#define NO_ClearOTag
+#define NO_DrawOTagEnv
+#define NO_GetDrawEnv
+#define NO_GetDispEnv
+#define NO_GetODE
+#define NO_SetTexWindow
+#define NO_SetDrawArea
+#define NO_SetPriority
+#define NO_SetDrawStp
+#define NO_SetDrawMode
+#define NO_LoadImage2
+#define NO_StoreImage2
+#define NO_MoveImage2
 
 #include "../../src/libgpu/sys.c"
-
-__asm__("\t.globl D_800B84AC\n\tD_800B84AC = $Lsys_rdata+0x138\n"
-        "\t.globl D_800B84B8\n\tD_800B84B8 = $Lsys_rdata+0x144\n"
-        "\t.globl D_800B84F4\n\tD_800B84F4 = $Lsys_rdata+0x180\n"
-        "\t.globl D_800BF23C\n\tD_800BF23C = GPU_printf\n"
-        "\t.globl D_800BF242\n\tD_800BF242 = GEnv+2\n"
-        "\t.globl D_800BF243\n\tD_800BF243 = GEnv+3\n"
-        "\t.globl D_800BF2AC\n\tD_800BF2AC = GEnv+0x6C\n"
-        "\t.globl D_800BF2B4\n\tD_800BF2B4 = GEnv+0x74\n"
-        "\t.globl D_800BF314\n\tD_800BF314 = hrange\n"
-        "\t.globl D_800BF316\n\tD_800BF316 = hrange+2\n"
-        "\t.globl D_800BF33C\n\tD_800BF33C = hstep\n");

@@ -210,7 +210,7 @@ $(filter %/intr.o %/vsync.o,$(PSYQ_ETC_MODULES)): MODULE_CC1 := $(PSYQ_CC1_PRE)
 # (SDK_PAD), built with the pre970318 cc1 (970404's allocates the registers of
 # SetGraphQueue, DrawOTag and the transfers' statics otherwise).
 PSYQ_GPU_FONT := $(foreach t,langimg sces,build/$(t)/lib/psyq/$(t)/libgpu/font.o)
-PSYQ_GPU_SYS := $(foreach t,langimg sces,$(foreach m,sys sys_b,build/$(t)/lib/psyq/$(t)/libgpu/$(m).o))
+PSYQ_GPU_SYS := $(foreach t,langimg sces,build/$(t)/lib/psyq/$(t)/libgpu/sys.o)
 PSYQ_GPU_MODULES := $(filter-out $(PSYQ_GPU_FONT) $(PSYQ_GPU_SYS),$(foreach f,$(wildcard lib/psyq/*/libgpu/*.c),build/$(word 3,$(subst /, ,$(f)))/$(f:.c=.o)))
 $(PSYQ_GPU_MODULES): MODULE_PAD16 := 1
 $(PSYQ_GPU_FONT) $(PSYQ_GPU_SYS): MODULE_CC1 := $(PSYQ_CC1_PRE)

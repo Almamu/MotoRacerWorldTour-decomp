@@ -30,22 +30,6 @@
 
 #include "sdkpad.h"
 
-/* The parts of the module the including file builds (SYS_PARTS, both by
- * default, with PutDispEnv's C between them): an executable whose copy has
- * PutDispEnv in asm builds the two around it as objects of their own
- * (SYS_SPLIT), with what one part uses of the other's global, under the
- * executable's names (the including file's #defines). */
-#define SYS_A 1 /* ResetGraph to PutDispEnv's tables (hrange, hstep) */
-#define SYS_B 2 /* from GetDispEnv on, with the module's padding and .bss */
-#ifndef SYS_PARTS
-#define SYS_PARTS (SYS_A | SYS_B)
-#endif
-#ifdef SYS_SPLIT
-#define SYS_STATIC
-#else
-#define SYS_STATIC static
-#endif
-
 #define NULL 0
 
 typedef unsigned char u_char;
@@ -145,23 +129,23 @@ typedef struct {
     int unk;
 } QueueLog;
 
-SYS_STATIC void _addque(void (*func)(), u_long *param, int arg);
-SYS_STATIC int _addque2(void (*func)(), void *param, int len, int arg);
-SYS_STATIC int _clr(RECT *rect, u_long color);
-SYS_STATIC void _ctl(u_long cmd);
-SYS_STATIC int _cwb(u_long *p, int n);
-SYS_STATIC void _cwc(u_long *p);
-SYS_STATIC int _drs(RECT *rect, u_long *p);
-SYS_STATIC int _dws(RECT *rect, u_long *p);
-SYS_STATIC int _exeque(void);
-SYS_STATIC int _getctl(int n);
-SYS_STATIC int _otc(u_long *ot, int n);
-SYS_STATIC int _param(int n);
-SYS_STATIC int _reset(int mode);
-SYS_STATIC u_long _status(void);
-SYS_STATIC int _sync(int mode);
-SYS_STATIC void checkRECT(const char *log, RECT *r);
-SYS_STATIC void SetDrawEnv2(DR_ENV *dr_env, DRAWENV *env);
+static void _addque(void (*func)(), u_long *param, int arg);
+static int _addque2(void (*func)(), void *param, int len, int arg);
+static int _clr(RECT *rect, u_long color);
+static void _ctl(u_long cmd);
+static int _cwb(u_long *p, int n);
+static void _cwc(u_long *p);
+static int _drs(RECT *rect, u_long *p);
+static int _dws(RECT *rect, u_long *p);
+static int _exeque(void);
+static int _getctl(int n);
+static int _otc(u_long *ot, int n);
+static int _param(int n);
+static int _reset(int mode);
+static u_long _status(void);
+static int _sync(int mode);
+static void checkRECT(const char *log, RECT *r);
+static void SetDrawEnv2(DR_ENV *dr_env, DRAWENV *env);
 static u_long get_mode(int dfe, int dtd, int tpage);
 static u_long get_cs(short x, short y);
 static u_long get_ce(short x, short y);
@@ -170,7 +154,7 @@ static u_long get_tw(RECT *tw);
 static void set_alarm(void);
 static int get_alarm(void);
 static int _version(int mode);
-SYS_STATIC void memset(void *ptr, int value, int num);
+static void memset(void *ptr, int value, int num);
 #if VERSION == 43
 static void dma_callback(void);
 #else
@@ -186,18 +170,6 @@ int DMACallback(int, void (*)());
 int SetIntrMask(int);
 int VSync(int);
 void SetDrawEnv(DR_ENV *dr_env, DRAWENV *env);
-#ifdef SYS_SPLIT
-extern gpu *jtbp;
-extern u_long com[5];
-extern int (*GPU_printf)(const char *fmt, ...);
-extern GpuCtl GEnv;
-/* The strings part B shares with part A's (cc1 writes a string once). */
-extern const char SYS_STR_StoreImage[], SYS_STR_MoveImage[], SYS_STR_DrawOTag[];
-#else
-#define SYS_STR_StoreImage "StoreImage"
-#define SYS_STR_MoveImage "MoveImage"
-#define SYS_STR_DrawOTag "DrawOTag(%08x)...\n"
-#endif
 
 #define CLAMP(value, low, high) value < low ? low : (value > high ? high : value)
 
@@ -205,7 +177,6 @@ extern const char SYS_STR_StoreImage[], SYS_STR_MoveImage[], SYS_STR_DrawOTag[];
     (((volatile RECT *)(r1))->x == (r2).x && ((volatile RECT *)(r1))->y == (r2).y && \
      ((volatile RECT *)(r1))->w == (r2).w && ((volatile RECT *)(r1))->h == (r2).h)
 
-#if SYS_PARTS & SYS_A
 #if VERSION == 43
 static int __ps_libinfo__[2] = {0x25077350, 0x0043539b};
 #else
@@ -230,7 +201,10 @@ static gpu jtb = {
     _status,
     _sync,
 };
-SYS_STATIC gpu *jtbp = &jtb;
+static gpu *jtbp = &jtb;
+/* jtbp read as a volatile, by its assembler name: PutDispEnv's first command
+ * (see there). */
+extern gpu *volatile vjtbp __asm__("jtbp");
 int (*GPU_printf)(const char *fmt, ...) = printf;
 GpuCtl GEnv = {0};
 static int def_width[] = {1024, 1024, 1024};
@@ -321,7 +295,7 @@ int DrawSync(int mode) {
     return jtbp->sync(mode);
 }
 
-SYS_STATIC void checkRECT(const char *log, RECT *r) {
+static void checkRECT(const char *log, RECT *r) {
     switch (GEnv.level) {
     case 1:
         if (r->w > GEnv.w || r->w + r->x > GEnv.w || r->y > GEnv.h || r->y + r->h > GEnv.h ||
@@ -363,7 +337,7 @@ static inline
     return jtbp->addque2(jtbp->drs, rect, sizeof(RECT), p);
 }
 
-SYS_STATIC u_long com[5] = {0x04FFFFFF, 0x80000000};
+static u_long com[5] = {0x04FFFFFF, 0x80000000};
 
 int MoveImage(RECT *rect, int x, int y) {
     checkRECT("MoveImage", rect);
@@ -465,32 +439,29 @@ static struct {
     {{0x262, 0xC62}, {0x270, 0xC70}, {0x230, 0xCB0}, {0x27B, 0xC7B}, {0x280, 0xC80}},
 };
 static u_char hstep[5] = {10, 8, 7, 5, 4};
-#endif /* SYS_A */
 
-/* PutDispEnv doesn't match: in the executables it stays in the disassembly,
- * between the module's two parts (SYS_PARTS). This C is one instruction short
- * of 4.3's and 4.4's: the original loads env->pad0 again before its clamps
- * (cc1 here reuses the register, along the path that skips the scaling;
- * reading it through a volatile pointer loads it again, but then the
- * registers of the h_start/h_end arithmetic and the clamps differ), and
- * allocates the commands' constants (0x05000000, ...) to $v0 where cc1 here
- * gives them $v1 or $a1 (its first scheduling pass puts the jtbp load between
- * each constant and its use, so local-alloc gives the constant the second
- * register; without that pass the constant gets $v0). Neither the argument's
- * order, temporaries, a separate function pointer, casts nor the variables'
- * declaration order change it, nor did the permuter (~70k tries). */
-#if SYS_PARTS == (SYS_A | SYS_B)
+/* PutDispEnv's three commands take jtbp into a local (g) each time: g is set
+ * more than once, so cc1's first scheduling pass doesn't pull the load up as
+ * an insn that makes a register live, and the command's constant stays next
+ * to its use (local-alloc gives it $v0, as the original has it). The first
+ * one reads disp.x and jtbp as volatiles (vjtbp), which keeps the loads in
+ * the original's order. The scaling of the width is one expression (w): an
+ * if-then would let CSE carry env->pad0 past it, where the original loads it
+ * again for the clamps. */
 DISPENV *PutDispEnv(DISPENV *env) {
     int h_start, h_end;
     int v_start, v_end;
     int mode;
-    int i;
+    int i, w;
+    gpu *g;
+    u_long c;
 
     mode = 0x08000000;
     if (GEnv.level >= 2) {
         GPU_printf("PutDispEnv(%08x)...\n", env);
     }
-    jtbp->ctl(0x05000000 | ((env->disp.y & 0x3FF) << 10) | (env->disp.x & 0x3FF));
+    c = 0x05000000 | ((env->disp.y & 0x3FF) << 10) | (((volatile RECT *)&env->disp)->x & 0x3FF);
+    (g = vjtbp)->ctl(c);
     if (LOW(GEnv.disp.isinter) != LOW(env->isinter) || !RECT_EQ(&GEnv.disp.disp, env->disp)) {
         env->pad0 = GetVideoMode();
         if (env->pad0 == 1) {
@@ -538,11 +509,8 @@ DISPENV *PutDispEnv(DISPENV *env) {
             i = 4;
         }
         h_start = hrange[env->pad0][i].start + env->screen.x * hstep[i];
-        h_end = hrange[env->pad0][i].end - hrange[env->pad0][i].start;
-        if (env->screen.w) {
-            h_end = (h_end * env->screen.w) >> 8;
-        }
-        h_end = h_start + h_end;
+        w = hrange[env->pad0][i].end - hrange[env->pad0][i].start;
+        h_end = h_start + (env->screen.w ? (w * env->screen.w) >> 8 : w);
         if (env->pad0) {
             h_start = CLAMP(h_start, 540, 3220);
             h_end = CLAMP(h_end, h_start + hstep[i] * 4, 3260);
@@ -554,15 +522,12 @@ DISPENV *PutDispEnv(DISPENV *env) {
             v_start = CLAMP(v_start, 16, 257);
             v_end = CLAMP(v_end, v_start + 2, 258);
         }
-        jtbp->ctl(((h_end & 0xFFF) << 12) | ((h_start & 0xFFF) | 0x06000000));
-        jtbp->ctl(((v_end & 0x3FF) << 10) | ((v_start & 0x3FF) | 0x07000000));
+        (g = jtbp)->ctl(0x06000000 | ((h_end & 0xFFF) << 12) | (h_start & 0xFFF));
+        (g = jtbp)->ctl(0x07000000 | ((v_end & 0x3FF) << 10) | (v_start & 0x3FF));
     }
     memcpy(&GEnv.disp, env, sizeof(DISPENV));
     return env;
 }
-#endif
-
-#if SYS_PARTS & SYS_B
 
 #ifdef NO_GetDispEnv
 static inline
@@ -675,7 +640,7 @@ void SetDrawEnv(DR_ENV *dr_env_in, DRAWENV *env) {
     setlen(dr_env, offset - 1);
 }
 
-SYS_STATIC void SetDrawEnv2(DR_ENV *dr_env_in, DRAWENV *env) {
+static void SetDrawEnv2(DR_ENV *dr_env_in, DRAWENV *env) {
     RECT rect;
     int offset;
     DR_ENV *dr_env;
@@ -755,11 +720,11 @@ static volatile u_long *d6_bcr = (u_long *)0x1F8010E4;
 static volatile u_long *d6_chcr = (u_long *)0x1F8010E8;
 static volatile u_long *d_pcr = (u_long *)0x1F8010F0;
 
-SYS_STATIC u_long _status(void) {
+static u_long _status(void) {
     return *gp1;
 }
 
-SYS_STATIC int _otc(u_long *ot, int n) {
+static int _otc(u_long *ot, int n) {
     *d_pcr |= 0x08000000;
     *d6_chcr = 0;
     *d6_madr = (u_long)&ot[n - 1];
@@ -774,7 +739,7 @@ SYS_STATIC int _otc(u_long *ot, int n) {
     return n;
 }
 
-SYS_STATIC int _clr(RECT *rect, u_long color) {
+static int _clr(RECT *rect, u_long color) {
     static u_long p0[9];
     static u_long p1[8];
 
@@ -806,7 +771,7 @@ SYS_STATIC int _clr(RECT *rect, u_long color) {
     return 0;
 }
 
-SYS_STATIC int _dws(RECT *rect, u_long *p) {
+static int _dws(RECT *rect, u_long *p) {
     int size;
     int n;
     int i;
@@ -844,7 +809,7 @@ SYS_STATIC int _dws(RECT *rect, u_long *p) {
     return 0;
 }
 
-SYS_STATIC int _drs(RECT *rect, u_long *p) {
+static int _drs(RECT *rect, u_long *p) {
     int size;
     int n;
     int i;
@@ -887,16 +852,16 @@ SYS_STATIC int _drs(RECT *rect, u_long *p) {
 
 extern u_char ctlbuf[0x100];
 
-SYS_STATIC void _ctl(u_long cmd) {
+static void _ctl(u_long cmd) {
     *gp1 = cmd;
     ctlbuf[cmd >> 0x18] = cmd;
 }
 
-SYS_STATIC int _getctl(int n) {
+static int _getctl(int n) {
     return ctlbuf[n];
 }
 
-SYS_STATIC int _cwb(u_long *p, int n) {
+static int _cwb(u_long *p, int n) {
     *gp1 = 0x04000000;
     while (n--) {
         *gp0 = *p++;
@@ -904,14 +869,14 @@ SYS_STATIC int _cwb(u_long *p, int n) {
     return 0;
 }
 
-SYS_STATIC void _cwc(u_long *p) {
+static void _cwc(u_long *p) {
     *gp1 = 0x04000002;
     *d2_madr = (u_long)p;
     *d2_bcr = 0;
     *d2_chcr = 0x01000401;
 }
 
-SYS_STATIC int _param(int n) {
+static int _param(int n) {
     *gp1 = 0x10000000 | n;
     return *gp0 & 0xFFFFFF;
 }
@@ -920,11 +885,11 @@ volatile int _qin = 0;
 volatile int _qout = 0;
 extern volatile QueueItem _que[0x40];
 
-SYS_STATIC void _addque(void (*func)(), u_long *param, int arg) {
+static void _addque(void (*func)(), u_long *param, int arg) {
     _addque2(func, param, 0, arg);
 }
 
-SYS_STATIC int _addque2(void (*func)(), void *param, int len, int arg) {
+static int _addque2(void (*func)(), void *param, int len, int arg) {
     int i;
     static int i_mask_save = 0;
 
@@ -963,7 +928,7 @@ SYS_STATIC int _addque2(void (*func)(), void *param, int len, int arg) {
     }
 }
 
-SYS_STATIC int _exeque(void) {
+static int _exeque(void) {
     static int i_mask_save = 0;
 
     if (*d2_chcr & 0x01000000) {
@@ -987,7 +952,7 @@ SYS_STATIC int _exeque(void) {
     return (_qin - _qout) & 0x3F;
 }
 
-SYS_STATIC inline int _reset(int mode) {
+static inline int _reset(int mode) {
     static int i_mask_save = 0;
 
     i_mask_save = SetIntrMask(0);
@@ -1017,7 +982,7 @@ SYS_STATIC inline int _reset(int mode) {
     return 0;
 }
 
-SYS_STATIC int _sync(int mode) {
+static int _sync(int mode) {
     int n;
 
     if (mode == 0) {
@@ -1098,7 +1063,7 @@ static inline
 static inline
 #endif
     int StoreImage2(RECT *rect, u_long *p) {
-    checkRECT(SYS_STR_StoreImage, rect);
+    checkRECT("StoreImage", rect);
     set_alarm();
     while ((*d2_chcr & 0x01000000) || !(*gp1 & 0x04000000)) {
         if (get_alarm()) {
@@ -1114,7 +1079,7 @@ static inline
 static inline
 #endif
     int MoveImage2(RECT *rect, int x, int y) {
-    checkRECT(SYS_STR_MoveImage, rect);
+    checkRECT("MoveImage", rect);
     set_alarm();
     while ((*d2_chcr & 0x01000000) || !(*gp1 & 0x04000000)) {
         if (get_alarm()) {
@@ -1137,7 +1102,7 @@ static inline
 #endif
     int DrawOTag2(OT_TYPE *p) {
     if (GEnv.level >= 2) {
-        GPU_printf(SYS_STR_DrawOTag, p);
+        GPU_printf("DrawOTag(%08x)...\n", p);
     }
     set_alarm();
     while ((*d2_chcr & 0x01000000) || !(*gp1 & 0x04000000)) {
@@ -1157,7 +1122,7 @@ static
     DMACallback(2, (void (*)())_exeque);
 }
 
-SYS_STATIC void memset(void *ptr, int value, int num) {
+static void memset(void *ptr, int value, int num) {
     u_char *p = ptr;
 
     while (num--) {
@@ -1179,4 +1144,3 @@ __asm__("\t.lcomm ctlbuf, 0x100\n"
         "\t.lcomm $Lbss_pad, 8\n"
         "\t.globl _que\n"
         "\t.lcomm _que, 0x1800");
-#endif /* SYS_B */
