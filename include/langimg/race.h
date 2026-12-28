@@ -76,6 +76,18 @@ struct TeamName {
 };
 extern TeamName *D_800C9EE4;
 
+// What the race's m_0C points to, and each entry's m_2C (chunk_31 copies it): only these
+// fields are read. Plain name: what it is isn't known
+struct RaceInfo {
+    u8 m_00[0x100];
+    s8 *m_100; // its byte set: an entry is placed on the track (Mr3PlaceBike)
+    u8 m_104[0x10];
+    int m_parts[2]; // 0x114: the bikes' parts, by detail (Mr3SetObjectLods)
+    u8 m_11C[0x2D0];
+    int m_3EC; // the race's category: 1-4 the motor's kind 1 (MotoAiReset), 5-6 kind 0, where the
+               // rider does tricks (RaceEntryAnimate)
+};
+
 struct RaceEntry {
     union {
         int m_flags; // & 0x7E: its kind
@@ -98,8 +110,8 @@ struct RaceEntry {
     int m_1C;         // how far past the line
     short m_20, m_22; // its section and point
     short m_24, m_26; // last frame's
-    void *m_28;       // chunk_38's Ctl38
-    void *m_2C;
+    void *m_28;       // its player's controls (controls.h's BikeControls)
+    RaceInfo *m_2C;   // the race's (Race::m_0C; chunk_31)
     MotoBase *m_bike;
     int m_34;
     int m_38;

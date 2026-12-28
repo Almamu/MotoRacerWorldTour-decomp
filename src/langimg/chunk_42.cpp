@@ -41,14 +41,8 @@ struct SVec41 {
 extern int D_800C7684; // a vtable
 // this file's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming"), at its end
 void MatRotationSV_44_41(MATRIX *m, SVec41 *a) __asm__("MatRotationSV_44");
-struct Mode41 {
-    u8 m_00[0x3EC];
-    int m_3EC; // the game mode
-};
-// An entry's bike (race.h's RaceEntry::m_bike is its base, MotoBase) and its
-// mode (m_2C is untyped)
+// An entry's bike (race.h's RaceEntry::m_bike is its base, MotoBase)
 #define BIKEAI(e) ((MotoAi *)(e)->m_bike)
-#define MODE41(e) ((Mode41 *)(e)->m_2C)
 // A motor's values (0x34 bytes)
 struct Mot41 {
     int m_00, m_04, m_08, m_0C, m_10, m_14, m_18, m_1C, m_20, m_24, m_28, m_2C, m_30;
@@ -425,7 +419,7 @@ void MotoAiReset(MotoAi *o, CModuleMr3 *g) {
     o->m_498 = 0;
     o->m_494 = 0;
     {
-        int k = MODE41(o->m_54)->m_3EC;
+        int k = o->m_54->m_2C->m_3EC;
 
         if (k > 0) {
             if (k < 5) {
@@ -441,7 +435,7 @@ void MotoAiSetup(MotoAi *o, CModuleMr3 *g, RaceEntry *b, int k) {
     int f, h, top;
     int v;
 
-    if (MODE41(b)->m_3EC == 5) {
+    if (b->m_2C->m_3EC == 5) {
         o->m_334 = 700;
     } else {
         o->m_334 = 350;
@@ -492,7 +486,7 @@ void MotoAiSetup(MotoAi *o, CModuleMr3 *g, RaceEntry *b, int k) {
     D_800CB444 = MULSHIFT(g->m_3EC->m_168, f, 12);
     D_800CB440 = MULSHIFT(g->m_3EC->m_16C, f, 12);
     D_800CB464 = MULSHIFT(g->m_3EC->m_170, f, 12);
-    switch (MODE41(o->m_54)->m_3EC) {
+    switch (o->m_54->m_2C->m_3EC) {
     case 1:
         D_800CB46C = 1500;
         D_800CB470 = 800;

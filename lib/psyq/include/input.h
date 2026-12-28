@@ -31,6 +31,18 @@ typedef struct {
     int port[2];
 } PadPorts;
 
+/* What a handler's callback is given (pad2.h's handlers; the game's are chunk_38's,
+ * include/langimg/controls.h): the value (0xFF pressed, 0 let go, or an axis' value), the
+ * port, and the buttons now, pressed, let go and before. */
+typedef struct Ev {
+    int val;
+    int port;
+    unsigned short cur;
+    unsigned short pressed;
+    unsigned short released;
+    unsigned short old;
+} Ev;
+
 #ifdef __cplusplus
 extern "C" {
 #endif

@@ -5,16 +5,6 @@
 
 #include "input.h"
 
-/* What a handler's callback is given. */
-typedef struct Ev {
-    int val;
-    int port;
-    unsigned short cur;
-    unsigned short pressed;
-    unsigned short released;
-    unsigned short old;
-} Ev;
-
 typedef void (*Cb)(Ev *ev, int arg, int id);
 
 /* A handler: its callbacks for the controller's type, each digital and

@@ -34,11 +34,6 @@ SECOND_NAME("D_800D13D8", "gSndWorld + 0x208");
 SECOND_NAME("D_800D2EC4", "gSndWorld + 0x1CF4");
 extern "C" {
 
-// An entry's mode, as its sounds read it (race.h leaves RaceEntry::m_2C untyped)
-struct Mode47 {
-    u8 m_00[0x3EC];
-    int m_3EC; // the game mode
-};
 extern short D_800C8330[], D_800C8340[], D_800C8350[];
 }
 
@@ -894,7 +889,7 @@ void BikeSoundsUpdate(BikeSounds *e, RaceEntry *b) {
     k = b->m_44;
     gSndWorld.m_1CFC = k;
     SndWorldSetupNote(&gSndWorld, k, 0x20);
-    if ((u32)(((Mode47 *)b->m_2C)->m_3EC - 5) < 2) {
+    if ((u32)(b->m_2C->m_3EC - 5) < 2) {
         int hard = (MotoBaseRearSurface(b->m_bike) & 7) >= 6;
 
         if (hard) {

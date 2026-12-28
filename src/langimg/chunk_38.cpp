@@ -22,6 +22,8 @@
 #include "input.h"
 #include "langimg/rider.h"
 #include "langimg/mesh.h"
+#include "langimg/controls.h"
+#include "langimg/replay.h"
 
 // An entry's rider state (race.h types its first word, m_3EC)
 #define RIDER38(o) ((RiderState *)&(o)->m_3EC)
@@ -30,48 +32,6 @@
  * (docs/matching/issue-39-langimg-chunk38.md). */
 
 extern "C" {
-// A bike's controls (what BikeControlsClear clears)
-struct Ctl38 {
-    short m_00;
-    short m_02;
-    s8 m_04;
-    s8 m_05;
-    s8 m_06;
-    s8 m_07;
-    s8 m_08;
-    s8 m_09;
-    s8 m_0A;
-    s8 m_0B;
-    s8 m_0C;
-    s8 m_0D;
-    s8 m_0E;
-    s8 m_0F;
-    struct {
-        int m_00;
-        int m_04;
-        int m_08;
-    } m_10[32];
-    int m_190;
-    int m_194;
-    int m_198;
-    u8 m_19C[8];
-    short m_1A4;
-    u8 m_1A6[6];
-    struct {
-        int m_00;
-        int m_04;
-        int m_08;
-        int m_0C;
-    } m_1AC[24];
-};
-// An 11-byte name ("n_curmotoX", copied as a block)
-struct Name38 {
-    s8 m_00[11];
-};
-struct Stat38 {
-    u8 m_00[0x100];
-    s8 *m_100;
-};
 // An entry's bike, a CobjetMotoHumain (race.h's m_bike is the bikes' common base)
 #define BIKE38(e) ((CobjetMotoHumain *)(e)->m_bike)
 // What Mr3ReplayRestore copies from
@@ -101,15 +61,6 @@ struct Cfg38 {
     u8 m_11C[0x14];
     int m_130;
 };
-// A GCC 2 vtable entry
-// A camera: its matrix, its position at 0xF8
-// What Mr3Start is given
-struct Arg38 {
-    u8 m_00[4];
-    int m_04;
-    int m_08;
-    int m_0C;
-};
 // The track's bump maps by surface
 struct Bump38 {
     u8 *m_00[8];
@@ -117,68 +68,20 @@ struct Bump38 {
 };
 
 extern int D_800D5F6C, D_800D5F44, gGameRaceFlags, D_800D5EC4;
-extern int gReplayPathPlayed, gReplayPathRecorded; // tables, each addressed as one la
-extern int D_800D5E70;                             // a record table, addressed as one la
 // The records tables (0x98 bytes a track), declared small: each addressed as one la
-extern int D_800D4974;    // each player's automatic setting, declared small (one la)
-extern Name38 D_800C6AD4; // "n_curmotoX"
-int Mr3Start(CModuleMr3 *o, Arg38 *c);
 // Reached with lui here and with $gp by the old chunk_39's code (its --small-externs), so a second
 // name for the lui: ASPSX reached a symbol with lui until it knew its size, and evidently learned
 // this one's between the two parts (a definition there? docs/data_map.md). A workaround.
 extern int D_800CB410_lui;
 __asm__(".set D_800CB410_lui, D_800CB410");
-extern int gReplayDesyncs;
 extern int D_800D5FD8;
 extern int D_800C8DBC;
 
-void MotoPlace(CobjetMotoHumain *s);
-void MotoSetMotor(CobjetMotoHumain *s);
-void MotoSetFrameTime(CobjetMotoHumain *s, short t);
-int ReplayInputSetControls(void *m, int a, Ctl38 *c);
-void ReplayInputSetParity(void *m, CobjetMotoHumain *s);
-int ReplayInputSetFrameTime(void *m, short t);
-int ReplayInputRecord(void *m);
-int ReplayInputPlay(void *m, Ctl38 *c, short *v);
-void *ReplayInputEvent(void *m);
-int ReplayInputCheckParity(void *m, CobjetMotoHumain *s);
 void func_8005108C(RaceEntry *b, int a);
-struct Ent39;
-void BikeControlsNewFrame(Ent39 *e);
 void RaceEntryControls(CModuleMr3 *o, int *f, RaceEntry *b);
-int Mr3RecordControls(CModuleMr3 *o, int f, Ctl38 *c);
+int Mr3RecordControls(CModuleMr3 *o, int f, BikeControls *c);
 int Mr3ReplayRestore(CModuleMr3 *o, Cfg38 *c);
-Ctl38 *BikeControlsInit(Ctl38 *c);
-void BikeControlsClear(Ctl38 *c);
-
-// A bike's settings (0x3C bytes) and a rider's (0x54), by index
-struct Set38 {
-    int m_00[0xF];
-};
-struct Rider38 {
-    int m_00[0x15];
-};
-struct Pick38 {
-    u8 m_00[8];
-    Set38 m_08;
-    Rider38 m_44;
-};
-// The game's options (chunk_51's)
-struct Opts38 {
-    u8 m_00[0x118];
-    int m_118, m_11C; // each player's bike, or -1
-    int m_120, m_124; // each player's rider, or -1
-    int m_128, m_12C;
-    u8 m_130[0x1574];
-    int m_16A4; // two players
-};
-extern Pick38 *D_800C6FB8; // the picks by index (indexed by bytes)
-extern Set38 D_800C71C4, D_800C725C;
-extern Rider38 D_800C7200, D_800C7298;
-void RaceApplyOptions(void);
 void VecFromAngle(void *e, Vector3 *out, int shift);
-int MotoHitWall(CobjetMotoHumain *m, int front, int back, Vector3 n0, Vector3 n1, Vector3 p0,
-                Vector3 p1, int k);
 }
 
 static inline void VecCopyL38(Vector3 *d, Vector3 *s) {
@@ -211,7 +114,7 @@ void Mr3ResetBike(CModuleMr3 *o, int k) {
     }
     s = BIKE38(b);
     if (b->m_28) {
-        BikeControlsClear((Ctl38 *)b->m_28);
+        BikeControlsClear((BikeControls *)b->m_28);
     }
     s->m_54 = b;
     Mr3SetupBike(o, s, (int)((u32)b->m_flags << 26) >> 27, b->m_08);
@@ -257,7 +160,7 @@ int Mr3PlaceBike(CModuleMr3 *o, int k) {
         b = &r->m_entries[k];
     }
     s = BIKE38(b);
-    if (*((Stat38 *)b->m_2C)->m_100) {
+    if (*b->m_2C->m_100) {
         int kind = (int)((u32)b->m_flags << 26) >> 27;
 
         if (kind == 2) {
@@ -280,7 +183,7 @@ void RaceEntryControls(CModuleMr3 *o_p, int *f_p, RaceEntry *b_p) {
     RaceEntry *b = b_p;
     CModuleMr3 *o = o_p;
     int *f = f_p;
-    Ctl38 *c = (Ctl38 *)b->m_28;
+    BikeControls *c = (BikeControls *)b->m_28;
 
     *f_p = (short)(c->m_02 | c->m_00);
     c->m_02 = 0;
@@ -314,7 +217,7 @@ void RaceEntryControls(CModuleMr3 *o_p, int *f_p, RaceEntry *b_p) {
     MotoSetFrameTime(BIKE38(b), gTimerFrameMs);
 }
 
-int Mr3RecordControls(CModuleMr3 *o, int f, Ctl38 *c) {
+int Mr3RecordControls(CModuleMr3 *o, int f, BikeControls *c) {
     int i;
     RaceEntry *b;
 
@@ -328,7 +231,7 @@ int Mr3RecordControls(CModuleMr3 *o, int f, Ctl38 *c) {
     b = o->m_race->m_entries;
     do {
         if ((b->m_flags & 0x7E) == 0x42) {
-            ReplayInputSetControls(o->m_308, f, c);
+            ReplayInputSetControls(o->m_308, f, (ReplayControls *)c);
             break;
         }
         b++;
@@ -409,7 +312,8 @@ int Mr3ReplayPlay(CModuleMr3 *o) {
         b = o->m_race->m_entries;
         do {
             if (((u32)b->m_flags >> 6) & 1 && (int)((u32)b->m_flags << 26) >> 27 == one) {
-                if (!D_800CB410_lui && ReplayInputPlay(o->m_308, (Ctl38 *)b->m_28, &v)) {
+                if (!D_800CB410_lui &&
+                    ReplayInputPlay(o->m_308, (ReplayControls *)b->m_28, (u16 *)&v)) {
                     r = v;
                     ReplayInputEvent(o->m_308);
                 } else {
@@ -451,34 +355,10 @@ void Mr3ReplayCheck(CModuleMr3 *o) {
 }
 
 extern "C" {
-int ReplayPathHasFrames(int *t);
-int ReplayPathHasRoom(int *t);
-int ReplayPathPlay(int *t, int dt, Vector3 *pos, SVECTOR *rot);
-void ReplayPathRecord(int *t, int dt, Vector3 pos, SVECTOR rot);
 // Codegen: declared void (vecmath.h's returns d), as its caller matches
 void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
-void MotoFrameStart(CobjetMotoHumain *m);
-void MotoDriveStep(CobjetMotoHumain *m, int a, int b);
-void MotoGravity(CobjetMotoHumain *m);
-void MotoGroundForce(CobjetMotoHumain *m);
-void MotoAirDrag(CobjetMotoHumain *m);
-void MotoSprings(CobjetMotoHumain *m);
-void MotoGroundDrag(CobjetMotoHumain *m);
-void MotoSteerHeading(CobjetMotoHumain *m);
-void MotoSpinStep(CobjetMotoHumain *m);
-void MotoVelocityStep(CobjetMotoHumain *m);
-void MotoMove(CobjetMotoHumain *m);
-void MotoAirPitch(CobjetMotoHumain *m, int a, int b);
-void MotoAccelPitch(CobjetMotoHumain *m);
-void MotoGroundContacts(CobjetMotoHumain *m, Vector3 *a, Vector3 *na, Vector3 *b, Vector3 *nb);
-void MotoSuspensionPitch(CobjetMotoHumain *m);
-void MotoPitchStep(CobjetMotoHumain *m);
-void MotoLanding(CobjetMotoHumain *m, int a, int b);
-void MotoLimitStep(CobjetMotoHumain *m);
-void MotoSurfaceGrip(CobjetMotoHumain *m);
-void MotoGearbox(CobjetMotoHumain *m);
-void MotoPoseParts(CobjetMotoHumain *m, RaceEntry *b, int a);
-void MotoFrameEnd(CobjetMotoHumain *m);
+// bike.h doesn't declare it: chunk_09 passes its view of the entry (Rider15)
+void MotoPoseParts(CobjetMotoHumain *m, RaceEntry *b, int draw);
 int RaceEntryStep(CModuleMr3 *o, RaceEntry *b);
 }
 
@@ -512,7 +392,7 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
         o->m_race->m_1E0C &= ~4;
         r = o->m_race;
         if (b == Bike38At(r, r->m_1E2B[0]) && (r->m_00 & 0x102) && r->m_1E08 == kind) {
-            if (ReplayPathHasFrames(&gReplayPathPlayed)) {
+            if (ReplayPathHasFrames(&gReplayPathPlayedSmall)) {
                 r = o->m_race;
                 if (r->m_00 != 2 || Bike38At(r, r->m_1E24[0])->m_lap >= 0) {
                     Vector3 pos;
@@ -521,7 +401,7 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
                     Vector3 d;
                     int dt = gTimerFrameMs;
 
-                    if (ReplayPathPlay(&gReplayPathPlayed, dt, &pos, &rot)) {
+                    if (ReplayPathPlay((ReplayPath *)&gReplayPathPlayedSmall, dt, &pos, &rot)) {
                         CobjetMotoHumain *m;
                         int v;
 
@@ -564,7 +444,7 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
         }
         m = BIKE38(b);
         if (m) {
-            Ctl38 *c;
+            BikeControls *c;
             int k7;
             int i, hit;
             Vector3 front, back, nf, nb, at;
@@ -572,7 +452,7 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
 
             RaceEntryControls(o, (int *)m->m_state, b);
             MotoFrameStart(m);
-            c = (Ctl38 *)b->m_28;
+            c = (BikeControls *)b->m_28;
             MotoDriveStep(m, -c->m_05, c->m_09);
             MotoGravity(m);
             MotoSteer(m, c->m_04, c->m_08);
@@ -681,9 +561,9 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
 
                 if (r->m_1E08 == 3 || ((unsigned int)(r->m_1E08 - 5) < 4 && m->m_110 > 0)) {
                     if ((r->m_00 & 0x100) || (r->m_00 == 2 && b->m_lap >= 0)) {
-                        if (!ReplayPathHasRoom(&gReplayPathRecorded)) {
-                            ReplayPathRecord(&gReplayPathRecorded, gTimerFrameMs, m->m_pos,
-                                             *(SVECTOR *)&m->m_rx);
+                        if (!ReplayPathHasRoom((ReplayPath *)&gReplayPathRecordedSmall)) {
+                            ReplayPathRecord((ReplayPath *)&gReplayPathRecordedSmall, gTimerFrameMs,
+                                             m->m_pos, *(SVECTOR *)&m->m_rx);
                             o->m_race->m_1E0C |= 1;
                         } else {
                             o->m_race->m_1E0C |= 2;
@@ -756,53 +636,56 @@ out:
 extern "C" int gRumbleEnabled0 asm("gRumbleEnabled");
 extern "C" int gRumbleEnabled1 asm("D_800D11BC");
 
-// The pick of index i
-static inline Pick38 *Pick38At(int i) {
-    return *(Pick38 **)((u8 *)&D_800C6FB8 + (i << 2));
+// The game's state through gGameStatePtr (the original reads the pointer each time)
+#define GS38 ((GameState *)gGameStatePtr)
+
+// The configuration of index i
+static inline PadHandlers *PadConfigAt(int i) {
+    return *(PadHandlers **)((u8 *)&D_800C6FB8 + (i << 2));
 }
 
 void RaceApplyOptions(void) {
-    gRumbleEnabled0 = ((Opts38 *)gGameStatePtr)->m_128;
-    if (((Opts38 *)gGameStatePtr)->m_118 != -1) {
-        Set38 *d = &D_800C71C4;
+    gRumbleEnabled0 = GS38->m_settings.m_padVibration[0];
+    if (GS38->m_settings.m_padLayouts[0] != -1) {
+        PadDigitalHandlers *d = &D_800C71C4;
 
-        *d = Pick38At(((Opts38 *)gGameStatePtr)->m_118)->m_08;
+        *d = PadConfigAt(GS38->m_settings.m_padLayouts[0])->m_digital;
     }
-    if (((Opts38 *)gGameStatePtr)->m_120 != -1) {
-        Rider38 *d = &D_800C7200;
+    if (GS38->m_settings.m_padLayouts[2] != -1) {
+        PadAnalogHandlers *d = &D_800C7200;
 
-        *d = Pick38At(((Opts38 *)gGameStatePtr)->m_120)->m_44;
+        *d = PadConfigAt(GS38->m_settings.m_padLayouts[2])->m_analog;
     }
-    if (((Opts38 *)gGameStatePtr)->m_16A4) {
-        gRumbleEnabled1 = ((Opts38 *)gGameStatePtr)->m_12C;
-        if (((Opts38 *)gGameStatePtr)->m_11C != -1) {
-            Set38 *d = &D_800C725C;
+    if (GS38->m_twoPlayers) {
+        gRumbleEnabled1 = GS38->m_settings.m_padVibration[1];
+        if (GS38->m_settings.m_padLayouts[1] != -1) {
+            PadDigitalHandlers *d = &D_800C725C;
 
-            *d = Pick38At(((Opts38 *)gGameStatePtr)->m_11C)->m_08;
+            *d = PadConfigAt(GS38->m_settings.m_padLayouts[1])->m_digital;
         }
-        if (((Opts38 *)gGameStatePtr)->m_124 != -1) {
-            Rider38 *d = &D_800C7298;
+        if (GS38->m_settings.m_padLayouts[3] != -1) {
+            PadAnalogHandlers *d = &D_800C7298;
 
-            *d = Pick38At(((Opts38 *)gGameStatePtr)->m_124)->m_44;
+            *d = PadConfigAt(GS38->m_settings.m_padLayouts[3])->m_analog;
         }
         InputSetPortCount(2);
     } else {
-        if (((Opts38 *)gGameStatePtr)->m_11C != -1) {
-            memset(&D_800C725C, 0, sizeof(Set38));
+        if (GS38->m_settings.m_padLayouts[1] != -1) {
+            memset(&D_800C725C, 0, sizeof(PadDigitalHandlers));
         }
-        if (((Opts38 *)gGameStatePtr)->m_124 != -1) {
-            memset(&D_800C7298, 0, sizeof(Rider38));
+        if (GS38->m_settings.m_padLayouts[3] != -1) {
+            memset(&D_800C7298, 0, sizeof(PadAnalogHandlers));
         }
         InputSetPortCount(1);
     }
 }
 
-Ctl38 *BikeControlsInit(Ctl38 *c) {
+BikeControls *BikeControlsInit(BikeControls *c) {
     BikeControlsClear(c);
     return c;
 }
 
-void BikeControlsClear(Ctl38 *c) {
+void BikeControlsClear(BikeControls *c) {
     int i;
 
     c->m_0B = 1;
@@ -819,48 +702,28 @@ void BikeControlsClear(Ctl38 *c) {
     c->m_0D = -1;
     c->m_0E = 0;
     c->m_0F = 0;
-    c->m_190 = 0;
-    c->m_194 = 0;
+    c->m_newest = 0;
+    c->m_count = 0;
     for (i = 0; i < 32; i++) {
-        c->m_10[i].m_00 = 0;
-        c->m_10[i].m_04 = 0;
-        c->m_10[i].m_08 = 0;
+        c->m_keys[i].m_key = 0;
+        c->m_keys[i].m_pressed = 0;
+        c->m_keys[i].m_08 = 0;
     }
     for (i = 0; i < 24; i++) {
-        c->m_1AC[i].m_00 = 0;
-        c->m_1AC[i].m_04 = -1;
-        c->m_1AC[i].m_08 = -1;
-        c->m_1AC[i].m_0C = -1;
+        c->m_combos[i].m_00 = 0;
+        c->m_combos[i].m_04 = -1;
+        c->m_combos[i].m_08 = -1;
+        c->m_combos[i].m_0C = -1;
     }
     c->m_198 = 0;
     c->m_1A4 = 0;
-    BikeControlsNewFrame((Ent39 *)c);
+    BikeControlsNewFrame((BikeControls *)c);
 }
 
 /* This file's .data (0x800C6AE0): the colours, the picks' tables of the old chunk_39's functions and
  * the picks by index (read through the declarations above) */
 static int sColours[4] = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
-extern "C" {
-void PadConnection();
-void PadUp();
-void PadDown();
-void PadSteerLeft();
-void PadSteerRight();
-void PadView();
-void PadThrottle();
-void PadBrake();
-void PadRearView();
-void PadGearDown();
-void PadHorn();
-void PadGearUp();
-void PadBoost();
-void PadStart();
-void PadNone2();
-void PadFrame();
-void PadSteerAxis();
-void PadPitchAxis();
-void PadThrottleAxis();
-}
+extern "C" {}
 int D_800C6AF0[1] = {0};
 int D_800C6AF4[1] = {1};
 void *D_800C6AF8[38] = {(void *)D_800C6AF0,
@@ -1176,63 +1039,12 @@ void *D_800C6FB8_tab[8] __asm__("D_800C6FB8") = {
 /* Entries of 0x330 bytes and their flags (docs/matching/issue-40-langimg-chunk39.md) */
 
 extern "C" {
-// A record of the ring
-struct Rec39 {
-    int m_00; // the key
-    int m_04; // when pressed
-    int m_08; // when released, -1 while held
-};
-// A button sequence being entered: how far, and when its last key came
-struct Combo39 {
-    int m_00; // keys entered so far
-    int m_04; // when the last was taken, -1 when none
-    int m_08; // the last key's press
-    int m_0C; // and its release
-};
-// An entry, 0x330 bytes
-struct Ent39 {
-    u16 m_00; // flags
-    u16 m_02; // more flags
-    s8 m_04;
-    s8 m_05;
-    u8 m_06;
-    s8 m_07;
-    u8 m_08;
-    u8 m_09;
-    u8 m_0A;
-    u8 m_0B;
-    u8 m_0C;
-    s8 m_0D; // the sequence finished this frame, -1 when none
-    s8 m_0E;
-    s8 m_0F;        // the last frame's m_0E
-    Rec39 m_10[32]; // a ring
-    int m_190;      // its newest
-    int m_194;      // how many
-    int m_198;      // a bit per sequence: its last key taken from the record before the newest
-    int m_19C;
-    u8 m_1A0[4];
-    u16 m_1A4; // bits set this frame
-    u16 m_1A6;
-    u16 m_1A8;
-    u16 m_1AA; // the last frame's
-    Combo39 m_1AC[24];
-    u8 m_32C[4];
-};
-// A vtable's entry as the old chunk_39 calls it, with an argument (module.h's ModuleVtEntry)
-struct VtEntry39 {
-    short m_delta;
-    short m_index;
-    void (*m_func)(void *self, int a);
-};
-#define VCALL39(o, i, a) VT39(o)[i].m_func((char *)(o) + VT39(o)[i].m_delta, a)
-#define VT39(o) ((VtEntry39 *)(o)->m_vtable)
-// What an entry's m_2C points at, as the old chunk_39 reads it (chunk_41's Mode41)
-struct Mode39 {
-    u8 m_00[0x3EC];
-    int m_3EC; // the game mode
-};
+// A module's virtual function i called with an argument (module.h's entries: 22 SetActive,
+// 23 SetVisible, 24 CModuleTakeInput)
+#define VCALL39(o, i, a) \
+    ((void (*)(void *, int))(o)->m_vtable[i].m_func)((char *)(o) + (o)->m_vtable[i].m_delta, a)
 // The module's lists, as the old chunk_39 reads them (mr3.h leaves them untyped)
-#define ENTS39(o) ((Ent39 *)(o)->m_2F0)
+#define ENTS39(o) ((BikeControls *)(o)->m_2F0)
 #define CHARS39(o) ((Cobjet **)(o)->m_464)
 // A trick's name and sounds, 12 bytes
 struct Trick39 {
@@ -1272,34 +1084,8 @@ struct Lnk39 {
     u8 m_0C[0x28];
     u8 m_34;
 };
-// A pad's buttons, now and before
-struct Pad39 {
-    int m_00;
-    u8 m_04[4];
-    u16 m_08;
-    u16 m_0A;
-    u16 m_0C;
-    u16 m_0E;
-};
-void BikeControlsNewFrame(Ent39 *e);
-void BikeControlsPress(Ent39 *e, int bits, int st);
-Rec39 *BikeControlsFindKey(Ent39 *e, int key);
-void PadBoost(int *st, CModuleMr3 *o, int *i);
-void PadGearUp(int *st, CModuleMr3 *o, int *i);
-void PadGearDown(int *st, CModuleMr3 *o, int *i);
-void PadRearView(int *st, CModuleMr3 *o, int *i);
-void PadUp(int *st, CModuleMr3 *o, int *i);
-void PadDown(int *st, CModuleMr3 *o, int *i);
-void PadThrottle(int *st, CModuleMr3 *o, int *i);
-void PadBrake(int *st, CModuleMr3 *o, int *i);
-void PadSteerLeft(int *st, CModuleMr3 *o, int *i);
-void PadSteerRight(int *st, CModuleMr3 *o, int *i);
-void PadView(int *st, CModuleMr3 *o, int *i);
-void PadPitchAxis(int *st, CModuleMr3 *o, int *i);
-void PadSteerAxis(int *st, CModuleMr3 *o, int *i);
-void PadConnection(int *st, CModuleMr3 *o, int *i);
+void BikeControlsNewFrame(BikeControls *e);
 void func_8004C430(CModuleMr3 *o, int i);
-void PadStart(int *st, CModuleMr3 *o, int *i);
 // The button sequences (u16 [][9], 0-terminated), declared small: one la each time
 /* The table itself, the first of this file's .data (0x800C6FD8), before the functions' literals */
 short D_800C6FD8[218] = {
@@ -1320,20 +1106,10 @@ short D_800C6FD8[218] = {
 };
 extern int D_800C6FD8_s asm("D_800C6FD8");
 void TrafficMakeWay(int a, RaceEntry *b, Track *c);
-void PadHorn(int *st, CModuleMr3 *o, int *i);
-void PadThrottleAxis(int *st, CModuleMr3 *o, int *i);
-void BikeControlsButtons(Ent39 *e, Pad39 *p);
-void BikeControlsKey(Ent39 *e, int key, int st);
 extern int D_800D5F6C;
-void BikeControlsCombos(Ent39 *e);
-void PadFrame(Pad39 *p, CModuleMr3 *o, int *i);
 extern int D_800D5FC8;
 extern int D_800CB410;
 void func_8005663C(CModuleMr3 *o);
-void GameMenuClearKeys(CModuleGameMenu *m, int a);
-void PadNone0(void);
-void PadNone1(void);
-void PadNone2(void);
 int IntCompare(int *a, int *b);
 void RaceEntryRestart(RaceEntry *o);
 extern void *gTrickMsg;
@@ -1354,7 +1130,7 @@ Text39 *HudListAddText(void *c, int a, char *s, int d, int e, int f, int g);
 int sprintf(char *d, const char *f, ...);
 }
 
-void BikeControlsNewFrame(Ent39 *e) {
+void BikeControlsNewFrame(BikeControls *e) {
     u16 v = e->m_1A4;
 
     e->m_1A4 = 0;
@@ -1364,18 +1140,18 @@ void BikeControlsNewFrame(Ent39 *e) {
     e->m_1AA = v;
 }
 
-void BikeControlsPress(Ent39 *e, int bits, int st) {
+void BikeControlsPress(BikeControls *e, int bits, int st) {
     if (st == 0xFF) {
         e->m_1A4 |= bits;
     }
 }
 
 /* The ring's newest record with the key, going back; 0 when none. */
-Rec39 *BikeControlsFindKey(Ent39 *e, int key) {
+ControlsKey *BikeControlsFindKey(BikeControls *e, int key) {
     int found = 0;
-    int i = e->m_190;
-    int n = e->m_194;
-    Rec39 *r = &e->m_10[i];
+    int i = e->m_newest;
+    int n = e->m_count;
+    ControlsKey *r = &e->m_keys[i];
 
     goto test;
     // A workaround (the permuter): inside a do/while (0), GCC keeps i live
@@ -1386,13 +1162,13 @@ Rec39 *BikeControlsFindKey(Ent39 *e, int key) {
         n--;
         if (i < 0) {
             i = 31;
-            r = &e->m_10[31];
+            r = &e->m_keys[31];
         } else {
             r--;
         }
     test:
         if (n > 0) {
-            if (r->m_00 != key) {
+            if (r->m_key != key) {
                 goto next;
             }
             found = 1;
@@ -1405,8 +1181,8 @@ Rec39 *BikeControlsFindKey(Ent39 *e, int key) {
 }
 
 /* A key pressed (0xFF) pushed on the ring unless still held; released (0), its record closed. */
-void BikeControlsKey(Ent39 *e, int key, int st) {
-    Rec39 *r = BikeControlsFindKey(e, key);
+void BikeControlsKey(BikeControls *e, int key, int st) {
+    ControlsKey *r = BikeControlsFindKey(e, key);
     int held = 0;
 
     if (r) {
@@ -1414,15 +1190,15 @@ void BikeControlsKey(Ent39 *e, int key, int st) {
     }
     if (st == 0xFF) {
         if (!held) {
-            if (++e->m_190 >= 32) {
-                e->m_190 = 0;
+            if (++e->m_newest >= 32) {
+                e->m_newest = 0;
             }
-            if (++e->m_194 > 32) {
-                e->m_194 = 32;
+            if (++e->m_count > 32) {
+                e->m_count = 32;
             }
-            e->m_10[e->m_190].m_00 = key;
-            e->m_10[e->m_190].m_04 = gTimerFrames;
-            e->m_10[e->m_190].m_08 = -1;
+            e->m_keys[e->m_newest].m_key = key;
+            e->m_keys[e->m_newest].m_pressed = gTimerFrames;
+            e->m_keys[e->m_newest].m_08 = -1;
         }
     } else if (st == 0) {
         if (held) {
@@ -1439,7 +1215,7 @@ void BikeControlsKey(Ent39 *e, int key, int st) {
  * time after the last, and is dropped when another key came in between or it waited too long. A
  * finished one, while 0x0E has just been let go, is the frame's (0x0D), and every sequence starts
  * again. */
-void BikeControlsCombos(Ent39 *e) {
+void BikeControlsCombos(BikeControls *e) {
     int best;
     int most;
     int i;
@@ -1450,7 +1226,7 @@ void BikeControlsCombos(Ent39 *e) {
     most = 0;
     now = gTimerFrames;
     for (i = 23; i >= 0; i--) {
-        u32 n = e->m_1AC[i].m_00;
+        u32 n = e->m_combos[i].m_00;
         int key;
         u16 *tab;
         int miss;
@@ -1473,48 +1249,48 @@ void BikeControlsCombos(Ent39 *e) {
                 most = n;
             }
         } else {
-            Rec39 *r = BikeControlsFindKey(e, key);
+            ControlsKey *r = BikeControlsFindKey(e, key);
             int ok = 0;
 
             if (r && (r->m_08 < 0 || r->m_08 >= now - 2)) {
                 ok = 1;
             }
             if (ok) {
-                int t = r->m_04;
+                int t = r->m_pressed;
 
-                if (e->m_1AC[i].m_04 >= t) {
+                if (e->m_combos[i].m_04 >= t) {
                     ok = 0;
                 }
                 if (t < now - 6) {
                     ok = 0;
                 }
-                if (e->m_1AC[i].m_08 != -1 && t < e->m_1AC[i].m_08 - 1) {
+                if (e->m_combos[i].m_08 != -1 && t < e->m_combos[i].m_08 - 1) {
                     ok = 0;
                 }
                 if (!n && !e->m_0E) {
                     ok = 0;
                 }
                 if (ok) {
-                    e->m_1AC[i].m_00 = ++n;
-                    e->m_1AC[i].m_04 = now;
-                    e->m_1AC[i].m_08 = r->m_04;
+                    e->m_combos[i].m_00 = ++n;
+                    e->m_combos[i].m_04 = now;
+                    e->m_combos[i].m_08 = r->m_pressed;
                     miss = 0;
-                    e->m_1AC[i].m_0C = r->m_08;
+                    e->m_combos[i].m_0C = r->m_08;
                 }
             }
         }
-        if (miss && e->m_194 && n) {
+        if (miss && e->m_count && n) {
             int m = n - 1;
             int o = m * 2 + i * 18;
             int prev = *(u16 *)(o + (int)tab);
-            int k = e->m_190;
+            int k = e->m_newest;
             int drop = 0;
 
-            if (e->m_10[k].m_00 != prev) {
-                drop = e->m_10[k].m_04 > e->m_1AC[i].m_08;
+            if (e->m_keys[k].m_key != prev) {
+                drop = e->m_keys[k].m_pressed > e->m_combos[i].m_08;
             }
             if (drop) {
-                if (e->m_194 >= 2) {
+                if (e->m_count >= 2) {
                     int f = e->m_198;
                     int j = k - 1;
                     int s;
@@ -1523,23 +1299,24 @@ void BikeControlsCombos(Ent39 *e) {
                         j = 31;
                     }
                     s = f >> i;
-                    if (e->m_10[j].m_00 == prev && !(s & 1) && e->m_10[k].m_04 >= e->m_10[j].m_04 &&
-                        (e->m_10[k].m_08 == -1 || e->m_10[j].m_08 == -1 ||
-                         e->m_10[k].m_08 < e->m_10[j].m_08)) {
+                    if (e->m_keys[j].m_key == prev && !(s & 1) &&
+                        e->m_keys[k].m_pressed >= e->m_keys[j].m_pressed &&
+                        (e->m_keys[k].m_08 == -1 || e->m_keys[j].m_08 == -1 ||
+                         e->m_keys[k].m_08 < e->m_keys[j].m_08)) {
                         drop = 0;
                         e->m_198 = f | (1 << i);
                     }
                 }
                 if (drop) {
-                    e->m_1AC[i].m_00 = 0;
-                    e->m_1AC[i].m_04 = -1;
+                    e->m_combos[i].m_00 = 0;
+                    e->m_combos[i].m_04 = -1;
                     e->m_198 &= ~(1 << i);
                 }
             }
         }
-        if (e->m_1AC[i].m_00 && e->m_1AC[i].m_04 < now - 14) {
-            e->m_1AC[i].m_00 = 0;
-            e->m_1AC[i].m_04 = -1;
+        if (e->m_combos[i].m_00 && e->m_combos[i].m_04 < now - 14) {
+            e->m_combos[i].m_00 = 0;
+            e->m_combos[i].m_04 = -1;
             e->m_198 &= ~(1 << i);
         }
     }
@@ -1549,15 +1326,15 @@ void BikeControlsCombos(Ent39 *e) {
 
         e->m_0D = best;
         for (j = 0; j < 24; j++) {
-            e->m_1AC[j].m_00 = 0;
-            e->m_1AC[j].m_04 = now;
-            e->m_1AC[j].m_08 = -1;
-            e->m_1AC[j].m_0C = -1;
+            e->m_combos[j].m_00 = 0;
+            e->m_combos[j].m_04 = now;
+            e->m_combos[j].m_08 = -1;
+            e->m_combos[j].m_0C = -1;
         }
         e->m_198 = 0;
         for (k = 0; k < 32; k++) {
-            if (e->m_10[k].m_08 == -1) {
-                e->m_10[k].m_08 = now;
+            if (e->m_keys[k].m_08 == -1) {
+                e->m_keys[k].m_08 = now;
             }
         }
     }
@@ -1565,15 +1342,15 @@ void BikeControlsCombos(Ent39 *e) {
 }
 
 /* Unless pressed (0x0E), the held records closed now; else each changed button passed on. */
-void BikeControlsButtons(Ent39 *e, Pad39 *p) {
+void BikeControlsButtons(BikeControls *e, Ev *p) {
     int i;
 
     if (!e->m_0E) {
         int j;
 
         for (j = 0; j < 32; j++) {
-            if (e->m_10[j].m_08 == -1) {
-                e->m_10[j].m_08 = gTimerFrames;
+            if (e->m_keys[j].m_08 == -1) {
+                e->m_keys[j].m_08 = gTimerFrames;
             }
         }
     } else {
@@ -1581,9 +1358,9 @@ void BikeControlsButtons(Ent39 *e, Pad39 *p) {
 
         for (i = 0; i < 20; i++) {
             if (!(bit & 0xFF06)) {
-                int a = p->m_08 & bit;
+                int a = p->cur & bit;
 
-                if (a != (p->m_0E & bit)) {
+                if (a != (p->old & bit)) {
                     BikeControlsKey(e, bit, a ? 0xFF : 0);
                 }
             }
@@ -1594,7 +1371,7 @@ void BikeControlsButtons(Ent39 *e, Pad39 *p) {
 
 void PadSteerLeft(int *st, CModuleMr3 *o, int *i) {
     if (o) {
-        Ent39 *e = &ENTS39(o)[*i];
+        BikeControls *e = &ENTS39(o)[*i];
         int v = *st;
 
         e->m_08 = 0;
@@ -1616,7 +1393,7 @@ void PadSteerLeft(int *st, CModuleMr3 *o, int *i) {
 
 void PadSteerRight(int *st, CModuleMr3 *o, int *i) {
     if (o) {
-        Ent39 *e = &ENTS39(o)[*i];
+        BikeControls *e = &ENTS39(o)[*i];
         int v = *st;
 
         e->m_08 = 0;
@@ -1637,10 +1414,10 @@ void PadSteerRight(int *st, CModuleMr3 *o, int *i) {
 }
 
 /* The frame's input: the analogue values past 85 as directions, then the pad's buttons. */
-void PadFrame(Pad39 *p, CModuleMr3 *o, int *i) {
-    Ent39 *e;
+void PadFrame(Ev *p, CModuleMr3 *o, int *i) {
+    BikeControls *e;
 
-    if (D_800D5F6C && p->m_08) {
+    if (D_800D5F6C && p->cur) {
         Mr3EndRace(o);
         VCALL39(o, 24, 0);
         VCALL39(o, 23, 0);
@@ -1648,7 +1425,7 @@ void PadFrame(Pad39 *p, CModuleMr3 *o, int *i) {
     }
     e = &ENTS39(o)[*i];
     if (!o->m_304) {
-        Pad39 t;
+        Ev t;
 
         BikeControlsNewFrame(e);
         if (e->m_04 < -84) {
@@ -1666,14 +1443,14 @@ void PadFrame(Pad39 *p, CModuleMr3 *o, int *i) {
         } else if (e->m_07 >= 85) {
             BikeControlsPress(e, 0x40, 0xFF);
         }
-        BikeControlsButtons(e, (Pad39 *)&e->m_19C);
-        t.m_0A = 0;
-        t.m_0C = 0;
-        t.m_00 = 0;
-        t.m_08 = p->m_08;
-        t.m_0E = p->m_0E;
-        t.m_08 &= ~0x100;
-        t.m_0E &= ~0x100;
+        BikeControlsButtons(e, (Ev *)&e->m_19C);
+        t.pressed = 0;
+        t.released = 0;
+        t.val = 0;
+        t.cur = p->cur;
+        t.old = p->old;
+        t.cur &= ~0x100;
+        t.old &= ~0x100;
         // The copy without bit 8 is never used: the pad goes on as it is
         BikeControlsButtons(e, p);
         BikeControlsCombos(e);
@@ -1682,7 +1459,7 @@ void PadFrame(Pad39 *p, CModuleMr3 *o, int *i) {
 
 void PadUp(int *st, CModuleMr3 *o, int *i) {
     if (o) {
-        Ent39 *e = &ENTS39(o)[*i];
+        BikeControls *e = &ENTS39(o)[*i];
         int v = *st;
 
         if (v == 0xFF) {
@@ -1700,7 +1477,7 @@ void PadUp(int *st, CModuleMr3 *o, int *i) {
 
 void PadDown(int *st, CModuleMr3 *o, int *i) {
     if (o) {
-        Ent39 *e = &ENTS39(o)[*i];
+        BikeControls *e = &ENTS39(o)[*i];
         int v = *st;
 
         if (v == 0xFF) {
@@ -1718,7 +1495,7 @@ void PadDown(int *st, CModuleMr3 *o, int *i) {
 
 void PadThrottle(int *st, CModuleMr3 *o, int *i) {
     if (o) {
-        Ent39 *e = &ENTS39(o)[*i];
+        BikeControls *e = &ENTS39(o)[*i];
         int v = *st;
 
         e->m_09 = 0;
@@ -1734,7 +1511,7 @@ void PadThrottle(int *st, CModuleMr3 *o, int *i) {
 
 void PadBrake(int *st, CModuleMr3 *o, int *i) {
     if (o) {
-        Ent39 *e = &ENTS39(o)[*i];
+        BikeControls *e = &ENTS39(o)[*i];
         int v = *st;
 
         e->m_09 = 0;
@@ -1750,7 +1527,7 @@ void PadBrake(int *st, CModuleMr3 *o, int *i) {
 
 void PadBoost(int *st, CModuleMr3 *o, int *i) {
     if (o) {
-        Ent39 *e = &ENTS39(o)[*i];
+        BikeControls *e = &ENTS39(o)[*i];
         int v = *st;
 
         if (v == 0xFF) {
@@ -1765,7 +1542,7 @@ void PadBoost(int *st, CModuleMr3 *o, int *i) {
 
 void PadGearUp(int *st, CModuleMr3 *o, int *i) {
     if (o) {
-        Ent39 *e = &ENTS39(o)[*i];
+        BikeControls *e = &ENTS39(o)[*i];
         int v = *st;
 
         if (v == 0xFF) {
@@ -1780,7 +1557,7 @@ void PadGearUp(int *st, CModuleMr3 *o, int *i) {
 
 void PadGearDown(int *st, CModuleMr3 *o, int *i) {
     if (o) {
-        Ent39 *e = &ENTS39(o)[*i];
+        BikeControls *e = &ENTS39(o)[*i];
         int v = *st;
 
         if (v == 0xFF) {
@@ -1795,7 +1572,7 @@ void PadGearDown(int *st, CModuleMr3 *o, int *i) {
 
 void PadRearView(int *st, CModuleMr3 *o, int *i) {
     if (o) {
-        Ent39 *e = &ENTS39(o)[*i];
+        BikeControls *e = &ENTS39(o)[*i];
         int v = *st;
 
         BikeControlsPress(e, 0x2000, v);
@@ -1818,7 +1595,7 @@ void PadView(int *st, CModuleMr3 *o, int *i) {
 void PadHorn(int *st, CModuleMr3 *o, int *i) {
     if (o) {
         int k = *i;
-        Ent39 *e = &ENTS39(o)[k];
+        BikeControls *e = &ENTS39(o)[k];
         int v = *st;
 
         BikeControlsPress(e, 0x100, v);
@@ -1838,7 +1615,7 @@ void PadHorn(int *st, CModuleMr3 *o, int *i) {
 
 void PadSteerAxis(int *st, CModuleMr3 *o, int *i) {
     if (o) {
-        Ent39 *e = &ENTS39(o)[*i];
+        BikeControls *e = &ENTS39(o)[*i];
         int x = *st;
 
         e->m_08 = 1;
@@ -1858,7 +1635,7 @@ void PadSteerAxis(int *st, CModuleMr3 *o, int *i) {
 void PadThrottleAxis(int *st, CModuleMr3 *o, int *i) {
     if (o) {
         int x = *st;
-        Ent39 *e = &ENTS39(o)[*i];
+        BikeControls *e = &ENTS39(o)[*i];
         u16 f = e->m_02 & ~3;
 
         e->m_02 = f;
@@ -1883,7 +1660,7 @@ void PadThrottleAxis(int *st, CModuleMr3 *o, int *i) {
 void PadPitchAxis(int *st, CModuleMr3 *o, int *i) {
     if (o) {
         int x = *st;
-        Ent39 *e = &ENTS39(o)[*i];
+        BikeControls *e = &ENTS39(o)[*i];
         u16 f = e->m_02 & ~0x300;
 
         e->m_02 = f;
@@ -1959,7 +1736,7 @@ void PadStart(int *st, CModuleMr3 *o, int *i) {
                         VCALL39(o, 22, 0);
                         VCALL39(o, 24, 0);
                         for (j = 0; j < 2; j++) {
-                            BikeControlsClear((Ctl38 *)&ENTS39(o)[j]);
+                            BikeControlsClear((BikeControls *)&ENTS39(o)[j]);
                         }
                     }
                 }
@@ -1973,7 +1750,7 @@ void PadConnection(int *st, CModuleMr3 *o, int *i) {
 
     if (o) {
         if (i && o->m_2F0) {
-            BikeControlsClear((Ctl38 *)&ENTS39(o)[*i]);
+            BikeControlsClear((BikeControls *)&ENTS39(o)[*i]);
         }
         if (*st == 0) {
             memset(buf, 0, sizeof(buf));
@@ -2016,7 +1793,7 @@ static inline int Held39(MotoBase *d) {
  * The clip table, the font's name and D_800C75D0 through small aliases, one la each as the
  * original's. */
 void RaceEntryAnimate(RaceEntry *o, u8 *p) {
-    Ent39 *e = (Ent39 *)o->m_28;
+    BikeControls *e = (BikeControls *)o->m_28;
     u32 now = gTimerGameTime;
     int show;
     int none;
@@ -2240,7 +2017,7 @@ void RaceEntryAnimate(RaceEntry *o, u8 *p) {
             if (o->m_189) {
                 o->m_curPose = (Pose *)(p + 0x1C);
             } else {
-                int k = ((Mode39 *)o->m_2C)->m_3EC;
+                int k = o->m_2C->m_3EC;
 
                 if ((u32)(k - 5) < 2) {
                     RiderAnimFromInput(RIDER38(o), o, (Pose *)p);
@@ -2257,7 +2034,7 @@ void RaceEntryAnimate(RaceEntry *o, u8 *p) {
         int free = !d->m_14D;
 
         if (free) {
-            int k = ((Mode39 *)o->m_2C)->m_3EC;
+            int k = o->m_2C->m_3EC;
 
             if ((u32)(k - 5) < 2) {
                 RiderAnimHold(RIDER38(o), o, (Pose *)p);
@@ -2518,11 +2295,6 @@ int D_800C7518 = 24; // the count
 // vecmath.h returns the vector)
 void VecDivToV(Vector3 *d, Vector3 *s, int k) __asm__("VecDivTo");
 
-// What the race's m_0C points to (race.h leaves it untyped)
-struct Model40 {
-    u8 m_00[0x114];
-    int m_114[1]; // the parts' numbers
-};
 // The lists to sort: their words and how many, in pairs
 extern int *D_800C75D4;
 extern int D_800C75D8;
@@ -2586,7 +2358,7 @@ void Mr3SetBikeLods(CModuleMr3 *o, int i) {
 }
 
 void Mr3SetObjectLods(CModuleMr3 *o, Cobjet *c) {
-    CobjetSetLodList(c, 2, (*(Model40 **)&o->m_race->m_0C)->m_114);
+    CobjetSetLodList(c, 2, (*(RaceInfo **)&o->m_race->m_0C)->m_parts);
 }
 
 /* An object's n parts set from a list. */
@@ -2673,8 +2445,6 @@ struct Lod40 {
 #define BIKE40(e) ((Cobjet *)(e)->m_bike)
 #define LOD40(o) ((Lod40 *)(o)->m_3E4)
 extern "C" {
-extern int gReplayPathPlayed;
-int ReplayPathHasFrames(int *t);
 void BikeDraw(CModuleMr3 *p, int x, RaceEntry *b, MATRIX *eye, int noAnim, int mode, int draw);
 }
 
@@ -2765,7 +2535,7 @@ void BikeDraw(CModuleMr3 *p, int x, RaceEntry *b, MATRIX *eye, int noAnim, int m
         } while (0);
         on = 0;
         if (b == Player40(r, r->m_1E2B[0])) {
-            if (ReplayPathHasFrames(&gReplayPathPlayed) || b->m_flagBytes[1] == kind) {
+            if (ReplayPathHasFrames(&gReplayPathPlayedSmall) || b->m_flagBytes[1] == kind) {
                 r = p->m_race;
                 if ((r->m_00 & 0x100) || (r->m_00 == 2 && Player40(r, r->m_1E24[0])->m_lap >= 0)) {
                     on = 1;
@@ -3117,10 +2887,6 @@ int RaceEntryTakeHit(RaceEntry *p) {
 }
 
 extern "C" {
-struct Mode40 {
-    u8 m_00[0x3EC];
-    int m_3EC; // the game mode
-};
 void VecAddToV(Vector3 *d, Vector3 *a,
                Vector3 *b) __asm__("VecAddTo"); // void, as the original was built
 // Codegen: bike.h's VecPerpY declared void, as the original was built
@@ -3175,7 +2941,7 @@ void RaceEntryBump(RaceEntry *b, Vector3 *p, Vector3 *q, MotoBase *o) {
     t = VecDotShift(q, &f, 12);
     hit2 = 0;
     dv = s - t;
-    if ((u32)(((Mode40 *)b->m_2C)->m_3EC - 5) < 2) {
+    if ((u32)(b->m_2C->m_3EC - 5) < 2) {
         if (dv > 0x8000 && dv > s / 4) {
             hit = 1;
         } else if (dv < -0x8000 && dv < -s / 4) {
