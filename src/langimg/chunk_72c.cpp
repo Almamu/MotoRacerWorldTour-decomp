@@ -167,7 +167,6 @@ extern "C" char D_800B7B6C[] __attribute__((section(".rodata"))) = "";
 
 extern "C" {
 extern char D_800B7B60[];
-int sprintf(char *buf, const char *fmt, ...);
 int open(char *name, int mode);
 int close(int fd);
 int lseek(int fd, int off, int whence);

@@ -1,5 +1,6 @@
 #include "common.h"
 #include "match.h"
+#include "psyq.h"
 #include "langimg/strutil.h"
 #include "langimg/memcard.h"
 
@@ -7,10 +8,7 @@ extern char D_800B7B60[];
 extern const char D_800B7BD4[]; // "%s%s%s", in .rodata (a literal this short would go to .sdata)
 
 extern "C" {
-int sprintf(char *buf, const char *fmt, ...);
 int erase(char *name);
-int strcmp(const char *a, const char *b);
-int printf(const char *fmt, ...);
 int open(char *name, int mode);
 int close(int fd);
 }
@@ -192,7 +190,6 @@ extern "C" char D_800B7BE8_def[] asm("D_800B7BE8") __attribute__((section(".roda
 extern "C" {
 CardFile *firstfile(char *name, CardFile *d);
 CardFile *nextfile(CardFile *d);
-char *strcpy(char *d, const char *s);
 extern const char D_800B7BE8[];
 }
 extern "C" const char D_800B7BF0[]; // "%s*", in .rodata (defined after its use)

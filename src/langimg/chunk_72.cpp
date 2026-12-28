@@ -28,7 +28,6 @@ struct Line72 {
     u32 m_xy2;
 };
 void DrawPrim(void *p);
-void *__builtin_new(unsigned int n);
 void GameInitHook(void);
 void ModuleRunnerTick(char *s, int a);
 // It ends with ScreenListMake's call, whose result it leaves in $v0

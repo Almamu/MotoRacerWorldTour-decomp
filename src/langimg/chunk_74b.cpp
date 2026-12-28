@@ -25,8 +25,6 @@
 
 extern "C" {
 
-void __builtin_delete(void *p);
-
 // Read as an array, as chunk_52 does: its address's high half built apart (lui, lw)
 extern Display *gDisplayArr[] asm("gDisplay");
 }

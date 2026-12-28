@@ -2134,11 +2134,8 @@ void MotoLimitDrive(CobjetMotoHumain *b, short *ratio) {
 extern "C" {
 extern int D_800D5F30;
 int MotoForwardSpeed_11(CobjetMotoHumain *b, MotoState *m) asm("MotoForwardSpeed");
-void *memcpy(void *d, const void *s, unsigned int n);
 extern int D_800D4798_la __asm__(
     "D_800D4798"); // the text shown, declared small: its address built at each use
-char *strcpy(char *d, const char *s);
-int sprintf(char *s, const char *f, ...);
 }
 
 #define IABS(x) ((x) < 0 ? -(x) : (x))
@@ -2948,10 +2945,6 @@ void MotoAirDrag(CobjetMotoHumain *b) {
 
 /* The game's code built with GCC 2.91.66: more of the bike
  * (docs/matching/issue-13-langimg-chunk12.md). */
-
-extern "C" {
-int abs(int x);
-}
 
 #define IABS(x) ((x) < 0 ? -(x) : (x))
 

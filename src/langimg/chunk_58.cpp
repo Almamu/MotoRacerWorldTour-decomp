@@ -1149,7 +1149,6 @@ extern "C" {
 #define VCALL(o, i) ((o)->m_vt[i].m_func((char *)(o) + (o)->m_vt[i].m_delta))
 
 extern int D_800C8C74;
-void __builtin_delete(void *p);
 }
 
 /* The first entry that can be chosen, from the end or the start. The

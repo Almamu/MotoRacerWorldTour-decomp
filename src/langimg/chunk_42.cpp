@@ -1545,7 +1545,6 @@ extern int D_800CB434, D_800CB43C;
 extern int D_800CB42C, D_800CB430, D_800CB438, D_800CB440, D_800CB444, D_800CB458, D_800CB45C,
     D_800CB460;
 void MotoAiBehave(MotoAi *m, RaceEntry *b, void *o, Hold43 *h, Track *c);
-int abs(int x);
 }
 
 static inline void VecCopyL43(Vector3 *d, Vector3 *s) {

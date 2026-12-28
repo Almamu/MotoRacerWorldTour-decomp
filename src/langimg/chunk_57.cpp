@@ -48,9 +48,7 @@ extern u8 *gRaceFont1a[1] asm("gRaceFont1");
 extern int gRaceFont0; // the font
 
 extern "C" {
-int sprintf(char *buf, const char *fmt, ...);
 int MotoShouldShiftUp(CobjetMotoHumain *b);
-char *strcpy(char *d, const char *s);
 }
 
 // ui.h's ADD_PRIM: links packet p in at ordering table entry ot (lwl/swl on the links' 3 bytes)

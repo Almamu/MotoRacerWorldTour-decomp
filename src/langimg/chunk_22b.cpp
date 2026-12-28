@@ -5,10 +5,6 @@
 /* chunk_22's last function, built with -fno-gcse
  * (docs/matching/issue-23-langimg-chunk22.md). */
 
-extern "C" {
-int sprintf(char *buf, const char *fmt, ...);
-}
-
 // The page data named so, or 0
 static inline void FindA22(SceneBindings *t, char *name, SceneNamed **out) {
     int i;

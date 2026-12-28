@@ -120,7 +120,6 @@ struct Layout68 {
 };
 
 void MenuConfigurationShow(Hud68 *s, Scene *m);
-int sprintf(char *buf, const char *fmt, ...);
 // The layouts, read as a const array (MenuConfigurationShow: a load sched2 may move over the stores
 // before it, the mechanism of #940)
 extern Layout68 *const D_800C9290[1];

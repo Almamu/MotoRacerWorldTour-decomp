@@ -145,9 +145,6 @@ void ControlListStep(WidgetControl *o, ScenePage *s, int dir, Widget *it) {
 
 /* The old chunk_19, from WidgetControlsPress: the widgets (docs/matching/issue-20-langimg-
  * chunk19.md). */
-extern "C" {
-int sprintf(char *s, const char *f, ...);
-}
 
 // A menu's items for the player: a kind 5 item steps into the group it names, passing the group itself on as the
 // reference (as WidgetControlsFocus does).
@@ -982,7 +979,6 @@ extern "C" const int D_800B7304 __attribute__((section(".rodata"))) = 0;
 
 extern "C" {
 
-void *memcpy(void *d, const void *s, unsigned int n);
 // memcpy as SceneBegin calls it: declared void (as the original's
 // prototype must have been), its result unused
 void memcpy20(void *d, const void *s, unsigned int n) asm("memcpy");
@@ -1782,13 +1778,8 @@ void SceneBegin(Scene *s, int *src, unsigned int size, int c) {
  */
 
 extern "C" {
-void *__builtin_vec_new(unsigned int n);
-void __builtin_vec_delete(void *p);
-void *memcpy(void *d, const void *s, unsigned int n);
 extern char gCurALSelectName[], gCurALUnSelectName[];
-char *strcpy(char *d, const char *s);
 extern char gPageCallerFormat[];
-int sprintf(char *s, const char *f, ...);
 
 extern char gCamMotionName[];
 extern int gSceneOverlayOn;
@@ -2666,10 +2657,6 @@ extern "C" const int D_800B73DC __attribute__((section(".rodata"))) = 0;
 extern int gSceneKeyTaken_22[] asm(
     "gSceneKeyTaken"); // gSceneKeyTaken without its size, not small data: SceneKeyClear
                        // builds its address with lui
-
-extern "C" {
-int sprintf(char *buf, const char *fmt, ...);
-}
 
 // ui.h's ADD_PRIM: links packet p in at ordering table entry ot (lwl/swl on the links' 3 bytes)
 // The same as a statement expression (as ui.h's ADD_PRIM_E)

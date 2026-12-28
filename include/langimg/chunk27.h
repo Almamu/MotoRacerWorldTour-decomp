@@ -48,7 +48,6 @@ struct Obj27b {
 extern u8 gCobjetVFontsVtable_27[];
 extern int D_800D5FC8;
 void CobjetDtor27(void *o, int f) asm("_._6Cobjet");
-void __builtin_vec_delete(void *p);
 int printf(const char *fmt, ...);
 extern char gAvailableMemFormat[];
 struct Buf27; // chunk_58's buffer
@@ -75,7 +74,6 @@ extern int D_800D5FCC[2]; // and D_800D5FD0
 extern char gEndCineMessage[], gEndCinePath[];
 void MusicStop(int a);
 void SfxUnloadMenu(void);
-void __builtin_delete(void *p);
 void CobjetEnvMapDelete(Obj27b *o, int f) __asm__("_._12CobjetEnvMap");
 void CobjetVFontsDelete_27(Obj27b *o, int f);
 extern int gGameFlagIndex;

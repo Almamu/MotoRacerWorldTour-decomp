@@ -62,9 +62,6 @@ int gDashboardDef_def[13] __asm__("gDashboardDef") = {
     0,          0,          0x00FFFFFF, 0x00A0A0A0, 0x000000FF, 0x000000A0,
 };
 
-void __builtin_delete(void *p);
-void __builtin_vec_delete(void *p);
-
 // A colour stored where it isn't aligned
 struct Packed56 {
     int v;

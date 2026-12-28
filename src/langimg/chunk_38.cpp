@@ -1124,7 +1124,6 @@ void TrickMsgShow(void *h, int i, int k);
 void TrickMsgSetState(void *h, int i, int a, int t, int v);
 int SfxPlay(int id, int a);
 Text39 *HudListAddText(void *c, int a, char *s, int d, int e, int f, int g);
-int sprintf(char *d, const char *f, ...);
 }
 
 void BikeControlsNewFrame(BikeControls *e) {

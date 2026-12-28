@@ -1,12 +1,9 @@
 #include "common.h"
+#include "psyq.h"
 #include "langimg/memcard.h"
 
 /* chunk_72's CharToSjis, built with -fno-cse-follow-jumps
  * -fno-cse-skip-blocks (docs/matching/issue-73-langimg-chunk72.md). */
-
-extern "C" {
-int printf(const char *fmt, ...);
-}
 
 /* A character's glyph. */
 int CharToSjis(int ch) {

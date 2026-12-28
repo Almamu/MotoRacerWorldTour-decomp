@@ -554,7 +554,6 @@ int SeqStart(Seq *s, int a, int back, int c) {
 extern "C" {
 
 extern int gRaceFont0; // the font
-extern "C" int sprintf(char *buf, const char *fmt, ...);
 
 struct Hist04 {
     CollFace *m_00;
@@ -1681,10 +1680,6 @@ static inline void VecCopyL(Vector3 *d, Vector3 *s) {
     d->vx = x;
     d->vy = y;
     d->vz = z;
-}
-
-extern "C" {
-int abs(int x);
 }
 
 /* Sorts the race's entries of kind 0x44 by their m_474, and resets the
