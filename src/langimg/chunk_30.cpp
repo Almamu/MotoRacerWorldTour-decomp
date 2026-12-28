@@ -143,7 +143,8 @@ struct Seat29 {
     int m_04; // 1 a player, 3 a computer's, 2 a ghost, 0 none
 };
 extern Seat29 gGameSeats[1]; // 5 of them, declared 8 bytes long (-G8: the index added first)
-extern u8 D_800D5F50[8];     // a colour by seat, 4 bytes each, declared 8 bytes long
+extern u8
+    D_800D5F50_u8[8] __asm__("D_800D5F50"); // a colour by seat, 4 bytes each, declared 8 bytes long
 }
 
 extern "C" {
@@ -1818,7 +1819,7 @@ void Mr3UpdateFrustums(CModuleMr3 *o) {
 
     for (; i < 2; i++) {
         if (f->b0) {
-            DisplayVtEntry *e = &gDisplay->m_vt[14];
+            VtEntry *e = &gDisplay->m_vt[14];
             Screen *g = ((Screen * (*)(void *, int)) e->m_func)((char *)gDisplay + e->m_delta, *id);
 
             if (g->m_camera) {

@@ -319,7 +319,8 @@ int CModuleGameMenuDisplayOn(CModuleGameMenu *o) {
     Display *p = DisplayTableGetDisplay(&gDisplayTable, o->m_display);
 
     if (p) {
-        ((Screen *)p->m_vt[14].m_func((char *)p + p->m_vt[14].m_delta, ((int *)o->m_A0)[2]))
+        ((Screen *)((int (*)(void *, int))p->m_vt[14].m_func)((char *)p + p->m_vt[14].m_delta,
+                                                              ((int *)o->m_A0)[2]))
             ->m_camera = (Camera *)o->m_camera;
     }
     return r;
@@ -1280,9 +1281,7 @@ static inline void Clear25(void) {
     D_800CBE94 = 0;
 }
 
-extern "C" {
-extern int D_800D5F70; // five ints, declared small
-}
+extern "C" {}
 
 // A bike of the run by its index, if any
 // The race's best lap: its record's time, read unsigned (-1 for none)

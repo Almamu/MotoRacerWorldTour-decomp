@@ -383,10 +383,11 @@ from the classes. GCC can't write them with the game's bytes:
   emit their vtable for; CanimMoveCamera's destructor doesn't store its
   vtable pointer, which GCC's destructors do.
 
-The code reads a vtable through the same type: `VtEntry`'s function is typed
-for the commonest call, on the object alone, and a call with arguments casts
-it (the display's, the bike sounds', the ordering table's and chunk_29's
-destructor entries still have entry types of their own, typed for their calls).
+The code reads every vtable through the same type: `VtEntry`'s function is
+typed for the commonest call, on the object alone, and every other call casts
+it to the type it was matched with (the result's type changes the registers
+even when it's ignored): the display's entries `int (*)(void *, int)`, the
+ordering tables' `u_long *(*)(void *)`, the bike sounds' `void (*)(void *)`.
 
 Without the pragma GCC also writes, in every file including the header, the
 vtables and synthesized destructors of the subclasses that declare no
@@ -562,6 +563,10 @@ header (the older chunks still have many, each with its comment):
 | chunks 02d, 06, 07, 09, 10, 12, 12b, 12c, 14, 15, 16, 17, 18, 29, 30, 33, 35, 38, 40, 41, 42, 47, 48, 49, 51, 67 | `VecAddToV`, `VecSubToV`, `VecDivToV`, `VecNegToV`, `VecMulToV`, `VecShlToV`, `VecShrToV`, `VecCrossV`, `VecCrossShiftCallV`, `VecMulFix32V`, `SVecAddToV`, `SVecSubToV`, `MatRotationYV` | a math function declared `void` (vecmath.h's returns its first argument): these callers match only with the call declared so |
 | chunks 30, 42 | `VecShrI`, `VecAddI` | `VecShr` and `VecAdd` declared returning `int`, for the functions whose comments say why |
 | chunks 09, 38 | `VecPerpYV` | bike.h's `VecPerpY` declared `void` (it returns `out`): these callers match only with the call declared so |
+| chunk_37b | `Pic37`, `HudLayoutFind37`, `HudLayoutInherit37`, `gHudLayouts37` | racehud.h's `HudLayout` as the chunk writes it: the labels shown read unsigned (`lhu`) at 0x0C and stored at 0x08 as a word (`sw`), which the header's shorts don't give |
+| chunk_37b | `Ent37`, `TrackSectionAt37` | race.h's `TrackSection` with its count at 0x08 read as a halfword (`lhu`), the laps |
+| chunk_68b | `ModuleRunnerFrame68` | module.h's `ModuleRunnerFrame`, which `main` calls with its frame count too: the call sets `$a1` |
+| `gamestate.h` readers | chunk_29's `D_800D48A8_arr`, `D_800D5F54_arr`, `D_800D5F50_u8`, `D_800D5F70_29`, `gGameRecords_29`, `D_800D53E0_29`; chunk_30's `D_800D5F50_u8`; chunk_36c's `D_800D5F70_arr`; chunk_45c's `D_800D5FD8_45`; chunk_71b's `D_800D5F10_arr`, `gGameCurChamp_arr`; chunk27.h's `D_800D5FCC_arr` | a game-state word gamestate.h declares as an int, read by that chunk as an array (its address built with `lui`/`addiu`, not `$gp`, or the two words of `D_800D5FCC_arr` stored through one symbol) or as its own view (chunk_29's records as `Best29`, the seats' colours as bytes, chunk_45c's flags as bitfields) |
 
 `tools/unused_decls.py FILE...` lists the declarations a file no longer uses once its
 declarations have moved to headers: one-line prototypes and externs whose name the file doesn't

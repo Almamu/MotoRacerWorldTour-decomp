@@ -5,6 +5,7 @@
 #include "psyq.h"
 #include "langimg/frame.h"
 #include "stdarg.h"
+#include "langimg/vtable.h"
 
 // The display (chunks 51-52) and its list of screens (chunk_60). gDisplay
 // is the PlayStation's: a base class (gDisplayBaseVtable, DisplayBase*)
@@ -23,13 +24,8 @@
 // slot: a module on display i (its m_18) gets it with
 // DisplayTableGetDisplay(&gDisplayTable, i).
 
-// An entry of the display's vtable (GCC 2's: the adjustment of this, then
-// the function)
-struct DisplayVtEntry {
-    short m_delta;
-    short m_index;
-    int (*m_func)(void *self, int a);
-};
+// The display's vtable entries (vtable.h's VtEntry) are called on the display and an
+// argument: ((int (*)(void *, int))e->m_func)(...)
 
 // The screens drawn to, and the one selected (ScreenListSelect). chunk_59
 // makes them: m_04 screens first, then m_rows rows of m_rowLen (a player's
@@ -60,7 +56,7 @@ struct Display {
     u8 *m_packets;        // 0x28: the packets' buffer (both frames' halves)
     int m_2C;             // allocated above this size (0x800)
     ScreenList m_screens; // 0x30
-    DisplayVtEntry *m_vt; // 0x68
+    VtEntry *m_vt;        // 0x68
     DRAWENV m_draw[2];    // 0x6C: each buffer's
     DISPENV m_disp[2];    // 0x124
     int m_wait;           // 0x14C: the frames each takes
@@ -100,7 +96,7 @@ extern "C" {
 extern Display *gDisplay;
 extern DisplayTable gDisplayTable;
 extern int gDisplayTableRefs; // DisplayTableStaticInit's count
-extern DisplayVtEntry gDisplayBaseVtable[], gDisplayVtable[];
+extern VtEntry gDisplayBaseVtable[], gDisplayVtable[];
 // What's called each vertical blank (gVSyncHook, chunk_52's)
 typedef void (*VSyncHook)(int a);
 

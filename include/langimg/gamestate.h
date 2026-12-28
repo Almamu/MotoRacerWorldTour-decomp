@@ -175,24 +175,35 @@ extern int gGameStateSmall asm("gGameState");
 // m_settings and its m_sound declared small (ints): their address one la
 extern int gGameSettingsSmall asm("gGameSettings");
 extern int gGameSoundSmall asm("gGameSound");
-// Fields read by their own symbols, as ints (the D_ ones' meaning isn't clear), by their
-// offset in gGameState
+// Fields read by their own symbols (as ints, or arrays where every reader reads one; the D_
+// ones' meaning isn't clear), by their offset in gGameState. Readers that read one as
+// something else declare that view under another name, the symbol as its asm name
+extern int D_800D48A8;                 // m_10
+extern int D_800D48B0[];               // m_18
 extern int D_800D48B8;                 // m_20
 extern int D_800D48BC;                 // m_24
 extern int D_800D48C0;                 // m_28
+extern int gGameCurChamp;              // m_7C
 extern int D_800D4948;                 // m_B0
 extern int D_800D4950;                 // m_B8
 extern int D_800D4954;                 // m_BC
+extern int D_800D4958[];               // m_C0: m_settings.m_flags[4]
 extern int D_800D495C;                 // m_C4
+extern int D_800D496C;                 // m_D4
+extern int D_800D4970;                 // m_D8
 extern int D_800D4974;                 // m_DC
+extern int D_800D49A0;                 // m_108
 extern int D_800D49A4;                 // m_10C
 extern int gGameFlagIndex;             // m_150 (m_settings.m_14C)
 extern int D_800D49EC;                 // m_154 (m_settings.m_150)
 extern int gGameSetups;                // m_15C: the player's setups (48), declared small (one la)
 extern int gGameTrackSetups;           // m_36C: the setups by track (11 by 16), declared small
+extern int gGameRecords;               // m_AFC: the records, declared small
+extern int D_800D53E0;                 // m_B48
 extern int D_800D5E70;                 // m_15D8
 extern int gGameRaceFlags;             // m_1628
 extern int D_800D5EC4;                 // m_162C
+extern int *gGameFlagPtrs[];           // m_1630
 extern int D_800D5EF4;                 // m_165C
 extern int D_800D5EF8;                 // m_1660
 extern int D_800D5EFC;                 // m_1664
@@ -200,6 +211,7 @@ extern int D_800D5F00;                 // m_1668
 extern int D_800D5F04;                 // m_166C
 extern int D_800D5F08;                 // m_1670
 extern int D_800D5F0C;                 // m_1674
+extern int D_800D5F10;                 // m_1678
 extern int D_800D5F14;                 // m_167C
 extern int D_800D5F18;                 // m_1680
 extern int D_800D5F1C;                 // m_1684
@@ -212,16 +224,23 @@ extern int gGameTwoPlayers;            // m_twoPlayers
 extern int D_800D5F44;                 // m_16AC
 extern int D_800D5F48;                 // m_16B0
 extern int D_800D5F4C;                 // m_16B4
+extern int D_800D5F50;                 // m_16B8
+extern int D_800D5F54;                 // m_16BC
 extern int D_800D5F58;                 // m_16C0
+extern int D_800D5F5C[];               // m_16C4
 extern int D_800D5F60;                 // m_16C8
 extern int D_800D5F64;                 // m_16CC
 extern int D_800D5F68;                 // m_16D0
 extern int D_800D5F6C;                 // m_16D4
+extern int D_800D5F70;                 // m_16D8: four or five ints, declared small
+extern int D_800D5F84[5];              // m_16EC
 extern int gGamePoints;                // m_1714: m_points, a table of 5
 extern int D_800D5FC0;                 // m_1728: a count per racer
 extern int D_800D5FC4;                 // m_172C
 extern int D_800D5FC8;                 // m_1730
+extern int D_800D5FCC;                 // m_1734
 extern int D_800D5FD0;                 // m_1738
+extern int D_800D5FD8;                 // m_1740: flags
 extern Championship *gChampionships[]; // the data file's (a pointer), read as an array
 
 // A track's entry in the data file's track list (0x1C bytes)

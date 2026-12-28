@@ -13,6 +13,10 @@
 #include "langimg/rumble.h"
 #include "langimg/gamestate.h"
 #include "langimg/picture.h"
+#include "langimg/music.h"
+#include "langimg/sfx.h"
+#include "langimg/frustum.h"
+#include "psyq.h"
 
 extern "C" {
 
@@ -41,7 +45,6 @@ struct Obj27b {
 // (_vt.12CobjetVFonts, _._12CobjetVFonts; docs/decomp.md, "A chunk's copy of a function")
 extern u8 gCobjetVFontsVtable_27[];
 void CobjetDtor27(void *o, int f) asm("_._6Cobjet");
-int printf(const char *fmt, ...);
 extern char gAvailableMemFormat[];
 struct Buf27; // chunk_58's buffer
 // The main menus' named data (gMenuBindings' m_data): CModuleMenuStart sets their values.
@@ -63,20 +66,16 @@ struct Snd27 {
 };
 extern Snd27 *D_800C9CEC;
 extern void *D_800C5868;
-extern int D_800D5FCC[2]; // and D_800D5FD0
 extern char gEndCineMessage[], gEndCinePath[];
-void MusicStop(int a);
-void SfxUnloadMenu(void);
 void CobjetEnvMapDelete(Obj27b *o, int f) __asm__("_._12CobjetEnvMap");
 void CobjetVFontsDelete_27(Obj27b *o, int f);
-extern int D_800D496C, D_800D4970, D_800D5F50, D_800D5F54;
 extern int D_800C57EC[], D_800C57F8[];
 extern int D_800CB2C0;
-void FrustumSetup(Frustum *e, int a, int b, int c, int d, int e2, int f, int g, int h, int i,
-                  int j);
 void BackdropSetView(void *v, int i, Screen *t, int a);
 extern s8 D_800C9D74;
-extern int D_800D49A0;
+// gamestate.h's D_800D5FCC and D_800D5FD0 as the two-word array chunk_27 stores through (one
+// symbol for both stores)
+extern int D_800D5FCC_arr[2] __asm__("D_800D5FCC");
 }
 
 #endif

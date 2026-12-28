@@ -273,7 +273,7 @@ extern TrackClassTable D_800C6A68;
 extern TrackClassTable D_800C6A74;
 extern Tab36_5 D_800C6A80;
 extern Tab36_5 D_800C6A94;
-extern int D_800D5F70[];
+extern int D_800D5F70_arr[] __asm__("D_800D5F70");
 extern int gFrustumFarMax;
 extern int gFrustumBaseHalfFov;
 extern int D_800C6770[2];

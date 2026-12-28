@@ -26,6 +26,7 @@
 #include "langimg/hud.h"
 #include "langimg/racehud.h"
 #include "langimg/particle.h"
+#include "langimg/vtable.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-34-langimg-chunk33.md).
@@ -530,7 +531,7 @@ void Mr3DrawCrouch(CModuleMr3 *o, Display *g, int i, int a) {
     RaceEntry *b;
     CobjetMotoHumain *st;
     Screen *s;
-    DisplayVtEntry *vt;
+    VtEntry *vt;
     int q;
     int v;
     int h;

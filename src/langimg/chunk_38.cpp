@@ -76,7 +76,6 @@ struct Bump38 {
 // this one's between the two parts (a definition there? docs/data_map.md). A workaround.
 extern int D_800CB410_lui;
 __asm__(".set D_800CB410_lui, D_800CB410");
-extern int D_800D5FD8;
 extern int D_800C8DBC;
 
 void RaceEntryControls(CModuleMr3 *o, int *f, RaceEntry *b);

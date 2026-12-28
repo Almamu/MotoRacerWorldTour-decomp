@@ -70,7 +70,6 @@ extern void *D_800C9C08, *D_800C9C0C, *D_800C9BF8, *D_800C9C18, *D_800C8DCC, *D_
 extern int D_800C9D40;
 extern Words27 D_800C5BA0, D_800C5BAC;
 extern Big27 *gDefaultRecords;
-extern int gGameRecords; // declared small
 extern int D_800C56B0, D_800C56CC;
 extern VtEntry gCobjetEnvMapVtable[] __asm__("_vt.12CobjetEnvMap");
 Cob27 *CobjetCtor27(void *o) asm("__6Cobjet");
@@ -106,7 +105,6 @@ int D_800C57F8_def[3] __asm__("D_800C57F8") = {60000, 60000, 60000};
 extern "C" {
 extern u8 D_800C5CD8[];
 extern s8 D_800C9D3D;
-extern int D_800D48A8;
 }
 
 CModuleMenu *CModuleMenuInit(CModuleMenu *o) {
@@ -263,7 +261,6 @@ struct Word26 {
     int m_00;
 };
 extern Word26 D_800D5F0C_s asm("D_800D5F0C");
-extern int D_800D5F10, gGameCurChamp;
 // scene.h's SceneOpenPage declared int: $v1 for the 1 after it
 int SceneOpenPageI(Scene *s, char *name, int a) asm("SceneOpenPage");
 }
@@ -660,9 +657,9 @@ void CModuleMenuDestroy(CModuleMenu *o) {
     o->m_7C = 0;
     o->m_80 = 0;
     o->m_A4 = 0;
-    D_800D5FCC[0] = 1;
+    D_800D5FCC_arr[0] = 1;
     if (o->m_B4) {
-        D_800D5FCC[1] = 1;
+        D_800D5FCC_arr[1] = 1;
     }
     if (!o->m_B8) {
         TrackRecordsDraw(o->m_B4 == 0);

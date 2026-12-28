@@ -60,7 +60,6 @@ struct Pic37 {
     int m_08;
     u16 m_0C;
 };
-extern int D_800D5F10;
 extern int gHudLayouts37 __asm__("gHudLayouts");
 Pic37 *HudLayoutFind37(int l, int a, int b, int c) __asm__("HudLayoutFind");
 void HudLayoutInherit37(Pic37 *p) __asm__("HudLayoutInherit");
@@ -69,7 +68,6 @@ extern int D_800CB400;                     // a table of ints, declared small
 extern int gRaceFont0[];                   // the fonts
 extern int gRaceFont0_s asm("gRaceFont0"); // the same, small to cc1: one la
 extern int gDbTexts;
-extern int D_800D5F70; // four ints, declared small
 
 Ent37 *TrackSectionAt37(TrackSections *l,
                         int i) __asm__("TrackSectionAt"); // track.h's, returning the view
@@ -146,7 +144,6 @@ struct Arg38 {
 extern int D_800C4938, D_800CBE90, D_800CBE94;
 // tables, each addressed as one la
 // The records tables (0x98 bytes a track), declared small: each addressed as one la
-extern int gGameRecords, D_800D53E0;
 typedef u8 Rec38s[0x98];
 extern Name38 D_800C6AD4_38 asm("gMr3CurMotoXItem"); // "n_curmotoX"
 int RaceSettingsRestore(struct Cfg38 *r);

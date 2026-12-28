@@ -21,6 +21,7 @@
 #include "langimg/picture.h"
 #include "langimg/loading.h"
 #include "langimg/vrm.h"
+#include "langimg/vtable.h"
 
 // gPacketNext as this part reads it (with lui: by a second name, not one of the
 // small globals; the ordering tables' code further on reads it with $gp)
@@ -1077,7 +1078,7 @@ int ScreenListClearOts(ScreenList *g) {
         if (*t && (*t)->m_48) {
             OtBuffer *o = (*t)->m_ot;
 
-            o->m_vt[4].m_func((u8 *)o + o->m_vt[4].m_delta);
+            ((u_long * (*)(void *)) o->m_vt[4].m_func)((u8 *)o + o->m_vt[4].m_delta);
         }
         t++;
     }
@@ -1104,10 +1105,10 @@ int ScreenListLinkOts(ScreenList *g) {
                 if (t && t->m_48 && t->m_44) {
                     OtBuffer *o = t->m_ot;
                     OtBuffer *q = prev->m_ot;
-                    Tag59 *a = (Tag59 *)o->m_vt[7].m_func(
+                    Tag59 *a = (Tag59 *)((u_long * (*)(void *)) o->m_vt[7].m_func)(
                         (u8 *)o + o->m_vt[7].m_delta); // the first primitive
-                    u32 *b = (u32 *)q->m_vt[6].m_func((u8 *)q +
-                                                      q->m_vt[6].m_delta); // the first and last
+                    u32 *b = (u32 *)((u_long * (*)(void *)) q->m_vt[6].m_func)(
+                        (u8 *)q + q->m_vt[6].m_delta); // the first and last
                     u32 k = b[0] & 0xFFFFFF;
                     u32 v = a->m_addr;
                     Tag59 *r = (Tag59 *)(b[1] | 0x80000000);
@@ -1146,7 +1147,8 @@ ModelTable *gModels = 0;
 
 extern "C" {
 // A GCC 2 vtable entry
-#define VCALL(o, i) ((o)->m_vt[i].m_func((char *)(o) + (o)->m_vt[i].m_delta))
+#define VCALL(o, i) \
+    (((u_long * (*)(void *))(o)->m_vt[i].m_func)((char *)(o) + (o)->m_vt[i].m_delta))
 
 extern int D_800C8C74;
 }
@@ -1236,30 +1238,28 @@ int D_800C8C74 = 0;
 int gPacketSize = 0;
 
 // clang-format off
-#define VT60(fn) {0, 0, (u_long * (*)(void *)) fn}
-OtBufferVtEntry gOtBufferBaseVtable[9] = {
+VtEntry gOtBufferBaseVtable[9] = {
     {0, 0, 0},
-    VT60(OtBufferBaseDelete),
-    VT60(OtBufferBaseSetSize),
-    VT60(OtBufferFree),
-    VT60(OtBufferBaseClear),
-    VT60(OtBufferOt),
-    VT60(OtBufferFrame),
-    VT60(OtBufferLast),
-    VT60(OtBufferEntry),
+    VT_FUNC(OtBufferBaseDelete),
+    VT_FUNC(OtBufferBaseSetSize),
+    VT_FUNC(OtBufferFree),
+    VT_FUNC(OtBufferBaseClear),
+    VT_FUNC(OtBufferOt),
+    VT_FUNC(OtBufferFrame),
+    VT_FUNC(OtBufferLast),
+    VT_FUNC(OtBufferEntry),
 };
-OtBufferVtEntry gOtBufferVtable[9] = {
+VtEntry gOtBufferVtable[9] = {
     {0, 0, 0},
-    VT60(OtBufferDelete),
-    VT60(OtBufferSetSize),
-    VT60(OtBufferFree),
-    VT60(OtBufferClear),
-    VT60(OtBufferOt),
-    VT60(OtBufferFrame),
-    VT60(OtBufferLast),
-    VT60(OtBufferEntry),
+    VT_FUNC(OtBufferDelete),
+    VT_FUNC(OtBufferSetSize),
+    VT_FUNC(OtBufferFree),
+    VT_FUNC(OtBufferClear),
+    VT_FUNC(OtBufferOt),
+    VT_FUNC(OtBufferFrame),
+    VT_FUNC(OtBufferLast),
+    VT_FUNC(OtBufferEntry),
 };
-#undef VT60
 // clang-format on
 
 OtBuffer *OtBufferBaseInit(OtBuffer *b) {

@@ -18,6 +18,7 @@
 #include "langimg/sprite.h"
 #include "langimg/racehud.h"
 #include "langimg/gamestate.h"
+#include "langimg/vtable.h"
 
 /* The dashboard and the map (docs/source_files.md): one original file, the old chunk_57 and
  * chunk_58's head, up to DashboardStaticInit, its static initializer. Its data: its strings, then the
@@ -756,13 +757,13 @@ extern "C" void ProgressGaugeDraw(CModuleMr3 *g, Display *v) {
     if (x0 != x1 || y0 != y1) {
         // A workaround (group D79): the vtable pinned to the original's $v1; free, it
         // took $v0 and the entry's function $v1 (38 to 34 aligned)
-        register DisplayVtEntry *t asm("$3") = v->m_vt;
-        DisplayVtEntry *e = &t[14]; // the screen selected
+        register VtEntry *t asm("$3") = v->m_vt;
+        VtEntry *e = &t[14]; // the screen selected
         Race *f;
         u32 *p;
         int i;
 
-        e->m_func((u8 *)v + e->m_delta, 12);
+        ((int (*)(void *, int))e->m_func)((u8 *)v + e->m_delta, 12);
         if (x0 != x1) {
             p = (u32 *)gPacketNext;
             p[1] = 0x4000FFFF;
