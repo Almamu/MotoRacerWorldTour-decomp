@@ -52,6 +52,10 @@ void __builtin_vec_delete(void *p);
 int printf(const char *fmt, ...);
 extern char D_800C5BDC[];
 struct Buf27; // chunk_58's buffer
+// The main menus' named data (gMenuBindings' m_data): CModuleMenuStart sets their values.
+// chunk_69 defines it; not in menupages.h, as a declaration there comes before chunk_69's own
+// and moves gMenuData before gMenuDataRefs in its .sbss
+extern SceneNamed gMenuData[15];
 // What D_800C9CEC points at (0x144 bytes, given to the track pages WORLD, SRCHAMP, SRSINGLE,
 // DRAGSTER, TRIAL and TRAFFIC): four tables of 18 VRM textures, a picture's work buffer and
 // two VRAM places

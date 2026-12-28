@@ -55,10 +55,6 @@ struct Sig27 {
     int m_00; // 0x12345670
     int m_04;
 };
-struct Pair27b {
-    int m_00;
-    void *m_04;
-};
 struct Sub27 {
     u8 m_00[0xC];
     int m_0C;
@@ -74,7 +70,6 @@ struct Big27 {
     int m_00[0xAB0 / 4];
 };
 extern int D_800C5A80, D_800C5AC8, D_800C5B10, D_800C5B58; // declared small: one la each
-extern Pair27b gMenuData[];
 extern void *D_800C9C08, *D_800C9C0C, *D_800C9BF8, *D_800C9C18, *D_800C8DCC, *D_800C92C4;
 extern Sig27 *D_800BC888;
 extern int D_800C9D40;
@@ -481,21 +476,21 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
             WorkBufAlloc(&D_800C9CEC->m_120, 0x2400);
         }
         MenuConfigurationSetImages(D_800C8DCC);
-        gMenuData[0].m_04 = D_800C9C08;
-        gMenuData[1].m_04 = D_800C9C0C;
-        gMenuData[2].m_04 = D_800C9CEC;
-        gMenuData[3].m_04 = D_800C9BF8;
-        gMenuData[4].m_04 = D_800C9C18;
-        gMenuData[5].m_04 = D_800C8DCC;
-        gMenuData[6].m_04 = D_800C92C4;
-        gMenuData[7].m_04 = D_800C92C4;
-        gMenuData[8].m_04 = D_800C92C4;
-        gMenuData[9].m_04 = D_800C9BF8;
-        gMenuData[10].m_04 = D_800C9CEC;
-        gMenuData[11].m_04 = D_800C9CEC;
-        gMenuData[12].m_04 = D_800C9CEC;
-        gMenuData[13].m_04 = D_800C9CEC;
-        gMenuData[14].m_04 = D_800C9CEC;
+        gMenuData[0].m_value = D_800C9C08;
+        gMenuData[1].m_value = D_800C9C0C;
+        gMenuData[2].m_value = D_800C9CEC;
+        gMenuData[3].m_value = D_800C9BF8;
+        gMenuData[4].m_value = D_800C9C18;
+        gMenuData[5].m_value = D_800C8DCC;
+        gMenuData[6].m_value = D_800C92C4;
+        gMenuData[7].m_value = D_800C92C4;
+        gMenuData[8].m_value = D_800C92C4;
+        gMenuData[9].m_value = D_800C9BF8;
+        gMenuData[10].m_value = D_800C9CEC;
+        gMenuData[11].m_value = D_800C9CEC;
+        gMenuData[12].m_value = D_800C9CEC;
+        gMenuData[13].m_value = D_800C9CEC;
+        gMenuData[14].m_value = D_800C9CEC;
     }
     MenuBindingsInit();
     SceneInit(o->m_A4, o->m_60, gMenuBindings, &gGameSettingsSmall, 0x154, 1);
