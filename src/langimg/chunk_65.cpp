@@ -2392,7 +2392,7 @@ int VrmLoad(char *name) {
     DrawSync(0);
     LoadImage((RECT *)a, (u_long *)b);
     DrawSync(0);
-    gVrm = func_800B5730(gVrm, size);
+    gVrm = realloc(gVrm, size);
     for (i = 0; i < gVrmChunkCount; i++) {
         if (gVrmChunks[i].m_tag == VRM_TAG_LPAL) {
             int *p = (int *)(gVrmData + gVrmChunks[i].m_offset);

@@ -86,8 +86,8 @@ int main(void) {
     VSync(20);
     GraphicsFlip();
     InputInit(0, 1);
-    func_8013EB24(1);
-    func_8013F908(20);
+    InputSetStopAtFirst(1);
+    InputSetModes(20);
     MenuVabTransfer();
     ReverbOff();
     ReverbOn();
@@ -119,8 +119,8 @@ int main(void) {
     GraphicsEnd();
     SoundEnd();
     SsQuit();
-    func_8013F1D0();
-    func_8013B35C();
+    InputQuit();
+    StopCallback();
     GAME_ENTRY();
     return 0;
 }

@@ -7896,7 +7896,7 @@ insn), the `sll` is first, as the original's. Either alone was worse
   free right after it; declared `int` (its value unused), local alloc
   keeps `$v0` busy for the next instruction, so a value loaded just after
   the call takes `$v1`. The boot executable's movie loop needed both
-  `func_8013ED84` and `InputPoll` declared `int` (each does return a
+  `InputBothButtons` and `InputPoll` declared `int` (each does return a
   value). `tools/sweep.py ret` made no variants for this function; an
   `asm`-labelled `int` alias of each callee found it.
 

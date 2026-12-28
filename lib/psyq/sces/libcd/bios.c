@@ -4,6 +4,5 @@
 #define VERSION 44
 #define BIOS_NO_INITINTR
 #define BIOS_NO_CDVOL
-#define CheckCallback func_8013B38C /* libetc INTR's (lib/psyq/sces/libetc/intr.c) */
 
 #include "../../src/libcd/bios.c"

@@ -79,7 +79,7 @@ extern int gMovieSkipped;
 extern int gMovieFramesShown;    /* frames shown */
 extern CdlLOC gMovieLoc;         /* where the movie's frames start */
 extern PadHandler gMoviePads[2]; /* the pads' during a movie */
-int func_8013ED84(void);         /* returns the pad bits (the movie loop ignores them) */
+int InputBothButtons(void);      /* returns the pad bits (the movie loop ignores them) */
 
 void strKickCD(CdlLOC *loc, int mode);
 void strSync(DECENV *dec, int mode);

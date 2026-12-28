@@ -101,7 +101,7 @@ instructions GCC doesn't emit (`neg`, `add`, `addi`) or handles `$sp` and
 checked, its exports given out (address and size), its relocations done
 (`SdfRelocate`), its imports looked up by name in the caller's table
 (0x24 bytes each, the value at 0x20), its entry points given out (or 0
-for -1) and the file shrunk to its code (`func_800B5730`). What it took:
+for -1) and the file shrunk to its code (`realloc`). What it took:
 the first loops' counter apart from the others' (it's in `$a2`, not a
 saved register), `ok` declared before the base, the spilled sizes in the
 original's slots by their declaration order (the imports' count first,

@@ -4,8 +4,6 @@
  * functions); its .data and .rodata are, to 16 bytes. */
 
 #define VERSION 44
-#define StopCallback func_8013B35C
-#define CheckCallback func_8013B38C
 #define startIntr func_8013B3B4
 #define trapIntr func_8013B48C
 #define setIntr func_8013B65C

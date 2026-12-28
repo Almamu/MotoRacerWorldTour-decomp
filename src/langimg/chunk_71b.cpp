@@ -116,7 +116,7 @@ void *LoadFile(char *name, void *buf, int *size) {
         int avail;
 
         own = 1;
-        avail = func_800B5A1C() - 16;
+        avail = HeapLargestFree() - 16;
         res = (u8 *)malloc(avail);
         buf = (void *)((u32)(res + avail - len - 0x800) & ~3);
     }
@@ -138,7 +138,7 @@ void *LoadFile(char *name, void *buf, int *size) {
         memcpy(res, buf, len);
     }
     if (own) {
-        res = (u8 *)func_800B5730(res, len);
+        res = (u8 *)realloc(res, len);
     }
     if (size) {
         *size = len;

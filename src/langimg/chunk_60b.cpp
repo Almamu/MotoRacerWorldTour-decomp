@@ -18,7 +18,7 @@ extern "C" {
 void __builtin_delete(void *p);
 void *__builtin_vec_new(unsigned int n);
 void __builtin_vec_delete(void *p);
-void *func_800B5990(int n, int size);
+void *calloc(int n, int size);
 extern int gPacketNext_far; // gPacketNext by its second name, not one of the small globals
 SECOND_NAME("gPacketNext_far", "gPacketNext");
 
@@ -55,8 +55,8 @@ void PiecePoolAlloc(PiecePool *o, int n, int size) {
     }
     o->m_size = size;
     o->m_n = n;
-    o->m_items = (u8 *)func_800B5990(n, size);
-    o->m_free = (u8 **)func_800B5990(n, 4);
+    o->m_items = (u8 *)calloc(n, size);
+    o->m_free = (u8 **)calloc(n, 4);
     PiecePoolReset(o);
 }
 
@@ -203,8 +203,8 @@ void NodePoolDelete(NodePool *p, int flags) {
 
 void NodePoolAlloc(NodePool *p, int n) {
     p->m_0E = n;
-    p->m_items = (u8 *)func_800B5990(n, 0x68);
-    p->m_free = (u8 **)func_800B5990(n, 4);
+    p->m_items = (u8 *)calloc(n, 0x68);
+    p->m_free = (u8 **)calloc(n, 4);
     NodePoolReset(p);
 }
 

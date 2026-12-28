@@ -4,8 +4,8 @@
 
 #include "input.h"
 
-extern int D_801BFE3C; /* started */
-extern int D_801CE778;
+extern int gInputReady; /* InputInit took the controllers found */
+extern int gInputLastPads;
 
 int InputStart(int a, int n);
 PadTypes *InputFindPads(void);
@@ -17,15 +17,15 @@ int InputInit(int a, int n) {
     if (InputStart(a, n) == 0) {
         return 0;
     }
-    D_801CE778 = (int)InputFindPads();
-    D_801BFE3C = 1;
+    gInputLastPads = (int)InputFindPads();
+    gInputReady = 1;
     return 1;
 }
 
 /* Stops the pads if InputInit started them. */
-int func_8013F1D0(void) {
-    if (D_801BFE3C != 0) {
-        D_801BFE3C = 0;
+int InputQuit(void) {
+    if (gInputReady != 0) {
+        gInputReady = 0;
         return InputStop();
     }
     return 0;

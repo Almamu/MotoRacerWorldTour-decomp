@@ -812,7 +812,7 @@ int CModuleMenuAttach(CModuleMenu *o) {
                 p->m_hookArg = o->m_A4;
                 p->m_17C = 0;
                 r = 1;
-                v = func_800B5A1C();
+                v = HeapLargestFree();
                 a = v - 0x8000;
                 printf(D_800C5BDC, v);
                 VCALLD1(p, 12, (a / 2) & ~3);

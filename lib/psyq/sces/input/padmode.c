@@ -3,14 +3,14 @@
 
 #include "input.h"
 
-extern int D_801CE6D8[2]; /* the ports' numbers */
+extern int gInputPorts[2]; /* the ports' numbers */
 
 int InputSetMainMode(int p, int mode) {
     int n = 100;
-    int r = PadInfoMode(D_801CE6D8[p], 2, 0);
+    int r = PadInfoMode(gInputPorts[p], 2, 0);
     if (r != 0) {
         do {
-            if (PadSetMainMode(D_801CE6D8[p], mode, 0) != 0) {
+            if (PadSetMainMode(gInputPorts[p], mode, 0) != 0) {
                 return r;
             }
             VSync(10);
