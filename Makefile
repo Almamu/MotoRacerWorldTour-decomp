@@ -115,9 +115,10 @@ build/sces/%.o: PSYQ_VERSION = 44
 build/langimg/lib/psyq/langimg/libcd/cdread.o build/sces/lib/psyq/sces/libcd/cdread.o: MODULE_CC1 := $(PSYQ_CC1_PRE)
 # libc2's STRLEN too: 970404's cc1 sets the result for NULL from the count's
 # register (both are 0), the original with a 0 of its own.
-# And ATOI_0's, which 970404's also schedules otherwise.
+# And ATOI_0's, which 970404's also schedules otherwise, and PRNT's (a zero
+# from another register's too).
 build/langimg/lib/psyq/src/libc2/strlen.o build/sces/lib/psyq/src/libc2/strlen.o \
-  build/langimg/lib/psyq/src/libc2/atoi.o: MODULE_CC1 := $(PSYQ_CC1_PRE)
+  build/langimg/lib/psyq/src/libc2/atoi.o build/sces/lib/psyq/src/libc2/prnt.o: MODULE_CC1 := $(PSYQ_CC1_PRE)
 # A module of a library built with one of the executables' compilers instead
 # (tools/gcc-<MODULE_GCC>, its cc1 given MODULE_CFLAGS, then maspsx): the
 # developers' pad and memory card layer (lib/psyq/<target>/input/, not Sony's
@@ -163,7 +164,7 @@ $(PSYQ_O3_MODULES): MODULE_CFLAGS := -O3
 $(PSYQ_O3_MODULES): MODULE_PAD16 := 1
 # libc2's and libc's modules in lib/psyq/src/ (but ATOI_0 and CTYPE_2, 4.6's,
 # which the executables have without their last word of padding) too.
-PSYQ_PAD16_SRC := $(foreach t,langimg sces,$(foreach m,libc2/bzero libc2/memcpy libc2/memset libc2/strcat libc2/strcmp libc2/strcpy libc2/strlen libc2/strncmp libc2/strncpy libc2/memchr libc2/puts libc2/todigit libc/memmove libc/bcmp,build/$(t)/lib/psyq/src/$(m).o))
+PSYQ_PAD16_SRC := $(foreach t,langimg sces,$(foreach m,libc2/bzero libc2/memcpy libc2/memset libc2/strcat libc2/strcmp libc2/strcpy libc2/strlen libc2/strncmp libc2/strncpy libc2/memchr libc2/puts libc2/todigit libc2/printf libc2/prnt libc/memmove libc/bcmp,build/$(t)/lib/psyq/src/$(m).o))
 $(PSYQ_PAD16_SRC): MODULE_PAD16 := 1
 # A module the executables have without its first functions (the linker left
 # out what nothing calls) is padded as the whole one was: MODULE_PAD16_SKEW is

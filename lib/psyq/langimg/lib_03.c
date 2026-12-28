@@ -42,7 +42,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/lib_03", func_800AE388);
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_03", InitGeom);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_03", ApplyRotMatrixLV);
+#include "../src/libgte/mtx_01.s"
 
 #include "../src/libgte/reg13.s"
 

@@ -447,6 +447,7 @@ _spu_rev_startaddr = 0x801C0404; // referred to by an SDK object (data)
 _snd_vmask = 0x801C0434; // referred to by an SDK object (data)
 _snd_seq_tick_env = 0x801C0464; // referred to by an SDK object (data)
 _spu_rev_param = 0x801C0484; // referred to by an SDK object (data)
+_ctype_ = 0x801C0994; // libc2 CTYPE's table, which prnt reads at +1
 StMode = 0x801C64D8; // referred to by an SDK object (data)
 _spu_RQ = 0x801CEA28; // referred to by an SDK object (data)
 SsFCALL = 0x801CEA40; // referred to by an SDK object (data)
