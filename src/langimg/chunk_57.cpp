@@ -16,75 +16,17 @@
 #include "langimg/vecmath.h"
 #include "langimg/loading.h"
 #include "langimg/sprite.h"
+#include "langimg/racehud.h"
 
 /* The dashboard and the map (docs/source_files.md): one original file, the old chunk_57 and
  * chunk_58's head, up to func_800869E4, its static initializer. Its data: its strings, then the
  * map's tables (0x800C8B58). (docs/matching/issue-58-langimg-chunk57.md,
  * docs/matching/issue-59-langimg-chunk58.md) */
 
-// The HUD's two players: their messages, timers and names
-struct Hud57 {
-    u8 m_00[2];
-    s8 m_02[2];
-    short m_04[2];
-    short m_08[2];
-    short m_0C[2];
-    short m_10[2];
-    short m_14[2];
-    short m_18[2];
-    short m_1C[2];
-    short m_20[2];
-    int m_24[2];
-    int m_2C[2];        // when it was set
-    int m_34[2];        // how long it shows
-    char m_3C[2][0x20]; // the names
-    int m_7C[2];
-    int m_84[2];
-};
-
-// Two texts, and a value each slid from one to another
-struct Txt57 {
-    u8 m_00[2];
-    u8 m_02[2];
-    short m_04[2]; // from
-    short m_08[2]; // to
-    short m_0C[2];
-    short m_10[2]; // now
-    short m_14[2];
-    char m_18[2][0x20];
-    short m_58[2]; // the countdown
-    u8 *m_5C[2];   // the textures
-};
-
 // A word stored anywhere
 struct UInt57 {
     int v;
 } __attribute__((packed));
-
-// A node: its parent, its values, which it has, how many
-struct Node57 {
-    struct Node57 *m_00;
-    int *m_04;
-    u8 m_08[4];
-    short m_0C;
-    short m_0E;
-};
-
-struct Lap57 {
-    u8 m_00[4];
-    u32 m_04; // when it started
-    struct {
-        u8 m_00[8];
-        u32 m_08; // how long
-    } *m_08;
-};
-
-struct Bike57 {
-    u8 m_00[0x326];
-    s8 m_326;
-    u8 m_327[0x39];
-    Lap57 m_360;
-};
 
 // A message: its text and a value
 struct Msg57 {
@@ -93,72 +35,23 @@ struct Msg57 {
     u8 m_06[6];
 };
 
-struct Gauge57 {
-    u8 m_00[0xE0];
-    int m_E0;
-};
-
-extern int D_800CBD30[1]; // six settings words (declared with one, so reached through $gp)
+// The context as six words (declared with one, so reached through $gp)
+extern int gHudContext[1];
 extern int D_800D49A4;
 extern Msg57 D_800C73F8[];
 extern char D_800D4798;
 extern u8 *gRaceFont1;
-// As an array element (func_8008388C): its load then stays before the
+// As an array element (TrickMsgPlace): its load then stays before the
 // stores into the HUD, as the original's (a scalar's moves past them).
 extern u8 *gRaceFont1a[1] asm("gRaceFont1");
 extern int gRaceFont0; // the font
 
-// A box on screen
-struct Box57 {
-    int m_00;
-    int m_04;
-    int m_08;
-    int m_0C;
-    u8 m_10[8];
-    int m_18, m_1C, m_20, m_24, m_28, m_2C;
-    u8 m_30[0x14];
-    int m_44, m_48;
-    int m_4C; // flags
-};
-
 extern "C" {
 int sprintf(char *buf, const char *fmt, ...);
 int func_80089354(void *m, int *a);
-void func_8008386C(Txt57 *t, int i);
-void func_80083A44(Hud57 *h, int i);
-void func_80083AB8(Hud57 *h, int i, Bike57 *b);
-void func_80083D18(Hud57 *h, int i, int t);
-void func_80083B08(Hud57 *h, int i, Bike57 *b);
-void func_80083D40(Hud57 *h, int i, int k);
-void func_80083E14(Hud57 *h, int i, int a, int t, int v);
-int func_800841BC(Node57 *n, int i, int force);
-void func_8008422C(Node57 *n);
-int func_800846AC(int a, int b, int c, int d, int e, int f);
-void func_800846FC(void);
-void func_80084D58(void);
-void func_80084B1C(int x, int y);
 int MotoShouldShiftUp(CobjetMotoHumain *b);
-void func_80083380(Txt57 *t, int i, int v, int c);
-void func_8008350C(Txt57 *t, int i);
-void func_8008388C(Hud57 *h, int i, int k, volatile Box57 *w, int flags, int c);
-void func_800831BC(Txt57 *t, int i, int k, Box57 *w, int flags);
-int func_80083E78(Hud57 *h, int i);
 char *strcpy(char *d, const char *s);
 }
-
-// A name shown on its own line: its font, place, width and image
-struct Label57 {
-    s8 m_00[2]; // the font's index
-    u8 m_02[0xA];
-    short m_0C[2]; // y
-    short m_10[2]; // x
-    short m_14[2]; // the margin
-    char m_18[2][0x20];
-    short m_58[2]; // < 0: hidden
-    int m_5C[2];   // the image, or 0
-};
-
-extern "C" void func_80083618(Label57 *l, int i);
 
 // ui.h's ADD_PRIM: links packet p in at ordering table entry ot (lwl/swl on the links' 3 bytes)
 #define ADD_PRIM57(ot, p) \
@@ -169,7 +62,7 @@ extern "C" void func_80083618(Label57 *l, int i);
                          : "r"(ot), "r"(p)); \
     } while (0)
 // The same as a statement expression: GCC allocates the asm's temporaries
-// differently (func_80083618, func_800846FC)
+// differently (RaceGapDraw, HudContextClear)
 #define ADD_PRIM57_E(ot, p) \
     ({ \
         u32 _l, _p; \
@@ -193,7 +86,7 @@ static inline void Put57(short *d, int v) {
 
 /* Text i placed in box w: after texture k (or none, -1), by the flags'
  * alignment. */
-void func_800831BC(Txt57 *t, int i, int k, Box57 *w, int flags) {
+void RaceGapPlace(RaceGap *t, int i, int k, Screen *w, int flags) {
     if (w->m_44 && w->m_48) {
         u8 *tex = 0;
         int width, tw, th, fh, a;
@@ -210,9 +103,9 @@ void func_800831BC(Txt57 *t, int i, int k, Box57 *w, int flags) {
         if (tex) {
             tw = tex[4] - tex[0] + 1;
             th = tex[5] - tex[1] + 1;
-            t->m_14[i] = (tw - sw) >> 1;
+            t->m_margin[i] = (tw - sw) >> 1;
         } else {
-            t->m_14[i] = 0;
+            t->m_margin[i] = 0;
         }
         m = w->m_4C;
         width = sw;
@@ -220,36 +113,36 @@ void func_800831BC(Txt57 *t, int i, int k, Box57 *w, int flags) {
             width = tw;
         }
         if ((m & 0x30) != 0x20) {
-            Put57((short *)((u8 *)t + (i << 1) + 0x04), w->m_00 - width - 1);
-            Put57((short *)((u8 *)t + (i << 1) + 0x08), w->m_18);
+            Put57((short *)((u8 *)t + (i << 1) + 0x04), w->x - width - 1);
+            Put57((short *)((u8 *)t + (i << 1) + 0x08), w->m_left);
         } else {
-            Put57((short *)((u8 *)t + (i << 1) + 0x04), w->m_00 + w->m_08 + 1);
-            Put57((short *)((u8 *)t + (i << 1) + 0x08), w->m_1C - width);
+            Put57((short *)((u8 *)t + (i << 1) + 0x04), w->x + w->w + 1);
+            Put57((short *)((u8 *)t + (i << 1) + 0x08), w->m_right - width);
         }
         t->m_02[i] = 1;
         a = flags & 0x300;
         if (!a) {
-            Put57((short *)((u8 *)t + (i << 1) + 0x0C), w->m_20);
+            Put57((short *)((u8 *)t + (i << 1) + 0x0C), w->m_top);
         } else if (a == 0x200) {
-            Put57((short *)((u8 *)t + (i << 1) + 0x0C), w->m_24 - fh - th);
+            Put57((short *)((u8 *)t + (i << 1) + 0x0C), w->m_bottom - fh - th);
         } else if (a == 0x100) {
-            Put57((short *)((u8 *)t + (i << 1) + 0x0C), w->m_2C);
+            Put57((short *)((u8 *)t + (i << 1) + 0x0C), w->m_cy);
         }
-        t->m_5C[i] = tex;
+        t->m_image[i] = tex;
     }
 }
 
 /* A time written into text i: a colour code, minutes, seconds and
  * hundredths (and a symbol when under a minute). */
-void func_80083380(Txt57 *t, int i, int v, int c) {
-    char *p = t->m_18[i];
+void RaceGapSetTime(RaceGap *t, int i, int v, int c) {
+    char *p = t->m_text[i];
     int col;
     int m;
     int sec;
     int cs;
     int a;
 
-    t->m_00[i] = 0;
+    t->m_font[i] = 0;
     // A copy of the time: it takes $a0 (the call's argument) before the test.
     a = v;
     if (a < 0) {
@@ -291,14 +184,14 @@ void func_80083380(Txt57 *t, int i, int v, int c) {
         *p++ = ':';
         *p++ = ' ';
         p = IntToStrPad(p, cs, 2, '0');
-        t->m_58[i] = 0xC1C;
+        t->m_timer[i] = 0xC1C;
     }
     *p = 0;
 }
 
 /* Value i slid back, then forward, as its countdown runs. */
-void func_8008350C(Txt57 *t, int i) {
-    int n = t->m_58[i];
+void RaceGapSlide(RaceGap *t, int i) {
+    int n = t->m_timer[i];
     int pad[4]; /* the original's frame: 16 bytes it doesn't use */
 
     if (n < 0) {
@@ -308,17 +201,17 @@ void func_8008350C(Txt57 *t, int i) {
      * GCC narrows its load to an lhu */
     {
         int d = gTimerFrameMs;
-        t->m_58[i] -= d;
+        t->m_timer[i] -= d;
     }
     if (n >= 2800) {
         n -= 2800;
         n = (n << 12) / 300;
-        t->m_10[i] = t->m_08[i] + ((t->m_04[i] - t->m_08[i]) * n >> 12);
-    } else if (t->m_58[i] < 301) {
+        t->m_x[i] = t->m_to[i] + ((t->m_from[i] - t->m_to[i]) * n >> 12);
+    } else if (t->m_timer[i] < 301) {
         int q = (n << 12) / 300;
-        t->m_10[i] = t->m_04[i] + ((t->m_08[i] - t->m_04[i]) * q >> 12);
+        t->m_x[i] = t->m_from[i] + ((t->m_to[i] - t->m_from[i]) * q >> 12);
     } else {
-        t->m_10[i] = t->m_08[i];
+        t->m_x[i] = t->m_to[i];
     }
 }
 
@@ -328,22 +221,22 @@ void func_8008350C(Txt57 *t, int i) {
 // read and copied, sign-extended where it's packed; the font's slot taken by
 // address first (the text call's arguments in the original's order; a
 // permuter find, Group 5ad).
-void func_80083618(Label57 *l, int i) {
-    if (l->m_58[i] >= 0) {
-        int x = l->m_10[i];
-        int y = l->m_0C[i];
-        int m = l->m_14[i];
+void RaceGapDraw(RaceGap *l, int i) {
+    if (l->m_timer[i] >= 0) {
+        int x = l->m_x[i];
+        int y = l->m_y[i];
+        int m = l->m_margin[i];
         short r[4];
         int w;
         int left;
         int v;
         u32 *p;
 
-        if (l->m_5C[i]) {
+        if (l->m_image[i]) {
             gSpriteMode = 4;
             gSpriteLevel = 0x80;
             gSpriteColour = 0xFFFFFF;
-            SpriteDraw((VrmTexture *)l->m_5C[i], 0x200, x, y);
+            SpriteDraw((VrmTexture *)l->m_image[i], 0x200, x, y);
         }
         gFontFlags = 0;
         if (gFontMode != 8 || gFontGrey) {
@@ -352,9 +245,9 @@ void func_80083618(Label57 *l, int i) {
             FontSetColour();
         }
         {
-            int *f = &(&gRaceFont0)[l->m_00[i]];
+            int *f = &(&gRaceFont0)[l->m_font[i]];
 
-            FontDraw((Font *)*f, l->m_18[i], x + m, y + 3, (short *)r);
+            FontDraw((Font *)*f, l->m_text[i], x + m, y + 3, (short *)r);
         }
         /* the width read, then copied (the original's lh $v0, addu $t1,
          * $v0); v kept to the end by its dead store below */
@@ -403,9 +296,9 @@ void func_80083618(Label57 *l, int i) {
     }
 }
 
-void func_8008386C(Txt57 *t, int i) {
-    t->m_18[i][0] = 0;
-    t->m_58[i] = -1;
+void RaceGapClear(RaceGap *t, int i) {
+    t->m_text[i][0] = 0;
+    t->m_timer[i] = -1;
 }
 
 /* Message i set to texture k and placed in box w by the flags' alignment,
@@ -413,7 +306,7 @@ void func_8008386C(Txt57 *t, int i) {
  * pointer: its words then load with lw (a plain int read stored into a
  * short narrows to lhu), and the plain stores keep the original's copies of
  * the row (group D100). */
-void func_8008388C(Hud57 *h, int i, int k, volatile Box57 *w, int flags, int c) {
+void TrickMsgPlace(TrickMsg *h, int i, int k, volatile Screen *w, int flags, int c) {
     u8 *f = (u8 *)gVrmTable[29];
     u8 *d = gRaceFont1a[0];
     u8 *t;
@@ -421,11 +314,11 @@ void func_8008388C(Hud57 *h, int i, int k, volatile Box57 *w, int flags, int c) 
 
     tw = 0;
     th = 0;
-    h->m_84[i] = (int)gVrmTable[k];
+    h->m_image[i] = (int)gVrmTable[k];
     h->m_00[i] = 1;
-    h->m_02[i] = c;
+    h->m_below[i] = c;
     fh = f[4] - f[0] + 2;
-    t = (u8 *)h->m_84[i];
+    t = (u8 *)h->m_image[i];
     if (t) {
         tw = t[4] - t[0] + 1;
         th = t[9] - t[1] + 1;
@@ -435,85 +328,85 @@ void func_8008388C(Hud57 *h, int i, int k, volatile Box57 *w, int flags, int c) 
         y = th + e;
     }
     if (c) {
-        h->m_08[i] = w->m_24 - y - 10;
-        h->m_04[i] = w->m_0C + 1;
-        h->m_10[i] = w->m_28 - (tw >> 1);
-        h->m_18[i] = w->m_28 - (fh * 5 >> 1);
-        h->m_1C[i] = w->m_20 + 32;
+        h->m_to[i] = w->m_bottom - y - 10;
+        h->m_from[i] = w->h + 1;
+        h->m_x[i] = w->m_cx - (tw >> 1);
+        h->m_starX[i] = w->m_cx - (fh * 5 >> 1);
+        h->m_starY[i] = w->m_top + 32;
     } else {
         int a = flags & 0x300;
 
         if (!a) {
-            h->m_0C[i] = w->m_20;
+            h->m_y[i] = w->m_top;
         } else if (a == 0x200) {
-            h->m_0C[i] = w->m_24 - y;
+            h->m_y[i] = w->m_bottom - y;
         } else if (a == 0x100) {
-            h->m_0C[i] = w->m_2C - (y >> 1);
+            h->m_y[i] = w->m_cy - (y >> 1);
         }
-        h->m_08[i] = w->m_18;
-        h->m_04[i] = w->m_00 - tw;
-        h->m_18[i] = w->m_1C - fh * 5;
-        h->m_1C[i] = w->m_20;
+        h->m_to[i] = w->m_left;
+        h->m_from[i] = w->x - tw;
+        h->m_starX[i] = w->m_right - fh * 5;
+        h->m_starY[i] = w->m_top;
     }
 }
 
 /* Player i's HUD cleared. */
-void func_80083A44(Hud57 *h, int i) {
+void TrickMsgClear(TrickMsg *h, int i) {
     h->m_00[i] = 0;
-    h->m_02[i] = 0;
-    h->m_04[i] = 0;
-    h->m_08[i] = 0;
-    h->m_0C[i] = 0;
-    h->m_10[i] = 0;
-    h->m_18[i] = 0;
-    h->m_1C[i] = 0;
-    h->m_14[i] = 0;
+    h->m_below[i] = 0;
+    h->m_from[i] = 0;
+    h->m_to[i] = 0;
+    h->m_y[i] = 0;
+    h->m_x[i] = 0;
+    h->m_starX[i] = 0;
+    h->m_starY[i] = 0;
+    h->m_value[i] = 0;
     h->m_20[i] = 0;
-    h->m_2C[i] = 0;
-    h->m_34[i] = 0;
-    h->m_3C[i][0] = 0;
-    h->m_7C[i] = 0;
-    h->m_84[i] = 0;
-    h->m_24[i] = 0;
+    h->m_start[i] = 0;
+    h->m_length[i] = 0;
+    h->m_text[i][0] = 0;
+    h->m_state[i] = 0;
+    h->m_image[i] = 0;
+    h->m_progress[i] = 0;
 }
 
-/* How far through the lap, in 4096ths. */
-void func_80083AB8(Hud57 *h, int i, Bike57 *b) {
+/* How far through the trick's track, in 4096ths. */
+void TrickMsgTrickProgress(TrickMsg *h, int i, RaceEntry *b) {
     if (b->m_326) {
-        Lap57 *l = &b->m_360;
+        AnimTrackPlayer *l = &b->m_player;
 
-        h->m_24[i] = ((gTimerGameTime - l->m_04) << 12) / l->m_08->m_08;
+        h->m_progress[i] = ((gTimerGameTime - l->m_start) << 12) / l->m_track->m_length;
     }
 }
 
 /* Message i's slide stepped by its state at 0x7C: in from 0x04 to 0x08,
  * held, out again; its position written to 0x0C or 0x10. */
-void func_80083B08(Hud57 *h, int i, Bike57 *b) {
+void TrickMsgUpdate(TrickMsg *h, int i, RaceEntry *b) {
     int on = 1;
-    int to = h->m_08[i];
-    int from = h->m_04[i];
+    int to = h->m_to[i];
+    int from = h->m_from[i];
     int f = 0;
     int v;
 
-    if (h->m_34[i] > 0) {
-        f = ((gTimerNow.m_t - h->m_2C[i]) << 12) / h->m_34[i];
+    if (h->m_length[i] > 0) {
+        f = ((gTimerNow.m_t - h->m_start[i]) << 12) / h->m_length[i];
     }
-    switch (h->m_7C[i]) {
+    switch (h->m_state[i]) {
     case 1:
-        func_80083AB8(h, i, b);
+        TrickMsgTrickProgress(h, i, b);
         if (f <= 0x1000) {
             v = from + ((to - from) * f >> 12);
         } else {
             v = to;
-            h->m_7C[i] = 2;
+            h->m_state[i] = 2;
         }
         break;
     case 2:
         on = 0;
         if (!b->m_326) {
-            func_80083E14(h, i, 5, 2000, 0);
+            TrickMsgSetState(h, i, 5, 2000, 0);
         } else {
-            func_80083AB8(h, i, b);
+            TrickMsgTrickProgress(h, i, b);
         }
         break;
     case 3:
@@ -521,8 +414,8 @@ void func_80083B08(Hud57 *h, int i, Bike57 *b) {
     case 5:
         on = 0;
         if (f > 0x1000) {
-            func_80083D18(h, i, 300);
-            h->m_7C[i] = 6;
+            TrickMsgSetTimer(h, i, 300);
+            h->m_state[i] = 6;
         }
         break;
     case 6:
@@ -530,7 +423,7 @@ void func_80083B08(Hud57 *h, int i, Bike57 *b) {
             v = to + ((from - to) * f >> 12);
         } else {
             v = from;
-            h->m_7C[i] = 0;
+            h->m_state[i] = 0;
         }
         break;
     case 0:
@@ -539,10 +432,10 @@ void func_80083B08(Hud57 *h, int i, Bike57 *b) {
         break;
     }
     if (on) {
-        if (h->m_02[i]) {
-            h->m_0C[i] = v;
+        if (h->m_below[i]) {
+            h->m_y[i] = v;
         } else {
-            h->m_10[i] = v;
+            h->m_x[i] = v;
         }
     }
 }
@@ -550,42 +443,42 @@ void func_80083B08(Hud57 *h, int i, Bike57 *b) {
 // The word after its jump table, the end of this file's .rodata
 extern "C" const int D_800B78B8 __attribute__((section(".rodata"))) = 0;
 
-void func_80083D18(Hud57 *h, int i, int t) {
-    h->m_34[i] = t;
-    h->m_2C[i] = gTimerNow.m_t;
+void TrickMsgSetTimer(TrickMsg *h, int i, int t) {
+    h->m_length[i] = t;
+    h->m_start[i] = gTimerNow.m_t;
 }
 
 /* Message k shown to player i for 300 frames. */
-void func_80083D40(Hud57 *h, int i, int k) {
+void TrickMsgShow(TrickMsg *h, int i, int k) {
     Msg57 *m;
 
-    func_80083D18(h, i, 300);
-    h->m_7C[i] = 1;
+    TrickMsgSetTimer(h, i, 300);
+    h->m_state[i] = 1;
     m = &D_800C73F8[k];
-    strncpy(h->m_3C[i], m->m_00, 0x20);
-    h->m_3C[i][0x1F] = 0;
-    h->m_14[i] = m->m_04;
-    if (h->m_02[i]) {
-        h->m_0C[i] = h->m_04[i];
+    strncpy(h->m_text[i], m->m_00, 0x20);
+    h->m_text[i][0x1F] = 0;
+    h->m_value[i] = m->m_04;
+    if (h->m_below[i]) {
+        h->m_y[i] = h->m_from[i];
     } else {
-        h->m_10[i] = h->m_04[i];
+        h->m_x[i] = h->m_from[i];
     }
 }
 
-void func_80083E14(Hud57 *h, int i, int a, int t, int v) {
-    func_80083D18(h, i, t);
-    h->m_14[i] = v;
-    h->m_7C[i] = a;
+void TrickMsgSetState(TrickMsg *h, int i, int a, int t, int v) {
+    TrickMsgSetTimer(h, i, t);
+    h->m_value[i] = v;
+    h->m_state[i] = a;
 }
 
 /* Player i's message drawn: its text, its image with the value beside it,
  * and five stars, those past the score dimmed; whether there was one. */
-int func_80083E78(Hud57 *h, int i) {
+int TrickMsgDraw(TrickMsg *h, int i) {
     int r = 0;
 
-    if (h->m_7C[i]) {
-        int x = h->m_10[i];
-        int y = h->m_0C[i];
+    if (h->m_state[i]) {
+        int x = h->m_x[i];
+        int y = h->m_y[i];
         int k, n, step;
         u8 *img;
 
@@ -600,17 +493,17 @@ int func_80083E78(Hud57 *h, int i) {
             gFontColour = 0xFFFFFF;
             FontSetColour();
         }
-        FontDraw((Font *)gRaceFont1, h->m_3C[i], x, y, 0);
-        if (h->m_84[i]) {
-            u8 *m = (u8 *)h->m_84[i];
+        FontDraw((Font *)gRaceFont1, h->m_text[i], x, y, 0);
+        if (h->m_image[i]) {
+            u8 *m = (u8 *)h->m_image[i];
             int w = (m[4] - m[0] + 1) >> 1;
             int hh = (m[9] - m[1] + 1) >> 1;
             int f;
             int v;
 
             y += 3 + *gRaceFont1;
-            v = h->m_14[i];
-            if ((u32)(h->m_7C[i] - 3) >= 2 || (gRace->m_04 & 2)) {
+            v = h->m_value[i];
+            if ((u32)(h->m_state[i] - 3) >= 2 || (gRace->m_04 & 2)) {
                 char buf[16];
                 char *t;
 
@@ -642,12 +535,12 @@ int func_80083E78(Hud57 *h, int i) {
             }
             gSpriteMode = 0;
             gSpriteLevel = 0x80;
-            SpriteDraw((VrmTexture *)h->m_84[i], 0, x, y);
+            SpriteDraw((VrmTexture *)h->m_image[i], 0, x, y);
         }
-        x = h->m_18[i];
-        y = h->m_1C[i];
+        x = h->m_starX[i];
+        y = h->m_starY[i];
         img = (u8 *)gVrmTable[29];
-        n = h->m_24[i] * 5 >> 12;
+        n = h->m_progress[i] * 5 >> 12;
         step = img[4] - img[0] + 3;
         for (k = 0; k < 5; k++) {
             if (n >= k) {
@@ -664,116 +557,74 @@ int func_80083E78(Hud57 *h, int i) {
     return r;
 }
 
-/* Value i, from the node or its parents. */
-int func_800841BC(Node57 *n, int i, int force) {
-    int r = 0;
+/* Label i, from the layout or its parents. */
+HudLabel *HudLayoutGet(HudLayout *n, int i, int force) {
+    HudLabel *r = 0;
 
-    if (force || (n->m_0C >> i) & 1) {
-        r = n->m_04[i];
-        if (!r && n->m_00) {
-            r = func_800841BC(n->m_00, i, 0);
+    if (force || (n->m_shown >> i) & 1) {
+        r = n->m_labels[i];
+        if (!r && n->m_parent) {
+            r = HudLayoutGet(n->m_parent, i, 0);
         }
     }
     return r;
 }
 
-/* The node's missing values taken from its parents. */
-void func_8008422C(Node57 *n) {
+/* The layout's missing labels taken from its parents. */
+void HudLayoutInherit(HudLayout *n) {
     int i;
 
-    for (i = 0; i < n->m_0E; i++) {
-        if ((n->m_0C >> i) & 1 && !n->m_04[i] && n->m_00) {
-            n->m_04[i] = func_800841BC(n->m_00, i, 0);
+    for (i = 0; i < n->m_count; i++) {
+        if ((n->m_shown >> i) & 1 && !n->m_labels[i] && n->m_parent) {
+            n->m_labels[i] = HudLayoutGet(n->m_parent, i, 0);
         }
     }
 }
 
-// A label of a screen: its position, parents, alignment, frame, timer and colours
-struct Lbl57 {
-    short m_00, m_02;
-    short m_04, m_06; // its size
-    void *m_08;       // its frames
-    struct {
-        int x : 10;
-        int y : 10;
-        int bx : 10; // its x before alignment
-        int fl : 2;
-    } m_0C;
-    int m_10; // its y before alignment
-    struct {
-        int px : 6; // the parents by index, or -1
-        int py : 6;
-        int z1 : 10;
-        int z2 : 10;
-    } m_14;
-    struct {
-        int ax : 10; // its alignment flags
-        int ay : 10;
-        int font : 4;
-        int frame : 6;
-        int ind : 2; // the frames through pointers
-    } m_18;
-    struct {
-        int mask : 6;
-        int timer : 16;
-        int c1 : 5; // its colours, timed and not
-        int c2 : 5;
-    } m_1C;
-};
-struct LblList57 {
-    u8 m_00[4];
-    Lbl57 **m_04;
-    u8 m_08[4];
-    short m_0C; // the labels shown, a bit each
-};
-struct Scr57 {
-    u8 m_00[0x30];
-    int m_30, m_34; // its size
-};
-extern Scr57 *D_800CBD3C;
-extern int D_800CBD40;
+extern Screen *gHudContextScreen;
+extern int gHudContextPlayer;
 extern int D_800C8A04;
 extern int gRaceFont0_far[] __asm__("gRaceFont0_far");
 SECOND_NAME("gRaceFont0_far", "gRaceFont0");
-extern "C" void func_800842E8(LblList57 *l, int first, int last, int stored);
+extern "C" void HudLayoutDraw(HudLayout *l, int first, int last, int stored);
 
 /* Labels first to last of the list drawn: placed by their parents and
  * alignment (unless stored), their frame and colour (timed, then not) set.
  * The colour table is declared small (one la), both parents' indices are
  * one variable, and the colour indices are masked int fields. */
-void func_800842E8(LblList57 *l, int first, int last, int stored) {
-    Scr57 *sc = D_800CBD3C;
+void HudLayoutDraw(HudLayout *l, int first, int last, int stored) {
+    Screen *sc = gHudContextScreen;
     int mask = gModuleAdding->m_04;
     int i;
 
     for (i = first; i <= last; i++) {
-        Lbl57 *o;
+        HudLabel *o;
         int x, y;
         char *f;
         void *fr;
 
-        if ((l->m_0C >> i) & 1) {
+        if ((l->m_shown >> i) & 1) {
         } else {
             continue;
         }
-        o = l->m_04[i];
+        o = l->m_labels[i];
         if (!o || !(fr = o->m_08)) {
             continue;
         }
         if (o->m_0C.fl || !stored) {
-            Lbl57 *q;
+            HudLabel *q;
             int a, w, p, ax, ay;
 
             x = o->m_0C.bx;
             y = o->m_10;
             p = o->m_14.px;
             ax = o->m_18.ax;
-            if (p != -1 && (q = l->m_04[p]) != 0) {
+            if (p != -1 && (q = l->m_labels[p]) != 0) {
                 a = q->m_00;
                 w = q->m_04;
             } else {
                 a = 0;
-                w = sc->m_30;
+                w = sc->m_innerW;
             }
             if (ax & 0x30) {
                 if (ax & 0x10) {
@@ -784,12 +635,12 @@ void func_800842E8(LblList57 *l, int first, int last, int stored) {
             x += a;
             p = o->m_14.py;
             ay = o->m_18.ay;
-            if (p != -1 && (q = l->m_04[p]) != 0) {
+            if (p != -1 && (q = l->m_labels[p]) != 0) {
                 a = q->m_02;
                 w = q->m_06;
             } else {
                 a = 0;
-                w = sc->m_34;
+                w = sc->m_innerH;
             }
             if (ay & 0x300) {
                 if (ay & 0x100) {
@@ -805,7 +656,7 @@ void func_800842E8(LblList57 *l, int first, int last, int stored) {
             y = o->m_0C.y;
         }
         {
-            int k = o->m_18.frame * D_800CBD40;
+            int k = o->m_18.frame * gHudContextPlayer;
 
             if (o->m_18.ind) {
                 f = *(char **)((char *)fr + (k << 2));
@@ -856,11 +707,11 @@ void func_800842E8(LblList57 *l, int first, int last, int stored) {
  * store is to an array element: as a scalar's, the scheduler (it runs
  * backwards) took it for one no store through w can reach and moved it
  * after the others, where the original stores it first. */
-int func_800846AC(int a, int b, int c, int d, int e, int f) {
+int HudContextSet(int a, int b, int c, int d, int e, int f) {
     int r;
-    int *w = D_800CBD30;
+    int *w = gHudContext;
 
-    D_800CBD30[0] = a;
+    gHudContext[0] = a;
     w[1] = b;
     w[2] = c;
     w[3] = d;
@@ -873,10 +724,10 @@ int func_800846AC(int a, int b, int c, int d, int e, int f) {
     return r;
 }
 
-void func_800846FC(void) {
-    int *w = D_800CBD30;
+void HudContextClear(void) {
+    int *w = gHudContext;
 
-    D_800CBD30[0] = 0;
+    gHudContext[0] = 0;
     w[1] = 0;
     w[2] = -1;
     w[3] = 0;
@@ -1107,8 +958,8 @@ extern "C" void ProgressGaugeDraw(CModuleMr3 *g, View57 *v) {
 
 /* The dashboard at x, y for the racer shown (w[1]): its scale, the engine
  * speed, the gear and its warnings, then whether it's lit. */
-void func_80084B1C(int x, int y) {
-    int *w = D_800CBD30;
+void DashboardShow(int x, int y) {
+    int *w = gHudContext;
     RaceEntry *s = (RaceEntry *)w[1];
 
     if (s && (int)(s->m_flags << 26) >> 27 == 1 &&
@@ -1119,7 +970,8 @@ void func_80084B1C(int x, int y) {
         int g;
 
         k = (gDisplay->m_0C << 12) / 320;
-        DashboardSetScale((Dashboard *)&gDashboardSmall, k, k * ((Gauge57 *)w[3])->m_E0 >> 12);
+        DashboardSetScale((Dashboard *)&gDashboardSmall, k,
+                          k * ((Screen *)w[3])->m_lens.m_40 >> 12);
         r = (RaceEntry *)w[1];
         a = (int)(r->m_flags << 26) >> 27 == 1;
         b = (CobjetMotoHumain *)r->m_bike; // kind 1: the human's
@@ -1171,7 +1023,7 @@ void func_80084B1C(int x, int y) {
     }
 }
 
-void func_80084D58(void) {
+void PauseTextDraw(void) {
     if (gTimerNow.m_t & 0x100) {
         int font;
         int h[2];
@@ -1207,7 +1059,7 @@ struct Mark57 {
 
 extern u32 D_800D49F0; // which markers are shown
 extern Mark57 D_800CBD68[5];
-// Small aliases for func_80084E1C: each use its own la, the field bases its own symbols
+// Small aliases for MapMarkersDraw: each use its own la, the field bases its own symbols
 extern int D_800CBD68_la __asm__("D_800CBD68");
 extern int D_800C8A60_la __asm__("D_800C8A60");
 extern int D_800C8B58[]; // the distances' shifts
@@ -1218,7 +1070,7 @@ extern "C" Mark57 *func_80085284_57(Mark57 *m, int a, CobjetMotoHumain **bodies,
 // func_80085284_57 sort them into a list, and draws each one the flags show as a
 // small triangle (a POLY_F3 and a draw mode packet). One pointer, m, walks the
 // markers and then the list.
-extern "C" void func_80084E1C(Field57 *f, int a, Rider57 *me, int s) {
+extern "C" void MapMarkersDraw(Field57 *f, int a, Rider57 *me, int s) {
     u32 fl = D_800D49F0;
     int edge = fl >> 1;
     edge &= 1;
@@ -1380,10 +1232,10 @@ struct Ent58 {
 // An array: func_80085888's read may alias its stores into c and stays
 // between them, as the original's (a scalar's moves above them).
 extern short D_800C8BAC[1];
-extern int D_800CBD30_58 asm("D_800CBD30");
-extern int D_800CBD34;
-extern int D_800CBD3C_58 asm("D_800CBD3C");
-extern int D_800CBD44;
+extern int gHudContext_58 asm("gHudContext");
+extern int gHudContextEntry;
+extern int gHudContextScreen_58 asm("gHudContextScreen");
+extern int gHudContextFrame;
 extern int D_800CBD68_58 asm("D_800CBD68"); // five Ent58s, declared small: its address is one `la`
 
 extern "C" {
@@ -2275,14 +2127,14 @@ extern "C" void func_800865B4(Mr3Pic *o) {
 }
 
 void func_800869E4(void) {
-    int *w = &D_800CBD30_58;
+    int *w = &gHudContext_58;
 
-    D_800CBD30_58 = 0;
-    D_800CBD34 = 0;
+    gHudContext_58 = 0;
+    gHudContextEntry = 0;
     w[2] = -1;
-    D_800CBD3C_58 = 0;
+    gHudContextScreen_58 = 0;
     w[4] = -1;
-    D_800CBD44 = 0;
+    gHudContextFrame = 0;
     DashboardInit((Dashboard *)&gDashboardSmall, (DashboardDef *)&gDashboardDefSmall);
 }
 
@@ -2301,39 +2153,33 @@ u32 D_800C8BC4_tab[18] __asm__("D_800C8BC4") = {
 /* This file's .sbss (0x800CBCE0-0x800CBDC0), under names of their own so the
  * order is theirs (docs/data_map.md, ".bss"): the dashboard (its fields from
  * m_bar on are what the functions read as gDashboardBar to gDashboardShift),
- * then on 8 the race panel's six settings words that the static initializer
- * sets, the gauge's ends, the race panel's list, on 8 the four fonts, the five
+ * then on 8 the HUD's context (gHudContext, which the static initializer
+ * clears), the gauge's ends, the HUD's layouts, on 8 the four fonts, the five
  * map markers, and the word chunk_29's script binds next to the list (with a
  * word nothing reads after it). */
-struct Set57 {
-    int m_00, m_04;
-    int m_08; // -1
-    Scr57 *m_0C;
-    int m_10; // -1
-    int m_14;
-};
 extern "C" {
 Dashboard gDashboard_def asm("gDashboard");
-Set57 D_800CBD30_def asm("D_800CBD30");
+HudContext gHudContext_def asm("gHudContext");
 short gProgressGauge_def[4] asm("gProgressGauge"); // the gauge's ends: x, x, y, y
-void *D_800CBD50_def asm("D_800CBD50");            // a List56 (chunk_56)
+HudLayoutList *gHudLayouts_def asm("gHudLayouts"); // an SDF variable
 int gRaceFont0_def[4] asm("gRaceFont0");           // the fonts
 Mark57 D_800CBD68_def[5] asm("D_800CBD68");
 int D_800CBDB8_def asm("D_800CBDB8");
 int D_800CBDBC;
 }
-__asm__(".globl gDashboardBar, gDashboardGear, gDashboardWarn, gDashboardShift, D_800CBD34, "
-        "D_800CBD3C, D_800CBD40, D_800CBD44, gProgressGaugeX1, gProgressGaugeY0, gProgressGaugeY1, "
+__asm__(".globl gDashboardBar, gDashboardGear, gDashboardWarn, gDashboardShift, gHudContextEntry, "
+        "gHudContextScreen, gHudContextPlayer, gHudContextFrame, gProgressGaugeX1, "
+        "gProgressGaugeY0, gProgressGaugeY1, "
         "gRaceFont1, "
         "gRaceFont2, gRaceFont3");
 SECOND_NAME("gDashboardBar", "gDashboard + 0x44");
 SECOND_NAME("gDashboardGear", "gDashboard + 0x46");
 SECOND_NAME("gDashboardWarn", "gDashboard + 0x48");
 SECOND_NAME("gDashboardShift", "gDashboard + 0x49");
-SECOND_NAME("D_800CBD34", "D_800CBD30 + 4");
-SECOND_NAME("D_800CBD3C", "D_800CBD30 + 0xC");
-SECOND_NAME("D_800CBD40", "D_800CBD30 + 0x10");
-SECOND_NAME("D_800CBD44", "D_800CBD30 + 0x14");
+SECOND_NAME("gHudContextEntry", "gHudContext + 4");
+SECOND_NAME("gHudContextScreen", "gHudContext + 0xC");
+SECOND_NAME("gHudContextPlayer", "gHudContext + 0x10");
+SECOND_NAME("gHudContextFrame", "gHudContext + 0x14");
 SECOND_NAME("gProgressGaugeX1", "gProgressGauge + 2");
 SECOND_NAME("gProgressGaugeY0", "gProgressGauge + 4");
 SECOND_NAME("gProgressGaugeY1", "gProgressGauge + 6");

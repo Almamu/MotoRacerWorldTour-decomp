@@ -57,7 +57,7 @@ struct Ent37 {
     Ent37 *m_50; // the next
 };
 
-// What func_8008280C returns: its flags, and the same as a word
+// What HudLayoutFind returns: its flags, and the same as a word
 struct Pic37 {
     u8 m_00[8];
     int m_08;
@@ -66,9 +66,9 @@ struct Pic37 {
 extern int D_800D5E70;
 extern int D_800D5F10;
 extern int D_800D5F6C;
-extern int D_800CBD50;
-Pic37 *func_8008280C(int l, int a, int b, int c);
-void func_8008422C(Pic37 *p);
+extern int gHudLayouts;
+Pic37 *HudLayoutFind(int l, int a, int b, int c);
+void HudLayoutInherit(Pic37 *p);
 extern int D_800C6AB0[];                   // "n_motoX"
 extern int D_800CB400;                     // a table of ints, declared small
 extern int gRaceFont0[];                   // the fonts
@@ -335,7 +335,7 @@ int Mr3RaceInit(CModuleMr3 *o) {
     o->m_race->m_10->m_574 = Mr3TrackName(o, gGameTrack);
     for (i = 1; i >= 0; i--) {
         for (j = 0; j < 9; j++) {
-            Pic37 *e = func_8008280C(D_800CBD50, o->m_race->m_00, j, i);
+            Pic37 *e = HudLayoutFind(gHudLayouts, o->m_race->m_00, j, i);
 
             if (e) {
                 if (D_800D49A4 == 1 && o->m_race->m_00 == 8) {
@@ -365,7 +365,7 @@ int Mr3RaceInit(CModuleMr3 *o) {
                     e->m_0C = f;
                     e->m_08 = (short)f;
                 }
-                func_8008422C(e);
+                HudLayoutInherit(e);
             }
         }
     }

@@ -1342,7 +1342,7 @@ void func_80060658(void);
 void func_80060660(void);
 int func_8006095C(int *a, int *b);
 void func_80061250(RaceEntry *o);
-extern void *D_800C8A00;
+extern void *gTrickMsg;
 extern void *gHud;
 extern int D_800C7570;
 extern int D_800C75D0[];
@@ -1353,8 +1353,8 @@ extern s8 D_800C75F7;
 extern Trick39 D_800C72C0[];
 extern char D_800C7638[];
 void func_80060980(RaceEntry *o, u8 *p);
-void func_80083D40(void *h, int i, int k);
-void func_80083E14(void *h, int i, int a, int t, int v);
+void TrickMsgShow(void *h, int i, int k);
+void TrickMsgSetState(void *h, int i, int a, int t, int v);
 int SfxPlay(int id, int a);
 Text39 *HudListAddText(void *c, int a, char *s, int d, int e, int f, int g);
 int sprintf(char *d, const char *f, ...);
@@ -2136,8 +2136,8 @@ void func_80060980(RaceEntry *o, u8 *p) {
                         if (e->m_0D < o->m_3DE - 26) {
                             o->m_3DD = e->m_0D + 26;
                             if (!still && !o->m_3D8) {
-                                if (o->m_43 != k && D_800C8A00) {
-                                    func_80083D40(D_800C8A00, o->m_43, o->m_3DD - 26);
+                                if (o->m_43 != k && gTrickMsg) {
+                                    TrickMsgShow(gTrickMsg, o->m_43, o->m_3DD - 26);
                                 }
                                 o->m_3D8 = gTimerGameTime;
                             }
@@ -2210,8 +2210,8 @@ void func_80060980(RaceEntry *o, u8 *p) {
                 }
                 if (done) {
                     o->m_3D2 = t->m_04;
-                    if (o->m_43 != -1 && D_800C8A00) {
-                        func_80083E14(D_800C8A00, o->m_43, 3, 2000, o->m_3D2);
+                    if (o->m_43 != -1 && gTrickMsg) {
+                        TrickMsgSetState(gTrickMsg, o->m_43, 3, 2000, o->m_3D2);
                     }
                 }
             } else {
@@ -2228,8 +2228,8 @@ void func_80060980(RaceEntry *o, u8 *p) {
                     int h = t->m_04 >> 1;
 
                     o->m_3D2 = h;
-                    if (o->m_43 != -1 && D_800C8A00) {
-                        func_80083E14(D_800C8A00, o->m_43, 4, 2000, h);
+                    if (o->m_43 != -1 && gTrickMsg) {
+                        TrickMsgSetState(gTrickMsg, o->m_43, 4, 2000, h);
                     }
                     o->m_326++;
                 }
@@ -2405,7 +2405,7 @@ void FaceAnimSetFrame(FaceAnim *a, int f) {
 
 /* The rest of the file's data before the old chunk_40's: chunk_27's D_800C71BC, the
  * picks' second tables (chunk_38's functions read them), the tricks' table (from
- * D_800C72C0) and the tricks' names and scores (chunk_57's func_80083D40 reads them). */
+ * D_800C72C0) and the tricks' names and scores (chunk_57's TrickMsgShow reads them). */
 void *D_800C71BC_def[2] __asm__("D_800C71BC") = {(void *)D_800C6AF0, (void *)func_800608A8};
 void *D_800C71C4_def[15] __asm__("D_800C71C4") = {(void *)func_8005FEB0, (void *)func_8005FF34,
                                                   (void *)func_8005FB98, (void *)func_8005FC40,

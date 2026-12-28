@@ -1,0 +1,144 @@
+#ifndef LANGIMG_RACEHUD_H
+#define LANGIMG_RACEHUD_H
+
+// chunk_57's parts of the race HUD, two players' each: the time gap to the
+// racer ahead or behind (gRaceGap), the tricks' messages (gTrickMsg), both
+// objects of the level's SDF; the layouts of labels picked by the race's mode
+// and kind (gHudLayouts, chunk_56's HudLayoutFind) and what they're drawn for
+// (gHudContext). Plain names: no class is known.
+
+#include "common.h"
+#include "langimg/screen.h"
+#include "langimg/race.h"
+
+extern "C" {
+
+// The gap's time for each player (0x64 bytes): where it slides from and to,
+// its text (TimeSplit's, with colour codes) and an image beside it
+struct RaceGap {
+    s8 m_font[2];    // the font's index (gRaceFont0 on)
+    u8 m_02[2];      // set once placed
+    short m_from[2]; // 0x04: x, slid from
+    short m_to[2];   // 0x08: and to
+    short m_y[2];    // 0x0C
+    short m_x[2];    // 0x10: where it is now
+    short m_margin[2];
+    char m_text[2][0x20]; // 0x18
+    short m_timer[2];     // 0x58: the slide's countdown (ms); < 0: hidden
+    u8 *m_image[2];       // 0x5C: its texture (a VrmTexture), or 0
+};
+
+// The tricks' messages for each player (0x8C bytes): a message slid in, held
+// and out again, with an image and how far the trick is through as five stars
+struct TrickMsg {
+    u8 m_00[2];
+    s8 m_below[2]; // under its screen rather than beside it
+    short m_from[2];
+    short m_to[2];
+    short m_y[2]; // 0x0C
+    short m_x[2]; // 0x10
+    short m_value[2];
+    short m_starX[2]; // 0x18: the stars'
+    short m_starY[2];
+    short m_20[2];
+    int m_progress[2];    // 0x24: how far through the trick's track (4096ths)
+    int m_start[2];       // 0x2C: when its state was set
+    int m_length[2];      // 0x34: how long it lasts
+    char m_text[2][0x20]; // 0x3C
+    int m_state[2];       // 0x7C: 0 none, 1 in, 2 held, 3-5 shown, 6 out
+    int m_image[2];       // 0x84: its texture (a VrmTexture), or 0
+};
+
+// A label of a layout (0x20 bytes): its position, parents, alignment, frame,
+// timer and colours
+struct HudLabel {
+    short m_00, m_02;
+    short m_04, m_06; // its size
+    void *m_08;       // its frames
+    struct {
+        int x : 10;
+        int y : 10;
+        int bx : 10; // its x before alignment
+        int fl : 2;
+    } m_0C;
+    int m_10; // its y before alignment
+    struct {
+        int px : 6; // the parents by index, or -1
+        int py : 6;
+        int z1 : 10;
+        int z2 : 10;
+    } m_14;
+    struct {
+        int ax : 10; // its alignment flags
+        int ay : 10;
+        int font : 4;
+        int frame : 6;
+        int ind : 2; // the frames through pointers
+    } m_18;
+    struct {
+        int mask : 6;
+        int timer : 16;
+        int c1 : 5; // its colours, timed and not
+        int c2 : 5;
+    } m_1C;
+};
+
+// A layout: its labels, those it shows, and a parent whose labels fill the
+// ones it hasn't
+struct HudLayout {
+    HudLayout *m_parent;
+    HudLabel **m_labels;
+    short m_shown0; // 0x08: the labels shown at first
+    short m_0A;
+    short m_shown; // 0x0C: those shown, a bit each
+    short m_count;
+};
+
+// The layouts, by the race mode's bit, the race's kind (9) and the player (2)
+struct HudLayoutList {
+    HudLayout **m_00;
+    int m_04;
+    int m_08;
+};
+
+// What the HUD is drawn for (gHudContext; HudContextSet)
+struct HudContext {
+    Race *m_race;
+    RaceEntry *m_entry; // 0x04: the racer shown
+    int m_index;        // 0x08: and its index, or -1
+    Screen *m_screen;
+    int m_player; // 0x10: or -1
+    int m_frame;  // the frame count, for blinking
+};
+
+// gHudContext isn't declared here: chunk_57, which defines it, reaches it as words through $gp
+// (declared as int[1] under its own name, the only spelling that keeps those)
+extern HudLayoutList *gHudLayouts; // an SDF variable
+extern void *gRaceGap;             // a RaceGap (an SDF object)
+extern void *gTrickMsg;            // a TrickMsg (an SDF object)
+
+void RaceGapPlace(RaceGap *t, int i, int k, Screen *w, int flags);
+void RaceGapSetTime(RaceGap *t, int i, int v, int c);
+void RaceGapSlide(RaceGap *t, int i);
+void RaceGapDraw(RaceGap *l, int i);
+void RaceGapClear(RaceGap *t, int i);
+void TrickMsgPlace(TrickMsg *h, int i, int k, volatile Screen *w, int flags, int c);
+void TrickMsgClear(TrickMsg *h, int i);
+void TrickMsgTrickProgress(TrickMsg *h, int i, RaceEntry *b);
+void TrickMsgUpdate(TrickMsg *h, int i, RaceEntry *b);
+void TrickMsgSetTimer(TrickMsg *h, int i, int t);
+void TrickMsgShow(TrickMsg *h, int i, int k);
+void TrickMsgSetState(TrickMsg *h, int i, int a, int t, int v);
+int TrickMsgDraw(TrickMsg *h, int i);
+int HudLayoutIndex(void *o, int x, int b, int c);
+HudLayout *HudLayoutFind(HudLayoutList *l, int x, int b, int c);
+HudLabel *HudLayoutGet(HudLayout *n, int i, int force);
+void HudLayoutInherit(HudLayout *n);
+void HudLayoutDraw(HudLayout *l, int first, int last, int stored);
+int HudContextSet(int race, int entry, int index, int screen, int player, int frame);
+void HudContextClear(void);
+void DashboardShow(int x, int y);
+void PauseTextDraw(void);
+}
+
+#endif

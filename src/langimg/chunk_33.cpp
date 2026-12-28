@@ -101,13 +101,13 @@ int D_800C67A8 = 0;
 int D_800C67AC[8] = {3, 10, 27, 28, 29, 30, 5, 7};
 extern int D_800D49A4;
 extern int gRaceFont1, gRaceFont3; // fonts
-extern void *D_800C8A00;
-void func_80083E78(void *p, int a, Lap33 *l);
+extern void *gTrickMsg;
+void TrickMsgDraw(void *p, int a, Lap33 *l);
 extern int D_800D49F0;
 void func_8005663C(CModuleMr3 *o);
 extern void *gTrackVis;
 int TrackVisCell(void *m, short *pos);
-void func_80084B1C(int a, int b);
+void DashboardShow(int a, int b);
 int HudFeedAdd(void *p, int a, int b, int c, int d, int e, int f, int g);
 void func_8005A59C(CModuleMr3 *o);
 void func_800536F4(CModuleMr3 *o);
@@ -133,7 +133,7 @@ int func_80055410(CModuleMr3 *o);
 
 void func_800536F4(CModuleMr3 *o) {
     if (!o->m_358) {
-        func_80084B1C(gScreen->m_right, gScreen->m_bottom);
+        DashboardShow(gScreen->m_right, gScreen->m_bottom);
     }
 }
 
@@ -205,7 +205,7 @@ void func_800537FC(CModuleMr3 *o, int a, Lap33 *l) {
         IntToStr(buf, l->m_0E);
         FontDraw((Font *)gRaceFont1, buf, x, y, h);
     }
-    func_80083E78(D_800C8A00, a, l);
+    TrickMsgDraw(gTrickMsg, a, l);
 }
 
 // The table row read through one pointer bumped between its two words keeps GCC from
@@ -664,7 +664,7 @@ void func_800547FC(CModuleMr3 *o, Display *g, int i, int a) {
 extern "C" {
 extern int gHud;
 extern int gParticles[];
-extern void *D_800C89FC;
+extern void *gRaceGap;
 extern int D_800CB374;
 extern int D_800CB368;
 void HudListUpdate(int a, int b);
@@ -681,8 +681,8 @@ void func_8005108C(RaceEntry *b, int m);
 void func_8004FFE4(Race *r, int a);
 void func_80055650(CModuleMr3 *o, RaceEntry *b, int i);
 int func_80051EA4(void *s, CModuleMr3 *o);
-void func_8008350C(void *p, int k);
-void func_80083B08(void *p, int k, RaceEntry *b);
+void RaceGapSlide(void *p, int k);
+void TrickMsgUpdate(void *p, int k, RaceEntry *b);
 void TrackVisSetPlayer(void *p, int a);
 void TrackVisFollow(void *p, int a);
 void func_80085888(int *p, int t);
@@ -778,20 +778,20 @@ int func_800549EC(CModuleMr3 *o) {
                 SPAD_STACK(0x1F8003F8);
                 TrafficUpdate((Traffic *)o->m_3F4, o->m_3EC);
                 SPAD_STACK_END();
-                if (D_800C89FC) {
+                if (gRaceGap) {
                     int k;
 
                     k = two;
                     do {
-                        func_8008350C(D_800C89FC, k);
+                        RaceGapSlide(gRaceGap, k);
                     } while (--k >= 0);
                 }
-                if (D_800C8A00) {
+                if (gTrickMsg) {
                     int k;
 
                     k = two;
                     do {
-                        func_80083B08(D_800C8A00, k, RaceEntryAt33(o->m_race, o->m_470[k]));
+                        TrickMsgUpdate(gTrickMsg, k, RaceEntryAt33(o->m_race, o->m_470[k]));
                     } while (--k >= 0);
                 }
                 if (two) {

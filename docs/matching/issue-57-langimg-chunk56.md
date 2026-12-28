@@ -69,7 +69,7 @@ small globals.
 | `RaceFontsInit` | matches | four values from a table |
 | `RacePanelSetUnits` | matches | an index kept and two fields set from a table |
 | `ProgressGaugePlace` | matched | the race's viewport rectangle from the screens' layout (group D24: three pins and a barrier) |
-| `func_800827DC`, `func_8008280C` | match | a table's index from a value's size in bits (the GTE's leading zeros) |
+| `HudLayoutIndex`, `HudLayoutFind` | match | a table's index from a value's size in bits (the GTE's leading zeros) |
 | `RacePanelClear` | matches | the panel's strings emptied |
 | `RacePanelSetup` | matches | the panel set up |
 | `RacePanelSetRacers` | matches | how many riders are in, and a marker |
@@ -456,7 +456,7 @@ where the original has `$s0`/`$s2`/`$s1`, and the mask's `lui`.
   `$v0`-`$a2`. But its `lui`/`ori` then stay at the top as well, and the
   saved registers swap (20 aligned). The original builds it in the
   branch, so the pseudo has to be live from the entry without being set
-  there: chunk_57's `func_80083380` has the same `$t0` puzzle.
+  there: chunk_57's `RaceGapSetTime` has the same `$t0` puzzle.
 - `ProgressGaugePlace` (5 aligned). In the original the `m_bottom` load
   (`$v0`) and `m_bottom - 1` (`$a0`) are two quantities: local alloc
   ties a sum to its first input when that input dies there and is local

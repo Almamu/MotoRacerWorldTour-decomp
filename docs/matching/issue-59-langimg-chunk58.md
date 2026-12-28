@@ -40,10 +40,10 @@ constants; the matched functions build the same with it).
   eight locals first, the shape is right; the registers aren't. Matched
   in Group 5ad with five locals: the last three products written in their
   stores (the original multiplies them after the first stores).
-- **A gp global's neighbours.** `func_800869E4` stores to `D_800CBD30`
+- **A gp global's neighbours.** `func_800869E4` stores to `gHudContext`
   (a gp global) and to words 8 and 16 bytes after it through its address,
   built with `lui`/`addiu`. With the address in a pointer local (`int *w
-  = &D_800CBD30;`) it matched: the global is small, so GCC loads its
+  = &gHudContext;`) it matched: the global is small, so GCC loads its
   address with an `la` (chunk_28 has the rule). An earlier try, a second
   unsized declaration of the symbol, left two registers swapped.
 

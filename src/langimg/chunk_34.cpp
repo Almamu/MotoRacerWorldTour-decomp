@@ -74,7 +74,7 @@ extern char D_800C688C[];
 extern char D_800C689C[];
 int func_80050D7C(Race *r, int k);
 void *func_80053198(CModuleMr3 *o, int i);
-Text34 *func_800841BC(void *n, int i, int force);
+Text34 *HudLayoutGet(void *n, int i, int force);
 void func_80054744(CModuleMr3 *o, void *s, int t, int i, int a, int c, int d);
 void func_8004FFE4(Race *r, int a);
 void func_800574EC(CModuleMr3 *o, int k, RaceEntry *b);
@@ -792,7 +792,7 @@ void func_80056F64(CModuleMr3 *o, int k, RaceEntry *b) {
                     void *q = func_80053198(o, idx);
 
                     if (q) {
-                        Text34 *x = func_800841BC(q, 1, 1);
+                        Text34 *x = HudLayoutGet(q, 1, 1);
 
                         if (x) {
                             x->m_kind = 4;
