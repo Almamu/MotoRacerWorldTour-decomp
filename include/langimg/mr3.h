@@ -48,7 +48,7 @@ struct Mr3Part {
 // one per entry at the module's m_3B8: chunk_37 sets them up, chunk_58 moves them
 // (Mr3PicMoveTo, Mr3PicUpdate) and draws them (Mr3PicDraw), chunk_32 draws those shown
 struct Mr3Pic {
-    void *m_00;        // its model (chunk_58's Model58)
+    Model *m_00;       // its model
     short m_04, m_06;  // the model's centre
     short m_08, m_0A;  // its size
     SVECTOR m_0C;      // where it goes: x, y, then its size there (drawn while both are > 0)

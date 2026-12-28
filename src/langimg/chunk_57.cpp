@@ -17,6 +17,7 @@
 #include "langimg/loading.h"
 #include "langimg/sprite.h"
 #include "langimg/racehud.h"
+#include "langimg/gamestate.h"
 
 /* The dashboard and the map (docs/source_files.md): one original file, the old chunk_57 and
  * chunk_58's head, up to DashboardStaticInit, its static initializer. Its data: its strings, then the
@@ -746,28 +747,16 @@ struct MapMarker {
     MapMarker *m_next;
 };
 
-// A vtable's entry, and what has the progress gauge's vtable at 0x68
-struct VtEntry57 {
-    short m_delta;
-    short m_index;
-    void (*m_func)(void *o, int k);
-};
-struct View57 {
-    u8 m_00[0x68];
-    VtEntry57 *m_68;
-};
-
 extern short gProgressGauge; // the gauge's ends: x
 extern short gProgressGaugeX1;
 extern short gProgressGaugeY0; // and y
 extern short gProgressGaugeY1;
 extern u32 D_800C8A60[]; // the racers' colours
-extern "C" void ProgressGaugePlace(View57 *v, CModuleMr3 *g);
 /* The progress gauge: a line between its ends (along x or y, whichever
  * differ) and a mark for each racer in the race where it is along it, in
  * its colour (red for the others), shown while the clock has its lap's bit;
  * with both ends the same, ProgressGaugePlace instead. */
-extern "C" void ProgressGaugeDraw(CModuleMr3 *g, View57 *v) {
+extern "C" void ProgressGaugeDraw(CModuleMr3 *g, Display *v) {
     int x0 = gProgressGauge;
     int x1 = gProgressGaugeX1;
     int y0 = gProgressGaugeY0;
@@ -776,8 +765,8 @@ extern "C" void ProgressGaugeDraw(CModuleMr3 *g, View57 *v) {
     if (x0 != x1 || y0 != y1) {
         // A workaround (group D79): the vtable pinned to the original's $v1; free, it
         // took $v0 and the entry's function $v1 (38 to 34 aligned)
-        register VtEntry57 *t asm("$3") = v->m_68;
-        VtEntry57 *e = &t[14];
+        register DisplayVtEntry *t asm("$3") = v->m_vt;
+        DisplayVtEntry *e = &t[14]; // the screen selected
         Race *f;
         u32 *p;
         int i;
@@ -1182,25 +1171,6 @@ extern "C" void MapMarkersDraw(Race *f, int a, RaceEntry *me, int s) {
 /* Was chunk_58's head: the map, its markers, the start's lights
  * (docs/matching/issue-59-langimg-chunk58.md) */
 
-// The start's lights (0x34 bytes): their centre, corner and size, the
-// lamps' kinds and levels, the step, its progress, start and length
-struct Set58 {
-    short m_00, m_02;
-    short m_04, m_06;
-    short m_08;
-    short m_0A;
-    int m_0C; // the images: off, then the lamps' (indexed by their kinds)
-    int m_10;
-    int m_14;
-    s8 m_18[6]; // the lamps' kinds
-    u8 m_1E[6]; // and levels
-    short m_24;
-    u8 m_26[2];
-    int m_28;
-    int m_2C;
-    int m_30;
-};
-
 // The steps' lengths (12), declared with one so they're reached through $gp.
 // An array: StartLightsInit's read may alias its stores into c and stays
 // between them, as the original's (a scalar's moves above them).
@@ -1213,7 +1183,6 @@ extern int D_800CBD68_58 asm("gMapMarkers"); // declared small: its address is o
 
 extern "C" {
 void MapMarkersReset(void);
-void StartLightsInit(Set58 *c, int b);
 void DashboardStaticInit(void);
 }
 
@@ -1457,16 +1426,16 @@ MapMarker *MapMarkersSort(MapMarker *m, Camera *c, MotoBase **bodies, int s) {
 }
 
 /* The lamps cleared: their three images, the size, the first step. */
-void StartLightsInit(Set58 *c, int b) {
-    memset(c, 0, sizeof(Set58));
-    c->m_0C = (int)gVrmTable[159];
-    c->m_10 = (int)gVrmTable[160];
-    c->m_14 = (int)gVrmTable[161];
-    c->m_08 = 150;
-    c->m_0A = 50;
-    c->m_30 = D_800C8BAC[0];
-    c->m_2C = b;
-    c->m_24 = 0;
+void StartLightsInit(StartLights *c, int b) {
+    memset(c, 0, sizeof(StartLights));
+    c->m_img[0] = (VrmTexture *)gVrmTable[159];
+    c->m_img[1] = (VrmTexture *)gVrmTable[160];
+    c->m_img[2] = (VrmTexture *)gVrmTable[161];
+    c->m_w = 150;
+    c->m_h = 50;
+    c->m_len = D_800C8BAC[0];
+    c->m_start = b;
+    c->m_step = 0;
 }
 
 /* The start's lights stepped at time now: their lamps lit one by one, then the
@@ -1478,7 +1447,7 @@ void StartLightsInit(Set58 *c, int b) {
 // other way round). Cases 0 and 10 each store the size (cross-jumping merges
 // the two), case 10's 0x1000 put in v first: with one shared tail (a goto)
 // v is global and the 0x1000 gets a register of its own.
-extern "C" void StartLightsUpdate(Set58 *c, int now) {
+extern "C" void StartLightsUpdate(StartLights *c, int now) {
     CModuleMr3 *o = gRace;
     RaceEntry *b = 0;
     int k = o->m_470[0];
@@ -1490,28 +1459,28 @@ extern "C" void StartLightsUpdate(Set58 *c, int now) {
         b = &r->m_entries[k];
     }
     if (gDisplay->m_screens.m_layout == 2) {
-        c->m_00 = 0x80;
-        c->m_02 = 0x80;
+        c->m_x = 0x80;
+        c->m_y = 0x80;
     } else if (!b->m_320) {
-        c->m_00 = 0x100;
-        c->m_02 = 50;
+        c->m_x = 0x100;
+        c->m_y = 50;
     } else {
-        c->m_00 = 0x80;
-        c->m_02 = 50;
+        c->m_x = 0x80;
+        c->m_y = 50;
     }
-    if (c->m_28 == 0x1000) {
-        c->m_2C = now;
-        if (++c->m_24 >= 12) {
-            c->m_24 = 11;
+    if (c->m_progress == 0x1000) {
+        c->m_start = now;
+        if (++c->m_step >= 12) {
+            c->m_step = 11;
         }
         {
-            short *q = D_800C8BAC + c->m_24;
+            short *q = D_800C8BAC + c->m_step;
 
-            c->m_30 = *q;
+            c->m_len = *q;
         }
     }
-    t = ((now - c->m_2C) << 12) / c->m_30;
-    c->m_28 = t;
+    t = ((now - c->m_start) << 12) / c->m_len;
+    c->m_progress = t;
     {
         int lim;
 
@@ -1523,88 +1492,83 @@ extern "C" void StartLightsUpdate(Set58 *c, int now) {
         } else {
             lim = 0;
         }
-        c->m_28 = lim;
+        c->m_progress = lim;
     }
     a = -1;
     n = -1;
-    switch (c->m_24) {
+    switch (c->m_step) {
     case 0:
-        c->m_1E[0] = 0xFF;
-        c->m_1E[1] = 0xFF;
-        c->m_1E[2] = 0xFF;
-        c->m_1E[3] = 0xFF;
-        c->m_1E[4] = 0xFF;
-        c->m_1E[5] = 0xFF;
-        c->m_18[0] = 0;
-        c->m_18[1] = 0;
-        c->m_18[2] = 0;
-        c->m_18[3] = 0;
-        c->m_18[4] = 0;
-        c->m_18[5] = 0;
-        v = c->m_28;
-        c->m_08 = (u32)(v * 75) >> 11;
-        c->m_0A = (u32)(v * 25) >> 11;
+        c->m_level[0] = 0xFF;
+        c->m_level[1] = 0xFF;
+        c->m_level[2] = 0xFF;
+        c->m_level[3] = 0xFF;
+        c->m_level[4] = 0xFF;
+        c->m_level[5] = 0xFF;
+        c->m_kind[0] = 0;
+        c->m_kind[1] = 0;
+        c->m_kind[2] = 0;
+        c->m_kind[3] = 0;
+        c->m_kind[4] = 0;
+        c->m_kind[5] = 0;
+        v = c->m_progress;
+        c->m_w = (u32)(v * 75) >> 11;
+        c->m_h = (u32)(v * 25) >> 11;
         break;
     case 2:
-        c->m_18[0] = 1;
-        c->m_1E[0] = c->m_28 * 255 >> 12;
-        if (!c->m_28) {
+        c->m_kind[0] = 1;
+        c->m_level[0] = c->m_progress * 255 >> 12;
+        if (!c->m_progress) {
             a = 0x42;
             n = 0x25;
         }
         break;
     case 4:
-        c->m_18[1] = 1;
-        c->m_1E[1] = c->m_28 * 255 >> 12;
-        if (!c->m_28) {
+        c->m_kind[1] = 1;
+        c->m_level[1] = c->m_progress * 255 >> 12;
+        if (!c->m_progress) {
             a = 0x42;
             n = 0x26;
         }
         break;
     case 6:
-        c->m_18[2] = 1;
-        c->m_1E[2] = c->m_28 * 255 >> 12;
-        if (!c->m_28) {
+        c->m_kind[2] = 1;
+        c->m_level[2] = c->m_progress * 255 >> 12;
+        if (!c->m_progress) {
             a = 0x42;
             n = 0x27;
         }
         break;
     case 8:
-        c->m_18[5] = c->m_18[4] = c->m_18[3] = 2;
+        c->m_kind[5] = c->m_kind[4] = c->m_kind[3] = 2;
         {
-            int l = c->m_28 * 255 >> 12;
+            int l = c->m_progress * 255 >> 12;
 
-            c->m_1E[0] = c->m_1E[1] = c->m_1E[2] = ~l;
-            c->m_1E[3] = c->m_1E[4] = c->m_1E[5] = l;
+            c->m_level[0] = c->m_level[1] = c->m_level[2] = ~l;
+            c->m_level[3] = c->m_level[4] = c->m_level[5] = l;
         }
-        if (!c->m_28) {
+        if (!c->m_progress) {
             a = 0x43;
             n = 0x28;
         }
         break;
     case 10:
         v = 0x1000;
-        v -= c->m_28;
-        c->m_08 = (u32)(v * 75) >> 11;
-        c->m_0A = (u32)(v * 25) >> 11;
+        v -= c->m_progress;
+        c->m_w = (u32)(v * 75) >> 11;
+        c->m_h = (u32)(v * 25) >> 11;
         break;
     }
     SfxPlay(a, 127);
     SfxPlay(n, 127);
-    c->m_04 = c->m_00 - c->m_08 / 2;
-    c->m_06 = c->m_02 - c->m_0A / 2;
+    c->m_left = c->m_x - c->m_w / 2;
+    c->m_top = c->m_y - c->m_h / 2;
 }
 
 // The players' colours. Two of them: declared with its size, an 8-byte object, the box's index
 // load goes before the table's address (group D52, its last two instructions)
 extern u32 D_800C8BC4[2];
-struct Opts58 {
-    u8 m_00[0x16A0];
-    int m_16A0;
-};
-extern Opts58 *gGameStatePtr;
 extern "C" {
-void StartLightsDraw(Set58 *o);
+void StartLightsDraw(StartLights *o);
 }
 
 // A draw area packet for a rectangle, in the buffer being drawn
@@ -1641,11 +1605,7 @@ struct Area58 {
 // it before each link. The two draw areas read the plain global for their links and steps: their
 // stores (a struct's fields, or offsets off the pointer) can't reach it, and GCSE turns the reads
 // into the copies of the packet pointer the original links and steps through. The images read
-// as an array field for the base-first address.
-struct Img58x {
-    u8 pad[0xC];
-    int m_img[3]; // m_0C, m_10, m_14
-};
+// as an array field (StartLights' m_img) for the base-first address.
 struct PN58 {
     u8 *m_next;
 };
@@ -1669,8 +1629,8 @@ extern PN58 gPN58 asm("gPacketNext");
                          : "=&r"(_l), "=&r"(_p), "=&r"(_x) \
                          : "r"(ot), "r"(p)); \
     })
-void StartLightsDraw(Set58 *o) {
-    if (o->m_24 != 11) {
+void StartLightsDraw(StartLights *o) {
+    if (o->m_step != 11) {
         RECT r;
         u_long *p;
 
@@ -1696,51 +1656,47 @@ void StartLightsDraw(Set58 *o) {
             gSpriteMode = 5;
             gPacketNext += 12;
         }
-        gSpriteLevel = o->m_1E[3];
-        SpriteDraw((VrmTexture *)((Img58x *)o)->m_img[o->m_18[3]], 0x10, o->m_00 - 0x20,
-                   o->m_02 - 1);
+        gSpriteLevel = o->m_level[3];
+        SpriteDraw(o->m_img[o->m_kind[3]], 0x10, o->m_x - 0x20, o->m_y - 1);
         gSpriteMode = 5;
-        gSpriteLevel = o->m_1E[4];
-        SpriteDraw((VrmTexture *)((Img58x *)o)->m_img[o->m_18[4]], 0x10, o->m_00, o->m_02 - 1);
+        gSpriteLevel = o->m_level[4];
+        SpriteDraw(o->m_img[o->m_kind[4]], 0x10, o->m_x, o->m_y - 1);
         gSpriteMode = 5;
-        gSpriteLevel = o->m_1E[5];
-        SpriteDraw((VrmTexture *)((Img58x *)o)->m_img[o->m_18[5]], 0x10, o->m_00 + 0x20,
-                   o->m_02 - 1);
+        gSpriteLevel = o->m_level[5];
+        SpriteDraw(o->m_img[o->m_kind[5]], 0x10, o->m_x + 0x20, o->m_y - 1);
         gSpriteMode = 0;
-        gSpriteLevel = 0xFF - o->m_1E[3];
-        SpriteDraw((VrmTexture *)o->m_0C, 0x10, o->m_00 - 0x20, o->m_02 - 1);
+        gSpriteLevel = 0xFF - o->m_level[3];
+        SpriteDraw(o->m_img[0], 0x10, o->m_x - 0x20, o->m_y - 1);
         gSpriteMode = 0;
-        gSpriteLevel = 0xFF - o->m_1E[4];
-        SpriteDraw((VrmTexture *)o->m_0C, 0x10, o->m_00, o->m_02 - 1);
+        gSpriteLevel = 0xFF - o->m_level[4];
+        SpriteDraw(o->m_img[0], 0x10, o->m_x, o->m_y - 1);
         gSpriteMode = 0;
-        gSpriteLevel = 0xFF - o->m_1E[5];
-        SpriteDraw((VrmTexture *)o->m_0C, 0x10, o->m_00 + 0x20, o->m_02 - 1);
+        gSpriteLevel = 0xFF - o->m_level[5];
+        SpriteDraw(o->m_img[0], 0x10, o->m_x + 0x20, o->m_y - 1);
         gSpriteMode = 5;
-        gSpriteLevel = o->m_1E[0];
-        SpriteDraw((VrmTexture *)((Img58x *)o)->m_img[o->m_18[0]], 0x210, o->m_00 - 0x20,
-                   o->m_02 + 1);
+        gSpriteLevel = o->m_level[0];
+        SpriteDraw(o->m_img[o->m_kind[0]], 0x210, o->m_x - 0x20, o->m_y + 1);
         gSpriteMode = 5;
-        gSpriteLevel = o->m_1E[1];
-        SpriteDraw((VrmTexture *)((Img58x *)o)->m_img[o->m_18[1]], 0x210, o->m_00, o->m_02 + 1);
+        gSpriteLevel = o->m_level[1];
+        SpriteDraw(o->m_img[o->m_kind[1]], 0x210, o->m_x, o->m_y + 1);
         gSpriteMode = 5;
-        gSpriteLevel = o->m_1E[2];
-        SpriteDraw((VrmTexture *)((Img58x *)o)->m_img[o->m_18[2]], 0x210, o->m_00 + 0x20,
-                   o->m_02 + 1);
+        gSpriteLevel = o->m_level[2];
+        SpriteDraw(o->m_img[o->m_kind[2]], 0x210, o->m_x + 0x20, o->m_y + 1);
         gSpriteMode = 0;
-        gSpriteLevel = 0xFF - o->m_1E[0];
-        SpriteDraw((VrmTexture *)o->m_0C, 0x210, o->m_00 - 0x20, o->m_02 + 1);
+        gSpriteLevel = 0xFF - o->m_level[0];
+        SpriteDraw(o->m_img[0], 0x210, o->m_x - 0x20, o->m_y + 1);
         gSpriteMode = 0;
-        gSpriteLevel = 0xFF - o->m_1E[1];
-        SpriteDraw((VrmTexture *)o->m_0C, 0x210, o->m_00, o->m_02 + 1);
+        gSpriteLevel = 0xFF - o->m_level[1];
+        SpriteDraw(o->m_img[0], 0x210, o->m_x, o->m_y + 1);
         gSpriteMode = 0;
-        gSpriteLevel = 0xFF - o->m_1E[2];
-        SpriteDraw((VrmTexture *)o->m_0C, 0x210, o->m_00 + 0x20, o->m_02 + 1);
+        gSpriteLevel = 0xFF - o->m_level[2];
+        SpriteDraw(o->m_img[0], 0x210, o->m_x + 0x20, o->m_y + 1);
 
         // A grey bar over the lights
         {
-            int x = o->m_04;
-            int w = o->m_08;
-            int y = o->m_02;
+            int x = o->m_left;
+            int w = o->m_w;
+            int y = o->m_y;
             // The first point's x + 1 and y - 20 in locals (group D52): computed first, then the
             // mask and the shift, as the original's (written in the expressions, sched2's tie put
             // the mask before y - 20)
@@ -1777,10 +1733,10 @@ void StartLightsDraw(Set58 *o) {
             p[6] = 0x06000000;
             q[6] = 0x55555555;
             q[1] = 0x4CFFFFFF;
-            q[2] = (u16)o->m_04 | (o->m_06 << 16);
-            q[3] = ((o->m_04 + o->m_08) & 0xFFFF) | (o->m_06 << 16);
-            q[4] = ((o->m_04 + o->m_08) & 0xFFFF) | ((o->m_06 + o->m_0A) << 16);
-            q[5] = (u16)o->m_04 | ((o->m_06 + o->m_0A) << 16);
+            q[2] = (u16)o->m_left | (o->m_top << 16);
+            q[3] = ((o->m_left + o->m_w) & 0xFFFF) | (o->m_top << 16);
+            q[4] = ((o->m_left + o->m_w) & 0xFFFF) | ((o->m_top + o->m_h) << 16);
+            q[5] = (u16)o->m_left | ((o->m_top + o->m_h) << 16);
         }
         // A statement expression, and the last area's link too, without the step's `do` (group
         // D49: the last area's copy in the gOt load's delay slot); with the scratch output (D52)
@@ -1793,8 +1749,8 @@ void StartLightsDraw(Set58 *o) {
             gPN58.m_next = (u8 *)q;
             p[7] = 0x03000000;
             q[1] = 0x40FFFFFF;
-            q[2] = (u16)o->m_04 | ((o->m_06 + o->m_0A) << 16);
-            q[3] = (u16)o->m_04 | (o->m_06 << 16);
+            q[2] = (u16)o->m_left | ((o->m_top + o->m_h) << 16);
+            q[3] = (u16)o->m_left | (o->m_top << 16);
         }
         ADD_PRIM_E(gOt + 1, gPN58.m_next);
 
@@ -1806,11 +1762,11 @@ void StartLightsDraw(Set58 *o) {
             pb[4] = 0x05000000;
             pb += 4;
             gPN58.m_next = (u8 *)pb;
-            pb[1] = D_800C8BC4[gGameStatePtr->m_16A0] | 0x28000000;
-            pb[2] = (u16)o->m_04 | (o->m_06 << 16);
-            pb[3] = ((o->m_04 + o->m_08) & 0xFFFF) | (o->m_06 << 16);
-            pb[4] = (u16)o->m_04 | ((o->m_06 + o->m_0A) << 16);
-            pb[5] = ((o->m_04 + o->m_08) & 0xFFFF) | ((o->m_06 + o->m_0A) << 16);
+            pb[1] = D_800C8BC4[((GameState *)gGameStatePtr)->m_track] | 0x28000000;
+            pb[2] = (u16)o->m_left | (o->m_top << 16);
+            pb[3] = ((o->m_left + o->m_w) & 0xFFFF) | (o->m_top << 16);
+            pb[4] = (u16)o->m_left | ((o->m_top + o->m_h) << 16);
+            pb[5] = ((o->m_left + o->m_w) & 0xFFFF) | ((o->m_top + o->m_h) << 16);
             ADD_PRIM58(gOt + 1, gPN58.m_next); // with the scratch output (D52)
         }
 
@@ -1825,9 +1781,9 @@ void StartLightsDraw(Set58 *o) {
             {
                 int bank = gDrawBuffer << 8;
 
-                q[1] = 0xE3000000 | (((o->m_06 + bank) & 0x3FF) << 10) | (o->m_04 & 0x3FF);
-                q[2] = 0xE4000000 | (((o->m_06 + o->m_0A + bank) & 0x3FF) << 10) |
-                       ((o->m_04 + o->m_08) & 0x3FF);
+                q[1] = 0xE3000000 | (((o->m_top + bank) & 0x3FF) << 10) | (o->m_left & 0x3FF);
+                q[2] = 0xE4000000 | (((o->m_top + o->m_h + bank) & 0x3FF) << 10) |
+                       ((o->m_left + o->m_w) & 0x3FF);
             }
             ADD_PRIM_E(gOt + 1, gPacketNext);
             gPacketNext += 12;
@@ -1887,26 +1843,6 @@ void Mr3PicUpdate(Mr3Pic *c) {
     c->m_14.pad = c->m_1C.pad + ((c->m_24.pad - c->m_1C.pad) * (short)f >> 12);
 }
 
-// A model's faces (0x1C bytes): their points' indices, colour and flags
-struct Face58 {
-    u32 m_00; // points 0 and 1
-    u32 m_04; // points 2 and 3
-    u32 m_08; // the colour
-    u8 m_0C[0xC];
-    u32 m_18; // bits 27-28: 2 for a triangle; bit 4: semi-transparent
-};
-struct Mesh58 {
-    short m_00; // the faces
-    short m_02;
-    short m_04; // the points
-    u8 m_06[0x12];
-    SVECTOR *m_18;
-    Face58 *m_1C;
-};
-struct Model58 {
-    u8 m_00[4];
-    Mesh58 *m_04;
-};
 // A flat model shown on the screen, and its two lines of text (0x5C bytes,
 // chunk_32's Cam32)
 extern "C" {}
@@ -1950,7 +1886,7 @@ extern "C" void Mr3PicDraw(Mr3Pic *o) {
     int oy = sy * my;
     int bx = gScreen->m_left;
     int by = gScreen->m_top;
-    Mesh58 *s = ((Model58 *)o->m_00)->m_04;
+    ModelMesh *s = o->m_00->m_mesh;
     MATRIX m;
     int x, y, tx, ty;
     u32 *d;
@@ -1969,11 +1905,11 @@ extern "C" void Mr3PicDraw(Mr3Pic *o) {
     GTE_CTC2(ty, 6);
     GTE_CTC2(0, 7);
     {
-        SVECTOR *v = s->m_18;
+        SVECTOR *v = (SVECTOR *)s->m_points;
         // A workaround (group D19): the count pinned to $t4, the original's (84 to 62 aligned with
         // the faces' base pinned, which d now replaces).
         d = (u32 *)0x1F800000;
-        register int n asm("$12") = s->m_04;
+        register int n asm("$12") = s->m_pointCount;
 
         do {
             GTE_LWC2(0, 0, v);
@@ -1989,10 +1925,10 @@ extern "C" void Mr3PicDraw(Mr3Pic *o) {
         d = (u32 *)0x1F800000; // the points' pointer again: the original's $t0 (group D29)
         u_long *ot = gOt;
         u_long *p = (u_long *)gPacketNext;
-        Face58 *f = s->m_1C;
+        FaceQuad *f = (FaceQuad *)s->m_faces; // its faces flat: quads and triangles
         // A workaround (group D43): the faces' count pinned to $t4 as well, the original's
         // (39 to 31 aligned)
-        register int n asm("$12") = s->m_00;
+        register int n asm("$12") = s->m_faceCount;
         int len = gOtBuffer->m_len;
 
         do {

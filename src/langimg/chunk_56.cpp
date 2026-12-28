@@ -104,7 +104,6 @@ struct Item56 {
 extern u32 D_800D49F0;
 extern int D_800D49A4;
 extern short gProgressGauge[4];
-void ProgressGaugePlace(u8 *o, CModuleMr3 *r);
 // Twelve bytes, no constructor
 struct Pod12 {
     int m_00[3];
@@ -831,7 +830,7 @@ static inline void SetRect56(short *r, int x, int y, int w, int h) {
 /* The progress gauge's ends (gProgressGauge: x0, x1, y0, y1) from the screens' layout, when its
  * flag is set. */
 // The second's width and the third's x read into locals first give the loads' order.
-void ProgressGaugePlace(u8 *o, CModuleMr3 *r) {
+void ProgressGaugePlace(Display *o, CModuleMr3 *r) {
     short *d;
     int v;
     Screen *e;
@@ -840,7 +839,7 @@ void ProgressGaugePlace(u8 *o, CModuleMr3 *r) {
     if ((D_800D49F0 >> 4) & 1) {
         d = gProgressGauge;
         if (!(r->m_race->m_00 & 0xA8)) {
-            e = ScreenListGet((ScreenList *)(o + 0x30), r->m_CC[0]);
+            e = ScreenListGet(&o->m_screens, r->m_CC[0]);
             {
                 // A workaround: the bottom, the right and the height pinned to the original's
                 // registers (as pseudos the height is tied to the bottom's load and the right
@@ -860,8 +859,8 @@ void ProgressGaugePlace(u8 *o, CModuleMr3 *r) {
                 d[3] = h;
             }
         } else {
-            e = ScreenListGet((ScreenList *)(o + 0x30), r->m_C4[0]);
-            f = ScreenListGet((ScreenList *)(o + 0x30), r->m_BC[0]);
+            e = ScreenListGet(&o->m_screens, r->m_C4[0]);
+            f = ScreenListGet(&o->m_screens, r->m_BC[0]);
             if (D_800D49A4 == 1) {
                 int w = e->m_top;
 

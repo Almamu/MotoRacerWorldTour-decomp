@@ -10,6 +10,7 @@
 #include "common.h"
 #include "langimg/screen.h"
 #include "langimg/race.h"
+#include "langimg/vrm.h"
 
 extern "C" {
 
@@ -111,6 +112,24 @@ struct HudContext {
     int m_frame;  // the frame count, for blinking
 };
 
+// The start's lights (gStartLights, 0x34 bytes; chunk_33 steps them, chunk_32 draws them): six
+// lamps in two rows of three, lit one by one, then the go. Their box's centre, corner and size;
+// the images (off, then the lamps' by their kinds), the lamps' kinds and levels; the step (0-11,
+// each D_800C8BAC's length), how far along it is (in 4096ths), when it started and how long it is.
+struct StartLights {
+    short m_x, m_y;       // the centre
+    short m_left, m_top;  // 0x04
+    short m_w, m_h;       // 0x08
+    VrmTexture *m_img[3]; // 0x0C: off, red, green (gVrmTable's 159-161)
+    s8 m_kind[6];         // 0x18: the lamps' (0 off, 1 red, 2 green); the top row 3-5
+    u8 m_level[6];        // 0x1E: and their shades
+    short m_step;         // 0x24: 11 done (not drawn)
+    u8 m_26[2];
+    int m_progress; // 0x28
+    int m_start;    // 0x2C
+    int m_len;      // 0x30
+};
+
 // gHudContext isn't declared here: chunk_57, which defines it, reaches it as words through $gp
 // (declared as int[1] under its own name, the only spelling that keeps those)
 extern HudLayoutList *gHudLayouts; // an SDF variable
@@ -139,6 +158,16 @@ int HudContextSet(int race, int entry, int index, int screen, int player, int fr
 void HudContextClear(void);
 void DashboardShow(int x, int y);
 void PauseTextDraw(void);
+void StartLightsInit(StartLights *c, int now);
+void StartLightsUpdate(StartLights *c, int now);
+void StartLightsDraw(StartLights *o);
+
+// The progress gauge: its ends (gProgressGauge) from the display's screens (chunk_56), and the
+// racers along it (chunk_57)
+struct Display;
+struct CModuleMr3;
+void ProgressGaugePlace(Display *d, CModuleMr3 *r);
+void ProgressGaugeDraw(CModuleMr3 *r, Display *d);
 }
 
 #endif
