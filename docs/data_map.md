@@ -441,7 +441,7 @@ is the alignment of chunk_51's start, as at chunk_07c's. Then the drawing
 code's file (chunk_54c): its count `D_800CBC98`, then on 8 the environment
 map (envmap.h's `EnvMap`, 0x38 bytes, to 0x800CBCD8: `gEnvMapIndex`, then
 `gEnvMapTexture` to `gEnvMapModel` as second names, and its matrix as the lit
-drawing reads it, `D_800CBCB8` to `D_800CBCD0`). These are read by
+drawing reads it, `gEnvMapUV00` to `gEnvMapUVTy`). These are read by
 chunk_54c and by other files' code, but not by the fonts after them. Then
 the fonts' box (chunk_55, `gFontBoxX` to `gFontBoxH`).
 

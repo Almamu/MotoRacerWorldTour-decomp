@@ -405,6 +405,11 @@ gEnvMapIndex = 0x800CBCA0;
 gEnvMapTexture = 0x800CBCA4;
 gEnvMapLight = 0x800CBCA8;
 gEnvMapModel = 0x800CBCB4;
+gEnvMapUV00 = 0x800CBCB8;
+gEnvMapUV02 = 0x800CBCBC;
+gEnvMapUV11 = 0x800CBCC0;
+gEnvMapUVTx = 0x800CBCCC;
+gEnvMapUVTy = 0x800CBCD0;
 
 // The track's cameras (chunks 61-61b, include/langimg/trackcam.h): the
 // cameras set along the track, the one for a bike's point of the track or the

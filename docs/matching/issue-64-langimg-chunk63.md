@@ -211,7 +211,7 @@ original's), `AnimDrawKind1Lit` 243 to 241.
   every one is worse aligned in both functions (`AnimDrawKind1` 163 to
   164-205, `AnimDrawKind1Lit` 177 to 178-199), so they stay. `AnimDrawKind1Lit`
   is still 852 built for 849: the scratchpad stores at the top (the
-  original loads `gEnvMapTexture`, `D_800CBCB8` and `D_800CBCBC` before the
+  original loads `gEnvMapTexture`, `gEnvMapUV00` and `gEnvMapUV02` before the
   first stores) and the `0x1F8003E8` store's place account for most of
   the count.
 
@@ -591,7 +591,7 @@ parked functions are compiled code and stay parked; none was added to
 - Tried for the stores at the top: without the `do` around the `0x3E8`
   store the function is 849 instructions, the original's count, but every
   global's load floats above the colour stores (81 aligned); a `do` around
-  the first one to four colour stores, with `D_800CBCCC` read into a local
+  the first one to four colour stores, with `gEnvMapUVTx` read into a local
   inside or before it, 77-105.
 
 ## Group D24
@@ -631,14 +631,14 @@ A script removed each `do { } while (0)`, register pin and `OPAQUE`/`DELAY_SLOT_
 `AnimDrawKind1Lit` (59 aligned, 850 built of 849, unchanged). The
 original stores the top's scratchpad words in the source's order
 (`0x3F0`-`0x3FC`, `0x3EE`, `0x3E8`, `0x3DC`, `0x3E0`, `0x3EA`, `0x3E4`,
-`0x3EC`) and only then the `mtc2` of -1; it loads `D_800CBCCC` before
+`0x3EC`) and only then the `mtc2` of -1; it loads `gEnvMapUVTx` before
 the first colour store, `gEnvMapTexture` just before the `0x3FC` store and
 the other globals after it. Tried: the `0x3EC` store moved before
-`GTE_MTC2(-1, 6)` (66 aligned, 24 runs); `D_800CBCCC` read into a local
+`GTE_MTC2(-1, 6)` (66 aligned, 24 runs); `gEnvMapUVTx` read into a local
 (before the colour stores, or right after the translation's `ctc2`s)
 with the `do` around its store kept: 849 built, the original's count,
 59 aligned (23 runs with the `0x3EC` move); our build then loads
-`gEnvMapTexture` early instead and `D_800CBCCC` after the `0x3FC` store.
+`gEnvMapTexture` early instead and `gEnvMapUVTx` after the `0x3FC` store.
 `gEnvMapTexture` in a local for both of its reads: no change. Without the
 `do` (81-82, 849 built) every global's load floats above the colour
 stores.
@@ -656,14 +656,14 @@ nothing to act on in the top block: no call comes before it (the first
 `AnimDrawKind1Lit` 59 to 57 aligned, 849 built (the original's count),
 still parked.
 
-- `D_800CBCCC` read into a local before the colour stores (`u16 ccc =
-  D_800CBCCC;`, its store kept in the `do`): 849 built. The depth's
+- `gEnvMapUVTx` read into a local before the colour stores (`u16 ccc =
+  gEnvMapUVTx;`, its store kept in the `do`): 849 built. The depth's
   bias as one statement (`b = ((int)((fl << 19) & 0xC0000000)) >> 27;`)
   and the last terms in the link's index (`ot + ((z + b - sub.m_10) &
   0x1FF)`): 57.
 - The top block, read from the sched dumps: the original's stores are
   in source order and each global's load floats up to just after the
-  last use of the register it got (`D_800CBCCC` in `$a2`, unused before,
+  last use of the register it got (`gEnvMapUVTx` in `$a2`, unused before,
   goes to the top; `gEnvMapTexture` into `$a1` after the mask's last `and`;
   the others into `$v1`/`$a0` after the `0x3FC` store). So the
   difference there is local alloc's registers in sched1's order, not the
@@ -699,7 +699,7 @@ globals' loads float freely. The original's `lhu $a3, 0x2($a1)` right
 after the `0x3EE` store says `m_02` was read there.
 - `u16 e2 = gEnvMapTexture->m_02;` right after the `0x3EE` store, stored
   (`*(short *)0x1F8003EC = e2;`) before `GTE_MTC2(-1, 6)`, and the `do`
-  around the `0x3E8` store dropped: 49. The `D_800CBCCC` local is no
+  around the `0x3E8` store dropped: 49. The `gEnvMapUVTx` local is no
   longer needed (44 with or without it, dropped).
 - The four global stores in every order (23 tried): `0x3EA` first
   (`0x3EA`, `0x3DC`, `0x3E0`, `0x3E4`) comes out in the original's order

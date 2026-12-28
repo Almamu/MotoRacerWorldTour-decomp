@@ -1281,16 +1281,16 @@ void DrawStaticInit(void) {
 /* The file's .sbss (0x800CBC98-0x800CBCD8; docs/data_map.md, ".bss"): the count, then on 8 the
  * environment map (envmap.h's EnvMap, 0x38 bytes: its texture gEnvMapTexture, its light
  * gEnvMapLight and its model's matrix gEnvMapModel are read by names of their own, and its m_uv
- * by the words the lit drawing reads, chunk_62's AnimDrawKind1Lit). Read by this file's code and
- * by others', not the fonts' after it. */
+ * by the words the lit drawing reads, chunk_62's AnimDrawKind1Lit: gEnvMapUV00 to gEnvMapUVTy).
+ * Read by this file's code and by others', not the fonts' after it. */
 int D_800CBC98;
 extern "C" {
 int D_800CBCA0_def[6] asm("gEnvMapIndex");
-int D_800CBCB8_def asm("D_800CBCB8");
-int D_800CBCBC_def asm("D_800CBCBC");
-int D_800CBCC0_def[3] asm("D_800CBCC0");
-u16 D_800CBCCC_def asm("D_800CBCCC");
-u16 D_800CBCD0_def[4] asm("D_800CBCD0");
+int D_800CBCB8_def asm("gEnvMapUV00");
+int D_800CBCBC_def asm("gEnvMapUV02");
+int D_800CBCC0_def[3] asm("gEnvMapUV11");
+u16 D_800CBCCC_def asm("gEnvMapUVTx");
+u16 D_800CBCD0_def[4] asm("gEnvMapUVTy");
 }
 __asm__(".globl gEnvMapTexture, gEnvMapLight, gEnvMapModel");
 SECOND_NAME("gEnvMapTexture", "gEnvMapIndex + 4");
