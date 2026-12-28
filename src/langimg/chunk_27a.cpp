@@ -432,7 +432,7 @@ void CModuleMr3Detach(CModuleMr3 *o) {
 /* The game ended: its race and sounds released, its tables freed, the
  * virtual function at 0xD0, then the globals it had saved put back. */
 void CModuleMr3Stop(CModuleMr3 *o) {
-    func_800544A0(o);
+    Mr3QuitHook(o);
     FrustumFree((Frustum *)&gFrustumSmall);
     ReplayPathFree((ReplayPath *)&gReplayPathPlayedSmall);
     ReplayPathFree((ReplayPath *)&gReplayPathRecordedSmall);
@@ -544,8 +544,7 @@ char D_800C5E30[] = "CModuleMr3";
 char D_800C5E3C[] = "Data\\Final\\%s%s.Vrm";
 extern "C" {
 void Vt28Mr3Delete() __asm__("_._10CModuleMr3");
-void Mr3Start(), func_800549EC();
-void func_800547F4();
+void Mr3Start();
 void Vt28SetActive() __asm__("SetActive__7CModulei");
 void Vt28SetVisible() __asm__("SetVisible__7CModulei");
 void CModuleTakeInput() __asm__("TakeInput__7CModulei");
@@ -556,7 +555,7 @@ VtEntry gCModuleMr3Vtable_def[27] __asm__("_vt.10CModuleMr3") = {
     VT_FUNC(Mr3Setup),
     VT_FUNC(Mr3Start),
     VT_FUNC(Mr3Draw),
-    VT_FUNC(func_800549EC),
+    VT_FUNC(Mr3Frame),
     VT_FUNC(CModuleMr3Stop),
     VT_FUNC(CModuleMr3Destroy),
     VT_FUNC(CModuleEntry8),
@@ -566,7 +565,7 @@ VtEntry gCModuleMr3Vtable_def[27] __asm__("_vt.10CModuleMr3") = {
     VT_FUNC(CModuleEntry12),
     VT_FUNC(CModuleEntry13),
     VT_FUNC(CModuleEntry14),
-    VT_FUNC(func_800547F4),
+    VT_FUNC(Mr3Entry15),
     VT_FUNC(CModuleEntry16),
     VT_FUNC(CModuleEntry17),
     VT_FUNC(CModuleMr3DisplayOn),

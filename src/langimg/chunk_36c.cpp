@@ -1,4 +1,7 @@
 #include "common.h"
+#include "langimg/hud.h"
+#include "langimg/racehud.h"
+#include "langimg/particle.h"
 #include "match.h"
 #include "langimg/vecmath.h"
 #include "langimg/display.h"
@@ -21,8 +24,8 @@
 #include "langimg/skidmark.h"
 #include "langimg/traffic.h"
 
-/* chunk_36 from func_80059ECC on, with GCSE again (GCC 2.91.66, -G8, split addresses;
- * docs/matching/issue-37-langimg-chunk36.md): func_8005A148 matches only with it. */
+/* chunk_36 from Mr3StartIdle on, with GCSE again (GCC 2.91.66, -G8, split addresses;
+ * docs/matching/issue-37-langimg-chunk36.md): Mr3EndMenuRanked matches only with it. */
 
 extern "C" {
 // A GCC 2 vtable entry
@@ -57,7 +60,6 @@ struct Slot36 {
     int m_48;
 };
 
-extern void *gHud;
 extern int D_800D5F6C;
 extern int D_800C8A74[]; // not small: its address split, as the original loads it
 extern int D_800D5FC0;
@@ -82,17 +84,9 @@ int ChampionshipCurrent_36(void) asm("ChampionshipCurrent");
 int ChampProgressCurrent_36(void) asm("ChampProgressCurrent");
 int ChampAtLastRace_36(int a, int b) asm("ChampAtLastRace");
 int ChampAtLastStage_36(int a) asm("ChampAtLastStage");
-int func_8005A148(CModuleMr3 *o);
-
-void HudListRemoveId(void *c, int id);
-
-int func_80059CD4(CModuleMr3 *o);
-int func_80059ECC(CModuleMr3 *o);
-int func_80059FAC(CModuleMr3 *o);
-int func_8005A594(void);
 }
 
-int func_80059ECC(CModuleMr3 *o) {
+int Mr3StartIdle(CModuleMr3 *o) {
     int i;
     RaceEntry *b = o->m_race->m_entries;
 
@@ -106,10 +100,10 @@ int func_80059ECC(CModuleMr3 *o) {
     return 1;
 }
 
-int func_80059FAC(CModuleMr3 *o) {
+int Mr3EndMenu(CModuleMr3 *o) {
     int r = 0;
 
-    if (!func_80059CD4(o)) {
+    if (!Mr3EndUpdate(o)) {
         if (!D_800D5F6C) {
             VtEntry36 *v;
 
@@ -152,11 +146,11 @@ static inline RaceEntry *Bike36At(Race *r, int k) {
     return b;
 }
 
-int func_8005A148(CModuleMr3 *o) {
+int Mr3EndMenuRanked(CModuleMr3 *o) {
     int r = 0;
     RaceEntry *b = Bike36At(o->m_race, o->m_race->m_1E24[0]);
 
-    if (!func_80059CD4(o)) {
+    if (!Mr3EndUpdate(o)) {
         if (!D_800D5F6C) {
             VtEntry36 *v;
             int place = RaceRankOf(o->m_race, 0);
@@ -244,7 +238,7 @@ int func_8005A148(CModuleMr3 *o) {
     return r;
 }
 
-int func_8005A594(void) {
+int Mr3CountdownUpdate(CModuleMr3 *o) {
     return 1;
 }
 
@@ -266,16 +260,6 @@ struct Tab36_3 {
 };
 struct Tab36_5 {
     int m_00[5];
-};
-struct Txt36 {
-    u8 m_00[4];
-    int m_04;
-    u8 m_08[0x34];
-    int m_3C;
-    u8 m_40[4];
-    int m_44;
-    u8 m_48[2];
-    short m_4A;
 };
 
 extern int D_800C8DBC;
@@ -320,8 +304,6 @@ extern Tab36_5 D_800C6A94;
 extern int D_800D5F70[];
 extern int gFrustumFarMax;
 extern int gFrustumBaseHalfFov;
-extern void *gRaceGap;
-extern void *gTrickMsg;
 extern int D_800C6770[2];
 extern int D_800C679C;
 extern int D_800C67A0;
@@ -329,18 +311,9 @@ extern int D_800C67A4;
 extern int D_800C67A8;
 extern short gProgressGauge[4];
 extern int D_800D5EC4;
-extern int gParticles[];
 void func_800A0248_36(List36 *l) asm("RecordTableClearRacers");
-void HudFeedClear(void *a);
-void HudListUpdate(void *a, int b);
-Txt36 *HudListAddText(void *c, int a, char *s, int d, int e, int f, int g);
 void BikeControlsClear(Ctl36 *c);
-void RaceGapClear(void *t, int i);
-void TrickMsgClear(void *t, int i);
 void MapMarkersReset(CModuleMr3 *o);
-void ParticlesReset(int *a);
-void func_80057CF4(CModuleMr3 *o);
-void func_8005A59C(CModuleMr3 *o);
 }
 
 // How many bikes are in the race
@@ -388,7 +361,7 @@ static inline int OfKind36e(Race *r, int kind) {
 extern int D_800D5F70_s asm("D_800D5F70");
 // Group X2: the entries' clearing loop stepping a pointer, D_800D5E68 and D_800D5F70 through small
 // aliases (71 -> 55 aligned).
-void func_8005A59C(CModuleMr3 *o) {
+void Mr3RaceReset(CModuleMr3 *o) {
     int ok = 1;
     int i;
 
@@ -546,20 +519,20 @@ void func_8005A59C(CModuleMr3 *o) {
             o->m_498->m_17 = 0;
         } while (0);
         if (o->m_310[0]) {
-            HudFeedClear(o->m_310[0]);
+            HudFeedClear((HudFeed *)o->m_310[0]);
         }
         if (o->m_310[1]) {
-            HudFeedClear(o->m_310[1]);
+            HudFeedClear((HudFeed *)o->m_310[1]);
         }
         HudListUpdate(gHud, 1);
         if (D_800D5F6C) {
-            Txt36 *t = HudListAddText(gHud, 0, D_800C6AA8, 0, 0, 0xFFFF, 0);
+            HudText *t = HudListAddText(gHud, 0, D_800C6AA8, 0, 0, 0xFFFF, 0);
 
             if (t) {
-                t->m_4A = 0x12;
-                t->m_04 = 0;
-                t->m_3C = 0;
-                t->m_44 = 0x10;
+                t->m_font = 0x12;
+                t->m_life = 0;
+                t->m_align = 0;
+                t->m_mask = 0x10;
             }
         }
         {
@@ -693,10 +666,10 @@ void func_8005A59C(CModuleMr3 *o) {
         for (i = 1; i >= 0; i--) {
             D_800C6770[i] = -1;
             if (gRaceGap) {
-                RaceGapClear(gRaceGap, i);
+                RaceGapClear((RaceGap *)gRaceGap, i);
             }
             if (gTrickMsg) {
-                TrickMsgClear(gTrickMsg, i);
+                TrickMsgClear((TrickMsg *)gTrickMsg, i);
             }
         }
         D_800C67A8 = 0;
@@ -733,13 +706,13 @@ void func_8005A59C(CModuleMr3 *o) {
         } else if (D_800D5F6C) {
             D_800D5EC4 = 1;
         }
-        ParticlesReset(gParticles);
+        ParticlesReset(&gParticles);
         SkidMarksReset(gSkidMarks);
         o->m_2F8++;
         if (Bike36At(o->m_race, o->m_race->m_1E24[0])) {
             TrafficReset((void *)o->m_3F4, o->m_race);
         }
-        func_80057CF4(o);
+        Mr3RestartSounds(o);
         if (o->m_race->m_00 & 0x30) {
             Race *r = o->m_race;
             // The first entry set in the loop's init: at its declaration, its add comes before
@@ -835,22 +808,13 @@ struct Ent37 {
     Ent37 *m_50; // the next
 };
 extern int D_800CB3C0;
-// What HudLayoutFind returns: its flags, and the same as a word
-struct Pic37 {
-    u8 m_00[8];
-    int m_08;
-    u16 m_0C;
-};
 extern int D_800D5F6C;
-Pic37 *HudLayoutFind(int l, int a, int b, int c);
 extern int D_800C6AB0_37[] asm("D_800C6AB0"); // "n_motoX"
 extern int D_800CB400;                        // a table of ints, declared small
 extern int gRaceFont0[];                      // the fonts
 extern int gRaceFont0_s asm("gRaceFont0");    // the same, small to cc1: one la
-extern void *gHud;
-extern int D_800D5F70_37 asm("D_800D5F70"); // four ints, declared small
+extern int D_800D5F70_37 asm("D_800D5F70");   // four ints, declared small
 
-void HudListRemoveId(void *c, int id);
 Spr37 *HudListAddText_37(void *c, int a, int b, int d, int e, int f, int g) asm("HudListAddText");
 void RaceEntryRestart(RaceEntry *b);
 // track.h's TrackSectionAt and TrackSectionPoint on this part's own view of a section (Ent37)

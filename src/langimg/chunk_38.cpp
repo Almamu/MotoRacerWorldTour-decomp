@@ -1107,7 +1107,6 @@ void TrafficMakeWay(int a, RaceEntry *b, Track *c);
 extern int D_800D5F6C;
 extern int D_800D5FC8;
 extern int D_800CB410;
-void func_8005663C(CModuleMr3 *o);
 int IntCompare(int *a, int *b);
 void RaceEntryRestart(RaceEntry *o);
 extern void *gTrickMsg;
@@ -1708,7 +1707,7 @@ void PadStart(int *st, CModuleMr3 *o, int *i) {
                     }
                     SeqResetLinks(c, -1);
                     o->m_498->m_idx = 7;
-                    func_8005663C(o);
+                    Mr3NextIntroSeq(o);
                 } else if (o->m_B8 && o->m_B8->m_170 <= 0) {
                     int f = 1;
 

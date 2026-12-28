@@ -15,31 +15,21 @@
 #include "langimg/traffic.h"
 #include "langimg/scenesound.h"
 #include "langimg/sfx.h"
+#include "langimg/particle.h"
+#include "langimg/skidmark.h"
 
 /* The game's code built with GCC 2.91.66: more of the race
  * (docs/matching/issue-36-langimg-chunk35.md). */
 
 extern "C" {
 extern int gReplayPathPlayed, gReplayPathRecorded; // tables, each addressed as one la
-void func_80057D14(CModuleMr3 *o, int all);
 void ReplayPathRewind(void *a);
 void ReplayPathClear(void *a);
 extern int D_800CB3C4;
 extern void *gRaceGap;
 void RaceGapSetTime(void *h, int who, u32 dt, int place);
-void func_80057814(CModuleMr3 *o, int k, RaceEntry *b, int g, int f);
 void ReplayInputAddEvent(void *c, int a, int b);
-void func_800591D4(CModuleMr3 *o);
-int func_80058FCC(CModuleMr3 *o);
-void func_80058070(CModuleMr3 *o);
-void func_800574EC(CModuleMr3 *o, int k, RaceEntry *b);
-void func_80054744(CModuleMr3 *o, void *s, int t, int i, int a, int c, int d);
 void MotoAiBehave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h, Track *c);
-
-int func_80057B18(CModuleMr3 *o);
-void func_80057CF4(void *a);
-int func_80057FC4(Vector3 *a, Vector3 *b);
-void func_80058364(void *x, RaceEntry *a, RaceEntry *b, int d);
 }
 
 // The run's bike k, or 0
@@ -94,7 +84,7 @@ static inline void Restart35(CModuleMr3 *o, RaceEntry *b, TrackSections *t, int 
 
 // The race restarted (and the ghost kept, in a ghost race); with the cheat, the last lap's time
 // shown. The -1 test kept in an if of its own (GCC folds tm > 0 && tm != -1 to the first test).
-void func_800574EC(CModuleMr3 *o, int k, RaceEntry *b) {
+void Mr3LapRestart(CModuleMr3 *o, int k, RaceEntry *b) {
     TrackSections *t = &o->m_race->m_sections;
 
     if (o->m_race->m_00 == 2) {
@@ -131,7 +121,7 @@ void func_800574EC(CModuleMr3 *o, int k, RaceEntry *b) {
                     char buf[16];
 
                     TimeToStr(buf, tm, 0);
-                    func_80054744(o, buf, 12000, b->m_43, lap, 0xFFFF, -1);
+                    Mr3Message(o, buf, 12000, b->m_43, lap, 0xFFFF, -1);
                 }
             }
         }
@@ -144,7 +134,7 @@ void func_800574EC(CModuleMr3 *o, int k, RaceEntry *b) {
  * racer at the other end of the gap, is also the place passed to RaceGapSetTime (group D29): it
  * then prefers the argument's $a3, which it holds from its -1 on, as the original's (where the
  * -1 tests compare with it), and the lap and j take $t2 and $t1. */
-void func_80057814(CModuleMr3 *o, int k, RaceEntry *b, int g, int f) {
+void Mr3EntryGateTime(CModuleMr3 *o, int k, RaceEntry *b, int g, int f) {
     Mr3Pair *gp;
     RaceSplit *e = &o->m_race->m_1A8[k][g];
     u32 now = b->m_04;
@@ -246,7 +236,7 @@ static inline void PairClear35(RaceSplit *p) {
     p->m_04 = 0;
 }
 
-int func_80057B18(CModuleMr3 *o) {
+int Mr3RaceStart(CModuleMr3 *o) {
     int i, j;
     RaceEntry *b = o->m_race->m_entries;
 
@@ -281,7 +271,7 @@ int func_80057B18(CModuleMr3 *o) {
     return 1;
 }
 
-void func_80057CF4(void *a) {
+void Mr3RestartSounds(CModuleMr3 *o) {
     SfxRestartRace();
 }
 
@@ -302,7 +292,7 @@ static inline void Axis35(MATRIX *m, Vector3 *tr, Vector3 *u, Vector3 *w, Vector
 // the original spills it to a slot of its own after the matrix's and the first vector's (as
 // (Vector3 *)m.t GCC kept it as the matrix plus 0x14; declared at the loop's top, its slot came
 // first).
-void func_80057D14(CModuleMr3 *o, int all) {
+void Mr3SoundsUpdate(CModuleMr3 *o, int all) {
     int n = 1;
     int i;
 
@@ -353,7 +343,7 @@ void func_80057D14(CModuleMr3 *o, int all) {
 // The squared distance between two vectors, each axis in 64ths and clamped to
 // 0x6882 so the sum can't overflow. dy's square in a variable of its own (t):
 // squared in place it took another register.
-int func_80057FC4(Vector3 *a, Vector3 *b) {
+int RaceDistanceSq(Vector3 *a, Vector3 *b) {
     int dx = a->vx;
     int dy = a->vy;
     int dz = a->vz;
@@ -386,7 +376,7 @@ int func_80057FC4(Vector3 *a, Vector3 *b) {
 
 /* The bikes' collisions, pair by pair. RaceEntryBump takes the other bike's model itself as a
  * fourth argument, after its two vectors. */
-void func_80058070(CModuleMr3 *o) {
+void Mr3Collide(CModuleMr3 *o) {
     int i, k;
     RaceEntry *b, *a;
 
@@ -408,14 +398,14 @@ void func_80058070(CModuleMr3 *o) {
                     MotoBase *q = b->m_bike;
 
                     if (!TrackHasGates(o->m_3EC) || RaceEntryNear(a, b, o->m_3EC, 5)) {
-                        int d = func_80057FC4(&p->m_pos, &q->m_pos);
+                        int d = RaceDistanceSq(&p->m_pos, &q->m_pos);
 
                         if (d < 0x1000) {
                             RaceEntryAddHit(a, i);
                             RaceEntryAddHit(b, k);
                         }
                         if (p->m_59 || q->m_59) {
-                            func_80058364(o, a, b, d);
+                            Mr3Slipstream(o, a, b, d);
                         }
                     }
                 }
@@ -444,7 +434,7 @@ void func_80058070(CModuleMr3 *o) {
     }
 }
 
-void func_80058364(void *x, RaceEntry *a, RaceEntry *b, int d) {
+void Mr3Slipstream(CModuleMr3 *x, RaceEntry *a, RaceEntry *b, int d) {
     if (d <= 0x31000) {
         CobjetMotoHumain *p = (CobjetMotoHumain *)a->m_bike;
 
@@ -465,22 +455,12 @@ int D_800C68BC_tab[8] asm("D_800C68BC") = {0, -1, -1, -1, -1, -1, -1, -1};
 int D_800C68DC_tab[8] asm("D_800C68DC") = {0, 2, 10, 10, -1, -1, -1, -1};
 
 extern "C" {
-struct Snd35;
-extern Snd35 gParticles; // particle.h's, on this chunk's type
-extern int D_800C68BC;   // the skid's sound
+extern int D_800C68BC; // the skid's sound
 // the engine's sound by the bike's kind, declared small: cc1 then keeps its address as one la
 // (not split), which the scheduler places after the index's sll, as the original
 extern int D_800C68DC_s asm("D_800C68DC");
-struct Pool35 {
-    int m_00; // on
-};
-extern Pool35 *gSkidMarks; // the particles
-void ParticlesEmit(Snd35 *s, int id, Vector3 *pos, Vector3 *vel, Vector3 *dir, int pitch);
 // chunk_37's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
 void MatRotationSV_37(MATRIX *m, SVECTOR *a);
-int SkidMarksStart(Pool35 *p, MATRIX *m, Vector3 *pos, int c);
-int SkidMarksAdd(Pool35 *p, int h, MATRIX *m, Vector3 *pos, int c);
-void func_800583BC(CModuleMr3 *o);
 }
 
 /* The bikes' sounds and smoke: a crash's sound, the skid when braking hard (by the race's kind),
@@ -521,7 +501,7 @@ static inline void Xform35(MATRIX *m, Vector3 *in, Vector3 *out) {
     VecRotate(m, in, out);
     VecAdd(out, (Vector3 *)m->t);
 }
-void func_800583BC(CModuleMr3 *o) {
+void Mr3BikeEffects(CModuleMr3 *o) {
     int i;
     RaceEntry *b;
 
@@ -615,9 +595,9 @@ void func_800583BC(CModuleMr3 *o) {
                 }
             }
             {
-                Pool35 *pl = gSkidMarks;
+                SkidMarks *pl = gSkidMarks;
 
-                if (pl->m_00) {
+                if (pl->m_nodes) { // allocated
                     if (!m->m_braking) {
                         b->m_538 = -1;
                     } else if (!(f & 2) || !(dr < -0x333)) {
@@ -630,10 +610,10 @@ void func_800583BC(CModuleMr3 *o) {
                             if (Abs35(pos->vy - vel->vy) >= 0x334) {
                                 b->m_538 = -1;
                             } else {
-                                b->m_538 = SkidMarksAdd(pl, b->m_538, mm, pos, c);
+                                b->m_538 = SkidMarksAdd(pl, b->m_538, (int)mm, pos, c);
                             }
                         } else {
-                            b->m_538 = SkidMarksStart(pl, mm, pos, c);
+                            b->m_538 = SkidMarksStart(pl, (int)mm, pos, c);
                         }
                     }
                 }
@@ -714,18 +694,12 @@ void func_800583BC(CModuleMr3 *o) {
 extern "C" {
 extern s8 D_800C5E09;
 void RaceEntryStep(CModuleMr3 *o, RaceEntry *b);
-int func_800593CC(CModuleMr3 *o, int i, RaceEntry *b);
-int func_80056B68(CModuleMr3 *o, int i);
-int func_80056CD4(CModuleMr3 *o, int i, RaceEntry *b);
 void RaceEntryAnimate(RaceEntry *b, u8 *p);
-void func_800583BC(CModuleMr3 *o);
-int func_80059ECC(CModuleMr3 *o);
-int func_800589B0(CModuleMr3 *o);
 }
 
 /* The race's frame: the camera, then the bikes' updates in turn, several on the scratchpad's
  * stack. */
-int func_800589B0(CModuleMr3 *o) {
+int Mr3BikesFrame(CModuleMr3 *o) {
     int pl = o->m_race->m_1E24[0];
 
     SPAD_STACK(0x1F8003F8);
@@ -748,10 +722,10 @@ int func_800589B0(CModuleMr3 *o) {
         }
     }
     if (!(o->m_race->m_00 & 0x3D)) {
-        func_800591D4(o);
+        Mr3UpdatePlaces(o);
     }
     SPAD_STACK(0x1F8003F8);
-    func_80058FCC(o);
+    Mr3AiFrame(o);
     SPAD_STACK_END();
     {
         int i;
@@ -775,7 +749,7 @@ int func_800589B0(CModuleMr3 *o) {
 
                 for (i = 0, b = r->m_entries; i < 5; b++, i++) {
                     if (((u32)b->m_flags >> 6) & 1) {
-                        func_800593CC(o, i, b);
+                        Mr3EntryFollowTrack(o, i, b);
                     }
                 }
             }
@@ -796,7 +770,7 @@ int func_800589B0(CModuleMr3 *o) {
                         o->m_race->m_1E1C[b->m_43] = -1;
                     }
                 }
-                func_80056B68(o, i);
+                Mr3EntryAddTime(o, i);
             }
         }
     }
@@ -810,7 +784,7 @@ int func_800589B0(CModuleMr3 *o) {
 
                 for (i = 0, b = r->m_entries; i < 5; b++, i++) {
                     if ((((u32)b->m_flags >> 6) & 1) && (u32)(b->m_flagBytes[1] - 3) >= 2) {
-                        func_80056CD4(o, i, b);
+                        Mr3EntryPassGate(o, i, b);
                     }
                 }
             }
@@ -875,7 +849,7 @@ int func_800589B0(CModuleMr3 *o) {
         }
     }
     SPAD_STACK(0x1F8003F8);
-    func_800583BC(o);
+    Mr3BikeEffects(o);
     SPAD_STACK_END();
     {
         int i;
@@ -890,7 +864,7 @@ int func_800589B0(CModuleMr3 *o) {
         }
     }
     SPAD_STACK(0x1F8003F8);
-    func_80058070(o);
+    Mr3Collide(o);
     SPAD_STACK_END();
     {
         int n = 0;
@@ -907,11 +881,11 @@ int func_800589B0(CModuleMr3 *o) {
             }
         }
     }
-    func_80059ECC(o);
+    Mr3StartIdle(o);
     return 1;
 }
 
-int func_80058FCC(CModuleMr3 *o) {
+int Mr3AiFrame(CModuleMr3 *o) {
     Track *c = o->m_3EC;
 
     if (c->m_enabled) {
@@ -965,7 +939,7 @@ int func_80058FCC(CModuleMr3 *o) {
 }
 
 /* The places after a step, and the text when the player's changes. */
-void func_800591D4(CModuleMr3 *race) {
+void Mr3UpdatePlaces(CModuleMr3 *race) {
     CModuleMr3 *o = race;
     int k = -1;
     int place = -1;

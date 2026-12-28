@@ -10,6 +10,7 @@
 #include "langimg/sfx.h"
 #include "langimg/music.h"
 #include "langimg/track.h"
+#include "langimg/racehud.h"
 
 /* The game's code built with GCC 2.91.66: more of the race
  * (docs/matching/issue-35-langimg-chunk34.md). */
@@ -36,17 +37,9 @@ struct Times34x5 {
 #define LIST34(n) (&(n)->m_keys)
 // The race's records, the record to beat (race.h's m_1E3C)
 #define REC34(r) ((RecordTable *)(r)->m_1E3C)
-// A line of text (chunk_57's)
-struct Text34 {
-    u8 m_00[0x1C];
-    unsigned m_kind : 6;
-    unsigned m_time : 16;
-    unsigned m_1D : 5;
-};
 
 extern int D_800D5F6C;
 extern int D_800D5F68;
-void func_80057B18(CModuleMr3 *o);
 extern int D_800D5FC0; // a count per racer
 extern char D_800C685C[];
 extern char D_800C686C[];
@@ -54,28 +47,10 @@ extern char D_800C686C[];
 int Mr3ShowFinish34(CModuleMr3 *o, RaceEntry *b, int k) __asm__("Mr3ShowFinish");
 extern int D_800D5F30;
 void ReplayInputAddEvent(void *c, int a, int b);
-void func_80057814(CModuleMr3 *o, int k, RaceEntry *b, int g, int f);
-void func_80056F64(CModuleMr3 *o, int k, RaceEntry *b);
-int func_80056CD4(CModuleMr3 *o, int k, RaceEntry *b);
-void func_80056F64(CModuleMr3 *o, int k, RaceEntry *b);
 extern char D_800C687C[];
 extern char D_800C688C[];
 extern char D_800C689C[];
-void *Mr3HudLayout(CModuleMr3 *o, int i);
-Text34 *HudLayoutGet(void *n, int i, int force);
-void func_80054744(CModuleMr3 *o, void *s, int t, int i, int a, int c, int d);
-void func_800574EC(CModuleMr3 *o, int k, RaceEntry *b);
-void func_80055650(CModuleMr3 *o, RaceEntry *b, int k);
-
-void func_800554E0(CModuleMr3 *o);
 extern int D_800D5FC8;
-void func_800557C4(CModuleMr3 *o);
-void func_80055614(CModuleMr3 *o);
-int func_8005663C(CModuleMr3 *o);
-int func_800567CC(CModuleMr3 *o);
-int func_80056874(CModuleMr3 *o);
-int func_80056B68(CModuleMr3 *o, int k);
-
 extern int gReplayPathPlayed, D_800CAF80, gReplayPathRecorded, D_800CB190, D_800CB194[8];
 extern int *D_800C9EF4;
 extern int gGameCurChamp, D_800D4948, D_800D4950, D_800D4954, D_800D495C, gGameFlagIndex;
@@ -133,7 +108,7 @@ static inline int CountIn34(Race *r) {
 }
 
 // How many players are in the race. The 1 set first, in a local of its own: the loop's hoisted
-// copy of it then goes ahead of n = 0, as the original's (both of func_800557C4's counts; group D34b)
+// copy of it then goes ahead of n = 0, as the original's (both of Mr3RaceOver's counts; group D34b)
 static inline int CountPlayers34(Race *r) {
     int one = 1;
     int n = 0;
@@ -184,7 +159,7 @@ static inline void AddTime34(u32 *p, u32 dt) {
     }
 }
 
-void func_800554E0(CModuleMr3 *o) {
+void Mr3StartCountdown(CModuleMr3 *o) {
     int i;
 
     o->m_race->m_1E08 = 2;
@@ -203,16 +178,16 @@ void func_800554E0(CModuleMr3 *o) {
     o->m_490 |= 1;
 }
 
-void func_80055614(CModuleMr3 *o) {
+void Mr3StartRacing(CModuleMr3 *o) {
     if (o->m_304) {
         o->m_race->m_1E08 = 4;
     } else {
         o->m_race->m_1E08 = 3;
     }
-    func_80057B18(o);
+    Mr3RaceStart(o);
 }
 
-void func_80055650(CModuleMr3 *o, RaceEntry *b, int k) {
+void Mr3EntryFinished(CModuleMr3 *o, RaceEntry *b, int k) {
     if ((int)(b->m_flags << 26) >> 27 == 1) {
         if (b->m_41 >= 2) {
             b->m_327 = 24;
@@ -248,7 +223,7 @@ void func_80055650(CModuleMr3 *o, RaceEntry *b, int k) {
 }
 
 int func_8006BFEC__ret(void *c, int a, int b) __asm__("ReplayInputAddEvent");
-// Declared small for func_800557C4: one la each (lui/addiu through one register), as the original's
+// Declared small for Mr3RaceOver: one la each (lui/addiu through one register), as the original's
 extern int D_800D5F84_s asm("D_800D5F84");
 extern int D_800CB194_s asm("D_800CB194");
 // ...and with the index written first, its sll goes ahead of the la, as the original's (group D34b)
@@ -257,7 +232,7 @@ extern int *gGameFlagPtrs_s asm("gGameFlagPtrs");
 // results menu set up. Matched by groups X1 to D34b (docs/matching/issue-35-langimg-chunk34.md);
 // the workarounds are the asm aliases above and in PosCopy34, its two pins and OPAQUE, and one
 // CLOBBER_REG in the champion block.
-void func_800557C4(CModuleMr3 *o) {
+void Mr3RaceOver(CModuleMr3 *o) {
     int ok;
 
     if ((o->m_race->m_00 & 0x100) && gReplayPathPlayed) {
@@ -541,7 +516,7 @@ void func_800557C4(CModuleMr3 *o) {
     }
 }
 
-int func_8005663C(CModuleMr3 *o) {
+int Mr3NextIntroSeq(CModuleMr3 *o) {
     Mr3Step *c;
     int k, r;
 
@@ -566,7 +541,7 @@ int func_8005663C(CModuleMr3 *o) {
             o->m_438[0] = 2;
             r = 1;
         } else {
-            r = func_8005663C(o);
+            r = Mr3NextIntroSeq(o);
         }
     } else {
         r = 0;
@@ -575,12 +550,12 @@ int func_8005663C(CModuleMr3 *o) {
     return r;
 }
 
-int func_800567CC(CModuleMr3 *o) {
+int Mr3IntroUpdate(CModuleMr3 *o) {
     if (o->m_race->m_1E08 == 1) {
         Mr3Step *c = o->m_498;
 
         if (c->m_idx == -1) {
-            func_800554E0(o);
+            Mr3StartCountdown(o);
         } else {
             Seq *q = c->m_seqs[c->m_idx];
 
@@ -591,8 +566,8 @@ int func_800567CC(CModuleMr3 *o) {
                     goto done;
                 }
             }
-            if (!func_8005663C(o)) {
-                func_800554E0(o);
+            if (!Mr3NextIntroSeq(o)) {
+                Mr3StartCountdown(o);
             }
         }
     }
@@ -600,7 +575,7 @@ done:
     return o->m_race->m_1E08 != 1;
 }
 
-int func_80056874(CModuleMr3 *o) {
+int Mr3ClockUpdate(CModuleMr3 *o) {
     int dt = gTimerFrameMs;
     int r;
 
@@ -613,7 +588,7 @@ int func_80056874(CModuleMr3 *o) {
     if (o->m_race->m_1DF4 >= 0) {
         r = 1;
         if (o->m_race->m_1E08 == 2) {
-            func_80055614(o);
+            Mr3StartRacing(o);
         }
         if ((u32)(o->m_race->m_1E08 - 5) < 4) {
             goto end;
@@ -644,7 +619,7 @@ int func_80056874(CModuleMr3 *o) {
                         if (!o->m_304) {
                             a->m_41 = 0;
                         }
-                        func_80055650(o, a, 0);
+                        Mr3EntryFinished(o, a, 0);
                     } else {
                         RaceEntry *c = Bike34At(run, run->m_1E24[1]);
 
@@ -652,8 +627,8 @@ int func_80056874(CModuleMr3 *o) {
                             a->m_41 = a->m_0C < c->m_0C;
                             c->m_41 = c->m_0C < a->m_0C;
                         }
-                        func_80055650(o, a, o->m_race->m_1E24[0]);
-                        func_80055650(o, c, o->m_race->m_1E24[1]);
+                        Mr3EntryFinished(o, a, o->m_race->m_1E24[0]);
+                        Mr3EntryFinished(o, c, o->m_race->m_1E24[1]);
                     }
                 }
             }
@@ -663,7 +638,7 @@ end:
     return r;
 }
 
-int func_80056B68(CModuleMr3 *o, int k) {
+int Mr3EntryAddTime(CModuleMr3 *o, int k) {
     RaceEntry *b = Bike34At(o->m_race, k);
 
     if (b && b->m_flagBytes[1] == 2) {
@@ -687,7 +662,7 @@ int func_80056B68(CModuleMr3 *o, int k) {
     return 1;
 }
 
-int func_80056CD4(CModuleMr3 *o, int k, RaceEntry *b) {
+int Mr3EntryPassGate(CModuleMr3 *o, int k, RaceEntry *b) {
     int r = 0;
     TrackSections *t = &o->m_race->m_sections;
 
@@ -728,10 +703,10 @@ int func_80056CD4(CModuleMr3 *o, int k, RaceEntry *b) {
                     if ((u32)(o->m_race->m_1E08 - 3) < 2 && (!o->m_304 || b->m_42)) {
                         f = 1;
                     }
-                    func_80057814(o, k, b, w, f);
+                    Mr3EntryGateTime(o, k, b, w, f);
                 }
                 if (!b->m_42) {
-                    func_80056F64(o, k, b);
+                    Mr3EntryLapDone(o, k, b);
                 }
                 b->m_42++;
                 if (t->m_lastGate < b->m_42) {
@@ -744,7 +719,7 @@ int func_80056CD4(CModuleMr3 *o, int k, RaceEntry *b) {
     return r;
 }
 
-void func_80056F64(CModuleMr3 *o, int k, RaceEntry *b) {
+void Mr3EntryLapDone(CModuleMr3 *o, int k, RaceEntry *b) {
     if ((u32)(b->m_flagBytes[1] - 3) >= 2) {
         int len = BIKE34(b)->m_10C;
         int over = b->m_1C;
@@ -767,15 +742,15 @@ void func_80056F64(CModuleMr3 *o, int k, RaceEntry *b) {
                 o->m_490 = kind;
                 idx = b->m_43;
                 if (!o->m_304 && idx != -1) {
-                    void *q = Mr3HudLayout(o, idx);
+                    HudLayout *q = Mr3HudLayout(o, idx);
 
                     if (q) {
-                        Text34 *x = HudLayoutGet(q, 1, 1);
+                        HudLabel *x = HudLayoutGet(q, 1, 1);
 
                         if (x) {
-                            x->m_kind = 4;
-                            x->m_time = 5000;
-                            x->m_1D = 0;
+                            x->m_1C.mask = 4;
+                            x->m_1C.timer = 5000;
+                            x->m_1C.c1 = 0;
                         }
                     }
                 }
@@ -810,7 +785,7 @@ void func_80056F64(CModuleMr3 *o, int k, RaceEntry *b) {
                     void *t = Mr3Text(o, 45);
 
                     if (t) {
-                        func_80054744(o, t, 4000, b->m_43, 2, 0xFF00, 4);
+                        Mr3Message(o, t, 4000, b->m_43, 2, 0xFF00, 4);
                     }
                     SfxPlay(56, 127);
                 }
@@ -827,7 +802,7 @@ void func_80056F64(CModuleMr3 *o, int k, RaceEntry *b) {
                 } else {
                     b->m_41 = 0;
                 }
-                func_80055650(o, b, k);
+                Mr3EntryFinished(o, b, k);
             }
         } else {
             if (b->m_lap >= o->m_race->m_lapsB) {
@@ -844,6 +819,6 @@ void func_80056F64(CModuleMr3 *o, int k, RaceEntry *b) {
     }
     if (b->m_flagBytes[1] == 3 && (o->m_race->m_00 & 3) &&
         b == Bike34At(o->m_race, o->m_race->m_1E24[0])) {
-        func_800574EC(o, k, b);
+        Mr3LapRestart(o, k, b);
     }
 }

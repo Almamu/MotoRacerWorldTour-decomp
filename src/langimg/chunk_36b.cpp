@@ -1,10 +1,11 @@
 #include "common.h"
+#include "langimg/hud.h"
 #include "langimg/strutil.h"
 #include "langimg/race.h"
 #include "langimg/mr3.h"
 
-/* chunk_36's func_80059CD4, built with -fno-gcse (GCC 2.91.66, -G8, split addresses;
- * docs/matching/issue-37-langimg-chunk36.md); chunk_36c goes on from func_80059ECC. */
+/* chunk_36's Mr3EndUpdate, built with -fno-gcse (GCC 2.91.66, -G8, split addresses;
+ * docs/matching/issue-37-langimg-chunk36.md); chunk_36c goes on from Mr3StartIdle. */
 
 extern "C" {
 // An entry of the run's list at 0x1E3C (12 bytes)
@@ -20,19 +21,14 @@ struct List36 {
     Ent36 m_04[5];
     Ent36 m_40;
 };
-extern void *gHud;
 extern int D_800C8A74[]; // not small: its address split, as the original loads it
-void HudListRemoveId(void *c, int id);
-
-int func_80059CD4(CModuleMr3 *o);
-int func_80059ECC(CModuleMr3 *o);
 }
 
 /* The run's list searched for each player's entry (the first entry tested, then the other four
  * counted down: a rotated `while` with an exit) and its value kept, then the step checked. The
  * chunk's -fno-gcse is for this search: with GCSE the list's address is kept across its join,
  * where the original reads it again. */
-int func_80059CD4(CModuleMr3 *o) {
+int Mr3EndUpdate(CModuleMr3 *o) {
     int busy = 1;
     int r = 0;
     Race *run;

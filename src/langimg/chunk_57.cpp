@@ -473,7 +473,7 @@ void TrickMsgSetState(TrickMsg *h, int i, int a, int t, int v) {
 
 /* Player i's message drawn: its text, its image with the value beside it,
  * and five stars, those past the score dimmed; whether there was one. */
-int TrickMsgDraw(TrickMsg *h, int i) {
+int TrickMsgDraw(TrickMsg *h, int i, RaceEntry *unused) {
     int r = 0;
 
     if (h->m_state[i]) {

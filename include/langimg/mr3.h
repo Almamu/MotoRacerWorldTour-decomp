@@ -242,7 +242,7 @@ struct CModuleMr3 : CModuleKeep {
 
 // The race's module while one of its vtable's entries 3, 4 and 5 runs
 // (chunk_38's Mr3Start, chunk_32's Mr3Draw, its draw, and chunk_33's
-// func_800549EC, its frame): each sets it to gModuleAdding first and clears it
+// Mr3Frame, its frame): each sets it to gModuleAdding first and clears it
 // at the end
 extern CModuleMr3 *gRace;
 
@@ -329,7 +329,7 @@ void RaceSlotsStaticInit(void);
 char *TrackPictureFileName(int k);
 void TrackRecordsDraw(int a);
 // Empty (chunk_33); CModuleMr3Stop's first call
-void func_800544A0(CModuleMr3 *o);
+void Mr3QuitHook(CModuleMr3 *o);
 
 // The race set up and started (chunks 37-38). Its vtable's entry 2 (Mr3Setup), entry 3
 // (Mr3Start, chunk_38, given the race's mode, laps and kind: the bikes made, placed and set
@@ -378,8 +378,8 @@ int RaceEntryPassCheckpoint(RaceEntry *b, CModuleMr3 *o);
 void RaceEntryRespawn(RaceEntry *b);
 void RaceEntryPenalty(RaceEntry *b, int x);
 // The race's draw (its vtable's entry 4, chunk_32): the bikes for each view, the cheat's bits,
-// the text, the time left, each view's text (Mr3HudLayout, player i's HUD layout, is declared
-// on chunks 32 and 34's views of racehud.h's HudLayout)
+// the text, the time left, each view's text (Mr3HudLayout, player i's HUD layout, is
+// declared in racehud.h)
 int Mr3Draw(CModuleMr3 *o);
 void Mr3DrawCheatBits(void);
 void Mr3DrawBikes(CModuleMr3 *o, struct Display *s);
@@ -393,6 +393,85 @@ void Mr3StoreEntryOrder(CModuleMr3 *o);
 void RaceEntryFindSection(CModuleMr3 *o, RaceEntry *b);
 void Mr3StaticInit(void);
 void Mr3SetupRaceEnd(CModuleMr3 *o);
+// The race's frame (its vtable's entry 5, chunk_33): Mr3FrameBegin (the timer, the replay's
+// controls, the players' flags, the entries counted), the HUD, the race's kind's own step, the
+// bikes, the cameras, Mr3FrameRecord (the controls recorded and checked). Mr3EndCrashes ends the
+// crashes when the module's m_2F4 asks
+int Mr3Frame(CModuleMr3 *o);
+int Mr3FrameBegin(CModuleMr3 *o);
+void Mr3CountEntries(CModuleMr3 *o); // the entries racing, the players', the screens
+int Mr3StartSeqs(CModuleMr3 *o);     // the places' boxes laid out, the sequences of mode 2 started
+int Mr3FrameRecord(CModuleMr3 *o);
+int Mr3EndCrashes(CModuleMr3 *o);
+void Mr3Entry15(void); // its vtable's entry 15, empty
+// A player's view (chunk_33): the scene drawn (Mr3DrawView: the ground scanned, the cells'
+// and the objects' marked to draw), the shadows set up (Mr3InitShadows, at the start) and
+// drawn, and the HUD's parts: the dashboard, the next checkpoint marked, the points, the
+// slipstream's arrows, the crouch's gauge
+void Mr3DrawView(CModuleMr3 *o, int i);
+void Mr3ScanGround(CModuleMr3 *o);
+void Mr3MarkCells(CModuleMr3 *o, WorldCell **z, int n);
+void Mr3MarkObjects(CModuleMr3 *o);
+void Mr3InitShadows(CModuleMr3 *o);
+void Mr3DrawShadows(CModuleMr3 *o);
+void Mr3ShowDashboard(CModuleMr3 *o, int i, void *s);
+void Mr3MarkNextPoint(CModuleMr3 *o, int i);
+void Mr3DrawPoints(CModuleMr3 *o, int i, RaceEntry *b);
+void Mr3DrawSlipstream(CModuleMr3 *o, int i);
+struct Display;
+void Mr3DrawCrouch(CModuleMr3 *o, struct Display *g, int i, int a);
+// A message on player i's feed for ms, with the image of its kind (0-4, D_800C6804): the
+// feed's line, or -1
+int Mr3Message(CModuleMr3 *o, char *s, int ms, u32 i, int kind, int colour, int d);
+// An entry's mode's name: "UNUSED", "NOTSTARTED", "RUNNING", "ARRIVED", "ELIMINATED" (0-4)
+char *RaceModeName(int mode);
+// The race's states (the race's m_1E08, chunks 33-36c): 1 the intro's sequences
+// (Mr3IntroUpdate, Mr3NextIntroSeq), 2 the countdown (Mr3StartCountdown), 3 racing (4 in a
+// replay: Mr3StartRacing, Mr3RaceStart), 5-8 the race's end by its kind. Mr3ClockUpdate runs
+// the race's clock and its time limit; each entry's time (Mr3EntryAddTime), its gates
+// (Mr3EntryPassGate: the split, Mr3EntryGateTime, and the gap to the racer ahead), its laps
+// (Mr3EntryLapDone, Mr3LapRestart in a ghost race) and its finish (Mr3EntryFinished). Mr3RaceOver
+// keeps the times, the records and the results
+void Mr3StartCountdown(CModuleMr3 *o);
+void Mr3StartRacing(CModuleMr3 *o);
+void Mr3EntryFinished(CModuleMr3 *o, RaceEntry *b, int k);
+void Mr3RaceOver(CModuleMr3 *o);
+int Mr3NextIntroSeq(CModuleMr3 *o);
+int Mr3IntroUpdate(CModuleMr3 *o); // nonzero once it's over
+int Mr3ClockUpdate(CModuleMr3 *o);
+int Mr3EntryAddTime(CModuleMr3 *o, int k);
+int Mr3EntryPassGate(CModuleMr3 *o, int k, RaceEntry *b);
+void Mr3EntryLapDone(CModuleMr3 *o, int k, RaceEntry *b);
+void Mr3LapRestart(CModuleMr3 *o, int k, RaceEntry *b);
+void Mr3EntryGateTime(CModuleMr3 *o, int k, RaceEntry *b, int gate, int gap);
+int Mr3RaceStart(CModuleMr3 *o);
+// The bikes' frame (chunk_35): the AI's, each bike's, their sounds and smoke, their
+// collisions and slipstreams, the places; the sounds' listeners
+int Mr3BikesFrame(CModuleMr3 *o);
+int Mr3AiFrame(CModuleMr3 *o);
+void Mr3BikeEffects(CModuleMr3 *o);
+void Mr3Collide(CModuleMr3 *o);
+void Mr3Slipstream(CModuleMr3 *o, RaceEntry *a, RaceEntry *b, int d);
+int RaceDistanceSq(Vector3 *a, Vector3 *b); // in 64ths, each axis clamped
+void Mr3UpdatePlaces(CModuleMr3 *o);
+void Mr3SoundsUpdate(CModuleMr3 *o, int all);
+void Mr3RestartSounds(CModuleMr3 *o);
+// Each state's step (chunks 36-36c, from Mr3Frame): 2 the countdown (nothing to do), 3 and 4
+// racing (over once no player or AI races), 5-6 and 7-8 the race's end (Mr3EndUpdate: the
+// results and the end's script; then the results' menu, Mr3EndMenu or, in a championship or a
+// series, Mr3EndMenuRanked). Mr3RaceReset sets the race up again (from Mr3EndCrashes)
+int Mr3CountdownUpdate(CModuleMr3 *o);
+int Mr3RacingUpdate(CModuleMr3 *o);
+int Mr3EndUpdate(CModuleMr3 *o);
+int Mr3EndMenu(CModuleMr3 *o);
+int Mr3EndMenuRanked(CModuleMr3 *o);
+void Mr3RaceReset(CModuleMr3 *o);
+int Mr3StartIdle(CModuleMr3 *o); // the players still at the start given their idle pose
+// An entry along the track's sections (its section, point and lap; chunk_36), the wrong way's
+// sign, and sign i (D_800C8A70) shown on player s's screen for ms
+int Mr3EntryFollowTrack(CModuleMr3 *o, int k, RaceEntry *b);
+void Mr3WrongWay(CModuleMr3 *o, int k, RaceEntry *b, TrackSection *s);
+void Mr3ShowSign(CModuleMr3 *o, int i, int s, int ms);
 // The module's cockpit given to the entry when it's the player's (chunk_31)
 void RaceEntrySetCockpit(RaceEntry *b, CModuleMr3 *o);
 // An entry's bike's model parts, or an object's, set from the race's m_0C (chunk_38)
