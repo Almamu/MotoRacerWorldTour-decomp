@@ -430,8 +430,8 @@ and its last byte, two words), the module runner's (`gModuleRunner`, 0x2B8
 bytes, whose fields `gModuleNextId`, `gModuleTime` and `gModuleList` are second
 names, `gModuleAdding`, `gModuleRunnerUsers`), CModuleMr3's (the two replay
 paths and the pair of 0x74-byte objects, with their users counts:
-`CModuleMr3StaticInit`'s), the race texts' (`func_80049B9C`'s buffer, words,
-`func_8004BEE0`'s users count and object) and the race players' words.
+`CModuleMr3StaticInit`'s), the race texts' (`Mr3LevelFileName`'s buffer, words,
+`RaceSlotsStaticInit`'s users count and object) and the race players' words.
 
 0x800CB88C-0x800CBCE0 (once the files from chunk_51 to chunk_55 were cut): a
 word, then on 8 0x400 bytes nothing reads, defined by the display table's

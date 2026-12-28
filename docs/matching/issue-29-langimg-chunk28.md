@@ -30,10 +30,10 @@ small globals.
   together, never in a delay slot). The original loads the static pair's
   address (`gWorldViews`, two 0x74-byte objects) and the save's
   destinations the `la` way. Declared as `int` and cast where used,
-  `CModuleMr3StaticFini`, `CModuleMr3StaticInit` and `func_8004AB7C` matched. This is
+  `CModuleMr3StaticFini`, `CModuleMr3StaticInit` and `RaceSettingsRestore` matched. This is
   why the scalar declaration (chunk_47's) works. A `jal` followed by a
   `nop`, with the `lui`/`addiu` pair just before it, is the sign
-  (`func_8004AB0C`).
+  (`RaceSlotsEnd`).
 - **The byte-offset form, again.** `Mr3VrmFileName` shifts its index
   before loading the table's address:
   `*(char **)((u8 *)&D_800C9E94 + (i << 2))` with the table declared as
@@ -53,21 +53,21 @@ small globals.
 | `CModuleMr3FreeBikes` | matches | a call |
 | `Mr3VrmFileName` | matches | a name formatted |
 | `CModuleMr3StaticFini`, `CModuleMr3StaticInit` | match | the static objects destroyed and constructed |
-| `func_80049B9C` | matches | a name formatted with a suffix |
-| `func_80049C14` | matches | the level's loader: classes' vtables, 51 variables, one export (group D105) |
-| `func_8004A774` | matches | the free memory shown |
-| `func_8004AACC` | matches | a buffer freed |
-| `func_8004AB0C` | matches | the static pair stopped, a virtual call |
-| `func_8004AB7C` | matches | a save's settings copied out |
-| `func_8004AC78` | matches | a demo set up: the settings, three items |
-| `func_8004ADB0` | matches | the race's settings from the cards' block, the card set up by the state |
-| `func_8004AEDC`, `func_8004B480` | match | call chains |
-| `func_8004AF0C` | matches | the state from a key |
-| `func_8004AFBC` | matches | the race's settings by mode |
+| `Mr3LevelFileName` | matches | a name formatted with a suffix |
+| `RaceSlotsLoad` | matches | the level's loader: classes' vtables, 51 variables, one export (group D105) |
+| `RaceSlotsStart` | matches | the free memory shown |
+| `RaceSlotsStop` | matches | a buffer freed |
+| `RaceSlotsEnd` | matches | the static pair stopped, a virtual call |
+| `RaceSettingsRestore` | matches | a save's settings copied out |
+| `DemoStart` | matches | a demo set up: the settings, three items |
+| `RaceSettingsFromMenu` | matches | the race's settings from the cards' block, the card set up by the state |
+| `RaceStartFromMenu`, `RaceStart` | match | call chains |
+| `GameModeForTrack` | matches | the state from a key |
+| `RaceChooseTrack` | matches | the race's settings by mode |
 
 ## Second pass
 
-- `func_8004AB0C` matches: the virtual function it calls returns a value (`int (*m_6C)(void *)`), which put the function and its delta in the original's registers.
+- `RaceSlotsEnd` matches: the virtual function it calls returns a value (`int (*m_6C)(void *)`), which put the function and its delta in the original's registers.
 
 ## Third pass
 
@@ -75,10 +75,10 @@ small globals.
   `delete[]` on byte pointers. Written as `__builtin_vec_delete(p)`, the
   table's pointer after each call came out in `$v1` instead of `$v0` (6
   off).
-- `func_8004AC78` matches as written: the settings reset and three of
+- `DemoStart` matches as written: the settings reset and three of
   chunk_25's `ModuleRunnerPost` items, its repeated constants in saved
   registers.
-- `func_8004ADB0` (the cards' settings copied out) is still asm: through a
+- `RaceSettingsFromMenu` (the cards' settings copied out) is still asm: through a
   struct for `gGameState` GCC keeps one base for every field and the
   calls, where the original loads the fields from one base and each
   table's address afresh (the size rule above suggests declaring its
@@ -86,7 +86,7 @@ small globals.
 
 ## Group B near-misses, continued
 
-`func_80049B9C` went from 23 off to 6 with `sprintf`'s arguments read into
+`Mr3LevelFileName` went from 23 off to 6 with `sprintf`'s arguments read into
 locals in order (the format, the name's address, the word, the suffix)
 before the call. Left: the name's address in `$t0` where the original
 reuses `$v1`, and the word's high half in `$v0` where the original loads it
@@ -94,14 +94,14 @@ into `$a3` itself.
 
 ## A second linker symbol
 
-`func_80049B9C` reads `D_800C5E2C` with `lui`/`lw` while the chunk's other
+`Mr3LevelFileName` reads `D_800C5E2C` with `lui`/`lw` while the chunk's other
 functions read it through `$gp` (it's one of the chunk's small globals): two
 original files declared it differently. A second name for the address,
 `D_800C5E2C_far = 0x800C5E2C;` in `linker/langimg/undefined_syms_manual.txt`,
 declared `extern int D_800C5E2C_far;`, gave the original's code (6 off to
 0); an `__asm__` alias can't, as maspsx goes by the name.
 
-`func_8004AFBC` (the race's settings by game mode, 316 instructions) matched
+`RaceChooseTrack` (the race's settings by game mode, 316 instructions) matched
 with the same symbol for its last store, plus:
 - small `__asm__` aliases for `gGameState`, `gGameSettings` and `D_800D48B0`,
   whose addresses the original builds with one `la` each;
@@ -114,7 +114,7 @@ with the same symbol for its last store, plus:
   `D_800D5F4C` (the other orders let the scheduler move the loads);
 - the zero word after its jump table spelled out in `.rodata`
   (`D_800B7544`).
-- `func_8004A774` written and parked (71 off): the free memory shown,
+- `RaceSlotsStart` written and parked (71 off): the free memory shown,
   then two runs of four lookups on the screen's tables, each into a sound
   set (`Show28`), and the display's vtable call. The middle is the
   original's. Left: the start, where GCC folds `(D_800C8DC4 - 16) - n`
@@ -123,7 +123,7 @@ with the same symbol for its last store, plus:
 
 ## Group 2
 
-`func_8004ADB0` is written and parked (38 off): the cards' block's five
+`RaceSettingsFromMenu` is written and parked (38 off): the cards' block's five
 fields read into locals before the stores (GCC won't move a load from
 the block's pointer above a store to a global), the state from
 `D_800D48A8` by the player, and the card's function for the state. What
@@ -139,7 +139,7 @@ a 15-minute permuter run.
 
 ## Group 2, wave 4
 
-`func_8004ADB0` from 38 to 13 off: three statements wrapped in
+`RaceSettingsFromMenu` from 38 to 13 off: three statements wrapped in
 `do { } while (0)` (`tools/sweep.py dowhile`, run again on each result:
 the call in the kind 8 branch, then the stores to `D_800D5F58` and
 `D_800D5F30`) gave the five fields' loads and the call's arguments the
@@ -148,7 +148,7 @@ original builds among the stores and GCC after them.
 
 ## Group 2c, wave 4
 
-`func_8004A774` from 71 to 65 off: the printed value's `D_800C8DC4 - 16
+`RaceSlotsStart` from 71 to 65 off: the printed value's `D_800C8DC4 - 16
 - n` had been folded to `D_800C8DC4 - r` (`n` is the call's result `r`
 less 16), keeping `r` in a saved register. With the margin in a local
 (`int m = 16;`, used for both `n`s and the printed value) GCC subtracts
@@ -160,7 +160,7 @@ in locals don't move it), which puts the rest one instruction late, and
 the scaled width's register (`$v1`, the original `$v0`, in every form
 of the product tried).
 
-`func_8004ADB0` (13 off) again: the original computes the state table's
+`RaceSettingsFromMenu` (13 off) again: the original computes the state table's
 address between the stores (`sll` after the store to `D_800D5F30`, the
 `la` after `D_800D5F50`'s). Each of its three `do { } while (0)`s removed
 (16 to 38 off), the table's address in a pointer set after either of the
@@ -169,7 +169,7 @@ the start (22): all further off.
 
 ## Group 2h, wave 4
 
-`func_8004ADB0` from 13 to 11 off: the state table `D_800D48A8` declared
+`RaceSettingsFromMenu` from 13 to 11 off: the state table `D_800D48A8` declared
 8 bytes long (`extern int D_800D48A8s[2] __asm__("D_800D48A8");`, -G8
 small data) and the four middle stores in `do { } while (0)`s (all 256
 combinations of the eight stores compiled) give every register. Left: the
@@ -180,7 +180,7 @@ it.
 
 ## Group 2i, wave 4
 
-`func_8004A774` from 65 to 16 off. The screen's table `D_800C5FF4`
+`RaceSlotsStart` from 65 to 16 off. The screen's table `D_800C5FF4`
 through an 8-byte alias (`extern u8 D_800C5FF4s[8]`, indexed through a
 cast to `Scr28 *`): as -G8 small data the index is scaled before the
 table's address, and the start matched (the "first loads' order" was
@@ -195,13 +195,13 @@ short), 21 when aligned.
 
 ## Group 2j
 
-`func_8004A774` matches. Two changes took the last 16:
+`RaceSlotsStart` matches. Two changes took the last 16:
 
 - The vtable function declared returning an `int` (`int (*m_64)(void *o,
-  int n)`, its result unused), as `func_8004AB0C`'s: the call then takes
+  int n)`, its result unused), as `RaceSlotsEnd`'s: the call then takes
   `$v0` for the function and the object stays in `$a2` (16 to 10).
 - The scaled width in a statement of its own: `int t =
-  func_8004C02C(e); t = t * 281 / 256;`. Written as one expression the
+  TrackMemSize(e); t = t * 281 / 256;`. Written as one expression the
   multiplication's last `addu` went to `$v1` and `t` kept it, so
   `D_800C8DC8` could take `$v0` and the second scheduling pass loaded it
   early. With the call's result its own value, `t` ends in `$v0` as the
@@ -214,14 +214,14 @@ needed and are gone.
 
 ## Group 2l, wave 4
 
-`func_8004ADB0` (4 aligned): the state table's address computed into a
+`RaceSettingsFromMenu` (4 aligned): the state table's address computed into a
 pointer local between the stores (around, inside or after the `do { }`s)
 is worse (18 aligned). The scheduling of the index's shift and the table's
 address among the stores is still open.
 
 ## Group 2m, wave 4
 
-`func_8004ADB0` (4 aligned): D_800D48A8 is the block's 0x0C (Tab28 at
+`RaceSettingsFromMenu` (4 aligned): D_800D48A8 is the block's 0x0C (Tab28 at
 gGameSettings). Read through the block (`((int *)((u8 *)t + 0xC))[k]`, or
 with the offset added after the index), CSE folds the table's address
 into the block's, two instructions shorter (15 aligned). A pointer to the
@@ -230,7 +230,7 @@ original's scheduling would suggest, is 13 to 18 aligned.
 
 ## Group 2n, wave 4
 
-- `func_8004ADB0` (4 aligned): an observation on the schedule. In the
+- `RaceSettingsFromMenu` (4 aligned): an observation on the schedule. In the
   original the index's `sll` and the table's address are moved up among
   the five stores (each as soon as its register is free), but the
   table's load stays after the last store. So nothing blocks the
@@ -241,7 +241,7 @@ original's scheduling would suggest, is 13 to 18 aligned.
     and 20, two instructions short);
   - the index read back from `D_800D5F3C` (4, the same code).
 
-## Group 2q: func_80049C14
+## Group 2q: RaceSlotsLoad
 
 Written for the first time (728 instructions, 7 off aligned, the frame
 and spills the original's). Eleven objects are made only for their
@@ -273,7 +273,7 @@ slot is then reused by the 51 variables' pointers, the pair and the
   `$s0` and `$s2`.
 
 
-Group 2r (`func_80049C14`, still 7 aligned): `tools/regprio.py` shows why
+Group 2r (`RaceSlotsLoad`, still 7 aligned): `tools/regprio.py` shows why
 the saved registers swap. `&p` (3 references) lives 133 insns, from the
 top of the variables' block where sched1 puts the `memset`'s arguments,
 so its priority (226) is below `pv`'s (909, 22 insns) and `pv` takes
@@ -288,7 +288,7 @@ them (11).
 
 ## Group 2s, wave 4
 
-`func_80049C14` (7 aligned). The pair's initializer is a `memset(&p, 0,
+`RaceSlotsLoad` (7 aligned). The pair's initializer is a `memset(&p, 0,
 8)` and two stores; in the combine dump its three argument moves (and
 `&p`, `sp + 0x280`) come right before the call, after the variables'
 stores and `&vars`, as in the original. sched1 then moves the four to
@@ -300,7 +300,7 @@ gives the same code (CSE); `pv` declared after `p` is worse (11).
 
 ## Group 3ag (permuter)
 
-`func_8004ADB0` (4 aligned): 30 min (`-j1`), 14k iterations, base score
+`RaceSettingsFromMenu` (4 aligned): 30 min (`-j1`), 14k iterations, base score
 685, best 330. Every candidate under the base adds a dead
 `if (D_800D48A8s) { } else { D_800D5F54_la = c; }` (the table's address
 tested, always true), which pulls `%hi(D_800D48A8)` up among the
@@ -309,7 +309,7 @@ stores. Our count says it is worse (14 aligned), not better. So is
 
 ## Group 3ah (assignment sweep)
 
-`func_8004ADB0` (4 aligned, unchanged): the four middle fields each in its
+`RaceSettingsFromMenu` (4 aligned, unchanged): the four middle fields each in its
 local or read at its store, the state in no local (`gGameMode` read
 back), a fresh local or one of the fields' variables (`b = D_800D48A8s[k]`,
 as the original's `$v1` holding `b` then the state suggests), and every
@@ -318,13 +318,13 @@ none better.
 
 ## Group 1al
 
-`func_80049C14` (7 aligned) and chunk_27's `CModuleMenuStart` (25) share the
+`RaceSlotsLoad` (7 aligned) and chunk_27's `CModuleMenuStart` (25) share the
 class table's code (runs of 60, 57, 49, 47 opcodes; issue-28's Group 1al):
 both builds already right there, nothing to lend either way.
 
 ## Group 3ak (long permuter run, `-j4`, 90 min)
 
-`func_8004ADB0` (4 aligned, unchanged): 94k iterations with weights
+`RaceSettingsFromMenu` (4 aligned, unchanged): 94k iterations with weights
 favouring natural rewrites (chunk_40's write-up), base score 685, best
 230. Every find under the base loads the state `D_800D48A8s[k]` early,
 between the do-blocks, into a variable, and each is invalid: one stores
@@ -336,7 +336,7 @@ under the base's 4.
 
 ## Group D5
 
-`func_80049C14` (7 aligned, unchanged), the scheduler read (`-dS -dR`,
+`RaceSlotsLoad` (7 aligned, unchanged), the scheduler read (`-dS -dR`,
 docs/matching_techniques.md, "Reading the scheduler's decisions"). In
 sched1's block from the vars' stores to the `memset` call, the three
 argument moves (`$a0`, `$a1`, `$a2`) are ready from `T-10` with
@@ -348,7 +348,7 @@ stores, before `b`'s reload: so in the original's RTL something stops
 the first 39 stores' being ready (or raises the moves) at that point,
 which none of the earlier forms gives.
 
-## Group D5b: `func_80049C14` (still 7 aligned)
+## Group D5b: `RaceSlotsLoad` (still 7 aligned)
 
 The compiler's scheduler is sched.c, not haifa-sched.c (the dump's "insn N
 has a greater potential hazard" is sched.c's `schedule_select`), and it
@@ -372,7 +372,7 @@ found yet (an addressed `b` changes the frame).
 
 ## Group D6
 
-`func_8004ADB0` (4 aligned, unchanged), a reading of the original's
+`RaceSettingsFromMenu` (4 aligned, unchanged), a reading of the original's
 order. Without the `do { } while (0)`s (`-dS`), sched1 gives each field
 load a top priority (`7f000001`: set once, live after), because the
 loads through `t` (base `gGameSettings`) and the stores to the other
@@ -389,7 +389,7 @@ analysis can't see, with the `do`s dropped.
 
 ## Group D6b
 
-`func_8004ADB0` (4 aligned, unchanged). I tested group D6's aliasing
+`RaceSettingsFromMenu` (4 aligned, unchanged). I tested group D6's aliasing
 reading with egcs 1.1.2's alias.c (`find_base_value`,
 `base_alias_check`, `true_dependence`) and `-dS`/`-dR` dumps.
 - Without the `do`s, the stores to the `D_800D5F*` scalars don't
@@ -421,7 +421,7 @@ reading with egcs 1.1.2's alias.c (`find_base_value`,
 
 ## Group D10
 
-`func_8004ADB0` (4 aligned): I tried the state table split (`D_800D48A8[k]`),
+`RaceSettingsFromMenu` (4 aligned): I tried the state table split (`D_800D48A8[k]`),
 small (`D_800D48A8s[k]`), and as a pointer taken before the stores
 (`int *p = &D_800D48A8[k];`), each with each of the 16 combinations of
 `do { } while (0)` around the four field stores. The best is the current
@@ -435,7 +435,7 @@ address's split.
 
 ## Group D12
 
-`func_8004ADB0` matches (4 aligned before). Two pieces:
+`RaceSettingsFromMenu` matches (4 aligned before). Two pieces:
 - The seven stores before the state's load, and the load itself, go
   through `volatile` (`*(volatile int *)&D_800D5F30 = a;`, `gGameMode =
   *(volatile int *)(...)`). sched.c never moves two volatile references
@@ -465,7 +465,7 @@ address's split.
   original may have read these globals as volatile, or through
   something alias.c couldn't see; the casts reproduce that.
 
-## Group D25: `func_80049C14` 7 to 5 aligned
+## Group D25: `RaceSlotsLoad` 7 to 5 aligned
 
 A `DELAY_SLOT_BARRIER()` between the variables' initializer and the
 pair's (`Pair28 p = {...}`, whose clear is the `memset`) keeps the
@@ -485,7 +485,7 @@ barrier for sched1 only, or a load in sched1's block there; none found:
   sched1 would need) gives the variable a slot of its own and changes
   the frame.
 
-## Group D25b: `func_80049C14` 5 to 4 aligned
+## Group D25b: `RaceSlotsLoad` 5 to 4 aligned
 
 The barrier before the pair's initializer replaced by a pin: `&vars` in
 `$s2` (`register void **pv asm("$18") = vars;`). With the `memset`
@@ -500,7 +500,7 @@ just before `b`'s reload. `match.h` is no longer included.
 - With the pin and the barrier together: 5. A barrier after the pair's
   initializer instead: 7. `*const` on `l`, `a` or `b`: no change.
 
-## Group D25c: `func_80049C14` (still 4 aligned)
+## Group D25c: `RaceSlotsLoad` (still 4 aligned)
 
 Read in sched1's dump (`-fsched-verbose=5`). The pair's four `memset`
 argument moves have no predecessors, so they are ready from the first
@@ -522,7 +522,7 @@ reload, which sched1 doesn't see.
 
 ## Group D30 (not changed)
 
-`func_80049C14` (4 aligned). Group D28c's luid reading doesn't reach
+`RaceSlotsLoad` (4 aligned). Group D28c's luid reading doesn't reach
 it: the `memset` arguments are hard-register moves with no
 predecessors, so their place in sched1 is set by the stores' potential
 hazard and the raised `addiu`s, not by a tie, and no call precedes them
@@ -533,7 +533,7 @@ group D25c describes.
 
 ## Group D51 (tries, nothing kept)
 
-`func_80049C14` (4 aligned, unchanged).
+`RaceSlotsLoad` (4 aligned, unchanged).
 - `b` made addressable (`(void)&b;` or `u8 **pb = &b;`), so that sched1
   sees its read as a load (the latency group D25c asks for between
   elements 38 and 39): g++ then builds the variables' initializer in a
@@ -545,7 +545,7 @@ group D25c describes.
 
 ## Group D54 (tries, nothing kept)
 
-`func_80049C14` (4 aligned, unchanged). The permuter for 45 minutes at
+`RaceSlotsLoad` (4 aligned, unchanged). The permuter for 45 minutes at
 `-j8` (109,000 iterations, its own randomization) from the parked C,
 written for its parser in a scratch copy (`Str28<n>` as one plain
 struct per length, `struct Str28_12 { char m_c[12]; }` and so on,
@@ -560,14 +560,14 @@ aligned, and before `o11`'s constructor 4 (as it is).
 
 ## Group D83 (read only)
 
-`func_80049C14` (4 aligned, unchanged). #1163's `OPAQUE` lever has
+`RaceSlotsLoad` (4 aligned, unchanged). #1163's `OPAQUE` lever has
 nothing to work on: no global load is folded (every load and store
 count matches the original's). What is left is the `memset`
 arguments' place among the table's stores (D25c).
 
 ## Group D98 (tries, nothing kept)
 
-`func_80049C14` (4 aligned, unchanged). Plain forms (#1199's lead):
+`RaceSlotsLoad` (4 aligned, unchanged). Plain forms (#1199's lead):
 
 - `pv` unpinned: 7 aligned. With no `pv` at all: 9.
 - `b` declared `u8 *volatile`, so sched1 sees its reads as loads: every
@@ -582,7 +582,7 @@ has no place for one.
 
 ## Group D104 (tries, nothing kept)
 
-`func_80049C14` (4 aligned, unchanged). The premise of D25c (a load
+`RaceSlotsLoad` (4 aligned, unchanged). The premise of D25c (a load
 between elements 38 and 39) tested, and other source shapes for the
 table and the pair:
 
@@ -622,7 +622,7 @@ table and the pair:
   0x78` or `l->m_04->m_04 + 0x78`): 395,000 iterations, base score 395,
   nothing lower (116,000 ties, the rest worse or not compiling).
 
-## Group D105: `func_80049C14` matches
+## Group D105: `RaceSlotsLoad` matches
 
 The source rebuilt from the call it feeds: `SdfLoad` takes three lists
 with their counts (51 variables, 11 classes, 1 export), so the export is

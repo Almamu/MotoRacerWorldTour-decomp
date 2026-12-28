@@ -128,8 +128,8 @@ extern char D_800C92C8[];
 
 extern "C" {
 void BdVitesseUpdate(Scr69 *s, Scene *o);
-void func_8004ADB0(void);
-void func_8004AFBC(void);
+void RaceSettingsFromMenu(void);
+void RaceChooseTrack(void);
 int SfxPlay(int id, int a); // returns a handle (chunk_71)
 void StandShowPits(ScenePage *v, int a);
 void MenuStandClose(Scene *o, int f);
@@ -696,9 +696,9 @@ void MenuSrChampPreOpen(Scene *o) {
     SceneSaveState(o);
     h = 0;
     if (p->m_150 != 5) {
-        func_8004ADB0();
+        RaceSettingsFromMenu();
     }
-    func_8004AFBC();
+    RaceChooseTrack();
     if (sc) {
         Tab69 t = D_800C933C[0];
         Championship *l;
@@ -727,9 +727,9 @@ void MenuSrSinglePreOpen(Scene *o) {
     SceneSaveState(o);
     h = 0;
     if (p->m_150 != 5) {
-        func_8004ADB0();
+        RaceSettingsFromMenu();
     }
-    func_8004AFBC();
+    RaceChooseTrack();
     if (sc) {
         Tab69 t = D_800C933C[0];
 

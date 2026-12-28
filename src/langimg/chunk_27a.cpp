@@ -180,12 +180,12 @@ void Mr3EndRace(CModuleMr3 *o) {
             GameStateRank((GameState *)&gGameStateSmall);
         }
         if (GameStateRaceDone((GameState *)&gGameStateSmall)) {
-            func_8004B900(o, o->m_B8);
+            RaceNext(o, o->m_B8);
         } else {
-            func_8004B844(o, o->m_B8);
+            RaceQuitToMenu(o, o->m_B8);
         }
     } else {
-        func_8004B844(o, o->m_B8);
+        RaceQuitToMenu(o, o->m_B8);
     }
     o->m_348 = 1;
 }

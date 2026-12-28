@@ -12,7 +12,7 @@ dlabel D_800B716C
     /* A5984 800B7174 B0100280 */ .word RandomFractionsInit
     /* A5988 800B7178 78670480 */ .word ModuleRunnerAcquire
     /* A598C 800B717C E89A0480 */ .word CModuleMr3StaticInit
-    /* A5990 800B7180 E0BE0480 */ .word func_8004BEE0
+    /* A5990 800B7180 E0BE0480 */ .word RaceSlotsStaticInit
     /* A5994 800B7184 94C50580 */ .word Mr3StaticInit
     /* A5998 800B7188 30DB0580 */ .word Mr3SetupStaticInit
     /* A599C 800B718C B42D0680 */ .word AnimListsStaticInit

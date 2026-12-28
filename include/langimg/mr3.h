@@ -285,7 +285,7 @@ void Mr3KeepGhost(CModuleMr3 *o); // the race's path kept as the next ghost
 // value is stored
 void Mr3SetVar(CModuleMr3 *o, const char *name, int *var, int value);
 // The race over: the ranking kept, then the next module (the championship's next race or the
-// menu: chunk_29's func_8004B900, func_8004B844)
+// menu: chunk_29's RaceNext, RaceQuitToMenu)
 void Mr3EndRace(CModuleMr3 *o);
 void Mr3ShowGhost(CModuleMr3 *o); // the ghost's entry in the race while there's one
 int Mr3ShowFinish(CModuleMr3 *o, RaceEntry *e);
