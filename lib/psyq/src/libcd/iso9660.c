@@ -624,7 +624,7 @@ CdlFILE *CdSearchFile(CdlFILE *fp, char *name) {
 #endif
     namePtr = name;
     for (i = 0; i < CdlMAXLEVEL; i++) {
-        bufPtr = &buf;
+        bufPtr = (char *)&buf;
         while (*namePtr != '\\') {
             if (*namePtr == 0) {
                 goto out;
@@ -798,12 +798,12 @@ static s32 CD_cachefile(s32 arg0) {
         ((LBA *)&file[i].size)->i = ((LBA *)&ptr[0xA])->i;
         switch (i) {
         case 0:
-            namePtr = file[i].name;
-            strcpy(namePtr, ".");
+            namePtr = (short *)file[i].name;
+            strcpy((char *)namePtr, ".");
             break;
         case 1:
-            namePtr = file[i].name;
-            strcpy(namePtr, "..");
+            namePtr = (short *)file[i].name;
+            strcpy((char *)namePtr, "..");
             break;
         default:
             memcpy(file[i].name, (char *)&ptr[0x21], ptr[0x20]);
@@ -812,7 +812,7 @@ static s32 CD_cachefile(s32 arg0) {
         }
         if (CD_debug > 1) {
             printf("\t(%02x:%02x:%02x) %8d %s\n", file[i].pos.minute, file[i].pos.second,
-                   file[i].pos.sector, file[i].size, file[i].name);
+                   file[i].pos.sector, (int)file[i].size, file[i].name);
         }
         ptr += ptr[0];
         if (++i >= CdlMAXFILE) {

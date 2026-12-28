@@ -125,9 +125,9 @@ int CdInit(void) {
             return 0;
         }
     }
-    CD_cbsync = def_cbsync;
-    CD_cbready = def_cbready;
-    CD_cbread = def_cbread;
+    CD_cbsync = (void (*)())def_cbsync;
+    CD_cbready = (void (*)())def_cbready;
+    CD_cbread = (void (*)())def_cbread;
     CD_read_dma_mode = 0;
     return 1;
 }

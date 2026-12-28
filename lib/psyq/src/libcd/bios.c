@@ -818,6 +818,14 @@ void CD_set_test_parmnum(int n) {
 #else
 // SPDX-License-Identifier: MIT
 #include "libcd.h"
+#include "match.h"
+int printf(const char *fmt, ...);
+int CheckCallback(void);
+void *ResetCallback(void);
+void *InterruptCallback(int irq, void (*f)());
+#if VERSION != 33
+int CD_flush(void);
+#endif
 #if VERSION >= 40
 typedef struct {
     short left;
@@ -884,7 +892,7 @@ static volatile Alarm_t Alarm;
 #endif
 
 #if defined(BIOS_LIBINFO)
-static u8 __ps_libinfo__[] = {BIOS_LIBINFO};
+static u8 __ps_libinfo__[] __attribute__((unused)) = {BIOS_LIBINFO};
 #elif VERSION == 36
 static u8 __ps_libinfo__[] = {0x50, 0x73, 0x04, 0x0A, 0x1A, 0xD3, 0x36, 0x10};
 #elif VERSION == 37
@@ -896,7 +904,7 @@ static u8 __ps_libinfo__[] = {0x50, 0x73, 0x04, 0x19, 0xB3, 0x5C, 0x41};
 #elif VERSION == 43
 static u8 __ps_libinfo__[] = {0x50, 0x73, 0x04, 0x25, 0x9B, 0x52, 0x43};
 #elif VERSION == 44
-static u8 __ps_libinfo__[] = {0x50, 0x73, 0x04, 0x00, 0x00, 0x00, 0x44};
+static u8 __ps_libinfo__[] __attribute__((unused)) = {0x50, 0x73, 0x04, 0x00, 0x00, 0x00, 0x44};
 #endif
 CdlCB CD_cbsync = NULL;
 CdlCB CD_cbready = NULL;
@@ -1161,39 +1169,39 @@ static int getintr(void) {
     case 3:
         if (bHasError) {
             Intr.sync = CdlDiskError;
-            _memcpy(&Result[0], &buf, sizeof(Result_t));
+            _memcpy(&Result[0], (void *)&buf, sizeof(Result_t));
             return 2;
         }
         if (ComAttr[0][CD_com]) {
             Intr.sync = CdlAcknowledge;
-            _memcpy(&Result[0], &buf, sizeof(Result_t));
+            _memcpy(&Result[0], (void *)&buf, sizeof(Result_t));
             return 1;
         }
         Intr.sync = CdlComplete;
-        _memcpy(&Result[0], &buf, sizeof(Result_t));
+        _memcpy(&Result[0], (void *)&buf, sizeof(Result_t));
         return 2;
     case 2:
         Intr.sync = bHasError ? CdlDiskError : CdlComplete;
-        _memcpy(&Result[0], &buf, sizeof(Result_t));
+        _memcpy(&Result[0], (void *)&buf, sizeof(Result_t));
         return 2;
     case 1:
         if (bHasError && i == 1) {
             bHasError = 0;
         }
         Intr.ready = bHasError ? CdlDiskError : CdlDataReady;
-        _memcpy(&Result[1], &buf, sizeof(Result_t));
+        _memcpy(&Result[1], (void *)&buf, sizeof(Result_t));
         *reg0 = 0;
         *reg3 = 0;
         return 4;
     case 4:
         Intr.ready = Intr.c = CdlDataEnd;
-        _memcpy(&Result[2], &buf, sizeof(Result_t));
-        _memcpy(&Result[1], &buf, sizeof(Result_t));
+        _memcpy(&Result[2], (void *)&buf, sizeof(Result_t));
+        _memcpy(&Result[1], (void *)&buf, sizeof(Result_t));
         return 4;
     case 5:
         Intr.sync = Intr.ready = CdlDiskError;
-        _memcpy(&Result[0], &buf, sizeof(Result_t));
-        _memcpy(&Result[1], &buf, sizeof(Result_t));
+        _memcpy(&Result[0], (void *)&buf, sizeof(Result_t));
+        _memcpy(&Result[1], (void *)&buf, sizeof(Result_t));
         return 6;
     default:
         puts("CDROM: unknown intr");
@@ -1217,17 +1225,16 @@ static inline void callback(void) {
         }
 
         if ((interrupt & 4) && CD_cbready != NULL) {
-            CD_cbready(Intr.ready, &Result[1]);
+            CD_cbready(Intr.ready, Result[1]);
         }
         if ((interrupt & 2) && CD_cbsync != NULL) {
-            CD_cbsync(Intr.sync, &Result[0]);
+            CD_cbsync(Intr.sync, Result[0]);
         }
     }
     *reg0 = temp_s1;
 }
 
 int CD_sync(int mode, u_char *result) {
-    int i;
     int sync;
 
     set_alarm("CD_sync");
@@ -1255,7 +1262,6 @@ int CD_sync(int mode, u_char *result) {
 }
 
 int CD_ready(int mode, u_char *result) {
-    int i;
     int c;
     int ready;
 
@@ -1399,6 +1405,7 @@ inline
     *reg0 = 0;
     *reg3 = 0;
     *com_delay = 0x1325;
+    RETURN_V0(); /* the original sets no result */
 }
 
 int CD_initvol(void) {
@@ -1600,11 +1607,11 @@ int CD_readsync(int mode, u_char *result) {
 
 #else
 int CD_init(void) {
-    static CD_init_struct tab = {.intr = &Intr,
+    static CD_init_struct tab = {.intr = (CD_intr *)&Intr,
                                  .result = &Result[0],
                                  .cd_com = &CD_com,
                                  .cd_status = &CD_status,
-                                 .cd_pos = &CD_pos,
+                                 .cd_pos = (unsigned char **)&CD_pos,
 #if VERSION >= 43
                                  .rcsid = "$Id: bios.c,v 1.86 1997/03/28 07:42:42 makoto Exp yos $"
 #elif VERSION >= 40
@@ -1619,7 +1626,7 @@ int CD_init(void) {
     };
 
     puts("CD_init:");
-    printf("addr=%08x\n", &tab);
+    printf("addr=%08x\n", (unsigned int)&tab);
     CD_com = 0;
     CD_mode = 0;
     CD_cbready = NULL;
@@ -1701,7 +1708,7 @@ int CD_getsector(void *buffer, size_t size) {
     *dv5_delay = 0x20943;
     *com_delay = 0x1323;
     *d_pcr |= 0x8000;
-    *d3_madr = buffer;
+    *d3_madr = (int)buffer;
     *d3_bcr = size | 0x10000;
 #if VERSION != 33
     while (!(*reg0 & 0x40)) {
@@ -1725,7 +1732,7 @@ int CD_getsector2(void *buffer, size_t size) {
     *dv5_delay = 0x21020843;
     *com_delay = 0x1325;
     *d_pcr |= 0x8000;
-    *d3_madr = buffer;
+    *d3_madr = (int)buffer;
     *d3_bcr = size | 0x10000;
     while (!(*reg0 & 0x40)) {
     };

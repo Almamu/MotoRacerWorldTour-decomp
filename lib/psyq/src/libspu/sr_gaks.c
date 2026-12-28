@@ -4,7 +4,7 @@
  * (https://github.com/sozud/psy-q-decomp), which is
  * Copyright (c) 2024 the psy-q-decomp contributors, MIT licence
  * (lib/psyq/LICENSES/psy-q-decomp.txt). Changes: _spu_keystat as libspu_40.h
- * declares it; SpuRGetAllKeysStatus static with SR_GAKS_SECOND_ONLY;
+ * declares it; SpuRGetAllKeysStatus left out with SR_GAKS_SECOND_ONLY;
  * SpuGetAllKeysStatus (4.3's) tests the key's bit in _spu_keystat first and
  * reads the volume through raw[], its count in a variable. */
 
@@ -106,16 +106,11 @@ void SpuGetAllKeysStatus(char *status) {
 #define NUM_SPU_CHANNELS 24
 
 /* The game's build of the module has only SpuGetAllKeysStatus: this one is
- * static there, and not emitted (SR_GAKS_SECOND_ONLY). */
-#ifdef SR_GAKS_SECOND_ONLY
-static
-#endif
-    long SpuRGetAllKeysStatus(long min, long max, char *status) {
+ * left out there (SR_GAKS_SECOND_ONLY). */
+#ifndef SR_GAKS_SECOND_ONLY
+long SpuRGetAllKeysStatus(long min, long max, char *status) {
     s32 last_voice;
-    s32 var_a1;
     s32 voice;
-    s32 var_v0;
-    s8 *var_a2;
     u16 volume;
     if (min < 0) {
         min = 0;
@@ -150,6 +145,7 @@ static
 
     return 0;
 }
+#endif
 
 void SpuGetAllKeysStatus(char *status) {
     s32 voice;

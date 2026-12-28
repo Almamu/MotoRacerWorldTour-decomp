@@ -6,6 +6,8 @@
  * Copyright (c) 2024 the psy-q-decomp contributors, MIT licence
  * (lib/psyq/LICENSES/psy-q-decomp.txt). Changes: only 4.3's code. */
 
+#include "match.h"
+
 void ChangeClearPAD(long);
 int EnterCriticalSection(void);
 void ExitCriticalSection(void);
@@ -18,7 +20,7 @@ void _patch_card(void);
 void _patch_card2(void);
 void _copy_memcard_patch(void);
 
-static unsigned char __ps_libinfo__[8] = {0x50, 0x73, 0x03, 0x25, 0x9B, 0x52, 0x43, 0x00};
+static unsigned char __ps_libinfo__[8] __attribute__((unused)) = {0x50, 0x73, 0x03, 0x25, 0x9B, 0x52, 0x43, 0x00};
 
 void InitCARD(long val) {
     ChangeClearPAD(0);
@@ -38,9 +40,11 @@ long StartCARD(void) {
     StartCARD2();
     ChangeClearPAD(0);
     ExitCriticalSection();
+    RETURN_V0(); /* the original sets no result */
 }
 
 long StopCARD(void) {
     StopCARD2();
     _ExitCard();
+    RETURN_V0(); /* the original sets no result */
 }

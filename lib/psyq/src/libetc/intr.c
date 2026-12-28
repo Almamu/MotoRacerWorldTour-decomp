@@ -230,9 +230,17 @@ static void trapIntr();
 s32 setjmp(s32 *);
 void *startIntrVSync(); /* extern */
 long long startIntrDMA();
+extern int printf(const char *, ...);
+extern void HookEntryInt(u16 *);
+extern void ResetEntryInt(void);
+extern void ReturnFromException(void);
+extern int EnterCriticalSection(void);
+extern void ExitCriticalSection(void);
+extern void ChangeClearRCnt(int, int);
+extern void _96_remove(void);
 
 #if VERSION >= 40
-static char copyright[] =
+static char copyright[] __attribute__((unused)) =
     "Library Programs (c) 1993-1997 Sony Computer Entertainment Inc., All Rights Reserved.";
 #endif
 
@@ -323,7 +331,7 @@ void *startIntr() {
     HookEntryInt((u16 *)intrEnv.buf);
     intrEnv.interruptsInitialized = 1;
     jtbp->VSyncCallbacks = startIntrVSync();
-    jtbp->DMACallback = startIntrDMA();
+    jtbp->DMACallback = (void *(*)(int, void (*)()))(long)startIntrDMA();
     _96_remove();
     ExitCriticalSection();
     return &intrEnv;

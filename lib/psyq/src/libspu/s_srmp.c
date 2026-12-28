@@ -3,7 +3,7 @@
  * Adapted from psy-q-decomp's src/spu/s_srmp.c
  * (https://github.com/sozud/psy-q-decomp), which is
  * Copyright (c) 2024 the psy-q-decomp contributors, MIT licence
- * (lib/psyq/LICENSES/psy-q-decomp.txt). Changes: none but this comment. */
+ * (lib/psyq/LICENSES/psy-q-decomp.txt). Changes: what -Wall asks for (casts, declarations). */
 
 #if VERSION <= 30
 #define SPU_OLD_LOCAL_RXX
@@ -644,7 +644,7 @@ long SpuSetReverbModeParam(SpuReverbAttr *attr) {
     }
 
     if (bSetMode || bSetDelay || bSetFeedback) {
-        _spu_setReverbAttr(&param);
+        _spu_setReverbAttr((ReverbPreset *)&param);
     }
 
     if (clear_wa) {

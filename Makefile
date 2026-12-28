@@ -288,6 +288,13 @@ build/langimg/lib/psyq/src/libc2/sprintf.o build/sces/lib/psyq/src/libc2/sprintf
 # libc2 PUTS (lib/psyq/<target>/libc2/puts.c: its version stamp) padded as the rest of libc2.
 build/langimg/lib/psyq/langimg/libc2/puts.o build/sces/lib/psyq/sces/libc2/puts.o: MODULE_PAD16 := 1
 build/langimg/lib/psyq/src/libapi/first.o: MODULE_CFLAGS := -O3
+# The modules that define (or declare) a C library function as Sony's code has
+# it, which isn't how GCC's built-in is typed (memcpy's u_char pointers,
+# memset's u_char, strlen's int, ...): -fno-builtin, the code the same.
+PSYQ_NO_BUILTIN := build/langimg/lib/psyq/src/libapi/first.o \
+  $(foreach t,langimg sces,build/$(t)/lib/psyq/$(t)/libgpu/sys.o \
+    $(foreach m,memcpy memset prnt strcat strcmp strcpy strlen,build/$(t)/lib/psyq/src/libc2/$(m).o))
+$(PSYQ_NO_BUILTIN): MODULE_CFLAGS += -fno-builtin
 # SYS's .rdata (CdComstr's and CdIntstr's "none", without them) padded as
 # Sony's: its .text was 0x104 bytes more in the game's (CdLastCom, CdReset,
 # CdComstr, CdIntstr, CdSync), 0x124 in the boot executable's (CdMix too).

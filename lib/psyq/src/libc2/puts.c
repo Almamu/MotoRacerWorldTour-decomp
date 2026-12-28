@@ -16,7 +16,7 @@ void _putchar(char c);
 void _putchar_flash(void);
 
 #ifdef PUTS_LIBINFO
-static long __ps_libinfo__[2] = {PUTS_LIBINFO};
+static long __ps_libinfo__[2] __attribute__((unused)) = {PUTS_LIBINFO};
 #endif
 
 void puts(char *s) {

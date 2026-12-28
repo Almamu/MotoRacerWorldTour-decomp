@@ -158,7 +158,7 @@ static short SsVabOpenHeadWithMode(u_char *addr, short vabid, short mode, u_long
 #endif
 #if VERSION >= 43
     spuAllocMem = alloc(size, mode, vab_id);
-    if (spuAllocMem == -1) {
+    if (spuAllocMem == (unsigned)-1) {
         return -1;
     }
 #else

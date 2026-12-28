@@ -67,6 +67,9 @@ static void v_wait(long count) {
 #include "types.h"
 
 void ChangeClearRCnt(s32, s32);
+extern void ChangeClearPAD(long);
+extern int puts(const char *);
+static void v_wait(s32 count, s32 max);
 extern volatile s32 Vcount;
 #if VERSION == 36
 static s32 __ps_libinfo__[2] = {0x0A067350, 0x1036D51A};
@@ -75,9 +78,9 @@ static s32 __ps_libinfo__[2] = {0x0C067350, 0x00379BDA};
 #elif VERSION == 40
 static s32 __ps_libinfo__[2] = {0x15067350, 0x0040889C};
 #elif defined(VSYNC_LIBINFO)
-static s32 __ps_libinfo__[2] = {VSYNC_LIBINFO};
+static s32 __ps_libinfo__[2] __attribute__((unused)) = {VSYNC_LIBINFO};
 #elif VERSION >= 43
-static s32 __ps_libinfo__[2] = {0x25067350, 0x0043529B};
+static s32 __ps_libinfo__[2] __attribute__((unused)) = {0x25067350, 0x0043529B};
 #elif VERSION >= 41
 static s32 __ps_libinfo__[2] = {0x19067350, 0x00415DB3};
 #endif

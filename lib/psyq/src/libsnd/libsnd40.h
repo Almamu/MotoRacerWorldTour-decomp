@@ -420,6 +420,16 @@ extern u8 spuVmMaxVoice;
 #endif
 
 void ResetCallback();
+/* libapi's, libetc's and libspu's, as ssinit.c declares the counters. */
+int EnterCriticalSection(void);
+void ExitCriticalSection(void);
+void VSyncCallback(void (*f)());
+void *InterruptCallback(int irq, void (*func)());
+long SetRCnt(unsigned long, unsigned short, long);
+long ResetRCnt(unsigned long);
+long GetVideoMode(void);
+long _spu_getInTransfer(void);
+void _SsVmKeyOffNow(int mode);
 void SpuInit();
 void SetAutoPan(short voice);
 void SetAutoVol(short voice);

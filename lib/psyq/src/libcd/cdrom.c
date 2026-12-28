@@ -480,10 +480,10 @@ SDK_XBSS(StRingBase, 4);
 SDK_XBSS(StRingAddr, 4);
 SDK_XBSS(StRingSize, 4);
 
-static s32 HADR0 = 0x1F801800;
-static s32 HADR1 = 0x1F801801;
-static s32 HADR2 = 0x1F801802;
-static s32 HADR3 = 0x1F801803;
+static s32 HADR0 __attribute__((unused)) = 0x1F801800;
+static s32 HADR1 __attribute__((unused)) = 0x1F801801;
+static s32 HADR2 __attribute__((unused)) = 0x1F801802;
+static s32 HADR3 __attribute__((unused)) = 0x1F801803;
 
 void StClearRing(void);
 
