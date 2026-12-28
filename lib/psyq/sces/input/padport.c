@@ -5,17 +5,17 @@
 
 #include "input.h"
 
-extern int D_801BFD98; /* started */
+extern int gInputStarted; /* started */
 extern PadBuf D_801CE678[2];
 extern PadBuf *D_801CE6BC;
 extern PadTypes D_801CE6C0;
-extern int D_801CE6E0; /* ports in use */
+extern int gInputPortCount; /* ports in use */
 extern PadTypes D_801CE6E8;
 
 /* The controllers found, and each port's type. */
-PadTypes *func_8013EB30(void) {
+PadTypes *InputFindPads(void) {
     int i;
-    if (D_801BFD98 == 0) {
+    if (gInputStarted == 0) {
         return 0;
     }
     D_801CE6C0.n = 0;
@@ -35,8 +35,8 @@ PadTypes *func_8013EB30(void) {
 }
 
 /* Port p's type, again. */
-PadTypes *func_8013EBF4(int p) {
-    if (D_801BFD98 == 0) {
+PadTypes *InputCheckPort(int p) {
+    if (gInputStarted == 0) {
         return 0;
     }
     D_801CE6C0.type[p] = 0;
@@ -47,11 +47,11 @@ PadTypes *func_8013EBF4(int p) {
 }
 
 /* Port p's buffer, if a controller answered there. */
-PadBuf *func_8013EC5C(int p) {
-    if (D_801BFD98 == 0) {
+PadBuf *InputPortBuf(int p) {
+    if (gInputStarted == 0) {
         return 0;
     }
-    if (p > D_801CE6E0 - 1 || p < 0) {
+    if (p > gInputPortCount - 1 || p < 0) {
         return 0;
     }
     if (D_801CE6BC[p].status == 0) {

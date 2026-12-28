@@ -10,8 +10,8 @@ extern int D_801BFDAC[]; /* each button's bit */
 extern unsigned short D_801BFE44[];
 extern int D_801CE778;
 
-Ana *func_8013EEBC(int port);
-int func_8013EBF4(int port);
+Ana *InputReadAnalog(int port);
+int InputCheckPort(int port);
 
 int func_8013F4E0(int port, H *h, int arg) {
     Ev ev;
@@ -24,7 +24,7 @@ int func_8013F4E0(int port, H *h, int arg) {
     ret = 0;
     old = D_801BFE44[port];
     port &= 0xF;
-    a = func_8013EEBC(port);
+    a = InputReadAnalog(port);
     ev.cur = a->buttons;
     ev.pressed = a->buttons & (old ^ a->buttons);
     ev.released = old & (old ^ a->buttons);
@@ -84,7 +84,7 @@ int func_8013F4E0(int port, H *h, int arg) {
             h->axis[3](&ev, arg, h->id);
         }
     } else {
-        D_801CE778 = func_8013EBF4(port);
+        D_801CE778 = InputCheckPort(port);
     }
 end:
     return ret;

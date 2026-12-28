@@ -28,7 +28,7 @@ typedef struct H {
     Cb anaAny;
 } H;
 
-/* The analog stick's state as func_8013EEBC returns it. */
+/* The analog stick's state as InputReadAnalog returns it. */
 typedef struct Ana {
     unsigned short buttons;
     int x4;

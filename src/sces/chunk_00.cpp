@@ -187,7 +187,7 @@ start:
             VSync(0);
             gMovieShown = gMovieDec.rectid ^ 1;
             MovieShowBuffer(gMovieShown);
-            func_8013FA3C(gMoviePads, 0);
+            InputPoll(gMoviePads, 0);
             if (gMovieTable[id].unk14) {
                 if ((int)gMovieFrame > 60) {
                     if (gMovieSkipped) {
@@ -780,7 +780,7 @@ void Startup(void) {
     *(u32 *)0x80010000 = 0x12345670;
     gLanguageOut = (u32 *)0x80010004;
     do {
-        func_8013FA3C(&gLanguagePad, &choice);
+        InputPoll(&gLanguagePad, &choice);
         DrawSync(0);
         rect.y = (gBufferId ^ 1) << 8;
         LoadImage(&rect, (u_long *)gWorkBuf0);

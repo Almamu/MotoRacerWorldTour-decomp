@@ -7,7 +7,7 @@
 extern int D_801BFDAC[];            /* each button's bit */
 extern unsigned short D_801BFE40[]; /* each port's digital buttons */
 
-void func_8013F3F0(int port, H *h, int arg) {
+void InputDigitalRelease(int port, H *h, int arg) {
     Ev ev;
     unsigned int i;
     Cb *tbl;

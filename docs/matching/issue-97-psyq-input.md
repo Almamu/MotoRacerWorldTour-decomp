@@ -15,7 +15,7 @@ char (the boot executable's `-fsigned-char`). Exceptions, matching only
 with Sony's GNU toolchain: the one-line wrappers of `PadStartCom` and
 `PadStopCom` in both executables (2.91.66, or 2.91.66 with
 `-fno-delayed-branch`, has `lw $ra; nop; jr; addiu $sp`, the original
-`lw $ra; addiu $sp; jr; nop`), and the boot executable's `func_8013E90C`
+`lw $ra; addiu $sp; jr; nop`), and the boot executable's `InputSetMainMode`
 (the same C with 2.91.66 saves `$s0`-`$s3` in another order).
 
 `make sdk` only links C that's a module (its own object, `tools/psyq_link.py`),
@@ -84,7 +84,7 @@ so the code is in modules under `lib/psyq/<target>/input/`, built with
 
 Nothing: the game's 28 functions and the boot executable's 25 match.
 
-The boot executable's last two, `func_8013ED84` and `func_8013F188`,
+The boot executable's last two, `func_8013ED84` and `InputInit`,
 were 1 instruction off with 2.91.66, both a constant taken from a register
 that already holds it (the second call's 0 copied from `$a0` to `$a1`;
 the 1 for `D_801BFE3C` copied from `$v0`). A variable for the zero, a
@@ -95,17 +95,17 @@ both copies but its `$at` addresses, its own epilogue and the load delay's
 as written:
 
 ```c
-p = func_8013ECC8(1, 0);
+p = InputButtons(1, 0);
 bits = 0;
 if (p != 0) bits = *p;
 bits <<= 16;
-p = func_8013ECC8(0, 0);
+p = InputButtons(0, 0);
 if (p != 0) bits |= *p;
 return bits;
 ```
 
-and `if (func_8013E9A8(a, n) == 0) return 0; D_801CE778 =
-func_8013EB30(); D_801BFE3C = 1; return 1;` (the game's `InputInit`).
+and `if (InputStart(a, n) == 0) return 0; D_801CE778 =
+InputFindPads(); D_801BFE3C = 1; return 1;` (the game's `InputInit`).
 They're in `paddig.c` and `padquit.c`, after and before the function next
 to them by address.
 
@@ -114,29 +114,29 @@ to them by address.
 The other 15 boot functions were redrafted from the asm and the game's
 matched C. Looking for the compiler on the smallest first:
 
-- `func_8013EC5C` (the game's `InputPortBuf`, the same C): plain 2.91.66
+- `InputPortBuf` (the game's `InputPortBuf`, the same C): plain 2.91.66
   holds the started flag in `$v1` and copies `$a0` to `$a1`; it matches
   with 2.91.66 only given `-fno-schedule-insns2` (2.91.66's local
   allocation changes with the second scheduling pass: the `.lreg` dumps
   differ, nothing before), and 2.95.2 does the same. Sony's GNU toolchain
   branches to one shared `return 0`.
-- `func_8013EB30` (`InputFindPads`): with 2.91.66 it also needed
+- `InputFindPads` (`InputFindPads`): with 2.91.66 it also needed
   `-fno-gcse` and `-fno-strength-reduce`, and `t->type[i]` written as
   `((PadTypes *)((char *)t + i))->type[0]` (the original keeps `&t` in a
   register and the 4 in the `sb`; 2.91.66 folds `t + 4` into the symbol
   for every other form).
-- `func_8013EDE4` and the next two: one pointer with the four stores at
+- `InputSetAnalogScale` and the next two: one pointer with the four stores at
   offsets; 2.91.66 with strength reduction makes a pointer per field.
-- `func_8013EBF4` (`InputCheckPort`): the store of the type before the load
+- `InputCheckPort` (`InputCheckPort`): the store of the type before the load
   of the status; 2.91.66 moves the load up (its alias analysis tells the
   two globals apart).
 
 That made 6 match with 2.91.66 and four flags (and no first scheduling
-pass for `func_8013EBF4`), but the functions that call others need the
+pass for `InputCheckPort`), but the functions that call others need the
 second pass for their prologues, so no one set fitted. Then #1211 brought
 GCC 2.8.1 (`tools/gcc-2.8.1-psx`, for the heap): the game's C for all of
 them matches with it as written, the six above included, and so do the
-eight boot functions that matched before (`func_8013E90C`, which needed
+eight boot functions that matched before (`InputSetMainMode`, which needed
 Sony's GNU toolchain, too), but `padcom.c`'s wrappers. So the whole copy
 (`INPUT_281`) is built with 2.8.1, `-G0`, signed char and maspsx (2.8.1's
 cc1 with Sony's `as` instead puts `func_8013F4E0`'s load `nop` before its
@@ -145,7 +145,7 @@ loop's label).
 What differs from the game's C:
 
 - `func_8013F204`, `func_8013F4E0` (`InputDigitalEvents`, `InputAnalogEvents`)
-  take no test flag: `func_8013FA3C` calls them with three arguments, its
+  take no test flag: `InputPoll` calls them with three arguments, its
   `$a3` left holding a `%hi` (with a fourth argument 2.8.1 sets `$a3`, and
   the frame's poll is 15 off). Without the flag, the `!test` branches are
   the code. They read the handler's table into a local before testing the
@@ -153,15 +153,15 @@ What differs from the game's C:
   before reading the word, and set `ev.val` before updating the port's
   buttons; `func_8013F4E0`'s `old` is an `unsigned short` and its xors
   are `old ^ a->buttons`.
-- `func_8013F3F0`, `func_8013F7A0` (`InputDigitalRelease`, `InputAnalogRelease`):
+- `InputDigitalRelease`, `InputAnalogRelease` (`InputDigitalRelease`, `InputAnalogRelease`):
   the handler's table in a local too (`tbl = h->dig`), and the port's word
   read in place (`D_801BFE40[port]`) after `port &= 0xF`, no `old` (the
-  permuter found it on `func_8013F3F0`).
-- `func_8013ECC8` (`InputButtons`): `if (type == 4) ok = flags & 4;
+  permuter found it on `InputDigitalRelease`).
+- `InputButtons` (`InputButtons`): `if (type == 4) ok = flags & 4;
   else return 0;` for the digital case (the game's `if (type != 4) return
   0;` puts the `return 0` elsewhere).
-- `func_8013E9A8` (`InputStart` without the memory cards): the loop's
+- `InputStart` (`InputStart` without the memory cards): the loop's
   bound 2 in a variable (`ports = 2; for (i = 0; i < ports; i++)`), which
   the original keeps in `$s3`.
-- `func_8013FA3C` (`InputPoll`): the game's C with #1212's second
+- `InputPoll` (`InputPoll`): the game's C with #1212's second
   `PadTypes` at `D_801CE6E8`, and the three-argument calls above.

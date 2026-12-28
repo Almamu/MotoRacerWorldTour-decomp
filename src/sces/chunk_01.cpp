@@ -85,7 +85,7 @@ int main(void) {
     GraphicsFlip();
     VSync(20);
     GraphicsFlip();
-    func_8013F188(0, 1);
+    InputInit(0, 1);
     func_8013EB24(1);
     func_8013F908(20);
     MenuVabTransfer();

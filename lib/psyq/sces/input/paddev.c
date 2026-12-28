@@ -10,8 +10,8 @@ extern int D_801BFDAC[]; /* each button's bit */
 extern unsigned short D_801BFE40[];
 extern int D_801CE778;
 
-unsigned short *func_8013ECC8(int port, int digital);
-int func_8013EBF4(int port);
+unsigned short *InputButtons(int port, int digital);
+int InputCheckPort(int port);
 
 int func_8013F204(int port, H *h, int arg) {
     Ev ev;
@@ -24,7 +24,7 @@ int func_8013F204(int port, H *h, int arg) {
 
     ret = 0;
     old = D_801BFE40[port];
-    b = func_8013ECC8(port, 1);
+    b = InputButtons(port, 1);
     port &= 0xF;
     cur = *b;
     ev.port = port;
@@ -70,7 +70,7 @@ int func_8013F204(int port, H *h, int arg) {
             }
         }
     } else {
-        D_801CE778 = func_8013EBF4(port);
+        D_801CE778 = InputCheckPort(port);
     }
     return ret;
 }

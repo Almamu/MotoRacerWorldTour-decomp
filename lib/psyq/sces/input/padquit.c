@@ -7,26 +7,26 @@
 extern int D_801BFE3C; /* started */
 extern int D_801CE778;
 
-int func_8013E9A8(int a, int n);
-PadTypes *func_8013EB30(void);
-int func_8013EAE0(void);
+int InputStart(int a, int n);
+PadTypes *InputFindPads(void);
+int InputStop(void);
 
-/* Starts the pads (func_8013E9A8's arguments), then takes the controllers
+/* Starts the pads (InputStart's arguments), then takes the controllers
  * found (the game's InputInit). */
-int func_8013F188(int a, int n) {
-    if (func_8013E9A8(a, n) == 0) {
+int InputInit(int a, int n) {
+    if (InputStart(a, n) == 0) {
         return 0;
     }
-    D_801CE778 = (int)func_8013EB30();
+    D_801CE778 = (int)InputFindPads();
     D_801BFE3C = 1;
     return 1;
 }
 
-/* Stops the pads if func_8013F188 started them. */
+/* Stops the pads if InputInit started them. */
 int func_8013F1D0(void) {
     if (D_801BFE3C != 0) {
         D_801BFE3C = 0;
-        return func_8013EAE0();
+        return InputStop();
     }
     return 0;
 }
