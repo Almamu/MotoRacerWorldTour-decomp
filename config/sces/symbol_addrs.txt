@@ -100,6 +100,9 @@ gVlcLimit = 0x8019DC4C;
 gVlcState = 0x8019DC50;
 gInputStarted = 0x801BFD98;
 gSliceBuf = 0x801C0A60;
+// libspu S_SCA's XBSS common (nothing uses it): where psylink left 4 bytes,
+// after S_INI's _spu_RQ
+SpuCommonError = 0x801CEA3C;
 Stframe_no = 0x801C6460;
 Stsector_offset = 0x801C6464;
 StRgb24 = 0x801C6468;

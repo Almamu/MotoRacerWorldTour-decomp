@@ -171,10 +171,13 @@ $(PSYQ_PAD16_SRC): MODULE_PAD16 := 1
 # where its .text started in Sony's object. libspu SR_GAKS's SpuGetAllKeysStatus
 # was at 0xD4, after SpuRGetAllKeysStatus, and the game has 4 bytes after it.
 build/langimg/lib/psyq/langimg/libspu/sr_gaks.o: MODULE_PAD16_SKEW := 0xD4
+# SPU's _spu_Fr_, _spu_Fr and _spu_FgetRXXa, left out of its middle, were 0x148
+# bytes of Sony's object: its padding is 8 bytes, which its size alone doesn't give.
+$(foreach t,langimg sces,build/$(t)/lib/psyq/$(t)/libspu/spu.o): MODULE_PAD16_SKEW := 0x8
 # The padding belongs with the last function: libsnd UT_REV's boot executable
 # copy, without its last (SsUtGetReverbType), has none.
 build/sces/lib/psyq/sces/libsnd/ut_rev.o: MODULE_PAD16 :=
-PSYQ_PRE := $(addprefix libspu/,s_crwa s_ini s_m_f s_m_int s_m_m s_m_util s_sav s_sk s_sr s_sra s_srmp s_stsa s_sva) \
+PSYQ_PRE := $(addprefix libspu/,s_crwa s_ini s_m_f s_m_int s_m_m s_m_util s_n2p s_sav s_sca s_sk s_sr s_sra s_srmp s_stsa s_sva spu zerobuf) \
             $(addprefix libsnd/,cres midiread sscall ssend ssinit ssinit_c ssstart ssstop sstable tempo ut_rev \
                 vm_aloc1 vm_aloc2 vm_f vm_init vm_n2p vm_no1 vm_nowof vm_nowon vm_seq vs_vh)
 $(foreach t,langimg sces,$(foreach m,$(PSYQ_PRE),build/$(t)/lib/psyq/$(t)/$(m).o)): MODULE_CC1 := $(PSYQ_CC1_PRE)
@@ -381,6 +384,7 @@ sces_OBJECTS := \
 	$(BUILD)/sces/asm/sces/data/data_801BFFF4.data.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_07.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_08.o \
+	$(BUILD)/sces/asm/sces/data/data_801C0854.data.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_09.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_10.o \
 	$(BUILD)/sces/asm/sces/data/bss_801CFDB8.bss.o
@@ -496,8 +500,8 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/asm/langimg/data/data_800C3C80.data.o \
 	$(BUILD)/langimg/asm/langimg/data/bss_800DE420.bss.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_05.o \
-	$(BUILD)/langimg/asm/langimg/data/data_800C3DB0.data.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_06.o \
+	$(BUILD)/langimg/asm/langimg/data/data_800C4340.data.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_07.o \
 	$(BUILD)/langimg/asm/langimg/data/bss_800DE720.bss.o
 # Its 16-byte header (tools/exe_header.py) ends with a word whose meaning

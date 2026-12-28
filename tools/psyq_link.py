@@ -589,10 +589,13 @@ def chunk_entries(target, chunk):
 def module_start(target, obj):
     """(address, size) of a module's .text in the normal build: where its
     first global symbol in .text is in build/<target>.elf, less its offset
-    (an assembly module can start with words before it: a version stamp)."""
+    (an assembly module can start with words before it: a version stamp).
+    A module with only data (libspu's S_M, ZEROBUF) has none: (None, 0)."""
     d = (ROOT / obj).read_bytes()
     _, sections, _, _ = elf(ROOT / obj)
     toff, tsize, tidx = sections[".text"]
+    if tsize == 0:
+        return None, 0
     syms = sorted((v, n) for n, v, sz, sh, bind, _, typ in symtab(d) if sh == tidx and bind == 1)
     if not syms:
         sys.exit(f"{obj}: no global symbol in its .text")

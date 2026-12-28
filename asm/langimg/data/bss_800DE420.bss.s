@@ -59,7 +59,12 @@ nonmatching D_800DE6C4, 0x4
 dlabel D_800DE6C4
     /* 800DE6C4 */ .space 0x04
 
-nonmatching _spu_RQ, 0x20
+nonmatching _spu_RQ, 0x14
 
 dlabel _spu_RQ
-    /* 800DE6C8 */ .space 0x20
+    /* 800DE6C8 */ .space 0x14
+
+nonmatching SpuCommonError, 0xC
+
+dlabel SpuCommonError
+    /* 800DE6DC */ .space 0x0C

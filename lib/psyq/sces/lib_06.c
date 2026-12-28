@@ -12,29 +12,7 @@ INCLUDE_ASM("asm/sces/nonmatchings/lib_06", func_80142A90);
 
 #include "libspu/s_crwa.c"
 
-INCLUDE_RODATA("asm/sces/nonmatchings/lib_06", D_8014CCC0);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_06", _spu_init);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_06", func_80142FA8);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_06", _spu_FiDMA);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_06", _spu_t);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_06", _spu_Fw);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_06", _spu_FsetRXX);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_06", _spu_FsetRXXa);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_06", _spu_FsetPCR);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_06", func_80143668);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_06", func_80143690);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_06", _spu_Fw1ts);
+#include "libspu/spu.c"
 
 #include "libspu/s_ini.c"
 
@@ -56,7 +34,7 @@ INCLUDE_ASM("asm/sces/nonmatchings/lib_06", _SsInit);
 
 #include "libsnd/sssattr.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_06", SpuSetCommonAttr);
+#include "libspu/s_sca.c"
 
 #include "libsnd/sssmv.c"
 
