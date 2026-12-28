@@ -38,7 +38,6 @@ extern OtBuffer *gOtBufferArr[] asm("gOtBuffer");
                          : "$2", "$3"); \
     } while (0)
 extern MATRIX *D_800C8868; // the camera
-void GteSetViewMatrix(MATRIX *m, int scale);
 void ModelDrawQuad(MeshQuad *q, SVECTOR *v, u_long code);
 }
 
@@ -1151,10 +1150,6 @@ void ModelDrawF4(MeshQuad *t, SVECTOR *v, int n) {
  * hand-written (docs/matching/issue-54-langimg-chunk53.md). */
 
 extern "C" {
-struct Vec53 {
-    int x, y, z;
-};
-void ModelEnvMapUVs(MATRIX *e, Vec53 *v, int a, int b, int c);
 void ModelSetMatrix(MATRIX *e, int a);
 int SetSp(int sp);
 void ModelDrawCells(Model *o);
@@ -1170,12 +1165,10 @@ typedef void (*DrawF53)(FaceQuad *f, SVECTOR *v, int n);
 // The drawing loops by kind (ModelDrawFaces's). Declared small, so its address
 // is one la: as a table GCC splits it, the high half in another register
 extern int gModelDrawByKind;
-void ModelApplyColour(u8 *p, u32 c);
 // A face, as copied to the scratchpad
 struct Face28 {
     int m[7];
 };
-void ClearOTagR(int *ot, int n);
 
 void ModelDrawFT4Cell(FaceQuad *f, SVECTOR *v, int n, s8 *c);
 }
@@ -1832,28 +1825,28 @@ void ModelDrawFaces(Model *o) {
 void ModelSetMatrix(MATRIX *e, int scale) {
     Camera *c = gCamera;
     MATRIX *sm = SCRATCH_MAT53;
-    Vec53 d;
+    Vector3 d;
     int x, y, z;
 
     MatMul(&c->m_view, e, sm);
     {
-        Vec53 *mt = (Vec53 *)e->t;
-        Vec53 *et = (Vec53 *)c->m_view.t;
-        long ax = mt->x;
-        long ay = mt->y;
-        long az = mt->z;
-        long bx = et->x;
-        long by = et->y;
-        long bz = et->z;
+        Vector3 *mt = (Vector3 *)e->t;
+        Vector3 *et = (Vector3 *)c->m_view.t;
+        long ax = mt->vx;
+        long ay = mt->vy;
+        long az = mt->vz;
+        long bx = et->vx;
+        long by = et->vy;
+        long bz = et->vz;
 
         ax -= bx;
         ay -= by;
         az -= bz;
-        d.x = ax;
-        d.y = ay;
-        d.z = az;
+        d.vx = ax;
+        d.vy = ay;
+        d.vz = az;
     }
-    VecRotateGte((Vector3 *)&d, (Vector3 *)SCRATCH_MAT53->t);
+    VecRotateGte(&d, (Vector3 *)SCRATCH_MAT53->t);
     if (scale == 0x80000) {
         x = sm->t[0] >> 5;
         y = sm->t[1] >> 5;
@@ -1880,13 +1873,13 @@ void ModelDraw(int *model, MATRIX *e) {
     int sp;
 
     if (o->m_mesh->m_flags & 4) {
-        Vec53 v;
+        Vector3 v;
 
-        v.x = e->t[0];
-        v.y = e->t[1];
-        v.z = e->t[2];
+        v.vx = e->t[0];
+        v.vy = e->t[1];
+        v.vz = e->t[2];
 
-        ModelEnvMapUVs(e, &v, o->m_mesh->m_points, o->m_mesh->m_cells->m_20,
+        ModelEnvMapUVs(e, &v, (SVECTOR *)o->m_mesh->m_points, (u32 *)o->m_mesh->m_cells->m_20,
                        o->m_mesh->m_pointCount);
     }
     ModelSetMatrix(e, o->m_08);
@@ -2063,7 +2056,7 @@ void ModelDrawCells(Model *o0) {
     *(int *)0x1F800000 = sh + 2;
     gPacketNext = (u8 *)(ot + m * 4);
     *(int **)0x1F800004 = ot;
-    ClearOTagR(ot, m * 4);
+    ClearOTagR((u_long *)ot, m * 4);
     {
         u32 *e = (u32 *)gOt + (gOtBuffer->m_len + gOtBuffer->m_margin);
 

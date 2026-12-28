@@ -9,7 +9,6 @@
 #include "mulshift.h"
 #include "langimg/vecmath.h"
 
-extern "C" void *malloc(unsigned int n);
 #include "langimg/timer.h"
 #include "langimg/mr3.h"
 #include "langimg/cobjet.h"
@@ -1153,7 +1152,6 @@ extern "C" {
 extern int D_800C8C74;
 void __builtin_delete(void *p);
 
-void ClearOTagR(u_long *ot, int n);
 void *memset(void *p, int c, size_t n);
 
 extern short gTanTable[];

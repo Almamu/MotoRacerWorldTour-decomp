@@ -174,6 +174,10 @@ void ModelMeshDelete(ModelMesh *o, int flags);
 // chunk_56's: one of the cells' arrays (kind 1-8; kind 0, freeing only: the cells themselves)
 // allocated if missing, or freed
 void ModelMeshPart(ModelMesh *o, int kind, int alloc);
+// chunk_54c's: an environment-mapped mesh's UVs (n points a, into b) from matrix e and the eye v,
+// and the model's colour applied to a packet
+void ModelEnvMapUVs(MATRIX *e, Vector3 *v, SVECTOR *a, u32 *b, int n);
+void ModelApplyColour(u8 *p, u32 c);
 // chunk_52a's: a mesh's textured quads drawn by matrix e (chunk_56's shadows)
 void ModelDrawFT4Faces(ModelMesh *o, MATRIX *e, int d);
 

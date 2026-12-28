@@ -38,7 +38,6 @@ extern u8 *gPacketNextArr[] asm("gPacketNext");
 extern s8 gDrawBufferArr[] asm("gDrawBuffer");
 extern u_long *gOtArr[] asm("gOt");
 extern OtBuffer *gOtBufferArr[] asm("gOtBuffer");
-void *malloc(int n);
 int func_800AC110(RECT *r, int x, int y);
 // A matrix and its translation
 // The rotation matrix, as GTE_SET_ROT but through $v0 and $v1 (chunk_56's). The do { } while (0)

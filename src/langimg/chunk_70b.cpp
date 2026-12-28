@@ -986,7 +986,6 @@ extern s8 gSndPreviewMaster;
 extern short gSndPreviewVolume;
 extern int D_800CBF1C; // after it in this file's .sbss; nothing reads it
 void SfxStop(int id);
-void SndPreviewUpdate(void);
 
 void MenuSaveHandle(Scene *m);
 void MenuSaveDraw(Scene *m);
@@ -1065,7 +1064,6 @@ extern char D_800C9D1C[], D_800C9D28[];
 extern char D_800C9CF0[], D_800C9CF8[], D_800C9D00[], D_800C9D08[], D_800C9D14[];
 void MenuWorldEndDraw(Scene *m);
 
-void SndPreviewUpdate(void);
 void MenuWorldOpen(Scene *m);
 }
 

@@ -21,12 +21,6 @@
 /* The menus' pages (the old chunk_69; docs/matching/issue-70-langimg-chunk69.md) and their
  * bindings (the old chunk_70's head, below): one file (docs/source_files.md). */
 
-struct Vec69 {
-    int x;
-    int y;
-    int z;
-};
-
 struct Scr69 {
     u8 m_00[4];
     Motor *m_04;
@@ -346,27 +340,27 @@ void MenuBdVitesseHandle(Scene *o) {
     }
 }
 
-static inline void VecCopyL69(Vec69 *d, Vec69 *s) {
-    int x = s->x;
-    int y = s->y;
-    int z = s->z;
+static inline void VecCopyL69(Vector3 *d, Vector3 *s) {
+    int x = s->vx;
+    int y = s->vy;
+    int z = s->vz;
 
-    d->x = x;
-    d->y = y;
-    d->z = z;
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
 }
 
 void MenuActionPignon(Scene *o, int a, WidgetStepper *r) {
     int f = (*r->m_var << 12) / (r->m_max - r->m_min);
     Cobjet *t = r->m_object;
     Scr69 *sc = (Scr69 *)o->m_page->m_data;
-    Vec69 v;
+    Vector3 v;
 
-    VecCopyL69(&v, (Vec69 *)t->m_matp->t);
-    v.x = f * 3234 / 4096 - 1617;
-    t->m_matp->t[0] = v.x;
-    t->m_matp->t[1] = v.y;
-    t->m_matp->t[2] = v.z;
+    VecCopyL69(&v, (Vector3 *)t->m_matp->t);
+    v.vx = f * 3234 / 4096 - 1617;
+    t->m_matp->t[0] = v.vx;
+    t->m_matp->t[1] = v.vy;
+    t->m_matp->t[2] = v.vz;
     sc->m_18 = 1;
 }
 

@@ -1047,12 +1047,6 @@ void ModelDrawGT4Env(FaceQuadG *f, SVECTOR *v, int n) {
 /* The lit sprites (docs/matching/issue-55-langimg-chunk54.md): they matched with unsplit
  * addresses first; split, their light's position is declared small (one la). */
 
-extern "C" {
-
-void ModelEnvMapUVs(MATRIX *e, Vector3 *v, SVECTOR *a, u32 *b, int n);
-void ModelApplyColour(u8 *p, u32 c);
-}
-
 static inline void VecCopyL54(Vector3 *d, Vector3 *s) {
     int x = s->vx;
     int y = s->vy;
