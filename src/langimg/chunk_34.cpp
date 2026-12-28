@@ -48,9 +48,6 @@ extern char gMr3ReplayClasTourName[];
 extern char gMr3ReplayReplayName[];
 extern int D_800CAF80, D_800CB190, D_800CB194[8];
 extern int *D_800C9EF4;
-extern int gGameCurChamp;
-extern int D_800D5F84[5];
-extern int *gGameFlagPtrs[];
 extern char gMr3FinalPositionName[], gMr3PointsRankingName[], gMr3EndOfRaceStatusName[],
     gMr3BonusName[], gMr3UpdateTop5Name[];
 }

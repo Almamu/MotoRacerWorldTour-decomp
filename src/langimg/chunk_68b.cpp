@@ -563,7 +563,6 @@ struct Grf68 {
     Txt68 *m_2174;
 };
 extern "C" {
-extern int D_800D5F50;
 extern char gMenuIntFormat[];
 }
 

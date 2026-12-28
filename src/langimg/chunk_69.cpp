@@ -25,7 +25,6 @@
 
 // This file's data (below): the setup banks by track class
 extern TrackClassTable gChampSetupBankByClass[];
-extern int D_800D5F50;
 extern TrackClassTable gSetupBankByClass;
 extern char gMenuTrackItem[];
 extern char gMenuRaceCountFormat[];

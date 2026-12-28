@@ -44,7 +44,6 @@ extern int gRaceSlotsUsers; // how many times constructed
 extern int gRaceSlots, D_800CB2DC, D_800CB2E0, D_800CB2E4;
 extern int gRaceSlotsVtable, gModuleSlotsOwnerVtable;
 extern int gCNamedVtable; // a vtable
-extern int D_800D5FCC;
 void CobjetDtor29(void *o, int f) asm("_._6Cobjet");
 void CNameDtor29(void *o, int f) asm("_._5CName");
 void CNamedDelete(Named29 *o, int f);
@@ -75,7 +74,8 @@ int TrackMemScale(Sc29 *o, int x, int y, int z);
 extern "C" {
 extern Seat
     gGameSeats[1]; // gamestate.h's 5 seats, declared 8 bytes long (-G8: the index added first)
-extern u8 D_800D5F50[8]; // a colour by seat, 4 bytes each, declared 8 bytes long
+extern u8
+    D_800D5F50_u8[8] __asm__("D_800D5F50"); // a colour by seat, 4 bytes each, declared 8 bytes long
 extern int D_800CB2C4, D_800CB2C8, D_800CB2CC;
 }
 
@@ -125,8 +125,8 @@ extern char gLevelFileName;
 extern int D_800CB2C0; // small
 extern int gRaceSlots;
 extern int D_800D5F50_28 asm("D_800D5F50");
-extern int gGameSeats_28 asm("gGameSeats"); // a Blk28, declared small
-extern int D_800D5F70;                      // a Blk28b, declared small
+extern int gGameSeats_28 asm("gGameSeats");     // a Blk28, declared small
+extern int D_800D5F70_29 __asm__("D_800D5F70"); // a Blk28b, declared small
 // The race's settings (RaceChooseTrack)
 struct Tab28 {
     u8 m_00[0x18];
@@ -156,10 +156,8 @@ struct Cars28 {
 };
 extern Tab28 gGameSettings;
 extern int gGameSettingsSmall __asm__("gGameSettings"); // declared small: its address one la
-extern int D_800D48B0[];
-extern int D_800D48B0_la __asm__("D_800D48B0"); // declared small: its address one la
-extern int D_800D5F54[];
-extern int D_800D5F5C[];
+extern int D_800D48B0_la __asm__("D_800D48B0");         // declared small: its address one la
+extern int D_800D5F54_arr[] __asm__("D_800D5F54");
 extern int D_800D5F54_la __asm__("D_800D5F54");
 extern int D_800D5F5C_la __asm__("D_800D5F5C");
 extern Cars28 *gSeriesTable;
@@ -475,7 +473,7 @@ int RaceSettingsRestore(Save28 *s) {
         D_800D5F50_28 = s->m_04.m_00;
         D_800D5F58 = s->m_04.m_01;
         *(Blk28 *)&gGameSeats_28 = s->m_04;
-        *(Blk28b *)&D_800D5F70 = s->m_2C;
+        *(Blk28b *)&D_800D5F70_29 = s->m_2C;
     }
     return r;
 }
@@ -499,8 +497,8 @@ int DemoStart(int k) {
     return 1;
 }
 
-extern int D_800D48A8[];  // the state by player (Tab28's 0x0C)
-extern int gGameChamps[]; // the championships' progress, 20 bytes each
+extern int D_800D48A8_arr[] __asm__("D_800D48A8"); // the state by player (Tab28's 0x0C)
+extern int gGameChamps[];                          // the championships' progress, 20 bytes each
 
 extern int D_800D48A8s[2] __asm__("D_800D48A8");
 /* The race's settings taken from the cards' block, then the card set up
@@ -909,7 +907,8 @@ int RacePostModules(void) {
         int j = 0;
 
         do {
-            gGameSeats[j].m_colour = ((u8(*)[4])D_800D5F50)[j][0] + m * *(volatile int *)&gGameBike;
+            gGameSeats[j].m_colour =
+                ((u8(*)[4])D_800D5F50_u8)[j][0] + m * *(volatile int *)&gGameBike;
             j++;
         } while (j < n1);
     }
@@ -968,7 +967,8 @@ struct Best29 {
     char m_44[0x54];
 };
 extern "C" {
-extern Best29 gGameRecords[], D_800D53E0[];
+extern Best29 D_800D53E0_29[] __asm__("D_800D53E0");
+extern Best29 gGameRecords_29[] __asm__("gGameRecords");
 extern int gGameRecordsSmall asm("gGameRecords");
 extern int D_800D53E0s asm("D_800D53E0");
 extern char gRecordTimeFormat[], gRecordShortFormat[], gRecordNoTimeText[], gRecordNoShortText[];

@@ -48,7 +48,6 @@ extern int D_800CB3BC;
 extern int D_800CB410;
 extern int gRaceFont3;
 extern u32 D_800D49F0;
-extern int D_800D5FD8;
 
 void BikeDraw(CModuleMr3 *o, int i, RaceEntry *b, void *m, void *prev, int l, int z);
 void MapMarkersReset(void);
