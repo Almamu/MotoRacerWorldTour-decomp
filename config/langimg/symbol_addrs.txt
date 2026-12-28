@@ -526,9 +526,10 @@ SVecSubTo = 0x80099EF4; // type:func
 // keyseq.h): strings compared through a case-folding table, numbers and
 // times as text, a small vsprintf, CRC-32 (its table copied to the
 // scratchpad), a fill, the speeds in the units chosen and the button
-// sequences (the cheats). printf is the game's own, empty. Hand-written:
-// MulDiv64, SpadStackCall (spadstack.h) and the VLC decoder PictureShow uses
-// (VlcTableLoad, gVlcTable, VlcDecode; picture.h).
+// sequences (the cheats). printf is the game's own, empty. Hand-written: the
+// VLC decoder PictureShow uses (src/langimg/vlc.s: VlcTableLoad, gVlcTable,
+// VlcDecode; picture.h), MulDiv64 and SpadStackCall (src/langimg/helpers.s;
+// spadstack.h).
 MemFill = 0x800A2304; // type:func
 FrameEndHook = 0x800A54F0; // type:func
 TimeSplit = 0x800A5CD0; // type:func
@@ -560,6 +561,8 @@ gCaseFold = 0x800BC93C;
 gCrcTableData = 0x800BCA3C;
 gCrcTable = 0x800BCE3C;
 gVlcTable = 0x800BCE44;
+gVlcLimit = 0x800BCF1C;
+gVlcState = 0x800BCF20;
 gCheatSeqs = 0x800C9364;
 gCheatSeqCount = 0x800C94C4;
 gSpeedUnits = 0x800D49A8;
@@ -1285,9 +1288,12 @@ ScreenFreeOt = 0x800961A0; // type:func
 ScreenSetDepth = 0x800961EC; // type:func
 
 // The game's main (chunk_68b), which LIBSN's startup calls, and SNMAIN's __main, which
-// g++ calls first in main (Sony's hand-written assembly, handwritten.txt)
+// g++ calls first in main (Sony's hand-written assembly, handwritten.txt): it calls the
+// static initializers in __CTOR_LIST__ (src/langimg/ctors.s)
 main = 0x80099F2C; // type:func
 __main = 0x800A712C; // type:func
+__CTOR_LIST__ = 0x800B716C;
+__DTOR_LIST__ = 0x800B71B8;
 
 // The menus' pages (chunks 68b-71, include/langimg/menupages.h): the code the
 // menus' scene binds by name, named Menu<page><event> after its binding (e.g.

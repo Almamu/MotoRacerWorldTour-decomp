@@ -23,14 +23,6 @@ extern int gFrustumFarMax;
 
 extern "C" {}
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_61", WorldViewDrawGT3);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_61", WorldViewDrawGT4);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_61", WorldViewDrawFT3);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_61", WorldViewDrawFT4);
-
 /* A view's strips drawn, with the Z averages' scales set from the far plane. */
 void WorldViewDrawSectors(WorldView *v) {
     int zsf3, zsf4;

@@ -7,6 +7,8 @@ src/<target>/chunk_NN.cpp (or .c) for the game's own code, and
 lib/<library>/<target>/<chunk>.c(pp) for the libraries (docs/libraries.md).
 A function is still to do while its source file has an INCLUDE_ASM for it;
 one under `#else` of `#ifdef NON_MATCHING` has C that doesn't match yet.
+The game's hand-written assembly (splat's hasm segments) is source too,
+src/<target>/<name>.s, and its functions count as done.
 
 The function list comes from build/<target>.elf, so build first (make).
 
@@ -23,6 +25,7 @@ The function list comes from build/<target>.elf, so build first (make).
   tools/chunks.py check                   the tree's bookkeeping (needs no build): every
                                           INCLUDE_ASM/INCLUDE_RODATA has its .s, every .s under
                                           asm/*/nonmatchings/ is included, handwritten.txt agrees,
+                                          every .s under src/ is a hasm segment's or included,
                                           no file has a path into this checkout, asm/ is
                                           up to date with config/, the Makefile links every chunk
   tools/chunks.py cleanup-issues DIR --naming N --headers N [--create]
@@ -74,15 +77,21 @@ LIB_NOTE = (
     "source instead."
 )
 
-# Decompiled, linked from Sony's own PsyQ object by make sdk, or written in
-# assembly in the original (config/<target>/handwritten.txt).
+# Decompiled (or hand-written assembly source, src/<target>/*.s), linked from
+# Sony's own PsyQ object by make sdk, or Sony's disassembly of code written
+# in assembly in the original (config/<target>/handwritten.txt).
 DONE = ("done", "sdk", "asm")
 INCLUDE_ASM_RE = re.compile(r'^\s*INCLUDE_ASM\(\s*"[^"]*"\s*,\s*([^\s)]+)\s*\)')
 COMMENT_RE = re.compile(r"//.*?$|/\*.*?\*/", re.S | re.M)
 
 
+# A code subsegment's type: its source's extension (hasm: hand-written assembly).
+SOURCE_EXT = {"c": "c", "cpp": "cpp", "hasm": "s"}
+
+
 def chunks(target):
-    """[(name, ext, start vram, end vram)] of the code subsegments, in order."""
+    """[(name, ext, start vram, end vram)] of the code subsegments, in order:
+    the C and C++ chunks and the hand-written assembly (ext "s")."""
     cfg = yaml.safe_load((ROOT / "config" / f"{target}.yaml").read_text())
     for seg in cfg["segments"]:
         if isinstance(seg, dict) and seg.get("type") == "code" and seg.get("name") == "main":  # not the header
@@ -94,9 +103,17 @@ def chunks(target):
         subs.append((start + base, kind, name))
     out = []
     for i, (start, kind, name) in enumerate(subs):
-        if kind in ("c", "cpp"):
-            out.append((name, kind, start, subs[i + 1][0]))
+        if kind in SOURCE_EXT:
+            out.append((name, SOURCE_EXT[kind], start, subs[i + 1][0]))
     return out
+
+
+def segment_names(target):
+    """The names of the code segment's subsegments (code and data)."""
+    cfg = yaml.safe_load((ROOT / "config" / f"{target}.yaml").read_text())
+    seg = next(s for s in cfg["segments"]
+               if isinstance(s, dict) and s.get("type") == "code" and s.get("name") == "main")
+    return {s["name"] if isinstance(s, dict) else s[2] for s in seg["subsegments"]}
 
 
 def functions(target):
@@ -138,8 +155,9 @@ def remaining(path):
 
 
 def handwritten(target):
-    """Functions written in assembly in the original (config/<target>/
-    handwritten.txt): they stay asm and count as done."""
+    """Functions of the disassembly (asm/) written in assembly in the
+    original (config/<target>/handwritten.txt, Sony's): they stay asm and
+    count as done."""
     p = ROOT / "config" / target / "handwritten.txt"
     if not p.exists():
         return set()
@@ -618,6 +636,21 @@ def cmd_check(args):
         for name in sorted(handwritten(target)):
             if name not in names:
                 errors.append(f"config/{target}/handwritten.txt: {name} has no INCLUDE_ASM")
+        # The hand-written assembly: each hasm segment's source, and every .s
+        # in src/ one, a segment's data alone (the constructor lists' .rodata)
+        # or assembled in a C source's place (.include).
+        hasm = {paths.chunk_source(target, c[0], "s") for c in chunks(target) if c[1] == "s"}
+        for path in sorted(hasm):
+            if not path.exists():
+                errors.append(f"config/{target}.yaml: {path.relative_to(ROOT)} is missing")
+        names = segment_names(target)
+        texts = [paths.source_text(src) for src in paths.chunk_sources(target)]
+        for path in sorted((ROOT / "src" / target).glob("*.s")):
+            rel = path.relative_to(ROOT).as_posix()
+            if (path not in hasm and path.stem not in names
+                    and not any(f'.include \\"{rel}\\"' in t for t in texts)):
+                errors.append(f"{rel}: neither a segment of config/{target}.yaml "
+                              "nor included by a source")
     for target in TARGETS:
         # The Makefile's list (<target>_OBJECTS) has every chunk's object, in
         # the config's order.

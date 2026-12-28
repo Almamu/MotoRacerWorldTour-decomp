@@ -614,7 +614,7 @@ built with `-G0`, no small data), then `.sbss` and `.bss` to 0x801CFDD8.
 | 0x8014D0C0-0x8014D3F8 | chunk_00's file: the movie player's globals, the pad handlers of the movie and of the language choice | `src/sces/chunk_00.cpp` |
 | 0x8014D3F8-0x8019D480 | chunk_01's file (main): the global CPair, the movie table, `_ramsize` and `_stacksize`, then the two VLC buffers (0x28000 bytes each) | `src/sces/chunk_01.cpp` |
 | 0x8019D480-0x8019DB74 | chunk_01b's file: the archive, a lower-casing table nothing reads, `Crc32Table`, libsnd's sequence table, the display's globals | `src/sces/chunk_01b.cpp` |
-| 0x8019DB74-0x8019DC88 | the VLC decoder's table (108 run/level pairs) and state | `asm/sces/vlc.s` (hand-kept, `hasm`) |
+| 0x8019DB74-0x8019DC88 | the VLC decoder's table (108 run/level pairs), its limit and state | `src/sces/vlc.s` (hand-written) |
 | 0x8019DC88-0x801A050C | the language choice's sound bank, a VAB: header `gMenuVh` (0xC20 bytes), body `gMenuVb` (0x1C60) | `src/sces/resources.c` (`src/sces/data/menu.vh`, `menu.vb`) |
 | 0x801A0510-0x801BD884 | three BSx0 pictures ([formats/bs.md](formats/bs.md)): "Sony Computer Entertainment Europe Presents" (`gPresentsBs`, 640x256), the language choice (`gLanguageBs`, 640x256), the title and copyright (`gTitleBs`, 512x256) | `src/sces/resources.c` (`src/sces/data/presents.bs`, `language.bs`, `title.bs`) |
 | 0x801BD884-0x801BDD78 | the libraries' data (lib_00 to lib_01) | disassembled (`data_801BD884`) |
@@ -670,8 +670,9 @@ The file ends at 0x801C0A58; the zeros after it up to its 2 KB sector
   passes `PictureShow` a picture past its magic (`gPresentsBs + 4`), and
   `SsVabTransBody` the body (`gMenuVb`, not `gMenuVh` + 0xC24).
 - **The VLC decoder's data** follows chunk_01b's, so it's the next object
-  (`vlc`, hand-written assembly): `asm/sces/vlc.s` is `hasm` now, kept by
-  hand with its `.data`.
+  (`vlc`, hand-written assembly): `src/sces/vlc.s`, with its `.data`. The
+  game's copy of the decoder (`src/langimg/vlc.s`) has its data after
+  chunk_74c's the same way, and `src/langimg/helpers.s` `D_800BCF54` after it.
 - **Where `.bss` starts.** SNMAIN's table of the sections (lib_00's data at
   0x801BD890: `.text` 0x80133334 and its size, `.data` 0x8014D0C0 and
   0x73994, `.bss` 0x801C0A60 and 0xF378) and the startup (it clears from

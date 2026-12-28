@@ -56,12 +56,7 @@ TARGETS = ["langimg", "sces"]
 # Data that only looks like an address where it's read as a word (checked by
 # hand): where the word is, not what it holds, as [start, end).
 NOT_POINTERS = {
-    "langimg": [
-        # D_800BCF54[1]: storage next to the saved $sp of the scratchpad's stack
-        # (include/langimg/spadstack.h), its initial value an address inside
-        # func_800A6FA0 that nothing reads.
-        (0x800BCF58, 0x800BCF5C),
-    ],
+    "langimg": [],
     "sces": [
         # The three pictures (src/sces/resources.c, MDEC bitstreams): no
         # symbol refers into them, and their bytes read as words land on odd

@@ -75,7 +75,9 @@ every step, every function. In short:
   findings go in docs/libraries.md.
 - **Libraries** (`lib/`) have their own build settings; moving a chunk
   there is in docs/libraries.md.
-- **Hand-written assembly** isn't decompiled: list the function in
+- **Hand-written assembly** isn't decompiled: it becomes a source of its
+  own, `src/<target>/<name>.s` (docs/decomp.md, "Hand-written assembly").
+  Sony's (in the libraries' disassembly) is listed in
   `config/<target>/handwritten.txt` with a word on what it is.
 - **Names:** `tools/rename.py TARGET OLD NEW` renames a symbol everywhere,
   `tools/rename.py field FILE STRUCT OLD NEW` a field (docs/decomp.md,

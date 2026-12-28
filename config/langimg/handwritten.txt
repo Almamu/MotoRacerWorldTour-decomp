@@ -1,14 +1,5 @@
-# Functions written in assembly in the original, which stay asm (they aren't
-# decompiled; tools/chunks.py counts them as done). One name per line.
-VlcTableLoad  # a table into the scratchpad: neg and addi, which GCC doesn't emit
-SpadStackCall  # calls a function on a stack in the scratchpad, $ra and $sp saved by hand
-MulDiv64  # (a * b) / c on 64 bits by hand: neg and add, which GCC doesn't emit
-VlcDecode  # a bitstream decoder: addi, add and jumps into VlcDecodeEmit
-VlcDecodeEmit  # its other half: neg and add, and its own entry points
-VlcDecodeTail  # the decoder's other table pass: neg, add and addi
-WorldViewDrawGT3  # chunk_61: a strip's shaded textured triangles from the scratchpad's vertices (GTE; addi, which GCC doesn't emit)
-WorldViewDrawGT4  # chunk_61: the same for shaded textured quads (addi)
-WorldViewDrawFT3  # chunk_61: the same for flat textured triangles (addi)
-WorldViewDrawFT4  # chunk_61: the same for flat textured quads (addi)
-ClipPolygonPlane  # chunk_65 (was chunk_64): a polygon clipped against the near plane (GTE intpl, dpcs): its mflo scheduled past GTE moves, the quotient rounded by the dividend's sign
+# Functions of the disassembly (asm/, Sony's libraries) written in assembly in
+# the original: they aren't decompiled and stay INCLUDE_ASM (tools/chunks.py
+# counts them as done). The game's own hand-written assembly is source,
+# src/<target>/*.s (docs/decomp.md, "Hand-written assembly"). One name per line.
 __main  # libsn SNMAIN's __main: Sony's assembly (its __SN_ENTRY_POINT make sdk links); addiu $t0, $zero, 1 where the SDK releases' have ori

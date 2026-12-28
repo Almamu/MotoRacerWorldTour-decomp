@@ -7,14 +7,14 @@ or C as it is decompiled.
 
 What git holds and what it doesn't:
 
-- **Tracked:** everything the build needs. The source (`src/`); the
-  disassembly of every function not decompiled yet
-  (`asm/<target>/nonmatchings/<chunk>/<function>.s`), so what's left is
-  visible in the tree (a function is done when its `.s` file is gone and
-  its chunk's source has C for it); splat's disassembly of the data
-  (`asm/*/data/`) and the hand-written text table of the game
-  (`asm/langimg/text_table.s`). Neither executable links with a linker
-  script ("Linking"). `make` builds both executables
+- **Tracked:** everything the build needs. The source (`src/`: the C and
+  C++, and the code the original wrote in assembly, `src/<target>/*.s`,
+  "Hand-written assembly"); the disassembly of every function not
+  decompiled yet (`asm/<target>/nonmatchings/<chunk>/<function>.s`), so
+  what's left is visible in the tree (a function is done when its `.s`
+  file is gone and its chunk's source has C for it); splat's disassembly
+  of the libraries' data (`asm/*/data/`). Neither executable links with a
+  linker script ("Linking"). `make` builds both executables
   from the repository alone and checks them against
   `config/checksums.sha1`.
 - **Not tracked:** the disc (`iso/`) and the files extracted from it
@@ -90,9 +90,9 @@ functions are declared `extern "C"` in `include/sces/*.h` only to keep
 their placeholder names plain.
 
 The VLC decoder at 0x801365F8-0x80136B4C is hand-written assembly (it
-counts leading zeros with the GTE), so it stays assembly, in its own
-segment (`asm/sces/vlc.s`, `hasm`: kept by hand, with its data), and isn't
-counted as code to decompile.
+counts leading zeros with the GTE, the game has the same code), so it's
+assembly source, an object of its own (`src/sces/vlc.s`, with its data;
+"Hand-written assembly").
 
 The movie player is Sony's `cd/MOVIE` sample (in the runtime library
 releases, `psx/sample/cd/MOVIE/TUTO*.C`) adapted, and its functions keep
@@ -169,9 +169,10 @@ tools/chunks.py cleanup-issues /tmp/c --naming 98 --headers 99   # the per-chunk
 
 The README's two badges count bytes of code, over both executables:
 
-- **matching**: functions that rebuild byte for byte from C, plus the
-  library functions matched by Sony's own objects (`make sdk`) and the
-  hand-written asm (`config/sces/handwritten.txt`, `config/langimg/handwritten.txt`);
+- **matching**: functions that rebuild byte for byte from source (C, or
+  the hand-written assembly in `src/<target>/*.s`), plus the library
+  functions matched by Sony's own objects (`make sdk`) and Sony's
+  hand-written asm (`config/<target>/handwritten.txt`);
 - **non-matching**: those plus the parked functions, whose C builds with
   `NON_MATCHING=1` but doesn't match yet.
 
@@ -380,8 +381,8 @@ order in the section whose heading has the `--section` text (without it,
 the section of the nearest symbol below, which is often the wrong one).
 It replaces the word (a member access `D_800D6124.m_t`, a cast or an asm
 string included, but not a piece of a mangled name like `_vt.6Cobjet`;
-`tools/rename.py selftest` checks these) in the target's sources and headers, in
-`handwritten.txt`, in `docs/`, in `asm/` (what splat
+`tools/rename.py selftest` checks these) in the target's sources and headers (the
+hand-written `.s` files among them), in `handwritten.txt`, in `docs/`, in `asm/` (what splat
 regenerates), and in the Makefile, and moves a function's `.s` file. The Makefile matters: each chunk's
 `--small-externs` list names the globals it reaches through `$gp`, and a
 renamed global missing from its list is reached with `lui` instead, which
@@ -566,15 +567,15 @@ tools/exe_header.py psx-exe build/sces.elf build/sces.img build/sces.bin \
   `.bss`) from the objects in command-line order, so the objects with more
   than one non-empty section are in the same order in each, and an object
   with only data goes where its data belongs. The game's list is its
-  objects in `.text` order (`asm/langimg/text_table.o` first), each
+  objects in `.text` order (`src/langimg/text_table.o` first), each
   data-only object right after the one whose data comes before it in its
-  section (`ctors.rodata.o` before chunk_01b, the first other `.rodata`;
+  section (`ctors.o` before chunk_01b, the first other `.rodata`;
   `sdata_<address>.sdata.o`, `sbss_<address>.sbss.o` and
   `bss_<address>.bss.o` after the chunk before it; the libraries' `.data`
   and `.bss` disassembly around the lib chunks that define data of their
   own, lib_03 and lib_04's pad layer and lib_07's heap, `bss_800DE720` last;
   docs/libraries.md, "Modules in C").
-  The boot executable's has `ctors.rodata.o` first (`__CTOR_LIST__` starts
+  The boot executable's has `ctors.o` first (`__CTOR_LIST__` starts
   `.rodata`), its resources (`resources.o`, data only) after the VLC
   decoder, and the libraries' data, `.sbss` and `.bss` disassembly around
   the lib chunks that define data of their own (lib_04's pad layer, lib_10's
@@ -594,7 +595,7 @@ tools/exe_header.py psx-exe build/sces.elf build/sces.img build/sces.bin \
   data either. The game's INCLUDE_ASM dependencies come from `as`, and
   chunk_52's `.gcc_except_table` is removed from its object (the
   Makefile's `OBJ_REMOVE`): `ld`'s own script would put it between
-  `.rodata` and `.data`, and the original's copy is in `text_table.s`.
+  `.rodata` and `.data`, and the original's copy is in `src/langimg/text_table.s`.
 - splat still writes its linker scripts on `make split`, to
   `build/<target>.splat.ld`, where nothing uses them; `make split` stamps
   `asm/<target>.stamp`.
@@ -647,6 +648,67 @@ game does, and the two linkers put it in different places:
   larger ones and file statics over 8 bytes are its `.bss` (maspsx_plus.py;
   docs/data_map.md, ".bss"). splat's segments there are `.sbss` and `.bss`
   (a chunk's) and `sbss`/`bss` (the disassembly).
+
+### The constructor lists
+
+`__CTOR_LIST__` and `__DTOR_LIST__` are hand-written: `src/langimg/ctors.s`
+(19 static initializers, then 8 finalizers) and `src/sces/ctors.s` (one
+each), at the start of `.rodata` (0x800B716C, 0x8014C224), each a word per
+function, no count and no terminator. psylink built them in the original
+from each file's `.ctors` and `.dtors`, in link order, and SNMAIN's
+`__main` calls the first list: its start is `__CTOR_LIST__`, its count
+psylink's `(.ctors end - .ctors start) / 4`, a number in `__main`'s code
+(0x13, 1). Nothing calls the second. The toolchain can't make them here:
+
+- GCC 2.91.66 for the PlayStation writes no `.ctors` section: it marks each
+  file's `_GLOBAL_.I.*` and `_GLOBAL_.D.*` with collect2's set-vector stabs
+  (`.stabs "___CTOR_LIST__",22,...`), which `ld` doesn't gather for ELF.
+  And the sources spell their static initializers as plain functions
+  (`CobjetStaticInit`, ...), as GCC writes the finalizer first and the
+  original has the initializer first ("The boot executable" above).
+- `ld`'s own script (binutils 2.46) puts an object's `.ctors` and `.dtors`
+  in `.init_array` and `.fini_array` (only `crtbegin.o`'s and `crtend.o`'s,
+  the -1 and 0 around a GNU list, go in `.ctors` and `.dtors`), all of them
+  after `.rodata`, `.eh_frame` and `.gcc_except_table`, between the
+  read-only data and `.data`: not at the start of `.rodata`, where the
+  original has them. Only a linker script of ours could put them there.
+
+So each list is one hand-written `.rodata` object, linked first in
+`.rodata` (`ctors.o`), its entries named. A static initializer added or
+removed is a line here (and `__main`'s count, Sony's asm, changes with it).
+
+## Hand-written assembly
+
+The code the original wrote in assembly is source too, not disassembly:
+`src/<target>/<name>.s`, one file per hand-written object, with named
+labels, symbols for every address and a header saying what each routine
+does. Each is a `hasm` segment in `config/<target>.yaml` (with
+`hasm_in_src_path`, splat would write a new one to `src/` but never
+touches one that's there), its data a `.data` segment of the same name,
+and an object in the Makefile's list in link order:
+
+| File | What | Where |
+|------|------|-------|
+| `src/langimg/text_table.s` | chunk_52's exception regions, the 8 words at the start of `.text` | first |
+| `src/langimg/ctors.s`, `src/sces/ctors.s` | the constructor lists ("The constructor lists") | first in `.rodata` |
+| `src/langimg/worldview_draw.s` | `WorldViewDrawGT3`, `GT4`, `FT3`, `FT4`: the world views' strip drawers (GTE) | between chunk_60b and chunk_61 (in the views' file) |
+| `src/langimg/clip_polygon_plane.s` | `ClipPolygonPlane`: a polygon clipped against a plane (GTE `intpl`, `dpcs`) | inside chunk_65 (below) |
+| `src/langimg/vlc.s`, `src/sces/vlc.s` | the VLC decoder (`VlcTableLoad`/`VlcInit`, `VlcDecode` and its parts), with its table and state | after chunk_74c; after chunk_01b |
+| `src/langimg/helpers.s` | `MulDiv64`, `SpadStackCall`, and `D_800BCF54` | after the VLC decoder |
+
+They're assembled by GNU `as` alone (no maspsx), with `.set noreorder` and
+`.set noat`: every delay slot and load delay `nop` is written out, and the
+instructions GCC never emits (`addi`, `add`, `sub`, `neg`) are what make
+them hand-written. `ClipPolygonPlane` sits between two of chunk_65's C
+functions (`BackdropMatrix` and `BackdropDrawFace`, one file with the data
+after them), where no object of its own can go; chunk_65.cpp assembles it
+in its place with a top-level `__asm__(".include ...")`. `tools/chunks.py`
+counts the functions of a `hasm` segment as done, and `check` makes sure
+every `.s` in `src/` is a segment's or included by a source.
+
+Sony's libraries' hand-written code (SNMAIN's `__main`) is still in their
+disassembly (`asm/<target>/nonmatchings/lib_*`), listed in
+`config/<target>/handwritten.txt`.
 
 `make sdk` links both the same way: `tools/psyq_link.py` works on the
 script splat would write for the Makefile's objects (each in `.text`,
@@ -701,8 +763,8 @@ pointer into a library's `.rodata` needs a `dlabel` in that function's
 `.s` as well: splat doesn't rewrite the `.s` files of the chunks in `lib/`
 (it looks for their source in `src/`), so those files are kept by hand.
 The game's exception regions at the start of `.text`
-(`asm/langimg/text_table.s`) are hand-written (splat's `hasm`) from
-symbols; the headers are written from the ELF ("Linking"). Words that only look like addresses (packed
+(`src/langimg/text_table.s`) are hand-written from symbols, and so is the
+hand-written assembly ("Hand-written assembly"); the headers are written from the ELF ("Linking"). Words that only look like addresses (packed
 tables, storage whose initial value happens to be one) are listed, with
 why, in the tool's `NOT_POINTERS`. Both executables pass, with any
 padding.
@@ -715,9 +777,9 @@ padding.
 | `asm/<target>.stamp`           | the config (yaml and `symbol_addrs.txt`) the tracked `asm/` came from |
 | `config/<target>/symbol_addrs.txt` | known symbols                                     |
 | `config/checksums.sha1`        | SHA-1 of the originals, checked against `build/*.bin` |
-| `src/<target>/`                | one source file per chunk of the executable's own code |
+| `src/<target>/`                | one source file per chunk of the executable's own code, and its hand-written assembly (`*.s`) |
 | `lib/<library>/`               | libraries built apart: their chunks (`<target>/`) and headers (`include/`); [libraries.md](libraries.md) |
-| `asm/<target>/data/`           | splat's disassembly of the data                     |
+| `asm/<target>/data/`           | splat's disassembly of the libraries' data          |
 | `asm/<target>/nonmatchings/`   | the functions not decompiled yet, one `.s` each       |
 | `include/`                     | headers; `include_asm.h` and the `.inc` files came from splat (`include_asm.h` is ours now); `match.h`, the named workarounds |
 | `tools/chunks.py`              | progress and the chunk issues                         |
@@ -747,7 +809,7 @@ same with `cc1`. Each object's compiler and flags can differ
 | 0x80011800–0x80011820 | 0x10        | 8 words of data at the start of `.text`               |
 | 0x80011820–0x800A7084 | 0x30        | game code (`chunk_00`–`chunk_74`)                     |
 | 0x800A7084–0x800B716C | 0x95894     | PsyQ startup code and libraries (`lib_00`–`lib_07`)   |
-| 0x800B716C–0x800B71D8 | 0xA597C     | constructor list (20 static initialisers) and destructor list (8) |
+| 0x800B716C–0x800B71D8 | 0xA597C     | constructor list (19 static initialisers) and destructor list (8), `src/langimg/ctors.s` |
 | 0x800B71D8–0x800B8734 | 0xA59E8     | `.rodata`: strings and jump tables, split by chunk    |
 | 0x800B8734–0x800BCF5C | 0xA6F44     | data: lib/cdaudio's chunk_01b, then the game's `-G0` files' (chunk_44b, 52, 71b, 73, 74b, 74c) |
 | 0x800BCF5C–0x800C46F0 | 0xAB76C     | the PsyQ libraries' data                              |
@@ -767,10 +829,10 @@ original translation unit.
 | –                     | 0x0         | PS-X EXE header (`tools/exe_header.py`, from the ELF) |
 | 0x80133334–0x80136B4C | 0x800       | boot code (`chunk_00`, `chunk_01`, `chunk_01b`, `vlc`) |
 | 0x80136B4C–0x8014C224 | 0x4018      | startup code and libraries (`lib_00`–`lib_10`) |
-| 0x8014C224–0x8014C22C | 0x196F0     | `__CTOR_LIST__`, `__DTOR_LIST__` (`ctors`: one constructor, one destructor) |
+| 0x8014C224–0x8014C22C | 0x196F0     | `__CTOR_LIST__`, `__DTOR_LIST__` (`src/sces/ctors.s`: one constructor, one destructor) |
 | 0x8014C22C–0x8014D0C0 | 0x196F8     | `.rodata`, split by chunk                   |
 | 0x8014D0C0–0x8019DB74 | 0x1A58C     | data of `chunk_00`, `chunk_01`, `chunk_01b` (from C, [data_map.md](data_map.md)) |
-| 0x8019DB74–0x8019DC88 | 0x6B040     | the VLC decoder's data (`asm/sces/vlc.s`)   |
+| 0x8019DB74–0x8019DC88 | 0x6B040     | the VLC decoder's data (`src/sces/vlc.s`)   |
 | 0x8019DC88–0x801BD884 | 0x6B154     | the sound bank and three pictures (`src/sces/resources.c`) |
 | 0x801BD884–0x801C0A58 | 0x8AD50     | the libraries' data                         |
 | 0x801C0A58–0x801CFDD8 | –           | `.sbss` (SNMAIN's), `.bss` (`chunk_00`'s, then the libraries'), cleared by the startup |

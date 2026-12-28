@@ -35,7 +35,7 @@ int MathDiv64(u32 lo, u32 hi, u32 d); // (lo, hi) / d
 int MathShlDiv(int a, int s, int b);  // (a << s) / b
 int MathSqrt(int x);
 int MathSqrt64(u32 lo, u32 hi);
-// chunk_74c, hand-written: a * b / c through a 64-bit product
+// Hand-written (src/langimg/helpers.s): a * b / c through a 64-bit product
 int MulDiv64(int a, int b, int c);
 
 MATRIX *MatLookAt(MATRIX *m, Vector3 *a, Vector3 *b); // from a to b, y up
