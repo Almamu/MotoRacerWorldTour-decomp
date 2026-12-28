@@ -2177,7 +2177,7 @@ ModuleVtEntry gCModuleGameMenuVtable[26] = {
     VT24(CModuleGameMenuDetach),
     VT24(CModuleSetActive),
     VT24(CModuleSetVisible),
-    VT24(func_8003FE78),
+    VT24(CModuleTakeInput),
     VT24(CModuleGameMenuInitScene),
 };
 int D_800C54B8_def[76] asm("D_800C54B8") = {0};
@@ -2206,7 +2206,7 @@ ModuleVtEntry gCModuleKeepVtable[25] = {
     VT24(CModuleKeepDetach),
     VT24(CModuleSetActive),
     VT24(CModuleSetVisible),
-    VT24(func_8003FE78),
+    VT24(CModuleTakeInput),
 };
 #undef VT24
 // clang-format on

@@ -542,6 +542,7 @@ __7CModule = 0x8003FC94; // type:func
 _._7CModule = 0x8003FCF8; // type:func
 SetName__7CModulePCc = 0x8003FE2C; // type:func
 SetActive__7CModulei = 0x8003FE5C; // type:func
+TakeInput__7CModulei = 0x8003FE78; // type:func
 SetVisible__7CModulei = 0x8003FEC4; // type:func
 CModuleDetach = 0x8003FEE4; // type:func
 CModuleAttach = 0x8003FEEC; // type:func
