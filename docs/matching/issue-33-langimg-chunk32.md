@@ -331,7 +331,7 @@ A `Pl32 *pl` for the view, with or without `pv`: 211-231.
 
 - `Mr3DrawBikes`: 190 to 180 aligned with three `do { } while (0)`s
   (the distance's `MULSHIFT`, `o->m_394 = 0`, the second
-  `func_8004F828`). The sweep's best swap (175) moved `ax = d.x` above
+  `Mr3UseCamera`). The sweep's best swap (175) moved `ax = d.x` above
   the `VecSubTo(&d, ...)` that sets `d`, so it was dropped.
 - `Mr3Draw` (14 off), #683's lead: the two-player flag written as
   `c = 0; if (m && D_800D49A4 == 1) c = 1;` (or nested ifs, `c = i - i`)

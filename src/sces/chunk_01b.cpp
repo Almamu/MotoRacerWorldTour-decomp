@@ -88,16 +88,18 @@ void *gPrimBuf = 0;
 int gOtSize = 0;
 int gCdReading = 0;
 
-/* Empty in this build; the caller (CdStart) tests what it returns. */
-int func_801354FC(void) {
+/* The game's CD audio's CdDaReadToc (lib/cdaudio), empty in this build; the
+ * caller (CdStart) tests what it returns. */
+int CdDaReadToc(void) {
 }
 
 /* Empty in this build; the caller (CdStart) tests what it returns. */
 int CdReadVolume(void) {
 }
 
-/* Empty in this build. */
-void func_8013550C(int arg) {
+/* The game's CD audio's CdDaStart (lib/cdaudio, its argument the error
+ * callback), empty in this build. */
+void CdDaStart(int arg) {
 }
 
 /* Undoes MR3.DAT's LZSS: a flag byte per 8 items, a set bit is a literal
@@ -445,11 +447,11 @@ void *LoadEntry(Archive *arc, const char *name, void *dest, u32 *size) {
 int CdStart(int arg) {
     CdInit();
     func_80136E74(0);
-    func_8013550C(arg);
+    CdDaStart(arg);
     if (CdReadVolume() == 0) {
         return -1;
     }
-    if (func_801354FC() == 0) {
+    if (CdDaReadToc() == 0) {
         return -1;
     }
     return 1;

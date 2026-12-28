@@ -175,7 +175,7 @@ stack argument's load scheduled earlier, 26 off).
 
 - **`CameraSetView`** (the object's view matrices, parked at 104 off)
   matches with its last two statements swapped: the inverse's translation
-  set, then `D_800C8868 = &o->m_40;`. With the global stored first, every
+  set, then `gViewMatrix = &o->m_40;`. With the global stored first, every
   register from the first matrix copy on differed (the copies' `$t0`-`$t3`
   for the original's `$t1`-`$t4`, the object and `&o->m_40` swapped): the
   store keeps `&o->m_40` live to the end, and its place decides the

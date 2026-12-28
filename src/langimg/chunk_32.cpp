@@ -53,7 +53,6 @@ extern int D_800D5F30;
 extern int D_800D5FD8;
 
 void BikeDraw(CModuleMr3 *o, int i, RaceEntry *b, void *m, void *prev, int l, int z);
-void func_8004F828(int a, int b);
 void MapMarkersReset(void);
 void MapMarkersDraw(Race *r, int a, RaceEntry *b, int s);
 void func_80052720_o(CModuleMr3 *o) __asm__("Mr3DrawCheatBits");
@@ -512,10 +511,10 @@ int Mr3Draw(CModuleMr3 *o) {
                 DisplayVtEntry *e = &gDisplay->m_vt[14];
                 Screen *g = ((Screen * (*)(void *, int)) e->m_func)((char *)gDisplay + e->m_delta,
                                                                     o->m_BC[j]);
-                void *s = g->m_camera;
+                Camera *s = g->m_camera;
 
                 if (s) {
-                    func_8004F828((int)o, (int)s);
+                    Mr3UseCamera(o, s);
                     if (fl.b7) {
                         ParticlesDraw(&gParticles);
                         SPAD_STACK(0x1F800400);
@@ -781,7 +780,7 @@ void Mr3DrawBikes(CModuleMr3 *o, Display *s) {
                         if (mdl) {
                             int z;
 
-                            func_8004F828((int)o, (int)o->m_43C[j]);
+                            Mr3UseCamera(o, o->m_43C[j]);
                             if (j != 0 && (u32)(lv[j - 1][i] - 2) >= 2) {
                                 prev = 0;
                             }

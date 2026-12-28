@@ -37,7 +37,6 @@ extern OtBuffer *gOtBufferArr[] asm("gOtBuffer");
                          : "r"(m) \
                          : "$2", "$3"); \
     } while (0)
-extern MATRIX *D_800C8868; // the camera
 void ModelDrawQuad(MeshQuad *q, SVECTOR *v, u_long code);
 }
 
@@ -73,10 +72,10 @@ void GteSetViewMatrix(MATRIX *m, int scale) {
     int z;
 
     if (m) {
-        Comp52(D_800C8868, m, &t);
+        Comp52(gViewMatrix, m, &t);
         s = &t;
     } else {
-        s = D_800C8868;
+        s = gViewMatrix;
         GTE_SET_ROT_V(s);
     }
     if (scale == 0x100000) {

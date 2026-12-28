@@ -295,6 +295,13 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i); // 1
 void Mr3CameraChase(CModuleMr3 *const o, int i);  // 2
 void Mr3CameraPath(CModuleMr3 *o, int i);         // 6
 void Mr3CameraUpdate(CModuleMr3 *o, int i);
+// The players' views (chunk_30): a camera's look and view matrices set and a frustum turned to
+// its matrix (o unread); each shown player's (m_488's bit 0) frustum (m_49C) from its screen's
+// camera (chunk_33, each frame); a camera's view made the one in use (gViewMatrix; o unread,
+// chunk_32 before each view's drawing)
+void Mr3ViewFrustum(CModuleMr3 *o, Camera *c, Frustum *f);
+void Mr3UpdateFrustums(CModuleMr3 *o);
+void Mr3UseCamera(CModuleMr3 *o, Camera *c);
 // The race launched (chunk_29): its settings from a save (chunk_37b's), from the menu or for a
 // demo; its game mode by the track (keep: the track kept as the mode's own); its track, bike and
 // laps chosen by the mode; its modules posted (the race's and the game menu's, gRaceSlots their
