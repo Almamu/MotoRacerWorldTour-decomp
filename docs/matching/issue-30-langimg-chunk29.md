@@ -120,7 +120,7 @@ small globals.
   colours from `D_800D5F50` plus 1 or 8 times `gGameBike`, then three
   `ModuleRunnerPost` calls. The counters are initialised after the calls.
   Left: the original keeps the constant 1 in a saved register across
-  `func_80050E88` for the player count's compare, which shifts everything
+  `RaceTrackKind` for the player count's compare, which shifts everything
   after it by one instruction. A permuter run found only changes to the
   meaning.
 
@@ -264,7 +264,7 @@ Swaps that moved a store or a read across a call it feeds were dropped
 `tools/try_func.py --fields`: the same counts for both parked functions.
 
 - `RacePostModules`: 212/60 -> 61/52. The constant 1 the original keeps in
-  `$s0` across `func_80050E88` is a local set before the call (`one = 1;`)
+  `$s0` across `RaceTrackKind` is a local set before the call (`one = 1;`)
   and stored by the first switch's case 0 (`n1 = one;`): the switch's
   compare with 1 then takes that register (and the shift of everything
   after it is gone). With `one` unused the 1 is made again. The three

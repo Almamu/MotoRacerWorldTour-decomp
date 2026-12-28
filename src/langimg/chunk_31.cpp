@@ -15,61 +15,17 @@
 /* A bike's state, the race's bikes (docs/matching/issue-32-langimg-chunk31.md) */
 
 extern "C" {
-// Four shorts, 2-aligned
-struct SVec31 {
-    short x;
-    short y;
-    short z;
-    short pad;
-};
-// A vtable's entry
-struct VtEntry31 {
-    short m_delta;
-    short m_index;
-    void *m_func;
-};
 // A virtual destructor called with 3 (destroy and free)
 #define VDELETE31(p) \
-    ((void (*)(void *, int))((VtEntry31 *)(p)->m_vtable)[1].m_func)( \
-        (char *)(p) + ((VtEntry31 *)(p)->m_vtable)[1].m_delta, 3)
-int func_80050D7C(Race *r, int k);
-void func_8004FE88(Race *r);
-void func_80050A4C(Race *r);
-void func_8005044C(Race *t, RaceEntry *o, TrackSection *s, int d);
-MotoBase *func_800508B4(void *a, const char *name, int kind);
+    ((void (*)(void *, int))((ModuleVtEntry *)(p)->m_vtable)[1].m_func)( \
+        (char *)(p) + ((ModuleVtEntry *)(p)->m_vtable)[1].m_delta, 3)
 // CName::Set(const char *)
 void CName_Set31(MotoBase *o, const char *s) asm("Set__5CNamePCc");
 extern int *D_800C9EF0;
 extern int gGamePoints; // a table of 5
-int func_80050EBC(int k);
-void func_800505BC(Race *r);
-void func_8005108C(u8 *p, int v);
-int func_8004FFAC(int *a, int *b);
-int func_8004FFC8(int *a, int *b);
-int func_80050F1C(int *a, int *b);
-void func_80051094(RaceEntry *b);
-void func_80050F38(Race *r);
-void func_80050E88(int i);
-int func_8005102C(Race *r, int k);
-void func_80051114(RaceEntry *b);
-void func_800510B4(RaceEntry *b, int k);
-void func_80050850(Race *r, int load);
-void func_8005148C(RaceEntry *b, int v);
-int func_80050EBC(int k);
-void func_80050F5C(Race *r);
-void func_80050CA4(Race *r);
-// Eight bytes a bike
-struct Slot31 {
-    u8 m_00;
-    u8 m_01[7];
-};
-// Both named for their fifth entry (the bikes are walked from the last)
-extern Slot31 D_800D5E69;
 extern int D_800D5F68;
-struct Wk31;
 extern short
     D_800C6724; // the channels at the box's corners (eight; a scalar for its address in one register)
-void func_800507B0(Race *r);
 }
 
 // A matrix's translation set, all three loads first
@@ -94,7 +50,7 @@ static inline void VecCopyL31(Vector3 *d, Vector3 *s) {
 }
 
 /* The race's tables reset. */
-void func_8004FE88(Race *r) {
+void RaceResetTimes(Race *r) {
     int i;
     int j;
 
@@ -133,14 +89,14 @@ void func_8004FE88(Race *r) {
 }
 
 /* qsort's comparisons: the words without their low bits */
-int func_8004FFAC(int *a, int *b) {
+int RaceCompareDown(int *a, int *b) {
     int x = *a & ~7;
     int y = *b & ~7;
 
     return y - x;
 }
 
-int func_8004FFC8(int *a, int *b) {
+int RaceCompareUp(int *a, int *b) {
     return (*a & ~7) - (*b & ~7);
 }
 
@@ -154,14 +110,10 @@ int func_8004FFC8(int *a, int *b) {
 // point's -1 is tested as a short (else CSE stores the -1 constant's register, not the
 // point's). The division's dividend is read into d before it is shifted (the original's $a3),
 // and mode 3's value or'd into a variable of its own (the shift stays in $v0, the or in $v1).
-extern "C" {
-void func_8004FFE4(Race *r);
-}
-
 /* The race's order: the bikes racing (by lap, then by where they are on
  * their segment), the ones of mode 4, then the others by distance, each
  * group sorted, into m_2C and each bike's place into m_40. */
-void func_8004FFE4(Race *r) {
+void RaceSortPlaces(Race *r, int unused) {
     int a[5];
     int b[5];
     int c[5];
@@ -183,7 +135,7 @@ void func_8004FFE4(Race *r) {
     for (i = 0, k = r->m_entries; i < 5; k++, i++) {
         r->m_placeOf[i] = -1;
         if (((u32)k->m_flags >> 6) & 1) {
-            int m = k->m_flagBytes[1]; // its mode (func_8005108C)
+            int m = k->m_flagBytes[1]; // its mode (RaceEntrySetMode)
 
             if ((u8)(m - 1) < 2) {
                 if (!f4 && !f30) {
@@ -209,7 +161,7 @@ void func_8004FFE4(Race *r) {
                             if (d >= 0x1000) {
                                 d = 0xFFF;
                             }
-                            func_8005044C((Race *)r, (RaceEntry *)k, e, d);
+                            RaceEntryLapProgress((Race *)r, (RaceEntry *)k, e, d);
                             a[na++] = (lap << 29) | (k->m_18 << 3) | i;
                         }
                     }
@@ -230,16 +182,16 @@ void func_8004FFE4(Race *r) {
         }
     }
     if (f30) {
-        cmp = func_8004FFAC;
+        cmp = RaceCompareDown;
     } else {
-        cmp = func_8004FFC8;
+        cmp = RaceCompareUp;
     }
     r->m_16 = 0;
     if (na >= 2) {
-        qsort(a, na, 4, (int (*)(const void *, const void *))func_8004FFAC);
+        qsort(a, na, 4, (int (*)(const void *, const void *))RaceCompareDown);
     }
     if (nb >= 2) {
-        qsort(b, nb, 4, (int (*)(const void *, const void *))func_8004FFAC);
+        qsort(b, nb, 4, (int (*)(const void *, const void *))RaceCompareDown);
     }
     if (nc >= 2) {
         qsort(c, nc, 4, (int (*)(const void *, const void *))cmp);
@@ -264,7 +216,7 @@ void func_8004FFE4(Race *r) {
 /* Where o is along its segment: the segment's start plus its length times the fraction, plus d.
  * The segment's number in a local (t's loaded first, compared second), the distance into it
  * taken in place, the divisor in a local. */
-void func_8005044C(Race *t, RaceEntry *o, TrackSection *s, int d) {
+void RaceEntryLapProgress(Race *t, RaceEntry *o, TrackSection *s, int d) {
     int n = s->m_08;
     int k = s->m_02;
     u32 f;
@@ -309,21 +261,10 @@ struct Bits31 {
     int m_mode : 5;
     unsigned m_live : 1;
 };
-// The slots' table again, as its kinds and modes (both named for the fifth entry)
-struct Kind31 {
-    s8 m_00;
-    u8 m_01[7];
-};
-struct Mode31 {
-    int m_00;
-    u8 m_04[4];
-};
-extern Kind31 D_800D5E68;
-extern Mode31 D_800D5E6C;
 
 /* Each bike's mode from the table, then its slot: bikes in mode 1 by the
  * race's kind, the other live ones in the first free slots. */
-void func_800505BC(Race *r) {
+void RaceSetupSeats(Race *r, Arg38 *c) {
     int slot[16];
     int i, j;
 
@@ -332,9 +273,9 @@ void func_800505BC(Race *r) {
         Bits31 f;
 
         slot[i] = -1;
-        func_8005108C((u8 *)b, 0);
+        RaceEntrySetMode(b, 0);
         f = *(Bits31 *)&b->m_flags;
-        f.m_mode = (&D_800D5E6C)[i - 4].m_00;
+        f.m_mode = (&D_800D5E68)[i - 4].m_kind;
         f.m_live = (u32)f.m_mode != 0;
         *(Bits31 *)&b->m_flags = f;
         if (((b->m_flags << 26) >> 27) == 1) {
@@ -343,7 +284,7 @@ void func_800505BC(Race *r) {
             } else if (gGameMode == 1) {
                 j = i == 0 ? 4 : 0;
             } else {
-                j = (&D_800D5E68)[i - 4].m_00;
+                j = (s8)(&D_800D5E68)[i - 4].m_colour; // read signed (lb)
             }
             b->m_08 = j;
             slot[j] = i;
@@ -381,24 +322,24 @@ static inline int Count31(Race *r, int kind) {
 }
 
 /* Each bike's slot: the first two from a table when that many bikes are in mode 1. */
-void func_800507B0(Race *r) {
+void RaceSetupSeatBikes(Race *r) {
     int i;
 
     for (i = 4; i >= 0; i--) {
         if (i < 2) {
             if (i < Count31(r, 1)) {
-                (&D_800D5E69)[i - 4].m_00 = (&D_800D5F68)[i - 4];
+                (&D_800D5E68)[i - 4].m_01 = (&D_800D5F68)[i - 4];
                 goto done;
             }
         }
-        (&D_800D5E69)[i - 4].m_00 = i;
+        (&D_800D5E68)[i - 4].m_01 = i;
     done:
         r->m_entries[i].m_0A = i;
     }
 }
 
 /* The bikes' values at 0x0C saved to, or loaded from, a table. */
-void func_80050850(Race *r, int load) {
+void RaceKeepPoints(Race *r, int load) {
     RaceEntry *b = r->m_entries;
     int i = 0;
 
@@ -422,15 +363,15 @@ static inline void VecZero31(Vector3 *v) {
 }
 
 /* An object of a kind made, placed and named, with its five parts. */
-MotoBase *func_800508B4(void *a, const char *name, int kind) {
+MotoBase *RaceMakeBike(void *a, const char *name, int kind) {
     MotoBase *o = 0;
     Vector3 v;
-    SVec31 r;
+    SVECTOR r;
 
     VecZero31(&v);
-    r.x = 0;
-    r.y = 0;
-    r.z = 0;
+    r.vx = 0;
+    r.vy = 0;
+    r.vz = 0;
     switch (kind) {
     case -1:
     case 0:
@@ -446,7 +387,7 @@ MotoBase *func_800508B4(void *a, const char *name, int kind) {
     if (o) {
         CobjetSetLods((Cobjet *)o, (int)&v, (int)&r, 0);
         VecCopyL31(&o->m_pos, &v);
-        *(SVec31 *)&o->m_rx = r;
+        *(SVECTOR *)&o->m_rx = r;
         CobjetSetRotationXYZ((Cobjet *)o, (SVECTOR *)&o->m_rx, &o->m_pos);
         CName_Set31(o, name);
         (&o->m_bodyColl)[0] = CollPosInit((CollPos *)operator new(0x20));
@@ -460,7 +401,7 @@ MotoBase *func_800508B4(void *a, const char *name, int kind) {
 }
 
 /* The bikes' objects made and named, each listed by its mode; "Moto X" too. */
-void func_80050A4C(Race *r) {
+void RaceMakeBikes(Race *r) {
     char name[32];
     RaceEntry *b = r->m_entries;
     int i;
@@ -487,21 +428,21 @@ void func_80050A4C(Race *r) {
         if (((u32)b->m_flags >> 6) & 1) {
             sprintf(name, "Moto %d", i + 1);
             b->m_2C = r->m_0C;
-            b->m_bike = func_800508B4(r, name, (b->m_flags << 26) >> 27);
+            b->m_bike = RaceMakeBike(r, name, (b->m_flags << 26) >> 27);
             if (b->m_bike) {
                 int mode = (b->m_flags << 26) >> 27;
 
                 if (mode == 1) {
                     r->m_1E24[r->m_1E2C] = i;
-                    func_800510B4(b, r->m_1E2C);
+                    RaceEntrySetTeam(b, r->m_1E2C);
                     r->m_1E2C++;
                 } else if (mode == 3) {
                     r->m_1E2B[r->m_1E30] = i;
-                    func_800510B4(b, r->m_1E30 + 2);
+                    RaceEntrySetTeam(b, r->m_1E30 + 2);
                     r->m_1E30++;
                 } else if (mode == 2) {
                     r->m_1E26[r->m_1E34] = i;
-                    func_800510B4(b, r->m_1E34 + 4);
+                    RaceEntrySetTeam(b, r->m_1E34 + 4);
                     r->m_1E34++;
                 }
             } else {
@@ -510,7 +451,7 @@ void func_80050A4C(Race *r) {
         }
     }
     if (r->m_1E2C && r->m_00 == 0x40) {
-        MotoBase *d = func_800508B4(r, "Moto X", 2);
+        MotoBase *d = RaceMakeBike(r, "Moto X", 2);
 
         r->m_1F58 = d;
         if (d) {
@@ -519,7 +460,7 @@ void func_80050A4C(Race *r) {
     }
 }
 
-void func_80050CA4(Race *r) {
+void RaceFreeBikes(Race *r) {
     int i;
     RaceEntry *b = r->m_entries;
 
@@ -541,7 +482,7 @@ void func_80050CA4(Race *r) {
 }
 
 /* A bike's lap passed to the race's lap data, in a race of kind 3. */
-int func_80050D7C(Race *r, int k) {
+int RaceEntryRecord(Race *r, int k) {
     int res = 0;
 
     if (r->m_1E3C && r->m_1E08 == 3) {
@@ -570,11 +511,11 @@ int func_80050D7C(Race *r, int k) {
     return res;
 }
 
-void func_80050E88(int i) {
-    func_80050EBC(D_800C9EF0[i]);
+int RaceTrackKind(int i) {
+    return RaceKindOfType(D_800C9EF0[i]);
 }
 
-int func_80050EBC(int k) {
+int RaceKindOfType(int k) {
     int r = 0;
 
     switch (k) {
@@ -602,14 +543,14 @@ int func_80050EBC(int k) {
     return r;
 }
 
-int func_80050F1C(int *a, int *b) {
+int RaceComparePoints(int *a, int *b) {
     int x = *a & ~15;
     int y = *b & ~15;
 
     return y - x;
 }
 
-void func_80050F38(Race *b) {
+void RaceClearRanking(Race *b) {
     int i;
 
     for (i = 4; i >= 0; i--) {
@@ -618,25 +559,25 @@ void func_80050F38(Race *b) {
 }
 
 /* The bikes that are in, ordered by their value at 0x0C. */
-void func_80050F5C(Race *r) {
+void RaceRankByPoints(Race *r) {
     int n = 0;
     int i;
 
-    func_80050F38(r);
+    RaceClearRanking(r);
     for (i = 4; i >= 0; i--) {
         if (((u32)r->m_entries[i].m_flags >> 6) & 1) {
             r->m_18[n++] = i | (r->m_entries[i].m_0C << 8);
         }
     }
     if (n >= 2) {
-        qsort(r->m_18, n, 4, (int (*)(const void *, const void *))func_80050F1C);
+        qsort(r->m_18, n, 4, (int (*)(const void *, const void *))RaceComparePoints);
     }
     for (i = n - 1; i >= 0; i--) {
         r->m_18[i] &= 0xF;
     }
 }
 
-int func_8005102C(Race *b, int k) {
+int RaceRankOf(Race *b, int k) {
     int i = 4;
     int *p = &b->m_18[4];
 
@@ -656,11 +597,11 @@ void RaceEntrySetCockpit(RaceEntry *b, CModuleMr3 *c) {
     }
 }
 
-void func_8005108C(u8 *p, int v) {
-    p[1] = v;
+void RaceEntrySetMode(RaceEntry *b, int v) {
+    b->m_flagBytes[1] = v;
 }
 
-void func_80051094(RaceEntry *b) {
+void RaceEntryClearState(RaceEntry *b) {
     b->m_18B = 0;
     b->m_324 = 0;
     b->m_327 = -1;
@@ -669,7 +610,7 @@ void func_80051094(RaceEntry *b) {
     b->m_318 = 0;
 }
 
-void func_800510B4(RaceEntry *b, int k) {
+void RaceEntrySetTeam(RaceEntry *b, int k) {
     b->m_50 = k;
     if (k == -1) {
         b->m_48 = 0;
@@ -680,7 +621,7 @@ void func_800510B4(RaceEntry *b, int k) {
     }
 }
 
-void func_80051114(RaceEntry *b) {
+void RaceEntryUpdateCockpit(RaceEntry *b) {
     if (b->m_320) {
         CockpitUpdate((Cockpit *)b->m_31C, b);
     }
@@ -719,7 +660,7 @@ static inline void Corner31(Vector3 *c, MATRIX *p, Vector3 *v, Vector3 *lo, Vect
  * out gets that frame. The corner table is a scalar for its address's one register ($s5), set
  * after the first call, and the translation's address is taken inside the first turn, after its
  * call, as the original's. */
-void func_8005114C(RaceEntry *o, MATRIX *out, int pad) {
+void RaceEntryBox(RaceEntry *o, MATRIX *out, int pad) {
     int unused[16];
     int i;
     short *id;
@@ -792,12 +733,12 @@ void func_8005114C(RaceEntry *o, MATRIX *out, int pad) {
     o->m_148.vz += pad;
 }
 
-void func_8005148C(RaceEntry *b, int v) {
+void RaceEntrySetPath(RaceEntry *b, RacePath *v) {
     b->m_544 = 0;
     b->m_540 = 0;
     VecCopyL31(&b->m_548, &b->m_bike->m_pos);
     b->m_554 = *(SVECTOR *)&b->m_bike->m_rx;
-    b->m_55C = (RacePath *)v;
+    b->m_55C = v;
     b->m_560 = 0;
     b->m_564 = 1;
 }

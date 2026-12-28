@@ -22,8 +22,6 @@ struct List36 {
 };
 extern void *gHud;
 extern int D_800C8A74[]; // not small: its address split, as the original loads it
-
-void func_8004FFE4(Race *r, int a);
 void HudListRemoveId(void *c, int id);
 
 int func_80059CD4(CModuleMr3 *o);
@@ -41,7 +39,7 @@ int func_80059CD4(CModuleMr3 *o) {
 
     if (o->m_B8->m_13C == 3 || o->m_B8->m_keys.m_found != -1) {
         if (!(o->m_race->m_00 & 0x3D)) {
-            func_8004FFE4(o->m_race, o->m_304);
+            RaceSortPlaces(o->m_race, o->m_304);
         }
         GameMenuFillScore(o->m_B8, o->m_race);
         run = o->m_race;

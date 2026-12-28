@@ -125,7 +125,7 @@ struct RaceEntry {
     u8 m_46[2];
     char *m_48; // its name (chunk_24)
     int m_4C; // its team's m_record (its address; chunk_31), the name its record is made with (chunk_34)
-    int m_50;    // its slot's (chunk_31's func_800510B4); its team, or -1 (chunk_24)
+    int m_50;    // its slot's (chunk_31's RaceEntrySetTeam); its team, or -1 (chunk_24)
     Shadow m_54; // its two shadows (shadow.h; chunk_33 makes, moves and draws them)
     Shadow m_C8;
     Vector3 m_13C, m_148; // its rider's box (chunk_33), its low and high corners
@@ -402,7 +402,39 @@ void RacePosInit(RacePos *c);
 
 // An entry's box (m_13C, m_148) from its model's eight corners, in the frame of its forward and
 // up vectors, padded by pad; out gets that frame (chunk_31)
-void func_8005114C(RaceEntry *b, MATRIX *out, int pad);
+void RaceEntryBox(RaceEntry *b, MATRIX *out, int pad);
+// The race's entries and their bikes (chunk_31). An entry's mode (its flags' second byte,
+// RaceEntrySetMode): 1 and 2 racing, 3 done (placed by points or time), 4 out.
+// RaceSortPlaces puts the entries in order, m_byPlace and m_placeOf: those racing by lap and
+// how far along it they are (RaceEntryLapProgress), then the ones done, then the others (the
+// callers pass a second argument it doesn't read). RaceRankByPoints sorts the entries in by
+// their points into m_18, RaceRankOf finds an entry there (or -1)
+void RaceResetTimes(Race *r);
+int RaceCompareDown(int *a, int *b); // qsort's, the words without their low 3 bits
+int RaceCompareUp(int *a, int *b);
+int RaceComparePoints(int *a, int *b); // without their low 4 bits, the highest first
+void RaceSortPlaces(Race *r, int unused);
+void RaceEntryLapProgress(Race *r, RaceEntry *b, TrackSection *s, int d);
+struct Arg38;
+// Each entry's kind from its seat (gamestate.h's), then its place on the grid (m_08)
+void RaceSetupSeats(Race *r, struct Arg38 *c);
+void RaceSetupSeatBikes(Race *r);       // the first seats' bikes, the players'
+void RaceKeepPoints(Race *r, int load); // the entries' points to gGamePoints, or back
+MotoBase *RaceMakeBike(void *a, const char *name,
+                       int kind); // by kind: 2 the AI's, 1 and 3 a human's
+void RaceMakeBikes(Race *r);
+void RaceFreeBikes(Race *r);         // the entries' bikes deleted and their shadows freed
+int RaceEntryRecord(Race *r, int k); // entry k's time or points to the track's record (kind 3)
+int RaceTrackKind(int track);        // the race's kind (m_1E08) for a track (D_800C9EF0)
+int RaceKindOfType(int type);
+void RaceClearRanking(Race *r);
+void RaceRankByPoints(Race *r);
+int RaceRankOf(Race *r, int k);
+void RaceEntrySetMode(RaceEntry *b, int mode);
+void RaceEntryClearState(RaceEntry *b);
+void RaceEntrySetTeam(RaceEntry *b, int k); // its team (D_800C9EE0's), or -1 for none
+void RaceEntryUpdateCockpit(RaceEntry *b);
+void RaceEntrySetPath(RaceEntry *b, RacePath *p); // its path from the start
 // An entry's bike pushed from at by push, other the bike it hit (chunk_38)
 void RaceEntryBump(RaceEntry *w, Vector3 *at, Vector3 *push, MotoBase *other);
 // An entry's crash and its events (chunk_38, the old chunk_40): its crash's frame (dt is passed
@@ -418,8 +450,6 @@ void RaceEntryAddHit(RaceEntry *e, int b);
 int RaceEntryHasHits(RaceEntry *e);
 int RaceEntryTakeHit(RaceEntry *e);
 int RaceEntryNear(RaceEntry *a, RaceEntry *b, Track *t, int w);
-// The entries' bikes deleted and their shadows freed (chunk_31)
-void func_80050CA4(Race *r);
 }
 
 static inline RaceEntry *RaceGetEntry(Race *r, int i) {

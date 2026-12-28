@@ -78,7 +78,6 @@ extern int D_800D5FC8;
 extern int gGameFlagIndex;
 extern int D_800D5F2C;
 extern int *D_800C9EEC;
-int func_8005102C(Race *r, int a);
 int ChampionshipCurrent_36(void) asm("ChampionshipCurrent");
 int ChampProgressCurrent_36(void) asm("ChampProgressCurrent");
 int ChampAtLastRace_36(int a, int b) asm("ChampAtLastRace");
@@ -160,7 +159,7 @@ int func_8005A148(CModuleMr3 *o) {
     if (!func_80059CD4(o)) {
         if (!D_800D5F6C) {
             VtEntry36 *v;
-            int place = func_8005102C(o->m_race, 0);
+            int place = RaceRankOf(o->m_race, 0);
 
             switch (gGameMode) {
             case 8: {
@@ -252,7 +251,7 @@ int func_8005A594(void) {
 extern "C" {
 struct Marks36 {
     u8 m_00[4];
-    u8 (*m_04)[8];
+    RacePath *m_04; // the AI entries' paths
 };
 struct Ctl36 {
     u8 m_00[0x330];
@@ -277,11 +276,6 @@ struct Txt36 {
     int m_44;
     u8 m_48[2];
     short m_4A;
-};
-struct Mark36 {
-    u8 m_00[2];
-    s8 m_02;
-    u8 m_03[5];
 };
 
 extern int D_800C8DBC;
@@ -324,7 +318,6 @@ extern Tab36_3 D_800C6A74;
 extern Tab36_5 D_800C6A80;
 extern Tab36_5 D_800C6A94;
 extern int D_800D5F70[];
-extern Mark36 D_800D5E68[];
 extern int gFrustumFarMax;
 extern int gFrustumBaseHalfFov;
 extern void *gRaceGap;
@@ -337,19 +330,14 @@ extern int D_800C67A8;
 extern short gProgressGauge[4];
 extern int D_800D5EC4;
 extern int gParticles[];
-
-void func_8004FE88(Race *r);
 void func_800A0248_36(List36 *l) asm("RecordTableClearRacers");
 void HudFeedClear(void *a);
 void HudListUpdate(void *a, int b);
 Txt36 *HudListAddText(void *c, int a, char *s, int d, int e, int f, int g);
 void BikeControlsClear(Ctl36 *c);
-void func_8005148C(RaceEntry *b, void *e);
 void RaceGapClear(void *t, int i);
 void TrickMsgClear(void *t, int i);
 void MapMarkersReset(CModuleMr3 *o);
-void func_80050850(Race *r, int a);
-void func_800507B0(Race *r);
 void ParticlesReset(int *a);
 void func_80057CF4(CModuleMr3 *o);
 void func_8005A59C(CModuleMr3 *o);
@@ -397,7 +385,6 @@ static inline int OfKind36e(Race *r, int kind) {
 /* The race (re)started: its settings registered on the first start, the HUD's messages set up,
  * the tune chosen, the bikes, cameras and racers reset; or, when the replay can't start, the
  * race's two handlers called instead. */
-extern Mark36 D_800D5E68_s[1] asm("D_800D5E68");
 extern int D_800D5F70_s asm("D_800D5F70");
 // Group X2: the entries' clearing loop stepping a pointer, D_800D5E68 and D_800D5F70 through small
 // aliases (71 -> 55 aligned).
@@ -433,7 +420,7 @@ void func_8005A59C(CModuleMr3 *o) {
             ReplayPathClearWritten(&gReplayPathPlayedSmall);
         }
         Mr3KeepGhost(o);
-        func_8004FE88(o->m_race);
+        RaceResetTimes(o->m_race);
         o->m_382 = 1;
         if (o->m_race->m_1E3C) {
             func_800A0248_36((List36 *)o->m_race->m_1E3C);
@@ -673,10 +660,10 @@ void func_8005A59C(CModuleMr3 *o) {
         }
         if (!o->m_304) {
             Race *r = o->m_race;
-            Mark36 *mk;
+            Seat *mk;
 
-            // D_800D5E68 is the last bike's mark (chunk_31 reads (&D_800D5E68)[i - 4] as well)
-            for (i = 4, mk = D_800D5E68_s; i >= 0; i--, mk--) {
+            // D_800D5E68 is the last seat (gamestate.h): each seat marked with its entry in the race
+            for (i = 4, mk = &D_800D5E68; i >= 0; i--, mk--) {
                 mk->m_02 = ((u32)r->m_entries[i].m_flags >> 6) & 1;
             }
             if (!o->m_304) {
@@ -694,7 +681,7 @@ void func_8005A59C(CModuleMr3 *o) {
                 if ((b->m_flags & 0x7E) == 0x42) {
                     int m = n++;
 
-                    func_8005148C(b, ((Marks36 *)o->m_AC)->m_04[m]);
+                    RaceEntrySetPath(b, &((Marks36 *)o->m_AC)->m_04[m]);
                 }
             }
         }
@@ -738,9 +725,9 @@ void func_8005A59C(CModuleMr3 *o) {
             MapMarkersReset(a);
         }
         if (!o->m_304) {
-            func_80050850(o->m_race, 1);
+            RaceKeepPoints(o->m_race, 1);
         }
-        func_800507B0(o->m_race);
+        RaceSetupSeatBikes(o->m_race);
         if (!o->m_304) {
             D_800D5EC4 = 0;
         } else if (D_800D5F6C) {
@@ -865,8 +852,6 @@ extern int D_800D5F70_37 asm("D_800D5F70"); // four ints, declared small
 
 void HudListRemoveId(void *c, int id);
 Spr37 *HudListAddText_37(void *c, int a, int b, int d, int e, int f, int g) asm("HudListAddText");
-void func_8005108C(RaceEntry *b, int a);
-void func_80051094(RaceEntry *b);
 void RaceEntryRestart(RaceEntry *b);
 // track.h's TrackSectionAt and TrackSectionPoint on this part's own view of a section (Ent37)
 Ent37 *TrackSectionAt37(TrackSections *l, int i) asm("TrackSectionAt");
@@ -973,11 +958,11 @@ void Mr3ResetEntry(CModuleMr3 *o, RaceEntry *b, int n, int k) {
     int j;
 
     if ((((u32)b->m_flags >> 6) & 1) == 0) {
-        func_8005108C(b, 0);
+        RaceEntrySetMode(b, 0);
         return;
     }
-    func_80051094(b);
-    func_8005108C(b, 1);
+    RaceEntryClearState(b);
+    RaceEntrySetMode(b, 1);
     b->m_04 = -1;
     b->m_lap = -1;
     b->m_flags &= ~0x80;

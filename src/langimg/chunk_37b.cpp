@@ -81,12 +81,9 @@ extern int D_800C9EFC;
 extern int D_800D5F70; // four ints, declared small
 
 Spr37 *HudListAddText(void *c, int a, int b, int d, int e, int f, int g);
-void func_8005108C(RaceEntry *b, int a);
 Ent37 *TrackSectionAt(TrackSections *l, int i);
 int TrackWalkTo(TrackSections *l, short *i, short *j, Vec37 *pos, int *dist, int b, int c, int d,
                 void *e);
-int func_80050E88(int i);
-// The race's settings (what Mr3SetupRace is given)
 struct Cfg37 {
     u8 m_00[4];
     int m_04, m_08, m_0C;
@@ -205,9 +202,6 @@ typedef u8 Rec38s[0x98];
 extern int D_800D4974; // each player's automatic setting, declared small (one la)
 extern Name38 D_800C6AD4_38 asm("D_800C6AD4"); // "n_curmotoX"
 int RaceSettingsRestore(struct Cfg38 *r);
-int func_80050E88(int a);
-void func_800505BC(Race *r, Arg38 *c);
-void func_80050A4C(Race *r);
 void SfxBikeSetup(int i, struct RaceEntry *b);
 void func_800542A4(CModuleMr3 *o);
 void func_800550C0(CModuleMr3 *o);
@@ -217,7 +211,6 @@ extern int D_800CB3D0;
 
 void func_8008788C(int *a, int b);
 void func_8008784C(int *a);
-void func_8005108C(RaceEntry *b, int a);
 void Mr3SetupStaticFini(void);
 void Mr3SetupStaticInit(void);
 int Mr3ReplayRestore(CModuleMr3 *o, Cfg38 *c);
@@ -275,7 +268,7 @@ int func_80044D0C__ret(CModuleMr3 *o, Arg38 *c) __asm__("CModuleKeepStart");
 // (use) marker for `m`'s $a1; reorg's liveness then counts $a1 live after the TrackHasGates loop,
 
 void RaceLoadSounds(void) {
-    SfxLoadRace(func_80050E88(gGameTrack), gGameBike, gGameTrack);
+    SfxLoadRace(RaceTrackKind(gGameTrack), gGameBike, gGameTrack);
 }
 
 // The laps to run times the riders (one fewer when a rider is out)
@@ -576,7 +569,7 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
             o->m_304 = r;
         }
         c->m_04 = ((Cfg38 *)o->m_2FC)->m_E8;
-        c->m_0C = func_80050E88(gGameTrack);
+        c->m_0C = RaceTrackKind(gGameTrack);
         c->m_08 = D_800D5F44;
     }
     gGameRaceFlags = 0;
@@ -642,7 +635,7 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
         ReplayPathAlloc((ReplayPath *)&gReplayPathRecordedSmall);
         ReplayPathClear((ReplayPath *)&gReplayPathRecordedSmall);
     }
-    func_800505BC(o->m_race, c);
+    RaceSetupSeats(o->m_race, c);
     if (!TrackHasGates(o->m_3EC)) {
         int k = 0;
         RaceEntry *b = o->m_race->m_entries;
@@ -653,7 +646,7 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
             }
         }
     }
-    func_80050A4C(o->m_race);
+    RaceMakeBikes(o->m_race);
     for (int i = 0; i < 5; i++) {
         Name38 name;
         void *x;

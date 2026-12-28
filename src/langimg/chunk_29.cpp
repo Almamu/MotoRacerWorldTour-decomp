@@ -94,7 +94,6 @@ extern Seat29 gGameSeats[1]; // 5 of them, declared 8 bytes long (-G8: the index
 extern u8 D_800D5F50[8];     // a colour by seat, 4 bytes each, declared 8 bytes long
 extern int D_800CB2C4, D_800CB2C8, D_800CB2CC;
 extern int D_800D5F3C, D_800D5F44, D_800D5F48;
-int func_80050E88(int i);
 int RacePostModules(void);
 }
 
@@ -917,7 +916,7 @@ int D_800C5FF4_def[270] __asm__("D_800C5FF4") = {
 char D_800C642C[] = "Mem. Used: %d ko\n";
 char D_800C6440[] = "b";
 
-// The race's seats from the mode. The 1 is a local (one) set before func_80050E88 and stored
+// The race's seats from the mode. The 1 is a local (one) set before RaceTrackKind and stored
 // by the first switch's case 0, so the compare with 1 takes its saved register. The colours'
 // loop has a counter of its own (j): with i's pseudo the three pointers' registers were
 // the other way round. The original loads gGameBike again in each pass of that loop, as if
@@ -930,7 +929,7 @@ int RacePostModules(void) {
 
     one = 1;
     GameStateNop((GameState *)&gGameStateSmall);
-    D_800CB2CC = func_80050E88(gGameTrack);
+    D_800CB2CC = RaceTrackKind(gGameTrack);
     n1 = 0;
     n3 = 0;
     D_800CB2C8 = D_800D5F44;

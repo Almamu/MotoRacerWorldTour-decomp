@@ -176,7 +176,7 @@ void Mr3EndRace(CModuleMr3 *o) {
             RecordTableClearRacers((RecordTable *)o->m_race->m_1E3C);
         }
         if (func_80048CFC_is8() && D_800D5FC8 == -1) {
-            func_80050850(o->m_race, 0);
+            RaceKeepPoints(o->m_race, 0);
             GameStateRank((GameState *)&gGameStateSmall);
         }
         if (GameStateRaceDone((GameState *)&gGameStateSmall)) {
@@ -482,7 +482,7 @@ void CModuleMr3Destroy(CModuleMr3 *o) {
 }
 
 void CModuleMr3FreeBikes(CModuleMr3 *o) {
-    func_80050CA4(o->m_race);
+    RaceFreeBikes(o->m_race);
 }
 
 char *Mr3VrmFileName(int i) {

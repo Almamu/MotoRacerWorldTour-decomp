@@ -502,7 +502,7 @@ void func_800544A8(CModuleMr3 *o) {
                     }
                     ShadowPlace(&b->m_C8, &v);
                 }
-                func_8005114C(b, &m, 0x4CC);
+                RaceEntryBox(b, &m, 0x4CC);
                 ShadowUpdate(&b->m_54, b->m_bike->m_34, &b->m_154, &b->m_160);
                 ShadowUpdate(&b->m_C8, &m, &b->m_13C, &b->m_148);
             } else {
@@ -656,8 +656,6 @@ int func_80059FAC(CModuleMr3 *o);
 int func_8005A148(CModuleMr3 *o);
 int func_800589B0(CModuleMr3 *o);
 void ParticlesStep(int *p);
-void func_8005108C(RaceEntry *b, int m);
-void func_8004FFE4(Race *r, int a);
 void func_80055650(CModuleMr3 *o, RaceEntry *b, int i);
 void RaceGapSlide(void *p, int k);
 void TrickMsgUpdate(void *p, int k, RaceEntry *b);
@@ -733,9 +731,9 @@ int func_800549EC(CModuleMr3 *o) {
 
                     for (i = 0, b = o->m_race->m_entries; i < 5; b++, i++) {
                         if ((b->m_flags & 0x7E) == 0x42 && RaceEntryCheckpoints(b, o)) {
-                            func_8005108C(b, 3);
+                            RaceEntrySetMode(b, 3);
                             if (!o->m_304) {
-                                func_8004FFE4(o->m_race, 0);
+                                RaceSortPlaces(o->m_race, 0);
                                 {
                                     int p = o->m_race->m_placeOf[i];
 

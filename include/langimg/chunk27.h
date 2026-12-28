@@ -51,7 +51,6 @@ void CobjetDtor27(void *o, int f) asm("_._6Cobjet");
 void __builtin_vec_delete(void *p);
 // module.h's gModuleRunner declared small (an int), as chunk_26 does
 extern int gModuleRunnerS __asm__("gModuleRunner");
-void func_80050850(Race *r, int a);
 int RaceNext(CModuleMr3 *o, CModuleGameMenu *m);
 int RaceQuitToMenu(CModuleMr3 *o, CModuleGameMenu *m);
 int printf(const char *fmt, ...);

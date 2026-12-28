@@ -10,7 +10,7 @@
 /* A bike's base class (chunk_41, from its constructor MotoBaseInit to MatRotationSV_41;
  * docs/source_files.md), MotoBase being a placeholder name: the game's class table names only
  * CobjetMotoHumain (bike.h), one of the two classes on it. The other is the AI's bike
- * (chunk_42's class, kind 2 in chunk_31's func_800508B4, 0x49C bytes). The object starts as a
+ * (chunk_42's class, kind 2 in chunk_31's RaceMakeBike, 0x49C bytes). The object starts as a
  * Cobjet (0x50 bytes, its vtable at 0x50), written here as its bytes, as bike.h always has; the
  * fields are those both classes share (0x54-0x234), generated from what the code reads, so the
  * padding has no meaning. Positions are in 1/32 units, speeds m/s in 4.12. */
