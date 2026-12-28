@@ -1737,13 +1737,11 @@ extern "C" {
 extern int gSinCosTableW[] __asm__("gSinCosTable");
 
 void func_800AC0B0(void *a, void *b);
-void *func_800B5730(void *p, int size);
 Vector3 *ApplyRotMatrixLV(Vector3 *a, Vector3 *b);
 
 struct Root66 {
     char m_00[2];
 };
-void *memcpy(void *d, const void *s, unsigned int n);
 
 extern s8 D_800C9D74;
 void *__builtin_new(unsigned int n);
@@ -1757,7 +1755,6 @@ void VecFromAngle(short *a, Vector3 *v, int s);
 
 extern "C" {
 extern u16 gRndSplitLength;
-long SetSp(long sp);
 }
 // A vertex's position (chunk_65's Vtx65)
 struct VPos66 {

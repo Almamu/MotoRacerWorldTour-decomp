@@ -54,7 +54,6 @@ extern int gModuleRunnerS __asm__("gModuleRunner");
 void func_80050850(Race *r, int a);
 int RaceNext(CModuleMr3 *o, CModuleGameMenu *m);
 int RaceQuitToMenu(CModuleMr3 *o, CModuleGameMenu *m);
-int func_800B5A1C(void);
 int printf(const char *fmt, ...);
 extern char D_800C5BDC[];
 struct Buf27; // chunk_58's buffer

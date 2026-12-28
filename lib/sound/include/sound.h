@@ -289,7 +289,6 @@ int VSync(int mode);
 long ratan2(long y, long x);
 int MathSqrt(int x);                           /* a square root */
 Dir *LoadFile(const char *name, int a, int b); /* loads a file */
-Dir *func_800B5730(void *p, size_t size);      /* shrinks a block */
 /* The game's vector functions (fixed point, 1.0 = 0x1000) */
 int VecLength(SndVector *v);                                     /* the length */
 SndVector *VecSubTo(SndVector *dst, SndVector *a, SndVector *b); /* a - b */

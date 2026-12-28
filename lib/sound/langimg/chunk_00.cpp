@@ -262,7 +262,7 @@ int SndLoadBank(const char *name) {
     SpuSetTransferStartAddr(0x1010);
     SpuRead(dir->samples, size);
     SpuIsTransferCompleted(1);
-    dir = func_800B5730(dir, dir->samples - (u8 *)dir);
+    dir = (Dir *)func_800B5730(dir, dir->samples - (u8 *)dir);
     gSndBank = dir;
     gSndNotes = dir->notes;
     D_800C4728 = dir->notes;

@@ -270,7 +270,6 @@ extern int D_800C8DC8;
 extern int gRndSplitLength;
 extern char D_800C642C[];
 extern "C" {
-int func_800B5A1C(void);
 int func_8004C02C_28(Scr28 *o) asm("TrackMemSize");
 int func_8004BF30_28(Scr28 *o, int x, int y, int z) asm("TrackMemScale");
 int RaceSlotsStart(Mem28 *o);
