@@ -970,16 +970,6 @@ struct Spr71 {
     int m_140; // the frame to draw
 };
 
-// A track (chunk_69's)
-struct Trk71 {
-    u8 m_00[0x18];
-    int m_18;
-};
-struct Lvl71 {
-    int m_00; // how many tracks
-    Trk71 *m_04;
-};
-
 extern int gSndPreview;
 extern s8 gSndPreviewOn;
 extern s8 gSndPreviewMaster;
@@ -1028,9 +1018,7 @@ extern int
     gGameSettingsSmall asm("gGameSettings"); // gGameState's m_settings, declared small (one la)
 extern int D_800C9EDC, D_800C9EE0, D_800C9EE4, D_800C9EEC, D_800C9EF0, D_800C9EF4, D_800C9EF8,
     D_800C9EFC;
-extern int D_800C6710;
-extern Lvl71 *D_800C6710_ asm("D_800C6710"); // also read here as a pointer
-extern int *D_800C9EF0_ asm("D_800C9EF0");   // also read here as a pointer
+extern int *D_800C9EF0_ asm("D_800C9EF0"); // also read here as a pointer
 extern int D_800C8DC0, D_800D5FC8, D_800D5F6C, D_800CBF20;
 extern void *gHud;
 extern u8 gHudTexts[], gModuleRunner[];
@@ -1456,11 +1444,11 @@ int GameSetup(void) {
     r = DbLoad();
     GameStateSetFlagPtrs((GameState *)&gGameStateSmall);
     if (r) {
-        if (D_800C6710_->m_00 == 0x12) {
+        if (gTrackList->m_count == 0x12) {
             int i;
 
             for (i = 0; i < 0x12; i++) {
-                D_800C9EF0_[i] = D_800C6710_->m_04[i].m_18;
+                D_800C9EF0_[i] = gTrackList->m_tracks[i].m_18;
             }
         }
         int t = DisplayTableFind(&gDisplayTable, DisplayTableGet(&gDisplayTable, 0));
@@ -1582,7 +1570,6 @@ extern char *gDbFileName;
 char *DbFileName(void);
 extern int D_800C9EDC, D_800C9EE0, D_800C9EE4, D_800C9EEC, D_800C9EF0, D_800C9EF4, D_800C9EF8,
     D_800C9EFC;
-extern int D_800C6710;
 // (uninitialized: this file's .sbss, in this order, docs/data_map.md ".bss")
 short gSndPreviewVolume;
 int D_800CBF1C;
@@ -1688,7 +1675,7 @@ int DbLoad(void) {
     t[6] = &D_800C9EF8;
     t[7] = &D_800C9EFC;
     t[8] = &gKernTables;
-    t[9] = &D_800C6710;
+    t[9] = &gTrackList;
     t[10] = &D_800C9EDC;
     DbFileName();
     return SdfLoad(gDbFileName, p, 11, 0, 0, 0, 0) != 0;

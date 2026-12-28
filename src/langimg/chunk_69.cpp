@@ -80,23 +80,12 @@ struct Rec69 {
     int m_48;
 };
 
-struct Trk69 {
-    u8 m_00[0x18];
-    int m_18;
-};
-
-struct Lvl69 {
-    u8 m_00[4];
-    Trk69 *m_04;
-};
-
 struct Tab69 {
     int m_00[3];
 };
 
 // chunk_58's buffer
 extern Tab69 D_800C933C[];
-extern Lvl69 *D_800C6710;
 extern int D_800D5F50;
 extern Tab69 D_800C9330;
 extern char D_800C9348[];
@@ -610,7 +599,7 @@ void MenuStandOpen(Scene *o) {
 
     if (!s->m_04) {
         Motor *d = *(Motor **)s->m_00;
-        int k = t.m_00[D_800C6710->m_04[gGameTrack].m_18 - 1];
+        int k = t.m_00[gTrackList->m_tracks[gGameTrack].m_18 - 1];
 
         *(int *)&s->m_14 = k;
         d += D_800D5F50 + gGameBike * 8 + k * 16;
@@ -707,7 +696,7 @@ void MenuSrChampPreOpen(Scene *o) {
 
         q->m_00 = sc->m_140 = gGameTrack;
         sc->m_13C = -1;
-        q->m_0C = t.m_00[D_800C6710->m_04[gGameTrack].m_18 - 1];
+        q->m_0C = t.m_00[gTrackList->m_tracks[gGameTrack].m_18 - 1];
         l = ChampionshipCurrent();
         ps = ChampProgressCurrent();
         e = l->m_stages + ps->m_stage;
@@ -735,7 +724,7 @@ void MenuSrSinglePreOpen(Scene *o) {
 
         q->m_00 = sc->m_140 = gGameTrack;
         sc->m_13C = -1;
-        q->m_0C = t.m_00[D_800C6710->m_04[gGameTrack].m_18 - 1];
+        q->m_0C = t.m_00[gTrackList->m_tracks[gGameTrack].m_18 - 1];
         q->m_00 = sc->m_140 = gGameTrack;
         q->m_10 = (short *)gGameBike + q->m_0C;
     }

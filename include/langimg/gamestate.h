@@ -179,6 +179,21 @@ extern int D_800D5F64;                 // m_16CC
 extern int D_800D5F68;                 // m_16D0
 extern int D_800D5F6C;                 // m_16D4
 extern Championship *gChampionships[]; // the data file's (a pointer), read as an array
+
+// A track's entry in the data file's track list (0x1C bytes)
+typedef struct TrackInfo {
+    u8 m_00[0x14];
+    int m_14; // copied to the game state's m_16AC (D_800D5F44) for the race
+    int m_18; // 1 to 3: a class chunks 27, 69 and 71 look a three-entry table up by
+} TrackInfo;
+
+// The data file's track list (DbLoad's tenth table; chunk_30 defines the pointer)
+typedef struct TrackList {
+    int m_count; // 0x12 when the file is the expected one
+    TrackInfo *m_tracks;
+} TrackList;
+
+extern TrackList *gTrackList;
 // &gGameState, declared void *: chunks 69-70 memcpy a save over the state through
 // it, which GCC expands inline when the pointer is typed (aligned)
 extern void *gGameStatePtr;

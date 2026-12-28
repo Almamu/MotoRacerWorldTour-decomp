@@ -92,6 +92,7 @@ gCobjetVFontsVtable_27 = 0x800C5CC8; // chunk_27's copy of _vt.12CobjetVFonts
 _vt.12CobjetVFonts = 0x800C64D8;
 _vt.9CobjetHud = 0x800C64E8;
 _vt.14Cobjet2dVFonts = 0x800C64F8;
+gTrackList = 0x800C6710;
 gCrashFallTrack = 0x800C75F4;
 gCobjetAnims = 0x800C873C;
 gCobjetAnimated = 0x800C8740;

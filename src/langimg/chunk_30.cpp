@@ -2004,7 +2004,7 @@ SECOND_NAME("D_800C66ED", "D_800C66EC + 1");
 SECOND_NAME("D_800C66EE", "D_800C66EC + 2");
 signed char D_800C66FC_def[20] asm("D_800C66FC") = {0, 0, 0, 0, 1, 1, 0, 1, 1, 1,
                                                     1, 1, 1, 1, 1, 1, 1, 1, 0, 0};
-int D_800C6710 = 0;
+TrackList *gTrackList = 0;
 // collision.h's, on the walker (a CollPos with its constructor and destructor as methods) and its
 // face as the char * it's read through
 int CollPosMove30(Wk31 *w, Vector3 *v) asm("CollPosMove");

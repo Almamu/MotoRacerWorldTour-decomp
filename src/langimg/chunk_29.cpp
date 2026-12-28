@@ -220,15 +220,6 @@ struct Lst28 {
 struct Sel28 {
     int m_00, m_04;
 };
-struct Row28 {
-    u8 m_00[0x14];
-    int m_14;
-    u8 m_18[4];
-};
-struct Rows28 {
-    u8 m_00[4];
-    Row28 *m_04;
-};
 struct Car28 {
     int m_00, m_04, m_08, m_0C, m_10;
     int m_14[3];
@@ -248,7 +239,6 @@ extern int D_800D5F54[];
 extern int D_800D5F5C[];
 extern int D_800D5F54_la __asm__("D_800D5F54");
 extern int D_800D5F5C_la __asm__("D_800D5F5C");
-extern Rows28 *D_800C6710;
 extern Cars28 *D_800C9EEC;
 extern char D_800C6440[];
 // A screen's layout (60 bytes, chunk_29's Sc29)
@@ -778,7 +768,7 @@ int RaceChooseTrack(void) {
             gGameBike = 0;
             D_800D5F4C = 0;
         }
-        D_800D5F44 = D_800C6710->m_04[gGameTrack].m_14;
+        D_800D5F44 = gTrackList->m_tracks[gGameTrack].m_14;
     } else if (gGameMode == 4) {
         Car28 *k = &D_800C9EEC->m_04[D_800D5F2C];
 
@@ -820,7 +810,7 @@ int RaceChooseTrack(void) {
         if (gGameMode == 9) {
             D_800D5F44 = 1;
         } else {
-            D_800D5F44 = D_800C6710->m_04[gGameTrack].m_14;
+            D_800D5F44 = gTrackList->m_tracks[gGameTrack].m_14;
         }
         n = 1;
         p = &D_800D5F5C_la;

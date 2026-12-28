@@ -919,7 +919,7 @@ registers are off around a global's load: chunk_72's `D_800C9EEC`
 (`lui $v0`, `lw $a0, %lo(D_800C9EEC)($v0)`) was still `extern int *`;
 as `extern int *D_800C9EEC[]` read as `*D_800C9EEC[0]`, `GameStateSeriesNext`
 (32 off) and `GameStateSeriesStart` (14 off) matched. chunk_71's
-`GameStateCurrentName` the same (`D_800C6710`, read as a pointer elsewhere in
+`GameStateCurrentName` the same (`gTrackList`, read as a pointer elsewhere in
 the chunk, got an array alias of its own), with a local table's lookup
 then taken into a variable before it's used in the address (`int j =
 t[...];`, the permuter's find; 35 off to matching). chunk_52's `DisplayFlip`
