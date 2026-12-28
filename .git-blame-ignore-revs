@@ -1,3 +1,6 @@
 # Commits `git blame` looks past: git config blame.ignoreRevsFile
 # .git-blame-ignore-revs (GitHub's blame view reads this file by itself).
 # Each is a mechanical change of no line's meaning.
+
+# #102 (#1447): src/, include/ and lib/ formatted, clang-format 21.1.8 with LLVM's style
+1b4fc0ef0c4e8f2c2c6925fd58a4384cb787cbd8
