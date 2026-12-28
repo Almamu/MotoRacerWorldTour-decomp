@@ -56,9 +56,9 @@ INCLUDE_ASM("asm/sces/nonmatchings/lib_03", func_8013E604);
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_03", func_8013E62C);
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_03", SetDefDrawEnv);
+#include "libgpu/e03.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_03", SetDefDispEnv);
+#include "libgpu/e04.c"
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_03", func_8013E754);
 

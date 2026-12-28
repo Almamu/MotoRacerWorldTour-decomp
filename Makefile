@@ -167,6 +167,10 @@ PSYQ_PAD16_SRC := $(foreach t,langimg sces,$(foreach m,libc2/bzero libc2/memcpy 
 $(PSYQ_PAD16_SRC): MODULE_PAD16 := 1
 PSYQ_PRE := libspu/s_ini
 $(foreach t,langimg sces,$(foreach m,$(PSYQ_PRE),build/$(t)/lib/psyq/$(t)/$(m).o)): MODULE_CC1 := $(PSYQ_CC1_PRE)
+# libgpu's modules (lib/psyq/<target>/libgpu/), whole ones of Sony's, with the
+# default flags, padded as libspu's.
+PSYQ_GPU_MODULES := $(foreach f,$(wildcard lib/psyq/*/libgpu/*.c),build/$(word 3,$(subst /, ,$(f)))/$(f:.c=.o))
+$(PSYQ_GPU_MODULES): MODULE_PAD16 := 1
 
 # A source file built unlike the rest of its library or target: <target>.<chunk>_GCC,
 # _CFLAGS, _G and _MASPSXFLAGS replace its library's or target's, the same way.
