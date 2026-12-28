@@ -66,7 +66,7 @@ int Mr3EndUpdate(CModuleMr3 *o) {
                 }
 
                 if (found) {
-                    D_800C9EE0[k].m_record = found->m_04;
+                    gTeams[k].m_record = found->m_04;
                     run = o->m_race;
                 }
             }

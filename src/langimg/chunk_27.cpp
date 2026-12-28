@@ -69,7 +69,7 @@ extern int D_800C5A80, D_800C5AC8, D_800C5B10, D_800C5B58; // declared small: on
 extern void *D_800C9C08, *D_800C9C0C, *D_800C9BF8, *D_800C9C18, *D_800C8DCC, *D_800C92C4;
 extern int D_800C9D40;
 extern Words27 D_800C5BA0, D_800C5BAC;
-extern Big27 *D_800C9EDC;
+extern Big27 *gDefaultRecords;
 extern int gGameRecords; // declared small
 extern int D_800C56B0, D_800C56CC;
 extern VtEntry gCobjetEnvMapVtable[] __asm__("_vt.12CobjetEnvMap");
@@ -194,7 +194,7 @@ void CModuleMenuSetupScene(CModuleMenu *o) {
 
 void CModuleMenuCheckRaceReturn(CModuleMenu *o) {
     if (D_800C9D3D ||
-        (D_800D5FD0 && (D_800D48A8 == 8 || D_800D48A8 == 4) && !D_800D5F3C && D_800D5EF8 == 1 &&
+        (D_800D5FD0 && (D_800D48A8 == 8 || D_800D48A8 == 4) && !gGameTwoPlayers && D_800D5EF8 == 1 &&
          (!(D_800D5F0C == -1 || D_800D5F0C == 0 || D_800D5F0C == 3) || (gGameRaceFlags & 0xD)))) {
         o->m_B4 = 0;
     } else {
@@ -580,7 +580,7 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
                 dst += 16;
             }
         }
-        *(Big27 *)&gGameRecords = *D_800C9EDC;
+        *(Big27 *)&gGameRecords = *gDefaultRecords;
     }
 end:
     if (o->m_B4) {

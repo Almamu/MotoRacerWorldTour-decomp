@@ -156,8 +156,8 @@ MenuEntry *GameMenuSetListText(CModuleGameMenu *o, ScenePage *h, const char *nam
     MenuEntry *e = (MenuEntry *)CobjetListFind(h->m_objects, name, strlen(name));
 
     e->m_04f.m_flags &= ~2;
-    if (k < 8 && D_800C9EE4[k].m_name) {
-        GameMenuSetText(o, h, e, D_800C9EE4[k].m_name);
+    if (k < 8 && gTeamNames[k].m_name) {
+        GameMenuSetText(o, h, e, gTeamNames[k].m_name);
         e->m_04f.m_flags |= 2;
     }
     return e;
@@ -1657,20 +1657,20 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
             e5 = (MenuEntry *)CobjetListFind(d->m_objects, gGameMenuPaysItem, -1);
             e5->m_04f.m_flags &= ~2;
             if (b->m_50 != -1) {
-                if (D_800C9EE0[b->m_50].m_riders >= 2) {
+                if (gTeams[b->m_50].m_riders >= 2) {
                     // The text and the count read into locals first, in that order, with
                     // gGameMenuIntStrFormat unsized (its address split): sched1 places the format's lui
                     // after the count's address, as the original (group D65)
                     s8 *t = (s8 *)Mr3Text(o->m_138, 4);
-                    int c = D_800C9EE0[b->m_50].m_riders;
+                    int c = gTeams[b->m_50].m_riders;
                     GameMenuSetText(o, d, en, gGameMenuIntStrFormat, c, t);
                     en->m_04f.m_flags |= 2;
                     GameMenuShowEntry(o, d, gGameMenuBandhautItem);
                 } else {
                     GameMenuHideEntry(o, d, gGameMenuBandhautItem);
                 }
-                if (D_800C9EE0[b->m_50].m_text != -1) {
-                    GameMenuSetMr3Text(o, d, e5, D_800C9EE0[b->m_50].m_text + 0xE);
+                if (gTeams[b->m_50].m_text != -1) {
+                    GameMenuSetMr3Text(o, d, e5, gTeams[b->m_50].m_text + 0xE);
                     e5->m_04f.m_flags |= 2;
                 }
             }
@@ -1770,7 +1770,7 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
             GameMenuHideEntry(o, d, gGameMenuBeslapItem);
         }
         if (b->m_50 != -1) {
-            GameMenuSetTextNamed(o, d, gGameMenuTeamItem, D_800C9EE4[b->m_50].m_name);
+            GameMenuSetTextNamed(o, d, gGameMenuTeamItem, gTeamNames[b->m_50].m_name);
         }
         GameMenuSetTextNamed(o, d, gGameMenuName2Item, b->m_48);
     } else if (!strcmp(d->m_name, gGameMenuReplayStartingName)) {

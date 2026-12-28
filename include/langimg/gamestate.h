@@ -136,7 +136,7 @@ typedef struct GameState {
     int m_162C;
     int *m_flagPtrs[11]; // 0x1630: GameStateSetFlagPtrs' pointers to the settings' flags
     u8 m_165C[0x38];
-    int m_seriesEntry; // 0x1694: mode 4's race, an entry of D_800C9EEC (GameStateSeriesNext)
+    int m_seriesEntry; // 0x1694: mode 4's race, an entry of gSeriesTable (GameStateSeriesNext)
     int m_1698;
     int m_bike;       // 0x169C: the player's bike (gGameBike)
     int m_track;      // 0x16A0: the current track
@@ -162,8 +162,8 @@ typedef struct GameState {
 } GameState;
 
 extern GameState gGameState;
-// m_seats[4], the last seat: chunks 31 and 36c walk the seats from it, (&D_800D5E68)[i - 4]
-extern Seat D_800D5E68;
+// m_seats[4], the last seat: chunks 31 and 36c walk the seats from it, (&gGameLastSeat)[i - 4]
+extern Seat gGameLastSeat;
 // Fields read by their own symbols
 extern int gGameBike;   // m_bike: the player's bike
 extern int gGameTrack;  // m_track
@@ -295,9 +295,9 @@ int GameStateRaceDone(GameState *s);
 // A championship's stage chosen, if it's open
 int GameStateChampChoose(GameState *s, int champ, int stage);
 int GameStateChampRaceDone(GameState *s);
-// Mode 4: a series of set races, the data file's root 3 (D_800C9EEC: a count, then each race's
+// Mode 4: a series of set races, the data file's root 3 (gSeriesTable: a count, then each race's
 // bike, track and settings; chunk_29 sets the race up from its entry). Started at its first entry
-// (or the one D_800C9D60 asks for), and on to the next after a race with m_162C set (as a
+// (or the one gSeriesStartEntry asks for), and on to the next after a race with m_162C set (as a
 // championship moves on with it); past the last, every track open. "Series" is a plain name:
 // the game's own for the mode isn't known.
 int GameStateSeriesStart(GameState *s);

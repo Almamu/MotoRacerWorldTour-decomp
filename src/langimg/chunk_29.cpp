@@ -162,7 +162,7 @@ extern int D_800D5F54[];
 extern int D_800D5F5C[];
 extern int D_800D5F54_la __asm__("D_800D5F54");
 extern int D_800D5F5C_la __asm__("D_800D5F5C");
-extern Cars28 *D_800C9EEC;
+extern Cars28 *gSeriesTable;
 extern char gBikeSuffixB[];
 extern Sc29 D_800C5FF4[];
 // The display's vtable: the entry at 0x60
@@ -291,10 +291,10 @@ int RaceSlotsLoad(ModuleSlotsOwner *l) {
     u8 *a = (u8 *)l->m_04[0]; // the modules made: the race's and the game menu's
     u8 *b = (u8 *)l->m_04[1];
 
-    VrmLoad(Mr3VrmFileName3(gGameTrack, gGameMode, D_800D5F3C));
+    VrmLoad(Mr3VrmFileName3(gGameTrack, gGameMode, gGameTwoPlayers));
     func_800200E4();
     RaceLoadSounds();
-    Mr3LevelFileName(gGameTrack, gGameMode, D_800D5F3C);
+    Mr3LevelFileName(gGameTrack, gGameMode, gGameTwoPlayers);
     {
         Ob50 *o11; // first: its pseudo before o1's (above)
         Ob34 *o1 = (Ob34 *)CanimVertexInit_28(__builtin_new(0x4C));
@@ -472,7 +472,7 @@ int RaceSettingsRestore(Save28 *s) {
         gGameTrack = s->m_E0;
         gGameBike = s->m_11C;
         gGameMode = s->m_E4;
-        D_800D5F3C = s->m_EC;
+        gGameTwoPlayers = s->m_EC;
         r = 1;
         D_800D5F30 = s->m_120;
         D_800D5F4C = s->m_124;
@@ -491,7 +491,7 @@ int DemoStart(int k) {
     D_800D5F44 = 1;
     gGameBike = 0;
     gGameMode = 7;
-    D_800D5F3C = 0;
+    gGameTwoPlayers = 0;
     D_800D5F30 = 0;
     D_800D5F4C = 0;
     D_800D5F50_28 = 0;
@@ -531,7 +531,7 @@ int RaceSettingsFromMenu(void) {
     *(volatile int *)&D_800D5F50_28 = b;
     *(volatile int *)&D_800D5F54_la = c;
     *(volatile int *)&D_800D5F58 = d;
-    *(volatile int *)&D_800D5F3C = k;
+    *(volatile int *)&gGameTwoPlayers = k;
     gGameMode = *(volatile int *)((k << 2) + (char *)D_800D48A8s);
     D_800D5F4C = 0;
     if (gGameMode == 4) {
@@ -645,7 +645,7 @@ int RaceChooseTrack(void) {
         }
         D_800D5F44 = gTrackList->m_tracks[gGameTrack].m_14;
     } else if (gGameMode == 4) {
-        Car28 *k = &D_800C9EEC->m_04[D_800D5F2C];
+        Car28 *k = &gSeriesTable->m_04[gGameSeriesEntry];
 
         gGameTrack = k->m_04;
         gGameBike = k->m_00;
@@ -658,7 +658,7 @@ int RaceChooseTrack(void) {
         int *p, *q;
 
         func_800A1268((GameState *)&gGameStateSmall);
-        if (D_800D5F3C == ok) {
+        if (gGameTwoPlayers == ok) {
             GameModeForTrack(t->m_18, 1);
         }
         if (!gGameMode) {
@@ -674,14 +674,14 @@ int RaceChooseTrack(void) {
             D_800D5F50_28 = 0;
             gGameTrack = t->m_1C;
         } else {
-            gGameTrack = *(int *)((u8 *)&D_800D48B0_la + (D_800D5F3C << 2));
+            gGameTrack = *(int *)((u8 *)&D_800D48B0_la + (gGameTwoPlayers << 2));
         }
         i = 0;
         if (gGameTrack == 0 || gGameTrack == 2 || gGameTrack == 3 || gGameTrack == 4 ||
             gGameTrack == 5 || gGameTrack == 11 || gGameTrack == 12 || gGameTrack == 13) {
             i = 1;
         }
-        gGameBike = t->m_28[D_800D5F3C][i];
+        gGameBike = t->m_28[gGameTwoPlayers][i];
         if (gGameMode == 9) {
             D_800D5F44 = 1;
         } else {
@@ -811,7 +811,7 @@ int RacePostModules(void) {
     n3 = 0;
     D_800CB2C8 = D_800D5F44;
     n2 = 0;
-    switch (D_800D5F3C) {
+    switch (gGameTwoPlayers) {
     case 0:
         n1 = one;
         break;
@@ -823,7 +823,7 @@ int RacePostModules(void) {
     case 5:
         D_800CB2C8 = 1;
         n1 = 1;
-        if (D_800D5F3C == n1) {
+        if (gGameTwoPlayers == n1) {
             D_800CB2C4 = 2;
             n2 = 1;
         } else {
@@ -841,7 +841,7 @@ int RacePostModules(void) {
         n2 = 1;
         break;
     case 1:
-        if (D_800D5F3C == 1) {
+        if (gGameTwoPlayers == 1) {
             D_800CB2C4 = 0x80;
         } else {
             D_800CB2C4 = 0x40;
@@ -850,7 +850,7 @@ int RacePostModules(void) {
         break;
     case 3:
     case 7:
-        if (D_800D5F3C == 1) {
+        if (gGameTwoPlayers == 1) {
             D_800CB2C4 = 0x80;
             break;
         }
@@ -859,7 +859,7 @@ int RacePostModules(void) {
         n3 = 4;
         break;
     case 4:
-        if (D_800D5F3C == 1) {
+        if (gGameTwoPlayers == 1) {
             D_800CB2C4 = 0x80;
         } else {
             n3 = D_800D5F48;
@@ -867,14 +867,14 @@ int RacePostModules(void) {
         }
         break;
     case 2:
-        if (D_800D5F3C == 1) {
+        if (gGameTwoPlayers == 1) {
             D_800CB2C4 = 8;
         } else {
             D_800CB2C4 = 4;
         }
         break;
     case 0:
-        if (D_800D5F3C == 1) {
+        if (gGameTwoPlayers == 1) {
             D_800CB2C4 = 0x20;
         } else {
             D_800CB2C4 = 0x10;

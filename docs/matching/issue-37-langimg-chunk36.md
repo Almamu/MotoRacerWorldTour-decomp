@@ -14,7 +14,7 @@ chunk_23's kind, its vtable at 0x68) and its run's bikes:
   or 3, or the run's flag at 0x1E38), else chunk_34's `Mr3RaceOver`
   (`Mr3RacingUpdate`); the bikes of kind 1 given 25 at 0x327 when the run's
   value at 0x1DF4 is under -4000 (`Mr3StartIdle`); the state of the
-  object at 0xB8, the run's list entries copied into `D_800C9EE0`'s
+  object at 0xB8, the run's list entries copied into `gTeams`'s
   table and the current step's checks (`Mr3EndUpdate`); a definition
   started by name by the game mode (chunk_24's `GameMenuOpenMenu`), then two
   of its virtual functions (`Mr3EndMenu`).
@@ -290,20 +290,20 @@ Group 3y: the greedy pass (aligned) on `Mr3RaceReset` found the same `int` alias
 
 A script applied each transformation that matched or moved a parked function since group X1 one at a time to every parked function, measured with `tools/try_func.py --aligned`, then greedily combined the ones that helped. The transformations were: a `void` alias for a callee whose value is dropped, header callees included (#940); a table read through a `const` array alias (#940); a small asm-label alias, or an unsized one that splits the address (#923, #904); per-block declarations (#936); pointer-stepped loops (#926); no local for a member pointer (#931); a constant set first and then or'd in (#946); an `&` argument passed through a block-local pointer (#944); the statement before an `if` moved into it (#934); and a pointer parameter declared `T *const` (#947). Moving a statement into an `if` only counted where the value isn't used when the `if` isn't taken. Results here:
 
-`Mr3RaceReset` (chunk_36c): 71 to 55 aligned. The entries' clearing loop steps a pointer (62). `D_800D5E68` is read through a small `[1]` alias (58), and `D_800D5F70` through a scalar one, `(&D_800D5F70_s)[i]` (55).
+`Mr3RaceReset` (chunk_36c): 71 to 55 aligned. The entries' clearing loop steps a pointer (62). `gGameLastSeat` is read through a small `[1]` alias (58), and `D_800D5F70` through a scalar one, `(&D_800D5F70_s)[i]` (55).
 
 ## Group D14
 
 `Mr3RaceReset` (chunk_36c) from 71 to 46 aligned (345 to 231 off by
 position), 1147 instructions as the original; merged with group X2's
-small aliases for `D_800D5E68` and `D_800D5F70` (#957), 41 aligned (1148
+small aliases for `gGameLastSeat` and `D_800D5F70` (#957), 41 aligned (1148
 built, the marks' loop as X2's through the alias):
 
 - `tools/try_func.py --fields` listed `lb 0x1e2b 0/1`: the mode 3 bikes
   are `o->m_race->m_1E2B[i]`, written `m_1E24[i + 7]` (past the end of a
   two-entry array, with the index added to `&m_1E24` first). 71 to 66.
 - The marks' loop through a stepped pointer (`Mark36 *mk =
-  &D_800D5E68[4]; ... i--, mk--`, the flag stored at `2($a0)`) and the
+  &gGameLastSeat[4]; ... i--, mk--`, the flag stored at `2($a0)`) and the
   last loop's entries through a pointer (`b->m_0C`, `b->m_0E` off one
   register, `sh -2`/`sh 0` as the original): 57.
 - The placement loop's counter a block-local `j`, and the mark's index
@@ -362,7 +362,7 @@ a few blocks (0x44C, 0x668, 0x8DC).
   o->m_race)->m_1E08`): `$a3` as the original's. For the `m_1DF4` store
   and the HUD count CSE drops the copy (no change, and 1146 built).
 - The marks' loop through `Mark36 *mk` set in the `for`'s init (`sb
-  2($a0)` off `&D_800D5E68[4]`); set at its declaration the `lui` goes
+  2($a0)` off `&gGameLastSeat[4]`); set at its declaration the `lui` goes
   before the race's load (38).
 - The slots' loop with `&((Slot36 *)o->m_C74)[i]` written in both the
   entry and the argument, no `s` local: the slot and its table's pointer
@@ -501,7 +501,7 @@ Found, not fixed:
   asm("$2")` (or `y` on `$3`) matches.
 - **The marks' table.** `&D_800D5E68_s[4]` was 0x20 past the original's
   address (`try_func` masks relocations, the linked build showed it):
-  `D_800D5E68` is the last bike's mark, as chunk_31's `(&D_800D5E68)[i
+  `gGameLastSeat` is the last bike's mark, as chunk_31's `(&gGameLastSeat)[i
   - 4]`, so `mk` starts at it.
 - The last loop's `j` no longer needs its `$a1` pin; the others (the
   runner's kind, both `m_498` pointers, the two `$a0` call arguments,

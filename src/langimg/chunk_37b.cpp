@@ -68,7 +68,7 @@ extern int gMr3MotoXItem[];                // "n_motoX"
 extern int D_800CB400;                     // a table of ints, declared small
 extern int gRaceFont0[];                   // the fonts
 extern int gRaceFont0_s asm("gRaceFont0"); // the same, small to cc1: one la
-extern int D_800C9EFC;
+extern int gDbTexts;
 extern int D_800D5F70; // four ints, declared small
 
 Ent37 *TrackSectionAt37(TrackSections *l,
@@ -483,7 +483,7 @@ int Mr3SetupRace(CModuleMr3 *o, Cfg37 *c) {
 
 int Mr3Setup(CModuleMr3 *o) {
     CModuleKeepCreate(o);
-    gTexts = (Texts *)D_800C9EFC;
+    gTexts = (Texts *)gDbTexts;
     return 1;
 }
 int Mr3Start(CModuleMr3 *o, Arg38 *c) {

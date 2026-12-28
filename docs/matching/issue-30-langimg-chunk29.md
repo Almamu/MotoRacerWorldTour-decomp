@@ -116,7 +116,7 @@ small globals.
 - `RacePostModules` written and parked (150 off, most of it a shift): the
   race's five seats (`gGameSeats`, 8 bytes each: a colour byte and a kind,
   1 a player, 3 the computer's, 2 a ghost) filled by the mode `gGameMode`
-  (a jump table) and the player count `D_800D5F3C` (a `switch`), the
+  (a jump table) and the player count `gGameTwoPlayers` (a `switch`), the
   colours from `D_800D5F50` plus 1 or 8 times `gGameBike`, then three
   `ModuleRunnerPost` calls. The counters are initialised after the calls.
   Left: the original keeps the constant 1 in a saved register across

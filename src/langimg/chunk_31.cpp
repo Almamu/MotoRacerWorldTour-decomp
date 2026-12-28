@@ -21,7 +21,7 @@ extern "C" {
         (char *)(p) + ((VtEntry *)(p)->m_vtable)[1].m_delta, 3)
 // CName::Set(const char *)
 void CName_Set31(MotoBase *o, const char *s) asm("Set__5CNamePCc");
-extern int *D_800C9EF0;
+extern int *gTrackTypes;
 extern short
     D_800C6724; // the channels at the box's corners (eight; a scalar for its address in one register)
 }
@@ -273,7 +273,7 @@ void RaceSetupSeats(Race *r, Arg38 *c) {
         slot[i] = -1;
         RaceEntrySetMode(b, 0);
         f = *(Bits31 *)&b->m_flags;
-        f.m_mode = (&D_800D5E68)[i - 4].m_kind;
+        f.m_mode = (&gGameLastSeat)[i - 4].m_kind;
         f.m_live = (u32)f.m_mode != 0;
         *(Bits31 *)&b->m_flags = f;
         if (((b->m_flags << 26) >> 27) == 1) {
@@ -282,7 +282,7 @@ void RaceSetupSeats(Race *r, Arg38 *c) {
             } else if (gGameMode == 1) {
                 j = i == 0 ? 4 : 0;
             } else {
-                j = (s8)(&D_800D5E68)[i - 4].m_colour; // read signed (lb)
+                j = (s8)(&gGameLastSeat)[i - 4].m_colour; // read signed (lb)
             }
             b->m_08 = j;
             slot[j] = i;
@@ -326,11 +326,11 @@ void RaceSetupSeatBikes(Race *r) {
     for (i = 4; i >= 0; i--) {
         if (i < 2) {
             if (i < Count31(r, 1)) {
-                (&D_800D5E68)[i - 4].m_01 = (&D_800D5F68)[i - 4];
+                (&gGameLastSeat)[i - 4].m_01 = (&D_800D5F68)[i - 4];
                 goto done;
             }
         }
-        (&D_800D5E68)[i - 4].m_01 = i;
+        (&gGameLastSeat)[i - 4].m_01 = i;
     done:
         r->m_entries[i].m_0A = i;
     }
@@ -510,7 +510,7 @@ int RaceEntryRecord(Race *r, int k) {
 }
 
 int RaceTrackKind(int i) {
-    return RaceKindOfType(D_800C9EF0[i]);
+    return RaceKindOfType(gTrackTypes[i]);
 }
 
 int RaceKindOfType(int k) {
@@ -614,8 +614,8 @@ void RaceEntrySetTeam(RaceEntry *b, int k) {
         b->m_48 = 0;
         b->m_4C = 0;
     } else {
-        b->m_48 = D_800C9EE0[k].m_name;
-        b->m_4C = (int)&D_800C9EE0[k].m_record;
+        b->m_48 = gTeams[k].m_name;
+        b->m_4C = (int)&gTeams[k].m_record;
     }
 }
 

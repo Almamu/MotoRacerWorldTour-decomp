@@ -915,9 +915,9 @@ array; chunk_36's `Mr3WrongWay` also loads a field between the two
 halves, which only the split gives); with one register, `lui $a0` and `lw $a0, %lo(x)($a0)`, it's the
 assembler's expansion of an `lw x` GCC emitted for a global it thought
 small (a scalar; chunk_71). Worth checking first when a parked function's
-registers are off around a global's load: chunk_72's `D_800C9EEC`
-(`lui $v0`, `lw $a0, %lo(D_800C9EEC)($v0)`) was still `extern int *`;
-as `extern int *D_800C9EEC[]` read as `*D_800C9EEC[0]`, `GameStateSeriesNext`
+registers are off around a global's load: chunk_72's `gSeriesTable`
+(`lui $v0`, `lw $a0, %lo(gSeriesTable)($v0)`) was still `extern int *`;
+as `extern int *gSeriesTable[]` read as `*gSeriesTable[0]`, `GameStateSeriesNext`
 (32 off) and `GameStateSeriesStart` (14 off) matched. chunk_71's
 `GameStateCurrentName` the same (`gTrackList`, read as a pointer elsewhere in
 the chunk, got an array alias of its own), with a local table's lookup
@@ -4446,7 +4446,7 @@ D71d).
 - **Tables named for their last entry.** chunk_31 walks the five bikes
   from the last, and the tables beside them too, so splat named those
   tables for the fifth entry (three fields of one 8-byte table:
-  `D_800D5E68`, `D_800D5E69`, `D_800D5E6C`). Declared scalars and indexed
+  `gGameLastSeat`, `D_800D5E69`, `D_800D5E6C`). Declared scalars and indexed
   from there, `(&D_800D5E69)[i - 4]`, they give the original's pointers,
   starting at the symbol and stepped down (`RaceSetupSeatBikes`).
 - **Addresses of locals in pointer variables.** chunk_31's
