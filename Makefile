@@ -143,6 +143,16 @@ HEAP_LARGEST := build/langimg/lib/psyq/langimg/heap/largest.o build/sces/lib/psy
 $(HEAP_LARGEST): MODULE_CC1 := $(call gcc_dir,2.95.2-psx)/cc1
 $(HEAP_LARGEST): MODULE_CFLAGS := -fno-schedule-insns2
 $(HEAP_LARGEST): $(call gcc_dir,2.95.2-psx)/cc1
+# libspu and libsnd (lib/psyq/src/libspu/, libsnd/) as psy-q-decomp builds
+# 4.3's (its config/gnu.txt): -O3, and the modules it lists with
+# cygnus-2.7.2-pre970318's cc1 (PSYQ_PRE) with that one.
+PSYQ_O3_MODULES := $(foreach f,$(wildcard lib/psyq/*/libspu/*.c lib/psyq/*/libsnd/*.c),build/$(word 3,$(subst /, ,$(f)))/$(f:.c=.o))
+$(PSYQ_O3_MODULES): MODULE_CFLAGS := -O3
+# Each is a whole module of Sony's, its sections padded to 16 bytes as theirs
+# (lib/psyq/pad16_tail.s).
+$(PSYQ_O3_MODULES): MODULE_PAD16 := 1
+PSYQ_PRE := libspu/s_ini
+$(foreach t,langimg sces,$(foreach m,$(PSYQ_PRE),build/$(t)/lib/psyq/$(t)/$(m).o)): MODULE_CC1 := $(PSYQ_CC1_PRE)
 
 # A source file built unlike the rest of its library or target: <target>.<chunk>_GCC,
 # _CFLAGS, _G and _MASPSXFLAGS replace its library's or target's, the same way.
@@ -310,6 +320,7 @@ sces_OBJECTS := \
 	$(BUILD)/sces/asm/sces/data/bss_801CE780.bss.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_05.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_06.o \
+	$(BUILD)/sces/asm/sces/data/data_801BFFF4.data.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_07.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_08.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_09.o \
@@ -424,6 +435,7 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/asm/langimg/data/data_800C3C80.data.o \
 	$(BUILD)/langimg/asm/langimg/data/bss_800DE420.bss.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_05.o \
+	$(BUILD)/langimg/asm/langimg/data/data_800C3DB0.data.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_06.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_07.o \
 	$(BUILD)/langimg/asm/langimg/data/bss_800DE720.bss.o
@@ -583,7 +595,7 @@ $(foreach t,$(TARGETS),$(eval $(call target_rules,$(t))))
 define module_rules
 $(filter $(BUILD)/$(1)/%,$(LIB_MODULES)): $(BUILD)/$(1)/%.o: %.c $(PSYQ_CC1) $(FLAGS_STAMP)
 	@mkdir -p $$(dir $$@)
-	$$(if $$(MODULE_GCC),$$(call gcc_dir,$$(MODULE_GCC))/cpp $(CPPFLAGS) $$(call gcc_minor,$$(MODULE_GCC)) -MD $$(@:.o=.d) $$< | $$(call gcc_dir,$$(MODULE_GCC))/cc1 $(CC1FLAGS) $$(MODULE_CFLAGS) | $(MASPSX) $(MASPSXFLAGS) -G0 | $(AS) $(ASFLAGS) -o $$@,$(PSYQ_CPP) $(CPPFLAGS) -D__GNUC_MINOR__=7 -MD $$(@:.o=.d) $$< | $$(or $$(MODULE_CC1),$(PSYQ_CC1)) -quiet $(PSYQ_CFLAGS) $$(MODULE_CFLAGS) | $(PSYQ_AS) -EL -G 0 -I include -o $$@)
+	$$(if $$(MODULE_GCC),$$(call gcc_dir,$$(MODULE_GCC))/cpp $(CPPFLAGS) $$(call gcc_minor,$$(MODULE_GCC)) -MD $$(@:.o=.d) $$< | $$(call gcc_dir,$$(MODULE_GCC))/cc1 $(CC1FLAGS) $$(MODULE_CFLAGS) | $(MASPSX) $(MASPSXFLAGS) -G0 | $(AS) $(ASFLAGS) -o $$@,$(PSYQ_CPP) $(CPPFLAGS) -D__GNUC_MINOR__=7 -MD $$(@:.o=.d) $$< | $$(or $$(MODULE_CC1),$(PSYQ_CC1)) -quiet $(PSYQ_CFLAGS) $$(MODULE_CFLAGS) $$(if $$(MODULE_PAD16),| cat lib/psyq/pad16_head.s - lib/psyq/pad16_tail.s) | $(PSYQ_AS) -EL -G 0 $$(if $$(MODULE_PAD16),-W) -I include -o $$@)
 	$(OBJCOPY) -R .mdebug --set-section-alignment .rdata=4 $$@
 	$(ALIGN4) $$@
 	@sed -i 's|^[^:]*:|$$@:|' $$(@:.o=.d)

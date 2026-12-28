@@ -741,10 +741,18 @@ def main():
         ro[i] = (n, AsmData(a.path, ".rodata", end))
     rodata = dict(ro)
 
+    # Code that's C (a module the chunk includes) is linked from its own
+    # object: an SDK object or run found for the same code isn't used.
+    def in_c(o):
+        return any(ma < o["address"] + o["size"] and o["address"] < ma + ms
+                   for ma, ms in modules.values() if ma is not None)
+
     # The objects that replace whole functions: they have to end where one starts.
     sdk, rejected = {}, {}
     for o in found:
         a = o["address"]
+        if in_c(o):
+            continue
         if "slice" in o or a not in starts or not (a + o["size"] in starts
                                                   or a + o["size"] == hi):
             continue
@@ -890,6 +898,8 @@ def main():
     for o in found:
         a, key = o["address"], f"{o['lib']}/{o['module']}"
         lo_, hi_ = o.get("slice", (0, o["size"]))
+        if in_c(o):
+            continue
         if "slice" in o:
             key += f"+{lo_:X}"
             if a not in starts or not (a + o["size"] in starts or a + o["size"] == hi):

@@ -38,9 +38,7 @@ INCLUDE_ASM("asm/sces/nonmatchings/lib_06", func_80143690);
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_06", _spu_Fw1ts);
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_06", _SpuInit);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_06", SpuStart);
+#include "libspu/s_ini.c"
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_06", _SpuDataCallback);
 
@@ -50,7 +48,7 @@ INCLUDE_ASM("asm/sces/nonmatchings/lib_06", SsEnd);
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_06", SsInit);
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_06", SpuInit);
+#include "libspu/s_i.c"
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_06", _SsInit);
 

@@ -335,8 +335,11 @@ INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", CdSearchFile);
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", func_800AA09C);
 ```
 
-Only code `make sdk` doesn't link: C for code an SDK object is found for
-stops `tools/psyq_link.py`. A module both executables have is written
+The modules `make sdk` can't link came first. Sony's code it does link is
+being written in C too (issue #97: no disassembled Sony code left in `asm/`),
+module by module from psy-q-decomp, its data included ("Whole modules"
+below): where a module is C, `tools/psyq_link.py` links that object and not
+the SDK's for the same code. A module both executables have is written
 once, in `lib/psyq/src/<library>/<file>.c`, with the data and functions it
 uses under names that each executable's module `#define`s before it
 includes it (`lib/psyq/langimg/libcd/cdread.c`).
@@ -369,8 +372,9 @@ and `tools/lib_chunk.py` builds a chunk that includes modules from the
 asm between them (compiled as any chunk) and the modules' objects, joined
 in order with `ld -r`: the chunk is still one object, as the Makefile's
 list has it. A module is all C (a function that doesn't match stays an
-`INCLUDE_ASM` in the chunk, between two modules' files). A Sony module's
-data stays in the data disassembly (`extern`s to its labels: `make sdk`
+`INCLUDE_ASM` in the chunk, between two modules' files). A Sony module of
+which only some functions are C (CDREAD's statics, ...) leaves its
+data in the data disassembly (`extern`s to its labels: `make sdk`
 links Sony's); its read-only data (strings, jump tables) is its own, where
 the functions' `.s` files had theirs. `make sdk` links the module's object
 where the chunk has it (`tools/psyq_link.py`), its `.data` and `.bss` too.
@@ -387,8 +391,9 @@ pad layer's `.data` and `.bss`), `data_801BFE54` and `bss_801CE780` after it,
 before lib_03 (the pad layer's first object's `.data` and `.bss`, in `pad.c`),
 `data_800C3C54` and `bss_800DE378` (libcard's) before lib_04 (its second
 object's, in its first module, `padana.c`), `data_800C3C80` and
-`bss_800DE420` after it, and `bss_800DE720` after lib_07 (the heap's
-`.bss`). The heap's globals are in
+`bss_800DE420` after it, `data_800C3DB0` after lib_05 (libspu S_INI's
+`.data`, the chunk's last module), and `bss_800DE720` after lib_07 (the heap's
+`.bss`); in the boot executable `data_801BFFF4` after lib_06 (S_INI's there). The heap's globals are in
 `.bss` by a section attribute (`HEAP_DATA`, `lib/psyq/src/heap/heap.h`):
 GCC 2.8.1 writes a global without an initializer as a common symbol, which
 `ld` allocates in `.sbss` (up to 8 bytes) or after every object's `.bss`, and
@@ -498,6 +503,41 @@ layout has it as an object of its own: the game has `calloc` between
 `realloc`, which is what linking `heap.o`, `calloc.o` (the game only) and
 `largest.o` in that order gives. Its object has no data, and the objects
 are 4-byte aligned, so there's no padding to tell either way.
+
+**Whole modules.** A module that's all of a Sony object (libspu's `S_I`,
+`S_INI`, ...) is written once in `lib/psyq/src/<library>/<module>.c`, from
+psy-q-decomp's file with its `VERSION` switches, which each executable's
+`lib/psyq/<target>/<library>/<module>.c` sets (43 in the game, 44 in the
+boot executable: their version stamps differ, `Ps` and the release) before
+including it, and defines its data:
+
+- **Flags**: as psy-q-decomp's `config/gnu.txt` builds 4.3's: libspu and
+  libsnd with `-O3` (`PSYQ_O3_MODULES`, Makefile), the modules it lists
+  with cygnus-2.7.2-pre970318's cc1 in `PSYQ_PRE` (`S_INI`).
+- **Padding**: Sony's objects have every section padded with zeros to a
+  multiple of 16 bytes (`S_INI`'s `.text` 0x158 bytes of code, 0x160 with
+  the padding; its `.data` 0x74, 0x80), and the executables have it
+  between modules. `lib/psyq/pad16_head.s` and `pad16_tail.s` around the
+  module's assembly add it (`MODULE_PAD16`, Makefile). The objects aren't
+  aligned (S_INI starts at 0x800B2EBC), only their sizes are rounded.
+- **Data**: the module's `.data` comes from its C, at the chunk's place in
+  the link: `config/<target>.yaml` cuts the data disassembly around it, as
+  for the pad layer above. A chunk's modules with data have to be one run
+  of the data's order (no module whose data is still asm between two
+  whose data is C); the objects' data is in the same order as their code.
+  The disassembly of other modules still in asm refers to fields of the
+  module's data by labels of their own (`D_800C3D54`, `_spu_rev_attr`'s
+  mode): the executable's module defines those as `name = symbol +
+  offset` in a top-level `asm` (binutils 2.8's `as` doesn't take `.set`
+  with an offset), until that code is C.
+- **Names**: the data the module uses gets its Sony name in
+  `config/<target>/symbol_addrs.txt` (`tools/rename.py`), the game's
+  `_spu_AllocBlockNum` for one.
+
+| Module | Game | Boot | From |
+|---|---|---|---|
+| libspu `S_I` (`SpuInit`) | lib_05 | lib_06 | psy-q-decomp `src/spu/s_i.c` as it is |
+| libspu `S_INI` (`_SpuInit`, `SpuStart`, libspu's state) | lib_05 | lib_06 | psy-q-decomp `src/spu/s_ini.c` (VERSION 43; 4.4's stamp added) |
 
 No open-source decompilation with a licence has the rest of what `make
 sdk` doesn't link (the pad layer after libgte and libcard isn't Sony's,
