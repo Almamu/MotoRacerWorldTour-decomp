@@ -1,4 +1,5 @@
 #include "common.h"
+#include "psyq.h"
 #include "langimg/font.h"
 #include "langimg/frustum.h"
 #include "langimg/race.h"
@@ -354,7 +355,6 @@ static inline RaceEntry *RaceEntryAt33(Race *r, int k) {
 
 extern "C" {
 void func_80053F54(CModuleMr3 *o, int i);
-int SetSp(int sp);
 extern int gWorldViews; // the players' WorldViews (world.h), declared small: its address is an la
 }
 

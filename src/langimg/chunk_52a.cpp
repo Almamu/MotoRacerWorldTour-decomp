@@ -1151,7 +1151,6 @@ void ModelDrawF4(MeshQuad *t, SVECTOR *v, int n) {
 
 extern "C" {
 void ModelSetMatrix(MATRIX *e, int a);
-int SetSp(int sp);
 void ModelDrawCells(Model *o);
 void ModelDrawFaces(Model *o);
 void ModelDrawFT4(FaceQuad *f, SVECTOR *v, int n);

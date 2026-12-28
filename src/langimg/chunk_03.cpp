@@ -560,7 +560,6 @@ struct Hist04 {
     CollFace *m_00;
     CollFace *m_04;
 };
-void *memset(void *p, int c, unsigned n);
 }
 
 /* A sequence's frame: each entry's linked object applied

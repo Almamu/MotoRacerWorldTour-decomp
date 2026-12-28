@@ -85,6 +85,10 @@ char *strcpy(char *dst, const char *src);
 char *strcat(char *dst, const char *src);
 int sprintf(char *buf, const char *fmt, ...);
 int bcmp(const void *a, const void *b, int n);
+/* The heap's (lib/psyq/src/heap: HEAP_LARGEST, HEAP_REALLOC): the largest free block's size, and
+ * a block resized (shrunk in place, or moved) */
+unsigned int func_800B5A1C(void);
+void *func_800B5730(void *p, unsigned int n);
 
 /* libapi */
 int EnterCriticalSection(void);
@@ -93,6 +97,7 @@ void *InterruptCallback(int irq, void (*f)());
 /* The callback as the game's handlers are declared (void, no arguments) */
 long OpenEvent(unsigned long desc, long spec, long mode, void (*func)());
 long EnableEvent(long event);
+long SetSp(long sp); /* the stack pointer set, the old one returned */
 
 /* libetc */
 int VSync(int mode);

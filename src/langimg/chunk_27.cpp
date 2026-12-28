@@ -1,4 +1,5 @@
 #include "common.h"
+#include "psyq.h"
 
 /* CModuleMenu's file (docs/source_files.md), from its constructor (the old
  * chunk_26's tail) to the class table's two destructors: a class on chunk_23's named objects, its

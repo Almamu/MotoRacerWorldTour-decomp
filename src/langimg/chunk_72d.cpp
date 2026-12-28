@@ -15,8 +15,6 @@
 extern "C" {
 int CdInit(void);
 void func_800A7660(int a);
-int printf(const char *fmt, ...);
-void *func_800B5730(void *p, int size);
 }
 void CdReadingBegin(void) {
     gCdReading[0] = 1;

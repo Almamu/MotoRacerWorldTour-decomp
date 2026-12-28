@@ -35,8 +35,6 @@ extern int D_800C9EDC, D_800C9EE0, D_800C9EE4, D_800C9EF0, D_800C9EF4, D_800C9EF
 extern TrackList *gTrackListArr[] asm("gTrackList");
 extern int *D_800C9EF0_ asm("D_800C9EF0"); // also read here as a pointer
 extern int D_800C8DC0, D_800D5FC8, D_800D5F6C, D_800CBF20;
-int func_800B5A1C(void);
-void *func_800B5730(void *p, int size);
 }
 
 #include "common.h"
