@@ -162,8 +162,8 @@ struct CModuleMr3 : CModuleKeep {
     int m_304;
     struct ReplayInput *m_308; // its recorder of the controls (replay.h)
     int m_30C;
-    void *m_310[2];
-    int m_318; // chunk_33's copies of the race's flags, kind and laps
+    struct HudFeed *m_310[2]; // the players' HUD feeds (hud.h)
+    int m_318;                // chunk_33's copies of the race's flags, kind and laps
     int m_31C;
     int m_320;
     int m_324; // the entries racing
@@ -245,6 +245,29 @@ struct CModuleMr3 : CModuleKeep {
 // func_800549EC, its frame): each sets it to gModuleAdding first and clears it
 // at the end
 extern CModuleMr3 *gRace;
+
+// Its vtable's entries in its own file (chunk_27a): 18 and 19 its display turned on and off,
+// 20 attached, 21 detached (the display's hook, the rumble and the HUD feeds stopped), 6 stopped
+// (the race's sounds, the frustum, the replay paths and the level's visible lists freed, then
+// entry 26), 7 destroyed (the cameras deleted) and 26 its bikes freed. 6 and 7 first put back
+// the five globals CModuleKeep keeps. Its file's static initializer constructs the two replay
+// paths and gWorldViews (the users counted), the finalizer destructs them
+int CModuleMr3DisplayOn(CModuleMr3 *o);
+int CModuleMr3DisplayOff(CModuleMr3 *o);
+int CModuleMr3Attach(CModuleMr3 *o, int f);
+void CModuleMr3Detach(CModuleMr3 *o);
+void CModuleMr3Stop(CModuleMr3 *o);
+void CModuleMr3Destroy(CModuleMr3 *o);
+void CModuleMr3FreeBikes(CModuleMr3 *o);
+// The level's VRM file's name (Data\Final\<name><suffix>.Vrm): its name by number, in
+// D_800D4798
+char *Mr3VrmFileName(int i);
+// The same declared with the two more arguments chunk_29's call passes it (unread)
+char *Mr3VrmFileName3(int i, int x, int f) asm("Mr3VrmFileName");
+void CModuleMr3StaticFini(void);
+void CModuleMr3StaticInit(void);
+// Empty (chunk_33); CModuleMr3Stop's first call
+void func_800544A0(CModuleMr3 *o);
 
 // The race set up and started (chunks 37-38). Its vtable's entry 2 (Mr3Setup), entry 3
 // (Mr3Start, chunk_38, given the race's mode, laps and kind: the bikes made, placed and set

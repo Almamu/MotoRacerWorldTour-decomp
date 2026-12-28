@@ -558,7 +558,7 @@ int Mr3Draw(CModuleMr3 *o) {
     {
         int j;
         s8 *sel = o->m_470;
-        void **grp = o->m_310;
+        void **grp = (void **)o->m_310;
         int *d4 = o->m_D4;
 
         for (j = 0; j < 2; j++, grp++, d4++) {

@@ -406,6 +406,8 @@ void RaceEntryAddHit(RaceEntry *e, int b);
 int RaceEntryHasHits(RaceEntry *e);
 int RaceEntryTakeHit(RaceEntry *e);
 int RaceEntryNear(RaceEntry *a, RaceEntry *b, Track *t, int w);
+// The entries' bikes deleted and their shadows freed (chunk_31)
+void func_80050CA4(Race *r);
 }
 
 static inline RaceEntry *RaceGetEntry(Race *r, int i) {
