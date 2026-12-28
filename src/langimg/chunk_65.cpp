@@ -100,7 +100,7 @@ __asm__(".include \"src/langimg/clip_polygon_plane.s\"");
 // address read in both lwc2s (*pts), so reload loads it once into $s7 as the original's.
 
 // The colour matrix times IR, nothing added (mvmva 1, 2, 3, 3, 0), without the nops
-#define GTE_MVMVA_CIR_B() __asm__ volatile(".word 0x4A4DE012")
+#define GTE_MVMVA_CIR_B() __asm__(".word 0x4A4DE012")
 
 /* A face drawn: its points transformed, clipped against the four planes in the scratchpad
    at 0x1F800010 (dropped if all are out), projected and drawn as a fan of triangles. */
@@ -360,7 +360,7 @@ int D_800CBE8C;
  * unused table gives each file that includes it, then gRndSplitLength, which only the old
  * chunk_66 reads, before chunk_65's tables (docs/data_map.md;
  * docs/matching/issue-66-langimg-chunk65.md, issue-67-langimg-chunk66.md). */
-static int sColours[4] = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
+static int sColours[4] UNUSED = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
 // The render state's split length: read as a u16 (below), set as an int by chunk_28
 int gRndSplitLength_def[2] __asm__("gRndSplitLength") = {80, 0x400100};
 
@@ -396,7 +396,7 @@ void BackdropSetView(Backdrop *w, int i, RenderVertex *v, int d);
         : \
         : \
         : "$2", "$3", "$4", "$5", "$7")
-#define GTE_RTPS_N() __asm__ volatile(".word 0x4A180001")
+#define GTE_RTPS_N() __asm__(".word 0x4A180001")
 
 // a * b with b's translation turned by a added to a's (CompMatrix's steps)
 static inline void Comp65(MATRIX *a, MATRIX *b, MATRIX *o) {
@@ -1284,7 +1284,7 @@ void RndDrawQuad(RenderVertex *a0, RenderVertex *b0, RenderVertex *c0, RenderVer
     } while (0);
 }
 
-#define GTE_NCLIP_N() __asm__ volatile("nop\n\tnop\n\t.word 0x4B400006")
+#define GTE_NCLIP_N() __asm__("nop\n\tnop\n\t.word 0x4B400006")
 
 /* The course drawn through the renderer: each object's part, its points from the
  * track point it follows (WorldSetAnchor, again only when that changes), each face's
@@ -1635,13 +1635,13 @@ extern "C" {
 extern u16 gRndSplitLength;
 }
 // The rotation times V0, plus the translation (mvmva 1, 0, 0, 0, 0)
-#define GTE_RTV0TR66() __asm__ volatile("nop\n\tnop\n\t.word 0x4A480012")
+#define GTE_RTV0TR66() __asm__("nop\n\tnop\n\t.word 0x4A480012")
 // The outer product of the rotation's diagonal and IR (op 1)
-#define GTE_OP66() __asm__ volatile("nop\n\tnop\n\t.word 0x4B78000C")
+#define GTE_OP66() __asm__("nop\n\tnop\n\t.word 0x4B78000C")
 // The rotation times IR (mvmva 1, 0, 3, 3, 0)
-#define GTE_RTIR66() __asm__ volatile("nop\n\tnop\n\t.word 0x4A49E012")
+#define GTE_RTIR66() __asm__("nop\n\tnop\n\t.word 0x4A49E012")
 // The light matrix times IR (mvmva 1, 1, 3, 3, 0)
-#define GTE_LIR66() __asm__ volatile("nop\n\t.word 0x4A4BE012")
+#define GTE_LIR66() __asm__("nop\n\t.word 0x4A4BE012")
 // The flags and MAC1 read in one statement: two registers live together
 // (written as two moves, GCC gave them one register and the result $v0 first)
 #define GTE_GET_FLAG_MAC1(f, m) __asm__ volatile("cfc2 %0, $31\n\tmfc2 %1, $25" : "=r"(f), "=r"(m))
@@ -1785,7 +1785,7 @@ void WorldDraw(void) {
 
     // The state's address set in $t9 by an asm: assigned in C, the screen's
     // pointer is loaded before the prologue and the registers move
-    __asm__ volatile("lui $25, 0x1F80");
+    __asm__("lui $25, 0x1F80");
     sc = gScreen;
     x = sc->x;
     g->m_x0 = x;
@@ -2557,7 +2557,7 @@ int BitStreamAlloc(BitStream *b, u32 size, u32 *words, u32 cap, BitStreamBlock *
     if (left) {
         if (words) {
             b->m_words = words;
-            n = cap ? (cap < left ? cap : left) : left;
+            n = cap ? (cap < (u32)left ? cap : left) : left;
         } else {
             b->m_words = (u32 *)malloc(left);
             b->m_owned = 1;

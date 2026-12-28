@@ -422,7 +422,7 @@ int Mr3CameraTrack(CModuleMr3 *g, int i) {
             Vector3 v;
 
             if (rc->m_sections.m_count) {
-                c = TrackCamAtPoint(g->m_458, g, gTimerRunTime, b, &rc->m_sections);
+                c = TrackCamAtPoint((TrackCamSet *)g->m_458, g, gTimerRunTime, b, &rc->m_sections);
             } else {
                 int n = 0;
 
@@ -430,11 +430,11 @@ int Mr3CameraTrack(CModuleMr3 *g, int i) {
                 if (b->m_player.m_on && b->m_3DD >= 26) {
                     n = b->m_3DD - 25;
                 }
-                c = TrackCamNearest(g->m_458, g, &v, n);
+                c = TrackCamNearest((TrackCamSet *)g->m_458, g, &v, n);
             }
             if (c) {
                 v = *(Vector3 *)m->m_34->t;
-                TrackCamUpdate(c, p, m, b, &v, g);
+                TrackCamUpdate((TrackCam *)c, p, m, b, &v, g);
                 r = 1;
             }
             if (g->m_45C != c) {
@@ -734,7 +734,7 @@ void Mr3CameraMode9(CModuleMr3 *g, int i) {
         m = (Body29 *)b->m_bike;
     }
     if (m) {
-        long unused[8];
+        long unused[8] UNUSED;
         MATRIX *mm = m->m_34;
         int cs, sn;
 
@@ -1343,7 +1343,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
                     MATRIX rm;
                     // Unused: it takes the 8 bytes left after rm (0xC0), so ang is a new slot at
                     // 0xE0 and eye at 0xE8, as the original's (D80b)
-                    SVECTOR unused;
+                    SVECTOR unused UNUSED;
                     SVECTOR ang;
                     Vector3 eye;
                     Vector3 o1;
@@ -1611,7 +1611,7 @@ void Mr3CameraPath(CModuleMr3 *o, int i) {
             Camera *c = o->m_43C[i];
             int lo = p->m_6C;
             int span = p->m_6A - lo;
-            int y, sn, cs, f;
+            int y, f;
 
             u.v = p->m_0C;
             VecCopyL30(&c->m_pos, &u.v);
@@ -1990,7 +1990,7 @@ int CollProbeFloor(void *o, Vector3 *v, CollPos *c, Vector3 *n) {
 
         qz = (signed char *)D_800C66EE_c;
         qx = (signed char *)D_800C66EC_c;
-        min = -1;
+        min = (u32)-1;
         found = 0;
         for (j = 1; j < 5; j++) {
             if (hit[j]) {
@@ -2032,5 +2032,5 @@ int CameraKeepClear(void *a, Camera *b, CollPos *c) {
 }
 
 void MatRotationSV_31(void *a, short *v) {
-    MatRotation(a, v[0], v[1], v[2]);
+    MatRotation((MATRIX *)a, v[0], v[1], v[2]);
 }

@@ -80,8 +80,8 @@ int D_8019DA68 = 0;
 int D_8019DA6C = 0;
 void *D_8019DA70 = 0;
 int D_8019DA74[3] = {0};
-DRAWENV gDrawEnv[2] = {0};
-DISPENV gDispEnv[2] = {0};
+DRAWENV gDrawEnv[2] = {};
+DISPENV gDispEnv[2] = {};
 int gInterlaced = 0;
 void *gOtBuf = 0;
 void *gPrimBuf = 0;
@@ -91,10 +91,12 @@ int gCdReading = 0;
 /* The game's CD audio's CdDaReadToc (lib/cdaudio), empty in this build; the
  * caller (CdStart) tests what it returns. */
 int CdDaReadToc(void) {
+    RETURN_V0();
 }
 
 /* Empty in this build; the caller (CdStart) tests what it returns. */
 int CdReadVolume(void) {
+    RETURN_V0();
 }
 
 /* The game's CD audio's CdDaStart (lib/cdaudio, its argument the error
@@ -572,7 +574,7 @@ void ReverbOff(void) {
 /* Sends the menu sound bank's body to the SPU; -1 if there's none or it
  * fails. The unused buffer is in the original's stack frame too. */
 int MenuVabTransfer(void) {
-    char buf[128];
+    char buf[128] UNUSED;
 
     if (gMenuVab == -1) {
         return -1;
@@ -590,7 +592,7 @@ int MenuVabTransfer(void) {
  * then the ordering table and the primitive buffer. 0 if out of memory.
  * The unused RECT is in the original's frame too. */
 int GraphicsInit(int x, int y, int w, int h, int mode, int otSize, int primCount, int clear) {
-    RECT unused;
+    RECT unused UNUSED;
     DRAWENV *draw;
 
     ResetGraph(3);

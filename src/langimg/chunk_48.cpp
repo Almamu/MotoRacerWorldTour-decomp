@@ -497,7 +497,7 @@ void TrafficCarUpdate(TrafficCar *o, Traffic *g, Track *tr) {
     {
         int now = gTimerGameTime;
         int i, pos, a, b, col;
-        Vec4_48 p, d, e, q, s, x;
+        Vec4_48 p, d, e UNUSED, q, s, x;
         MATRIX r, m;
         int z;
         int *tab;
@@ -544,7 +544,6 @@ void TrafficCarUpdate(TrafficCar *o, Traffic *g, Track *tr) {
         }
         while (o->m_stepEnd < now) {
             int t;
-            int ok;
 
             if (o->m_stepEnd == -1) {
                 break;

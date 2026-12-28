@@ -57,11 +57,11 @@ void RaceResetTimes(Race *r) {
         r->m_placeOf[i] = -1;
         r->m_1E26[i] = -1;
         for (j = 0; j < 8; j++) {
-            r->m_lapTimes[i][j] = -1;
+            r->m_lapTimes[i][j] = (u32)-1;
         }
         if (!gRace->m_304) {
             for (j = 0; j < 8; j++) {
-                r->m_F4[i][j] = -1;
+                r->m_F4[i][j] = (u32)-1;
                 r->m_194[i] = -1;
             }
         }
@@ -425,7 +425,7 @@ void RaceMakeBikes(Race *r) {
     for (i = 0; i < 5; i++, b++) {
         if (((u32)b->m_flags >> 6) & 1) {
             sprintf(name, "Moto %d", i + 1);
-            b->m_2C = r->m_0C;
+            b->m_2C = (RaceInfo *)r->m_0C;
             b->m_bike = RaceMakeBike(r, name, (b->m_flags << 26) >> 27);
             if (b->m_bike) {
                 int mode = (b->m_flags << 26) >> 27;
@@ -498,7 +498,7 @@ int RaceEntryRecord(Race *r, int k) {
                 } else {
                     t = b->m_0C;
                 }
-                q = b->m_4C;
+                q = (void *)b->m_4C;
                 res = RecordTableSetOne(r->m_1E3C, t, (char *)q, -1, b->m_43);
                 if (res && r->m_1E39) {
                     r->m_1E39 = 1;
@@ -659,7 +659,7 @@ static inline void Corner31(Vector3 *c, MATRIX *p, Vector3 *v, Vector3 *lo, Vect
  * after the first call, and the translation's address is taken inside the first turn, after its
  * call, as the original's. */
 void RaceEntryBox(RaceEntry *o, MATRIX *out, int pad) {
-    int unused[16];
+    int unused[16] UNUSED;
     int i;
     short *id;
     MATRIX r;

@@ -82,15 +82,15 @@
 // which gives the original's saved registers (chunk_53's ModelDrawFT4Faces).
 #define GTE_GET_ZSF(a, b) __asm__ volatile("cfc2 %1, $29\n\tcfc2 %0, $30" : "=r"(b), "=r"(a))
 
-#define GTE_RTPS() __asm__ volatile("nop\n\tnop\n\t.word 0x4A180001")
-#define GTE_RTPT() __asm__ volatile("nop\n\tnop\n\t.word 0x4A280030")
+#define GTE_RTPS() __asm__("nop\n\tnop\n\t.word 0x4A180001")
+#define GTE_RTPT() __asm__("nop\n\tnop\n\t.word 0x4A280030")
 // rtpt without the two nops before it (libgte's gte_rtpt_b): chunk_52b's loops fill the
 // load delay with their own instructions
-#define GTE_RTPT_B() __asm__ volatile(".word 0x4A280030")
+#define GTE_RTPT_B() __asm__(".word 0x4A280030")
 // The average of three or four Z values (SZ1-SZ3, SZ0-SZ3) into OTZ (register 7)
-#define GTE_AVSZ3() __asm__ volatile(".word 0x4B58002D")
-#define GTE_AVSZ4() __asm__ volatile(".word 0x4B68002E")
-#define GTE_NCLIP() __asm__ volatile(".word 0x4B400006")
+#define GTE_AVSZ3() __asm__(".word 0x4B58002D")
+#define GTE_AVSZ4() __asm__(".word 0x4B68002E")
+#define GTE_NCLIP() __asm__(".word 0x4B400006")
 // The light matrix, from a matrix's first 5 words (through $v0 and $v1;
 // the original declares only $v1 clobbered: FrustumCullBegin)
 #define GTE_SET_LIGHT_M(m) \
@@ -102,9 +102,9 @@
                      : "r"(m) \
                      : "$3")
 // The light matrix times IR, nothing added (mvmva 1, 1, 3, 3, 0)
-#define GTE_MVMVA_LIR() __asm__ volatile("nop\n\tnop\n\t.word 0x4A4BE012")
+#define GTE_MVMVA_LIR() __asm__("nop\n\tnop\n\t.word 0x4A4BE012")
 // The light matrix times IR, plus the background colour (mvmva 1, 1, 3, 1, 0)
-#define GTE_MVMVA_LIRBK() __asm__ volatile("nop\n\tnop\n\t.word 0x4A4BA012")
+#define GTE_MVMVA_LIRBK() __asm__("nop\n\tnop\n\t.word 0x4A4BA012")
 // IR1-IR3
 #define GTE_SET_IR(x, y, z) \
     __asm__ volatile("mtc2 %0, $9\n\tmtc2 %1, $10\n\tmtc2 %2, $11" : : "r"(x), "r"(y), "r"(z))
@@ -112,15 +112,15 @@
 #define GTE_GET_MAC(x, y, z) \
     __asm__ volatile("mfc2 %0, $25\n\tmfc2 %1, $26\n\tmfc2 %2, $27" : "=r"(x), "=r"(y), "=r"(z))
 // The light matrix times V0, plus the translation (mvmva 1, 1, 0, 1, 0)
-#define GTE_MVMVA_LV0TR() __asm__ volatile("nop\n\tnop\n\t.word 0x4A4A2012")
+#define GTE_MVMVA_LV0TR() __asm__("nop\n\tnop\n\t.word 0x4A4A2012")
 // IR1-IR3 squared into MAC1-MAC3 (sqr 0)
 // A GTE data register loaded from or stored to memory (off(p))
 #define GTE_LWC2(r, off, p) __asm__ volatile("lwc2 $" #r ", " #off "(%0)" : : "r"(p))
 #define GTE_SWC2(r, off, p) __asm__ volatile("swc2 $" #r ", " #off "(%0)" : : "r"(p) : "memory")
 // Depth cueing of the colour in RGB with the one in RFC/GFC/BFC (here
 // register 28's), by IR0
-#define GTE_DPCL() __asm__ volatile("nop\n\tnop\n\t.word 0x4A680029")
-#define GTE_SQR0() __asm__ volatile("nop\n\tnop\n\t.word 0x4AA00428")
+#define GTE_DPCL() __asm__("nop\n\tnop\n\t.word 0x4A680029")
+#define GTE_SQR0() __asm__("nop\n\tnop\n\t.word 0x4AA00428")
 // The leading zeros (or ones) of a value: LZCS in, two instructions, LZCR out
 #define GTE_LZC(r, v) \
     __asm__ volatile("mtc2 %1, $30\n\tnop\n\tnop\n\tmfc2 %0, $31" : "=r"(r) : "r"(v))

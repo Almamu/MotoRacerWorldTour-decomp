@@ -836,7 +836,7 @@ void CobjetListScaleModels(CobjetList *l, CobjetPartList *parts, int a, int b, i
     for (i = 0; i < l->m_count; i++) {
         Cobjet *o = l->m_items[i];
 
-        if (o && !(o->m_flags & 0x2800D841) && (o->m_flags & 0xC0000000) == (kind << 30) &&
+        if (o && !(o->m_flags & 0x2800D841) && (o->m_flags & 0xC0000000) == (u32)(kind << 30) &&
             o->m_lods) {
             int k;
 
@@ -1012,7 +1012,7 @@ void CobjetRestartAnims(Cobjet *o, int id) {
 int CobjetApplyAnim(Cobjet *o, CanimMove *e) {
     int r = 0;
     int ok;
-    int unused[8]; /* the frame's 0x20 bytes of locals */
+    int unused[8] UNUSED; /* the frame's 0x20 bytes of locals */
 
     if (!(e->m_flags & 0xF00)) {
         gCobjetAnimated = o;

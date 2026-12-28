@@ -30,10 +30,10 @@ PadHandler gMoviePads[2] = {
      {0, 0, 0, 0, 0, (PadCallback)MovieKeyStop, 0, 0, 0, 0, 0, 0, (PadCallback)MovieKeySkip}},
 };
 u_long *gMovieRing = 0;
-DECENV gMovieDec = {0};
+DECENV gMovieDec = {};
 CdlLOC gMovieLoc = {0};
-DISPENV gMovieDisp[2] = {0};
-DRAWENV gMovieDraw[2] = {0};
+DISPENV gMovieDisp[2] = {};
+DRAWENV gMovieDraw[2] = {};
 int gMovieEnding = 0;
 int D_8014D344 = 0;
 int gMovieShown = 0;
@@ -57,7 +57,7 @@ u32 *gLanguageOut = 0;
  * 24-bit), the file's .bss: a file static (.lcomm), the first of .bss
  * (0x801C0A60), after SNMAIN's .sbss. SNMAIN's table of the sections reads
  * its address as the start of .bss, so its name is made global. */
-static u_short sliceBuf[0x2D00] asm("gSliceBuf");
+static u_short sliceBuf[0x2D00] asm("gSliceBuf") UNUSED;
 asm(".globl gSliceBuf");
 
 /* Stops feeding the decoder: no more MDEC or CD callbacks. */
@@ -141,7 +141,7 @@ start:
     }
     {
         /* the retry message's place in .rodata (retryMsg above) */
-        static const char m[] asm("retryMsg") = "Retry \n";
+        static const char m[] asm("retryMsg") UNUSED = "Retry \n";
     }
     CdIntToPos(CdPosToInt(&file.pos) + 5, &file.pos);
     VSync(0);

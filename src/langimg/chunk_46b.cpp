@@ -373,7 +373,7 @@ static inline void Shl47(SVECTOR *a) {
 }
 
 // IR plus IR0 times the vector in MAC (gpl 1)
-#define GTE_GPL47() __asm__ volatile("nop\n\tnop\n\t.word 0x4BA8003E")
+#define GTE_GPL47() __asm__("nop\n\tnop\n\t.word 0x4BA8003E")
 
 // The frames' position and angle go to the inlines as their own addresses (&o->m_C4.m_04, not a
 // pointer set before the loop): the loop hoists the addresses into saved registers, and CSE reads

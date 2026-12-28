@@ -678,8 +678,8 @@ int ScreenListSetLayout(ScreenList *g, int force, int mode, va_list ap) {
             Screen *first, *rowfirst, *prev;
             int x, y;
 
-            va_arg(ap, int);
-            va_arg(ap, int);
+            (void)va_arg(ap, int);
+            (void)va_arg(ap, int);
             x = va_arg(ap, int);
             y = va_arg(ap, int);
             first = 0;
@@ -740,8 +740,8 @@ int ScreenListSetLayout(ScreenList *g, int force, int mode, va_list ap) {
             Screen *first, *rowfirst;
             int x, y;
 
-            va_arg(ap, int);
-            va_arg(ap, int);
+            (void)va_arg(ap, int);
+            (void)va_arg(ap, int);
             x = va_arg(ap, int);
             y = va_arg(ap, int);
             first = 0;
@@ -821,7 +821,7 @@ int ScreenListSetLayout(ScreenList *g, int force, int mode, va_list ap) {
             int m, x, y;
 
             m = va_arg(ap, int);
-            va_arg(ap, int);
+            (void)va_arg(ap, int);
             x = va_arg(ap, int);
             y = va_arg(ap, int);
             prev = 0;

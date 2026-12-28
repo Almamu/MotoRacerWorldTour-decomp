@@ -58,7 +58,7 @@ int CardFileSave(int n, char *name, char *title, u8 *hdr, int size, int flags) {
         }
         ic = gCardIcon[0];
         h->m_clut = *ic->m_clut;
-        for (i = 0; i < gCardIcon[0]->m_frames; i++) {
+        for (i = 0; i < (u32)gCardIcon[0]->m_frames; i++) {
             *(CardFrame *)(hdr + 0x80 + i * 0x80) = *gCardIcon[0]->m_frame[i];
         }
         if (!(flags & 0x20)) {
@@ -185,7 +185,7 @@ extern "C" const char D_800B7BD4[8] __attribute__((section(".rodata"))) = "%s%s%
 extern "C" const char D_800B7BDC[] __attribute__((section(".rodata"))) = "bu%02x:%s";
 
 // A card's root, the next functions' format
-extern "C" char D_800B7BE8_def[] asm("D_800B7BE8") __attribute__((section(".rodata"))) = "bu%02x:";
+char D_800B7BE8_def[] asm("D_800B7BE8") __attribute__((section(".rodata"))) = "bu%02x:";
 
 extern "C" {
 CardFile *firstfile(char *name, CardFile *d);

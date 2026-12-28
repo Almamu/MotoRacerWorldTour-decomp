@@ -43,20 +43,20 @@ int gCdDaOn = 0;
  * keep placeholders. */
 int D_800CC4C8;
 static int gCdDaLoop; /* loop the tracks */
-static int D_800CC4D0;
+static int D_800CC4D0 UNUSED;
 static int *gCdDaTracks;               /* the tracks to play, indices into gCdDaToc */
 static int gCdDaFadeVolume;            /* the volume, << 16 */
 static int gCdDaWaitArg;               /* the callback's argument */
 static void (*gCdDaWaitCallback)(int); /* called while waiting (CdDaWait) */
-static int D_800CC4E4;
+static int D_800CC4E4 UNUSED;
 static void (*gCdDaErrorCallback)(int); /* told of errors (8) */
 static int gCdDaFadeStep;               /* the fade's step */
 static int gCdDaTrackCount;             /* the number of tracks to play */
-static int D_800CC4F4;
+static int D_800CC4F4 UNUSED;
 static CdlLOC gCdDaToc[101]; /* the tracks' positions */
 static int gCdDaTrack;       /* the track playing, from the first */
 static int gCdDaTocCount;    /* the number of tracks (CdGetToc) */
-static int D_800CC694;
+static int D_800CC694 UNUSED;
 
 /* Once a frame: watches the drive and runs the player's states (9: start
  * a track, 10 and 13: fade, 7: fade out and stop, 12 and 15: go on).

@@ -29,7 +29,7 @@
  * docs/matching/issue-39-langimg-chunk38.md). */
 
 /* A header's colours nothing reads, the start of this file's .data (0x800C6AB8) */
-static int sColours[4] = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
+static int sColours[4] UNUSED = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
 
 extern "C" {
 struct Vec37 {
@@ -425,7 +425,7 @@ void Mr3PlacesLayout(CModuleMr3 *o) {
     }
     o->m_3DC = 2;
     o->m_3DE = 2;
-    s = Mr3Text(o, 0x37);
+    s = (int)Mr3Text(o, 0x37);
     {
         int *f = &(&gRaceFont0_s)[o->m_3DC];
 
@@ -527,7 +527,7 @@ int Mr3SetupRace(CModuleMr3 *o, Cfg37 *c) {
     o->m_world->m_visB = (WorldCell **)new u8[0xAF0];
     o->m_world->m_visC = (WorldCell **)new u8[0x14];
     if (!(o->m_race->m_00 & 0xA8)) {
-        SkidMarksAlloc(gSkidMarks, (void *)o->m_47C, D_800C5F28->m_04 << 3);
+        SkidMarksAlloc(gSkidMarks, (SkidNode *)o->m_47C, D_800C5F28->m_04 << 3);
     }
     if (o->m_race->m_00 & 0x54) {
         ReplayInputAlloc(o->m_308, 0x3000, Width37(o), ((int *)o->m_B4)[1] << 1,
@@ -539,7 +539,7 @@ int Mr3SetupRace(CModuleMr3 *o, Cfg37 *c) {
 
 int Mr3Setup(CModuleMr3 *o) {
     CModuleKeepCreate(o);
-    gTexts = D_800C9EFC;
+    gTexts = (Texts *)D_800C9EFC;
     return 1;
 }
 int Mr3Start(CModuleMr3 *o, Arg38 *c) {

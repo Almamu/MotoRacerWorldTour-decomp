@@ -105,13 +105,13 @@ int EnterCriticalSection(void);
 void ExitCriticalSection(void);
 void *InterruptCallback(int irq, void (*f)());
 /* The callback as the game's handlers are declared (void, no arguments) */
-long OpenEvent(unsigned long desc, long spec, long mode, void (*func)());
+long OpenEvent(unsigned long desc, long spec, long mode, void (*func)(void));
 long EnableEvent(long event);
 long SetSp(long sp); /* the stack pointer set, the old one returned */
 
 /* libetc */
 int VSync(int mode);
-int VSyncCallback(void (*f)());
+int VSyncCallback(void (*f)(void));
 void ResetCallback(void);
 void ResetGraph(int mode);
 void SetGraphDebug(int level);
@@ -130,7 +130,7 @@ int CdRead(int sectors, u_long *buf, int mode);
 int CdReadSync(int mode, u_char *result);
 int CdRead2(long mode);
 void (*CdDataCallback(void (*func)()))();
-int CdReadyCallback(void (*func)());
+int CdReadyCallback(void (*func)(int status, u_char *result));
 CdlFILE *CdSearchFile(CdlFILE *fp, char *name);
 int CdPosToInt(CdlLOC *p);
 CdlLOC *CdIntToPos(int i, CdlLOC *p);
@@ -149,7 +149,7 @@ DRAWENV *PutDrawEnv(DRAWENV *env);
 int DrawSync(int mode);
 void DrawOTag(u_long *p);
 void ClearOTagR(u_long *ot, int n);
-int DrawSyncCallback(void (*f)());
+int DrawSyncCallback(void (*f)(void));
 int ClearImage(RECT *rect, u_char r, u_char g, u_char b);
 int MoveImage(RECT *rect, int x, int y);
 int LoadImage(RECT *rect, u_long *p);
@@ -189,7 +189,7 @@ short SsVabTransCompleted(short immediateFlag);
 long SpuClearReverbWorkArea(long rev_mode);
 
 /* libpress */
-int DecDCToutCallback(void (*func)());
+int DecDCToutCallback(void (*func)(void));
 void DecDCTout(u_long *buf, int size);
 void DecDCTReset(int mode);
 int DecDCTBufSize(u_long *bs);

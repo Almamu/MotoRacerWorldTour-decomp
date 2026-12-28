@@ -184,7 +184,7 @@ void RaceGapSetTime(RaceGap *t, int i, int v, int c) {
 /* Value i slid back, then forward, as its countdown runs. */
 void RaceGapSlide(RaceGap *t, int i) {
     int n = t->m_timer[i];
-    int pad[4]; /* the original's frame: 16 bytes it doesn't use */
+    int pad[4] UNUSED; /* the original's frame: 16 bytes it doesn't use */
 
     if (n < 0) {
         return;
@@ -674,7 +674,7 @@ void HudLayoutDraw(HudLayout *l, int first, int last, int stored) {
             c = o->m_1C.c1 & 0x1F;
         have:
             rgb = tab[c] & 0xFFFFFF;
-            if (rgb != gFontColour) {
+            if (rgb != (u32)gFontColour) {
                 gFontColour = rgb;
                 FontSetColour();
             }
@@ -1217,7 +1217,7 @@ extern int D_800C8B58_s[1] asm("D_800C8B58");
                        "m"(((int *)(m))[3]), "m"(((int *)(m))[4]) \
                      : "$2", "$3")
 // The light matrix times vector 1, plus the back colour
-#define GTE_MVMVA_LV1BK() __asm__ volatile("nop\n\tnop\n\t.word 0x4A4AA012")
+#define GTE_MVMVA_LV1BK() __asm__("nop\n\tnop\n\t.word 0x4A4AA012")
 
 // A matrix's second row scaled by the projection's height scale
 static inline void ScaleY58(MATRIX *m, CameraLens *p) {
@@ -1852,7 +1852,7 @@ static inline void Ident58(MATRIX *m) {
     m->m[2][0] = 0;
 }
 
-#define GTE_RTV0TR58() __asm__ volatile("nop\n\tnop\n\t.word 0x4A480012")
+#define GTE_RTV0TR58() __asm__("nop\n\tnop\n\t.word 0x4A480012")
 
 /* A model drawn flat, scaled to its box on the screen: its points turned
  * into the scratchpad, its faces into flat triangles and quads, then its

@@ -86,11 +86,24 @@ LIBS             := $(notdir $(wildcard lib/*))
 # each field's address its own la.
 LIB_sound_CFLAGS := $(langimg_CFLAGS) -G1024
 LIB_sound_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks
+# SndEmitterFacingVolume has no return statement (its callers read the volume
+# it leaves in $v0), and returning anything gives the computation other
+# registers: its file is built without -Wreturn-type.
+build/langimg/lib/sound/langimg/chunk_00d.o: OBJ_CFLAGS = $(LIB_sound_CFLAGS) -Wno-return-type
 langimg.chunk_01_G := 0
 # The game's CD audio: GCC 2.91.66, split addresses, no $gp.
 LIB_cdaudio_GCC    := 2.91.66-psx
 LIB_cdaudio_CFLAGS :=
 LIB_cdaudio_G      := 0
+
+# The warnings every C and C++ file is built with, by every compiler here
+# (GCC 2.91.66, 2.95.2 and 2.8.1, Sony's cygnus-2.7.2 cc1s): -Wall, which
+# changes no code, but -Wuninitialized. These compilers' check doesn't follow
+# conditions: a variable set and read under the same test (`if (f) x = ...;
+# ... if (f) use(x);`) is flagged, and with no #pragma to silence one site
+# (GCC 4.2 has the first), the only fix is an initialiser, which the
+# original's code doesn't have.
+WARNFLAGS   := -Wall -Wno-uninitialized
 
 # Sony's PsyQ libraries: the modules no SDK release has, decompiled
 # (lib/psyq/<target>/<library>/<module>.c, included by the chunk they're in),
@@ -104,7 +117,7 @@ PSYQ_CPP    := $(PSYQ_GNU)/gcc-cygnus-2.7.2-970404/cpp
 PSYQ_CC1    := $(PSYQ_GNU)/gcc-cygnus-2.7.2-970404/cc1
 PSYQ_CC1_PRE := $(PSYQ_GNU)/gcc-cygnus-2.7.2-pre970318/cc1
 PSYQ_AS     := $(PSYQ_GNU)/binutils-2.8-970404-elf/as
-PSYQ_CFLAGS := -O2 -G0 -fsigned-char
+PSYQ_CFLAGS := -O2 -G0 -fsigned-char $(WARNFLAGS)
 # A common of 4 bytes or more is aligned to 4, as psylink placed them (the
 # executables have them at any multiple of 4): binutils 2.8's as gives the
 # ones of 16 bytes or more 16, and ld then warns where a data file's label
@@ -379,7 +392,7 @@ langimg.hud_SMALL := gReplayDesyncs,gSceneSounds,gSfxHorn,gSfxTwoPlayers,D_800C7
 CHUNK_SETTINGS = $(foreach t,$(TARGETS),$(addprefix $(t).,$(basename $(notdir $(wildcard src/$(t)/*.c src/$(t)/*.cpp lib/*/$(t)/*.c lib/*/$(t)/*.cpp)))))
 
 # -O2; the C++ has no exceptions (but chunk_52, whose CFLAGS come after) and no RTTI.
-CC1FLAGS    := -O2 -quiet
+CC1FLAGS    := -O2 -quiet $(WARNFLAGS)
 CXXFLAGS    := -fno-exceptions -fno-rtti
 CPPFLAGS    := -nostdinc -D__GNUC__=2 -Dmips -D__mips__ -I include -I src $(patsubst %,-I %,$(wildcard lib/*/include))
 ifeq ($(NON_MATCHING),1)

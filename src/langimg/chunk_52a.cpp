@@ -335,8 +335,8 @@ struct MeshCopies {
 extern "C" {}
 
 // rtps and mvmva (the light matrix times IR) without their nops
-#define RTPS_B() __asm__ volatile(".word 0x4A180001")
-#define MVMVA_LIR_B() __asm__ volatile(".word 0x4A4BE012")
+#define RTPS_B() __asm__(".word 0x4A180001")
+#define MVMVA_LIR_B() __asm__(".word 0x4A4BE012")
 // The light matrix, through $v0 and $v1, in two statements (workaround). As one asm (gte.h's
 // GTE_SET_LIGHT_M) the view and r are block-local pseudos of 3 uses each, and sched1 puts r's set
 // after the call's first two argument moves, so r lives two insns shorter and local alloc gives it
@@ -1173,9 +1173,9 @@ void ModelDrawFT4Cell(FaceQuad *f, SVECTOR *v, int n, s8 *c);
 
 // The GTE's operations as these drawing loops issue them, without the two
 // nops of GTE_RTPT: the original puts its own instructions there
-#define GTE_RTPT_N() __asm__ volatile(".word 0x4A280030")
-#define GTE_AVSZ3_N() __asm__ volatile(".word 0x4B58002D")
-#define GTE_RTPS_N() __asm__ volatile(".word 0x4A180001")
+#define GTE_RTPT_N() __asm__(".word 0x4A280030")
+#define GTE_AVSZ3_N() __asm__(".word 0x4B58002D")
+#define GTE_RTPS_N() __asm__(".word 0x4A180001")
 // The three vertices loaded one word per asm: each pointer is then used twice,
 // which weighs it for the register allocator as the original's (one asm for
 // the six gave the vertex pointers rotated registers)
@@ -1819,7 +1819,7 @@ void ModelDrawFaces(Model *o) {
 #define LW53(r, o, p) __asm__ volatile("lw $" #r ", " #o "(%0)" : : "r"(p) : "$2", "$3")
 #define LW53_2(r, o, q, k, p) \
     __asm__ volatile("lw $" #r ", " #o "(%0)\n\tlw $" #q ", " #k "(%0)" : : "r"(p) : "$2", "$3")
-#define CTC53(r, c) __asm__ volatile("ctc2 $" #r ", $" #c)
+#define CTC53(r, c) __asm__("ctc2 $" #r ", $" #c)
 void ModelSetMatrix(MATRIX *e, int scale) {
     Camera *c = gCamera;
     MATRIX *sm = SCRATCH_MAT53;
@@ -2040,8 +2040,8 @@ void ModelDrawCells(Model *o0) {
     a = d->m_faces;
     b = d->m_points;
     p = Begin53((Frustum *)&gFrustumSmall, -1, o->m_codes);
-    FrustumSpheresVisible((Frustum *)&gFrustumSmall, d->m_cells->m_10, d->m_cells->m_0B,
-                          (void *)0x1F800008, 16);
+    FrustumSpheresVisible((Frustum *)&gFrustumSmall, (Sphere *)d->m_cells->m_10, d->m_cells->m_0B,
+                          (u8 *)0x1F800008, 16);
     FrustumCullEnd((Frustum *)&gFrustumSmall);
     n = d->m_cells->m_count;
     sh = 0;
@@ -2406,8 +2406,8 @@ extern "C" {}
 
 // The GTE's operations as chunk_53's drawing loops issue them (chunk_53.cpp):
 // one instruction per asm, no nops before rtpt, one before rtps
-#define GTE_RTPT_N() __asm__ volatile(".word 0x4A280030")
-#define GTE_RTPS_1() __asm__ volatile("nop\n\t.word 0x4A180001")
+#define GTE_RTPT_N() __asm__(".word 0x4A280030")
+#define GTE_RTPS_1() __asm__("nop\n\t.word 0x4A180001")
 #define GTE_LDV3(a, b, c) \
     ({ \
         GTE_LWC2(0, 0, a); \
@@ -2431,8 +2431,8 @@ extern "C" {}
                          : "r"(ot), "r"(p)); \
     })
 
-#define GTE_RTPS_N() __asm__ volatile(".word 0x4A180001")
-#define GTE_AVSZ3_N() __asm__ volatile(".word 0x4B58002D")
+#define GTE_RTPS_N() __asm__(".word 0x4A180001")
+#define GTE_AVSZ3_N() __asm__(".word 0x4B58002D")
 
 extern "C" {
 void ModelDrawGT4Cell(FaceQuadG *f, SVECTOR *v, int n, s8 *c);

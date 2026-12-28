@@ -1,10 +1,11 @@
 #include "common.h"
+#include "match.h"
 #include "psyq.h"
 #include "sound.h"
 
 /* Four colours that start the data of several files (a header's static table, unused;
  * docs/decomp.md, "Data"): this file's .data starts with them (0x800C48D0) */
-static int sColours[4] = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
+static int sColours[4] UNUSED = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
 
 /* An emitter's frame: (re)starts its sound, places it, and returns 1
  * once it's done. The note's address for clearing its 0xC00 flags is an
@@ -23,11 +24,11 @@ int SndEmitterFrame(SndEmitter *e, int dt) {
 
         if (!(flags & 2)) {
             if (!SndSlotOf(h)) {
-                h = -1;
+                h = (u32)-1;
             }
-            if (h == -1) {
+            if (h == (u32)-1) {
                 h = SndStart(e->unkE);
-                if (h == -1) {
+                if (h == (u32)-1) {
                     goto store;
                 }
             }
@@ -308,7 +309,7 @@ void SndWorldGiveEmitter(SndWorld *w, int i) {
  * -1. The serial number is stepped and masked in place (one register for
  * both; `serial = (serial + 1) & 0x3FFFF` is 20 off). */
 u32 SndWorldNewEmitter(SndWorld *w, int i) {
-    u32 h = -1;
+    u32 h = (u32)-1;
 
     if (i != -1) {
         int k = SndWorldTakeEmitter(w);
@@ -345,13 +346,13 @@ u32 SndWorldNewEmitter(SndWorld *w, int i) {
 SndEmitter *SndWorldEmitter(SndWorld *w, u32 handle) {
     SndEmitter *r = 0;
 
-    if (handle != -1) {
+    if (handle != (u32)-1) {
         int i = handle & 0x3F;
         u8 id = handle >> 6;
         SndEmitter *e = &w->emitters[i];
         u32 serial = handle >> 14;
 
-        if (id == e->unkC && serial == e->unk4) {
+        if (id == e->unkC && serial == (u32)e->unk4) {
             r = e;
         }
     }
@@ -512,9 +513,11 @@ short SndWorldNoteNumber(SndWorld *w, const char *name) {
 }
 
 /* Puts a note in the map by name. It has no return statement: callers use
- * what SndWorldNoteNumber left in $v0 (the note, or 0). */
-short SndWorldAddNote(SndWorld *w, NoteDef *def) {
+ * what SndWorldNoteNumber left in $v0 (the note, or 0); returning the
+ * note changes the code. An int, not the note's short (RETURN_V0). */
+int SndWorldAddNote(SndWorld *w, NoteDef *def) {
     w->notes[def->index] = SndWorldNoteNumber(w, def->name);
+    RETURN_V0();
 }
 
 void SndWorldQuit(SndWorld *w) {
@@ -605,7 +608,7 @@ void SndWorldSetupEmitter(SndWorld *w, SndEmitter *e, int flags) {
 
 /* Plays the note at i of the map; returns the emitter's handle. */
 u32 SndWorldPlay(SndWorld *w, int i, int flags) {
-    u32 h = -1;
+    u32 h = (u32)-1;
 
     if (i != -1 && w->notes[i] != -1) {
         flags |= 0x1001;

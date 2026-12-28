@@ -437,7 +437,7 @@ int CanimMoveUpdate(CanimMove *o) {
     SVECTOR a0, a1;
     Vector3 pos;
     SVECTOR ang;
-    int unused[10]; // the frame's 0x28 bytes above the locals
+    int unused[10] UNUSED; // the frame's 0x28 bytes above the locals
 
     if (CanimBaseUpdate(o)) {
         CanimMoveKey *a;

@@ -403,7 +403,7 @@ int SndWorldTakeEmitter(SndWorld *w);
 void SndWorldGiveEmitter(SndWorld *w, int i);
 SndEmitter *SndWorldEmitter(SndWorld *w, u32 handle);
 short SndWorldNoteNumber(SndWorld *w, const char *name);
-short SndWorldAddNote(SndWorld *w, NoteDef *def);
+int SndWorldAddNote(SndWorld *w, NoteDef *def);
 const char *SndWorldNoteName(SndWorld *w, int i);
 u16 SndWorldNoteLoop(SndWorld *w, int i);
 void SndWorldFrame(SndWorld *w, int a);

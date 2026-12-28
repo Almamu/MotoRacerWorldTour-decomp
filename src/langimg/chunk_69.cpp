@@ -447,8 +447,10 @@ void StandShowStats(Scene *o) {
     sprintf(s->m_2180[10]->m_letters, "%d - %d %s", r->m_rangeLo, r->m_rangeHi,
             TextsGet(gTexts, s->m_21AC[!gSpeedUnits]));
     Time69(s, 4, r->m_rangeTime);
-    sprintf(s->m_2180[5]->m_letters, "%d %02s", SpeedInUnits(r->m_topSpeed),
-            TextsGet(gTexts, s->m_21AC[!gSpeedUnits]));
+    // The original's format has a 0 flag a string doesn't take: called through
+    // its address, which -Wall's format check doesn't follow (the same call)
+    (&sprintf)(s->m_2180[5]->m_letters, "%d %02s", SpeedInUnits(r->m_topSpeed),
+               TextsGet(gTexts, s->m_21AC[!gSpeedUnits]));
     if (r->m_topSpeedTime) {
         a = TextsGet(gTexts, s->m_21B4);
         sprintf(s->m_2180[6]->m_letters, "%s %d.%02ds", a, r->m_topSpeedTime / 100,
@@ -712,7 +714,7 @@ void MenuLectureClose(Scene *o) {
         Display *g;
 
         memcpy(gGameStatePtr, CardTaskData(sc), 0x15AC);
-        SceneSetState(o, (int *)&CardTaskData(sc)->m_settings, 0x154, -1, 1, 1);
+        SceneSetState(o, (int *)&CardTaskData(sc)->m_settings, 0x154, (u32)-1, 1, 1);
         g = gDisplay;
         g->m_x = CardTaskData(sc)->m_settings.m_screenX;
         g->m_y = CardTaskData(sc)->m_settings.m_screenY;

@@ -1758,7 +1758,7 @@ void SceneBegin(Scene *s, int *src, unsigned int size, int c) {
     int i;
 
     if (src) {
-        SceneSetState(s, src, size, -1, 1, 1);
+        SceneSetState(s, src, size, (u32)-1, 1, 1);
     }
     if (c) {
         for (i = 0; i < s->m_startCount; i++) {
@@ -1789,7 +1789,7 @@ extern int D_800C4988;
 void SceneSetState(Scene *s, int *src, unsigned int size, unsigned int size2, int reuse, int copy) {
     int n;
 
-    if (size2 != -1 && !reuse) {
+    if (size2 != (u32)-1 && !reuse) {
         s->m_localWords = size2 >> 2;
     }
     s->m_sharedWords = size >> 2;
@@ -2093,12 +2093,14 @@ static inline void FindHook21(SceneBindings *t, const char *name, SceneHook **ou
 }
 
 // A hook's name: an item's and its step's (in the inline's frame, used by the
-// statements after)
+// statements after; returned through a copy, as -Wall warns about returning the
+// array's own address)
 static inline char *HookName21(const char *fmt, const char *item) {
     char name[0x40];
+    char *p = name;
 
     sprintf(name, fmt, item);
-    return name;
+    return p;
 }
 
 static inline int ZoneOf21(ScenePage *t) {
@@ -2583,7 +2585,7 @@ void ScenePress(Scene *s, WidgetList *e) {
         if (((WidgetPage *)m)->m_suffix) {
             char buf[0x40];
 
-            for (i = 0; i < strlen((char *)cur->m_caller); i++) {
+            for (i = 0; (u32)i < strlen((char *)cur->m_caller); i++) {
                 if (cur->m_caller[i] == '_') {
                     break;
                 }
@@ -2876,7 +2878,7 @@ void SceneKeyPress(int *p, int x, ScenePlayer *c) {
                 if (!(o->m_key.m_players & cc->m_bit)) {
                     return;
                 }
-                if (k == o->m_key.m_key) {
+                if (k == (int)o->m_key.m_key) {
                     ScenePress(g, o);
                 }
             }
@@ -3288,7 +3290,7 @@ void SceneDrawButtons(Scene *g) {
 
     if ((mode == 0 || mode == 5) && (g->m_flags & 0x40)) {
         void *img = 0;
-        void *font;
+        Font *font;
 
         switch (g->m_image) {
         case 0:
@@ -3316,7 +3318,7 @@ void SceneDrawButtons(Scene *g) {
             img = g->m_images[7];
             break;
         }
-        font = g->m_font;
+        font = (Font *)g->m_font;
         if (font) {
             ScenePage *v;
             char *t;
@@ -3371,7 +3373,6 @@ void SceneDrawButtons(Scene *g) {
                             Widget *e = o->m_widgets[j];
 
                             if ((e->m_flags & 0xF) && e->m_action == 5) {
-                                Cobjet *st = e->m_object;
                                 CobjetText *w;
 
                                 w = (e->m_object->m_flags & 1)

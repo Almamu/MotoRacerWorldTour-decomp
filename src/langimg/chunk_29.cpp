@@ -998,14 +998,14 @@ static inline void Colour29(int c) {
 void TrackRecordsDraw(int a) {
     if (D_800D5FCC && !a) {
         char *name = TrackPictureFileName(gGameTrack);
-        void *font = gVrmTable[49];
+        Font *font = (Font *)gVrmTable[49];
         Display *d = gDisplay;
         Best29 *b;
         int i;
         char buf[0x38];
 
         if (!font) {
-            font = gVrmTable[19];
+            font = (Font *)gVrmTable[19];
         }
         VCALL29(d, 0x40);
         ShowPicture(0, name);

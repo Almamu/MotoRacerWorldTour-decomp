@@ -431,7 +431,6 @@ void MotoAiReset(MotoAi *o, CModuleMr3 *g) {
 
 void MotoAiSetup(MotoAi *o, CModuleMr3 *g, RaceEntry *b, int k) {
     int f, h, top;
-    int v;
 
     if (b->m_2C->m_3EC == 5) {
         o->m_334 = 700;
@@ -2310,7 +2309,7 @@ void MotoAiGround(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
                 v.vy = y;
                 m->m_324 = y;
                 st = m->m_bodyColl;
-                st->m_lastFace = st->m_face;
+                st->m_lastFace = (int)st->m_face;
                 st->m_face = (CollFace *)c;
                 VecCopyL43(&st->m_pos, &v);
                 VecShr(&m->m_328, 14);
@@ -2516,7 +2515,7 @@ void MotoAiGround(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
                             v.vy = y;
                             m->m_24C = y;
                             st = m->m_frontColl;
-                            st->m_lastFace = st->m_face;
+                            st->m_lastFace = (int)st->m_face;
                             st->m_face = (CollFace *)c;
                             VecCopyL43(&st->m_pos, &v);
                         }
@@ -2547,7 +2546,7 @@ void MotoAiGround(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
                                 v.vy = y;
                                 m->m_250 = y;
                                 st = m->m_rearColl;
-                                st->m_lastFace = st->m_face;
+                                st->m_lastFace = (int)st->m_face;
                                 st->m_face = (CollFace *)c;
                                 VecCopyL43(&st->m_pos, &v);
                             }
@@ -2713,7 +2712,7 @@ void MotoAiWheels(MotoAi *b) {
 }
 
 void MatRotationSV_44(int a, short *v) {
-    MatRotation(a, v[0], v[1], v[2]);
+    MatRotation((MATRIX *)a, v[0], v[1], v[2]);
 }
 
 /* The file's data (0x800C7684): the class's vtable. */

@@ -258,11 +258,11 @@ extern u16 gAcosTable[]; // the arc cosines, by cosine
 }
 
 // The GTE's square with the result shifted, without the nops before it
-#define GTE_SQR1() __asm__ volatile(".word 0x4AA80428")
+#define GTE_SQR1() __asm__(".word 0x4AA80428")
 // The rotation matrix times vector n (0 to 2)
-#define GTE_MVMVA_RV0() __asm__ volatile("nop\n\tnop\n\t.word 0x4A486012")
-#define GTE_MVMVA_RV1() __asm__ volatile(".word 0x4A48E012")
-#define GTE_MVMVA_RV2() __asm__ volatile(".word 0x4A496012")
+#define GTE_MVMVA_RV0() __asm__("nop\n\tnop\n\t.word 0x4A486012")
+#define GTE_MVMVA_RV1() __asm__(".word 0x4A48E012")
+#define GTE_MVMVA_RV2() __asm__(".word 0x4A496012")
 // Vectors 1 and 2 (gte.h's GTE_SET_V0)
 #define GTE_SET_V1(xy, z) __asm__ volatile("mtc2 %0, $2\n\tmtc2 %1, $3" : : "r"(xy), "r"(z))
 #define GTE_SET_V2(xy, z) __asm__ volatile("mtc2 %0, $4\n\tmtc2 %1, $5" : : "r"(xy), "r"(z))
@@ -840,16 +840,16 @@ void AnimSetModel(Anim *o, AnimModel *m) {
 }
 
 // The GTE's operations as this function issues them
-#define GTE_LIR_N() __asm__ volatile(".word 0x4A4BE012")                 // mvmva 1, 1, 3, 3, 0
-#define GTE_LV0_N() __asm__ volatile(".word 0x4A4A6012")                 // mvmva 1, 1, 0, 3, 0
-#define GTE_LV1_N() __asm__ volatile(".word 0x4A4AE012")                 // mvmva 1, 1, 1, 3, 0
-#define GTE_LIR_SF0() __asm__ volatile("nop\n\tnop\n\t.word 0x4A43E012") // mvmva 0, 1, 3, 3, 0
-#define GTE_LV0BK_N() __asm__ volatile(".word 0x4A4A2012")               // mvmva 1, 1, 0, 1, 0
-#define GTE_AVSZ3_W() __asm__ volatile("nop\n\tnop\n\t.word 0x4B58002D")
-#define GTE_NCLIP_W() __asm__ volatile("nop\n\tnop\n\t.word 0x4B400006")
-#define GTE_RTPT_N() __asm__ volatile(".word 0x4A280030")
+#define GTE_LIR_N() __asm__(".word 0x4A4BE012")                 // mvmva 1, 1, 3, 3, 0
+#define GTE_LV0_N() __asm__(".word 0x4A4A6012")                 // mvmva 1, 1, 0, 3, 0
+#define GTE_LV1_N() __asm__(".word 0x4A4AE012")                 // mvmva 1, 1, 1, 3, 0
+#define GTE_LIR_SF0() __asm__("nop\n\tnop\n\t.word 0x4A43E012") // mvmva 0, 1, 3, 3, 0
+#define GTE_LV0BK_N() __asm__(".word 0x4A4A2012")               // mvmva 1, 1, 0, 1, 0
+#define GTE_AVSZ3_W() __asm__("nop\n\tnop\n\t.word 0x4B58002D")
+#define GTE_NCLIP_W() __asm__("nop\n\tnop\n\t.word 0x4B400006")
+#define GTE_RTPT_N() __asm__(".word 0x4A280030")
 // rtpt after one nop, as chunk_07's GTE_RTPT_1 (SkidMarksDrawSeen): AnimDrawKind0's channel faces
-#define GTE_RTPT_1() __asm__ volatile("nop\n\t.word 0x4A280030")
+#define GTE_RTPT_1() __asm__("nop\n\t.word 0x4A280030")
 #define ADD_PRIM62(ot, p) \
     ({ \
         u32 _l, _p; \
@@ -2049,10 +2049,10 @@ void AnimDrawKind1(Anim *a, MATRIX *m) {
     GTE_CTC2(zsf4, 30);
 }
 
-#define GTE_LCIR_W() __asm__ volatile("nop\n\tnop\n\t.word 0x4A4DE012") // mvmva 1, 2, 3, 3, 0
-#define GTE_LCIR_N() __asm__ volatile(".word 0x4A4DE012")
-#define GTE_RTPS_N() __asm__ volatile(".word 0x4A180001")
-#define GTE_CC_N() __asm__ volatile(".word 0x4B38041C")
+#define GTE_LCIR_W() __asm__("nop\n\tnop\n\t.word 0x4A4DE012") // mvmva 1, 2, 3, 3, 0
+#define GTE_LCIR_N() __asm__(".word 0x4A4DE012")
+#define GTE_RTPS_N() __asm__(".word 0x4A180001")
+#define GTE_CC_N() __asm__(".word 0x4B38041C")
 
 /* The animation drawn: AnimDrawKind1's loops with each channel's normals lit
  * (the light's colours times the channel's matrix as the colour matrix, cc)
@@ -2910,7 +2910,7 @@ void PoseCopy(void *dp, void *sp) {
 }
 
 // The GTE's interpolation: MAC + IR0 * IR, into IR
-#define GTE_GPL() __asm__ volatile("nop\n\tnop\n\t.word 0x4BA8003E")
+#define GTE_GPL() __asm__("nop\n\tnop\n\t.word 0x4BA8003E")
 
 /* Four poses blended into d by t and w (12 bits): p and q by t, r and s by t,
  * then the two by w (p weighs t * w, q (1 - t) * w, r (1 - t) * (1 - w), s

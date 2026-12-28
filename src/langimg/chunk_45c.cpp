@@ -67,7 +67,7 @@ void ReplayInputDelete(ReplayInput *o, int flags) {
 }
 
 int ReplayInputAlloc(ReplayInput *o, int a, int b, int c, int d, int e) {
-    int r = BitStreamAlloc(&o->m_stream, a, b, c, d, e);
+    int r = BitStreamAlloc(&o->m_stream, a, (u32 *)b, c, (BitStreamBlock *)d, e);
 
     BitStreamRewind(&o->m_stream);
     return r;
@@ -633,7 +633,7 @@ void SfxLoadRace(int a, int b, int c) {
     u32 i;
 
     if (d) {
-        sprintf(buf, "data\\sounds\\%s.snd", d->m_name);
+        sprintf(buf, "data\\sounds\\%s.snd", (char *)d->m_name);
         if (SndWorldLoadBank(&gSndWorld, buf)) {
             SndWorldAddNotes(&gSndWorld, d->m_count, d->m_names);
             SndWorldAddNotes(&gSndWorld, 0x5E, (SfxName *)&gSfxRaceNamesSmall);
@@ -1200,7 +1200,7 @@ void SceneSoundVoiceUpdate(SceneSoundVoice *v, int on, Vector3 *pos, Camera *cam
             case 0xFF:
                 break;
             case 0:
-                if (v->m_18 < el) {
+                if ((u32)v->m_18 < el) {
                     v->m_state = 2;
                 }
                 break;
@@ -1253,7 +1253,7 @@ void SceneSoundVoiceUpdate(SceneSoundVoice *v, int on, Vector3 *pos, Camera *cam
                             v->m_state = 7;
                             v->m_start = now;
                         }
-                    } else if (v->m_1C < el) {
+                    } else if ((u32)v->m_1C < el) {
                         v->m_state = (d->m_flags & 0x20) ? 6 : 7;
                         v->m_start = now;
                     }
@@ -1308,7 +1308,7 @@ void SceneSoundVoiceUpdate(SceneSoundVoice *v, int on, Vector3 *pos, Camera *cam
                 SceneSoundVoiceStop(v);
                 break;
             case 8:
-                if (el < v->m_18) {
+                if (el < (u32)v->m_18) {
                     v->m_state = 9;
                 }
                 break;

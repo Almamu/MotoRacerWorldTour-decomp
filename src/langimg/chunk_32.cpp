@@ -40,7 +40,7 @@ struct Ob32 {
 
 /* The file's .data (0x800C675C): a header's colours nothing reads, then a
  * word this file reads with $gp; chunk_33's data follows (one file?) */
-static int sColours[4] = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
+static int sColours[4] UNUSED = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
 int D_800C676C = 0;
 extern int D_800CB374;
 extern int D_800CB3BC;
@@ -521,7 +521,7 @@ int Mr3Draw(CModuleMr3 *o) {
                     Mr3DrawView(o, j);
                     Mr3MarkObjects(o);
                     if (fl.b4 && *o->m_84 > 0) {
-                        CobjetListDraw((void *)o->m_74, 0, *o->m_84);
+                        CobjetListDraw((CobjetList *)o->m_74, 0, *o->m_84);
                     }
                     if (fl.b9 && o->m_race->m_1E08 == 3) {
                         int a;

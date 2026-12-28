@@ -36,7 +36,9 @@ void SndListenerFrame(SndListener *l) {
 
 /* An emitter's volume by where the listener faces and where the emitter
  * points: 0x1000 straight on. It has no return statement: callers read
- * the volume it leaves in $v0 (SndEmitterFrame). */
+ * the volume it leaves in $v0 (SndEmitterFrame). Returning it, or $v0
+ * (RETURN_V0), gives the computation other registers, so this file is
+ * built with -Wno-return-type (Makefile). */
 int SndEmitterFacingVolume(SndEmitter *e, SndVector *pos, SndVector *dir) {
     SndVector v;
     SndVector *facing;
