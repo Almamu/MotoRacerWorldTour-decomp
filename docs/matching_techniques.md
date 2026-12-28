@@ -4887,7 +4887,7 @@ D71d).
   v = 14; o->b = v;`): its reassignments keep the scheduler from hoisting
   the next load (chunk_51's `DisplayDefaults`).
 - **`delete[]`, not `__builtin_vec_delete`.** Freeing arrays one after
-  another, chunk_28's `func_800497AC` matched with `delete[] (u8 *)p`;
+  another, chunk_28's `CModuleMr3Stop` matched with `delete[] (u8 *)p`;
   calling `__builtin_vec_delete(p)` directly put the reloaded pointer
   after each call in `$v1` instead of `$v0`.
 - **A retry as a `goto`, with the label's first statement in the jump's

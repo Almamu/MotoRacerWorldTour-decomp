@@ -99,7 +99,6 @@ void func_800539DC(CModuleMr3 *o, int i);
 void func_80053D4C(CModuleMr3 *o);
 void func_80053E44(CModuleMr3 *o);
 void func_800542A4(CModuleMr3 *o);
-void func_800544A0(void);
 void func_800544A8(CModuleMr3 *o);
 char *func_800546D4(int i);
 int func_80054744(CModuleMr3 *o, int a, int b, u32 i, int k, int c, int d);
@@ -467,7 +466,7 @@ void func_800542A4(CModuleMr3 *o) {
     }
 }
 
-void func_800544A0(void) {
+void func_800544A0(CModuleMr3 *o) {
 }
 
 // The count and the flag 1 set before the bikes' table is read (the prologue sets them first),

@@ -312,7 +312,6 @@ int func_8004AC78(int k);
 int ModuleRunnerPost_28(void *a, int b, int c, int d, ...) asm("ModuleRunnerPost");
 int func_8004AB7C(Save28 *s);
 void func_8004AF0C(int k, int f);
-char *func_800499DC(int i);
 int func_8004AACC(Buf28 *b);
 int func_8004AB0C(void);
 void func_8004AEDC(void);
@@ -385,7 +384,6 @@ extern int gCobjetHudVtable[] __asm__("_vt.9CobjetHud");
 extern int gCobjet2dVFontsVtable[] __asm__("_vt.14Cobjet2dVFonts");
 extern int D_800C5E0C, gSkidMarks, gSceneSounds, D_800C89F8, D_800CBDB8, gHudLayouts, gRaceGap,
     gTrickMsg, D_800C5F28, gTrackVis;
-char *func_800499DC_3(int i, int x, int f) asm("func_800499DC");
 void *CobjetCtor28(void *o) asm("__6Cobjet");
 void CNameCtor28(void *o) asm("__5CName");
 extern "C" {
@@ -431,7 +429,7 @@ int func_80049C14(Ld28 *l) {
     u8 *a = l->m_04->m_00;
     u8 *b = l->m_04->m_04;
 
-    VrmLoad(func_800499DC_3(gGameTrack, gGameMode, D_800D5F3C));
+    VrmLoad(Mr3VrmFileName3(gGameTrack, gGameMode, D_800D5F3C));
     func_800200E4();
     RaceLoadSounds();
     func_80049B9C(gGameTrack, gGameMode, D_800D5F3C);

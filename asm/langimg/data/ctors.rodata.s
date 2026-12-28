@@ -11,7 +11,7 @@ dlabel D_800B716C
     /* A5980 800B7170 CCF00180 */ .word FrustumStaticInit
     /* A5984 800B7174 B0100280 */ .word RandomFractionsInit
     /* A5988 800B7178 78670480 */ .word ModuleRunnerAcquire
-    /* A598C 800B717C E89A0480 */ .word func_80049AE8
+    /* A598C 800B717C E89A0480 */ .word CModuleMr3StaticInit
     /* A5990 800B7180 E0BE0480 */ .word func_8004BEE0
     /* A5994 800B7184 94C50580 */ .word Mr3StaticInit
     /* A5998 800B7188 30DB0580 */ .word Mr3SetupStaticInit
@@ -28,7 +28,7 @@ dlabel D_800B716C
     /* A59C4 800B71B4 685D0A80 */ .word TimerAcquire
     /* A59C8 800B71B8 90F00180 */ .word FrustumStaticFini
     /* A59CC 800B71BC 3C670480 */ .word ModuleRunnerRelease
-    /* A59D0 800B71C0 249A0480 */ .word func_80049A24
+    /* A59D0 800B71C0 249A0480 */ .word CModuleMr3StaticFini
     /* A59D4 800B71C4 F4DA0580 */ .word Mr3SetupStaticFini
     /* A59D8 800B71C8 80BA0680 */ .word HudStaticFini
     /* A59DC 800B71CC 3CFB0680 */ .word SfxStaticFini

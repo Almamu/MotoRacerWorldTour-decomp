@@ -30,29 +30,29 @@ small globals.
   together, never in a delay slot). The original loads the static pair's
   address (`gWorldViews`, two 0x74-byte objects) and the save's
   destinations the `la` way. Declared as `int` and cast where used,
-  `func_80049A24`, `func_80049AE8` and `func_8004AB7C` matched. This is
+  `CModuleMr3StaticFini`, `CModuleMr3StaticInit` and `func_8004AB7C` matched. This is
   why the scalar declaration (chunk_47's) works. A `jal` followed by a
   `nop`, with the `lui`/`addiu` pair just before it, is the sign
   (`func_8004AB0C`).
-- **The byte-offset form, again.** `func_800499DC` shifts its index
+- **The byte-offset form, again.** `Mr3VrmFileName` shifts its index
   before loading the table's address:
   `*(char **)((u8 *)&D_800C9E94 + (i << 2))` with the table declared as
   a scalar.
 - **Not a mixed chunk.** Before the size rule, these functions looked as
   if built without split addresses. With `-mno-split-addresses`,
-  `func_80049AE8` matched but `func_800499DC` didn't. The size rule
+  `CModuleMr3StaticInit` matched but `Mr3VrmFileName` didn't. The size rule
   explains both with one setting.
 
 ## The functions
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8004970C` | matches | a game object's teardown |
-| `func_800497AC` | matches | the game ended: tables freed, globals put back |
-| `func_800498E4` | matches | arrays freed, values saved |
-| `func_800499B8` | matches | a call |
-| `func_800499DC` | matches | a name formatted |
-| `func_80049A24`, `func_80049AE8` | match | the static objects destroyed and constructed |
+| `CModuleMr3Detach` | matches | a game object's teardown |
+| `CModuleMr3Stop` | matches | the game ended: tables freed, globals put back |
+| `CModuleMr3Destroy` | matches | arrays freed, values saved |
+| `CModuleMr3FreeBikes` | matches | a call |
+| `Mr3VrmFileName` | matches | a name formatted |
+| `CModuleMr3StaticFini`, `CModuleMr3StaticInit` | match | the static objects destroyed and constructed |
 | `func_80049B9C` | matches | a name formatted with a suffix |
 | `func_80049C14` | matches | the level's loader: classes' vtables, 51 variables, one export (group D105) |
 | `func_8004A774` | matches | the free memory shown |
@@ -71,7 +71,7 @@ small globals.
 
 ## Third pass
 
-- `func_800497AC` matches: the game's end, its three tables freed with
+- `CModuleMr3Stop` matches: the game's end, its three tables freed with
   `delete[]` on byte pointers. Written as `__builtin_vec_delete(p)`, the
   table's pointer after each call came out in `$v1` instead of `$v0` (6
   off).

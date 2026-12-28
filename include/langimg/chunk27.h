@@ -55,7 +55,6 @@ void CobjetDtor27(void *o, int f) asm("_._6Cobjet");
 void __builtin_vec_delete(void *p);
 // module.h's gModuleRunner declared small (an int), as chunk_26 does
 extern int gModuleRunnerS __asm__("gModuleRunner");
-void ReplayInputDelete(void *p, int f);
 void func_80050850(Race *r, int a);
 int func_8004B900(CModuleMr3 *o, CModuleGameMenu *m);
 int func_8004B844(CModuleMr3 *o, CModuleGameMenu *m);
@@ -86,7 +85,6 @@ void WorkBufFree(void *b);
 void WorkBufDelete(void *b, int f);
 void __builtin_delete(void *p);
 void func_8004BA04(int a);
-int CModuleMr3DisplayOn(CModuleMr3 *o);
 int CModuleMenuDisplayOn(CModuleMenu *o);
 int CModuleMenuDisplayOff(CModuleMenu *o);
 int CModuleMenuDraw(CModuleMenu *o);
@@ -94,7 +92,6 @@ void CModuleMenuQuit(CModuleMenu *o);
 void CModuleMenuDetach(CModuleMenu *o);
 void CobjetEnvMapDelete(Obj27b *o, int f) __asm__("_._12CobjetEnvMap");
 void CobjetVFontsDelete_27(Obj27b *o, int f);
-int CModuleMr3DisplayOff(CModuleMr3 *o);
 extern int gGameFlagIndex;
 extern int D_800D496C, D_800D4970, D_800D5F50, D_800D5F54;
 extern int D_800C57EC[], D_800C57F8[];
@@ -103,15 +100,11 @@ int func_8004AC78(int a);
 void func_8004AEDC(void);
 int func_8004B480(void);
 int CModuleMenuFrame(CModuleMenu *o);
-void *HudFeedInit(void *p);
-void HudFeedAlloc(void *o, int n);
-void HudFeedSetScreen(void *o, int a);
 void FrustumSetup(Frustum *e, int a, int b, int c, int d, int e2, int f, int g, int h, int i,
                   int j);
 void BackdropSetView(void *v, int i, Screen *t, int a);
 extern s8 D_800C9D74;
 extern int D_800D49A0, D_800D49A4;
-int CModuleMr3Attach(CModuleMr3 *o, int f);
 }
 
 #endif

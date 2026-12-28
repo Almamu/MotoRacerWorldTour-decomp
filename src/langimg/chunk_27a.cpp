@@ -3,7 +3,7 @@
 /* CModuleMr3's file (docs/source_files.md), GCC 2.91.66, -G8, split addresses,
  * -fmove-all-movables -fwritable-strings: the race module, its constructor, destructor
  * and its displays' handlers (the old chunk_27a), CModuleMr3Attach (the old chunk_27b)
- * and the old chunk_28's head, to func_80049AE8, its static initializer. */
+ * and the old chunk_28's head, to CModuleMr3StaticInit, its static initializer. */
 
 #include "langimg/chunk27.h"
 #include "langimg/memcard.h"
@@ -17,6 +17,10 @@
 #include "langimg/vrm.h"
 #include "langimg/rumble.h"
 #include "langimg/racepanel.h"
+#include "langimg/replay.h"
+#include "langimg/hud.h"
+#include "langimg/world.h"
+#include "langimg/cobjet.h"
 
 // memcard.h's gCardSlots as a plain pointer: chunk_27 allocates and frees
 // it, and its code differs with the header's array
@@ -31,9 +35,6 @@ struct Cob27 {
 };
 // A record with an 11-byte name at 0x17C
 extern int D_800C5A80, D_800C5AC8, D_800C5B10, D_800C5B58; // declared small: one la each
-extern int gGameSetups;      // the player's setups (48), declared small: one la
-extern int gGameTrackSetups; // the setups by track (11 by 16), declared small
-extern int gGameRecords;     // declared small
 Cob27 *
 CobjetInterfaceInit27(void *p) asm("__15CobjetInterface"); // cobjet.h's, on this chunk's type
 }
@@ -41,8 +42,6 @@ CobjetInterfaceInit27(void *p) asm("__15CobjetInterface"); // cobjet.h's, on thi
 extern "C" {
 extern char D_800C5E30[];
 extern int D_800C71BC;
-void HudSpriteInit(Mr3Part *p);
-void *ReplayInputInit(void *p);
 void BikeControlsInit(void *p);
 }
 
@@ -87,7 +86,7 @@ CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) {
 
         i = 1;
         do {
-            HudSpriteInit(e);
+            HudSpriteInit((HudSprite *)e);
             e++;
         } while (--i != -1);
     }
@@ -122,7 +121,7 @@ CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) {
     CModuleSetName(o, D_800C5E30);
     o->m_358 = 0;
     o->m_308 = 0;
-    o->m_308 = (ReplayInput *)ReplayInputInit(__builtin_new(0x458));
+    o->m_308 = ReplayInputInit((ReplayInput *)__builtin_new(0x458));
     o->m_3E4 = 0;
     o->m_3E0 = 0;
     o->m_cockpit = 0;
@@ -330,11 +329,11 @@ int CModuleMr3Attach(CModuleMr3 *o, int f) {
                 bc[i] = i * h->m_rowLen + b;
             }
         }
-        o->m_310[0] = HudFeedInit(__builtin_new(0x20));
+        o->m_310[0] = HudFeedInit((HudFeed *)__builtin_new(0x20));
         HudFeedAlloc(o->m_310[0], 0x20);
         HudFeedSetScreen(o->m_310[0], o->m_D4[0]);
         if (o->m_race->m_00 & 0xA8) {
-            o->m_310[1] = HudFeedInit(__builtin_new(0x20));
+            o->m_310[1] = HudFeedInit((HudFeed *)__builtin_new(0x20));
             HudFeedAlloc(o->m_310[1], 0x20);
             HudFeedSetScreen(o->m_310[1], o->m_D4[1]);
         }
@@ -401,201 +400,103 @@ int D_800C5E0C_def __asm__("D_800C5E0C") = 0;
 int gSkidMarks_def __asm__("gSkidMarks") = 0;
 int gRace_def __asm__("gRace") = 0;
 
-/* The old chunk_28's head: from func_8004970C to func_80049AE8, the file's static
+/* The old chunk_28's head: from CModuleMr3Detach to CModuleMr3StaticInit, the file's static
  * initializer. Its data follows the three words above (0x800C5E18-0x800C5F28: the
  * colours, then CModuleMr3's vtable). */
-
-// The game object
-// The game's vtable: the entry at 0xD0
-struct VtG28 {
-    u8 m_00[0xD0];
-    short m_D0;
-    short m_D2;
-    void (*m_D4)(void *o);
-};
-// The tables freed with the game (at its 0xC70)
-struct Tabs28 {
-    u8 m_00[0x28];
-    void *m_28;
-    void *m_2C;
-    void *m_30;
-    u8 m_34[0x10];
-    int m_44;
-    u8 m_48[0xC];
-    int m_54;
-    u8 m_58[8];
-    int m_60;
-};
-struct Game28 {
-    u8 m_00[0x18];
-    int m_18;
-    u8 m_1C[0x4C];
-    VtG28 *m_68;
-    u8 m_6C[4];
-    int m_70;
-    int m_74;
-    int m_78;
-    int m_7C;
-    int m_80;
-    u8 m_84[0x18];
-    u8 m_9C[0x274];
-    void *m_310[2];
-    u8 m_318[0x60];
-    void *m_378;
-    u8 m_37C[0xC0];
-    void *m_43C[2];
-    void *m_444[3];
-    u8 m_450[0x820];
-    Tabs28 *m_C70;
-};
-
-// A save: its settings, a 0x20-byte block and a 0x14-byte block
-struct Blk28 {
-    s8 m_00;
-    s8 m_01;
-    u8 m_02[2];
-    int m[9];
-};
-struct Blk28b {
-    int m[5];
-};
 
 extern int D_800CB1BC; // how many times each was constructed
 extern int D_800CAFAC;
 extern int D_800CAFA8;
-extern int gReplayPathPlayed;
-extern int gWorldViews; // the two WorldViews (world.h): declared small, so its address is an la
-extern int gWorldView1; // the second
-extern int gReplayPathRecorded;
+extern int gWorldViews;  // the two WorldViews (world.h): declared small, so its address is an la
+extern int gWorldView1;  // the second
 extern char *D_800C9E94; // names, by number
 extern int D_800C5E2C;
-extern int D_800C5E2C_w[] asm("D_800C5E2C"); // the same word, read the other way
-// The same word again under a second name: not one of the chunk's small globals, so maspsx
-// reads it with lui/lw, as func_80049B9C does
-extern int D_800C5E2C_far;
-SECOND_NAME("D_800C5E2C_far", "D_800C5E2C");
 extern char D_800C5E3C[];
-extern int gCobjetAnims_28 asm("gCobjetAnims");
-extern int D_800CB2C0; // small
-extern int gModels_28 asm("gModels");
-extern int gGameSeats; // a Blk28, declared small
-extern int D_800D5F70; // a Blk28b, declared small
-// The race's settings (func_8004AFBC)
-struct Tab28 {
-    u8 m_00[0x18];
-    int m_18;
-    int m_1C, m_20, m_24; // the settings for the modes 3, 2 and 1
-    int m_28[4][2];       // by player: two values
-};
-extern Tab28 gGameSettings;
-extern int gGameSettingsSmall __asm__("gGameSettings"); // declared small: its address one la
-extern int D_800D48B0[];
-extern int D_800D48B0_la __asm__("D_800D48B0"); // declared small: its address one la
 
-extern "C" {
-void CModuleKeepDetach_28(Game28 *g) asm("CModuleKeepDetach");
-void func_80050CA4(void *p);
-int func_8004AFBC(void);
-void HudFeedDelete(void *p, int f);
-void ReplayPathInit(void *p);
-void ReplayPathDelete(void *p, int f);
-void func_8004970C(Game28 *g);
-void func_800497AC(Game28 *g);
-void func_800544A0(Game28 *g);
-void ReplayPathFree(void *p);
-void CModuleKeepStop_28(Game28 *g) asm("CModuleKeepStop");
-void CModuleKeepDestroy_28(Game28 *g) asm("CModuleKeepDestroy");
-void func_800498E4(Game28 *g);
-void func_800499B8(Game28 *g);
-char *func_800499DC(int i);
-void func_80049A24(void);
-void func_80049AE8(void);
-char *func_80049B9C(int i, int x, int f);
-}
-
-void func_8004970C(Game28 *g) {
+void CModuleMr3Detach(CModuleMr3 *o) {
     int i;
 
-    DisplaySetVSyncHook(DisplayTableGetDisplay(&gDisplayTable, g->m_18), 0, 0);
+    DisplaySetVSyncHook(DisplayTableGetDisplay(&gDisplayTable, o->m_display), 0, 0);
     VSync(0);
-    RumbleStop((Rumble *)g->m_9C);
+    RumbleStop(&o->m_rumble);
     VSync(0);
     for (i = 1; i >= 0; i--) {
-        if (g->m_310[i]) {
-            HudFeedDelete(g->m_310[i], 3);
-            g->m_310[i] = 0;
+        if (o->m_310[i]) {
+            HudFeedDelete(o->m_310[i], 3);
+            o->m_310[i] = 0;
         }
     }
-    CModuleKeepDetach_28(g);
+    CModuleKeepDetach(o);
 }
 
 /* The game ended: its race and sounds released, its tables freed, the
  * virtual function at 0xD0, then the globals it had saved put back. */
-void func_800497AC(Game28 *g) {
-    func_800544A0(g);
+void CModuleMr3Stop(CModuleMr3 *o) {
+    func_800544A0(o);
     FrustumFree((Frustum *)&gFrustumSmall);
-    ReplayPathFree(&gReplayPathPlayed);
-    ReplayPathFree(&gReplayPathRecorded);
-    if (g->m_C70->m_30) {
-        delete[] (u8 *)g->m_C70->m_30;
-        g->m_C70->m_30 = 0;
+    ReplayPathFree((ReplayPath *)&gReplayPathPlayedSmall);
+    ReplayPathFree((ReplayPath *)&gReplayPathRecordedSmall);
+    if (o->m_world->m_visA) {
+        delete[] (u8 *)o->m_world->m_visA;
+        o->m_world->m_visA = 0;
     }
-    if (g->m_C70->m_2C) {
-        delete[] (u8 *)g->m_C70->m_2C;
-        g->m_C70->m_2C = 0;
+    if (o->m_world->m_visB) {
+        delete[] (u8 *)o->m_world->m_visB;
+        o->m_world->m_visB = 0;
     }
-    if (g->m_C70->m_28) {
-        delete[] (u8 *)g->m_C70->m_28;
-        g->m_C70->m_28 = 0;
+    if (o->m_world->m_visC) {
+        delete[] (u8 *)o->m_world->m_visC;
+        o->m_world->m_visC = 0;
     }
-    g->m_68->m_D4((u8 *)g + g->m_68->m_D0);
-    CModuleKeepStop_28(g);
-    gCobjetAnims_28 = g->m_70;
-    D_800C4938 = g->m_74;
-    gModels_28 = g->m_78;
-    D_800CBE90 = g->m_7C;
-    D_800CBE94 = g->m_80;
+    // Entry 26 (CModuleMr3FreeBikes), called as void: as int, its function and table swap registers
+    ((void (*)(void *))o->m_vtable[26].m_func)((u8 *)o + o->m_vtable[26].m_delta);
+    CModuleKeepStop(o);
+    gCobjetAnims = o->m_70;
+    D_800C4938 = o->m_74;
+    gModels = o->m_78;
+    D_800CBE90 = o->m_7C;
+    D_800CBE94 = o->m_80;
 }
 
-void func_800498E4(Game28 *g) {
+void CModuleMr3Destroy(CModuleMr3 *o) {
     int i;
 
     for (i = 1; i >= 0; i--) {
-        if (g->m_43C[i]) {
-            operator delete(g->m_43C[i]);
-            g->m_43C[i] = 0;
+        if (o->m_43C[i]) {
+            operator delete(o->m_43C[i]);
+            o->m_43C[i] = 0;
         }
     }
     for (i = 2; i >= 0; i--) {
-        if (g->m_444[i]) {
-            operator delete(g->m_444[i]);
-            g->m_444[i] = 0;
+        if (o->m_444[i]) {
+            operator delete(o->m_444[i]);
+            o->m_444[i] = 0;
         }
     }
-    gCobjetAnims_28 = g->m_70;
-    D_800C4938 = g->m_74;
-    gModels_28 = g->m_78;
-    D_800CBE90 = g->m_7C;
-    D_800CBE94 = g->m_80;
-    CModuleKeepDestroy_28(g);
+    gCobjetAnims = o->m_70;
+    D_800C4938 = o->m_74;
+    gModels = o->m_78;
+    D_800CBE90 = o->m_7C;
+    D_800CBE94 = o->m_80;
+    CModuleKeepDestroy(o);
 }
 
-void func_800499B8(Game28 *g) {
-    func_80050CA4(g->m_378);
+void CModuleMr3FreeBikes(CModuleMr3 *o) {
+    func_80050CA4(o->m_race);
 }
 
-char *func_800499DC(int i) {
+char *Mr3VrmFileName(int i) {
     sprintf(&D_800D4798, D_800C5E3C, *(char **)((u8 *)&D_800C9E94 + (i << 2)), D_800C5E2C);
     return &D_800D4798;
 }
 
 /* The static objects destroyed, the last time. */
-void func_80049A24(void) {
+void CModuleMr3StaticFini(void) {
     if (--D_800CAFA8 == 0) {
         WorldView *b = (WorldView *)&gWorldViews;
 
         if (b) {
-            WorldView *p = (WorldView *)&gReplayPathRecorded;
+            WorldView *p = (WorldView *)&gReplayPathRecordedSmall;
 
             while (p != b) {
                 p--;
@@ -604,20 +505,20 @@ void func_80049A24(void) {
         }
     }
     if (--D_800CAFAC == 0) {
-        ReplayPathDelete(&gReplayPathRecorded, 2);
+        ReplayPathDelete((ReplayPath *)&gReplayPathRecordedSmall, 2);
     }
     if (--D_800CB1BC == 0) {
-        ReplayPathDelete(&gReplayPathPlayed, 2);
+        ReplayPathDelete((ReplayPath *)&gReplayPathPlayedSmall, 2);
     }
 }
 
 /* The static objects constructed, the first time. */
-void func_80049AE8(void) {
+void CModuleMr3StaticInit(void) {
     if (++D_800CB1BC == 1) {
-        ReplayPathInit(&gReplayPathPlayed);
+        ReplayPathInit((ReplayPath *)&gReplayPathPlayedSmall);
     }
     if (++D_800CAFAC == 1) {
-        ReplayPathInit(&gReplayPathRecorded);
+        ReplayPathInit((ReplayPath *)&gReplayPathRecordedSmall);
     }
     if (++D_800CAFA8 == 1) {
         WorldView *p = (WorldView *)&gWorldViews;
@@ -656,8 +557,8 @@ VtEntry gCModuleMr3Vtable_def[27] __asm__("_vt.10CModuleMr3") = {
     VT_FUNC(Mr3Start),
     VT_FUNC(Mr3Draw),
     VT_FUNC(func_800549EC),
-    VT_FUNC(func_800497AC),
-    VT_FUNC(func_800498E4),
+    VT_FUNC(CModuleMr3Stop),
+    VT_FUNC(CModuleMr3Destroy),
     VT_FUNC(CModuleEntry8),
     VT_FUNC(CModuleEntry9),
     VT_FUNC(CModuleEntry10),
@@ -671,17 +572,17 @@ VtEntry gCModuleMr3Vtable_def[27] __asm__("_vt.10CModuleMr3") = {
     VT_FUNC(CModuleMr3DisplayOn),
     VT_FUNC(CModuleMr3DisplayOff),
     VT_FUNC(CModuleMr3Attach),
-    VT_FUNC(func_8004970C),
+    VT_FUNC(CModuleMr3Detach),
     VT_FUNC(Vt28SetActive),
     VT_FUNC(Vt28SetVisible),
     VT_FUNC(CModuleTakeInput),
     VT_FUNC(Mr3SetupRace),
-    VT_FUNC(func_800499B8),
+    VT_FUNC(CModuleMr3FreeBikes),
 };
 }
 
 /* The .sbss of CModuleMr3's file (0x800CAE90-0x800CB1C0; docs/data_map.md,
- * ".bss"), after func_80049AE8, the file's static initializer: the two replay
+ * ".bss"), after CModuleMr3StaticInit, the file's static initializer: the two replay
  * paths (0x118 bytes each) and the pair of 0x74-byte objects, with their users
  * counts (D_800CB1BC the played path's, D_800CAFAC the recorded one's,
  * D_800CAFA8 the pair's), under names of their own so the order is theirs.

@@ -94,7 +94,7 @@ changed.
     `gSkidMarks`, `gRace`), before the colours at 0x800C5E18: CModuleMr3's
     file (chunk_27a now) defines them, its first data;
   - two files from the colours (docs/source_files.md): CModuleMr3's
-    (chunk_27a: the old chunk_27a, 27b and chunk_28's head, to `func_80049AE8`,
+    (chunk_27a: the old chunk_27a, 27b and chunk_28's head, to `CModuleMr3StaticInit`,
     its static initializer), whose data is the colours, `D_800C5E2C` and
     CModuleMr3's vtable, its end (0x800C5E18-0x800C5F28); then chunk_28's tail and
     chunk_29's head (chunk_29 now): the scene's files, the class table's
@@ -430,7 +430,7 @@ and its last byte, two words), the module runner's (`gModuleRunner`, 0x2B8
 bytes, whose fields `gModuleNextId`, `gModuleTime` and `gModuleList` are second
 names, `gModuleAdding`, `gModuleRunnerUsers`), CModuleMr3's (the two replay
 paths and the pair of 0x74-byte objects, with their users counts:
-`func_80049AE8`'s), the race texts' (`func_80049B9C`'s buffer, words,
+`CModuleMr3StaticInit`'s), the race texts' (`func_80049B9C`'s buffer, words,
 `func_8004BEE0`'s users count and object) and the race players' words.
 
 0x800CB88C-0x800CBCE0 (once the files from chunk_51 to chunk_55 were cut): a
