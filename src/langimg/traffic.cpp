@@ -1,3 +1,4 @@
+#include "langimg/traffic.h"
 #include "common.h"
 #include "langimg/mesh.h"
 #include "langimg/motobase.h"
@@ -6,7 +7,6 @@
 #include "langimg/race.h"
 #include "langimg/timer.h"
 #include "langimg/track.h"
-#include "langimg/traffic.h"
 #include "langimg/vecmath.h"
 #include "match.h"
 #include "psyq.h"

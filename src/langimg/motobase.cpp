@@ -1,7 +1,7 @@
+#include "langimg/motobase.h"
 #include "common.h"
 #include "langimg/bike.h"
 #include "langimg/cobjet.h"
-#include "langimg/motobase.h"
 #include "langimg/mr3.h"
 #include "langimg/race.h"
 #include "langimg/timer.h"

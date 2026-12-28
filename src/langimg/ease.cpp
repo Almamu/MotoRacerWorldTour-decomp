@@ -1,6 +1,6 @@
+#include "langimg/ease.h"
 #include "common.h"
 #include "langimg/cobjet.h"
-#include "langimg/ease.h"
 #include "langimg/timer.h"
 #include "mulshift.h"
 

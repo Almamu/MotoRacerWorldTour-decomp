@@ -1,5 +1,5 @@
-#include "common.h"
 #include "langimg/font.h"
+#include "common.h"
 #include "langimg/frame.h"
 #include "langimg/loading.h"
 #include "langimg/vrm.h"

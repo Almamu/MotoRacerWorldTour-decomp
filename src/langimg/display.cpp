@@ -1,7 +1,7 @@
+#include "langimg/display.h"
 #include "common.h"
 #include "gte.h"
 #include "langimg/camera.h"
-#include "langimg/display.h"
 #include "langimg/frame.h"
 #include "langimg/mesh.h"
 #include "langimg/music.h"
