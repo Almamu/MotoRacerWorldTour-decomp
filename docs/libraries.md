@@ -407,7 +407,7 @@ libraries' data disassembly is cut around it in `config/<target>.yaml` (a
 `[.data, lib_NN]` or `{type: .bss, name: lib_NN}` segment between two
 disassembled ones), and the piece before it is linked before the chunk, the
 rest after: the boot executable's `data_801BD884` before lib_02 (libpress's
-`.data`), `data_801BDEC8` after it and `bss` before lib_04 (the
+`.data`, then libetc's), `data_801BF058` after it and `bss` before lib_04 (the
 pad layer's `.data` and `.bss`), `data_801BFE54` and `bss_801CE780` after it,
 `bss_801CFDB8` after lib_10 (the heap's `.bss`); the game's `data_800BCF5C`
 before lib_01 (libpress's `.data`), `data_800BD4D0` after it, `bss_800D4788`
@@ -447,6 +447,7 @@ used, with its copyright and licence, `lib/psyq/LICENSES/`):
 | libc2's `SETJMP` (`setjmp`, no `longjmp`) | `setjmp` | `setjmp` | Sony's assembly: `lib/psyq/src/libc2/setjmp.s`, written here |
 | libsn's `_OP_DELE`, `_OP_VDEL`, `_OP_VNEW` (`__builtin_delete`, `__builtin_vec_delete`, `__builtin_vec_new`), `_NEW_HAN`'s `__default_new_handler` | `_OP_DELE`, `__default_new_handler` | all | no source has them: written here from the SDK objects (libgcc's); they come out the same with Sony's GNU toolchain (`_OP_NEW` doesn't: its `li` is an `ori` and its epilogue unscheduled, ASPSX's, so it stays asm). `_NEW_HAN`'s `__new_handler` is still in the data asm; `lib/psyq/src/libsn/` |
 | libgte's `REG13` (`SetGeomScreen`) | all | all | psy-q-decomp `src/gte/mips/reg13.s` as it is; `lib/psyq/src/libgte/reg13.s` |
+| libetc's `VSYNC`, `INTR`, `INTR_VB`, `INTR_DMA`, `VMODE` (VSync, the interrupt callbacks, startIntrVSync, startIntrDMA, Set/GetVideoMode; their data) | all | | psy-q-decomp `src/etc/*.c` (VERSION 44): `VSYNC` with 4.4's stamp, `INTR` without VSyncCallbacks, RestartCallback and GetIntrMask (the executables lack them; its `.text` unpadded, `SDK_PAD` on its `.data` and `.rodata`); `VSYNC` and `INTR` with the pre970318 cc1, as psy-q-decomp builds them; `lib/psyq/src/libetc/`. The game's are still asm: `INTR` straddles lib_01 and lib_02 there |
 | libc2's `PRINTF` (`printf`), `PRNT` (`prnt`, its formatter, with its strings and jump table) | all | | dcb_decomp's `src/main/psyq/libc2_printf.c`, `libc2_prnt.c` (4.7) with the character table by its name (`_ctype_`); `PRNT` with the pre970318 cc1 (970404's sets a zero from another register); `lib/psyq/src/libc2/` |
 | libgte's `MTX_01` (`ApplyRotMatrixLV`) | | all | Sony's assembly, no source has it: `lib/psyq/src/libgte/mtx_01.s`, written here (the GTE's MVMVA as `.word`s) |
 | libcd `BIOS`'s `getintr` | `func_80137494` | `func_800A7CA0` | psy-q-decomp `src/cd/bios.c` (VERSION 43) as it is; `lib/psyq/src/libcd/getintr.c` |
