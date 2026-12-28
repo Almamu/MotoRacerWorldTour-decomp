@@ -1467,7 +1467,7 @@ __asm__(".globl D_800D4799, gGameSettings, gSettingsGameMode, "
         "gGameSeriesEntry, gGameDifficulty, "
         "gGameBike, gGameTrack, gGameTwoPlayers, gGameMode, D_800D5F44, "
         "D_800D5F48, D_800D5F4C, "
-        "gGameP1Bike, gGameP2Bike, gGameChampTeam, D_800D5F5C, D_800D5F60, "
+        "gGameP1Bike, gGameP2Bike, gGameSeatBikes, gGameSeatBike2, D_800D5F60, "
         "D_800D5F64, D_800D5F68, "
         "D_800D5F6C, D_800D5F70, D_800D5F84, gGamePoints, D_800D5FC0, "
         "D_800D5FC4, D_800D5FC8, "
@@ -1534,8 +1534,8 @@ SECOND_NAME("D_800D5F48", "gGameState + 0x16B0");
 SECOND_NAME("D_800D5F4C", "gGameState + 0x16B4");
 SECOND_NAME("gGameP1Bike", "gGameState + 0x16B8");
 SECOND_NAME("gGameP2Bike", "gGameState + 0x16BC");
-SECOND_NAME("gGameChampTeam", "gGameState + 0x16C0");
-SECOND_NAME("D_800D5F5C", "gGameState + 0x16C4");
+SECOND_NAME("gGameSeatBikes", "gGameState + 0x16C0");
+SECOND_NAME("gGameSeatBike2", "gGameState + 0x16C4");
 SECOND_NAME("D_800D5F60", "gGameState + 0x16C8");
 SECOND_NAME("D_800D5F64", "gGameState + 0x16CC");
 SECOND_NAME("D_800D5F68", "gGameState + 0x16D0");

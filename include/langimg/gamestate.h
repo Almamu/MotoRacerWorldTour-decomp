@@ -178,11 +178,12 @@ typedef struct GameState {
   int m_mode;        // 0x16A8: 8 a championship
   u8 m_16AC[0xC];
   // 0x16B8: the players' bikes in their class (the settings' P1_NoMoto and
-  // P2_NoMoto; gGameP1Bike, gGameP2Bike), and the championship's (ChampTeam)
+  // P2_NoMoto; gGameP1Bike, gGameP2Bike)
   int m_p1Bike;
   int m_p2Bike;
-  int m_champTeam;
-  u8 m_16C4[4];
+  // 0x16C0: the two players' seats' bikes (RaceSetupSeatBikes; gGameSeatBikes):
+  // the settings' ChampTeam first, a championship's race's player's bike
+  int m_seatBikes[2];
   int m_16C8;
   int m_16CC;
   u8 m_16D0[4];
@@ -270,8 +271,8 @@ extern int D_800D5F48;       // m_16B0
 extern int D_800D5F4C;       // m_16B4
 extern int gGameP1Bike;      // m_16B8
 extern int gGameP2Bike;      // m_16BC
-extern int gGameChampTeam;   // m_16C0
-extern int D_800D5F5C[];     // m_16C4
+extern int gGameSeatBikes;   // m_16C0: m_seatBikes
+extern int gGameSeatBike2[]; // m_16C4: m_seatBikes[1]
 extern int D_800D5F60;       // m_16C8
 extern int D_800D5F64;       // m_16CC
 extern int D_800D5F68;       // m_16D0

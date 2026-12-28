@@ -166,7 +166,7 @@ extern int gSettingsCurTrack_la __asm__(
     "gSettingsCurTrack"); // declared small: its address one la
 extern int gGameP2Bike_arr[] __asm__("gGameP2Bike");
 extern int gGameP2Bike_la __asm__("gGameP2Bike");
-extern int D_800D5F5C_la __asm__("D_800D5F5C");
+extern int gGameSeatBike2_la __asm__("gGameSeatBike2");
 extern Cars28 *gSeriesTable;
 extern char gBikeSuffixB[];
 extern Sc29 D_800C5FF4[];
@@ -490,7 +490,7 @@ int RaceSettingsRestore(Save28 *s) {
     gGameDifficulty = s->m_120;
     D_800D5F4C = s->m_124;
     gGameP1Bike_28 = s->m_04.m_00;
-    gGameChampTeam = s->m_04.m_01;
+    gGameSeatBikes = s->m_04.m_01;
     *(Blk28 *)&gGameSeats_28 = s->m_04;
     *(Blk28b *)&D_800D5F70_29 = s->m_2C;
   }
@@ -508,7 +508,7 @@ int DemoStart(int k) {
   gGameDifficulty = 0;
   D_800D5F4C = 0;
   gGameP1Bike_28 = 0;
-  gGameChampTeam = 0;
+  gGameSeatBikes = 0;
   D_800CB2C0 = 0;
   ModuleRunnerPost((ModuleMsg *)&gModuleRunnerS, 1, -1, 8, &gRaceSlots, 0x10,
                    0x12, 0);
@@ -547,7 +547,7 @@ int RaceSettingsFromMenu(void) {
   *(volatile int *)&gGameDifficulty = a;
   *(volatile int *)&gGameP1Bike_28 = b;
   *(volatile int *)&gGameP2Bike_la = c;
-  *(volatile int *)&gGameChampTeam = d;
+  *(volatile int *)&gGameSeatBikes = d;
   *(volatile int *)&gGameTwoPlayers = k;
   gGameMode = *(volatile int *)((k << 2) + (char *)gSettingsGameModes);
   D_800D5F4C = 0;
@@ -629,7 +629,7 @@ int RaceChooseTrack(void) {
     if (D_800D5FC8 == -1) {
       gGameTrack = e->m_0C[c->m_04];
       gGameBike = l->m_00[c->m_00].m_14;
-      gGameP1Bike_28 = gGameChampTeam;
+      gGameP1Bike_28 = gGameSeatBikes;
       D_800D5F4C = e->m_00[gGameDifficulty][c->m_04];
     } else {
       switch (D_800D5FC8) {
@@ -657,7 +657,7 @@ int RaceChooseTrack(void) {
       }
       GameModeForTrack(gGameTrack, 0);
       gGameP1Bike_28 = 0;
-      gGameChampTeam = 0;
+      gGameSeatBikes = 0;
       gGameBike = 0;
       D_800D5F4C = 0;
     }
@@ -667,7 +667,7 @@ int RaceChooseTrack(void) {
 
     gGameTrack = k->m_04;
     gGameBike = k->m_00;
-    gGameChampTeam = gGameP1Bike_28 = k->m_0C;
+    gGameSeatBikes = gGameP1Bike_28 = k->m_0C;
     D_800D5F44 = k->m_10;
     D_800D5F48 = k->m_08;
     D_800D5F4C = k->m_14[gGameDifficulty];
@@ -708,7 +708,7 @@ int RaceChooseTrack(void) {
       D_800D5F44 = gTrackList->m_tracks[gGameTrack].m_14;
     }
     n = 1;
-    p = &D_800D5F5C_la;
+    p = &gGameSeatBike2_la;
     q = &gGameP2Bike_la;
     do {
       *p-- = *q--;

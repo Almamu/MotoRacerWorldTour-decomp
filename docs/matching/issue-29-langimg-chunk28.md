@@ -141,7 +141,7 @@ a 15-minute permuter run.
 
 `RaceSettingsFromMenu` from 38 to 13 off: three statements wrapped in
 `do { } while (0)` (`tools/sweep.py dowhile`, run again on each result:
-the call in the kind 8 branch, then the stores to `gGameChampTeam` and
+the call in the kind 8 branch, then the stores to `gGameSeatBikes` and
 `gGameDifficulty`) gave the five fields' loads and the call's arguments the
 original's registers. Left: the `gSettingsGameMode` table's address, which the
 original builds among the stores and GCC after them.

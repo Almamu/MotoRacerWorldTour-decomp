@@ -1401,7 +1401,8 @@ gGameTwoPlayers = 0x800D5F3C;
 gGameMode = 0x800D5F40;
 gGameP1Bike = 0x800D5F50;
 gGameP2Bike = 0x800D5F54;
-gGameChampTeam = 0x800D5F58;
+gGameSeatBikes = 0x800D5F58;
+gGameSeatBike2 = 0x800D5F5C;
 gGamePoints = 0x800D5FAC;
 gGameCheats = 0x800D5FD4;
 
