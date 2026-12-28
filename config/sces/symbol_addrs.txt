@@ -148,6 +148,7 @@ ResetRCnt = 0x8014ACF8; // type:func
 __CTOR_LIST__ = 0x8014C224; // src/sces/ctors.s
 __DTOR_LIST__ = 0x8014C228;
 __default_new_handler = 0x80136C88; // type:func
+__new_handler = 0x801C0A54; // libsn _NEW_HAN's, small data to psylink, the end of .data here (SNMAIN sets $gp to it)
 PutDrawEnv = 0x8013C74C; // type:func (func_801343A0 calls it after PutDispEnv with a DRAWENV)
 // libcd's SYS.OBJ has CdMix, CdGetSector, CdGetSector2, CdDataCallback in a
 // row, as in the game; the signatures put CdGetSector one function late here

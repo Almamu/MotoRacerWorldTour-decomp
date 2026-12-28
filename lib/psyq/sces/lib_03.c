@@ -60,8 +60,6 @@ INCLUDE_ASM("asm/sces/nonmatchings/lib_03", func_8013E62C);
 
 #include "libgpu/e04.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_03", func_8013E754);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_03", InitGeom);
+#include "../src/libgte/msc00.s"
 
 #include "../src/libgte/reg13.s"

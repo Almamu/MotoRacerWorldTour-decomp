@@ -37,8 +37,9 @@ for t in langimg sces; do
     find "$d/sdk" -name '*.o' -exec $OBJCOPY --rename-section .rdata=.rodata {} \;
     mapfile -t objects < "$d/$t.objects"
     mapfile -t syms < <(sed -n 's/^\([^ ]*\) = \(0x[0-9A-Fa-f]*\);$/--defsym=\1=\2/p' "$d/${t}_syms.ld")
+    eval "ldsyms=($(mkvar ${t}_LDSYMS))"  # libsn SNMAIN's bounds (quoted in the Makefile)
     $LD -EL -N -Ttext="$(mkvar ${t}_LOAD)" -e "$(mkvar ${t}_ENTRY)" --no-warn-rwx-segments -Map "$d/$t.map" \
-        "${syms[@]}" -o "$d/$t.elf" "${objects[@]}"
+        "${ldsyms[@]}" "${syms[@]}" -o "$d/$t.elf" "${objects[@]}"
     $OBJCOPY -O binary -j .text -j .rodata -j .data -j .sdata "$d/$t.elf" "$d/$t.img"
     if [ "$t" = langimg ]; then
         python3 tools/exe_header.py dat "$d/$t.elf" "$d/$t.img" "$OUT/$t.bin" --word "$(mkvar ${t}_WORD)"

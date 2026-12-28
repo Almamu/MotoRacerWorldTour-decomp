@@ -258,8 +258,3 @@ nonmatching D_801CCE74, 0x17F4
 
 dlabel D_801CCE74
     /* 801CCE74 */ .space 0x17F4
-
-nonmatching D_801CE668, 0x10
-
-dlabel D_801CE668
-    /* 801CE668 */ .space 0x10

@@ -6,10 +6,6 @@
 #define HEAP_UNUSED1 D_800DE6F4
 #define HEAP_UNUSED2 D_800DE71C
 #define HEAP_STATS D_800DE6F8
-#define __heapbase D_800BCF60
-#define __heapsize D_800BCF64
-#define __bss D_800BCF78
-#define __bsslen D_800BCF7C
 #define _ramsize D_800C8DC4
 #define _stacksize D_800C8DC8
 #define HEAP_INIT func_800B52C0

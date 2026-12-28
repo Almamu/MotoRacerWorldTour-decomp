@@ -128,8 +128,3 @@ nonmatching D_800DCAF4, 0x17F4
 
 dlabel D_800DCAF4
     /* 800DCAF4 */ .space 0x17F4
-
-nonmatching D_800DE2E8, 0x10
-
-dlabel D_800DE2E8
-    /* 800DE2E8 */ .space 0x10

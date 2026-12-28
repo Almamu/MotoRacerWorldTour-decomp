@@ -38,17 +38,17 @@ INCLUDE_ASM("asm/langimg/nonmatchings/lib_03", func_800AE334);
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_03", func_800AE35C);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_03", func_800AE388);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_03", InitGeom);
+#include "../src/libgte/msc00.s"
 
 #include "../src/libgte/mtx_01.s"
 
 #include "../src/libgte/reg13.s"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_03", ratan2);
+#include "libgte/cstbl.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_03", _patch_gte);
+#include "../src/libgte/ratan.c"
+
+#include "../src/libgte/patchgte.s"
 
 #include "input/pad.c"
 

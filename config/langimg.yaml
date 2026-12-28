@@ -207,13 +207,12 @@ segments:
       # the PsyQ libraries', but libpress's (lib_01), the developers' pad layer's
       # (lib/psyq/langimg/input: its first object's in lib_03, its second's in lib_04)
       # and libcard's between them (lib_03)
-      - [0xAB76C, data, data_800BCF5C] # 800BCF5C
-      - [0xAB790, .data, lib_00] # 800BCF80: libcd EVENT's (lib/psyq/src/libcd/event.c)
+      - [0xAB76C, .data, lib_00] # 800BCF5C: libsn SNMAIN's (lib/psyq/src/libsn/snmain.s), libcd EVENT's (lib/psyq/src/libcd/event.c)
       - [0xAB7A0, data, data_800BCF90] # 800BCF90
       - [0xABB90, .data, lib_01] # 800BD380: libpress's (lib/psyq/src/libpress)
       - [0xABCE0, .data, lib_02] # 800BD4D0: libetc's (lib/psyq/src/libetc), then libgpu FONT's (lib/psyq/src/libgpu/font.c)
       - [0xADA00, data, data_800BF1F0] # 800BF1F0
-      - [0xB23C0, .data, lib_03] # 800C3BB0: the pad layer's first object's
+      - [0xADBA0, .data, lib_03] # 800BF390: libgte MSC00's, CSTBL's and RATAN's (lib/psyq/src/libgte), then the pad layer's first object's
       - [0xB2474, .data, lib_04] # 800C3C64: the pad layer's second object's
       - [0xB2490, data, data_800C3C80] # 800C3C80: libpad's on
       - [0xB2540, .data, lib_05] # 800C3D30: libspu S_INI's (lib/psyq/src/libspu)
@@ -304,7 +303,8 @@ segments:
       - { start: 0xB8758, type: .sbss, vram: 0x800CBE98, name: chunk_69 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CBF18, name: chunk_70b }
       - { start: 0xB8758, type: .sbss, vram: 0x800CBF24, name: chunk_72 }
-      - { start: 0xB8758, type: sbss, vram: 0x800CC4C0, name: sbss_800CC4C0 }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CC4C0, name: lib_00 } # libsn SNMAIN's
+      - { start: 0xB8758, type: sbss, vram: 0x800CC4C8, name: sbss_800CC4C8 }
       # .bss: the CD audio library's (chunk_01b, linked early), the game's, the libraries'
       - { start: 0xB8758, type: .bss, vram: 0x800CC4CC, name: chunk_01b }
       - { start: 0xB8758, type: .bss, vram: 0x800CC698, name: chunk_07 }
@@ -319,7 +319,7 @@ segments:
       - { start: 0xB8758, type: bss, vram: 0x800D6150, name: bss_800D6150 }
       # the developers' pad layer's (lib_03, lib_04: lib/psyq/langimg/input), the
       # heap's (lib_07, lib/psyq/src/heap)
-      - { start: 0xB8758, type: .bss, vram: 0x800DE2F8, name: lib_03 }
+      - { start: 0xB8758, type: .bss, vram: 0x800DE2E8, name: lib_03 }
       - { start: 0xB8758, type: .bss, vram: 0x800DE398, name: lib_04 }
       - { start: 0xB8758, type: bss, vram: 0x800DE420, name: bss_800DE420 }
       - { start: 0xB8758, type: .bss, vram: 0x800DE6E8, name: lib_07 }

@@ -590,7 +590,7 @@ def module_start(target, obj):
     """(address, size) of a module's .text in the normal build: where its
     first global symbol in .text is in build/<target>.elf, less its offset
     (an assembly module can start with words before it: a version stamp).
-    A module with only data (libspu's S_M, ZEROBUF) has none: (None, 0)."""
+    A module with only data (libspu's S_M, ZEROBUF, libgte's CSTBL) has none: (None, 0)."""
     d = (ROOT / obj).read_bytes()
     _, sections, _, _ = elf(ROOT / obj)
     toff, tsize, tidx = sections[".text"]
@@ -992,7 +992,7 @@ def main():
     used, skipped = [], {}
     for chunk in chunks:
         text, ro_lines = [], []
-        data_of[chunk] = {".data": [], ".bss": []}
+        data_of[chunk] = {".data": [], ".sbss": [], ".bss": []}
         for kind, folder, name in entries[chunk]:
             w = wrap / chunk / f"{name}.s"
             o = f"{outdir}/obj/{chunk}/{name}.o"
@@ -1001,7 +1001,7 @@ def main():
                 # (it's what the chunk includes there).
                 text.append(f"        {folder}(.text);")
                 ro_lines.append(f"        {folder}(.rodata);")
-                for sec in data_of[chunk]:  # the data it defines (the pad layer's, the heap's)
+                for sec in data_of[chunk]:  # the data it defines (the pad layer's, the heap's, SNMAIN's .sbss)
                     if elf(ROOT / folder)[1].get(sec, (0, 0))[1] > 0:
                         data_of[chunk][sec].append(f"        {folder}({sec});")
                 continue

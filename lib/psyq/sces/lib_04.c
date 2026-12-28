@@ -1,6 +1,6 @@
 #include "common.h"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_04", _patch_gte);
+#include "../src/libgte/patchgte.s"
 
 #include "input/padinfo.c"
 
