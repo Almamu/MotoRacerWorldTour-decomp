@@ -38,8 +38,8 @@ enddlabel D_800B7F24
 nonmatching CD_cw, 0x40C
 
 glabel CD_cw
-    /* 96F54 800A8744 0C80023C */  lui        $v0, %hi(D_800BD020)
-    /* 96F58 800A8748 20D0428C */  lw         $v0, %lo(D_800BD020)($v0)
+    /* 96F54 800A8744 0C80023C */  lui        $v0, %hi(CD_debug)
+    /* 96F58 800A8748 20D0428C */  lw         $v0, %lo(CD_debug)($v0)
     /* 96F5C 800A874C C8FFBD27 */  addiu      $sp, $sp, -0x38
     /* 96F60 800A8750 1800B0AF */  sw         $s0, 0x18($sp)
     /* 96F64 800A8754 2180A000 */  addu       $s0, $a1, $zero
@@ -74,8 +74,8 @@ glabel CD_cw
     /* 96FD4 800A87C4 21200000 */   addu      $a0, $zero, $zero
     /* 96FD8 800A87C8 0E000016 */  bnez       $s0, .L800A8804
     /* 96FDC 800A87CC 00000000 */   nop
-    /* 96FE0 800A87D0 0C80023C */  lui        $v0, %hi(D_800BD020)
-    /* 96FE4 800A87D4 20D0428C */  lw         $v0, %lo(D_800BD020)($v0)
+    /* 96FE0 800A87D0 0C80023C */  lui        $v0, %hi(CD_debug)
+    /* 96FE4 800A87D4 20D0428C */  lw         $v0, %lo(CD_debug)($v0)
     /* 96FE8 800A87D8 00000000 */  nop
     /* 96FEC 800A87DC D2004018 */  blez       $v0, .L800A8B28
     /* 96FF0 800A87E0 FEFF0224 */   addiu     $v0, $zero, -0x2
@@ -98,9 +98,9 @@ glabel CD_cw
     /* 97030 800A8820 21100402 */  addu       $v0, $s0, $a0
   .L800A8824:
     /* 97034 800A8824 00004290 */  lbu        $v0, 0x0($v0)
-    /* 97038 800A8828 0C80013C */  lui        $at, %hi(D_800BD030)
+    /* 97038 800A8828 0C80013C */  lui        $at, %hi(CD_pos)
     /* 9703C 800A882C 21082400 */  addu       $at, $at, $a0
-    /* 97040 800A8830 30D022A0 */  sb         $v0, %lo(D_800BD030)($at)
+    /* 97040 800A8830 30D022A0 */  sb         $v0, %lo(CD_pos)($at)
     /* 97044 800A8834 01008424 */  addiu      $a0, $a0, 0x1
     /* 97048 800A8838 04008228 */  slti       $v0, $a0, 0x4
     /* 9704C 800A883C F9FF4014 */  bnez       $v0, .L800A8824
@@ -111,8 +111,8 @@ glabel CD_cw
     /* 9705C 800A884C 04006214 */  bne        $v1, $v0, .L800A8860
     /* 97060 800A8850 00000000 */   nop
     /* 97064 800A8854 00000292 */  lbu        $v0, 0x0($s0)
-    /* 97068 800A8858 0C80013C */  lui        $at, %hi(D_800BD034)
-    /* 9706C 800A885C 34D022A0 */  sb         $v0, %lo(D_800BD034)($at)
+    /* 97068 800A8858 0C80013C */  lui        $at, %hi(CD_mode)
+    /* 9706C 800A885C 34D022A0 */  sb         $v0, %lo(CD_mode)($at)
   .L800A8860:
     /* 97070 800A8860 0C80053C */  lui        $a1, %hi(D_800BD2F4)
     /* 97074 800A8864 F4D2A524 */  addiu      $a1, $a1, %lo(D_800BD2F4)
@@ -152,8 +152,8 @@ glabel CD_cw
   .L800A88E4:
     /* 970F4 800A88E4 0C80023C */  lui        $v0, %hi(D_800BD2E0)
     /* 970F8 800A88E8 E0D2428C */  lw         $v0, %lo(D_800BD2E0)($v0)
-    /* 970FC 800A88EC 0C80013C */  lui        $at, %hi(D_800BD035)
-    /* 97100 800A88F0 35D031A0 */  sb         $s1, %lo(D_800BD035)($at)
+    /* 970FC 800A88EC 0C80013C */  lui        $at, %hi(CD_com)
+    /* 97100 800A88F0 35D031A0 */  sb         $s1, %lo(CD_com)($at)
     /* 97104 800A88F4 000051A0 */  sb         $s1, 0x0($v0)
     /* 97108 800A88F8 8B004016 */  bnez       $s2, .L800A8B28
     /* 9710C 800A88FC 21100000 */   addu      $v0, $zero, $zero
@@ -211,8 +211,8 @@ glabel CD_cw
     /* 971D4 800A89C4 21105300 */  addu       $v0, $v0, $s3
     /* 971D8 800A89C8 80200400 */  sll        $a0, $a0, 2
     /* 971DC 800A89CC 0000438C */  lw         $v1, 0x0($v0)
-    /* 971E0 800A89D0 0C80023C */  lui        $v0, %hi(D_800BD035)
-    /* 971E4 800A89D4 35D04290 */  lbu        $v0, %lo(D_800BD035)($v0)
+    /* 971E0 800A89D0 0C80023C */  lui        $v0, %hi(CD_com)
+    /* 971E4 800A89D4 35D04290 */  lbu        $v0, %lo(CD_com)($v0)
     /* 971E8 800A89D8 21209300 */  addu       $a0, $a0, $s3
     /* 971EC 800A89DC 80100200 */  sll        $v0, $v0, 2
     /* 971F0 800A89E0 21105500 */  addu       $v0, $v0, $s5

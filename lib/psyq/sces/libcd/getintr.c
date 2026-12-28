@@ -1,11 +1,11 @@
 /* libcd BIOS.OBJ's getintr() (lib/psyq/src/libcd/getintr.c), with the boot executable's data. */
 
 #define CD_GETINTR func_80137494
-#define CD_DEBUG D_801BD958
-#define CD_STATUS D_801BD95C
-#define CD_STATUS1 D_801BD960
-#define CD_NOPEN D_801BD964
-#define CD_COM D_801BD96D
+#define CD_DEBUG CD_debug
+#define CD_STATUS CD_status
+#define CD_STATUS1 CD_status1
+#define CD_NOPEN CD_nopen
+#define CD_COM CD_com
 #define CD_COMSTR D_801BD974
 #define CD_COMATTR D_801BDA14
 #define CD_REG0 D_801BDC14

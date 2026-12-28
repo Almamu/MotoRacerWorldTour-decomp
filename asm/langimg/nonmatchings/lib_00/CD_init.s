@@ -35,19 +35,19 @@ glabel CD_init
     /* 975CC 800A8DBC 0C80053C */  lui        $a1, %hi(D_800BD2F8)
     /* 975D0 800A8DC0 6997020C */  jal        printf
     /* 975D4 800A8DC4 F8D2A524 */   addiu     $a1, $a1, %lo(D_800BD2F8)
-    /* 975D8 800A8DC8 0C80013C */  lui        $at, %hi(D_800BD035)
-    /* 975DC 800A8DCC 35D020A0 */  sb         $zero, %lo(D_800BD035)($at)
-    /* 975E0 800A8DD0 0C80013C */  lui        $at, %hi(D_800BD034)
-    /* 975E4 800A8DD4 34D020A0 */  sb         $zero, %lo(D_800BD034)($at)
+    /* 975D8 800A8DC8 0C80013C */  lui        $at, %hi(CD_com)
+    /* 975DC 800A8DCC 35D020A0 */  sb         $zero, %lo(CD_com)($at)
+    /* 975E0 800A8DD0 0C80013C */  lui        $at, %hi(CD_mode)
+    /* 975E4 800A8DD4 34D020A0 */  sb         $zero, %lo(CD_mode)($at)
     /* 975E8 800A8DD8 0C80013C */  lui        $at, %hi(CD_cbready)
     /* 975EC 800A8DDC 1CD020AC */  sw         $zero, %lo(CD_cbready)($at)
     /* 975F0 800A8DE0 0C80013C */  lui        $at, %hi(CD_cbsync)
     /* 975F4 800A8DE4 18D020AC */  sw         $zero, %lo(CD_cbsync)($at)
-    /* 975F8 800A8DE8 0C80013C */  lui        $at, %hi(D_800BD028)
-    /* 975FC 800A8DEC 28D020AC */  sw         $zero, %lo(D_800BD028)($at)
-    /* 97600 800A8DF0 0C80013C */  lui        $at, %hi(D_800BD024)
+    /* 975F8 800A8DE8 0C80013C */  lui        $at, %hi(CD_status1)
+    /* 975FC 800A8DEC 28D020AC */  sw         $zero, %lo(CD_status1)($at)
+    /* 97600 800A8DF0 0C80013C */  lui        $at, %hi(CD_status)
     /* 97604 800A8DF4 38AB020C */  jal        ResetCallback
-    /* 97608 800A8DF8 24D020AC */   sw        $zero, %lo(D_800BD024)($at)
+    /* 97608 800A8DF8 24D020AC */   sw        $zero, %lo(CD_status)($at)
     /* 9760C 800A8DFC 0B80053C */  lui        $a1, %hi(func_800A92DC)
     /* 97610 800A8E00 DC92A524 */  addiu      $a1, $a1, %lo(func_800A92DC)
     /* 97614 800A8E04 44AB020C */  jal        InterruptCallback
@@ -109,8 +109,8 @@ glabel CD_init
     /* 976EC 800A8EDC 25130224 */  addiu      $v0, $zero, 0x1325
     /* 976F0 800A8EE0 D1A1020C */  jal        CD_cw
     /* 976F4 800A8EE4 000062AC */   sw        $v0, 0x0($v1)
-    /* 976F8 800A8EE8 0C80023C */  lui        $v0, %hi(D_800BD024)
-    /* 976FC 800A8EEC 24D0428C */  lw         $v0, %lo(D_800BD024)($v0)
+    /* 976F8 800A8EE8 0C80023C */  lui        $v0, %hi(CD_status)
+    /* 976FC 800A8EEC 24D0428C */  lw         $v0, %lo(CD_status)($v0)
     /* 97700 800A8EF0 00000000 */  nop
     /* 97704 800A8EF4 10004230 */  andi       $v0, $v0, 0x10
     /* 97708 800A8EF8 05004010 */  beqz       $v0, .L800A8F10

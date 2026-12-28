@@ -14,7 +14,7 @@
 
 extern "C" {
 int CdInit(void);
-void func_800A7660(int a);
+void CdSetDebug(int a);
 }
 void CdReadingBegin(void) {
     gCdReading[0] = 1;
@@ -39,7 +39,7 @@ int ArchiveEntrySize(Archive *p) {
 
 int CdStart(int a) {
     CdInit();
-    func_800A7660(0);
+    CdSetDebug(0);
     CdDaStart((void (*)(int))a);
     if (!CdReadVolume()) {
         return -1;

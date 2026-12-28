@@ -35,19 +35,19 @@ glabel CD_init
     /* 59F4 80138528 1C80053C */  lui        $a1, %hi(D_801BDC30)
     /* 59F8 8013852C 082C050C */  jal        printf
     /* 59FC 80138530 30DCA524 */   addiu     $a1, $a1, %lo(D_801BDC30)
-    /* 5A00 80138534 1C80013C */  lui        $at, %hi(D_801BD96D)
-    /* 5A04 80138538 6DD920A0 */  sb         $zero, %lo(D_801BD96D)($at)
-    /* 5A08 8013853C 1C80013C */  lui        $at, %hi(D_801BD96C)
-    /* 5A0C 80138540 6CD920A0 */  sb         $zero, %lo(D_801BD96C)($at)
+    /* 5A00 80138534 1C80013C */  lui        $at, %hi(CD_com)
+    /* 5A04 80138538 6DD920A0 */  sb         $zero, %lo(CD_com)($at)
+    /* 5A08 8013853C 1C80013C */  lui        $at, %hi(CD_mode)
+    /* 5A0C 80138540 6CD920A0 */  sb         $zero, %lo(CD_mode)($at)
     /* 5A10 80138544 1C80013C */  lui        $at, %hi(CD_cbready)
     /* 5A14 80138548 54D920AC */  sw         $zero, %lo(CD_cbready)($at)
     /* 5A18 8013854C 1C80013C */  lui        $at, %hi(CD_cbsync)
     /* 5A1C 80138550 50D920AC */  sw         $zero, %lo(CD_cbsync)($at)
-    /* 5A20 80138554 1C80013C */  lui        $at, %hi(D_801BD960)
-    /* 5A24 80138558 60D920AC */  sw         $zero, %lo(D_801BD960)($at)
-    /* 5A28 8013855C 1C80013C */  lui        $at, %hi(D_801BD95C)
+    /* 5A20 80138554 1C80013C */  lui        $at, %hi(CD_status1)
+    /* 5A24 80138558 60D920AC */  sw         $zero, %lo(CD_status1)($at)
+    /* 5A28 8013855C 1C80013C */  lui        $at, %hi(CD_status)
     /* 5A2C 80138560 A6EC040C */  jal        ResetCallback
-    /* 5A30 80138564 5CD920AC */   sw        $zero, %lo(D_801BD95C)($at)
+    /* 5A30 80138564 5CD920AC */   sw        $zero, %lo(CD_status)($at)
     /* 5A34 80138568 1480053C */  lui        $a1, %hi(func_80138A48)
     /* 5A38 8013856C 488AA524 */  addiu      $a1, $a1, %lo(func_80138A48)
     /* 5A3C 80138570 B2EC040C */  jal        InterruptCallback
@@ -109,8 +109,8 @@ glabel CD_init
     /* 5B14 80138648 25130224 */  addiu      $v0, $zero, 0x1325
     /* 5B18 8013864C CEDF040C */  jal        CD_cw
     /* 5B1C 80138650 000062AC */   sw        $v0, 0x0($v1)
-    /* 5B20 80138654 1C80023C */  lui        $v0, %hi(D_801BD95C)
-    /* 5B24 80138658 5CD9428C */  lw         $v0, %lo(D_801BD95C)($v0)
+    /* 5B20 80138654 1C80023C */  lui        $v0, %hi(CD_status)
+    /* 5B24 80138658 5CD9428C */  lw         $v0, %lo(CD_status)($v0)
     /* 5B28 8013865C 00000000 */  nop
     /* 5B2C 80138660 10004230 */  andi       $v0, $v0, 0x10
     /* 5B30 80138664 05004010 */  beqz       $v0, .L8013867C

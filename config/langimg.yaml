@@ -207,8 +207,8 @@ segments:
       # the PsyQ libraries', but libpress's (lib_01), the developers' pad layer's
       # (lib/psyq/langimg/input: its first object's in lib_03, its second's in lib_04)
       # and libcard's between them (lib_03)
-      - [0xAB76C, .data, lib_00] # 800BCF5C: libsn SNMAIN's (lib/psyq/src/libsn/snmain.s), libcd EVENT's (lib/psyq/src/libcd/event.c)
-      - [0xAB7A0, data, data_800BCF90] # 800BCF90
+      - [0xAB76C, .data, lib_00] # 800BCF5C: libsn SNMAIN's (lib/psyq/src/libsn/snmain.s), libcd EVENT's and SYS's (lib/psyq/src/libcd)
+      - [0xAB820, data, data_800BD010] # 800BD010: libcd BIOS's
       - [0xABB40, .data, lib_01] # 800BD330: libcd ISO9660's and CDREAD's, libpress's (lib/psyq/src)
       - [0xABCE0, .data, lib_02] # 800BD4D0: libetc's (lib/psyq/src/libetc), then libgpu FONT's (lib/psyq/src/libgpu/font.c)
       - [0xADA00, data, data_800BF1F0] # 800BF1F0
