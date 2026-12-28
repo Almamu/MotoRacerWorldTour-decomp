@@ -361,7 +361,7 @@ needed: with the table declared small to cc1 through an asm label
 (`extern int gRaceFont0_s asm("gRaceFont0");`, every font read in the
 function as `(&gRaceFont0_s)[k]`), cc1 keeps the address as one `la`
 (`mips_check_split` refuses `SYMBOL_REF_FLAG` symbols, chunk_35's
-`func_800583BC`, group D6b). That one insn isn't tied with the `lh`, which
+`Mr3BikeEffects`, group D6b). That one insn isn't tied with the `lh`, which
 then goes first as in the original; the assembler expands the `la` to the
 same `lui`/`addiu` (the chunk's `--small-externs` names only
 `D_800CB3C0`, so it isn't reached through `$gp`). The alias only for the

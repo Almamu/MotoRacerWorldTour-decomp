@@ -687,7 +687,7 @@ the `ctc2`s.
   usual ones). An `asm volatile("")` barrier at the body's start doesn't
   either: the parameter copies come before it and are still scheduled
   among the saves. The saves-first prologues in the build (`TrackPlaceBike`,
-  `AnimDrawKind0`, `func_800583BC`) all store their arguments to the stack
+  `AnimDrawKind0`, `Mr3BikeEffects`) all store their arguments to the stack
   rather than copy them into saved registers.
 - `CollEdgeDistances` (11 aligned): the four loads as statements in all 24
   orders, in a block or a `do`, times two tails (96 variants), 9 at best.

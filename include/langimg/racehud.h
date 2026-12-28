@@ -148,7 +148,8 @@ void TrickMsgUpdate(TrickMsg *h, int i, RaceEntry *b);
 void TrickMsgSetTimer(TrickMsg *h, int i, int t);
 void TrickMsgShow(TrickMsg *h, int i, int k);
 void TrickMsgSetState(TrickMsg *h, int i, int a, int t, int v);
-int TrickMsgDraw(TrickMsg *h, int i);
+// The third argument, which chunk_33 passes (its entry), isn't read
+int TrickMsgDraw(TrickMsg *h, int i, RaceEntry *unused);
 int HudLayoutIndex(void *o, int x, int b, int c);
 HudLayout *HudLayoutFind(HudLayoutList *l, int x, int b, int c);
 HudLabel *HudLayoutGet(HudLayout *n, int i, int force);
@@ -161,6 +162,9 @@ void PauseTextDraw(void);
 void StartLightsInit(StartLights *c, int now);
 void StartLightsUpdate(StartLights *c, int now);
 void StartLightsDraw(StartLights *o);
+// The start lights, declared small (an int): chunks 32 and 33 reach them so (as the StartLights,
+// chunk_33's frame takes other registers)
+extern int gStartLights;
 
 // The progress gauge: its ends (gProgressGauge) from the display's screens (chunk_56), and the
 // racers along it (chunk_57)
@@ -168,6 +172,8 @@ struct Display;
 struct CModuleMr3;
 void ProgressGaugePlace(Display *d, CModuleMr3 *r);
 void ProgressGaugeDraw(CModuleMr3 *r, Display *d);
+// Player i's HUD layout for the race's mode and state (chunk_32)
+HudLayout *Mr3HudLayout(CModuleMr3 *o, int i);
 }
 
 #endif

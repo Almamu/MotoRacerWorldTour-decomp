@@ -203,8 +203,6 @@ extern int D_800D4974; // each player's automatic setting, declared small (one l
 extern Name38 D_800C6AD4_38 asm("D_800C6AD4"); // "n_curmotoX"
 int RaceSettingsRestore(struct Cfg38 *r);
 void SfxBikeSetup(int i, struct RaceEntry *b);
-void func_800542A4(CModuleMr3 *o);
-void func_800550C0(CModuleMr3 *o);
 int Mr3Start(CModuleMr3 *o, Arg38 *c);
 extern int D_800CB3C8;
 extern int D_800CB3D0;
@@ -769,7 +767,7 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
             SfxBikeSetup(i, b);
         }
     }
-    func_800542A4(o);
+    Mr3InitShadows(o);
     {
         int i = 0;
         int n = 0;
@@ -808,7 +806,7 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
             RaceEntrySetCockpit(b, o);
         }
     }
-    func_800550C0(o);
+    Mr3CountEntries(o);
     if (o->m_484) {
         TrackMapInit(o->m_484, 20, 150);
     }

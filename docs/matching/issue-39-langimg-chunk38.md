@@ -292,7 +292,7 @@ found and moving the priorities instead:
   CobjetListSet and CobjetListFreeSlot: `o`'s five references there
   count twice, 89 to 94 over 918 insns, so `o` (0.614) ranks above the
   bikes' loop's counter (0.609) and keeps `$s2`. 111 to 32. Do-whiles
-  around other uses of `o` (TrackGroupAi, Mr3RaceInit, func_800550C0)
+  around other uses of `o` (TrackGroupAi, Mr3RaceInit, Mr3CountEntries)
   moved code across their block boundaries and were worse.
 - The bikes' loop's step `b++, i++`: the original bumps the bike
   pointer before the counter. 32 to 31.

@@ -9,7 +9,7 @@
  * then splits D_800BCF54's address and keeps its %hi in a saved register, as
  * the original does. The new value is an asm with $sp as its output, so the
  * scheduler can move other instructions around it but GCC can't split the
- * constant (chunk_35's func_800589B0, docs/matching_techniques.md). */
+ * constant (chunk_35's Mr3BikesFrame, docs/matching_techniques.md). */
 
 extern "C" {
 extern int D_800BCF54[]; // $sp while on the scratchpad's stack

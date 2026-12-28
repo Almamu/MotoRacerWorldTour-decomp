@@ -6,18 +6,18 @@ chunk_23's kind, its vtable at 0x68) and its run's bikes:
   vtable at 0xC): one set from the race's values at 0x3B0 and 0x3B4,
   0xFFFFFF at 0x38, 16 at 0x3C, its fourth argument at 4 and a value from
   `D_800C8A70` at 0x48, then passed to chunk_44's `HudListAdd`
-  (`func_80059B54`);
+  (`Mr3ShowSign`);
 - a bike's slot started when its bit 7 is set and the dot product of its
   body's vector with its section's direction is negative, or else its
-  slot's virtual function called (`func_80059960`);
+  slot's virtual function called (`Mr3WrongWay`);
 - the race's checks: whether some bike is racing (state 1 or 2, kind 1
-  or 3, or the run's flag at 0x1E38), else chunk_34's `func_800557C4`
-  (`func_80059BE8`); the bikes of kind 1 given 25 at 0x327 when the run's
-  value at 0x1DF4 is under -4000 (`func_80059ECC`); the state of the
+  or 3, or the run's flag at 0x1E38), else chunk_34's `Mr3RaceOver`
+  (`Mr3RacingUpdate`); the bikes of kind 1 given 25 at 0x327 when the run's
+  value at 0x1DF4 is under -4000 (`Mr3StartIdle`); the state of the
   object at 0xB8, the run's list entries copied into `D_800C9EE0`'s
-  table and the current step's checks (`func_80059CD4`); a definition
+  table and the current step's checks (`Mr3EndUpdate`); a definition
   started by name by the game mode (chunk_24's `GameMenuOpenMenu`), then two
-  of its virtual functions (`func_80059FAC`).
+  of its virtual functions (`Mr3EndMenu`).
 
 One file, `src/langimg/chunk_36.cpp`, 0x800593CC-0x8005B788.
 
@@ -30,10 +30,10 @@ globals `D_800CB3A0`, `D_800CB3BC` and `D_800CB3C4`.
 
 ## Notes
 
-- **One store order of 720.** `func_80059B54` stores six of a slot's
+- **One store order of 720.** `Mr3ShowSign` stores six of a slot's
   fields; a script trying every order found the one (the table's value
   third) that gives the original's registers.
-- **The result set after the first call.** `func_80059FAC` returns 1
+- **The result set after the first call.** `Mr3EndMenu` returns 1
   through a saved register set between two virtual calls: `r = 1;` after
   the first call (GCC moves it before the `jalr`); before the call, the
   call's argument came out second.
@@ -42,49 +42,49 @@ globals `D_800CB3A0`, `D_800CB3BC` and `D_800CB3C4`.
   if (gGameMode != 2) { if (gGameMode == 4) ... } else ...`.
 - **Nested `if`s for the result** (chunk_20's note): its two early exits
   return the result's register, not a constant.
-- **The run re-read in the loop.** `func_80059BE8` reads `o->m_378` again
+- **The run re-read in the loop.** `Mr3RacingUpdate` reads `o->m_378` again
   for the flag at 0x1E38 inside its loop; GCC keeps it in a copy of the
   run's register (`$t0`), as the original. The loop is a `do`/`while
   (!found && ++i < 5)`, entered at its body.
 - **The bikes through a pointer, stepped first** (chunk_33's note):
-  `func_80059ECC` walks the bikes with `b` from the run read once,
+  `Mr3StartIdle` walks the bikes with `b` from the run read once,
   `for (...; b++, i++)`.
-- **A dot product through an inline function.** `func_80059960` sets a
+- **A dot product through an inline function.** `Mr3WrongWay` sets a
   vector with `SetVec36` and takes its dot product with `Dot36(&d, &v)`,
   both through pointers, as the original's loads.
 - **Parked.**
-  - `func_80059CD4`: the search of the run's list. The original tests
+  - `Mr3EndUpdate`: the search of the run's list. The original tests
     the first entry, then counts the other four down from 4 (with a
     fix-up of the count when found); GCC keeps the loop as written.
-  - `func_80059960`: the slot's address for the virtual call: the
+  - `Mr3WrongWay`: the slot's address for the virtual call: the
     original adds the race to the index's offset and loads the global
     before the slot's field; GCC adds them the other way round (7 off).
     Indexing the slot through the array each time and the comparison
     written `D_800C8A74 == ...` took it from 15.
-- **Still asm.** `func_8005A59C` (1154 instructions), not tried.
+- **Still asm.** `Mr3RaceReset` (1154 instructions), not tried.
 
 ## The functions
 
 | Function | State | Notes |
 |---|---|---|
-| `func_800593CC` | matches | a bike's progress on the track |
-| `func_80059960` | matches | a bike's slot started or called |
-| `func_80059B54` | matches | a slot set and passed on |
-| `func_80059BE8` | matches | whether a bike is racing |
-| `func_80059CD4` (chunk_36b) | matches | the checks between frames: a search (-fno-gcse) |
-| `func_80059ECC` (chunk_36c) | matches | the bikes of kind 1 given 25 |
-| `func_80059FAC` (chunk_36c) | matches | a definition started by the game mode |
-| `func_8005A148` (chunk_36c) | matches (group 3m) | the race's message by mode (GCSE on) |
-| `func_8005A594` (chunk_36c) | matches | returns 1 |
-| `func_8005A59C` (chunk_36c) | matches (group D46) | the race (re)started |
+| `Mr3EntryFollowTrack` | matches | a bike's progress on the track |
+| `Mr3WrongWay` | matches | a bike's slot started or called |
+| `Mr3ShowSign` | matches | a slot set and passed on |
+| `Mr3RacingUpdate` | matches | whether a bike is racing |
+| `Mr3EndUpdate` (chunk_36b) | matches | the checks between frames: a search (-fno-gcse) |
+| `Mr3StartIdle` (chunk_36c) | matches | the bikes of kind 1 given 25 |
+| `Mr3EndMenu` (chunk_36c) | matches | a definition started by the game mode |
+| `Mr3EndMenuRanked` (chunk_36c) | matches (group 3m) | the race's message by mode (GCSE on) |
+| `Mr3CountdownUpdate` (chunk_36c) | matches | returns 1 |
+| `Mr3RaceReset` (chunk_36c) | matches (group D46) | the race (re)started |
 
 ## Large functions
 
-- `func_800593CC` (357 instructions) matches: a bike in the race found on
+- `Mr3EntryFollowTrack` (357 instructions) matches: a bike in the race found on
   the track again (chunk_48's `TrackSectionAt` and `TrackFindPointBehind` from its
   model's position), its wrong-way bit set from the points it moved
   through (`TrackSectionIsBehind`, a fifth and four fifths of the sections), its
-  slot handled (`func_80059960`), and its distance from the start line at
+  slot handled (`Mr3WrongWay`), and its distance from the start line at
   0x3C and 0x3E counted along the sections. Three things mattered:
   - the model's position copied field by field from the pose's
     translation, its three loads first and the stores after the bike's
@@ -97,7 +97,7 @@ globals `D_800CB3A0`, `D_800CB3BC` and `D_800CB3C4`.
 
 ## Group B large functions, third pass
 
-`func_8005A148` is written and parked at 49 off. It's the message shown
+`Mr3EndMenuRanked` is written and parked at 49 off. It's the message shown
 between races, chosen by the game mode (`gGameMode`): in mode 8 by the
 place and the record, in mode 4 by the bike's state and the laps left,
 otherwise by the bikes' kind at 0x00 (0xA8: both bikes' names put in a
@@ -111,7 +111,7 @@ branches (the original's shape at the source level) made it worse
 
 ## Group 2
 
-`func_80059960` matches (from 7 off). The original loads `D_800C8A74`
+`Mr3WrongWay` matches (from 7 off). The original loads `D_800C8A74`
 with `lui $v1` and `lw $v0, %lo(...)($v1)`, two registers: GCC's own split
 of a global it doesn't think small, so it is declared as an array of
 unknown size and read as `D_800C8A74[0]`; that also lets the slot's field
@@ -122,7 +122,7 @@ added them the other way round.
 
 ## Group 3, wave 4
 
-- **`func_80059CD4`** matches. The list's search is written as the
+- **`Mr3EndUpdate`** matches. The list's search is written as the
   original's loop: the first entry tested in the `while`'s condition, the
   count decremented and tested inside, `n = 5; while (e->m_08 != k) { if
   (!--n) goto none; e++; } found = e; none:`. GCC rotates it (the first
@@ -132,15 +132,15 @@ added them the other way round.
   from before the search where the original reads it again after the
   join, and only `-fno-gcse` gives that (38 aligned instructions off to
   0).
-- The flag breaks `func_800593CC`, so chunk_36 is cut at `func_80059CD4`
+- The flag breaks `Mr3EntryFollowTrack`, so chunk_36 is cut at `Mr3EndUpdate`
   into chunk_36b (`src/langimg/chunk_36b.cpp`, `-fno-gcse`, the jump table
   at 0x800B76E8 with it), as chunk_54 was into chunk_54c.
-  `func_80059ECC`, `func_80059FAC` and `func_8005A594` match with it too;
-  `func_8005A148` goes from 49 to 52 off.
+  `Mr3StartIdle`, `Mr3EndMenu` and `Mr3CountdownUpdate` match with it too;
+  `Mr3EndMenuRanked` goes from 49 to 52 off.
 
 ## Wave 4 (group 3)
 
-`func_8005A148` (chunk_36b) goes from 52 to 49 off without chunk_36b's
+`Mr3EndMenuRanked` (chunk_36b) goes from 52 to 49 off without chunk_36b's
 `-fno-gcse`: GCSE then keeps `D_800C690C`'s `%hi` in `$s3` for both of
 its uses (the original's `lui $s3`). What's left is the 0xA8 branch's
 last call. The original loads `o->m_B8` first and puts the name's `%lo`
@@ -152,7 +152,7 @@ wants a cut (a chunk_36c with GCSE on).
 
 ## Wave 4 (group 3i)
 
-`func_8005A59C` (chunk_36b, 1147 instructions; until now asm) is written
+`Mr3RaceReset` (chunk_36b, 1147 instructions; until now asm) is written
 and parked with the original's length and frame, 802 differing, mostly
 registers. It's the race (re)started: the race's settings registered with
 `Mr3SetVar` on the first start, the HUD's messages set up through
@@ -188,7 +188,7 @@ loop; the tables a, c and e are indexed through addresses kept in `$s0`,
 
 ## Wave 6 (group 3j)
 
-`func_8005A59C`: 802 to 412 off. The HUD's bike count (`InRace36`) is
+`Mr3RaceReset`: 802 to 412 off. The HUD's bike count (`InRace36`) is
 written with a counter again (`for (i = 4; i >= 0; i--)`): its own loop
 keeps the counter and `bgez` (one instruction more, 1148 built), but the
 rest of the function's registers line up. The pointer loop matches the
@@ -205,12 +205,12 @@ the stack.
 
 ## Wave 8 (group 3l)
 
-The greedy pass kept, parked: chunk_36b's `func_8005A148` (52 to 50: the
+The greedy pass kept, parked: chunk_36b's `Mr3EndMenuRanked` (52 to 50: the
 vtable call at 22 after `r = 1`, a `do` around `o->m_380 = 0`).
 
 ### Wave 8 (group 3l), third batch
 
-`func_8005A59C`'s copy of the run's pointer (`lw $a3, 0x378($s4)`, then
+`Mr3RaceReset`'s copy of the run's pointer (`lw $a3, 0x378($s4)`, then
 `addu $a1, $a3, $zero`), checked against group 4's account of entry
 copies (a parameter loses its register's preference when a block-local
 value takes that register while it's live): this isn't a parameter, and
@@ -222,7 +222,7 @@ apart, or `r` assigned in the call's argument didn't give the copy
 
 ## Wave 9 (group 3m)
 
-`func_8005A148` matches, cut into chunk_36c. With `-fgcse` (the
+`Mr3EndMenuRanked` matches, cut into chunk_36c. With `-fgcse` (the
 flags chunk_36 has) it was 9 off aligned, against 12 with chunk_36b's
 `-fno-gcse`. Three changes then matched it:
 
@@ -242,19 +242,19 @@ flags chunk_36 has) it was 9 off aligned, against 12 with chunk_36b's
   store dropped.
 
 Compiling chunk_36b with and without `-fno-gcse`, the matched functions'
-`.s` files restored from git: only `func_80059CD4` needs the flag
-(0 against 80 off with GCSE); `func_80059ECC`, `func_80059FAC` and
-`func_8005A594` match either way, and the parked `func_8005A59C` is
+`.s` files restored from git: only `Mr3EndUpdate` needs the flag
+(0 against 80 off with GCSE); `Mr3StartIdle`, `Mr3EndMenu` and
+`Mr3CountdownUpdate` match either way, and the parked `Mr3RaceReset` is
 closer with GCSE (98 aligned, from 112). So chunk_36b is now
-`func_80059CD4` alone and chunk_36c (no extra flags) goes on from
-`func_80059ECC`, with the chunk's .rodata (`func_8005A59C`'s).
+`Mr3EndUpdate` alone and chunk_36c (no extra flags) goes on from
+`Mr3StartIdle`, with the chunk's .rodata (`Mr3RaceReset`'s).
 
-Tried for `func_8005A148` first: the vtable through `o->m_vtable` read
+Tried for `Mr3EndMenuRanked` first: the vtable through `o->m_vtable` read
 once, `r = 1` before either call or after both, the `o->m_B8` of the
 last call or the name through a local, `-fno-schedule-insns2`,
 `-fno-expensive-optimizations` (2-65 aligned).
 
-`func_8005A59C` (98 to 91 aligned, 408 to 397 by position): the HUD's
+`Mr3RaceReset` (98 to 91 aligned, 408 to 397 by position): the HUD's
 bike count is now a pointer loop, `InRace36(o->m_378)`, with the run
 read again in the call and in the `0x102` test. With the counter loop, or
 with a pointer loop over a local `r`, the shape was worse. The
@@ -266,7 +266,7 @@ so none were kept.
 
 ## Wave 10 (group 3n)
 
-The greedy sweep (aligned) on `func_8005A59C`, 91 to 72 aligned: chunk_36c
+The greedy sweep (aligned) on `Mr3RaceReset`, 91 to 72 aligned: chunk_36c
 declares `GameMenuKeysAdd` as returning `int` (chunk_25's definition does;
 it was `void` here), a `do` around `o->m_498->m_c = 0`, and the
 `Mr3ResetEntry` call before the store `a[i] = i` (the array isn't the
@@ -275,7 +275,7 @@ dropped: that function is `void`, and it was 397 worse by position.
 
 ### Wave 10 (group 3n), second batch
 
-`func_8005A59C` (72 to 70 aligned, 387 to 345 by position): the replay's
+`Mr3RaceReset` (72 to 70 aligned, 387 to 345 by position): the replay's
 tune index `t & 1` in a local next to `t % 3`, before the
 `D_800D5F04` test (`int k1 = t & 1;`). The original computes it there,
 in the test's delay slot, and uses it in one arm only. Tried without
@@ -284,17 +284,17 @@ its result through a local (the original sets the call's second
 argument before the first). A new greedy pass found only the
 `Mr3CamerasReset`-as-`int` change again (dropped: the function is `void`).
 
-Group 3y: the greedy pass (aligned) on `func_8005A59C` found the same `int` alias again (70 to 68), not kept.
+Group 3y: the greedy pass (aligned) on `Mr3RaceReset` found the same `int` alias again (70 to 68), not kept.
 
 ## Group X2: the newer techniques, swept over the parked functions
 
 A script applied each transformation that matched or moved a parked function since group X1 one at a time to every parked function, measured with `tools/try_func.py --aligned`, then greedily combined the ones that helped. The transformations were: a `void` alias for a callee whose value is dropped, header callees included (#940); a table read through a `const` array alias (#940); a small asm-label alias, or an unsized one that splits the address (#923, #904); per-block declarations (#936); pointer-stepped loops (#926); no local for a member pointer (#931); a constant set first and then or'd in (#946); an `&` argument passed through a block-local pointer (#944); the statement before an `if` moved into it (#934); and a pointer parameter declared `T *const` (#947). Moving a statement into an `if` only counted where the value isn't used when the `if` isn't taken. Results here:
 
-`func_8005A59C` (chunk_36c): 71 to 55 aligned. The entries' clearing loop steps a pointer (62). `D_800D5E68` is read through a small `[1]` alias (58), and `D_800D5F70` through a scalar one, `(&D_800D5F70_s)[i]` (55).
+`Mr3RaceReset` (chunk_36c): 71 to 55 aligned. The entries' clearing loop steps a pointer (62). `D_800D5E68` is read through a small `[1]` alias (58), and `D_800D5F70` through a scalar one, `(&D_800D5F70_s)[i]` (55).
 
 ## Group D14
 
-`func_8005A59C` (chunk_36c) from 71 to 46 aligned (345 to 231 off by
+`Mr3RaceReset` (chunk_36c) from 71 to 46 aligned (345 to 231 off by
 position), 1147 instructions as the original; merged with group X2's
 small aliases for `D_800D5E68` and `D_800D5F70` (#957), 41 aligned (1148
 built, the marks' loop as X2's through the alias):
@@ -319,14 +319,14 @@ registers of the bike count loop.
 
 ## Group D20c
 
-`func_8005A59C` (41 aligned, unchanged). The `ModuleRunnerFind` call's
+`Mr3RaceReset` (41 aligned, unchanged). The `ModuleRunnerFind` call's
 argument order (the original sets `$a1` before `gModuleRunner`'s `la`):
 through an inline taking the two constants or all three, the runner's
 address in a local, the kind in a local: all 41, the same code.
 
 ## Group D20d
 
-`func_8005A59C` from 41 to 40 aligned. The `ModuleRunnerFind` call's
+`Mr3RaceReset` from 41 to 40 aligned. The `ModuleRunnerFind` call's
 argument order: GCC loads constant arguments into their registers in
 argument order at the call, so the runner's `la` comes before the
 kind. The kind pinned to `$a1` and set before the call behind an `OPAQUE`
@@ -341,7 +341,7 @@ a few blocks (0x44C, 0x668, 0x8DC).
 
 ## Group D20e
 
-`func_8005A59C` from 40 to 30 aligned, 1147 instructions as the original
+`Mr3RaceReset` from 40 to 30 aligned, 1147 instructions as the original
 (49 off by position, from 531):
 
 - The `SeqResetLinks` loop: the original's guard `beqz` has the call's
@@ -377,7 +377,7 @@ copies it from the loop's top).
 
 ## Group D20f
 
-`func_8005A59C` from 30 to 25 aligned (44 off by position, from 49), two
+`Mr3RaceReset` from 30 to 25 aligned (44 off by position, from 49), two
 pins (commented):
 
 - `m_498`'s first bitfield clear through `register Mr3Step *mb asm("$4")
@@ -395,7 +395,7 @@ OfKind36 counts as two statements, in the other order, one off a reload of
 
 ## Group D20g
 
-`func_8005A59C` from 25 to 22 aligned (39 off by position, from 44):
+`Mr3RaceReset` from 25 to 22 aligned (39 off by position, from 44):
 
 - The `nop` after `Mr3ClearPlace`'s loop: the argument pinned as the
   `SeqResetLinks` loop's (`register CModuleMr3 *a asm("$4"); a = o;`
@@ -426,7 +426,7 @@ the join or from locals (25-32); `a[i] = i` before `Mr3ResetEntry`
 
 ## Group D37
 
-`func_8005A59C` from 22 to 18 aligned (32 off by position, from 39):
+`Mr3RaceReset` from 22 to 18 aligned (32 off by position, from 39):
 
 - **`a[i] = i` in `Mr3ResetEntry`'s delay slot.** The original stores
   before the call (`addu $a3, $s0; jal; sw $s0, 0($s2)`: sched2 puts
@@ -478,7 +478,7 @@ Found, not fixed:
 
 ## Group D46
 
-`func_8005A59C` matches (18 aligned, 32 off by position, to identical):
+`Mr3RaceReset` matches (18 aligned, 32 off by position, to identical):
 
 - **`o->m_race` read plainly from the `1E08` test on.** The original's
   `$a3` loads of the race (the `1E08` test, the join before the `1DF4`

@@ -173,7 +173,7 @@ $(foreach t,langimg sces,$(foreach m,$(PSYQ_PRE),build/$(t)/lib/psyq/$(t)/$(m).o
 # The game's files all take langimg_CFLAGS (the -G0 ones langimg_G0_CFLAGS) but
 # these (docs/source_files.md, "One command line", has the survey):
 # - without GCSE: SceneBindPages (chunk_22b, in the scene's file, chunk_18),
-#   func_80059CD4 (chunk_36b), the eased value (chunk_45b, a file of its own)
+#   Mr3EndUpdate (chunk_36b), the eased value (chunk_45b, a file of its own)
 #   and the drawing code's tail (chunk_54c, in chunk_52a's file);
 langimg.chunk_22b_CFLAGS := $(langimg_CFLAGS) -fno-gcse
 langimg.chunk_36b_CFLAGS := $(langimg_CFLAGS) -fno-gcse

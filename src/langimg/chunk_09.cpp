@@ -2137,7 +2137,6 @@ int MotoForwardSpeed_11(CobjetMotoHumain *b, MotoState *m) asm("MotoForwardSpeed
 void *memcpy(void *d, const void *s, unsigned int n);
 extern int D_800D4798_la __asm__(
     "D_800D4798"); // the text shown, declared small: its address built at each use
-void func_80054744(CModuleMr3 *g, char *s, int t, int i, int a, int c, int d);
 char *strcpy(char *d, const char *s);
 int sprintf(char *s, const char *f, ...);
 }
@@ -2326,7 +2325,7 @@ void MotoSpeedTimers(CobjetMotoHumain *b) {
                     }
                     strcpy(&buf[9], (char *)n);
                     if (gRace && b->m_54->m_43 != -1) {
-                        func_80054744(gRace, buf, 4000, b->m_54->m_43, 1, 0xFFFF00, -1);
+                        Mr3Message(gRace, buf, 4000, b->m_54->m_43, 1, 0xFFFF00, -1);
                     }
                 }
             }
@@ -2355,8 +2354,7 @@ void MotoSpeedTimers(CobjetMotoHumain *b) {
                 sprintf((char *)&D_800D4798_la, "400m DA: %ds%02d  %dkm/h", t / 1000, t % 1000 / 10,
                         sp * 36 / 40960);
                 if (gRace && b->m_54->m_43 != -1) {
-                    func_80054744(gRace, (char *)&D_800D4798_la, 4000, b->m_54->m_43, 1, 0xFFFF00,
-                                  -1);
+                    Mr3Message(gRace, (char *)&D_800D4798_la, 4000, b->m_54->m_43, 1, 0xFFFF00, -1);
                 }
             }
         }

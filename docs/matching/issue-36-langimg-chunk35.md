@@ -1,22 +1,22 @@
 # The game's chunk_35: the race's restart, collisions and camera (#36)
 
 More of the race (`Own35`, chunk_34's `Own34`), its run and bikes:
-- a call passed through to `SfxRestartRace` (`func_80057CF4`);
+- a call passed through to `SfxRestartRace` (`Mr3RestartSounds`);
 - two bikes' models passed to chunk_12's `MotoSlipstream` when they're
   within 0x31000, the one whose model has its value at 0x59 set first
-  (`func_80058364`);
+  (`Mr3Slipstream`);
 - the camera's bike (`Cam35` at the race's 0x3EC, its bike at 0x74) of
   kind 2: its model passed to a run of functions (`MotoAiPickLane`,
   `MotoAiBehave`, `MotoAiSpeeds` by the bike's state, then
   `MotoAiSteer`, `MotoAiGround`, `MotoAiTurn`, `MotoAiWheels`,
   `MotoAiLean`), and the bikes of kind 2 in the race to the group at
-  0x3F4 (`func_80058FCC`);
+  0x3F4 (`Mr3AiFrame`);
 - parked: the bikes' states and times reset for a start
-  (`func_80057B18`), the clamped squared distance of two positions
-  (`func_80057FC4`), the bikes' collisions pair by pair (`func_80058070`),
+  (`Mr3RaceStart`), the clamped squared distance of two positions
+  (`RaceDistanceSq`), the bikes' collisions pair by pair (`Mr3Collide`),
   the places after a step and the text when one changes
-  (`func_800591D4`), the race restarted with the second bike placed on the
-  first (`func_800574EC`).
+  (`Mr3UpdatePlaces`), the race restarted with the second bike placed on the
+  first (`Mr3LapRestart`).
 
 One file, `src/langimg/chunk_35.cpp`, 0x800574EC-0x800593CC.
 
@@ -29,33 +29,33 @@ globals `D_800C68BC` and `D_800CB3C4`.
 
 ## Notes
 
-- **A case with its own call.** `func_80058FCC` calls `MotoAiSpeeds`
+- **A case with its own call.** `Mr3AiFrame` calls `MotoAiSpeeds`
   with 0 for the state 1 and with a value for 2 to 4; the original's
   compare tree tests 2 first, then below 3. `case 2:` with its own call
   (the same as `case 3: case 4:`'s) gave it; with the three cases
   together GCC tested 1 first. The value is set in an `if`/`else` (`v =
   0xFF; ... else v = 0;`), not before.
-- **Variables reused across loops.** `func_80058070`'s inner loop over
+- **Variables reused across loops.** `Mr3Collide`'s inner loop over
   the bike pairs uses the first loop's counter and pointer (the same saved
   registers), the outer loop new ones.
 - **Parked.**
-  - `func_80058070`: the constant 3 for the kinds' tests. The original
+  - `Mr3Collide`: the constant 3 for the kinds' tests. The original
     loads it in `$t0` in the outer loop and hoists it to `$fp` for the
     inner loop only; GCC hoists it out of the outer loop, which shifts the
     rest by one instruction (119 off, the registers otherwise right).
     Written with `continue` or a `do` loop it didn't change.
-  - `func_800591D4`: the race and a flag in swapped saved registers (27
+  - `Mr3UpdatePlaces`: the race and a flag in swapped saved registers (27
     off).
-  - `func_80057FC4`: registers and scheduling (39 off; 4 after wave 2). Matched in wave 3 (below).
-  - `func_80057B18`: the original keeps -1 in a saved register for the
+  - `RaceDistanceSq`: registers and scheduling (39 off; 4 after wave 2). Matched in wave 3 (below).
+  - `Mr3RaceStart`: the original keeps -1 in a saved register for the
     laps; GCC loads it in the loop (116 off).
-  - `func_800574EC`: the track pointer and the second argument in
+  - `Mr3LapRestart`: the track pointer and the second argument in
     swapped saved registers, and the scheduling around three calls (155
     off, most of it shifted).
-- **Still asm.** `func_80057814` (193 instructions), `func_80057D14` (172,
-  with `$fp` and spills), `func_800583BC` (398) and `func_800589B0`
+- **Still asm.** `Mr3EntryGateTime` (193 instructions), `Mr3SoundsUpdate` (172,
+  with `$fp` and spills), `Mr3BikeEffects` (398) and `Mr3BikesFrame`
   (391), not tried.
-- **`func_80057814` (fifth pass), parked.** Written with pointers to the two
+- **`Mr3EntryGateTime` (fifth pass), parked.** Written with pointers to the two
   gate entries and no early returns; the racer at the other end of the gap
   is in `$t1` where the original has `$a3` (where it also compares with
   -1), and the lap in `$a3` where it has `$t2` (63 off).
@@ -64,27 +64,27 @@ globals `D_800C68BC` and `D_800CB3C4`.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_800574EC` | matches (group D6) | the race restarted |
-| `func_80057814` | matches (group D29) | a gate passed, the gap shown |
-| `func_80057B18` | matches | the bikes reset |
-| `func_80057CF4` | matches | a call passed through |
-| `func_80057D14` | matches | a bike's axes from its matrix |
-| `func_80057FC4` | matches | a squared distance (wave 3) |
-| `func_80058070` | matches | the collisions (a fourth argument to RaceEntryBump) |
-| `func_80058364` | matches | two bikes' models, in order |
-| `func_800583BC` | matches (group D6b) | the bikes' sounds and smoke |
-| `func_800589B0` | matches | the race's frame of the bikes |
-| `func_80058FCC` | matches | the camera's bike's model |
-| `func_800591D4` | parked | the places: registers |
+| `Mr3LapRestart` | matches (group D6) | the race restarted |
+| `Mr3EntryGateTime` | matches (group D29) | a gate passed, the gap shown |
+| `Mr3RaceStart` | matches | the bikes reset |
+| `Mr3RestartSounds` | matches | a call passed through |
+| `Mr3SoundsUpdate` | matches | a bike's axes from its matrix |
+| `RaceDistanceSq` | matches | a squared distance (wave 3) |
+| `Mr3Collide` | matches | the collisions (a fourth argument to RaceEntryBump) |
+| `Mr3Slipstream` | matches | two bikes' models, in order |
+| `Mr3BikeEffects` | matches (group D6b) | the bikes' sounds and smoke |
+| `Mr3BikesFrame` | matches | the race's frame of the bikes |
+| `Mr3AiFrame` | matches | the camera's bike's model |
+| `Mr3UpdatePlaces` | parked | the places: registers |
 
 ## Second pass
 
-- `func_800591D4` matches: its parameter copied into a local first (`Own35 *o = race;`), which swapped the two saved registers back.
-- Built with `-fmove-all-movables` (the Makefile's CFLAGS for the chunk, group A's finding in the techniques): every matched function still matches, and the parked ones it touches come closer. `func_80057B18` went from 120 to 40 off and `func_80058070` from 119 to 34.
+- `Mr3UpdatePlaces` matches: its parameter copied into a local first (`Own35 *o = race;`), which swapped the two saved registers back.
+- Built with `-fmove-all-movables` (the Makefile's CFLAGS for the chunk, group A's finding in the techniques): every matched function still matches, and the parked ones it touches come closer. `Mr3RaceStart` went from 120 to 40 off and `Mr3Collide` from 119 to 34.
 
 ## Group B, more $fp functions
 
-- `func_80057D14` (a bike's three axes turned by its matrix) is parked at
+- `Mr3SoundsUpdate` (a bike's three axes turned by its matrix) is parked at
   167 off with the original's stack locals and calls: the original keeps
   five stack addresses in spill slots (the matrix, its translation, both
   unit vectors and the last axis) where ours folds the translation into the
@@ -92,7 +92,7 @@ globals `D_800C68BC` and `D_800CB3C4`.
 
 ## Group 2, wave 2
 
-`func_800589B0` (391 instructions, untouched before) matches: the race's
+`Mr3BikesFrame` (391 instructions, untouched before) matches: the race's
 frame of the bikes, nine loops over the five bikes with calls between,
 several of them on the scratchpad's stack. Two things made it:
 
@@ -112,7 +112,7 @@ several of them on the scratchpad's stack. Two things made it:
   function every loop's registers were off by one or two (100 off), and
   with `i++, b++` the counter's `addiu` came before the field pointers'.
 
-`func_80057FC4` (a squared distance) from 39 to 4 off: the vectors read
+`RaceDistanceSq` (a squared distance) from 39 to 4 off: the vectors read
 into three locals and subtracted in place (`dx = a->x; ...; dx -= b->x;`),
 the absolute value and the shift as two statements (`dx = IABS35(dx); dx
 >>= 6;`), and the second and third squares into their own variables
@@ -121,7 +121,7 @@ the absolute value and the shift as two statements (`dx = IABS35(dx); dx
 
 ## Group 2, wave 3
 
-`func_80057FC4` matches: the second square into a variable of its own, `t
+`RaceDistanceSq` matches: the second square into a variable of its own, `t
 = dy * dy;` and `return r + t + dz;`. Squared in place (`dy *= dy;`) it
 stayed in `dy`'s pseudo, which global-alloc gave `$v0`; a new pseudo is
 born and dies in the block and local-alloc gives it `$t1`, as the
@@ -131,16 +131,16 @@ much worse, 42 off).
 
 ## Fourth wave, group 3
 
-- **`func_80057B18`** (the bikes reset) matches. The gate times are cleared
+- **`Mr3RaceStart`** (the bikes reset) matches. The gate times are cleared
   through an inline taking each one's address (`PairClear35`), so the
   address is built once per pass (the row, then the column, then 0x1A8) and
   the -1 isn't hoisted; the two tables are declared as `int`s (small
   objects, as in chunk_38), so their addresses are one `la` each, left out
   of the calls' delay slots as in the original; and the bikes' loop steps
   `b++, i++` in that order (38 off before).
-- The tables' new declarations also take `func_800574EC` from 155 to 143
+- The tables' new declarations also take `Mr3LapRestart` from 155 to 143
   off.
-- **`func_80058070`** (the collisions) is 3 off, from 33: the target bike
+- **`Mr3Collide`** (the collisions) is 3 off, from 33: the target bike
   is read by index (`o->m_378->m_2E8[k].m_30`, its fields at 0x2E8 plus
   their offsets) where a pointer added 0x2E8 first. Left: its model in
   `$a2` where the original has `$a3`; argument temporaries, the outer `k`
@@ -148,7 +148,7 @@ much worse, 42 off).
 
 ## Group 3, wave 4
 
-- **`func_80058070`** (the collisions) matches: chunk_40's `RaceEntryBump`
+- **`Mr3Collide`** (the collisions) matches: chunk_40's `RaceEntryBump`
   takes the other bike's model as a fourth argument (it saves `$a3` on
   entry and reads 0x10C, 0x59 and 0x64 through it), so the call is
   `RaceEntryBump(b, &m->m_64, &m->m_11C, m)` and the model is in `$a3` as
@@ -156,7 +156,7 @@ much worse, 42 off).
 
 ## Wave 4 (group 3d)
 
-`func_800583BC` (381 instructions, never written before) written and
+`Mr3BikeEffects` (381 instructions, never written before) written and
 parked. For each bike in the race: a crash's sound (5, or 6 for the
 bike of kind 1), then, unless it has crashed, the point ahead and the
 point behind and below (a 30-degree turn, `MatRotationSV_37`), the skid
@@ -183,7 +183,7 @@ counts the shift):
 
 ## Wave 7 (group 3k)
 
-`func_80057D14`: 167 to 152 off. `gDisplayTable` (the font) passed through
+`Mr3SoundsUpdate`: 167 to 152 off. `gDisplayTable` (the font) passed through
 a small alias (`extern int D_800CBC94_s asm("gDisplayTable");`): the
 original's `la` with the call's delay slot left to the next statement.
 The spill slot for the matrix's translation is still missing (frame 0xE0
@@ -192,17 +192,17 @@ written out of the inline all keep it as the matrix plus 0x14.
 
 ## Wave 8 (group 3l)
 
-The greedy pass kept, parked: `func_800574EC` (143 to 109: the camera's
+The greedy pass kept, parked: `Mr3LapRestart` (143 to 109: the camera's
 `m_20` set after its position copy, a `do` around the time's
-`TimeToStr`), `func_80057814` (63 to 53: a `do` around `gp->m_01 =
-other`). Dropped: `func_80057D14`'s best (152 to 105) swapped
+`TimeToStr`), `Mr3EntryGateTime` (63 to 53: a `do` around `gp->m_01 =
+other`). Dropped: `Mr3SoundsUpdate`'s best (152 to 105) swapped
 `VecSubTo(&w, ...)` after `d = VecLength(&w)`, which the
-original calls the other way round; `func_800583BC`'s (324 to 305) swaps
+original calls the other way round; `Mr3BikeEffects`'s (324 to 305) swaps
 calls that read and write the same vectors.
 
 ### Wave 8 (group 3l), second batch
 
-`func_80057D14`: 152 to 11 off. The matrix's translation through a
+`Mr3SoundsUpdate`: 152 to 11 off. The matrix's translation through a
 pointer local (`Vec35 *tr = (Vec35 *)m.t;`, passed to both `Axis35`s):
 the original spills it to a slot of its own, and GCC kept `(Vec35 *)m.t`
 as the matrix's address plus 0x14 (a frame 8 bytes short, every slot
@@ -215,23 +215,23 @@ second `tr` (8 off, but the first call then builds the address again).
 The permuter from the 11-off base found nothing better in 3700
 iterations.
 
-`func_800583BC`: `VecNegTo` called as returning `void` and a `do`
+`Mr3BikeEffects`: `VecNegTo` called as returning `void` and a `do`
 around `rand()` (183 to 170 aligned).
 
 ### Wave 8 (group 3l), third batch
 
-`func_80057D14` matches (11 off): `tr` declared in a block around the
+`Mr3SoundsUpdate` matches (11 off): `tr` declared in a block around the
 two `Axis35` calls instead of at the loop's top. The spill slots follow
 the pseudos' order, and declared at the top `tr` came before the matrix's
 and the first vector's addresses.
 
 The safe sweep (`do`s, splits and return types only, aligned) kept:
-`func_800574EC` (82 to 67 aligned: `do`s around the bike's position copy
+`Mr3LapRestart` (82 to 67 aligned: `do`s around the bike's position copy
 and `c->m_22`).
 
 ## Wave 11 (group 3o)
 
-`func_800574EC`: 119 to 4 off (55 to 2 aligned).
+`Mr3LapRestart`: 119 to 4 off (55 to 2 aligned).
 - The restart's (`Restart35`) loops through a row pointer read in each
   pass (`u32 *tt = o->m_378->m_54[n].m_t; tt[j] = -1;` and `struct
   Run35::Pair35 *row = o->m_378->m_1A8[n]; row[j].m_00 = -1; ...`): with
@@ -255,7 +255,7 @@ Not it: the pair through a pointer (`&...[n][j]`, `row + j`, from a
 `int *` with `j * 2`, the two stores swapped, `PairClear35` (the shape
 right but the loop laid out one instruction longer, 5).
 
-`func_80057814` (53 off, 28 aligned) tried: the place's `+ '1'` added
+`Mr3EntryGateTime` (53 off, 28 aligned) tried: the place's `+ '1'` added
 where it's read (`int p = r->m_40[other] + '1';`, 25 aligned but 87 by
 position and one instruction more), the call's argument read in place,
 the hook in a local, `other = -1` at its declaration (28-29). `other`
@@ -264,7 +264,7 @@ still takes `$t1` though nothing allocated before it holds `$a3`
 
 ## Wave 12 (group 3p)
 
-`func_800574EC` (4 off, 2 aligned): the second loop's address is
+`Mr3LapRestart` (4 off, 2 aligned): the second loop's address is
 `(j * 8 + m_378) + 0x1E8` in the original (the index first, then the
 race, then the row's offset). What GCC gives for each form:
 - `row = o->m_378->m_1A8[n]; row[j]...` (as now): `(m_378 + 0x1E8) + j * 8`.
@@ -285,7 +285,7 @@ aligned, and the row from `j * 8` first, 12.
 
 ## Wave 13 (group 3q)
 
-`func_800583BC` (147 aligned): checked against the matrix-idiom sweep. It
+`Mr3BikeEffects` (147 aligned): checked against the matrix-idiom sweep. It
 already stores its up vector through `SetVec35(&a, 0, 0x1000, 0)` (`sw
 $t0, 0x4($v1)` with `$v1 = sp + 0x18`, as the original). Its frame is
 otherwise the original's except one slot. The second turn block's `z`
@@ -299,7 +299,7 @@ after the call) with `e`/`z` the caller's, or that `z` is a temporary (not tried
 
 ## Wave 14 (group 3r)
 
-`func_800583BC`: 147 to 39 aligned (381 of 382 instructions), the frame
+`Mr3BikeEffects`: 147 to 39 aligned (381 of 382 instructions), the frame
 now the original's.
 - The turns. It's the other way round: `z` is the inline's local, and an
   inline's local keeps its slot after the inline (a caller's block local
@@ -333,7 +333,7 @@ yet (kept: the original loads it once into `$t0`).
 
 ## Wave 15 (group 3r)
 
-`func_800583BC`: 39 to 33 aligned.
+`Mr3BikeEffects`: 39 to 33 aligned.
 - The spill slots: `&m->m_138` in a local `ang` declared after `pos` and
   `vel` and set just before its first call gets 0xBC and `&mat->t` 0xC0,
   as the original (to 35). Set at the top of the loop, or declared first,
@@ -347,7 +347,7 @@ block's `&d` kept in `$s0`; the kind's reload two insns later.
 
 ## Wave 16 (group 3s)
 
-`func_800583BC`: 33 to 10 aligned, every register now the original's.
+`Mr3BikeEffects`: 33 to 10 aligned, every register now the original's.
 - The engine: `m_E4` into its own local before `s`'s clamp and `g = top -
   s;` after: the subtraction on both sides of the branch (one in the
   delay slot), as the original (33 to 36 alone: `g` moved to `$s6`).
@@ -370,7 +370,7 @@ identical arms are still the workaround.
 
 ## Group 3t's pass
 
-- `func_800583BC` (10 to 1 aligned). `dr = rev - m->m_114;` back before
+- `Mr3BikeEffects` (10 to 1 aligned). `dr = rev - m->m_114;` back before
   `VecNegTo` (its `subu` in the call's delay slot, as the original):
   the seven insns' schedule is right, but `dr`'s priority (3 * 8 / 73)
   falls below `b`'s (4 * 29 / 327) and they swap `$s5`/`$s6` (17 aligned).
@@ -383,7 +383,7 @@ identical arms are still the workaround.
   the index, the index computed in a statement of its own, `*(T + kind)`,
   `(char *)T + (kind << 2)`, `kind` unsigned or `u8`, the id's test
   folded into the `if`).
-- `func_80057814` (28): the `.greg` says why `other` skips `$a2`/`$a3`:
+- `Mr3EntryGateTime` (28): the `.greg` says why `other` skips `$a2`/`$a3`:
   it conflicts with `b` (prefers `$a1`/`$a2`), `who` (`$a2`) and `g * 8`
   (pseudo 93, `$a1`/`$a3`: its `sll $a1, $a3, 3` reads the parameter's
   `$a3`), all of lower priority. `g * 8` lives from the entry to both
@@ -393,7 +393,7 @@ identical arms are still the workaround.
   -1): no change. In the else arm ours compares with `who` (`$a2`), the
   original with `other`: CSE picks the class head by the longer life, so
   in the original `other` likely outlives `who`.
-- `func_800574EC` (2 aligned): `PairClear35` (moved above `Restart35`)
+- `Mr3LapRestart` (2 aligned): `PairClear35` (moved above `Restart35`)
   for the second loop gives the original's index-first `addu` and
   `addiu` (a local pointer or a direct `m_1A8[n][j]` adds the base first),
   but the loop's `slti` lands after the stores so the delay slot is
@@ -401,7 +401,7 @@ identical arms are still the workaround.
 
 ## Group 3u
 
-- `func_800583BC` (1 aligned, unchanged). The scheduler's verbose dumps
+- `Mr3BikeEffects` (1 aligned, unchanged). The scheduler's verbose dumps
   (`-fsched-verbose=5`, docs/matching_techniques.md) explain the swap.
   Expand emits the table's `high`/`lo_sum` before the index's `sll`
   whatever the form, and sched1 keeps that order (equal priorities, ties
@@ -415,7 +415,7 @@ identical arms are still the workaround.
   `addu`, after the `sll` and into `$t1`, the reload register of `kind`
   (6 aligned). Also no change: the table as a struct member
   (`D_800C68DC.a[kind]`) or a row of a 2-D array (`[0][kind]`).
-- `func_800574EC` (2 aligned): `PairClear35(&o->m_378->m_1A8[n][j])` in
+- `Mr3LapRestart` (2 aligned): `PairClear35(&o->m_378->m_1A8[n][j])` in
   the restart loop gives `(plus run (j * 8))`, and local alloc ties the
   sum to the run's register (`$v0`). The loop's `slt` also wants `$v0`,
   so it has to wait for the stores (an anti-dependence), and the delay
@@ -427,7 +427,7 @@ identical arms are still the workaround.
 
 ## Group 3v
 
-`func_800583BC` (1 aligned): in sched2, the case block's reload (`lw $t1,
+`Mr3BikeEffects` (1 aligned): in sched2, the case block's reload (`lw $t1,
 0xB4($sp)`) only feeds the `sll`. Scheduling backward from the `addu`,
 the `sll` is placed first, and the reload is then ready together with
 the table's `addiu` and `lui`. At equal priority the load always wins
@@ -438,24 +438,24 @@ give.
 
 ## Group 3y
 
-`func_800583BC` (2 off, the kind's reload after the table's `lui`): the
+`Mr3BikeEffects` (2 off, the kind's reload after the table's `lui`): the
 table read as a struct's array field, through a cast to `int (*)[9]`,
 through its address cast, by a byte offset, or with the index `(u32)`:
 all 2.
 
-Greedy sweeps on `func_800574EC` (2) and `func_80057814` (28): nothing better.
+Greedy sweeps on `Mr3LapRestart` (2) and `Mr3EntryGateTime` (28): nothing better.
 
 ## Group 3ag (permuter)
 
-- `func_800583BC` (1 aligned): 35 min (`-j1`), about 16k iterations,
+- `Mr3BikeEffects` (1 aligned): 35 min (`-j1`), about 16k iterations,
   best = base (score 60). Nothing to write up.
-- `func_800574EC` (2 aligned): an earlier run was stopped after about 240
+- `Mr3LapRestart` (2 aligned): an earlier run was stopped after about 240
   iterations. Rerun for 35 min: 25.2k iterations, nothing beat the base
   (score 140).
 
 ## Group 3ah (assignment sweeps)
 
-- `func_800583BC` (1 aligned, unchanged). Two exhaustive sweeps of
+- `Mr3BikeEffects` (1 aligned, unchanged). Two exhaustive sweeps of
   variable assignment (`tools/sweep.py edits`, `-j1`): the engine case's
   three values (the table's id, the rand result, the pitch) in every
   assignment to a fresh local or a variable dead there (`s`, `g`, `v`,
@@ -464,7 +464,7 @@ Greedy sweeps on `func_800574EC` (2) and `func_80057814` (28): nothing better.
   revs, the top, the gap, the volume) over the same variables, every
   assignment their lives allow: 1259 variants. None better: the
   registers already match, and the swap is sched2's tie (Group 3v).
-- `func_800574EC` (2 aligned, unchanged). The restart's two clearing
+- `Mr3LapRestart` (2 aligned, unchanged). The restart's two clearing
   loops, every way of holding their values: the first loop through `tt`,
   direct or a run pointer; the pair's address as `row[j]`, a pointer to
   `&m_1A8[n][j]` or `m_1A8[n] + j`, direct, or through an inline taking
@@ -478,7 +478,7 @@ Greedy sweeps on `func_800574EC` (2) and `func_80057814` (28): nothing better.
 Weights favouring natural rewrites, `--keep-prob 0.7` (see chunk_40's
 write-up).
 
-- `func_800583BC` (1 aligned, unchanged): 71k iterations, base score 60,
+- `Mr3BikeEffects` (1 aligned, unchanged): 71k iterations, base score 60,
   best 10, invalid: it puts `g = kind;` under `case 7:` (before `case 8:`'s
   label, so case 8 reads a stale `g`) and indexes the table with `g`,
   plus a dead `if` and a temp for `pos`. That puts the kind's reload
@@ -486,16 +486,16 @@ write-up).
   with the copy alone), but in `g`'s `$s3` rather than `$t1`. The copy
   inside the case block (`g = kind;` or a fresh local before the lookup)
   is the base's 1; the shared case moved first in the switch is 28.
-- `func_800574EC` (2 aligned, unchanged): 107k iterations, nothing beat
+- `Mr3LapRestart` (2 aligned, unchanged): 107k iterations, nothing beat
   the base (score 140).
-- `func_800583BC` again, 60 min (`-j4`) with the default weights and
+- `Mr3BikeEffects` again, 60 min (`-j4`) with the default weights and
   `--keep-prob 0.85`: 36k iterations, best 10 with the same invalid idea
   (`g = kind;` under `case 3:`, before the other labels, the lookup
   through `g`).
 
 ## Group D5
 
-- `func_80057814` (28 aligned, unchanged). The lap compared as
+- `Mr3EntryGateTime` (28 aligned, unchanged). The lap compared as
   `q->m_04 == e->m_04` (or `e->m_04` stored straight from `b->m_lap` with
   no `lap`): CSE folds it to the same code. `lap`, `who` and `other`
   each `int`, `s8`, `short`, `u8` or `unsigned` (124 variants): none
@@ -509,7 +509,7 @@ write-up).
 
 ## Group D5c
 
-- `func_80057814` (28 aligned, unchanged). `lap`, `who`, `other` and `dt`
+- `Mr3EntryGateTime` (28 aligned, unchanged). `lap`, `who`, `other` and `dt`
   declared in all 24 orders give 28 each, so the pseudo numbers don't
   decide anything here. The `-dg` dump agrees with Group 2's reading.
   `other` (priority 3462) conflicts with `g * 8` (pseudo 93, 1509, which
@@ -521,7 +521,7 @@ write-up).
 
 ## Group D6
 
-- `func_800574EC` matches. In the restart's second loop the original
+- `Mr3LapRestart` matches. In the restart's second loop the original
   adds `j * 8` to the race first, then the row's base (`addu $v0, $v0,
   $v1`, `addiu $v0, $v0, 0x1E8`), and stores at 0 and 4. Two things had
   to hold. The sum's first operand must be `j * 8`: local alloc ties the
@@ -534,7 +534,7 @@ write-up).
   and folds the base into the stores' offsets (`sw 0x1E8($v0)`, 6
   aligned). Reassigning `q` changes the register the sum lives in, so
   that equivalence is gone and the `addiu` stays.
-- `func_800583BC` (1 aligned, unchanged), why the swap is sched2's. The
+- `Mr3BikeEffects` (1 aligned, unchanged), why the swap is sched2's. The
   case block is the reload `lw $t1` (kind), the `lui`/`addiu` of the
   table, `sll`, `addu`, `lw`, `bltz`. sched.c schedules backwards, and
   priorities only grow along true dependences, so the reload and the
@@ -564,7 +564,7 @@ write-up).
 
 ## Group D6b
 
-- `func_800583BC` matches (1 aligned before). Group D6 found that only a
+- `Mr3BikeEffects` matches (1 aligned before). Group D6 found that only a
   one-insn `la` of the engine's table lets sched2 put the kind's reload
   above the address. Declaring the table small to cc1 gives that `la`
   without reload: `extern int D_800C68DC_s asm("D_800C68DC");`, read as
@@ -577,7 +577,7 @@ write-up).
 
 ## Group D8
 
-- `func_80057814`: 28 -> 25 aligned. The gap's block read the race
+- `Mr3EntryGateTime`: 28 -> 25 aligned. The gap's block read the race
   through a local (`Race *r = o->m_race;`); written `o->m_race->...` at
   both uses, as #916's `MotoPoseParts`. Group X1's sweep measured it
   (docs/matching_techniques.md, "Pointers and locals") but left the
@@ -585,7 +585,7 @@ write-up).
 
 ## Group D29
 
-- `func_80057814` matches (25 aligned before). Two changes, then one
+- `Mr3EntryGateTime` matches (25 aligned before). Two changes, then one
   reuse of a variable:
   - the `do { } while (0)` around `gp->m_01 = other;` (wave 8's sweep)
     dropped: 25 aligned still, 4 runs out of place, one instruction

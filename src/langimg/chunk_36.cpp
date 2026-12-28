@@ -4,6 +4,7 @@
 #include "langimg/track.h"
 #include "langimg/mr3.h"
 #include "langimg/motobase.h"
+#include "langimg/hud.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-37-langimg-chunk36.md). */
@@ -14,19 +15,10 @@ struct Vec36 {
 };
 
 extern int D_800C8A70[];
-extern void *gHud;
 extern int D_800C8A74[]; // not small: its address split, as the original loads it
-
-int HudListAdd(void *c, int a, Mr3Part *s, short b);
-void func_800557C4(CModuleMr3 *o);
-
-int func_800593CC(CModuleMr3 *o, int x, RaceEntry *b);
-void func_80059960(CModuleMr3 *o, int x, RaceEntry *b, TrackSection *l);
-void func_80059B54(CModuleMr3 *o, int i, int s, int a);
-int func_80059BE8(CModuleMr3 *o);
 }
 
-int func_800593CC(CModuleMr3 *o, int x, RaceEntry *b) {
+int Mr3EntryFollowTrack(CModuleMr3 *o, int x, RaceEntry *b) {
     if (b && (((u32)b->m_flags >> 6) & 1) && o->m_race->m_sections.m_count > 0) {
         Vec36 pos;
         TrackSection *sec;
@@ -76,7 +68,7 @@ int func_800593CC(CModuleMr3 *o, int x, RaceEntry *b) {
                 b->m_bits.m_back = 0;
             }
         }
-        func_80059960(o, x, b, a);
+        Mr3WrongWay(o, x, b, a);
     }
     if (b->m_3E == -0x7FFF && b->m_20 != -1 && b->m_22 != -1) {
         int sec0, pt0;
@@ -161,7 +153,7 @@ static inline int Dot36(Vector3 *a, Vector3 *b) {
     return a->vx * b->vx + a->vy * b->vy + a->vz * b->vz;
 }
 
-void func_80059960(CModuleMr3 *o, int x, RaceEntry *b, TrackSection *l) {
+void Mr3WrongWay(CModuleMr3 *o, int x, RaceEntry *b, TrackSection *l) {
     if (!o->m_304 && (o->m_488[b->m_43].b9) && b->m_43 != -1) {
         int ahead = 1;
 
@@ -189,12 +181,12 @@ void func_80059960(CModuleMr3 *o, int x, RaceEntry *b, TrackSection *l) {
                 }
             }
         } else if (!b->m_189 && MotoBaseSpeed(b->m_bike) >= 0 && (b->m_26 != 1 || b->m_22)) {
-            func_80059B54(o, 1, b->m_43, 1500);
+            Mr3ShowSign(o, 1, b->m_43, 1500);
         }
     }
 }
 
-void func_80059B54(CModuleMr3 *o, int i, int s, int a) {
+void Mr3ShowSign(CModuleMr3 *o, int i, int s, int a) {
     Mr3Part *p = &o->m_C74[s];
 
     p->m_10 = o->m_3B0;
@@ -203,10 +195,10 @@ void func_80059B54(CModuleMr3 *o, int i, int s, int a) {
     p->m_38 = 0xFFFFFF;
     p->m_04 = a;
     p->m_3C = 0x10;
-    HudListAdd(gHud, o->m_C4[s], p, 5);
+    HudListAdd(gHud, o->m_C4[s], (HudItem *)p, 5);
 }
 
-int func_80059BE8(CModuleMr3 *o) {
+int Mr3RacingUpdate(CModuleMr3 *o) {
     Race *r = o->m_race;
 
     if (!(r->m_00 & 3)) {
@@ -227,7 +219,7 @@ int func_80059BE8(CModuleMr3 *o) {
             b++;
         } while (!found && ++i < 5);
         if (!found) {
-            func_800557C4(o);
+            Mr3RaceOver(o);
         }
     }
     return o->m_race->m_1E08 != 3 && o->m_race->m_1E08 != 4;

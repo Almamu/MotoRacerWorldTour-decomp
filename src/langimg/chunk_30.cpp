@@ -118,8 +118,6 @@ struct Objs29 {
 };
 extern int *D_800CB2F8;
 extern char *D_800C9E94; // a table of names
-void func_80054744(CModuleMr3 *g, char *s, int t, int i, int a, int c, int d);
-// A bike's model: its matrix at 0x34
 struct Body29 {
     u8 m_00[0x34];
     MATRIX *m_34;
@@ -194,7 +192,7 @@ int Mr3SetPlayerEntry(CModuleMr3 *g, int i, int k) {
 
             buf[0] = k + '1';
             buf[1] = 0;
-            func_80054744(g, buf, 3000, i, 4, 0xFFFF, 4);
+            Mr3Message(g, buf, 3000, i, 4, 0xFFFF, 4);
         }
     }
     return 1;

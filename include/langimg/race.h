@@ -404,7 +404,7 @@ void RacePosInit(RacePos *c);
 // up vectors, padded by pad; out gets that frame (chunk_31)
 void RaceEntryBox(RaceEntry *b, MATRIX *out, int pad);
 // The race's entries and their bikes (chunk_31). An entry's mode (its flags' second byte,
-// RaceEntrySetMode): 1 and 2 racing, 3 done (placed by points or time), 4 out.
+// RaceEntrySetMode; mr3.h's RaceModeName): 0 unused, 1 not started, 2 running, 3 arrived, 4 out.
 // RaceSortPlaces puts the entries in order, m_byPlace and m_placeOf: those racing by lap and
 // how far along it they are (RaceEntryLapProgress), then the ones done, then the others (the
 // callers pass a second argument it doesn't read). RaceRankByPoints sorts the entries in by

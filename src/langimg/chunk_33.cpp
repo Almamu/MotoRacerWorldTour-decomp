@@ -23,6 +23,9 @@
 #include "langimg/bike.h"
 #include "langimg/traffic.h"
 #include "langimg/trackvis.h"
+#include "langimg/hud.h"
+#include "langimg/racehud.h"
+#include "langimg/particle.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-34-langimg-chunk33.md).
@@ -31,43 +34,17 @@
  * (((u32)b->m_flags >> 6) & 1): the original shifts it down (srl), where the
  * bit-field is tested masked (andi 0x40). */
 
-// Codegen: func_80053F54 matches only with MatRotationY declared void (its
+// Codegen: Mr3DrawView matches only with MatRotationY declared void (its
 // result unused; vecmath.h's returns m)
 void MatRotationYV(MATRIX *m, MATRIX *s) __asm__("MatRotationY");
 
 extern "C" {
-struct Ent33x {
-    u8 m_00[0x14];
-    int m_14;
-};
-struct Ent33b {
-    u8 m_00[4];
-    Ent33x *m_04;
-};
-// Two numbers to draw
-struct Lap33 {
-    u8 m_00[0xC];
-    short m_0C;
-    short m_0E;
-};
 struct Sel33b {
     u8 m_00[4];
     int m_04; // flags
 };
 
 extern int D_800C6804[];
-// The display's vtable entry (DisplayVtEntry) as returning a screen (entry 14)
-struct VtEntry33s {
-    short m_delta;
-    short m_index;
-    Screen *(*m_func)(void *self, int v);
-};
-// An image: two of its bytes
-struct Img33 {
-    u8 m_00;
-    u8 m_01[3];
-    u8 m_04;
-};
 extern int D_800C679C, D_800C67A0, D_800C67A4, D_800C67A8; // four images
 extern int D_800C6770[2];
 extern short D_800C6778[2];
@@ -86,39 +63,16 @@ int D_800C67A8 = 0;
 int D_800C67AC[8] = {3, 10, 27, 28, 29, 30, 5, 7};
 extern int D_800D49A4;
 extern int gRaceFont1, gRaceFont3; // fonts
-extern void *gTrickMsg;
-void TrickMsgDraw(void *p, int a, Lap33 *l);
 extern int D_800D49F0;
-void func_8005663C(CModuleMr3 *o);
-void DashboardShow(int a, int b);
-int HudFeedAdd(void *p, int a, int b, int c, int d, int e, int f, int g);
-void func_8005A59C(CModuleMr3 *o);
-void func_800536F4(CModuleMr3 *o);
-void func_80053738(CModuleMr3 *o, int i);
-void func_800537FC(CModuleMr3 *o, int a, Lap33 *l);
-void func_800539DC(CModuleMr3 *o, int i);
-void func_80053D4C(CModuleMr3 *o);
-void func_80053E44(CModuleMr3 *o);
-void func_800542A4(CModuleMr3 *o);
-void func_800544A8(CModuleMr3 *o);
-char *func_800546D4(int i);
-int func_80054744(CModuleMr3 *o, int a, int b, u32 i, int k, int c, int d);
-void func_800547F4(void);
-void func_800547FC(CModuleMr3 *o, Display *g, int i, int a);
-void func_800550C0(CModuleMr3 *o);
-int func_80055188(CModuleMr3 *o);
-int func_80055320(CModuleMr3 *o);
-int func_800553CC(CModuleMr3 *o);
-int func_80055410(CModuleMr3 *o);
 }
 
-void func_800536F4(CModuleMr3 *o) {
+void Mr3ShowDashboard(CModuleMr3 *o, int i, void *unused) {
     if (!o->m_358) {
         DashboardShow(gScreen->m_right, gScreen->m_bottom);
     }
 }
 
-void func_80053738(CModuleMr3 *o, int i) {
+void Mr3MarkNextPoint(CModuleMr3 *o, int i) {
     int k = o->m_470[i];
     Race *r = o->m_race;
     RaceEntry *b = 0;
@@ -146,7 +100,7 @@ void func_80053738(CModuleMr3 *o, int i) {
     }
 }
 
-void func_800537FC(CModuleMr3 *o, int a, Lap33 *l) {
+void Mr3DrawPoints(CModuleMr3 *o, int a, RaceEntry *l) {
     Screen *scr = gScreen;
     int x;
     int y;
@@ -186,13 +140,13 @@ void func_800537FC(CModuleMr3 *o, int a, Lap33 *l) {
         IntToStr(buf, l->m_0E);
         FontDraw((Font *)gRaceFont1, buf, x, y, h);
     }
-    TrickMsgDraw(gTrickMsg, a, l);
+    TrickMsgDraw((TrickMsg *)gTrickMsg, a, l);
 }
 
 // The table row read through one pointer bumped between its two words keeps GCC from
 // strength-reducing them (the original indexes it from n each pass). The images' address in a
 // local of its own puts its lui before the text's stores, as the original (the permuter's).
-void func_800539DC(CModuleMr3 *o, int i) {
+void Mr3DrawSlipstream(CModuleMr3 *o, int i) {
     int k;
     RaceEntry *b;
     Race *r;
@@ -256,7 +210,7 @@ void func_800539DC(CModuleMr3 *o, int i) {
     }
 }
 
-void func_80053BF8(CModuleMr3 *o, WorldCell **z, int n) {
+void Mr3MarkCells(CModuleMr3 *o, WorldCell **z, int n) {
     Cobjet *last = 0;
     int test = 0;
     int skip;
@@ -297,7 +251,7 @@ void func_80053BF8(CModuleMr3 *o, WorldCell **z, int n) {
     }
 }
 
-void func_80053D4C(CModuleMr3 *o) {
+void Mr3MarkObjects(CModuleMr3 *o) {
     CobjetList *l = (CobjetList *)o->m_74;
     int n = l->m_count;
     Cobjet **p = l->m_items;
@@ -307,11 +261,12 @@ void func_80053D4C(CModuleMr3 *o) {
     for (; n; n--) {
         Cobjet *e = *p++;
         if (e && (e->m_flags & 0xE) == 2) {
-            Ent33b *x = (Ent33b *)CobjetGetModel(e);
+            Model *x = (Model *)CobjetGetModel(e);
             if (x) {
-                Ent33x *y = x->m_04;
+                ModelMesh *y = x->m_mesh;
                 v = e->m_pos;
-                if (FrustumContains((Frustum *)&gFrustumSmall, &v, y->m_14, o->m_world->m_38, d)) {
+                if (FrustumContains((Frustum *)&gFrustumSmall, &v, y->m_radius, o->m_world->m_38,
+                                    d)) {
                     e->m_flags |= 0x10;
                 }
             }
@@ -319,7 +274,7 @@ void func_80053D4C(CModuleMr3 *o) {
     }
 }
 
-void func_80053E44(CModuleMr3 *o) {
+void Mr3ScanGround(CModuleMr3 *o) {
     int k;
     WorldCell **p;
 
@@ -354,7 +309,6 @@ static inline RaceEntry *RaceEntryAt33(Race *r, int k) {
 }
 
 extern "C" {
-void func_80053F54(CModuleMr3 *o, int i);
 extern int gWorldViews; // the players' WorldViews (world.h), declared small: its address is an la
 }
 
@@ -372,7 +326,7 @@ static inline void SetTrans33(MATRIX *m, Vector3 *v) {
 /* A player's view drawn: the camera's matrix for the frustum, then, by the
  * player's flags, the course's items (in three lists, with their sounds)
  * and the bike's position for the overlay. */
-void func_80053F54(CModuleMr3 *o, int i) {
+void Mr3DrawView(CModuleMr3 *o, int i) {
     u32 f = ((u32 *)o->m_488)[i]; // through a pointer: i * 4 + the array, as the original adds them
     MATRIX t;
     MATRIX u;
@@ -394,19 +348,19 @@ void func_80053F54(CModuleMr3 *o, int i) {
     if ((f >> 3) & 1) {
         int sp, sp2, j;
 
-        SpadStackCall((void *)func_80053E44, o);
+        SpadStackCall((void *)Mr3ScanGround, o);
         GteSetViewMatrix(0, o->m_C68);
         WorldViewBeginFrame(&((WorldView *)&gWorldViews)[i]);
         sp = SetSp(0x1F8003F0);
-        func_80053BF8(o, o->m_world->m_visA, o->m_world->m_countA);
+        Mr3MarkCells(o, o->m_world->m_visA, o->m_world->m_countA);
         SetSp(sp);
         WorldDraw();
         sp2 = SetSp(0x1F8003F0);
-        func_80053BF8(o, o->m_world->m_visB, o->m_world->m_countB);
+        Mr3MarkCells(o, o->m_world->m_visB, o->m_world->m_countB);
         for (j = 0; j < o->m_world->m_countB; j++) {
             WorldViewAddSector(&((WorldView *)&gWorldViews)[i], o->m_world->m_visB[j], 0);
         }
-        func_80053BF8(o, o->m_world->m_visC, o->m_world->m_countC);
+        Mr3MarkCells(o, o->m_world->m_visC, o->m_world->m_countC);
         for (j = 0; j < o->m_world->m_countC; j++) {
             WorldViewAddSector(&((WorldView *)&gWorldViews)[i], o->m_world->m_visC[j], 1);
         }
@@ -421,7 +375,7 @@ void func_80053F54(CModuleMr3 *o, int i) {
     }
 }
 
-void func_800542A4(CModuleMr3 *o) {
+void Mr3InitShadows(CModuleMr3 *o) {
     int i;
     Vector3 v;
     Vector3 lo;
@@ -466,14 +420,14 @@ void func_800542A4(CModuleMr3 *o) {
     }
 }
 
-void func_800544A0(CModuleMr3 *o) {
+void Mr3QuitHook(CModuleMr3 *o) {
 }
 
 // The count and the flag 1 set before the bikes' table is read (the prologue sets them first),
 // the vector copied field by field with the flag stored between its loads and stores, a bike
 // pointer and count of the second walk's own, c bumped before f, and the vtable entry called as
 // returning int (its table in $v1).
-void func_800544A8(CModuleMr3 *o) {
+void Mr3DrawShadows(CModuleMr3 *o) {
     int i;
     int j;
     RaceEntry *b;
@@ -530,7 +484,7 @@ void func_800544A8(CModuleMr3 *o) {
     }
 }
 
-char *func_800546D4(int i) {
+char *RaceModeName(int i) {
     switch (i) {
     case 0:
         return "UNUSED";
@@ -546,10 +500,10 @@ char *func_800546D4(int i) {
     return "ERROR";
 }
 
-static inline int func_80054744_draw(CModuleMr3 *o, u32 i, int a, int b, int img, int c, int d) {
-    return HudFeedAdd(o->m_310[i], a, b, img, c, 0, 300, d);
+static inline int Mr3MessageAdd(CModuleMr3 *o, u32 i, char *a, int b, int img, int c, int d) {
+    return HudFeedAdd((HudFeed *)o->m_310[i], a, b, img, c, 0, 300, d);
 }
-int func_80054744(CModuleMr3 *o, int a, int b, u32 i, int k, int c, int d) {
+int Mr3Message(CModuleMr3 *o, char *a, int b, u32 i, int k, int c, int d) {
     int r = -1;
 
     if (i < 2 && o->m_310[i]) {
@@ -564,23 +518,23 @@ int func_80054744(CModuleMr3 *o, int a, int b, u32 i, int k, int c, int d) {
         }
         c &= 0xFFFFFF;
         // The image's index scaled by hand: indexed, GCC built m_310's address first.
-        r = func_80054744_draw(o, i, a, b, *(int *)((u8 *)D_800C6804 + (r << 2)), c, d);
+        r = Mr3MessageAdd(o, i, a, b, *(int *)((u8 *)D_800C6804 + (r << 2)), c, d);
     }
     return r;
 }
 
-void func_800547F4(void) {
+void Mr3Entry15(void) {
 }
 
 // The speed with its lap bonus in a block-local sum, so the product of the multiply by 0xB33
 // shares its register
-void func_800547FC(CModuleMr3 *o, Display *g, int i, int a) {
+void Mr3DrawCrouch(CModuleMr3 *o, Display *g, int i, int a) {
     int k;
     Race *r;
     RaceEntry *b;
     CobjetMotoHumain *st;
     Screen *s;
-    VtEntry33s *vt;
+    DisplayVtEntry *vt;
     int q;
     int v;
     int h;
@@ -588,7 +542,7 @@ void func_800547FC(CModuleMr3 *o, Display *g, int i, int a) {
     int lo;
     int sc = 0xB33;
     int x;
-    Img33 *img;
+    VrmTexture *img;
 
     if (!g) {
         return;
@@ -606,8 +560,9 @@ void func_800547FC(CModuleMr3 *o, Display *g, int i, int a) {
     if (!st->m_59 || !st->m_58) {
         return;
     }
-    vt = (VtEntry33s *)g->m_vt;
-    s = vt[14].m_func((char *)g + vt[14].m_delta, o->m_C4[i]);
+    vt = g->m_vt;
+    s = ((Screen * (*)(void *, int)) vt[14].m_func)((char *)g + vt[14].m_delta,
+                                                    o->m_C4[i]); // the screen selected
     v = st->m_crouch.m_value;
     q = st->m_crouchRate / 4;
     h = st->m_takeoffCrouchRate / 2;
@@ -628,48 +583,27 @@ void func_800547FC(CModuleMr3 *o, Display *g, int i, int a) {
         w = (u * sc >> 12) + 0x666;
     }
     gSpriteLevel = 0x80;
-    img = (Img33 *)gVrmTable[151];
+    img = gVrmTable[151];
     gSpriteMode = 0;
     {
         int y = s->m_right - 1;
 
-        x = y - (img->m_04 - img->m_00);
+        x = y - (img->m_u1 - img->m_u0);
     }
     if (!i && a) {
         x = s->m_left;
     }
-    SpriteDrawScaled((VrmTexture *)img, 0x220, x + 0x21, s->m_top + o->m_3AC, 0x1000, w, 0);
+    SpriteDrawScaled(img, 0x220, x + 0x21, s->m_top + o->m_3AC, 0x1000, w, 0);
 }
 
 extern "C" {
-extern int gHud;
-extern int gParticles[];
-extern void *gRaceGap;
 extern int D_800CB374;
-extern int gStartLights;
-void HudListUpdate(int a, int b);
-void HudFeedUpdate(void *p);
-int func_80056874(CModuleMr3 *o);
-int func_8005A594(CModuleMr3 *o);
-int func_80059BE8(CModuleMr3 *o);
-int func_80059FAC(CModuleMr3 *o);
-int func_8005A148(CModuleMr3 *o);
-int func_800589B0(CModuleMr3 *o);
-void ParticlesStep(int *p);
-void func_80055650(CModuleMr3 *o, RaceEntry *b, int i);
-void RaceGapSlide(void *p, int k);
-void TrickMsgUpdate(void *p, int k, RaceEntry *b);
-void StartLightsInit(int *p, int t);
-void StartLightsUpdate(int *p, int t);
-int func_800567CC(CModuleMr3 *o);
 void func_8004F76C(CModuleMr3 *o);
-void func_80057D14(CModuleMr3 *o, int all);
-int func_800549EC(CModuleMr3 *o);
 }
 
-/* The race's frame: its state, then (unless paused) the bikes' frame (func_800589B0), their
+/* The race's frame: its state, then (unless paused) the bikes' frame (Mr3BikesFrame), their
  * paths, the HUD's lines and the cameras, the countdown's sounds, the views. */
-int func_800549EC(CModuleMr3 *o) {
+int Mr3Frame(CModuleMr3 *o) {
     int two = (o->m_race->m_00 & 0xA8) != 0;
     int ran = 0;
     int a, v;
@@ -682,48 +616,48 @@ int func_800549EC(CModuleMr3 *o) {
     gRace = (CModuleMr3 *)gModuleAdding;
     CModuleKeepFrame(o);
     o->m_348 = 0;
-    func_80055410(o);
+    Mr3EndCrashes(o);
     SPAD_STACK(0x1F8003F8);
-    func_80055188(o);
+    Mr3FrameBegin(o);
     SPAD_STACK_END();
     if (!o->m_348 && !o->m_35C) {
         o->m_380 = o->m_382 != 0;
         SPAD_STACK(0x1F800300);
         HudListUpdate(gHud, 0);
         SPAD_STACK_END();
-        HudFeedUpdate(o->m_310[0]);
+        HudFeedUpdate((HudFeed *)o->m_310[0]);
         if (o->m_310[1]) {
-            HudFeedUpdate(o->m_310[1]);
+            HudFeedUpdate((HudFeed *)o->m_310[1]);
         }
         if (o->m_358 || (o->m_498->m_19)) {
             if (o->m_race->m_1E08 != 1) {
-                func_80056874(o);
+                Mr3ClockUpdate(o);
             }
             o->m_490 |= o->m_race->m_1E3A || o->m_358;
             switch (o->m_race->m_1E08) {
             case 1:
                 break;
             case 2:
-                func_8005A594(o);
+                Mr3CountdownUpdate(o);
                 break;
             case 3:
             case 4:
-                func_80059BE8(o);
+                Mr3RacingUpdate(o);
                 break;
             case 5:
             case 6:
-                func_80059FAC(o);
+                Mr3EndMenu(o);
                 break;
             case 7:
             case 8:
-                func_8005A148(o);
+                Mr3EndMenuRanked(o);
                 break;
             }
             if ((o->m_380 = o->m_380 && o->m_382)) {
-                func_800589B0(o);
+                Mr3BikesFrame(o);
                 ran = 1;
                 SPAD_STACK(0x1F8003F8);
-                ParticlesStep(gParticles);
+                ParticlesStep(&gParticles);
                 SPAD_STACK_END();
                 if (gGameMode == 2) {
                     int i;
@@ -740,7 +674,7 @@ int func_800549EC(CModuleMr3 *o) {
                                     b->m_41 = p;
                                 }
                             }
-                            func_80055650(o, b, i);
+                            Mr3EntryFinished(o, b, i);
                         }
                     }
                 }
@@ -756,7 +690,7 @@ int func_800549EC(CModuleMr3 *o) {
 
                     k = two;
                     do {
-                        RaceGapSlide(gRaceGap, k);
+                        RaceGapSlide((RaceGap *)gRaceGap, k);
                     } while (--k >= 0);
                 }
                 if (gTrickMsg) {
@@ -764,7 +698,8 @@ int func_800549EC(CModuleMr3 *o) {
 
                     k = two;
                     do {
-                        TrickMsgUpdate(gTrickMsg, k, RaceEntryAt33(o->m_race, o->m_470[k]));
+                        TrickMsgUpdate((TrickMsg *)gTrickMsg, k,
+                                       RaceEntryAt33(o->m_race, o->m_470[k]));
                     } while (--k >= 0);
                 }
                 if (two) {
@@ -804,21 +739,21 @@ int func_800549EC(CModuleMr3 *o) {
 
             if ((u32)(r->m_1E08 - 2) < 2) {
                 if (t < -5499 || !D_800CB374) {
-                    StartLightsInit(&gStartLights, t);
+                    StartLightsInit((StartLights *)&gStartLights, t);
                 } else if ((u32)(t + 5499) < 7000) {
-                    StartLightsUpdate(&gStartLights, t);
+                    StartLightsUpdate((StartLights *)&gStartLights, t);
                 }
             }
         }
         if (o->m_race->m_1E08 == 1) {
-            func_800567CC(o);
+            Mr3IntroUpdate(o);
         }
         SPAD_STACK(0x1F8003F8);
         SeqSetStep(o->m_6C);
         SPAD_STACK_END();
     }
     SPAD_STACK(0x1F8003F8);
-    func_800553CC(o);
+    Mr3FrameRecord(o);
     SPAD_STACK_END();
     if (!o->m_348) {
         if (o->m_304) {
@@ -829,7 +764,7 @@ int func_800549EC(CModuleMr3 *o) {
         func_8004F76C(o);
         SPAD_STACK_END();
         if (!o->m_358 && o->m_380 && o->m_382 == 1) {
-            func_80057D14(o, ran);
+            Mr3SoundsUpdate(o, ran);
         }
     }
     if (o->m_382 < 0) {
@@ -843,7 +778,7 @@ int func_800549EC(CModuleMr3 *o) {
     return 1;
 }
 
-void func_800550C0(CModuleMr3 *o) {
+void Mr3CountEntries(CModuleMr3 *o) {
     Race *r = o->m_race;
     RaceEntry *p;
     RaceEntry *end;
@@ -877,7 +812,7 @@ void func_800550C0(CModuleMr3 *o) {
     o->m_32C = (o->m_race->m_00 & 0xA8) ? 2 : 1;
 }
 
-int func_80055188(CModuleMr3 *o) {
+int Mr3FrameBegin(CModuleMr3 *o) {
     int i;
 
     o->m_35C = gTimerPaused;
@@ -894,7 +829,7 @@ int func_80055188(CModuleMr3 *o) {
         CanimGameClockUpdate();
     }
     if (o->m_358) {
-        func_80055320(o);
+        Mr3StartSeqs(o);
     }
     for (i = 3; i >= 0; i--) {
         ((int *)o->m_E4)[i] = 0; // one per object kind (chunk_03)
@@ -909,9 +844,9 @@ int func_80055188(CModuleMr3 *o) {
     }
     if (o->m_00b >> 7) { // m_f.m_b7, read unsigned
         FrustumClearCells((Frustum *)&gFrustumSmall);
-        func_8005663C(o);
+        Mr3NextIntroSeq(o);
     }
-    func_800550C0(o);
+    Mr3CountEntries(o);
     return 1;
 }
 
@@ -921,7 +856,7 @@ static inline u32 SeqWord33(Seq *s) {
     return *(u32 *)((char *)s + 0x18);
 }
 
-int func_80055320(CModuleMr3 *o) {
+int Mr3StartSeqs(CModuleMr3 *o) {
     Seq *s;
 
     Mr3PlacesLayout(o);
@@ -936,7 +871,7 @@ int func_80055320(CModuleMr3 *o) {
     return 1;
 }
 
-int func_800553CC(CModuleMr3 *o) {
+int Mr3FrameRecord(CModuleMr3 *o) {
     if (o->m_300) {
         Mr3ReplayRecord(o);
         Mr3ReplayCheck(o);
@@ -944,7 +879,7 @@ int func_800553CC(CModuleMr3 *o) {
     return 1;
 }
 
-int func_80055410(CModuleMr3 *o) {
+int Mr3EndCrashes(CModuleMr3 *o) {
     int i;
 
     if (o->m_2F4) {
@@ -958,12 +893,12 @@ int func_80055410(CModuleMr3 *o) {
                 RaceEntryCrashEnd((RaceEntry *)b);
             }
         }
-        func_8005A59C(o);
+        Mr3RaceReset(o);
         o->m_2F4 = 0;
     }
     return 1;
 }
 
-/* After the file's strings: the panel images func_80054744_draw is given, by
+/* After the file's strings: the panel images Mr3MessageAdd is given, by
  * kind (0x800C6804) */
 int D_800C6804[5] = {0x10, 0x13, 0x12, 0x11, 0x14};
