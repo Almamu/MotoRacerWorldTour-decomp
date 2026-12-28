@@ -63,7 +63,7 @@ extern u_short gSliceBuf[]; /* decoded slice buffer */
 extern DISPENV gMovieDisp[2];
 extern DRAWENV gMovieDraw[2];
 extern DECENV gMovieDec;       /* the decoding environment */
-extern int D_801C646C;         /* libcd: StCdInterrupt is due (StCdIntrFlag in the sample) */
+extern int StCdIntrFlag;       /* libcd: StCdInterrupt is due (StCdIntrFlag in the sample) */
 extern u_long gMovieMaxFrame;  /* the furthest frame */
 extern u_long gMovieFrame;     /* the current frame */
 extern int gMovieWidth;        /* the movie's width */

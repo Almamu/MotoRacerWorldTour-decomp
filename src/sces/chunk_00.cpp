@@ -302,9 +302,9 @@ void MovieScreenInit(int w, int h) {
 /* DecDCTout's callback: sends the decoded slice to VRAM and starts the next
  * one, or flips the frame buffers when the frame is done. */
 void strCallback(void) {
-    if (D_801C646C) {
+    if (StCdIntrFlag) {
         StCdInterrupt();
-        D_801C646C = 0;
+        StCdIntrFlag = 0;
     }
     DrawSync(0);
     LoadImage(&gMovieDec.slice, (u_long *)gMovieDec.imgbuf);

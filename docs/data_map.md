@@ -620,7 +620,11 @@ built with `-G0`, no small data), then `.sbss` and `.bss` to 0x801CFDD8.
 | 0x8019DB74-0x8019DC88 | the VLC decoder's table (108 run/level pairs), its limit and state | `src/sces/vlc.s` (hand-written) |
 | 0x8019DC88-0x801A050C | the language choice's sound bank, a VAB: header `gMenuVh` (0xC20 bytes), body `gMenuVb` (0x1C60) | `src/sces/resources.c` (`src/sces/data/menu.vh`, `menu.vb`) |
 | 0x801A0510-0x801BD884 | three BSx0 pictures ([formats/bs.md](formats/bs.md)): "Sony Computer Entertainment Europe Presents" (`gPresentsBs`, 640x256), the language choice (`gLanguageBs`, 640x256), the title and copyright (`gTitleBs`, 512x256) | `src/sces/resources.c` (`src/sces/data/presents.bs`, `language.bs`, `title.bs`) |
-| 0x801BD884-0x801BDD78 | the libraries' data (lib_00 to lib_01) | disassembled (`data_801BD884`) |
+| 0x801BD884-0x801BD8A8 | the libraries' data (lib_00's first) | disassembled (`data_801BD884`) |
+| 0x801BD8A8-0x801BD8B8 | libcd CDROM's (lib_00) | `lib/psyq/src/libcd/cdrom.c` |
+| 0x801BD8B8-0x801BDCB8 | the libraries' data (lib_00, lib_01) | disassembled (`data_801BD8B8`) |
+| 0x801BDCB8-0x801BDD18 | libcd's streaming modules' (lib_01: C_002 to C_010) | `lib/psyq/src/libcd/c_0*.c` |
+| 0x801BDD18-0x801BDD78 | the libraries' data (lib_01's rest) | disassembled (`data_801BDD18`) |
 | 0x801BDD78-0x801BDEC8 | libpress's data (lib_02): the MDEC's tables and registers | `lib/psyq/src/libpress/libpress.c` |
 | 0x801BDEC8-0x801BFD98 | the libraries' data (lib_02 to lib_04) | disassembled (`data_801BDEC8`) |
 | 0x801BFD98-0x801BFE54 | the developers' pad layer's data (lib_04) | `lib/psyq/sces/input/padinfo.c` |

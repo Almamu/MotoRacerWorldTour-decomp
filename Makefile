@@ -185,6 +185,12 @@ $(PSYQ_GPU_MODULES): MODULE_PAD16 := 1
 # Sony's, with the default flags, padded as libspu's.
 PSYQ_CARD_MODULES := $(patsubst %.c,build/langimg/%.o,$(wildcard lib/psyq/src/libcard/*.c))
 $(PSYQ_CARD_MODULES): MODULE_PAD16 := 1
+# libcd's whole modules (CDROM, the streaming ones), with libcd's -O2 and
+# padded as Sony's; CDREAD2 with the pre970318 cc1 (psy-q-decomp's
+# config/gnu.txt).
+PSYQ_CD_WHOLE := $(foreach m,cdrom c_002 c_005 c_007 c_008 c_009 c_010 cdread2,build/sces/lib/psyq/sces/libcd/$(m).o)
+$(PSYQ_CD_WHOLE): MODULE_PAD16 := 1
+build/sces/lib/psyq/sces/libcd/cdread2.o: MODULE_CC1 := $(PSYQ_CC1_PRE)
 
 # A source file built unlike the rest of its library or target: <target>.<chunk>_GCC,
 # _CFLAGS, _G and _MASPSXFLAGS replace its library's or target's, the same way.
@@ -343,9 +349,11 @@ sces_OBJECTS := \
 	$(BUILD)/sces/src/sces/chunk_01b.o \
 	$(BUILD)/sces/src/sces/vlc.o \
 	$(BUILD)/sces/src/sces/resources.o \
-	$(BUILD)/sces/lib/psyq/sces/lib_00.o \
-	$(BUILD)/sces/lib/psyq/sces/lib_01.o \
 	$(BUILD)/sces/asm/sces/data/data_801BD884.data.o \
+	$(BUILD)/sces/lib/psyq/sces/lib_00.o \
+	$(BUILD)/sces/asm/sces/data/data_801BD8B8.data.o \
+	$(BUILD)/sces/lib/psyq/sces/lib_01.o \
+	$(BUILD)/sces/asm/sces/data/data_801BDD18.data.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_02.o \
 	$(BUILD)/sces/asm/sces/data/data_801BDEC8.data.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_03.o \

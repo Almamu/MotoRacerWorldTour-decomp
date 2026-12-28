@@ -8,7 +8,7 @@ INCLUDE_ASM("asm/sces/nonmatchings/lib_00", __builtin_delete);
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_00", func_80136C88);
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_00", StSetRing);
+#include "libcd/cdrom.c"
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_00", CdInit);
 
