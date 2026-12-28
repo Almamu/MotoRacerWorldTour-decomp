@@ -1,9 +1,8 @@
-/* libpad PADCMD from _padSetAct to the blocks' send function (padcmd.h). */
+/* libpad PADCMD (lib/psyq/src/libpad/padcmd.c) as the game has it: 4.3's,
+ * without _padSetCmd, with the release's padding. */
 
-#include "padcmd.h"
-#define PADCMD_PARTS (PADCMD_A | PADCMD_B | PADCMD_C)
+#define VERSION 43
+#define PADCMD_NO_SETCMD
+#define PADCMD_TEXT_PAD 12
 
 #include "../../src/libpad/padcmd.c"
-
-/* The module's .bss word, which the function still in asm uses. */
-__asm__(".globl D_800DE440\nD_800DE440 = padBlockPtr\n");

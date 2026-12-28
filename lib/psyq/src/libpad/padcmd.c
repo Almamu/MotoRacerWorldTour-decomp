@@ -7,52 +7,25 @@
  * (VERSION), with dcb_decomp's 4.7 libpad (libpad_pdresres_2.c, MIT,
  * lib/psyq/LICENSES/dcb_decomp.txt) as a guide. The executables lack
  * _padSetCmd (PADCMD_NO_SETCMD). The block being read's pointer is the
- * module's .bss (PADCMD_PTR; an executable whose copy has a function still in
- * asm that uses it names it in a top-level asm). */
+ * module's .bss. */
 
 #define LIBPAD_RX volatile
 #include "libpad.h"
 #include "sdkpad.h"
 
-/* The parts of the module the including file builds (PADCMD_PARTS, all by
- * default): an executable whose copy has a function still in asm builds the
- * parts around it as objects of their own, with the functions the module
- * keeps to itself global under the executable's names (PADCMD_SPLIT). */
-#define PADCMD_A 1  /* _padSetAct to _padGetActSize */
-#define PADCMD_B 2  /* _padLoadActInfo */
-#define PADCMD_C 4  /* its send function */
-#define PADCMD_D 8  /* its receive function */
-#define PADCMD_E 16 /* _padSetActAlign to the end */
-#ifndef PADCMD_PARTS
-#define PADCMD_PARTS 31
-#endif
-#ifdef PADCMD_SPLIT
-#define PADCMD_STATIC
-#else
-#define PADCMD_STATIC static
-#endif
-
 extern int (*_padFuncChkEng)(PadPort *p);
 extern void (*_padFuncClrInfo)(PadPort *p);
-#ifndef PADCMD_PTR
-#define PADCMD_PTR padBlockPtr
-#endif
-#if PADCMD_PARTS & PADCMD_A
-static u_char *PADCMD_PTR;
-#else
-extern u_char *PADCMD_PTR;
-#endif
+static u_char *padBlockPtr;
 
 int _padGetActSize(PadPort *p);
 int _padLoadActInfo(PadPort *p, u_char *buf);
 void _padCmdParaMode(PadPort *p, int param);
-PADCMD_STATIC void padCmdQueryModel(PadPort *p);
-PADCMD_STATIC void padCmdQueryMode(PadPort *p, int param);
-PADCMD_STATIC void padCmdQueryAct(PadPort *p, int param);
-PADCMD_STATIC void padCmdQueryComb(PadPort *p, int param);
-PADCMD_STATIC void padCmdQueryBlock(PadPort *p);
+static void padCmdQueryModel(PadPort *p);
+static void padCmdQueryMode(PadPort *p, int param);
+static void padCmdQueryAct(PadPort *p, int param);
+static void padCmdQueryComb(PadPort *p, int param);
+static void padCmdQueryBlock(PadPort *p);
 
-#if PADCMD_PARTS & PADCMD_A
 void _padSetAct(PadPort *p, u_char *data, int len) {
     p->act = data;
     p->actLen = len;
@@ -198,12 +171,9 @@ int _padGetActSize(PadPort *p) {
     return (((p->nModes + 1) >> 1) << 2) + (u_short)(((p->nActs * 5 + 3) & ~3) + 4) + p->size;
 }
 
-#endif
+static void padSendLoad(PadPort *p);
+static int padRecvLoad(PadPort *p);
 
-PADCMD_STATIC void padSendLoad(PadPort *p);
-PADCMD_STATIC int padRecvLoad(PadPort *p);
-
-#if PADCMD_PARTS & PADCMD_B
 int _padLoadActInfo(PadPort *p, u_char *buf) {
     u_char *aligned;
     u_char *mem;
@@ -224,10 +194,7 @@ int _padLoadActInfo(PadPort *p, u_char *buf) {
     return 1;
 }
 
-#endif
-
-#if PADCMD_PARTS & PADCMD_C
-PADCMD_STATIC void padSendLoad(PadPort *p) {
+static void padSendLoad(PadPort *p) {
     switch (p->seq) {
     case 2:
         padCmdQueryMode(p, p->count);
@@ -245,11 +212,8 @@ PADCMD_STATIC void padSendLoad(PadPort *p) {
     }
 }
 
-#endif
-
-#if PADCMD_PARTS & PADCMD_D
 #if VERSION >= 44
-PADCMD_STATIC int padRecvLoad(PadPort *p) {
+static int padRecvLoad(PadPort *p) {
     u_char *a;
     PadBlock *b;
     u_char *src;
@@ -325,9 +289,9 @@ PADCMD_STATIC int padRecvLoad(PadPort *p) {
             src = p->rx + 5;
             n = 3;
             if (p->count == 0) {
-                PADCMD_PTR = b->data = (u_char *)&p->blocks[p->nBlocks];
+                padBlockPtr = b->data = (u_char *)&p->blocks[p->nBlocks];
             } else {
-                PADCMD_PTR = b->data = b[-1].data + ((b[-1].len + 3) & ~3);
+                padBlockPtr = b->data = b[-1].data + ((b[-1].len + 3) & ~3);
             }
         } else {
             n = 5;
@@ -337,15 +301,15 @@ PADCMD_STATIC int padRecvLoad(PadPort *p) {
             if (p->count2 == 0) {
                 break;
             }
-            if (PADCMD_PTR >= p->buf + sizeof(p->buf)) {
+            if (padBlockPtr >= p->buf + sizeof(p->buf)) {
                 p->count = 0;
                 p->count2 = 0;
                 return 0;
             }
-            if (*PADCMD_PTR != *src) {
+            if (*padBlockPtr != *src) {
                 p->check = 0xFFFF;
             }
-            *PADCMD_PTR++ = *src++;
+            *padBlockPtr++ = *src++;
             p->count2--;
         }
         if (p->count2 != 0) {
@@ -370,7 +334,7 @@ PADCMD_STATIC int padRecvLoad(PadPort *p) {
     return 1;
 }
 #else
-PADCMD_STATIC int padRecvLoad(PadPort *p) {
+static int padRecvLoad(PadPort *p) {
     u_char *rx;
     u_char *a;
     PadBlock *b;
@@ -410,9 +374,9 @@ PADCMD_STATIC int padRecvLoad(PadPort *p) {
             n = 3;
             src = p->rx + 5;
             if (p->count == 0) {
-                PADCMD_PTR = b->data = (u_char *)&p->blocks[p->nBlocks];
+                padBlockPtr = b->data = (u_char *)&p->blocks[p->nBlocks];
             } else {
-                PADCMD_PTR = b->data = b[-1].data + ((b[-1].len + 3) & ~3);
+                padBlockPtr = b->data = b[-1].data + ((b[-1].len + 3) & ~3);
             }
         } else {
             src = p->rx + 2;
@@ -422,30 +386,32 @@ PADCMD_STATIC int padRecvLoad(PadPort *p) {
             if (p->count2 == 0) {
                 break;
             }
-            *PADCMD_PTR++ = *src++;
+            *padBlockPtr++ = *src++;
             p->count2--;
         }
+        /* The next block's return through the one after the loop (a goto
+         * back): a return of its own instead is cross-jumped the other way,
+         * and the loop's counter then isn't decremented in the delay slot
+         * of the break's branch. */
         if (p->count2 != 0) {
+        ret0:
             return 0;
         }
-        if (++p->count < p->nBlocks) {
-            p->count2 = 0;
+        if (++p->count >= p->nBlocks) {
+            p->state = 6;
+            p->seq = 0xFE;
             return 0;
         }
-        p->state = 6;
-        p->seq = 0xFE;
-        return 0;
+        p->count2 = 0;
+        goto ret0;
     }
     return 1;
 }
 
 #endif
 
-#endif
-
-#if PADCMD_PARTS & PADCMD_E
-PADCMD_STATIC void padSendAlign(PadPort *p);
-PADCMD_STATIC int padRecvAlign(PadPort *p);
+static void padSendAlign(PadPort *p);
+static int padRecvAlign(PadPort *p);
 
 int _padSetActAlign(PadPort *p, u_char *data) {
     if (_padFuncChkEng(p) != 0) {
@@ -458,13 +424,13 @@ int _padSetActAlign(PadPort *p, u_char *data) {
     return 1;
 }
 
-PADCMD_STATIC void padSendAlign(PadPort *p) {
+static void padSendAlign(PadPort *p) {
     p->cmd = 0x4D;
     p->len = 6;
     p->data = p->align;
 }
 
-PADCMD_STATIC int padRecvAlign(PadPort *p) {
+static int padRecvAlign(PadPort *p) {
     int i;
     int j;
     int n;
@@ -499,8 +465,8 @@ PADCMD_STATIC int padRecvAlign(PadPort *p) {
     return 0;
 }
 
-PADCMD_STATIC void padSendMode(PadPort *p);
-PADCMD_STATIC int padRecvMode(PadPort *p);
+static void padSendMode(PadPort *p);
+static int padRecvMode(PadPort *p);
 
 int _padSetMainMode(PadPort *p, u_char mode, u_char lock) {
     if (_padFuncChkEng(p) != 0) {
@@ -515,7 +481,7 @@ int _padSetMainMode(PadPort *p, u_char mode, u_char lock) {
     return 1;
 }
 
-PADCMD_STATIC void padSendMode(PadPort *p) {
+static void padSendMode(PadPort *p) {
     switch (p->seq) {
     case 2:
         p->cmd = 0x44;
@@ -530,7 +496,7 @@ PADCMD_STATIC void padSendMode(PadPort *p) {
     }
 }
 
-PADCMD_STATIC int padRecvMode(PadPort *p) {
+static int padRecvMode(PadPort *p) {
     if (p->same) {
         if (p->seq == 2) {
             return 1;
@@ -549,34 +515,34 @@ void _padCmdParaMode(PadPort *p, int param) {
     p->len = 1;
 }
 
-PADCMD_STATIC void padCmdQueryModel(PadPort *p) {
+static void padCmdQueryModel(PadPort *p) {
     p->cmd = 0x45;
     p->data = NULL;
     p->len = 0;
 }
 
-PADCMD_STATIC void padCmdQueryMode(PadPort *p, int param) {
+static void padCmdQueryMode(PadPort *p, int param) {
     p->cmd = 0x4C;
     p->data = &p->param;
     p->param = param;
     p->len = 1;
 }
 
-PADCMD_STATIC void padCmdQueryAct(PadPort *p, int param) {
+static void padCmdQueryAct(PadPort *p, int param) {
     p->cmd = 0x46;
     p->data = &p->param;
     p->param = param;
     p->len = 1;
 }
 
-PADCMD_STATIC void padCmdQueryComb(PadPort *p, int param) {
+static void padCmdQueryComb(PadPort *p, int param) {
     p->cmd = 0x47;
     p->data = &p->param;
     p->param = param;
     p->len = 1;
 }
 
-PADCMD_STATIC void padCmdQueryBlock(PadPort *p) {
+static void padCmdQueryBlock(PadPort *p) {
     p->cmd = 0x4B;
     p->data = NULL;
     p->len = 0;
@@ -584,5 +550,4 @@ PADCMD_STATIC void padCmdQueryBlock(PadPort *p) {
 
 #ifdef PADCMD_TEXT_PAD
 SDK_PAD(".text", PADCMD_TEXT_PAD);
-#endif
 #endif

@@ -242,7 +242,7 @@ build/sces/lib/psyq/sces/libcd/cdread2.o build/sces/lib/psyq/sces/libcd/c_011.o 
 PSYQ_PAD_PRE := $(foreach f,$(wildcard $(addprefix lib/psyq/*/libpad/,padcmd*.c padmain.c padif.c padportd.c padseqd.c)),build/$(word 3,$(subst /, ,$(f)))/$(f:.c=.o))
 $(PSYQ_PAD_PRE): MODULE_CC1 := $(PSYQ_CC1_PRE)
 $(foreach t,langimg sces,$(foreach m,padif padportd padseqd,build/$(t)/lib/psyq/$(t)/libpad/$(m).o)): MODULE_PAD16 := 1
-# PADMAIN's and PADCMD's .bss (the game's PADCMD's in its first object) padded
+# PADMAIN's and PADCMD's .bss padded
 # as Sony's objects (MODULE_PAD_BSS, below).
 $(foreach t,langimg sces,build/$(t)/lib/psyq/$(t)/libpad/padmain.o): MODULE_PAD_BSS := 8
 $(foreach t,langimg sces,build/$(t)/lib/psyq/$(t)/libpad/padcmd.o): MODULE_PAD_BSS := 12
