@@ -301,9 +301,10 @@ $(foreach t,$(TARGETS),$(eval $(call target_vars,$(t))))
 # .data, .sdata, .bss) from the objects in command-line order, so an object
 # with only data goes where its data belongs: here ctors.rodata.o first, for
 # __CTOR_LIST__ at the start of .rodata, resources.o after the VLC decoder,
-# and the libraries' data, .sbss and .bss disassembly around the two modules
-# of theirs that define their own (the pad layer's in lib_04, the heap's in
-# lib_10): the pieces before each linked before its chunk, the rest after.
+# and the libraries' data, .sbss and .bss disassembly around the modules of
+# theirs that define their own (libpress's in lib_02, the pad layer's in
+# lib_04, the heap's in lib_10): the pieces before each linked before its
+# chunk, the rest after.
 sces_LOAD    := 0x80133334
 sces_ENTRY   := __SN_ENTRY_POINT
 sces_OBJECTS := \
@@ -315,9 +316,10 @@ sces_OBJECTS := \
 	$(BUILD)/sces/src/sces/resources.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_00.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_01.o \
-	$(BUILD)/sces/lib/psyq/sces/lib_02.o \
-	$(BUILD)/sces/lib/psyq/sces/lib_03.o \
 	$(BUILD)/sces/asm/sces/data/data_801BD884.data.o \
+	$(BUILD)/sces/lib/psyq/sces/lib_02.o \
+	$(BUILD)/sces/asm/sces/data/data_801BDEC8.data.o \
+	$(BUILD)/sces/lib/psyq/sces/lib_03.o \
 	$(BUILD)/sces/asm/sces/data/sbss.sbss.o \
 	$(BUILD)/sces/asm/sces/data/bss.bss.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_04.o \
@@ -432,6 +434,7 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/asm/langimg/data/data_800BCF5C.data.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_00.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_01.o \
+	$(BUILD)/langimg/asm/langimg/data/data_800BD4D0.data.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_02.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_03.o \
 	$(BUILD)/langimg/asm/langimg/data/data_800C3C54.data.o \

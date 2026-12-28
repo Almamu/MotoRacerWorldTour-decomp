@@ -19,31 +19,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", CdRead);
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", CdReadSync);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", func_800AA524);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", func_800AA558);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", DecDCTin);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", DecDCTout);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", func_800AA600);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", DecDCToutCallback);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", func_800AA660);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", func_800AA750);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", func_800AA7E0);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", func_800AA86C);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", func_800AA900);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", func_800AA994);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", func_800AA9AC);
+#include "libpress/libpress.c"
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", _card_info);
 

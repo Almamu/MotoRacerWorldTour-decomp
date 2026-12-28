@@ -65,6 +65,7 @@ BSS = (".bss", ".sbss")
 # A line of splat's data disassembly: /* [rom] vram [bytes] */ .directive args
 ITEM_RE = re.compile(r"^\s*/\* (?:[0-9A-F]+ )?([0-9A-F]{8})(?: [0-9A-F]+)? \*/ \.(\w+)\s*(.*)$")
 # Lines that belong to the data after them
+HEX_RE = re.compile(r"^\s*/\* ([0-9A-F]+) \*/$")
 LEAD_RE = re.compile(r"^\s*(nonmatching|dlabel|glabel|alabel|jlabel)\s+([\w.$]+)")
 NAME_RE = re.compile(r"[A-Za-z_.$][\w.$]*")
 
@@ -506,6 +507,11 @@ def item_size(it):
         return n * size
     if it["dir"] == "space":
         return int(it["arg"], 0)
+    if it["dir"] in ("asciz", "ascii"):  # its bytes, padding included, in the comment after it
+        for ln in it["lines"]:
+            m = HEX_RE.match(ln)
+            if m:
+                return len(m.group(1)) // 2
     return 0  # unknown (a string at the very end): nothing can be cut there
 
 
@@ -737,9 +743,21 @@ def main():
     # puts it with the function that uses it first) and each INCLUDE_RODATA's.
     ro = [(n, AsmData(fpath[n], ".rodata")) for c in chunks for k, f, n in entries[c] if k != "C"]
     ro = [(n, a) for n, a in ro if a.items]
+    # Those a C module's read-only data comes after: they end with their own
+    # last item.
+    has_ro, before_c, last = {n for n, _ in ro}, set(), None
+    for c in chunks:
+        for k, f, n in entries[c]:
+            if k != "C":
+                last = n if n in has_ro else last
+            elif last and elf(ROOT / f)[1].get(".rodata", (0, 0))[1] > 0:
+                before_c.add(last)
+                last = None
     after = [f.lo for f in data_files.values() if ro and f.lo >= ro[-1][1].lo]
     for i, (n, a) in enumerate(ro):  # each ends where the next starts
         end = ro[i + 1][1].lo if i + 1 < len(ro) else min(after, default=a.hi)
+        if n in before_c and item_size(a.items[-1]):
+            end = a.items[-1]["addr"] + item_size(a.items[-1])
         ro[i] = (n, AsmData(a.path, ".rodata", end))
     rodata = dict(ro)
 
