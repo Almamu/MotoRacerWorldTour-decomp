@@ -13,7 +13,7 @@ dlabel D_800B716C
     /* A5988 800B7178 78670480 */ .word ModuleRunnerAcquire
     /* A598C 800B717C E89A0480 */ .word func_80049AE8
     /* A5990 800B7180 E0BE0480 */ .word func_8004BEE0
-    /* A5994 800B7184 94C50580 */ .word func_8005C594
+    /* A5994 800B7184 94C50580 */ .word Mr3StaticInit
     /* A5998 800B7188 30DB0580 */ .word func_8005DB30
     /* A599C 800B718C B42D0680 */ .word func_80062DB4
     /* A59A0 800B7190 BCBA0680 */ .word HudStaticInit

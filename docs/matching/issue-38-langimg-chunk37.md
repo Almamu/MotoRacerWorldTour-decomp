@@ -34,13 +34,13 @@ global (`D_800CB3C0`).
 
 ## Notes
 
-- **The tables declared small.** `func_8005B788` stores through
+- **The tables declared small.** `Mr3StoreEntryOrder` stores through
   `D_800D5F70` and `Mr3ShowPlace` reads `D_800CB400` by index, the
   index's shift before the address's `lui`. Declared as arrays, GCC
   loaded the address first; declared `extern int` (chunk_47's case),
   `(&D_800D5F70)[n++]` matched, and `D_800CB400` only by bytes, after the
   other factor: `o->m_3C4.pad * *(int *)((u8 *)&D_800CB400 + (i << 2))`.
-- **The counts through an inline function.** `func_8005B788` counts the
+- **The counts through an inline function.** `Mr3StoreEntryOrder` counts the
   bikes of kind 1, then of kind 2, with chunk_33's loop; each count is
   copied out of the same register. As an inline function taking the run
   (`func_8005B788_count(o->m_378, 1)`) it matched; with the run in a
@@ -63,7 +63,7 @@ global (`D_800CB3C0`).
 - **A loop counter of its own.** In the same function, clearing the
   run's eight entries with the counter later reused for a call's result
   swapped the loop's two registers; a separate `j` matched.
-- **`while (i--)` from 100.** `func_8005C594`'s delay loops start the
+- **`while (i--)` from 100.** `Mr3StaticInit`'s delay loops start the
   original's count at 99 (chunk_03's "empty loops count from one more").
 - **Parked.**
   - `Mr3PlaceOnGrid` (a bike's body placed): the name's copy matches
@@ -76,7 +76,7 @@ global (`D_800CB3C0`).
     again in the original; GCC keeps the one `k` was compared with in a
     saved register. The permuter's matches reused one variable for -1 and
     for `k`.
-  - `func_8005BC94` (an entry of the run's list looked up): GCC
+  - `RaceEntryFindSection` (an entry of the run's list looked up): GCC
     copies the loop's first test before it (the index known to be 0);
     the original tests at the top each time. None of `while`, `do` with a
     `break`, or chunk_25's `while (!done) { if (...) break; ... }` gave
@@ -86,10 +86,10 @@ global (`D_800CB3C0`).
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8005B788` | matches | the bikes counted by kind, the table written |
+| `Mr3StoreEntryOrder` | matches | the bikes counted by kind, the table written |
 | `Mr3ResetEntry` | matches | a bike reset |
 | `Mr3PlaceOnGrid` | matches | a bike's body placed |
-| `func_8005BC94` | matches | an entry of the run's list looked up |
+| `RaceEntryFindSection` | matches | an entry of the run's list looked up |
 | `Mr3KeepGhost` | matches | a call by a bike's state |
 | `Mr3ShowGhost` | matches | a bike flagged or unflagged |
 | `Mr3ShowFinish` | matched (group 3n) | a call by a bike's state |
@@ -99,19 +99,19 @@ global (`D_800CB3C0`).
 | `Mr3ClearPlace` | matches | a camera's value at 0x5A cleared |
 | `Mr3Text` | matches | a value by index, or 0 |
 | `Mr3TrackName` | matches | a value by index, through a `switch` |
-| `func_8005C594` | matches | two delay loops on a counter's first use |
+| `Mr3StaticInit` | matches | two delay loops on a counter's first use |
 | `MatRotationSV_37` | matches | a vector's shorts passed on |
 | `RaceLoadSounds` | matches | two calls |
 | `Mr3RaceInit` | asm | 238 instructions |
 | `Mr3PlacesLayout` | matched | the display's layout (group D10) |
-| `func_8005CD9C` | matches | empty |
+| `Mr3SetupRaceEnd` | matches | empty |
 | `Mr3SetupRace` | matches (group 3k) | the race set up: every arm stores the tables |
 | `Mr3Setup` | matches | a call and a global copied |
 
 ## Group B follow-up, continued
 
 - The chunk is now built with `-fmove-all-movables`: every matched
-  function still matches, `func_8005BC94` goes from 82 to 75 off and the
+  function still matches, `RaceEntryFindSection` goes from 82 to 75 off and the
   new `Mr3SetupRace` from 214 to 134 (its loop keeps 4 in `$s7` as the
   original).
 - `Mr3SetupRace` written and parked: the run's mode and laps from the
@@ -120,7 +120,7 @@ global (`D_800CB3C0`).
   two text tables `D_800CB2F8`/`D_800CB2F4` picked by the rules' kind and
   the mode, each object's values copied, three buffers made with `new
   u8[]`, then `SkidMarksAlloc`, `ReplayInputAlloc` and `func_8006CA78`.
-  `func_8005CD9C` (empty) now takes the race, as its caller passes it.
+  `Mr3SetupRaceEnd` (empty) now takes the race, as its caller passes it.
   Left: in the third mode's two arms the original loads `D_800C656C` in
   each, GCC shares it (134 off, most of it a shift).
 - `Mr3PlacesLayout` written and parked (165 off): the display's layout from
@@ -147,7 +147,7 @@ global (`D_800CB3C0`).
   3 words through `$a0`-`$a2`. A struct assignment is GCC's block move (4
   and 4 through `$t2`-`$t5`); the same locals reused across the blocks, or
   the translation through `&d->t`, put other registers or an address in.
-- **`func_8005BC94`** matches with the found flag in the loop's test,
+- **`RaceEntryFindSection`** matches with the found flag in the loop's test,
   `while (!done && i < o->m_378->m_1F4A)`: GCC rotates the loop on `done`
   (known 0 on entry, so not tested before the loop) and keeps the count's
   test at the top of the body, as the original. With `while (i < n)` and

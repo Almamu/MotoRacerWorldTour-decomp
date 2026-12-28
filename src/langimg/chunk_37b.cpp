@@ -86,8 +86,6 @@ Ent37 *TrackSectionAt(TrackSections *l, int i);
 int TrackWalkTo(TrackSections *l, short *i, short *j, Vec37 *pos, int *dist, int b, int c, int d,
                 void *e);
 int func_80050E88(int i);
-void func_8005B788(CModuleMr3 *o);
-void func_8005CD9C(CModuleMr3 *o);
 // The race's settings (what Mr3SetupRace is given)
 struct Cfg37 {
     u8 m_00[4];
@@ -311,7 +309,7 @@ int Mr3RaceInit(CModuleMr3 *o) {
         if (gGameMode != 8 || !ChampProgressCurrent()->m_race) {
             func_800A1268((GameState *)&gGameStateSmall);
         }
-        func_8005B788(o);
+        Mr3StoreEntryOrder(o);
         r0 = 1;
     }
     o->m_race->m_10->m_574 = Mr3TrackName(o, gGameTrack);
@@ -475,7 +473,7 @@ void Mr3PlacesLayout(CModuleMr3 *o) {
     }
 }
 
-void func_8005CD9C(CModuleMr3 *o) {
+void Mr3SetupRaceEnd(CModuleMr3 *o) {
 }
 
 // The first of the race's two sizes, read through an inline so that the call's stack arguments
@@ -545,7 +543,7 @@ int Mr3SetupRace(CModuleMr3 *o, Cfg37 *c) {
         o->m_408[i] = p->m_yaw;
         o->m_3F8[i] = -p->m_offset.vz;
     }
-    func_8005CD9C(o);
+    Mr3SetupRaceEnd(o);
     o->m_world->m_visA = (WorldCell **)new u8[0x12C];
     o->m_world->m_visB = (WorldCell **)new u8[0xAF0];
     o->m_world->m_visC = (WorldCell **)new u8[0x14];
