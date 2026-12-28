@@ -15,10 +15,13 @@ extern "C" {
 
 // 0x184 bytes
 struct Frustum {
-    int *m_00;
-    int *m_04;
-    int m_08;
-    int m_0C;
+    // FrustumSetup's two arrays, an int per ground point (the mesh's) and per cell (width *
+    // height), only for gFrustum; FrustumClearCells zeroes the first (chunk_33, each frame).
+    // Nothing in chunk_03 reads them.
+    int *m_pointMarks;
+    int *m_cellMarks;
+    int m_pointCount; // 0x08: their sizes
+    int m_cellCount;
     u8 m_10[0xC];
     int m_rows;      // the ground's rows (world.h's World::m_rows)
     int m_gridWidth; // the ground's cells across (x)
@@ -33,8 +36,11 @@ struct Frustum {
     Vector3 m_planeNormal0;
     Vector3 m_planeNormal1;
     Vector3 m_planeNormal2;
-    Vector3 m_58; // 0x58: two axes from the lens' angle (FrustumTransform)
-    Vector3 m_64;
+    // 0x58: the top and bottom planes' normals (y down), at half the lens' vertical field of
+    // view (LensUpdate's m_38), as chunk_65's view planes 3 and 4; FrustumTransform sets them,
+    // but they're never made planes
+    Vector3 m_topNormal;
+    Vector3 m_bottomNormal;
     // 0x70: a point of each plane in its own frame (0, at the eye), placed by FrustumTransform
     Vector3 m_planePoint0;
     Vector3 m_planePoint1;
@@ -47,12 +53,16 @@ struct Frustum {
     int m_apexDist;       // 0x138: how far behind the eye its sides meet (m_eyeHalfWidth, the fov)
     int m_culling;
     int m_cullDist;
-    int m_farHalfWidth; // 0x144: its half-width at m_far (FrustumSetView)
-    int m_midHalfWidth; // 0x148: and at half of m_far
-    int m_14C;
+    int m_farHalfWidth;   // 0x144: its half-width at m_far (FrustumSetView)
+    int m_midHalfWidth;   // 0x148: and at half of m_far
+    int m_closeHalfWidth; // 0x14C: its half-width at m_closeDist (FrustumSetView)
     int m_halfFov;
-    int m_154;
-    int m_158;
+    // 0x154: the near distance less m_eyeHalfWidth (FrustumSetLens adds it back), from
+    // m_baseNear scaled with m_far
+    int m_nearMinusEye;
+    // 0x158: FrustumSetup's distance c (race.h's m_50C, units of 0x1000): the outline's last
+    // two points are at 3/4 of it, m_closeHalfWidth wide, and m_far is at least past it
+    int m_closeDist;
     int m_far;
     u8 m_160[4];
     int m_eyeHalfWidth; // 0x164: its half-width at the eye (FrustumSetup)
@@ -60,8 +70,8 @@ struct Frustum {
     int m_baseFarHalfWidth; // 0x16C: m_farHalfWidth as FrustumSetup set it
     int m_distScale; // tan(m_halfFov) / tan(m_baseHalfFov) * m_farMax / m_far (8 fraction bits)
     int m_baseHalfFov;
-    int m_baseNear; // 0x178: the near distance at m_farMax (FrustumSetup), scaled with m_far
-    int m_17C;
+    int m_baseNear;      // 0x178: the near distance at m_farMax (FrustumSetup), scaled with m_far
+    int m_baseCloseDist; // 0x17C: m_closeDist as FrustumSetup set it (never read)
     CameraLens *m_lens;
 };
 

@@ -2366,10 +2366,10 @@ Frustum *FrustumInit(Frustum *r) {
     while (i--) {
     }
     r->m_gridDepth = r->m_gridWidth = -1;
-    r->m_00 = 0;
-    r->m_04 = 0;
-    r->m_08 = 0;
-    r->m_0C = 0;
+    r->m_pointMarks = 0;
+    r->m_cellMarks = 0;
+    r->m_pointCount = 0;
+    r->m_cellCount = 0;
     r->m_planes = 0;
     r->m_far = 0x64000;
     r->m_rows = 0;
@@ -2391,9 +2391,9 @@ void FrustumSetLens(Frustum *r, CameraLens *s) {
         s->m_34 = r->m_baseHalfFov * 2;
         r->m_lens->m_10 = r->m_halfFov * 2;
         r->m_lens->m_00 = r->m_far > 0x1000 ? r->m_far >> 12 : r->m_far;
-        r->m_lens->m_04 = r->m_154 + r->m_eyeHalfWidth > 0x1000
-                              ? (r->m_154 + r->m_eyeHalfWidth) >> 12
-                              : r->m_154 + r->m_eyeHalfWidth;
+        r->m_lens->m_04 = r->m_nearMinusEye + r->m_eyeHalfWidth > 0x1000
+                              ? (r->m_nearMinusEye + r->m_eyeHalfWidth) >> 12
+                              : r->m_nearMinusEye + r->m_eyeHalfWidth;
     }
 }
 
@@ -2447,7 +2447,7 @@ void FrustumSetView(Frustum *r, int a, int b, int c, int d) {
             k = 0x100;
         }
         v = (a + MulDiv64(a, k, 0x100)) / 2;
-        v = CLAMP05(v, ((r->m_158 + r->m_eyeHalfWidth * 3) << 12) + 0x14000,
+        v = CLAMP05(v, ((r->m_closeDist + r->m_eyeHalfWidth * 3) << 12) + 0x14000,
                     r->m_farMax + r->m_farMax / 2);
         m = r->m_farMax;
         if (gRace->m_304) {
@@ -2496,12 +2496,12 @@ void FrustumSetView(Frustum *r, int a, int b, int c, int d) {
         }
     }
     f = r->m_far;
-    r->m_154 = f * r->m_baseNear / r->m_farMax - r->m_eyeHalfWidth;
+    r->m_nearMinusEye = f * r->m_baseNear / r->m_farMax - r->m_eyeHalfWidth;
     r->m_apexDist = (r->m_eyeHalfWidth << 13) / gSinCosTable[r->m_halfFov & 0xFFF][0];
     VecSet05(&t, 0, 0, -r->m_apexDist << 12);
     r->m_farHalfWidth = MULSHIFT(r->m_far, (int)gTanTable[b & 0xFFF], 12);
     r->m_midHalfWidth = MULSHIFT(f / 2, (int)gTanTable[b & 0xFFF], 12);
-    r->m_14C = MULSHIFT(r->m_158 << 12, (int)gTanTable[b & 0xFFF], 12);
+    r->m_closeHalfWidth = MULSHIFT(r->m_closeDist << 12, (int)gTanTable[b & 0xFFF], 12);
     r->m_distScale =
         (gTanTable[b & 0xFFF] << 8) / gTanTable[r->m_baseHalfFov & 0xFFF] * r->m_farMax / v;
     VecSet05(&r->m_planeNormal0, -gSinCosTable[r->m_halfFov & 0xFFF][1] << 14, 0,
@@ -2535,12 +2535,12 @@ struct Span06 {
     int m_nz;
     int m_d;
     int m_k;
-    int m_138;
+    int m_apexDist;
     int m_cx;
     int m_cz;
-    int m_158;
-    int m_154;
-    int m_15C;
+    int m_closeDist;
+    int m_nearMinusEye;
+    int m_far;
     int m_count;
 };
 
@@ -2554,7 +2554,7 @@ static inline void VecSet(Vector3 *v, int x, int y, int z) {
 }
 
 /* A frustum set up: its ranges and arrays, three planes on its own normals,
- * its frame from the angle m_150. */
+ * its frame from the angle m_halfFov. */
 void FrustumSetup(Frustum *r, int n0, int n1, int a, int b, int c, int d, int e, int f, int g,
                   int h) {
     Plane *p, *q;
@@ -2562,21 +2562,21 @@ void FrustumSetup(Frustum *r, int n0, int n1, int a, int b, int c, int d, int e,
 
     r->m_farMax = a << 12;
     r->m_eyeHalfWidth = e;
-    r->m_158 = c;
-    r->m_17C = c;
-    r->m_154 = b - e;
+    r->m_closeDist = c;
+    r->m_baseCloseDist = c;
+    r->m_nearMinusEye = b - e;
     r->m_baseNear = b;
     r->m_baseHalfFov = (d << 12) / 360;
     FrustumSetView(r, a << 12, r->m_baseHalfFov, 0x800, 0);
     r->m_baseFarHalfWidth = r->m_farHalfWidth;
     FrustumFree(r);
-    r->m_08 = n0;
-    r->m_0C = n1;
+    r->m_pointCount = n0;
+    r->m_cellCount = n1;
     if (n0) {
-        r->m_00 = new int[n0];
+        r->m_pointMarks = new int[n0];
     }
-    if (r->m_0C) {
-        r->m_04 = new int[r->m_0C];
+    if (r->m_cellCount) {
+        r->m_cellMarks = new int[r->m_cellCount];
     }
     r->m_rows = f;
     r->m_gridWidth = g;
@@ -2604,13 +2604,13 @@ void FrustumSetup(Frustum *r, int n0, int n1, int a, int b, int c, int d, int e,
 
 /* The frustum's arrays freed. */
 void FrustumFree(Frustum *r) {
-    if (r->m_00) {
-        delete[] r->m_00;
-        r->m_00 = 0;
+    if (r->m_pointMarks) {
+        delete[] r->m_pointMarks;
+        r->m_pointMarks = 0;
     }
-    if (r->m_04) {
-        delete[] r->m_04;
-        r->m_04 = 0;
+    if (r->m_cellMarks) {
+        delete[] r->m_cellMarks;
+        r->m_cellMarks = 0;
     }
     if (r->m_planes) {
         delete[] r->m_planes;
@@ -2619,8 +2619,8 @@ void FrustumFree(Frustum *r) {
 }
 
 void FrustumClearCells(Frustum *r) {
-    if (r->m_08) {
-        memset(r->m_00, 0, r->m_08 * 4);
+    if (r->m_pointCount) {
+        memset(r->m_pointMarks, 0, r->m_pointCount * 4);
     }
 }
 
@@ -2638,8 +2638,8 @@ void FrustumTransform(Frustum *r, MATRIX *m) {
     if (r->m_lens) {
         int j = (r->m_lens->m_38 / 2) & 0xFFF;
 
-        VecSet(&r->m_58, 0, -gSinCosTable[j][1] << 14, -gSinCosTable[j][0] << 14);
-        VecSet(&r->m_64, 0, gSinCosTable[j][1] << 14, -gSinCosTable[j][0] << 14);
+        VecSet(&r->m_topNormal, 0, -gSinCosTable[j][1] << 14, -gSinCosTable[j][0] << 14);
+        VecSet(&r->m_bottomNormal, 0, gSinCosTable[j][1] << 14, -gSinCosTable[j][0] << 14);
     }
     GTE_SET_RT_V(m);
     pl = r->m_planes;
@@ -2671,10 +2671,10 @@ void FrustumTransform(Frustum *r, MATRIX *m) {
     c.vx = -r->m_midHalfWidth / 2 - s;
     d.vx = -c.vx;
     c.vz = d.vz = r->m_far;
-    h.vx = r->m_14C + s / 4 * 5;
+    h.vx = r->m_closeHalfWidth + s / 4 * 5;
     g.vx = -h.vx;
     h.vy = g.vy = 0;
-    h.vz = g.vz = r->m_158 * 3 << 10;
+    h.vz = g.vz = r->m_closeDist * 3 << 10;
     VecRotateGte(&t, &r->m_apex);
     VecAdd(&r->m_apex, (Vector3 *)m->t);
     VecRotateGte(&a, &r->m_outline[0]);
@@ -2783,7 +2783,7 @@ void FrustumSpheresVisible(Frustum *r, Sphere *s, int n, u8 *out, int stride) {
 }
 
 /* The frustum's outline as six triangles on the ground, scaled down by
- * m_164, handed to FrustumScanTriangles with the other arguments. */
+ * m_eyeHalfWidth, handed to FrustumScanTriangles with the other arguments. */
 void FrustumScanGround(Frustum *r, int a, int b, int c, int *d, int *e, int *f) {
     Vector3 t[6][3];
     int i = 18;
@@ -2860,12 +2860,12 @@ int FrustumScanTriangles(Frustum *r, int a, int b, int c, int *pa, int *pb, int 
     s.m_nz = r->m_planes[1].m_n->vz >> 14;
     s.m_d = r->m_planes[1].m_d;
     s.m_k = r->m_eyeHalfWidth * s.m_nx;
-    s.m_138 = r->m_apexDist;
+    s.m_apexDist = r->m_apexDist;
     s.m_cx = r->m_apex.vx;
     s.m_cz = r->m_apex.vz;
-    s.m_158 = r->m_158;
-    s.m_154 = r->m_154;
-    s.m_15C = r->m_far >> 12;
+    s.m_closeDist = r->m_closeDist;
+    s.m_nearMinusEye = r->m_nearMinusEye;
+    s.m_far = r->m_far >> 12;
     s.m_count = 2;
     do {
         x0 = tris->vx;

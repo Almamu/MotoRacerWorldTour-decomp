@@ -2086,13 +2086,13 @@ void func_80060980(RaceEntry *o, u8 *p) {
                         TrackStart(&o->m_player, (AnimTrack *)o->m_3E0[D_800C75F6], now,
                                    (int)o->m_curPose);
                     }
-                    o->m_crash.m_168 = 0;
+                    o->m_crash.m_nextTracks = 0;
                 } else if (o->m_187 == -3) {
                     o->m_187 = 2;
                     o->m_crash.m_fall = 3;
                     TrackStart(&o->m_player, (AnimTrack *)o->m_3E0[D_800C75F7], now,
                                (int)o->m_curPose);
-                    o->m_crash.m_168 = 0;
+                    o->m_crash.m_nextTracks = 0;
                 } else if (o->m_187 == -4) {
                     o->m_187 = 2;
                     if (o->m_bike->m_rz <= 0) {
@@ -2103,7 +2103,7 @@ void func_80060980(RaceEntry *o, u8 *p) {
                     TrackStart(&o->m_player,
                                (AnimTrack *)o->m_3E0[((s8 *)&gCrashFallTrack_s)[o->m_crash.m_fall]],
                                now, (int)o->m_curPose);
-                    o->m_crash.m_168 = 0;
+                    o->m_crash.m_nextTracks = 0;
                 }
                 d = o->m_bike;
                 o->m_187 = 0;
@@ -2857,7 +2857,7 @@ void BikeDraw(CModuleMr3 *p, int x, RaceEntry *b, MATRIX *eye, int noAnim, int m
                     {
                         MATRIX *po = &out;
 
-                        r1 = b->m_crash.m_114;
+                        r1 = b->m_crash.m_riderMatrix;
                         m6 = *(MATRIX *)((u8 *)eye + 0x60);
                         MatMul(&m6, &r1, po);
                         {
@@ -2954,7 +2954,7 @@ void func_80062098(RaceEntry *p, int dt) {
             VecCopyL40(&o->m_pos, &t);
         }
         if (!p->m_player.m_on || p->m_189 == -1 || p->m_crash.m_hit) {
-            s8 *q = p->m_crash.m_168;
+            s8 *q = p->m_crash.m_nextTracks;
 
             p->m_crash.m_hit = 0;
             if (q) {
@@ -2962,7 +2962,7 @@ void func_80062098(RaceEntry *p, int dt) {
 
                 if (*q != -1) {
                     k = *q;
-                    p->m_crash.m_168 = q + 1;
+                    p->m_crash.m_nextTracks = q + 1;
                 }
                 if (p->m_189 == -2) {
                     p->m_189 = -3;
@@ -2984,10 +2984,10 @@ void func_80062098(RaceEntry *p, int dt) {
                     py = &y;
                     VecNegTo(&x, &u);
                     VecAddTo(py, (Vector3 *)&x, (Vector3 *)&t);
-                    VecRotate(&p->m_crash.m_114, &y, &w);
-                    VecAdd(&w, (Vector3 *)p->m_crash.m_114.t);
-                    VecCopyL40(&p->m_crash.m_E8, &w);
-                    SetTrans40(&p->m_crash.m_114, &p->m_crash.m_E8);
+                    VecRotate(&p->m_crash.m_riderMatrix, &y, &w);
+                    VecAdd(&w, (Vector3 *)p->m_crash.m_riderMatrix.t);
+                    VecCopyL40(&p->m_crash.m_riderPos, &w);
+                    SetTrans40(&p->m_crash.m_riderMatrix, &p->m_crash.m_riderPos);
                     AnimSetAnglesListed(&p->m_anim, p->m_curPose, 0x18, &D_800C7570);
                     VecSet40(MVEC40(p->m_anim.m_chans, 0x128), 0, 0, 0);
                 } else if (k >= 0) {

@@ -511,9 +511,9 @@ void func_800544A8(CModuleMr3 *o) {
             if (b->m_189) {
                 if (!b->m_184) {
                     {
-                        long x = b->m_crash.m_114.t[0];
-                        long y = b->m_crash.m_114.t[1];
-                        long z = b->m_crash.m_114.t[2];
+                        long x = b->m_crash.m_riderMatrix.t[0];
+                        long y = b->m_crash.m_riderMatrix.t[1];
+                        long z = b->m_crash.m_riderMatrix.t[2];
 
                         b->m_184 = one;
                         v.vx = x;

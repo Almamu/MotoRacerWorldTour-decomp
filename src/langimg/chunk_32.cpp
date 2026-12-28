@@ -805,7 +805,7 @@ void func_80052868(CModuleMr3 *o, Display *s) {
                             if (hit) {
                                 VecCopyL32(&w, &b->m_bike->m_pos);
                             } else {
-                                VecCopyL32(&t, (Vector3 *)b->m_crash.m_114.t);
+                                VecCopyL32(&t, (Vector3 *)b->m_crash.m_riderMatrix.t);
                                 VecCopyL32(&w, &t);
                             }
                             VecSubTo(&d, &w, f);

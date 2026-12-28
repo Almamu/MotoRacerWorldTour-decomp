@@ -957,7 +957,7 @@ void BikeSoundsUpdate(BikeSounds *e, RaceEntry *b) {
         m->m_5E = 0;
     }
     gSndWorld.m_1CF8 = 0x48E;
-    SndWorldSetPlace(&gSndWorld, &b->m_crash.m_E8, &b->m_crash.m_moveVelocity);
+    SndWorldSetPlace(&gSndWorld, &b->m_crash.m_riderPos, &b->m_crash.m_moveVelocity);
     if (b->m_189) {
         if (b->m_crash.m_landed) {
             int d = b->m_crash.m_lastMoveVelocity.vy >> 6;

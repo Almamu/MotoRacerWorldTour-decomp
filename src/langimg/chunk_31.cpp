@@ -744,7 +744,7 @@ void func_8005114C(RaceEntry *o, MATRIX *out, int pad) {
     MATRIX *pm;
     int sh;
 
-    r = o->m_crash.m_114;
+    r = o->m_crash.m_riderMatrix;
     r.t[0] = r.t[1] = r.t[2] = 0;
     VecSubTo(&u, &o->m_anim.m_chans[10].m_pos, &o->m_anim.m_chans[3].m_pos);
     i = 0;
@@ -781,7 +781,7 @@ void func_8005114C(RaceEntry *o, MATRIX *out, int pad) {
         Corner31(&o->m_anim.m_chans[*id].m_pos, &p, &v, lo, hi);
     }
     *out = m;
-    pm = &o->m_crash.m_114;
+    pm = &o->m_crash.m_riderMatrix;
     {
         int tx = pm->t[0];
         int ty = pm->t[1];
