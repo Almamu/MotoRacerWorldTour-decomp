@@ -1,20 +1,17 @@
 #include "common.h"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_02", func_800AB0A4);
+#include "libetc/vsync.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_02", func_800AB1EC);
+#include "libetc/intr.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_02", func_800AB28C);
+#include "libetc/intr_vb.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_02", func_800AB304);
+#include "libetc/intr_dma.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_02", startIntrVSync);
+#include "libetc/vmode.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_02", startIntrDMA);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_02", SetVideoMode);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_02", GetVideoMode);
+/* libgpu's font table ("0123456789ABCDEF", read from its .data), which splat puts with INTR_DMA's strings. */
+INCLUDE_RODATA("asm/langimg/nonmatchings/lib_02", D_800B82D4);
 
 #include "libgpu/ext.c"
 
