@@ -450,7 +450,6 @@ sces_OBJECTS := \
 	$(BUILD)/sces/src/sces/chunk_01b.o \
 	$(BUILD)/sces/src/sces/vlc.o \
 	$(BUILD)/sces/src/sces/resources.o \
-	$(BUILD)/sces/asm/sces/data/bss.bss.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_00.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_01.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_02.o \

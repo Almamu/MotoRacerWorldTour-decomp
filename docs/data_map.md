@@ -657,7 +657,7 @@ built with `-G0`, no small data), then `.sbss` and `.bss` to 0x801CFDD8.
 | 0x801C0A54-0x801C0A58 | `.sdata`: libsn `_NEW_HAN`'s `__new_handler` (lib_00) | `lib/psyq/src/libsn/new_han.c` |
 | 0x801C0A58-0x801C0A60 | `.sbss`: SNMAIN's (the saved `$ra`) | `lib/psyq/src/libsn/snmain.s` |
 | 0x801C0A60-0x801C6460 | `.bss`: chunk_00's slice buffer (`gSliceBuf`, 0x5A00 bytes) | `src/sces/chunk_00.cpp` |
-| 0x801C6460-0x801C64A8 | `.bss`: the libraries' (libcd's commons) | disassembled (`bss`, linked before lib_00) |
+| 0x801C6460-0x801C64A8 | `.bss`: libcd CDROM's commons (lib_00: the streaming ring's globals) | `lib/psyq/src/libcd/cdrom.c` |
 | 0x801C64A8-0x801C64E0 | `.bss`: libcd BIOS's (lib_00): the results, the timeout, `StMode` | `lib/psyq/src/libcd/bios.c` |
 | 0x801C64E0-0x801C8908 | `.bss`: libcd ISO9660's, C_004's, C_005's, C_011's (lib_01) | `lib/psyq/src/libcd/` |
 | 0x801C8908-0x801CCD18 | `.bss`: libgpu FONT's (lib_02): FntOpen's text and sprites, FntLoad's texture page and CLUT | `lib/psyq/src/libgpu/font.c` |

@@ -127,8 +127,7 @@ segments:
       # but the pad layer's (lib_04) and the heap's (lib_10)
       - { start: 0x8DF24, type: .sbss, vram: 0x801C0A58, name: lib_00 } # libsn SNMAIN's
       - { start: 0x8DF24, type: .bss, vram: 0x801C0A60, name: chunk_00 }
-      - { start: 0x8DF24, type: bss, vram: 0x801C6460, name: bss }
-      - { start: 0x8DF24, type: .bss, vram: 0x801C64A8, name: lib_00 } # libcd BIOS's (lib/psyq/src/libcd/bios.c)
+      - { start: 0x8DF24, type: .bss, vram: 0x801C6460, name: lib_00 } # libcd CDROM's commons (lib/psyq/src/libcd/cdrom.c), BIOS's (bios.c)
       - { start: 0x8DF24, type: .bss, vram: 0x801C64E0, name: lib_01 } # libcd ISO9660's, C_004's, C_005's, C_011's
       - { start: 0x8DF24, type: .bss, vram: 0x801C8908, name: lib_02 } # libgpu FONT's
       - { start: 0x8DF24, type: .bss, vram: 0x801CCD18, name: lib_03 } # libgpu SYS's
