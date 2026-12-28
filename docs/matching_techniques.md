@@ -10420,7 +10420,15 @@ cygnus-2.7.2's cc1:
 - `section` attributes aren't supported for this target, and
   `-fno-common` puts a global without an initializer in `.data`: a
   function still in asm reaches a static by a label set in a top-level asm
-  (`D_800DE440 = padBlockPtr`).
+  (`D_800DE440 = padBlockPtr`, the game's PADCMD before all of it was C).
+- Cross-jumping picks the return that stays: jump2 replaces the earlier of
+  two identical `return 0;` tails with a jump to the later. PADCMD 4.3's
+  blocks' receive function keeps the one right after its loop (`if
+  (p->count2 != 0) { ret0: return 0; }`), the next block's return a `goto
+  ret0`. That return's jump is also a barrier before the code after it: dbr
+  finds a label's live registers from the basic block after the last
+  barrier, and without it the loop's counter looks live where the loop's
+  break goes, so its decrement isn't moved into the break's delay slot.
 
 ## Open problems
 

@@ -2,10 +2,6 @@
 
 #include "libpad/padcmd.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_05", func_800B173C);
-
-#include "libpad/padcmd_e.c"
-
 #include "libpad/padif.c"
 
 #include "libpad/padportd.c"
