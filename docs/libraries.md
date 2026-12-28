@@ -301,8 +301,8 @@ function or two: libpad's `PADCMD` is 4.3's (4.4's in the boot
 executable) without `_padSetCmd`; libsn's `SNMAIN` has its
 `__SN_ENTRY_POINT` but not `__do_global_dtors`, and its `__main` has
 `addiu $t0, $zero, 1` where the releases' has `ori` (SNMAIN is Sony's
-assembly, so `__main` is in `config/<target>/handwritten.txt`, the game's
-as `func_800A712C`); libgpu's `SYS`,
+assembly, so `__main` is in `config/<target>/handwritten.txt`; both
+executables' `main` call it as g++ does, first); libgpu's `SYS`,
 libetc's `INTR`, libspu's `SPU`, libcd's `BIOS` and `SYS` and libpress
 are releases' function by function (but for a few of libcd's). `make
 sdk` lists the runs in `build/sdk/match.txt`.

@@ -808,8 +808,8 @@ void MenuLectureClose(Scene *o) {
         SoundSettingsApply(&p->m_sound);
     }
     CardStartupEnd(sc);
-    p->m_114[8] = 0;
-    p->m_114[6] = 0;
+    p->m_12C[2] = 0;
+    p->m_12C[0] = 0;
     MusicPlay(11, 1);
     SceneClearHistory(o);
     o->m_flags |= 0x40;
@@ -1034,12 +1034,12 @@ void MenuLectureOpen();
 void MenuLectureClose();
 void MenuStandOpen();
 void MenuStandClose();
-void func_8009A888();
-void func_8009A93C();
+void MenuCurveOpen();
+void MenuCurveClose();
 void MenuBdVitesseOpen();
 void MenuBdVitesseClose();
-void func_8009A61C();
-void func_8009A764();
+void MenuConfigurationStart();
+void MenuConfigurationClose();
 void MenuFirstPageOpen();
 void MenuFirstPageClose();
 void MenuWorldOpen();
@@ -1052,16 +1052,16 @@ void MenuActionPignon();
 void MenuActionClear();
 void MenuActionPitsYes();
 void MenuActionPitsNo();
-void func_8009A740();
+void MenuActionVib();
 void MenuActionClearChamp();
 void MenuActionSndCb();
 void MenuActionSndMasterCb();
 void MenuSrDisp();
 void MenuStandHandle();
-void func_8009AA2C();
+void MenuCurveDraw();
 void MenuBdVitesseDraw();
 void MenuBdVitesseHandle();
-void func_8009A84C();
+void MenuConfigurationHandle();
 void MenuFirstPageDisp();
 void MenuWorldEndDraw();
 void MenuWorldDisp();
@@ -1137,12 +1137,12 @@ SceneHook gMenuHooks[] = {
     HOOK70(D_800C9570, MenuStandClose),
     HOOK70(D_800C9564, MenuStandOpen),
     HOOK70(D_800C9570, MenuStandClose),
-    HOOK70(D_800C957C, func_8009A888),
-    HOOK70(D_800C9588, func_8009A93C),
+    HOOK70(D_800C957C, MenuCurveOpen),
+    HOOK70(D_800C9588, MenuCurveClose),
     HOOK70(D_800C9594, MenuBdVitesseOpen),
     HOOK70(D_800C95A4, MenuBdVitesseClose),
-    HOOK70(D_800C95B4, func_8009A61C),
-    HOOK70(D_800C95C8, func_8009A764),
+    HOOK70(D_800C95B4, MenuConfigurationStart),
+    HOOK70(D_800C95C8, MenuConfigurationClose),
     HOOK70(D_800C95DC, MenuFirstPageOpen),
     HOOK70(D_800C95E8, MenuFirstPageClose),
     HOOK70(D_800C95F8, MenuStartStart),
@@ -1185,7 +1185,7 @@ SceneAction gMenuActions[] = {
     ACTION70(D_800C98B8, MenuActionClear),
     ACTION70(D_800C98C0, MenuActionPitsYes),
     ACTION70(D_800C98C8, MenuActionPitsNo),
-    ACTION70(D_800C98D0, func_8009A740),
+    ACTION70(D_800C98D0, MenuActionVib),
     ACTION70(D_800C98D4, MenuActionClearChamp),
     ACTION70(D_800C98E0, MenuActionSndCb),
     ACTION70(D_800C98E8, MenuActionSndMasterCb),
@@ -1196,10 +1196,10 @@ SceneNamed gMenuCallbacks[] = {
     NAMED70("SRSINGLEDISP", MenuSrDisp),
     NAMED70("LECTUREHANDLE", MenuLectureHandle),
     NAMED70("STANDHANDLE", MenuStandHandle),
-    NAMED70("CURVEDRAW", func_8009AA2C),
+    NAMED70("CURVEDRAW", MenuCurveDraw),
     NAMED70("BDVITESSEDRAW", MenuBdVitesseDraw),
     NAMED70("BDVITESSEHANDLE", MenuBdVitesseHandle),
-    NAMED70("CONFIGURATIONHANDLE", func_8009A84C),
+    NAMED70("CONFIGURATIONHANDLE", MenuConfigurationHandle),
     NAMED70("1ERPAGEDISP", MenuFirstPageDisp),
     NAMED70("WORLDENDDRAW", MenuWorldEndDraw),
     NAMED70("WORLD2ENDDRAW", MenuWorldEndDraw),

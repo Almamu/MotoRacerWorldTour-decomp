@@ -183,7 +183,7 @@ spills a column pointer.
 
 ## Group 2t, wave 4
 
-- `MenuBdVitesseDraw` with chunk_68's `func_8009AA2C` fix (each loop's packet
+- `MenuBdVitesseDraw` with chunk_68's `MenuCurveDraw` fix (each loop's packet
   pointers declared in the loop, the curve's draw mode through a pointer
   of its own): 173 to 175 aligned, no help; its problem is the frame's
   extra saved register.
@@ -369,7 +369,7 @@ The original keeps `x0`/`y0` in the registers they're loaded into
 copies, made the frame's corners: `p[2] = XY69(lx, y1)`,
 `p[3] = XY69(lx, ly)`, `p[4] = XY69(x1, ly)` in the original's registers.
 With `x0` and `y0` pinned to `$t5`/`$t3` (CSE then keeps the loaded
-values as the heads, chunk_68's `func_8009AA2C`'s lesson) the width and
+values as the heads, chunk_68's `MenuCurveDraw`'s lesson) the width and
 height come from the loaded values as the original's, and with the frame
 written from `lx`/`ly` the frame reads the copies. But `lx`/`ly` take
 `$t9`/`$t8` and `x1`/`y1` `$t6`/`$t0`, and the rest moves: 119 aligned

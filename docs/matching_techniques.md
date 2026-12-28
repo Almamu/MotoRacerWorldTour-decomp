@@ -1353,7 +1353,7 @@ the top block took the original's place.
   A chained assignment stores right to left: chunk_59's `ScreenListNewScreen`
   stores 0x2AA at 0x34 and then at 0x10, `m_10 = m_34 = 0x2AA;`.
 
-- **A counter set after the first call.** chunk_68's `func_80099F2C`
+- **A counter set after the first call.** chunk_68's `main`
   sets its loop counter in the delay slot of its second call: `i = 0;`
   written after the first call, not at its declaration.
   The same when the counter is set before the call but its block's first
@@ -1879,7 +1879,7 @@ table's size is off, count the insns missing (each 2 is a bucket) and
 look for source like this: index variables stepped past their last use,
 constants written through a variable. Where no such source is found, dead
 steps of a counter written at the end do the same as a commented
-workaround: chunk_68's `func_8009A0B0` hoists eight addresses off its
+workaround: chunk_68's `MenuConfigurationShow` hoists eight addresses off its
 object, three of them spilled in an order no statement order gave
 (group D20c); twelve `found++;` after the loop (133 buckets with them) gave
 the original's three slots (33 to 25 aligned, group D20d). `tools/try_func.py
@@ -3336,7 +3336,7 @@ folds into an earlier one's register isn't a giv of its own. The steps
 are emitted in the same order, before the counter's increment. To move one
 init earlier, add a later use of the same address that the reduced
 register then serves, in a form GCSE doesn't fold: chunk_68's
-`func_8009A0B0` (2 aligned to matching, group D20f) set `$s7`'s `s + 0xC0`
+`MenuConfigurationShow` (2 aligned to matching, group D20f) set `$s7`'s `s + 0xC0`
 after the `0xE0` slot's address; `Flag68 **c0 = s->m_C0;` before the loop
 and a dead `dead = (int)&c0[i];` in the first arm (both givs add the same
 register; `found += dead;` after the loop keeps it through CSE, flow deletes
@@ -4364,8 +4364,8 @@ D71d).
   m->m_A9C->m_08.m_18;` before a loop and `sel[i]` inside it gives the
   original's pointer to `+0x20`, kept in a register and stepped by 4;
   the struct pointer kept instead (`src->m_08.m_18[i]`) was spilled and
-  indexed each time (chunk_68's `func_8009A0B0`).
-- **Through the struct, not a pointer to its array.** `func_8009A524`
+  indexed each time (chunk_68's `MenuConfigurationShow`).
+- **Through the struct, not a pointer to its array.** `MenuConfigurationPadType`
   computes `d + 0x114` in both branches and indexes it; a local `int *p =
   d->m_114` gave the same address with the operands of one `addu`
   swapped, and writing `d->m_114[i]` everywhere matched (found by the
@@ -5578,7 +5578,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   2)`) is marked as in a struct too, so GCC keeps a global it read before
   it (`/s` on the `mem` in an `-ds` dump); `p[0]` folds to `*p`, a plain
   scalar store, which makes it read the global again. chunk_68's
-  `func_8009AA2C` stores a packet's tag as `r[2]` after setting
+  `MenuCurveDraw` stores a packet's tag as `r[2]` after setting
   `gPacketNext`, and the original reads `gPacketNext` again for the link:
   through a pointer variable (`u32 *t = r + 2; *t = 0x03000000;`) the
   store is a plain one and GCC reloads it too (81 to 73 off). An `ADD_PRIM`
@@ -6104,7 +6104,7 @@ that case had a variable of its own. chunk_59's `ScreenListSetLayout`:
 `first`, `rowfirst` and `prev` declared in each case's block instead of
 once at the top, 107 to 50 aligned, mode 1's `first` on the stack at
 0x28 as in the original.
-The same holds for `if`/`else` arms: chunk_68's `func_8009A0B0` read a
+The same holds for `if`/`else` arms: chunk_68's `MenuConfigurationShow` read a
 layout into one `l` in two arms (`l->m_08[k]` in one, `l->m_44[k]` in
 the other), one pseudo in `$t3` in both; the original's first arm keeps
 `l + 8` in `$a0` and the second `l` in `$t1`. `Layout68 *l = ...;`
@@ -6876,7 +6876,7 @@ hard register variable is expanded through a temporary (`t = r + 8; $3
 `t`, which then took `$a3`. With them on `$3`, `t` dies in the copy to
 `$3` and local alloc's suggestion gives it `$v1`. Each piece is needed
 (no pins 2 off, `p` pinned alone 12 aligned, `r` pinned alone 50, no
-`OPAQUE` 60 by position). **Case:** chunk_68's `func_8009AA2C` (group D35), which
+`OPAQUE` 60 by position). **Case:** chunk_68's `MenuCurveDraw` (group D35), which
 D18 had matched with the copy and the step as two asm statements.
 The same in chunk_70's `CardDrawGauge` (parked, 103 to 78 aligned): both
 draw modes' steps come out as the original's, the second into a pointer
@@ -7693,7 +7693,7 @@ insn), the `sll` is first, as the original's. Either alone was worse
   p->m_34[i]; *a->m_38 = ...; a = p->m_54[i]; *a->m_38 = ...;`) matched:
   one pseudo for both cells has twice the references and goes first in
   local alloc.
-- **Packet pointers declared in the loop.** chunk_68's `func_8009AA2C`
+- **Packet pointers declared in the loop.** chunk_68's `MenuCurveDraw`
   builds three packets per tick in two loops; with one function-wide
   `u32 *q` for all of them, `q` lived through both loops and was global
   alloc's first, a register above the original's, and everything in the
@@ -7803,7 +7803,7 @@ insn), the `sll` is first, as the original's. Either alone was worse
   local alloc and takes what the locals left. A variable whose value is
   handed on through a copy and then set again (`r = p; p = r + 2;` with
   `r` the CSE head, so `p` dies at the copy) dies twice even in one
-  block: chunk_68's `func_8009AA2C` got the original's instructions that
+  block: chunk_68's `MenuCurveDraw` got the original's instructions that
   way, but its pointer went from `$v1` to `$t0` and the asm's outputs
   took `$v1` (2 to 52 aligned). `tools/regprio.py` lists such a pseudo
   in global alloc's order although it lives in one block.
@@ -9731,7 +9731,7 @@ chunk_57's `RaceGapDraw`, whose packets come out as the original's
 follows the draw mode (chunk_70's `CardDrawGauge`), GCC still gives the
 stepped pointer its own register; that part isn't solved.
 
-chunk_68's `func_8009AA2C` has a line after its draw mode whose tag goes
+chunk_68's `MenuCurveDraw` has a line after its draw mode whose tag goes
 through the old pointer (`addu $a2, $v1, $zero; addiu $v1, $a2, 8; sw
 $v1, gPacketNext; sw $t4, 8($a2)`, the other words through `$v1`). That
 copy comes from stepping the pointer with the old one kept in a second
@@ -10410,7 +10410,7 @@ the words at 8 and 12 in one asm.
 - **A loaded value used through a copy** (chunk_67's `VecSetLength` and
   chunk_68's `VecSetLength64`, the same code, 4 off aligned; chunk_73's
   `CardDirRead`; chunk_72's `FindEntry`, now matching; chunk_68's
-  `func_8009AA2C`, a pointer stepped from its copy, below): the original loads a value
+  `MenuCurveDraw`, a pointer stepped from its copy, below): the original loads a value
   into one register and copies it into another right away (`lw $a0`, then
   `addu $a1, $a0, $zero`), the rest using the copy (or the compare using
   the load and the loop's variable the copy, in `FindEntry`'s
@@ -10482,7 +10482,7 @@ the words at 8 and 12 in one asm.
   (and moves the limit's computation ahead of the load), the opaque
   `asm("" : "+r"(x))` of parameter copies doesn't (the two share one
   register).
-  chunk_68's `func_8009AA2C` has rule 2 alone: `r = p; p += 2;` in a
+  chunk_68's `MenuCurveDraw` has rule 2 alone: `r = p; p += 2;` in a
   loop body, the original steps `p` from the copy (`addu $a2, $v1;
   addiu $v1, $a2, 8`), GCC from `p` itself. `r` declared at function
   scope with a later use, or with a dead `r = 0;` after the loop, makes

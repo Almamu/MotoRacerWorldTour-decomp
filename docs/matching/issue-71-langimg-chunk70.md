@@ -178,7 +178,7 @@ first and the index added after (`e = p->m_14; e += ...;`).
   0xE1000220;` with `ot = gOt + 1;` read before `gPacketNext =
   p;` and the link through `gPacketNext` (through `p` the first store is
   dead and goes), then the next packet built from the stepped pointer as
-  chunk_68's `func_8009AA2C` does (`r = p; p += 2; gPacketNext = p;` and
+  chunk_68's `MenuCurveDraw` does (`r = p; p += 2; gPacketNext = p;` and
   the tag through `u_long *t = r + 2`). That gives the original's
   instructions for every draw mode and the packet after it (8 opcode runs
   out of place where the kept version has 14) but every saved constant one

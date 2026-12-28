@@ -1,6 +1,6 @@
-nonmatching func_800A712C, 0x70
+nonmatching __main, 0x70
 
-glabel func_800A712C
+glabel __main
     /* 9593C 800A712C 0C80083C */  lui        $t0, %hi(D_800BCF5C)
     /* 95940 800A7130 5CCF088D */  lw         $t0, %lo(D_800BCF5C)($t0)
     /* 95944 800A7134 F0FFBD27 */  addiu      $sp, $sp, -0x10
@@ -31,4 +31,4 @@ glabel func_800A712C
     /* 959A0 800A7190 1000BD27 */  addiu      $sp, $sp, 0x10
     /* 959A4 800A7194 0800E003 */  jr         $ra
     /* 959A8 800A7198 00000000 */   nop
-endlabel func_800A712C
+endlabel __main

@@ -1218,11 +1218,26 @@ ScreenAllocOt = 0x800960D0; // type:func
 ScreenFreeOt = 0x800961A0; // type:func
 ScreenSetDepth = 0x800961EC; // type:func
 
-// The menus' pages (chunks 69-71, include/langimg/menupages.h): the code the
+// The game's main (chunk_68b), which LIBSN's startup calls, and SNMAIN's __main, which
+// g++ calls first in main (Sony's hand-written assembly, handwritten.txt)
+main = 0x80099F2C; // type:func
+__main = 0x800A712C; // type:func
+
+// The menus' pages (chunks 68b-71, include/langimg/menupages.h): the code the
 // menus' scene binds by name, named Menu<page><event> after its binding (e.g.
 // SAVEOPEN, LOADHANDLE, STANDCLOSE; MenuAction<name> for a widget's action), the
 // tables they're bound from, and the memory card pages' task (CardTask). Plain
 // names: no class is known.
+MenuConfigurationShow = 0x8009A0B0; // type:func
+MenuConfigurationPadType = 0x8009A524; // type:func
+MenuConfigurationStart = 0x8009A61C; // type:func
+MenuActionVib = 0x8009A740; // type:func
+MenuConfigurationClose = 0x8009A764; // type:func
+MenuConfigurationHandle = 0x8009A84C; // type:func
+MenuCurveOpen = 0x8009A888; // type:func
+MenuCurveClose = 0x8009A93C; // type:func
+MenuCurveEase = 0x8009A9A4; // type:func
+MenuCurveDraw = 0x8009AA2C; // type:func
 BdVitesseUpdate = 0x8009B17C; // type:func
 MenuBdVitesseOpen = 0x8009B5E8; // type:func
 MenuBdVitesseClose = 0x8009B838; // type:func
