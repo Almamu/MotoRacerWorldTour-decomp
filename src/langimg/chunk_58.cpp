@@ -322,20 +322,9 @@ struct Set59 {
 };
 
 extern "C" {
-int ScreenListFree(ScreenList *g);
-Screen *ScreenListNewScreen(ScreenList *g, int i);
-int ScreenListLinkOts(ScreenList *g);
-int ScreenListPlace(ScreenList *g, int a, int b, int c);
 Snd59 *func_8008784C(Snd59 *s);
 void func_8008788C(Snd59 *s, int f);
 void func_80087900(Set59 *s, int a, int b);
-ScreenList *ScreenListInit(ScreenList *g);
-void ScreenListDelete(ScreenList *g, int f);
-int ScreenListResize(ScreenList *g, int w, int h);
-int ScreenListClearOts(ScreenList *g);
-Screen *ScreenListAt(ScreenList *g, int i);
-int ScreenListMake(ScreenList *g, int a, int b, int c, int n, int w, int h, int k, int fl,
-                   va_list ap);
 void *memset(void *p, int c, unsigned int n);
 }
 

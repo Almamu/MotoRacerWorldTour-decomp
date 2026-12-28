@@ -156,6 +156,22 @@ int ScreenListSelect(ScreenList *l, int i);
 Screen *ScreenListGet(ScreenList *l, int i);            // m_items[i]
 Screen *ScreenListGetAt(ScreenList *l, int row, int i); // row's i, after the m_04 first
 int ScreenListSetLayout(ScreenList *l, int force, int mode, va_list ap);
+// chunk_58's: the constructor and destructor; the list made (a screens before b rows of c, each
+// n, w by h; k and fl and the arguments give the edges' and the rows' screens their values);
+// the screens resized, deleted, one made anew; brought up to date (unless skipped); their
+// ordering tables cleared (each frame's start) and linked after each other (its end); one by
+// index (as ScreenListGet)
+ScreenList *ScreenListInit(ScreenList *g);
+void ScreenListDelete(ScreenList *g, int f);
+int ScreenListMake(ScreenList *g, int a, int b, int c, int n, int w, int h, int k, int fl,
+                   va_list ap);
+int ScreenListResize(ScreenList *g, int w, int h);
+int ScreenListFree(ScreenList *g);
+Screen *ScreenListNewScreen(ScreenList *g, int i);
+int ScreenListPlace(ScreenList *g, int all, int skip1, int skip2);
+int ScreenListClearOts(ScreenList *g);
+int ScreenListLinkOts(ScreenList *g);
+Screen *ScreenListAt(ScreenList *g, int i);
 }
 
 #endif

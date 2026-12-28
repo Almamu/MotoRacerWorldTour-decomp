@@ -64,6 +64,16 @@ struct KernTables {
     int m_count;
 };
 
+// A list of named items, the name at 4 (chunk_65's NameListFind; KernTables is one)
+struct NamedItem {
+    int m_00;
+    char m_name[1];
+};
+struct NameList {
+    NamedItem **m_items;
+    int m_count;
+};
+
 // A table of keys (0 for none) and their values
 struct KeyTable {
     int *m_keys;
@@ -93,6 +103,8 @@ extern int gFontBlink;
 extern int gFontBlinkFalling;
 // The language file's kerning tables (its root 8)
 extern KernTables *gKernTables;
+// The index of the item named name (any case) in l, or -1 (chunk_65)
+int NameListFind(NameList *l, const char *name);
 // Where FontDrawKerned's last text went, and its size
 extern short gFontBoxX;
 extern short gFontBoxY;
