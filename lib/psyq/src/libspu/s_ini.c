@@ -8,7 +8,7 @@
  * (lib/psyq/LICENSES/psy-q-decomp.txt). Changes: only the 4.x path, 4.4's
  * stamp; built with cygnus-2.7.2-pre970318's cc1 and -O3 (Makefile). */
 
-#include "libspu.h"
+#include "libspu_i.h"
 
 static u8 __ps_libinfo__[] USED = {
 #if VERSION == 43

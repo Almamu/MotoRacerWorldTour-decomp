@@ -2,13 +2,13 @@ nonmatching StCdInterrupt, 0xAF0
 
 glabel StCdInterrupt
     /* 7558 8013A08C C0FFBD27 */  addiu      $sp, $sp, -0x40
-    /* 755C 8013A090 1C80023C */  lui        $v0, %hi(D_801C647C)
-    /* 7560 8013A094 7C64428C */  lw         $v0, %lo(D_801C647C)($v0)
+    /* 755C 8013A090 1C80023C */  lui        $v0, %hi(StFinalSector)
+    /* 7560 8013A094 7C64428C */  lw         $v0, %lo(StFinalSector)($v0)
     /* 7564 8013A098 01000424 */  addiu      $a0, $zero, 0x1
     /* 7568 8013A09C 3E024410 */  beq        $v0, $a0, .L8013A998
     /* 756C 8013A0A0 3800BFAF */   sw        $ra, 0x38($sp)
-    /* 7570 8013A0A4 1C80023C */  lui        $v0, %hi(D_801C6468)
-    /* 7574 8013A0A8 6864428C */  lw         $v0, %lo(D_801C6468)($v0)
+    /* 7570 8013A0A4 1C80023C */  lui        $v0, %hi(StRgb24)
+    /* 7574 8013A0A8 6864428C */  lw         $v0, %lo(StRgb24)($v0)
     /* 7578 8013A0AC 00000000 */  nop
     /* 757C 8013A0B0 17004010 */  beqz       $v0, .L8013A110
     /* 7580 8013A0B4 00000000 */   nop
@@ -20,17 +20,17 @@ glabel StCdInterrupt
     /* 7598 8013A0CC 24104300 */  and        $v0, $v0, $v1
     /* 759C 8013A0D0 0F004010 */  beqz       $v0, .L8013A110
     /* 75A0 8013A0D4 00000000 */   nop
-    /* 75A4 8013A0D8 1C80023C */  lui        $v0, %hi(D_801C6490)
-    /* 75A8 8013A0DC 9064428C */  lw         $v0, %lo(D_801C6490)($v0)
-    /* 75AC 8013A0E0 1C80013C */  lui        $at, %hi(D_801C646C)
+    /* 75A4 8013A0D8 1C80023C */  lui        $v0, %hi(StEmu_Addr)
+    /* 75A8 8013A0DC 9064428C */  lw         $v0, %lo(StEmu_Addr)($v0)
+    /* 75AC 8013A0E0 1C80013C */  lui        $at, %hi(StCdIntrFlag)
     /* 75B0 8013A0E4 07004010 */  beqz       $v0, .L8013A104
-    /* 75B4 8013A0E8 6C6424AC */   sw        $a0, %lo(D_801C646C)($at)
-    /* 75B8 8013A0EC 1C80023C */  lui        $v0, %hi(D_801C6480)
-    /* 75BC 8013A0F0 8064428C */  lw         $v0, %lo(D_801C6480)($v0)
+    /* 75B4 8013A0E8 6C6424AC */   sw        $a0, %lo(StCdIntrFlag)($at)
+    /* 75B8 8013A0EC 1C80023C */  lui        $v0, %hi(StEmu_Idx)
+    /* 75BC 8013A0F0 8064428C */  lw         $v0, %lo(StEmu_Idx)($v0)
     /* 75C0 8013A0F4 00000000 */  nop
     /* 75C4 8013A0F8 01004224 */  addiu      $v0, $v0, 0x1
-    /* 75C8 8013A0FC 1C80013C */  lui        $at, %hi(D_801C6480)
-    /* 75CC 8013A100 806422AC */  sw         $v0, %lo(D_801C6480)($at)
+    /* 75C8 8013A0FC 1C80013C */  lui        $at, %hi(StEmu_Idx)
+    /* 75CC 8013A100 806422AC */  sw         $v0, %lo(StEmu_Idx)($at)
   .L8013A104:
     /* 75D0 8013A104 1C80013C */  lui        $at, %hi(D_801BDD70)
     /* 75D4 8013A108 66EA0408 */  j          .L8013A998
@@ -54,10 +54,10 @@ glabel StCdInterrupt
     /* 7618 8013A14C 66EA0408 */  j          .L8013A998
     /* 761C 8013A150 70DD22AC */   sw        $v0, %lo(D_801BDD70)($at)
   .L8013A154:
-    /* 7620 8013A154 1C80023C */  lui        $v0, %hi(D_801C6484)
-    /* 7624 8013A158 8464428C */  lw         $v0, %lo(D_801C6484)($v0)
-    /* 7628 8013A15C 1C80033C */  lui        $v1, %hi(D_801C64A0)
-    /* 762C 8013A160 A064638C */  lw         $v1, %lo(D_801C64A0)($v1)
+    /* 7620 8013A154 1C80023C */  lui        $v0, %hi(StRingIdx1)
+    /* 7624 8013A158 8464428C */  lw         $v0, %lo(StRingIdx1)($v0)
+    /* 7628 8013A15C 1C80033C */  lui        $v1, %hi(StRingAddr)
+    /* 762C 8013A160 A064638C */  lw         $v1, %lo(StRingAddr)($v1)
     /* 7630 8013A164 40110200 */  sll        $v0, $v0, 5
     /* 7634 8013A168 21186200 */  addu       $v1, $v1, $v0
     /* 7638 8013A16C 1D80013C */  lui        $at, %hi(D_801C88F8)
@@ -66,17 +66,17 @@ glabel StCdInterrupt
     /* 7644 8013A178 00000000 */  nop
     /* 7648 8013A17C 10004010 */  beqz       $v0, .L8013A1C0
     /* 764C 8013A180 00000000 */   nop
-    /* 7650 8013A184 1C80023C */  lui        $v0, %hi(D_801C6490)
-    /* 7654 8013A188 9064428C */  lw         $v0, %lo(D_801C6490)($v0)
+    /* 7650 8013A184 1C80023C */  lui        $v0, %hi(StEmu_Addr)
+    /* 7654 8013A188 9064428C */  lw         $v0, %lo(StEmu_Addr)($v0)
     /* 7658 8013A18C 00000000 */  nop
     /* 765C 8013A190 08004010 */  beqz       $v0, .L8013A1B4
     /* 7660 8013A194 04000224 */   addiu     $v0, $zero, 0x4
-    /* 7664 8013A198 1C80023C */  lui        $v0, %hi(D_801C6480)
-    /* 7668 8013A19C 8064428C */  lw         $v0, %lo(D_801C6480)($v0)
+    /* 7664 8013A198 1C80023C */  lui        $v0, %hi(StEmu_Idx)
+    /* 7668 8013A19C 8064428C */  lw         $v0, %lo(StEmu_Idx)($v0)
     /* 766C 8013A1A0 00000000 */  nop
     /* 7670 8013A1A4 01004224 */  addiu      $v0, $v0, 0x1
-    /* 7674 8013A1A8 1C80013C */  lui        $at, %hi(D_801C6480)
-    /* 7678 8013A1AC 806422AC */  sw         $v0, %lo(D_801C6480)($at)
+    /* 7674 8013A1A8 1C80013C */  lui        $at, %hi(StEmu_Idx)
+    /* 7678 8013A1AC 806422AC */  sw         $v0, %lo(StEmu_Idx)($at)
     /* 767C 8013A1B0 04000224 */  addiu      $v0, $zero, 0x4
   .L8013A1B4:
     /* 7680 8013A1B4 1C80013C */  lui        $at, %hi(D_801BDD70)
@@ -134,15 +134,15 @@ glabel StCdInterrupt
     /* 7744 8013A278 FCFF4014 */  bnez       $v0, .L8013A26C
     /* 7748 8013A27C 00000000 */   nop
   .L8013A280:
-    /* 774C 8013A280 1C80023C */  lui        $v0, %hi(D_801C6490)
-    /* 7750 8013A284 9064428C */  lw         $v0, %lo(D_801C6490)($v0)
+    /* 774C 8013A280 1C80023C */  lui        $v0, %hi(StEmu_Addr)
+    /* 7750 8013A284 9064428C */  lw         $v0, %lo(StEmu_Addr)($v0)
     /* 7754 8013A288 00000000 */  nop
     /* 7758 8013A28C 0C004010 */  beqz       $v0, .L8013A2C0
     /* 775C 8013A290 0011083C */   lui       $t0, (0x11000000 >> 16)
     /* 7760 8013A294 08000624 */  addiu      $a2, $zero, 0x8
     /* 7764 8013A298 21380000 */  addu       $a3, $zero, $zero
-    /* 7768 8013A29C 1C80053C */  lui        $a1, %hi(D_801C6480)
-    /* 776C 8013A2A0 8064A58C */  lw         $a1, %lo(D_801C6480)($a1)
+    /* 7768 8013A29C 1C80053C */  lui        $a1, %hi(StEmu_Idx)
+    /* 776C 8013A2A0 8064A58C */  lw         $a1, %lo(StEmu_Idx)($a1)
     /* 7770 8013A2A4 1D80043C */  lui        $a0, %hi(D_801C88F8)
     /* 7774 8013A2A8 F888848C */  lw         $a0, %lo(D_801C88F8)($a0)
     /* 7778 8013A2AC C02A0500 */  sll        $a1, $a1, 11
@@ -193,13 +193,13 @@ glabel StCdInterrupt
     /* 781C 8013A350 3CDD638C */  lw         $v1, %lo(D_801BDD3C)($v1)
     /* 7820 8013A354 25130224 */  addiu      $v0, $zero, 0x1325
     /* 7824 8013A358 000062AC */  sw         $v0, 0x0($v1)
-    /* 7828 8013A35C 1C80033C */  lui        $v1, %hi(D_801C6498)
-    /* 782C 8013A360 9864638C */  lw         $v1, %lo(D_801C6498)($v1)
+    /* 7828 8013A35C 1C80033C */  lui        $v1, %hi(StSTART_FLAG)
+    /* 782C 8013A360 9864638C */  lw         $v1, %lo(StSTART_FLAG)($v1)
     /* 7830 8013A364 01000224 */  addiu      $v0, $zero, 0x1
     /* 7834 8013A368 1C006214 */  bne        $v1, $v0, .L8013A3DC
     /* 7838 8013A36C 00000000 */   nop
-    /* 783C 8013A370 1C80043C */  lui        $a0, %hi(D_801C6474)
-    /* 7840 8013A374 7464848C */  lw         $a0, %lo(D_801C6474)($a0)
+    /* 783C 8013A370 1C80043C */  lui        $a0, %hi(StStartFrame)
+    /* 7840 8013A374 7464848C */  lw         $a0, %lo(StStartFrame)($a0)
     /* 7844 8013A378 00000000 */  nop
     /* 7848 8013A37C 17008010 */  beqz       $a0, .L8013A3DC
     /* 784C 8013A380 00000000 */   nop
@@ -211,21 +211,21 @@ glabel StCdInterrupt
     /* 7864 8013A398 0E008210 */  beq        $a0, $v0, .L8013A3D4
     /* 7868 8013A39C 00000000 */   nop
     /* 786C 8013A3A0 000060A4 */  sh         $zero, 0x0($v1)
-    /* 7870 8013A3A4 1C80023C */  lui        $v0, %hi(D_801C6490)
-    /* 7874 8013A3A8 9064428C */  lw         $v0, %lo(D_801C6490)($v0)
+    /* 7870 8013A3A4 1C80023C */  lui        $v0, %hi(StEmu_Addr)
+    /* 7874 8013A3A8 9064428C */  lw         $v0, %lo(StEmu_Addr)($v0)
     /* 7878 8013A3AC 00000000 */  nop
     /* 787C 8013A3B0 79014010 */  beqz       $v0, .L8013A998
     /* 7880 8013A3B4 00000000 */   nop
-    /* 7884 8013A3B8 1C80023C */  lui        $v0, %hi(D_801C6480)
-    /* 7888 8013A3BC 8064428C */  lw         $v0, %lo(D_801C6480)($v0)
+    /* 7884 8013A3B8 1C80023C */  lui        $v0, %hi(StEmu_Idx)
+    /* 7888 8013A3BC 8064428C */  lw         $v0, %lo(StEmu_Idx)($v0)
     /* 788C 8013A3C0 00000000 */  nop
     /* 7890 8013A3C4 01004224 */  addiu      $v0, $v0, 0x1
-    /* 7894 8013A3C8 1C80013C */  lui        $at, %hi(D_801C6480)
+    /* 7894 8013A3C8 1C80013C */  lui        $at, %hi(StEmu_Idx)
     /* 7898 8013A3CC 66EA0408 */  j          .L8013A998
-    /* 789C 8013A3D0 806422AC */   sw        $v0, %lo(D_801C6480)($at)
+    /* 789C 8013A3D0 806422AC */   sw        $v0, %lo(StEmu_Idx)($at)
   .L8013A3D4:
-    /* 78A0 8013A3D4 1C80013C */  lui        $at, %hi(D_801C6498)
-    /* 78A4 8013A3D8 986420AC */  sw         $zero, %lo(D_801C6498)($at)
+    /* 78A0 8013A3D4 1C80013C */  lui        $at, %hi(StSTART_FLAG)
+    /* 78A4 8013A3D8 986420AC */  sw         $zero, %lo(StSTART_FLAG)($at)
   .L8013A3DC:
     /* 78A8 8013A3DC 1D80043C */  lui        $a0, %hi(D_801C88F8)
     /* 78AC 8013A3E0 F888848C */  lw         $a0, %lo(D_801C88F8)($a0)
@@ -235,21 +235,21 @@ glabel StCdInterrupt
     /* 78BC 8013A3F0 08006214 */  bne        $v1, $v0, .L8013A414
     /* 78C0 8013A3F4 00000000 */   nop
     /* 78C4 8013A3F8 02008294 */  lhu        $v0, 0x2($a0)
-    /* 78C8 8013A3FC 1C80033C */  lui        $v1, %hi(D_801C6478)
-    /* 78CC 8013A400 7864638C */  lw         $v1, %lo(D_801C6478)($v1)
+    /* 78C8 8013A3FC 1C80033C */  lui        $v1, %hi(CChannel)
+    /* 78CC 8013A400 7864638C */  lw         $v1, %lo(CChannel)($v1)
     /* 78D0 8013A404 82120200 */  srl        $v0, $v0, 10
     /* 78D4 8013A408 1F004230 */  andi       $v0, $v0, 0x1F
     /* 78D8 8013A40C 11004310 */  beq        $v0, $v1, .L8013A454
     /* 78DC 8013A410 00000000 */   nop
   .L8013A414:
-    /* 78E0 8013A414 1C80023C */  lui        $v0, %hi(D_801C6490)
-    /* 78E4 8013A418 9064428C */  lw         $v0, %lo(D_801C6490)($v0)
+    /* 78E0 8013A414 1C80023C */  lui        $v0, %hi(StEmu_Addr)
+    /* 78E4 8013A418 9064428C */  lw         $v0, %lo(StEmu_Addr)($v0)
     /* 78E8 8013A41C 00000000 */  nop
     /* 78EC 8013A420 04004010 */  beqz       $v0, .L8013A434
     /* 78F0 8013A424 00000000 */   nop
-    /* 78F4 8013A428 1C80013C */  lui        $at, %hi(D_801C6480)
+    /* 78F4 8013A428 1C80013C */  lui        $at, %hi(StEmu_Idx)
     /* 78F8 8013A42C 0EE90408 */  j          .L8013A438
-    /* 78FC 8013A430 806420AC */   sw        $zero, %lo(D_801C6480)($at)
+    /* 78FC 8013A430 806420AC */   sw        $zero, %lo(StEmu_Idx)($at)
   .L8013A434:
     /* 7900 8013A434 00008294 */  lhu        $v0, 0x0($a0)
   .L8013A438:
@@ -261,14 +261,14 @@ glabel StCdInterrupt
     /* 7918 8013A44C 66EA0408 */  j          .L8013A998
     /* 791C 8013A450 000060A4 */   sh        $zero, 0x0($v1)
   .L8013A454:
-    /* 7920 8013A454 1C80033C */  lui        $v1, %hi(D_801C6464)
-    /* 7924 8013A458 64646384 */  lh         $v1, %lo(D_801C6464)($v1)
+    /* 7920 8013A454 1C80033C */  lui        $v1, %hi(Stsector_offset)
+    /* 7924 8013A458 64646384 */  lh         $v1, %lo(Stsector_offset)($v1)
     /* 7928 8013A45C 04008294 */  lhu        $v0, 0x4($a0)
     /* 792C 8013A460 00000000 */  nop
     /* 7930 8013A464 0A006214 */  bne        $v1, $v0, .L8013A490
     /* 7934 8013A468 00000000 */   nop
-    /* 7938 8013A46C 1C80033C */  lui        $v1, %hi(D_801C6460)
-    /* 793C 8013A470 6064638C */  lw         $v1, %lo(D_801C6460)($v1)
+    /* 7938 8013A46C 1C80033C */  lui        $v1, %hi(Stframe_no)
+    /* 793C 8013A470 6064638C */  lw         $v1, %lo(Stframe_no)($v1)
     /* 7940 8013A474 00000000 */  nop
     /* 7944 8013A478 25006010 */  beqz       $v1, .L8013A510
     /* 7948 8013A47C 00000000 */   nop
@@ -277,34 +277,34 @@ glabel StCdInterrupt
     /* 7954 8013A488 21006210 */  beq        $v1, $v0, .L8013A510
     /* 7958 8013A48C 00000000 */   nop
   .L8013A490:
-    /* 795C 8013A490 1C80043C */  lui        $a0, %hi(D_801C6488)
-    /* 7960 8013A494 8864848C */  lw         $a0, %lo(D_801C6488)($a0)
-    /* 7964 8013A498 1C80053C */  lui        $a1, %hi(D_801C6484)
-    /* 7968 8013A49C 8464A58C */  lw         $a1, %lo(D_801C6484)($a1)
-    /* 796C 8013A4A0 1C80013C */  lui        $at, %hi(D_801C6460)
-    /* 7970 8013A4A4 606420AC */  sw         $zero, %lo(D_801C6460)($at)
-    /* 7974 8013A4A8 1C80013C */  lui        $at, %hi(D_801C6464)
-    /* 7978 8013A4AC 646420A4 */  sh         $zero, %lo(D_801C6464)($at)
+    /* 795C 8013A490 1C80043C */  lui        $a0, %hi(StRingIdx2)
+    /* 7960 8013A494 8864848C */  lw         $a0, %lo(StRingIdx2)($a0)
+    /* 7964 8013A498 1C80053C */  lui        $a1, %hi(StRingIdx1)
+    /* 7968 8013A49C 8464A58C */  lw         $a1, %lo(StRingIdx1)($a1)
+    /* 796C 8013A4A0 1C80013C */  lui        $at, %hi(Stframe_no)
+    /* 7970 8013A4A4 606420AC */  sw         $zero, %lo(Stframe_no)($at)
+    /* 7974 8013A4A8 1C80013C */  lui        $at, %hi(Stsector_offset)
+    /* 7978 8013A4AC 646420A4 */  sh         $zero, %lo(Stsector_offset)($at)
     /* 797C 8013A4B0 DBE7040C */  jal        init_ring_status
     /* 7980 8013A4B4 2328A400 */   subu      $a1, $a1, $a0
-    /* 7984 8013A4B8 1C80023C */  lui        $v0, %hi(D_801C6488)
-    /* 7988 8013A4BC 8864428C */  lw         $v0, %lo(D_801C6488)($v0)
+    /* 7984 8013A4B8 1C80023C */  lui        $v0, %hi(StRingIdx2)
+    /* 7988 8013A4BC 8864428C */  lw         $v0, %lo(StRingIdx2)($v0)
     /* 798C 8013A4C0 1D80033C */  lui        $v1, %hi(D_801C88F8)
     /* 7990 8013A4C4 F888638C */  lw         $v1, %lo(D_801C88F8)($v1)
-    /* 7994 8013A4C8 1C80013C */  lui        $at, %hi(D_801C6484)
-    /* 7998 8013A4CC 846422AC */  sw         $v0, %lo(D_801C6484)($at)
+    /* 7994 8013A4C8 1C80013C */  lui        $at, %hi(StRingIdx1)
+    /* 7998 8013A4CC 846422AC */  sw         $v0, %lo(StRingIdx1)($at)
     /* 799C 8013A4D0 000060A4 */  sh         $zero, 0x0($v1)
-    /* 79A0 8013A4D4 1C80023C */  lui        $v0, %hi(D_801C6490)
-    /* 79A4 8013A4D8 9064428C */  lw         $v0, %lo(D_801C6490)($v0)
+    /* 79A0 8013A4D4 1C80023C */  lui        $v0, %hi(StEmu_Addr)
+    /* 79A4 8013A4D8 9064428C */  lw         $v0, %lo(StEmu_Addr)($v0)
     /* 79A8 8013A4DC 00000000 */  nop
     /* 79AC 8013A4E0 08004010 */  beqz       $v0, .L8013A504
     /* 79B0 8013A4E4 06000224 */   addiu     $v0, $zero, 0x6
-    /* 79B4 8013A4E8 1C80023C */  lui        $v0, %hi(D_801C6480)
-    /* 79B8 8013A4EC 8064428C */  lw         $v0, %lo(D_801C6480)($v0)
+    /* 79B4 8013A4E8 1C80023C */  lui        $v0, %hi(StEmu_Idx)
+    /* 79B8 8013A4EC 8064428C */  lw         $v0, %lo(StEmu_Idx)($v0)
     /* 79BC 8013A4F0 00000000 */  nop
     /* 79C0 8013A4F4 01004224 */  addiu      $v0, $v0, 0x1
-    /* 79C4 8013A4F8 1C80013C */  lui        $at, %hi(D_801C6480)
-    /* 79C8 8013A4FC 806422AC */  sw         $v0, %lo(D_801C6480)($at)
+    /* 79C4 8013A4F8 1C80013C */  lui        $at, %hi(StEmu_Idx)
+    /* 79C8 8013A4FC 806422AC */  sw         $v0, %lo(StEmu_Idx)($at)
     /* 79CC 8013A500 06000224 */  addiu      $v0, $zero, 0x6
   .L8013A504:
     /* 79D0 8013A504 1C80013C */  lui        $at, %hi(D_801BDD70)
@@ -319,64 +319,64 @@ glabel StCdInterrupt
     /* 79F0 8013A524 8D004014 */  bnez       $v0, .L8013A75C
     /* 79F4 8013A528 0A000224 */   addiu     $v0, $zero, 0xA
     /* 79F8 8013A52C 08006294 */  lhu        $v0, 0x8($v1)
-    /* 79FC 8013A530 1C80033C */  lui        $v1, %hi(D_801C6494)
-    /* 7A00 8013A534 9464638C */  lw         $v1, %lo(D_801C6494)($v1)
-    /* 7A04 8013A538 1C80013C */  lui        $at, %hi(D_801C6464)
-    /* 7A08 8013A53C 646420A4 */  sh         $zero, %lo(D_801C6464)($at)
+    /* 79FC 8013A530 1C80033C */  lui        $v1, %hi(StEndFrame)
+    /* 7A00 8013A534 9464638C */  lw         $v1, %lo(StEndFrame)($v1)
+    /* 7A04 8013A538 1C80013C */  lui        $at, %hi(Stsector_offset)
+    /* 7A08 8013A53C 646420A4 */  sh         $zero, %lo(Stsector_offset)($at)
     /* 7A0C 8013A540 FFFF4230 */  andi       $v0, $v0, 0xFFFF
-    /* 7A10 8013A544 1C80013C */  lui        $at, %hi(D_801C6460)
-    /* 7A14 8013A548 606422AC */  sw         $v0, %lo(D_801C6460)($at)
+    /* 7A10 8013A544 1C80013C */  lui        $at, %hi(Stframe_no)
+    /* 7A14 8013A548 606422AC */  sw         $v0, %lo(Stframe_no)($at)
     /* 7A18 8013A54C 2B006010 */  beqz       $v1, .L8013A5FC
     /* 7A1C 8013A550 2B104300 */   sltu      $v0, $v0, $v1
     /* 7A20 8013A554 29004014 */  bnez       $v0, .L8013A5FC
     /* 7A24 8013A558 00000000 */   nop
-    /* 7A28 8013A55C 1C80043C */  lui        $a0, %hi(D_801C6488)
-    /* 7A2C 8013A560 8864848C */  lw         $a0, %lo(D_801C6488)($a0)
-    /* 7A30 8013A564 1C80053C */  lui        $a1, %hi(D_801C6484)
-    /* 7A34 8013A568 8464A58C */  lw         $a1, %lo(D_801C6484)($a1)
-    /* 7A38 8013A56C 1C80013C */  lui        $at, %hi(D_801C6460)
-    /* 7A3C 8013A570 606420AC */  sw         $zero, %lo(D_801C6460)($at)
-    /* 7A40 8013A574 1C80013C */  lui        $at, %hi(D_801C6464)
-    /* 7A44 8013A578 646420A4 */  sh         $zero, %lo(D_801C6464)($at)
+    /* 7A28 8013A55C 1C80043C */  lui        $a0, %hi(StRingIdx2)
+    /* 7A2C 8013A560 8864848C */  lw         $a0, %lo(StRingIdx2)($a0)
+    /* 7A30 8013A564 1C80053C */  lui        $a1, %hi(StRingIdx1)
+    /* 7A34 8013A568 8464A58C */  lw         $a1, %lo(StRingIdx1)($a1)
+    /* 7A38 8013A56C 1C80013C */  lui        $at, %hi(Stframe_no)
+    /* 7A3C 8013A570 606420AC */  sw         $zero, %lo(Stframe_no)($at)
+    /* 7A40 8013A574 1C80013C */  lui        $at, %hi(Stsector_offset)
+    /* 7A44 8013A578 646420A4 */  sh         $zero, %lo(Stsector_offset)($at)
     /* 7A48 8013A57C DBE7040C */  jal        init_ring_status
     /* 7A4C 8013A580 2328A400 */   subu      $a1, $a1, $a0
-    /* 7A50 8013A584 1C80023C */  lui        $v0, %hi(D_801C6488)
-    /* 7A54 8013A588 8864428C */  lw         $v0, %lo(D_801C6488)($v0)
+    /* 7A50 8013A584 1C80023C */  lui        $v0, %hi(StRingIdx2)
+    /* 7A54 8013A588 8864428C */  lw         $v0, %lo(StRingIdx2)($v0)
     /* 7A58 8013A58C 1D80033C */  lui        $v1, %hi(D_801C88F8)
     /* 7A5C 8013A590 F888638C */  lw         $v1, %lo(D_801C88F8)($v1)
-    /* 7A60 8013A594 1C80013C */  lui        $at, %hi(D_801C6484)
-    /* 7A64 8013A598 846422AC */  sw         $v0, %lo(D_801C6484)($at)
+    /* 7A60 8013A594 1C80013C */  lui        $at, %hi(StRingIdx1)
+    /* 7A64 8013A598 846422AC */  sw         $v0, %lo(StRingIdx1)($at)
     /* 7A68 8013A59C 000060A4 */  sh         $zero, 0x0($v1)
-    /* 7A6C 8013A5A0 1D80033C */  lui        $v1, %hi(D_801C88F4)
-    /* 7A70 8013A5A4 F488638C */  lw         $v1, %lo(D_801C88F4)($v1)
+    /* 7A6C 8013A5A0 1D80033C */  lui        $v1, %hi(StFunc2)
+    /* 7A70 8013A5A4 F488638C */  lw         $v1, %lo(StFunc2)($v1)
     /* 7A74 8013A5A8 01000224 */  addiu      $v0, $zero, 0x1
-    /* 7A78 8013A5AC 1C80013C */  lui        $at, %hi(D_801C6498)
+    /* 7A78 8013A5AC 1C80013C */  lui        $at, %hi(StSTART_FLAG)
     /* 7A7C 8013A5B0 03006010 */  beqz       $v1, .L8013A5C0
-    /* 7A80 8013A5B4 986422AC */   sw        $v0, %lo(D_801C6498)($at)
+    /* 7A80 8013A5B4 986422AC */   sw        $v0, %lo(StSTART_FLAG)($at)
     /* 7A84 8013A5B8 09F86000 */  jalr       $v1
     /* 7A88 8013A5BC 00000000 */   nop
   .L8013A5C0:
-    /* 7A8C 8013A5C0 1C80023C */  lui        $v0, %hi(D_801C6490)
-    /* 7A90 8013A5C4 9064428C */  lw         $v0, %lo(D_801C6490)($v0)
+    /* 7A8C 8013A5C0 1C80023C */  lui        $v0, %hi(StEmu_Addr)
+    /* 7A90 8013A5C4 9064428C */  lw         $v0, %lo(StEmu_Addr)($v0)
     /* 7A94 8013A5C8 00000000 */  nop
     /* 7A98 8013A5CC 08004010 */  beqz       $v0, .L8013A5F0
     /* 7A9C 8013A5D0 07000224 */   addiu     $v0, $zero, 0x7
-    /* 7AA0 8013A5D4 1C80023C */  lui        $v0, %hi(D_801C6480)
-    /* 7AA4 8013A5D8 8064428C */  lw         $v0, %lo(D_801C6480)($v0)
+    /* 7AA0 8013A5D4 1C80023C */  lui        $v0, %hi(StEmu_Idx)
+    /* 7AA4 8013A5D8 8064428C */  lw         $v0, %lo(StEmu_Idx)($v0)
     /* 7AA8 8013A5DC 00000000 */  nop
     /* 7AAC 8013A5E0 01004224 */  addiu      $v0, $v0, 0x1
-    /* 7AB0 8013A5E4 1C80013C */  lui        $at, %hi(D_801C6480)
-    /* 7AB4 8013A5E8 806422AC */  sw         $v0, %lo(D_801C6480)($at)
+    /* 7AB0 8013A5E4 1C80013C */  lui        $at, %hi(StEmu_Idx)
+    /* 7AB4 8013A5E8 806422AC */  sw         $v0, %lo(StEmu_Idx)($at)
     /* 7AB8 8013A5EC 07000224 */  addiu      $v0, $zero, 0x7
   .L8013A5F0:
     /* 7ABC 8013A5F0 1C80013C */  lui        $at, %hi(D_801BDD70)
     /* 7AC0 8013A5F4 66EA0408 */  j          .L8013A998
     /* 7AC4 8013A5F8 70DD22AC */   sw        $v0, %lo(D_801BDD70)($at)
   .L8013A5FC:
-    /* 7AC8 8013A5FC 1C80023C */  lui        $v0, %hi(D_801C64A4)
-    /* 7ACC 8013A600 A464428C */  lw         $v0, %lo(D_801C64A4)($v0)
-    /* 7AD0 8013A604 1C80033C */  lui        $v1, %hi(D_801C6484)
-    /* 7AD4 8013A608 8464638C */  lw         $v1, %lo(D_801C6484)($v1)
+    /* 7AC8 8013A5FC 1C80023C */  lui        $v0, %hi(StRingSize)
+    /* 7ACC 8013A600 A464428C */  lw         $v0, %lo(StRingSize)($v0)
+    /* 7AD0 8013A604 1C80033C */  lui        $v1, %hi(StRingIdx1)
+    /* 7AD4 8013A608 8464638C */  lw         $v1, %lo(StRingIdx1)($v1)
     /* 7AD8 8013A60C 1D80043C */  lui        $a0, %hi(D_801C88F8)
     /* 7ADC 8013A610 F888848C */  lw         $a0, %lo(D_801C88F8)($a0)
     /* 7AE0 8013A614 23104300 */  subu       $v0, $v0, $v1
@@ -385,57 +385,57 @@ glabel StCdInterrupt
     /* 7AEC 8013A620 2B104300 */  sltu       $v0, $v0, $v1
     /* 7AF0 8013A624 48004010 */  beqz       $v0, .L8013A748
     /* 7AF4 8013A628 00000000 */   nop
-    /* 7AF8 8013A62C 1C80023C */  lui        $v0, %hi(D_801C6494)
-    /* 7AFC 8013A630 9464428C */  lw         $v0, %lo(D_801C6494)($v0)
+    /* 7AF8 8013A62C 1C80023C */  lui        $v0, %hi(StEndFrame)
+    /* 7AFC 8013A630 9464428C */  lw         $v0, %lo(StEndFrame)($v0)
     /* 7B00 8013A634 00000000 */  nop
     /* 7B04 8013A638 19004014 */  bnez       $v0, .L8013A6A0
     /* 7B08 8013A63C 01000224 */   addiu     $v0, $zero, 0x1
     /* 7B0C 8013A640 000082A4 */  sh         $v0, 0x0($a0)
-    /* 7B10 8013A644 1D80033C */  lui        $v1, %hi(D_801C88F4)
-    /* 7B14 8013A648 F488638C */  lw         $v1, %lo(D_801C88F4)($v1)
+    /* 7B10 8013A644 1D80033C */  lui        $v1, %hi(StFunc2)
+    /* 7B14 8013A648 F488638C */  lw         $v1, %lo(StFunc2)($v1)
     /* 7B18 8013A64C 01000224 */  addiu      $v0, $zero, 0x1
-    /* 7B1C 8013A650 1C80013C */  lui        $at, %hi(D_801C6498)
+    /* 7B1C 8013A650 1C80013C */  lui        $at, %hi(StSTART_FLAG)
     /* 7B20 8013A654 03006010 */  beqz       $v1, .L8013A664
-    /* 7B24 8013A658 986422AC */   sw        $v0, %lo(D_801C6498)($at)
+    /* 7B24 8013A658 986422AC */   sw        $v0, %lo(StSTART_FLAG)($at)
     /* 7B28 8013A65C 09F86000 */  jalr       $v1
     /* 7B2C 8013A660 00000000 */   nop
   .L8013A664:
-    /* 7B30 8013A664 1C80023C */  lui        $v0, %hi(D_801C6490)
-    /* 7B34 8013A668 9064428C */  lw         $v0, %lo(D_801C6490)($v0)
+    /* 7B30 8013A664 1C80023C */  lui        $v0, %hi(StEmu_Addr)
+    /* 7B34 8013A668 9064428C */  lw         $v0, %lo(StEmu_Addr)($v0)
     /* 7B38 8013A66C 00000000 */  nop
     /* 7B3C 8013A670 08004010 */  beqz       $v0, .L8013A694
     /* 7B40 8013A674 08000224 */   addiu     $v0, $zero, 0x8
-    /* 7B44 8013A678 1C80023C */  lui        $v0, %hi(D_801C6480)
-    /* 7B48 8013A67C 8064428C */  lw         $v0, %lo(D_801C6480)($v0)
+    /* 7B44 8013A678 1C80023C */  lui        $v0, %hi(StEmu_Idx)
+    /* 7B48 8013A67C 8064428C */  lw         $v0, %lo(StEmu_Idx)($v0)
     /* 7B4C 8013A680 00000000 */  nop
     /* 7B50 8013A684 01004224 */  addiu      $v0, $v0, 0x1
-    /* 7B54 8013A688 1C80013C */  lui        $at, %hi(D_801C6480)
-    /* 7B58 8013A68C 806422AC */  sw         $v0, %lo(D_801C6480)($at)
+    /* 7B54 8013A688 1C80013C */  lui        $at, %hi(StEmu_Idx)
+    /* 7B58 8013A68C 806422AC */  sw         $v0, %lo(StEmu_Idx)($at)
     /* 7B5C 8013A690 08000224 */  addiu      $v0, $zero, 0x8
   .L8013A694:
     /* 7B60 8013A694 1C80013C */  lui        $at, %hi(D_801BDD70)
     /* 7B64 8013A698 66EA0408 */  j          .L8013A998
     /* 7B68 8013A69C 70DD22AC */   sw        $v0, %lo(D_801BDD70)($at)
   .L8013A6A0:
-    /* 7B6C 8013A6A0 1C80023C */  lui        $v0, %hi(D_801C64A0)
-    /* 7B70 8013A6A4 A064428C */  lw         $v0, %lo(D_801C64A0)($v0)
+    /* 7B6C 8013A6A0 1C80023C */  lui        $v0, %hi(StRingAddr)
+    /* 7B70 8013A6A4 A064428C */  lw         $v0, %lo(StRingAddr)($v0)
     /* 7B74 8013A6A8 00000000 */  nop
     /* 7B78 8013A6AC 00004284 */  lh         $v0, 0x0($v0)
     /* 7B7C 8013A6B0 00000000 */  nop
     /* 7B80 8013A6B4 11004010 */  beqz       $v0, .L8013A6FC
     /* 7B84 8013A6B8 01000224 */   addiu     $v0, $zero, 0x1
     /* 7B88 8013A6BC 000080A4 */  sh         $zero, 0x0($a0)
-    /* 7B8C 8013A6C0 1C80023C */  lui        $v0, %hi(D_801C6490)
-    /* 7B90 8013A6C4 9064428C */  lw         $v0, %lo(D_801C6490)($v0)
+    /* 7B8C 8013A6C0 1C80023C */  lui        $v0, %hi(StEmu_Addr)
+    /* 7B90 8013A6C4 9064428C */  lw         $v0, %lo(StEmu_Addr)($v0)
     /* 7B94 8013A6C8 00000000 */  nop
     /* 7B98 8013A6CC 08004010 */  beqz       $v0, .L8013A6F0
     /* 7B9C 8013A6D0 09000224 */   addiu     $v0, $zero, 0x9
-    /* 7BA0 8013A6D4 1C80023C */  lui        $v0, %hi(D_801C6480)
-    /* 7BA4 8013A6D8 8064428C */  lw         $v0, %lo(D_801C6480)($v0)
+    /* 7BA0 8013A6D4 1C80023C */  lui        $v0, %hi(StEmu_Idx)
+    /* 7BA4 8013A6D8 8064428C */  lw         $v0, %lo(StEmu_Idx)($v0)
     /* 7BA8 8013A6DC 00000000 */  nop
     /* 7BAC 8013A6E0 01004224 */  addiu      $v0, $v0, 0x1
-    /* 7BB0 8013A6E4 1C80013C */  lui        $at, %hi(D_801C6480)
-    /* 7BB4 8013A6E8 806422AC */  sw         $v0, %lo(D_801C6480)($at)
+    /* 7BB0 8013A6E4 1C80013C */  lui        $at, %hi(StEmu_Idx)
+    /* 7BB4 8013A6E8 806422AC */  sw         $v0, %lo(StEmu_Idx)($at)
     /* 7BB8 8013A6EC 09000224 */  addiu      $v0, $zero, 0x9
   .L8013A6F0:
     /* 7BBC 8013A6F0 1C80013C */  lui        $at, %hi(D_801BDD70)
@@ -443,13 +443,13 @@ glabel StCdInterrupt
     /* 7BC4 8013A6F8 70DD22AC */   sw        $v0, %lo(D_801BDD70)($at)
   .L8013A6FC:
     /* 7BC8 8013A6FC 000082A4 */  sh         $v0, 0x0($a0)
-    /* 7BCC 8013A700 1C80053C */  lui        $a1, %hi(D_801C64A0)
-    /* 7BD0 8013A704 A064A58C */  lw         $a1, %lo(D_801C64A0)($a1)
+    /* 7BCC 8013A700 1C80053C */  lui        $a1, %hi(StRingAddr)
+    /* 7BD0 8013A704 A064A58C */  lw         $a1, %lo(StRingAddr)($a1)
     /* 7BD4 8013A708 1D80033C */  lui        $v1, %hi(D_801C88F8)
     /* 7BD8 8013A70C F888638C */  lw         $v1, %lo(D_801C88F8)($v1)
     /* 7BDC 8013A710 21200000 */  addu       $a0, $zero, $zero
-    /* 7BE0 8013A714 1C80013C */  lui        $at, %hi(D_801C6484)
-    /* 7BE4 8013A718 846420AC */  sw         $zero, %lo(D_801C6484)($at)
+    /* 7BE0 8013A714 1C80013C */  lui        $at, %hi(StRingIdx1)
+    /* 7BE4 8013A718 846420AC */  sw         $zero, %lo(StRingIdx1)($at)
   .L8013A71C:
     /* 7BE8 8013A71C 0000628C */  lw         $v0, 0x0($v1)
     /* 7BEC 8013A720 04006324 */  addiu      $v1, $v1, 0x4
@@ -458,40 +458,40 @@ glabel StCdInterrupt
     /* 7BF8 8013A72C 0800822C */  sltiu      $v0, $a0, 0x8
     /* 7BFC 8013A730 FAFF4014 */  bnez       $v0, .L8013A71C
     /* 7C00 8013A734 0400A524 */   addiu     $a1, $a1, 0x4
-    /* 7C04 8013A738 1C80023C */  lui        $v0, %hi(D_801C64A0)
-    /* 7C08 8013A73C A064428C */  lw         $v0, %lo(D_801C64A0)($v0)
+    /* 7C04 8013A738 1C80023C */  lui        $v0, %hi(StRingAddr)
+    /* 7C08 8013A73C A064428C */  lw         $v0, %lo(StRingAddr)($v0)
     /* 7C0C 8013A740 1D80013C */  lui        $at, %hi(D_801C88F8)
     /* 7C10 8013A744 F88822AC */  sw         $v0, %lo(D_801C88F8)($at)
   .L8013A748:
-    /* 7C14 8013A748 1C80023C */  lui        $v0, %hi(D_801C6484)
-    /* 7C18 8013A74C 8464428C */  lw         $v0, %lo(D_801C6484)($v0)
-    /* 7C1C 8013A750 1C80013C */  lui        $at, %hi(D_801C6488)
-    /* 7C20 8013A754 886422AC */  sw         $v0, %lo(D_801C6488)($at)
+    /* 7C14 8013A748 1C80023C */  lui        $v0, %hi(StRingIdx1)
+    /* 7C18 8013A74C 8464428C */  lw         $v0, %lo(StRingIdx1)($v0)
+    /* 7C1C 8013A750 1C80013C */  lui        $at, %hi(StRingIdx2)
+    /* 7C20 8013A754 886422AC */  sw         $v0, %lo(StRingIdx2)($at)
     /* 7C24 8013A758 0A000224 */  addiu      $v0, $zero, 0xA
   .L8013A75C:
     /* 7C28 8013A75C 1C80013C */  lui        $at, %hi(D_801BDD70)
     /* 7C2C 8013A760 70DD22AC */  sw         $v0, %lo(D_801BDD70)($at)
-    /* 7C30 8013A764 1C80023C */  lui        $v0, %hi(D_801C6464)
-    /* 7C34 8013A768 64644294 */  lhu        $v0, %lo(D_801C6464)($v0)
-    /* 7C38 8013A76C 1C80043C */  lui        $a0, %hi(D_801C64A4)
-    /* 7C3C 8013A770 A464848C */  lw         $a0, %lo(D_801C64A4)($a0)
-    /* 7C40 8013A774 1C80033C */  lui        $v1, %hi(D_801C64A0)
-    /* 7C44 8013A778 A064638C */  lw         $v1, %lo(D_801C64A0)($v1)
-    /* 7C48 8013A77C 1C80053C */  lui        $a1, %hi(D_801C6484)
-    /* 7C4C 8013A780 8464A58C */  lw         $a1, %lo(D_801C6484)($a1)
+    /* 7C30 8013A764 1C80023C */  lui        $v0, %hi(Stsector_offset)
+    /* 7C34 8013A768 64644294 */  lhu        $v0, %lo(Stsector_offset)($v0)
+    /* 7C38 8013A76C 1C80043C */  lui        $a0, %hi(StRingSize)
+    /* 7C3C 8013A770 A464848C */  lw         $a0, %lo(StRingSize)($a0)
+    /* 7C40 8013A774 1C80033C */  lui        $v1, %hi(StRingAddr)
+    /* 7C44 8013A778 A064638C */  lw         $v1, %lo(StRingAddr)($v1)
+    /* 7C48 8013A77C 1C80053C */  lui        $a1, %hi(StRingIdx1)
+    /* 7C4C 8013A780 8464A58C */  lw         $a1, %lo(StRingIdx1)($a1)
     /* 7C50 8013A784 01004224 */  addiu      $v0, $v0, 0x1
     /* 7C54 8013A788 40210400 */  sll        $a0, $a0, 5
     /* 7C58 8013A78C 21186400 */  addu       $v1, $v1, $a0
-    /* 7C5C 8013A790 1C80013C */  lui        $at, %hi(D_801C6464)
-    /* 7C60 8013A794 646422A4 */  sh         $v0, %lo(D_801C6464)($at)
+    /* 7C5C 8013A790 1C80013C */  lui        $at, %hi(Stsector_offset)
+    /* 7C60 8013A794 646422A4 */  sh         $v0, %lo(Stsector_offset)($at)
     /* 7C64 8013A798 80110500 */  sll        $v0, $a1, 6
     /* 7C68 8013A79C 23104500 */  subu       $v0, $v0, $a1
     /* 7C6C 8013A7A0 40110200 */  sll        $v0, $v0, 5
-    /* 7C70 8013A7A4 1C80043C */  lui        $a0, %hi(D_801C6468)
-    /* 7C74 8013A7A8 6864848C */  lw         $a0, %lo(D_801C6468)($a0)
+    /* 7C70 8013A7A4 1C80043C */  lui        $a0, %hi(StRgb24)
+    /* 7C74 8013A7A8 6864848C */  lw         $a0, %lo(StRgb24)($a0)
     /* 7C78 8013A7AC 21186200 */  addu       $v1, $v1, $v0
-    /* 7C7C 8013A7B0 1C80013C */  lui        $at, %hi(D_801C649C)
-    /* 7C80 8013A7B4 9C6423AC */  sw         $v1, %lo(D_801C649C)($at)
+    /* 7C7C 8013A7B0 1C80013C */  lui        $at, %hi(StRingBase)
+    /* 7C80 8013A7B4 9C6423AC */  sw         $v1, %lo(StRingBase)($at)
     /* 7C84 8013A7B8 0B008010 */  beqz       $a0, .L8013A7E8
     /* 7C88 8013A7BC 0011083C */   lui       $t0, (0x11000000 >> 16)
     /* 7C8C 8013A7C0 0200033C */  lui        $v1, (0x20943 >> 16)
@@ -521,75 +521,75 @@ glabel StCdInterrupt
     /* 7CE4 8013A818 FFFF6324 */  addiu      $v1, $v1, -0x1
     /* 7CE8 8013A81C 29006214 */  bne        $v1, $v0, .L8013A8C4
     /* 7CEC 8013A820 01000324 */   addiu     $v1, $zero, 0x1
-    /* 7CF0 8013A824 1C80023C */  lui        $v0, %hi(D_801C6490)
-    /* 7CF4 8013A828 9064428C */  lw         $v0, %lo(D_801C6490)($v0)
-    /* 7CF8 8013A82C 1C80013C */  lui        $at, %hi(D_801C647C)
-    /* 7CFC 8013A830 7C6423AC */  sw         $v1, %lo(D_801C647C)($at)
+    /* 7CF0 8013A824 1C80023C */  lui        $v0, %hi(StEmu_Addr)
+    /* 7CF4 8013A828 9064428C */  lw         $v0, %lo(StEmu_Addr)($v0)
+    /* 7CF8 8013A82C 1C80013C */  lui        $at, %hi(StFinalSector)
+    /* 7CFC 8013A830 7C6423AC */  sw         $v1, %lo(StFinalSector)($at)
     /* 7D00 8013A834 11004010 */  beqz       $v0, .L8013A87C
     /* 7D04 8013A838 F8010624 */   addiu     $a2, $zero, 0x1F8
     /* 7D08 8013A83C 01000724 */  addiu      $a3, $zero, 0x1
-    /* 7D0C 8013A840 1C80053C */  lui        $a1, %hi(D_801C6480)
-    /* 7D10 8013A844 8064A58C */  lw         $a1, %lo(D_801C6480)($a1)
-    /* 7D14 8013A848 1C80043C */  lui        $a0, %hi(D_801C649C)
-    /* 7D18 8013A84C 9C64848C */  lw         $a0, %lo(D_801C649C)($a0)
+    /* 7D0C 8013A840 1C80053C */  lui        $a1, %hi(StEmu_Idx)
+    /* 7D10 8013A844 8064A58C */  lw         $a1, %lo(StEmu_Idx)($a1)
+    /* 7D14 8013A848 1C80043C */  lui        $a0, %hi(StRingBase)
+    /* 7D18 8013A84C 9C64848C */  lw         $a0, %lo(StRingBase)($a0)
     /* 7D1C 8013A850 C02A0500 */  sll        $a1, $a1, 11
     /* 7D20 8013A854 21284500 */  addu       $a1, $v0, $a1
     /* 7D24 8013A858 6AEA040C */  jal        func_8013A9A8
     /* 7D28 8013A85C 2000A524 */   addiu     $a1, $a1, 0x20
-    /* 7D2C 8013A860 1C80023C */  lui        $v0, %hi(D_801C6480)
-    /* 7D30 8013A864 8064428C */  lw         $v0, %lo(D_801C6480)($v0)
+    /* 7D2C 8013A860 1C80023C */  lui        $v0, %hi(StEmu_Idx)
+    /* 7D30 8013A864 8064428C */  lw         $v0, %lo(StEmu_Idx)($v0)
     /* 7D34 8013A868 00000000 */  nop
     /* 7D38 8013A86C 01004224 */  addiu      $v0, $v0, 0x1
-    /* 7D3C 8013A870 1C80013C */  lui        $at, %hi(D_801C6480)
+    /* 7D3C 8013A870 1C80013C */  lui        $at, %hi(StEmu_Idx)
     /* 7D40 8013A874 28EA0408 */  j          .L8013A8A0
-    /* 7D44 8013A878 806422AC */   sw        $v0, %lo(D_801C6480)($at)
+    /* 7D44 8013A878 806422AC */   sw        $v0, %lo(StEmu_Idx)($at)
   .L8013A87C:
     /* 7D48 8013A87C 03000424 */  addiu      $a0, $zero, 0x3
     /* 7D4C 8013A880 21300000 */  addu       $a2, $zero, $zero
-    /* 7D50 8013A884 1C80053C */  lui        $a1, %hi(D_801C649C)
-    /* 7D54 8013A888 9C64A58C */  lw         $a1, %lo(D_801C649C)($a1)
+    /* 7D50 8013A884 1C80053C */  lui        $a1, %hi(StRingBase)
+    /* 7D54 8013A888 9C64A58C */  lw         $a1, %lo(StRingBase)($a1)
     /* 7D58 8013A88C F8010724 */  addiu      $a3, $zero, 0x1F8
     /* 7D5C 8013A890 1000A8AF */  sw         $t0, 0x10($sp)
     /* 7D60 8013A894 1400A3AF */  sw         $v1, 0x14($sp)
     /* 7D64 8013A898 75EA040C */  jal        func_8013A9D4
     /* 7D68 8013A89C 1800A0AF */   sw        $zero, 0x18($sp)
   .L8013A8A0:
-    /* 7D6C 8013A8A0 1C80023C */  lui        $v0, %hi(D_801C6470)
-    /* 7D70 8013A8A4 7064428C */  lw         $v0, %lo(D_801C6470)($v0)
-    /* 7D74 8013A8A8 1C80013C */  lui        $at, %hi(D_801C6464)
-    /* 7D78 8013A8AC 646420A4 */  sh         $zero, %lo(D_801C6464)($at)
-    /* 7D7C 8013A8B0 1C80013C */  lui        $at, %hi(D_801C6460)
-    /* 7D80 8013A8B4 606420AC */  sw         $zero, %lo(D_801C6460)($at)
-    /* 7D84 8013A8B8 1C80013C */  lui        $at, %hi(D_801C6478)
+    /* 7D6C 8013A8A0 1C80023C */  lui        $v0, %hi(StCHANNEL)
+    /* 7D70 8013A8A4 7064428C */  lw         $v0, %lo(StCHANNEL)($v0)
+    /* 7D74 8013A8A8 1C80013C */  lui        $at, %hi(Stsector_offset)
+    /* 7D78 8013A8AC 646420A4 */  sh         $zero, %lo(Stsector_offset)($at)
+    /* 7D7C 8013A8B0 1C80013C */  lui        $at, %hi(Stframe_no)
+    /* 7D80 8013A8B4 606420AC */  sw         $zero, %lo(Stframe_no)($at)
+    /* 7D84 8013A8B8 1C80013C */  lui        $at, %hi(CChannel)
     /* 7D88 8013A8BC 4FEA0408 */  j          .L8013A93C
-    /* 7D8C 8013A8C0 786422AC */   sw        $v0, %lo(D_801C6478)($at)
+    /* 7D8C 8013A8C0 786422AC */   sw        $v0, %lo(CChannel)($at)
   .L8013A8C4:
-    /* 7D90 8013A8C4 1C80023C */  lui        $v0, %hi(D_801C6490)
-    /* 7D94 8013A8C8 9064428C */  lw         $v0, %lo(D_801C6490)($v0)
+    /* 7D90 8013A8C4 1C80023C */  lui        $v0, %hi(StEmu_Addr)
+    /* 7D94 8013A8C8 9064428C */  lw         $v0, %lo(StEmu_Addr)($v0)
     /* 7D98 8013A8CC 00000000 */  nop
     /* 7D9C 8013A8D0 11004010 */  beqz       $v0, .L8013A918
     /* 7DA0 8013A8D4 F8010624 */   addiu     $a2, $zero, 0x1F8
     /* 7DA4 8013A8D8 21380000 */  addu       $a3, $zero, $zero
-    /* 7DA8 8013A8DC 1C80053C */  lui        $a1, %hi(D_801C6480)
-    /* 7DAC 8013A8E0 8064A58C */  lw         $a1, %lo(D_801C6480)($a1)
-    /* 7DB0 8013A8E4 1C80043C */  lui        $a0, %hi(D_801C649C)
-    /* 7DB4 8013A8E8 9C64848C */  lw         $a0, %lo(D_801C649C)($a0)
+    /* 7DA8 8013A8DC 1C80053C */  lui        $a1, %hi(StEmu_Idx)
+    /* 7DAC 8013A8E0 8064A58C */  lw         $a1, %lo(StEmu_Idx)($a1)
+    /* 7DB0 8013A8E4 1C80043C */  lui        $a0, %hi(StRingBase)
+    /* 7DB4 8013A8E8 9C64848C */  lw         $a0, %lo(StRingBase)($a0)
     /* 7DB8 8013A8EC C02A0500 */  sll        $a1, $a1, 11
     /* 7DBC 8013A8F0 21284500 */  addu       $a1, $v0, $a1
     /* 7DC0 8013A8F4 6AEA040C */  jal        func_8013A9A8
     /* 7DC4 8013A8F8 2000A524 */   addiu     $a1, $a1, 0x20
-    /* 7DC8 8013A8FC 1C80023C */  lui        $v0, %hi(D_801C6480)
-    /* 7DCC 8013A900 8064428C */  lw         $v0, %lo(D_801C6480)($v0)
+    /* 7DC8 8013A8FC 1C80023C */  lui        $v0, %hi(StEmu_Idx)
+    /* 7DCC 8013A900 8064428C */  lw         $v0, %lo(StEmu_Idx)($v0)
     /* 7DD0 8013A904 00000000 */  nop
     /* 7DD4 8013A908 01004224 */  addiu      $v0, $v0, 0x1
-    /* 7DD8 8013A90C 1C80013C */  lui        $at, %hi(D_801C6480)
+    /* 7DD8 8013A90C 1C80013C */  lui        $at, %hi(StEmu_Idx)
     /* 7DDC 8013A910 4FEA0408 */  j          .L8013A93C
-    /* 7DE0 8013A914 806422AC */   sw        $v0, %lo(D_801C6480)($at)
+    /* 7DE0 8013A914 806422AC */   sw        $v0, %lo(StEmu_Idx)($at)
   .L8013A918:
     /* 7DE4 8013A918 03000424 */  addiu      $a0, $zero, 0x3
     /* 7DE8 8013A91C 21300000 */  addu       $a2, $zero, $zero
-    /* 7DEC 8013A920 1C80053C */  lui        $a1, %hi(D_801C649C)
-    /* 7DF0 8013A924 9C64A58C */  lw         $a1, %lo(D_801C649C)($a1)
+    /* 7DEC 8013A920 1C80053C */  lui        $a1, %hi(StRingBase)
+    /* 7DF0 8013A924 9C64A58C */  lw         $a1, %lo(StRingBase)($a1)
     /* 7DF4 8013A928 F8010724 */  addiu      $a3, $zero, 0x1F8
     /* 7DF8 8013A92C 1000A8AF */  sw         $t0, 0x10($sp)
     /* 7DFC 8013A930 1400A0AF */  sw         $zero, 0x14($sp)
@@ -604,16 +604,16 @@ glabel StCdInterrupt
     /* 7E1C 8013A950 F888638C */  lw         $v1, %lo(D_801C88F8)($v1)
     /* 7E20 8013A954 03000224 */  addiu      $v0, $zero, 0x3
     /* 7E24 8013A958 000062A4 */  sh         $v0, 0x0($v1)
-    /* 7E28 8013A95C 1C80023C */  lui        $v0, %hi(D_801C6484)
-    /* 7E2C 8013A960 8464428C */  lw         $v0, %lo(D_801C6484)($v0)
-    /* 7E30 8013A964 1C80033C */  lui        $v1, %hi(D_801C6490)
-    /* 7E34 8013A968 9064638C */  lw         $v1, %lo(D_801C6490)($v1)
+    /* 7E28 8013A95C 1C80023C */  lui        $v0, %hi(StRingIdx1)
+    /* 7E2C 8013A960 8464428C */  lw         $v0, %lo(StRingIdx1)($v0)
+    /* 7E30 8013A964 1C80033C */  lui        $v1, %hi(StEmu_Addr)
+    /* 7E34 8013A968 9064638C */  lw         $v1, %lo(StEmu_Addr)($v1)
     /* 7E38 8013A96C 01004224 */  addiu      $v0, $v0, 0x1
-    /* 7E3C 8013A970 1C80013C */  lui        $at, %hi(D_801C6484)
+    /* 7E3C 8013A970 1C80013C */  lui        $at, %hi(StRingIdx1)
     /* 7E40 8013A974 08006010 */  beqz       $v1, .L8013A998
-    /* 7E44 8013A978 846422AC */   sw        $v0, %lo(D_801C6484)($at)
-    /* 7E48 8013A97C 1C80023C */  lui        $v0, %hi(D_801C647C)
-    /* 7E4C 8013A980 7C64428C */  lw         $v0, %lo(D_801C647C)($v0)
+    /* 7E44 8013A978 846422AC */   sw        $v0, %lo(StRingIdx1)($at)
+    /* 7E48 8013A97C 1C80023C */  lui        $v0, %hi(StFinalSector)
+    /* 7E4C 8013A980 7C64428C */  lw         $v0, %lo(StFinalSector)($v0)
     /* 7E50 8013A984 00000000 */  nop
     /* 7E54 8013A988 03004010 */  beqz       $v0, .L8013A998
     /* 7E58 8013A98C 00000000 */   nop

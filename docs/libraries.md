@@ -541,7 +541,18 @@ including it, and defines its data:
 
 - **Flags**: as psy-q-decomp's `config/gnu.txt` builds 4.3's: libspu and
   libsnd with `-O3` (`PSYQ_O3_MODULES`, Makefile), the modules it lists
-  with cygnus-2.7.2-pre970318's cc1 in `PSYQ_PRE` (`S_INI`).
+  with cygnus-2.7.2-pre970318's cc1 in `PSYQ_PRE` (`S_INI`, `S_SAV`, ...),
+  and `S_M_M`, which isn't listed there: with 970404's its loads come in
+  the other order.
+- **Headers**: psy-q-decomp's, under their names (`libspu_i.h`,
+  `libspu_40.h`, `spu_old.h`, `s_sv.h`), in `lib/psyq/src/libspu/`;
+  libspu's interface part of `libspu_40.h` is `libspu.h`, which libsnd's
+  modules include. libsnd's (`libsnd_i.h`, `libsnd40.h`, ...) in
+  `lib/psyq/src/libsnd/`, and `lib/psyq/src/types.h`. psy-q-decomp's
+  `libsnd40.h` includes Sony's `LIBSND.H` and `LIBSPU.H` from the SDK,
+  which aren't part of this repository: `lib/psyq/src/libsnd/libsnd.h`
+  (the VAB headers, the volume, the tick modes, written here) and
+  `libspu.h` stand in for them.
 - **Padding**: Sony's objects have every section padded with zeros to a
   multiple of 16 bytes (`S_INI`'s `.text` 0x158 bytes of code, 0x160 with
   the padding; its `.data` 0x74, 0x80), and the executables have it
@@ -563,6 +574,15 @@ including it, and defines its data:
   mode): the executable's module defines those as `name = symbol +
   offset` in a top-level `asm` (binutils 2.8's `as` doesn't take `.set`
   with an offset), until that code is C.
+- **Functions the linker left out**: the executables lack the functions of
+  some modules that nothing calls (libspu `S_M_UTIL`'s
+  `_SpuIsInAllocateArea`, `SR_GAKS`'s `SpuRGetAllKeysStatus` in the game,
+  `SPU`'s `_spu_Fr`): the module before ends where the next function starts.
+  The shared file makes such a function `static` when the executable's
+  module `#define`s so (`S_M_UTIL_SECOND_ONLY`): GCC then inlines it where
+  it's used, or leaves it out. The padding is the whole object's: where a
+  module's code started in Sony's object goes in `MODULE_PAD16_SKEW`
+  (`SR_GAKS`: 0xD4, so 4 bytes of padding after `SpuGetAllKeysStatus`).
 - **Names**: the data the module uses gets its Sony name in
   `config/<target>/symbol_addrs.txt` (`tools/rename.py`), the game's
   `_spu_AllocBlockNum` for one.
@@ -574,6 +594,17 @@ including it, and defines its data:
 | libpress `LIBPRESS` (DecDCTReset, DecDCTBufSize, DecDCTin, DecDCTout, DecDCToutSync, DecDCToutCallback, the six statics; the MDEC's tables and registers) | lib_01 | lib_02 | psy-q-decomp `src/press/libpress.c` (VERSION 43) without the functions the executables lack; `SDK_PAD` |
 | libgpu `EXT` (game: `SetDefDrawEnv`, `SetDefDispEnv`, the object's last two functions), `E03` (`SetDefDrawEnv`), `E04` (`SetDefDispEnv`) (boot) | lib_02 | lib_03 | psy-q-decomp `src/gpu/ext.c` (VERSION 40 on) as it is, with the default flags; `lib/psyq/src/libgpu/setdefdrawenv.c`, `setdefdispenv.c` |
 | libcard (game only): `INIT` (InitCARD, StartCARD, StopCARD; its stamp) and `CARD` (`_card_clear`) in C; the BIOS call stubs `C171`, `C172`, `A74`-`A76`, `A78`-`A80`, `A88`, and `PATCH`, `END` (each with its `.bss`) hand-written | lib_01, lib_03 | | psy-q-decomp `src/card/init.c` (VERSION 43), `card.c`, `mips/*.s`, `gnu/patch.s`, `gnu/end.s` as they are; `A79` and `A88` written here as its other stubs; `lib/psyq/src/libcard/` |
+| libspu `S_DCB`, `S_Q`, `S_SR`, `S_SRV`, `S_SAV`, `S_CRWA`, `S_SK`, `S_STSA`, `S_STM`, `S_ITC`, `S_SRA` | lib_06 | lib_06, lib_08, lib_09, lib_10 | psy-q-decomp's files as they are |
+| libspu `S_SPLV`, `S_SRMT`, `S_SRMD` | lib_06, lib_07 | | as they are |
+| libspu `S_GVEX`, `S_IT`, `S_M_F`, `S_M_INIT`, `S_M_INT`, `S_SNC`, `S_SNV`, `S_SRMP`, `S_SVA` (`src/spu/gnu/s_sva.c`, the GNU build's) | | lib_07 to lib_09 | as they are |
+| libspu `S_W` (`SpuWrite`; `SpuRead` before: S_R's code is the same but for the call, `_spu_Fr`) | lib_06 | lib_09 | psy-q-decomp `src/spu/s_w.c`, calling 4.x's `_spu_Fw` |
+| libspu `S_M_M` (`SpuMalloc`) | | lib_09 | psy-q-decomp `src/spu/s_m_m.c`, the size rounded up in place, with the pre970318 cc1 |
+| libspu `S_M_UTIL` (`_SpuIsInAllocateArea_` only) | lib_06 | lib_06 | psy-q-decomp `src/spu/s_m_util.c`, the first function static (inlined) |
+| libsnd `SSEND`, `SSINIT_C`, `SSQUIT`, `SSSATTR`, `SSSMV`, `SSCALL`, `CRES`, `PAUSE`, `PLAY`, `MIDIREAD`, `MIDITIME`, `NEXT`, `REPLAY`, `SSSV`, `SSTABLE`, `SSTICK`, `TEMPO`, `UT_RDEP`, `UT_ROFF`, `UT_RON`, `VM_DOFF`, `VM_VSU`, `VS_VTC` | | lib_06 to lib_10 | psy-q-decomp's files as they are (VERSION 44) |
+| libcd `CDROM` (`StSetRing`), `C_002`, `C_005`, `C_007`, `C_008`, `C_009`, `C_010` (the streaming ring: `StClearRing`, `StSetStream`, `StFreeRing`, `init_ring_status`, `StGetNext`, `StSetMask`), `CDREAD2` (`CdRead2`) | | lib_00, lib_01 | psy-q-decomp's files as they are (VERSION 44; `event.c`'s KERNEL.H not needed); each has a `.data` of four unused statics (the CD-ROM's registers), from C: `data_801BD884` is cut around lib_00's and lib_01's. The ring's globals are XBSS commons (PsyQ's, allocated apart): the C's tentative definitions resolve to the labels in `bss`, named now (`StRingBase`, ...) |
+| libsnd `VS_VAB` (`SsVabClose`) | | lib_09 | psy-q-decomp `src/snd/vs_vab.c` with 4.4's `SsVabClose` written here (a `switch` on the bank's state, 1 or 2, and the transfer flag put back) |
+| libsnd `UT_REV` (`SsUtSetReverbType` only) | | lib_08 | psy-q-decomp `src/snd/ut_rev.c` (its 4.1-on form), `SsUtGetReverbType` static (left out), and no padding: it went with the last function |
+| libspu `SR_GAKS` (`SpuGetAllKeysStatus` only) | lib_06 | | psy-q-decomp `src/spu/sr_gaks.c`, `SpuRGetAllKeysStatus` static (left out); `SpuGetAllKeysStatus` as 4.3's |
 
 No open-source decompilation with a licence has the rest of what `make
 sdk` doesn't link (the pad layer after libgte and libcard isn't Sony's,

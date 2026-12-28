@@ -5,7 +5,7 @@
  * Copyright (c) 2024 the psy-q-decomp contributors, MIT licence
  * (lib/psyq/LICENSES/psy-q-decomp.txt). Changes: none but the header. */
 
-#include "libspu.h"
+#include "libspu_i.h"
 
 extern void _SpuInit(s32 mode);
 

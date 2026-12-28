@@ -2,7 +2,7 @@
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_09", vmNoiseOn);
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_09", SpuSetNoiseClock);
+#include "libspu/s_snc.c"
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_09", _SsVmKeyOffNow);
 
@@ -14,24 +14,24 @@ INCLUDE_ASM("asm/sces/nonmatchings/lib_09", _SsVmGetSeqVol);
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_09", _SsVmSeqKeyOff);
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_09", _SsVmVSetUp);
+#include "libsnd/vm_vsu.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_09", SsVabClose);
+#include "libsnd/vs_vab.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_09", SpuFree);
+#include "libspu/s_m_f.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_09", _spu_gcSPU);
+#include "libspu/s_m_int.c"
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_09", SsVabOpenHead);
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_09", SpuMalloc);
+#include "libspu/s_m_m.c"
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_09", _SsVabOpenHeadWithMode);
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_09", SsVabTransBody);
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_09", SpuRead);
+#include "libspu/s_w.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_09", SpuSetTransferStartAddr);
+#include "libspu/s_stsa.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_09", SpuSetTransferMode);
+#include "libspu/s_stm.c"

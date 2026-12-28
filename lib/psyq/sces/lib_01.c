@@ -13,20 +13,20 @@ INCLUDE_ASM("asm/sces/nonmatchings/lib_01", CdRead);
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_01", CdReadSync);
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_01", CdRead2);
+#include "libcd/cdread2.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_01", StClearRing);
+#include "libcd/c_002.c"
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_01", data_ready_callback);
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_01", StSetStream);
+#include "libcd/c_005.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_01", StFreeRing);
+#include "libcd/c_007.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_01", init_ring_status);
+#include "libcd/c_008.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_01", StGetNext);
+#include "libcd/c_009.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_01", StSetMask);
+#include "libcd/c_010.c"
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_01", StCdInterrupt);

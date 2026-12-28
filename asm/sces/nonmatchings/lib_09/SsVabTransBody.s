@@ -31,7 +31,7 @@ glabel SsVabTransBody
     /* 17670 8014A1A4 1D80053C */  lui        $a1, %hi(_svm_vab_total)
     /* 17674 8014A1A8 2128B200 */  addu       $a1, $a1, $s2
     /* 17678 8014A1AC E8FBA58C */  lw         $a1, %lo(_svm_vab_total)($a1)
-    /* 1767C 8014A1B0 7E28050C */  jal        SpuRead
+    /* 1767C 8014A1B0 7E28050C */  jal        SpuWrite
     /* 17680 8014A1B4 21206002 */   addu      $a0, $s3, $zero
     /* 17684 8014A1B8 21102002 */  addu       $v0, $s1, $zero
     /* 17688 8014A1BC 01000324 */  addiu      $v1, $zero, 0x1

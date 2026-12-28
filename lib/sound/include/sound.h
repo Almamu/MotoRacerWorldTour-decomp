@@ -275,7 +275,7 @@ void SpuQuit(void);
 void SpuNSetVoiceAttr(int vNum, SpuVoiceAttr *arg);
 long SpuSetTransferMode(long mode);
 unsigned long SpuSetTransferStartAddr(unsigned long addr);
-unsigned long SpuRead(unsigned char *addr, unsigned long size);
+unsigned long SpuWrite(unsigned char *addr, unsigned long size);
 long SpuIsTransferCompleted(long flag);
 void SpuSetKey(long on_off, unsigned long voice_bit);
 unsigned long SpuSetPitchLFOVoice(long on_off, unsigned long voice_bit);

@@ -24,33 +24,33 @@ INCLUDE_ASM("asm/langimg/nonmatchings/lib_06", func_800B3984);
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_06", _spu_Fw1ts);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_06", _SpuDataCallback);
+#include "libspu/s_dcb.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_06", SpuQuit);
+#include "libspu/s_q.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_06", SpuSetReverb);
+#include "libspu/s_sr.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_06", _SpuIsInAllocateArea_);
+#include "libspu/s_m_util.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_06", SpuSetReverbVoice);
+#include "libspu/s_srv.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_06", _SpuSetAnyVoice);
+#include "libspu/s_sav.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_06", SpuClearReverbWorkArea);
+#include "libspu/s_crwa.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_06", SpuSetKey);
+#include "libspu/s_sk.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_06", SpuRead);
+#include "libspu/s_w.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_06", SpuSetTransferStartAddr);
+#include "libspu/s_stsa.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_06", SpuSetTransferMode);
+#include "libspu/s_stm.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_06", SpuIsTransferCompleted);
+#include "libspu/s_itc.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_06", SpuSetPitchLFOVoice);
+#include "libspu/s_splv.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_06", SpuGetAllKeysStatus);
+#include "libspu/sr_gaks.c"
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_06", SpuNSetVoiceAttr);
 
@@ -62,6 +62,6 @@ INCLUDE_ASM("asm/langimg/nonmatchings/lib_06", SpuSetCommonCDVolume);
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_06", SpuSetCommonCDMix);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_06", SpuSetReverbModeType);
+#include "libspu/s_srmt.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_06", _spu_setReverbAttr);
+#include "libspu/s_sra.c"
