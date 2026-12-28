@@ -192,8 +192,7 @@ segments:
       - [0xA6DA4, .rodata, lib_04] # 800B8594
       - [0xA6DC4, .rodata, lib_06] # 800B85B4
       - [0xA6E54, .rodata, lib_07] # 800B8644
-      - [0xA6F44, data, data] # 800B8734
-      - [0xA6F54, .data, chunk_01b] # 800B8744: the CD audio library's
+      - [0xA6F44, .data, chunk_01b] # 800B8734: the CD audio library's
       # the -G0 files' .data, in link order (docs/data_map.md, ".bss")
       - [0xA6F98, .data, chunk_44b] # 800B8788: the rumble's patterns
       - [0xA7078, .data, chunk_52] # 800B8868: the display's frame
@@ -214,8 +213,7 @@ segments:
       - [0xB2474, .data, lib_04] # 800C3C64: the pad layer's second object's, libpad PADMAIN's (lib/psyq/src/libpad)
       - [0xB2510, .data, lib_05] # 800C3D00: libpad PADIF's, PADPORTD's, libspu S_INI's (lib/psyq/src)
       - [0xB25C0, .data, lib_06] # 800C3DB0: libspu SPU's, S_M's, ZEROBUF's, S_N2P's (lib/psyq/src/libspu)
-      - [0xB2B50, data, data_800C4340] # 800C4340
-      - [0xB2E30, .data, lib_07] # 800C4620: libapi PAD's, libc2 CTYPE_0's, SPRINTF's, PUTS's, PUTCHAR's (lib/psyq/src)
+      - [0xB2B50, .data, lib_07] # 800C4340: libspu S_RMP0's, S_RMP2's, libapi PAD's, libc2 CTYPE_0's, SPRINTF's, PUTS's, PUTCHAR's (lib/psyq/src)
       - [0xB2F00, .sdata, chunk_00] # 800C46F0 = $gp
       - [0xB30E0, .sdata, chunk_01] # 800C48D0
       - [0xB3110, .sdata, chunk_02] # 800C4900
@@ -302,9 +300,8 @@ segments:
       - { start: 0xB8758, type: .sbss, vram: 0x800CBF18, name: chunk_70b }
       - { start: 0xB8758, type: .sbss, vram: 0x800CBF24, name: chunk_72 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CC4C0, name: lib_00 } # libsn SNMAIN's
-      - { start: 0xB8758, type: sbss, vram: 0x800CC4C8, name: sbss_800CC4C8 }
       # .bss: the CD audio library's (chunk_01b, linked early), the game's, the libraries'
-      - { start: 0xB8758, type: .bss, vram: 0x800CC4CC, name: chunk_01b }
+      - { start: 0xB8758, type: .bss, vram: 0x800CC4C8, name: chunk_01b }
       - { start: 0xB8758, type: .bss, vram: 0x800CC698, name: chunk_07 }
       - { start: 0xB8758, type: .bss, vram: 0x800D11A8, name: chunk_44b }
       - { start: 0xB8758, type: .bss, vram: 0x800D11D0, name: chunk_46 }
@@ -322,8 +319,8 @@ segments:
       # the heap's and libapi's and libc2's (lib_07, lib/psyq/src)
       - { start: 0xB8758, type: .bss, vram: 0x800DE2E8, name: lib_03 }
       - { start: 0xB8758, type: .bss, vram: 0x800DE398, name: lib_04 }
-      - { start: 0xB8758, type: .bss, vram: 0x800DE440, name: lib_05 }
-      - { start: 0xB8758, type: bss, vram: 0x800DE6C0, name: bss_800DE6C0 }
+      - { start: 0xB8758, type: .bss, vram: 0x800DE440, name: lib_05 } # then libpad WAITRC2's commons (lib/psyq/src/libpad/waitrc2.c)
+      - { start: 0xB8758, type: .bss, vram: 0x800DE6C8, name: lib_06 } # libspu's commons (lib/psyq/src/libspu/spu.c)
       - { start: 0xB8758, type: .bss, vram: 0x800DE6E8, name: lib_07 } # the heap's, libapi FIRST's, PAD's, CHCLRPAD's, PATCH's, libc2 RAND's, PUTCHAR's
   # 0xB8758-0xB8810: zeros up to the end of the 2 KB sector, added by the Makefile
   - [0xB8758]

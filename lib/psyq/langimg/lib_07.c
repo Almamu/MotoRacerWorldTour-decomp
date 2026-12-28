@@ -2,6 +2,10 @@
 
 #include "libspu/s_srmd.c"
 
+#include "libspu/s_rmp0.c"
+
+#include "libspu/s_rmp2.c"
+
 #include "heap/heap.c"
 
 #include "heap/calloc.c"

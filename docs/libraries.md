@@ -413,8 +413,8 @@ but `.bss`, so it can be linked that early), lib_02 right after it (libpress's
 `.data`, then libetc's and libgpu FONT's; FONT's `.bss`), lib_03 right after it (libgpu SYS's `.data`
 and `.bss`, then libgte MSC00's `.data`), lib_04 (libgte PATCHGTE's `.bss`, then the
 pad layer's `.data` and `.bss`, then libpad PADMAIN's), lib_05 right after it
-(libpad PADIF's and PADPORTD's `.data`, PADCMD's and PADPORTD's `.bss`), `bss_801CEA20`
-after it (WAITRC2's commons on),
+(libpad PADIF's and PADPORTD's `.data`, PADCMD's and PADPORTD's `.bss`), lib_06's
+`.bss` after it (the libraries' commons, below: WAITRC2's, libspu's, SSINIT's),
 lib_10 (libapi COUNTER's, libc2 CTYPE_0's, PUTCHAR's, SPRINTF's and PUTS's `.data`; the heap's and PUTCHAR's `.bss`: the last); the game's lib_00 first (SNMAIN's
 `.data` and `.sbss`, then libcd EVENT's and SYS's `.data`), `data_800BD010` and `sbss_800CC4C8` after it, lib_01
 right after that (libcd ISO9660's, CDREAD's and libpress's `.data`; ISO9660's
@@ -424,14 +424,15 @@ then libcard's, INIT's `.data`, PATCH's and END's `.bss`: lib_03's last
 modules), lib_04 right after it (the second object's, in its first module,
 `padana.c`, then libpad PADMAIN's), lib_05 right after it (libpad PADIF's,
 PADPORTD's and libspu S_INI's `.data`, libpad PADCMD's and PADPORTD's `.bss`),
-`bss_800DE6C0` after it (WAITRC2's commons on), lib_06 (libspu SPU's, S_M's, ZEROBUF's and S_N2P's) right after,
-`data_800C4340` after lib_06, and lib_07 (libapi PAD's and libc2 CTYPE_0's, SPRINTF's, PUTS's and PUTCHAR's
+WAITRC2's commons after them, lib_06 (libspu SPU's, S_M's, ZEROBUF's and S_N2P's `.data`;
+libspu's commons) right after,
+and lib_07 (libspu S_RMP0's and S_RMP2's, libapi PAD's and libc2 CTYPE_0's, SPRINTF's, PUTS's and PUTCHAR's
 `.data`; the heap's, libapi FIRST's, PAD's, CHCLRPAD's and PATCH's, libc2
 RAND's and PUTCHAR's `.bss`, the last); in the boot executable lib_06 (SPU's,
 S_INI's, S_M's, ZEROBUF's, S_RMP0's, then libsnd SSINIT's and SSSTART's),
-`data_801C0484` after it and lib_08 (S_N2P's and
-libsnd VM_N2P's), and in `.bss` lib_08's (libsnd VM_INIT's, its own
-`_ss_spu_vm_rec`) between `bss_801CEA20` and lib_10's. The heap's globals are in
+lib_07 (S_RMP2's) after it and lib_08 (S_N2P's and
+libsnd VM_N2P's), and in `.bss` lib_08's (libsnd VM_F's and VM_G's commons,
+then VM_INIT's own `_ss_spu_vm_rec`) between lib_06's and lib_10's. The heap's globals are in
 `.bss` by a section attribute (`HEAP_DATA`, `lib/psyq/src/heap/heap.h`):
 GCC 2.8.1 writes a global without an initializer as a common symbol, which
 `ld` allocates in `.sbss` (up to 8 bytes) or after every object's `.bss`, and
@@ -472,7 +473,7 @@ used, with its copyright and licence, `lib/psyq/LICENSES/`):
 | libc2's `SETJMP` (`setjmp`, no `longjmp`) | `setjmp` | `setjmp` | Sony's assembly: `lib/psyq/src/libc2/setjmp.s`, written here |
 | libsn's `_OP_DELE`, `_OP_NEW`, `_OP_VDEL`, `_OP_VNEW` (`__builtin_delete`, `__builtin_new`, `__builtin_vec_delete`, `__builtin_vec_new`), `_NEW_HAN` (`__default_new_handler`; `__new_handler`, `.sdata`) | `_OP_DELE`, `_NEW_HAN` | all | no source has them: written here from the SDK objects (libgcc's); they come out the same with Sony's GNU toolchain, but `_OP_NEW`, which Sony assembled with ASPSX (one before 2.50: its `li` an `ori`, its epilogue's loads not in the `jr`'s delay slot): Sony's cc1, then maspsx (`--aspsx-version=2.34`) and GNU `as` (`MODULE_MASPSX`, Makefile). `_NEW_HAN` is built with `-G8`, its `__new_handler` small data as in Sony's object: lib_00's `.sdata`, which `ld` puts after every other object's, as psylink did (the end of the game's small data; in the boot executable, which has no other, right after `.data`, and its `.bin` takes `.sdata` too); `lib/psyq/src/libsn/` |
 | libgte's `REG13` (`SetGeomScreen`) | all | all | psy-q-decomp `src/gte/mips/reg13.s` as it is; `lib/psyq/src/libgte/reg13.s` |
-| libsn's `SNMAIN` (`__SN_ENTRY_POINT`, `__main`; the heap's bounds and psylink's table of the sections, `.data`; the saved return address, `.sbss`) | all | all | Sony's assembly, no source has it: `lib/psyq/src/libsn/snmain.s`, written here from the SDK object and the executables (`__main`'s `addiu` where the releases' have `ori`; no `__do_global_dtors`). The section bounds and sizes psylink computed (and the constructors' count) are `--defsym`s of each executable's link (`<target>_LDSYMS`, Makefile) from `ld`'s symbols: the game's `.text` from after its exception regions, its `.bss` from `D_800CC4C8` (4 bytes `ld` puts in `.sbss`, psylink in `.bss`), the boot executable's small data from libsn `_NEW_HAN`'s `__new_handler` (its only `.sdata`); `tools/shift_test.py` takes them as section bounds |
+| libsn's `SNMAIN` (`__SN_ENTRY_POINT`, `__main`; the heap's bounds and psylink's table of the sections, `.data`; the saved return address, `.sbss`) | all | all | Sony's assembly, no source has it: `lib/psyq/src/libsn/snmain.s`, written here from the SDK object and the executables (`__main`'s `addiu` where the releases' have `ori`; no `__do_global_dtors`). The section bounds and sizes psylink computed (and the constructors' count) are `--defsym`s of each executable's link (`<target>_LDSYMS`, Makefile) from `ld`'s symbols: the game's `.text` from after its exception regions, its `.bss` from `D_800CC4C8` (the CD audio library's first word), the boot executable's small data from libsn `_NEW_HAN`'s `__new_handler` (its only `.sdata`); `tools/shift_test.py` takes them as section bounds |
 | libetc's `VSYNC`, `INTR`, `INTR_VB`, `INTR_DMA`, `VMODE` (VSync, the interrupt callbacks, startIntrVSync, startIntrDMA, Set/GetVideoMode; their data) | all | all | psy-q-decomp `src/etc/*.c` (VERSION 44 in the boot executable, 43 in the game): `VSYNC` with 4.4's stamp in the boot executable, `INTR` without VSyncCallbacks, RestartCallback and GetIntrMask (the executables lack them; its `.text` unpadded, `SDK_PAD` on its `.data` and `.rodata`); `VSYNC` and `INTR` with the pre970318 cc1, as psy-q-decomp builds them; `lib/psyq/src/libetc/`. The game's lib_02 starts at VSync (it started in `INTR`, 0x800AB0A4, before), so the modules are in one chunk |
 | libc2's `PRINTF` (`printf`), `PRNT` (`prnt`, its formatter, with its strings and jump table) | all | | dcb_decomp's `src/main/psyq/libc2_printf.c`, `libc2_prnt.c` (4.7) with the character table by its name (`_ctype_`); `PRNT` with the pre970318 cc1 (970404's sets a zero from another register); `lib/psyq/src/libc2/` |
 | libgte's `MTX_01` (`ApplyRotMatrixLV`) | | all | Sony's assembly, no source has it: `lib/psyq/src/libgte/mtx_01.s`, written here (the GTE's MVMVA as `.word`s) |
@@ -614,13 +615,26 @@ including it, and defines its data:
   module's code started in Sony's object goes in `MODULE_PAD16_SKEW`
   (`SR_GAKS`: 0xD4, so 4 bytes of padding after `SpuGetAllKeysStatus`).
 - **Commons**: a module's tentative definitions are PsyQ's XBSS commons,
-  which psylink allocated after the libraries' `.bss`; each resolves to the
-  label the `.bss` disassembly has for it. libspu's `SpuCommonError` (S_SCMV,
-  S_SCCV, S_SCCM, S_SCA) is used by nothing, so no code says where it is: it's
-  named where 4 bytes are left after `_spu_RQ` (the boot executable's
-  0x801CEA3C, before `SsFCALL`; the game's 0x800DE6DC). libsnd's that the
-  executable's other code doesn't name are named by the SDK objects'
-  relocations at the same offsets (`_SsMarkCallback`, `_autovol`, ...).
+  which psylink allocated apart from the objects, after the `.bss` of the
+  modules before them, grouped by library and module in link order but not
+  in each module's order: libpad WAITRC2's (`_startTime` first), libspu's
+  (SPU's `_spu_RQ`, then `SpuCommonError`), libsnd SSINIT's, VM_F's and
+  VM_G's (a module of nothing but commons). Each is defined in its module's
+  C, where the executables have it, the way cc1 writes a static without an
+  initializer, made global (`SDK_XBSS`, `lib/psyq/include/sdkpad.h`: `.globl`
+  and `.lcomm`, which `as` lays out after the section's other contents, in
+  order; cc1 would write a common, which `ld` allocates after every
+  object's `.bss`); the C declares it `extern`, the other modules' tentative
+  definitions resolve to it. The gaps between the groups are `MODULE_PAD_BSS`
+  (the game's SPU, 8 bytes; the boot executable's SSINIT, 12, and VM_F, 4).
+  libspu's `SpuCommonError` (S_SCMV, S_SCCV, S_SCCM, S_SCA) is used by
+  nothing, so no code says where it is: it's defined where 4 bytes are left
+  after `_spu_RQ` (the boot executable's 0x801CEA3C, before `SsFCALL`; the
+  game's 0x800DE6DC), in SPU's C, as the boot executable has it before
+  SSINIT's, a module before S_SCA. libsnd's that the executable's other code
+  doesn't name are named by the SDK objects' relocations at the same
+  offsets (`_SsMarkCallback`, `_autovol`, ...), and VM_G's `_svm_vg`, which
+  nothing uses, where 4 bytes are left between `_svm_pg` and `_svm_vh`.
   psylink put the commons at any multiple of 4 (`_spu_RQ` at 0x801CEA28),
   while binutils 2.8's as aligns one of 16 bytes or more to 16, and ld
   warned that the label defining it was less aligned: the Makefile
@@ -656,7 +670,7 @@ including it, and defines its data:
 | libsnd `UT_REV` (`SsUtSetReverbType` only) | | lib_08 | psy-q-decomp `src/snd/ut_rev.c` (its 4.1-on form), `SsUtGetReverbType` static (left out), and no padding: it went with the last function |
 | libspu `SR_GAKS` (`SpuGetAllKeysStatus` only) | lib_06 | | psy-q-decomp `src/spu/sr_gaks.c`, `SpuRGetAllKeysStatus` static (left out); `SpuGetAllKeysStatus` as 4.3's |
 | libgpu `FONT` (`FntPrint`, the only function of the object the executables have; the streams, CLUT and bitmap, `.data`; the digits' string, `.rdata`; FntOpen's and FntLoad's buffers, `.bss`) | lib_02 | lib_02 | psy-q-decomp `src/gpu/font.c` (VERSION 37 on: 4.3's and 4.4's are the same) with `padZeros` a `char`, `sign` an `int` and `va_arg` loading before it steps on; the data global (cc1 drops unused initialized statics); FntOpen's statics at file scope, the `.bss` padded by a last one (as aligns it to 8); cygnus-2.7.2-pre970318's cc1 (970404's reuses a -1 in FntPrint's last loop); `SDK_PAD` (.text 12, .rodata 4). Its `.bss` is the 0x4410 bytes after libcd ISO9660's 0x2400 (game 0x800D8588, boot 0x801C8908, after libcd C_011's there), as both objects' `.bss` sizes and the link order give; `lib/psyq/src/libgpu/font.c` |
-| libpad `PADENTRY` (`PadGetState` in the game, `PadInfoMode`, `PadInfoAct`, `PadSetActAlign`, `PadSetMainMode`, `PadSetAct`), `WAITRC2` (`setRC2wait`, `chkRC2wait`; its commons `_waitTime`, `_startTime`), `PDENT2` (`PadGetState`, boot only) | lib_04, lib_05 | lib_04, lib_06 | PADENTRY and WAITRC2 written here from 4.3's objects (psy-q-decomp has no libpad), PADENTRY's padding the release's (`SDK_PAD`, 8 bytes in the game, 12 in the boot executable); PDENT2 (4.7's) from dcb_decomp's `libpad_pdent2.c` as it is; WAITRC2's words are commons, which resolve to the `.bss` disassembly's labels; `lib/psyq/src/libpad/` |
+| libpad `PADENTRY` (`PadGetState` in the game, `PadInfoMode`, `PadInfoAct`, `PadSetActAlign`, `PadSetMainMode`, `PadSetAct`), `WAITRC2` (`setRC2wait`, `chkRC2wait`; its commons `_waitTime`, `_startTime`), `PDENT2` (`PadGetState`, boot only) | lib_04, lib_05 | lib_04, lib_06 | PADENTRY and WAITRC2 written here from 4.3's objects (psy-q-decomp has no libpad), PADENTRY's padding the release's (`SDK_PAD`, 8 bytes in the game, 12 in the boot executable); PDENT2 (4.7's) from dcb_decomp's `libpad_pdent2.c` as it is; WAITRC2's words are commons, defined where psylink put them (`SDK_XBSS`); `lib/psyq/src/libpad/` |
 | libpad `PADMAIN` (`_padSetVsyncParam`, `PadStartCom`, `PadStopCom`, `_padInitSioMode`, `_padSioRW`, `_padSioRW2`, `_padClrIntSio0`, `_padWaitRXready`, three statics; libpad's shared `.data`, the functions' pointers and the communication's state, and `.bss`, the interrupt handler's record) | lib_04 | lib_04 | written here from 4.3's and 4.4's objects (`VERSION`), with dcb_decomp's 4.7 `libpad_pdresres.c`, `libpad_pdresres_2.c` and `libpad_pdmaiini.c` as a guide: the release's but for `PadEnableCom` and `_padChkVsync` (`PADMAIN_LINKED_ONLY`), its `_padStartCom` and `_padStopCom` under the names `PadStartCom`, `PadStopCom` (4.7's PDMAIINI has the same code under them: the executables don't have that object, whose `.data` is another); cygnus-2.7.2-pre970318's cc1 (970404's gives the saved registers in another order); `_padSioRW2`'s baud rate stored in a loop of one turn (the permuter's: the registers come out so); the release's padding (`SDK_PAD`: `.data` 12 bytes, `.text` 12 in the boot executable; `MODULE_PAD_BSS`: `.bss` 8); `lib/psyq/src/libpad/padmain.c` |
 | libpad `PADIF` (the exchange's steps, `padIntFunc`: five statics), `PADPORTD` (`PadInitDirect` and seven statics; the ports' records and buffers), `PADSEQD` (`_padInitDirSeq`, `_dirFailAuto` and three statics) | lib_05 | lib_05 | written here from 4.3's and 4.4's objects (`VERSION`), with dcb_decomp's 4.7 `libpad_pdresres_2.c`, `libpad_pddirini.c` and `libpad_pddirres.c` as a guide (4.4's are 4.7's but for a few checks; 4.3's PadInitDirect sets up the ports itself), whole and padded as Sony's (`MODULE_PAD16`), with the pre970318 cc1; the port's answer buffer's pointer not `volatile` there (`LIBPAD_RX`: PADPORTD's loop reaches it through the same pointer as the next field); PADIF's results read through `_padFixResult[chan]` itself (through a pointer of its own its address is loaded after the index); `lib/psyq/src/libpad/` |
 | libgpu `SYS` (`ResetGraph`, `SetGraphDebug`, `DrawSyncCallback`, `SetDispMask`, `DrawSync`, `ClearImage`, `LoadImage`, `StoreImage`, `MoveImage`, `ClearOTagR`, `DrawPrim`, `DrawOTag`, `PutDrawEnv`, `SetDrawOffset`, `SetDrawEnv`, `DrawOTag2` and the rest the executables have, the queue and its statics; `.data`, `.rodata`, `.bss`), but `PutDispEnv` (asm) | lib_02 | lib_03 | psy-q-decomp `src/gpu/sys.c` (VERSION 40) adapted to 4.3's and 4.4's objects (the old GPU's commands only, `_version`'s three types, ResetGraph's mode 5, ClearOTag(R) through a terminator, PutDispEnv's display mode first and its ranges per width, `SetDrawEnv2`, `SetDrawStp`, the `*Image2` transfers, `DrawOTag2` and their DMA callback; the functions an executable lacks static inline, `NO_<function>`); cygnus-2.7.2-pre970318's cc1 (970404's allocates SetGraphQueue's, DrawOTag's and the transfers' registers otherwise); `ctlbuf`, the `.bss` padding and `_que` as `.lcomm` (cc1 writes them in another order); `SDK_PAD`. PutDispEnv's C is one instruction short of both releases' (the original loads `env->pad0` again before its clamps, and its commands' constants are in `$v0` where cc1's first scheduling pass gets them `$v1`/`$a1`; no source form nor the permuter changed either), so it stays asm and splits the module into two objects (`SYS_PARTS`: `sys.c`, `sys_b.c`), what one part uses of the other's global under the executable's names, with labels for the data the disassembly reads and for three strings part B shares with part A's (cc1 writes a string once per file) (`lib/psyq/<target>/libgpu/sys.h`); `lib/psyq/src/libgpu/sys.c` |
@@ -667,9 +681,10 @@ including it, and defines its data:
 | libspu `S_SCCV` (game), `S_SCA` (boot) | lib_06 | lib_06 | psy-q-decomp's files as they are (`S_SCA` with the pre970318 cc1) |
 | libspu `S_SCMV` (`SpuSetCommonMasterVolume`), `S_SCCM` (`SpuSetCommonCDMix`) | lib_06 | | psy-q-decomp has no file for them: written here from the SDK objects, as its `s_sccv.c` and `s_sca.c` |
 | libspu `S_M`, `ZEROBUF`, `S_RMP0` (`_spu_rev_startaddr`): data only | | lib_06 | psy-q-decomp's `s_m.c`, `gnu/zerobuf.c`, `s_rmp.c` (`OBJ_S_RMP0`) as they are: their data is between S_INI's and libsnd SSINIT's |
+| libspu `S_RMP0` (`_spu_rev_startaddr`), `S_RMP2` (`_spu_rev_param`): data only | lib_07 (both) | lib_07 (`S_RMP2`) | psy-q-decomp's `s_rmp.c` (`OBJ_S_RMP0`, `OBJ_S_RMP2`) as it is: the game's between libspu's other data and libapi PAD's, the boot executable's S_RMP2 between lib_06's and lib_08's |
 | libsnd `SSINIT` (`_SsInit`; `_snd_vmask`, the volumes, the commons) | | lib_06 | psy-q-decomp `src/snd/ssinit.c` with 4.4's stamp; 4.4's `_SsInit` doesn't write the voices' registers (`voice_on`, VERSION 44) |
 | libsnd `SSSTART` (`_SsStart`, `SsStart`, `SsStart2`, its two statics; the tick environment) | | lib_06 | psy-q-decomp `src/snd/ssstart.c`, its 4.1-on form but with the statics after `SsStart2` as before 4.1 (VERSION 44) |
-| libsnd `VM_F` (`_SsVmFlush`; its commons), `VM_INIT` (`_SsVmInit`; its `.bss`) | | lib_08 | psy-q-decomp's files; 4.4's voice (`struct SpuVoice`) is 0x38 bytes, a field more that `_SsVmInit` clears, with `_svm_vab_not_send_size` (VERSION 44) |
+| libsnd `VM_F` (`_SsVmFlush`; its commons), `VM_G` (nothing but commons: written here from 4.4's object), `VM_INIT` (`_SsVmInit`; its `.bss`) | | lib_08 | psy-q-decomp's files; 4.4's voice (`struct SpuVoice`) is 0x38 bytes, a field more that `_SsVmInit` clears, with `_svm_vab_not_send_size` (VERSION 44) |
 | libsnd `VM_N2P` (`note2pitch2`, `SsPitchFromNote`; the tables) | | lib_08 | psy-q-decomp `src/snd/vm_n2p.c` without `note2pitch` (`VM_N2P_LINKED_ONLY`, the first: `MODULE_PAD16_SKEW` 0x4C) |
 | libsnd `VM_ALOC1`, `VM_ALOC2`, `VM_NO1`, `VM_NOWOF`, `VM_NOWON` | | lib_08, lib_09 | psy-q-decomp's files as they are (VERSION 44) |
 | libsnd `VS_VTB` (`SsVabTransBody`) | | lib_09 | psy-q-decomp `src/snd/vs_vtb.c` with 4.4's form: the body is written only if `SpuSetTransferStartAddr` took the address |

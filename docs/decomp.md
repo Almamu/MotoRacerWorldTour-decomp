@@ -326,8 +326,8 @@ original's bytes there, in order. The first was chunk_27's
   (chunk_44b), display frame (chunk_52), game state (chunk_71b), memory
   card (chunk_73), timer (chunk_74b) and what follows it (chunk_74c). Each is built with `-G0` and
   maspsx_plus.py's `--space-to-bss`, its `.data` a segment of its own
-  (docs/data_map.md, ".bss", has how the files were found). Only
-  0x800B8734's 16 bytes (the libraries') are left before them.
+  (docs/data_map.md, ".bss", has how the files were found). The CD audio
+  library's starts with four words nothing reads (0x800B8734-0x800B8744).
 
 A chunk is an 8 KB split, so one chunk can hold the code of several
 original files, which didn't always declare a global the same way: one
@@ -608,7 +608,7 @@ game does, and the two linkers put it in different places:
   (`SNMAIN.OBJ`, `__SN_ENTRY_POINT`) loads it with `la $gp,
   __psyq_sdata.start` and clears from `__psyq_sbss.start` to
   `__psyq_bss.end`. That gives the original's groups: `.data` 0x800B8734
-  to 0x800C46F0 (the head of `.data`, chunk_01b, the `-G0` files' and the PsyQ
+  to 0x800C46F0 (chunk_01b's, the `-G0` files' and the PsyQ
   libraries' data), `.sdata` 0x800C46F0 to 0x800C9F48 (the per-file data),
   `.sbss` from 0x800C9F48, then `.bss`. Every `$gp`-relative access in the
   game's code has an offset from 0 to 0x7830, never a negative one.
@@ -640,7 +640,7 @@ game does, and the two linkers put it in different places:
   comes before `$gp`) writes each file's data, GCC's `.sdata` and `.data`,
   as one `.sdata` section, and splat's segments from 0x800C46F0 are
   `.sdata` (a chunk's) and `sdata` (the disassembly).
-- `.sbss` (0x800C9F48-0x800CC4CC) and `.bss` (0x800CC4CC-0x800DE7B0) are
+- `.sbss` (0x800C9F48-0x800CC4C8) and `.bss` (0x800CC4C8-0x800DE7B0) are
   both in link order, the game's objects then the libraries' (SNMAIN's
   `.sbss`, then lib_07's; the CD audio library's `.bss` first, as it's linked
   early). A C++ file's uninitialized globals are its `.sbss` up to 0x1000
@@ -813,8 +813,8 @@ same with `cc1`. Each object's compiler and flags can differ
 | 0x800B8734–0x800BCF5C | 0xA6F44     | data: lib/cdaudio's chunk_01b, then the game's `-G0` files' (chunk_44b, 52, 71b, 73, 74b, 74c) |
 | 0x800BCF5C–0x800C46F0 | 0xAB76C     | the PsyQ libraries' data                              |
 | 0x800C46F0–0x800C9F48 | 0xB2F00     | small data (`$gp` = 0x800C46F0)                       |
-| 0x800C9F48–0x800CC4CC | –           | small bss (`.sbss`, cleared by the entry point)       |
-| 0x800CC4CC–0x800DE7B0 | –           | bss (cleared by the entry point)                      |
+| 0x800C9F48–0x800CC4C8 | –           | small bss (`.sbss`, cleared by the entry point)       |
+| 0x800CC4C8–0x800DE7B0 | –           | bss (cleared by the entry point)                      |
 | –                     | 0xB8758     | zeros to the end of the 2 KB sector (added by `tools/exe_header.py`) |
 
 Each constructor-list entry is a `_GLOBAL_.I.*` static initialiser. GCC

@@ -6,23 +6,41 @@
  * (lib/psyq/LICENSES/psy-q-decomp.txt). Changes: none but this comment. */
 
 #include "libsnd_i.h"
+#include "sdkpad.h"
 
 #if VERSION >= 41
-unsigned int _svm_envx_ptr;
-int _svm_envx_hist[16];
-struct SpuVoice _svm_voice[NUM_VOICES];
-unsigned short _svm_okof1;
-unsigned short _svm_okon1;
-unsigned short _svm_okof2;
-unsigned short _svm_okon2;
-void (*_autovol)();
-void (*_autopan)();
-unsigned char _svm_sreg_dirty[NUM_VOICES];
-SPU_VOICE_REG _svm_sreg_buf[NUM_VOICES];
-unsigned short _svm_orev2;
-unsigned short _svm_orev1;
-unsigned short _svm_onos2;
-unsigned short _svm_onos1;
+/* Its commons (PsyQ's XBSS), defined here as psylink laid them out, after
+ * SSINIT's (SDK_XBSS; the boot executable's 0x801CF370-0x801CFAAC). */
+extern unsigned int _svm_envx_ptr;
+extern int _svm_envx_hist[16];
+extern struct SpuVoice _svm_voice[NUM_VOICES];
+extern unsigned short _svm_okof1;
+extern unsigned short _svm_okon1;
+extern unsigned short _svm_okof2;
+extern unsigned short _svm_okon2;
+extern void (*_autovol)();
+extern void (*_autopan)();
+extern unsigned char _svm_sreg_dirty[NUM_VOICES];
+extern SPU_VOICE_REG _svm_sreg_buf[NUM_VOICES];
+extern unsigned short _svm_orev2;
+extern unsigned short _svm_orev1;
+extern unsigned short _svm_onos2;
+extern unsigned short _svm_onos1;
+SDK_XBSS(_svm_okon1, 2);
+SDK_XBSS(_svm_okon2, 2);
+SDK_XBSS(_svm_orev1, 2);
+SDK_XBSS(_svm_orev2, 2);
+SDK_XBSS(_svm_onos1, 2);
+SDK_XBSS(_svm_onos2, 2);
+SDK_XBSS(_svm_voice, 0x540);
+SDK_XBSS(_svm_sreg_dirty, 0x18);
+SDK_XBSS(_autopan, 4);
+SDK_XBSS(_svm_sreg_buf, 0x180);
+SDK_XBSS(_autovol, 4);
+SDK_XBSS(_svm_envx_ptr, 4);
+SDK_XBSS(_svm_envx_hist, 0x40);
+SDK_XBSS(_svm_okof1, 2);
+SDK_XBSS(_svm_okof2, 2);
 
 void _SsVmFlush(void) {
     SpuVoiceAttr attr;

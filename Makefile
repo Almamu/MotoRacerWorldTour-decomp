@@ -49,9 +49,10 @@ sces_G      := 0
 # object's own (tools/maspsx_plus.py; docs/decomp.md, "Linking"). The game:
 # $gp at the start of its small data, 0x7FF0 below ld's _gp, and each
 # file's data in the small data (.sdata), but the CD audio library's and the
-# -G0 files', which come before it (.data).
+# -G0 files', which come before it (.data), and their uninitialized globals
+# .bss.
 langimg_MASPSXFLAGS := --gp-bias=0x7FF0 --data-as-sdata
-build/langimg/lib/cdaudio/langimg/chunk_01b.o: langimg_MASPSXFLAGS := --gp-bias=0x7FF0
+build/langimg/lib/cdaudio/langimg/chunk_01b.o: langimg_MASPSXFLAGS := --gp-bias=0x7FF0 --space-to-bss
 # The game's -G0 files (no $gp in their code: the rumble's, the frame's, the
 # game state's, the CD reader's, the memory card's, the timer's): their data
 # .data, in link order before the libraries', their uninitialized globals
@@ -253,6 +254,12 @@ build/sces/lib/psyq/sces/libcd/c_011.o: MODULE_PAD_BSS := 12
 # libc2's RAND (its seed) and libapi's FIRST (its statics) the same way.
 build/langimg/lib/psyq/src/libc2/rand.o: MODULE_PAD_BSS := 12
 build/langimg/lib/psyq/src/libapi/first.o: MODULE_PAD_BSS := 8
+# The libraries' commons (SDK_XBSS: libpad WAITRC2's, libspu's, libsnd's) as
+# psylink laid them out: 8 bytes after libspu's in the game (SPU's), 12 after
+# SSINIT's and 4 after VM_F's in the boot executable.
+build/langimg/lib/psyq/langimg/libspu/spu.o: MODULE_PAD_BSS := 8
+build/sces/lib/psyq/sces/libsnd/ssinit.o: MODULE_PAD_BSS := 12
+build/sces/lib/psyq/sces/libsnd/vm_f.o: MODULE_PAD_BSS := 4
 # libapi's COUNTER without GetRCnt, StartRCnt and StopRCnt (0x9C bytes,
 # between its two functions), padded as the whole one.
 build/sces/lib/psyq/sces/libapi/counter.o: MODULE_PAD16 := 1
@@ -440,9 +447,7 @@ sces_OBJECTS := \
 	$(BUILD)/sces/lib/psyq/sces/lib_03.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_04.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_05.o \
-	$(BUILD)/sces/asm/sces/data/bss_801CEA20.bss.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_06.o \
-	$(BUILD)/sces/asm/sces/data/data_801C0484.data.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_07.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_08.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_09.o \
@@ -464,14 +469,14 @@ sces_MARKER  := Sony Computer Entertainment Inc. for Europe area
 # the one whose data comes before it in its section (tools/chunks.py check
 # checks the chunks are all there, in config/langimg.yaml's order). The
 # per-file data (from 0x800C46F0, $gp) is .sdata, the rest .data: text_table's
-# data, splat's head, chunk_01b, the -G0 files' and the PsyQ libraries'
+# data, chunk_01b's, the -G0 files' and the PsyQ libraries'
 # (from libsn SNMAIN's, lib_00), before every .sdata.
 # libsn SNMAIN's section bounds and sizes, which psylink computed
 # (lib/psyq/src/libsn/snmain.s), from ld's symbols and the objects': .text
 # from after the exception regions (src/langimg/text_table.s) to the
 # constructors, .data to the small data ($gp's base, ld's _gp less its bias),
-# .sbss from its start and .bss from the 4 bytes after SNMAIN's .sbss
-# (D_800CC4C8: .sbss to ld, .bss to psylink) to the end; the constructors' count.
+# .sbss from its start and .bss from its start (D_800CC4C8, the CD audio
+# library's first word, after SNMAIN's .sbss) to the end; the constructors' count.
 langimg_LDSYMS := --defsym=__psyq_text_start=_ftext+0x20 --defsym=__psyq_text_len=__CTOR_LIST__-_ftext-0x20 \
 	--defsym=__psyq_data_start=_fdata --defsym=__psyq_sdata_start=_gp-0x7FF0 --defsym=__psyq_data_len=_gp-0x7FF0-_fdata \
 	--defsym=__psyq_sbss_start=__bss_start --defsym=__psyq_bss_start=D_800CC4C8 --defsym=__psyq_bss_len=_end-D_800CC4C8 \
@@ -484,7 +489,6 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/lib/sound/langimg/chunk_00d.o \
 	$(BUILD)/langimg/lib/sound/langimg/chunk_01.o \
 	$(BUILD)/langimg/src/langimg/ctors.o \
-	$(BUILD)/langimg/asm/langimg/data/data.data.o \
 	$(BUILD)/langimg/lib/cdaudio/langimg/chunk_01b.o \
 	$(BUILD)/langimg/src/langimg/chunk_02.o \
 	$(BUILD)/langimg/src/langimg/chunk_02a.o \
@@ -558,15 +562,12 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/asm/langimg/data/bss_800D6150.bss.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_00.o \
 	$(BUILD)/langimg/asm/langimg/data/data_800BD010.data.o \
-	$(BUILD)/langimg/asm/langimg/data/sbss_800CC4C8.sbss.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_01.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_02.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_03.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_04.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_05.o \
-	$(BUILD)/langimg/asm/langimg/data/bss_800DE6C0.bss.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_06.o \
-	$(BUILD)/langimg/asm/langimg/data/data_800C4340.data.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_07.o
 # Its 16-byte header (tools/exe_header.py) ends with a word whose meaning
 # isn't known.
