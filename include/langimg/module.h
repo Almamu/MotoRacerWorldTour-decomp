@@ -342,6 +342,25 @@ void CModuleGameMenuDelete(CModuleGameMenu *o, int flags) __asm__("_._15CModuleG
 extern ModuleVtEntry gCModuleMenuVtable[] __asm__("_vt.11CModuleMenu");
 CModuleMenu *CModuleMenuInit(CModuleMenu *o) __asm__("__11CModuleMenu");
 void CModuleMenuDelete(CModuleMenu *o, int flags) __asm__("_._11CModuleMenu");
+// CModuleMenu's methods (chunk_27): its script and scene loaded (f: 1 at its start, 2 back from
+// a race) and set up; m_B4 set: 0 when the menus come back from a race (the mode's results to
+// show), 1 when they start afresh (the memory card set up); back from a race (m_B4 clear): the
+// settings given to the scene, its page for what was raced opened. Then its vtable's entries
+// 3 (Start), 18-19 (DisplayOn/Off), 7 (Destroy), 4 (Draw), 5 (Frame), 20-21 (Attach, Detach) and
+// its quit
+void CModuleMenuLoad(CModuleMenu *o, int f);
+void CModuleMenuSetupScene(CModuleMenu *o);
+void CModuleMenuCheckRaceReturn(CModuleMenu *o);
+void CModuleMenuShowRaceResult(CModuleMenu *o);
+int CModuleMenuStart(CModuleMenu *o, int *a);
+int CModuleMenuDisplayOn(CModuleMenu *o);
+int CModuleMenuDisplayOff(CModuleMenu *o);
+void CModuleMenuDestroy(CModuleMenu *o);
+int CModuleMenuDraw(CModuleMenu *o);
+int CModuleMenuFrame(CModuleMenu *o);
+void CModuleMenuQuit(CModuleMenu *o);
+int CModuleMenuAttach(CModuleMenu *o);
+void CModuleMenuDetach(CModuleMenu *o);
 extern ModuleVtEntry gCModuleMr3Vtable[] __asm__("_vt.10CModuleMr3");
 CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) __asm__("__10CModuleMr3");
 void CModuleMr3Delete(CModuleMr3 *o, int flags) __asm__("_._10CModuleMr3");

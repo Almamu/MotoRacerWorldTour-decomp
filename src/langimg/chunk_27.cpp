@@ -83,9 +83,6 @@ struct Big27 {
 extern int D_800C5A80, D_800C5AC8, D_800C5B10, D_800C5B58; // declared small: one la each
 extern Pair27b gMenuData[];
 extern void *D_800C9C08, *D_800C9C0C, *D_800C9BF8, *D_800C9C18, *D_800C8DCC, *D_800C92C4;
-extern int gTexts;
-extern int gGameSettings;
-extern int gGameSound;
 extern Tab27 *D_800C6710;
 extern Sig27 *D_800BC888;
 extern int D_800C9D40;
@@ -96,19 +93,10 @@ extern Big27 *D_800C9EDC;
 extern int gGameRecords; // declared small
 extern int D_800C56B0, D_800C56CC;
 extern VtEntry27 gCobjetEnvMapVtable[] __asm__("_vt.12CobjetEnvMap");
-// m_B4 set: 0 when the menus come back from a race (the mode's results to show), 1 when they
-// start afresh (the memory card set up)
-void CModuleMenuCheckRaceReturn(CModuleMenu *o);
-void CModuleMenuLoad(CModuleMenu *o, int f);
-// Back from a race (m_B4 clear): the settings given to the scene, its page for what was raced opened
-void CModuleMenuShowRaceResult(CModuleMenu *o);
 Cob27 *CobjetCtor27(void *o) asm("__6Cobjet");
 Cob27 *
 CobjetInterfaceInit27(void *p) asm("__15CobjetInterface"); // cobjet.h's, on this chunk's type
-void WorkBufInit(void *b);
-void WorkBufAlloc(void *b, int n);
 void MenuConfigurationSetImages(void *p);
-int CModuleMenuStart(CModuleMenu *o, int *a);
 }
 
 /* The start of the file's .data (0x800C56B0): chunk_27's tables, before this
@@ -137,7 +125,6 @@ int D_800C57F8_def[3] __asm__("D_800C57F8") = {60000, 60000, 60000};
 // chunk_26's tail's declarations (CModuleMenu's constructor and first methods)
 extern "C" {
 extern u8 D_800C5CD8[];
-void CModuleMenuSetupScene(CModuleMenu *o);
 extern s8 D_800C9D3D;
 extern int D_800D5FD0, D_800D48A8, D_800D5F3C, D_800D5EF8, D_800D5F0C, gGameRaceFlags;
 }
@@ -218,7 +205,7 @@ void CModuleMenuSetupScene(CModuleMenu *o) {
     o->m_A4->m_images[9] = gVrmTable[66];
     o->m_A4->m_font = gVrmTable[49];
     o->m_A4->m_BC = (int)gVrmTable[50];
-    o->m_A4->m_C0 = &gGameSettings;
+    o->m_A4->m_C0 = &gGameSettingsSmall;
     o->m_A4->m_okX = 50;
     o->m_A4->m_backX = 240;
     o->m_A4->m_nextX = 400;
@@ -467,14 +454,14 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
             o->m_A8 = (void *)SdfLoad(name, out, 15, syms, 10, 0, 0);
         }
     }
-    gTexts = *(int *)o->m_9C;
+    gTexts = *(Texts **)o->m_9C;
     VrmTableFill();
     int b4 = o->m_B4;
     if (b4) {
         u32 i;
         Snd27 *b = (Snd27 *)__builtin_new(0x144);
 
-        WorkBufInit(b->m_120);
+        WorkBufInit(&b->m_120);
         b->m_13C = -1;
         D_800C9CEC = b;
         for (i = 0; i < 18; i++) {
@@ -499,7 +486,7 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
             t = (Tex27 *)gVrmTable[0x83];
             D_800C9CEC->m_134 = ((t->m_06 << 6) & 0x3FF) + t->m_00;
             D_800C9CEC->m_138 = ((t->m_06 << 4) & 0x100) + t->m_01;
-            WorkBufAlloc(D_800C9CEC->m_120, 0x2400);
+            WorkBufAlloc(&D_800C9CEC->m_120, 0x2400);
         }
         MenuConfigurationSetImages(D_800C8DCC);
         gMenuData[0].m_04 = D_800C9C08;
@@ -519,7 +506,7 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
         gMenuData[14].m_04 = D_800C9CEC;
     }
     MenuBindingsInit();
-    SceneInit(o->m_A4, o->m_60, gMenuBindings, &gGameSettings, 0x154, 1);
+    SceneInit(o->m_A4, o->m_60, gMenuBindings, &gGameSettingsSmall, 0x154, 1);
     Sub27 *q = &((Mod27 *)o->m_A4->m_varBuf)->m_08;
     Words27 t = D_800C5BA0;
     {
@@ -539,7 +526,7 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
     D_800CBE90 = o->m_7C;
     D_800CBE94 = o->m_80;
     CModuleMenuLoad(o, 2);
-    gTexts = *(int *)o->m_9C;
+    gTexts = *(Texts **)o->m_9C;
     CModuleMenuShowRaceResult(o);
     o->m_A4->m_sounds = new int[21];
     o->m_A4->m_sounds[1] = 1;
@@ -572,14 +559,14 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
     o->m_A4->m_eventSounds[6] = -1;
     o->m_A4->m_eventSounds[7] = -1;
     o->m_A4->m_eventSounds[8] = -1;
-    SoundSettingsApply((SoundSettings *)&gGameSound);
+    SoundSettingsApply((SoundSettings *)&gGameSoundSmall);
     gCardSlotsPtr = __builtin_new(0x46CC);
     InputSetPortCount(2);
     if (dbg) {
         if (D_800D49EC == 10) {
             goto end;
         }
-        SceneBegin(o->m_A4, &gGameSettings, 0x154, o->m_B4);
+        SceneBegin(o->m_A4, &gGameSettingsSmall, 0x154, o->m_B4);
         if (o->m_B4) {
             MusicPlay(11, 1);
         }
@@ -649,8 +636,8 @@ void CModuleMenuDestroy(CModuleMenu *o) {
     MusicStop(0);
     SfxUnloadMenu();
     if ((b = D_800C9CEC)) {
-        WorkBufFree(b->m_120);
-        WorkBufDelete(b->m_120, 2);
+        WorkBufFree(&b->m_120);
+        WorkBufDelete(&b->m_120, 2);
         __builtin_delete(b);
         D_800C9CEC = 0;
     }
@@ -836,8 +823,8 @@ int CModuleMenuAttach(CModuleMenu *o) {
 
                 p->m_180 = 1;
                 *(int *)p->m_bg = 0; // the colour and m_16F
-                p->m_x = ((Stage27b *)o->m_A4->m_shared)->m_FC;
-                p->m_y = ((Stage27b *)o->m_A4->m_shared)->m_100;
+                p->m_x = ((GameSettings *)o->m_A4->m_shared)->m_screenX;
+                p->m_y = ((GameSettings *)o->m_A4->m_shared)->m_screenY;
                 DisplayApplySettings(p);
                 p->m_hook = SceneDisp;
                 p->m_hookArg = o->m_A4;
