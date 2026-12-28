@@ -357,6 +357,11 @@ psy-q-decomp assembles them, so registers are numbers (`$10`). Each ends
 with `.align 4`: the executables have every such object's `.text` padded to
 16 bytes (libapi's C114, its 8-byte version stamp and 12 bytes of code, takes
 32).
+A C module's object is padded the same way with `MODULE_PAD16` (below): libc2's
+and libc's in `lib/psyq/src/` (`PSYQ_PAD16_SRC`). Some modules of the later
+releases (libc2's `ATOI_0` and `CTYPE_2`, 4.6's) are in the executables
+without their last word of padding: `ATOI_0` has none, `CTYPE_2` two words
+of its own (`.word 0, 0`).
 
 **The toolchain** is the one psy-q-decomp found the 4.x libraries were
 built with, not the executables': cygnus-2.7.2-970404's `cpp` and `cc1`
@@ -426,7 +431,7 @@ used, with its copyright and licence, `lib/psyq/LICENSES/`):
 | Source | Licence | Has | Used for |
 |---|---|---|---|
 | [sozud/psy-q-decomp](https://github.com/sozud/psy-q-decomp) | MIT | matching C for PsyQ 3.3-4.3: libapi, libc, libcard, libcd (`bios.c`, `sys.c`, `cdrom.c`, `c_0xx.c`, ...), libetc (`intr.c`, ...), libgpu (`sys.c`, `font.c`, `ext.c`, `prim.c`), libgs, libgte, libpress, libsnd (most modules), libspu (most modules); and the toolchain above (`config/gnu.txt`) | libcd (below) |
-| [ReGame-Labs/dcb_decomp](https://github.com/ReGame-Labs/dcb_decomp) (was juandav/dcb_decomp) | MIT | matching C for the PsyQ 4.7 of Digimon Digital Card Battle: libapi, libc2 (`putchar`, `printf`, ...), libcard, libcd, libetc, libgpu, libgs, libgte, libmcrd, libpad (`PDENT2`, `PDDIRINI`, ...), libsnd, libspu; built with GCC 2.7.2 (a patched cc1) and maspsx | |
+| [ReGame-Labs/dcb_decomp](https://github.com/ReGame-Labs/dcb_decomp) (was juandav/dcb_decomp) | MIT | matching C for the PsyQ 4.7 of Digimon Digital Card Battle: libapi, libc2 (`putchar`, `printf`, ...), libcard, libcd, libetc, libgpu, libgs, libgte, libmcrd, libpad (`PDENT2`, `PDDIRINI`, ...), libsnd, libspu; built with GCC 2.7.2 (a patched cc1) and maspsx | libc2's string functions (with Sony's GNU toolchain here, as they are) |
 | [Fancy2209/psyz](https://github.com/Fancy2209/psyz) | MIT for `nugget/`, `psyq2elf/`, `samples/`; AGPLv3 for `psyz/src/platform/`, `psyz/src/psyz/`; **no licence** for `psyz/include` and `psyz/src/psyq` (its PsyQ C, from sotn-decomp and psy-q-decomp) | | not used: its PsyQ code has no licence (the same code is in psy-q-decomp) |
 | [Xeeynamo/sotn-decomp](https://github.com/Xeeynamo/sotn-decomp) | AGPLv3 | `src/main/psxsdk/`: C for the PsyQ of Symphony of the Night (libapi, libc, libcard, libcd, libetc, libgpu, libgs, libgte, libsnd, libspu) | not used so far: the MIT sources cover the same modules, and AGPL code here would need the project's say |
 | [dpchamps-vibe-city/psyq-decompilation](https://github.com/dpchamps-vibe-city/psyq-decompilation) | **none** | a tooling scaffold, no PsyQ C | not used |
@@ -434,6 +439,9 @@ used, with its copyright and licence, `lib/psyq/LICENSES/`):
 | Module | Boot | Game | From |
 |---|---|---|---|
 | libapi's BIOS call stubs: `A07`-`A13` (events), `A23`-`A25`, `A50`-`A54` (files), `A65`-`A69`, `A91`, `C58`, `C68`, `C73`, `C112`, `C114` (its version stamp), `L02`, `L03`, `L10`; `A36`, `A37` (the critical section's syscalls); `A39` (SetSp) | 21 (no `A39`, `A50`-`A52`, `A54`, `A65`-`A69`, `C112`) | 31 | psy-q-decomp `src/api/mips/*.s` and `src/api/gnu/{a66,c114}.s` as they are, with C114's 4.4 stamp in the boot executable; `C58` (`_exit`) and `A39` (SetSp) written here; `lib/psyq/src/libapi/` |
+| libc2's string functions: `BZERO`, `MEMCPY`, `MEMSET`, `STRCAT`, `STRCMP`, `STRCPY`, `STRLEN`, `STRNCMP`, `MEMCHR`, `PUTS`; libc's `MEMMOVE` | all but `MEMSET` | all | dcb_decomp's `src/main/psyq/libc2_*.c` (4.7) as they are, `MEMMOVE` psy-q-decomp's `src/c/memmove.c`; `STRLEN` with the pre970318 cc1 (970404's sets the NULL case's 0 from the count's register); `lib/psyq/src/libc2/`, `lib/psyq/src/libc/` |
+| libc2's `STRNCPY`, `ATOI_0` (`atoi`), `CTYPE_2` (`tolower`), `TODIGIT`; libc's `BCMP` | `BCMP` | all | no source has them: written here from the SDK objects; `ATOI_0` with the pre970318 cc1 (970404's sets the NULL case's 0 from the count's and schedules the multiply otherwise); `BCMP` compares before it steps (`while (*s1 == *s2) { s1++; s2++; ... }`) |
+| libc2's `SETJMP` (`setjmp`, no `longjmp`) | `setjmp` | `setjmp` | Sony's assembly: `lib/psyq/src/libc2/setjmp.s`, written here |
 | libcd `BIOS`'s `getintr` | `func_80137494` | `func_800A7CA0` | psy-q-decomp `src/cd/bios.c` (VERSION 43) as it is; `lib/psyq/src/libcd/getintr.c` |
 | libcd `CDREAD`'s statics | `func_80139490`, `func_801394C4`, `func_80139738`, `func_80139808` | `func_800A9D24`, `func_800A9D58`, `func_800A9FCC`, `func_800AA09C` | psy-q-decomp `src/cd/cdread.c` (VERSION 40): this build keeps the read mode apart and a busy flag, and has a sync callback (`cb_sync`, the first) that puts the caller's back; `cd_read_retry` (the last) as below; `lib/psyq/src/libcd/cdread.c`, with the pre970318 cc1 |
 | libcd's `CdStatus`, `CdMode`, `CdLastPos`, `CdSetDebug` | `func_80136E28`, `func_80136E38`, `func_80136E48`, `func_80136E74` | `func_800A7614`, `func_800A7624`, `func_800A7660` (its `CdLastPos` `make sdk` links) | psy-q-decomp `src/cd/sys.c`; `CdStatus` reads its byte. Found in several places in the SDK objects, so `make sdk` can't place them |

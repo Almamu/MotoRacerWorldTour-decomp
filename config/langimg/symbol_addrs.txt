@@ -2306,6 +2306,7 @@ InputCanRumble = 0x800B0264; // type:func
 InputRumble = 0x800B031C; // type:func
 InputStartCom = 0x800B043C; // type:func
 InputStopCom = 0x800B045C; // type:func
+setjmp = 0x800B7130; // type:func
 gInputStarted = 0x800C3BB0;
 gInputStopAtFirst = 0x800C3BB8;
 gInputActAlign = 0x800C3BBC;

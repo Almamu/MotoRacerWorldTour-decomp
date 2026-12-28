@@ -1,0 +1,27 @@
+/* libc2 PUTS: puts.
+ *
+ * Adapted from dcb_decomp's src/main/psyq/libc2_puts.c
+ * (https://github.com/ReGame-Labs/dcb_decomp), which is Copyright (c) 2026
+ * ReGame Labs, MIT licence (lib/psyq/LICENSES/dcb_decomp.txt).
+ * Changes: none. */
+
+#ifndef NULL
+#define NULL 0
+#endif
+
+typedef unsigned char u_char;
+
+void _putchar(char c);
+void _putchar_flash(void);
+
+void puts(char *s) {
+    char c;
+
+    if (s == NULL) {
+        s = "<NULL>";
+    }
+    while ((c = *s++) != 0) {
+        _putchar(c);
+    }
+    _putchar_flash();
+}
