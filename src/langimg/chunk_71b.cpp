@@ -357,11 +357,11 @@ void GameStateReset(GameState *c) {
 int GameStateRaceDone(GameState *c) {
     int r = 0;
 
-    func_800A164C(&c->m_raceFlags);
+    RaceFlagsClear(&c->m_raceFlags);
     if (c->m_mode == 8 || c->m_1730 != -1) {
         r = GameStateChampRaceDone(c);
     } else if (c->m_mode == 4) {
-        r = func_800A1170(c);
+        r = GameStateSeriesNext(c);
     }
     return r;
 }
@@ -448,9 +448,9 @@ int GameStateChampRaceDone(GameState *c) {
     return 0;
 }
 
-/* The file to start at: the one asked for, within the directory. */
-int func_800A1110(GameState *c) {
-    c->m_1694 = 0;
+/* Mode 4's series started: at the entry D_800C9D60 asks for (within the list), or the first. */
+int GameStateSeriesStart(GameState *c) {
+    c->m_seriesEntry = 0;
     if (D_800C9D60[0] != -1) {
         int v = 0;
 
@@ -463,19 +463,20 @@ int func_800A1110(GameState *c) {
                 v = m;
             }
         }
-        c->m_1694 = v;
+        c->m_seriesEntry = v;
     }
     c->m_16C8 = 0;
     return 1;
 }
 
-/* On to the next file; past the last, every flag set. */
-int func_800A1170(GameState *c) {
+/* Mode 4's race done: with m_162C, on to the next entry (1), or past the last, every track
+ * opened and the race flags' 4; without, the series started again. */
+int GameStateSeriesNext(GameState *c) {
     int r = 0;
 
     if (c->m_mode == 4) {
         if (c->m_162C) {
-            int n = c->m_1694;
+            int n = c->m_seriesEntry;
 
             if (n >= *D_800C9EEC[0] - 1) {
                 c->m_settings.m_tracks[0] = 1;
@@ -491,11 +492,11 @@ int func_800A1170(GameState *c) {
                 c->m_settings.m_tracks[10] = 1;
                 c->m_raceFlags |= 4;
             } else {
-                c->m_1694 = n + 1;
+                c->m_seriesEntry = n + 1;
                 r = 1;
             }
         } else {
-            func_800A1110(c);
+            GameStateSeriesStart(c);
         }
     }
     return r;

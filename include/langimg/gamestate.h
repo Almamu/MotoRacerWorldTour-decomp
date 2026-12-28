@@ -132,7 +132,7 @@ typedef struct GameState {
     int m_162C;
     int *m_flagPtrs[11]; // 0x1630: GameStateSetFlagPtrs' pointers to the settings' flags
     u8 m_165C[0x38];
-    int m_1694; // the entry of D_800C9EEC to start at (mode 4)
+    int m_seriesEntry; // 0x1694: mode 4's race, an entry of D_800C9EEC (GameStateSeriesNext)
     int m_1698;
     int m_bike;  // 0x169C: the player's bike (gGameBike)
     int m_track; // 0x16A0: the current track
@@ -207,9 +207,16 @@ int GameStateRaceDone(GameState *s);
 // A championship's stage chosen, if it's open
 int GameStateChampChoose(GameState *s, int champ, int stage);
 int GameStateChampRaceDone(GameState *s);
-int func_800A1110(GameState *s);
-int func_800A1170(GameState *s);
+// Mode 4: a series of set races, the data file's root 3 (D_800C9EEC: a count, then each race's
+// bike, track and settings; chunk_29 sets the race up from its entry). Started at its first entry
+// (or the one D_800C9D60 asks for), and on to the next after a race with m_162C set (as a
+// championship moves on with it); past the last, every track open. "Series" is a plain name:
+// the game's own for the mode isn't known.
+int GameStateSeriesStart(GameState *s);
+int GameStateSeriesNext(GameState *s);
 void GameStateClearPoints(GameState *s);
+// Placeholders: m_1728's two words cleared, and m_16EC set to -1 (its loop of five stores the
+// same word); what those fields are isn't known
 void func_800A1248(GameState *s);
 void func_800A1268(GameState *s);
 int RankCompare(int *a, int *b);
@@ -228,7 +235,8 @@ int ChampCurrentAtLastRace(void);
 int ChampAtLastStage(ChampProgress *p);
 // The state set up, by its first user
 void GameStateInit(void);
-void func_800A164C(u32 *p);
+// chunk_72's: m_raceFlags cleared (GameStateRaceDone)
+void RaceFlagsClear(u32 *p);
 
 #ifdef __cplusplus
 }

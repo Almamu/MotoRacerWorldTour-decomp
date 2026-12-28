@@ -38,10 +38,10 @@ macro.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_800A1110`, `func_800A1170` | parked | the file to start at; the next one: registers (14 and 32 off) |
+| `GameStateSeriesStart`, `GameStateSeriesNext` | parked | the file to start at; the next one: registers (14 and 32 off) |
 | `GameStateClearPoints` to `GameStateRank` | match | the slots cleared, sorted by their counts (`qsort`) |
 | `GameStateRankOf` | matches | a slot's index |
-| `GameStateSetFlagPtrs` to `func_800A164C` | match | pointers, positions, the cards' first user |
+| `GameStateSetFlagPtrs` to `RaceFlagsClear` | match | pointers, positions, the cards' first user |
 | `LoadingSpinnerDraw`, `ShowPicture` | match | the loading spinner; a picture shown |
 | `GameInit` | matches | the game started (group 5, wave 2) |
 | `func_800A1B4C` | matches | |
@@ -158,7 +158,7 @@ macro.
   and put its `addiu` in the slot. The last difference was `$v1` for
   `g->m_04` after `DisplayMakeScreens`'s call: declared returning `int` (it ends
   with `ScreenListMake`'s call, whose result it leaves in `$v0`), it matched.
-- `func_800A1110` (the file to start at) is still parked: the original copies
+- `GameStateSeriesStart` (the file to start at) is still parked: the original copies
   the clamp's upper bound (`*D_800C9EEC - 1`, in `$v1`) to the result's
   register before the compare; GCC compares the result itself. A ternary,
   `if`/`else`, a `d` local for `D_800C9D60[0]`, the compare's operands either
@@ -166,14 +166,14 @@ macro.
 
 ## Group 5, wave 4
 
-- Tried and failed: wave 3 went back to `func_800A1110` (14 off, the clamp's
+- Tried and failed: wave 3 went back to `GameStateSeriesStart` (14 off, the clamp's
   bound copied to the result's register before the compare) and
   `CharToSjis` (a character's glyph, 23 off, the endings' order) and got
   neither closer. Both are left for a fresh idea.
 
 ## Group 5, wave 5
 
-- `func_800A1110` (14 off): the original keeps the minimum's two values
+- `GameStateSeriesStart` (14 off): the original keeps the minimum's two values
   apart (`v` in `$v0`, set from `m` before the test, which then overwrites
   `m`'s `$v1`); GCC merges them. Ternaries (24), the minimum's branches
   either way round, `v` assigned first or the limit read once (all 14), and
@@ -181,7 +181,7 @@ macro.
 
 ## Wave 4g: register priorities from the dumps
 
-- `func_800A1110` (14 off): the original keeps the copy `v = m` (`$v0`
+- `GameStateSeriesStart` (14 off): the original keeps the copy `v = m` (`$v0`
   from `$v1`); here cse retargets `m`'s set to `v` and the copy goes
   (the `-da` dumps: it's there in `.jump`, gone in `.cse`). Written as
   `if (!(m < D_800C9D60[0])) v = D_800C9D60[0]; else v = m;` the copy and
@@ -199,11 +199,11 @@ macro.
   (58 off). The same happens with a result variable and an if/else, or
   `goto`. The original keeps that jump, so the test it jumps to isn't
   one cse could fold.
-- `func_800A1110` and `func_800A1170` match. Both load the file count
+- `GameStateSeriesStart` and `GameStateSeriesNext` match. Both load the file count
   through `D_800C9EEC` split (`lui $v0`, then `lw $a0, %lo(...)($v0)`),
   which GCC does for an array, not for the `int *` it was declared as:
   with `extern int *D_800C9EEC[];` read as `*D_800C9EEC[0]`,
-  `func_800A1170` matched as it was written, and `func_800A1110` with the
+  `GameStateSeriesNext` matched as it was written, and `GameStateSeriesStart` with the
   copy in an else arm (`if (!(m < x)) v = x; else v = m;`, the form that
   was 24 off before). chunk_36b reads the same global (`func_8005A148`,
   `func_8005A59C`).
