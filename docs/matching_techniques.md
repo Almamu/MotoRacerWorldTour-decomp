@@ -2587,7 +2587,7 @@ at the cost of a second test.
   so its condition is the negated one: `if (a != b || (c != 8 && c != 4))
   restart; else retire;`. chunk_32's `func_80053250` clears flags before it
   sets them: `if (a != 7 || !b) clear; else set;`.
-- **A case falling into the next.** chunk_32's `func_80051AE0` sets its
+- **A case falling into the next.** chunk_32's `Mr3ScriptStart` sets its
   result for kinds 1 and 8 to 10 and falls into kind 0's test; with a
   `break` the cases were laid out differently.
 - **Sometimes two returns.** Unlike `FindEntry`, chunk_56's
@@ -2968,7 +2968,7 @@ $v1, 2` (chunk_70's `CardDrawGauge`, 121 aligned to 117).
   chunk_65's `RndDrawEdges` draws a polygon's edges, then the closing
   one, with a count from `n - 1` that isn't tested on entry: `n--; do {
   ...; p++; } while (--n);`.
-  chunk_32's `func_80051AE0` jumps to its test first and steps the index
+  chunk_32's `Mr3ScriptStart` jumps to its test first and steps the index
   just before it: `goto test; next: i++; test: if (i < n) { ...; if (!r)
   goto next; }`; `for`, `while` and `while (!r && i < n)` copied the
   test before the loop.
@@ -3951,7 +3951,7 @@ shows what was rolled.
   stack; an inline function in their place didn't help. chunk_23's
   `ScenePlaySound` has one around its last test and call (the -1 it
   compares with and a table pointer take the original's `$v1` and
-  `$a3`), and chunk_32's `func_80051EA4` one around the test inside a
+  `$a3`), and chunk_32's `Mr3ScriptUpdate` one around the test inside a
   `goto` search loop (the node in `$a0`). A workaround; say
   so at the use.
 - **`o++; o--;` to make a pointer new.** chunk_38's `func_800630D8` (a

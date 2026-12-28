@@ -18,7 +18,7 @@ The race of chunk_38 (`Own32`) and its run's bikes (0x568 bytes):
 The race's sequence of steps (`Seq32`, at 0x494): steps of 20 bytes, a
 kind from 0 to 10, a count, a bike and a body. One set, the current one
 returned, ended (kinds 3 and 4 give the bike the step's body, kind 5 sets
-the race's 0x382), the next startable one started (`func_80051AE0`), and
+the race's 0x382), the next startable one started (`Mr3ScriptStart`), and
 the current one tested for its end by kind (a time, two calls to
 `HudListHasId`, a node of the race's list at 0x6C, ...).
 
@@ -53,7 +53,7 @@ globals `D_800C676C` and `D_800CB374`.
 - **The callee's fourth argument.** `func_80053198` keeps its index in
   `$a3` from the start: chunk_56's `HudLayoutFind` takes four arguments,
   the index the fourth.
-- **A loop entered at its test: `goto`.** `func_80051AE0` jumps to its
+- **A loop entered at its test: `goto`.** `Mr3ScriptStart` jumps to its
   test first, steps the index before it, and loops back from the bottom
   while nothing's started: `goto test; next: i++; test: if (i < n) {
   ...; if (!r) goto next; }`. `for`, `while`, `for (...; i < n && !r;
@@ -87,7 +87,7 @@ globals `D_800C676C` and `D_800CB374`.
   the run it computed the bike from (`$a0`) to `HudContextSet`: `r =
   o->m_378; n = o->m_470[i]; b = n >= 0 ? &r->m_2E8[n] : 0;`.
 - **Parked.**
-  - `func_80051EA4` (the current step tested for its end by kind):
+  - `Mr3ScriptUpdate` (the current step tested for its end by kind):
     registers, the list's node in `$v1` where the original has `$a0` (6
     off). The list's search is a `goto` loop as above; the permuter's
     match was a `do { } while (0)` around the search and the result.
@@ -120,12 +120,12 @@ globals `D_800C676C` and `D_800CB374`.
 | `func_80051618` | matches | a bike to its next point |
 | `func_80051884` | matches | a bike's call by its body's values |
 | `func_80051940` | matches | a bike's count and the run's entry updated |
-| `func_80051A84` | matches | the current step ended, none current |
-| `func_80051AB0` | matches | a step set |
-| `func_80051AE0` | matches | the next startable step started |
-| `func_80051DC4` | matches | the current step ended |
-| `func_80051EA4` | matches | the current step tested |
-| `func_80052120` | matches | the current step, or 0 |
+| `Mr3ScriptStop` | matches | the current step ended, none current |
+| `Mr3ScriptSet` | matches | a step set |
+| `Mr3ScriptStart` | matches | the next startable step started |
+| `Mr3ScriptEndStep` | matches | the current step ended |
+| `Mr3ScriptUpdate` | matches | the current step tested |
+| `Mr3ScriptCurrent` | matches | the current step, or 0 |
 | `func_8005215C` | matches | the race's draw (a stack switch): one variable for the two blocks' last arguments, the 0x200 set in both arms (group D25c) |
 | `func_80052720` | matched (wave 4) | four binary digits drawn |
 | `func_80052868` | matched (group D41) | the bikes' detail levels by view (compiled, not hand-written) |
@@ -142,7 +142,7 @@ global GCC scheduled its load before `gRacePanel`'s, the original after.
 The permuter found it (`volatile` gives the same order, but is not what
 the source would say).
 
-`func_80051EA4` matches with the permuter's `do { } while (0)`, taken
+`Mr3ScriptUpdate` matches with the permuter's `do { } while (0)`, taken
 this time: around the node's test and `found = 1;` inside the `goto`
 search loop. It weighs the node's uses as a loop's, which puts the node
 in `$a0` as in the original. Commented as a workaround at the use.
@@ -381,7 +381,7 @@ position.
 
 ## Group 3ae (workarounds reviewed, none removed)
 
-- `func_80051EA4`'s `do { } while (0)` in the case-9 search: without it the node and its flags
+- `Mr3ScriptUpdate`'s `do { } while (0)` in the case-9 search: without it the node and its flags
   word swap `$a0`/`$v1` (6 off); the flags in a local, the test as `&&`/`else goto`, split in
   two `if`s: 6 off; the search as a `for`/`while` loop: 105 off. Kept.
 

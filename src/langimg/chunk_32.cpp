@@ -18,36 +18,12 @@
 #include "langimg/gamestate.h"
 #include "langimg/bike.h"
 #include "langimg/cockpit.h"
+#include "langimg/seq.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-33-langimg-chunk32.md). */
 
 extern "C" {
-// A step of the race's sequence, 20 bytes
-struct Step32 {
-    int m_00; // its kind, 0 to 10
-    int m_04;
-    int m_08;
-    RaceEntry *m_0C;
-    CobjetMotoHumain *m_10;
-};
-// The race's sequence of steps (the race's 0x494)
-struct Seq32 {
-    Step32 *m_00;
-    int m_04; // the current step
-    int m_08; // the count
-};
-// An element of a list, linked at 0x0C
-struct Node32 {
-    u8 m_00[0xC];
-    struct Node32 *m_0C;
-    u8 m_10[8];
-    u32 m_18; // bits 0-1, bits 6-11: its kind
-};
-struct List32 {
-    u8 m_00[4];
-    Node32 *m_04;
-};
 // A sprite (what func_80053198 returns)
 struct Spr32 {
     u8 m_00[8];
@@ -123,7 +99,6 @@ void HudListDraw(void *c, int id);
 void HudFeedDraw(void *g);
 void PauseTextDraw(void);
 void func_80052720_o(CModuleMr3 *o) __asm__("func_80052720");
-int SeqSetStart(List32 *l, Node32 *n, int a, int b, int c);
 // bike.h's MotoPlaceFrom, called with the race's module in $a2 as well
 void MotoPlaceFrom32(CobjetMotoHumain *b, CobjetMotoHumain *s, CModuleMr3 *o) asm("MotoPlaceFrom");
 void func_800536F4(CModuleMr3 *o, int i, Spr32 *s);
@@ -148,12 +123,6 @@ void func_800515A8(RaceEntry *b, int n, CModuleMr3 *o);
 int func_80051618(RaceEntry *b, CModuleMr3 *o);
 void func_80051884(RaceEntry *b);
 void func_80051940(RaceEntry *b, int x);
-void func_80051A84(Seq32 *s, CModuleMr3 *o);
-void func_80051AB0(Seq32 *s, int i, int kind, int a, RaceEntry *b, CobjetMotoHumain *c);
-int func_80051AE0(Seq32 *s, CModuleMr3 *o, int i);
-int func_80051DC4(Seq32 *s, CModuleMr3 *o);
-int func_80051EA4(Seq32 *s, CModuleMr3 *o);
-Step32 *func_80052120(Seq32 *s);
 int func_8005215C(CModuleMr3 *o);
 void func_80052720(void);
 void func_80052EB0(CModuleMr3 *o);
@@ -297,23 +266,23 @@ void func_80051940(RaceEntry *b, int x) {
     }
 }
 
-void func_80051A84(Seq32 *s, CModuleMr3 *o) {
-    func_80051DC4(s, o);
-    s->m_04 = -1;
+void Mr3ScriptStop(Mr3Script *s, CModuleMr3 *o) {
+    Mr3ScriptEndStep(s, o);
+    s->m_cur = -1;
 }
 
-void func_80051AB0(Seq32 *s, int i, int kind, int a, RaceEntry *b, CobjetMotoHumain *c) {
-    Step32 *p = &s->m_00[i];
+void Mr3ScriptSet(Mr3Script *s, int i, int kind, int a, RaceEntry *b, CobjetMotoHumain *c) {
+    Mr3ScriptStep *p = &s->m_steps[i];
 
-    p->m_00 = kind;
-    p->m_08 = a;
-    p->m_0C = b;
-    p->m_10 = c;
+    p->m_kind = kind;
+    p->m_length = a;
+    p->m_entry = b;
+    p->m_bike = c;
 }
 
-int func_80051AE0(Seq32 *s, CModuleMr3 *o, int i) {
+int Mr3ScriptStart(Mr3Script *s, CModuleMr3 *o, int i) {
     int r = 0;
-    int n = s->m_08;
+    int n = s->m_count;
 
     if (i >= 0) {
         goto test;
@@ -321,10 +290,10 @@ int func_80051AE0(Seq32 *s, CModuleMr3 *o, int i) {
         i++;
     test:
         if (i < n) {
-            Step32 *p = &s->m_00[i];
-            int kind = p->m_00;
+            Mr3ScriptStep *p = &s->m_steps[i];
+            int kind = p->m_kind;
 
-            p->m_04 = p->m_08;
+            p->m_left = p->m_length;
             switch (kind) {
             case 1:
             case 8:
@@ -333,7 +302,7 @@ int func_80051AE0(Seq32 *s, CModuleMr3 *o, int i) {
                 r = 1;
                 // falls through (with a break, GCC lays the cases out differently)
             case 0:
-                if (p->m_04 >= 0) {
+                if (p->m_left >= 0) {
                     r = 1;
                 }
                 break;
@@ -354,24 +323,24 @@ int func_80051AE0(Seq32 *s, CModuleMr3 *o, int i) {
                         }
                         old = (CobjetMotoHumain *)b->m_bike;
                         nb = (CobjetMotoHumain *)o->m_race->m_1F58;
-                        p->m_0C = b;
-                        p->m_10 = (CobjetMotoHumain *)b->m_bike;
+                        p->m_entry = b;
+                        p->m_bike = (CobjetMotoHumain *)b->m_bike;
                         b->m_bike = nb;
                         b->m_flags = (b->m_flags & ~0x3E) | 4;
                         nb->m_54 = b;
                         func_80067650((MotoAi *)nb, (MotoAi *)old, o);
-                        p->m_04 = p->m_08;
+                        p->m_left = p->m_length;
                         r = 1;
                     }
                 }
                 break;
             case 3: {
-                Step32 *q = &s->m_00[s->m_04];
+                Mr3ScriptStep *q = &s->m_steps[s->m_cur];
 
-                if (q->m_00 == 2) {
-                    p->m_0C = q->m_0C;
-                    p->m_10 = q->m_10;
-                    p->m_04 = p->m_08;
+                if (q->m_kind == 2) {
+                    p->m_entry = q->m_entry;
+                    p->m_bike = q->m_bike;
+                    p->m_left = p->m_length;
                     r = 1;
                 }
                 break;
@@ -395,7 +364,7 @@ int func_80051AE0(Seq32 *s, CModuleMr3 *o, int i) {
                 break;
             }
             case 7:
-                r = SeqSetStart((List32 *)o->m_6C, (Node32 *)o->m_498->m_seqs[8], 1, 0, -1) != 0;
+                r = SeqSetStart(o->m_6C, o->m_498->m_seqs[8], 1, 0, -1) != 0;
                 break;
             case 6:
                 break;
@@ -405,18 +374,18 @@ int func_80051AE0(Seq32 *s, CModuleMr3 *o, int i) {
             }
         }
     }
-    s->m_04 = i;
+    s->m_cur = i;
     return r;
 }
 
-int func_80051DC4(Seq32 *s, CModuleMr3 *o) {
+int Mr3ScriptEndStep(Mr3Script *s, CModuleMr3 *o) {
     int r = 0;
 
-    if (s->m_04 >= 0 && s->m_04 < s->m_08) {
-        Step32 *p = &s->m_00[s->m_04];
+    if (s->m_cur >= 0 && s->m_cur < s->m_count) {
+        Mr3ScriptStep *p = &s->m_steps[s->m_cur];
 
         r = 1;
-        switch (p->m_00) {
+        switch (p->m_kind) {
         case 0:
         case 1:
         case 2:
@@ -428,11 +397,11 @@ int func_80051DC4(Seq32 *s, CModuleMr3 *o) {
             break;
         case 3:
         case 4: {
-            RaceEntry *b = p->m_0C;
+            RaceEntry *b = p->m_entry;
             CobjetMotoHumain *n, *old;
 
             b->m_flags = (b->m_flags & ~0x3E) | 2;
-            n = p->m_10;
+            n = p->m_bike;
             old = (CobjetMotoHumain *)b->m_bike;
             b->m_bike = n;
             n->m_54 = b;
@@ -451,35 +420,36 @@ int func_80051DC4(Seq32 *s, CModuleMr3 *o) {
 }
 
 // The search is a goto loop: written as a for or a while, GCC copies its first test before it.
-int func_80051EA4(Seq32 *s, CModuleMr3 *o) {
+int Mr3ScriptUpdate(Mr3Script *s, CModuleMr3 *o) {
     int r = 0;
 
-    if (s->m_04 >= 0 && s->m_04 < s->m_08) {
-        Step32 *p = &s->m_00[s->m_04];
+    if (s->m_cur >= 0 && s->m_cur < s->m_count) {
+        Mr3ScriptStep *p = &s->m_steps[s->m_cur];
         int done = 0;
 
         r = 1;
-        switch (p->m_00) {
+        switch (p->m_kind) {
         case 8:
-            p->m_04 -= gTimerElapsed;
-            done = p->m_04 < 0 && (u32)(o->m_race->m_1E08 - 5) < 4;
+            p->m_left -= gTimerElapsed;
+            done = p->m_left < 0 && (u32)(o->m_race->m_1E08 - 5) < 4;
             break;
         case 10:
             done = !HudListHasId(gHud, 3) && !HudListHasId(gHud, 4);
             break;
         case 9: {
-            Node32 *n = ((List32 *)o->m_6C)->m_04;
+            Seq *n = o->m_6C->m_first;
             int found = 0;
 
             goto test;
         next:
-            n = n->m_0C;
+            n = n->m_next;
         test:
             if (n) {
                 // A workaround: the do { } while (0) weighs the node's uses as a loop's, which
                 // puts it in $a0 as in the original (the permuter's find).
                 do {
-                    if ((u32)(((n->m_18 >> 6) & 0x3F) - 5) >= 3 || !(n->m_18 << 30)) {
+                    // m_state << 30, as below
+                    if ((u32)(n->m_mode - 5) >= 3 || !(n->m_state << 30)) {
                         goto next;
                     }
                     found = 1;
@@ -494,8 +464,8 @@ int func_80051EA4(Seq32 *s, CModuleMr3 *o) {
             break;
         case 3:
         case 4:
-            p->m_04 -= gTimerElapsed;
-            if (p->m_04 < 0) {
+            p->m_left -= gTimerElapsed;
+            if (p->m_left < 0) {
                 done = 1;
                 o->m_382 = -1;
                 SfxStopRace();
@@ -503,8 +473,8 @@ int func_80051EA4(Seq32 *s, CModuleMr3 *o) {
             break;
         case 0:
         case 2:
-            p->m_04 -= gTimerElapsed;
-            if (D_800CB410 || p->m_04 < 0) {
+            p->m_left -= gTimerElapsed;
+            if (D_800CB410 || p->m_left < 0) {
                 done = 1;
             }
             break;
@@ -514,7 +484,8 @@ int func_80051EA4(Seq32 *s, CModuleMr3 *o) {
             }
             break;
         case 7:
-            if (!o->m_498->m_seqs[8] || !(((Node32 *)o->m_498->m_seqs[8])->m_18 << 30)) {
+            // m_state << 30: the original tests the two bits with sll; written !m_state, GCC uses andi
+            if (!o->m_498->m_seqs[8] || !(o->m_498->m_seqs[8]->m_state << 30)) {
                 done = 1;
             }
             break;
@@ -522,8 +493,8 @@ int func_80051EA4(Seq32 *s, CModuleMr3 *o) {
             break;
         }
         if (done) {
-            func_80051DC4(s, o);
-            r = func_80051AE0(s, o, s->m_04 + 1);
+            Mr3ScriptEndStep(s, o);
+            r = Mr3ScriptStart(s, o, s->m_cur + 1);
         }
         if (!r) {
             o->m_B8->m_keys.m_04 = -1;
@@ -532,11 +503,11 @@ int func_80051EA4(Seq32 *s, CModuleMr3 *o) {
     return r;
 }
 
-Step32 *func_80052120(Seq32 *s) {
-    Step32 *p = 0;
+Mr3ScriptStep *Mr3ScriptCurrent(Mr3Script *s) {
+    Mr3ScriptStep *p = 0;
 
-    if (s->m_04 >= 0 && s->m_04 < s->m_08) {
-        p = &s->m_00[s->m_04];
+    if (s->m_cur >= 0 && s->m_cur < s->m_count) {
+        p = &s->m_steps[s->m_cur];
     }
     return p;
 }

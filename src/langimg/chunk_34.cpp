@@ -88,8 +88,6 @@ extern char D_800C6818[], D_800C6828[], D_800C6838[], D_800C6848[], D_800C6850[]
 void func_80050F5C(Race *r);
 int func_8005102C(Race *r, int a);
 void MusicPlay(int a, int b);
-void func_80051AB0(void *s, int i, int kind, int a, int b, int c);
-void func_80051AE0(void *s, CModuleMr3 *o, int i);
 void func_8004C4E4(CModuleMr3 *o, int a, int b);
 void GameMenuShowResults(CModuleGameMenu *n, Race *r);
 }
@@ -257,7 +255,6 @@ void func_80055650(CModuleMr3 *o, RaceEntry *b, int k) {
     }
 }
 
-int func_80051AE0__ret(void *s, CModuleMr3 *o, int i) __asm__("func_80051AE0");
 int func_8006BFEC__ret(void *c, int a, int b) __asm__("ReplayInputAddEvent");
 // Declared small for func_800557C4: one la each (lui/addiu through one register), as the original's
 extern int D_800D5F84_s asm("D_800D5F84");
@@ -444,38 +441,38 @@ void func_800557C4(CModuleMr3 *o) {
         }
         i = 0;
         if (o->m_304) {
-            func_80051AB0((void *)o->m_494, i, 0, 5000, 0, 0);
+            Mr3ScriptSet(o->m_script, i, 0, 5000, 0, 0);
         } else {
             if (o->m_race->m_00 & 0xA8) {
-                func_80051AB0((void *)o->m_494, 0, 0, 5000, 0, 0);
-                func_80051AB0((void *)o->m_494, 1, 1, -1, 0, 0);
+                Mr3ScriptSet(o->m_script, 0, 0, 5000, 0, 0);
+                Mr3ScriptSet(o->m_script, 1, 1, -1, 0, 0);
                 i = 3;
-                func_80051AB0((void *)o->m_494, 2, 8, 1000, 0, 0);
+                Mr3ScriptSet(o->m_script, 2, 8, 1000, 0, 0);
             } else {
                 o->m_30C = o->m_43C[0]->m_viewKind;
                 func_8004C4E4(o, 0, 3);
                 if (o->m_race->m_00 == 0x10) {
                     i = 1;
-                    func_80051AB0((void *)o->m_494, 0, 0, 3000, 0, 0);
+                    Mr3ScriptSet(o->m_script, 0, 0, 3000, 0, 0);
                 } else if (!(o->m_race->m_00 & 0x3D)) {
                     int n = CountIn34(o->m_race);
 
                     i = 1;
                     if (n >= 2 && !D_800D5F04) {
-                        func_80051AB0((void *)o->m_494, 0, 2, 18000, 0, 0);
+                        Mr3ScriptSet(o->m_script, 0, 2, 18000, 0, 0);
                         i = 2;
-                        func_80051AB0((void *)o->m_494, 1, 3, 1000, 0, 0);
+                        Mr3ScriptSet(o->m_script, 1, 3, 1000, 0, 0);
                     } else {
-                        func_80051AB0((void *)o->m_494, 0, 4, 18000, 0, 0);
+                        Mr3ScriptSet(o->m_script, 0, 4, 18000, 0, 0);
                     }
                 }
-                func_80051AB0((void *)o->m_494, i++, 7, -1, 0, 0);
-                func_80051AB0((void *)o->m_494, i++, 0, 1000, 0, 0);
+                Mr3ScriptSet(o->m_script, i++, 7, -1, 0, 0);
+                Mr3ScriptSet(o->m_script, i++, 0, 1000, 0, 0);
             }
-            func_80051AB0((void *)o->m_494, i++, 9, -1, 0, 0);
-            func_80051AB0((void *)o->m_494, i, 10, -1, 0, 0);
+            Mr3ScriptSet(o->m_script, i++, 9, -1, 0, 0);
+            Mr3ScriptSet(o->m_script, i, 10, -1, 0, 0);
         }
-        func_80051AE0__ret((void *)o->m_494, o, 0);
+        Mr3ScriptStart(o->m_script, o, 0);
         if (D_800D5EC4) {
             o->m_race->m_1E08 = 7;
         } else {

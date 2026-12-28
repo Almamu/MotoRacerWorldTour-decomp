@@ -37,8 +37,6 @@ int func_80058FCC(CModuleMr3 *o);
 void func_80058070(CModuleMr3 *o);
 void func_800574EC(CModuleMr3 *o, int k, RaceEntry *b);
 extern int gGameCheats;
-void func_80051AB0(void *s, int a, int b, int c, int d, int e);
-void func_80051AE0(void *s, CModuleMr3 *o, int a);
 void func_80054744(CModuleMr3 *o, void *s, int t, int i, int a, int c, int d);
 void func_800681A4(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h, Track *c);
 
@@ -122,9 +120,9 @@ void func_800574EC(CModuleMr3 *o, int k, RaceEntry *b) {
         VecCopyL35(&c->m_bike->m_pos, &b->m_bike->m_pos);
         VecCopyL35(&c->m_bike->m_lastPos, &c->m_bike->m_pos);
         func_800634BC(c->m_bike, (CollSurface *)o->m_C6C);
-        func_80051AB0((void *)o->m_494, 0, 0, 5000, 0, 0);
-        func_80051AB0((void *)o->m_494, 1, 1, -1, 0, 0);
-        func_80051AE0((void *)o->m_494, o, 0);
+        Mr3ScriptSet(o->m_script, 0, 0, 5000, 0, 0);
+        Mr3ScriptSet(o->m_script, 1, 1, -1, 0, 0);
+        Mr3ScriptStart(o->m_script, o, 0);
     }
     if (gGameCheats & 0x10) {
         int lap = b->m_lap;

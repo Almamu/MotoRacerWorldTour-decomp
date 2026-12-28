@@ -105,6 +105,34 @@ struct TrackMap {
 void TrackMapInit(TrackMap *m, int x, int y);
 void TrackMapDraw(TrackMap *m); // the map, and a dot for each racer in the race
 
+// The race's script (the module's m_494, one of the race file's roots; chunk_32): the steps
+// the race's end goes through, each of a kind and a length (ms, -1 for none) counted down in
+// m_left: 0 a wait, 1 the places hidden, 2 and 4 the player's bike given to the AI (m_entry
+// and m_bike keep it; 3 and 4 give it back), 5 the winning camera, 7 and 9 sequences, 8 a wait
+// for the end, 10 the HUD's messages gone. Chunks 34-35 set the steps (Mr3ScriptSet), 33 and
+// 36b step them
+struct CobjetMotoHumain;
+struct CModuleMr3;
+struct Mr3ScriptStep {
+    int m_kind; // 0 to 10
+    int m_left;
+    int m_length;
+    RaceEntry *m_entry;
+    CobjetMotoHumain *m_bike;
+};
+struct Mr3Script {
+    Mr3ScriptStep *m_steps;
+    int m_cur; // the current step, -1 for none
+    int m_count;
+};
+void Mr3ScriptStop(Mr3Script *s, CModuleMr3 *o); // the current step ended, none current
+void Mr3ScriptSet(Mr3Script *s, int i, int kind, int length, RaceEntry *b, CobjetMotoHumain *c);
+// The first step from i that starts: 0 when there's none
+int Mr3ScriptStart(Mr3Script *s, CModuleMr3 *o, int i);
+int Mr3ScriptEndStep(Mr3Script *s, CModuleMr3 *o);
+int Mr3ScriptUpdate(Mr3Script *s, CModuleMr3 *o); // the current step's frame: 0 once all are done
+Mr3ScriptStep *Mr3ScriptCurrent(Mr3Script *s);
+
 // Put at `at`, moved to `to` in `ms`, moved along, drawn (chunk_58)
 void Mr3PicSetPlace(Mr3Pic *p, SVECTOR *at);
 void Mr3PicMoveTo(Mr3Pic *p, SVECTOR *to, int ms);
@@ -198,7 +226,7 @@ struct CModuleMr3 : CModuleKeep {
     TrackMap *m_484;   // the track's map
     Mr3Flags m_488[2]; // the players' flags
     int m_490;
-    int m_494;
+    Mr3Script *m_script; // 0x494
     Mr3Step *m_498;
     Frustum m_49C[2];
     Frustum m_7A4[3];

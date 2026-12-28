@@ -396,7 +396,6 @@ void SfxRestartRace(void);
 int MusicEnded(void);
 void MusicPlay(int a, int b);
 void MusicStop(int a);
-void func_80051A84(int a, CModuleMr3 *w);
 extern int D_800CABB8;
 extern int D_800D5EC4;
 extern int D_800D5F60;
@@ -613,7 +612,7 @@ int CModuleGameMenuFrame(CModuleGameMenu *o) {
             Mr3EndRace(o->m_138);
         } else {
             if (o->m_138->m_2F4) {
-                func_80051A84(o->m_138->m_494, o->m_138);
+                Mr3ScriptStop(o->m_138->m_script, o->m_138);
             }
             if (done) {
                 if (on) {
