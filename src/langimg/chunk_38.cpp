@@ -77,7 +77,6 @@ __asm__(".set D_800CB410_lui, D_800CB410");
 extern int D_800D5FD8;
 extern int D_800C8DBC;
 
-void func_8005108C(RaceEntry *b, int a);
 void RaceEntryControls(CModuleMr3 *o, int *f, RaceEntry *b);
 int Mr3RecordControls(CModuleMr3 *o, int f, BikeControls *c);
 int Mr3ReplayRestore(CModuleMr3 *o, Cfg38 *c);
@@ -317,7 +316,7 @@ int Mr3ReplayPlay(CModuleMr3 *o) {
                     r = v;
                     ReplayInputEvent(o->m_308);
                 } else {
-                    func_8005108C(b, 3);
+                    RaceEntrySetMode(b, 3);
                 }
                 break;
             }
@@ -345,7 +344,7 @@ void Mr3ReplayCheck(CModuleMr3 *o) {
                 ReplayInputCheckParity(o->m_308, BIKE38(b));
                 if (gReplayDesyncs > 0x28 && b->m_flagBytes[1] == two) {
                     D_800D5FD8 |= 2;
-                    func_8005108C(b, 3);
+                    RaceEntrySetMode(b, 3);
                 }
                 break;
             }
@@ -433,7 +432,7 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
                     }
                 }
             } else {
-                func_8005108C(b, 3);
+                RaceEntrySetMode(b, 3);
             }
         }
     } else if (kind == one) {

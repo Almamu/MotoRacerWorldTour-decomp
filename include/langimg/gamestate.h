@@ -161,6 +161,8 @@ typedef struct GameState {
 } GameState;
 
 extern GameState gGameState;
+// m_seats[4], the last seat: chunks 31 and 36c walk the seats from it, (&D_800D5E68)[i - 4]
+extern Seat D_800D5E68;
 // Fields read by their own symbols
 extern int gGameBike;  // m_bike: the player's bike
 extern int gGameTrack; // m_track

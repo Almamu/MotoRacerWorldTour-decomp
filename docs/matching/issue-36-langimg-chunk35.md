@@ -278,7 +278,7 @@ race, then the row's offset). What GCC gives for each form:
   the offset folds into the reduced `j * 8 + 0x1E8` (18-20 aligned).
 The combine dump shows the row's `m_378 + 0x1E8` is never reassociated
 past `j * 8`, so the order has to come from the expression itself.
-chunk_31's `func_8004FE88` fix (the row as `char *row = (char *)r + i *
+chunk_31's `RaceResetTimes` fix (the row as `char *row = (char *)r + i *
 0x40`, the pairs off `row + 0x1A8`) doesn't carry over: with `n`
 constant, `row + j * 8 + 0x1A8` and `((Pair *)(row + 0x1A8))[j]` give 6-12
 aligned, and the row from `j * 8` first, 12.
@@ -470,7 +470,7 @@ Greedy sweeps on `func_800574EC` (2) and `func_80057814` (28): nothing better.
   `&m_1A8[n][j]` or `m_1A8[n] + j`, direct, or through an inline taking
   it; the run in a local or not; the second loop's index `j` or its own;
   the -1 a literal or a local (216 variants). Also chunk_31's matched
-  `func_8004FE88` form (the race at the row as bytes, `0x1A8` added for
+  `RaceResetTimes` form (the race at the row as bytes, `0x1A8` added for
   the pairs) and six byte-offset spellings: 6 to 19 aligned. None better.
 
 ## Group 3ak (long permuter runs, `-j4`, 90 min)

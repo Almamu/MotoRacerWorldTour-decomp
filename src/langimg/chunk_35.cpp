@@ -21,7 +21,6 @@
 
 extern "C" {
 extern int gReplayPathPlayed, gReplayPathRecorded; // tables, each addressed as one la
-void func_8005108C(RaceEntry *b, int a);
 void func_80057D14(CModuleMr3 *o, int all);
 void ReplayPathRewind(void *a);
 void ReplayPathClear(void *a);
@@ -29,7 +28,6 @@ extern int D_800CB3C4;
 extern void *gRaceGap;
 void RaceGapSetTime(void *h, int who, u32 dt, int place);
 void func_80057814(CModuleMr3 *o, int k, RaceEntry *b, int g, int f);
-void func_8004FFE4(Race *r, int a);
 void ReplayInputAddEvent(void *c, int a, int b);
 void func_800591D4(CModuleMr3 *o);
 int func_80058FCC(CModuleMr3 *o);
@@ -68,7 +66,7 @@ static inline void VecCopyL35(Vector3 *d, Vector3 *s) {
 static inline void Restart35(CModuleMr3 *o, RaceEntry *b, TrackSections *t, int n) {
     int j;
 
-    func_8005108C(b, 2);
+    RaceEntrySetMode(b, 2);
     b->m_42 = 1;
     if (t->m_lastGate <= 0) {
         b->m_42 = 0;
@@ -254,7 +252,7 @@ int func_80057B18(CModuleMr3 *o) {
 
     for (i = 0; i < 5; b++, i++) {
         if (((u32)b->m_flags >> 6) & 1) {
-            func_8005108C(b, 2);
+            RaceEntrySetMode(b, 2);
             b->m_04 = 0;
             b->m_lap = -1;
             if (o->m_race->m_10->m_4E4 || (o->m_race->m_00 & 0x3C)) {
@@ -721,7 +719,6 @@ int func_80056B68(CModuleMr3 *o, int i);
 int func_80056CD4(CModuleMr3 *o, int i, RaceEntry *b);
 void RaceEntryAnimate(RaceEntry *b, u8 *p);
 void func_800583BC(CModuleMr3 *o);
-void func_80051114(RaceEntry *b);
 int func_80059ECC(CModuleMr3 *o);
 int func_800589B0(CModuleMr3 *o);
 }
@@ -887,7 +884,7 @@ int func_800589B0(CModuleMr3 *o) {
         for (i = 0, b = o->m_race->m_entries; i < 5; b++, i++) {
             if (((u32)b->m_flags >> 6) & 1) {
                 SPAD_STACK(0x1F8003F8);
-                func_80051114(b);
+                RaceEntryUpdateCockpit(b);
                 SPAD_STACK_END();
             }
         }
@@ -985,7 +982,7 @@ void func_800591D4(CModuleMr3 *race) {
         k = o->m_race->m_1E24[0];
         place = o->m_race->m_placeOf[k];
     }
-    func_8004FFE4(o->m_race, o->m_304);
+    RaceSortPlaces(o->m_race, o->m_304);
     if (place != -1 && on && o->m_race->m_placeOf[k] != place) {
         ReplayInputAddEvent(o->m_308, 1, o->m_race->m_placeOf[k]);
     }

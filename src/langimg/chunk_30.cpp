@@ -1827,12 +1827,10 @@ struct Two31 {
 };
 extern int D_800C8868;
 extern int gGamePoints; // a table of 5
-int func_80050EBC(int k);
 void func_8004F828(int a, int b);
 void func_8004FE38(void *a, u8 *b, int c);
 // this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
 void MatRotationSV_31(void *a, short *v);
-int func_80050EBC(int k);
 void func_8004F6C8(Two31 *o, Camera *p, void *m);
 void func_8004F76C(Two31 *o);
 // Eight bytes a bike

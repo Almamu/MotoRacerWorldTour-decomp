@@ -47,7 +47,6 @@ struct Text34 {
 extern int D_800D5F6C;
 extern int D_800D5F68;
 void func_80057B18(CModuleMr3 *o);
-void func_8005108C(RaceEntry *b, int a);
 extern int D_800D5FC0; // a count per racer
 extern char D_800C685C[];
 extern char D_800C686C[];
@@ -62,11 +61,9 @@ void func_80056F64(CModuleMr3 *o, int k, RaceEntry *b);
 extern char D_800C687C[];
 extern char D_800C688C[];
 extern char D_800C689C[];
-int func_80050D7C(Race *r, int k);
 void *Mr3HudLayout(CModuleMr3 *o, int i);
 Text34 *HudLayoutGet(void *n, int i, int force);
 void func_80054744(CModuleMr3 *o, void *s, int t, int i, int a, int c, int d);
-void func_8004FFE4(Race *r, int a);
 void func_800574EC(CModuleMr3 *o, int k, RaceEntry *b);
 void func_80055650(CModuleMr3 *o, RaceEntry *b, int k);
 
@@ -85,8 +82,6 @@ extern int gGameCurChamp, D_800D4948, D_800D4950, D_800D4954, D_800D495C, gGameF
 extern int D_800D5EC4, D_800D5EF4, D_800D5EF8, D_800D5F04, D_800D5F08, D_800D5F0C, D_800D5F84[5];
 extern int *gGameFlagPtrs[];
 extern char D_800C6818[], D_800C6828[], D_800C6838[], D_800C6848[], D_800C6850[];
-void func_80050F5C(Race *r);
-int func_8005102C(Race *r, int a);
 }
 
 // The file's strings, named: chunk_36c reads three of them ("FinalPosition",
@@ -269,7 +264,7 @@ void func_800557C4(CModuleMr3 *o) {
         Bike34At(o->m_race, o->m_race->m_1E2B[0])->m_04 = D_800CAF80;
     }
     if (!(o->m_race->m_00 & 0x3D)) {
-        func_8004FFE4(o->m_race, o->m_304);
+        RaceSortPlaces(o->m_race, o->m_304);
     }
     if (o->m_304) {
         int i;
@@ -375,8 +370,8 @@ void func_800557C4(CModuleMr3 *o) {
                 }
                 (&D_800D5F84_s)[j] = o->m_race->m_byPlace[j];
             }
-            func_80050F5C(o->m_race);
-            Mr3SetVar(o, D_800C6828, &D_800D5F08, func_8005102C(o->m_race, 0));
+            RaceRankByPoints(o->m_race);
+            Mr3SetVar(o, D_800C6828, &D_800D5F08, RaceRankOf(o->m_race, 0));
         }
         o->m_race->m_1E10 = ok ? 2 : 1;
         Mr3SetVar(o, D_800C6838, &D_800D5EF8, o->m_race->m_1E10);
@@ -411,7 +406,7 @@ void func_800557C4(CModuleMr3 *o) {
             RecordClear((Record *)o->m_race->m_1DF8);
         }
         o->m_race->m_1E04 = o->m_race->m_1DF4;
-        if (gGameMode == 8 && D_800D5FC8 == -1 && func_8005102C(o->m_race, 0) < 3 &&
+        if (gGameMode == 8 && D_800D5FC8 == -1 && RaceRankOf(o->m_race, 0) < 3 &&
             ChampCurrentAtLastRace()) {
             int s = GameStateFinalStage((GameState *)&gGameStateSmall);
 
@@ -638,7 +633,7 @@ int func_80056874(CModuleMr3 *o) {
 
                 for (i = 0, b = o->m_race->m_entries; i < 5; i++, b++) {
                     if ((b->m_flags & 0x7E) == 0x42) {
-                        func_8005108C(b, m);
+                        RaceEntrySetMode(b, m);
                     }
                 }
                 if (m == 3 && (o->m_race->m_00 & 0x30)) {
@@ -686,7 +681,7 @@ int func_80056B68(CModuleMr3 *o, int k) {
             AddTime34(p, dt);
         }
         if (D_800D5F6C && D_800D5F68 < o->m_race->m_1DF4) {
-            func_8005108C(b, 3);
+            RaceEntrySetMode(b, 3);
         }
     }
     return 1;
@@ -765,7 +760,7 @@ void func_80056F64(CModuleMr3 *o, int k, RaceEntry *b) {
         if (o->m_race->m_1E3C && (b->m_lap > 0 || (b->m_lap == 0 && !o->m_race->m_10->m_4DC))) {
             int kind = (int)(b->m_flags << 26) >> 27;
 
-            if (kind == 1 && func_80050D7C(o->m_race, k)) {
+            if (kind == 1 && RaceEntryRecord(o->m_race, k)) {
                 int idx;
 
                 RacePanelSetBest(gRacePanel, o);
@@ -820,12 +815,12 @@ void func_80056F64(CModuleMr3 *o, int k, RaceEntry *b) {
                     SfxPlay(56, 127);
                 }
             } else if (b->m_lap >= o->m_race->m_lapsB) {
-                func_8005108C(b, 3);
+                RaceEntrySetMode(b, 3);
                 if (len && adj) {
                     b->m_04 -= adj;
                 }
                 if (!(o->m_race->m_00 & 0x3D)) {
-                    func_8004FFE4(o->m_race, o->m_304);
+                    RaceSortPlaces(o->m_race, o->m_304);
                     int p = o->m_race->m_placeOf[k];
 
                     b->m_41 = p;
@@ -836,7 +831,7 @@ void func_80056F64(CModuleMr3 *o, int k, RaceEntry *b) {
             }
         } else {
             if (b->m_lap >= o->m_race->m_lapsB) {
-                func_8005108C(b, 3);
+                RaceEntrySetMode(b, 3);
             }
             if (b->m_43 != -1) {
                 if (b->m_lap > 0 && ((u8)b->m_lap & 1)) {

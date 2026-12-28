@@ -21,7 +21,7 @@ the run's bikes (`Bike34`, 0x568 bytes):
   of kind 1 in the race given 3 or 4 by the mode, with the places of the
   two bikes indexed at 0x1E24 and 0x1E25 (`func_80056874`, parked);
 - a bike's time and lap time added to (kept under 0x36EE7F), then
-  `func_8005108C(b, 3)` past `D_800D5F68` (`func_80056B68`);
+  `RaceEntrySetMode(b, 3)` past `D_800D5F68` (`func_80056B68`);
 - a bike passing the track's next gate (`Track34` at the run's 0x1E40: the
   section and point, 4 bytes per gate at 0xE4): the gate's counter, a time
   added in mode 4, `func_80057814`, the lap done at gate 0
