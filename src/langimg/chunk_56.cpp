@@ -986,7 +986,7 @@ extern int D_800C8AC4_la __asm__("D_800C8AC4");
 /* A rider's speed, when past the mode's limit. */
 int RacePanelSetTopSpeed(RacePanel *g, RaceEntry *w) {
   int r = 0;
-  int sp = w->m_34;
+  int sp = w->m_topSpeed;
   int k = w->m_index;
 
   if (*(int *)((u8 *)&D_800C8AC4_la + (gGameTrack << 2)) < sp) {

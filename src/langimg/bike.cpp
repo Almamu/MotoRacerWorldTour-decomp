@@ -1266,7 +1266,7 @@ static inline void VecCopy_10(Vector3 *d, Vector3 *s) {
  * the points of the front and back contacts (each there if front/back),
  * k the bounce. With both, the one nearer the wheel's place in time is
  * kept (returns 1). The speed along the normal is taken off the velocity
- * (and the owner falls, m_187 -3, on a hard landing: k 0xCCC), the speed
+ * (and the owner falls, m_crashAsk -3, on a hard landing: k 0xCCC), the speed
  * clamped (to 0x2000 and the top speed, less on a long jump), the wheels'
  * points pushed out of the ground, their middle into m_5D0, the turn
  * stepped (MotoImpactSpin), and 0x5C the landing's strength. */
@@ -1335,13 +1335,13 @@ int MotoHitWall(CobjetMotoHumain *b, int front, int back, Vector3 n0,
       }
       if (b->m_motorKind == 1 && b->m_state->m_onGround &&
           -VecDotShift(vel, &n, 17) > b->m_topSpeed / 3) {
-        b->m_entry->m_187 = -1;
+        b->m_entry->m_crashAsk = -1;
       }
     } else if (b->m_wheelie || (dn < -0x999 && b->m_topSpeed / 3 < speed) ||
                b->m_topSpeed * 8 / 10 < b->m_speed) {
     fall:
       k = 0xCCC;
-      b->m_entry->m_187 = -3;
+      b->m_entry->m_crashAsk = -3;
     }
   }
   {
@@ -1604,21 +1604,21 @@ void MotoSpinStep(CobjetMotoHumain *b) {
   b->m_yawStep += d;
 }
 
-/* The bike crashes (chunk_38, when its entry's m_187 is set): its entry's
- * m_188 starts the fall (chunk_38), with v's angles if given. */
+/* The bike crashes (chunk_38, when its entry's m_crashAsk is set): its entry's
+ * m_crashStart starts the fall (chunk_38), with v's angles if given. */
 void MotoCrash(CobjetMotoHumain *b, SVECTOR *v) {
-  b->m_entry->m_188 = 1;
+  b->m_entry->m_crashStart = 1;
   b->m_crashed = 1;
   b->m_wheelie = 0;
-  SVecZero(&b->m_entry->m_304);
+  SVecZero(&b->m_entry->m_crashAngles);
   if (v) {
-    b->m_entry->m_304 = *v;
+    b->m_entry->m_crashAngles = *v;
   }
   b->m_sinceCrash = 0;
   b->m_slipstream = 0;
 }
 
-/* Each frame of its fall (chunk_35, while its entry's m_189 is set): the
+/* Each frame of its fall (chunk_35, while its entry's m_crashing is set): the
  * engine cools, m_revsShown and m_revs ease down to m_12E, m_134 to 0. */
 void MotoCrashedStep(CobjetMotoHumain *b) {
   int v, w;
@@ -1686,7 +1686,7 @@ void MotoPutBack(CobjetMotoHumain *b) {
   b->m_52C[1] = 0;
   b->m_52C[2] = 0;
   b->m_52C[3] = 0;
-  b->m_entry->m_564 = 1;
+  b->m_entry->m_penaltyOn = 1;
 }
 
 /* The bike's two ends: its position less and plus its heading, scaled to
@@ -3010,7 +3010,7 @@ void MotoSlipstream(CobjetMotoHumain *b, CobjetMotoHumain *o, int again) {
   Vector3 d, h, p;
   int s, t;
 
-  if (b->m_inSlipstream || b->m_entry->m_189 || b->m_motorKind ||
+  if (b->m_inSlipstream || b->m_entry->m_crashing || b->m_motorKind ||
       b->m_speed <= 0x1000) {
     return;
   }
@@ -3111,7 +3111,7 @@ void MotoGroundDrag(CobjetMotoHumain *b) {
     if (b->m_offRoad & 2 && b->m_speed > 0x3000 && dot < 0x333) {
       b->m_sidewaysTime += b->m_frameMs;
       if (b->m_sidewaysTime > 150) {
-        b->m_entry->m_187 = -4;
+        b->m_entry->m_crashAsk = -4;
         b->m_sidewaysTime = 0;
       }
     } else {
@@ -3182,7 +3182,7 @@ void MotoGroundDrag(CobjetMotoHumain *b) {
         (!b->m_throttleHeld ? dot < 0x199 : dot < -0x199)) {
       b->m_sidewaysTime += b->m_frameMs;
       if (b->m_sidewaysTime > 300) {
-        b->m_entry->m_187 = -4;
+        b->m_entry->m_crashAsk = -4;
         b->m_sidewaysTime = 0;
       }
     } else {
@@ -4353,12 +4353,12 @@ void MotoGroundContacts(CobjetMotoHumain *b, Vector3 *p0, Vector3 *n0,
         b->m_nextState->m_pos.vy = (b->m_rearWheel.vy + b->m_frontWheel.vy) / 2;
       }
     } else if (b->m_52C[0] && b->m_nextState->m_frontDown) {
-      b->m_entry->m_187 = -1;
+      b->m_entry->m_crashAsk = -1;
       b->m_52C[0] = 0;
       b->m_52C[2] = 0;
       b->m_52C[3] = 0;
     } else if (b->m_52C[1] && b->m_nextState->m_backDown) {
-      b->m_entry->m_187 = -2;
+      b->m_entry->m_crashAsk = -2;
       b->m_52C[1] = 0;
       b->m_52C[2] = 0;
       b->m_52C[3] = 0;
@@ -4918,7 +4918,7 @@ void MotoLanding(CobjetMotoHumain *b, int a1, int a2) {
         b->m_inAir = 0;
         b->m_groundTime = 0;
         SVecZero_12c((SVECTOR *)&n);
-        b->m_entry->m_187 = k;
+        b->m_entry->m_crashAsk = k;
       }
     }
     if (b->m_inAir) {
@@ -4994,7 +4994,7 @@ done:
       if (MotoFollowGround(b, v, n, f, 0)) {
         MotoUpdateSpeed(b);
       }
-      if (b->m_groundTime < 400 && !b->m_entry->m_187) {
+      if (b->m_groundTime < 400 && !b->m_entry->m_crashAsk) {
         int a, t;
 
         if (b->m_airBraked && b->m_speed) {
@@ -6030,7 +6030,7 @@ static inline int Speed15(CobjetMotoHumain *b) { return b->m_speed; }
 /* A bike hitting another (chunk_38's two bikes' models): its velocity
  * set to p, its position this frame redone from it, an impact's spin
  * started; m_5B and m_5D the impact and the speed it lost (0-255, the
- * pad's vibration); with f, its entry's m_187 set (it crashes). */
+ * pad's vibration); with f, its entry's m_crashAsk set (it crashes). */
 void MotoSetHitVelocity(CobjetMotoHumain *b, Vector3 *p, int f) {
   int old = Speed15(b);
   Vector3 u, v;
@@ -6059,9 +6059,9 @@ void MotoSetHitVelocity(CobjetMotoHumain *b, Vector3 *p, int f) {
     int k = gRace->m_race->m_10->m_state;
 
     if (k == 3 || k == 7 || k == 8) {
-      b->m_entry->m_187 = -3;
+      b->m_entry->m_crashAsk = -3;
     } else {
-      b->m_entry->m_187 = -2;
+      b->m_entry->m_crashAsk = -2;
     }
   }
 }
@@ -6428,7 +6428,7 @@ void MotoTurn(CobjetMotoHumain *b) {
       VecSetLength64(u, 26);
       b->m_highsideFrame++;
       if (b->m_highsideFrame == 11) {
-        b->m_entry->m_187 = -4;
+        b->m_entry->m_crashAsk = -4;
         b->m_highside = 0;
         b->m_highsideFrame = 0;
       }
@@ -6680,7 +6680,7 @@ void MotoTurn(CobjetMotoHumain *b) {
     b->m_slide = dl;
     if (b->m_motorKind == 0 && !S8(b->m_highside) && b->m_speed > 0xA000 &&
         abs(dl) >= 0x99A) {
-      b->m_entry->m_187 = -4;
+      b->m_entry->m_crashAsk = -4;
     }
     if (b->m_motor->m_20 & 1) {
       b->m_F8 = b->m_leanKickEase.m_value * b->m_leanKick / 4096;
@@ -7108,7 +7108,7 @@ void MotoUpdateObject(CobjetMotoHumain *b) {
   VecShr(&b->m_9C, 5);
   VecCopyL17(&b->m_B4, &b->m_frontWheel);
   VecShr(&b->m_B4, 5);
-  if (!b->m_entry->m_187) {
+  if (!b->m_entry->m_crashAsk) {
     b->m_10C = b->m_speed;
     b->m_110 = MotoForwardSpeed_17(b, 0);
     if (b->m_moveScale != 0x1000) {

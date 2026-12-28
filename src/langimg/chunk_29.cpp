@@ -52,7 +52,7 @@ void CNamedDelete(Named29 *o, int f);
 // as chunk_29 reads them
 #define LP29(e) ((Lp29 *)(e)->m_controls)
 #define VIEW29(e) ((int *)(e)->m_cockpit)
-#define FLAGS188_29(e) (*(u16 *)&(e)->m_188)
+#define FLAGS188_29(e) (*(u16 *)&(e)->m_crashStart)
 struct Lp29 {
   u8 m_00[0xC];
   s8 m_0C;

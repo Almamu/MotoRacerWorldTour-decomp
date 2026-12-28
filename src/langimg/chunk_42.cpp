@@ -377,7 +377,8 @@ void MotoAiReset(MotoAi *o, CModuleMr3 *g) {
         }
         break;
       default:
-        o->m_racePos.m_lane = (o->m_entry->m_08 + 1) % g->m_track->m_startLines;
+        o->m_racePos.m_lane =
+            (o->m_entry->m_grid + 1) % g->m_track->m_startLines;
         break;
       }
     } else {
@@ -409,7 +410,7 @@ void MotoAiReset(MotoAi *o, CModuleMr3 *g) {
         }
         break;
       default:
-        o->m_racePos.m_lane = o->m_entry->m_08 % g->m_track->m_startLines;
+        o->m_racePos.m_lane = o->m_entry->m_grid % g->m_track->m_startLines;
         break;
       }
     }
@@ -1467,7 +1468,7 @@ void MotoAiSetHitVelocity(MotoAi *m, Vector3 *v, int f) {
   VecCopy42(&m->m_pos, &a);
   m->m_308 = 1;
   if (f) {
-    m->m_entry->m_187 = -3;
+    m->m_entry->m_crashAsk = -3;
   } else {
     m->m_35E = 25;
   }
@@ -1599,7 +1600,7 @@ static inline void VecCopy43(Vector3 *d, Vector3 *s) {
   d->vz = s->vz;
 }
 
-void MotoAiCrash(MotoAi *m) { m->m_entry->m_188 = 1; }
+void MotoAiCrash(MotoAi *m) { m->m_entry->m_crashStart = 1; }
 
 void MotoAiPutBack(MotoAi *m) {
   m->m_sinceCrash = 0;

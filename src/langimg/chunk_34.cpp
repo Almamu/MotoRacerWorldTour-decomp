@@ -188,9 +188,9 @@ void Mr3StartRacing(CModuleMr3 *o) {
 void Mr3EntryFinished(CModuleMr3 *o, RaceEntry *b, int k) {
   if ((int)(b->m_flags << 26) >> 27 == 1) {
     if (b->m_place >= 2) {
-      b->m_327 = 24;
+      b->m_startTrack = 24;
     } else if (b->m_place >= 4) {
-      b->m_327 = 23;
+      b->m_startTrack = 23;
     }
   }
   if ((int)(b->m_flags << 26) >> 27 == 1) {
@@ -315,8 +315,8 @@ void Mr3RaceOver(CModuleMr3 *o) {
           }
           if (t > 0) {
             int c = b->m_index;
-            char *nm = (char *)b->m_4C;
-            int a = b->m_08;
+            char *nm = (char *)b->m_recordName;
+            int a = b->m_grid;
 
             if (RecordTableInsert(REC34(o->m_race), t, nm, a, c) &&
                 o->m_race->m_1E39) {
@@ -683,13 +683,13 @@ int Mr3EntryPassGate(CModuleMr3 *o, int k, RaceEntry *b) {
       s8 *e;
       int w;
 
-      TrackSectionAt(t, b->m_20);
+      TrackSectionAt(t, b->m_sec);
       g = &t->m_gates[b->m_nextGate];
       if (!TrackSectionAt(t, g->m_sec)) {
         b->m_nextGate--;
       }
-      if (b->m_20 == g->m_sec && b->m_20 == b->m_24 && b->m_22 >= g->m_pt &&
-          b->m_26 < g->m_pt) {
+      if (b->m_sec == g->m_sec && b->m_sec == b->m_lastSec &&
+          b->m_pt >= g->m_pt && b->m_lastPt < g->m_pt) {
         if (!o->m_304 && k == o->m_race->m_1E24[0]) {
           if (!b->m_nextGate) {
             ReplayInputAddEvent(o->m_replayInput, 8, b->m_lap + 1);

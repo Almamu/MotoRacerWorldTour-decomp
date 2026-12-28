@@ -104,7 +104,7 @@ extern int gCNamedVtable;                             // a vtable
 // 0x188 as one, as chunk_29 reads them
 #define LP29(e) ((Lp29 *)(e)->m_controls)
 #define VIEW29(e) ((int *)(e)->m_cockpit)
-#define FLAGS188_29(e) (*(u16 *)&(e)->m_188)
+#define FLAGS188_29(e) (*(u16 *)&(e)->m_crashStart)
 struct Lp29 {
   u8 m_00[0xC];
   s8 m_0C;
@@ -187,10 +187,10 @@ int Mr3SetPlayerEntry(CModuleMr3 *g, int i, int k) {
     b = 0;
   }
   if (b) {
-    if (b->m_34 != -1) {
+    if (b->m_topSpeed != -1) {
       g->m_race->m_1E14[i] = 0;
     } else {
-      g->m_race->m_1E14[i] = b->m_34;
+      g->m_race->m_1E14[i] = b->m_topSpeed;
     }
     g->m_race->m_1E1C[i] = -1;
     if (g->m_race->m_00 & 0xA8) {
@@ -267,8 +267,8 @@ void Mr3SetCameraView(CModuleMr3 *g, int i, int c) {
   switch (m) {
   case 1:
     p->m_height = 0x1AE1;
-    b->m_320 = m;
-    b->m_322 = 0;
+    b->m_cockpitView = m;
+    b->m_eyeView = 0;
     if (VIEW29(b) && *VIEW29(b) && g->m_race->m_10->m_state != 5 &&
         g->m_race->m_10->m_state != 6) {
       CockpitResetPose((Cockpit *)VIEW29(b), b);
@@ -277,8 +277,8 @@ void Mr3SetCameraView(CModuleMr3 *g, int i, int c) {
     p->m_viewKind = 0;
   case 0:
     p->m_height = 0x1AE1;
-    b->m_322 = 1;
-    b->m_320 = 0;
+    b->m_eyeView = 1;
+    b->m_cockpitView = 0;
     if ((u32)(g->m_race->m_10->m_state - 5) >= 2) {
       break;
     }
@@ -286,14 +286,14 @@ void Mr3SetCameraView(CModuleMr3 *g, int i, int c) {
   default:
     Mr3SetCameraDistance(g, i, D_800CB2F8[p->m_viewKind]);
     p->m_height = D_800CB2F4[p->m_viewKind];
-    b->m_320 = 0;
-    b->m_322 = 0;
+    b->m_cockpitView = 0;
+    b->m_eyeView = 0;
     break;
   case 2:
     Mr3SetCameraDistance(g, i, D_800CB2F8[2]);
     p->m_height = D_800CB2F4[2];
-    b->m_320 = 0;
-    b->m_322 = 0;
+    b->m_cockpitView = 0;
+    b->m_eyeView = 0;
     break;
   }
   {
@@ -306,14 +306,14 @@ void Mr3SetCameraView(CModuleMr3 *g, int i, int c) {
   p->m_yaw = g->m_408[i] * 652;
   p->m_offset.vz = -g->m_3F8[i];
   g->m_438[i] = 1;
-  if (b->m_189) {
-    u8 a = b->m_320;
-    u8 d = b->m_322;
+  if (b->m_crashing) {
+    u8 a = b->m_cockpitView;
+    u8 d = b->m_eyeView;
 
-    b->m_320 = 0;
-    b->m_322 = 0;
-    b->m_321 = a;
-    b->m_323 = d;
+    b->m_cockpitView = 0;
+    b->m_eyeView = 0;
+    b->m_cockpitViewSaved = a;
+    b->m_eyeViewSaved = d;
   }
 }
 
@@ -339,14 +339,14 @@ void Mr3CamerasUpdate(CModuleMr3 *g) {
 /* The player's state from their bike: 9 when it can go on, else 7, 8 or 1; 0
  * when it isn't racing. */
 void Mr3CameraModeFromBike(CModuleMr3 *g, int i, RaceEntry *b) {
-  if (b->m_320) {
+  if (b->m_cockpitView) {
     if (((b->m_flags << 26) >> 27) == 1 && b->m_controls && LP29(b)->m_0C &&
         !FLAGS188_29(b)) {
       g->m_430[i] = 9;
     } else {
       g->m_430[i] = 7;
     }
-  } else if (b->m_322) {
+  } else if (b->m_eyeView) {
     if (((b->m_flags << 26) >> 27) == 1 && b->m_controls && LP29(b)->m_0C &&
         !FLAGS188_29(b)) {
       g->m_430[i] = 9;
@@ -435,8 +435,8 @@ int Mr3CameraTrack(CModuleMr3 *g, int i) {
         int n = 0;
 
         v = *(Vector3 *)m->m_34->t;
-        if (b->m_player.m_on && b->m_3DD >= 26) {
-          n = b->m_3DD - 25;
+        if (b->m_player.m_on && b->m_trick >= 26) {
+          n = b->m_trick - 25;
         }
         c = TrackCamNearest((TrackCamSet *)g->m_trackCams, g, &v, n);
       }
@@ -1047,8 +1047,8 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
           break;
         }
       }
-      if (m->m_3F5 || bk->m_187 || bk->m_189) {
-        if (!bk->m_318) {
+      if (m->m_3F5 || bk->m_crashAsk || bk->m_crashing) {
+        if (!bk->m_crashPosKept) {
           MATRIX t;
           Vector3 s;
 
@@ -1065,8 +1065,8 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
           }
           VecCopyL30(&pos, &s);
           VecCopyL30(&pos, &m->m_64);
-          VecCopyL30(&bk->m_30C, &pos);
-          bk->m_318 = 1;
+          VecCopyL30(&bk->m_crashPos, &pos);
+          bk->m_crashPosKept = 1;
         } else {
           Vector3 e, d, t;
           Vector3 *pe;
@@ -1082,12 +1082,12 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
             t.vz = z;
           }
           pe = &e;
-          VecAddToV(&d, &bk->m_30C, &t);
+          VecAddToV(&d, &bk->m_crashPos, &t);
           VecShrToV(pe, &d, 1);
           VecCopyL30(&pos, &e);
         }
       } else {
-        bk->m_318 = 0;
+        bk->m_crashPosKept = 0;
       }
       // f's 0 ahead of the m_3F4 block (the original stores it after): with the
       // chain's shared load below, f's life is shorter, and set here it still
@@ -1340,7 +1340,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
         pF8 = &c->m_pos;
         VecCopyL30(pF8, &at);
         c->m_pos.vy += 0x333;
-        if (bk->m_189) {
+        if (bk->m_crashing) {
           VecDivToV(&at, &prev, 2);
           VecCopyL30(&c->m_110, &at);
         }
@@ -1376,12 +1376,12 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
           VecCopyL30(pF8, &eye);
         }
         VecCopyL30(&c->m_at, &at);
-        if (bk->m_189) {
+        if (bk->m_crashing) {
           VecCopyL30(&at, &bk->m_crash.m_riderPos);
         }
         if (kind != 3) {
           p128 = &c->m_128;
-          if (bk->m_189) {
+          if (bk->m_crashing) {
             // the crashed rider's ground: a CollPos's layout
             CameraKeepClear(&D_800CB2F0, c, (CollPos *)&bk->m_crash.m_ground);
             p128->vx = p128->vy = p128->vz = 0;

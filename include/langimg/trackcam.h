@@ -27,8 +27,8 @@ struct TrackCam {
   int m_d1;
   u8 m_4C[8];
   TrackCam *m_next; // 0x54
-  int m_flags;      // 0x58: 1 eases in, 0x20 easing in, 4 sets the bike's m_325
-  int m_skip;       // 0x5C: the players (bits) it doesn't apply to
+  int m_flags;  // 0x58: 1 eases in, 0x20 easing in, 4 sets the bike's m_hidden
+  int m_skip;   // 0x5C: the players (bits) it doesn't apply to
   short m_mode; // 0x60: 0 and 4 the lens follows the distance (4 lagging), 2
                 // swings
   short m_easeTime; // 0x62: how many frames it eases in

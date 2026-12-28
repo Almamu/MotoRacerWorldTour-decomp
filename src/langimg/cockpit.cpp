@@ -247,7 +247,7 @@ void CockpitDraw(Cockpit *v, RaceEntry *r, Camera *e) {
     *v->m_model.m_chans[5].m_mat = v->m_mats[1];
     *v->m_model.m_chans[7].m_mat = v->m_mats[2];
     {
-      u16 k = r->m_08;
+      u16 k = r->m_grid;
 
       a->m_clutAdd = k & 7;
     }

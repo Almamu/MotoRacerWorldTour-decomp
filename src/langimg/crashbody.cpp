@@ -1138,7 +1138,7 @@ void CrashBodyMove(CrashBody *o) {
   o->m_lastGroundFrames = o->m_groundFrames;
   VecCopyL18(&o->m_lastMoveVelocity, sp);
   o->m_lastSpeed = o->m_speed;
-  if (o->m_owner->m_189 < -2) {
+  if (o->m_owner->m_crashing < -2) {
     o->m_moveVelocity.vx = 0;
     o->m_moveVelocity.vz = 0;
   }
@@ -1311,7 +1311,7 @@ void CrashBodyMove(CrashBody *o) {
       }
       if (hit == 1 && o->m_nextTracks && !ABSLT18(o->m_moveVelocity.vx, 3001) &&
           !ABSLT18(o->m_moveVelocity.vz, 3001) && *o->m_nextTracks != -1 &&
-          o->m_owner->m_189 == -2) {
+          o->m_owner->m_crashing == -2) {
         o->m_hit = hit;
         o->m_nextTracks = D_800C7601 + o->m_fall * 10;
       }
@@ -1327,7 +1327,7 @@ void CrashBodyMove(CrashBody *o) {
       VecMul(&o->m_moveVelocity, 0xDAC);
       VecShr(&o->m_moveVelocity, 12);
     }
-    if (o->m_owner->m_189 >= 0) {
+    if (o->m_owner->m_crashing >= 0) {
       int c = o->m_fall;
 
       // Two empty arms, then the landing: the 2 is kept in $a1 for both its
@@ -1340,7 +1340,7 @@ void CrashBodyMove(CrashBody *o) {
         } else {
           o->m_nextTracks = D_800C7601 + c * 10;
         }
-        o->m_owner->m_189 = -1;
+        o->m_owner->m_crashing = -1;
       }
     }
     if (!o->m_lastGroundFrames) {

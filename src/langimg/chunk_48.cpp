@@ -1200,7 +1200,7 @@ void TrafficCollide(Traffic *p, RaceEntry *w) {
           MulDiv64(d1.vy, 0x1000, dist);
           MulDiv64(d1.vz, 0x1000, dist);
           VecAdd(&dir, &d1);
-          if (!w->m_189) {
+          if (!w->m_crashing) {
             RaceEntryBump(w, &pos, &dir, 0);
           }
         }
@@ -1437,7 +1437,7 @@ int TrafficBrakeBehind(Traffic *g, RaceEntry *b, Track *c) {
   int w[20];
   int d[20];
 
-  if (b->m_189 || m->m_10C <= 0x1DFFF) {
+  if (b->m_crashing || m->m_10C <= 0x1DFFF) {
     ok = 1;
   }
   if (!ok) {

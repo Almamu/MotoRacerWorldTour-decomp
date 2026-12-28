@@ -103,101 +103,116 @@ struct RaceEntry {
     } m_bits;
     u8 m_flagBytes[4];
   };
-  u32 m_time; // its time
-  short m_08;
-  short m_0A;
-  short m_points;      // its points
+  u32 m_time;     // its time
+  short m_grid;   // its place on the grid (RaceSetupSeats; chunk_42's start
+                  // line, BikeDraw's colours)
+  short m_0A;     // its index (RaceSetupSeatBikes; BikeDraw's face frames)
+  short m_points; // its points
   short m_pointsToAdd; // points still to add to them (chunk_35)
   int m_lapProgress;   // its lap's progress (0x1000000 a lap)
-  int m_14;
-  int m_18;
-  int m_pastLine;   // how far past the line
-  short m_20, m_22; // its section and point
-  short m_24, m_26; // last frame's
+  int m_14;            // m_lapProgress as RaceEntryLapProgress left it
+  int m_18; // from m_pointsRun, by the race's m_14 and m_toLine (RaceSortPlaces
+            // sorts by it)
+  int m_pastLine;            // how far past the line
+  short m_sec, m_pt;         // its section and point
+  short m_lastSec, m_lastPt; // last frame's
   void *m_controls; // its player's controls (controls.h's BikeControls)
   RaceInfo *m_info; // the race's (Race::m_0C; chunk_31)
   MotoBase *m_bike;
-  int m_34;
-  int m_38;
-  short m_3C, m_3E; // its distance from the start line (chunk_36)
+  int m_topSpeed; // the highest speed it reached (chunk_35;
+                  // RacePanelSetTopSpeed)
+  int m_38;       // its player's screen's m_4C, or 0x110 (Mr3SetPlayerEntry)
+  // Its distance from the start line, in points (chunk_36): from the start to
+  // the line, and run since (-0x7FFF before it's known)
+  short m_toLine, m_pointsRun;
   s8 m_lap;         // its lap (-1 before the start)
   s8 m_place;       // its place
   s8 m_nextGate;    // the next gate
   s8 m_index;       // its index in the race
   s8 m_playerIndex; // its player's index (chunk_42)
-  s8 m_45;
+  s8 m_pastEnd;     // its section is the track's end (TrackFindPointBehind's)
   u8 m_46[2];
-  char *m_name; // its name (chunk_24)
-  int m_4C; // its team's m_record (its address; chunk_31), the name its record
-            // is made with (chunk_34)
+  char *m_name;     // its name (chunk_24)
+  int m_recordName; // its team's m_record (its address; chunk_31), the name its
+                    // record is made with (chunk_34)
   int m_team;       // its slot's (chunk_31's RaceEntrySetTeam); its team, or -1
                     // (chunk_24)
-  Shadow m_shadows; // its two shadows (shadow.h; chunk_33 makes, moves and
-                    // draws them)
-  Shadow m_C8;
-  Vector3 m_13C, m_148; // its rider's box (chunk_33), its low and high corners
-  Vector3 m_154, m_160; // its bike's
-  Vector3 m_16C, m_178; // its model's first subtree's
-  s8 m_184;             // read signed (chunk_33)
-  s8 m_185;
-  u8 m_186;
-  s8 m_187;
-  s8 m_188;
-  s8 m_189;
-  s8 m_18A;
-  u8 m_18B;
+  // Its shadows (shadow.h; chunk_33 makes, moves and draws them): the bike's
+  // (with its rider, or alone while the rider is thrown off) and the thrown
+  // rider's
+  Shadow m_shadows;
+  Shadow m_riderShadow;
+  Vector3 m_riderLo, m_riderHi; // the thrown rider's box (RaceEntryBox), its
+                                // low and high corners
+  Vector3 m_bikeLo, m_bikeHi;   // the bike's alone (its model's channel 0 and
+                                // subtrees 1 and 0x15)
+  Vector3 m_modelLo, m_modelHi; // its model's first subtree's (bike and rider)
+  s8 m_riderShadowOn;           // m_riderShadow placed (read signed)
+  s8 m_putBack;    // put back on the track this frame (its pose held)
+  u8 m_airFrames;  // frames its bike has been off the ground
+  s8 m_crashAsk;   // a crash asked for: > 0 at once, -1 to -4 its fall's kind
+                   // (chunk_38 starts it), 0 none
+  s8 m_crashStart; // the crash starts this frame (MotoCrash, MotoAiCrash)
+  s8 m_crashing;   // the rider is thrown off (m_crash); -1 to -3 getting up
+  s8 m_crashDone;  // the crash ended: put back on the track next frame
+  u8 m_18B;        // only cleared (RaceEntryClearState)
   u8 m_18C[4];
-  CrashBody m_crash; // 0x190: its rider thrown off (crashbody.h)
-  SVECTOR m_304;
-  Vector3 m_30C;   // its place when m_187 or m_189 was set (chunk_30's camera
-                   // looks there)
-  int m_318;       // m_30C is kept
-  void *m_cockpit; // its cockpit view (cockpit.h's Cockpit)
-  s8 m_320;
-  u8 m_321;
-  s8 m_322;
-  u8 m_323;
-  s8 m_324; // read signed (chunk_46)
-  s8 m_325; // and this (chunk_33)
-  s8 m_326;
-  s8 m_327;
+  CrashBody m_crash;     // 0x190: its rider thrown off (crashbody.h)
+  SVECTOR m_crashAngles; // MotoCrash's angles, for CrashBodyStart
+  Vector3 m_crashPos;    // its place when it crashed (chunk_30's camera looks
+                         // there)
+  int m_crashPosKept;    // m_crashPos is kept
+  void *m_cockpit;       // its cockpit view (cockpit.h's Cockpit)
+  // The player's view (Mr3SetCameraView): the cockpit's (view 1, the bike
+  // drawn with it), or view 0, from the rider's eyes (the bike not drawn);
+  // kept while it crashes and put back after
+  s8 m_cockpitView;
+  u8 m_cockpitViewSaved;
+  s8 m_eyeView;
+  u8 m_eyeViewSaved;
+  s8 m_horn;   // sound the horn (set with TrafficMakeWay; chunk_46 plays it)
+  s8 m_hidden; // not drawn, nor its shadows (a track camera's flag 4)
+  s8 m_trickState; // 0 none, 1 its trick's track playing, 2 half its points
+                   // given (landed early)
+  s8 m_startTrack; // a rider track to start (chunk_38), or -1
   // 0x328: its drawn model (chunk_38's BikeDraw draws it; chunk_43 writes its
   // channels' angles)
   Anim m_anim;
   AnimTrackPlayer m_player; // 0x360: plays the rider's tracks (chunk_38)
   Pose m_pose;              // 0x3A8: the rider's pose (chunk_08's)
   Pose *m_curPose; // 0x3C4: the pose m_anim is set to (m_pose, or the track's)
-  int m_3C8[2];    // by player: the detail it was last drawn at (chunk_32)
+  int m_lod[2];    // by player: the detail it was last drawn at (chunk_32)
   u8 m_3D0;
-  s8 m_3D1;
-  short m_3D2;
-  u32 m_3D4;
-  u32 m_3D8;
-  s8 m_3DC; // chunk_38 solves its chains when it's set
-  s8 m_3DD;
-  s8 m_3DE;
+  s8 m_trickSfx;       // the trick's sound played (half-way through it)
+  short m_trickPoints; // the trick's points, added to m_pointsToAdd
+  u32 m_landTime;      // the last time it was on the ground
+  u32 m_trickTime;     // when the trick was asked for (in the air), or 0
+  s8 m_chains;         // the chains to solve (BikeDraw's AnimSolveChains): the
+                       // track's sound byte, 0xF riding
+  s8 m_trick;          // its trick's rider track (26 + the trick)
+  s8 m_3DE; // 26 + a bound on the trick asked for (nothing writes it)
   u8 m_3DF;
   void **m_riderTracks; // the rider's tracks (AnimTrack *s)
-  void *m_3E4;          // a text shown (chunk_38's Text39)
-  int m_3E8;            // bits waiting (chunk_38)
+  void *m_trickText;    // the trick's points shown (a HudText)
+  int m_hits;           // bits waiting (RaceEntryAddHit, RaceEntryTakeHit)
   int m_3EC; // 0x3EC-0x52F: the rider's state (rider.h's RiderState), from its
              // first word
   u8 m_3F0[4];
-  int m_3F4;
+  int m_poseSet; // m_anim set to a pose once (eased from then on)
   u8 m_3F8[0x102];
   short m_4FA;
   u8 m_4FC[0x34];
   int m_neighbourTime; // when its neighbour last changed
-  int m_534;
-  int m_smoke; // its smoke
+  int m_534;           // func_80022CCC's sign by it (only ever set to 0)
+  int m_smoke;         // its smoke
   int m_53C;
-  int m_540;
-  int m_544;
+  int m_checkpoint;      // its path's point it's at (RaceEntryCheckpoints)
+  int m_bestCheckpoint;  // the furthest it reached
   Vector3 m_startPos;    // its start (chunk_38 puts it back there)
   SVECTOR m_startAngles; // and its angles
-  RacePath *m_path;      // its path (chunk_31), m_540 the point it's at
-  int m_560;
-  int m_564;
+  RacePath *m_path;      // its path (chunk_31)
+  int m_penalties;       // its penalties (each 5 s on its time; chunk_32)
+  int m_penaltyOn;       // in a penalty's zone (a penalty on entering it)
 };
 // A point of a section (0x14 bytes): where the track runs, its direction there
 // and its width
@@ -425,8 +440,9 @@ extern int D_800CB460, D_800CB464, D_800CB468, D_800CB46C, D_800CB470,
 int TrackGap(Track *t, RacePos *a, RacePos *b);
 void RacePosInit(RacePos *c);
 
-// An entry's box (m_13C, m_148) from its model's eight corners, in the frame of
-// its forward and up vectors, padded by pad; out gets that frame (chunk_31)
+// An entry's box (m_riderLo, m_riderHi) from its model's eight corners, in the
+// frame of its forward and up vectors, padded by pad; out gets that frame
+// (chunk_31)
 void RaceEntryBox(RaceEntry *b, MATRIX *out, int pad);
 // The race's entries and their bikes (chunk_31). An entry's mode (its flags'
 // second byte, RaceEntrySetMode; mr3.h's RaceModeName): 0 unused, 1 not
@@ -445,7 +461,7 @@ void RaceSortPlaces(Race *r, int unused);
 void RaceEntryLapProgress(Race *r, RaceEntry *b, TrackSection *s, int d);
 struct Arg38;
 // Each entry's kind from its seat (gamestate.h's), then its place on the grid
-// (m_08)
+// (m_grid)
 void RaceSetupSeats(Race *r, struct Arg38 *c);
 void RaceSetupSeatBikes(Race *r); // the first seats' bikes, the players'
 void RaceKeepPoints(Race *r,

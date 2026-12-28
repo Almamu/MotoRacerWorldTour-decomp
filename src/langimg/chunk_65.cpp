@@ -461,7 +461,7 @@ void BackdropDraw(Backdrop *o, int i, int half) {
         e = &hd->m_entries[n];
       }
     }
-    if (e->m_320) {
+    if (e->m_cockpitView) {
       MATRIX m;
       MATRIX *pm = &m;
 

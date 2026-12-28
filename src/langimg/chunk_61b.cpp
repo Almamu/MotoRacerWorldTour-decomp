@@ -26,17 +26,17 @@ TrackCam *TrackCamAtPoint(TrackCamSet *o, CModuleMr3 *g, int time, RaceEntry *r,
                           TrackSections *t) {
   int lap, odd, k;
 
-  if (r->m_20 == -1) {
+  if (r->m_sec == -1) {
     goto none;
   }
   lap = r->m_lap;
   odd = lap >= 0 ? lap % 2 : 0;
   if (!odd) {
-    u32 w = t->m_sections[r->m_20].m_points[r->m_22].m_cams;
+    u32 w = t->m_sections[r->m_sec].m_points[r->m_pt].m_cams;
 
     k = (int)(w << 10) >> 25;
   } else {
-    u32 w = t->m_sections[r->m_20].m_points[r->m_22].m_cams;
+    u32 w = t->m_sections[r->m_sec].m_points[r->m_pt].m_cams;
 
     k = (int)(w << 3) >> 25;
     if ((k & 0x3F) != 0x3F) {
