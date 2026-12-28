@@ -255,9 +255,6 @@ struct Pl36 {
     int m_F0;
     int m_F4;
 };
-struct Tab36_3 {
-    int m_00[3];
-};
 struct Tab36_5 {
     int m_00[5];
 };
@@ -296,9 +293,9 @@ extern int D_800D5EFC;
 extern int D_800D5F04;
 extern int D_800D5F30;
 extern int D_800CB3A0;
-extern Tab36_3 D_800C6A5C;
-extern Tab36_3 D_800C6A68;
-extern Tab36_3 D_800C6A74;
+extern TrackClassTable D_800C6A5C;
+extern TrackClassTable D_800C6A68;
+extern TrackClassTable D_800C6A74;
 extern Tab36_5 D_800C6A80;
 extern Tab36_5 D_800C6A94;
 extern int D_800D5F70[];
@@ -446,9 +443,9 @@ void Mr3RaceReset(CModuleMr3 *o) {
             int k1 = t & 1;
 
             if (!D_800D5F04) {
-                Tab36_3 a = D_800C6A5C;
+                TrackClassTable a = D_800C6A5C;
 
-                D_800CB3A0 = a.m_00[k3];
+                D_800CB3A0 = a.m_byClass[k3];
             } else {
                 int a[2];
                 int k = o->m_race->m_10->m_state;
@@ -478,15 +475,15 @@ void Mr3RaceReset(CModuleMr3 *o) {
             music = D_800CB3A0;
         } else {
             int kind = gTrackList->m_tracks[gGameTrack].m_18;
-            Tab36_3 a = D_800C6A68;
-            Tab36_3 b = D_800C6A74;
+            TrackClassTable a = D_800C6A68;
+            TrackClassTable b = D_800C6A74;
             Tab36_5 c = D_800C6A80;
             Tab36_5 d = D_800C6A94;
-            Tab36_3 e = D_800C6A5C;
+            TrackClassTable e = D_800C6A5C;
 
             if (D_800D5F6C) {
                 if (rand() * 2 / 32767 == 1) {
-                    music = e.m_00[rand() * 2 / 32767];
+                    music = e.m_byClass[rand() * 2 / 32767];
                 } else {
                     int k = rand() * 4 / 32767;
 
@@ -500,9 +497,9 @@ void Mr3RaceReset(CModuleMr3 *o) {
                 int k = rand() * 2 / 32767;
 
                 if (KIND36(kind)) {
-                    music = b.m_00[k];
+                    music = b.m_byClass[k];
                 } else {
-                    music = a.m_00[k];
+                    music = a.m_byClass[k];
                 }
             }
         }
@@ -769,9 +766,9 @@ char D_800C6A28[] = "Score_empty";
 char D_800C6A34[] = "Score_EndRace";
 char D_800C6A44[] = "Score_Top5";
 char D_800C6A50[] = "Score_Champ";
-Tab36_3 D_800C6A5C = {{1, 6, 7}};
-Tab36_3 D_800C6A68 = {{4, 10, 12}};
-Tab36_3 D_800C6A74 = {{13, 20, 21}};
+TrackClassTable D_800C6A5C = {{1, 6, 7}};
+TrackClassTable D_800C6A68 = {{4, 10, 12}};
+TrackClassTable D_800C6A74 = {{13, 20, 21}};
 Tab36_5 D_800C6A80 = {{4, 10, 12, 8, 9}};
 Tab36_5 D_800C6A94 = {{13, 20, 21, 2, 5}};
 char D_800C6AA8[] = "DEMO";

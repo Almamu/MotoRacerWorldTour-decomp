@@ -10,6 +10,7 @@
 #include "langimg/sfx.h"
 #include "langimg/music.h"
 #include "langimg/track.h"
+#include "langimg/replay.h"
 #include "langimg/racehud.h"
 
 /* The game's code built with GCC 2.91.66: more of the race
@@ -46,12 +47,11 @@ extern char D_800C686C[];
 // mr3.h's Mr3ShowFinish, called with the entry's index too: the calls set $a2
 int Mr3ShowFinish34(CModuleMr3 *o, RaceEntry *b, int k) __asm__("Mr3ShowFinish");
 extern int D_800D5F30;
-void ReplayInputAddEvent(void *c, int a, int b);
 extern char D_800C687C[];
 extern char D_800C688C[];
 extern char D_800C689C[];
 extern int D_800D5FC8;
-extern int gReplayPathPlayed, D_800CAF80, gReplayPathRecorded, D_800CB190, D_800CB194[8];
+extern int D_800CAF80, D_800CB190, D_800CB194[8];
 extern int *D_800C9EF4;
 extern int gGameCurChamp, D_800D4948, D_800D4950, D_800D4954, D_800D495C, gGameFlagIndex;
 extern int D_800D5EC4, D_800D5EF4, D_800D5EF8, D_800D5F04, D_800D5F08, D_800D5F0C, D_800D5F84[5];
@@ -222,7 +222,6 @@ void Mr3EntryFinished(CModuleMr3 *o, RaceEntry *b, int k) {
     }
 }
 
-int func_8006BFEC__ret(void *c, int a, int b) __asm__("ReplayInputAddEvent");
 // Declared small for Mr3RaceOver: one la each (lui/addiu through one register), as the original's
 extern int D_800D5F84_s asm("D_800D5F84");
 extern int D_800CB194_s asm("D_800CB194");
@@ -235,7 +234,7 @@ extern int *gGameFlagPtrs_s asm("gGameFlagPtrs");
 void Mr3RaceOver(CModuleMr3 *o) {
     int ok;
 
-    if ((o->m_race->m_00 & 0x100) && gReplayPathPlayed) {
+    if ((o->m_race->m_00 & 0x100) && gReplayPathPlayedSmall) {
         Bike34At(o->m_race, o->m_race->m_1E2B[0])->m_04 = D_800CAF80;
     }
     if (!(o->m_race->m_00 & 0x3D)) {
@@ -275,7 +274,7 @@ void Mr3RaceOver(CModuleMr3 *o) {
             }
             Mr3SetVar(o, D_800C6818, &D_800D5F04, k);
         }
-        func_8006BFEC__ret(o->m_308, 9, 0);
+        ReplayInputAddEvent(o->m_308, 9, 0);
         D_800D5EC4 = !ok;
         if (!ok) {
             SfxPlay(0x2F, 0x7F);
@@ -350,7 +349,7 @@ void Mr3RaceOver(CModuleMr3 *o) {
         }
         o->m_race->m_1E10 = ok ? 2 : 1;
         Mr3SetVar(o, D_800C6838, &D_800D5EF8, o->m_race->m_1E10);
-        if ((o->m_race->m_00 & 0x100) && gReplayPathRecorded) {
+        if ((o->m_race->m_00 & 0x100) && gReplayPathRecordedSmall) {
             int k = o->m_race->m_1E24[0];
 
             if (o->m_race->m_entries[k].m_flagBytes[1] == 3) {
