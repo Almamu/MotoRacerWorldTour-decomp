@@ -12,6 +12,7 @@
 #include "langimg/gamestate.h"
 #include "langimg/vtable.h"
 #include "langimg/loading.h"
+#include "langimg/strutil.h"
 #include "input.h"
 
 // memcard.h's gCardSlots as a plain pointer: chunk_27 allocates and frees
@@ -140,7 +141,6 @@ int D_800C57F8_def[3] __asm__("D_800C57F8") = {60000, 60000, 60000};
 extern "C" {
 extern u8 D_800C5CD8[];
 void CModuleMenuSetupScene(CModuleMenu *o);
-int NameListFind(int a, const char *name);
 void *__builtin_new(unsigned int n);
 extern s8 D_800C9D3D;
 extern int D_800D5FD0, D_800D48A8, D_800D5F3C, D_800D5EF8, D_800D5F0C, gGameRaceFlags;
@@ -183,9 +183,9 @@ void CModuleMenuLoad(CModuleMenu *o, int f) {
         Scene *st;
 
         CModuleMenuSetupScene(o);
-        FontSetKerning((Font *)gVrmTable[48], (u16)NameListFind((int)gKernTables, "CENTURGI"),
-                       0x15E);
-        v = (u16)NameListFind((int)gKernTables, "CENTURYG");
+        FontSetKerning((Font *)gVrmTable[48],
+                       (u16)NameListFind((NameList *)gKernTables, "CENTURGI"), 0x15E);
+        v = (u16)NameListFind((NameList *)gKernTables, "CENTURYG");
         FontSetKerning((Font *)gVrmTable[47], v, 1000);
         FontSetKerning((Font *)gVrmTable[49], v, 1000);
         gFontTable = KeyTableInit((KeyTable *)__builtin_new(0xC));

@@ -25,6 +25,18 @@ int strnicmp(const char *a, const char *b, int n);
 char *strupr(char *s);
 char *strlwr(char *s);
 
+// A list of named items: an SDF's objects with their name at 4 (font.h's KernTables)
+struct NameItem {
+    int m_00;
+    char m_name[1];
+};
+struct NameList {
+    NameItem **m_items;
+    int m_count;
+};
+// The index of the item named name (any case), or -1 (chunk_65)
+int NameListFind(NameList *l, const char *name);
+
 // A number's digits, then a 0; returns the 0's address
 char *IntToStr(char *d, int v);
 // The same, padded on the left to width with pad
