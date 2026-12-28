@@ -327,7 +327,7 @@ What's still disassembly is Sony's:
 
 - Sony's PsyQ libraries (lib_00 to lib_07): their functions
   (`asm/langimg/nonmatchings/lib_*`) and their data, `.data`
-  (`data_800BCF5C`, `data_800BD4D0` after libpress, `data_800C3C80` from libpad on to libspu's S_INI, `data_800C3DB0` after it,
+  (`data_800BCF5C`, `data_800BD4D0` after libpress, `data_800BF1F0` after libgpu FONT, `data_800C3C80` from libpad on to libspu's S_INI, `data_800C3DB0` after it,
   and the 16 bytes at 0x800B8734 in `data.data.s`), `.sdata` (libgcc's
   `__new_handler`, `sdata_800C9F40`), `.sbss` (`sbss_800CC4C0`: SNMAIN's and
   lib_07's) and `.bss` (`bss_800D6150`, `bss_800DE420`,
