@@ -328,7 +328,7 @@ void MenuLoadClose(Scene *m) {
         DisplayApplySettings(g);
         SoundSettingsApply(&d->m_sound);
     }
-    d->m_114[8] = 3;
+    d->m_12C[2] = 3;
     CardTaskFree(o);
     CardQuit();
 }
@@ -437,7 +437,7 @@ void CardTaskDrawGauge(CardTask *o) {
 
 // Each draw mode is set just past its primitive through d, a copy of the reloaded packet pointer
 // stepped in place, and the next packet's pointer is stepped from a copy r of d (addu $a1, $v1,
-// $zero; addiu $v1, $a1, 8): func_8009AA2C's pattern, d pinned to $v1, r a plain local behind
+// $zero; addiu $v1, $a1, 8): MenuCurveDraw's pattern, d pinned to $v1, r a plain local behind
 // OPAQUE (so it isn't folded into d), the step behind OPAQUE (see "A copy and a step from it" in
 // the techniques); the second step goes into q ($a0), the bar's pointer, and each arm's draw mode
 // is copied into j ($v0) for the step at the join (as chunk_57's MapMarkersDraw). The next tag is
@@ -1402,10 +1402,10 @@ void MenuWorldOpen(Scene *m) {
     PageFindList(n, D_800C9D1C);
     s->m_13C = -1;
     if (!o->m_08) {
-        k = o->m_114[12];
+        k = o->m_12C[6];
         r = PageFindList(n, D_800C9D1C);
     } else {
-        k = o->m_114[13];
+        k = o->m_12C[7];
         r = PageFindList(n, D_800C9D28);
     }
     if (k) {

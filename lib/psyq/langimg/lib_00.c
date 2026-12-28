@@ -2,7 +2,7 @@
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_00", __SN_ENTRY_POINT);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_00", func_800A712C);
+INCLUDE_ASM("asm/langimg/nonmatchings/lib_00", __main);
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_00", __builtin_delete);
 

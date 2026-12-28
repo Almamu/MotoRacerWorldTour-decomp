@@ -42,7 +42,7 @@ glabel __SN_ENTRY_POINT
     /* 95924 800A7114 0D801F3C */  lui        $ra, %hi(D_800CC4C0)
     /* 95928 800A7118 C0C4FF8F */  lw         $ra, %lo(D_800CC4C0)($ra)
     /* 9592C 800A711C 00000000 */  nop
-    /* 95930 800A7120 CB67020C */  jal        func_80099F2C
+    /* 95930 800A7120 CB67020C */  jal        main
     /* 95934 800A7124 00000000 */   nop
     /* 95938 800A7128 4D000000 */  break      0, 1
 endlabel __SN_ENTRY_POINT

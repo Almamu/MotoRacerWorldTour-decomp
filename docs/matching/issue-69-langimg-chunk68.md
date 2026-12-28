@@ -27,7 +27,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 - **The cross product's caller passes its arguments on.**
   `VecCrossShiftCall` only calls `VecCrossShift` and returns its first
   argument; the other three go through in `$a1` to `$a3` untouched.
-- **The game's start.** `func_80099F2C` calls four setups, opens a card
+- **The game's start.** `main` calls four setups, opens a card
   file, then loops forever on the main loop's step with a counter. The
   counter is set to 0 after the first call (it lands in the second
   call's delay slot), and the loop's argument is a scalar built with
@@ -42,14 +42,14 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   field with `sra`/`xor`/`subu` (the `ABS` macro) and stores once after
   both paths (division or `MathShlDiv`): an inline helper,
   `ScaleDiv`. The registers are still off (parked).
-- **The players' HUD.** `func_8009A0B0` prints each player's label, calls
+- **The players' HUD.** `MenuConfigurationShow` prints each player's label, calls
   `InputRumble` with a value times `0xFF01` while a counter runs down,
   and fills ten value slots from a layout table.
   Keeping pointers to the field arrays (`int *sel =
   m->m_A9C->m_08.m_18;`) brought it from 266 to 88 off; the rest is
   registers: the original compares with 4, 7 and `~2` through `$t6`, the
   reload register (parked).
-- **A slot's callback.** `func_8009A524` matched after the permuter
+- **A slot's callback.** `MenuConfigurationPadType` matched after the permuter
   replaced a local `int *p = d->m_114` with `d->m_114[...]` at each use.
 
 ## The functions
@@ -64,12 +64,12 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 | `VecCrossFix`, `VecCrossShift`, `VecCrossShiftCall` | match | the cross product, 4.12 or with a shift, and its wrapper |
 | `VecDotFix`, `VecDotShift`, `VecCross` | match | the dot products and the integer cross product |
 | `VecShr` to `SVecSubTo` | match | shifts, equality, `SVECTOR` sums |
-| `func_80099F2C` | matches | the game's start |
+| `main` | matches | the game's start |
 | `func_80099F88` | matches | the settings, copied out of `gVrmTable` |
-| `func_8009A0B0` | parked | the players' HUD: `$s7`'s address set late (2 aligned) |
-| `func_8009A524`, `func_8009A61C`, `func_8009A740` to `func_8009A93C` | match | the menu's slots, callbacks and counters |
-| `func_8009A9A4` | matches | a cubic ease |
-| `func_8009AA2C` | matches | a lap's graph: the eased curve through its three points, the frame and the ticks (the ticks' copy and step as asm) |
+| `MenuConfigurationShow` | parked | the players' HUD: `$s7`'s address set late (2 aligned) |
+| `MenuConfigurationPadType`, `MenuConfigurationStart`, `MenuActionVib` to `MenuCurveClose` | match | the menu's slots, callbacks and counters |
+| `MenuCurveEase` | matches | a cubic ease |
+| `MenuCurveDraw` | matches | a lap's graph: the eased curve through its three points, the frame and the ticks (the ticks' copy and step as asm) |
 
 ## Group 5, wave 4
 
@@ -79,7 +79,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 
 ## Group 5, wave 5
 
-- `func_8009A0B0`: 69 to 51 off, two of its stores in `do { } while (0)`
+- `MenuConfigurationShow`: 69 to 51 off, two of its stores in `do { } while (0)`
   (a greedy `tools/sweep.py dowhile` run). No `-fno-*` flag helps any of the
   chunk's parked functions by more than a few instructions.
 
@@ -102,7 +102,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 
 ## Group 5, wave 7
 
-- `func_8009AA2C` written and parked, 81 off of 468 (the sibling of
+- `MenuCurveDraw` written and parked, 81 off of 468 (the sibling of
   chunk_69's `MenuBdVitesseDraw`). What it took:
   - `w = c[2] - c[0] - 20;` rather than `x1 - x0` (the original subtracts
     the corners); the spilled locals declared in the order of their stack
@@ -132,7 +132,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 
 ## Group 5, wave 8
 
-- `func_8009AA2C` from 81 to 73 off, still parked. The ticks' last link
+- `MenuCurveDraw` from 81 to 73 off, still parked. The ticks' last link
   now reads `gPacketNext` again, as the original: the line's tag is stored
   through a pointer variable (`u32 *t = r + 2; *t = 0x03000000;`). As
   `r[2]` the store is marked as in a struct, and GCC 2's alias heuristic
@@ -209,7 +209,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 
 ## Group 2t, wave 4
 
-- `func_8009AA2C` from 73 off aligned to 2. Each tick loop declares its
+- `MenuCurveDraw` from 73 off aligned to 2. Each tick loop declares its
   own pointers, one for the tick's line (`q`) and one from the draw mode
   on (`p`), with the copy for the next line's tag (`r`) declared there
   too: the function-wide `q` was global alloc's first (`$a3`) and pushed
@@ -236,7 +236,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   first high word in `$a1` and the second low word in `$a3`, swapped (9
   aligned); a script over 160 such choices of variables found nothing
   better.
-- `func_8009AA2C` (2 off): `tools/sweep.py` dowhile, swap and split from
+- `MenuCurveDraw` (2 off): `tools/sweep.py` dowhile, swap and split from
   the new form, none better.
 - `VecLength` (17 off): the 1EFC shape for its copy (the high sum
   read into `t`, copied into `b`, `t` tested and given to the lzc; or
@@ -244,7 +244,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 
 ## Group 2u, wave 4
 
-- `func_8009AA2C` (2 off). Why the copy can't simply be made the head
+- `MenuCurveDraw` (2 off). Why the copy can't simply be made the head
   (`-dl` dumps, `tools/regprio.py`): each loop's `r` declared just
   outside its loop with a dead `r = 0;` after it (flow deletes the store,
   so `r` stays block-local) makes `r` the head, and every instruction is
@@ -278,7 +278,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 
 ## Group 2v, wave 4
 
-- `func_8009AA2C` (2 off). The copy made global by reusing the
+- `MenuCurveDraw` (2 off). The copy made global by reusing the
   function-scope `r` (the frame's) in both loops: with `p += 2` (one `p`)
   or `p = r + 2`, 48 aligned (`p` dies twice and goes to global alloc,
   `$a3`); with the first packet's pointer apart from the line's (`p0 =
@@ -288,7 +288,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 
 ## Group 2x, wave 4
 
-- `func_8009A0B0` from 44 to 43 aligned: a greedy `tools/sweep.py` pass,
+- `MenuConfigurationShow` from 44 to 43 aligned: a greedy `tools/sweep.py` pass,
   the colour call in `do { } while (0)`.
 - `VecLength` from 17 to 11 (aligned and by position): greedy, the
   second carry `e = c < e` in `do { } while (0)`. Left: the first low word
@@ -326,7 +326,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 - `VecLengthSq` (8 aligned) by the same method: nothing better. The
   merges that put the result in the second low word's variable (as the
   original's `$a1`) lose the result's copy (6 aligned, 12 by position).
-- `func_8009A0B0` (43): the original's `h` and then `t->m_F4`'s pointer
+- `MenuConfigurationShow` (43): the original's `h` and then `t->m_F4`'s pointer
   in `$s4`, and `s->m_B0`'s in `$s5`. Ours has them swapped (regprio: the
   F4 pointer, 11 refs, ranks below B0's, 12). `t->m_F4[i]--` in `do { }
   while (0)` pushes it past a third pointer into `$s3`, still 43. `-=
@@ -381,7 +381,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 - `VecSetLength64` (10): no copy before the abs from `ABS(v->vx)` on the
   field (CSE merges the loads), the load in a block local copied into
   `x`, or the abs as an inline function: 10 each.
-- `func_8009A0B0` (43): `t->m_F4[i]` through a pointer (`f4 = &t->m_F4[i]`
+- `MenuConfigurationShow` (43): `t->m_F4[i]` through a pointer (`f4 = &t->m_F4[i]`
   before or after the `sprintf`, or `f4 = t->m_F4` before the loop): 43
   or 44.
 
@@ -439,7 +439,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   permuter run from the new form: 3 or worse.
 - `VecLengthSq` with the same merges (448 choices, the copy before or
   after the carry, unpinned): 7 aligned at best, no copy; the pin stays.
-- `func_8009AA2C` (2 off): a 22-minute `-j1` permuter run from the
+- `MenuCurveDraw` (2 off): a 22-minute `-j1` permuter run from the
   committed form found nothing better than the base.
 
 ## Group 2ae, wave 4
@@ -494,7 +494,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 
 ## Group 2ae, wave 4 (third PR)
 
-- `func_8009AA2C` (2 off), other base shapes first: the step through an
+- `MenuCurveDraw` (2 off), other base shapes first: the step through an
   inline (`static inline u32 *Step68(u32 *x) { return x + 2; }`, as `p =
   Step68(p)`, `p = Step68(r)` or `p = Step68(r = p)`) and `p = r + 2`:
   2 each; the tag stored through an inline that also steps (`p =
@@ -505,7 +505,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 
 ## Group 2ag, wave 4
 
-- `func_8009AA2C` (2 off). The copy's placement crossed with the draw
+- `MenuCurveDraw` (2 off). The copy's placement crossed with the draw
   mode's `ADD_PRIM68` operand and the step's form (`r = p;` before the
   block, before or after the global's store inside it, or after it;
   `ADD_PRIM68` on the global, `p` or `r`; `p += 2`, `p = r + 2`, or the
@@ -522,14 +522,14 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   in the `SQR64`) and the copy before or after the last high sum (3584
   variants): 7 at best, and the load's place changes nothing (the `asm`
   takes the register whatever the load's order). No flag changes it.
-- `func_8009A0B0` (43). A 35-minute `-j1` permuter run (17,300
+- `MenuConfigurationShow` (43). A 35-minute `-j1` permuter run (17,300
   iterations, its score 1135 to 490): the colour call's `do { } while
   (0)` dropped, which is 58 aligned by `tools/try_func.py` (the
   permuter's score weighs differently).
 
 ## Group 2ai, wave 4
 
-- `func_8009AA2C` (2 off): a 90-minute `-j4` permuter run from the
+- `MenuCurveDraw` (2 off): a 90-minute `-j4` permuter run from the
   committed form (63,800 iterations, base score 10): nothing at or below
   the base.
 - `func_800993C8` (4 aligned with the `$a1` pin). A 90-minute `-j4`
@@ -540,7 +540,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   third square's, or `a` copied before the first `SQR64`), so none is
   valid. Its one other idea, the third component read through a copy of
   `v`, is 6 without the uninitialised read. The pinned form stays.
-- `func_8009A0B0` (43). A 90-minute `-j4` permuter run (88,100
+- `MenuConfigurationShow` (43). A 90-minute `-j4` permuter run (88,100
   iterations, its score 1135 to 490): two candidates, 53 and 58 aligned by
   `tools/try_func.py` (the 490 is group 2ag's colour call without its
   `do { } while (0)` again). Nothing kept.
@@ -562,7 +562,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 
 ## Group D5
 
-- `func_8009AA2C` (2 off). The `-dl` dump of the committed form: the
+- `MenuCurveDraw` (2 off). The `-dl` dump of the committed form: the
   copy `r = p` (insn 928) keeps `p` (312) as the head, so the step is `p
   = p + 8` and local alloc ties it to `p`. What the original's registers
   need is a copy local alloc refuses to tie although its source dies there
@@ -591,7 +591,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   `AnimSetPoseListed`'s `move`/`addiu` from the copy: 2, the same code.
   There the stepped pointer is a loop's (global), here a block's.
 
-## Group D5b: `func_8009AA2C` (still 2 aligned)
+## Group D5b: `MenuCurveDraw` (still 2 aligned)
 
 Read against GCC 2.95.2's own sources (local-alloc.c, cse.c, sched.c) and the
 `-dl` dump of the ticks' loop body (basic block 22, one block per loop body):
@@ -633,7 +633,7 @@ Read against GCC 2.95.2's own sources (local-alloc.c, cse.c, sched.c) and the
 
 ## Group D5c
 
-- `func_8009A0B0` (43, unchanged). Besides the registers in the comment,
+- `MenuConfigurationShow` (43, unchanged). Besides the registers in the comment,
   the spilled loop invariants have other stack slots. The original puts
   `s + 0x60` at 0x14, `s + 0xB8` at 0x18 and `s + 0xD8` at 0x1C. Ours puts
   them at 0x18, 0x1C and 0x14. The `$s4`/`$s5` pair (the hold `h`, then
@@ -642,7 +642,7 @@ Read against GCC 2.95.2's own sources (local-alloc.c, cse.c, sched.c) and the
 
 ## Group D13
 
-`func_8009AA2C` (2 aligned, unchanged).
+`MenuCurveDraw` (2 aligned, unchanged).
 
 - The CLOBBER idea from group D5b: the copy as a one-field struct
   initialised by a constructor (`struct PK68 { u32 *p; }; PK68 d = {p};`,
@@ -655,7 +655,7 @@ Read against GCC 2.95.2's own sources (local-alloc.c, cse.c, sched.c) and the
   expression, no `do { } while (0)`), every subset (63 variants): 2 each.
   The links' temporaries already take the original's registers here.
 
-`func_8009A0B0` from 43 to 33 aligned (X2's sweep lead, checked): the
+`MenuConfigurationShow` from 43 to 33 aligned (X2's sweep lead, checked): the
 labels' pointers `s->m_B0[i]` walked by a pointer stepped with the loop,
 stepped before the index (`for (i = 0, pb = s->m_B0; i < 2; pb++, i++)`;
 `i++, pb++` is 36), and the second arm's layout read through a `const`
@@ -664,7 +664,7 @@ length as the original (285); either change alone is 34 or 42.
 
 ## Group D18
 
-- `func_8009AA2C` matches, from 2 aligned, with a workaround: each tick's
+- `MenuCurveDraw` matches, from 2 aligned, with a workaround: each tick's
   copy and step (`r = p; p += 2;`) as two asm statements, `move %0, %1`
   (`"=r"(r) : "r"(p)`) and `addiu %0, %1, 8` (`"=r"(p) : "r"(r),
   "0"(p)`), the file's `STEP_FROM_COPY68`. The move is not a copy insn,
@@ -683,7 +683,7 @@ length as the original (285); either change alone is 34 or 42.
 
 ## Group D20c
 
-`func_8009A0B0` (33 aligned, unchanged). With the labels' pointer back
+`MenuConfigurationShow` (33 aligned, unchanged). With the labels' pointer back
 to `s->m_B0[i]` (a strength-reduced giv, as the original's `$s5`, set
 after the hoisted addresses), the prologue's order of the hoisted
 addresses is the original's (`0xB8`, `0xD8`, `0x60`, `0xCC`, then `$fp`,
@@ -701,7 +701,7 @@ the `do` again. Pinning the hold `h` to `$s4`: 69-70.
 
 ## Group D20d
 
-`func_8009A0B0` from 33 to 25 aligned. The hoisted addresses are not
+`MenuConfigurationShow` from 33 to 25 aligned. The hoisted addresses are not
 loop.c's: `-dG` shows GCSE's PRE inserting them before the loop
 (`PRE: end of bb 1, ... copying expression N to reg R`), with the
 registers numbered in its expression hash table's bucket order (129
@@ -724,7 +724,7 @@ the `do { } while (0)` around it, without which it is 50-60).
 
 ## Group D20e
 
-`func_8009A0B0` from 25 to 2 aligned (5 by position). From group D20c's
+`MenuConfigurationShow` from 25 to 2 aligned (5 by position). From group D20c's
 `s->m_B0[i]` form (the labels' pointer a giv, 35 with its `do`), with the
 pad count re-tuned for each form (`found++;` steps: 9 to 12 in the
 committed form):
@@ -758,7 +758,7 @@ store (CSE folds it back into the load), `m_C0` through a pointer, the
 
 ## Group D20f
 
-`func_8009A0B0` matches (2 aligned before). The last difference was the
+`MenuConfigurationShow` matches (2 aligned before). The last difference was the
 order of the givs' inits before the loop (`-dL`: `giv at 252 reduced`
 before `giv at 224`): strength_reduce emits them in its giv list's order,
 the body's last giv first, and each address's givs are combined into its

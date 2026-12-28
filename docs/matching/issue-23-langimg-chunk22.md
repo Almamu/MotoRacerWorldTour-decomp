@@ -235,7 +235,7 @@ two `$v1`. None of these change it (17 to 20 aligned):
   before the packet pointer (10 over 11, 27273), takes `$v0`, and the
   pointer gets `$a1`; the original has the pointer in `$v0` and `ot` in
   `$v1`, so its pointer outranks `ot` or `ot` lives longer. The draw mode
-  as chunk_68's `func_8009AA2C` writes it (the constant inline, `ot` in a
+  as chunk_68's `MenuCurveDraw` writes it (the constant inline, `ot` in a
   block of its own after the pointer's stores, the step as `gPacketNext +=
   8` or `p += 2`) is the same 17; writing it through the global
   (`((u32 *)gPacketNext)[6] = 0x01000000; gPacketNext += 0x18;

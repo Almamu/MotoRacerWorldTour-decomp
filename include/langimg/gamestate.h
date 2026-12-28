@@ -92,9 +92,12 @@ typedef struct GameSettings {
     int m_screenX;            // 0xFC: the screen's position (Display's m_x, -10 to 20)
     int m_screenY;            // 0x100: (m_y, 0 to 40)
     int m_104[2];
-    int m_speedUnits; // 0x10C: 0 mph, 1 km/h (gSpeedUnits; SpeedInUnits, chunk_09)
-    int m_byTrack;    // 0x110: GameStateCurrentSetup picks from m_trackSetups, not by the laps
-    int m_114[14];
+    int m_speedUnits;      // 0x10C: 0 mph, 1 km/h (gSpeedUnits; SpeedInUnits, chunk_09)
+    int m_byTrack;         // 0x110: GameStateCurrentSetup picks from m_trackSetups, not by the laps
+    int m_padLayouts[4];   // 0x114: each player's buttons' layout (chunk_68b's 8), [2 + i] for an
+                           // analog pad
+    int m_padVibration[2]; // 0x124: each player's vibration (0 off)
+    int m_12C[8];
     int m_flagIndex; // 0x14C: the flag set by a championship's race (m_flagPtrs' index), or -1
     int m_150;       // 2 or 5 once a championship's race is done
 } GameSettings;

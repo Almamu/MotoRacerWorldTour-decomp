@@ -265,7 +265,7 @@ tests. A second linker symbol, `gRaceFont0_far`, gives the font table its
 - A second sweep of chunks 57-74's parked functions declared each array
   they address (`addiu %lo(T)`) small (`T[2]` of ints, `[8]` of bytes),
   the trick from chunk_49 and chunk_46. Nothing matched; the best results
-  were `func_8009A0B0` (51 to 48, `D_800C9290`), `MapMarkersSort` (212 to
+  were `MenuConfigurationShow` (51 to 48, `D_800C9290`), `MapMarkersSort` (212 to
   209, `D_800C8B58`) and `CardUpdate` (826 to 820, `D_800B7BFC`).
   None of these was committed.
 

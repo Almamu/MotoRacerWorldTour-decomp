@@ -10,8 +10,10 @@
 #include "langimg/strutil.h"
 #include "langimg/loading.h"
 #include "langimg/gamestate.h"
+#include "langimg/scene.h"
+#include "langimg/menu.h"
 
-/* main (func_80099F2C, which LIBSN's startup calls), the heap's sizes, and the menus' code after
+/* main (which LIBSN's startup calls), the heap's sizes, and the menus' code after
  * it: the old chunk_68's tail (docs/matching/issue-69-langimg-chunk68.md) */
 
 extern "C" {
@@ -36,7 +38,10 @@ struct Obj68 {
     u8 m_00[0x50];
     int m_50;
 };
-struct Snd68 {
+// The configuration and curve pages' data (ScenePage::m_data, bound by name): one layout
+// both read parts of (Hud68 and Grf68 are views of it as MenuConfigurationShow and
+// MenuCurveDraw read it); m_E0 the players' pad types, m_F4 their vibration's frames left
+struct PageData68 {
     u8 m_00[4];
     Sub68 *m_04;
     u8 m_08[0xA0];
@@ -52,26 +57,17 @@ struct Snd68 {
     u8 m_118[0x2048];
     Tab68 *m_2160;
 };
-struct Dst68 {
-    u8 m_00[0x114];
-    int m_114[2];
-    int m_11C[2];
-    int m_124[2];
-};
 struct Pair68 {
     u8 m_00[0x18];
     int m_18[2];
 };
+// The scene's script variables (Scene::m_varBuf): the page's words from 8 on; m_08.m_18 the
+// players' buttons' layouts being chosen
 struct Src68 {
     u8 m_00[8];
     Pair68 m_08;
 };
-// The callback's key: a slot, 1 or 2, and the menu
-struct Key68b {
-    int m_00;
-    struct Menu68 *m_04;
-};
-// The same object as Snd68, as func_8009A0B0 draws it: a player's HUD
+// The same object as PageData68, as MenuConfigurationShow draws it: a player's HUD
 struct Flag68 {
     u8 m_00[4];
     int m_04;
@@ -123,29 +119,9 @@ struct Layout68 {
     int m_44[20]; // m_44[17] and m_44[19] also flags
 };
 
-struct Hold68 {
-    char *m_00; // a name
-    u8 m_04[0x5C];
-    Snd68 *m_60;
-};
-struct Menu68 {
-    u8 m_00[0xA80];
-    Hold68 *m_A80;
-    Hold68 *m_A84;
-    u8 m_A88[8];
-    int m_A90;
-    u8 m_A94[4];
-    Dst68 *m_A98;
-    Src68 *m_A9C;
-};
-struct Key68 {
-    u8 m_00[8];
-    s8 m_08; // '1' to '9'
-};
-
-void func_8009A0B0(Hud68 *s, Menu68 *m);
+void MenuConfigurationShow(Hud68 *s, Scene *m);
 int sprintf(char *buf, const char *fmt, ...);
-// The layouts, read as a const array (func_8009A0B0: a load sched2 may move over the stores
+// The layouts, read as a const array (MenuConfigurationShow: a load sched2 may move over the stores
 // before it, the mechanism of #940)
 extern Layout68 *const D_800C9290[1];
 
@@ -220,31 +196,27 @@ int D_800C91F8[38] = {
 int *D_800C9290_def[8] __asm__("D_800C9290") = {D_800C8DD0, D_800C8E68, D_800C8F00, D_800C8F98,
                                                 D_800C9030, D_800C90C8, D_800C9160, D_800C91F8};
 
-void func_8009A740(Menu68 *m, int a, Key68 *k);
-void func_8009A84C(Menu68 *m);
-void func_800A712C(void);
+void MenuActionVib(Scene *m, int a, Widget *k);
+void MenuConfigurationHandle(Scene *m);
 void GameSetup(void);
 void func_800A1B4C(void);
 void ModuleRunnerFrame(int *a, int i);
 extern int gModuleRunner;
 
-void func_8009A93C(Menu68 *m, int b);
-int func_8009A9A4(int a, int b, int c, int d, int e);
-void func_80099F2C(void);
-typedef void (*Cb68)(int *v, int a, Key68b *k);
-void SceneSetPadTypeKey(Menu68 *m, int a, Cb68 cb);
+void MenuCurveClose(Scene *m, int b);
+int MenuCurveEase(int a, int b, int c, int d, int e);
 void func_80099F88(int *d);
-void func_8009A524(int *v, int a, Key68b *k);
-void func_8009A61C(Menu68 *m);
-void func_8009A764(Menu68 *m, int b);
-void func_8009A888(Menu68 *m);
+void MenuConfigurationPadType(int *v, int a, ScenePlayer *k);
+void MenuConfigurationStart(Scene *m);
+void MenuConfigurationClose(Scene *m, int b);
+void MenuCurveOpen(Scene *m);
 }
 
-/* The game's start: the libraries, the cards, then the main loop. */
-void func_80099F2C(void) {
+/* The game's start: the libraries, the cards, then the main loop. GCC calls __main (the
+ * constructor list) first by itself, as the boot executable's main. */
+int main(void) {
     int i;
 
-    func_800A712C();
     i = 0;
     GameInit();
     GameSetup();
@@ -283,12 +255,15 @@ void func_80099F88(int *d) {
     d[23] = (int)gVrmTable[94];
 }
 
-/* The two players' HUD, each frame. */
-void func_8009A0B0(Hud68 *s, Menu68 *m) {
-    Hold68 *h = m->m_A80;
+/* The configuration page shown, each frame (CONFIGURATIONHANDLE's): each player's pad number,
+ * its vibration run while asked for (MenuActionVib), and its buttons' labels in the chosen layout
+ * (D_800C9290's; type 4 a digital pad, 7 an analog one, otherwise none), the vibration's widgets
+ * shown when the pad can vibrate. */
+void MenuConfigurationShow(Hud68 *s, Scene *m) {
+    ScenePage *h = m->m_page;
     int *col;
     int *sel;
-    Snd68 *t;
+    PageData68 *t;
     int i;
     int j;
     u32 k;
@@ -296,12 +271,12 @@ void func_8009A0B0(Hud68 *s, Menu68 *m) {
     int dead; // the workaround's (below)
     Flag68 **c0;
 
-    if (stricmp(h->m_00, "configuration")) {
+    if (stricmp(h->m_name, "configuration")) {
         return;
     }
-    col = m->m_A98->m_124;
-    sel = m->m_A9C->m_08.m_18;
-    t = h->m_60;
+    col = ((GameSettings *)m->m_shared)->m_padVibration;
+    sel = ((Src68 *)m->m_varBuf)->m_08.m_18;
+    t = (PageData68 *)h->m_data;
     // A workaround, with `dead` (below): through c0, GCSE doesn't fold that address into the
     // m_C0 store's, and both givs add the same register
     c0 = s->m_C0;
@@ -390,48 +365,51 @@ void func_8009A0B0(Hud68 *s, Menu68 *m) {
     found++;
 }
 
-/* A slot's choice changed: the values swapped to match. */
-void func_8009A524(int *v, int a, Key68b *k) {
-    Menu68 *m = k->m_04;
-    Hold68 *h;
+/* A player's pad type changed (the scene's pad-type key): the layout being chosen kept for the
+ * old type, and the new type's put in its place. */
+void MenuConfigurationPadType(int *v, int a, ScenePlayer *k) {
+    Scene *m = k->m_scene;
+    ScenePage *h;
     Src68 *src;
     Pair68 *q;
-    Snd68 *s;
-    Dst68 *d;
+    PageData68 *s;
+    GameSettings *d;
     int n;
     int i;
     int x;
-    if ((m->m_A90 == 1) || (m->m_A90 == 4)) {
-        h = m->m_A84;
+    if ((m->m_state == 1) || (m->m_state == 4)) {
+        h = m->m_prev;
     } else {
-        h = m->m_A80;
+        h = m->m_page;
     }
-    src = m->m_A9C;
-    n = k->m_00;
-    s = h->m_60;
+    src = (Src68 *)m->m_varBuf;
+    n = k->m_bit;
+    s = (PageData68 *)h->m_data;
     q = &src->m_08;
     i = n - 1;
-    d = m->m_A98;
+    d = (GameSettings *)m->m_shared;
     if (s->m_E0[i] != 7) {
-        d->m_114[i] = src->m_08.m_18[i];
+        d->m_padLayouts[i] = src->m_08.m_18[i];
     } else {
-        d->m_114[n + 1] = src->m_08.m_18[i];
+        d->m_padLayouts[n + 1] = src->m_08.m_18[i];
     }
     x = *v;
     s->m_E0[i] = x;
     if (x != 7) {
-        q->m_18[i] = d->m_114[i];
+        q->m_18[i] = d->m_padLayouts[i];
         s->m_D8[i]->m_50 = 7;
     } else {
-        q->m_18[i] = d->m_114[i + 2];
+        q->m_18[i] = d->m_padLayouts[i + 2];
         s->m_D8[i]->m_50 = 6;
     }
 }
 
-void func_8009A61C(Menu68 *m) {
-    Dst68 *d = m->m_A98;
-    Src68 *src = m->m_A9C;
-    Snd68 *s = m->m_A80->m_60;
+/* CONFIGURATIONSTART: each player's layout being chosen from the settings, by its pad's type; the
+ * pad-type keys set. */
+void MenuConfigurationStart(Scene *m) {
+    GameSettings *d = (GameSettings *)m->m_shared;
+    Src68 *src = (Src68 *)m->m_varBuf;
+    PageData68 *s = (PageData68 *)m->m_page->m_data;
     Pair68 *q = &src->m_08;
     // the types read signed (lb): input.h's are plain chars, unsigned here
     PadTypes *o = InputFindPads();
@@ -441,58 +419,62 @@ void func_8009A61C(Menu68 *m) {
     if (n >= 3) {
         n = 2;
     }
-    q->m_18[0] = d->m_114[0];
-    q->m_18[1] = d->m_114[1];
+    q->m_18[0] = d->m_padLayouts[0];
+    q->m_18[1] = d->m_padLayouts[1];
     for (i = 0; i < n; i++) {
         s->m_E0[i] = (s8)o->type[i];
         if ((s8)o->type[i] != 7) {
-            src->m_08.m_18[i] = d->m_114[i];
+            src->m_08.m_18[i] = d->m_padLayouts[i];
         } else {
-            src->m_08.m_18[i] = d->m_11C[i];
+            src->m_08.m_18[i] = d->m_padLayouts[2 + i];
         }
     }
-    SceneSetPadTypeKey(m, 0, func_8009A524);
-    SceneSetPadTypeKey(m, 1, func_8009A524);
+    SceneSetPadTypeKey(m, 0, MenuConfigurationPadType);
+    SceneSetPadTypeKey(m, 1, MenuConfigurationPadType);
 }
 
-void func_8009A740(Menu68 *m, int a, Key68 *k) {
-    m->m_A80->m_60->m_F4[k->m_08 - 0x31] = 5;
+/* VIB: the pad vibrates for 5 frames (the widget's name's first character the player, '1' on). */
+void MenuActionVib(Scene *m, int a, Widget *k) {
+    ((PageData68 *)m->m_page->m_data)->m_F4[(s8)k->m_name[0] - '1'] = 5;
 }
 
-void func_8009A764(Menu68 *m, int b) {
-    Hold68 *h;
+/* CONFIGURATIONCLOSE: the pad-type keys cleared; going on (b), the layouts chosen saved. */
+void MenuConfigurationClose(Scene *m, int b) {
+    ScenePage *h;
     int i;
 
-    if (m->m_A90 == 1 || m->m_A90 == 4) {
-        h = m->m_A84;
+    if (m->m_state == 1 || m->m_state == 4) {
+        h = m->m_prev;
     } else {
-        h = m->m_A80;
+        h = m->m_page;
     }
     SceneSetPadTypeKey(m, 0, 0);
     SceneSetPadTypeKey(m, 1, 0);
     if (b) {
-        Dst68 *d = m->m_A98;
-        Src68 *src = m->m_A9C;
-        Snd68 *s = h->m_60;
+        GameSettings *d = (GameSettings *)m->m_shared;
+        Src68 *src = (Src68 *)m->m_varBuf;
+        PageData68 *s = (PageData68 *)h->m_data;
 
         for (i = 0; i < 2; i++) {
             if (s->m_E0[i] != 7) {
-                d->m_114[i] = src->m_08.m_18[i];
+                d->m_padLayouts[i] = src->m_08.m_18[i];
             } else {
-                d->m_11C[i] = src->m_08.m_18[i];
+                d->m_padLayouts[2 + i] = src->m_08.m_18[i];
             }
         }
     }
 }
 
-void func_8009A84C(Menu68 *m) {
-    if (m->m_A80->m_60) {
-        func_8009A0B0((Hud68 *)m->m_A80->m_60, m);
+/* CONFIGURATIONHANDLE */
+void MenuConfigurationHandle(Scene *m) {
+    if (m->m_page->m_data) {
+        MenuConfigurationShow((Hud68 *)m->m_page->m_data, m);
     }
 }
 
-void func_8009A888(Menu68 *m) {
-    Snd68 *s = m->m_A80->m_60;
+/* CURVEOPEN: the lap counter's range and value (p's m_18F, the lap kept), the graph's bounds. */
+void MenuCurveOpen(Scene *m) {
+    PageData68 *s = (PageData68 *)m->m_page->m_data;
     Sub68 *p = s->m_04;
     int i;
     int j;
@@ -513,17 +495,18 @@ void func_8009A888(Menu68 *m) {
     }
 }
 
-void func_8009A93C(Menu68 *m, int b) {
-    Hold68 *h;
-    Snd68 *s;
+/* CURVECLOSE: going on (b), the lap chosen kept. */
+void MenuCurveClose(Scene *m, int b) {
+    ScenePage *h;
+    PageData68 *s;
     Sub68 *p;
 
-    if (m->m_A90 == 1 || m->m_A90 == 4) {
-        h = m->m_A84;
+    if (m->m_state == 1 || m->m_state == 4) {
+        h = m->m_prev;
     } else {
-        h = m->m_A80;
+        h = m->m_page;
     }
-    s = h->m_60;
+    s = (PageData68 *)h->m_data;
     p = s->m_04;
     if (b) {
         p->m_18F = *s->m_2160->m_48 - 1;
@@ -531,7 +514,7 @@ void func_8009A93C(Menu68 *m, int b) {
 }
 
 /* A cubic ease: from d at a = b to e at a = c. */
-int func_8009A9A4(int a, int b, int c, int d, int e) {
+int MenuCurveEase(int a, int b, int c, int d, int e) {
     int t = ((a - b) << 12) / (c - b);
     int k = e - d;
     int v;
@@ -573,24 +556,15 @@ struct Grf68 {
     int m_B4;
     u8 m_B8[0x2160 - 0xB8];
     Tab68 *m_2160;
-    void *m_2164;
-    void *m_2168;
+    Cobjet *m_2164; // the graph's corners
+    Cobjet *m_2168;
     Txt68 *m_216C;
     Txt68 *m_2170;
     Txt68 *m_2174;
 };
-struct Hold68c {
-    u8 m_00[0x60];
-    Grf68 *m_60;
-};
-struct Menu68c {
-    u8 m_00[0xA80];
-    Hold68c *m_A80;
-};
 extern "C" {
 extern int D_800D5F50;
 extern char D_800C92C8[];
-void CobjetScreenPosition(MATRIX *view, void *o, short *sxy);
 }
 
 // Links packet p in at ordering table entry ot (ui.h's ADD_PRIM)
@@ -627,17 +601,17 @@ void CobjetScreenPosition(MATRIX *view, void *o, short *sxy);
 // `*t`, not marked as in a struct): stored as r[2], GCC's alias heuristic took it
 // as unable to touch gPacketNext and reused the pointer for the last link where
 // the original reads the global again.
-/* A graph of the three points of the lap: the curve through them, eased, in a frame with ticks. */
-extern "C" void func_8009AA2C(Menu68c *m) {
-    Grf68 *s = m->m_A80->m_60;
+/* CURVEDRAW: a graph of the three points of the lap: the curve through them, eased, in a frame with ticks. */
+extern "C" void MenuCurveDraw(Scene *m) {
+    Grf68 *s = (Grf68 *)m->m_page->m_data;
     short c[4];
     int buf[256];
     int sx, sy, x0, x1, w, y0, y1, h;
     int lx, ly, x, y, i, j, k;
     u32 *r;
 
-    CobjetScreenPosition(&gCamera->m_view, s->m_2164, &c[0]);
-    CobjetScreenPosition(&gCamera->m_view, s->m_2168, &c[2]);
+    CobjetScreenPosition(&gCamera->m_view, s->m_2164, (long *)&c[0]);
+    CobjetScreenPosition(&gCamera->m_view, s->m_2168, (long *)&c[2]);
     x0 = c[0] + 10;
     lx = x0;
     y0 = c[1] - 10;
@@ -663,11 +637,11 @@ extern "C" void func_8009AA2C(Menu68c *m) {
         if (i != 0) {
             if (i == 1) {
                 for (j = lx; j <= x; j++) {
-                    buf[j - lx] = func_8009A9A4(j, lx, x, ly, y);
+                    buf[j - lx] = MenuCurveEase(j, lx, x, ly, y);
                 }
             } else {
                 for (j = lx; j <= x; j++) {
-                    buf[j - lx] = func_8009A9A4(j, x, lx, y, ly);
+                    buf[j - lx] = MenuCurveEase(j, x, lx, y, ly);
                 }
             }
             for (j = lx; j < x; j++) {
