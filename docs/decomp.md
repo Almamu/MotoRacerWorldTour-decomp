@@ -520,7 +520,7 @@ header (the older chunks still have many, each with its comment):
 | chunk_46 | `gSndWorldB` | `gSndWorld` under a second name in the parked `BikeSoundUpdate`, so CSE doesn't keep its address's high half across the calls |
 | `bikesound.h` | `gBikeSoundsSmall`, `gBikeSoundAVtableSmall`, `gBikeSoundBVtableSmall` | `gBikeSounds` and the two kinds' vtables declared small (an `int`), so each address is one `la` (chunk_47) |
 | chunk_44 | `gRumbleOnArr`, `gRumbleStepArr` | rumble.h's `gRumbleOn` and `gRumbleStep` read as arrays (their addresses built apart); as words, the functions' registers change |
-| chunk_38 | `gRumbleEnabled0`, `gRumbleEnabled1` | rumble.h's `gRumbleEnabled[0]` and `[1]` (`D_800D11BC`) as two words, for `func_8005F0D4`'s registers |
+| chunk_38 | `gRumbleEnabled0`, `gRumbleEnabled1` | rumble.h's `gRumbleEnabled[0]` and `[1]` (`D_800D11BC`) as two words, for `RaceApplyOptions`'s registers |
 | `frustum.h` | `gFrustumSmall` | `gFrustum` declared small (an `int`), so its address is one `la` (chunks 06, 28, 30, 33, 36c, 52b, 53, 61) |
 | `gamestate.h` | `gGameStateSmall` | `gGameState` declared small (an `int`), so its address is one `la` (chunks 27, 28, 29, 34, 37, 38, 69, 71, 72) |
 | `gamestate.h` | `gGameStatePtr` (`void *`) | not an alias: the pointer to `gGameState` is declared `void *`, as chunks 69-70's `memcpy` through it is expanded inline when it's typed |

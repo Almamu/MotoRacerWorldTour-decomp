@@ -255,7 +255,7 @@ Untouched since the third pass. Both searches jump into their loops at
 the point test (`j .L8001C554`, the step back to the previous or next
 point laid out first), so the test is the loop's condition: `while (tab
 = t->m_sections, p = *pt, !In05(t, tab, s, p, to)) { ...step... }`, the
-test an inline returning 0 or `to < b` (as chunk_41's `func_80063A68`
+test an inline returning 0 or `to < b` (as chunk_41's `MotoBaseAvoidBikes`
 calls in its `while`): 18 runs to 11, 116 aligned. Before it, the test
 as an `if (to >= a) { ... } else in = 0;` (the computing arm laid out
 first, as the original's) was 14 runs; a `goto` into a `do`/`while` or

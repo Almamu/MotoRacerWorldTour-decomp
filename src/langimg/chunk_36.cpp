@@ -188,7 +188,7 @@ void func_80059960(CModuleMr3 *o, int x, RaceEntry *b, TrackSection *l) {
                     ((void (*)(void *))v->m_func)((char *)&o->m_C74[k] + v->m_delta);
                 }
             }
-        } else if (!b->m_189 && func_80063A5C(b->m_bike) >= 0 && (b->m_26 != 1 || b->m_22)) {
+        } else if (!b->m_189 && MotoBaseSpeed(b->m_bike) >= 0 && (b->m_26 != 1 || b->m_22)) {
             func_80059B54(o, 1, b->m_43, 1500);
         }
     }

@@ -14,8 +14,8 @@ dlabel D_800B716C
     /* A598C 800B717C E89A0480 */ .word func_80049AE8
     /* A5990 800B7180 E0BE0480 */ .word func_8004BEE0
     /* A5994 800B7184 94C50580 */ .word Mr3StaticInit
-    /* A5998 800B7188 30DB0580 */ .word func_8005DB30
-    /* A599C 800B718C B42D0680 */ .word func_80062DB4
+    /* A5998 800B7188 30DB0580 */ .word Mr3SetupStaticInit
+    /* A599C 800B718C B42D0680 */ .word AnimListsStaticInit
     /* A59A0 800B7190 BCBA0680 */ .word HudStaticInit
     /* A59A4 800B7194 74FB0680 */ .word SfxStaticInit
     /* A59A8 800B7198 38900780 */ .word DisplayTableStaticInit
@@ -29,7 +29,7 @@ dlabel D_800B716C
     /* A59C8 800B71B8 90F00180 */ .word FrustumStaticFini
     /* A59CC 800B71BC 3C670480 */ .word ModuleRunnerRelease
     /* A59D0 800B71C0 249A0480 */ .word func_80049A24
-    /* A59D4 800B71C4 F4DA0580 */ .word func_8005DAF4
+    /* A59D4 800B71C4 F4DA0580 */ .word Mr3SetupStaticFini
     /* A59D8 800B71C8 80BA0680 */ .word HudStaticFini
     /* A59DC 800B71CC 3CFB0680 */ .word SfxStaticFini
     /* A59E0 800B71D0 FC8F0780 */ .word DisplayTableStaticFini

@@ -4,21 +4,21 @@ Functions on a bike's model (`Model43`, chunk_35's `Body35`: the bike at
 0x54, its speed at 0x278 and velocity at 0x27C, the link to another bike
 at 0x1B4), called with the camera (`Tab43`, chunk_35's `Cam35`, its table
 at 0x28):
-- the bike's byte at 0x188 set (`func_800673CC`);
+- the bike's byte at 0x188 set (`MotoAiCrash`);
 - the values at 0xE8, 0xF0, 0xF2, 0x110 and 0xF4 cleared between two calls
-  (`func_800673DC`);
+  (`MotoAiPutBack`);
 - the velocity set from a direction passed by value: blended with the
   current one by their dot product, limited to the top speed at 0x118,
-  its length to 0x278 and its direction to 0x2E4, then `func_80067230`
-  (`func_8006741C`);
+  its length to 0x278 and its direction to 0x2E4, then `MotoAiSetHitVelocity`
+  (`MotoAiBounce`);
 - the value at 0x33C from a top value (0x488 in the state 6 at 0x490, the
   small global `D_800CB448` with the flags 0x202 at 0x494, else 0x45C) and
   the speed against half the argument, a third of it with bit 0 of
-  `gGameCheats` (`func_80068038`);
+  `gGameCheats` (`MotoAiTopSpeed`);
 - whether the table row at the model's 0x1F4, 0x210 and 0x1F8 has its byte
-  at 0xF set (`func_800692A8`);
+  at 0xF set (`MotoAiAtStop`);
 - the models linked from this one, each given its distance to the
-  camera's bike and the time (`func_80068900`, parked).
+  camera's bike and the time (`MotoAiPickLane`, parked).
 
 One file, `src/langimg/chunk_43.cpp`, 0x800673CC-0x800692EC.
 
@@ -31,31 +31,31 @@ globals `D_800CB42C` to `D_800CB460` (twelve of them).
 
 ## Notes
 
-- **The division first in the compare.** `func_80068038` computes half
+- **The division first in the compare.** `MotoAiTopSpeed` computes half
   its argument before loading the speed, so `reorg` fills the three
   branches' delay slots with the halving: `if (len / 2 > m->m_278)`. With
   the speed read first (`x < len / 2`), the delay slots stayed empty.
-- **One copy after two branches.** `func_8006741C` copies its working
+- **One copy after two branches.** `MotoAiBounce` copies its working
   vector back once after two of its three branches (`VecCopyL43(&r,
   &t);`), the third copying its own and jumping past it (a `goto`); with a
   copy in each branch GCC merged different tails.
 - **A pointer for each vector passed twice** (chunk_35's case):
-  `func_8006741C`'s first branch takes `&u` and `&t` into pointers before
+  `MotoAiBounce`'s first branch takes `&u` and `&t` into pointers before
   its two calls, as the original's saved registers.
 - **A returned vector copied with all three loads first** (`VecCopyL43(&r,
   VecMulFix(&r, l))`), where `r = *f(...)` used `$t0`-`$t2`.
-- **Parked.** `func_80068900`: the original keeps 1000's reciprocal, 2
+- **Parked.** `MotoAiPickLane`: the original keeps 1000's reciprocal, 2
   and 5 in saved registers for the whole loop (a frame of 0x30); GCC
   loads them where they're used (0x20), which changes everything after.
   A `do`, a `for (;;)` with `break`s and a `while` entered at its body all
   gave the same. Its flag at 0x14D is the two compares or'ed without
   short-circuit (`(a < d) | (d < b)`).
-- **Still asm.** `func_800678C8` (476 instructions) and `func_80068B60`
+- **Still asm.** `MotoAiLean` (476 instructions) and `MotoAiGround`
   (466), not tried.
 
 ## Group B, more functions
 
-- **`func_80067650`** (a model copied from another, then set up) matches.
+- **`MotoAiCopy`** (a model copied from another, then set up) matches.
   The view matrix is copied three, two, then three words through a pointer
   (as chunk_09's `MatCopy`; a struct assignment gives four-register
   groups), with **each word in its own variable**: reusing three variables
@@ -68,24 +68,24 @@ globals `D_800CB42C` to `D_800CB460` (twelve of them).
 
 | Function | State | Notes |
 |---|---|---|
-| `func_800673CC` | matches | the bike's byte at 0x188 set |
-| `func_800673DC` | matches | five values cleared |
-| `func_8006741C` | matches | the velocity set from a direction |
-| `func_80067650` | matches | a model copied from another |
-| `func_800678C8` | matches (group D20d) | each linked bike's lean, drawn matrix and parts |
-| `func_80068038` | matches | the value at 0x33C |
-| `func_800681A4` | matches | the bikes' chase states and flags |
-| `func_80068900` | matches (group D28) | the linked models: their gaps and lanes |
-| `func_80068B60` | parked (wave 5) | each linked bike's floors, ground state and wheels: 466 built, 52 aligned (group D80c) |
-| `func_800692A8` | matches | a table row's flag |
+| `MotoAiCrash` | matches | the bike's byte at 0x188 set |
+| `MotoAiPutBack` | matches | five values cleared |
+| `MotoAiBounce` | matches | the velocity set from a direction |
+| `MotoAiCopy` | matches | a model copied from another |
+| `MotoAiLean` | matches (group D20d) | each linked bike's lean, drawn matrix and parts |
+| `MotoAiTopSpeed` | matches | the value at 0x33C |
+| `MotoAiBehave` | matches | the bikes' chase states and flags |
+| `MotoAiPickLane` | matches (group D28) | the linked models: their gaps and lanes |
+| `MotoAiGround` | parked (wave 5) | each linked bike's floors, ground state and wheels: 466 built, 52 aligned (group D80c) |
+| `MotoAiAtStop` | matches | a table row's flag |
 
 ## Second pass
 
-- Built with `-fmove-all-movables` (the Makefile's CFLAGS for the chunk, group A's finding in the techniques): every matched function still matches, and the parked ones it touches come closer. `func_80068900` went from 146 to 95 off.
+- Built with `-fmove-all-movables` (the Makefile's CFLAGS for the chunk, group A's finding in the techniques): every matched function still matches, and the parked ones it touches come closer. `MotoAiPickLane` went from 146 to 95 off.
 
 ## Group B, large functions
 
-`func_800681A4` (480 instructions: each linked bike's chase state, then its
+`MotoAiBehave` (480 instructions: each linked bike's chase state, then its
 flags) matched from 126 off with:
 - the `m_438 > 0` test nested in its own `if` (not one more `&&`);
 - the walk's last test written `own != m->m_54`;
@@ -96,8 +96,8 @@ flags) matched from 126 off with:
 
 ## Wave 5 (group 3e)
 
-`func_800678C8` (476 instructions, never tried before) is written and
-parked, far off. It walks the linked bikes as `func_80068900` does: the
+`MotoAiLean` (476 instructions, never tried before) is written and
+parked, far off. It walks the linked bikes as `MotoAiPickLane` does: the
 lean flag at 0x14C from 0x2A0, the drawn matrix at 0x2C4 (the model's
 turned by the lean, `MatMul`) or the model's own, the position
 copied into it (sunk by 0x35C's count), the parts' angles and offsets
@@ -116,7 +116,7 @@ loop.c merges the same address used in two blocks into one pseudo), so
 an inline taking its address, and the two matrix blocks as inlines (their
 frames then don't share slots: 0xD8), didn't help.
 
-`func_80068B60` (466 instructions, never tried before) is written and
+`MotoAiGround` (466 instructions, never tried before) is written and
 parked too, far off. For each linked bike: the floor cell under it and
 its height and normal (`CollSurfaceFindFace`, `CollFaceHeight`, the state at
 0x220 moved on: `St43`), whether it's on the ground (0x158, with the
@@ -134,12 +134,12 @@ in the original.
 
 ## Wave 8 (group 3l)
 
-The greedy pass kept, parked: `func_80068900` (91 to 63: `done = 1`
+The greedy pass kept, parked: `MotoAiPickLane` (91 to 63: `done = 1`
 after `k = 0`).
 
 ### Wave 8 (group 3l), second batch
 
-`func_80068900`: 91 to 6 off. The aligned sweep's split (`bits &=
+`MotoAiPickLane`: 91 to 6 off. The aligned sweep's split (`bits &=
 0x3F;` apart, 33 to 17 aligned), then by hand: the first test inverted
 with its `done = 1` in the `else` (the original lays it out last, after
 the third branch's `j`), the third branch's `done = 1` before `k = 0` (in
@@ -153,12 +153,12 @@ only zero was a `n->m_210++; n->m_210--;` pair.
 
 ### Wave 8 (group 3l), third batch
 
-The safe sweep kept: `func_800678C8` (291 to 173 aligned: a `do` around
-`VecRotate(&r, &s, &o)` and others), `func_80068B60` (235 to 190).
+The safe sweep kept: `MotoAiLean` (291 to 173 aligned: a `do` around
+`VecRotate(&r, &s, &o)` and others), `MotoAiGround` (235 to 190).
 
 ## Wave 9 (group 3m)
 
-`tools/try_func.py --fields` on `func_80068B60` (167 aligned to 162):
+`tools/try_func.py --fields` on `MotoAiGround` (167 aligned to 162):
 - The original loads the three angles at 0x298-0x2A0 whole (`lw`), where
   GCC narrowed the direct copies into the `SVECTOR`s (`lhu`). Reading them
   into `int` locals first keeps the `lw`.
@@ -170,7 +170,7 @@ and 0x8) are from different bases, not wrong members.
 
 ## Wave 12 (group 3p)
 
-`func_800678C8`: 155 to 149 aligned. `int k = 0` before the
+`MotoAiLean`: 155 to 149 aligned. `int k = 0` before the
 `m_494 & 0x100` test (the original sets it in the `bnez`'s delay slot,
 shared by both arms), and the turn's sine and cosine read into `int`s
 first (`lh`, as the original; read into the matrix directly GCC used
@@ -187,7 +187,7 @@ rebuilds it in `$t7` (a hoisted pseudo with no register), and its dead
 `slti $v0, $v0, 0x9` after the `subu` looks like a test whose branch
 jump2 deleted.
 
-`func_80068B60` (162 aligned): the original's frame, for the next try.
+`MotoAiGround` (162 aligned): the original's frame, for the next try.
 The bike's probe `v` is at 0x18 (its address hoisted into `$s5`; one `v`
 for the body and the wheels' blocks is far worse, 225). The wall block has `n` at
 0x28, `p` at 0x38 and the by-value copy at 0x48 (then 0x10 and
@@ -200,7 +200,7 @@ for the body and the wheels' blocks is far worse, 225). The wall block has `n` a
 temporaries (struct values returned or passed by value) more than
 block locals.
 
-`func_800678C8` with chunk_42's inlines (see that write-up): the turn
+`MotoAiLean` with chunk_42's inlines (see that write-up): the turn
 matrix built by `RotY43(&r, s, c)` gives the original's stores exactly
 (the 0x1000 through `&r` in a saved register, `sh $t6, 0x8($s3)`; 151
 aligned), and with the product as `MulT43(&r, &m->m_2A4, &out)` too,
@@ -212,7 +212,7 @@ where the original gives it `$s7` above `own`. Not kept.
 
 ## Wave 13 (group 3q)
 
-`func_800678C8`: 149 to 34 aligned (473 of 476 instructions built).
+`MotoAiLean`: 149 to 34 aligned (473 of 476 instructions built).
 - The cosine read as `gSinCosTable[i][1]` (the original's `D_800BF3A2` is
   the sine table plus 2): the sine table's pseudo then has 4 references
   and gets `$s7` over `own` and the 0x1000, with `RotY43(&r, l)` (the
@@ -238,7 +238,7 @@ instructions). A `j` for `m_210`, `Lim43` as an inline taking `b` and
 `k`, and the whole block as an inline taking `m_468` and `m_46C` didn't
 move them.
 
-`func_80068B60` (162 aligned, unchanged): the original's slot map is
+`MotoAiGround` (162 aligned, unchanged): the original's slot map is
 reproduced by three changes. The probe `Vec43 v` moves to the loop
 body's scope (0x18 stays taken). The wall block declares `Vec43 n, p` (n
 0x28, p 0x38) and passes `n` itself by value (the copy at 0x48, no `w`).
@@ -256,7 +256,7 @@ Lead: the wheels as an inline whose frame lands on `Turn43`'s, or
 
 ## Wave 14 (group 3r)
 
-`func_800678C8` (34 aligned, unchanged). The original's last block, read
+`MotoAiLean` (34 aligned, unchanged). The original's last block, read
 off its registers: `b` (`m_468`) in `$a1` for the first limit, then `r0`
 takes `$a1` (b's register, b dead there) while a copy of `b` in `$a2`
 serves the second limit, whose `v` and `r1` share `$v0` (the `<<= 1` in
@@ -278,7 +278,7 @@ or 474 instructions):
 
 ## Group 3t
 
-`func_800678C8`: 34 to 31 aligned. The lean's turn (`VecRotate(&r,
+`MotoAiLean`: 34 to 31 aligned. The lean's turn (`VecRotate(&r,
 &s, &o)` then `VecAdd(&o, r.t)`, each in its own `do`) through
 one inline taking the matrix and both vectors (`Xf43(&r, &s, &o)`, no
 `do`s): the original builds `$a1`/`$a2` (`&s`, `&o`) before the input's
@@ -292,7 +292,7 @@ pointer (the original loads them first).
 
 ## Group 3u
 
-`func_80068900` (6 aligned, unchanged). The local alloc dump of the
+`MotoAiPickLane` (6 aligned, unchanged). The local alloc dump of the
 `bits` block: `c->m_28` (pseudo 155) and `n->m_210` (161) have the same
 priority (4 refs over 6), and `n->m_210 << 2` (164) is allocated before
 both and takes `$a0`. Because `c->m_28` lives past that shift in sched1's
@@ -302,7 +302,7 @@ arithmetic for the row: all 6.
 
 ## Group 3v
 
-`func_80068900` (6 aligned, unchanged). The `bits` block in sched1
+`MotoAiPickLane` (6 aligned, unchanged). The `bits` block in sched1
 (`-fsched-verbose=5`): the `n->m_210` load (286) and the `c->m_28` row
 base's `addu` (284) are ready in the same cycle and the load wins the
 tie, so it goes after the `addu`. `c->m_28` then dies before the load,
@@ -315,7 +315,7 @@ index scaled first (`(n->m_210 << 2) + (char *)...`, `j * 4`): 6.
 
 ## Group 3w
 
-`func_80068900` (6 aligned, unchanged). In the `.lreg` chain (sched1's
+`MotoAiPickLane` (6 aligned, unchanged). In the `.lreg` chain (sched1's
 order) `c->m_28` (155) lives from its load (insn 274) to the row base's
 `addu` (284), and `n->m_210` (161, tied to its `<< 2`) from 286 on, so
 the two don't overlap; local alloc still gives `c->m_28` `$a1`, not
@@ -329,17 +329,17 @@ added first (`(n->m_1F8 + rows[...])->m_0F`), a local for `n->m_1F4`.
 
 ## Group 3y
 
-- `func_80068900` (6 off), #683's lead (untie `n->m_210` from its shift):
+- `MotoAiPickLane` (6 off), #683's lead (untie `n->m_210` from its shift):
   the row read in steps (`Row43 **rs = c->m_28[...].m_08;`, or the row
   `Row43 *r = ...[n->m_210];` first), the index in a local (`int j =
   n->m_210;`), the index scaled by hand through a byte pointer (`* 4` or
   `<< 2`), and `c` through a local copy: all 6, the same registers.
-- Greedy sweeps (aligned) on `func_800678C8` (31) and `func_80068B60`
+- Greedy sweeps (aligned) on `MotoAiLean` (31) and `MotoAiGround`
   (162): nothing better.
 
 ## Group 3x
 
-`func_80068900` (6 aligned, unchanged). Its row block has well over
+`MotoAiPickLane` (6 aligned, unchanged). Its row block has well over
 three local quantities, so local alloc qsorts it and the sort of three
 (matching_techniques.md) isn't the cause. The `$a1` for `c->m_28` is
 local alloc's widened lives ("An insn between two neighbours"): its
@@ -358,7 +358,7 @@ arithmetic for the row: all 6.
 
 ## Group 3ad (#706 sweep)
 
-`func_80068B60` (162 aligned) is the reverse of #706: the original hoists
+`MotoAiGround` (162 aligned) is the reverse of #706: the original hoists
 more stack addresses into the loop's preheader (`q.t` at 0x6C, `f.t` at
 0x3C, `q`/`x` at 0x58, `r` at 0x78, spilled to 0xF0-0x100), while ours
 rebuilds `q.t` at each of its three uses. `Vec43 *qt = (Vec43 *)q.t;` in
@@ -367,17 +367,17 @@ matrices by pointer (`Comp43(&r, &t, &q)`), compile to the same
 instructions as before (frame addresses passed to an inline are
 substituted, and CSE folds the pointer back). The frame's slots differ
 throughout (the original's `f` at 0x28, its first block's `v` alone at
-0x18), so that comes first. `func_800678C8` (31) and `func_80068900` (6)
+0x18), so that comes first. `MotoAiLean` (31) and `MotoAiPickLane` (6)
 have no stack-address differences.
 
 ## Group 3ag (permuter)
 
-`func_80068900` (6 aligned): 30 min (`-j1`), 17.3k iterations, nothing
+`MotoAiPickLane` (6 aligned): 30 min (`-j1`), 17.3k iterations, nothing
 beat the base (score 30).
 
 ## Group 3ah (assignment sweeps)
 
-`func_80068900` (6 aligned, unchanged): the next model's mask read with
+`MotoAiPickLane` (6 aligned, unchanged): the next model's mask read with
 its values (the segment index, the rows, `n`'s index, the column, the
 row) each inline, in a fresh local or (the ints) in `d` or `done`, two
 orders of the sets, and the mask in `bits`, `d` or `done`: 66 and then
@@ -386,13 +386,13 @@ orders of the sets, and the mask in `bits`, `d` or `done`: 66 and then
 
 ## Group 3ak (long permuter run, `-j4`, 90 min)
 
-`func_80068900` (6 aligned, unchanged): 142k iterations with weights
+`MotoAiPickLane` (6 aligned, unchanged): 142k iterations with weights
 favouring natural rewrites (chunk_40's write-up), `--keep-prob 0.7`:
 nothing beat the base (score 30).
 
 ## Group D4
 
-`func_800678C8` (31 aligned): a 75-minute `-j4` permuter run with the
+`MotoAiLean` (31 aligned): a 75-minute `-j4` permuter run with the
 natural weights (base 1320, best 975: the parts' pointer in a temporary
 before the angle's stores, 40 aligned written plainly). The last block's
 declarations in all 24 orders, with the lane in a local of its own used
@@ -400,7 +400,7 @@ by both rows or by the first: none better.
 
 ## Group D4b
 
-`func_800678C8` (31 aligned). The original's last block keeps `m_468`
+`MotoAiLean` (31 aligned). The original's last block keeps `m_468`
 in `$a1` for the first row, copies it to `$a2` at the first `if`'s join
 and puts the first threshold in `$a1`: one variable that holds `m_468`
 and then the threshold. Written that way (`int r0 = m->m_468; ... if (r0
@@ -414,7 +414,7 @@ argument, with or without the doubling: 32 to 35.
 
 ## Group D6
 
-`func_80068900` (6 aligned, unchanged), from local-alloc.c's
+`MotoAiPickLane` (6 aligned, unchanged), from local-alloc.c's
 `combine_regs`. Local alloc ties the shift's output to `n->m_210` (the
 input that dies there) whenever all three of these hold. If any one
 fails, the shift gets a quantity of its own, and the widened-lives
@@ -432,7 +432,7 @@ sched1 moves its load first): 16.
 
 ## Group D14
 
-`func_80068B60` 162 to 157 aligned: the height map's cell read through a
+`MotoAiGround` 162 to 157 aligned: the height map's cell read through a
 pointer to the position (`Vector3 *pos = &m->m_64;` in the `p` arm). The
 original reads `vx` at 0x64 off the bike and `vz` through `$s2 =
 &m->m_64` (set in the `bnez`'s slot, then used again for the wall's
@@ -444,14 +444,14 @@ stack addresses (above) are still the main difference.
 
 ## Group D21
 
-- `func_80068B60` (157 aligned): the locals' addresses saved to the stack
+- `MotoAiGround` (157 aligned): the locals' addresses saved to the stack
   at the top are a different set (the original's `0x6C`, `0x3C`, `0x98`,
   `0x78`...; here `0x2C`, `0x38`) and `$s3`/`$s5` are swapped: the frame's
   layout first, not pins. Nothing tried.
 
 ## Group D23
 
-`func_80068B60` (157 aligned, unchanged). `Turn43`'s body written in
+`MotoAiGround` (157 aligned, unchanged). `Turn43`'s body written in
 place, in a block of the loop body: its locals take the original's slots
 from 0x58 (`q`, `r`), and five stack addresses are hoisted out of the loop
 and spilled as the original's are, but the three `SVECTOR`s go elsewhere
@@ -464,7 +464,7 @@ in, or `f->t` through a local in the inline: the same code (157).
 
 ## Group D20c
 
-`func_800678C8` from 31 to 20 aligned, every opcode in place (476
+`MotoAiLean` from 31 to 20 aligned, every opcode in place (476
 instructions). The last block's loads: in the `-dS` dump `m_46C` and the
 lane are set once, so sched1 raises them to the top priority when ready
 and they fill the row's load delays.
@@ -496,7 +496,7 @@ the product pinned: the same or worse), and the second row's speed is in
 
 ## Group D20d
 
-`func_800678C8` matches (20 aligned before). In the order it was found:
+`MotoAiLean` matches (20 aligned before). In the order it was found:
 
 - The spilled track's reload after the lane's load: sched2 keeps the
   order of loads of equal priority as sched1 left them, and reload
@@ -526,7 +526,7 @@ the product pinned: the same or worse), and the second row's speed is in
 
 ## Group D28
 
-`func_80068900` matches (6 aligned before). The lead from Group D20d
+`MotoAiPickLane` matches (6 aligned before). The lead from Group D20d
 (`combine_regs` ties `n->m_210` to its `<< 2` only while the input is
 local, the output new and the input dying there) taken literally: the
 lane read into `j` and kept live past the shift by an empty volatile asm
@@ -544,7 +544,7 @@ reused for the row's index (two sets) floats up the same way (16).
 
 ## Group D34
 
-`func_80068B60` 157 to 158 aligned, but 443 to 337 off by position: it
+`MotoAiGround` 157 to 158 aligned, but 443 to 337 off by position: it
 now builds 466 instructions with the original's frame (0x130) and every
 local in the original's slot, the base the hoisting work needs. Three
 changes, from group 3q's slot map: the turn's matrices written in place
@@ -572,7 +572,7 @@ adds an instruction; the height map's `if (p)` first, 161.
 
 ## Group D34b
 
-`func_80068B60` still 158 aligned (337 off by position, 466 built), still
+`MotoAiGround` still 158 aligned (337 off by position, 466 built), still
 parked. What loop.c does with the stack addresses (`-dL`, `-dumpbase`): it
 hoists every one passed to a call in the turn block (frame offsets 120,
 160, 88, 108, 200, 40, 60, 104 relative to the frame pointer, insns
@@ -598,7 +598,7 @@ Tried: the first product through chunk_43's `MulT43(&r, &t, &q)` makes its
 through it as well, 173 (457 built); either `VecRotateGte` through
 block-local `MATRIX *` pointers: no change.
 
-## Group D44: `func_80068B60` (158 to 135 aligned, 464 built)
+## Group D44: `MotoAiGround` (158 to 135 aligned, 464 built)
 
 D34b's reading, taken further: the original's hoisted addresses are the
 ones a pointer held, set where CSE can't fold it back into the frame
@@ -617,7 +617,7 @@ hoists them, where the original passes each fresh (a single-use pseudo,
 substituted by loop.c's `reg_single_usage` case, or no pseudo at all);
 `0x1000` still loses `$fp` to the 1.
 
-## Group D59: `func_80068B60` (135 to 101 aligned, 465 built)
+## Group D59: `MotoAiGround` (135 to 101 aligned, 465 built)
 
 - **The wheels' slots.** The original's wheel blocks have `n` at 0x78
   and `v` at 0x88, then `n` at 0x98 and `v` at 0xA8 (over the turn's
@@ -647,7 +647,7 @@ substituted by loop.c's `reg_single_usage` case, or no pseudo at all);
   moves: 138-227. A greedy sweep from 101 gave 100 with a swap that
   reorders a call's argument and its store; not kept.
 
-## Group D59b: `func_80068B60` (101 to 90 aligned, 466 built)
+## Group D59b: `MotoAiGround` (101 to 90 aligned, 466 built)
 
 - The ground test as `!(m->m_64.vy > m->m_324)`: `vy` is loaded first,
   as the original's, and the build is now the original's 466
@@ -664,7 +664,7 @@ substituted by loop.c's `reg_single_usage` case, or no pseudo at all);
   top, 115; `VecAdd(&x, f.t)` with the address, 101; `w` and `x`
   through pointers (`pw->vz = 0xCF5`, the original's store), 128-129.
 
-## Group D61: `func_80068B60` (notes, nothing kept, 90 aligned)
+## Group D61: `MotoAiGround` (notes, nothing kept, 90 aligned)
 
 - **The rotations through an inline, alone or mixed.** Each subset of
   the three `MatRotationSV_44` calls through a one-call inline (`TRot43`)
@@ -698,7 +698,7 @@ substituted by loop.c's `reg_single_usage` case, or no pseudo at all);
   `0x1000` losing `$fp`.
 
 
-## Group D63: `func_80068B60` (notes, nothing kept, 90 aligned)
+## Group D63: `MotoAiGround` (notes, nothing kept, 90 aligned)
 
 On D61's 102 base (the three rotations through `TRot43`, the first
 wheel's `cell = 0` at the `x, w` block's top):
@@ -721,7 +721,7 @@ wheel's `cell = 0` at the `x, w` block's top):
   constant operand"). `-fno-rerun-cse-after-loop`, `-fno-rerun-loop-opt`
   and `-fno-strength-reduce` leave `$s4` on `x` (102-107).
 
-## Group D71: `func_80068B60` (notes, nothing kept, 90 aligned)
+## Group D71: `MotoAiGround` (notes, nothing kept, 90 aligned)
 
 On the 90 build: a pointer to `x` for its last two uses (`VecSubTo`,
 `VecAddTo`), set before or after `VecRotate`, is folded by CSE (no
@@ -732,7 +732,7 @@ block local, which put that address in a saved register and moved the
 slots. Not tried here: whether a temporary of this function (the
 wheels' or the turn's) is likewise one of an enclosing block's.
 
-## Group D78: `func_80068B60` (notes, nothing kept, 90 aligned)
+## Group D78: `MotoAiGround` (notes, nothing kept, 90 aligned)
 
 - **`w.vz` through a pointer (the #1149 rule).** The original stores
   `w.vx`, `w.vy` as `0x68($sp)`, `0x6C($sp)` and `w.vz` as `0x8($s4)`,
@@ -756,7 +756,7 @@ wheels' or the turn's) is likewise one of an enclosing block's.
 - Left as D63: `x`'s hoisted address ranking under `w`'s, with `pw` the
   next step once that is found.
 
-## Group D80b: `func_80068B60` (90 to 82 aligned, 465 built)
+## Group D80b: `MotoAiGround` (90 to 82 aligned, 465 built)
 
 - **Why every `sp+0x58` was one pseudo.** `-dt` (`gccdump.cse`) shows
   it. Written `(Vector3 *)q.t` in the caller, the translation's address
@@ -788,7 +788,7 @@ wheels' or the turn's) is likewise one of an enclosing block's.
   built). What's left is to get `ft`'s priority under the five others
   without moving its set.
 
-## Group D80c: `func_80068B60` (82 to 52 aligned, 466 built, 332 to 134 off by position)
+## Group D80c: `MotoAiGround` (82 to 52 aligned, 466 built, 332 to 134 off by position)
 
 From D80b's lead (the three rotations through `TRot43`, `ft = MatT43(&f)`
 after the `m_44C` block: the original's six hoisted addresses, 119):
@@ -830,7 +830,7 @@ after the `m_44C` block: the original's six hoisted addresses, 119):
   rotations' store order, and the `x, w` block's scheduling around
   `VecAddTo`.
 
-## Group D88: `func_80068B60` (52 aligned to a match)
+## Group D88: `MotoAiGround` (52 aligned to a match)
 
 From D80c's 52 (466 built, every saved register and spill slot the
 original's), each step measured alone and kept in this order:

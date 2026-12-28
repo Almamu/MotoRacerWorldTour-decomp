@@ -3,8 +3,8 @@
 The race of chunk_37 (`Own38`) and its run's five bikes (0x568 bytes):
 - a counter at `D_800CB3C8`, a call when it reaches 1 and another when
   it's back to 0;
-- a bike set up: its controls cleared (`func_8005F380`: 16 bytes, a
-  table of 32 and one of 24, then `func_8005F464`), its body pointed back
+- a bike set up: its controls cleared (`BikeControlsClear`: 16 bytes, a
+  table of 32 and one of 24, then `BikeControlsNewFrame`), its body pointed back
   at it, then the calls for its kind (`Mr3SetupBike`, parked);
 - a bike's calls by kind when its state's first byte is set;
 - a bike's controls read into flags (the two shorts at 0 and 2 or'ed),
@@ -65,7 +65,7 @@ global (`D_800CB3C8`).
     address after the first word.
 - **Still asm.** `Mr3Start` and `RaceEntryStep` (614 and 681
   instructions); `RaceEntryHitWalls` matched later (see the follow-up below).
-- **`func_8005F0D4` (fifth pass).** The picks' table is indexed by bytes
+- **`RaceApplyOptions` (fifth pass).** The picks' table is indexed by bytes
   (the index shifted before the table's `lui`), and each struct copy goes
   through a pointer to its destination taken first (`Set38 *d =
   &D_800C71C4; *d = ...;`); assigned directly, the source's address came
@@ -76,8 +76,8 @@ global (`D_800CB3C8`).
 | Function | State | Notes |
 |---|---|---|
 | `Mr3Start` | matched (D5e) | the race set up |
-| `func_8005DAF4` | matches | the counter down, a call at 0 |
-| `func_8005DB30` | matches | the counter up, a call at 1 |
+| `Mr3SetupStaticFini` | matches | the counter down, a call at 0 |
+| `Mr3SetupStaticInit` | matches | the counter up, a call at 1 |
 | `Mr3ResetBike` | matches | a bike set up |
 | `Mr3SetupBike` | matched | the calls for a bike's kind |
 | `Mr3PlaceBike` | matches | a bike's calls by kind |
@@ -89,9 +89,9 @@ global (`D_800CB3C8`).
 | `Mr3ReplayCheck` | matches | a bike of kind 1 passed to `ReplayInputCheckParity` |
 | `RaceEntryStep` | matched (wave 6) | a bike's step: the replay's or the physics' |
 | `RaceEntryHitWalls` | matches | the bike's contact points against two shapes |
-| `func_8005F0D4` | matches | the players' picks copied to the globals |
-| `func_8005F358` | matches | a bike's controls cleared, returned |
-| `func_8005F380` | matches | a bike's controls cleared |
+| `RaceApplyOptions` | matches | the players' picks copied to the globals |
+| `BikeControlsInit` | matches | a bike's controls cleared, returned |
+| `BikeControlsClear` | matches | a bike's controls cleared |
 
 ## Second pass
 
@@ -119,7 +119,7 @@ global (`D_800CB3C8`).
 
 - `Mr3Start` (614 instructions, the race set up: the cameras from the
   ghost's model, the run's list, the racers' names "n_curmotoX" with their
-  number, the bikes' values through chunk_41's `func_80064AA0`, the HUD's
+  number, the bikes' values through chunk_41's `MotoAiSetup`, the HUD's
   colours) is written in full and parked: 609 instructions against 614,
   529 off. The original rebuilds the tables' addresses (`gReplayPathPlayed`,
   `gReplayPathRecorded`) for each call where GCC keeps them in saved registers,

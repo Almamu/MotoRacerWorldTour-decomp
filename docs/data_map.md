@@ -115,16 +115,16 @@ changed.
     18's, a string of 39's and 40's tables again: a run neither 38/39 nor
     39/40 can be cut in. One source now, chunk_38 (0x8005D15C-0x80062E40;
     chunk_39 and chunk_40 are gone, and 38 and 40 match with 39's
-    `-fmove-all-movables`; its head, to `func_8005DB30`, is the file
+    `-fmove-all-movables`; its head, to `Mr3StaticInit`, is the file
     before's), owning 0x800C6AE0-0x800C7644. Its tail
     (0x800C75F4) is the tricks' start poses (chunk_17 reads them too;
     `D_800C75F6` and `D_800C75F7`, which chunk_38 reads with $gp, are second
     names in one 8-byte array), chunk_18's crash shapes (6 rows of two 5-byte
     halves, `D_800C7601` the second halves' name) and `"%s: %d PTS"`. The
-    file ends there (its code with `func_80062DB4`, its static initializer):
+    file ends there (its code with `AnimListsStaticInit`, its static initializer):
     the three tables of speeds and a vtable after it (0x800C7644-0x800C7684)
     are the next file's, chunk_41 (a bike model's base class, from
-    `func_80062E40`: only its `func_80063250` reads the tables), the next
+    `MotoBaseInit`: only its `MotoBaseRevsFromSpeed` reads the tables), the next
     vtable (0x800C7684) chunk_42's (the derived class: chunk_41's tail to
     chunk_44's head), then the HUD's three, which its file defines (`hud.cpp`)
     (docs/source_files.md: deferred inlines end those files). The merge
@@ -420,7 +420,7 @@ chunk_32, 36c, 37b and 38 (0x800CB368-0x800CB428, once chunk_37 was cut at
 chunk_33 too; `D_800CB374` its `m_0C`, a second name), then on 8 the race places'
 (the music picked, an int and 0x18 bytes nothing reads, `D_800CB3BC`, the users
 count of `Mr3StaticInit`, `D_800CB3C4`), the race start-up's (the users count of
-`func_8005DB30`, the 0x30-byte object it constructs, `D_800CB400`'s two scales,
+`Mr3SetupStaticInit`, the 0x30-byte object it constructs, `D_800CB400`'s two scales,
 8 bytes nothing reads) and the race's three words, each with a word nothing
 reads after it.
 

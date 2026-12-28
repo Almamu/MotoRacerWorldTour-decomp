@@ -312,8 +312,8 @@ void Mr3SetupRaceEnd(CModuleMr3 *o);
 void RaceEntrySetCockpit(RaceEntry *b, CModuleMr3 *o);
 // An entry's bike's model parts, or an object's, set from the race's m_0C (chunk_38)
 struct Cobjet;
-void func_800614C0(CModuleMr3 *o, int i);
-void func_80061510(CModuleMr3 *o, Cobjet *c);
+void Mr3SetBikeLods(CModuleMr3 *o, int i);
+void Mr3SetObjectLods(CModuleMr3 *o, Cobjet *c);
 }
 
 #endif

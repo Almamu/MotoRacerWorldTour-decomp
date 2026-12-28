@@ -6,10 +6,10 @@ More of the race (`Own35`, chunk_34's `Own34`), its run and bikes:
   within 0x31000, the one whose model has its value at 0x59 set first
   (`func_80058364`);
 - the camera's bike (`Cam35` at the race's 0x3EC, its bike at 0x74) of
-  kind 2: its model passed to a run of functions (`func_80068900`,
-  `func_800681A4`, `func_800653F4` by the bike's state, then
-  `func_80065954`, `func_80068B60`, `func_800663AC`, `func_800692EC`,
-  `func_800678C8`), and the bikes of kind 2 in the race to the group at
+  kind 2: its model passed to a run of functions (`MotoAiPickLane`,
+  `MotoAiBehave`, `MotoAiSpeeds` by the bike's state, then
+  `MotoAiSteer`, `MotoAiGround`, `MotoAiTurn`, `MotoAiWheels`,
+  `MotoAiLean`), and the bikes of kind 2 in the race to the group at
   0x3F4 (`func_80058FCC`);
 - parked: the bikes' states and times reset for a start
   (`func_80057B18`), the clamped squared distance of two positions
@@ -29,7 +29,7 @@ globals `D_800C68BC` and `D_800CB3C4`.
 
 ## Notes
 
-- **A case with its own call.** `func_80058FCC` calls `func_800653F4`
+- **A case with its own call.** `func_80058FCC` calls `MotoAiSpeeds`
   with 0 for the state 1 and with a value for 2 to 4; the original's
   compare tree tests 2 first, then below 3. `case 2:` with its own call
   (the same as `case 3: case 4:`'s) gave it; with the three cases
@@ -70,7 +70,7 @@ globals `D_800C68BC` and `D_800CB3C4`.
 | `func_80057CF4` | matches | a call passed through |
 | `func_80057D14` | matches | a bike's axes from its matrix |
 | `func_80057FC4` | matches | a squared distance (wave 3) |
-| `func_80058070` | matches | the collisions (a fourth argument to func_80062828) |
+| `func_80058070` | matches | the collisions (a fourth argument to RaceEntryBump) |
 | `func_80058364` | matches | two bikes' models, in order |
 | `func_800583BC` | matches (group D6b) | the bikes' sounds and smoke |
 | `func_800589B0` | matches | the race's frame of the bikes |
@@ -148,10 +148,10 @@ much worse, 42 off).
 
 ## Group 3, wave 4
 
-- **`func_80058070`** (the collisions) matches: chunk_40's `func_80062828`
+- **`func_80058070`** (the collisions) matches: chunk_40's `RaceEntryBump`
   takes the other bike's model as a fourth argument (it saves `$a3` on
   entry and reads 0x10C, 0x59 and 0x64 through it), so the call is
-  `func_80062828(b, &m->m_64, &m->m_11C, m)` and the model is in `$a3` as
+  `RaceEntryBump(b, &m->m_64, &m->m_11C, m)` and the model is in `$a3` as
   in the original. No change to the function itself.
 
 ## Wave 4 (group 3d)

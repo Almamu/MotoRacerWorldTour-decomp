@@ -30,9 +30,7 @@ void *memset(void *p, int c, size_t n);
 
 extern int D_800D13D8;
 int sprintf(char *s, const char *f, ...);
-void func_8005F380(ReplayControls *d);
-
-int func_8006C064(ReplayInput *t, short s);
+void BikeControlsClear(ReplayControls *d);
 }
 
 int gReplayDesyncs = 0;
@@ -126,7 +124,7 @@ int ReplayInputAddEvent(ReplayInput *t, u32 b, u32 c) {
     return r;
 }
 
-int func_8006C064(ReplayInput *t, short s) {
+int ReplayInputSetFrameTime(ReplayInput *t, short s) {
     if (t->m_recorded >= 8000) {
         return 0;
     }
@@ -246,7 +244,7 @@ int ReplayInputPlay(ReplayInput *t, ReplayControls *d, u16 *out) {
         return 0;
     }
     *out = t->m_cur.m_02;
-    func_8005F380(d);
+    BikeControlsClear(d);
     d->m_00 = t->m_cur.m_00;
     d->m_04 = t->m_cur.m_04;
     d->m_08 = t->m_cur.m_08 != 0;
@@ -575,8 +573,8 @@ SfxBank gSfxBanks[11] = {
 // Declared a short (chunk_46 indexes it from there)
 short gSfxVolumes_def[8] asm("gSfxVolumes") = {0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0};
 SceneSounds *gSceneSounds = 0;
-s8 D_800C7F2C = 0;
-s8 D_800C7F2D = 0;
+s8 gSfxHorn = 0;
+s8 gSfxTwoPlayers = 0;
 s8 D_800C7F2E = 0;
 
 void SfxInit(void) {
@@ -658,7 +656,7 @@ void SfxLoadRace(int a, int b, int c) {
     gSfxBike = b;
     gSfxRaceKind = a;
     gSfxTrack = c;
-    D_800C7F2C = (u32)(c - 14) < 2;
+    gSfxHorn = (u32)(c - 14) < 2;
 }
 #undef REVERBS45
 
@@ -675,8 +673,8 @@ void SfxUnloadRace(void) {
     SndWorldFreeBank(&gSndWorld);
 }
 
-void func_8006CA78(u8 c) {
-    D_800C7F2D = c;
+void SfxSetTwoPlayers(u8 c) {
+    gSfxTwoPlayers = c;
 }
 
 /* A sound started: on the banks if they have it, else on the channels. */

@@ -353,7 +353,7 @@ void func_800A0248_36(List36 *l) asm("RecordTableClearRacers");
 void HudFeedClear(void *a);
 void HudListUpdate(void *a, int b);
 Txt36 *HudListAddText(void *c, int a, char *s, int d, int e, int f, int g);
-void func_8005F380(Ctl36 *c);
+void BikeControlsClear(Ctl36 *c);
 void func_8004C1BC(CModuleMr3 *o, int a, int b);
 void func_8004C38C(CModuleMr3 *o);
 void func_8005148C(RaceEntry *b, void *e);
@@ -617,7 +617,7 @@ void func_8005A59C(CModuleMr3 *o) {
             }
         }
         for (i = 1; i >= 0; i--) {
-            func_8005F380(&((Ctl36 *)o->m_2F0)[i]);
+            BikeControlsClear(&((Ctl36 *)o->m_2F0)[i]);
         }
         for (i = 1; i >= 0; i--) {
             VtEntry36 *v = &((Slot36 *)o->m_C74)[i].m_0C[5];
@@ -879,7 +879,7 @@ void HudListRemoveId(void *c, int id);
 Spr37 *HudListAddText_37(void *c, int a, int b, int d, int e, int f, int g) asm("HudListAddText");
 void func_8005108C(RaceEntry *b, int a);
 void func_80051094(RaceEntry *b);
-void func_80061250(RaceEntry *b);
+void RaceEntryRestart(RaceEntry *b);
 // track.h's TrackSectionAt and TrackSectionPoint on this part's own view of a section (Ent37)
 Ent37 *TrackSectionAt37(TrackSections *l, int i) asm("TrackSectionAt");
 void *TrackSectionPoint37(Ent37 *e, int i) asm("TrackSectionPoint");
@@ -1009,7 +1009,7 @@ void Mr3ResetEntry(CModuleMr3 *o, RaceEntry *b, int n, int k) {
     if ((int)(b->m_flags << 26) >> 27 == 1) {
         MotoReset((CobjetMotoHumain *)s);
     } else if ((int)(b->m_flags << 26) >> 27 == 2) {
-        func_80064608((MotoAi *)s, o);
+        MotoAiReset((MotoAi *)s, o);
     }
     Mr3PlaceBike(o, n);
     if (!(o->m_race->m_00 & 0x3C)) {
@@ -1017,7 +1017,7 @@ void Mr3ResetEntry(CModuleMr3 *o, RaceEntry *b, int n, int k) {
         b->m_3E = -0x7FFF;
         b->m_3C = 0;
     }
-    func_800634BC(s, (CollSurface *)o->m_C6C);
+    MotoBasePlaceColl(s, (CollSurface *)o->m_C6C);
     if ((int)(b->m_flags << 26) >> 27 == 1) {
         CollFace *nd = 0;
         Vector3 v = s->m_pos;
@@ -1033,7 +1033,7 @@ void Mr3ResetEntry(CModuleMr3 *o, RaceEntry *b, int n, int k) {
         h->m_face = nd;
         VecCopy37(&h->m_pos, &v);
     }
-    func_80061250(b);
+    RaceEntryRestart(b);
     SfxBikeReset(n, b);
     TrackPlaceBike(o->m_3EC, n, o, 1);
 }

@@ -436,7 +436,7 @@ MotoBase *func_800508B4(void *a, const char *name, int kind) {
     case 0:
         break;
     case 2:
-        o = (MotoBase *)func_80064340((MotoAi *)operator new(0x49C));
+        o = (MotoBase *)MotoAiInit((MotoAi *)operator new(0x49C));
         break;
     case 1:
     case 3:

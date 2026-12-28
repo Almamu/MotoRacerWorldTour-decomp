@@ -21,7 +21,7 @@ void VecShrToV(Vector3 *d, Vector3 *s, int k) __asm__("VecShrTo");
 void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
 
 extern "C" {
-// The race module's mode, as func_80063A68 reads it off an entry
+// The race module's mode, as MotoBaseAvoidBikes reads it off an entry
 struct Mode41 {
     u8 m_00[0x3EC];
     int m_3EC; // the game mode
@@ -69,7 +69,7 @@ static inline void VecCopyL40(Vector3 *d, Vector3 *s) {
 }
 
 /* The constructor. */
-MotoBase *func_80062E40(MotoBase *o) {
+MotoBase *MotoBaseInit(MotoBase *o) {
     CobjetCtor40((Cobjet *)o);
     o->m_vtable = &D_800C766C;
     o->m_5A = 1;
@@ -88,12 +88,12 @@ MotoBase *func_80062E40(MotoBase *o) {
     o->m_flags |= 0x1000000;
     VecZero40(&o->m_pos);
     SVecZero40(&o->m_rx);
-    func_80062FB4(o);
+    MotoBaseReset(o);
     return o;
 }
 
 /* The destructor: the five states freed. */
-void func_80062EEC(MotoBase *o, int f) {
+void MotoBaseDelete(MotoBase *o, int f) {
     o->m_vtable = &D_800C766C;
     if (o->m_bodyColl) {
         CollPosDelete(o->m_bodyColl, 3);
@@ -119,7 +119,7 @@ void func_80062EEC(MotoBase *o, int f) {
 }
 
 /* Everything moving reset. */
-void func_80062FB4(MotoBase *o) {
+void MotoBaseReset(MotoBase *o) {
     o->m_sinceCrash = 10000;
     o->m_108 = 0;
     o->m_sinceHit = 10000;
@@ -146,11 +146,11 @@ void func_80062FB4(MotoBase *o) {
     o->m_198 = 0;
     o->m_170 = 0;
     o->m_61 = 0;
-    func_800630D8(o);
+    MotoBaseResetDrive(o);
     RacePosInit(&o->m_1B4);
 }
 
-void func_800630D8(MotoBase *o) {
+void MotoBaseResetDrive(MotoBase *o) {
     o->m_spin = 0;
     o->m_frontWheelAngle = 0;
     o->m_frontWheelRate = 0;
@@ -181,7 +181,7 @@ void func_800630D8(MotoBase *o) {
     o->m_braking = 1;
     o->m_14C = 0;
     VecZero40(&o->m_84);
-    func_800631A4(o);
+    MotoBaseKeepLast(o);
     o->m_60 = o->m_5F;
     o->m_5C = 0;
     o->m_5D = 0;
@@ -190,7 +190,7 @@ void func_800630D8(MotoBase *o) {
 }
 
 /* The current values kept as the last ones. */
-void func_800631A4(MotoBase *o) {
+void MotoBaseKeepLast(MotoBase *o) {
     VecCopyL40(&o->m_A8, &o->m_9C);
     VecCopyL40(&o->m_C0, &o->m_B4);
     o->m_114 = o->m_110;
@@ -204,7 +204,7 @@ void func_800631A4(MotoBase *o) {
     }
 }
 
-void func_80063250(MotoBase *o) {
+void MotoBaseRevsFromSpeed(MotoBase *o) {
     int v;
     int i;
     short *t;
@@ -247,7 +247,7 @@ void func_80063250(MotoBase *o) {
 void VecShrToV(Vector3 *d, Vector3 *s, int k) __asm__("VecShrTo");
 
 /* 0x84 = ((0x64 - 0x78) * (gTimerFrameRate >> 6)) >> 6, per component. */
-void func_80063398(MotoBase *o) {
+void MotoBaseUpdateVelocity(MotoBase *o) {
     Vector3 c;
     Vector3 b;
     Vector3 a;
@@ -284,10 +284,10 @@ int MotoBaseBarTurn(MotoBase *o) {
 // An empty method in two vtables: its vector, passed by value in $a1-$a3,
 // goes to its stack home (the stores are ordinary insns, so one fills the
 // jr delay slot). A varargs function saves $a0 too.
-void func_8006347C(MotoBase *o, Vector3 v) {
+void MotoBaseBounce(MotoBase *o, Vector3 v) {
 }
 
-void func_8006348C(MotoBase *o, int *a, int *b) {
+void MotoBaseGetPlace(MotoBase *o, int *a, int *b) {
     if (a) {
         *a = o->m_1B4.m_sec1;
     }
@@ -359,7 +359,7 @@ static inline void Push41(CollPos *s, CollFace *c, Vector3 *p) {
 }
 
 // A vector turned by m, and moved: one call each, so their address arguments are rebuilt
-// at each call (func_800634BC)
+// at each call (MotoBasePlaceColl)
 static inline void Mul41(MATRIX *m, Vector3 *w, Vector3 *v) {
     VecRotate(m, w, v);
 }
@@ -369,7 +369,7 @@ static inline void Add41(Vector3 *v, Vector3 *t) {
 /* The cells under the object and at 0x147A to either side, pushed into its states. The two
  * turns' calls are one-call inlines, so &v is built for each (its register born only at
  * VecAddTo), with &m.t taken between the first two calls and &out before the turn. */
-void func_800634BC(MotoBase *o, CollSurface *g) {
+void MotoBasePlaceColl(MotoBase *o, CollSurface *g) {
     Vector3 p;
     MATRIX m;
     MATRIX r;
@@ -420,7 +420,7 @@ static inline void StCopy41(CollPos *d, CollPos *s) {
 }
 
 /* The states copied from s. */
-void func_80063848(MotoBase *d, MotoBase *s) {
+void MotoBaseCopyColl(MotoBase *d, MotoBase *s) {
     StCopy41(d->m_bodyColl, s->m_bodyColl);
     StCopy41(d->m_224, s->m_224);
     StCopy41(d->m_228, s->m_228);
@@ -446,12 +446,12 @@ int MotoBaseRearSurface(MotoBase *o) {
     return r;
 }
 
-int func_80063A5C(MotoBase *o) {
+int MotoBaseSpeed(MotoBase *o) {
     return o->m_134;
 }
 
-/* Each bike of mode 2 in turn: the others within range ahead and behind passed to func_80063C60. */
-void func_80063A68(MotoBase *o, CModuleMr3 *g) {
+/* Each bike of mode 2 in turn: the others within range ahead and behind passed to MotoBaseAvoid. */
+void MotoBaseAvoidBikes(MotoBase *o, CModuleMr3 *g) {
     RaceEntry *self = o->m_54;
     int k;
 
@@ -511,7 +511,7 @@ void func_80063A68(MotoBase *o, CModuleMr3 *g) {
                         u8 *vel = (u8 *)&p->m_11C;
                         int sp = p->m_10C;
 
-                        func_80063C60(o, pos, vel, sp, k, p, d);
+                        MotoBaseAvoid(o, pos, vel, sp, k, p, d);
                     }
                     b = p->m_1B4.m_prev;
                     if (b == o->m_54) {
@@ -529,7 +529,7 @@ void func_80063A68(MotoBase *o, CModuleMr3 *g) {
                         u8 *vel = (u8 *)&p->m_11C;
                         int sp = p->m_10C;
 
-                        func_80063C60(o, pos, vel, sp, k, p, d);
+                        MotoBaseAvoid(o, pos, vel, sp, k, p, d);
                     }
                     b = p->m_1B4.m_next;
                     if (b == o->m_54) {
@@ -551,7 +551,7 @@ static inline void VecCopy41(Vector3 *d, Vector3 *s) {
 
 /* Another bike close by (at pos, heading dir, at speed a, d along the track): this one's push
  * away from it and its speed limit behind it. */
-void func_80063C60(MotoBase *o, int *pos_p, u8 *dir_p, int a, int k, MotoBase *other, int d) {
+void MotoBaseAvoid(MotoBase *o, int *pos_p, u8 *dir_p, int a, int k, MotoBase *other, int d) {
     Vector3 dn, w, u, d2, v, r, t, e, n, side, f, h, x, g;
     Vector3 *pos = (Vector3 *)pos_p;
     Vector3 *dir = (Vector3 *)dir_p;
@@ -714,7 +714,7 @@ void func_80063C60(MotoBase *o, int *pos_p, u8 *dir_p, int a, int k, MotoBase *o
     }
 }
 
-void func_800642D0(MotoBase *o) {
+void MotoBaseKeepGround(MotoBase *o) {
     if (++o->m_15C > 16) {
         o->m_15C = 16;
     }
@@ -733,6 +733,6 @@ short D_800C765C_def[8] __asm__("D_800C765C") = {0x0666, 0x08CC, 0x0C00, 0x0EB8,
 
 extern "C" {
 // clang-format off
-VtEntry D_800C766C_def[3] __asm__("D_800C766C") = {VT_NONE, VT_FUNC(func_80062EEC), VT_FUNC(func_8006347C)};
+VtEntry D_800C766C_def[3] __asm__("D_800C766C") = {VT_NONE, VT_FUNC(MotoBaseDelete), VT_FUNC(MotoBaseBounce)};
 // clang-format on
 }

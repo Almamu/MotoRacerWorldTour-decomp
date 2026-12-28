@@ -931,7 +931,7 @@ void BikeSoundsUpdate(BikeSounds *e, RaceEntry *b) {
         e->m_70 = f;
     }
     if (b->m_324) {
-        if (D_800C7F2C) {
+        if (gSfxHorn) {
             Play47(&gSndWorld, 0x67);
         }
         b->m_324 = 0;
@@ -1044,7 +1044,7 @@ void SfxBikeReset(int i, RaceEntry *x) {
 void SfxBikeUpdate(int i, RaceEntry *x, int d) {
     int v = 0x40;
 
-    if (D_800C7F2D) {
+    if (gSfxTwoPlayers) {
         v = *(int *)((i << 2) + (u8 *)&D_800C838C);
     }
     D_800D2EC4[0] = v;

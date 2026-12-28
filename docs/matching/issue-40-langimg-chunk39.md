@@ -4,7 +4,7 @@ A player's controls, one entry (`Ent39`, 0x330 bytes) per pad:
 - **The flags.** Two words of flags set from each control's state (0xFF
   pressed, 0 released), with the analogue values scaled to a byte
   (`x * 127 / 98`) and turned into directions past a threshold.
-- **The bits set this frame.** `func_8005F480` sets them; the frame's
+- **The bits set this frame.** `BikeControlsPress` sets them; the frame's
   reset copies them to the last frame's.
 - **A ring of 32 key records.** Each has a key, the time pressed, and the
   time released (-1 while held). It is searched from the newest, pushed
@@ -30,7 +30,7 @@ small globals (`D_800C75F6`, `D_800C75F7`, `D_800CB410`).
 - **One family of setters.** Seventeen functions take `(int *state,
   Own39 *o, int *index)`. A dozen of them find the entry, set or clear a
   flag on 0xFF or 0 (sometimes a byte too), and pass a bit on to
-  `func_8005F480`.
+  `BikeControlsPress`.
   Written the same way, they matched at once. The ones that clear a
   direction fall back to the opposite one's value with `else if`.
 - **A division by 98.** `x * 127 / 98` is a multiply by `0x5397829D` and
@@ -38,22 +38,22 @@ small globals (`D_800C75F6`, `D_800C75F7`, `D_800CB410`).
 - **A padded struct moved a stride.** A bike's stride came out 0x56C, not
   0x568, because a 0x35-byte struct with a pointer in it pads to 0x38.
   Check the strides in the asm when a struct holds a smaller one.
-- **A local read before the test.** `func_80060340` reads the race
+- **A local read before the test.** `PadHorn` reads the race
   pointer before testing the index (`Run39 *r = o->m_378; if (k >= 0) b =
   &r->m_2E8[k];`).
-- **One counter per loop.** `func_8005FAB8`'s first loop has no call, so
+- **One counter per loop.** `BikeControlsButtons`'s first loop has no call, so
   its counter belongs in `$v1`. One `i` for both loops put it in the
   second loop's saved register.
-- **The original's own bug.** `func_8005FCE8` builds a copy of the pad
+- **The original's own bug.** `PadFrame` builds a copy of the pad
   with bit 8 masked, storing the masked fields twice. It then passes the
   pad itself on; the copy is never used.
 - **`do { } while (0)`, twice (the permuter).** The ring's search
-  (`func_8005F4A4`) has its loop inside one. GCC then keeps the counter
+  (`BikeControlsFindKey`) has its loop inside one. GCC then keeps the counter
   live when the key is found, so it undoes the `i--` it took into the
   comparison's delay slot (`i++`), as the original does. The pause
-  button (`func_80060668`) has its whole body inside one, for its
+  button (`PadStart`) has its whole body inside one, for its
   registers. Workarounds, marked at the use.
-- **The pause menus' order.** In `func_80060668` the restart menu's block
+- **The pause menus' order.** In `PadStart` the restart menu's block
   comes first, so its condition is the `if`'s (`D_800D5FC8 != none ||
   (gGameMode != 8 && gGameMode != 4)`).
 
@@ -61,28 +61,28 @@ small globals (`D_800C75F6`, `D_800C75F7`, `D_800CB410`).
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8005F464`, `func_8005F480` | match | the frame's bits reset and set |
-| `func_8005F4A4` | matches | the ring searched from the newest (a `do { } while (0)`) |
-| `func_8005F514` | matches | a key's record pushed on the ring, or closed |
-| `func_8005F638` | matches (group 3k) | the button sequences followed: the table declared small |
-| `func_8005FAB8` | matches | the ring's held records closed, or the changed buttons passed on |
-| `func_8005FB98`, `func_8005FC40` | match | left and right |
-| `func_8005FCE8` | matches | the frame's input |
-| `func_8005FEB0` to `func_80060298` | match | the flags' setters |
-| `func_80060340` | matches | a bike flagged on a press |
-| `func_80060410`, `func_800604D0`, `func_800605A4` | match | the analogue values scaled and turned into directions |
-| `func_80060650`, `func_80060658`, `func_80060660` | match | empty |
-| `func_80060668` | matches | the pause button (a `do { } while (0)`) |
-| `func_800608A8` | matches | a pad's state reset and passed on |
-| `func_8006095C` | matches | a comparator |
-| `func_80060980` | matches (group 3m) | a bike's animation each frame |
-| `func_80061250` | matches | a bike's reset, then three of its fields |
-| `func_80061284` | matches | a bike's reset |
+| `BikeControlsNewFrame`, `BikeControlsPress` | match | the frame's bits reset and set |
+| `BikeControlsFindKey` | matches | the ring searched from the newest (a `do { } while (0)`) |
+| `BikeControlsKey` | matches | a key's record pushed on the ring, or closed |
+| `BikeControlsCombos` | matches (group 3k) | the button sequences followed: the table declared small |
+| `BikeControlsButtons` | matches | the ring's held records closed, or the changed buttons passed on |
+| `PadSteerLeft`, `PadSteerRight` | match | left and right |
+| `PadFrame` | matches | the frame's input |
+| `PadUp` to `PadView` | match | the flags' setters |
+| `PadHorn` | matches | a bike flagged on a press |
+| `PadSteerAxis`, `PadThrottleAxis`, `PadPitchAxis` | match | the analogue values scaled and turned into directions |
+| `PadNone0`, `PadNone1`, `PadNone2` | match | empty |
+| `PadStart` | matches | the pause button (a `do { } while (0)`) |
+| `PadConnection` | matches | a pad's state reset and passed on |
+| `IntCompare` | matches | a comparator |
+| `RaceEntryAnimate` | matches (group 3m) | a bike's animation each frame |
+| `RaceEntryRestart` | matches | a bike's reset, then three of its fields |
+| `RaceEntryReset` | matches | a bike's reset |
 | `FaceAnimSetFrame` | matched (wave 14) | a sprite's frame on its primitives (the division by `asm` steps) |
 
 ## Inline helpers
 
-- `func_80061284` matches (from 73 off): the cameras placed through an
+- `RaceEntryReset` matches (from 73 off): the cameras placed through an
   inline function whose own local is the model's position (`Cams39`), so
   its address is computed again for each of the two calls (#289's
   finding), and the channel at 0x100 reached through an inline accessor
@@ -92,7 +92,7 @@ small globals (`D_800C75F6`, `D_800C75F7`, `D_800CB410`).
 
 - The chunk is built with `-fmove-all-movables` (the Makefile): every
   matched function still matches.
-- `func_8005F638` (the button sequences followed) is written and parked,
+- `BikeControlsCombos` (the button sequences followed) is written and parked,
   3 off. `Ent39`'s 0x1AC is now 24 `Combo39` (keys entered, when the
   last was taken, that key's press and release), 0x198 an `int` of a bit
   per sequence, and `D_800C6FD8` the sequences (`u16 [][9]`,
@@ -123,7 +123,7 @@ small globals (`D_800C75F6`, `D_800C75F7`, `D_800CB410`).
 
 ## Wave 4 (group 3)
 
-- `func_8005F638` (3 off): no `-fno-*` flag helps (a sweep of 24; the
+- `BikeControlsCombos` (3 off): no `-fno-*` flag helps (a sweep of 24; the
   nearest is `-fno-force-mem`, 7). `-mno-split-addresses` gets the
   `lui` into the loop as the original's but 142 off elsewhere. Not it
   either: the table pointer declared at function scope, cast from the
@@ -137,7 +137,7 @@ small globals (`D_800C75F6`, `D_800C75F7`, `D_800CB410`).
 
 ## Wave 5 (group 3f)
 
-`func_80060980` (a bike's animation each frame: its pose, a crash's
+`RaceEntryAnimate` (a bike's animation each frame: its pose, a crash's
 and a trick's clips, the trick's name, the pose's next step) is written
 and parked, 564 instructions. The bike (`Obj39`) gained its fields
 (0x28 the pad entry, 0x2C the race, 0x360 the clip playing, 0x3E0 the
@@ -167,7 +167,7 @@ from 550 off:
 
 ## Wave 7 (group 3k)
 
-`func_8005F638` matches (3 off to 0). The button table `D_800C6FD8`
+`BikeControlsCombos` matches (3 off to 0). The button table `D_800C6FD8`
 (`u16 [24][9]`) is read through a small alias, `extern int D_800C6FD8_s
 asm("D_800C6FD8");` used as `(u16 *)&D_800C6FD8_s`: GCC then emits one
 `la` for it, which `-fmove-all-movables` leaves in the loop as the
@@ -177,7 +177,7 @@ key's address, the table added last (`addu $v1, $v1, $t1`), came from
 `*(u16 *)(o + (int)tab)`; as `o + (char *)tab` (the first read's form,
 which matches) or `(char *)tab + o` GCC put the table first.
 
-`func_80060980`: 17 to 5 off. Its three table addresses through small
+`RaceEntryAnimate`: 17 to 5 off. Its three table addresses through small
 aliases (`gCrashFallTrack`, the clip table, at both of its reads; the font
 `gDisplayTable`; `D_800C75D0`): each is one `la` in the original, which
 keeps the `lui` and `addiu` together (the font's `jal` keeps its `nop`
@@ -197,7 +197,7 @@ after. The sizes and quotient in locals (in any order, before or after
 the division), or the uv computed inside the loop for
 `-fmove-all-movables` to hoist: 44-54.
 
-`func_80060980` (5 off): the trick table read through an `int` alias
+`RaceEntryAnimate` (5 off): the trick table read through an `int` alias
 (`&((Trick39 *)&D_800C72C0_s)[o->m_3DD]`, at one or both reads, as an
 `la`) leaves the add where it was and swaps the table and the index's
 registers (10 off); as `base + i`, `i + base`, byte offsets or the
@@ -205,7 +205,7 @@ index in a local, the same.
 
 ## Wave 9 (group 3m)
 
-`func_80060980` matches (5 off to 0). The first scheduling pass already
+`RaceEntryAnimate` matches (5 off to 0). The first scheduling pass already
 had the trick entry's `addu` before the clip's length loads, as the
 original (`-dS`); it was the delay-slot pass that moved the `addu` into
 `bnez $fp`'s slot. The original's slot holds `now - start` from the
@@ -246,5 +246,5 @@ h) << 8)`.
 
 ## Group 3ae (workarounds reviewed, none removed)
 
-- `func_8005F4A4`'s `do { } while (0)` around the `goto` search: the same `goto`s without it
+- `BikeControlsFindKey`'s `do { } while (0)` around the `goto` search: the same `goto`s without it
   (14 off), a `while`/`for` loop returning from inside or through `found` (18 to 24 off). Kept.

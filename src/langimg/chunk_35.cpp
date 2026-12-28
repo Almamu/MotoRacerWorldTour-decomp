@@ -36,7 +36,7 @@ int func_80058FCC(CModuleMr3 *o);
 void func_80058070(CModuleMr3 *o);
 void func_800574EC(CModuleMr3 *o, int k, RaceEntry *b);
 void func_80054744(CModuleMr3 *o, void *s, int t, int i, int a, int c, int d);
-void func_800681A4(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h, Track *c);
+void MotoAiBehave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h, Track *c);
 
 int func_80057B18(CModuleMr3 *o);
 void func_80057CF4(void *a);
@@ -117,7 +117,7 @@ void func_800574EC(CModuleMr3 *o, int k, RaceEntry *b) {
         c->m_327 = -1;
         VecCopyL35(&c->m_bike->m_pos, &b->m_bike->m_pos);
         VecCopyL35(&c->m_bike->m_lastPos, &c->m_bike->m_pos);
-        func_800634BC(c->m_bike, (CollSurface *)o->m_C6C);
+        MotoBasePlaceColl(c->m_bike, (CollSurface *)o->m_C6C);
         Mr3ScriptSet(o->m_script, 0, 0, 5000, 0, 0);
         Mr3ScriptSet(o->m_script, 1, 1, -1, 0, 0);
         Mr3ScriptStart(o->m_script, o, 0);
@@ -386,7 +386,7 @@ int func_80057FC4(Vector3 *a, Vector3 *b) {
     return r + t + dz;
 }
 
-/* The bikes' collisions, pair by pair. func_80062828 takes the other bike's model itself as a
+/* The bikes' collisions, pair by pair. RaceEntryBump takes the other bike's model itself as a
  * fourth argument, after its two vectors. */
 void func_80058070(CModuleMr3 *o) {
     int i, k;
@@ -395,7 +395,7 @@ void func_80058070(CModuleMr3 *o) {
     b = o->m_race->m_entries;
     for (i = 0; i < 5; i++, b++) {
         if (((u32)b->m_flags >> 6) & 1) {
-            func_800627B8(b);
+            RaceEntryClearHits(b);
             if (b->m_bike->m_59) {
                 ((CobjetMotoHumain *)b->m_bike)->m_inSlipstream = 0;
             }
@@ -409,12 +409,12 @@ void func_80058070(CModuleMr3 *o) {
                     MotoBase *p = a->m_bike;
                     MotoBase *q = b->m_bike;
 
-                    if (!TrackHasGates(o->m_3EC) || func_80062CF4(a, b, o->m_3EC, 5)) {
+                    if (!TrackHasGates(o->m_3EC) || RaceEntryNear(a, b, o->m_3EC, 5)) {
                         int d = func_80057FC4(&p->m_pos, &q->m_pos);
 
                         if (d < 0x1000) {
-                            func_800627C0(a, i);
-                            func_800627C0(b, k);
+                            RaceEntryAddHit(a, i);
+                            RaceEntryAddHit(b, k);
                         }
                         if (p->m_59 || q->m_59) {
                             func_80058364(o, a, b, d);
@@ -432,14 +432,14 @@ void func_80058070(CModuleMr3 *o) {
     }
     b = o->m_race->m_entries;
     for (i = 0; i < 5; i++, b++) {
-        if ((((u32)b->m_flags >> 6) & 1) && func_800627D8(b)) {
-            int k = func_800627E4(b);
+        if ((((u32)b->m_flags >> 6) & 1) && RaceEntryHasHits(b)) {
+            int k = RaceEntryTakeHit(b);
 
             if (k != -1) {
                 MotoBase *m = (MotoBase *)o->m_race->m_entries[k].m_bike;
 
                 if (!b->m_189 && !o->m_race->m_entries[k].m_189) {
-                    func_80062828(b, &m->m_pos, &m->m_11C, m);
+                    RaceEntryBump(b, &m->m_pos, &m->m_11C, m);
                 }
             }
         }
@@ -719,7 +719,7 @@ void RaceEntryStep(CModuleMr3 *o, RaceEntry *b);
 int func_800593CC(CModuleMr3 *o, int i, RaceEntry *b);
 int func_80056B68(CModuleMr3 *o, int i);
 int func_80056CD4(CModuleMr3 *o, int i, RaceEntry *b);
-void func_80060980(RaceEntry *b, u8 *p);
+void RaceEntryAnimate(RaceEntry *b, u8 *p);
 void func_800583BC(CModuleMr3 *o);
 void func_80051114(RaceEntry *b);
 int func_80059ECC(CModuleMr3 *o);
@@ -745,7 +745,7 @@ int func_800589B0(CModuleMr3 *o) {
                 if (b->m_18A) {
                     b->m_18A = 0;
                     b->m_185 = 1;
-                    func_80062440(b);
+                    RaceEntryCrashEnd(b);
                 }
             }
         }
@@ -790,7 +790,7 @@ int func_800589B0(CModuleMr3 *o) {
 
         for (i = 0, b = o->m_race->m_entries; i < 5; b++, i++) {
             if (((u32)b->m_flags >> 6) & 1) {
-                int t = func_80063A5C(b->m_bike);
+                int t = MotoBaseSpeed(b->m_bike);
 
                 if (b->m_34 < t) {
                     b->m_34 = t;
@@ -826,7 +826,7 @@ int func_800589B0(CModuleMr3 *o) {
         for (i = 0, b = o->m_race->m_entries; i < 5; b++, i++) {
             if (((u32)b->m_flags >> 6) & 1) {
                 SPAD_STACK(0x1F8003F8);
-                func_80060980(b, (u8 *)o->m_3E4 + 4);
+                RaceEntryAnimate(b, (u8 *)o->m_3E4 + 4);
                 SPAD_STACK_END();
                 if (i == pl && !o->m_304) {
                     if (b->m_326) {
@@ -872,7 +872,7 @@ int func_800589B0(CModuleMr3 *o) {
                     ReplayInputAddEvent(o->m_308, 2, 0);
                 }
                 SPAD_STACK(0x1F8003F8);
-                func_80062098(b, (int)o->m_C6C);
+                RaceEntryCrashStep(b, (int)o->m_C6C);
                 SPAD_STACK_END();
             }
         }
@@ -924,8 +924,8 @@ int func_80058FCC(CModuleMr3 *o) {
             MotoAi *m = (MotoAi *)b->m_bike;
             int st, v;
 
-            func_80068900(m, c);
-            func_80063A68((MotoBase *)c->m_74->m_bike, o);
+            MotoAiPickLane(m, c);
+            MotoBaseAvoidBikes((MotoBase *)c->m_74->m_bike, o);
             if (((Traffic *)o->m_3F4)->m_enabled) {
                 int i;
                 RaceEntry *p = o->m_race->m_entries;
@@ -936,7 +936,7 @@ int func_80058FCC(CModuleMr3 *o) {
                     }
                 }
             }
-            func_800681A4(m, b, o, o->m_race->m_10, c);
+            MotoAiBehave(m, b, o, o->m_race->m_10, c);
             st = o->m_race->m_1E08;
             if (st == 5 || st == 7 || st == 3 || st == 4) {
                 v = 0xFF;
@@ -945,23 +945,23 @@ int func_80058FCC(CModuleMr3 *o) {
             }
             switch (b->m_flagBytes[1]) {
             case 1:
-                func_800653F4(m, 0, c);
+                MotoAiSpeeds(m, 0, c);
                 break;
             case 2:
-                func_800653F4(m, v, c);
+                MotoAiSpeeds(m, v, c);
                 break;
             case 3:
             case 4:
-                func_800653F4(m, v, c);
+                MotoAiSpeeds(m, v, c);
                 break;
             default:
                 break;
             }
-            func_80065954(m, o);
-            func_80068B60(m, (CollSurface *)o->m_C6C, o);
-            func_800663AC(m, o);
-            func_800692EC(m);
-            func_800678C8(m, c);
+            MotoAiSteer(m, o);
+            MotoAiGround(m, (CollSurface *)o->m_C6C, o);
+            MotoAiTurn(m, o);
+            MotoAiWheels(m);
+            MotoAiLean(m, c);
         }
     }
     return 1;

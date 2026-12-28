@@ -385,20 +385,20 @@ void RacePosInit(RacePos *c);
 // up vectors, padded by pad; out gets that frame (chunk_31)
 void func_8005114C(RaceEntry *b, MATRIX *out, int pad);
 // An entry's bike pushed from at by push, other the bike it hit (chunk_38)
-void func_80062828(RaceEntry *w, Vector3 *at, Vector3 *push, MotoBase *other);
+void RaceEntryBump(RaceEntry *w, Vector3 *at, Vector3 *push, MotoBase *other);
 // An entry's crash and its events (chunk_38, the old chunk_40): its crash's frame (dt is passed
 // on to CrashBodyStep), started and ended (the bike put back on the track), its waiting bits
 // cleared, set, tested and taken (the first, or -1); whether two entries are within w points of
 // each other on the track's racing line
-void func_80061284(RaceEntry *e);
-void func_80062098(RaceEntry *e, int dt);
-void func_800623DC(RaceEntry *e);
-void func_80062440(RaceEntry *e);
-void func_800627B8(RaceEntry *e);
-void func_800627C0(RaceEntry *e, int b);
-int func_800627D8(RaceEntry *e);
-int func_800627E4(RaceEntry *e);
-int func_80062CF4(RaceEntry *a, RaceEntry *b, Track *t, int w);
+void RaceEntryReset(RaceEntry *e);
+void RaceEntryCrashStep(RaceEntry *e, int dt);
+void RaceEntryCrashStart(RaceEntry *e);
+void RaceEntryCrashEnd(RaceEntry *e);
+void RaceEntryClearHits(RaceEntry *e);
+void RaceEntryAddHit(RaceEntry *e, int b);
+int RaceEntryHasHits(RaceEntry *e);
+int RaceEntryTakeHit(RaceEntry *e);
+int RaceEntryNear(RaceEntry *a, RaceEntry *b, Track *t, int w);
 }
 
 static inline RaceEntry *RaceGetEntry(Race *r, int i) {

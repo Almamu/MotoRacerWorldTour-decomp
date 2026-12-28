@@ -118,6 +118,7 @@ void ReplayInputClear(ReplayInput *t);
 void ReplayInputRewind(ReplayInput *t);
 ReplayEvent *ReplayInputEvent(ReplayInput *t); // at the cursor, or 0
 int ReplayInputAddEvent(ReplayInput *t, u32 b, u32 c);
+int ReplayInputSetFrameTime(ReplayInput *t, short ms); // the frame's time, into m_cur
 int ReplayInputSetControls(ReplayInput *t, int a, ReplayControls *d);
 int ReplayInputRecord(ReplayInput *t);
 int ReplayInputWrite(ReplayInput *t);

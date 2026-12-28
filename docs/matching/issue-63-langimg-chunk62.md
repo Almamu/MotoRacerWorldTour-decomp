@@ -641,7 +641,7 @@ With `cc1plus -g` (each local's `.def`/`.val`, the frame added) and every
 stores and `addiu $x, $sp, off`), the frames of chunk_63's
 `AnimDrawKind1`, chunk_27's `CModuleMenuStart`, chunk_28's
 `func_80049C14`, chunk_57's `TrickMsgPlace` (no frame) and `ProgressGaugeDraw`,
-and of `AnimDrawKind0` and chunk_43's `func_80068B60`, are the original's:
+and of `AnimDrawKind0` and chunk_43's `MotoAiGround`, are the original's:
 the same frame size and every offset accessed the same number of times.
 None of them is off by a slot, so the frame isn't a lever for any of
 them.

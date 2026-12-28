@@ -104,7 +104,7 @@ int Mr3SetupRace(CModuleMr3 *o, Cfg37 *c);
 }
 
 extern "C" {
-// A bike's controls (what func_8005F380 clears)
+// A bike's controls (what BikeControlsClear clears)
 struct Ctl38 {
     short m_00;
     short m_02;
@@ -218,10 +218,10 @@ extern int D_800CB3D0;
 void func_8008788C(int *a, int b);
 void func_8008784C(int *a);
 void func_8005108C(RaceEntry *b, int a);
-void func_8005DAF4(void);
-void func_8005DB30(void);
+void Mr3SetupStaticFini(void);
+void Mr3SetupStaticInit(void);
 int Mr3ReplayRestore(CModuleMr3 *o, Cfg38 *c);
-void func_8005F380(Ctl38 *c);
+void BikeControlsClear(Ctl38 *c);
 
 // A bike's settings (0x3C bytes) and a rider's (0x54), by index
 struct Set38 {
@@ -237,7 +237,7 @@ struct Pick38 {
 };
 // The game's options (chunk_51's)
 extern Pick38 *D_800C6FB8; // the picks by index (indexed by bytes)
-void func_8005F0D4(void);
+void RaceApplyOptions(void);
 int MotoHitWall(CobjetMotoHumain *m, int front, int back, Vector3 n0, Vector3 n1, Vector3 p0,
                 Vector3 p1, int k);
 }
@@ -554,7 +554,7 @@ int Mr3SetupRace(CModuleMr3 *o, Cfg37 *c) {
         ReplayInputAlloc(o->m_308, 0x3000, Width37(o), ((int *)o->m_B4)[1] << 1,
                          (int)((u8 *)o->m_47C + (D_800C5F28->m_04 << 3)), D_800C5F28->m_08 << 3);
     }
-    func_8006CA78((o->m_race->m_00 & 0xA8) != 0);
+    SfxSetTwoPlayers((o->m_race->m_00 & 0xA8) != 0);
     return 1;
 }
 
@@ -727,15 +727,15 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
         b = run->m_entries;
         for (; i < 5; b++, i++) {
             if ((b->m_flags & 0x7E) == 0x44) {
-                func_80064AA0((MotoAi *)b->m_bike, o, b, n);
+                MotoAiSetup((MotoAi *)b->m_bike, o, b, n);
                 n++;
                 BIKE38(b)->m_topSpeed = motor->m_topSpeed;
             }
         }
     }
     if (o->m_race->m_1F58) {
-        func_80064AA0((MotoAi *)o->m_race->m_1F58, o,
-                      (RaceEntry *)((CobjetMotoHumain *)o->m_race->m_1F58)->m_54, 0);
+        MotoAiSetup((MotoAi *)o->m_race->m_1F58, o,
+                    (RaceEntry *)((CobjetMotoHumain *)o->m_race->m_1F58)->m_54, 0);
     }
     TrackGroupAi(o->m_3EC, o);
     o->m_344 = CobjetListFreeSlot((CobjetList *)o->m_74);
@@ -761,12 +761,12 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
 
         for (; i < 5; i++, b++) {
             if (((u32)b->m_flags >> 6) & 1) {
-                func_800614C0(o, i);
+                Mr3SetBikeLods(o, i);
             }
         }
     }
     if (o->m_race->m_1F58) {
-        func_80061510(o, (Cobjet *)o->m_race->m_1F58);
+        Mr3SetObjectLods(o, (Cobjet *)o->m_race->m_1F58);
     }
     {
         int i = 0;
@@ -820,18 +820,18 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
         TrackMapInit(o->m_484, 20, 150);
     }
     gRace = 0;
-    ((void (*)(CModuleMr3 *))func_8005F0D4)(o);
+    ((void (*)(CModuleMr3 *))RaceApplyOptions)(o);
     SceneSoundResolve();
     return r;
 }
 
-void func_8005DAF4(void) {
+void Mr3SetupStaticFini(void) {
     if (--D_800CB3C8 == 0) {
         func_8008788C(&D_800CB3D0, 2);
     }
 }
 
-void func_8005DB30(void) {
+void Mr3SetupStaticInit(void) {
     if (++D_800CB3C8 == 1) {
         func_8008784C(&D_800CB3D0);
     }
@@ -841,7 +841,7 @@ void func_8005DB30(void) {
 char D_800C6AD4[11] = "n_curmotoX";
 
 /* The file's .sbss (0x800CB3C8-0x800CB410; docs/data_map.md, ".bss"), under names of their own
- * so the order is theirs: func_8005DB30's users count, the object it constructs (0x30 bytes, on
+ * so the order is theirs: Mr3SetupStaticInit's users count, the object it constructs (0x30 bytes, on
  * 8), the two scales Mr3PlacesLayout writes (Mr3ShowPlace, the file before's, reads them), then 8
  * bytes nothing reads. */
 extern "C" {
