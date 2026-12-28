@@ -146,7 +146,7 @@ void MotoBaseAvoidBikes(MotoBase *o, CModuleMr3 *g);
 void MotoBaseAvoid(MotoBase *o, int *p, u8 *q, int a, int k, MotoBase *other, int d);
 void MotoBaseKeepGround(MotoBase *o); // m_158 shifted into m_160's history (m_15C counts)
 
-// The AI's bike (chunk_42's class, 0x49C bytes; its vtable D_800C7684): its model's motion along
+// The AI's bike (chunk_42's class, 0x49C bytes; its vtable gMotoAiVtable): its model's motion along
 // the track's racing lines, its wheels on the floor, its lean
 struct MotoAi : MotoBase {
     Vector3 m_234; // the wheels' points

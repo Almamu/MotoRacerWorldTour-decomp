@@ -388,7 +388,7 @@ object of 8 bytes or more on an 8-byte boundary: alignment (below).
 before such an `.lcomm`), and the original shows it wherever a 4-byte word
 nothing reads sits before one: after the users counts (`gFrustumRefs`, then
 `gFrustum` on 8; `gRandomFractionsRefs`, `gMenuDataRefs`, `gTimerRefs`, the
-game state's `D_800D4790`), after `gRumbleOn` and `gRumbleStep` in the
+game state's `gGameStateUsers`), after `gRumbleOn` and `gRumbleStep` in the
 rumble's `.bss`, at the end of chunk_06's `.sbss` (chunk_07's starts on 8);
 and every 8-byte-or-larger object of the memory card's `.bss` is on 8 with no
 gap needed. So maspsx_plus.py writes `.align 3` before a definition of 8
@@ -537,11 +537,11 @@ words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
   0x800D11A8), the frame's (`gDrawBuffer`, `gDrawTime`, `gVSyncHook`: only
   chunk_52 reads the last three), the game state's (`gCdReading`, the math
   tables, `gGameStatePtr`, `gBootInfo`, `D_800BC88C`; `gArchive`, the users
-  count `D_800D4790`, `D_800D4798`, `gGameState` at 0x800D4788), the CD
+  count `gGameStateUsers`, `gTextBuf`, `gGameState` at 0x800D4788), the CD
   reader's (`gCdReadHook`, 0x800D6000), the memory card's (`gCardGameOnly`
   to `gCardPollFrames`; `gCardRdFd` to `gCardPrefix`, 0x800D6008), the
   timer's (`gClockMs`; `gTimerRefs`, `gTimer`, 0x800D60E0) and what follows
-  it (`gCaseFold` to `D_800BCF54`;
+  it (`gCaseFold` to `gSpadStackSave`;
   `gMusicTracks`). The files' strings are `.rodata` too (no
   `-fwritable-strings`: the archive's CRC message, `"\\MR3.DAT;1"`, the
   memory card's), unlike every `-G8` file's. Each is a source now, built with
@@ -562,7 +562,7 @@ words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
   0x1744 bytes (gamestate.h), over `SBSS_MAX`: the "4-byte words many chunks
   read" (`gGameTrack`, `gGameMode`, `D_800D5F30`, ...) are its fields, read
   by names of their own (second names now), and its file is `-G0` anyway.
-  `D_800D4790` is its users count (`GameStateInit`'s `++D_800D4790[0] ==
+  `gGameStateUsers` is its users count (`GameStateInit`'s `++gGameStateUsers[0] ==
   1`, the file's static initializer and its last function), `gGameStatePtr`
   in the same file's `.data` points at it. So nothing in `.bss` needed
   another rule; `0x800CC030-0x800CC4C0` isn't this file's (it has no `.sbss`
@@ -684,7 +684,7 @@ The file ends at 0x801C0A58; the zeros after it up to its 2 KB sector
   initialiser and finaliser (the last functions before `CdDaReadToc`)
   end a file too. `chunk_01` is that file now (0x80135024-0x801354FC: the
   language choice's callbacks, `main`, the CPair's init and fini), with
-  `D_8014C38C` (the unreferenced `"\\MR3.DAT;1"`, which `chunk_00` had
+  `gMr3DatFileName` (the unreferenced `"\\MR3.DAT;1"`, which `chunk_00` had
   spelled out) as its `.rodata`; `chunk_01b` the rest (0x801354FC-0x801365F8:
   LZSS, the archive, CRC-32, sound and display), its data the next.
 - **`_ramsize` and `_stacksize`** (2 MB, 4 KB) are the program's: PsyQ's
@@ -704,7 +704,7 @@ The file ends at 0x801C0A58; the zeros after it up to its 2 KB sector
 - **The VLC decoder's data** follows chunk_01b's, so it's the next object
   (`vlc`, hand-written assembly): `src/sces/vlc.s`, with its `.data`. The
   game's copy of the decoder (`src/langimg/vlc.s`) has its data after
-  chunk_74c's the same way, and `src/langimg/helpers.s` `D_800BCF54` after it.
+  chunk_74c's the same way, and `src/langimg/helpers.s` `gSpadStackSave` after it.
 - **Where `.bss` starts.** SNMAIN's table of the sections (lib_00's data at
   0x801BD890: `.text` 0x80133334 and its size, `.data` 0x8014D0C0 and
   0x73994, `.bss` 0x801C0A60 and 0xF378) and the startup (it clears from

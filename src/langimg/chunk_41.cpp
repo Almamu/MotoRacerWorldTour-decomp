@@ -27,7 +27,7 @@ void MatRotationSV_41(void *o, short *v);
 extern short D_800C7644; // three tables of speeds, by kind
 extern short D_800C7650;
 extern short D_800C765C;
-extern int D_800C766C; // the vtable
+extern int gMotoBaseVtable; // the vtable
 }
 
 extern Cobjet *CobjetCtor40(Cobjet *o) asm("__6Cobjet");
@@ -64,7 +64,7 @@ static inline void VecCopyL40(Vector3 *d, Vector3 *s) {
 /* The constructor. */
 MotoBase *MotoBaseInit(MotoBase *o) {
     CobjetCtor40((Cobjet *)o);
-    o->m_vtable = &D_800C766C;
+    o->m_vtable = &gMotoBaseVtable;
     o->m_5A = 1;
     o->m_topSpeed = 0x1E000;
     o->m_59 = 0;
@@ -87,7 +87,7 @@ MotoBase *MotoBaseInit(MotoBase *o) {
 
 /* The destructor: the five states freed. */
 void MotoBaseDelete(MotoBase *o, int f) {
-    o->m_vtable = &D_800C766C;
+    o->m_vtable = &gMotoBaseVtable;
     if (o->m_bodyColl) {
         CollPosDelete(o->m_bodyColl, 3);
         o->m_bodyColl = 0;
@@ -726,6 +726,6 @@ short D_800C765C_def[8] __asm__("D_800C765C") = {0x0666, 0x08CC, 0x0C00, 0x0EB8,
 
 extern "C" {
 // clang-format off
-VtEntry D_800C766C_def[3] __asm__("D_800C766C") = {VT_NONE, VT_FUNC(MotoBaseDelete), VT_FUNC(MotoBaseBounce)};
+VtEntry gMotoBaseVtable_def[3] __asm__("gMotoBaseVtable") = {VT_NONE, VT_FUNC(MotoBaseDelete), VT_FUNC(MotoBaseBounce)};
 // clang-format on
 }

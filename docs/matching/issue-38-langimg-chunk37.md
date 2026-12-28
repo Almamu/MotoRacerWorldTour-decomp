@@ -30,7 +30,7 @@ One file, `src/langimg/chunk_37.cpp`, 0x8005B788-0x8005D15C.
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, one small
-global (`D_800CB3C0`).
+global (`gMr3StaticUsers`).
 
 ## Notes
 
@@ -364,7 +364,7 @@ function as `(&gRaceFont0_s)[k]`), cc1 keeps the address as one `la`
 `Mr3BikeEffects`, group D6b). That one insn isn't tied with the `lh`, which
 then goes first as in the original; the assembler expands the `la` to the
 same `lui`/`addiu` (the chunk's `--small-externs` names only
-`D_800CB3C0`, so it isn't reached through `$gp`). The alias only for the
+`gMr3StaticUsers`, so it isn't reached through `$gp`). The alias only for the
 first font read (`int *f = ...`) and the loops' reads through the table
 gave 15 aligned: the loops reuse that first address, so both have to be
 the same symbol. `D_800CC088` stays the split table of group D3b.

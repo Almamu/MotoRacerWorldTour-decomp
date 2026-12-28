@@ -69,7 +69,7 @@ extern char gMr3QaEndName[];
 extern char gMr3Time1Item[];
 extern char gMr3Time2Item[];
 extern char gMr3EndRestartName[];
-extern int *D_800C9EEC;
+extern int *gSeriesTable;
 int ChampionshipCurrent_36(void) asm("ChampionshipCurrent");
 int ChampProgressCurrent_36(void) asm("ChampProgressCurrent");
 int ChampAtLastRace_36(int a, int b) asm("ChampAtLastRace");
@@ -173,7 +173,7 @@ int Mr3EndMenuRanked(CModuleMr3 *o) {
             }
             case 4:
                 if (!b->m_41) {
-                    if (D_800D5F2C >= *D_800C9EEC - 1) {
+                    if (gGameSeriesEntry >= *gSeriesTable - 1) {
                         GameMenuOpenMenu(o->m_B8, gMr3QaEndName, 0, 0);
                     } else {
                         GameMenuOpenMenu(o->m_B8, gMr3EndNextReplayRetireName, 0, 0);
@@ -277,10 +277,10 @@ extern int D_800D5F70[];
 extern int gFrustumFarMax;
 extern int gFrustumBaseHalfFov;
 extern int D_800C6770[2];
-extern int D_800C679C;
-extern int D_800C67A0;
-extern int D_800C67A4;
-extern int D_800C67A8;
+extern int gSlipstreamImage0;
+extern int gSlipstreamImage1;
+extern int gSlipstreamImage2;
+extern int gSlipstreamImage3;
 extern short gProgressGauge[4];
 void func_800A0248_36(List36 *l) asm("RecordTableClearRacers");
 void MapMarkersReset(CModuleMr3 *o);
@@ -329,7 +329,7 @@ static inline int OfKind36e(Race *r, int kind) {
  * the tune chosen, the bikes, cameras and racers reset; or, when the replay can't start, the
  * race's two handlers called instead. */
 extern int D_800D5F70_s asm("D_800D5F70");
-// Group X2: the entries' clearing loop stepping a pointer, D_800D5E68 and D_800D5F70 through small
+// Group X2: the entries' clearing loop stepping a pointer, gGameLastSeat and D_800D5F70 through small
 // aliases (71 -> 55 aligned).
 void Mr3RaceReset(CModuleMr3 *o) {
     int ok = 1;
@@ -387,7 +387,7 @@ void Mr3RaceReset(CModuleMr3 *o) {
                 Mr3SetVar(o, gMr3ChampFinishedName, &D_800D5F20, ChampAtLastStage_36((int)p));
             }
             Mr3SetVar(o, gMr3QuickArcadeFinishedName, &D_800D5F24, 0);
-            if (gGameMode == 4 && D_800D5F2C >= *D_800C9EEC - 1) {
+            if (gGameMode == 4 && gGameSeriesEntry >= *gSeriesTable - 1) {
                 Mr3SetVar(o, gMr3QuickArcadeFinishedName, &D_800D5F24, 1);
             }
         }
@@ -608,8 +608,8 @@ void Mr3RaceReset(CModuleMr3 *o) {
             Race *r = o->m_race;
             Seat *mk;
 
-            // D_800D5E68 is the last seat (gamestate.h): each seat marked with its entry in the race
-            for (i = 4, mk = &D_800D5E68; i >= 0; i--, mk--) {
+            // gGameLastSeat is the last seat (gamestate.h): each seat marked with its entry in the race
+            for (i = 4, mk = &gGameLastSeat; i >= 0; i--, mk--) {
                 mk->m_02 = ((u32)r->m_entries[i].m_flags >> 6) & 1;
             }
             if (!o->m_304) {
@@ -645,10 +645,10 @@ void Mr3RaceReset(CModuleMr3 *o) {
                 TrickMsgClear((TrickMsg *)gTrickMsg, i);
             }
         }
-        D_800C67A8 = 0;
-        D_800C67A4 = 0;
-        D_800C67A0 = 0;
-        D_800C679C = 0;
+        gSlipstreamImage3 = 0;
+        gSlipstreamImage2 = 0;
+        gSlipstreamImage1 = 0;
+        gSlipstreamImage0 = 0;
         memset(gProgressGauge, 0, 8);
         {
             // A pin, as the SeqResetLinks loop's: the argument set before the loop and again after
@@ -780,7 +780,7 @@ struct Ent37 {
     u8 m_0A[0x46];
     Ent37 *m_50; // the next
 };
-extern int D_800CB3C0;
+extern int gMr3StaticUsers;
 extern int D_800C6AB0_37[] asm("gMr3MotoXItem"); // "n_motoX"
 extern int D_800CB400;                           // a table of ints, declared small
 extern int gRaceFont0[];                         // the fonts
@@ -1205,7 +1205,7 @@ char *Mr3TrackName(CModuleMr3 *o, int i) {
 void Mr3StaticInit(void) {
     int i;
 
-    if (++D_800CB3C0 == 1) {
+    if (++gMr3StaticUsers == 1) {
         i = 100;
         while (i--) {
         }
@@ -1226,6 +1226,6 @@ void MatRotationSV_37(CModuleMr3 *o, short *v) {
 extern "C" {
 int D_800CB3A0_def[7] asm("D_800CB3A0");
 int D_800CB3BC_def asm("D_800CB3BC");
-int D_800CB3C0_def asm("D_800CB3C0");
+int gMr3StaticUsers_def asm("gMr3StaticUsers");
 int D_800CB3C4_def asm("D_800CB3C4");
 }

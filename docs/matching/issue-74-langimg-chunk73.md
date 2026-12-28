@@ -61,7 +61,7 @@ globals.
 directory, its space given back) matches, with `CardErase` passing its
 two arguments through. The directory loop steps `p++, i++` in that order;
 the result is set after the free space's update. `"%s%s%s"` is
-`D_800B7BD4`, defined in `.rodata` after the function (a literal that
+`gCardPathFormat`, defined in `.rodata` after the function (a literal that
 short would go to `.sdata` under `-G8`), then the unused `"bu%02x:%s"`.
 
 ## Group C, more functions
@@ -74,7 +74,7 @@ short would go to `.sdata` under `-G8`), then the unused `"bu%02x:%s"`.
   is computed before the header's stores, and rounded in two steps
   (`blocks *= 0x2000; hdr[3] = blocks / 0x2000;`); the title is read as
   `s8` for the `lb`. Its three strings (`"%s :%s"`, `"%s"` and the
-  printf's) are defined after it in `.rodata`, as `D_800B7BD4`.
+  printf's) are defined after it in `.rodata`, as `gCardPathFormat`.
 
 ## Group C, the state machine
 

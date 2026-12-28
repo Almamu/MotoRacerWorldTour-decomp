@@ -159,9 +159,9 @@ macro.
   `g->m_04` after `DisplayMakeScreens`'s call: declared returning `int` (it ends
   with `ScreenListMake`'s call, whose result it leaves in `$v0`), it matched.
 - `GameStateSeriesStart` (the file to start at) is still parked: the original copies
-  the clamp's upper bound (`*D_800C9EEC - 1`, in `$v1`) to the result's
+  the clamp's upper bound (`*gSeriesTable - 1`, in `$v1`) to the result's
   register before the compare; GCC compares the result itself. A ternary,
-  `if`/`else`, a `d` local for `D_800C9D60[0]`, the compare's operands either
+  `if`/`else`, a `d` local for `gSeriesStartEntry[0]`, the compare's operands either
   way and a 10-minute permuter run kept it at 14 or worse.
 
 ## Group 5, wave 4
@@ -184,7 +184,7 @@ macro.
 - `GameStateSeriesStart` (14 off): the original keeps the copy `v = m` (`$v0`
   from `$v1`); here cse retargets `m`'s set to `v` and the copy goes
   (the `-da` dumps: it's there in `.jump`, gone in `.cse`). Written as
-  `if (!(m < D_800C9D60[0])) v = D_800C9D60[0]; else v = m;` the copy and
+  `if (!(m < gSeriesStartEntry[0])) v = gSeriesStartEntry[0]; else v = m;` the copy and
   the original's shape come back, but the argument isn't copied to `$a2`
   (the original needs `$a0` for the count's pointer) and every register
   after moves (24 off), so it stays parked as it was.
@@ -200,9 +200,9 @@ macro.
   `goto`. The original keeps that jump, so the test it jumps to isn't
   one cse could fold.
 - `GameStateSeriesStart` and `GameStateSeriesNext` match. Both load the file count
-  through `D_800C9EEC` split (`lui $v0`, then `lw $a0, %lo(...)($v0)`),
+  through `gSeriesTable` split (`lui $v0`, then `lw $a0, %lo(...)($v0)`),
   which GCC does for an array, not for the `int *` it was declared as:
-  with `extern int *D_800C9EEC[];` read as `*D_800C9EEC[0]`,
+  with `extern int *gSeriesTable[];` read as `*gSeriesTable[0]`,
   `GameStateSeriesNext` matched as it was written, and `GameStateSeriesStart` with the
   copy in an else arm (`if (!(m < x)) v = x; else v = m;`, the form that
   was 24 off before). chunk_36b reads the same global (`Mr3EndMenuRanked`,

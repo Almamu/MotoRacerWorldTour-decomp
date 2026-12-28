@@ -146,7 +146,7 @@ segments:
       - [0x93FF4, cpp, chunk_74b] # 800A57E4: the timer, -G0 (to TimerAcquire, its static initializer)
       - [0x945B4, cpp, chunk_74c] # 800A5DA4: strings, CRC-32, overlays and more, -G0
       - [0x9525C, hasm, vlc] # 800A6A4C: the VLC decoder, hand-written, with its .data
-      - [0x957B0, hasm, helpers] # 800A6FA0: MulDiv64 and SpadStackCall, hand-written, with D_800BCF54
+      - [0x957B0, hasm, helpers] # 800A6FA0: MulDiv64 and SpadStackCall, hand-written, with gSpadStackSave
       - [0x95894, c, lib_00] # 800A7084
       - [0x97BC4, c, lib_01] # 800A93B4: from libcd ISO9660 on
       - [0x992E0, c, lib_02] # 800AAAD0: from libetc's VSYNC on
@@ -201,7 +201,7 @@ segments:
       - [0xAB148, .data, chunk_74b] # 800BC938: the timer's gClockMs
       - [0xAB14C, .data, chunk_74c] # 800BC93C: gCaseFold, the CRC table...
       - [0xAB654, .data, vlc] # 800BCE44: gVlcTable, gVlcLimit, gVlcState
-      - [0xAB764, .data, helpers] # 800BCF54: D_800BCF54
+      - [0xAB764, .data, helpers] # 800BCF54: gSpadStackSave
       # the PsyQ libraries', but libpress's (lib_01), the developers' pad layer's
       # (lib/psyq/langimg/input: its first object's in lib_03, its second's in lib_04)
       # and libcard's between them (lib_03)

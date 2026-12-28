@@ -742,7 +742,7 @@ extern short gProgressGauge; // the gauge's ends: x
 extern short gProgressGaugeX1;
 extern short gProgressGaugeY0; // and y
 extern short gProgressGaugeY1;
-extern u32 D_800C8A60[]; // the racers' colours
+extern u32 gRacerColours[]; // the racers' colours
 /* The progress gauge: a line between its ends (along x or y, whichever
  * differ) and a mark for each racer in the race where it is along it, in
  * its colour (red for the others), shown while the clock has its lap's bit;
@@ -793,7 +793,7 @@ extern "C" void ProgressGaugeDraw(CModuleMr3 *g, Display *v) {
             if ((((u32)r->m_flags) >> 6) & 1) {
                 // A workaround (group D87b): the colour pinned to the original's $t0 (free, with
                 // the first arm's halves as the original's, it swaps $t0/$a3 with py)
-                register u32 col asm("$8") = D_800C8A60[(int)(((u32)r->m_flags) << 26) >> 27];
+                register u32 col asm("$8") = gRacerColours[(int)(((u32)r->m_flags) << 26) >> 27];
                 // A workaround (group D81b): side pinned to the original's $t2, which lets it be
                 // read before the colour's test as the original's (free, read there, it outranks
                 // b and the two swap $t1/$t2; group D75)
@@ -1006,12 +1006,12 @@ void PauseTextDraw(void) {
             gFontColour = 0xFFFF;
             FontSetColour();
         }
-        sprintf(&D_800D4798, "PAUSE");
+        sprintf(&gTextBuf, "PAUSE");
         if (ScreenListCurrentRect(&gDisplay->m_screens, (RECT *)h)) {
             int x = gScreen->m_cx;
             int y = gScreen->m_innerH;
 
-            FontDraw((Font *)font, &D_800D4798, x, y / 2, 0);
+            FontDraw((Font *)font, &gTextBuf, x, y / 2, 0);
         }
     }
 }
@@ -1021,8 +1021,8 @@ extern MapMarker gMapMarkers[5];
 extern "C" MapMarker *MapMarkersSort(MapMarker *m, Camera *c, MotoBase **bodies, int s);
 // Small aliases for MapMarkersDraw: each use its own la, the field bases its own symbols
 extern int D_800CBD68_la __asm__("gMapMarkers");
-extern int D_800C8A60_la __asm__("D_800C8A60");
-extern int D_800C8B58[]; // the distances' shifts
+extern int gRacerColours_la __asm__("gRacerColours");
+extern int gMapDistanceShifts[]; // the distances' shifts
 
 // The map's edge markers: fills a marker for each racer shown (not `me`), has
 // MapMarkersSort sort them into a list, and draws each one the flags show as a
@@ -1071,7 +1071,7 @@ extern "C" void MapMarkersDraw(Race *f, int a, RaceEntry *me, int s) {
                 m->m_next = 0;
                 m->kind = 0;
                 if (b->m_43 == -1) {
-                    m->m_colour = ((u32 *)&D_800C8A60_la)[(int)(((u32)b->m_flags) << 26) >> 27];
+                    m->m_colour = ((u32 *)&gRacerColours_la)[(int)(((u32)b->m_flags) << 26) >> 27];
                 } else {
                     m->m_colour = 0xFF0000;
                 }
@@ -1089,7 +1089,7 @@ extern "C" void MapMarkersDraw(Race *f, int a, RaceEntry *me, int s) {
             int bit = 1 << m->kind;
 
             if (show & bit) {
-                int *sh = &D_800C8B58[s];
+                int *sh = &gMapDistanceShifts[s];
                 u32 col = ~((m->m_dist << 8) >> *sh) & 0xFF;
                 // Pinned (group D32): the join's pointer in $v0 and each arm's draw mode
                 // packet in $a0, as the original's (it copies one to the other in each
@@ -1188,10 +1188,10 @@ void MapMarkersReset(void) {
 }
 
 extern "C" {
-extern int D_800C8B58[]; // the distances' shifts
+extern int gMapDistanceShifts[]; // the distances' shifts
 extern int D_800C8B74[];
 extern int D_800C8B90[];
-extern int D_800C8B58_s[1] asm("D_800C8B58");
+extern int gMapDistanceShifts_s[1] asm("gMapDistanceShifts");
 }
 
 // The light matrix set from five words, read through "m" operands as GTE_SET_ROT_V58 below: the
@@ -1240,13 +1240,13 @@ static inline void VecCopyT58(Vector3 *d, MATRIX *m) {
 
 /* The bodies' markers on the map's edge, sorted by distance: each body's
  * position projected through the camera, clamped to the screen's bounds. */
-// Group X2: D_800C8B58 through a small one-element alias (73 -> 72 aligned).
+// Group X2: gMapDistanceShifts through a small one-element alias (73 -> 72 aligned).
 MapMarker *MapMarkersSort(MapMarker *m, Camera *c, MotoBase **bodies, int s) {
     // A workaround: list pinned to the original's $s3, set at the top as there. Unpinned, its
     // life from the top puts it under &r's and &r2's pointers (group D36b, 46 to 16 off).
     register MapMarker *list asm("$19") = 0;
     MotoBase *b = *bodies++;
-    int lim = 1 << D_800C8B58_s[s];
+    int lim = 1 << gMapDistanceShifts_s[s];
     MATRIX r;
     MATRIX r2;
     Vector3 v;
@@ -2002,7 +2002,7 @@ void DashboardStaticInit(void) {
 
 /* The distances' shifts and the other tables, this file's .data (0x800C8B58), under second names (the
  * functions read them through the declarations above) */
-int D_800C8B58_tab[7] __asm__("D_800C8B58") = {0, 15, 14, 14, 15, 0, 0};
+int gMapDistanceShifts_tab[7] __asm__("gMapDistanceShifts") = {0, 15, 14, 14, 15, 0, 0};
 int D_800C8B74_tab[7] __asm__("D_800C8B74") = {0x0,      0x730000, 0xC00000, 0x730000,
                                                0x730000, 0x0,      0x0};
 int D_800C8B90_tab[7] __asm__("D_800C8B90") = {0x0, 0xC0, 0xC0, 0xC0, 0x8C, 0x0, 0x0};

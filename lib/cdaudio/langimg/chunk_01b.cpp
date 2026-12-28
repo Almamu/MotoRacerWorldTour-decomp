@@ -226,8 +226,8 @@ int CdDaStop(int wait) {
 
 /* Strings nothing in the executable uses (code compiled out, or in
  * another file): spelled out where they are. */
-extern "C" const char D_800B7210[] = "Pause Play\n";
-extern "C" const char D_800B721C[] = "UnPause Play\n";
+extern "C" const char gCdDaPausePlayMessage[] = "Pause Play\n";
+extern "C" const char gCdDaUnpausePlayMessage[] = "UnPause Play\n";
 
 /* Sets the CD volume. */
 void CdDaSetVolume(int vol) {
@@ -302,11 +302,11 @@ void CdDaRecover(void) {
 
 /* Strings nothing in the executable uses (code compiled out, or in
  * another file): spelled out where they are. */
-extern "C" const char D_800B7238[] = "CdlSetmode Error\n";
-extern "C" const char D_800B724C[] = "CdlReadN Error\n";
-extern "C" const char D_800B725C[] = "CdReady Error\n";
-extern "C" const char D_800B726C[] = "CdGetSector Error %d/%d\n";
-extern "C" const char D_800B7288[] = "CdlPause Error\n";
+extern "C" const char gCdDaSetmodeErrorMessage[] = "CdlSetmode Error\n";
+extern "C" const char gCdDaReadNErrorMessage[] = "CdlReadN Error\n";
+extern "C" const char gCdDaReadyErrorMessage[] = "CdReady Error\n";
+extern "C" const char gCdDaGetSectorErrorFormat[] = "CdGetSector Error %d/%d\n";
+extern "C" const char gCdDaPauseErrorMessage[] = "CdlPause Error\n";
 
 /* Reads the disc's table of contents. */
 int CdDaReadToc(void) {

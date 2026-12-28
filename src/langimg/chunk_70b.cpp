@@ -999,9 +999,9 @@ extern int
     gGameSoundSmall asm("gGameSound"); // gGameState's m_settings.m_sound, declared small (one la)
 extern int
     gGameSettingsSmall asm("gGameSettings"); // gGameState's m_settings, declared small (one la)
-extern int D_800C9EDC, D_800C9EE0, D_800C9EE4, D_800C9EEC, D_800C9EF0, D_800C9EF4, D_800C9EF8,
-    D_800C9EFC;
-extern int *D_800C9EF0_ asm("D_800C9EF0"); // also read here as a pointer
+extern int gDefaultRecords, gTeams, gTeamNames, gSeriesTable, gTrackTypes, D_800C9EF4, D_800C9EF8,
+    gDbTexts;
+extern int *D_800C9EF0_ asm("gTrackTypes"); // also read here as a pointer
 extern int D_800C8DC0, D_800CBF20;
 int GameSetup(void);
 
@@ -1527,8 +1527,8 @@ extern int D_800CBF1C; // after it in this file's .sbss; nothing reads it
 extern int D_800CBF20;
 extern char *gDbFileName;
 char *DbFileName(void);
-extern int D_800C9EDC, D_800C9EE0, D_800C9EE4, D_800C9EEC, D_800C9EF0, D_800C9EF4, D_800C9EF8,
-    D_800C9EFC;
+extern int gDefaultRecords, gTeams, gTeamNames, gSeriesTable, gTrackTypes, D_800C9EF4, D_800C9EF8,
+    gDbTexts;
 // (uninitialized: this file's .sbss, in this order, docs/data_map.md ".bss")
 short gSndPreviewVolume;
 int D_800CBF1C;
@@ -1626,17 +1626,17 @@ int DbLoad(void) {
     void *t[11];
     void **p = t;
 
-    t[0] = &D_800C9EE0;
-    t[1] = &D_800C9EE4;
+    t[0] = &gTeams;
+    t[1] = &gTeamNames;
     t[2] = gChampionships;
-    t[3] = &D_800C9EEC;
-    t[4] = &D_800C9EF0;
+    t[3] = &gSeriesTable;
+    t[4] = &gTrackTypes;
     t[5] = &D_800C9EF4;
     t[6] = &D_800C9EF8;
-    t[7] = &D_800C9EFC;
+    t[7] = &gDbTexts;
     t[8] = &gKernTables;
     t[9] = &gTrackList;
-    t[10] = &D_800C9EDC;
+    t[10] = &gDefaultRecords;
     DbFileName();
     return SdfLoad(gDbFileName, p, 11, 0, 0, 0, 0) != 0;
 }
@@ -1669,7 +1669,7 @@ u8 D_800C9D3C_def[4] __asm__("D_800C9D3C") = {0, 0, 0, 0};
 __asm__(".globl D_800C9D3D");
 SECOND_NAME("D_800C9D3D", "D_800C9D3C + 1");
 int D_800C9D40_def[8] __asm__("D_800C9D40") = {0, -1, 0, -1, 0, -1, 0, -1};
-int D_800C9D60[5] = {-1, -1, -1, -1, -1};
+int gSeriesStartEntry[5] = {-1, -1, -1, -1, -1};
 u8 D_800C9D74[12] = {0, 0, 0, 0, 0x30, 0x75, 0, 0, 0, 0, 0, 0};
 char gGameModeFreeStyleName[] = "FreeStyle";
 char gGameModeTrafficName[] = "Traffic";
@@ -1715,14 +1715,14 @@ char *gTrackShortNames[18] = {
     gTrackShortSac, gTrackShortEas, gTrackShortIdM, gTrackShortIM2, gTrackShortIM3, gTrackShortTri,
     gTrackShortTr2, gTrackShortFSt, gTrackShortTfc, gTrackShortTf2, gTrackShortDr1, gTrackShortDr2,
 };
-int D_800C9EDC = 0;
-int D_800C9EE0 = 0;
-int D_800C9EE4 = 0;
+int gDefaultRecords = 0;
+int gTeams = 0;
+int gTeamNames = 0;
 Championship *gChampionships_def[1] __asm__("gChampionships") = {0};
-int D_800C9EEC = 0;
-int D_800C9EF0 = 0;
+int gSeriesTable = 0;
+int gTrackTypes = 0;
 int D_800C9EF4 = 0;
 int D_800C9EF8 = 0;
-int D_800C9EFC = 0;
+int gDbTexts = 0;
 char *gDbFileName = 0;
 char gDbFileNameFormat[] = "Data\\DB_X_X.sdf";

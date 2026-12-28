@@ -35,7 +35,7 @@ small globals.
 - **A string copied from the data.** `TrackPictureFileName` copies `"Data\Final\"`
   with a 12-byte `memcpy` from the string's symbol (a block move through
   address registers). It matched with the buffer declared a scalar and
-  its address taken into a local first (`char *b = &D_800D4798;`), the
+  its address taken into a local first (`char *b = &gTextBuf;`), the
   `memcpy` naming the symbol itself.
 - **A callee's result returned.** `RaceNext` stores 1 through `$v1`
   because `$v0` holds `RaceStart`'s result, which it returns.
@@ -116,7 +116,7 @@ small globals.
 - `RacePostModules` written and parked (150 off, most of it a shift): the
   race's five seats (`gGameSeats`, 8 bytes each: a colour byte and a kind,
   1 a player, 3 the computer's, 2 a ghost) filled by the mode `gGameMode`
-  (a jump table) and the player count `D_800D5F3C` (a `switch`), the
+  (a jump table) and the player count `gGameTwoPlayers` (a `switch`), the
   colours from `D_800D5F50` plus 1 or 8 times `gGameBike`, then three
   `ModuleRunnerPost` calls. The counters are initialised after the calls.
   Left: the original keeps the constant 1 in a saved register across

@@ -40,7 +40,7 @@ struct Named29 {
 };
 // The race's modules' slots owner (module.h's ModuleSlotsOwner, declared as its words: small,
 // each address one la), its users count and its vtables
-extern int D_800CB2D0; // how many times constructed
+extern int gRaceSlotsUsers; // how many times constructed
 extern int gRaceSlots, D_800CB2DC, D_800CB2E0, D_800CB2E4;
 extern int gRaceSlotsVtable, gModuleSlotsOwnerVtable;
 extern int gCNamedVtable; // a vtable
@@ -108,7 +108,7 @@ struct Save28 {
     int m_12C;
 };
 
-extern int D_800CB1BC;  // how many times each was constructed
+extern int gReplayPathPlayedUsers; // how many times each was constructed
 extern int gWorldViews; // the two WorldViews (world.h): declared small, so its address is an la
 extern int gWorldView1; // the second
 extern char *gTrackShortNames; // names, by number
@@ -121,7 +121,7 @@ SECOND_NAME("D_800C5E2C_far", "D_800C5E2C");
 extern char gLevelFileFormat[];
 extern char gLevelSuffix2[];
 extern char D_800C5F4C[];
-extern char D_800CB1C0;
+extern char gLevelFileName;
 extern int D_800CB2C0; // small
 extern int gRaceSlots;
 extern int D_800D5F50_28 asm("D_800D5F50");
@@ -162,7 +162,7 @@ extern int D_800D5F54[];
 extern int D_800D5F5C[];
 extern int D_800D5F54_la __asm__("D_800D5F54");
 extern int D_800D5F5C_la __asm__("D_800D5F5C");
-extern Cars28 *D_800C9EEC;
+extern Cars28 *gSeriesTable;
 extern char gBikeSuffixB[];
 extern Sc29 D_800C5FF4[];
 // The display's vtable: the entry at 0x60
@@ -194,8 +194,8 @@ char *Mr3LevelFileName(int i, int x, int f) {
     int w = D_800C5E2C_far;
     char *s = f == 1 ? gLevelSuffix2 : D_800C5F4C;
 
-    sprintf(&D_800CB1C0, fmt, *name, w, s, 0x73);
-    return &D_800CB1C0;
+    sprintf(&gLevelFileName, fmt, *name, w, s, 0x73);
+    return &gLevelFileName;
 }
 
 // A class's name and its vtable, as the loader's table has them (0x24 bytes)
@@ -291,10 +291,10 @@ int RaceSlotsLoad(ModuleSlotsOwner *l) {
     u8 *a = (u8 *)l->m_04[0]; // the modules made: the race's and the game menu's
     u8 *b = (u8 *)l->m_04[1];
 
-    VrmLoad(Mr3VrmFileName3(gGameTrack, gGameMode, D_800D5F3C));
+    VrmLoad(Mr3VrmFileName3(gGameTrack, gGameMode, gGameTwoPlayers));
     func_800200E4();
     RaceLoadSounds();
-    Mr3LevelFileName(gGameTrack, gGameMode, D_800D5F3C);
+    Mr3LevelFileName(gGameTrack, gGameMode, gGameTwoPlayers);
     {
         Ob50 *o11; // first: its pseudo before o1's (above)
         Ob34 *o1 = (Ob34 *)CanimVertexInit_28(__builtin_new(0x4C));
@@ -399,8 +399,8 @@ int RaceSlotsLoad(ModuleSlotsOwner *l) {
             r.h = 0x200;
             ClearImage(&r, 0, 0, 0);
         }
-        if ((l->m_00 = SdfLoad(&D_800CB1C0, pv, 0x33, (SdfClass *)&cls, 0xB, (SdfExport *)p, 1)) !=
-            0) {
+        if ((l->m_00 = SdfLoad(&gLevelFileName, pv, 0x33, (SdfClass *)&cls, 0xB, (SdfExport *)p,
+                               1)) != 0) {
             ok = 1;
         }
     }
@@ -472,7 +472,7 @@ int RaceSettingsRestore(Save28 *s) {
         gGameTrack = s->m_E0;
         gGameBike = s->m_11C;
         gGameMode = s->m_E4;
-        D_800D5F3C = s->m_EC;
+        gGameTwoPlayers = s->m_EC;
         r = 1;
         D_800D5F30 = s->m_120;
         D_800D5F4C = s->m_124;
@@ -491,7 +491,7 @@ int DemoStart(int k) {
     D_800D5F44 = 1;
     gGameBike = 0;
     gGameMode = 7;
-    D_800D5F3C = 0;
+    gGameTwoPlayers = 0;
     D_800D5F30 = 0;
     D_800D5F4C = 0;
     D_800D5F50_28 = 0;
@@ -531,7 +531,7 @@ int RaceSettingsFromMenu(void) {
     *(volatile int *)&D_800D5F50_28 = b;
     *(volatile int *)&D_800D5F54_la = c;
     *(volatile int *)&D_800D5F58 = d;
-    *(volatile int *)&D_800D5F3C = k;
+    *(volatile int *)&gGameTwoPlayers = k;
     gGameMode = *(volatile int *)((k << 2) + (char *)D_800D48A8s);
     D_800D5F4C = 0;
     if (gGameMode == 4) {
@@ -645,7 +645,7 @@ int RaceChooseTrack(void) {
         }
         D_800D5F44 = gTrackList->m_tracks[gGameTrack].m_14;
     } else if (gGameMode == 4) {
-        Car28 *k = &D_800C9EEC->m_04[D_800D5F2C];
+        Car28 *k = &gSeriesTable->m_04[gGameSeriesEntry];
 
         gGameTrack = k->m_04;
         gGameBike = k->m_00;
@@ -658,7 +658,7 @@ int RaceChooseTrack(void) {
         int *p, *q;
 
         func_800A1268((GameState *)&gGameStateSmall);
-        if (D_800D5F3C == ok) {
+        if (gGameTwoPlayers == ok) {
             GameModeForTrack(t->m_18, 1);
         }
         if (!gGameMode) {
@@ -674,14 +674,14 @@ int RaceChooseTrack(void) {
             D_800D5F50_28 = 0;
             gGameTrack = t->m_1C;
         } else {
-            gGameTrack = *(int *)((u8 *)&D_800D48B0_la + (D_800D5F3C << 2));
+            gGameTrack = *(int *)((u8 *)&D_800D48B0_la + (gGameTwoPlayers << 2));
         }
         i = 0;
         if (gGameTrack == 0 || gGameTrack == 2 || gGameTrack == 3 || gGameTrack == 4 ||
             gGameTrack == 5 || gGameTrack == 11 || gGameTrack == 12 || gGameTrack == 13) {
             i = 1;
         }
-        gGameBike = t->m_28[D_800D5F3C][i];
+        gGameBike = t->m_28[gGameTwoPlayers][i];
         if (gGameMode == 9) {
             D_800D5F44 = 1;
         } else {
@@ -811,7 +811,7 @@ int RacePostModules(void) {
     n3 = 0;
     D_800CB2C8 = D_800D5F44;
     n2 = 0;
-    switch (D_800D5F3C) {
+    switch (gGameTwoPlayers) {
     case 0:
         n1 = one;
         break;
@@ -823,7 +823,7 @@ int RacePostModules(void) {
     case 5:
         D_800CB2C8 = 1;
         n1 = 1;
-        if (D_800D5F3C == n1) {
+        if (gGameTwoPlayers == n1) {
             D_800CB2C4 = 2;
             n2 = 1;
         } else {
@@ -841,7 +841,7 @@ int RacePostModules(void) {
         n2 = 1;
         break;
     case 1:
-        if (D_800D5F3C == 1) {
+        if (gGameTwoPlayers == 1) {
             D_800CB2C4 = 0x80;
         } else {
             D_800CB2C4 = 0x40;
@@ -850,7 +850,7 @@ int RacePostModules(void) {
         break;
     case 3:
     case 7:
-        if (D_800D5F3C == 1) {
+        if (gGameTwoPlayers == 1) {
             D_800CB2C4 = 0x80;
             break;
         }
@@ -859,7 +859,7 @@ int RacePostModules(void) {
         n3 = 4;
         break;
     case 4:
-        if (D_800D5F3C == 1) {
+        if (gGameTwoPlayers == 1) {
             D_800CB2C4 = 0x80;
         } else {
             n3 = D_800D5F48;
@@ -867,14 +867,14 @@ int RacePostModules(void) {
         }
         break;
     case 2:
-        if (D_800D5F3C == 1) {
+        if (gGameTwoPlayers == 1) {
             D_800CB2C4 = 8;
         } else {
             D_800CB2C4 = 4;
         }
         break;
     case 0:
-        if (D_800D5F3C == 1) {
+        if (gGameTwoPlayers == 1) {
             D_800CB2C4 = 0x20;
         } else {
             D_800CB2C4 = 0x10;
@@ -945,10 +945,10 @@ int RaceNext(CModuleMr3 *a, CModuleGameMenu *b) {
 
 /* "Data\\Final\\", a name from the table, ".bs". */
 char *TrackPictureFileName(int k) {
-    char *b = &D_800D4798;
+    char *b = &gTextBuf;
     char *n = (&gTrackShortNames)[k];
 
-    memcpy(&D_800D4798, "Data\\Final\\", 12);
+    memcpy(&gTextBuf, "Data\\Final\\", 12);
     strcat(b, n);
     strcat(b, ".bs");
     return b;
@@ -1084,7 +1084,7 @@ void TrackRecordsDraw(int a) {
 /* The race's slots owner constructed once (the file's static initializer): its base's vtable,
  * its fields, its own vtable. */
 void RaceSlotsStaticInit(void) {
-    if (++D_800CB2D0 == 1) {
+    if (++gRaceSlotsUsers == 1) {
         ModuleSlotsOwner *g = (ModuleSlotsOwner *)&gRaceSlots;
 
         g->m_vtable = (VtEntry *)&gModuleSlotsOwnerVtable;
@@ -1196,12 +1196,12 @@ VtEntry gCNamedVtable_def[2] __asm__("gCNamedVtable") = {VT_NONE, VT_FUNC(CNamed
  * the 0x18-byte object it builds, on 8 (the names of its other words are
  * second names). */
 extern "C" {
-char D_800CB1C0_def[0x100] asm("D_800CB1C0");
+char gLevelFileName_def[0x100] asm("gLevelFileName");
 int D_800CB2C0_def asm("D_800CB2C0");
 int D_800CB2C4_def asm("D_800CB2C4");
 int D_800CB2C8_def asm("D_800CB2C8");
 int D_800CB2CC_def asm("D_800CB2CC");
-int D_800CB2D0_def asm("D_800CB2D0");
+int gRaceSlotsUsers_def asm("gRaceSlotsUsers");
 int gRaceSlots_def[6] asm("gRaceSlots");
 }
 __asm__(".globl D_800CB2DC, D_800CB2E0, D_800CB2E4");

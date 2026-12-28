@@ -57,7 +57,7 @@ struct RacePath {
     RacePathPoint *m_points;
 };
 
-// A team of the game's file (one of its roots, D_800C9EE0; 20 bytes): its name, what its riders'
+// A team of the game's file (one of its roots, gTeams; 20 bytes): its name, what its riders'
 // records are made with (an entry's m_4C points at it; chunk_36b sets it), its text (from 0xE, -1
 // for none) and its riders (chunk_24)
 struct Team {
@@ -67,14 +67,14 @@ struct Team {
     int m_text;
     int m_riders;
 };
-extern Team *D_800C9EE0;
-// The names the menus' "f_team" entries show (another root of the game's file, D_800C9EE4; 12
+extern Team *gTeams;
+// The names the menus' "f_team" entries show (another root of the game's file, gTeamNames; 12
 // bytes): by a seat's bike (Seat::m_01) or a race entry's m_50 (chunk_24)
 struct TeamName {
     char *m_name;
     u8 m_04[8];
 };
-extern TeamName *D_800C9EE4;
+extern TeamName *gTeamNames;
 
 // What the race's m_0C points to, and each entry's m_2C (chunk_31 copies it): only these
 // fields are read. Plain name: what it is isn't known
@@ -425,14 +425,14 @@ MotoBase *RaceMakeBike(void *a, const char *name,
 void RaceMakeBikes(Race *r);
 void RaceFreeBikes(Race *r);         // the entries' bikes deleted and their shadows freed
 int RaceEntryRecord(Race *r, int k); // entry k's time or points to the track's record (kind 3)
-int RaceTrackKind(int track);        // the race's kind (m_1E08) for a track (D_800C9EF0)
+int RaceTrackKind(int track);        // the race's kind (m_1E08) for a track (gTrackTypes)
 int RaceKindOfType(int type);
 void RaceClearRanking(Race *r);
 void RaceRankByPoints(Race *r);
 int RaceRankOf(Race *r, int k);
 void RaceEntrySetMode(RaceEntry *b, int mode);
 void RaceEntryClearState(RaceEntry *b);
-void RaceEntrySetTeam(RaceEntry *b, int k); // its team (D_800C9EE0's), or -1 for none
+void RaceEntrySetTeam(RaceEntry *b, int k); // its team (gTeams's), or -1 for none
 void RaceEntryUpdateCockpit(RaceEntry *b);
 void RaceEntrySetPath(RaceEntry *b, RacePath *p); // its path from the start
 // An entry's bike pushed from at by push, other the bike it hit (chunk_38)

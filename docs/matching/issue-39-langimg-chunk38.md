@@ -1,7 +1,7 @@
 # The game's chunk_38: a race's bikes and their controls (#39)
 
 The race of chunk_37 (`Own38`) and its run's five bikes (0x568 bytes):
-- a counter at `D_800CB3C8`, a call when it reaches 1 and another when
+- a counter at `gMr3SetupStaticUsers`, a call when it reaches 1 and another when
   it's back to 0;
 - a bike set up: its controls cleared (`BikeControlsClear`: 16 bytes, a
   table of 32 and one of 24, then `BikeControlsNewFrame`), its body pointed back
@@ -22,7 +22,7 @@ One file, `src/langimg/chunk_38.cpp`, 0x8005D15C-0x8005F464.
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, one small
-global (`D_800CB3C8`).
+global (`gMr3SetupStaticUsers`).
 
 ## Notes
 

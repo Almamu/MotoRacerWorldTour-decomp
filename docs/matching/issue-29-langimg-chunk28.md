@@ -130,7 +130,7 @@ the block's pointer above a store to a global), the state from
 differs is the scheduling of the first twenty instructions: GCC loads the
 index first and the state's word from `D_800D48A8` above the zero stores,
 where the original loads the five fields in their stores' order and the
-state only after the store to `D_800D5F3C`, as if that load could alias
+state only after the store to `gGameTwoPlayers`, as if that load could alias
 the stores. Tried: the fields read in place, through the block's address
 or `t->m_0C[k]`, the stores as fields of one-word structs (which fixed
 chunk_26's reload, see there), a `volatile` load, 2.95.2,
@@ -239,7 +239,7 @@ original's scheduling would suggest, is 13 to 18 aligned.
   - all five stores without `do { }` (19 aligned);
   - the table read through `t` (`*(int *)((u8 *)t + 0xC + k * 4)`, 15
     and 20, two instructions short);
-  - the index read back from `D_800D5F3C` (4, the same code).
+  - the index read back from `gGameTwoPlayers` (4, the same code).
 
 ## Group 2q: RaceSlotsLoad
 
@@ -331,7 +331,7 @@ between the do-blocks, into a variable, and each is invalid: one stores
 `b` after reading it uninitialised, one overwrites `b` with `a` before
 `b`'s store, one loads the state into `c` before `c`'s store. Written
 validly (a fresh local or the dead `a`, or `b` once stored, set before
-each later do-block or the `D_800D5F3C` store): 4 to 18 aligned, never
+each later do-block or the `gGameTwoPlayers` store): 4 to 18 aligned, never
 under the base's 4.
 
 ## Group D5
@@ -379,7 +379,7 @@ loads through `t` (base `gGameSettings`) and the stores to the other
 globals can't alias. So the index's load and the state's
 `D_800D48A8[k]` go to the top, which differs from the original. In the
 original all five loads come before the first store, in source order,
-and the state's load stays after `D_800D5F3C`'s store but above
+and the state's load stays after `gGameTwoPlayers`'s store but above
 `D_800D5F4C`'s. That fits memory references that may alias each other,
 which needs `t` with no known base for alias.c. Alias.c's
 `find_base_value` returns 0 for `(plus (k << 2) sym)` when the index
@@ -413,7 +413,7 @@ reading with egcs 1.1.2's alias.c (`find_base_value`,
   at 17 to 26.
 - The `do` form's order comes from its loop notes. Each note makes the
   insn after it a barrier, so the `sll`, the `la` and the sum can't go
-  above `D_800D5F3C`'s store. The original's `sll` sits between the
+  above `gGameTwoPlayers`'s store. The original's `sll` sits between the
   stores to `D_800D5F30` and `D_800D5F50`, and its `la` between
   `D_800D5F50` and `D_800D5F54`. Barriers would explain that only if
   the index and the address were computed in the source between those

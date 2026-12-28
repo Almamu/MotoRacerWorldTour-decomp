@@ -528,7 +528,7 @@ void SoundEnd(void) {
 }
 
 // The message the next function prints
-char D_8014C3C0_def[] asm("D_8014C3C0")
+char gVabTransBodyFailedMessage_def[] asm("gVabTransBodyFailedMessage")
     __attribute__((section(".rodata"))) = "VAB trans body failed\n";
 
 /* libsnd on, reverb off, and the menu sound bank's header opened. */
@@ -583,7 +583,7 @@ int MenuVabTransfer(void) {
         SsVabTransCompleted(1);
         return 0;
     }
-    printf(D_8014C3C0);
+    printf(gVabTransBodyFailedMessage);
     return -1;
 }
 

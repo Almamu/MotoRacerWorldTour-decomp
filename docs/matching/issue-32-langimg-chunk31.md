@@ -25,7 +25,7 @@ globals.
 - **Tables named for their last entry.** The bikes are walked from the
   fifth down, and so are the tables beside them. splat named each table
   for the fifth entry's fields:
-  - `D_800D5E68`, `D_800D5E69` and `D_800D5E6C` are three fields of one
+  - `gGameLastSeat`, `D_800D5E69` and `D_800D5E6C` are three fields of one
     8-byte table;
   - `D_800D5F68` is a word table.
 

@@ -14,7 +14,7 @@ Not GCC 2.95.2, the default for the code past chunk_12: the first
 functions matched only with GCC 2.91.66, `-G8` and split addresses, as
 chunk_03 to chunk_05 (an array's address is built with `lui`/`addiu`
 before the index is added, in `CModuleSetDisplay`). One small global,
-`D_800CABB7`, the last byte of a text buffer (`langimg.chunk_23_*`).
+`gGameMenuTextBufLast`, the last byte of a text buffer (`langimg.chunk_23_*`).
 So 2.91.66 code goes on past chunk_12, with its settings changing from
 file to file.
 
@@ -85,7 +85,7 @@ return 0 or 1, or nothing.
   first table) the original's `$v1` and `$a3`. A workaround, from the
   permuter; with either change alone it stays 6 or 7 off.
 - `GameMenuEntryFormatV` from 6 to 4 off: the text buffer through a small alias
-  (`extern char D_800CAB78_la __asm__("D_800CAB78");`, `buf =
+  (`extern char D_800CAB78_la __asm__("gGameMenuTextBuf");`, `buf =
   &D_800CAB78_la;`), so its address is one `la` into the saved register
   as the original's. Left: the two `strncpy`s cross-jump one instruction
   later than the original's, which loads the room's length into `$v0`

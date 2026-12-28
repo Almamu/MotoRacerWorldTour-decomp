@@ -2136,8 +2136,8 @@ void MotoLimitDrive(CobjetMotoHumain *b, short *ratio) {
 
 extern "C" {
 int MotoForwardSpeed_11(CobjetMotoHumain *b, MotoState *m) asm("MotoForwardSpeed");
-extern int D_800D4798_la __asm__(
-    "D_800D4798"); // the text shown, declared small: its address built at each use
+extern int gTextBuf_la __asm__(
+    "gTextBuf"); // the text shown, declared small: its address built at each use
 }
 
 #define IABS(x) ((x) < 0 ? -(x) : (x))
@@ -2350,10 +2350,10 @@ void MotoSpeedTimers(CobjetMotoHumain *b) {
             b->m_done400m = 1;
             b->m_time400m = t;
             if ((u8)b->m_58 < 2 && gRace && !gRace->m_304) {
-                sprintf((char *)&D_800D4798_la, "400m DA: %ds%02d  %dkm/h", t / 1000, t % 1000 / 10,
+                sprintf((char *)&gTextBuf_la, "400m DA: %ds%02d  %dkm/h", t / 1000, t % 1000 / 10,
                         sp * 36 / 40960);
                 if (gRace && b->m_54->m_43 != -1) {
-                    Mr3Message(gRace, (char *)&D_800D4798_la, 4000, b->m_54->m_43, 1, 0xFFFF00, -1);
+                    Mr3Message(gRace, (char *)&gTextBuf_la, 4000, b->m_54->m_43, 1, 0xFFFF00, -1);
                 }
             }
         }
@@ -4612,22 +4612,22 @@ void MotoShowLandingSpeed(CobjetMotoHumain *b, int v) {
             col = 0xFF;
             sign = '-';
         }
-        D_800D4798 = sign;
+        gTextBuf = sign;
         n = SpeedInUnits(v);
         // km/h or mph, read through gGameStatePtr (as the original: a load, not a la)
         if (((GameState *)gGameStatePtr)->m_settings.m_speedUnits) {
             if (n < 6) {
                 return;
             }
-            sprintf(&D_800D4798 + 1, "%d KMH", n);
+            sprintf(&gTextBuf + 1, "%d KMH", n);
         } else if (n >= 4) {
-            sprintf(&D_800D4798 + 1, "%d MPH", n);
+            sprintf(&gTextBuf + 1, "%d MPH", n);
         }
         if (n >= 6) {
             HudText *t;
 
             HudListRemoveId(gHud, k + 1);
-            t = HudListAddText(gHud, gRace->m_C4[k], &D_800D4798, 0x800000, 0x38, col, k + 1);
+            t = HudListAddText(gHud, gRace->m_C4[k], &gTextBuf, 0x800000, 0x38, col, k + 1);
             if (t) {
                 t->m_font = 18;
                 t->m_align = 16;

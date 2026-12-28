@@ -106,7 +106,7 @@ globals `D_800C676C` and `D_800CB374`.
     font first (4 off). Matched in wave 2, below.
 - **Still asm.** `Mr3Draw` (369 instructions; wave 2 found the stack
   switch's form, `SPAD_STACK` in `include/langimg/spadstack.h`) switches the stack
-  to the scratchpad around a call (`$sp` saved in `D_800BCF54`, set to
+  to the scratchpad around a call (`$sp` saved in `gSpadStackSave`, set to
   0x1F800400) and uses `$fp`; `Mr3DrawBikes` (402 instructions) is
   marked hand-written by the splitter.
 
@@ -184,11 +184,11 @@ it took, each step checked with `tools/sweep.py edits`:
 - `char c = '0';` inside the loop (54 off at first: the loop's shape
   moved);
 - the digit's address taken at the top of the pass, before the test,
-  through the text's own name (`char *p = &(&D_800D4798)[i];`, stored
+  through the text's own name (`char *p = &(&gTextBuf)[i];`, stored
   through at the end): the original's `addu $a2, $a0, $t2` in the
   branch's delay slot (24 to 4 with the next step);
 - the next byte's index in a variable of its own,
-  `int j = i + 1; (&D_800D4798)[j] = 0; i = j;`: the original's
+  `int j = i + 1; (&gTextBuf)[j] = 0; i = j;`: the original's
   `addiu $v1, $a0, 1; addu $a0, $v1, $zero` (54 to 6);
 - the call's coordinates read into locals before the call, which puts
   `m_24`'s load before the text's `la` (4 to 0).

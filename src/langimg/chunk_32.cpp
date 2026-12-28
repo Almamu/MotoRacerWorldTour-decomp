@@ -591,7 +591,7 @@ int Mr3Draw(CModuleMr3 *o) {
 }
 
 /* Bit 0 of D_800D5FD8 blinks (cleared every 64 frames, set 32 frames later), and its bits 3 to 0
- * are written into D_800D4798 as a string of '0's and '1's and drawn. The digit's address is
+ * are written into gTextBuf as a string of '0's and '1's and drawn. The digit's address is
  * taken before its test, from the text's own name (d, a copy of it, clears the first byte), and
  * the next byte's index is a variable of its own; the call's coordinates are read into locals
  * first. */
@@ -610,11 +610,11 @@ void Mr3DrawCheatBits(void) {
         m = 8;
         i = 0;
         {
-            char *d = &D_800D4798;
+            char *d = &gTextBuf;
 
             *d = 0;
             while (i < 4) {
-                char *p = &(&D_800D4798)[i];
+                char *p = &(&gTextBuf)[i];
                 char c = '0';
 
                 if (D_800D5FD8 & m) {
@@ -624,7 +624,7 @@ void Mr3DrawCheatBits(void) {
                 *p = c;
                 {
                     int j = i + 1;
-                    (&D_800D4798)[j] = 0;
+                    (&gTextBuf)[j] = 0;
                     i = j;
                 }
             }
@@ -639,7 +639,7 @@ void Mr3DrawCheatBits(void) {
             int x = gScreen->m_left + 0x1E;
             int y = gScreen->m_bottom;
 
-            FontDraw((Font *)gVrmTable[19], &D_800D4798, x, y, 0);
+            FontDraw((Font *)gVrmTable[19], &gTextBuf, x, y, 0);
         }
     }
 }

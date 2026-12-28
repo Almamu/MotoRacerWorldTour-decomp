@@ -404,9 +404,9 @@ int gRace_def __asm__("gRace") = 0;
  * initializer. Its data follows the three words above (0x800C5E18-0x800C5F28: the
  * colours, then CModuleMr3's vtable). */
 
-extern int D_800CB1BC; // how many times each was constructed
-extern int D_800CAFAC;
-extern int D_800CAFA8;
+extern int gReplayPathPlayedUsers; // how many times each was constructed
+extern int gReplayPathRecordedUsers;
+extern int gWorldViewsUsers;
 extern int gWorldViews; // the two WorldViews (world.h): declared small, so its address is an la
 extern int gWorldView1; // the second
 extern char *gTrackShortNames; // names, by number
@@ -486,14 +486,13 @@ void CModuleMr3FreeBikes(CModuleMr3 *o) {
 }
 
 char *Mr3VrmFileName(int i) {
-    sprintf(&D_800D4798, gVrmFileFormat, *(char **)((u8 *)&gTrackShortNames + (i << 2)),
-            D_800C5E2C);
-    return &D_800D4798;
+    sprintf(&gTextBuf, gVrmFileFormat, *(char **)((u8 *)&gTrackShortNames + (i << 2)), D_800C5E2C);
+    return &gTextBuf;
 }
 
 /* The static objects destroyed, the last time. */
 void CModuleMr3StaticFini(void) {
-    if (--D_800CAFA8 == 0) {
+    if (--gWorldViewsUsers == 0) {
         WorldView *b = (WorldView *)&gWorldViews;
 
         if (b) {
@@ -505,23 +504,23 @@ void CModuleMr3StaticFini(void) {
             }
         }
     }
-    if (--D_800CAFAC == 0) {
+    if (--gReplayPathRecordedUsers == 0) {
         ReplayPathDelete((ReplayPath *)&gReplayPathRecordedSmall, 2);
     }
-    if (--D_800CB1BC == 0) {
+    if (--gReplayPathPlayedUsers == 0) {
         ReplayPathDelete((ReplayPath *)&gReplayPathPlayedSmall, 2);
     }
 }
 
 /* The static objects constructed, the first time. */
 void CModuleMr3StaticInit(void) {
-    if (++D_800CB1BC == 1) {
+    if (++gReplayPathPlayedUsers == 1) {
         ReplayPathInit((ReplayPath *)&gReplayPathPlayedSmall);
     }
-    if (++D_800CAFAC == 1) {
+    if (++gReplayPathRecordedUsers == 1) {
         ReplayPathInit((ReplayPath *)&gReplayPathRecordedSmall);
     }
-    if (++D_800CAFA8 == 1) {
+    if (++gWorldViewsUsers == 1) {
         WorldView *p = (WorldView *)&gWorldViews;
         int i;
 
@@ -584,19 +583,19 @@ VtEntry gCModuleMr3Vtable_def[27] __asm__("_vt.10CModuleMr3") = {
 /* The .sbss of CModuleMr3's file (0x800CAE90-0x800CB1C0; docs/data_map.md,
  * ".bss"), after CModuleMr3StaticInit, the file's static initializer: the two replay
  * paths (0x118 bytes each) and the pair of 0x74-byte objects, with their users
- * counts (D_800CB1BC the played path's, D_800CAFAC the recorded one's,
- * D_800CAFA8 the pair's), under names of their own so the order is theirs.
+ * counts (gReplayPathPlayedUsers the played path's, gReplayPathRecordedUsers the recorded one's,
+ * gWorldViewsUsers the pair's), under names of their own so the order is theirs.
  * Other chunks read words inside them by names of their own (second names).
  * D_800CAFB0 and D_800CB1B8 are words nothing reads. */
 extern "C" {
 char gReplayPathPlayed_def[0x118] asm("gReplayPathPlayed");
-int D_800CAFA8_def asm("D_800CAFA8");
-int D_800CAFAC_def asm("D_800CAFAC");
+int gWorldViewsUsers_def asm("gWorldViewsUsers");
+int gReplayPathRecordedUsers_def asm("gReplayPathRecordedUsers");
 int D_800CAFB0_def[2] asm("D_800CAFB0");
 WorldView gWorldViews_def[2] asm("gWorldViews");
 char gReplayPathRecorded_def[0x118] asm("gReplayPathRecorded");
 int D_800CB1B8_def asm("D_800CB1B8");
-int D_800CB1BC_def asm("D_800CB1BC");
+int gReplayPathPlayedUsers_def asm("gReplayPathPlayedUsers");
 }
 __asm__(".globl D_800CAF80, gWorldView0Load, gWorldView1, gWorldView1Load, D_800CB190, D_800CB194");
 SECOND_NAME("D_800CAF80", "gReplayPathPlayed + 0xF0");
