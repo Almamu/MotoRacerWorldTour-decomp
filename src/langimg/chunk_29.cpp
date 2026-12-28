@@ -211,14 +211,9 @@ struct Clss28 {
 template <int N> struct Str28 {
     char m_c[N];
 };
-// A vtable's entry: the this offset and the function
-struct VtE28 {
-    short m_delta;
-    short m_index;
-    void (*m_func)(void *o, int f);
-};
+// A vtable with its destructor (entry 1, called with the in-charge flags)
 struct VtC28 {
-    VtE28 m_e[2];
+    VtEntry m_e[2];
 };
 // The objects whose vtables the table takes: the vtable at 0x34, 0x50 or 8
 struct Ob34 {
@@ -265,7 +260,8 @@ void memset28(void *p, int c, unsigned int n) asm("memset");
 
 #define DEL28(o) \
     if (o) { \
-        (o)->m_vt->m_e[1].m_func((char *)(o) + (o)->m_vt->m_e[1].m_delta, 3); \
+        ((void (*)(void *, int))(o)->m_vt->m_e[1].m_func)((char *)(o) + (o)->m_vt->m_e[1].m_delta, \
+                                                          3); \
     }
 #define CLS28(e, s, n, v) \
     memset(&(e), 0, sizeof(Cls28)); \
@@ -418,7 +414,7 @@ int RaceSlotsStart(ModuleSlotsOwner *o) {
     CModuleMr3 *g = (CModuleMr3 *)o->m_modules[0];
     int n, s;
     int m = 16;
-    DisplayVtEntry *v;
+    VtEntry *v;
 
     e->m_38 = DisplayTableGetDisplay(&gDisplayTable, *(int *)o->m_args[0])->m_screens.m_layout;
     n = HeapLargestFree() - m;
@@ -440,7 +436,7 @@ int RaceSlotsStart(ModuleSlotsOwner *o) {
     }
     n = HeapLargestFree() - m;
     v = gDisplay->m_vt; // entry 12: the packets' buffer allocated
-    v[12].m_func((char *)gDisplay + v[12].m_delta, (n / 2) & ~3);
+    ((int (*)(void *, int))v[12].m_func)((char *)gDisplay + v[12].m_delta, (n / 2) & ~3);
     return 1;
 }
 
@@ -959,8 +955,8 @@ char *TrackPictureFileName(int k) {
     (((VtEntry *)((u8 *)(o)->m_vt + (off))) \
          ->m_func((u8 *)(o) + ((VtEntry *)((u8 *)(o)->m_vt + (off)))->m_delta))
 #define VCALL29A(o, off, v) \
-    (((DisplayVtEntry *)((u8 *)(o)->m_vt + (off))) \
-         ->m_func((u8 *)(o) + ((DisplayVtEntry *)((u8 *)(o)->m_vt + (off)))->m_delta, v))
+    (((int (*)(void *, int))((VtEntry *)((u8 *)(o)->m_vt + (off)))->m_func)( \
+        (u8 *)(o) + ((VtEntry *)((u8 *)(o)->m_vt + (off)))->m_delta, v))
 // A record: five best times with their names, and the best lap's
 struct Best29 {
     int m_00;

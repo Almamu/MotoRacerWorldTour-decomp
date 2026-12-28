@@ -955,7 +955,7 @@ static inline void StopVoice46(int *v) {
     }
 }
 
-#define VCALL46(p, i) ((p)->m_0C[i].m_func((char *)(p) + (p)->m_0C[i].m_delta))
+#define VCALL46(p, i) (((void (*)(void *))(p)->m_0C[i].m_func)((char *)(p) + (p)->m_0C[i].m_delta))
 
 void SceneSoundsFree(SceneSounds *m, Cobjet *a) {
     u32 i;

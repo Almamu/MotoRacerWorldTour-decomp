@@ -23,6 +23,7 @@
 #include "langimg/sprite.h"
 #include "langimg/gamestate.h"
 #include "langimg/picture.h"
+#include "langimg/vtable.h"
 
 /* One file of the original (docs/source_files.md): the texts, the sequences,
  * the dashboard, the collisions, the track and the frustum, from
@@ -37,8 +38,8 @@ extern "C" {
 // Selects the display's screen i (its vtable's entry 14, DisplaySelectScreen)
 #define DISPLAY_SELECT(d, i) \
     do { \
-        DisplayVtEntry *_vt = (d)->m_vt; \
-        _vt[14].m_func((char *)(d) + _vt[14].m_delta, i); \
+        VtEntry *_vt = (d)->m_vt; \
+        ((int (*)(void *, int))_vt[14].m_func)((char *)(d) + _vt[14].m_delta, i); \
     } while (0)
 
 /* A blink timer: the first of this file's data (0x800C4988). The vtables of

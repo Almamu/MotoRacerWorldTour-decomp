@@ -1817,7 +1817,7 @@ void Mr3UpdateFrustums(CModuleMr3 *o) {
 
     for (; i < 2; i++) {
         if (f->b0) {
-            DisplayVtEntry *e = &gDisplay->m_vt[14];
+            VtEntry *e = &gDisplay->m_vt[14];
             Screen *g = ((Screen * (*)(void *, int)) e->m_func)((char *)gDisplay + e->m_delta, *id);
 
             if (g->m_camera) {

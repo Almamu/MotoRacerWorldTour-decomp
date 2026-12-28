@@ -12,6 +12,7 @@
 #include "cdaudio.h"
 #include "match.h"
 #include "langimg/gamestate.h"
+#include "langimg/vtable.h"
 
 /* The sound entries' classes and their manager (docs/matching/issue-47-langimg-chunk46.md) */
 
@@ -51,10 +52,10 @@ static inline void StopVoice46(int *v) {
     }
 }
 
-#define VCALL46(p, i) ((p)->m_0C[i].m_func((char *)(p) + (p)->m_0C[i].m_delta))
+#define VCALL46(p, i) (((void (*)(void *))(p)->m_0C[i].m_func)((char *)(p) + (p)->m_0C[i].m_delta))
 
 BikeSound *BikeSoundInit(BikeSound *s) {
-    s->m_0C = (BikeSoundVtEntry *)gBikeSoundVtable;
+    s->m_0C = (VtEntry *)gBikeSoundVtable;
     BikeSoundSetup(s);
     return s;
 }
@@ -771,29 +772,27 @@ char *gSfxVolumeGroups_def[6] asm("gSfxVolumeGroups") = {
 };
 
 // clang-format off
-#define VT47(fn) {0, 0, (void (*)(void *))fn}
-BikeSoundVtEntry gBikeSoundAVtable[5] = {
+VtEntry gBikeSoundAVtable[5] = {
     {0, 0, 0},
-    VT47(BikeSoundASetup),
-    VT47(BikeSoundAReset),
-    VT47(BikeSoundAStop),
-    VT47(BikeSoundAUpdate),
+    VT_FUNC(BikeSoundASetup),
+    VT_FUNC(BikeSoundAReset),
+    VT_FUNC(BikeSoundAStop),
+    VT_FUNC(BikeSoundAUpdate),
 };
-BikeSoundVtEntry gBikeSoundBVtable[5] = {
+VtEntry gBikeSoundBVtable[5] = {
     {0, 0, 0},
-    VT47(BikeSoundBSetup),
-    VT47(BikeSoundBReset),
-    VT47(BikeSoundBStop),
-    VT47(BikeSoundBUpdate),
+    VT_FUNC(BikeSoundBSetup),
+    VT_FUNC(BikeSoundBReset),
+    VT_FUNC(BikeSoundBStop),
+    VT_FUNC(BikeSoundBUpdate),
 };
-BikeSoundVtEntry gBikeSoundVtable[5] = {
+VtEntry gBikeSoundVtable[5] = {
     {0, 0, 0},
-    VT47(BikeSoundSetup),
-    VT47(BikeSoundReset),
-    VT47(BikeSoundStop),
-    VT47(BikeSoundUpdate),
+    VT_FUNC(BikeSoundSetup),
+    VT_FUNC(BikeSoundReset),
+    VT_FUNC(BikeSoundStop),
+    VT_FUNC(BikeSoundUpdate),
 };
-#undef VT47
 // clang-format on
 
 static inline short Sin47(int a) {
@@ -1148,9 +1147,9 @@ void SfxStaticInit(void) {
         i = 4;
         do {
             BikeSoundInit(&e->m_00);
-            e->m_00.m_0C = (BikeSoundVtEntry *)&gBikeSoundAVtableSmall;
+            e->m_00.m_0C = (VtEntry *)&gBikeSoundAVtableSmall;
             BikeSoundInit(&e->m_40);
-            e->m_40.m_0C = (BikeSoundVtEntry *)&gBikeSoundBVtableSmall;
+            e->m_40.m_0C = (VtEntry *)&gBikeSoundBVtableSmall;
             BikeSoundsSetup(e);
             e++;
         } while (--i != -1);
