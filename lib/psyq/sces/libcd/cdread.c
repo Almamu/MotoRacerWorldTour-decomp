@@ -1,4 +1,5 @@
-/* libcd CDREAD.OBJ (lib/psyq/src/libcd/cdread.c), with the boot executable's names. */
+/* libcd CDREAD.OBJ (lib/psyq/src/libcd/cdread.c), with the boot executable's
+ * names. */
 
 #define CDREAD_CB_SYNC func_80139490
 #define CDREAD_CB_READ func_801394C4

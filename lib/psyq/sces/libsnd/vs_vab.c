@@ -1,4 +1,5 @@
-/* libsnd VS_VAB.OBJ (lib/psyq/src/libsnd/vs_vab.c), as the boot executable has it. */
+/* libsnd VS_VAB.OBJ (lib/psyq/src/libsnd/vs_vab.c), as the boot executable has
+ * it. */
 
 #define VERSION 44
 

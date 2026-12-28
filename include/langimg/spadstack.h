@@ -6,8 +6,8 @@
  * (0x1F8003F8, 0x1F800400), then read back.
  *
  * The save and the restore are C, through a register variable for $sp: GCC
- * then splits gSpadStackSave's address and keeps its %hi in a saved register, as
- * the original does. The new value is an asm with $sp as its output, so the
+ * then splits gSpadStackSave's address and keeps its %hi in a saved register,
+ * as the original does. The new value is an asm with $sp as its output, so the
  * scheduler can move other instructions around it but GCC can't split the
  * constant (chunk_35's Mr3BikesFrame, docs/matching_techniques.md). */
 
@@ -18,17 +18,17 @@ extern int gSpadStackSave[]; // $sp while on the scratchpad's stack
 void SpadStackCall(void *f, ...);
 }
 
-#define SPAD_STACK(top) \
-    { \
-        register int sp_ __asm__("$29"); \
-        gSpadStackSave[0] = sp_; \
-        __asm__("li\t%0, %1" : "=r"(sp_) : "i"(top)); \
-    }
+#define SPAD_STACK(top)                                                        \
+  {                                                                            \
+    register int sp_ __asm__("$29");                                           \
+    gSpadStackSave[0] = sp_;                                                   \
+    __asm__("li\t%0, %1" : "=r"(sp_) : "i"(top));                              \
+  }
 
-#define SPAD_STACK_END() \
-    { \
-        register int sp_ __asm__("$29"); \
-        sp_ = gSpadStackSave[0]; \
-    }
+#define SPAD_STACK_END()                                                       \
+  {                                                                            \
+    register int sp_ __asm__("$29");                                           \
+    sp_ = gSpadStackSave[0];                                                   \
+  }
 
 #endif

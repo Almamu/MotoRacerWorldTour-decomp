@@ -1,4 +1,5 @@
-/* libpress LIBPRESS.OBJ (lib/psyq/src/libpress/libpress.c), with the boot executable's names: 4.4's. */
+/* libpress LIBPRESS.OBJ (lib/psyq/src/libpress/libpress.c), with the boot
+ * executable's names: 4.4's. */
 
 #define MDEC_reset func_8013ACB8
 #define MDEC_in func_8013ADA8

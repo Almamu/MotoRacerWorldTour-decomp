@@ -2,8 +2,8 @@
 #define LANGIMG_VECMATH_H
 
 #include "common.h"
-#include "psyq.h"
 #include "langimg/vector.h"
+#include "psyq.h"
 
 // The math library (chunks 67-68): 64-bit division and square roots,
 // matrices (rotations, inverses, products through the GTE), quaternions,
@@ -14,20 +14,20 @@
 
 // A rotation (4.12): x, y, z, w
 struct Quaternion {
-    short x;
-    short y;
-    short z;
-    short w;
+  short x;
+  short y;
+  short z;
+  short w;
 };
 
 extern "C" {
-// The sines and cosines by angle (4.12; 4096 entries, a turn): [a][0] the sine, [a][1]
-// the cosine (data, 0x800BF3A0)
+// The sines and cosines by angle (4.12; 4096 entries, a turn): [a][0] the sine,
+// [a][1] the cosine (data, 0x800BF3A0)
 extern short gSinCosTable[][2];
 // The tangents by angle (4096 entries; chunk_71b's data)
 extern short gTanTable[];
-// libgte's: v rotated by the GTE's rotation matrix into out, which it returns (PsyQ's VECTOR *,
-// on the game's vectors)
+// libgte's: v rotated by the GTE's rotation matrix into out, which it returns
+// (PsyQ's VECTOR *, on the game's vectors)
 Vector3 *ApplyRotMatrixLV(Vector3 *v, Vector3 *out);
 
 // chunk_67
@@ -44,14 +44,16 @@ void MatRotationV(MATRIX *m, SVECTOR *r);
 void MatTranspose(MATRIX *d, MATRIX *s);
 void MatInvert(MATRIX *m);
 MATRIX *MatInverse(MATRIX *d, MATRIX *s);
-MATRIX *MatLookAlong(MATRIX *m, MATRIX *s);   // along s's third column, y up
-MATRIX *MatRotationY(MATRIX *m, MATRIX *s);   // about y, from s's direction
-SVECTOR *MatAngles(MATRIX *m, SVECTOR *r);    // a rotation's angles, as Ry Rx Rz
-SVECTOR *MatAnglesXYZ(MATRIX *m, SVECTOR *r); // as Rx Ry Rz (through y's cosine)
-MATRIX *MatMulGte(MATRIX *n, MATRIX *out);    // the GTE's rotation times n
+MATRIX *MatLookAlong(MATRIX *m, MATRIX *s); // along s's third column, y up
+MATRIX *MatRotationY(MATRIX *m, MATRIX *s); // about y, from s's direction
+SVECTOR *MatAngles(MATRIX *m, SVECTOR *r);  // a rotation's angles, as Ry Rx Rz
+SVECTOR *MatAnglesXYZ(MATRIX *m,
+                      SVECTOR *r);         // as Rx Ry Rz (through y's cosine)
+MATRIX *MatMulGte(MATRIX *n, MATRIX *out); // the GTE's rotation times n
 MATRIX *MatMul(MATRIX *m, MATRIX *n, MATRIX *out);
-Vector3 *VecRotate(MATRIX *m, Vector3 *v, Vector3 *out); // v through m's rotation
-Vector3 *VecRotateGte(Vector3 *v, Vector3 *out);         // through the GTE's
+Vector3 *VecRotate(MATRIX *m, Vector3 *v,
+                   Vector3 *out);                // v through m's rotation
+Vector3 *VecRotateGte(Vector3 *v, Vector3 *out); // through the GTE's
 Quaternion *QuatFromAxis(Quaternion *q, Vector3 *axis,
                          int a); // the rotation by a about axis (4.12)
 void QuatRotate(Quaternion *q, Vector3 *o, Vector3 *v);

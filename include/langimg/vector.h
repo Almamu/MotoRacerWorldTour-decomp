@@ -3,7 +3,7 @@
 
 // A position or a direction: three words (psyq.h's VECTOR without the pad)
 struct Vector3 {
-    long vx, vy, vz;
+  long vx, vy, vz;
 };
 
 #endif

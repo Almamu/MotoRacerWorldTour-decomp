@@ -1,12 +1,12 @@
 #include "common.h"
-#include "psyq.h"
-#include "langimg/display.h"
-#include "langimg/strutil.h"
 #include "langimg/archive.h"
-#include "langimg/vrm.h"
-#include "langimg/memcard.h"
-#include "langimg/loading.h"
+#include "langimg/display.h"
 #include "langimg/gamestate.h"
+#include "langimg/loading.h"
+#include "langimg/memcard.h"
+#include "langimg/strutil.h"
+#include "langimg/vrm.h"
+#include "psyq.h"
 
 /* The memory cards, from CardSwOnIoe on: chunk_72 is cut on both sides of
  * CharToSjis (chunk_72b, docs/matching/issue-73-langimg-chunk72.md). */
@@ -19,149 +19,146 @@ int CloseEvent(int ev);
 }
 
 void CardSwOnIoe(void) {
-    int ch = _card_chan();
+  int ch = _card_chan();
 
-    gCardSwResult[0] = 0;
-    gCardChan[0] = ch;
-    gCardSwCounts[0]++;
+  gCardSwResult[0] = 0;
+  gCardChan[0] = ch;
+  gCardSwCounts[0]++;
 }
 
 void CardSwOnError(void) {
-    int ch = _card_chan();
+  int ch = _card_chan();
 
-    gCardSwResult[0] = 1;
-    gCardChan[0] = ch;
-    gCardSwCounts[1]++;
+  gCardSwResult[0] = 1;
+  gCardChan[0] = ch;
+  gCardSwCounts[1]++;
 }
 
 void CardSwOnTimeout(void) {
-    int ch = _card_chan();
+  int ch = _card_chan();
 
-    gCardSwResult[0] = 2;
-    gCardChan[0] = ch;
-    gCardSwCounts[2]++;
+  gCardSwResult[0] = 2;
+  gCardChan[0] = ch;
+  gCardSwCounts[2]++;
 }
 
 void CardSwOnNewCard(void) {
-    int ch = _card_chan();
+  int ch = _card_chan();
 
-    gCardSwResult[0] = 3;
-    gCardChan[0] = ch;
-    gCardSwCounts[3]++;
+  gCardSwResult[0] = 3;
+  gCardChan[0] = ch;
+  gCardSwCounts[3]++;
 }
 
 void CardHwOnIoe(void) {
-    int ch = _card_chan();
+  int ch = _card_chan();
 
-    gCardHwResult[0] = 0;
-    gCardChan[0] = ch;
-    gCardHwCounts[0]++;
+  gCardHwResult[0] = 0;
+  gCardChan[0] = ch;
+  gCardHwCounts[0]++;
 }
 
 void CardHwOnError(void) {
-    int ch = _card_chan();
+  int ch = _card_chan();
 
-    gCardHwResult[0] = 1;
-    gCardChan[0] = ch;
-    gCardHwCounts[1]++;
+  gCardHwResult[0] = 1;
+  gCardChan[0] = ch;
+  gCardHwCounts[1]++;
 }
 
 void CardHwOnTimeout(void) {
-    int ch = _card_chan();
+  int ch = _card_chan();
 
-    gCardHwResult[0] = 2;
-    gCardChan[0] = ch;
-    gCardHwCounts[2]++;
+  gCardHwResult[0] = 2;
+  gCardChan[0] = ch;
+  gCardHwCounts[2]++;
 }
 
 void CardHwOnNewCard(void) {
-    int ch = _card_chan();
+  int ch = _card_chan();
 
-    gCardHwResult[0] = 3;
-    gCardChan[0] = ch;
-    gCardHwCounts[3]++;
+  gCardHwResult[0] = 3;
+  gCardChan[0] = ch;
+  gCardHwCounts[3]++;
 }
 
 /* The events' counts cleared. */
 void CardEventsClear(void) {
-    int i;
+  int i;
 
-    for (i = 0; i < 4; i++) {
-        gCardSwCounts[i] = gCardHwCounts[i] = 0;
-    }
+  for (i = 0; i < 4; i++) {
+    gCardSwCounts[i] = gCardHwCounts[i] = 0;
+  }
 }
 
 /* The card's events opened (their handlers above), then enabled. */
 void CardEventsOpen(void) {
-    EnterCriticalSection();
-    gCardSwEvIoe[0] = OpenEvent(0xF4000001, 4, 0x1000, CardSwOnIoe);
-    gCardSwEvError[0] = OpenEvent(0xF4000001, 0x8000, 0x1000, CardSwOnError);
-    gCardSwEvTimeout[0] = OpenEvent(0xF4000001, 0x100, 0x1000, CardSwOnTimeout);
-    gCardSwEvNewCard[0] = OpenEvent(0xF4000001, 0x2000, 0x1000, CardSwOnNewCard);
-    gCardHwEvIoe[0] = OpenEvent(0xF0000011, 4, 0x1000, CardHwOnIoe);
-    gCardHwEvError[0] = OpenEvent(0xF0000011, 0x8000, 0x1000, CardHwOnError);
-    gCardHwEvTimeout[0] = OpenEvent(0xF0000011, 0x100, 0x1000, CardHwOnTimeout);
-    gCardHwEvNewCard[0] = OpenEvent(0xF0000011, 0x2000, 0x1000, CardHwOnNewCard);
-    ExitCriticalSection();
-    EnableEvent(gCardSwEvIoe[0]);
-    EnableEvent(gCardSwEvError[0]);
-    EnableEvent(gCardSwEvTimeout[0]);
-    EnableEvent(gCardSwEvNewCard[0]);
-    EnableEvent(gCardHwEvIoe[0]);
-    EnableEvent(gCardHwEvError[0]);
-    EnableEvent(gCardHwEvTimeout[0]);
-    EnableEvent(gCardHwEvNewCard[0]);
+  EnterCriticalSection();
+  gCardSwEvIoe[0] = OpenEvent(0xF4000001, 4, 0x1000, CardSwOnIoe);
+  gCardSwEvError[0] = OpenEvent(0xF4000001, 0x8000, 0x1000, CardSwOnError);
+  gCardSwEvTimeout[0] = OpenEvent(0xF4000001, 0x100, 0x1000, CardSwOnTimeout);
+  gCardSwEvNewCard[0] = OpenEvent(0xF4000001, 0x2000, 0x1000, CardSwOnNewCard);
+  gCardHwEvIoe[0] = OpenEvent(0xF0000011, 4, 0x1000, CardHwOnIoe);
+  gCardHwEvError[0] = OpenEvent(0xF0000011, 0x8000, 0x1000, CardHwOnError);
+  gCardHwEvTimeout[0] = OpenEvent(0xF0000011, 0x100, 0x1000, CardHwOnTimeout);
+  gCardHwEvNewCard[0] = OpenEvent(0xF0000011, 0x2000, 0x1000, CardHwOnNewCard);
+  ExitCriticalSection();
+  EnableEvent(gCardSwEvIoe[0]);
+  EnableEvent(gCardSwEvError[0]);
+  EnableEvent(gCardSwEvTimeout[0]);
+  EnableEvent(gCardSwEvNewCard[0]);
+  EnableEvent(gCardHwEvIoe[0]);
+  EnableEvent(gCardHwEvError[0]);
+  EnableEvent(gCardHwEvTimeout[0]);
+  EnableEvent(gCardHwEvNewCard[0]);
 }
 
 /* The card's events closed. */
 void CardEventsClose(void) {
-    DisableEvent(gCardSwEvIoe[0]);
-    DisableEvent(gCardSwEvError[0]);
-    DisableEvent(gCardSwEvTimeout[0]);
-    DisableEvent(gCardSwEvNewCard[0]);
-    DisableEvent(gCardHwEvIoe[0]);
-    DisableEvent(gCardHwEvError[0]);
-    DisableEvent(gCardHwEvTimeout[0]);
-    DisableEvent(gCardHwEvNewCard[0]);
-    EnterCriticalSection();
-    CloseEvent(gCardSwEvIoe[0]);
-    CloseEvent(gCardSwEvError[0]);
-    CloseEvent(gCardSwEvTimeout[0]);
-    CloseEvent(gCardSwEvNewCard[0]);
-    CloseEvent(gCardHwEvIoe[0]);
-    CloseEvent(gCardHwEvError[0]);
-    CloseEvent(gCardHwEvTimeout[0]);
-    CloseEvent(gCardHwEvNewCard[0]);
-    ExitCriticalSection();
+  DisableEvent(gCardSwEvIoe[0]);
+  DisableEvent(gCardSwEvError[0]);
+  DisableEvent(gCardSwEvTimeout[0]);
+  DisableEvent(gCardSwEvNewCard[0]);
+  DisableEvent(gCardHwEvIoe[0]);
+  DisableEvent(gCardHwEvError[0]);
+  DisableEvent(gCardHwEvTimeout[0]);
+  DisableEvent(gCardHwEvNewCard[0]);
+  EnterCriticalSection();
+  CloseEvent(gCardSwEvIoe[0]);
+  CloseEvent(gCardSwEvError[0]);
+  CloseEvent(gCardSwEvTimeout[0]);
+  CloseEvent(gCardSwEvNewCard[0]);
+  CloseEvent(gCardHwEvIoe[0]);
+  CloseEvent(gCardHwEvError[0]);
+  CloseEvent(gCardHwEvTimeout[0]);
+  CloseEvent(gCardHwEvNewCard[0]);
+  ExitCriticalSection();
 }
 
 void CardSwReset(void) {
-    TestEvent(gCardSwEvIoe[0]);
-    TestEvent(gCardSwEvError[0]);
-    TestEvent(gCardSwEvTimeout[0]);
-    TestEvent(gCardSwEvNewCard[0]);
-    gCardSwResult[0] = -1;
+  TestEvent(gCardSwEvIoe[0]);
+  TestEvent(gCardSwEvError[0]);
+  TestEvent(gCardSwEvTimeout[0]);
+  TestEvent(gCardSwEvNewCard[0]);
+  gCardSwResult[0] = -1;
 }
 
 void CardHwReset(void) {
-    TestEvent(gCardHwEvIoe[0]);
-    TestEvent(gCardHwEvError[0]);
-    TestEvent(gCardHwEvTimeout[0]);
-    TestEvent(gCardHwEvNewCard[0]);
-    gCardHwResult[0] = -1;
+  TestEvent(gCardHwEvIoe[0]);
+  TestEvent(gCardHwEvError[0]);
+  TestEvent(gCardHwEvTimeout[0]);
+  TestEvent(gCardHwEvNewCard[0]);
+  gCardHwResult[0] = -1;
 }
 
-int CardSwResult(void) {
-    return gCardSwResult[0];
-}
+int CardSwResult(void) { return gCardSwResult[0]; }
 
-int CardHwResult(void) {
-    return gCardHwResult[0];
-}
+int CardHwResult(void) { return gCardHwResult[0]; }
 
-// The card's paths' format (chunk_73 reads it), then an empty string nothing reads: this
-// file's last .rodata
-char D_800B7B60_def[] asm("D_800B7B60") __attribute__((section(".rodata"))) = "bu%02x:%s%s";
+// The card's paths' format (chunk_73 reads it), then an empty string nothing
+// reads: this file's last .rodata
+char D_800B7B60_def[] asm("D_800B7B60")
+    __attribute__((section(".rodata"))) = "bu%02x:%s%s";
 char D_800B7B6C[] __attribute__((section(".rodata"))) = "";
 
 extern "C" {
@@ -179,82 +176,82 @@ int read(int fd, void *buf, int n);
  * Returns 0 while reading, 1 when done, 2, 4, 0x11 (a bad sum) or 7 (not
  * opened). */
 int CardFileRead(int n, char *name, int *buf, int size, int flags) {
-    char path[0x20];
-    int r = 0;
-    int *fd;
-    u32 sum;
+  char path[0x20];
+  int r = 0;
+  int *fd;
+  u32 sum;
 
-    sprintf(path, D_800B7B60, gCardNames[n], gCardPrefix[0], name);
-    switch (flags & 0xF) {
-    case 0:
-        CardSwReset();
-        CardHwReset();
-        fd = gCardRdFd;
-        if ((*fd = open(path, 0xC001)) >= 0) {
-            int s = (size + 0x7FF) / 0x800;
+  sprintf(path, D_800B7B60, gCardNames[n], gCardPrefix[0], name);
+  switch (flags & 0xF) {
+  case 0:
+    CardSwReset();
+    CardHwReset();
+    fd = gCardRdFd;
+    if ((*fd = open(path, 0xC001)) >= 0) {
+      int s = (size + 0x7FF) / 0x800;
 
-            gCardRdLeft[0] = s;
-            gCardRdBuf[0] = (u8 *)buf;
-            gCardRdEvents[0] = s * 16;
-            gCardRdPos[0] = 0;
-            CardEventsClear();
-            gCardSum[0] = 0;
-            goto next;
-        }
-        r = 7;
-        break;
+      gCardRdLeft[0] = s;
+      gCardRdBuf[0] = (u8 *)buf;
+      gCardRdEvents[0] = s * 16;
+      gCardRdPos[0] = 0;
+      CardEventsClear();
+      gCardSum[0] = 0;
+      goto next;
+    }
+    r = 7;
+    break;
+  case 1:
+    switch (gCardSwResult[0]) {
+    case -1:
+      r = 0;
+      break;
+    case 3:
+      r = 4;
+      break;
     case 1:
-        switch (gCardSwResult[0]) {
-        case -1:
-            r = 0;
-            break;
-        case 3:
-            r = 4;
-            break;
-        case 1:
-            r = 4;
-            goto retry;
-        case 2:
-            r = 2;
-            break;
-        case 0: {
-            sum = Crc32(gCardRdBuf[0], 0x7FC, gCardSum[0]);
+      r = 4;
+      goto retry;
+    case 2:
+      r = 2;
+      break;
+    case 0: {
+      sum = Crc32(gCardRdBuf[0], 0x7FC, gCardSum[0]);
 
-            if (sum != *(u32 *)(gCardRdBuf[0] + 0x7FC)) {
-                r = 0x11;
-            retry:
-                if (gCardRdTries[0]) {
-                    gCardRdTries[0]--;
-                    gCardRdEvents[0] += gCardHwCounts[0] - gCardRdStart[0];
-                    goto again;
-                }
-            } else if (--gCardRdLeft[0]) {
-                gCardSum[0] = sum;
-                gCardRdBuf[0] += 0x7FC;
-                gCardRdPos[0] += 0x800;
-            next:
-                gCardRdTries[0] = 4;
-            again:
-                CardSwReset();
-                gCardRdStart[0] = gCardHwCounts[0];
-                lseek(gCardRdFd[0], gCardRdPos[0], 0);
-                r = 0;
-                read(gCardRdFd[0], gCardRdBuf[0], 0x800);
-            } else {
-                r = 1;
-            }
-            break;
+      if (sum != *(u32 *)(gCardRdBuf[0] + 0x7FC)) {
+        r = 0x11;
+      retry:
+        if (gCardRdTries[0]) {
+          gCardRdTries[0]--;
+          gCardRdEvents[0] += gCardHwCounts[0] - gCardRdStart[0];
+          goto again;
         }
-        }
-        if (buf) {
-            *buf = gCardHwCounts[0] * 1000 / gCardRdEvents[0];
-        }
-        break;
+      } else if (--gCardRdLeft[0]) {
+        gCardSum[0] = sum;
+        gCardRdBuf[0] += 0x7FC;
+        gCardRdPos[0] += 0x800;
+      next:
+        gCardRdTries[0] = 4;
+      again:
+        CardSwReset();
+        gCardRdStart[0] = gCardHwCounts[0];
+        lseek(gCardRdFd[0], gCardRdPos[0], 0);
+        r = 0;
+        read(gCardRdFd[0], gCardRdBuf[0], 0x800);
+      } else {
+        r = 1;
+      }
+      break;
     }
-    if (r && r != 7) {
-        close(gCardRdFd[0]);
     }
-    return r;
+    if (buf) {
+      *buf = gCardHwCounts[0] * 1000 / gCardRdEvents[0];
+    }
+    break;
+  }
+  if (r && r != 7) {
+    close(gCardRdFd[0]);
+  }
+  return r;
 }
 
 extern "C" {
@@ -268,99 +265,100 @@ int write(int fd, void *buf, int n);
  * Returns 0 while writing, 1 when done, 2, 4, 0x11 (a bad sum) or 7 (not
  * opened). */
 int CardFileWrite(int n, char *path, u8 *hdr, int size, int flags) {
-    u32 sum = 0;
-    int r = 0;
-    int *fd;
+  u32 sum = 0;
+  int r = 0;
+  int *fd;
 
-    switch (flags & 0xF) {
-    case 0:
-        CardSwReset();
-        CardHwReset();
-        fd = gCardWrFd;
-        if ((*fd = open(path, 0xC003)) >= 0) {
-            gCardWrSrc[0] = hdr;
-            gCardWrPos[0] = 0;
-            gCardWrLeft[0] = (size + 0x7F8) / 0x7FC;
-            gCardWrEvents[0] = gCardWrLeft[0] * 33;
-            CardEventsClear();
-            gCardSum[0] = 0;
-            goto next;
-        }
-        r = 7;
-        break;
+  switch (flags & 0xF) {
+  case 0:
+    CardSwReset();
+    CardHwReset();
+    fd = gCardWrFd;
+    if ((*fd = open(path, 0xC003)) >= 0) {
+      gCardWrSrc[0] = hdr;
+      gCardWrPos[0] = 0;
+      gCardWrLeft[0] = (size + 0x7F8) / 0x7FC;
+      gCardWrEvents[0] = gCardWrLeft[0] * 33;
+      CardEventsClear();
+      gCardSum[0] = 0;
+      goto next;
+    }
+    r = 7;
+    break;
+  case 1:
+    switch (gCardSwResult[0]) {
+    case -1:
+      r = 0;
+      break;
+    case 3:
+      r = 4;
+      break;
     case 1:
-        switch (gCardSwResult[0]) {
-        case -1:
-            r = 0;
-            break;
-        case 3:
-            r = 4;
-            break;
-        case 1:
-            r = 4;
-            goto retry;
-        case 2:
-            r = 2;
-            break;
-        case 0:
-            if (!gCardWrCheck[0]) {
-                gCardWrTries[0] = 4;
-            reread:
-                CardSwReset();
-                gCardWrStart[0] = gCardHwCounts[0];
-                lseek(gCardWrFd[0], gCardWrPos[0], 0);
-                r = 0;
-                read(gCardWrFd[0], gCardSlots[0][n].m_block.m_sector.m_data, 0x800);
-                gCardWrCheck[0] = 1;
-            } else {
-                sum = Crc32(gCardSlots[0][n].m_block.m_sector.m_data, 0x7FC, gCardSum[0]);
-                if (sum != gCardSlots[0][n].m_block.m_sector.m_sum) {
-                    r = 0x11;
-                retry:
-                    if (gCardWrTries[0]) {
-                        gCardWrTries[0]--;
-                        if (gCardWrCheck[0]) {
-                            gCardWrEvents[0] += gCardHwCounts[0] - gCardWrStart[0];
-                            goto reread;
-                        }
-                        gCardWrEvents[0] += gCardHwCounts[0] - gCardWrStart[0];
-                        goto rewrite;
-                    }
-                } else if (--gCardWrLeft[0]) {
-                    gCardSum[0] = gCardSlots[0][n].m_block.m_sector.m_sum;
-                    gCardWrSrc[0] += 0x7FC;
-                    gCardWrPos[0] += 0x800;
-                next:
-                    gCardWrTries[0] = 4;
-                    sum = Crc32(gCardWrSrc[0], 0x7FC, gCardSum[0]);
-                rewrite: {
-                    u32 *d = gCardSlots[0][n].m_block.m_sector.m_data;
-                    u32 *s = (u32 *)gCardWrSrc[0];
-
-                    gCardWrCheck[0] = 0;
-                    do {
-                        *d++ = *s++;
-                    } while (d < &gCardSlots[0][n].m_block.m_sector.m_sum);
-                }
-                    r = 0;
-                    gCardSlots[0][n].m_block.m_sector.m_sum = sum;
-                    CardSwReset();
-                    gCardWrStart[0] = gCardHwCounts[0];
-                    lseek(gCardWrFd[0], gCardWrPos[0], 0);
-                    write(gCardWrFd[0], gCardSlots[0][n].m_block.m_sector.m_data, 0x800);
-                } else {
-                    r = 1;
-                }
+      r = 4;
+      goto retry;
+    case 2:
+      r = 2;
+      break;
+    case 0:
+      if (!gCardWrCheck[0]) {
+        gCardWrTries[0] = 4;
+      reread:
+        CardSwReset();
+        gCardWrStart[0] = gCardHwCounts[0];
+        lseek(gCardWrFd[0], gCardWrPos[0], 0);
+        r = 0;
+        read(gCardWrFd[0], gCardSlots[0][n].m_block.m_sector.m_data, 0x800);
+        gCardWrCheck[0] = 1;
+      } else {
+        sum =
+            Crc32(gCardSlots[0][n].m_block.m_sector.m_data, 0x7FC, gCardSum[0]);
+        if (sum != gCardSlots[0][n].m_block.m_sector.m_sum) {
+          r = 0x11;
+        retry:
+          if (gCardWrTries[0]) {
+            gCardWrTries[0]--;
+            if (gCardWrCheck[0]) {
+              gCardWrEvents[0] += gCardHwCounts[0] - gCardWrStart[0];
+              goto reread;
             }
-            break;
+            gCardWrEvents[0] += gCardHwCounts[0] - gCardWrStart[0];
+            goto rewrite;
+          }
+        } else if (--gCardWrLeft[0]) {
+          gCardSum[0] = gCardSlots[0][n].m_block.m_sector.m_sum;
+          gCardWrSrc[0] += 0x7FC;
+          gCardWrPos[0] += 0x800;
+        next:
+          gCardWrTries[0] = 4;
+          sum = Crc32(gCardWrSrc[0], 0x7FC, gCardSum[0]);
+        rewrite: {
+          u32 *d = gCardSlots[0][n].m_block.m_sector.m_data;
+          u32 *s = (u32 *)gCardWrSrc[0];
+
+          gCardWrCheck[0] = 0;
+          do {
+            *d++ = *s++;
+          } while (d < &gCardSlots[0][n].m_block.m_sector.m_sum);
         }
-        if (hdr) {
-            *(int *)hdr = gCardHwCounts[0] * 1000 / gCardWrEvents[0];
+          r = 0;
+          gCardSlots[0][n].m_block.m_sector.m_sum = sum;
+          CardSwReset();
+          gCardWrStart[0] = gCardHwCounts[0];
+          lseek(gCardWrFd[0], gCardWrPos[0], 0);
+          write(gCardWrFd[0], gCardSlots[0][n].m_block.m_sector.m_data, 0x800);
+        } else {
+          r = 1;
         }
-        break;
+      }
+      break;
     }
-    if (r && r != 7) {
-        close(gCardWrFd[0]);
+    if (hdr) {
+      *(int *)hdr = gCardHwCounts[0] * 1000 / gCardWrEvents[0];
     }
-    return r;
+    break;
+  }
+  if (r && r != 7) {
+    close(gCardWrFd[0]);
+  }
+  return r;
 }

@@ -1,4 +1,5 @@
-/* libsnd NEXT.OBJ (lib/psyq/src/libsnd/next.c), as the boot executable has it. */
+/* libsnd NEXT.OBJ (lib/psyq/src/libsnd/next.c), as the boot executable has it.
+ */
 
 #define VERSION 44
 

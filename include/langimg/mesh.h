@@ -2,189 +2,204 @@
 #define LANGIMG_MESH_H
 
 #include "common.h"
-#include "psyq.h"
-#include "langimg/vrm.h"
 #include "langimg/vector.h"
+#include "langimg/vrm.h"
+#include "psyq.h"
 
-// The faces of a mesh as chunk_52's and chunk_52b's drawers take them: the points' indices
-// (16 bits each) into the mesh's SVECTORs, the colours or UVs, and the flags (bit 30: drawn
-// from behind, bit 7: darker from behind, bits 5-6: the blending, bits 11-12: the depth's bias).
+// The faces of a mesh as chunk_52's and chunk_52b's drawers take them: the
+// points' indices (16 bits each) into the mesh's SVECTORs, the colours or UVs,
+// and the flags (bit 30: drawn from behind, bit 7: darker from behind, bits
+// 5-6: the blending, bits 11-12: the depth's bias).
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-// A textured quad: its four points' indices (in pairs), its UVs, CLUT and texture page
+// A textured quad: its four points' indices (in pairs), its UVs, CLUT and
+// texture page
 struct MeshQuad {
-    u_long m_00; // points 0 and 1
-    u_long m_04; // points 2 and 3
-    int m_08;
-    u_long m_0C; // UV0 and CLUT
-    u_long m_10; // UV1 and texture page
-    u16 m_14;    // UV3
-    u16 m_16;    // UV2
-    int m_18;    // bits 11-12: the depth's bias
+  u_long m_00; // points 0 and 1
+  u_long m_04; // points 2 and 3
+  int m_08;
+  u_long m_0C; // UV0 and CLUT
+  u_long m_10; // UV1 and texture page
+  u16 m_14;    // UV3
+  u16 m_16;    // UV2
+  int m_18;    // bits 11-12: the depth's bias
 };
 // A flat triangle: its points' indices, its colour and flags
 struct MeshTri {
-    u_long m_00; // points 0 and 1
-    u16 m_04;    // point 2
-    u16 m_06;
-    u_long m_08; // the colour and code
-    u8 m_0C[0xC];
-    int m_18; // bit 30: drawn from behind, bit 7: darker from behind, bits 11-12: the depth's bias
+  u_long m_00; // points 0 and 1
+  u16 m_04;    // point 2
+  u16 m_06;
+  u_long m_08; // the colour and code
+  u8 m_0C[0xC];
+  int m_18; // bit 30: drawn from behind, bit 7: darker from behind, bits 11-12:
+            // the depth's bias
 };
 // A Gouraud-shaded triangle: as MeshTri, its three colours through a pointer
 struct MeshTriG {
-    u_long m_00; // points 0 and 1
-    u16 m_04;    // point 2
-    u16 m_06;
-    u_long *m_08; // the colours (and code)
-    u8 m_0C[0xC];
-    int m_18;
+  u_long m_00; // points 0 and 1
+  u16 m_04;    // point 2
+  u16 m_06;
+  u_long *m_08; // the colours (and code)
+  u8 m_0C[0xC];
+  int m_18;
 };
 // A Gouraud-shaded quad: as MeshQuad, its four colours through a pointer
 struct MeshQuadG {
-    u_long m_00; // points 0 and 1
-    u_long m_04; // points 2 and 3
-    u_long *m_08;
-    u8 m_0C[0xC];
-    int m_18;
+  u_long m_00; // points 0 and 1
+  u_long m_04; // points 2 and 3
+  u_long *m_08;
+  u8 m_0C[0xC];
+  int m_18;
 };
 
-// The same four faces (0x1C bytes) as the old chunks 53-54's drawers (ModelDrawG4Semi on, and
-// the Env and Cell sets) read them: their UV words as ints, their flags unsigned. One layout each
-// with MeshTri, MeshTriG, MeshQuad and MeshQuadG, not merged with them yet (their fields' types
-// differ).
-// A triangle: its three points' indices, its packet's words, its flags
+// The same four faces (0x1C bytes) as the old chunks 53-54's drawers
+// (ModelDrawG4Semi on, and the Env and Cell sets) read them: their UV words as
+// ints, their flags unsigned. One layout each with MeshTri, MeshTriG, MeshQuad
+// and MeshQuadG, not merged with them yet (their fields' types differ). A
+// triangle: its three points' indices, its packet's words, its flags
 struct FaceTri {
-    u32 m_00; // the first two points
-    u16 m_04; // the third
-    u16 m_06;
-    u32 m_08; // the colour and code
-    int m_0C; // the first UV and the CLUT
-    int m_10; // the second and the page
-    u16 m_14; // the third
-    u16 m_16;
-    u32 m_18; // flags: bits 11-12 the depth's bias, in 32 entries (signed), 30 two-sided
+  u32 m_00; // the first two points
+  u16 m_04; // the third
+  u16 m_06;
+  u32 m_08; // the colour and code
+  int m_0C; // the first UV and the CLUT
+  int m_10; // the second and the page
+  u16 m_14; // the third
+  u16 m_16;
+  u32 m_18; // flags: bits 11-12 the depth's bias, in 32 entries (signed), 30
+            // two-sided
 };
 // A shaded triangle: its three colours (and the code) through a pointer
 struct FaceTriG {
-    u32 m_00;
-    u16 m_04;
-    u16 m_06;
-    u32 *m_08;
-    int m_0C;
-    int m_10;
-    u16 m_14;
-    u16 m_16;
-    u32 m_18;
+  u32 m_00;
+  u16 m_04;
+  u16 m_06;
+  u32 *m_08;
+  int m_0C;
+  int m_10;
+  u16 m_14;
+  u16 m_16;
+  u32 m_18;
 };
 // A quad: its four points' indices (in pairs), its packet's words, its flags
 struct FaceQuad {
-    u32 m_00; // the first two points
-    u32 m_04; // the last two
-    u32 m_08; // the colour and code
-    int m_0C; // the first UV and the CLUT
-    int m_10; // the second and the page
-    u16 m_14; // the fourth
-    u16 m_16; // the third
-    u32 m_18; // flags, as FaceTri's
+  u32 m_00; // the first two points
+  u32 m_04; // the last two
+  u32 m_08; // the colour and code
+  int m_0C; // the first UV and the CLUT
+  int m_10; // the second and the page
+  u16 m_14; // the fourth
+  u16 m_16; // the third
+  u32 m_18; // flags, as FaceTri's
 };
 // A shaded quad: its four colours (and the code) through a pointer
 struct FaceQuadG {
-    u32 m_00;
-    u32 m_04;
-    u32 *m_08;
-    int m_0C;
-    int m_10;
-    u16 m_14;
-    u16 m_16;
-    u32 m_18;
+  u32 m_00;
+  u32 m_04;
+  u32 *m_08;
+  int m_0C;
+  int m_10;
+  u16 m_14;
+  u16 m_16;
+  u32 m_18;
 };
 
-// A quad as chunk_56's shadows and chunk_61c's MeshFaceInit build one: its points' indices, its
-// colour and code, its texture's 12 bytes and its flags (the same 0x1C bytes as MeshQuad)
+// A quad as chunk_56's shadows and chunk_61c's MeshFaceInit build one: its
+// points' indices, its colour and code, its texture's 12 bytes and its flags
+// (the same 0x1C bytes as MeshQuad)
 struct MeshFace {
-    u16 m_points[4];
-    int m_colour;     // 0x08: the colour (and the code)
-    VrmTexture m_tex; // 0x0C
-    int m_flags;      // 0x18: the code it's made with, | 0x18000000 once it has its points
+  u16 m_points[4];
+  int m_colour;     // 0x08: the colour (and the code)
+  VrmTexture m_tex; // 0x0C
+  int m_flags; // 0x18: the code it's made with, | 0x18000000 once it has its
+               // points
 };
 
-// A model's cells (ModelDrawCells; 0x30 bytes, ModelCellsInit): their count at 0xA (a power of
-// two), the spheres the frustum tests at 0x10, and the codes at 0xC. ModelMeshPart allocates and
-// frees the arrays by kind, sized by the mesh's faces or points or by the counts here.
+// A model's cells (ModelDrawCells; 0x30 bytes, ModelCellsInit): their count at
+// 0xA (a power of two), the spheres the frustum tests at 0x10, and the codes at
+// 0xC. ModelMeshPart allocates and frees the arrays by kind, sized by the
+// mesh's faces or points or by the counts here.
 struct ModelCells {
-    void *m_00;
-    void *m_04; // m_08 items of 12 bytes (kind 5)
-    u16 m_08;   // how many m_04
-    u8 m_count; // 0x0A
-    u8 m_0B;    // how many spheres
-    int m_0C;   // the faces' codes (a u16 each)
-    int m_10;   // the spheres (16 bytes each, kind 4)
-    u8 m_14[4];
-    void *m_18; // kind 7
-    void *m_1C; // kind 8
-    int m_20;   // ModelEnvMapUVs's: a word per point (kind 6)
-    void *m_24; // 12 bytes per face (kind 1)
-    void *m_28; // a word per face (kind 2)
-    void *m_2C; // 12 bytes per face (kind 3)
+  void *m_00;
+  void *m_04; // m_08 items of 12 bytes (kind 5)
+  u16 m_08;   // how many m_04
+  u8 m_count; // 0x0A
+  u8 m_0B;    // how many spheres
+  int m_0C;   // the faces' codes (a u16 each)
+  int m_10;   // the spheres (16 bytes each, kind 4)
+  u8 m_14[4];
+  void *m_18; // kind 7
+  void *m_1C; // kind 8
+  int m_20;   // ModelEnvMapUVs's: a word per point (kind 6)
+  void *m_24; // 12 bytes per face (kind 1)
+  void *m_28; // a word per face (kind 2)
+  void *m_2C; // 12 bytes per face (kind 3)
 };
 
 // A model's mesh (0x2C bytes): its faces and points. chunk_56's shadows
 // keep one of their own (shadow.h, ModelDrawFT4Faces)
 struct ModelMesh {
-    short m_faceCount; // 0x00
-    u8 m_02[2];
-    short m_pointCount; // 0x04
-    u8 m_flags; // 0x06: 1 its faces are its own (ModelMeshFree deletes them), 2 drawn by cells, 4
-                // environment mapped
-    u8 m_07;
-    Vector3 m_08; // zeroed by ModelMeshReset (the bounding sphere's centre?)
-    int m_radius; // 0x14: its bounding sphere's (chunk_18's fog culls by it)
-    int m_points; // 0x18: its points (SVECTORs)
-    int m_faces;  // 0x1C: its faces (mesh.h's, by kind)
-    int m_20;
-    void *m_24;          // freed with the mesh
-    ModelCells *m_cells; // 0x28
+  short m_faceCount; // 0x00
+  u8 m_02[2];
+  short m_pointCount; // 0x04
+  u8 m_flags; // 0x06: 1 its faces are its own (ModelMeshFree deletes them), 2
+              // drawn by cells, 4 environment mapped
+  u8 m_07;
+  Vector3 m_08; // zeroed by ModelMeshReset (the bounding sphere's centre?)
+  int m_radius; // 0x14: its bounding sphere's (chunk_18's fog culls by it)
+  int m_points; // 0x18: its points (SVECTORs)
+  int m_faces;  // 0x1C: its faces (mesh.h's, by kind)
+  int m_20;
+  void *m_24;          // freed with the mesh
+  ModelCells *m_cells; // 0x28
 };
 
-// A model (gModels' items; cobjet.h's ModelDraw and the others take it as an int *)
+// A model (gModels' items; cobjet.h's ModelDraw and the others take it as an
+// int *)
 struct Model {
-    short m_00;
-    u8 m_02[2];
-    ModelMesh *m_mesh;  // 0x04
-    int m_08;           // ModelSetMatrix's
-    u16 m_zsf3, m_zsf4; // 0x0C: the Z averages' scale factors
-    u16 m_codes[1];     // 0x10: a kind in the low 6 bits, a count above (0: the end)
+  short m_00;
+  u8 m_02[2];
+  ModelMesh *m_mesh;  // 0x04
+  int m_08;           // ModelSetMatrix's
+  u16 m_zsf3, m_zsf4; // 0x0C: the Z averages' scale factors
+  u16 m_codes[1]; // 0x10: a kind in the low 6 bits, a count above (0: the end)
 };
 
-// chunk_61c's: a quad's colour (*col), code and points set, and its points alone
-MeshFace *MeshFaceInit(MeshFace *f, int code, int *col, u16 p0, u16 p1, u16 p2, u16 p3);
+// chunk_61c's: a quad's colour (*col), code and points set, and its points
+// alone
+MeshFace *MeshFaceInit(MeshFace *f, int code, int *col, u16 p0, u16 p1, u16 p2,
+                       u16 p3);
 void MeshFaceSetPoints(MeshFace *f, u16 p0, u16 p1, u16 p2, u16 p3);
 // chunk_56's: a mesh's cells made (zeroed) and deleted (flags & 1: freed too)
 ModelCells *ModelCellsInit(ModelCells *c);
 void ModelCellsDelete(ModelCells *c, int flags);
-// chunk_56's: a mesh made empty, reset, its arrays freed, and deleted (flags & 1: freed too)
+// chunk_56's: a mesh made empty, reset, its arrays freed, and deleted (flags &
+// 1: freed too)
 ModelMesh *ModelMeshInit(ModelMesh *o);
 void ModelMeshReset(ModelMesh *o);
 void ModelMeshFree(ModelMesh *o);
 void ModelMeshDelete(ModelMesh *o, int flags);
-// chunk_56's: one of the cells' arrays (kind 1-8; kind 0, freeing only: the cells themselves)
-// allocated if missing, or freed
+// chunk_56's: one of the cells' arrays (kind 1-8; kind 0, freeing only: the
+// cells themselves) allocated if missing, or freed
 void ModelMeshPart(ModelMesh *o, int kind, int alloc);
-// chunk_54c's: an environment-mapped mesh's UVs (n points a, into b) from matrix e and the eye v,
-// and the model's colour applied to a packet
+// chunk_54c's: an environment-mapped mesh's UVs (n points a, into b) from
+// matrix e and the eye v, and the model's colour applied to a packet
 void ModelEnvMapUVs(MATRIX *e, Vector3 *v, SVECTOR *a, u32 *b, int n);
 void ModelApplyColour(u8 *p, u32 c);
 // chunk_52a's: a mesh's textured quads drawn by matrix e (chunk_56's shadows)
 void ModelDrawFT4Faces(ModelMesh *o, MATRIX *e, int d);
 
-// The model drawers' state (chunk_52a's .data), which the callers set before drawing
-extern int gModelPalette;   // added to each face's first UV word, moving its CLUT (a palette << 24)
-extern int gModelColour;    // the colour the model's packets are tinted to (0x808080 none)
-extern int gModelInScratch; // the model whose points the scratchpad holds (0: none)
+// The model drawers' state (chunk_52a's .data), which the callers set before
+// drawing
+extern int gModelPalette; // added to each face's first UV word, moving its CLUT
+                          // (a palette << 24)
+extern int gModelColour;  // the colour the model's packets are tinted to
+                          // (0x808080 none)
+extern int
+    gModelInScratch; // the model whose points the scratchpad holds (0: none)
 
 #ifdef __cplusplus
 }

@@ -1,4 +1,5 @@
-/* libspu S_M_UTIL.OBJ (lib/psyq/src/libspu/s_m_util.c), as the game has it, without its first function. */
+/* libspu S_M_UTIL.OBJ (lib/psyq/src/libspu/s_m_util.c), as the game has it,
+ * without its first function. */
 
 #define VERSION 43
 

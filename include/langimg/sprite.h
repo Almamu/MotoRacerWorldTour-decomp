@@ -28,8 +28,10 @@ extern int gSpriteColour asm("gSpriteRed");
 // above y. Each returns 1.
 // Texture t at (x, y), at its size
 int SpriteDraw(VrmTexture *t, int align, int x, int y);
-// Texture t at (x, y), its size scaled by sx and sy (4.12; by their inverse when scaled)
-int SpriteDrawScaled(VrmTexture *t, int align, int x, int y, int sx, int sy, int scaled);
+// Texture t at (x, y), its size scaled by sx and sy (4.12; by their inverse
+// when scaled)
+int SpriteDrawScaled(VrmTexture *t, int align, int x, int y, int sx, int sy,
+                     int scaled);
 
 #ifdef __cplusplus
 }

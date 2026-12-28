@@ -1,12 +1,10 @@
 /* The boot executable's copy of the developers' pad layer (docs/libraries.md):
- * starting and stopping libpad's communication (the game's InputStartCom, InputStopCom). Not Sony's code; Sony's GNU toolchain (cygnus-2.7.2-970404, binutils 2.8), as the Makefile says. */
+ * starting and stopping libpad's communication (the game's InputStartCom,
+ * InputStopCom). Not Sony's code; Sony's GNU toolchain (cygnus-2.7.2-970404,
+ * binutils 2.8), as the Makefile says. */
 
 #include "input.h"
 
-void InputStartCom(void) {
-    PadStartCom();
-}
+void InputStartCom(void) { PadStartCom(); }
 
-void InputStopCom(void) {
-    PadStopCom();
-}
+void InputStopCom(void) { PadStopCom(); }

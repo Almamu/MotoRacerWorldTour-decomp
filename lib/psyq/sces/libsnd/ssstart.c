@@ -1,4 +1,5 @@
-/* libsnd SSSTART.OBJ (lib/psyq/src/libsnd/ssstart.c), as the boot executable has it. */
+/* libsnd SSSTART.OBJ (lib/psyq/src/libsnd/ssstart.c), as the boot executable
+ * has it. */
 
 #define VERSION 44
 

@@ -2,9 +2,9 @@
 #define LANGIMG_UI_H
 
 #include "common.h"
-#include "psyq.h"
 #include "langimg/frame.h"
 #include "langimg/vrm.h"
+#include "psyq.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -12,52 +12,55 @@ extern "C" {
 
 // A 2D item: a flat or gouraud quad, or a sprite
 struct UiItem {
-    int kind; // 0 flat quad, 1 gouraud quad, 2 sprite
-    short x;
-    short y;
-    int color;  // 0x08: and the first corner's
-    short semi; // 0x0C: semi-transparency mode + 1; 0 opaque
-    short done; // 0x0E: (sprites) the texture resolved
-    union {
-        struct {
-            short w;
-            short h;
-        } size; // quads
-        int id; // sprites: the texture's block, then its address
-        VrmTexture *tex;
-    };
-    int color1; // 0x14: the other corners' (gouraud)
-    int color3;
-    int color2;
+  int kind; // 0 flat quad, 1 gouraud quad, 2 sprite
+  short x;
+  short y;
+  int color;  // 0x08: and the first corner's
+  short semi; // 0x0C: semi-transparency mode + 1; 0 opaque
+  short done; // 0x0E: (sprites) the texture resolved
+  union {
+    struct {
+      short w;
+      short h;
+    } size; // quads
+    int id; // sprites: the texture's block, then its address
+    VrmTexture *tex;
+  };
+  int color1; // 0x14: the other corners' (gouraud)
+  int color3;
+  int color2;
 };
 
 struct UiList {
-    UiItem **items;
-    int w;
-    int h;
-    int count;
+  UiItem **items;
+  int w;
+  int h;
+  int count;
 };
 
 // Links packet p in at ordering table entry ot: p takes the entry's link
 // (24 bits), the entry then points at p. Hand-written: its loads and stores
 // are lwl/swl on the links' 3 bytes.
-#define ADD_PRIM(ot, p) \
-    do { \
-        u_long _l, _p; \
-        __asm__ volatile("lwl %0, 2(%2)\n\tsll %1, %3, 8\n\tswl %0, 2(%3)\n\tswl %1, 2(%2)" \
-                         : "=&r"(_l), "=&r"(_p) \
-                         : "r"(ot), "r"(p)); \
-    } while (0)
-// The same as a statement expression. GCC counts a do { } while (0) as a loop, which makes
-// the entry's operands weigh more for the register allocator: in chunk_52b's mesh loops the
-// ordering table took the depth limit's register through ADD_PRIM (ModelDrawF3).
-#define ADD_PRIM_E(ot, p) \
-    ({ \
-        u_long _l, _p; \
-        __asm__ volatile("lwl %0, 2(%2)\n\tsll %1, %3, 8\n\tswl %0, 2(%3)\n\tswl %1, 2(%2)" \
-                         : "=&r"(_l), "=&r"(_p) \
-                         : "r"(ot), "r"(p)); \
-    })
+#define ADD_PRIM(ot, p)                                                        \
+  do {                                                                         \
+    u_long _l, _p;                                                             \
+    __asm__ volatile(                                                          \
+        "lwl %0, 2(%2)\n\tsll %1, %3, 8\n\tswl %0, 2(%3)\n\tswl %1, 2(%2)"     \
+        : "=&r"(_l), "=&r"(_p)                                                 \
+        : "r"(ot), "r"(p));                                                    \
+  } while (0)
+// The same as a statement expression. GCC counts a do { } while (0) as a loop,
+// which makes the entry's operands weigh more for the register allocator: in
+// chunk_52b's mesh loops the ordering table took the depth limit's register
+// through ADD_PRIM (ModelDrawF3).
+#define ADD_PRIM_E(ot, p)                                                      \
+  ({                                                                           \
+    u_long _l, _p;                                                             \
+    __asm__ volatile(                                                          \
+        "lwl %0, 2(%2)\n\tsll %1, %3, 8\n\tswl %0, 2(%3)\n\tswl %1, 2(%2)"     \
+        : "=&r"(_l), "=&r"(_p)                                                 \
+        : "r"(ot), "r"(p));                                                    \
+  })
 
 #define XY(x, y) (((x) & 0xFFFF) | ((y) << 16))
 // The ordering table entry z, or the last one

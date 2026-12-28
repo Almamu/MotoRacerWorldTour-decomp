@@ -16,36 +16,36 @@ extern "C" {
 
 // The clock's time: 30 bits, and a flag's 2
 struct TimerTime {
-    int m_t : 30;
-    u32 m_f : 2;
+  int m_t : 30;
+  u32 m_f : 2;
 };
 
 // 0x60 bytes
 struct Timer {
-    int m_last;    // the clock at the last frame (35 ms back after a restart)
-    int m_runTime; // real time, not paused
-    int m_08;
-    int m_0C;
-    int m_prevGameTime;
-    int m_gameTime; // the game's time: its frames' lengths added up
-    int m_frameMs;  // this frame's length for the game (20 to 66, 0 paused)
-    int m_frames;   // frames counted, not paused
-    int m_fps;      // 1000 / m_elapsed (16.16)
-    int m_avgFps;   // over the last 4 frames (16.16)
-    int m_hist[4];  // the last 4 frames' lengths
-    int m_histPos;
-    union {
-        TimerTime m_now; // the clock
-        u32 m_nowWord;
-    };
-    int m_elapsed;     // the frame's real length
-    int m_rawMs;       // its length before the clamp
-    int m_frameRate;   // 1000 / m_frameMs (4.12)
-    int m_pause;       // pause asked
-    int m_togglePause; // toggle the pause at the next frame
-    int m_paused;      // this frame is paused
-    int m_first;       // the first frame since the start
-    int m_restart;     // the next frame restarts the times
+  int m_last;    // the clock at the last frame (35 ms back after a restart)
+  int m_runTime; // real time, not paused
+  int m_08;
+  int m_0C;
+  int m_prevGameTime;
+  int m_gameTime; // the game's time: its frames' lengths added up
+  int m_frameMs;  // this frame's length for the game (20 to 66, 0 paused)
+  int m_frames;   // frames counted, not paused
+  int m_fps;      // 1000 / m_elapsed (16.16)
+  int m_avgFps;   // over the last 4 frames (16.16)
+  int m_hist[4];  // the last 4 frames' lengths
+  int m_histPos;
+  union {
+    TimerTime m_now; // the clock
+    u32 m_nowWord;
+  };
+  int m_elapsed;     // the frame's real length
+  int m_rawMs;       // its length before the clamp
+  int m_frameRate;   // 1000 / m_frameMs (4.12)
+  int m_pause;       // pause asked
+  int m_togglePause; // toggle the pause at the next frame
+  int m_paused;      // this frame is paused
+  int m_first;       // the first frame since the start
+  int m_restart;     // the next frame restarts the times
 };
 
 extern int gClockMs[]; // the clock (read split: an array used as [0])

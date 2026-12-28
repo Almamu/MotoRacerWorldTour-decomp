@@ -32,7 +32,8 @@ extern int *gVrmTableHashes; // the hashes of gVrmTable's chunks (163)
 // The game started: its state reset (gGameState), the GTE, the CD and its audio
 // (the spinner drawn while it waits), the display, MR3.DAT
 int GameInit(void);
-// The CD and its audio started (CdInit, then the CD audio's); -1 when a step fails
+// The CD and its audio started (CdInit, then the CD audio's); -1 when a step
+// fails
 int CdStart(int a);
 // 32 lines out from (460, 425), their length swinging with gSpinnerSize
 void LoadingSpinnerDraw(void);
@@ -40,8 +41,8 @@ void LoadingSpinnerDraw(void);
 void ShowPicture(int x, char *name);
 // Empty (the main loop calls it)
 void func_800A1B4C(void);
-// The VRAM bank's chunks found by their ids (chunk_72's gVrmTableHashes) into gVrmTable, 0
-// for those not in the bank
+// The VRAM bank's chunks found by their ids (chunk_72's gVrmTableHashes) into
+// gVrmTable, 0 for those not in the bank
 void VrmTableFill(void);
 // D_800C9F34 set (chunk_72e; the scene's ScenePress sets 2)
 void func_800A22F8(int a);

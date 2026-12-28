@@ -17,74 +17,76 @@ extern "C" {
 
 // Where sounds are heard from (lib/sound's SndListener, 0x3C bytes)
 struct SfxListener {
-    u8 m_00[8];
-    Vector3 m_08;
-    Vector3 m_14;
-    u8 m_20[0x1C];
+  u8 m_00[8];
+  Vector3 m_08;
+  Vector3 m_14;
+  u8 m_20[0x1C];
 };
 
 // The sound engine's world (lib/sound's SndWorld, 0x1D00 bytes), as the game
 // reads it
 struct SfxWorld {
-    u8 m_00[3];
-    s8 m_03;
-    u8 m_04[0x1C08];
-    SfxListener m_1C0C[2];
-    u8 m_1C84[0x4C];
-    SfxListener *m_listener; // the one in use
-    Vector3 *m_earPos;       // where sounds are heard from
-    Vector3 *m_facing;       // and the point faced
-    u8 m_1CDC[0x1A];
-    short m_1CF6;
-    int m_1CF8;
-    int m_1CFC;
+  u8 m_00[3];
+  s8 m_03;
+  u8 m_04[0x1C08];
+  SfxListener m_1C0C[2];
+  u8 m_1C84[0x4C];
+  SfxListener *m_listener; // the one in use
+  Vector3 *m_earPos;       // where sounds are heard from
+  Vector3 *m_facing;       // and the point faced
+  u8 m_1CDC[0x1A];
+  short m_1CF6;
+  int m_1CF8;
+  int m_1CFC;
 };
 
 // A sound's name and its id in a bank
 struct SfxName {
-    char *m_name;
-    int m_id;
+  char *m_name;
+  int m_id;
 };
 
 // A race's bank (gSfxBanks): its file's name, what it's for, and its names
 struct SfxBank {
-    int m_name; // data\sounds\<this>.snd
-    s8 m_kind;  // the race's kind
-    s8 m_bike;
-    s8 m_track; // or -1, any
-    u8 m_count; // the names'
-    SfxName *m_names;
+  int m_name; // data\sounds\<this>.snd
+  s8 m_kind;  // the race's kind
+  s8 m_bike;
+  s8 m_track; // or -1, any
+  u8 m_count; // the names'
+  SfxName *m_names;
 };
 
 // A race's reverb, by its kind or track (gSfxReverbs, 5 bytes)
 struct SfxReverb {
-    u8 m_00;
-    s8 m_kind;
-    s8 m_track;
-    s8 m_type;  // the reverb's type
-    s8 m_depth; // and its depth
+  u8 m_00;
+  s8 m_kind;
+  s8 m_track;
+  s8 m_type;  // the reverb's type
+  s8 m_depth; // and its depth
 };
 
 // A sound's settings, each set when its bit is in m_mask (lib/sound's
 // SndParams)
 struct SfxParams {
-    u16 m_mask;
-    u16 m_02;
-    u8 m_04[8];
-    int m_0C;
-    u8 m_10[4];
-    int m_14;
-    int m_18;
-    u8 m_1C[0x1C];
+  u16 m_mask;
+  u16 m_02;
+  u8 m_04[8];
+  int m_0C;
+  u8 m_10[4];
+  int m_14;
+  int m_18;
+  u8 m_1C[0x1C];
 };
 
 extern int gSfxRaceKind; // the race's, as SfxLoadRace was given them
-// Set by SfxLoadRace: the reverb found for the race's track or kind (its m_00), which
-// SfxBikeUpdate passes on to the bikes' sounds; gSfxHorn, tracks 14 and 15 (SfxBikeUpdate plays
-// the horn, sound 0x67, there when an entry asks: PadHorn, chunk_38)
+// Set by SfxLoadRace: the reverb found for the race's track or kind (its m_00),
+// which SfxBikeUpdate passes on to the bikes' sounds; gSfxHorn, tracks 14 and
+// 15 (SfxBikeUpdate plays the horn, sound 0x67, there when an entry asks:
+// PadHorn, chunk_38)
 extern s8 D_800C7F2E;
 extern s8 gSfxHorn;
-// A two-player race (SfxSetTwoPlayers; Mr3Start): the bikes' volumes by player (D_800C838C)
+// A two-player race (SfxSetTwoPlayers; Mr3Start): the bikes' volumes by player
+// (D_800C838C)
 extern s8 gSfxTwoPlayers;
 void SfxSetTwoPlayers(u8 c);
 extern int gSfxTrack;
@@ -107,7 +109,8 @@ void SndSetGroupVolume(void *group, int vol);
 void SndSetOutput(int mode);
 void SpuSetCommonMasterVolume(short left, short right);
 // Its position, speed and the ears' axes (sound.h's SndVectors)
-void SndListenerPlace(SfxListener *l, Vector3 *pos, Vector3 *speed, Vector3 *front, Vector3 *up);
+void SndListenerPlace(SfxListener *l, Vector3 *pos, Vector3 *speed,
+                      Vector3 *front, Vector3 *up);
 void SndWorldInit(SfxWorld *w); // the world's constructor
 void SndWorldAddNotes(SfxWorld *w, int n, SfxName *names);
 short SndWorldFindNote(SfxWorld *w, int name);
@@ -142,8 +145,10 @@ void SfxLoadRace(int kind, int bike, int track);
 void SfxUnloadRace(void);
 int SfxPlay(int id, int vol); // a handle, or -1
 void SfxStop(int h);
-int SfxPlayRandom(int vol, int a, int b, int c, int d, int e); // one of up to five
-void SfxSetListener(int i, Vector3 *pos, Vector3 *speed, Vector3 *front, Vector3 *up);
+int SfxPlayRandom(int vol, int a, int b, int c, int d,
+                  int e); // one of up to five
+void SfxSetListener(int i, Vector3 *pos, Vector3 *speed, Vector3 *front,
+                    Vector3 *up);
 void SfxSetOutput(int mode);
 void SfxSetVolume(int ch, int vol);
 short SfxGetVolume(int ch);

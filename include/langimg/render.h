@@ -2,8 +2,8 @@
 #define LANGIMG_RENDER_H
 
 #include "common.h"
-#include "psyq.h"
 #include "langimg/vector.h"
+#include "psyq.h"
 
 // The world's renderer (chunks 65-66): WorldDraw sets its state up in the
 // scratchpad, WorldDrawObjects projects, culls and bounds each object's faces
@@ -12,55 +12,58 @@
 
 // A vertex, 20 bytes
 struct RenderVertex {
-    union {
-        int m_00;
-        short m_00s[2]; // its position: x, y
-    };
-    union {
-        int m_04;
-        short m_04s[2]; // 0: its z, 1: its depth
-    };
-    int m_08;
-    union {
-        int m_0C;
-        short m_0Cs[2]; // its screen position
-    };
-    union {
-        int m_10;
-        u8 m_10b[4]; // 1 and 3: flags
-        s8 m_10c[4];
-    };
+  union {
+    int m_00;
+    short m_00s[2]; // its position: x, y
+  };
+  union {
+    int m_04;
+    short m_04s[2]; // 0: its z, 1: its depth
+  };
+  int m_08;
+  union {
+    int m_0C;
+    short m_0Cs[2]; // its screen position
+  };
+  union {
+    int m_10;
+    u8 m_10b[4]; // 1 and 3: flags
+    s8 m_10c[4];
+  };
 };
 
 // The renderer's state, kept in $t9 by the drawing functions
 struct RenderState {
-    short m_x0; // the screen's bounds
-    short m_x1;
-    short m_y0;
-    short m_y1;
-    u_long *m_ot;
-    u8 *m_packet;            // the next free packet
-    RenderVertex *m_freeVtx; // the next free vertex
-    short m_clut;
-    short m_tpage;
-    short m_depthBias; // added to the depth
-    s8 m_gouraud;
-    s8 m_semiTrans;
-    u8 m_1C;
-    s8 m_subdivLeft; // the subdivisions left
-    short m_1E;
-    short m_20;
-    short m_splitLength; // edges longer than this are split (gRndSplitLength)
-    short m_frontScale;  // RndFaceIsFront's scale
+  short m_x0; // the screen's bounds
+  short m_x1;
+  short m_y0;
+  short m_y1;
+  u_long *m_ot;
+  u8 *m_packet;            // the next free packet
+  RenderVertex *m_freeVtx; // the next free vertex
+  short m_clut;
+  short m_tpage;
+  short m_depthBias; // added to the depth
+  s8 m_gouraud;
+  s8 m_semiTrans;
+  u8 m_1C;
+  s8 m_subdivLeft; // the subdivisions left
+  short m_1E;
+  short m_20;
+  short m_splitLength; // edges longer than this are split (gRndSplitLength)
+  short m_frontScale;  // RndFaceIsFront's scale
 };
 
 extern "C" {
 void RndSubdivTri(RenderVertex *a, RenderVertex *b, RenderVertex *c);
-void RndSubdivQuad(RenderVertex *a, RenderVertex *b, RenderVertex *c, RenderVertex *d);
-int RndFaceOnScreen(RenderVertex *a, RenderVertex *b, RenderVertex *c, RenderVertex *d);
+void RndSubdivQuad(RenderVertex *a, RenderVertex *b, RenderVertex *c,
+                   RenderVertex *d);
+int RndFaceOnScreen(RenderVertex *a, RenderVertex *b, RenderVertex *c,
+                    RenderVertex *d);
 RenderVertex *RndSplitEdge(RenderVertex *a, RenderVertex *b);
 void RndMidVertex(RenderVertex *a, RenderVertex *b, RenderVertex *m);
-void RndDrawQuad(RenderVertex *a, RenderVertex *b, RenderVertex *c, RenderVertex *d);
+void RndDrawQuad(RenderVertex *a, RenderVertex *b, RenderVertex *c,
+                 RenderVertex *d);
 void RndDrawEdge(RenderVertex *a, RenderVertex *b);
 void RndDrawEdges(RenderVertex *v, int n);
 void WorldDrawObjects(void);
@@ -71,8 +74,8 @@ void VecShiftTo22Bits(Vector3 *v);
 void RndProjectVertex(RenderVertex *v, SVECTOR *p);
 // Whether the face a, b, c (the vertices' positions) faces the camera
 int RndFaceIsFront(SVECTOR *a, SVECTOR *b, SVECTOR *c);
-// Block i's origin moved into the camera's frame (the GTE's translation), and its first point
-// in the mesh's points
+// Block i's origin moved into the camera's frame (the GTE's translation), and
+// its first point in the mesh's points
 SVECTOR *WorldSetAnchor(int i, SVECTOR *points);
 }
 

@@ -1,4 +1,5 @@
-/* libsnd UT_REV.OBJ (lib/psyq/src/libsnd/ut_rev.c), as the boot executable has it, without SsUtGetReverbType. */
+/* libsnd UT_REV.OBJ (lib/psyq/src/libsnd/ut_rev.c), as the boot executable has
+ * it, without SsUtGetReverbType. */
 
 #define VERSION 44
 

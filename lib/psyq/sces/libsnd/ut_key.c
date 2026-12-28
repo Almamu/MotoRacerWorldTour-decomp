@@ -1,4 +1,5 @@
-/* libsnd UT_KEY.OBJ (lib/psyq/src/libsnd/ut_key.c), as the boot executable has it. */
+/* libsnd UT_KEY.OBJ (lib/psyq/src/libsnd/ut_key.c), as the boot executable has
+ * it. */
 
 #define VERSION 44
 

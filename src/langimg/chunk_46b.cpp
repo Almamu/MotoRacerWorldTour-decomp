@@ -1,20 +1,21 @@
+#include "cdaudio.h"
 #include "common.h"
-#include "langimg/vecmath.h"
-#include "langimg/timer.h"
-#include "langimg/sfx.h"
-#include "langimg/scenesound.h"
+#include "gte.h"
 #include "langimg/bikesound.h"
+#include "langimg/replay.h"
+#include "langimg/scenesound.h"
+#include "langimg/sfx.h"
+#include "langimg/timer.h"
+#include "langimg/track.h"
+#include "langimg/vecmath.h"
+#include "match.h"
 #include "mulshift.h"
 #include "psyq.h"
-#include "gte.h"
-#include "langimg/replay.h"
-#include "langimg/track.h"
-#include "cdaudio.h"
-#include "match.h"
 
-/* The game's code built with GCC 2.91.66: the replay paths (ReplayPath*, ReplayHist*, ...). One
- * original file (docs/source_files.md): it starts after the bike sounds' static initializer
- * (SfxStaticInit), the old chunk_46's (and chunk_47's) tail. No data of its own.
+/* The game's code built with GCC 2.91.66: the replay paths (ReplayPath*,
+ * ReplayHist*, ...). One original file (docs/source_files.md): it starts after
+ * the bike sounds' static initializer (SfxStaticInit), the old chunk_46's (and
+ * chunk_47's) tail. No data of its own.
  * (docs/matching/issue-48-langimg-chunk47.md) */
 
 /* Was chunk_47 (docs/matching/issue-48-langimg-chunk47.md) */
@@ -28,785 +29,782 @@ void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
 extern "C" {
 #define ENTS47 ((BikeSounds *)&gBikeSoundsSmall)
 }
-/* The file's data (0x800C8450): a word nothing reads. It comes after the bike sounds' vtables,
- * which end their file. */
+/* The file's data (0x800C8450): a word nothing reads. It comes after the bike
+ * sounds' vtables, which end their file. */
 int D_800C8450 = 0;
 
-static inline short Sin47(int a) {
-    return gSinCosTable[a & 0xFFF][1];
-}
+static inline short Sin47(int a) { return gSinCosTable[a & 0xFFF][1]; }
 
-static inline short Cos47(int a) {
-    return gSinCosTable[a & 0xFFF][0];
-}
+static inline short Cos47(int a) { return gSinCosTable[a & 0xFFF][0]; }
 
 static inline void VecZero(Vector3 *v) {
-    v->vx = 0;
-    v->vy = 0;
-    v->vz = 0;
+  v->vx = 0;
+  v->vy = 0;
+  v->vz = 0;
 }
 
 static inline void SVecZero(SVECTOR *v) {
-    v->vx = 0;
-    v->vy = 0;
-    v->vz = 0;
+  v->vx = 0;
+  v->vy = 0;
+  v->vz = 0;
 }
 
 // A vector's words as a short vector, all read before the stores
 static inline void SVecFromL47(SVECTOR *d, Vector3 *s) {
-    int x = s->vx;
-    int y = s->vy;
-    int z = s->vz;
+  int x = s->vx;
+  int y = s->vy;
+  int z = s->vz;
 
-    d->vx = x;
-    d->vy = y;
-    d->vz = z;
+  d->vx = x;
+  d->vy = y;
+  d->vz = z;
 }
 
 static inline void VecCopyL(Vector3 *d, Vector3 *s) {
-    int x = s->vx;
-    int y = s->vy;
-    int z = s->vz;
+  int x = s->vx;
+  int y = s->vy;
+  int z = s->vz;
 
-    d->vx = x;
-    d->vy = y;
-    d->vz = z;
+  d->vx = x;
+  d->vy = y;
+  d->vz = z;
 }
 
 static inline void VecCopy(Vector3 *d, Vector3 *s) {
-    d->vx = s->vx;
-    d->vy = s->vy;
-    d->vz = s->vz;
+  d->vx = s->vx;
+  d->vy = s->vy;
+  d->vz = s->vz;
 }
 
 // A bump's strength (0x80: a hard one) as a volume
 static inline int Bump47(u8 h) {
-    int v = h << 1;
+  int v = h << 1;
 
-    if (v >= 0) {
-        if (v < 0x100) {
-            return v;
-        }
-        return 0xFF;
+  if (v >= 0) {
+    if (v < 0x100) {
+      return v;
     }
-    return 0;
+    return 0xFF;
+  }
+  return 0;
 }
 
 // A one-shot sound started at full volume
 static inline void Play47(SfxWorld *w, int id) {
-    int n = SndWorldPlay(w, id, 0);
+  int n = SndWorldPlay(w, id, 0);
 
-    SndWorldSetVolume(w, n, 0x7F);
-    SndWorldRestart(w, n);
+  SndWorldSetVolume(w, n, 0x7F);
+  SndWorldRestart(w, n);
 }
 ReplayPath *ReplayPathInit(ReplayPath *o) {
-    BitStreamClear(&o->m_stream);
-    ReplayPathReset(o, 1);
-    o->m_written = 0;
-    return o;
+  BitStreamClear(&o->m_stream);
+  ReplayPathReset(o, 1);
+  o->m_written = 0;
+  return o;
 }
 
 void ReplayPathDelete(ReplayPath *o, int flags) {
-    ReplayPathFree(o);
-    BitStreamFree(&o->m_stream);
-    if (flags & 1) {
-        __builtin_delete(o);
-    }
+  ReplayPathFree(o);
+  BitStreamFree(&o->m_stream);
+  if (flags & 1) {
+    __builtin_delete(o);
+  }
 }
 
 void ReplayPathAlloc(ReplayPath *o) {
-    BitStream *c = &o->m_stream;
+  BitStream *c = &o->m_stream;
 
-    if (!BitStreamHasBuffer(c)) {
-        BitStreamAlloc(c, 0x2800, 0, 0, 0, 0);
-    }
+  if (!BitStreamHasBuffer(c)) {
+    BitStreamAlloc(c, 0x2800, 0, 0, 0, 0);
+  }
 }
 
 void ReplayPathFree(ReplayPath *o) {
-    BitStream *c = &o->m_stream;
+  BitStream *c = &o->m_stream;
 
-    if (BitStreamHasBuffer(c)) {
-        BitStreamFree(c);
-    }
+  if (BitStreamHasBuffer(c)) {
+    BitStreamFree(c);
+  }
 }
 
 int ReplayPathHasRoom(ReplayPath *o) {
-    return BitStreamLeft(&o->m_stream) < 0x1C;
+  return BitStreamLeft(&o->m_stream) < 0x1C;
 }
 
-int ReplayPathHasFrames(int *q) {
-    return q[1] < q[0] - 1;
-}
+int ReplayPathHasFrames(int *q) { return q[1] < q[0] - 1; }
 
 ReplayPath *ReplayPathCopy(ReplayPath *o, ReplayPath *src) {
-    int i;
+  int i;
 
-    if (BitStreamHasBuffer(&o->m_stream) && BitStreamHasBuffer(&src->m_stream)) {
-        BitStreamCopy(&o->m_stream, &src->m_stream);
-        o->m_written = src->m_written;
-        o->m_F0 = src->m_F0;
-        for (i = 0; i < 8; i++) {
-            o->m_F4[i] = src->m_F4[i];
-        }
-        ReplayPathRewind(o);
+  if (BitStreamHasBuffer(&o->m_stream) && BitStreamHasBuffer(&src->m_stream)) {
+    BitStreamCopy(&o->m_stream, &src->m_stream);
+    o->m_written = src->m_written;
+    o->m_F0 = src->m_F0;
+    for (i = 0; i < 8; i++) {
+      o->m_F4[i] = src->m_F4[i];
     }
-    return o;
+    ReplayPathRewind(o);
+  }
+  return o;
 }
 
 /* The frames written cleared. */
-void ReplayPathClearWritten(int *p) {
-    *p = 0;
-}
+void ReplayPathClearWritten(int *p) { *p = 0; }
 
 void ReplayPathReset(ReplayPath *o, int a) {
-    Vector3 z;
-    int i;
+  Vector3 z;
+  int i;
 
-    o->m_ticks = 0;
-    o->m_read = 0;
-    o->m_E4 = 0;
-    o->m_E8 = 0;
-    o->m_E0 = 0;
-    o->m_EC = 0;
-    VecZero(&z);
-    VecCopy(&o->m_posHist.m_30, &z);
-    VecCopyL(&o->m_posHist.m_18, &o->m_posHist.m_30);
-    VecZero(&z);
-    VecCopy(&o->m_angHist.m_30, &z);
-    VecCopyL(&o->m_angHist.m_18, &o->m_angHist.m_30);
-    if (a) {
-        o->m_F0 = -1;
-        for (i = 0; i < 8; i++) {
-            o->m_114 = -1;
-        }
+  o->m_ticks = 0;
+  o->m_read = 0;
+  o->m_E4 = 0;
+  o->m_E8 = 0;
+  o->m_E0 = 0;
+  o->m_EC = 0;
+  VecZero(&z);
+  VecCopy(&o->m_posHist.m_30, &z);
+  VecCopyL(&o->m_posHist.m_18, &o->m_posHist.m_30);
+  VecZero(&z);
+  VecCopy(&o->m_angHist.m_30, &z);
+  VecCopyL(&o->m_angHist.m_18, &o->m_angHist.m_30);
+  if (a) {
+    o->m_F0 = -1;
+    for (i = 0; i < 8; i++) {
+      o->m_114 = -1;
     }
+  }
 }
 
 void ReplayPathClear(ReplayPath *o) {
-    ReplayPathReset(o, 1);
-    o->m_written = 0;
-    BitStreamOpen(&o->m_stream, 2);
+  ReplayPathReset(o, 1);
+  o->m_written = 0;
+  BitStreamOpen(&o->m_stream, 2);
 }
 
 void ReplayPathRewind(ReplayPath *o) {
-    ReplayPathReset(o, 0);
-    BitStreamOpen(&o->m_stream, 1);
+  ReplayPathReset(o, 0);
+  BitStreamOpen(&o->m_stream, 1);
 }
 
 /* A frame written: each part a bit (present or not), then its values. */
 void ReplayPathWriteFrame(ReplayPath *o, ReplayPathFrame *f) {
-    BitStream *s = &o->m_stream;
-    int has;
+  BitStream *s = &o->m_stream;
+  int has;
 
-    has = f->m_00 != 0;
-    BitStreamWrite(s, 1, has);
-    if (has) {
-        BitStreamWriteVar(s, f->m_00, 4, 7, 0x20, -1);
-    }
-    has = (f->m_04.vx | f->m_04.vy | f->m_04.vz | f->m_10.vx | f->m_10.vy | f->m_10.vz) != 0;
-    BitStreamWrite(s, 1, has);
-    if (has) {
-        BitStreamWriteVar(s, f->m_04.vx, 4, 7, 10, 0x20, -1);
-        BitStreamWriteVar(s, f->m_04.vy, 4, 7, 10, 0x20, -1);
-        BitStreamWriteVar(s, f->m_04.vz, 4, 7, 10, 0x20, -1);
-        BitStreamWriteVar(s, f->m_10.vx, 3, 5, 7, 9, 0x20, -1);
-        BitStreamWriteVar(s, f->m_10.vy, 3, 5, 7, 9, 0x20, -1);
-        BitStreamWriteVar(s, f->m_10.vz, 3, 5, 7, 9, 0x20, -1);
-    }
-    o->m_written++;
+  has = f->m_00 != 0;
+  BitStreamWrite(s, 1, has);
+  if (has) {
+    BitStreamWriteVar(s, f->m_00, 4, 7, 0x20, -1);
+  }
+  has = (f->m_04.vx | f->m_04.vy | f->m_04.vz | f->m_10.vx | f->m_10.vy |
+         f->m_10.vz) != 0;
+  BitStreamWrite(s, 1, has);
+  if (has) {
+    BitStreamWriteVar(s, f->m_04.vx, 4, 7, 10, 0x20, -1);
+    BitStreamWriteVar(s, f->m_04.vy, 4, 7, 10, 0x20, -1);
+    BitStreamWriteVar(s, f->m_04.vz, 4, 7, 10, 0x20, -1);
+    BitStreamWriteVar(s, f->m_10.vx, 3, 5, 7, 9, 0x20, -1);
+    BitStreamWriteVar(s, f->m_10.vy, 3, 5, 7, 9, 0x20, -1);
+    BitStreamWriteVar(s, f->m_10.vz, 3, 5, 7, 9, 0x20, -1);
+  }
+  o->m_written++;
 }
 
 /* A frame read back, its absent parts zero. */
 void ReplayPathReadFrame(ReplayPath *o, ReplayPathFrame *f) {
-    if (BitStreamRead(&o->m_stream, 1)) {
-        f->m_00 = BitStreamReadVar(&o->m_stream, 4, 7, 0x20, -1);
-    } else {
-        f->m_00 = 0;
-    }
-    if (BitStreamRead(&o->m_stream, 1)) {
-        f->m_04.vx = BitStreamReadVar(&o->m_stream, 4, 7, 10, 0x20, -1);
-        f->m_04.vy = BitStreamReadVar(&o->m_stream, 4, 7, 10, 0x20, -1);
-        f->m_04.vz = BitStreamReadVar(&o->m_stream, 4, 7, 10, 0x20, -1);
-        f->m_10.vx = BitStreamReadVar(&o->m_stream, 3, 5, 7, 9, 0x20, -1);
-        f->m_10.vy = BitStreamReadVar(&o->m_stream, 3, 5, 7, 9, 0x20, -1);
-        f->m_10.vz = BitStreamReadVar(&o->m_stream, 3, 5, 7, 9, 0x20, -1);
-    } else {
-        {
-            Vector3 v;
+  if (BitStreamRead(&o->m_stream, 1)) {
+    f->m_00 = BitStreamReadVar(&o->m_stream, 4, 7, 0x20, -1);
+  } else {
+    f->m_00 = 0;
+  }
+  if (BitStreamRead(&o->m_stream, 1)) {
+    f->m_04.vx = BitStreamReadVar(&o->m_stream, 4, 7, 10, 0x20, -1);
+    f->m_04.vy = BitStreamReadVar(&o->m_stream, 4, 7, 10, 0x20, -1);
+    f->m_04.vz = BitStreamReadVar(&o->m_stream, 4, 7, 10, 0x20, -1);
+    f->m_10.vx = BitStreamReadVar(&o->m_stream, 3, 5, 7, 9, 0x20, -1);
+    f->m_10.vy = BitStreamReadVar(&o->m_stream, 3, 5, 7, 9, 0x20, -1);
+    f->m_10.vz = BitStreamReadVar(&o->m_stream, 3, 5, 7, 9, 0x20, -1);
+  } else {
+    {
+      Vector3 v;
 
-            VecZero(&v);
-            VecCopyL(&f->m_04, &v);
-        }
-        {
-            SVECTOR sv;
-
-            SVecZero(&sv);
-            f->m_10 = sv;
-        }
+      VecZero(&v);
+      VecCopyL(&f->m_04, &v);
     }
-    o->m_read++;
+    {
+      SVECTOR sv;
+
+      SVecZero(&sv);
+      f->m_10 = sv;
+    }
+  }
+  o->m_read++;
 }
 
 /* The replay's recorder, each tick: every third, the position (scaled) and
  * angle go through their histories and a frame of their changes is written. */
-// The position's push is an inline (FromValue47, ReplayHistFromValue's body): its scratch
-// vector's address is then built anew at each call, as the original's, and the history's
-// address kept in $s2. The frame's address in a pointer local set at the top of the block
-// (pf) is kept in $s3 for the write, as the original's. The angle's copy reads the history's
-// three words through an inline (lw from &o->m_70, the first folded) as the original.
-// The old sum is pinned to the original's $t4 (group D23c): it is live across the angle's
-// block move, so the move's scratch registers are $t5-$t7 and a fourth, unused, $s5, which
-// the prologue saves, as the original's frame. As a pseudo it took $v1 (or $a2), the
-// histories' words shifted a register and the stores came out in another order.
-// ReplayHistFromValue, inlined
+// The position's push is an inline (FromValue47, ReplayHistFromValue's body):
+// its scratch vector's address is then built anew at each call, as the
+// original's, and the history's address kept in $s2. The frame's address in a
+// pointer local set at the top of the block (pf) is kept in $s3 for the write,
+// as the original's. The angle's copy reads the history's three words through
+// an inline (lw from &o->m_70, the first folded) as the original. The old sum
+// is pinned to the original's $t4 (group D23c): it is live across the angle's
+// block move, so the move's scratch registers are $t5-$t7 and a fourth, unused,
+// $s5, which the prologue saves, as the original's frame. As a pseudo it took
+// $v1 (or $a2), the histories' words shifted a register and the stores came out
+// in another order. ReplayHistFromValue, inlined
 static inline void FromValue47(ReplayHist *h, Vector3 *v) {
-    Vector3 t;
+  Vector3 t;
 
-    VecCopyL(&h->m_24, &h->m_30);
-    VecCopyL(&h->m_0C, &h->m_18);
-    VecCopyL(&h->m_30, v);
-    VecSubToV(&t, &h->m_30, &h->m_24);
-    VecCopyL(&h->m_18, &t);
-    VecSubToV(&t, &h->m_18, &h->m_0C);
-    VecCopyL(&h->m_00, &t);
+  VecCopyL(&h->m_24, &h->m_30);
+  VecCopyL(&h->m_0C, &h->m_18);
+  VecCopyL(&h->m_30, v);
+  VecSubToV(&t, &h->m_30, &h->m_24);
+  VecCopyL(&h->m_18, &t);
+  VecSubToV(&t, &h->m_18, &h->m_0C);
+  VecCopyL(&h->m_00, &t);
 }
 void ReplayPathRecord(ReplayPath *o, int dt, Vector3 pos, SVECTOR ang) {
-    ReplayPathFrame f;
-    Vector3 p;
-    SVECTOR a;
-    int e;
+  ReplayPathFrame f;
+  Vector3 p;
+  SVECTOR a;
+  int e;
 
-    if (!BitStreamHasBuffer(&o->m_stream) || ReplayPathHasRoom(o)) {
-        return;
+  if (!BitStreamHasBuffer(&o->m_stream) || ReplayPathHasRoom(o)) {
+    return;
+  }
+  o->m_E8 += dt;
+  if (o->m_ticks == 0) {
+    ReplayPathFrame *pf = &f;
+    register int old asm("$12"); // the original's $t4 (see above)
+
+    p = pos;
+    a = ang;
+    VecMulFix(&p, 0x32);
+    a.vx >>= 4;
+    a.vy >>= 4;
+    a.vz >>= 4;
+    FromValue47(&o->m_posHist, &p);
+    {
+      Vector3 t;
+
+      t.vx = a.vx;
+      t.vy = a.vy;
+      t.vz = a.vz;
+      ReplayHistFromValue(&o->m_angHist, &t);
     }
-    o->m_E8 += dt;
-    if (o->m_ticks == 0) {
-        ReplayPathFrame *pf = &f;
-        register int old asm("$12"); // the original's $t4 (see above)
+    VecCopyL(&f.m_04, &o->m_posHist.m_00);
+    {
+      SVECTOR sv;
 
-        p = pos;
-        a = ang;
-        VecMulFix(&p, 0x32);
-        a.vx >>= 4;
-        a.vy >>= 4;
-        a.vz >>= 4;
-        FromValue47(&o->m_posHist, &p);
-        {
-            Vector3 t;
-
-            t.vx = a.vx;
-            t.vy = a.vy;
-            t.vz = a.vz;
-            ReplayHistFromValue(&o->m_angHist, &t);
-        }
-        VecCopyL(&f.m_04, &o->m_posHist.m_00);
-        {
-            SVECTOR sv;
-
-            SVecFromL47(&sv, &o->m_angHist.m_00);
-            f.m_10 = sv;
-        }
-        e = o->m_E8 - o->m_E4;
-        old = o->m_E0;
-        o->m_DC = old;
-        o->m_E0 = e;
-        o->m_E4 = o->m_E8;
-        f.m_00 = e - old;
-        ReplayPathWriteFrame(o, pf);
-        o->m_ticks = 3;
+      SVecFromL47(&sv, &o->m_angHist.m_00);
+      f.m_10 = sv;
     }
-    o->m_ticks--;
+    e = o->m_E8 - o->m_E4;
+    old = o->m_E0;
+    o->m_DC = old;
+    o->m_E0 = e;
+    o->m_E4 = o->m_E8;
+    f.m_00 = e - old;
+    ReplayPathWriteFrame(o, pf);
+    o->m_ticks = 3;
+  }
+  o->m_ticks--;
 }
 
 // The last frame read made the one before
 static inline void Prev47(ReplayPath *o, Vector3 *pv, Vector3 *cv) {
-    o->m_last.m_00 = o->m_frame.m_00;
-    VecCopyL(pv, cv);
-    o->m_last.m_10 = o->m_frame.m_10;
+  o->m_last.m_00 = o->m_frame.m_00;
+  VecCopyL(pv, cv);
+  o->m_last.m_10 = o->m_frame.m_10;
 }
 
 // ReplayHistFromDiff (a history pushed, the sums from the newest change)
 static inline void Push47(ReplayHist *h, Vector3 *v) {
-    Vector3 t;
+  Vector3 t;
 
-    VecCopyL(&h->m_24, &h->m_30);
-    VecCopyL(&h->m_0C, &h->m_18);
-    VecCopyL(&h->m_00, v);
-    VecAddToV(&t, &h->m_00, &h->m_0C);
-    VecCopyL(&h->m_18, &t);
-    VecAddToV(&t, &h->m_18, &h->m_24);
-    VecCopyL(&h->m_30, &t);
+  VecCopyL(&h->m_24, &h->m_30);
+  VecCopyL(&h->m_0C, &h->m_18);
+  VecCopyL(&h->m_00, v);
+  VecAddToV(&t, &h->m_00, &h->m_0C);
+  VecCopyL(&h->m_18, &t);
+  VecAddToV(&t, &h->m_18, &h->m_24);
+  VecCopyL(&h->m_30, &t);
 }
 
 // The angle pushed through its history as a long vector
 static inline void PushA47(ReplayHist *h, SVECTOR *a) {
-    Vector3 t;
+  Vector3 t;
 
-    t.vx = a->vx;
-    t.vy = a->vy;
-    t.vz = a->vz;
-    ReplayHistFromDiff(h, &t);
+  t.vx = a->vx;
+  t.vy = a->vy;
+  t.vz = a->vz;
+  ReplayHistFromDiff(h, &t);
 }
 
 // The angle history's newest as the angle
 static inline void GetA47(SVECTOR *a, ReplayHist *h) {
-    int x = h->m_30.vx;
-    int y = h->m_30.vy;
-    int z = h->m_30.vz;
-    SVECTOR sv;
+  int x = h->m_30.vx;
+  int y = h->m_30.vy;
+  int z = h->m_30.vz;
+  SVECTOR sv;
 
-    sv.vx = x;
-    sv.vy = y;
-    sv.vz = z;
-    *a = sv;
+  sv.vx = x;
+  sv.vy = y;
+  sv.vz = z;
+  *a = sv;
 }
 
 // The angle back to its scale
 static inline void Shl47(SVECTOR *a) {
-    int x = a->vx;
-    int y = a->vy;
-    int z = a->vz;
+  int x = a->vx;
+  int y = a->vy;
+  int z = a->vz;
 
-    a->vx = x << 4;
-    a->vy = y << 4;
-    a->vz = z << 4;
+  a->vx = x << 4;
+  a->vy = y << 4;
+  a->vz = z << 4;
 }
 
 // IR plus IR0 times the vector in MAC (gpl 1)
 #define GTE_GPL47() __asm__("nop\n\tnop\n\t.word 0x4BA8003E")
 
-// The frames' position and angle go to the inlines as their own addresses (&o->m_C4.m_04, not a
-// pointer set before the loop): the loop hoists the addresses into saved registers, and CSE reads
-// each first word through the object (0xC8($s3)), as the original. The pointers for the
-// interpolation are set after the loop, the position's words read into locals first. The angle
+// The frames' position and angle go to the inlines as their own addresses
+// (&o->m_C4.m_04, not a pointer set before the loop): the loop hoists the
+// addresses into saved registers, and CSE reads each first word through the
+// object (0xC8($s3)), as the original. The pointers for the interpolation are
+// set after the loop, the position's words read into locals first. The angle
 // words go through ints, which keeps the original's lw and lh.
 /* The replay player, each tick: frames read up to the time reached, the
  * position and angle interpolated between the last two. */
 int ReplayPathPlay(ReplayPath *o, int dt, Vector3 *pos, SVECTOR *ang) {
-    int r = 0;
-    Vector3 *pv, *cv;
-    SVECTOR *ca;
+  int r = 0;
+  Vector3 *pv, *cv;
+  SVECTOR *ca;
 
-    if (BitStreamHasBuffer(&o->m_stream) && !ReplayPathHasRoom(o)) {
-        o->m_EC += dt;
-        while (o->m_E8 < o->m_EC && !ReplayPathHasRoom(o)) {
-            int d, e;
+  if (BitStreamHasBuffer(&o->m_stream) && !ReplayPathHasRoom(o)) {
+    o->m_EC += dt;
+    while (o->m_E8 < o->m_EC && !ReplayPathHasRoom(o)) {
+      int d, e;
 
-            Prev47(o, &o->m_last.m_04, &o->m_frame.m_04);
-            ReplayPathReadFrame(o, &o->m_frame);
-            Push47(&o->m_posHist, &o->m_frame.m_04);
-            PushA47(&o->m_angHist, &o->m_frame.m_10);
-            VecCopyL(&o->m_frame.m_04, &o->m_posHist.m_30);
-            GetA47(&o->m_frame.m_10, &o->m_angHist);
-            VecMulFix(&o->m_frame.m_04, 0x51EB8);
-            Shl47(&o->m_frame.m_10);
-            if (o->m_read == 1) {
-                Prev47(o, &o->m_last.m_04, &o->m_frame.m_04);
-            }
-            d = o->m_E0;
-            e = o->m_frame.m_00 + d;
-            o->m_DC = d;
-            o->m_E0 = e;
-            o->m_E4 = o->m_E8;
-            o->m_E8 += e;
-        }
-        pv = &o->m_last.m_04;
-        cv = &o->m_frame.m_04;
-        ca = &o->m_frame.m_10;
-        {
-            int k = ((o->m_EC - o->m_E4) << 12) / (o->m_E8 - o->m_E4);
-            int x, y, z;
-            int px, py, pz;
-            SVECTOR *pa;
-
-            {
-                int ax = pv->vx;
-                int ay = pv->vy;
-                int az = pv->vz;
-                int bx = cv->vx;
-                int by = cv->vy;
-                int bz = cv->vz;
-
-                pos->vx = ax + MULSHIFT(bx - ax, k, 12);
-                pos->vy = ay + MULSHIFT(by - ay, k, 12);
-                pos->vz = az + MULSHIFT(bz - az, k, 12);
-            }
-            x = ca->vx;
-            y = ca->vy;
-            z = ca->vz;
-            pa = &o->m_last.m_10;
-            px = pa->vx;
-            py = pa->vy;
-            pz = pa->vz;
-            GTE_MTC2(px, 25);
-            GTE_MTC2(py, 26);
-            GTE_MTC2(pz, 27);
-            GTE_MTC2(k, 8);
-            x -= px;
-            y -= py;
-            z -= pz;
-            while (x > 0x800) {
-                x -= 0x1000;
-            }
-            while (y > 0x800) {
-                y -= 0x1000;
-            }
-            while (z > 0x800) {
-                z -= 0x1000;
-            }
-            while (x < -0x800) {
-                x += 0x1000;
-            }
-            while (y < -0x800) {
-                y += 0x1000;
-            }
-            while (z < -0x800) {
-                z += 0x1000;
-            }
-            GTE_MTC2(x, 9);
-            GTE_MTC2(y, 10);
-            GTE_MTC2(z, 11);
-            GTE_GPL47();
-            GTE_MFC2(x, 9);
-            GTE_MFC2(y, 10);
-            GTE_MFC2(z, 11);
-            r = 1;
-            ang->vx = x;
-            ang->vy = y;
-            ang->vz = z;
-        }
+      Prev47(o, &o->m_last.m_04, &o->m_frame.m_04);
+      ReplayPathReadFrame(o, &o->m_frame);
+      Push47(&o->m_posHist, &o->m_frame.m_04);
+      PushA47(&o->m_angHist, &o->m_frame.m_10);
+      VecCopyL(&o->m_frame.m_04, &o->m_posHist.m_30);
+      GetA47(&o->m_frame.m_10, &o->m_angHist);
+      VecMulFix(&o->m_frame.m_04, 0x51EB8);
+      Shl47(&o->m_frame.m_10);
+      if (o->m_read == 1) {
+        Prev47(o, &o->m_last.m_04, &o->m_frame.m_04);
+      }
+      d = o->m_E0;
+      e = o->m_frame.m_00 + d;
+      o->m_DC = d;
+      o->m_E0 = e;
+      o->m_E4 = o->m_E8;
+      o->m_E8 += e;
     }
-    return r;
+    pv = &o->m_last.m_04;
+    cv = &o->m_frame.m_04;
+    ca = &o->m_frame.m_10;
+    {
+      int k = ((o->m_EC - o->m_E4) << 12) / (o->m_E8 - o->m_E4);
+      int x, y, z;
+      int px, py, pz;
+      SVECTOR *pa;
+
+      {
+        int ax = pv->vx;
+        int ay = pv->vy;
+        int az = pv->vz;
+        int bx = cv->vx;
+        int by = cv->vy;
+        int bz = cv->vz;
+
+        pos->vx = ax + MULSHIFT(bx - ax, k, 12);
+        pos->vy = ay + MULSHIFT(by - ay, k, 12);
+        pos->vz = az + MULSHIFT(bz - az, k, 12);
+      }
+      x = ca->vx;
+      y = ca->vy;
+      z = ca->vz;
+      pa = &o->m_last.m_10;
+      px = pa->vx;
+      py = pa->vy;
+      pz = pa->vz;
+      GTE_MTC2(px, 25);
+      GTE_MTC2(py, 26);
+      GTE_MTC2(pz, 27);
+      GTE_MTC2(k, 8);
+      x -= px;
+      y -= py;
+      z -= pz;
+      while (x > 0x800) {
+        x -= 0x1000;
+      }
+      while (y > 0x800) {
+        y -= 0x1000;
+      }
+      while (z > 0x800) {
+        z -= 0x1000;
+      }
+      while (x < -0x800) {
+        x += 0x1000;
+      }
+      while (y < -0x800) {
+        y += 0x1000;
+      }
+      while (z < -0x800) {
+        z += 0x1000;
+      }
+      GTE_MTC2(x, 9);
+      GTE_MTC2(y, 10);
+      GTE_MTC2(z, 11);
+      GTE_GPL47();
+      GTE_MFC2(x, 9);
+      GTE_MFC2(y, 10);
+      GTE_MFC2(z, 11);
+      r = 1;
+      ang->vx = x;
+      ang->vy = y;
+      ang->vz = z;
+    }
+  }
+  return r;
 }
 
 void ReplayHistFromDiff(ReplayHist *h, Vector3 *v) {
-    Vector3 t;
+  Vector3 t;
 
-    VecCopyL(&h->m_24, &h->m_30);
-    VecCopyL(&h->m_0C, &h->m_18);
-    VecCopyL(&h->m_00, v);
-    VecAddToV(&t, &h->m_00, &h->m_0C);
-    VecCopyL(&h->m_18, &t);
-    VecAddToV(&t, &h->m_18, &h->m_24);
-    VecCopyL(&h->m_30, &t);
+  VecCopyL(&h->m_24, &h->m_30);
+  VecCopyL(&h->m_0C, &h->m_18);
+  VecCopyL(&h->m_00, v);
+  VecAddToV(&t, &h->m_00, &h->m_0C);
+  VecCopyL(&h->m_18, &t);
+  VecAddToV(&t, &h->m_18, &h->m_24);
+  VecCopyL(&h->m_30, &t);
 }
 
 void ReplayHistFromValue(ReplayHist *h, Vector3 *v) {
-    Vector3 t;
+  Vector3 t;
 
-    VecCopyL(&h->m_24, &h->m_30);
-    VecCopyL(&h->m_0C, &h->m_18);
-    VecCopyL(&h->m_30, v);
-    VecSubToV(&t, &h->m_30, &h->m_24);
-    VecCopyL(&h->m_18, &t);
-    VecSubToV(&t, &h->m_18, &h->m_0C);
-    VecCopyL(&h->m_00, &t);
+  VecCopyL(&h->m_24, &h->m_30);
+  VecCopyL(&h->m_0C, &h->m_18);
+  VecCopyL(&h->m_30, v);
+  VecSubToV(&t, &h->m_30, &h->m_24);
+  VecCopyL(&h->m_18, &t);
+  VecSubToV(&t, &h->m_18, &h->m_0C);
+  VecCopyL(&h->m_00, &t);
 }
 
 /* Point a's edges, at its half width to either side of it. */
 void TrackPointEdges(TrackPathPoint *a, Vector3 *f, Vector3 *b) {
-    Vector3 v;
-    int s = Sin47(a->m_angle + 0x400);
-    int c = Cos47(a->m_angle + 0x400);
+  Vector3 v;
+  int s = Sin47(a->m_angle + 0x400);
+  int c = Cos47(a->m_angle + 0x400);
 
-    v.vx = (s * a->m_halfWidth) >> 6;
-    v.vy = 0;
-    v.vz = (c * a->m_halfWidth) >> 6;
-    if (f) {
-        f->vx = a->m_x + v.vx;
-        f->vy = 0;
-        f->vz = a->m_z + v.vz;
-    }
-    if (b) {
-        b->vx = a->m_x - v.vx;
-        b->vy = 0;
-        b->vz = a->m_z - v.vz;
-    }
+  v.vx = (s * a->m_halfWidth) >> 6;
+  v.vy = 0;
+  v.vz = (c * a->m_halfWidth) >> 6;
+  if (f) {
+    f->vx = a->m_x + v.vx;
+    f->vy = 0;
+    f->vz = a->m_z + v.vz;
+  }
+  if (b) {
+    b->vx = a->m_x - v.vx;
+    b->vy = 0;
+    b->vz = a->m_z - v.vz;
+  }
 }
 
 /* How far p is ahead of a, along a's angle (4.12). */
 int TrackPointAhead(TrackPathPoint *a, Vector3 *p) {
-    int dx = p->vx - a->m_x;
-    int dz = p->vz - a->m_z;
-    int s = gSinCosTable[a->m_angle & 0xFFF][1];
-    int c = gSinCosTable[a->m_angle & 0xFFF][0];
+  int dx = p->vx - a->m_x;
+  int dz = p->vz - a->m_z;
+  int s = gSinCosTable[a->m_angle & 0xFFF][1];
+  int c = gSinCosTable[a->m_angle & 0xFFF][0];
 
-    return MULSHIFT(dx, s, 12) + MULSHIFT(dz, c, 12);
+  return MULSHIFT(dx, s, 12) + MULSHIFT(dz, c, 12);
 }
 
 /* The angle's sine and cosine, and 0 between. */
 void TrackPointDir(TrackPathPoint *a, Vector3 *out) {
-    out->vx = gSinCosTable[a->m_angle & 0xFFF][1];
-    out->vy = 0;
-    out->vz = gSinCosTable[a->m_angle & 0xFFF][0];
+  out->vx = gSinCosTable[a->m_angle & 0xFFF][1];
+  out->vy = 0;
+  out->vz = gSinCosTable[a->m_angle & 0xFFF][0];
 }
 
 TrackPathPoint *TrackSectionPoint(TrackSection *l, int i) {
-    return &l->m_points[i];
+  return &l->m_points[i];
 }
 
 TrackPathPoint *TrackSectionFirst(TrackSection *l) {
-    return TrackSectionPoint(l, 0);
+  return TrackSectionPoint(l, 0);
 }
 
 TrackPathPoint *TrackSectionLast(TrackSection *l) {
-    return TrackSectionPoint(l, l->m_pointCount - 1);
+  return TrackSectionPoint(l, l->m_pointCount - 1);
 }
 
 /* Whether key is one of the links' sections, from n on. */
-int TrackLinkFind(TrackSection *o, TrackSection *key, TrackSection::TrackSectionLink *n) {
-    int found = 0;
+int TrackLinkFind(TrackSection *o, TrackSection *key,
+                  TrackSection::TrackSectionLink *n) {
+  int found = 0;
 
 next:
-    if (n) {
-        found = n->m_section == key;
-        n = n->m_next;
-        if (!found) {
-            goto next;
-        }
+  if (n) {
+    found = n->m_section == key;
+    n = n->m_next;
+    if (!found) {
+      goto next;
     }
-    return found;
+  }
+  return found;
 }
 
 int TrackSectionIsBehind(TrackSection *o, TrackSection *key) {
-    return TrackLinkFind(o, key, &o->m_60);
+  return TrackLinkFind(o, key, &o->m_60);
 }
 
-/* A walk from point pt of section l to the point p is level with: *dist its distance from the
- * point reached, step the direction (back when negative), f whether TrackPointsAround must agree,
- * end the point before pt (then the walks' previous point), lo a point not to pass (then -1).
- * Written in the original's block order with gotos; each walk is a for (;;) whose -1 is
+/* A walk from point pt of section l to the point p is level with: *dist its
+ * distance from the point reached, step the direction (back when negative), f
+ * whether TrackPointsAround must agree, end the point before pt (then the
+ * walks' previous point), lo a point not to pass (then -1). Written in the
+ * original's block order with gotos; each walk is a for (;;) whose -1 is
  * hoisted into a saved register by -fmove-all-movables. */
-int TrackSectionWalk(TrackSection *l, int pt, Vector3 *p, int *dist, int step, int f,
-                     TrackPathPoint *end, int hi, int lo) {
-    int r = -1;
-    int done = 0;
-    int i, j, d;
-    TrackPathPoint *cur;
+int TrackSectionWalk(TrackSection *l, int pt, Vector3 *p, int *dist, int step,
+                     int f, TrackPathPoint *end, int hi, int lo) {
+  int r = -1;
+  int done = 0;
+  int i, j, d;
+  TrackPathPoint *cur;
 
-    if (pt == -1) {
-        goto out;
-    }
-    cur = TrackSectionPoint(l, pt);
-    if (!cur) {
-        goto out;
-    }
-    *dist = TrackPointAhead(cur, p);
-    if (f) {
-        int ok = (*dist < 0 && step > 0 && TrackPointsAround(*p, end, cur)) ||
-                 (*dist >= 0 && step < 0 && TrackPointsAround(*p, cur, end));
+  if (pt == -1) {
+    goto out;
+  }
+  cur = TrackSectionPoint(l, pt);
+  if (!cur) {
+    goto out;
+  }
+  *dist = TrackPointAhead(cur, p);
+  if (f) {
+    int ok = (*dist < 0 && step > 0 && TrackPointsAround(*p, end, cur)) ||
+             (*dist >= 0 && step < 0 && TrackPointsAround(*p, cur, end));
 
-        if (ok) {
-            goto found;
-        }
+    if (ok) {
+      goto found;
     }
-    if (*dist >= 0) {
-        goto ahead;
+  }
+  if (*dist >= 0) {
+    goto ahead;
+  }
+  if (step > 0) {
+    goto fwd;
+  }
+  if (pt == 0) {
+    goto first;
+  }
+  /* Back, from behind: the first point p is ahead of */
+  j = pt - 1;
+  if (done) {
+    goto fail;
+  }
+  if (r != -1) {
+    goto out;
+  }
+  for (;;) {
+    if (j < 0) {
+      goto out;
     }
-    if (step > 0) {
-        goto fwd;
+    if (j == lo) {
+      done = 1;
+    } else {
+      int e;
+
+      end = cur;
+      cur = TrackSectionPoint(l, j);
+      *dist = e = TrackPointAhead(cur, p);
+      if (e >= 0 && (!f || TrackPointsAround(*p, cur, end))) {
+        r = j;
+      }
     }
-    if (pt == 0) {
-        goto first;
-    }
-    /* Back, from behind: the first point p is ahead of */
-    j = pt - 1;
+    j--;
     if (done) {
-        goto fail;
+      goto fail;
     }
     if (r != -1) {
-        goto out;
+      goto out;
     }
-    for (;;) {
-        if (j < 0) {
-            goto out;
-        }
-        if (j == lo) {
-            done = 1;
-        } else {
-            int e;
-
-            end = cur;
-            cur = TrackSectionPoint(l, j);
-            *dist = e = TrackPointAhead(cur, p);
-            if (e >= 0 && (!f || TrackPointsAround(*p, cur, end))) {
-                r = j;
-            }
-        }
-        j--;
-        if (done) {
-            goto fail;
-        }
-        if (r != -1) {
-            goto out;
-        }
-    }
+  }
 
 fwd:
-    d = *dist;
-    if (pt == l->m_pointCount - 1) {
-    none:
-        r = -1;
-        goto out;
-    }
-    i = pt + 1;
-    if (done) {
-        goto b_end;
-    }
-    if (d >= 0) {
-        goto b_found;
-    }
+  d = *dist;
+  if (pt == l->m_pointCount - 1) {
+  none:
+    r = -1;
+    goto out;
+  }
+  i = pt + 1;
+  if (done) {
+    goto b_end;
+  }
+  if (d >= 0) {
+    goto b_found;
+  }
 b_top:
+  if (i >= l->m_pointCount) {
+    goto b_end;
+  }
+  if (i == lo) {
+    done = 1;
+    goto b_next;
+  }
+  cur = TrackSectionPoint(l, i);
+  d = TrackPointAhead(cur, p);
+b_next:
+  i++;
+  if (done) {
+    goto b_end;
+  }
+  if (d < 0) {
+    goto b_top;
+  }
+b_end:
+  if (d < 0) {
+    goto none;
+  }
+b_found:
+  if (i == l->m_pointCount - 1) {
+    r = pt;
+    *dist = d;
+    goto out;
+  }
+  if (done) {
+    goto fail;
+  }
+  if (r != -1) {
+    goto out;
+  }
+  for (;;) {
     if (i >= l->m_pointCount) {
-        goto b_end;
+      goto out;
     }
+    end = cur;
     if (i == lo) {
-        done = 1;
-        goto b_next;
+      done = 1;
+      goto c_next;
     }
     cur = TrackSectionPoint(l, i);
     d = TrackPointAhead(cur, p);
-b_next:
+    if (d >= 0) {
+      if (i == l->m_pointCount - 1) {
+        *dist = d;
+        r = l->m_pointCount - 1;
+        goto c_next;
+      }
+    } else if (!f || TrackPointsAround(*p, end, cur)) {
+      r = i - 1;
+      goto c_next;
+    }
+    *dist = d;
+  c_next:
     i++;
     if (done) {
-        goto b_end;
-    }
-    if (d < 0) {
-        goto b_top;
-    }
-b_end:
-    if (d < 0) {
-        goto none;
-    }
-b_found:
-    if (i == l->m_pointCount - 1) {
-        r = pt;
-        *dist = d;
-        goto out;
-    }
-    if (done) {
-        goto fail;
+      goto fail;
     }
     if (r != -1) {
-        goto out;
+      goto out;
     }
-    for (;;) {
-        if (i >= l->m_pointCount) {
-            goto out;
-        }
-        end = cur;
-        if (i == lo) {
-            done = 1;
-            goto c_next;
-        }
-        cur = TrackSectionPoint(l, i);
-        d = TrackPointAhead(cur, p);
-        if (d >= 0) {
-            if (i == l->m_pointCount - 1) {
-                *dist = d;
-                r = l->m_pointCount - 1;
-                goto c_next;
-            }
-        } else if (!f || TrackPointsAround(*p, end, cur)) {
-            r = i - 1;
-            goto c_next;
-        }
-        *dist = d;
-    c_next:
-        i++;
-        if (done) {
-            goto fail;
-        }
-        if (r != -1) {
-            goto out;
-        }
-    }
+  }
 
 ahead:
-    if (step < 0) {
-        goto back;
+  if (step < 0) {
+    goto back;
+  }
+  if (pt == l->m_pointCount - 1) {
+  found:
+    r = pt;
+    goto out;
+  }
+  i = pt + 1;
+  if (done) {
+    goto fail;
+  }
+  if (r != -1) {
+    goto out;
+  }
+  for (;;) {
+    if (i >= l->m_pointCount) {
+      goto out;
     }
-    if (pt == l->m_pointCount - 1) {
-    found:
-        r = pt;
-        goto out;
+    end = cur;
+    if (i == lo) {
+      done = 1;
+      goto d_next;
     }
-    i = pt + 1;
+    cur = TrackSectionPoint(l, i);
+    d = TrackPointAhead(cur, p);
+    if (d >= 0) {
+      if (i == l->m_pointCount - 1) {
+        *dist = d;
+        r = l->m_pointCount - 1;
+        goto d_next;
+      }
+    } else if (!f || TrackPointsAround(*p, end, cur)) {
+      r = i - 1;
+      goto d_next;
+    }
+    *dist = d;
+  d_next:
+    i++;
     if (done) {
-        goto fail;
+      goto fail;
     }
     if (r != -1) {
-        goto out;
+      goto out;
     }
-    for (;;) {
-        if (i >= l->m_pointCount) {
-            goto out;
-        }
-        end = cur;
-        if (i == lo) {
-            done = 1;
-            goto d_next;
-        }
-        cur = TrackSectionPoint(l, i);
-        d = TrackPointAhead(cur, p);
-        if (d >= 0) {
-            if (i == l->m_pointCount - 1) {
-                *dist = d;
-                r = l->m_pointCount - 1;
-                goto d_next;
-            }
-        } else if (!f || TrackPointsAround(*p, end, cur)) {
-            r = i - 1;
-            goto d_next;
-        }
-        *dist = d;
-    d_next:
-        i++;
-        if (done) {
-            goto fail;
-        }
-        if (r != -1) {
-            goto out;
-        }
-    }
+  }
 
 back:
-    if (pt == 0) {
-    first:
-        r = 0;
-        goto out;
+  if (pt == 0) {
+  first:
+    r = 0;
+    goto out;
+  }
+  if (r != -1) {
+    goto out;
+  }
+  i = pt - 1;
+  for (;;) {
+    if (i < 0) {
+      goto out;
     }
+    end = cur;
+    if (i == lo) {
+      done = 1;
+      goto e_next;
+    }
+    cur = TrackSectionPoint(l, i);
+    d = TrackPointAhead(cur, p);
+    if (d < 0 && (!f || TrackPointsAround(*p, cur, end))) {
+      r = i + 1;
+      *dist = d;
+      goto e_next;
+    }
+    *dist = d;
+  e_next:
+    i--;
     if (r != -1) {
-        goto out;
+      break;
     }
-    i = pt - 1;
-    for (;;) {
-        if (i < 0) {
-            goto out;
-        }
-        end = cur;
-        if (i == lo) {
-            done = 1;
-            goto e_next;
-        }
-        cur = TrackSectionPoint(l, i);
-        d = TrackPointAhead(cur, p);
-        if (d < 0 && (!f || TrackPointsAround(*p, cur, end))) {
-            r = i + 1;
-            *dist = d;
-            goto e_next;
-        }
-        *dist = d;
-    e_next:
-        i--;
-        if (r != -1) {
-            break;
-        }
-    }
+  }
 out:
-    if (done) {
-    fail:
-        r = -1;
-    }
-    return r;
+  if (done) {
+  fail:
+    r = -1;
+  }
+  return r;
 }

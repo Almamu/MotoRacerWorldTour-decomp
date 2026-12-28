@@ -16,67 +16,67 @@ extern "C" {
 
 // A card file's title (0x40 bytes of Shift-JIS)
 union CardTitle {
-    u8 m_c[0x40];
-    int m_w[0x10];
+  u8 m_c[0x40];
+  int m_w[0x10];
 };
 
 // The save icon: how many frames, its palette and its frames
 struct CardClut {
-    char m_00[0x20];
+  char m_00[0x20];
 };
 struct CardFrame {
-    char m_00[0x80];
+  char m_00[0x80];
 };
 struct CardIcon {
-    int m_frames;
-    CardClut *m_clut;
-    CardFrame *m_frame[3];
+  int m_frames;
+  CardClut *m_clut;
+  CardFrame *m_frame[3];
 };
 
 // A card file's header
 struct CardHeader {
-    u8 m_00[0x60];
-    CardClut m_clut;
-    CardFrame m_frames[3];
+  u8 m_00[0x60];
+  CardClut m_clut;
+  CardFrame m_frames[3];
 };
 
 // A file of the directory: what firstfile and nextfile give (a DIRENTRY),
 // then its title and its header's first 0x200 bytes (0x268 bytes)
 struct CardFile {
-    char m_name[0x18]; // its name
-    int m_size;        // its size
-    u8 m_1C[0xC];
-    CardTitle m_title;       // its title, from the header (empty until read)
-    u8 m_header[4];          // its header's first 0x200 bytes are read here
-    CardTitle m_headerTitle; // (the header's title)
-    u8 m_AC[0x1BC];
+  char m_name[0x18]; // its name
+  int m_size;        // its size
+  u8 m_1C[0xC];
+  CardTitle m_title;       // its title, from the header (empty until read)
+  u8 m_header[4];          // its header's first 0x200 bytes are read here
+  CardTitle m_headerTitle; // (the header's title)
+  u8 m_AC[0x1BC];
 };
 
 // A sector as written: 0x7FC bytes, then the sum of what came before
 struct CardSector {
-    u32 m_data[0x1FF];
-    u32 m_sum;
+  u32 m_data[0x1FF];
+  u32 m_sum;
 };
 
 // A memory card slot (0x46CC bytes): its state, and the request it runs
 struct CardSlot {
-    int m_state;        // the request's step (CardUpdate's cases): 0x12 idle
-    int m_result;       // what CardUpdate returns
-    int m_status;       // the last event's (CardSwResult, CardHwResult)
-    char *m_text;       // a load's file name, a save's title
-    char *m_saveName;   // a save's file name
-    u8 *m_buf;          // the data loaded or saved
-    int m_size;         // its size
-    char m_path[0x20];  // the file's path
-    CardFile m_dir[16]; // the directory
-    union {
-        u8 m_raw[0x2000];    // a block (formatting)
-        CardSector m_sector; // a sector written, read back here
-    } m_block;
-    int m_free;      // the free space, in bytes
-    int m_count;     // how many files
-    int m_gameCount; // how many of them are the game's
-    int m_46C8;      // 1 from the start and once cleared, 0 once loaded
+  int m_state;        // the request's step (CardUpdate's cases): 0x12 idle
+  int m_result;       // what CardUpdate returns
+  int m_status;       // the last event's (CardSwResult, CardHwResult)
+  char *m_text;       // a load's file name, a save's title
+  char *m_saveName;   // a save's file name
+  u8 *m_buf;          // the data loaded or saved
+  int m_size;         // its size
+  char m_path[0x20];  // the file's path
+  CardFile m_dir[16]; // the directory
+  union {
+    u8 m_raw[0x2000];    // a block (formatting)
+    CardSector m_sector; // a sector written, read back here
+  } m_block;
+  int m_free;      // the free space, in bytes
+  int m_count;     // how many files
+  int m_gameCount; // how many of them are the game's
+  int m_46C8;      // 1 from the start and once cleared, 0 once loaded
 };
 
 extern CardSlot *gCardSlots[]; // the slots (one, allocated by chunk_27)
@@ -92,8 +92,10 @@ extern int gCardChan[];        // the channel of the last event
 // The card's events: the software's (SwCARD) and the hardware's (HwCARD),
 // each I/O done, error, time-out and new card; the last one's kind (0 to 3,
 // -1 when none) and the events counted by kind
-extern int gCardSwEvIoe[], gCardSwEvError[], gCardSwEvTimeout[], gCardSwEvNewCard[];
-extern int gCardHwEvIoe[], gCardHwEvError[], gCardHwEvTimeout[], gCardHwEvNewCard[];
+extern int gCardSwEvIoe[], gCardSwEvError[], gCardSwEvTimeout[],
+    gCardSwEvNewCard[];
+extern int gCardHwEvIoe[], gCardHwEvError[], gCardHwEvTimeout[],
+    gCardHwEvNewCard[];
 extern volatile int gCardSwResult[];
 extern volatile int gCardHwResult[];
 extern volatile int gCardSwCounts[];
@@ -118,12 +120,14 @@ int CardHwResult(void);
 // A file read and written a sector (0x800 bytes) at a time, each with the
 // sum (Crc32) of what came before: flags 0 starts, flags 1 polls (the
 // progress in thousandths to *buf). 0 while busy, 1 when done, else an error
-extern int gCardRdFd[], gCardRdPos[], gCardRdLeft[], gCardRdTries[], gCardRdEvents[];
+extern int gCardRdFd[], gCardRdPos[], gCardRdLeft[], gCardRdTries[],
+    gCardRdEvents[];
 extern int gCardRdStart[];
 extern u8 *gCardRdBuf[];
 extern u32 gCardSum[]; // the sum so far
 int CardFileRead(int n, char *name, int *buf, int size, int flags);
-extern int gCardWrFd[], gCardWrPos[], gCardWrLeft[], gCardWrTries[], gCardWrCheck[];
+extern int gCardWrFd[], gCardWrPos[], gCardWrLeft[], gCardWrTries[],
+    gCardWrCheck[];
 extern int gCardWrEvents[], gCardWrStart[];
 extern u8 *gCardWrSrc[];
 int CardFileWrite(int n, char *path, u8 *hdr, int size, int flags);
@@ -161,8 +165,8 @@ int CardUpdate(int n, int *out);
 // A range of characters with Shift-JIS glyphs: its first glyph, its first
 // character
 struct SjisRange {
-    u16 m_glyph;
-    u16 m_char;
+  u16 m_glyph;
+  u16 m_char;
 };
 extern SjisRange gSjisRanges[];
 extern u16 gSjisPunct[]; // the punctuation's glyphs

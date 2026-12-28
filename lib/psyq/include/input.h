@@ -7,40 +7,41 @@
 
 /* A controller's buffer as PadInitDirect fills it (34 bytes per port). */
 typedef struct {
-    char status;        /* 0 when a controller answered */
-    unsigned char type; /* its type in the high nibble */
-    unsigned char data[32];
+  char status;        /* 0 when a controller answered */
+  unsigned char type; /* its type in the high nibble */
+  unsigned char data[32];
 } PadBuf;
 
 /* The controllers found: how many, and each port's type (0 for none). */
 typedef struct {
-    int n;
-    char type[2];
+  int n;
+  char type[2];
 } PadTypes;
 
 /* The controllers found, as the poll keeps them: how many, each port's
  * type and its state (PadTypes is its start). */
 typedef struct PadSys {
-    int n;
-    signed char type[4];
-    int state[2];
+  int n;
+  signed char type[4];
+  int state[2];
 } PadSys;
 
 /* The two ports' numbers for libpad (0x00 and 0x10). */
 typedef struct {
-    int port[2];
+  int port[2];
 } PadPorts;
 
-/* What a handler's callback is given (pad2.h's handlers; the game's are chunk_38's,
- * include/langimg/controls.h): the value (0xFF pressed, 0 let go, or an axis' value), the
- * port, and the buttons now, pressed, let go and before. */
+/* What a handler's callback is given (pad2.h's handlers; the game's are
+ * chunk_38's, include/langimg/controls.h): the value (0xFF pressed, 0 let go,
+ * or an axis' value), the port, and the buttons now, pressed, let go and
+ * before. */
 typedef struct Ev {
-    int val;
-    int port;
-    unsigned short cur;
-    unsigned short pressed;
-    unsigned short released;
-    unsigned short old;
+  int val;
+  int port;
+  unsigned short cur;
+  unsigned short pressed;
+  unsigned short released;
+  unsigned short old;
 } Ev;
 
 #ifdef __cplusplus

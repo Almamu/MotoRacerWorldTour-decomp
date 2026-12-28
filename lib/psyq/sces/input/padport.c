@@ -14,48 +14,48 @@ extern PadTypes gInputToldTypes;
 
 /* The controllers found, and each port's type. */
 PadTypes *InputFindPads(void) {
-    int i;
-    if (gInputStarted == 0) {
-        return 0;
-    }
-    gInputPads.n = 0;
-    for (i = 0; i < 2; i++) {
-        gInputPads.type[i] = 0;
-        gInputToldTypes.type[i] = 0;
-    }
-    if (gInputBufs[0].status == 0) {
-        gInputPads.n++;
-        gInputPads.type[0] = gInputBufs[0].type >> 4;
-    }
-    if (gInputBufs[1].status == 0) {
-        gInputPads.n++;
-        gInputPads.type[1] = gInputBufs[1].type >> 4;
-    }
-    return &gInputPads;
+  int i;
+  if (gInputStarted == 0) {
+    return 0;
+  }
+  gInputPads.n = 0;
+  for (i = 0; i < 2; i++) {
+    gInputPads.type[i] = 0;
+    gInputToldTypes.type[i] = 0;
+  }
+  if (gInputBufs[0].status == 0) {
+    gInputPads.n++;
+    gInputPads.type[0] = gInputBufs[0].type >> 4;
+  }
+  if (gInputBufs[1].status == 0) {
+    gInputPads.n++;
+    gInputPads.type[1] = gInputBufs[1].type >> 4;
+  }
+  return &gInputPads;
 }
 
 /* Port p's type, again. */
 PadTypes *InputCheckPort(int p) {
-    if (gInputStarted == 0) {
-        return 0;
-    }
-    gInputPads.type[p] = 0;
-    if (gInputBufs[p].status == 0) {
-        gInputPads.type[p] = gInputBufs[p].type >> 4;
-    }
-    return &gInputPads;
+  if (gInputStarted == 0) {
+    return 0;
+  }
+  gInputPads.type[p] = 0;
+  if (gInputBufs[p].status == 0) {
+    gInputPads.type[p] = gInputBufs[p].type >> 4;
+  }
+  return &gInputPads;
 }
 
 /* Port p's buffer, if a controller answered there. */
 PadBuf *InputPortBuf(int p) {
-    if (gInputStarted == 0) {
-        return 0;
-    }
-    if (p > gInputPortCount - 1 || p < 0) {
-        return 0;
-    }
-    if (gInputBufPtr[p].status == 0) {
-        return &gInputBufPtr[p];
-    }
+  if (gInputStarted == 0) {
     return 0;
+  }
+  if (p > gInputPortCount - 1 || p < 0) {
+    return 0;
+  }
+  if (gInputBufPtr[p].status == 0) {
+    return &gInputBufPtr[p];
+  }
+  return 0;
 }

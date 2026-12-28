@@ -1,4 +1,5 @@
-/* libsnd SSSTOP.OBJ (lib/psyq/src/libsnd/ssstop.c), as the boot executable has it. */
+/* libsnd SSSTOP.OBJ (lib/psyq/src/libsnd/ssstop.c), as the boot executable has
+ * it. */
 
 #define VERSION 44
 

@@ -13,53 +13,53 @@
  * (gPictureBuf), set by main, which PictureShow decodes pictures in. */
 class CPair {
 public:
-    int m_base; /* the area's address */
-    int m_size; /* its size in bytes */
+  int m_base; /* the area's address */
+  int m_size; /* its size in bytes */
 
-    CPair();
-    ~CPair();
-    void Set(int a, int b);
+  CPair();
+  ~CPair();
+  void Set(int a, int b);
 };
 
 /* A BS picture past its magic (the game's picture.h has the same): its
  * size, then its bitstream, or "MCOL" and a table of the 16-pixel strips'
  * bitstreams */
 struct BsPicture {
-    u8 unk0[4];
-    u16 width;
-    u16 height;
-    u32 data[1];
+  u8 unk0[4];
+  u16 width;
+  u16 height;
+  u32 data[1];
 };
 
 /* MR3.DAT, the archive (docs/formats/mr3dat.md) */
 struct ArchiveEntry {
-    u32 crc;  /* of the stored data */
-    u32 size; /* stored size */
-    u32 loc;  /* offset in the archive; a CdlLOC once opened */
-    u32 hash; /* of the upper-cased name */
+  u32 crc;  /* of the stored data */
+  u32 size; /* stored size */
+  u32 loc;  /* offset in the archive; a CdlLOC once opened */
+  u32 hash; /* of the upper-cased name */
 };
 
 struct Archive {
-    u32 count;
-    u16 flags;     /* bit 3: entries sorted by hash */
-    u16 entrySize; /* 0: 0x30 */
-    u32 unk8;
-    u32 unkC;
-    ArchiveEntry entries[1];
+  u32 count;
+  u16 flags;     /* bit 3: entries sorted by hash */
+  u16 entrySize; /* 0: 0x30 */
+  u32 unk8;
+  u32 unkC;
+  ArchiveEntry entries[1];
 };
 
 /* The language choice (Startup): the pad layer passes it to the language
  * callbacks (LanguageUp...), which step the column and the row. */
 struct Choice {
-    int done;
-    int col;
-    int row;
+  int done;
+  int col;
+  int row;
 
-    Choice() {
-        done = 0;
-        col = 0;
-        row = 0;
-    }
+  Choice() {
+    done = 0;
+    col = 0;
+    row = 0;
+  }
 };
 
 /* A handler of the pad layer (lib/psyq/sces/input/pad2.h's H, 0x98 bytes):
@@ -69,12 +69,12 @@ struct Choice {
  * port. */
 typedef void (*PadCallback)(int *ev, void *arg, int id);
 struct PadHandler {
-    int id;
-    PadCallback type;
-    PadCallback dig[15];
-    PadCallback ana[16];
-    PadCallback axis[4];
-    PadCallback anaAny;
+  int id;
+  PadCallback type;
+  PadCallback dig[15];
+  PadCallback ana[16];
+  PadCallback axis[4];
+  PadCallback anaAny;
 };
 
 #ifdef __cplusplus
@@ -142,8 +142,8 @@ int CdReadVolume(void);  /* empty */
 void CdDaStart(int arg); /* empty */
 
 /* The sound (chunk_01b): libsnd, the reverb and the menu's sound bank. */
-extern short gMenuVab;                          /* the menu sound bank's VAB id */
-extern char gSeqTable[];                        /* the libsnd sequence table */
+extern short gMenuVab;   /* the menu sound bank's VAB id */
+extern char gSeqTable[]; /* the libsnd sequence table */
 extern const char gVabTransBodyFailedMessage[]; /* "VAB trans body failed\n" */
 int SoundInit(void);
 void SoundEnd(void);
@@ -167,7 +167,8 @@ extern DISPENV gDispEnv[2];
 extern int gInterlaced; /* 1: interlaced (h > 256) */
 extern int gOtSize;     /* the ordering table's size */
 extern void *D_8019DA70;
-int GraphicsInit(int x, int y, int w, int h, int mode, int otSize, int primCount, int clear);
+int GraphicsInit(int x, int y, int w, int h, int mode, int otSize,
+                 int primCount, int clear);
 void GraphicsFlip(void);
 int GraphicsEnd(void);
 void VramClear(void);
@@ -181,13 +182,14 @@ void CdSetDebug(int mode); /* libcd, near CdInit */
  * calls), under C names of their own: psyq.h declares the standard ones. */
 int BootMalloc(u32 size) __asm__("malloc");
 int BootRealloc(void *p, u32 size) __asm__("realloc");
-void DrawPrim(void *prim);               /* libgpu: DrawPrim, by its use */
-int InputPoll(PadHandler *h, void *arg); /* returns a value (the movie loop ignores it) */
-void InputInit(int a, int b);            /* libpad */
-void InputSetStopAtFirst(int a);         /* libpad */
-void InputSetModes(int a);               /* libpad */
-void InputQuit(void);                    /* libpad */
-int StopCallback(void);                  /* libetc */
+void DrawPrim(void *prim); /* libgpu: DrawPrim, by its use */
+int InputPoll(PadHandler *h,
+              void *arg);     /* returns a value (the movie loop ignores it) */
+void InputInit(int a, int b); /* libpad */
+void InputSetStopAtFirst(int a); /* libpad */
+void InputSetModes(int a);       /* libpad */
+void InputQuit(void);            /* libpad */
+int StopCallback(void);          /* libetc */
 
 #ifdef __cplusplus
 }

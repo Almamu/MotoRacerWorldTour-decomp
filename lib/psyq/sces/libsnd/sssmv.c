@@ -1,4 +1,5 @@
-/* libsnd SSSMV.OBJ (lib/psyq/src/libsnd/sssmv.c), as the boot executable has it. */
+/* libsnd SSSMV.OBJ (lib/psyq/src/libsnd/sssmv.c), as the boot executable has
+ * it. */
 
 #define VERSION 44
 

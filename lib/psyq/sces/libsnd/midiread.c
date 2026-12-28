@@ -1,4 +1,5 @@
-/* libsnd MIDIREAD.OBJ (lib/psyq/src/libsnd/midiread.c), as the boot executable has it. */
+/* libsnd MIDIREAD.OBJ (lib/psyq/src/libsnd/midiread.c), as the boot executable
+ * has it. */
 
 #define VERSION 44
 

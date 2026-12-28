@@ -1,5 +1,5 @@
-/* libspu SPU.OBJ (lib/psyq/src/libspu/spu.c), as the boot executable has it, without
- * _spu_Fr_, _spu_Fr and _spu_FgetRXXa. */
+/* libspu SPU.OBJ (lib/psyq/src/libspu/spu.c), as the boot executable has it,
+ * without _spu_Fr_, _spu_Fr and _spu_FgetRXXa. */
 
 #define VERSION 44
 

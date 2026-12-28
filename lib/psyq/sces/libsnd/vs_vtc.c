@@ -1,4 +1,5 @@
-/* libsnd VS_VTC.OBJ (lib/psyq/src/libsnd/vs_vtc.c), as the boot executable has it. */
+/* libsnd VS_VTC.OBJ (lib/psyq/src/libsnd/vs_vtc.c), as the boot executable has
+ * it. */
 
 #define VERSION 44
 

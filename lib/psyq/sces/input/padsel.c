@@ -15,24 +15,24 @@ void InputDigitalRelease(int port, H *h, int arg);
 void InputAnalogRelease(int port, H *h, int arg);
 
 void InputReleaseAll(H *h, int arg) {
-    int i;
+  int i;
 
-    for (i = 0; i < gInputPortCount; i++) {
-        if ((gInputPollMask >> i) & 1) {
-            switch (gInputPads.type[i]) {
-            case 4:
-                if (gInputModes & 4) {
-                    InputDigitalRelease(i, &h[i], arg);
-                }
-                gInputDigital[i] = 0;
-                break;
-            case 7:
-                if (gInputModes & 0x10) {
-                    InputAnalogRelease(i, &h[i], arg);
-                }
-                gInputAnalog[i] = 0;
-                break;
-            }
+  for (i = 0; i < gInputPortCount; i++) {
+    if ((gInputPollMask >> i) & 1) {
+      switch (gInputPads.type[i]) {
+      case 4:
+        if (gInputModes & 4) {
+          InputDigitalRelease(i, &h[i], arg);
         }
+        gInputDigital[i] = 0;
+        break;
+      case 7:
+        if (gInputModes & 0x10) {
+          InputAnalogRelease(i, &h[i], arg);
+        }
+        gInputAnalog[i] = 0;
+        break;
+      }
     }
+  }
 }
