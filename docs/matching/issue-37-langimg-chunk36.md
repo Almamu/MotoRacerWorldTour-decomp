@@ -399,7 +399,7 @@ OfKind36 counts as two statements, in the other order, one off a reload of
 
 - The `nop` after `Mr3ClearPlace`'s loop: the argument pinned as the
   `SeqResetLinks` loop's (`register CModuleMr3 *a asm("$4"); a = o;`
-  before the loop, `a = o;` after each call, `func_80085258(a)` after),
+  before the loop, `a = o;` after each call, `MapMarkersReset(a)` after),
   so the call after the loop finds `o` in `$a0` from the `bgez`'s slot
   and has nothing left for its own (28 alone: the scheduler then hoists
   the copy above `m_498->m_lo`'s store, whose pointer takes `$a1`; that

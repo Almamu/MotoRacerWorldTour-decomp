@@ -365,7 +365,7 @@ void func_8004C38C(CModuleMr3 *o);
 void func_8005148C(RaceEntry *b, void *e);
 void RaceGapClear(void *t, int i);
 void TrickMsgClear(void *t, int i);
-void func_80085258(CModuleMr3 *o);
+void MapMarkersReset(CModuleMr3 *o);
 void func_80050850(Race *r, int a);
 void func_800507B0(Race *r);
 void ParticlesReset(int *a);
@@ -755,7 +755,7 @@ void func_8005A59C(CModuleMr3 *o) {
                 Mr3ClearPlace(a, i);
                 a = o;
             }
-            func_80085258(a);
+            MapMarkersReset(a);
         }
         if (!o->m_304) {
             func_80050850(o->m_race, 1);
@@ -1203,8 +1203,8 @@ void Mr3ShowPlace(CModuleMr3 *o, u32 i, int k) {
         }
         o->m_3D4.vx = o->m_3C4.vx + (o->m_3C4.vz >> 1);
         o->m_3CC.vz = o->m_3D4.vz = o->m_3C4.vx + o->m_3C4.vz + 2;
-        func_80086350(&o->m_3B8[i], &o->m_3BC);
-        func_800863CC(&o->m_3B8[i], &o->m_3C4, 1000);
+        Mr3PicSetPlace(&o->m_3B8[i], &o->m_3BC);
+        Mr3PicMoveTo(&o->m_3B8[i], &o->m_3C4, 1000);
         o->m_3B8[i].m_5A = o->m_C4[k];
         o->m_3B8[i].m_1C.vx = o->m_3CC.vx;
         o->m_3B8[i].m_1C.vy = o->m_3CC.vy;
@@ -1219,7 +1219,7 @@ void Mr3ShowPlace(CModuleMr3 *o, u32 i, int k) {
 
 void Mr3HidePlace(CModuleMr3 *o, u32 i) {
     if (i < 3) {
-        func_800863CC(&o->m_3B8[i], &o->m_3BC, 500);
+        Mr3PicMoveTo(&o->m_3B8[i], &o->m_3BC, 500);
         o->m_3B8[i].m_1C.vx = o->m_3B8[i].m_14.vx;
         o->m_3B8[i].m_1C.vy = o->m_3B8[i].m_14.vy;
         o->m_3B8[i].m_24.vx = o->m_3CC.vx;

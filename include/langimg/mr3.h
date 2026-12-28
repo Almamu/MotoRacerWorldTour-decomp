@@ -45,7 +45,7 @@ struct Mr3Part {
 
 // A box on the screen with a model drawn in it and two lines of text under it (0x5C bytes),
 // one per entry at the module's m_3B8: chunk_37 sets them up, chunk_58 moves them
-// (func_800863CC, func_80086424) and draws them (func_800865B4), chunk_32 draws those shown
+// (Mr3PicMoveTo, Mr3PicUpdate) and draws them (Mr3PicDraw), chunk_32 draws those shown
 struct Mr3Pic {
     void *m_00;        // its model (chunk_58's Model58)
     short m_04, m_06;  // the model's centre
@@ -92,11 +92,23 @@ struct Mr3Step {
     Seq *m_seqs[11];
 };
 
+// The track's map (the module's m_484, an SDF object): where it's drawn (a 0x68 x 0x40 quad),
+// how the track is turned onto it, and its two textures (gVrmTable[33] and [34])
+struct VrmTexture;
+struct TrackMap {
+    short m_x, m_y;
+    MATRIX m_mat;        // 0x04: the track to the map
+    VrmTexture *m_dot;   // 0x24: the racers' dot
+    VrmTexture *m_image; // 0x28: the map
+};
+void TrackMapInit(TrackMap *m, int x, int y);
+void TrackMapDraw(TrackMap *m); // the map, and a dot for each racer in the race
+
 // Put at `at`, moved to `to` in `ms`, moved along, drawn (chunk_58)
-void func_80086350(Mr3Pic *p, SVECTOR *at);
-void func_800863CC(Mr3Pic *p, SVECTOR *to, int ms);
-void func_80086424(Mr3Pic *p);
-void func_800865B4(Mr3Pic *p);
+void Mr3PicSetPlace(Mr3Pic *p, SVECTOR *at);
+void Mr3PicMoveTo(Mr3Pic *p, SVECTOR *to, int ms);
+void Mr3PicUpdate(Mr3Pic *p);
+void Mr3PicDraw(Mr3Pic *p);
 
 struct CModuleMr3 : CModuleKeep {
     int *m_84;
@@ -182,7 +194,7 @@ struct CModuleMr3 : CModuleKeep {
     int m_474[2];
     int m_47C;
     int m_480;
-    void *m_484;
+    TrackMap *m_484;   // the track's map
     Mr3Flags m_488[2]; // the players' flags
     int m_490;
     int m_494;

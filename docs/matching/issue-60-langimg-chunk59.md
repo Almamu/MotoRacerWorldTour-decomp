@@ -28,10 +28,10 @@ globals.
 
 ## Notes
 
-- **A tile's constructor and destructor, inline.** `func_80088AA8` and
-  `func_80088BBC` call `ScreenDelete` before each `__builtin_delete`,
+- **A tile's constructor and destructor, inline.** `ScreenListFree` and
+  `ScreenListNewScreen` call `ScreenDelete` before each `__builtin_delete`,
   and run a loop from the end of an array before `__builtin_vec_delete`
-  (the count read from the cookie). `func_80088BBC` sets ten words of the
+  (the count read from the cookie). `ScreenListNewScreen` sets ten words of the
   part at 0xA0, then calls `LensSetup` on it and `ScreenInit` on
   the tile. With `Tile59` given an inline constructor and destructor that
   make those calls, and its part an inline constructor of its own, plain
@@ -42,14 +42,14 @@ globals.
   twice: once after setting its 12-bit field, once after clearing the
   next two. With the 12-bit field set first and the other three fields
   stored between, the two stores stayed apart.
-- **Two results.** `func_80088D04` returns whether both passes worked
-  (`r2 && r1`), so it's declared `int`; `func_80088A08` returns that, or
+- **Two results.** `ScreenListPlace` returns whether both passes worked
+  (`r2 && r1`), so it's declared `int`; `ScreenListResize` returns that, or
   0 when it doesn't call it (chunk_70's technique).
-- **A virtual call's result.** `func_80088F34` matched with the call at
+- **A virtual call's result.** `ScreenListClearOts` matched with the call at
   0x24 declared returning `int`; with `void`, 4 instructions differ.
-- **Parked.** `func_80087900` swaps two registers. `func_80088D04` tests
+- **Parked.** `func_80087900` swaps two registers. `ScreenListPlace` tests
   each search loop's count at the top, where GCC tests it at the bottom.
-  `func_80088FD4` keeps 0xFF000000 in `$fp` through the loop.
+  `ScreenListLinkOts` keeps 0xFF000000 in `$fp` through the loop.
 
 ## The functions
 
@@ -58,20 +58,20 @@ globals.
 | `PictureShow` | matched | a movie frame decoded and loaded |
 | `func_8008784C`, `func_8008788C` | match | a sound's constructor and destructor |
 | `func_80087900` | matches | the voices' rates (the second quotient pinned to `$a0`) |
-| `func_800879D4`, `func_80087A14` | match | a grid's constructor and destructor |
-| `func_80087A58` | matches | the grid made |
+| `ScreenListInit`, `ScreenListDelete` | match | a grid's constructor and destructor |
+| `ScreenListMake` | matches | the grid made |
 | `ScreenListSetLayout` | matches | the tiles laid out (mode 0's 2 pinned to `$s2`) |
-| `func_80088A08` | matches | the tiles resized |
-| `func_80088AA8` | matches | the tiles deleted |
-| `func_80088BBC` | matches | a tile made anew |
-| `func_80088D04` | matches | the tiles brought up to date |
-| `func_80088F34` | matches | each live tile's object told |
-| `func_80088FD4` | matches | the primitives linked |
-| `ScreenListGetAt`, `func_800891C8`, `ScreenListGet` | match | a tile at a row and column, or at an index |
+| `ScreenListResize` | matches | the tiles resized |
+| `ScreenListFree` | matches | the tiles deleted |
+| `ScreenListNewScreen` | matches | a tile made anew |
+| `ScreenListPlace` | matches | the tiles brought up to date |
+| `ScreenListClearOts` | matches | each live tile's object told |
+| `ScreenListLinkOts` | matches | the primitives linked |
+| `ScreenListGetAt`, `ScreenListAt`, `ScreenListGet` | match | a tile at a row and column, or at an index |
 
 ## Group C: more `$fp` functions
 
-- **`func_80087A58` matches**: the grid made (`new Tile59 *[n]`, then
+- **`ScreenListMake` matches**: the grid made (`new Tile59 *[n]`, then
   `new Tile59[k]`, whose constructors GCC inlines in the loop, see
   "Arrays of a class with a constructor" in the techniques), the tiles
   made in order or backwards, then values given to the edges' tiles and
@@ -92,7 +92,7 @@ globals.
 
 ## Group 5, wave 4
 
-- `func_80088FD4` (each tile's primitives linked after the next one's)
+- `ScreenListLinkOts` (each tile's primitives linked after the next one's)
   matches, from 16 off. The tag searched for is read into a local first
   (`u32 k = b[0] & 0xFFFFFF;`), then the new link (`v = a->m_addr`), then
   the list's start, and the loop tests `r->m_addr != k`. A permuter run
@@ -128,7 +128,7 @@ globals.
   its own raises it to 9 but moves the constant (8 off), and with the
   quotient in `k` the shape changes (28). A permuter run (5000
   iterations) found nothing better.
-- `func_80088D04` from 25 off aligned to 16 (group 5): the two search
+- `ScreenListPlace` from 25 off aligned to 16 (group 5): the two search
   loops written with gotos (`i = 0; loop1: if (i < g->m_00) { ...; i++;
   p++; if (need1) goto found1; goto loop1; }`, `found1:` inside the `if
   (need1)` that follows), so the count's test stays at the top with the
@@ -144,7 +144,7 @@ globals.
 
 ## Group 5n
 
-- `func_80088D04` (16 off aligned): the original's first flag starts as
+- `ScreenListPlace` (16 off aligned): the original's first flag starts as
   a copy of the second (`addu $t0, $zero, $zero` at the entry, `addu
   $a0, $t0, $zero` for `need1 = 0`); `need1 = need2;` there is folded
   to `need1 = 0` (CSE knows `need2` is 0), no change. `t0`'s only other
@@ -156,7 +156,7 @@ globals.
 
 ## Group 5o, wave 4
 
-- `func_80088D04` (16 aligned): the chained `need1 = need2 = 0;` (and
+- `ScreenListPlace` (16 aligned): the chained `need1 = need2 = 0;` (and
   `need2 = need1 = 0;`) at the top with `if (all) need1 = 1;`, `int
   need1 = need2;`, `need1 = need2; need2 = 0;` in the `!all` arm: none
   gives the copy (17 to 59 aligned).
@@ -196,20 +196,20 @@ globals.
 
 ## Group 5z
 
-- `func_80088D04` (16 aligned): the original's first flag starts as a
+- `ScreenListPlace` (16 aligned): the original's first flag starts as a
   copy of the second's register (`addu $a0, $t0`), cleared at the top.
   `need1 = need2;` with `need2 = 0` at the top, set in a `do { } while (0)`,
   or `all & 0`, or `need1 = need2 = 0`: CSE folds the copy to a constant
   (16). With `need2` left unset the copy stays (9 aligned, only the top's
   clear and the update loops' count register, `$v1` in the original, left)
   but `need1` is then undefined on that path, so it isn't kept.
-- #701's pattern: no change in `ScreenListSetLayout` (`func_80088D04`'s or
-  `ScreenListGet`'s result in its own variable) or `func_80088D04` (each
+- #701's pattern: no change in `ScreenListSetLayout` (`ScreenListPlace`'s or
+  `ScreenListGet`'s result in its own variable) or `ScreenListPlace` (each
   update's result in its own variable before the `&=`).
 
 ## Group 5aa
 
-- `func_80088D04` (16): `need2 = skip1;` at the top (zero on the path
+- `ScreenListPlace` (16): `need2 = skip1;` at the top (zero on the path
   where it's read) is folded too: CSE records `skip1 == 0` from the
   branch. `need1 = need2;` with `need2 = 0` just before the `if` instead
   of in the declaration, or with `if (all) ... else` order: no change.
@@ -223,7 +223,7 @@ globals.
 
 - `func_80087900` (2 off; base score 10): 35 minutes, 3,200 iterations
   (each compile is slow here), nothing below the base.
-- `func_80088D04` (16 aligned; base 175): 35 minutes, 18,000
+- `ScreenListPlace` (16 aligned; base 175): 35 minutes, 18,000
   iterations, nothing below the base.
 
 ## Group 5ad: every valid assignment
@@ -250,7 +250,7 @@ assignments, padding; statement and declaration reordering, commutation,
 conditions, splits and variable reuse raised) and `--keep-prob 0.4`.
 
 - `func_80087900` (2 aligned): 58.4k + 96.2k iterations, not even a tie.
-- `func_80088D04` (16 aligned): 59.3k + 96.8k iterations. Best permuter
+- `ScreenListPlace` (16 aligned): 59.3k + 96.8k iterations. Best permuter
   score 100 (base 175) from `i = (need1 = 0);` after the `need1 = 0;`
   already there: **9 aligned** (11 by position), with the first flag
   copied from `$t0` (`addu $a0, $t0, $zero`) as in the original; what's
@@ -281,7 +281,7 @@ that the original doesn't have, so it isn't kept.
 
 ## Group D7: reading the dumps
 
-- `func_80088D04` from 16 aligned to 8. The permuter's `i = (need1 =
+- `ScreenListPlace` from 16 aligned to 8. The permuter's `i = (need1 =
   0);` worked because CSE turns a clear of a flag already known to be 0
   into a copy of another zero register (`need2`'s, the original's `addu
   $a0, $t0`); docs/matching_techniques.md, "Temporaries and folding".
@@ -392,7 +392,7 @@ transformations then joined mode 3's `first = 0; prev = 0;` into `first
 
 ## Group D15
 
-- `func_80088D04` matches (8 aligned off). The update loops' count was
+- `ScreenListPlace` matches (8 aligned off). The update loops' count was
   one PRE pseudo with the searches' (`$a1`). In the original each
   update loop keeps the count in `$v1`, reloaded only after the call
   (`lw $v1` before the join, the skipped path reusing it). Written so:

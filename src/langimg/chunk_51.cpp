@@ -26,8 +26,8 @@ extern "C" {
 
 void *__builtin_new(unsigned int n);
 void __builtin_delete(void *p);
-void func_80088FD4(void *p);
-void func_80088A08(void *p, int a, int b);
+void ScreenListLinkOts(void *p);
+void ScreenListResize(void *p, int a, int b);
 // The camera's own (camera.h's Camera), declared here: chunks 24 and 30 declare them on their own
 // views of it, and include camera.h
 Camera *CameraInit(Camera *o);
@@ -41,10 +41,10 @@ int DisplayBaseEntry11(Display *o);
 extern int D_800C8870;
 void *malloc(unsigned int n);
 
-int func_80088F34(void *p);
-void func_80087A58(void *p, int a, int b, int c, int e, int f, int g, int h, int i, va_list ap);
-void func_80087A14(void *p, int a);
-void func_800879D4(void *p);
+int ScreenListClearOts(void *p);
+void ScreenListMake(void *p, int a, int b, int c, int e, int f, int g, int h, int i, va_list ap);
+void ScreenListDelete(void *p, int a);
+void ScreenListInit(void *p);
 
 void DisplayMakeScreens(Display *o, int a, int b, int c, int e, int f, int g, int h, int i, ...);
 Display *DisplayInit(void *p); // chunk_52's
@@ -446,7 +446,7 @@ void CameraSetLook(Camera *o) {
 Display *DisplayBaseInit(Display *o) {
     o->m_vt = gDisplayBaseVtable;
     o->m_2C = 0x800;
-    func_800879D4(&o->m_screens);
+    ScreenListInit(&o->m_screens);
     o->m_1C = 0;
     o->m_18 = 0;
     o->m_08 = 0;
@@ -465,7 +465,7 @@ Display *DisplayBaseInit(Display *o) {
 void DisplayBaseDelete(Display *o, int flags) {
     o->m_vt = gDisplayBaseVtable;
     DisplayBaseClose(o);
-    func_80087A14(&o->m_screens, 2);
+    ScreenListDelete(&o->m_screens, 2);
     if (flags & 1) {
         __builtin_delete(o);
     }
@@ -476,7 +476,7 @@ int DisplayBaseSetup(Display *o, int a, int b, int c, int d) {
     o->m_10 = c;
     o->m_18 = a;
     o->m_14 = d;
-    func_80088A08(&o->m_screens, b, c);
+    ScreenListResize(&o->m_screens, b, c);
     return 1;
 }
 
@@ -493,13 +493,13 @@ int DisplayBaseBeginFrame(Display *o) {
     int r = 0;
 
     if (ok) {
-        r = func_80088F34(&o->m_screens) != 0;
+        r = ScreenListClearOts(&o->m_screens) != 0;
     }
     return r;
 }
 
 void DisplayBaseEndFrame(Display *o) {
-    func_80088FD4(&o->m_screens);
+    ScreenListLinkOts(&o->m_screens);
 }
 
 int DisplayBaseEntry7(void) {
@@ -560,7 +560,7 @@ void DisplayMakeScreens(Display *o, int a, int b, int c, int e, int f, int g, in
     va_list ap;
 
     va_start(ap, i);
-    func_80087A58(&o->m_screens, a, b, c, e, f, g, h, i | 0x20, ap);
+    ScreenListMake(&o->m_screens, a, b, c, e, f, g, h, i | 0x20, ap);
 }
 
 /* The screens laid out (ScreenListSetLayout). */

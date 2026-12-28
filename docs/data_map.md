@@ -408,7 +408,7 @@ drawing code's file, which `DrawStaticInit` ends: its count `D_800CBC98`,
 0x800CBDF8 six vectors of four words on 8, whose fourth words nothing reads:
 the "unread" labels there were their padding and fourth words) and chunk_72
 (the loading screen's `gVrmTable`, 0x800CC030-0x800CC4C0: 292 pointers,
-`func_800A1B54` fills 163; one array fits the space with no padding, and
+`VrmTableFill` fills 163; one array fits the space with no padding, and
 every chunk reads its entries as `gVrmTable[n]`), chunk_02d (the matrix
 stack's file, 0x800CA350-0x800CA7D0: `gCobjetMatrixStack`,
 `gCobjetAngleObjects`, ten pointers, the tenth what splat called `D_800CA774`,
@@ -465,7 +465,7 @@ The rest (the last disassembled runs, once every file was cut):
   second names), the gauge's ends (four shorts on 8), the HUD's layouts
   `gHudLayouts`, on 8 the four fonts (`gRaceFont0`, which chunk_36c and 37b
   index; `gRaceFont1` to `gRaceFont3` second names: the word before is
-  their alignment), the five map markers (`D_800CBD68`, 16 bytes each),
+  their alignment), the five map markers (`gMapMarkers`, 16 bytes each),
   `D_800CBDB8` and a word nothing reads, `D_800CBDBC`. `D_800CBDB8` is read
   only by chunk_29, whose race script binds it next to `gHudLayouts` and the
   race panel's globals, so it is put with them in this file rather than in
@@ -513,7 +513,7 @@ words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
   | --- | --- |
   | chunk_44's `RumbleInit` to `RumbleUpdate` | `MotorApplySetup` before is either; the HUD after (`HudItemMoveTo` on) |
   | chunk_52's `DisplayApplySettings` to `DisplayDrawArea` | `GteSetViewMatrix` to `ModelDrawSprite` (it reads chunk_51's `D_800C8868` in one `la`) |
-  | chunk_71's `MemCopyBack` to the end, chunk_72's start to `GameStateInit` | chunk_71 up to `DbLoad`; chunk_72's `LoadingSpinnerDraw`, `GameInit`, `func_800A1B54` |
+  | chunk_71's `MemCopyBack` to the end, chunk_72's start to `GameStateInit` | chunk_71 up to `DbLoad`; chunk_72's `LoadingSpinnerDraw`, `GameInit`, `VrmTableFill` |
   | chunk_72's `CdReadingBegin` to `CdMusicUpdate`, and `MemFill` | `func_800A22F8` (`$gp`: `D_800C9F34`) |
   | chunk_72b, 72c, 73, 74: all | chunk_74's SDF functions are either, but their `"SDF0"` is `.sdata` (0x800C9F38) |
 
@@ -552,7 +552,7 @@ words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
   in the same file's `.data` points at it. So nothing in `.bss` needed
   another rule; `0x800CC030-0x800CC4C0` isn't this file's (it has no `.sbss`
   at `-G0`): `gVrmTable` is the loading screen's table of 163 pointers
-  into the VRAM bank (`func_800A1B54`), the `-G8` file after it (chunk_72).
+  into the VRAM bank (`VrmTableFill`), the `-G8` file after it (chunk_72).
 - **File statics over 8 bytes.** GCC writes a static without an
   initializer as `.lcomm`, which maspsx puts in `.bss` over -G: chunk_65's
   CD volume (`gCdVolume`, the sectors read, `gCdPath`), chunk_01b's.

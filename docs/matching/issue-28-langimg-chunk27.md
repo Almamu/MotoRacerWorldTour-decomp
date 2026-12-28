@@ -286,7 +286,7 @@ Swaps that moved a store or a read across a call it feeds were dropped
   order (`m_D4` before `m_CC`, `m_DC` after `m_BC`), two in `do { }
   while (0)`s, and `r = 1` after the `DisplaySetVSyncHook` call.
 - `CModuleMenuStart`: the one better variant moved the `gTexts` store
-  after `func_800A1B54()`; the original stores it before: dropped.
+  after `VrmTableFill()`; the original stores it before: dropped.
 - `CModuleMenuFrame`: no variant better (8/9).
 
 ## Group 2l, wave 4
@@ -303,7 +303,7 @@ Swaps that moved a store or a read across a call it feeds were dropped
   - a macro.
 
   `tools/sweep.py greedy`'s only find moves `gTexts`'s store across
-  `func_800A1B54()`, so it is not kept.
+  `VrmTableFill()`, so it is not kept.
 - `CModuleMenuFrame` (6 aligned): the tables read through pointers, through a
   byte offset or through the global again change nothing. A permuter run's
   best (`v = D_800C57ECs[r];` reused for the argument) is worse by
@@ -672,7 +672,7 @@ register pins (group D18's technique):
   that order before a `for (; k < 11; k++)`, and `k` pinned to `$a1`.
   Without the pin local alloc rotates the three registers; with the
   plain `m_04[k]` the giv took `$a1` and `k` `$a2`. 13 to 8.
-- The two loads around `func_800A1B54()` (`gTexts = *(int
+- The two loads around `VrmTableFill()` (`gTexts = *(int
   *)o->m_9C;` and the `o->m_B4` test after the call) pinned to the
   original's `$v0` and `$v1`; local alloc swapped them. Either pin alone
   is 6. 8 to 4.
@@ -792,7 +792,7 @@ barrier after them, so their spill stores leave their own blocks:
 
 A script removed each `do { } while (0)`, register pin and `OPAQUE`/`DELAY_SLOT_BARRIER`/`CLOBBER_REG` from every parked function, one at a time, then every subset of a function's `do`s (six or fewer) and a greedy combination, measured with `tools/try_func.py --aligned`. Removals that leave the count where it was are dropped too: the plainer code is closer to the original's. Results here:
 
-`CModuleMenuStart`: still 2 aligned without the pins on the two loads around `func_800A1B54` (`$v0`, `$v1`). Since group D20, local alloc gives them those registers by itself. The `Lang27` pin is still needed.
+`CModuleMenuStart`: still 2 aligned without the pins on the two loads around `VrmTableFill` (`$v0`, `$v1`). Since group D20, local alloc gives them those registers by itself. The `Lang27` pin is still needed.
 
 ## Group D27 (tries, nothing kept)
 

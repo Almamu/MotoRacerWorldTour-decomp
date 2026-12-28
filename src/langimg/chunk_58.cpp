@@ -20,6 +20,7 @@ extern "C" void *malloc(unsigned int n);
 #include "langimg/frame.h"
 #include "langimg/picture.h"
 #include "langimg/loading.h"
+#include "langimg/vrm.h"
 
 // gPacketNext as this part reads it (with lui: by a second name, not one of the
 // small globals; the ordering tables' code further on reads it with $gp)
@@ -33,47 +34,15 @@ SECOND_NAME("gPacketNext_far", "gPacketNext");
  * texts in the language played, the languages' names, the packets' buffer, and the ordering
  * tables' two vtables, which end it. */
 
-// An image on the map: its texture page coordinates, its CLUT and page
-struct Img58 {
-    u8 m_00, m_01;
-    u16 m_02; // the CLUT
-    u8 m_04[2];
-    u16 m_06; // the page
-};
-// The map: where it's drawn, how the track is turned onto it, its images
-struct Map58 {
-    short m_00, m_02;
-    MATRIX m_04;
-    Img58 *m_24; // the bikes' dot
-    Img58 *m_28; // the map
-};
-
-// A point and two values
-struct Pt58 {
-    short m_00;
-    short m_02;
-    u8 m_04[0x20];
-    int m_24;
-    int m_28;
-};
-
-extern "C" {
-void func_80086A50(Pt58 *c, int a, int b);
-}
-
 char *TextsGet(Texts *t, int id) {
     return t->m_byId[id];
 }
 
-void func_80086A50(Pt58 *c, int a, int b) {
-    c->m_00 = a;
-    c->m_02 = b;
-    c->m_24 = (int)gVrmTable[33];
-    c->m_28 = (int)gVrmTable[34];
-}
-
-extern "C" {
-void func_80086A78(Map58 *m);
+void TrackMapInit(TrackMap *c, int a, int b) {
+    c->m_x = a;
+    c->m_y = b;
+    c->m_dot = (VrmTexture *)gVrmTable[33];
+    c->m_image = (VrmTexture *)gVrmTable[34];
 }
 
 // A draw mode packet: its tag and its one word
@@ -86,11 +55,11 @@ struct Dm58 {
  * statement expression, not a do { } while (0)), the first followed by
  * gPacketNext58 += 8: the original keeps a copy of the packet pointer for the
  * link and bumps another. */
-void func_80086A78(Map58 *m) {
+void TrackMapDraw(TrackMap *m) {
     Race *r = gRace->m_race;
 
     if ((u32)(r->m_10->m_state - 5) >= 2) {
-        if (m->m_24) {
+        if (m->m_dot) {
             int *pl = r->m_placeOf;
             int i = 0;
             RaceEntry *b = r->m_entries;
@@ -102,8 +71,8 @@ void func_80086A78(Map58 *m) {
                     u_long *p;
 
                     VecShrTo(&v, &b->m_bike->m_pos, 12);
-                    VecRotate(&m->m_04, &v, &w);
-                    VecAdd(&w, (Vector3 *)m->m_04.t);
+                    VecRotate(&m->m_mat, &v, &w);
+                    VecAdd(&w, (Vector3 *)m->m_mat.t);
                     col = 0xF04020;
                     if ((int)(b->m_flags << 26) >> 27 == 1) {
                         col = 0xFF40;
@@ -113,12 +82,12 @@ void func_80086A78(Map58 *m) {
                     p = (u_long *)gPacketNext58;
                     p[0] = 0x4000000;
                     p[1] = col | 0x64000000;
-                    p[2] = XY(m->m_00 + w.vx - 3, m->m_02 + w.vy - 3);
+                    p[2] = XY(m->m_x + w.vx - 3, m->m_y + w.vy - 3);
                     {
-                        Img58 *im = m->m_24;
-                        int u = im->m_00;
-                        int t = im->m_01;
-                        int c = im->m_02;
+                        VrmTexture *im = m->m_dot;
+                        int u = im->m_u0;
+                        int t = im->m_v0;
+                        int c = im->m_clut;
 
                         p[4] = 0x80008;
                         p[3] = u | (t << 8) | (c << 16);
@@ -131,34 +100,34 @@ void func_80086A78(Map58 *m) {
                 Dm58 *p = (Dm58 *)gPacketNext58;
 
                 p->m_tag = 0x1000000;
-                p->m_code = (m->m_24->m_06 & 0x1FF) | 0xE1000200;
+                p->m_code = (m->m_dot->m_tpage & 0x1FF) | 0xE1000200;
                 ADD_PRIM_E(gOt + 1, gPacketNext58);
                 gPacketNext58 += 8;
             }
         }
-        if (m->m_28) {
+        if (m->m_image) {
             u8 *p = gPacketNext58;
 
             *(u_long *)(p + 0) = 0x9000000;
             *(u_long *)(p + 4) = 0x2EFFFFFF;
-            *(short *)(p + 0x08) = m->m_00;
-            *(short *)(p + 0x0A) = m->m_02;
-            *(short *)(p + 0x10) = m->m_00 + 0x68;
-            *(short *)(p + 0x12) = m->m_02;
-            *(short *)(p + 0x18) = m->m_00;
-            *(short *)(p + 0x1A) = m->m_02 + 0x40;
-            *(short *)(p + 0x20) = m->m_00 + 0x68;
-            *(short *)(p + 0x22) = m->m_02 + 0x40;
-            p[0x0C] = m->m_28->m_00;
-            p[0x0D] = m->m_28->m_01;
-            p[0x14] = m->m_28->m_00 + 0x68;
-            p[0x15] = m->m_28->m_01;
-            p[0x1C] = m->m_28->m_00;
-            p[0x1D] = m->m_28->m_01 + 0x40;
-            p[0x24] = m->m_28->m_00 + 0x68;
-            p[0x25] = m->m_28->m_01 + 0x40;
-            *(u16 *)(p + 0x16) = m->m_28->m_06;
-            *(u16 *)(p + 0x0E) = m->m_28->m_02;
+            *(short *)(p + 0x08) = m->m_x;
+            *(short *)(p + 0x0A) = m->m_y;
+            *(short *)(p + 0x10) = m->m_x + 0x68;
+            *(short *)(p + 0x12) = m->m_y;
+            *(short *)(p + 0x18) = m->m_x;
+            *(short *)(p + 0x1A) = m->m_y + 0x40;
+            *(short *)(p + 0x20) = m->m_x + 0x68;
+            *(short *)(p + 0x22) = m->m_y + 0x40;
+            p[0x0C] = m->m_image->m_u0;
+            p[0x0D] = m->m_image->m_v0;
+            p[0x14] = m->m_image->m_u0 + 0x68;
+            p[0x15] = m->m_image->m_v0;
+            p[0x1C] = m->m_image->m_u0;
+            p[0x1D] = m->m_image->m_v0 + 0x40;
+            p[0x24] = m->m_image->m_u0 + 0x68;
+            p[0x25] = m->m_image->m_v0 + 0x40;
+            *(u16 *)(p + 0x16) = m->m_image->m_tpage;
+            *(u16 *)(p + 0x0E) = m->m_image->m_clut;
             ADD_PRIM_E(gOt + 1, gPacketNext58);
             gPacketNext58 += 0x28;
         }
@@ -353,20 +322,20 @@ struct Set59 {
 };
 
 extern "C" {
-int func_80088AA8(ScreenList *g);
-Screen *func_80088BBC(ScreenList *g, int i);
-int func_80088FD4(ScreenList *g);
-int func_80088D04(ScreenList *g, int a, int b, int c);
+int ScreenListFree(ScreenList *g);
+Screen *ScreenListNewScreen(ScreenList *g, int i);
+int ScreenListLinkOts(ScreenList *g);
+int ScreenListPlace(ScreenList *g, int a, int b, int c);
 Snd59 *func_8008784C(Snd59 *s);
 void func_8008788C(Snd59 *s, int f);
 void func_80087900(Set59 *s, int a, int b);
-ScreenList *func_800879D4(ScreenList *g);
-void func_80087A14(ScreenList *g, int f);
-int func_80088A08(ScreenList *g, int w, int h);
-int func_80088F34(ScreenList *g);
-Screen *func_800891C8(ScreenList *g, int i);
-int func_80087A58(ScreenList *g, int a, int b, int c, int n, int w, int h, int k, int fl,
-                  va_list ap);
+ScreenList *ScreenListInit(ScreenList *g);
+void ScreenListDelete(ScreenList *g, int f);
+int ScreenListResize(ScreenList *g, int w, int h);
+int ScreenListClearOts(ScreenList *g);
+Screen *ScreenListAt(ScreenList *g, int i);
+int ScreenListMake(ScreenList *g, int a, int b, int c, int n, int w, int h, int k, int fl,
+                   va_list ap);
 void *memset(void *p, int c, unsigned int n);
 }
 
@@ -552,7 +521,7 @@ void func_80087900(Set59 *s, int a, int b) {
     }
 }
 
-ScreenList *func_800879D4(ScreenList *g) {
+ScreenList *ScreenListInit(ScreenList *g) {
     g->m_w = 0;
     g->m_h = 0;
     g->m_1C = 0;
@@ -569,8 +538,8 @@ ScreenList *func_800879D4(ScreenList *g) {
     return g;
 }
 
-void func_80087A14(ScreenList *g, int f) {
-    func_80088AA8(g);
+void ScreenListDelete(ScreenList *g, int f) {
+    ScreenListFree(g);
     if (f & 1) {
         operator delete(g);
     }
@@ -578,8 +547,8 @@ void func_80087A14(ScreenList *g, int f) {
 
 /* The list made: its screens' arrays, the screens made in order (or backwards), and
  * values given to the edges' and then the rows' screens from the arguments. */
-int func_80087A58(ScreenList *g, int a, int b, int c, int n, int w, int h, int k, int fl,
-                  va_list ap) {
+int ScreenListMake(ScreenList *g, int a, int b, int c, int n, int w, int h, int k, int fl,
+                   va_list ap) {
     int ok = 0;
 
     if (a >= 0 && c > 0 && b > 0) {
@@ -619,18 +588,18 @@ int func_80087A58(ScreenList *g, int a, int b, int c, int n, int w, int h, int k
                 j = g->m_n - 1;
             }
             for (i = 0; i < g->m_04; i++) {
-                func_80088BBC(g, j);
+                ScreenListNewScreen(g, j);
                 j += st;
             }
             for (y = 0; y < g->m_rows; y++) {
                 for (i = 0; i < g->m_rowLen; i++) {
-                    func_80088BBC(g, j);
+                    ScreenListNewScreen(g, j);
                     j += st;
                 }
             }
         }
         for (i = 0; i < g->m_04; i++) {
-            Screen *t = func_800891C8(g, i);
+            Screen *t = ScreenListAt(g, i);
 
             if (fl & 4) {
                 v = va_arg(ap, int);
@@ -665,7 +634,7 @@ int func_80087A58(ScreenList *g, int a, int b, int c, int n, int w, int h, int k
             }
         }
     } else {
-        func_80088AA8(g);
+        ScreenListFree(g);
     }
     return ok;
 }
@@ -953,14 +922,14 @@ int ScreenListSetLayout(ScreenList *g, int force, int mode, va_list ap) {
         r = 1;
     }
     if (g->m_layout != -1) {
-        r = func_80088D04(g, 0, 0, 0);
+        r = ScreenListPlace(g, 0, 0, 0);
     }
 out:
     return r;
 }
 
 /* The screens resized. */
-int func_80088A08(ScreenList *g, int w, int h) {
+int ScreenListResize(ScreenList *g, int w, int h) {
     Screen **t;
     int i;
     int r = 0;
@@ -975,14 +944,14 @@ int func_80088A08(ScreenList *g, int w, int h) {
             }
             t++;
         }
-        r = func_80088D04(g, 1, 0, 0);
+        r = ScreenListPlace(g, 1, 0, 0);
     }
     g->m_30 = 0;
     return r;
 }
 
 /* The screens deleted. */
-int func_80088AA8(ScreenList *g) {
+int ScreenListFree(ScreenList *g) {
     int i;
 
     for (i = 0; i < g->m_n; i++) {
@@ -1007,7 +976,7 @@ int func_80088AA8(ScreenList *g) {
 }
 
 /* A screen made anew. */
-Screen *func_80088BBC(ScreenList *g, int i) {
+Screen *ScreenListNewScreen(ScreenList *g, int i) {
     Screen *r = 0;
 
     if (i >= 0 && i < g->m_n) {
@@ -1033,7 +1002,7 @@ Screen *func_80088BBC(ScreenList *g, int i) {
 // it a copy of need2 (the original's addu $a0, $t0), and with need1 = 1 in the else, jump doesn't
 // hoist it above the test. The declarations' order (r1, the flags, r2) gives the prologue's. The
 // update loops keep the count in a local, read again after each call (which may change it).
-int func_80088D04(ScreenList *g, int all, int skip1, int skip2) {
+int ScreenListPlace(ScreenList *g, int all, int skip1, int skip2) {
     int r1 = 1;
     int need1 = 0;
     int need2 = 0;
@@ -1127,7 +1096,7 @@ int func_80088D04(ScreenList *g, int all, int skip1, int skip2) {
 }
 
 /* Each live screen's ordering tables told (their vtable's entry 4). */
-int func_80088F34(ScreenList *g) {
+int ScreenListClearOts(ScreenList *g) {
     int i;
     Screen **t = g->m_items;
 
@@ -1146,7 +1115,7 @@ int func_80088F34(ScreenList *g) {
 /* Each drawn screen's primitives linked after the next one's. */
 /* The tag searched for is read first (`k`, masked), then the new link, then
  * the list's start: in that order the loads take the original's registers. */
-int func_80088FD4(ScreenList *g) {
+int ScreenListLinkOts(ScreenList *g) {
     if (g->m_n > 0 && g->m_2C == 1) {
         int n = ScreenListFind(g, 1);
 
@@ -1189,7 +1158,7 @@ Screen *ScreenListGetAt(ScreenList *g, int y, int x) {
     return ScreenListGet(g, g->m_04 + y * g->m_rowLen + x);
 }
 
-Screen *func_800891C8(ScreenList *g, int i) {
+Screen *ScreenListAt(ScreenList *g, int i) {
     return ScreenListGet(g, i);
 }
 

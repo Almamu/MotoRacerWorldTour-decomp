@@ -19,7 +19,7 @@
 #include "langimg/racehud.h"
 
 /* The dashboard and the map (docs/source_files.md): one original file, the old chunk_57 and
- * chunk_58's head, up to func_800869E4, its static initializer. Its data: its strings, then the
+ * chunk_58's head, up to DashboardStaticInit, its static initializer. Its data: its strings, then the
  * map's tables (0x800C8B58). (docs/matching/issue-58-langimg-chunk57.md,
  * docs/matching/issue-59-langimg-chunk58.md) */
 
@@ -734,26 +734,19 @@ void HudContextClear(void) {
     w[4] = -1;
 }
 
-// A racer in full (0x568 bytes) and the race's five
-struct Rider57 {
-    u32 m_00; // bit 6: in the race; bits 1-5: its kind
-    u8 m_04[0xC];
-    int m_10; // where it is along the track; < 0: -(the lap's bit)
-    int m_14; // then this
-    u8 m_18[0x18];
-    CobjetMotoHumain *m_30;
-    u8 m_34[4];
-    int m_38; // which side of the gauge its mark points to
-    u8 m_3C[7];
-    s8 m_43; // < 0: the player's
-    u8 m_44[0x524];
+// A marker on the map's edge (gMapMarkers): its kind, the racer's index and
+// place, where it is; its distance, colour and the next in the list
+struct MapMarker {
+    u32 kind : 4;
+    u32 who : 4; // 0xF: none (MapMarkersReset)
+    u32 place : 4;
+    int x : 10;
+    int y : 10;
+    int m_dist;
+    u32 m_colour;
+    MapMarker *m_next;
 };
-struct Field57 {
-    u8 m_00[0x40];
-    int m_40[5]; // the places
-    u8 m_54[0x294];
-    Rider57 m_2E8[5];
-};
+
 // A vtable's entry, and what has the progress gauge's vtable at 0x68
 struct VtEntry57 {
     short m_delta;
@@ -786,7 +779,7 @@ extern "C" void ProgressGaugeDraw(CModuleMr3 *g, View57 *v) {
         // took $v0 and the entry's function $v1 (38 to 34 aligned)
         register VtEntry57 *t asm("$3") = v->m_68;
         VtEntry57 *e = &t[14];
-        Field57 *f;
+        Race *f;
         u32 *p;
         int i;
 
@@ -808,7 +801,7 @@ extern "C" void ProgressGaugeDraw(CModuleMr3 *g, View57 *v) {
             ADD_PRIM57_E(gOt + 1, gPacketNext);
             gPacketNext += 0x10;
         }
-        f = (Field57 *)g->m_race;
+        f = (Race *)g->m_race;
         // The racer's pointer stepped in two places (the racer drawn, through skip,
         // and not in the race): loop.c counts each step against a giv of it, so the
         // first pass reduces only m_10's address with m_38's and m_43's off it (all
@@ -816,12 +809,12 @@ extern "C" void ProgressGaugeDraw(CModuleMr3 *g, View57 *v) {
         // and the second pass leaves those two off that pointer (2 * 62 * (6 - 8) < 0),
         // the original's three pointers (+0, +0x10, +0x14, group D70). With one step
         // (r-- in the for) the second pass makes +0x33 a pointer of its own.
-        Rider57 *r = &f->m_2E8[4];
+        RaceEntry *r = &f->m_entries[4];
         for (i = 4; i >= 0; i--) {
-            if ((r->m_00 >> 6) & 1) {
+            if ((((u32)r->m_flags) >> 6) & 1) {
                 // A workaround (group D87b): the colour pinned to the original's $t0 (free, with
                 // the first arm's halves as the original's, it swaps $t0/$a3 with py)
-                register u32 col asm("$8") = D_800C8A60[(int)(r->m_00 << 26) >> 27];
+                register u32 col asm("$8") = D_800C8A60[(int)(((u32)r->m_flags) << 26) >> 27];
                 // A workaround (group D81b): side pinned to the original's $t2, which lets it be
                 // read before the colour's test as the original's (free, read there, it outranks
                 // b and the two swap $t1/$t2; group D75)
@@ -1044,38 +1037,24 @@ void PauseTextDraw(void) {
     }
 }
 
-// A marker on the map's edge (chunk_58's Ent58): its kind, the racer's index
-// and place, where it is; its distance, colour and the next in the list
-struct Mark57 {
-    u32 kind : 4;
-    u32 who : 4;
-    u32 place : 4;
-    int x : 10;
-    int y : 10;
-    int m_04;
-    u32 m_08;
-    Mark57 *m_0C;
-};
-
 extern u32 D_800D49F0; // which markers are shown
-extern Mark57 D_800CBD68[5];
+extern MapMarker gMapMarkers[5];
+extern "C" MapMarker *MapMarkersSort(MapMarker *m, Camera *c, MotoBase **bodies, int s);
 // Small aliases for MapMarkersDraw: each use its own la, the field bases its own symbols
-extern int D_800CBD68_la __asm__("D_800CBD68");
+extern int D_800CBD68_la __asm__("gMapMarkers");
 extern int D_800C8A60_la __asm__("D_800C8A60");
 extern int D_800C8B58[]; // the distances' shifts
-extern "C" Mark57 *func_80085284_57(Mark57 *m, int a, CobjetMotoHumain **bodies,
-                                    int s) asm("func_80085284");
 
 // The map's edge markers: fills a marker for each racer shown (not `me`), has
-// func_80085284_57 sort them into a list, and draws each one the flags show as a
+// MapMarkersSort sort them into a list, and draws each one the flags show as a
 // small triangle (a POLY_F3 and a draw mode packet). One pointer, m, walks the
 // markers and then the list.
-extern "C" void MapMarkersDraw(Field57 *f, int a, Rider57 *me, int s) {
+extern "C" void MapMarkersDraw(Race *f, int a, RaceEntry *me, int s) {
     u32 fl = D_800D49F0;
     int edge = fl >> 1;
     edge &= 1;
     int show = (fl >> 2) & 1;
-    Mark57 *list;
+    MapMarker *list;
 
     if (fl & 1) {
         show |= 6;
@@ -1085,37 +1064,37 @@ extern "C" void MapMarkersDraw(Field57 *f, int a, Rider57 *me, int s) {
     }
     if (show) {
         list = 0;
-        CobjetMotoHumain *bodies[6];
-        CobjetMotoHumain **bp = bodies;
+        MotoBase *bodies[6];
+        MotoBase **bp = bodies;
         int n = 0;
         int i;
         int k;
-        Rider57 *b;
-        Mark57 *m;
-        Rider57 *e;
+        RaceEntry *b;
+        MapMarker *m;
+        RaceEntry *e;
 
-        b = f->m_2E8;
-        e = &f->m_2E8[4];
+        b = f->m_entries;
+        e = &f->m_entries[4];
         do {
-            if ((e->m_00 >> 6) & 1) {
+            if ((((u32)e->m_flags) >> 6) & 1) {
                 n++;
             }
         } while (e-- != b);
         i = 0;
         k = 0;
-        m = (Mark57 *)&D_800CBD68_la;
+        m = (MapMarker *)&D_800CBD68_la;
         do {
-            if (((b->m_00 >> 6) & 1) && b != me) {
-                *bp++ = b->m_30;
-                m->m_04 = 0x7FFFFFFF;
-                m->place = f->m_40[i];
+            if (((((u32)b->m_flags) >> 6) & 1) && b != me) {
+                *bp++ = b->m_bike;
+                m->m_dist = 0x7FFFFFFF;
+                m->place = f->m_placeOf[i];
                 m->who = i;
-                m->m_0C = 0;
+                m->m_next = 0;
                 m->kind = 0;
                 if (b->m_43 == -1) {
-                    m->m_08 = ((u32 *)&D_800C8A60_la)[(int)(b->m_00 << 26) >> 27];
+                    m->m_colour = ((u32 *)&D_800C8A60_la)[(int)(((u32)b->m_flags) << 26) >> 27];
                 } else {
-                    m->m_08 = 0xFF0000;
+                    m->m_colour = 0xFF0000;
                 }
                 m++;
                 k++;
@@ -1125,14 +1104,14 @@ extern "C" void MapMarkersDraw(Field57 *f, int a, Rider57 *me, int s) {
         } while (i <= n - 1);
         *bp = 0;
         if (k > 0) {
-            list = func_80085284_57((Mark57 *)&D_800CBD68_la, a, bodies, s);
+            list = MapMarkersSort((MapMarker *)&D_800CBD68_la, (Camera *)a, bodies, s);
         }
-        for (m = list; m; m = m->m_0C) {
+        for (m = list; m; m = m->m_next) {
             int bit = 1 << m->kind;
 
             if (show & bit) {
                 int *sh = &D_800C8B58[s];
-                u32 col = ~((m->m_04 << 8) >> *sh) & 0xFF;
+                u32 col = ~((m->m_dist << 8) >> *sh) & 0xFF;
                 // Pinned (group D32): the join's pointer in $v0 and each arm's draw mode
                 // packet in $a0, as the original's (it copies one to the other in each
                 // arm and steps the copy at the join; plain, both share $v1)
@@ -1223,77 +1202,37 @@ struct Set58 {
     int m_30;
 };
 
-struct Ent58 {
-    int m_00;
-    u8 m_04[0xC];
-};
-
 // The steps' lengths (12), declared with one so they're reached through $gp.
-// An array: func_80085888's read may alias its stores into c and stays
+// An array: StartLightsInit's read may alias its stores into c and stays
 // between them, as the original's (a scalar's moves above them).
 extern short D_800C8BAC[1];
 extern int gHudContext_58 asm("gHudContext");
 extern int gHudContextEntry;
 extern int gHudContextScreen_58 asm("gHudContextScreen");
 extern int gHudContextFrame;
-extern int D_800CBD68_58 asm("D_800CBD68"); // five Ent58s, declared small: its address is one `la`
+extern int D_800CBD68_58 asm("gMapMarkers"); // declared small: its address is one `la`
 
 extern "C" {
-void func_80085258(void);
-void func_80085888(Set58 *c, int b);
-void func_800869E4(void);
+void MapMarkersReset(void);
+void StartLightsInit(Set58 *c, int b);
+void DashboardStaticInit(void);
 }
 
-void func_80085258(void) {
+void MapMarkersReset(void) {
     int i = 5;
-    Ent58 *e = (Ent58 *)&D_800CBD68_58;
+    MapMarker *e = (MapMarker *)&D_800CBD68_58;
 
     for (; i != 0; i--) {
-        e->m_00 |= 0xF0;
+        *(u32 *)e |= 0xF0; // who: none
         e++;
     }
 }
 
-// A marker on the map's edge (chunk_57's Mark57): its kind, where it is, its
-// distance and the next in the list
-struct Mark58 {
-    u32 kind : 4;
-    u32 who : 4;
-    u32 place : 4;
-    int x : 10;
-    int y : 10;
-    int m_04;
-    u32 m_08;
-    Mark58 *m_0C;
-};
-// A body: its matrix
-struct Body58b {
-    u8 m_00[0x34];
-    MATRIX *m_34;
-};
-// A camera's projection
-struct Proj58 {
-    u8 m_00[0x14];
-    int m_14;
-    u8 m_18[4];
-    int m_1C;
-    u8 m_20[0x20];
-    int m_40; // the height's scale
-};
-struct View58 {
-    u8 m_00[0x40];
-    MATRIX m_40;
-    u8 m_60[0x98];
-    Vector3 m_F8; // its position
-    u8 m_104[0x38];
-    Proj58 *m_13C;
-};
 extern "C" {
 extern int D_800C8B58[]; // the distances' shifts
 extern int D_800C8B74[];
 extern int D_800C8B90[];
 extern int D_800C8B58_s[1] asm("D_800C8B58");
-Mark58 *func_80085284(Mark58 *m, View58 *c, Body58b **bodies, int s);
 }
 
 // The light matrix set from five words, read through "m" operands as GTE_SET_ROT_V58 below: the
@@ -1322,7 +1261,7 @@ Mark58 *func_80085284(Mark58 *m, View58 *c, Body58b **bodies, int s);
 #define GTE_MVMVA_LV1BK() __asm__ volatile("nop\n\tnop\n\t.word 0x4A4AA012")
 
 // A matrix's second row scaled by the projection's height scale
-static inline void ScaleY58(MATRIX *m, Proj58 *p) {
+static inline void ScaleY58(MATRIX *m, CameraLens *p) {
     m->m[1][0] = MULSHIFT((int)m->m[1][0], p->m_40, 12);
     m->m[1][1] = MULSHIFT((int)m->m[1][1], p->m_40, 12);
     m->m[1][2] = MULSHIFT((int)m->m[1][2], p->m_40, 12);
@@ -1343,16 +1282,16 @@ static inline void VecCopyT58(Vector3 *d, MATRIX *m) {
 /* The bodies' markers on the map's edge, sorted by distance: each body's
  * position projected through the camera, clamped to the screen's bounds. */
 // Group X2: D_800C8B58 through a small one-element alias (73 -> 72 aligned).
-Mark58 *func_80085284(Mark58 *m, View58 *c, Body58b **bodies, int s) {
+MapMarker *MapMarkersSort(MapMarker *m, Camera *c, MotoBase **bodies, int s) {
     // A workaround: list pinned to the original's $s3, set at the top as there. Unpinned, its
     // life from the top puts it under &r's and &r2's pointers (group D36b, 46 to 16 off).
-    register Mark58 *list asm("$19") = 0;
-    Body58b *b = *bodies++;
+    register MapMarker *list asm("$19") = 0;
+    MotoBase *b = *bodies++;
     int lim = 1 << D_800C8B58_s[s];
     MATRIX r;
     MATRIX r2;
     Vector3 v;
-    Proj58 *p;
+    CameraLens *p;
     int x0, x1, y0, y1;
     int a, e;
     int d;
@@ -1363,7 +1302,7 @@ Mark58 *func_80085284(Mark58 *m, View58 *c, Body58b **bodies, int s) {
     register int dy asm("$5");
     register int dx asm("$7");
     register int dz asm("$6");
-    Mark58 *q, *prev;
+    MapMarker *q, *prev;
 
     GTE_MTC2(D_800C8B74[s], 2);
     GTE_MTC2(0, 3);
@@ -1373,7 +1312,7 @@ Mark58 *func_80085284(Mark58 *m, View58 *c, Body58b **bodies, int s) {
     GTE_CTC2(0, 5);
     GTE_CTC2(0, 6);
     GTE_CTC2(0, 7);
-    p = c->m_13C;
+    p = c->m_lens;
     {
         int num = p->m_1C << 16;
         int h = p->m_14 << 11;
@@ -1402,7 +1341,7 @@ Mark58 *func_80085284(Mark58 *m, View58 *c, Body58b **bodies, int s) {
 
         if (b->m_34) {
             VecCopyT58(&v, b->m_34);
-            VecSub(pv, &c->m_F8);
+            VecSub(pv, &c->m_pos);
             VecShr(pv, 5);
             dx = v.vx;
             dy = v.vy;
@@ -1432,7 +1371,7 @@ Mark58 *func_80085284(Mark58 *m, View58 *c, Body58b **bodies, int s) {
 
             do {
             } while (0);
-            m->m_04 = d;
+            m->m_dist = d;
             lt = d < lim;
             if (lt) {
                 GTE_SET_LIGHT_VA(b->m_34);
@@ -1498,17 +1437,17 @@ Mark58 *func_80085284(Mark58 *m, View58 *c, Body58b **bodies, int s) {
                 }
                 if (!list) {
                     list = m;
-                } else if (d < list->m_04) {
-                    m->m_0C = list;
+                } else if (d < list->m_dist) {
+                    m->m_next = list;
                     list = m;
                 } else {
                     q = list;
                     do {
                         prev = q;
-                        q = prev->m_0C;
-                    } while (q && q->m_04 < d);
-                    m->m_0C = q;
-                    prev->m_0C = m;
+                        q = prev->m_next;
+                    } while (q && q->m_dist < d);
+                    m->m_next = q;
+                    prev->m_next = m;
                 }
             }
         }
@@ -1519,7 +1458,7 @@ Mark58 *func_80085284(Mark58 *m, View58 *c, Body58b **bodies, int s) {
 }
 
 /* The lamps cleared: their three images, the size, the first step. */
-void func_80085888(Set58 *c, int b) {
+void StartLightsInit(Set58 *c, int b) {
     memset(c, 0, sizeof(Set58));
     c->m_0C = (int)gVrmTable[159];
     c->m_10 = (int)gVrmTable[160];
@@ -1540,7 +1479,7 @@ void func_80085888(Set58 *c, int b) {
 // other way round). Cases 0 and 10 each store the size (cross-jumping merges
 // the two), case 10's 0x1000 put in v first: with one shared tail (a goto)
 // v is global and the 0x1000 gets a register of its own.
-extern "C" void func_80085900(Set58 *c, int now) {
+extern "C" void StartLightsUpdate(Set58 *c, int now) {
     CModuleMr3 *o = gRace;
     RaceEntry *b = 0;
     int k = o->m_470[0];
@@ -1666,7 +1605,7 @@ struct Opts58 {
 };
 extern Opts58 *gGameStatePtr;
 extern "C" {
-void func_80085C28(Set58 *o);
+void StartLightsDraw(Set58 *o);
 }
 
 // A draw area packet for a rectangle, in the buffer being drawn
@@ -1731,7 +1670,7 @@ extern PN58 gPN58 asm("gPacketNext");
                          : "=&r"(_l), "=&r"(_p), "=&r"(_x) \
                          : "r"(ot), "r"(p)); \
     })
-void func_80085C28(Set58 *o) {
+void StartLightsDraw(Set58 *o) {
     if (o->m_24 != 11) {
         RECT r;
         u_long *p;
@@ -1897,14 +1836,14 @@ void func_80085C28(Set58 *o) {
     }
 }
 
-void func_80086350(Mr3Pic *c, SVECTOR *v) {
+void Mr3PicSetPlace(Mr3Pic *c, SVECTOR *v) {
     c->m_40 = *v;
     c->m_0C = *v;
     c->m_48 = *v;
     c->m_58 = 0x1000;
 }
 
-void func_800863CC(Mr3Pic *c, SVECTOR *v, int a) {
+void Mr3PicMoveTo(Mr3Pic *c, SVECTOR *v, int a) {
     c->m_40 = c->m_0C;
     c->m_48 = *v;
     c->m_50 = gTimerRunTime;
@@ -1915,7 +1854,7 @@ void func_800863CC(Mr3Pic *c, SVECTOR *v, int a) {
 /* The camera moved along: both pairs interpolated by the time elapsed. The
  * second pair's last three products are in their stores (the original's
  * multiplies there come after the first stores; a permuter hint). */
-void func_80086424(Mr3Pic *c) {
+void Mr3PicUpdate(Mr3Pic *c) {
     int t = gTimerRunTime - c->m_50;
     int n;
     int r = 0;
@@ -1999,7 +1938,7 @@ static inline void Ident58(MATRIX *m) {
  * without the do and before the translation, the scales pinned), 31 in group D43 (the
  * identity's store order, the translation's three moves, ADD_PRIM_E and the faces' count
  * pinned), 56 in group D29 (one scratchpad pointer d for both loops). */
-extern "C" void func_800865B4(Mr3Pic *o) {
+extern "C" void Mr3PicDraw(Mr3Pic *o) {
     // A workaround (group D45): the scales pinned to the original's $a2 and $a1 (local alloc
     // gives ty, ranked above both, $a1; 18 to 6 aligned)
     register int sx asm("$6") = (o->m_0C.vz << 12) / o->m_08;
@@ -2126,7 +2065,7 @@ extern "C" void func_800865B4(Mr3Pic *o) {
     }
 }
 
-void func_800869E4(void) {
+void DashboardStaticInit(void) {
     int *w = &gHudContext_58;
 
     gHudContext_58 = 0;
@@ -2163,7 +2102,7 @@ HudContext gHudContext_def asm("gHudContext");
 short gProgressGauge_def[4] asm("gProgressGauge"); // the gauge's ends: x, x, y, y
 HudLayoutList *gHudLayouts_def asm("gHudLayouts"); // an SDF variable
 int gRaceFont0_def[4] asm("gRaceFont0");           // the fonts
-Mark57 D_800CBD68_def[5] asm("D_800CBD68");
+MapMarker gMapMarkers_def[5] asm("gMapMarkers");
 int D_800CBDB8_def asm("D_800CBDB8");
 int D_800CBDBC;
 }

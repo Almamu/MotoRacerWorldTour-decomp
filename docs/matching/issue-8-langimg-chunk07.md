@@ -758,7 +758,7 @@ A script removed each `do { } while (0)`, register pin and `OPAQUE`/`DELAY_SLOT_
 
 ## Group D36: `ParticlesDraw` (98 aligned, unchanged)
 
-Chunk_58's `func_80085284` fixes tried here: the second sprite's `q`
+Chunk_58's `MapMarkersSort` fixes tried here: the second sprite's `q`
 and its copy `q0` pinned to the original's `$t4`/`$t3` (147 to 180,
 316 to 317 built); `GTE_SET_ZSF` as two `GTE_CTC2`s (109 to 110; without
 the lens's `$a0` pin 104 to 109); `GTE_SWC2` through an `"=m"` operand

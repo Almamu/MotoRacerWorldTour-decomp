@@ -21,7 +21,7 @@ One file, `src/langimg/chunk_58.cpp`, 0x80085258-0x80087468.
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, five
-small globals, `-fmove-all-movables` (for `func_80086A78`'s loop
+small globals, `-fmove-all-movables` (for `TrackMapDraw`'s loop
 constants; the matched functions build the same with it).
 
 ## Notes
@@ -30,17 +30,17 @@ constants; the matched functions build the same with it).
   shorts, so their struct is 2-byte aligned and GCC copies it with
   unaligned loads and stores. Plain struct assignment (`c->m_40 = *v;`)
   matched, including the original's odd save and reload of `$s0`.
-- **A global read before the stores.** `func_800863CC` loads the clock
+- **A global read before the stores.** `Mr3PicMoveTo` loads the clock
   before storing the duration and the fraction; it matched with the clock's
   store written before them.
-- **Products before stores.** `func_80086424`'s original computes all
+- **Products before stores.** `Mr3PicUpdate`'s original computes all
   eight differences times the fraction before storing any result; with an
   inline storing as it goes, GCC kept each store in place (a store
   through a `short *` may change what the next load reads). Written as
   eight locals first, the shape is right; the registers aren't. Matched
   in Group 5ad with five locals: the last three products written in their
   stores (the original multiplies them after the first stores).
-- **A gp global's neighbours.** `func_800869E4` stores to `gHudContext`
+- **A gp global's neighbours.** `DashboardStaticInit` stores to `gHudContext`
   (a gp global) and to words 8 and 16 bytes after it through its address,
   built with `lui`/`addiu`. With the address in a pointer local (`int *w
   = &gHudContext;`) it matched: the global is small, so GCC loads its
@@ -49,7 +49,7 @@ constants; the matched functions build the same with it).
 
 ## Group C, continued
 
-- `func_80085900` (the start's lights: the step's progress clamped to
+- `StartLightsUpdate` (the start's lights: the step's progress clamped to
   0..0x1000, the lamps lit one by one, the go, and the lights' size) is
   written and parked, 65 off. `Set58` is now the lights' state (centre,
   corner, size, the lamps' kinds and levels, the step and its timing).
@@ -59,7 +59,7 @@ constants; the matched functions build the same with it).
 
 ## Group C, more
 
-- `func_80086A78` (the map: a dot for each racer in the race, coloured
+- `TrackMapDraw` (the map: a dot for each racer in the race, coloured
   by its kind and place, a draw mode, then the map's textured quad) is
   written and parked, 15 off. Its loop keeps five constants in saved
   registers, which needs `-fmove-all-movables`; the image's three fields
@@ -74,19 +74,19 @@ constants; the matched functions build the same with it).
 
 | Function | State | Notes |
 |---|---|---|
-| `func_80085258` | matches | five entries' flags set (the table declared small) |
-| `func_80085284` | matches | the bodies' markers on the map's edge, projected and sorted by distance (group D36c) |
-| `func_80085888` | matched | a settings block filled |
-| `func_80085900` | matched | the start's lights |
-| `func_80085C28` | matches | the start lights drawn (group D52) |
-| `func_80086350` | matches | the camera set at a point |
-| `func_800863CC` | matches | the camera moved to a point over a time |
-| `func_80086424` | matched | the camera's interpolation (Group 5ad) |
-| `func_800865B4` | matches | a model drawn flat in a box, with two lines of text (group D47) |
-| `func_800869E4` | matches | globals reset |
+| `MapMarkersReset` | matches | five entries' flags set (the table declared small) |
+| `MapMarkersSort` | matches | the bodies' markers on the map's edge, projected and sorted by distance (group D36c) |
+| `StartLightsInit` | matched | a settings block filled |
+| `StartLightsUpdate` | matched | the start's lights |
+| `StartLightsDraw` | matches | the start lights drawn (group D52) |
+| `Mr3PicSetPlace` | matches | the camera set at a point |
+| `Mr3PicMoveTo` | matches | the camera moved to a point over a time |
+| `Mr3PicUpdate` | matched | the camera's interpolation (Group 5ad) |
+| `Mr3PicDraw` | matches | a model drawn flat in a box, with two lines of text (group D47) |
+| `DashboardStaticInit` | matches | globals reset |
 | `TextsGet` | matches | a buffer's word |
-| `func_80086A50` | matches | a point and two values set |
-| `func_80086A78` | matches | the map drawn |
+| `TrackMapInit` | matches | a point and two values set |
+| `TrackMapDraw` | matches | the map drawn |
 | `WorkBufInit` | matches | a buffer's constructor |
 | `WorkBufDelete` | matches | a buffer's destructor |
 | `WorkBufFree` | matches | a buffer's memory freed if it's its own |
@@ -96,7 +96,7 @@ constants; the matched functions build the same with it).
 
 ## Group C large functions, continued
 
-`func_80085C28` (458 instructions) draws the start lights: a draw area for
+`StartLightsDraw` (458 instructions) draws the start lights: a draw area for
 the screen, the six lamps (each a lit image at its level and the dark one
 at the rest), a grey bar, the box's outline (a polyline of three sides and
 a line), the box in the player's colour, and a draw area for the box. It
@@ -118,13 +118,13 @@ and `free` declarations went (`psyq.h` has them).
 
 ## Inline helpers and small symbols
 
-- `func_80085258` (five entries' flags set) matches. The original builds
+- `MapMarkersReset` (five entries' flags set) matches. The original builds
   the table's address as one unsplit `la`; declared as an `int` (8 bytes or
-  less, `extern int D_800CBD68;` used as `(Ent58 *)&D_800CBD68`), GCC
+  less, `extern int gMapMarkers;` used as `(Ent58 *)&gMapMarkers`), GCC
   addresses it `$gp`-relative and maspsx, the symbol not being one of the
   chunk's small globals, expands that into the `la` ("One address unsplit:
   declare the symbol small" in the techniques). The chunk stays split.
-- `func_80085C28`'s packet pointer: the original copies the pointer for the
+- `StartLightsDraw`'s packet pointer: the original copies the pointer for the
   first link and the step past it (`addu` from the loaded value), and reloads
   it after later packets; linking the global, a second byte pointer read
   next to `p`, `(u_long)`/`(u8 *)` casts on the link's operand and `+=` on
@@ -132,7 +132,7 @@ and `free` declarations went (`psyq.h` has them).
 
 ## Group 5, wave 4
 
-- `func_80086A78` (the map drawn) matches, from 15 off. The draw mode
+- `TrackMapDraw` (the map drawn) matches, from 15 off. The draw mode
   packet and the map quad are linked with `ADD_PRIM_E` (the statement
   expression) instead of `ADD_PRIM` (the `do { } while (0)`), and the draw
   mode packet's bump is `gPacketNext += 8;`. The original then copies the
@@ -141,7 +141,7 @@ and `free` declarations went (`psyq.h` has them).
 
 ## Group 5, wave 4
 
-- `func_80085888` from 15 off to 9. `tools/sweep.py edits` tried every
+- `StartLightsInit` from 15 off to 9. `tools/sweep.py edits` tried every
   order of the eight stores after the `memset` (5040, the first kept
   first): the best puts the small global's store second
   (`m_0C`, `m_30`, `m_10`, `m_08`, `m_0A`, `m_14`, `m_2C`, `m_24`). The
@@ -154,7 +154,7 @@ and `free` declarations went (`psyq.h` has them).
 
 ## Group 5, wave 5
 
-- `func_800865B4` is written and parked, 110 off (from 255 for the first
+- `Mr3PicDraw` is written and parked, 110 off (from 255 for the first
   draft). chunk_32 calls it for each of the three pictures shown with the
   results (chunk_32's `Cam32`, here `Pic58`): it sets the GTE's rotation to
   a scale (an identity matrix with its third diagonal cleared and the
@@ -180,10 +180,10 @@ and `free` declarations went (`psyq.h` has them).
 
 ## Group 5, wave 7
 
-- `func_800865B4` (110 off): the per-function flag sweep (#428's method:
+- `Mr3PicDraw` (110 off): the per-function flag sweep (#428's method:
   about thirty `-f` flags, `-O1`, `-mno-split-addresses` and GCC 2.95.2)
   gives no drop worth a cut; most flags make it worse.
-- `func_80085284` (385 instructions, the map's markers: each body's position
+- `MapMarkersSort` (385 instructions, the map's markers: each body's position
   turned by the camera, projected with `rtps`, clamped to the screen's
   edges and kept in a list sorted by distance) written and parked at 212
   off, the original's shape but for two instructions. It sets `V1`, the
@@ -202,7 +202,7 @@ and `free` declarations went (`psyq.h` has them).
 
 ## Group 5, wave 6
 
-- `func_80085900` (the start's lights) from 65 off to 12, registers only:
+- `StartLightsUpdate` (the start's lights) from 65 off to 12, registers only:
   the bikes' table read before the `k >= 0` test (`Run58 *r =
   o->m_378;`, as the original's unconditional `lw $a0, 0x378`); the
   else's size through `sz` set in an if/else (`if (!b->m_320) sz = 0x100;
@@ -218,7 +218,7 @@ and `free` declarations went (`psyq.h` has them).
   block-local, allocated first, and takes `$v0`), the step's length
   loaded into `$v1` (the original `$a0`) and case 10's 0x1000 in a
   register of its own (`v = 0x1000; v -= c->m_28;` folds back).
-- `func_80085900` from 12 off to 7: the sizes as an `else if` chain whose
+- `StartLightsUpdate` from 12 off to 7: the sizes as an `else if` chain whose
   arms each store both halves (`m_00 = 0x100; m_02 = 50;`, `m_00 = 0x80;
   m_02 = 50;`). One `else` choosing the size and then storing it and the
   50 either put the 50 in `$v0` (the 50 stored first) or, with `m_00`
@@ -230,7 +230,7 @@ and `free` declarations went (`psyq.h` has them).
 
 ## Group 5n
 
-- `func_80085900` matches, from 7 off. The step's length read through a
+- `StartLightsUpdate` matches, from 7 off. The step's length read through a
   pointer to it (`short *q = &D_800C8BAC + c->m_24; c->m_30 = *q;`):
   indexing the table puts its address in `$a0` and the length in `$v1`,
   the original's the other way round. Case 10's `0x1000` shares the
@@ -243,7 +243,7 @@ and `free` declarations went (`psyq.h` has them).
 
 ## Group 5o, wave 4
 
-- `func_80086424` (47 aligned): the minimum as an if/else (`if (n < t) r
+- `Mr3PicUpdate` (47 aligned): the minimum as an if/else (`if (n < t) r
   = n; else r = t;`) gives the original's branches exactly (the compare on
   `t` itself, `r = t` in the `beqz`'s slot): 47 to 45. Left: `r` and the
   fraction in `$a1` where the original has `$a2` (its first difference
@@ -270,7 +270,7 @@ and `free` declarations went (`psyq.h` has them).
   ORGB read as a statement-expression with its own temporary (`$v0`); and
   the row's count stepped before the last pixel's `mfc2` (`k--` written
   there, `} while (k);`).
-- `func_80086424` (45 aligned), looked at again: the fraction kept in
+- `Mr3PicUpdate` (45 aligned), looked at again: the fraction kept in
   `r` throughout (no `f`) makes the shape match (100 instructions, as the
   original; ours has an extra `nop`) but puts `r` in `$t5`, since it then
   lives across all the products as a global (the original's `$a2` is free
@@ -280,9 +280,9 @@ and `free` declarations went (`psyq.h` has them).
 
 ## Group 5u
 
-- `func_80085888` (9 off): the three image words read into locals before
+- `StartLightsInit` (9 off): the three image words read into locals before
   their stores (10 aligned), or through a `Cfg58 *` (12): no better.
-- `func_80086424` (45 aligned): `regprio.py --local` has the fraction's
+- `Mr3PicUpdate` (45 aligned): `regprio.py --local` has the fraction's
   division result (local, `$a1`) and `r` (global, `$a1` too) sharing a
   register; in the original both are `$a2`, so something else holds `$a1`
   across `r`'s life there. The first difference's loads put before the
@@ -292,7 +292,7 @@ and `free` declarations went (`psyq.h` has them).
 
 ## Group 5v
 
-- `func_80086424` (45 aligned): with sched1 deciding the order, none of
+- `Mr3PicUpdate` (45 aligned): with sched1 deciding the order, none of
   these moves it: the fraction stored first, last or between the pairs,
   the products through `c->m_58` (CSE gives the same insns), `r`
   unsigned, the duration read again for the division, the fraction in a
@@ -301,26 +301,26 @@ and `free` declarations went (`psyq.h` has them).
 
 ## Group 5v, second batch
 
-- `func_800865B4` from 97 aligned to 84: each arm's depth (`z`) a
+- `Mr3PicDraw` from 97 aligned to 84: each arm's depth (`z`) a
   variable of its own (the original has `$v0` in one, `$v1` in the
   other; 93), then a greedy `tools/sweep.py` pass (the screen's `by` read
   after the mesh, the closing draw mode's two words in `do { } while
   (0)`, its mode stored after the link). The faces' flag test with the
   mask in its own variable (#653's fix) changes nothing here.
-- `func_80085284` from 94 aligned to 92 (greedy: two `mfc2`s swapped, a
+- `MapMarkersSort` from 94 aligned to 92 (greedy: two `mfc2`s swapped, a
   marker's `x` after its kind, its `y` in a `do { } while (0)`).
 
 ## Group 5v, third batch
 
-- `func_80085C28` 151 to 119 aligned: `SpriteDraw` declared returning
+- `StartLightsDraw` 151 to 119 aligned: `SpriteDraw` declared returning
   `int`, as chunk_51 defines it (the sweep's `ret` mode found it), plus
   `r.w--` and the area's bump each moved one statement and three stores in
   `do { } while (0)`.
-- `func_80086424` 45 to 40: `d0`'s product in a `do { } while (0)`.
+- `Mr3PicUpdate` 45 to 40: `d0`'s product in a `do { } while (0)`.
 
 ## Group 5x
 
-- `func_80085888` matched (9 off). The original's order is the source's
+- `StartLightsInit` matched (9 off). The original's order is the source's
   with the three image words first (`m_0C`, `m_10`, `m_14`, then the two
   shorts, the step, `b`, `m_24`: 4 aligned, a `nop` short) once
   `D_800C8BAC` is read as an array element: as a scalar, GCC's alias
@@ -333,16 +333,16 @@ and `free` declarations went (`psyq.h` has them).
 
 ## Group 5ab: workarounds in matched functions
 
-- `func_80085888`: the `asm` alias `D_800C8BACa` is gone. The table is
+- `StartLightsInit`: the `asm` alias `D_800C8BACa` is gone. The table is
   declared once as `extern short D_800C8BAC[1];` (12 steps, declared with
   one so it's still small and `$gp`-relative), read as `D_800C8BAC[0]`
-  here and `D_800C8BAC + c->m_24` in `func_80085900`. Declared with its
+  here and `D_800C8BAC + c->m_24` in `StartLightsUpdate`. Declared with its
   12 entries it isn't small (24 bytes over `-G8`) and GCC builds the
   address with `lui` (13 off).
 
 ## Group 5ad: the permuter at -j1
 
-- `func_80086424` matched, from 40 aligned (66 by position). A 35-minute
+- `Mr3PicUpdate` matched, from 40 aligned (66 by position). A 35-minute
   run (20,000 iterations, base score 3870 to 1385) wrote the last
   product, `d7`, in its store; written plainly (no `do { } while (0)`
   around `d0`'s product) that is 31 aligned, `d6` in its store as well
@@ -353,23 +353,23 @@ and `free` declarations went (`psyq.h` has them).
 
 ## Group 5ae
 
-- `func_80085C28` 119 to 101 aligned: the draw areas' words written
+- `StartLightsDraw` 119 to 101 aligned: the draw areas' words written
   with their y part before x (`0xE3000000 | (((y + bank) & 0x3FF) << 10)
   | (x & 0x3FF)`, as chunk_52's `DisplayDrawArea` has them). Its link reads
   the packet pointer through two copies of it (`$t3` for the link, `$v1`
   for the advance); the global reread for the link is the original's
   length (458) but reloads it (101), and an inline for the link or for
   the whole area (returning `p + 3`) is 109 to 131.
-- `func_800865B4` (84 aligned): the products in their stores (`tx = x -
+- `Mr3PicDraw` (84 aligned): the products in their stores (`tx = x -
   ((sx * o->m_04) >> 12)`, either or both) are 99 to 112; the centre's
   two shorts read into locals first, or `tx`/`ty` split, no change.
-- `func_800865B4` (84 aligned; base score 3040): a 35-minute `-j1` run
+- `Mr3PicDraw` (84 aligned; base score 3040): a 35-minute `-j1` run
   (17,600 iterations, best 2465) found only noise: `tx` computed through a
   `char` (truncating it, so invalid) and the second line's `x` split
   (`x = ...->m_18; x = o->m_14 + x;`, 83 aligned alone, not kept). With
   `tx` computed right after `x` in an `int`: 85. The `do { } while (0)`
   around `m.m[0][0] = sx;` dropped, which scored better: 99 aligned.
-- `func_80085284` (92 aligned; base score 2480): a 35-minute `-j1` run
+- `MapMarkersSort` (92 aligned; base score 2480): a 35-minute `-j1` run
   (20,200 iterations, best 1845) took `&r2` into a pointer at the top of
   the body's block (before `VecCopyT58`) for the second `rtps`'s matrix,
   and the marker through a copy of `m`. Written plainly (`MATRIX *pr2 =
@@ -384,7 +384,7 @@ and `free` declarations went (`psyq.h` has them).
 
 ## Group 5af: siblings
 
-- `func_80085284` 92 to 73 aligned, and the original's length (385;
+- `MapMarkersSort` 92 to 73 aligned, and the original's length (385;
   149 off by position, from 141 of 383). Three steps: the lead from
   Group 5ae (`MATRIX *pr2 = &r2;` at the top of the body's block, 77
   aligned, 383 built); the lens factors in chunk_52's `DisplayDrawArea`'s
@@ -396,15 +396,15 @@ and `free` declarations went (`psyq.h` has them).
   Left: the mask (-16) takes `$fp` and `&r` is spilled to the stack,
   where the original gives `&r` `$s5` (a copy of `$a0`) and the mask
   `$t2`, saved and restored around the two calls.
-- `func_80085C28` (101) and `func_800865B4` (84): no new sibling.
-  `func_80085C28`'s draw areas are already chunk_52's `DisplayDrawArea`'s;
-  `func_800865B4`'s points loop (`rtv0tr` into the scratchpad) and flat
+- `StartLightsDraw` (101) and `Mr3PicDraw` (84): no new sibling.
+  `StartLightsDraw`'s draw areas are already chunk_52's `DisplayDrawArea`'s;
+  `Mr3PicDraw`'s points loop (`rtv0tr` into the scratchpad) and flat
   faces have no matched counterpart (chunk_66's `GTE_RTV0TR66` user and
   chunk_50's face-flag readers do other work).
 
 ## Group D4
 
-- `func_80085C28` (101 aligned): the original reloads `gPacketNext` for
+- `StartLightsDraw` (101 aligned): the original reloads `gPacketNext` for
   every link after a packet's stores (`lw $t3` before each `lwl`), ours
   keeps the last stored value, since GCC takes a scalar global for one no
   store through a pointer with an offset can reach. Reading and writing
@@ -424,22 +424,22 @@ and `free` declarations went (`psyq.h` has them).
 
 ## Group D4b
 
-`func_80085C28` (88 aligned): ui.h's `ADD_PRIM` redefined in this chunk
+`StartLightsDraw` (88 aligned): ui.h's `ADD_PRIM` redefined in this chunk
 as a plain `{ }` block (what matched chunk_55's `FontDrawEditing`): 107,
 worse. ui.h's own macro as a block breaks a matched function elsewhere
 and helps no parked user (chunk_07's `ParticlesDraw`, chunk_65's
-`RndDrawQuad`, this chunk's `func_800865B4`, chunk_70's
+`RndDrawQuad`, this chunk's `Mr3PicDraw`, chunk_70's
 `CardDrawGauge`: the same or worse), so its `do` stays.
 
 ## Group X1: today's techniques, swept over the parked functions
 
 A script applied each of the day's transformations (a macro's or a sweep's `do { } while (0)` as a plain block or dropped, struct-order stores, chained assignments split or joined, a global read as a one-element table or through a one-field struct alias, each local's type) one at a time to every parked function, then greedily combined the ones that helped. Here:
 
-`func_80085C28`: 88 to 73 aligned, `SET_AREA58` a plain block rather than a `do` (75) and the width's decrement without its `do` (73); 457 instructions built for the original's 458.
+`StartLightsDraw`: 88 to 73 aligned, `SET_AREA58` a plain block rather than a `do` (75) and the width's decrement without its `do` (73); 457 instructions built for the original's 458.
 
 ## Group D9b
 
-`func_80085C28` stays at 73 aligned. The original links and steps the
+`StartLightsDraw` stays at 73 aligned. The original links and steps the
 first draw area's packet through two copies of its pointer (`addu $t3,
 $a2`, `addu $v1, $a2`), which looks like an inline's parameter copies.
 The link in an inline (`ADD_PRIM` or `ADD_PRIM_E`), the step in an inline,
@@ -451,11 +451,11 @@ and both, all give the same code: the copies are folded. The whole area
 
 A script applied each transformation that matched or moved a parked function since group X1 one at a time to every parked function, measured with `tools/try_func.py --aligned`, then greedily combined the ones that helped. The transformations were: a `void` alias for a callee whose value is dropped, header callees included (#940); a table read through a `const` array alias (#940); a small asm-label alias, or an unsized one that splits the address (#923, #904); per-block declarations (#936); pointer-stepped loops (#926); no local for a member pointer (#931); a constant set first and then or'd in (#946); an `&` argument passed through a block-local pointer (#944); the statement before an `if` moved into it (#934); and a pointer parameter declared `T *const` (#947). Moving a statement into an `if` only counted where the value isn't used when the `if` isn't taken. Results here:
 
-`func_80085284`: 73 to 72 aligned, with `D_800C8B58` read through a small one-element alias.
+`MapMarkersSort`: 73 to 72 aligned, with `D_800C8B58` read through a small one-element alias.
 
 ## Group D19
 
-- `func_800865B4` 84 to 60 aligned (103 to 76 off). Register pins: the
+- `Mr3PicDraw` 84 to 60 aligned (103 to 76 off). Register pins: the
   faces' loop's scratchpad base `sp` in `$t0` (65), the points loop's
   pointer `d` and count `n` in `$t0` and `$t4` (62), and the text's
   sums written screen first (`x = gScreen->m_left + o->m_14.vx;`, the
@@ -468,7 +468,7 @@ A script applied each transformation that matched or moved a parked function sin
   first): no change. Left: the top block's schedule (the original loads
   `m_04`, `m_06` and the screen before the first multiply), the faces'
   loop's table and length (`$s0`/`$t7`), the packet's tail.
-- `func_80085284` (72 aligned): `&r` pinned to `$s5` (the original's
+- `MapMarkersSort` (72 aligned): `&r` pinned to `$s5` (the original's
   copy of the inline's `$a0`), declared before the copy, after the
   scaling, before the screen's reads or in the body's block: 144 to
   166, every saved register moves. The original's -16 mask is a pseudo
@@ -485,12 +485,12 @@ or `neg`, a coprocessor move (`mtc2`, `mfc2`, `ctc2`, `cfc2`) or uses
 function */` means"). GTE moves and `MULSHIFT`'s `sub` (`ori $x, $zero,
 0x20; sub`) come from C's `asm` macros, so the marker alone says nothing.
 
-- `func_80085284`: 40 GTE moves and four `MULSHIFT` `sub`s (0x800853E8,
-  0x8008541C, 0x80085450, 0x80085480). `func_800865B4`: ten GTE moves only
+- `MapMarkersSort`: 40 GTE moves and four `MULSHIFT` `sub`s (0x800853E8,
+  0x8008541C, 0x80085450, 0x80085480). `Mr3PicDraw`: ten GTE moves only
   (`ctc2` at 0x8008669C-0x800866C8, `mfc2` at 0x800866EC and 0x800866F0).
   The frame is GCC's: `$ra` in the top slot, then `$fp` and `$s7` down to
   `$s0`, stored in that order except for the registers the scheduler moves
-  up to before their first write. `func_80085C28` (not marked) has
+  up to before their first write. `StartLightsDraw` (not marked) has
   nothing.
 
 None of the chunk's asm functions has a branch-likely, `$at` outside
@@ -502,7 +502,7 @@ parked functions are compiled code and stay parked; none was added to
 
 ## Group D20e
 
-`func_80085C28` from 73 to 70 aligned (460 built for 458). The opcode
+`StartLightsDraw` from 73 to 70 aligned (460 built for 458). The opcode
 diff showed the draw areas' two extra copies (`addu $t3, $a2` for the
 link, `addu $v1, $a2` then `+ 0xC` for the step) as the main structural
 difference. They are GCSE's: a later read of `gPacketNext` that PRE
@@ -528,7 +528,7 @@ change.
 
 ## Group D26
 
-- `func_800865B4` (60 aligned, unchanged). The faces' loop still has
+- `Mr3PicDraw` (60 aligned, unchanged). The faces' loop still has
   the ordering table and its length the other way round (`tools/regprio.py`:
   the table's priority 3667, the length's 1519; the original's allocation
   puts the length first). The table read after the length, the length
@@ -538,7 +538,7 @@ change.
   as each change after the loop moves the loop's registers; the
   text's `x`/`y` computed before `gPacketNext = p` (the original loads
   `gScreen` there): 59, not kept.
-- `func_80085284` (72 aligned, unchanged). The original keeps `&r` as the
+- `MapMarkersSort` (72 aligned, unchanged). The original keeps `&r` as the
   scaling inline's `$a0` and copies it to `$s5` after it (`addu $s5,
   $a0, $zero`), with `&r2` in `$s4` set right after, both before the loop;
   the `-16` mask then has no saved register left and goes to `$t2` with
@@ -554,11 +554,11 @@ change.
 
 A script removed each `do { } while (0)`, register pin and `OPAQUE`/`DELAY_SLOT_BARRIER`/`CLOBBER_REG` from every parked function, one at a time, then every subset of a function's `do`s (six or fewer) and a greedy combination, measured with `tools/try_func.py --aligned`. Removals that leave the count where it was are dropped too: the plainer code is closer to the original's. Results here:
 
-`func_800865B4`: 60 to 58 aligned without the points' scratchpad pointer's `$t0` pin. The count's pin, the faces' scratchpad base pin and the three `do`s are still needed (61 to 83 without one). `func_80085284`'s and `func_80085C28`'s `do`s are still needed.
+`Mr3PicDraw`: 60 to 58 aligned without the points' scratchpad pointer's `$t0` pin. The count's pin, the faces' scratchpad base pin and the three `do`s are still needed (61 to 83 without one). `MapMarkersSort`'s and `StartLightsDraw`'s `do`s are still needed.
 
 ## Group D20f
 
-`func_80085C28` from 70 to 61 aligned, 458 built as the original (460
+`StartLightsDraw` from 70 to 61 aligned, 458 built as the original (460
 before). The first area's link: `ADD_PRIM(gOt + 1, gPacketNext)` passes
 the global as a memory operand of the asm (an `"r"` input that is a
 general operand stays a `mem` through expand, `-dS`), so reload loads it
@@ -581,7 +581,7 @@ and the grey bar's registers.
 
 ## Group D20g
 
-`func_80085C28` unchanged (61 aligned). Tried, all no better:
+`StartLightsDraw` unchanged (61 aligned). Tried, all no better:
 
 - `*const` on `o`: the same code.
 - The first area's link and step on two copies. The link's `pn` pinned
@@ -605,7 +605,7 @@ and the grey bar's registers.
 
 ## Group D29
 
-- `func_800865B4` 58 to 56 aligned (76 to 73 off): one scratchpad
+- `Mr3PicDraw` 58 to 56 aligned (76 to 73 off): one scratchpad
   pointer for both loops. The points loop steps `d` from `0x1F800000`;
   the faces' loop read through `sp`, a second pointer to the same base
   pinned to `$t0`. Declared once at the top, `d = (u32 *)0x1F800000;`
@@ -617,7 +617,7 @@ and the grey bar's registers.
 
 ## Group D29b (tries, nothing kept)
 
-- `func_800865B4` (56 aligned, unchanged). The faces' loop's registers
+- `Mr3PicDraw` (56 aligned, unchanged). The faces' loop's registers
   pinned again on the one-`d` form, every subset (`ot` `$s0`, `len`
   `$t7`, `n` `$t4`, `f` `$t3`): `len` alone gives 52 aligned (69 off,
   17 runs out of place still), `ot` 79, `n` 59, `f` 81 (260 built), the
@@ -631,15 +631,15 @@ and the grey bar's registers.
 ## Group D33
 
 Checked for chunk_65's `RndDrawQuad` pattern (an asm's temporaries one
-register off): `func_800865B4` (56 aligned) has its links' temporaries
+register off): `Mr3PicDraw` (56 aligned) has its links' temporaries
 right already (the third link only scheduled differently);
-`func_80085C28` (61 aligned) differs at its links by the packet pointer's
+`StartLightsDraw` (61 aligned) differs at its links by the packet pointer's
 register (`$v1` for `$t3`) and an `addiu $v0, $v0, 4` the original does
 before the `lwl`, not by the temporaries. Nothing tried.
 
 ## Group D35b
 
-`func_80085C28` (61 aligned, unchanged). I started from D35's two-copy form
+`StartLightsDraw` (61 aligned, unchanged). I started from D35's two-copy form
 (the first area's link pointer pinned, `register u8 *pn asm("$11")`, and
 the step through `register u8 *s asm("$3")` behind two `OPAQUE`s; 69
 aligned, 459 built):
@@ -677,7 +677,7 @@ aligned, 459 built):
   add in the RTL. A reload can't be placed that way, so the add would
   have to become a reload too, emitted after the copy.
 
-## Group D36: `func_80085284` (72 to 38 aligned, 146 to 71 off)
+## Group D36: `MapMarkersSort` (72 to 38 aligned, 146 to 71 off)
 
 The original's `&r` (a copy of the scaling inline's `$a0` into `$s5`)
 and `&r2` (`$s4`) are both hoisted before the loop, and the kind's mask
@@ -726,7 +726,7 @@ shifts before the three moves, as one asm would); the light matrix's
 pointer reloaded into `b`'s dying `$s1` (the original's `$v0`); the
 screen position's `$a1` and the bounds' registers after it.
 
-## Group D36b: `func_80085284` (38 to 13 aligned, 71 to 16 off)
+## Group D36b: `MapMarkersSort` (38 to 13 aligned, 71 to 16 off)
 
 Steps, each measured with `tools/try_func.py --aligned`:
 
@@ -785,7 +785,7 @@ in `$v0`/`$a0`/`$v1` for the original's `$v0`/`$v1`/`$a0`.
 
 ## Group D36c
 
-`func_80085284` matches (13 aligned to 0), from the form D36b left
+`MapMarkersSort` matches (13 aligned to 0), from the form D36b left
 untaken: one `GTE_SET_IR` asm for the three IR moves and the MAC read as
 three `GTE_MFC2`s (18 aligned, the original's instruction order in the
 moves). Then, piece by piece:
@@ -820,7 +820,7 @@ read as one `GTE_GET_MAC` with the pins (2); the first shift unpinned (8);
 `sy` unpinned (4); the barrier after the store instead of before (an
 extra `nop`: `lim`'s load right before the comparison).
 
-## Group D43: `func_800865B4` (56 to 31 aligned)
+## Group D43: `Mr3PicDraw` (56 to 31 aligned)
 
 Structure first, then one pin:
 - **The identity's store order** (56 to 48). The original fills the
@@ -861,7 +861,7 @@ points' pin, the `d` reset or the `do` around `m.m[0][0] = sx`: 41, 58,
 
 ## Group D37
 
-`func_80085C28` from 61 to 60 aligned (459 built for 458):
+`StartLightsDraw` from 61 to 60 aligned (459 built for 458):
 
 - **The first area's link copy in the `gOt` load's delay slot.**
   D35b's plain `ADD_PRIM(gOt + 1, gPacketNext)` gets reload's
@@ -891,7 +891,7 @@ points' pin, the `d` reset or the `do` around `m.m[0][0] = sx`: 41, 58,
   `$t3` (the original's `$t2` holds `0x05000000` from the grey bar to
   the box), and the grey bar's registers shift: 79.
 
-## Group D45: `func_800865B4` (31 to 6 aligned)
+## Group D45: `Mr3PicDraw` (31 to 6 aligned)
 
 The prologue is the original's now:
 - **`m_04` and `m_06` read into the points' `mx` and `my`** (31 to 27
@@ -924,7 +924,7 @@ round, `y` first, `gScreen` in a local, the fields in locals, `bx`/`by`
 or `mx`/`my` set again (6 to 52); the second line's sums in `x`/`y` or
 through a local `gScreen`: 6.
 
-## Group D46: `func_80085C28` (60 to 42 aligned, 94 to 75 off)
+## Group D46: `StartLightsDraw` (60 to 42 aligned, 94 to 75 off)
 
 - **The first area's packet pointer a block local** (`u_long *pa =
   (u_long *)gPacketNext;` in a block around the area, its link and its
@@ -954,7 +954,7 @@ copies of the reload (`$t2` where the original's are `$v1`), the links'
 temporaries one register off, and the last area's copy after the `gOt`
 load's delay slot.
 
-## Group D47: `func_800865B4` matches (6 aligned before)
+## Group D47: `Mr3PicDraw` matches (6 aligned before)
 
 Both of the text's differences were the order the source reads its
 fields in:
@@ -982,7 +982,7 @@ fields in:
 No new workaround: the scales' and the counts' pins from groups D19,
 D43 and D45 stay.
 
-## Group D49: `func_80085C28` (42 to 22 aligned, 75 to 34 off, 458 built)
+## Group D49: `StartLightsDraw` (42 to 22 aligned, 75 to 34 off, 458 built)
 
 - **The grey bar's pointer a block local, its colour stored after the
   first point** (`pg[0] = 0x05000000; pg[2] = a; pg[1] = 0x28404040;
@@ -1018,7 +1018,7 @@ after its pointer and step (the original's before), and two pairs
 swapped in the grey bar (the `andi` of `x + 1` and `y - 20`'s add; the
 colour's store and `a`'s).
 
-## Group D52: `func_80085C28` matches (22 aligned before)
+## Group D52: `StartLightsDraw` matches (22 aligned before)
 
 Every step below was found by compiling all the variants of one block
 (a script, three builds at a time) on top of the previous step:

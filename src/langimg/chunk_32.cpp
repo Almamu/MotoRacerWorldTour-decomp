@@ -98,7 +98,7 @@ struct Ob32 {
 static int sColours[4] = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
 int D_800C676C = 0;
 extern int gRaceGap;
-extern int D_800CB368;
+extern int gStartLights;
 extern int D_800CB374;
 extern int D_800CB3BC;
 extern int D_800CB410;
@@ -125,12 +125,11 @@ void ParticlesDraw(int *p);
 void SkidMarksDraw(void *p);
 void func_80053F54(CModuleMr3 *o, int i);
 void func_80053D4C(CModuleMr3 *o);
-void func_80085258(void);
+void MapMarkersReset(void);
 void MapMarkersDraw(Race *r, int a, RaceEntry *b, int s);
 void func_800547FC(CModuleMr3 *o, Display *s, int i, int a);
 void func_800539DC(CModuleMr3 *o, int i);
 void HudListDraw(void *c, int id);
-void func_80086A78(void *m);
 void HudFeedDraw(void *g);
 void PauseTextDraw(void);
 void func_80052720_o(CModuleMr3 *o) __asm__("func_80052720");
@@ -150,7 +149,7 @@ void HudLayoutDraw(Spr32 *s, int a, int b, int c);
 int HudContextSet(Race *r, RaceEntry *b, int k, Screen *s, int i, int f);
 void HudContextClear(void);
 void ProgressGaugeDraw(CModuleMr3 *o, Display *s);
-void func_80085C28(int *a);
+void StartLightsDraw(int *a);
 void MusicPlay(int a, int b);
 
 int func_800514F4(RaceEntry *b, CModuleMr3 *o);
@@ -645,7 +644,7 @@ int func_8005215C(CModuleMr3 *o) {
                             RaceEntry *b;
                             int n;
 
-                            func_80085258();
+                            MapMarkersReset();
                             b = 0;
                             n = sel[j];
                             r = o->m_race;
@@ -677,7 +676,7 @@ int func_8005215C(CModuleMr3 *o) {
                     if (!o->m_304 && fl.b9) {
                         func_80053250(o, j);
                         if (o->m_race->m_1E08 < 4 && !(o->m_race->m_00 & 0xA8) && o->m_484) {
-                            func_80086A78(o->m_484);
+                            TrackMapDraw(o->m_484);
                         }
                     }
                     if (fl.b8) {
@@ -945,7 +944,7 @@ void func_80052EB0(CModuleMr3 *o) {
     }
     t = -(o->m_00 & 1);
     if (t && (u32)(o->m_race->m_1DF4 + 5499) < 7000 && D_800CB374) {
-        func_80085C28(&D_800CB368);
+        StartLightsDraw(&gStartLights);
     }
     if ((D_800D49F0 >> 4) & 1) {
         ProgressGaugeDraw(o, gDisplay);
@@ -1036,7 +1035,7 @@ void func_80053250(CModuleMr3 *o, int i) {
     ((int (*)(void *, int))e->m_func)((char *)gDisplay + e->m_delta, o->m_C4[i]);
     for (k = 2; k >= 0; k--) {
         if (o->m_3B8[k].m_5A == o->m_C4[i] && o->m_3B8[k].m_0C.vz > 0 && o->m_3B8[k].m_0C.pad > 0) {
-            func_800865B4(&o->m_3B8[k]);
+            Mr3PicDraw(&o->m_3B8[k]);
         }
     }
     r = o->m_race;
@@ -1122,7 +1121,7 @@ void func_80053250(CModuleMr3 *o, int i) {
  * state (chunk_58's Set58, 0x34 bytes), which chunk_33 reads too; D_800CB374, its m_0C, is a
  * second name. */
 extern "C" {
-int D_800CB368_def[0xD] asm("D_800CB368");
+int D_800CB368_def[0xD] asm("gStartLights");
 }
 __asm__(".globl D_800CB374");
-SECOND_NAME("D_800CB374", "D_800CB368 + 0xC");
+SECOND_NAME("D_800CB374", "gStartLights + 0xC");

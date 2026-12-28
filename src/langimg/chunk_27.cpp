@@ -105,7 +105,7 @@ CobjetInterfaceInit27(void *p) asm("__15CobjetInterface"); // cobjet.h's, on thi
 int sprintf(char *b, const char *fmt, ...);
 void SfxLoadMenu(void);
 void *CameraInit(void *p);
-void func_800A1B54(void);
+void VrmTableFill(void);
 void WorkBufInit(void *b);
 void WorkBufAlloc(void *b, int n);
 void func_80099F88(void *p);
@@ -474,7 +474,7 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
         }
     }
     gTexts = *(int *)o->m_9C;
-    func_800A1B54();
+    VrmTableFill();
     int b4 = o->m_B4;
     if (b4) {
         u32 i;

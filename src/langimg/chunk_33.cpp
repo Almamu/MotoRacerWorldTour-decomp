@@ -666,7 +666,7 @@ extern int gHud;
 extern int gParticles[];
 extern void *gRaceGap;
 extern int D_800CB374;
-extern int D_800CB368;
+extern int gStartLights;
 void HudListUpdate(int a, int b);
 void HudFeedUpdate(void *p);
 int func_80056874(CModuleMr3 *o);
@@ -685,8 +685,8 @@ void RaceGapSlide(void *p, int k);
 void TrickMsgUpdate(void *p, int k, RaceEntry *b);
 void TrackVisSetPlayer(void *p, int a);
 void TrackVisFollow(void *p, int a);
-void func_80085888(int *p, int t);
-void func_80085900(int *p, int t);
+void StartLightsInit(int *p, int t);
+void StartLightsUpdate(int *p, int t);
 int func_800567CC(CModuleMr3 *o);
 void func_8004C7EC(CModuleMr3 *o);
 void func_8004F76C(CModuleMr3 *o);
@@ -821,7 +821,7 @@ int func_800549EC(CModuleMr3 *o) {
 
                 k = 2;
                 do {
-                    func_80086424(&o->m_3B8[k]);
+                    Mr3PicUpdate(&o->m_3B8[k]);
                 } while (--k >= 0);
             }
         }
@@ -831,9 +831,9 @@ int func_800549EC(CModuleMr3 *o) {
 
             if ((u32)(r->m_1E08 - 2) < 2) {
                 if (t < -5499 || !D_800CB374) {
-                    func_80085888(&D_800CB368, t);
+                    StartLightsInit(&gStartLights, t);
                 } else if ((u32)(t + 5499) < 7000) {
-                    func_80085900(&D_800CB368, t);
+                    StartLightsUpdate(&gStartLights, t);
                 }
             }
         }
