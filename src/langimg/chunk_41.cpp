@@ -21,13 +21,6 @@ void VecShrToV(Vector3 *d, Vector3 *s, int k) __asm__("VecShrTo");
 void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
 
 extern "C" {
-// The race module's mode, as MotoBaseAvoidBikes reads it off an entry
-struct Mode41 {
-    u8 m_00[0x3EC];
-    int m_3EC; // the game mode
-};
-// An entry's mode (race.h leaves RaceEntry::m_2C untyped)
-#define MODE41(e) ((Mode41 *)(e)->m_2C)
 // this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
 void MatRotationSV_41(void *o, short *v);
 

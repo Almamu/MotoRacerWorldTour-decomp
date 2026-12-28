@@ -6,6 +6,7 @@
 #include "langimg/sfx.h"
 #include "langimg/bike.h"
 #include "langimg/replay.h"
+#include "langimg/controls.h"
 #include "langimg/scenesound.h"
 #include "langimg/bikesound.h"
 #include "cdaudio.h"
@@ -18,19 +19,14 @@
 
 extern "C" {
 
-void __builtin_delete(void *p);
-
 // A word of flags
 struct Flags45 {
     u32 m_b0 : 1;
     u32 m_b1 : 1;
 };
 extern Flags45 D_800D5FD8;
-void *memset(void *p, int c, size_t n);
 
 extern int D_800D13D8;
-int sprintf(char *s, const char *f, ...);
-void BikeControlsClear(ReplayControls *d);
 }
 
 int gReplayDesyncs = 0;
@@ -244,7 +240,7 @@ int ReplayInputPlay(ReplayInput *t, ReplayControls *d, u16 *out) {
         return 0;
     }
     *out = t->m_cur.m_02;
-    BikeControlsClear(d);
+    BikeControlsClear((BikeControls *)d);
     d->m_00 = t->m_cur.m_00;
     d->m_04 = t->m_cur.m_04;
     d->m_08 = t->m_cur.m_08 != 0;
@@ -1124,7 +1120,6 @@ struct Game46 {
     Racer46 *m_378;
 };
 extern Game46 *gRace46 asm("gRace"); // mr3.h's, as this part reads it
-int MulDiv64(int a, int b, int c);
 }
 
 // Sounds heard from p, facing nowhere

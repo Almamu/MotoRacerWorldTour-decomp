@@ -27,10 +27,6 @@ void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
 
 extern "C" {
 #define ENTS47 ((BikeSounds *)&gBikeSoundsSmall)
-void SfxStopRace(void);
-void __builtin_delete(void *p);
-
-void SfxStopRace(void);
 }
 /* The file's data (0x800C8450): a word nothing reads. It comes after the bike sounds' vtables,
  * which end their file. */

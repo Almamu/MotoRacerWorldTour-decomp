@@ -219,7 +219,7 @@ MotorSetup *GameStateCurrentSetup(GameState *c) {
     MotorSetup *r;
     int k;
 
-    if (c->m_16A4 == 1) {
+    if (c->m_twoPlayers == 1) {
         goto none;
     }
     k = c->m_track;

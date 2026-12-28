@@ -137,10 +137,10 @@ typedef struct GameState {
     u8 m_165C[0x38];
     int m_seriesEntry; // 0x1694: mode 4's race, an entry of D_800C9EEC (GameStateSeriesNext)
     int m_1698;
-    int m_bike;  // 0x169C: the player's bike (gGameBike)
-    int m_track; // 0x16A0: the current track
-    int m_16A4;
-    int m_mode; // 0x16A8: 8 a championship
+    int m_bike;       // 0x169C: the player's bike (gGameBike)
+    int m_track;      // 0x16A0: the current track
+    int m_twoPlayers; // 0x16A4
+    int m_mode;       // 0x16A8: 8 a championship
     u8 m_16AC[0xC];
     int m_16B8;
     u8 m_16BC[0xC];

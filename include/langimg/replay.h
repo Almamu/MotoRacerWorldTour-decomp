@@ -44,7 +44,8 @@ struct ReplayInputWords {
     int m_00, m_04, m_08;
 };
 
-// A bike's controls, as the recorder reads them (chunk_38's Ctl38)
+// A bike's controls, as the recorder reads them: controls.h's BikeControls' first 14 bytes, its
+// bytes unsigned (chunk_38 passes its BikeControls cast)
 struct ReplayControls {
     short m_00;
     u8 m_02[2];
