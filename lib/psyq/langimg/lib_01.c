@@ -21,19 +21,19 @@ INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", CdReadSync);
 
 #include "libpress/libpress.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", _card_info);
+#include "../src/libcard/c171.s"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", _card_load);
+#include "../src/libcard/c172.s"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", _card_read);
+#include "../src/libcard/a79.s"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", _card_chan);
+#include "../src/libcard/a88.s"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", _card_clear);
+#include "../src/libcard/card.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", _card_write);
+#include "../src/libcard/a78.s"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", _new_card);
+#include "../src/libcard/a80.s"
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", VSync);
 

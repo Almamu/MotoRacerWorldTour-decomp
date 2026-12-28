@@ -361,7 +361,9 @@ A C module's object is padded the same way with `MODULE_PAD16` (below): libc2's
 and libc's in `lib/psyq/src/` (`PSYQ_PAD16_SRC`). Some modules of the later
 releases (libc2's `ATOI_0` and `CTYPE_2`, 4.6's) are in the executables
 without their last word of padding: `ATOI_0` has none, `CTYPE_2` two words
-of its own (`.word 0, 0`).
+of its own (`.word 0, 0`). Where a label ends the module (libcard END's `_c_vend`, the end of
+the code it copies), the padding is a `.space`: MIPS `as` moves a label
+right before an `.align` to the aligned address.
 
 **The toolchain** is the one psy-q-decomp found the 4.x libraries were
 built with, not the executables': cygnus-2.7.2-970404's `cpp` and `cc1`
@@ -409,9 +411,10 @@ rest after: the boot executable's `data_801BD884` before lib_02 (libpress's
 pad layer's `.data` and `.bss`), `data_801BFE54` and `bss_801CE780` after it,
 `bss_801CFDB8` after lib_10 (the heap's `.bss`); the game's `data_800BCF5C`
 before lib_01 (libpress's `.data`), `data_800BD4D0` after it, `bss_800D4788`
-before lib_03 (the pad layer's first object's `.data` and `.bss`, in `pad.c`),
-`data_800C3C54` and `bss_800DE378` (libcard's) before lib_04 (its second
-object's, in its first module, `padana.c`), `data_800C3C80` and
+before lib_03 (the pad layer's first object's `.data` and `.bss`, in `pad.c`,
+then libcard's, INIT's `.data`, PATCH's and END's `.bss`: lib_03's last
+modules), lib_04 right after it (the second object's, in its first module,
+`padana.c`), `data_800C3C80` and
 `bss_800DE420` after it, `data_800C3DB0` after lib_05 (libspu S_INI's
 `.data`, the chunk's last module), and `bss_800DE720` after lib_07 (the heap's
 `.bss`); in the boot executable `data_801BFFF4` after lib_06 (S_INI's there). The heap's globals are in
@@ -570,6 +573,7 @@ including it, and defines its data:
 | libspu `S_INI` (`_SpuInit`, `SpuStart`, libspu's state) | lib_05 | lib_06 | psy-q-decomp `src/spu/s_ini.c` (VERSION 43; 4.4's stamp added) |
 | libpress `LIBPRESS` (DecDCTReset, DecDCTBufSize, DecDCTin, DecDCTout, DecDCToutSync, DecDCToutCallback, the six statics; the MDEC's tables and registers) | lib_01 | lib_02 | psy-q-decomp `src/press/libpress.c` (VERSION 43) without the functions the executables lack; `SDK_PAD` |
 | libgpu `EXT` (game: `SetDefDrawEnv`, `SetDefDispEnv`, the object's last two functions), `E03` (`SetDefDrawEnv`), `E04` (`SetDefDispEnv`) (boot) | lib_02 | lib_03 | psy-q-decomp `src/gpu/ext.c` (VERSION 40 on) as it is, with the default flags; `lib/psyq/src/libgpu/setdefdrawenv.c`, `setdefdispenv.c` |
+| libcard (game only): `INIT` (InitCARD, StartCARD, StopCARD; its stamp) and `CARD` (`_card_clear`) in C; the BIOS call stubs `C171`, `C172`, `A74`-`A76`, `A78`-`A80`, `A88`, and `PATCH`, `END` (each with its `.bss`) hand-written | lib_01, lib_03 | | psy-q-decomp `src/card/init.c` (VERSION 43), `card.c`, `mips/*.s`, `gnu/patch.s`, `gnu/end.s` as they are; `A79` and `A88` written here as its other stubs; `lib/psyq/src/libcard/` |
 
 No open-source decompilation with a licence has the rest of what `make
 sdk` doesn't link (the pad layer after libgte and libcard isn't Sony's,

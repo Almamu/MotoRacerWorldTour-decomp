@@ -171,6 +171,10 @@ $(foreach t,langimg sces,$(foreach m,$(PSYQ_PRE),build/$(t)/lib/psyq/$(t)/$(m).o
 # default flags, padded as libspu's.
 PSYQ_GPU_MODULES := $(foreach f,$(wildcard lib/psyq/*/libgpu/*.c),build/$(word 3,$(subst /, ,$(f)))/$(f:.c=.o))
 $(PSYQ_GPU_MODULES): MODULE_PAD16 := 1
+# libcard's modules in C (lib/psyq/src/libcard/: INIT, CARD), whole ones of
+# Sony's, with the default flags, padded as libspu's.
+PSYQ_CARD_MODULES := $(patsubst %.c,build/langimg/%.o,$(wildcard lib/psyq/src/libcard/*.c))
+$(PSYQ_CARD_MODULES): MODULE_PAD16 := 1
 
 # A source file built unlike the rest of its library or target: <target>.<chunk>_GCC,
 # _CFLAGS, _G and _MASPSXFLAGS replace its library's or target's, the same way.
@@ -455,8 +459,6 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/asm/langimg/data/data_800BD4D0.data.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_02.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_03.o \
-	$(BUILD)/langimg/asm/langimg/data/data_800C3C54.data.o \
-	$(BUILD)/langimg/asm/langimg/data/bss_800DE378.bss.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_04.o \
 	$(BUILD)/langimg/asm/langimg/data/data_800C3C80.data.o \
 	$(BUILD)/langimg/asm/langimg/data/bss_800DE420.bss.o \
