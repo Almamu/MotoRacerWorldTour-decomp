@@ -407,12 +407,14 @@ libraries' data disassembly is cut around it in `config/<target>.yaml` (a
 `[.data, lib_NN]` or `{type: .bss, name: lib_NN}` segment between two
 disassembled ones), and the piece before it is linked before the chunk, the
 rest after: the boot executable's `data_801BD884` before lib_02 (libpress's
-`.data`, then libetc's), `data_801BF058` after it and `bss` before lib_04 (the
+`.data`, then libetc's), `data_801BF058` after it (lib_03's last module's,
+libgte MSC00's, follows), `bss` before lib_04 (libgte PATCHGTE's `.bss`, then the
 pad layer's `.data` and `.bss`), `data_801BFE54` and `bss_801CE780` after it,
 `bss_801CFDB8` after lib_10 (the heap's `.bss`); the game's `data_800BCF5C`
 before lib_00 (libcd EVENT's `.data`), `data_800BCF90` after it and before
-lib_01 (libpress's `.data`), lib_02 right after it (libetc's, then libgpu FONT's), `data_800BF1F0` after it, `bss_800D4788`
-before lib_03 (the pad layer's first object's `.data` and `.bss`, in `pad.c`,
+lib_01 (libpress's `.data`), lib_02 right after it (libetc's, then libgpu FONT's), `data_800BF1F0` after it, `bss_800D6150`
+before lib_03 (libgte MSC00's, CSTBL's and RATAN's `.data` and PATCHGTE's `.bss`,
+then the pad layer's first object's `.data` and `.bss`, in `pad.c`,
 then libcard's, INIT's `.data`, PATCH's and END's `.bss`: lib_03's last
 modules), lib_04 right after it (the second object's, in its first module,
 `padana.c`), `data_800C3C80` and
@@ -461,6 +463,8 @@ used, with its copyright and licence, `lib/psyq/LICENSES/`):
 | libetc's `VSYNC`, `INTR`, `INTR_VB`, `INTR_DMA`, `VMODE` (VSync, the interrupt callbacks, startIntrVSync, startIntrDMA, Set/GetVideoMode; their data) | all | all | psy-q-decomp `src/etc/*.c` (VERSION 44 in the boot executable, 43 in the game): `VSYNC` with 4.4's stamp in the boot executable, `INTR` without VSyncCallbacks, RestartCallback and GetIntrMask (the executables lack them; its `.text` unpadded, `SDK_PAD` on its `.data` and `.rodata`); `VSYNC` and `INTR` with the pre970318 cc1, as psy-q-decomp builds them; `lib/psyq/src/libetc/`. The game's lib_02 starts at VSync (it started in `INTR`, 0x800AB0A4, before), so the modules are in one chunk |
 | libc2's `PRINTF` (`printf`), `PRNT` (`prnt`, its formatter, with its strings and jump table) | all | | dcb_decomp's `src/main/psyq/libc2_printf.c`, `libc2_prnt.c` (4.7) with the character table by its name (`_ctype_`); `PRNT` with the pre970318 cc1 (970404's sets a zero from another register); `lib/psyq/src/libc2/` |
 | libgte's `MTX_01` (`ApplyRotMatrixLV`) | | all | Sony's assembly, no source has it: `lib/psyq/src/libgte/mtx_01.s`, written here (the GTE's MVMVA as `.word`s) |
+| libgte's `MSC00` (InitGeom; SAVERA, `.data`), `PATCHGTE` (`_patch_gte`; its saved return address, `.bss`) | all | all | psy-q-decomp `src/gte/gnu/msc00.s` (with 4.4's stamp added) and `patchgte.s` as they are; `lib/psyq/src/libgte/` |
+| libgte's `RATAN` (`ratan2`, `ratan_tbl`), `CSTBL` (`rcossin_tbl`, the game's `gSinCosTable`: data only) | | all | psy-q-decomp `src/gte/ratan.c` as it is, with the pre970318 cc1 (970404's sets the second flag's 0 from the first's register), and `rcossin.c`'s table with 4.3's values (psy-q-decomp's are one less in 3888 entries); `lib/psyq/src/libgte/ratan.c`, `cstbl.c` |
 | libcd `BIOS`'s `getintr` | `func_80137494` | `func_800A7CA0` | psy-q-decomp `src/cd/bios.c` (VERSION 43) as it is; `lib/psyq/src/libcd/getintr.c` |
 | libcd `CDREAD`'s statics | `func_80139490`, `func_801394C4`, `func_80139738`, `func_80139808` | `func_800A9D24`, `func_800A9D58`, `func_800A9FCC`, `func_800AA09C` | psy-q-decomp `src/cd/cdread.c` (VERSION 40): this build keeps the read mode apart and a busy flag, and has a sync callback (`cb_sync`, the first) that puts the caller's back; `cd_read_retry` (the last) as below; `lib/psyq/src/libcd/cdread.c`, with the pre970318 cc1 |
 | libcd's `CdStatus`, `CdMode`, `CdLastPos`, `CdSetDebug` | `func_80136E28`, `func_80136E38`, `func_80136E48`, `func_80136E74` | `func_800A7614`, `func_800A7624`, `func_800A7660` (its `CdLastPos` `make sdk` links) | psy-q-decomp `src/cd/sys.c`; `CdStatus` reads its byte. Found in several places in the SDK objects, so `make sdk` can't place them |

@@ -57,8 +57,10 @@ changed.
   (0x800BD380-0x800BD4D0, lib_01), libetc's (0x800BD4D0-0x800BE660,
   lib_02: VSync's registers and counts, the interrupt handler's environment and
   stack, the callbacks, the video mode) and libgpu FONT's
-  (0x800BE660-0x800BF1F0, lib_02) from their C (`lib/psyq/src/libpress/libpress.c`,
-  `lib/psyq/src/libetc/`, `lib/psyq/src/libgpu/font.c`), the rest disassembled
+  (0x800BE660-0x800BF1F0, lib_02) and libgte's (0x800BF390-0x800C3BB0, lib_03:
+  MSC00's saved return address, CSTBL's sines and cosines, RATAN's arctangents)
+  from their C (`lib/psyq/src/libpress/libpress.c`,
+  `lib/psyq/src/libetc/`, `lib/psyq/src/libgpu/font.c`, `lib/psyq/src/libgte/`), the rest disassembled
   (`data_800BCF5C`, `data_800BCF90`, `data_800BF1F0`, ...).
 - **0x800C46F0 ($gp)-0x800C9F48**: the game's per-file data, in link order:
   each file's strings, small and large initialized globals and vtables in one
@@ -306,7 +308,7 @@ changed.
 - The PsyQ libraries' data (0x800BCF5C-0x800C46F0) and `.bss` stay
   disassembled (Sony's come from the SDK, `make sdk`), but the two parts
   that aren't Sony's: the developers' pad layer's (0x800C3BB0-0x800C3C54 and
-  0x800DE2F8-0x800DE378 its first object's, `lib/psyq/langimg/input/pad.c`;
+  0x800DE2F8-0x800DE378 its first object's (after libgte PATCHGTE's, 0x800DE2E8), `lib/psyq/langimg/input/pad.c`;
   0x800C3C64-0x800C3C80 and 0x800DE398-0x800DE420 its second's, `padana.c`),
   libcard's between them (0x800C3C54-0x800C3C64, INIT's stamp,
   `lib/psyq/src/libcard/init.c`; 0x800DE378-0x800DE398, PATCH's and END's
@@ -631,7 +633,8 @@ built with `-G0`, no small data), then `.sbss` and `.bss` to 0x801CFDD8.
 | 0x801BDD18-0x801BDD78 | the libraries' data (lib_01's rest) | disassembled (`data_801BDD18`) |
 | 0x801BDD78-0x801BDEC8 | libpress's data (lib_02): the MDEC's tables and registers | `lib/psyq/src/libpress/libpress.c` |
 | 0x801BDEC8-0x801BF058 | libetc's data (lib_02): VSync's registers and counts, the interrupt handler's environment and stack, the vertical blank's and DMA's callbacks, the video mode | `lib/psyq/src/libetc/` |
-| 0x801BF058-0x801BFD98 | the libraries' data (lib_02 to lib_04) | disassembled (`data_801BF058`) |
+| 0x801BF058-0x801BFD88 | the libraries' data (lib_02 to lib_03) | disassembled (`data_801BF058`) |
+| 0x801BFD88-0x801BFD98 | libgte MSC00's (lib_03): InitGeom's saved return address | `lib/psyq/src/libgte/msc00.s` |
 | 0x801BFD98-0x801BFE54 | the developers' pad layer's data (lib_04) | `lib/psyq/sces/input/padinfo.c` |
 | 0x801BFE54-0x801BFF14 | the libraries' data (libpad's) | disassembled (`data_801BFE54`) |
 | 0x801BFF14-0x801C0484 | libspu SPU's, S_INI's, S_M's, ZEROBUF's, S_RMP0's, libsnd SSINIT's and SSSTART's (lib_06) | `lib/psyq/src/libspu/`, `lib/psyq/src/libsnd/` |
@@ -640,7 +643,8 @@ built with `-G0`, no small data), then `.sbss` and `.bss` to 0x801CFDD8.
 | 0x801C0974-0x801C0A58 | the libraries' data | disassembled (`data_801C0974`) |
 | 0x801C0A58-0x801C0A60 | `.sbss`: SNMAIN's (the saved `$ra`, `D_801C0A58`) | disassembled (`sbss`) |
 | 0x801C0A60-0x801C6460 | `.bss`: chunk_00's slice buffer (`gSliceBuf`, 0x5A00 bytes) | `src/sces/chunk_00.cpp` |
-| 0x801C6460-0x801CE678 | `.bss`: the libraries' (lib_00 to lib_04's libgte) | disassembled (`bss`) |
+| 0x801C6460-0x801CE668 | `.bss`: the libraries' (lib_00 to lib_03) | disassembled (`bss`) |
+| 0x801CE668-0x801CE678 | `.bss`: libgte PATCHGTE's (lib_04): `_patch_gte`'s saved return address | `lib/psyq/src/libgte/patchgte.s` |
 | 0x801CE678-0x801CE780 | `.bss`: the pad layer's | `lib/psyq/sces/input/padinfo.c` |
 | 0x801CE780-0x801CFC70 | `.bss`: the libraries' (libpad's on) | disassembled (`bss_801CE780`) |
 | 0x801CFC70-0x801CFD80 | `.bss`: libsnd VM_INIT's (lib_08) | `lib/psyq/src/libsnd/vm_init.c` |
