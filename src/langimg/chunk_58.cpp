@@ -12,6 +12,7 @@
 extern "C" void *malloc(unsigned int n);
 #include "langimg/timer.h"
 #include "langimg/mr3.h"
+#include "langimg/cobjet.h"
 #include "langimg/motobase.h"
 #include "langimg/dashboard.h"
 #include "stdarg.h"
@@ -289,8 +290,11 @@ struct ScreenNew : Screen {
     }
 };
 
-// A sound and its flags
-struct Snd59 {
+// An object (0x30 bytes) of an unknown class: its flags, a mesh and a buffer it owns. Its only
+// instance is chunk_37b's file-scope static (D_800CB3D0), built and destroyed by that file's
+// static constructor and destructor (func_8005DB30, func_8005DAF4, under a users' count); nothing
+// else reads it, so what it is isn't known (#162)
+struct Static59 {
     struct {
         unsigned m_a : 12;
         unsigned m_b : 2;
@@ -303,28 +307,9 @@ struct Snd59 {
     void *m_28;
 };
 
-struct Kind59 {
-    u8 m_00[6];
-    u8 m_06;
-};
-
-struct Voice59 {
-    u8 m_00[4];
-    Kind59 *m_04;
-    int m_08;
-    short m_0C;
-    short m_0E;
-};
-
-struct Set59 {
-    Voice59 **m_00;
-    int m_04;
-};
-
 extern "C" {
-Snd59 *func_8008784C(Snd59 *s);
-void func_8008788C(Snd59 *s, int f);
-void func_80087900(Set59 *s, int a, int b);
+Static59 *func_8008784C(Static59 *s);
+void func_8008788C(Static59 *s, int f);
 void *memset(void *p, int c, unsigned int n);
 }
 
@@ -444,7 +429,7 @@ int PictureShow(WorkBuf *d, BsPicture *h, int mode, int x, int y, PictureMask *m
     }
 }
 
-Snd59 *func_8008784C(Snd59 *s) {
+Static59 *func_8008784C(Static59 *s) {
     s->m_00.m_a = 1;
     s->m_28 = 0;
     s->m_04 = 0;
@@ -454,7 +439,7 @@ Snd59 *func_8008784C(Snd59 *s) {
     return s;
 }
 
-void func_8008788C(Snd59 *s, int f) {
+void func_8008788C(Static59 *s, int f) {
     if (s->m_28) {
         operator delete(s->m_28);
         s->m_28 = 0;
@@ -468,25 +453,26 @@ void func_8008788C(Snd59 *s, int f) {
     }
 }
 
-/* The voices' two rates from their pitch and one of two scales. */
+/* Each model's Z averages' scale factors, for its triangles (0x8000000 / 3k) and quads
+ * (0x8000000 / 4k), k its m_08 (in 256ths) times the distance: a, or b for a mesh drawn by cells. */
 // The two do { } while (0) around the divisions weigh the constant 0x8000000
-// above the index and its x4 ($t0, $t2, $t1); the pitch p apart from the product
-// k gives the pitch $v1, and k = p; k *= b; in the then-arm keeps GCC's jump pass
+// above the index and its x4 ($t0, $t2, $t1); p apart from the product
+// k gives p $v1, and k = p; k *= b; in the then-arm keeps GCC's jump pass
 // from turning the if/else into k = p * a; if (...) k = p * b; (it does when both
 // arms are k = p * x;).
-void func_80087900(Set59 *s, int a, int b) {
+void ModelTableSetZScales(ModelTable *s, int a, int b) {
     int i;
 
-    if (s->m_00 && s->m_04 > 0) {
+    if (s->m_items && s->m_count > 0) {
         i = 0;
         do {
-            Voice59 *v = s->m_00[i];
+            Model *v = (Model *)s->m_items[i];
 
-            if (v && v->m_04) {
+            if (v && v->m_mesh) {
                 int p = v->m_08 >> 8;
                 int k;
 
-                if (v->m_04->m_06 & 2) {
+                if (v->m_mesh->m_flags & 2) {
                     k = p;
                     k *= b;
                 } else {
@@ -494,7 +480,7 @@ void func_80087900(Set59 *s, int a, int b) {
                 }
                 do {
                     do {
-                        v->m_0C = 0x8000000 / (k * 3);
+                        v->m_zsf3 = 0x8000000 / (k * 3);
                         k *= 4;
                         // A workaround: the quotient pinned to $a0. At this loop
                         // weight local alloc gives the division's unused remainder
@@ -502,11 +488,11 @@ void func_80087900(Set59 *s, int a, int b) {
                         // quotient $a1; the weight is what the constant needs.
                         register int q asm("$4") = 0x8000000 / k;
 
-                        s->m_00[i]->m_0E = q;
+                        ((Model *)s->m_items[i])->m_zsf4 = q;
                     } while (0);
                 } while (0);
             }
-        } while (++i < s->m_04);
+        } while (++i < s->m_count);
     }
 }
 
@@ -1156,7 +1142,6 @@ Screen *ScreenListGet(ScreenList *g, int i) {
 }
 
 /* The models' table (cobjet.h), after the file's data (0x800C8C68) */
-struct ModelTable;
 ModelTable *gModels = 0;
 
 /* (docs/matching/issue-61-langimg-chunk60.md) */

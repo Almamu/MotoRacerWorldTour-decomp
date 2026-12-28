@@ -60,7 +60,6 @@ void ReplayInputDelete(void *p, int f);
 void func_80050850(Race *r, int a);
 int func_8004B900(CModuleMr3 *o, CModuleGameMenu *m);
 int func_8004B844(CModuleMr3 *o, CModuleGameMenu *m);
-void func_80087900(struct Set27 *s, int a, int b);
 int func_800B5A1C(void);
 int printf(const char *fmt, ...);
 extern char D_800C5BDC[];

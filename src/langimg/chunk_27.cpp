@@ -829,7 +829,7 @@ int CModuleMenuAttach(CModuleMenu *o) {
     if (p) {
         r = CModuleKeepSetLayout(o, 1, 1);
         if (r) {
-            func_80087900((struct Set27 *)o->m_78, 0x3C, 0x3C);
+            ModelTableSetZScales(o->m_78, 0x3C, 0x3C);
             if (p->m_08 == 6) {
                 int v;
                 int a;

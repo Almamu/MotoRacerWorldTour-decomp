@@ -169,8 +169,10 @@ public:
     CobjetText *m_text; // 0x10
 };
 
+// The models (mesh.h's Model, as ints: ModelDraw takes them so) and how many
 struct ModelTable {
     int **m_items;
+    int m_count;
 };
 
 // A list of objects (a scene's?)
@@ -309,6 +311,9 @@ void CobjetScreenPosition(MATRIX *view, Cobjet *o, long *sxy);
 void ModelDraw(int *model, MATRIX *m);
 void ModelDrawSprite(int *model, MATRIX *m);
 void ModelDrawCopies(int *model, MATRIX *m);
+// chunk_58's: each model's Z averages' scale factors (m_zsf3, m_zsf4) from its m_08 and a
+// distance: far, or farCells for a mesh drawn by cells (the frustum's far distances)
+void ModelTableSetZScales(ModelTable *t, int far, int farCells);
 // A text's (CobjetText, as words): drawn at (x, y) when on screen, in the
 // colour page (halved), as letters (kind 1: plain, shadowed, boxed, blinking,
 // or typed out) or as its item (a sprite, framed for its kind 6, or a list of

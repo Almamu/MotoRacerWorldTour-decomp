@@ -6189,7 +6189,7 @@ tried=[9,16) -> $a0`. The tried range is the widened life above: egcs
 1.1.2 (2.91.66) stretches it by 3 halves at each end, 2.95.2 by 2, and
 only when nothing is free for that range does it retry the real life.
 Group D7's readings:
-- chunk_59's `func_80087900`: a division's unused remainder (refs 4
+- chunk_59's `ModelTableSetZScales`: a division's unused remainder (refs 4
   over 1 half: 80000) outranks its quotient (8 over 10), and the
   quotient's register is the one the remainder leaves. The first
   division's remainder takes `$v0` for halves [5,12), the address of
@@ -6619,7 +6619,7 @@ lists up where the registers agree. A temporary has no name, and the
 tool says so when `-g` changed the allocation (it didn't in the chunks
 tried).
 
-The workflow that took chunk_59's `func_80087900` from 10
+The workflow that took chunk_59's `ModelTableSetZScales` from 10
 to 2 off, one register at a time:
 
 1. Find the two pseudos that are swapped: match the differing instructions
@@ -6638,7 +6638,7 @@ to 2 off, one register at a time:
 Where a `do { } while (0)` goes matters as much as having one: it weighs
 only the statements inside it. A script that wraps every run of
 consecutive statements in one, two and three nested `do`s and compiles
-each is quick (`func_80087900`: 4 statements, 30 variants, from 26 off
+each is quick (`ModelTableSetZScales`: 4 statements, 30 variants, from 26 off
 to 2 with both `do`s around the last three, 20 to 37 with the second
 division left out).
 
@@ -6795,7 +6795,7 @@ Local alloc counts things the source doesn't show: a division's unused
 remainder (`divmodsi4` sets both) is a pseudo with one reference and a
 one-insn life, so its priority beats a quotient used once or twice
 further down, and it takes the register the quotient wants
-(`func_80087900`'s last 2 off).
+(`ModelTableSetZScales`'s last 2 off).
 
 The same count works the other way for a constant stored several times:
 grouped, its stores make a short life and a high priority; spread among
@@ -7096,7 +7096,7 @@ in each of the inner arms all three were alike and merged into the
 third's tail, as the original (167 to 84 off).
 
 **A product apart from its operand needs both arms to mention it.** In
-`func_80087900` the original shifts the pitch into `$v1` and multiplies
+`ModelTableSetZScales` the original shifts the pitch into `$v1` and multiplies
 into `$a0` in both arms of an if/else, so they're two variables (`p`
 and `k`). With `k = p * b;` and `k = p * a;` as the arms, GCC's jump pass
 turns it into `k = p * a; if (...) k = p * b;` (the multiply moves before
@@ -8248,7 +8248,7 @@ two (or two merged into one).
   value (`t = 33 - z; n = t & ~1;`, the original's `addiu $v1, $zero,
   0x21`) ends its copy of `b` there, and the function matches.
 - **A quotient pinned when the remainder outranks it.** chunk_59's
-  `func_80087900` needs its divisions two `do { } while (0)`s deep for
+  `ModelTableSetZScales` needs its divisions two `do { } while (0)`s deep for
   global alloc's order of the hoisted constant and the index, but at
   that weight local alloc gives the division's unused remainder (life 1)
   `$a0` before the quotient (group D7's trace). `register int q

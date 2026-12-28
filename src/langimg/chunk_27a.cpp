@@ -367,7 +367,7 @@ int CModuleMr3Attach(CModuleMr3 *o, int f) {
         for (i = 2; i >= 0; i--) {
             FrustumSetup(&o->m_7A4[i], 0, 0, 400, 400, 0, 80, 0, 0, 0, 0);
         }
-        func_80087900((struct Set27 *)o->m_78, o->m_race->m_10->m_4EC[s], o->m_race->m_10->m_4E8);
+        ModelTableSetZScales(o->m_78, o->m_race->m_10->m_4EC[s], o->m_race->m_10->m_4E8);
         if (p->m_08 == 6) {
             DisplaySetVSyncHook(DisplayTableGetDisplay(&gDisplayTable, o->m_display),
                                 (VSyncHook)RumbleVSync, 0);
