@@ -573,7 +573,7 @@ tools/exe_header.py psx-exe build/sces.elf build/sces.img build/sces.bin \
   `sdata_<address>.sdata.o`, `sbss_<address>.sbss.o` and
   `bss_<address>.bss.o` after the chunk before it; the libraries' `.data`
   and `.bss` disassembly around the lib chunks that define data of their
-  own, lib_03 and lib_04's pad layer, lib_07's heap, libapi's and libc2's, `data_800C46C0` last;
+  own, lib_03 and lib_04's pad layer, lib_07's heap, libapi's and libc2's, the last;
   docs/libraries.md, "Modules in C").
   The boot executable's has `ctors.o` first (`__CTOR_LIST__` starts
   `.rodata`), its resources (`resources.o`, data only) after the VLC

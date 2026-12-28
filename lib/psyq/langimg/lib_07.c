@@ -108,14 +108,14 @@
 
 #include "../src/libc2/todigit.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", sprintf);
+#include "../src/libc2/sprintf.c"
 
 #include "../src/libc2/memchr.c"
 
 #include "../src/libc/memmove.c"
 
-#include "../src/libc2/puts.c"
+#include "libc2/puts.c"
 
-#include "libc2/putchar.c"
+#include "../src/libc2/putchar.c"
 
 #include "../src/libc2/setjmp.s"

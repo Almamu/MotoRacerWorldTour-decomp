@@ -171,7 +171,7 @@ $(PSYQ_O3_MODULES): MODULE_CFLAGS := -O3
 $(PSYQ_O3_MODULES): MODULE_PAD16 := 1
 # libc2's and libc's modules in lib/psyq/src/ (but ATOI_0 and CTYPE_2, 4.6's,
 # which the executables have without their last word of padding) too.
-PSYQ_PAD16_SRC := $(foreach t,langimg sces,$(foreach m,libapi/first libc2/ctype libc/qsort libc2/bzero libc2/memcpy libc2/memset libc2/strcat libc2/strcmp libc2/strcpy libc2/strlen libc2/strncmp libc2/strncpy libc2/memchr libc2/puts libc2/todigit libc2/printf libc2/prnt libc/memmove libc/bcmp libgte/ratan,build/$(t)/lib/psyq/src/$(m).o))
+PSYQ_PAD16_SRC := $(foreach t,langimg sces,$(foreach m,libapi/first libc2/ctype libc/qsort libc2/sprintf libc2/bzero libc2/memcpy libc2/memset libc2/strcat libc2/strcmp libc2/strcpy libc2/strlen libc2/strncmp libc2/strncpy libc2/memchr libc2/todigit libc2/printf libc2/prnt libc/memmove libc/bcmp libgte/ratan,build/$(t)/lib/psyq/src/$(m).o))
 $(PSYQ_PAD16_SRC): MODULE_PAD16 := 1
 # A module the executables have without its first functions (the linker left
 # out what nothing calls) is padded as the whole one was: MODULE_PAD16_SKEW is
@@ -263,6 +263,10 @@ build/langimg/lib/psyq/src/libapi/first.o: MODULE_CC1 := $(PSYQ_CC1_PRE)
 # libc QSORT with it too: 970404's allocates its index and last element the
 # other way around.
 build/langimg/lib/psyq/src/libc/qsort.o: MODULE_CC1 := $(PSYQ_CC1_PRE)
+# libc2 SPRINTF too: 970404's keeps other constants in registers.
+build/langimg/lib/psyq/src/libc2/sprintf.o build/sces/lib/psyq/src/libc2/sprintf.o: MODULE_CC1 := $(PSYQ_CC1_PRE)
+# libc2 PUTS (lib/psyq/<target>/libc2/puts.c: its version stamp) padded as the rest of libc2.
+build/langimg/lib/psyq/langimg/libc2/puts.o build/sces/lib/psyq/sces/libc2/puts.o: MODULE_PAD16 := 1
 build/langimg/lib/psyq/src/libapi/first.o: MODULE_CFLAGS := -O3
 
 # A source file built unlike the rest of its library or target: <target>.<chunk>_GCC,
@@ -442,8 +446,7 @@ sces_OBJECTS := \
 	$(BUILD)/sces/lib/psyq/sces/lib_07.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_08.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_09.o \
-	$(BUILD)/sces/lib/psyq/sces/lib_10.o \
-	$(BUILD)/sces/asm/sces/data/data_801C0A34.data.o
+	$(BUILD)/sces/lib/psyq/sces/lib_10.o
 # Its resources: the files in src/sces/data/ as array initialisers
 # (tools/bin2c.py), which src/sces/resources.c includes.
 sces_RESOURCES := $(patsubst %,$(BUILD)/sces/%.inc,$(wildcard src/sces/data/*))
@@ -564,8 +567,7 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/asm/langimg/data/bss_800DE6C0.bss.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_06.o \
 	$(BUILD)/langimg/asm/langimg/data/data_800C4340.data.o \
-	$(BUILD)/langimg/lib/psyq/langimg/lib_07.o \
-	$(BUILD)/langimg/asm/langimg/data/data_800C46C0.data.o
+	$(BUILD)/langimg/lib/psyq/langimg/lib_07.o
 # Its 16-byte header (tools/exe_header.py) ends with a word whose meaning
 # isn't known.
 langimg_WORD    := 0x0009F720
