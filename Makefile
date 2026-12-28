@@ -104,6 +104,11 @@ PSYQ_CC1    := $(PSYQ_GNU)/gcc-cygnus-2.7.2-970404/cc1
 PSYQ_CC1_PRE := $(PSYQ_GNU)/gcc-cygnus-2.7.2-pre970318/cc1
 PSYQ_AS     := $(PSYQ_GNU)/binutils-2.8-970404-elf/as
 PSYQ_CFLAGS := -O2 -G0 -fsigned-char
+# The release a target's modules are, for those that differ between them
+# (VERSION in psy-q-decomp's sources): 4.3 in the game, 4.4 in the boot
+# executable (docs/libraries.md). A module of another release sets its own.
+build/langimg/%.o: PSYQ_VERSION = 43
+build/sces/%.o: PSYQ_VERSION = 44
 # libcd's CDREAD with cygnus-2.7.2-pre970318's cc1, as psy-q-decomp builds 4.3's
 # libcd BIOS, SYS, EVENT and CDREAD2 with: 970404's copies the first of
 # CdControl(CdlPause, NULL, NULL)'s zeros into the second (cd_read_retry).
@@ -493,8 +498,17 @@ build: $(foreach t,$(TARGETS),$($(t)_BIN))
 # A library chunk's modules written in C (lib/<name>/<target>/<library>/*.c,
 # docs/libraries.md): each is its own object, which the chunk that includes it
 # is joined from (tools/lib_chunk.py), and make sdk links.
-LIB_MODULES := $(foreach t,$(TARGETS),$(patsubst %,$(BUILD)/$(t)/%.o,$(basename $(wildcard lib/*/$(t)/*/*.c))))
-MODULE_CHUNKS := $(foreach t,$(TARGETS),$(patsubst %,$(BUILD)/$(t)/%.o,$(basename $(shell grep -l '^[[:space:]]*[#][[:space:]]*include[[:space:]]*".*[.]c"' $(wildcard lib/*/$(t)/*.c) /dev/null))))
+# A module in hand-written assembly (Sony's BIOS call stubs, libsn's startup,
+# ...: lib/<name>/<target>/<library>/*.s) is one too, and a chunk can include
+# a shared module (lib/psyq/src/<library>/) directly when it needs none of the
+# executable's names: its object is build/<target>/lib/psyq/src/<library>/....
+module_srcs = $(sort $(wildcard lib/*/$(1)/*/*.c lib/*/$(1)/*/*.s) $(patsubst $(CURDIR)/%,%,$(abspath \
+  $(foreach f,$(wildcard lib/*/$(1)/*.c),$(addprefix $(dir $(f)),$(shell sed -n 's/^[[:space:]]*[#][[:space:]]*include[[:space:]]*"\(.*[.][cs]\)".*/\1/p' $(f)))))))
+LIB_MODULE_SRCS := $(foreach t,$(TARGETS),$(addprefix $(t):,$(call module_srcs,$(t))))
+LIB_MODULES_C := $(foreach m,$(filter %.c,$(LIB_MODULE_SRCS)),$(BUILD)/$(subst :,/,$(basename $(m))).o)
+LIB_MODULES_S := $(foreach m,$(filter %.s,$(LIB_MODULE_SRCS)),$(BUILD)/$(subst :,/,$(basename $(m))).o)
+LIB_MODULES := $(LIB_MODULES_C) $(LIB_MODULES_S)
+MODULE_CHUNKS := $(foreach t,$(TARGETS),$(patsubst %,$(BUILD)/$(t)/%.o,$(basename $(shell grep -l '^[[:space:]]*[#][[:space:]]*include[[:space:]]*".*[.][cs]"' $(wildcard lib/*/$(t)/*.c) /dev/null))))
 SRC_OBJECTS := $(foreach t,$(TARGETS),$(patsubst %,$(BUILD)/$(t)/%.o,$(basename $(wildcard src/$(t)/*.c src/$(t)/*.cpp lib/*/$(t)/*.c lib/*/$(t)/*.cpp)))) $(LIB_MODULES)
 objects: $(SRC_OBJECTS)
 
@@ -593,10 +607,19 @@ $(foreach t,$(TARGETS),$(eval $(call target_rules,$(t))))
 # The PsyQ modules written in C, and the chunks that include them: the chunk's
 # asm built as any other's, between the modules' objects.
 define module_rules
-$(filter $(BUILD)/$(1)/%,$(LIB_MODULES)): $(BUILD)/$(1)/%.o: %.c $(PSYQ_CC1) $(FLAGS_STAMP)
+$(filter $(BUILD)/$(1)/%,$(LIB_MODULES_C)): $(BUILD)/$(1)/%.o: %.c $(PSYQ_CC1) $(FLAGS_STAMP)
 	@mkdir -p $$(dir $$@)
 	$$(if $$(MODULE_GCC),$$(call gcc_dir,$$(MODULE_GCC))/cpp $(CPPFLAGS) $$(call gcc_minor,$$(MODULE_GCC)) -MD $$(@:.o=.d) $$< | $$(call gcc_dir,$$(MODULE_GCC))/cc1 $(CC1FLAGS) $$(MODULE_CFLAGS) | $(MASPSX) $(MASPSXFLAGS) -G0 | $(AS) $(ASFLAGS) -o $$@,$(PSYQ_CPP) $(CPPFLAGS) -D__GNUC_MINOR__=7 -MD $$(@:.o=.d) $$< | $$(or $$(MODULE_CC1),$(PSYQ_CC1)) -quiet $(PSYQ_CFLAGS) $$(MODULE_CFLAGS) $$(if $$(MODULE_PAD16),| cat lib/psyq/pad16_head.s - lib/psyq/pad16_tail.s) | $(PSYQ_AS) -EL -G 0 $$(if $$(MODULE_PAD16),-W) -I include -o $$@)
 	$(OBJCOPY) -R .mdebug --set-section-alignment .rdata=4 $$@
+	$(ALIGN4) $$@
+	@sed -i 's|^[^:]*:|$$@:|' $$(@:.o=.d)
+
+# The hand-written ones: Sony's cpp (VERSION the release's, PSYQ_VERSION) and
+# binutils 2.8's as, as psy-q-decomp assembles them.
+$(filter $(BUILD)/$(1)/%,$(LIB_MODULES_S)): $(BUILD)/$(1)/%.o: %.s $(PSYQ_CC1) $(FLAGS_STAMP)
+	@mkdir -p $$(dir $$@)
+	$(PSYQ_CPP) -lang-asm -undef $(CPPFLAGS) -D_LANGUAGE_ASSEMBLY -DVERSION=$$(PSYQ_VERSION) -MD $$(@:.o=.d) $$< | $(PSYQ_AS) -EL -G 0 -o $$@
+	$(OBJCOPY) -R .mdebug $$@
 	$(ALIGN4) $$@
 	@sed -i 's|^[^:]*:|$$@:|' $$(@:.o=.d)
 

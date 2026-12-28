@@ -45,21 +45,24 @@ def chunk_sources(target):
 
 
 # A source file a chunk includes: a PsyQ module written in C
-# (lib/psyq/<target>/<library>/<module>.c, docs/libraries.md), in place of
-# its functions' INCLUDE_ASMs.
-MODULE_INCLUDE_RE = re.compile(r'^\s*#\s*include\s+"([^"]+\.c)"', re.M)
+# (lib/psyq/<target>/<library>/<module>.c, docs/libraries.md), or in
+# hand-written assembly (<module>.s), in place of its functions' INCLUDE_ASMs.
+MODULE_INCLUDE_RE = re.compile(r'^\s*#\s*include\s+"([^"]+\.[cs])"', re.M)
 
 
 def module_includes(src):
-    """[(match, path)] of the C files a chunk source includes."""
+    """[(match, path)] of the modules (C or assembly) a chunk source includes."""
     return [(m, (src.parent / m.group(1)).resolve()) for m in
             MODULE_INCLUDE_RE.finditer(src.read_text())]
 
 
 def source_text(src):
-    """A chunk's source with the C files it includes in their places."""
+    """A chunk's source with the C files it includes in their places (an
+    assembly module's include stays as it is)."""
     text = src.read_text()
     for m, path in reversed(module_includes(src)):
+        if path.suffix != ".c":
+            continue
         text = text[:m.start()] + source_text(path) + text[m.end():]
     return text
 

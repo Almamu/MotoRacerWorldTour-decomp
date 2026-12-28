@@ -8,47 +8,45 @@ INCLUDE_ASM("asm/sces/nonmatchings/lib_10", SpuIsTransferCompleted);
 
 #include "heap/largest.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", _exit);
+#include "../src/libapi/c58.s"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", FlushCache);
+#include "../src/libapi/c68.s"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", GPU_cw);
+#include "../src/libapi/c73.s"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", func_8014AB3C);
+#include "../src/libapi/c114.s"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", _96_remove);
+#include "../src/libapi/a07.s"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", DeliverEvent);
+#include "../src/libapi/a08.s"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", OpenEvent);
+#include "../src/libapi/a09.s"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", CloseEvent);
+#include "../src/libapi/a10.s"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", WaitEvent);
+#include "../src/libapi/a11.s"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", TestEvent);
+#include "../src/libapi/a12.s"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", EnableEvent);
+#include "../src/libapi/a13.s"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", DisableEvent);
+#include "../src/libapi/a23.s"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", ReturnFromException);
+#include "../src/libapi/a24.s"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", ResetEntryInt);
+#include "../src/libapi/a25.s"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", HookEntryInt);
+#include "../src/libapi/a36.s"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", EnterCriticalSection);
+#include "../src/libapi/a37.s"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", ExitCriticalSection);
+#include "../src/libapi/a91.s"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", ChangeClearPAD);
+#include "../src/libapi/l02.s"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", SysEnqIntRP);
+#include "../src/libapi/l03.s"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", SysDeqIntRP);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", ChangeClearRCnt);
+#include "../src/libapi/l10.s"
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_10", SetRCnt);
 
@@ -80,7 +78,7 @@ INCLUDE_ASM("asm/sces/nonmatchings/lib_10", _putchar);
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_10", _putchar_flash);
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", write);
+#include "../src/libapi/a53.s"
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_10", sprintf);
 

@@ -8,69 +8,67 @@ INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", SpuSetReverbModeDepth);
 
 #include "heap/largest.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", _exit);
+#include "../src/libapi/c58.s"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", FlushCache);
+#include "../src/libapi/c68.s"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", GPU_cw);
+#include "../src/libapi/c73.s"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", func_800B5AC0);
+#include "../src/libapi/c114.s"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", _96_remove);
+#include "../src/libapi/a07.s"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", DeliverEvent);
+#include "../src/libapi/a08.s"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", OpenEvent);
+#include "../src/libapi/a09.s"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", CloseEvent);
+#include "../src/libapi/a10.s"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", WaitEvent);
+#include "../src/libapi/a11.s"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", TestEvent);
+#include "../src/libapi/a12.s"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", EnableEvent);
+#include "../src/libapi/a13.s"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", DisableEvent);
+#include "../src/libapi/a23.s"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", ReturnFromException);
+#include "../src/libapi/a24.s"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", ResetEntryInt);
+#include "../src/libapi/a25.s"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", HookEntryInt);
+#include "../src/libapi/a36.s"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", EnterCriticalSection);
+#include "../src/libapi/a37.s"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", ExitCriticalSection);
+#include "../src/libapi/a39.s"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", SetSp);
+#include "../src/libapi/a50.s"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", open);
+#include "../src/libapi/a51.s"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", lseek);
+#include "../src/libapi/a52.s"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", read);
+#include "../src/libapi/a53.s"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", write);
+#include "../src/libapi/a54.s"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", close);
+#include "../src/libapi/a65.s"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", format);
+#include "../src/libapi/a67.s"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", nextfile);
+#include "../src/libapi/a69.s"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", erase);
+#include "../src/libapi/a91.s"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", ChangeClearPAD);
+#include "../src/libapi/l02.s"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", SysEnqIntRP);
+#include "../src/libapi/l03.s"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", SysDeqIntRP);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", ChangeClearRCnt);
+#include "../src/libapi/l10.s"
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", firstfile);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", firstfile2);
+#include "../src/libapi/a66.s"
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", ReadInitPadFlag);
 
