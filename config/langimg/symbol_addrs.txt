@@ -80,6 +80,7 @@ _._9CobjetHud = 0x8004C12C; // type:func
 _._14Cobjet2dVFonts = 0x8004C14C; // type:func
 // chunk_30: the players' cameras, their view kinds and modes (mr3.h); the modes whose view
 // isn't clear are named by their number
+CNamedDelete = 0x8004C184; // type:func
 Mr3SetPlayerEntry = 0x8004C1BC; // type:func
 Mr3CamerasReset = 0x8004C38C; // type:func
 Mr3SetCameraAngles = 0x8004C3FC; // type:func
@@ -112,6 +113,7 @@ gCobjetVFontsVtable_27 = 0x800C5CC8; // chunk_27's copy of _vt.12CobjetVFonts
 _vt.12CobjetVFonts = 0x800C64D8;
 _vt.9CobjetHud = 0x800C64E8;
 _vt.14Cobjet2dVFonts = 0x800C64F8;
+gCNamedVtable = 0x800C6508;
 gTrackList = 0x800C6710;
 gCrashFallTrack = 0x800C75F4;
 gCobjetAnims = 0x800C873C;

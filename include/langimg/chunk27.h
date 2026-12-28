@@ -49,10 +49,6 @@ extern u8 gCobjetVFontsVtable_27[];
 extern int D_800D5FC8;
 void CobjetDtor27(void *o, int f) asm("_._6Cobjet");
 void __builtin_vec_delete(void *p);
-// module.h's gModuleRunner declared small (an int), as chunk_26 does
-extern int gModuleRunnerS __asm__("gModuleRunner");
-int RaceNext(CModuleMr3 *o, CModuleGameMenu *m);
-int RaceQuitToMenu(CModuleMr3 *o, CModuleGameMenu *m);
 int printf(const char *fmt, ...);
 extern char D_800C5BDC[];
 struct Buf27; // chunk_58's buffer
@@ -76,16 +72,12 @@ extern char D_800C5BB8[], D_800C5BC8[];
 void MusicStop(int a);
 void SfxUnloadMenu(void);
 void __builtin_delete(void *p);
-void TrackRecordsDraw(int a);
 void CobjetEnvMapDelete(Obj27b *o, int f) __asm__("_._12CobjetEnvMap");
 void CobjetVFontsDelete_27(Obj27b *o, int f);
 extern int gGameFlagIndex;
 extern int D_800D496C, D_800D4970, D_800D5F50, D_800D5F54;
 extern int D_800C57EC[], D_800C57F8[];
 extern int D_800CB2C0;
-int DemoStart(int a);
-void RaceStartFromMenu(void);
-int RaceStart(void);
 void FrustumSetup(Frustum *e, int a, int b, int c, int d, int e2, int f, int g, int h, int i,
                   int j);
 void BackdropSetView(void *v, int i, Screen *t, int a);

@@ -22,10 +22,10 @@
 
 extern "C" {
 
-void FrameEndHook(void);
+void FrameEndHook(int a); // module.h's (chunk_74 doesn't include it)
 }
 
-void FrameEndHook(void) {
+void FrameEndHook(int a) {
 }
 
 /* Relocates: each offset's word gets the base added. */

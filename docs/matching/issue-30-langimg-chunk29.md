@@ -26,7 +26,7 @@ small globals.
 
 - **The scalar declaration, again.** It fixed four things here (chunk_47
   has the technique):
-  - two vtables (`extern int D_800C6508;`, used as `&D_800C6508`): the
+  - two vtables (`extern int gCNamedVtable;`, used as `&gCNamedVtable`): the
     destructors loaded them into the right register;
   - the global object's two vtables;
   - the menus' item table (`&gModuleRunner`), whose address the original
@@ -77,7 +77,7 @@ small globals.
 | `TrackMemScale` | matches | a value placed on the scale (wave 4) |
 | `TrackMemSize` | matches | the scale's length, `Len29` (wave 4) |
 | `ModuleSlotsOwnerEntry4` to `ModuleSlotsOwnerEntry1` | match | return 1 |
-| `_._12CobjetVFonts` to `func_8004C184` | match | destructors |
+| `_._12CobjetVFonts` to `CNamedDelete` | match | destructors |
 | `Mr3SetPlayerEntry` | matches | a player given a bike |
 | `Mr3CamerasReset` | matches | both players set up |
 | `Mr3SetCameraAngles`, `Mr3SetCameraDistance` | match | a player's values set |

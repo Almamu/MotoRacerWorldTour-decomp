@@ -698,7 +698,7 @@ int CModuleMenuDraw(CModuleMenu *o) {
     return 1;
 }
 
-// The game menu's step by the stage's state: 4 sets up the keys, 7 starts the next demo from two tables by D_800D5F64 (clamped to 0-2), 6 quits to the module the flags at 0xB4 and 0xBC pick. DemoStart and RaceStart are declared int (chunk_29 has the latter so; the global load after the call takes the original's $v1). D_800C57F8 is declared 8 bytes long (-G8 small data to cc1: its address one la) and D_800C57EC is the header's array (split).
+// The game menu's step by the stage's state: 4 sets up the keys, 7 starts the next demo from two tables by D_800D5F64 (clamped to 0-2), 6 quits to the module the flags at 0xB4 and 0xBC pick. RaceStart is called as RaceStartI, declared int (mr3.h: the global load after the call takes the original's $v1). D_800C57F8 is declared 8 bytes long (-G8 small data to cc1: its address one la) and D_800C57EC is the header's array (split).
 extern int D_800C57F8s[2] __asm__("D_800C57F8");
 int CModuleMenuFrame(CModuleMenu *o) {
     int s;
@@ -773,7 +773,7 @@ int CModuleMenuFrame(CModuleMenu *o) {
                         D_800D5F50 = D_800D496C;
                         D_800D5F54 = D_800D4970;
                     }
-                    RaceStart();
+                    RaceStartI();
                 } else {
                     RaceStartFromMenu();
                 }
@@ -781,7 +781,7 @@ int CModuleMenuFrame(CModuleMenu *o) {
         } else if (((Stage27c *)o->m_A4->m_varBuf)->m_1C) {
             CModuleMenuQuit(o);
             D_800D5FC8 = gGameFlagIndex;
-            RaceStart();
+            RaceStartI();
         } else {
             CModuleMenuQuit(o);
             ModuleRunnerPost((ModuleMsg *)&gModuleRunnerS, 2, -1, 2, 0x11, 2, &D_800CB2C0, 7);
