@@ -352,9 +352,9 @@ langimg.chunk_33_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=$(
 # The externs each file of the game reaches through $gp (maspsx's --small-externs:
 # ASPSX knew their sizes, maspsx is told; docs/decomp.md, "Linking"). Not compiler flags.
 # A file not listed reaches none.
-langimg.chunk_02a_SMALL := gCobjetAngleLast,gCobjetMatrixDepth,gCobjetRefs
-langimg.chunk_03_SMALL := D_800C4988,gFrustumRefs
-langimg.chunk_07_SMALL := gRandomFractionNext,gRandomFractionsRefs
+langimg.cobjet_SMALL := gCobjetAngleLast,gCobjetMatrixDepth,gCobjetRefs
+langimg.frustum_SMALL := D_800C4988,gFrustumRefs
+langimg.particle_SMALL := gRandomFractionNext,gRandomFractionsRefs
 langimg.chunk_18_SMALL := gSceneOverlayOn,gSceneKeyTaken
 langimg.chunk_24_SMALL := gGameMenuTextBufLast,D_800CABB8
 langimg.chunk_26_SMALL := gModuleNextId,gModuleList,gModuleAdding,D_800CAE84,gModuleRunnerUsers
@@ -523,14 +523,14 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/lib/sound/langimg/chunk_01.o \
 	$(BUILD)/langimg/src/langimg/ctors.o \
 	$(BUILD)/langimg/lib/cdaudio/langimg/chunk_01b.o \
-	$(BUILD)/langimg/src/langimg/chunk_02.o \
-	$(BUILD)/langimg/src/langimg/chunk_02a.o \
-	$(BUILD)/langimg/src/langimg/chunk_03.o \
-	$(BUILD)/langimg/src/langimg/chunk_07.o \
-	$(BUILD)/langimg/src/langimg/chunk_08.o \
-	$(BUILD)/langimg/src/langimg/chunk_09.o \
+	$(BUILD)/langimg/src/langimg/uilist.o \
+	$(BUILD)/langimg/src/langimg/cobjet.o \
+	$(BUILD)/langimg/src/langimg/frustum.o \
+	$(BUILD)/langimg/src/langimg/particle.o \
+	$(BUILD)/langimg/src/langimg/rider.o \
+	$(BUILD)/langimg/src/langimg/bike.o \
 	$(BUILD)/langimg/src/langimg/cockpit.o \
-	$(BUILD)/langimg/src/langimg/chunk_17b.o \
+	$(BUILD)/langimg/src/langimg/crashbody.o \
 	$(BUILD)/langimg/src/langimg/chunk_18.o \
 	$(BUILD)/langimg/src/langimg/chunk_22b.o \
 	$(BUILD)/langimg/src/langimg/chunk_23.o \

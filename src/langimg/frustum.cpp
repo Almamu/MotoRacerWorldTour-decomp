@@ -1,3 +1,4 @@
+#include "langimg/frustum.h"
 #include "common.h"
 #include "gte.h"
 #include "langimg/bike.h"
@@ -6,7 +7,6 @@
 #include "langimg/dashboard.h"
 #include "langimg/display.h"
 #include "langimg/font.h"
-#include "langimg/frustum.h"
 #include "langimg/gamestate.h"
 #include "langimg/loading.h"
 #include "langimg/motobase.h"

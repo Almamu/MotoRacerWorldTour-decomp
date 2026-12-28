@@ -1,6 +1,6 @@
+#include "langimg/cobjet.h"
 #include "common.h"
 #include "gte.h"
-#include "langimg/cobjet.h"
 #include "langimg/display.h"
 #include "langimg/envmap.h"
 #include "langimg/font.h"
