@@ -1,9 +1,10 @@
 # langimg's data map
 
-Where langimg's initialized data comes from, and how much of it the C owns.
-The goal is a build that doesn't need splat's disassembled data
-(`asm/langimg/data/*.s`): every byte of `.data` emitted by the object that
-owned it in the original link. docs/decomp.md ("Data") has the mechanics of
+Where langimg's initialized data comes from. All of it is C (or the
+hand-written assembly of the modules that are assembly): every byte of
+`.data`, `.sdata`, `.sbss` and `.bss` is emitted by the object that owned it
+in the original link, and nothing is disassembled (`asm/` holds only splat's
+stamps). docs/decomp.md ("Data") has the mechanics of
 a chunk owning its `.data`; this file is the map and the state.
 
 ## Tools
@@ -60,9 +61,10 @@ changed.
   (0x800BE660-0x800BF1F0, lib_02) and SYS's (0x800BF1F0-0x800BF390, lib_02) and libgte's (0x800BF390-0x800C3BB0, lib_03:
   MSC00's saved return address, CSTBL's sines and cosines, RATAN's arctangents)
   from their C (`lib/psyq/src/libcd/`, `lib/psyq/src/libpress/libpress.c`,
-  `lib/psyq/src/libetc/`, `lib/psyq/src/libgpu/font.c`, `sys.c`, `lib/psyq/src/libgte/`), the rest disassembled
-  (`data_800C3C80`, ...), libcd SYS's (0x800BCF90-0x800BD010, lib_00) from `lib/psyq/src/libcd/sys.c`, BIOS's (0x800BD010-0x800BD330, lib_00) from `lib/psyq/src/libcd/bios.c`, SNMAIN's (0x800BCF5C-0x800BCF80, lib_00) from
-  `lib/psyq/src/libsn/snmain.s`.
+  `lib/psyq/src/libetc/`, `lib/psyq/src/libgpu/font.c`, `sys.c`, `lib/psyq/src/libgte/`), libcd SYS's (0x800BCF90-0x800BD010, lib_00) from `lib/psyq/src/libcd/sys.c`, BIOS's (0x800BD010-0x800BD330, lib_00) from `lib/psyq/src/libcd/bios.c`, SNMAIN's (0x800BCF5C-0x800BCF80, lib_00) from
+  `lib/psyq/src/libsn/snmain.s`; the other modules' data from theirs too
+  (`lib/psyq/src/`, docs/libraries.md, "Modules in C"). `make sdk` links
+  Sony's objects instead.
 - **0x800C46F0 ($gp)-0x800C9F48**: the game's per-file data, in link order:
   each file's strings, small and large initialized globals and vtables in one
   section, `.sdata` (hence maspsx_plus's `--data-as-sdata`). The order follows the
@@ -286,7 +288,7 @@ changed.
 | #1218 | lib/sound chunk_01, chunk_04, 11, 14, 19, 22, 22b, 33, 37, 39, 45c (literals), 56 (and its table), 57 (literals), 59, 68 |
 | #1220 | chunk_26 (5 strings), 29 (2), 31 (2), 35 (2 strings, 2 tables), 69 (10), 70 (15), 74 (1) |
 | #1221 | globals.c and lib/cdaudio's chunk_01b (0x800B8744-0x800BCF5C) |
-| this PR | globals.c split by file: chunk_44b, 52, 71b, 73, 74b (0x800B8788-0x800BCF5C) |
+| #1248 | globals.c split by file: chunk_44b, 52, 71b, 73, 74b (0x800B8788-0x800BCF5C) |
 | #1224 | chunk_00, 02, 02d, 06, 46, 48, 53, 55, 58 (0x800C8B58 tables), 65, 67 (tables and initialized globals) |
 | #1223 | chunk_70 (the menu bindings: 0x800C94D0-0x800C9BF8), chunk_45c (sound names, banks, reverbs and its globals: 0x800C7764-0x800C7F90), chunk_60 (packet globals, vtables, settings: 0x800C8C6C-0x800C8D34), chunk_47 (0x800C8388-0x800C8454) |
 | #1227 | chunk_21 (0x800C4D88-0x800C4E14), chunk_23 (0x800C4E54-0x800C4F70, with CModule's vtable), chunk_29 (its record formats, to 0x800C6488), chunk_34 (0x800C6818-0x800C68AC) |
@@ -295,39 +297,29 @@ changed.
 | #1233 | chunk_38 with the old chunk_39 and chunk_40 (0x800C6AE0-0x800C75F4: chunk_27's `D_800C71BC`, the picks' and tricks' tables, the trick names and their table) |
 | #1240 | chunk_01 (`"Null handle"`), 02 (`D_800C4938`), 02d (the four Cobjet vtables), 03 (`D_800C4988`), 14 (`D_800C4D5C`, CobjetMotoHumain's vtable), 17 (`gCockpitBlink`), 33 (`D_800C6804`), 36c (its strings and tables, 0x800C690C-0x800C6AB8), 37 (its colours), 38 (its tail, 0x800C75F4-0x800C7764, with the vtables of 41-44), 58 (the texts' pointer and the language names), 59 (`gModels`), 68 (`D_800C92C4`, `"%d"`) |
 | #1242 | chunk_51 (the animations' data and vtables, 0x800C873C, and the display's tail: 0x800C873C-0x800C88FC), 56 (0x800C89F4-0x800C8AB0, with `D_800C8A70`/`D_800C8A74` and `gDashboardDef`), 68 (0x800C8DBC-0x800C92B0: the loose words, `_ramsize`, the layouts), 69 (0x800C9330-0x800C94D0: the cheats, the bindings' pointers), 70 (0x800C9BF8-0x800C9CD8: the card pages' words and messages), 71 (0x800C9CD8-0x800C9F14), 72 (0x800C9F14-0x800C9F38) |
-| this PR | chunk_26 (0x800C56B0-0x800C5804, 0x800C5868-0x800C5994: chunk_27's tables, the scene names), 27 (0x800C5A80-0x800C5E0C: CModuleMenu's vtable, the zero table), 27b (`gRace`), 28 (0x800C5E18-0x800C6444: CModuleMr3's vtable, the class names, the screens' layouts), 29 (its vtables), 30 (0x800C6518-0x800C66EC), 31 (0x800C66EC-0x800C675C), 32 (its colours and word), 33 (0x800C6770-0x800C67CC) |
+| #1245 | chunk_26 (0x800C56B0-0x800C5804, 0x800C5868-0x800C5994: chunk_27's tables, the scene names), 27 (0x800C5A80-0x800C5E0C: CModuleMenu's vtable, the zero table), 27b (`gRace`), 28 (0x800C5E18-0x800C6444: CModuleMr3's vtable, the class names, the screens' layouts), 29 (its vtables), 30 (0x800C6518-0x800C66EC), 31 (0x800C66EC-0x800C675C), 32 (its colours and word), 33 (0x800C6770-0x800C67CC) |
 
 ## Left in the per-file data
 
-- Nothing of the game's: every byte from 0x800C46F0 to 0x800C9F40 is a
-  chunk's `.sdata` (the chunk at its place in link order; the files above
-  marked "one file" aren't merged yet), and the last word lib_00's
-  (0x800C9F40, libsn `_NEW_HAN`'s `__new_handler`, C in
-  `lib/psyq/src/libsn/new_han.c`).
+- Nothing: every byte from 0x800C46F0 to 0x800C9F40 is a chunk's `.sdata`
+  (the chunk at its place in link order; the files above marked "one file"
+  aren't merged yet), and the last word lib_00's (0x800C9F40, libsn
+  `_NEW_HAN`'s `__new_handler`, C in `lib/psyq/src/libsn/new_han.c`).
 - chunk_71/72: their rodata-string tails are files of their own, not split
   (their data is defined as named arrays meanwhile).
-- The PsyQ libraries' data (0x800BCF5C-0x800C46F0) and `.bss` stay
-  disassembled (Sony's come from the SDK, `make sdk`), but the two parts
-  that aren't Sony's: the developers' pad layer's (0x800C3BB0-0x800C3C54 and
-  0x800DE2F8-0x800DE378 its first object's (after libgte PATCHGTE's, 0x800DE2E8), `lib/psyq/langimg/input/pad.c`;
-  0x800C3C64-0x800C3C80 and 0x800DE398-0x800DE420 its second's, `padana.c`),
-  libpad's after it (0x800C3C80-0x800C3D30, PADMAIN's, PADIF's, PADPORTD's;
-  0x800DE420-0x800DE6C0, PADMAIN's, PADCMD's, PADPORTD's: `lib/psyq/src/libpad/`;
-  then the libraries' commons, 0x800DE6C0-0x800DE6E8, WAITRC2's and libspu's,
-  docs/libraries.md, "Commons"),
-  libcard's between them (0x800C3C54-0x800C3C64, INIT's stamp,
-  `lib/psyq/src/libcard/init.c`; 0x800DE378-0x800DE398, PATCH's and END's
-  saved return addresses, `patch.s`, `end.s`)
-  and the heap's `.bss` (0x800DE6E8-0x800DE720, `lib/psyq/src/heap/heap.h`),
-  with the disassembly cut around them (docs/libraries.md, "Modules in C").
+- The PsyQ libraries' data (0x800BCF5C-0x800C46F0) and `.bss` are their
+  modules' C too (#1419-#1432; docs/libraries.md, "Modules in C"), the
+  developers' pad layer's (`lib/psyq/langimg/input/`), libpad's, libcard's,
+  the libraries' commons (docs/libraries.md, "Commons") and the heap's
+  `.bss` (`lib/psyq/src/heap/heap.h`) among them.
+- The vtables are data tables, not GCC's (docs/decomp.md, "Vtables").
 
 ## .data and .sdata
 
 As psylink grouped them, which the build follows (docs/decomp.md,
 "Linking"): `.data` from 0x800B8734 to 0x800C46F0 (chunk_01b's,
 the `-G0` files' data and the PsyQ libraries'), `.sdata` from 0x800C46F0 ($gp) to
-0x800C9F48 (all of the per-file data: the chunks' `.sdata` segments and
-the disassembled `sdata_<address>` blocks, segment type `sdata`), then
+0x800C9F48 (all of the per-file data: the chunks' `.sdata` segments), then
 `.bss`.
 
 ## .bss
@@ -381,9 +373,9 @@ int gCanimTimeNow, gCanimTimeRun, gCanimTimeGame;
 ```
 
 a `[.sbss, chunk_X]` segment (`{ start: 0xB8758, type: .sbss, vram: ...,
-name: chunk_X }`) in config/langimg.yaml cutting the disassembled `sbss`
-block around it, and the disassembled pieces (`sbss_<address>.sbss.o`)
-after the object before them in `langimg_OBJECTS`. The declarations' order
+name: chunk_X }`) in config/langimg.yaml (while the rest was disassembled,
+it cut the `sbss` block around it, the pieces linked after the object
+before them in `langimg_OBJECTS`). The declarations' order
 is the layout's: a header that declares them in another order (anim.h had
 `gPoseDefaultPosition` before its users count) is put in the original's.
 A small one stays small data for `$gp` within the chunk's `--small-externs`.
@@ -734,9 +726,8 @@ The file ends at 0x801C0A58; the zeros after it up to its 2 KB sector
 
 ## Left
 
-- The libraries' data and `.bss` stay disassembled: Sony's come from the
-  SDK (`make sdk`). The two parts that aren't Sony's are C: the developers'
-  pad layer's (one object in the original, so its data is all defined in its
-  first module, `padinfo.c`) and the heap's (docs/libraries.md, "Modules in
-  C": the disassembly is cut around them, the pieces linked before and after
-  their chunks).
+- Nothing: the libraries' data and `.bss` are their modules' C (`make sdk`
+  links Sony's objects instead), the developers' pad layer's (one object in
+  the original, so its data is all defined in its first module,
+  `padinfo.c`) and the heap's among them (docs/libraries.md, "Modules in
+  C").

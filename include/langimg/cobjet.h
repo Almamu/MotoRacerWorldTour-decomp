@@ -8,8 +8,9 @@
 #include "langimg/vecmath.h"
 #include "langimg/canim.h"
 
-// The vtables live in the disassembled data for now (docs/decomp.md, "Data
-// sections"); this keeps GCC from emitting them here.
+// The vtables are data tables in the files that own them (vtable.h): GCC 2.91.66 would
+// write them to .rodata, the game has them in each file's data, so this keeps GCC from
+// emitting them (docs/decomp.md, "Vtables").
 #pragma interface
 
 // Cobjet and its subclasses' names are the game's (its class table, chunks
