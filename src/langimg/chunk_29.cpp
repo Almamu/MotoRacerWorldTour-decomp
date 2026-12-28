@@ -176,8 +176,8 @@ extern Cars28 *D_800C9EEC;
 extern char D_800C6440[];
 extern Sc29 D_800C5FF4[];
 // The display's vtable: the entry at 0x60
-extern int D_800C8DC4;
-extern int D_800C8DC8;
+extern int _ramsize;
+extern int _stacksize;
 extern int gRndSplitLength;
 extern char D_800C642C[];
 extern "C" {}
@@ -421,7 +421,7 @@ int RaceSlotsLoad(ModuleSlotsOwner *l) {
 
 /* The free memory shown: D_800C5FF4 through an 8-byte alias (the index scaled before the
  * table's address), the margin 16 in a local, t scaled in a statement of its own (it then
- * takes $v0, and D_800C8DC8 loads after it is added) and the vtable's function returning an
+ * takes $v0, and _stacksize loads after it is added) and the vtable's function returning an
  * int. */
 extern u8 D_800C5FF4s[8] __asm__("D_800C5FF4");
 int RaceSlotsStart(ModuleSlotsOwner *o) {
@@ -432,7 +432,7 @@ int RaceSlotsStart(ModuleSlotsOwner *o) {
     DisplayVtEntry *v;
 
     e->m_38 = DisplayTableGetDisplay(&gDisplayTable, *(int *)o->m_08[0])->m_screens.m_layout;
-    n = func_800B5A1C() - m;
+    n = HeapLargestFree() - m;
     s = g->m_world->m_44 << 2;
     if (e->m_38) {
         s = g->m_world->m_44 << 3;
@@ -440,7 +440,7 @@ int RaceSlotsStart(ModuleSlotsOwner *o) {
     {
         int t = TrackMemSize(e);
         t = t * 281 / 256;
-        printf(D_800C642C, (u32)(D_800C8DC4 - m - n + t + s + D_800C8DC8 + 0x3FF) >> 10);
+        printf(D_800C642C, (u32)(_ramsize - m - n + t + s + _stacksize + 0x3FF) >> 10);
     }
     n -= s;
     Show28(e, n, g, &gWorldViews, 0);
@@ -449,7 +449,7 @@ int RaceSlotsStart(ModuleSlotsOwner *o) {
         Show28(e, n, g, &gWorldView1, 1);
         gRndSplitLength = 190;
     }
-    n = func_800B5A1C() - m;
+    n = HeapLargestFree() - m;
     v = gDisplay->m_vt; // entry 12: the packets' buffer allocated
     v[12].m_func((char *)gDisplay + v[12].m_delta, (n / 2) & ~3);
     return 1;

@@ -117,8 +117,8 @@ with the same symbol for its last store, plus:
 - `RaceSlotsStart` written and parked (71 off): the free memory shown,
   then two runs of four lookups on the screen's tables, each into a sound
   set (`Show28`), and the display's vtable call. The middle is the
-  original's. Left: the start, where GCC folds `(D_800C8DC4 - 16) - n`
-  into `D_800C8DC4 - r` and keeps `r` in a saved register, and the
+  original's. Left: the start, where GCC folds `(_ramsize - 16) - n`
+  into `_ramsize - r` and keeps `r` in a saved register, and the
   vtable call's registers.
 
 ## Group 2
@@ -148,8 +148,8 @@ original builds among the stores and GCC after them.
 
 ## Group 2c, wave 4
 
-`RaceSlotsStart` from 71 to 65 off: the printed value's `D_800C8DC4 - 16
-- n` had been folded to `D_800C8DC4 - r` (`n` is the call's result `r`
+`RaceSlotsStart` from 71 to 65 off: the printed value's `_ramsize - 16
+- n` had been folded to `_ramsize - r` (`n` is the call's result `r`
 less 16), keeping `r` in a saved register. With the margin in a local
 (`int m = 16;`, used for both `n`s and the printed value) GCC subtracts
 16 and `n` as the original; the scaled width read into a local before
@@ -188,7 +188,7 @@ this). The printing call in a `do { } while (0)` (`tools/sweep.py
 dowhile`) fixed the instruction the rest was shifted by, and its first
 argument read into a local after `t` (the permuter's find) the label's
 address order. Left: `t` in `$v1` where the original has `$v0`
-(`D_800C8DC8` is loaded before `t` is added here, after it there) and
+(`_stacksize` is loaded before `t` is added here, after it there) and
 the vtable call's registers at the end. A position count hides this
 kind of progress: with the alias alone it read 166 (one instruction
 short), 21 when aligned.
@@ -203,9 +203,9 @@ short), 21 when aligned.
 - The scaled width in a statement of its own: `int t =
   TrackMemSize(e); t = t * 281 / 256;`. Written as one expression the
   multiplication's last `addu` went to `$v1` and `t` kept it, so
-  `D_800C8DC8` could take `$v0` and the second scheduling pass loaded it
+  `_stacksize` could take `$v0` and the second scheduling pass loaded it
   early. With the call's result its own value, `t` ends in `$v0` as the
-  original's, and `D_800C8DC8` loads after it is added (10 to 0). The
+  original's, and `_stacksize` loads after it is added (10 to 0). The
   dumps showed the first scheduling pass already had the original's
   order (`-dS`): the difference was the registers, not the order.
 

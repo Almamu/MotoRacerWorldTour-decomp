@@ -5,15 +5,15 @@
 
 #include "pad2.h"
 
-extern int D_801BFDA0;   /* stop at the first callback */
-extern int D_801BFDAC[]; /* each button's bit */
-extern unsigned short D_801BFE44[];
-extern int D_801CE778;
+extern int gInputStopAtFirst;  /* stop at the first callback */
+extern int gInputButtonBits[]; /* each button's bit */
+extern unsigned short gInputAnalog[];
+extern int gInputLastPads;
 
 Ana *InputReadAnalog(int port);
 int InputCheckPort(int port);
 
-int func_8013F4E0(int port, H *h, int arg) {
+int InputAnalogEvents(int port, H *h, int arg) {
     Ev ev;
     int ret;
     unsigned int i;
@@ -22,7 +22,7 @@ int func_8013F4E0(int port, H *h, int arg) {
     Ana *a;
 
     ret = 0;
-    old = D_801BFE44[port];
+    old = gInputAnalog[port];
     port &= 0xF;
     a = InputReadAnalog(port);
     ev.cur = a->buttons;
@@ -37,34 +37,34 @@ int func_8013F4E0(int port, H *h, int arg) {
         }
         for (i = 0; i < 17; i++) {
             if (tbl[i] != 0) {
-                if (a->buttons & D_801BFDAC[i]) {
-                    if (old & D_801BFDAC[i]) {
+                if (a->buttons & gInputButtonBits[i]) {
+                    if (old & gInputButtonBits[i]) {
                         ev.val = 0xFE;
                         tbl[i](&ev, arg, h->id);
                         ret = 1;
-                        if (D_801BFDA0) {
+                        if (gInputStopAtFirst) {
                             goto end;
                         }
                     } else {
                         ev.val = 0xFF;
-                        D_801BFE44[port] |= D_801BFDAC[i];
+                        gInputAnalog[port] |= gInputButtonBits[i];
                         tbl[i](&ev, arg, h->id);
                         ret = 1;
-                        if (D_801BFDA0) {
+                        if (gInputStopAtFirst) {
                             goto end;
                         }
                     }
-                } else if (old & D_801BFDAC[i]) {
+                } else if (old & gInputButtonBits[i]) {
                     ev.val = 0;
-                    D_801BFE44[port] &= ~D_801BFDAC[i];
+                    gInputAnalog[port] &= ~gInputButtonBits[i];
                     tbl[i](&ev, arg, h->id);
                     ret = 1;
-                    if (D_801BFDA0) {
+                    if (gInputStopAtFirst) {
                         goto end;
                     }
                 }
             } else {
-                D_801BFE44[port] |= D_801BFDAC[i] & a->buttons;
+                gInputAnalog[port] |= gInputButtonBits[i] & a->buttons;
             }
         }
         if (h->axis[0] != 0) {
@@ -84,7 +84,7 @@ int func_8013F4E0(int port, H *h, int arg) {
             h->axis[3](&ev, arg, h->id);
         }
     } else {
-        D_801CE778 = InputCheckPort(port);
+        gInputLastPads = InputCheckPort(port);
     }
 end:
     return ret;

@@ -70,7 +70,7 @@ so the code is in modules under `lib/psyq/<target>/input/`, built with
 - `InputPoll` (`padpoll.c`, the frame's poll): the types the handlers
   were last told aren't a plain array at `D_800DE36C` but `type[]` of a
   second `PadTypes` at `gInputToldTypes` (the boot executable's copy reads them
-  as `0x4(D_801CE6E8)`, next to `0x4(D_801CE6C0)` for `gInputPads`'s). With
+  as `0x4(gInputToldTypes)`, next to `0x4(gInputPads)` for `gInputPads`'s). With
   the array, `&D_800DE36C[i]` (a symbol alone) isn't a loop variable and the
   loop is 51 off; with `gInputToldTypes.type[i]` (a symbol plus 4) it is, and is
   spilled, as in the original. The current types and states are
@@ -84,10 +84,10 @@ so the code is in modules under `lib/psyq/<target>/input/`, built with
 
 Nothing: the game's 28 functions and the boot executable's 25 match.
 
-The boot executable's last two, `func_8013ED84` and `InputInit`,
+The boot executable's last two, `InputBothButtons` and `InputInit`,
 were 1 instruction off with 2.91.66, both a constant taken from a register
 that already holds it (the second call's 0 copied from `$a0` to `$a1`;
-the 1 for `D_801BFE3C` copied from `$v0`). A variable for the zero, a
+the 1 for `gInputReady` copied from `$v0`). A variable for the zero, a
 `ret` for the 1, a loop, an inline helper, 2.91.66's optimisation flags and
 an hour of the permuter each changed nothing; Sony's GNU toolchain gave
 both copies but its `$at` addresses, its own epilogue and the load delay's
@@ -104,8 +104,8 @@ if (p != 0) bits |= *p;
 return bits;
 ```
 
-and `if (InputStart(a, n) == 0) return 0; D_801CE778 =
-InputFindPads(); D_801BFE3C = 1; return 1;` (the game's `InputInit`).
+and `if (InputStart(a, n) == 0) return 0; gInputLastPads =
+InputFindPads(); gInputReady = 1; return 1;` (the game's `InputInit`).
 They're in `paddig.c` and `padquit.c`, after and before the function next
 to them by address.
 
@@ -139,23 +139,23 @@ them matches with it as written, the six above included, and so do the
 eight boot functions that matched before (`InputSetMainMode`, which needed
 Sony's GNU toolchain, too), but `padcom.c`'s wrappers. So the whole copy
 (`INPUT_281`) is built with 2.8.1, `-G0`, signed char and maspsx (2.8.1's
-cc1 with Sony's `as` instead puts `func_8013F4E0`'s load `nop` before its
+cc1 with Sony's `as` instead puts `InputAnalogEvents`'s load `nop` before its
 loop's label).
 
 What differs from the game's C:
 
-- `func_8013F204`, `func_8013F4E0` (`InputDigitalEvents`, `InputAnalogEvents`)
+- `InputDigitalEvents`, `InputAnalogEvents` (the game's have a fourth, a test flag)
   take no test flag: `InputPoll` calls them with three arguments, its
   `$a3` left holding a `%hi` (with a fourth argument 2.8.1 sets `$a3`, and
   the frame's poll is 15 off). Without the flag, the `!test` branches are
   the code. They read the handler's table into a local before testing the
   buttons' word (`tbl = h->dig;` before `if (b != 0)`), mask the port
   before reading the word, and set `ev.val` before updating the port's
-  buttons; `func_8013F4E0`'s `old` is an `unsigned short` and its xors
+  buttons; `InputAnalogEvents`'s `old` is an `unsigned short` and its xors
   are `old ^ a->buttons`.
 - `InputDigitalRelease`, `InputAnalogRelease` (`InputDigitalRelease`, `InputAnalogRelease`):
   the handler's table in a local too (`tbl = h->dig`), and the port's word
-  read in place (`D_801BFE40[port]`) after `port &= 0xF`, no `old` (the
+  read in place (`gInputDigital[port]`) after `port &= 0xF`, no `old` (the
   permuter found it on `InputDigitalRelease`).
 - `InputButtons` (`InputButtons`): `if (type == 4) ok = flags & 4;
   else return 0;` for the digital case (the game's `if (type != 4) return
@@ -164,4 +164,4 @@ What differs from the game's C:
   bound 2 in a variable (`ports = 2; for (i = 0; i < ports; i++)`), which
   the original keeps in `$s3`.
 - `InputPoll` (`InputPoll`): the game's C with #1212's second
-  `PadTypes` at `D_801CE6E8`, and the three-argument calls above.
+  `PadTypes` at `gInputToldTypes`, and the three-argument calls above.

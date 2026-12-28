@@ -6,12 +6,10 @@
 #define HEAP_UNUSED1 D_800DE6F4
 #define HEAP_UNUSED2 D_800DE71C
 #define HEAP_STATS D_800DE6F8
-#define _ramsize D_800C8DC4
-#define _stacksize D_800C8DC8
-#define HEAP_INIT func_800B52C0
+#define HEAP_INIT InitHeap
 #define HEAP_MALLOC malloc
 #define HEAP_FREE free
-#define HEAP_CALLOC func_800B5990
-#define HEAP_LARGEST func_800B5A1C
-#define HEAP_COPY func_800B56B0
-#define HEAP_REALLOC func_800B5730
+#define HEAP_CALLOC calloc
+#define HEAP_LARGEST HeapLargestFree
+#define HEAP_COPY HeapCopyBlock
+#define HEAP_REALLOC realloc

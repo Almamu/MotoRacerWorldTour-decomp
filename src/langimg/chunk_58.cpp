@@ -312,9 +312,9 @@ void func_8008788C(Static59 *s, int f);
 }
 
 extern "C" {
-void func_800AA524(int mode);  // DecDCTReset
-int func_800AA558(u_long *bs); // DecDCTBufSize
-int func_800AA600(int mode);   // DecDCToutSync
+void DecDCTReset(int mode);
+int DecDCTBufSize(u_long *bs);
+int DecDCToutSync(int mode);
 }
 
 /* A movie frame decoded and loaded: by strips (a bitstream each, with the
@@ -328,14 +328,14 @@ int PictureShow(WorkBuf *d, BsPicture *h, int mode, int x, int y, PictureMask *m
         u_long *bs = (u_long *)((u8 *)h->m_data + n * 4 + 4);
         int i;
 
-        func_800AA524(0);
+        DecDCTReset(0);
         VlcTableLoad();
         i = 0;
         if (n) {
             int m2 = mode + 2;
 
             do {
-                int sz = func_800AA558(bs) * 4;
+                int sz = DecDCTBufSize(bs) * 4;
                 int words = m2 * (h->m_height << 2);
                 u_long *buf = (u_long *)d->m_base;
                 u_long *out = (u_long *)((u8 *)buf + sz) + 1;
@@ -351,7 +351,7 @@ int PictureShow(WorkBuf *d, BsPicture *h, int mode, int x, int y, PictureMask *m
                     rc.x = x + i * 16;
                     rc.h = h->m_height;
                     DecDCTout(out, words);
-                    func_800AA600(0);
+                    DecDCToutSync(0);
                     if (mode) {
                         PictureRgb24To15(d, out, 16, h->m_height);
                     } else if (q = (u16 *)out, mk) {
@@ -400,14 +400,14 @@ int PictureShow(WorkBuf *d, BsPicture *h, int mode, int x, int y, PictureMask *m
         }
         return r;
     } else {
-        int sz = func_800AA558(tab);
+        int sz = DecDCTBufSize(tab);
         u_long *out = (u_long *)d->m_base + sz + 1;
         int words = h->m_height * 8;
 
         if (sz * 4 + h->m_height * 32 < d->m_size) {
             RECT rc;
 
-            func_800AA524(0);
+            DecDCTReset(0);
             VlcTableLoad();
             VlcDecode(tab, (u_long *)d->m_base);
             DecDCTin((u_long *)d->m_base, 0);
@@ -416,7 +416,7 @@ int PictureShow(WorkBuf *d, BsPicture *h, int mode, int x, int y, PictureMask *m
             rc.h = h->m_height;
             for (rc.x = x; rc.x < x + h->m_width; rc.x += 16) {
                 DecDCTout(out, words);
-                func_800AA600(0);
+                DecDCToutSync(0);
                 LoadImage(&rc, out);
                 DrawSync(0);
             }

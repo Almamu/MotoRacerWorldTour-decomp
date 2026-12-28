@@ -105,7 +105,7 @@ int SdfLoad(char *name, void **out, int n, SdfClass *syms, int nsyms, SdfExport 
                     *(u8 **)out[i] = 0;
                 }
             }
-            ok = (int)func_800B5730(buf, size + 8);
+            ok = (int)realloc(buf, size + 8);
         }
     }
     return ok;

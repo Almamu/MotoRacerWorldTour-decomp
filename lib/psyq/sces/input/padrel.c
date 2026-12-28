@@ -4,8 +4,8 @@
 
 #include "pad2.h"
 
-extern int D_801BFDAC[];            /* each button's bit */
-extern unsigned short D_801BFE40[]; /* each port's digital buttons */
+extern int gInputButtonBits[];         /* each button's bit */
+extern unsigned short gInputDigital[]; /* each port's digital buttons */
 
 void InputDigitalRelease(int port, H *h, int arg) {
     Ev ev;
@@ -17,12 +17,12 @@ void InputDigitalRelease(int port, H *h, int arg) {
     tbl = h->dig;
     ev.cur = 0;
     ev.pressed = 0;
-    ev.released = D_801BFE40[port];
-    ev.old = D_801BFE40[port];
+    ev.released = gInputDigital[port];
+    ev.old = gInputDigital[port];
     do {
-        if (tbl[i] != 0 && (D_801BFE40[port] & D_801BFDAC[i])) {
+        if (tbl[i] != 0 && (gInputDigital[port] & gInputButtonBits[i])) {
             ev.val = 0;
-            D_801BFE40[port] &= ~D_801BFDAC[i];
+            gInputDigital[port] &= ~gInputButtonBits[i];
             tbl[i](&ev, arg, h->id);
         }
         i++;

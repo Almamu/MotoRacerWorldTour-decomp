@@ -6,19 +6,19 @@
 
 #include "pad2.h"
 
-extern unsigned char D_801BFDA4[]; /* the actuators' alignment */
-extern int D_801BFE2C[];           /* each port's mode */
-extern int D_801BFE34[];           /* each port's main mode to set, or -1 */
-extern int D_801BFE3C;             /* started */
-extern unsigned char D_801BFE48;   /* the ports to poll */
-extern int D_801BFE4C;             /* the modes taken */
-extern void *D_801BFE50;           /* the handlers last polled */
-extern PadSys D_801CE6C0;
-extern int D_801CE6D8[];    /* the ports' numbers */
-extern int gInputPortCount; /* ports in use */
-extern PadTypes D_801CE6E8; /* the types the handlers were last told (n unused) */
-extern int D_801CE778;
-extern int D_801CE77C; /* their argument */
+extern unsigned char gInputActAlign[]; /* the actuators' alignment */
+extern int gInputPortModes[];          /* each port's mode */
+extern int gInputMainModes[];          /* each port's main mode to set, or -1 */
+extern int gInputReady;                /* InputInit took the controllers found */
+extern unsigned char gInputPollMask;   /* the ports to poll */
+extern int gInputModes;                /* the modes taken */
+extern void *gInputHandlers;           /* the handlers last polled */
+extern PadSys gInputPads;
+extern int gInputPorts[];        /* the ports' numbers */
+extern int gInputPortCount;      /* ports in use */
+extern PadTypes gInputToldTypes; /* the types the handlers were last told (n unused) */
+extern int gInputLastPads;
+extern int gInputHandlerArg; /* their argument */
 
 int PadGetState(int port);
 int PadSetActAlign(int port, unsigned char *data);
@@ -27,8 +27,8 @@ int InputSetMainMode(int port, int mode);
 int InputCheckPort(int port);
 void InputReleaseAll(H *h, int arg);
 /* Unlike the game's, these take no test flag ($a3 is left as it is). */
-int func_8013F204(int port, H *h, int arg);
-int func_8013F4E0(int port, H *h, int arg);
+int InputDigitalEvents(int port, H *h, int arg);
+int InputAnalogEvents(int port, H *h, int arg);
 
 int InputPoll(H *h, int arg) {
     Ev ev;
@@ -38,62 +38,62 @@ int InputPoll(H *h, int arg) {
     int ok;
 
     ret = 0;
-    if (D_801BFE3C == 0) {
+    if (gInputReady == 0) {
         return 0;
     }
-    if (D_801BFE50 != 0 && D_801BFE50 != h) {
-        InputReleaseAll(D_801BFE50, D_801CE77C);
-        D_801BFE50 = h;
-        D_801CE77C = arg;
+    if (gInputHandlers != 0 && gInputHandlers != h) {
+        InputReleaseAll(gInputHandlers, gInputHandlerArg);
+        gInputHandlers = h;
+        gInputHandlerArg = arg;
     }
     for (i = 0; i < gInputPortCount; i++) {
-        if ((D_801BFE48 >> i) & 1) {
-            if (D_801CE6C0.type[i] != D_801CE6E8.type[i]) {
+        if ((gInputPollMask >> i) & 1) {
+            if (gInputPads.type[i] != gInputToldTypes.type[i]) {
                 if (h[i].type != 0) {
-                    if (!(D_801BFE4C & 4) && D_801CE6C0.type[i] == 4) {
-                        D_801CE6C0.type[i] = 0;
+                    if (!(gInputModes & 4) && gInputPads.type[i] == 4) {
+                        gInputPads.type[i] = 0;
                     }
-                    if (!(D_801BFE4C & 0x10) && D_801CE6C0.type[i] == 7) {
-                        D_801CE6C0.type[i] = 0;
+                    if (!(gInputModes & 0x10) && gInputPads.type[i] == 7) {
+                        gInputPads.type[i] = 0;
                     }
-                    D_801CE6C0.state[i] = 0;
-                    ev.val = D_801CE6C0.type[i];
+                    gInputPads.state[i] = 0;
+                    ev.val = gInputPads.type[i];
                     h[i].type(&ev, arg, h[i].id);
                 }
-                D_801CE6E8.type[i] = D_801CE6C0.type[i];
+                gInputToldTypes.type[i] = gInputPads.type[i];
             }
-            if (D_801CE6C0.state[i] == 0) {
-                state = PadGetState(D_801CE6D8[i]);
+            if (gInputPads.state[i] == 0) {
+                state = PadGetState(gInputPorts[i]);
                 if (state == 2) {
-                    D_801CE6C0.state[i] = 1;
+                    gInputPads.state[i] = 1;
                 } else if (state == 6) {
-                    ok = PadSetActAlign(D_801CE6D8[i], D_801BFDA4) != 0;
-                    D_801BFE2C[i] = InputPortMode(i);
-                    if (D_801BFE34[i] != -1 && InputSetMainMode(i, D_801BFE34[i]) != -1) {
-                        D_801BFE34[i] = -1;
+                    ok = PadSetActAlign(gInputPorts[i], gInputActAlign) != 0;
+                    gInputPortModes[i] = InputPortMode(i);
+                    if (gInputMainModes[i] != -1 && InputSetMainMode(i, gInputMainModes[i]) != -1) {
+                        gInputMainModes[i] = -1;
                     }
                     if (ok) {
-                        D_801CE6C0.state[i] = 1;
+                        gInputPads.state[i] = 1;
                     }
                 }
             }
-            switch (D_801CE6C0.type[i]) {
+            switch (gInputPads.type[i]) {
             case 4:
-                if (D_801BFE4C & 4) {
-                    if (func_8013F204(i, &h[i], arg)) {
+                if (gInputModes & 4) {
+                    if (InputDigitalEvents(i, &h[i], arg)) {
                         ret = 1;
                     }
                 }
                 break;
             case 7:
-                if (D_801BFE4C & 0x10) {
-                    if (func_8013F4E0(i, &h[i], arg)) {
+                if (gInputModes & 0x10) {
+                    if (InputAnalogEvents(i, &h[i], arg)) {
                         ret = 1;
                     }
                 }
                 break;
             default:
-                D_801CE778 = InputCheckPort(i);
+                gInputLastPads = InputCheckPort(i);
                 break;
             }
         }

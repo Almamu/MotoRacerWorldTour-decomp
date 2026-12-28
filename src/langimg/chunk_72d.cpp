@@ -117,7 +117,7 @@ retry:
                 size = len + 0x10;
                 sectors = (u32)(len + 0x80F) >> 11;
                 if (ours) {
-                    func_800B5730(buf, sectors << 11);
+                    realloc(buf, sectors << 11);
                 }
                 p = (u8 *)buf;
                 n = sectors - 1;
@@ -130,7 +130,7 @@ retry:
         (*gCdReadHook[0])(buf);
     }
     if (ours) {
-        buf = func_800B5730(buf, size);
+        buf = realloc(buf, size);
     }
 out:
     CdReadingEnd();

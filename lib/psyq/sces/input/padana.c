@@ -7,7 +7,7 @@
 
 extern int gInputDeadZone[][4]; /* dead zones */
 extern int gInputScale[][4];    /* divisors */
-extern Ana D_801CE740;
+extern Ana gInputAnalogState;
 extern int gInputCentre[][4]; /* centres */
 
 PadBuf *InputPortBuf(int p);
@@ -24,7 +24,7 @@ Ana *InputReadAnalog(int port) {
         }
         port &= 0xF;
         d = p->data;
-        D_801CE740.buttons = ~*(unsigned short *)d;
+        gInputAnalogState.buttons = ~*(unsigned short *)d;
 
         v = d[4] - gInputCentre[port][0];
         if (v < -gInputDeadZone[port][0]) {
@@ -34,7 +34,7 @@ Ana *InputReadAnalog(int port) {
         } else {
             v = 0;
         }
-        D_801CE740.xC = (v << 8) / gInputScale[port][0];
+        gInputAnalogState.xC = (v << 8) / gInputScale[port][0];
 
         v = d[5] - gInputCentre[port][1];
         if (v < -gInputDeadZone[port][1]) {
@@ -44,7 +44,7 @@ Ana *InputReadAnalog(int port) {
         } else {
             v = 0;
         }
-        D_801CE740.x10 = (v << 8) / gInputScale[port][1];
+        gInputAnalogState.x10 = (v << 8) / gInputScale[port][1];
 
         v = d[2] - gInputCentre[port][2];
         if (v < -gInputDeadZone[port][2]) {
@@ -54,7 +54,7 @@ Ana *InputReadAnalog(int port) {
         } else {
             v = 0;
         }
-        D_801CE740.x4 = (v << 8) / gInputScale[port][2];
+        gInputAnalogState.x4 = (v << 8) / gInputScale[port][2];
 
         v = d[3] - gInputCentre[port][3];
         if (v < -gInputDeadZone[port][3]) {
@@ -64,8 +64,8 @@ Ana *InputReadAnalog(int port) {
         } else {
             v = 0;
         }
-        D_801CE740.x8 = (v << 8) / gInputScale[port][3];
-        return &D_801CE740;
+        gInputAnalogState.x8 = (v << 8) / gInputScale[port][3];
+        return &gInputAnalogState;
     }
     return 0;
 }

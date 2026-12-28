@@ -132,8 +132,8 @@ extern Layout68 *const D_800C9290[1];
  * chunk_27 and chunk_70 read, then this file's layouts and their table. */
 int D_800C8DBC = 0;
 int D_800C8DC0 = 0;
-int D_800C8DC4 = 0x200000;
-int D_800C8DC8 = 0x1000;
+int _ramsize = 0x200000;
+int _stacksize = 0x1000;
 int D_800C8DCC = 0;
 // clang-format off
 int D_800C8DD0[38] = {

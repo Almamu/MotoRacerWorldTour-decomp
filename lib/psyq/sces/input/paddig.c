@@ -5,8 +5,8 @@
 
 #include "input.h"
 
-extern int D_801BFE4C; /* the modes taken */
-extern unsigned short D_801CE6F8;
+extern int gInputModes; /* the modes taken */
+extern unsigned short gInputButtonsRead;
 
 PadBuf *InputPortBuf(int p);
 
@@ -25,7 +25,7 @@ unsigned short *InputButtons(int port, int digital) {
         return 0;
     }
     type = p->type >> 4;
-    flags = D_801BFE4C;
+    flags = gInputModes;
     if (digital) {
         if (type == 4) {
             ok = flags & 4;
@@ -44,12 +44,12 @@ unsigned short *InputButtons(int port, int digital) {
     }
     hi = p->data[1] << 8;
     lo = p->data[0];
-    D_801CE6F8 = ~(hi | lo);
-    return &D_801CE6F8;
+    gInputButtonsRead = ~(hi | lo);
+    return &gInputButtonsRead;
 }
 
 /* Both ports' buttons: port 1's in the high half, port 0's in the low. */
-int func_8013ED84(void) {
+int InputBothButtons(void) {
     unsigned short *p;
     int bits;
 

@@ -97,8 +97,8 @@ int sprintf(char *buf, const char *fmt, ...);
 int bcmp(const void *a, const void *b, int n);
 /* The heap's (lib/psyq/src/heap: HEAP_LARGEST, HEAP_REALLOC): the largest free block's size, and
  * a block resized (shrunk in place, or moved) */
-unsigned int func_800B5A1C(void);
-void *func_800B5730(void *p, unsigned int n);
+unsigned int HeapLargestFree(void);
+void *realloc(void *p, unsigned int n);
 
 /* libapi */
 int EnterCriticalSection(void);

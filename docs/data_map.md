@@ -203,7 +203,7 @@ changed.
     `MenuDataStaticInit`, are one file, chunk_69 now (docs/source_files.md);
   - 0x800C8DBC-0x800C8DD0, after chunk_67's data: a seed (chunk_36c,
     chunk_38), a word of chunk_71's, LIBSN's `_ramsize` (2 MB) and
-    `_stacksize` (4 KB) (`D_800C8DC4`, `D_800C8DC8`: the startup and the
+    `_stacksize` (4 KB) (`_ramsize`, `_stacksize`: the startup and the
     heap read them; chunk_28 prints the free memory) and a word of chunk_27's
     and chunk_70's. They're `main`'s file's (chunk_68b, the old chunk_68's
     tail: `_ramsize` and `_stacksize` are a program's main file's), which

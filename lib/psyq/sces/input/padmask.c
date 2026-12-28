@@ -3,8 +3,8 @@
 
 #include "input.h"
 
-extern int D_801BFE4C;
+extern int gInputModes;
 
-void func_8013F908(int mask) {
-    D_801BFE4C = mask;
+void InputSetModes(int mask) {
+    gInputModes = mask;
 }

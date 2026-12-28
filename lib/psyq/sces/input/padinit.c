@@ -6,11 +6,11 @@
 
 extern int gInputStarted; /* started */
 extern int D_801BFD9C;
-extern PadPorts D_801BFE0C; /* the ports' numbers, 0x00 and 0x10 */
-extern PadBuf D_801CE678[2];
-extern PadBuf *D_801CE6BC;
-extern unsigned char D_801CE6D0[2][2]; /* each port's motors */
-extern PadPorts D_801CE6D8;
+extern PadPorts gInputPortNumbers; /* the ports' numbers, 0x00 and 0x10 */
+extern PadBuf gInputBufs[2];
+extern PadBuf *gInputBufPtr;
+extern unsigned char gInputMotors[2][2]; /* each port's motors */
+extern PadPorts gInputPorts;
 extern int gInputPortCount; /* ports in use */
 
 void InputStartCom(void);
@@ -26,16 +26,16 @@ int InputStart(int a, int n) {
     if (a != 0) {
         return 0;
     }
-    PadInitDirect((unsigned char *)&D_801CE678[0], (unsigned char *)&D_801CE678[1]);
-    D_801CE6D8 = D_801BFE0C;
+    PadInitDirect((unsigned char *)&gInputBufs[0], (unsigned char *)&gInputBufs[1]);
+    gInputPorts = gInputPortNumbers;
     /* a variable: the loop's bound is a register */
     ports = 2;
     for (i = 0; i < ports; i++) {
-        PadSetAct(D_801CE6D8.port[i], D_801CE6D0[i], 2);
+        PadSetAct(gInputPorts.port[i], gInputMotors[i], 2);
     }
     InputStartCom();
     gInputPortCount = n;
-    D_801CE6BC = D_801CE678;
+    gInputBufPtr = gInputBufs;
     D_801BFD9C = a;
     gInputStarted = 1;
     InputSetAnalogCentre(0x80, 0x80, 0x80, 0x80);

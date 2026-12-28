@@ -103,7 +103,7 @@ int MoviePlay(int id, void *movies, int unused, int keepScreen) {
     gMovieSkipped = 0;
     gMovieId = id;
     gMovieTable = (MovieEntry *)movies;
-    gMovieRing = (u_long *)func_8014A454(0x10000);
+    gMovieRing = (u_long *)BootMalloc(0x10000);
     if (gMovieRing == 0) {
         printf("No Memory to play movie %s \n", gMovieTable[id].name);
         return -1;
@@ -205,7 +205,7 @@ start:
                     }
                 }
             } else {
-                func_8013ED84();
+                InputBothButtons();
                 if (gMovieSkipped) {
                     StopCallbacks();
                     FadeOut();

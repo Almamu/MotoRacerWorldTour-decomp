@@ -181,8 +181,8 @@ u8 *LoadFile(const char *name, u8 *dest, u32 *sizeOut) {
     size = e->size;
     if (dest == 0) {
         allocated = 1;
-        avail = func_8014AA98() - 0x10;
-        buf = (u8 *)func_8014A454(avail);
+        avail = HeapLargestFree() - 0x10;
+        buf = (u8 *)BootMalloc(avail);
         dest = (u8 *)((u32)(buf + avail - size - 0x800) & ~3);
     }
     LoadEntry(gArchive, name, dest, 0);
@@ -211,7 +211,7 @@ u8 *LoadFile(const char *name, u8 *dest, u32 *sizeOut) {
         memcpy(buf, dest, size);
     }
     if (allocated) {
-        buf = (u8 *)func_8014A838(buf, size);
+        buf = (u8 *)BootRealloc(buf, size);
     }
     if (sizeOut) {
         *sizeOut = size;
@@ -239,7 +239,7 @@ void *CdReadSectors(int mode, CdlLOC *loc, u32 size, void *dest) {
     VSync(0);
     sectors = (size + 0x7FF) >> 11;
     if (dest == 0) {
-        dest = (void *)func_8014A454(sectors << 11);
+        dest = (void *)BootMalloc(sectors << 11);
         allocated = 1;
         if (dest == 0) {
             goto end;
@@ -278,7 +278,7 @@ retry:
                 size = ((Archive *)dest)->count * esize + 0x10;
                 sectors = (size + 0x7FF) >> 11;
                 if (allocated) {
-                    func_8014A838(dest, sectors << 11);
+                    BootRealloc(dest, sectors << 11);
                 }
                 p = (u8 *)dest;
                 n = sectors - 1;
@@ -291,7 +291,7 @@ retry:
         (*gCdReadHook)(dest);
     }
     if (allocated) {
-        dest = (void *)func_8014A838(dest, size);
+        dest = (void *)BootRealloc(dest, size);
     }
 end:
     gCdReading = 0;
@@ -646,12 +646,12 @@ int GraphicsInit(int x, int y, int w, int h, int mode, int otSize, int primCount
     }
     SetDispMask(1);
     gOtSize = otSize;
-    gOtBuf = (void *)func_8014A454(otSize * 2);
+    gOtBuf = (void *)BootMalloc(otSize * 2);
     if (gOtBuf == 0) {
         return 0;
     }
     D_8019DA70 = gOtBuf;
-    gPrimBuf = (void *)func_8014A454(primCount * 20);
+    gPrimBuf = (void *)BootMalloc(primCount * 20);
     if (gPrimBuf == 0) {
         return 0;
     }

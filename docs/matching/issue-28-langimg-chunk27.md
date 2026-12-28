@@ -58,7 +58,7 @@ global (`D_800C5868`).
 | `CModuleMenuDraw` | matches | the stage told the state |
 | `CModuleMenuFrame` | matches | the game's step by the stage's state |
 | `CModuleMenuQuit` | matches | an event sent, the stage told |
-| `CModuleMenuAttach` | matches | another object set up, a value from `func_800B5A1C` passed to it |
+| `CModuleMenuAttach` | matches | another object set up, a value from `HeapLargestFree` passed to it |
 | `CModuleMenuDetach` | matches | another object's fields set |
 | `CobjetEnvMapDelete`, `CobjetVFontsDelete_27` | match | destructors of classes on `Cobjet` |
 | `__10CModuleMr3` | matches | the constructor |

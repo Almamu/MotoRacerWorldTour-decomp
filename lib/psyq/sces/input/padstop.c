@@ -1,10 +1,10 @@
 /* The boot executable's copy of the developers' pad layer (docs/libraries.md):
- * stopping the pads (the game's InputStop, without the memory cards), and a flag's setter (InputSetRumbleModes). Not Sony's code; GCC 2.8.1, as the Makefile says. */
+ * stopping the pads (the game's InputStop, without the memory cards), and the setter of the flag that stops at the first callback (where the game has InputSetRumbleModes). Not Sony's code; GCC 2.8.1, as the Makefile says. */
 
 #include "input.h"
 
 extern int gInputStarted; /* started */
-extern int D_801BFDA0;
+extern int gInputStopAtFirst;
 
 void InputStopCom(void);
 
@@ -17,6 +17,6 @@ int InputStop(void) {
     return 1;
 }
 
-void func_8013EB24(int a) {
-    D_801BFDA0 = a;
+void InputSetStopAtFirst(int a) {
+    gInputStopAtFirst = a;
 }

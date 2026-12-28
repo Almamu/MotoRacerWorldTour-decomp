@@ -176,19 +176,18 @@ void GraphicsVSyncCb(void);
 
 /* The libraries' functions the signatures don't name, by their use */
 void CdSetDebug(int mode); /* libcd, near CdInit */
-/* The heap (libsn, next to free): from their use, malloc, realloc and the
- * size of the largest free block. Declared returning int as the boot
- * executable was built (it changes the registers after the calls). */
-int func_8014A454(u32 size);
-int func_8014A838(void *p, u32 size);
-int func_8014AA98(void);
+/* The heap's malloc and realloc (lib/psyq/src/heap), declared returning int
+ * as the boot executable was built (it changes the registers after the
+ * calls), under C names of their own: psyq.h declares the standard ones. */
+int BootMalloc(u32 size) __asm__("malloc");
+int BootRealloc(void *p, u32 size) __asm__("realloc");
 void DrawPrim(void *prim);               /* libgpu: DrawPrim, by its use */
 int InputPoll(PadHandler *h, void *arg); /* returns a value (the movie loop ignores it) */
 void InputInit(int a, int b);            /* libpad */
-void func_8013EB24(int a);               /* libpad */
-void func_8013F908(int a);               /* libpad */
-void func_8013F1D0(void);                /* libpad */
-int func_8013B35C(void);                 /* libetc */
+void InputSetStopAtFirst(int a);         /* libpad */
+void InputSetModes(int a);               /* libpad */
+void InputQuit(void);                    /* libpad */
+int StopCallback(void);                  /* libetc */
 
 #ifdef __cplusplus
 }

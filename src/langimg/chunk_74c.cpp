@@ -35,7 +35,7 @@ extern Display *gDisplayArr[] asm("gDisplay");
 extern int gSpeedUnitsArr[] asm("gSpeedUnits");
 
 void SfxQuit(void);
-void func_800AADA4(void);
+void StopCallback(void);
 void FlushCache(void);
 void SfxInit(void);
 void ThrowStub(void);
@@ -441,7 +441,7 @@ void DxrRun(char *name) {
     SfxQuit();
     InputStop();
     DisplayClearCallbacks(g);
-    func_800AADA4();
+    StopCallback();
     FlushCache();
     ((void (*)(void))ov[2])();
     ResetCallback();
