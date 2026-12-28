@@ -50,7 +50,7 @@ extern int D_800D5FC8;
 void CobjetDtor27(void *o, int f) asm("_._6Cobjet");
 void __builtin_vec_delete(void *p);
 int printf(const char *fmt, ...);
-extern char D_800C5BDC[];
+extern char gAvailableMemFormat[];
 struct Buf27; // chunk_58's buffer
 // The main menus' named data (gMenuBindings' m_data): CModuleMenuStart sets their values.
 // chunk_69 defines it; not in menupages.h, as a declaration there comes before chunk_69's own
@@ -72,7 +72,7 @@ struct Snd27 {
 extern Snd27 *D_800C9CEC;
 extern void *D_800C5868;
 extern int D_800D5FCC[2]; // and D_800D5FD0
-extern char D_800C5BB8[], D_800C5BC8[];
+extern char gEndCineMessage[], gEndCinePath[];
 void MusicStop(int a);
 void SfxUnloadMenu(void);
 void __builtin_delete(void *p);

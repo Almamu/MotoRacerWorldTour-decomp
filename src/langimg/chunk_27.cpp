@@ -224,37 +224,39 @@ struct Names26 {
 struct Names3 {
     char *m[3];
 };
-extern Names26 D_800C58D8;
-extern Names3 D_800C5924, D_800C5954, D_800C5988;
-extern char D_800C5930[];
+extern Names26 gResultPagesByMode;
+extern Names3 gResultPagesByPlace, gResultQuickPages, gResultChampPages;
+extern char gResultScQuickPage[];
 /* After the menu's strings (0x800C5868): chunk_27's word (read with $gp
  * there), then the scenes' names and their tables, named: "erreur" is in the
  * first table twice */
 void *D_800C5868 = 0;
-char D_800C586C[] = "erreur";
-char D_800C5874[] = "sc.500";
-char D_800C587C[] = "sc.drag";
-char D_800C5884[] = "sc.250";
-char D_800C588C[] = "sc.freestyle";
-char D_800C589C[] = "sc.traffic";
-char D_800C58A8[] = "sc.trial";
-char D_800C58B4[] = "sc.drag2";
-char D_800C58C0[] = "sc.traffic2";
-char D_800C58CC[] = "sc.trial2";
-Names26 D_800C58D8 = {{D_800C586C, D_800C5874, D_800C587C, D_800C586C, D_800C5884, D_800C588C,
-                       D_800C589C, D_800C58A8, D_800C58B4, D_800C58C0, D_800C58CC}};
-char D_800C5904[] = "sc.Gold";
-char D_800C590C[] = "sc.Silver";
-char D_800C5918[] = "sc.Bronze";
-Names3 D_800C5924 = {{D_800C5904, D_800C590C, D_800C5918}};
-char D_800C5930[] = "sc.quick";
-char D_800C593C[] = "sc.quick2";
-char D_800C5948[] = "sc.quick3";
-Names3 D_800C5954 = {{D_800C5930, D_800C593C, D_800C5948}};
-char D_800C5960[] = "sc.course";
-char D_800C596C[] = "sc.cross";
-char D_800C5978[] = "sc.worldtour";
-Names3 D_800C5988 = {{D_800C5960, D_800C596C, D_800C5978}};
+char gResultErreurPage[] = "erreur";
+char gResultSc500Page[] = "sc.500";
+char gResultScDragPage[] = "sc.drag";
+char gResultSc250Page[] = "sc.250";
+char gResultScFreestylePage[] = "sc.freestyle";
+char gResultScTrafficPage[] = "sc.traffic";
+char gResultScTrialPage[] = "sc.trial";
+char gResultScDrag2Page[] = "sc.drag2";
+char gResultScTraffic2Page[] = "sc.traffic2";
+char gResultScTrial2Page[] = "sc.trial2";
+Names26 gResultPagesByMode = {{gResultErreurPage, gResultSc500Page, gResultScDragPage,
+                               gResultErreurPage, gResultSc250Page, gResultScFreestylePage,
+                               gResultScTrafficPage, gResultScTrialPage, gResultScDrag2Page,
+                               gResultScTraffic2Page, gResultScTrial2Page}};
+char gResultScGoldPage[] = "sc.Gold";
+char gResultScSilverPage[] = "sc.Silver";
+char gResultScBronzePage[] = "sc.Bronze";
+Names3 gResultPagesByPlace = {{gResultScGoldPage, gResultScSilverPage, gResultScBronzePage}};
+char gResultScQuickPage[] = "sc.quick";
+char gResultScQuick2Page[] = "sc.quick2";
+char gResultScQuick3Page[] = "sc.quick3";
+Names3 gResultQuickPages = {{gResultScQuickPage, gResultScQuick2Page, gResultScQuick3Page}};
+char gResultScCoursePage[] = "sc.course";
+char gResultScCrossPage[] = "sc.cross";
+char gResultScWorldtourPage[] = "sc.worldtour";
+Names3 gResultChampPages = {{gResultScCoursePage, gResultScCrossPage, gResultScWorldtourPage}};
 // D_800D5F0C again, as a struct's field: GCC 2 assumes a store through a struct pointer
 // can't change a plain scalar global, so it kept D_800D5F0C's value across the stores
 // through e; the original reads it again, as it does a field of a global struct
@@ -272,10 +274,10 @@ int SceneOpenPageI(Scene *s, char *name, int a) asm("SceneOpenPage");
 void CModuleMenuShowRaceResult(CModuleMenu *o) {
     if (!D_800C9D3D) {
         Sel26 *e = &((Hud26 *)o->m_A4->m_varBuf)->m_08;
-        Names26 a = D_800C58D8;
-        Names3 b = D_800C5924;
-        Names3 c = D_800C5954; // copied, never read
-        Names3 d = D_800C5988;
+        Names26 a = gResultPagesByMode;
+        Names3 b = gResultPagesByPlace;
+        Names3 c = gResultQuickPages; // copied, never read
+        Names3 d = gResultChampPages;
 
         if (!o->m_B4) {
             int k;
@@ -299,7 +301,7 @@ void CModuleMenuShowRaceResult(CModuleMenu *o) {
             }
             if (((u32)gGameRaceFlags >> 2) & 1) {
                 MusicPlay(16, 0);
-                SceneOpenPageI(o->m_A4, D_800C5930, 0);
+                SceneOpenPageI(o->m_A4, gResultScQuickPage, 0);
                 o->m_B8 = 1;
             } else if (D_800D5F1C && D_800D5F08 < 3 && D_800D5F08 >= 0) {
                 MusicPlay(16, 0);
@@ -675,8 +677,8 @@ void CModuleMenuDestroy(CModuleMenu *o) {
     D_800CBE90 = o->m_7C;
     D_800CBE94 = o->m_80;
     if (o->m_B8) {
-        printf(D_800C5BB8);
-        DxrRun(D_800C5BC8);
+        printf(gEndCineMessage);
+        DxrRun(gEndCinePath);
         TrackRecordsDraw(1);
         o->m_B8 = 0;
     }
@@ -814,7 +816,7 @@ int CModuleMenuAttach(CModuleMenu *o) {
                 r = 1;
                 v = HeapLargestFree();
                 a = v - 0x8000;
-                printf(D_800C5BDC, v);
+                printf(gAvailableMemFormat, v);
                 VCALLD1(p, 12, (a / 2) & ~3);
             }
         }
@@ -867,9 +869,9 @@ int D_800C5B58_def[18] __asm__("D_800C5B58") = {
 // clang-format on
 Words27 D_800C5BA0 = {1, 1, 0};
 Words27 D_800C5BAC = {2, 1, 0};
-char D_800C5BB8[] = "Go End Cine\n";
-char D_800C5BC8[] = "data\\cineendr.dxr";
-char D_800C5BDC[] = "available mem : %d\n";
+char gEndCineMessage[] = "Go End Cine\n";
+char gEndCinePath[] = "data\\cineendr.dxr";
+char gAvailableMemFormat[] = "available mem : %d\n";
 extern "C" {
 VtEntry gCModuleMenuVtable_def[25] __asm__("_vt.11CModuleMenu") = {
     VT_NONE,

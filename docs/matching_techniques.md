@@ -1028,7 +1028,7 @@ small to cc1, one declared `[]` is not. chunk_58's `StartLightsDraw`
 `extern u32 D_800C8BC4[2];` (two players' colours) matched it, where 4
 or more, or `[]`, don't. Declare a table with its real size when it is
 small. Short strings count too: chunk_24's `GameMenuFillResultPages`
-(group D52, 108 to 101 aligned) with `extern char D_800C5118[6];` (`"%d
+(group D52, 108 to 101 aligned) with `extern char gGameMenuIntStrFormat[6];` (`"%d
 %s"`); its other strings of 8 bytes or less made it worse when sized, so
 try each one alone. (The size was a step, not the fix: the function
 matched in group D65 with the string unsized again, once the call's
@@ -1043,9 +1043,9 @@ ELF, and each one's address form (one register, adjacent `lui` and lo: an
 declared `[]`. Sized one at a time, none of them helped:
 chunk_18's `D_800C75FC[5]` (`CrashBodyMove`, 134 to 136 aligned),
 chunk_31's `D_800C66EC[1]` (`CollProbeFloor`, 4 unchanged), chunk_27's
-`D_800C59F0[8]` (`CModuleMenuStart`, 2 to 4), chunk_28's `D_800C5F84[8]`
-(`RaceSlotsLoad`, 4 to 6), and chunk_24's `D_800C4FE0`, `D_800C5114`,
-`D_800C5274`, `D_800C5374` and `D_800C53A0` (`GameMenuFillResultPages`:
+`D_800C59F0[8]` (`CModuleMenuStart`, 2 to 4), chunk_28's `gCobjetClassName[8]`
+(`RaceSlotsLoad`, 4 to 6), and chunk_24's `gGameMenuEndMenuName`, `gGameMenuIntFormat`,
+`gGameMenuNameParenFormat`, `gGameMenuTwoStrFormat` and `gGameMenuParenFormat` (`GameMenuFillResultPages`:
 102, 107, 167, 101 and 101 from 101; the two unchanged ones together, 101).
 Sizing the other way did not help either: chunk_28's `gTrackVis` as
 `int[4]` left `RaceSlotsLoad` at 4, chunk_27's `D_800C56B0`/`D_800C56CC`
@@ -2726,7 +2726,7 @@ original's arms end in one call (a join label just before it), the
 other branch's call written in each arm puts the next call in a block of
 its own; jump2's cross-jumping later merges the two copies back, so the
 code has it once. chunk_36c's `Mr3EndMenuRanked`: the 0xA8 branch's
-`GameMenuSetTextNamed(..., D_800C6990, buf)` after the `if (run->m_00 == 0x20)`
+`GameMenuSetTextNamed(..., gMr3Time2Item, buf)` after the `if (run->m_00 == 0x20)`
 written in both arms, with `r = 1` after the first vtable call and
 `o->m_380 = 0` between the second's entry and its call (52 off to 0,
 with GCSE on: chunk_36 cut again for it).
@@ -9949,7 +9949,7 @@ place by a top-level `__asm__(".include ...")` (chunk_65's
   bytes (`lwl`/`lwr` pairs, then `lb`/`sb` for the rest) and clears the
   tail with `memset`. The same comes from a copy of a byte-aligned struct
   of the string's length, `*(Str28<12> *)e.m_name = *(Str28<12>
-  *)D_800C5F50;` (`template <int N> struct Str28 { char m_c[N]; };`), and
+  *)gCanimVertexClassName;` (`template <int N> struct Str28 { char m_c[N]; };`), and
   an explicit `memset` of the tail. GCC's own clears are library calls with
   no value: an explicit `memset` declared returning `void *` sets `$v0`,
   which moved a neighbour's register; one declared `void` (an asm alias of
@@ -9991,7 +9991,7 @@ place by a top-level `__asm__(".include ...")` (chunk_65's
   string once but a table holds it twice (chunk_70's `gMenuHooks`,
   "STANDOPEN"), or two tables share it (`gOptionActions` has two of
   `gMenuActions`' names), the strings were named arrays: all of that table's
-  are `char D_800C9564[] = "STANDOPEN";` defined before it, in order (a named
+  are `char gMenuStandOpenName[] = "STANDOPEN";` defined before it, in order (a named
   array is emitted at its definition, so mixing in literals would put them
   after). A table with no shared string takes literals.
 - **Vtables as tables.** GCC 2 writes a file's vtables at its end, after all

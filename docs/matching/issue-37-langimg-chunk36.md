@@ -141,7 +141,7 @@ added them the other way round.
 ## Wave 4 (group 3)
 
 `Mr3EndMenuRanked` (chunk_36b) goes from 52 to 49 off without chunk_36b's
-`-fno-gcse`: GCSE then keeps `D_800C690C`'s `%hi` in `$s3` for both of
+`-fno-gcse`: GCSE then keeps `gMr3EndTwoPlayersName`'s `%hi` in `$s3` for both of
 its uses (the original's `lui $s3`). What's left is the 0xA8 branch's
 last call. The original loads `o->m_B8` first and puts the name's `%lo`
 in the jump's delay slot, joining the shared tail before
@@ -226,10 +226,10 @@ apart, or `r` assigned in the call's argument didn't give the copy
 flags chunk_36 has) it was 9 off aligned, against 12 with chunk_36b's
 `-fno-gcse`. Three changes then matched it:
 
-- The 0xA8 branch's `GameMenuSetTextNamed(o->m_B8, h, D_800C6990, buf)`, after
+- The 0xA8 branch's `GameMenuSetTextNamed(o->m_B8, h, gMr3Time2Item, buf)`, after
   `if (run->m_00 == 0x20) ... else ...`, written at the end of each arm.
   Once after the join, it is in one block with the next call,
-  `GameMenuOpenMenu(o->m_B8, D_800C690C, 2, 0)`, and the first scheduling
+  `GameMenuOpenMenu(o->m_B8, gMr3EndTwoPlayersName, 2, 0)`, and the first scheduling
   pass puts that call's `o->m_B8` load (which depends on the call before
   it) after the name and the 2. So the branch didn't end like the other
   two and wasn't cross-jumped onto their shared `li $a2, 2`. With the

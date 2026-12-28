@@ -26,13 +26,13 @@
 extern TrackClassTable gChampSetupBankByClass[];
 extern int D_800D5F50;
 extern TrackClassTable gSetupBankByClass;
-extern char D_800C9348[];
-extern char D_800C9354[];
+extern char gMenuTrackItem[];
+extern char gMenuRaceCountFormat[];
 extern int D_800C94C8;
 extern int gSpeedUnits; // the units: 0 mph, 1 km/h (SpeedInUnits)
 
 // The camera, its view matrix at 0x60 (cobjet.h's Camera)
-extern char D_800C92C8[];
+extern char gMenuIntFormat[];
 
 // Links packet p in at ordering table entry ot (ui.h's ADD_PRIM)
 #define ADD_PRIM69(ot, p) \
@@ -102,12 +102,12 @@ void MenuActionClearChamp(Scene *o, int s);
 // registers so s + 0x3C's and s + 0x5C's spill slots come out in the
 // original's order.
 // The page's name, read twice (here and in MenuBdVitesseDraw), stored once
-char D_800C92CC[] = "BdVitesse";
+char gMenuBdVitesseName[] = "BdVitesse";
 
 void BdVitesseUpdate(StandPage *s, Scene *o) {
     ScenePage *v = o->m_page;
 
-    if (s->m_18 && !stricmp(v->m_name, D_800C92CC)) {
+    if (s->m_18 && !stricmp(v->m_name, gMenuBdVitesseName)) {
         int i, k, best, found, row;
         int buf[6];
         CobjetText **a;
@@ -132,10 +132,12 @@ void BdVitesseUpdate(StandPage *s, Scene *o) {
             row = *s->m_5C[k]->m_var;
             o2 = row * 2 + i * 12;
 
-            sprintf(a[k]->m_letters, D_800C92C8, *((u8 *)s->m_04->m_config.m_parts + o2 + 0x20));
+            sprintf(a[k]->m_letters, gMenuIntFormat,
+                    *((u8 *)s->m_04->m_config.m_parts + o2 + 0x20));
             CobjetText **b = (CobjetText **)(s->m_1C + 0x20);
-            sprintf(b[k]->m_letters, D_800C92C8, *((u8 *)s->m_04->m_config.m_parts + o2 + 0x21));
-            sprintf(c[k]->m_letters, D_800C92C8, SpeedInUnits(bp[k]));
+            sprintf(b[k]->m_letters, gMenuIntFormat,
+                    *((u8 *)s->m_04->m_config.m_parts + o2 + 0x21));
+            sprintf(c[k]->m_letters, gMenuIntFormat, SpeedInUnits(bp[k]));
             k++;
         }
         if (s->m_04->m_config.m_gearCount == 5) {
@@ -147,9 +149,9 @@ void BdVitesseUpdate(StandPage *s, Scene *o) {
 
             row = *s->m_5C[k]->m_var;
             o2 = row * 2;
-            sprintf((*(CobjetText **)((u8 *)a + k4))->m_letters, D_800C92C8,
+            sprintf((*(CobjetText **)((u8 *)a + k4))->m_letters, gMenuIntFormat,
                     *((u8 *)s->m_04->m_config.m_parts + o2 + 0x68));
-            sprintf((*(CobjetText **)((u8 *)b + k4))->m_letters, D_800C92C8,
+            sprintf((*(CobjetText **)((u8 *)b + k4))->m_letters, gMenuIntFormat,
                     *((u8 *)s->m_04->m_config.m_parts + o2 + 0x69));
         }
         k++;
@@ -159,9 +161,9 @@ void BdVitesseUpdate(StandPage *s, Scene *o) {
 
             row = *s->m_5C[k]->m_var;
             o2 = row * 2;
-            sprintf((*(CobjetText **)((u8 *)a + k4))->m_letters, D_800C92C8,
+            sprintf((*(CobjetText **)((u8 *)a + k4))->m_letters, gMenuIntFormat,
                     *((u8 *)s->m_04->m_config.m_parts + o2 + 0x70));
-            sprintf((*(CobjetText **)((u8 *)b + k4))->m_letters, D_800C92C8,
+            sprintf((*(CobjetText **)((u8 *)b + k4))->m_letters, gMenuIntFormat,
                     *((u8 *)s->m_04->m_config.m_parts + o2 + 0x71));
         }
         k++;
@@ -193,7 +195,7 @@ void BdVitesseUpdate(StandPage *s, Scene *o) {
             break;
         }
         s->m_217C = 0;
-        sprintf(s->m_94->m_letters, D_800C92C8, SpeedInUnits(best));
+        sprintf(s->m_94->m_letters, gMenuIntFormat, SpeedInUnits(best));
         s->m_18 = 0;
     }
 }
@@ -291,7 +293,7 @@ void MenuBdVitesseDraw(Scene *o) {
     int x0, y0, x1, y1, lx, ly, w, h, n, x, y, d;
     int one; // the switch's case 1 (below)
 
-    if (stricmp(v->m_name, D_800C92CC)) {
+    if (stricmp(v->m_name, gMenuBdVitesseName)) {
         return;
     }
     CobjetScreenPosition(&gCamera->m_view, (Cobjet *)g->m_9C, (long *)&c[0]);
@@ -399,7 +401,7 @@ void MenuBdVitesseDraw(Scene *o) {
 }
 
 // A speed's line in StandShowStats, written twice and stored once
-char D_800C92D8[] = "0 - %d %s";
+char gMenuSpeedRangeFormat[] = "0 - %d %s";
 
 // A time in hundredths as seconds and hundredths, or none (its two formats
 // stored once, though it's inlined four times)
@@ -435,10 +437,10 @@ void StandShowStats(Scene *o) {
     r->m_dist2Time /= 10;
     r->m_topSpeedTime /= 10;
     r->m_rangeTime /= 10;
-    sprintf(s->m_2180[8]->m_letters, D_800C92D8, r->m_speed1,
+    sprintf(s->m_2180[8]->m_letters, gMenuSpeedRangeFormat, r->m_speed1,
             TextsGet(gTexts, s->m_21AC[!gSpeedUnits]));
     Time69(s, 0, r->m_speed1Time);
-    sprintf(s->m_2180[9]->m_letters, D_800C92D8, r->m_speed2,
+    sprintf(s->m_2180[9]->m_letters, gMenuSpeedRangeFormat, r->m_speed2,
             TextsGet(gTexts, s->m_21AC[!gSpeedUnits]));
     Time69(s, 1, r->m_speed2Time);
     Time69(s, 2, r->m_dist1Time);
@@ -627,7 +629,8 @@ void MenuSrChampPreOpen(Scene *o) {
         l = ChampionshipCurrent();
         ps = ChampProgressCurrent();
         e = l->m_stages + ps->m_stage;
-        sprintf(PageObjectText(v, D_800C9348)->m_letters, D_800C9354, ps->m_race + 1, e->m_races);
+        sprintf(PageObjectText(v, gMenuTrackItem)->m_letters, gMenuRaceCountFormat, ps->m_race + 1,
+                e->m_races);
         q->m_10 = (int)((short *)gGameBike + q->m_0C);
     }
 }
@@ -815,8 +818,8 @@ void MenuStartCheatKey(Ev *it, CModuleMenu *w, ScenePlayer *c) {
  * file? */
 TrackClassTable gSetupBankByClass = {{2, 1, 0}};
 TrackClassTable gChampSetupBankByClass[1] = {{{1, 1, 0}}};
-char D_800C9348[] = "f_track (1)";
-char D_800C9354[] = "%d/%d";
+char gMenuTrackItem[] = "f_track (1)";
+char gMenuRaceCountFormat[] = "%d/%d";
 SceneBindings *gMenuBindings = 0;
 SceneBindings *gOptionBindings = 0;
 // The cheats' sequences (keyseq.h): each a value and its keys
@@ -993,112 +996,112 @@ void MenuOptionHandle();
 // merged (-fwritable-strings). The callbacks' are literals, written out just
 // before their table.
 
-char D_800C9500[] = "DRAGSTEROPEN";
-char D_800C9510[] = "TRIALOPEN";
-char D_800C951C[] = "TRAFFICOPEN";
-char D_800C9528[] = "SRCHAMPPREOPEN";
-char D_800C9538[] = "SRSINGLEPREOPEN";
-char D_800C9548[] = "LECTUREOPEN";
-char D_800C9554[] = "LECTURECLOSE";
-char D_800C9564[] = "STANDOPEN";
-char D_800C9570[] = "STANDCLOSE";
-char D_800C957C[] = "CURVEOPEN";
-char D_800C9588[] = "CURVECLOSE";
-char D_800C9594[] = "BDVITESSEOPEN";
-char D_800C95A4[] = "BDVITESSECLOSE";
-char D_800C95B4[] = "CONFIGURATIONSTART";
-char D_800C95C8[] = "CONFIGURATIONCLOSE";
-char D_800C95DC[] = "1ERPAGEOPEN";
-char D_800C95E8[] = "1ERPAGECLOSE";
-char D_800C95F8[] = "STARTSTART";
-char D_800C9604[] = "MOTOSOPEN";
-char D_800C9610[] = "MOTOSCLOSE";
-char D_800C961C[] = "MOTOS2OPEN";
-char D_800C9628[] = "MOTOS2CLOSE";
-char D_800C9634[] = "WORLDOPEN";
-char D_800C9640[] = "WORLD2OPEN";
-char D_800C964C[] = "SAVEOPEN";
-char D_800C9658[] = "SAVECLOSE";
-char D_800C9664[] = "LOADOPEN";
-char D_800C9670[] = "LOADCLOSE";
-char D_800C967C[] = "SCREENPOSSTART";
-char D_800C968C[] = "SCREENPOSCLOSE";
-char D_800C969C[] = "SOUNDCLOSE";
-char D_800C96A8[] = "TIMEATTACKOPEN";
-char D_800C96B8[] = "TIMEATTACKCLOSE";
-char D_800C96C8[] = "SC.500OPEN";
-char D_800C96D4[] = "SC.DRAGOPEN";
-char D_800C96E0[] = "SC.250OPEN";
-char D_800C96EC[] = "SC.FREESTYLEOPEN";
-char D_800C9700[] = "SC.TRAFFICOPEN";
-char D_800C9710[] = "SC.TRIALOPEN";
-char D_800C9720[] = "SC.DRAG2OPEN";
-char D_800C9730[] = "SC.TRAFFIC2OPEN";
-char D_800C9740[] = "SC.TRIAL2OPEN";
+char gMenuDragsterOpenName[] = "DRAGSTEROPEN";
+char gMenuTrialOpenName[] = "TRIALOPEN";
+char gMenuTrafficOpenName[] = "TRAFFICOPEN";
+char gMenuSrChampPreOpenName[] = "SRCHAMPPREOPEN";
+char gMenuSrSinglePreOpenName[] = "SRSINGLEPREOPEN";
+char gMenuLectureOpenName[] = "LECTUREOPEN";
+char gMenuLectureCloseName[] = "LECTURECLOSE";
+char gMenuStandOpenName[] = "STANDOPEN";
+char gMenuStandCloseName[] = "STANDCLOSE";
+char gMenuCurveOpenName[] = "CURVEOPEN";
+char gMenuCurveCloseName[] = "CURVECLOSE";
+char gMenuBdVitesseOpenName[] = "BDVITESSEOPEN";
+char gMenuBdVitesseCloseName[] = "BDVITESSECLOSE";
+char gMenuConfigurationStartName[] = "CONFIGURATIONSTART";
+char gMenuConfigurationCloseName[] = "CONFIGURATIONCLOSE";
+char gMenu1erPageOpenName[] = "1ERPAGEOPEN";
+char gMenu1erPageCloseName[] = "1ERPAGECLOSE";
+char gMenuStartStartName[] = "STARTSTART";
+char gMenuMotosOpenName[] = "MOTOSOPEN";
+char gMenuMotosCloseName[] = "MOTOSCLOSE";
+char gMenuMotos2OpenName[] = "MOTOS2OPEN";
+char gMenuMotos2CloseName[] = "MOTOS2CLOSE";
+char gMenuWorldOpenName[] = "WORLDOPEN";
+char gMenuWorld2OpenName[] = "WORLD2OPEN";
+char gMenuSaveOpenName[] = "SAVEOPEN";
+char gMenuSaveCloseName[] = "SAVECLOSE";
+char gMenuLoadOpenName[] = "LOADOPEN";
+char gMenuLoadCloseName[] = "LOADCLOSE";
+char gMenuScreenPosStartName[] = "SCREENPOSSTART";
+char gMenuScreenPosCloseName[] = "SCREENPOSCLOSE";
+char gMenuSoundCloseName[] = "SOUNDCLOSE";
+char gMenuTimeAttackOpenName[] = "TIMEATTACKOPEN";
+char gMenuTimeAttackCloseName[] = "TIMEATTACKCLOSE";
+char gMenuSc500OpenName[] = "SC.500OPEN";
+char gMenuScDragOpenName[] = "SC.DRAGOPEN";
+char gMenuSc250OpenName[] = "SC.250OPEN";
+char gMenuScFreestyleOpenName[] = "SC.FREESTYLEOPEN";
+char gMenuScTrafficOpenName[] = "SC.TRAFFICOPEN";
+char gMenuScTrialOpenName[] = "SC.TRIALOPEN";
+char gMenuScDrag2OpenName[] = "SC.DRAG2OPEN";
+char gMenuScTraffic2OpenName[] = "SC.TRAFFIC2OPEN";
+char gMenuScTrial2OpenName[] = "SC.TRIAL2OPEN";
 SceneHook gMenuHooks[] = {
-    HOOK70(D_800C9500, MenuDragsterOpen),
-    HOOK70(D_800C9510, MenuTrialOpen),
-    HOOK70(D_800C951C, MenuTrafficOpen),
-    HOOK70(D_800C9528, MenuSrChampPreOpen),
-    HOOK70(D_800C9538, MenuSrSinglePreOpen),
-    HOOK70(D_800C9548, MenuLectureOpen),
-    HOOK70(D_800C9554, MenuLectureClose),
-    HOOK70(D_800C9564, MenuStandOpen),
-    HOOK70(D_800C9570, MenuStandClose),
-    HOOK70(D_800C9564, MenuStandOpen),
-    HOOK70(D_800C9570, MenuStandClose),
-    HOOK70(D_800C957C, MenuCurveOpen),
-    HOOK70(D_800C9588, MenuCurveClose),
-    HOOK70(D_800C9594, MenuBdVitesseOpen),
-    HOOK70(D_800C95A4, MenuBdVitesseClose),
-    HOOK70(D_800C95B4, MenuConfigurationStart),
-    HOOK70(D_800C95C8, MenuConfigurationClose),
-    HOOK70(D_800C95DC, MenuFirstPageOpen),
-    HOOK70(D_800C95E8, MenuFirstPageClose),
-    HOOK70(D_800C95F8, MenuStartStart),
-    HOOK70(D_800C9604, MenuMotosOpen),
-    HOOK70(D_800C9610, MenuMotosClose),
-    HOOK70(D_800C961C, MenuMotosOpen),
-    HOOK70(D_800C9628, MenuMotosClose),
-    HOOK70(D_800C9634, MenuWorldOpen),
-    HOOK70(D_800C9640, MenuWorldOpen),
-    HOOK70(D_800C964C, MenuSaveOpen),
-    HOOK70(D_800C9658, MenuSaveClose),
-    HOOK70(D_800C9664, MenuLoadOpen),
-    HOOK70(D_800C9670, MenuLoadClose),
-    HOOK70(D_800C967C, MenuScreenPosStart),
-    HOOK70(D_800C968C, MenuScreenPosClose),
-    HOOK70(D_800C969C, MenuSoundClose),
-    HOOK70(D_800C96A8, MenuTimeAttackOpen),
-    HOOK70(D_800C96B8, MenuTimeAttackClose),
-    HOOK70(D_800C96C8, MenuScOpen),
-    HOOK70(D_800C96D4, MenuScOpen),
-    HOOK70(D_800C96E0, MenuScOpen),
-    HOOK70(D_800C96EC, MenuScOpen),
-    HOOK70(D_800C9700, MenuScOpen),
-    HOOK70(D_800C9710, MenuScOpen),
-    HOOK70(D_800C9720, MenuScOpen),
-    HOOK70(D_800C9730, MenuScOpen),
-    HOOK70(D_800C9740, MenuScOpen),
+    HOOK70(gMenuDragsterOpenName, MenuDragsterOpen),
+    HOOK70(gMenuTrialOpenName, MenuTrialOpen),
+    HOOK70(gMenuTrafficOpenName, MenuTrafficOpen),
+    HOOK70(gMenuSrChampPreOpenName, MenuSrChampPreOpen),
+    HOOK70(gMenuSrSinglePreOpenName, MenuSrSinglePreOpen),
+    HOOK70(gMenuLectureOpenName, MenuLectureOpen),
+    HOOK70(gMenuLectureCloseName, MenuLectureClose),
+    HOOK70(gMenuStandOpenName, MenuStandOpen),
+    HOOK70(gMenuStandCloseName, MenuStandClose),
+    HOOK70(gMenuStandOpenName, MenuStandOpen),
+    HOOK70(gMenuStandCloseName, MenuStandClose),
+    HOOK70(gMenuCurveOpenName, MenuCurveOpen),
+    HOOK70(gMenuCurveCloseName, MenuCurveClose),
+    HOOK70(gMenuBdVitesseOpenName, MenuBdVitesseOpen),
+    HOOK70(gMenuBdVitesseCloseName, MenuBdVitesseClose),
+    HOOK70(gMenuConfigurationStartName, MenuConfigurationStart),
+    HOOK70(gMenuConfigurationCloseName, MenuConfigurationClose),
+    HOOK70(gMenu1erPageOpenName, MenuFirstPageOpen),
+    HOOK70(gMenu1erPageCloseName, MenuFirstPageClose),
+    HOOK70(gMenuStartStartName, MenuStartStart),
+    HOOK70(gMenuMotosOpenName, MenuMotosOpen),
+    HOOK70(gMenuMotosCloseName, MenuMotosClose),
+    HOOK70(gMenuMotos2OpenName, MenuMotosOpen),
+    HOOK70(gMenuMotos2CloseName, MenuMotosClose),
+    HOOK70(gMenuWorldOpenName, MenuWorldOpen),
+    HOOK70(gMenuWorld2OpenName, MenuWorldOpen),
+    HOOK70(gMenuSaveOpenName, MenuSaveOpen),
+    HOOK70(gMenuSaveCloseName, MenuSaveClose),
+    HOOK70(gMenuLoadOpenName, MenuLoadOpen),
+    HOOK70(gMenuLoadCloseName, MenuLoadClose),
+    HOOK70(gMenuScreenPosStartName, MenuScreenPosStart),
+    HOOK70(gMenuScreenPosCloseName, MenuScreenPosClose),
+    HOOK70(gMenuSoundCloseName, MenuSoundClose),
+    HOOK70(gMenuTimeAttackOpenName, MenuTimeAttackOpen),
+    HOOK70(gMenuTimeAttackCloseName, MenuTimeAttackClose),
+    HOOK70(gMenuSc500OpenName, MenuScOpen),
+    HOOK70(gMenuScDragOpenName, MenuScOpen),
+    HOOK70(gMenuSc250OpenName, MenuScOpen),
+    HOOK70(gMenuScFreestyleOpenName, MenuScOpen),
+    HOOK70(gMenuScTrafficOpenName, MenuScOpen),
+    HOOK70(gMenuScTrialOpenName, MenuScOpen),
+    HOOK70(gMenuScDrag2OpenName, MenuScOpen),
+    HOOK70(gMenuScTraffic2OpenName, MenuScOpen),
+    HOOK70(gMenuScTrial2OpenName, MenuScOpen),
 };
 
-char D_800C98B0[] = "PIGNON";
-char D_800C98B8[] = "CLEAR";
-char D_800C98C0[] = "PitsYes";
-char D_800C98C8[] = "PitsNo";
-char D_800C98D0[] = "VIB";
-char D_800C98D4[] = "CLEARCHAMP";
-char D_800C98E0[] = "SNDCB";
-char D_800C98E8[] = "SNDMASTERCB";
+char gMenuActionPignonName[] = "PIGNON";
+char gMenuActionClearName[] = "CLEAR";
+char gMenuActionPitsYesName[] = "PitsYes";
+char gMenuActionPitsNoName[] = "PitsNo";
+char gMenuActionVibName[] = "VIB";
+char gMenuActionClearChampName[] = "CLEARCHAMP";
+char gMenuActionSndCbName[] = "SNDCB";
+char gMenuActionSndMasterCbName[] = "SNDMASTERCB";
 SceneAction gMenuActions[] = {
-    ACTION70(D_800C98B0, MenuActionPignon),
-    ACTION70(D_800C98B8, MenuActionClear),
-    ACTION70(D_800C98C0, MenuActionPitsYes),
-    ACTION70(D_800C98C8, MenuActionPitsNo),
-    ACTION70(D_800C98D0, MenuActionVib),
-    ACTION70(D_800C98D4, MenuActionClearChamp),
-    ACTION70(D_800C98E0, MenuActionSndCb),
-    ACTION70(D_800C98E8, MenuActionSndMasterCb),
+    ACTION70(gMenuActionPignonName, MenuActionPignon),
+    ACTION70(gMenuActionClearName, MenuActionClear),
+    ACTION70(gMenuActionPitsYesName, MenuActionPitsYes),
+    ACTION70(gMenuActionPitsNoName, MenuActionPitsNo),
+    ACTION70(gMenuActionVibName, MenuActionVib),
+    ACTION70(gMenuActionClearChampName, MenuActionClearChamp),
+    ACTION70(gMenuActionSndCbName, MenuActionSndCb),
+    ACTION70(gMenuActionSndMasterCbName, MenuActionSndMasterCb),
 };
 
 SceneNamed gMenuCallbacks[] = {
@@ -1138,8 +1141,8 @@ SceneHook gOptionHooks_def[] asm("gOptionHooks") = {
 };
 
 SceneAction gOptionActions[] = {
-    ACTION70(D_800C98E0, MenuActionSndCb),
-    ACTION70(D_800C98E8, MenuActionSndMasterCb),
+    ACTION70(gMenuActionSndCbName, MenuActionSndCb),
+    ACTION70(gMenuActionSndMasterCbName, MenuActionSndMasterCb),
 };
 
 SceneNamed gOptionCallbacks_def[] asm("gOptionCallbacks") = {

@@ -1118,7 +1118,7 @@ extern int gCrashFallTrack_s asm("gCrashFallTrack");
 extern s8 D_800C75F6;
 extern s8 D_800C75F7;
 extern Trick39 D_800C72C0[];
-extern char D_800C7638[];
+extern char gTrickPointsFormat[];
 void RaceEntryAnimate(RaceEntry *o, u8 *p);
 void TrickMsgShow(void *h, int i, int k);
 void TrickMsgSetState(void *h, int i, int a, int t, int v);
@@ -1941,7 +1941,7 @@ void RaceEntryAnimate(RaceEntry *o, u8 *p) {
             id = gRace->m_C4[0];
             f = ScreenListGet(&DisplayTableGetDisplay(&gDisplayTable, gRace->m_display)->m_screens,
                               id);
-            sprintf(buf, D_800C7638, t->m_00, t->m_04);
+            sprintf(buf, gTrickPointsFormat, t->m_00, t->m_04);
             {
                 int fx = f->m_cx;
                 int fy = f->m_bottom - 10;
@@ -2228,28 +2228,28 @@ void *D_800C72C0_def[12] __asm__("D_800C72C0") = {(void *)PadNone1,
                                                   (void *)PadThrottleAxis,
                                                   (void *)PadFrame,
                                                   (void *)2};
-char D_800C72F0[] = "SPLIT";
-char D_800C72F8[] = "SPLIT X";
-char D_800C7300[] = "TAILSTAND";
-char D_800C730C[] = "CUFFED";
-char D_800C7314[] = "TWIST";
-char D_800C731C[] = "BARNEY";
-char D_800C7324[] = "AERIAL";
-char D_800C732C[] = "DOUBLE CAN CAN";
-char D_800C733C[] = "NAC NAC";
-char D_800C7344[] = "SUPERMAN";
-char D_800C7350[] = "NOTHING";
-char D_800C7358[] = "WINDSURF";
-char D_800C7364[] = "SARAN WRAP";
-char D_800C7370[] = "CLIFFHANGER";
-char D_800C737C[] = "DOUBLE CANDY BAR";
-char D_800C7390[] = "FRONT FENDER GRAB";
-char D_800C73A4[] = "HELL CLICKER";
-char D_800C73B4[] = "LOOPING";
-char D_800C73BC[] = "CORDOBES";
-char D_800C73C8[] = "STAYING ALIVE";
-char D_800C73D8[] = "HART ATTACK";
-char D_800C73E4[] = "SUPERMAN SEAT GRAB";
+char gTrickSplitName[] = "SPLIT";
+char gTrickSplitXName[] = "SPLIT X";
+char gTrickTailstandName[] = "TAILSTAND";
+char gTrickCuffedName[] = "CUFFED";
+char gTrickTwistName[] = "TWIST";
+char gTrickBarneyName[] = "BARNEY";
+char gTrickAerialName[] = "AERIAL";
+char gTrickDoubleCanCanName[] = "DOUBLE CAN CAN";
+char gTrickNacNacName[] = "NAC NAC";
+char gTrickSupermanName[] = "SUPERMAN";
+char gTrickNothingName[] = "NOTHING";
+char gTrickWindsurfName[] = "WINDSURF";
+char gTrickSaranWrapName[] = "SARAN WRAP";
+char gTrickCliffhangerName[] = "CLIFFHANGER";
+char gTrickDoubleCandyBarName[] = "DOUBLE CANDY BAR";
+char gTrickFrontFenderGrabName[] = "FRONT FENDER GRAB";
+char gTrickHellClickerName[] = "HELL CLICKER";
+char gTrickLoopingName[] = "LOOPING";
+char gTrickCordobesName[] = "CORDOBES";
+char gTrickStayingAliveName[] = "STAYING ALIVE";
+char gTrickHartAttackName[] = "HART ATTACK";
+char gTrickSupermanSeatGrabName[] = "SUPERMAN SEAT GRAB";
 struct TrickName38 {
     char *m_name;
     short m_score;
@@ -2258,30 +2258,30 @@ struct TrickName38 {
 };
 // clang-format off
 TrickName38 D_800C73F8_def[24] __asm__("D_800C73F8") = {
-    {D_800C72F0, 100, -1, 0x100},
-    {D_800C72F8, 150, -1, 0x100},
-    {D_800C7300, 100, -1, 0x100},
-    {D_800C730C, 150, -1, 0x100},
-    {D_800C7314, 200, -1, 0x100},
-    {D_800C731C, 150, -1, 0x100},
-    {D_800C7324, 100, -1, 0x100},
-    {D_800C732C, 300, -1, 0x100},
-    {D_800C732C, 300, -1, 0x100},
-    {D_800C733C, 350, -1, 0x100},
-    {D_800C733C, 350, -1, 0x100},
-    {D_800C7344, 500, -1, 0x100},
-    {D_800C7350, 200, -1, 0x100},
-    {D_800C7358, 300, -1, 0x100},
-    {D_800C7364, 200, -1, 0x100},
-    {D_800C7370, 500, -1, 0x100},
-    {D_800C737C, 650, -1, 0x100},
-    {D_800C7390, 100, -1, 0x100},
-    {D_800C73A4, 250, -1, 0x100},
-    {D_800C73B4, 1600, -1, 0x100},
-    {D_800C73BC, 1200, -1, 0x100},
-    {D_800C73C8, 1400, -1, 0x100},
-    {D_800C73D8, 1000, -1, 0x100},
-    {D_800C73E4, 1200, -1, 0x100},
+    {gTrickSplitName, 100, -1, 0x100},
+    {gTrickSplitXName, 150, -1, 0x100},
+    {gTrickTailstandName, 100, -1, 0x100},
+    {gTrickCuffedName, 150, -1, 0x100},
+    {gTrickTwistName, 200, -1, 0x100},
+    {gTrickBarneyName, 150, -1, 0x100},
+    {gTrickAerialName, 100, -1, 0x100},
+    {gTrickDoubleCanCanName, 300, -1, 0x100},
+    {gTrickDoubleCanCanName, 300, -1, 0x100},
+    {gTrickNacNacName, 350, -1, 0x100},
+    {gTrickNacNacName, 350, -1, 0x100},
+    {gTrickSupermanName, 500, -1, 0x100},
+    {gTrickNothingName, 200, -1, 0x100},
+    {gTrickWindsurfName, 300, -1, 0x100},
+    {gTrickSaranWrapName, 200, -1, 0x100},
+    {gTrickCliffhangerName, 500, -1, 0x100},
+    {gTrickDoubleCandyBarName, 650, -1, 0x100},
+    {gTrickFrontFenderGrabName, 100, -1, 0x100},
+    {gTrickHellClickerName, 250, -1, 0x100},
+    {gTrickLoopingName, 1600, -1, 0x100},
+    {gTrickCordobesName, 1200, -1, 0x100},
+    {gTrickStayingAliveName, 1400, -1, 0x100},
+    {gTrickHartAttackName, 1000, -1, 0x100},
+    {gTrickSupermanSeatGrabName, 1200, -1, 0x100},
 };
 // clang-format on
 int D_800C7518 = 24; // the count
@@ -3076,7 +3076,7 @@ s8 D_800C75FC_def[60] __asm__("D_800C75FC") = {
 // clang-format on
 __asm__(".globl D_800C7601");
 SECOND_NAME("D_800C7601", "D_800C75FC + 5");
-char D_800C7638[] = "%s: %d PTS";
+char gTrickPointsFormat[] = "%s: %d PTS";
 
 /* The file's .sbss (0x800CB410-0x800CB428; docs/data_map.md, ".bss"), under names of their own
  * so the order is theirs: three words (D_800CB418, AnimListsStaticInit's users count), each followed by

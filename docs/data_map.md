@@ -84,8 +84,8 @@ changed.
     `CModuleDraw` (its strings, then `_vt.7CModule`, the end of the file:
     chunk_23 now), and from `GameMenuOptionKey` the game menu's module, one file
     with the old chunk_24 and chunk_25: their strings in one run
-    (0x800C4F70-0x800C53E8; the three read each other's: `D_800C4FE0`,
-    `D_800C5010`, `D_800C501C`, ...), then the vtables of CModuleGameMenu, a
+    (0x800C4F70-0x800C53E8; the three read each other's: `gGameMenuEndMenuName`,
+    `gGameMenuNumberItemFormat`, `gGameMenuNameItemFormat`, ...), then the vtables of CModuleGameMenu, a
     zero table `D_800C54B8` and CModuleKeep's vtable (0x800C53E8-0x800C56B0),
     what GCC writes at the end of a file. They are one source now, chunk_24
     (0x8003FF70-0x800452BC; chunk_25 is gone). The three had declared the
@@ -237,7 +237,7 @@ changed.
   {"aaa", 3}` gives two copies). So a string the data has once but that's read
   twice is one object:
   - read twice by code: a named global (chunk_22's gPageListName, chunk_69's
-    `D_800C92CC`), a block-scope `static char`, or an inline function's
+    `gMenuBdVitesseName`), a block-scope `static char`, or an inline function's
     literal (shared by all its inlined copies: chunk_69's `Time69`). Where
     the reads are interleaved with other literals, all of that run's strings
     are named, defined in order before the function (chunk_21's `""` and
@@ -247,7 +247,7 @@ changed.
     before the definition: GCC then doesn't take a short one for small data
     (`$gp`), as the original didn't;
   - in a table twice, or in two tables: the strings are named arrays defined
-    before the table (`char D_800C9564[] = "STANDOPEN";`), all of that
+    before the table (`char gMenuStandOpenName[] = "STANDOPEN";`), all of that
     table's, since a named array is emitted at its definition and a literal
     when the table is: chunk_70's `gMenuHooks` and `gMenuActions`, chunk_45c's
     sound names, banks and bike sets. A table with no shared string takes
@@ -263,7 +263,7 @@ changed.
   the bike's structs the two declared (Ride46/Bike46, Mdl47/Bk47) are one
   layout, and `gSinCosTable` one declaration.
 - **An unlabelled string is a string.** splat puts a string nothing reads
-  under the label before it (`D_800C53D4: .asciz "f_oval%d (1)"`, `.asciz ""`
+  under the label before it (`gGameMenuOvalItemFormat: .asciz "f_oval%d (1)"`, `.asciz ""`
   at 0x800C53E4): in C it's an array of its own, not part of the first
   (`"a" ""` is one string, 4 bytes short). `data_own.py dump` prints it
   apart.

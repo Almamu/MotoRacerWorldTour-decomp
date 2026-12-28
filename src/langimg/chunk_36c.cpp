@@ -64,18 +64,18 @@ extern int D_800D5F6C;
 extern int D_800C8A74[]; // not small: its address split, as the original loads it
 extern int D_800D5FC0;
 extern int D_800D5FC4;
-extern char D_800C690C[];
-extern char D_800C691C[];
-extern char D_800C6920[];
-extern char D_800C692C[];
-extern char D_800C6938[];
-extern char D_800C6948[];
-extern char D_800C695C[];
-extern char D_800C696C[];
-extern char D_800C6980[];
-extern char D_800C6988[];
-extern char D_800C6990[];
-extern char D_800C6998[];
+extern char gMr3EndTwoPlayersName[];
+extern char gMr3IntFormat[];
+extern char gMr3Score1Item[];
+extern char gMr3Score2Item[];
+extern char gMr3QaEliminatedName[];
+extern char gMr3EndRestartReplayName[];
+extern char gMr3EndReplayExitName[];
+extern char gMr3EndNextReplayRetireName[];
+extern char gMr3QaEndName[];
+extern char gMr3Time1Item[];
+extern char gMr3Time2Item[];
+extern char gMr3EndRestartName[];
 extern int D_800D5FC8;
 extern int gGameFlagIndex;
 extern int D_800D5F2C;
@@ -109,19 +109,19 @@ int Mr3EndMenu(CModuleMr3 *o) {
 
             if (o->m_race->m_00 & 0xA8) {
                 char buf[32];
-                ScenePage *h = SceneFindPage(o->m_B8->m_A0, D_800C690C);
+                ScenePage *h = SceneFindPage(o->m_B8->m_A0, gMr3EndTwoPlayersName);
 
-                sprintf(buf, D_800C691C, D_800D5FC0);
-                GameMenuSetTextNamed(o->m_B8, h, D_800C6920, buf);
-                sprintf(buf, D_800C691C, D_800D5FC4);
-                GameMenuSetTextNamed(o->m_B8, h, D_800C692C, buf);
-                GameMenuOpenMenu(o->m_B8, D_800C690C, 6, 0);
+                sprintf(buf, gMr3IntFormat, D_800D5FC0);
+                GameMenuSetTextNamed(o->m_B8, h, gMr3Score1Item, buf);
+                sprintf(buf, gMr3IntFormat, D_800D5FC4);
+                GameMenuSetTextNamed(o->m_B8, h, gMr3Score2Item, buf);
+                GameMenuOpenMenu(o->m_B8, gMr3EndTwoPlayersName, 6, 0);
             } else if (gGameMode != 2) {
                 if (gGameMode == 4) {
-                    GameMenuOpenMenu(o->m_B8, D_800C6938, 0, 0);
+                    GameMenuOpenMenu(o->m_B8, gMr3QaEliminatedName, 0, 0);
                 }
             } else {
-                GameMenuOpenMenu(o->m_B8, D_800C6948, 6, 0);
+                GameMenuOpenMenu(o->m_B8, gMr3EndRestartReplayName, 6, 0);
             }
             v = (VtEntry36 *)&o->m_vtable[22];
             ((void (*)(void *, int))v->m_func)((char *)o + v->m_delta, 0);
@@ -163,65 +163,65 @@ int Mr3EndMenuRanked(CModuleMr3 *o) {
                 int m = gGameFlagIndex;
 
                 if (k != -1) {
-                    GameMenuOpenMenu(o->m_B8, D_800C695C, 1, 0);
+                    GameMenuOpenMenu(o->m_B8, gMr3EndReplayExitName, 1, 0);
                 } else if (ChampAtLastRace_36(a, c)) {
                     if (place < 3) {
                         if (m != k) {
-                            GameMenuOpenMenu(o->m_B8, D_800C695C, 1, 0);
+                            GameMenuOpenMenu(o->m_B8, gMr3EndReplayExitName, 1, 0);
                         } else if (ChampAtLastStage_36(c)) {
-                            GameMenuOpenMenu(o->m_B8, D_800C695C, 1, 0);
+                            GameMenuOpenMenu(o->m_B8, gMr3EndReplayExitName, 1, 0);
                         } else {
-                            GameMenuOpenMenu(o->m_B8, D_800C696C, 1, 0);
+                            GameMenuOpenMenu(o->m_B8, gMr3EndNextReplayRetireName, 1, 0);
                         }
                     } else {
-                        GameMenuOpenMenu(o->m_B8, D_800C695C, 1, 0);
+                        GameMenuOpenMenu(o->m_B8, gMr3EndReplayExitName, 1, 0);
                     }
                 } else {
-                    GameMenuOpenMenu(o->m_B8, D_800C696C, 1, 0);
+                    GameMenuOpenMenu(o->m_B8, gMr3EndNextReplayRetireName, 1, 0);
                 }
                 break;
             }
             case 4:
                 if (!b->m_41) {
                     if (D_800D5F2C >= *D_800C9EEC - 1) {
-                        GameMenuOpenMenu(o->m_B8, D_800C6980, 0, 0);
+                        GameMenuOpenMenu(o->m_B8, gMr3QaEndName, 0, 0);
                     } else {
-                        GameMenuOpenMenu(o->m_B8, D_800C696C, 0, 0);
+                        GameMenuOpenMenu(o->m_B8, gMr3EndNextReplayRetireName, 0, 0);
                     }
                 } else {
-                    GameMenuOpenMenu(o->m_B8, D_800C6938, 0, 0);
+                    GameMenuOpenMenu(o->m_B8, gMr3QaEliminatedName, 0, 0);
                 }
                 break;
             default:
                 if (o->m_race->m_00 & 0xA8) {
                     char buf[32];
-                    ScenePage *h = SceneFindPage(o->m_B8->m_A0, D_800C690C);
+                    ScenePage *h = SceneFindPage(o->m_B8->m_A0, gMr3EndTwoPlayersName);
                     Race *run;
                     RaceEntry *p, *q;
 
-                    sprintf(buf, D_800C691C, D_800D5FC0);
-                    GameMenuSetTextNamed(o->m_B8, h, D_800C6920, buf);
-                    sprintf(buf, D_800C691C, D_800D5FC4);
-                    GameMenuSetTextNamed(o->m_B8, h, D_800C692C, buf);
+                    sprintf(buf, gMr3IntFormat, D_800D5FC0);
+                    GameMenuSetTextNamed(o->m_B8, h, gMr3Score1Item, buf);
+                    sprintf(buf, gMr3IntFormat, D_800D5FC4);
+                    GameMenuSetTextNamed(o->m_B8, h, gMr3Score2Item, buf);
                     run = o->m_race;
                     p = Bike36At(run, run->m_1E24[0]);
                     q = Bike36At(run, run->m_1E24[1]);
                     if (run->m_00 == 0x20) {
                         IntToStr(buf, p->m_0C);
-                        GameMenuSetTextNamed(o->m_B8, h, D_800C6988, buf);
+                        GameMenuSetTextNamed(o->m_B8, h, gMr3Time1Item, buf);
                         IntToStr(buf, q->m_0C);
-                        GameMenuSetTextNamed(o->m_B8, h, D_800C6990, buf);
+                        GameMenuSetTextNamed(o->m_B8, h, gMr3Time2Item, buf);
                     } else {
                         TimeToStr(buf, p->m_04, 0);
-                        GameMenuSetTextNamed(o->m_B8, h, D_800C6988, buf);
+                        GameMenuSetTextNamed(o->m_B8, h, gMr3Time1Item, buf);
                         TimeToStr(buf, q->m_04, 0);
-                        GameMenuSetTextNamed(o->m_B8, h, D_800C6990, buf);
+                        GameMenuSetTextNamed(o->m_B8, h, gMr3Time2Item, buf);
                     }
-                    GameMenuOpenMenu(o->m_B8, D_800C690C, 2, 0);
+                    GameMenuOpenMenu(o->m_B8, gMr3EndTwoPlayersName, 2, 0);
                 } else if (o->m_race->m_00 & 0x54) {
-                    GameMenuOpenMenu(o->m_B8, D_800C6948, 2, 0);
+                    GameMenuOpenMenu(o->m_B8, gMr3EndRestartReplayName, 2, 0);
                 } else {
-                    GameMenuOpenMenu(o->m_B8, D_800C6998, 2, 0);
+                    GameMenuOpenMenu(o->m_B8, gMr3EndRestartName, 2, 0);
                 }
                 break;
             }
@@ -263,23 +263,23 @@ extern int D_800C8DBC;
 extern int D_800CB3BC;
 extern int D_800CB3C4;
 extern int D_800CB410;
-extern char D_800C69A4[];
-extern char D_800C69B0[];
-extern char D_800C69C0[];
-extern char D_800C6828[];
-extern char D_800C6848[];
-extern char D_800C69CC[];
-extern char D_800C69D8[];
-extern char D_800C69E8[];
-extern char D_800C69F8[];
-extern char D_800C6A0C[];
-extern char D_800C6818[];
-extern char D_800C6A18[];
-extern char D_800C6A28[];
-extern char D_800C6A34[];
-extern char D_800C6A44[];
-extern char D_800C6A50[];
-extern char D_800C6AA8[];
+extern char gMr3GameModeName[];
+extern char gMr3PlayingBonusName[];
+extern char gMr3NbPlayersName[];
+extern char gMr3PointsRankingName[];
+extern char gMr3BonusName[];
+extern char gMr3ChampSeasonName[];
+extern char gMr3SeasonFinishedName[];
+extern char gMr3ChampFinishedName[];
+extern char gMr3QuickArcadeFinishedName[];
+extern char gMr3IsReplayName[];
+extern char gMr3FinalPositionName[];
+extern char gMr3ScoreResultsName[];
+extern char gMr3ScoreEmptyName[];
+extern char gMr3ScoreEndRaceName[];
+extern char gMr3ScoreTop5Name[];
+extern char gMr3ScoreChampName[];
+extern char gMr3DemoText[];
 extern int D_800D5F00;
 extern int D_800D5F14;
 extern int D_800D5F28;
@@ -396,45 +396,48 @@ void Mr3RaceReset(CModuleMr3 *o) {
             func_800A0248_36((List36 *)o->m_race->m_1E3C);
         }
         if (!o->m_2F8) {
-            Mr3SetVar(o, D_800C69A4, &D_800D5F00, gGameMode);
-            Mr3SetVar(o, D_800C69B0, &D_800D5F14, D_800D5FC8);
-            Mr3SetVar(o, D_800C69C0, &D_800D5F28, (o->m_race->m_00 & 0xA8) ? 2 : 1);
-            Mr3SetVar(o, D_800C6828, &D_800D5F08, -1);
-            Mr3SetVar(o, D_800C6848, &D_800D5F0C, -1);
+            Mr3SetVar(o, gMr3GameModeName, &D_800D5F00, gGameMode);
+            Mr3SetVar(o, gMr3PlayingBonusName, &D_800D5F14, D_800D5FC8);
+            Mr3SetVar(o, gMr3NbPlayersName, &D_800D5F28, (o->m_race->m_00 & 0xA8) ? 2 : 1);
+            Mr3SetVar(o, gMr3PointsRankingName, &D_800D5F08, -1);
+            Mr3SetVar(o, gMr3BonusName, &D_800D5F0C, -1);
             gGameFlagIndex = -1;
-            Mr3SetVar(o, D_800C69CC, &D_800D5F18, -1);
-            Mr3SetVar(o, D_800C69D8, &D_800D5F1C, 0);
-            Mr3SetVar(o, D_800C69E8, &D_800D5F20, 0);
+            Mr3SetVar(o, gMr3ChampSeasonName, &D_800D5F18, -1);
+            Mr3SetVar(o, gMr3SeasonFinishedName, &D_800D5F1C, 0);
+            Mr3SetVar(o, gMr3ChampFinishedName, &D_800D5F20, 0);
             if (gGameMode == 8) {
                 int *p = (int *)ChampProgressCurrent_36();
                 int q = ChampionshipCurrent_36();
 
-                Mr3SetVar(o, D_800C69CC, &D_800D5F18, *p);
-                Mr3SetVar(o, D_800C69D8, &D_800D5F1C, ChampAtLastRace_36(q, (int)p));
-                Mr3SetVar(o, D_800C69E8, &D_800D5F20, ChampAtLastStage_36((int)p));
+                Mr3SetVar(o, gMr3ChampSeasonName, &D_800D5F18, *p);
+                Mr3SetVar(o, gMr3SeasonFinishedName, &D_800D5F1C, ChampAtLastRace_36(q, (int)p));
+                Mr3SetVar(o, gMr3ChampFinishedName, &D_800D5F20, ChampAtLastStage_36((int)p));
             }
-            Mr3SetVar(o, D_800C69F8, &D_800D5F24, 0);
+            Mr3SetVar(o, gMr3QuickArcadeFinishedName, &D_800D5F24, 0);
             if (gGameMode == 4 && D_800D5F2C >= *D_800C9EEC - 1) {
-                Mr3SetVar(o, D_800C69F8, &D_800D5F24, 1);
+                Mr3SetVar(o, gMr3QuickArcadeFinishedName, &D_800D5F24, 1);
             }
         }
-        Mr3SetVar(o, D_800C6A0C, &D_800D5EFC, o->m_304);
+        Mr3SetVar(o, gMr3IsReplayName, &D_800D5EFC, o->m_304);
         if (!o->m_304) {
-            Mr3SetVar(o, D_800C6818, &D_800D5F04, -1);
+            Mr3SetVar(o, gMr3FinalPositionName, &D_800D5F04, -1);
         }
         l = &o->m_B8->m_keys;
         GameMenuKeysInit(l);
         if (!(o->m_race->m_00 & 0xA8) && !o->m_304) {
-            GameMenuKeysAdd(l, 2, SceneFindPage(o->m_B8->m_A0, D_800C6A18), 0, 20000, 14, 0, 1, 1);
-            GameMenuKeysAdd(l, 1, SceneFindPage(o->m_B8->m_A0, D_800C6A28), 0, 5000, -1, 1, 0, 1);
+            GameMenuKeysAdd(l, 2, SceneFindPage(o->m_B8->m_A0, gMr3ScoreResultsName), 0, 20000, 14,
+                            0, 1, 1);
+            GameMenuKeysAdd(l, 1, SceneFindPage(o->m_B8->m_A0, gMr3ScoreEmptyName), 0, 5000, -1, 1,
+                            0, 1);
             if (InRace36(o->m_race) >= 2 || (o->m_race->m_00 & 0x102)) {
-                GameMenuKeysAdd(l, 3, SceneFindPage(o->m_B8->m_A0, D_800C6A34), 0, 20000, 15, 0, 1,
-                                1);
+                GameMenuKeysAdd(l, 3, SceneFindPage(o->m_B8->m_A0, gMr3ScoreEndRaceName), 0, 20000,
+                                15, 0, 1, 1);
             }
-            GameMenuKeysAdd(l, 5, SceneFindPage(o->m_B8->m_A0, D_800C6A44), 0, -1, -1, 0, 0, 1);
+            GameMenuKeysAdd(l, 5, SceneFindPage(o->m_B8->m_A0, gMr3ScoreTop5Name), 0, -1, -1, 0, 0,
+                            1);
             if (gGameMode == 8) {
-                GameMenuKeysAdd(l, 4, SceneFindPage(o->m_B8->m_A0, D_800C6A50), 0, 20000, -1, 0, 0,
-                                1);
+                GameMenuKeysAdd(l, 4, SceneFindPage(o->m_B8->m_A0, gMr3ScoreChampName), 0, 20000,
+                                -1, 0, 0, 1);
             }
         }
         if (o->m_304) {
@@ -523,7 +526,7 @@ void Mr3RaceReset(CModuleMr3 *o) {
         }
         HudListUpdate(gHud, 1);
         if (D_800D5F6C) {
-            HudText *t = HudListAddText(gHud, 0, D_800C6AA8, 0, 0, 0xFFFF, 0);
+            HudText *t = HudListAddText(gHud, 0, gMr3DemoText, 0, 0, 0xFFFF, 0);
 
             if (t) {
                 t->m_font = 0x12;
@@ -741,39 +744,39 @@ extern "C" const int D_800B76FC __attribute__((section(".rodata"))) = 0;
 /* The file's .data (0x800C690C): its strings, several read more than once
  * (chunk_36 and chunk_36b declare the first twelve too), the tracks' tables
  * and chunk_37's bike name: all named, declared above, so not small data. */
-char D_800C690C[] = "EndTwoPlayers";
-char D_800C691C[] = "%d";
-char D_800C6920[] = "f_score1";
-char D_800C692C[] = "f_score2";
-char D_800C6938[] = "QA_Eliminated";
-char D_800C6948[] = "EndRestartReplay";
-char D_800C695C[] = "EndReplayExit";
-char D_800C696C[] = "EndNextReplayRetire";
-char D_800C6980[] = "QA_End";
-char D_800C6988[] = "f_time1";
-char D_800C6990[] = "f_time2";
-char D_800C6998[] = "EndRestart";
-char D_800C69A4[] = "GameMode";
-char D_800C69B0[] = "PlayingBonus";
-char D_800C69C0[] = "NbPlayers";
-char D_800C69CC[] = "ChampSeason";
-char D_800C69D8[] = "SeasonFinished";
-char D_800C69E8[] = "ChampFinished";
-char D_800C69F8[] = "QuickArcadeFinished";
-char D_800C6A0C[] = "IsReplay";
-char D_800C6A18[] = "Score_results";
-char D_800C6A28[] = "Score_empty";
-char D_800C6A34[] = "Score_EndRace";
-char D_800C6A44[] = "Score_Top5";
-char D_800C6A50[] = "Score_Champ";
+char gMr3EndTwoPlayersName[] = "EndTwoPlayers";
+char gMr3IntFormat[] = "%d";
+char gMr3Score1Item[] = "f_score1";
+char gMr3Score2Item[] = "f_score2";
+char gMr3QaEliminatedName[] = "QA_Eliminated";
+char gMr3EndRestartReplayName[] = "EndRestartReplay";
+char gMr3EndReplayExitName[] = "EndReplayExit";
+char gMr3EndNextReplayRetireName[] = "EndNextReplayRetire";
+char gMr3QaEndName[] = "QA_End";
+char gMr3Time1Item[] = "f_time1";
+char gMr3Time2Item[] = "f_time2";
+char gMr3EndRestartName[] = "EndRestart";
+char gMr3GameModeName[] = "GameMode";
+char gMr3PlayingBonusName[] = "PlayingBonus";
+char gMr3NbPlayersName[] = "NbPlayers";
+char gMr3ChampSeasonName[] = "ChampSeason";
+char gMr3SeasonFinishedName[] = "SeasonFinished";
+char gMr3ChampFinishedName[] = "ChampFinished";
+char gMr3QuickArcadeFinishedName[] = "QuickArcadeFinished";
+char gMr3IsReplayName[] = "IsReplay";
+char gMr3ScoreResultsName[] = "Score_results";
+char gMr3ScoreEmptyName[] = "Score_empty";
+char gMr3ScoreEndRaceName[] = "Score_EndRace";
+char gMr3ScoreTop5Name[] = "Score_Top5";
+char gMr3ScoreChampName[] = "Score_Champ";
 TrackClassTable D_800C6A5C = {{1, 6, 7}};
 TrackClassTable D_800C6A68 = {{4, 10, 12}};
 TrackClassTable D_800C6A74 = {{13, 20, 21}};
 Tab36_5 D_800C6A80 = {{4, 10, 12, 8, 9}};
 Tab36_5 D_800C6A94 = {{13, 20, 21, 2, 5}};
-char D_800C6AA8[] = "DEMO";
+char gMr3DemoText[] = "DEMO";
 // chunk_37's Mr3PlaceOnGrid copies it
-char D_800C6AB0[] = "n_motoX";
+char gMr3MotoXItem[] = "n_motoX";
 
 /* chunk_37's head (docs/matching/issue-38-langimg-chunk37.md) */
 
@@ -806,11 +809,11 @@ struct Ent37 {
 };
 extern int D_800CB3C0;
 extern int D_800D5F6C;
-extern int D_800C6AB0_37[] asm("D_800C6AB0"); // "n_motoX"
-extern int D_800CB400;                        // a table of ints, declared small
-extern int gRaceFont0[];                      // the fonts
-extern int gRaceFont0_s asm("gRaceFont0");    // the same, small to cc1: one la
-extern int D_800D5F70_37 asm("D_800D5F70");   // four ints, declared small
+extern int D_800C6AB0_37[] asm("gMr3MotoXItem"); // "n_motoX"
+extern int D_800CB400;                           // a table of ints, declared small
+extern int gRaceFont0[];                         // the fonts
+extern int gRaceFont0_s asm("gRaceFont0");       // the same, small to cc1: one la
+extern int D_800D5F70_37 asm("D_800D5F70");      // four ints, declared small
 
 Spr37 *HudListAddText_37(void *c, int a, int b, int d, int e, int f, int g) asm("HudListAddText");
 void RaceEntryRestart(RaceEntry *b);

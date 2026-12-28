@@ -125,7 +125,7 @@ global (`D_800CB3C8`).
   `gReplayPathRecorded`) for each call where GCC keeps them in saved registers,
   keeps the cameras' copy loop in temporaries, and has the race and its
   argument in other saved registers. What came right:
-  - the name copied as an 11-byte struct from `D_800C6AD4` (in `.data`),
+  - the name copied as an 11-byte struct from `gMr3CurMotoXItem` (in `.data`),
     not a string literal (which would go to `.rodata` elsewhere);
   - the HUD's colour through a pointer to its three bytes and an inline
     copy (`Rgb38`); written through `gDisplay` each time GCC read it

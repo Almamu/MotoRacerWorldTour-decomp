@@ -70,12 +70,14 @@ struct Page70 {
     CardText *m_8C;
 };
 
-extern char D_800C9BFC[];
+extern char gCardLoadFileName[];
 extern int D_800C9C04;
 extern int D_800C9C08, D_800C9C0C, D_800C9CEC, D_800C9BF8, D_800C9C18, D_800C8DCC, D_800C92C4;
-extern char D_800C9C10[];
-extern char D_800C9C1C[], D_800C9C2C[], D_800C9C3C[], D_800C9C48[], D_800C9C54[], D_800C9C60[];
-extern char D_800C9C70[], D_800C9C84[], D_800C9C90[], D_800C9CA4[], D_800C9CB4[], D_800C9CC8[];
+extern char gMotosPagePrefix[];
+extern char gMceSaveErrorMessage[], gMceFormatErrMessage[], gMceOpenMessage[], gMceCreateMessage[],
+    gMceCloseMessage[], gMceFailureMessage[];
+extern char gCardWFormatFFormat[], gCardSaveMessage[], gMceNotFormatedMessage[], gMceNoCardFormat[],
+    gCardWFormatFormat[], gMceCardWsFormat[];
 
 void CardStartupText(CardTask *o, int i);
 int CardStartupUpdate(CardTask *o);
@@ -288,7 +290,7 @@ void MenuLoadOpen(Scene *m) {
 
     CardInit();
     CardSetGameOnly(1);
-    CardTaskInit(o, D_800C9BFC, 0, gGameStatePtr, 0x15AC);
+    CardTaskInit(o, gCardLoadFileName, 0, gGameStatePtr, 0x15AC);
     CardTaskReset(o);
 }
 
@@ -605,7 +607,7 @@ int MotosUpdate(Scene *m, ScenePage *h) {
     int r;
     Dig70 **e;
 
-    if (strnicmp(h->m_name, D_800C9C10, 5)) {
+    if (strnicmp(h->m_name, gMotosPagePrefix, 5)) {
         return -1;
     }
     d = (GameSettings *)m->m_shared;
@@ -817,14 +819,14 @@ void CardSaveUpdate(CardTask *o) {
     }
     switch (o->m_result) {
     case 9:
-        printf(D_800C9C1C);
+        printf(gMceSaveErrorMessage);
         CardTaskHideButtons(o);
         CardTaskMessage(o, 13);
         o->m_state = 0;
         o->m_scene->m_flags &= ~0x200;
         break;
     case 16:
-        printf(D_800C9C2C);
+        printf(gMceFormatErrMessage);
         CardTaskHideButtons(o);
         CardTaskMessage(o, 9);
         o->m_state = 0;
@@ -832,22 +834,22 @@ void CardSaveUpdate(CardTask *o) {
         break;
     case 7:
         if (o->m_result == 7) {
-            printf(D_800C9C3C);
+            printf(gMceOpenMessage);
         }
     case 8:
         if (o->m_result == 8) {
-            printf(D_800C9C48);
+            printf(gMceCreateMessage);
         }
     case 11:
         if (o->m_result == 11) {
-            printf(D_800C9C54);
+            printf(gMceCloseMessage);
         }
     case 4:
         if (o->m_result == 4) {
-            printf(D_800C9C60);
+            printf(gMceFailureMessage);
         }
         if (o->m_state == 13) {
-            printf(D_800C9C70, o->m_timer);
+            printf(gCardWFormatFFormat, o->m_timer);
             if (o->m_timer < 100) {
                 o->m_timer++;
                 CardTaskHideButtons(o);
@@ -857,7 +859,7 @@ void CardSaveUpdate(CardTask *o) {
                 o->m_timer = 0;
             }
         } else if (o->m_state == 3) {
-            printf(D_800C9C84);
+            printf(gCardSaveMessage);
             if (o->m_retries >= 6) {
                 o->m_state = 18;
                 CardCancel(0);
@@ -877,16 +879,16 @@ void CardSaveUpdate(CardTask *o) {
         }
         break;
     case 15:
-        printf(D_800C9C90);
+        printf(gMceNotFormatedMessage);
         CardTaskShowButtons(o);
         CardTaskMessage(o, 5);
         o->m_state = 7;
         o->m_scene->m_flags &= ~0x200;
         break;
     case 2:
-        printf(D_800C9CA4, o->m_state);
+        printf(gMceNoCardFormat, o->m_state);
         if ((u32)(o->m_state - 13) < 2) {
-            printf(D_800C9CB4, o->m_timer);
+            printf(gCardWFormatFormat, o->m_timer);
             o->m_state = 14;
             if (o->m_timer < 100) {
                 o->m_timer++;
@@ -897,7 +899,7 @@ void CardSaveUpdate(CardTask *o) {
                 o->m_timer = 0;
             }
         } else if (o->m_state == 3) {
-            printf(D_800C9CC8, 3);
+            printf(gMceCardWsFormat, 3);
             CardTaskHideButtons(o);
             CardTaskMessage(o, 14);
             o->m_scene->m_flags &= ~0x200;
@@ -921,24 +923,24 @@ void CardSaveUpdate(CardTask *o) {
  * reads them too) with the card file's name and the bikes' page prefix, and
  * the card task's messages, all declared above. */
 int D_800C9BF8 = 0;
-char D_800C9BFC[] = "MRWT";
+char gCardLoadFileName[] = "MRWT";
 int D_800C9C04 = 0;
 int D_800C9C08 = 0;
 int D_800C9C0C = 0;
-char D_800C9C10[] = "MOTOS";
+char gMotosPagePrefix[] = "MOTOS";
 int D_800C9C18 = 0;
-char D_800C9C1C[] = "MCE_SAVEERROR\n";
-char D_800C9C2C[] = "MCE_FORMATERR\n";
-char D_800C9C3C[] = "MCE_OPEN\n";
-char D_800C9C48[] = "MCE_CREATE\n";
-char D_800C9C54[] = "MCE_CLOSE\n";
-char D_800C9C60[] = "MCE_FAILURE\n";
-char D_800C9C70[] = "CARDWFORMAT F (%d)\n";
-char D_800C9C84[] = "CARDSAVE\n";
-char D_800C9C90[] = "MCE_NOTFORMATED\n";
-char D_800C9CA4[] = "MCE_NOCARD(%d)\n";
-char D_800C9CB4[] = "CARDWFORMAT (%d)\n";
-char D_800C9CC8[] = "MCE_CARDWS(%d)\n";
+char gMceSaveErrorMessage[] = "MCE_SAVEERROR\n";
+char gMceFormatErrMessage[] = "MCE_FORMATERR\n";
+char gMceOpenMessage[] = "MCE_OPEN\n";
+char gMceCreateMessage[] = "MCE_CREATE\n";
+char gMceCloseMessage[] = "MCE_CLOSE\n";
+char gMceFailureMessage[] = "MCE_FAILURE\n";
+char gCardWFormatFFormat[] = "CARDWFORMAT F (%d)\n";
+char gCardSaveMessage[] = "CARDSAVE\n";
+char gMceNotFormatedMessage[] = "MCE_NOTFORMATED\n";
+char gMceNoCardFormat[] = "MCE_NOCARD(%d)\n";
+char gCardWFormatFormat[] = "CARDWFORMAT (%d)\n";
+char gMceCardWsFormat[] = "MCE_CARDWS(%d)\n";
 
 /* The old chunk_71's head, from MenuSaveOpen (the save page, whose step CardSaveUpdate is
  * above) to RecordTableClearRacers: the screen position, the sound options and preview, the world pages
@@ -973,7 +975,7 @@ void MenuSoundHandle(Scene *m);
 void MenuSoundClose(Scene *m, int b);
 void MenuOptionHandle(Scene *m);
 char *RecordNameInit(char *p);
-extern char D_800C9CD8[];
+extern char gCardSaveFileName[];
 
 void MenuSaveOpen(Scene *m);
 void MenuSaveClose(Scene *m);
@@ -1011,8 +1013,9 @@ extern int gSndPreviewStopTime;
 struct Item32 {
     u8 m_00[32];
 };
-extern char D_800C9D1C[], D_800C9D28[];
-extern char D_800C9CF0[], D_800C9CF8[], D_800C9D00[], D_800C9D08[], D_800C9D14[];
+extern char gWorldSelWorldName[], gWorldSelWorld2Name[];
+extern char gWorldPagePrefix[], gWorldBlk2Item[], gWorldT0Item[], gWorldTabInt03Name[],
+    gWorldMotoItem[];
 void MenuWorldEndDraw(Scene *m);
 
 void MenuWorldOpen(Scene *m);
@@ -1024,7 +1027,7 @@ void MenuSaveOpen(Scene *m) {
     CardInit();
     CardSetGameOnly(1);
     SceneSaveState(m);
-    CardTaskInit(s, D_800C9CD8, 0, gGameStatePtr, 0x15AC);
+    CardTaskInit(s, gCardSaveFileName, 0, gGameStatePtr, 0x15AC);
     CardTaskReset(s);
 }
 
@@ -1249,12 +1252,12 @@ void MenuWorldEndDraw(Scene *m) {
     } else {
         n = m->m_page;
     }
-    if (!strnicmp(n->m_name, D_800C9CF0, 5)) {
+    if (!strnicmp(n->m_name, gWorldPagePrefix, 5)) {
         Spr71 *s = (Spr71 *)n->m_data;
-        Cobjet *from = CobjetListFind(n->m_objects, D_800C9CF8, 6);
-        Cobjet *to = CobjetListFind(n->m_objects, D_800C9D00, 4);
-        SceneList *r = PageFindList(n, D_800C9D08);
-        Cobjet *cur = CobjetListFind(n->m_objects, D_800C9D14, 6);
+        Cobjet *from = CobjetListFind(n->m_objects, gWorldBlk2Item, 6);
+        Cobjet *to = CobjetListFind(n->m_objects, gWorldT0Item, 4);
+        SceneList *r = PageFindList(n, gWorldTabInt03Name);
+        Cobjet *cur = CobjetListFind(n->m_objects, gWorldMotoItem, 6);
         WidgetList *k = PageGroupList(n, 1, 0);
         Cobjet *at;
         DVECTOR pt[2];
@@ -1342,14 +1345,14 @@ void MenuWorldOpen(Scene *m) {
     PageEvent *y;
     int k;
 
-    PageFindList(n, D_800C9D1C);
+    PageFindList(n, gWorldSelWorldName);
     s->m_13C = -1;
     if (!o->m_08) {
         k = o->m_12C[6];
-        r = PageFindList(n, D_800C9D1C);
+        r = PageFindList(n, gWorldSelWorldName);
     } else {
         k = o->m_12C[7];
-        r = PageFindList(n, D_800C9D28);
+        r = PageFindList(n, gWorldSelWorld2Name);
     }
     if (k) {
         y = PageFindEventSeq(n, (char *)&((Item32 *)r->m_data)[k - 1]);
@@ -1534,8 +1537,9 @@ int D_800CBF20;
 
 int DbLoad(void);
 extern int gSndPreviewStopTime;
-extern char D_800C9D1C[], D_800C9D28[];
-extern char D_800C9CF0[], D_800C9CF8[], D_800C9D00[], D_800C9D08[], D_800C9D14[];
+extern char gWorldSelWorldName[], gWorldSelWorld2Name[];
+extern char gWorldPagePrefix[], gWorldBlk2Item[], gWorldT0Item[], gWorldTabInt03Name[],
+    gWorldMotoItem[];
 }
 
 /* A value put in the group's table of five in its order, the entries after
@@ -1647,19 +1651,19 @@ int DbLoad(void) {
  * tracks' short names (chunk_28 and chunk_29 read the table), the game
  * state's words (gamestate.h) and the data file's name. All declared above
  * or second names. */
-char D_800C9CD8[] = "MRWT";
+char gCardSaveFileName[] = "MRWT";
 int gSndPreview = -1;
 int gSndPreviewStopTime = 0;
 s8 gSndPreviewOn = 0;
 s8 gSndPreviewMaster = 0;
 int D_800C9CEC = 0;
-char D_800C9CF0[] = "WORLD";
-char D_800C9CF8[] = "f_blk2";
-char D_800C9D00[] = "f_t0";
-char D_800C9D08[] = "TabInt03";
-char D_800C9D14[] = "f_MOTO";
-char D_800C9D1C[] = "SelWorld";
-char D_800C9D28[] = "SelWorld2";
+char gWorldPagePrefix[] = "WORLD";
+char gWorldBlk2Item[] = "f_blk2";
+char gWorldT0Item[] = "f_t0";
+char gWorldTabInt03Name[] = "TabInt03";
+char gWorldMotoItem[] = "f_MOTO";
+char gWorldSelWorldName[] = "SelWorld";
+char gWorldSelWorld2Name[] = "SelWorld2";
 int D_800C9D34[2] = {-1, 0};
 
 u8 D_800C9D3C_def[4] __asm__("D_800C9D3C") = {0, 0, 0, 0};
@@ -1668,46 +1672,49 @@ SECOND_NAME("D_800C9D3D", "D_800C9D3C + 1");
 int D_800C9D40_def[8] __asm__("D_800C9D40") = {0, -1, 0, -1, 0, -1, 0, -1};
 int D_800C9D60[5] = {-1, -1, -1, -1, -1};
 u8 D_800C9D74[12] = {0, 0, 0, 0, 0x30, 0x75, 0, 0, 0, 0, 0, 0};
-char D_800C9D80[] = "FreeStyle";
-char D_800C9D8C[] = "Traffic";
-char D_800C9D94[] = "Trial";
-char D_800C9D9C[] = "Dragster";
-char D_800C9DA8[] = "QuickArcade";
-char D_800C9DB4[] = "Training";
-char D_800C9DC0[] = "TimeAttack";
-char D_800C9DCC[] = "SingleRace";
-char D_800C9DD8[] = "Championship";
-char D_800C9DE8[] = "TrainingWithShadow";
+char gGameModeFreeStyleName[] = "FreeStyle";
+char gGameModeTrafficName[] = "Traffic";
+char gGameModeTrialName[] = "Trial";
+char gGameModeDragsterName[] = "Dragster";
+char gGameModeQuickArcadeName[] = "QuickArcade";
+char gGameModeTrainingName[] = "Training";
+char gGameModeTimeAttackName[] = "TimeAttack";
+char gGameModeSingleRaceName[] = "SingleRace";
+char gGameModeChampionshipName[] = "Championship";
+char gGameModeTrainingWithShadowName[] = "TrainingWithShadow";
 struct GameMode71 {
     int m_id;
     char *m_name;
 };
 GameMode71 gGameModeNames[10] = {
-    {0, D_800C9D80}, {1, D_800C9D8C}, {2, D_800C9D94}, {3, D_800C9D9C}, {4, D_800C9DA8},
-    {5, D_800C9DB4}, {6, D_800C9DC0}, {7, D_800C9DCC}, {8, D_800C9DD8}, {9, D_800C9DE8},
+    {0, gGameModeFreeStyleName},    {1, gGameModeTrafficName},
+    {2, gGameModeTrialName},        {3, gGameModeDragsterName},
+    {4, gGameModeQuickArcadeName},  {5, gGameModeTrainingName},
+    {6, gGameModeTimeAttackName},   {7, gGameModeSingleRaceName},
+    {8, gGameModeChampionshipName}, {9, gGameModeTrainingWithShadowName},
 };
-char D_800C9E4C[] = "Sdf";
-char D_800C9E50[] = "Suz";
-char D_800C9E54[] = "Bar";
-char D_800C9E58[] = "Chi";
-char D_800C9E5C[] = "Rey";
-char D_800C9E60[] = "Usa";
-char D_800C9E64[] = "Sac";
-char D_800C9E68[] = "Eas";
-char D_800C9E6C[] = "IdM";
-char D_800C9E70[] = "IM2";
-char D_800C9E74[] = "IM3";
-char D_800C9E78[] = "Tri";
-char D_800C9E7C[] = "Tr2";
-char D_800C9E80[] = "FSt";
-char D_800C9E84[] = "Tfc";
-char D_800C9E88[] = "Tf2";
-char D_800C9E8C[] = "Dr1";
-char D_800C9E90[] = "Dr2";
-char *D_800C9E94[18] = {
-    D_800C9E4C, D_800C9E50, D_800C9E54, D_800C9E58, D_800C9E5C, D_800C9E60,
-    D_800C9E64, D_800C9E68, D_800C9E6C, D_800C9E70, D_800C9E74, D_800C9E78,
-    D_800C9E7C, D_800C9E80, D_800C9E84, D_800C9E88, D_800C9E8C, D_800C9E90,
+char gTrackShortSdf[] = "Sdf";
+char gTrackShortSuz[] = "Suz";
+char gTrackShortBar[] = "Bar";
+char gTrackShortChi[] = "Chi";
+char gTrackShortRey[] = "Rey";
+char gTrackShortUsa[] = "Usa";
+char gTrackShortSac[] = "Sac";
+char gTrackShortEas[] = "Eas";
+char gTrackShortIdM[] = "IdM";
+char gTrackShortIM2[] = "IM2";
+char gTrackShortIM3[] = "IM3";
+char gTrackShortTri[] = "Tri";
+char gTrackShortTr2[] = "Tr2";
+char gTrackShortFSt[] = "FSt";
+char gTrackShortTfc[] = "Tfc";
+char gTrackShortTf2[] = "Tf2";
+char gTrackShortDr1[] = "Dr1";
+char gTrackShortDr2[] = "Dr2";
+char *gTrackShortNames[18] = {
+    gTrackShortSdf, gTrackShortSuz, gTrackShortBar, gTrackShortChi, gTrackShortRey, gTrackShortUsa,
+    gTrackShortSac, gTrackShortEas, gTrackShortIdM, gTrackShortIM2, gTrackShortIM3, gTrackShortTri,
+    gTrackShortTr2, gTrackShortFSt, gTrackShortTfc, gTrackShortTf2, gTrackShortDr1, gTrackShortDr2,
 };
 int D_800C9EDC = 0;
 int D_800C9EE0 = 0;

@@ -565,7 +565,7 @@ struct Grf68 {
 };
 extern "C" {
 extern int D_800D5F50;
-extern char D_800C92C8[];
+extern char gMenuIntFormat[];
 }
 
 // Links packet p in at ordering table entry ot (ui.h's ADD_PRIM)
@@ -625,11 +625,11 @@ extern "C" void MenuCurveDraw(Scene *m) {
         return;
     }
     k = D_800D5F50 + gGameBike * 8 + s->m_14 * 16;
-    sprintf(s->m_216C->m_0C, D_800C92C8,
+    sprintf(s->m_216C->m_0C, gMenuIntFormat,
             s->m_04->m_194->m_C4[1][*s->m_2160->m_48 - 1].m_00 * s->m_00[k].m_54 / 4096);
-    sprintf(s->m_2170->m_0C, D_800C92C8,
+    sprintf(s->m_2170->m_0C, gMenuIntFormat,
             s->m_04->m_194->m_C4[1][*s->m_2160->m_48 - 1].m_02 * s->m_00[k].m_34 / 4096);
-    sprintf(s->m_2174->m_0C, D_800C92C8, s->m_00[k].m_34);
+    sprintf(s->m_2174->m_0C, gMenuIntFormat, s->m_00[k].m_34);
     sx = (s->m_A8 - s->m_B0) / w;
     sy = (s->m_AC - s->m_B4) / h;
     for (i = 0; i < 3; i++) {
@@ -745,7 +745,7 @@ extern "C" void MenuCurveDraw(Scene *m) {
 /* After the file's data (0x800C92C4): a word chunk_27 and chunk_70 read, and
  * a format chunk_69 reads too (declared above, so not small data) */
 int D_800C92C4 = 0;
-char D_800C92C8[] = "%d";
+char gMenuIntFormat[] = "%d";
 
 /* Uninitialized (this file's .sbss, docs/data_map.md ".bss"): two words the
  * game modules' start functions set from their module (m_7C, m_80: chunk_24,

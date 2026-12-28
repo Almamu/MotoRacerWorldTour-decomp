@@ -118,7 +118,7 @@ struct Objs29 {
     void **m_00;
 };
 extern int *D_800CB2F8;
-extern char *D_800C9E94; // a table of names
+extern char *gTrackShortNames; // a table of names
 struct Body29 {
     u8 m_00[0x34];
     MATRIX *m_34;
@@ -591,7 +591,7 @@ struct Txt29 {
 };
 extern "C" {
 extern void *gHud;
-extern char D_800C66D8[];
+extern char gNothingToTrackText[];
 Txt29 *HudListAddText(void *c, int a, char *s, int d, int e, int f, int g);
 }
 
@@ -686,7 +686,8 @@ void Mr3CameraBody(CModuleMr3 *g, int i) {
             }
         }
     } else {
-        Txt29 *b = HudListAddText(gHud, g->m_C4[i], D_800C66D8, 0x800000, 0x800000, 0xFFFF, 0);
+        Txt29 *b =
+            HudListAddText(gHud, g->m_C4[i], gNothingToTrackText, 0x800000, 0x800000, 0xFFFF, 0);
 
         if (b) {
             b->m_3C = 0x110;
@@ -1764,7 +1765,7 @@ int D_800C6668[7] = {0, 0, 0x59D8, 0x6590, 0x7148, 0x7918, 0x36B0};
 int D_800C6684[7] = {0, 0, 0x1964, 0x1D4C, 0x2134, 0x2134, 0x2134};
 int D_800C66A0[7] = {0, 0, 0x59D8, 0x6590, 0x7148, 0x7918, 0x36B0};
 int D_800C66BC[7] = {0, 0, 0x1964, 0x1D4C, 0x2134, 0x2134, 0x2134};
-char D_800C66D8[] = "NOTHING TO TRACK";
+char gNothingToTrackText[] = "NOTHING TO TRACK";
 
 /* The file's .sbss (0x800CB2F0-0x800CB368; docs/data_map.md, ".bss"), under
  * names of their own so the order is theirs. */

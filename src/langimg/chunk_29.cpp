@@ -56,7 +56,7 @@ struct Lp29 {
     u8 m_00[0xC];
     s8 m_0C;
 };
-extern char *D_800C9E94; // a table of names
+extern char *gTrackShortNames; // a table of names
 extern int D_800CB2C0;
 // A scale's four weights for each of its kinds, and its sizes
 struct Sc29 {
@@ -109,18 +109,18 @@ struct Save28 {
     int m_12C;
 };
 
-extern int D_800CB1BC;   // how many times each was constructed
-extern int gWorldViews;  // the two WorldViews (world.h): declared small, so its address is an la
-extern int gWorldView1;  // the second
-extern char *D_800C9E94; // names, by number
+extern int D_800CB1BC;  // how many times each was constructed
+extern int gWorldViews; // the two WorldViews (world.h): declared small, so its address is an la
+extern int gWorldView1; // the second
+extern char *gTrackShortNames; // names, by number
 extern int D_800C5E2C;
 extern int D_800C5E2C_w[] asm("D_800C5E2C"); // the same word, read the other way
 // The same word again under a second name: not one of the chunk's small globals, so maspsx
 // reads it with lui/lw, as Mr3LevelFileName does
 extern int D_800C5E2C_far;
 SECOND_NAME("D_800C5E2C_far", "D_800C5E2C");
-extern char D_800C5F2C[];
-extern char D_800C5F48[];
+extern char gLevelFileFormat[];
+extern char gLevelSuffix2[];
 extern char D_800C5F4C[];
 extern char D_800CB1C0;
 extern int D_800CB2C0; // small
@@ -173,13 +173,13 @@ extern int D_800D5F5C[];
 extern int D_800D5F54_la __asm__("D_800D5F54");
 extern int D_800D5F5C_la __asm__("D_800D5F5C");
 extern Cars28 *D_800C9EEC;
-extern char D_800C6440[];
+extern char gBikeSuffixB[];
 extern Sc29 D_800C5FF4[];
 // The display's vtable: the entry at 0x60
 extern int _ramsize;
 extern int _stacksize;
 extern int gRndSplitLength;
-extern char D_800C642C[];
+extern char gMemUsedFormat[];
 extern "C" {}
 
 // The four values of a screen, then a sound set from them
@@ -202,10 +202,10 @@ int RaceSettingsRestore(Save28 *s);
 }
 
 char *Mr3LevelFileName(int i, int x, int f) {
-    char *fmt = D_800C5F2C;
-    char **name = (char **)((u8 *)&D_800C9E94 + (i << 2));
+    char *fmt = gLevelFileFormat;
+    char **name = (char **)((u8 *)&gTrackShortNames + (i << 2));
     int w = D_800C5E2C_far;
-    char *s = f == 1 ? D_800C5F48 : D_800C5F4C;
+    char *s = f == 1 ? gLevelSuffix2 : D_800C5F4C;
 
     sprintf(&D_800CB1C0, fmt, *name, w, s, 0x73);
     return &D_800CB1C0;
@@ -250,8 +250,10 @@ struct Pair28 {
     void *m_00;
     void *m_04;
 };
-extern char D_800C5F50[], D_800C5F5C[], D_800C5F68[], D_800C5F74[], D_800C5F84[], D_800C5F8C[],
-    D_800C5F98[], D_800C5FAC[], D_800C5FC0[], D_800C5FD0[], D_800C5FE0[];
+extern char gCanimVertexClassName[], gCanimSideClassName[], gCanimMoveClassName[],
+    gCanimMoveCameraClassName[], gCobjetClassName[], gCobjetHudClassName[],
+    gCobjetCameraMotionClassName[], gCobjetMotoHumainClassName[], gCobjetVFontsClassName[],
+    gCobjet2dVFontsClassName[], gCobjetLightMotionClassName[];
 // cobjet.h's vtables (cobjet.h isn't included: this chunk's own declarations clash with it)
 extern int gCobjetVFontsVtable[] __asm__("_vt.12CobjetVFonts");
 extern int gCobjetHudVtable[] __asm__("_vt.9CobjetHud");
@@ -361,17 +363,17 @@ int RaceSlotsLoad(ModuleSlotsOwner *l) {
         {
             Clss28 t;
 
-            CLS28(t.m_e[0], D_800C5F50, 12, o1->m_vt);
-            CLS28(t.m_e[1], D_800C5F5C, 10, o3->m_vt);
-            CLS28(t.m_e[2], D_800C5F68, 10, o2->m_vt);
-            CLS28(t.m_e[3], D_800C5F74, 16, o4->m_vt);
-            CLS28(t.m_e[4], D_800C5F84, 7, o5->m_vt);
-            CLS28(t.m_e[5], D_800C5F8C, 10, o6->m_vt);
-            CLS28(t.m_e[6], D_800C5F98, 19, o7->m_vt);
-            CLS28(t.m_e[7], D_800C5FAC, 17, o8->m_vt);
-            CLS28(t.m_e[8], D_800C5FC0, 13, o9->m_vt);
-            CLS28(t.m_e[9], D_800C5FD0, 15, o10->m_vt);
-            CLS28(t.m_e[10], D_800C5FE0, 18, o11->m_vt);
+            CLS28(t.m_e[0], gCanimVertexClassName, 12, o1->m_vt);
+            CLS28(t.m_e[1], gCanimSideClassName, 10, o3->m_vt);
+            CLS28(t.m_e[2], gCanimMoveClassName, 10, o2->m_vt);
+            CLS28(t.m_e[3], gCanimMoveCameraClassName, 16, o4->m_vt);
+            CLS28(t.m_e[4], gCobjetClassName, 7, o5->m_vt);
+            CLS28(t.m_e[5], gCobjetHudClassName, 10, o6->m_vt);
+            CLS28(t.m_e[6], gCobjetCameraMotionClassName, 19, o7->m_vt);
+            CLS28(t.m_e[7], gCobjetMotoHumainClassName, 17, o8->m_vt);
+            CLS28(t.m_e[8], gCobjetVFontsClassName, 13, o9->m_vt);
+            CLS28(t.m_e[9], gCobjet2dVFontsClassName, 15, o10->m_vt);
+            CLS28(t.m_e[10], gCobjetLightMotionClassName, 18, o11->m_vt);
             cls = t;
         }
         DEL28(o1);
@@ -440,7 +442,7 @@ int RaceSlotsStart(ModuleSlotsOwner *o) {
     {
         int t = TrackMemSize(e);
         t = t * 281 / 256;
-        printf(D_800C642C, (u32)(_ramsize - m - n + t + s + _stacksize + 0x3FF) >> 10);
+        printf(gMemUsedFormat, (u32)(_ramsize - m - n + t + s + _stacksize + 0x3FF) >> 10);
     }
     n -= s;
     Show28(e, n, g, &gWorldViews, 0);
@@ -723,7 +725,7 @@ int RaceChooseTrack(void) {
         gGameBike = 0;
     }
     if (ok) {
-        D_800C5E2C_far = (int)(gGameBike == 1 ? D_800C6440 : D_800C5F4C);
+        D_800C5E2C_far = (int)(gGameBike == 1 ? gBikeSuffixB : D_800C5F4C);
     }
     return 1;
 }
@@ -738,20 +740,20 @@ void RaceStart(void) {
 }
 
 int D_800C5F28 = 0;
-char D_800C5F2C[] = "Data\\Final\\%s%s%s_P%c.sdf";
-char D_800C5F48[] = "2";
+char gLevelFileFormat[] = "Data\\Final\\%s%s%s_P%c.sdf";
+char gLevelSuffix2[] = "2";
 int D_800C5F4C_def __asm__("D_800C5F4C") = 0;
-char D_800C5F50[] = "CanimVertex";
-char D_800C5F5C[] = "CanimSide";
-char D_800C5F68[] = "CanimMove";
-char D_800C5F74[] = "CanimMoveCamera";
-char D_800C5F84[] = "Cobjet";
-char D_800C5F8C[] = "CobjetHud";
-char D_800C5F98[] = "CobjetCameraMotion";
-char D_800C5FAC[] = "CobjetMotoHumain";
-char D_800C5FC0[] = "CobjetVFonts";
-char D_800C5FD0[] = "Cobjet2dVFonts";
-char D_800C5FE0[] = "CobjetLightMotion";
+char gCanimVertexClassName[] = "CanimVertex";
+char gCanimSideClassName[] = "CanimSide";
+char gCanimMoveClassName[] = "CanimMove";
+char gCanimMoveCameraClassName[] = "CanimMoveCamera";
+char gCobjetClassName[] = "Cobjet";
+char gCobjetHudClassName[] = "CobjetHud";
+char gCobjetCameraMotionClassName[] = "CobjetCameraMotion";
+char gCobjetMotoHumainClassName[] = "CobjetMotoHumain";
+char gCobjetVFontsClassName[] = "CobjetVFonts";
+char gCobjet2dVFontsClassName[] = "Cobjet2dVFonts";
+char gCobjetLightMotionClassName[] = "CobjetLightMotion";
 // clang-format off
 int D_800C5FF4_def[270] __asm__("D_800C5FF4") = {
     0x264C26C0, 0x26C026C0, 0x000101A8, 0x03200320, 0x000100BA, 0x01900190,
@@ -801,8 +803,8 @@ int D_800C5FF4_def[270] __asm__("D_800C5FF4") = {
     0x00A70082, 0x0000EA60, 0x00000001, 0x0000C86C, 0x0000A288, 0x00000001,
 };
 // clang-format on
-char D_800C642C[] = "Mem. Used: %d ko\n";
-char D_800C6440[] = "b";
+char gMemUsedFormat[] = "Mem. Used: %d ko\n";
+char gBikeSuffixB[] = "b";
 
 // The race's seats from the mode. The 1 is a local (one) set before RaceTrackKind and stored
 // by the first switch's case 0, so the compare with 1 takes its saved register. The colours'
@@ -957,7 +959,7 @@ int RaceNext(CModuleMr3 *a, CModuleGameMenu *b) {
 /* "Data\\Final\\", a name from the table, ".bs". */
 char *TrackPictureFileName(int k) {
     char *b = &D_800D4798;
-    char *n = (&D_800C9E94)[k];
+    char *n = (&gTrackShortNames)[k];
 
     memcpy(&D_800D4798, "Data\\Final\\", 12);
     strcat(b, n);
@@ -992,15 +994,15 @@ extern "C" {
 extern Best29 gGameRecords[], D_800D53E0[];
 extern int gGameRecordsSmall asm("gGameRecords");
 extern int D_800D53E0s asm("D_800D53E0");
-extern char D_800C6454[], D_800C6464[], D_800C6470[], D_800C647C[];
+extern char gRecordTimeFormat[], gRecordShortFormat[], gRecordNoTimeText[], gRecordNoShortText[];
 }
 
 // The records' formats, named: TrackRecordsDraw reads two of them twice, and the
 // data has each once (the file's literals aren't merged)
-char D_800C6454[] = "%02d:%02d:%02d";
-char D_800C6464[] = "       %02d";
-char D_800C6470[] = "--:--:--";
-char D_800C647C[] = "       --";
+char gRecordTimeFormat[] = "%02d:%02d:%02d";
+char gRecordShortFormat[] = "       %02d";
+char gRecordNoTimeText[] = "--:--:--";
+char gRecordNoShortText[] = "       --";
 
 // The text's colour, set if it changed
 static inline void Colour29(int c) {
@@ -1058,17 +1060,17 @@ void TrackRecordsDraw(int a) {
                     int m, s, c;
 
                     TimeSplit(t, &m, &s, &c);
-                    sprintf(buf, D_800C6454, m, s, c);
+                    sprintf(buf, gRecordTimeFormat, m, s, c);
                 } else {
-                    sprintf(buf, D_800C6464, t);
+                    sprintf(buf, gRecordShortFormat, t);
                 }
                 if (!i) {
                     Colour29(0xFF);
                 }
             } else if (gGameTrack != 13) {
-                sprintf(buf, D_800C6470);
+                sprintf(buf, gRecordNoTimeText);
             } else {
-                sprintf(buf, D_800C647C);
+                sprintf(buf, gRecordNoShortText);
             }
             FontDrawText(font, buf, 0x46, i * 10 + 0x5B);
         }
@@ -1079,9 +1081,9 @@ void TrackRecordsDraw(int a) {
                 int m, s, c;
 
                 TimeSplit(b->m_40, &m, &s, &c);
-                sprintf(buf, D_800C6454, m, s, c);
+                sprintf(buf, gRecordTimeFormat, m, s, c);
             } else {
-                sprintf(buf, D_800C6470);
+                sprintf(buf, gRecordNoTimeText);
             }
             Colour29(0xFFFFFF);
             FontDrawText(font, buf, 0x46, 0xAA);

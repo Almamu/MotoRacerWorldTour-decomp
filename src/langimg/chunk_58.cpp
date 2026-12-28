@@ -249,13 +249,14 @@ void PictureRgb24To15(WorkBuf *bf, u_long *p, int w, int h) {
  * chunk_37 set it), then the languages' names, in Latin-1, and their table,
  * which nothing reads. */
 Texts *gTexts = 0;
-char D_800C8C10[] = "English";
-char D_800C8C18[] = "Fran\347ais";
-char D_800C8C24[] = "Deutsch";
-char D_800C8C2C[] = "Italiano";
-char D_800C8C38[] = "Espa\361ol";
-char D_800C8C40[] = "Svenska";
-char *gLanguageNames[6] = {D_800C8C10, D_800C8C18, D_800C8C24, D_800C8C2C, D_800C8C38, D_800C8C40};
+char gLanguageEnglishName[] = "English";
+char gLanguageFrancaisName[] = "Fran\347ais";
+char gLanguageDeutschName[] = "Deutsch";
+char gLanguageItalianoName[] = "Italiano";
+char gLanguageEspanolName[] = "Espa\361ol";
+char gLanguageSvenskaName[] = "Svenska";
+char *gLanguageNames[6] = {gLanguageEnglishName,  gLanguageFrancaisName, gLanguageDeutschName,
+                           gLanguageItalianoName, gLanguageEspanolName,  gLanguageSvenskaName};
 
 // A primitive's tag: the next one's address and its length (PsyQ's P_TAG)
 struct Tag59 {

@@ -746,6 +746,6 @@ void RaceEntrySetPath(RaceEntry *b, RacePath *v) {
 /* The end of the file's .data (0x800C6724): the channels at the box's corners,
  * a string nothing reads and a table nothing reads by name */
 short D_800C6724_def[8] asm("D_800C6724") = {3, 10, 27, 28, 29, 30, 5, 7};
-char D_800C6734[] = "%s\\%s";
+char gPathJoinFormat[] = "%s\\%s";
 short D_800C673C[16] = {0x100, 0x138, 0x13C, 0x140, 0x144, 0x148, 0x14C, 0x150,
                         0x154, 0x170, 0x11C, 0x120, 0x124, 0x128, 0x12C, 0x130};

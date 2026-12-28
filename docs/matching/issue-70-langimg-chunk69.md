@@ -143,7 +143,7 @@ list, its effect, then a flash) matches:
 ## Group C: more `$fp` functions
 
 `BdVitesseUpdate` prints a run's results once (unless the view's name is
-`D_800C92CC`): the racers' names copied into the record, the record
+`gMenuBdVitesseName`): the racers' names copied into the record, the record
 saved, the times computed (`MotorGearTopSpeeds`), three columns per racer,
 two more rows, then the speeds sampled and the graph's top value by the
 track. Reading the view before the test brought it from 269 to 234 off.
