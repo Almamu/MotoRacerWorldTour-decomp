@@ -434,7 +434,6 @@ D_8014C548 = 0x8014C548;
 D_8014C554 = 0x8014C554;
 D_8014C618 = 0x8014C618;
 D_8014C940 = 0x8014C940;
-D_8014C9E0 = 0x8014C9E0;
 _padFuncClrInfo = 0x801BFE60; // referred to by an SDK object (data)
 _padFuncSendAuto = 0x801BFE74; // referred to by an SDK object (data)
 _padFuncChkEng = 0x801BFE78; // referred to by an SDK object (data)

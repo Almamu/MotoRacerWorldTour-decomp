@@ -116,8 +116,8 @@ segments:
       - [0x8AD94, data, data_801BD8C8] # 801BD8C8
       - [0x8B184, .data, lib_01] # 801BDCB8: libcd's streaming modules' (C_002 to C_010, lib/psyq/src/libcd)
       - [0x8B1E4, data, data_801BDD18] # 801BDD18
-      - [0x8B244, .data, lib_02] # 801BDD78: libpress's (lib/psyq/src/libpress)
-      - [0x8C524, data, data_801BF058] # 801BF058
+      - [0x8B244, .data, lib_02] # 801BDD78: libpress's, libetc's, libgpu FONT's (lib/psyq/src)
+      - [0x8D0B4, data, data_801BFBE8] # 801BFBE8: libgpu SYS's on
       - [0x8D254, .data, lib_03] # 801BFD88: libgte MSC00's (lib/psyq/src/libgte/msc00.s)
       - [0x8D264, .data, lib_04] # 801BFD98: the pad layer's (lib/psyq/sces/input)
       - [0x8D320, data, data_801BFE54] # 801BFE54: libpad's on
@@ -130,6 +130,8 @@ segments:
       - { start: 0x8DF24, type: .sbss, vram: 0x801C0A58, name: lib_00 } # libsn SNMAIN's
       - { start: 0x8DF24, type: .bss, vram: 0x801C0A60, name: chunk_00 }
       - { start: 0x8DF24, type: bss, vram: 0x801C6460, name: bss }
+      - { start: 0x8DF24, type: .bss, vram: 0x801C8908, name: lib_02 } # libgpu FONT's
+      - { start: 0x8DF24, type: bss, vram: 0x801CCD18, name: bss_801CCD18 }
       - { start: 0x8DF24, type: .bss, vram: 0x801CE668, name: lib_04 }
       - { start: 0x8DF24, type: bss, vram: 0x801CE780, name: bss_801CE780 }
       - { start: 0x8DF24, type: .bss, vram: 0x801CFC70, name: lib_08 } # libsnd VM_INIT's

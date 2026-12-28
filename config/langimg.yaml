@@ -317,6 +317,8 @@ segments:
       - { start: 0xB8758, type: .bss, vram: 0x800D60E0, name: chunk_74b }
       - { start: 0xB8758, type: .bss, vram: 0x800D6148, name: chunk_74c }
       - { start: 0xB8758, type: bss, vram: 0x800D6150, name: bss_800D6150 }
+      - { start: 0xB8758, type: .bss, vram: 0x800D8588, name: lib_02 } # libgpu FONT's
+      - { start: 0xB8758, type: bss, vram: 0x800DC998, name: bss_800DC998 }
       # the developers' pad layer's (lib_03, lib_04: lib/psyq/langimg/input), the
       # heap's (lib_07, lib/psyq/src/heap)
       - { start: 0xB8758, type: .bss, vram: 0x800DE2E8, name: lib_03 }

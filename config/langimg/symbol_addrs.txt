@@ -2809,7 +2809,6 @@ D_800B7E5C = 0x800B7E5C;
 D_800B7E68 = 0x800B7E68;
 D_800B7F2C = 0x800B7F2C;
 D_800B8234 = 0x800B8234;
-D_800B82D4 = 0x800B82D4;
 _padFuncClrInfo = 0x800C3C8C; // referred to by an SDK object (data)
 _padFuncSendAuto = 0x800C3CA0; // referred to by an SDK object (data)
 _padFuncChkEng = 0x800C3CA4; // referred to by an SDK object (data)
