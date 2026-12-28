@@ -70,7 +70,6 @@ void func_8005148C(RaceEntry *b, int v);
 int func_80050EBC(int k);
 void func_80050F5C(Race *r);
 void func_80050CA4(Race *r);
-void qsort(void *base, int n, int size, int (*cmp)(int *, int *));
 // Eight bytes a bike
 struct Slot31 {
     u8 m_00;
@@ -249,13 +248,13 @@ void func_8004FFE4(Race *r) {
     }
     r->m_16 = 0;
     if (na >= 2) {
-        qsort(a, na, 4, func_8004FFAC);
+        qsort(a, na, 4, (int (*)(const void *, const void *))func_8004FFAC);
     }
     if (nb >= 2) {
-        qsort(b, nb, 4, func_8004FFAC);
+        qsort(b, nb, 4, (int (*)(const void *, const void *))func_8004FFAC);
     }
     if (nc >= 2) {
-        qsort(c, nc, 4, cmp);
+        qsort(c, nc, 4, (int (*)(const void *, const void *))cmp);
     }
     for (p = c; nc; nc--) {
         i = *p++ & 7;
@@ -642,7 +641,7 @@ void func_80050F5C(Race *r) {
         }
     }
     if (n >= 2) {
-        qsort(r->m_18, n, 4, func_80050F1C);
+        qsort(r->m_18, n, 4, (int (*)(const void *, const void *))func_80050F1C);
     }
     for (i = n - 1; i >= 0; i--) {
         r->m_18[i] &= 0xF;

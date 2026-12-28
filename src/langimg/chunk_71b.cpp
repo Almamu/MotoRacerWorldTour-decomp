@@ -74,7 +74,6 @@ extern int *D_800C9EEC[]; // an array: its address is taken apart (lui, then lw 
 extern int D_800BC88C[];  // where m_flagPtrs[0] and [3] point
 extern int D_800D4958[];  // gGameState's m_settings.m_flags[4]
 extern int D_800D4790[];
-void qsort(void *base, int n, int size, int (*cmp)(int *, int *));
 }
 /* n bytes copied backwards. */
 void MemCopyBack(u8 *d, u8 *s, int n) {
@@ -554,7 +553,7 @@ void GameStateRank(GameState *c) {
         }
     }
     if (n >= 2) {
-        qsort(c->m_ranks, n, 4, RankCompare);
+        qsort(c->m_ranks, n, 4, (int (*)(const void *, const void *))RankCompare);
     }
     for (i = n - 1; i >= 0; i--) {
         c->m_ranks[i] &= 0xF;

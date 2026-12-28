@@ -54,7 +54,6 @@ extern char D_800CABB7; // its last byte
 // module.h's CModuleKeepStart declared int: with void, CModuleGameMenuStart's first loads took other
 // registers
 int CModuleKeepStartI(CModuleGameMenu *o, int a) asm("CModuleKeepStart");
-int NameListFind(int a, const char *name);
 extern int D_800C54B8[]; // unsized, so its address is split as the original
 extern int D_800D49EC;
 }
@@ -307,8 +306,9 @@ int CModuleGameMenuInitScene(CModuleGameMenu *o, int *a) {
 void func_80040B04(CModuleGameMenu *o) {
     int v;
 
-    FontSetKerning((Font *)gVrmTable[17], (u16)NameListFind((int)gKernTables, "CENTURGI"), 0x15E);
-    v = (u16)NameListFind((int)gKernTables, "CENTURYG");
+    FontSetKerning((Font *)gVrmTable[17], (u16)NameListFind((NameList *)gKernTables, "CENTURGI"),
+                   0x15E);
+    v = (u16)NameListFind((NameList *)gKernTables, "CENTURYG");
     FontSetKerning((Font *)gVrmTable[18], v, 1000);
     FontSetKerning((Font *)gVrmTable[19], v, 1000);
     gFontTable = KeyTableInit((KeyTable *)__builtin_new(0xC));
@@ -1430,7 +1430,6 @@ extern char D_800C5328[], D_800C5334[], D_800C5340[], D_800C534C[], D_800C5118[]
 extern char D_800C5358[], D_800C5364[], D_800C5374[], D_800C537C[], D_800C5388[];
 extern char D_800C5394[], D_800C53A0[], D_800C53A8[], D_800C53B4[], D_800C53C4[];
 extern char D_800C5010[], D_800C53D4[];
-void qsort(void *b, int n, int size, int (*cmp)(const void *, const void *));
 }
 
 // A bike of the run by its index, if any

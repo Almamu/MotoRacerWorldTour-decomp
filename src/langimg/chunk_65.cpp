@@ -1736,18 +1736,6 @@ extern "C" {
 // sines and cosines by angle: each pair read as one word
 extern int gSinCosTableW[] __asm__("gSinCosTable");
 
-// A named item of a list
-struct Item66 {
-    int m_00;
-    char m_name[1];
-};
-
-// A list of named items
-struct List66 {
-    Item66 **m_items;
-    int m_count;
-};
-
 void func_800AC0B0(void *a, void *b);
 void *func_800B5730(void *p, int size);
 Vector3 *ApplyRotMatrixLV(Vector3 *a, Vector3 *b);
@@ -1756,7 +1744,6 @@ struct Root66 {
     char m_00[2];
 };
 void *memcpy(void *d, const void *s, unsigned int n);
-int NameListFind(List66 *l, char *name);
 
 extern s8 D_800C9D74;
 void *__builtin_new(unsigned int n);
@@ -2012,7 +1999,7 @@ void WorldDraw(void) {
 }
 
 /* The index of the item with this name (any case), or -1. */
-int NameListFind(List66 *l, char *name) {
+int NameListFind(NameList *l, const char *name) {
     char buf[257];
     int r = -1;
     int i;
