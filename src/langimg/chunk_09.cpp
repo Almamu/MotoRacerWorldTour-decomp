@@ -553,7 +553,7 @@ CobjetMotoHumain *MotoHumainInit(CobjetMotoHumain *b) {
     b->m_automatic = 1;
     b->m_spinTime = 0;
     b->m_topSpeed = 0xA000;
-    b->m_417 = 0;
+    b->m_leanStepped = 0;
     b->m_cheatLean = 0;
     b->m_leanStepHeld = 0;
     b->m_sideLook = 0;
@@ -1037,7 +1037,7 @@ void MotoYawFromHeading(CobjetMotoHumain *b) {
 }
 
 /* The bike's frame: in a mode, the lean (m_cheatLean) stepped by the motion's
- * flags 4 and 8 once per press, at low speed; for kind 3 bikes, m_41C set
+ * flags 4 and 8 once per press, at low speed; for kind 3 bikes, m_sideLook set
  * to +-0x2AA by flags 0x20 and 0x10 once per press; the forces cleared,
  * the frame's steps run, m_14C set from flags 4 and 8. */
 void MotoFrameStart(CobjetMotoHumain *b) {
@@ -1050,7 +1050,7 @@ void MotoFrameStart(CobjetMotoHumain *b) {
         if (gGameCheats & 8) {
             if (f & 4) {
                 if (!b->m_leanStepHeld) {
-                    b->m_417 = 1;
+                    b->m_leanStepped = 1;
                     if (b->m_cheatLean < 0x249) {
                         b->m_cheatLean += 0x80;
                     }
@@ -1058,7 +1058,7 @@ void MotoFrameStart(CobjetMotoHumain *b) {
                 }
             } else if (f & 8) {
                 if (!b->m_leanStepHeld) {
-                    b->m_417 = 1;
+                    b->m_leanStepped = 1;
                     if (b->m_cheatLean >= -0x248) {
                         b->m_cheatLean -= 0x80;
                     }

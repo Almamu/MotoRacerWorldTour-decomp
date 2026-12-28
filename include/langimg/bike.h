@@ -124,9 +124,9 @@ struct CobjetMotoHumain : MotoBase {
     s8 m_shiftHeld;    // a shift button held since m_sideLook's last toggle
     s8 m_crouchForced; // braking on a slope (modes 1 and 2): m_crouch held on
     u8 m_sideSlopeOn;  // m_sideSlope pushed the front this frame
-    u8 m_417;
-    int m_cheatLean; // the lean stepped by the steering (cheat 8, slow)
-    int m_sideLook;  // mode 3: +-0x2AA, set and cleared by the shift buttons (chunk_30's camera)
+    u8 m_leanStepped;  // cheat 8's lean stepped (chunk_30's camera swings while it's set)
+    int m_cheatLean;   // the lean stepped by the steering (cheat 8, slow)
+    int m_sideLook;    // mode 3: +-0x2AA, set and cleared by the shift buttons (chunk_30's camera)
     int m_surface4Speed; // the speed along that surface 4 holds it to (-1 off it)
     int m_sideSlope;     // the ground's slope across the front wheel's move, past its limit
     short m_throttle;
